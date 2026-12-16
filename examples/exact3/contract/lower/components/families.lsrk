@@ -1,0 +1,77 @@
+from "classes.lsrk" import ClClassSource, cl_classes_add, cl_classes_bind
+from "filters.lsrk" import cl_filter_class
+from "types.lsrk" import ClDeclaredFont
+from "font_store.lsrk" import ClMeasure, ClFontStack, cl_measures_add, cl_measures_find, cl_font_store_add, cl_font_store_find
+
+// Raw pre-bind style declarations (name handle, span, exclusive end).
+// File-wide ordinals keep the identity of every repeated attribute.
+// Once classes have copied the ordinals, reuse dst for the filtered list.
+@export_abi
+pub fn cl_components_named(generation: u64, handle: u32, declarations, names, own: Slice[u32], edit dst: Slice[u32]) -> u32:
+  facets fuel
+  if declarations.len%3!=0 or dst.len<names.len: return CL_NONE
+  var sources: Arena[ClClassSource]=arena_new(0)
+  var attrs: Arena[u32]=arena_new(0)
+  var slots: Arena[u32]=arena_new(0)
+  for i in 0..<names.len: dst[i]=i
+  var start: u32=0
+  for i in 0..<declarations.len/3:
+    let span=declarations[3*i+1]
+    let end=declarations[3*i+2]
+    if span==CL_NONE or end<start or end>names.len: return CL_NONE
+    let raw=dst.tail(start).take(end-start)
+    let id=cl_classes_add(edit sources:,edit attrs:,generation:,declaration: i,span:,raw:,kept: raw,omitted: raw.take(0))
+    if not cl_classes_bind(sources:,edit slots:,generation:,handle: declarations[3*i],id:): return CL_NONE
+    start=end
+  if start!=names.len: return CL_NONE
+  return cl_filter_class(sources:,attrs:,slots:,generation:,handle:,raw: true,names:,own:,edit dst:)
+
+// Family-only design entries (trimmed spelling, exclusive CSS end).
+// Return one plus the unique value count, zero for an unbound name.
+@export_abi
+pub fn cl_components_measures(generation: u64, query: u32, tokens, css: Slice[u32], edit dst: Slice[u32]) -> u32:
+  facets fuel
+  if tokens.len%2!=0: return CL_NONE
+  var rows: Arena[ClMeasure]=arena_new(0)
+  var values: Arena[u32]=arena_new(0)
+  var start: u32=0
+  for i in 0..<tokens.len/2:
+    let name=tokens[2*i]
+    let end=tokens[2*i+1]
+    if name==CL_NONE or end<start or end>css.len: return CL_NONE
+    let id=cl_measures_add(edit rows:,edit values:,generation:,name:,kind: 8,inherited: false,css: css.tail(start).take(end-start))
+    if id==CL_NONE: return CL_NONE
+    start=end
+  if start!=css.len: return CL_NONE
+  let id=cl_measures_find(rows:,generation:,name: query)
+  if id==CL_NONE: return 0
+  let row=rows.at(id)
+  if row.count>dst.len: return CL_NONE
+  for i in 0..<row.count: dst[i]=values.at(row.first+i)
+  return row.count+1
+
+// File declarations only, before a Plan or installed font cache exists.
+// Rows are original name, ASCII-folded key and exclusive face word end.
+// Retain the first declaration on a duplicate folded name.
+@export_abi
+pub fn cl_components_fonts(generation: u64, query: u32, rows, pairs: Slice[u32]) -> u32:
+  facets fuel
+  if rows.len%3!=0: return CL_NONE
+  var stacks: Arena[ClFontStack]=arena_new(0)
+  var faces: Arena[u32]=arena_new(0)
+  var start: u32=0
+  for i in 0..<rows.len/3:
+    let name=rows[3*i]
+    let key=rows[3*i+1]
+    let end=rows[3*i+2]
+    if name==CL_NONE or key==CL_NONE or end<start or end>pairs.len: return CL_NONE
+    if cl_font_store_find(stacks:,generation:,key:,cache: false)==CL_NONE:
+      let id=cl_font_store_add(edit stacks:,edit faces:,generation:,name:,key:,stack: i,cache: false,declared: true,pairs: pairs.tail(start).take(end-start))
+      if id==CL_NONE: return CL_NONE
+    start=end
+  if start!=pairs.len: return CL_NONE
+  let found=cl_font_store_find(stacks:,generation:,key: query,cache: false)
+  if found==CL_NONE: return 0
+  let font=stacks.at(found).font
+  if font.faces==CL_NONE: return 0
+  return font.stack+1

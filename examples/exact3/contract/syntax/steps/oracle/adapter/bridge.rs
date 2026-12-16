@@ -85,6 +85,15 @@ fn word_count(tokens: usize) -> Option<usize> {
     u32::try_from(n).ok().map(|_| n)
 }
 
+fn grow(size: usize) -> Option<usize> {
+    let next = size.saturating_mul(2).min(u32::MAX as usize);
+    (next > size).then_some(next)
+}
+
+fn byte_capacity(size: usize) -> usize {
+    size.saturating_mul(2).min(u32::MAX as usize)
+}
+
 fn pack(tokens: &[Token]) -> Option<(Vec<u32>, Vec<u8>)> {
     let mut words = Vec::with_capacity(word_count(tokens.len())?);
     let mut text = Vec::new();
@@ -251,9 +260,9 @@ impl Parser<'_> {
                 cells: vec![0; size],
                 ranges: vec![0; size],
                 edges: vec![0; size],
-                buf: vec![0; size * 2],
+                buf: vec![0; byte_capacity(size)],
             };
-            let mut msg = vec![0; size * 2];
+            let mut msg = vec![0; byte_capacity(size)];
             let mut side = vec![0; size];
             let mut kinds = vec![0; size];
             let occurrences = self
@@ -261,7 +270,7 @@ impl Parser<'_> {
                 .len()
                 .try_into()
                 .expect("source expression limit");
-            let r = steps_ffi::cs_steps_parse(
+            let r = steps_ffi::cs_steps_parse_utf8(
                 op,
                 pos,
                 occurrences,
@@ -286,10 +295,7 @@ impl Parser<'_> {
                 panic!("source expression limit");
             }
             if r.status == 3 {
-                size = size
-                    .checked_mul(2)
-                    .filter(|n| *n <= u32::MAX as usize / 2)
-                    .ok_or_else(limit)?;
+                size = grow(size).ok_or_else(limit)?;
                 continue;
             }
             // TRACE

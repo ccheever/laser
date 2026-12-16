@@ -1,0 +1,136 @@
+from "inspect_model.lsrk" import SesInspection
+
+// Private dependency of host/identity. Only the alphabet is needed from host/launch.
+const HOST_HEX: Slice[u8]=b"0123456789abcdef"
+
+// A bare web host compiles locally during lookup. The web family, including
+// a named instance, uses omissions during mapping and a published site.
+@export_abi
+pub fn ses_inspect_family(host: Slice[u8]) -> u32:
+	var n=host.len
+	for i in 0..<host.len:
+		if host[i]==35:
+			n=i
+			break
+	let family=host.take(n)
+	if base_compare(a: family, b: b"ios")==0: return 1
+	if base_compare(a: family, b: b"web")==0: return 2
+	return 0
+
+// Engine published, engine selected, host published, host inspect.
+@export_abi
+pub fn ses_inspect_site(host: Slice[u8], hosted, target: bool) -> u32:
+	if not hosted:
+		if target: return 0
+		return 1
+	if target and ses_inspect_family(host)==2: return 2
+	return 3
+
+// 0 engine, 1 web, 2 host, 3 iOS requiring local revision and column.
+@export_abi
+pub fn ses_inspect_route(host: Slice[u8], hosted, explicit: bool) -> u32:
+	if not hosted: return 0
+	if base_compare(a: host, b: b"web")==0: return 1
+	if not explicit and ses_inspect_family(host)==1: return 3
+	return 2
+
+@export_abi
+pub fn ses_inspect_revision(required, published, local: bool, expected, actual: Slice[u8]) -> bool:
+	if not required and not published: return true
+	if published!=local: return false
+	return not published or base_compare(a: expected, b: actual)==0
+
+@export_abi
+pub fn ses_inspect_caller(required, named: bool, file, path: Slice[u8], start, end, first, last: u32) -> bool:
+	if start!=first or end!=last: return false
+	if not named: return not required
+	return base_compare(a: file, b: path)==0
+
+// Consume locations in table order. A declared ordinal disambiguates
+// equal extents. No component constraint is distinct from component 0.
+@export_abi
+pub fn ses_inspect_declaration(prior: SesInspection, id: u64, declared: bool, ordinal: u32, file, path: Slice[u8], start, end, first, last: u32, component, owner: u64) -> SesInspection:
+	if declared and id!=as_u64(ordinal): return prior
+	if not ses_inspect_caller(required: true, named: true, file:, path:, start:, end:, first:, last:): return prior
+	if component!=0 and owner!=component: return prior
+	if prior.matches!=0: return SesInspection(id: prior.id, matches: 2)
+	return SesInspection(id:, matches: 1)
+
+@export_abi
+pub fn ses_inspect_binding(property: Slice[u8]) -> bool:
+	return base_compare(a: property, b: b"text_color")==0 or base_compare(a: property, b: b"row_gap")==0
+
+@export_abi
+pub fn ses_inspect_failure(kind: u32, name: Slice[u8], edit dst: Slice[u8]) -> i64:
+	var w=HostWriter(at: 0, failed: false)
+	if kind==0:
+		ses_inspect_put(edit w:, edit dst:, s: name)
+		ses_inspect_put(edit w:, edit dst:, s: b": the source differs from the mounted publication; reopen the app")
+	else if kind==1:
+		ses_inspect_put(edit w:, edit dst:, s: b"the component use differs from the inspected publication; reopen the app")
+	else if kind==2:
+		ses_inspect_put(edit w:, edit dst:, s: b"multiple plan nodes share this declaration; rebuild the development host")
+	else if kind==3:
+		ses_inspect_put(edit w:, edit dst:, s: b"token `")
+		ses_inspect_put(edit w:, edit dst:, s: name)
+		ses_inspect_put(edit w:, edit dst:, s: b"` has no app design place; inspect its package design")
+	else:
+		ses_inspect_put(edit w:, edit dst:, s: b"`")
+		ses_inspect_put(edit w:, edit dst:, s: name)
+		if kind==4: ses_inspect_put(edit w:, edit dst:, s: b"` is no source place; give file:line:col or file:line")
+		else if kind==5: ses_inspect_put(edit w:, edit dst:, s: b"` is no declaration that makes a node; choose a place inside a view's element")
+		else if kind==6: ses_inspect_put(edit w:, edit dst:, s: b"` produced no node; choose a declaration's source position or a rendered test id")
+		else: return -2
+	return host_result(w)
+
+// The node list uses the host's Mounted discriminants. A present empty
+// key list prints [] and differs from a missing set of keys.
+fn ses_inspect_node(src: Slice[u8], edit r: HostReader, edit w: HostWriter, edit dst: Slice[u8]) -> bool:
+	facets fuel
+	ses_inspect_put(edit w:, edit dst:, s: b"\nnode ")
+	let numbered=host_byte(src:, edit r:)
+	if numbered==1: ses_inspect_num(src:, edit r:, edit w:, edit dst:)
+	else if numbered==0: ses_inspect_put(edit w:, edit dst:, s: b"absent")
+	else: return false
+	ses_inspect_put(edit w:, edit dst:, s: b" site ")
+	let site=host_wide(src:, edit r:)
+	let ok=host_dec(edit w:, edit dst:, x: site)
+	ses_inspect_put(edit w:, edit dst:, s: b" keys ")
+	let keyed=host_byte(src:, edit r:)
+	if keyed==1:
+		ses_inspect_put(edit w:, edit dst:, s: b"[")
+		let n=host_count(src:, edit r:)
+		for i in 0..<n:
+			if i!=0: ses_inspect_put(edit w:, edit dst:, s: b", ")
+			ses_inspect_word(src:, edit r:, edit w:, edit dst:)
+			if r.bad: return false
+		ses_inspect_put(edit w:, edit dst:, s: b"]")
+	else if keyed==0: ses_inspect_put(edit w:, edit dst:, s: b"absent")
+	else: return false
+	ses_inspect_put(edit w:, edit dst:, s: b" test id ")
+	let labeled=host_byte(src:, edit r:)
+	if labeled==1:
+		let id=identity_string(src:, edit r:, edit w:, edit dst:)
+	else if labeled==0: ses_inspect_put(edit w:, edit dst:, s: b"absent")
+	else: return false
+	return not r.bad
+
+@export_abi
+pub fn ses_inspect_located(file: Slice[u8], line, col, end_line, end_col: u32, nodes: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	var w=HostWriter(at: 0, failed: false)
+	var r=HostReader(pos: 0, bad: false)
+	ses_inspect_put(edit w:, edit dst:, s: file)
+	ses_inspect_put(edit w:, edit dst:, s: b":")
+	let a=host_dec(edit w:, edit dst:, x: as_u64(line))
+	ses_inspect_put(edit w:, edit dst:, s: b":")
+	let b=host_dec(edit w:, edit dst:, x: as_u64(col))
+	ses_inspect_put(edit w:, edit dst:, s: b"-")
+	let c=host_dec(edit w:, edit dst:, x: as_u64(end_line))
+	ses_inspect_put(edit w:, edit dst:, s: b":")
+	let d=host_dec(edit w:, edit dst:, x: as_u64(end_col))
+	if nodes.len==0: ses_inspect_put(edit w:, edit dst:, s: b" is a declaration with no node mounted now")
+	while r.pos<nodes.len:
+		if not ses_inspect_node(src: nodes, edit r:, edit w:, edit dst:): return -2
+	ses_inspect_line(edit w:, edit dst:)
+	return host_result(w)

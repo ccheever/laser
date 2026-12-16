@@ -46,11 +46,11 @@ pub fn finish(start: Option<Instant>, stage: &str, work: serde_json::Value) {
             8 => {
                 let mut src = Vec::new();
                 value::pack(&mut src, &work);
-                let mut json = vec![0; src.len() * 6 + 64];
+                let mut json = vec![0; (src.len() * 6 + 64).min(u32::MAX as usize)];
                 let size = k::host_work(&src, &mut json).unwrap();
                 assert!(size >= 0);
                 json.truncate(size as usize);
-                row.resize(json.len() + stage.len() * 6 + 200, 0);
+                row.resize((json.len() + stage.len() * 6 + 200).min(u32::MAX as usize), 0);
                 let n =
                     k::host_timing_json(stage.as_bytes(), &json, elapsed, epoch, &mut row).unwrap();
                 assert!(n >= 0);

@@ -1,0 +1,27 @@
+from "types.lsrk" import GaOutputs
+
+// The caller lends 32 opaque Output slots. Reading and draining use the
+// same index operation, including when a late reader sees a wrapped ring.
+@export_abi
+pub fn ga_slot(order: GaOutputs, index: u32) -> u32:
+	if index>=order.count: return ga_outputs
+	return (order.start+index)%ga_outputs
+
+@export_abi
+pub fn ga_keep(edit order: GaOutputs) -> u32:
+	requires order.start<ga_outputs
+	requires order.count<=ga_outputs
+	let slot=(order.start+order.count)%ga_outputs
+	order.dropped=ga_output(count: order.count, dropped: order.dropped)
+	if order.count==ga_outputs:
+		order.start=(order.start+1)%ga_outputs
+	else:
+		order.count=order.count+1
+	return slot
+
+@export_abi
+pub fn ga_drain(edit order: GaOutputs) -> GaOutputs:
+	let prior=order
+	order.start=0
+	order.count=0
+	return prior

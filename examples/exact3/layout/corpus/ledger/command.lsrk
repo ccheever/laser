@@ -1,0 +1,62 @@
+from "shared.lsrk" import LcRequest, LcCompletion
+from "files.lsrk" import lc_each_command, lc_file_complete
+
+// state = [next sequence, first corpus, count, op]. Zero-initialize for
+// each command. A reply is accepted only at the advertised sequence.
+// 8 validates rotation, 9 prints the prefix, 10 exits, 11 reports failure.
+@export_abi
+pub fn lc_run(action: u32, payload, sequence, value: u64, failed: bool, edit state: Slice[u64], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if state.len<4: return -1
+	if action>7 or state[0]!=sequence or sequence>14: return -2
+	if sequence==0:
+		var first: u32=0
+		var count: u32=14
+		if (action==1 or action==4 or action==7) and payload!=0xffffffffffffffff:
+			if payload>=14: return -2
+			first=as_u32(payload)
+			count=1
+		var initial=LcRequest(job: payload, sequence: 0, op: action, first:, count:, expected: 0)
+		if action==1 or action==7:
+			if not lc_each_command(edit req: initial, action:, first:, n: count): return -2
+		state[1]=as_u64(initial.first)
+		state[2]=as_u64(initial.count)
+		state[3]=as_u64(initial.op)
+		if action==0: state[3]=11
+		state[0]=1
+		return 0
+	if state[3]==10 or state[3]==11: return -2
+	var op: u64=10
+	var size: i64=0
+	if action==1 or action==7:
+		if state[1]>=14 or state[2]>14 or state[3]!=as_u64(action): return -2
+		var req=LcRequest(job: payload, sequence:, op: action, first: as_u32(state[1]), count: as_u32(state[2]), expected: 0)
+		var status: u32=0
+		if failed: status=1
+		let reply=LcCompletion(job: payload, sequence:, status:, first: 0, count: 0)
+		if not lc_file_complete(edit r: req, reply:): return -2
+		state[1]=as_u64(req.first)
+		state[2]=as_u64(req.count)
+		if req.op!=13: op=as_u64(req.op)
+	if action==2 and not failed:
+		if state[3]==2:
+			op=8
+			state[1]=value
+		if state[3]==8:
+			var pos: FixedArray[u32, 2]=fixed_new()
+			let _=lcl_add(s: b"Recaptured ", edit dst:, edit pos: pos.as_mut_slice())
+			let _=lcl_uint(value:, edit dst:, edit pos: pos.as_mut_slice())
+			if not lcl_add(s: b" documents\n", edit dst:, edit pos: pos.as_mut_slice()): return -1
+			size=as_i64(pos[0])
+			op=9
+	if failed: op=11
+	state[3]=op
+	state[0]=sequence+1
+	return size
+
+// Process boundary. Write the diagnostic before exiting with this code.
+@export_abi
+pub fn lc_main_status(op: u64) -> i32:
+	if op==10: return 0
+	if op==11: return 1
+	return -2

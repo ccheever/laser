@@ -1,0 +1,3 @@
+file	line	class	was	became	result	seconds	source
+computed.lsrk	26	1	not cp_style_answer(edit call:,request:,prepared:)	true	refused	40	if not cp_style_answer(edit call:,request:,prepared:): return 9
+computed.lsrk	105	1	pos==n or table[pos]!=kind or table[pos+1]!=key	false	refused	41	if pos==n or table[pos]!=kind or table[pos+1]!=key:

@@ -4,23 +4,470 @@ use std::io::{self, Read};
 fn main() {
     let mut inputs = String::new();
     io::stdin().read_to_string(&mut inputs).unwrap();
+    let mode = std::env::args().nth(1);
     for src in inputs.split_terminator('\0') {
         match contract_syntax::parse_source(src, 47) {
+            Ok(f) if mode.is_some() => {
+                use contract_syntax::{Expr, Node, inline};
+                if matches!(mode.as_deref(), Some("actions" | "hygienic")) {
+                    use contract_syntax::{Expr, Stmt};
+                    let (exp, errors) = if mode.as_deref() == Some("hygienic") {
+                        inline::expand_all(&f, true)
+                    } else {
+                        inline::expand_checked(&f, true)
+                    };
+                    assert!(errors.is_empty(), "{errors:?}");
+                    let caller = &exp.root.actions[0];
+                    let Stmt::Let {
+                        name: local,
+                        expr: Expr::Ident(input, _),
+                        ..
+                    } = &caller.body[0]
+                    else {
+                        panic!()
+                    };
+                    let Stmt::Call {
+                        action,
+                        args,
+                        body,
+                        authored,
+                        curried,
+                        ..
+                    } = &caller.body[1]
+                    else {
+                        panic!("{:?}", caller.body)
+                    };
+                    let Expr::Ident(actual, _) = &args[0] else {
+                        panic!()
+                    };
+                    let Stmt::Let {
+                        name: arg,
+                        expr: Expr::Ident(init, _),
+                        ..
+                    } = &body[0]
+                    else {
+                        panic!()
+                    };
+                    let Stmt::Let {
+                        name: temp,
+                        expr: Expr::Ident(read, _),
+                        ..
+                    } = &body[1]
+                    else {
+                        panic!()
+                    };
+                    let Stmt::Assign {
+                        target,
+                        expr: Expr::Ident(value, _),
+                        ..
+                    } = &body[2]
+                    else {
+                        panic!()
+                    };
+                    println!(
+                        "{} {local} {input} {action} {actual} {arg} {init} {temp} {read} {target} {value} {authored} {curried}",
+                        caller.params[0].name
+                    );
+                    continue;
+                }
+                let (exp, errors) = if mode.as_deref() == Some("typed") {
+                    inline::expand_typed(&f)
+                } else {
+                    inline::expand_all(&f, true)
+                };
+                if mode.as_deref() == Some("errors") {
+                    let mut line = Vec::new();
+                    for e in &errors {
+                        let s = e.span;
+                        line.push(format!(
+                            "{} {} {} {} {} {} {} {} {}",
+                            exp.instances.len(),
+                            exp.root.view.len(),
+                            errors.len(),
+                            s.line,
+                            s.col,
+                            s.end_col,
+                            s.source_id,
+                            e.id,
+                            e.message
+                        ));
+                    }
+                    println!("{}", line.join("|"));
+                    continue;
+                }
+                assert!(errors.is_empty(), "{src} {errors:?}");
+                if mode.as_deref() == Some("regions") {
+                    let mut line = vec![
+                        exp.instances.len() as u32,
+                        exp.region_instances.len() as u32,
+                    ];
+                    let mut names = String::new();
+                    let mut stack: Vec<_> = exp.root.view.iter().rev().collect();
+                    while let Some(node) = stack.pop() {
+                        match node {
+                            Node::Element {
+                                instance, children, ..
+                            } => {
+                                line.extend([0, *instance]);
+                                stack.extend(children.iter().rev());
+                            }
+                            Node::When {
+                                tag,
+                                cond: Expr::Ident(name, _),
+                                then,
+                                otherwise,
+                                ..
+                            } => {
+                                line.extend([
+                                    3,
+                                    *tag,
+                                    exp.region_instances[tag],
+                                    then.len() as u32,
+                                    otherwise.len() as u32,
+                                ]);
+                                names.push_str(name);
+                                stack.extend(otherwise.iter().rev());
+                                stack.extend(then.iter().rev());
+                            }
+                            Node::Each {
+                                tag,
+                                index,
+                                list: Expr::Ident(name, _),
+                                body,
+                                ..
+                            } => {
+                                line.extend([
+                                    4,
+                                    *tag,
+                                    exp.region_instances[tag],
+                                    body.len() as u32,
+                                    u32::from(index.is_some()),
+                                ]);
+                                names.push_str(name);
+                                stack.extend(body.iter().rev());
+                            }
+                            other => panic!("{other:?}"),
+                        }
+                    }
+                    println!(
+                        "{} {names}",
+                        line.iter()
+                            .map(u32::to_string)
+                            .collect::<Vec<_>>()
+                            .join(" ")
+                    );
+                    continue;
+                }
+                let Node::Element {
+                    positional,
+                    attrs,
+                    instance,
+                    ..
+                } = &exp.root.view[0]
+                else {
+                    panic!("{src}")
+                };
+                let mut e = positional.first().unwrap_or_else(|| &attrs[0].value);
+                let mut depth = 0;
+                let mut typed = 0;
+                while let Some(first) = e.operands().next() {
+                    depth += 1;
+                    typed += u32::from(matches!(e, Expr::Typed(..)));
+                    e = first;
+                }
+                let span = e.span();
+                let (tag, name) = match e {
+                    Expr::Str(s, _) => (1, s.as_str()),
+                    Expr::Ident(n, _) => (7, n.as_str()),
+                    Expr::None(_) => (4, "-"),
+                    _ => panic!("{e:?}"),
+                };
+                println!(
+                    "{} {instance} {depth} {typed} {tag} {} {} {} {} {name}",
+                    exp.instances.len(),
+                    span.line,
+                    span.col,
+                    span.end_col,
+                    span.source_id
+                );
+            }
             Ok(f) => println!(
-                "0 {} {} {} {} {} {} {} {} {} {} {} {} {}",
+                "0 {} {} {} {} {} {} {} {} {} {} {} {} {} {} {} {} {} {} {} {} {} {} {} {} {} {} {} {} {} {} {} {} {}",
                 f.names.extents.len(),
                 f.names.names.len(),
                 f.names.sources.len(),
                 f.names.margin_values.len(),
+                {
+                    let mut hash = 0u32;
+                    let mut add = |v| hash = hash.wrapping_mul(257).wrapping_add(v);
+                    for (key, (span, value)) in &f.names.margin_values {
+                        for s in [key, span] {
+                            for n in [s.line, s.col, s.end_col, s.source_id] {
+                                add(n);
+                            }
+                        }
+                        for byte in value.bytes() {
+                            add(byte as u32);
+                        }
+                    }
+                    hash
+                },
                 f.uses.len(),
                 f.fonts.len(),
                 f.sounds.len(),
+                f.shapes.len(),
+                f.enums.len(),
+                f.shapes.iter().map(|s| s.fields.len()).sum::<usize>(),
+                f.enums.iter().map(|e| e.variants.len()).sum::<usize>(),
+                f.styles.len(),
+                {
+                    use contract_syntax::Expr;
+                    let mut hash = 0u32;
+                    let mut add = |v| hash = hash.wrapping_mul(257).wrapping_add(v);
+                    for style in &f.styles {
+                        for byte in style.name.bytes() {
+                            add(byte as u32);
+                        }
+                        add(style.attrs.len() as u32);
+                        for attr in &style.attrs {
+                            for byte in attr.name.bytes() {
+                                add(byte as u32);
+                            }
+                            match &attr.value {
+                                Expr::Number(n, _) => {
+                                    add(0);
+                                    add(n.to_bits() as u32);
+                                    add((n.to_bits() >> 32) as u32);
+                                }
+                                Expr::Bool(b, _) => {
+                                    add(3);
+                                    add(u32::from(*b));
+                                    add(0);
+                                }
+                                Expr::Str(s, _) | Expr::Ident(s, _) => {
+                                    add(if matches!(attr.value, Expr::Str(..)) { 1 } else { 7 });
+                                    for byte in s.bytes() {
+                                        add(byte as u32);
+                                    }
+                                }
+                                _ => unreachable!(),
+                            }
+                        }
+                    }
+                    hash
+                },
+                f.keyframes.len(),
+                {
+                    let mut hash = 0u32;
+                    let mut add = |v| hash = hash.wrapping_mul(257).wrapping_add(v);
+                    for group in &f.keyframes {
+                        add(group.frames.len() as u32);
+                        for frame in &group.frames {
+                            add(frame.selectors.len() as u32);
+                            for offset in &frame.selectors {
+                                add(offset.to_bits() as u32);
+                                add((offset.to_bits() >> 32) as u32);
+                            }
+                            add(frame.attrs.len() as u32);
+                            for attr in &frame.attrs {
+                                add(attr.name.len() as u32);
+                                use contract_syntax::Expr;
+                                match &attr.value {
+                                    Expr::Number(n, _) => {
+                                        add(0);
+                                        add(n.to_bits() as u32);
+                                        add((n.to_bits() >> 32) as u32);
+                                    }
+                                    Expr::Str(..) => add(1),
+                                    Expr::Call(..) => add(10),
+                                    _ => unreachable!(),
+                                }
+                            }
+                        }
+                    }
+                    hash
+                },
                 f.timelines.len(),
+                {
+                    use contract_syntax::{Expr, TaskKind};
+                    let mut hash = 0u32;
+                    let mut add = |v| hash = hash.wrapping_mul(257).wrapping_add(v);
+                    for component in &f.components {
+                        for task in &component.tasks {
+                            add(match task.kind {
+                                TaskKind::Every => 1,
+                                TaskKind::After => 2,
+                                TaskKind::Frame => 3,
+                                TaskKind::Change => 4,
+                            });
+                            add(task.gate.is_some() as u32);
+                            add(task.key.is_some() as u32);
+                            for name in [&task.name, &task.timer.1] {
+                                for byte in name.bytes() {
+                                    add(byte as u32);
+                                }
+                            }
+                            if let Expr::Number(n, _) = task.timer.0 {
+                                add(n.to_bits() as u32);
+                                add((n.to_bits() >> 32) as u32);
+                            }
+                            add(task.options.len() as u32);
+                            for (name, _, span) in &task.options {
+                                for byte in name.bytes() {
+                                    add(byte as u32);
+                                }
+                                add(span.col);
+                            }
+                        }
+                    }
+                    hash
+                },
                 f.fns.len(),
                 f.tests.len(),
                 f.launch.len(),
                 f.components.len(),
-                u8::from(contract_syntax::parse_source_partial_raw(src, 47).unwrap() == f)
+                {
+                    let mut hash = 0u32;
+                    let mut add = |v| hash = hash.wrapping_mul(257).wrapping_add(v);
+                    for component in &f.components {
+                        for node in &component.view {
+                            if let contract_syntax::Node::Element {
+                                tag, positional, attrs, children, ..
+                            } = node {
+                                add(tag.len() as u32);
+                                for byte in tag.bytes() {
+                                    add(byte as u32);
+                                }
+                                add(positional.len() as u32);
+                                add(children.len() as u32);
+                                add(attrs.len() as u32);
+                                for attr in attrs {
+                                    for byte in attr.name.bytes() {
+                                        add(byte as u32);
+                                    }
+                                    add(attr.span.line);
+                                    add(attr.span.col);
+                                    add(attr.span.end_col);
+                                }
+                            }
+                        }
+                    }
+                    hash
+                },
+                {
+                    use contract_syntax::{CollectionOp, Stmt};
+                    let mut hash = 0u32;
+                    let mut add = |v| hash = hash.wrapping_mul(257).wrapping_add(v);
+                    for (key, write) in f.names.collection_writes() {
+                        for s in [key, &write.action, &write.target_span, &write.op_span] {
+                            for n in [s.line, s.col, s.end_col, s.source_id] {
+                                add(n);
+                            }
+                        }
+                        for byte in write.target.bytes() {
+                            add(byte as u32);
+                        }
+                        add(match write.op {
+                            CollectionOp::Add => 0,
+                            CollectionOp::Put => 1,
+                            CollectionOp::Set => 2,
+                            CollectionOp::Remove => 3,
+                        });
+                        if let Some((name, span)) = &write.result {
+                            add(span.col);
+                            for byte in name.bytes() {
+                                add(byte as u32);
+                            }
+                        }
+                    }
+                    for c in &f.components {
+                        for action in &c.actions {
+                            for stmt in &action.body {
+                                if let Stmt::Command { name, args, .. } = stmt {
+                                    for byte in name.bytes() {
+                                        add(byte as u32);
+                                    }
+                                    add(args.len() as u32);
+                                }
+                            }
+                        }
+                    }
+                    hash
+                },
+                u8::from(contract_syntax::parse_source_partial_raw(src, 47).unwrap() == f),
+                f.routes.as_ref().map_or(0, |t| t.rows.len()),
+                f.routes.as_ref().map_or(0, |t| t
+                    .redirects
+                    .iter()
+                    .fold(0u32, |v, r| v.wrapping_add(r.status))),
+                f.routes.as_ref().map_or(0, |t| t.fields.len()),
+                f.routes.as_ref().map_or(0, |t| t
+                    .rows
+                    .iter()
+                    .map(|r| r.path_params.len()
+                        + r.query_params.len()
+                        + usize::from(r.guard.is_some()))
+                    .sum::<usize>()),
+                f.routes
+                    .as_ref()
+                    .map(|t| t
+                        .rows
+                        .iter()
+                        .map(|r| r.pattern.as_str())
+                        .collect::<String>())
+                    .filter(|s| !s.is_empty())
+                    .unwrap_or_else(|| "-".into()),
+                f.components
+                    .iter()
+                    .flat_map(|c| &c.resources)
+                    .fold(0u32, |hash, r| {
+                        let flags = [
+                            r.placeholder.is_some(),
+                            r.each.is_some(),
+                            r.pages.is_some(),
+                            r.transient,
+                            r.keep,
+                            r.gate.is_some(),
+                        ]
+                        .into_iter()
+                        .fold(0, |v, b| v * 2 + u32::from(b));
+                        [
+                            r.source.len() as u32,
+                            r.args.len() as u32,
+                            r.identity.map_or(0, |v| v as u32 + 1),
+                            flags,
+                        ]
+                        .into_iter()
+                        .fold(hash, |v, n| v.wrapping_mul(257).wrapping_add(n))
+                    }),
+                f.sources.len(),
+                {
+                    use contract_syntax::{SourceProfile, SourceWord};
+                    let mut line = String::new();
+                    for ep in &f.sources {
+                        line.push(if ep.profile == SourceProfile::Shape {
+                            '0'
+                        } else {
+                            '1'
+                        });
+                        for row in &ep.lines {
+                            line.push_str(&row.key);
+                            for word in &row.words {
+                                let (kind, value) = match word {
+                                    SourceWord::Bare(v) => ('0', v),
+                                    SourceWord::Quoted(v) => ('1', v),
+                                    SourceWord::Number(v) => ('2', v),
+                                };
+                                line.push(kind);
+                                line.push_str(value);
+                            }
+                        }
+                    }
+                    if line.is_empty() {
+                        line.push('-');
+                    }
+                    line.replace('\n', "\\n")
+                }
             ),
             Err(e) => {
                 let s = e.span;

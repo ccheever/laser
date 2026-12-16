@@ -45,10 +45,11 @@ fn ses_host_digest(text: Slice[u8], edit dst: Slice[u8]) -> bool:
 		dst[i*2+1]=ses_host_digit(bytes[i]&15)
 	return true
 
-// Storage is digest, original cut, replacement. Nothing is published
-// until every byte fits. A successful empty replacement still owns a digest.
+// Keep each of the three String payloads on a separate loan. Their
+// combined size need not fit a single slice. The style caller supplies
+// the captured place, which need not be re-read from the edited file.
 @export_abi
-pub fn ses_host_splice(before, after: Slice[u8], start, end: u32, edit dst: Slice[u8]) -> i64:
+pub fn ses_host_splice(before, after, captured: Slice[u8], use_capture: bool, start, end: u32, edit digest: Slice[u8], edit was: Slice[u8], edit replacement: Slice[u8]) -> i64:
 	facets no_gc, fuel
 	if start>end or end>before.len: return -2
 	let suffix=before.len-end
@@ -57,13 +58,19 @@ pub fn ses_host_splice(before, after: Slice[u8], start, end: u32, edit dst: Slic
 	let stop=after.len-suffix
 	if not ses_host_boundary(s: before,p: start) or not ses_host_boundary(s: before,p: end): return -2
 	if not ses_host_boundary(s: after,p: start) or not ses_host_boundary(s: after,p: stop): return -2
-	let old=end-start
+	var old=end-start
+	if use_capture:
+		if base_validate(captured)!=as_u64(captured.len): return -2
+		old=captured.len
 	let written=stop-start
 	let size=as_u64(old)+as_u64(written)+64
-	if size>as_u64(dst.len): return -1
-	if not ses_host_digest(text: after,edit dst:): return -1
-	for i in 0..<old: dst[64+i]=before[start+i]
-	for i in 0..<written: dst[64+old+i]=after[start+i]
+	if old>was.len or written>replacement.len: return -1
+	if not ses_host_digest(text: after,edit dst: digest): return -1
+	if use_capture:
+		for i in 0..<old: was[i]=captured[i]
+	else:
+		for i in 0..<old: was[i]=before[start+i]
+	for i in 0..<written: replacement[i]=after[start+i]
 	return as_i64(size)
 
 // The journal's captured digest protects the entire file, even bytes
@@ -78,6 +85,4 @@ pub fn ses_host_inverse(text, digest, was: Slice[u8], start, length: u32, edit a
 	let end=start+length
 	let bytes=ses_edit_splice(text:,replacement: was,start:,end:,edit dst: after)
 	if bytes<0: return -1
-	let lines=ses_edit_changed_lines(text:,replacement: was,start:,end:,edit dst: diff)
-	if lines<0: return -1
-	return lines
+	return ses_edit_changed_lines(text:,replacement: was,start:,end:,edit dst: diff)

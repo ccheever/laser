@@ -1,0 +1,57 @@
+from "cli_shared.lsrk" import CliEnclosingArm
+
+// All offsets refer to the same pinned plan. The CLI projection stores
+// string bytes after code, and the Plan reader uses five words per derive.
+fn ses_edit_binding_excludes(p, derives: Slice[u32], bytes: Slice[u8], node: u32, id, text: Slice[u8], rows: Slice[u32]) -> bool:
+	facets fuel
+	let binding=cli_resolved_node_id_binding(p:,node:)
+	if binding==CLI_USE_NONE: return false
+	let at=p[6]+4*binding
+	let start=p[at+2]
+	let size=p[at+3]
+	return ses_edit_code_excludes(p:,derives:,bytes:,start:,size:,id:,text:,rows:)
+
+fn ses_edit_code_excludes(p, derives: Slice[u32], bytes: Slice[u8], start, size: u32, id, text: Slice[u8], rows: Slice[u32]) -> bool:
+	facets fuel
+	if start>bytes.len or size>bytes.len-start: return false
+	var op: FixedArray[u64,6]=fixed_new()
+	if not ses_edit_value(rows: derives,pool: bytes,body: bytes.tail(start).take(size),edit instruction: op.as_mut_slice()): return false
+	let arg=as_u32(op[2])
+	if op[1]!=2: return ses_edit_id_excludes(op: as_u32(op[1]),operand: arg,name: b"",id:,text:,rows:)
+	let field=cli_use_row(p:,k: 9,id: arg)
+	if field==CLI_USE_NONE: return false
+	let first=p[field]
+	let n=p[field+1]
+	if first>bytes.len or n>bytes.len-first: return false
+	return ses_edit_id_excludes(op: 2,operand: arg,name: bytes.tail(first).take(n),id:,text:,rows:)
+
+// Sites contain the node ordinal and presence of a component map row.
+// Start at zero. A reply >=2 requests the static test ID for that site
+// (subtract two). Resume with the reply as the cursor. Return -2 on
+// short view space, -1 on a bad projection, zero for possible and one
+// only after excluding every site of a nonempty selection.
+@export_abi
+pub fn ses_edit_excludes(p, derives, sites: Slice[u32], bytes, id, text: Slice[u8], rows: Slice[u32], cursor: u32, known: bool, value: Slice[u8], edit view: Slice[u32]) -> i64:
+	facets fuel
+	if cli_use_views_new(p:)==0 or sites.len%2!=0: return -1
+	let count=sites.len/2
+	if cursor==1 or cursor>count+1: return -1
+	if count==0: return 0
+	var i: u32=0
+	if cursor!=0:
+		i=cursor-2
+		let node=sites[2*i]
+		if not known or base_compare(a: value,b: id)==0:
+			if not ses_edit_binding_excludes(p:,derives:,bytes:,node:,id:,text:,rows:): return 0
+		i+=1
+	while i<count:
+		let node=sites[2*i]
+		if node>=cli_use_table(p:,k: 0) or sites[2*i+1]>1: return -1
+		if sites[2*i+1]==0:
+			let size=cli_use_views_resolve(p:,node:,call: CLI_USE_NONE,edit dst: view)
+			if size== -1: return -2
+			if size<0: return -1
+			if size==0: return 0
+			return as_i64(i)+2
+		i+=1
+	return 1

@@ -3,7 +3,7 @@
   "host": "macOS-27.2.1-arm64-arm-64bit",
   "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
   "compiler_sha256": "a188308cf233977d062e1c5709aab5a4adf593276998e8f1fc262d243f518595",
-  "source_sha256": "228517295dc7d76dc9e64b418903e5b18e4ef1c310ed6b18d0b04fcaf388af2f",
+  "source_sha256": "93fa9278c438f1937cfe7f270555c4d84e5f2d2849d1ec0ad96da18efc9cabeb",
   "rungs": {
     "1": {
       "commands": [
@@ -130,10 +130,38 @@
         {
           "command": "$LASER build fault.lsrk --release --lean --target=wasm32 -o fault.wasm",
           "exit": 0
+        },
+        {
+          "command": "$LASER build fault.lsrk --release --lean --target=wasm32 -o fault.wasm",
+          "exit": 0
+        },
+        {
+          "command": "$LASER build fault.lsrk --release --lean --target=wasm32 -o fault.wasm",
+          "exit": 0
+        },
+        {
+          "command": "$LASER build fault.lsrk --release --lean --target=wasm32 -o fault.wasm",
+          "exit": 0
+        },
+        {
+          "command": "$LASER build fault.lsrk --release --lean --target=wasm32 -o fault.wasm",
+          "exit": 0
+        },
+        {
+          "command": "$LASER build fault.lsrk --release --lean --target=wasm32 -o fault.wasm",
+          "exit": 0
+        },
+        {
+          "command": "$LASER build fault.lsrk --release --lean --target=wasm32 -o fault.wasm",
+          "exit": 0
+        },
+        {
+          "command": "$LASER build fault.lsrk --release --lean --target=wasm32 -o fault.wasm",
+          "exit": 0
         }
       ],
-      "approved": 6487,
-      "residual": 3114
+      "approved": 6512,
+      "residual": 3116
     },
     "2": {
       "commands": [
@@ -154,11 +182,71 @@
           "exit": 0
         },
         {
+          "command": "$CRATE/shared/download/check.sh",
+          "exit": 0
+        },
+        {
           "command": "$CRATE/shared/host/check.sh",
           "exit": 0
         },
         {
+          "command": "$CRATE/shared/index/check.sh",
+          "exit": 0
+        },
+        {
+          "command": "$CRATE/shared/journal/check.sh",
+          "exit": 0
+        },
+        {
+          "command": "$CRATE/shared/keypair/check.sh",
+          "exit": 0
+        },
+        {
           "command": "$CRATE/shared/objects/check.sh",
+          "exit": 0
+        },
+        {
+          "command": "$CRATE/shared/page/check.sh",
+          "exit": 0
+        },
+        {
+          "command": "$CRATE/shared/parent/check.sh",
+          "exit": 0
+        },
+        {
+          "command": "$CRATE/shared/pending/check.sh",
+          "exit": 0
+        },
+        {
+          "command": "$CRATE/shared/qualification/check.sh",
+          "exit": 0
+        },
+        {
+          "command": "$CRATE/shared/staged_at/check.sh",
+          "exit": 0
+        },
+        {
+          "command": "$CRATE/shared/streams/check.sh",
+          "exit": 0
+        },
+        {
+          "command": "$CRATE/shared/transaction/check.sh",
+          "exit": 0
+        },
+        {
+          "command": "$CRATE/shared/transfer/check.sh",
+          "exit": 0
+        },
+        {
+          "command": "$CRATE/shared/update/check.sh",
+          "exit": 0
+        },
+        {
+          "command": "rustc --edition=2021 -O entry_order.rs -L . -l static=xtc -o entry_order",
+          "exit": 0
+        },
+        {
+          "command": "./entry_order",
           "exit": 0
         },
         {
@@ -186,6 +274,10 @@
           "exit": 0
         },
         {
+          "command": "$CARGO_TARGET_DIR/release/xtc-oracle loan",
+          "exit": 0
+        },
+        {
           "command": "$CARGO_TARGET_DIR/release/xtc-oracle unicode",
           "exit": 0
         },
@@ -205,171 +297,239 @@
           "command": "node wasm.js fault.wasm",
           "seed": 0,
           "exit": 1,
-          "expected": "wrong result at 0"
+          "expected": "directory 0"
         },
         {
           "command": "node wasm.js fault.wasm",
           "seed": 1,
           "exit": 1,
-          "expected": "wrong result at 0"
+          "expected": "directory 13"
         },
         {
           "command": "node wasm.js fault.wasm",
           "seed": 2,
           "exit": 1,
-          "expected": "wrong result at 26"
+          "expected": "private protocol checks"
         },
         {
           "command": "node wasm.js fault.wasm",
           "seed": 3,
           "exit": 1,
-          "expected": "wrong result at 6"
+          "expected": "private protocol checks"
         },
         {
           "command": "node wasm.js fault.wasm",
           "seed": 4,
           "exit": 1,
-          "expected": "wrong result at 1"
+          "expected": "private protocol checks"
         },
         {
           "command": "node wasm.js fault.wasm",
           "seed": 5,
           "exit": 1,
-          "expected": "wrong result at 4"
+          "expected": "private protocol checks"
         },
         {
           "command": "node wasm.js fault.wasm",
           "seed": 6,
           "exit": 1,
-          "expected": "wrong result at 57"
+          "expected": "directory 0"
         },
         {
           "command": "node wasm.js fault.wasm",
           "seed": 7,
           "exit": 1,
-          "expected": "wrong result at 45"
+          "expected": "wrong result at 0"
         },
         {
           "command": "node wasm.js fault.wasm",
           "seed": 8,
           "exit": 1,
-          "expected": "wrong result at 41"
+          "expected": "wrong result at 0"
         },
         {
           "command": "node wasm.js fault.wasm",
           "seed": 9,
           "exit": 1,
-          "expected": "wrong result at 181"
+          "expected": "wrong result at 26"
         },
         {
           "command": "node wasm.js fault.wasm",
           "seed": 10,
           "exit": 1,
-          "expected": "wrong result at 212"
+          "expected": "wrong result at 6"
         },
         {
           "command": "node wasm.js fault.wasm",
           "seed": 11,
           "exit": 1,
-          "expected": "wrong result at 235"
+          "expected": "wrong result at 1"
         },
         {
           "command": "node wasm.js fault.wasm",
           "seed": 12,
           "exit": 1,
-          "expected": "wrong result at 249"
+          "expected": "wrong result at 4"
         },
         {
           "command": "node wasm.js fault.wasm",
           "seed": 13,
           "exit": 1,
-          "expected": "wrong result at 348"
+          "expected": "wrong result at 57"
         },
         {
           "command": "node wasm.js fault.wasm",
           "seed": 14,
           "exit": 1,
-          "expected": "wrong result at 264"
+          "expected": "wrong result at 45"
         },
         {
           "command": "node wasm.js fault.wasm",
           "seed": 15,
           "exit": 1,
-          "expected": "wrong result at 264"
+          "expected": "wrong result at 41"
         },
         {
           "command": "node wasm.js fault.wasm",
           "seed": 16,
           "exit": 1,
-          "expected": "wrong result at 256"
+          "expected": "wrong result at 181"
         },
         {
           "command": "node wasm.js fault.wasm",
           "seed": 17,
           "exit": 1,
-          "expected": "directory 1"
+          "expected": "wrong result at 212"
         },
         {
           "command": "node wasm.js fault.wasm",
           "seed": 18,
           "exit": 1,
-          "expected": "directory 9"
+          "expected": "wrong result at 235"
         },
         {
           "command": "node wasm.js fault.wasm",
           "seed": 19,
           "exit": 1,
-          "expected": "directory 2"
+          "expected": "wrong result at 249"
         },
         {
           "command": "node wasm.js fault.wasm",
           "seed": 20,
           "exit": 1,
-          "expected": "directory 2"
+          "expected": "wrong result at 348"
         },
         {
           "command": "node wasm.js fault.wasm",
           "seed": 21,
           "exit": 1,
-          "expected": "private protocol checks"
+          "expected": "wrong result at 264"
         },
         {
           "command": "node wasm.js fault.wasm",
           "seed": 22,
           "exit": 1,
-          "expected": "directory 0"
+          "expected": "wrong result at 264"
         },
         {
           "command": "node wasm.js fault.wasm",
           "seed": 23,
           "exit": 1,
-          "expected": "directory 3"
+          "expected": "wrong result at 256"
         },
         {
           "command": "node wasm.js fault.wasm",
           "seed": 24,
           "exit": 1,
-          "expected": "directory 0"
+          "expected": "directory 1"
         },
         {
           "command": "node wasm.js fault.wasm",
           "seed": 25,
           "exit": 1,
-          "expected": "private protocol checks"
+          "expected": "directory 9"
         },
         {
           "command": "node wasm.js fault.wasm",
           "seed": 26,
           "exit": 1,
-          "expected": "directory 60"
+          "expected": "directory 2"
         },
         {
           "command": "node wasm.js fault.wasm",
           "seed": 27,
           "exit": 1,
+          "expected": "directory 2"
+        },
+        {
+          "command": "node wasm.js fault.wasm",
+          "seed": 28,
+          "exit": 1,
+          "expected": "private protocol checks"
+        },
+        {
+          "command": "node wasm.js fault.wasm",
+          "seed": 29,
+          "exit": 1,
+          "expected": "directory 0"
+        },
+        {
+          "command": "node wasm.js fault.wasm",
+          "seed": 30,
+          "exit": 1,
+          "expected": "directory 3"
+        },
+        {
+          "command": "node wasm.js fault.wasm",
+          "seed": 31,
+          "exit": 1,
+          "expected": "directory 0"
+        },
+        {
+          "command": "node wasm.js fault.wasm",
+          "seed": 32,
+          "exit": 1,
+          "expected": "private protocol checks"
+        },
+        {
+          "command": "node wasm.js fault.wasm",
+          "seed": 33,
+          "exit": 1,
+          "expected": "directory 60"
+        },
+        {
+          "command": "node wasm.js fault.wasm",
+          "seed": 34,
+          "exit": 1,
           "expected": "directory 5"
         }
       ],
+      "entry_order": {
+        "trees": 16384,
+        "stats": 1048576,
+        "reads": 1032192,
+        "link_refusals": 256,
+        "driver_sha256": "ed53b1590bce474467667edf534e703a524583e7ad3d89238e73aacda91bb3f6"
+      },
+      "payload_impact": {
+        "entries": [
+          "verify_android_so",
+          "verify_ios_binary",
+          "verify_ios_unsigned_binary",
+          "verify_host_executable",
+          "verify_directory"
+        ],
+        "refused": [
+          "verify_android_so",
+          "verify_ios_binary",
+          "verify_ios_unsigned_binary",
+          "verify_host_executable",
+          "verify_directory"
+        ],
+        "build": "cargo rustc --offline --locked --release --bin xtc-impact -- -L $WORK -l static=xtc",
+        "adapter_sha256": "8628f0d7dc60d14a7fe43b0606a535730637638dc80aaace7919a5cd35d2cf57",
+        "driver_sha256": "0f09c6cc0977f3836f3341b5b3024164cfbad658d6e94115eb068a7b67b6176f"
+      },
       "host_samples": [
         [
           "absent root",
@@ -423,6 +583,11 @@
       ],
       "native_adapter": 538,
       "host_pairs": 6,
+      "file_loan": {
+        "comparisons": 5,
+        "largest": 4294967295,
+        "driver_sha256": "f4ea9f82fadaa3466ac92f75e32e6dd90a3d70d5fb878ff022e3edb4a39fad6e"
+      },
       "unicode_debug": {
         "scalars": 1112064,
         "transitions": 1825
@@ -590,8 +755,10 @@
       "directories_sha256": "6e1a4b3ccd2e6a193d21afee87dd1fe174b129d1fc8fb7702833d869854622f0",
       "three_arm": 538,
       "wasm32": 538,
-      "mutations_refused": 28,
-      "mutations_sha256": "a5b1aa627c495bdc172e24db09b3fc602ababacaa2f36e41ade96229bb82f3f7",
+      "mutations_refused": 35,
+      "mutations_sha256": "a675bbf5b7bf036f441c9745599673e8d68b9723cd944855510b157021e2916b",
+      "mutation_inputs_sha256": "eb8666d4ce9f65000c5e1f8e8f5b1f2ff3d6e59fd28deb0733032018031f0ca6",
+      "mutation_commands_sha256": "99c43a2c3f0b34800dcd871f7cd44e447d03ff6c536eb9827985af4bd9b30205",
       "passed": true
     },
     "3": {
@@ -621,7 +788,18 @@
             "payload_tests::seeded_windows_pack_requires_verified_exe_entries"
           ],
           "failures": [],
-          "artifact_sha256": "c88ee2673d8bb4da4474c263163ebe8bc803cbb0507f607373320fd1258d4cb8",
+          "stock": {
+            "exit": 0,
+            "passed": 96,
+            "failed": 0,
+            "ignored": 0,
+            "suites": 12,
+            "failures": [],
+            "complete": true
+          },
+          "matches_stock": true,
+          "failed_names": [],
+          "artifact_sha256": "a2f8fd73bc764e904ca0375656566cb58997236b6dd3b9175457f5900c6f18cc",
           "symbols": {
             "xtc_apart_step": 277,
             "xtc_archive_compress": 79,
@@ -3151,7 +3329,22 @@
           "failures": [
             "test every_cli_id_is_produced_by_its_fixture ... FAILED"
           ],
-          "artifact_sha256": "c88ee2673d8bb4da4474c263163ebe8bc803cbb0507f607373320fd1258d4cb8",
+          "stock": {
+            "exit": 101,
+            "passed": 166,
+            "failed": 1,
+            "ignored": 0,
+            "suites": 21,
+            "failures": [
+              "every_cli_id_is_produced_by_its_fixture"
+            ],
+            "complete": true
+          },
+          "matches_stock": true,
+          "failed_names": [
+            "every_cli_id_is_produced_by_its_fixture"
+          ],
+          "artifact_sha256": "a2f8fd73bc764e904ca0375656566cb58997236b6dd3b9175457f5900c6f18cc",
           "symbols": {
             "xtc_archive_digest": 10,
             "xtc_archive_manifest": 3,
@@ -3319,9 +3512,9 @@
             "xtc_update_text"
           ],
           "controls": 163,
-          "output": ".. ok\ntest native_command_refusals_locate_every_authored_call_once ... ok\ntest native_computed_style_refusals_skip_admitted_bindings ... ok\ntest the_reference_page_is_current ... ok\ntest the_reopen_schema_admits_scoped_text_verification ... ok\ntest verbs_and_help_bytes_are_within_their_budget ... ok\n\ntest result: ok. 44 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.86s\n\n     Running tests/update_releases.rs ($CARGO_TARGET_DIR/debug/build/exact-cli/cd00e35a08b4b712/out/update_releases-cd00e35a08b4b712)\n\nrunning 1 test\ntest update_releases_flags_enforce_readonly_and_fail_closed_without_trust ... ok\n\ntest result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.04s\n\n     Running tests/web_author_commands.rs ($CARGO_TARGET_DIR/debug/build/exact-cli/4e0bafdc4f6c1217/out/web_author_commands-4e0bafdc4f6c1217)\n\nrunning 4 tests\ntest documented_web_builds_parse ... ok\ntest seeded_web_build_spellings_are_refused ... ok\ntest static_web::tests::embed_history_and_element_cli_flags_validate_cleanly_1212_002 ... ok\ntest web_refusal_points_to_a_command_the_cli_parses ... ok\n\ntest result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s\n\n   Doc-tests exact_cli\n\nrunning 0 tests\n\ntest result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s\n\nerror: 1 target failed:\n    `-p exact-cli --test fixtures`\n",
+          "output": "/k-port/lanes/toolchain-lead/scratch/target/debug/build/exact-cli/96863fe0daac400f/out/output-96863fe0daac400f)\n     Running tests/panic.rs ($CARGO_TARGET_DIR/debug/build/exact-cli/1870f9067975e627/out/panic-1870f9067975e627)\n     Running tests/process.rs ($CARGO_TARGET_DIR/debug/build/exact-cli/cf261540923b7980/out/process-cf261540923b7980)\n     Running tests/render.rs ($CARGO_TARGET_DIR/debug/build/exact-cli/cdb242f3f7e12519/out/render-cdb242f3f7e12519)\n     Running tests/static_web.rs ($CARGO_TARGET_DIR/debug/build/exact-cli/d62285c55ce025c1/out/static_web-d62285c55ce025c1)\n     Running tests/studio.rs ($CARGO_TARGET_DIR/debug/build/exact-cli/05e062d6869d1738/out/studio-05e062d6869d1738)\n     Running tests/table.rs ($CARGO_TARGET_DIR/debug/build/exact-cli/0998d257e55a73a8/out/table-0998d257e55a73a8)\n     Running tests/update_releases.rs ($CARGO_TARGET_DIR/debug/build/exact-cli/cd00e35a08b4b712/out/update_releases-cd00e35a08b4b712)\n     Running tests/web_author_commands.rs ($CARGO_TARGET_DIR/debug/build/exact-cli/4e0bafdc4f6c1217/out/web_author_commands-4e0bafdc4f6c1217)\n   Doc-tests exact_cli\nerror: 1 target failed:\n    `-p exact-cli --test fixtures`\n",
           "sample": [
-            "thread 'every_cli_id_is_produced_by_its_fixture' (32985008) panicked at cli/tests/fixtures.rs:237:5:",
+            "thread 'every_cli_id_is_produced_by_its_fixture' (40658895) panicked at cli/tests/fixtures.rs:237:5:",
             "error: test failed, to rerun pass `-p exact-cli --test fixtures`",
             "error: 1 target failed:"
           ]
@@ -3351,7 +3544,7 @@
     "trust_role.lsrk": "eaa981e3df72911873409d480c39738746ced5854ddcffed07bcf06353982934",
     "trust_verify.lsrk": "73ed684b694c4b1870ff266c88074c02839cdc346a4b35a7009c685a668fa068",
     "types.lsrk": "0cff4257244216019660fb3ee9b1ca1f90f4122d4e640c8b0f0dd3315179b225",
-    "xtc.lsrk": "228517295dc7d76dc9e64b418903e5b18e4ef1c310ed6b18d0b04fcaf388af2f",
+    "xtc.lsrk": "93fa9278c438f1937cfe7f270555c4d84e5f2d2849d1ec0ad96da18efc9cabeb",
     "xtc_app.lsrk": "3a74ea2b9fe07fc82b84313aa1c1b690ee9f4f156ebdf0093bc8a254fa7f9759",
     "xtc_archive.lsrk": "4f9179561f3f8d7a2bf2adf74d6b8510b872f5ac82c9f0a33c7ff0e203b4e29c",
     "xtc_authenticated.lsrk": "ff6281bd86950395b27e7eedb097d47c1cb301acccbaa5559f1a5ced815744c3",
@@ -3361,6 +3554,7 @@
     "xtc_commit.lsrk": "53a9e7eb070cfd6d94e52ff13d577f4018ff45647e5d63741e9b4187e765bc0b",
     "xtc_deadline.lsrk": "0bf4c2fc3a53106d036e86b1265b5c7077003b9a22a9b40f0d5bc863f8aeb5e6",
     "xtc_durable.lsrk": "069be7bf2bb8a3ddf3988308e1e3359b83b038428fb731bf49471adb20c3a4d7",
+    "xtc_entries.lsrk": "145335026309ded41ca75d6c2f19b35d0acd75f3bde36ed4edf985021ed0af28",
     "xtc_floor.lsrk": "d7c23a9a70cf08dd5ce849b920ea4e9d8fafa60c0571cdc67e32336e81a940c5",
     "xtc_headlog.lsrk": "5b9ddf9965f767601e5acb49c3e6b5b68e581c97dc9a1fe1420601ebcc27445f",
     "xtc_held.lsrk": "4a6870513d30cf0ff7d372e2d492c2eacab2c6139b5c2588b01fdeff8e321475",
@@ -3421,61 +3615,61 @@
   },
   "payload": {
     "file": "payload/evidence.json",
-    "sha256": "9f39cca9c6bd7741d223bb6a64b37ba82a32a254895b25ab45e37882a4a103e5",
+    "sha256": "332536abcebbeb81b0a0b5c0716270d3ca56da2957ff7a5d22232d532a6c239b",
     "passed": true,
-    "coverage_sha256": "57d18eec0691fc5fb07d334f17103bfad3c7831387c19cad95530f2879f06759"
+    "coverage_sha256": "fe391c6a0b750ee0db0e302dee5af42c398115c1bd3d37fe21ab08df9e67d92a"
   },
   "storage": {
-    "file": "storage/evidence.json",
-    "sha256": "eae6efcf01412c8ff316ada18b6edb502d4b7e10197cb3bfd1776fea1458b34d",
+    "file": "oracle/rechecks/storage/evidence.json",
+    "sha256": "7d2d7a887fba2de38bad382a0232791e9e89244ba52a2e2c00a63f3e1a062621",
     "passed": true,
     "coverage_sha256": "58f8effa4786ff3c36a6cd8eb9fb08ff0f0759a077e3c50cef7785e21aba73d5"
   },
   "transport": {
-    "file": "transport/evidence.json",
-    "sha256": "c71e79f114425f71135a93867a67059b7e82689cfb17404d7b0f6a7dbc57ae8e",
+    "file": "oracle/rechecks/transport/evidence.json",
+    "sha256": "2dca4ab3dd56ecc48d6a4f752543943af0fd1cfa7c47f6c0175b571f3a7872bc",
     "passed": true,
     "coverage_sha256": "1c1e4f7534813f09e5be7e856bb735c91f776f689977578ee1ddd5e535cfae51"
   },
   "signing": {
-    "file": "signing/evidence.json",
-    "sha256": "36816a87c262b57dd6b111f0a3118df5cc9f1e89a0c7aa5e3147941850830a78",
+    "file": "oracle/rechecks/signing/evidence.json",
+    "sha256": "11a6a7f2e25d1a0e72fd9f8e1301e9c5bf1978f8b6870786d957ea3b51ed6b3c",
     "passed": true,
     "coverage_sha256": "c6195ca318722385a47580d2c8317c073834122b259bd88626cf82364effed7a"
   },
   "archive": {
-    "file": "archive/evidence.json",
-    "sha256": "86e933089cc683e4080798c364b211ade22bdf72af15861479c25758a5b9c929",
+    "file": "oracle/rechecks/archive/evidence.json",
+    "sha256": "f73202b11eaf7d536639f20585f2e5e89b59d2ce5a6cceacdc2eac82d9da16fd",
     "passed": true,
     "coverage_sha256": "45bc1ceec9cdf783e24e9ec2c6e5eb830c7edc64153028c025a44aedd276e9d2"
   },
   "client": {
-    "file": "client/evidence.json",
-    "sha256": "4b79f3dda6809948ad93396c7bdcec5b5ccdf1fb759fba04926152060507d096",
+    "file": "oracle/rechecks/client/evidence.json",
+    "sha256": "437a983f9fafcce65dacdcf276f58c9950dbe705541c6652708192c21fc6db7d",
     "passed": true,
     "coverage_sha256": "233d9cd5ada413cfe2e7487389dcd124c55c82941aeb083e204bd8794fb79444"
   },
   "catalog": {
-    "file": "catalog/evidence.json",
-    "sha256": "3dbf545a49ea08ef7dd30d929fc7e02b5618e956d2e9ef242fa64174051842a9",
+    "file": "oracle/rechecks/catalog/evidence.json",
+    "sha256": "834d8c6858feca54c32c2051beb95b5d24591f8ac9bf83de1a3016249e539e86",
     "passed": true,
     "coverage_sha256": "71f6feed8d8466a2e597433f591281526f02022f79843e0807ccfc3f87a50fd0"
   },
   "origin": {
-    "file": "origin/evidence.json",
-    "sha256": "a3c56d8bc385d2d519e357694f87de041c3cfd1ceb37527a1968056acbf8f64b",
+    "file": "oracle/rechecks/origin/evidence.json",
+    "sha256": "3284a193b22f8cf898b243f0a3089e18ead55cac80dfc80c60882e8b2e0a8354",
     "passed": true,
     "coverage_sha256": "97e7cc4cd342291c5df5474f25a73c1d5fb12972a6436ee3e5bdb71905d147b9"
   },
   "rotation": {
     "file": "rotation/evidence.json",
-    "sha256": "68f12f16d5936dc9b237c2f51bce0fea59f0988057cd253268dc926d8a716155",
+    "sha256": "98a64a79b9a692da042ef7c035b60162cd9738b3fcdb803e3e76c9b401b131c1",
     "passed": true,
     "coverage_sha256": "095dcb706d2b75eb3b4fd0f6fd7e362cded9c218878a26cc8e2283ea6b6c2090"
   },
   "publish": {
-    "file": "publish/evidence.json",
-    "sha256": "3417fb56c01d78ecc9e6c293bebddb53a52e81327a46b90a08bf0a59ced66437",
+    "file": "oracle/rechecks/publish/evidence.json",
+    "sha256": "86a64ddcf5eacdeba41a191a7620438660fee2f2e9c1fb8c432ae0f48b07c246",
     "passed": true,
     "coverage_sha256": "ca22c1eee338a4f2737ab9163cd5a70ce856b8ba4927d0b5c489212e862154a7"
   },
@@ -3484,8 +3678,21 @@
     "appstage": "42bf1555534a47f0ee31b58cd10f46bdb1a530867d96dae159427c8b1b0e239e",
     "committed": "9b6904890e2ac0ceb1a0d05c06847b8a73dafa305707d7dc2d03f2fb3eb5f06c",
     "complete": "f60ff05a50b9360d74ec1a3a97f819106081bf80a1d83604372023bd8f8509a7",
+    "download": "0edf5da614f5adb9dd054e7747c1d14a53b8d71398ae3d7ee484453e54e6bff9",
     "host": "de045d2ba77dc4c5a8a261621a825d5e75e4060aa5ad286f92c1fa53d2a6058d",
-    "objects": "ba672d0a2aa5300bd2c6ce33c4bcfa2c0f3a791b0c3dfbc035aa625264af5e14"
+    "index": "5ae6e919b9abfaa20aaed1a4c90fda331fcc489eb952dfd9fc07f19086ebf24d",
+    "journal": "7349539d6997a5ae227bf544fb391079523cdeeba03a75b94c75fcebf9086cc2",
+    "keypair": "5eefcc7ecef44df1eb87057d6066dbc20c95b5ae3342603ad66637006528d070",
+    "objects": "ba672d0a2aa5300bd2c6ce33c4bcfa2c0f3a791b0c3dfbc035aa625264af5e14",
+    "page": "d68142c55462dd2f89ef80ecae4023512ab85536ae8925df044c8dd00e69fa7c",
+    "parent": "b732bbb048bc29bf49dcca8dd4a48c627b3fcb8d1600720a9e0ed3d56bc0c653",
+    "pending": "772ebbbaea91576e99a2ad21c4642012df04c70665fc81b8cd0cec93b6080d2d",
+    "qualification": "f98e04b1919ab450ab3a2cf762233565a25dd182c69b8de185d28e8fbe807501",
+    "staged_at": "4efca6f7512d9e542bf11ca51bd0ae6b3c17de8f583818b4833f9c2afe9b04a6",
+    "streams": "8ad1f55adb5ef3505b69d28dd970188a28499013484201cd31fbc9fad538fbcd",
+    "transaction": "15f61e2aa96dc884284c9e668e30c238d5004ad118e65b203095748ce7517694",
+    "transfer": "b1faf1a1cdad415203725d6b1e362d50ff50b94d993a9f65872360a2f3c42a63",
+    "update": "9219e63a9044aa6d59a5ae45c05c808140eb9247e9c403df2350bbb5bb9ebd4a"
   },
   "passed": false,
   "error": "integration failed, see $WORK"

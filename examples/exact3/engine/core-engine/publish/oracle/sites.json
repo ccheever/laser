@@ -1,0 +1,397 @@
+{
+  "publisher": [
+    [
+      "queue_retain",
+      "self.queue.retain(0,&m,&r.children,&r.utf8).unwrap().then_some(()).ok_or_else(malformed)"
+    ],
+    [
+      "queue_extent",
+      "let mut data=vec![0;self.queue.extent(0,i).unwrap() as usize];"
+    ],
+    [
+      "queue_read",
+      "if !self.queue.read(0,i,&mut data).unwrap(){return Err(malformed());}"
+    ],
+    [
+      "queue_raw",
+      "Self::unpack(&data,self.queue.raw(0,i).unwrap())"
+    ],
+    [
+      "queue_pending",
+      "for i in 0..self.queue.pending(0).unwrap(){ snapshot.apply(&self.read(i)?)?; }"
+    ],
+    [
+      "queue_prepare",
+      "let grant=self.queue.prepare(0,node,Table::Entry as u32).unwrap();"
+    ],
+    [
+      "queue_requests",
+      "let room=self.queue.requests(0,&mut queries).unwrap();"
+    ],
+    [
+      "queue_merge",
+      "let n=self.queue.merge(0,snapshot.header.revision,&queries,forgets,&mut data).unwrap();"
+    ],
+    [
+      "ce_publish_new",
+      "if !k::ce_publish_new(&mut words,session,generation).unwrap(){"
+    ],
+    [
+      "ce_publish_session",
+      "pub fn session(&self)->u64 {k::ce_publish_session(&self.state.get()).unwrap()}"
+    ],
+    [
+      "ce_publish_generation",
+      "k::ce_publish_generation(self.state.get_mut(),generation).unwrap();"
+    ],
+    [
+      "queue_bind",
+      "pub fn fold_behind(mut self)->Self {assert!(self.shown.get_mut().1.queue.bind(0,1,true).unwrap());self}"
+    ],
+    [
+      "ce_publish_based",
+      "pub fn based(&self)->bool {k::ce_publish_based(&self.state.get()).unwrap()}"
+    ],
+    [
+      "ce_publish_mark",
+      "k::ce_publish_mark(&mut words).unwrap();"
+    ],
+    [
+      "ce_publish_forget",
+      "k::ce_publish_forget(self.state.get_mut()).unwrap();"
+    ],
+    [
+      "ce_publish_stamp",
+      "let bits=k::ce_publish_stamp(&self.state.get()).unwrap();"
+    ],
+    [
+      "ce_publish_ack",
+      "match k::ce_publish_ack(self.state.get_mut(),ack.session,ack.generation,n).unwrap() {"
+    ],
+    [
+      "ce_publish_reset",
+      "pub fn refused(&mut self){k::ce_publish_reset(self.state.get_mut()).unwrap();}"
+    ],
+    [
+      "queue_settle",
+      "match behind.queue.settle(0,1,whole,incoming.is_none()).unwrap(){"
+    ],
+    [
+      "queue_discard",
+      "1=>{let result=behind.each(snapshot);behind.queue.discard(0).unwrap();result?},"
+    ],
+    [
+      "queue_discard",
+      "2=>{let result=behind.folded(snapshot);behind.queue.discard(0).unwrap();result?},"
+    ],
+    [
+      "ce_publish_prepare",
+      "if !k::ce_publish_prepare(self.state.get_mut(),whole,&mut h).unwrap(){"
+    ],
+    [
+      "ce_publish_commit",
+      "assert!(k::ce_publish_commit(self.state.get_mut(),&h).unwrap());"
+    ],
+    [
+      "ce_publish_make",
+      "let mode=k::ce_publish_make(&self.state.get(),held.is_some(),same).unwrap();"
+    ],
+    [
+      "ce_publish_change",
+      "match k::ce_publish_change(&self.state.get(),!change.items.is_empty(),count!=0,!change.removals.is_empty(),refuse).unwrap(){"
+    ],
+    [
+      "ce_publish_empty",
+      "if !k::ce_publish_empty(&self.state.get()).unwrap(){"
+    ],
+    [
+      "ce_publish_kept",
+      "let kept = |t:u32| k::ce_publish_kept(t,node,entry).unwrap();"
+    ],
+    [
+      "ce_publish_shown",
+      "part.header.tables=k::ce_publish_shown(part.header.tables,node,entry).unwrap();"
+    ],
+    [
+      "ce_publish_node_equal",
+      "k::ce_publish_node_equal(&node_words(&a.node),&node_words(&b.node),&a.children,&b.children).unwrap()"
+    ],
+    [
+      "ce_publish_roots",
+      "k::ce_publish_roots(&a.roots,&b.roots,a.items.len() as _,b.items.len() as _).unwrap() &&"
+    ],
+    [
+      "ce_publish_compare",
+      "assert!(k::ce_publish_compare(node,old,new,&mut pairs,&mut gone).unwrap());"
+    ],
+    [
+      "ce_publish_edges",
+      "assert!(k::ce_publish_edges(keys,&counts,&children,&mut pairs).unwrap());"
+    ],
+    [
+      "ce_publish_same_edges",
+      "let same_edges=k::ce_publish_same_edges(&before,&after).unwrap();"
+    ],
+    [
+      "ce_publish_item",
+      "if k::ce_publish_item(item.node.key(),same,same_edges,&before,&after).unwrap(){items.push(item)}"
+    ],
+    [
+      "ce_publish_side",
+      "if k::ce_publish_side(key,R::BY_NODE,same,false,self.2).unwrap(){"
+    ],
+    [
+      "ce_publish_side",
+      "if k::ce_publish_side(key,R::BY_NODE,absent==0,true,self.2).unwrap(){"
+    ],
+    [
+      "ce_publish_encode",
+      "match k::ce_publish_encode(roots.len() as _,nodes,&tables,&counts,&mut layout) {"
+    ]
+  ],
+  "publish": [
+    [
+      "ce_publish_parents",
+      "let n=k::ce_publish_parents(selected,self.session.is_some(),&held,&mut parents).unwrap();"
+    ],
+    [
+      "ce_publish_attach",
+      "if k::ce_publish_attach(SELECT & exact_core_plan::WINDOWS!=0,requested.is_some(), rev.header.whole,!rev.removals.is_empty(),!list_parents.is_empty()).unwrap(){"
+    ],
+    [
+      "ce_settle",
+      "let identity=k::ce_settle(self.view.scene.session(),self.view.generation,shown.session, shown.generation,self.session.is_some()).unwrap();"
+    ],
+    [
+      "ce_publish_finish",
+      "let result=k::ce_publish_finish(present,receipt,scene,cfg!(exact_native),cfg!(not(exact_core_no_std)), facts.0,facts.1,facts.2,SELECT & exact_core_plan::HOST_COMMANDS!=0,matches,&mut held).unwrap();"
+    ],
+    [
+      "ce_take_revision",
+      "if !k::ce_take_revision(self.session.is_some(),self.view.status.in_flight()).unwrap() {"
+    ],
+    [
+      "ce_publish_effect",
+      "None if k::ce_publish_effect(false,self.has_resolved_dialog_commands()).unwrap() => self.view.scene.effect_revision().ok(),"
+    ],
+    [
+      "ce_publish_delta",
+      "let based=k::ce_publish_delta(true,allowed,false,self.view.last.is_some()).unwrap();"
+    ],
+    [
+      "ce_publish_walk",
+      "let direct=k::ce_publish_walk(based,self.view.scene.based(),self.view.sites.navigation, self.receiver.needs_text_comparison(),self.view.last.as_ref().is_none_or(|l|l.nav.is_some())).unwrap();"
+    ],
+    [
+      "ce_publish_stage",
+      "if k::ce_publish_stage(true,change.is_some(),self.view.last.is_some(),structural,stacking.is_some(),direct,false).unwrap()==1 {"
+    ],
+    [
+      "ce_publish_stage",
+      "(Some(change), Some(last), Some(fresh_stacking)) if k::ce_publish_stage(cfg!(exact_native),true,true,structural,true,false,false).unwrap()==2 => {"
+    ],
+    [
+      "ce_publish_direct",
+      "if k::ce_publish_direct(direct,self.view.sites.dialogs, direct && self.view.sites.dialogs && built.stage_menus(last,self.view.scene.snapshot())).unwrap()"
+    ],
+    [
+      "ce_publish_attach",
+      "if k::ce_publish_attach(true,true,rev.header.whole,!rev.removals.is_empty(),!list_parents.is_empty()).unwrap()"
+    ],
+    [
+      "ce_publish_stage",
+      "if k::ce_publish_stage(true,true,true,structural,false,false,!structural && self.view.sites.keeps_stacking(core,last,&change.updated)).unwrap()==3 =>"
+    ],
+    [
+      "ce_publish_headers",
+      "assert!(k::ce_publish_headers(&previous,&resolved,&mut ordered,&mut gone,&mut added,&mut counts).unwrap());"
+    ],
+    [
+      "ce_publish_base",
+      "if k::ce_publish_base(self.view.last.is_some(),self.view.scene.based(), self.view.scene.acknowledged_tables().is_some()).unwrap()==1 {"
+    ],
+    [
+      "ce_publish_base",
+      "let prior=if k::ce_publish_base(self.view.last.is_some(),based,cached).unwrap()==2 {"
+    ],
+    [
+      "ce_publish_work",
+      "let fits=k::ce_publish_work(true,based,cached,self.view.last.is_some(),entries,bytes, self.view.held.0,prior,&mut counts).unwrap();"
+    ],
+    [
+      "ce_publish_pair_source",
+      "let source=k::ce_publish_pair_source(true,true,true,rev.header.whole, !rev.removals.is_empty(),self.view.scene.acknowledged_tables().is_some(), self.view.last.is_some()).unwrap();"
+    ],
+    [
+      "ce_publish_effect",
+      "None if k::ce_publish_effect(false,self.has_resolved_dialog_commands()).unwrap() => self.view.scene.effect_revision().ok(),"
+    ],
+    [
+      "ce_publish_freeze",
+      "let plan=|resolved| k::ce_publish_freeze(true,cfg!(exact_native),cfg!(not(exact_core_no_std)), ROUTES,EDITS,next.is_some(),SELECT & exact_core_plan::HOST_COMMANDS!=0,resolved).unwrap();"
+    ],
+    [
+      "ce_publish_delta",
+      "let based=k::ce_publish_delta(false,allowed,self.view.scene.based(),self.view.last.is_some()).unwrap();"
+    ],
+    [
+      "ce_publish_stage",
+      "(Some(change), Some(last), Some(fresh_stacking)) if k::ce_publish_stage(cfg!(exact_native),true,true,structural,true,false,false).unwrap()==2 => {"
+    ],
+    [
+      "ce_publish_pair_source",
+      "if k::ce_publish_pair_source(true,true,true,rev.header.whole,!rev.removals.is_empty(),false,true).unwrap()==1 {"
+    ],
+    [
+      "ce_publish_stage",
+      "let stage=k::ce_publish_stage(false,change.is_some(),self.view.last.is_some(),structural,false,false,false).unwrap();"
+    ],
+    [
+      "ce_publish_work",
+      "let fits=k::ce_publish_work(false,self.view.scene.based(),false,held.is_some(),entries,0,0, held.map_or(0,|t|publication::extent(t).0),&mut counts).unwrap();"
+    ],
+    [
+      "ce_publish_pair_source",
+      "if k::ce_publish_pair_source(true,true,true,rev.header.whole,!rev.removals.is_empty(),false,true).unwrap()==1 {"
+    ]
+  ],
+  "lib": [
+    [
+      "ce_collect_core_row_pairs",
+      "let count = publish_k::ce_collect_core_row_pairs( &packet, images, held_rows.is_some(), found, position, &mut replies, &mut scratch, &mut pairs, &mut requests, ).unwrap();"
+    ]
+  ],
+  "state": [
+    [
+      "view_open",
+      "assert!(k.open(0,generation).unwrap());"
+    ],
+    [
+      "view_register",
+      "let id=self.session.get_mut().register(0,windows,tag).unwrap();"
+    ],
+    [
+      "view_request",
+      "match self.session.borrow_mut().request(0,indexed).unwrap() {"
+    ],
+    [
+      "view_offer",
+      "let id=self.session.get_mut().offer(0,generation,kind,base,cfg!(exact_native),nav,p.stacking_inputs.is_some()).unwrap();"
+    ],
+    [
+      "view_finish",
+      "match (k.finish(0,id,encoded.is_ok()).unwrap(),encoded) {"
+    ],
+    [
+      "view_active",
+      "(2,Ok(result)) if k.active(0).unwrap()==id=>Ok(result),"
+    ],
+    [
+      "view_add",
+      "assert!(self.k.add(0,R,tag,0,id).unwrap());"
+    ],
+    [
+      "view_resolve",
+      "let n=self.k.resolve(0).unwrap();"
+    ],
+    [
+      "view_available",
+      "pub(super) fn ready(&mut self)->bool{self.k.available(0).unwrap()!=0}"
+    ],
+    [
+      "view_freeze",
+      "let grant=self.k.freeze(0,h.session,h.generation,h.revision).unwrap();"
+    ],
+    [
+      "view_matches",
+      "self.k.matches(0,h.session,h.generation,h.revision).unwrap()"
+    ],
+    [
+      "view_take",
+      "let span=self.k.take(0,s,g,r,refused).unwrap();"
+    ]
+  ],
+  "submit": [
+    [
+      "view_refuse",
+      "pub(super) fn push(&mut self,r:u64){assert!(self.0.get_mut().refuse(0,r).unwrap());}"
+    ],
+    [
+      "view_refused",
+      "pub(super) fn contains(&self,r:u64)->bool{self.0.borrow_mut().refused(0,r).unwrap()}"
+    ],
+    [
+      "view_refused_count",
+      "pub(super) fn is_empty(&self)->bool{self.0.borrow_mut().refused_count(0).unwrap()==0}"
+    ],
+    [
+      "view_refused_count",
+      "f.debug_list().entries((0..k.refused_count(0).unwrap()).map(|i|k.refused_at(0,i).unwrap())).finish()"
+    ],
+    [
+      "view_refused_at",
+      "f.debug_list().entries((0..k.refused_count(0).unwrap()).map(|i|k.refused_at(0,i).unwrap())).finish()"
+    ],
+    [
+      "view_refused_count",
+      "k.refused_count(0).unwrap() as usize==other.len() &&"
+    ],
+    [
+      "view_refused_at",
+      "other.iter().enumerate().all(|(i,&v)| k.refused_at(0,i as u32).unwrap()==v)"
+    ]
+  ],
+  "covered": [
+    [
+      "view_forget",
+      "pub fn clear(&self){assert!(self.0.borrow_mut().forget(0,true).unwrap());}"
+    ],
+    [
+      "view_forget",
+      "pub fn forget(&self){assert!(self.0.borrow_mut().forget(0,false).unwrap());}"
+    ],
+    [
+      "view_width",
+      "let interval=if self.0.borrow_mut().width(0).unwrap()==0 {read()}else{0..0};"
+    ],
+    [
+      "view_seat",
+      "let span=self.0.borrow_mut().seat(0,interval.start,interval.end).unwrap();"
+    ],
+    [
+      "view_hold",
+      "assert!(self.0.borrow_mut().hold(0,moved,&keys,&mut scratch).unwrap());"
+    ],
+    [
+      "view_width",
+      "pub fn is_held(&self)->bool {self.0.borrow_mut().width(0).unwrap()>2}"
+    ],
+    [
+      "view_width",
+      "let mut scratch=vec![0;self.0.borrow_mut().width(0).unwrap() as usize];"
+    ],
+    [
+      "view_lookup",
+      "let start=self.0.borrow_mut().lookup(0,moved,&mut scratch).unwrap();"
+    ]
+  ],
+  "input": [],
+  "host_commands": [],
+  "terminal_companion": [],
+  "dialogs": [
+    [
+      "view_bind_dialog",
+      "assert!(d.flight.get_or_insert_with(crate::state::session).bind_dialog(0,ack.session, ack.generation,ack.revision,commands.len().try_into().unwrap()).unwrap());"
+    ],
+    [
+      "view_ack_dialog",
+      "let n=self.flight.as_mut().map_or(0,|k|k.ack_dialog(0,a.session,a.generation,a.revision).unwrap());"
+    ]
+  ],
+  "routing": [
+    [
+      "ce_publish_visits",
+      "assert!(publish_k::ce_publish_visits(cfg!(exact_native),&packet,&inspectors,&lengths, &mut vec![0;urls.len()],&mut rows,&mut ctrl,&mut spans).unwrap());"
+    ]
+  ]
+}

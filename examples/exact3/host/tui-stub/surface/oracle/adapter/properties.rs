@@ -24,6 +24,7 @@ fn surface_object(
         .map_err(|_| make_err(vm, &format!("out of memory allocating {what}")))?;
     let root = vm.push_root(JsValue::from_object(obj));
     for (slot, name) in surface_fields(group) {
+        assert_eq!(surface_property(group, slot, root), 2);
         let v = get(vm, slot)?;
         set_prop(vm, root, &name, v)?;
     }

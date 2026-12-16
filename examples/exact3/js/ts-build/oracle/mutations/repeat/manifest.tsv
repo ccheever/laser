@@ -1,0 +1,13 @@
+file	line	class	was	became	result	seconds	source
+driver.lsrk	23	1	false	true	SURVIVED	1	let n=base_digits(bits:as_u64(x),is_signed:false,edit dst:dst.tail_mut(at))
+driver.lsrk	33	1	stop>=3 and entry.eq_at(stop-3,b".ts")	false	refused	1	if stop>=3 and entry.eq_at(stop-3,b".ts"): stop-=3
+driver.lsrk	46	1	ends[i]<pos or ends[i]>names.len	true	refused	2	if ends[i]<pos or ends[i]>names.len: return 0
+driver.lsrk	94	1	==	!=	refused	1	if n==0xffffffff: return -1
+driver.lsrk	103	1	n==0xffffffff	false	SURVIVED	1	if n==0xffffffff: return -1
+driver.lsrk	103	1	==	!=	refused	1	if n==0xffffffff: return -1
+driver.lsrk	118	1	cuts[i]<last	false	SURVIVED	1	if cuts[i]<last: return false
+driver.lsrk	129	1	<	<=	refused	0	for i in 0..<count:
+driver.lsrk	135	1	<	<=	refused	0	for pass in 0..<2:
+driver.lsrk	143	1	order[p]<split	true	refused	1	if order[p]<split:
+driver.lsrk	167	1	at>dst.len	false	SURVIVED	1	if at>dst.len: return 0xffffffff
+driver.lsrk	180	1	<	<=	refused	1	while i<end:

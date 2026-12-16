@@ -58,6 +58,13 @@ pub fn gv_pipeline_step(edit q: Slice[u64], edit totals: Slice[u64], event: u32,
 		totals[slot]-=1
 		q[0]=12
 		return 0
+	// A transferred frame pipeline is released by Owned, which no
+	// longer has the provisional job. Only the device counter survives.
+	if event==9:
+		if phase!=0 or totals[2]==0: return 11
+		totals[2]-=1
+		q[0]=12
+		return 0
 	if event==6:
 		if phase!=0: return 11
 		q[5]=n

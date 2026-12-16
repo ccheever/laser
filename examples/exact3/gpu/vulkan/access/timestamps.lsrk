@@ -1,0 +1,125 @@
+// Free list loan: count followed by three (native, capacity) pairs.
+// Only begin and finish edit it. The caller retains the active pair until
+// completion, or destroys it when a recording is abandoned.
+const GV_ACCESS_PASS_LIMIT: u64=2048
+
+// Free list, expected passes, active pool, reset count, reserved passes.
+// A miss returns 1 with the allocation size. No pool has changed hands.
+@export_abi
+pub fn gv_timestamp_begin(edit q: Slice[u64]) -> u32:
+	if q.len<11: return 3
+	if q[0]>3: return 4
+	var n=q[7]
+	if n==0: n=1
+	if n>GV_ACCESS_PASS_LIMIT: n=GV_ACCESS_PASS_LIMIT
+	q[10]=n
+	var count: u64=64
+	for j in 0..<6:
+		if count<n*2: count=count*2
+	q[9]=count
+	let size=as_u32(q[0])
+	for j in 0..<size:
+		let at=1+2*j
+		if q[at+1]<count: continue
+		q[8]=q[at]
+		q[9]=q[at+1]
+		let last=2*size-1
+		q[at]=q[last]
+		q[at+1]=q[last+1]
+		q[last]=0
+		q[last+1]=0
+		q[0]=q[0]-1
+		return 0
+	return 1
+
+// Pass capacity, measured, overflow, id, slot (absent = u32::MAX),
+// first and last query, followed by the submission's ordered pass ids.
+@export_abi
+pub fn gv_timestamp_pass(edit q: Slice[u64]) -> u32:
+	if q.len<7: return 3
+	let room=as_u64(q.len-7)
+	let slot=q[1]
+	if slot>=room or q[2]>=room-slot: return 3
+	q[7+as_u32(slot+q[2])]=q[3]
+	if slot>=GV_ACCESS_PASS_LIMIT or slot>=q[0]:
+		q[2]=q[2]+1
+		q[4]=4294967295
+		return 0
+	q[1]=slot+1
+	q[4]=slot
+	q[5]=slot*2
+	q[6]=slot*2+1
+	return 1
+
+// Free list, pool, capacity, measured, overflow, read succeeded, valid
+// bits and period. Then (id, start, end, has duration, nanos) per pass.
+// Release a surplus pool only after consuming the reply rows.
+@export_abi
+pub fn gv_timestamp_finish(edit q: Slice[u64]) -> u32:
+	facets fuel
+	if q.len<14: return 3
+	if q[0]>3: return 4
+	let room=as_u64((q.len-14)/5)
+	if q[9]>room or q[10]>room-q[9]: return 3
+	var t: FixedArray[u64,5]=fixed_new()
+	t[2]=q[12]
+	t[3]=q[13]
+	let n=as_u32(q[9]+q[10])
+	for i in 0..<n:
+		let at=14+i*5
+		q[at+3]=0
+		q[at+4]=0
+		if as_u64(i)<q[9] and q[11]!=0:
+			t[0]=q[at+1]
+			t[1]=q[at+2]
+			if gv_access_ticks(edit q: t.as_mut_slice())==1:
+				q[at+3]=1
+				q[at+4]=t[4]
+	if q[0]==3: return 1
+	let at=1+2*as_u32(q[0])
+	q[at]=q[7]
+	q[at+1]=q[8]
+	q[0]=q[0]+1
+	return 0
+
+// Clear publishes an ordered destruction list. An empty clear is inert.
+@export_abi
+pub fn gv_timestamp_clear(edit q: Slice[u64]) -> u32:
+	if q.len<10: return 3
+	if q[0]>3: return 4
+	let size=as_u32(q[0])
+	for i in 0..<size:
+		q[7+i]=q[1+2*i]
+		q[1+2*i]=0
+		q[2+2*i]=0
+	q[0]=0
+	return size
+
+// op, pool, capacity, requested count/query, stage -> operation,
+// target, first argument, second argument. Query type TIMESTAMP = 2.
+// Read flags TYPE_64 | WAIT = 3. Empty reads have no host effect.
+@export_abi
+pub fn gv_timestamp_query(edit q: Slice[u64]) -> u32:
+	if q.len<9: return 3
+	let op=q[0]
+	let pool=GvQueryPool(native:q[1],capacity:as_u32(q[2]),passes:0,overflow:0)
+	if op==5:
+		q[6]=pool.native
+		q[7]=as_u64(pool.capacity)
+		return 0
+	if op>5: return 4
+	if op==2 and q[3]==0: return 0
+	if op==3 and q[3]>=q[2]: return 4
+	q[5]=768+op
+	q[6]=pool.native
+	if op==0:
+		q[7]=q[3]
+		q[8]=2
+	if op==1 or op==2:
+		q[7]=q[3]
+		if q[7]>q[2]: q[7]=q[2]
+		if op==2: q[8]=3
+	if op==3:
+		q[7]=q[3]
+		q[8]=q[4]
+	return 1

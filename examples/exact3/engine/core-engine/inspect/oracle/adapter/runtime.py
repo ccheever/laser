@@ -21,16 +21,48 @@ def runtime(src,replace):
     src=replace(src,'detail','        self.inspect.dev.as_ref()?.details.get(turn)')
     src=section(src,'        let writes: Vec<String> = self', '    }\n\n    /// Borrow the open', '''
         let Some(dev)=&mut self.inspect.dev else {return};
-        let indices:Vec<_>=self.log.turns.iter().map(|t|t.index).collect();
-        let rank=k::ce_inspect_last(&indices,index).unwrap();
-        let writes:Vec<&str>=usize::try_from(rank).ok().into_iter()
-            .flat_map(|i|self.log.turns[i].writes.iter().map(|w|w.slot.as_str())).collect();
+        let handle=k::ce_inspect_turn(&self.shell,self.log.forgotten,self.log.turns.len().try_into().unwrap(),index).unwrap();
+        let writes:Vec<&str>=handle.checked_sub(1).into_iter()
+            .flat_map(|i|self.log.turns[i as usize].writes.iter().map(|w|w.slot.as_str())).collect();
         dev.details.patch(index,target,handler,&writes,&old_slots,secure);
 ''')
     src+='\n'+part('ledger')
-    src=src.replace('if self.session.is_none() {\n            return Err("open a URL', 'if k::ce_read_development(self.session.is_some(),self.inspect.dev.is_some()).unwrap()==0 {\n            return Err("open a URL')
-    src=src.replace('let Some(session) = &self.session else {\n            return Ok(None);\n        };','if k::ce_walk(self.session.is_some(),0,cfg!(exact_native)).unwrap()==0 {return Ok(None)}\n        let session=self.session.as_ref().unwrap();')
-    src=src.replace('        self.view.scene.mark_input_stamp();','        if k::ce_walk(true,1,cfg!(exact_native)).unwrap()==3 {self.view.scene.mark_input_stamp()}')
+    src=section(src,'        let tokens = self\n            .style_snapshot()', '        let dev = self.inspect.dev.as_mut()?;', '''
+        let snapshot=self.style_snapshot().ok();
+        let tokens=inspect_site_tokens(&self.shell,snapshot.as_ref(),node);
+''')
+    src+='\n'+part('tokens')
+    src=section(src,'        if self.session.is_none() {\n            return Err("open a URL', '        read(self.plan(), app)', '''
+        let app=match k::ce_inspect_directory_loan(&self.shell,self.inspect.dev.is_some()).unwrap(){
+            0=>return Err("open a URL before reading development facts".into()),
+            1=>Path::new("."),
+            2=>self.inspect.dev.as_ref().unwrap().directory.as_path(),
+            _=>unreachable!(),
+        };
+''')
+    src=section(src,'        let Some(session) = &self.session else {', '        let mut numbers = self.view.numbers.clone();', '''
+        let mut work=[0u64;1];
+        if k::ce_inspect_projection(&self.shell,0,cfg!(exact_native),0,0,&mut work).unwrap()==0 {return Ok(None)}
+        let session=self.session.as_ref().unwrap();
+''')
+    src=section(src,'        #[cfg(debug_assertions)]\n        if let Some(dev) = self.inspect.dev.as_ref() {\n            dev.visits\n', '        Ok(Some(projection.tables))', '''
+        #[cfg(debug_assertions)]
+        let visits=self.inspect.dev.as_ref().map_or(0,|d|d.visits.get() as u64);
+        #[cfg(not(debug_assertions))]
+        let visits=0;
+        let action=k::ce_inspect_projection(&self.shell,1,cfg!(exact_native),visits,projection.tables.items.len() as u64,&mut work).unwrap();
+        assert!(action>=3);
+        #[cfg(debug_assertions)]
+        if let Some(dev)=self.inspect.dev.as_ref(){dev.visits.set(work[0] as usize)}
+        #[cfg(not(exact_native))]
+        if action==3 {self.view.scene.mark_input_stamp()}
+''')
+    src=section(src,'        let session = self\n            .session\n            .as_ref()\n            .ok_or("open the app before reading its state', '        paths\n', '''
+        if self.shell.session==0 {return Err("open the app before reading its state".into())}
+        let session=self.session.as_ref().unwrap();
+''')
+    src=src.replace('let session = self.session.as_ref()?;', 'if self.shell.session==0 {return None}\n        let session=self.session.as_ref().unwrap();')
+    src=src.replace('let Some(session) = self.session.as_ref() else {\n            return Ok(false);\n        };','if self.shell.session==0 {return Ok(false)}\n        let session=self.session.as_ref().unwrap();')
     src=section(src,'        Ok(scene\n            .reading_order()', '    }\n\n    /// The committed value','''
         let rows: Vec<_>=scene.reading_order().into_iter().map(|node|scene.row::<exact_scene::Text>(node)).collect();
         let present:Vec<_>=rows.iter().map(|v|v.is_some() as u8).collect();
@@ -58,7 +90,8 @@ def runtime(src,replace):
     src=section(src,'fn subject_reads(', '#[cfg(test)]\nmod tests;', '')
     src=src.replace('use std::collections::BTreeSet;', '').replace('EnclosingArm, ResolvedNode, UseViews','UseViews')
     src=replace(src,'pending_more','''
-        let Some(values)=self.session.as_ref().and_then(|s|s.resource_tail(name)) else {return false};
+        if self.shell.session==0 {return false}
+        let Some(values)=self.session.as_ref().unwrap().resource_tail(name) else {return false};
         let tail=values.map(|v|match v {exact_plan::Value::Bool(true)=>2,exact_plan::Value::Bool(false)=>1,_=>0});
         k::ce_pending_more(&tail).unwrap()''')
     src=src.replace('if slots.len() < visible.len() {','if k::ce_failure_read(true,false,visible.len().try_into().unwrap(),slots.len().try_into().unwrap()).unwrap()==1 {')

@@ -57,10 +57,26 @@ pub fn gc_tree_next_back(front, back, prev: u64, some: u32) -> GcTreeYield:
 	let flipped=((rev.some&1)<<1)|((rev.some>>1)&1)|(rev.some&4)
 	return GcTreeYield(value: rev.value, front: rev.back, back: rev.front, some: flipped)
 
-// The owner lends the slot of the index, or nothing past its end.
+// The epochs table is the owner's Vec. K chooses the slot: a read names
+// the slot of a live entity inside the table (some=0 when there is none),
+// and a write (gc_tree_epoch_slot) the length the table must reach first.
+// Only the slot crosses: a forged index of u32::MAX would need a 2^32
+// table, more than a u32 slice can lend.
+record GcTreeSlot:
+	len: u64
+	at: u32
+	some: u32
+
 @export_abi
-pub fn gc_read_pose_epoch(alive: bool, slot: Slice[u32]) -> u32:
-	if not alive or slot.len==0: return 0
+pub fn gc_read_epoch_slot(alive: bool, index: u32, len: u64) -> GcTreeSlot:
+	var r=GcTreeSlot(len:, at: index, some: 0)
+	if alive and as_u64(index)<len: r.some=1
+	return r
+
+// The owner lends the chosen slot, or nothing when K chose none.
+@export_abi
+pub fn gc_read_pose_epoch(slot: Slice[u32]) -> u32:
+	if slot.len!=1: return 0
 	return slot[0]
 
 @export_abi

@@ -1,0 +1,9 @@
+file	line	class	was	became	result	seconds	source
+journal.lsrk	41	1	answer==SES_HOST_NONE	true	refused	6	if answer==SES_HOST_NONE: return 3
+journal.lsrk	60	1	v==SES_HOST_NONE	true	refused	6	if v==SES_HOST_NONE: return 2
+journal.lsrk	69	1	tag==SES_HOST_REPLY	true	refused	6	if tag==SES_HOST_REPLY:
+journal.lsrk	70	1	<	<=	refused	5	if position<released: return 1
+journal.lsrk	98	1	sample.len==0	false	SURVIVED	6	if sample.len==0: return false
+journal.lsrk	98	1	sample.len==0	true	refused	6	if sample.len==0: return false
+journal.lsrk	100	1	entry.eq_at(i,sample)	false	refused	6	if entry.eq_at(i,sample): return false
+journal.lsrk	101	1	true	false	refused	6	return true

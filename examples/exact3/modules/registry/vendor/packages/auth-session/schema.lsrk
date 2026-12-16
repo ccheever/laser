@@ -1,0 +1,77 @@
+// Immutable package descriptor in the ModuleSchema wire representation.
+const au_id: Slice[u8]=b"@exact/auth-session"
+const au_descriptor: Slice[u8]=b"{\"package_id\":\"@exact/auth-session\",\"kind\":\"first-party\",\"version\":\"0.1.0\",\"doc\":\"System-browser authentication sessions with custom-scheme, popup, and loopback callbacks.\",\"allowed_profiles\":[],\"coordinators\":[],\"shapes\":[{\"name\":\"AuthResult\",\"fields\":[{\"name\":\"callbackUrl\",\"type\":{\"kind\":\"string\",\"max_bytes\":4096},\"optional\":false,\"doc\":\"Returned callback URL carrying authorization parameters.\"},{\"name\":\"ephemeral\",\"type\":{\"kind\":\"bool\"},\"optional\":false,\"doc\":\"Whether ephemeral browser session storage was requested.\"}],\"doc\":\"Completed auth session redirect.\"}],\"enums\":[],\"slices\":[{\"name\":\"core\",\"link_unit\":\"exact_pkg_auth_session_core\",\"shared_rust_core\":\"exact-pkg-auth-session\",\"host_services\":[],\"grants\":[{\"kind\":\"capability\",\"name\":\"auth.callback\"}],\"contributions\":[],\"required_config_keys\":[],\"doc\":\"System-browser authentication sessions.\"}],\"providers\":[{\"name\":\"default\",\"default_for_targets\":[\"ios\",\"macos\",\"android\",\"web\",\"linux\",\"windows\"],\"targets\":[{\"target\":\"ios\",\"supported\":true,\"min_os\":null,\"refusal_reason\":null,\"binding\":\"ASWebAuthenticationSession\",\"predicates\":[],\"receipt_class\":\"attended\"},{\"target\":\"macos\",\"supported\":true,\"min_os\":null,\"refusal_reason\":null,\"binding\":\"ASWebAuthenticationSession\",\"predicates\":[],\"receipt_class\":\"attended\"},{\"target\":\"tvos\",\"supported\":false,\"min_os\":null,\"refusal_reason\":\"tvOS has no interactive system authentication browser.\",\"binding\":null,\"predicates\":[],\"receipt_class\":\"attended\"},{\"target\":\"android\",\"supported\":true,\"min_os\":null,\"refusal_reason\":null,\"binding\":\"AuthTabCustomTabs\",\"predicates\":[],\"receipt_class\":\"attended\"},{\"target\":\"web\",\"supported\":true,\"min_os\":null,\"refusal_reason\":null,\"binding\":\"BrowserAuthPopup\",\"predicates\":[],\"receipt_class\":\"attended\"},{\"target\":\"linux\",\"supported\":true,\"min_os\":null,\"refusal_reason\":null,\"binding\":\"SystemBrowserLoopback\",\"predicates\":[],\"receipt_class\":\"attended\"},{\"target\":\"windows\",\"supported\":true,\"min_os\":null,\"refusal_reason\":null,\"binding\":\"SystemBrowserLoopback\",\"predicates\":[],\"receipt_class\":\"attended\"}],\"contributions\":[],\"required_config_keys\":[]}],\"operations\":[{\"name\":\"openAuthSession\",\"slice\":\"core\",\"affinity\":\"main\",\"sync_from_owner\":false,\"args\":[{\"name\":\"url\",\"type\":{\"kind\":\"string\",\"max_bytes\":4096},\"optional\":false,\"doc\":\"Authorization endpoint URL.\"},{\"name\":\"callback\",\"type\":{\"kind\":\"string\",\"max_bytes\":1024},\"optional\":false,\"doc\":\"Expected callback URL or loopback path.\"},{\"name\":\"state\",\"type\":{\"kind\":\"string\",\"max_bytes\":512},\"optional\":false,\"doc\":\"CSRF state token.\"},{\"name\":\"ephemeral\",\"type\":{\"kind\":\"bool\"},\"optional\":true,\"doc\":\"Prefer ephemeral cookies on Apple and Android Auth Tab.\"}],\"result\":{\"kind\":\"named\",\"name\":\"AuthResult\"},\"errors\":[\"Busy\",\"Cancelled\",\"GrantDenied\",\"StateMismatch\"],\"resources\":[{\"package_id\":\"@exact/auth-session\",\"resource_name\":\"auth-sheet\"}],\"coordinators\":[],\"contention\":\"busy\",\"retain_lease_across_callbacks\":false,\"callbacks\":[],\"durable\":null,\"grants\":[{\"kind\":\"capability\",\"name\":\"auth.callback\"}],\"requires_user_activation\":true,\"requires_foreground\":true,\"doc\":\"Open system browser authentication session and return verified callback URL.\"}],\"published_values\":[],\"streams\":[],\"views\":[],\"activation_roots\":[]}"
+
+fn au_copy(src: Slice[u8], edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if dst.len>=src.len:
+		for i in 0..<src.len:
+			dst[i]=src[i]
+	return src.len
+
+@export_abi
+pub fn au_schema(edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	return au_copy(src: au_descriptor, edit dst:)
+
+@export_abi
+pub fn au_text(tag: u32, edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if tag==1: return au_copy(src: b"SessionDestroyed",edit dst:)
+	if tag==2: return au_copy(src: b"Busy",edit dst:)
+	if tag==3: return au_copy(src: b"GrantDenied",edit dst:)
+	if tag==4: return au_copy(src: b"InvalidUrl",edit dst:)
+	if tag==5: return au_copy(src: b"UserActivationRequired",edit dst:)
+	if tag==6: return au_copy(src: b"StateMismatch",edit dst:)
+	if tag==7: return au_copy(src: b"CallbackMismatch",edit dst:)
+	if tag==8: return au_copy(src: b"Cancelled",edit dst:)
+	if tag==9: return au_copy(src: b"Unavailable",edit dst:)
+	if tag==10: return au_copy(src: b"LoopbackError",edit dst:)
+	if tag==11: return au_copy(src: b"auth URL must include a scheme: ",edit dst:)
+	if tag==12: return au_copy(src: b"auth URL authority must not be empty or contain userinfo: ",edit dst:)
+	if tag==13: return au_copy(src: b"non-loopback http auth URL refused: ",edit dst:)
+	if tag==14: return au_copy(src: b"auth URL must use https or loopback http: ",edit dst:)
+	if tag==15: return au_copy(src: b"auth session requires non-empty state <= 512 bytes",edit dst:)
+	if tag==16: return au_copy(src: b"auth.callback grant missing for ",edit dst:)
+	if tag==17: return au_copy(src: b"duplicate OAuth callback query parameter `state`",edit dst:)
+	if tag==18: return au_copy(src: b"duplicate OAuth callback query parameter `code`",edit dst:)
+	if tag==19: return au_copy(src: b"duplicate OAuth callback query parameter `error`",edit dst:)
+	if tag==20: return au_copy(src: b"active session has no loopback listener",edit dst:)
+	if tag==21: return au_copy(src: b"no platform auth-session browser bridge bound",edit dst:)
+	if tag==22: return au_copy(src: b"auth-sheet",edit dst:)
+	if tag==23: return au_copy(src: b"openAuthSession",edit dst:)
+	if tag==24: return au_copy(src: b"https://auth.exact.example/authorize",edit dst:)
+	if tag==25: return au_copy(src: b"exactapp://auth/callback",edit dst:)
+	if tag==26: return au_copy(src: b"csrf-state-canonical-01",edit dst:)
+	if tag==27: return au_copy(src: b"{\"inFlight\":null}",edit dst:)
+	if tag==28: return au_copy(src: b"{}",edit dst:)
+	if tag==29: return au_copy(src: b"Authentication complete. You may close this window.",edit dst:)
+	if tag==30: return au_copy(src: b"Not found.",edit dst:)
+	if tag==31: return au_copy(src: b"Invalid authentication state.",edit dst:)
+	if tag==32: return au_copy(src: b"Content-Type",edit dst:)
+	if tag==33: return au_copy(src: b"text/plain; charset=utf-8",edit dst:)
+	if tag==34: return au_copy(src: b"Cache-Control",edit dst:)
+	if tag==35: return au_copy(src: b"no-store",edit dst:)
+	if tag==36: return au_copy(src: b"127.0.0.1",edit dst:)
+	if tag==37: return au_copy(src: b"url",edit dst:)
+	if tag==38: return au_copy(src: b"callback",edit dst:)
+	if tag==39: return au_copy(src: b"state",edit dst:)
+	if tag==40: return au_copy(src: b"ephemeral",edit dst:)
+	if tag==41: return au_copy(src: b"callbackUrl",edit dst:)
+	if tag==42: return au_copy(src: b"inFlight",edit dst:)
+	return 0
+
+// Quote the untrusted value before publishing either field. Report zero
+// on insufficient capacity and leave the unpublished prefix disposable.
+@export_abi
+pub fn au_reply(input: Slice[u8], flag: bool, edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if dst.len<48: return 0
+	var pos=au_copy(src: b"{\"callbackUrl\":",edit dst:)
+	let n=base_quote(s: input,edit dst: dst.tail_mut(pos))
+	if n<0: return 0
+	pos+=as_u32(n)
+	if dst.len-pos<28: return 0
+	pos+=au_copy(src: b",\"ephemeral\":",edit dst: dst.tail_mut(pos))
+	if flag: return pos+au_copy(src: b"true}",edit dst: dst.tail_mut(pos))
+	return pos+au_copy(src: b"false}",edit dst: dst.tail_mut(pos))

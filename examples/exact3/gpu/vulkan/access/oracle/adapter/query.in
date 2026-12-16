@@ -1,0 +1,108 @@
+use super::*;
+use ash::vk::Handle;
+fn request(op: u64, id: u64, cap: u32, n: u32, stage: u32) -> [u64; 9] {
+    let mut q = [op, id, cap as u64, n as u64, stage as u64, 0, 0, 0, 0];
+    assert!(laser::gv_timestamp_query(&mut q).unwrap() <= 1);
+    q
+}
+fn issue(cx: &Context, q: [u64; 9]) -> AccessCall {
+    cx.access_issue(q[5], q[6], q[7], q[8])
+}
+pub(crate) struct QueryPool {
+    raw: vk::QueryPool,
+    capacity: u32,
+    cx: Rc<Context>,
+}
+impl QueryPool {
+    pub(crate) fn id(&self) -> u64 {
+        request(5, self.raw.as_raw(), self.capacity, 0, 0)[6]
+    }
+    pub fn capacity(&self) -> u32 {
+        request(5, self.raw.as_raw(), self.capacity, 0, 0)[7] as u32
+    }
+}
+impl Drop for QueryPool {
+    fn drop(&mut self) {
+        let q = request(4, self.id(), self.capacity, 0, 0);
+        let call = issue(&self.cx, q);
+        // SAFETY: The loan has been returned after completion or recording abort.
+        unsafe {
+            self.cx
+                .raw
+                .destroy_query_pool(vk::QueryPool::from_raw(q[6]), None)
+        }
+        call.complete(0, 0, 0).unwrap();
+        self.cx.count(false)
+    }
+}
+impl Context {
+    pub(crate) fn query_pool(self: &Rc<Self>, n: u32) -> Result<QueryPool> {
+        let q = request(0, 0, 0, n, 0);
+        let call = issue(self, q);
+        let info = vk::QueryPoolCreateInfo::default()
+            .query_type(vk::QueryType::from_raw(q[8] as i32))
+            .query_count(q[7] as u32);
+        // SAFETY: K supplied the query count for the admitted pass range.
+        let result = unsafe { self.raw.create_query_pool(&info, None) };
+        let value = match result {
+            Ok(pool) => call.complete(0, pool.as_raw(), 0)?,
+            Err(e) => call.complete(e.as_raw(), 0, 0)?,
+        };
+        self.count(true);
+        Ok(QueryPool {
+            raw: vk::QueryPool::from_raw(value),
+            capacity: q[7] as u32,
+            cx: self.clone(),
+        })
+    }
+    pub(crate) fn read_timestamps(&self, p: &QueryPool, n: u32) -> Result<Vec<u64>> {
+        let q = request(2, p.id(), p.capacity, n, 0);
+        if q[5] == 0 {
+            return Ok(vec![]);
+        }
+        let call = issue(self, q);
+        let mut values = vec![0; q[7] as usize];
+        // SAFETY: The flight completed and K clamped the count to the live pool.
+        let result = unsafe {
+            self.raw.get_query_pool_results(
+                p.raw,
+                0,
+                &mut values,
+                vk::QueryResultFlags::from_raw(q[8] as u32),
+            )
+        };
+        call.complete(
+            result.err().map_or(0, |e| e.as_raw()),
+            0,
+            values.len() as u32,
+        )?;
+        Ok(values)
+    }
+}
+impl Encoder {
+    pub(crate) fn reset_query_pool(&self, p: &QueryPool, n: u32) {
+        let q = request(1, p.id(), p.capacity, n, 0);
+        let call = issue(&self.cx, q);
+        // SAFETY: Reset is outside rendering on the current primary encoder.
+        unsafe {
+            self.cx
+                .raw
+                .cmd_reset_query_pool(self.cmd, p.raw, 0, q[7] as u32)
+        }
+        call.complete(0, 0, 0).unwrap();
+    }
+    pub(crate) fn write_timestamp(&self, s: vk::PipelineStageFlags, p: &QueryPool, n: u32) {
+        let q = request(3, p.id(), p.capacity, n, s.as_raw());
+        let call = issue(&self.cx, q);
+        // SAFETY: K checked the slot against the previously reset pool.
+        unsafe {
+            self.cx.raw.cmd_write_timestamp(
+                self.cmd,
+                vk::PipelineStageFlags::from_raw(q[8] as u32),
+                p.raw,
+                q[7] as u32,
+            )
+        }
+        call.complete(0, 0, 0).unwrap();
+    }
+}

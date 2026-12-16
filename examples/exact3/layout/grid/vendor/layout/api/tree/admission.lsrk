@@ -1,0 +1,206 @@
+// Cached classes: empty, collapsible, newline, visible. Admission runs on
+// immutable writes. Scanning a suspended box is separately bounded.
+@export_abi
+pub fn la_tree_classify(text: Slice[u8]) -> u32:
+	facets fuel
+	if text.len==0: return 0
+	var class: u32=1
+	for i in 0..<text.len:
+		let b=text[i]
+		if b==10: class=2
+		else:
+			if b!=32 and b!=9 and b!=13 and b!=12: return 3
+	return class
+
+fn la_tree_renders(class, rule: u32) -> bool:
+	if class==0: return false
+	if rule<2: return class==3
+	if rule==4: return class!=1
+	return true
+
+// Stable local reason codes. 1 = unsupported writing, 2 = NaN,
+// 3..6 identify the text property, 7..11 identify the size keyword.
+fn la_tree_property_refusal(s: LaBoxStyle, t: LaTextStyle, h: Slice[u64]) -> u32:
+	if not t.properties.present: return 0
+	let p=la_tree_read_text_properties(m: h, at: t.properties.id)
+	let shared=la_shared_text_properties_from_text_properties(p)
+	let reason=la_shared_text_properties_unsupported(shared:, has_height: t.line_height.present, paragraph: s.display>=2 and s.display<=4, writing: s.writing)
+	if reason!=0: return reason+2
+	return 0
+
+fn la_tree_keyword_refusal(v: LaLengthValue, all: bool) -> u32:
+	if v.tag==5 and (all or v.word>3): return 7+v.word
+	return 0
+
+fn la_tree_pair_refusal(pair: LaLengthPair, all: bool) -> u32:
+	let first=la_tree_keyword_refusal(v: pair.first, all:)
+	if first!=0: return first
+	return la_tree_keyword_refusal(v: pair.second, all:)
+
+fn la_tree_admission(s: LaBoxStyle, t: LaTextStyle, class: u32, h: Slice[u64]) -> u32:
+	if s.display==LA_DISPLAY_NONE: return 0
+	let contents=s.display==LA_DISPLAY_CONTENTS
+	if la_writing_mode_is_unsupported(s.writing.mode) and (not contents or la_tree_renders(class:, rule: t.white_space)): return 1
+	let property=la_tree_property_refusal(s:, t:, h:)
+	if property!=0: return property
+	let size=la_tree_pair_refusal(pair: s.host.size, all: contents)
+	if size!=0: return size
+	let mn=la_tree_pair_refusal(pair: s.min_size, all: contents)
+	if mn!=0: return mn
+	let mx=la_tree_pair_refusal(pair: s.host.max_size, all: contents)
+	if mx!=0: return mx
+	return la_tree_keyword_refusal(v: s.flex_basis, all: true)
+
+fn la_box_style_layout_refusal(s: LaBoxStyle, text: Slice[u8], t: LaTextStyle, h: Slice[u64]) -> u32:
+	facets fuel
+	var class: u32=0
+	if s.display==14 and la_writing_mode_is_unsupported(s.writing.mode): class=la_tree_classify(text)
+	return la_tree_admission(s:, t:, class:, h:)
+
+fn la_tree_uses(m: Slice[u64], r: u32) -> LaIndexPair:
+	let display=m[r+27]
+	let authored=as_u32(la_tree_bit(m[r+29]!=0))
+	var unread=as_u32(m[r+26])
+	if display==14: return LaIndexPair(first: as_u32(m[r+25]), second: unread+authored)
+	if display!=5 and display!=6: unread=unread+as_u32(m[r+25])
+	if display==1 or m[r+28]==2 or m[r+28]==3:
+		return LaIndexPair(first: 0, second: unread+authored)
+	return LaIndexPair(first: authored, second: unread)
+
+fn la_tree_visible(m: Slice[u64], r: u32) -> u32:
+	return la_tree_project_visible(display: as_u32(m[r+27]), count: as_u32(m[r+16]))
+
+fn la_tree_subtree_refusal(m, h: Slice[u64], key: LaNodeKey) -> u32:
+	facets fuel
+	let root=la_tree_row(key.index)
+	if la_node_key_is_anonymous_text(key): return as_u32(m[root+52])
+	var r=root
+	var next: u32=0
+	var node=key
+	while r!=0:
+		if la_tree_visible(m:, r:)!=0:
+			if m[r+15]!=0: return as_u32(m[r+15])
+			let j=la_tree_next(m:, h:, r:, start: next)
+			if as_u64(j)<m[r+18]:
+				node=la_tree_unpack(h[as_u32(m[r+17])+j])
+				r=la_tree_row(node.index)
+				next=0
+				continue
+		if r==root: return 0
+		next=la_simple_tree_child_index(m:, child: node)+1
+		node=la_tree_key(m:, i: as_u32(m[r+2])-1)
+		r=la_tree_row(node.index)
+	return 0
+
+record LaTreeRefusalWalk:
+	parent: u32
+	old: u32
+	fresh: u32
+	child: u32
+	mark: bool
+
+fn la_tree_refusal_walk(parent, old, fresh, child: u32) -> LaTreeRefusalWalk:
+	var p=parent
+	if old==fresh: p=0
+	var c: u32=0
+	if (old==0)!=(fresh==0): c=child
+	return LaTreeRefusalWalk(parent: p, old:, fresh:, child: c, mark: fresh!=0)
+
+fn la_tree_advance_refusal(edit m: Slice[u64], edit h: Slice[u64], edit w: LaTreeRefusalWalk, edit left: u32) -> bool:
+	facets fuel
+	while w.parent!=0:
+		if left==0: return false
+		let r=la_tree_row(w.parent-1)
+		if w.child!=0:
+			let i=la_simple_tree_child_index(m:, child: la_tree_key(m:, i: w.child-1))
+			if not la_tree_write_flag(edit m:, edit h:, r:, i:, value: w.mark, edit left:): return false
+			w.child=0
+		if left==0: return false
+		left=left-1
+		m[10]=m[10]+1
+		var reply: FixedArray[u32, 1]=fixed_new()
+		let op=la_tree_refusal_visit(count: as_u32(m[r+16]), display: as_u32(m[r+27]), old: w.old, fresh: w.fresh, parent: m[r+2]!=0, edit reply: reply.as_mut_slice())
+		m[r+16]=as_u64(reply[0])
+		if op>=2:
+			w.child=w.parent
+			w.mark=op==3
+		w.parent=as_u32(m[r+2])
+		if op==0: w.parent=0
+	return true
+
+// Write the name into the session pool at start. The caller adds the
+// returned span length to its published high water mark only on success.
+fn la_tree_name(reason: u32, edit pool: Slice[u8], start: u32) -> LaOptionalSpan:
+	facets fuel
+	if reason==3: return la_tree_name_bytes(bytes: b"text-transform", edit pool:, start:)
+	if reason==4: return la_tree_name_bytes(bytes: b"text-indent", edit pool:, start:)
+	if reason==5: return la_tree_name_bytes(bytes: b"tab-size", edit pool:, start:)
+	if reason==6: return la_tree_name_bytes(bytes: b"line-height", edit pool:, start:)
+	if reason==7: return la_tree_name_bytes(bytes: b"min-content", edit pool:, start:)
+	if reason==8: return la_tree_name_bytes(bytes: b"max-content", edit pool:, start:)
+	if reason==9: return la_tree_name_bytes(bytes: b"fit-content", edit pool:, start:)
+	if reason==10: return la_tree_name_bytes(bytes: b"stretch", edit pool:, start:)
+	if reason==11: return la_tree_name_bytes(bytes: b"content", edit pool:, start:)
+	return la_tree_name_bytes(bytes: b"", edit pool:, start:)
+
+fn la_tree_name_bytes(bytes: Slice[u8], edit pool: Slice[u8], start: u32) -> LaOptionalSpan:
+	facets fuel
+	let span=LaSpan(start:, count: bytes.len)
+	if start>pool.len or bytes.len>pool.len-start: return LaOptionalSpan(present: false, value: span)
+	for i in 0..<bytes.len:
+		pool[start+i]=bytes[i]
+	return LaOptionalSpan(present: true, value: span)
+
+record LaTreeAdmission:
+	ok: bool
+	refused: bool
+	value: LaRefusal
+
+fn la_tree_refusal_value(reason: u32, edit pool: Slice[u8], start: u32) -> LaTreeAdmission:
+	facets fuel
+	let name=la_tree_name(reason:, edit pool:, start:)
+	var tag=LaLayoutRefusal.UnlinkedSolver
+	if reason==1: tag=LaLayoutRefusal.UnsupportedWritingMode
+	if reason==2: tag=LaLayoutRefusal.InvalidLength
+	if reason==12: tag=LaLayoutRefusal.UnknownNode
+	return LaTreeAdmission(ok: name.present, refused: reason!=0, value: LaRefusal(tag:, name: name.value, detail: 0))
+
+@export_abi
+pub fn la_tree_classify_stored(text: Slice[u8]) -> u64:
+	facets fuel
+	var offset: u32=0
+	var parts: u64=0
+	var class: u32=0
+	while offset<text.len:
+		var n=text.len-offset
+		if n>16384: n=16384
+		let current=la_tree_classify(text.tail(offset).take(n))
+		if current>class: class=current
+		parts=parts+1
+		if class==3: break
+		offset=offset+n
+	return (parts<<32)|as_u64(class)
+
+// One borrowed ancestor at a time. Stop before asking the Rust tree
+// for the next immutable projection. 0 done, 1 write flag, 2 visit, 3 yield.
+@export_abi
+pub fn la_tree_refusal_request(next, flag: bool, credit: u64) -> u32:
+	if not next: return 0
+	if credit==0: return 3
+	if flag: return 1
+	return 2
+
+@export_abi
+pub fn la_tree_refusal_visit(count, display, old, fresh: u32, parent: bool, edit reply: Slice[u32]) -> u32:
+	let after=count-old+fresh
+	reply[0]=after
+	if display==1 or not parent: return 0
+	if (count==0)==(after==0): return 1
+	if after!=0: return 3
+	return 2
+
+@export_abi
+pub fn la_tree_project_visible(display, count: u32) -> u32:
+	if display==1: return 0
+	return count
+

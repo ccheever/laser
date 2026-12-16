@@ -1,0 +1,161 @@
+// Inputs from the independent audit plus both sides of each affected guard.
+pub fn test_web_census_overlay_parts() -> bool:
+	var dst: FixedArray[u8,3]=fixed_new()
+	if web_check_source(entry: b"a",root: b"",name: b"b",edit dst: dst.as_mut_slice())!=1 or dst[0]!=98: return false
+	if web_check_source(entry: b"",root: b"r",name: b"b",edit dst: dst.as_mut_slice())!=3 or not dst.as_slice().eq_at(0,b"r/b"): return false
+	if web_check_source(entry: b"",root: b"/",name: b"b",edit dst: dst.as_mut_slice())!=2 or not dst.as_slice().eq_at(0,b"/b"): return false
+	if web_check_source(entry: b"",root: b"\xff",name: b"a",edit dst: dst.as_mut_slice())!= -2: return false
+	if web_check_source(entry: b"",root: b"",name: b"\xff",edit dst: dst.as_mut_slice())!= -2: return false
+	if web_check_session(root: b"",file: b"\xff")!= -2: return false
+	return web_check_session(root: b"",file: b"x")==0
+
+pub fn test_web_census_short_refusal() -> bool:
+	let id=b"target-account-unsupported"
+	if web_census_compile_refusal(id:,message: b"",fix: b"a",paths: b"b")!=0x100000000: return false
+	if web_census_compile_refusal(id:,message: b".",fix: b"a",paths: b"b")!=0x100000001: return false
+	if web_census_compile_refusal(id:,message: b". ",fix: b"a",paths: b"b")!=0x100000002: return false
+	if web_census_compile_refusal(id:,message: b". ",fix: b"",paths: b"b")!=0x100000000: return false
+	if web_census_compile_refusal(id:,message: b". b",fix: b"a",paths: b"b")!=0x200000000: return false
+	if web_census_compile_refusal(id:,message: b"\xff",fix: b"a",paths: b"b")!=0xffffffffffffffff: return false
+	if web_census_compile_refusal(id: b"\xff",message: b"",fix: b"a",paths: b"b")!=0xffffffffffffffff: return false
+	if web_census_compile_refusal(id: b"app-auth-required",message: b" for",fix: b"",paths: b"")!=0x300000000: return false
+	if web_census_compile_refusal(id: b"app-auth-required",message: b" for ",fix: b"",paths: b"")!=0x300000005: return false
+	return web_census_compile_refusal(id: b"",message: b" for ",fix: b"",paths: b"")==0
+
+pub fn test_web_census_snapshot_bytes() -> bool:
+	var dst: FixedArray[u8,96]=fixed_new()
+	if web_census_snapshot(route: b"\xff",detail: b"x",failure: true,fix: false,edit dst: dst.as_mut_slice())!= -2: return false
+	if web_census_snapshot(route: b"x",detail: b"\xff",failure: false,fix: true,edit dst: dst.as_mut_slice())!= -2: return false
+	if web_census_snapshot(route: b"x",detail: b"",failure: true,fix: false,edit dst: dst.as_mut_slice())!=37: return false
+	if not dst.as_slice().eq_at(0,b"Data attributes on snapshot route x: "): return false
+	if web_census_snapshot(route: b"",detail: b"",failure: false,fix: true,edit dst: dst.as_mut_slice())!=0: return false
+	return web_census_snapshot(route: b"",detail: b"y",failure: false,fix: true,edit dst: dst.as_mut_slice().take_mut(1))== -1
+
+pub fn test_web_census_claim_row_widths() -> bool:
+	var rows: FixedArray[u32,6]=fixed_new()
+	let empty=rows.as_slice().take(0)
+	var flags: FixedArray[u8,1]=fixed_new()
+	if web_census_claims(nodes: empty,regions: rows.as_slice().take(5),arms: empty,dead: b"",edit flags: flags.as_mut_slice())!=0: return false
+	if web_census_claims(nodes: empty,regions: rows.as_slice(),arms: empty,dead: b"",edit flags: flags.as_mut_slice())!= -3: return false
+	if web_census_claims(nodes: empty,regions: rows.as_slice().take(4),arms: empty,dead: b"",edit flags: flags.as_mut_slice())!= -3: return false
+	if web_census_claims(nodes: empty,regions: empty,arms: empty,dead: b"x",edit flags: flags.as_mut_slice())!= -3: return false
+	return web_census_claims(nodes: rows.as_slice().take(2),regions: empty,arms: empty,dead: b"\x00\x00",edit flags: flags.as_mut_slice())== -3
+
+pub fn test_web_census_bad_delta_spans() -> bool:
+	var spans: FixedArray[u32,4]=fixed_new()
+	var buf: FixedArray[u8,10]=fixed_new()
+	let row=WebCensusEmission(key: 0,class_name: 1,document: 1,destinations: 1)
+	for i in 0..<4:
+		spans[i]=1
+		if web_census_delta(row:,current: 1,spans: spans.as_slice(),store: b"x",edit dst: buf.as_mut_slice())!=as_i64(9+i%2): return false
+		spans[i]=2
+		if web_census_delta(row:,current: 1,spans: spans.as_slice(),store: b"x",edit dst: buf.as_mut_slice())!= -3: return false
+		spans[i]=0
+	return true
+
+pub fn test_web_census_source_empty_name() -> bool:
+	var ends: FixedArray[u32,2]=fixed_new()
+	if web_census_source_index(name: b"",store: b"",ends: ends.as_slice())!=1: return false
+	ends[0]=1
+	if web_census_source_index(name: b"x",store: b"x",ends: ends.as_slice())!= -3: return false
+	ends[1]=1
+	return web_census_source_index(name: b"",store: b"x",ends: ends.as_slice())==1
+
+pub fn test_web_census_refusal_header() -> bool:
+	var bytes: FixedArray[u8,18]=fixed_new()
+	var dst: FixedArray[u32,1]=fixed_new()
+	for i in 1..<17:
+		if web_census_refuse(store: bytes.as_slice().take(i),edit order: dst.as_mut_slice())!= -3: return false
+	if web_census_refuse(store: bytes.as_slice().take(17),edit order: dst.as_mut_slice())!=1 or dst[0]!=0: return false
+	if web_census_refuse(store: bytes.as_slice(),edit order: dst.as_mut_slice())!= -3: return false
+	var tiny: Arena[WebCensusEntry]=arena_new(1)
+	let row=WebCensusEntry(start: 0,middle: 0,end: 0,ordinal: 0)
+	if web_census_refusal_insert(row:,edit rows: tiny): return false
+	return tiny.len==0
+
+pub fn test_web_census_literal_membership() -> bool:
+	if web_census_contains(words: b"|x|",key: b"x|"): return false
+	if web_census_contains(words: b"|x|",key: b"|"): return false
+	if not web_census_contains(words: b"|x|",key: b"x"): return false
+	if not web_census_contains(words: b"|ax|x|",key: b"x"): return false
+	return not web_census_contains(words: b"|ax|",key: b"x")
+
+pub fn test_web_census_overflow_states() -> bool:
+	var counts: FixedArray[u64,3]=fixed_new()
+	counts[1]=0xffffffffffffffff
+	if web_census_work(bytes: 3,checked: true,edit counts: counts.as_mut_slice()): return false
+	if counts[0]!=3 or counts[1]!=0xffffffffffffffff or counts[2]!=0: return false
+	counts[0]=0xfffffffffffffffe
+	if not web_census_work(bytes: 3,checked: false,edit counts: counts.as_mut_slice()): return false
+	if counts[0]!=1 or counts[1]!=0 or counts[2]!=3: return false
+	var dst: FixedArray[u8,96]=fixed_new()
+	let expected=b"Handler census: 0 emitted, 0 recorded, 18446744073709551615 planned"
+	let n=web_census_handler_count(data: b"",dead: b"\x03",count: 0,total: 0,selected: 0,routed: false,cold: false,checked: false,edit dst: dst.as_mut_slice())
+	return n==as_i64(expected.len) and dst.as_slice().eq_at(0,expected)
+
+pub fn test_web_census_leading_colon() -> bool:
+	var index: FixedArray[u64,1]=fixed_new()
+	if web_census_site(site: b":5",edit index: index.as_mut_slice())!=0 or index[0]!=5: return false
+	return web_census_site(site: b"node:5",edit index: index.as_mut_slice())==1 and index[0]==5
+
+pub fn test_web_census_admit_bits() -> bool:
+	for i in 0..<12:
+		let mask=web_census_admit(snapshot: false,fragment: true,embed: false,live: i!=9,style_candidate: false,root_font: i==0,scheme: i==1,unsupported_resource: i==2,clock: i==3,sequences: i==4,module_events: i==5,modules: false,surface: i==6,faces: i==7,keyframes: i==8,routes: i==10)
+		if i<11:
+			if mask!=(1<<i): return false
+		else if mask!=0: return false
+	return true
+
+pub fn test_web_census_suffix_stride() -> bool:
+	let id=b"app-auth-required"
+	if web_census_compile_refusal(id:,message: b"x for y",fix: b"",paths: b"")!=0x300000006: return false
+	if web_census_compile_refusal(id:,message: b"x for yy",fix: b"",paths: b"")!=0x300000006: return false
+	return web_census_compile_refusal(id:,message: b"x for a for z",fix: b"",paths: b"")==0x30000000c
+
+pub fn test_web_census_ancestor_edges() -> bool:
+	var table: FixedArray[u8,72]=fixed_new()
+	table[63]=1
+	table[8]=1
+	if web_census_repeated(edges: table.as_slice(),parent: 8,arm: 0)!=1: return false
+	if web_census_repeated(edges: table.as_slice(),parent: 9,arm: 0)!= -3: return false
+	table[63]=0
+	table[67]=1
+	if web_census_repeated(edges: table.as_slice(),parent: 8,arm: 0)!=1: return false
+	table[67]=0
+	return web_census_repeated(edges: table.as_slice(),parent: 8,arm: 0)==0
+
+pub fn test_web_census_walk_budget() -> bool:
+	var seen: Arena[u8]=arena_new(1)
+	var todo: Arena[u32]=arena_new(0)
+	var table: FixedArray[u8,18]=fixed_new()
+	if web_census_walk(edges: table.as_slice(),parent: 1,arm: 0,edit seen:,edit todo:)!= -1: return false
+	var visits1: Arena[u8]=arena_new(0)
+	var stack1: Arena[u32]=arena_new(1)
+	if web_census_walk(edges: table.as_slice(),parent: 1,arm: 0,edit seen: visits1,edit todo: stack1)!= -1: return false
+	var visits4: Arena[u8]=arena_new(0)
+	var stack4: Arena[u32]=arena_new(4)
+	if web_census_walk(edges: table.as_slice(),parent: 1,arm: 0,edit seen: visits4,edit todo: stack4)!= -1: return false
+	var visits8: Arena[u8]=arena_new(0)
+	var stack8: Arena[u32]=arena_new(8)
+	if web_census_walk(edges: table.as_slice(),parent: 1,arm: 0,edit seen: visits8,edit todo: stack8)!= -1: return false
+	var visits12: Arena[u8]=arena_new(0)
+	var stack12: Arena[u32]=arena_new(12)
+	if web_census_walk(edges: table.as_slice(),parent: 1,arm: 0,edit seen: visits12,edit todo: stack12)!= 0: return false
+	return true
+
+// An absent command ignores both stored coordinates. With commands,
+// the same action and descending program counters keep distinct rows.
+pub fn test_web_census_refusal_coordinates() -> bool:
+	var bytes: FixedArray[u8,34]=fixed_new()
+	var dst: FixedArray[u32,2]=fixed_new()
+	bytes[13]=2
+	bytes[30]=1
+	if web_census_refuse(store: bytes.as_slice(),edit order: dst.as_mut_slice())!=1 or dst[0]!=0: return false
+	bytes[0]=1
+	bytes[17]=1
+	if web_census_refuse(store: bytes.as_slice(),edit order: dst.as_mut_slice())!=2: return false
+	if dst[0]!=1 or dst[1]!=0: return false
+	bytes[9]=1
+	bytes[26]=2
+	if web_census_refuse(store: bytes.as_slice(),edit order: dst.as_mut_slice())!=2: return false
+	return dst[0]==0 and dst[1]==1

@@ -1,0 +1,44 @@
+from "diff.lsrk" import cli_unified
+
+fn cli_fixture_same(a, b: Slice[u8]) -> bool:
+	return a.len==b.len and a.eq_at(0,b)
+
+// The fixture records the printer result independently of the CLI streams.
+// Reconstruct the selected stream and the final file from the invocation.
+fn cli_fixture_fmt(args, path, before, after, stdout, saved: Slice[u8], valid: bool, status: u32) -> bool:
+	facets no_gc, fuel
+	var check=false
+	var print=false
+	var file=false
+	var start: u32=0
+	var usage=false
+	for i in 0..<args.len:
+		if args[i]!=0: continue
+		let arg=args.tail(start).take(i-start)
+		start=i+1
+		if not check and not print and cli_fixture_same(a: arg,b: b"--check"):
+			check=true
+		else if not check and not print and cli_fixture_same(a: arg,b: b"--stdout"):
+			print=true
+		else if not file and cli_fixture_same(a: arg,b: path):
+			file=true
+		else:
+			usage=true
+	let unchanged=cli_fixture_same(a: before,b: saved)
+	if usage or not file: return status==2 and stdout.len==0 and unchanged
+	if not valid: return status==1 and stdout.len==0 and unchanged
+	if print: return status==0 and unchanged and cli_fixture_same(a: after,b: stdout)
+	if not check: return status==0 and stdout.len==0 and cli_fixture_same(a: after,b: saved)
+	if not unchanged: return false
+	if status==0 and stdout.len!=0: return false
+	if status!=0 and (status!=1 or stdout.len==0): return false
+	return cli_fixture_diff(path:,a: before,b: after,expected: stdout)
+
+fn cli_fixture_diff(path, a, b, expected: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var words: FixedArray[u32, 8192]=fixed_new()
+	var dst: FixedArray[u8, 24576]=fixed_new()
+	var need: FixedArray[u64, 2]=fixed_new()
+	let n=cli_unified(path:,a:,b:,edit words: words.as_mut_slice(),edit dst: dst.as_mut_slice(),edit need: need.as_mut_slice())
+	if n!=as_i64(expected.len) or need[1]!=as_u64(expected.len): return false
+	return dst.as_slice().eq_at(0,expected)

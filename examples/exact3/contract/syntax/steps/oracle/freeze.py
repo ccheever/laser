@@ -16,6 +16,7 @@ if __name__=='__main__':
     sums=here/'answers.sha256'
     if save:sums.write_text(snapshot())
     assert snapshot()==sums.read_text(),snapshot()
+    Path("answers.sha256").write_text(snapshot())
     print(snapshot(),end='')
 
     folder=Path("extra")
