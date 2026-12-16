@@ -74,6 +74,6 @@ bodies in a scratch copy. The seeded build also substitutes read_seeded,
 unpack_log and both private range predicates. The reference test files stay
 unchanged for integration. K negative controls are generated only for tests.
 Counting .rs, .py, .sh, .js and .lsrk files, the oracle outside the adapter
-has 3,314 lines (the generator in oracle/generated is 2,039 of them) and the
+has 3,346 lines (the generator in oracle/generated is 2,063 of them) and the
 adapter has 396, excluding generated bindings and vectors (oracle/budget.lsrk,
 the vector archives). None counts toward the port.
