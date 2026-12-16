@@ -51,3 +51,10 @@ if evidence.exists():
         print('live queries',len(rows),'rounds',rows[0])
         ratio(rows,'k_ns','shipping_ns')
         ratio(rows,'k_ns','paired_ns')
+
+for n in ('1','256'):
+    rows=[r for r in read('shared.csv') if r['turns']==n]
+    print('retained data',n,'turns',len(rows),'rounds')
+    ratio(rows,'k_ns','paired_ns')
+    ratio(rows,'k_ns','shipping_ns')
+    ratio(rows,'repeat_ns','paired_ns')

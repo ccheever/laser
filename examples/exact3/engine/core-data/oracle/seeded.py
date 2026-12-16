@@ -8,7 +8,7 @@ from pathlib import Path
 from focus import focused
 from native import complete
 
-def variants(raw,vectors):
+def variants(raw,vectors,edits='oracle/mutations.tsv'):
     program=raw+vectors
     blocks=re.split(r'(?m)(?=^(?:pub )?fn \w+\()',program)
     units={}
@@ -22,7 +22,7 @@ def variants(raw,vectors):
             callers[fn].add(name)
     cases={n for n in units if n.startswith('test_')}
     assert len(cases)==program.count('pub fn test_')
-    for index,line in enumerate(Path('oracle/mutations.tsv').read_text().splitlines(),1):
+    for index,line in enumerate(Path(edits).read_text().splitlines(),1):
         old,new=line.split('\t')
         target=re.findall(r'(?m)^(?:pub )?fn (\w+)',raw[:raw.index(old)])[-1]
         assert old in units[target],(target,old)
@@ -45,8 +45,8 @@ def variants(raw,vectors):
             parts.append(re.sub(r'\b(\w+)(?=\()',rename,body))
         yield tag,old,new,target,''.join(parts)
 
-def reject_faults(run,laser,scratch,raw,vectors):
-    edits=list(variants(raw,vectors))
+def reject_faults(run,laser,scratch,raw,vectors,table='oracle/mutations.tsv'):
+    edits=list(variants(raw,vectors,table))
     refused=[]
     for start in range(0,len(edits),21):
         batch=edits[start:start+21]

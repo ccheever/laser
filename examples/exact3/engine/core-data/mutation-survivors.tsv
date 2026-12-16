@@ -12,3 +12,5 @@ cancellations.lsrk	21	10	1	0	Only i=1 changes. It swaps index zero with itself a
 kept.lsrk	132	43	>	>=	For count_at equal to pos the next condition pos-count_at<2 returns the same refusal, without writing.
 kept.lsrk	180	44	>=	>	Descending past equal names swaps only offsets with identical spelling. Extraction still compares adjacent names and rejects duplicates before publishing any row.
 modules.lsrk	42	7	>=	>	At q equal to the section end, tail(q).take(0) is empty. Decimal parsing rejects it and the next iteration has the same p. The missing-colon sentinel still skips the slice.
+shared/core_data.lsrk	298	23	<	<=	With only two bytes at p, the required k >= p+2 leaves no room for the 32-byte key. Both paths refuse before a write.
+shared/core_data.lsrk	298	72	<	<=	With exactly four bytes at v, a positive size exceeds the remainder. Size zero is refused by cd_image_add before writing.

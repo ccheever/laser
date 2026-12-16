@@ -2,6 +2,7 @@ from adapter.install import integrated
 from adapter.checks import original_checks
 from harvest import harvest
 from seeded import reject_faults
+from shared_checks import build_shared, replay_shared, time_shared
 from sweep_manifest import verify as verify_sweeps
 from join import join, owner_source
 from native import native_env, complete
@@ -48,6 +49,7 @@ def digest(s):
     return hashlib.sha256(s.encode()).hexdigest()
 
 def build():
+    report["shared"]=build_shared(run,laser,scratch)
     proof=json.loads(run(laser,"verify",src,"--lean","--json"))
     assert proof["ok"] and proof["lean_certify_ok"]
     approved=proof["lean_approved_sites"]
@@ -147,6 +149,9 @@ def platform_checks():
         example_path.unlink()
 
 def check():
+    report["shared"].update(replay_shared(run,laser,scratch,work,cargo,example,raw))
+    report["shared"]["commands"]=commands.copy()
+    commands.clear()
     platform_checks()
     example("vectors","core_vectors")
     vectors=run("cargo","run","--quiet",*cargo,"--example","core_vectors",cwd=work)
@@ -271,6 +276,7 @@ assert toolchain and report["rustc"].split()[1]==toolchain[1], report["rustc"]
 build()
 if sys.argv[1:] in (["bench"],["all"]):
     bench()
-    report["bench"]=dict(commands=commands.copy(),files=["bench.csv","tree.csv"])
+    shared_times=time_shared(run,scratch,work,cargo,example)
+    report["bench"]=dict(commands=commands.copy(),files=["bench.csv","tree.csv","shared.csv"],shared=shared_times)
     commands.clear()
 if sys.argv[1:]!=["bench"]: check()

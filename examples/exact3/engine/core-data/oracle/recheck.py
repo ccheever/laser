@@ -67,7 +67,9 @@ def main(files):
                     line=lines[i]
                     assert line.strip()==r['source'].strip(), (raw,i+1,line,r)
                     before=''.join(lines[:i])
-                    start=program.index(source)+len(before)
+                    shared=path.parent==Path('shared')
+                    start=(0 if shared else program.index(source))+len(before)
+                    base=source if shared else program
                     name=re.findall(r'(?m)^(?:pub )?fn (\w+)',before+line)[-1]
                     old,new=r['was'],r['became']
                     where=positions(line,old)
@@ -76,9 +78,14 @@ def main(files):
                         if (i,j,old,new) in done: continue
                         done.add((i,j,old,new))
                         at=start+j
-                        assert program[at:at+len(old)]==old
-                        mutant=program[:at]+('' if new=='(removed)' else new)+program[at+len(old):]
-                        result=check(mutant+limited(mutant)+vectors,name,test)
+                        assert base[at:at+len(old)]==old
+                        mutant=base[:at]+('' if new=='(removed)' else new)+base[at+len(old):]
+                        if shared:
+                            client=Path('shared/core_data_test.lsrk').read_text()
+                            body=re.sub(r'(?m)^from .*\n','',client)
+                            result=check(mutant+'\n'+body,name,test)
+                        else:
+                            result=check(mutant+limited(mutant)+vectors,name,test)
                         if result=='survived' and name=='cd_request_key_scoped':
                             assert empty_scratch(program,test.parent)=='survived'
                             result=empty_scratch(mutant,test.parent)

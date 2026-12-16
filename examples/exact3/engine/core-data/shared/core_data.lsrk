@@ -1,0 +1,399 @@
+// Copy this module unchanged. All offsets are local to one mounted
+// owner's arenas. Zero owner denotes an absent optional input.
+pub record CdDataSpan:
+	at: u32
+	len: u32
+
+pub record CdSurface:
+	name: CdDataSpan
+	json: CdDataSpan
+
+pub record CdDeliveryFacts:
+	stream: CdDataSpan
+	seq: u64
+	embedded_seq: u64
+	staged: u32
+	sunset: CdDataSpan
+	interpreted: CdDataSpan
+	compatibility_id: CdDataSpan
+	version: CdDataSpan
+	build_number: CdDataSpan
+
+pub record CdHostFacts:
+	owner: u64
+	epoch_at_zero: f64
+	utc_offset: f64
+	locale: CdDataSpan
+	format_locale: CdDataSpan
+	resolved_locale: CdDataSpan
+	time_zone: CdDataSpan
+	seed: f64
+	delivery: CdDeliveryFacts
+	activities_linked: u32
+	has_page: u32
+	page_bits: u32
+	has_window: u32
+	window_name: CdDataSpan
+	has_activities: u32
+	activities_json: CdDataSpan
+	surfaces: CdDataSpan
+
+pub record CdKeptEntry:
+	name: CdDataSpan
+	key: CdDataSpan
+	value: CdDataSpan
+	etag: CdDataSpan
+	last_modified: CdDataSpan
+
+pub record CdKeptImage:
+	owner: u64
+	account_key: CdDataSpan
+	entries: CdDataSpan
+	sealed: u32
+
+pub record CdMountedData:
+	owner: u64
+	facts: CdHostFacts
+	kept: CdKeptImage
+	environment: u64
+	viewport: CdDataSpan
+
+fn cd_fit(span: CdDataSpan, n: u32) -> bool:
+	return span.at<=n and span.len<=n-span.at
+
+fn cd_undo(edit pool: Arena[u8], mark: u32) -> bool:
+	while pool.len>mark: pool.pop()
+	return false
+
+// Save a complete field before changing the candidate descriptor.
+pub fn cd_data_save(edit pool: Arena[u8], edit field: CdDataSpan, value: Slice[u8]) -> bool:
+	let mark=pool.len
+	for i in 0..<value.len:
+		if not pool.push(value[i]): return cd_undo(edit pool:, mark:)
+	field=CdDataSpan(at: mark, len: value.len)
+	return true
+
+pub fn cd_data_read(pool: Arena[u8], span: CdDataSpan, edit dst: Slice[u8]) -> bool:
+	if dst.len<span.len or not cd_fit(span:, n: pool.len): return false
+	for i in 0..<span.len: dst[i]=pool.at(span.at+i)
+	return true
+
+// A stored name sorts before, equal to or after the supplied name.
+fn cd_data_cmp(pool: Arena[u8], span: CdDataSpan, value: Slice[u8]) -> i32:
+	for i in 0..<span.len:
+		if i>=value.len: return 1
+		let a=pool.at(span.at+i)
+		if a<value[i]: return -1
+		if a>value[i]: return 1
+	if span.len<value.len: return -1
+	return 0
+
+pub fn cd_data_equal(pool: Arena[u8], span: CdDataSpan, value: Slice[u8]) -> bool:
+	if not cd_fit(span:, n: pool.len) or span.len!=value.len: return false
+	return cd_data_cmp(pool:, span:, value:)==0
+
+pub fn cd_no_facts() -> CdHostFacts:
+	var rows: FixedArray[CdHostFacts, 1]=fixed_new()
+	return rows[0]
+
+pub fn cd_facts_new(owner: u64, edit pool: Arena[u8]) -> CdHostFacts:
+	var facts=cd_no_facts()
+	if owner==0: return facts
+	var text=CdDataSpan(at: 0, len: 0)
+	if not cd_data_save(edit pool:, edit field: text, value: b"en-USUTCembedded"): return facts
+	facts.owner=owner
+	facts.locale=CdDataSpan(at: text.at, len: 5)
+	facts.resolved_locale=facts.locale
+	facts.time_zone=CdDataSpan(at: text.at+5, len: 3)
+	var d=facts.delivery
+	d.stream=CdDataSpan(at: text.at+8, len: 8)
+	facts.delivery=d
+	return facts
+
+// One descriptor copy is an unpublished candidate. Old fields still
+// address immutable bytes, including the original defaults.
+pub fn cd_facts_place(edit facts: CdHostFacts, edit pool: Arena[u8], locale, format_locale, resolved_locale, time_zone: Slice[u8]) -> bool:
+	if facts.owner==0: return false
+	let mark=pool.len
+	var field=facts.locale
+	var next=facts
+	if not cd_data_save(edit pool:, edit field:, value: locale): return false
+	next.locale=field
+	if not cd_data_save(edit pool:, edit field:, value: format_locale): return cd_undo(edit pool:, mark:)
+	next.format_locale=field
+	if not cd_data_save(edit pool:, edit field:, value: resolved_locale): return cd_undo(edit pool:, mark:)
+	next.resolved_locale=field
+	if not cd_data_save(edit pool:, edit field:, value: time_zone): return cd_undo(edit pool:, mark:)
+	next.time_zone=field
+	facts=next
+	return true
+
+pub fn cd_facts_activities(edit facts: CdHostFacts, edit pool: Arena[u8], linked, present: bool, json: Slice[u8]) -> bool:
+	if facts.owner==0: return false
+	var field=CdDataSpan(at: 0, len: 0)
+	if present and not cd_data_save(edit pool:, edit field:, value: json): return false
+	facts.activities_linked=0
+	if linked: facts.activities_linked=1
+	facts.has_activities=0
+	if present: facts.has_activities=1
+	facts.activities_json=field
+	return true
+
+pub fn cd_facts_page(edit facts: CdHostFacts, present: bool, bits: u32) -> bool:
+	if facts.owner==0: return false
+	facts.has_page=0
+	facts.page_bits=0
+	if present:
+		facts.has_page=1
+		facts.page_bits=bits
+	return true
+
+pub fn cd_facts_interpret(edit facts: CdHostFacts, edit pool: Arena[u8], edit strings: Arena[CdDataSpan], value: Slice[u8]) -> bool:
+	var d=facts.delivery
+	let old=d.interpreted
+	let start=strings.len
+	if facts.owner==0 or not cd_fit(span: old, n: start): return false
+	let mark=pool.len
+	var field=CdDataSpan(at: 0, len: 0)
+	if not cd_data_save(edit pool:, edit field:, value:): return false
+	var pos=old.at
+	if old.at+old.len!=start:
+		pos=start
+		for i in 0..<old.len:
+			let prior=strings.at(old.at+i)
+			if not strings.push(prior):
+				while strings.len>start: strings.pop()
+				return cd_undo(edit pool:, mark:)
+	if not strings.push(field):
+		while strings.len>start: strings.pop()
+		return cd_undo(edit pool:, mark:)
+	d.interpreted=CdDataSpan(at: pos, len: old.len+1)
+	facts.delivery=d
+	return true
+
+fn cd_surface_lower(pool: Arena[u8], rows: Arena[CdSurface], range: CdDataSpan, name: Slice[u8]) -> u32:
+	var lo=range.at
+	var hi=lo+range.len
+	while lo<hi:
+		let mid=lo+(hi-lo)/2
+		if cd_data_cmp(pool:, span: rows.at(mid).name, value: name)<0: lo=mid+1
+		else: hi=mid
+	return lo
+
+// Returns an absolute one-based row. Missing and present-empty differ.
+pub fn cd_facts_surface(facts: CdHostFacts, pool: Arena[u8], rows: Arena[CdSurface], name: Slice[u8]) -> u32:
+	let range=facts.surfaces
+	if facts.owner==0 or not cd_fit(span: range, n: rows.len): return 0
+	let pos=cd_surface_lower(pool:, rows:, range:, name:)
+	if pos==range.at+range.len: return 0
+	if not cd_data_equal(pool:, span: rows.at(pos).name, value: name): return 0
+	return pos+1
+
+// Copy the sorted descriptor range on write. Do not overwrite any row
+// a committed snapshot can still observe. A missing removal is a no-op.
+pub fn cd_facts_set_surface(edit facts: CdHostFacts, edit pool: Arena[u8], edit rows: Arena[CdSurface], name: Slice[u8], present: bool, json: Slice[u8]) -> bool:
+	let range=facts.surfaces
+	let base=rows.len
+	if facts.owner==0 or not cd_fit(span: range, n: base): return false
+	let pos=cd_surface_lower(pool:, rows:, range:, name:)
+	let found=pos<range.at+range.len and cd_data_equal(pool:, span: rows.at(pos).name, value: name)
+	if not found and not present: return true
+	let mark=pool.len
+	var k=CdDataSpan(at: 0, len: 0)
+	var v=k
+	if present:
+		if found: k=rows.at(pos).name
+		else if not cd_data_save(edit pool:, edit field: k, value: name): return false
+		if not cd_data_save(edit pool:, edit field: v, value: json): return cd_undo(edit pool:, mark:)
+	var ok=true
+	for i in range.at..<range.at+range.len:
+		if i==pos and present:
+			if not rows.push(CdSurface(name: k, json: v)):
+				ok=false
+				break
+		if i==pos and found: continue
+		let prior=rows.at(i)
+		if not rows.push(prior):
+			ok=false
+			break
+	if pos==range.at+range.len and present and ok: ok=rows.push(CdSurface(name: k, json: v))
+	if not ok:
+		while rows.len>base: rows.pop()
+		return cd_undo(edit pool:, mark:)
+	facts.surfaces=CdDataSpan(at: base, len: rows.len-base)
+	return true
+
+pub fn cd_no_image() -> CdKeptImage:
+	var rows: FixedArray[CdKeptImage, 1]=fixed_new()
+	return rows[0]
+
+pub fn cd_image_new(owner: u64, edit pool: Arena[u8], rows: Arena[CdKeptEntry], account: Slice[u8]) -> CdKeptImage:
+	var image=cd_no_image()
+	var field=CdDataSpan(at: 0, len: 0)
+	if owner==0 or not cd_data_save(edit pool:, edit field:, value: account): return image
+	image.owner=owner
+	image.account_key=field
+	image.entries=CdDataSpan(at: rows.len, len: 0)
+	return image
+
+fn cd_image_lower(pool: Arena[u8], rows: Arena[CdKeptEntry], range: CdDataSpan, name: Slice[u8]) -> u32:
+	var lo=range.at
+	var hi=lo+range.len
+	while lo<hi:
+		let mid=lo+(hi-lo)/2
+		if cd_data_cmp(pool:, span: rows.at(mid).name, value: name)<0: lo=mid+1
+		else: hi=mid
+	return lo
+
+// The caller has already validated the declaration and Value. Insertion
+// is exclusive until sealing. No row moves until all pushes succeed.
+pub fn cd_image_add(edit image: CdKeptImage, edit pool: Arena[u8], edit rows: Arena[CdKeptEntry], name, key, value, etag, modified: Slice[u8]) -> bool:
+	let range=image.entries
+	if image.owner==0 or image.sealed!=0 or not cd_fit(span: range, n: rows.len): return false
+	if range.at+range.len!=rows.len or key.len!=32 or value.len==0 or value.len>262144: return false
+	if etag.len>512 or modified.len>512: return false
+	let pos=cd_image_lower(pool:, rows:, range:, name:)
+	if pos<rows.len and cd_data_equal(pool:, span: rows.at(pos).name, value: name): return false
+	let mark=pool.len
+	var n=CdDataSpan(at: 0, len: 0)
+	var k=n
+	var v=n
+	var e=n
+	var m=n
+	if not cd_data_save(edit pool:, edit field: n, value: name): return false
+	if not cd_data_save(edit pool:, edit field: k, value: key): return cd_undo(edit pool:, mark:)
+	if not cd_data_save(edit pool:, edit field: v, value:): return cd_undo(edit pool:, mark:)
+	if not cd_data_save(edit pool:, edit field: e, value: etag): return cd_undo(edit pool:, mark:)
+	if not cd_data_save(edit pool:, edit field: m, value: modified): return cd_undo(edit pool:, mark:)
+	let entry=CdKeptEntry(name: n, key: k, value: v, etag: e, last_modified: m)
+	var i=rows.len
+	if not rows.push(entry): return cd_undo(edit pool:, mark:)
+	while i>pos:
+		rows[i]=rows.at(i-1)
+		i-=1
+	rows[pos]=entry
+	image.entries=CdDataSpan(at: range.at, len: range.len+1)
+	return true
+
+// One row from a successful cd_decode_for_account. Validator bounds
+// are the packed results of cd_valid_validator on each raw field.
+fn cd_image_validator(s: Slice[u8], p: u32, bounds: u64) -> CdDataSpan:
+	let bad=CdDataSpan(at: 0, len: 0xffffffff)
+	if p==0xffffffff and bounds==0: return CdDataSpan(at: 0, len: 0)
+	if p>=s.len or s.len-p<2: return bad
+	let n=s.read_u16_le(p)
+	if n>s.len-p-2: return bad
+	if n==0 and bounds==0: return CdDataSpan(at: 0, len: 0)
+	let a=as_u32(bounds>>32)
+	let z=as_u32(bounds)
+	if a>=z or z>n: return bad
+	return CdDataSpan(at: p+2+a, len: z-a)
+
+pub fn cd_image_add_decoded(edit image: CdKeptImage, edit pool: Arena[u8], edit rows: Arena[CdKeptEntry], s: Slice[u8], offsets: Slice[u32], index: u32, etag, modified: u64) -> bool:
+	if index>=offsets.len/5: return false
+	let r=index*5
+	let p=offsets[r]
+	let k=offsets[r+1]
+	let v=offsets[r+4]
+	if p>s.len or s.len-p<2 or k>s.len or s.len-k<32 or v>s.len or s.len-v<4: return false
+	if k<p+2 or k-p-2!=s.read_u16_le(p): return false
+	let size=s.read_u32_le(v)
+	if size>s.len-v-4: return false
+	let e=cd_image_validator(s:, p: offsets[r+2], bounds: etag)
+	let m=cd_image_validator(s:, p: offsets[r+3], bounds: modified)
+	if e.len==0xffffffff or m.len==0xffffffff: return false
+	let nt=s.tail(p+2)
+	let kt=s.tail(k)
+	let vt=s.tail(v+4)
+	let et=s.tail(e.at)
+	let mt=s.tail(m.at)
+	return cd_image_add(edit image:, edit pool:, edit rows:, name: nt.take(k-p-2), key: kt.take(32), value: vt.take(size), etag: et.take(e.len), modified: mt.take(m.len))
+
+pub fn cd_image_seal(edit image: CdKeptImage, rows: Arena[CdKeptEntry], expected: u32) -> bool:
+	if image.owner==0 or image.sealed!=0 or image.entries.len!=expected: return false
+	if not cd_fit(span: image.entries, n: rows.len): return false
+	image.sealed=1
+	return true
+
+pub fn cd_image_find(image: CdKeptImage, pool: Arena[u8], rows: Arena[CdKeptEntry], name: Slice[u8]) -> u32:
+	let range=image.entries
+	if image.owner==0 or image.sealed!=1 or not cd_fit(span: range, n: rows.len): return 0
+	let i=cd_image_lower(pool:, rows:, range:, name:)
+	if i==range.at+range.len: return 0
+	if not cd_data_equal(pool:, span: rows.at(i).name, value: name): return 0
+	return i+1
+
+pub fn cd_image_match(image: CdKeptImage, pool: Arena[u8], rows: Arena[CdKeptEntry], account, name, key: Slice[u8]) -> u32:
+	if not cd_data_equal(pool:, span: image.account_key, value: account): return 0
+	let i=cd_image_find(image:, pool:, rows:, name:)
+	if i==0: return 0
+	if not cd_data_equal(pool:, span: rows.at(i-1).key, value: key): return 0
+	return i
+
+pub fn cd_data_empty() -> CdMountedData:
+	var mounts: FixedArray[CdMountedData, 1]=fixed_new()
+	return mounts[0]
+
+// A nonzero environment names the corresponding LayoutEnv in Core.
+// Store the selected 34 words independently of the source's lifetime.
+fn cd_data_view(edit mount: CdMountedData, edit views: Arena[u32], environment: u64, sample: Slice[u32]) -> bool:
+	if sample.len!=34: return false
+	let mark=views.len
+	for i in 0..<34:
+		if not views.push(sample[i]):
+			while views.len>mark: views.pop()
+			return false
+	mount.viewport=CdDataSpan(at: mark, len: 34)
+	if environment!=0: mount.environment=environment
+	return true
+
+pub fn cd_data_mount(edit mount: CdMountedData, owner: u64, facts: CdHostFacts, kept: CdKeptImage, edit views: Arena[u32], environment: u64, fallback, selected: Slice[u32]) -> bool:
+	if owner==0 or mount.owner!=0: return false
+	if facts.owner!=0 and facts.owner!=owner: return false
+	if kept.owner!=0 and (kept.owner!=owner or kept.sealed!=1): return false
+	var next=cd_data_empty()
+	next.owner=owner
+	next.facts=facts
+	next.kept=kept
+	if environment==0:
+		if not cd_data_view(edit mount: next, edit views:, environment:, sample: fallback): return false
+	else:
+		if not cd_data_view(edit mount: next, edit views:, environment:, sample: selected): return false
+	mount=next
+	return true
+
+// Pass a copy of the mounted descriptor during a tentative turn.
+// Publication is one assignment after the caller's commit succeeds.
+pub fn cd_data_resize(edit mount: CdMountedData, owner: u64, edit views: Arena[u32], environment: u64, sample: Slice[u32]) -> bool:
+	if owner==0 or owner!=mount.owner: return false
+	return cd_data_view(edit mount:, edit views:, environment:, sample:)
+
+pub fn cd_data_viewport(mount: CdMountedData, views: Arena[u32], edit sample: Slice[u32]) -> bool:
+	let span=mount.viewport
+	if mount.owner==0 or span.len!=34 or sample.len!=34 or not cd_fit(span:, n: views.len): return false
+	for i in 0..<34: sample[i]=views.at(span.at+i)
+	return true
+
+pub fn cd_data_update(edit mount: CdMountedData, owner: u64, facts: CdHostFacts, accepted: bool) -> bool:
+	if not accepted or owner==0 or mount.owner!=owner or facts.owner!=owner: return false
+	mount.facts=facts
+	return true
+
+pub fn cd_facts_window(edit facts: CdHostFacts, edit pool: Arena[u8], present: bool, name: Slice[u8]) -> bool:
+	if facts.owner==0: return false
+	var field=CdDataSpan(at: 0, len: 0)
+	if present and not cd_data_save(edit pool:, edit field:, value: name): return false
+	facts.has_window=0
+	if present: facts.has_window=1
+	facts.window_name=field
+	return true
+
+// For an exclusive owner after all loans expire. Reuse its existing
+// 34 words on commit, without retaining a history of resize samples.
+pub fn cd_data_commit_resize(edit mount: CdMountedData, owner: u64, edit views: Arena[u32], environment: u64, sample: Slice[u32], accepted: bool) -> bool:
+	let span=mount.viewport
+	if not accepted or owner==0 or owner!=mount.owner: return false
+	if sample.len!=34 or span.len!=34 or not cd_fit(span:, n: views.len): return false
+	for i in 0..<34: views[span.at+i]=sample[i]
+	if environment!=0: mount.environment=environment
+	return true

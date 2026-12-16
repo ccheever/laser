@@ -1,0 +1,12 @@
+if facts.owner!=0 and facts.owner!=owner: return false	if facts.owner!=0 and facts.owner!=owner: return true
+if environment!=0: mount.environment=environment	if environment==0: mount.environment=environment
+if not accepted or owner==0 or owner!=mount.owner: return false	if owner==0 or owner!=mount.owner: return false
+if not accepted or owner==0 or mount.owner!=owner or facts.owner!=owner: return false	if owner==0 or mount.owner!=owner or facts.owner!=owner: return false
+if found: k=rows.at(pos).name	if found: k=rows.at(pos).json
+if old.at+old.len!=start:	if false:
+if i>=value.len: return 1	if i>=value.len: return -1
+rows[i]=rows.at(i-1)	rows[i]=entry
+if not cd_data_equal(pool:, span: image.account_key, value: account): return 0	if false: return 0
+if not cd_data_equal(pool:, span: rows.at(i-1).key, value: key): return 0	if false: return 0
+if image.owner==0 or image.sealed!=0 or image.entries.len!=expected: return false	if image.owner==0 or image.sealed!=0: return false
+return CdDataSpan(at: p+2+a, len: z-a)	return CdDataSpan(at: p+2, len: z-a)

@@ -1,0 +1,52 @@
+// Joined only for integration testing. Use the real Plan reader and
+// viewport operations, then drop the wire input before reading the loan.
+fn shared_decode(edit image: CdKeptImage, edit pool: Arena[u8], edit entries: Arena[CdKeptEntry], s: Slice[u8]) -> bool:
+	var types: FixedArray[u32, 6]=fixed_new()
+	types[2]=0xffffffff
+	var resources: FixedArray[u32, 4]=fixed_new()
+	resources[0]=10
+	resources[2]=5
+	var offsets: FixedArray[u32, 5]=fixed_new()
+	let names=b"\x06\x00\x00\x00number\x04\x00\x00\x00feed"
+	let count=cd_decode_for_account(s:, account: b"A", scoped: true, types: types.as_slice(), fields: types.as_slice().take(0), resources: resources.as_slice(), names:, edit rows: offsets.as_mut_slice())
+	if count!=1: return false
+	let e=s.tail(offsets[2]+2)
+	let m=s.tail(offsets[3]+2)
+	let etag=cd_valid_validator(e.take(s.read_u16_le(offsets[2])))
+	let modified=cd_valid_validator(m.take(s.read_u16_le(offsets[3])))
+	if not cd_image_add_decoded(edit image:, edit pool:, edit rows: entries, s:, offsets: offsets.as_slice(), index: 0, etag:, modified:): return false
+	return cd_image_seal(edit image:, rows: entries, expected: count)
+
+fn shared_link(locale, zone, stream, s, name, key, value, tag, modified: Slice[u8]) -> bool:
+	var pool: Arena[u8]=arena_new(0)
+	var entries: Arena[CdKeptEntry]=arena_new(0)
+	var views: Arena[u32]=arena_new(0)
+	var image=cd_image_new(owner: 1, edit pool:, rows: entries, account: b"A")
+	if not shared_decode(edit image:, edit pool:, edit entries:, s:): return false
+	var mount=cd_data_empty()
+	let facts=cd_facts_new(owner: 1, edit pool:)
+	var points: FixedArray[u32, 34]=fixed_new()
+	var env: FixedArray[u32, 34]=fixed_new()
+	var selected: FixedArray[u32, 34]=fixed_new()
+	if not cd_viewport_from_points(width: 0x42a00000, height: 0x43000000, edit dst: points.as_mut_slice()): return false
+	env[0]=0x44000000
+	env[2]=0x41200000
+	env[7]=3
+	if not cd_viewport_from_env(env: env.as_slice(), edit dst: selected.as_mut_slice()): return false
+	if not cd_data_mount(edit mount:, owner: 1, facts:, kept: image, edit views:, environment: 78, fallback: points.as_slice(), selected: selected.as_slice()): return false
+	var current: FixedArray[u32, 34]=fixed_new()
+	var old: FixedArray[u32, 34]=fixed_new()
+	if not cd_data_viewport(mount:, views:, edit sample: current.as_mut_slice()): return false
+	if not cd_viewport_resize(edit current: current.as_mut_slice(), next: points.as_slice(), host: 0, edit old: old.as_mut_slice()): return false
+	if old[0]!=env[0] or old[2]!=env[2] or old[7]!=0: return false
+	if not cd_data_commit_resize(edit mount:, owner: 1, edit views:, environment: 0, sample: current.as_slice(), accepted: true): return false
+	if mount.environment!=78 or views.at(0)!=points[0]: return false
+	if not cd_data_equal(pool:, span: mount.facts.locale, value: locale): return false
+	if not cd_data_equal(pool:, span: mount.facts.time_zone, value: zone): return false
+	if not cd_data_equal(pool:, span: mount.facts.delivery.stream, value: stream): return false
+	let i=cd_image_match(image: mount.kept, pool:, rows: entries, account: b"A", name:, key:)
+	if i!=1: return false
+	let row=entries.at(i-1)
+	if not cd_data_equal(pool:, span: row.etag, value: tag): return false
+	if not cd_data_equal(pool:, span: row.last_modified, value: modified): return false
+	return cd_data_equal(pool:, span: row.value, value:)

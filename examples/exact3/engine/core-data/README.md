@@ -6,6 +6,12 @@ See coverage.csv for implemented behavior and evidence. Names in groups
 expand individually with the stated prefix. Module reexports retain the
 same destination as the original.
 
+[EXPORTS.md](EXPORTS.md) lists the frozen K module for core-plan,
+core-engine and difftest. It owns the typed facts, sorted retained
+answers and mounted viewport snapshots. Core owns the corresponding
+layout environment. The standalone importer and linked reader test
+exercise these loans. No downstream checkout is changed.
+
 | Rust interface | K counterpart | State owner and publication |
 |---|---|---|
 | Lower, Run, DataLink, SOURCES, MEMBER_SOURCES, READS, MEMBER_READS, HTTP_SENDS, MEMBER_HTTP_SENDS, paginated | cd_lower with sends, calls, members and pages bits, cd_paginated | Book owns lowered programs and validated rows. Plan and evaluator lend input and return scope effects. |
@@ -32,9 +38,9 @@ same destination as the original.
 | terminal_reload.SettledResourceArgs (index, source, args), extract_settled_resources, drain_live_tickets, queued_work_count, set_initial_terminal_surface | CdSettled, cd_ methods | Terminal book lends snapshot and live ticket IDs. Reload owns copies. |
 | terminal_surface.Sample (mode, images, colors, log, printed, seq), Project, project | CdTerminal, cd_terminal_project | Book owns strings. Projection builds a fresh value. |
 | viewport.Sample (points, safe_area, keyboard_height, preferences, fold, ios_accessibility_text_size), with_host_body, resize, from_points, from_env, Project, project | CdViewport, cd_viewport_ methods | Book retains geometry and preference bits. Host lends layout sample. |
-| host_facts.MAX_SURFACE_BYTES, DeliveryFacts, HostFacts, Project, plan_reads_surface, validate_surface_record, is_host_resource, surface_name, project, reads_window, project_with_page, project_page | CD_MAX_SURFACE_BYTES, CdDelivery, CdFacts, cd_host_ methods | Book owns delivery, locales, clocks, activities, page and named surface text. Decoder owns temporary JSON storage. |
+| host_facts.MAX_SURFACE_BYTES, DeliveryFacts, HostFacts, Project, plan_reads_surface, validate_surface_record, is_host_resource, surface_name, project, reads_window, project_with_page, project_page | CD_MAX_SURFACE_BYTES, CdDeliveryFacts, CdHostFacts, cd_facts_ and cd_host_ methods | Book owns delivery, locales, clocks, activities, page and named surface text. Decoder owns temporary JSON storage. |
 | kept.KEPT_ENTRY_BYTES, KEPT_IMAGE_BYTES, KEPT_VALIDATOR_BYTES, kept_declared, has_kept_declared, fetch_uses_secret, request_key, request_key_scoped, valid_validator, extract_validators, says_no_store, says_vary_star, forbids_keep | CD_ constants, cd_ functions | Borrow plan and headers. Return owned key or validated ranges. |
-| kept.KeptEntry (key, value, etag, last_modified), KeptImage (account_key, entries), for_account, match_resource, match_entry, entry_by_key, remove_resource, update_validators, record, record_with_validators, encode, decode, decode_for_account | CdKeptEntry, CdKeptImage, cd_kept_ methods | Account image owns sorted entries. Decode publishes only after checking the full image. |
+| kept.KeptEntry (key, value, etag, last_modified), KeptImage (account_key, entries), for_account, match_resource, match_entry, entry_by_key, remove_resource, update_validators, record, record_with_validators, encode, decode, decode_for_account | CdKeptEntry, CdKeptImage, cd_image_ and cd_kept_ methods | Account image owns sorted entries. Decode publishes only after checking the full image. |
 
 Use u32 indices and lengths, u64 byte charges, tickets and generations.
 A trap discards unpublished work with unknown charge. The host never retains
@@ -107,12 +113,12 @@ export RUST_TREE="$LANE_ROOT/rust"
 python3 -B oracle/ratios.py "$CARGO_TARGET_DIR/core-data-oracle"
 ```
 
-- `./check.sh build` verifies and builds all three release libraries from
+- `./check.sh build` verifies and builds the three release libraries and the shared client from
   committed K alone. It does not require a Rust tree or lane variables.
 - `./check.sh` compares regenerated outputs to the committed vectors,
-  checks all three libraries, runs the three test arms, seeded mutations,
+  checks these libraries and the standalone imports, runs the three test arms, seeded mutations,
   portable and full Wasm replay and Rust integration, and writes evidence.json.
-- `./check.sh bench` writes the two paired CSVs. The `all` mode runs
+- `./check.sh bench` writes three paired CSVs. The `all` mode runs
   benchmarks and checks in one copy. All modes write generated outputs
   under `$CARGO_TARGET_DIR/core-data-oracle`. The `refresh` mode stages
   regenerated vectors there for comparison. Copy desired results into
@@ -132,6 +138,11 @@ present the runner verifies each base file against the latest snapshot
 and compares other K dependencies to upstream. A standalone export
 uses the committed base digest manifest.
 
+The shared client imports core_data.lsrk as a sibling. The check
+regenerates its Rust fixture, compares it with the committed test,
+runs that importer in three arms and Wasm and runs the fixture again
+through the existing K decoder and viewport operations. The shared
+benchmark stages a second importer beside a byte copy of that module.
 The directory owner imports its shared types directly. The Book owner joins the Core evaluator's UTF-8 decoder declarations,
 types, due, tickets, charges and owner separately. On Darwin native tests
 use the compiler and linker selected by xcrun. The SDK linker avoids
@@ -193,7 +204,10 @@ oracle/audit.txt for the fixed observations required of both builds.
 
 ## Mutation audit
 
-The check seeds 84 permanent edits from oracle/mutations.tsv. The
+The check seeds 84 permanent edits from oracle/mutations.tsv and 12
+from oracle/shared_edits.tsv. Only the single-module Wasm edits drop
+the shared implementation’s public function visibility. A Wasm ABI
+cannot expose an arena. The untouched importer tests retain it. The
 unchanged replay runs under Pilot, sanitized native, optimized native
 and Wasm. For the edits, seeded.py copies only the changed function
 and its callers under distinct names. Each batch of 21 edits shares
@@ -220,18 +234,23 @@ The fast stage compares the file's fixed cases under Wasm. The full
 command uses the dependency closure of the tests and runs all three
 arms. Book and Directory have separate binding probes in owner_probe.py
 and directory_probe.py. Break a stalled clock loop with the CPU limit
-in focus.py. The four fresh samples cover cancellations, transitions,
-kept and modules. See [pins](oracle/mutation-pins.tsv), the raw tables
-in oracle/mutations/ and [replay](oracle/mutation-replay.tsv). The raw
-tool output omits column numbers. Replay tests every matching occurrence,
-including both greater-than operators on kept.lsrk line 132.
+in focus.py. The first four 40-edit samples cover cancellations,
+transitions, kept and modules. The fifth covers the shared data module.
+To reproduce the fifth sample, use the same kmutate command with
+f=shared/core_data.lsrk, the output name core_data.tsv and these runners.
 
-Of 160 new edits, 146 were refused immediately. The 14 survivors gave
-15 token positions. Seven positions failed new cases, eight preserve
-the observable answer. The 31 retained files keep their original pins,
-including two declaration-only files with zero edits. All 35 samples
-together contain 392 edits, 369 immediate refusals, 12 failed positions
-on replay and 12 equivalent positions. [Equivalences](mutation-survivors.tsv)
+```sh
+fast='. "$LANE_ROOT/lane-env.sh" && python3 -B oracle/shared_probe.py fast'
+run='. "$LANE_ROOT/lane-env.sh" && python3 -B oracle/shared_probe.py'
+```
+
+See [pins](oracle/mutation-pins.tsv), the raw tables in oracle/mutations/
+and [replay](oracle/mutation-replay.tsv). The raw tool output omits
+columns. The six new survivors expanded into 13 operator positions.
+Eleven failed the added tests and two still refuse the same inputs.
+Across the 36 samples, including two declaration-only files, 403 of
+432 edits were refused immediately. Replaying the ambiguous survivors
+gave 23 failed and 14 equivalent positions. [Equivalences](mutation-survivors.tsv)
 also includes the independent NM11 poll change outside those totals.
 
 The [manifest](oracle/sweep-hashes.json) records the results, compiler
@@ -244,10 +263,10 @@ vectors, replay and equivalences, record the inventory with
 
 ## Inventory
 
-There are 3,982 lines in 35 local implementation and shared type files.
-The 178 vendored K files are separate. Scaffolding includes 2,815 Rust,
-1,034 Python and 40 JavaScript lines directly in oracle/, plus 1,289 Rust
+There are 4,381 lines in 36 local implementation and shared type files.
+The 178 vendored K files are separate. Scaffolding includes 2,984 Rust,
+1,161 Python and 40 JavaScript lines directly in oracle/, plus 1,289 Rust
 and 753 Python lines under oracle/adapter/. The 12-line shell driver,
-4,405 K test and helper lines (including 1,890 generated public vector
+4,759 K test and helper lines (including 1,892 generated public vector
 lines), 96 private trace lines and 38 audit observations earn no port
 credit. Counts use wc -l and exclude generated bindings.
