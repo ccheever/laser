@@ -168,6 +168,12 @@ pub fn test_ce_origin_preorder() -> bool:
 	edges[0]=0
 	edges[1]=2
 	edges[2]=4294967297
+	var pending:Arena[u64]=arena_new(0)
+	if ce_origin_extend(edit stack:pending,batch:roots.as_slice(),capacity:1): return false
+	if pending.len!=1 or pending.at(0)!=10: return false
+	if ce_origin_extend(edit stack:pending,batch:roots.as_slice(),capacity:0): return false
+	if not ce_origin_extend(edit stack:pending,batch:roots.as_slice(),capacity:3): return false
+	if pending.len!=3 or pending.at(2)!=7: return false
 	var ids:FixedArray[u32,3]=fixed_new()
 	if ce_origin_preorder(rows:rows.as_slice(),roots:roots.as_slice(),edges:edges.as_slice(),images:false,edit dst:ids.as_mut_slice())!=3: return false
 	if ids[0]!=1 or ids[1]!=3 or ids[2]!=11: return false

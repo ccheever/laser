@@ -24,9 +24,9 @@ fn ce_origin_find(rows:Slice[CeOriginMount], key:u64) -> u32:
 			hi=mid
 	return rows.len
 
-fn ce_origin_extend(edit stack:Arena[u64], batch:Slice[u64]) -> bool:
+fn ce_origin_extend(edit stack:Arena[u64], batch:Slice[u64], capacity:u32) -> bool:
 	for i in 0..<batch.len:
-		if not stack.push(batch[batch.len-1-i]): return false
+		if stack.len>=capacity or not stack.push(batch[batch.len-1-i]): return false
 	return true
 
 fn ce_origin_visit(rows:Slice[CeOriginMount], roots,edges:Slice[u64], accept:fn(u32) -> bool, edit dst:Slice[u32]) -> u64:
@@ -36,7 +36,7 @@ fn ce_origin_visit(rows:Slice[CeOriginMount], roots,edges:Slice[u64], accept:fn(
 	for i in 0..<rows.len:
 		if i>0 and as_u32(rows[i-1].key)>=as_u32(rows[i].key): return 8589934592
 		if not visited.push(0): return 4294967296
-	if not ce_origin_extend(edit stack:,batch:roots): return 4294967296
+	if not ce_origin_extend(edit stack:,batch:roots,capacity:rows.len): return 4294967296
 	var n:u32=0
 	while stack.len!=0:
 		let key=stack.at(stack.len-1)
@@ -51,7 +51,7 @@ fn ce_origin_visit(rows:Slice[CeOriginMount], roots,edges:Slice[u64], accept:fn(
 			dst[n]=row.number
 			n+=1
 		if row.first>edges.len or row.count>edges.len-row.first: return 8589934592
-		if not ce_origin_extend(edit stack:,batch:edges.tail(row.first).take(row.count)): return 4294967296
+		if not ce_origin_extend(edit stack:,batch:edges.tail(row.first).take(row.count),capacity:rows.len): return 4294967296
 	return as_u64(n)
 
 fn ce_origin_is_image(kind:u32) -> bool:

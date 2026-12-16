@@ -112,20 +112,46 @@
     }
 
     pub fn field_edit_queued(&self, target: Target) -> bool {
-        let live=self.session.as_ref().and_then(|s|self.view.numbers.resolve(&s.reader(),target.node));
-        let mut rows=[k::CeOriginEvent::default();QUEUE_BOUND];
-        for (row,item) in rows.iter_mut().zip(self.queue.iter()) {
-            *row=match &item.event {
-                Event::Shown{generation,input,..}=>match input.as_ref(){
-                    Event::Text{node,..}=>k::CeOriginEvent{tag:1,node:*node,generation:*generation,kind:0},
-                    _=>continue,
+        let live = self
+            .session
+            .as_ref()
+            .and_then(|s| self.view.numbers.resolve(&s.reader(), target.node));
+        let mut rows = [k::CeOriginEvent::default(); QUEUE_BOUND];
+        for (row, item) in rows.iter_mut().zip(self.queue.iter()) {
+            *row = match &item.event {
+                Event::Shown {
+                    generation, input, ..
+                } => match input.as_ref() {
+                    Event::Text { node, .. } => k::CeOriginEvent {
+                        tag: 1,
+                        node: *node,
+                        generation: *generation,
+                        kind: 0,
+                    },
+                    _ => continue,
                 },
-                Event::Text{node,..}=>k::CeOriginEvent{tag:2,node:*node,..Default::default()},
-                Event::Observed{record,..}=>k::CeOriginEvent{tag:3,node:record.node,generation:record.node_generation,kind:record.kind},
-                _=>continue,
+                Event::Text { node, .. } => k::CeOriginEvent {
+                    tag: 2,
+                    node: *node,
+                    ..Default::default()
+                },
+                Event::Observed { record, .. } => k::CeOriginEvent {
+                    tag: 3,
+                    node: record.node,
+                    generation: record.node_generation,
+                    kind: record.kind,
+                },
+                _ => continue,
             }
         }
-        k::ce_origin_pending(&rows[..self.queue.len()],target.node,target.generation,live.is_some(),live.map_or(0,|id|id.generation)).unwrap()
+        k::ce_origin_pending(
+            &rows[..self.queue.len()],
+            target.node,
+            target.generation,
+            live.is_some(),
+            live.map_or(0, |id| id.generation),
+        )
+        .unwrap()
     }
 
     pub fn post_observation(&mut self, input: ShownInput) -> Verdict {
