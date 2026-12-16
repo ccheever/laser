@@ -98,9 +98,9 @@ def encode():
 
 def compare(tree,mode):
     shutil.copyfile(oracle/"compare.rs",tree/"android/hybrid/examples/compare.rs")
-    env = dict(os.environ, RUSTFLAGS=c.FLAGS, AH_ABI=str(work/"abi"))
-    output = c.run(["cargo","rustc","--jobs","1","--profile","test","--offline","--locked","--message-format=json",
-                    "--config","profile.test.package.exact-android.opt-level=3",
+    env = dict(os.environ, RUSTFLAGS=c.FLAGS, AH_ABI=str(work/"abi"), CARGO_PROFILE_DEV_DEBUG="0")
+    output = c.run(["cargo","rustc","--jobs","1","--profile","dev","--offline","--locked","--message-format=json",
+                    "--config","profile.dev.package.exact-android.opt-level=3",
                     "-p","exact-android",*c.FEATURES,"--example","compare","--",
                     "-L", str(work), "-l", "static=fields"],tree,env=env)
     binary, = [r["executable"] for r in map(json.loads,output.splitlines())
@@ -108,6 +108,8 @@ def compare(tree,mode):
     samples = c.run([binary, mode])
     print(samples,flush=True)
     if mode=="bench":
+        rows = [line.split() for line in samples.splitlines()]
+        assert len(rows)==9 and all(r[:2]==["pack","1000000"] and len(r)==8 for r in rows), samples
         (work/"bench.tsv").write_text(samples)
         return
     results = {name:[int(n),int(count)] for name,n,count in map(str.split,samples.splitlines())}
@@ -130,7 +132,9 @@ def main():
     if mode=="build":
         return
     if mode=="bench":
-        return compare(c.workspace(),mode)
+        tree = c.workspace()
+        shutil.copystat(oracle/"adapter/build.rs",tree/"android/hybrid/build.rs")
+        return compare(tree,mode)
     report["rung2"] = replay()
     print(report["rung2"],flush=True)
     if mode=="replay":
