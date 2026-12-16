@@ -11,8 +11,7 @@ as both base and count. They exercise address calculation in isolation.
 All nine replay batches passed. A three-cell stride failed every batch.
 Neither arm allocates in the loop. baseline.json records combined process
 peak RSS and raw samples. Both sample ranges vary widely on the shared
-host. No speed or memory parity conclusion. The session integration
-remains outstanding.
+host. No speed or memory parity conclusion. The paired session results appear below.
 
 ## Scheduling and graph operations
 

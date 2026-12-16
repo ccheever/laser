@@ -104,3 +104,6 @@ native K build: expected a named .lsrk module and valid identifiers
 Using joined_data.lsrk with the same contents built CpDataJournal
 successfully. The native journal harness linked against this archive
 and passed the independent-session, teardown and reuse checks.
+
+A final retry of `npm run check` passed all four checks in 23.67
+seconds. The earlier timeout is retained above for reproducibility.
