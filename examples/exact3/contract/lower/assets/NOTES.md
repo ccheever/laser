@@ -117,12 +117,16 @@ string bytes. The surrounding owner keeps the strings and applies
 the row to its builder and kernel scope. The synchronous projection
 uses the wide path above a 64 KiB combined loan.
 
-**Sounds.** File field 4 and every path and authored source now
-come from cs_file_declaration, cs_ast_text and cs_ast_span. File reads
-and hash/parser windows already use u64 offsets. Please expose a paged
-text and declaration lease with u64 IDs so the duplicate index can
-revisit an earlier path across windows. Neither the current CsFile
-row count nor a packed table of path bytes can exceed u32.
+**Sounds at 9103dc16d5.** The declaration count and aggregate text
+no longer have to fit in one CsFile. The provider lends one source and
+site at a time. K requests prior spellings by u64 ordinal, checks exact
+bytes on a hash hit and links new entries. WAV and SHA-256 ranges now
+use ClAssetWindow. The shared read owns publication after close.
+One spelling still needs to fit the syntax text loan, portable path
+validator, diagnostic and Plan builder. Please supply paged text within
+a single string ID, with a matching range-based path validator, Plan
+interner and diagnostic sink. The read ledger also assigns a u32 page
+ID per nonempty read. It needs a segmented owner to exceed that count.
 
 **Bundled media.** The published CsFile visitor reads a component
 view, positions, attributes and nested templates. The checker receives

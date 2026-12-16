@@ -200,3 +200,42 @@ pub fn test_cl_assets_wide_watcher() -> bool:
   let message=b"invalid utf-8 sequence of 1 bytes from index 4294967297"
   if cl_assets_utf8(s: b"abc\xff",origin: 4294967294,edit dst: buf.as_mut_slice())!=message.len or not buf.as_slice().eq_at(0,message): return false
   return cl_assets_utf8(s: b"a\xff",origin: 0xffffffffffffffff,edit dst: buf.as_mut_slice())==CL_NONE
+
+@export_abi
+pub fn test_cl_assets_sound_collision() -> bool:
+  facets fuel
+  var heads: FixedArray[u64,1]=fixed_new()
+  var link: FixedArray[u64,1]=fixed_new()
+  let a: u64=4294967295
+  let b=a+1
+  let c=b+1
+  let bad=CL_ASSETS_ABSENT-1
+  if cl_assets_sound_key(name: b"a",ordinal: 0,candidate: 0,previous: b"",next: 0,edit heads: heads.as_mut_slice(),edit link: link.as_mut_slice())!=bad: return false
+  if cl_assets_sound_key(name: b"a",ordinal: a,candidate: 0,previous: b"",next: 0,edit heads: heads.as_mut_slice(),edit link: link.as_mut_slice())!=0 or heads[0]!=a or link[0]!=0: return false
+  if cl_assets_sound_key(name: b"b",ordinal: b,candidate: 0,previous: b"",next: 0,edit heads: heads.as_mut_slice(),edit link: link.as_mut_slice())!=a: return false
+  if cl_assets_sound_key(name: b"b",ordinal: b,candidate: a,previous: b"a",next: 0,edit heads: heads.as_mut_slice(),edit link: link.as_mut_slice())!=0 or link[0]!=a or heads[0]!=b: return false
+  if cl_assets_sound_key(name: b"a",ordinal: c,candidate: b,previous: b"b",next: b,edit heads: heads.as_mut_slice(),edit link: link.as_mut_slice())!=bad: return false
+  if cl_assets_sound_key(name: b"a",ordinal: c,candidate: b,previous: b"b",next: a,edit heads: heads.as_mut_slice(),edit link: link.as_mut_slice())!=a: return false
+  if cl_assets_sound_key(name: b"a",ordinal: c,candidate: a,previous: b"a",next: 0,edit heads: heads.as_mut_slice(),edit link: link.as_mut_slice())!=CL_ASSETS_ABSENT or heads[0]!=b: return false
+  if cl_assets_sound_key(name: b"a",ordinal: c,candidate: c,previous: b"a",next: 0,edit heads: heads.as_mut_slice(),edit link: link.as_mut_slice())!=bad: return false
+  if cl_assets_sound_key(name: b"a",ordinal: b,candidate: 0,previous: b"a",next: 0,edit heads: heads.as_mut_slice(),edit link: link.as_mut_slice())!=bad: return false
+  return cl_assets_sound_key(name: b"x",ordinal: bad,candidate: 0,previous: b"",next: 0,edit heads: heads.as_mut_slice(),edit link: link.as_mut_slice())==bad
+
+@export_abi
+pub fn test_cl_assets_sound_pages_refuse() -> bool:
+  facets fuel
+  var state: FixedArray[u64,15]=fixed_new()
+  var wav: FixedArray[u32,4]=fixed_new()
+  var ends: FixedArray[u32,1]=fixed_new()
+  var slots: FixedArray[u32,3]=fixed_new()
+  var dst: FixedArray[u8,256]=fixed_new()
+  ends[0]=1
+  state[6]=1
+  state[0]=1
+  if cl_declare_sounds(s: b"",length: 1,edit state: state.as_mut_slice(),edit wav: wav.as_mut_slice(),edit dst: dst.as_mut_slice())!=CL_NONE: return false
+  state[0]=0
+  if cl_assets_sound_step(phase: 3,root: b"/",real: b"/a",text: b"a",ends: ends.as_slice(),index: 0,present: true,error: b"",data: b"x",length: 1,edit state: state.as_mut_slice(),edit wav: wav.as_mut_slice(),edit dst: dst.as_mut_slice().take_mut(63),edit slots: slots.as_mut_slice())!=CL_NONE: return false
+  state[6]=0
+  let sample=b"RIFF,\x00\x00\x00WAVEfmt \x10\x00\x00\x00\x01\x00\x01\x00\x80\xbb\x00\x00\x00\x77\x01\x00\x02\x00\x10\x00data\x00\x00\x10\x00\x00\x40\x00\x00\x00\xc0\x00\x20abcdefghijklmnopqrstuvwxyzabcdefghijklmnop"
+  if cl_assets_sound_step(phase: 3,root: b"/",real: b"/a",text: b"a",ends: ends.as_slice(),index: 0,present: true,error: b"",data: sample,length: 1048620,edit state: state.as_mut_slice(),edit wav: wav.as_mut_slice(),edit dst: dst.as_mut_slice(),edit slots: slots.as_mut_slice())!=4: return false
+  return dst.as_slice().eq_at(0,b"sound `a` is 10.9 s") and wav[0]==524288

@@ -10,6 +10,10 @@ fn cl_assets_reason(edit dst: Slice[u8], before: Slice[u8], value: u32, after: S
 // CL_NONE-2 asks for more bytes. CL_NONE means insufficient storage.
 @export_abi
 pub fn cl_sounds_parse(s: Slice[u8], length: u64, edit state: Slice[u64], edit wav: Slice[u32], edit dst: Slice[u8]) -> u32:
+  facets fuel
+  return cl_assets_wav_page(s:,length:,declare: false,edit state:,edit wav:,edit dst:)
+
+fn cl_assets_parse_page(s: Slice[u8], length: u64, edit state: Slice[u64], edit wav: Slice[u32], edit dst: Slice[u8]) -> u32:
   facets no_gc, fuel
   if wav.len<3 or state.len<6: return CL_NONE
   let origin=state[0]
@@ -92,10 +96,14 @@ fn cl_assets_long(wav: Slice[u32]) -> bool:
 // One admitted source. Publish the digest only for an accepted short clip.
 @export_abi
 pub fn cl_declare_sounds(s: Slice[u8], length: u64, edit state: Slice[u64], edit wav: Slice[u32], edit dst: Slice[u8]) -> u32:
+  facets fuel
+  return cl_assets_wav_page(s:,length:,declare: true,edit state:,edit wav:,edit dst:)
+
+fn cl_assets_declare_page(s: Slice[u8], length: u64, edit state: Slice[u64], edit wav: Slice[u32], edit dst: Slice[u8]) -> u32:
   facets no_gc, fuel
   if state.len<15 or wav.len<3 or length>0x7fffffffffffffff: return CL_NONE
   if state[6]==0:
-    let rc=cl_sounds_parse(s:,length:,edit state:,edit wav:,edit dst:)
+    let rc=cl_assets_parse_page(s:,length:,edit state:,edit wav:,edit dst:)
     if rc!=0: return rc
     if cl_assets_long(wav:): return CL_NONE-1
     state[6]=1

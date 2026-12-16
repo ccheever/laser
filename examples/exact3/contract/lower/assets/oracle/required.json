@@ -103,7 +103,8 @@
       "cl_assets_plan_sound",
       "cl_assets_declarations",
       "cl_assets_sound_step",
-      "cl_sounds_parse"
+      "cl_sounds_parse",
+      "cl_assets_sound_key"
     ]
   },
   "entries": {
@@ -204,7 +205,8 @@
       "cl_assets_text_page",
       "cl_assets_read_open",
       "cl_assets_read_complete",
-      "cl_assets_sfnt_range"
+      "cl_assets_sfnt_range",
+      "cl_assets_sound_key"
     ],
     "private": [
       "cl_assets_admitted",
