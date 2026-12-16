@@ -91,9 +91,14 @@ Run `./check.sh build` before an isolated mutation sweep. The sweep
 reads three math fragments from the same work directory and writes
 the reports under `$CARGO_TARGET_DIR/fx-mutations/reports/`. To recheck
 a fresh report, pass its path to `python3 oracle/recheck.py`.
-oracle/sweeps/PINS records the compiler and source hash separately for
-each file. Only owner.lsrk and table_row.lsrk changed for Update 7.
-The other 13 files retain their Update 4 sweeps.
+oracle/sweeps/PINS records each file's compiler pin, source hash and
+input fingerprint. `python3 oracle/sweep_hash.py look.lsrk` computes a
+fresh fingerprint for the current checkout. The sweep input includes
+the whole K join, vendors, test sources, vectors and compiler pin.
+The reports are historical samples. Eleven files retain their Update 4
+sweeps and two owner files retain their first Update 7 sweeps. This
+audit resampled look and history. The default check independently runs
+all targeted edits on the current checkout.
 
 The default check compares every Unicode scalar in both cases against
 Rust, checks all vendored base files against the newest snapshot,
@@ -104,14 +109,31 @@ strings and prefixes. A separate generated test compares the native owner
 with Rust on 4,806 effect and trail inputs, including refusal details.
 It checks all published bytes, 801 reach components and 801 look inputs.
 A compiled declaration probe checks Rust constants against native K.
+The seed replay uses 588 Rust-derived rows, including overlapping bits
+in the effect ID and the low tick word, multiword ticks, both owner
+variants, raw keys and explicit seed zero.
+
+## Runtime attribution
+
+The check enumerates public runtime methods, trait implementations,
+history clones and the private frame validator. The same 92 probes in
+oracle/routes.rs run against the original crate and the installed
+adapter. Setup runs before each observation. For borrowed views, the
+probe observes the operation that fills the view and reads its result.
+For every named dependency the check counts entries in the generated
+native code and then changes that response in a disposable binding.
+The correct result must equal Rust and the changed result must differ
+or be refused. A separate executable per entry discards the adapter
+answer and returns the unmodified Rust observation. Each must fail.
+The check also installs Rust admission and frame validation directly
+into scratch copies. Both must match the value with zero native calls
+and fail the call check. Compilation errors cannot satisfy the controls.
+
 An additional Cargo example counts native motion entries across 180
-readings. A scratch adapter returning Rust answers must match every
-reading and fail the call count. A separate Cargo pass replaces runtime
-K calls with neutral
+readings. A separate Cargo pass replaces runtime K calls with neutral
 results in scratch. It requires a verdict for every FX test and a
-failure in the emitter history test. It restores
-the generated files afterwards. Cargo compilation errors cannot satisfy
-that check. Counts come from each test runner's output.
+failure in the emitter history test. It restores the generated files
+afterwards. Counts come from each test runner's output.
 
 The two example hosts call the scalar ABI
 in reading.lsrk. Import `reading(bytes)` from examples/reading_wasm.mjs
@@ -140,7 +162,10 @@ four fragments produced by the vendored K shader expander.
 * fx_trail_life computes the full u64 tick count even when the caller
   constructs a trail outside a validated table. A deadline must pass
   fx_deadline_valid before the host reads fx_last_tick. The adapter
-  turns an overflow refusal into the checked Rust panic. A frame run
+  uses the host addition to honor the build's overflow setting. With
+  checks disabled, fx_wrapped_tick returns the last sample, including
+  tick zero. The check tests both settings independently of debug
+  assertions and verifies the state after a caught panic. A frame run
   must fit u32 before the cursor uses it. K checks the row offset
   against the byte span before requesting a resolver call.
 * Inputs from the typed API satisfy the word counts in oracle/adapter/fields.rs.
@@ -165,8 +190,8 @@ four fragments produced by the vendored K shader expander.
   reach returned 0x7fc00000 where Rust returned 0x7fceb244 on all three
   axes for extent 0x7fceb244. The other 798 reach results matched by bits.
 
-The differential harness has 3,321 source lines under oracle/ outside
-adapter (Rust, Python, K, JS and shell). The adapter has 1,599 lines including
-1,501 Rust lines of declarations, macros, conversions, views and forwarding
-and 98 Python lines of const lowering. Counts exclude data, generated
+The differential harness has 4,104 source lines under oracle/ outside
+adapter (Rust, Python, K, JS and shell). The adapter has 1,613 lines including
+1,503 Rust lines of declarations, macros, conversions, views and forwarding
+and 110 Python lines of const lowering. Counts exclude data, generated
 bindings and the two example hosts. None of these counts is port credit.

@@ -1,0 +1,182 @@
+{
+  "broad": {
+    "bridge.rs": {
+      "sha256": "a55f9934fd683a86fd9ceb1dc48a6dc4133480f637d9f0e9723c0a373b5dd09f",
+      "sites": [
+        "bridge.rs:6:web_design_retained",
+        "bridge.rs:40:web_design_range_mode",
+        "bridge.rs:88:web_design_scripts",
+        "bridge.rs:154:web_design_agrees",
+        "bridge.rs:179:web_design_transition",
+        "bridge.rs:199:web_design_sheet_change"
+      ]
+    },
+    "messages.rs": {
+      "sha256": "d1e743a50667bbb7572d9dca2f4496809c9ff668b051b96677372dca2a9eeed8",
+      "sites": []
+    },
+    "payload.rs": {
+      "sha256": "caa270d06c6e843c015bb916df68935553c9b3887af54cde6a70638f7de5802a",
+      "sites": [
+        "payload.rs:12:web_design_payload",
+        "payload.rs:41:web_design_event"
+      ]
+    },
+    "table.rs": {
+      "sha256": "1f8eb08d96f94a08241c71bb98faab8eca016bb71704002709469e0dfb5cccfb",
+      "sites": [
+        "table.rs:61:web_design_table"
+      ]
+    },
+    "tokens.rs": {
+      "sha256": "246abc48188626215385b519317a55dc66e520dafe76ddae1155074d502b9659",
+      "sites": [
+        "tokens.rs:29:web_design_pair_color",
+        "tokens.rs:31:web_design_prepare_token_edit",
+        "tokens.rs:431:web_design_prepare_source",
+        "tokens.rs:565:web_design_shift",
+        "tokens.rs:752:web_design_prepare_token_edit"
+      ]
+    }
+  },
+  "owners": {
+    "bridge.rs": {
+      "sha256": "3b33b30af04aeb268e74226c4d305956e1b92986f558e6c930fe380d7c9a2b80",
+      "sites": [
+        "bridge.rs:6:web_design_retained",
+        "bridge.rs:40:web_design_range_mode",
+        "bridge.rs:81:web_design_transition"
+      ]
+    },
+    "design_styles.rs": {
+      "sha256": "9f85703a8aab299ad3f75d96bdae2763329a831b1b0a5ab685407ef14196145d",
+      "sites": [
+        "design_styles.rs:15:styles.add",
+        "design_styles.rs:20:styles.size",
+        "design_styles.rs:23:styles.dump",
+        "design_styles.rs:32:styles.assess",
+        "design_styles.rs:44:styles.fork",
+        "design_styles.rs:57:styles.document",
+        "design_styles.rs:60:styles.document"
+      ]
+    },
+    "errors.rs": {
+      "sha256": "6f65be3f6d804a69085bbe86eb41cb6a90ebcfb9212530fd9beca0c5c7e79406",
+      "sites": [
+        "errors.rs:3:web_design_error"
+      ]
+    },
+    "imports.rs": {
+      "sha256": "5cffd20cae2f31949fa611716273135f8bd964b0980ec15df7ece105d8e04926",
+      "sites": [
+        "imports.rs:30:imports.put",
+        "imports.rs:45:imports.row",
+        "imports.rs:57:imports.find",
+        "imports.rs:72:imports.count"
+      ]
+    },
+    "payload.rs": {
+      "sha256": "caa270d06c6e843c015bb916df68935553c9b3887af54cde6a70638f7de5802a",
+      "sites": [
+        "payload.rs:12:web_design_payload",
+        "payload.rs:41:web_design_event"
+      ]
+    },
+    "storage.rs": {
+      "sha256": "3b4971f25771ed1518efbea14aff076345e05313ca51855d42c63dc18f852981",
+      "sites": [
+        "storage.rs:18:storage.count",
+        "storage.rs:24:storage.copy_row",
+        "storage.rs:27:storage.copy_row",
+        "storage.rs:34:storage.compare",
+        "storage.rs:42:storage.work",
+        "storage.rs:49:storage.mark",
+        "storage.rs:51:storage.store",
+        "storage.rs:98:storage.store",
+        "storage.rs:101:storage.mark",
+        "storage.rs:122:storage.agrees",
+        "storage.rs:134:storage.work"
+      ]
+    },
+    "table.rs": {
+      "sha256": "1f8eb08d96f94a08241c71bb98faab8eca016bb71704002709469e0dfb5cccfb",
+      "sites": [
+        "table.rs:61:web_design_table"
+      ]
+    },
+    "tokens.rs": {
+      "sha256": "f0d60216c512ff5115aa27a533f24b2eaf01f5bcad1f251b345970e862bb223c",
+      "sites": [
+        "tokens.rs:104:web_design_graph_import",
+        "tokens.rs:330:web_design_check_imports",
+        "tokens.rs:376:web_design_check_imports",
+        "tokens.rs:412:web_design_prepare_source",
+        "tokens.rs:534:web_design_shift",
+        "tokens.rs:611:web_design_selection",
+        "tokens.rs:613:web_design_selection",
+        "tokens.rs:621:web_design_selection",
+        "tokens.rs:733:web_design_prepare_token_edit"
+      ]
+    }
+  },
+  "scoped": {
+    "bridge.rs": {
+      "sha256": "89f29bbdd715638f3708da72e9cb24ed1bcaf268605878f395540b1cc274e126",
+      "sites": [
+        "bridge.rs:6:web_design_retained",
+        "bridge.rs:40:web_design_range_mode",
+        "bridge.rs:88:web_design_scripts",
+        "bridge.rs:127:web_design_lookup",
+        "bridge.rs:152:web_design_agrees",
+        "bridge.rs:177:web_design_transition",
+        "bridge.rs:197:web_design_sheet_change"
+      ]
+    },
+    "messages.rs": {
+      "sha256": "d1e743a50667bbb7572d9dca2f4496809c9ff668b051b96677372dca2a9eeed8",
+      "sites": []
+    },
+    "overlay.rs": {
+      "sha256": "11191d459b1cc5a5d5a409e429b4f7e3e54fb10c818b501b7978ff44f9569416",
+      "sites": [
+        "overlay.rs:29:web_design_overlays"
+      ]
+    },
+    "payload.rs": {
+      "sha256": "caa270d06c6e843c015bb916df68935553c9b3887af54cde6a70638f7de5802a",
+      "sites": [
+        "payload.rs:12:web_design_payload",
+        "payload.rs:41:web_design_event"
+      ]
+    },
+    "table.rs": {
+      "sha256": "1f8eb08d96f94a08241c71bb98faab8eca016bb71704002709469e0dfb5cccfb",
+      "sites": [
+        "table.rs:61:web_design_table"
+      ]
+    },
+    "tokens.rs": {
+      "sha256": "0f48c878c5fdf90ffc6ae3f1adef772fe8dc11bc09f18c3d23e6a132a835d0eb",
+      "sites": [
+        "tokens.rs:29:web_design_pair_color",
+        "tokens.rs:31:web_design_prepare_token_edit",
+        "tokens.rs:115:web_design_graph_import",
+        "tokens.rs:334:web_design_source_at",
+        "tokens.rs:345:web_design_check_imports",
+        "tokens.rs:398:web_design_check_imports",
+        "tokens.rs:436:web_design_prepare_source",
+        "tokens.rs:558:web_design_shift",
+        "tokens.rs:623:web_design_selection",
+        "tokens.rs:627:web_design_selection",
+        "tokens.rs:635:web_design_selection",
+        "tokens.rs:747:web_design_prepare_token_edit"
+      ]
+    },
+    "verdict.rs": {
+      "sha256": "f2ca9ddc467a33c14dc0eb460f62646d3afa0733717b36410c0729e108da2ec7",
+      "sites": [
+        "verdict.rs:14:web_design_verdict"
+      ]
+    }
+  }
+}

@@ -34,6 +34,9 @@ def sources(group):
 BASE = [Path('vendor/base', n) for n in ('fields.lsrk', 'number.lsrk', 'text.lsrk')] + \
        [Path('vendor/toml', n + '.lsrk') for n in ('reader', 'position', 'diagnostic', 'render', 'projection', 'map')]
 
+BASE_NAMES = {name for path in BASE for name in
+              re.findall(r'^pub (?:fn|record|enum|const) (\w+)', path.read_text(), re.M)}
+
 
 def base_module(folder):
     lines = [line for path in BASE for line in path.read_text().splitlines(keepends=True)
@@ -66,11 +69,20 @@ def group_source(folder, group, paths):
             module, names = match.groups()
             if module.endswith('/types.lsrk') and set(module.split('/')[:-1]) <= {'.', '..'}:
                 module = 'types.lsrk'
-            # A vendored name wins over a group fragment of the same file name.
+            # A group that carries a byte-identical copy of a vendored file
+            # (the separate process services library) keeps it inline.
+            # Otherwise a vendored name wins over a group fragment of the same
+            # file name: base.lsrk declares every base_ name and the vendored
+            # records (process's json fragment imports BaseJsonStep from
+            # fields.lsrk).
             symbols = [symbol.strip() for symbol in names.split(',')]
-            if module in {p.name for p in BASE} and all(x.startswith('base_') for x in symbols):
+            fragment = {p.name: p for p in paths}.get(module)
+            vendored = {p.name: p for p in BASE}.get(module)
+            if vendored and fragment and fragment.read_bytes() == vendored.read_bytes():
+                continue
+            if vendored and all(x.startswith('base_') or x in BASE_NAMES for x in symbols):
                 module = 'base.lsrk'
-            elif module in {p.name for p in paths}:
+            elif fragment:
                 continue
             target = imports.setdefault(module, [])
             for symbol in names.split(','):
@@ -151,6 +163,11 @@ def combined(run, evidence, work, launch=True):
         for path in shared:
             shutil.copy(path, folder)
         report['shared'] = {str(p): hashlib.sha256(p.read_bytes()).hexdigest() for p in shared}
+        # tree_digest.lsrk imports the vendored SHA-256 by its file name.
+        if any('from "digest.lsrk"' in p.read_text() for p in shared):
+            vendored = Path('process/vendor/base/digest.lsrk')
+            shutil.copy(vendored, folder)
+            report['vendored'] = {str(vendored): hashlib.sha256(vendored.read_bytes()).hexdigest()}
         if shared and launch:
             report['checks']['shared'] = check_group(Path('shared'), dict(os.environ))
             if report['checks']['shared']['exit']:

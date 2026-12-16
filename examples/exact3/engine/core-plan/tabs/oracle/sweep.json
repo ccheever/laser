@@ -1,0 +1,19 @@
+{
+  "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "sha256": {
+    "open.lsrk": "cefb433a19fadeee97f8642b9aa2e8d444c81f6272a35cbd9d0511051e5f46c1",
+    "scan.lsrk": "a5fbd97307b4561949388d76736551aa95e3e62a413ad46f741d6f1acc298ba9",
+    "windows.lsrk": "438203f74076c249c704c5498bd8da3e91b8a87e0ed4908d363edc638aba464b",
+    "facts.lsrk": "dac62ae320713f99e5c3c5817f1c855ddcfd2abf22c05c53af04e58f7e0d3abe",
+    "state.lsrk": "8236ed5f7771410c373b82cc086e5208d15183b124e1eb50e0f22a51850962da",
+    "mounted.lsrk": "12ec626a415d86de8b1b1affb782007ea613cce4dad6cbedf64781b64314953f",
+    "oracle/facts.lsrk": "d024c7d92e19adeb29aa318f734ed5d74dfb986a60e0bcbcb11bc0ce3d7fee25",
+    "oracle/mounted.lsrk": "245eba1890dbcf69be6e47888e73b0dfb6e81f0665bba6b7b1801f4d7b5ecc2e",
+    "oracle/open.lsrk": "592d7d3fc115804ff862a026e226cade7d169f04c63183d0e3e6eface7b1d3fc",
+    "oracle/scan.lsrk": "dabc186e1daf29c1893602c9663294cf25aa4cab7aeeac6703d887a6270ddd58",
+    "oracle/state.lsrk": "56525fd68dce7e7816500dd1136b622d9d9a6ae0a3a0280154eb44c8a0296e9e",
+    "oracle/windows.lsrk": "daa1ce383197a195e6353f8d63e62bd47286ee7968872201f268f87ec6eeed6d",
+    "oracle/vectors.json": "822b5c5999bc544bb2cee83fb9fd9d21d76e2681b82d6bd706f0bb70c5cda36e",
+    "oracle/sweep.tsv": "3ecd0574603b53264c55ac6afbbeb7a7d1bdb441f53bb26aeb101147c6107b55"
+  }
+}

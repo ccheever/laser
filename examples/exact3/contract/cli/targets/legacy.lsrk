@@ -1,0 +1,63 @@
+fn cli_pf_accepts(s: Slice[u8], kind, value: u32) -> bool:
+	let tag=cli_pf_tag(s,value)
+	if ms_is(s:,p: kind,text: b"string"): return tag==1
+	if ms_is(s:,p: kind,text: b"number"): return tag==2 or tag==4 or tag==5
+	if ms_is(s:,p: kind,text: b"integer"): return tag==2 or tag==4
+	if ms_is(s:,p: kind,text: b"bool") or ms_is(s:,p: kind,text: b"boolean"): return tag==3
+	if ms_is(s:,p: kind,text: b"object"): return tag==7
+	if ms_is(s:,p: kind,text: b"array"): return tag==6
+	if ms_is(s:,p: kind,text: b"env"):
+		if tag!=7 or cli_pf_second(s,value)!=MS_NONE: return false
+		return cli_pf_nonempty(s,cli_pf_key(s:,obj: value,key: b"env"))
+	return false
+
+fn cli_pf_legacy(s: Slice[u8], q: CliPfSelection, name, config: u32,edit dst: Slice[u8],edit n: u32) -> bool:
+	let given=cli_pf_get(s:,obj: q.roster,key: name)
+	var group=cli_pf_first(s,given)
+	while group!=MS_NONE and cli_pf_tag(s,given)==7:
+		let target=cli_pf_first(s,group)
+		let settings=cli_pf_second(s,group)
+		let fields=cli_pf_get(s:,obj: config,key: target)
+		var entry=cli_pf_first(s,settings)
+		while entry!=MS_NONE and cli_pf_tag(s,settings)==7:
+			let key=cli_pf_first(s,entry)
+			let field=cli_pf_get(s:,obj: fields,key:)
+			let kind=cli_pf_field(s:,p: field,i: 2)
+			if field!=MS_NONE and not cli_pf_accepts(s:,kind:,value: cli_pf_second(s,entry)):
+				if not cli_pf_out(edit dst:,edit n:,text: b"manifest-value"): return false
+				if not cli_pf_pointer(edit dst:,edit n:,s:,prefix: b"/packages",a: name,b: target,c: key): return false
+				if not cli_pf_message(edit dst:,edit n:,s:,name: key,fmt: b"Set `\x01` to a \x02.",a: key,b: kind,c: 0,d: 0): return false
+			entry=cli_pf_next(s:,list: settings,item: entry)
+		group=cli_pf_next(s:,list: given,item: group)
+	group=cli_pf_first(s,config)
+	while group!=MS_NONE:
+		let target=cli_pf_first(s,group)
+		let fields=cli_pf_second(s,group)
+		group=cli_pf_next(s:,list: config,item: group)
+		if not cli_pf_active(s:,q:,key: target): continue
+		let settings=cli_pf_get(s:,obj: given,key: target)
+		var entry=cli_pf_first(s,fields)
+		while entry!=MS_NONE:
+			let key=cli_pf_first(s,entry)
+			let field=cli_pf_second(s,entry)
+			entry=cli_pf_next(s:,list: fields,item: entry)
+			if not cli_pf_true(s,cli_pf_first(s,field)): continue
+			let kind=cli_pf_field(s:,p: field,i: 2)
+			let env=ms_is(s:,p: kind,text: b"env")
+			if env and not ms_is(s:,p: target,text: b"web"): continue
+			let value=cli_pf_get(s:,obj: settings,key:)
+			if value!=MS_NONE and not ms_is(s:,p: value,text: b""): continue
+			let code=cli_pf_second(s,field)
+			if cli_pf_tag(s,code)==1:
+				if not cli_pf_write(edit dst:,edit n:,s:,p: code): return false
+			else:
+				if not cli_pf_out(edit dst:,edit n:,text: b"manifest-config-missing"): return false
+			if given==MS_NONE:
+				if not cli_pf_out(edit dst:,edit n:,text: b"/packages"): return false
+			else:
+				if not cli_pf_pointer(edit dst:,edit n:,s:,prefix: b"/packages",a: name,b: target,c: key): return false
+			if env:
+				if not cli_pf_message(edit dst:,edit n:,s:,name: key,fmt: b"Set packages[\x22\x01\x22][\x22\x02\x22][\x22\x03\x22] to {\x22env\x22: \x22<VARIABLE>\x22}.",a: name,b: target,c: key,d: 0): return false
+			else:
+				if not cli_pf_message(edit dst:,edit n:,s:,name: key,fmt: b"Set packages[\x22\x01\x22][\x22\x02\x22][\x22\x03\x22] to a \x04.",a: name,b: target,c: key,d: kind): return false
+	return true

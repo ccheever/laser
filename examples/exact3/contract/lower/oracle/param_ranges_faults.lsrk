@@ -1,0 +1,34 @@
+from "types.lsrk" import ClParamToken
+from "cli_params.lsrk" import ClCliFold
+from "param_ranges.lsrk" import ClParamLine, ClParamValue, ClRangeError, cl_range_line, cl_range_error
+
+fn cl_spec_input() -> ClCliFold:
+  let declaration=ClParamToken(token: 1, full: 2, identity: 3, param: 4, package: 4294967295, root: 4294967295)
+  return ClCliFold(declaration:, from_design: true, status: 0, low: 0, high: 0, diagnostic: 0)
+
+@export_abi
+pub fn cl_param_ranges_guard(op, value: u32) -> bool:
+  facets fuel
+  var lines: Arena[ClParamLine]=arena_new(0)
+  var values: Arena[ClParamValue]=arena_new(0)
+  var rows: FixedArray[u32,3]=fixed_new()
+  rows[0]=1
+  return cl_range_line(edit lines:, edit values:, generation: 1, index: value, spec: cl_spec_input(), words: rows.as_slice().take(0), rows: rows.as_slice(), marks: b"")
+
+@export_abi
+pub fn cl_param_ranges_capacity() -> bool:
+  facets fuel
+  var lines: Arena[ClParamLine]=arena_new(0)
+  var values: Arena[ClParamValue]=arena_new(0)
+  var rows: FixedArray[u32,6]=fixed_new()
+  rows[0]=1
+  rows[3]=42
+  if cl_range_line(edit lines:, edit values:, generation: 1, index: 0, spec: cl_spec_input(), words: rows.as_slice().take(0), rows: rows.as_slice(), marks: b""): return false
+  if lines.len!=0 or values.len!=0: return false
+  rows[3]=2
+  if cl_range_line(edit lines:, edit values:, generation: 1, index: 42, spec: cl_spec_input(), words: rows.as_slice().take(0), rows: rows.as_slice(), marks: b""): return false
+  if lines.len!=0 or values.len!=0: return false
+  if not cl_range_line(edit lines:, edit values:, generation: 1, index: 0, spec: cl_spec_input(), words: rows.as_slice().take(0), rows: rows.as_slice(), marks: b""): return false
+  var errors: Arena[ClRangeError]=arena_new(0)
+  if cl_range_error(edit errors:, value: values.at(0), kind: 1, message: 42): return false
+  return errors.len==0 and values.len==2 and lines.len==1

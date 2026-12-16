@@ -10,8 +10,8 @@ struct Tree {
 
 impl Tree {
     fn read(tokens: Vec<Token>, single: bool, seeds: Seeds) -> Option<Self> {
-        let capacity = tokens.len().checked_mul(10)?.checked_add(3)?;
-        u32::try_from(capacity).ok()?;
+        u32::try_from(tokens.len()).ok()?;
+        let capacity = tokens.len().saturating_mul(10).saturating_add(3).min(u32::MAX as usize);
         let mut tags = Vec::with_capacity(tokens.len());
         let mut ends = Vec::with_capacity(tokens.len());
         let mut pool = String::new();
@@ -47,11 +47,10 @@ impl Tree {
         .fold(0, |mask, (i, seed)| mask | ((seeds.has(seed) as u32) << i));
         let mut rows = vec![0; capacity];
         let result =
-            st_k::st_parse(&tags, pool.as_bytes(), &ends, flags, single, &mut rows).unwrap();
-        if single && result == 3 {
+            st_k::st_parse(&tags, pool.as_bytes(), &ends, flags, single, &mut rows).ok()?;
+        if result != 0 {
             return None;
         }
-        assert_eq!(result, 0);
         rows.truncate(rows[0] as usize);
         Some(Self {
             tokens,
@@ -87,13 +86,14 @@ impl Tree {
     fn value(&mut self) -> Value {
         let [kind, a, b, _, end] = self.row();
         let at = self.tokens[a as usize].at;
-        let bounds = st_k::st_span(
-            u32::try_from(self.tokens[a as usize].span.0).expect("lexer start exceeds ABI"),
-            u32::try_from(self.tokens[b as usize - 1].span.1).expect("lexer end exceeds ABI"),
-            self.short != 0,
-        )
-        .unwrap();
-        let span = ((bounds & u64::from(u32::MAX)) as usize, (bounds >> 32) as usize);
+        // Loan each endpoint relative to a byte base. Keep the last
+        // byte in the end window so K can apply the short-span seed.
+        let first = self.tokens[a as usize].span.0;
+        let past = self.tokens[b as usize - 1].span.1;
+        let lo = first.saturating_sub(u32::MAX as usize);
+        let hi = past.saturating_sub(u32::MAX as usize);
+        let bounds = st_k::st_span((first-lo) as u32, (past-hi) as u32, self.short != 0).unwrap();
+        let span = (lo + bounds as u32 as usize, hi + (bounds >> 32) as usize);
         let v = match kind {
             10 => V::Word(self.text(a, b).into()),
             11 => V::Str(self.text(a, b).into()),
@@ -239,17 +239,20 @@ pub(crate) fn parsed_value(text: &str) -> Option<Value> {
 }
 
 pub fn parse(tokens: Vec<Token>, faults: &mut Vec<(Pos, Fault)>, seeds: Seeds) -> (Vec<Part>, u64) {
-    let mut t = Tree::read(tokens, false, seeds).unwrap();
+    let Some(mut t) = Tree::read(tokens, false, seeds) else {
+        faults.push((Pos { line: 1, col: 1 }, Fault::syntax("an unavailable parse result", "check the input size and available memory")));
+        return (vec![], 0);
+    };
     (t.parts(faults), t.rows[1] as u64 | (t.rows[2] as u64) << 32)
 }
 
 pub(crate) fn place(tokens: Vec<Token>, path: &str, seeds: Seeds, out: &mut [u32; 3]) -> u32 {
-    let t = Tree::read(tokens, false, seeds).unwrap();
-    let spans: Vec<_> = t
-        .tokens
-        .iter()
-        .flat_map(|x| [u32::try_from(x.span.0).expect("lexer start exceeds ABI"), u32::try_from(x.span.1).expect("lexer end exceeds ABI")])
-        .collect();
+    let Some(t) = Tree::read(tokens, false, seeds) else { return 7; };
+    let mut spans = Vec::new();
+    for token in &t.tokens {
+        let (Ok(a), Ok(b)) = (u32::try_from(token.span.0), u32::try_from(token.span.1)) else { return 7; };
+        spans.extend([a,b]);
+    }
     st_k::st_locate(
         path.as_bytes(),
         t.pool.as_bytes(),
@@ -261,7 +264,7 @@ pub(crate) fn place(tokens: Vec<Token>, path: &str, seeds: Seeds, out: &mut [u32
         t.short != 0,
         out,
     )
-    .unwrap()
+    .unwrap_or(7)
 }
 
 pub(crate) fn tuning(
@@ -269,7 +272,7 @@ pub(crate) fn tuning(
     headers: bool,
     mut send: impl FnMut(u32, String, Option<(String, Value)>),
 ) {
-    let mut t = Tree::read(tokens, false, Seeds::default()).unwrap();
+    let Some(mut t) = Tree::read(tokens, false, Seeds::default()) else { return; };
     let mut cursor = [0; 3];
     loop {
         let tag = st_k::st_tuning(&t.rows, headers, &mut cursor).unwrap();

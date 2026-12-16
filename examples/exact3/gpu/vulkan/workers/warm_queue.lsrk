@@ -1,0 +1,42 @@
+from "prepared.lsrk" import GvPreparedJob, gv_prepared_find, gv_prepared_store
+
+// The generation owns the native lifetimes. A worker ticket owns only
+// these borrowed numeric identities until dispatch or cancellation.
+record GvWorkersModules:
+	vertex: u64
+	fragment: u64
+	layout: u64
+
+fn gv_workers_schedule(edit pending: Arena[GvPreparedJob], edit modules: Arena[GvWorkersModules], ticket: u64, handles: Slice[u64]) -> bool:
+	facets fuel
+	if handles.len<4 or ticket==0: return false
+	if gv_prepared_find(rows: pending, ticket:)!=pending.len: return false
+	let at=modules.len
+	let p=GvPreparedJob(ticket:, command: 0xffffffff, pipeline: 0xffffffff, layout: at, stages: at, fresh: 0xffffffff, minimums: 0xffffffff, pass: handles[3], made: 0, result: 0, finished: 0)
+	if not modules.push(GvWorkersModules(vertex: handles[0], fragment: handles[1], layout: handles[2])): return false
+	if gv_prepared_store(edit rows: pending, item: p): return true
+	modules.pop()
+	return false
+
+fn gv_workers_dispatch(edit pending: Arena[GvPreparedJob], edit modules: Arena[GvWorkersModules], ticket: u64, run: u32, edit dst: Slice[u64]) -> bool:
+	facets fuel
+	if run>1 or (run==1 and dst.len<4): return false
+	let i=gv_prepared_find(rows: pending, ticket:)
+	if i==pending.len: return false
+	if run==1:
+		let row=pending.at(i)
+		let pair=modules.at(row.stages)
+		let layout=modules.at(row.layout)
+		dst[0]=pair.vertex
+		dst[1]=pair.fragment
+		dst[2]=layout.layout
+		dst[3]=row.pass
+	let last=pending.len-1
+	var moved=pending.at(last)
+	moved.stages=i
+	moved.layout=i
+	pending[i]=moved
+	modules[i]=modules.at(last)
+	pending.pop()
+	modules.pop()
+	return true

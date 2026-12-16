@@ -1,0 +1,197 @@
+// Canonical keys live in an append-only byte loan. The caller retains
+// their range while a row or a change log may still refer to it.
+fn gc_view_tick_instance(key: GcSpan, look: u64) -> GcLooksKey:
+	return GcLooksKey(instance: true, pair: 4294967295, span: gc_looks_pair(a: key.first, b: key.count), look:)
+
+fn gc_views_word(edit bytes: Slice[u8], first, value: u32) -> bool:
+	facets fuel
+	for i in 0..<4: bytes[first+i]=as_u8(value>>(i*8))
+	return true
+
+fn gc_view_tick_ordered_instance(edit run: GcViewTick, edit bytes: Slice[u8], first: u32, channel: Slice[u8]) -> u32:
+	facets fuel
+	if not gd_utf8(channel) or first>bytes.len: return 0
+	let left=bytes.len-first
+	if left<8 or channel.len>left-8: return 0
+	let _=gc_views_word(edit bytes:, first:, value: channel.len)
+	for i in 0..<channel.len: bytes[first+4+i]=channel[i]
+	let saved=gc_views_word(edit bytes:, first: first+4+channel.len, value: run.ordered)
+	run.ordered=gc_views_ordinal(run.ordered)
+	return channel.len+8
+
+fn gc_view_tick_look(entity: GcEntity, look: u64) -> GcLooksKey:
+	return gc_looks_entity(entity:, look:)
+
+fn gc_views_begin(edit view: GcView, rows: Slice[u64], order: Slice[u32], edit retired: Slice[u64]) -> u32:
+	var s=view.looks
+	if gc_views_recover(unfinished: view.unfinished, keep_fault: false):
+		if not gc_looks_clear(edit s:, rows:, order:, edit retired:): return 2
+		view.looks=s
+		view.unfinished=false
+		// Drain all old claims before admitting a replacement.
+		return 1
+	if not gc_looks_prepare(edit s:): return 2
+	view.looks=s
+	view.unfinished=true
+	return 0
+
+// Sorted runs hold edit numbers, leaving the edit stream in declaration
+// order. One run per set bit of the count, shortest at the right. The
+// caller lends two u32 words per declaration, including merge space.
+fn gc_views_declared(edits: Slice[u64], index: Slice[u32], count: u32, keys: Slice[u8], key: GcLooksKey) -> bool:
+	facets fuel
+	var end=count
+	while end!=0:
+		let start=end&(end-1)
+		var lo=start
+		var hi=end
+		while lo<hi:
+			let mid=lo+(hi-lo)/2
+			let prior=gc_looks_read_key(data: edits, at: index[mid]*GC_LOOKS_EDIT)
+			let cmp=gc_looks_cmp(a: prior, b: key, keys:)
+			if cmp==0: return true
+			if cmp<0: lo=mid+1
+			else: hi=mid
+		end=start
+	return false
+
+fn gc_views_merge_runs(edit index: Slice[u32], edits: Slice[u64], keys: Slice[u8], count: u32, finish: bool) -> bool:
+	facets fuel
+	if count==0: return true
+	var mid=count&(count-1)
+	if not finish:
+		index[count-1]=count-1
+		mid=count-1
+	while mid!=0:
+		let start=mid&(mid-1)
+		if not finish and mid-start!=count-mid: break
+		var a=start
+		var b=mid
+		for i in start..<count:
+			var left=b==count
+			if a<mid and b<count:
+				let x=gc_looks_read_key(data: edits, at: index[a]*GC_LOOKS_EDIT)
+				let y=gc_looks_read_key(data: edits, at: index[b]*GC_LOOKS_EDIT)
+				left=gc_looks_cmp(a: x, b: y, keys:)<0
+			if left:
+				index[count+i]=index[a]
+				a+=1
+			else:
+				index[count+i]=index[b]
+				b+=1
+		for j in start..<count: index[j]=index[count+j]
+		mid=start
+	return true
+
+// The caller has established uniqueness. Lend Looks exactly one new
+// descriptor so it need not rescan the prefix for duplicate keys.
+fn gc_views_stage(edit s: GcLooks, rows: Slice[u64], order, free_slots: Slice[u32], keys: Slice[u8], edit edits: Slice[u64], key: GcLooksKey, value: u64, remove: bool, slot: u32, born: u64) -> u32:
+	let n=s.staged
+	if n>=edits.len/GC_LOOKS_EDIT: return 2
+	s.staged=0
+	let status=gc_looks_stage(edit s:, rows:, order:, free_slots:, keys:, edit edits: edits.tail_mut(n*GC_LOOKS_EDIT), key:, value:, scope: 0, remove:, log_kept: false, slot:, born:)
+	s.staged=s.staged+n
+	return status
+
+fn gc_views_declare(edit view: GcView, rows: Slice[u64], order, free_slots: Slice[u32], keys: Slice[u8], edit edits: Slice[u64], edit index: Slice[u32], key: GcLooksKey, value: u64) -> u32:
+	var s=view.looks
+	if not s.ready or not gc_span_fits(span: gc_looks_span(key.span), limit: keys.len): return 3
+	if s.staged>index.len/2: return 2
+	if gc_views_declared(edits:, index:, count: s.staged, keys:, key:): return 4
+	if s.staged==index.len/2: return 2
+	let status=gc_views_stage(edit s:, rows:, order:, free_slots:, keys:, edit edits:, key:, value:, remove: false, slot: 0, born: 0)
+	if status==0:
+		let _=gc_views_merge_runs(edit index:, edits:, keys:, count: s.staged, finish: false)
+	view.looks=s
+	return status
+
+fn gc_views_cancel(edit view: GcView, edits: Slice[u64], edit retired: Slice[u64]) -> bool:
+	var s=view.looks
+	if not gc_looks_abort(edit s:, edits:, edit retired:): return false
+	view.looks=s
+	return true
+
+fn gc_views_retire(edit view: GcView, retired: Slice[u64], edit claim: GcLooksClaim) -> bool:
+	var s=view.looks
+	if not gc_looks_retire(edit s:, retired:, edit value: claim): return false
+	view.looks=s
+	return true
+
+// View declares the complete next set. Apply each edit through Looks
+// against a one-slot order, then install the entire sorted order once.
+// This avoids shifting the remaining suffix at every insertion/removal.
+fn gc_views_publish(edit s: GcLooks, edit rows: Slice[u64], edit order: Slice[u32], edit free_slots: Slice[u32], keys: Slice[u8], edits: Slice[u64], index: Slice[u32], edit log: Slice[u64], edit retired: Slice[u64]) -> bool:
+	facets fuel
+	if s.releases>retired.len or s.free_count>free_slots.len: return false
+	if s.removing>free_slots.len-s.free_count or s.logged>log.len/GC_LOOKS_EVENT: return false
+	var since: u64=0
+	if s.serial>0: since=s.serial-1
+	let keep=gc_looks_changes(s:, log:, since:)
+	var count=keep.count
+	if keep.first==GC_LOOKS_NONE: count=0
+	if s.logging>log.len/GC_LOOKS_EVENT-count: return false
+	if count>0:
+		let _=gc_looks_expire(edit log:, first: keep.first, count:)
+	s.logged=count
+	s.serial=s.serial+1
+	s.breaks=GcSpan(first: 0, count: 0)
+	var single: FixedArray[u32, 1]=fixed_new()
+	let total=s.staged
+	var cursor: u32=0
+	for i in 0..<total:
+		let at=i*GC_LOOKS_EDIT
+		s.live=0
+		if edits[at+4]==3:
+			s.live=1
+			single[0]=as_u32(edits[at+5])
+		let _=gc_looks_apply_edit(edit s:, edit rows:, edit order: single.as_mut_slice(), edit free_slots:, keys:, edits:, at:, edit retired:, cursor:)
+		cursor+=as_u32(edits[at+9])
+		if edits[at+4]!=0:
+			let saved=gc_looks_log(edit log:, edits:, at:, index: s.logged, serial: s.serial)
+			s.logged=s.logged+1
+	let live=total-s.removing
+	for j in 0..<live: order[j]=as_u32(edits[index[j]*GC_LOOKS_EDIT+5])
+	s.live=live
+	s.ready=false
+	s.staged=0
+	return true
+
+// Merge old keys with sorted declarations. Departures remain in old
+// key order after all declarations. On failure cancel before retry.
+fn gc_views_apply(edit view: GcView, edit rows: Slice[u64], edit order: Slice[u32], edit free_slots: Slice[u32], keys: Slice[u8], edit edits: Slice[u64], edit index: Slice[u32], edit log: Slice[u64], edit retired: Slice[u64], edit report: GcViewReport) -> bool:
+	facets fuel
+	var s=view.looks
+	let declared=s.staged
+	if not s.ready or declared>index.len/2 or declared>edits.len/GC_LOOKS_EDIT: return false
+	if s.slots>rows.len/GC_LOOKS_ROW or s.live+s.adding>order.len: return false
+	let _=gc_views_merge_runs(edit index:, edits:, keys:, count: declared, finish: true)
+	let n=s.live
+	var next: u32=0
+	for i in 0..<n:
+		let slot=order[i]
+		let key=gc_looks_read_key(data: rows, at: slot*GC_LOOKS_ROW)
+		var found=false
+		while next<declared:
+			let prior=gc_looks_read_key(data: edits, at: index[next]*GC_LOOKS_EDIT)
+			let cmp=gc_looks_cmp(a: prior, b: key, keys:)
+			if cmp>0: break
+			next+=1
+			if cmp==0:
+				found=true
+				break
+		if found: continue
+		let status=gc_views_stage(edit s:, rows:, order:, free_slots:, keys:, edit edits:, key:, value: 0, remove: true, slot:, born: rows[slot*GC_LOOKS_ROW+4])
+		if status!=0: return false
+	let total=s.staged
+	var delta=GcViewReport(added: 0, changed: 0, removed: 0, kept: 0)
+	for j in 0..<total:
+		let kind=edits[j*GC_LOOKS_EDIT+4]
+		if kind==0: delta.kept=delta.kept+1
+		if kind==1: delta.added=delta.added+1
+		if kind==2: delta.changed=delta.changed+1
+		if kind==3: delta.removed=delta.removed+1
+	if not gc_views_publish(edit s:, edit rows:, edit order:, edit free_slots:, keys:, edits:, index:, edit log:, edit retired:): return false
+	view.looks=s
+	view.unfinished=false
+	report=delta
+	return true

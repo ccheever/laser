@@ -1,0 +1,55 @@
+// The data seam supplies one completion per bound refresh. Operations
+// 1 and 2 ask the caller for a typed comparison or token disposal.
+// The remaining operations finish this entry without another effect.
+@export_abi
+pub fn cli_snapshot_refresh_action(answer: u32, continuation: bool) -> u32:
+	if answer==0: return 1
+	if answer==1 and continuation: return 2
+	if answer==2: return 3
+	if answer==3 or answer==6 or answer==7: return 4
+	if answer<=8: return 0
+	return 5
+
+pub fn cli_snapshot_refresh_room(need: u64, capacity: u32) -> i64:
+	if need>4294967295: return -3
+	if need>as_u64(capacity): return -1
+	return 0
+
+fn cli_refresh_append(edit dst: Slice[u8], at: u32, text: Slice[u8]) -> u32:
+	for i in 0..<text.len:
+		dst[at+i]=text[i]
+	return at+text.len
+
+fn cli_refresh_message(kind, name, why, middle, suffix: Slice[u8], edit dst: Slice[u8]) -> i64:
+	let prefix=b"widget "
+	let lead=b": refresh `"
+	let need=as_u64(prefix.len)+as_u64(kind.len)+as_u64(lead.len)+as_u64(name.len)+as_u64(middle.len)+as_u64(why.len)+as_u64(suffix.len)
+	let room=cli_snapshot_refresh_room(need:, capacity: dst.len)
+	if room!=0: return room
+	var at=cli_refresh_append(edit dst:, at: 0, text: prefix)
+	at=cli_refresh_append(edit dst:, at:, text: kind)
+	at=cli_refresh_append(edit dst:, at:, text: lead)
+	at=cli_refresh_append(edit dst:, at:, text: name)
+	at=cli_refresh_append(edit dst:, at:, text: middle)
+	at=cli_refresh_append(edit dst:, at:, text: why)
+	return as_i64(cli_refresh_append(edit dst:, at:, text: suffix))
+
+// Inputs are text leases of the validated manifest, plan and seam.
+@export_abi
+pub fn cli_snapshot_refresh_error(action: u32, kind, name, why: Slice[u8], edit dst: Slice[u8]) -> i64:
+	if action==1:
+		return cli_refresh_message(kind:, name:, why:, middle: b"` ", suffix: b"; repair the data module to match its declared source signature", edit dst:)
+	if action==4:
+		return cli_refresh_message(kind:, name:, why:, middle: b"` failed at bake: ", suffix: b"; repair the data module", edit dst:)
+	if action!=3: return -2
+	let prefix=b"widget "
+	let lead=b": unknown refresh `"
+	let suffix=b"`; implement the declared refresh source"
+	let need=as_u64(prefix.len)+as_u64(kind.len)+as_u64(lead.len)+as_u64(name.len)+as_u64(suffix.len)
+	let room=cli_snapshot_refresh_room(need:, capacity: dst.len)
+	if room!=0: return room
+	var at=cli_refresh_append(edit dst:, at: 0, text: prefix)
+	at=cli_refresh_append(edit dst:, at:, text: kind)
+	at=cli_refresh_append(edit dst:, at:, text: lead)
+	at=cli_refresh_append(edit dst:, at:, text: name)
+	return as_i64(cli_refresh_append(edit dst:, at:, text: suffix))

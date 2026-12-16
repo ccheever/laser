@@ -1,0 +1,90 @@
+const TS_64:Slice[u8]=b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/"
+
+// Refusal aborts the whole map. Like Rust, previous fields are already committed.
+@export_abi
+pub fn ts_decode(s:Slice[u8],edit offsets:Slice[i64])->u32:
+  facets no_gc, fuel
+  if offsets.len!=5: return 0
+  var value:u64=0
+  var shift:u32=0
+  var field:u32=0
+  for i in 0..<s.len:
+    var digit:u32=0
+    while digit<64 and TS_64[digit]!=s[i]:
+      digit+=1
+    if digit==64 or shift>30: return 0
+    value=value|(as_u64(digit&31)<<shift)
+    shift+=5
+    if digit<32:
+      if field==5: return 0
+      var delta=as_i64(value>>1)
+      if (value&1)!=0: delta=0-delta
+      let old=offsets[field]
+      if (delta>0 and old>9223372036854775807-delta) or (delta<0 and old<(-9223372036854775807-1)-delta): return 0
+      let updated=old+delta
+      offsets[field]=updated
+      if updated<0 or updated>=4294967295 or (field==0 and delta<0): return 0
+      field+=1
+      shift=0
+      value=0
+  if shift!=0 or (field!=1 and field!=4 and field!=5): return 0
+  return field
+
+// Caller supplies validated source membership as 0 (app) or 1 (dependency).
+// Each row is blank, hint, mapped file+1, line, column. 2 means no hint.
+@export_abi
+pub fn ts_origins(map:Slice[u8],origins:Slice[u32],names:u32,edit rows:Slice[u32])->bool:
+  facets no_gc, fuel
+  if rows.len%5!=0: return false
+  let count=rows.len/5
+  for i in 0..<count:
+    rows[5*i+1]=2
+    rows[5*i+2]=0
+    rows[5*i+3]=0
+    rows[5*i+4]=0
+  var offsets:FixedArray[i64,5]=fixed_new()
+  var p:u32=0
+  var line:u32=0
+  while p<map.len:
+    if map[p]==59:
+      line+=1
+      p+=1
+      continue
+    if line>=count: return false
+    let base=line*5
+    offsets[0]=0
+    while true:
+      let start=p
+      while p<map.len and map[p]!=44 and map[p]!=59:
+        p+=1
+      let fields=ts_decode(s:map.tail(start).take(p-start),edit offsets:offsets.as_mut_slice())
+      if fields==0: return false
+      var origin:u32=0
+      if fields!=1:
+        let src=as_u32(offsets[1])
+        if src>=origins.len: return false
+        origin=origins[src]
+        if fields==5 and as_u32(offsets[4])>=names: return false
+        if rows[base+2]==0:
+          rows[base+2]=src+1
+          rows[base+3]=as_u32(offsets[2])+1
+          rows[base+4]=as_u32(offsets[3])+1
+      if rows[base+1]!=0: rows[base+1]=origin
+      if p==map.len or map[p]==59: break
+      p+=1
+  var next:u32=0
+  var i=count
+  while i>0:
+    i-=1
+    let r=5*i
+    if rows[r+1]!=2:
+      next=rows[r+1]
+    else:
+      if rows[r]==0: next=0
+      if next==0: rows[r+1]=0
+  var prev:u32=0
+  for j in 0..<count:
+    let at=5*j+1
+    if rows[at]==2: rows[at]=prev
+    prev=rows[at]
+  return true

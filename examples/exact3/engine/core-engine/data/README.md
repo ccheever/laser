@@ -19,7 +19,7 @@ The caller lends one engine at a time. No operation retains a caller view.
 | update_host_facts, set_surface_record, set_time, set_place, set_delivery, set_activities | ce_update_host_facts, ce_set_surface_record, ce_set_time, ce_set_place, ce_set_delivery, ce_set_activities | Data validates a candidate. Session settles it before host replacement. |
 | publish_module_value (both selections) | ce_publish_module_value | Data owns the resource to ticket and sequence table. Only successful publication spends a sequence. |
 | IbexAppCarrier, LocalCall, LocalRequest | js-ibex handles of the same names | JS engine owns the executable and reply bytes. |
-| open_ibex_carrier | ce_open_ibex_carrier | Construction passes plan, bytecode and config to JS. |
+| open_ibex_carrier | External JS | Rust forwards the plan, bytecode and configuration to IbexAppCarrier::from_plan. |
 | drive_ibex_calls, drive_ibex_calls_with_fence | ce_drive_ibex_calls, ce_drive_ibex_calls_with_fence | Data owns round credits, batch cursor, fence latch and verdict order. JS answers one admitted call at a time. |
 
 Run `./check.sh` with the environment in [PORTING](../../../PORTING.md)
@@ -29,13 +29,14 @@ are scaffolding and count separately.
 ## Implemented boundaries
 
 The three files account for 1,640 Rust lines. K owns both subscription
-selections. Its table asks for a larger loan before publication and
-commits only following successful settlement. The carrier issues an
-open request and drives the 64-round protocol in eight words. The Rust
-bridge lends plan, configuration and bytecode in slots 1, 2 and 3. It
-runs the JS constructor, performs each requested engine or JS operation,
-and projects the ordered verdicts, with or without the fence flag.
-The public JS types are borrowed from the JS dependency.
+selections. Each page of the sparse table holds 64 triples of resource,
+ticket and sequence. A zero sequence marks unused space. K selects the
+page transition, grants capacity before an effect and publishes only
+after success. Resource IDs stay wide even for a sparse plan.
+The carrier drives the 64-round protocol in eight words. Rust forwards
+open directly to JS and performs requested JS and engine calls. The K
+driver retains the full batch and verdict counts, asking for one more
+verdict slot at a time. The adapter lends the unpublished suffix.
 
 The data.rs row is partial. The capability descriptor uses four words
 for ticket, session, generation and owner. The API keeps the opaque
@@ -54,6 +55,11 @@ visits.lsrk replaces the callback loop in visit_due_bounded. The frame
 counts fires per batch or per raw timestamp. Two K predicates select
 the deferred mutations to restore and the live turns to reschedule.
 The adapter issues the session requests chosen by the frame.
+For replay K rejects incomplete live recordings before geometry sync,
+selects times by their raw bits and tests the actual due head against
+the scheduled step. For call metrics K computes both new counters and
+overflow flags. The host applies its compilation policy at each flagged
+store in order.
 
 The four shared interfaces come from the lead's shared directory.
 Each K file imports the declarations it uses. The group assembly resolves
@@ -83,21 +89,32 @@ feature, which enables SSR. It reproduces both clipboard failures under
 exact_native and runs the clipboard tests separately with RUSTFLAGS
 cleared to reach the portable test writer. Matching known failures permit
 the evidence run to finish. The full graph check is mandatory and runs
-last. A failed join returns a nonzero exit after saving the earlier
+last. In a private scratch copy the group distinguishes the snapshot
+owner CeSnapshotProjection from the shared record CeProjection if both
+are named CeProjection upstream. The check still assembles the entire
+lead manifest and records the rename. A failed join returns a nonzero exit after saving the earlier
 results. Rung 3 remains blocked. Logs live under
 `$CARGO_TARGET_DIR/ce-data`. The unmodified checkout stays read-only.
+
+Run `./check.sh k-only` to build both production targets with no Rust
+source tree. `oracle/controls.py` discovers every installed binding and
+injects one bypass per symbol. Its probe still gets the expected return
+from the Rust fixture. It must detect the missing call in the trace.
+The suite also substitutes default results in selected real Rust tests
+and requires those tests to fail.
 
 Run `./check.sh bench` for the paired sample baseline. The normal check
 reruns one fault per module and verifies the sampled sweep ledgers.
 Refresh only edited subjects, for example with
-`./oracle/sweep.sh conditional_map kept paths turns`. Each ledger is
-pinned to its compiler and source in oracle/sweep-pins.json.
+`./oracle/sweep.sh clock replies`. Each ledger is
+pinned to its compiler, source, assembled program, generated tests,
+vendor bytes and ledger in oracle/sweep-pins.json.
 Equivalent survivors are described in [mutation-survivors.tsv](mutation-survivors.tsv).
 
-Line counts exclude generated code. The fifteen group modules have 900
+Line counts exclude generated code. The fifteen group modules have 934
 lines, with 82 dependency selection lines under support. The test
-harness adds 1,491 Rust, Python and shell lines and 746 K test lines.
-The separate adapter adds 850 lines including its installer and test
+harness adds 1,742 Rust, Python and shell lines and 843 K test lines.
+The separate adapter adds 873 lines including its installer and test
 instrumentation. None of the scaffolding is counted in coverage.
 
 A separate three-module native build passes CeSpan rows from a client
@@ -106,7 +123,10 @@ The separate header_batch test also exercises a local fixed array
 of imported CeSpan rows on compiler 3214567e.
 
 The native generated comparison uses unmodified methods from the Rust
-pin with controlled session inputs. It compares all finite clock bits,
-signed zeros, infinities and the canonical NaN inputs in this corpus.
+pin with controlled session inputs. Only NaN results are compared by
+class. Every other result is compared bit for bit, including both zeros.
+Two fixed runtime probes measure the target Rust min and max tie rules.
+K tests cover both policies independently of the host. Evidence identifies
+the host and observed rules. A run covers only its actual machine.
 The probe under repro shows why the general host update callback remains
 outside the K ABI. The check verifies the compiler's diagnostic too.

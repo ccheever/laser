@@ -37,8 +37,17 @@ fixture = (game/'core/src/tests/read_routes.rs').read_text()
 fixture += '\n' + (oracle/'boundary.rs').read_text() + '\n' + (oracle/'trace.rs').read_text()
 marker = '#[path = "tests/read_routes.rs"]\nmod route_tests;'
 assert original.count(marker) == 1
+# Store raises the actual refusal. Check the K diagnostic separately
+# against that same stock panic so either implementation can fail.
+notice = 'let n = k::gc_read_absence(status, &mut bytes).unwrap();'
+assert original.count(notice) == 1
+watch = 'eprintln!("K refusal: entity {e} {} `{}`", std::str::from_utf8(&bytes[..n as usize]).unwrap(), std::any::type_name::<C>());'
+probe = original.replace(notice, notice + '\n' + watch)
+expected = [line[len('refused '):].rsplit(' at ', 1)[0]
+            for line in (oracle/'boundary.txt').read_text().splitlines() if line.startswith('refused ')]
+assert expected
 try:
-    src.write_text(original.replace(marker, 'mod route_tests {\n'+fixture+'\n}'))
+    src.write_text(probe.replace(marker, 'mod route_tests {\n'+fixture+'\n}'))
     built = subprocess.check_output(['cargo', 'test', '--offline', '--locked', '-p',
         'exact-game-core', '--lib', '--no-run', '--message-format=json'], cwd=game, env=env, text=True)
     records = [json.loads(row) for row in built.splitlines()]
@@ -64,7 +73,9 @@ def compare(skip):
         assert p.returncode == 101 and 'FAILED' in p.stdout, p.stdout[-500:]
         return False
     assert '1 passed' in p.stdout
-    return (Path(env['READ_LOG']).read_bytes() == (oracle/'trace.txt').read_bytes() and
+    diagnostics = re.findall(r'K refusal: (.*)', p.stdout)
+    return (diagnostics == expected and
+            Path(env['READ_LOG']).read_bytes() == (oracle/'trace.txt').read_bytes() and
             Path(env['READ_BOUNDARY']).read_bytes() == (oracle/'boundary.txt').read_bytes())
 
 

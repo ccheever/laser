@@ -597,22 +597,124 @@ The seed moved 529,908 slots in Rust and
 All public result comparisons use the original tests. The smaller
 fixtures compare every returned byte.
 
+## Update 7 and the view index owner
+
+[observed] The lane merged port/exact3 at 03cc74283, which holds compiler
+3214567e (update 7). Before any edit the unchanged crate passed its whole
+check under that pin: the join verified and built native and wasm32 with
+779 of 1,452 Lean sites approved (754 under 378c10b8, none lost), 2,014
+three-arm cases, the generated differential, all 158 named faults and
+the 261 session and 37 hosted tests. Only the final inventory then
+failed, because this work removed an export during the run.
+
+[observed] Update 6 owners let K hold state across host calls. The
+views.rs `ViewIndex`, a HashMap from view id to slot with a sparse dirty
+list, its per-slot places, a settled epoch and three development
+counters, now lives in the K owner GsViewSlots ([slots.lsrk](slots.lsrk)).
+K stores the id of every slot, so a removal needs no view list from the
+host: the last id takes the freed slot, or, under the seeded fault,
+every later id moves down. The table is open addressed with linear
+probing, backward-shift deletion, at most a quarter full, and hashes
+with the murmur3 32-bit finalizer. The Rust `ViewIndex` is now a
+`RefCell` around the generated owner handle
+([adapter](oracle/adapter/views.rs)). gs_remove_dirty, which only planned
+a removal that Rust then applied, is retired with its 28 vectors and
+four named faults; the owner replaces it.
+
+[observed] [oracle/slots.rs](oracle/slots.rs) pastes the pinned views.rs
+text from `ViewKey` to the `Session` impl unchanged beside the owner and
+drives both with 600 random sequences of attach, detach, dirty, settle,
+invalidate and refused calls, in the plain, shifting and scanning modes.
+After each of 236,089 steps the slot of every id, the absence of every
+detached id, the dirty list at two epochs, the rewrite and visit counts
+and the shift flag agree. The unchanged session unit, mount,
+publications and tracks suites, including the lookup bound and the
+removal work bounds, pass through the owner. A first adapter that
+did not answer `settled_at` failed two unit tests, so the suites see this
+path. The owner build approves 65 of 99 Lean sites. kmutate seeded 40 of
+379 faults: 36 refused and four equivalent, each explained in
+[mutation-survivors.tsv](mutation-survivors.tsv). The first sweep
+found two missing refusals (a slot past the end), now tested.
+
+[observed] Key comparisons for a lookup: the session bound is four. With
+8 and 64 views the worst is three; 1,024 views reach five and 4,096 six,
+means 1.38, 1.11, 1.19 and 1.16. A first multiplicative hash at half
+load reached five at eight views.
+
+[observed] Timing ([slots-bench.csv](oracle/slots-bench.csv),
+[harness](oracle/slots_bench.rs)): build an index of n views, 64 frames
+of looking up every id, marking a quarter dirty, reading the dirty list
+and settling, then n/2 removals with re-attachment. Both arms compute the
+same checksum. Optimized Rust (the pinned release path) against K through
+its generated binding, 2 warmups and 15 rotations with a repeated Rust
+control, on a loaded shared machine:
+
+| Views | Rust median | K median | K change (3rd to 13th) | Rust repeat |
+|---:|---:|---:|---|---|
+| 2 | 1,000 ns | 945 ns | -8.1% (-11.0 to +4.7%) | -0.7% (-16.7 to +2.9%) |
+| 8 | 8,897 ns | 5,121 ns | -29.3% (-68.9 to +3.9%) | -12.4% (-59.6 to +174.4%) |
+| 64 | 45,500 ns | 37,112 ns | -30.7% (-72.1 to +157.2%) | -27.3% (-57.9 to +197.1%) |
+
+[inferred] Every interval crosses zero and the control moves as much as
+the change, so this is a baseline, not a win. Each K call crosses the
+owner adapter; reading the dirty list costs one call per entry.
+
+[inferred] Memory: K holds 4 bytes per id, 4 per place, 4 per dirty entry
+and a table of at least four entries per view, so 8 views use about 192
+bytes and 64 views about 1.5 KiB before arena rounding. Release Rust holds
+16-byte buckets plus control bytes in the HashMap and 16 bytes per slot in
+`dirty_at`, about 416 bytes and 3.2 KiB. These are estimates from the
+layouts; no allocator was instrumented.
+
+[observed] Still Rust in views.rs: View values and seats, target handles,
+attach and resize order around core's View and the renderer. Those are
+core and render core state, still Rust owned at this boundary (see the
+lane BLOCKERS.md). The owner is native only; the wasm32 session build is
+unchanged and has no view index export.
+
+[observed] The merge also changed providers. Vendored core, data and
+input files were refreshed to upstream unchanged (24 files). Upstream
+input now vendors base number.lsrk at snapshot 002 (listed in
+`$KPORT/STALE-BASE.tsv`); rule R13 requires the newest snapshot, so the
+vendored input keeps base fields.lsrk and number.lsrk at snapshot 007
+and the module list that names them. The join strips the fields import
+only where a number module has it. game/data's GDReader gained
+`absolute`; no session K constructs it.
+
 ## Decision
+
+[observed] Under compiler 3214567e and Rust 1.100.1 the whole check
+passes ([receipt](evidence.json)). The join verifies and builds native
+and wasm32: 264 functions, 779 Lean sites approved, 672 residual. The
+view index owner approves 65 and leaves 34. Its replay agrees on 236,089
+steps. The input provider approves 983 and leaves 1,065. 1,986 cases pass
+on all three arms. 4,443 clock rows replay on Wasm. The generated
+differential covers a million or more cases in each of four codecs. All
+163 named faults and 22 guard faults fail their witness, and the 40
+private guards pass on all three arms. The unchanged suites pass in the
+overlay as in stock: 261 session and 37 hosted tests, none ignored. The
+report law, the elapsed example and the AppKit trace match Rust. Sampled
+kmutate faults across 25 files: 908 refused and 27 equivalent, each
+explained. Only views.lsrk (edited) and slots.lsrk (new) were swept
+again; the other 23 tables keep the results recorded under their pins,
+as compiler updates 6 and 7 direct.
 
 [observed] Fifteen source files are complete. Seven source files and
 two examples are partial. Two test files have full case coverage,
 including the full-size native report law. The 25 other tests and
-helpers remain uncredited for independent replay. The [receipt](evidence.json)
-separates Lean sites, three-arm results, Wasm clock rows, named witnesses,
-sampled faults and unmodified integration counts. All 18 local
-implementation samples are accounted for. One identical source-line
-comparison edit occurs twice in the sample.
+helpers remain uncredited for independent replay. views.rs stays
+partial, but its index storage, lookup, dirty tracking and counters are
+now K owned.
 
-[inferred] Keep shipping Rust. The event adapter now drains and
-republishes all selected payloads. Its time and the clock and wheel
-regressions rule out adoption. First measure shared event storage,
-reusable wheel scratch and combined clock calls in the integrated
-system, preserving the order, refusal and allocation tests. Recheck
-the same worlds against equivalent optimized Rust and shipping Rust
-on a quiet machine. The incomplete providers prevent a whole-session
-parity result. These measurements support no language change.
+[inferred] Keep shipping Rust. The event adapter drains and republishes
+all selected payloads. Its time and the clock and wheel regressions from
+the Update 2 measurements rule out adoption; those workloads were not
+remeasured under 3214567e. The view index baseline is inconclusive.
+First measure shared event storage, reusable wheel scratch and combined
+clock calls in the integrated system, preserving the order, refusal and
+allocation tests. Recheck the same worlds against equivalent optimized
+Rust and shipping Rust on a quiet machine. The remaining partial files
+wait on K owners of the live Sim, View, saves and renderer in core and
+render core. The incomplete providers prevent a whole-session parity
+result. A read-only owner loan and unit functions (BLOCKERS.md) would
+simplify the owner adapter; neither is needed for correctness.

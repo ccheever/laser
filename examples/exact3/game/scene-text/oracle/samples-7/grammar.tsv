@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+grammar.lsrk	21	1	false	true	refused	8	return false
+grammar.lsrk	38	1	not	(removed)	refused	7	if not key or not st_key(s:, unlimited: (p.flags&2)!=0): return st_problem(edit p:, code:, at: i)
+grammar.lsrk	50	1	not	(removed)	refused	10	if not st_name(tags:, pool:, ends:, edit p:, code:, key:): return false
+grammar.lsrk	72	1	true	false	SURVIVED	11	if tags[p.i]==ST_END: return true
+grammar.lsrk	80	1	<	<=	refused	10	while tags[j]<ST_NL or tags[j]>ST_END:
+grammar.lsrk	87	1	==	!=	refused	10	if tags[j]==ST_INDENT: depth+=1
+grammar.lsrk	88	1	tags[j]==ST_DEDENT	true	refused	10	if tags[j]==ST_DEDENT: depth=depth-1
+grammar.lsrk	88	1	tags[j]==ST_DEDENT	false	refused	9	if tags[j]==ST_DEDENT: depth=depth-1
+grammar.lsrk	109	1	==	!=	refused	10	if frame.close==93: code=8
+grammar.lsrk	126	1	tags[p.i]!=58	true	refused	8	if tags[p.i]!=58: return st_problem(edit p:, code: 11, at: ST_NONE)
+grammar.lsrk	134	1	==	!=	refused	8	if call==ST_NONE: return st_problem(edit p:, code: ST_NONE, at: ST_NONE)
+grammar.lsrk	152	1	not stack.push(StBracket(close:, row:, call:))	false	refused	8	if not stack.push(StBracket(close:, row:, call:)): return st_problem(edit p:, code: ST_NONE, at: start)
+grammar.lsrk	168	1	false	true	refused	8	if not st_name(tags:, pool:, ends:, edit p:, code: 15, key: false): return false
+grammar.lsrk	172	1	tags[p.i]==ST_WORD_TAG	false	refused	12	if tags[p.i]==ST_WORD_TAG:
+grammar.lsrk	186	1	tags[h]==ST_WORD_TAG	true	SURVIVED	8	if tags[h]==ST_WORD_TAG:
+grammar.lsrk	191	1	st_named(pool:, ends:, i: h, expect: b"tiles")	false	refused	10	if st_named(pool:, ends:, i: h, expect: b"tiles"): return st_problem(edit p:, code: 17, at: h)
+grammar.lsrk	191	1	st_named(pool:, ends:, i: h, expect: b"tiles")	true	refused	8	if st_named(pool:, ends:, i: h, expect: b"tiles"): return st_problem(edit p:, code: 17, at: h)
+grammar.lsrk	235	1	>	>=	refused	9	if depth>ST_ENTITY_NESTING and (p.flags&8)==0: return st_problem(edit p:, code: 24, at: h)
+grammar.lsrk	237	1	==	!=	refused	11	if tags[p.i]==ST_WORD_TAG:
+grammar.lsrk	252	1	payload and not st_value(tags:, pool:, ends:, edit p:, edit rows:)	true	refused	8	if payload and not st_value(tags:, pool:, ends:, edit p:, edit rows:): return false
+grammar.lsrk	255	1	and	or	refused	11	let value=tags[p.i]!=ST_NL and tags[p.i]!=ST_END
+grammar.lsrk	258	1	not	(removed)	refused	10	if value and not st_value(tags:, pool:, ends:, edit p:, edit rows:): return false
+grammar.lsrk	258	1	value and not st_value(tags:, pool:, ends:, edit p:, edit rows:)	true	refused	8	if value and not st_value(tags:, pool:, ends:, edit p:, edit rows:): return false
+grammar.lsrk	272	1	not st_row_space(tokens: tags.len, words: rows.len)	false	refused	9	if not st_row_space(tokens: tags.len, words: rows.len): return 2
+grammar.lsrk	275	1	<	<=	refused	8	if ends[j]<prev or ends[j]>pool.len: return 1
+grammar.lsrk	276	1	and	or	refused	8	if tags[j]==ST_END and j+1!=tags.len: return 1
+grammar.lsrk	291	1	close==ST_NONE	false	SURVIVED	9	if close==ST_NONE: return 2
+grammar.lsrk	292	1	tok!=ST_END	true	refused	8	if tok!=ST_END: p.i+=1
+grammar.lsrk	331	1	code==2	true	refused	8	if code==2: return st_emit(edit dst:, edit n:, s: b"write at most 16 segments of letters, digits and `_`, joined by `.`")
+grammar.lsrk	332	1	code==3	true	refused	9	if code==3: return st_emit(edit dst:, edit n:, s: b"write the type after `::`")
+grammar.lsrk	334	1	code==7	false	refused	13	if code==7: return st_emit(edit dst:, edit n:, s: b"separate values with `,`, or close with `)`")
+grammar.lsrk	340	1	code==14	true	refused	9	if code==14: return st_emit(edit dst:, edit n:, s: b"write a colour's hex digits after `#`")
+grammar.lsrk	340	1	code==14	false	refused	10	if code==14: return st_emit(edit dst:, edit n:, s: b"write a colour's hex digits after `#`")
+grammar.lsrk	341	1	==	!=	refused	10	if code==15: return st_emit(edit dst:, edit n:, s: b"name a parameter field after `$`")
+grammar.lsrk	344	1	code==19	false	refused	11	if code==19: return st_emit(edit dst:, edit n:, s: b"write `table of` and a row type")
+grammar.lsrk	363	1	not st_emit(edit dst:, edit n:, s: b"a tile layer is reserved: the tile crate lowers it when it has landed\x00`scene`, `prefab` or `table`\x00spawn the tiles from Rust until the tile lane supplies this block's bake\x00tiles")	false	refused	11	if not st_emit(edit dst:, edit n:, s: b"a tile layer is reserved: the tile crate lowers it when it has landed\x00`scene`, `prefab` or `table`\x00spawn the tiles from Rust until the tile lane supplies this block's bake\x00tiles"): return -1
+grammar.lsrk	383	1	not st_emit(edit dst:, edit n:, s: b"`")	false	refused	8	if not st_emit(edit dst:, edit n:, s: b"`"): return -1
+grammar.lsrk	386	1	not	(removed)	refused	7	if not st_emit(edit dst:, edit n:, s: b" is not allowed here\x00what K2's grammar allows here\x00"): return -1
+grammar.lsrk	391	1	part==3 and not st_emit(edit dst:, edit n:, s: b"table of ")	false	refused	8	if part==3 and not st_emit(edit dst:, edit n:, s: b"table of "): return -1
+grammar.lsrk	393	1	not st_emit(edit dst:, edit n:, s: name)	true	refused	9	if not st_emit(edit dst:, edit n:, s: name): return -1

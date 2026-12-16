@@ -1,0 +1,36 @@
+const TT_INVALID: u32=0xffffffff
+
+@export_abi
+pub fn tt_is_scalar(cp: u32) -> bool:
+	facets no_gc
+	return cp<=0x10ffff and (cp<0xd800 or cp>0xdfff)
+
+// The last entry need not have a padding byte. Read only the bytes
+// spanned by this little-endian bit field.
+fn tt_packed(data: Slice[u8], bits, index: u32) -> u32:
+	facets no_gc
+	let bit=index*bits
+	let at=bit>>3
+	let shift=bit&7
+	var word=as_u32(data[at])
+	if shift+bits>8: word=word|(as_u32(data[at+1])<<8)
+	if shift+bits>16: word=word|(as_u32(data[at+2])<<16)
+	return (word>>shift)&((1<<bits)-1)
+
+fn tt_leaf(cp, size, page, top_bits, middle_bits: u32, top, middle: Slice[u8]) -> u32:
+	facets no_gc
+	let block=cp>>size
+	let p=tt_packed(data: top, bits: top_bits, index: block>>page)
+	let index=(p<<page)|(block&((1<<page)-1))
+	return tt_packed(data: middle, bits: middle_bits, index:)
+
+// Run leaves cover 8 or 16 positions. Count only transitions strictly
+// before the requested position, first in pairs, then nibbles and bytes.
+fn tt_run(cp, leaf, size: u32, changes: Slice[u8]) -> u32:
+	facets no_gc
+	let runs=changes.read_u32_le(leaf*4)
+	let x=runs&((1<<(cp&((1<<size)-1)))-1)
+	let pairs=(x&0x5555)+((x>>1)&0x5555)
+	let nibbles=(pairs&0x3333)+((pairs>>2)&0x3333)
+	let bytes=(nibbles+(nibbles>>4))&0x0f0f
+	return (runs>>16)+(bytes&255)+(bytes>>8)

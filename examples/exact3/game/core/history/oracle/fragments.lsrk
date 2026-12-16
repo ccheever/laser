@@ -1,0 +1,43 @@
+pub fn test_gc_history_fragment_display() -> bool:
+	var bytes: FixedArray[u8, 11]=fixed_new()
+	if gc_history_fragment(edit dst: bytes.as_mut_slice(), code: b"E0494", text: b"detail", delivery: false)!=6: return false
+	if not bytes.as_slice().eq_at(0, b"detailE0494"): return false
+	if gc_history_fragment(edit dst: bytes.as_mut_slice(), code: b"E0494", text: b"detail", delivery: true)!=5: return false
+	if not bytes.as_slice().eq_at(0, b"E0494"): return false
+	let dst=bytes.as_mut_slice()
+	if gc_history_fragment(edit dst: dst.take_mut(10), code: b"E0494", text: b"detail", delivery: false)!=GD_NONE: return false
+	if gc_history_fragment(edit dst: dst.take_mut(4), code: b"E0494", text: b"", delivery: true)!=GD_NONE: return false
+	if gc_history_fragment(edit dst:, code: b"E049", text: b"detail", delivery: true)!=4: return false
+	if gc_history_fragment(edit dst:, code: b"custom", text: b"detail", delivery: false)!=6: return false
+	if gc_history_fragment(edit dst:, code: b"\xff", text: b"", delivery: true)!=GD_NONE: return false
+	return gc_history_fragment(edit dst:, code: b"x", text: b"\xff", delivery: false)==GD_NONE
+
+pub fn test_gc_history_fragment_scope() -> bool:
+	var bytes: FixedArray[u8, 20]=fixed_new()
+	var receipt: FixedArray[u8, 6]=fixed_new()
+	var notes=gds_notes()
+	var f=gds_fragment_empty()
+	if gds_fragment_new(edit notes:, edit bytes: bytes.as_mut_slice(), edit f:, code: b"E0494", text: b"detail", site: 7)!=0: return false
+	if gds_fragment_scope(edit notes:, edit bytes: bytes.as_mut_slice().take_mut(11), edit f:, name: b"args")!=15: return false
+	if notes.bytes!=11 or f.path_len!=0 or f.site!=7: return false
+	if gds_fragment_scope(edit notes:, edit bytes: bytes.as_mut_slice(), edit f:, name: b"args")!=0: return false
+	if f.path_len!=4 or f.site!=7 or not bytes.as_slice().eq_at(f.path, b"args"): return false
+	if gds_fragment_write(f:, bytes: bytes.as_slice(), edit dst: receipt.as_mut_slice())!=6: return false
+	return receipt.as_slice().eq_at(0, b"\x00E0494")
+
+pub fn test_gc_history_decode_fields() -> bool:
+	var bytes: FixedArray[u8, 200]=fixed_new()
+	let dst=bytes.as_mut_slice()
+	var r=gd_reader()
+	var f=gds_fragment_empty()
+	r.code=6
+	if gc_history_decode_note(edit f:, edit dst:, r:, a: 4294967295, b: 4294967295, text: b"")==GD_NONE: return false
+	if f.kind!=2 or f.error!=6 or f.at!=4294967295 or f.why!=4294967295 or f.site!=0: return false
+	r.code=2
+	if gc_history_decode_note(edit f:, edit dst:, r:, a: 45, b: 33, text: b"x")==GD_NONE: return false
+	if f.at!=45 or f.why!=0 or f.error!=2: return false
+	r.code=3
+	r.ty=8
+	r.tag=9
+	if gc_history_decode_note(edit f:, edit dst:, r:, a: 8, b: 9, text: b"")==GD_NONE: return false
+	return f.at==0 and f.why==0 and f.ty==8 and f.tag==9 and f.error==3

@@ -64,8 +64,13 @@ methods lose Rust const qualification in this overlay. Static error
 storage is generated from K literals. Each return checks the bytes from
 K against the borrowed slice. A downstream
 const expression using one of them still needs the Rust interface.
-Rust keeps other generic serde implementations in lib.rs, including
-downstream Turn payloads. The adapter uses Rust's checked conversion to
+Rust still supplies generic serde derives in lib.rs for Viewport,
+WindowIntent, Event, ScrollMotion, ScrollPosition, Question, Answered, Site,
+ComponentUseSource, Mounted, Work, FailureKind, Reply, Call,
+CallFailureKind, CallFailure, DurableWork, DurableFailureKind,
+DurableFailure, DurableCompletion, Cause, Write, ReadKind, Read, Deadline,
+Construction, ArmedDeadline, ClockFiring, LiveClockStep, ClockStep,
+ShownIdentity, SessionActivity, SessionInput, SessionRecord and Turn. The adapter uses Rust's checked conversion to
 return a borrowed str. K determines whether the byte range is valid.
 The [reproducers](repro) document limits on generic Rust interoperability
 and compiler-dependent test fixtures.
@@ -79,7 +84,7 @@ and compiler-dependent test fixtures.
 | observation_text, scroll_observation | ea_observation_text, ea_scroll_observation | caller lends bytes or output space, K validates or fills before publication |
 | WindowIntent (Open, Close) | EaWindowIntent | commit drains once |
 | Event (Native, Press, Text, Back, DismissModal, Scroll, Clock, Observed, Shown, Submit) | EaEvent | session input queue, Shown addresses an earlier inner event |
-| Arrival (try_from, ms, observed_ms, with_observation, From, Eq, Debug, serde) | EaArrival, ea_arrival, ea_ms, ea_observed_ms, ea_with_observation, ea_equal_arrival, ea_arrival_write and ea_arrival_read (Debug and generic serde remain Rust) | caller owns checked copy, zero complemented bits mean absent |
+| Arrival (try_from, ms, observed_ms, with_observation, From, Eq, Debug, serde) | EaArrival, ea_arrival, ea_ms, ea_observed_ms, ea_with_observation, ea_equal_arrival, ea_arrival_write, ea_arrival_read, ea_clock_field, ea_clock_finish and ea_clock_emit (Rust supplies Debug and generic serde events) | caller owns checked copy, zero complemented bits mean absent |
 | ScrollMotion, ScrollPosition | EaScrollMotion, EaScrollPosition | posted input, settled by turn |
 | Question, Answered, Site, ComponentUseSource, Mounted | corresponding Ea records | synchronous caller, development data retained by session |
 | Work, Call, DurableWork | EaWork, EaCall, EaDurableWork | engine issues, carrier drains and keeps until answer or cancellation |
@@ -90,14 +95,14 @@ and compiler-dependent test fixtures.
 | ShownInput.text, key, observation, into_parts, From | EaShownInput, ea_shown_text, ea_shown_key, ea_shown_observation, event and secure_at_capture, ea_shown_input | capture owns policy until dispatch |
 | DialogCommand, SessionActivity, SessionInput, SessionRecord | EaDialogCommand, EA_RUNNING / EA_SUSPENDED_ACTIVITY, EaSessionInput, EaSessionRecord | publisher releases commands, session orders records between turns |
 | reply_authority.ReplyStamp.scene_generation, Comparison | nonzero u64, ea_stamp_read, ea_stamp_write, ea_scene_generation, EA_COMPARE_* mask | process issuer, never recycled |
-| ReplyEpoch.rotate, construction, issue_for_owner, issue_durable, check_construction, admit, admit_durable | EaReplyEpoch, ea_rotate, ea_construction, ea_issue_for_owner, ea_issue_durable, ea_check_construction, ea_admit, ea_admit_durable | single issuer serializes minting, epoch owns cached identity, table owner supplies addressed status |
+| ReplyEpoch.rotate, construction, issue_for_owner, issue_durable, check_construction, admit, admit_durable | EaReplyEpoch, ea_rotate, ea_construction, ea_issue_for_owner, ea_issue_durable, ea_mint_locked, ea_check_construction, ea_admit, ea_admit_durable | single issuer serializes minting, epoch owns cached identity, table owner supplies addressed status |
 | ContentOwnerId, OwnerSample, ScrollTerms, ScrollClearance | corresponding Ea records | route owner |
 | SegmentRect.new, is_valid | EaSegmentRect, ea_rect, ea_valid_rect | copied value |
 | ViewportFold.continuous, validate, segment | EaViewportFold, ea_continuous, ea_validate_fold, ea_segment | sample owns four row-major slots |
 | LayoutRegions.none, some, validate, edges_or | EaLayoutRegions, ea_no_regions, ea_regions, ea_validate_regions, ea_edges_or | sample owns five edge sets |
 | LayoutEnv, ViewportSample.from_viewport, viewport, layout_env, validate | EaLayoutEnv, EaViewportSample, ea_sample, ea_viewport, ea_layout_env, ea_validate_sample | stage complete value before committing |
 | ImageSize | EaImageSize | platform supplies batch, session owns accepted sizes |
-| DrawSession.new, advance, DrawIncarnation.session, stamp, DrawStamp | EaDrawSession, ea_draw_session, ea_advance, EaDrawIncarnation fields, unique issuer serial | session factory, incarnation retained across replies |
+| DrawSession.new, advance, DrawIncarnation.session, stamp, DrawStamp | EaDrawSession, ea_draw_session, ea_advance, EaDrawIncarnation fields, ea_reserve on EaSerial | session factory, incarnation retained across replies |
 | DrawIdentity, DrawBox, DrawCause, DrawEnvironment, DrawRequest, DrawList, DrawFailure, CanvasDrawing, CanvasPublication | corresponding Ea types | engine releases request, carrier returns lists, publisher owns revision |
 | CanvasAcknowledgement.new, for_incarnation | EaCanvasAcknowledgement, ea_canvas_ack, ea_for_incarnation | publication owns stamp and shown header |
 | CollectionKind, CollectionOp.kind, CollectionReply.kind, CollectionWork | EA_COLLECTION_* tags, EaCollectionOp, ea_op_kind, EaCollectionReply, ea_reply_kind, EaCollectionWork | engine issues ordered work, origin carrier answers |
@@ -244,7 +249,7 @@ the Cargo guard with two skipped calls. The selected build enables native, typog
 ignored native tests fail on stock, harvest and adapter. A separate check
 compares their names and observations. They are excluded from pass totals.
 
-The harness has 3,238 lines in `oracle/*.*`. The adapter adds 972 lines in
+The harness has 3,241 lines in `oracle/*.*`. The adapter adds 972 lines in
 `oracle/adapter/`. These exclude generated bindings, vector snapshots and
 the top-level shell driver. Neither contributes ported lines.
 See [research.md](research.md) for scope and timing.

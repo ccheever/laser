@@ -1,0 +1,68 @@
+// Fixed 256-byte UTF-8 loan, packed low byte first in words 8..39.
+// The longest template, including all u32 or u64 digits, fits this loan.
+fn gv_admission_text(edit q: Slice[u64], at: u32, text: Slice[u8]) -> u32:
+	facets fuel
+	for i in 0..<text.len:
+		let p=at+i
+		let k=8+p/8
+		q[k]=q[k]|(as_u64(text[i])<<as_u64((p%8)*8))
+	return at+text.len
+
+fn gv_admission_number(edit q: Slice[u64], at: u32, value: u64) -> u32:
+	facets fuel
+	var digits: FixedArray[u8,20]=fixed_new()
+	let n=base_padded(x: value, hex: false, upper: false, width: 0, at: 0, edit dst: digits.as_mut_slice())
+	return gv_admission_text(edit q:, at:, text: digits.as_slice().take(as_u32(n)))
+
+fn gv_admission_triple(edit q: Slice[u64], at, start: u32) -> u32:
+	facets fuel
+	var p=gv_admission_text(edit q:, at:, text: b"[")
+	for i in 0..<3:
+		if i!=0: p=gv_admission_text(edit q:, at: p, text: b", ")
+		let value=q[start+i]
+		p=gv_admission_number(edit q:, at: p, value:)
+	return gv_admission_text(edit q:, at: p, text: b"]")
+
+@export_abi
+pub fn gv_admission_explain(edit q: Slice[u64]) -> u32:
+	facets fuel
+	if q.len<40: return 4294967295
+	let code=q[0]
+	let arg=q[1]
+	for i in 8..<40: q[i]=0
+	if code==1: return gv_admission_text(edit q:, at: 0, text: b"Vulkan shader declares F16/16-bit SPIR-V capability without granted ShaderF16; fix: request Capabilities::SHADER_F16 or bake without f16")
+	if code==2:
+		var p=gv_admission_text(edit q:, at: 0, text: b"Vulkan compute workgroup_size ")
+		p=gv_admission_triple(edit q:, at: p, start: 1)
+		p=gv_admission_text(edit q:, at: p, text: b" exceeds device limits (max invocations ")
+		let total=q[7]
+		p=gv_admission_number(edit q:, at: p, value: total)
+		p=gv_admission_text(edit q:, at: p, text: b", max size ")
+		p=gv_admission_triple(edit q:, at: p, start: 4)
+		return gv_admission_text(edit q:, at: p, text: b"); fix: reduce the shader workgroup size")
+	if code==3: return gv_admission_text(edit q:, at: 0, text: b"Vulkan transfer footprint exceeds the host or a buffer; fix: use a smaller texture or region")
+	if code==4:
+		var uniform=q[1]!=0
+		var align=q[5]
+		var limit=q[7]
+		if uniform:
+			align=q[4]
+			limit=q[6]
+		if align<256: align=256
+		var p=gv_admission_text(edit q:, at: 0, text: b"Vulkan buffer binding limits; fix: align the offset to ")
+		p=gv_admission_number(edit q:, at: p, value: align)
+		p=gv_admission_text(edit q:, at: p, text: b" bytes and bind at most ")
+		return gv_admission_number(edit q:, at: p, value: limit)
+	if code==5: return gv_admission_text(edit q:, at: 0, text: b"Vulkan pipeline set limit; fix: reduce the number of bind groups")
+	if code==6: return gv_admission_text(edit q:, at: 0, text: b"Vulkan pipeline layout descriptor limit; fix: spread bindings over fewer stages or use fewer")
+	if code==11: return gv_admission_text(edit q:, at: 0, text: b"Vulkan transient attachment refuses copy, sampling, mip or array usage; fix: use only RENDER_ATTACHMENT and TRANSIENT with one mip and no array")
+	if code==12: return gv_admission_text(edit q:, at: 0, text: b"Vulkan transient attachment requires a LAZILY_ALLOCATED memory type; fix: drop TRANSIENT or request TransientAttachments on a supporting device")
+	if code==13: return gv_admission_text(edit q:, at: 0, text: b"Vulkan image format and usage unsupported; fix: choose another format or usage")
+	if code==14: return gv_admission_text(edit q:, at: 0, text: b"Vulkan image limit exceeded; fix: lower dimensions, layers, mips or samples")
+	if code==15:
+		var p=gv_admission_text(edit q:, at: 0, text: b"Vulkan image exceeds maxResourceSize (")
+		p=gv_admission_number(edit q:, at: p, value: arg)
+		return gv_admission_text(edit q:, at: p, text: b" bytes); fix: lower dimensions, layers, mips or samples")
+	if code==16: return gv_admission_text(edit q:, at: 0, text: b"Vulkan framebuffer sample count unsupported for this attachment; fix: use a sample count in the device's framebuffer limits")
+	if code==17: return gv_admission_text(edit q:, at: 0, text: b"multisampled image needs attachment usage; fix: use one sample or declare RENDER_ATTACHMENT")
+	return 0

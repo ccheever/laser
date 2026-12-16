@@ -1,4 +1,5 @@
 """A receipt is published only after both suites and byte comparisons succeed."""
+import ast
 import csv
 import hashlib
 import json
@@ -104,6 +105,39 @@ pending = parity('pending.log')
 assert pending == 15
 assert pending == int(re.fullmatch(r'(\d+) passed', read('pending-wasm.log').splitlines()[-1])[1])
 assert read('pending/pending.lsrk').endswith(read(directory / 'pending.lsrk'))
+# Rust supplies the registered shapes. A graph is frozen only while its
+# declaration matches the actual wire bytes of the current Rust checkout.
+*shapes, generated = read('registered.log').splitlines()
+wires = re.findall(r'^const GC_WIRE_\w+: Slice\[u8\]=(b".*")$', read(directory/'registered.lsrk'), re.M)
+assert len(shapes) == len(wires) == 3
+assert [ast.literal_eval(w) for w in wires] == [bytes(json.loads(row.removeprefix('shape '))) for row in shapes]
+assert sha('registered/registered.lsrk') == sha(directory/'registered.lsrk')
+imports = {}
+for name in ('records', 'shapes', 'values'):
+    provider = 'shared/' + name + '.lsrk'
+    assert sha(core / provider) == sha('registered/' + name + '.lsrk')
+    imports[provider] = sha(core / provider)
+counts = json.loads(generated.removeprefix('totals '))
+assert len(counts) == 15 and all(min(pair)>0 for pair in counts)
+assert sum(map(sum, counts[:12])) == sum(map(sum, counts[12:])) == 1_000_000
+tags = 'bool u8 u16 u32 u64 i8 i16 i32 i64 f32 f64 text message key cue'.split()
+registered = {name:dict(accepted=yes, refused=no) for name, (no,yes) in zip(tags, counts)}
+sweep = json.loads(read(directory/'oracle/registered-sweep.json'))
+assert sweep['compiler_pin'] == read('compiler-pin')
+expected_files = set(imports) | {'delivery/registered.lsrk'} | {
+    'delivery/oracle/' + f for f in ('registered_cases.lsrk','fault.sh','fault.mjs','sweep.sh')}
+assert sweep['inputs'] == {f: sha(core / f) for f in expected_files}, 'registered mutation inputs changed'
+proofs = re.findall(r'LEAN (\d+)/(\d+)', read('registered/build.log'))
+assert len(proofs)==2 and all(0 < int(a) <= int(b) for a,b in proofs)
+def sites(pair):
+    approved, total = map(int, pair)
+    return dict(approved=approved,total=total,residual=total-approved)
+record_cases = parity('registered-native.log')
+assert record_cases == int(re.fullmatch(r'(\d+) passed', read('registered-wasm.log').splitlines()[-1])[1])
+substitutions = json.loads(read('substitutions.json'))
+expected = {'read_'+tag for tag in tags} | {op+'_'+tag for tag in tags[12:] for op in ['size','write']}
+assert set(substitutions) == expected and len(substitutions)==len(expected)
+assert {'registered_'+key for key in expected} <= set(skips)
 receipt = {
     'group': 'delivery',
     'compiler_pin': read('compiler-pin'),
@@ -118,22 +152,30 @@ receipt = {
                  samples_sha256=sha(core / 'oracle/base/samples.txt'), shared_sha256=base['shared_sha256']),
     'rungs': {
         '1': dict(commands=[
+            'python3 oracle/registered.py $out (shared Data imports, native64 and wasm32 --lean)',
             'python3 oracle/owner.py $out (GcPending --owner --release --lean)',
             'laser verify gc.lsrk --lean --target={native64,wasm32} --json',
             'laser build gc.lsrk --lean --release --target=native64 --emit-abi abi --static-lib libgc.a',
             'laser build gc.lsrk --lean --release --target=wasm32 -o gc.wasm',
             'laser verify tests.lsrk --lean --target=native64 --json'],
+            registered=dict(source=sha('registered/registered.lsrk'), imports=imports,
+                            native64=sites(proofs[0]), wasm32=sites(proofs[1])),
             owner=lean('pending-verify'),
             owner_source=sha('pending/pending.lsrk'), owner_fields=sha('pending/fields.lsrk'),
             native64=lean('native64'), wasm32=lean('wasm32'), tests=lean('tests')),
         '2': dict(commands=[
             'cargo build --offline --locked -p exact-game-core -p exact-game-store',
             './record > vectors.lsrk', 'cmp vectors.lsrk and edges.lsrk with committed Rust answers',
+            'bash oracle/registered.sh $out', 'FAULT_NATIVE=1 bash delivery/oracle/fault.sh registered',
+            'bash delivery/oracle/fault.sh registered',
             'bash oracle/grammar.sh $out', 'bash oracle/compare.sh $out',
             'FAULT_NATIVE=1 bash delivery/oracle/fault.sh pending', 'bash delivery/oracle/fault.sh pending',
             'bash delivery/oracle/fault.sh garden (laser test)', 'bash delivery/oracle/fault.sh base (Lean Wasm and Node)', 'laser test replay.lsrk --target=native64',
             'bash oracle/fixtures.sh $out stock', 'python3 oracle/folds.py',
             'bash oracle/wasm.sh', 'bash delivery/oracle/fault.sh garden-wasm', 'python3 oracle/mutate.py'],
+            registered=dict(native=registered, sweep=sha(directory/'oracle/registered-sweep.json'),
+                            seed=0x76ecba28792b243d, writes=sum(map(sum, counts[12:])),
+                            native_parity=record_cases, wasm=record_cases),
             owner_native=owner, owner_seed=0x387a024fb993601b, owner_parity=pending, owner_wasm=pending,
             generated_native=dict(seed=int(seed.split()[1]), inputs=grammar),
             files=[r['rust_path'] for r in rows if int(r['rung']) >= 2],
@@ -153,6 +195,7 @@ receipt = {
             'cargo run --offline --locked -p exact-game-core --example gc_delivery_probe',
             'python3 oracle/adapter/skip.py $out $probe',
             'diff -qr stock-trace integrated-trace'],
+            registered_substitutions_rejected=substitutions,
             public_comparisons=1+2*(len(probe)-1), skipped_calls_rejected=skips,
             one_sided_rust_controls=controls,
             files=[r['rust_path'] for r in rows if int(r['rung']) >= 3],

@@ -42,7 +42,7 @@ vendor/api, files, faults, reader, sqlite and web modules as needed.
 Join the private/nested types of each dependency once before its functions.
 At 57ddbe47c the API provider is vendor/api/store.lsrk, including all
 Sapi records. Use the SAPI_ constants and sapi_ functions.
-For native file actions use vendor/files/types.lsrk,
+For native file actions use vendor/files/shared/io.lsrk, vendor/files/types.lsrk,
 vendor/files/utf8.lsrk and vendor/files/files.lsrk in that order. The
 records are SflRequest, SflReply and SflAction. The function prefix is
 sfl_. Core uses constants from API and web. It joins the unchanged
@@ -54,7 +54,7 @@ index and E includes tree and edit operations. The sqlite snapshot
 adds open, queries and transactions. Its repro directory contains
 a compiler example, outside the production join. The
 browser_debt path in lib.rs reaches store/web-host outside this inventory.
-K needs that provider too. Separate test programs may use stand-ins for
+Only wh_rate is available in vendor/web-host/rate.lsrk. Separate test programs may use stand-ins for
 missing callees. Exclude those from integrated evidence.
 
 ### Group delivery

@@ -1,22 +1,27 @@
 fn register(reg: &mut OriginRegistry, action: u32) {
-    let flags = k::ao_registry(link_bits(reg), action).unwrap();
-    reg.requests = flags & 4 != 0;
-    reg.account_requests = flags & 8 != 0;
-    reg.lists = flags & 16 != 0;
-    reg.list_seek = flags & 32 != 0;
-    if k::apple_links_install(action, false).unwrap() == 2 {
-        reg.row_pairs = Some(exact_apple_session::default_row_pairs());
+    let mut fields = link_fields(reg);
+    let install = k::ao_register(&mut fields, action).unwrap();
+    reg.requests = fields[2] != 0;
+    reg.account_requests = fields[3] != 0;
+    reg.lists = fields[4] != 0;
+    reg.list_seek = fields[5] != 0;
+    match install {
+        2 => reg.row_pairs = Some(exact_apple_session::default_row_pairs()),
+        0 => (),
+        _ => unreachable!(),
     }
 }
 
-fn link_bits(r: &OriginRegistry) -> u32 {
-    (r.open_at_creation as u32)
-        | (r.row_pairs.is_some() as u32) << 9
-        | (r.requests as u32) << 2
-        | (r.account_requests as u32) << 3
-        | (r.lists as u32) << 4
-        | (r.list_seek as u32) << 5
-        | (r.router as u32) << 6
+fn link_fields(r: &OriginRegistry) -> [u32; 7] {
+    [
+        r.open_at_creation.into(),
+        r.row_pairs.is_some().into(),
+        r.requests.into(),
+        r.account_requests.into(),
+        r.lists.into(),
+        r.list_seek.into(),
+        r.router.into(),
+    ]
 }
 
 fn check_links(r: &OriginRegistry, plan: &CollectionPlan) -> Result<(), String> {
@@ -33,14 +38,15 @@ fn check_links(r: &OriginRegistry, plan: &CollectionPlan) -> Result<(), String> 
         names.extend_from_slice(p.str(name).as_bytes());
         ends.push(names.len().try_into().unwrap());
     }
-    let mask = k::apple_links_scan(&kinds, &ends, &names).unwrap();
+    let fields = link_fields(r);
     let call = |answer| {
-        k::apple_links_origin(
-            link_bits(r),
-            mask & 1 != 0,
+        k::ao_check_links(
+            &fields,
+            &kinds,
+            &ends,
+            &names,
             p.fetches.len() as u32,
             p.mutations.len() as u32,
-            mask & 2 != 0,
             p.router.is_some(),
             p.resources.len() as u32,
             answer,

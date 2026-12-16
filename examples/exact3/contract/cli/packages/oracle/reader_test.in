@@ -1,0 +1,48 @@
+from "reader.lsrk" import cli_package_query
+
+fn cli_reader_matches(op: u32, src, arg, expected: Slice[u8]) -> bool:
+	facets fuel
+	var d: FixedArray[u64,2048]=fixed_new()
+	var b: FixedArray[u8,2048]=fixed_new()
+	var dst: FixedArray[u8,1024]=fixed_new()
+	let n=cli_package_query(op:, src:, arg:, edit d: d.as_mut_slice(), edit b: b.as_mut_slice(), edit dst: dst.as_mut_slice())
+	return n==as_i64(expected.len) and dst.as_slice().eq_at(0,expected)
+
+pub fn test_cli_reader_capacity() -> bool:
+	facets fuel
+	var d: FixedArray[u64,256]=fixed_new()
+	var b: FixedArray[u8,128]=fixed_new()
+	var dst: FixedArray[u8,3]=fixed_new()
+	let rows=d.as_mut_slice()
+	let buf=b.as_mut_slice()
+	let result=dst.as_mut_slice()
+	if cli_package_query(op: 0, src: b"null", arg: b"", edit d: rows, edit b: buf, edit dst: result)!=3: return false
+	if cli_package_query(op: 0, src: b"null", arg: b"", edit d: rows, edit b: buf, edit dst: result.take_mut(2))!= -1: return false
+	if cli_package_query(op: 0, src: b"1", arg: b"", edit d: rows.take_mut(7), edit b: buf, edit dst: result)!= -1: return false
+	if cli_package_query(op: 0, src: b"{", arg: b"", edit d: rows, edit b: buf, edit dst: result)!= -2: return false
+	if cli_package_query(op: 4, src: b"{}", arg: b"\xff", edit d: rows, edit b: buf, edit dst: result)!= -2: return false
+	if cli_package_query(op: 5, src: b"{}", arg: b"0", edit d: rows, edit b: buf, edit dst: result)!= -2: return false
+	if cli_package_query(op: 7, src: b"{}", arg: b"", edit d: rows, edit b: buf, edit dst: result)!= -2: return false
+	return cli_package_query(op: 100, src: b"{}", arg: b"", edit d: rows, edit b: buf, edit dst: result)== -2
+
+// Validation does not expose the TypeExpr. Inspect the module store
+// before it is released to distinguish a wire handle from a named type.
+pub fn test_cli_reader_type_alias() -> bool:
+	facets fuel
+	var d: FixedArray[u64,512]=fixed_new()
+	var b: FixedArray[u8,256]=fixed_new()
+	var dst: FixedArray[u8,128]=fixed_new()
+	let n=cli_package_query(op: 0, src: b"{\"a\":\"handle<F>\",\"b\":\"bool\"}", arg: b"", edit d: d.as_mut_slice(), edit b: b.as_mut_slice(), edit dst: dst.as_mut_slice())
+	if n<=0 or dst[0]!=0: return false
+	var count: u32=0
+	for i in 0..<as_u32(d[1]):
+		let row=d.len-(i+1)*5
+		if d[row]!=38: continue
+		if d[row+1]!=2: return false
+		let id=as_u32(d[as_u32(d[row+2])])
+		let slot=d.len-(id+1)*5
+		let start=as_u32(d[slot+2])
+		if count==0 and (d[slot+3]!=6 or not b.as_slice().eq_at(start,b"string")): return false
+		if count==1 and (d[slot+3]!=4 or not b.as_slice().eq_at(start,b"bool")): return false
+		count+=1
+	return count==2

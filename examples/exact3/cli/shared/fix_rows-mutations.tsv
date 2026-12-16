@@ -1,0 +1,37 @@
+file	line	class	was	became	result	seconds	source
+shared/fix_rows.lsrk	16	1	>=	>	refused	2	requires src.len>=16
+shared/fix_rows.lsrk	16	3	16	15	SURVIVED	4	requires src.len>=16
+shared/fix_rows.lsrk	16	3	16	17	refused	3	requires src.len>=16
+shared/fix_rows.lsrk	17	3	0	1	refused	3	return XcliFixCounts(applied: src.read_u32_le(0),would_apply: src.read_u32_le(4),skipped: src.read_u32_le(8),failed: src.read_u32_le(12))
+shared/fix_rows.lsrk	17	3	8	7	refused	4	return XcliFixCounts(applied: src.read_u32_le(0),would_apply: src.read_u32_le(4),skipped: src.read_u32_le(8),failed: src.read_u32_le(12))
+shared/fix_rows.lsrk	17	3	4	3	refused	6	return XcliFixCounts(applied: src.read_u32_le(0),would_apply: src.read_u32_le(4),skipped: src.read_u32_le(8),failed: src.read_u32_le(12))
+shared/fix_rows.lsrk	17	3	12	13	refused	4	return XcliFixCounts(applied: src.read_u32_le(0),would_apply: src.read_u32_le(4),skipped: src.read_u32_le(8),failed: src.read_u32_le(12))
+shared/fix_rows.lsrk	17	3	8	9	refused	3	return XcliFixCounts(applied: src.read_u32_le(0),would_apply: src.read_u32_le(4),skipped: src.read_u32_le(8),failed: src.read_u32_le(12))
+shared/fix_rows.lsrk	17	3	4	5	refused	5	return XcliFixCounts(applied: src.read_u32_le(0),would_apply: src.read_u32_le(4),skipped: src.read_u32_le(8),failed: src.read_u32_le(12))
+shared/fix_rows.lsrk	17	3	12	11	refused	4	return XcliFixCounts(applied: src.read_u32_le(0),would_apply: src.read_u32_le(4),skipped: src.read_u32_le(8),failed: src.read_u32_le(12))
+shared/fix_rows.lsrk	20	3	0	1	refused	2	let none=XcliFixRow(first: 0,items: 0,count: 0,end: at)
+shared/fix_rows.lsrk	20	3	0	1	refused	3	let none=XcliFixRow(first: 0,items: 0,count: 0,end: at)
+shared/fix_rows.lsrk	20	3	0	1	refused	4	let none=XcliFixRow(first: 0,items: 0,count: 0,end: at)
+shared/fix_rows.lsrk	21	1	at>src.len or src.len-at<4	false	refused	3	if at>src.len or src.len-at<4: return none
+shared/fix_rows.lsrk	21	1	at>src.len or src.len-at<4	true	refused	4	if at>src.len or src.len-at<4: return none
+shared/fix_rows.lsrk	21	1	or	and	refused	3	if at>src.len or src.len-at<4: return none
+shared/fix_rows.lsrk	21	1	>	>=	SURVIVED	3	if at>src.len or src.len-at<4: return none
+shared/fix_rows.lsrk	21	1	<	<=	SURVIVED	2	if at>src.len or src.len-at<4: return none
+shared/fix_rows.lsrk	21	2	-	+	refused	3	if at>src.len or src.len-at<4: return none
+shared/fix_rows.lsrk	21	3	4	3	refused	3	if at>src.len or src.len-at<4: return none
+shared/fix_rows.lsrk	21	3	4	5	SURVIVED	4	if at>src.len or src.len-at<4: return none
+shared/fix_rows.lsrk	23	2	+	-	refused	3	let items=at+4
+shared/fix_rows.lsrk	23	3	4	3	refused	4	let items=at+4
+shared/fix_rows.lsrk	23	3	4	5	refused	4	let items=at+4
+shared/fix_rows.lsrk	24	1	or	and	refused	3	if count==0 or count>(src.len-items)/4: return none
+shared/fix_rows.lsrk	24	1	count==0 or count>(src.len-items)/4	false	refused	2	if count==0 or count>(src.len-items)/4: return none
+shared/fix_rows.lsrk	24	1	==	!=	refused	3	if count==0 or count>(src.len-items)/4: return none
+shared/fix_rows.lsrk	24	1	>	>=	refused	5	if count==0 or count>(src.len-items)/4: return none
+shared/fix_rows.lsrk	24	1	count==0 or count>(src.len-items)/4	true	refused	2	if count==0 or count>(src.len-items)/4: return none
+shared/fix_rows.lsrk	24	2	-	+	refused	2	if count==0 or count>(src.len-items)/4: return none
+shared/fix_rows.lsrk	24	3	4	3	refused	3	if count==0 or count>(src.len-items)/4: return none
+shared/fix_rows.lsrk	24	3	0	1	refused	3	if count==0 or count>(src.len-items)/4: return none
+shared/fix_rows.lsrk	24	3	4	5	refused	3	if count==0 or count>(src.len-items)/4: return none
+shared/fix_rows.lsrk	25	2	+	-	refused	3	return XcliFixRow(first: src.read_u32_le(items),items:,count:,end: items+4*count)
+shared/fix_rows.lsrk	25	3	4	5	refused	3	return XcliFixRow(first: src.read_u32_le(items),items:,count:,end: items+4*count)
+shared/fix_rows.lsrk	25	3	4	3	refused	5	return XcliFixRow(first: src.read_u32_le(items),items:,count:,end: items+4*count)

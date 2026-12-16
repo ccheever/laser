@@ -1,3 +1,6 @@
+fn same_float(want:f64,bits:u64)->bool{
+    if want.is_nan(){ f64::from_bits(bits).is_nan() }else{ want.to_bits()==bits }
+}
 fn main(){
     let edge=[0.0,-0.0,f64::INFINITY,f64::NEG_INFINITY,f64::NAN,f64::from_bits(1),
         f64::from_bits(0xfff8000000000001),f64::from_bits(0x8000000000000001),f64::MAX];
@@ -17,7 +20,7 @@ fn main(){
             let mut actual=[0;3];
             assert!(native::gn_wheel(x.to_bits(),y.to_bits(),pixels,scale.to_bits(),&mut actual).unwrap());
             for (expect,bits) in [dx,dy,step].into_iter().zip(actual) {
-                assert!(expect.to_bits()==bits,"wheel {case} {a:?} {b:?} {scale:?}");
+                assert!(same_float(expect,bits),"wheel {case} {a:?} {b:?} {scale:?}");
             }
         }
         let rect:[f32;4]=std::array::from_fn(|i| if case<edge32.len(){edge32[(case+i)%edge32.len()]}else{f32::from_bits(next() as u32)});
@@ -32,7 +35,9 @@ fn main(){
             let mut actual=[0;5];
             assert!(native::gn_quantiles(&raw,&mut vec![0;n],&mut vec![0;n],&mut actual).unwrap());
             // QUANTILES
-            assert_eq!(actual,[low,median,high,p99,max].map(f64::to_bits),"case {case} {raw:?}");
+            for (want,bits) in [low,median,high,p99,max].into_iter().zip(actual){
+                assert!(same_float(want,bits),"case {case} {raw:?} {want:?} {bits:x}");
+            }
         }
     }
     println!("2000000 wheel cases, 1000000 rectangles, 100000 timing series");

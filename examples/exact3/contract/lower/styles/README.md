@@ -1067,3 +1067,15 @@ the font compiles once and validates all nine rows before publication.
 A normal component publishes as soon as its check succeeds. A later
 failure retains that prefix. An invalid projection or short exchange
 buffer returns CL_TAGS_BAD and publishes no command.
+
+### Retained fold sources
+
+For an element with multiple state contributions, use
+[fold_sources.lsrk](../shared/fold_sources.lsrk) and the
+[shared staging recipe](../EXPORTS.md#folded-state-sources).
+cl_fold_write retains the complete history behind each ClFold.
+cl_fold_heads emits the latest row of each longhand in final order.
+cl_fold_select delegates the candidate and condition ordering and
+numeric leaf rebasing to the sites group's selection routine. The
+standalone Rust adapter still constructs the live choice expressions.
+The stage-specific tests belong to the parent shared check.

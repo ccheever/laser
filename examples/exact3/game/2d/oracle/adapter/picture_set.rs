@@ -47,7 +47,6 @@ fn prepared(set: Pending, past: u32) -> PreparedSet {
         refusal::glyph_replacement(id, set.replacement as u32);
     }
     PreparedSet {
-        id: set.id,
         line_height: set.line_height,
         baseline: set.baseline,
         replacement: index,

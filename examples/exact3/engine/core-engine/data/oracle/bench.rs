@@ -20,7 +20,7 @@ unsafe impl GlobalAlloc for Count {
 static HEAP: Count = Count;
 const COUNT: u64 = 100_000;
 fn run(laser: bool) -> (u128, usize) {
-    let mut rows = [0; 16];
+    let mut rows = [0; 24];
     let mut rust = engine::<true>();
     REQUESTED.store(0, Ordering::Relaxed);
     let start = Instant::now();
@@ -29,12 +29,12 @@ fn run(laser: bool) -> (u128, usize) {
         let seq = black_box(i / 8 + 1);
         if laser {
             assert_eq!(
-                k::ce_publish_module_value(&mut rows, true, 0, true, true, n as u32, n, seq, 0)
+                k::ce_publish_module_value(&mut rows, true, 0, true, true, n, n, seq, 0)
                     .unwrap(),
                 33
             );
             assert_eq!(
-                k::ce_publish_module_value(&mut rows, true, 0, true, true, n as u32, n, seq, 1)
+                k::ce_publish_module_value(&mut rows, true, 0, true, true, n, n, seq, 1)
                     .unwrap(),
                 34
             );
@@ -50,7 +50,7 @@ fn run(laser: bool) -> (u128, usize) {
     let elapsed = start.elapsed().as_nanos();
     let allocated = REQUESTED.load(Ordering::Relaxed);
     let sum: u64 = if laser {
-        rows.chunks(2).map(|p| p[1]).sum()
+        rows.chunks(3).map(|p| p[2]).sum()
     } else {
         rust.module_samples.values().map(|p| p.1).sum()
     };
@@ -70,7 +70,7 @@ fn main() {
     }
     println!(
         "K table bytes {} Rust inline tree bytes {} plus nodes",
-        std::mem::size_of::<[u64; 16]>(),
+        std::mem::size_of::<[u64; 24]>(),
         std::mem::size_of::<BTreeMap<usize, (u64, u64)>>()
     );
 }

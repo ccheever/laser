@@ -7,7 +7,8 @@ cd "$GC_ROOT/../data"
 python3 oracle/base.py > "$S/gd.lsrk"
 cat $(cat modules) >> "$S/gd.lsrk"
 bash oracle/vectors.sh > "$S/counts"
-python3 oracle/golden.py "$S/vectors.txt"
+controls=$(python3 "$GC_ROOT/oracle/base/data_controls.py" "$S/vectors.txt")
+python3 oracle/golden.py "$controls"
 python3 shared/oracle/replay.py
 python3 - <<'PY'
 import os
@@ -21,7 +22,7 @@ suite = (out/'shared/suite.lsrk').read_text().splitlines(keepends=True)
 while suite[0].startswith('from '):
     suite.pop(0)
 modules = []
-for name in ['records', 'shapes', 'values', 'diagnostics']:
+for name in ['records', 'shapes', 'values', 'diagnostics', 'fields', 'sort']:
     path = g/'shared'/(name+'.lsrk')
     assert path.read_bytes() == (out/'shared'/path.name).read_bytes()
     modules.append(internal(path))

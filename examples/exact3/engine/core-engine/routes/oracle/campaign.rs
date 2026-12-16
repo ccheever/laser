@@ -85,6 +85,20 @@ fn row(name: &str, pattern: &str, parent: Option<usize>, tab: bool) -> Route {
     }
 }
 fn main() {
+    let end = u32::MAX as usize;
+    assert_eq!(route_grow(end/2), Some(end-1));
+    assert_eq!(route_grow(end/2+1), Some(end));
+    assert_eq!(route_grow(end-1), Some(end));
+    assert_eq!(route_grow(end), None);
+    for code in 0..=11 {
+        for (left,right) in [("", ""), ("café", ""), ("", "東"), ("a\0é", "∑b")] {
+            for width in 1..=5 {
+                assert_eq!(route_chunks(code,left,right,width),route_render(code,left,right));
+            }
+        }
+    }
+    let long="🞄".repeat(300_000);
+    assert_eq!(route_render(0,&long,"東"),format!("{long}#東"));
     use exact_location::Reason::{
         Duplicate, Escape, Limit, Missing, Placement, Syntax, Type, UnknownParameter, UnknownRoute,
         Utf8,
@@ -141,6 +155,8 @@ fn main() {
     let mut refused = 0;
     let mut projected = 0;
     let mut locations = 0;
+    let mut displays = 0;
+    let mut publication = 0;
     for i in 0..1_000_000 {
         if i % 100 == 0 {
             t.routes[1].allowed_values = (i % 200 == 0).then(|| vec!["1".into(), "2".into()]);
@@ -203,6 +219,7 @@ fn main() {
         };
         let display = err.to_string();
         assert_eq!(route_error(err), display);
+        displays += 1;
         let mut pool = Names::default();
         let active = pool.name(&r.tab);
         let (labels, tabs): (Vec<_>, Vec<_>) = t
@@ -292,6 +309,7 @@ fn main() {
                 k::ce_routes_publication(held, &state, &urls, text.len() as u32, &mut spans)
                     .unwrap()
             );
+            publication += 1;
             for (i, e) in held.iter().enumerate() {
                 assert_eq!(k::ce_routes_visit_at(held, e.id).unwrap() as usize, i + 1);
                 let span = spans[i];
@@ -339,5 +357,5 @@ fn main() {
         }
     }
     let fences = fence_cases::fences();
-    println!("{geometry_count} {count} {refused} {projected} {locations} {fences}");
+    println!("{geometry_count} {count} {refused} {projected} {locations} {fences} {displays} {publication}");
 }

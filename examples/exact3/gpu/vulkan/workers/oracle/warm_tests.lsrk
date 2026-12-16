@@ -82,3 +82,70 @@ pub fn test_gv_workers_explicit_warm() -> bool:
 	if gv_launch_step(edit q: q.as_mut_slice(), op: 3, flags: 0, value: 16)!=9: return false
 	if gv_launch_step(edit q: q.as_mut_slice(), op: 2, flags: 9, value: 0)!=-100: return false
 	return gv_launch_step(edit q: q.as_mut_slice(), op: 5, flags: 0, value: 0)==9
+
+// Loss ends the pool. Closure can collect again and later abandon the
+// generation if the queue still has no idle evidence.
+pub fn test_gv_workers_recollect() -> bool:
+	var q: FixedArray[u32, 9]=fixed_new()
+	q[2]=15
+	for i in 0..<2:
+		if gv_launch_step(edit q: q.as_mut_slice(), op: 6, flags: 0, value: 0)!=10: return false
+		if gv_launch_step(edit q: q.as_mut_slice(), op: 7, flags: 0, value: 1)!=0: return false
+	if gv_launch_step(edit q: q.as_mut_slice(), op: 8, flags: 0, value: 0)!=11: return false
+	if gv_launch_step(edit q: q.as_mut_slice(), op: 6, flags: 0, value: 0)!=-100: return false
+	return q[2]==0 and q[8]==15
+
+pub fn test_gv_workers_registration_and_sticky_loss() -> bool:
+	var q: FixedArray[u32, 9]=fixed_new()
+	if gv_launch_step(edit q: q.as_mut_slice(), op: 10, flags: 0, value: 0)!=0: return false
+	if gv_launch_step(edit q: q.as_mut_slice(), op: 11, flags: 0, value: 0)!=1: return false
+	if gv_launch_step(edit q: q.as_mut_slice(), op: 3, flags: 1, value: 15)!=0: return false
+	if gv_launch_step(edit q: q.as_mut_slice(), op: 11, flags: 0, value: 0)!=1: return false
+	if gv_launch_step(edit q: q.as_mut_slice(), op: 3, flags: 1, value: 2147483647)!=9: return false
+	if gv_launch_step(edit q: q.as_mut_slice(), op: 11, flags: 0, value: 0)!=-100: return false
+	if gv_launch_step(edit q: q.as_mut_slice(), op: 10, flags: 1, value: 0)!=-100: return false
+	if gv_launch_step(edit q: q.as_mut_slice(), op: 5, flags: 0, value: 0)!=9: return false
+	if gv_launch_step(edit q: q.as_mut_slice(), op: 11, flags: 0, value: 0)!=0: return false
+	if gv_launch_step(edit q: q.as_mut_slice(), op: 10, flags: 1, value: 0)!=-4: return false
+	if gv_launch_step(edit q: q.as_mut_slice(), op: 10, flags: 0, value: 0)!=-4: return false
+	if gv_launch_step(edit q: q.as_mut_slice(), op: 6, flags: 0, value: 0)!=10: return false
+	if gv_launch_step(edit q: q.as_mut_slice(), op: 7, flags: 0, value: -1)!=-1: return false
+	if gv_launch_step(edit q: q.as_mut_slice(), op: 11, flags: 0, value: 0)!=-100: return false
+	return gv_launch_step(edit q: q.as_mut_slice(), op: 10, flags: 1, value: 0)==-100
+
+pub fn test_gv_workers_reject_reentrant_open() -> bool:
+	var q: FixedArray[u32, 9]=fixed_new()
+	if gv_launch_step(edit q: q.as_mut_slice(), op: 0, flags: 2, value: 0)!=1: return false
+	if gv_launch_step(edit q: q.as_mut_slice(), op: 0, flags: 1, value: 0)!=-100: return false
+	if gv_launch_step(edit q: q.as_mut_slice(), op: 1, flags: 0, value: 0)!=-100: return false
+	if q[1]!=0 or q[3]!=1: return false
+	if gv_launch_step(edit q: q.as_mut_slice(), op: 2, flags: 1, value: -1)!=0: return false
+	if gv_launch_step(edit q: q.as_mut_slice(), op: 6, flags: 0, value: 0)!=10: return false
+	if gv_launch_step(edit q: q.as_mut_slice(), op: 7, flags: 0, value: 1)!=0: return false
+	return gv_launch_step(edit q: q.as_mut_slice(), op: 1, flags: 0, value: 0)==-100
+
+pub fn test_gv_workers_native_registration() -> bool:
+	var q: FixedArray[u32, 9]=fixed_new()
+	let high: u64=0xffffffffffffffff
+	q[0]=15
+	if gv_launch_register(edit q: q.as_mut_slice(), loaded: 0, more: high, maximum: high, wrap: 0)!=-101: return false
+	if q[0]!=15 or q[3]!=0: return false
+	if gv_launch_register(edit q: q.as_mut_slice(), loaded: 0, more: high, maximum: high, wrap: 1)!=0: return false
+	if q[0]!=14: return false
+	if gv_launch_register(edit q: q.as_mut_slice(), loaded: 0, more: 4294967282, maximum: 4294967295, wrap: 1)!=0 or q[0]!=0: return false
+	if gv_launch_register(edit q: q.as_mut_slice(), loaded: 0, more: 4294967296, maximum: 4294967295, wrap: 0)!=-100: return false
+	if gv_launch_register(edit q: q.as_mut_slice(), loaded: 0, more: 15, maximum: high, wrap: 0)!=0 or q[0]!=15: return false
+	if gv_launch_register(edit q: q.as_mut_slice(), loaded: 0, more: 0, maximum: 14, wrap: 1)!=-100: return false
+	if gv_launch_register(edit q: q.as_mut_slice(), loaded: 0, more: high-15, maximum: high, wrap: 0)!=7: return false
+	if q[0]!=16 or q[3]!=9: return false
+	if gv_launch_register(edit q: q.as_mut_slice(), loaded: 0, more: high, maximum: high, wrap: 0)!=-100: return false
+	q[3]=0
+	if gv_launch_register(edit q: q.as_mut_slice(), loaded: 0, more: high, maximum: high, wrap: 0)!=0: return false
+	q[7]=1
+	if gv_launch_register(edit q: q.as_mut_slice(), loaded: 0, more: 0, maximum: high, wrap: 0)!=-100: return false
+	var short: FixedArray[u32, 8]=fixed_new()
+	q[0]=0
+	q[7]=0
+	if gv_launch_register(edit q: q.as_mut_slice(), loaded: 1, more: 0x80000000, maximum: high, wrap: 0)!=9: return false
+	short[0]=3
+	return gv_launch_register(edit q: short.as_mut_slice(), loaded: 0, more: high, maximum: high, wrap: 1)==-100 and short[0]==3
