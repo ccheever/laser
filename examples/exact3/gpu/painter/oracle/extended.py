@@ -42,7 +42,10 @@ def check(s,r,target,run,test,e,laser,math_deps):
                               ('raster','checked and width>4294967295-sx','checked and width>=4294967295-sx'),
                               ('raster','let end=sx+%width','let end=sx+width'),
                               ('raster','let size=n-half','let size=half'),
-                              ('raster','sy==y and end<=x','sy==y and end<x')]):
+                              ('raster','sy==y and end<=x','sy==y and end<x'),
+                              ('cache','by: as_u32((bearing>>16)&65535)','by: as_u32(bearing&65535)'),
+                              ('inbox','rows[index]=row','rows[0]=row'),
+                              ('journal','tiles[count]=row','tiles[count]=input')]):
         body,_=boundaries.cases(name)
         assert before in body
         test(body.replace(before,after,1),f'audit_seed_{name}_{index}',True)

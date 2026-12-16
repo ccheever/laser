@@ -60,6 +60,7 @@ gp_raster
 gp_raster_action
 gp_raster_complete
 gp_raster_key
+gp_read_cache
 gp_rebind
 gp_refusal
 gp_region

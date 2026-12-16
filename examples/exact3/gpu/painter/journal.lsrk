@@ -43,8 +43,10 @@ pub fn gp_view(src: Slice[u32],index: u32,edit row: gp_Draw) -> bool:
 // A tile is retired as soon as its uniforms and the two sequences of
 // copies have been staged. The slab cursor counts words, not bytes.
 @export_abi
-pub fn gp_stage_tile(edit row: gp_TileInfo,copies: Slice[gp_Halo],edit slab: Slice[u32],edit cursor: u32) -> bool:
+pub fn gp_stage_tile(edit tiles: Slice[gp_TileInfo],edit count: u32,input: gp_TileInfo,copies: Slice[gp_Halo],edit slab: Slice[u32],edit cursor: u32) -> bool:
 	facets no_gc, fuel
+	if count>=tiles.len: return false
+	var row=input
 	if row.assemble>copies.len or row.saves!=copies.len-row.assemble: return false
 	if cursor>slab.len or copies.len>(slab.len-cursor)/7: return false
 	let start=cursor
@@ -59,6 +61,8 @@ pub fn gp_stage_tile(edit row: gp_TileInfo,copies: Slice[gp_Halo],edit slab: Sli
 		slab[at+5]=c.dx
 		slab[at+6]=c.dy
 	row.start=start
+	tiles[count]=row
+	count+=1
 	cursor=start+copies.len*7
 	return true
 
