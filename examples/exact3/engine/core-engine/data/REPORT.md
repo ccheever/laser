@@ -8,63 +8,63 @@ No row was promoted in this pass.
 
 ## Audit changes
 
-The four clock operations follow target min and max ties. K verifies
-live replay times before geometry sync and checks the raw session head.
-The two call counters wrap or panic at the same store as Rust. K owns
-the conditional map, journal suffix, dispatch and host update requests.
-The captured callback still executes on the host.
-
-The subscription table now lends sparse pages. The audit's 11-entry
-workload at index 3,000,000 used 48,000,016 bytes of dense storage.
-The new table used 1,536 bytes of live page data. The scan is linear.
+K indexes ordered module samples by the 59 group bits above the
+five-bit lease offset. A refused commit leaves the tree unchanged.
+The 11-entry sparse workload uses 1,072 initialized bytes. The
+16,000-resource workload took at most ten calls per proposal. First
+publication across the set took 2.733 ms with K and 2.569 ms in Rust.
+The adversarial workload exercised the 61-call bound including commit.
 Rust forwards Ibex open to external JS. K owns the fenced drive.
-See AUDIT-RESPONSE.md for findings F1 through F7.
+
+K now separates optional clock deadlines from their values, so negative
+synthetic times work with either zero-tie policy. The conditional map
+edits the shared loan directly. K handles unchanged window samples and
+selects session or plan checks. See AUDIT-RESPONSE.md for G1 through
+G4, the three observations and the earlier review.
 
 ## Verification
 
-A clean local checkout used compiler 3214567e on Linux x86-64.
-The K tests passed 92 cases each on optimized native, ASan/UBSan,
-Pilot and Wasm32. Both Lean builds reported 300 approved and 198
-residual sites. Imported shared modules passed seven tests and
-the header batch passed three. Both production builds also passed
-without a Rust source tree. The repository check passed all 22
-budget cases, issue formatting and reference validation.
+A clean local checkout of 7e1a822e8f used compiler 3214567e on Linux
+x86-64 with Rust 1.100.1. The K tests passed 94 cases each on optimized
+native, ASan/UBSan, Pilot and Wasm32. Both Lean builds reported 315
+approved and 224 residual sites. Three shared consumers passed eight
+tests. The header batch passed three sibling tests including Wasm.
+Both production builds also passed without a Rust source tree. The
+repository check passed all 22 budget cases, issue formatting and
+reference validation. The new implementation has no local arm64 run.
 
 The generated comparisons ran a million inputs each on headers,
-messages, the conditional map, haptic names and key equality.
-They covered 71,424 invalid UTF-8 messages, 64,000 turn records,
-8,192 host updates, 308 sparse proposals, 812 clock batches and
-1,000 clock input triples. Both zero policies passed K tests. A
-separate ordered-tie model matched all 1,000 triples. Direct arm64
-execution was unavailable. The 72 counter inputs matched in both
-overflow configurations, including 32 checked panics.
+messages, the conditional map, haptic names, key equality and mixed
+subscription proposals. They covered 71,424 invalid UTF-8 messages,
+64,000 turn records, 8,192 host updates, 983,040 window updates, 308
+sparse proposals, 812 clock batches and 5,832 clock triples. The 72
+counter inputs matched in both overflow configurations, including 32
+checked panics. The 79 sample and 19 carrier vectors matched Rust.
 
-The 15 directed mutations failed their tests. Sweeps refused 579 of
-586 edits. The seven equivalents are explained in mutation-survivors.tsv.
-The five refreshed ledgers use 3214567e. The ten unchanged modules
-retain their original compiler pins.
+All 15 directed mutations failed their tests. Sweeps refused 545 of
+550 edits. The five equivalents are explained in mutation-survivors.tsv.
+All 15 pins name 3214567e. Ten sweeps were refreshed and five retained
+their ledgers after byte comparisons of their programs and tests.
 
 The adapter passed 97 selected engine tests, 178 additional integration
 tests and 12 oracle cases, for 287 passes. Two tests were ignored. The
 worker passed 41. The worker thread reached 34 distinct K functions.
 All 15 default-result substitutions caused an original Rust case to
-fail. Separate controls caught all 72 binding bypasses returning the
+fail. Separate controls caught all 73 binding bypasses returning the
 expected value. The 19 assigned cases matched on both builds and replayed all 261
 recorded decisions, with a separate pre-open host callback test.
 
-The median time for 100,000 ordered subscription commits was 1.452 ms in
-Rust and 3.883 ms in K. The benchmark lent eight triples (192 bytes).
-The Rust tree used 24 bytes inline and requested 280 heap bytes.
-See research.md for limits.
+For 100,000 ordered subscription commits across eight resources the
+median elapsed time was 1.350 ms in Rust and 2.779 ms in K. The
+benchmark lent a 536-byte page and a separate scratch page. The Rust
+tree used 24 bytes inline and requested 280 heap bytes. See research.md
+for the differences between this benchmark and the growth comparison.
+
+The unchanged lead assembler checked both the dependency graph and
+the entire engine with zero diagnostics. The complete graph eliminated
+6,201 of 16,897 checks. The integration branch was current at 31a620780c.
 
 ## Remaining work
-
-The complete engine graph at 03cc742837 has a name collision between
-the CeProjection record in types.lsrk and the owner in snapshot/mount.lsrk.
-The data runner passed both the dependency and full graph checks with
-zero diagnostics. The full graph used a scratch-only rename of the
-private snapshot owner and eliminated 5,736 of 15,761 checks. The
-lead still needs to disambiguate these names for the unmodified root assembler.
 
 Finishing data.rs requires typed Session, HostFacts, plan value and
 API Turn providers, including the contiguous turn log shared across
