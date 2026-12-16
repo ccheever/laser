@@ -28,4 +28,4 @@ assert any(c['calls'] and c['source'].startswith('sky/') for c in cases.values()
 assert any(c['calls'] and c['source'].startswith('post/') for c in cases.values())
 (work/'trace.json').write_text(json.dumps(summary,indent=2)+'\n')
 rows=[json.dumps(name)+': '+json.dumps(cases[name],sort_keys=True) for name in sorted(cases)]
-Path('oracle/cases.json').write_text('{\n  '+',\n  '.join(rows)+'\n}\n')
+(work/'cases.json').write_text('{\n  '+',\n  '.join(rows)+'\n}\n')

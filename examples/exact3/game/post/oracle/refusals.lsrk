@@ -34,10 +34,22 @@ pub fn test_gp_preset_limits() -> bool:
 	return gp_apply(flags: 7,strength: 0.0,builtins: true,edit dst: ids.as_mut_slice())==2
 
 pub fn test_gp_step_limits() -> bool:
+	// Multiple invalid properties must report the first declaration failure.
+	if gp_validate(reads: 5,depths: 2,depth: false,filtered: true)!=1: return false
+	if gp_validate(reads: 4,depths: 2,depth: false,filtered: true)!=2: return false
+	if gp_validate(reads: 4,depths: 1,depth: false,filtered: true)!=3: return false
+	if gp_validate(reads: 4,depths: 1,depth: true,filtered: true)!=4: return false
+	if gp_validate(reads: 4,depths: 0,depth: true,filtered: true)!=0: return false
+	if gp_finish(depth: true,seen: false,minimum: 256)!=5: return false
+	if gp_finish(depth: true,seen: true,minimum: 256)!=6: return false
+	if gp_finish(depth: true,seen: true,minimum: 255)!=0: return false
 	var dst: FixedArray[u32,10]=fixed_new()
 	if gp_step(effect: 7,index: 0,source: 3,edit dst: dst.as_mut_slice()): return false
 	if gp_step(effect: 7,index: 0,source: 2,edit dst: dst.as_mut_slice().take_mut(9)): return false
 	if not gp_step(effect: 7,index: 0,source: 2,edit dst: dst.as_mut_slice()): return false
+	if gp_expand(source: 3,width: 0,height: 1,level: 0,shift: 32,linear: true,scratch: true,edit plan: dst.as_mut_slice())!=0: return false
+	if gp_expand(source: 3,width: 1,height: 1,level: 0,shift: 32,linear: true,scratch: true,edit plan: dst.as_mut_slice())!=3: return false
+	if gp_expand(source: 2,width: 1,height: 1,level: 0,shift: 31,linear: true,scratch: true,edit plan: dst.as_mut_slice())!=2: return false
 	if gp_expand(source: 3,width: 1,height: 1,level: 0,shift: 0,linear: true,scratch: false,edit plan: dst.as_mut_slice())!=3: return false
 	if gp_expand(source: 2,width: 1,height: 1,level: 0,shift: 32,linear: true,scratch: true,edit plan: dst.as_mut_slice())!=4: return false
 	return gp_expand(source: 2,width: 1,height: 1,level: 1,shift: 0,linear: true,scratch: true,edit plan: dst.as_mut_slice())==0

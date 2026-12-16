@@ -10,10 +10,10 @@ source=source.replace('Box::leak(out.into_boxed_slice()).as_ptr() as usize as u3
 source+='\nfn main(){use std::io::Write;std::io::stdout().write_all(&lit_frames()).unwrap();}\n'
 (work/'fixture.rs').write_text(source)
 source=source.replace('let mut bytes = Vec::new();','let mut lengths=Vec::new();let mut bytes=Vec::new();')
-source=source.replace('bytes.extend((frame.len() as u32).to_le_bytes());','lengths.push(frame.len() as u32);')
+source=source.replace('bytes.extend((frame.len() as u32).to_le_bytes());','lengths.push(u32::try_from(frame.len()).expect("frame length"));')
 i=source.index('    let mut out =')
 j=source.index('\n}',i)
-source=source[:i]+'''    let mut out=vec![0;4+4*lengths.len()+bytes.len()];
+source=source[:i]+'''    let mut out=vec![0;lengths.len().checked_add(1).and_then(|n|n.checked_mul(4)).and_then(|n|n.checked_add(bytes.len())).expect("frame storage")];
     assert_eq!(bindings::gp_frames(&lengths,&bytes,&mut out).unwrap() as usize,out.len());
     out'''+source[j:]+'\n#[allow(dead_code)] #[path="abi/post.rs"] mod bindings;\n'
 (work/'adapter.fixture.rs').write_text(source)

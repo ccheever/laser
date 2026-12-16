@@ -134,7 +134,7 @@ replace('steps','    let mut any_depth_read','\n}', '''    let mut seen=false;
         for reads in step.reads {
             let n=reads.iter().filter(|&&s|s=="post.depth").count();
             seen|=n!=0;
-            let fix=match crate::bindings::gp_validate(reads.len() as u32,n as u32,E::DEPTH,step.filtered).unwrap(){
+            let fix=match crate::bindings::gp_validate(u32::try_from(reads.len()).expect("post index or count"),u32::try_from(n).expect("post index or count"),E::DEPTH,step.filtered).unwrap(){
                 0=>continue,
                 1=>format!("reads {} textures; an effect step reads at most 4 textures",reads.len()),
                 2=>"reads `post.depth` more than once".to_owned(),
@@ -152,11 +152,15 @@ body('steps','fn minimum_output_level','''let mut n=256;
         for step in self.steps {
             n=crate::bindings::gp_minimum(n,step.level.into(),step.target.is_some()).unwrap();
         }
-        u8::try_from(n).ok()''')
+        match crate::bindings::gp_finish(false,false,n).unwrap() {
+            0=>Some(u8::try_from(n).expect("post level")),
+            6=>None,
+            _=>unreachable!(),
+        }''')
 patch('lib','let minimum = const {','let minimum = {')
 replace('steps','    size[0]\n','\n}', '    crate::bindings::gp_fits(size[0],size[1],level.into()).unwrap()')
 replace('steps','        let prior = (0..n)', '            variants[n] = variants[k];','''        let equal=step.reads.iter().enumerate().fold(0,|bits,(i,&r)|bits | (u32::from(r==reads)<<i));
-        let k=crate::bindings::gp_variant(n as u32,equal,scratch).unwrap() as usize;
+        let k=crate::bindings::gp_variant(u32::try_from(n).expect("post index or count"),equal,scratch).unwrap() as usize;
         if k!=n {
 ''')
 replace('schedule','    const READS:', '\n}', '''    const READS: [&[&str]; 3] = [
@@ -193,7 +197,12 @@ for i,(name,args) in enumerate([('f32','value.to_bits(),0,0,0'),('vec3','value[0
 replace('lib','    let mut bytes = snippet.pack','\n}', '''    let words=|p:&Parameters|p.values.iter().flatten().map(|x|x.to_bits()).collect::<Vec<_>>();
     let fields=snippet.fields().iter().map(|f|u32::from(f.blend==ParameterKind::Step)).collect::<Vec<_>>();
     let mut bytes=vec![0;PAYLOAD_BYTES];
-    assert_eq!(bindings::gp_pack(&words(&a),&words(&b),&fields,&mut bytes).unwrap(),0);
+    match bindings::gp_pack(&words(&a),&words(&b),&fields,&mut bytes).unwrap(){
+        0=>(),
+        1|2=>assert_eq!(a.used as usize,E::FIELDS.len(),"effect `{}` must classify every parameter field",E::NAME),
+        3=>assert_eq!(a.used,b.used,"an effect's fields are fixed"),
+        _=>panic!("post payload storage"),
+    }
     bytes''')
 # Owner storage lives in the generated session. The producer keeps renderer
 # objects, which cannot be reconstructed from their numeric handles.
@@ -338,13 +347,13 @@ replace('lib','        r.name("post");','        #[cfg(not(exact_baked_shaders))
         self.geometry=Some(r.geometry(&[VertexFormat::Float32],vec![0;reg[3] as usize],None));
 ''')
 patch('lib','let seeds = u32::from(seed) | u32::from(copied) << 1;', 'let seeds=reg[4];')
-replace('lib','                let pipelines =\n                    if LIT', '\n            }\n        };', '''                let choice=bindings::gp_draw(source as u32,linear,LIT && self.views.0.borrow_mut().0.linear(0,view.0).unwrap(),
+replace('lib','                let pipelines =\n                    if LIT', '\n            }\n        };', '''                let choice=bindings::gp_draw(u32::try_from(source).expect("post index or count"),linear,LIT && self.views.0.borrow_mut().0.linear(0,view.0).unwrap(),
                     self.seeded_with(PostSeed::ProducerChoosesDepth),entry.scene_pipelines.is_some()).unwrap();
                 if choice>=6 {entry.scene_pipelines.unwrap()[choice as usize-6]}
                 else {entry.pipelines.unwrap()[choice as usize]}''')
 replace('steps','        let variant = 2 * source','            passes.push(draw);','''        for (step,ids) in steps.declaration.steps.iter().zip(&steps.pipelines) {
             let mut plan=[0;3];
-            let action=crate::bindings::gp_expand(source as u32,size[0],size[1],step.level.into(),
+            let action=crate::bindings::gp_expand(u32::try_from(source).expect("post index or count"),size[0],size[1],step.level.into(),
                 step.target.map_or(0,|t|t.1.into()),matches!(pass.target,PassTarget::Linear(..)),step.target.is_some(),&mut plan).unwrap();
             if action==0 {continue}
             assert!(action<=2);
@@ -370,7 +379,7 @@ fn output(write:impl Fn(&mut [u8])->Result<u32,stage::LaserError>)->String {
 }
 #[cfg(not(exact_baked_shaders))]
 fn shader_stage<const DEPTH:bool>(number:usize,function:&str,copied:bool)->String{
-    output(|dst|stage::gp_stage(number as u32,function.as_bytes(),copied,DEPTH,dst))
+    output(|dst|stage::gp_stage(u32::try_from(number).expect("post index or count"),function.as_bytes(),copied,DEPTH,dst))
 }
 fn numbered(before:&str,number:usize,after:&str)->String{
     let kind=match (before,after){
@@ -379,17 +388,17 @@ fn numbered(before:&str,number:usize,after:&str)->String{
         ("post_fragment_","")=>2,
         _=>unreachable!(),
     };
-    name_output(kind,number as u32)
+    name_output(kind,u32::try_from(number).expect("post index or count"))
 }
 
 ''')
 # Link the same number writer without any WGSL literals.
-patch('lib','    name_output(kind,number as u32)','''    #[cfg(not(exact_baked_shaders))]
-    { output(|dst|stage::gp_numbered(kind,number as u32,dst)) }
+patch('lib','    name_output(kind,u32::try_from(number).expect("post index or count"))','''    #[cfg(not(exact_baked_shaders))]
+    { output(|dst|stage::gp_numbered(kind,u32::try_from(number).expect("post index or count"),dst)) }
     #[cfg(exact_baked_shaders)]
     {
         let mut dst=[0; 24];
-        let len=bindings::gp_baked_numbered(kind,number as u32,&mut dst).unwrap();
+        let len=bindings::gp_baked_numbered(kind,u32::try_from(number).expect("post index or count"),&mut dst).unwrap();
         String::from_utf8(dst[..len as usize].to_vec()).unwrap()
     }''')
 replace('lib','        let mut source = String::from(', '        let seed = self.seeded_with', '''        let mut source=output(|dst|stage::gp_prefix(MULTI,dst));
@@ -413,7 +422,7 @@ replace('lib','            source.push_str(&match seed {','            source.pu
                 let name=&text[(pair>>32) as usize..pair as u32 as usize];
                 panic!("E0276: effect `{}` declares `{name}` in a function, and its module declares `{name}`: rename one, since a module declaration's references are namespaced by name",self.name);
             }
-            let mut result=vec![0;n as usize];
+            let mut result=vec![0;usize::try_from(n).expect("scope storage")];
             assert_eq!(scope(&mut result),n);
             source.push_str(std::str::from_utf8(&result).unwrap());
 ''')
@@ -428,24 +437,22 @@ patch('lib','self.snippet.blend::<SLOTS>(bytes, phase)','''{
             }''')
 patch('lib','    values: Vec<[f32; 4]>,','    lanes: [u32;32], used: u32,')
 body('lib','fn push(&mut self, value:', '''let used=bindings::gp_append(self.used,&value.map(f32::to_bits),&mut self.lanes).unwrap();
-        assert_ne!(used,0,"an effect has at most eight parameter fields");
+        assert!(used!=0,"an effect has at most eight parameter fields");
         self.used=used;''')
-replace('lib','    assert_eq!(\n        a.values.len(),','    let fields=snippet.fields()', '''    assert_eq!(a.used as usize,E::FIELDS.len(),"effect `{}` must classify every parameter field",E::NAME);
-    assert_eq!(a.used,b.used,"an effect's fields are fixed");
-''')
+replace('lib','    assert_eq!(\n        a.values.len(),','    let fields=snippet.fields()', '''''')
 patch('lib','&words(&a),&words(&b)','&a.lanes[..4*a.used as usize],&b.lanes[..4*b.used as usize]')
 replace('lib','struct Active {','pub struct Post {',Path('oracle/adapter/producer.rs').read_text()+'\n')
 f=src/'lib.rs'
 f.write_text(f.read_text().replace('self.lit.is_some()','self.lit').replace('self.time.is_some()','self.views.mode(self.lit)&4!=0'))
 patch('steps','if depth && !drop_single_depth {','if crate::bindings::gp_single(depth,drop_single_depth).unwrap() {')
-patch('steps','if scratch || n % 2 == 1 {','let flags=crate::bindings::gp_pipeline(n as u32,scratch,step.filtered).unwrap(); if flags&1!=0 {')
+patch('steps','if scratch || n % 2 == 1 {','let flags=crate::bindings::gp_pipeline(u32::try_from(n).expect("post index or count"),scratch,step.filtered).unwrap(); if flags&1!=0 {')
 patch('steps','if step.filtered || scratch {','if flags&!1!=0 {')
 patch('steps','color_only: scratch,','color_only: flags&2!=0,')
 patch('steps','step.filtered.then_some(6)','u8::try_from(flags>>8).ok().filter(|&n|n!=0).map(Into::into)')
-patch('lib','if n % 2 == 1 {','if bindings::gp_pipeline(n as u32,false,false).unwrap()&1!=0 {')
+patch('lib','if n % 2 == 1 {','if bindings::gp_pipeline(u32::try_from(n).expect("post index or count"),false,false).unwrap()&1!=0 {')
 replace('scale','        let mut passes =','        Some(passes)', '''        let mut passes=Vec::new();
         loop {
-            let op=crate::bindings::gp_scale_order(passes.len() as u32,size.is_some(),has_hud).unwrap();
+            let op=crate::bindings::gp_scale_order(u32::try_from(passes.len()).expect("post index or count"),size.is_some(),has_hud).unwrap();
             passes.push(match op {
                 0=>break,
                 1=>ScheduledPass::color(),

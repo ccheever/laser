@@ -36,30 +36,37 @@ its owner. A forgotten post view drains payloads on its next sync.
 ## Running
 
 Export LASER, LASER_LEAN_CHECK, K_PIN, EXACT3_PIN, RUST_TREE,
-LASER_CACHE_DIR and CARGO_TARGET_DIR. Run `./check.sh` for both builds,
-owner, replay, bridge comparison, mutations and Cargo integration with
-exact-game-sky. `./check.sh differential` runs up to the Cargo integration.
-`./check.sh build` needs no Exact3 checkout. `./check.sh bench` reports
-alternating paired Filmic samples. Use `bash oracle/mutations.sh owner.lsrk types.lsrk blend.lsrk` to
-repeat the three file-local sweeps. Supply just a changed file to update it.
-The initial command reports survivors. Follow with
-`python3 oracle/refine.py save` with TMPDIR set to scratch, then
-`python3 oracle/refine.py` to validate the full record. The supplemental
-stage runs only new cases on the original and surviving faults.
-The original, broader sample remains separately pinned.
-The group mutation run deliberately damages several disjoint behaviors
-at once. The independent sweep changes one site per build.
+LASER_CACHE_DIR and CARGO_TARGET_DIR. Use the reference Rust toolchain
+and the workspace Bun on PATH or set BUN to its executable. The full
+run uses Python 3, Node, rustc and offline Cargo. It emits its scratch
+directory first. Reports there are evidence.json and cases.json. The
+tracked copies are snapshots taken after a successful archived run.
 
-The legacy portable tone replay compares NaNs by class. The generated
-native oracle compares floating-point bits, including NaNs and signed zero.
+* `./check.sh build` needs no Exact3 tree. It compiles the portable K,
+  the owner and the stage module, including the native owner smoke test.
+* `./check.sh differential` also runs the Rust and K comparisons, seeded
+  faults and record checks. `./check.sh` adds integration with exact-game-sky.
+* `./check.sh bench` reports alternating paired Filmic samples.
+
+Use `python3 oracle/audit/sweep.py payload` only for a changed module
+among builtins, agx, presets and payload. It records up to 40 faults from
+two jobs with a wasm replay before the three test arms. The ordinary check
+uses `oracle/audit/verify.py` to check the recorded inputs. Equivalent edits
+are listed in mutation-survivors.tsv. The former owner and types runs
+used an earlier version of the shared payload helpers and are retained as
+historical measurements. The initial sample is also historical. The blend
+and pass command sweeps are checked separately against their own hashes.
+
+Arithmetic comparisons treat NaNs as a class and preserve signed zeros.
+Packed words, command streams and shader text are byte comparisons.
 AgX follows Rust libm. Host results are recorded separately. The host
 uses only issued Owner and PayloadId pairs to service the active list.
 The native session drops all K arenas together.
 
 ## Scaffolding
 
-The top-level oracle Rust programs total 704 lines. The adapter generator,
-scripts and Rust bridge total 829 lines plus a 245-line schema and an
+The top-level oracle Rust programs total 757 lines. The adapter generator,
+scripts and Rust bridge total 836 lines plus a 245-line schema and an
 independent source manifest. These exclude generated bindings and the
 copied Rust workspace.
 No scaffolding is ported source. The portable library joins the modules
