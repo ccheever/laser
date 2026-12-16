@@ -172,6 +172,7 @@ def validate(ex,env):
     report['wasm32']['tests']=tests
     if slice_only: return
     generated.generated(c.cargo,ex,c.stage,env)
+    generated.patches(c,env)
     c.stage=report['rung3']
     c.stage['stock']=suites('stock',None)
     c.stage['overlay']=suites('integrated',env)
@@ -181,7 +182,8 @@ def validate(ex,env):
     import faults
     c.stage.update(faults.verify(c,body,fixture))
     print(c.stage['passed'],len(c.stage['refused']),'faults refused',flush=True)
-    import sweep_state
+    import sweep_state, boundaries
+    c.stage['boundary_tests']=boundaries.verify(c)
     c.stage['sweeps']=sweep_state.verify()
     print('sampled',c.stage['sweeps']['cases'],'mutations',flush=True)
 

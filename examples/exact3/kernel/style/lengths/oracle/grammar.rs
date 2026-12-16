@@ -251,6 +251,15 @@ fn main() {
             .map(|v| v.name);
         assert_eq!(m1, m2, "metric {i} {name:?}");
         counts[4] += m1.is_some() as usize;
+        let ix = i % METRICS.len();
+        let col = COLS[(i / METRICS.len()) % 6];
+        let mut numeric = [0.0];
+        let answer = k::ks_len_metric(ix as u32, col as u32, true, 1., 1., &mut numeric).unwrap();
+        assert_eq!(
+            m::number_in(ix, col).map(f32::to_bits),
+            answer.then_some(numeric[0].to_bits()),
+            "number {i} {ix} {col:?}"
+        );
         let v = match i % 6 {
             0 => format!("#{}", g.n(90000)),
             1 => format!("italic {}px/{} {}", g.number(), g.number(), g.text()),

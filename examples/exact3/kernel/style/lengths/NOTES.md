@@ -58,8 +58,10 @@ ks_len_scan returns the next requested range relative to the
 remaining suffix. Modes 0 and 1 request a base or a math word.
 Pass a bit set of already reported scale names for named_in,
 or zero to visit repetitions. Mode 2 returns only shadow items
-requiring substitution and folding. Submit replies through
-ks_len_insert. Its return is the full required byte count.
+requiring substitution and folding. For a callback loop use ks_len_step with six u64 state words.
+It returns 2 for a request, 3 to grow the output and resubmit the
+same reply, 1 for a published answer and 0 for refusal. The shared
+insert helper handles grouping.
 
 ks_len_parts writes five half-open byte spans for style, weight,
 size, leading and family. A missing part uses u32::MAX as both
@@ -85,12 +87,9 @@ the group ledgers. In particular cells.rs now has status complete.
 Lengths uses the brief's physical line counts, 3,224 in total.
 The focused check reuses the lead's workspace and binding tools.
 
-The schema terminal column stores every radius as Cells(0). The
-shared expression lookup returns the pixel tag for these zeroes.
-Keep that normalization inside arithmetic. ks_len_scale restores
-Cells on the terminal column for authored values, including radius.full.
-Use ks_len_fold for CSS text after substitution. The calculation
-provider handles the full grammar and its refusal boundaries.
+The updated shared scale lookup preserves Cells(0) for terminal
+radii. The local workaround was removed. Use ks_len_fold for CSS
+text after substitution, including unitless and mixed refusals.
 
 At integration 2eb275736a the named module command fails before
 selection with `AssertionError: storage` in oracle/groups.py:25.
@@ -109,9 +108,8 @@ live row blocks to KsPropertySnapshot. A projection of one borrowed
 row cannot replace the lifetime of those owners. The focused bridge
 continues to use the calc interner for live Comparison handles.
 
-For scale.rs the variables entry handles authored substitution
-except for terminal radius cells. Please let ks_scale_substitute
-preserve 0ch there. The scale evaluator rejects a bare 4px at
+For scale.rs the variables entry handles authored substitution.
+The scale evaluator rejects a bare 4px at
 depth zero, which scale::fold accepts. The overlay therefore uses
 ks_calc_parse_dimension for the complete grammar after substitution.
 Static references to caller-supplied ScaleRow and ScaleCell remain
@@ -159,3 +157,9 @@ on the production paths selected from GROUPS.tsv and the published
 manifests. It verifies every explicit import and checks both the API
 and the flat library with Laser. This checks linkage independently
 of the lead's aggregate ownership audit.
+
+The schema, family and callback parsers expose single-slice raw text.
+Please publish a segmented text view and a result with an independent
+presence bit for ranges ending at u32::MAX, including the final family
+or leading in KsTypeParts. This is a separate R12 limit for the five
+text-facing modules. Wire uses bounded prefix windows.

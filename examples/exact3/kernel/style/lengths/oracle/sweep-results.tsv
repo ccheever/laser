@@ -1,0 +1,73 @@
+file	line	class	was	became	result	seconds	source
+lengths/metrics.lsrk	19	1	number	false	SURVIVED	17	if number: return sc_number_in(id:,column:,edit dst:)
+lengths/metrics.lsrk	33	1	>	>=	refused	27	if s.len>0 and s[s.len-1]==37:
+lengths/metrics.lsrk	61	1	column==1	false	refused	16	if column==1:
+lengths/metrics.lsrk	64	1	or	and	refused	20	if p==0 or sc_kind(p)==110: return false
+lengths/metrics.lsrk	64	1	==	!=	refused	24	if p==0 or sc_kind(p)==110: return false
+lengths/metrics.lsrk	89	1	tag!=5	false	refused	14	if tag!=5: return basis*n
+lengths/metrics.lsrk	107	1	column>5 or number.len==0	false	refused	16	if column>5 or number.len==0: return SC_NONE
+lengths/metrics.lsrk	109	1	row==0 or (sc_metric_kind(row)&3)!=0	true	refused	15	if row==0 or (sc_metric_kind(row)&3)!=0: return SC_NONE
+lengths/metrics.lsrk	111	1	==	!=	refused	22	if id==SC_NONE:
+lengths/metrics.lsrk	112	1	cell.tag==1	true	refused	14	if cell.tag==1: return 2
+lengths/metrics.lsrk	117	1	role!=0	true	refused	19	if role!=0: return 4+role
+lengths/metrics.lsrk	131	1	choice==1	false	SURVIVED	18	"if choice==1: return ks_role(b""-exact-secondary-grouped-background"")"
+lengths/relative.lsrk	15	1	or	and	refused	11	if stem.len!=name.len+1 or stem.len<2: return false
+lengths/relative.lsrk	15	1	stem.len!=name.len+1 or stem.len<2	true	refused	10	if stem.len!=name.len+1 or stem.len<2: return false
+lengths/relative.lsrk	47	1	sc_ci(a: name,b: SC_ROM.tail(p+5).take(sc_len(p)))	true	refused	11	if sc_ci(a: name,b: SC_ROM.tail(p+5).take(sc_len(p))): return ks_len_pack(tag: 4,id: i,bits: 0x3f800000)
+lengths/relative.lsrk	89	1	vp.unit!=SC_NONE	true	refused	16	if vp.unit!=SC_NONE: return ks_len_pack(tag: 6,id: vp.unit,bits: vp.valueBits)
+lengths/relative.lsrk	107	1	c==49	true	refused	15	if c==49: return 2
+lengths/relative.lsrk	109	1	==	!=	refused	15	if c==50: return 1
+lengths/relative.lsrk	116	1	(tag==2 or tag==5) and id!=64	true	refused	16	if (tag==2 or tag==5) and id!=64: return 2
+lengths/relative.lsrk	133	1	value.status==0 and f64_from_bits(value.bits)==0.0	false	refused	13	if value.status==0 and f64_from_bits(value.bits)==0.0: return 0x100000000
+lengths/relative.lsrk	135	1	or	and	refused	13	"if ks_len_dimension(id) or s.len<=2 or not sc_ci(a: s.tail(s.len-2),b: b""px""): return 0"
+lengths/relative.lsrk	152	1	c==104	false	refused	18	if c==104: return 2
+lengths/relative.lsrk	177	1	route==2 or route==3	false	refused	21	if route==2 or route==3: return route
+lengths/relative.lsrk	177	1	==	!=	refused	19	if route==2 or route==3: return route
+lengths/wire.lsrk	16	1	tag>7	true	refused	15	if tag>7: return 0
+lengths/wire.lsrk	18	1	ks_len_extra(tag)	false	refused	11	if ks_len_extra(tag): n=10
+lengths/wire.lsrk	26	1	<	<=	refused	1	for i in 0..<4: dst[n-4+i]=as_u8(bits>>(8*i))
+lengths/wire.lsrk	31	1	false	true	refused	11	if (bits&0x7fffffff)>=0x7f800000: return false
+lengths/wire.lsrk	36	1	==	!=	refused	16	"if (tag==2 or tag==5) and id>=sc_len(sc_group(b""textStyles"")): return false"
+lengths/wire.lsrk	47	1	header	true	refused	13	if header:
+lengths/wire.lsrk	55	1	count>total	true	refused	17	if count>total: return 0
+lengths/wire.lsrk	59	1	reader.limit<4	true	refused	16	if reader.limit<4: return 4
+lengths/wire.lsrk	80	1	tag==6 and ks_viewport_unit_all(index)==SC_NONE	true	refused	10	if tag==6 and ks_viewport_unit_all(index)==SC_NONE: return 0
+lengths/wire.lsrk	87	1	not	(removed)	refused	13	if not ks_len_valid(row:,tag:,id: index,bits:): return 0
+lengths/wire.lsrk	95	1	state.len<3 or dst.len<6 or mask.len!=4	true	refused	16	if state.len<3 or dst.len<6 or mask.len!=4: return 5
+lengths/wire.lsrk	97	1	==	!=	refused	10	if remaining==0:
+lengths/typeface.lsrk	21	1	and	or	refused	24	"if not sc_ci(a: units,b: b""px"") and not sc_ci(a: units,b: b""em""): return false"
+lengths/typeface.lsrk	68	1	or	and	refused	19	"if sc_ci(a: s,b: b""sans-serif"") or sc_ci(a: s,b: b""ui-sans-serif""): return true"
+lengths/typeface.lsrk	83	1	c==34 or c==39	false	refused	24	else if c==34 or c==39: quote=c
+lengths/typeface.lsrk	91	1	==	!=	refused	14	if t.b-t.a>=2 and (s[t.a]==34 or s[t.a]==39) and s[t.b-1]==s[t.a]:
+lengths/typeface.lsrk	103	1	comma	false	refused	21	if comma: n=num_byte(edit dst:,pos: n,c: 44)
+lengths/typeface.lsrk	104	1	family	true	refused	18	if family: n=num_byte(edit dst:,pos: n,c: 34)
+lengths/typeface.lsrk	114	1	or	and	refused	20	if data.len<2 or kind>6 or not num_utf8(s): return 0
+lengths/typeface.lsrk	126	1	id!=66	true	refused	25	else if id!=66: return 0
+lengths/typeface.lsrk	140	1	==	!=	refused	22	if kind==2 or (kind==5 and (id==65 or id==69)):
+lengths/typeface.lsrk	145	1	or	and	refused	21	if kind==2 or id==65: return 0
+lengths/typeface.lsrk	157	1	<	<=	refused	26	if kind<5: return num_bytes(edit dst:,pos: 0,s:)
+lengths/typeface.lsrk	162	1	not ks_len_parts(s:,edit dst: parts.as_mut_slice())	true	refused	21	if not ks_len_parts(s:,edit dst: parts.as_mut_slice()): return ~as_u64(0)
+lengths/scale.lsrk	20	1	"sc_eq(a: s,b: b""android"")"	true	refused	20	"if sc_eq(a: s,b: b""android""): return 4"
+lengths/scale.lsrk	67	1	math	false	refused	12	if math:
+lengths/scale.lsrk	69	1	start>0 and (sc_digit(s[start-1]) or s[start-1]==46)	true	refused	21	if start>0 and (sc_digit(s[start-1]) or s[start-1]==46): continue
+lengths/scale.lsrk	91	1	c==41	false	refused	14	else if c==41:
+lengths/scale.lsrk	92	1	depth!=0	false	refused	21	if depth!=0: depth-=1
+lengths/scale.lsrk	96	1	==	!=	refused	56	if skip==0:
+lengths/scale.lsrk	122	1	and	or	refused	24	if not math and not ks_len_spaced(word): return num_bytes(edit dst:,pos: 0,s: word)
+lengths/scale.lsrk	148	1	tag==0	true	refused	12	"if tag==0: pos=num_bytes(edit dst:,pos:,s: b""metric "")"
+lengths/scale.lsrk	183	1	reply==0	true	refused	22	if reply==0:
+lengths/scale.lsrk	184	1	at!=0 or n!=0 or not num_utf8(s)	true	refused	23	if at!=0 or n!=0 or not num_utf8(s): return 0
+lengths/scale.lsrk	187	1	>	>=	refused	21	if state[2]<state[0] or state[3]<=state[2] or state[3]>as_u64(s.len): return 0
+lengths/scale.lsrk	239	1	==	!=	refused	21	if id>=32 or used==32 or span[1]==0: return SC_NONE
+lengths/theme.lsrk	27	1	true	false	refused	17	if text[i]==40: synthetic=true
+lengths/theme.lsrk	31	1	not	(removed)	refused	23	if inside or kind!=0 or (not synthetic and space): return false
+lengths/theme.lsrk	43	1	kind==1 and sc_delim(s: alias,pos: 0,c: 40)<alias.len	true	refused	24	if kind==1 and sc_delim(s: alias,pos: 0,c: 40)<alias.len:
+lengths/theme.lsrk	58	1	==	!=	refused	25	if kind==0: return ks_len_color(id)
+lengths/theme.lsrk	59	1	or	and	refused	27	if kind==1: return not ks_len_color(id) and (id==69 or not number)
+lengths/theme.lsrk	63	1	>=	>	refused	19	if kind==5: return (id>=64 and id<=67) or id==69
+lengths/theme.lsrk	93	1	>	>=	SURVIVED	16	if rows.len%6!=0 or start>rows.len/6 or mode>4 or not num_utf8(query): return ~as_u64(0)
+lengths/theme.lsrk	104	1	or	and	refused	18	if not ks_theme_span(pool:,at:,n: size) or rows[p+4]>6 or rows[p+5]>3: return ~as_u64(0)
+lengths/theme.lsrk	116	1	not	(removed)	refused	19	if state.len<3 or not num_utf8(s): return 2
+lengths/theme.lsrk	126	1	==	!=	refused	17	if end-first==s.len and pool.eq_at(first,s):
+lengths/theme.lsrk	199	1	end>as_u64(pool.len) or state[0]==as_u64(rows.len/6)	false	refused	22	if end>as_u64(pool.len) or state[0]==as_u64(rows.len/6): return 1
+lengths/theme.lsrk	229	1	or	and	SURVIVED	24	if saved.len<3 or state.len<3: return false

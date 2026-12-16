@@ -1,0 +1,7 @@
+{
+  "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "replay": "42691e0248c1ec10a96aa4932e224bbcfbb68ccd859eaff3fe1482431179bcdb",
+  "scale_sha256": "a4f3de9f1a4961f7a0f823ebf693a3de0864fd2c8f3f84b1c5cd563bb04972ba",
+  "revision": "b1cac5f745",
+  "applies_to": "all sampled files except scale.lsrk"
+}

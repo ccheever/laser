@@ -265,19 +265,26 @@ pub fn source(cell: scale::ScaleCell) -> String {
     output(|b| k::ks_len_source(tag, name.len() as u32, &pool, b).unwrap())
 }
 pub fn folded(text: &str, linked: bool) -> Option<f32> {
-    let mut cap = 64;
+    let mut cap = 64usize;
     loop {
         let v = k::ks_len_fold(
             text.as_bytes(),
             linked,
             &mut vec![0; cap],
-            &mut vec![0; 4 * cap + 4],
+            &mut vec![
+                0;
+                cap.saturating_mul(4)
+                    .saturating_add(4)
+                    .min(u32::MAX as usize)
+            ],
             &mut vec![0; cap],
         )
         .unwrap();
         if v != u64::MAX {
             return (v != 0).then(|| f32::from_bits(v as u32));
         }
-        cap *= 2;
+        let next = cap.saturating_mul(2).min(u32::MAX as usize);
+        assert!(next > cap, "scale calculation exceeds the K scratch extent");
+        cap = next;
     }
 }

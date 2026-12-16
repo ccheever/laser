@@ -124,8 +124,7 @@ fn ks_len_insert(s: Slice[u8],math: bool,edit dst: Slice[u8]) -> u64:
 	p=num_bytes(edit dst:,pos: p,s: word)
 	return num_byte(edit dst:,pos: p,c: 41)
 
-// The shared expression reader uses pixel zero for a zero radius.
-// The authored terminal cell must still serialize as 0ch.
+// Full carries no numeric payload in the authored scale.
 @export_abi
 fn ks_len_scale(name: Slice[u8],column: u32,edit number: Slice[f64]) -> u32:
 	if number.len==0 or column>5 or not num_utf8(name): return SC_NONE
@@ -133,7 +132,6 @@ fn ks_len_scale(name: Slice[u8],column: u32,edit number: Slice[f64]) -> u32:
 	let col=ks_len_cell(setting.column)-1
 	let tag=ks_scale_lookup(name:,column: col,edit number:)
 	if tag==SC_NONE: return SC_NONE
-	if col==4: return 1
 	if tag==2: number[0]=0.0
 	return tag
 
@@ -253,26 +251,8 @@ fn ks_len_shadow(s: Slice[u8],edit dst: Slice[u8]) -> u64:
 	n=num_bytes(edit dst:,pos: n,s:)
 	return num_bytes(edit dst:,pos: n,s: b")")
 
-// Arithmetic lookup normalizes a terminal radius to 0px, whereas
-// authored substitution preserves 0ch. Use the same scan for this
-// column with the authored cell projection.
+// The shared provider preserves the terminal cell unit on zero radii.
 @export_abi
 fn ks_len_substitute(s: Slice[u8],column: u32,edit dst: Slice[u8]) -> u64:
 	facets fuel
-	if column!=5: return ks_scale_substitute(expr: s,column: ks_len_cell(column)-1,edit dst:)
-	if not num_utf8(s): return ~as_u64(0)
-	var pos: u64=0
-	var at: u32=0
-	var span: FixedArray[u32,2]=fixed_new()
-	var v: FixedArray[f64,1]=fixed_new()
-	var css: FixedArray[u8,48]=fixed_new()
-	while at<s.len:
-		let part=s.tail(at)
-		if ks_theme_scan(s: part,mode: 0,seen: 0,edit dst: span.as_mut_slice())==SC_NONE: break
-		let tag=ks_len_scale(name: part.take(span[1]).tail(span[0]),column:,edit number: v.as_mut_slice())
-		if tag==SC_NONE: return ~as_u64(0)
-		let n=ks_len_css(tag:,value: v[0],edit dst: css.as_mut_slice())
-		pos=num_bytes(edit dst:,pos:,s: part.take(span[0]))
-		pos=num_bytes(edit dst:,pos:,s: css.as_slice().take(as_u32(n)))
-		at+=span[1]
-	return num_bytes(edit dst:,pos:,s: s.tail(at))
+	return ks_scale_substitute(expr: s,column: ks_len_cell(column)-1,edit dst:)

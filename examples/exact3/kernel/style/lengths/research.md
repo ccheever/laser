@@ -204,3 +204,108 @@ font path. A private test now supplies negative zero to require the
 positive-zero default. A K recording uses a pair of writable slices
 with explicit retry. The callback still runs in Rust, which also
 holds the boxed public return values and thread-local bindings.
+
+## Shared imports and retained state on 3214567e
+
+[observed] The lead's original aggregate stopped in shared.waiting
+with `KeyError: ('StyleValue', 'kernel/style/src/style/cells.rs')`.
+At 2eb275736a the direct shared/vendor.py invocation instead stopped
+in groups.py line 25 with `AssertionError: storage`. The storage
+ledger held a header and no rows. The aggregate still had the twelve
+assigned paths. The focused runner loads the lead's source manifests
+and calls the same production and module functions. It checks the
+declared imports, the generated shared API and the joined production
+body. The group overlay uses the lead's copy and set_resolved adapter
+with stock row transport. The lead retains the aggregate judgment.
+
+[design] The shared immutable comparison pool stores preorder pairs.
+The calc provider retains a local slot in each interned object. The
+length preparation and wire transfer additionally register the external
+identity for the duration of a call. A selected result can own a
+comparison even after a resolved row has become plain pixels. The
+adapter keeps the calc interner's typed hold alive. The palette and
+schema providers are reused from the style tree. Numeric text, base
+UTF-8, scale ROM and the SVG and color prerequisites are the lead's
+unchanged vendored sources. There is no new external parser, copied
+declaration or locally maintained dependency snapshot.
+
+[observed] The first generated longhand comparison stopped with
+
+    assertion `left == right` failed: projection 1213 "italic infpx/NaN \0\r\n+2serif\u{a0}"
+      left: Some(Number(NaN))
+     right: Some(Number(NaN))
+
+The new comparison checks NaNs by class and all other numbers by
+bits. The generator also compares the stack reply, canonical family
+key, scale substitution, wire cursor and release numeric metric
+lookup against stock. Wire generation covers every tag byte. The
+scalar generator reserves valid font-expression rows for the public
+patch comparison. It checks truncation of representative prefixes
+in the fixed stream corpus as well.
+
+[observed] The shorthand `edit raw,work,tree: Slice[u64]` left work
+and tree immutable. LSR0105 reported `expected MutSlice[u64], found
+Slice[u64]`. Each writable argument now has its own edit modifier.
+The API returns spans for borrowed type components and distinguishes
+an absent leading from an authored empty leading. The shared stack
+table is exercised with stored canonical keys. A caller-supplied
+closure receives the actual family spelling once. The shared color
+parser likewise cannot replace a generic function that can return
+any type from the unmodified token text.
+
+[observed] A prior 40-fault wire sample missed four changes to state
+guards. The initial repair still failed with
+`AssertionError: ['wireState', 'wireOr']`. A downstream mask check
+had refused the same malformed buffer. New tests use an exhausted
+stream with a short mask or destination. The prior 40-fault relative
+sample missed the exact fourteen-byte Apple prefix. The original loop
+cannot match any schema alias on that input. See mutation-survivors.tsv.
+The initial preflight of the post-merge mutations stopped at
+`AssertionError: ('noteClear', ['ks_len_take', 'test_ks_len_step_admission'])`.
+The site matcher now requires a unique production occurrence and ignores
+identical text in a private test. The tests still run unchanged against
+each altered implementation.
+
+[design] Sampling uses lengths/oracle/fast.py to compile the joined
+implementation and Rust corpus to Wasm with Lean. The check verifies
+the sampled inputs by digest. Additional tests for survivors run
+separately as positive controls on the three native arms and Wasm,
+then as independently altered declarations on the three native arms.
+The check requires every altered entry to fail and every original
+entry to pass. Where two comparisons share the same source line,
+both replacements are tried. No timeout is a refusal.
+
+[observed] The first combined fault run reported
+`AssertionError: ['references', 'terminalUnit']`. The two reference
+IDs in untouched output differed from one another, so the first
+assertion missed a skipped exact-capacity publication. The boundary
+test now compares both with the requested rows. The new shared
+scale lookup changed `source==5 and id<5` to `source==5`, preserving
+terminal radii. Interchanging the shared and local column paths had
+become equivalent. The duplicate path was removed and the new
+faults substitute the wrong column. A second scale sweep covers the
+simpler path. The earlier hashes for unchanged files are recorded
+in oracle/sweep-context.json.
+
+[observed] The first run with the scale simplification still had the
+old sweep ledger. It stopped with
+`AssertionError: ('sampled mutation results need refreshing', ['lengths/scale.lsrk'])`.
+The fresh scale sample refused 12 of 12. The six-file sample now has
+68 initial refusals, four covered by new cases and zero timeouts.
+
+[observed] A separate million public patches from seed 390317 run through
+both Rust executables. They contain nested sums, min, max and clamp,
+every possible first node tag, flipped bytes, truncations, repeated rows
+and trailing bytes. The two runs matched error variants and fields,
+cursor positions and the full re-encoded relative state. Of these
+304,002 succeeded, 335,832 failed with no published row and 360,166
+failed after publication. This exercises the comparison codec at its
+actual boundary with retained lengths. The calculation group owns the
+tree grammar and interning. The wire reader bounds each prefix at ten
+bytes and the comparison decoder borrows at most MAX_NODES * 10.
+
+[observed] The shared-host timing run over nine pairs of 140,000
+typeface projections measured 64.778 ms stock and 178.990 ms integrated
+as separate medians. The median of paired changes was +150.13%.
+Median peak RSS grew from 1,572,864 to 2,359,296 bytes. The stock
+control median was 51.731 ms, so the shared host adds visible noise.

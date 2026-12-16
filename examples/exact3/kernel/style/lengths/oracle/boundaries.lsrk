@@ -1,0 +1,44 @@
+@export_abi
+fn test_ks_len_resume_at_end() -> bool:
+	facets fuel
+	var rows: FixedArray[u32,6]=fixed_new()
+	if ks_len_seek(rows: rows.as_slice(),pool: b"",query: b"x",mode: 1,start: 1,inside: false)!=0xffffffff: return false
+	if ks_len_seek(rows: rows.as_slice(),pool: b"",query: b"x",mode: 4,start: 1,inside: false)!=1: return false
+	return ks_len_seek(rows: rows.as_slice(),pool: b"",query: b"x",mode: 0,start: 2,inside: false)== ~as_u64(0)
+
+@export_abi
+fn test_ks_len_short_record() -> bool:
+	var parent: FixedArray[u64,3]=fixed_new()
+	var child: FixedArray[u64,3]=fixed_new()
+	child[0]=23
+	if ks_len_record(saved: parent.as_slice().take(2),edit state: child.as_mut_slice()): return false
+	if ks_len_record(saved: parent.as_slice(),edit state: child.as_mut_slice().take_mut(2)): return false
+	return child[0]==23
+
+@export_abi
+fn test_ks_len_numeric_kind() -> bool:
+	facets fuel
+	let metrics=sc_group(b"metrics")
+	var dst: FixedArray[f32,1]=fixed_new()
+	for i in 0..<sc_len(metrics):
+		let row=sc_child(p: metrics,i:)
+		for j in 0..<6:
+			let m=sc_value(p: row,column: j)
+			if m.tag==2 or m.tag==3:
+				return not ks_len_metric(id: i,column: j,number: true,em: 1.0,rem: 1.0,edit dst: dst.as_mut_slice())
+	return false
+
+@export_abi
+fn test_ks_len_background_role() -> bool:
+	facets fuel
+	let role=ks_len_probe(column: 2,name: b"grouped-card-fill")
+	return role<256 and role==ks_role(b"-exact-secondary-grouped-background")
+
+@export_abi
+fn test_ks_len_reference_end() -> bool:
+	facets fuel
+	var ids: FixedArray[u32,2]=fixed_new()
+	ids[0]=SC_NONE
+	ids[1]=SC_NONE
+	if ks_len_references(s: b"space.md space.md space.lg",edit dst: ids.as_mut_slice())!=2: return false
+	return ids[0]==ks_len_row(b"space.md") and ids[1]==ks_len_row(b"space.lg")
