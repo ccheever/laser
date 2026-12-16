@@ -112,7 +112,7 @@ dark cutoff 0.014443844. These are separate reachability tests.
 [observed] K agrees with libm 0.2.16. Among the generated platform
 calls, 269,978 of 2,871,209 powf results differed by one ULP.
 All 796,064 floorf calls agreed. The fixed records added 16 one-ULP
-differences in 183 powf calls and none in 224 floorf calls. Results
+differences in 189 powf calls and none in 224 floorf calls. Results
 are specific to the Linux host and pinned toolchain in the evidence.
 
 ## Time and memory
@@ -210,3 +210,31 @@ first selector omitted its opening comment. This caused the runner
 to use the entire library for each change. I interrupted that sample
 and restarted it with the original comment preserved, the same limit
 and the full replay on any fast-pass survivor.
+
+## Integrated checks after the shared interface merge
+
+[observed] The production join at 6af607bf61 produced byte-identical
+source, static library and Wasm module in an independent build with
+no Rust tree configured. The K replay and Node ran the same 164 tests.
+The unmodified style and SVG file suites passed 153 and 30 tests on
+both releases, respectively. Their separate runtime traces contain
+19 and four distinct effects bindings. The example exercised all 22
+bindings and detected each skipped call in a separate process.
+
+[observed] The two new generated selectors compare filter acceptance
+and operation count, plus clip acceptance, tag and command or URL
+length. They do not certify every private field of either owner's
+result. The direct filter case checks the blur tag and value bits.
+Other generated checks compare parsed values, signed zeros, error
+text, CSS, wire and refusal order. Private probes cover invalid
+continuations, capacity, short writes, retry and unlinked grammars.
+These checks cover this group. Only the lead can certify the crate.
+
+[observed] Native and Wasm verification each counted 9,363 approved
+sites and 4,227 remaining runtime checks across 1,763 functions.
+The three native test arms were optimized, ASan and UBSan, and Pilot.
+The unchanged replay and all nine file controls passed before the
+negative run. All 94 [explicit faults](oracle/mutations.tsv) failed
+their tests. The check verified the 360 sample records against 188
+input hashes. This evidence supports six complete rows at rung 3
+and one partial row at rung 3 for the public picker.
