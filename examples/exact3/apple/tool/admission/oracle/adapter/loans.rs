@@ -81,7 +81,13 @@ impl<'a> Providers<'a> {
                 Err(msg)=>string(&mut data,Some(&msg)),
                 Ok(m)=>{
                     string(&mut data,None);
-                    put(&mut data,m.json.get("worlds").and_then(|v|v.as_object()).map_or(0,|w|size(w.len())));
+                    // A typed root projection. Scalars and arrays have no object cardinality.
+                    if let Some(fields)=m.json.as_object(){
+                        for (key,v) in fields {
+                            string(&mut data,Some(key));
+                            put(&mut data,v.as_object().map_or(NONE,|obj|size(obj.len())));
+                        }
+                    }
                     self.manifest=Some(m);
                 }
             }

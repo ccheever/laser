@@ -36,3 +36,7 @@ The stock Apple tool library at the pin fails ratchets::tests::a_proxy_far_above
     Swift has 23066 lines, ceiling 23000; reduce its source
 
 Swift and its ceiling are outside admission. The lead excludes the unrelated PID 1 signal case. The 19 ignored scene tests require an authorized leased iPhone simulator and state observations from UIKit. No live simulator is authorized here. The four scene files remain at zero. The offline replay checks admission of fixture plans and cannot establish mounted behavior.
+
+After moving root-key selection from a preselected provider field into job.lsrk, the standalone build changed from 765/1314 approved to 764/1324 on the same compiler. The input scan in at_admission_world adds a variable-length loop. The aggregate count is lower by one. The build emits module totals only, so the exact changed approval site is unknown. Both builds passed the Lean gate.
+
+A preliminary linked exact-macos run failed appkit_navigation_scroll_keeps_native_range_and_indicator_clearance with `main/main.swift:2895: Precondition failed: only the resting offset is due`. That assertion runs Swift directly and uses a 0.2-second run loop. The initial stock run passed it.

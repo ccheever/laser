@@ -41,7 +41,7 @@ fn at_admission_check(p,log: Slice[u8], origin,links: bool, edit job: AtAdmissio
 	if log.read_u32_le(manifest)!=AT_ADMISSION_NONE:
 		if not at_admission_external(data: log.tail(manifest).take(job.pos-manifest), key: b"", hint: b"repair app.json before checking iOS", edit rows:, edit buf:): return -2
 		return 0
-	let world=log.read_u32_le(manifest+4)!=0
+	let world=at_admission_world(fields: log.tail(manifest+4).take(job.pos-manifest-4))
 	let haptic=at_admission_request(log:, op: 2, flags: 0, edit job:)
 	if job.status!=0: return job.status
 	if not at_admission_external(data: log.tail(haptic).take(job.pos-haptic), key: b"apple.haptics", hint: b"check the cue and bundle-relative resource paths in app.json", edit rows:, edit buf:): return -2
@@ -107,3 +107,16 @@ pub fn at_check_ios_plan(p,log: Slice[u8], origin,links: bool, edit f: Slice[u32
 pub fn at_admit_ios_plan(p,log: Slice[u8], origin: bool, edit f: Slice[u32], edit ends: Slice[u32], edit shape: Slice[u32], edit dst: Slice[u8]) -> i64:
 	facets fuel
 	return at_check_ios_plan(p:, log:, origin:, links: true, edit f:, edit ends:, edit shape:, edit dst:)
+
+// Contract supplies the keys of the validated root object in its own
+// order. Only objects have a cardinality, and only worlds selects a host.
+fn at_admission_world(fields: Slice[u8]) -> bool:
+	facets fuel
+	var at: u32=0
+	while at<fields.len:
+		let count=at+4+fields.read_u32_le(at)
+		if at_admission_named(p: fields, at:, word: b"worlds"):
+			let n=fields.read_u32_le(count)
+			return n!=AT_ADMISSION_NONE and n!=0
+		at=count+4
+	return false

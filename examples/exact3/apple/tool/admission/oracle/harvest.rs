@@ -51,11 +51,11 @@ fn check_ios_plan(p:&Plan,dir:&Path,origin:bool,links:bool)->Verdict{
 }
 fn record(p:&Plan,dir:&Path,origin:bool,links:bool,mode:&str,result:Verdict)->Verdict{
     let mut host=Providers::new(p,dir);
-    let m=host.complete(1,0);
+    host.complete(1,0);
     if host.manifest.is_some(){
         host.complete(2,0);
         let tier=!origin && host.complete(3,0)[0]!=0;
-        let world=m[4..]!=[0;4];
+        let world=host.manifest.as_ref().unwrap().json.get("worlds").and_then(|v|v.as_object()).is_some_and(|w|!w.is_empty());
         let canvas=!world && host.complete(4,0)[0]!=0;
         host.complete(5,(!origin&&!canvas&&!world) as u32);
         host.complete(6,canvas as u32+2*origin as u32);
@@ -117,7 +117,7 @@ mod originals {
         let (_dir,p)=compile_ios_plan("component App:\n  view:\n    text \"Welcome\"\n");
         let stable=Path::new("target/admission-manifest");
         fs::create_dir_all(stable).unwrap();
-        for data in [r#"{"app":{"id":"org.exact.test","name":"Test"},"apple":{"haptics":{"tap":"missing.ahap"}}}"#,r#"{"app":{"id":"org.exact.test","name":"Test"},"worlds":{"x":"world"}}"#,"{"] {
+        for data in [r#"{"app":{"id":"org.exact.test","name":"Test"},"apple":{"haptics":{"tap":"missing.ahap"}}}"#,r#"{"app":{"id":"org.exact.test","name":"Test"},"worlds":{"x":"world"}}"#,r#"{"app":{"id":"org.exact.test","name":"Test"},"worlds":{}}"#,r#"{"app":{"id":"org.exact.test","name":"Test"},"worlds":["x"]}"#,"{"] {
             fs::write(stable.join("app.json"),data).unwrap();
             let _=admit_ios_plan(&p,stable,false);
         }
