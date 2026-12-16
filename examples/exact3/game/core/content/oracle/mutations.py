@@ -305,15 +305,25 @@ faults.extend([
 
 fragment='gc_content_fragment'
 faults.extend([
-    ([fragment], 'if code==121:', 'if false:', 547),
-    ([fragment], 'plan[1]=id','plan[1]=0',548),
-    ([fragment], 'plan[5]=a','plan[5]=b',550),
-    ([fragment], 'code<=494','code<494',552),
-    ([fragment], 'plan[7]=b','plan[7]=a',552),
-    ([fragment], 'code==498 or code==499','code==499',556),
-    ([fragment], 'if code==499:', 'if false:',557),
-    ([fragment], 'code>499','code>500',558),
-    ([fragment], 'code<490','code<489',558),
-    ([fragment], 'pairs.len<8','pairs.len<=8',548),
+    ([fragment], 'if code==121:', 'if false:', 563),
+    ([fragment], 'plan[1]=id','plan[1]=0',564),
+    ([fragment], 'plan[5]=a','plan[5]=b',566),
+    ([fragment], 'code<=494','code<494',568),
+    ([fragment], 'plan[7]=b','plan[7]=a',568),
+    ([fragment], 'code==498 or code==499','code==499',572),
+    ([fragment], 'if code==499:', 'if false:',573),
+    ([fragment], 'code>499','code>500',574),
+    ([fragment], 'code<490','code<489',574),
+    ([fragment], 'pairs.len<8','pairs.len<=8',564),
 ])
-faults.append((['gc_content_print'],'pos>dst.len','pos>=dst.len',559))
+faults.append((['gc_content_print'],'pos>dst.len','pos>=dst.len',575))
+
+# Independent audit at aa4e82d684. M2 and M3 already run at 201 and 202.
+# Keep the original f64 and nonnegative i8 cases alongside M1 and M6.
+faults.extend([
+    ([within, command, edge], 'x-x==0.0 and ', '', 511 + 5),  # M1
+    ([within, command, edge], 'hi<0.0', 'hi<=0.0', 511 + 36),  # M5
+    ([number, command, edge], 'value>=128', 'value>128', 511 + 40),  # M6
+    ([command, edge], '>as_u64(members.len/2)', '>=as_u64(members.len/2)', 511 + 47),  # M8
+    ([command, edge], 'limit=i+1\n\t\t\t\t\t\tbreak', 'limit=i+1', 511 + 43),  # M16
+])

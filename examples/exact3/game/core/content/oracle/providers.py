@@ -56,7 +56,7 @@ def providers():
     result = ''.join(sources)
     symbols = declarations(result)
     assert len(symbols) == len(set(symbols)), sorted({n for n in symbols if symbols.count(n)>1})
-    for name in ('gd_describe','gc_wire_decode','gc_calls_setup','gc_game_register_shape'):
+    for name in ('GsPresentWork','gd_describe','gc_wire_decode','gc_calls_setup','gc_game_register_shape'):
         assert symbols.count(name) == 1, name
     print('Content shared providers:', *(p.stem for p in exports if p in chosen), file=sys.stderr)
     return result

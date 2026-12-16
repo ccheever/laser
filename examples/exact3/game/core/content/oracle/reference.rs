@@ -328,6 +328,19 @@ fn commands() {
         hint(6, 0., 65535.),
         hint(5, 0., 255.),
         hint(7, i32::MIN as f64, -1.),
+        hint(3, -0.0, -0.0), // 21
+        hint(3, -1.0, -0.5),
+        hint(5, -128.5, -127.5),
+        // The same tag selects the first member, even if it fails.
+        Node::Enum(2, vec![], vec![
+            Member { name: "flag".into(), ..field(0) },
+            Member { name: "byte".into(), ..field(1) },
+        ]),
+        // This enum ends exactly at the end of the packed member table.
+        Node::Enum(3, vec![], vec![
+            Member { name: "near".into(), tag: 41, ..field(1) },
+            Member { name: "far".into(), ..field(999) },
+        ]),
     ]);
     let edge = command_cases(&d, "edge_");
     for v in [
@@ -363,6 +376,20 @@ fn commands() {
     }
     for v in [i8::MAX, i8::MIN, -1, 0] {
         edge(19, &v.to_le_bytes());
+    }
+    for n in [21, 22] {
+        for v in [0u32, 1] {
+            edge(n, &v.to_le_bytes());
+        }
+    }
+    for v in [i8::MIN, i8::MIN + 1, i8::MAX] {
+        edge(23, &v.to_le_bytes());
+    }
+    for bytes in [&[42, 0, 0, 0, 2][..], &[42, 0, 0, 0, 1], &[42, 0, 0, 0], &[43, 0, 0, 0]] {
+        edge(24, bytes);
+    }
+    for bytes in [&[42, 0, 0, 0][..], &[41, 0, 0, 0, 2], &[41, 0, 0, 0], &[43, 0, 0, 0], &[42, 0, 0]] {
+        edge(25, bytes);
     }
     drop(edge);
     let mut numeric = Vec::new();

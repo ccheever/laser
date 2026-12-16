@@ -27,7 +27,8 @@ while pending:
 src = ''.join(block for name,block in blocks.items() if name in used)
 guards=['n>src.len or n>dst.len','read.first>bytes.len or read.count>bytes.len-read.first',
         'used>storage.len or count>rows.len/6','count>=rows.len/6','rows[j+4]>0xffffffff']
-guards.extend(['next>=(members.len/2)-a', 'members[(a+next)*2+1]>0xffffffff'])
+guards.extend(['next>=(members.len/2)-a', 'members[(a+next)*2+1]>0xffffffff',
+               'as_u64(a)+as_u64(b)>as_u64(members.len/2)'])
 count=cases.count("pub fn test_")
 for i,guard in enumerate([None,*guards]):
     path=Path(f"bounds{i}.lsrk")

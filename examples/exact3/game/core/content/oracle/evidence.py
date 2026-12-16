@@ -26,14 +26,14 @@ assert receipt['rung2']['native_decimal_calls']==16384
 receipt["rung2"]["isolated_bounds_checks"]=int(Path("bounds.count").read_text())
 receipt["rung2"]["isolated_bounds_mutations"]=sum(
     f"FAIL test_gc_content_private_{name}" in Path(f"bounds{i}.log").read_text()
-    for i,name in enumerate(["row_bounds","bake_bounds","capacity","capacity","row_overflow","member_bounds","member_width"],1))
-assert receipt["rung2"]["isolated_bounds_mutations"]==7
+    for i,name in enumerate(["row_bounds","bake_bounds","capacity","capacity","row_overflow","member_bounds","member_width","enum_bounds"],1))
+assert receipt["rung2"]["isolated_bounds_mutations"]==8
 receipt["rung2"]["additional_commands"]=[
     "node oracle/wasm.mjs", "node oracle/delivery.mjs", "node oracle/roots.mjs",
     "rustc --edition 2021 -O -Lnative=$TMPDIR -lstatic=content oracle/decimal.rs && ./decimal",
     "rustc oracle/codecs.rs against the unmodified exact-game-core rlib",
     "oracle/generated.sh against the unmodified exact-game-core rlib",
-    "laser test bounds0.lsrk through bounds7.lsrk"]
+    "laser test bounds0.lsrk through bounds8.lsrk"]
 messages,fragments,endpoints=Path("boundaries.count").read_text().splitlines()
 assert messages=="refusal messages 45056" and endpoints.startswith("float endpoints 6272 accepted ")
 receipt["rung2"]["refusal_messages"]=int(messages.split()[2])
@@ -69,7 +69,7 @@ installed=Path("adapter.entries").read_text().splitlines()
 replaced=Path("replaced").read_text().splitlines()
 assert installed==replaced==skips[1:] and installed==sorted(set(installed))
 edges=[s for s in Path('vectors').read_text().splitlines() if s.startswith('edge_command ')]
-assert len(edges)==36
+assert len(edges)==52
 receipt['rung2']['command_edges']=len(edges)
 imports=json.loads(Path("imports.json").read_text())
 assert imports["ok"] and imports["passed"]==5
