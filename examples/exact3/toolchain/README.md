@@ -152,6 +152,20 @@ The default `./check.sh` refreshes each case report from the linked
 toolchain test executable. It also replays payload and runs Cargo through the payload, storage,
 transport, signing, archive, origin, client, catalog and publish adapters. The call audit reports K entries missing from the unmodified
 crate tests, even when a separate oracle invokes those entries.
+The integration gate runs stock and overlay suites separately. The
+stock executable must emit no K binding log. Both runs must have the
+same test names, suite counts, results and failure names. A command
+failure with no complete test output fails that comparison. Stock
+failures stay visible in evidence.json. Missing K calls independently
+fail integration.
+
+The [payload answer check](oracle/impact.py) reads all public entries
+from the actual adapter. A temporary binding changes a genuine K
+refusal to success. First the live adapter must transmit the changed
+answer. Then a separate build for each entry calls K and discards its
+answer in favor of stock Rust. The guard must identify that entry.
+Other groups still have binding omission controls only.
+
 The integration gate also compiles early-success copies of the generated
 bindings in scratch and verifies that the audit detects each omission. See
 [storage](storage/README.md) for descriptor loans and cache admission
@@ -194,7 +208,7 @@ credit.
 
 | Directory | Harness | Adapter |
 |---|---:|---:|
-| oracle | 3,048 | 596 |
+| oracle | 3,154 | 640 |
 | storage/oracle | 2,998 | 1,305 |
 | transport/oracle | 3,644 | 1,336 |
 | signing/oracle | 980 | 155 |

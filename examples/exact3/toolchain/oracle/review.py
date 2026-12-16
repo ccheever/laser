@@ -56,6 +56,10 @@ def review(root):
         assert sha(root/'shared'/name) == digest, name
     from scope import published, published_receipt
     assert linked['published']=={f.name:published_receipt(f,linked) for f in published(root)}
+    impact=linked['rungs']['2']['payload_impact']
+    bridge = root/'oracle/adapter/payload.rs'
+    assert impact['adapter_sha256']==sha(bridge) and impact['driver_sha256']==sha(root/'oracle/impact.py')
+    assert impact['entries']==impact['refused']==re.findall(r'^pub fn (\w+)\(',bridge.read_text(),re.M)
     order=linked['rungs']['2']['entry_order']
     assert order['driver_sha256']==sha(root/'oracle/entry_order.rs')
     assert order['stats']>=1_000_000 and order['stats']==order['trees']+order['reads']
@@ -120,13 +124,17 @@ def review(root):
     for result in (crate, dependent):
         print(result['command'], result['passed'], 'passed,', result['failed'], 'failed,',
               sum(result['symbols'].values()), 'completed K calls')
+        print('Stock comparison',result['matches_stock'],result['stock']['failures'])
+        if result['matches_stock']:
+            assert result['stock']['complete'] and result['stock']['failures']==result['failed_names']
+            assert all(result[k]==result['stock'][k] for k in ('exit','passed','failed','ignored'))
         for failure in result['failures']:
             print(failure)
     for symbol in sorted(crate['unreached']):
         print(owners[symbol], 'unreached', symbol)
     print('Combined failures', combined['failures'])
     return (combined['passed'] and not combined['failures'] and linked['passed']
-            and not crate['unreached'] and not crate['exit'] and not dependent['exit'])
+            and not crate['unreached'] and crate['matches_stock'] and dependent['matches_stock'])
 
 
 if __name__ == '__main__':

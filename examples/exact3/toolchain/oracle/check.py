@@ -228,6 +228,11 @@ def check():
     assert answers==committed.read_bytes(),'Rust answers changed'
     assert run(2,exe,'bridge').encode()==answers,'native binary adapter differed'
     assert run(2,exe,'directories','bridge').encode()==directories,'native directory adapter differed'
+    if mode==['full']:
+        from impact import check as check_impact
+        impact=check_impact(work,target)
+        rungs['2']['payload_impact']=impact
+        print(len(impact['refused']),'payload stock-return controls refused',flush=True)
     observed=run(2,exe,'host').splitlines()
     assert len(observed)==7
     rungs['2']['host_samples']=[json.loads(row) for row in observed]
