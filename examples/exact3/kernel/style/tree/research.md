@@ -112,3 +112,10 @@ The query example added 60 records for interleaved cursor directions,
 inherited color schemes and font references. Native O3, ASan and
 UBSan and Pilot passed 48 tests. The instrumented adapter matched
 all 737 stock records.
+
+The query replay passed 48 Node tests, with 456 of 724 Wasm
+Lean sites approved. Every one of the 25 tree binding omissions
+caused a difference. All ten targeted query faults and 40 generated
+query mutations were detected. The six tree sweeps total 240 seeds,
+239 detections and one equivalent change. These focused results
+are independent of the combined check.
