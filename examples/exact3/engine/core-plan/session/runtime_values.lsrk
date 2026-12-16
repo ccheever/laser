@@ -1,0 +1,112 @@
+// Live slot values may exceed the persistence depth or contain any
+// floating point bits. Emit leaves first, then each parent and its
+// arity. Frames retain the byte offset and remaining child count.
+// Zero marks the end, 1..8 the plan tag plus one, 12 malformed input.
+fn cp_runtime_next(data: Slice[u8], edit r: PlanReader, edit stack: Arena[u64], edit bits: u64) -> u32:
+	facets no_gc, fuel
+	bits=0
+	while true:
+		if stack.len==0:
+			if r.pos!=0:
+				if r.pos!=data.len: return 12
+				return 0
+		else:
+			let top=stack.len-1
+			let frame=stack.at(top)
+			if as_u32(frame)==0:
+				stack.pop()
+				let header=as_u32(frame>>32)
+				let kind=as_u32(data[header])
+				bits=1
+				if kind!=5: bits=as_u64(data.read_u32_le(header+1))
+				return kind+1
+			stack[top]=frame-1
+		let at=r.pos
+		if at>=data.len: return 12
+		let tag=as_u32(plan_reader_u8(edit r:, data:))
+		if tag>7: return 12
+		if tag==0: bits=plan_reader_f64(edit r:, data:)
+		else if tag==1:
+			bits=as_u64(plan_reader_u8(edit r:, data:))
+			if bits>1: return 12
+		else if tag==2 or tag>=5:
+			var n: u32=1
+			if tag!=5: n=plan_reader_u32(edit r:, data:)
+			if plan_sticky_failed(r) or n>data.len-r.pos: return 12
+			if tag>=5:
+				if not stack.push((as_u64(at)<<32)|as_u64(n)): return 9
+				continue
+			if not plan_utf8(data:, offset: r.pos, len: n): return 12
+			bits=(as_u64(r.pos)<<32)|as_u64(n)
+			r.pos+=n
+		if plan_sticky_failed(r): return 12
+		return tag+1
+	return 12
+
+// Pending direct writes retain a normal plan pool reference. Only
+// completed children hold references until their parent takes them.
+fn cp_runtime_decode(edit slots: Arena[PlanValuesSlot], edit cells: Arena[PlanValue], data: Slice[u8], edit r: PlanReader) -> PlanValue:
+	facets no_gc, fuel
+	var stack: Arena[u64]=arena_new(0)
+	var values: Arena[PlanValue]=arena_new(0)
+	var bits: u64=0
+	while true:
+		let code=cp_runtime_next(data:, edit r:, edit stack:, edit bits:)
+		if code==0:
+			if values.len==1: return values.at(0)
+			break
+		if code==12: break
+		if code==9:
+			r.error=plan_error(tag: PLAN_CAPACITY, x: 0, y: 0)
+			break
+		var v=plan_value_unit()
+		if code==1: v=plan_value_number(bits)
+		else if code==2: v=plan_value_bool(bits!=0)
+		else if code==3:
+			let s=data.tail(as_u32(bits>>32)).take(as_u32(bits))
+			if s.len<=PLAN_INLINE_CAP: v=plan_values_inline(s)
+			else: v=plan_values_text_block(edit slots:, edit cells:, s:)
+		else if code==5: v=plan_value_none()
+		else if code>=6:
+			let n=as_u32(bits)
+			if n>values.len: break
+			v=plan_items_from(edit slots:, edit cells:, src: values, start: values.len-n, len: n, kind: code-1, borrow: false)
+			if plan_value_tag(v)!=255:
+				for i in 0..<n: values.pop()
+		if plan_value_tag(v)==255 or not values.push(v):
+			if plan_value_tag(v)!=255:
+				let dropped=plan_value_release(edit slots:, cells:, v:)
+			r.error=plan_error(tag: PLAN_CAPACITY, x: 0, y: 0)
+			break
+	let discarded=plan_values_discard(edit slots:, cells:, stack: values)
+	return plan_values_bad()
+
+// Build instructions for a borrowed typed view. Return the required
+// number of words on short output, zero for invalid input.
+pub fn cp_session_runtime_view(data: Slice[u8], edit dst: Slice[u64]) -> u64:
+	facets no_gc, fuel
+	var r=plan_reader_new()
+	var stack: Arena[u64]=arena_new(0)
+	var pos: u64=0
+	var bits: u64=0
+	while true:
+		let code=cp_runtime_next(data:, edit r:, edit stack:, edit bits:)
+		if code==0: return pos
+		if code>8: return 0
+		if pos+2<=as_u64(dst.len):
+			dst[as_u32(pos)]=as_u64(code)
+			dst[as_u32(pos)+1]=bits
+		pos+=2
+	return 0
+
+// A computed action result still obeys the persisted plan contract.
+// Only construct a typed result after the plan reader accepts the
+// entire tree. A refused attempt goes back to the linked evaluator.
+pub fn cp_session_restore(data: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var slots: Arena[PlanValuesSlot]=arena_new(0)
+	var cells: Arena[PlanValue]=arena_new(0)
+	var r=plan_reader_new()
+	let root=plan_value_from_bytes(edit slots:, edit cells:, edit r:, data:)
+	if plan_value_tag(root)==255: return false
+	return plan_value_release(edit slots:, cells:, v: root)
