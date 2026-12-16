@@ -12,8 +12,8 @@ place. The interface below includes planned work.
 
 ## Shared Apple state
 
-[SEAMS.tsv](SEAMS.tsv) ranks 34 named Rust responsibilities. Four have a
-checked consumer and 30 are published for adoption. The [path map](shared/waiting.tsv)
+[SEAMS.tsv](SEAMS.tsv) ranks 34 named Rust responsibilities. Nine have a
+checked consumer and 25 are published for adoption. The [path map](shared/waiting.tsv)
 has 31 distinct waiting paths and 12,622 Rust lines. A file can need several
 interfaces. These numbers include work outside the shared modules.
 
@@ -35,10 +35,11 @@ The root build tests them individually and with all 17 modules imported
 together. The full check also compares the turn, intent and wake traces
 with Rust. After editing a shared K module
 run `python3 -B oracle/seams.py mutate windows`, substituting its stem.
-The check verifies saved sample inputs by SHA-256. Unchanged gesture
-samples retain their original compiler pin. A change in source, seed or
-sample size delegates the sweep to the gesture runner. All other gesture checks
-run from the group's isolated copy as before.
+The check verifies saved sample inputs by SHA-256. Shared samples retain
+their original compiler pin. The joined gesture replay adds three tests and
+a bounded allocation check to the scratch copy. The gesture runner repeats
+the sweep if the inputs, compiler pin, seed or sample size change. Its
+fingerprint includes both added drivers.
 
 ## Interface
 
@@ -244,12 +245,12 @@ reference. No installed Rust file is edited.
   to the walk selection. See [research.md](research.md) for raw results,
   accuracy limits, ownership and compiler issues.
 
-The root harness comprises 2,085 Python lines, 331 Rust vector lines,
+The root harness comprises 2,100 Python lines, 331 Rust vector lines,
 58 Rust catalogue comparison lines, 67 Rust storage comparison lines,
 58 Rust generator lines, seven shared vector helper lines, 47 benchmark
 lines, 271 Rust adapter and projection lines, 142 private K test lines,
 631 shared K test lines and 46 K storage comparison lines,
-11 Node lines and nine shell lines. The session provider clients add 17 Rust and 32 K test lines.
+62 gesture client lines, 61 Node lines and nine shell lines. The session provider clients add 17 Rust and 32 K test lines.
 The window suite has 325 Python, 71 Rust driver, 61 Rust adapter and 26 K
 test lines. Other groups list their own scaffolding counts. Generated bindings and scratch code earn no credit.
 
@@ -277,7 +278,9 @@ records the no-reference build after each change.
 
 Run python3 -B oracle/features.py calls or python3 -B oracle/features.py
 canvas here for the opt-in Cargo comparisons. The platform configuration
-and release archives are independent of the default Cargo run. The [gestures group](gestures/README.md) also
-runs 200 tests on four backends and compares 184 adapted observations.
+and release archives are independent of the default Cargo run. The [gestures group](gestures/README.md)
+compares 191 adapted observations. The joined replay exercises 212 group
+tests and three lead boundary cases on four backends. An additional Wasm
+test checks allocation failure and a smaller retry against the same owner.
 The combined check copies all independently maintained sources to
 scratch before running them and preserves each writer's ledger.

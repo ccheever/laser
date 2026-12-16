@@ -9,8 +9,9 @@ that group's implementation or report.
 ## Current handoff
 
 Use the sections below for the merged tree at 03cc742837 and compiler
-3214567e. The session controller is the first live consumer. The other
-interfaces are ready for the groups listed in [SEAMS.tsv](SEAMS.tsv).
+3214567e. The session controller, registry and gesture store consume
+nine interfaces in [SEAMS.tsv](SEAMS.tsv). The waiting counts retain a
+partial path until its whole obligation is covered.
 Select only the symbols used by a given client. Import nested records
 from their defining file. The [test clients](shared/tests) show the
 exact calling convention.
@@ -65,9 +66,26 @@ Import from [shared/revisions.lsrk](shared/revisions.lsrk). Find by identity and
 
 ## Gestures
 
-At operation 310 collect each validated row with `apple_shared_reorder_collect` into `Arena[AppleVisited]` and an owned byte arena. Resolve the node and role with `apple_shared_reorder_find`, take the split from `apple_shared_reorder_id`, and call `apple_shared_reorder_clear` after descriptor projection. Keep the original visitor ABI and node zero. The gestures lane owns its adapter and ledger.
+The gesture adapter now uses the shared tags for haptic emission and
+reorder visits. It passes the real row callback to the host visitor.
+Each callback calls `collect_row`, which checks the nine fields and UTF-8,
+then calls `apple_shared_reorder_collect` with owned row and byte arenas.
+The K owner plans visits, projects IDs and clears both arenas. The host
+still lends the C pointers and invokes the callbacks. Keep the visitor
+ABI and node zero. The gesture lane owns its implementation and ledger.
 
-At 549c1a092f the group already owns the two pending queues in `AppleGestureStore`. Keep that owner and its queue operations. For the remaining `last_events` projection, stage `shared/queues.lsrk` unchanged under the sibling filename `gesture_loans.lsrk` to avoid the local filename. In `record_events` use `apple_shared_gesture_record` with the provider’s typed loan IDs. Read by `apple_shared_gesture_at` until the next record or detach. The batch helper also models tags 5 and 6 for clients without a pending store. Do not enqueue a second copy in the live gesture facade. A borrowed typed Rust event slice still depends on exact-motion.
+`AppleGestureStore.publish_loans` imports the shared queue module as
+`gesture_loans.lsrk`. It tags event references to avoid enqueuing cues
+or commits a second time. `loan_id` reads the captured event index. The
+typed event slice and the motion invocation remain in the host facade.
+
+Run the root check to include the lead's additional tests. In the first
+24-per-file sample, two exact-capacity comparisons, a success reply, two
+viewport conditions, an incomplete row and a failed arena push survived.
+The extra client tests both full queues, the publication count, invalid
+viewport input and a partial row with an untouched output. The Wasm
+client checks a 65,537-byte payload, then limits the allocator to one
+page and requires a smaller retry on the same node to succeed.
 
 ### hooks
 
