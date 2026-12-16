@@ -3088,3 +3088,24 @@ when the arm ends. The same boundaries apply to the option pair
 and its separate none list. The action graph comparison includes the
 option name, every pattern binding, locals and calls inside nested
 branches. Supplied command detection visits both kinds of arms.
+
+The region and table APIs now share the lift walk. A caller retaining
+thunks supplies the explicit table. The regions entry keeps its
+original arguments and never advertises a count of inaccessible
+thunks. Before the walk, the file action plan resolves declarations
+in component order. A retained component uses its original ID to
+find the called action list. Original file and component handles
+remain live. A prepared list with no further substitutions can
+supply the checked result directly. Hygiene works on its own copy.
+
+The single-root action API now shares the substitution kernel with
+the two-root API. The action vendor command emits both dependencies.
+The single-root form rejects new diagnostics before publishing the
+graph. Use the two-root operation for ordered diagnostics. Test the
+public path separately from explicit plans and compare both modes.
+
+The old hygiene fixture has a 512-cell output loan. The initial
+shared kernel consumed 780 cells including scratch copies of spans.
+Use the substitution group's shallow copier for mutable rows and
+borrow coordinates from the published prefix. The same fixture now
+uses 480 cells at peak. Rebase only IDs from the copied suffix.

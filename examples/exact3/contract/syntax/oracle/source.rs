@@ -624,11 +624,14 @@ fn action_hash(actions: &[contract_syntax::Action], instances: &[u32]) -> u32 {
                 Stmt::Let { name, span, .. } => (0, name.as_str(), span),
                 Stmt::Assign { target, span, .. } => (1, target.as_str(), span),
                 Stmt::Command { name, span, .. } => (2, name.as_str(), span),
+                Stmt::Send { target, span, .. } => (3, target.as_str(), span),
+                Stmt::Refresh { target, span } => (4, target.as_str(), span),
+                Stmt::More { target, span } => (5, target.as_str(), span),
+                Stmt::Retry { target, span } => (6, target.as_str(), span),
                 Stmt::If { span, .. } => (7, "", span),
                 Stmt::Match { span, .. } => (8, "", span),
                 Stmt::MatchArms { span, .. } => (9, "", span),
                 Stmt::Call { action, span, .. } => (10, action.as_str(), span),
-                _ => panic!("{s:?}"),
             };
             add(tag);
             word(add, name);
@@ -647,7 +650,7 @@ fn action_hash(actions: &[contract_syntax::Action], instances: &[u32]) -> u32 {
             add(at.col);
             match s {
                 Stmt::Let { expr, .. } | Stmt::Assign { expr, .. } => read(expr, add),
-                Stmt::Command { args, .. } => {
+                Stmt::Command { args, .. } | Stmt::Send { args, .. } => {
                     for e in args { read(e, add); }
                 }
                 Stmt::If { cond, then, otherwise, .. } => {
@@ -675,7 +678,7 @@ fn action_hash(actions: &[contract_syntax::Action], instances: &[u32]) -> u32 {
                     for e in args { read(e, add); }
                     body(nested, add);
                 }
-                _ => unreachable!(),
+                Stmt::Refresh { .. } | Stmt::More { .. } | Stmt::Retry { .. } => {}
             }
         }
     }
@@ -837,6 +840,14 @@ fn main() {
                         }
                     }
                     println!("{} {} {hash}", exp.instances.len(), exp.thunks.len());
+                    continue;
+                }
+                if mode.as_deref() == Some("file_actions") {
+                    let (called, errors) = inline::calls::expand_file(&f);
+                    assert!(errors.is_empty(), "{src} {errors:?}");
+                    let count = called.components.iter().filter(|c| !c.actions.is_empty()).count();
+                    let actions: Vec<_> = called.components.iter().flat_map(|c| c.actions.iter().cloned()).collect();
+                    println!("{count} {} {}", actions.len(), action_hash(&actions, &vec![0; actions.len()]));
                     continue;
                 }
                 if mode.as_deref() == Some("roots") {

@@ -15,8 +15,18 @@ fn cs_ac_failure(status: u32) -> CsActionRoots:
 // Run once after view expansion. Both roots and the authored actions
 // stay readable. Select the owner and view table to publish with them.
 pub fn cs_expand_action_roots(edit view: CsExpandedView, edit lease: CsAstLease, edit entries: Arena[CsAstEntry], edit links: Arena[CsAstEdge], edit owners: Arena[CsOwnedView], edit errors: Arena[u32], edit rows: Slice[u32], edit cells: Slice[u64], edit ranges: Slice[u32], edit kinds: Slice[u8], edit edges: Slice[u32], edit text: Slice[u8], edit scratch: Slice[u32], hygienic: bool) -> CsActionRoots:
+  return cs_ac_roots(edit view:, edit lease:, edit entries:, edit links:, edit owners:, edit errors:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, edit text:, edit scratch:, hygienic:, retained: false)
+
+// The single-root entry has no diagnostic output. A graph with new
+// errors cannot replace the original root. Existing errors are untouched.
+pub fn cs_expand_retained_actions(edit view: CsExpandedView, edit lease: CsAstLease, edit entries: Arena[CsAstEntry], edit links: Arena[CsAstEdge], edit owners: Arena[CsOwnedView], edit rows: Slice[u32], edit cells: Slice[u64], edit ranges: Slice[u32], edit kinds: Slice[u8], edit edges: Slice[u32], edit text: Slice[u8], edit scratch: Slice[u32], hygienic: bool) -> u32:
+  var errors: Arena[u32]=arena_new(0)
+  let result=cs_ac_roots(edit view:, edit lease:, edit entries:, edit links:, edit owners:, edit errors:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, edit text:, edit scratch:, hygienic:, retained: true)
+  return result.status
+
+fn cs_ac_roots(edit view: CsExpandedView, edit lease: CsAstLease, edit entries: Arena[CsAstEntry], edit links: Arena[CsAstEdge], edit owners: Arena[CsOwnedView], edit errors: Arena[u32], edit rows: Slice[u32], edit cells: Slice[u64], edit ranges: Slice[u32], edit kinds: Slice[u8], edit edges: Slice[u32], edit text: Slice[u8], edit scratch: Slice[u32], hygienic, retained: bool) -> CsActionRoots:
   if lease.generation==0 or lease.revision!=0 or not cs_expanded_live(view:, lease:) or view.sealed!=1: return cs_ac_failure(status: 3)
-  if entries.len!=lease.rows or view.root>=lease.rows or owners.len!=view.owners or errors.len!=view.errors: return cs_ac_failure(status: 3)
+  if entries.len!=lease.rows or view.root>=lease.rows or owners.len!=view.owners or (not retained and errors.len!=view.errors): return cs_ac_failure(status: 3)
   if lease.rows>rows.len/4 or lease.cells>cells.len or lease.ranges>ranges.len/2 or lease.ranges>kinds.len or lease.edges>edges.len or lease.bytes>text.len: return cs_ac_failure(status: 3)
   let root=entries.at(view.root)
   if root.kind!=39: return cs_ac_failure(status: 3)
@@ -40,6 +50,7 @@ pub fn cs_expand_action_roots(edit view: CsExpandedView, edit lease: CsAstLease,
   p[5]=lease.root
   p[6]=view.root
   if not cs_action_kernel(edit p: p.as_mut_slice(), edit r: rows, edit c: cells, edit g: ranges, edit h: kinds, edit e: edges, edit b: text, edit w: scratch): return cs_ac_failure(status: 2)
+  if retained and ranges[2*p[9]]!=ranges[2*p[9]+1]: return cs_ac_failure(status: 4)
   if not cs_ast_extend(edit lease:, edit entries:, edit links:, rows: rows.take(4*p[0]), cells: cells.take(p[1]), ranges: ranges.take(2*p[2]), kinds: kinds.take(p[2]), edges: edges.take(p[3]), text: text.take(p[4])): return cs_ac_failure(status: 2)
   // Same-component diagnostics precede use-site errors. Preserve
   // encounter order within each phase, including coincident sites.

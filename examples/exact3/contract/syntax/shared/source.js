@@ -1439,6 +1439,25 @@ for(const [i,input] of localGraphs.entries()){
   assert.match(localRoots[i],/^\d+ \d+ \d+$/,input)
   assert.equal(run(input,81,true),localRoots[i],input)
 }
+const fileActions=[...graphs,...derivedGraphs,...localGraphs]
+for (const command of ['send change = update(z)', 'refresh data', 'more feed', 'retry data', 'count = z']) {
+  const component='component Spare:\n  action outer(x: number):\n    if gate:\n      inner(x)\n    else:\n      inner(0)\n  action inner(y: number):\n    match maybe:\n      case some(z):\n        apply(z)\n      case none:\n        apply(y)\n  action apply(z: number):\n    '+command+'\n'
+  fileActions.push(component, rootAction+component, 'component App:\n  view:\n    div\n'+component+component.replace('Spare','Another'))
+}
+const filesCalled=execFileSync("./oracle",["file_actions"],{input:fileActions.join("\0")+"\0",encoding:"utf8"}).trimEnd().split("\n")
+assert.equal(filesCalled.length,fileActions.length)
+for(const [i,input] of fileActions.entries()) assert.equal(run(input,94,true),filesCalled[i],input)
+assert.match(run(fileActions.at(-1),95,true),/^3 /)
+console.log(fileActions.length,"file-local action lists matched Rust, 1 stale plan refused")
+const retainedActions=[...graphs,...derivedGraphs,...localGraphs]
+const retainedResults=execFileSync("./oracle",["roots"],{input:retainedActions.join("\0")+"\0",encoding:"utf8"}).trimEnd().split("\n")
+assert.equal(retainedResults.length,retainedActions.length)
+for(const [i,input] of retainedActions.entries()){
+  const [count,checked,hygienic]=retainedResults[i].split(" ")
+  assert.equal(run(input,91,true),[count,checked,checked].join(" "),input)
+  assert.equal(run(input,92,true),[count,hygienic,hygienic].join(" "),input)
+}
+console.log(retainedActions.length*2,"retained action graphs through checked regions matched Rust")
 console.log(graphs.length+derivedGraphs.length+localGraphs.length,"checked and hygienic action graphs matched Rust")
 assert.match(run(graphs.at(-1),61),/^2 /)
 assert.match(run(graphs.at(-1),62),/^3 /)

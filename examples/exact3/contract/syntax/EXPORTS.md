@@ -12,11 +12,12 @@ marked partial can still refuse work with status 4.
 | Consumer | Lines waiting | Stable K entry and vendor files | State |
 |---|---:|---|---|
 | contract/cli File | 13012 | cs_source_read and cs_source_normalize via source-vendor.py, cs_file_cleared_equal in equality.lsrk and document.lsrk | Partial grammar, cleared comparison available |
-| contract/lower Expanded, Instance and Thunk | 9563 | cs_expand_checked_tables in expand_views.lsrk, CsExpandedView, CsInstanceView and CsThunkView in expanded.lsrk, plus document.lsrk and calls.lsrk | State and derive lifting available, population partial |
+| contract/lower Expanded, Instance and Thunk | 9563 | cs_expand_checked_regions and cs_expand_checked_tables in expand_views.lsrk via action-vendor.py, CsExpandedView, CsInstanceView and CsThunkView in expanded.lsrk | State and derive lifting available, population partial |
 | cli check_admit, check and release | 1999 | cs_ast_span and cs_ast_spelling in document.lsrk, ordered keys in locations.lsrk | Published |
-| contract/types checked expansion and hygiene | 1497 | cs_expand_local_tables in expand_views.lsrk, cs_prepare_local_actions in derive.lsrk, cs_expand_action_roots in action_roots.lsrk via action-vendor.py | Partial |
+| contract/types checked expansion and hygiene | 1497 | cs_expand_file_actions and cs_expand_local_tables in expand_views.lsrk, cs_expand_action_roots in action_roots.lsrk via action-vendor.py | Partial |
 | contract/lower route guard | 1327 | cs_guard_root_resources in guard.lsrk via guard-vendor.py | Published |
 | contract/analyze expanded expressions | 900 | cs_expanded_call, cs_scoped_operand, cs_operand_binding and cs_expanded_owner in expanded.lsrk and document.lsrk, expansion as for lower | Readers published, expansion partial |
+| contract/analyze retained actions | 667 | cs_expand_file_actions, cs_retained_actions and cs_expand_actions in expand_views.lsrk via action-vendor.py | Published |
 | contract/analyze Module | 232 | cs_expanded_module in expanded.lsrk and document.lsrk | Published |
 
 ## guard.lsrk
@@ -591,8 +592,11 @@ ambiguity detection vendor shared/calls.lsrk with document.lsrk.
 
 ## expand_views.lsrk
 
-Vendor shared/expand_views.lsrk with shared/expanded.lsrk,
-shared/calls.lsrk and shared/document.lsrk. cs_expand_views takes a fresh cs_expanded_begin
+Run `python3 -B shared/action-vendor.py DEST`. Take expand_views.lsrk,
+expanded.lsrk, calls.lsrk, document.lsrk, action_roots.lsrk and the
+generated action_kernel.lsrk from DEST. The expander now imports
+the action passes even at the original entry points. Also take
+derive.lsrk for explicit preparation. cs_expand_views takes a fresh cs_expanded_begin
 draft, its unedited lease, entry, link, instance and owner arenas,
 an empty call arena, and the same six document pools with spare
 capacity. It appends a checked component, seals the draft and
@@ -613,6 +617,11 @@ preserves the original document IDs.
   When and Each tags begin at one, in preorder. Read regions.at(tag-1)
   for the instance that declared a region. Retain the arena for this
   generation and revision only. A refusal invalidates the draft.
+  Both checked entries resolve local calls across the file before
+  expanding children. They lift states, derives and actions, preserve
+  caller scopes through slots and injects, and keep the original
+  handles readable. They do not expose a thunk arena. Use the tables
+  entry below when the caller needs captures.
 * cs_expand_checked_tables takes the cs_expand_checked_regions arguments
   and an additional empty edit Arena[CsThunkView]. It publishes a
   thunk for each nontrivial value prop on an inlined use. Read
@@ -709,7 +718,7 @@ preserves the original document IDs.
 ### Preparing derives
 
 From this crate run `python3 -B shared/action-vendor.py DEST`. Take
-derive.lsrk and action_kernel.lsrk with expand_views.lsrk, calls.lsrk,
+derive.lsrk, action_roots.lsrk and action_kernel.lsrk with expand_views.lsrk, calls.lsrk,
 expanded.lsrk and document.lsrk from DEST. Before cs_expanded_begin,
 run cs_prepare_derives with the normalized lease, entry and link
 arenas, an empty edit Arena[CsDerived], the six writable pools and
@@ -728,19 +737,31 @@ cs_expand_prepared_tables after the cs_expand_checked_tables
 arguments. Each inlined use adds its derive thunks after its argument
 thunks. A failed component contributes a diagnostic at each expanded
 use and substitutes absent values. Retained or unreachable uses
-produce no derive errors. The simpler entry without a plan returns
-4 on an inlined use that needs derive resolution.
+produce no derive errors. The checked regions and tables entries
+use 1024 temporary u32 words to prepare calls and derives. For
+larger graphs use explicit plans and cs_expand_local_tables.
 
-### Preparing child action calls
+### File and retained action calls
 
-Use the same action-vendor.py output as for derives. Call
-cs_prepare_local_actions from derive.lsrk before cs_expanded_begin.
+Use cs_expand_file_actions from expand_views.lsrk before cs_expanded_begin.
+It resolves local calls in declaration order, including the root and
+unused components. Each component with actions gets one plan row.
+The older cs_prepare_local_actions in derive.lsrk prepares only the
+children for callers resolving the root separately.
 Use the same argument order as cs_prepare_derives with an empty
 Arena[CsLocalActions] for the plan. Each row has five u32 fields
 in order, generation, revision, component, actions and errors. The
 last two are edge ranges into the same normalized lease. Keep both
 plans with the original file. Neither operation changes authored
 component IDs.
+
+For the retained-component pass in analyze/rereads.rs, call
+cs_retained_actions(lease, edit entries, edit plan, component, cells,
+ranges, kinds, edges) with the authored Component ID. It returns an
+edge range of type 49 actions, or 4294967295 for a stale or missing
+plan. Use the original component for derives and state. No inlining
+of the retained view is needed. The plan includes nested branches,
+local calls and their parameter lets. Each action retains its spans.
 
 Call cs_expand_local_tables from expand_views.lsrk with the
 cs_expand_prepared_tables arguments followed by the local action
@@ -775,23 +796,21 @@ the two surviving trees or scratch. Status 3 rejects invalid handles
 or inconsistent action owner tables. Discard the draft on
 failure. Failed replies have generation zero and absent root IDs.
 
-### Direct local action calls and hygiene
+### Single-root action expansion
 
-Use cs_expand_actions from shared/expand_views.lsrk on a sealed
-component view before indexing actions. Pass the same lease, entry,
-link and owner arenas and six writable pools. With hygienic false,
-expand direct local commands to Stmt.Call with fresh parameter lets
-and a renamed callee body. With hygienic true also rename caller
-parameters, let bindings and their reads. Choose the mode once on
-the original view. The operation retains the authored action IDs
-and publishes the updated root and matching action owners together.
-Use cs_call_host from shared/calls.lsrk to test a text range against
-the host commands reserved from local expansion.
+Call cs_expand_actions in expand_views.lsrk on the sealed view with
+its lease, entry, link and owner arenas, six writable pools and a
+hygienic flag. Nested calls and branches use the same pass as
+cs_expand_action_roots. The flag selects the checked or hygienic
+component. The active root and its owners change together. Use
+cs_call_host in calls.lsrk for the reserved host commands.
 
 Status 0 commits, 2 requires more storage and 3 rejects invalid
-input. Status 4 covers branched actions, nested local calls, cycles,
-mismatched arity and previously expanded calls. For nested calls and
-branch binders use cs_expand_action_roots above.
+input. Status 4 means new action diagnostics require the error
+arena of cs_expand_action_roots. Existing view diagnostics remain
+available. The single-root entry uses 1024 temporary u32 words.
+For larger graphs call cs_expand_retained_actions in action_roots.lsrk
+with independent editable u32 scratch immediately before the flag.
 
 ### Expansion rows and collection writes
 

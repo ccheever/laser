@@ -1,3 +1,10 @@
+// Substitution rewrites references to spans, never their coordinates.
+// Every site already belongs to the immutable prefix of this lease.
+// Keep its original handle in both the working and published graphs.
+fn cs_su_shallow(id: u32, edit x: CsSu, edit r: Slice[u32], edit c: Slice[u64]) -> u32:
+  if r[4*id]==2: return id
+  return cs_ac_copy(id:, edit x:, edit r:, edit c:)
+
 // The substitute group works on a private suffix. Its ordinary resolve
 // pass replaces changed actions, then hygiene edits a separate deep copy.
 fn cs_ac_list(list: u32, deep: bool, edit x: CsSu, edit r: Slice[u32], edit c: Slice[u64], edit g: Slice[u32], edit h: Slice[u8], edit e: Slice[u32]) -> u32:
@@ -16,6 +23,7 @@ fn cs_ac_list(list: u32, deep: bool, edit x: CsSu, edit r: Slice[u32], edit c: S
 // of its children. Reverse that order and rebase every document edge.
 // Scalar bits, borrowed text ranges and inline number lists stay intact.
 fn cs_ac_rebase(id, base, total: u32) -> u32:
+  if id<base: return id
   return base+(total-1-id)
 
 fn cs_ac_links(list, base, total: u32, g: Slice[u32], edit e: Slice[u32]) -> unit:
@@ -92,6 +100,7 @@ fn cs_ac_pass(dual: bool, edit p: Slice[u32], edit r: Slice[u32], edit c: Slice[
     supplied.errors=cx.errors
     if not cs_su_resolve(actions:, edit cx: supplied, edit x:, edit r:, edit c:, edit g:, edit h:, edit e:, edit b:, edit w:): return false
     cx.errors=supplied.errors
+    if supplied.changed: cx.changed=true
   let errors=cs_su_finish(head: cx.errors, edit x:, r:, c:, edit g:, edit h:, edit e:)
   if errors==CS_NONE: return false
   var renamed=CS_NONE
@@ -100,10 +109,14 @@ fn cs_ac_pass(dual: bool, edit p: Slice[u32], edit r: Slice[u32], edit c: Slice[
     if renamed==CS_NONE: return false
     x.fresh=0
     if not cs_su_hygiene(actions: renamed, edit x:, edit r:, edit c:, edit g:, edit h:, edit e:, edit b:, edit w:): return false
+  // A file plan may have resolved every call before lifting. Keep
+  // its backward edges and only copy the hygienic forest in that case.
+  let reuse=dual and not cx.changed
+  if reuse: p[7]=original
   let mark=x.rows
   let lists=x.ranges
   for i in 0..<3:
-    if i==1 and not dual: continue
+    if (i==1 and not dual) or (i==0 and reuse): continue
     var src=actions
     if i==1: src=renamed
     if i==2: src=errors
@@ -114,7 +127,7 @@ fn cs_ac_pass(dual: bool, edit p: Slice[u32], edit r: Slice[u32], edit c: Slice[
   for i in p[2]..<lists:
     if h[i]==1: g[2*i+1]=g[2*i]
   for i in 0..<3:
-    if i==1 and not dual: continue
+    if (i==1 and not dual) or (i==0 and reuse): continue
     cs_ac_links(list: p[7+i], base: p[0], total: x.rows, g:, edit e:)
   if not cs_ac_compact(mark:, base: p[0], payload: p[1], edit x:, edit r:, edit c:, g:, edit e:): return false
   for i in 0..<2:
