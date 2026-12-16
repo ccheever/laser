@@ -198,3 +198,30 @@ tests on each backend, 60 vectors, 1,000,000 generated warning pairs,
 controls. Both suites had 1,792 passes, 84 failures, one ignored and
 the same stack abort. Each dependent passed 19 and profile_duo passed.
 The notes counts were 33,790,350 and 34,394,184 respectively.
+
+## Property batch on 3214567e
+
+Each file contributes its launch rows once. K stores validated steps
+in an arena, finds each leading run, compares selectors and methods
+and publishes file-relative indices with an offset for each test.
+The ABI carries tag and byte boundaries. Foreign Step payloads stay
+with the syntax tree. The caller materializes only returned indices.
+The failed canonicalization reply stays intact. K validates and
+accepts the original path before requesting a read.
+
+The first sweep missed five cases. A full fallback history, a forced
+arena refusal, direct malformed method tests and an empty prop name
+now reject all 40 faults. The full run recorded 87 tests per backend,
+60 vectors, one million launch files and root diagnostics alongside
+the warning generator, 394/400 mutations, 36 return probes and 39
+original-body probes. The stock run had 1,791 passes and 85 failures.
+The adapted run had 1,792 passes and 84 failures. Both ignored one,
+aborted in it, passed profile_duo and passed the 19 dependent cases.
+The strict comparison failed with
+
+    AssertionError: ([], ['regressions::retry_rolls_back_an_interrupted_install_even_if_the_new_writer_is_refused'])
+
+The stock preflight rollback assertion at regressions.rs:894 read
+uncommitted after retry. The same test passed on the adapter and
+both earlier runs. The notes fixture measured 33,850,082 instructions
+on stock and 33,914,322 on the adapter, both over 33,762,858.

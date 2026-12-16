@@ -19,6 +19,7 @@ def stage():
         assert f.read_bytes()==(latest/f.name).read_bytes(), f
         print(f.name, latest.name)
         shutil.copy(f, work)
+    shutil.copy(root/'step.lsrk',work)
     shutil.copy(lower/'types.lsrk', work)
     source = 'from "types.lsrk" import ClDiagnostic\n'
     for name in ['bytes','error','warning_rank']:

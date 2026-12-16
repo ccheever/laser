@@ -57,7 +57,7 @@ def sweep(module, replay, dependencies):
 def audit(vectors,only=()):
     from replay import tests
     blocks=tests(vectors)
-    deps={'profiles':['text'],'display':['text','cursor','number','fields'],'bake':['text'],'shape':['text'],'compile':['shared','diagnostics','lower','types','text','cursor','radix','fields'],'unresolved':['fields','cursor','text'],'properties':['cursor','text','fields','radix','number','launch'],'warnings':['types','cursor','text','fields','radix','lower']}
+    deps={'profiles':['text'],'display':['text','cursor','number','fields'],'bake':['text'],'shape':['text'],'compile':['shared','diagnostics','lower','types','text','cursor','radix','fields'],'unresolved':['fields','cursor','text'],'properties':['step','cursor','text','fields','radix','number','launch'],'warnings':['types','cursor','text','fields','radix','lower']}
     with (root/'mutation-survivors.tsv').open() as ledger:
         key=lambda row: tuple(row[k] for k in ('file','line','was','became'))
         allowed={key(r) for r in csv.DictReader(ledger,delimiter='\t') if r['reason']}

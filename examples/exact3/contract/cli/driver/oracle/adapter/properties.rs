@@ -95,12 +95,7 @@ fn dispatch(
             1 => return Err(errors),
             _ => panic!("unexpected property request {op}"),
         };
-        let mut reply = [1, 1, (log.len() / 5) as u32, op, u32::from(result.is_err())];
-        if op == 40 && result.is_err() && entry(1, 1, &reply).unwrap() == 49 {
-            // The original path is the accepted fallback.
-            reply[4] = 0;
-        }
-        log.extend(reply);
+        log.extend([1, 1, (log.len() / 5) as u32, op, u32::from(result.is_err())]);
         if let Err(e) = result {
             errors = e
         }
@@ -141,26 +136,57 @@ pub fn check_suggestions_path(
 pub fn tests(src: &str) -> Result<Vec<TestDecl>, CompileError> {
     let mut file = contract_syntax::parse(src)?;
     contract_lower::check_collection_port(&file)?;
-    for test in &mut file.tests {
-        let mut rows = vec![];
-        let mut text = vec![];
-        let items: Vec<_> = file.launch.iter().chain(&test.steps).collect();
-        for step in &items {
+    let mut rows = Vec::new();
+    let mut text = Vec::new();
+    let mut ends = Vec::new();
+    for step in &file.launch {
+        steps::push(step, &mut text, &mut rows);
+    }
+    for test in &file.tests {
+        for step in &test.steps {
             steps::push(step, &mut text, &mut rows);
         }
-        let mut order = vec![0; items.len()];
-        let count = k::cli_tests(
+        ends.push((rows.len() / 4).try_into().unwrap());
+    }
+    let launch = file.launch.len();
+    let mut offsets = vec![0; ends.len()];
+    let mut order = vec![0; rows.len() / 4];
+    let used = loop {
+        let n = k::cli_tests_batch(
             &text,
             &rows,
-            file.launch.len().try_into().unwrap(),
+            launch.try_into().unwrap(),
+            &ends,
+            &mut offsets,
             &mut order,
         )
         .unwrap();
-        test.steps = order[..usize::try_from(count).unwrap()]
+        if n != -1 {
+            break usize::try_from(n).unwrap();
+        }
+        let next = order.len().saturating_mul(2).min(u32::MAX as usize);
+        assert!(next > order.len());
+        order.resize(next, 0);
+    };
+    let mut first = 0;
+    let mut base = launch;
+    for (test, end) in file.tests.iter_mut().zip(offsets) {
+        let after = base + test.steps.len();
+        test.steps = order[first..end as usize]
             .iter()
-            .map(|i| items[*i as usize].clone())
+            .map(|&key| {
+                let i = key as usize;
+                if i < launch {
+                    file.launch[i].clone()
+                } else {
+                    test.steps[i - base].clone()
+                }
+            })
             .collect();
+        first = end as usize;
+        base = after;
     }
+    assert_eq!(used, first);
     Ok(file.tests)
 }
 /// Select the standalone root.

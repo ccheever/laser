@@ -27,7 +27,7 @@ pub fn test_cli_driver_program_stages() -> bool:
 		log[at+3]=op
 		log[at+4]=1
 		var expected: u32=1
-		if i==0: expected=49
+		if i==0: expected=41
 		if i>=3: expected=48
 		if cli_load_program(session: 1, generation: 3, history: log.as_slice().take(at+5))!=expected: return false
 		log[at+4]=0
@@ -80,3 +80,62 @@ pub fn test_cli_driver_malformed_root() -> bool:
 	ends[1]=1
 	if cli_root_props(name: b"x", names: b"", ends: ends.as_slice(), edit dst: dst.as_mut_slice())!=-2: return false
 	return cli_root_props(name: b"x", names: b"\xff", ends: ends.as_slice(), edit dst: dst.as_mut_slice())==-2
+
+pub fn test_cli_driver_fallback() -> bool:
+	facets no_gc, fuel
+	var log: FixedArray[u32,31]=fixed_new()
+	log[3]=40
+	log[4]=1
+	log[7]=1
+	log[8]=41
+	if cli_load_program(session: 0, generation: 0, history: log.as_slice().take(10))!=42: return false
+	if cli_load_program(session: 0, generation: 0, history: log.as_slice().take(6))!=6: return false
+	if cli_load_program(session: 0, generation: 0, history: log.as_slice())!=6: return false
+	if cli_load_program(session: 1, generation: 0, history: log.as_slice().take(5))!=6: return false
+	log[9]=1
+	if cli_load_program(session: 0, generation: 0, history: log.as_slice().take(10))!=1: return false
+	log[4]=5
+	return cli_load_program(session: 0, generation: 0, history: log.as_slice().take(5))==5
+
+pub fn test_cli_driver_launch_batch() -> bool:
+	facets no_gc, fuel
+	var rows: FixedArray[u32,20]=fixed_new()
+	var ends: FixedArray[u32,3]=fixed_new()
+	var offsets: FixedArray[u32,3]=fixed_new()
+	var order: FixedArray[u32,7]=fixed_new()
+	rows[0]=3
+	rows[4]=2
+	rows[8]=3
+	rows[16]=2
+	ends[0]=3
+	ends[1]=5
+	ends[2]=5
+	if cli_tests_batch(text: b"", rows: rows.as_slice(), launch: 2, ends: ends.as_slice(), edit offsets: offsets.as_mut_slice().take_mut(2), edit order: order.as_mut_slice())!=-1: return false
+	if cli_tests_batch(text: b"", rows: rows.as_slice(), launch: 2, ends: ends.as_slice(), edit offsets: offsets.as_mut_slice(), edit order: order.as_mut_slice().take_mut(6))!=-1: return false
+	if cli_tests_batch(text: b"", rows: rows.as_slice(), launch: 2, ends: ends.as_slice().take(2), edit offsets: offsets.as_mut_slice(), edit order: order.as_mut_slice())!=6: return false
+	if offsets[0]!=2 or offsets[1]!=6: return false
+	if order[0]!=1 or order[1]!=2 or order[2]!=0 or order[3]!=1 or order[4]!=3 or order[5]!=4: return false
+	ends[2]=4
+	if cli_tests_batch(text: b"", rows: rows.as_slice(), launch: 2, ends: ends.as_slice(), edit offsets: offsets.as_mut_slice(), edit order: order.as_mut_slice())!=-2: return false
+	ends[2]=6
+	if cli_tests_batch(text: b"", rows: rows.as_slice(), launch: 2, ends: ends.as_slice(), edit offsets: offsets.as_mut_slice(), edit order: order.as_mut_slice())!=-2: return false
+	return cli_tests_batch(text: b"", rows: rows.as_slice(), launch: 2, ends: ends.as_slice().take(1), edit offsets: offsets.as_mut_slice(), edit order: order.as_mut_slice())==-2
+
+pub fn test_cli_driver_decode_boundaries() -> bool:
+	facets no_gc, fuel
+	var log: FixedArray[u32,30]=fixed_new()
+	for i in 0..<6:
+		log[5*i+2]=i
+		log[5*i+3]=40+i
+	log[4]=1
+	log[28]=46
+	if cli_check_properties_path(session: 0, generation: 0, history: log.as_slice())!=0: return false
+	var row: FixedArray[u32,4]=fixed_new()
+	var tiny: Arena[CliDriverStep]=arena_new(1)
+	if cli_driver_steps(text: b"", rows: row.as_slice(), edit steps: tiny): return false
+	var steps: Arena[CliDriverStep]=arena_new(0)
+	row[3]=1
+	if cli_driver_steps(text: b"", rows: row.as_slice(), edit steps:): return false
+	if cli_driver_steps(text: b"\xff", rows: row.as_slice(), edit steps:): return false
+	var dst: FixedArray[u8,512]=fixed_new()
+	return cli_root_props(name: b"A", names: b"", ends: row.as_slice().take(1), edit dst: dst.as_mut_slice())>0

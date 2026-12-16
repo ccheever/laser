@@ -1,0 +1,6 @@
+// Loan on a parsed step. Other fields stay pinned in the syntax file.
+pub record CliDriverStep:
+	tag: u32
+	start: u32
+	end: u32
+	method: u32

@@ -132,4 +132,3 @@ pub fn cli_driver_warning_order(text: Slice[u8], ends: Slice[u32], edit order: S
 	for j in 0..<rows.len:
 		order[j]=rows.at(j).row.span
 	return as_i64(rows.len)
-
