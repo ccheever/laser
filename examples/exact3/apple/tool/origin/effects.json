@@ -1,0 +1,42 @@
+{
+  "commands": [
+    "cargo rustc --offline --locked -p exact-apple-tool --lib --profile test --message-format=json -- --cfg origin_fixture_stock",
+    "cargo rustc --offline --locked -p exact-apple-tool --lib --profile test --message-format=json -- --cfg origin_fixture_linked"
+  ],
+  "filter": "harvest_origin_vectors --test-threads=1",
+  "rows": 342,
+  "archive": 36,
+  "calls": {
+    "at_origin_unsupported": 20,
+    "at_origin_lacking": 120,
+    "at_origin_select_in": 35,
+    "at_origin_record": 105,
+    "at_origin_account_message": 54,
+    "at_origin_compile": 3,
+    "at_admit_ios_collection": 1,
+    "at_origin_range": 11,
+    "at_origin_select": 15,
+    "at_selection_wire_origin": 158,
+    "at_origin_publish": 4,
+    "at_origin_transport": 4,
+    "at_origin_auth_link": 4,
+    "at_origin_view_prefix": 4,
+    "at_origin_link": 6,
+    "at_origin_start_arg": 4,
+    "at_origin_assets": 106,
+    "at_selection_wire_origin_registry": 231,
+    "at_origin_startup": 80,
+    "at_origin_entitle": 11,
+    "at_origin_entitlement": 22,
+    "at_origin_build": 11,
+    "at_origin_product_error": 32,
+    "at_origin_product_archive": 3,
+    "at_origin_directory": 118,
+    "at_origin_message": 16,
+    "at_build_target_origin_archive": 287,
+    "at_origin_suffix": 70,
+    "at_origin_command": 103,
+    "at_origin_appkit": 64
+  },
+  "fixture": "external Cargo completion only"
+}

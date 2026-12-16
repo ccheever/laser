@@ -97,6 +97,14 @@ def main():
     ev['rung1']=proof(run([laser,'build','group.lsrk','--release','--lean','--static-lib','liborigin.a','--emit-abi','abi'],settings=native))
     if 'build' in sys.argv: return
     ev.update(rust_pin=env['EXACT3_PIN'],rustc=run(['rustc','--version']).strip())
+    if "record-bench" in sys.argv:
+        from measure import measure
+        trial='reserved' in sys.argv
+        if trial:
+            from stress import reference
+            reference(tree,work)
+        measure(run,tree,work,trial)
+        return
     if 'bench' in sys.argv:
         source = (Path(env['RUST_TREE'])/'apple/tool/src/build/account_origin.rs').read_text()
         start=source.index('pub(super) fn transport')
@@ -115,8 +123,12 @@ def main():
     cases=replay(rows,src)+state
     tests=src+cases
     (work/'cases.lsrk').write_text(tests)
-    report=run([laser,'test','cases.lsrk','--native-timeout-ms','3600000'],settings=native)
-    ev['three_arm_passed']=int(re.search(r'(\d+)/\d+ passed',report)[1])
+    report=run([laser,'test','cases.lsrk','--json','--native-timeout-ms','3600000'],settings=native)
+    result=json.loads(report)
+    assert result['ok'] and not result['failed'] and not result['entry_errors']
+    assert len(result['entries'])==1 and result['entries'][0]['status']=='complete'
+    assert all(case['status']=='passed' for case in result['entries'][0]['tests'])
+    ev['three_arm_passed']=result['passed']
     if "quick" in sys.argv: return
     assert ev['three_arm_passed']==len(rows)+state.count('pub fn test_origin_')
     ev['rung2']=dict(rows=len(rows),operations=Counter(r[0] for r in rows))
@@ -128,7 +140,29 @@ def main():
     ev['rung3']['suites']=graph['suites']
     ev['rung3']['join']=graph['order']
     ev['rung3']['lean']=proof(graph['lean'])
-    from broad import broad
-    ev['rung3']['broad']=broad(root,env,work,tree)
+    from effects import effects
+    from bypass import check
+    from broad import broad,verify
+    ev['linked_fixtures']=effects(root,work,tree,env)
+    ev['rung3']['bypasses']=check(root,work,tree,env)
+    if 'split' in sys.argv:
+        # A second worker can run the two lengthy suites ahead of this
+        # step. Its raw logs and traces are required by the final check.
+        (work/'focused.json').write_text(json.dumps(ev,indent=2)+'\n')
+        return
+    finish(ev,broad(root,env,work,tree))
+
+def finish(ev,suites):
+    from broad import verify
+    ev['checks']=suites
     Path('evidence.json').write_text(json.dumps(ev,indent=2)+'\n')
-if __name__=='__main__': main()
+    verify(suites,work)
+    if any(s['exit'] for s in suites):
+        sys.exit('Broad test failures retained in evidence.json. No rung 3 claim.')
+
+
+if __name__=='__main__':
+    if sys.argv[1:]==['collect']:
+        finish(json.loads((work/'focused.json').read_text()),json.loads(Path('broad.json').read_text()))
+    else:
+        main()

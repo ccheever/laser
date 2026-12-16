@@ -1,7 +1,12 @@
 #!/usr/bin/env bash
 set -eu
 cd "$(dirname "$0")"
-if [[ -n ${LANE_ROOT:-} ]]; then source "$LANE_ROOT/lane-env.sh"; fi
+if [[ -n ${LANE_ROOT:-} ]]; then
+    # A lead invocation can supply a per-copy Cargo root.
+    target=${CARGO_TARGET_DIR:-}
+    source "$LANE_ROOT/lane-env.sh"
+    if [[ -n $target ]]; then export CARGO_TARGET_DIR="$target"; fi
+fi
 if [[ ${1:-} != build ]]; then export RUST_TREE="${RUST_TREE:-${LANE_ROOT:?}/rust}"; fi
 export ORIGIN_WORK="${AT_WORK:-${CARGO_TARGET_DIR:?}/at_controls}/origin"
 mkdir -p "$ORIGIN_WORK"

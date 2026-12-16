@@ -1,0 +1,25 @@
+#[test]
+fn harvest_origin_vectors_archive(){
+    use std::os::unix::ffi::OsStrExt;
+    let source=root().join("contract/tests/fixtures/account/app.contract");
+    let compiled=contract::compile_path_collection_mapped(&source).unwrap();
+    let record=PathBuf::from(std::env::var_os("ORIGIN_RECIPE").unwrap());
+    let dir=record.parent().unwrap().join("out");
+    let mut rows=Vec::new();
+    for i in 0..36 {
+        let target=match i{32=>"missing",33=>"error",_=>"aarch64-apple-darwin"};
+        let mut output=dir.clone();
+        if i==35 {output.push(std::ffi::OsStr::from_bytes(b"\xff"))}
+        let envelope=if i==34 {&[][..]} else {&compiled.envelope[..]};
+        if record.exists(){fs::remove_file(&record).unwrap()}
+        let value=build_target_origin_archive_with_options(&output,target,(i&1!=0).then_some("13.0"),
+            envelope,i&2!=0,if i&1==0 {"rust"}else{"rust-vectors-admission"},i&4!=0,i&8!=0,i&16!=0,i&4!=0)
+            .map_err(|e|e.to_string());
+        assert_eq!(value.is_ok(),i<32,"case {i} {value:?}");
+        assert_eq!(record.exists(),i<34);
+        let observed=fs::read_to_string(&record).ok();
+        rows.push(serde_json::json!([observed,value]));
+    }
+    let out=PathBuf::from(std::env::var_os("ORIGIN_VECTORS").unwrap());
+    fs::write(out.with_extension("archive"),serde_json::to_vec(&rows).unwrap()).unwrap();
+}
