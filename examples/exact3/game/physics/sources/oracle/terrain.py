@@ -153,7 +153,7 @@ fn invalid(rows:&[Invalid],k:ManifoldKey)->bool {
     body(f,'fn reopened(','''let n=required.len();
         required.resize(n+frontier.len()-before,0);
         ps::ps_reopen(frontier,before.try_into().unwrap(),&mut required[n..]).unwrap();''')
-    replace(f,'k.low_subshape < u32::MAX - 1 && v.holds(k)','ps::ps_retire(k.low_subshape,invalid(std::slice::from_ref(v),k)).unwrap()')
+    replace(f,'k.low_subshape < u32::MAX - 1 && v.holds(k)','ps::ps_retire(k.low_subshape,invalid(std::slice::from_ref(&v),k)).unwrap()')
     f='candidates.rs'
     replace(f,'bases: Vec<Proxy>,','''bases:Vec<Proxy>,roots:Vec<(u32,usize)>,root_ids:Vec<u32>,owners:Vec<u64>,pair_words:Vec<u64>,''')
     replace(f,'regions: Vec<Region>,','regions: Vec<Region>, slots:Vec<u32>,')
