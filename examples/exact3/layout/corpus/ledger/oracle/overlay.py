@@ -28,6 +28,7 @@ def install(src,original):
     s=s[:s.index('            summary.shapes.push')]+s[s.index('            if set == Set::HeldOut && recoverable'):]
     s=s.replace('summary.count(seed, family, RECOVERABLE, &document);','summary.push(&document,&digest,None);')
     s=s.replace('summary.add(seed, family, &outcome, &document);','summary.push(&document,&digest,Some(&outcome));')
+    s=s[:s.index('pub fn verify()')]+read('publication')+'\n'+s[s.index('#[cfg(test)]\nmod tests'):]
     (src/'ledger.rs').write_text(bridge['replace_methods'](s))
     s=(original/'shape.rs').read_text()
     (src/'shape.rs').write_text(replace(s,'key','crate::lc_ledger::shape(document,2,Some(d))'))

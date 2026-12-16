@@ -118,3 +118,16 @@ The browser test was invoked explicitly and stopped at the pinned WPT
 font prerequisite. A stock run and a run with the command and outcome
 overlay shared one paragraph-edge failure. Neither result verifies a
 live browser. The parity package only reaches the lead's box-page code.
+
+## File requests
+
+After all replays K requests the directory open and lock, then every
+floor read and comparison. No temporary file request precedes the last
+floor check. The shared write controller preserves the first error if
+cleanup also fails. The borrowed output state rejects stale sequence
+numbers. Verification has a separate path that continues across corpora.
+Rust still performs filesystem operations and holds handles and error
+strings. The injected I/O traces are private K tests. The generated
+grammar check matched the Rust parser and cluster validator on one
+million calls each, including refusals. The single-X, one-box, masked
+verdict and mixed-count probes address gaps found by kmutate.

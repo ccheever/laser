@@ -63,6 +63,8 @@ def extra():
     return stats
 
 faults={
+    'refresh':('if r.expected!=0:', 'if r.expected==0:'),
+    'verify':('op==4 and not failed', 'op==4 and failed'),
     'dimension':('d[0]>65535','d[0]>65536'),
     'entity':('prefix: b"&gt;"','prefix: b"&zz;"'),
     'nesting':('b"expected closing span"', 'b"expected closing div"'),

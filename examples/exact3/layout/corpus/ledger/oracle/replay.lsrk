@@ -263,3 +263,43 @@ pub fn test_lc_summary_missing() -> bool:
 	r[0]=1
 	if not lc_ledger_count(start: 6000, rows: r.as_slice(), data: b"", edit counts: counts.as_mut_slice(), edit reasons: reasons.as_mut_slice(), edit used:, edit missing:): return false
 	return missing==0 and counts[205]==1
+
+fn lc_ledger_trace(actions: Slice[u8], count, failure, expected: u32) -> bool:
+	facets fuel
+	var state: FixedArray[u32, 6]=fixed_new()
+	for i in 0..<actions.len:
+		var code: u32=0
+		if i==failure: code=42
+		if state[1]==12: code=71
+		let op=lc_ledger_refresh(edit state: state.as_mut_slice(), count:, sequence: i, error: code)
+		if op!=as_i32(actions[i])-48: return false
+		if lc_ledger_refresh(edit state: state.as_mut_slice(), count:, sequence: i, error: 0)!= -2: return false
+	return state[5]==expected and state[1]==9
+
+pub fn test_lc_refresh() -> bool:
+	facets fuel
+	// ':' writes, ';' renames, '<' removes the temporary, '>' locks.
+	if not lc_ledger_trace(actions: b"8>9", count: 0, failure: 99, expected: 0): return false
+	if not lc_ledger_trace(actions: b"118>23232323:;:;:;:;9", count: 2, failure: 99, expected: 0): return false
+	if not lc_ledger_trace(actions: b"18>23239", count: 1, failure: 7, expected: 42): return false
+	if not lc_ledger_trace(actions: b"18>2323:<9", count: 1, failure: 8, expected: 42): return false
+	if not lc_ledger_trace(actions: b"18>2323:;<9", count: 1, failure: 9, expected: 42): return false
+	return lc_ledger_trace(actions: b"18>9", count: 1, failure: 3, expected: 42)
+
+pub fn test_lc_verify() -> bool:
+	facets fuel
+	var state: FixedArray[u32, 6]=fixed_new()
+	let actions=b"123456723412342341111111111119"
+	for i in 0..<actions.len:
+		let failed=i==3 or i==14 or i>=18
+		let op=lc_ledger_verify(edit state: state.as_mut_slice(), sequence: i, failed:)
+		if op!=as_i32(actions[i])-48: return false
+	return state[4]==1 and state[2]==14
+
+pub fn test_lc_reduce_single_x() -> bool:
+	facets fuel
+	var output: FixedArray[u32, 6]=fixed_new()
+	var empty: FixedArray[u32, 1]=fixed_new()
+	let v=empty.as_slice().take(0)
+	let n=lc_reduce_edits(children: v, simpler: v, target: 0, text: b"X", edit edits: output.as_mut_slice())
+	return n==6 and output[0]==6 and output[3]==7

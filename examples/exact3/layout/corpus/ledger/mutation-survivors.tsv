@@ -1,0 +1,3 @@
+file	line	change	reason
+floor.lsrk	49	begin<0 to begin<=0	Both headers are nonempty. lcl_begin returns -1 or a nonnegative position plus a positive length. Zero cannot occur.
+reduce.lsrk	32	at==0xffffffff to false	The failed emit already returned the sentinel. Every later emit refuses it without a store. The final check still returns -1 for that unpublished draft.

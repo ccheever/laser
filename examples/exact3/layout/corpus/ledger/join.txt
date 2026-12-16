@@ -13,3 +13,4 @@ outcome.lsrk
 summary.lsrk
 binding.lsrk
 html.lsrk
+publication.lsrk
