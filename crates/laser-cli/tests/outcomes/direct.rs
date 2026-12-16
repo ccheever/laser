@@ -1,0 +1,363 @@
+//! @ref LLP 0046#decision-rule — every control has a negative witness.
+use super::{LASER, Trial};
+use laser_syntax::compact::{self, Layout};
+
+const BITS: &str = include_str!("../../../../examples/direct/bits.lsrk");
+const DECODE: &str = include_str!("../../../../examples/ibex3/bytecode/decode.lsrk");
+
+#[test]
+fn formatting_preserves_requested_layout_words_and_operands() {
+    for src in [BITS, DECODE] {
+        let before = compact::lower_with_asm(src).unwrap();
+        for layout in [Layout::Compact, Layout::Readable, Layout::Spaces] {
+            let pretty = compact::format(src, layout).unwrap();
+            assert_eq!(compact::lower_with_asm(&pretty).unwrap(), before);
+        }
+    }
+}
+
+#[test]
+fn physical_layout_is_checked_after_resolution_and_in_bindings() {
+    let t = Trial::new("record-layout");
+    let src = "record Row size 16 align 8:\n  a:u8 at 0\n  b:u64 at 8\n@export_abi\npub fn row(x:u64) -> Row:\n  return Row(a:0,b:x)\n";
+    let command = ["build", "layout.lsrk", "--release", "--emit-abi", "."];
+    t.write("layout.lsrk", src);
+    t.run(LASER, &command, true);
+    let read = |ext: &str| std::fs::read_to_string(t.0.join(format!("layout.{ext}"))).unwrap();
+    for ext in ["h", "c"] {
+        let s = read(ext);
+        for needle in [
+            "sizeof(Row) == 16",
+            "_Alignof(Row) == 8",
+            "offsetof(Row, b) == 8",
+        ] {
+            assert!(s.contains(needle), "{ext} lacks {needle}");
+        }
+    }
+    t.write(
+        "consume.c",
+        "#include \"layout.h\"\nint main(void) { Row rows[2] = {0}; return sizeof(rows) != 32; }\n",
+    );
+    t.run("clang", &["-std=c11", "consume.c", "-o", "consume"], true);
+    t.run("./consume", &[], true);
+    t.run(
+        "rustc",
+        &["--crate-type=lib", "--edition=2024", "layout.rs"],
+        true,
+    );
+    let s = read("rs");
+    for needle in [
+        "align_of::<Row>() == 8",
+        "offset_of!(Row, b) == 8",
+        "size_of::<Row>() == 16",
+    ] {
+        assert!(s.contains(needle), "missing {needle}");
+    }
+    for (old, new) in [
+        ("16", "15"),
+        ("align 8", "align 4"),
+        ("at 8", "at 0"),
+        ("at 0", ""),
+        ("u64 at 8", "usize at 8"),
+        ("16", "4294967296"),
+        ("at 0", "at 1"),
+    ] {
+        t.write("layout.lsrk", &src.replace(old, new));
+        t.run(LASER, &["check", "layout.lsrk"], false);
+    }
+}
+
+#[test]
+fn machine_reports_source_evidence_and_refuses_unsupported_effects() {
+    let t = Trial::new("machine-query");
+    let command = ["query", "machine", "bits.lsrk", "population", "--json"];
+    t.write("bits.lsrk", BITS);
+    let report = t.run(LASER, &command, true);
+    for field in [
+        r#""evidence":"source""#,
+        r#""linked":false"#,
+        r#""read_bytes":16"#,
+        r#""write_bytes":0"#,
+        r#""expected_word":"0x3dc00007""#,
+        r#""v7""#,
+    ] {
+        assert!(report.contains(field), "{report}");
+    }
+    t.run(LASER, &["query", "machine", "bits.lsrk", "missing"], false);
+    t.run(
+        LASER,
+        &["query", "machine", "bits.lsrk", "population", "--asm"],
+        false,
+    );
+    for (old, new) in [
+        ("0xdac00c00", "0xdac00c01"),
+        (" 0xd65f03c0", ""),
+        ("rev x0, x0", "rev x0, x9"),
+        ("add x15", "adds x15"),
+        ("mul x14", "mul x18"),
+        ("x0, x5", "x0, sp"),
+        ("rev x0, x0", "rev x0, x0; ret"),
+        ("rev x0, x0", "ret"),
+        ("ldr q7, [x0]", "ldr q7, [x0, #16]"),
+        ("ldr q7, [x0]", "str q7, [x0]"),
+        ("ldr q7, [x0]", "rev x0, x0"),
+        ("cnt v6.16b", "cnt v6.8b"),
+        ("v5.b[0]", "v5.b[1]"),
+        ("v2.b[15]", "v2.b[16]"),
+        ("cnt v6.16b, v7.16b", "cnt v6.16b, v6.16b"),
+        ("read_u64_le(8)", "read_u64_le(7)"),
+        ("read_u64_le(0)", "read_u64_le(8)"),
+        ("b+%c", "b+c"),
+        ("word>>8", "word>>i"),
+        (
+            "facets no_gc, fuel",
+            "facets no_gc, fuel\n  certify no_alloc",
+        ),
+    ] {
+        assert!(BITS.contains(old));
+        t.write("bits.lsrk", &BITS.replace(old, new));
+        let log = t.run(LASER, &command, false);
+        assert!(!log.contains("expected_word"), "{new}: {log}");
+    }
+}
+
+#[test]
+fn named_record_hint_keeps_external_symbol_and_rejects_ignored_requests() {
+    let t = Trial::new("named-inline");
+    t.write("decode.lsrk", DECODE);
+    let command = [
+        "build",
+        "decode.lsrk",
+        "--lean",
+        "--release",
+        "--emit-abi",
+        ".",
+        "--json",
+        "--inline-record",
+    ];
+    let run = |args: &[&str], ok| t.run(LASER, &[command.as_slice(), args].concat(), ok);
+    let s = run(&["decode_inst"], true);
+    assert!(
+        s.contains(r#""trusted_inline_record_hints":["decode_inst"]"#),
+        "{s}"
+    );
+    let generated = std::fs::read_to_string(t.0.join("decode.c")).unwrap();
+    assert_eq!(
+        generated
+            .matches("__attribute__((always_inline)) uint32_t laser_decode_inst(")
+            .count(),
+        2
+    );
+    for args in [
+        &["decode_inst", "--inline-records"][..],
+        &["absent"],
+        &["signed"],
+        &[],
+        &["decode_inst", "--inline-record", "decode_inst"],
+    ] {
+        run(args, false);
+    }
+}
+
+#[test]
+fn blocks_exclude_return_and_account_for_all_early_writes() {
+    let t = Trial::new("block-abi");
+    let src = BITS
+        .replace("arm64 fixed", "arm64 block")
+        .replace(" \"ret\"", "")
+        .replace(" 0xd65f03c0", "");
+    t.write("bits.lsrk", &src);
+    let query = ["query", "machine", "bits.lsrk", "ordered", "--json"];
+    let log = t.run(LASER, &query, true);
+    assert!(log.contains(r#""scope":"block""#) && log.contains(r#""expected_code_bytes":20"#));
+    let (beam, variants) = compact::lower_with_asm(&src).unwrap();
+    let m = laser_ir::elaborate_source("bits", &beam);
+    let code = laser_emit_c::emit_assembly(&m, &variants, "arm64", true, Default::default())
+        .unwrap()
+        .c_source;
+    assert!(code.contains(r#""+&r"(kr5) : : "x6""#));
+    assert!(code.contains(r#""+&r"(kr0) : : "memory", "v5", "v6", "v7""#));
+    assert!(!code.contains("naked, noinline"));
+    for bad in [
+        src.replace("rev x0, x0", "ret"),
+        src.replace("0xdac00c00", "0xdac00c00 0xd65f03c0"),
+        src.replace("rev x0, x0", ""),
+        src.replace("sub x0, x0, x1", "sub x0, x0, x9"),
+    ] {
+        t.write("bits.lsrk", &bad);
+        t.run(LASER, &query, false);
+    }
+}
+
+const SCRATCH: &str = include_str!("../../../../examples/direct/scratch.lsrk");
+
+#[test]
+fn aligned_scratch_rejects_invalid_requests_and_escapes() {
+    let t = Trial::new("scratch-rejections");
+    let check = ["check", "scratch.lsrk"];
+    t.write("scratch.lsrk", SCRATCH);
+    t.run(
+        LASER,
+        &[
+            "query",
+            "layout",
+            "scratch.lsrk",
+            "Work",
+            "--target",
+            "wasm32",
+        ],
+        false,
+    );
+    let error = t.run(
+        LASER,
+        &["check", "scratch.lsrk", "--target", "wasm32"],
+        false,
+    );
+    assert!(error.contains("64-bit native"), "{error}");
+    for (old, new) in [
+        ("align 64", "align 48"),
+        ("align 64", "align 2"),
+        ("at 64", "at 60"),
+        ("at 0", "at 64"),
+        ("size 128", "size 112"),
+        ("fn fresh", "pub fn fresh"),
+        ("fn touch", "pub fn touch"),
+        ("record Work", "pub record Work"),
+        ("u8,48", "u8,4096"),
+        (
+            "var s=fresh()",
+            "var rows:FixedArray[Work,3]=fixed_new()\n  var s=fresh()",
+        ),
+    ] {
+        t.write("scratch.lsrk", &SCRATCH.replace(old, new));
+        t.run(LASER, &check, false);
+    }
+    t.write(
+        "scratch.lsrk",
+        &format!("{SCRATCH}\nrecord Boxed:\n  work:Work\n"),
+    );
+    t.run(LASER, &check, false);
+    t.write(
+        "scratch.lsrk",
+        &format!("{SCRATCH}\nsum Opt:\n  Empty\n  Some(value:Work)\n"),
+    );
+    t.run(LASER, &check, false);
+    for (n, size, ok) in [(4096, 4096, true), (4097, 4160, false)] {
+        t.write("scratch.lsrk",&format!("record Block size {size} align 64:\n  a:FixedArray[u8,{n}] at 0\npub fn sample() -> u32:\n  return 1\n"));
+        let text = t.run(LASER, &check, ok);
+        if !ok {
+            assert!(text.contains("4096"), "{text}");
+        }
+    }
+    let beam = compact::lower(SCRATCH).unwrap();
+    assert!(laser_ir::elaborate_source("open", &beam).has_errors());
+    let (mut m, _) = laser_ir::elaborate_k("scratch", &beam, &[], None);
+    assert!(!m.has_errors(), "{:?}", m.diagnostics);
+    m.validate_record_slots().unwrap();
+    let original = m.records[0].layout_request.take();
+    assert!(m.validate_record_slots().is_err());
+    m.closed_calls = false;
+    assert!(m.validate_record_slots().is_err());
+    m.records[0].layout_request = original;
+    m.closed_calls = true;
+    let id = m.records[0].id;
+    use laser_ir::Ty;
+    for ty in [
+        Ty::Ptr32(id),
+        Ty::RootSlot(id),
+        Ty::ArenaHandle(id),
+        Ty::Pool(id),
+        Ty::Arena(id),
+    ] {
+        let mut altered = m.clone();
+        altered.functions[0].ret_ty = ty;
+        assert!(altered.validate_record_slots().is_err());
+    }
+    m.externs.push(("outside".to_string(), Default::default()));
+    assert!(m.validate_record_slots().is_err());
+    m.externs.clear();
+    m.records[0].align = 32;
+    assert!(m.validate_record_slots().is_err());
+    m.records[0].align = 64;
+    m.records[0].fields[1].offset = 47;
+    assert!(m.validate_record_slots().is_err());
+    m.records[0].fields[1].offset = 48;
+    m.closed_calls = false;
+    assert!(m.validate_record_slots().is_err());
+}
+
+#[test]
+#[cfg(all(
+    target_pointer_width = "64",
+    any(target_arch = "aarch64", target_arch = "x86_64")
+))]
+fn materialized_buffers_have_the_requested_alignment() {
+    #[repr(C, align(64))]
+    struct RustWork {
+        hot: [u8; 48],
+        gap: [u8; 16],
+        next: [u32; 12],
+    }
+    assert_eq!(std::mem::size_of::<RustWork>(), 128);
+    assert_eq!(std::mem::offset_of!(RustWork, next), 64);
+    let t = Trial::new("aligned-stack");
+    for alignment in [16, 32, 64] {
+        let mut src = SCRATCH.replace("align 64", &format!("align {alignment}"));
+        if alignment == 16 {
+            src = src.replace("size 128", "size 112");
+        }
+        t.write("scratch.lsrk", &src);
+        t.run(
+            LASER,
+            &[
+                "build",
+                "scratch.lsrk",
+                "--release",
+                "--emit-abi",
+                ".",
+                "--force-all-checks",
+                "--lean",
+            ],
+            true,
+        );
+        let c = std::fs::read_to_string(t.0.join("scratch.c")).unwrap();
+        for suffix in ["h", "rs"] {
+            let text = std::fs::read_to_string(t.0.join(format!("scratch.{suffix}"))).unwrap();
+            assert!(!text.contains("Work"));
+        }
+        // Capture a materialized K local at the actual edit boundary, through
+        // a separately compiled witness. Do not infer placement from alignof.
+        let marker = "static uint32_t laser_touch(Work * l_0, uint32_t l_1, uint32_t *out_ret) {";
+        assert!(c.contains(marker));
+        t.write("instrument.c",&c.replace(marker,&format!("extern void observe(const void*, const void*);\n{marker}\nobserve(l_0, &l_0->next);")));
+        t.write(
+            "witness.c",
+            r#"#include "scratch.h"
+static int observed;
+void observe(const void *base, const void *second) {
+    observed = (uintptr_t)base % ALIGNMENT == 0 &&
+        (uintptr_t)second - (uintptr_t)base == 64;
+}
+int main(void) {
+    uint32_t result = 0;
+    return laser_sample(0x1234, &result) || result != 0x1200 || !observed;
+}"#,
+        );
+        for level in ["-O0", "-O2"] {
+            t.run(
+                "clang",
+                &[
+                    level,
+                    "-std=c11",
+                    &format!("-DALIGNMENT={alignment}"),
+                    "instrument.c",
+                    "witness.c",
+                    "-o",
+                    "witness",
+                ],
+                true,
+            );
+            t.run("./witness", &[], true);
+        }
+    }
+}

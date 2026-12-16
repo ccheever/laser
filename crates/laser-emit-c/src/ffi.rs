@@ -406,7 +406,7 @@ pub fn emit_c_header_with_prefix(module: &IrModule, symbol_prefix: &str) -> Stri
         assert_bool_layout(&mut h, r);
         if views.contains(&r.id) {
             emit_record_view(&mut h, &pfx_upper, r, edits.contains(&r.id), module);
-        } else if nested.contains(&r.id) || shared_record(module, r) {
+        } else if r.layout_request.is_some() || nested.contains(&r.id) || shared_record(module, r) {
             assert_row_layout(&mut h, r, module);
         }
     }
@@ -552,7 +552,7 @@ pub(crate) fn rust_bindings(
                 r.size
             );
         }
-        if views.contains(&r.id) || nested.contains(&r.id) || results.contains(&r.id) {
+        if r.layout_request.is_some() || views.contains(&r.id) || nested.contains(&r.id) || results.contains(&r.id) {
             let row = &r.name;
             let _ = writeln!(rs, "const _: () = assert!(core::mem::align_of::<{row}>() == {});", r.align);
             for (i, f) in r.fields.iter().enumerate() {
@@ -875,7 +875,14 @@ pub(crate) fn emit_aggregates(
                     shared_guard(out, m, r, &ty_guard);
                     let _ = writeln!(out, "#ifndef {ty_guard}\n#define {ty_guard}");
                 }
+                // @ref LLP 0046.012#revision — raise only the first member's
+                // alignment. All field offsets are checked below.
+                let extended = r.layout_request.is_some() && r.align > 8;
+                if extended {
+                    out.push_str("#if !defined(__clang__) || !defined(__LP64__) || !(defined(__aarch64__) || defined(__x86_64__))\n#error Unsupported scratch alignment target\n#endif\n");
+                }
                 out.push_str("typedef struct {\n");
+                if extended { let _ = write!(out, "    _Alignas({}) ", r.align); }
                 for (i, f) in r.fields.iter().enumerate() {
                     let _ = writeln!(out, "    {} {};", c_ty(f.ty, m), c_field(r, i));
                 }
@@ -911,7 +918,7 @@ pub(crate) fn emit_aggregates(
                 assert_bool_layout(out, r);
                 if views.contains(&id) {
                     emit_record_view(out, pfx_upper, r, edits.contains(&id), m);
-                } else if nested.contains(&id) || shared_record(m, r) {
+                } else if r.layout_request.is_some() || nested.contains(&id) || shared_record(m, r) {
                     assert_row_layout(out, r, m);
                 }
                 out.push('\n');

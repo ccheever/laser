@@ -1,5 +1,5 @@
-//! Typed register-only K alternatives for Clang. The instruction parser
-//! admits neither memory nor implicit inputs. The programmer is responsible
+//! Typed K alternatives for Clang. Fixed leaves have a separate validator
+//! for one immutable input view. The programmer is responsible
 //! for equivalence to the portable body. No proof is transferred to the asm.
 //! @ref LLP 0011.000#6-c11-codegen-portable-simd--runtime-contract — keep the ordinary C ABI.
 use crate::emit::{CEmitter, EmitOptions, EmittedBundle};
@@ -14,6 +14,8 @@ use std::{collections::BTreeMap, fmt::Write as _};
 pub(crate) struct NativeBody {
     pub reference: Option<String>,
     pub body: String,
+    pub prelude: String,
+    pub block: bool,
 }
 
 // Checked arithmetic can trap even inside PureExpr. A register alternative
@@ -206,7 +208,7 @@ fn native(f: &IrFunction, v: &AsmVariant, reference: Option<String>, pfx: &str) 
         body.push_str("    if (_result != _expected) return LASER_TRAP_CONTRACT;\n");
     }
     body.push_str("    *out_ret = _result;\n    return LASER_OK;\n");
-    NativeBody { reference, body }
+    NativeBody { reference, body, prelude: String::new(), block: false }
 }
 
 /// Use only for explicitly selected native builds. Never store these objects
@@ -252,7 +254,11 @@ pub fn emit_assembly(
             .iter()
             .find(|f| f.name == v.function())
             .ok_or("no matching assembly function")?;
-        validate(f, v)?;
+        if let Some(leaf) = v.fixed() {
+            crate::machine::validate(f, v, leaf)?;
+        } else {
+            validate(f, v)?;
+        }
         if v.arch() != arch {
             continue;
         }
@@ -263,8 +269,17 @@ pub fn emit_assembly(
         {
             return Err("reference symbol collision".into());
         }
+        let body = if let Some(leaf) = v.fixed() {
+            let reserved = format!("__k_fixed_{}", f.name);
+            if m.functions.iter().any(|g| g.name == reserved) {
+                return Err("fixed symbol collision".into());
+            }
+            crate::machine::render(f, leaf, reference, &opts.symbol_prefix)
+        } else {
+            native(f, v, reference, &opts.symbol_prefix)
+        };
         if native_bodies
-            .insert(f.name.clone(), native(f, v, reference, &opts.symbol_prefix))
+            .insert(f.name.clone(), body)
             .is_some()
         {
             return Err("duplicate native target".into());

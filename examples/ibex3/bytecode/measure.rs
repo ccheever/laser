@@ -65,8 +65,14 @@ fn pair(action: &str, name: &str, case: &str, mut rust: impl FnMut(), mut laser:
             }
             start.elapsed().as_nanos() / rounds
         };
-        for i in 0..12 {
-            let (r, k) = if (i + process) % 2 == 0 {
+        let mut order = [true, false].repeat(6);
+        let mut seed = process + 37;
+        for i in (1..order.len()).rev() {
+            seed = seed.wrapping_mul(1664525).wrapping_add(1013904223);
+            order.swap(i, seed as usize % (i + 1));
+        }
+        for (i, first) in order.into_iter().enumerate() {
+            let (r, k) = if first {
                 (time(&mut rust), time(&mut laser))
             } else {
                 let k = time(&mut laser);
@@ -164,25 +170,92 @@ pub fn run(action: &str, name: &str, m: &ModuleView<'_>) {
             }
         },
     );
+    for (case, inline) in [("table", true), ("separate", false)] {
+        pair(
+            action,
+            name,
+            case,
+            || {
+                for &code in black_box(codes) {
+                    let b = if inline {
+                        flat::all(code, &mut left)
+                    } else {
+                        flat::run::<false>(code, &mut left)
+                    };
+                    assert_eq!(b.status, 0);
+                    black_box(&left[..b.count as usize]);
+                }
+            },
+            || {
+                for &code in black_box(codes) {
+                    let b = k::decode_all(code, &mut right).unwrap();
+                    assert_eq!(b.status, 0);
+                    black_box(&right[..b.count as usize]);
+                }
+            },
+        );
+    }
+    let exact = codes
+        .iter()
+        .map(|code| ibex_bc::decode_all(code).unwrap().len())
+        .max()
+        .unwrap();
+    let mut l = vec![0u32; exact];
+    let mut r = l.clone();
+    if action == "memory" {
+        println!(
+            "index {name} max_bytes={capacity} max_rows={exact} exact_retained={} reserved_retained={} row_retained={}",
+            r.capacity() * 4,
+            capacity * 4,
+            right.capacity() * size_of::<k::Instruction>()
+        );
+    }
     pair(
         action,
         name,
-        "table",
+        "count",
         || {
             for &code in black_box(codes) {
-                let b = flat::all(code, &mut left);
-                assert_eq!(b.status, 0);
-                black_box(&left[..b.count as usize]);
+                black_box(flat::boundaries::<false>(code, &mut []));
             }
         },
         || {
             for &code in black_box(codes) {
-                let b = k::decode_all(code, &mut right).unwrap();
-                assert_eq!(b.status, 0);
-                black_box(&right[..b.count as usize]);
+                black_box(k::count_insts(code).unwrap());
             }
         },
     );
+    for (case, size) in [("pcs", false), ("sized", true)] {
+        pair(
+            action,
+            name,
+            case,
+            || {
+                for &code in black_box(codes) {
+                    let cap = if size {
+                        flat::boundaries::<false>(code, &mut []).count as usize
+                    } else {
+                        exact
+                    };
+                    let b = flat::boundaries::<true>(code, &mut l[..cap]);
+                    assert_eq!(b.status, 0);
+                    black_box(&l[..b.count as usize]);
+                }
+            },
+            || {
+                for &code in black_box(codes) {
+                    let cap = if size {
+                        k::count_insts(code).unwrap().count as usize
+                    } else {
+                        exact
+                    };
+                    let b = k::decode_pcs(code, &mut r[..cap]).unwrap();
+                    assert_eq!(b.status, 0);
+                    black_box(&r[..b.count as usize]);
+                }
+            },
+        );
+    }
     // Repeat the same typed Rust walker on both sides for timing noise.
     let control = || {
         for &code in black_box(codes) {

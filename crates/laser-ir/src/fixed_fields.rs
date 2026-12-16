@@ -6,6 +6,37 @@ use crate::types::*;
 use laser_syntax::{CallArg, Span};
 
 impl RecordDef {
+    // @ref LLP 0046.012#revision — carry the full request independently
+    // of the solved values, including during artifact revalidation.
+    pub(crate) fn scratch_alignment(&self, natural: u32) -> u32 {
+        match self.layout_request.as_deref() {
+            Some([_, a @ (16 | 32 | 64), ..]) if self.has_fixed_field() => natural.max(*a),
+            _ => natural,
+        }
+    }
+
+    pub(crate) fn matches_layout_request(&self) -> bool {
+        let Some(req) = &self.layout_request else { return true };
+        let expected = [self.size, self.align].into_iter().chain(self.fields.iter().map(|f| f.offset));
+        if self.fields.is_empty() || self.layout_kind != LayoutKind::Default
+            || !expected.eq(req.iter().copied()) {
+            return false;
+        }
+        if self.has_fixed_field() { return self.natural_fixed_layout(); }
+        let mut end = 0u32;
+        let mut align = 1;
+        for f in &self.fields {
+            let Ty::Scalar(s) = f.ty else { return false };
+            if matches!(s, ScalarTy::Unit | ScalarTy::Usize(_)) {return false;}
+            let (size,a) = s.size_align();
+            if f.offset != align_up(end,a) || f.align != a || f.size != size {return false;}
+            let Some(next) = f.offset.checked_add(size) else {return false};
+            end = next;
+            align = align.max(a);
+        }
+        self.align == align && self.size == align_up(end,align)
+    }
+
     // @ref LLP 0043.014#guarded-count-revision — validate the whole
     // declaration. A bound on the array alone does not rule out overlap.
     pub(crate) fn natural_fixed_layout(&self) -> bool {
@@ -30,10 +61,12 @@ impl RecordDef {
             if size == 0 || f.offset != align_up(end, align) || f.size != size || f.align != align {
                 return false;
             }
-            end = f.offset.saturating_add(size);
+            let Some(next) = f.offset.checked_add(size) else { return false };
+            if next > 4096 || matches!(f.ty, Ty::FixedArray { len: 0, .. }) { return false; }
+            end = next;
             max_align = max_align.max(align);
         }
-        self.align == max_align && self.size == align_up(end, max_align)
+        self.align == self.scratch_alignment(max_align) && self.size == align_up(end, self.align)
     }
 
     pub(crate) fn has_fixed_field(&self) -> bool {
@@ -51,6 +84,9 @@ pub(super) fn check(m: &IrModule, diags: &mut Vec<Diagnostic>) {
     }
     let contains = |ty: Ty| match ty {
         Ty::Record(id)
+        | Ty::ArenaHandle(id)
+        | Ty::Ptr32(id)
+        | Ty::RootSlot(id)
         | Ty::Arena(id)
         | Ty::Pool(id)
         | Ty::Handle(id)
@@ -61,8 +97,12 @@ pub(super) fn check(m: &IrModule, diags: &mut Vec<Diagnostic>) {
             .records
             .get(id.0 as usize)
             .is_some_and(RecordDef::has_fixed_field),
-        _ => false,
+        Ty::Scalar(_) | Ty::Sum(_) | Ty::Slice { .. } | Ty::FrameBuffer(_)
+        | Ty::HostArenaLease | Ty::SharedBytes | Ty::ArenaScalar(_) | Ty::OwnByteBuf
+        | Ty::AllocCap | Ty::IbexRealm | Ty::Cage | Ty::V128U8 | Ty::V256U8
+        | Ty::FixedArray { .. } | Ty::ViewBundle | Ty::Hole => false,
     };
+    let requested = m.records.iter().any(|r| r.layout_request.is_some() && r.has_fixed_field());
     for r in &m.records {
         if r.fields.iter().any(|f| contains(f.ty)) {
             reject(
@@ -81,6 +121,10 @@ pub(super) fn check(m: &IrModule, diags: &mut Vec<Diagnostic>) {
                 r.span,
                 "duplicate field in a record with fixed storage",
             );
+        }
+        if r.layout_request.is_some() && (!m.externs.is_empty() || !m.imported_fns.is_empty()
+            || !m.imported_roms.is_empty() || m.records.iter().any(|d|d.defining_mod.is_some())) {
+            reject(diags,r.span,"explicit scratch layouts require a standalone K module");
         }
         if !r.natural_fixed_layout() {
             reject(
@@ -104,7 +148,8 @@ pub(super) fn check(m: &IrModule, diags: &mut Vec<Diagnostic>) {
         }
     }
     for f in &m.functions {
-        if contains(f.ret_ty) && (f.export_abi || !matches!(f.ret_ty, Ty::Record(_))) {
+        let exposed = f.export_abi || (requested && f.is_pub);
+        if contains(f.ret_ty) && (exposed || !matches!(f.ret_ty, Ty::Record(_))) {
             reject(
                 diags,
                 f.span,
@@ -112,7 +157,7 @@ pub(super) fn check(m: &IrModule, diags: &mut Vec<Diagnostic>) {
             );
         }
         for l in &f.locals {
-            if contains(l.ty) && (!matches!(l.ty, Ty::Record(_)) || (l.is_param && f.export_abi)) {
+            if contains(l.ty) && (!matches!(l.ty, Ty::Record(_)) || (l.is_param && exposed)) {
                 reject(
                     diags,
                     l.span,

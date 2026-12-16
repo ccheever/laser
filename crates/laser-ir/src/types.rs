@@ -329,6 +329,8 @@ pub struct RecordDef {
     pub is_pub: bool,
     pub export_abi: bool,
     pub layout_kind: LayoutKind,
+    /// Requested size, alignment and every field offset in declaration order.
+    pub layout_request: Option<Vec<u32>>,
     pub fields: Vec<FieldLayout>,
     pub size: u32,
     pub align: u32,

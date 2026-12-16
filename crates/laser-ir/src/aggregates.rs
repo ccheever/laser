@@ -203,8 +203,14 @@ pub(crate) fn resolve_aggregates(
                 let (fields, size, align) = solve_record_layout_defs(&fields, defs, r.layout_kind);
                 let r = &mut records[id.0 as usize];
                 r.fields = fields;
-                r.size = size;
-                r.align = align;
+                // @ref LLP 0046.012#revision — record alignment affects stride
+                // before a dependent type, function or proof sees the layout.
+                r.align = r.scratch_alignment(align);
+                r.size = if r.align == align {
+                    size
+                } else {
+                    size.checked_add(r.align - 1).map(|n| n & !(r.align - 1)).unwrap_or(u32::MAX)
+                };
             }
             Aggregate::Sum(id) => {
                 let mut payload = 0u32;

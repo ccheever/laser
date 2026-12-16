@@ -135,6 +135,8 @@ fn main() {
         Some("--thin-lto")
     } else if options.iter().any(|s| s.starts_with("--prefix-out") || s.starts_with("--guard-range")) {
         Some("--prefix-output")
+    } else if options.iter().any(|s| s == "--inline-record") {
+        Some("--inline-record")
     } else if options.iter().any(|s| s.starts_with("--inline-record")) {
         Some("--inline-records")
     } else {
@@ -212,6 +214,7 @@ fn print_help() {
            laser bridge <out> --check <bundle-digest> [--json]\n\
            laser build <file.lsrk> --release --emit-object-listing <new-dir> [--lean|--tier1-only] [--static-lib <lib.a>] [--emit-abi <dir>] [--json] (standalone native, requires llvm-objdump)\n\
            laser build <file.lsrk> --release --prefix-output <function> [--guard-ranges] [--inline-records] --emit-abi <dir> [--static-lib <lib.a>] [--json] (experimental checked output, Lean required)\n\
+           laser build <file.lsrk> --release --inline-record <function> --emit-abi <dir> [--static-lib <lib.a>] [--json] (experimental record hint)\n\
            laser build <file.lsrk> --release --inline-records --emit-abi <dir> [--static-lib <lib.a>] [--json] (experimental private loop hints, Lean required)\n\
            laser build <file.lsrk> --release --thin-lto --emit-abi <new-dir> --static-lib <new-dir/libNAME.a> [--symbol-prefix <pfx>] [--json] (experimental, requires llvm-ar and an LTO linker)\n\
            laser build <file.lsrk> --asm|--check-asm --emit-abi <dir> [--static-lib <lib.a>] [--release] [--json]\n\
@@ -224,6 +227,7 @@ fn print_help() {
            laser lower-k <file.lsrk>    (experimental single-file K to Beam)\n\
            laser lower-k|build <file.lsrk> --join-beam=FILE.lsr    (one flat scope, including private helpers. Use build for execution)\n\
            laser fmt <file.lsrk> [--spaces|--readable] [--check] [--stdout]\n\
+           laser query machine <file.lsrk> <function> [--json]\n\
            laser query effects <file.lsr|file.lsrk> <fn> [--target=native64|native32|wasm32] [--std-dir <dir>] [--json]\n\
            laser query facts <file.lsr|file.lsrk>:<line> [--std-dir <dir>] [--json]\n\
            laser query parents <before.lsrk> <after.lsrk> [--json]\n\

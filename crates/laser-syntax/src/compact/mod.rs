@@ -2,6 +2,9 @@
 //! verifier downstream. No K syntax is recognized in ordinary Beam modules.
 //! @ref LLP 0011.000#2-locked-canonical-beam-grammar-ll1-lossless-cst — preserve the contract boundary
 mod assembly;
+mod layout;
+mod machine;
+pub use machine::MachineLeaf;
 pub use assembly::{AsmVariant, Instruction as AsmInstruction, Operand as AsmOperand};
 mod choices;
 mod expressions;
@@ -324,7 +327,8 @@ fn lower_lines<'s>(input: impl IntoIterator<Item = Line<'s>>, mut out: String, m
     let mut sum = None;
     let mut arm_depths = Vec::new();
     let mut extra_guards = Vec::new();
-    let rows: Vec<_> = input.into_iter().filter(|row| !row.tokens.is_empty()).collect();
+    let mut rows: Vec<_> = input.into_iter().filter(|row| !row.tokens.is_empty()).collect();
+    let layouts = layout::extract(&mut rows)?;
     let choices = choices::Choices::collect(&rows)?;
     let mut next_row = 0;
     for (index, row) in rows.iter().enumerate() {
@@ -397,6 +401,9 @@ fn lower_lines<'s>(input: impl IntoIterator<Item = Line<'s>>, mut out: String, m
                 continue;
             }
             if let [kind @ ("record" | "slab"), id, ":"] = t.strip_prefix(&["pub"]).unwrap_or(t) {
+                if let Some(annotation) = &layouts[index] {
+                    out.push_str(annotation);
+                }
                 if t[0] == "pub" {
                     if *kind != "record" {
                         return Err(fail("only records can be shared as public K data"));

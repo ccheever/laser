@@ -52,7 +52,10 @@ fn collect_k(code: &[u8]) -> Result<Vec<DecodedInst>, DecodeError> {
 
 fn checked_batch(code: &[u8], rows: &mut [k::Instruction]) -> k::Batch {
     let mut peer = rows.to_vec();
+    let mut separate = peer.clone();
     let expected = flat::all(code, &mut peer);
+    assert_eq!(flat::run::<false>(code, &mut separate), expected);
+    assert_eq!(separate, peer);
     let got = k::decode_all(code, rows).unwrap();
     assert_eq!(expected, got);
     assert_eq!(peer, rows);
@@ -82,6 +85,51 @@ fn check_one(code: &[u8], pc: usize) {
     assert_eq!(decode::decode_inst(code, pc), want);
 }
 
+fn check_boundaries(code: &[u8], batch: k::Batch, prefix: &[DecodedInst]) {
+    let batch = k::Boundary {
+        pc: batch.pc,
+        count: batch.count,
+        written: 0,
+        status: batch.status,
+        wire: batch.wire,
+    };
+    assert_eq!(k::count_insts(code).unwrap(), batch);
+    assert_eq!(flat::boundaries::<false>(code, &mut []), batch);
+    let n = prefix.len();
+    for cap in [0, n / 2, n.saturating_sub(1), n, n + 1] {
+        let mut pcs = vec![u32::MAX; cap + 1];
+        let mut control = pcs.clone();
+        let got = k::decode_pcs(code, &mut pcs[..cap]).unwrap();
+        let want = if cap < n {
+            k::Boundary {
+                written: cap as u32,
+                pc: prefix[cap].pc as u32,
+                count: 0,
+                status: 4,
+                wire: prefix[cap].opcode as u8,
+            }
+        } else {
+            k::Boundary {
+                written: n as u32,
+                ..batch
+            }
+        };
+        assert_eq!(got, want);
+        assert_eq!(flat::boundaries::<true>(code, &mut control[..cap]), want);
+        for (i, &pc) in pcs.iter().enumerate() {
+            assert_eq!(
+                pc,
+                if i < cap.min(n) {
+                    prefix[i].pc as u32
+                } else {
+                    u32::MAX
+                }
+            );
+        }
+        assert_eq!(control, pcs);
+    }
+}
+
 fn check_batch(code: &[u8]) {
     let want = ibex_bc::decode_all(code);
     assert_eq!(collect_k(code), want, "code={code:02x?}");
@@ -93,6 +141,7 @@ fn check_batch(code: &[u8]) {
     let b = checked_batch(code, &mut scratch);
     match want {
         Ok(insts) => {
+            check_boundaries(code, b, &insts);
             let n = insts.len();
             assert_eq!(
                 (b.pc as usize, b.count as usize, b.status, b.wire),
@@ -120,6 +169,7 @@ fn check_batch(code: &[u8]) {
             assert_eq!(b.count, 0);
             assert_eq!(error(b.status, b.pc as usize, b.wire), e);
             let prefix = ibex_bc::decode_all(&code[..b.pc as usize]).unwrap();
+            check_boundaries(code, b, &prefix);
             assert!(scratch[prefix.len()..].iter().all(|v| *v == marker));
             assert_eq!(checked_batch(code, &mut scratch[..prefix.len()]), b);
             // A failed operation cannot poison the next successful call.

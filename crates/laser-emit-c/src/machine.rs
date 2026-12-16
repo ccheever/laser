@@ -1,0 +1,255 @@
+//! @ref LLP 0046.002#implementation — a separate validator for the fixed
+//! leaf. No inferred compatibility with the old template grammar.
+use crate::assembly::NativeBody;
+use laser_ir::*;
+use laser_syntax::{
+    BinOp, ParamMode,
+    compact::{AsmVariant, MachineLeaf},
+};
+use std::fmt::Write;
+
+fn unsigned(ty: Ty) -> bool {
+    matches!(ty, Ty::Scalar(ScalarTy::U64 | ScalarTy::U32 | ScalarTy::U8))
+}
+
+fn total(e: &PureExpr) -> bool {
+    use BinOp::*;
+    match e {
+        PureExpr::Local(_, ty, _) | PureExpr::Int(_, ty, _) => unsigned(*ty),
+        PureExpr::Binary {
+            op: WrapAdd | WrapSub | WrapMul | BitAnd | BitOr | BitXor,
+            lhs,
+            rhs,
+            ..
+        } => total(lhs) && total(rhs),
+        PureExpr::Binary {
+            op: Shl | Shr,
+            lhs,
+            rhs,
+            ..
+        } => {
+            lhs.ty() == Ty::Scalar(ScalarTy::U64)
+                && matches!(**rhs, PureExpr::Int(0..=63, ..))
+                && total(lhs)
+        }
+        _ => false,
+    }
+}
+
+fn scalar(s: &IrStmt) -> bool {
+    match s {
+        IrStmt::Let { value, .. }
+        | IrStmt::Assign { value, .. }
+        | IrStmt::Return {
+            value: Some(value), ..
+        } => total(value),
+        IrStmt::ForCounted {
+            start: PureExpr::Int(0, ..),
+            end: PureExpr::Int(1..=64, ..),
+            invariants,
+            body,
+            ..
+        } => {
+            invariants.is_empty()
+                && body
+                    .iter()
+                    .all(|s| matches!(s, IrStmt::Let { .. } | IrStmt::Assign { .. }) && scalar(s))
+        }
+        _ => false,
+    }
+}
+
+// @ref LLP 0046.006#validation — recognize two actual unconditionally
+// executed reads. K can insert a scalar binding after either load.
+fn reads(mut body: &[IrStmt], arg: LocalId) -> Option<&[IrStmt]> {
+    for offset in [0, 8] {
+        let [
+            IrStmt::SliceReadLe {
+                slice,
+                index: PureExpr::Int(i, ..),
+                width: 8,
+                signed: false,
+                ..
+            },
+            rest @ ..,
+        ] = body
+        else {
+            return None;
+        };
+        if *slice != arg || *i != offset {
+            return None;
+        }
+        body = rest;
+        while let [s @ IrStmt::Let { .. }, rest @ ..] = body {
+            if !scalar(s) {
+                return None;
+            }
+            body = rest;
+        }
+    }
+    Some(body)
+}
+
+pub(super) fn validate(f: &IrFunction, v: &AsmVariant, leaf: &MachineLeaf) -> Result<(), String> {
+    let view = leaf.read_bytes() != 0;
+    let u64_ty = Ty::Scalar(ScalarTy::U64);
+    let ty = if view {
+        Ty::Slice {
+            elem: ScalarTy::U8,
+            writable: false,
+        }
+    } else {
+        u64_ty
+    };
+    if !matches!((leaf.read_bytes(), f.params.len()), (16, 1) | (0, 1..=6))
+        || f.ret_ty != u64_ty
+        || f.params.len() != v.inputs().len()
+        || !f.params.iter().zip(v.inputs()).all(|(id, name)| {
+            let p = &f.locals[id.0 as usize];
+            p.mode == ParamMode::In && !p.is_mut && !p.is_project && p.ty == ty && &p.name == name
+        })
+    {
+        return Err(format!("K line {}: fixed signature mismatch", v.line()));
+    }
+    let body = if view {
+        reads(&f.body, f.params[0]).ok_or_else(|| {
+            format!(
+                "K line {}: expected unconditional read_u64_le(0) and read_u64_le(8) on the input",
+                v.line()
+            )
+        })?
+    } else {
+        &f.body
+    };
+    if !f.requires.is_empty()
+        || !f.ensures.is_empty()
+        || f.locals
+            .iter()
+            .any(|l| !(unsigned(l.ty) || view && l.id == f.params[0]))
+        || !matches!(body.last(), Some(IrStmt::Return { value: Some(_), .. }))
+        || !body.iter().all(scalar)
+    {
+        return Err(format!(
+            "K line {}: fixed body needs total unsigned operations, constant shifts and a final return, without contracts",
+            v.line()
+        ));
+    }
+    Ok(())
+}
+
+// @ref LLP 0046.011#revision — the statement owns all its physical
+// arguments until completion. No expression here can lower to a call.
+fn register_block(body: &mut String, leaf: &MachineLeaf, text: &str, actual: &str) {
+    let args = actual.split(", ").collect::<Vec<_>>();
+    let mut clobbers = leaf.writes().clone();
+    let mut bindings = vec![];
+    for (i, arg) in args.iter().enumerate() {
+        let reg = format!("x{i}");
+        clobbers.remove(&reg);
+        writeln!(
+            body,
+            r#"    register uint64_t kr{i} __asm__("{reg}") = (uint64_t)(uintptr_t){arg};"#
+        )
+        .unwrap();
+        bindings.push(format!(r#""+&r"(kr{i})"#));
+    }
+    if leaf.read_bytes() != 0 {
+        clobbers.insert("memory".into());
+    }
+    let clobbers = clobbers
+        .iter()
+        .map(|s| format!(r#""{s}""#))
+        .collect::<Vec<_>>()
+        .join(", ");
+    let clobbers = if clobbers.is_empty() {
+        String::new()
+    } else {
+        format!(" : : {clobbers}")
+    };
+    writeln!(
+        body,
+        r#"    __asm__ volatile("{text}" : {}{clobbers});"#,
+        bindings.join(", ")
+    )
+    .unwrap();
+    body.push_str("    uint64_t result = kr0;\n");
+}
+
+pub(super) fn render(
+    f: &IrFunction,
+    leaf: &MachineLeaf,
+    reference: Option<String>,
+    pfx: &str,
+) -> NativeBody {
+    let symbol = format!("{pfx}__k_fixed_{}", f.name);
+    let view = leaf.read_bytes() != 0;
+    let formals = if view {
+        "const uint8_t *base".into()
+    } else {
+        (0..f.params.len())
+            .map(|i| format!("uint64_t arg{i}"))
+            .collect::<Vec<_>>()
+            .join(", ")
+    };
+    let text = leaf
+        .code()
+        .iter()
+        .map(|(s, _)| s.as_str())
+        .collect::<Vec<_>>()
+        .join("\\n\\t");
+    // A single basic asm statement owns the return. The public ABI still
+    // goes through a regular status-returning C function with a real call.
+    let mut prelude = String::from(
+        r#"#if !defined(__clang__) || defined(__arm64e__) || !defined(__AARCH64EL__) || !defined(__ARM_NEON) || !defined(__ARM_FEATURE_UNALIGNED) || !defined(__LP64__)
+#error Unsupported fixed Arm64 target
+#endif
+_Static_assert(sizeof(uintptr_t) == 8, "fixed Arm64 pointer width");
+"#,
+    );
+    if !leaf.block() {
+        writeln!(
+            prelude,
+            r#"static __attribute__((naked, noinline, used)) uint64_t {symbol}({formals}) {{
+    __asm__ volatile("{text}");
+}}
+"#
+        )
+        .unwrap();
+    }
+    let args = f
+        .params
+        .iter()
+        .map(|p| format!("l_{}", p.0))
+        .collect::<Vec<_>>()
+        .join(", ");
+    let mut body = String::new();
+    if let Some(name) = &reference {
+        writeln!(body,"    uint64_t expected = 0;\n    uint32_t status = {pfx}{name}({args}, &expected);\n    if (status != LASER_OK) return status;").unwrap();
+    }
+    let actual = if view {
+        writeln!(
+            body,
+            "    if ({args}.len < {}u) return LASER_TRAP_BOUNDS;",
+            leaf.read_bytes()
+        )
+        .unwrap();
+        format!("{args}.ptr")
+    } else {
+        args
+    };
+    if leaf.block() {
+        register_block(&mut body, leaf, &text, &actual);
+    } else {
+        writeln!(body, "    uint64_t result = {symbol}({actual});").unwrap();
+    }
+    if reference.is_some() {
+        body.push_str("    if (result != expected) return LASER_TRAP_CONTRACT;\n");
+    }
+    body.push_str("    *out_ret = result;\n    return LASER_OK;\n");
+    NativeBody {
+        reference,
+        body,
+        prelude,
+        block: leaf.block(),
+    }
+}

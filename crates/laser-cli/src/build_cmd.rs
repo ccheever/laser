@@ -208,7 +208,7 @@ pub(crate) fn cmd_build(args: &[String], json: bool, target: Target) -> i32 {
         .map(|w| PathBuf::from(&w[1]));
 
     if thin_lto || args.iter().any(|a| a.starts_with("--paged") || a == "--owner" || a.starts_with("--owner=")
-        || matches!(a.as_str(), "--asm" | "--check-asm" | "--guard-loops" | "--guard-sums" | "--inline-records" | "--prefix-output")) {
+        || matches!(a.as_str(), "--asm" | "--check-asm" | "--guard-loops" | "--guard-sums" | "--inline-record" | "--inline-records" | "--prefix-output")) {
         if batch_lean {
             eprintln!("--batch-lean requires a native multi-module build");
             return 2;
@@ -217,7 +217,7 @@ pub(crate) fn cmd_build(args: &[String], json: bool, target: Target) -> i32 {
             && !thin_lto
             && !args.iter().any(|a| a.starts_with("--paged") || matches!(a.as_str(),
                 "--asm" | "--check-asm" | "--guard-loops" | "--guard-sums" | "--guard-ranges" |
-                "--inline-records" | "--prefix-output"));
+                "--inline-record" | "--inline-records" | "--prefix-output"));
         let wasm_owner = target_wasm32 && record_owner;
         if (!wasm_owner && (target_wasm32 || out_file.is_some()))
             || emit_inline_hdr.is_some() || std_dir_arg(args).is_some()

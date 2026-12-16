@@ -1,0 +1,219 @@
+//! @ref LLP 0046.007#dataflow — the only exposed strings are reconstructed
+//! from enumerated forms and range-checked register and lane numbers.
+use super::Result;
+use std::collections::BTreeSet;
+
+#[derive(Clone, Debug, Eq, PartialEq)]
+pub struct MachineLeaf {
+    code: Vec<(String, u32)>,
+    writes: BTreeSet<String>,
+    read_bytes: u8,
+    pinned: bool,
+    block: bool,
+}
+
+#[derive(Copy, Clone, Eq, PartialEq)]
+enum Vector {
+    Empty,
+    Bytes,
+    Low,
+}
+
+struct State {
+    integer: [bool; 16],
+    vector: [Vector; 8],
+    base: bool,
+    leaf: MachineLeaf,
+}
+
+fn number(s: &str, limit: usize) -> Result<usize> {
+    if let Ok(i) = s.parse::<usize>()
+        && i < limit
+        && i.to_string() == s
+    {
+        return Ok(i);
+    }
+    Err(format!("expected a number in 0..{limit}"))
+}
+
+fn reg(arg: &str, class: char, suffix: &str) -> Result<usize> {
+    let id = arg
+        .strip_prefix(class)
+        .and_then(|s| s.strip_suffix(suffix))
+        .ok_or_else(|| format!("expected a {class} register with shape {suffix}"))?;
+    number(id, if matches!(class, 'x' | 'w') { 16 } else { 8 })
+}
+
+impl State {
+    fn source(&self, s: &str) -> Result<usize> {
+        let r = reg(s, 'x', "")?;
+        if !self.integer[r] {
+            return Err(format!("x{r} is not an initialized integer"));
+        }
+        Ok(r)
+    }
+    fn write(&mut self, r: usize) {
+        self.integer[r] = true;
+        if r == 0 {
+            self.base = false;
+        }
+        self.leaf.writes.insert(format!("x{r}"));
+    }
+    fn vector(&mut self, r: usize, shape: Vector) {
+        self.vector[r] = shape;
+        self.leaf.writes.insert(format!("v{r}"));
+    }
+
+    // @ref LLP 0046.009#proposal — every admitted form emits exactly one
+    // word. The assembler sees the typed spelling, never the expected word.
+    fn step(&mut self, text: &str) -> Result<(String, u32)> {
+        let (op, tail) = text
+            .split_once(' ')
+            .ok_or("expected instruction operands")?;
+        let operands = tail.split(',').map(str::trim).collect::<Vec<_>>();
+        let word = |base: u32, d: usize, n: usize, m: usize| {
+            base | d as u32 | (n as u32) << 5 | (m as u32) << 16
+        };
+        match (op, operands.as_slice()) {
+            ("rev" | "rbit" | "clz", [d, n]) => {
+                let d = reg(d, 'x', "")?;
+                let n = self.source(n)?;
+                self.write(d);
+                let (name, base) = match op {
+                    "rev" => ("rev", 0xdac00c00),
+                    "rbit" => ("rbit", 0xdac00000),
+                    _ => ("clz", 0xdac01000),
+                };
+                Ok((format!("{name} x{d}, x{n}"), word(base, d, n, 0)))
+            }
+            ("add" | "sub" | "mul" | "and" | "orr" | "eor", [d, n, m]) => {
+                let d = reg(d, 'x', "")?;
+                let n = self.source(n)?;
+                let m = self.source(m)?;
+                self.write(d);
+                let (name, base) = match op {
+                    "add" => ("add", 0x8b000000),
+                    "sub" => ("sub", 0xcb000000),
+                    "mul" => ("mul", 0x9b007c00),
+                    "and" => ("and", 0x8a000000),
+                    "orr" => ("orr", 0xaa000000),
+                    _ => ("eor", 0xca000000),
+                };
+                Ok((format!("{name} x{d}, x{n}, x{m}"), word(base, d, n, m)))
+            }
+            ("ldr", [dst, "[x0]"]) if self.base && self.leaf.read_bytes == 0 => {
+                let d = reg(dst, 'q', "")?;
+                self.vector(d, Vector::Bytes);
+                self.leaf.read_bytes = 16;
+                Ok((format!("ldr q{d}, [x0]"), word(0x3dc00000, d, 0, 0)))
+            }
+            // @ref LLP 0046.005#proposal — reduction leaves only lane zero
+            // available, even when source and destination share a register.
+            ("cnt" | "addv", [dst, src]) => {
+                let n = reg(src, 'v', ".16b")?;
+                if self.vector[n] != Vector::Bytes {
+                    return Err("need 16 initialized byte lanes".into());
+                }
+                if op == "cnt" {
+                    let d = reg(dst, 'v', ".16b")?;
+                    self.vector(d, Vector::Bytes);
+                    Ok((format!("cnt v{d}.16b, v{n}.16b"), word(0x4e205800, d, n, 0)))
+                } else {
+                    let d = reg(dst, 'b', "")?;
+                    self.vector(d, Vector::Low);
+                    Ok((format!("addv b{d}, v{n}.16b"), word(0x4e31b800, d, n, 0)))
+                }
+            }
+            ("umov", [dst, src]) => {
+                let d = reg(dst, 'w', "")?;
+                let (src, i) = src
+                    .strip_suffix(']')
+                    .and_then(|s| s.split_once(".b["))
+                    .ok_or("expected vN.b[lane]")?;
+                let n = reg(src, 'v', "")?;
+                let lane = number(i, 16)?;
+                if self.vector[n] == Vector::Empty || self.vector[n] == Vector::Low && lane != 0 {
+                    return Err("undefined byte lane".into());
+                }
+                self.write(d);
+                Ok((
+                    format!("umov w{d}, v{n}.b[{lane}]"),
+                    word(0x0e013c00, d, n, lane * 2),
+                ))
+            }
+            _ => Err("unsupported fixed instruction, operands or memory access".into()),
+        }
+    }
+}
+
+impl MachineLeaf {
+    pub fn block(&self) -> bool {
+        self.block
+    }
+    pub fn code(&self) -> &[(String, u32)] {
+        &self.code
+    }
+    pub fn writes(&self) -> &BTreeSet<String> {
+        &self.writes
+    }
+    pub fn read_bytes(&self) -> u8 {
+        self.read_bytes
+    }
+    pub fn pinned(&self) -> bool {
+        self.pinned
+    }
+
+    pub(super) fn parse(body: &[&str], inputs: usize, view: bool, block: bool) -> Result<Self> {
+        let (ops, pins) = match body.iter().position(|t| *t == "words") {
+            Some(i) => (&body[..i], Some(&body[i + 1..])),
+            None => (body, None),
+        };
+        if !(1..=64).contains(&ops.len()) || (!block && ops.last() != Some(&"\"ret\"")) {
+            return Err("expected 1–64 fixed instructions ending with a quoted ret".into());
+        }
+        let mut state = State {
+            integer: [false; 16],
+            vector: [Vector::Empty; 8],
+            base: view,
+            leaf: Self {
+                code: vec![],
+                writes: BTreeSet::new(),
+                read_bytes: 0,
+                pinned: pins.is_some(),
+                block,
+            },
+        };
+        if !view {
+            state.integer[..inputs].fill(true);
+        }
+        for token in &ops[..ops.len() - usize::from(!block)] {
+            let raw = token
+                .strip_prefix('"')
+                .and_then(|s| s.strip_suffix('"'))
+                .ok_or("quote each fixed instruction")?;
+            let instruction = state.step(raw)?;
+            state.leaf.code.push(instruction);
+        }
+        if !state.integer[0] || (view && state.leaf.read_bytes != 16) {
+            return Err("fixed body must initialize x0 and read its declared view".into());
+        }
+        if !block {
+            state.leaf.code.push(("ret".into(), 0xd65f03c0));
+        }
+        if let Some(pins) = pins {
+            if pins.len() != ops.len() {
+                return Err("pin exactly one word per instruction".into());
+            }
+            for (i, (pin, (_, word))) in pins.iter().zip(&state.leaf.code).enumerate() {
+                let value = pin
+                    .strip_prefix("0x")
+                    .filter(|s| s.len() == 8 && s.bytes().all(|b| b.is_ascii_hexdigit()))
+                    .and_then(|s| u32::from_str_radix(s, 16).ok());
+                if value != Some(*word) {
+                    return Err(format!("instruction {} requires word 0x{word:08x}", i + 1));
+                }
+            }
+        }
+        Ok(state.leaf)
+    }
+}

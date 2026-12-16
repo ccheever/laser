@@ -28,9 +28,13 @@ pub struct AsmVariant {
     width: u8,
     inputs: Vec<String>,
     instructions: Vec<Instruction>,
+    fixed: Option<super::MachineLeaf>,
 }
 
 impl AsmVariant {
+    pub fn fixed(&self) -> Option<&super::MachineLeaf> {
+        self.fixed.as_ref()
+    }
     pub fn line(&self) -> usize {
         self.line
     }
@@ -62,9 +66,13 @@ impl AsmVariant {
             "u64" => 64,
             _ => return Err("assembly results require u32 or u64".into()),
         };
+        let block = body.first() == Some(&"block");
+        let fixed = body.strip_prefix(&[if block { "block" } else { "fixed" }]);
+        let view = fixed.is_some() && matches!(params, [_, ":", "Slice", "[", "u8", "]"]);
         let mut inputs = vec![];
         for part in params.split(|t| *t == ",") {
             let arg = match part {
+                [key, ..] if view => key,
                 [key] => key,
                 [key, ":", t] if t == ty => key,
                 _ => return Err("use by-value inputs of the result type".into()),
@@ -74,7 +82,7 @@ impl AsmVariant {
             }
             inputs.push(arg.to_string());
         }
-        if !(1..=6).contains(&inputs.len()) || !(1..=12).contains(&body.len()) {
+        if !(1..=6).contains(&inputs.len()) || fixed.is_none() && !(1..=12).contains(&body.len()) {
             return Err("expected 1–6 inputs and 1–12 quoted instructions".into());
         }
         if !matches!(arch, "arm64" | "x86_64") {
@@ -87,7 +95,15 @@ impl AsmVariant {
             width,
             inputs,
             instructions: vec![],
+            fixed: None,
         };
+        if let Some(ops) = fixed {
+            if arch != "arm64" || width != 64 {
+                return Err("fixed leaves require arm64 and a u64 result".into());
+            }
+            variant.fixed = Some(super::MachineLeaf::parse(ops, variant.inputs.len(), view, block)?);
+            return Ok(variant);
+        }
         let mut defined = [false; 2];
         for token in body {
             let text = token

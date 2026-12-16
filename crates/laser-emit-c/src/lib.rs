@@ -4,6 +4,7 @@
 
 mod arena_loop;
 mod assembly;
+mod machine;
 #[cfg(test)]
 mod assembly_tests;
 pub use assembly::emit_assembly;
@@ -17,7 +18,7 @@ pub use output_prefix::{emit_checked_output_prefix, emit_output_prefix, emit_out
 mod inline_records;
 #[cfg(test)]
 mod inline_records_tests;
-pub use inline_records::emit_inline_records;
+pub use inline_records::{emit_inline_records, emit_named_record};
 #[cfg(test)]
 mod guard_sum_tests;
 #[cfg(test)]

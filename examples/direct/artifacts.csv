@@ -1,0 +1,58 @@
+selection,mode,observation
+named,forced,"normalized C 2dbdd3eae6ab906a53c6f6ae1b5f93a62829f2471ac955267b1c303c00cb426b lean4 hints ['decode_inst'] mask {'approved': 34, 'total': 64}"
+named,forced,index mini-react-runtime max_bytes=2021 max_rows=525 exact_retained=2100 reserved_retained=8084 row_retained=80840
+named,forced,index sloppy-react-dashboard max_bytes=2017 max_rows=525 exact_retained=2100 reserved_retained=8068 row_retained=80680
+named,forced,"linked 79c05d536c6e2ce8d28b99482bc6f0cae1119a769bee0b6b2d49df926922e453 calls 0 batch bytes 1696 entry 10004da38: d101c3ff    	sub	sp, sp, #0x70"
+named,lean,"normalized C d316970c036ec4df4bc50ccf48c24151cb62b9e74c1448f8636c6e7c397924ee lean4 hints ['decode_inst'] mask {'approved': 34, 'total': 64}"
+named,lean,index mini-react-runtime max_bytes=2021 max_rows=525 exact_retained=2100 reserved_retained=8084 row_retained=80840
+named,lean,index sloppy-react-dashboard max_bytes=2017 max_rows=525 exact_retained=2100 reserved_retained=8068 row_retained=80680
+named,lean,"linked 0f66c1b41d0e4290f2b586ab525933039372d47ea9b36b3e31e87786dc3aebb1 calls 0 batch bytes 1288 entry 10004d9c4: 34000043    	cbz	w3, 0x10004d9cc <_laser_decode_all+0x8>"
+control,forced,"normalized C 2dbdd3eae6ab906a53c6f6ae1b5f93a62829f2471ac955267b1c303c00cb426b lean4 hints [] mask {'approved': 34, 'total': 64}"
+control,forced,index mini-react-runtime max_bytes=2021 max_rows=525 exact_retained=2100 reserved_retained=8084 row_retained=80840
+control,forced,index sloppy-react-dashboard max_bytes=2017 max_rows=525 exact_retained=2100 reserved_retained=8068 row_retained=80680
+control,forced,"linked e862ad90f4ec64ee5f3129de96ca809263877ac185811df4c3240b99fcac2ab7 calls 1 batch bytes 588 entry 10004da38: d10203ff    	sub	sp, sp, #0x80"
+control,lean,"normalized C d316970c036ec4df4bc50ccf48c24151cb62b9e74c1448f8636c6e7c397924ee lean4 hints [] mask {'approved': 34, 'total': 64}"
+control,lean,index mini-react-runtime max_bytes=2021 max_rows=525 exact_retained=2100 reserved_retained=8084 row_retained=80840
+control,lean,index sloppy-react-dashboard max_bytes=2017 max_rows=525 exact_retained=2100 reserved_retained=8068 row_retained=80680
+control,lean,"linked 819b78011de30d4c623d900fc95fc360fc7982b5e10142bac6c9d1849e5cf1ec calls 1 batch bytes 588 entry 10004d9c4: d10203ff    	sub	sp, sp, #0x80"
+block,source,source 810e794bf11ca52cce7e3951ad00a9c7ddec1084157599420abfd68571f05d37
+block,portable,artifact portable 7ac34b58bcaf3820bd291cfe044fb54fb659e592591e4df86f0bfec9f1b63324 493376
+block,checked,block reverse 8 bridge region 40 offset 4 dac00c07 aa0700e0
+block,checked,block mix 24 bridge region 80 offset 24 8b02002f 9b047c6e ca0e01ed aa05000c 8a0d018b cb020160
+block,checked,block population 16 bridge region 112 offset 68 3dc00007 4e2058e6 4e31b8c5 0e013ca0
+block,checked,block last 12 bridge region 76 offset 36 3dc00002 0e1f3c42 aa020040
+block,checked,block ordered 20 bridge region 76 offset 24 cb010000 9b027c06 cb0300c1 ca040026 cb0500c0
+block,checked,artifact checked 81e48d2e22fc6de266643f3f36364b058e58abea92229b0f7062d2e68bf0b0f8 493376
+block,trusted,block reverse 8 bridge region 20 offset 0 dac00c07 aa0700e0
+block,trusted,block mix 24 bridge region 36 offset 0 8b02002f 9b047c6e ca0e01ed aa05000c 8a0d018b cb020160
+block,trusted,block population 16 bridge region 44 offset 8 3dc00007 4e2058e6 4e31b8c5 0e013ca0
+block,trusted,block last 12 bridge region 44 offset 12 3dc00002 0e1f3c42 aa020040
+block,trusted,block ordered 20 bridge region 36 offset 4 cb010000 9b027c06 cb0300c1 ca040026 cb0500c0
+block,trusted,artifact trusted e1b552a97c1065a1b619c4530dbf2496ef9283b1279887732364eb568655b920 493376
+block,negative control,block reverse 8 bridge region 40 offset 4 dac00007 aa0700e0
+block,negative control,block mix 24 bridge region 80 offset 24 8b02002f 9b047c6e ca0e01ed aa05000c 8a0d018b cb020160
+block,negative control,block population 16 bridge region 112 offset 68 3dc00007 4e2058e6 4e31b8c5 0e013ca0
+block,negative control,block last 12 bridge region 76 offset 36 3dc00002 0e1f3c42 aa020040
+block,negative control,block ordered 20 bridge region 76 offset 24 cb010000 9b027c06 cb0300c1 ca040026 cb0500c0
+leaf,source,source 877e16868552621d9bb9558fa94b032445b68eedbc8cc7a19ce5289bbde01de3
+leaf,portable,artifact portable 7ac34b58bcaf3820bd291cfe044fb54fb659e592591e4df86f0bfec9f1b63324 493376
+leaf,checked,linked reverse 8 bridge region 68 bytes dac00c00 d65f03c0
+leaf,checked,linked mix 28 bridge region 88 bytes 8b02002f 9b047c6e ca0e01ed aa05000c 8a0d018b cb020160 d65f03c0
+leaf,checked,linked population 20 bridge region 148 bytes 3dc00007 4e2058e6 4e31b8c5 0e013ca0 d65f03c0
+leaf,checked,linked last 12 bridge region 96 bytes 3dc00002 0e1f3c40 d65f03c0
+leaf,checked,linked ordered 24 bridge region 84 bytes cb010000 9b027c06 cb0300c1 ca040026 cb0500c0 d65f03c0
+leaf,checked,artifact checked 809bc25dc54ed62c89aa6d72b90f98f31f451c8c596299b7ea8b0683d4247259 493584
+leaf,trusted,linked reverse 8 bridge region 40 bytes dac00c00 d65f03c0
+leaf,trusted,linked mix 28 bridge region 40 bytes 8b02002f 9b047c6e ca0e01ed aa05000c 8a0d018b cb020160 d65f03c0
+leaf,trusted,linked population 20 bridge region 60 bytes 3dc00007 4e2058e6 4e31b8c5 0e013ca0 d65f03c0
+leaf,trusted,linked last 12 bridge region 60 bytes 3dc00002 0e1f3c40 d65f03c0
+leaf,trusted,linked ordered 24 bridge region 40 bytes cb010000 9b027c06 cb0300c1 ca040026 cb0500c0 d65f03c0
+leaf,trusted,artifact trusted 7f27f1e002632b7212b3e5b17d69daeb010d0b3b1990a05eee7a36f06927ddbd 493584
+leaf,negative control,linked reverse 8 bridge region 40 bytes dac00c00 d65f03c0
+leaf,negative control,linked mix 28 bridge region 40 bytes 8b02002f 9b047c6e ca0e01ed aa05000c 8a0d018b cb020160 d65f03c0
+leaf,negative control,linked population 20 bridge region 60 bytes 3dc00007 4e2058e6 4e31b8c5 0e013ca0 d65f03c0
+leaf,negative control,linked reverse 8 bridge region 68 bytes dac00000 d65f03c0
+leaf,negative control,linked mix 28 bridge region 88 bytes 8b02002f 9b047c6e ca0e01ed aa05000c 8a0d018b cb020160 d65f03c0
+leaf,negative control,linked population 20 bridge region 148 bytes 3dc00007 4e2058e6 4e31b8c5 0e013ca0 d65f03c0
+leaf,negative control,linked last 12 bridge region 96 bytes 3dc00002 0e1f3c40 d65f03c0
+leaf,negative control,linked ordered 24 bridge region 84 bytes cb010000 9b027c06 cb0300c1 ca040026 cb0500c0 d65f03c0

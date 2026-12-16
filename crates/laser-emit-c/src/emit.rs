@@ -599,11 +599,17 @@ impl<'a> CEmitter<'a> {
     fn emit_fn_sig(&mut self, f: &IrFunction) {
         // @ref LLP 0036.002#revised-trial-without-syntax — use the same hint
         // on both declarations without touching the status or output arguments.
-        let linkage = if self.opts.header_inline
+        let linkage = if self.asm_bodies.get(&f.name).is_some_and(|body| body.block) {
+            // @ref LLP 0046.011#revision — keep one inspectable enclosing bridge.
+            if f.export_abi { "__attribute__((noinline)) " } else { "static __attribute__((noinline)) " }
+        } else if self.opts.header_inline
             || (!f.export_abi && (self.asm_bodies.contains_key(&f.name)
                 || self.inline_records.contains(&f.id)))
         {
             "static LASER_ALWAYS_INLINE "
+        } else if f.export_abi && self.inline_records.contains(&f.id) {
+            // @ref LLP 0046.010#revision — C inline linkage can drop the external definition.
+            "__attribute__((always_inline)) "
         // @ref LLP 0041.004#conversions — a private cast relies on its
         // checked caller, including with the Wasm export-all default.
         } else if self.private_host {
@@ -649,6 +655,7 @@ impl<'a> CEmitter<'a> {
 
     fn emit_fn_def(&mut self, f: &IrFunction) {
         if let Some(native) = self.asm_bodies.get(&f.name).cloned() {
+            self.c.push_str(&native.prelude);
             if let Some(name) = native.reference {
                 let mut reference = f.clone();
                 reference.name = name;

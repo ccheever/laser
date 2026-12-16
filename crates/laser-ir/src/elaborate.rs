@@ -302,6 +302,7 @@ impl<'a> Elaborator<'a> {
                         is_pub: false,
                         export_abi: false,
                         layout_kind: rec.layout_kind,
+                        layout_request: rec.layout_request.clone(),
                         fields,
                         size: 0,
                         align: 1,
@@ -441,6 +442,10 @@ impl<'a> Elaborator<'a> {
                         is_pub: r.is_pub,
                         export_abi,
                         layout_kind,
+                        layout_request: r.attrs.iter().find(|a| a.name == "k_layout").map(|a| {
+                            a.arg.as_deref().unwrap_or_default().split(',')
+                                .map(str::parse).collect::<Result<Vec<u32>, _>>().unwrap_or_default()
+                        }),
                         fields: Vec::new(),
                         size: 0,
                         align: 1,
@@ -634,6 +639,29 @@ impl<'a> Elaborator<'a> {
             self.diags,
         );
 
+        // @ref LLP 0046.000#revision — compare only after layout resolution.
+        for &item in &items {
+            let Item::Record(decl) = item else { continue };
+            let mut attrs = decl.attrs.iter().filter(|a| a.name == "k_layout");
+            let Some(attr) = attrs.next() else { continue };
+            let Some(&id) = self.record_by_name.get(&decl.name) else {
+                self.err("LSR0102", attr.span, "layout requires a registered record", None);
+                continue;
+            };
+            let r = &self.records[id.0 as usize];
+            if r.align > 8 && self.target == Some(PointerWidth::W32) {
+                self.err("LSR0102", attr.span, "extended scratch alignment requires a 64-bit native target", None);
+                continue;
+            }
+            let expected = [r.size, r.align].into_iter().chain(r.fields.iter().map(|f| f.offset))
+                .map(|n| n.to_string()).collect::<Vec<_>>().join(",");
+            if attrs.next().is_some() || attr.arg.as_deref() != Some(&expected)
+                || !r.matches_layout_request() || (r.has_fixed_field() && !self.k_imports)
+            {
+                self.err("LSR0102", attr.span, format!(
+                    "{} needs one fixed layout matching size, alignment and field offsets ({expected})", decl.name), None);
+            }
+        }
         self.check_operation_inputs(&aggregate_order);
 
         // Pass 3: elaborate function bodies and contracts into stratified ANF TypedIR.

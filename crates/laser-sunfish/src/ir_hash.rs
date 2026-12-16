@@ -67,6 +67,9 @@ pub(crate) fn hash_aggregates(module: &IrModule, public_only: bool, out: &mut St
         );
         // @ref LLP 0040.001.000#schema-only-revision — the module header
         // names the provider. ABI visibility alone grants no K imports.
+        if r.layout_request.is_some() {
+            out.push_str("  asserted-layout\n");
+        }
         if r.is_pub {
             out.push_str("  public-record\n");
         }

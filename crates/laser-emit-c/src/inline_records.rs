@@ -258,3 +258,46 @@ impl Budget {
         Some(())
     }
 }
+
+// @ref LLP 0046.010#revision — leave check masks and public linkage alone.
+// A name selects every direct site in this module. Prove the selected
+// function cannot reach itself by traversing the reverse call graph.
+pub fn emit_named_record(
+    m: &IrModule, name: &str, opts: EmitOptions,
+) -> Result<EmittedBundle, String> {
+    if m.has_errors() || !opts.static_internal || opts.header_inline || opts.guard_sums
+        || opts.guard_loops || !m.externs.is_empty() || !m.imported_fns.is_empty()
+        || !m.imported_roms.is_empty()
+    {
+        return Err("named inlining requires an ordinary standalone module".into());
+    }
+    let f = m.functions.iter().find(|f| f.name == name)
+        .ok_or_else(|| format!("no record function {name}"))?;
+    let Ty::Record(id) = f.ret_ty else { return Err("expected a record return".into()); };
+    let r = m.record(id);
+    if !f.requires.is_empty() || !f.ensures.is_empty() || f.locals.len() > 256
+        || f.facets.must_tail || r.ownership != OwnershipKind::Copy || !(1..=64).contains(&r.size)
+        || !r.fields.iter().all(|field| matches!(field.ty, Ty::Scalar(t)
+            if !matches!(t, ScalarTy::Usize(_) | ScalarTy::Unit)))
+    {
+        return Err("expected an ordinary function returning a fixed scalar record up to 64 bytes".into());
+    }
+    let uses = incoming(m).ok_or("cannot analyze tail calls for named inlining")?;
+    let mut stack = uses[f.id.0 as usize].callers.clone();
+    if !(1..=8).contains(&stack.len()) {
+        return Err("named inlining requires one to eight local calls".into());
+    }
+    let mut seen = vec![false; uses.len()];
+    while let Some(caller) = stack.pop() {
+        if caller == f.id { return Err("recursive inline request".into()); }
+        let i = caller.0 as usize;
+        if !seen[i] {
+            seen[i] = true;
+            stack.extend_from_slice(&uses[i].callers);
+        }
+    }
+    let mut emitter = CEmitter::new(m, opts);
+    emitter.inline_records.insert(f.id);
+    emitter.c.push_str("#if !defined(__clang__) && !defined(__GNUC__)\n#error Named record inlining needs always_inline support\n#endif\n");
+    emitter.try_finish(&[])
+}

@@ -1,0 +1,25 @@
+// @ref LLP 0046.012#revision — two 48-byte regions at aligned starts.
+record Work size 128 align 64:
+  hot: FixedArray[u8,48] at 0
+  gap: FixedArray[u8,16] at 48
+  next: FixedArray[u32,12] at 64
+
+fn fresh() -> Work:
+  return Work(hot:fixed_new(),gap:fixed_new(),next:fixed_new())
+
+fn touch(edit s: Work, value: u32) -> u32:
+  s.hot[47]=as_u8(value)
+  s.next[0]=value
+  return s.next[0]^as_u32(s.hot[47])
+
+@export_abi
+pub fn sample(value: u32) -> u32:
+  facets no_gc
+  certify no_alloc
+  var s=fresh()
+  let other=s
+  let folded=touch(edit s:s,value:)
+  return folded^as_u32(other.hot[47])^other.next[0]^as_u32(s.gap[0])
+
+pub fn test_control() -> bool:
+  return sample(value:0x1234)==0x1200

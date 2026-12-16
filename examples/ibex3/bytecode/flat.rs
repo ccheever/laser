@@ -4,6 +4,48 @@ use super::k::{Batch, Instruction};
 
 const TABLE: &[u8; 512] = include_bytes!("layout.bin");
 
+// @ref LLP 0046.008#comparison — same column, same validation and quota.
+#[inline(never)]
+pub fn boundaries<const WRITE: bool>(code: &[u8], dst: &mut [u32]) -> super::k::Boundary {
+    let mut pc = 0;
+    let mut count = 0;
+    while pc < code.len() {
+        let wire = code[pc];
+        let n = usize::from(TABLE[usize::from(wire) * 2] & 15);
+        let status = if n == 0 {
+            2
+        } else if n > code.len() - pc {
+            3
+        } else if WRITE && count == dst.len() {
+            4
+        } else {
+            0
+        };
+        if status != 0 {
+            return super::k::Boundary {
+                pc: pc as u32,
+                written: if WRITE { count as u32 } else { 0 },
+                count: 0,
+                status,
+                wire,
+            };
+        }
+        if WRITE {
+            dst[count] = pc as u32;
+        }
+        pc += n;
+        count += 1;
+    }
+    super::k::Boundary {
+        pc: pc as u32,
+        written: if WRITE { count as u32 } else { 0 },
+        count: count as u32,
+        status: 0,
+        wire: 0,
+    }
+}
+
+#[inline(always)]
 fn read(code: &[u8], pc: usize) -> Instruction {
     let wire = code[pc];
     let index = usize::from(wire) * 2;
@@ -113,11 +155,25 @@ fn read(code: &[u8], pc: usize) -> Instruction {
     r
 }
 
+#[inline(never)]
+fn separate(code: &[u8], pc: usize) -> Instruction {
+    read(code, pc)
+}
+
 pub fn all(code: &[u8], rows: &mut [Instruction]) -> Batch {
+    run::<true>(code, rows)
+}
+
+#[inline(never)]
+pub fn run<const INLINE: bool>(code: &[u8], rows: &mut [Instruction]) -> Batch {
     let mut count = 0;
     let mut pc = 0;
     while pc < code.len() {
-        let r = read(code, pc);
+        let r = if INLINE {
+            read(code, pc)
+        } else {
+            separate(code, pc)
+        };
         if r.status != 0 || count == rows.len() {
             return Batch {
                 pc: pc as u32,

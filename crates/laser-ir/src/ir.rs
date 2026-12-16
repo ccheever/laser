@@ -676,6 +676,19 @@ impl IrModule {
     /// @ref LLP 0043.014#execution-and-proof — recheck projections
     /// before serializing proofs and before selecting compiled artifacts.
     pub fn validate_k_statements(&self) -> Result<(), String> {
+        // @ref LLP 0046.012#revision — revalidate the request and all
+        // private placement restrictions at proof and artifact boundaries.
+        if self.records.iter().any(|r| !r.matches_layout_request()
+            || (r.has_fixed_field() && r.align > 8 && !r.natural_fixed_layout())) {
+            return Err(format!("{}: record layout differs from request", self.name));
+        }
+        if self.records.iter().any(|r| r.layout_request.is_some() && r.has_fixed_field()) {
+            let mut diags = vec![];
+            crate::fixed_fields::check(self, &mut diags);
+            if !self.closed_calls || !diags.is_empty() {
+                return Err(format!("{}: explicit scratch requires private K storage", self.name));
+            }
+        }
         if !self.closed_calls {
             return Ok(());
         }

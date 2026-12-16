@@ -30,3 +30,26 @@ Left is Rust and right is K except in the control, where both columns
 repeat a Rust walk. Every time is in nanoseconds for the entire app.
 Use `RUSTFLAGS="-C overflow-checks=on"` for the checked Rust sensitivity run.
 Both implementations are experimental in the matched table comparison.
+
+## Direct control experiments
+
+On Darwin Arm64 with LLVM objdump, run the checked control and named
+builds, then repeat both without `--forced` to use Lean's approved mask.
+
+```sh
+python3 examples/ibex3/bytecode/compare.py ../ibex3 --bench --inline control --forced
+python3 examples/ibex3/bytecode/compare.py ../ibex3 --bench --inline named --forced
+```
+
+The control uses the standalone experimental path with no selected
+record hint. The named build requests `--inline-record decode_inst`.
+Compare normalized generated C digests and the linked call edge.
+`table` uses the matching Rust table with an inline reader. `separate`
+uses a deliberately non-inlined reader as a diagnostic.
+
+`count`, `pcs` and `sized` compare instruction counts, writing PCs
+to reusable buffers, and re-counting before each fill respectively.
+`Boundary.written` reports the modified prefix even on failure.
+`Boundary.count` is zero on failure. Use the complete decoder to
+recover operands. [LLP 0046](../../../llp/0046-direct-control.research.md)
+records controls, trust boundaries and measurements.

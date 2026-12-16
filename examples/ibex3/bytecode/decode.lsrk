@@ -57,25 +57,25 @@ const FULL: u8=4
 
 // a..f follow DecodedOp declaration order with the target separated.
 // Signed immediates occupy all 32 bits of their slot. Absent slots are zero.
-record Instruction:
-  pc: u64
-  target: u64
-  b: u32
-  c: u32
-  d: u32
-  e: u32
-  a: u8
-  f: u8
-  status: u8
-  width: u8
-  wire: u8
-  op: u8
+record Instruction size 40 align 8:
+  pc: u64 at 0
+  target: u64 at 8
+  b: u32 at 16
+  c: u32 at 20
+  d: u32 at 24
+  e: u32 at 28
+  a: u8 at 32
+  f: u8 at 33
+  status: u8 at 34
+  width: u8 at 35
+  wire: u8 at 36
+  op: u8 at 37
 
-record Batch:
-  pc: u32
-  count: u32
-  status: u8
-  wire: u8
+record Batch size 12 align 4:
+  pc: u32 at 0
+  count: u32 at 4
+  status: u8 at 8
+  wire: u8 at 9
 
 fn signed(raw, sign: u32) -> u32:
   return (raw^sign)-%sign
@@ -182,6 +182,56 @@ pub fn decode_all(code: Slice[u8], edit rows: Slice[Instruction]) -> Batch:
     pc+=as_u32(r.width)
     count+=1
   return Batch(pc:,count:,status:0,wire:0)
+
+record Boundary size 16 align 4:
+  pc: u32 at 0
+  count: u32 at 4
+  written: u32 at 8
+  status: u8 at 12
+  wire: u8 at 13
+
+// @ref LLP 0046.008#proposal — clients that need only instruction boundaries.
+// A failed fill leaves earlier PCs in initialized scratch and commits none.
+@export_abi
+pub fn count_insts(code: Slice[u8]) -> Boundary:
+  facets no_gc, fuel
+  certify no_alloc
+  var pc:u32=0
+  var count:u32=0
+  for i in 0..<code.len:
+    if pc==code.len: break
+    let wire=code[pc]
+    let n=TABLE.read_u16_le(as_u32(wire)<<1)&15
+    if n==0: return Boundary(pc:,written:0,count:0,status:UNKNOWN,wire:)
+    if n>code.len-pc: return Boundary(pc:,written:0,count:0,status:TRUNCATED,wire:)
+    pc+=n
+    count+=1
+  return Boundary(pc:,written:0,count:,status:0,wire:0)
+
+@export_abi
+pub fn decode_pcs(code: Slice[u8], edit pcs: Slice[u32]) -> Boundary:
+  facets no_gc, fuel
+  certify no_alloc
+  var pc:u32=0
+  var count:u32=0
+  for i in 0..<code.len:
+    if pc==code.len: break
+    let wire=code[pc]
+    let n=TABLE.read_u16_le(as_u32(wire)<<1)&15
+    if n==0: return Boundary(pc:,written:count,count:0,status:UNKNOWN,wire:)
+    if n>code.len-pc: return Boundary(pc:,written:count,count:0,status:TRUNCATED,wire:)
+    if count==pcs.len: return Boundary(pc:,written:count,count:0,status:FULL,wire:)
+    pcs[count]=pc
+    pc+=n
+    count+=1
+  return Boundary(pc:,written:count,count:,status:0,wire:0)
+
+pub fn test_boundaries() -> bool:
+  var pcs:FixedArray[u32,2]=fixed_new()
+  let code=b"\x70\x02\x01"
+  let size=count_insts(code:)
+  let result=decode_pcs(code:,edit pcs:pcs.as_mut_slice())
+  return result.status==0 and size.count==2 and result.count==2 and pcs[1]==2
 
 pub fn test_operands() -> bool:
   let wide=decode_inst(code:b"\x65\x01\x02\x03\x04\x78\x56\x07",pc:0)

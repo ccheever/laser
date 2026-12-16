@@ -20,6 +20,11 @@ pub(crate) fn validate_experiment(args: &[String], flag: &str) -> Result<(), Str
         let key = match a.as_str() {
             "--inline-export" => return Err("--inline-export is not supported".into()),
             "--release" | "--lean" | "--json" | "--force-all-checks" => a.as_str(),
+            "--inline-record" if flag == a => {
+                it.next().filter(|name| is_valid_symbol_prefix(name))
+                    .ok_or("--inline-record requires a function name")?;
+                "--inline-record"
+            }
             "--prefix-output" if flag == a => {
                 it.next().filter(|name| is_valid_symbol_prefix(name))
                     .ok_or("--prefix-output requires a function name")?;
@@ -203,6 +208,10 @@ pub(crate) fn build(
         return Err("--prefix-output needs standalone portable K with Lean and no assembly alternatives".into());
     }
     let inline_records = args.iter().any(|a| a == "--inline-records");
+    let named_record = value("--inline-record")?;
+    if named_record.is_some() && !variants.is_empty() {
+        return Err("--inline-record excludes modules with assembly alternatives".into());
+    }
     if inline_records && !variants.is_empty() {
         return Err("--inline-records excludes modules with assembly alternatives".into());
     }
@@ -332,6 +341,9 @@ pub(crate) fn build(
             clauses.extend(1..=f.ensures.len());
             if inline_records { record_hints = Some(hints); }
             bundle
+        } else if let Some(name) = named_record {
+            record_hints = Some(vec![name.to_string()]);
+            laser_emit_c::emit_named_record(&m, name, opts)?
         } else if inline_records {
             let (bundle, hints) = laser_emit_c::emit_inline_records(&m, opts);
             record_hints = Some(hints);

@@ -2,6 +2,7 @@
 
 import argparse
 import json
+import hashlib
 import re
 import shutil
 import subprocess
@@ -87,6 +88,8 @@ def run(args, work):
         raise ValueError("unexpected rows after the opcode table")
     subprocess.run([laser, "test", source], check=True)
     mode = ["--force-all-checks"] if args.forced else ["--lean"]
+    if args.inline:
+        mode += ["--inline-record", "decode_inst"] if args.inline == "named" else ["--inline-records"]
     report = json.loads(subprocess.check_output([
         laser, "build", source, "--release", *mode, "--emit-abi", work,
         "--static-lib", work / "libdecode.a", "--json"
@@ -94,6 +97,18 @@ def run(args, work):
     print({k: report[k] for k in ("elapsed_ms", "cache_hit", "checks_emitted",
                                   "checks_elided", "lean_approved", "lean_total") if k in report},
           "archive bytes", (work / "libdecode.a").stat().st_size, flush=True)
+    if args.inline:
+        hints = ["decode_inst"] if args.inline == "named" else []
+        if report["trusted_inline_record_hints"] != hints:
+            raise ValueError("unexpected inlining selections")
+        generated = (work / "decode.c").read_bytes()
+        normalized = generated.replace(b"__attribute__((always_inline)) uint32_t laser_decode_inst(",
+                                        b"uint32_t laser_decode_inst(")
+        normalized = normalized.replace(
+            b"#if !defined(__clang__) && !defined(__GNUC__)\n#error Named record inlining needs always_inline support\n#endif\n",
+            b"")
+        print("normalized C", hashlib.sha256(normalized).hexdigest(), report["verification_mode"],
+              "hints", hints, "mask", report["lean_ir"], flush=True)
     (work / "Cargo.toml").write_text(f"""
 [workspace]
 [package]
@@ -111,7 +126,7 @@ memory = []
 opt-level = 3
 lto = "fat"
 codegen-units = 1
-strip = "symbols"
+strip = {'"none"' if args.inline else '"symbols"'}
 panic = "abort"
 """)
     (work / "build.rs").write_text("""
@@ -134,9 +149,27 @@ fn main() {
     cmd = ["cargo", "+1.99.1", "build", "--release", "--offline", "--quiet"]
     exe = work / "target/release/compare"
     subprocess.run(cmd, cwd=work, check=True)
+    if args.inline:
+        # @ref LLP 0046.010#revision — verify the actual timed edge, retaining
+        # the public single-row API. This listing probe targets macOS arm64.
+        text = subprocess.check_output(["llvm-objdump",
+            "--disassemble-symbols=_laser_decode_all,_laser_decode_inst", exe], text=True)
+        parts = dict(re.findall(r"^[0-9a-f]+ <(_laser_decode_\w+)>:\n((?:[0-9a-f]+:.*\n)+)", text, re.M))
+        body = parts["_laser_decode_all"]
+        calls = len(re.findall(r"\bbl\s+.*<_laser_decode_inst>", body))
+        # Fail if an indirect, tail or outlined call could also dispatch.
+        transfers = re.findall(r"\b(?:bl|blr|br)\s+[^\n]*", body)
+        tails = [line for line in body.splitlines() if re.search(r"\sb\s+", line)
+                 and "<_laser_decode_all" not in line]
+        if len(transfers) != calls or tails:
+            raise ValueError(f"unexplained transfers {transfers}, {tails}")
+        if calls != int(args.inline == "control") or "_laser_decode_inst" not in parts:
+            raise ValueError(f"unexpected linked record call count {calls}")
+        print("linked", hashlib.sha256(exe.read_bytes()).hexdigest(), "calls", calls,
+              "batch bytes", len(body.splitlines()) * 4, "entry", body.splitlines()[0])
     subprocess.run([exe, "check", *apps], check=True)
     if args.bench:
-        for i in range(3):
+        for i in range(9):
             subprocess.run([exe, str(i), *apps], check=True)
         subprocess.run(cmd + ["--features", "memory"], cwd=work, check=True)
         subprocess.run([exe, "memory", *apps], check=True)
@@ -147,6 +180,7 @@ if __name__ == "__main__":
     parser.add_argument("ibex", type=Path)
     parser.add_argument("--ibex3c", type=Path)
     parser.add_argument("--laser", type=Path, default=HERE.parents[2] / "target/release/laser")
+    parser.add_argument("--inline", choices=["control", "named"])
     parser.add_argument("--forced", action="store_true")
     parser.add_argument("--bench", action="store_true")
     with tempfile.TemporaryDirectory(prefix="ibex-decode-") as work:

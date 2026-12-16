@@ -43,6 +43,7 @@ pub struct ExportedRecord {
     pub offsets: Vec<u32>,
     pub name: String,
     pub layout_kind: LayoutKind,
+    pub layout_request: Option<Vec<u32>>,
     pub export_abi: bool,
     pub fields: Vec<(String, Ty)>,
     pub size: u32,
@@ -55,6 +56,7 @@ impl ExportedRecord {
             defining_mod: r.defining_mod.as_deref().unwrap_or(module).to_string(),
             name: r.name.clone(),
             layout_kind: r.layout_kind,
+            layout_request: r.layout_request.clone(),
             export_abi: r.export_abi,
             fields: r.fields.iter().map(|f| (f.name.clone(), f.ty)).collect(),
             offsets: r.fields.iter().map(|f| f.offset).collect(),
@@ -69,6 +71,7 @@ impl ExportedRecord {
         self.defining_mod == other.defining_mod
             && self.name == other.name
             && self.layout_kind == other.layout_kind
+            && self.layout_request == other.layout_request
             && self.fields == other.fields
             && self.offsets == other.offsets
             && self.size == other.size

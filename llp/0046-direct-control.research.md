@@ -1,0 +1,403 @@
+# LLP 0046 — Direct control of data and instructions in K
+
+**Type:** Research
+**Status:** Draft
+**Systems:** Compiler, Language, Verification, Ibex3, Exact3
+**Author:** Codex
+**Date:** 2026-12-16
+**Related:** LLP 0044, LLP 0045, LLP 0034.012, LLP 0000.000
+
+## Goal
+
+[confirmed] Charlie Cheever, 2026-12-16, put the ability of an agent to
+write the lowest level of a performance critical routine first. Preserve
+the readable language, explicit ownership, verification and portable
+execution. Keep pursuing control where an experiment falls short.
+
+[inferred] The test is whether an expert can express a routine as
+efficiently as handwritten assembly entirely in Laser K. They should
+be able to specify every byte of live data and every executed instruction
+in the chosen routine, with progressively stronger evidence of correctness.
+A stable interface should let the rest of an application stay ordinary K.
+The compiler can still optimize other functions. A programmer who chooses
+an instruction needs a way to detect its removal or replacement.
+
+## What the existing work teaches
+
+[observed] [The performance objectives](0000.000-fire-goals.principles.md)
+and [hand-tuned alternatives](0001.001-hand-tuned-variants.rfc.md) supply
+the motivation. [LLP 0044](0044-performance-control.research.md) records
+a narrower reality. The current `query layout` and `query effects`
+describe compiler facts. A native object listing precedes the link.
+`compact/assembly.rs` allocates symbolic operands, limits a template to
+twelve instructions and admits no memory. `laser-emit-c/src/assembly.rs`
+requires a restricted portable body, checks results in one mode and
+declines to transfer certification. Those separations are valuable.
+
+[observed] [The release queue](0035-exact3-release-port.research.md)
+reports retained storage after draining of 524,288 versus 2,096 bytes,
+a ring ahead of shipping Rust by 23% on one workload and behind by
+18.8% on a burst, where the paged version was 26.4% behind. The checks
+and call boundaries varied. [The Ibex decoder](0045-ibex3-port.research.md)
+pays for a 40-byte row even when a consumer needs only instruction
+boundaries. Its reusable output path took about 1.44 and 1.47 times
+matched Rust on the two recorded workloads. Neither result identifies
+an instruction as the cause. Reusing a buffer, shrinking the row,
+avoiding its construction and fusing a consumer test distinct hypotheses.
+
+[observed] [The linked experiment](0034.012.001-instruction-checks.rfc.md)
+explored ten modeled Arm64 instructions. A match of bytes does not
+establish what they compute. Two K execution modes can also share a
+mistake upstream. Use a separate oracle, including original Rust where
+available. State exactly which bytes, inputs and call boundary each
+check covers.
+
+## Design choices
+
+[inferred] Start with fixed data. A source offset provides a useful
+maintenance check even before the author can force unusual alignment.
+Ordinary records can express field order and named padding. Stride,
+packed subfields, endian conversion, tags and relative references need
+separate value semantics. Never create an aligned reference into packed
+bytes. Prefer a byte codec when a wire representation differs from the
+native one. For storage, express location, access, capacity, initialization
+and permission to relocate separately. A heap-free call may still exhaust
+stack or scratch. A growing buffer can invalidate outstanding views.
+
+[inferred] Give a single function paired implementations. Keep its portable
+body executable and make the exceptional part visible at the definition.
+Start with a straight-line leaf so every register use, memory access and
+exit can be enumerated. Feed typed instructions back to Clang. Arbitrary
+text, hidden calls and an open-ended backend would lose those checks.
+Build up to labels and bounded loops using control-flow joins, stores
+using exclusive ranges and isolated validation buffers, then calls using
+a declared ABI, frame, unwind and clobber model. A less restricted routine
+may need an explicit trust boundary. No implicit proof inheritance.
+
+[inferred] Distinguish the author selecting an operation, a register,
+a sequence and finally its encoding. Each extra constraint can increase
+spills or prevent inlining. Count bridges, copies, guards and feature
+selection in application timings. Use a tiny model for the operations
+we actually need before choosing a general intermediate language.
+A separate backend needs new workload evidence and a scope decision.
+
+## Implementation order
+
+[inferred] P0 measures progress from source through a linked executable.
+P1 supplies the machine types and ownership rules P0 needs, then widens
+them. Pull one P2 check forward to make exactness falsifiable.
+
+- P0 [Require a physical record layout](0046.000-record-layout.rfc.md)
+- P0 [Control placement and capacity](0046.001-scratch.rfc.md)
+- P0 [Author an entire machine leaf](0046.002-machine-body.rfc.md)
+- P0 [Inspect the implementation an agent chose](0046.003-inspect.rfc.md)
+- P0 [Compare implementations before timing them](0046.004-compare.rfc.md)
+- P1 [Give vector operations explicit shapes](0046.005-lanes.rfc.md)
+- P1 [Check a machine read against the loan](0046.006-footprint.rfc.md)
+- P1 [Assign physical registers and define the call boundary](0046.007-registers.rfc.md)
+- P0 [Choose a representation per consumer](0046.008-storage.rfc.md)
+- P0 [Choose which record function to inline](0046.010-inline-record.rfc.md)
+- P0 [Keep registers without a second call](0046.011-register-block.rfc.md)
+- P0 [Align private scratch](0046.012-aligned-scratch.rfc.md)
+- P2 [Check exact words in the linked routine](0046.009-words.rfc.md)
+
+## Decision rule
+
+[inferred] Keep mechanisms that express a real choice and reject a
+deliberate violation. Keep a speed claim only with equivalent work,
+paired measurements, memory costs and uncertainty. Show the complete
+path including a consumer before replacing Rust. A microkernel can
+demonstrate control even when it loses. Record the loss, try a second
+implementation and identify the next concrete obstacle. Withdraw an
+unsound shortcut. Preserve the goal and the failing example.
+
+[inferred] After the decoder, examine Ibex value tags, object fields,
+inline caches, allocation and strings at a measured bottleneck. For
+dispatch, arithmetic and bulk comparisons, start with the actual traces,
+including short and exceptional paths. No port adoption or change of
+production runtime is part of this trial.
+
+## Revision
+
+[inferred] Run independent storage and instruction trials. For the
+second trial validate registers and encodings before enabling scalar
+execution. Add vector operations and memory together. Compare a fused
+counting consumer alongside materialization. A subsequent direct
+full-row write must preserve the full decoder's error behavior.
+
+## Review disposition
+
+[observed] Independent [Astra](reviews/0046-direct46a.astra.md),
+[Fable](reviews/0046-direct46a.fable.md) and
+[Neon](reviews/0046-direct46a.neon.md) challenged the proposed order.
+None found an instruction-level cause for the Ibex gap.
+
+[inferred] Promote .008 to P0. Implement layout and caller storage
+first, then measure full rows, a fused consumer and one column. Try
+removing the decoder call with private specialization before changing
+its ABI. Keep the machine experiment separate and standalone. Its
+motivation is Charlie's explicit control goal. It is a test of expressivity
+and falsifiability, with no projected Ibex win. Start with source
+inspection, scalar validation and offline linked checks. Add the view
+after the validator. Keep existing x86_64 templates unchanged. Leave
+crossing a certified call graph closed until each machine effect and
+the transitive closure can be checked. No new solver or blanket pointer
+alias assertions.
+
+## Second review
+
+[observed] [Astra](reviews/0046-direct46b.astra.md),
+[Fable](reviews/0046-direct46b.fable.md) and
+[Neon](reviews/0046-direct46b.neon.md) reviewed the amended family.
+Their remaining questions concern what a failed fill wrote, which
+binary ran, whether the checked entry was called and whether the
+benchmarks do equivalent work.
+
+[inferred] Primary storage comparisons are the reusable full-row
+table and the PC column against matched optimized Rust on each Ibex
+application. Count and sizing are separate consumers. Keep walk,
+collection and integrated disassembly visible. Use the median of
+nine process medians of paired K/Rust time, and the second through
+eighth ordered medians as a 96.1% sign interval assuming independent
+continuous samples. Report scheduler and shared-host uncertainty.
+A failure on either application precludes adoption.
+
+[inferred] The storage trial added a follow-up on [choosing a record
+call to inline](0046.010-inline-record.rfc.md) at P0.
+
+[inferred] A measured second call motivated [fixed register blocks](0046.011-register-block.rfc.md) as a P0 revision.
+
+[inferred] Review of the physical guarantees added [private scratch alignment](0046.012-aligned-scratch.rfc.md) to P0.
+
+## Evidence from the implementation
+
+[observed] The [direct examples](../examples/direct/README.md) give
+build and query commands. The [Ibex driver](../examples/ibex3/bytecode/README.md)
+gives the four comparison commands. All measurements below used this
+Apple M5 Ultra, Darwin Arm64. The host was shared. No CPU pinning or
+thermal isolation. Review packets are identified by digest in the
+individual reviews. Design and code review are advisory.
+
+### Ibex
+
+[observed] I tested both versions of Ibex from LLP 0045. At
+`59ad00ab` the two applications supplied 113 functions, 7,180
+instructions and 26,451 bytes. At `3b2d0647` they supplied 113
+functions, 6,941 instructions and 25,862 bytes. The Rust decoder
+and unchanged disassembler on each revision were the independent
+oracle. The table control shares generated data with K. Its two reader
+specializations were also checked on every batch. Coverage includes
+all 256 leads, 148 assigned, 80 payloads at two PCs, 444 interior
+cuts, empty and undersized destinations, malformed inputs, written
+prefixes, untouched suffixes and reusing scratch. The two new passes
+make no claims about arbitrary future opcodes with operand-dependent
+validation. The full decoder must remain the oracle.
+
+[observed] Timings use `59ad00ab`. Rust 1.99.1, LLVM 23.1.1,
+optimization level 3, fat LTO for Rust, one codegen unit, panic abort.
+K release C through Clang 22.1.8 at O3. The C archive does not take
+part in Rust LTO. Both readers receive reusable, initialized buffers
+on the full table and PC tests. The matched Rust table calls an
+explicitly inlined reader. A separate non-inlined Rust reader is a
+diagnostic. The original engine decoder runs under this harness profile.
+A production-linked engine comparison remains open.
+
+[observed] The control and named K builds took the same experimental
+build path. The existing heuristic selected no functions. The named
+hint targeted `decode_inst`, including its local test callers. Generated
+C hashes matched within each check setting after removing just the
+attribute on the two declarations and its compiler support guard.
+The independent public symbol was present in every timed binary.
+The batch region had one direct row call in each control and zero
+in either named build. The probe also refuses indirect calls and
+unexpected plain tail branches. This does not prove all copies vanished.
+The 588-byte control batch grew to 1,696 bytes with every check
+forced, and 1,288 with Lean. Archive sizes were 6,408 to 7,320
+and 5,680 to 5,576 bytes respectively.
+
+[observed] Both builds requested Lean. It approved 34 of 64 sites.
+The forced runs retained all 45 emitted checks. The ordinary Lean
+runs emitted 30 checks and elided 15. The two modes passed the same
+reference and ownership tests. Raw samples are in the
+[forced](../examples/ibex3/bytecode/direct-forced.csv) and
+[Lean](../examples/ibex3/bytecode/direct-lean.csv) tables. Each row
+contains twelve Rust and K time pairs in ns per application pass,
+with balanced shuffled order. The [summary script](../examples/direct/summarize.py)
+reports K divided by Rust using the procedure above. Brackets are the
+second and eighth process medians. Smaller is faster. Each row is a
+separate comparison. The sign interval does not account for shared-host
+correlation, repeated experimentation or simultaneous comparisons.
+
+| Operation and check setting | mini-react-runtime | sloppy-react-dashboard |
+| --- | --- | --- |
+| Full rows, forced, control | 1.427 [1.411, 1.509] | 1.465 [1.427, 1.478] |
+| Full rows, forced, named | 1.152 [1.133, 1.163] | 1.149 [1.132, 1.170] |
+| Full rows, Lean, control | 1.449 [1.413, 1.463] | 1.453 [1.421, 1.467] |
+| Full rows, Lean, named | 0.959 [0.950, 0.964] | 0.959 [0.955, 0.966] |
+| PC column, forced, named | 0.927 [0.914, 0.932] | 0.930 [0.920, 0.942] |
+| PC column, Lean, named | 0.907 [0.899, 0.910] | 0.910 [0.908, 0.924] |
+| Count then fill, Lean, named | 0.942 [0.938, 0.945] | 0.941 [0.937, 0.947] |
+| Original typed walk, Lean, named | 1.163 [1.148, 1.166] | 1.166 [1.160, 1.176] |
+| Typed collect, Lean, named | 1.021 [1.005, 1.025] | 0.984 [0.971, 0.997] |
+| Disassembly, Lean, named | 1.046 [1.042, 1.060] | 1.047 [1.039, 1.058] |
+
+[observed] With Lean and the named hint, writing the PC column took
+9.73 and 7.98 microseconds. Counting then filling took 19.64 and
+16.01 microseconds. Each process preallocated the largest reusable
+scratch for this test. The extra pass pays for discovering the exact
+individual length. For either application the largest function had
+525 instructions. At that capacity 40-byte full rows take 21,000
+bytes and the PC column takes 2,100. Reserving for one instruction
+per code byte instead uses 80,840 and 80,680 bytes for full rows
+and 8,084 and 8,068 for PCs. These two savings have different causes.
+
+[observed] [Allocator counters](../examples/ibex3/bytecode/direct-memory.csv)
+reported zero timed-region allocations for reuse, sizing and PC filling
+in the separate memory build. Typed collection had peaks of 61,440
+bytes on Rust and 80,840 or 80,680 on K. The disassemblers both
+peaked at 196,791 and 196,792 respectively. This excludes stack,
+static data, allocator bookkeeping and retained caller buffers. It
+does not establish a bound on process memory.
+
+[inferred] Give the author control over the call edge. The named
+request made a larger difference than the initial helper extraction.
+Keep that choice opt-in because it grows code, and keep the forced
+build as a diagnostic. Replacing full decode by just boundaries is
+valid only for a consumer that can discard operands. The 0.33× reuse
+result against a flattened original Rust decoder confounds the work
+done. Use the close inline table comparison to judge the loop.
+The typed walk remains the clearest integration target. Next test
+a fused consumer and a direct write after error and capacity checks,
+then establish an opcode-table proof for all operand ranges.
+Do not adopt the port on these measurements.
+
+### Machine routines
+
+[observed] [Raw call pairs](../examples/direct/calls.csv) and
+[linked observations](../examples/direct/artifacts.csv) cover the
+separate leaf and register block. Rust 1.100.1, LLVM 23.1.5, O3,
+panic abort and Clang 22.1.8. Rust uses a separate unsigned 128-bit
+population count at an opaque non-inlined status and output interface.
+Each pair counts 256 passes over the same 16 KiB in 16-byte pieces
+and observes all results. Both sides make 262,144 calls per time.
+Ordinary inlined and batched Rust can do different work. This is a
+compiler control experiment without a shipping application analogue.
+
+[observed] Tests visited all 65,536 low words of the byte swap,
+16,384 varied full-width tuples including asymmetric live-register
+uses, every possible byte in each of 16 lanes, all base residues,
+all-ones and lengths 0 through 17. Both selection modes preserve
+the output sentinel on short input. The linked checker rejected a
+changed instruction and the intact leaf behind a misdirected call.
+The differential check caught the deliberately wrong result before
+publishing it. Exact words identify the requested region through
+return for a leaf and a unique contiguous occurrence in one public
+bridge for a block. The block test rejects calls or frame-register
+uses in the trusted sample. Static inspection does not prove the
+control flow, bindings or instruction semantics. A successful query
+alone provides no post-link evidence.
+
+| Population count vs Rust | Median and interval | Inspected bytes |
+| --- | --- | --- |
+| Portable K reference, leaf source | 30.638 [30.592, 30.708] | Portable |
+| Differential leaf | 30.536 [30.405, 30.652] | 20 plus 148 bridge |
+| Trusted leaf | 1.65489 [1.65468, 1.65573] | 20 plus 60 bridge |
+| Differential block | 30.434 [30.388, 30.614] | 16 within 112 bridge |
+| Trusted block | 1.00011 [0.99977, 1.00034] | 16 within 44 bridge |
+
+[inferred] The reference deliberately uses a simple bit loop, which
+dominates validation cost. Keep the checked mode for testing. Keep
+the leaf when exact entry and return matter. Prefer the block for
+this call boundary. The block clears the extra call and nearly all
+the measured overhead. A tie with that Rust control falls short of
+the parity rule. Neither native mode inherits a portable proof.
+The next comparison should put many inputs behind one validation
+and call boundary and compare the same inlined or batched Rust.
+
+### Private buffers
+
+[observed] The [scratch example](../examples/direct/scratch.lsrk)
+passed Pilot, optimized C and instrumented C. The
+[regression tests](../crates/laser-cli/tests/outcomes/direct.rs)
+check an independent Rust layout, materialize an edited local in K,
+and pass its address and second field to a separate translation unit.
+All six combinations of 16, 32 and 64 bytes and O0 and O2 met the
+requested base alignment and 64-byte field displacement. Names do
+not escape into the ABI. Limits include 4096 bytes after rounding,
+a closed K module, ordinary private fixed numeric storage and a
+supported native Clang target. This is evidence for placement.
+There is no measured claim about speed, total stack or cache misses.
+
+## Assessment
+
+[observed] Independent compiler reviews covered the implementation
+in [Astra round one](reviews/0046-code46.astra.md),
+[Neon round one](reviews/0046-code46.neon.md),
+[Astra round two](reviews/0046-code46b.astra.md) and
+[Neon round two](reviews/0046-code46b.neon.md). Review led to an
+explicit IR lookup failure, more precise fixed-arity checks, emitted
+header checks, a non-inlined register bridge, separate no-clobber
+emission, more ABI consumers, every base displacement, equivalence of
+both table controls, and a check for unexpected call edges. The view
+path already calls `assert_row_layout`. Integer shifts in the existing
+C path mask their count. A source inspection originally discarded
+use details, with diagnostics carried by the module. The query now
+reports those diagnostics. The script bridge reconstructs the ordinary
+u32/bool shape after checking the solved K layout. That separate schema
+has no physical request of its own. Private fixed buffers cannot cross it.
+
+[inferred] Keep the twelve implementation choices and the measurement
+protocol below as experiments. Withdraw the redundant private reader
+and in-process text reads. Revise the original claim that source
+inspection or word pins could suffice for deployment. Each child has
+its own scoped disposition. Keep Rust in production. No change to the
+ratification status of this family.
+
+| Sub-RFC | Decision | Evidence that changed the decision |
+| --- | --- | --- |
+| .000 | Keep | Two-byte tail padding on both old records, matching external C and Rust consumers |
+| .001 | Revise and keep | Written and committed lengths needed distinct failure behavior |
+| .002 | Revise and keep | Exact entry worked, but an extra call cost 65% on the scalar-sized workload |
+| .003 | Keep | Source and linked evidence could be tested independently |
+| .004 | Revise and keep | A control built by hand confounded flags, so rerun through the compiler |
+| .005 | Keep narrow | Byte position and reduction tests pass, portability remains open |
+| .006 | Keep read-only | Short inputs preserve status and output in both selection modes |
+| .007 | Keep | Asymmetric calls exercise input and output-pointer register pressure |
+| .008 | Keep | The PC consumer needs a tenth of the output bytes per entry |
+| .009 | Revise and keep offline | A wrong instruction and a wrong call both failed inspection |
+| .010 | Keep opt-in | The call disappeared and the full-row loop improved, at a code-size cost |
+| .011 | Keep experimental | The extra call disappeared. No measured advantage over matched Rust |
+| .012 | Keep private | Actual addresses met the requested alignment at both optimization levels |
+
+## Remaining work
+
+[inferred] The performance ceiling is still open. The next decision
+needs a workload trace. For a byte or string kernel, measure one
+checked range per batch, ordinary K SIMD, a fixed block and optimized
+Rust with the same batching. For the decoder, preserve the full-row
+oracle and fuse the walk or write directly into the destination.
+A portable intrinsic needs a scalar specification, target selection,
+and a fallback on another target. Writes require exclusive range
+checking and separate replay buffers. Control flow needs a graph
+of register states, flag effects and termination evidence. Larger
+physical layouts need proof that every placement provider meets the
+alignment and relocation contract. Unproved features remain open
+including custom allocation policies, transitive stack budgets, packed
+layouts, arbitrary stores, branches, physical calling conventions,
+other fixed architectures and formal equivalence of final code.
+
+## Validation record
+
+[observed] On 2026-12-16 the workspace executed 570 passing tests and
+ignored seven. An earlier overlapping run failed two tests involving
+the build fingerprint and a native timeout. Both passed on the stable
+full rerun. The seven direct-control regression tests are in
+[the CLI suite](../crates/laser-cli/tests/outcomes/direct.rs).
+The [linked comparison](../examples/direct/compare.py) additionally
+passed with `--check-levels` for leaves and blocks at O0 and O2,
+in both native modes. The first O0 inspection failed closed because
+the differential bridge retained the reference call. The added check
+requires the exact reference target followed by the requested leaf
+in that configuration. The release check still requires the single
+direct leaf call. The extra runs reproduced both measured trusted
+executable digests. No experimental code was installed in Ibex.

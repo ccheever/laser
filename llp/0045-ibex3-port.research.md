@@ -156,3 +156,17 @@ row directly after the same input and capacity checks. Preserve the
 portable implementation, exact errors, initialized fields, valid-prefix
 semantics and inability to overwrite the untouched tail. Compare against
 both the portable form and the matched Rust table before choosing it.
+
+## Explicit representation and call control
+
+[observed] The [direct control trial](0046-direct-control.research.md#ibex)
+retains the full operand decoder and adds a separate boundary consumer.
+With the named record hint and Lean mask the full row loop reached
+0.959× matched Rust time on each input. With all checks forced it
+took 1.152× and 1.149×. The integrated disassembler still needed
+1.046× and 1.047× in the named Lean runs. These figures use a fresh
+control and retain the separately recorded earlier baseline.
+
+[inferred] Keep the experiments and Rust production. Investigate
+eliminating the per-instruction boundary on the typed walk and the
+40-byte materialization where a consumer does not need it.
