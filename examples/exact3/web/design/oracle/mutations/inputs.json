@@ -37,9 +37,9 @@
   },
   "scripts.lsrk": {
     "fast_sha256": "8b69cd15c31c67478f000ae055242b86abe9e40e708fa88d4d39e98d4dba1435",
-    "inputs_sha256": "236d8e731d0410e3caca0100a00d0d33c0347128c1e73acf3cb449e8adcfeb23",
+    "inputs_sha256": "b70a9e75a09ea00fe650c7b0c76c8e21ca0716013e073aee50d7adb2935a0bc6",
     "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
-    "sample_sha256": "73895b17e72e3e01c53a9514511ce94659db34f67160bf7b502babdb94c4ca2e"
+    "sample_sha256": "e3252f9b510b3fd716d8c90a9d2034e59af990a72465a3f91ba4382aecb8009e"
   },
   "session.lsrk": {
     "inputs_sha256": "b8300b727cbb727bd2f1cd67c37c389260dee009f7083e914626c67a1ef29049",
