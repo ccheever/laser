@@ -523,7 +523,20 @@ fn admissions(n: usize, totals: &mut [usize]) {
                 b
             }
             3 => q::fallback(&format!("env(titlebar-area-x, {x}px)")),
-            4 => q::fallback(g.one(&["", "auto", "12px", "calc(2rem)", "\0", "\r\n", "bad"])),
+            4 => q::fallback(g.one(&[
+                "",
+                "auto",
+                "12px",
+                "calc(2rem)",
+                "\0",
+                "\r\n",
+                "bad",
+                "calc(var(--exact-keyboard-inset-bottom))",
+                "var(--exact-keyboard-inset-bottom)",
+                "min(2px,3%)",
+                " env(titlebar-area-x, 1px) ",
+                "env(titlebar-area-x, 1px)/**/",
+            ])),
             _ => q::wire(&q::parsed(&format!("min({x}px, {}%)", g.roll(101))).unwrap()),
         };
         if i % 7 == 0 {
@@ -559,7 +572,18 @@ fn admissions(n: usize, totals: &mut [usize]) {
                 let mut key = b.clone();
                 key.extend([0, 0]);
                 r[0] = u64::from(
-                    k::ks_calc_fallback(text, true).unwrap() == 64
+                    k::ks_calc_wire_text(
+                        text,
+                        0,
+                        false,
+                        true,
+                        &mut raw,
+                        &mut work,
+                        &mut dst,
+                        &mut [0; 3],
+                    )
+                    .unwrap()
+                        == 1
                         && k::ks_calc_text_accept(text, &key, 0).unwrap(),
                 );
             }

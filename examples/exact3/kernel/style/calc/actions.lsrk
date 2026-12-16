@@ -1,4 +1,4 @@
-from "api.lsrk" import ks_calc_parse_dimension, ks_calc_parsed_dimension, ks_calc_substitution, ks_calc_environment_lookup, KsComparisonPool
+from "api.lsrk" import ks_calc_parse_dimension, ks_calc_parsed_dimension, ks_calc_substitution, ks_calc_environment_lookup, KsComparisonPool, ks_calc_canonical_reparse, ks_space
 from "types.lsrk" import KsDimension, KsCalcState
 
 // A canonical grid or from_css checks author limits on the reduced
@@ -150,11 +150,11 @@ fn ks_calc_wire_tree(s: Slice[u8],mode: u32,linked: bool,edit nodes: Slice[u64],
 	if n==0 or n==0xffffffff: return read
 	let cursor=read&0xffffffff
 	let tree=nodes.take(n*2)
-	let check=ks_calc_checked(tree:,linked:,edit levels:,edit work:,edit css:,edit raw:,edit dst:)
+	let check=ks_calc_canonical_reparse(tree:,linked:,edit levels:,edit work:,edit css:,edit raw:,edit dst:)
 	if check==2: return 0xffffffff00000000
 	if check==0: return cursor
 	if mode==0:
-		if ks_calc_as_dimension(tree).tag!=9: return cursor
+		if ks_calc_parsed_dimension(tree).tag!=9: return cursor
 	else if not ks_calc_font_allowed(tree:,line: mode==2,wire: true):
 		return 0xfffffffe00000000|cursor
 	return read
@@ -299,3 +299,36 @@ fn ks_calc_live(text: Slice[u8]) -> bool:
 	for i in 0..<text.len:
 		if ks_env_prefix(text: text.tail(i),key: b"--exact-keyboard-inset-bottom"): return true
 	return false
+
+// A tag-nine key must equal the original text, including its row.
+// Failed conversions may still allocate observable comparison IDs.
+// Return the allocation requests in order, even on a key mismatch.
+@export_abi
+fn ks_calc_wire_text(text: Slice[u8],row: u32,noPercent,linked: bool,edit raw: Slice[u64],edit work: Slice[u64],edit tree: Slice[u64],edit span: Slice[u32]) -> u32:
+	facets fuel
+	if span.len<3: return 0xffffffff
+	let action=ks_calc_owner_decision(s: text,linked:,edit raw:)
+	if action==0xffffffff: return action
+	if action==64:
+		var first: u32=0
+		var end=text.len
+		while first<end and ks_space(text[first]):
+			first+=1
+		while first<end and ks_space(text[end-1]):
+			end-=1
+		if first==0 and end==text.len: return 1
+		span[0]=first
+		span[1]=end
+		return 2
+	if action!=0: return 0
+	let rc=ks_calc_parse_dimension(text:,linked:,edit raw:,edit work:,edit tree:)
+	if rc==0xffffffff: return 0xffffffff
+	if (rc>>32)==0: return 0
+	let n=as_u32(rc>>32)*2
+	let words=tree.take(n)
+	if ks_calc_parsed_dimension(words).tag!=9: return 0
+	span[2]=n
+	if noPercent and (ks_calc_dependencies(words)&1)!=0: return 4
+	let top=ks_calc_top(text)
+	if ks_calc_signed(row:,tag: 9,bits: 0,math: top!=0 and top!=9,finite: true,tree: words)!=0: return 4
+	return 3

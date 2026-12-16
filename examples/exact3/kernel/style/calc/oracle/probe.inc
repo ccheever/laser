@@ -281,3 +281,14 @@ pub fn live_owner(text: &str) -> Option<String> {
         _ => None,
     }
 }
+
+pub fn wire_ids(text: &str) -> Vec<(bool, usize)> {
+    let bytes = fallback(text);
+    let no_percent = StyleId::ALL.into_iter().find(|row| row.refuses_percent()).unwrap();
+    [StyleId::Width, no_percent].into_iter().map(|row| {
+        let start = Comparison::substitution("before marker", row).identity();
+        let accepted = Comparison::decode(&mut Reader::new(&bytes), row).is_ok();
+        let end = Comparison::substitution("after marker", row).identity();
+        (accepted, end - start)
+    }).collect()
+}

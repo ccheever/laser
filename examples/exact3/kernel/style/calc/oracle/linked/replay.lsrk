@@ -63,3 +63,25 @@ fn test_ks_linked_live() -> bool:
 	if ks_calc_live(b"var(--exact-safe-area-inset-top,0)"): return false
 	if ks_calc_live(b"--exact-keyboard-inset-botto"): return false
 	return ks_calc_live(b"--exact-keyboard-inset-bottom") and ks_calc_live(b"x--exact-keyboard-inset-bottom")
+
+fn ks_wire_case(text: Slice[u8],noPercent: bool) -> u32:
+	facets fuel
+	var raw: FixedArray[u64,64]=fixed_new()
+	var work: FixedArray[u64,260]=fixed_new()
+	var tree: FixedArray[u64,64]=fixed_new()
+	var span: FixedArray[u32,3]=fixed_new()
+	let r=ks_calc_wire_text(text:,row: 0,noPercent:,linked: true,edit raw: raw.as_mut_slice(),edit work: work.as_mut_slice(),edit tree: tree.as_mut_slice(),edit span: span.as_mut_slice())
+	if r==2 and (span[0]!=1 or span[1]!=text.len-1): return 99
+	if r>=3 and span[2]==0: return 99
+	return r
+
+@export_abi
+fn test_ks_wire_text() -> bool:
+	facets fuel
+	if ks_wire_case(text: b"calc(2px)",noPercent: false)!=0: return false
+	if ks_wire_case(text: b"env(titlebar-area-x, 1px)",noPercent: false)!=1: return false
+	if ks_wire_case(text: b" env(titlebar-area-x, 1px) ",noPercent: false)!=2: return false
+	if ks_wire_case(text: b"min(2px,3%)",noPercent: false)!=3: return false
+	if ks_wire_case(text: b"min(2px,3%)",noPercent: true)!=4: return false
+	if ks_wire_case(text: b"-1cqw",noPercent: false)!=4: return false
+	return ks_wire_case(text: b"calc(var(--exact-keyboard-inset-bottom))",noPercent: false)==1
