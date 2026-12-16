@@ -30,13 +30,13 @@
     "text.lsrk": "dc0a4d870ca6474b0e65019bef5210c809c309cb76709fe9351e403344cee866",
     "types.lsrk": "e12aff96f27d3abc1c80ae6b9c87a86b95a9b7ffde2e69e8572a34a5b38fd9e2"
   },
-  "sha256": "f0a7f8bc6f79cf2e9953a4a1e389d1411ef7b0e76ea9c8426f7eb59e0e8c6dc7",
+  "sha256": "5e8b19d9602c44892dfce03939d38db931eff87383ef1625f4841d087780dea5",
   "native64": {
-    "approved": 3683,
-    "residual": 2400
+    "approved": 3712,
+    "residual": 2420
   },
   "wasm32": {
-    "approved": 3683,
-    "residual": 2400
+    "approved": 3712,
+    "residual": 2420
   }
 }

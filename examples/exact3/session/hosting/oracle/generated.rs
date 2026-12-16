@@ -13,6 +13,7 @@ fn carrier(data: &[u8]) -> Option<u32> {
 }
 
 fn main() {
+    registry();
     let mut seed=0x43b97b08ec725afd_u64;
     let mut next=|| {
         seed=seed.wrapping_mul(6364136223846793005).wrapping_add(1);
@@ -64,4 +65,40 @@ fn main() {
         cases+=1;
     }
     println!("{cases} {names} {accepted} {matches}");
+}
+
+fn registry() {
+    use std::collections::BTreeSet;
+    let mut model=BTreeSet::new();
+    let mut keys=Vec::new();
+    let mut ends=Vec::new();
+    let mut seed=0x4fa932e51_u64;
+    for _ in 0..10_000 {
+        seed=seed.wrapping_mul(6364136223846793005).wrapping_add(1);
+        let name=format!("engine#{}",(seed>>32)%193);
+        let slot=ffi::ses_host_locate(&keys,&ends,name.as_bytes()).unwrap();
+        let i=slot as u32;
+        assert_eq!(i as usize,model.range(..name.clone()).count());
+        assert_eq!(slot>>32,u64::from(model.contains(&name)));
+        if seed>>63==0 {
+            if model.insert(name.clone()) {
+                let count=ends.len() as u32;
+                ends.push(0);
+                keys.resize(keys.len()+name.len(),0);
+                assert!(ffi::ses_host_register(&mut keys,&mut ends,count,i,name.as_bytes()).unwrap());
+            }
+        } else if model.remove(&name) {
+            let n=ffi::ses_host_unregister(&mut keys,&mut ends,i).unwrap();
+            assert_eq!(n as usize,name.len());
+            ends.pop();
+            keys.truncate(keys.len()-n as usize);
+        }
+        let mut first=0;
+        assert_eq!(ends.len(),model.len());
+        for (end,expected) in ends.iter().zip(&model) {
+            assert_eq!(&keys[first..*end as usize],expected.as_bytes());
+            first=*end as usize;
+        }
+        assert_eq!(first,keys.len());
+    }
 }

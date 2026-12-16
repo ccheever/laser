@@ -12,7 +12,11 @@ def sweep(name):
     with tempfile.TemporaryDirectory(dir=os.environ["TMPDIR"]) as tmp:
         d=Path(tmp)
         shutil.copy("../types.lsrk",d)
-        if name=="releases.lsrk":
+        if name=="names.lsrk":
+            tests=Path("oracle/names.lsrk").read_text()
+            shutil.copy(name,d)
+            names=[name]
+        elif name=="releases.lsrk":
             # Keep the index sweep independent of the text and JSON providers.
             src=Path("oracle/hosts.lsrk").read_text()
             tests=src[src.index("@export_abi\npub fn test_ses_host_releases"):src.index("@export_abi\npub fn test_ses_host_wait")]
@@ -32,4 +36,4 @@ def sweep(name):
                          "--out",str(Path.cwd()/"oracle"/(name+".tsv"))]).returncode
 
 
-sys.exit(max(sweep(name) for name in (sys.argv[1:] or ["replay.lsrk","releases.lsrk","hosts.lsrk","journal.lsrk"])))
+sys.exit(max(sweep(name) for name in (sys.argv[1:] or ["replay.lsrk","releases.lsrk","hosts.lsrk","journal.lsrk","operations.lsrk","names.lsrk"])))

@@ -144,8 +144,8 @@ path = "lib.rs"
 ''')
     change('(api::parse_checkpoint(id).map(|c| c.0 as usize))','Some(k::ses_host_known(id.as_bytes(),held.journal.len() as u32).unwrap() as usize)')
     between('            let first = held.reads.partition_point','            let check = ReplayCheck {','''
-            let points=held.reads.iter().map(|r|r.0 as u32).collect::<Vec<_>>();
-            let range=k::ses_host_reads(&points,n as u32).unwrap();
+            let read_points=held.reads.iter().map(|r|r.0 as u32).collect::<Vec<_>>();
+            let range=k::ses_host_reads(&read_points,n as u32).unwrap();
             let first=range.first as usize;
             let end=first+range.count as usize;
 ''')
@@ -260,4 +260,12 @@ path = "lib.rs"
 ''')
     change('        if contract::design_path(&app).is_none() {','''        if k::ses_host_edit(false,false,true,false,true,false,false,contract::design_path(&app).is_some()).unwrap()==7 {''')
     change('        if permit.superseded() {','''        if k::ses_host_edit(false,permit.superseded(),false,false,false,false,false,false).unwrap()==2 {''')
-    hosts.write_text(text)
+    between('                if matches!(\n                    event,\n                    Sent::Selection(_)',
+            '                let answer = event.replayed(i, receipt)?;', (adapters/"replay_kept.rs").read_text())
+    between('            if matches!(sent, Sent::Selection(_)) {',
+            '            let answer = sent.replayed(i, receipt)?;', (adapters/"replay_plain.rs").read_text())
+    change("held: BTreeMap<String, Held>","held: Registry")
+    change("dir.to_path_buf(), BTreeMap::new(), 0","dir.to_path_buf(), Registry::default(), 0")
+    change("in &mut task.held {","in &mut task.held.payloads {")
+    change("in std::mem::take(&mut task.held) {","in std::mem::take(&mut task.held).payloads {")
+    hosts.write_text(text+"\n"+(adapters/"names.rs").read_text())

@@ -26,11 +26,13 @@ def suite(work,build,stage,linked):
     if linked:
         from live import capture
         stage["live"]=capture(work,build)
+        (build/"live.json").write_text(json.dumps(stage["live"],indent=2)+"\n")
         install(work,build)
         from harvest import harvest
         linked_vectors=harvest(work,build)
         assert linked_vectors==Path("oracle/journal.tsv").read_text()
         stage["linked_vectors"]=len(linked_vectors.splitlines())
+        stage["vector_command"]="cargo test --offline --locked -p exact-session --lib hosts::hosting_vectors::harvest_hosting -- --exact"
     prefix="linked_" if linked else "stock_"
     stage["browser"]=browser(work)
     os.environ["EXACT_SESSION_TEST_PREBUILT"]="1"

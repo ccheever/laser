@@ -13,4 +13,4 @@ def generate(run,build,tree):
     run("rustc","--edition=2021","-O","generated.rs","-L.","-lstatic=hosting")
     n,names,accepted,found=map(int,run("./generated").split())
     assert n==1000000 and 0<names<n and 0<accepted<n and 0<found<n
-    return dict(cases_per_operation=n,names=names,accepted_checkpoint_prefixes=accepted,found_samples=found)
+    return dict(registry_steps=10000,cases_per_operation=n,names=names,accepted_checkpoint_prefixes=accepted,found_samples=found)

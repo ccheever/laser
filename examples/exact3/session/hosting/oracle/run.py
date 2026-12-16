@@ -7,7 +7,7 @@ import re
 import shutil
 import subprocess
 import sys
-from render import replay
+from render import replay,live
 
 env = os.environ
 root = Path.cwd()
@@ -81,6 +81,7 @@ def suite(code):
     run("rustc","--edition=2021","candidate.rs")
     vectors=run("./candidate")
     assert vectors==Path("oracle/candidate.tsv").read_text()
+    stage["live_cases"]=live().count("pub fn test_ses_")
     stage["candidate_traces"]=len(vectors.splitlines())
     from generated import generate
     from probe import probe
@@ -98,6 +99,20 @@ def suite(code):
         stage["rejected"].append(label)
 
 
+def finish():
+    from live import render
+    fresh=render((build/"live.tsv").read_text())
+    observed=evidence["rung3"]["live"]
+    observed["unique_cases"]=fresh.count("pub fn test_ses_")
+    observed["matches_committed"]=fresh==live()
+    if fresh!=live():
+        observed["fresh_replay"]=test(source+"\n"+fresh)["passed"]
+    evidence["integrated"]=compare(evidence["stock"],evidence["rung3"])
+    record()
+    if not evidence["integrated"]:
+        sys.exit("Unfiltered suites failed. See evidence.json for stock and linked failures.")
+
+
 def record():
     Path("evidence.json").write_text(json.dumps(evidence,indent=2)+"\n")
 
@@ -111,6 +126,23 @@ if mode=="generated":
     sys.exit()
 if mode=="mutant":
     test(source+"\n"+replay())
+    sys.exit()
+if mode=="publish":
+    from integration import compare
+    portable=json.loads((build/"portable.json").read_text())
+    for key in ("rust_pin","compiler_pin","rustc","host"):
+        assert portable[key]==evidence[key]
+    evidence=portable
+    assert evidence["rung1"]["source_sha256"]==hashlib.sha256(source.encode()).hexdigest()
+    assert evidence["rung2"]["vector_sha256"]==hashlib.sha256(replay().encode()).hexdigest()
+    for prefix in ("","linked_"):
+        assert (build/(prefix+"journal.tsv")).read_bytes()==Path("oracle/journal.tsv").read_bytes()
+        assert "1 passed" in (build/(prefix+"harvest.log")).read_text()
+    evidence["oracle"]=dict(command="cargo test --offline --locked -p exact-session --lib hosts::hosting_vectors::harvest_hosting -- --exact",
+                            journal_vectors=evidence["rung2"]["journal_vectors"])
+    evidence["stock"]=json.loads((build/"stock.json").read_text())
+    evidence["rung3"]=json.loads((build/"linked.json").read_text())
+    finish()
     sys.exit()
 verify(source)
 if mode=="library": sys.exit()
@@ -142,7 +174,4 @@ else:
     evidence["stock"]=packages(work,build,{},False)
     record()
     evidence["rung3"]=packages(work,build,{},True)
-    evidence["integrated"]=compare(evidence["stock"],evidence["rung3"])
-    record()
-    if not evidence["integrated"]:
-        sys.exit("Unfiltered suites failed. See evidence.json for stock and linked failures.")
+    finish()

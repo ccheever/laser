@@ -1,4 +1,5 @@
 from pathlib import Path
+import runpy
 
 
 def replay():
@@ -11,7 +12,7 @@ def replay():
         if answer == "ok":
             mode, value, answer = 0, "", "replay-"
         src += f'\treturn ses_host_text_check(mode: {mode}, value: b"{value}", expected: b"{answer}")\n'
-    return src+"\n"+Path("oracle/hosts.lsrk").read_text()+"\n"+journal()+"\n"+Path("oracle/operations.lsrk").read_text()
+    return src+"\n"+Path("oracle/hosts.lsrk").read_text()+"\n"+journal()+"\n"+Path("oracle/operations.lsrk").read_text()+"\n"+Path("oracle/names.lsrk").read_text()+"\n"+live()
 
 
 def journal():
@@ -43,3 +44,6 @@ def journal():
         src+=f"\n@export_abi\npub fn test_ses_host_{kind}_{i}() -> bool:\n"
         src+="\treturn "+" and ".join(checks)+"\n"
     return src
+
+def live():
+    return runpy.run_path("oracle/live.py")["render"](Path("oracle/live.tsv").read_text())
