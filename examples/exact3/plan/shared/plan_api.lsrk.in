@@ -141,6 +141,36 @@ pub fn plan_collection_save(header: PlanHeader, tables: Arena[PlanTable], cells:
 	if not plan_shared_gather(spans:, owned:, data:, edit text:, edit flat:): return plan_collection_format(plan_error(tag: PLAN_CAPACITY, x: 0, y: 0))
 	return plan_collection_plan_from_plan(header:, tables:, cells:, data:, spans: flat, text: text.as_slice(), bytes:, code:, source:, d:, sites:, edit work:, parts:, texts:, edit body:, edit scratch:, edit map:, edit dst:, edit opened:)
 
+// CollectionPlan::from_plan_paged: plan_collection_save of a served
+// declaration, then paging checked against the plan and the paged
+// envelope appended to dst. paging's cursor pointer and query name are
+// spans of paging_text; next_kind is 0 for Link headers, 1 for a body
+// cursor. On success paging is appended to pagings and opened.paging
+// indexes it. A refusal leaves dst, pagings and opened unchanged.
+pub fn plan_collection_save_paged(header: PlanHeader, tables: Arena[PlanTable], cells: Arena[u64], spans: Arena[PlanText], owned: Arena[u8], data, bytes, code, source: Slice[u8], d: PlanDeclaration, sites: Arena[PlanWriteSite], edit work: Arena[u64], parts: Arena[PlanServedPart], texts: Arena[PlanText], paging: PlanPaging, paging_text: Slice[u8], edit body: Slice[u8], edit scratch: Slice[u32], edit map: Slice[u64], edit dst: Arena[u8], edit pagings: Arena[PlanPaging], edit opened: PlanCollectionPlan) -> PlanCollectionError:
+	facets no_gc, fuel
+	var text: Arena[u8]=arena_new(0)
+	var flat: Arena[PlanText]=arena_new(0)
+	if not plan_shared_gather(spans:, owned:, data:, edit text:, edit flat:): return plan_collection_format(plan_error(tag: PLAN_CAPACITY, x: 0, y: 0))
+	var served: Arena[u8]=arena_new(0)
+	return plan_collection_plan_from_plan_paged(header:, tables:, cells:, data:, spans: flat, text: text.as_slice(), bytes:, code:, source:, d:, sites:, edit work:, parts:, texts:, paging:, paging_text:, edit body:, edit scratch:, edit map:, edit served:, edit dst:, edit pagings:, edit opened:)
+
+// CollectionPlan::from_plan_account: plan_collection_save of an origin
+// declaration, then partition (policy 0 is keep_sealed) checked against
+// the plan's account resource and the account envelope appended to dst.
+// On success opened.account is the policy. A refusal leaves dst and
+// opened unchanged. An AccountFetch refusal's source is a span of the
+// plan's text (data, then owned).
+pub fn plan_collection_save_account(header: PlanHeader, tables: Arena[PlanTable], cells: Arena[u64], spans: Arena[PlanText], owned: Arena[u8], data, bytes, code, source: Slice[u8], d: PlanDeclaration, sites: Arena[PlanWriteSite], edit work: Arena[u64], parts: Arena[PlanServedPart], texts: Arena[PlanText], partition: PlanAccountPartition, edit body: Slice[u8], edit scratch: Slice[u32], edit map: Slice[u64], edit dst: Arena[u8], edit opened: PlanCollectionPlan) -> PlanCollectionError:
+	facets no_gc, fuel
+	var text: Arena[u8]=arena_new(0)
+	var flat: Arena[PlanText]=arena_new(0)
+	if not plan_shared_gather(spans:, owned:, data:, edit text:, edit flat:): return plan_collection_format(plan_error(tag: PLAN_CAPACITY, x: 0, y: 0))
+	var origin: Arena[u8]=arena_new(0)
+	// Rust's development-only account-work counters are not kept.
+	var none: FixedArray[u64,1]=fixed_new()
+	return plan_collection_plan_from_plan_account(header:, tables:, cells:, data:, spans: flat, text: text.as_slice(), bytes:, code:, source:, d:, sites:, edit work:, parts:, texts:, partition:, edit body:, edit scratch:, edit map:, edit origin:, edit dst:, edit opened:, edit frame_work: none.as_mut_slice().take_mut(0))
+
 // encode_origin_order: an origin collection's order bytes (key, then the
 // order field and its direction), appended to dst.
 pub fn plan_collection_origin_order(key, field: u32, descending: bool, edit dst: Arena[u8]) -> bool:

@@ -116,20 +116,22 @@ for byte; refused edits and a truncated plan must refuse as Rust does.
 ## Collection plans
 
 contract/lower wraps a finished plan and its collection declaration as
-`CollectionPlan::from_plan(plan, declaration)`. plan.lsrk publishes that
-path over an opened plan:
+`CollectionPlan::from_plan(plan, declaration)`, or `from_plan_paged`
+and `from_plan_account` for paged and account collections. plan.lsrk
+publishes the three over an opened plan:
 
 | Rust | K |
 |---|---|
 | `Declaration { name, shape, key, authority, order, region, pitch, pending, current, failure, sites, entities, served }` | `PlanDeclaration`: name, order, entity and pointer texts are spans of the caller's source; sites, entities and served select rows of the caller's sites, texts and parts arenas |
 | `encode_origin_order(key, field, descending)` | `plan_collection_origin_order(key, field, descending, edit dst)` |
 | `CollectionPlan::from_plan(plan, declaration)` | `plan_collection_save(view.header, tables, cells, spans, owned, data, bytes, code, source, d, sites, edit work, parts, texts, edit body, edit scratch, edit map, edit dst, edit opened) -> PlanCollectionError` |
+| `CollectionPlan::from_plan_paged(plan, declaration, &paging)` | `plan_collection_save_paged(…, texts, paging, paging_text, edit body, edit scratch, edit map, edit dst, edit pagings, edit opened)` |
+| `CollectionPlan::from_plan_account(plan, declaration, &AccountPartition::keep_sealed())` | `plan_collection_save_account(…, texts, PlanAccountPartition(policy: 0), edit body, edit scratch, edit map, edit dst, edit opened)` |
 | `error.to_string()` | `plan_collection_display(e, source, resource, a, b, c, edit dst)` |
 
 body, scratch and map are caller workspace (Arena[u64] and Arena[u32]
 lend no mutable slice, BLOCKERS.md). A short one answers tag 1 with
 PLAN_CAPACITY, table 0, 1 or 2, x needed and y supplied; retry with x.
-from_plan_paged and from_plan_account are not published yet.
 
 oracle/collection_fixture.rs builds tests/collection.rs's Notes plans
 (origin, served, list maximum) and declaration, then applies 31 cases:
@@ -145,6 +147,17 @@ unchanged. Two more tests check the workspace answers (each short
 buffer's selector and exact size, not one less) and
 encode_origin_order. A hatch added after opening and a snapshot entry
 set in the header are made in K, as Rust makes them in memory.
+
+Eighteen more cases wrap the same plans. Twelve are paged: Link and body
+cursor paging over the served plan and over one whose rows sit at
+`/items` of the reply, with zero, 1,000 and 1,001 pages, a cursor
+inside the rows, an invalid query name, an origin declaration and a
+declaration refused before paging. Four are accepted. Six are account
+cases: the origin plan with an `exactAccount` resource (accepted),
+without it, with a field outside the projection, with a fetch from
+`exactSignIn` (whose Display quotes the source name), a served
+declaration and an empty name. Each must also leave pagings and opened
+as Rust's answer implies.
 
 ## Building a plan
 
@@ -225,9 +238,9 @@ combined check skips every tenth table (SHARED_SKIPS=sample). Run
 
 The check then verifies plan.lsrk and builder.lsrk with Lean on both
 targets, builds the Rust oracles against the release exact-plan, and
-runs plan_test.lsrk (36 tests), builder_test.lsrk (5) and
+runs plan_test.lsrk (54 tests), builder_test.lsrk (5) and
 values_test.lsrk (15) on the three native arms and on wasm32. It skips
-each public function of plan.lsrk (9 functions, 14 skips), builder.lsrk
+each public function of plan.lsrk (14 functions, 21 skips), builder.lsrk
 (147, 273) and values.lsrk (53, 76) by every constant answer;
 each skip must fail the wasm32 run of its module's tests. A constructor
 whose whole body returns the skipped answer (plan_asm_new and

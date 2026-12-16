@@ -790,25 +790,23 @@ projections no consumer has asked for.
 
 ### collection
 
-contract/lower's `CollectionPlan::from_plan` is published in plan.lsrk
-as `plan_collection_save`, with `plan_collection_origin_order` and
-`plan_collection_display` (SEAMS.tsv row 11; shared/README.md has the
-contract). The caller passes the opened plan's storage, a
-PlanDeclaration that lends from its own text, and body, scratch and map
-workspace (Arena[u32] and Arena[u64] have no mutable slice;
-BLOCKERS.md). oracle/collection_fixture.rs gives 31 cases from
-tests/collection.rs's Notes plans; plan_test passes 36 tests on the
-three native arms and on wasm32.
+contract/lower's `CollectionPlan` is published in plan.lsrk (SEAMS.tsv
+row 11; shared/README.md has the contract): `plan_collection_save`
+(from_plan), `plan_collection_save_paged`, `plan_collection_save_account`,
+`plan_collection_origin_order` and `plan_collection_display`. The caller
+passes the opened plan's storage, a PlanDeclaration that lends from its
+own text, and body, scratch and map workspace (Arena[u32] and
+Arena[u64] have no mutable slice; BLOCKERS.md).
+oracle/collection_fixture.rs gives 49 cases from tests/collection.rs's
+Notes plans, three plans with an `exactAccount` resource and one served
+from `/items`. plan_test passes 54 tests on the three native arms and on
+wasm32 (compiler 3214567e).
 
 Exporting from_plan to wasm32 first failed to link: from_plan copied the
 whole PlanDeclaration parameter into the `edit opened` record, which C
 cannot prove distinct, and clang lowered the copy to memmove
 (BLOCKERS.md has a 29-line reproducer). collection/admission.lsrk's
 plan_collection_open now writes opened one field at a time. The joined
-build never showed this because no wasm32 export reached from_plan.
-
-Still open (SEAMS.tsv row 12): from_plan_paged and from_plan_account
-(account/paging.lsrk and account/envelope.lsrk). They need a served plan
-with a paged source and a plan with the host account resource in the
-oracle, and the same field-by-field copy into opened if wasm32 refuses
-their `opened=candidate`.
+build never showed this because no wasm32 export reached from_plan. The
+paged and account wrappers copy opened through a local candidate and
+link as they are.

@@ -93,7 +93,7 @@ def suite(work):
 
 
 # Each generated module and the number of tests its oracle prints.
-API_TESTS = (('plan', 36), ('builder', 5), ('values', 15))
+API_TESTS = (('plan', 54), ('builder', 5), ('values', 15))
 
 
 def oracle(work, name, release, deps, source):

@@ -446,6 +446,9 @@ pub record PlanViewsRow:
 pub record PlanWritesRow:
 	slot: u32
 
+pub record PlanAccountPartition:
+	policy: u8
+
 pub record PlanArg:
 	kind: u8
 	bits: u64
@@ -534,6 +537,12 @@ pub record PlanInstruction:
 pub record PlanMask:
 	low: u64
 	high: u64
+
+pub record PlanPaging:
+	next_kind: u8
+	cursor_pointer: PlanText
+	query_param: PlanText
+	max_pages: u32
 
 pub record PlanReader:
 	pos: u32

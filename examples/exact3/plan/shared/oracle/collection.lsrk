@@ -20,6 +20,11 @@ fn plan_fixture_untouched(p: PlanCollectionPlan) -> bool:
 	if p.account!=7 or p.projected!=7 or not p.descending or p.paging!=7 or p.classification!=7: return false
 	return d.pitch==7 and d.name.len==7 and d.sites.rows.start==7 and d.served==7
 
+// An answer no save gives (tag 99).
+fn plan_fixture_placeholder() -> PlanCollectionError:
+	facets no_gc
+	return PlanCollectionError(tag: 99, name: PlanText(offset: 0, len: 0, lent: true), refusal: PlanRefusal(reason: 0, source: PlanText(offset: 0, len: 0, lent: true), error: PlanError(tag: 99, table: 0, row: 0, field: 0, x: 0, y: 0, code: PlanCodeError(tag: 0, pc: 0, name: 0, value: 0))))
+
 fn plan_fixture_zeros(edit dst: Arena[u8], n: u32) -> bool:
 	facets no_gc, fuel
 	for i in 0..<n:
@@ -33,7 +38,9 @@ fn plan_fixture_zeros(edit dst: Arena[u8], n: u32) -> bool:
 // Otherwise: the tag, the reason, the nested error's tag and the Display
 // (the nested error's labels in a, b and c), with dst and opened as they
 // were. ordinary is the plan's encoded length, the body bytes needed.
-fn plan_fixture_collect(data: Slice[u8], mode, edit, ordinary: u32, source: Slice[u8], d: PlanDeclaration, sites: Arena[PlanWriteSite], parts: Arena[PlanServedPart], texts: Arena[PlanText], tag, reason, error: u32, shown, a, b, c, want: Slice[u8], projected: u32, descending: bool) -> bool:
+// wrap selects from_plan (0), from_plan_paged with paging (1) or
+// from_plan_account with keep_sealed (2).
+fn plan_fixture_collect(data: Slice[u8], mode, edit, ordinary: u32, source: Slice[u8], d: PlanDeclaration, sites: Arena[PlanWriteSite], parts: Arena[PlanServedPart], texts: Arena[PlanText], wrap: u32, paging: PlanPaging, paging_text: Slice[u8], tag, reason, error: u32, shown, a, b, c, want: Slice[u8], projected: u32, descending: bool) -> bool:
 	facets no_gc, fuel
 	var view=plan_fixture_view()
 	var spans: Arena[PlanText]=arena_new(0)
@@ -55,20 +62,35 @@ fn plan_fixture_collect(data: Slice[u8], mode, edit, ordinary: u32, source: Slic
 	var opened=plan_fixture_unopened()
 	let code=data.tail(view.code.offset).take(view.code.len)
 	let bytes=data.tail(view.bytes.offset).take(view.bytes.len)
-	let e=plan_collection_save(header: view.header, tables:, cells:, spans:, owned:, data:, bytes:, code:, source:, d:, sites:, edit work:, parts:, texts:, edit body: body.as_mut_slice(), edit scratch: scratch.as_mut_slice(), edit map: map.as_mut_slice(), edit dst:, edit opened:)
+	var pagings: Arena[PlanPaging]=arena_new(0)
+	var e=plan_fixture_placeholder()
+	if wrap==1:
+		e=plan_collection_save_paged(header: view.header, tables:, cells:, spans:, owned:, data:, bytes:, code:, source:, d:, sites:, edit work:, parts:, texts:, paging:, paging_text:, edit body: body.as_mut_slice(), edit scratch: scratch.as_mut_slice(), edit map: map.as_mut_slice(), edit dst:, edit pagings:, edit opened:)
+	else if wrap==2:
+		e=plan_collection_save_account(header: view.header, tables:, cells:, spans:, owned:, data:, bytes:, code:, source:, d:, sites:, edit work:, parts:, texts:, partition: PlanAccountPartition(policy: 0), edit body: body.as_mut_slice(), edit scratch: scratch.as_mut_slice(), edit map: map.as_mut_slice(), edit dst:, edit opened:)
+	else:
+		e=plan_collection_save(header: view.header, tables:, cells:, spans:, owned:, data:, bytes:, code:, source:, d:, sites:, edit work:, parts:, texts:, edit body: body.as_mut_slice(), edit scratch: scratch.as_mut_slice(), edit map: map.as_mut_slice(), edit dst:, edit opened:)
 	if e.tag!=tag or dst.at(0)!=7: return false
 	var text: Arena[u8]=arena_new(0)
 	if not text.push(7): return false
-	let showed=plan_collection_display(e:, source:, resource: b"", a:, b:, c:, edit dst: text)
+	// An account refusal quotes a source name from the plan's text.
+	let showed=plan_collection_display(e:, source:, resource: data, a:, b:, c:, edit dst: text)
 	if tag==0:
 		if showed or text.len!=1: return false
-		if opened.projected!=projected or opened.descending!=descending: return false
-		if opened.account!=PLAN_NONE or opened.paging!=PLAN_NONE or opened.classification!=0: return false
+		if opened.projected!=projected or opened.descending!=descending or opened.classification!=0: return false
+		var account=PLAN_NONE
+		if wrap==2: account=0
+		if opened.account!=account: return false
+		if wrap==1:
+			if opened.paging!=0 or pagings.len!=1: return false
+			let q=pagings.at(0)
+			if q.next_kind!=paging.next_kind or q.max_pages!=paging.max_pages or q.cursor_pointer.len!=paging.cursor_pointer.len or q.query_param.offset!=paging.query_param.offset: return false
+		else if opened.paging!=PLAN_NONE or pagings.len!=0: return false
 		let o=opened.declaration
 		if o.pitch!=d.pitch or o.name.offset!=d.name.offset or o.name.len!=d.name.len or o.shape!=d.shape or o.key!=d.key: return false
 		if o.sites.rows.len!=d.sites.rows.len or o.entities.len!=d.entities.len or o.served!=d.served: return false
 		return plan_fixture_same(a: dst, skip: 1, b: want)
-	if dst.len!=1 or not plan_fixture_untouched(opened): return false
+	if dst.len!=1 or pagings.len!=0 or not plan_fixture_untouched(opened): return false
 	if tag==1 and e.refusal.error.tag!=error: return false
 	// Reason 23 is Refusal::Declaration, which nests a plan error.
 	if tag==2 and (e.refusal.reason!=reason or (reason==23 and e.refusal.error.tag!=error)): return false
@@ -78,7 +100,7 @@ fn plan_fixture_collect(data: Slice[u8], mode, edit, ordinary: u32, source: Slic
 // One save of the Notes collection with the given workspace lengths.
 fn plan_fixture_try(source: Slice[u8], d: PlanDeclaration, sites: Arena[PlanWriteSite], parts: Arena[PlanServedPart], texts: Arena[PlanText], body_len, scratch_len, map_len: u32, edit dst: Arena[u8], edit opened: PlanCollectionPlan) -> PlanCollectionError:
 	facets no_gc, fuel
-	let refused=PlanCollectionError(tag: 99, name: PlanText(offset: 0, len: 0, lent: true), refusal: PlanRefusal(reason: 0, source: PlanText(offset: 0, len: 0, lent: true), error: PlanError(tag: 99, table: 0, row: 0, field: 0, x: 0, y: 0, code: PlanCodeError(tag: 0, pc: 0, name: 0, value: 0))))
+	let refused=plan_fixture_placeholder()
 	let data=PLAN_FIXTURE_NOTES
 	var view=plan_fixture_view()
 	var spans: Arena[PlanText]=arena_new(0)
