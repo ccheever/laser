@@ -851,3 +851,32 @@ pub fn test_mac_package_messages() -> bool:
 	let c=b"hdiutil timed out after 18446744073709551615 seconds. Check disk image services or omit --dmg"
 	if mac_package_error(tag:4,label:b"",status:b"",detail:b"",seconds:0xffffffffffffffff,edit dst:dst.as_mut_slice())!=as_u64(c.len) or not dst.as_slice().eq_at(0,c): return false
 	return mac_package_error(tag:5,label:b"",status:b"",detail:b"",seconds:0,edit dst:dst.as_mut_slice())==0
+
+pub fn test_mac_options_list_edges() -> bool:
+	facets fuel
+	var dst: FixedArray[u8,96]=fixed_new()
+	var tape: FixedArray[u32,96]=fixed_new()
+	var values: FixedArray[u32,6]=fixed_new()
+	if mac_field(s:b"\"\"",pos:0,slot:22,edit dst:dst.as_mut_slice())!=0: return false
+	if mac_string_list(s:b"[\"x\"]",tape:tape.as_slice(),pos:0,schemes:false,edit dst:dst.as_mut_slice())!=5: return false
+	if not dst.as_slice().eq_at(0,b"\x01\x00\x00\x00x"): return false
+	if mac_string_list(s:b"[null]",tape:tape.as_slice(),pos:0,schemes:false,edit dst:dst.as_mut_slice())!= -2: return false
+	let blank=b"[{\"protocol\":\"  \"}]"
+	if not base_index(s:blank,edit tape:tape.as_mut_slice()): return false
+	if mac_string_list(s:blank,tape:tape.as_slice(),pos:0,schemes:true,edit dst:dst.as_mut_slice())!=0: return false
+	return not mac_workspace_slots(s:b"[0,1,2,3,4,5,[]]",tape:tape.as_slice(),pos:0,edit values:values.as_mut_slice())
+
+pub fn test_mac_providers_payload() -> bool:
+	facets fuel
+	var kept: FixedArray[u8,3]=fixed_new()
+	var dst: FixedArray[u8,160]=fixed_new()
+	let all=b"\x01\x00\x00\x00a\x01\x00\x00\x00b\x01\x00\x00\x00c"
+	let b=b"\x01\x00\x00\x00b"
+	if mac_provider_job(origin:false,swift:false,typescript:true,store:true,file:true,sources:all,native:b,edit retained:kept.as_mut_slice(),edit dst:dst.as_mut_slice())!=2561: return false
+	if not dst.as_slice().eq_at(0,b"\x01\x00\x00\x00a\x01\x00\x00\x00c"): return false
+	let missing=b"Missing app.ts for a, c. Provide an exported function for each app source."
+	if mac_provider_job(origin:false,swift:false,typescript:false,store:true,file:true,sources:all,native:b,edit retained:kept.as_mut_slice(),edit dst:dst.as_mut_slice())!=as_u64(missing.len)*256+2 or not dst.as_slice().eq_at(0,missing): return false
+	let repeated=b"host.macos.storeSources contains an unknown or repeated source: b"
+	let bad=b"\x01\x00\x00\x00a\x01\x00\x00\x00b\x01\x00\x00\x00b"
+	if mac_provider_job(origin:false,swift:false,typescript:true,store:true,file:true,sources:all,native:bad,edit retained:kept.as_mut_slice(),edit dst:dst.as_mut_slice())!=as_u64(repeated.len)*256+7: return false
+	return dst.as_slice().eq_at(0,repeated)

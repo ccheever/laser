@@ -75,11 +75,12 @@ fn checked(cmd:&mut Command,op:&str)->Result<Output,String>{
     p=src/'calls.rs'
     replace(p,'    if origin && exact_apple_tool', '        if dir.join("app.json").is_file()',
             '''    let mut sources=exact_core_plan::app_sources(plan);
-    let job=crate::adapter::providers(origin,origin && exact_apple_tool::build::native_views::local::has_calls(plan),
+    let (job,missing)=crate::adapter::providers(origin,origin && exact_apple_tool::build::native_views::local::has_calls(plan),
         has_ts,config.store && dir.join("store.rs").is_file(),config,&mut sources)?;
     if job==0 {return Ok(None);}
     if job==2 {
 ''')
+    replace(p,'        return Err(format!(\n            "Missing app.ts for', '\n    }','        return Err(missing);')
     replace(p,'            let manifest: serde_json::Value =','                return Err(format!("The Mac host',
         """            let mut tape=vec![0;manifest.len()];
             let mut bytes=vec![0;manifest.len()];

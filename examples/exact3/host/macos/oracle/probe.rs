@@ -89,8 +89,10 @@ fn answers() {
     let mut store = MacosAppConfig::defaults_for("Store");
     store.store = true;
     let refusal = calls::compile(&plain, temp.path(), &store, false, false).unwrap_err();
-    assert_eq!(refusal.starts_with("host.macos.store requires store.rs"),
-        k::mac_providers(false, false, false, true, false, &[], &[], &mut []).unwrap() == 5);
+    let mut message=[0;128];
+    let code=k::mac_provider_job(false,false,false,true,false,&[],&[],&mut [],&mut message).unwrap();
+    assert_eq!(code&255,5);
+    assert_eq!(refusal.as_bytes(),&message[..(code>>8) as usize]);
     let copy = contract::compile("component App:\n  action copy:\n    copyText(\"Hi\")\n  view:\n    button \"Copy\" press=copy\n").unwrap();
     assert_eq!(check_clipboard(&copy, temp.path(), true).is_err(),
         k::mac_clipboard(exact_core_plan::clipboard_writer_required(&copy), true).unwrap() == 1);
