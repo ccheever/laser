@@ -1,13 +1,12 @@
 file	line	was	became	reason
 types.lsrk	34	>	>=	At equality the decimal writer has no room even for zero and the caller returns GD_NONE either way.
-types.lsrk	74	17	18	The private formatter rejects code 8. GD_NONE discards all scratch including the prefix.
-types.lsrk	76	>	>=	A prefix filling the destination leaves no space for any valid suffix. Both paths return GD_NONE.
-types.lsrk	136	or	and	Display calls this private routine with codes 1 through 7 only. Codes 1 and 2 have already returned.
-types.lsrk	136	7	8	No caller supplies a code above 7 to the private formatter.
-types.lsrk	136	3	2	Code 2 returns in its own branch before this check.
-types.lsrk	140	code!=7	true	Only code 7 changes. Its wire error text ignores the tag field and the narrowing takes the low bits.
-types.lsrk	140	7	6	Code 6 already returned. Only code 7 changes and its wire text ignores the tag field.
-types.lsrk	140	7	8	Only code 7 changes for the allowed calls. Its wire text ignores the tag field.
+types.lsrk	96	17	18	The private formatter rejects code 8. GD_NONE discards all scratch including the prefix.
+types.lsrk	97	0	1	Both branches overwrite p with the result of a copy at zero before its first read.
+types.lsrk	100	>	>=	A prefix filling the destination leaves no space for any valid suffix. Both paths return GD_NONE.
+types.lsrk	141	or	and	The only caller passes codes 1 to 7. The wire provider also refuses an unknown code and the scratch is discarded.
+types.lsrk	141	code<1 or code>7	false	The only caller passes codes 1 to 7. The wire provider also refuses an unknown code and the scratch is discarded.
+types.lsrk	141	1	0	Code zero is unreachable from a valid diagnostic tag. The wire provider returns GD_NONE for it too.
+types.lsrk	141	7	8	Code eight is unreachable from a valid diagnostic tag. The wire provider returns GD_NONE for it too.
 sim.lsrk	98	1	2	Only a zero-length slice of this array is ever used.
 sim.lsrk	108	not complete	false	A successful tick_clock just set poison to 5 on an unquarantined Sim. The immediately following boundary with ok true and fault zero always succeeds.
 loaded.lsrk	37	0	1	Only state and paused are read from this temporary. Its presentation stamp never reaches the candidate.
@@ -41,3 +40,18 @@ dispatch.lsrk	58	4	5	After successful gc_calls_tick the same prior clock is belo
 dispatch.lsrk	58	4	3	After successful gc_calls_tick the same prior clock is below u64::MAX. The guard is armed and an empty refresh cannot fail.
 dispatch.lsrk	59	3	2	A successful clock transition sets poison to 5. The boundary has no fault, no edit and no possible refusal in this state.
 dispatch.lsrk	59	3	4	A successful clock transition sets poison to 5. The boundary has no fault, no edit and no possible refusal in this state.
+sections.lsrk	25	6	7	The extra lookup is for body 7. Make admits only 1 through 6 so the extra iteration always continues.
+sections.lsrk	46	1	2	Shifting the entire private set by one preserves all membership tests. The six distinct slots still fit in a u32.
+hooks.lsrk	5	6	7	The mask loan ends at rows.len and the six-slot admission limit is unchanged.
+hooks.lsrk	8	1	2	World tests whether a hook byte is nonzero and both values are nonzero.
+hooks.lsrk	12	slot==GD_NONE	false	World already finished the boundary on exhaustion. The extra call rejects the absent slot without touching the log and the completed boundary refuses a result.
+interruptions.lsrk	17	50	51	Only live.len times ten words are lent and live.len is at most five.
+interruptions.lsrk	32	0	1	The local pending slice is empty so neither arena receives a word.
+interruptions.lsrk	35	0	1	The new single pending word is private to the snapshot. No break consumer runs in this present pass and retirement releases only the look claims.
+interruptions.lsrk	38	3	2	The successful snapshot pins every claim. Present releases at most the distinct live claims. Retirement of the private pins cannot fail.
+interruptions.lsrk	38	3	4	The successful snapshot pins every claim. Present releases at most the distinct live claims. Retirement of the private pins cannot fail.
+interruptions.lsrk	39	status==1	true	The candidate starts at the old serial. Present increments it only on success so copying it back on failure is a no-op.
+versions.lsrk	39	next.held==0	false	A denied pin returns an unheld candidate. The shared restore rejects it and release checks the same precondition before touching any references.
+versions.lsrk	53	1	2	The detached journal admits just ordinal zero and installs only that row. Both upper bounds admit it.
+fragments.lsrk	15	0	1	The local delivery fragment only publishes its code. Its site is neither serialized nor returned.
+fragments.lsrk	17	0	1	The local development fragment only publishes its text. Its site is neither serialized nor returned.

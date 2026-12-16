@@ -32,8 +32,14 @@ decl=(src/'lib.rs').read_text().replace("Opcode, Operand, Plan","Opcode, Plan").
 harvest=Path('oracle/harvest.rs').read_text()
 with (root/'eval/lib.rs').open('w') as out:
     out.write('extern crate alloc;\n')
-    for a,z in [(33,33),(42,159),(340,446),(458,470)]:
-        out.writelines(decl[a-1:z])
+    copied=''.join(''.join(decl[a-1:z]) for a,z in [(33,33),(42,159),(340,446),(458,470)])
+    # Audit round 3, R4: K prints Debug and compares PartialEq of the trap and site types (bridge.rs).
+    for derive,kept,item in [('#[derive(Debug, Clone, Copy, PartialEq, Eq)]','#[derive(Clone, Copy, Eq)]','pub enum QuestionSite'),
+                             ('#[derive(Debug, Clone, Copy, PartialEq, Eq)]','#[derive(Clone, Copy, Eq)]','pub enum ReadSite'),
+                             ('#[derive(Debug, Clone, PartialEq)]','#[derive(Clone)]','pub enum Trap')]:
+        assert copied.count(derive+'\n'+item)==1,item
+        copied=copied.replace(derive+'\n'+item,kept+'\n'+item)
+    out.write(copied)
     out.write(harvest[harvest.index('fn word'):harvest.index('fn vecrow')].replace('u32::try_from(n).expect("wire length")','narrow(n)'))
     out.write(harvest[harvest.index('fn enc('):harvest.index('mod strings_observer')])
     out.write(Path('oracle/route.rs').read_text().replace('seq(&[Value::list(rows), text(r.identity_queries()), n(0)])','scope_table(r, Value::list(rows), text(r.identity_queries()))'))

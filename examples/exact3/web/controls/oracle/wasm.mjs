@@ -44,8 +44,14 @@ function bytes(name,args,text) {
 const records = file=>readFileSync('oracle/'+file,'utf8').trimEnd().split('\n');
 for (const line of records('reader.tsv')) {
     const [a,b,c,s]=line.split('\t');
-    assert.equal(run("reader_join",BigInt(a),BigInt(b)),BigInt(c));
-    bytes('reader_input',[BigInt(c)],s??'');
+    assert.equal(BigInt.asUintN(64,run("reader_join",BigInt(a),BigInt(b))),BigInt(c));
+    bytes('reader_input',[BigInt(c)],s==='-'?'':s);
+    const x=BigInt(a), y=BigInt(b), z=BigInt(c);
+    const choice=run('reader_choose',x&255n,x>>8n,y&255n,y>>8n);
+    assert.equal(choice&255n,z&255n);
+    if ((choice&255n)===1n || (choice&255n)===2n)
+        assert.equal((choice&256n?y:x)>>8n,z>>8n);
+    bytes('reader_value',[z&255n,z>>8n],s==='-'?'':s);
 }
 for (const line of records('hooks.jsonl').concat(records('probes.jsonl'))) {
     const [op,bits,node,reader,arg,want]=JSON.parse(line);

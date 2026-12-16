@@ -211,17 +211,19 @@ impl Stream<'_> {
     }
 }
 pub(super) fn parse(src: &[u8]) -> Checked<Slice> {
-    let mut buf = vec![0; src.len() * 2 + 64];
-    let mut events=vec![0;src.len()+64];
+    let mut buf = vec![0; (src.len() * 2 + 64).min(u32::MAX as usize)];
+    let mut events=vec![0; (src.len()+64).min(u32::MAX as usize)];
     let mut text=vec![0;src.len()];
     loop {
         let n = k::slice_document(src,&mut events,&mut text,&mut buf).unwrap();
         if n == -3 {
-            events.resize(events.len()*2,0);
+            assert!(events.len() < u32::MAX as usize, "K output exceeds one loan");
+            events.resize((events.len()*2).min(u32::MAX as usize), 0);
             continue;
         }
         if n == -1 {
-            buf.resize(buf.len() * 2, 0);
+            assert!(buf.len() < u32::MAX as usize, "K output exceeds one loan");
+            buf.resize((buf.len() * 2).min(u32::MAX as usize), 0);
             continue;
         }
         if n < 0 {

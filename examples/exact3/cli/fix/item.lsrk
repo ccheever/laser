@@ -1,0 +1,24 @@
+from "fix_asked.lsrk" import XcliFixAsks
+from "fix_item.lsrk" import XcliFixItems, XcliFixItem, XcliFixProjection, xcli_items_index, xcli_items_get, xcli_items_append, xcli_items_commit
+
+@export_abi
+pub fn xcli_item_index(s: XcliFixAsks,groups: u32,tail: Slice[u8],edit slots: Slice[u32]) -> XcliFixItems:
+	facets fuel
+	return xcli_items_index(s:,groups:,tail:,edit slots:)
+
+@export_abi
+pub fn xcli_item_get(s: XcliFixItems,tail: Slice[u8],slots: Slice[u32],index: u32) -> XcliFixItem:
+	requires s.count<=slots.len
+	requires s.used<=tail.len
+	return xcli_items_get(s:,tail:,slots:,index:)
+
+@export_abi
+pub fn xcli_item_append(row: XcliFixProjection,at: u32,edit dst: Slice[u8]) -> bool:
+	requires at<=dst.len
+	return xcli_items_append(row:,at:,edit dst:)
+
+@export_abi
+pub fn xcli_item_commit(offsets: Slice[u32],at: u32,edit dst: Slice[u8]) -> bool:
+	requires at<=dst.len
+	facets fuel
+	return xcli_items_commit(offsets:,at:,edit dst:)

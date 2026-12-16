@@ -30,8 +30,17 @@ crate assignments.
 The syntax owner now supplies the [document API](../contract/syntax/EXPORTS.md).
 Editing vendors shared/document.lsrk unchanged and uses its checked
 attribute and span reads for a live tree. Its parser still requires
-grammar results and normalization. The published generic Plan rows
-do not yet supply the binding and opcode queries listed above.
+grammar results and normalization. Editing now uses the Plan reader,
+the unsettled derive decoder, Contract's component view resolver and
+binding queries. It still needs to borrow these from the compiler
+on the same capture as the source map. Today's Rust adapter projects
+the tables and supplies static ID evaluation.
+
+The style owner's scale name, role and theme readers now admit or
+refuse compiled literals in editing. The full dynamic property
+validator, style lookup and property codec still need a live
+connection. The CLI forma_uses name matcher is a local stand-in
+documented in [research.md](research.md).
 
 The Forma owner already supplies `forma_edit_names` and
 `forma_edit_resolve`. Reuse them with their original dependencies for

@@ -11,41 +11,859 @@
       "$LASER build $BUILD/pick.lsrk --lean --release --target=wasm32 -o $BUILD/pick.wasm"
     ],
     "native64": {
-      "approved": 29,
-      "residual": 10
+      "approved": 833,
+      "residual": 488
     },
     "wasm32": {
-      "approved": 29,
-      "residual": 10
+      "approved": 833,
+      "residual": 488
     }
   },
   "rung2": {
     "commands": [
       "$LASER test $BUILD/replay.lsrk --json",
       "$LASER build $BUILD/replay.lsrk --lean --release --target=wasm32 -o $BUILD/suite.wasm",
-      "node $SESSION/checks/oracle/wasm.js $BUILD/suite.wasm",
-      "$LASER test $BUILD/mutant0.lsrk --json",
-      "$LASER test $BUILD/mutant1.lsrk --json",
-      "$LASER test $BUILD/mutant2.lsrk --json",
-      "$LASER test $BUILD/mutant3.lsrk --json",
-      "$LASER test $BUILD/mutant4.lsrk --json"
+      "node vendor/session/wasm.js $BUILD/suite.wasm",
+      "cargo test --offline --locked -p exact-session --lib selection_oracle_ -- --test-threads=1",
+      "cargo test --offline --locked -p exact-session --lib selection_oracle_ -- --test-threads=1"
     ],
-    "passed": 1,
+    "passed": 37,
     "arms": [
       "native-o3",
       "native-asan-ubsan",
       "pilot"
     ],
-    "wasm": 1,
-    "sha256": "9ae148064749094b9c56191c131453d54938899805bd928e8585aaff825152d7",
-    "history_vectors": 36,
-    "reference": "rustc private section extraction",
-    "mutations": [
-      "p.serial<serial\tp.serial<=serial",
-      "h^as_u64(b)\th+%as_u64(b)",
-      "if has_graph:\tif not has_graph:",
-      "value=value>>8\tvalue=value>>7",
-      "return rows[count-1]\treturn rows[0]"
-    ]
+    "wasm": 37,
+    "sha256": "d7bd162075ea145431fde016347abc008e4c23a2842522c3c77a669068782119",
+    "negative": {
+      "command": "$LASER test $BUILD/negative.lsrk --json --native-timeout-ms 3600000",
+      "tests": 89,
+      "failed": [
+        "test_ses_mut_0_test_ses_select_history",
+        "test_ses_mut_1_test_ses_select_history",
+        "test_ses_mut_2_test_ses_select_history",
+        "test_ses_mut_3_test_ses_select_history",
+        "test_ses_mut_4_test_ses_select_history",
+        "test_ses_mut_5_test_ses_select_history",
+        "test_ses_mut_6_test_ses_selection_board_edits",
+        "test_ses_mut_7_test_ses_selection_board_edits",
+        "test_ses_mut_8_test_ses_selection_board_failure_23",
+        "test_ses_mut_9_test_ses_selection_board_replay_21",
+        "test_ses_mut_9_test_ses_selection_board_replay_22",
+        "test_ses_mut_9_test_ses_selection_board_guard",
+        "test_ses_mut_10_test_ses_selection_board_edits",
+        "test_ses_mut_10_test_ses_selection_board_guard",
+        "test_ses_mut_11_test_ses_selection_preorder",
+        "test_ses_mut_11_test_ses_selection_cousins",
+        "test_ses_mut_12_test_ses_selection_scene_12",
+        "test_ses_mut_12_test_ses_selection_preorder",
+        "test_ses_mut_13_test_ses_selection_rebind",
+        "test_ses_mut_14_test_ses_selection_rebind",
+        "test_ses_mut_15_test_ses_selection_guards",
+        "test_ses_mut_16_test_ses_selection_rebind",
+        "test_ses_mut_17_test_ses_selection_guards",
+        "test_ses_mut_18_test_ses_selection_guards",
+        "test_ses_mut_19_test_ses_selection_read_route",
+        "test_ses_mut_20_test_ses_selection_read_route",
+        "test_ses_mut_21_test_ses_selection_rebind",
+        "test_ses_mut_22_test_ses_selection_read_route",
+        "test_ses_mut_23_test_ses_selection_replay_7",
+        "test_ses_mut_23_test_ses_selection_replay_8",
+        "test_ses_mut_23_test_ses_selection_replay_9",
+        "test_ses_mut_24_test_ses_selection_argument_limits",
+        "test_ses_mut_24_test_ses_selection_replay_0",
+        "test_ses_mut_24_test_ses_selection_replay_1",
+        "test_ses_mut_24_test_ses_selection_replay_2",
+        "test_ses_mut_24_test_ses_selection_replay_3",
+        "test_ses_mut_24_test_ses_selection_replay_7",
+        "test_ses_mut_24_test_ses_selection_replay_8",
+        "test_ses_mut_24_test_ses_selection_replay_9",
+        "test_ses_mut_24_test_ses_selection_replay_10",
+        "test_ses_mut_25_test_ses_selection_argument_limits",
+        "test_ses_mut_25_test_ses_selection_style_publish",
+        "test_ses_mut_26_test_ses_selection_style_publish",
+        "test_ses_mut_27_test_ses_selection_style_publish",
+        "test_ses_mut_28_test_ses_selection_style_publish",
+        "test_ses_mut_29_test_ses_selection_style_publish",
+        "test_ses_mut_30_test_ses_selection_style_publish",
+        "test_ses_mut_31_test_ses_selection_refusal",
+        "test_ses_mut_32_test_ses_selection_refusal",
+        "test_ses_mut_33_test_ses_selection_mount"
+      ],
+      "rejected": [
+        "p.serial<serial\tp.serial<=serial",
+        "h^as_u64(b)\th+%as_u64(b)",
+        "if has_graph:\tif not has_graph:",
+        "value=value>>8\tvalue=value>>7",
+        "return rows[count-1]\treturn rows[0]",
+        "turns>0xffffffffffffffff\tturns>=0xffffffffffffffff",
+        "if b.generation==0xffffffffffffffff\tif b.generation==12",
+        "if b.kept!=0: next=8\tif b.kept==0: next=8",
+        "if action==26:\tif action==25:",
+        "if kinds[i]!=0: return i+1\tif kinds[i]==0: return i+1",
+        "if action==1:\tif action==2:",
+        "and node.number!=0:\tand node.number==0:",
+        "if found!=0: return -1\tif found==0: return -1",
+        "if not changed and plan\tif changed and plan",
+        "if places[i]==wanted:\tif places[i]!=wanted:",
+        "return both and saved.len\treturn not both and saved.len",
+        "if after[mid]<=serial:\tif after[mid]<serial:",
+        "return expected==presented\treturn expected!=presented",
+        "if query==0: return 1\tif query==0: return 0",
+        "if action==2 and found: return 3\tif action==2 and found: return 4",
+        "if not component: return 1\tif not component: return 2",
+        "if source>=files: return 1\tif source>files: return 1",
+        "if not app: return 3\tif not app: return 2",
+        "dst[n]=239\tdst[n]=238",
+        "if not text.eq_at(start,was):\tif text.eq_at(start,was):",
+        "if entries[i]!=0: return i+1\tif entries[i]==0: return i+1",
+        "if tags[i]==4: return false\tif tags[i]!=4: return false",
+        "if step==2: return 8\tif step==3: return 8",
+        "if tracked==0: return 0\tif tracked==0: return 1",
+        "if argument: return 2\tif argument: return 1",
+        "return captured and original.len\treturn not captured and original.len",
+        "if action==22: return 6\tif action==22: return 2",
+        "dst[n+1]=34\tdst[n+1]=35",
+        "dst[as_u32(n)+5]=41\tdst[as_u32(n)+5]=40"
+      ]
+    },
+    "reference": {
+      "state": {
+        "cases": 24,
+        "sha256": "0469e1485dca740097c18d7383629a4f158834abe5faaa6b82ec6011a2fd188a"
+      },
+      "history": {
+        "cases": 36,
+        "sha256": "0c9adb6b3449a4feac127df3048e8f4be6636aaab96416e67b0a8805cf3a46bc"
+      }
+    },
+    "probes": {
+      "stock_passed": 2,
+      "linked_passed": 2,
+      "byte_identical": true
+    },
+    "sweeps": {
+      "history": {
+        "seeded": 40,
+        "refused": 39,
+        "command": "kmutate history.lsrk --root . --run 'python3 -B oracle/sweep.py history'"
+      },
+      "scene": {
+        "seeded": 40,
+        "refused": 40,
+        "command": "kmutate scene.lsrk --root . --run 'python3 -B oracle/sweep.py scene'"
+      },
+      "board": {
+        "seeded": 40,
+        "refused": 40,
+        "command": "kmutate board.lsrk --root . --run 'python3 -B oracle/sweep.py board'"
+      },
+      "style": {
+        "seeded": 40,
+        "refused": 39,
+        "command": "kmutate style.lsrk --root . --run 'python3 -B oracle/sweep.py style'"
+      },
+      "reply": {
+        "seeded": 40,
+        "refused": 38,
+        "command": "kmutate reply.lsrk --root . --run 'python3 -B oracle/sweep.py reply'"
+      },
+      "mount": {
+        "seeded": 40,
+        "refused": 39,
+        "command": "kmutate mount.lsrk --root . --run 'python3 -B oracle/sweep.py mount'"
+      }
+    }
+  },
+  "rung3": {
+    "browser": "unavailable",
+    "stock": {
+      "compiled": {
+        "command": "cargo test --offline --locked -p exact-session --lib compiled_argument_tests -- --test-threads=1",
+        "exit": 101,
+        "summaries": [
+          "test result: FAILED. 13 passed; 2 failed; 0 ignored; 0 measured; 275 filtered out; finished in 0.73s"
+        ],
+        "compiled_argument": [
+          "state::tests::compiled_argument_tests::a_comment_in_a_third_file_rebinds_shared_siblings_with_one_scan",
+          "state::tests::compiled_argument_tests::a_design_only_rebuild_rebinds_the_badge_after_two_labels_inline",
+          "state::tests::compiled_argument_tests::a_held_selection_edits_the_addressed_call",
+          "state::tests::compiled_argument_tests::a_node_added_in_a_third_file_refuses_a_held_argument_edit",
+          "state::tests::compiled_argument_tests::a_rebound_selection_edits_the_literal_in_its_current_caller",
+          "state::tests::compiled_argument_tests::an_explicit_id_replays_a_shared_declaration_edit",
+          "state::tests::compiled_argument_tests::compiled_argument_edits_replay_the_same_source_and_driver_answers",
+          "state::tests::compiled_argument_tests::deleting_the_first_identical_declaration_stales_its_selection",
+          "state::tests::compiled_argument_tests::deleting_the_first_of_three_identical_calls_stales_its_selection",
+          "state::tests::compiled_argument_tests::held_caller_ancestry_survives_token_edits_visibility_and_comments",
+          "state::tests::compiled_argument_tests::reordered_calls_in_the_entry_stale_a_selection_of_an_imported_body",
+          "state::tests::compiled_argument_tests::why_after_a_reopen_cites_mount_turns_by_the_rebuilt_plan",
+          "state::tests::compiled_argument_tests::why_cites_the_turn_that_mounted_the_second_use"
+        ],
+        "output": "\nfailures:\n\n---- state::tests::compiled_argument_tests::a_design_only_rebuild_stales_an_ambiguous_inner_badge stdout ----\n\nthread 'state::tests::compiled_argument_tests::a_design_only_rebuild_stales_an_ambiguous_inner_badge' (2618224) panicked at session/src/state_tests/compiled_argument_tests.rs:600:9:\nthe first badge must be selectable\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n\n---- state::tests::compiled_argument_tests::a_shared_selection_refuses_ambiguous_outer_calls_and_rebinds_a_unique_inner_call stdout ----\n\nthread 'state::tests::compiled_argument_tests::a_shared_selection_refuses_ambiguous_outer_calls_and_rebinds_a_unique_inner_call' (2618391) panicked at session/src/state_tests/compiled_argument_tests.rs:489:13:\nAbsent { reason: Ambiguous }\n\n\nfailures:\n    state::tests::compiled_argument_tests::a_design_only_rebuild_stales_an_ambiguous_inner_badge\n    state::tests::compiled_argument_tests::a_shared_selection_refuses_ambiguous_outer_calls_and_rebinds_a_unique_inner_call\n\ntest result: FAILED. 13 passed; 2 failed; 0 ignored; 0 measured; 275 filtered out; finished in 0.73s",
+        "passed": 13,
+        "failed": 2,
+        "ignored": 0,
+        "cases_failed": [
+          "state::tests::compiled_argument_tests::a_design_only_rebuild_stales_an_ambiguous_inner_badge",
+          "state::tests::compiled_argument_tests::a_shared_selection_refuses_ambiguous_outer_calls_and_rebinds_a_unique_inner_call"
+        ]
+      },
+      "dependent": {
+        "command": "cargo test --offline --locked --no-fail-fast -p exact-session-host-engine -- --test-threads=1",
+        "exit": 0,
+        "passed": 14,
+        "failed": 0,
+        "ignored": 0,
+        "cases_failed": [],
+        "summaries": [
+          "test result: ok. 14 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.30s",
+          "test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s"
+        ],
+        "compiled_argument": []
+      },
+      "cli": {
+        "command": "cargo build --offline --locked -p exact-cli --bins",
+        "exit": 0
+      },
+      "assigned": {
+        "command": "cargo test --offline --locked --no-fail-fast -p exact-session --test held_style_seeds --test style_selection -- --include-ignored --test-threads=1",
+        "exit": 101,
+        "passed": 17,
+        "failed": 4,
+        "ignored": 0,
+        "cases_failed": [
+          "conditional_attribute_selection::corpus_sites_include_each_authored_literal_and_match_mounted_styles",
+          "conditional_attribute_selection::winners_follow_each_mounted_state_property_and_derive",
+          "hourly_selected_declarations_reach_web_by_id_and_number",
+          "omitted_accent_reaches_style_and_why_on_both_readers"
+        ],
+        "summaries": [
+          "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 3.15s",
+          "test result: FAILED. 16 passed; 4 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.93s"
+        ],
+        "compiled_argument": [],
+        "output": "\nfailures:\n\n---- conditional_attribute_selection::corpus_sites_include_each_authored_literal_and_match_mounted_styles stdout ----\n\nthread 'conditional_attribute_selection::corpus_sites_include_each_authored_literal_and_match_mounted_styles' (2659097) panicked at session/tests/style_selection/conditional_attribute_selection.rs:335:9:\nassertion `left == right` failed: apple-appearance: authored attribute coverage\n  left: {(\"app.contract\", 31, \"opacity\", Opacity)}\n right: {(\"app.contract\", 28, \"opacity\", Opacity)}\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n\n---- conditional_attribute_selection::winners_follow_each_mounted_state_property_and_derive stdout ----\n\nthread 'conditional_attribute_selection::winners_follow_each_mounted_state_property_and_derive' (2659128) panicked at session/tests/style_selection/conditional_attribute_selection.rs:14:84:\ncalled `Result::unwrap()` on an `Err` value: CompileError { pass: \"syntax\", id: \"syntax-legacy-boolean-op\", message: \"`not` was retired in Contract Slate v1 (LLP 1248): write `!`\", span: Span { line: 12, col: 35, end_col: 38, source_id: 0 }, file: Some(\"/tmp/exs-painted-state-gap-43585/app.contract\"), related: [] }\n\n---- hourly_selected_declarations_reach_web_by_id_and_number stdout ----\n\nthread 'hourly_selected_declarations_reach_web_by_id_and_number' (2659257) panicked at session/tests/style_selection.rs:191:9:\nassertion `left == right` failed: {\"artifacts\":[],\"envelope\":1,\"exit_code\":2,\"findings\":[{\"actual\":null,\"class\":\"usage\",\"consequences\":[],\"doc\":\"diag/REFERENCE.md#cli.host-unsupported\",\"expected\":null,\"fixes\":[{\"action\":{\"argv\":[\"exact\",\"explain\",\"cli.host-unsupported\"],\"kind\":\"command\"},\"applicability\":\"none\",\"title\":\"Read the rule for cli.host-unsupported\"}],\"host_fact\":{\"fact\":\"the session holds no host by this name\",\"host\":\"web\"},\"id\":\"cli.host-unsupported\",\"lost\":\"Nothing ran.\",\"message\":\"`web` did not launch: Start Bun: No such file or directory (os error 2); install Bun\",\"range\":null,\"related\":[],\"severity\":\"error\"}],\"next\":[{\"applicability\":\"none\",\"argv\":[\"exact\",\"explain\",\"cli.host-unsupported\"],\"why\":\"Read the rule for cli.host-unsupported\"}],\"receipt\":{\"argv\":[\"exact\",\"open\",\"web\",\"/\",\"--json\"],\"elapsed_ms\":58,\"input\":{\"args\":{},\"flags\":{\"handle\":false,\"help\":false,\"json\":true,\"strict\":false},\"host\":\"web\",\"target\":\"/\"},\"tool\":\"exact\",\"version\":\"0.1.0\"},\"result\":{\"checkpoint\":\"\"},\"verb\":\"open\",\"verdict\":\"usage\"}\n  left: String(\"usage\")\n right: \"pass\"\n\n---- omitted_accent_reaches_style_and_why_on_both_readers stdout ----\n\nthread 'omitted_accent_reaches_style_and_why_on_both_readers' (2659935) panicked at session/tests/style_selection.rs:693:13:\nassertion `left == right` failed\n  left: String(\"usage\")\n right: \"pass\"\n\n\nfailures:\n    conditional_attribute_selection::corpus_sites_include_each_authored_literal_and_match_mounted_styles\n    conditional_attribute_selection::winners_follow_each_mounted_state_property_and_derive\n    hourly_selected_declarations_reach_web_by_id_and_number\n    omitted_accent_reaches_style_and_why_on_both_readers\n\ntest result: FAILED. 16 passed; 4 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.93s"
+      },
+      "session": {
+        "command": "cargo test --offline --locked --no-fail-fast -p exact-session -- --test-threads=1",
+        "exit": 101,
+        "passed": 427,
+        "failed": 16,
+        "ignored": 76,
+        "nested": {
+          "passed": 1,
+          "failed": 1,
+          "ignored": 0,
+          "cases_failed": [
+            "the_notes_walk_on_a_named_host_passes_as_it_does_on_the_engine"
+          ]
+        },
+        "cases_failed": [
+          "every_session_id_is_produced_by_its_fixture",
+          "hosts::tests::secure_journal_tests::reader_sequences::reader_a4_web_text_reads_retain_the_bound_value",
+          "hosts::tests::secure_journal_tests::reader_sequences::reader_a5_web_checkpoint_retains_the_request_body",
+          "hosts::tests::secure_journal_tests::reader_sequences::reader_b4_a_publication_reset_starts_a_reopenable_history",
+          "hosts::tests::secure_journal_tests::seeded_real_carriers_keep_secure_typing_in_the_outer_journal",
+          "hosts::tests::secure_journal_tests::web_carrier_keeps_secure_typing_out_of_the_outer_journal",
+          "notes_cli",
+          "record_cli",
+          "seeded_a_nodes_mount_attributed_to_the_wrong_turn",
+          "seeded_a_why_answered_from_current_state",
+          "seeded_an_absent_node_explained_by_a_condition_that_is_true",
+          "state::tests::compiled_argument_tests::a_design_only_rebuild_stales_an_ambiguous_inner_badge",
+          "state::tests::compiled_argument_tests::a_shared_selection_refuses_ambiguous_outer_calls_and_rebinds_a_unique_inner_call",
+          "test_driver::tests::hostless_test_runs_type_and_request_assertions_on_notes",
+          "the_notes_walk_on_a_named_host_passes_as_it_does_on_the_engine",
+          "verifying_accepts_a_concrete_launcher_in_an_arc"
+        ],
+        "summaries": [
+          "test result: FAILED. 265 passed; 8 failed; 17 ignored; 0 measured; 0 filtered out; finished in 35.21s",
+          "test result: ok. 1 passed; 0 failed; 2 ignored; 0 measured; 0 filtered out; finished in 1.98s",
+          "test result: ok. 1 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 25.48s",
+          "test result: ok. 2 passed; 0 failed; 2 ignored; 0 measured; 0 filtered out; finished in 0.08s",
+          "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.06s",
+          "test result: ok. 21 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.55s",
+          "test result: FAILED. 7 passed; 1 failed; 1 ignored; 0 measured; 0 filtered out; finished in 3.87s",
+          "test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.47s",
+          "test result: ok. 0 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.00s",
+          "test result: ok. 0 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.00s",
+          "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 3.07s",
+          "test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 28 filtered out; finished in 3.34s",
+          "test result: FAILED. 18 passed; 1 failed; 10 ignored; 0 measured; 0 filtered out; finished in 11.61s",
+          "test result: ok. 12 passed; 0 failed; 14 ignored; 0 measured; 0 filtered out; finished in 3.75s",
+          "test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.25s",
+          "test result: ok. 3 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.10s",
+          "test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.30s",
+          "test result: ok. 6 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 1.09s",
+          "test result: FAILED. 1 passed; 1 failed; 10 ignored; 0 measured; 0 filtered out; finished in 2.61s",
+          "test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.42s",
+          "test result: FAILED. 17 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 6.69s",
+          "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.25s",
+          "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 15 filtered out; finished in 0.17s",
+          "test result: ok. 16 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 6.84s",
+          "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s",
+          "test result: FAILED. 4 passed; 4 failed; 0 ignored; 0 measured; 0 filtered out; finished in 4.98s",
+          "test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 3.30s",
+          "test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 4.06s",
+          "test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.33s",
+          "test result: ok. 0 passed; 0 failed; 3 ignored; 0 measured; 0 filtered out; finished in 0.00s",
+          "test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.06s",
+          "test result: ok. 11 passed; 0 failed; 9 ignored; 0 measured; 0 filtered out; finished in 3.12s",
+          "test result: ok. 3 passed; 0 failed; 3 ignored; 0 measured; 0 filtered out; finished in 2.46s",
+          "test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s"
+        ],
+        "compiled_argument": [
+          "state::tests::compiled_argument_tests::a_comment_in_a_third_file_rebinds_shared_siblings_with_one_scan",
+          "state::tests::compiled_argument_tests::a_design_only_rebuild_rebinds_the_badge_after_two_labels_inline",
+          "state::tests::compiled_argument_tests::a_held_selection_edits_the_addressed_call",
+          "state::tests::compiled_argument_tests::a_node_added_in_a_third_file_refuses_a_held_argument_edit",
+          "state::tests::compiled_argument_tests::a_rebound_selection_edits_the_literal_in_its_current_caller",
+          "state::tests::compiled_argument_tests::an_explicit_id_replays_a_shared_declaration_edit",
+          "state::tests::compiled_argument_tests::compiled_argument_edits_replay_the_same_source_and_driver_answers",
+          "state::tests::compiled_argument_tests::deleting_the_first_identical_declaration_stales_its_selection",
+          "state::tests::compiled_argument_tests::deleting_the_first_of_three_identical_calls_stales_its_selection",
+          "state::tests::compiled_argument_tests::held_caller_ancestry_survives_token_edits_visibility_and_comments",
+          "state::tests::compiled_argument_tests::reordered_calls_in_the_entry_stale_a_selection_of_an_imported_body",
+          "state::tests::compiled_argument_tests::why_after_a_reopen_cites_mount_turns_by_the_rebuilt_plan",
+          "state::tests::compiled_argument_tests::why_cites_the_turn_that_mounted_the_second_use"
+        ],
+        "output": "\nfailures:\n\n---- hosts::tests::secure_journal_tests::reader_sequences::reader_a4_web_text_reads_retain_the_bound_value stdout ----\n\nthread 'hosts::tests::secure_journal_tests::reader_sequences::reader_a4_web_text_reads_retain_the_bound_value' (2686094) panicked at session/src/hosts_tests/reader_sequences_tests.rs:47:10:\ncalled `Result::unwrap()` on an `Err` value: Refused { code: NoHost, message: \"`web` did not launch: Start Bun: No such file or directory (os error 2); install Bun\" }\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n\n---- hosts::tests::secure_journal_tests::reader_sequences::reader_a5_web_checkpoint_retains_the_request_body stdout ----\n\nthread 'hosts::tests::secure_journal_tests::reader_sequences::reader_a5_web_checkpoint_retains_the_request_body' (2686235) panicked at session/src/hosts_tests/reader_sequences_tests.rs:47:10:\ncalled `Result::unwrap()` on an `Err` value: Refused { code: NoHost, message: \"`web` did not launch: Start Bun: No such file or directory (os error 2); install Bun\" }\n\n---- hosts::tests::secure_journal_tests::reader_sequences::reader_b4_a_publication_reset_starts_a_reopenable_history stdout ----\n\nthread 'hosts::tests::secure_journal_tests::reader_sequences::reader_b4_a_publication_reset_starts_a_reopenable_history' (2686488) panicked at session/src/hosts_tests/reader_sequences_tests.rs:47:10:\ncalled `Result::unwrap()` on an `Err` value: Refused { code: NoHost, message: \"`web` did not launch: Start Bun: No such file or directory (os error 2); install Bun\" }\n\n---- hosts::tests::secure_journal_tests::seeded_real_carriers_keep_secure_typing_in_the_outer_journal stdout ----\n\nthread 'hosts::tests::secure_journal_tests::seeded_real_carriers_keep_secure_typing_in_the_outer_journal' (2686568) panicked at session/src/hosts_tests/secure_journal_tests.rs:983:14:\ncalled `Result::unwrap()` on an `Err` value: Refused { code: NoHost, message: \"`web` did not launch: Start Bun: No such file or directory (os error 2); install Bun\" }\n\n---- hosts::tests::secure_journal_tests::web_carrier_keeps_secure_typing_out_of_the_outer_journal stdout ----\n\nthread 'hosts::tests::secure_journal_tests::web_carrier_keeps_secure_typing_out_of_the_outer_journal' (2686701) panicked at session/src/hosts_tests/secure_journal_tests.rs:983:14:\ncalled `Result::unwrap()` on an `Err` value: Refused { code: NoHost, message: \"`web` did not launch: Start Bun: No such file or directory (os error 2); install Bun\" }\n\n---- state::tests::compiled_argument_tests::a_design_only_rebuild_stales_an_ambiguous_inner_badge stdout ----\n\nthread 'state::tests::compiled_argument_tests::a_design_only_rebuild_stales_an_ambiguous_inner_badge' (2701883) panicked at session/src/state_tests/compiled_argument_tests.rs:600:9:\nthe first badge must be selectable\n\n---- state::tests::compiled_argument_tests::a_shared_selection_refuses_ambiguous_outer_calls_and_rebinds_a_unique_inner_call stdout ----\n\nthread 'state::tests::compiled_argument_tests::a_shared_selection_refuses_ambiguous_outer_calls_and_rebinds_a_unique_inner_call' (2702109) panicked at session/src/state_tests/compiled_argument_tests.rs:489:13:\nAbsent { reason: Ambiguous }\n\n---- test_driver::tests::hostless_test_runs_type_and_request_assertions_on_notes stdout ----\n\nthread 'test_driver::tests::hostless_test_runs_type_and_request_assertions_on_notes' (2702696) panicked at session/src/test_driver_tests.rs:734:5:\nassertion `left == right` failed\n  left: \"4 tests, 0 failed\"\n right: \"3 tests, 0 failed\"\n\n\nfailures:\n    hosts::tests::secure_journal_tests::reader_sequences::reader_a4_web_text_reads_retain_the_bound_value\n    hosts::tests::secure_journal_tests::reader_sequences::reader_a5_web_checkpoint_retains_the_request_body\n    hosts::tests::secure_journal_tests::reader_sequences::reader_b4_a_publication_reset_starts_a_reopenable_history\n    hosts::tests::secure_journal_tests::seeded_real_carriers_keep_secure_typing_in_the_outer_journal\n    hosts::tests::secure_journal_tests::web_carrier_keeps_secure_typing_out_of_the_outer_journal\n    state::tests::compiled_argument_tests::a_design_only_rebuild_stales_an_ambiguous_inner_badge\n    state::tests::compiled_argument_tests::a_shared_selection_refuses_ambiguous_outer_calls_and_rebinds_a_unique_inner_call\n    test_driver::tests::hostless_test_runs_type_and_request_assertions_on_notes\n\ntest result: FAILED. 265 passed; 8 failed; 17 ignored; 0 measured; 0 filtered out; finished in 35.21s\n\nfailures:\n\n---- every_session_id_is_produced_by_its_fixture stdout ----\n\nthread 'every_session_id_is_produced_by_its_fixture' (2716897) panicked at session/tests/fixtures.rs:151:5:\n\nverify.incomplete: exact produces\n{\n  \"actual\": \"termination: app.contract:10:3: main entry `app`: Carried state `items` can change the list-step work in timer `poll`. The compiler cannot establish that it stays within 65,536 steps. Cap each list before iterating, for example `items.slice(0, 1)`. Or declare a bounded list type on the state slot, for example `state items: Item[256] = ...`.\",\n  \"class\": \"finding\",\n  \"consequences\": [],\n  \"doc\": \"diag/REFERENCE.md#verify.incomplete\",\n  \"expected\": null,\n  \"fixes\": [\n    {\n      \"action\": {\n        \"argv\": [\n          \"exact\",\n          \"explain\",\n          \"verify.incomplete\"\n        ],\n        \"kind\": \"command\"\n      },\n      \"applicability\": \"none\",\n      \"title\": \"Read the rule for verify.incomplete\"\n    }\n  ],\n  \"host_fact\": null,\n  \"id\": \"verify.incomplete\",\n  \"lost\": \"The app is not verified until all open obligations are decided.\",\n  \"message\": \"verification coverage is incomplete (1 unknown)\",\n  \"range\": null,\n  \"related\": [],\n  \"severity\": \"error\"\n}\nbut record.json holds\n{\n  \"actual\": \"termination: app.contract:10:3: main entry `app`: Carried state `items` can change the list-step work in timer `poll`. The compiler cannot establish that it stays within 65,536 steps. Cap each list before iterating, for example `items.slice(0, 1)`.\",\n  \"class\": \"finding\",\n  \"consequences\": [],\n  \"doc\": \"diag/REFERENCE.md#verify.incomplete\",\n  \"expected\": null,\n  \"fixes\": [\n    {\n      \"action\": {\n        \"argv\": [\n          \"exact\",\n          \"explain\",\n          \"verify.incomplete\"\n        ],\n        \"kind\": \"command\"\n      },\n      \"applicability\": \"none\",\n      \"title\": \"Read the rule for verify.incomplete\"\n    }\n  ],\n  \"host_fact\": null,\n  \"id\": \"verify.incomplete\",\n  \"lost\": \"The app is not verified until all open obligations are decided.\",\n  \"message\": \"verification coverage is incomplete (1 unknown)\",\n  \"range\": null,\n  \"related\": [],\n  \"severity\": \"error\"\n}\n\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n\n\nfailures:\n    every_session_id_is_produced_by_its_fixture\n\ntest result: FAILED. 7 passed; 1 failed; 1 ignored; 0 measured; 0 filtered out; finished in 3.87s\n\nfailures:\n\n---- the_notes_walk_on_a_named_host_passes_as_it_does_on_the_engine stdout ----\n\nrunning 1 test\ntest the_notes_walk_on_a_named_host_passes_as_it_does_on_the_engine ... FAILED\n\nfailures:\n\nfailures:\n    the_notes_walk_on_a_named_host_passes_as_it_does_on_the_engine\n\ntest result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 28 filtered out; finished in 3.34s\n\nfailures:\n    the_notes_walk_on_a_named_host_passes_as_it_does_on_the_engine\n\ntest result: FAILED. 18 passed; 1 failed; 10 ignored; 0 measured; 0 filtered out; finished in 11.61s\n\nfailures:\n\n---- notes_cli stdout ----\nengine CLI walk: 34 commands, 0.823s; Err((\"lookup what is not mounted\", \"{\\\"artifacts\\\":[],\\\"envelope\\\":1,\\\"exit_code\\\":1,\\\"findings\\\":[{\\\"actual\\\":null,\\\"class\\\":\\\"finding\\\",\\\"consequences\\\":[],\\\"doc\\\":\\\"diag/REFERENCE.md#session.no-target\\\",\\\"expected\\\":null,\\\"fixes\\\":[{\\\"action\\\":{\\\"argv\\\":[\\\"exact\\\",\\\"explain\\\",\\\"session.no-target\\\"],\\\"kind\\\":\\\"command\\\"},\\\"applicability\\\":\\\"none\\\",\\\"title\\\":\\\"Read the rule for session.no-target\\\"}],\\\"host_fact\\\":null,\\\"id\\\":\\\"session.no-target\\\",\\\"lost\\\":\\\"Nothing ran.\\\",\\\"message\\\":\\\"`app.contract:80` is no declaration that makes a node; choose a place inside a view's element\\\",\\\"range\\\":null,\\\"related\\\":[],\\\"severity\\\":\\\"error\\\"}],\\\"next\\\":[{\\\"applicability\\\":\\\"none\\\",\\\"argv\\\":[\\\"exact\\\",\\\"explain\\\",\\\"session.no-target\\\"],\\\"why\\\":\\\"Read the rule for session.no-target\\\"}],\\\"receipt\\\":{\\\"argv\\\":[\\\"exact\\\",\\\"lookup\\\",\\\"app.contract:80\\\",\\\"--json\\\"],\\\"elapsed_ms\\\":0,\\\"input\\\":{\\\"args\\\":{},\\\"flags\\\":{\\\"help\\\":false,\\\"json\\\":true,\\\"strict\\\":false},\\\"host\\\":null,\\\"target\\\":\\\"app.contract:80\\\"},\\\"tool\\\":\\\"exact\\\",\\\"version\\\":\\\"0.1.0\\\"},\\\"result\\\":{\\\"checkpoint\\\":\\\"13.400c31f67afc6f9c\\\"},\\\"verb\\\":\\\"lookup\\\",\\\"verdict\\\":\\\"findings\\\"}\"))\n\nthread 'notes_cli' (2732565) panicked at session/tests/notes_cli.rs:34:5:\nassertion `left == right` failed\n  left: Err((\"lookup what is not mounted\", \"{\\\"artifacts\\\":[],\\\"envelope\\\":1,\\\"exit_code\\\":1,\\\"findings\\\":[{\\\"actual\\\":null,\\\"class\\\":\\\"finding\\\",\\\"consequences\\\":[],\\\"doc\\\":\\\"diag/REFERENCE.md#session.no-target\\\",\\\"expected\\\":null,\\\"fixes\\\":[{\\\"action\\\":{\\\"argv\\\":[\\\"exact\\\",\\\"explain\\\",\\\"session.no-target\\\"],\\\"kind\\\":\\\"command\\\"},\\\"applicability\\\":\\\"none\\\",\\\"title\\\":\\\"Read the rule for session.no-target\\\"}],\\\"host_fact\\\":null,\\\"id\\\":\\\"session.no-target\\\",\\\"lost\\\":\\\"Nothing ran.\\\",\\\"message\\\":\\\"`app.contract:80` is no declaration that makes a node; choose a place inside a view's element\\\",\\\"range\\\":null,\\\"related\\\":[],\\\"severity\\\":\\\"error\\\"}],\\\"next\\\":[{\\\"applicability\\\":\\\"none\\\",\\\"argv\\\":[\\\"exact\\\",\\\"explain\\\",\\\"session.no-target\\\"],\\\"why\\\":\\\"Read the rule for session.no-target\\\"}],\\\"receipt\\\":{\\\"argv\\\":[\\\"exact\\\",\\\"lookup\\\",\\\"app.contract:80\\\",\\\"--json\\\"],\\\"elapsed_ms\\\":0,\\\"input\\\":{\\\"args\\\":{},\\\"flags\\\":{\\\"help\\\":false,\\\"json\\\":true,\\\"strict\\\":false},\\\"host\\\":null,\\\"target\\\":\\\"app.contract:80\\\"},\\\"tool\\\":\\\"exact\\\",\\\"version\\\":\\\"0.1.0\\\"},\\\"result\\\":{\\\"checkpoint\\\":\\\"13.400c31f67afc6f9c\\\"},\\\"verb\\\":\\\"lookup\\\",\\\"verdict\\\":\\\"findings\\\"}\"))\n right: Ok(())\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n\n\nfailures:\n    notes_cli\n\ntest result: FAILED. 1 passed; 1 failed; 10 ignored; 0 measured; 0 filtered out; finished in 2.61s\n\nfailures:\n\n---- verifying_accepts_a_concrete_launcher_in_an_arc stdout ----\n\nthread 'verifying_accepts_a_concrete_launcher_in_an_arc' (2735831) panicked at session/tests/origin_module.rs:68:10:\ncalled `Result::unwrap()` on an `Err` value: Refused { code: Missed, message: \"not within the bound; last seen: no node has test id module-failed\" }\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n\n\nfailures:\n    verifying_accepts_a_concrete_launcher_in_an_arc\n\ntest result: FAILED. 17 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 6.69s\n\nfailures:\n\n---- record_cli stdout ----\n\nthread 'record_cli' (2745355) panicked at session/tests/record_cli.rs:270:5:\nassertion `left == right` failed\n  left: Err((\"the record, whole\", \"turn 0 at 1.28d22cfba3fbec81\\n  input open /\\n  handler router\\n  write nav absent -> [\\\"notes\\\",[[\\\"notes\\\",[[0,\\\"notes\\\",\\\"/\\\",\\\"notes\\\",[\\\"\\\"],\\\"\\\"]]]],1] at absent\\n  write draft absent -> [\\\"Clean\\\",\\\"\\\",\\\"\\\"] at absent\\n  write saved absent -> null at absent\\n  issued 1 GET https://notes.example/notes for list\\n  mounted site 0 []; site 1 [0]\\n  commit accepted\\n  url /\\n  revisions engine 0 applied absent presented 0\\nturn 1 at 2.16dad2c3c79110a2\\n  input deliver 1 response 200\\n  handler lands list at app.contract:35:3\\n  completed 1\\n  mounted site 4 [0, 1]; site 4 [0, 2]; site 5 [0, 1]; site 5 [0, 2]\\n  commit accepted\\n  url /\\n  revisions engine 0 applied absent presented 0\\nturn 2 at 3.a3748948c4206704\\n  input press row-2\\n  handler open at app.contract:56:3\\n  write nav [\\\"notes\\\",[[\\\"notes\\\",[[0,\\\"notes\\\",\\\"/\\\",\\\"notes\\\",[\\\"\\\"],\\\"\\\"]]]],1] -> [\\\"notes\\\",[[\\\"notes\\\",[[0,\\\"notes\\\",\\\"/\\\",\\\"notes\\\",[\\\"\\\"],\\\"\\\"],[1,\\\"note\\\",\\\"/notes/2\\\",\\\"notes\\\",[\\\"2\\\"],\\\"\\\"]]]],2] at app.contract:57:5\\n  issued 2 GET https://notes.example/notes/2 for detail\\n  mounted site 6 [1]; site 11 [1]; site 12 [1]; site 13 [1]\\n  commit accepted\\n  url /notes/2\\n  revisions engine 0 applied absent presented 0\\nturn 3 at 4.ebd5b0d0576ab81a\\n  input back\\n  handler router\\n  write nav [\\\"notes\\\",[[\\\"notes\\\",[[0,\\\"notes\\\",\\\"/\\\",\\\"notes\\\",[\\\"\\\"],\\\"\\\"],[1,\\\"note\\\",\\\"/notes/2\\\",\\\"notes\\\",[\\\"2\\\"],\\\"\\\"]]]],2] -> [\\\"notes\\\",[[\\\"notes\\\",[[0,\\\"notes\\\",\\\"/\\\",\\\"notes\\\",[\\\"\\\"],\\\"\\\"]]]],2] at absent\\n  cancelled 2\\n  unmounted site 6 [1]; site 11 [1]; site 12 [1]; site 13 [1]\\n  commit accepted\\n  url /\\n  revisions engine 0 applied absent presented 0\\nturn 4 at 5.66105b8df2ac499c\\n  input press row-2\\n  handler open at app.contract:56:3\\n  write nav [\\\"notes\\\",[[\\\"notes\\\",[[0,\\\"notes\\\",\\\"/\\\",\\\"notes\\\",[\\\"\\\"],\\\"\\\"]]]],2] -> [\\\"notes\\\",[[\\\"notes\\\",[[0,\\\"notes\\\",\\\"/\\\",\\\"notes\\\",[\\\"\\\"],\\\"\\\"],[2,\\\"note\\\",\\\"/notes/2\\\",\\\"notes\\\",[\\\"2\\\"],\\\"\\\"]]]],3] at app.contract:57:5\\n  issued 3 GET https://notes.example/notes/2 for detail\\n  mounted site 6 [2]; site 11 [2]; site 12 [2]; site 13 [2]\\n  commit accepted\\n  url /notes/2\\n  revisions engine 0 applied absent presented 0\\nturn 5 at 6.dbbaed5b8429d586\\n  input deliver 3 response 200\\n  handler lands detail at app.contract:36:3\\n  completed 3\\n  commit accepted\\n  url /notes/2\\n  revisions engine 0 applied absent presented 0\\nturn 6 at 7.264435565844aae3\\n  input type title \\\"Ideas, sorted\\\"\\n  handler edit at app.contract:58:3\\n  write draft [\\\"Clean\\\",\\\"\\\",\\\"\\\"] -> [\\\"Editing\\\",\\\"2\\\",\\\"Ideas, sorted\\\"] at app.contract:59:5\\n  commit accepted\\n  url /notes/2\\n  revisions engine 0 applied absent presented 0\\nturn 7 at 8.6880d4c8ab3b900c\\n  input type title \\\"Draft\\\"\\n  handler edit at app.contract:58:3\\n  write draft [\\\"Editing\\\",\\\"2\\\",\\\"Ideas, sorted\\\"] -> [\\\"Editing\\\",\\\"2\\\",\\\"Draft\\\"] at app.contract:59:5\\n  commit accepted\\n  url /notes/2\\n  revisions engine 0 applied absent presented 0\\nturn 8 at 9.728ba30088b1fced\\n  input type title \\\"Ideas, sorted\\\"\\n  handler edit at app.contract:58:3\\n  write draft [\\\"Editing\\\",\\\"2\\\",\\\"Draft\\\"] -> [\\\"Editing\\\",\\\"2\\\",\\\"Ideas, sorted\\\"] at app.contract:59:5\\n  commit accepted\\n  url /notes/2\\n  revisions engine 0 applied absent presented 0\\nturn 9 at 9.728ba30088b1fced\\n  input type save \\\"x\\\"\\n  handler absent\\n  commit refused: Event(MissingHandler(Input)); nothing changed\\n  url /notes/2\\n  revisions engine 0 applied absent presented 0\\nturn 10 at 10.b80f4e54b0207367\\n  input press save\\n  handler save at app.contract:60:3\\n  issued 4 PATCH https://notes.example/notes/2 for saved\\n  commit accepted\\n  url /notes/2\\n  revisions engine 0 applied absent presented 0\\nturn 11 at 11.af713ee018d8ce24\\n  input deliver 4 response 200\\n  handler lands saved at app.contract:37:3\\n  write saved null -> [2,\\\"Ideas, sorted\\\"] at absent\\n  issued 5 GET https://notes.example/notes for list\\n  completed 4\\n  commit accepted\\n  url /notes/2\\n  revisions engine 0 applied absent presented 0\\n\"))\n right: Ok(())\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n\n---- seeded_a_nodes_mount_attributed_to_the_wrong_turn stdout ----\n\nthread 'seeded_a_nodes_mount_attributed_to_the_wrong_turn' (2745835) panicked at session/tests/record_cli.rs:302:5:\nassertion `left == right` failed\n  left: Some(\"the record, whole\")\n right: Some(\"why a row's title names the turn that mounted it\")\n\n---- seeded_a_why_answered_from_current_state stdout ----\n\nthread 'seeded_a_why_answered_from_current_state' (2747001) panicked at session/tests/record_cli.rs:318:5:\nassertion `left == right` failed\n  left: Some(\"the record, whole\")\n right: Some(\"why draft names the last write\")\n\n---- seeded_an_absent_node_explained_by_a_condition_that_is_true stdout ----\n\nthread 'seeded_an_absent_node_explained_by_a_condition_that_is_true' (2747455) panicked at session/tests/record_cli.rs:312:5:\nassertion `left == right` failed\n  left: Some(\"the record, whole\")\n right: Some(\"why the save's error is absent names the condition that keeps it out\")\n\n\nfailures:\n    record_cli\n    seeded_a_nodes_mount_attributed_to_the_wrong_turn\n    seeded_a_why_answered_from_current_state\n    seeded_an_absent_node_explained_by_a_condition_that_is_true\n\ntest result: FAILED. 4 passed; 4 failed; 0 ignored; 0 measured; 0 filtered out; finished in 4.98s"
+      }
+    },
+    "linked": {
+      "compiled": {
+        "command": "cargo test --offline --locked -p exact-session --lib compiled_argument_tests -- --test-threads=1",
+        "exit": 101,
+        "summaries": [
+          "test result: FAILED. 13 passed; 2 failed; 0 ignored; 0 measured; 275 filtered out; finished in 0.56s"
+        ],
+        "compiled_argument": [
+          "state::tests::compiled_argument_tests::a_comment_in_a_third_file_rebinds_shared_siblings_with_one_scan",
+          "state::tests::compiled_argument_tests::a_design_only_rebuild_rebinds_the_badge_after_two_labels_inline",
+          "state::tests::compiled_argument_tests::a_held_selection_edits_the_addressed_call",
+          "state::tests::compiled_argument_tests::a_node_added_in_a_third_file_refuses_a_held_argument_edit",
+          "state::tests::compiled_argument_tests::a_rebound_selection_edits_the_literal_in_its_current_caller",
+          "state::tests::compiled_argument_tests::an_explicit_id_replays_a_shared_declaration_edit",
+          "state::tests::compiled_argument_tests::compiled_argument_edits_replay_the_same_source_and_driver_answers",
+          "state::tests::compiled_argument_tests::deleting_the_first_identical_declaration_stales_its_selection",
+          "state::tests::compiled_argument_tests::deleting_the_first_of_three_identical_calls_stales_its_selection",
+          "state::tests::compiled_argument_tests::held_caller_ancestry_survives_token_edits_visibility_and_comments",
+          "state::tests::compiled_argument_tests::reordered_calls_in_the_entry_stale_a_selection_of_an_imported_body",
+          "state::tests::compiled_argument_tests::why_after_a_reopen_cites_mount_turns_by_the_rebuilt_plan",
+          "state::tests::compiled_argument_tests::why_cites_the_turn_that_mounted_the_second_use"
+        ],
+        "output": "\nfailures:\n\n---- state::tests::compiled_argument_tests::a_design_only_rebuild_stales_an_ambiguous_inner_badge stdout ----\n\nthread 'state::tests::compiled_argument_tests::a_design_only_rebuild_stales_an_ambiguous_inner_badge' (2761634) panicked at session/src/state_tests/compiled_argument_tests.rs:600:9:\nthe first badge must be selectable\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n\n---- state::tests::compiled_argument_tests::a_shared_selection_refuses_ambiguous_outer_calls_and_rebinds_a_unique_inner_call stdout ----\n\nthread 'state::tests::compiled_argument_tests::a_shared_selection_refuses_ambiguous_outer_calls_and_rebinds_a_unique_inner_call' (2761800) panicked at session/src/state_tests/compiled_argument_tests.rs:489:13:\nAbsent { reason: Ambiguous }\n\n\nfailures:\n    state::tests::compiled_argument_tests::a_design_only_rebuild_stales_an_ambiguous_inner_badge\n    state::tests::compiled_argument_tests::a_shared_selection_refuses_ambiguous_outer_calls_and_rebinds_a_unique_inner_call\n\ntest result: FAILED. 13 passed; 2 failed; 0 ignored; 0 measured; 275 filtered out; finished in 0.56s",
+        "passed": 13,
+        "failed": 2,
+        "ignored": 0,
+        "cases_failed": [
+          "state::tests::compiled_argument_tests::a_design_only_rebuild_stales_an_ambiguous_inner_badge",
+          "state::tests::compiled_argument_tests::a_shared_selection_refuses_ambiguous_outer_calls_and_rebinds_a_unique_inner_call"
+        ]
+      },
+      "dependent": {
+        "command": "cargo test --offline --locked --no-fail-fast -p exact-session-host-engine -- --test-threads=1",
+        "exit": 0,
+        "passed": 14,
+        "failed": 0,
+        "ignored": 0,
+        "cases_failed": [],
+        "summaries": [
+          "test result: ok. 14 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.27s",
+          "test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s"
+        ],
+        "compiled_argument": []
+      },
+      "cli": {
+        "command": "cargo build --offline --locked -p exact-cli --bins",
+        "exit": 0
+      },
+      "assigned": {
+        "command": "cargo test --offline --locked --no-fail-fast -p exact-session --test held_style_seeds --test style_selection -- --include-ignored --test-threads=1",
+        "exit": 101,
+        "passed": 17,
+        "failed": 4,
+        "ignored": 0,
+        "cases_failed": [
+          "conditional_attribute_selection::corpus_sites_include_each_authored_literal_and_match_mounted_styles",
+          "conditional_attribute_selection::winners_follow_each_mounted_state_property_and_derive",
+          "hourly_selected_declarations_reach_web_by_id_and_number",
+          "omitted_accent_reaches_style_and_why_on_both_readers"
+        ],
+        "summaries": [
+          "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 3.41s",
+          "test result: FAILED. 16 passed; 4 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.79s"
+        ],
+        "compiled_argument": [],
+        "output": "\nfailures:\n\n---- conditional_attribute_selection::corpus_sites_include_each_authored_literal_and_match_mounted_styles stdout ----\n\nthread 'conditional_attribute_selection::corpus_sites_include_each_authored_literal_and_match_mounted_styles' (2771442) panicked at session/tests/style_selection/conditional_attribute_selection.rs:335:9:\nassertion `left == right` failed: apple-appearance: authored attribute coverage\n  left: {(\"app.contract\", 31, \"opacity\", Opacity)}\n right: {(\"app.contract\", 28, \"opacity\", Opacity)}\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n\n---- conditional_attribute_selection::winners_follow_each_mounted_state_property_and_derive stdout ----\n\nthread 'conditional_attribute_selection::winners_follow_each_mounted_state_property_and_derive' (2771461) panicked at session/tests/style_selection/conditional_attribute_selection.rs:14:84:\ncalled `Result::unwrap()` on an `Err` value: CompileError { pass: \"syntax\", id: \"syntax-legacy-boolean-op\", message: \"`not` was retired in Contract Slate v1 (LLP 1248): write `!`\", span: Span { line: 12, col: 35, end_col: 38, source_id: 0 }, file: Some(\"/tmp/exs-painted-state-gap-78386/app.contract\"), related: [] }\n\n---- hourly_selected_declarations_reach_web_by_id_and_number stdout ----\n\nthread 'hourly_selected_declarations_reach_web_by_id_and_number' (2771508) panicked at session/tests/style_selection.rs:191:9:\nassertion `left == right` failed: {\"artifacts\":[],\"envelope\":1,\"exit_code\":2,\"findings\":[{\"actual\":null,\"class\":\"usage\",\"consequences\":[],\"doc\":\"diag/REFERENCE.md#cli.host-unsupported\",\"expected\":null,\"fixes\":[{\"action\":{\"argv\":[\"exact\",\"explain\",\"cli.host-unsupported\"],\"kind\":\"command\"},\"applicability\":\"none\",\"title\":\"Read the rule for cli.host-unsupported\"}],\"host_fact\":{\"fact\":\"the session holds no host by this name\",\"host\":\"web\"},\"id\":\"cli.host-unsupported\",\"lost\":\"Nothing ran.\",\"message\":\"`web` did not launch: Start Bun: No such file or directory (os error 2); install Bun\",\"range\":null,\"related\":[],\"severity\":\"error\"}],\"next\":[{\"applicability\":\"none\",\"argv\":[\"exact\",\"explain\",\"cli.host-unsupported\"],\"why\":\"Read the rule for cli.host-unsupported\"}],\"receipt\":{\"argv\":[\"exact\",\"open\",\"web\",\"/\",\"--json\"],\"elapsed_ms\":62,\"input\":{\"args\":{},\"flags\":{\"handle\":false,\"help\":false,\"json\":true,\"strict\":false},\"host\":\"web\",\"target\":\"/\"},\"tool\":\"exact\",\"version\":\"0.1.0\"},\"result\":{\"checkpoint\":\"\"},\"verb\":\"open\",\"verdict\":\"usage\"}\n  left: String(\"usage\")\n right: \"pass\"\n\n---- omitted_accent_reaches_style_and_why_on_both_readers stdout ----\n\nthread 'omitted_accent_reaches_style_and_why_on_both_readers' (2771866) panicked at session/tests/style_selection.rs:693:13:\nassertion `left == right` failed\n  left: String(\"usage\")\n right: \"pass\"\n\n\nfailures:\n    conditional_attribute_selection::corpus_sites_include_each_authored_literal_and_match_mounted_styles\n    conditional_attribute_selection::winners_follow_each_mounted_state_property_and_derive\n    hourly_selected_declarations_reach_web_by_id_and_number\n    omitted_accent_reaches_style_and_why_on_both_readers\n\ntest result: FAILED. 16 passed; 4 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.79s"
+      },
+      "session": {
+        "command": "cargo test --offline --locked --no-fail-fast -p exact-session -- --test-threads=1",
+        "exit": 101,
+        "passed": 427,
+        "failed": 16,
+        "ignored": 76,
+        "nested": {
+          "passed": 1,
+          "failed": 1,
+          "ignored": 0,
+          "cases_failed": [
+            "the_notes_walk_on_a_named_host_passes_as_it_does_on_the_engine"
+          ]
+        },
+        "cases_failed": [
+          "every_session_id_is_produced_by_its_fixture",
+          "hosts::tests::secure_journal_tests::reader_sequences::reader_a4_web_text_reads_retain_the_bound_value",
+          "hosts::tests::secure_journal_tests::reader_sequences::reader_a5_web_checkpoint_retains_the_request_body",
+          "hosts::tests::secure_journal_tests::reader_sequences::reader_b4_a_publication_reset_starts_a_reopenable_history",
+          "hosts::tests::secure_journal_tests::seeded_real_carriers_keep_secure_typing_in_the_outer_journal",
+          "hosts::tests::secure_journal_tests::web_carrier_keeps_secure_typing_out_of_the_outer_journal",
+          "notes_cli",
+          "record_cli",
+          "seeded_a_nodes_mount_attributed_to_the_wrong_turn",
+          "seeded_a_why_answered_from_current_state",
+          "seeded_an_absent_node_explained_by_a_condition_that_is_true",
+          "state::tests::compiled_argument_tests::a_design_only_rebuild_stales_an_ambiguous_inner_badge",
+          "state::tests::compiled_argument_tests::a_shared_selection_refuses_ambiguous_outer_calls_and_rebinds_a_unique_inner_call",
+          "test_driver::tests::hostless_test_runs_type_and_request_assertions_on_notes",
+          "the_notes_walk_on_a_named_host_passes_as_it_does_on_the_engine",
+          "verifying_accepts_a_concrete_launcher_in_an_arc"
+        ],
+        "summaries": [
+          "test result: FAILED. 265 passed; 8 failed; 17 ignored; 0 measured; 0 filtered out; finished in 37.73s",
+          "test result: ok. 1 passed; 0 failed; 2 ignored; 0 measured; 0 filtered out; finished in 2.56s",
+          "test result: ok. 1 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 33.28s",
+          "test result: ok. 2 passed; 0 failed; 2 ignored; 0 measured; 0 filtered out; finished in 0.10s",
+          "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.06s",
+          "test result: ok. 21 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.82s",
+          "test result: FAILED. 7 passed; 1 failed; 1 ignored; 0 measured; 0 filtered out; finished in 3.54s",
+          "test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.40s",
+          "test result: ok. 0 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.00s",
+          "test result: ok. 0 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.00s",
+          "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.72s",
+          "test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 28 filtered out; finished in 1.75s",
+          "test result: FAILED. 18 passed; 1 failed; 10 ignored; 0 measured; 0 filtered out; finished in 11.88s",
+          "test result: ok. 12 passed; 0 failed; 14 ignored; 0 measured; 0 filtered out; finished in 3.46s",
+          "test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.26s",
+          "test result: ok. 3 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.25s",
+          "test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.28s",
+          "test result: ok. 6 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 1.09s",
+          "test result: FAILED. 1 passed; 1 failed; 10 ignored; 0 measured; 0 filtered out; finished in 2.56s",
+          "test result: ok. 2 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.26s",
+          "test result: FAILED. 17 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 6.04s",
+          "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.24s",
+          "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 15 filtered out; finished in 0.10s",
+          "test result: ok. 16 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 4.38s",
+          "test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s",
+          "test result: FAILED. 4 passed; 4 failed; 0 ignored; 0 measured; 0 filtered out; finished in 5.76s",
+          "test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 3.31s",
+          "test result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 4.34s",
+          "test result: ok. 3 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.42s",
+          "test result: ok. 0 passed; 0 failed; 3 ignored; 0 measured; 0 filtered out; finished in 0.00s",
+          "test result: ok. 5 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.06s",
+          "test result: ok. 11 passed; 0 failed; 9 ignored; 0 measured; 0 filtered out; finished in 2.40s",
+          "test result: ok. 3 passed; 0 failed; 3 ignored; 0 measured; 0 filtered out; finished in 1.86s",
+          "test result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s"
+        ],
+        "compiled_argument": [
+          "state::tests::compiled_argument_tests::a_comment_in_a_third_file_rebinds_shared_siblings_with_one_scan",
+          "state::tests::compiled_argument_tests::a_design_only_rebuild_rebinds_the_badge_after_two_labels_inline",
+          "state::tests::compiled_argument_tests::a_held_selection_edits_the_addressed_call",
+          "state::tests::compiled_argument_tests::a_node_added_in_a_third_file_refuses_a_held_argument_edit",
+          "state::tests::compiled_argument_tests::a_rebound_selection_edits_the_literal_in_its_current_caller",
+          "state::tests::compiled_argument_tests::an_explicit_id_replays_a_shared_declaration_edit",
+          "state::tests::compiled_argument_tests::compiled_argument_edits_replay_the_same_source_and_driver_answers",
+          "state::tests::compiled_argument_tests::deleting_the_first_identical_declaration_stales_its_selection",
+          "state::tests::compiled_argument_tests::deleting_the_first_of_three_identical_calls_stales_its_selection",
+          "state::tests::compiled_argument_tests::held_caller_ancestry_survives_token_edits_visibility_and_comments",
+          "state::tests::compiled_argument_tests::reordered_calls_in_the_entry_stale_a_selection_of_an_imported_body",
+          "state::tests::compiled_argument_tests::why_after_a_reopen_cites_mount_turns_by_the_rebuilt_plan",
+          "state::tests::compiled_argument_tests::why_cites_the_turn_that_mounted_the_second_use"
+        ],
+        "output": "\nfailures:\n\n---- hosts::tests::secure_journal_tests::reader_sequences::reader_a4_web_text_reads_retain_the_bound_value stdout ----\n\nthread 'hosts::tests::secure_journal_tests::reader_sequences::reader_a4_web_text_reads_retain_the_bound_value' (2786364) panicked at session/src/hosts_tests/reader_sequences_tests.rs:47:10:\ncalled `Result::unwrap()` on an `Err` value: Refused { code: NoHost, message: \"`web` did not launch: Start Bun: No such file or directory (os error 2); install Bun\" }\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n\n---- hosts::tests::secure_journal_tests::reader_sequences::reader_a5_web_checkpoint_retains_the_request_body stdout ----\n\nthread 'hosts::tests::secure_journal_tests::reader_sequences::reader_a5_web_checkpoint_retains_the_request_body' (2786472) panicked at session/src/hosts_tests/reader_sequences_tests.rs:47:10:\ncalled `Result::unwrap()` on an `Err` value: Refused { code: NoHost, message: \"`web` did not launch: Start Bun: No such file or directory (os error 2); install Bun\" }\n\n---- hosts::tests::secure_journal_tests::reader_sequences::reader_b4_a_publication_reset_starts_a_reopenable_history stdout ----\n\nthread 'hosts::tests::secure_journal_tests::reader_sequences::reader_b4_a_publication_reset_starts_a_reopenable_history' (2786513) panicked at session/src/hosts_tests/reader_sequences_tests.rs:47:10:\ncalled `Result::unwrap()` on an `Err` value: Refused { code: NoHost, message: \"`web` did not launch: Start Bun: No such file or directory (os error 2); install Bun\" }\n\n---- hosts::tests::secure_journal_tests::seeded_real_carriers_keep_secure_typing_in_the_outer_journal stdout ----\n\nthread 'hosts::tests::secure_journal_tests::seeded_real_carriers_keep_secure_typing_in_the_outer_journal' (2786582) panicked at session/src/hosts_tests/secure_journal_tests.rs:983:14:\ncalled `Result::unwrap()` on an `Err` value: Refused { code: NoHost, message: \"`web` did not launch: Start Bun: No such file or directory (os error 2); install Bun\" }\n\n---- hosts::tests::secure_journal_tests::web_carrier_keeps_secure_typing_out_of_the_outer_journal stdout ----\n\nthread 'hosts::tests::secure_journal_tests::web_carrier_keeps_secure_typing_out_of_the_outer_journal' (2786630) panicked at session/src/hosts_tests/secure_journal_tests.rs:983:14:\ncalled `Result::unwrap()` on an `Err` value: Refused { code: NoHost, message: \"`web` did not launch: Start Bun: No such file or directory (os error 2); install Bun\" }\n\n---- state::tests::compiled_argument_tests::a_design_only_rebuild_stales_an_ambiguous_inner_badge stdout ----\n\nthread 'state::tests::compiled_argument_tests::a_design_only_rebuild_stales_an_ambiguous_inner_badge' (2796890) panicked at session/src/state_tests/compiled_argument_tests.rs:600:9:\nthe first badge must be selectable\n\n---- state::tests::compiled_argument_tests::a_shared_selection_refuses_ambiguous_outer_calls_and_rebinds_a_unique_inner_call stdout ----\n\nthread 'state::tests::compiled_argument_tests::a_shared_selection_refuses_ambiguous_outer_calls_and_rebinds_a_unique_inner_call' (2797057) panicked at session/src/state_tests/compiled_argument_tests.rs:489:13:\nAbsent { reason: Ambiguous }\n\n---- test_driver::tests::hostless_test_runs_type_and_request_assertions_on_notes stdout ----\n\nthread 'test_driver::tests::hostless_test_runs_type_and_request_assertions_on_notes' (2797473) panicked at session/src/test_driver_tests.rs:734:5:\nassertion `left == right` failed\n  left: \"4 tests, 0 failed\"\n right: \"3 tests, 0 failed\"\n\n\nfailures:\n    hosts::tests::secure_journal_tests::reader_sequences::reader_a4_web_text_reads_retain_the_bound_value\n    hosts::tests::secure_journal_tests::reader_sequences::reader_a5_web_checkpoint_retains_the_request_body\n    hosts::tests::secure_journal_tests::reader_sequences::reader_b4_a_publication_reset_starts_a_reopenable_history\n    hosts::tests::secure_journal_tests::seeded_real_carriers_keep_secure_typing_in_the_outer_journal\n    hosts::tests::secure_journal_tests::web_carrier_keeps_secure_typing_out_of_the_outer_journal\n    state::tests::compiled_argument_tests::a_design_only_rebuild_stales_an_ambiguous_inner_badge\n    state::tests::compiled_argument_tests::a_shared_selection_refuses_ambiguous_outer_calls_and_rebinds_a_unique_inner_call\n    test_driver::tests::hostless_test_runs_type_and_request_assertions_on_notes\n\ntest result: FAILED. 265 passed; 8 failed; 17 ignored; 0 measured; 0 filtered out; finished in 37.73s\n\nfailures:\n\n---- every_session_id_is_produced_by_its_fixture stdout ----\n\nthread 'every_session_id_is_produced_by_its_fixture' (2817571) panicked at session/tests/fixtures.rs:151:5:\n\nverify.incomplete: exact produces\n{\n  \"actual\": \"termination: app.contract:10:3: main entry `app`: Carried state `items` can change the list-step work in timer `poll`. The compiler cannot establish that it stays within 65,536 steps. Cap each list before iterating, for example `items.slice(0, 1)`. Or declare a bounded list type on the state slot, for example `state items: Item[256] = ...`.\",\n  \"class\": \"finding\",\n  \"consequences\": [],\n  \"doc\": \"diag/REFERENCE.md#verify.incomplete\",\n  \"expected\": null,\n  \"fixes\": [\n    {\n      \"action\": {\n        \"argv\": [\n          \"exact\",\n          \"explain\",\n          \"verify.incomplete\"\n        ],\n        \"kind\": \"command\"\n      },\n      \"applicability\": \"none\",\n      \"title\": \"Read the rule for verify.incomplete\"\n    }\n  ],\n  \"host_fact\": null,\n  \"id\": \"verify.incomplete\",\n  \"lost\": \"The app is not verified until all open obligations are decided.\",\n  \"message\": \"verification coverage is incomplete (1 unknown)\",\n  \"range\": null,\n  \"related\": [],\n  \"severity\": \"error\"\n}\nbut record.json holds\n{\n  \"actual\": \"termination: app.contract:10:3: main entry `app`: Carried state `items` can change the list-step work in timer `poll`. The compiler cannot establish that it stays within 65,536 steps. Cap each list before iterating, for example `items.slice(0, 1)`.\",\n  \"class\": \"finding\",\n  \"consequences\": [],\n  \"doc\": \"diag/REFERENCE.md#verify.incomplete\",\n  \"expected\": null,\n  \"fixes\": [\n    {\n      \"action\": {\n        \"argv\": [\n          \"exact\",\n          \"explain\",\n          \"verify.incomplete\"\n        ],\n        \"kind\": \"command\"\n      },\n      \"applicability\": \"none\",\n      \"title\": \"Read the rule for verify.incomplete\"\n    }\n  ],\n  \"host_fact\": null,\n  \"id\": \"verify.incomplete\",\n  \"lost\": \"The app is not verified until all open obligations are decided.\",\n  \"message\": \"verification coverage is incomplete (1 unknown)\",\n  \"range\": null,\n  \"related\": [],\n  \"severity\": \"error\"\n}\n\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n\n\nfailures:\n    every_session_id_is_produced_by_its_fixture\n\ntest result: FAILED. 7 passed; 1 failed; 1 ignored; 0 measured; 0 filtered out; finished in 3.54s\n\nfailures:\n\n---- the_notes_walk_on_a_named_host_passes_as_it_does_on_the_engine stdout ----\n\nrunning 1 test\ntest the_notes_walk_on_a_named_host_passes_as_it_does_on_the_engine ... FAILED\n\nfailures:\n\nfailures:\n    the_notes_walk_on_a_named_host_passes_as_it_does_on_the_engine\n\ntest result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 28 filtered out; finished in 1.75s\n\nfailures:\n    the_notes_walk_on_a_named_host_passes_as_it_does_on_the_engine\n\ntest result: FAILED. 18 passed; 1 failed; 10 ignored; 0 measured; 0 filtered out; finished in 11.88s\n\nfailures:\n\n---- notes_cli stdout ----\nengine CLI walk: 34 commands, 0.737s; Err((\"lookup what is not mounted\", \"{\\\"artifacts\\\":[],\\\"envelope\\\":1,\\\"exit_code\\\":1,\\\"findings\\\":[{\\\"actual\\\":null,\\\"class\\\":\\\"finding\\\",\\\"consequences\\\":[],\\\"doc\\\":\\\"diag/REFERENCE.md#session.no-target\\\",\\\"expected\\\":null,\\\"fixes\\\":[{\\\"action\\\":{\\\"argv\\\":[\\\"exact\\\",\\\"explain\\\",\\\"session.no-target\\\"],\\\"kind\\\":\\\"command\\\"},\\\"applicability\\\":\\\"none\\\",\\\"title\\\":\\\"Read the rule for session.no-target\\\"}],\\\"host_fact\\\":null,\\\"id\\\":\\\"session.no-target\\\",\\\"lost\\\":\\\"Nothing ran.\\\",\\\"message\\\":\\\"`app.contract:80` is no declaration that makes a node; choose a place inside a view's element\\\",\\\"range\\\":null,\\\"related\\\":[],\\\"severity\\\":\\\"error\\\"}],\\\"next\\\":[{\\\"applicability\\\":\\\"none\\\",\\\"argv\\\":[\\\"exact\\\",\\\"explain\\\",\\\"session.no-target\\\"],\\\"why\\\":\\\"Read the rule for session.no-target\\\"}],\\\"receipt\\\":{\\\"argv\\\":[\\\"exact\\\",\\\"lookup\\\",\\\"app.contract:80\\\",\\\"--json\\\"],\\\"elapsed_ms\\\":0,\\\"input\\\":{\\\"args\\\":{},\\\"flags\\\":{\\\"help\\\":false,\\\"json\\\":true,\\\"strict\\\":false},\\\"host\\\":null,\\\"target\\\":\\\"app.contract:80\\\"},\\\"tool\\\":\\\"exact\\\",\\\"version\\\":\\\"0.1.0\\\"},\\\"result\\\":{\\\"checkpoint\\\":\\\"13.400c31f67afc6f9c\\\"},\\\"verb\\\":\\\"lookup\\\",\\\"verdict\\\":\\\"findings\\\"}\"))\n\nthread 'notes_cli' (2843122) panicked at session/tests/notes_cli.rs:34:5:\nassertion `left == right` failed\n  left: Err((\"lookup what is not mounted\", \"{\\\"artifacts\\\":[],\\\"envelope\\\":1,\\\"exit_code\\\":1,\\\"findings\\\":[{\\\"actual\\\":null,\\\"class\\\":\\\"finding\\\",\\\"consequences\\\":[],\\\"doc\\\":\\\"diag/REFERENCE.md#session.no-target\\\",\\\"expected\\\":null,\\\"fixes\\\":[{\\\"action\\\":{\\\"argv\\\":[\\\"exact\\\",\\\"explain\\\",\\\"session.no-target\\\"],\\\"kind\\\":\\\"command\\\"},\\\"applicability\\\":\\\"none\\\",\\\"title\\\":\\\"Read the rule for session.no-target\\\"}],\\\"host_fact\\\":null,\\\"id\\\":\\\"session.no-target\\\",\\\"lost\\\":\\\"Nothing ran.\\\",\\\"message\\\":\\\"`app.contract:80` is no declaration that makes a node; choose a place inside a view's element\\\",\\\"range\\\":null,\\\"related\\\":[],\\\"severity\\\":\\\"error\\\"}],\\\"next\\\":[{\\\"applicability\\\":\\\"none\\\",\\\"argv\\\":[\\\"exact\\\",\\\"explain\\\",\\\"session.no-target\\\"],\\\"why\\\":\\\"Read the rule for session.no-target\\\"}],\\\"receipt\\\":{\\\"argv\\\":[\\\"exact\\\",\\\"lookup\\\",\\\"app.contract:80\\\",\\\"--json\\\"],\\\"elapsed_ms\\\":0,\\\"input\\\":{\\\"args\\\":{},\\\"flags\\\":{\\\"help\\\":false,\\\"json\\\":true,\\\"strict\\\":false},\\\"host\\\":null,\\\"target\\\":\\\"app.contract:80\\\"},\\\"tool\\\":\\\"exact\\\",\\\"version\\\":\\\"0.1.0\\\"},\\\"result\\\":{\\\"checkpoint\\\":\\\"13.400c31f67afc6f9c\\\"},\\\"verb\\\":\\\"lookup\\\",\\\"verdict\\\":\\\"findings\\\"}\"))\n right: Ok(())\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n\n\nfailures:\n    notes_cli\n\ntest result: FAILED. 1 passed; 1 failed; 10 ignored; 0 measured; 0 filtered out; finished in 2.56s\n\nfailures:\n\n---- verifying_accepts_a_concrete_launcher_in_an_arc stdout ----\n\nthread 'verifying_accepts_a_concrete_launcher_in_an_arc' (2845973) panicked at session/tests/origin_module.rs:68:10:\ncalled `Result::unwrap()` on an `Err` value: Refused { code: Missed, message: \"not within the bound; last seen: no node has test id module-failed\" }\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n\n\nfailures:\n    verifying_accepts_a_concrete_launcher_in_an_arc\n\ntest result: FAILED. 17 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 6.04s\n\nfailures:\n\n---- record_cli stdout ----\n\nthread 'record_cli' (2854814) panicked at session/tests/record_cli.rs:270:5:\nassertion `left == right` failed\n  left: Err((\"the record, whole\", \"turn 0 at 1.28d22cfba3fbec81\\n  input open /\\n  handler router\\n  write nav absent -> [\\\"notes\\\",[[\\\"notes\\\",[[0,\\\"notes\\\",\\\"/\\\",\\\"notes\\\",[\\\"\\\"],\\\"\\\"]]]],1] at absent\\n  write draft absent -> [\\\"Clean\\\",\\\"\\\",\\\"\\\"] at absent\\n  write saved absent -> null at absent\\n  issued 1 GET https://notes.example/notes for list\\n  mounted site 0 []; site 1 [0]\\n  commit accepted\\n  url /\\n  revisions engine 0 applied absent presented 0\\nturn 1 at 2.16dad2c3c79110a2\\n  input deliver 1 response 200\\n  handler lands list at app.contract:35:3\\n  completed 1\\n  mounted site 4 [0, 1]; site 4 [0, 2]; site 5 [0, 1]; site 5 [0, 2]\\n  commit accepted\\n  url /\\n  revisions engine 0 applied absent presented 0\\nturn 2 at 3.a3748948c4206704\\n  input press row-2\\n  handler open at app.contract:56:3\\n  write nav [\\\"notes\\\",[[\\\"notes\\\",[[0,\\\"notes\\\",\\\"/\\\",\\\"notes\\\",[\\\"\\\"],\\\"\\\"]]]],1] -> [\\\"notes\\\",[[\\\"notes\\\",[[0,\\\"notes\\\",\\\"/\\\",\\\"notes\\\",[\\\"\\\"],\\\"\\\"],[1,\\\"note\\\",\\\"/notes/2\\\",\\\"notes\\\",[\\\"2\\\"],\\\"\\\"]]]],2] at app.contract:57:5\\n  issued 2 GET https://notes.example/notes/2 for detail\\n  mounted site 6 [1]; site 11 [1]; site 12 [1]; site 13 [1]\\n  commit accepted\\n  url /notes/2\\n  revisions engine 0 applied absent presented 0\\nturn 3 at 4.ebd5b0d0576ab81a\\n  input back\\n  handler router\\n  write nav [\\\"notes\\\",[[\\\"notes\\\",[[0,\\\"notes\\\",\\\"/\\\",\\\"notes\\\",[\\\"\\\"],\\\"\\\"],[1,\\\"note\\\",\\\"/notes/2\\\",\\\"notes\\\",[\\\"2\\\"],\\\"\\\"]]]],2] -> [\\\"notes\\\",[[\\\"notes\\\",[[0,\\\"notes\\\",\\\"/\\\",\\\"notes\\\",[\\\"\\\"],\\\"\\\"]]]],2] at absent\\n  cancelled 2\\n  unmounted site 6 [1]; site 11 [1]; site 12 [1]; site 13 [1]\\n  commit accepted\\n  url /\\n  revisions engine 0 applied absent presented 0\\nturn 4 at 5.66105b8df2ac499c\\n  input press row-2\\n  handler open at app.contract:56:3\\n  write nav [\\\"notes\\\",[[\\\"notes\\\",[[0,\\\"notes\\\",\\\"/\\\",\\\"notes\\\",[\\\"\\\"],\\\"\\\"]]]],2] -> [\\\"notes\\\",[[\\\"notes\\\",[[0,\\\"notes\\\",\\\"/\\\",\\\"notes\\\",[\\\"\\\"],\\\"\\\"],[2,\\\"note\\\",\\\"/notes/2\\\",\\\"notes\\\",[\\\"2\\\"],\\\"\\\"]]]],3] at app.contract:57:5\\n  issued 3 GET https://notes.example/notes/2 for detail\\n  mounted site 6 [2]; site 11 [2]; site 12 [2]; site 13 [2]\\n  commit accepted\\n  url /notes/2\\n  revisions engine 0 applied absent presented 0\\nturn 5 at 6.dbbaed5b8429d586\\n  input deliver 3 response 200\\n  handler lands detail at app.contract:36:3\\n  completed 3\\n  commit accepted\\n  url /notes/2\\n  revisions engine 0 applied absent presented 0\\nturn 6 at 7.264435565844aae3\\n  input type title \\\"Ideas, sorted\\\"\\n  handler edit at app.contract:58:3\\n  write draft [\\\"Clean\\\",\\\"\\\",\\\"\\\"] -> [\\\"Editing\\\",\\\"2\\\",\\\"Ideas, sorted\\\"] at app.contract:59:5\\n  commit accepted\\n  url /notes/2\\n  revisions engine 0 applied absent presented 0\\nturn 7 at 8.6880d4c8ab3b900c\\n  input type title \\\"Draft\\\"\\n  handler edit at app.contract:58:3\\n  write draft [\\\"Editing\\\",\\\"2\\\",\\\"Ideas, sorted\\\"] -> [\\\"Editing\\\",\\\"2\\\",\\\"Draft\\\"] at app.contract:59:5\\n  commit accepted\\n  url /notes/2\\n  revisions engine 0 applied absent presented 0\\nturn 8 at 9.728ba30088b1fced\\n  input type title \\\"Ideas, sorted\\\"\\n  handler edit at app.contract:58:3\\n  write draft [\\\"Editing\\\",\\\"2\\\",\\\"Draft\\\"] -> [\\\"Editing\\\",\\\"2\\\",\\\"Ideas, sorted\\\"] at app.contract:59:5\\n  commit accepted\\n  url /notes/2\\n  revisions engine 0 applied absent presented 0\\nturn 9 at 9.728ba30088b1fced\\n  input type save \\\"x\\\"\\n  handler absent\\n  commit refused: Event(MissingHandler(Input)); nothing changed\\n  url /notes/2\\n  revisions engine 0 applied absent presented 0\\nturn 10 at 10.b80f4e54b0207367\\n  input press save\\n  handler save at app.contract:60:3\\n  issued 4 PATCH https://notes.example/notes/2 for saved\\n  commit accepted\\n  url /notes/2\\n  revisions engine 0 applied absent presented 0\\nturn 11 at 11.af713ee018d8ce24\\n  input deliver 4 response 200\\n  handler lands saved at app.contract:37:3\\n  write saved null -> [2,\\\"Ideas, sorted\\\"] at absent\\n  issued 5 GET https://notes.example/notes for list\\n  completed 4\\n  commit accepted\\n  url /notes/2\\n  revisions engine 0 applied absent presented 0\\n\"))\n right: Ok(())\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n\n---- seeded_a_nodes_mount_attributed_to_the_wrong_turn stdout ----\n\nthread 'seeded_a_nodes_mount_attributed_to_the_wrong_turn' (2855408) panicked at session/tests/record_cli.rs:302:5:\nassertion `left == right` failed\n  left: Some(\"the record, whole\")\n right: Some(\"why a row's title names the turn that mounted it\")\n\n---- seeded_a_why_answered_from_current_state stdout ----\n\nthread 'seeded_a_why_answered_from_current_state' (2856844) panicked at session/tests/record_cli.rs:318:5:\nassertion `left == right` failed\n  left: Some(\"the record, whole\")\n right: Some(\"why draft names the last write\")\n\n---- seeded_an_absent_node_explained_by_a_condition_that_is_true stdout ----\n\nthread 'seeded_an_absent_node_explained_by_a_condition_that_is_true' (2857297) panicked at session/tests/record_cli.rs:312:5:\nassertion `left == right` failed\n  left: Some(\"the record, whole\")\n right: Some(\"why the save's error is absent names the condition that keeps it out\")\n\n\nfailures:\n    record_cli\n    seeded_a_nodes_mount_attributed_to_the_wrong_turn\n    seeded_a_why_answered_from_current_state\n    seeded_an_absent_node_explained_by_a_condition_that_is_true\n\ntest result: FAILED. 4 passed; 4 failed; 0 ignored; 0 measured; 0 filtered out; finished in 5.76s"
+      }
+    },
+    "observations": {
+      "state::tests::compiled_argument_tests::a_comment_in_a_third_file_rebinds_shared_siblings_with_one_scan": [
+        "ses_select_adopt",
+        "ses_select_checkpoint",
+        "ses_select_current",
+        "ses_select_history",
+        "ses_select_identity",
+        "ses_select_includes",
+        "ses_select_len",
+        "ses_select_mount",
+        "ses_select_node",
+        "ses_select_rebind",
+        "ses_select_shift",
+        "ses_select_target",
+        "ses_select_truncate",
+        "ses_select_use",
+        "ses_studio_replay"
+      ],
+      "state::tests::compiled_argument_tests::a_design_only_rebuild_rebinds_the_badge_after_two_labels_inline": [
+        "ses_select_adopt",
+        "ses_select_checkpoint",
+        "ses_select_current",
+        "ses_select_history",
+        "ses_select_identity",
+        "ses_select_includes",
+        "ses_select_len",
+        "ses_select_mount",
+        "ses_select_node",
+        "ses_select_rebind",
+        "ses_select_shift",
+        "ses_select_target",
+        "ses_select_truncate",
+        "ses_select_use",
+        "ses_studio_replay"
+      ],
+      "state::tests::compiled_argument_tests::a_design_only_rebuild_stales_an_ambiguous_inner_badge": [
+        "ses_select_current",
+        "ses_select_len",
+        "ses_select_node",
+        "ses_select_target"
+      ],
+      "state::tests::compiled_argument_tests::a_held_selection_edits_the_addressed_call": [
+        "ses_select_adopt",
+        "ses_select_current",
+        "ses_select_history",
+        "ses_select_identity",
+        "ses_select_len",
+        "ses_select_member",
+        "ses_select_mount",
+        "ses_select_node",
+        "ses_select_read",
+        "ses_select_rebind",
+        "ses_select_shift",
+        "ses_select_site",
+        "ses_select_style",
+        "ses_select_target",
+        "ses_select_use",
+        "ses_state_style",
+        "ses_style_design",
+        "ses_style_graph",
+        "ses_style_source",
+        "ses_style_track"
+      ],
+      "state::tests::compiled_argument_tests::a_node_added_in_a_third_file_refuses_a_held_argument_edit": [
+        "ses_select_adopt",
+        "ses_select_current",
+        "ses_select_history",
+        "ses_select_identity",
+        "ses_select_len",
+        "ses_select_member",
+        "ses_select_mount",
+        "ses_select_node",
+        "ses_select_read",
+        "ses_select_shift",
+        "ses_select_site",
+        "ses_select_style",
+        "ses_select_target",
+        "ses_select_use"
+      ],
+      "state::tests::compiled_argument_tests::a_rebound_selection_edits_the_literal_in_its_current_caller": [
+        "ses_select_adopt",
+        "ses_select_checkpoint",
+        "ses_select_current",
+        "ses_select_history",
+        "ses_select_identity",
+        "ses_select_includes",
+        "ses_select_len",
+        "ses_select_member",
+        "ses_select_mount",
+        "ses_select_node",
+        "ses_select_read",
+        "ses_select_rebind",
+        "ses_select_shift",
+        "ses_select_show",
+        "ses_select_site",
+        "ses_select_style",
+        "ses_select_target",
+        "ses_select_truncate",
+        "ses_select_use",
+        "ses_state_style",
+        "ses_studio_replay",
+        "ses_style_design",
+        "ses_style_graph",
+        "ses_style_source",
+        "ses_style_track"
+      ],
+      "state::tests::compiled_argument_tests::a_shared_selection_refuses_ambiguous_outer_calls_and_rebinds_a_unique_inner_call": [
+        "ses_select_current",
+        "ses_select_len",
+        "ses_select_node",
+        "ses_select_target"
+      ],
+      "state::tests::compiled_argument_tests::an_explicit_id_replays_a_shared_declaration_edit": [
+        "ses_select_checkpoint",
+        "ses_select_includes",
+        "ses_select_len",
+        "ses_select_truncate",
+        "ses_state_style",
+        "ses_studio_replay",
+        "ses_style_design",
+        "ses_style_graph",
+        "ses_style_next",
+        "ses_style_open",
+        "ses_style_source",
+        "ses_style_track"
+      ],
+      "state::tests::compiled_argument_tests::compiled_argument_edits_replay_the_same_source_and_driver_answers": [
+        "ses_select_checkpoint",
+        "ses_select_includes",
+        "ses_select_len",
+        "ses_select_truncate",
+        "ses_state_style",
+        "ses_studio_replay",
+        "ses_style_design",
+        "ses_style_graph",
+        "ses_style_next",
+        "ses_style_open",
+        "ses_style_replay",
+        "ses_style_source",
+        "ses_style_track"
+      ],
+      "state::tests::compiled_argument_tests::deleting_the_first_identical_declaration_stales_its_selection": [
+        "ses_select_adopt",
+        "ses_select_checkpoint",
+        "ses_select_current",
+        "ses_select_history",
+        "ses_select_identity",
+        "ses_select_includes",
+        "ses_select_len",
+        "ses_select_mount",
+        "ses_select_node",
+        "ses_select_shift",
+        "ses_select_target",
+        "ses_select_truncate",
+        "ses_studio_replay"
+      ],
+      "state::tests::compiled_argument_tests::deleting_the_first_of_three_identical_calls_stales_its_selection": [
+        "ses_select_adopt",
+        "ses_select_checkpoint",
+        "ses_select_current",
+        "ses_select_history",
+        "ses_select_identity",
+        "ses_select_includes",
+        "ses_select_len",
+        "ses_select_mount",
+        "ses_select_node",
+        "ses_select_shift",
+        "ses_select_target",
+        "ses_select_truncate",
+        "ses_studio_replay"
+      ],
+      "state::tests::compiled_argument_tests::held_caller_ancestry_survives_token_edits_visibility_and_comments": [
+        "ses_select_adopt",
+        "ses_select_ancestor",
+        "ses_select_checkpoint",
+        "ses_select_current",
+        "ses_select_history",
+        "ses_select_identity",
+        "ses_select_includes",
+        "ses_select_len",
+        "ses_select_mount",
+        "ses_select_node",
+        "ses_select_rebind",
+        "ses_select_shift",
+        "ses_select_target",
+        "ses_select_truncate",
+        "ses_select_use",
+        "ses_studio_replay"
+      ],
+      "state::tests::compiled_argument_tests::reordered_calls_in_the_entry_stale_a_selection_of_an_imported_body": [
+        "ses_select_adopt",
+        "ses_select_checkpoint",
+        "ses_select_current",
+        "ses_select_history",
+        "ses_select_identity",
+        "ses_select_includes",
+        "ses_select_len",
+        "ses_select_mount",
+        "ses_select_node",
+        "ses_select_rebind",
+        "ses_select_shift",
+        "ses_select_target",
+        "ses_select_truncate",
+        "ses_select_use",
+        "ses_studio_replay"
+      ],
+      "state::tests::compiled_argument_tests::why_after_a_reopen_cites_mount_turns_by_the_rebuilt_plan": [
+        "ses_select_before",
+        "ses_select_checkpoint",
+        "ses_select_includes",
+        "ses_select_len",
+        "ses_select_truncate",
+        "ses_studio_replay"
+      ],
+      "state::tests::compiled_argument_tests::why_cites_the_turn_that_mounted_the_second_use": [
+        "ses_select_before",
+        "ses_select_checkpoint"
+      ]
+    },
+    "bypass": {
+      "command": "cargo test --offline --locked --lib --no-run --message-format=json -p exact-session",
+      "controls": {
+        "ses_select_node": {
+          "case": "a_held_selection_edits_the_addressed_call",
+          "results": [
+            {
+              "mode": "SES_OMIT",
+              "called": true,
+              "rejected": true,
+              "exit": 101
+            },
+            {
+              "mode": "SES_REPLACE",
+              "called": true,
+              "rejected": true,
+              "exit": 101
+            }
+          ]
+        },
+        "ses_select_checkpoint": {
+          "case": "compiled_argument_edits_replay_the_same_source_and_driver_answers",
+          "results": [
+            {
+              "mode": "SES_OMIT",
+              "called": true,
+              "rejected": true,
+              "exit": 101
+            },
+            {
+              "mode": "SES_REPLACE",
+              "called": true,
+              "rejected": true,
+              "exit": 101
+            }
+          ]
+        },
+        "ses_style_replay": {
+          "case": "compiled_argument_edits_replay_the_same_source_and_driver_answers",
+          "results": [
+            {
+              "mode": "SES_OMIT",
+              "called": true,
+              "rejected": true,
+              "exit": 101
+            },
+            {
+              "mode": "SES_REPLACE",
+              "called": true,
+              "rejected": true,
+              "exit": 101
+            }
+          ]
+        },
+        "ses_studio": {
+          "case": "ordering_hostless_style_refuses_an_external_save_after_a_board_edit",
+          "results": [
+            {
+              "mode": "SES_OMIT",
+              "called": true,
+              "rejected": true,
+              "exit": 101
+            },
+            {
+              "mode": "SES_REPLACE",
+              "called": true,
+              "rejected": true,
+              "exit": 101
+            }
+          ]
+        }
+      },
+      "passed": true
+    },
+    "held": {
+      "command": "cargo test --offline --locked -p exact-session --test held_style_seeds -- --test-threads=1",
+      "operation": "ses_select_node",
+      "attempts": [
+        {
+          "mode": "normal",
+          "exit": 0,
+          "calls": 20,
+          "functions": [
+            "ses_select_adopt",
+            "ses_select_checkpoint",
+            "ses_select_current",
+            "ses_select_history",
+            "ses_select_identity",
+            "ses_select_len",
+            "ses_select_member",
+            "ses_select_mount",
+            "ses_select_node",
+            "ses_select_read",
+            "ses_select_shift",
+            "ses_select_show",
+            "ses_select_site",
+            "ses_select_style",
+            "ses_select_target",
+            "ses_select_use",
+            "ses_state_style",
+            "ses_style_design",
+            "ses_style_graph",
+            "ses_style_source",
+            "ses_style_track"
+          ],
+          "passed": true
+        },
+        {
+          "mode": "SES_OMIT",
+          "exit": 101,
+          "calls": 1,
+          "functions": [
+            "ses_select_checkpoint",
+            "ses_select_current",
+            "ses_select_len",
+            "ses_select_node",
+            "ses_select_show",
+            "ses_select_target"
+          ],
+          "rejected": true,
+          "output": "failures:\n\n---- seeded_held_style_observations_keep_the_original_request stdout ----\nUnselected: expected session.no-selection, got pass\n\nthread 'seeded_held_style_observations_keep_the_original_request' (2774111) panicked at session/tests/held_style_seeds.rs:33:9:\nassertion `left == right` failed: [\"select\", \"pane-left\"]: {\"artifacts\":[],\"envelope\":1,\"exit_code\":1,\"findings\":[{\"actual\":null,\"class\":\"finding\",\"consequences\":[],\"doc\":\"diag/REFERENCE.md#session.no-target\",\"expected\":null,\"fixes\":[{\"action\":{\"argv\":[\"exact\",\"explain\",\"session.no-target\"],\"kind\":\"command\"},\"applicability\":\"none\",\"title\":\"Read the rule for session.no-target\"}],\"host_fact\":null,\"id\":\"session.no-target\",\"lost\":\"Nothing ran.\",\"message\":\"`pane-left`: the authored site is not mounted; select a uniquely mounted test id or point\",\"range\":null,\"related\":[],\"severity\":\"error\"}],\"next\":[{\"applicability\":\"none\",\"argv\":[\"exact\",\"explain\",\"session.no-target\"],\"why\":\"Read the rule for session.no-target\"}],\"receipt\":{\"argv\":[\"exact\",\"select\",\"pane-left\",\"--json\"],\"elapsed_ms\":1,\"input\":{\"args\":{\"point\":null},\"flags\":{\"help\":false,\"json\":true,\"strict\":false},\"host\":null,\"target\":\"pane-left\"},\"tool\":\"exact\",\"version\":\"0.1.0\"},\"result\":{\"checkpoint\":\"1.28d22cfba3fbec81\"},\"verb\":\"select\",\"verdict\":\"findings\"}\n  left: String(\"findings\")\n right: \"pass\"\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n\n\nfailures:\n    seeded_held_style_observations_keep_the_original_request\n\ntest result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.12s\n\n"
+        },
+        {
+          "mode": "SES_REPLACE",
+          "exit": 101,
+          "calls": 1,
+          "functions": [
+            "ses_select_checkpoint",
+            "ses_select_current",
+            "ses_select_len",
+            "ses_select_node",
+            "ses_select_show",
+            "ses_select_target"
+          ],
+          "rejected": true,
+          "output": "failures:\n\n---- seeded_held_style_observations_keep_the_original_request stdout ----\nUnselected: expected session.no-selection, got pass\n\nthread 'seeded_held_style_observations_keep_the_original_request' (2774831) panicked at session/tests/held_style_seeds.rs:33:9:\nassertion `left == right` failed: [\"select\", \"pane-left\"]: {\"artifacts\":[],\"envelope\":1,\"exit_code\":1,\"findings\":[{\"actual\":null,\"class\":\"finding\",\"consequences\":[],\"doc\":\"diag/REFERENCE.md#session.no-target\",\"expected\":null,\"fixes\":[{\"action\":{\"argv\":[\"exact\",\"explain\",\"session.no-target\"],\"kind\":\"command\"},\"applicability\":\"none\",\"title\":\"Read the rule for session.no-target\"}],\"host_fact\":null,\"id\":\"session.no-target\",\"lost\":\"Nothing ran.\",\"message\":\"`pane-left`: the authored site is not mounted; select a uniquely mounted test id or point\",\"range\":null,\"related\":[],\"severity\":\"error\"}],\"next\":[{\"applicability\":\"none\",\"argv\":[\"exact\",\"explain\",\"session.no-target\"],\"why\":\"Read the rule for session.no-target\"}],\"receipt\":{\"argv\":[\"exact\",\"select\",\"pane-left\",\"--json\"],\"elapsed_ms\":1,\"input\":{\"args\":{\"point\":null},\"flags\":{\"help\":false,\"json\":true,\"strict\":false},\"host\":null,\"target\":\"pane-left\"},\"tool\":\"exact\",\"version\":\"0.1.0\"},\"result\":{\"checkpoint\":\"1.28d22cfba3fbec81\"},\"verb\":\"select\",\"verdict\":\"findings\"}\n  left: String(\"findings\")\n right: \"pass\"\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n\n\nfailures:\n    seeded_held_style_observations_keep_the_original_request\n\ntest result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.14s\n\n"
+        }
+      ],
+      "passed": true
+    },
+    "comparison": {
+      "compiled": {
+        "counts_match": true,
+        "new_failures": [],
+        "stock_only": []
+      },
+      "dependent": {
+        "counts_match": true,
+        "new_failures": [],
+        "stock_only": []
+      },
+      "assigned": {
+        "counts_match": true,
+        "new_failures": [],
+        "stock_only": []
+      },
+      "session": {
+        "counts_match": true,
+        "new_failures": [],
+        "stock_only": []
+      }
+    },
+    "passed": false
   }
 }

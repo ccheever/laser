@@ -8,26 +8,26 @@
       {
         "command": "$LASER build emit.lsrk --release --lean --emit-abi abi --static-lib libemit.a",
         "exit": 0,
-        "approved": 1647,
-        "residual": 996
+        "approved": 1724,
+        "residual": 1043
       },
       {
         "command": "$LASER build emit.lsrk --target=wasm32 --release --lean",
         "exit": 0,
-        "approved": 1647,
-        "residual": 996
+        "approved": 1724,
+        "residual": 1043
       },
       {
         "command": "$LASER build bindings.lsrk --release --lean --static-lib libbindings.a",
         "exit": 0,
-        "approved": 1705,
-        "residual": 921
+        "approved": 1745,
+        "residual": 934
       },
       {
         "command": "$LASER build bindings.lsrk --target=wasm32 --release --lean",
         "exit": 0,
-        "approved": 1705,
-        "residual": 921
+        "approved": 1745,
+        "residual": 934
       }
     ],
     "2": [
@@ -60,6 +60,10 @@
         "exit": 0
       },
       {
+        "command": "./sweep walk",
+        "exit": 0
+      },
+      {
         "command": "./sweep sweep",
         "exit": 0
       },
@@ -70,8 +74,8 @@
       {
         "command": "$LASER test tests.lsrk --json --native-timeout-ms 3600000",
         "exit": 0,
-        "passed": 949,
-        "total": 949,
+        "passed": 1017,
+        "total": 1017,
         "entry": "complete",
         "test_report_version": 2
       },
@@ -79,7 +83,7 @@
         "command": "$LASER test mutant.lsrk --json --native-timeout-ms 3600000",
         "exit": 1,
         "passed": 156,
-        "total": 949,
+        "total": 1017,
         "entry": "complete",
         "test_report_version": 2,
         "refused": true
@@ -139,8 +143,38 @@
       {
         "command": "$LASER test boundary.lsrk --json --native-timeout-ms 3600000",
         "exit": 1,
-        "passed": 16,
-        "total": 17,
+        "passed": 19,
+        "total": 21,
+        "entry": "complete",
+        "test_report_version": 2,
+        "refused": true,
+        "file": "walk",
+        "fault": [
+          "if not cli_import_entry(",
+          "if false and not cli_import_entry("
+        ],
+        "case": "walk_tree"
+      },
+      {
+        "command": "$LASER test boundary.lsrk --json --native-timeout-ms 3600000",
+        "exit": 1,
+        "passed": 18,
+        "total": 21,
+        "entry": "complete",
+        "test_report_version": 2,
+        "refused": true,
+        "file": "walk",
+        "fault": [
+          "if not cli_import_supply(",
+          "if cli_import_supply("
+        ],
+        "case": "walk_tree"
+      },
+      {
+        "command": "$LASER test boundary.lsrk --json --native-timeout-ms 3600000",
+        "exit": 1,
+        "passed": 20,
+        "total": 21,
         "entry": "complete",
         "test_report_version": 2,
         "refused": true,
@@ -154,8 +188,8 @@
       {
         "command": "$LASER test boundary.lsrk --json --native-timeout-ms 3600000",
         "exit": 1,
-        "passed": 16,
-        "total": 17,
+        "passed": 20,
+        "total": 21,
         "entry": "complete",
         "test_report_version": 2,
         "refused": true,
@@ -169,8 +203,8 @@
       {
         "command": "$LASER test boundary.lsrk --json --native-timeout-ms 3600000",
         "exit": 1,
-        "passed": 16,
-        "total": 17,
+        "passed": 20,
+        "total": 21,
         "entry": "complete",
         "test_report_version": 2,
         "refused": true,
@@ -184,8 +218,8 @@
       {
         "command": "$LASER test boundary.lsrk --json --native-timeout-ms 3600000",
         "exit": 1,
-        "passed": 16,
-        "total": 17,
+        "passed": 20,
+        "total": 21,
         "entry": "complete",
         "test_report_version": 2,
         "refused": true,
@@ -199,8 +233,8 @@
       {
         "command": "$LASER test boundary.lsrk --json --native-timeout-ms 3600000",
         "exit": 1,
-        "passed": 16,
-        "total": 17,
+        "passed": 20,
+        "total": 21,
         "entry": "complete",
         "test_report_version": 2,
         "refused": true,
@@ -228,8 +262,8 @@
       {
         "command": "$LASER test diagnostic_fault.lsrk --json --native-timeout-ms 3600000",
         "exit": 1,
-        "passed": 141,
-        "total": 196,
+        "passed": 205,
+        "total": 260,
         "entry": "complete",
         "test_report_version": 2,
         "refused": true,
@@ -242,8 +276,8 @@
       {
         "command": "$LASER test diagnostic_fault.lsrk --json --native-timeout-ms 3600000",
         "exit": 1,
-        "passed": 162,
-        "total": 196,
+        "passed": 226,
+        "total": 260,
         "entry": "complete",
         "test_report_version": 2,
         "refused": true,
@@ -256,8 +290,36 @@
       {
         "command": "$LASER test diagnostic_fault.lsrk --json --native-timeout-ms 3600000",
         "exit": 1,
-        "passed": 96,
-        "total": 196,
+        "passed": 224,
+        "total": 260,
+        "entry": "complete",
+        "test_report_version": 2,
+        "refused": true,
+        "file": "admission",
+        "fault": [
+          "if not cli_css_finish(",
+          "if false and not cli_css_finish("
+        ]
+      },
+      {
+        "command": "$LASER test diagnostic_fault.lsrk --json --native-timeout-ms 3600000",
+        "exit": 1,
+        "passed": 218,
+        "total": 260,
+        "entry": "complete",
+        "test_report_version": 2,
+        "refused": true,
+        "file": "admission",
+        "fault": [
+          "if op==2: route=79",
+          "if op==2: route=73"
+        ]
+      },
+      {
+        "command": "$LASER test diagnostic_fault.lsrk --json --native-timeout-ms 3600000",
+        "exit": 1,
+        "passed": 152,
+        "total": 260,
         "entry": "complete",
         "test_report_version": 2,
         "refused": true,
@@ -270,8 +332,8 @@
       {
         "command": "$LASER test diagnostic_fault.lsrk --json --native-timeout-ms 3600000",
         "exit": 1,
-        "passed": 164,
-        "total": 196,
+        "passed": 228,
+        "total": 260,
         "entry": "complete",
         "test_report_version": 2,
         "refused": true,
@@ -359,8 +421,8 @@
           "forma_gen::route_forma_gen_run",
           "forma_gen::route_screaming",
           "forma_import::route_fe_prefix",
-          "forma_import::route_fe_source_step",
           "forma_import::route_fe_sources",
+          "forma_import::route_fe_walk",
           "forma_import::route_forma_import_run",
           "forma_import::route_forma_marks_only",
           "forma_import::route_op_json",
@@ -390,8 +452,8 @@
           "forma_gen::route_forma_gen_run",
           "forma_gen::route_screaming",
           "forma_import::route_fe_prefix",
-          "forma_import::route_fe_source_step",
           "forma_import::route_fe_sources",
+          "forma_import::route_fe_walk",
           "forma_import::route_forma_import_run",
           "forma_import::route_forma_marks_only",
           "forma_import::route_op_json",
@@ -567,7 +629,7 @@
           "when::waking_asks_again_and_is_not_current_until_it_answers"
         ],
         "aborts": [
-          "thread '<unknown>' (1043539994) has overflowed its stack",
+          "thread '<unknown>' (1052016074) has overflowed its stack",
           "fatal runtime error: stack overflow, aborting",
           "  process didn't exit successfully: `$SCRATCH/emit-tree/target/debug/build/contract/166e12b600f7c823/out/it-166e12b600f7c823 --test-threads=2` (signal: 6, SIGABRT: process abort signal)"
         ],
@@ -1527,7 +1589,7 @@
           "when::waking_asks_again_and_is_not_current_until_it_answers"
         ],
         "aborts": [
-          "thread '<unknown>' (1044176998) has overflowed its stack",
+          "thread '<unknown>' (1052709287) has overflowed its stack",
           "fatal runtime error: stack overflow, aborting",
           "  process didn't exit successfully: `$SCRATCH/emit-tree/target/debug/build/contract/0fcc3c77f6fb1330/out/it-0fcc3c77f6fb1330 --test-threads=2` (signal: 6, SIGABRT: process abort signal)"
         ],
@@ -2329,9 +2391,10 @@
   },
   "base_snapshot": "007",
   "sweep": "1112064 inputs per mapping",
-  "seam_sweep": "1000000 app parameter and design choices\n1000000 CSS selection and 1000000 retry comparisons, 1000000 stale replies refused",
+  "seam_sweep": "1000000 app parameter and design choices\n1000000 metadata requests, 1000000 CSS selection and 1000000 retry comparisons, 1000000 stale replies refused",
+  "walk_sweep": "1000000 single or directory walks and the 9999/10000/10001 file boundary",
   "parser_sweep": "1000000 differential cases each for CSS read, source pairs, directory actions and generation admission\n1000000 inputs per argument parser, baseline path, CSS importance, value and scope",
-  "wasm": "1018 wasm comparisons",
+  "wasm": "1095 wasm comparisons",
   "names": 87,
   "generate": {
     "fe_selected": 75,
@@ -2374,10 +2437,10 @@
   },
   "seams": {
     "fe_gen_design": 64,
-    "fe_css_turn": 132
+    "fe_css_turn": 196
   },
-  "bypassed_entries": 35,
-  "rejected_cases": 793,
+  "bypassed_entries": 36,
+  "rejected_cases": 861,
   "failed_steps": [
     "stock",
     "adapted"

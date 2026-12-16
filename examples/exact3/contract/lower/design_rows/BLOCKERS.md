@@ -45,7 +45,7 @@
   I used a separate empty input. Ending the loan after its last read
   would make that extra fixed array unnecessary.
 
-## Current producer boundary at 03cc742837
+## Producer boundary at 03cc742837
 
 The shared syntax reader now serves Fonts::of. The grouping and query
 APIs still receive detached attributes and rows. The new cl_rows_lend
@@ -56,8 +56,8 @@ stored syntax, names, scopes, shapes, files and fonts is still needed.
 
 The lexical table serves inner lets. The caller still supplies root
 lookups and opaque Typing::pushed operations. The checked type store
-interns full structural identities. Shape-member lookup and Ty::unify
-still need provider answers for the detached operands. The shared
+interns full structural identities. Shape-member lookup still needs a provider answer. Ternary
+unification now uses the K algebra provider for detached operands. The shared
 style request dispatches pins, direct checks and value requests.
 The measure and declared stores resolve the font callbacks. The
 private style_value continuation, conditional class pairing, token
@@ -155,3 +155,79 @@ projects the ordered pairs for Graph::project through the K function
 lookup. States and values take the pair by value in scratch. The
 group script owns these staging changes. The parent checkout and
 its shared test expectations remain unchanged.
+
+The staged join passed with 558 inputs at 8f9cfc2ecb. All 32 suites
+and probes passed their parent gates, including the separately enabled
+width and session cases. See joined.json and oracle/joined-suites.tsv.
+These changes address scratch integration only. The live capture
+boundary above remains open.
+
+## Audit follow-up
+
+* The position test initially failed with `[LSR1003] aliasing conflict
+  on attrs`. Moving the shared empty slice after the writes ended
+  that conflict. The trimmed standalone join still needs ClValueScope
+  through a shared service. Dropping its declaration gave
+  `[LSR0101] unknown type ClValueScope`. The join keeps that dependency.
+* The original lexical limit test with the correct expected result
+  failed at depth 65,536 with left 4294967295 and right 131075.
+  cl_rows_lexical now resolves checked frames without allocating
+  VM slots. The test passes at 65,534, 65,535 and 65,536.
+* A scratch Rust replay initially shadowed an output slice with a
+  local named bytes. rustc reported E0596. A distinct name for the
+  recorded bytes fixed it.
+* The first full run with the new sample digests passed the million
+  comparisons and then printed `Checking tags`. Importing check from
+  the reusable mutation selector executed the parent driver. I stopped
+  that unintended run and isolated the command-line imports. The
+  selector preflight loaded all three current digests without importing
+  check. A standalone invocation passed all three typing tests.
+* Ternary unification and nested let resolution are now in K.
+  The long-lived capture, checked root and member lookups, quiet
+  design binding, conditional classes, value and font providers and
+  shown-error substitution still require the interfaces in NOTES.md.
+  Class-bearing Rows::of calls also need a shared style projection
+  from style_hosts to avoid projecting the table separately per call.
+
+## Design and Folding at aa4e82d684
+
+* The preview test's call on a byte literal failed with LSR0107.
+  I wanted to take a prefix directly from `b"e!!w!!"`. Naming that
+  slice `messages` and passing `messages.take(limit)` worked.
+* The first preview sweep reported `8 seeded, 6 refused, 0 timed out,
+  2 SURVIVED`. Both faults rejected an exactly sized header before
+  the next writer failed. The new tests check the bytes committed
+  by the first writer. The first token sweep reported `8 seeded,
+  7 refused, 0 timed out, 1 SURVIVED`. The new case puts an invalid
+  forward edge outside the reachable subtree. The two repeat samples
+  each reported `8 seeded, 8 refused, 0 timed out, 0 SURVIVED`.
+* The joined check initially reported `error[E0432]: unresolved
+  import crate::asset_document` and `error[E0433]: cannot find
+  asset_document in the crate root`. Cargo stopped contract-lower
+  after eight errors. I stopped its dependent build. The parent
+  stages assets/oracle/adapter without the document module installed
+  by assets/oracle/integrate.py. The group runner now copies the
+  published document.rs verbatim into the scratch crate and declares
+  that module. The previous patches for expression loans and graph
+  calls are gone. The parent runner and its assertions are unchanged.
+* The group now uses the shared Design and Folding records for
+  materialization, rejection and dependency selection. The published
+  response writer consumes a checker result. The detached design
+  supplies neither the source book nor the retained job. The exact
+  remaining producer requests are under “For the lead” in NOTES.md.
+* The archive run at 60a3440e2d passed 751 parity cases and refused
+  65 targeted faults, then stopped at `error: suite.forma_materialize:
+  Wasm Arena, Pool and Handle values must stay inside a call. Export
+  a function that operates on caller slices.` Both forma_materialize
+  and forma_probe_fold lend arenas internally. The Wasm join changes
+  only those two declarations from `pub fn` to `fn`. All 747 group
+  exports passed under Node. Ideally the flat join could select a
+  public ABI independently of the internal module visibility.
+* The next parent run passed the 205 lower tests, 177 origin tests
+  and 25 eval tests. The CLI build then stopped at `error: couldn't
+  create a temp dir: No space left on device (os error 28)` in
+  exact-origin-state. I stopped the remaining work from that run
+  and restarted the full joined check once storage was available.
+  The repeat passed the CLI suite and every remaining parent check,
+  including all three width cases, both session cases and 25 probes.
+  See [joined.json](joined.json) and the [suite totals](oracle/joined-suites.tsv).

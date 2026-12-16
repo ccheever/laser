@@ -1,0 +1,22 @@
+from "types.lsrk" import AtSpan
+from "input_names.lsrk" import AtInputName
+from "package_purposes.lsrk" import at_package_purposes
+
+@export_abi
+pub fn test_at_package_purposes() -> bool:
+	facets fuel
+	var rows: Arena[AtInputName]=arena_new(0)
+	var bytes: Arena[u8]=arena_new(0)
+	let text=b"miccamcam"
+	for i in 0..<text.len:
+		if not bytes.push(text[i]): return false
+	var first: FixedArray[AtInputName,2]=fixed_new()
+	first[0]=AtInputName(key: AtSpan(start: 0, length: 3), value: 1)
+	first[1]=AtInputName(key: AtSpan(start: 3, length: 3), value: 0)
+	if not at_package_purposes(edit rows:, bytes:, additions: first.as_slice(), values: 2): return false
+	if rows.len!=2 or rows.at(0).value!=0 or rows.at(1).value!=1: return false
+	var next: FixedArray[AtInputName,1]=fixed_new()
+	next[0]=AtInputName(key: AtSpan(start: 6, length: 3), value: 2)
+	if at_package_purposes(edit rows:, bytes:, additions: next.as_slice(), values: 2): return false
+	if rows.at(0).value!=0 or not at_package_purposes(edit rows:, bytes:, additions: next.as_slice(), values: 3): return false
+	return rows.len==2 and rows.at(0).key.start==3 and rows.at(0).value==2

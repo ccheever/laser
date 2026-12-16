@@ -1,0 +1,51 @@
+// Migrated shapes and values arrive as unordered, borrowed ranges. K owns
+// both permutations, the ordered descriptor table and both framed tapes.
+pub record GcSavesPart:
+	id: u64
+	digest: u64
+	sealed: u32
+	shape: u32
+	size: u32
+	value: u32
+	length: u32
+
+pub record GcSavesPacked:
+	ok: bool
+	shapes: u32
+	values: u32
+
+fn gc_saves_frame(src: Slice[u8], first, count, at: u32, edit dst: Slice[u8]) -> u32:
+	if first>src.len or count>src.len-first: return GD_NONE
+	let rest=src.tail(first)
+	return gd_bytes(edit dst:, at:, src: rest.take(count), text: false)
+
+fn gc_saves_permute(rows: Slice[GcSavesPart], columns: u32, edit order: Slice[u64], edit scratch: Slice[u64]) -> bool:
+	requires columns<=rows.len
+	requires order.len==2*rows.len
+	requires scratch.len>=order.len
+	for i in 0..<rows.len:
+		order[2*i]=rows[i].id
+		order[2*i+1]=as_u64(i)
+	let cut=2*columns
+	if not gd_sort(edit values: order.take_mut(cut), edit scratch:, reverse_equal: false): return false
+	return gd_sort(edit values: order.tail_mut(cut), edit scratch:, reverse_equal: false)
+
+@export_abi
+pub fn gc_saves_arrange(rows: Slice[GcSavesPart], columns: u32, types, bodies: Slice[u8], edit order: Slice[u64], edit scratch: Slice[u64], edit entries: Slice[u64], edit shapes: Slice[u8], edit values: Slice[u8]) -> GcSavesPacked:
+	let bad=GcSavesPacked(ok: false, shapes: 0, values: 0)
+	let n=rows.len
+	if columns>n or n>entries.len/3 or n>order.len/2 or n>scratch.len/2: return bad
+	if not gc_saves_permute(rows:, columns:, edit order: order.take_mut(n*2), edit scratch:): return bad
+	var s: u32=0
+	var v: u32=0
+	for i in 0..<n:
+		let row=rows[as_u32(order[2*i+1])]
+		entries[3*i]=row.id
+		entries[3*i+1]=as_u64(row.sealed)
+		entries[3*i+2]=row.digest
+		if row.sealed==1 and i>=columns: continue
+		if row.sealed!=0: return bad
+		s=gc_saves_frame(src: types, first: row.shape, count: row.size, at: s, edit dst: shapes)
+		v=gc_saves_frame(src: bodies, first: row.value, count: row.length, at: v, edit dst: values)
+		if s==GD_NONE or v==GD_NONE: return bad
+	return GcSavesPacked(ok: true, shapes: s, values: v)

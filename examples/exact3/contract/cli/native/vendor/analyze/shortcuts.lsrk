@@ -1,0 +1,183 @@
+fn ca_world(x: Slice[u8], attr,a,key,b,m,surface,entry: u32, edit d: Slice[u8], pos: u32) -> u32:
+	facets no_gc, fuel
+	var p=pos
+	let own=ca_child(x:, i: ca_attr(x:, node: ca_parent(x:, i: attr), key: b"action"))
+	let same=ca_tag(x:, i: own)==CA_STR and ca_find(x:, root: entry, tag: CA_ACTION, key: own)!=0
+	p=ca_error(edit d:, pos: p, span: ca_span(x:, i: attr), id: b"analyze-shortcut-world-key")
+	p=ca_text(edit d:, p:, s: b"`aria-keyshortcuts` \"")
+	p=ca_part(x:, a:, b:, edit d:, p:)
+	p=ca_text(edit d:, p:, s: b"\" takes ")
+	p=ca_name(edit d:, p:, x:, i: entry)
+	p=ca_text(edit d:, p:, s: b" pressed with ")
+	if m==0:
+		p=ca_text(edit d:, p:, s: b"no modifier")
+	else:
+		p=ca_text(edit d:, p:, s: b"exactly ")
+		p=ca_held(x:, a:, key:, sibling: false, edit d:, pos: p)
+	p=ca_text(edit d:, p:, s: b" held: while this button shows, surface `")
+	p=ca_name(edit d:, p:, x:, i: surface)
+	p=ca_text(edit d:, p:, s: b"` does not hear that press as ")
+	p=ca_join(x:, node: entry, quoted: true, edit d:, pos: p)
+	p=ca_text(edit d:, p:, s: b", though ")
+	p=ca_name(edit d:, p:, x:, i: entry)
+	p=ca_text(edit d:, p:, s: b" with other modifiers still reaches it; the shortcut presses the button first on every host (LLP 1132 D11); ")
+	if same:
+		p=ca_text(edit d:, p:, s: b"the button's own `action` is one of them, so the key already reaches the world through it while it shows; ")
+	p=ca_text(edit d:, p:, s: b"drop ")
+	p=ca_name(edit d:, p:, x:, i: entry)
+	p=ca_text(edit d:, p:, s: b" from `Actions` or the shortcut")
+	if not same:
+		p=ca_text(edit d:, p:, s: b", or bind another key")
+	return p
+
+// Adjacent equal messages collapse after stable source ordering. The
+// secondary location of the first occurrence survives.
+fn ca_finish_shortcut(x: Slice[u8], attr,text: u32, edit w: Slice[u32], edit d: Slice[u8], start,pos: u32) -> u32:
+	facets no_gc, fuel
+	if pos>d.len: return CA_FULL
+	if pos==start: return pos
+	if w[0]==ca_span(x:, i: attr) and w[2]==pos-start and start!=0:
+		var duplicate=true
+		let n=pos-start
+		for i in 0..<n:
+			if d[w[1]+i]!=d[start+i]: duplicate=false
+		if duplicate: return start
+	w[0]=ca_span(x:, i: attr)
+	w[1]=start
+	w[2]=pos-start
+	var p=pos
+	if ca_tag(x:, i: ca_child(x:, i: attr))!=CA_STR:
+		p=ca_related(edit d:, pos: p, span: ca_span(x:, i: text))
+		p=ca_text(edit d:, p:, s: b"\"")
+		p=ca_name(edit d:, p:, x:, i: text)
+		p=ca_text(edit d:, p:, s: b"\" is passed here")
+	p=ca_byte(edit d:, p:, v: 0)
+	return p
+
+fn ca_shortcut_text(x: Slice[u8], attr,text: u32, windows: bool, edit w: Slice[u32], edit d: Slice[u8], pos: u32) -> u32:
+	facets no_gc, fuel
+	var p=pos
+	let end=ca_start(x:, i: text)
+	var a=ca_space_end(x:, a: text+25, b: end, spaces: true)
+	while a<end:
+		let b=ca_space_end(x:, a:, b: end, spaces: false)
+		let key=ca_key(x:, a:, b:)
+		let m=ca_mods(x:, a:, key:, count: false)
+		if windows:
+			let next=ca_windows(x:, attr:, text:, a:, key:, b:, mods: m, edit d:, pos: p)
+			p=ca_finish_shortcut(x:, attr:, text:, edit w:, edit d:, start: p, pos: next)
+		else:
+			for k in 0..<2:
+				let code=ca_key_code(x:, key:, b:, mods: m, keypad: k==1)
+				if code!=0:
+					var buf: FixedArray[u8,32]=fixed_new()
+					let n=ca_code(x:, key:, b:, code:, edit d: buf.as_mut_slice(), pos: 0)
+					var surface=ca_child(x:, i: 1)
+					while surface!=0:
+						if ca_tag(x:, i: surface)==CA_ALLOW:
+							var entry=ca_child(x:, i: surface)
+							while entry!=0:
+								var same=false
+								if code==1:
+									let suffix=x.tail(key)
+									let spelling=suffix.take(b-key)
+									same=ca_is(x:, a: entry, s: spelling)
+								else:
+									let bytes=buf.as_slice()
+									let word=bytes.take(n)
+									same=ca_is(x:, a: entry, s: word)
+								if same:
+									let next=ca_world(x:, attr:, a:, key:, b:, m:, surface:, entry:, edit d:, pos: p)
+									p=ca_finish_shortcut(x:, attr:, text:, edit w:, edit d:, start: p, pos: next)
+								entry=ca_next(x:, i: entry)
+						surface=ca_next(x:, i: surface)
+		a=ca_space_end(x:, a: b, b: end, spaces: true)
+	return p
+
+fn ca_shortcut_values(x: Slice[u8], attr: u32, windows: bool, edit w: Slice[u32], edit d: Slice[u8], pos,base: u32) -> u32:
+	facets no_gc, fuel
+	var p=pos
+	var top=base
+	w[top]=ca_child(x:, i: attr)
+	w[top+1]=ca_ancestor(x:, i: attr, tag: CA_COMPONENT)
+	w[top+2]=0
+	w[top+3]=0
+	top+=4
+	while top>base:
+		let i=w[top-4]
+		let c=w[top-3]
+		let depth=w[top-2]
+		let cursor=w[top-1]
+		top-=4
+		let t=ca_tag(x:, i:)
+		if t==CA_STR:
+			p=ca_shortcut_text(x:, attr:, text: i, windows:, edit w:, edit d:, pos: p)
+		else if t==CA_TERNARY:
+			if w.len-top<8: return CA_FULL
+			for j in 0..<2:
+				w[top]=ca_nth(x:, root: i, t: 0, index: 2-j)
+				w[top+1]=c
+				w[top+2]=depth
+				w[top+3]=0
+				top+=4
+		else if t==CA_IDENT and depth<8 and ca_find(x:, root: c, tag: CA_PROP, key: i)!=0:
+			var j=cursor
+			if j==0: j=ca_start(x:, i: 1)
+			while j<x.len:
+				let use_site=ca_parent(x:, i: j)
+				if ca_tag(x:, i: j)==CA_ATTR and ca_tag(x:, i: use_site)==CA_USE and ca_same(x:, a: c, b: use_site) and ca_same(x:, a: i, b: j):
+					let user=ca_ancestor(x:, i: use_site, tag: CA_COMPONENT)
+					if user!=0:
+						if w.len-top<8: return CA_FULL
+						w[top+3]=ca_end(x:, i: j)
+						top+=4
+						w[top]=ca_child(x:, i: j)
+						w[top+1]=user
+						w[top+2]=depth+1
+						w[top+3]=0
+						top+=4
+						break
+				j=ca_start(x:, i: j)
+	return p
+
+fn ca_shortcuts(x: Slice[u8], op: u32, edit w: Slice[u32], edit d: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	var c=ca_child(x:, i: 1)
+	var n: u32=3
+	w[0]=CA_FULL
+	while c!=0:
+		if ca_tag(x:, i: c)==CA_COMPONENT:
+			let view=ca_first(x:, root: c, tag: CA_VIEW)
+			var i=ca_child(x:, i: view)
+			while i!=0:
+				if ca_child(x:, i:)!=0:
+					i=ca_child(x:, i:)
+					continue
+				while i!=view:
+					if ca_tag(x:, i:)==CA_ELT and ca_is(x:, a: i, s: b"button"):
+						let attr=ca_attr(x:, node: i, key: b"aria-keyshortcuts")
+						if attr!=0:
+							if op==14: return ca_byte(edit d:, p: 0, v: 1)
+							var j=n
+							while j>3:
+								let prev=w[j-1]
+								if ca_line(x:, i: prev)<ca_line(x:, i: attr): break
+								if ca_line(x:, i: prev)==ca_line(x:, i: attr):
+									if ca_col(x:, i: prev)<ca_col(x:, i: attr): break
+									if ca_col(x:, i: prev)==ca_col(x:, i: attr) and ca_ancestor(x:, i: prev, tag: CA_COMPONENT)!=c: break
+								w[j]=prev
+								j-=1
+							w[j]=attr
+							n+=1
+					if ca_next(x:, i:)!=0: break
+					i=ca_parent(x:, i:)
+				if i==view: break
+				i=ca_next(x:, i:)
+		c=ca_next(x:, i: c)
+	if op==14: return ca_byte(edit d:, p: 0, v: 0)
+	var p: u32=0
+	for j in 3..<n:
+		let attr=w[j]
+		p=ca_shortcut_values(x:, attr:, windows: op==15, edit w:, edit d:, pos: p, base: n)
+	return p
+

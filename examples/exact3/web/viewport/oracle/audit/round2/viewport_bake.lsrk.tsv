@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+viewport_bake.lsrk	7	1	or	and	refused	9	if off>data.len or count>data.len-off: return -3
+viewport_bake.lsrk	7	1	>	>=	refused	6	if off>data.len or count>data.len-off: return -3
+viewport_bake.lsrk	7	1	off>data.len or count>data.len-off	true	refused	9	if off>data.len or count>data.len-off: return -3
+viewport_bake.lsrk	7	1	off>data.len or count>data.len-off	false	refused	6	if off>data.len or count>data.len-off: return -3
+viewport_bake.lsrk	11	1	<	<=	refused	1	for i in 0..<count:
+viewport_bake.lsrk	12	1	!=	==	refused	7	if plan_code_iter(data: code,edit cursor: cursor.as_mut_slice(),edit dst: ins.as_mut_slice())!=1: break
+viewport_bake.lsrk	12	1	plan_code_iter(data: code,edit cursor: cursor.as_mut_slice(),edit dst: ins.as_mut_slice())!=1	true	refused	6	if plan_code_iter(data: code,edit cursor: cursor.as_mut_slice(),edit dst: ins.as_mut_slice())!=1: break
+viewport_bake.lsrk	12	1	plan_code_iter(data: code,edit cursor: cursor.as_mut_slice(),edit dst: ins.as_mut_slice())!=1	false	refused	5	if plan_code_iter(data: code,edit cursor: cursor.as_mut_slice(),edit dst: ins.as_mut_slice())!=1: break
+viewport_bake.lsrk	13	1	ins[1]!=7	true	refused	7	if ins[1]!=7: continue
+viewport_bake.lsrk	13	1	!=	==	refused	6	if ins[1]!=7: continue
+viewport_bake.lsrk	13	1	ins[1]!=7	false	refused	5	if ins[1]!=7: continue
+viewport_bake.lsrk	15	1	id>=uses.len	true	refused	9	if id>=uses.len: return -3
+viewport_bake.lsrk	15	1	>=	>	refused	7	if id>=uses.len: return -3
+viewport_bake.lsrk	15	1	id>=uses.len	false	refused	5	if id>=uses.len: return -3
+viewport_bake.lsrk	16	1	remove	false	refused	13	if remove:
+viewport_bake.lsrk	16	1	remove	true	refused	6	if remove:
+viewport_bake.lsrk	17	1	uses[id]==0	true	refused	7	if uses[id]==0: return -3
+viewport_bake.lsrk	17	1	==	!=	refused	7	if uses[id]==0: return -3
+viewport_bake.lsrk	17	1	uses[id]==0	false	refused	6	if uses[id]==0: return -3
+viewport_bake.lsrk	27	1	!=	==	refused	7	if ready.len!=bodies.len or uses.len!=ready.len or bake.len!=ready.len: return -3
+viewport_bake.lsrk	27	1	or	and	refused	5	if ready.len!=bodies.len or uses.len!=ready.len or bake.len!=ready.len: return -3
+viewport_bake.lsrk	27	1	ready.len!=bodies.len or uses.len!=ready.len or bake.len!=ready.len	true	refused	6	if ready.len!=bodies.len or uses.len!=ready.len or bake.len!=ready.len: return -3
+viewport_bake.lsrk	27	1	or	and	refused	6	if ready.len!=bodies.len or uses.len!=ready.len or bake.len!=ready.len: return -3
+viewport_bake.lsrk	27	1	!=	==	refused	7	if ready.len!=bodies.len or uses.len!=ready.len or bake.len!=ready.len: return -3
+viewport_bake.lsrk	28	1	<	<=	refused	0	for i in 0..<ready.len:
+viewport_bake.lsrk	31	1	<	<=	refused	0	for i in 0..<spans.len:
+viewport_bake.lsrk	32	1	false	true	refused	7	let result=web_viewport_references(data:,span: spans[i],remove: false,edit uses:)
+viewport_bake.lsrk	33	1	result!=0	true	refused	6	if result!=0: return result
+viewport_bake.lsrk	33	1	result!=0	false	refused	5	if result!=0: return result
+viewport_bake.lsrk	33	1	!=	==	refused	5	if result!=0: return result
+viewport_bake.lsrk	35	1	i!=0	false	refused	7	while i!=0:
+viewport_bake.lsrk	37	1	ready[i]==0 or uses[i]!=0	false	refused	10	if ready[i]==0 or uses[i]!=0: continue
+viewport_bake.lsrk	37	1	!=	==	refused	6	if ready[i]==0 or uses[i]!=0: continue
+viewport_bake.lsrk	37	1	or	and	refused	7	if ready[i]==0 or uses[i]!=0: continue
+viewport_bake.lsrk	37	1	ready[i]==0 or uses[i]!=0	true	refused	6	if ready[i]==0 or uses[i]!=0: continue
+viewport_bake.lsrk	37	1	==	!=	refused	6	if ready[i]==0 or uses[i]!=0: continue
+viewport_bake.lsrk	38	1	true	false	refused	7	let result=web_viewport_references(data:,span: bodies[i],remove: true,edit uses:)
+viewport_bake.lsrk	39	1	result!=0	true	refused	8	if result!=0: return result
+viewport_bake.lsrk	39	1	!=	==	refused	6	if result!=0: return result
+viewport_bake.lsrk	39	1	result!=0	false	refused	6	if result!=0: return result

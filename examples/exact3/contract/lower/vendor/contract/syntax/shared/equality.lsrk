@@ -1,0 +1,152 @@
+from "document.lsrk" import CsAstLease, CsAstEntry, cs_ast_resolve, cs_ast_shape
+
+// Compare independent document generations without copying their
+// payloads. Emit typed values in preorder. Sequence lengths, absent
+// optionals and sum tags keep the traversal unambiguous.
+const CS_EQ_NONE: u32=4294967295
+
+record CsEqFrame:
+  node: u32
+  next: u32
+  index: u32
+  key: u32
+
+record CsEqCursor:
+  depth: u32
+
+record CsEqValue:
+  tag: u32
+  value: u64
+
+fn cs_eq_open(lease: CsAstLease, edit entries: Arena[CsAstEntry], cells: Slice[u64], ranges, edges: Slice[u32], text: Slice[u8], edit stack: Arena[CsEqFrame], node, kind: u32) -> bool:
+  if lease.generation==0 or lease.rows>entries.len or node>=lease.rows: return false
+  if cells.len<lease.cells or ranges.len/2<lease.ranges or edges.len<lease.edges or text.len<lease.bytes: return false
+  let row=entries.at(node)
+  if row.kind!=kind: return false
+  return stack.push(CsEqFrame(node:, next: 0, index: 0, key: 0))
+
+// ExpressionRanges is a HashMap. Walk its unique source IDs in
+// ascending order. Other maps arrive in BTreeMap order in the tree.
+fn cs_eq_source(lease: CsAstLease, edit entries: Arena[CsAstEntry], cells: Slice[u64], edges: Slice[u32], lo, hi, index, key: u32) -> u32:
+  var best=CS_EQ_NONE
+  var minimum=CS_EQ_NONE
+  for i in lo..<hi:
+    let id=cs_ast_resolve(lease:, edit entries:, node: edges[i])
+    if id==CS_EQ_NONE: return CS_EQ_NONE
+    let row=entries.at(id)
+    let source=as_u32(cells[row.start])
+    if index>0 and source<=key: continue
+    if best==CS_EQ_NONE or source<minimum:
+      best=id
+      minimum=source
+  return best
+
+fn cs_eq_next(lease: CsAstLease, edit entries: Arena[CsAstEntry], cells: Slice[u64], ranges, edges: Slice[u32], edit stack: Arena[CsEqFrame], edit cursor: CsEqCursor) -> CsEqValue:
+  let bad=CsEqValue(tag: 0, value: 0)
+  while cursor.depth>0:
+    let top=cursor.depth-1
+    var f=stack.at(top)
+    let id=cs_ast_resolve(lease:, edit entries:, node: f.node)
+    if id==CS_EQ_NONE: return bad
+    let row=entries.at(id)
+    if f.next==0:
+      f.next=1
+      stack[top]=f
+      return CsEqValue(tag: 2, value: as_u64(row.kind*256+row.tag))
+    let field=f.next-1
+    if field>=row.end-row.start:
+      cursor.depth=top
+      continue
+    // retained::cleared drops only the two loader design fields.
+    // Span::eq ignores the private expression occurrence.
+    if (row.kind==20 and (field==16 or field==17)) or (row.kind==2 and field==4):
+      f.next=f.next+1
+      stack[top]=f
+      continue
+    let shape=cs_ast_shape(row:, field:)
+    if shape==CS_EQ_NONE: return bad
+    let ty=shape&255
+    var raw=cells[row.start+field]
+    if (shape&256)!=0 and raw==4294967295:
+      f.next=f.next+1
+      stack[top]=f
+      return CsEqValue(tag: 3, value: 0)
+    if (shape&512)!=0:
+      let seq=as_u32(raw)
+      let lo=ranges[seq*2]
+      let hi=ranges[seq*2+1]
+      if f.index==0:
+        f.index=1
+        stack[top]=f
+        return CsEqValue(tag: 4, value: as_u64(hi-lo))
+      let idx=f.index-1
+      if idx==hi-lo:
+        f.next=f.next+1
+        f.index=0
+        stack[top]=f
+        continue
+      raw=as_u64(edges[lo+idx])
+      if row.kind==17:
+        let src=cs_eq_source(lease:, edit entries:, cells:, edges:, lo:, hi:, index: idx, key: f.key)
+        if src==CS_EQ_NONE: return bad
+        let pair=entries.at(src)
+        f.key=as_u32(cells[pair.start])
+        raw=as_u64(src)
+      f.index=f.index+1
+    else:
+      f.next=f.next+1
+    stack[top]=f
+    if ty==7: return CsEqValue(tag: 5, value: raw)
+    if ty==6: return CsEqValue(tag: 6, value: raw)
+    if ty!=2 and (ty<=8 or ty>220): return CsEqValue(tag: 7, value: raw)
+    if cursor.depth>=lease.rows: return bad
+    var child=as_u32(raw)
+    let origin=entries.at(f.node)
+    if child==row.site and origin.site!=CS_EQ_NONE: child=origin.site
+    let nested=CsEqFrame(node: child, next: 0, index: 0, key: 0)
+    if cursor.depth==stack.len:
+      if not stack.push(nested): return bad
+    else:
+      stack[cursor.depth]=nested
+    cursor.depth=cursor.depth+1
+  return CsEqValue(tag: 1, value: 0)
+
+fn cs_eq_same(a,b: CsEqValue, ar,br: Slice[u32], at,bt: Slice[u8]) -> bool:
+  if a.tag==0 or a.tag!=b.tag: return false
+  if a.tag==6: return f64_from_bits(a.value)==f64_from_bits(b.value)
+  if a.tag!=5: return a.value==b.value
+  let i=as_u32(a.value)*2
+  let j=as_u32(b.value)*2
+  let n=ar[i+1]-ar[i]
+  if n!=br[j+1]-br[j]: return false
+  for k in 0..<n:
+    if at[ar[i]+k]!=bt[br[j]+k]: return false
+  return true
+
+pub fn cs_file_cleared_equal(a: CsAstLease, edit left: Arena[CsAstEntry], ac: Slice[u64], ar, ae: Slice[u32], at: Slice[u8], b: CsAstLease, edit right: Arena[CsAstEntry], bc: Slice[u64], br, be: Slice[u32], bt: Slice[u8]) -> bool:
+  var xs: Arena[CsEqFrame]=arena_new(0)
+  var ys: Arena[CsEqFrame]=arena_new(0)
+  if not cs_eq_open(lease: a, edit entries: left, cells: ac, ranges: ar, edges: ae, text: at, edit stack: xs, node: a.root, kind: 20): return false
+  if not cs_eq_open(lease: b, edit entries: right, cells: bc, ranges: br, edges: be, text: bt, edit stack: ys, node: b.root, kind: 20): return false
+  var x=CsEqCursor(depth: 1)
+  var y=CsEqCursor(depth: 1)
+  while true:
+    let u=cs_eq_next(lease: a, edit entries: left, cells: ac, ranges: ar, edges: ae, edit stack: xs, edit cursor: x)
+    let v=cs_eq_next(lease: b, edit entries: right, cells: bc, ranges: br, edges: be, edit stack: ys, edit cursor: y)
+    if not cs_eq_same(a: u, b: v, ar:, br:, at:, bt:): return false
+    if u.tag==1: return true
+  return false
+
+pub fn cs_expr_equal(lease: CsAstLease, edit entries: Arena[CsAstEntry], cells: Slice[u64], ranges, edges: Slice[u32], text: Slice[u8], left, right: u32) -> bool:
+  var xs: Arena[CsEqFrame]=arena_new(0)
+  var ys: Arena[CsEqFrame]=arena_new(0)
+  if not cs_eq_open(lease:, edit entries:, cells:, ranges:, edges:, text:, edit stack: xs, node: left, kind: 58): return false
+  if not cs_eq_open(lease:, edit entries:, cells:, ranges:, edges:, text:, edit stack: ys, node: right, kind: 58): return false
+  var x=CsEqCursor(depth: 1)
+  var y=CsEqCursor(depth: 1)
+  while true:
+    let u=cs_eq_next(lease:, edit entries:, cells:, ranges:, edges:, edit stack: xs, edit cursor: x)
+    let v=cs_eq_next(lease:, edit entries:, cells:, ranges:, edges:, edit stack: ys, edit cursor: y)
+    if not cs_eq_same(a: u, b: v, ar: ranges, br: ranges, at: text, bt: text): return false
+    if u.tag==1: return true
+  return false

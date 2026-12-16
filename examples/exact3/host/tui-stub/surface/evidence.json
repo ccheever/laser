@@ -1,64 +1,912 @@
 {
-  "group": "surface",
-  "compiler": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+  "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
   "rust": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
-  "combined": "../evidence.json",
-  "replay": [
+  "commands": [
     {
-      "command": "laser test $TMPDIR/signature.lsrk --json",
-      "per_arm": 3,
-      "arms": [
-        "native-o3",
-        "native-asan-ubsan",
-        "pilot"
+      "command": "rustc --version",
+      "exit": 0
+    },
+    {
+      "command": "laser build $TMPDIR/joined.lsrk --release --lean --emit-abi $TMPDIR --static-lib $TMPDIR/libjoined.a --json",
+      "exit": 0
+    },
+    {
+      "command": "laser test $TMPDIR/transport-tests/transport.lsrk --json",
+      "exit": 0
+    },
+    {
+      "command": "laser build $TMPDIR/transport-tests/transport.lsrk --target=wasm32 --release --lean -o $TMPDIR/transport.wasm",
+      "exit": 0
+    },
+    {
+      "command": "node oracle/wasm.js $TMPDIR/transport.wasm",
+      "exit": 0
+    },
+    {
+      "command": "laser test $TMPDIR/messages-tests/messages.lsrk --json",
+      "exit": 0
+    },
+    {
+      "command": "laser build $TMPDIR/messages-tests/messages.lsrk --target=wasm32 --release --lean -o $TMPDIR/messages.wasm",
+      "exit": 0
+    },
+    {
+      "command": "node oracle/wasm.js $TMPDIR/messages.wasm",
+      "exit": 0
+    },
+    {
+      "command": "laser test $TMPDIR/registry-tests/suite.lsrk --json",
+      "exit": 0
+    },
+    {
+      "command": "laser build $TMPDIR/registry-tests/suite.lsrk --target=wasm32 --release --lean -o $TMPDIR/registry-tests/suite.wasm",
+      "exit": 0
+    },
+    {
+      "command": "node oracle/wasm.js $TMPDIR/registry-tests/suite.wasm",
+      "exit": 0
+    },
+    {
+      "command": "laser test $TMPDIR/replay.lsrk --json",
+      "exit": 0
+    },
+    {
+      "command": "laser build $TMPDIR/replay.lsrk --target=wasm32 --release --lean -o $TMPDIR/surface.wasm",
+      "exit": 0
+    },
+    {
+      "command": "node oracle/wasm.js $TMPDIR/surface.wasm",
+      "exit": 0
+    },
+    {
+      "command": "cargo run --offline --locked -p exact-tui-stub --quiet --example harvest",
+      "exit": 0
+    },
+    {
+      "command": "cargo rustc --offline --locked -p exact-tui-stub --example generated -- -Copt-level=3 -L $TMPDIR -lstatic=joined -lstatic=messages",
+      "exit": 0
+    },
+    {
+      "command": "$CARGO_TARGET_DIR/debug/examples/generated",
+      "exit": 0
+    },
+    {
+      "command": "cargo metadata --offline --locked --no-deps --format-version 1",
+      "exit": 0
+    },
+    {
+      "command": "cargo test --offline --locked -p exact-tui-stub --tests -- --test-threads=1",
+      "exit": 0
+    },
+    {
+      "command": "cargo test --offline --locked -p exact-tui-stub --tests -- --test-threads=1",
+      "exit": 0
+    },
+    {
+      "command": "cargo run --offline --locked -p exact-tui-stub --quiet --example harvest",
+      "exit": 0
+    },
+    {
+      "command": "cargo run --offline --locked -p exact-tui-stub --quiet --example harvest",
+      "exit": 0
+    },
+    {
+      "command": "laser test $TMPDIR/fault.lsrk",
+      "exit": 1,
+      "fault": [
+        "signature",
+        "name.len==key.len",
+        "name.len!=key.len"
       ]
     },
     {
-      "command": "laser test $TMPDIR/frames.lsrk --json",
-      "per_arm": 7,
-      "arms": [
-        "native-o3",
-        "native-asan-ubsan",
-        "pilot"
+      "command": "laser test $TMPDIR/fault.lsrk",
+      "exit": 1,
+      "fault": [
+        "signature",
+        "dst[0]=sig.ret_ty",
+        "dst[0]=sig.param_count"
       ]
     },
     {
-      "command": "laser test $TMPDIR/session.lsrk --json",
-      "per_arm": 3,
-      "arms": [
-        "native-o3",
-        "native-asan-ubsan",
-        "pilot"
+      "command": "laser test $TMPDIR/fault.lsrk",
+      "exit": 1,
+      "fault": [
+        "signature",
+        "dst[j+1]=params[sig.first_param+j]",
+        "dst[j+1]=sig.ret_ty"
       ]
     },
     {
-      "command": "laser test $TMPDIR/conversion.lsrk --json",
-      "per_arm": 11,
-      "arms": [
-        "native-o3",
-        "native-asan-ubsan",
-        "pilot"
+      "command": "laser test $TMPDIR/fault.lsrk",
+      "exit": 1,
+      "fault": [
+        "frames",
+        "stride=f+2",
+        "stride=f+3"
       ]
     },
     {
-      "command": "laser test $TMPDIR/properties.lsrk --json",
-      "per_arm": 2,
-      "arms": [
-        "native-o3",
-        "native-asan-ubsan",
-        "pilot"
+      "command": "laser test $TMPDIR/fault.lsrk",
+      "exit": 1,
+      "fault": [
+        "frames",
+        "if (mask&2)!=0:\n\t\t\tif base_validate(raster)",
+        "if (mask&2)==0:\n\t\t\tif base_validate(raster)"
       ]
     },
     {
-      "command": "laser test $TMPDIR/args.lsrk --json",
-      "per_arm": 2,
-      "arms": [
-        "native-o3",
-        "native-asan-ubsan",
-        "pilot"
+      "command": "laser test $TMPDIR/fault.lsrk",
+      "exit": 1,
+      "fault": [
+        "frames",
+        "not (n>=0.0)",
+        "not (n>0.0)"
+      ]
+    },
+    {
+      "command": "laser test $TMPDIR/fault.lsrk",
+      "exit": 1,
+      "fault": [
+        "frames",
+        "frame[4]=as_u64(s)",
+        "frame[4]=as_u64(f)"
+      ]
+    },
+    {
+      "command": "laser test $TMPDIR/fault.lsrk",
+      "exit": 1,
+      "fault": [
+        "session",
+        "if state[1]==0: return 4",
+        "if state[1]!=0: return 4"
+      ]
+    },
+    {
+      "command": "laser test $TMPDIR/fault.lsrk",
+      "exit": 1,
+      "fault": [
+        "session",
+        "if x!=y: return 1",
+        "if x==y: return 1"
+      ]
+    },
+    {
+      "command": "laser test $TMPDIR/fault.lsrk",
+      "exit": 1,
+      "fault": [
+        "session",
+        "keys[keys.len-1]=event.generation",
+        "keys[keys.len-1]=0"
+      ]
+    },
+    {
+      "command": "laser test $TMPDIR/fault.lsrk",
+      "exit": 1,
+      "fault": [
+        "session",
+        "if keys[i]==target:",
+        "if keys[i]!=target:"
+      ]
+    },
+    {
+      "command": "laser test $TMPDIR/fault.lsrk",
+      "exit": 1,
+      "fault": [
+        "session",
+        "b\"surface listener requires a function\"",
+        "b\"invalid surface listener\""
+      ]
+    },
+    {
+      "command": "laser test $TMPDIR/fault.lsrk",
+      "exit": 1,
+      "fault": [
+        "conversion",
+        "if depth>64:",
+        "if depth>=64:"
+      ]
+    },
+    {
+      "command": "laser test $TMPDIR/fault.lsrk",
+      "exit": 1,
+      "fault": [
+        "conversion",
+        "if kind==4 and tag==4:",
+        "if kind==4 and tag==3:"
+      ]
+    },
+    {
+      "command": "laser test $TMPDIR/fault.lsrk",
+      "exit": 1,
+      "fault": [
+        "conversion",
+        "if kind==6 and tag==7:",
+        "if kind==5 and tag==7:"
+      ]
+    },
+    {
+      "command": "laser test $TMPDIR/fault.lsrk",
+      "exit": 1,
+      "fault": [
+        "conversion",
+        "==0x7ff0000000000000:",
+        "!=0x7ff0000000000000:"
+      ]
+    },
+    {
+      "command": "laser test $TMPDIR/fault.lsrk",
+      "exit": 1,
+      "fault": [
+        "conversion",
+        "if not plan_writer_f64(edit dst: buf,v: payload)",
+        "if not plan_writer_f64(edit dst: buf,v: 0)"
+      ]
+    },
+    {
+      "command": "laser test $TMPDIR/fault.lsrk",
+      "exit": 1,
+      "fault": [
+        "conversion",
+        "v: as_u32(payload)",
+        "v: as_u32(payload)+1"
+      ]
+    },
+    {
+      "command": "laser test $TMPDIR/fault.lsrk",
+      "exit": 1,
+      "fault": [
+        "properties",
+        "b\"onCapabilitiesChange\"",
+        "b\"onCapabilities\""
+      ]
+    },
+    {
+      "command": "laser test $TMPDIR/fault.lsrk",
+      "exit": 1,
+      "fault": [
+        "properties",
+        "b\"presentPixels\",slot: 5",
+        "b\"presentPixels\",slot: 6"
+      ]
+    },
+    {
+      "command": "laser test $TMPDIR/fault.lsrk",
+      "exit": 1,
+      "fault": [
+        "properties",
+        "b\"mountGen\"",
+        "b\"generation\""
+      ]
+    },
+    {
+      "command": "laser test $TMPDIR/fault.lsrk",
+      "exit": 1,
+      "fault": [
+        "properties",
+        "b\"dropped\"",
+        "b\"drop\""
+      ]
+    },
+    {
+      "command": "laser test $TMPDIR/fault.lsrk",
+      "exit": 1,
+      "fault": [
+        "args",
+        "if arity!=count:",
+        "if arity==count:"
+      ]
+    },
+    {
+      "command": "laser test $TMPDIR/fault.lsrk",
+      "exit": 1,
+      "fault": [
+        "args",
+        "let list=plan_values_wire_tag(root)==6",
+        "let list=plan_values_wire_tag(root)==7"
+      ]
+    },
+    {
+      "command": "laser test $TMPDIR/fault.lsrk",
+      "exit": 1,
+      "fault": [
+        "args",
+        "if tag==2:",
+        "if tag==3:"
+      ]
+    },
+    {
+      "command": "laser test $TMPDIR/fault.lsrk",
+      "exit": 1,
+      "fault": [
+        "args",
+        "else if tag>=5:",
+        "else if tag>5:"
+      ]
+    },
+    {
+      "command": "laser test $TMPDIR/fault.lsrk",
+      "exit": 1,
+      "fault": [
+        "args",
+        "progress[1]=err.x",
+        "progress[1]=err.y"
+      ]
+    },
+    {
+      "command": "laser test $TMPDIR/fault.lsrk",
+      "exit": 1,
+      "fault": [
+        "properties",
+        "if exists: return",
+        "if not exists: return"
+      ]
+    },
+    {
+      "command": "laser test $TMPDIR/fault.lsrk",
+      "exit": 1,
+      "fault": [
+        "properties",
+        "0x7000a",
+        "0x70009"
+      ]
+    },
+    {
+      "command": "laser test $TMPDIR/fault.lsrk",
+      "exit": 1,
+      "fault": [
+        "frames",
+        "names[at+j]=id[j]",
+        "names[at+j]=0"
+      ]
+    },
+    {
+      "command": "laser test $TMPDIR/fault.lsrk",
+      "exit": 1,
+      "fault": [
+        "frames",
+        "selected[i]=descriptors[slot]",
+        "selected[i]=descriptors[i]"
+      ]
+    },
+    {
+      "command": "laser test $TMPDIR/fault.lsrk",
+      "exit": 1,
+      "fault": [
+        "session",
+        "prior==4 and result!=0",
+        "prior==4 and result==0"
+      ]
+    },
+    {
+      "command": "laser test $TMPDIR/fault.lsrk",
+      "exit": 1,
+      "fault": [
+        "session",
+        "if result!=0: request=6",
+        "if result!=0: request=7"
+      ]
+    },
+    {
+      "command": "laser test $TMPDIR/fault.lsrk",
+      "exit": 1,
+      "fault": [
+        "session",
+        "cursor[2]+=1",
+        "cursor[2]+=2"
+      ]
+    },
+    {
+      "command": "laser test $TMPDIR/fault.lsrk",
+      "exit": 1,
+      "fault": [
+        "conversion",
+        "w[at+4]=next+1",
+        "w[at+4]=next+2"
+      ]
+    },
+    {
+      "command": "laser test $TMPDIR/fault.lsrk",
+      "exit": 1,
+      "fault": [
+        "conversion",
+        "reply or fields<count",
+        "reply or fields>count"
+      ]
+    },
+    {
+      "command": "laser test $TMPDIR/fault.lsrk",
+      "exit": 1,
+      "fault": [
+        "conversion",
+        "request=tag+4",
+        "request=tag+3"
+      ]
+    },
+    {
+      "command": "laser test $TMPDIR/fault.lsrk",
+      "exit": 1,
+      "fault": [
+        "conversion",
+        "w[at+1]=root",
+        "w[at+1]=0"
+      ]
+    },
+    {
+      "command": "laser test $TMPDIR/registry-tests/fault.lsrk",
+      "exit": 1,
+      "fault": [
+        "registry",
+        "if slot!=0xffffffff:",
+        "if true:"
+      ]
+    },
+    {
+      "command": "laser test $TMPDIR/registry-tests/fault.lsrk",
+      "exit": 1,
+      "fault": [
+        "registry",
+        "ctx.generation=generation",
+        "ctx.generation=0"
+      ]
+    },
+    {
+      "command": "laser test $TMPDIR/registry-tests/fault.lsrk",
+      "exit": 1,
+      "fault": [
+        "registry",
+        "item.surface=i",
+        "item.surface=order[i]"
+      ]
+    },
+    {
+      "command": "laser test $TMPDIR/registry-tests/fault.lsrk",
+      "exit": 1,
+      "fault": [
+        "registry",
+        "hook: tui_listener_hook(event)",
+        "hook: 0"
+      ]
+    },
+    {
+      "command": "laser test $TMPDIR/registry-tests/fault.lsrk",
+      "exit": 1,
+      "fault": [
+        "registry",
+        "dst[end]=10",
+        "dst[end]=0"
+      ]
+    },
+    {
+      "command": "laser test $TMPDIR/transport-tests/fault.lsrk",
+      "exit": 1,
+      "fault": [
+        "transport",
+        "frame.child=as_u32(words[at+4])",
+        "frame.child=0"
+      ]
+    },
+    {
+      "command": "laser test $TMPDIR/transport-tests/fault.lsrk",
+      "exit": 1,
+      "fault": [
+        "transport",
+        "rows[at+3]=row.data.ret_ty",
+        "rows[at+3]=0"
+      ]
+    },
+    {
+      "command": "laser test $TMPDIR/transport-tests/fault.lsrk",
+      "exit": 1,
+      "fault": [
+        "transport",
+        "strings.at(as_u32(item.payload)+i)",
+        "strings.at(i)"
+      ]
+    },
+    {
+      "command": "laser test $TMPDIR/messages-tests/fault.lsrk",
+      "exit": 1,
+      "fault": [
+        "messages",
+        "b\"plan arg type mismatch: expected \"",
+        "b\"wrong type: \""
       ]
     }
-  ]
+  ],
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "rung1": {
+    "approved": 966,
+    "residual": 431,
+    "base": "007",
+    "checked_vendors": 26
+  },
+  "transport": {
+    "approved": 97,
+    "total": 170
+  },
+  "transport_replay": {
+    "per_arm": 4,
+    "arms": [
+      "native-o3",
+      "native-asan-ubsan",
+      "pilot"
+    ],
+    "wasm": 4
+  },
+  "messages": {
+    "approved": 816,
+    "total": 1135
+  },
+  "messages_replay": {
+    "per_arm": 3,
+    "arms": [
+      "native-o3",
+      "native-asan-ubsan",
+      "pilot"
+    ],
+    "wasm": 3
+  },
+  "registry_replay": {
+    "per_arm": 6,
+    "arms": [
+      "native-o3",
+      "native-asan-ubsan",
+      "pilot"
+    ],
+    "wasm": 6
+  },
+  "rung2": {
+    "per_arm": 32,
+    "arms": [
+      "native-o3",
+      "native-asan-ubsan",
+      "pilot"
+    ],
+    "vectors": 251,
+    "vector_sha256": "b4a6a486c6764cb353e96e7f6dbafd93db4ab3cca82f7651b9b2f8ba6ca8e932",
+    "wasm": 32,
+    "live": [
+      "wire Ok([7, 1, 0, 0, 0, 6, 2, 0, 0, 0, 7, 2, 0, 0, 0, 5, 2, 5, 0, 0, 0, 97, 0, 233, 155, 170, 0, 0, 0, 0, 0, 0, 0, 0, 128, 7, 2, 0, 0, 0, 5, 2, 5, 0, 0, 0, 97, 0, 233, 155, 170, 0, 0, 0, 0, 0, 0, 0, 0, 128])",
+      "wire Ok([7, 1, 0, 0, 0, 6, 2, 0, 0, 0, 7, 2, 0, 0, 0, 5, 2, 5, 0, 0, 0, 97, 0, 233, 155, 170, 0, 0, 0, 0, 0, 0, 0, 0, 128, 7, 2, 0, 0, 0, 4, 0, 0, 0, 0, 0, 0, 0, 8, 64])",
+      "wire Err(\".items: [1]: .v: expected number, got undefined\")",
+      "wire Err(\"plan arg type mismatch: expected Number, got Bool(true)\")",
+      "wire Err(\".items: [1]: .v: expected number, got undefined\")",
+      "wire Err(\"plan arg type mismatch: expected Record, got Unit\")",
+      "callback 13 [(true, \"surface listener error:\\nlistener\\n    at <anonymous> (trace.ts:14:67)\\n\")]",
+      "callback 13134 [(true, \"surface listener error:\\nlistener\\n    at <anonymous> (trace.ts:14:67)\\n\"), (true, \"surface listener error:\\nlistener\\n    at <anonymous> (trace.ts:14:67)\\n\")]",
+      "callback 13134 [(true, \"surface listener error:\\nlistener\\n    at <anonymous> (trace.ts:14:67)\\n\"), (true, \"surface listener error:\\nlistener\\n    at <anonymous> (trace.ts:14:67)\\n\")]"
+    ],
+    "generated": {
+      "signature": 1000000,
+      "format": 1000000,
+      "raster": 1000000,
+      "fit": 1000000,
+      "wire_string": 1000000,
+      "listener_id": 1000000,
+      "call_args": 1000000,
+      "messages": 1000000,
+      "mount": 1000000,
+      "pixel_width": 1000000,
+      "pixel_height": 1000000,
+      "cell_cols": 1000000,
+      "cell_rows": 1000000,
+      "number_reply": 1000000
+    },
+    "mutations_refused": {
+      "signature": 3,
+      "frames": 6,
+      "session": 8,
+      "conversion": 10,
+      "properties": 6,
+      "args": 5,
+      "registry": 5,
+      "transport": 3,
+      "messages": 1
+    }
+  },
+  "registry": {
+    "module": "registry",
+    "owner": "TuiRegistry",
+    "paged": false,
+    "verification_mode": "lean4",
+    "assembly": null,
+    "lean_ir": {
+      "approved": 90,
+      "total": 125
+    },
+    "checks_emitted": 34,
+    "checks_elided": 62,
+    "backend_guarded_loops": 0,
+    "backend_guarded_checks": 0,
+    "backend_bounded_remainders": 0,
+    "backend_guarded_sums": 0,
+    "trusted_opt": {
+      "validated_pair_sites": [],
+      "new_alias_assumptions": 0
+    }
+  },
+  "rung3": {
+    "public_controls": {
+      "entries": 10,
+      "refused": 10,
+      "poisoned": 10,
+      "required": {
+        "clear_surface_tui_api": [
+          "registry_close"
+        ],
+        "decode_call_args_to_js": [
+          "transport_advance",
+          "transport_load",
+          "transport_node",
+          "transport_view",
+          "tui_args",
+          "tui_wire_action",
+          "tui_wire_message"
+        ],
+        "dispatch_capabilities_changed": [
+          "registry_pin",
+          "registry_property",
+          "registry_release",
+          "registry_route",
+          "registry_snapshot",
+          "tui_surface_dispatch",
+          "tui_surface_field",
+          "tui_surface_label"
+        ],
+        "dispatch_surfaces_changed": [
+          "registry_append",
+          "registry_describe",
+          "registry_pin",
+          "registry_property",
+          "registry_release",
+          "registry_route",
+          "registry_snapshot",
+          "tui_surface_add",
+          "tui_surface_dispatch",
+          "tui_surface_field",
+          "tui_surface_label",
+          "tui_surface_step",
+          "tui_surface_store"
+        ],
+        "dispatch_surfaces_presented": [
+          "registry_pin",
+          "registry_property",
+          "registry_release",
+          "registry_route",
+          "registry_snapshot",
+          "tui_surface_dispatch",
+          "tui_surface_field",
+          "tui_surface_label"
+        ],
+        "dispose_surface_listeners_for_gen": [
+          "registry_project",
+          "registry_retain",
+          "registry_snapshot",
+          "tui_surface_label",
+          "tui_surface_select",
+          "tui_surface_take"
+        ],
+        "encode_js_result_to_plan_bytes": [
+          "transport_advance",
+          "transport_extend",
+          "transport_finish",
+          "transport_view",
+          "tui_wire_action",
+          "tui_wire_emit",
+          "tui_wire_message"
+        ],
+        "install_surface_tui_api": [
+          "registry_install",
+          "tui_surface_setup"
+        ],
+        "set_surface_reload_state": [
+          "registry_publish"
+        ],
+        "source_signature": [
+          "transport_schema",
+          "transport_source",
+          "tui_signature"
+        ]
+      }
+    },
+    "claimed": false,
+    "dependents": [],
+    "stock": 15,
+    "adapted": 15,
+    "names": [
+      "aot_module_shadow_and_native_restore_preserves_hot_state",
+      "dev_driver_socketpair_coordinated_reload_probation_auto_rollback_and_hotkeys",
+      "granular_invalidation_coalescing_async_mutation_and_vt100",
+      "in_vm_ts_hot_swap_preserves_state_runs_migrate_on_commit_and_disposes_prev_gen",
+      "kernel_override_steady_state_roots_bounded",
+      "live_kernel_override_swap_fault_fallback_sanitization_and_reset",
+      "overlapping_tui_hot_apply_calls_coalesce_and_resolve_all_promises",
+      "overlay_modes_auto_errors_only_and_off_work_via_tui_hot_set_overlay",
+      "raster_c11_vs_vm_parity_and_seeded_mutation",
+      "release_isolation_inert_tui_hot_shim_when_disabled",
+      "retained_surfaces_pixels_cells_zero_engine_turn_and_modal_composition",
+      "staging_guards_abort_throw_process_exit_and_missing_export_without_affecting_live_app",
+      "structural_wire_encode_failure_is_separated_from_async_rejection_and_apply_promise_resolves",
+      "supervisor_digest_cache_avoids_rehash_and_tracks_parent_dir_imports",
+      "supervisor_static_export_extraction_and_atomic_dts"
+    ],
+    "calls": {
+      "integration_tests": [
+        "registry_append",
+        "registry_capture",
+        "registry_close",
+        "registry_extent",
+        "registry_install",
+        "registry_pin",
+        "registry_project",
+        "registry_property",
+        "registry_publish",
+        "registry_release",
+        "registry_retain",
+        "registry_route",
+        "registry_snapshot",
+        "registry_transfer",
+        "registry_wake",
+        "transport_advance",
+        "transport_extend",
+        "transport_finish",
+        "transport_load",
+        "transport_node",
+        "transport_schema",
+        "transport_source",
+        "transport_view",
+        "tui_args",
+        "tui_frame",
+        "tui_signature",
+        "tui_surface_add",
+        "tui_surface_dispatch",
+        "tui_surface_field",
+        "tui_surface_label",
+        "tui_surface_select",
+        "tui_surface_setup",
+        "tui_surface_step",
+        "tui_surface_store",
+        "tui_surface_take",
+        "tui_wire_action",
+        "tui_wire_emit",
+        "tui_wire_message"
+      ],
+      "probe_calls": [
+        "registry_append",
+        "registry_capture",
+        "registry_close",
+        "registry_describe",
+        "registry_extent",
+        "registry_install",
+        "registry_pin",
+        "registry_project",
+        "registry_property",
+        "registry_publish",
+        "registry_release",
+        "registry_retain",
+        "registry_route",
+        "registry_snapshot",
+        "registry_transfer",
+        "registry_wake",
+        "transport_advance",
+        "transport_extend",
+        "transport_finish",
+        "transport_load",
+        "transport_node",
+        "transport_schema",
+        "transport_source",
+        "transport_view",
+        "tui_args",
+        "tui_frame",
+        "tui_signature",
+        "tui_surface_add",
+        "tui_surface_dispatch",
+        "tui_surface_field",
+        "tui_surface_label",
+        "tui_surface_mount",
+        "tui_surface_select",
+        "tui_surface_setup",
+        "tui_surface_step",
+        "tui_surface_store",
+        "tui_surface_take",
+        "tui_wire_action",
+        "tui_wire_emit",
+        "tui_wire_message"
+      ],
+      "stock_substitution_refused": true
+    },
+    "bypass": {
+      "command": "TUI_BYPASS=<entry> $CARGO_TARGET_DIR/debug/examples/harvest",
+      "refused": 40,
+      "results": {
+        "registry_append": "process failure",
+        "registry_capture": "process failure",
+        "registry_close": "process failure",
+        "registry_describe": "process failure",
+        "registry_extent": "process failure",
+        "registry_install": "process failure",
+        "registry_pin": "process failure",
+        "registry_project": "process failure",
+        "registry_property": "process failure",
+        "registry_publish": "process failure",
+        "registry_release": "process failure",
+        "registry_retain": "process failure",
+        "registry_route": "process failure",
+        "registry_snapshot": "process failure",
+        "registry_transfer": "process failure",
+        "registry_wake": "answer mismatch",
+        "transport_advance": "process failure",
+        "transport_extend": "process failure",
+        "transport_finish": "process failure",
+        "transport_load": "process failure",
+        "transport_node": "process failure",
+        "transport_schema": "process failure",
+        "transport_source": "process failure",
+        "transport_view": "process failure",
+        "tui_args": "process failure",
+        "tui_frame": "process failure",
+        "tui_signature": "answer mismatch",
+        "tui_surface_add": "process failure",
+        "tui_surface_dispatch": "answer mismatch",
+        "tui_surface_field": "process failure",
+        "tui_surface_label": "process failure",
+        "tui_surface_mount": "answer mismatch",
+        "tui_surface_select": "process failure",
+        "tui_surface_setup": "process failure",
+        "tui_surface_step": "process failure",
+        "tui_surface_store": "process failure",
+        "tui_surface_take": "process failure",
+        "tui_wire_action": "process failure",
+        "tui_wire_emit": "process failure",
+        "tui_wire_message": "process failure"
+      }
+    },
+    "substitution": {
+      "refused": 40,
+      "results": {
+        "registry_append": "process failure",
+        "registry_capture": "process failure",
+        "registry_close": "process failure",
+        "registry_describe": "process failure",
+        "registry_extent": "process failure",
+        "registry_install": "process failure",
+        "registry_pin": "process failure",
+        "registry_project": "process failure",
+        "registry_property": "process failure",
+        "registry_publish": "process failure",
+        "registry_release": "process failure",
+        "registry_retain": "process failure",
+        "registry_route": "process failure",
+        "registry_snapshot": "process failure",
+        "registry_transfer": "process failure",
+        "registry_wake": "answer mismatch",
+        "transport_advance": "process failure",
+        "transport_extend": "process failure",
+        "transport_finish": "process failure",
+        "transport_load": "process failure",
+        "transport_node": "process failure",
+        "transport_schema": "process failure",
+        "transport_source": "process failure",
+        "transport_view": "process failure",
+        "tui_args": "process failure",
+        "tui_frame": "process failure",
+        "tui_signature": "answer mismatch",
+        "tui_surface_add": "answer mismatch",
+        "tui_surface_dispatch": "answer mismatch",
+        "tui_surface_field": "process failure",
+        "tui_surface_label": "process failure",
+        "tui_surface_mount": "answer mismatch",
+        "tui_surface_select": "process failure",
+        "tui_surface_setup": "process failure",
+        "tui_surface_step": "process failure",
+        "tui_surface_store": "process failure",
+        "tui_surface_take": "process failure",
+        "tui_wire_action": "process failure",
+        "tui_wire_emit": "process failure",
+        "tui_wire_message": "process failure"
+      }
+    }
+  }
 }

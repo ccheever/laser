@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+mount.lsrk	12	1	==	!=	refused	4	if src.len==0:
+mount.lsrk	12	1	src.len==0	false	refused	4	if src.len==0:
+mount.lsrk	12	1	src.len==0	true	refused	4	if src.len==0:
+mount.lsrk	13	1	dst.len<4	false	refused	4	if dst.len<4: return -1
+mount.lsrk	13	1	dst.len<4	true	refused	5	if dst.len<4: return -1
+mount.lsrk	13	1	<	<=	refused	4	if dst.len<4: return -1
+mount.lsrk	13	2	-	+	refused	1	if dst.len<4: return -1
+mount.lsrk	13	3	4	3	refused	4	if dst.len<4: return -1
+mount.lsrk	13	3	1	0	refused	4	if dst.len<4: return -1
+mount.lsrk	14	3	78	77	refused	4	dst[0]=78
+mount.lsrk	15	3	111	110	refused	5	dst[1]=111
+mount.lsrk	15	3	1	2	refused	4	dst[1]=111
+mount.lsrk	15	3	111	112	refused	5	dst[1]=111
+mount.lsrk	16	3	2	3	refused	4	dst[2]=110
+mount.lsrk	16	3	110	109	refused	5	dst[2]=110
+mount.lsrk	17	3	101	102	refused	4	dst[3]=101
+mount.lsrk	17	3	101	100	refused	3	dst[3]=101
+mount.lsrk	17	3	3	4	refused	4	dst[3]=101
+mount.lsrk	18	3	4	3	refused	5	return 4
+mount.lsrk	19	1	dst.len<6	false	refused	6	if dst.len<6: return -1
+mount.lsrk	19	1	<	<=	refused	5	if dst.len<6: return -1
+mount.lsrk	19	1	dst.len<6	true	refused	4	if dst.len<6: return -1
+mount.lsrk	19	2	-	+	refused	1	if dst.len<6: return -1
+mount.lsrk	19	3	1	0	refused	4	if dst.len<6: return -1
+mount.lsrk	20	3	5	6	refused	4	let n=host_identity(src:,edit dst: dst.tail_mut(5))
+mount.lsrk	21	1	n<0	true	refused	5	if n<0: return n
+mount.lsrk	21	1	<	<=	SURVIVED	5	if n<0: return n
+mount.lsrk	21	1	n<0	false	refused	5	if n<0: return n
+mount.lsrk	22	1	n>=as_i64(dst.len)-5	false	refused	5	if n>=as_i64(dst.len)-5: return -1
+mount.lsrk	22	1	n>=as_i64(dst.len)-5	true	refused	5	if n>=as_i64(dst.len)-5: return -1
+mount.lsrk	22	1	>=	>	refused	5	if n>=as_i64(dst.len)-5: return -1
+mount.lsrk	22	2	-	+	refused	1	if n>=as_i64(dst.len)-5: return -1
+mount.lsrk	22	2	-	+	refused	4	if n>=as_i64(dst.len)-5: return -1
+mount.lsrk	22	3	5	6	refused	5	if n>=as_i64(dst.len)-5: return -1
+mount.lsrk	24	3	111	112	refused	4	dst[1]=111
+mount.lsrk	24	3	111	110	refused	4	dst[1]=111
+mount.lsrk	25	3	2	3	refused	5	dst[2]=109
+mount.lsrk	27	3	40	41	refused	6	dst[4]=40
+mount.lsrk	28	2	+	-	refused	4	dst[as_u32(n)+5]=41
+mount.lsrk	29	2	+	-	refused	4	return n+6

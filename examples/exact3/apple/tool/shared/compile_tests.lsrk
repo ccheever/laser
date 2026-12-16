@@ -1,0 +1,49 @@
+from "types.lsrk" import AtSpan
+from "recipe_rows.lsrk" import AtRecipeRange
+from "compile_call.lsrk" import AtCompileCall, at_compile_copy, at_compile_new, at_compile_take, at_compile_finish
+
+@export_abi
+pub fn test_at_compile_copy() -> bool:
+	facets fuel
+	var original: Arena[AtSpan]=arena_new(0)
+	var copy: Arena[AtSpan]=arena_new(0)
+	for i in 0..<4:
+		if not original.push(AtSpan(start: i, length: 1)): return false
+	let recipe=AtRecipeRange(start: 1, count: 3)
+	let generated=AtSpan(start: 4, length: 1)
+	if at_compile_copy(edit local_words: copy, original:, recipe:, directory: 3, generated:): return false
+	if at_compile_copy(edit local_words: copy, original:, recipe:, directory: 2, generated: AtSpan(start: 4, length: 0)): return false
+	if not at_compile_copy(edit local_words: copy, original:, recipe:, directory: 2, generated:): return false
+	if copy.len!=3 or copy.at(0).start!=1 or copy.at(1).start!=2 or copy.at(2).start!=4: return false
+	return original.at(3).start==3
+
+@export_abi
+pub fn test_at_compile_dispatch() -> bool:
+	let last: u32=4294967294
+	let recipe=AtRecipeRange(start: 2, count: 3)
+	var call=at_compile_new(generation: 9, entry: last, recipe:, jobs: 4294967297, loader: 4, wrapper: 5, fixture: false)
+	if call.generation!=9 or call.entry!=last or call.recipe.count!=3 or call.jobs!=4294967297: return false
+	if call.loader!=4 or call.wrapper!=5 or call.provider!=0 or call.phase!=0 or call.payload!=4294967295: return false
+	if at_compile_finish(edit call:, generation: 9, entry: last, payload: 0, failed: false): return false
+	if at_compile_take(edit call:, words: 1)!=0 or at_compile_take(edit call:, words: 4)!=0: return false
+	if at_compile_take(edit call:, words: 5)!=1 or call.phase!=1: return false
+	if at_compile_take(edit call:, words: 5)!=0: return false
+	if at_compile_finish(edit call:, generation: 8, entry: last, payload: 0, failed: false): return false
+	if at_compile_finish(edit call:, generation: 9, entry: 8, payload: 0, failed: false): return false
+	if at_compile_finish(edit call:, generation: 9, entry: last, payload: 4294967295, failed: false): return false
+	if not at_compile_finish(edit call:, generation: 9, entry: last, payload: last, failed: false): return false
+	if at_compile_finish(edit call:, generation: 9, entry: last, payload: 0, failed: true): return false
+	return call.phase==2 and call.payload==last
+
+@export_abi
+pub fn test_at_compile_failure() -> bool:
+	let recipe=AtRecipeRange(start: 2, count: 0)
+	var call=at_compile_new(generation: 0, entry: 0, recipe:, jobs: 0, loader: 0, wrapper: 0, fixture: true)
+	if at_compile_take(edit call:, words: 2)!=0 or call.provider!=1: return false
+	call.jobs=1
+	var bad=call
+	bad.provider=2
+	if at_compile_take(edit call: bad, words: 2)!=0: return false
+	if at_compile_take(edit call:, words: 2)!=2: return false
+	if not at_compile_finish(edit call:, generation: 0, entry: 0, payload: 7, failed: true): return false
+	return call.payload==7 and call.phase==3

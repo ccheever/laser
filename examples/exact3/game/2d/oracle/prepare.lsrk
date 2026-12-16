@@ -31,9 +31,12 @@ fn g2_check_setpack(s: Slice[u8]) -> bool:
 	let count=g2_w(s:, i: 0)
 	let n=count*3
 	for i in 0..<n: input[i]=g2_w(s:, i: 1+i)
-	let status=g2_pack_sets(sets: input.as_slice().take(n), edit places: places.as_mut_slice())
+	var directory: FixedArray[u32, 3]=fixed_new()
+	let status=g2_pack_sets(sets: input.as_slice().take(n), edit places: places.as_mut_slice(), edit directory: directory.as_mut_slice())
 	if as_u32(status&0xffffffff)!=g2_w(s:, i: 1+n): return false
 	if status!=0: return true
+	for i in 0..<count:
+		if g2_set_lookup(directory: directory.as_slice().take(count), id: input[i*3])!=i: return false
 	let size=count*2+2
 	for i in 0..<size:
 		if places[i]!=g2_w(s:, i: 2+n+i): return false
@@ -50,3 +53,21 @@ fn g2_check_setpack(s: Slice[u8]) -> bool:
 	for i in 0..<bytes:
 		if atlas[i]!=s[(2+n+size)*4+i]: return false
 	return true
+
+@export_abi
+pub fn test_g2_set_index() -> bool:
+	facets fuel
+	var data: FixedArray[u32, 4]=fixed_new()
+	if g2_set_lookup(directory: data.as_slice().take(0), id: 0)!=0xffffffff: return false
+	if not g2_set_insert(edit directory: data.as_mut_slice(), used: 0, id: 65535): return false
+	if not g2_set_insert(edit directory: data.as_mut_slice(), used: 1, id: 0): return false
+	if not g2_set_insert(edit directory: data.as_mut_slice(), used: 2, id: 19): return false
+	if g2_set_insert(edit directory: data.as_mut_slice(), used: 3, id: 0): return false
+	if g2_set_insert(edit directory: data.as_mut_slice(), used: 3, id: 65535): return false
+	if g2_set_insert(edit directory: data.as_mut_slice(), used: 3, id: 65536): return false
+	if not g2_set_insert(edit directory: data.as_mut_slice(), used: 3, id: 9): return false
+	if g2_set_insert(edit directory: data.as_mut_slice(), used: 4, id: 1): return false
+	let index=data.as_slice()
+	if g2_set_lookup(directory: index, id: 9)!=3 or g2_set_lookup(directory: index, id: 19)!=2: return false
+	if g2_set_lookup(directory: index, id: 0)!=1 or g2_set_lookup(directory: index, id: 65535)!=0: return false
+	return g2_set_lookup(directory: index, id: 8)==0xffffffff and g2_set_lookup(directory: index, id: 65536)==0xffffffff

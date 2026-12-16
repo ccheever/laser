@@ -183,16 +183,45 @@ fn g2_validate_rows(w, h, line, base: u32, glyphs, pairs: Slice[u32]) -> u64:
 			if pairs[p-3]==pairs[p] and pairs[p-2]>=pairs[p+1]: return 290
 	return 0
 
+// GlyphSetId has 16 bits. A unique directory therefore has at most
+// 65536 entries and the original ordinal also fits 16 bits. Search by
+// id, keeping the prepared glyph and kerning windows in input order.
+fn g2_set_lower(directory: Slice[u32], used, id: u32) -> u32:
+	facets fuel
+	var lo: u32=0
+	var hi=used
+	while lo<hi:
+		let mid=lo+(hi-lo)/2
+		if (directory[mid]>>16)<id: lo=mid+1
+		else: hi=mid
+	return lo
+
+fn g2_set_insert(edit directory: Slice[u32], used, id: u32) -> bool:
+	facets fuel
+	if used>=directory.len or used>65535 or id>65535: return false
+	let at=g2_set_lower(directory:, used:, id:)
+	if at<used and (directory[at]>>16)==id: return false
+	for j in 0..<used-at:
+		directory[used-j]=directory[used-j-1]
+	directory[at]=(id<<16)|used
+	return true
+
+@export_abi
+pub fn g2_set_lookup(directory: Slice[u32], id: u32) -> u32:
+	facets fuel
+	let at=g2_set_lower(directory:, used: directory.len, id:)
+	if at==directory.len or (directory[at]>>16)!=id: return 0xffffffff
+	return directory[at]&65535
+
 // Triples are (set id, width, height). Publish size and upper-left
 // coordinates only after every set has passed validation.
 @export_abi
-pub fn g2_pack_sets(sets: Slice[u32], edit places: Slice[u32]) -> u64:
+pub fn g2_pack_sets(sets: Slice[u32], edit places: Slice[u32], edit directory: Slice[u32]) -> u64:
 	facets fuel
 	let count=sets.len/3
-	if sets.len%3!=0 or places.len<count*2+2: return 1
+	if sets.len%3!=0 or places.len<count*2+2 or directory.len<count: return 1
 	for i in 0..<count:
-		for j in 0..<i:
-			if sets[j*3]==sets[i*3]: return (as_u64(i)<<32)|292
+		if not g2_set_insert(edit directory:, used: i, id: sets[3*i]): return (as_u64(i)<<32)|292
 	var x: u32=0
 	var y: u32=0
 	var row: u32=0

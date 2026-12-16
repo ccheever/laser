@@ -29,6 +29,10 @@ fn run(which:u32,base:&str)->(u128,u64){
 }
 fn main(){
     let base=Shader::assemble("p","").text;
+    if let Some(arm)=std::env::args().nth(1) {
+        println!("{}",run(arm.parse().unwrap(),&base).1);
+        return;
+    }
     println!("pair,first,rust_ns,k_ns,flat_ns,checksum");
     for i in 0..24{
         let mut samples=[(0,0);3];

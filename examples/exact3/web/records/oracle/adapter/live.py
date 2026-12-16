@@ -10,15 +10,22 @@ def stage(src):
 def add(tree):
     src=tree/'web/src'
     stage(src)
+    with (src/'build_record.rs').open('a') as f:
+        f.write(Path('oracle/adapter/input_tests.rs').read_text())
     data=Path('oracle/harvest.rs').read_text()
     # Private receipt layouts are deliberately different. Run every
     # vector before projections through the live carriers unchanged.
     data=data[:data.index('    projections(&mut cases);')]+data[data.index('    std::fs::write(\n        std::env::var'):]
+    old='serde_json::to_string(&data).unwrap()'
+    assert data.count(old)==1
+    data=data.replace(old,'String::from_utf8(encode(&data)).unwrap()')
     data=data[:data.index('include!("web_records_fields.rs");')]
     (src/'web_records_live.rs').write_text(data)
     path=src/'provenance.rs'
     orig=path.read_text()
     path.write_text(orig+'\n#[cfg(test)] #[path="web_records_live.rs"] mod web_records_live;\n')
+    with path.open('a') as f:
+        f.write(Path('oracle/adapter/plan_tests.rs').read_text())
     return orig
 
 def finish(tree,orig,vectors):
@@ -44,11 +51,27 @@ required={
 def diagnostics(tree,rust):
     path=tree/'web/src/diagnostic.rs'
     code=original=path.read_text()
+    # Keep a test-only copy of each actual body for the discard seeds.
+    # It runs on other inputs, consumes the K answer, then throws it away.
+    dummy={
+        'refusal':'unpack(&bytes(|dst| k::web_records_refusal(b"web.x",0,false,b"other",b"other",dst)))',
+        'compiler_refusal':'probe_compiler_refusal(contract::CompileError { pass:"app", id:"other".into(), message:"other".into(), span:contract_syntax::Span::at(1,1,1,0), file:None, related:Box::new([]) },entry,app)',
+        'usage':'probe_usage("other")',
+    }
     for name,args in [('refusal','id,message,fix'),('compiler_refusal','error,entry,app'),('usage','message')]:
-        start=code.index('{',code.index('fn '+name+'('))+1
+        fn=code.index('fn '+name+'(')
+        start=code.index('{',fn)+1
+        if name!='refusal':
+            body=code[fn:code.index('\n}',start)+2]
+            code+='\n#[cfg(test)]\n'+body.replace('fn '+name,'fn probe_'+name,1)+'\n'
         switch=f'''
     #[cfg(test)]
     if std::env::var("WEB_RECORDS_SKIP").as_deref()==Ok("{name}") {{
+        return web_records_original::{name}({args});
+    }}
+    #[cfg(test)]
+    if std::env::var_os("WEB_RECORDS_DISCARD").is_some() {{
+        let _ = {dummy[name]};
         return web_records_original::{name}({args});
     }}
 '''

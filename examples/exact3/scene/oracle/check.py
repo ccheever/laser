@@ -135,6 +135,9 @@ native()
 item,out=run(2,"compare",["bash",src/"oracle/rust.sh","compare"])
 item["matches"]=re.findall(r"^.* matched$",out,re.M)
 item["stack_builds"]=re.findall(r"^.* strided visits indexed by Rust .*$",out,re.M)
+item["sparse_builds"]=re.findall(r"^.* sparse IDs, four K updates in .*$",out,re.M)
+assert item["sparse_builds"]
+print(*item["sparse_builds"],sep="\n")
 assert item["stack_builds"]
 print(*item["stack_builds"],sep="\n")
 assert item["matches"]

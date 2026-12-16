@@ -1,0 +1,25 @@
+pub fn test_turn() -> bool:
+	var a=CtTurn(rover:CtRover(x:0,z:0,target_x:0,target_z:0),mood:3,x:1.0,z:2.0)
+	if ct_turn(edit state:a,present:false,held:3,pressed:17,stride:255)!=4 or a.mood!=0: return false
+	if a.rover.x!=0 or a.rover.target_x!=0 or a.x!=1.0 or a.z!=2.0: return false
+	if ct_turn(edit state:a,present:true,held:16,pressed:0,stride:0)!=0 or a.mood!=0: return false
+	if a.x!=1.0 or a.z!=2.0: return false
+	if ct_turn(edit state:a,present:true,held:1,pressed:20,stride:9)!=6: return false
+	if a.mood!=1 or a.x!=0.125 or a.z!=0.125 or a.rover.target_x!=9 or a.rover.target_z!=9: return false
+	if ct_turn(edit state:a,present:true,held:0,pressed:0,stride:255)!=3: return false
+	if a.rover.x!=9 or a.rover.z!=9 or a.x!=0.140625 or a.z!=0.140625: return false
+	if ct_turn(edit state:a,present:true,held:2,pressed:8,stride:255)!=2: return false
+	if a.rover.target_x!= -192 or a.rover.target_z!= -192 or a.x!=0.015625 or a.z!=0.015625: return false
+	if ct_turn(edit state:a,present:true,held:1,pressed:4,stride:193)!=1: return false
+	return a.rover.target_x==1 and a.rover.target_z==1 and a.rover.x==1 and a.rover.z==1
+
+pub fn test_independent_axes() -> bool:
+	var a=CtTurn(rover:CtRover(x:2,z:5,target_x:2,target_z:5),mood:0,x:0.0,z:0.0)
+	if ct_turn(edit state:a,present:false,held:0,pressed:1,stride:8)!=0: return false
+	if a.mood!=0 or a.rover.x!=2: return false
+	if ct_turn(edit state:a,present:true,held:0,pressed:1,stride:8)!=3: return false
+	if a.rover.x!=10 or a.rover.z!=5 or a.rover.target_z!=5 or a.rover.target_x!=10: return false
+	if a.x!=0.15625 or a.z!=0.078125 or a.mood!=0: return false
+	a.rover=CtRover(x:0,z:1,target_x:1,target_z:1)
+	if ct_turn(edit state:a,present:true,held:2,pressed:0,stride:1)!=1: return false
+	return a.x==0.15625 and a.z==0.078125 and a.rover.target_x==0

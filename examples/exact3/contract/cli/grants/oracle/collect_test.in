@@ -1,0 +1,78 @@
+from "collect.lsrk" import cli_grant_collect
+
+fn cli_collect_case(src: Slice[u8], ts: bool, want: i64, data: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var chars: FixedArray[u32,192]=fixed_new()
+	var offsets: FixedArray[u32,193]=fixed_new()
+	var parens: FixedArray[u32,192]=fixed_new()
+	var holes: FixedArray[u32,192]=fixed_new()
+	var buf: FixedArray[u8,192]=fixed_new()
+	var rows: FixedArray[u32,68]=fixed_new()
+	var text: FixedArray[u8,193]=fixed_new()
+	var cursor: FixedArray[u32,2]=fixed_new()
+	// A one-byte prefix from a prior file must survive every attempt.
+	text[0]=42
+	rows[1]=1
+	rows[2]=1
+	cursor[0]=1
+	cursor[1]=4
+	var room: u32=1
+	var words: u32=68
+	if want>=0:
+		words=4+as_u32(want)
+		room+=data.len-(as_u32(want)/4)*3
+	for attempt in 0..<3:
+		if want<0 and attempt<2: continue
+		var bytes=room
+		var size=words
+		if attempt==0:
+			if room==1: continue
+			bytes-=1
+		if attempt==1:
+			if words==4: continue
+			size-=1
+		let status=cli_grant_collect(src:, ts:, edit chars: chars.as_mut_slice(), edit offsets: offsets.as_mut_slice(), edit parens: parens.as_mut_slice(), edit holes: holes.as_mut_slice(), edit buf: buf.as_mut_slice(), edit rows: rows.as_mut_slice().take_mut(size), edit text: text.as_mut_slice().take_mut(bytes), edit cursor: cursor.as_mut_slice())
+		if text[0]!=42 or rows[0]!=0 or rows[1]!=1 or rows[2]!=1 or rows[3]!=0: return false
+		if attempt<2 or want<0:
+			if cursor[0]!=1 or cursor[1]!=4: return false
+			if attempt==2: return status==want
+			if status!=-1: return false
+		else:
+			if status!=want or cursor[0]!=room or cursor[1]!=words: return false
+	var at: u32=0
+	var pos: u32=1
+	let n=as_u32(want)/4
+	for j in 0..<n:
+		let p=4+j*4
+		let len=as_u32(data[at])
+		if rows[p]!=pos or rows[p+1]!=pos+len: return false
+		if rows[p+2]!=as_u32(data[at+1]) or rows[p+3]!=as_u32(data[at+2]): return false
+		if not text.as_slice().eq_at(pos,data.tail(at+3).take(len)): return false
+		pos+=len
+		at+=3+len
+	return at==data.len and pos==room
+
+pub fn test_cli_collect_cursor() -> bool:
+	facets no_gc, fuel
+	var a: FixedArray[u32,1]=fixed_new()
+	var b: FixedArray[u32,1]=fixed_new()
+	var c: FixedArray[u32,1]=fixed_new()
+	var d: FixedArray[u32,1]=fixed_new()
+	var e: FixedArray[u8,1]=fixed_new()
+	var rows: FixedArray[u32,4]=fixed_new()
+	var text: FixedArray[u8,1]=fixed_new()
+	var h: FixedArray[u32,2]=fixed_new()
+	for i in 0..<5:
+		var n: u32=2
+		if i==0: n=1
+		if i==1: h[0]=2
+		if i==2:
+			h[0]=1
+			h[1]=8
+		if i==3: h[1]=3
+		if i==4: h[1]=4
+		let status=cli_grant_collect(src: b"", ts: false, edit chars: a.as_mut_slice(), edit offsets: b.as_mut_slice(), edit parens: c.as_mut_slice(), edit holes: d.as_mut_slice(), edit buf: e.as_mut_slice(), edit rows: rows.as_mut_slice(), edit text: text.as_mut_slice(), edit cursor: h.as_mut_slice().take_mut(n))
+		if i==0 and status!=-1: return false
+		if i>0 and i<4 and status!=-3: return false
+		if i==4 and status!=0: return false
+	return cli_collect_case(src: b"\xff", ts: true, want: -3, data: b"")

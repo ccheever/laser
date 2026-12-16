@@ -1,0 +1,30 @@
+// Requests are in wire order. Bit 8 selects the patch as the source.
+// For decoding, the grid owner consumes all six adjacent rows at once,
+// even when no grid rows are present. Its request has code 256.
+@export_abi
+pub fn ks_style_props_decode_patch(mask: Slice[u64],edit steps: Slice[u32]) -> u32:
+	if mask.len!=4 or steps.len<256: return 0xffffffff
+	var n: u32=0
+	for id in 0..<256:
+		if id==36:
+			steps[n]=256
+		else if id>36 and id<=41: continue
+		else if ks_storage_has(words: mask,id:): steps[n]=id
+		else: continue
+		n+=1
+	return n
+
+@export_abi
+pub fn ks_style_props_encode_overlaid(mask,patch: Slice[u64],edit steps: Slice[u32]) -> u32:
+	if mask.len!=4 or patch.len!=4 or steps.len<256: return 0xffffffff
+	var n: u32=0
+	for id in 0..<256:
+		if not ks_storage_has(words: mask,id:): continue
+		if ks_storage_has(words: patch,id:): steps[n]=256|id
+		else: steps[n]=id
+		n+=1
+	return n
+
+@export_abi
+pub fn ks_style_props_encode_patch(mask: Slice[u64],edit steps: Slice[u32]) -> u32:
+	return ks_style_props_encode_overlaid(mask:,patch: mask,edit steps:)

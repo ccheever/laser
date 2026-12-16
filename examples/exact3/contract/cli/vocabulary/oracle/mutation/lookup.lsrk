@@ -1,0 +1,7 @@
+pub fn test_cli_v_word_suggestions() -> bool:
+	facets fuel
+	if cli_v_like(q: b"viex", name: b"the-view"): return false
+	if not cli_v_like(q: b"viexs", name: b"the-views"): return false
+	if cli_v_like(q: b"tagxy", name: b"the-tag"): return false
+	if not cli_v_like(q: b"viewxy", name: b"the-view"): return false
+	return not cli_v_like(q: b"viewxyz", name: b"the-view")

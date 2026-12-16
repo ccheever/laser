@@ -1,5 +1,5 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-engine/core-engine/src/carried.rs,1389,src,partial,2,video.lsrk carried.lsrk controls.lsrk effects.lsrk projection.lsrk markdown.lsrk sides.lsrk,Reopened for keyframe refusal order and host signed-zero ties and replay boundaries. One unsplittable block must fit u32 word scratch. Rust retains typed scene maps and applies the edits.
+engine/core-engine/src/carried.rs,1389,src,complete,2,video.lsrk carried.lsrk controls.lsrk effects.lsrk projection.lsrk markdown.lsrk sides.lsrk,K validates motion offsets before easing. K uses measured host tie bits for signed zeros. One unsplittable block must fit u32 word scratch. Rust retains typed scene maps and applies the edits.
 engine/core-engine/src/carried/video_tests.rs,21,test,replayed,2,video.lsrk,original case and 128 seeded rows
 engine/core-engine/src/publication_helpers.rs,176,src,complete,2,publication_helpers.lsrk,K edits and searches flat indexes and orders removal pages. Rust supplies typed views. Projection owns classification.
 engine/core-engine/src/sites.rs,191,src,complete,2,sites.lsrk,K validates XST and plan pages using base 007. K indexes short tables by sorted offsets and wide tables by hash probes.

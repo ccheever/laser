@@ -1,0 +1,4 @@
+file	function	reason
+graph.inc	kind	Reads std::fs::FileType into the code K walks with. The file system is Rust-owned (build.rs row).
+graph.inc	new	Allocates the empty loans K fills; the adapter owns the backing storage (build.rs row).
+lib.rs	failure_kind	Projects the K failure tag onto the CallFailureKind enum, which K cannot name (lib.rs row).
