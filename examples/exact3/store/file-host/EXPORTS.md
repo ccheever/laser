@@ -208,3 +208,9 @@ Use ancestor_seen and ancestor_queue for collect_ancestors. Intern equivalent pa
 [`shared/segment_image.lsrk`](shared/segment_image.lsrk) exports `image_resize`.
 
 Call image_resize for repair truncation or zero extension with one byte arena and record range table per segment. Keep published log bytes separate.
+
+### Volume.uncovered
+
+[`shared/uncovered.lsrk`](shared/uncovered.lsrk) exports `uncovered_find`, `uncovered_insert`, `uncovered_remove`, `uncovered_sync`.
+
+Use uncovered_insert and uncovered_remove for staged names. Use uncovered_sync to clear the set only on a successful covering barrier.

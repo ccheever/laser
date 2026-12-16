@@ -307,6 +307,7 @@ keep their coverage status until their adapters invoke the shared owners.
 | `src/native/volume.rs` | [`shared/pending.lsrk`](shared/pending.lsrk) | Use pending_insert, pending_find and pending_remove for file numbers waiting for their first write. Keep the set ordered independently of the file table. |
 | `src/native/volume.rs` | [`shared/resolution.lsrk`](shared/resolution.lsrk) | Use resolve_class to capture the two indices and layout. Use resolve_take to borrow them during publication and resolve_complete to restore the class on failure. |
 | `src/native/volume.rs` | [`shared/opening.lsrk`](shared/opening.lsrk) | Use opening_new and opening_request to preserve the selected operation. Call opening_result after each attempt and run descriptor relief only when requested. |
+| `src/native/volume.rs` | [`shared/uncovered.lsrk`](shared/uncovered.lsrk) | Use uncovered_insert and uncovered_remove for staged names. Use uncovered_sync to clear the set only on a successful covering barrier. |
 
 ### native
 

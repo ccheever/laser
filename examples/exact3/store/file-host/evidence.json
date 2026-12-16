@@ -739,8 +739,8 @@
           "native-asan-ubsan",
           "pilot"
         ],
-        "passed": 62,
-        "sha256": "0fb76c6076b8b828c8c30d7fa390ae30e056e743ac6209211f7b1ce1ca535dc3",
+        "passed": 64,
+        "sha256": "7e38ac97a3df28dfe9d9bdf3cae5dde5a5c11c7952194a492e2fb223a852db32",
         "modules": [
           "shared/name_journal.lsrk",
           "shared/name_ops.lsrk",
@@ -770,6 +770,7 @@
           "shared/segment_image.lsrk",
           "shared/segment_map.lsrk",
           "shared/slot_map.lsrk",
+          "shared/uncovered.lsrk",
           "shared/use_order.lsrk",
           "shared/volume_owner.lsrk",
           "shared/window.lsrk",
@@ -938,6 +939,10 @@
           "approved": 2,
           "residual": 0
         },
+        "uncovered.lsrk": {
+          "approved": 6,
+          "residual": 6
+        },
         "use_order.lsrk": {
           "approved": 7,
           "residual": 1
@@ -980,6 +985,7 @@
         "pending.lsrk",
         "read_trace.lsrk",
         "resolution.lsrk",
+        "segment_image.lsrk",
         "segment_map.lsrk",
         "slot_map.lsrk",
         "use_order.lsrk",
@@ -1009,10 +1015,10 @@
         "if false:"
       ],
       "wasm32": {
-        "passed": 1578,
+        "passed": 1580,
         "node": "v24.20.0",
         "contracts": 34,
-        "sha256": "a899d86238748d4d24d9bd85d88610b8c72f79611f44e3be0b76a4b9c55ebb51",
+        "sha256": "ebf34ce0ce90e768dce51e40eca1ca5bc5d59a4877c7cc4ad0cf59d447c80e7c",
         "modules": [
           "types.lsrk",
           "shared/name_journal.lsrk",
@@ -1042,6 +1048,7 @@
           "shared/segment_image.lsrk",
           "shared/segment_map.lsrk",
           "shared/slot_map.lsrk",
+          "shared/uncovered.lsrk",
           "shared/use_order.lsrk",
           "shared/volume_owner.lsrk",
           "shared/window.lsrk",
