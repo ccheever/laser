@@ -34,6 +34,13 @@ selects the least remaining sibling. A malformed descriptor leaves the
 request outstanding. The group check reruns the standalone frame probe
 and reverses its comparison in a separate build of the Rust replay.
 
+The joined check also compares an independent Rust PathBuf sort against
+each stat and read requested by the K job. The [order probe](../oracle/entry_order.rs)
+generates shuffled siblings before and after a child directory, Unicode
+and prefix-related names, and refusal cases. It runs the same tree
+with Unix modes and simulated Windows attributes. These are synthetic
+completions and count separately from live host comparisons.
+
 ## Target diagnostic text
 
 The API snapshot renders a different set of non-ASCII scalars from the

@@ -56,6 +56,10 @@ def review(root):
         assert sha(root/'shared'/name) == digest, name
     from scope import published, published_receipt
     assert linked['published']=={f.name:published_receipt(f,linked) for f in published(root)}
+    order=linked['rungs']['2']['entry_order']
+    assert order['driver_sha256']==sha(root/'oracle/entry_order.rs')
+    assert order['stats']>=1_000_000 and order['stats']==order['trees']+order['reads']
+    assert order['link_refusals']>0
     verify_graph(root, linked)
     print('Rust files', inputs['ledger_rows'], 'by rung', inputs['coverage'])
     assignments = {r["group"]:r["state"] for r in groups(root)}

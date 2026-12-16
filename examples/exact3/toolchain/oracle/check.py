@@ -192,6 +192,18 @@ def check():
         for folder in published(root):
             run(2,folder/'check.sh')
             report['published'][folder.name]=published_receipt(folder,report)
+    if mode==['full']:
+        # Check the actual joined binding against PathBuf::sort. These
+        # are synthetic OS replies, separate from the live host pairs.
+        driver=oracle/'entry_order.rs'
+        shutil.copyfile(driver,work/driver.name)
+        run(2,'rustc','--edition=2021','-O',driver.name,'-L','.','-l','static=xtc','-o','entry_order')
+        order=json.loads(run(2,'./entry_order'))
+        assert order['stats']>=1_000_000 and order['reads']+order['trees']==order['stats']
+        assert order['link_refusals']>0
+        order['driver_sha256']=sha(driver.read_bytes())
+        rungs['2']['entry_order']=order
+        print(order['stats'],'ordered entries and',order['link_refusals'],'link refusals',flush=True)
     fixtures(tree,work)
     for f in ['Cargo.lock','main.rs','directories.rs','generated.rs','unicode.rs','file_cases.rs','wasm.js']:
         shutil.copyfile(oracle/f,work/f)
