@@ -83,3 +83,33 @@ word[43]=100n
 word[101]=2n
 assert.deepEqual(packed(28),[0,''])
 assert.equal(word[44],1n)
+
+// Each minimum header length is a separate public precondition. A no-op
+// action requires no scratch beyond the exact live prefix.
+const ledger=api.laser_model_ledger
+function attempt(liveLength, workLength) {
+  reset()
+  for(const [i,v] of [arena,liveLength,arena+4096,workLength].entries())mem.writeUInt32LE(v,result+4*i)
+  const trap=ledger(result,result+8,1,0,2,3n,0n,0n,result+24)
+  assert.equal(word[0],64n)
+  assert.equal(word[46],0n)
+  return trap
+}
+assert.notEqual(attempt(63,64),0)
+assert.notEqual(attempt(64,63),0)
+assert.equal(attempt(64,64),0)
+assert.equal(mem.readUInt32LE(result+24),0)
+reset()
+word[16]=6n
+assert.deepEqual(packed(22),[0,''])
+assert.equal(word[44],0n)
+assert.equal(word[54],0n)
+reset()
+word[48]=1n
+assert.deepEqual(packed(14),[0,''])
+assert.equal(word[54],0n)
+reset()
+word[43]=100n
+word[101]=1n
+assert.deepEqual(packed(28),[0,''])
+assert.equal(word[44],0n)
