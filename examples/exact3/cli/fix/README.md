@@ -199,3 +199,11 @@ unexpected token. Discard partial output on either failure.
 Run python3 -B fix/oracle/projection_sample.py from the crate root
 to isolate the three exports on Wasm. The model tests still compare
 the complete bytes from the independent Rust projections.
+
+## Controller loans
+
+xcli_fix_selection publishes the records and optional producer ranges.
+xcli_fix_decisions and xcli_fix_request choose each file and member
+list. The Rust shim resolves only the requested ordinals and executes
+the individual operations of the file controller. The response count
+prevents reissuing an earlier request.

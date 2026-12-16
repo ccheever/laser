@@ -2,7 +2,7 @@
 import json,os,shutil,sys
 from pathlib import Path
 sys.path.insert(0,str(Path('oracle').resolve()))
-import join,run,projection,written,reason,outcome,item,asked,file_name,vectors,replacement,decision,order,inputs,decoder
+import join,run,controller,projection,written,reason,outcome,item,asked,file_name,vectors,replacement,decision,order,inputs,decoder
 
 mode=sys.argv[1] if len(sys.argv)>1 else 'all'
 assert mode in ('all','k','sample','bench')
@@ -31,10 +31,11 @@ if mode!='sample':
     schedules=order.replay(oracle)
     reading=inputs.replay(oracle)
     decoded=decoder.replay(oracle)
-    report['tests']=run.replay(body,projection.replay(oracle)+written.replay(oracle)+reason.replay(oracle)+outcome.replay(oracle)+item.replay(oracle)+asked.replay(oracle)+file_name.replay(oracle)+tests+traces+decisions+schedules+reading+decoded)
+    report['tests']=run.replay(body,controller.replay(oracle)+projection.replay(oracle)+written.replay(oracle)+reason.replay(oracle)+outcome.replay(oracle)+item.replay(oracle)+asked.replay(oracle)+file_name.replay(oracle)+tests+traces+decisions+schedules+reading+decoded)
     print(report['lean'],report['tests'],flush=True)
 if mode!='bench':
     decoder.wasm(oracle,w)
+    (w/'controller.json').write_text(json.dumps(controller.vectors(oracle)))
     (w/'projection.json').write_text(json.dumps([list(map(list,row)) for row in projection.data(oracle)]))
     (w/'written.json').write_text(json.dumps(list(written.data(oracle))))
     (w/'reason.json').write_text(json.dumps(list(reason.data(oracle))))
@@ -44,6 +45,7 @@ if mode!='bench':
     (w/'manual.lsrk').write_text(body+'\n'+(oracle/'probes.lsrk').read_text())
     info=json.loads(run.run(run.laser,'build','manual.lsrk','--release','--lean',
                          '--target=wasm32','--wasm-ld-arg','-z','--wasm-ld-arg','stack-size=2097152','--wasm-export','laser_xcli_fix_rows','--wasm-export','laser_xcli_fix_class','--wasm-export','laser_xcli_fix_probe','--wasm-export','laser_xcli_fix_replace','--wasm-export','laser_xcli_fix_file','--wasm-export','laser_xcli_fix_io',
+                         '--wasm-export','laser_xcli_fix_selection','--wasm-export','laser_xcli_fix_decisions','--wasm-export','laser_xcli_fix_request',
                          '--wasm-export','laser_xcli_fix_value','--wasm-export','laser_xcli_fix_counts','--wasm-export','laser_xcli_fix_row',
                          '--wasm-export','laser_xcli_written_store','--wasm-export','laser_xcli_written_size',
                          '--wasm-export','laser_xcli_reason_store',

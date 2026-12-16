@@ -98,3 +98,7 @@ checks are fix/oracle/reason_sample.py and fix/oracle/written_sample.py.
 
 fix_rows_tests.lsrk checks the four counters and nonempty row framing.
 Use fix/oracle/projection_sample.py for the projection client sweep.
+
+Use fix_controller_tests.lsrk for overlapping and missing ranges, empty
+groups, stale completions and truncated packets. The client sweep uses
+./fix/check.sh sample. There are no mutable operators in the wrappers.

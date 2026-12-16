@@ -127,15 +127,21 @@ fn decide<'a>(records:&[&'a Diagnostic], asked: Scheduled, loan: &[u8], dry_run:
     let mut work = vec![0; asked.len() * 6];
     let mut dst = vec![0; 8 + asked.len() * 48];
     let n = k::xcli_fix_groups(loan, &mut work, &mut dst).unwrap();
-    let mut r = Reader(&dst[..usize::try_from(n).unwrap()]);
-    let count=r.num();
-    let mut files=file::Results::new(count);
-    for _ in 0..count {
-        let members = (0..r.num()).map(|_| r.num()).collect::<Vec<_>>();
-        let (_,path) = asked.file(members[0]);
-        let edits = members.iter().map(|&i| asked.edit(records,i).2).collect::<Vec<_>>();
-        file::decide_into(path,&edits,dry_run,&mut files);
+    let packet = &dst[..usize::try_from(n).unwrap()];
+    let mut pending = k::xcli_fix_decisions(packet).unwrap();
+    assert_ne!(pending.at, 0);
+    let mut files = file::Results::new(pending.groups as usize);
+    while pending.done < pending.groups {
+        let row = k::xcli_fix_request(&mut pending, packet, files.state.count).unwrap();
+        assert_ne!(row.count, 0);
+        let mut members = Reader(&packet[row.items as usize..row.end as usize]);
+        let (_, path) = asked.file(row.first as usize);
+        let edits = (0..row.count)
+            .map(|_| asked.edit(records, members.num()).2)
+            .collect::<Vec<_>>();
+        file::decide_into(path, &edits, dry_run, &mut files);
     }
+    let r = Reader(&packet[pending.at as usize..]);
     let mut slots = vec![0; asked.len()];
     let list = k::xcli_item_index(asked.state,files.state.count,r.0,&mut slots).unwrap();
     assert!(list.used>0);

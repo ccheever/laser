@@ -532,3 +532,34 @@ accepted a skipped capacity test after unquoting. A single byte of
 text with room for only the tag and length now catches it. The second
 sweep rejected 39 of 40 changes. Tag 13 cannot be emitted by base_pull.
 See [the equivalence ledger](../mutation-survivors.tsv).
+
+## Record ranges and file requests
+
+The [controller comparison](controller-comparison.json) matched
+4,007 model inputs, 48 decisions, 20 schedules, 40 paths and 84
+handler cases. K passed 585 replays on each arm and 13,191 Wasm
+calls. The shared sweep refused 39 of 40 changes. The remaining
+zero-length range already fails the minimum length guard. No seed
+was available for the three forwarding exports.
+
+The two cursors occupy 16 and 12 bytes. Reusing the projection row
+also avoids an intermediate Rust vector of group ordinals. Host
+storage still backs the typed loan and the reader buffers. The
+remaining Rust fallback handles noncanonical diagnostic inputs and
+the exact failure strings. No language extension is needed for
+either cursor. The lane brief excludes the design panel.
+
+The [paired timings](oracle/controller-timing.json) use 15
+triples, alternating the two Rust controls around the adapter.
+The changes and 95% bootstrap intervals are calculated from paired
+samples. Table times are batch medians. RSS is the largest process
+measurement in bytes. A negative change means a faster batch.
+
+| Task | Calls | Rust ms | Adapter ms | Change % [95% interval] | Rust control % [95% interval] | RSS Rust / adapter |
+|---|---:|---:|---:|---|---|---|
+| schedule | 48 | 104.425 | 116.904 | +11.95 [-1.93, +98.89] | -0.26 [-25.48, +64.69] | 3,112,960 / 3,620,864 |
+| apply | 4 | 132.587 | 129.087 | +9.85 [-10.29, +41.30] | +14.17 [-22.81, +27.77] | 3,063,808 / 3,424,256 |
+| dry | 4 | 96.871 | 137.435 | +18.63 [-3.77, +36.75] | -8.78 [-29.05, +50.42] | 3,047,424 / 3,506,176 |
+| handler | 4 | 269.272 | 258.042 | -8.25 [-38.83, +40.81] | +20.83 [-30.91, +60.60] | 8,060,928 / 8,765,440 |
+
+These measurements do not establish parity. Retain Rust.

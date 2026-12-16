@@ -292,3 +292,20 @@ the first item ordinal, the byte offset of its member list, the
 count of u32 ordinals and the exclusive end. A zero count signals
 an absent, empty or truncated row. End then equals the input offset.
 Use this same reader for the nonempty groups of xcli_fix_groups.
+
+## shared/fix_controller.lsrk
+
+XcliFixRecords holds two half-open ranges into the original read loan.
+xcli_record_ranges takes the read size and the selector result. An end
+of zero refuses publication. Stop zero means no producer. Otherwise
+argv through stop holds the command, in either order relative to the
+records at first through end.
+
+xcli_decisions_open borrows the output of xcli_fix_groups and returns
+XcliFixDecisions with groups, done and at. Zero at refuses the packet.
+Supply the immutable packet and number of completed decisions to
+xcli_decisions_next. A nonempty XcliFixRow requests one file decision
+using first for the path and items through end for ordered ordinals.
+A zero count leaves the cursor unchanged. A stale completion cannot
+advance the request. On completion of all groups the suffix at at
+belongs to xcli_items_index.

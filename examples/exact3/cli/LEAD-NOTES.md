@@ -233,3 +233,7 @@ length-prefixed revision even when its text is empty.
 Use shared/fix_rows.lsrk to borrow rows and read counts. Keep the
 typed item array live until all returned references expire. The
 result bridge uses xcli_fix_value only for the model's JSON domain.
+
+For fix.rs the controller consumes a selector result and the decision
+packet. Lend the same immutable packet on every step. Keep the last
+cursor for the final item suffix.

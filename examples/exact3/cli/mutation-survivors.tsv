@@ -54,3 +54,4 @@ shared/fix_rows.lsrk	21	>	>=	At the end of the source the remaining length is ze
 shared/fix_rows.lsrk	21	<	<=	With only four bytes left the member list is empty or short. Both cases already return none.
 shared/fix_rows.lsrk	21	4	5	With only four bytes left the member list is empty or short. Both cases already return none.
 fix/projection.lsrk	24	>=	>	base_pull emits value tags 1 through 12 and errors from 16 upward. Tag 13 is unreachable.
+shared/fix_controller.lsrk	18	>=	>	Equal boundaries give a zero length. The same guard rejects a length below two.

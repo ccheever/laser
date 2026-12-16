@@ -28,8 +28,8 @@ check::report_accumulator	storage	cli/src/ops/check.rs	417	published
 fix::model::Row	storage	cli/src/ops/fix/model.rs	364	adopted
 fix::model::Counts	payload	cli/src/ops/fix/model.rs	364	adopted
 build::table_parse_error	payload	cli/build.rs	343	published
-fix::Records	payload	cli/src/ops/fix.rs	227	open
-fix::decide_by_file	map	cli/src/ops/fix.rs	227	open
+fix::Records	payload	cli/src/ops/fix.rs	227	adopted
+fix::decide_by_file	map	cli/src/ops/fix.rs	227	adopted
 module::inspection_receipt	payload	cli/src/ops/module.rs	223	published
 module::manifest_error	payload	cli/src/ops/module.rs	223	published
 fmt::format_completion	payload	cli/src/ops/fmt.rs	168	published

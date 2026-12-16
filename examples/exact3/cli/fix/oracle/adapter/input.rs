@@ -50,12 +50,13 @@ fn parse_records(request: &Request, path: &str, bytes: &[u8]) -> Result<Records,
     if result[0] != 0 {
         return Err(malformed(request, path, result[0], 0, "", &result));
     }
-    let slice = |i: usize| &bytes[result[i] as usize..result[i + 1] as usize];
-    let producer = match result[4] {
+    let fields = k::xcli_fix_selection(bytes.len().try_into().unwrap(), &result).unwrap();
+    assert_ne!(fields.end, 0);
+    let producer = match fields.stop {
         0 => None,
-        _ => Some(decode::arguments(slice(3))),
+        stop => Some(decode::arguments(&bytes[fields.argv as usize..stop as usize])),
     };
-    let selected = slice(1);
+    let selected = &bytes[fields.first as usize..fields.end as usize];
     if let Some(records) = decode::records(selected) {
         return Ok(Records {
             records,
@@ -65,7 +66,7 @@ fn parse_records(request: &Request, path: &str, bytes: &[u8]) -> Result<Records,
     }
     // Rust still handles exact field errors, duplicate keys and alternate
     // serde representations. Normalize only those inputs for scheduling.
-    let values: Vec<Value> = serde_json::from_slice(slice(1)).unwrap();
+    let values: Vec<Value> = serde_json::from_slice(selected).unwrap();
     let mut records = Vec::new();
     for (i, item) in values.into_iter().enumerate() {
         let d = serde_json::from_value(item)
