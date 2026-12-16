@@ -51,7 +51,7 @@ game/2d/tests/particle_measure/mod.rs,132,test,untouched,0,,Shared fixture code.
 game/2d/tests/particle_notifications.rs,126,test,replayed,3,sync.lsrk,All 5 cases through g2_sync_order in mixed integration. See oracle/visits.tsv
 game/2d/tests/particle_order.rs,161,test,replayed,3,particles.lsrk,All 2 cases through g2_particle_update in mixed integration. See oracle/visits.tsv
 game/2d/tests/particle_quad/mod.rs,69,test,untouched,0,,Shared fixture code. No standalone test cases or independent replay claim
-game/2d/tests/particle_readback.rs,593,test,untouched,0,,Some seeded shader cases reach only setup and shader assembly
+game/2d/tests/particle_readback.rs,593,test,replayed,3,particles.lsrk,All 18 cases through g2_particle_shader in mixed integration. See oracle/visits.tsv
 game/2d/tests/particle_regions/mod.rs,129,test,untouched,0,,Shared fixture code. No standalone test cases or independent replay claim
 game/2d/tests/particle_report.rs,293,test,replayed,3,sync.lsrk particle_report.lsrk,All 7 cases through g2_sync_order in mixed integration. See oracle/visits.tsv
 game/2d/tests/particle_restore.rs,419,test,replayed,3,particles.lsrk,All 6 cases through g2_particle_deadline in mixed integration. See oracle/visits.tsv
