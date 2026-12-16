@@ -1,97 +1,84 @@
-# Independent audit response
+# Second independent audit response
 
-The review confirmed control_roles.rs and theme/inherit.rs at rung 3.
-It found no incorrect output. The [coverage ledger](coverage.csv)
-continues to count theme/rows.rs as partial. These checks ran on Linux
-x86-64 at 4806319a41 with compiler 3214567e49a7. The counts
-and digests below refer to that revision. See [REPORT.md](REPORT.md)
-for the subsequent row checker and declared catalog integration.
+The review confirmed control_roles.rs and theme/inherit.rs at rung 3
+and found no differing production answer. The first audit response is
+preserved in commit 0fa380faff. The current [ledger](coverage.csv)
+keeps theme/rows.rs partial.
 
-## F1 · Quadratic span lookup
+## F1 · Control branches
 
-The reviewer timed 20,000 select siblings at 16.8 s for View::pack
-against 62 ms for Rust unreachable. Each new attribute scanned all
-previous spans. [View](oracle/adapter/view.rs) now maps the syntax
-Span to its first index using HashMap. The vector still preserves
-insertion order and the actual first span, including its private
-identity. A full projected view takes expected linear time in its
-syntax size. [The size check](oracle/generated.rs) uses distinct
-locations, requires two attribute spans per sibling plus the role,
-and compares every warning ID, span and message with Rust.
+[The Rust harvest](oracle/controls.rs) now records both sides of each
+decision. The first record for each element compares the diagnostic
+ID, declaration span and full text. The next compares ordered attribute
+identities. Ordinals in this table start at zero.
 
-| Siblings | Rust ms | Pack ms | K and comparison ms |
-|---:|---:|---:|---:|
-| 5,000 | 46.945 | 50.293 | 7.442 |
-| 10,000 | 66.835 | 107.171 | 10.513 |
-| 20,000 | 147.648 | 57.002 | 11.444 |
+| Fault | Paired records | What distinguishes the answers | First generated failure |
+|---|---|---|---:|
+| M01 | 573–576 | A bare none arm keeps one warning. Two string spellings of none suppress it. | 0 |
+| M02 | 577–584 | Simultaneous value and start select a bar. Start alone or with false value selects the spinner on macOS. | 2 |
+| M06 | 585–592 | U+0085, ASCII space and U+00A0 split Cold and Hot. U+200B keeps them together. | 8 |
+| M11 | 597–600 | Swapping distinct AccentColor entries changes the chosen span to the new first entry. | 5 |
+| M15 | 593–596 | Accent-Color leaves the role span in force. Lowercase accent-color selects the local span. | 6 |
+| Sweep line 75 | 601–604 | A title named Hot cannot expand the Hot style. A class can. | 12 |
+| Sweep line 130 | 605–610 | The ternary marker contributes no color. The actual arms determine whether to keep the declaration or use the authored span. | 14 |
 
-Timings are observations on a shared host. The comparison and span
-counts are hard checks. The classless Rows::of path asks K whether to
-fetch styles. A class-bearing call still projects the table each
-time. Amortizing that projection requires the style_hosts owner to
-lend the same table over multiple calls. The full view packs it once.
+[The permanent fault checks](oracle/seeds.py) alter each call path
+independently. Each replay must return false on Pilot and both native
+arms. [The generator](oracle/generated.rs) reserves 16 of every 64
+ordinals for these decisions and keeps the remaining combinations.
+The full differential counts each shape. For a separate generator
+check I exposed the seven altered call paths in one scratch library,
+selected one at a time in its Rust bindings and ran the first 16
+generated samples at seed 71. The original passed. Each mutant
+failed an answer assertion at the ordinal shown above. No mutant
+needed a million-input run or a rebuild of the integrated tests.
 
-## F2 · Four parity survivors
+M03 and M05 have [schema-specific proofs](mutation-survivors.tsv).
+The check verifies the 19-row controls table, the enabled control
+mask for disabled variants (2133), the Field exception at row 13 and
+a SHA-256 over all names, parameters, host cells and explanations.
+This comparison runs during the Rust check. A standalone K build
+still needs no Rust sources.
 
-The fresh Rust harvest supplies both sides of each decision in
-[controls.rs](oracle/controls.rs). Ordinals start at zero. The
-[seed runner](oracle/seeds.py) copies the affected call chain and
-requires each defective replay to fail on all three arms.
+## F2 · Join identity
 
-| Fault | Paired records and observed difference |
-|---|---|
-| A1 | 545 and 547. An explicit text input overrides Hot's range. Without the override the range warning remains. |
-| A4 | 549 and 551. An opaque boolean class leaves a field branch. A named class supplies its rows. Records 561–562 also inject an opaque class after Hot directly into the AST because the parser rejects duplicate attributes. |
-| A5 | 553 and 555. An empty type warns for Field. A file input does not. |
-| A15 | 558 and 560. Lowercase hot contributes no style attributes. Exact Hot contributes both. |
+The prior digest described an earlier integration tree. The new
+[evidence](evidence.json) comes from an immutable archive with the
+current shared syntax, row check and catalog services, plus the new
+font class selector. The check verifies the compiler, join, both
+test programs and Rust records before publication. The parent
+assembly has a separate [joined report](joined.json). The measured
+counts and archive check are in [REPORT.md](REPORT.md).
 
-The generator now includes case changes, opaque classes and positional
-syntax. All 65 deliberate mutations were rejected. A new
-typing sample exposed missing tests for an incomplete call, an unclosed
-scope or unused name, and a type referring to itself. Added refusal
-cases in [typing tests](oracle/typing.lsrk) reject all three. During the first audit follow-up,
-the three edited files rejected 23 of 24 sampled mutations. The remaining
-redundant length guard is explained in [the ledger](mutation-survivors.tsv).
-After importing the new Design and Folding providers, both edited
-production files passed new samples. All 16 changes were refused.
-The other fifteen files keep historical results and pins, including
-the earlier audit run. Only preview and tokens matched that join.
+## F3 · Mutation evidence
 
-## F3 · Stale join evidence
+The four refreshed files use the installed compiler pin in
+[sweep-pins.json](oracle/sweep-pins.json). The [runner](oracle/sweep.sh)
+uses seed 71, 40 faults and two jobs. The fast stage builds a trimmed
+Wasm replay in the mutated copy and compares against committed Rust
+answers. The other stage also requires native and Pilot parity.
+The unmodified copy must pass both stages.
 
-The audit evidence was generated by ./check.sh in a clean
-archive. The runner compares the in-memory join with the source and
-the built rows.lsrk before publication. It checks the replay module
-and Rust records too. The K digest is `8d1cae8d68f163bfc48c0714acf23e91d66d7a0eb7647469501aee618c2733dc`.
-Lean certified 2,867 of 4,792 sites.
-The parent join recorded a separate digest.
-Its scratch installer at 4575bf41ce also stages the assets document module.
-All seven linked base files match snapshot 007 by bytes.
-No design_rows copy was listed in STALE-BASE.tsv.
+[Recorded mode](oracle/samples.py) requires all four current input
+digests. It verifies source, compiler pin, scripts, selected Rust
+records, replay program, full join, group vendor files and shared
+records. It verifies the TSV bytes, sites and equivalence reasons.
+The other 14 files retain their eight-fault results under their own
+pins in a separate archive. A failed match cannot move a current
+entry into the archive.
 
-## F4 · Positional switch
+## Partial work and limits
 
-Rust supplies expression kind and word ranges. [K](control_roles.lsrk)
-checks the exact bare identifier, input tag and checkbox type.
-Records 563 through 572 cover the exact spelling, mixed case, a
-string, a later positional argument and a non-input tag. The private
-position test rejects reversed and out-of-bounds ranges.
+The adapter now sends all attribute names and syntax kinds to
+[cl_rows_font_class](retention.lsrk). K handles the first exact
+class match, the absence and refusal cases, and dispatch to a single
+or paired lookup. The generated differential observes the original
+class provider's requests and checks the selected ordinal. The
+conditional class constructor, live scan, type and shape roots,
+Forma checker and profiles, quiet binding, style and font services
+and file observations remain with their Rust owners.
 
-## Additional checks and remaining work
-
-The check detected skipped calls, exact recorded replies replayed
-without K and post-call errors for all 42 adapter entries. For the equivalent replays
-the Rust witness succeeds and the missing completion fails the gate.
-Private projections use the actual boundary replies recorded during
-the successful Rust witness. Fourteen successful answers were also
-changed to refusals with completion still visible.
-
-The 65,536-binding test initially returned 4294967295 instead of 131075.
-Removing VM slot allocation from type lookup fixes that limit. The
-checked lexical walk now resolves names directly. Ternaries call the
-unchanged K algebra implementation. The supplemental Rust comparison
-checks all 441 pairs of 21 closed types. The generated Rust comparison
-also covers 2,048 previews and checks the fold and ordered survivors.
-The scan lifetime, root names and shapes, quiet design context
-and provider callbacks remain with
-Rust as detailed in [NOTES.md](NOTES.md). macOS was unavailable.
+The review also identified a potential u32 overflow for an enormous
+view. That remains an open [projection limit](BLOCKERS.md#very-large-view-projections).
+No multi-gigabyte view was allocated. The reviewer's earlier quadratic
+span lookup and positional switch findings remain covered.
