@@ -145,8 +145,8 @@ def main():
             snapshots[str(f)]=latest.name
         print('Base snapshot',snapshots,flush=True)
         evidence['base']=snapshots
-    source="\n".join(Path(p).read_text() for p in Path("order").read_text().splitlines())
-    source=re.sub(r"^from .*$","",source,flags=re.M)
+    import graph
+    source=graph.standalone()
     (work/'packages.lsrk').write_text(source)
     evidence["compiler_pin"]=os.environ["K_PIN"]
     evidence["compiler_sha256"]=hashlib.sha256(Path(laser).read_bytes()).hexdigest()
@@ -217,6 +217,8 @@ def main():
     tests.append(Path("oracle/live_bounds.lsrk").read_text())
     names.append("private")
     tests.append(Path("oracle/requested_bounds.lsrk").read_text())
+    names.append("private")
+    tests.append(Path("oracle/job_bounds.lsrk").read_text())
     names.append("private")
     evidence["vectors"]={n:names.count(n) for n in sorted(set(names)) if n!="private"}
     import samples

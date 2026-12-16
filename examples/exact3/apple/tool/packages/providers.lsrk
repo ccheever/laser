@@ -1,14 +1,11 @@
 // Storage belongs to the package job. The host retains only the published
 // bytes between calls. Each offset names a field with its own u32 length.
 // Paths are OS bytes. The schema owner's slug check precedes mode 0.
-pub record AtPackagesProvider:
-	id: u32
-	module: u32
-	directory: u32
-	bindings: u32
-	sources: u32
+from "../shared/native_provider.lsrk" import AtNativeProvider, at_native_provider_add, at_native_provider_find
+from "../shared/package_target.lsrk" import at_package_target, at_package_target_path
+from "types.lsrk" import AtSpan
 
-fn at_packages_read_providers(s: Slice[u8], start: u32, edit rows: Arena[AtPackagesProvider]) -> bool:
+fn at_packages_read_providers(s: Slice[u8], start: u32, edit paths: Arena[u32], edit rows: Arena[AtNativeProvider]) -> bool:
 	facets fuel
 	var p=start
 	while p<s.len:
@@ -22,17 +19,21 @@ fn at_packages_read_providers(s: Slice[u8], start: u32, edit rows: Arena[AtPacka
 		if sources==0: return false
 		let end=ms_end(s:, p: sources)
 		if end==0: return false
+		let first=paths.len
 		var q=sources+4
 		while q<end:
+			if not paths.push(q): return false
 			q=ms_end(s:, p: q)
 			if q==0 or q>end: return false
-		if not rows.push(AtPackagesProvider(id: p, module:, directory:, bindings:, sources:)): return false
+		let range=AtSpan(start: first, length: paths.len-first)
+		let row=AtNativeProvider(package: p, bindings:, module:, directory:, sources: range)
+		if not at_native_provider_add(edit rows:, row:, count: paths.len): return false
 		p=end
 	return true
 
 // A claim is made before loading the next schema. Keep the first owner's
 // id on collision. Insertion order is also the order of Swift compilation.
-fn at_packages_claim(s, stem: Slice[u8], rows: Arena[AtPackagesProvider], edit dst: Slice[u8], edit n: u64) -> bool:
+fn at_packages_claim(s, stem: Slice[u8], rows: Arena[AtNativeProvider], edit dst: Slice[u8], edit n: u64) -> bool:
 	facets fuel
 	for i in 0..<rows.len:
 		let m=rows[i].module
@@ -42,7 +43,7 @@ fn at_packages_claim(s, stem: Slice[u8], rows: Arena[AtPackagesProvider], edit d
 		let _=at_packages_append(edit dst:, edit n:, v: b"\x01Swift target Local")
 		let _=at_packages_append(edit dst:, edit n:, v: stem)
 		let _=at_packages_append(edit dst:, edit n:, v: b" belongs to both ")
-		let _=at_packages_field(s:, p: rows[i].id, edit dst:, edit n:)
+		let _=at_packages_field(s:, p: rows[i].package, edit dst:, edit n:)
 		let _=at_packages_append(edit dst:, edit n:, v: b" and ")
 		return at_packages_field(s:, p: 0, edit dst:, edit n:)
 	let _=at_packages_append(edit dst:, edit n:, v: b"\x00Local")
@@ -63,7 +64,17 @@ fn at_packages_pack_provider(s: Slice[u8], edit dst: Slice[u8], edit n: u64) -> 
 	let dir=s.tail(folder+4).take(s.read_u32_le(folder))
 	let host=s.tail(target+4).take(s.read_u32_le(target))
 	let _=at_packages_append(edit dst:, edit n:, v: s.take(folder))
-	let _=at_packages_target(dir:, prefix: b"", name: host, suffix: b"", edit dst:, edit n:)
+	let mac=base_compare(a: host, b: b"macos")==0
+	if not mac and base_compare(a: host, b: b"ios")!=0: return false
+	let choice=at_package_target(mac:)
+	let need=at_package_target_path(target: choice, folder: dir, edit dst: dst.take_mut(0))
+	if need>=0: return false
+	let offset_dir=n
+	n+=4
+	if n+as_u64(-need)<=as_u64(dst.len):
+		if at_package_target_path(target: choice, folder: dir, edit dst: dst.tail_mut(as_u32(n)))!= -need: return false
+		if not at_packages_close_field(pos: as_u32(offset_dir), n: as_u32(n+as_u64(-need)), edit dst:): return false
+	n+=as_u64(-need)
 	let _=at_packages_append(edit dst:, edit n:, v: s.tail(bindings).take(start-bindings))
 	let offset=n
 	n+=4
@@ -80,7 +91,7 @@ fn at_packages_pack_provider(s: Slice[u8], edit dst: Slice[u8], edit n: u64) -> 
 	if n>as_u64(dst.len): return true
 	return at_packages_close_field(pos: as_u32(offset), n: as_u32(n), edit dst:)
 
-fn at_packages_jobs(mode: u8, s: Slice[u8], rows: Arena[AtPackagesProvider], edit dst: Slice[u8], edit n: u64) -> bool:
+fn at_packages_jobs(mode: u8, s: Slice[u8], paths: Arena[u32], rows: Arena[AtNativeProvider], edit dst: Slice[u8], edit n: u64) -> bool:
 	facets fuel
 	let dir=s.tail(4).take(s.read_u32_le(0))
 	for i in 0..<rows.len:
@@ -100,10 +111,12 @@ fn at_packages_jobs(mode: u8, s: Slice[u8], rows: Arena[AtPackagesProvider], edi
 		if n<=as_u64(dst.len):
 			let _=at_packages_close_field(pos: as_u32(start), n: as_u32(n), edit dst:)
 		let _=at_packages_arg(a: b"-l", b: name, edit dst:, edit n:)
-		let _=at_packages_append(edit dst:, edit n:, v: s.tail(row.bindings).take(row.sources-row.bindings))
+		let _=at_packages_append(edit dst:, edit n:, v: s.tail(row.bindings).take(ms_end(s:, p: row.bindings)-row.bindings))
 		let files=n
 		n+=4
-		let _=at_packages_field(s:, p: row.sources, edit dst:, edit n:)
+		for j in 0..<row.sources.length:
+			let pos=paths.at(row.sources.start+j)
+			let _=at_packages_append(edit dst:, edit n:, v: s.tail(pos).take(ms_end(s:, p: pos)-pos))
 		let _=at_packages_target(dir:, prefix: b"", name:, suffix: b"Bindings.swift", edit dst:, edit n:)
 		if n<=as_u64(dst.len):
 			let _=at_packages_close_field(pos: as_u32(files), n: as_u32(n), edit dst:)
@@ -124,8 +137,9 @@ pub fn at_packages_providers(mode: u8, s: Slice[u8], edit dst: Slice[u8]) -> i64
 		return as_i64(n)
 	let pos=ms_end(s:, p: 0)
 	if pos==0: return AT_PACKAGES_INVALID
-	var rows: Arena[AtPackagesProvider]=arena_new(0)
-	if not at_packages_read_providers(s:, start: pos, edit rows:): return AT_PACKAGES_INVALID
+	var paths: Arena[u32]=arena_new(0)
+	var rows: Arena[AtNativeProvider]=arena_new(0)
+	if not at_packages_read_providers(s:, start: pos, edit paths:, edit rows:): return AT_PACKAGES_INVALID
 	if mode==0:
 		if pos<=10 or not s.eq_at(4,b"local/"): return AT_PACKAGES_INVALID
 		var stem: Arena[u8]=arena_new(0)
@@ -138,7 +152,7 @@ pub fn at_packages_providers(mode: u8, s: Slice[u8], edit dst: Slice[u8]) -> i64
 		if size>as_u64(dst.len): return -as_i64(size)
 		let _=at_packages_claim(s:, stem: name, rows:, edit dst:, edit n:)
 		return as_i64(n)
-	let _=at_packages_jobs(mode:, s:, rows:, edit dst: dst.take_mut(0), edit n: size)
+	let _=at_packages_jobs(mode:, s:, paths:, rows:, edit dst: dst.take_mut(0), edit n: size)
 	if size>as_u64(dst.len): return -as_i64(size)
-	let _=at_packages_jobs(mode:, s:, rows:, edit dst:, edit n:)
+	let _=at_packages_jobs(mode:, s:, paths:, rows:, edit dst:, edit n:)
 	return as_i64(n)

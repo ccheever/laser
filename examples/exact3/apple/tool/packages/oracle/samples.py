@@ -3,6 +3,12 @@ from pathlib import Path
 import csv,hashlib,json,os
 
 kinds={
+    "package_job":"job",
+    "providers":"providers",
+    "registry":"registry",
+    "staging":"stage",
+    "compiler_job":"reuse",
+    "sdk_store":"sdk_store",
     "requested":"requested",
     "reuse":"driver flags host sdk_directory",
     "directory":"walk directory",
@@ -19,6 +25,8 @@ def fast(source,tests,names,work,laser,run):
     subset=[t for t,k in zip(tests,names) if k in selected]
     assert subset
     for name in {
+        "providers":["provider_bounds"],"package_job":["job_bounds"],
+        "staging":["image_bounds"],"sdk_store":["sdk_bounds"],"compiler_job":["command_bounds"],
         "requested":["requested_bounds"],
         "directory":["loans","live_bounds"],"interfaces":["loans","live_bounds"],
         "schema":["loans","live_bounds"],"sdk":["loans","live_bounds","sdk_bounds"],
@@ -32,7 +40,7 @@ def fast(source,tests,names,work,laser,run):
 
 def hashes():
     files=[Path(p) for p in Path('order').read_text().splitlines()]
-    files+=list(map(Path,['order','check.sh','oracle/sweep.sh','oracle/wasm.js']))
+    files+=list(map(Path,['../types.lsrk','../oracle/projections.py','oracle/graph.py','order','check.sh','oracle/sweep.sh','oracle/wasm.js']))
     files+=[Path('oracle',n+'.py') for n in ('check','samples','interfaces','directory','decisions','reference')]
     files+=list(Path('oracle').glob('*.lsrk'))
     files+=[Path('oracle',n+'.tsv') for n in ('vectors','images','stage','driver','paths','ownership')]
@@ -41,8 +49,14 @@ def hashes():
 def record():
     out=Path('oracle/audit-samples')
     rows={}
+    latest=Path('oracle/seam-samples')
+    previous=json.loads((out/'previous.json').read_text())
     for name in kinds:
-        file=out/(name+'.tsv')
+        file=latest/(name+'.tsv')
+        if name in previous['files'] and name not in ('provider','directory'):
+            file=out/(name+'.tsv')
+            assert previous['inputs'][name+'.lsrk']==hashlib.sha256(Path(name+'.lsrk').read_bytes()).hexdigest()
+            assert previous['files'][name]['sample_sha256']==hashlib.sha256(file.read_bytes()).hexdigest()
         with file.open() as f:
             sample=list(csv.DictReader(f,delimiter='\t'))
         assert 0<len(sample)<=40 and all(r['file']==name+'.lsrk' for r in sample)
@@ -56,7 +70,7 @@ def verify():
     assert prior==record(),'Sweep inputs or results changed. Run oracle/sweep.sh on the affected files.'
     old=json.loads(Path('oracle/steer-mutations.json').read_text())
     for p in Path('order').read_text().splitlines():
-        if p.startswith('vendor/') or Path(p).stem in kinds: continue
+        if p.startswith(('vendor/','../')) or Path(p).stem in kinds: continue
         assert hashlib.sha256(Path(p).read_bytes()).hexdigest()==old[p]['sha256'],p
     return prior['files']
 

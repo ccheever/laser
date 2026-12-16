@@ -27,6 +27,7 @@ fn sdk_path(mode:u8,parent:&Path)->PathBuf{
     PathBuf::from(std::ffi::OsString::from_vec(swiftpm(mode,parent.as_os_str().as_encoded_bytes())))
 }
 impl Graph{
+    pub(super) fn bytes(&self)->&[u8]{&self.0}
     fn insert(&mut self,kind:u8,path:&Path)->Result<(),String>{
         let path=path.as_os_str().as_encoded_bytes();
         let mut input=u32::try_from(path.len()).unwrap().to_le_bytes().to_vec();

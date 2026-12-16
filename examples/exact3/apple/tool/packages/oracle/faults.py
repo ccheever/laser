@@ -1,5 +1,9 @@
 """Mutate one production site, then rerun the affected committed cases."""
 faults = [
+    ("plan_columns","if i==2: slot=as_u64(names.len)","if i==1: slot=as_u64(names.len)","job"),
+    ("subscription","if not at_package_subscription(schema:", "if at_package_subscription(schema:", "job"),
+    ("callbacks","rows: callbacks, set: true", "rows: purposes, set: true","job"),
+    ("app_flags",'spans[build.sdk_name].length), b"macosx")==0','spans[build.sdk_name].length), b"macosx")!=0',"job"),
     ("fragment","nativeViewType","nativeViewTypo","fragment"),
     ("pump","modules and js","modules or js","pump"),
     ("routes","if mode>=2 and split==4","if mode>=3 and split==4","route_source"),

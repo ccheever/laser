@@ -12,6 +12,7 @@ fn observe(source:&Path,tag:&str,mac:bool) {
     let p=if mac {super::local::macos(&plan,app)}
           else {super::select(&plan,app,false,false)}.unwrap();
     let mut data=Vec::new();
+    writeln!(data,"{:?}",[super::local::has_calls(&plan),super::local::has_views(&plan)]).unwrap();
     writeln!(data,"{:?}",[p.selected(),p.local_views(),p.can_reuse_host(),p.calls,p.views]).unwrap();
     writeln!(data,"{:?} {:?}",p.purposes,p.url_schemes()).unwrap();
     for item in &p.legacy {writeln!(data,"{:?}",item.strip_prefix(app.canonicalize().unwrap()).unwrap()).unwrap();}

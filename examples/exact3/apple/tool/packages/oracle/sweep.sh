@@ -3,6 +3,7 @@ set -eu
 cd "$(dirname "$0")/.."
 export TMPDIR="$CARGO_TARGET_DIR/packages-mutations"
 mkdir -p "$TMPDIR"
+export AT_PACKAGE_ROOT="$(cd .. && pwd)"
 limit=${LIMIT:-5}
 jobs=${SWEEP_JOBS:-1}
 ((limit > 0 && limit <= 40 && jobs > 0 && jobs <= 2))

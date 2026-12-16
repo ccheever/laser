@@ -229,7 +229,8 @@ def install():
         ('            for provider in &self.providers {','            args.extend(libs)','jobs')]:
         start=projected.index(first)
         projected=projected[:start]+(adapter/(file+'.rs')).read_text()+projected[projected.index(last,start):]
-    f.write_text(projected)
+    import loans
+    f.write_text(loans.install(projected))
 
     f=src/'sdk.rs'
     txt=f.read_text()

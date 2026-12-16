@@ -138,6 +138,7 @@ fn main(){
         if stress{assert_call(index,"native",mode,&s,&v,ffi::at_packages_native);}
         else{emit("native",mode,&s,&v);}
         native+=1;
+        package_job::compare(index,k,stress);
         requested::compare(index,k,stress);
         sdk_jobs::compare(index,k,stress);
         if stress {
@@ -157,6 +158,7 @@ fn main(){
     if stress{println!("discovery {discovery}");}
     if stress{println!("native {native}");}
     if stress{println!("stage {stage}");}
+    if stress{println!("package_jobs {}",providers*4);}
     if stress{println!("requested {providers}");}
     if stress{println!("providers {providers}");}
 }

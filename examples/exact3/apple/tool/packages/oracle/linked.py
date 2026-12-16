@@ -14,7 +14,13 @@ def graph(work):
     try:
         os.chdir(root)
         import combined
-        return combined.graph(['symbols','packages'])
+        from graph import projection
+        original=combined.declarations
+        try:
+            combined.declarations=lambda p,t:projection(p,t,original)
+            return combined.graph(['symbols','packages'])
+        finally:
+            combined.declarations=original
     finally:
         os.chdir(cwd)
         sys.path.pop(0)

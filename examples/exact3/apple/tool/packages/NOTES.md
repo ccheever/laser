@@ -1,5 +1,21 @@
 ## For the lead
 
+### Shared package loans, 2026-12-15
+
+The plan projection supplies the package column of the module and view
+tables. K now owns initial flags, target admission, provider and operation
+rows, subscription checks, application flags and the final ordered maps.
+The eight-column owner is released before the discovery byte table.
+Rust retains output bytes between calls and materializes its public types.
+
+For local.rs we still need a resolver joining live extension IDs and
+reachable node and binding literals to grants, provider loading, apple_access
+and release receipt production. The schema loan finds declarations but
+does not validate viewCommand JSON metadata. The adapter still dispatches
+builds and supplies these products. Keep local.rs partial.
+
+### Earlier join notes
+
 No shared declaration change requested. The 267-source combined
 build included controls, diagnostics, symbols, selection, seeds and
 packages. The joined release archive had 9,581 approvals and 5,761
