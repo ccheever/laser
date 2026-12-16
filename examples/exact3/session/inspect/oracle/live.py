@@ -7,7 +7,7 @@ import subprocess
 import tempfile
 
 
-def exercise(exe,tree,scratch):
+def exercise(exe,tree,scratch,perturbed=False):
     src=(tree/"session/tests/interfaces_cli.rs").read_text()
     fixture=src.split("fn shared_lookup_app(app: &Path) {",1)[1].split("\n}",1)[0]
     rows=[]
@@ -15,15 +15,20 @@ def exercise(exe,tree,scratch):
         for filename,raw,quoted in re.findall(r'app.join\("([^"]+)"\),\s*(?:r#"(.*?)"#|("(?:[^"\\]|\\.)*"))',fixture,re.S):
             Path(tmp,filename).write_text(raw or json.loads(quoted))
         assert len(list(Path(tmp).iterdir()))==3
-        def ask(*args,accept=True):
+        def ask(*args,accept=True,contains=None):
             p=subprocess.run([exe,*args,"--json"],cwd=tmp,capture_output=True,text=True)
             if not p.stdout: raise RuntimeError((args,p.stderr))
             data=json.loads(p.stdout)
             assert (data["verdict"]=="pass")==accept,(args,data)
+            if contains: assert contains in p.stdout,(args,data)
             rows.append([list(args),data["verdict"]])
             return data["result"]
         try:
             ask("open","/")
+            ask("inspect",accept=False,contains="inspection negative control" if perturbed else "no node is selected")
+            if perturbed:
+                ask("lookup","badge.contract:5",accept=False,contains="is no source place")
+                return rows
             lookup=ask("lookup","badge.contract:5")
             assert [n["test_id"] for n in lookup["nodes"]]==["a","b"]
             assert len(set(n["use_id"] for n in lookup["nodes"]))==2
