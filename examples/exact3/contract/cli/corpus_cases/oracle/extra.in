@@ -1,0 +1,21 @@
+from "text.lsrk" import base_find
+from "bake_eval.lsrk" import CliBakeResource, cli_bake_resource_empty, cli_bake_resource_at, cli_bake_resource_put
+
+fn cli_corpus_build(rendered: Slice[u8], json: bool, a, b, c: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if json and not base_accept(s: rendered): return false
+	let first=base_find(s: rendered,needle: a,start: 0)
+	if first<0: return false
+	let second=base_find(s: rendered,needle: b,start: as_u32(first)+a.len)
+	if second<0: return false
+	return base_find(s: rendered,needle: c,start: as_u32(second)+b.len)>=0
+
+fn cli_corpus_baked(one, two: u32) -> bool:
+	facets no_gc, fuel
+	var resources: Arena[CliBakeResource]=arena_new(0)
+	for i in 0..<2:
+		var row=cli_bake_resource_empty()
+		row.value=one
+		if i==1: row.value=two
+		if not cli_bake_resource_put(edit resources:,index: i,row:): return false
+	return cli_bake_resource_at(resources:,index: 0).value==one and cli_bake_resource_at(resources:,index: 1).value==two

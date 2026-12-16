@@ -1,0 +1,24 @@
+from "records.lsrk" import PlanCodecView, PlanHeader, PlanText, PlanTable, PlanBytes, PlanCodeError, PlanError
+from "plan.lsrk" import plan_open, plan_save
+
+fn cli_verify_plan(data, entry: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	let text=PlanText(offset: 0,len: 0,lent: true)
+	let block=PlanBytes(offset: 0,len: 0)
+	var view=PlanCodecView(header: PlanHeader(kernel_schema_digest: 0,compiler_identity: 0,app_id: text,router: 0,locale: 0,format: 0,snapshot_entry: text,surface: text,snapshot_refresh: 0),code: block,bytes: block)
+	var tables: Arena[PlanTable]=arena_new(0)
+	var cells: Arena[u64]=arena_new(0)
+	var spans: Arena[PlanText]=arena_new(0)
+	var owned: Arena[u8]=arena_new(0)
+	var scratch: FixedArray[u32,4096]=fixed_new()
+	var dst: Arena[u8]=arena_new(0)
+	var mode: u32=0
+	if entry.len!=0: mode=2
+	if plan_open(data:,mode:,entry:,edit view:,edit spans:,edit tables:,edit cells:,edit scratch: scratch.as_mut_slice()).tag!=0: return false
+	let bytes=view.bytes
+	let code=view.code
+	if not plan_save(header: view.header,tables:,cells:,spans:,owned:,data:,bytes: data.tail(bytes.offset).take(bytes.len),code: data.tail(code.offset).take(code.len),edit dst:): return false
+	if data.len!=dst.len: return false
+	for i in 0..<data.len:
+		if dst.at(i)!=data[i]: return false
+	return true

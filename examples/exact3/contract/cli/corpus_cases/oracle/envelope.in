@@ -1,0 +1,52 @@
+fn cli_roundtrip_collection(frame: Slice[u8], edit normalized, edit ordinary: Slice[u8], edit scratch: Slice[u32], edit map: Slice[u64]) -> bool:
+	facets no_gc, fuel
+	if frame.len<12: return false
+	let account=frame.read_u64_le(4)==PLAN_ACCOUNT_ORIGIN_DIGEST
+	var partition=plan_account_keep_sealed()
+	var origin=PlanBytes(offset: 0,len: frame.len)
+	if account:
+		if plan_account_parts(data: frame,edit partition:,edit origin:).tag!=0: return false
+	let source=frame.tail(origin.offset).take(origin.len)
+	var d=plan_collection_empty()
+	var sites: Arena[PlanWriteSite]=arena_new(0)
+	var texts: Arena[PlanText]=arena_new(0)
+	var parts: Arena[PlanServedPart]=arena_new(0)
+	var work: Arena[u64]=arena_new(0)
+	var tables: Arena[PlanTable]=arena_new(0)
+	var cells: Arena[u64]=arena_new(0)
+	var spans: Arena[PlanText]=arena_new(0)
+	var view=plan_codec_view()
+	var opened=plan_collection_opened(d:, source:)
+	var visits: u32=0
+	var instructions: u32=0
+	let e=plan_collection_plan_decode_extended(source:, admission: 0, charged: true, edit normalized:, edit scratch:, edit map:, edit opened:, edit view:, edit spans:, edit tables:, edit cells:, edit sites:, edit work:, edit parts:, edit texts:, edit visits:, edit instructions:)
+	if e.tag!=0: return false
+	d=plan_collection_plan_declaration(opened)
+	let data=normalized.take(source.read_u32_le(16+source.read_u32_le(12)))
+	let code=data.tail(view.code.offset).take(view.code.len)
+	let bytes=data.tail(view.bytes.offset).take(view.bytes.len)
+	let loan=plan_collection_plan_plan(view)
+	var rebuilt=plan_collection_opened(d: plan_collection_empty(), source: b"")
+	var written: Arena[u8]=arena_new(0)
+	let check=plan_collection_plan_from_plan(header: loan.header, tables:, cells:, data:, spans:, text: data, bytes:, code:, source:, d:, sites:, edit work:, parts:, texts:, edit body: ordinary, edit scratch:, edit map:, edit dst: written, edit opened: rebuilt)
+	if check.tag!=0 or written.len!=source.len: return false
+	for i in 0..<written.len:
+		if written.at(i)!=source[i]: return false
+	if account:
+		if plan_account_partition_validate(partition:,d:,tables:,cells:,data:,spans:).tag!=0: return false
+		var settings: Arena[u8]=arena_new(0)
+		var outer: Arena[u8]=arena_new(0)
+		if not plan_env_write_account(edit dst: settings,item: partition): return false
+		if not plan_account_frame_write(digest: PLAN_ACCOUNT_ORIGIN_DIGEST,settings: settings.as_slice(),inner: written,edit dst: outer): return false
+		if outer.len!=frame.len: return false
+		for i in 0..<outer.len:
+			if outer.at(i)!=frame[i]: return false
+	return true
+
+fn cli_verify_collection(source: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var normalized: FixedArray[u8,6144]=fixed_new()
+	var ordinary: FixedArray[u8,6144]=fixed_new()
+	var scratch: FixedArray[u32,4096]=fixed_new()
+	var map: FixedArray[u64,2048]=fixed_new()
+	return cli_roundtrip_collection(frame: source,edit normalized: normalized.as_mut_slice(),edit ordinary: ordinary.as_mut_slice(),edit scratch: scratch.as_mut_slice(),edit map: map.as_mut_slice())

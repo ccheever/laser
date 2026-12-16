@@ -1,0 +1,73 @@
+from "shared.lsrk" import CliCompileError
+from "compile_call.lsrk" import CliCompileCall, cli_compile_begin, cli_compile_resume
+from "diagnostics.lsrk" import CliDiagnosticBatch, cli_diagnostics, cli_diagnostic, cli_diagnostic_push, cli_diagnostic_find
+from "edits.lsrk" import CsRepairRange, cs_repair_insert
+from "text.lsrk" import base_compare
+from "json.lsrk" import base_accept
+
+// IDs are offsets in this call's loan. The parser and lowerer are
+// scripted producers here. The lexer and plan codec run separately.
+fn cli_corpus_result(kind, operation, index, length: u32, ids: Slice[u8], errors: u32) -> bool:
+	facets no_gc, fuel
+	let none: u32=4294967295
+	var rows: Arena[CliCompileError]=arena_new(0)
+	let batch=cli_diagnostics(rows:,limit: errors)
+	var start: u32=0
+	if ids.len>0:
+		for i in 0..<ids.len:
+			if ids[i]==44 or i+1==ids.len:
+				let row=cli_diagnostic(phase: operation,id: start,message: index,span: i,file: none,related: 0)
+				if not cli_diagnostic_push(edit rows:,batch:,row:): return false
+				if cli_diagnostic_find(rows:,batch:,id: start,span: i)!=rows.len-1: return false
+				start=i+1
+	if rows.len!=errors: return false
+	if kind==none: return true
+	var turn=cli_compile_begin(kind:,path: index,source: index,mapped: false)
+	if turn.stage==10:
+		if not cli_compile_resume(edit turn:,stage: 10,value: index,map: none,errors: 0): return false
+	var stage: u32=11
+	if kind==0:
+		for i in 12..<19:
+			if not cli_compile_resume(edit turn:,stage: i,value: index,map: none,errors: 0): return false
+		stage=19
+	if turn.stage!=stage or turn.source!=index: return false
+	if not cli_compile_resume(edit turn:,stage:,value: index,map: none,errors: rows.len): return false
+	if length==0: return turn.stage==1 and turn.errors==errors and turn.plan==none
+	return turn.stage==0 and turn.plan==index and turn.errors==0
+
+fn cli_corpus_repair(src: Slice[u8], lo, hi: u32, replacement, expected: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var rows: Arena[CsRepairRange]=arena_new(0)
+	if lo>hi or hi>src.len: return false
+	let item=CsRepairRange(lo: lo,hi: hi,start: 0,end: replacement.len)
+	if not cs_repair_insert(edit rows:,item:): return false
+	let r=rows.at(0)
+	let part=replacement.tail(r.start).take(r.end-r.start)
+	if expected.len!=r.lo+part.len+(src.len-r.hi): return false
+	return expected.eq_at(0,src.take(r.lo)) and expected.eq_at(r.lo,part) and expected.eq_at(r.lo+part.len,src.tail(r.hi))
+
+fn cli_corpus_suffix(path, suffix: Slice[u8]) -> bool:
+	return path.len>=suffix.len and path.eq_at(path.len-suffix.len,suffix)
+
+// Replay the captured app_text walk before a production native port
+// is available. Preserve read_dir order and skip whole directories.
+fn cli_corpus_append(path, data: Slice[u8], edit dst: Arena[u8]) -> bool:
+	facets no_gc, fuel
+	var start: u32=0
+	for i in 0..<path.len:
+		if path[i]==47:
+			let name=path.tail(start).take(i-start)
+			if name.eq_at(0,b".") or base_compare(a: name,b: b"dist")==0 or base_compare(a: name,b: b"target")==0 or base_compare(a: name,b: b"node_modules")==0: return true
+			start=i+1
+	let file=path.tail(start)
+	if cli_corpus_suffix(path: file,suffix: b".contract") or cli_corpus_suffix(path: file,suffix: b".ts") or cli_corpus_suffix(path: file,suffix: b".rs") or cli_corpus_suffix(path: file,suffix: b".js") or cli_corpus_suffix(path: file,suffix: b".mjs"):
+		for i in 0..<data.len:
+			if not dst.push(data[i]): return false
+		if not dst.push(10): return false
+	return true
+
+fn cli_corpus_static(name, resolved, data, error: Slice[u8]) -> bool:
+	if not cli_corpus_suffix(path: resolved,suffix: b".json"):
+		return base_compare(a: error,b: b"data-unsupported-format")==0
+	if not cli_corpus_suffix(path: name,suffix: b".json"): return false
+	return not base_accept(s: data) and base_compare(a: error,b: b"data-invalid-json")==0
