@@ -328,8 +328,25 @@ buffers on failure, and a timed-out worker drops its own handle.
 | is_valid_semver_label | release_is_valid_semver_label | K borrows the supplied label. |
 | staged_file, sync_after_replace | release_stage | K orders writes, permissions, sync and cleanup. Host owns the named temporary file primitive. |
 
-The scaffold has 3,906 oracle lines and 1,434 adapter lines
+The scaffold has 3,931 oracle lines and 1,428 adapter lines
 by the lead's `oracle/lines.py` convention. Neither counts toward coverage.
 The baseline workload is a batch of release label validations, with
 alternating Rust and K order. Report paired elapsed times, result counts
 and process peak resident memory. No performance gate applies.
+
+## Running the checks
+
+Export LASER, LASER_LEAN_CHECK, K_PIN, LASER_CACHE_DIR, EXACT3_PIN,
+CARGO_TARGET_DIR and RUST_TREE. Use the pinned Rust toolchain and
+a short XTC_SESSION_TMP directory for Darwin session sockets.
+Run `./check.sh` for native differential, Lean, three-arm replay,
+Wasm, seeded edits and the joined Unix Cargo audit. A failed dependent
+returns nonzero even after a clean differential. Inspect evidence.json
+for separate results. The combined audit uses the lead's adapter and
+the current storage and archive groups in a scratch copy of the
+pinned tree.
+
+Use `./check.sh build` without a Rust tree, `./check.sh native` for a
+fresh comparison with Rust, `./check.sh replay` for committed vectors,
+`./oracle/sweep.sh deadline record read` for the edited source samples
+and `./check.sh bench` for the label workload.

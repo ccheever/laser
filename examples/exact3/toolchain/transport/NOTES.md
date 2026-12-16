@@ -1,0 +1,35 @@
+# Transport integration
+
+The group order is unchanged. The isolated check stages the unchanged
+part index, file lease and Unix path siblings from shared/. The joined
+graph already stages them for archive and publish. Use one copy in the
+joined build. No shared record declaration changed.
+
+The commit parser keeps its 70-word ABI for existing consumers.
+With 82 words it also returns the count and sorted table offsets.
+The archive callback borrows the backing bytes until it has returned.
+The public commit string remains independent because the Rust field
+can be modified by the caller. Direct serde construction retains its
+separate unchecked semantics.
+
+The worker ABI now uses the five PLAN.md arguments. Do not feed the old
+five-word private job to the public function. The shared lease names a
+receiver slot for one job. It is distinct from the OS handle cloned
+into the thread, which Rust drops when the worker finishes. A deadline
+does not cancel a kernel operation already in progress.
+
+## For the lead
+
+Keep the existing shared types. When staging the transport-only graph
+in oracle/source.py, copy shared/parts/xtc_parts.lsrk, shared/lease.lsrk
+and shared/paths/paths.lsrk next to xtc.lsrk. The group check already
+does this. The aggregate graph has all three. Refresh the three rows
+for transport/deadline.lsrk, transport/read.lsrk and transport/record.lsrk
+in oracle/sweep-pins.tsv from transport/oracle/sweep-pins.tsv.
+The top-level survivor explanation for transport/head.lsrk still applies.
+
+The group runs the joined Cargo audit as its final check. A failed
+dependent keeps the group below rung 3. Inspect the individual entries
+under rungs in evidence.json for the successful differential and the
+failing test output. The lead's existing exact-static-web attempt and
+stock CLI control remain in the parent research notes.
