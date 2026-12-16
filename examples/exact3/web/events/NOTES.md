@@ -58,6 +58,15 @@ publish the walk as a standalone import with its plan cursor and
 index helper. The events order lists base JSON explicitly to avoid
 the unrelated markdown/json.lsrk basename in active's vendor closure.
 
+The 42 groups in GROUPS.tsv plus shared assemble into one
+unit. Both ready and all used the same 690 sources and verified on
+native64 and wasm32 with 43,672 approved sites and 19,068 residual
+checks. The 41-group control excluding events failed on native64,
+beginning with web_chunks_analyse. The old images import now resolves
+locally in all three assemblies. The lead assembler's checks for
+smaller subsets still fail, so oracle/join_check.py exits 1.
+See join.json and import-control.json.
+
 Census repeated ancestry feeds focus row selection in oracle/census.lsrk.
 The expression site check consumes the command decision from events.
 The next shared contract needed for handler_body is the result of
