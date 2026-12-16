@@ -49,7 +49,7 @@ impl Gen {
 }
 fn main() {
     let mut g = Gen(497053);
-    let mut yes = [0; 8];
+    let mut yes = [0; 14];
     let n = 1_000_000;
     let mut b = vec![];
     let mut dst = vec![0; 128];
@@ -169,6 +169,8 @@ fn main() {
         }
     }
     expressions(n, &mut yes[4..]);
+    declarations(n, &mut yes[8..]);
+    admissions(n, &mut yes[13..]);
     println!("{n} {yes:?}");
 }
 
@@ -213,15 +215,210 @@ fn expressions(n: usize, totals: &mut [usize]) {
         assert_eq!(rc as u32 as u64, q::decision(&s), "decision {i}: {s}");
         for (index, mode) in [0, 1, 2, 6].into_iter().enumerate() {
             let rc = k::ks_calc_parse(s.as_bytes(), mode, mode != 0, true, &mut raw).unwrap();
-            let expected = if mode == 0 { q::parsed(&s).map(|n| q::wire(&n)) }
-                           else { q::mode(&s, mode) };
-            assert_eq!(rc >> 32 != 0, expected.is_some(), "mode {mode}, case {i}: {s}");
+            let expected = if mode == 0 {
+                q::parsed(&s).map(|n| q::wire(&n))
+            } else {
+                q::mode(&s, mode)
+            };
+            assert_eq!(
+                rc >> 32 != 0,
+                expected.is_some(),
+                "mode {mode}, case {i}: {s}"
+            );
             if let Some(expected) = expected {
-                let count = k::ks_calc_simplify(&raw[..2 * (rc >> 32) as usize], &mut work, &mut tree).unwrap();
-                let size = k::ks_calc_write(&tree[..2 * count as usize], &mut work, &mut bytes).unwrap();
-                assert_eq!(expected, &bytes[..size as usize], "canonical {mode}, case {i}: {s}");
+                let count =
+                    k::ks_calc_simplify(&raw[..2 * (rc >> 32) as usize], &mut work, &mut tree)
+                        .unwrap();
+                let size =
+                    k::ks_calc_write(&tree[..2 * count as usize], &mut work, &mut bytes).unwrap();
+                assert_eq!(
+                    expected,
+                    &bytes[..size as usize],
+                    "canonical {mode}, case {i}: {s}"
+                );
                 totals[index] += 1;
             }
         }
+    }
+}
+
+// Compare both bindings of an owner expression, including its canonical
+// CSS. The wire excludes temporary keyboard and local-region terms.
+fn owner(s: &str, bind: bool) -> Option<String> {
+    let b = s.as_bytes();
+    if !k::ks_calc_owner(b, k::ks_calc_top(b).unwrap() != 0).unwrap() {
+        return None;
+    }
+    let mode = k::ks_calc_owner_mode(bind).unwrap();
+    let mut raw = [0; 512];
+    let rc = k::ks_calc_parse(b, mode, true, true, &mut raw).unwrap();
+    assert_ne!(rc, u32::MAX as u64, "owner capacity {s}");
+    if rc >> 32 == 0 {
+        return None;
+    }
+    let mut tree = [0; 512];
+    let mut work = [0; 2048];
+    let n = k::ks_calc_simplify(&raw[..2 * (rc >> 32) as usize], &mut work, &mut tree).unwrap();
+    let mut dst = [0; 2048];
+    let size = k::ks_comparison_css(&tree[..2 * n as usize], &mut work, &mut dst).unwrap();
+    Some(String::from_utf8(dst[..size as usize].to_vec()).unwrap())
+}
+
+fn declarations(n: usize, totals: &mut [usize]) {
+    let mut g = Gen(0xadc91);
+    let mut dst = vec![0; 8192];
+    let mut frames = vec![0; 512];
+    for i in 0..n {
+        let v = g.roll(10001);
+        let edge = g.one(&["top", "right", "bottom", "left"]);
+        let name = match i % 5 {
+            0 => "--exact-keyboard-inset-bottom".to_owned(),
+            1 => format!("--exact-readable-content-inset-{edge}"),
+            2 => format!("--exact-safe-area-inset-{edge}"),
+            3 => format!("--exact-layout-margins-corners-inset-{edge}"),
+            _ => format!("--bad-{v}"),
+        };
+        let fallback = g.one(&["", ",", ", 0", ", 1px", ", 2%", ",auto", ", -3px"]);
+        let s = format!("calc({v}px + var({name}{fallback}))");
+        for (index, bind) in [true, false].into_iter().enumerate() {
+            let actual = owner(&s, bind);
+            assert_eq!(actual, q::owner_css(&s, bind), "owner {i} {bind} {s:?}");
+            totals[index] += usize::from(actual.is_some());
+        }
+        let name = g.one(&[
+            "safe-area-inset-left",
+            "titlebar-area-y",
+            "viewport-segment-width 1 0",
+            "viewport-segment-left +0 1",
+            "not-defined",
+            "viewport-segment-top 18 2",
+        ]);
+        let part = g.one(&[
+            "a",
+            "",
+            "auto",
+            "env(safe-area-inset-top, 1px)",
+            "3rem",
+            "10%",
+            "1",
+            "/*a*/ b",
+            "var(--x)",
+            "url(2em)",
+            "url(bad name)",
+            "!",
+            ";",
+            "2px",
+            "'a b'",
+            "{x;y}",
+            "[a b]",
+            "\r\n\x0c",
+        ]);
+        let arg = match i % 8 {
+            0 => format!("env({name})"),
+            1 => format!("env({name}, {part})0px"),
+            2 => format!("calc({v}px +env({name},{part}))"),
+            3 => format!("env({name}, env(titlebar-area-x,{part}))"),
+            4 => format!("env({name}, {part}) !"),
+            5 => format!("env({name},{part})/**/x"),
+            6 => format!("calc({v}px + {part})"),
+            _ => format!("env({name}, {part})"),
+        };
+        let b = arg.as_bytes();
+        let fallback = match k::ks_calc_fallback(b, true).unwrap() {
+            0 => Some(false),
+            64 => Some(true),
+            _ => None,
+        };
+        assert_eq!(fallback, q::substitution(&arg).0, "fallback {i}: {arg:?}");
+        totals[2] += usize::from(fallback == Some(true));
+        let rc = k::ks_calc_substitute(b, true, &[1, 1, 0, 0], &mut frames, &mut dst).unwrap();
+        assert!(rc >> 32 <= 1, "substitute capacity {i}: {arg:?}");
+        let actual =
+            (rc >> 32 == 1).then(|| std::str::from_utf8(&dst[..rc as u32 as usize]).unwrap());
+        assert_eq!(
+            actual,
+            q::substituted(&arg).as_deref(),
+            "substitution {i}: {arg:?}"
+        );
+        totals[3] += usize::from(actual.is_some());
+        let key = g.one(&[
+            "auto", "aUtO", "aut\\6f", "a\\75 to", "auto;", "auto x", "auto()", "\0", "",
+        ]);
+        let pad = g.one(&["/**/", " ", "\r\n", "", "\x0c", "\x01"]);
+        let kw = format!("{pad}{key}{pad}");
+        let yes = k::ks_calc_keyword(kw.as_bytes(), b"auto").unwrap();
+        assert_eq!(yes, q::auto(&kw), "keyword {i}: {kw:?}");
+        totals[4] += usize::from(yes);
+    }
+}
+
+fn admissions(n: usize, totals: &mut [usize]) {
+    let mut g = Gen(0x4841);
+    let mut tree = [0; 512];
+    let mut levels = [0; 256];
+    let mut work = [0; 2048];
+    let mut css = [0; 8192];
+    let mut raw = [0; 512];
+    let mut dst = [0; 512];
+    for i in 0..n {
+        let x = g.roll(8192);
+        let mut b = match i % 8 {
+            0 => vec![(i / 8) as u8],
+            1 => vec![9, 1, 0, 0, 0, 128 + (i % 128) as u8],
+            2 => {
+                let mut b = vec![9];
+                b.extend((g.0 as u32).to_le_bytes());
+                b
+            }
+            3 => q::fallback(&format!("env(titlebar-area-x, {x}px)")),
+            4 => q::fallback(g.one(&["", "auto", "12px", "calc(2rem)", "\0", "\r\n", "bad"])),
+            _ => q::wire(&q::parsed(&format!("min({x}px, {}%)", g.roll(101))).unwrap()),
+        };
+        if i % 7 == 0 {
+            b.truncate(g.roll(b.len() + 1));
+        }
+        let mut details = [0; 2];
+        let h = k::ks_calc_entry(&b, &mut details).unwrap();
+        let mut r = [h >> 32, h as u32 as u64, 0, 0];
+        match h >> 32 {
+            0 => {
+                let t = k::ks_calc_read(&b, &mut tree).unwrap();
+                r[1] = t as u32 as u64;
+                if t >> 32 != 0 {
+                    let words = &tree[..2 * (t >> 32) as usize];
+                    let rc = k::ks_calc_checked(
+                        words,
+                        true,
+                        &mut levels,
+                        &mut work,
+                        &mut css,
+                        &mut raw,
+                        &mut dst,
+                    )
+                    .unwrap();
+                    assert_ne!(rc, 2, "entry capacity {i} {b:?}");
+                    r[0] = u64::from(
+                        rc == 1 && k::ks_calc_dimension(words, &mut details).unwrap() == 9,
+                    );
+                }
+            }
+            1 => {
+                let text = &b[5..r[1] as usize];
+                let mut key = b.clone();
+                key.extend([0, 0]);
+                r[0] = u64::from(
+                    k::ks_calc_fallback(text, true).unwrap() == 64
+                        && k::ks_calc_text_accept(text, &key, 0).unwrap(),
+                );
+            }
+            2 => {
+                r[2] = details[0] as u64;
+                r[3] = details[1] as u64;
+            }
+            3 => r[2] = details[0] as u64,
+            _ => {}
+        }
+        assert_eq!(r, q::entry(&b), "entry {i} {b:?}");
+        totals[0] += usize::from(r[0] == 1);
     }
 }

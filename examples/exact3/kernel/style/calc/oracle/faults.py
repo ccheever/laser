@@ -5,7 +5,7 @@ from pathlib import Path
 
 here = Path(__file__).resolve().parent
 sys.path.insert(0, str(here.parents[1]/"oracle"))
-import check as c
+import check as c, test_report
 
 calc = runpy.run_path(str(here/"run.py"))
 body, fixture = calc["code"](), calc["tests"]()
@@ -14,6 +14,8 @@ work.mkdir(parents=True, exist_ok=True)
 jobs = int(os.environ.get("KS_FAULT_JOBS", "1"))
 assert jobs in (1, 2)
 stage = c.stage
+compiler=hashlib.sha256(Path(c.laser).read_bytes()).digest()
+stage["resumed"]=[]
 stage["source"] = hashlib.sha256((body+fixture).encode()).hexdigest()
 original = work/"control.lsrk"
 original.write_text(body+fixture)
@@ -29,9 +31,24 @@ def check(row):
     assert body.count(src)==1 and src!=dest, name
     path = work/(name+".lsrk")
     path.write_text(body.replace(src, dest)+fixture)
+    # Optional incremental runs may resume exact completed negatives.
+    # Require the same compiler, sources, replay, path and complete report.
+    fingerprint = hashlib.sha256(path.read_bytes()+compiler).hexdigest()
+    receipt = work/(name+".json")
     try:
+        if os.getenv("KS_RESUME_FAULTS")=="1" and receipt.exists():
+            old=json.loads(receipt.read_text())
+            if old["sha256"]==fingerprint:
+                data=old["report"]
+                test_report.complete(data,[path],True)
+                assert data["arms"]==c.arms
+                stage["resumed"].append(name)
+                stage["commands"].append(old["command"])
+                return name,data["failed"]
         data = json.loads(c.run(c.laser, "test", path, "--json", rejected=True))
         assert not data["ok"] and data["failed"]>0 and data["arms"]==c.arms
+        command=next(cmd for cmd in stage["commands"] if "/"+path.name+" --json" in cmd)
+        receipt.write_text(json.dumps(dict(sha256=fingerprint,report=data,command=command)))
         return name, data["failed"]
     except Exception as error:
         (work/(name+".log")).write_text(str(error))
