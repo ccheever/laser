@@ -1,0 +1,18 @@
+rust_path,rust_lines,kind,status,rung,k_paths,notes
+engine/core-products/build.rs,93,build,untouched,0,,There are no public library items. The library is a crate description. Tests consume build artifacts directly.
+engine/core-products/examples/adapter_block_option.rs,16,example,untouched,0,,There are no public library items. The library is a crate description. Tests consume build artifacts directly.
+engine/core-products/examples/adapter_bound_scroll.rs,16,example,untouched,0,,There are no public library items. The library is a crate description. Tests consume build artifacts directly.
+engine/core-products/examples/adapter_colour.rs,15,example,untouched,0,,There are no public library items. The library is a crate description. Tests consume build artifacts directly.
+engine/core-products/examples/adapter_hello.rs,15,example,untouched,0,,There are no public library items. The library is a crate description. Tests consume build artifacts directly.
+engine/core-products/examples/adapter_list.rs,15,example,untouched,0,,There are no public library items. The library is a crate description. Tests consume build artifacts directly.
+engine/core-products/examples/adapter_named.rs,15,example,untouched,0,,There are no public library items. The library is a crate description. Tests consume build artifacts directly.
+engine/core-products/examples/adapter_opacity.rs,16,example,untouched,0,,There are no public library items. The library is a crate description. Tests consume build artifacts directly.
+engine/core-products/examples/adapter_route.rs,15,example,untouched,0,,There are no public library items. The library is a crate description. Tests consume build artifacts directly.
+engine/core-products/examples/bare_hello.rs,22,example,untouched,0,,There are no public library items. The library is a crate description. Tests consume build artifacts directly.
+engine/core-products/examples/product/mod.rs,73,example,untouched,0,,There are no public library items. The library is a crate description. Tests consume build artifacts directly.
+engine/core-products/examples/seed_adapter_hello_data.rs,15,example,untouched,0,,There are no public library items. The library is a crate description. Tests consume build artifacts directly.
+engine/core-products/examples/seed_adapter_hello_list.rs,19,example,untouched,0,,There are no public library items. The library is a crate description. Tests consume build artifacts directly.
+engine/core-products/examples/seed_adapter_hello_styles.rs,32,example,untouched,0,,There are no public library items. The library is a crate description. Tests consume build artifacts directly.
+engine/core-products/src/lib.rs,1,src,untouched,0,,There are no public library items. The library is a crate description. Tests consume build artifacts directly.
+engine/core-products/tests/selection.rs,1393,test,untouched,0,,There are no public library items. The library is a crate description. Tests consume build artifacts directly.
+engine/core-products/tests/support/selection_cases.rs,469,test,untouched,0,,There are no public library items. The library is a crate description. Tests consume build artifacts directly.
