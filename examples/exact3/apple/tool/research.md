@@ -505,7 +505,8 @@ The 376-source rerun used the package writer’s current verification entry poin
 ## Rechecking unchanged interface reports
 
 The 391-source targets run spent about 139 seconds on the native stage of
-48 interface suites. The suites run independently with an explicit list
+45 interface suites and three vector probes. About 127 seconds went to
+the interface suites. The suites run independently with an explicit list
 of input files. I separated that list from the driver so a newly added
 suite does not change how an earlier one is tested. An optional earlier
 targets directory supplies reports only for unchanged native suites.
@@ -520,3 +521,10 @@ The nine native report and reuse tests pass, including changed sources,
 changed pin, changed SDK, tampering, missing arms, wrong file, mismatched
 counts and an unsuccessful prior join. Run them from `oracle/` with
 `python3 -B -m unittest native_reuse_tests native_report_tests`.
+
+The 392-source run provided the first complete baseline. The following
+393-source check revalidated 46 unchanged reports and ran openstore
+fresh. All 115 Wasm interface cases ran again. The three vector probes
+are outside the reuse path, even though their logs share a parent with
+the interface suites. They originally inflated my estimate of the
+reusable suite count by three.
