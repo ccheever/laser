@@ -853,8 +853,9 @@ checks; kernel-helpers and observe are other crates' directories. They
 are not in GROUPS.tsv, and neither the combined check nor the aggregate
 reads them. `./check.sh build` passes from an archived copy of the
 merged tree in 49 s: wasm32 -O3, 520,828 bytes, Lean 7,237 of 10,466
-sites approved. A full combined check of aec770d832 is running in
-scratch/cycle.Z2TtyqO6.
+sites approved. The full combined check of aec770d832 passed. All 13
+group checks exited 0 (scratch/cycle.Z2TtyqO6, b531a7bc70). schema's
+build.rs now counts as complete at rung 3.
 
 ### semantics
 
