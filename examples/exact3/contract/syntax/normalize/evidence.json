@@ -28,8 +28,9 @@
       "./driver",
       "node oracle/wasm.js",
       "laser test <replay> --pilot-fuel 500000000 --native-timeout-ms 3600000 --json",
-      "bash oracle/mutate.sh (kmutate per file, seed 41)",
-      "python3 -B oracle/boundaries.py",
+      "bash oracle/mutate.sh (verify or run kmutate --fast --max 40 --jobs 2 --seed 41 per file)",
+      "python3 -B oracle/guards.py (verify or retest surviving changes)",
+      "python3 -B oracle/progress.py",
       "./driver generate",
       "python3 -B oracle/reached.py"
     ],
@@ -40,248 +41,67 @@
     "generated": {
       "seed": 1153499118,
       "inputs": 1000000,
-      "errors": 411317,
+      "errors": 413448,
       "mismatches": 0
     },
     "normalization_calls": 9974,
     "distinct_projected_inputs": 3927,
-    "added": 197,
-    "vectors": 4124,
-    "changed": 341,
-    "errors": 72,
+    "added": 215,
+    "vectors": 4142,
+    "changed": 359,
+    "errors": 90,
     "mismatches": 0,
-    "wasm": 4124,
-    "vector_sha256": "d0ad34d5a2bcc8907810b5b3bc88299a1039f6c12ee18b4b125601e8097ed006",
-    "batches": 21,
-    "passed_per_arm": 4125,
+    "wasm": 4142,
+    "vector_sha256": "9ea9dde59a997650bc11ff8bbaad948781da9071d1d40b5c3217389afa1fd271",
+    "batches": 22,
+    "guard_tests": 15,
+    "passed_per_arm": 4158,
     "arms": [
       "native-o3",
       "native-asan-ubsan",
       "pilot"
     ],
     "additional_fault_first_mismatch": {
-      "grid maximum": 76,
-      "grid zero sentinel": null,
-      "grid minimum": 73,
-      "cached inheritance depth": 97,
       "active inheritance depth": 98,
-      "motion shape": 140,
       "bind action": 12,
+      "cached inheritance depth": 97,
+      "columns line": 4127,
+      "fragment fill": 85,
       "gate reuse": 147,
-      "fragment fill": 85
+      "grid maximum": 76,
+      "grid minimum": 73,
+      "grid zero sentinel": null,
+      "last empty": 4137,
+      "motion shape": 140,
+      "reach line": 4125
     },
-    "seeded": 28,
-    "refused": 27,
-    "equivalent_survivors": 1,
-    "mutations": [
-      {
-        "file": "store.lsrk",
-        "line": "19",
-        "was": "x==0",
-        "became": "true",
-        "result": "refused"
-      },
-      {
-        "file": "store.lsrk",
-        "line": "36",
-        "was": "==",
-        "became": "!=",
-        "result": "refused"
-      },
-      {
-        "file": "root.lsrk",
-        "line": "9",
-        "was": "cs_norm_eq(a:, x: cs_norm_get(a:, x: c, i: 0), y: name)",
-        "became": "true",
-        "result": "refused"
-      },
-      {
-        "file": "root.lsrk",
-        "line": "9",
-        "was": "cs_norm_eq(a:, x: cs_norm_get(a:, x: c, i: 0), y: name)",
-        "became": "false",
-        "result": "refused"
-      },
-      {
-        "file": "objects.lsrk",
-        "line": "57",
-        "was": "<",
-        "became": "<=",
-        "result": "refused"
-      },
-      {
-        "file": "objects.lsrk",
-        "line": "212",
-        "was": "!=",
-        "became": "==",
-        "result": "refused"
-      },
-      {
-        "file": "document.lsrk",
-        "line": "66",
-        "was": "and",
-        "became": "or",
-        "result": "refused"
-      },
-      {
-        "file": "document.lsrk",
-        "line": "75",
-        "was": "child==0",
-        "became": "false",
-        "result": "refused"
-      },
-      {
-        "file": "outcome.lsrk",
-        "line": "48",
-        "was": "r==0",
-        "became": "false",
-        "result": "refused"
-      },
-      {
-        "file": "outcome.lsrk",
-        "line": "93",
-        "was": "or",
-        "became": "and",
-        "result": "refused"
-      },
-      {
-        "file": "normalize.lsrk",
-        "line": "15",
-        "was": "!=",
-        "became": "==",
-        "result": "refused"
-      },
-      {
-        "file": "normalize.lsrk",
-        "line": "30",
-        "was": "cs_norm_failed(a:)",
-        "became": "false",
-        "result": "refused"
-      },
-      {
-        "file": "entry.lsrk",
-        "line": "16",
-        "was": "result==CS_NONE or a[0]==0",
-        "became": "false",
-        "result": "refused"
-      },
-      {
-        "file": "entry.lsrk",
-        "line": "30",
-        "was": "diagnostic!=CS_NONE",
-        "became": "true",
-        "result": "refused"
-      },
-      {
-        "file": "vocab.lsrk",
-        "line": "44",
-        "was": "vocab!=0",
-        "became": "true",
-        "result": "refused"
-      },
-      {
-        "file": "vocab.lsrk",
-        "line": "62",
-        "was": "true",
-        "became": "false",
-        "result": "refused"
-      },
-      {
-        "file": "inheritance.lsrk",
-        "line": "6",
-        "was": "==",
-        "became": "!=",
-        "result": "refused"
-      },
-      {
-        "file": "inheritance.lsrk",
-        "line": "64",
-        "was": "cs_norm_len(a:, x: cs_norm_get(a:, x: base, i: 2))!=0",
-        "became": "false",
-        "result": "refused"
-      },
-      {
-        "file": "component.lsrk",
-        "line": "10",
-        "was": "pair!=0",
-        "became": "true",
-        "result": "refused"
-      },
-      {
-        "file": "component.lsrk",
-        "line": "90",
-        "was": "cs_norm_find(a:, xs: states, name:, reverse: false)==0",
-        "became": "true",
-        "result": "refused"
-      },
-      {
-        "file": "splits.lsrk",
-        "line": "5",
-        "was": "and",
-        "became": "or",
-        "result": "refused"
-      },
-      {
-        "file": "splits.lsrk",
-        "line": "71",
-        "was": "routes==0 or cs_norm_len(a:, x: root_view)!=1",
-        "became": "false",
-        "result": "refused"
-      },
-      {
-        "file": "style.lsrk",
-        "line": "48",
-        "was": "t!=7 and t!=10",
-        "became": "false",
-        "result": "refused"
-      },
-      {
-        "file": "style.lsrk",
-        "line": "73",
-        "was": "cs_norm_mentions(edit a:, expr: cs_norm_get(a:, x: attr, i: 1), target: key)",
-        "became": "false",
-        "result": "refused"
-      },
-      {
-        "file": "view.lsrk",
-        "line": "96",
-        "was": "op==3",
-        "became": "true",
-        "result": "refused"
-      },
-      {
-        "file": "view.lsrk",
-        "line": "96",
-        "was": "op==3",
-        "became": "false",
-        "result": "refused"
-      },
-      {
-        "file": "sections.lsrk",
-        "line": "39",
-        "was": "cs_norm_tag(a:, x: value)==0",
-        "became": "true",
-        "result": "SURVIVED"
-      },
-      {
-        "file": "sections.lsrk",
-        "line": "125",
-        "was": "cs_norm_len(a:, x: cs_norm_get(a:, x: groups, i:))!=0",
-        "became": "false",
-        "result": "refused"
-      }
-    ]
+    "seeded": 529,
+    "refused": 519,
+    "initial_refusals": 440,
+    "guard_refusals": 79,
+    "equivalent_survivors": 10,
+    "sweep_sha256": "3d04c0e71566eb306d987c2601847afabc031da54e5104fc321f5f929382b54c",
+    "guards_sha256": "22d75d84cc7fcae4a757bbc6a4ef3dad7025dc44423ceeb8f8d7cfa48e93793c",
+    "progress_sha256": "e86449cff3a6321466987e07f4c9496fe5299c73291ec442c2d088a5c1a47065",
+    "cached_files": 14,
+    "retests_sha256": "af7152510fdeedd7110522658485d1b7657bcd523d462c957100a032afa53171",
+    "loan_boundary_test": true
   },
   "rung3": {
     "commands": [
       "cargo test --offline --locked -p contract-syntax -p contract-validate",
-      "cargo test --offline --locked -p contract-syntax --test norm_probe (also with NORM_SKIP=1)"
+      "cargo test --offline --locked -p contract-syntax --test norm_probe (also with NORM_SKIP=1)",
+      "python3 -B oracle/adapter/control.py"
     ],
     "unmodified": {
       "contract-syntax": 167,
       "contract-validate": 1
     },
-    "additional_adapter_replays": 4124,
-    "bypass_refused": true
+    "additional_adapter_replays": 4142,
+    "bypass_refused": true,
+    "challenge_entry": "normalize_merged",
+    "changed_k_answer_observed": true,
+    "rust_only_refused": true,
+    "discarded_k_answer_refused": true
   }
 }

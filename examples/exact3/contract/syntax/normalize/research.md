@@ -284,3 +284,14 @@ point comparison, fragment copy semantics and list lowering. Some
 check internal allocation and sharing invariants that ordinary
 answer comparisons cannot observe. A future storage redesign should
 review those assertions together with the affected K helpers.
+
+The follow-up used a clean git archive of the base and syntax trees
+at b0172debb1 with empty Cargo and Laser build caches. Every one of
+its 1,322 file hashes was unchanged after the check. Lean approved
+3,244 of 4,543 joined sites and 1,720 of 1,974 focused sites. The
+instrumented replay reached all 100 functions and 28 diagnostic
+sites. Each of the 22 batches completed across all three arms, with
+4,158 tests per arm. Native, Wasm and the adapter matched all 4,142
+fixed trees. The million generated trees included 413,448 diagnostics
+and no mismatches. The separate K-only build and paired measurement
+used archive 395b6ed791 with the same production sources and adapter.

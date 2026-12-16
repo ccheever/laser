@@ -88,3 +88,15 @@ regenerates and compares the committed Rust answers.
 The [coverage ledger](coverage.csv) retains three complete rows at
 rung 3. No other group or review rung is claimed. Integration still
 uses the group's local K implementation of the inline route pass.
+
+## Verification
+
+A fresh archive at b0172debb1 passed ./check.sh on Linux x86-64 with
+compiler 3214567e. The [evidence](evidence.json) records 4,142 native
+and Wasm comparisons, 4,158 tests per Laser arm and a million generated
+comparisons with zero differences. The unmodified suites passed 167
+syntax tests and one contract-validate test. The changed K answer was
+observed. All three adapter counterexamples failed as intended.
+
+The separate K-only build had RUST_TREE unset. All four shared base
+files matched snapshot 007. The run did not exercise macOS.
