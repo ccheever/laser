@@ -13,7 +13,8 @@
   "rerun": "bash check.sh",
   "coverage": {
     "complete@3": 5,
-    "partial@3": 3,
+    "partial@2": 1,
+    "partial@3": 2,
     "untouched@0": 1,
     "replayed@3": 9
   },
@@ -29,24 +30,24 @@
       ],
       "lean_sites": {
         "suite_native64": {
-          "approved": 724,
-          "total": 1164,
-          "residual": 440
+          "approved": 754,
+          "total": 1195,
+          "residual": 441
         },
         "suite_wasm32": {
-          "approved": 724,
-          "total": 1164,
-          "residual": 440
+          "approved": 754,
+          "total": 1195,
+          "residual": 441
         },
         "api": {
-          "approved": 183,
-          "total": 402,
-          "residual": 219
+          "approved": 187,
+          "total": 407,
+          "residual": 220
         },
         "comparison": {
-          "approved": 250,
-          "total": 549,
-          "residual": 299
+          "approved": 254,
+          "total": 554,
+          "residual": 300
         }
       }
     },
@@ -63,9 +64,10 @@
         "cmp oracle/embedded.lsrk embedded.lsrk",
         "laser build stack.lsrk --lean --target=wasm32 --release --wasm-export laser_gh_stack -o stack.wasm",
         "node oracle/stack.mjs",
-        "node oracle/run.mjs 178",
+        "node oracle/run.mjs 184",
         "./diff",
-        "python3 -u oracle/mutate.py"
+        "python3 oracle/proofs.py verify",
+        "python3 -u oracle/proofs.py seeds"
       ],
       "rust_cases": 125,
       "fixture_calls": 13358,
@@ -75,10 +77,10 @@
       "sha256": "236e4e4f96251202aaf0da9d0e701a57b2748e9a394c6820b02b73a37cdd3256",
       "three_arm": {
         "replay_groups": 48,
-        "direct": 41,
+        "direct": 44,
         "base_shared": 0
       },
-      "wasm_passed": 89,
+      "wasm_passed": 92,
       "default_stack_queue_passed": 1,
       "native_differential": [
         "310 interval fixtures",
@@ -92,8 +94,11 @@
       "generated_iterations": 1000000,
       "valid_restores": 548812,
       "invalid_utf8_checks": 966606,
-      "mutations_refused": 63,
+      "mutation_inputs_sha256": "3cb80489679d3537941d505d67e494c90bc86ed5a1f23ce79acb6ee973c4bd47",
+      "mutations_refused": 65,
       "mutations": [
+        "refused finite_edge 0x7f800000)!=0x7f800000",
+        "refused nul_origin if text[i]==1:",
         "refused write_plan write: gh_changed(r:, fields: key)",
         "refused audio_limits const GH_MAX_AUDIO_SAMPLE_RATE: u32=192000",
         "refused audio_limits const GH_MIN_AUDIO_SAMPLE_RATE: u32=8000",
@@ -177,15 +182,20 @@
       ],
       "library": "libapi.a from rung 1",
       "profiles_identical": true,
-      "additional_probes_passed_per_build": 11,
+      "additional_probes_passed_per_build": 16,
       "additional_probes": [
         "empty_origin",
+        "finite_edge",
         "infinite_inset",
         "near_plane_is_visible",
+        "nul_origin",
         "old_envelope_refuses_focus",
         "only_loss_can_use_last_slot",
         "public_conversions",
         "retry_after_callback_unwind",
+        "spanning_anchor_table",
+        "spanning_buffers",
+        "spanning_origin",
         "stopped_run_keeps_release",
         "tier_edge",
         "two_pixel_floor",
@@ -212,7 +222,49 @@
         "PAUSE_OS_AUDIO=8",
         "PAUSE_WORLD=1"
       ],
-      "skipped_calls_refused": 36,
+      "integration_inputs_sha256": "11afac5d03b543a606fc9793006f50da0c3650fda396a55f73bf4fa0ee9fd60f",
+      "runtime_entries": 37,
+      "substitutions_refused": 37,
+      "substitutions": [
+        "refused substitution gh_admit",
+        "refused substitution gh_admit_released",
+        "refused substitution gh_batch",
+        "refused substitution gh_begin",
+        "refused substitution gh_factor",
+        "refused substitution gh_failed_counts",
+        "refused substitution gh_finish_run",
+        "refused substitution gh_finish_tick",
+        "refused substitution gh_free_slot",
+        "refused substitution gh_from_factor",
+        "refused substitution gh_from_thermal",
+        "refused substitution gh_get",
+        "refused substitution gh_haptic",
+        "refused substitution gh_is_empty",
+        "refused substitution gh_negotiate_capabilities",
+        "refused substitution gh_occupancy",
+        "refused substitution gh_open_result",
+        "refused substitution gh_origin",
+        "refused substitution gh_origin_part",
+        "refused substitution gh_peek",
+        "refused substitution gh_pixels",
+        "refused substitution gh_place",
+        "refused substitution gh_pressure_max_hz",
+        "refused substitution gh_project_all",
+        "refused substitution gh_project_world_anchor",
+        "refused substitution gh_record",
+        "refused substitution gh_refusal",
+        "refused substitution gh_release_device",
+        "refused substitution gh_restore",
+        "refused substitution gh_rgba_readback",
+        "refused substitution gh_scale_view_facts",
+        "refused substitution gh_snapshot",
+        "refused substitution gh_stage",
+        "refused substitution gh_whole",
+        "refused substitution gh_write",
+        "refused substitution gh_write_plan",
+        "refused substitution gh_write_str"
+      ],
+      "skipped_calls_refused": 37,
       "skipped_calls": [
         "refused skip gh_admit",
         "refused skip gh_admit_released",
@@ -232,6 +284,7 @@
         "refused skip gh_occupancy",
         "refused skip gh_open_result",
         "refused skip gh_origin",
+        "refused skip gh_origin_part",
         "refused skip gh_peek",
         "refused skip gh_pixels",
         "refused skip gh_place",
