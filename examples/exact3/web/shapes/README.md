@@ -48,8 +48,8 @@ owns accepted definitions, selectors and window deltas.
 
 | Rust item | K counterpart and current split |
 |---|---|
-| shapes::Site, level, Shapes, select, site, selected | web_shapes_candidate, web_shapes_property, web_shapes_leaf and web_shapes_effects check the plan projections. web_shapes_read groups siblings and builds the sorted site table in a borrowed arena. web_shapes_plan uses the shared view for child chains and handler arity. Rust resolves binding and slot identities and walks list ancestry |
-| Shapes::action, row, text | web_shapes_action, web_shapes_row and web_shapes_text write templates. web_shapes_intern assigns names from the lookup result. The published BTreeMap and outer text wrapper remain Rust |
+| shapes::Site, level, Shapes, select, site, selected | web_shapes_candidate, web_shapes_property, web_shapes_leaf and web_shapes_effects check the plan projections. web_shapes_read groups siblings and builds the sorted site table in a borrowed arena. web_shapes_plan uses the shared view for child chains and handler arity. web_shapes_in_list walks node and arm ancestry and resolves nested router frames. Rust resolves binding and slot identities |
+| Shapes::action, row, text | web_shapes_action, web_shapes_row and web_shapes_text write templates. web_shapes_index owns key search, ID assignment and publication. Rust holds opaque state bytes and the outer text wrapper |
 | Shapes::data, runtime | web_shapes_runtime writes runtime and data vectors. web_shapes_record and web_shapes_groups write the JSON. Rust retains the guarded HTML sink and stores the result bytes |
 | ViewFunctions, constant, declare, declare_named | web_shapes_constant, web_shapes_declare and web_shapes_named write names, mirrored route constants and declarations. The host applies the requested appends |
 | ViewFunctions::callback, compute, read, read_with | web_shapes_reader writes parameters, lexical locals and reader bodies. Rust supplies expression bytes and publishes the declaration |
@@ -173,6 +173,15 @@ distinct from the uninstrumented stock controls.
 | 65 | Previous bytes and a name fragment to the escaped suffix with inline script protection |
 | 66–70 | Plan candidates, JSON literals, records, groups and property signatures |
 | 72 | Wide name lists, forwarded or direct curry expressions and ordered callback requests |
+| 73 | An opaque ordered index, mode and key to an interned name, new state or published functions |
+| 74 | Shared node, arm and region links, type ranges, decoded operands and names to the list exclusion decision |
+
+`./check.sh index` builds both release targets and compares 4,096
+transitions with the original Rust functions. `./check.sh index-bench`
+adds the 128-call comparison. The full check compares a million
+transitions. The plan accessors in oracle/ancestry.rs are synthetic.
+They expose the same rows to the original in_list function and to the
+adapter. Only the linked cases use full application plans.
 
 In 10 the bits above the release flag in word 22 extend word 14. In 23
 the bits above the flat flag in word 7 extend word 8. Both are declaration

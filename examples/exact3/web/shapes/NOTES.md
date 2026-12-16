@@ -38,7 +38,11 @@ shapes join still lacks those plan projections and full expression scopes.
   bytecode::is_literal and expr::expr (including refusal), binding_graph,
   regions::eligible/included, bindings::runtime_id, resource::slots and
   leaf_updates::indices. The shared view lacks node surface flags, census
-  selections, the router and type/field/variant rows used by in_list.
+  selections, the router and type/field rows used by in_list. Until those
+  rows are shared, oracle/adapter/ancestry.rs appends the router slot
+  and type, each type's field range and element, the field type and
+  field name bytes. K reads them in ancestry.lsrk. A shared declaration
+  should also expose the instruction tag and both halves of operand 0.
   The remaining action check needs derive and slot owners for each
   instruction visited by active::walk. A handler count or text literal
   query alone cannot recover those facts.

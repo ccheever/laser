@@ -102,11 +102,15 @@ The shared plan adapter now supplies the flat tables. K indexes child
 chains, checks visible regions, finds Press handlers, excludes dialog
 rows and compares arities. K parses literal expression bytes and writes
 the signature, record and group JSON. Rust still provides expression
-outputs, binding and slot IDs, the list ancestry walk, ownership facts,
-the body interning map and storage for published bytes. The original
+outputs, binding and slot IDs, ownership facts and storage for
+published bytes. K now walks list ancestry and owns the sorted
+action/body index. Rust keeps its opaque byte string between calls.
+The input state and key still have to fit one u32 byte slice. The original
 script guard remains required by sanitize_tests.rs. See
 oracle/failures/first-lint.txt. Mixed regions include 160–165, 194–213,
-232–272, 290–292, 306–318, 350–359, 417–423 and 460–524.
+232–272, 290–292, 306–318, 350–354 and 417–423. These ranges
+cover 95 of the 634 lines. The plan adapter also lends the column and
+router metadata needed by K.
 
 ### web/src/markup-row.rs
 

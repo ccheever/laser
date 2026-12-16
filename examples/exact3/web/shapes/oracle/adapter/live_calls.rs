@@ -14,7 +14,7 @@ fn trace(op: u32, file: &str, bit: u8) {
     let owner = match op {
         10 | 11 => "view-arms.rs",
         20..=28 => "component_factories.rs",
-        66..=70 => "shapes.rs",
+        66..=70 | 73 | 74 => "shapes.rs",
         71 => "markup-row.rs",
         _ => return,
     };

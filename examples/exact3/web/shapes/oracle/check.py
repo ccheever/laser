@@ -90,6 +90,14 @@ if mode=='replay':
     replay()
     sys.exit()
 log.update(host=platform.platform(),rustc=run('rustc','--version').strip(),compiler=os.environ['K_PIN'],exact3=os.environ['EXACT3_PIN'])
+if mode in ('index','index-bench'):
+    from index import compare
+    build()
+    print('Index vectors:',len(compare(work,run,4096).splitlines()),flush=True)
+    if mode=='index-bench':
+        from bench import benchmark
+        benchmark(work/'index',dict(compiler_pin=log['compiler'],rust_pin=log['exact3'],rustc=log['rustc']),'index128')
+    sys.exit()
 if mode=='focused':
     build()
     joined=combined(work,run)
@@ -141,6 +149,11 @@ expected=set(Path('oracle/cases.txt').read_text().splitlines())
 assert all(log['observed'][case] for case in expected), expected-log['observed'].keys()
 log['calls']=sum(log['observed'].values())
 data=declare()+rows+edges(work,run)+boundaries(work,run)
+from index import compare
+if mode not in ('check','dependencies'): build()
+index_count=1000000 if mode in ('check','dependencies') else 4096
+data+=compare(work,run,index_count)
+log['index_comparisons']=index_count
 actual=''.join(line+'\t'+str(len(bytes.fromhex(line.split('\t')[-1])))+'\n' for line in data.splitlines())
 if refresh or mode in ('quick','capture','regenerate','record'): vectors.write_text(actual)
 if mode=='record': sys.exit()

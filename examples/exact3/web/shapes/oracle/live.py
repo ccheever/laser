@@ -45,6 +45,8 @@ def observed(path):
     return dict(completed={str(op):counts[op] for op in (10,11,*range(20,29))},
                 consumed={str(op):counts[128+op] for op in (10,11,*range(20,29))},
                 value_projections=counts[71],
+                list_calls=counts[74],list_reads=counts[202],
+                index_calls=counts[73],index_reads=counts[201],
                 shape_calls={str(op):counts[op] for op in range(66,71)},
                 missing=sorted(required-set(counts)))
 
@@ -53,6 +55,10 @@ def check_link(results,full=False):
     runtime=results['0']['runtime']
     # All eleven owners' operations run in the full suite. The focused
     # apps reach the numeric-style predicate but no numeric CSS output.
+    if not runtime['list_calls'] or runtime['list_calls']!=runtime['list_reads']:
+        return False
+    if not runtime['index_calls'] or runtime['index_calls']!=runtime['index_reads']:
+        return False
     reads=runtime['consumed']
     if any(not int(n>0) <= reads[k] <= n for k,n in runtime['completed'].items()):
         return False

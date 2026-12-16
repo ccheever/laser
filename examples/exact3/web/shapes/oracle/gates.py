@@ -32,6 +32,7 @@ def require(evidence, focused, assigned):
     assert project_audit['refused']+len(project_audit['supplemental'])==project_audit['sampled']==40
     assert evidence['compiler']==os.environ['K_PIN']
     assert evidence['exact3']==os.environ['EXACT3_PIN']
+    assert evidence['index_comparisons']>=1000000
     assert evidence['tests']['ok'] and evidence['differential']
     assert evidence['bypass_refused_ops']==len(evidence['vectors'])
     assert evidence['rust_substitutions_refused']==sorted(map(int,evidence['vectors']))

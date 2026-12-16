@@ -796,3 +796,36 @@ The check requires a read of each of the eleven operations in the
 complete files. The total may vary. The additional five shape operations
 produced 13,733 returns on the second run. Both runs recorded 8,449
 first reads from the routes package. No full suite called the projection.
+
+## Moving shape state on 3214567e
+
+The linked version of Shapes no longer has the BTreeMap keyed by
+(action, body). Each lookup borrows an opaque string. K reconstructs
+ordered WebShapesEntry rows in an arena, searches for the full key and
+publishes a replacement only on insertion. Missing actions and action
+zero have distinct tags. The ID is the number of prior insertions.
+Runtime emission follows key order and uses those IDs. The linked
+caller stores one returned string across calls. No host key lookup or
+sort survives there.
+
+The ancestry walk borrows the shared node, region and arm projections.
+K climbs links, then reuses the same arena in the opposite direction
+for item type IDs. A non-Each region consumes a frame too. The host
+lends all operands at full width and the declared field names. The
+reference program for these checks includes the original Rust methods
+and uses small stand-ins for the plan accessors. The generator initially
+indexed an empty instruction list (length zero, index zero). It now
+changes a load only if present. The old bridge rejected the first new
+operation with TryFromIntError(NegOverflow) before it had a dispatch.
+
+[The index benchmark](index128.json) runs 64 batches of 128 function
+requests followed by runtime publication. It alternates release K and
+the shipping Rust methods built with rustc -O. Digests match. The
+paired median K/Rust time ratio was 65.742 with a central range of
+48.223–70.284. Separate medians were 86.269 and 1.280 ms. Median peak
+RSS was 3,817,472 and 2,899,968 bytes. This experimental ABI rebuilds
+and validates the whole map for each lookup. The search is logarithmic,
+but preparing the rows and copying the state are linear. The Rust map
+persists across calls. Keep Rust. A later profile should separate input
+copying, key decoding and allocation, then test a batch of requests or
+a persistent typed store with the same callback ordering.
