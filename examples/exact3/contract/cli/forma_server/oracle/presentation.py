@@ -10,7 +10,7 @@ def generate(seen):
     (w/'ir_impl.rs').write_text(s[s.index('fn ir('):s.index('\n}',s.index('fn ir('))+2])
     shutil.copyfile(g.oracle/'presentation.rs',w/'presentation.rs')
     g.rustc('presentation','ir-ref',deps=('serde_json',))
-    sources=['','{','{}',' { \t }\n','{"hidden":1}','{"z":true, "a":2.5}\n',
+    sources=['','{','{}','{} ',' { \t }\n','{"hidden":1}','{"z":true, "a":2.5}\n',
              '{"library":"old","components":"old","a":[1,2],"hidden":true}']
     rows=[[s,p,e,{'Card':{'width':'値'}},l] for s,p,e,l in itertools.product(sources,(False,True),(False,True),(None,[],{'pkg':True}))]
     (w/'ir.ndjson').write_text(''.join(canonical(r)+'\n' for r in rows))
