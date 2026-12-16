@@ -1185,7 +1185,7 @@ order to document postorder and keeps authored IDs stable.
 Run cs_expand_action_roots once on the sealed checked view to get
 both Component IDs. The selected root and field 10 owners move
 together. Local diagnostics precede use-site errors. The operation
-currently refuses owners from lifted actions.
+accepts lifted action owners and keeps their instance numbers.
 
 ### substitute
 

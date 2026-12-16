@@ -2913,3 +2913,14 @@ below the next arm's body on the work stack. Its pattern names
 do not enter the next arm. The 58 three-arm tests passed and
 all 2550 native results matched Wasm, including 50 Rust region
 comparisons and 192 instance and thunk tables.
+
+The checked table path lifts assignment, let and conditional action
+bodies. Hidden parameters precede authored parameters. Writes use the
+instance's state name and reads use the hidden name unless the action
+declares that parameter. The graph comparison now visits each action
+with its own owner and includes both checked and hygienic results.
+An initial probe failed LSR1005 on a nested traversal. Extracting a
+branch helper fixed compilation. Lean rejected cs_v_actions twice
+until the capture and declaration traversals were separate functions.
+All 60 tests passed on three engines. All 2584 native results matched
+Wasm, including 27 action graphs and 216 instance and thunk tables.

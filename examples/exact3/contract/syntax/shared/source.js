@@ -937,6 +937,11 @@ tableCases.push('component App:\n  view:\n    Panel()\ncomponent Panel:\n  task 
 for(const pattern of ['A(x)', 'A(_, x)', 'A', 'Status.Ok(x)']) {
   tableCases.push('component App:\n  view:\n    match tag:\n      '+pattern+':\n        Counter(x=x)\n      B(y):\n        Counter(x=y+1)\n      _:\n        Counter(x=n+2)\n'+stateLeaf)
 }
+for(const handler of ['store','store()','store(title)','store(title,more)']) {
+  const panel='component Editor(title: string):\n  state saved = ""\n  action store:\n    saved = title\n  view:\n    div handler='+handler+'\n'
+  tableCases.push('component App:\n  view:\n    Editor(title=name)\n'+panel,
+    'component App:\n  view:\n    Editor(title=make(name))\n    Editor(title=other)\n'+panel)
+}
 let tables=0
 let retries=0
 for(const [mode,kind] of [[38,"tables"],[39,"typed_tables"],[40,"selective_tables"]]) {
@@ -1023,6 +1028,17 @@ for(const [i,input] of cycles.entries()) {
 }
 console.log(resolved,"action roots and ordered cycle errors matched Rust")
 const graphs=[...programs]
+const actionLeaf='component Editor(title: string):\n  state saved = ""\n  action store:\n    saved = title\n  view:\n    div\n'
+for (const body of ['Editor(title=name)', 'Editor(title=name)\n    Editor(title=alt)', 'if show:\n      Editor(title=name)\n    else:\n      Editor(title=alt)']) {
+  graphs.push('component App:\n  view:\n    '+body+'\n'+actionLeaf)
+}
+graphs.push('component App:\n  view:\n    Editor(title=name)\n'+actionLeaf.replace('store:', 'store(title: string):'),
+  'component App:\n  view:\n    Editor(title=name)\n'+actionLeaf.replace('saved = title', 'let value = title\n    saved = value'),
+  'component App:\n  view:\n    Editor(title=name)\n'+actionLeaf.replace('saved = title', 'if flag:\n      saved = title\n    else:\n      saved = saved'),
+  'component App:\n  view:\n    Editor(title=name)\n'+actionLeaf.replace('  view:', '  action clear:\n    saved = ""\n  view:'),
+  'component App:\n  provide:\n    title = name\n  view:\n    Editor()\n'+actionLeaf.replace('Editor(title: string):', 'Editor:\n  inject:\n    title: string'),
+  'component App:\n  action store:\n    saved = 1\n  view:\n    Editor(title=name)\n'+actionLeaf,
+  'component App:\n  view:\n    Child()\ncomponent Child:\n  action go:\n    count = 1\n  view:\n    div\n')
 for(let i=0;i<6;i++) {
   graphs.push("component App:\n  action start(x: number):\n    if gate:\n      middle(x)\n    else:\n      end(x)\n  action middle(y: number):\n    let t"+i+" = y\n    end(t"+i+")\n  action end(z: number):\n    total = z\n")
 }

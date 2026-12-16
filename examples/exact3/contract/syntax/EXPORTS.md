@@ -589,6 +589,15 @@ preserves the original document IDs.
   resource. Arguments, placeholders, each, pages or a gate exclude
   a resource from sharing. Other child resources still require
   per-instance or route expansion.
+* Field 10 lists actions in declaration and use order. Checked
+  tables lift child assignments, lets and conditional bodies.
+  A lifted action has the same #N suffix as its states. Its
+  hidden parameters @capture:N:I precede the authored parameters,
+  in prop then inject order. A handler call receives the supplied
+  values before its explicit arguments. Use cs_expanded_owner with
+  field 10 to recover the instance after selecting either root.
+  Child command and match bodies, conflicting locals and actions
+  that need a child derive plan still return 4.
 * Value injects use the nearest enclosing provider. Bind each value
   in the declaring component's environment before entering child
   views. In typed mode the injected value keeps its ascription.
@@ -675,7 +684,7 @@ pass's parameter, binder and capture rules.
 
 Status 2 needs fresh storage with more room for temporary graphs,
 the two surviving trees or scratch. Status 3 rejects invalid handles
-and status 4 rejects lifted action owners. Discard the draft on
+or inconsistent action owner tables. Discard the draft on
 failure. Failed replies have generation zero and absent root IDs.
 
 ### Direct local action calls and hygiene

@@ -377,7 +377,7 @@ fn literals(add: &mut impl FnMut(u32), attrs: &[contract_syntax::Attr], sites: b
     }
 }
 
-fn action_hash(actions: &[contract_syntax::Action]) -> u32 {
+fn action_hash(actions: &[contract_syntax::Action], instances: &[u32]) -> u32 {
     use contract_syntax::{Expr, Stmt};
     fn read(e: &Expr, add: &mut impl FnMut(u32)) {
         if let Expr::Ident(name, _) = e {
@@ -419,7 +419,12 @@ fn action_hash(actions: &[contract_syntax::Action]) -> u32 {
     }
     let mut hash = 0u32;
     let mut add = |v| hash = hash.wrapping_mul(257).wrapping_add(v);
-    for a in actions {
+    assert_eq!(actions.len(), instances.len());
+    for (a, &instance) in actions.iter().zip(instances) {
+        if instance != 0 {
+            add(141);
+            add(instance);
+        }
         add(49);
         word(&mut add, &a.name);
         for p in &a.params {
@@ -523,15 +528,33 @@ fn main() {
                         add(52);
                         add(task.span.line);
                     }
+                    for node in &exp.root.view {
+                        let Node::Element { attrs, .. } = node else { continue };
+                        for attr in attrs {
+                            if attr.name != "handler" { continue }
+                            add(55);
+                            optional_expr(&mut add, Some(&attr.value));
+                            if let Expr::Call(name, args, _) = &attr.value {
+                                word(&mut add, name);
+                                add(args.len() as u32);
+                                for arg in args {
+                                    optional_expr(&mut add, Some(arg));
+                                    if let Expr::Ident(id, _) = arg {
+                                        word(&mut add, id);
+                                    }
+                                }
+                            }
+                        }
+                    }
                     println!("{} {} {hash}", exp.instances.len(), exp.thunks.len());
                     continue;
                 }
                 if mode.as_deref() == Some("roots") {
                     let (mut exp, errors) = inline::expand_checked(&f, true);
                     assert!(errors.is_empty(), "{src} {errors:?}");
-                    let before = action_hash(&exp.root.actions);
+                    let before = action_hash(&exp.root.actions, &exp.action_instances);
                     inline::hygiene(&mut exp, &f);
-                    println!("{} {before} {}", exp.root.actions.len(), action_hash(&exp.root.actions));
+                    println!("{} {before} {}", exp.root.actions.len(), action_hash(&exp.root.actions, &exp.action_instances));
                     continue;
                 }
                 if mode.as_deref() == Some("guards") {

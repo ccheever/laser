@@ -28,7 +28,7 @@ pub fn cs_expand_action_roots(edit view: CsExpandedView, edit lease: CsAstLease,
     let item=owners.at(i)
     if item.field!=10: continue
     if next>=end or item.node!=edges[next]: return cs_ac_failure(status: 3)
-    if item.instance!=0: return cs_ac_failure(status: 4)
+    if item.instance>=view.instances: return cs_ac_failure(status: 3)
     next+=1
   if next!=end: return cs_ac_failure(status: 3)
   var p: FixedArray[u32,10]=fixed_new()

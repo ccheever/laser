@@ -108,11 +108,11 @@ pub fn cs_probe_source(src: Slice[u8], mode: u32, edit summary: Slice[u32], edit
       var faults: Arena[u32]=arena_new(0)
       var regions: Arena[u32]=arena_new(0)
       var check: u32=0
-      if mode>=38 and mode<=40:
+      if (mode>=38 and mode<=40) or mode==60:
         var thunks: Arena[CsThunkView]=arena_new(0)
         check=cs_expand_checked_tables(edit view:, edit lease: b, edit entries: right, edit links: lb, edit instances:, edit owners:, edit calls:, edit rows: dst, edit cells: payload, edit ranges: spans, edit kinds: types, edit edges: items, edit text: bytes, edit errors: faults, compiled: compiled.as_slice(), sites: sites.as_slice(), restrict_sites: false, edit regions:, edit thunks:)
         if check!=0: return check
-        return cs_probe_thunks(view:, lease: b, edit entries: right, edit instances:, edit thunks:, edit owners:, cells: payload, ranges: spans, edges: items, text: bytes, edit summary:)
+        if mode!=60: return cs_probe_thunks(view:, lease: b, edit entries: right, edit instances:, edit thunks:, edit owners:, cells: payload, ranges: spans, edges: items, text: bytes, edit summary:)
       else if mode>=66:
         var thunks: Arena[CsThunkView]=arena_new(0)
         check=cs_expand_prepared_tables(edit view:, edit lease: b, edit entries: right, edit links: lb, edit instances:, edit owners:, edit calls:, edit rows: dst, edit cells: payload, edit ranges: spans, edit kinds: types, edit edges: items, edit text: bytes, edit errors: faults, compiled: compiled.as_slice(), sites: sites.as_slice(), restrict_sites: false, edit regions:, edit thunks:, edit plan:)
@@ -145,8 +145,8 @@ pub fn cs_probe_source(src: Slice[u8], mode: u32, edit summary: Slice[u32], edit
           if view.errors!=0: return 57
           let action_list=as_u32(payload[dst[4*roots.checked+2]+10])
           summary[0]=spans[2*action_list+1]-spans[2*action_list]
-          summary[1]=cs_probe_action_graph(lease: b, edit entries: right, edit links: lb, root: roots.checked, cells: payload, ranges: spans, text: bytes)
-          summary[2]=cs_probe_action_graph(lease: b, edit entries: right, edit links: lb, root: roots.hygienic, cells: payload, ranges: spans, text: bytes)
+          summary[1]=cs_probe_action_graph(view:, edit owners:, lease: b, edit entries: right, edit links: lb, root: roots.checked, cells: payload, ranges: spans, text: bytes)
+          summary[2]=cs_probe_action_graph(view:, edit owners:, lease: b, edit entries: right, edit links: lb, root: roots.hygienic, cells: payload, ranges: spans, text: bytes)
           return 52
       if mode==20 or mode==21 or mode==41 or mode==42:
         var applied: u32=0
@@ -1587,8 +1587,33 @@ fn cs_probe_root_lists(hash: u32, root: CsAstEntry, edit entries: Arena[CsAstEnt
     let task=entries.at(edges[i])
     let site=entries.at(task.site)
     h=(h*%257+%52)*%257+%as_u32(cells[site.start])
-  summary[2]=h
+  summary[2]=cs_probe_handlers(hash: h, root:, edit entries:, cells:, ranges:, edges:, text:)
   return true
+
+fn cs_probe_handlers(hash: u32, root: CsAstEntry, edit entries: Arena[CsAstEntry], cells: Slice[u64], ranges, edges: Slice[u32], text: Slice[u8]) -> u32:
+  var h=hash
+  let view=as_u32(cells[root.start+16])
+  for i in ranges[2*view]..<ranges[2*view+1]:
+    let node=entries.at(edges[i])
+    if node.tag!=0: continue
+    let attrs=as_u32(cells[node.start+2])
+    for j in ranges[2*attrs]..<ranges[2*attrs+1]:
+      let attr=entries.at(edges[j])
+      let key=as_u32(cells[attr.start])
+      let start=ranges[key*2]
+      if ranges[key*2+1]-start!=7 or not text.eq_at(start,b"handler"): continue
+      let id=as_u32(cells[attr.start+1])
+      h=cs_probe_optional_expr(hash: h*%257+%55, id:, edit right: entries, payload: cells)
+      let value=entries.at(id)
+      if value.tag!=10: continue
+      h=cs_probe_word(hash: h, id: as_u32(cells[value.start]), spans: ranges, bytes: text)
+      let args=as_u32(cells[value.start+1])
+      h=h*%257+%(ranges[args*2+1]-ranges[args*2])
+      for k in ranges[args*2]..<ranges[args*2+1]:
+        let arg=entries.at(edges[k])
+        h=cs_probe_optional_expr(hash: h, id: edges[k], edit right: entries, payload: cells)
+        if arg.tag==7: h=cs_probe_word(hash: h, id: as_u32(cells[arg.start]), spans: ranges, bytes: text)
+  return h
 
 fn test_cs_argument_thunk() -> bool:
   var scratch: FixedArray[u64,4096]=fixed_new()
@@ -1606,10 +1631,23 @@ fn test_cs_repeated_fill() -> bool:
   let status=cs_probe_small(src:, mode: 22, edit summary: s.as_mut_slice(), edit output: sink.as_mut_slice(), edit scratch: scratch.as_mut_slice())
   return status==46 and s[0]==8 and s[2]==2 and s[4]==0 and s[5]==0 and s[6]==0 and s[7]==0
 
-fn cs_probe_action_graph(lease: CsAstLease, edit entries: Arena[CsAstEntry], edit links: Arena[CsAstEdge], root: u32, cells: Slice[u64], ranges: Slice[u32], text: Slice[u8]) -> u32:
-  var frames: Arena[CsVisitStep]=arena_new(0)
-  var visit=cs_visit_begin(lease:, edit frames:, node: root)
+fn cs_probe_action_graph(view: CsExpandedView, edit owners: Arena[CsOwnedView], lease: CsAstLease, edit entries: Arena[CsAstEntry], edit links: Arena[CsAstEdge], root: u32, cells: Slice[u64], ranges: Slice[u32], text: Slice[u8]) -> u32:
   var h: u32=0
+  let row=entries.at(root)
+  let actions=as_u32(cells[row.start+10])
+  let count=ranges[actions*2+1]-ranges[actions*2]
+  for i in 0..<count:
+    let action=cs_ast_child(lease:, edit entries:, edit links:, node: root, field: 10, index: i)
+    let owner=cs_expanded_owner(view:, lease:, edit owners:, field: 10, index: i)
+    if root==view.root and owner.node!=action: return 4294967295
+    if owner.instance!=0: h=(h*%257+%141)*%257+%owner.instance
+    h=cs_probe_action_branch(hash: h, lease:, edit entries:, edit links:, action:, cells:, ranges:, text:)
+  return h
+
+fn cs_probe_action_branch(hash: u32, lease: CsAstLease, edit entries: Arena[CsAstEntry], edit links: Arena[CsAstEdge], action: u32, cells: Slice[u64], ranges: Slice[u32], text: Slice[u8]) -> u32:
+  var h=hash
+  var frames: Arena[CsVisitStep]=arena_new(0)
+  var visit=cs_visit_begin(lease:, edit frames:, node: action)
   while visit.depth>0:
     let id=cs_visit_authored_next(lease:, edit entries:, edit links:, edit frames:, edit visit:)
     if visit.failed!=0: return 4294967295
@@ -1748,3 +1786,19 @@ fn test_cs_pattern_state() -> bool:
   let src=b"component App:\n  view:\n    match tag:\n      A:\n        div\n      B:\n        div\n      _:\n        Leaf()\ncomponent Leaf:\n  state x = 1\n  view:\n    div\n"
   let status=cs_probe_small(src:, mode: 38, edit summary: s.as_mut_slice(), edit output: sink.as_mut_slice(), edit scratch: scratch.as_mut_slice())
   return status==52 and s[0]==2 and s[1]==0 and s[2]==1060837283
+
+fn test_cs_lifted_handler() -> bool:
+  var scratch: FixedArray[u64,4096]=fixed_new()
+  var s: FixedArray[u32,36]=fixed_new()
+  var sink: FixedArray[u8,1024]=fixed_new()
+  let src=b"component App:\n  view:\n    Editor(title=name)\ncomponent Editor(title: string):\n  state saved = \x22\x22\n  action store:\n    saved = title\n  view:\n    div handler=store(title)\n"
+  let status=cs_probe_small(src:, mode: 38, edit summary: s.as_mut_slice(), edit output: sink.as_mut_slice(), edit scratch: scratch.as_mut_slice())
+  return status==52 and s[0]==2 and s[1]==0 and s[2]==970153342
+
+fn test_cs_lifted_action_owner() -> bool:
+  var scratch: FixedArray[u64,4096]=fixed_new()
+  var s: FixedArray[u32,36]=fixed_new()
+  var sink: FixedArray[u8,1024]=fixed_new()
+  let src=b"component App:\n  view:\n    Editor(title=name)\ncomponent Editor(title: string):\n  state saved = \x22\x22\n  action store:\n    saved = title\n  view:\n    div\n"
+  let status=cs_probe_small(src:, mode: 60, edit summary: s.as_mut_slice(), edit output: sink.as_mut_slice(), edit scratch: scratch.as_mut_slice())
+  return status==52 and s[0]==1 and s[1]==1100466992 and s[2]==1100466992
