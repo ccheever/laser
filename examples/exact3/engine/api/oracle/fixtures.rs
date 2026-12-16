@@ -7,6 +7,8 @@ fn literal(bytes:&[u8])->String {
         _ => format!("\\x{c:02x}")
     }).collect()
 }
+struct Effect {writes:Vec<()>,released:Vec<()>,cancelled:Vec<()>}
+
 fn main(){
     use exact_scene::text::{AxisOffer,Measurement,StyledPlatform,ResolvedStyle,TextRun,Paragraph};
     let mut index=0;
@@ -27,6 +29,15 @@ fn main(){
                 index+=1;
             }
         }
+    }
+    for i in 0..8 {
+        let turn=Effect{writes:vec![();i&1],released:vec![();i&2],cancelled:vec![();i&4]};
+        println!(r#"pub fn test_ea_effects_{i}() -> bool:
+	facets no_gc, fuel
+	var rows: FixedArray[EaEffectCounts,2]=fixed_new()
+	rows[1]=EaEffectCounts(writes: {}, released: {}, cancelled: {})
+	return ea_fixture_effects(rows.as_slice())=={}
+"#,turn.writes.len(),turn.released.len(),turn.cancelled.len(),effects(&turn));
     }
     println!("pub fn test_ea_fingerprints() -> bool:\n\tfacets no_gc, fuel\n\tvar bytes: FixedArray[u8,16]=fixed_new()");
     println!("\tif ea_wanted_hex(hash: 1, edit dst: bytes.as_mut_slice().tail_mut(1)): return false");

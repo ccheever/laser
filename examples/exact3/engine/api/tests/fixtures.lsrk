@@ -268,6 +268,54 @@ pub fn test_ea_styled_53() -> bool:
 	let m=ea_styled_metrics(has: true, first: f32_from_bits(1111752704), definite: false, offer: f32_from_bits(1111752704))
 	return f32_to_bits(m.width)==1109393408 and f32_to_bits(m.height)==1111752704 and f32_to_bits(m.baseline)==1111752704
 
+pub fn test_ea_effects_0() -> bool:
+	facets no_gc, fuel
+	var rows: FixedArray[EaEffectCounts,2]=fixed_new()
+	rows[1]=EaEffectCounts(writes: 0, released: 0, cancelled: 0)
+	return ea_fixture_effects(rows.as_slice())==false
+
+pub fn test_ea_effects_1() -> bool:
+	facets no_gc, fuel
+	var rows: FixedArray[EaEffectCounts,2]=fixed_new()
+	rows[1]=EaEffectCounts(writes: 1, released: 0, cancelled: 0)
+	return ea_fixture_effects(rows.as_slice())==true
+
+pub fn test_ea_effects_2() -> bool:
+	facets no_gc, fuel
+	var rows: FixedArray[EaEffectCounts,2]=fixed_new()
+	rows[1]=EaEffectCounts(writes: 0, released: 2, cancelled: 0)
+	return ea_fixture_effects(rows.as_slice())==true
+
+pub fn test_ea_effects_3() -> bool:
+	facets no_gc, fuel
+	var rows: FixedArray[EaEffectCounts,2]=fixed_new()
+	rows[1]=EaEffectCounts(writes: 1, released: 2, cancelled: 0)
+	return ea_fixture_effects(rows.as_slice())==true
+
+pub fn test_ea_effects_4() -> bool:
+	facets no_gc, fuel
+	var rows: FixedArray[EaEffectCounts,2]=fixed_new()
+	rows[1]=EaEffectCounts(writes: 0, released: 0, cancelled: 4)
+	return ea_fixture_effects(rows.as_slice())==true
+
+pub fn test_ea_effects_5() -> bool:
+	facets no_gc, fuel
+	var rows: FixedArray[EaEffectCounts,2]=fixed_new()
+	rows[1]=EaEffectCounts(writes: 1, released: 0, cancelled: 4)
+	return ea_fixture_effects(rows.as_slice())==true
+
+pub fn test_ea_effects_6() -> bool:
+	facets no_gc, fuel
+	var rows: FixedArray[EaEffectCounts,2]=fixed_new()
+	rows[1]=EaEffectCounts(writes: 0, released: 2, cancelled: 4)
+	return ea_fixture_effects(rows.as_slice())==true
+
+pub fn test_ea_effects_7() -> bool:
+	facets no_gc, fuel
+	var rows: FixedArray[EaEffectCounts,2]=fixed_new()
+	rows[1]=EaEffectCounts(writes: 1, released: 2, cancelled: 4)
+	return ea_fixture_effects(rows.as_slice())==true
+
 pub fn test_ea_fingerprints() -> bool:
 	facets no_gc, fuel
 	var bytes: FixedArray[u8,16]=fixed_new()

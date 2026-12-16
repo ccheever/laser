@@ -9,10 +9,11 @@ fingerprint=borrow[borrow.index('fn wanted_hex('):borrow.index('fn find_unit(')]
 image=(tests/'image_scene.rs').read_text()
 flight=Path('oracle/flight.rs').read_text().replace('// STOCK',image[image.index('    fn check_flight('):image.index('    pub fn image_sizes(')])
 private=(tests/'private_fields.rs').read_text()
+effects=private[private.index('!turn.writes.is_empty()'):private.index('\n            });',private.index('!turn.writes.is_empty()'))]
 host=(tests/'harness.rs').read_text()
 def block(start,end):
     return host[host.index(start):host.index(end,host.index(start))]
-(s/'fixture_sources.rs').write_text(fingerprint+flight+'''#[allow(dead_code)]
+(s/'fixture_sources.rs').write_text("fn effects(turn:&Effect)->bool{"+effects+"}\n"+fingerprint+flight+'''#[allow(dead_code)]
 mod private {
 '''+private+'''
 pub fn refusal(field:Field)->Verdict {field.refusal()}

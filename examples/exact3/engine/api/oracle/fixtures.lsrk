@@ -47,3 +47,10 @@ fn ea_styled_metrics(has: bool, first: f32, definite: bool, offer: f32) -> EaMet
 	var width: f32=40.0
 	if definite and offer<width: width=offer
 	return EaMetrics(width:, height: size, baseline: size)
+
+fn ea_fixture_effects(turns: Slice[EaEffectCounts]) -> bool:
+	facets no_gc, fuel
+	for i in 0..<turns.len:
+		let turn=turns[i]
+		if turn.writes!=0 or turn.released!=0 or turn.cancelled!=0: return true
+	return false

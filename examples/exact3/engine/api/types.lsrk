@@ -671,3 +671,8 @@ pub record EaProtocolRow:
 	protocol: u32
 	via: u32
 	end: u32
+
+pub record EaEffectCounts:
+	writes: u32
+	released: u32
+	cancelled: u32
