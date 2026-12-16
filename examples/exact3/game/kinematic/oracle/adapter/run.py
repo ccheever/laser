@@ -138,13 +138,17 @@ control=target/'tests/audit_controls.rs'
 digest=re.search(r'kin_digest\(script: (\d+), world: (\d+)\)==(\d+)',Path('oracle/vectors.txt').read_text())
 code=Path('oracle/adapter/controls.rs').read_text()
 code+='const DIGEST:(u64,u64,u64)=('+','.join(digest.groups())+');'
+source=(base/'examples/kinematic_bench.rs').read_text()
+setup=source[source.index('        let (n, side)'):source.index('    }\n    fn tick(')]
+queries=source[source.index('    median(&mut sim, "raycast"'):source.rindex('}')]
+code+=Path('oracle/adapter/bench_checks.rs').read_text().replace('// SETUP',setup).replace('// QUERIES',queries)
 control.write_text(code)
 try:
     cmd=['cargo','test','--offline','--locked','-p','exact-game-'+pkg]
     if pkg=='audio-player': cmd+=['--features','music']
     cmd+=['--test','audit_controls','--','--test-threads=1','--nocapture']
     extra=run(*cmd,cwd=game)
-    assert 'test abi_helpers ... ok' in extra
+    assert 'test abi_helpers ... ok' in extra and 'test bench_inputs::all_requests ... ok' in extra
     supplemental=set(re.findall(r'K_CALL\[[^\]]+\]\[(\w+)\]',extra))
     results['supplemental']=dict(command=' '.join(cmd),k_bodies=sorted(supplemental),
         passed=int(re.search(r'test result: ok\. (\d+) passed',extra)[1]))
