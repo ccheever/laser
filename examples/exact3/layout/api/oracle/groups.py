@@ -58,26 +58,86 @@ def production(group):
                        if not {"oracle","tests","vendor","fixtures"} & set(p.parts)
                        and p.stem not in ("bench","test","tests") and not p.stem.startswith("test_")
                        and not p.stem.endswith("_tests"))
+    if group=="tree":
+        paths=[folder/"session.lsrk" if p.name=="portable.lsrk" else p for p in paths]
+        if folder/"provider.lsrk" not in paths:
+            paths.append(folder/"provider.lsrk")
+    if group=="observe" and folder/"saved.lsrk" not in paths:
+        paths.append(folder/"saved.lsrk")
+    if group=="txn":
+        owners=folder/"owners"
+        for file in (owners/"SOURCES").read_text().split():
+            if owners/file not in paths:
+                paths.append(owners/file)
     for path in paths:
         assert path.resolve().is_relative_to(folder.resolve()) and path.suffix==".lsrk" and path.is_file(),path
     return list(map(str, paths))
 
 
-def names(sources):
-    # Diagnose duplicate constants and unresolved calls before compilation.
+IMPORT=re.compile(r'^from "(\w+\.lsrk)" import (.+)$',re.M)
+
+
+def link(sources,folder):
+    """Assemble one entry and preserve each imported sibling as a module."""
+    from imports import consumer, modules
+    assert sources[0]=="shared.lsrk"
+    preamble,fields,public=modules(read_source(sources[0]))
+    parts=[preamble]
+    imports={}
     declarations={}
     calls=set()
     for path in sources:
-        src=re.sub(r"//[^\n]*","",read_source(path))
+        text=read_source(path)
+        # Disambiguate only the private helper in the generated entry.
+        if path=="lists/child_list.lsrk":
+            text=re.sub(r"\bla_child_empty\b","la_list_empty_placement",text)
+        if path=="oracle/storage/bookmarks.lsrk":
+            text=text.replace("var cursor=", "var cursor: LaOverlayCursor=")
+        for file,symbols in IMPORT.findall(text):
+            imports.setdefault(file,set()).update(symbols.split(", "))
+        if path!=sources[0]:
+            parts.append(IMPORT.sub("",text))
+        src=re.sub(r"//[^\n]*","",text)
         for symbol in re.findall(r"^(?:pub )?(?:fn|const|record|slab|sum|owner) +(\w+)",src,re.M):
             if symbol in declarations:
                 raise ValueError(f"{symbol} defined in {path} and {declarations[symbol]}")
             declarations[symbol]=path
         calls.update(re.findall(r"\b((?:la_|lu_|base_|La[A-Z])\w*)\(",src))
+    header=[]
+    for file,symbols in imports.items():
+        for symbol in symbols:
+            if symbol in declarations:
+                raise ValueError(f"{symbol} in both {file} and {declarations[symbol]}")
+            declarations[symbol]=file
+        header.append(f'from "{file}" import {", ".join(sorted(symbols))}')
     missing=sorted(calls-declarations.keys())
     if missing:
         raise ValueError(f"unresolved joined calls {missing}")
-    return len(declarations)
+    folder.mkdir(parents=True,exist_ok=True)
+    dependencies={}
+    todo=list(imports.items())
+    while todo:
+        file,symbols=todo.pop()
+        assert file!="fields.lsrk" and re.fullmatch(r"\w+\.lsrk",file)
+        path=Path("shared")/file
+        text=path.read_text()
+        published=set(re.findall(r"^pub (?:fn|record|const) (\w+)",text,re.M))
+        assert not symbols-published,(file,sorted(symbols-published))
+        if file not in dependencies:
+            shutil.copyfile(path,folder/file)
+            dependencies[file]=hashlib.sha256(path.read_bytes()).hexdigest()
+            todo.extend((name,set(items.split(", "))) for name,items in IMPORT.findall(text))
+    sibling=folder/"fields.lsrk"
+    sibling.write_text(fields)
+    body="\n".join(header+parts)
+    assert body.count("\nfn lu_product(")==1
+    body=body.replace("\nfn lu_product(","\n@export_abi\nfn lu_product(")
+    joined=folder/"combined.lsrk"
+    joined.write_text(consumer(body,fields))
+    return {"symbols":len(declarations),"siblings":dependencies,
+            "sha256":hashlib.sha256(joined.read_bytes()).hexdigest(),
+            "record_module":{"path":sibling.name,"records":len(public),
+                             "sha256":hashlib.sha256(sibling.read_bytes()).hexdigest()}}
 
 
 def coverage_summary():
@@ -215,23 +275,11 @@ def combined(evidence, check_groups=True, checkpoint=None):
                 check_pin(evidence)
     # Session operations consume the four service interfaces after
     # every group's production definitions have been joined.
+    sources.append("oracle/storage/bookmarks.lsrk")
     sources.extend(SESSION)
     assert len(set(sources))==len(sources)
-    result["symbols"]=names(sources)
-    from imports import consumer, modules
-    assert sources[0]=="shared.lsrk"
-    preamble,fields,public=modules(read_source(sources[0]))
-    sibling=OUT/"fields.lsrk"
-    sibling.write_text(fields)
+    result.update(link(sources,OUT))
     joined=OUT/"combined.lsrk"
-    body="\n".join([preamble]+[read_source(src) for src in sources[1:]])
-    # The freestanding product check calls this exact implementation.
-    assert body.count("\nfn lu_product(")==1
-    body=body.replace("\nfn lu_product(","\n@export_abi\nfn lu_product(")
-    joined.write_text(consumer(body,fields))
-    result["sha256"]=hashlib.sha256(joined.read_bytes()).hexdigest()
-    result["record_module"]={"path":sibling.name,"records":len(public),
-                              "sha256":hashlib.sha256(sibling.read_bytes()).hexdigest()}
     result["commands"]=[
         "laser verify combined.lsrk --target={native64,wasm32} --lean --json",
         "laser build combined.lsrk --target=native64 --release --lean --static-lib libcombined.a --json",

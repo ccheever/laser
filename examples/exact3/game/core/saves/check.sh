@@ -19,6 +19,7 @@ cd "$here"
 python3 oracle/receipt.py tools > "$work/tools.json"
 cp ../shared/{arguments,payload}.lsrk "$work/"
 cat oracle/imports.lsrk staging.lsrk oracle/staging_tests.lsrk > "$work/standalone_test.lsrk"
+bash oracle/imports.sh "$work"
 python3 oracle/join.py "$work/saves.lsrk"
 cd "$work"
 "$LASER" test standalone_test.lsrk --target=native64 | tee standalone.log

@@ -1,0 +1,81 @@
+// Events are create, destroy, render or compute. A handle is a pair
+// (index, generation). Resolution can stop at the first missing handle.
+// A valid prefix lets the caller report earlier arena errors first.
+@export_abi
+pub fn gb_handles(events: Slice[u32], edit links: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	if events.len%3!=0 or links.len!=events.len/3: return GM_NONE
+	for i in 0..<links.len:
+		let p=i*3
+		let kind=events[p]
+		links[i]=GM_NONE
+		if kind<2: continue
+		if kind>3: return GM_NONE
+		var j=i
+		while j>0:
+			j-=1
+			let q=j*3
+			if events[q]>1 or events[q+1]!=events[p+1] or events[q+2]!=events[p+2]: continue
+			if events[q]==0: links[i]=j
+			break
+		if links[i]==GM_NONE: return i+1
+	return 0
+
+// One hash per event, either the shader key or the vertex digest.
+// The sources arrive in unique shader-key order. Each output pair is
+// (source, layout event) with GM_NONE for the unused module fallback.
+// The high word counts pipelines without sources. Report those only
+// after baking all the local modules, preserving Rust's error order.
+@export_abi
+pub fn gb_variants(sources, hashes: Slice[u8], links: Slice[u32], edit jobs: Slice[u32]) -> u64:
+	facets no_gc, fuel
+	if sources.len%32!=0 or hashes.len%32!=0 or hashes.len/32!=links.len: return GB_INVALID_PLAN
+	let count=sources.len/32
+	if jobs.len/2<count+links.len: return GB_INVALID_PLAN
+	var left: u32=0
+	for i in 0..<links.len:
+		let origin=links[i]
+		if origin==GM_NONE: continue
+		if origin>=i: return GB_INVALID_PLAN
+		left+=1
+	var used: u32=0
+	for s in 0..<count:
+		let start=used
+		for i in 0..<links.len:
+			let k=links[i]
+			if k==GM_NONE or not sources.eq_at(s*32,hashes.tail(k*32).take(32)): continue
+			if left==0: return GB_INVALID_PLAN
+			left-=1
+			var pos=used
+			var replace=false
+			while pos>start:
+				let prev=jobs[2*pos-1]
+				let cmp=gm_cmp(s: hashes, a: prev*32, b: i*32, n: 32)
+				if cmp==0: break
+				pos-=1
+				if cmp==1:
+					replace=true
+					break
+			if not replace:
+				var j=used
+				while j>pos:
+					jobs[2*j+1]=jobs[2*j-1]
+					j-=1
+				used+=1
+			jobs[2*pos+1]=i
+		if used==start:
+			jobs[2*used+1]=GM_NONE
+			used+=1
+		for i in start..<used:
+			jobs[2*i]=s
+	return (as_u64(left)<<32)|as_u64(used)
+
+@export_abi
+pub fn gb_layout(bytes: Slice[u8], edit dst: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if dst.len!=32: return false
+	var r=GMReader(p: 0, err: 0)
+	let _=gm_layouts(s: bytes, edit r:)
+	if r.err!=0 or r.p!=bytes.len: return false
+	let _=gm_hash(s: bytes, p: 0, n: bytes.len, mode: 2, edit dst:)
+	return true

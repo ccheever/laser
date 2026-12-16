@@ -7,6 +7,10 @@ use exact_plan_observe as persist;
 use std::rc::Rc;
 
 pub fn paths(bytes: &[u8], names: &[String]) -> Result<Vec<String>, String> {
+    paths_table(bytes, &strings(names))
+}
+
+pub(crate) fn paths_table(bytes: &[u8], names: &[u8]) -> Result<Vec<String>, String> {
     let p = decode(bytes)?;
     let (rows, pool) = code(&p);
     let resources = table(p.resources.iter().map(|row| p.str(row.name)));
@@ -14,7 +18,7 @@ pub fn paths(bytes: &[u8], names: &[String]) -> Result<Vec<String>, String> {
     let mut indices = vec![0; p.slots.len()];
     let (n, _) = output(|dst| {
         k::ses_wait_paths(
-            &strings(names),
+            names,
             &derives(&p),
             &slots(&p),
             &resources,

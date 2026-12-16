@@ -1,0 +1,12 @@
+pub fn test_ga_keys() -> bool:
+	facets fuel
+	let data=ga_keys_data
+	for i in 0..<data.len/17:
+		let p=i*17
+		let code=as_i32(data.read_u32_le(p))
+		let index=ga_key(code)
+		if index!=as_u32(data[p+4]): return false
+		if index!=0:
+			for j in 0..<12:
+				if ga_names[(index-1)*12+j]!=data[p+5+j]: return false
+	return ga_codes.len==51 and ga_names.len==612

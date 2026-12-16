@@ -3,6 +3,8 @@
 mod k { include!(env!("FRAME_ABI")); }
 use k::*;
 fn main() {
+    assert_eq!(gc_frames_pair(u32::MAX, 0, 0, b"same", 0, 0, b"same").unwrap(), 2);
+    assert_eq!(gc_frames_pair(u32::MAX, 1, 0, b"same", 0, 0, b"same").unwrap(), 3);
     let first=gc_frames_cleanup(0,0,1,true,true,false,true,false,false).unwrap();
     assert_eq!((first.action, first.index),(1,0));
     let mut ids=[9,2,9];

@@ -74,7 +74,7 @@ fn cl_term_actions(edit m: Slice[u64], p: Slice[u32], text: Slice[u8], code: Sli
           break
       if not needed: continue
     else:
-      let _=cl_term_visit(edit m:, kind: 0, id: as_u64(i))
+      cl_term_visit(edit m:, kind: 0, id: as_u64(i))
     let r=cl_term_evaluate(edit m:, p:, text:, code:, at: row+5, scope: cl_term_action(i))
     if m[21]!=0: return false
     if not collect:
@@ -103,7 +103,7 @@ fn cl_term_derives(edit m: Slice[u64], p: Slice[u32], text: Slice[u8], code: Sli
   for i in 0..<n:
     let row=cl_term_row(p:, table: 1, i:)
     if (p[row+2]!=CL_TERM_NONE)!=owned: continue
-    let _=cl_term_visit(edit m:, kind: 1, id: as_u64(i))
+    cl_term_visit(edit m:, kind: 1, id: as_u64(i))
     let scope=cl_term_owner(edit m:, p:, arm: p[row+2])
     if m[21]!=0: return false
     var value: u32=0
@@ -117,7 +117,7 @@ fn cl_term_derives(edit m: Slice[u64], p: Slice[u32], text: Slice[u8], code: Sli
         let u=cl_term_row(p:, table: 23, i: j)
         if p[u]!=d: continue
         let arg=p[u+3]+(i-p[def_at+1])
-        let _=cl_term_visit(edit m:, kind: 6, id: as_u64(arg))
+        cl_term_visit(edit m:, kind: 6, id: as_u64(arg))
         var s=cl_term_scope_row(m:, id: p[u+1])
         if p[u+1]==CL_TERM_NONE: s=cl_term_owner(edit m:, p:, arm: p[u+2])
         else if m[s+2]==0:
@@ -140,8 +140,8 @@ fn cl_term_derives(edit m: Slice[u64], p: Slice[u32], text: Slice[u8], code: Sli
     if not owned:
       let v=cl_term_copy(edit m:, v: value, size:)
       m[dst]=as_u64(v)
-    let _=cl_term_link(edit m:, q: size, target: as_u32(m[value]), fallback: m[value+4])
-    let _=cl_term_link(edit m:, q: as_u32(m[dst+1]), target: steps, fallback: CL_TERM_PLAN)
+    cl_term_link(edit m:, q: size, target: as_u32(m[value]), fallback: m[value+4])
+    cl_term_link(edit m:, q: as_u32(m[dst+1]), target: steps, fallback: CL_TERM_PLAN)
     if not cl_term_site(edit m:, tag: 1, id: i, handler: 0, steps:, instances: as_u32(m[scope+1])): return false
   return m[21]==0
 
@@ -159,7 +159,7 @@ fn cl_term_requests(edit m: Slice[u64], p: Slice[u32], text: Slice[u8], code: Sl
   let pages=cl_term_count(p:, table: 11)
   var page: u32=0
   for i in 0..<count:
-    let _=cl_term_visit(edit m:, kind: 13, id: as_u64(i))
+    cl_term_visit(edit m:, kind: 13, id: as_u64(i))
     let row=cl_term_row(p:, table: 12, i:)
     let resource=as_u32(m[as_u32(m[29])+i])
     let input=cl_term_input(tag: 0, id: i)
@@ -168,8 +168,8 @@ fn cl_term_requests(edit m: Slice[u64], p: Slice[u32], text: Slice[u8], code: Sl
     var instances=CL_TERM_ONE
     if p[row+3]>=2:
       let arg=p[row+2]
-      let _=cl_term_visit(edit m:, kind: 6, id: as_u64(arg))
-      let _=cl_term_visit(edit m:, kind: 6, id: as_u64(arg)+1)
+      cl_term_visit(edit m:, kind: 6, id: as_u64(arg))
+      cl_term_visit(edit m:, kind: 6, id: as_u64(arg)+1)
       let at=cl_term_row(p:, table: 5, i: arg)
       let subject=cl_term_evaluate(edit m:, p:, text:, code:, at:, scope:)
       instances=as_u32(m[subject.value])
@@ -177,7 +177,7 @@ fn cl_term_requests(edit m: Slice[u64], p: Slice[u32], text: Slice[u8], code: Sl
       scope=cl_term_member(edit m:, id: i, v: item)
       let key=cl_term_evaluate(edit m:, p:, text:, code:, at: at+2, scope:)
       steps=cl_term_pair(edit m:, op: 4, a: subject.steps, b: key.steps)
-      let _=cl_term_link(edit m:, q: as_u32(m[resource]), target: instances, fallback: input)
+      cl_term_link(edit m:, q: as_u32(m[resource]), target: instances, fallback: input)
     let at=cl_term_row(p:, table: 11, i: page)
     if page<pages and p[at]==i:
       page+=1
@@ -190,8 +190,8 @@ fn cl_term_requests(edit m: Slice[u64], p: Slice[u32], text: Slice[u8], code: Sl
       var next_scope=cl_term_member(edit m:, id: i, v: reply)
       next_scope.previous_cursor=cursor
       let next=cl_term_evaluate(edit m:, p:, text:, code:, at: at+4, scope: next_scope)
-      let _=cl_term_visit(edit m:, kind: 12, id: as_u64(i)*%2)
-      let _=cl_term_visit(edit m:, kind: 12, id: as_u64(i)*%2+1)
+      cl_term_visit(edit m:, kind: 12, id: as_u64(i)*%2)
+      cl_term_visit(edit m:, kind: 12, id: as_u64(i)*%2+1)
       steps=cl_term_pair(edit m:, op: 4, a: key.steps, b: next.steps)
     let args=cl_term_expressions(edit m:, p:, text:, code:, range: row+4, kind: 6, scope:, initial: 0)
     let all_args=cl_term_expressions(edit m:, p:, text:, code:, range: row+6, kind: 6, scope:, initial: args)
@@ -215,7 +215,7 @@ fn cl_term_clocks(edit m: Slice[u64], p: Slice[u32], text: Slice[u8], code: Slic
         base=at
       let limit=width
       for j in 0..<limit:
-        let _=cl_term_visit(edit m:, kind:, id: as_u64(i)*%16+as_u64(j))
+        cl_term_visit(edit m:, kind:, id: as_u64(i)*%16+as_u64(j))
         m[22]+=1
         let r=cl_term_evaluate(edit m:, p:, text:, code:, at: base+2*j, scope: cl_term_scope(0))
         steps=cl_term_pair(edit m:, op: 4, a: steps, b: r.steps)
@@ -230,7 +230,7 @@ fn cl_term_states(edit m: Slice[u64], p: Slice[u32], text: Slice[u8], code: Slic
     let row=cl_term_row(p:, table: 10, i:)
     let owner=cl_term_owner(edit m:, p:, arm: p[row+4])
     if m[21]!=0: return false
-    let _=cl_term_visit(edit m:, kind: 11, id: as_u64(i))
+    cl_term_visit(edit m:, kind: 11, id: as_u64(i))
     let r=cl_term_evaluate(edit m:, p:, text:, code:, at: row+2, scope: cl_term_scope(as_u32(m[owner])))
     if m[21]!=0: return false
     if cl_term_max_list(p:, ty: p[row+1])==0:
@@ -239,6 +239,6 @@ fn cl_term_states(edit m: Slice[u64], p: Slice[u32], text: Slice[u8], code: Slic
       var initial=as_u32(m[r.value])
       if m[s+3]!=0: initial=cl_term_missing(edit m:, x: m[s+3])
       let q=cl_term_pair(edit m:, op: 4, a: initial, b: as_u32(m[s+1]))
-      let _=cl_term_link(edit m:, q: as_u32(m[v]), target: q, fallback: m[v+4])
+      cl_term_link(edit m:, q: as_u32(m[v]), target: q, fallback: m[v+4])
     if not cl_term_site(edit m:, tag: 2, id: i, handler: 0, steps: r.steps, instances: as_u32(m[owner+1])): return false
   return true

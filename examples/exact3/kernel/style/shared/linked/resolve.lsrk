@@ -1,0 +1,134 @@
+// Stored spans address one immutable UTF-8 pool. A declaration is
+// name start/size, value start/size, kind, flags (role and varies).
+pub record KsThemeTable:
+	handle: u32
+	count: u32
+
+pub record KsThemeColor:
+	status: u32
+	entry: u32
+	first: u32
+	count: u32
+	tag: u32
+	bits: u64
+	named: u64
+
+pub fn ks_theme_table(handle: u32) -> KsThemeTable:
+	return KsThemeTable(handle:,count: 0)
+
+fn ks_theme_span(pool: Slice[u8],at,n: u32) -> bool:
+	if at>pool.len or n>pool.len-at: return false
+	return num_utf8(pool.tail(at).take(n))
+
+pub fn ks_theme_put(edit table: KsThemeTable,edit rows: Slice[u32],pool: Slice[u8],at,name,size,value,length,kind,flags: u32) -> bool:
+	if table.handle==SC_NONE or at>table.count or at>=rows.len/6: return false
+	if kind>6 or flags>3: return false
+	if not ks_theme_span(pool:,at: name,n: size) or not ks_theme_span(pool:,at: value,n: length): return false
+	let p=at*6
+	rows[p]=name
+	rows[p+1]=size
+	rows[p+2]=value
+	rows[p+3]=length
+	rows[p+4]=kind
+	rows[p+5]=flags
+	if at==table.count: table.count+=1
+	return true
+
+// Exact system spellings or aliases win. Only a bare theme key
+// may omit the -exact- prefix of a non-system role.
+@export_abi
+pub fn ks_theme_role_named(name: Slice[u8],edit dst: Slice[u8]) -> u64:
+	facets fuel
+	if not num_utf8(name): return 0xffffffffffffffff
+	var id=ks_role(name)
+	let colors=sc_group(b"colors")
+	if id==KS_ROLE_NONE and name.len>0 and name[0]!=45:
+		let key=name.take(ks_shape_end(name))
+		for i in 0..<sc_len(colors):
+			let item=sc_child(p: sc_child(p: colors,i: i),i: 0)
+			if not ks_role_upper(SC_ROM[item+5]) and ks_role_eq(s: key,p: item):
+				id=i
+				break
+	if id==KS_ROLE_NONE: return 0xffffffffffffffff
+	let row=sc_child(p: sc_child(p: colors,i: id),i: 0)
+	let key=SC_ROM.tail(row+5).take(sc_len(row))
+	var n: u64=0
+	if not ks_role_css(key): n=num_bytes(edit dst:,pos: 0,s: b"-exact-")
+	return (as_u64(id)<<32)|num_bytes(edit dst:,pos: n,s: key)
+
+fn ks_theme_result(status,entry,first,count,tag: u32,bits,named: u64) -> KsThemeColor:
+	return KsThemeColor(status:,entry:,first:,count:,tag:,bits:,named:)
+
+fn ks_theme_failure(status,entry,size: u32) -> KsThemeColor:
+	return ks_theme_result(status:,entry:,first: 0,count: size,tag: 7,bits: 0,named: 0)
+
+// Only a single replacement is parsed. The Rust resolver disables
+// further table reads while the callback is running.
+fn ks_theme_paint(s,profiles: Slice[u8],edit scratch: Slice[u8]) -> KsPackedColor:
+	facets fuel
+	let role=ks_role(s)
+	if role<256: return KsPackedColor(tag: 2,bits: as_u64(role))
+	var buf: FixedArray[u8,1]=fixed_new()
+	if s.len>=22 and s.eq_at(0,b"-exact-platform-color("):
+		var fields: FixedArray[u32,9]=fixed_new()
+		if ks_parse_platform(text: s,edit fields: fields.as_mut_slice(),edit dst: buf.as_mut_slice())!= -1: return KsPackedColor(tag: 3,bits: 0)
+	if s.len>=8 and ks_word(text: s,first: 0,end: 8,pattern: b"color(--"):
+		if scratch.len<s.len: return KsPackedColor(tag: 8,bits: as_u64(s.len))
+		var data: FixedArray[u64,7]=fixed_new()
+		if ks_profile_parse(text: s,declared: profiles,limited: false,edit tmp: scratch,edit v: data.as_mut_slice(),edit dst: buf.as_mut_slice())!= -1:
+			return KsPackedColor(tag: 6,bits: data[0])
+		return KsPackedColor(tag: 7,bits: 0)
+	return ks_shadow_color(s)
+
+// On an unbound name read the query itself. Quoted or spaced
+// synthetic expressions are still eligible for exact matching.
+fn ks_theme_selected(table: KsThemeTable,rows: Slice[u32],pool,query,profiles: Slice[u8],edit scratch: Slice[u8]) -> KsThemeColor:
+	facets fuel
+	if table.count>rows.len/6: return ks_theme_failure(status: 2,entry: SC_NONE,size: 0)
+	let span=ks_shape_trim(query)
+	let key=query.tail(span.first).take(span.count)
+	if key.len>0 and key[0]!=35:
+		for i in 0..<table.count:
+			let p=6*i
+			let name=rows[p]
+			let size=rows[p+1]
+			let value=rows[p+2]
+			let length=rows[p+3]
+			if rows[p+4]>6 or rows[p+5]>3 or not ks_theme_span(pool:,at: name,n: size) or not ks_theme_span(pool:,at: value,n: length):
+				return ks_theme_failure(status: 2,entry: i,size: 0)
+			let token=pool.tail(name).take(size)
+			if not ks_len_match(mode: 2,kind: rows[p+4],role: (rows[p+5]&1)!=0,inside: false,name: token,text: key): continue
+			let text=pool.tail(value).take(length)
+			let range=ks_shape_trim(text)
+			let paint=ks_theme_paint(s: text.tail(range.first).take(range.count),profiles:,edit scratch:)
+			let named=ks_len_bit(token)
+			if paint.tag==8: return ks_theme_result(status: 5,entry: i,first: value,count: length,tag: 7,bits: paint.bits,named:)
+			if paint.tag==7:
+				let fixed=ks_color_parse(query)
+				if (fixed>>32)!=0: return ks_theme_result(status: 0,entry: SC_NONE,first: 0,count: query.len,tag: 0,bits: as_u64(as_u32(fixed)),named:)
+				return ks_theme_result(status: 4,entry: i,first: value,count: length,tag: 7,bits: 0,named:)
+			return ks_theme_result(status: 0,entry: i,first: value,count: length,tag: paint.tag,bits: paint.bits,named:)
+	let raw=ks_theme_paint(s: key,profiles:,edit scratch:)
+	if raw.tag==8: return ks_theme_result(status: 5,entry: SC_NONE,first: 0,count: query.len,tag: 7,bits: raw.bits,named: 0)
+	if raw.tag==7: return ks_theme_failure(status: 4,entry: SC_NONE,size: query.len)
+	return ks_theme_result(status: 0,entry: SC_NONE,first: 0,count: query.len,tag: raw.tag,bits: raw.bits,named: 0)
+
+@export_abi
+pub fn ks_theme_color(edit context: KsThemeContext,thread: u64,table: KsThemeTable,rows: Slice[u32],pool,query,profiles: Slice[u8],style: u32,edit scratch: Slice[u8]) -> KsThemeColor:
+	facets fuel
+	if not num_utf8(query): return ks_theme_failure(status: 3,entry: SC_NONE,size: query.len)
+	if style!=SC_NONE and (style>=256 or not ks_len_admits(kind: 0,id: style)): return ks_theme_failure(status: 6,entry: SC_NONE,size: query.len)
+	let binding=ks_theme_bind(edit context:,thread:,table: table.handle)
+	if binding.token==0: return ks_theme_failure(status: 1,entry: SC_NONE,size: 0)
+	let result=ks_theme_selected(table:,rows:,pool:,query:,profiles:,edit scratch:)
+	if not ks_theme_restore(edit context:,thread:,binding:): return ks_theme_failure(status: 1,entry: SC_NONE,size: 0)
+	return result
+
+pub fn ks_theme_color_reason(status: u32,edit dst: Slice[u8]) -> u64:
+	if status==1: return num_bytes(edit dst:,pos: 0,s: b"invalid theme scope")
+	if status==2: return num_bytes(edit dst:,pos: 0,s: b"invalid theme entry")
+	if status==3: return num_bytes(edit dst:,pos: 0,s: b"invalid UTF-8")
+	if status==4: return num_bytes(edit dst:,pos: 0,s: b"invalid color")
+	if status==5: return num_bytes(edit dst:,pos: 0,s: b"short profile buffer")
+	if status==6: return num_bytes(edit dst:,pos: 0,s: b"property does not admit a color")
+	return 0

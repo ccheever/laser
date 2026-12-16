@@ -1,0 +1,250 @@
+const CS_SU_STATUS: Slice[u8]=b"pending\x00failed\x00failure\x00current\x00hasMore\x00capped\x00pendingMore\x00failedMore\x00failureMore\x00"
+
+fn cs_su_target(s: CsSubst, name: u32, r: Slice[u32], c: Slice[u64], g: Slice[u32], e: Slice[u32], b: Slice[u8], w: Slice[u32]) -> u32:
+  let lifted=cs_su_lookup(s:, name:, mode: 2, r:, c:, g:, e:, b:, w:)
+  if lifted.status==1: return lifted.value
+  let normal=cs_su_lookup(s:, name:, mode: 0, r:, c:, g:, e:, b:, w:)
+  if normal.status==1: return normal.value
+  return name
+
+fn cs_subst_outcome_subject(id: u32, s: CsSubst, r: Slice[u32], edit c: Slice[u64], g: Slice[u32], e: Slice[u32], b: Slice[u8], w: Slice[u32]) -> unit:
+  if id!=CS_NONE:
+    let name=cs_su_field(id: id, i: 0, r:, c:)
+    let value=cs_su_target(s:, name:, r:, c:, g:, e:, b:, w:)
+    c[r[id*4+2]]=as_u64(value)
+
+fn cs_su_resource(id: u32, s: CsSubst, r: Slice[u32], edit c: Slice[u64], g: Slice[u32], e: Slice[u32], b: Slice[u8], w: Slice[u32]) -> bool:
+  if s.resources==CS_NONE: return false
+  var arg=cs_su_field(id: id, i: 0, r:, c:)
+  if r[id*4+1]==10:
+    let args=cs_su_field(id: id, i: 1, r:, c:)
+    if cs_walk_len(id: args, ranges: g)!=1: return false
+    if cs_table_index(table: CS_SU_STATUS, word: b.tail(g[arg*2]).take(cs_walk_len(id: arg, ranges: g)))==CS_NONE: return false
+    arg=e[g[args*2]+0]
+  if r[arg*4+1]!=7: return false
+  let value=cs_su_lookup(s:, name: cs_su_field(id: arg, i: 0, r:, c:), mode: 2, r:, c:, g:, e:, b:, w:)
+  if value.status!=1: return false
+  c[r[arg*4+2]]=as_u64(value.value)
+  return true
+
+fn cs_su_repoint(id, other: u32, edit r: Slice[u32]) -> unit:
+  for i in 0..<4: r[id*4+i]=r[other*4+i]
+
+// Finish the head after its arguments. An inserted argument is already
+// in the supplier's scope and must never be substituted a second time.
+fn cs_su_replace(id: u32, s: CsSubst, edit x: CsSu, edit r: Slice[u32], edit c: Slice[u64], edit g: Slice[u32], edit h: Slice[u8], edit e: Slice[u32], b: Slice[u8], w: Slice[u32]) -> bool:
+  facets fuel
+  let name=cs_su_field(id: id, i: 0, r:, c:)
+  let call=r[id*4+1]==10
+  if call and (not s.calls or cs_su_has(list: s.records, name:, g:, e:, b:) or cs_su_has(list: s.value_only, name:, g:, e:, b:)): return true
+  var mode: u32=0
+  if call: mode=1
+  let found=cs_su_lookup(s:, name:, mode:, r:, c:, g:, e:, b:, w:)
+  if found.status==0: return true
+  if found.status==1:
+    c[r[id*4+2]]=as_u64(found.value)
+    return true
+  let other=cs_su_clone(id: found.value, edit x:, edit r:, edit c:, edit g:, edit h:, edit e:)
+  if other==CS_NONE: return false
+  if call and r[other*4+1]==10:
+    let first=cs_su_field(id: other, i: 1, r:, c:)
+    let args=cs_su_field(id: id, i: 1, r:, c:)
+    let m=cs_walk_len(id: first, ranges: g)
+    let n=cs_walk_len(id: args, ranges: g)
+    if m>CS_NONE-n: return false
+    let all=cs_su_list(n: m+n, edit x:, edit g:, edit h:, edit e:)
+    if all==CS_NONE: return false
+    for i in 0..<m: e[g[all*2]+i]=e[g[first*2]+i]
+    for i in 0..<n: e[g[all*2]+m+i]=e[g[args*2]+i]
+    c[r[id*4+2]]=c[r[other*4+2]]
+    c[r[id*4+2]+1]=as_u64(all)
+  else:
+    cs_su_repoint(id:, other:, edit r:)
+  return true
+
+fn cs_su_bind_list(edit s: CsSubst, peers, scope, kind, letter: u32, pattern: bool, edit x: CsSu, r: Slice[u32], c: Slice[u64], edit g: Slice[u32], edit h: Slice[u8], edit e: Slice[u32], edit b: Slice[u8], edit w: Slice[u32]) -> bool:
+  facets fuel
+  let n=cs_walk_len(id: peers, ranges: g)
+  for i in 0..<n:
+    let key=e[g[peers*2]+i]
+    if pattern and cs_su_is(a: key, word: b"_", g:, b:): continue
+    let name=cs_su_enter(edit s:, key:, kind:, scope:, start: 0, peers:, letter:, edit x:, r:, c:, edit g:, edit h:, e:, edit b:, edit w:)
+    if name==CS_NONE: return false
+    e[g[peers*2]+i]=name
+  return true
+
+// Stack records hold the parent, next operand and previous binder.
+// The special freshening traversal visits Match.some before its subject.
+pub fn cs_subst_expr(root: u32, env: CsSubst, freshen: bool, edit x: CsSu, edit r: Slice[u32], edit c: Slice[u64], edit g: Slice[u32], edit h: Slice[u8], edit e: Slice[u32], edit b: Slice[u8], edit w: Slice[u32]) -> bool:
+  facets fuel
+  if not freshen and env.binders==CS_NONE and cs_walk_len(id: env.map, ranges: g)==0: return true
+  let base=x.top
+  var s=env
+  var id=root
+  var i: u32=0
+  while true:
+    let tag=r[id*4+1]
+    var done=false
+    if i==0:
+      if tag==18:
+        cs_subst_outcome_subject(id: cs_su_field(id: id, i: 1, r:, c:), s:, r:, edit c:, g:, e:, b:, w:)
+      if tag==10 or tag==20: done=cs_su_resource(id:, s:, r:, edit c:, g:, e:, b:, w:)
+    if not done:
+      var pos=i
+      if freshen and tag==15 and i<2: pos=1-i
+      let item=cs_su_operand(id:, i: pos, r:, c:, g:, e:)
+      if item.present:
+        if w.len-x.top<3: return false
+        w[x.top]=id
+        w[x.top+1]=pos+1
+        if tag==2:
+          let list=cs_su_field(id: id, i: 0, r:, c:)
+          var k=pos
+          while k<cs_walk_len(id: list, ranges: g):
+            let part=e[g[list*2]+k]
+            k+=1
+            if r[part*4+1]==1: break
+          w[x.top+1]=k
+        if freshen and tag==15: w[x.top+1]=i+1
+        w[x.top+2]=s.binders
+        let frame=x.top
+        x.top+=3
+        var letter: u32=0
+        if freshen and tag!=22: letter=98
+        if item.single!=CS_NONE:
+          let name=cs_su_enter(edit s:, key: item.single, kind: 0, scope: item.value, start: 0, peers: CS_NONE, letter:, edit x:, r:, c:, edit g:, edit h:, e:, edit b:, edit w:)
+          if name==CS_NONE: return false
+          var slot=r[id*4+2]
+          if tag==15: slot+=1
+          c[slot]=as_u64(name)
+        let binds=item.binds
+        if not cs_su_bind_list(edit s:, peers: binds.names, scope: item.value, kind: 0, letter:, pattern: tag==18, edit x:, r:, c:, edit g:, edit h:, edit e:, edit b:, edit w:): return false
+        if x.top==w.len: return false
+        w[x.top]=frame
+        x.top+=1
+        id=item.value
+        i=0
+        continue
+      if tag==7 or tag==10:
+        if not cs_su_replace(id:, s:, edit x:, edit r:, edit c:, edit g:, edit h:, edit e:, b:, w:): return false
+    if x.top==base: break
+    x.top=w[x.top-1]
+    id=w[x.top]
+    i=w[x.top+1]
+    s.binders=w[x.top+2]
+  return x.fault==0
+
+pub fn cs_subst_values(root, map: u32, edit x: CsSu, edit r: Slice[u32], edit c: Slice[u64], edit g: Slice[u32], edit h: Slice[u8], edit e: Slice[u32], edit b: Slice[u8], edit w: Slice[u32]) -> bool:
+  return cs_subst_expr(root:, env: cs_su_env(map:, calls: false), freshen: false, edit x:, edit r:, edit c:, edit g:, edit h:, edit e:, edit b:, edit w:)
+
+pub fn cs_subst_request(id: u32, env: CsSubst, edit x: CsSu, edit r: Slice[u32], edit c: Slice[u64], edit g: Slice[u32], edit h: Slice[u8], edit e: Slice[u32], edit b: Slice[u8], edit w: Slice[u32]) -> bool:
+  facets fuel
+  let args=cs_su_field(id: id, i: 2, r:, c:)
+  let pages=cs_su_field(id: id, i: 7, r:, c:)
+  var s=env
+  let base=x.top
+  if pages!=CS_NONE:
+    let cursor=cs_su_enter(edit s:, key: cs_su_field(id: pages, i: 0, r:, c:), kind: 2, scope: args, start: 0, peers: CS_NONE, letter: 0, edit x:, r:, c:, edit g:, edit h:, e:, edit b:, edit w:)
+    if cursor==CS_NONE: return false
+    c[r[pages*4+2]]=as_u64(cursor)
+  let n=cs_walk_len(id: args, ranges: g)
+  for i in 0..<n:
+    if not cs_subst_expr(root: e[g[args*2]+i], env: s, freshen: false, edit x:, edit r:, edit c:, edit g:, edit h:, edit e:, edit b:, edit w:): return false
+  x.top=base
+  if pages==CS_NONE: return true
+  s=env
+  let next=cs_su_field(id: pages, i: 5, r:, c:)
+  for i in 0..<2:
+    let slot=r[pages*4+2]+2+i*2
+    let key=as_u32(c[slot])
+    if key==CS_NONE: break
+    let name=cs_su_enter(edit s:, key:, kind: 0, scope: next, start: 0, peers: CS_NONE, letter: 0, edit x:, r:, c:, edit g:, edit h:, e:, edit b:, edit w:)
+    if name==CS_NONE: return false
+    c[slot]=as_u64(name)
+  if not cs_subst_expr(root: next, env: s, freshen: false, edit x:, edit r:, edit c:, edit g:, edit h:, edit e:, edit b:, edit w:): return false
+  x.top=base
+  return true
+
+// A nonzero letter runs the caller-local renaming pass. The first
+// min(args,body) statements of a call belong to its caller's scope.
+pub fn cs_subst_stmts(body: u32, env: CsSubst, names, letter: u32, edit x: CsSu, edit r: Slice[u32], edit c: Slice[u64], edit g: Slice[u32], edit h: Slice[u8], edit e: Slice[u32], edit b: Slice[u8], edit w: Slice[u32]) -> bool:
+  facets fuel
+  let base=x.top
+  var frame=CS_NONE
+  var list=body
+  var at: u32=0
+  var child: u32=0
+  var s=env
+  while true:
+    if at==cs_walk_len(id: list, ranges: g):
+      if frame==CS_NONE: break
+      x.top=frame
+      list=w[frame]
+      at=w[frame+1]
+      child=w[frame+2]
+      s.binders=w[frame+3]
+      s.map=w[frame+4]
+      frame=w[frame+5]
+      continue
+    let id=e[g[list*2]+at]
+    let tag=r[id*4+1]
+    if child==0:
+      var i: u32=0
+      while true:
+        let arg=cs_su_argument(id:, i:, r:, c:, g:, e:)
+        if arg==CS_NONE: break
+        if not cs_subst_expr(root: arg, env: s, freshen: false, edit x:, edit r:, edit c:, edit g:, edit h:, edit e:, edit b:, edit w:): return false
+        i+=1
+      if tag==9: cs_subst_outcome_subject(id: cs_su_field(id: id, i: 1, r:, c:), s:, r:, edit c:, g:, e:, b:, w:)
+      if tag==1 or tag==3 or tag==10:
+        let pair=cs_su_find(list: names, name: cs_su_field(id: id, i: 0, r:, c:), r:, c:, g:, e:, b:)
+        if pair!=CS_NONE: c[r[id*4+2]]=c[r[pair*4+2]+1]
+      if tag>=4 and tag<=6:
+        let target=cs_su_target(s:, name: cs_su_field(id: id, i: 0, r:, c:), r:, c:, g:, e:, b:, w:)
+        c[r[id*4+2]]=as_u64(target)
+      if tag==0:
+        let name=cs_su_enter(edit s:, key: cs_su_field(id: id, i: 0, r:, c:), kind: 1, scope: list, start: at+1, peers: CS_NONE, letter:, edit x:, r:, c:, edit g:, edit h:, e:, edit b:, edit w:)
+        if name==CS_NONE: return false
+        c[r[id*4+2]]=as_u64(name)
+    let item=cs_su_block(id:, i: child, r:, c:, g:, e:)
+    if not item.present:
+      at+=1
+      child=0
+      continue
+    var start: u32=0
+    if tag==10:
+      let args=cs_su_field(id: id, i: 1, r:, c:)
+      let inner=item.value
+      let n=cs_walk_len(id: args, ranges: g)
+      for k in 0..<n:
+        if k==cs_walk_len(id: inner, ranges: g): break
+        let param=e[g[inner*2]+k]
+        if r[param*4+1]==0:
+          if not cs_subst_expr(root: cs_su_field(id: param, i: 1, r:, c:), env: s, freshen: false, edit x:, edit r:, edit c:, edit g:, edit h:, edit e:, edit b:, edit w:): return false
+        start+=1
+      if s.callee==CS_NONE:
+        at+=1
+        continue
+    if w.len-x.top<6: return false
+    w[x.top]=list
+    w[x.top+1]=at
+    w[x.top+2]=child+1
+    w[x.top+3]=s.binders
+    w[x.top+4]=s.map
+    w[x.top+5]=frame
+    frame=x.top
+    x.top+=6
+    if tag==10:
+      s.map=s.callee
+      s.binders=CS_NONE
+    if item.single!=CS_NONE:
+      let name=cs_su_enter(edit s:, key: item.single, kind: 1, scope: item.value, start: 0, peers: CS_NONE, letter:, edit x:, r:, c:, edit g:, edit h:, e:, edit b:, edit w:)
+      if name==CS_NONE: return false
+      c[item.slot-1]=as_u64(name)
+    let binds=item.binds
+    if not cs_su_bind_list(edit s:, peers: binds.names, scope: item.value, kind: 1, letter:, pattern: true, edit x:, r:, c:, edit g:, edit h:, edit e:, edit b:, edit w:): return false
+    list=item.value
+    at=start
+    child=0
+  x.top=base
+  return x.fault==0

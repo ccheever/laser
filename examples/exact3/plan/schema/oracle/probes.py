@@ -24,6 +24,10 @@ def trace(bindings):
         # Perturb a successful call *after* it returned. Keep its status
         # intact when its answer is carried in the destination slice.
         change={
+            'build':'if out_ret>0 {source[0]^=1; words[1]^=1; pool[0]^=1;}',
+            'env_build':'if ends[0]>0 {output[0]^=1;}',
+            'assemble':'if out_ret>0 {dst[0]^=1;}',
+            'effect':'if out_ret>>32!=0 {text[0]^=1;}',
             'generate':'if out_ret>0 {dst[0]^=1;}',
             'pascal':'if out_ret>0 {dst[0]^=1;}',
             'cells_digest':'result[0]^=1;',
@@ -36,12 +40,12 @@ def trace(bindings):
             'icon_path':'out_ret=!out_ret;',
             'bit':'out_ret=!out_ret;',
         }.get(name,'out_ret^=1;')
-        if name in {'digest','unquote','generate','pascal','cells_digest','rows_unpack','wire_row',
+        if name in {'build','env_build','assemble','effect','section','codec_arg','digest','unquote','generate','pascal','cells_digest','rows_unpack','wire_row',
                     'rows_step','icon_path','bit','codec','width','row_width','wire',
                     'span','vocabulary','call','remaining','rows_length'}:
             record+=f' if super::ALTER.with(|s|s.get()=="{name}") {{{change}}}'
         return prefix+bypass+body.replace('LaserError::from_status(st)?;',record)
-    return re.sub(r'(?ms)^(pub fn (?:plan_schema_|base_(?=unquote\())(\w+)\([^\n]+\n)(.*?^})',instrument,bindings)+TRACE
+    return re.sub(r'(?ms)^(pub fn (?:plan_schema_|plan_(?=env_build)|base_(?=unquote\())(\w+)\([^\n]+\n)(.*?^})',instrument,bindings)+TRACE
 
 def adapter_checks(run,work,rust,src,rustc):
     adapter=src/'oracle/adapter'
@@ -55,7 +59,7 @@ def adapter_checks(run,work,rust,src,rustc):
     assert 'differences 0' in edges
     run(2,rustc,'--edition=2021','-O','grammar.rs',*flags,*normal,'-o','grammar')
     samples=json.loads(run(2,'./grammar'))
-    entries=['read','digest','core_abi_digest','table_digest','value_full','value_core','value_table','cells_full','cells_core','cells_table','codec','generate','vocabulary','wire_row','rows_unpack']
+    entries=['read','digest','core_abi_digest','table_digest','value_full','value_core','value_table','cells_full','cells_core','cells_table','codec','generate','vocabulary','codec_arg','build','wire_row','rows_unpack']
     counts=[n for key in ('json','build','rows') for n in samples[key]]
     assert len(counts)==2*len(entries)
     grammar={}
@@ -67,9 +71,8 @@ def adapter_checks(run,work,rust,src,rustc):
     # same K archive. Only the automatic FFI binding is instrumented.
     build=(adapter/'build.rs').read_text()
     stock=(rust/'plan/build.rs').read_text()
-    helpers='use std::collections::BTreeMap;\n'
-    helpers+=stock[stock.index('#[derive(Deserialize)]'):stock.index('fn parse_codec(')]
-    helpers=re.sub(r'(?m)^[ \t]*(?:#\[derive\(Deserialize\)\]|#\[serde\(.*\)\]|use serde::Deserialize;)\n','',helpers)
+    from integrate import declarations
+    helpers=declarations(stock,False)
     helpers+=build[build.index('use schema_rows::schema'):build.index('fn main()')]
     (work/'build_helpers.rs').write_text(helpers)
     binding=work/'rowsabi/rows.rs'
@@ -100,6 +103,90 @@ def adapter_checks(run,work,rust,src,rustc):
         assert 'discarded K answer pascal' in discard,discard
     finally:
         (work/'build_helpers.rs').write_text(helpers)
-    return dict(edges=edges.splitlines(),grammar=grammar,projected=samples["projected"],bypasses_rejected=rejected,altered_results_rejected=rejected,
+    driver=driver_checks(run,work,rust,rustc,flags)
+    return dict(driver=driver,edges=edges.splitlines(),grammar=grammar,projected=samples["projected"],bypasses_rejected=rejected,altered_results_rejected=rejected,
                 discarded_result=discard.split("discarded K answer ")[1].splitlines()[0],
                 stock_replacement=failure.split('missing K call ')[1].splitlines()[0])
+
+def driver_checks(run,work,rust,rustc,flags):
+    # Link the real build driver to the traced bindings. Compare the three
+    # envelope outputs and Cargo directives to the unmodified build script.
+    import hashlib
+    import subprocess
+    plan=work/'workspace/plan'
+    body=(plan/'build.rs').read_text()
+    assert body.count('fn main()')==1
+    (plan/'traced.rs').write_text(body.replace('fn main()', 'fn drive()')+'''
+fn main() {
+    let key=std::env::args().nth(2).unwrap().leak();
+    match std::env::args().nth(1).as_deref() {
+        Some("omit")=>k::omit(key), Some("alter")=>k::alter(key), _=>()
+    }
+    drive();
+    println!("{:?}", k::take_calls());
+}
+''')
+    run(3,rustc,'--edition=2021',rust/'plan/build.rs',*flags,'-o','stock_build')
+    run(3,rustc,'--edition=2021',plan/'traced.rs','-L.','--extern=schema_rows='+str(work/'libtraced.rlib'),'-o','traced_build')
+    artifacts=['account_collection.rs','collection.rs','paged_collection.rs','format.rs']
+    def execute(mode,name):
+        original=mode=='stock'
+        out=work/('driver-'+mode+'-'+name)
+        out.mkdir()
+        cmd=[work/('stock_build' if original else 'traced_build'),mode,name]
+        p=subprocess.run(cmd,cwd=rust/'plan' if original else plan,env=dict(os.environ,OUT_DIR=str(out)),
+                         capture_output=True,text=True,timeout=30)
+        if p.returncode:
+            assert mode in ('alter','omit'),p.stderr[-1200:]
+            return None
+        files={f:hashlib.sha256((out/f).read_bytes()).hexdigest() for f in artifacts}
+        lines=p.stdout.splitlines()
+        calls=[] if original else json.loads(lines.pop())
+        return lines,files,calls
+    stock,expected,_=execute('stock','base')
+    lines,files,calls=execute('actual','base')
+    assert stock==lines,(stock,lines)
+    assert all(files[f]==expected[f] for f in artifacts[:-1])
+    checked=[]
+    for name in ['effect','build','assemble','section','env_build','codec_arg','pascal','icon_path','codec','row_width']:
+        assert name in calls,name
+        for mode in ('omit','alter'):
+            result=execute(mode,name)
+            assert result is None or result[:2]!=(lines,files),(mode,name)
+        checked.append(name)
+    # Compare externally visible effects before cancellation. Isolate every
+    # failure from the pinned tree, especially a blocked output path.
+    traces={}
+    cases=['missing','invalid_utf8','bad_json','bad_version','missing_collection',
+           'missing_kernel','no_out_dir',*artifacts]
+    for case in cases:
+        root=work/('cancel-'+case)
+        tables=root/'plan/tables'
+        tables.mkdir(parents=True)
+        if case!='missing_kernel':
+            (root/'kernel').symlink_to(rust/'kernel')
+        if case!='missing_collection':
+            shutil.copy(rust/'plan/tables/collection.json',tables)
+        if case!='missing':
+            original=(rust/'plan/tables/format.json').read_bytes()
+            changed=json.loads(original)
+            changed['formatVersion']=8
+            (tables/'format.json').write_bytes(dict(invalid_utf8=b'\xff',bad_json=b'{',
+                bad_version=json.dumps(changed).encode()).get(case,original))
+        pair=[]
+        for exe in ['stock_build','traced_build']:
+            out=root/exe
+            out.mkdir()
+            if case in artifacts:
+                (out/case).mkdir()
+            env=dict(os.environ,OUT_DIR=str(out))
+            if case=='no_out_dir':
+                del env['OUT_DIR']
+            p=subprocess.run([work/exe,'actual','base'],cwd=tables.parent,env=env,
+                             capture_output=True,text=True,timeout=30)
+            assert p.returncode==101,(case,exe,p.returncode,p.stderr[-500:])
+            pair.append(dict(events=p.stdout.splitlines(),
+                        published={f:(out/f).read_bytes() for f in artifacts if (out/f).is_file()}))
+        assert pair[0]==pair[1],case
+        traces[case]=dict(directives=len(pair[0]['events']),files=sorted(pair[0]['published']))
+    return dict(cargo=lines,outputs=files,stock=expected,omitted_and_changed=checked,cancellations=traces)

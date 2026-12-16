@@ -20,3 +20,4 @@ tool_entry.lsrk	9	>	>=	When start equals the length there are zero words. The im
 tool_entry.lsrk	9	<	<=	A six-word loan holds only the header. No child fits before the validated end, so the first iteration refuses it.
 tool_entry.lsrk	15	>	>=	At equality the remaining length is zero, below the six words required by the other half of the same disjunction.
 ts_nodes.lsrk	62	>	>=	An ID exactly at the tail returns from nodes.push on the preceding line. Both guards reject gaps and admit the same existing IDs.
+source_symbols.lsrk	18	>	>=	The first guard tests the base. At base equal to units.len a positive count already fails the suffix check and a zero count has no valid source ID. Changing the count comparison instead fails the exact-fit table test.

@@ -6,10 +6,14 @@ def instrument(code):
     # a lent slice. In particular leave quote's length and status untouched.
     changes = {
         "pt_quote": "dst[0] = b'!';",
-        "pt_probes": "out_ret ^= 8;",
+        "pt_plan_channels": "out_ret.events ^= 1;",
+        "pt_check_nodes": "out_ret.status = 2;",
         "pt_unhex": "out_ret = -2;",
         "pt_sync": "out_ret = 0;",
         "pt_wire": "dst[0] ^= 1;",
+        # Shorten the first record. Increasing the initial size can be
+        # invisible because Vec::truncate ignores lengths above capacity.
+        "pt_enqueue": "out_ret -= 1;",
         "pt_session": "state[0] ^= 1;",
         "pt_children": "dst.fill(0);",
         "pt_line": "saved[0] ^= 1;",
@@ -24,7 +28,7 @@ def instrument(code):
     }
     # Select a populated result, e.g. the fill call after the array sizing
     # query or the actual provider request after its state initialization.
-    when={"pt_children":"!dst.is_empty()", "pt_sync":"op == 2 && out_ret != 0",
+    when={"pt_drain":"out_ret > 0", "pt_contacts":"out_ret > 0", "pt_children":"!dst.is_empty()", "pt_sync":"op == 2 && out_ret != 0",
           "pt_identity_changed":"out_ret", "pt_unhex":"out_ret >= 0"}
     for name in sorted(required()):
         pos=code.index(f'pub fn {name}(')

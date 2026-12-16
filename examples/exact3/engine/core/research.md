@@ -1500,3 +1500,107 @@ the evidence does not show it. Rust stays the shipping path.
 - adapter integration: exact-core 233, exact-sdui-host 17 and
   exact-core-plan 186 (`hello`) tests, all passing, with every required
   call made in exact-core and in the SDUI host.
+
+## Seam: the computed style, published (geometry's admission adopts it)
+
+The crate's first published K is `shared/style.lsrk`. It gives
+`ComputedStyle` as one 232-word row, the layout the style group's
+cascade already computes into. It holds `CoreStyleValue` and
+`CoreTextStyle` with functions that read, write, default, compare and
+copy a row ([EXPORTS.md](EXPORTS.md)). Geometry's admission
+(`layout_seam/eligibility.rs`) now keeps each box's style as such a row.
+`geometry/box_style.lsrk` applies declarations as `apply_box` does and
+derives every fact the four admission passes read. The row is
+`complete`.
+
+[observed] Findings:
+
+- **Lean's cutpoint check refused the first replay.** Its outer loop
+  held a nested loop, and a second outer loop held another. Each loop
+  had early returns and some fifteen calls. Splitting each loop into its
+  own helper verified. Greedy line deletion reduced the failing unit to
+  47 lines with stub callees (BLOCKERS.md, "Lean cutpoint check on a
+  function with two loop nests").
+- **The row stores the declared value, not Rust's narrowed field.**
+  Rust narrows a position keyword to `u8` but sets `relative` from the
+  full `u16`. A position of 256 is therefore position 0 and still
+  relative. The row keeps the keyword, and each reader narrows it as
+  its Rust field does. The style group's adapter derives `relative`
+  from the narrowed position. The two disagree only at multiples of
+  256. Whether such a keyword can reach a session was not checked
+  here. The style group's adapter is the place to fix it.
+- **Hairlines differ by path.** `apply_box` turns a hairline width into
+  one unit, because admission has no pixel grid. The style group's
+  cascade keeps the hairline tag and resolves it against the session
+  grid (`core_style_grid_resolve`). `box_style.lsrk` follows
+  `apply_box`, and the replay includes hairlines.
+- **Fields no pass reads.** Grow, shrink, overflow, wrap, justify and
+  align content reach no admission answer. The adapter's conversion
+  back to `ComputedStyle` is the only reader, so a mutation there
+  survives the replay. The first kmutate sweep of `box_style.lsrk` left
+  five survivors of this kind (inset sides, row gap, the left border
+  width, and `apply`'s answer for a refused width). A table test over
+  every property 1..70 with eight kinds of value
+  (`test_core_geometry_box_apply`) now refuses all 40 seeded faults.
+  The shared module's sweep refuses 39 of 40. Its survivor weakens a
+  precondition and is recorded in `mutation-survivors.tsv`.
+- **The test reads the private field.** `eligibility.rs`'s tests read
+  `BoxStyle::style.border_box`. The adapter therefore keeps a
+  `ComputedStyle` beside the row and rebuilds it from K after each
+  change. That costs a 232-word conversion per declaration, the main
+  cost in the timings below.
+
+### Timing baseline
+
+`geometry/oracle/bench/bench.rs`, built over the K adapter by
+`build-k.sh` and over the unmodified release rlib with the same rustc
+flags. The workloads were fixed before measuring:
+
+- apply: a default box, one to six declarations, then `sized_image` and
+  `viewport_with_zero_minima`, in ns per box;
+- passes: solver, paint and tree gaps over 64 boxes, in ns per set;
+- inspect: `BoxStyle::inspect` with six bindings, in ns per box.
+
+Each binary runs seven rounds. The first is warm-up, and the median and
+range are over rounds 1 to 6. Runs alternate stock and K. The machine
+was shared and saturated: load average 94 to 97 on 96 cores
+(`bench/load.txt`). Ranges therefore overlap little within a binary
+but drift between runs. The raw files are in `geometry/oracle/bench/`.
+
+| Workload | stock (3 runs) | K (2 runs) | K without per-apply conversion (2 runs) |
+| --- | --- | --- | --- |
+| apply | 44.1, 47.4, 51.0 | 964, 1,034 | 521, 451 |
+| passes | 1,489, 1,772, 1,788 | 7,523, 9,074 | 11,556, 7,936 |
+| inspect | 110, 127, 124 | 2,140, 2,417 | 1,168, 1,192 |
+
+`size_of::<BoxStyle>()` is 400 bytes stock and 424 with K. The K row
+is a further 928-byte heap allocation per box.
+
+[observed] K loses every workload: about 20 times on apply and inspect
+and 5 times on the passes. The variant column (bench only, not
+shipped) drops the rebuild of `ComputedStyle` after each declaration.
+That rebuild is about half the apply cost. [inferred] The rest is:
+
+- the per-box `Vec` of 232 words;
+- `core_computed_begin` writing all 232 words through 52
+  `core_computed_set_box` calls, where Rust's default is a constant
+  copy;
+- a call per declaration;
+- for the passes, a K call per box for its facts, where Rust read
+  fields in place.
+
+Rust stays the shipping path. The row is complete as a port: the
+check shows K owns the work. It is not a replacement.
+
+Language and library changes that could close the gap without
+weakening guarantees [inferred]:
+
+- a constant-initialized `FixedArray` return, so the default row is a
+  copy;
+- a host-visible K-owned row type the adapter can hold inline instead
+  of in a `Vec`;
+- a batched facts call over all boxes, one boundary crossing per pass.
+
+The conversion rebuild exists only because the crate's tests read a
+private field. A lazily converted view would remove it without
+touching K.

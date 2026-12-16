@@ -76,3 +76,10 @@ mutations += [
     ('related_path','files[i+1]=related.at(i).file','files[i+1]=error.file'),
 ]
 mutations += [('route_report','if kind==2: phase=2','if kind==2: phase=1')]
+mutations += [
+    ('span_column','location[1]=loc.line','location[1]=loc.col'),
+    ('span_source','if loc.path!=4294967295:', 'if loc.path!=0 and loc.path!=4294967295:'),
+    ('provided_by','dst[n]=component','dst[n]=0'),
+    ('injected_by','if mode==1: return cli_injected_by(keys:,links:,key:,edit dst:)>=0','if mode==1: return cli_injected_by(keys:,links:,key:,edit dst:)==0'),
+    ('injector_edge','dst[n]=link.component','dst[n]=link.key'),
+]

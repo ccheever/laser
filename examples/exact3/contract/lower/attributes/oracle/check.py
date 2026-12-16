@@ -114,6 +114,14 @@ if mode==['replay']: sys.exit(0)
 verify=run('verify',laser,'verify','attributes.lsrk','--lean',rung=1)
 approved,sites=map(int,re.search(r'(\d+)/(\d+) sites Lean-certified',verify).groups())
 faults=[
+    ('rows[pos+1]=facts[pair+1]','rows[pos+1]=0','arg_types'),
+    ('if tag==7 and inner==4','if tag==7 and inner==3','param_types'),
+    ('rows[3]=lo','rows[3]=0','argument'),
+    ('return selected+1','return 0','targets'),
+    ('kind:,id:ids[i]','kind:,id:0','ordinary'),
+    ('input.tail(split+1)','input.tail(split)','message_origin'),
+    ('(text or key) and tag==3','(text or key) and tag==4','conversion'),
+    ('id_string:tag==3','id_string:tag==0','path_ops'),
     ('if not present: return cl_attributes_diag','if parent.len==0: return cl_attributes_diag','parent'),
     ("rows[4*i]==12","rows[4*i]==11","type_text"),
     ('b"_exact_reuse"','b"_exact_auto"','rewrite'),
@@ -123,7 +131,7 @@ faults=[
     ('b"inset("','b"INSET("','geometry'),
     ('rows[p+4]=order','rows[p+4]=0','chain'),
     ('result[start+1]=source.tag','result[start+1]=2','resolution'),
-    ('reads[n]=kind','reads[n]=0','reads'),
+    ('if matches: size=2','if matches: size=0','reads'),
     ('rows[used]=rows[i]','rows[used]=rows[0]','queries'),
     ('part:b"="','part:b"!"','redirect'),
     ('fallback:320','fallback:321','settings'),

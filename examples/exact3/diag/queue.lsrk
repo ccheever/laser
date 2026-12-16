@@ -1,0 +1,24 @@
+// The host retains the request bytes unchanged between completions.
+// K issues the root LIST, advances the queue and checks tree presence.
+// Each READ or LIST uses a kind byte and a relative path frame.
+@export_abi
+pub fn dg_queue(op: u32, pending, issued: Slice[u8], edit dst: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	var w=dg_writer()
+	if op==43:
+		let _=dg_put(edit w:, edit dst:, v: b"\x02\x00\x00\x00\x00")
+	else if op==44:
+		if pending.len==0 or (pending[0]!=1 and pending[0]!=2): return 4294967296
+		var r=dg_reader()
+		r.i=1
+		let _=dg_part(s: pending, edit r:)
+		if r.bad: return 4294967296
+		let _=dg_put(edit w:, edit dst:, v: issued)
+		let _=dg_put(edit w:, edit dst:, v: pending.tail(r.i))
+	else if op==45:
+		var present: u8=0
+		if issued.len!=0: present=1
+		let _=dg_byte(edit w:, edit dst:, x: present)
+	else: return 4294967296
+	if w.full: return ~0
+	return as_u64(w.pos)

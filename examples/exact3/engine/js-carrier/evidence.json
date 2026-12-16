@@ -1,0 +1,70 @@
+{
+  "compiler": "laser 0.1.0 git=3214567e49a7c269f30b969994aa3e2fde1541a2 source=d0b691ae2ebf924be1a74f5bcc5bb5fd1ba437c63c4567e3c6c717d66f3be666",
+  "reference": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "host": "macOS-27.3-arm64-arm-64bit",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "commands": [
+    "laser --version",
+    "rustc --version",
+    "laser verify jc.lsrk --target=native64 --lean --json",
+    "laser build jc.lsrk --target=native64 --lean --release --emit-abi .",
+    "clang -O3 -ffp-contract=off -c jc.c -o jc.o",
+    "ar rcs libjc.a jc.o",
+    "laser verify jc.lsrk --target=wasm32 --lean --json",
+    "laser build jc.lsrk --target=wasm32 --lean --release -o jc.wasm",
+    "rustc --edition=2021 -O $ROOT/oracle/clock.rs -o clock",
+    "./clock",
+    "rustc --edition=2021 -Awarnings -O $ROOT/oracle/process.rs -o process",
+    "./process",
+    "laser test replay.lsrk --target=native64 --json",
+    "laser test mutant.lsrk --json",
+    "laser test mutant.lsrk --json",
+    "laser test mutant.lsrk --json",
+    "laser test mutant.lsrk --json",
+    "laser test mutant.lsrk --json"
+  ],
+  "rungs": {
+    "1": {
+      "native64": {
+        "approved": 3,
+        "residual": 3
+      },
+      "wasm32": {
+        "approved": 3,
+        "residual": 3
+      }
+    },
+    "2": {
+      "process_traces": 34,
+      "clock_vectors": 252,
+      "passed": 51,
+      "builds": [
+        "optimized",
+        "asan+ubsan",
+        "Pilot"
+      ],
+      "mutations": [
+        [
+          "return 10",
+          "return 17"
+        ],
+        [
+          "return 12",
+          "return 9"
+        ],
+        [
+          "limit[1]=0",
+          "limit[1]=1"
+        ],
+        [
+          "sub>=ns",
+          "sub<=ns"
+        ],
+        [
+          "left>5000000",
+          "left>5000001"
+        ]
+      ]
+    }
+  }
+}

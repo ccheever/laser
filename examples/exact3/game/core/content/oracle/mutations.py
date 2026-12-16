@@ -244,7 +244,7 @@ faults.append((['gc_content_digest_text'],'dst.len-pos<18','dst.len-pos<=18',482
 faults.extend([
     (['gc_content_argument_words'],'state.setup.value','state.current.value',483),
     (['gc_content_argument_words'],'state.current.value','state.setup.value',483),
-    (['gc_content_argument_words'],'setup.len!=4 or current.len!=4','setup.len!=4 and current.len!=4',483),
+    (['gc_content_argument_words'],'first.code!=0 or next.code!=0','first.code!=0 and next.code!=0',483),
     (['gc_content_hold_blob'],'claims!=4','claims!=3',484),
     (['gc_content_seal_blob','gc_content_blob_history'],'origin.setup.value','origin.current.value',485),
     (['gc_content_blob_history'],'setup:, current:)', 'setup: current, current:)',485),
@@ -260,3 +260,30 @@ faults.extend([
     (['gc_content_hold_blob'],
      'not gc_payload_read(edit cells:, edit bytes:, root: fork, edit dst: data)','false',484),
 ])
+ordinary='gc_content_ordinary'
+faults.extend([
+    ([ordinary],'game: GC_CONTENT_ORDINARY','game: 1',505),
+    ([ordinary],'args: args.setup','args: GcQueuedArgs(tick: 0, value: next.ty, paused: false)',505),
+    ([ordinary],'value: next.ty','value: first.ty',505),
+    ([ordinary],'due: plan.due','due: 0',505),
+    ([ordinary],'gc_calls_tick(edit state: calls, edit rows:, args: args.current)','1',505),
+    ([ordinary],'blob[j]=as_u8(value)','blob[j]=0',505),
+    ([ordinary],'if first.code!=0: return 3','if false: return 3',507),
+    ([ordinary],'if next.code!=0: return 3','if false: return 3',507),
+    ([ordinary],'if result!=1: return result','if result!=1: return 3',507),
+    (['gc_content_setup_word'],'bits: origin.setup.value','bits: 0',508),
+    (['gc_content_setup_word'],'if value.code!=0: return false','if false: return false',508),
+])
+registered='gc_content_registered'
+faults.extend([
+    ([registered],'gc_game_register_new(GC_CONTENT_ORDINARY)','gc_game_register_new(1)',509),
+    ([registered], 'name:)', 'name: b"content")',509),
+    ([registered], 'game: reg.game', 'game: 3',509),
+    ([registered], 'settings[2]=lists.at(0).id', 'settings[2]=lists.at(1).id',509),
+    ([registered], 'as_u64(reg.hz)', 'as_u64(reg.page_rows)',509),
+    ([registered], 'as_u64(reg.page_rows)', 'as_u64(reg.hz)',510),
+    ([registered], 'if n==4294967295: return 0','if false: return 0',510),
+])
+for expr in ['installed[i*4]!=item.id','installed[i*4+1]!=as_u64(item.columns)',
+             'installed[i*4+2]!=as_u64(item.looks)','installed[i*4+3]!=as_u64(item.resources)']:
+    faults.append(([registered],expr,'false',510))
