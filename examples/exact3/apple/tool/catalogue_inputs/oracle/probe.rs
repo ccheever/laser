@@ -28,9 +28,9 @@ fn at_ci_probe_snapshot(){
 
 #[test]
 fn at_ci_probe_walk(){
-    let edge=|pkg:&str,kind:&str| Dependency{name:pkg.into(),pkg:pkg.into(),
+    let edge=|pkg:&str,kind:&str| Dependency{identity:u32::MAX,name:pkg.into(),pkg:pkg.into(),
         dep_kinds:vec![Kind{kind:Some(kind.into()),target:None}]};
-    let node=|id:&str,deps|Node{id:id.into(),deps,features:vec![]};
+    let node=|id:&str,deps|Node{identity:u32::MAX,id:id.into(),deps,features:vec![]};
     let rows=[node("pkg", vec![edge("missing","dev"), edge("b","normal"), edge("a","build")]),
               node("a",vec![edge("pkg","normal")]), node("b",vec![])];
     let graph=CatalogueGraph::new(&rows);

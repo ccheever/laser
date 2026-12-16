@@ -500,3 +500,14 @@ shipping Rust. The next integrated experiment should give entry and
 argument windows one lifetime across discovery and scheduling, then
 measure conversion and worker time separately. The lane excludes
 independent reviewers. No panel or adoption decision is claimed.
+
+## Final check on 3214567e
+
+[observed] The 484 cases passed on native, sanitizers, Pilot and Wasm.
+All twelve samples on the edited files failed their replays. The
+linked phase passed 22 group, 12 SDK and 13 dependent library tests.
+The Apple tool library failed only the Swift ceiling already present
+in the Rust control. The separate graph probe needed missing-ID
+sentinels on two synthetic records. After that fixture correction,
+56 assertions and 12 vector differences caught all 68 bypasses.
+The remaining ownership and integration gaps are in REPORT.md.
