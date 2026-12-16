@@ -267,7 +267,11 @@ directory. Use the byte comparison for the version. The joined
 library always reads its base modules from the top-level vendor/base.
 
 The aggregate stages a private stage/contract/lower and sibling
-stage/base/snapshot under the invocation's work directory. Every
+stage/base/snapshot, stage/base/refresh.py and the upstream numeric
+sources under the invocation's work directory. The sites core driver
+replays the native and Wasm cases, fixed refusals, generated corpus
+and both adapter suites. Check its archived mutation campaign against
+the joined source hash and owned file list. Every
 group sees the original relative layout. Term and transforms emit
 their reports directly under CARGO_TARGET_DIR. Accept a report only
 when its file stamp advanced and its source and compiler hashes

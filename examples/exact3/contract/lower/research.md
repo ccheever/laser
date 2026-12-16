@@ -1571,3 +1571,14 @@ keep typed child answers until the visitor exits. A duplicate answer
 or wrong scope rolls back the import. These modules own storage and
 lookups. Actual inference, checking and expansion still require their
 producers. No additional Rust path has been promoted from these tests.
+
+## Stage the base checker with its snapshots
+
+The lead2336 aggregate passed tags and locales, then term could not
+open ../../../base/refresh.py. Its snapshots were present. The lead
+recipe omitted the helper. The corrected stage passed the library
+driver with 13/13 base files matching snapshot 007, 1,405 of 3,029
+Lean sites and 21,461 Wasm sites with 17,790 retries. This is a library
+recheck. It supplies no new Rust integration claim. The previous
+term evidence uses a different joined source. Term and navigation
+still need per-file campaign reuse in their full drivers.

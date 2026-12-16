@@ -1791,3 +1791,36 @@ Call cl_parts_decide with the instance's actual native decision. Emit
 a pending library error before the optional part diagnostic. Only the
 library error is consumed. A later instance may still mismatch the
 same authored declaration.
+
+## Joined check on 3214567e
+
+### term
+
+The aggregate at e8e8008207 stopped the term driver before compilation
+with `python3: can't open file '.../term/./../../../base/refresh.py': [Errno 2]`.
+I fixed stage_groups to put the read-only helper beside the snapshots.
+All 13 base files now match 007. The staged library mode passed native,
+Lean and Wasm with 21,461 sites and 17,790 retries.
+
+There is a second issue for the default check. oracle/check.py:163
+launches mutations for every file and oracle/mutate.py removes each
+prior TSV unconditionally. Please cache per-file input hashes, test
+hashes and the matching results. Run the new sweep for changed K only.
+The committed evidence's joined hash starts 64bc205a and the staged
+term source starts 599628e8. Keep the generated checks, integrated
+tests and adapter bypass checks in the normal run.
+
+### warnings_navigation
+
+oracle/check.py:142 invokes mutate.mutations for every unchanged
+file on every default check. Please validate the prior per-file
+campaign against the input and test hashes and regenerate only changed
+inputs. Retain the capture, diagnostic and integration checks in this
+mode. The current k mode exits before those checks.
+
+### sites
+
+The aggregate uses your core mode. It checks the archived random
+sample against the rebuilt source hash, file list, counts and surviving
+cases. Keep the complete native, Wasm, generated and adapter checks
+available in that mode.

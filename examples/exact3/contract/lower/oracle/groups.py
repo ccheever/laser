@@ -160,10 +160,30 @@ def target_report(path, previous, laser, group):
     return report
 
 
+def sites_campaign_matches(folder,report,archived):
+    if report['source_sha256']!=archived['source_sha256']:
+        return False
+    campaign=archived['rung2']['kmutate']
+    rows=campaign['results']
+    if set(rows)!=set(entries(folder,'sources.txt')):
+        return False
+    with (folder/'mutation-survivors.tsv').open() as manifest:
+        exceptions=list(csv.DictReader(manifest,delimiter='\t'))
+    return (all(e['file'] in rows and e['reason'].strip() for e in exceptions)
+            and all(row['survived']==sum(e['file']==name for e in exceptions)
+                    and row['refused']+row['survived']==campaign['maximum_per_file']
+                    for name,row in rows.items()))
+
+
 def stage_groups(work):
     stage=work/'stage/contract/lower'
     shutil.copytree(src,stage,ignore=shutil.ignore_patterns('__pycache__'))
-    shutil.copytree(src.parents[1]/'base/snapshot',stage.parents[1]/'base/snapshot')
+    # term/check.sh audits its base copies with the snapshot publisher's
+    # read-only refresh command. Keep the helper and snapshots together.
+    base=src.parents[1]/'base'
+    staged_base=stage.parents[1]/'base'
+    shutil.copytree(base/'snapshot',staged_base/'snapshot')
+    shutil.copyfile(base/'refresh.py',staged_base/'refresh.py')
     # Params compares its vendored numbers with the exact upstream
     # files. Stage that independent source alongside the base snapshots.
     for rel in entries(src/'params','vendor.txt'):
@@ -218,11 +238,14 @@ def check(run,work,laser):
                 # outside Cargo's own dependency graph. Isolate that graph
                 # from libraries compiled by the other groups' adapters.
                 profile=['env','CARGO_TARGET_DIR='+str(work/'collections-target')]
-            cmd=[*profile,'bash','check.sh']
+            # The sites core mode runs the complete checks apart from
+            # generating another random campaign on unchanged K.
+            args=['core'] if folder.name=='sites' else []
+            cmd=[*profile,'bash','check.sh',*args]
             if 'LANE_ROOT' in os.environ:
                 cmd=['bash','-c','source "$LANE_ROOT/lane-env.sh" && exec "$@"','lower',*cmd]
             p=run(*cmd, cwd=folder, log='group_'+folder.name,success=False)
-            command=' '.join([*profile,folder.name+'/check.sh']).replace(str(work),'$BUILD')
+            command=' '.join([*profile,folder.name+'/check.sh',*args]).replace(str(work),'$BUILD')
             results[folder.name]=dict(command=command,status=p.returncode)
             if not p.returncode:
                 if folder.name in outputs:
@@ -230,6 +253,12 @@ def check(run,work,laser):
                 else:
                     report=json.loads(evidence.read_text()) if evidence.is_file() else None
                 if report:
+                    if folder.name=='sites':
+                        archived=json.loads((original/'evidence.json').read_text())
+                        campaign=archived['rung2']['kmutate']
+                        results[folder.name]['archived_mutations']=campaign
+                        if not sites_campaign_matches(original,report,archived):
+                            failures.append('sites mutation archive differs from the checked source or file list')
                     results[folder.name]['evidence']=report
                 else:
                     failures.append(folder.name+' check wrote no fresh matching evidence')

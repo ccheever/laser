@@ -53800,5 +53800,35 @@
       "residual": 17208
     },
     "scope": "Shared sibling tests and joined native and Wasm builds. No Rust suites."
+  },
+  "term_stage_3214567e": {
+    "failure": "python3: can't open file '$BUILD/stage/contract/lower/term/./../../../base/refresh.py': [Errno 2] No such file or directory",
+    "fix": "stage base/refresh.py alongside base/snapshot",
+    "command": "term/check.sh library",
+    "sites": 21461,
+    "retries": 17790,
+    "library": {
+      "pins": {
+        "laser": "3214567e49a7c269f30b969994aa3e2fde1541a2"
+      },
+      "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
+      "compiler_sha256": "186e554daaeb9cffe1b709dc592352acc1be75ccd4596d87d33afccf681a7d35",
+      "base": {
+        "vendor/base/fields.lsrk": "007",
+        "vendor/base/text.lsrk": "007",
+        "term/vendor/base/libm/integral.lsrk": "007",
+        "term/vendor/base/libm/remainder.lsrk": "007"
+      },
+      "rung1": {
+        "commands": [
+          "laser build term.lsrk --release --lean --static-lib libterm.a --emit-abi abi",
+          "laser verify term.lsrk --lean",
+          "laser build term.lsrk --target=wasm32 --release --lean --wasm-export laser_cl_termination_check --wasm-export laser_cl_termination_check_warnings --wasm-export laser_cl_termination_plan_warnings --wasm-export laser_cl_termination_plan_warnings_mapped --wasm-export laser_cl_termination_append_warnings --wasm-export laser_cl_termination_warning_id --wasm-export laser_cl_termination_site_bound_holds_for_all_admitted_values"
+        ],
+        "approved": 1405,
+        "residual": 1624,
+        "sha256": "599628e882267321b1c2b10610788ee3e7485323428985c3993a6779c7579bab"
+      }
+    }
   }
 }
