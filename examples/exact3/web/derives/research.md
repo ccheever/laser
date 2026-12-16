@@ -165,7 +165,7 @@ and wasm modules were byte-identical. I stopped the older run after 30
 completed integration targets when the pin changed. The old driver
 exited 143. The full suite and benchmarks started afresh on 335a4d45.
 The earlier leaf median was 2.743 times Rust. Every paired run on both pins favored Rust for that helper.
-The new graph range crosses one.
+The graph range on 335a4d45 crossed one.
 
 ## Timing and memory on 3214567e
 
@@ -294,7 +294,7 @@ control. The publication benchmark checks the web optimization level
 in Cargo's artifact records and requires a traced K call in each linked
 warm-up before accepting timed runs.
 
-## Integrated cost
+## Integrated cost on 3214567e
 
 [observed] After separating the builds, the first JSON reader stopped
 on a warning with `KeyError: 'profile'`. Only compiler artifacts carry
@@ -307,11 +307,11 @@ maximum elapsed time. Memory is the median process peak in bytes.
 
 | Publisher test | Linked/stock | Stock repeat/stock | Linked peak | Stock peak |
 |---|---|---|---:|---:|
-| Modal release and development | 0.512 / 0.846 / 1.204 | 0.456 / 0.847 / 3.487 | 45285376 | 45547520 |
-| State inputs | 0.710 / 0.981 / 2.089 | 0.629 / 1.118 / 1.394 | 42106880 | 42205184 |
+| Modal release and development | 0.634 / 1.018 / 1.476 | 0.616 / 0.888 / 1.248 | 45449216 | 45318144 |
+| State inputs | 0.606 / 0.986 / 2.635 | 0.527 / 1.063 / 1.513 | 41926656 | 41877504 |
 
 [inferred] Both intervals cross one. Process startup and output storage
-are included. The slowest repeat modal ratio was 3.487. The profile
+are included. The slowest repeat modal ratio was 1.248. The profile
 keeps Rust assertions and the other packages' test settings. This measures a partial adapter with Rust still owning
 the plan. Neither parity with shipping Rust nor a memory saving is
 established. Keep shipping Rust. Profile hook scans and repeated plan
