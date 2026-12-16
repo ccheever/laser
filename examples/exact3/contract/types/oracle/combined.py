@@ -27,6 +27,10 @@ def make(ctx,faults=False):
                            "ct_operand_context","ct_operand_rule","ct_operand_error",
                            "ct_checker_begin","ct_checker_next","ct_publish_begin","ct_publish_type","ct_component_begin",
                            "ct_component_scope","ct_component_find"))
+        if getattr(ctx,"providers",False):
+            import providers
+            referenced.update(providers.BINDINGS)
+            referenced.update(("ct_route_input_id","ct_route_input_param"))
         def early(m):
             name=m[1]
             if name not in referenced:return m[0]
@@ -75,6 +79,9 @@ def stage(ctx):
     component.write_text(component.read_text().replace(edit,"Arc::make_mut(&mut self.frames[0]).retype(index,t)"))
     install_scope(ctx,component.parent)
     install_checker(ctx,component.parent)
+    if getattr(ctx,"providers",False):
+        import providers
+        providers.install(ctx,component.parent)
     return tree,lib
 
 def install_checker(ctx,src):
@@ -176,6 +183,12 @@ def compare(ctx,tree,info):
         with (target/"frame.rs").open("a") as f:
             f.write("\nimpl Frame {pub(crate) fn index_ready(&self)->bool {"+ready+"}}\n")
         extra=[] if name=="stock" else extern(lib)
+        if getattr(ctx,"providers",False):
+            shutil.copy(ctx.root/"oracle/provider_exercise.rs",target)
+            with (target/"lib.rs").open("a") as f:f.write("\nmod provider_exercise;\n")
+            p=target/"exercise.rs"
+            p.write_text(p.read_text().replace("pub fn run() {","pub fn run() { crate::provider_exercise::observe();"))
+            if name=="candidate":extra.extend(["--cfg","ct_candidate"])
         ctx.run("rustc","--edition=2021","-O","-Clto=thin","-Cpanic=abort",target/"lib.rs",*ctx.dependencies(),
                 *flags,*extra,"-o",work/(name+".bin"),cwd=ctx.rust)
     stock=ctx.run("./stock.bin")
