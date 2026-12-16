@@ -139,7 +139,28 @@ fn main() {
                 .as_bytes(),
             "{bytes:?}"
         );
-        let size = f32::from_bits(seed as u32);
+        let specials = [
+            0x80000000, 0, 0x7f800000, 0xff800000, 0x7fc00042, 1, 0x80000001,
+        ];
+        let size = f32::from_bits(specials.get(i as usize).copied().unwrap_or(seed as u32));
+        let mut metrics = EeMetrics::default();
+        let mut reference = String::new();
+        for (s, f) in [
+            ("", size),
+            (word.as_str(), -size),
+            ("🧭", f32::from_bits(x as u32)),
+        ] {
+            reference.push_str(s);
+            assert!(ee_metrics(&mut metrics, s.as_bytes(), f).unwrap());
+            let expected = reference.chars().count() as f32 * size;
+            assert!(
+                metrics.width.is_nan() && expected.is_nan()
+                    || metrics.width.to_bits() == expected.to_bits(),
+                "{s:?} {size:?}"
+            );
+            assert_eq!(metrics.height.to_bits(), size.to_bits());
+            assert_eq!(metrics.baseline.to_bits(), size.to_bits());
+        }
         let width = ee_measure(bytes, size).unwrap();
         let expected = parsed.map_or(-1.0, |s| s.chars().count() as f32 * size);
         assert!(

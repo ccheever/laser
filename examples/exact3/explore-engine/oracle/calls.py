@@ -6,7 +6,7 @@ import re
 # exports used only by the direct replay (e.g. invalid configuration inputs).
 REQUIRED = set('''
 ee_policy ee_prepare ee_source_span ee_config ee_decode_schedule ee_replay_row ee_schedule_span ee_schedules
-ee_mount ee_controls ee_measure ee_subject
+ee_mount ee_controls ee_metrics ee_subject
 ee_action ee_display ee_node ee_delivery_request ee_write_effect ee_initial_slots ee_state ee_content
 ee_gate ee_dispatch ee_publish ee_commit ee_history ee_queue ee_store ee_project ee_apply_turn model_session
 ee_reference_gate ee_expect_new ee_expect ee_sides ee_effect ee_channels ee_finish_step ee_reference_reason

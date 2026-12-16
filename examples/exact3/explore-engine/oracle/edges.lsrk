@@ -416,6 +416,18 @@ pub fn test_ee_audit_cursor() -> bool:
 	if ee_schedule_span(histories: h.as_slice().take(13), cursor: 0)!=0: return false
 	h[0]=4294967297
 	return ee_schedule_span(histories: h.as_slice(), cursor: 0)==0
+
+pub fn test_ee_measure_runs() -> bool:
+	var m=EeMetrics(scalars: 0.0, seen: 0, width: 0.0, height: 0.0, baseline: 0.0)
+	if ee_metrics(edit metrics: m, text: b"\xff", size: 4.0) or m.seen!=0: return false
+	if not ee_metrics(edit metrics: m, text: b"", size: f32_from_bits(1)): return false
+	if not ee_metrics(edit metrics: m, text: b"ab", size: f32_from_bits(0xff800000)): return false
+	if f32_to_bits(m.width)!=2 or f32_to_bits(m.height)!=1 or f32_to_bits(m.baseline)!=1: return false
+	if f32_to_bits(ee_measure(text: b"x", size: f32_from_bits(0xff800000)))!=0xff800000: return false
+	if f32_to_bits(ee_measure(text: b"x", size: f32_from_bits(0x7f800000)))!=0x7f800000: return false
+	let nan=ee_measure(text: b"", size: f32_from_bits(0x7f800000))
+	return nan!=nan
+
 // The last key can be absent even when every row is used.
 pub fn test_ee_locate_end() -> bool:
 	var row: FixedArray[u64, 2]=fixed_new()

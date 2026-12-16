@@ -377,7 +377,9 @@ impl Session {
             let mut copy = self.0.clone();
             copy.resize(size, 0);
             let mut dst = vec![0; if key { size } else { 0 }];
-            let n = crate::ffi::ee_history(&mut copy, cursor, key, &mut vec![0;dst.len()], &mut dst).unwrap();
+            let n =
+                crate::ffi::ee_history(&mut copy, cursor, key, &mut vec![0; dst.len()], &mut dst)
+                    .unwrap();
             assert_ne!(n, u32::MAX);
             if n != 0 {
                 dst.truncate(n as usize - 1);
