@@ -1,0 +1,26 @@
+{
+  "inputs": {
+    "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+    "files": {
+      "oracle/test_report.py": "b95d2794e129dbe3ed168248ecde68ba93530ee05427f4f303fe1ccee2f1d6c9",
+      "oracle/seeded.py": "add943a189837bd16ecdea7f56a47f0abe3e89c701bcb1a1785e5cf52bf4640c",
+      "native/check.sh": "b3f1eb6965e5128b10d3b34695cf551595ddd41fa817740e0be9fd4e060f9d8c",
+      "native/oracle/check.py": "d90c67fa9bb632bb4f1ae21f023972897f8bf404e5f3347062fd9bd1b80485c4",
+      "native/oracle/stamp.tsv": "6a6b2664a8896e10c0b315a6537c428d19a6eeba08d8645a1d378dea8e8f01d7",
+      "native/oracle/stamp_test.lsrk": "008678038f3a81c4fba307c0543f1fd5f71cd6077c96ce613fb6c091d63bdfb9"
+    },
+    "staged": {
+      "native_test.lsrk": "f390a06982289585e88815f1b714f67a6110a1969fd4960ab9e4aa89e5a9a313",
+      "native_stamp.lsrk": "165f54cedb2b9ffe6351a1731c9b694e7173582872f1bfd259e6bd4723c6c86c"
+    },
+    "edits": "25df33f4162d7b09a263e6d61021c4ba920293e875b328ac5382b4edbc978f63"
+  },
+  "refused": {
+    "stamp: packet[7]=start -> packet[7]=end": 6,
+    "stamp: packet[9]=end -> packet[9]=start": 6,
+    "stamp: packet[4]=3 -> packet[4]=2": 6
+  },
+  "source": "128eec5767c1e1925d213b8731925a0cf0a7f376",
+  "sha256": "d140c74a3a8ecb2ed86388b67d2666d0795907ef3028cab62b6d33963ef94269"
+}

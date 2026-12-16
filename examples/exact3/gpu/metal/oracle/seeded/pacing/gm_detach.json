@@ -1,0 +1,34 @@
+{
+  "inputs": {
+    "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+    "files": {
+      "oracle/test_report.py": "b95d2794e129dbe3ed168248ecde68ba93530ee05427f4f303fe1ccee2f1d6c9",
+      "oracle/seeded.py": "add943a189837bd16ecdea7f56a47f0abe3e89c701bcb1a1785e5cf52bf4640c",
+      "pacing/check.sh": "0753c89c071143a06f42575de472b653a419b9004fdb648ea041dbc9a4dc1c1c",
+      "oracle/group.py": "e96e32f3689604f3692906afebb165b1d2c26e2d39ce8b14fa119429d7985936",
+      "pacing/oracle/spec.py": "4d78e05a5107239456b636925eaa91055bf970c498c3508e10ae88fcca098fcf",
+      "pacing/oracle/vectors": "7628ebaef1bae25e92cd38f5ee4ecf80011fcc7ea7486bfd7341317e52ac5d27",
+      "pacing/oracle/replay.lsrk": "af11f938979ae0fd52c157e2eae4731ee226f92dc8b77ab34bee83a8bb7faed0"
+    },
+    "staged": {
+      "cases.lsrk": "1c330f5b6d4de3e2c8cc4cb21f62aed787b5ee5872e96325a86420939002f8da",
+      "gm_pacing.lsrk": "ba6b32c88851d22e4bc5ccdaf70abc60b7b3743a2d84ba800c7acf6891d4852f",
+      "rows.lsrk": "b753da12fb01982a9f7e3c5076303a7e328ecdfe8839b9b16e3d92514e30384d",
+      "gm_visitors.lsrk": "96dd970fe68f04f86a1cfed9048b89b7e9a90fee9230783532d43c14dc9f0b10",
+      "gm_detach.lsrk": "8ddab61071c7a873582ad8fb87508ad90f193eeaf2ab87746dfec1265c760318"
+    },
+    "edits": "572e088f2190b7bd04eea5ad9be3e68dc65ca408e307acb7123b852c33d1f423"
+  },
+  "refused": {
+    "if metal: return 1 -> if metal: return 0": 1,
+    "if kind!=2 -> if kind==2": 3,
+    "if not reported: return 0 -> if not reported: return 1": 1,
+    "if pending and not resizing -> if pending or not resizing": 2,
+    "if cached: return 1 -> if cached: return 0": 4,
+    "if reported: return 4 -> if reported: return 5": 3,
+    "if finished: return 5 -> if finished: return 0": 1
+  },
+  "source": "128eec5767c1e1925d213b8731925a0cf0a7f376",
+  "sha256": "ad7843af0e9ae5cce06e638f2d88a2442e36d3faf56784db0787f0332ae5fb76"
+}

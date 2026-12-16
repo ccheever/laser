@@ -1,0 +1,35 @@
+{
+  "inputs": {
+    "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+    "files": {
+      "oracle/test_report.py": "b95d2794e129dbe3ed168248ecde68ba93530ee05427f4f303fe1ccee2f1d6c9",
+      "oracle/seeded.py": "add943a189837bd16ecdea7f56a47f0abe3e89c701bcb1a1785e5cf52bf4640c",
+      "resources/check.sh": "1ec026d10bef0b9698c6e2935172445782262312147bd0175f00379d2ea82f83",
+      "oracle/group.py": "e96e32f3689604f3692906afebb165b1d2c26e2d39ce8b14fa119429d7985936",
+      "resources/oracle/spec.py": "6b2968fe19da6099f6452c5abf189fae40bbdd16ad9f026d80d02de32a18a453",
+      "resources/oracle/vectors": "903fd954f35cde2e9c87cc58604a007becf79a07fe9f5aa9d44a0d69936208fc",
+      "resources/oracle/replay.lsrk": "ee79e17733eb39cea16f6ab7bc922a6e58c7f2f332c95e5dd8fb2367f6488880"
+    },
+    "staged": {
+      "cases.lsrk": "0cf489a6ffc40e57dcec866679b2b1aef0891e60fbc6560c6c1cb1f1e9a99518",
+      "gm_resources.lsrk": "229889ae914bb57e960f961879f9307614af0aecc84e565ea2f8706f2ee0df9a"
+    },
+    "edits": "1b4307a61872c5758370b9c9a7dd5bc33d204eb9e01b965b3c4da349be122e0a"
+  },
+  "refused": {
+    "h>>59 -> h>>58": 4,
+    "0..<data.len -> 0..<data.len-1": 4,
+    "lengths[i]>=n -> lengths[i]>n": 11,
+    "bytes>lengths[smallest] -> bytes>=lengths[smallest]": 4,
+    "bytes<=capacity-cursor -> bytes<capacity-cursor": 2,
+    "stride=4 -> stride=3": 2,
+    "bytes>0xfffffffffffff000 -> bytes>=0xfffffffffffff000": 1,
+    "reply[1]=0 -> reply[2]=0": 2,
+    "count>1 and not loaded -> count>1 or not loaded": 9,
+    "key<s[4] -> key>s[4]": 8,
+    "s[3]<s[2] -> s[3]>s[2]": 9
+  },
+  "source": "128eec5767c1e1925d213b8731925a0cf0a7f376",
+  "sha256": "dbd71f2821835363ccf4f474adee0bd85d47c985edd544b7be962bdf99d93c75"
+}

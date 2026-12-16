@@ -1,0 +1,26 @@
+{
+  "inputs": {
+    "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+    "files": {
+      "oracle/test_report.py": "b95d2794e129dbe3ed168248ecde68ba93530ee05427f4f303fe1ccee2f1d6c9",
+      "oracle/seeded.py": "add943a189837bd16ecdea7f56a47f0abe3e89c701bcb1a1785e5cf52bf4640c",
+      "native/check.sh": "b3f1eb6965e5128b10d3b34695cf551595ddd41fa817740e0be9fd4e060f9d8c",
+      "native/oracle/check.py": "d90c67fa9bb632bb4f1ae21f023972897f8bf404e5f3347062fd9bd1b80485c4",
+      "native/oracle/present.tsv": "544aa14da9a7a6dcb2462f15ddf0d41f42b6b17752b2bbdadab937f2ea40468b",
+      "native/oracle/present_test.lsrk": "b999cdebb5ba5fa01144a973c8fdc3ddbaeb0f0e5d9cc3cbd86235cd9220a0d4"
+    },
+    "staged": {
+      "native_test.lsrk": "cb7c6c372af06f5198c9a1c579af91e0d091a2152b8fee656c56a08454a5504d",
+      "native_present.lsrk": "f8c75d3e97adfeb2a457b7bbb2df54387bf1c138e59d3b656e77731d5b4d0a22"
+    },
+    "edits": "79047385821372def1df6d0616d499396734c01b0908fb0d5b3929b0b3f5fde4"
+  },
+  "refused": {
+    "present: if record: return 2 -> if record: return 1": 1,
+    "present: status==completed -> status!=completed": 2,
+    "present: bits|3 -> bits|1": 2
+  },
+  "source": "128eec5767c1e1925d213b8731925a0cf0a7f376",
+  "sha256": "125d3a8b8bb293030665535d6805d5248421f4f90fda97a113f417a918f619e0"
+}

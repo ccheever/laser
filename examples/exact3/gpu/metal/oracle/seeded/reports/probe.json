@@ -1,0 +1,28 @@
+{
+  "inputs": {
+    "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+    "files": {
+      "oracle/test_report.py": "b95d2794e129dbe3ed168248ecde68ba93530ee05427f4f303fe1ccee2f1d6c9",
+      "oracle/seeded.py": "add943a189837bd16ecdea7f56a47f0abe3e89c701bcb1a1785e5cf52bf4640c",
+      "check.sh": "ddcfbcf1b1be2c63df981c31f133f1c154fd22e15fb7f7bb80deeb7f521db5e6",
+      "oracle/check.py": "7c51fe8241355bc9eb72ac697f37662005614c9f984846c32134a6d93ed9cdd5",
+      "oracle/replay.py": "9da21ae7e25d39c92020de7129c12f8f59904119eece9fb855baf91b03fa04f9",
+      "oracle/probe.tsv": "512ada1df45405824996d756775d1f33cf2964b31054eb8a866c46b54185cdf9",
+      "oracle/probe_replay.lsrk": "21d211a9f861b9b26a497ad701020b6c6a279d535d235196865efb17ad065c1f",
+      "oracle/errors.tsv": "8499f5287d40985ebe5d3c549c97ba87eb198c1c2167af6c01883e5e4a944407"
+    },
+    "staged": {
+      "replay.lsrk": "c9802bb64c2591368e44781702f04528300b62e9c669d6880478957d0af7bb6b",
+      "probe.lsrk": "4fb0e44b6223e6a463135e6be4ac07cc7ea192119602e778f585beb9e5b4ead3"
+    },
+    "edits": "340a4278985bbdb80f3d5e782eac3c20068d5619ba42f83582cfeb9195b23bbb"
+  },
+  "refused": {
+    "probe: if observed: return 4 -> if observed: return 2": 7,
+    "probe: if output.len<n -> if output.len<=n": 5,
+    "probe: prefix.len+i -> prefix.len+0": 4
+  },
+  "source": "128eec5767c1e1925d213b8731925a0cf0a7f376",
+  "sha256": "9268175a173e241faf28c99db5eb3e1d9fcd442ed55753f93d4454278688b127"
+}

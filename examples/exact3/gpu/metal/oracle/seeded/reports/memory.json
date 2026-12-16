@@ -1,0 +1,27 @@
+{
+  "inputs": {
+    "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+    "files": {
+      "oracle/test_report.py": "b95d2794e129dbe3ed168248ecde68ba93530ee05427f4f303fe1ccee2f1d6c9",
+      "oracle/seeded.py": "add943a189837bd16ecdea7f56a47f0abe3e89c701bcb1a1785e5cf52bf4640c",
+      "check.sh": "ddcfbcf1b1be2c63df981c31f133f1c154fd22e15fb7f7bb80deeb7f521db5e6",
+      "oracle/check.py": "7c51fe8241355bc9eb72ac697f37662005614c9f984846c32134a6d93ed9cdd5",
+      "oracle/replay.py": "9da21ae7e25d39c92020de7129c12f8f59904119eece9fb855baf91b03fa04f9",
+      "oracle/memory.tsv": "f68a9a21a066548f20e7339b848efbaa587f3354590bf9fefdaa392891dff910",
+      "oracle/memory_replay.lsrk": "1513485ddab3d78090588c498116d074a211b637c9ffe4b03203b28e5cf31244"
+    },
+    "staged": {
+      "replay.lsrk": "9e24a3fd1864f8e0280bd6d42fae10d8b31c3f507f34dfd486830879e36b7323",
+      "memory.lsrk": "960ae8169e9c86b6f67074b8197a1bcbbc2b16db0a7e8db2cc9d0b601536db80"
+    },
+    "edits": "90758e3075b0288b0795fb516779079f2b605382b3af8c72fcb6c0f6d541981c"
+  },
+  "refused": {
+    "memory: if not present: return 5 -> if not present: return 6": 40,
+    "memory: totals[2]+bytes -> totals[2]-%bytes": 39,
+    "memory: if source==10: totals -> if source==11: totals": 39
+  },
+  "source": "128eec5767c1e1925d213b8731925a0cf0a7f376",
+  "sha256": "a1a8dac1d41198d00d98f4988435db0b7d2f10cfdefc0a3cb97728f5a4423a4c"
+}

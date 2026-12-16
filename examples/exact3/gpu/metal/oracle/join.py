@@ -58,6 +58,9 @@ def run_groups(work, run):
         evidence = dest / "evidence.json"
         if evidence.is_file():
             entry["evidence_sha256"] = hashlib.sha256(evidence.read_bytes()).hexdigest()
+            published = folder / "evidence.json"
+            if published.is_file():
+                entry["published_evidence_sha256"] = hashlib.sha256(published.read_bytes()).hexdigest()
         result[key] = entry
     return result
 

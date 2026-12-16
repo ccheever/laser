@@ -1,0 +1,31 @@
+{
+  "inputs": {
+    "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+    "files": {
+      "oracle/test_report.py": "b95d2794e129dbe3ed168248ecde68ba93530ee05427f4f303fe1ccee2f1d6c9",
+      "oracle/seeded.py": "add943a189837bd16ecdea7f56a47f0abe3e89c701bcb1a1785e5cf52bf4640c",
+      "validation/check.sh": "e3a39a97bc26ccd37d26f493b045b5ac2bcdaefbb5d0ecbef19d09619b06b5fe",
+      "oracle/group.py": "e96e32f3689604f3692906afebb165b1d2c26e2d39ce8b14fa119429d7985936",
+      "validation/oracle/spec.py": "c7c88eb1bbb7b1712559d6a38d7b55b3a36dadea95d2999359c826d744191cba",
+      "validation/oracle/vectors": "a2b912f9197229e469e07c41443a6ea384a317b868e599b20a3d4bafc9d14677",
+      "validation/oracle/replay.lsrk": "3b9b9f929cfc5ff8c59a95b9116689b8a01da9a1e7efcb4a04033fb9e6fbfe2b"
+    },
+    "staged": {
+      "cases.lsrk": "0937c1452a55cfcc59f35da78c716b54e1dc989ede2d135ae7101e223f60696f",
+      "gm_validation.lsrk": "9001e6efd7aa4f502d6ad8ee9089f4ea5ca2dd6f239ba786e92bb5a7969eff4c",
+      "gm_preflight.lsrk": "122bff38a0189f57519f63d29adfa6813f46ced9385b984f40f643f3b445c2eb"
+    },
+    "edits": "8b71eefda8dd5a93b65e18ea1b127138325a4b92b3a5bcb99c1b6e92a46c3695"
+  },
+  "refused": {
+    "if held: -> if not held:": 1,
+    "if not vertex: -> if vertex:": 1,
+    "if reflected: -> if not reflected:": 1,
+    "size>=minimum -> size>minimum": 3,
+    "and buffer and -> and not buffer and": 4,
+    "binding==actual -> binding!=actual": 4
+  },
+  "source": "128eec5767c1e1925d213b8731925a0cf0a7f376",
+  "sha256": "2e31029dfe2251c41d9932ec1e0435f2b05b9f51483f0b7d79bd7a7e0a39394c"
+}

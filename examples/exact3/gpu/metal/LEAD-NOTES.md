@@ -1,7 +1,7 @@
 # Metal group handoff
 
-Reports is done at rung 3. The lead owns pacing for the surfaces and
-executor consumers. All nine other groups are open for staffing and
+Reports is done at rung 3. The lead owns native for pacing, surfaces and
+resources. All nine other groups are open for staffing and
 can start against the published interfaces. All directories already
 contain lead work. Keep the existing implementations, vectors and
 controls. No group NOTES.md request was present at merge aa4e82d684.
@@ -30,6 +30,15 @@ Use direct imports. No declarations in shared.lsrk have changed.
 
 The shared device test checks a baked-shader command with high index
 and generation bits, an exact Metal layout hit and a layout miss.
+
+## Mutation checks
+
+The common check verifies each saved fixed-vector refusal before it
+can appear in evidence. Run `./check.sh verify-seeds` inside your group.
+When K or vectors change, see the seed and kmutate instructions in
+[README.md](README.md). Group overrides belong under your own oracle/seeded.
+The joined report distinguishes the fresh scratch evidence digest from
+the evidence the group published in its checkout.
 
 ## Linking
 

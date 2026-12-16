@@ -1011,3 +1011,32 @@ at rung 0. The two newly adopted callbacks raise adoption to nine
 of 78 published interfaces. All 210 consumer mappings were present.
 No separate Metal group checkout or pending request was visible on
 the last merge. Nine groups remain open for staffing.
+
+## Fixed-vector refusals under the December 15 CPU limit
+
+I preserved the 155 successful fixed-vector refusals from the full
+128eec5767 run. Its 29 file records identify the source commit. The
+migration checked both pins, every group's published and scratch
+evidence against the aggregate digest, one nonzero Laser test command
+per refusal and the exact failed-case counts. I reproduced the old
+edits and compared the resulting bytes and generated test source with
+the new per-file lists without running another sweep. The staged K
+dependencies matched the original work directories byte for byte.
+The new driver hashes include the verification code introduced here.
+
+I first tried a scratch migration after changing the mode selector
+and it entered the normal group check. It stopped with
+`archive/gm_archive.lsrk: stale or missing seeded evidence`.
+The script then stopped at the intended staging boundary. Verification
+with a deliberately unusable compiler path passed for all eleven
+groups. Seven separate scratch changes were rejected, covering native
+source, vector whitespace, a vendored compressor, a shared row,
+a generator, a saved failure count and the compiler pin. The first
+whitespace probe made an invalid record and failed during parsing.
+The valid whitespace probe also failed through the hash check.
+
+The historical broad sweeps above retain their original
+pins and limits. They give no fresh evidence for later edits. Changed
+implementations use a fixed-vector fast stage, up to 40 faults per
+file and at most two jobs. The unmodified suites, generated comparisons
+and integrated adapter controls still run in a full check.

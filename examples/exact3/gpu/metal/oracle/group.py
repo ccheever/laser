@@ -15,7 +15,7 @@ import spec
 work = Path(os.environ["TMPDIR"]).resolve()
 laser = os.environ["LASER"]
 mode = sys.argv[1] if len(sys.argv)>1 else "check"
-assert mode in ("check", "build", "replay", "record", "harvest")
+assert mode in ("check", "verify-seeds", "seed", "build", "replay", "record", "harvest")
 commands = []
 
 
@@ -63,18 +63,18 @@ def generate():
 
 
 def mutations():
-    results={}
-    for target,before,after in [(module,*edit) for edit in spec.faults]+[
-            (work/file,before,after) for file,before,after in getattr(spec,"extra_faults",[])]:
+    import seeded
 
-        original=target.read_text()
-        assert original.count(before)==1, before
-        try:
-            target.write_text(original.replace(before,after))
-            results[before+" -> "+after]=test(True)
-        finally:
-            target.write_text(original)
-    return results
+    def prepare(name):
+        generate()
+        vectors=[Path("oracle/vectors"),Path("oracle/replay.lsrk")]
+        if group=="archive":
+            vectors.append(Path("oracle/stream_test.lsrk"))
+        return work/"cases.lsrk",vectors
+
+    edits=[(module.name,*edit) for edit in spec.faults]+getattr(spec,"extra_faults",[])
+    labelled=[(name,a+" -> "+b,a,b) for name,a,b in edits]
+    return seeded.check(group,work,labelled,prepare,test,mode=="seed")
 
 
 module=work/("gm_"+group+".lsrk")
@@ -89,6 +89,9 @@ entry=module
 if getattr(spec,"link",False):
     entry=work/"link.lsrk"
     shutil.copyfile("link.lsrk",entry)
+if mode in ("verify-seeds","seed"):
+    mutations()
+    sys.exit()
 if mode=="replay":
     generate()
     print(test())
@@ -135,7 +138,7 @@ faults=mutations()
 report=dict(host=[platform.system(),platform.machine()],compiler=os.environ["K_PIN"],
             exact3=os.environ["EXACT3_PIN"],rustc=run(["rustc","--version"],"version.log").strip(),
             commands=commands,rung1=dict(approved=approved,residual=total-approved),
-            rung2=dict(vectors={group:n},generated=generated,refused=faults,**tests))
+            rung2=dict(vectors={group:n},generated=generated,refused=faults,seeded="verified",**tests))
 if ownership: report["rung2"]["adapter_controls"]=ownership
 if skipped: report["rung2"]["skipped"]=skipped
 Path("evidence.json").write_text(json.dumps(report,indent=2)+"\n")

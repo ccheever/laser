@@ -1,0 +1,35 @@
+{
+  "inputs": {
+    "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+    "files": {
+      "oracle/test_report.py": "b95d2794e129dbe3ed168248ecde68ba93530ee05427f4f303fe1ccee2f1d6c9",
+      "oracle/seeded.py": "add943a189837bd16ecdea7f56a47f0abe3e89c701bcb1a1785e5cf52bf4640c",
+      "archive/check.sh": "62985e9e8950f37cb9ea8bcc1c580de816d00231d635e16884fa87c4aa6d5c72",
+      "oracle/group.py": "e96e32f3689604f3692906afebb165b1d2c26e2d39ce8b14fa119429d7985936",
+      "archive/oracle/spec.py": "5224d63aac7d419675d7bf51310e194e385b9375e6ceb16d9ee4f67a326945d4",
+      "oracle/archive_digest.py": "660ff86728c95c4eb61a76c98d93110f1548a23597a063f941df411d79b06bfc",
+      "archive/oracle/vectors": "e8b713cd8448fafbf0554d8d2ddc588b4aa68554b257461906a3985455d52831",
+      "archive/oracle/replay.lsrk": "ed0b21471863fe85222256e30ef8b9a9ca0639d5c31da18e2479120c6ec4fcbd",
+      "archive/oracle/stream_test.lsrk": "5c6c09788aca078846e4a75cf24f5683facc85e3f316f390bdfabc1a3603c465"
+    },
+    "staged": {
+      "cases.lsrk": "afc95a53de59966aa231474643809dde2f0303b2012a613a8a98c9efd9a0f97b",
+      "gm_archive.lsrk": "000dfe844d538642f2553bdcaad2674b0cbb96a7f6fb8b0683b910eb1b30d1d5",
+      "digest.lsrk": "d271d8d5800d3cc2b3a1991ccb55e3d217f65f6f1452f499419bc1d79de970e2",
+      "gm_revision.lsrk": "b39de5976cd4bac6eab5562102f8f7182641c0da77c7db976dd9d885236c0154"
+    },
+    "edits": "8f918ccd1e5101b884958ff2c6b329f675ef47314162e1b828487430ad1003ed"
+  },
+  "refused": {
+    "record[73]=as_u8(families>>8) -> record[73]=as_u8(families>>7)": 1,
+    "output[40+i]=data[i] -> output[39+i]=data[i]": 3,
+    "if bytes.len<72 -> if bytes.len<=72": 1,
+    "if bytes[n+i]!=hash[i] -> if bytes[n+i]==hash[i]": 10,
+    "dev==nowdev and ino==nowino -> dev==nowdev or ino==nowino": 7,
+    "if previous==8: return 0 -> if previous==8: return 18": 3,
+    "0..<32:\n\t\tif bytes[8+i] -> 0..<31:\n\t\tif bytes[8+i]": 4
+  },
+  "source": "128eec5767c1e1925d213b8731925a0cf0a7f376",
+  "sha256": "43e13be2aa2d47478513943654a9087c5c226d1c0b21e624614288a17e4fe02e"
+}

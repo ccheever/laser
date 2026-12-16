@@ -1,0 +1,24 @@
+{
+  "inputs": {
+    "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+    "files": {
+      "oracle/test_report.py": "b95d2794e129dbe3ed168248ecde68ba93530ee05427f4f303fe1ccee2f1d6c9",
+      "oracle/seeded.py": "add943a189837bd16ecdea7f56a47f0abe3e89c701bcb1a1785e5cf52bf4640c",
+      "check.sh": "ddcfbcf1b1be2c63df981c31f133f1c154fd22e15fb7f7bb80deeb7f521db5e6",
+      "oracle/check.py": "7c51fe8241355bc9eb72ac697f37662005614c9f984846c32134a6d93ed9cdd5",
+      "oracle/replay.py": "9da21ae7e25d39c92020de7129c12f8f59904119eece9fb855baf91b03fa04f9",
+      "oracle/duration.tsv": "aca8439a97dd9126b32f82817961c1f40fa96f0abaa5279a13605ed751ee0537"
+    },
+    "staged": {
+      "replay.lsrk": "49632e3809d2237e82af00e2f51368ba503ed4e9de1aac8fff7008e2ca6c8bd6",
+      "duration.lsrk": "bc85944028d09cd13883945873b0e8bda434f5fdd1cff5c2b94c1643aa6dca05"
+    },
+    "edits": "6efbcaccc8ec31be51c2592d04f938e56c03adc6530d299f54050202ce2ba4db"
+  },
+  "refused": {
+    "duration: remainder>half -> remainder>=half": 2
+  },
+  "source": "128eec5767c1e1925d213b8731925a0cf0a7f376",
+  "sha256": "4771396a46bbf443b77faeb9605aa961eade7dc6d2756ce301c916e476f1ca87"
+}

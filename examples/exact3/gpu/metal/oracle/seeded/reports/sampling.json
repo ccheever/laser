@@ -1,0 +1,34 @@
+{
+  "inputs": {
+    "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+    "files": {
+      "oracle/test_report.py": "b95d2794e129dbe3ed168248ecde68ba93530ee05427f4f303fe1ccee2f1d6c9",
+      "oracle/seeded.py": "add943a189837bd16ecdea7f56a47f0abe3e89c701bcb1a1785e5cf52bf4640c",
+      "check.sh": "ddcfbcf1b1be2c63df981c31f133f1c154fd22e15fb7f7bb80deeb7f521db5e6",
+      "oracle/check.py": "7c51fe8241355bc9eb72ac697f37662005614c9f984846c32134a6d93ed9cdd5",
+      "oracle/replay.py": "9da21ae7e25d39c92020de7129c12f8f59904119eece9fb855baf91b03fa04f9",
+      "oracle/sampling.tsv": "6c355af2856a2f12f67e5fd64414acc576fa40630eb8ca092c902be7ab4bfc42",
+      "oracle/sampling_replay.lsrk": "b0aa06270da78717075041c45ab889859fa213a3a053aae2d6b80f8d6bc5d597",
+      "oracle/reuse.tsv": "9e7c3132edf3fe32c9306d9c3b3ded4ab119dc10c4bb8d29a707d35d6c7f5035"
+    },
+    "staged": {
+      "replay.lsrk": "e10708b2ce3823be6399c455b8859245970eba7d931d43820ba987939dde459c",
+      "sampling.lsrk": "8f868cd814f0d0689962a1260b1699ec1560028052b7fa46efa172aab56a6ff0",
+      "ticks.lsrk": "6041f0fe329e0bbc6c333c8c0602587aa200cd3cdd15ed5e7fc8125ad8c9a304",
+      "integral.lsrk": "7ccb5fd3de2311315ced634a72fb13065927b571d2387c868ba661c5d41a8caa",
+      "shared.lsrk": "5070707f3ed5734825a2fd2d97bd985b833090ef31d2173e4e6a314fdebd7b47"
+    },
+    "edits": "007dada9e62d382b508aae04cfdf137a1096717cdecde23e69e52a51566c5fc6"
+  },
+  "refused": {
+    "sampling: needed<cap*2 -> needed<=cap*2": 1,
+    "sampling: slot>=2048 -> slot>2048": 1,
+    "sampling: if n==3 -> if n==2": 1,
+    "sampling: reply[0]=as_u64(passes[slot+2]) -> reply[0]=as_u64(passes[slot+1])": 10,
+    "sampling: if not first_page or -> if first_page or": 11,
+    "sampling: (words<<32)|1 -> (words<<32)|0": 1
+  },
+  "source": "128eec5767c1e1925d213b8731925a0cf0a7f376",
+  "sha256": "a9ba74e7845fa55f837ae9a2b605cc0f970cef3d13d82dc35a949440ea0eb220"
+}

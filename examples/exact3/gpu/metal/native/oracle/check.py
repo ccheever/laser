@@ -12,7 +12,7 @@ import sys
 work=Path(os.environ["GM_NATIVE"])
 laser=os.environ["LASER"]
 mode=sys.argv[1] if len(sys.argv)>1 else "check"
-assert mode in {"check","record","build","replay","harvest"}
+assert mode in {"check","verify-seeds","seed","record","build","replay","harvest"}
 commands=[]
 
 
@@ -224,8 +224,15 @@ def stamp_wasm():
 
 
 def mutate():
-    results={}
-    for stem,before,after in [
+    sys.path.insert(0,str(Path("../oracle").resolve()))
+    import seeded
+
+    def prepare(name):
+        stem=Path(name).stem.removeprefix("native_")
+        generate(stem)
+        return work/"native_test.lsrk", [Path("oracle",stem+ext) for ext in [".tsv","_test.lsrk"]]
+
+    edits=[
         ("stamp","packet[7]=start","packet[7]=end"),
         ("stamp","packet[9]=end","packet[9]=start"),
         ("stamp","packet[4]=3","packet[4]=2"),
@@ -256,17 +263,9 @@ def mutate():
         ("limits","job[0]+job[1]","job[0]+job[2]"),
         ("limits","if bytes>limit","if bytes>=limit"),
         ("limits","if not present: return 3","if present: return 3"),
-    ]:
-        p=work/f"native_{stem}.lsrk"
-        src=p.read_text()
-        assert src.count(before)==1, before
-        generate(stem)
-        try:
-            p.write_text(src.replace(before,after))
-            results[stem+": "+before+" -> "+after]=replay(True)
-        finally:
-            p.write_text(src)
-    return results
+    ]
+    labelled=[(f"native_{stem}.lsrk",f"{stem}: {a} -> {b}",a,b) for stem,a,b in edits]
+    return seeded.check("native",work,labelled,prepare,replay,mode=="seed")
 
 
 files=Path("join.txt").read_text().splitlines()
@@ -274,6 +273,9 @@ for file in files:
     shutil.copyfile(file,work/file)
 if Path("../shared.lsrk").exists():
     shutil.copyfile("../shared.lsrk",work/"shared.lsrk")
+if mode in ("verify-seeds","seed"):
+    mutate()
+    sys.exit()
 if mode=="replay":
     generate(os.getenv("GM_NATIVE_FOCUS",""))
     print(replay())
@@ -301,5 +303,5 @@ controls=check(work,laser,call)
 faults=mutate()
 report=dict(host=[platform.system(),platform.machine()],compiler=os.environ["K_PIN"],exact3=os.environ["EXACT3_PIN"],
             rustc=call(["rustc","--version"],"rustc.log").strip(),commands=commands,rung1=lean,
-            rung2=dict(added_adapter_controls=controls,vectors=counts,generated=generated,refused=faults,**tests))
+            rung2=dict(added_adapter_controls=controls,vectors=counts,generated=generated,refused=faults,seeded="verified",**tests))
 Path("evidence.json").write_text(json.dumps(report,indent=2)+"\n")

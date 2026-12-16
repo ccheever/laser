@@ -1,0 +1,26 @@
+{
+  "inputs": {
+    "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+    "files": {
+      "oracle/test_report.py": "b95d2794e129dbe3ed168248ecde68ba93530ee05427f4f303fe1ccee2f1d6c9",
+      "oracle/seeded.py": "add943a189837bd16ecdea7f56a47f0abe3e89c701bcb1a1785e5cf52bf4640c",
+      "native/check.sh": "b3f1eb6965e5128b10d3b34695cf551595ddd41fa817740e0be9fd4e060f9d8c",
+      "native/oracle/check.py": "d90c67fa9bb632bb4f1ae21f023972897f8bf404e5f3347062fd9bd1b80485c4",
+      "native/oracle/encoding.tsv": "6d26e880a0743ce378c688f7514c8c30253e487de8c7c29321c751b20b276d4f",
+      "native/oracle/encoding_test.lsrk": "679e5211f322034d820b7935f87849898250fe66038848bc5fc2e4955f59b392"
+    },
+    "staged": {
+      "native_test.lsrk": "8004f749b5a7cbd616ede48170aab34dec6b175ccdaf9f3c79351712585bf543",
+      "native_encoding.lsrk": "de4469c2a0a3c20d247cf2d57eaa00462f90da17f2d6dc985381cbebf1d72d73"
+    },
+    "edits": "893273b5a391b28cc9e2489d76c3a1b760d976edca87cc9cee747192f68deca9"
+  },
+  "refused": {
+    "encoding: if state==3: return 5 -> if state==4: return 5": 16,
+    "encoding: if state==7: return 6 -> if state==8: return 6": 16,
+    "encoding: if event==1: return 4 -> if event==1: return 3": 8
+  },
+  "source": "128eec5767c1e1925d213b8731925a0cf0a7f376",
+  "sha256": "7f02c2572ed6d9f9ddbad1148023e2cf3a457030c4dddd6e7b2401c847b09d82"
+}

@@ -138,7 +138,19 @@ duplicate names or paths, undeclared owners and out-of-order ranks.
   base 007 integral and digest providers.
 * `./check.sh replay` runs committed reports vectors on optimized native, sanitizer
   and Pilot builds. Set GM_FOCUS to one reports source stem for a fault
-  sweep. The default check also seeds faults in staged source.
+  sweep. The default check verifies saved refusals by hash and still
+  runs the positive Rust, K and adapter tests.
+* `./check.sh verify-seeds` checks the current group's fixed-vector
+  refusals without a Rust or K build. Run it here for reports. In each
+  other group use that group's check. The locks in oracle/seeded record
+  the focused program, staged imports, scripts, vectors, edits, both pins,
+  failures and checksum. A missing or stale result fails the check.
+  After a K or vector change, `./check.sh seed native_present.lsrk`
+  in native, for example, first runs the unchanged focused replay and then
+  applies the listed edits to that file serially in scratch. The group
+  saves its own replacement under oracle/seeded. For a broad sweep use
+  `kmutate --fast` with only the affected fixed replay, a full fallback,
+  `--max 40 --jobs 2` and separate scratch directories. Review every survivor.
 * Run `shared/check.sh` to compare the shared Rust references and replay
   the new K modules on native, Pilot and wasm32. The replay-only mode
   with FOCUS set to the implementation stem without gm_ is for mutations.

@@ -1,0 +1,27 @@
+{
+  "inputs": {
+    "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+    "files": {
+      "oracle/test_report.py": "b95d2794e129dbe3ed168248ecde68ba93530ee05427f4f303fe1ccee2f1d6c9",
+      "oracle/seeded.py": "add943a189837bd16ecdea7f56a47f0abe3e89c701bcb1a1785e5cf52bf4640c",
+      "native/check.sh": "b3f1eb6965e5128b10d3b34695cf551595ddd41fa817740e0be9fd4e060f9d8c",
+      "native/oracle/check.py": "d90c67fa9bb632bb4f1ae21f023972897f8bf404e5f3347062fd9bd1b80485c4",
+      "native/oracle/draw.tsv": "12423808f9affdb6b50f9325926f8d6e9bee76b4594b681b8e1fac91d1e2bf43",
+      "native/oracle/draw_test.lsrk": "bf049390253765ca279405254e2848b2488ce1d94173e19529aeda7d3dcf5749"
+    },
+    "staged": {
+      "native_test.lsrk": "6d33a315cbd88fdf832750c9ff21624f7994070922b78f26dfc3d125aceb0fe5",
+      "native_draw.lsrk": "42cc18538a810f7289881f89796001e10ace98f723e877b3531164a99d03ce1a"
+    },
+    "edits": "74ccf4f890620f51d7877fe9c1b8cd71dbcfc230e5c759f2fe174f10ac59f49a"
+  },
+  "refused": {
+    "draw: instances!=0 -> instances==0": 10,
+    "draw: if wide: stride=4 -> if wide: stride=2": 5,
+    "draw: if attach or multi -> if attach": 8,
+    "draw: return stage+5 -> return stage+4": 1
+  },
+  "source": "128eec5767c1e1925d213b8731925a0cf0a7f376",
+  "sha256": "10a1683974f3a754e794d12c5e70eb5aa624c49440d4cbda9f6c360821fee7fd"
+}

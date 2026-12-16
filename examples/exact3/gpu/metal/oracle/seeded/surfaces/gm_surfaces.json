@@ -1,0 +1,31 @@
+{
+  "inputs": {
+    "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+    "files": {
+      "oracle/test_report.py": "b95d2794e129dbe3ed168248ecde68ba93530ee05427f4f303fe1ccee2f1d6c9",
+      "oracle/seeded.py": "add943a189837bd16ecdea7f56a47f0abe3e89c701bcb1a1785e5cf52bf4640c",
+      "surfaces/check.sh": "c4408edc18d6acff3aff14d816e5274c2db96c333bed8f6ce8546c9b528ba3c9",
+      "oracle/group.py": "e96e32f3689604f3692906afebb165b1d2c26e2d39ce8b14fa119429d7985936",
+      "surfaces/oracle/spec.py": "c03e6824f9468a6e4092cea3f63b0cb258cc65b601fdedbf9956b7d942299ff0",
+      "surfaces/oracle/vectors": "d6f114daf32364b065d0c68cf4302f9889578517075e6561ae9a98c299591385",
+      "surfaces/oracle/replay.lsrk": "a20c02976483b983427804074685acae94ee390f35968c29caf4a75c13d86d08"
+    },
+    "staged": {
+      "cases.lsrk": "26c00958171e9cb6392fe7df44191e250f73d3e5eb6981df09e62a6dca577d7c",
+      "gm_surfaces.lsrk": "ff96c4f8027efd69ce36e420486104f1391e623ce343c11100ebf5869932823b"
+    },
+    "edits": "508face9094c39dfc4fea9b3f83c4737b4930323bd695f211aca5f185a285286"
+  },
+  "refused": {
+    "width<=maximum -> width<maximum": 3,
+    "enabled and w!=0 -> enabled or w!=0": 3,
+    "source==0 -> source==1": 6,
+    "misses[0]>4 -> misses[0]>=4": 2,
+    "if not console -> if console": 3,
+    "host and main -> host or main": 2,
+    "if host: state[1]=1 -> if host: state[1]=2": 1
+  },
+  "source": "128eec5767c1e1925d213b8731925a0cf0a7f376",
+  "sha256": "78fa6f06c81c2514b0b678e502307ef328c1bdbb8823250b8a0ecde88ad69b8f"
+}
