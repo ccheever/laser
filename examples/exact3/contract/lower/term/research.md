@@ -339,19 +339,21 @@ survivor could not be explained:
   wrong. K matched once the oracle projected the tables.
 * The wasm replay gave K a frame large enough never to refuse, so no
   refusal path ran. It now starts each pass at 192 cells and doubles
-  on status 2, as the adapter does. On the committed plans that is
-  21,793 sites with 21,567 refusals recovered and the same answers.
+  on status 2, as the adapter does. In the recorded run, plans.gz and
+  generated.gz give 96,644 sites, with 184,992 refusals recovered and
+  the same answers.
 * The warning entry points ran only through the adapter. The replay now
   calls them directly. Before the change, an `append_warnings` that did
   nothing passed by leaving the previous call's rows in place.
 * The compiler's own warning path maps through an 18-directory span
   table: the source map, then the checked root. No replay built that
   table. Six faults in its lookup and validation survived stage 1 and
-  the 109 + 18 + 6 contract-lower tests of stage 2 (lane scratch
-  `probe2.log`). The recorder now lowers each mapped contract with
+  the contract-lower tests of stage 2 (lane scratch `probe2.log`). The recorder now lowers each mapped contract with
   diagnostics and records the compiler's termination warnings, with and
-  without a source map. K matched Rust on all 107 mapped and 25
-  unmapped lines at the first replay.
+  without a source map. K matched Rust on every such line
+  at its first replay. The recorded run has 910 of them: 884 with a
+  source map and 26 without, of which 128 carry compiler termination
+  warnings.
 * Collect-pass writer shapes, owned slots, match bounds and derive
   shapes did not change any committed answer, because no vector nested
   a list inside a slot or derive that a render loop reads. New contracts
@@ -386,3 +388,16 @@ investigate further, since the fault is refused either way.
 Language changes that would have removed survivors rather than
 explained them are in BLOCKERS.md under Friction: a propagating form
 for status results, and a record overlay on caller-provided scratch.
+
+[observed] The first full sweep under 3214567e (lane scratch
+`run2-inputs58.log`) seeded 486 faults over the 13 files. Stage 1
+refused 451, 3 timed out (2 in tables, 1 in graph), stage 2 refused 2
+(code 229 and 334, which change only the cfg(test) seeds), 29 matched
+mutation-survivors.tsv, and 1 was unexplained. Every line of the tsv
+was used. The unexplained fault, inputs.lsrk:58 (`p[at+2]!=0` to
+`false`), drops the prop-kind filter in the panel walk. kmutate had not
+selected it in the earlier sweeps. A computed border radius and width
+carry style ids 51, 52 and 44, the same numbers as navigationKey,
+navigationBack and id among props. The contract `tabs_style_ids` puts
+them on a tab panel's ancestors and refuses the fault. The check
+stopped before Rung 3, as designed, and was run again.
