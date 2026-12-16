@@ -1,6 +1,8 @@
 """Batch independent single-function edits into one three-arm build."""
 import re
 faults=[
+    ('edges','keys[i]<<32','keys[i]<<31','ranges'),
+    ('roots','before!=after','before==after','root_match'),
     ('finish','held[2]=visits','held[2]=0','finish'),
     ('headers','counts[2]=n','counts[2]=0','headers'),
     ('pair_source','if cached','if not cached','source'),

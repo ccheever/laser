@@ -65,8 +65,21 @@ def build(source):
     return info
 
 def source_code():
-    return '\n'.join(re.sub(r'^from "rows.lsrk" import .*\n','',P(p).read_text())
-                     for p in P('oracle/standalone.list').read_text().splitlines())
+    # The owner build flattens sibling code. The lead's graph resolves
+    # the same imports from join.list, including the drain back-reference.
+    root=P(os.environ.get('CE_ENGINE_ROOT','..'))
+    if not (root/'shared/shown.lsrk').is_file():
+        root=P(os.environ['LANE_ROOT'])/'laser/examples/exact3/engine/core-engine'
+    providers=[root/'types.lsrk',root/'shared/shown.lsrk',root/'shared/epochs.lsrk']
+    chunks=[p.read_text() for p in providers]
+    chunks.extend(P(p).read_text() for p in P('oracle/standalone.list').read_text().splitlines())
+    code='\n'.join(chunks)
+    names=set(re.findall(r'^(?:pub )?(?:record|fn|sum|owner|const) (\w+)',code,re.M))
+    for group in re.findall(r'^from "[^"]+" import (.+)',code,re.M):
+        missing=set(group.split(', '))-names
+        assert not missing, missing
+    code=re.sub(r'^from "[^"]+" import .*\n','',code,flags=re.M)
+    return re.sub(r'^pub fn ', 'fn ',code,flags=re.M)
 
 def main():
     source=source_code()

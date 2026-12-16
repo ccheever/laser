@@ -1,5 +1,16 @@
 ## For the lead
 
+The publisher now uses shared/shown.lsrk. One session owns the
+snapshot slot and a batch of up to 64 one-based part handles. The
+payloads stay in the K word arena until application finishes. The
+native bridge calls queue.settle before Snapshot::apply. Release
+the taken handles even on failure. CeSpan child ranges come from
+shared/epochs.lsrk. CeProjectionLoan has no operations to read,
+compare or apply a typed exact_scene::Snapshot, Tables or Sides.
+Supply item(id), entry(visit), typed equality and apply including
+Entry removals at the live generation. The row still needs those
+providers. The projection candidate boundary is in publish.rs.
+
 The group needs a retained callable slot on the session for
 RowPairConfig.collect, plus an operation to borrow held Tables,
 optional RowPositions, Numbering, parent ids and a Revision, call that
