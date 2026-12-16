@@ -1,6 +1,6 @@
 """Private reference extraction and replay in a disposable build directory."""
 from pathlib import Path
-import json, os, re, shutil, sys
+import json, os, re, shutil, subprocess, sys
 sys.path.insert(0,str(Path.cwd().parent/'oracle'))
 os.environ.setdefault('RUST_TREE',str(Path.cwd()))
 from group_runner import (evidence, run, finish, repo, work, rust, laser, oracle, wasm_replay,
@@ -116,6 +116,29 @@ def main():
     version=run(1,'laser',[laser,'--version']).strip()
     assert evidence['compiler_pin'] in version
     build()
+    if mode!='all' or os.environ.get('CLI_SCHEDULE_AUDIT'):
+        comparisons()
+        if mode=='all':
+            from suites import suites
+            suites(integrated)
+        return
+    report=work/'integration.json'
+    report.unlink(missing_ok=True)
+    job=subprocess.Popen([sys.executable,'-B',oracle/'integration.py',*integrated])
+    try:
+        comparisons()
+    finally:
+        rc=job.wait()
+        results=json.loads(report.read_text())
+        assert all(results[k]==evidence[k] for k in ('compiler_pin','exact3_pin'))
+        evidence['rungs']['3']=results['rungs']['3']
+        failures.extend(results['failed_steps'])
+        for key in ('placed_bindings_by_case','bindings_by_case','new_failures','removed_failures',
+                    'rung3_passed','stock_equivalent'):
+            if key in results: evidence[key]=results[key]
+        if rc or 'stock_equivalent' not in results: failures.append('integration incomplete')
+
+def comparisons():
     if mode!='k':
         reference()
         if mode=='bench': return bench()
@@ -168,9 +191,6 @@ def main():
         sample('files',['files'],16)
         sample('permissions',['store','permissions'])
         sample('json_types',['json_types'],40)
-    if mode=='all':
-        from suites import suites
-        suites(integrated)
 
 if mode in ('all','diff'): finish(main)
 elif mode in ('k','bench','harvest','quick'): main()

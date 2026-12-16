@@ -13,6 +13,13 @@ def vendor():
                 h.update(hashlib.sha256(path.read_bytes()).digest())
     return h.hexdigest()
 
+def runner_hash():
+    # The mutation command runs the imports, copy() and the main guard.
+    # sample() is the caller and is never executed in a mutated tree.
+    code=(oracle/'audit.py').read_text()
+    executed=code[:code.index('def sample(')]+code[code.index("if __name__=="):]
+    return hashlib.sha256(executed.encode()).hexdigest()
+
 def fingerprint(module,file,limit):
     pin=evidence['compiler_pin']
     inputs={'compiler_pin':pin,'exact3_pin':evidence['exact3_pin'],'vendor':vendor(),
@@ -46,6 +53,7 @@ def prior(module,file,limit):
     data=json.loads((oracle/'mutations.json').read_text())
     row=data.get(file)
     if not row or row.get('compiler_pin')!=evidence['compiler_pin']: return None
+    if row.get('runner_sha256')!=runner_hash(): return None
     if row['input_sha256']!=fingerprint(module,file,limit): return None
     if not reviewed(row,file) or row['seeded']!=min(limit,row['possible']): return None
     return dict(row,retained=True)

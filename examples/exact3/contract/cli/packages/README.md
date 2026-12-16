@@ -37,23 +37,28 @@ at the pinned checkout. The named baseline is a batch of JSON type
 queries on identical UTF-8 strings. Compare optimized builds on paired
 wall times, checking the same answer count and recording peak RSS.
 
-The oracle has 1,212 lines of Rust, Python and K test templates.
-The scratch adapter has 287 lines of Rust and Python. These counts
-exclude vectors, generated bindings and the shell entry. None is
-counted as ported code. Run `./check.sh k` to build without Rust
-source. `./check.sh quick` includes the Rust comparison and binding
-controls. `./check.sh diff` adds mutations and records the result.
-The default command also runs stock and linked tests. A failing
-stock or linked suite makes that command fail. Inspect the two
-failure lists and the case traces in evidence.json before attributing
-any difference to K.
+The oracle has 2,815 lines of Rust, Python and K test templates.
+The scratch adapter has 783 lines of Rust and Python. Both counts
+exclude vectors, generated bindings, the shell entry and reproducers.
+None of the scaffolding earns coverage.
 
-The permission check stages the module group's existing JSON store
-with [the join](oracle/join.py). It accepts a serialized array and
-returns zero for no cycle, a positive UTF-8 length on refusal, -1
-for short storage or -2 for malformed transport. The host can retry
-from the unchanged array. Run `./check.sh diff` for the differential
-gate and `./check.sh bench` for the paired samples.
+| Command | Scope |
+|---|---|
+| `./check.sh k` | Build and replay from the committed K and vectors, without the Rust checkout |
+| `./check.sh quick` | Add Rust harvest comparisons, binding controls and 512 seeded rounds |
+| `./check.sh diff` | Use a million rounds per entry, verify mutation results and write evidence |
+| `./check.sh` | Also compare stock and adapted Contract and exact-agent-mcp suites |
+| `./check.sh bench` | Refresh the five paired predicate samples |
+
+The default command runs integration alongside differential checks
+using the lead's four-slot gate and separate Cargo targets. It fails on
+a changed named outcome, a missing failure, an incomplete integration
+run or missing packages.rs placement coverage. Matched stock failures
+stay in evidence with `rung3_passed=false`. A successful comparison
+can therefore coexist with failing Cargo tests. The pin, join, shared
+inputs, vectors and generated tests identify each mutation result.
+A changed input invalidates reuse. The check compares surviving edits
+with the reviewed ledger.
 
 ## Current boundaries
 
@@ -64,8 +69,10 @@ the path group's workspace policy and the lead's base snapshot. The
 private join selects the module writer's store helpers and syntax lexer
 definitions. Join the store before permissions. For the reader, join
 store, declaration, implementation, package_views, schema and reader.
-For shapes, join store, declaration and shapes. Build the standalone
-predicates and the two joins in separate Wasm links.
+For shapes, join store, declaration and shapes. The typed join in
+oracle/join.py imports the private records from frames.lsrk and adds
+the value stack, signature traversal and schema producer. Four separate
+Wasm links avoid duplicate exported helpers.
 
 | Query | Input and operation | Published output |
 |---|---|---|
@@ -90,12 +97,39 @@ across calls, allows only one pending operation and reuses a read
 reply when the caller expands its backing. A new resolution starts
 with an empty store.
 
-The integrated adapter calls the JSON, permission, capture, reader
-and binding libraries. Operation 6, shape generation and provider
-queries have differential coverage only. The provider queries take a
-matched owner key, a selected export target or a captured document.
-Host code still holds OS handles and Arc leases, transports serde
-values and constructs syntax, plan and lowered view objects. It also
-runs the unported declaration, selection and policy logic detailed
-in [research.md](research.md). The root CLI runner does not yet
-install this group's adapter.
+## Typed inputs and integration
+
+The Rust boundary borrows an existing Value as a preorder tape of u64
+pairs with a disjoint UTF-8 loan. Tags 1 through 4 delimit containers,
+5 and 6 give the lengths of keys and strings, 7 means null, 8 and 12
+carry true and false, and 9 through 11 carry unsigned, signed and
+binary64 bits. K builds the value graph, checks nesting, orders maps
+and stores results. Only K writes the row directory and payloads.
+The typed entry returns 0 for success, 1 for the original refusal,
+2 for an original panic, -1 for retry and -2 for invalid transport.
+Word 4 names the answer. Scalar results use word 5. Schema processing
+also publishes the local flag and deferred error in words 6 and 7.
+
+| Typed operation | Work in K |
+|---|---|
+| 0, 1, 4, 5, 7, 8, 9 | Same semantics as the byte queries above |
+| 10, 11 | Field rows and nested type expressions |
+| 12, 13, 14 | Shape option paths, bytes reachability and bare type ranges |
+| 15 | Permission traversal, ordered targets and first cycle |
+| 16 | Sorted unique tags and export keys |
+| 17, 18 | Ordered schema operations, including an error after a valid prefix, and request strings |
+
+Seven libraries link into the CLI copy. The separate permissions
+library also exercises the raw JSON transport. The provider library
+formats the owner, checks export targets and hashes original bytes.
+The capture index compares path components in K and preserves stable
+text IDs across insertions. Rust holds Arc handles and the resolver
+boundary, executes OS reads, lends plan and Value data, and constructs
+the returned syntax and lowerer types. Rust still runs the policies
+and decoders listed in [coverage.csv](coverage.csv). The root CLI
+runner does not yet install this group's adapter.
+
+The files under repro/ isolate incomplete boundaries. They belong
+beside scratch copies of the joined reader, files, shared and path
+modules and the lead's source_graph.lsrk. The passing examples show
+what the current helpers can express. They provide no coverage credit.

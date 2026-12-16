@@ -41,9 +41,10 @@ decoded-key sort in the build join. A sorted map of targets deduplicates
 target names. Two reusable lists hold the path and next outgoing edge.
 The diagnostic builder prints the suffix starting at the first matching
 permission. A self-edge is skipped, including in an otherwise cyclic
-graph. Repeated names use the first declaration. The Rust adapter
-transports an already decoded Value slice as JSON bytes. Rust owns that
-extra serialization. K owns the second parse and the entire traversal.
+graph. Repeated names use the first declaration. The adapter now lends raw tags and scalar payloads
+from the already decoded Value slice. K constructs the nodes and
+performs the traversal. The standalone JSON entry still exercises
+the parse against raw transport cases.
 
 [observed] A mutation accepting every node tag survived on malformed
 names without a reachable cycle. The additional false-name input points
@@ -61,8 +62,10 @@ reuses the reply. Rust keeps Arc handles for client pointer identity
 and performs canonicalization and the requested workspace read.
 The vector oracle exercises the original private capture closure, plus
 an outside-root canonicalization. The inline Unix test is a separate
-integration check. The cache currently scans linearly and duplicates
-the text held by each Arc. The capture protocol assumes one synchronous
+integration check. Binary search over an ordered suffix of row IDs
+keeps the handle index stable. An insert moves the suffix in reverse
+order. A singleton uses an implicit index. K and the host Arc still
+hold separate copies of the captured text. The capture protocol assumes one synchronous
 caller and stable, nonshrinking loans.
 
 [observed] The first concurrent run reused a Cargo directory while
@@ -111,8 +114,9 @@ owner and endorsement functions with temporary files. File reads are
 recorded in a stand-in. K receives the already matched key and selected
 target, checks each path segment, decides whether to request a file,
 and computes a lowercase SHA-256 digest on its original bytes via the
-base snapshot. Canonical matching, export iteration, target policies
-and merging shared shapes still belong to Rust.
+base snapshot. K now orders the export keys and the linked path uses all
+three provider queries. Canonical matching, export condition selection,
+target policies and merging shared shapes still belong to Rust.
 
 [observed] An initial provider run passed 69 of 83. Pilot reported
 `slice.eq_at(0, len=2) out of bounds (slice len=1)` on the root key.
@@ -132,18 +136,56 @@ inserting a new one. The placed oracle uses a real PlanBuilder case
 followed by 54 controls from the pinned instruction decoder. The
 predicate accepts exactly Str(u32), Return on the module-name property.
 Rust lends binding bytes and resolves the accepted string ID. It
-retains the plan, sorted set, ancestor walks, package selection,
+retains the plan, ancestor walks, package selection,
 declared props and events, layout rejection and local scope rewriting.
 
-[observed] The full stock and adapted runs on separate builds reported
-the same 118 failing test names. Both had 2,273 passing Contract tests,
-four ignored, and 19 passing exact-agent-mcp tests. All 55 assigned
-test outcomes agreed, including the three inline cases. The adapter
-counted completed binding calls by named test thread. Every packages.rs
-case ran at least one. Early refusals, child processes and graph-only
-cases can leave no named binding trace. Without evidence for the
-remaining icon and design cases neither file has a replay claim.
-The probe uses a scratch copy of the generated Rust bindings and
-substitutes a bad result at one adapter call per run. It covers the
-adapter transports in isolation. It cannot show that every private
-Rust body was replaced during the suite.
+[observed] The placement pass sends matching strings back to K.
+The module sort and compaction retain one tag per distinct byte string.
+The adapter checks strict order before materializing the BTreeSet
+required by the Rust signature. The detector traces the original
+binding work separately from the set conversion.
+
+## Compiler 3214567e follow-up
+
+[observed] A public record file shared by the value decoder and
+signature reader compiled for native and Wasm targets. The typed
+reader uses an Arena[CliValueFrame] for nested containers. The two
+words in CliBare retain a borrowed name and the list flag. A worklist
+and visited names replace the recursive carries_bytes walk. They
+handle a back edge followed by a field carrying bytes. The field and
+type readers produce module rows which the adapter lifts into syntax
+types using the caller's span.
+
+[observed] The schema pass constructs a one-item operation list and
+reuses its slot between operations. It keeps the descriptor prefix
+alongside the first later schema refusal. A Rust module error while
+consuming that prefix must take precedence. The extra prefix test
+checks both the first request and the missing-name error. Local
+commands still use the Rust ViewCommandDecl decoder. Raw and typed
+schema probes therefore stop at the input to module construction.
+
+[observed] The initial typed Wasm link reported
+`cli_project_case (function 2) failed Lean cutpoint check`.
+Separating tape unpacking from result traversal and using a counted
+loop for wrappers kept the assertions and passed the gate. Early
+mutations showed gaps at an eight-word header, a short capture header
+and a second row with no index space. New cases cover all three.
+The failed-reservation mutants left the status set until the caller
+discarded the loan. The ledger records those equivalences.
+
+[inferred] A retained test count is meaningful only with the same
+inputs. The harness fingerprints the actual joined source, tests and
+dependencies. A raw vector change triggers the same checks as a K
+change. The generation harness counts calls after resetting transport
+probes, including each opcode. The probe compares the installed
+adapter helpers with private reference answers, poisons each binding
+and separately links a driver substituting the reference result.
+The latter must fail for lack of a call even though the value matches.
+This tests helper calls in isolation. Case traces measure what the
+integration suite reaches.
+
+[observed] Before the changes, the full stock run also reported
+`Too many open files (os error 24)` for interrupted publication.
+The adapted run lacked that failure. Both retained the same four
+package failures. See oracle/before.json for the names and output.
+The pre-change evidence is kept separate from the new comparison.

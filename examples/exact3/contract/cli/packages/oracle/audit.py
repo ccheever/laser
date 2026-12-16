@@ -17,7 +17,7 @@ def copy():
 
 def sample(module,files,limit=8):
     from group_runner import run, work, repo, oracle, evidence, failures
-    from audit_inputs import fingerprint,prior,reviewed
+    from audit_inputs import fingerprint,prior,reviewed,runner_hash
     root=work/('faults_'+module)
     root.mkdir(exist_ok=True)
     for p in (repo.parent/'vendor/base').glob('*.lsrk'):
@@ -52,7 +52,7 @@ def sample(module,files,limit=8):
         bad=[r for r in changes if r['result']!='refused']
         entry=evidence['rungs']['2'][-1]
         entry.update(possible=int(count[1]),seeded=len(changes),refused=len(changes)-len(bad),survivors=bad)
-        entry.update(compiler_pin=evidence['compiler_pin'],input_sha256=fingerprint(module,f,limit))
+        entry.update(runner_sha256=runner_hash(),compiler_pin=evidence['compiler_pin'],input_sha256=fingerprint(module,f,limit))
         if not reviewed(entry,f): failures.append('audit_'+f)
 
 if __name__=='__main__': copy()
