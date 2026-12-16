@@ -3,7 +3,8 @@
 Audit: `$LANE_ROOT/AUDIT.md` (model astra, 2026-12-16), compiler 335a4d45.
 This response: compiler 3214567e (`$K_PIN`, update 7), rustc 1.100.1,
 Linux x86-64; `origin/port/exact3` merged. Counts are from the committed
-`evidence.json`. Every reproducer in the report is now a Rust-recorded
+`evidence.json`, made by `./check.sh` in a fresh `git clone` of
+d53d17f8f0 with no lane variable set (exit 0). Every reproducer in the report is now a Rust-recorded
 vector (`oracle/continuations.rs`) that the K replay runs on three builds
 and wasm32, and that the adapter replays at rung 3.
 
