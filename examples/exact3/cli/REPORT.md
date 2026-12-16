@@ -97,6 +97,10 @@ and all 40 identity mutations. The extended Wasm run passed 2,833
 calls. Config reading and writing remain in Rust. The hash path
 regressed. See feedback/research.md.
 
+The joined redaction and surface build matched the 200 stock
+outcomes. It had 8,366 approved sites and 4,578 residual sites.
+The same three failures remain on both sides.
+
 ## File accounting
 
 | Rung | Rust files | Rust lines | Evidence |
