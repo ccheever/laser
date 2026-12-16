@@ -1,0 +1,31 @@
+
+// Reach private parser states before the provider's UTF-8 preflight.
+@export_abi
+fn test_provider_private() -> bool:
+	var c=JvCursor(native: false, at: 0, back: 0)
+	var n=jv_node(JV_NULL)
+	if jv_read_number(s: b"18446744073709551615", edit c:, edit v: n)!=0: return false
+	if n.tag!=JV_POS or n.bits!=0xffffffffffffffff: return false
+	if jv_width(x: 237, y: 159)!=3 or jv_width(x: 237, y: 160)!=0: return false
+	var pool: Arena[u8]=arena_new(0)
+	c.at=0
+	if jv_string(s: b"\"\xed\xa0\x80\"", edit c:, edit pool:)!=13: return false
+	if not jv_bytes(pool:, at: 0, n: 3, s: b"\xed\xa0\x80"): return false
+	if jv_bytes(pool:, at: 0, n: 3, s: b"\xed\xa0\x81"): return false
+	var small: Arena[u8]=arena_new(26)
+	if jv_utf8_error(invalid: 4294967296, edit buf: small): return false
+	if small.len!=26: return false
+	var t: Arena[JvNode]=arena_new(0)
+	var types: Arena[JvType]=arena_new(0)
+	var fields: Arena[JvField]=arena_new(0)
+	let spec=b"\x01"
+	if not jv_types(ordered: true, s: spec, edit types:, edit fields:): return false
+	if not t.push(jv_node(JV_HANDLE)): return false
+	var why: Arena[u8]=arena_new(0)
+	var value: Arena[u8]=arena_new(0)
+	if not jv_decode(spec:, types:, fields:, ty: 0, t:, pool:, root: 0, projection: false, edit buf: value, edit why:): return false
+	if value.len!=5 or value[0]!=8: return false
+	t[0].tag=JV_REF
+	t[0].count=3
+	var tiny: Arena[u8]=arena_new(1)
+	return not jv_decode(spec:, types:, fields:, ty: 0, t:, pool:, root: 0, projection: false, edit buf: tiny, edit why:)

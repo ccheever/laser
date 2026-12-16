@@ -1,0 +1,62 @@
+// Optional bridge from exact-plan/shared. Type IDs keep their row numbers.
+// One table can be reused for every request against the same immutable plan.
+from "records.lsrk" import PlanTable, PlanText, PlanTypesRow, PlanTypeKind, PlanFieldsRow, PlanRange, PlanStrId, PlanBytes
+from "tables.lsrk" import plan_types_read, plan_fields_read
+
+const JV_BAD_SPEC: u32=4294967295
+
+fn jv_spec_word(edit buf: Arena[u8], word: u32) -> bool:
+	for i in 0..<4:
+		if not buf.push(as_u8(word>>(i*8))): return false
+	return true
+
+fn jv_spec_name(edit buf: Arena[u8], name: PlanText, data: Slice[u8], owned: Arena[u8]) -> bool:
+	var size=owned.len
+	if name.lent: size=data.len
+	if name.offset>size or name.len>size-name.offset: return false
+	if not jv_spec_word(edit buf:, word: name.len): return false
+	for j in 0..<name.len:
+		var b: u8=0
+		if name.lent:
+			b=data[name.offset+j]
+		else:
+			b=owned[name.offset+j]
+		if not buf.push(b): return false
+	return true
+
+// Use the tables and string spans from plan_open, or typed builder tables.
+// Report a missing name, range or element only if a shape reaches that row.
+pub fn jv_plan_spec(types, fields: PlanTable, cells: Arena[u64], data: Slice[u8], spans: Arena[PlanText], owned: Arena[u8], edit dst: Slice[u8]) -> u32:
+	var buf: Arena[u8]=arena_new(0)
+	let tags=b"\x02\x01\x03\x00\x08\x04\x05"
+	for i in 0..<types.rows:
+		let row=plan_types_read(t: types, cells:, data:, id: i)
+		let kind=as_u32(row.kind.wire)
+		if kind>=tags.len: return JV_BAD_SPEC
+		if kind==6:
+			let start=row.fields.start
+			let n=row.fields.len
+			if start>fields.rows or n>fields.rows-start:
+				if not buf.push(15): return JV_BAD_SPEC
+				continue
+			if not buf.push(5) or not jv_spec_word(edit buf:, word: n): return JV_BAD_SPEC
+			for j in 0..<n:
+				let field=plan_fields_read(t: fields, cells:, data:, id: start+j)
+				if not jv_spec_word(edit buf:, word: field.ty): return JV_BAD_SPEC
+				if field.name.index>=spans.len:
+					if not jv_spec_word(edit buf:, word: JV_BAD_SPEC): return JV_BAD_SPEC
+				else:
+					let name=spans[field.name.index]
+					if not jv_spec_name(edit buf:, name:, data:, owned:): return JV_BAD_SPEC
+		else:
+			if kind==4 or kind==5:
+				if row.elem==JV_BAD_SPEC:
+					if not buf.push(16): return JV_BAD_SPEC
+					continue
+				if not buf.push(tags[kind]) or not jv_spec_word(edit buf:, word: row.elem): return JV_BAD_SPEC
+			else:
+				if not buf.push(tags[kind]): return JV_BAD_SPEC
+	if buf.len<=dst.len:
+		for i in 0..<buf.len:
+			dst[i]=buf[i]
+	return buf.len

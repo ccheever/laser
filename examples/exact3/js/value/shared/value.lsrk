@@ -1,0 +1,1076 @@
+// Private core generated from js/value K by oracle/publish.py.
+from "number.lsrk" import base_float, base_display, base_digits
+from "text.lsrk" import base_validate
+
+record JvNode:
+	raw: u32
+	link: u32
+	tag: u32
+	bits: u64
+	key: u32
+	size: u32
+	off: u32
+	count: u32
+	first: u32
+	last: u32
+	next: u32
+	parent: u32
+	start: u32
+	end: u32
+
+record JvCursor:
+	native: bool
+	at: u32
+	back: u32
+
+record JvType:
+	maximum: u32
+	tag: u32
+	elem: u32
+	first: u32
+	count: u32
+	height: u32
+
+record JvField:
+	name: u32
+	size: u32
+	ty: u32
+
+record JvFrame:
+	ty: u32
+	id: u32
+	index: u32
+	child: u32
+	field: u32
+
+// Fixed-width payloads shared with the plan value and IBSL writers.
+fn jv_read(s: Slice[u8], at, width: u32) -> u64:
+	var x: u64=0
+	for i in 0..<width:
+		x=x|(as_u64(s[at+i])<<(i*8))
+	return x
+
+fn jv_word(s: Slice[u8], at: u32) -> u32:
+	return as_u32(jv_read(s:, at:, width: 4))
+
+fn jv_le(edit buf: Arena[u8], x: u64, width: u32) -> bool:
+	for i in 0..<width:
+		if not buf.push(as_u8(x>>(i*8))): return false
+	return true
+
+fn jv_put(edit buf: Arena[u8], x: u32) -> bool:
+	return jv_le(edit buf:, x: as_u64(x), width: 4)
+
+fn jv_bit(edit buf: Arena[u8], flag: bool) -> bool:
+	if flag: return buf.push(1)
+	return buf.push(0)
+
+fn jv_part(edit buf: Arena[u8], s: Slice[u8], at, n: u32) -> bool:
+	if at>s.len or n>s.len-at: return false
+	for i in 0..<n:
+		if not buf.push(s[at+i]): return false
+	return true
+
+// A store contains nodes and their UTF-8 bytes. Links use indices so
+// growing either arena cannot invalidate a reference. JV_END means absent.
+const JV_END: u32=4294967295
+const JV_NULL: u32=0
+const JV_BOOL: u32=1
+const JV_FLOAT: u32=2
+const JV_STR: u32=3
+const JV_ARRAY: u32=4
+const JV_OBJECT: u32=5
+const JV_POS: u32=6
+const JV_NEG: u32=7
+const JV_OPTION: u32=8
+const JV_NONE: u32=9
+const JV_REF: u32=10
+
+fn jv_node(tag: u32) -> JvNode:
+	return JvNode(raw: JV_END, link: JV_END, tag:, bits: 0, key: 0, size: 0, off: 0, count: 0, first: JV_END, last: JV_END, next: JV_END, parent: JV_END, start: 0, end: 0)
+
+fn jv_append(edit buf: Arena[u8], s: Slice[u8]) -> bool:
+	for i in 0..<s.len:
+		if not buf.push(s[i]): return false
+	return true
+
+fn jv_copy(edit buf: Arena[u8], pool: Arena[u8], at, n: u32) -> bool:
+	for i in 0..<n:
+		if not buf.push(pool[at+i]): return false
+	return true
+
+fn jv_bytes(pool: Arena[u8], at, n: u32, s: Slice[u8]) -> bool:
+	if n!=s.len: return false
+	for i in 0..<n:
+		if pool[at+i]!=s[i]: return false
+	return true
+
+fn jv_cmp(pool: Arena[u8], a, n, b, m: u32) -> i32:
+	for i in 0..<n:
+		if i>=m: return 1
+		if pool[a+i]<pool[b+i]: return -1
+		if pool[a+i]>pool[b+i]: return 1
+	if n<m: return -1
+	return 0
+
+fn jv_key(pool: Arena[u8], a, b: JvNode) -> i32:
+	return jv_cmp(pool:, a: a.key, n: a.size, b: b.key, m: b.size)
+
+fn jv_add(edit t: Arena[JvNode], parent: u32, v: JvNode) -> u32:
+	let id=t.len
+	var item=v
+	item.parent=parent
+	item.next=JV_END
+	if not t.push(item): return JV_END
+	if parent!=JV_END:
+		var a=t[parent]
+		if a.last==JV_END:
+			a.first=id
+			a.raw=id
+		else:
+			let tail=a.last
+			t[tail].next=id
+			t[tail].link=id
+		a.count=a.count+1
+		a.last=id
+		t[parent]=a
+	return id
+
+// Heap sort member IDs, using arrival index to resolve equal keys.
+// This avoids quadratic insertion on descending input.
+fn jv_less(t: Arena[JvNode], pool: Arena[u8], x, y: u32) -> bool:
+	let c=jv_key(pool:, a: t[x], b: t[y])
+	return c<0 or (c==0 and x<y)
+
+fn jv_sink(t: Arena[JvNode], pool: Arena[u8], edit ids: Arena[u32], root, n: u32) -> bool:
+	var p=root
+	for step in 0..<32:
+		if p>=n/2: break
+		var c=p*2+1
+		if c+1<n and jv_less(t:, pool:, x: ids[c], y: ids[c+1]): c+=1
+		if not jv_less(t:, pool:, x: ids[p], y: ids[c]): break
+		let old=ids[p]
+		ids[p]=ids[c]
+		ids[c]=old
+		p=c
+	return true
+
+fn jv_sort(edit t: Arena[JvNode], pool: Arena[u8], id: u32) -> bool:
+	var obj=t[id]
+	let n=obj.count
+	if n<2: return true
+	var ids: Arena[u32]=arena_new(0)
+	var p=obj.first
+	for i in 0..<n:
+		if not ids.push(p): return false
+		let v=t[p]
+		p=v.next
+	// Strict order excludes duplicates. Preserve the raw links even
+	// when reversing the sorted view of a descending record.
+	var increasing=true
+	var decreasing=true
+	for i in 1..<n:
+		let order=jv_key(pool:, a: t[ids[i-1]], b: t[ids[i]])
+		if order>=0: increasing=false
+		if order<=0: decreasing=false
+		if not increasing and not decreasing: break
+	if increasing: return true
+	if decreasing:
+		let head=ids[0]
+		t[head].next=JV_END
+		for i in 1..<n:
+			let current=ids[i]
+			let prev=ids[i-1]
+			t[current].next=prev
+		obj.first=ids[n-1]
+		obj.last=head
+		t[id]=obj
+		return true
+	let half=n/2
+	for i in 0..<half:
+		let ok=jv_sink(t:, pool:, edit ids:, root: half-i-1, n:)
+	for i in 1..<n:
+		let old=ids[n-i]
+		ids[n-i]=ids[0]
+		ids[0]=old
+		let ok=jv_sink(t:, pool:, edit ids:, root: 0, n: n-i)
+	obj.count=0
+	for i in 0..<n:
+		let x=ids[i]
+		if i+1<n and jv_key(pool:, a: t[x], b: t[ids[i+1]])==0: continue
+		if obj.count==0:
+			obj.first=x
+		else:
+			let tail=obj.last
+			t[tail].next=x
+		obj.last=x
+		obj.count=obj.count+1
+	let tail=obj.last
+	t[tail].next=JV_END
+	t[id]=obj
+	return true
+
+fn jv_uint(edit buf: Arena[u8], x: u64) -> bool:
+	var text: FixedArray[u8, 20]=fixed_new()
+	let size=base_digits(bits: x, is_signed: false, edit dst: text.as_mut_slice())
+	if size<0: return false
+	let n=as_u32(size)
+	for i in 0..<n:
+		if not buf.push(text[i]): return false
+	return true
+
+// Cursor positions are byte offsets. Consume the offending byte for a
+// peek error so that the same line/column calculation covers both cases.
+fn jv_peek(s: Slice[u8], at: u32) -> u32:
+	if at==s.len: return 256
+	return as_u32(s[at])
+
+fn jv_space(s: Slice[u8], edit c: JvCursor) -> u32:
+	let start=c.at
+	for i in start..<s.len:
+		let x=as_u32(s[i])
+		if x!=32 and x!=9 and x!=10 and x!=13: return x
+		c.at=i+1
+	return 256
+
+fn jv_ident(s: Slice[u8], edit c: JvCursor, word: Slice[u8]) -> u32:
+	for i in 0..<word.len:
+		if c.at==s.len: return 4
+		c.at=c.at+1
+		if s[c.at-1]!=word[i]: return 8
+	return 0
+
+fn jv_digit(x: u32) -> bool:
+	return x>=48 and x<=57
+
+fn jv_read_number(s: Slice[u8], edit c: JvCursor, edit v: JvNode) -> u32:
+	let start=c.at
+	let neg=s[start]==45
+	if neg: c.at=c.at+1
+	if c.at==s.len: return 4
+	let first=as_u32(s[c.at])
+	c.at=c.at+1
+	if not jv_digit(first): return 11
+	var n=as_u64(first-48)
+	var zero=n==0
+	var frac=false
+	let more=c.at
+	for i in more..<s.len:
+		let x=as_u32(s[i])
+		if not jv_digit(x): break
+		c.at=i+1
+		if zero: return 11
+		let d=as_u64(x-48)
+		if n>(18446744073709551615-d)/10:
+			frac=true
+		else:
+			n=n*10+d
+	if jv_peek(s:, at: c.at)==46:
+		frac=true
+		c.at=c.at+1
+		let point=c.at
+		for i in point..<s.len:
+			let x=as_u32(s[i])
+			if not jv_digit(x): break
+			if x!=48: zero=false
+			c.at=i+1
+		if c.at==point:
+			if point==s.len: return 4
+			c.at=point+1
+			return 11
+	if (jv_peek(s:, at: c.at)|32)==101:
+		frac=true
+		c.at=c.at+1
+		let sign=jv_peek(s:, at: c.at)
+		if sign==43 or sign==45: c.at=c.at+1
+		let e=c.at
+		var power: u32=0
+		for i in e..<s.len:
+			let x=as_u32(s[i])
+			if not jv_digit(x): break
+			c.at=i+1
+			if power>(2147483647-(x-48))/10:
+				if not zero and sign!=45: return 12
+			else:
+				power=power*10+(x-48)
+		if c.at==e:
+			if e==s.len: return 4
+			c.at=e+1
+			return 11
+	if not frac and not neg:
+		v.tag=JV_POS
+		v.bits=n
+		return 0
+	if not frac and n>0 and n<=0x8000000000000000:
+		v.tag=JV_NEG
+		v.bits=0-%n
+		return 0
+	let rest=s.tail(start)
+	let text=rest.take(c.at-start)
+	var bits: FixedArray[u64, 1]=fixed_new()
+	if base_float(s: text, single: false, edit dst: bits.as_mut_slice())!=0: return 12
+	if (bits[0]&0x7ff0000000000000)==0x7ff0000000000000: return 12
+	v.tag=JV_FLOAT
+	v.bits=bits[0]
+	return 0
+
+fn jv_hex(s: Slice[u8], edit c: JvCursor) -> u32:
+	let start=c.at
+	if s.len-start<4:
+		c.at=s.len
+		return 65537
+	c.at=start+4
+	var n: u32=0
+	for i in 0..<4:
+		var x=as_u32(s[start+i])
+		if jv_digit(x):
+			x=x-48
+		else:
+			x=x|32
+			if x<97 or x>102: return 65536
+			x=x-87
+		n=n*16+x
+	return n
+
+fn jv_scalar(edit pool: Arena[u8], x: u32) -> bool:
+	if x<128: return pool.push(as_u8(x))
+	if x<2048:
+		if not pool.push(as_u8(192|(x>>6))): return false
+	else:
+		if x<65536:
+			if not pool.push(as_u8(224|(x>>12))): return false
+		else:
+			if not pool.push(as_u8(240|(x>>18))): return false
+			if not pool.push(as_u8(128|((x>>12)&63))): return false
+		if not pool.push(as_u8(128|((x>>6)&63))): return false
+	return pool.push(as_u8(128|(x&63)))
+
+fn jv_escape(s: Slice[u8], edit c: JvCursor, edit pool: Arena[u8]) -> u32:
+	if c.at==s.len: return 3
+	var x=as_u32(s[c.at])
+	c.at=c.at+1
+	if x==117:
+		x=jv_hex(s:, edit c:)
+		if x==65537: return 3
+		if x==65536: return 10
+		if x>=56320 and x<=57343: return 16
+		if x>=55296 and x<56320:
+			let mark=b"\\u"
+			for j in 0..<2:
+				if c.at==s.len: return 3
+				c.at=c.at+1
+				if s[c.at-1]!=mark[j]: return 19
+			let low=jv_hex(s:, edit c:)
+			if low==65537: return 3
+			if low==65536: return 10
+			if low<56320 or low>57343: return 16
+			x=65536+(x-55296)*1024+(low-56320)
+	else:
+		if x!=34 and x!=92 and x!=47:
+			if x!=98 and x!=102 and x!=110 and x!=114 and x!=116: return 10
+			if x==98: x=8
+			if x==102: x=12
+			if x==110: x=10
+			if x==114: x=13
+			if x==116: x=9
+	if not jv_scalar(edit pool:, x:): return JV_END
+	return 0
+
+// Return the sequence length or zero. Check for overlong encodings,
+// surrogate code points and values beyond U+10FFFF before accepting.
+fn jv_width(x, y: u32) -> u32:
+	if x<128: return 1
+	if x<194 or x>244 or y<128 or y>=192: return 0
+	if x<224: return 2
+	if (x==224 and y<160) or (x==237 and y>=160): return 0
+	if x<240: return 3
+	if (x==240 and y<144) or (x==244 and y>=144): return 0
+	return 4
+
+fn jv_invalid(pool: Arena[u8], start: u32) -> u32:
+	var at=start
+	for i in start..<pool.len:
+		if i<at: continue
+		let x=as_u32(pool[i])
+		if x<128: continue
+		if pool.len-i<2: return pool.len-i
+		let w=jv_width(x:, y: as_u32(pool[i+1]))
+		if w==0 or w>pool.len-i: return pool.len-i
+		for j in 2..<w:
+			let b=as_u32(pool[i+j])
+			if b<128 or b>=192: return pool.len-i
+		at=i+w
+	return 0
+
+fn jv_string(s: Slice[u8], edit c: JvCursor, edit pool: Arena[u8]) -> u32:
+	let start=pool.len
+	c.at=c.at+1
+	let pos=c.at
+	for i in pos..<s.len:
+		if i<c.at: continue
+		let x=s[i]
+		c.at=i+1
+		if x==34:
+			c.back=jv_invalid(pool:, start:)
+			if c.back!=0: return 13
+			return 0
+		if x<32: return 14
+		if x==92:
+			let err=jv_escape(s:, edit c:, edit pool:)
+			if err!=0: return err
+		else:
+			if not pool.push(x): return JV_END
+	return 3
+
+fn jv_atom(s: Slice[u8], edit c: JvCursor, edit pool: Arena[u8], edit v: JvNode, depth: u32) -> u32:
+	let x=jv_space(s:, edit c:)
+	if x==256: return 4
+	v.start=c.at
+	if x==110: return jv_ident(s:, edit c:, word: b"null")
+	if x==116 or x==102:
+		v.tag=JV_BOOL
+		if x==102: return jv_ident(s:, edit c:, word: b"false")
+		v.bits=1
+		return jv_ident(s:, edit c:, word: b"true")
+	if x==45 or jv_digit(x): return jv_read_number(s:, edit c:, edit v:)
+	if x==34:
+		v.tag=JV_STR
+		v.off=pool.len
+		let e=jv_string(s:, edit c:, edit pool:)
+		v.count=pool.len-v.off
+		return e
+	c.at=c.at+1
+	if x!=91 and x!=123: return 9
+	if depth>=127: return 20
+	v.tag=JV_ARRAY
+	if x==123: v.tag=JV_OBJECT
+	return 0
+
+// One iteration per value or closing delimiter. Parent links are the
+// parser stack. A caller can append several independent roots.
+fn jv_parse(s: Slice[u8], edit t: Arena[JvNode], edit pool: Arena[u8], edit c: JvCursor) -> u32:
+	var parent=JV_END
+	var depth: u32=0
+	for step in 0..<s.len:
+		var v=jv_node(JV_NULL)
+		if parent!=JV_END:
+			let a=t[parent]
+			let obj=a.tag==JV_OBJECT
+			var x=jv_space(s:, edit c:)
+			if x==256:
+				if obj: return 2
+				return 1
+			if (obj and x==125) or (not obj and x==93):
+				c.at=c.at+1
+				t[parent].end=c.at
+				if obj and not jv_sort(edit t:, pool:, id: parent): return JV_END
+				parent=a.parent
+				depth-=1
+				if depth==0: break
+				continue
+			if a.count!=0:
+				c.at=c.at+1
+				if x!=44:
+					if obj: return 7
+					return 6
+				x=jv_space(s:, edit c:)
+				if x==256: return 4
+				if (obj and x==125) or (not obj and x==93):
+					c.at=c.at+1
+					return 17
+			if obj:
+				if x!=34:
+					c.at=c.at+1
+					return 15
+				v.key=pool.len
+				let e=jv_string(s:, edit c:, edit pool:)
+				if e!=0: return e
+				v.size=pool.len-v.key
+				let colon=jv_space(s:, edit c:)
+				if colon==256: return 2
+				c.at=c.at+1
+				if colon!=58: return 5
+		let e=jv_atom(s:, edit c:, edit pool:, edit v:, depth:)
+		if e!=0: return e
+		v.end=c.at
+		let id=jv_add(edit t:, parent:, v:)
+		if id==JV_END: return JV_END
+		if v.tag==JV_ARRAY or v.tag==JV_OBJECT:
+			depth+=1
+			parent=id
+		else:
+			if depth==0: break
+	if s.len==0: return 4
+	if depth>0:
+		let last=t[parent]
+		if last.tag==JV_ARRAY: return 1
+		return 2
+	if jv_space(s:, edit c:)!=256:
+		c.at=c.at+1
+		return 18
+	return 0
+
+fn jv_message(edit buf: Arena[u8], code: u32) -> bool:
+	if code==1: return jv_append(edit buf:, s: b"EOF while parsing a list")
+	if code==2: return jv_append(edit buf:, s: b"EOF while parsing an object")
+	if code==3: return jv_append(edit buf:, s: b"EOF while parsing a string")
+	if code==4: return jv_append(edit buf:, s: b"EOF while parsing a value")
+	if code==5: return jv_append(edit buf:, s: b"expected `:`")
+	if code==6: return jv_append(edit buf:, s: b"expected `,` or `]`")
+	if code==7: return jv_append(edit buf:, s: b"expected `,` or `}`")
+	if code==8: return jv_append(edit buf:, s: b"expected ident")
+	if code==9: return jv_append(edit buf:, s: b"expected value")
+	if code==10: return jv_append(edit buf:, s: b"invalid escape")
+	if code==11: return jv_append(edit buf:, s: b"invalid number")
+	if code==12: return jv_append(edit buf:, s: b"number out of range")
+	if code==13: return jv_append(edit buf:, s: b"invalid unicode code point")
+	if code==14: return jv_append(edit buf:, s: b"control character (\\u0000-\\u001F) found while parsing a string")
+	if code==15: return jv_append(edit buf:, s: b"key must be a string")
+	if code==16: return jv_append(edit buf:, s: b"lone leading surrogate in hex escape")
+	if code==17: return jv_append(edit buf:, s: b"trailing comma")
+	if code==18: return jv_append(edit buf:, s: b"trailing characters")
+	if code==19: return jv_append(edit buf:, s: b"unexpected end of hex escape")
+	if code==20: return jv_append(edit buf:, s: b"recursion limit exceeded")
+	return false
+
+fn jv_error_text(edit buf: Arena[u8], s: Slice[u8], c: JvCursor, code: u32) -> bool:
+	var line: u64=1
+	var col: u64=0
+	let at=c.at
+	for i in 0..<at:
+		col=col+1
+		if s[i]==10:
+			line=line+1
+			col=0
+	if col>=as_u64(c.back):
+		col=col-as_u64(c.back)
+	else:
+		col=0
+	return jv_diagnostic(edit buf:, code:, line:, col:)
+
+fn jv_diagnostic(edit buf: Arena[u8], code: u32, line, col: u64) -> bool:
+	if not jv_message(edit buf:, code:): return false
+	if not jv_append(edit buf:, s: b" at line "): return false
+	if not jv_uint(edit buf:, x: line): return false
+	if not jv_append(edit buf:, s: b" column "): return false
+	return jv_uint(edit buf:, x: col)
+
+fn jv_quote(edit buf: Arena[u8], pool: Arena[u8], off, n: u32) -> bool:
+	let hex=b"0123456789abcdef"
+	if not buf.push(34): return false
+	for i in 0..<n:
+		let x=as_u32(pool[off+i])
+		if x==34 or x==92 or x<32:
+			if not buf.push(92): return false
+			var e=x
+			if x==8: e=98
+			if x==9: e=116
+			if x==10: e=110
+			if x==12: e=102
+			if x==13: e=114
+			if e<32:
+				if not jv_append(edit buf:, s: b"u00"): return false
+				if not buf.push(hex[x>>4]): return false
+				if not buf.push(hex[x&15]): return false
+			else:
+				if not buf.push(as_u8(e)): return false
+		else:
+			if not buf.push(as_u8(x)): return false
+	return buf.push(34)
+
+fn jv_literal(edit buf: Arena[u8], pool: Arena[u8], a: JvNode) -> bool:
+	if a.tag==JV_NULL: return jv_append(edit buf:, s: b"null")
+	if a.tag==JV_BOOL:
+		if a.bits==0: return jv_append(edit buf:, s: b"false")
+		return jv_append(edit buf:, s: b"true")
+	if a.tag==JV_STR: return jv_quote(edit buf:, pool:, off: a.off, n: a.count)
+	var text: FixedArray[u8, 350]=fixed_new()
+	let n=base_display(bits: a.bits, single: false, json: true, edit dst: text.as_mut_slice())
+	if n<0: return false
+	return jv_part(edit buf:, s: text.as_slice(), at: 0, n: as_u32(n))
+
+fn jv_write(edit buf: Arena[u8], t: Arena[JvNode], pool: Arena[u8], root: u32) -> bool:
+	var id=root
+	var close=false
+	let limit=as_u64(t.len)*2
+	var step: u64=0
+	while step<limit:
+		invariant step<=limit
+		step=step+1
+		let a=t[id]
+		if not close:
+			if id!=root:
+				let parent=t[a.parent]
+				if parent.first!=id:
+					if not buf.push(44): return false
+				if parent.tag==JV_OBJECT:
+					if not jv_quote(edit buf:, pool:, off: a.key, n: a.size): return false
+					if not buf.push(58): return false
+			if a.tag==JV_OBJECT or a.tag==JV_ARRAY:
+				var open: u8=91
+				if a.tag==JV_OBJECT: open=123
+				if not buf.push(open): return false
+				if a.first!=JV_END:
+					id=a.first
+					continue
+			else:
+				if not jv_literal(edit buf:, pool:, a:): return false
+		if a.tag==JV_OBJECT:
+			if not buf.push(125): return false
+		if a.tag==JV_ARRAY:
+			if not buf.push(93): return false
+		if id==root: return true
+		close=a.next==JV_END
+		id=a.next
+		if close: id=a.parent
+	return false
+
+// The local exact-plan subset stores each type once. References are row
+// numbers, including the children of option and list rows. Name offsets
+// address the original type blob. Hand-built shapes have no depth limit.
+fn jv_types(ordered: bool, s: Slice[u8], edit types: Arena[JvType], edit fields: Arena[JvField]) -> bool:
+	var at: u32=0
+	for step in 0..<s.len:
+		if at==s.len: break
+		var tag=as_u32(s[at])
+		var maximum: u32=0
+		at+=1
+		var elem=JV_END
+		var n: u32=0
+		var first=fields.len
+		if not ordered and tag==16:
+			if not types.push(JvType(maximum:, tag: 16, elem:, first:, count: 0, height: JV_END)): return false
+			continue
+		if not ordered and tag==15:
+			first=JV_END
+			tag=JV_NULL
+		if tag==JV_ARRAY or tag==JV_OPTION or tag==14:
+			if s.len-at<4: return false
+			elem=jv_word(s:, at:)
+			if ordered and elem>=types.len: return false
+			at+=4
+			if tag==14:
+				tag=JV_ARRAY
+				if s.len-at<4: return false
+				maximum=jv_word(s:, at:)
+				at+=4
+		else:
+			if tag==JV_OBJECT or tag==13:
+				if s.len-at<4: return false
+				n=jv_word(s:, at:)
+				at+=4
+				for i in 0..<n:
+					if s.len-at<8: return false
+					let ty=jv_word(s:, at:)
+					let size=jv_word(s:, at: at+4)
+					at+=8
+					if not ordered and size==JV_END:
+						if not fields.push(JvField(name: JV_END, size: 0, ty:)): return false
+						continue
+					if (ordered and ty>=types.len and tag!=13) or size>s.len-at: return false
+					if not jv_valid(s:, start: at, n: size):
+						if ordered or tag!=13 or size!=9 or s[at]<254: return false
+					if not fields.push(JvField(name: at, size:, ty:)): return false
+					at+=size
+			else:
+				if tag>JV_STR: return false
+		if tag==13: tag=JV_STR
+		if first==JV_END: tag=JV_OBJECT
+		if not types.push(JvType(maximum:, tag:, elem:, first:, count: n, height: JV_END)): return false
+	return (not ordered or types.len!=0) and at==s.len
+
+fn jv_valid(s: Slice[u8], start, n: u32) -> bool:
+	if start>s.len or n>s.len-start: return false
+	let rest=s.tail(start)
+	return base_validate(rest.take(n))==as_u64(n)
+
+fn jv_frame(ty, id, field: u32) -> JvFrame:
+	return JvFrame(ty:, id:, index: 0, child: JV_END, field:)
+
+fn jv_build(edit types: Arena[JvType], fields: Arena[JvField], root: u32, edit count: u32, edit missing: u32) -> u32:
+	facets fuel, no_gc
+	var stack: Arena[JvFrame]=arena_new(0)
+	if not stack.push(jv_frame(ty: root, id: 0, field: JV_END)): return JV_END
+	while stack.len>0:
+		invariant stack.len<=66
+		let top=stack.len-1
+		let f=stack[top]
+		if top>64: return 1
+		if f.ty>=types.len:
+			missing=f.ty
+			return 2
+		let row=types[f.ty]
+		if row.height!=JV_END:
+			if row.height>64-top: return 1
+			stack.pop()
+			continue
+		if row.tag==16: return 3
+		var len=row.count
+		if row.tag==JV_STR: len=0
+		if row.tag==JV_OPTION or row.tag==JV_ARRAY:
+			len=1
+		if row.first>fields.len or row.count>fields.len-row.first: return 4
+		if f.index==len:
+			let ty=f.ty
+			types[ty].height=f.id
+			count+=1
+			stack.pop()
+			continue
+		var child=row.elem
+		if row.tag==JV_OBJECT:
+			let field=fields[row.first+f.index]
+			child=field.ty
+		if top==64: return 1
+		if child>=types.len:
+			missing=child
+			return 2
+		let inner=types[child]
+		if inner.height==JV_END:
+			if not stack.push(jv_frame(ty: child, id: 0, field: JV_END)): return JV_END
+		else:
+			if inner.height>=64-top: return 1
+			if row.tag==JV_OBJECT:
+				let field=fields[row.first+f.index]
+				if field.name==JV_END: return 5
+			var next=f
+			next.index=f.index+1
+			if inner.height>=f.id: next.id=inner.height+1
+			stack[top]=next
+	return 0
+
+fn jv_match(pool: Arena[u8], at, size: u32, s: Slice[u8], field: JvField) -> bool:
+	if size!=field.size: return false
+	for i in 0..<size:
+		if pool[at+i]!=s[field.name+i]: return false
+	return true
+
+fn jv_find(t: Arena[JvNode], pool: Arena[u8], a: JvNode, s: Slice[u8], field: JvField) -> u32:
+	var p=a.first
+	let n=a.count
+	for i in 0..<n:
+		let v=t[p]
+		if jv_match(pool:, at: v.key, size: v.size, s:, field:): return p
+		p=v.next
+	return JV_END
+
+fn jv_number_bits(v: JvNode) -> u64:
+	if v.tag==JV_FLOAT: return v.bits
+	if v.tag==JV_POS and (v.bits>>63)!=0:
+		let half=(v.bits>>1)|(v.bits&1)
+		return f64_to_bits(i64_to_f64(as_i64(half))*2.0)
+	return f64_to_bits(i64_to_f64(as_i64(v.bits)))
+
+fn jv_plan_error(edit buf: Arena[u8], error, root: u32) -> bool:
+	if error==1: return jv_append(edit buf:, s: b"a shape nests deeper than 64")
+	if error==2:
+		if not jv_append(edit buf:, s: b"no type row "): return false
+		return jv_uint(edit buf:, x: as_u64(root))
+	if error==3: return jv_append(edit buf:, s: b"an option or list without an element type")
+	if error==5: return jv_append(edit buf:, s: b"a record's field name runs past the string table")
+	if error==4: return jv_append(edit buf:, s: b"a record's fields run past the table")
+	return false
+
+const JV_HANDLE: u32=11
+
+// A frame remembers the parent's next item. Keeping the declaration
+// index separate from the JSON order fixes error precedence.
+fn jv_describe(edit buf: Arena[u8], tag: u32) -> bool:
+	if tag==JV_NULL: return jv_append(edit buf:, s: b"null")
+	if tag==JV_BOOL: return jv_append(edit buf:, s: b"a bool")
+	if tag==JV_STR: return jv_append(edit buf:, s: b"a string")
+	if tag==JV_ARRAY: return jv_append(edit buf:, s: b"an array")
+	if tag==JV_OBJECT: return jv_append(edit buf:, s: b"an object")
+	return jv_append(edit buf:, s: b"a number")
+
+fn jv_path(edit why: Arena[u8], stack: Arena[JvFrame], fields: Arena[JvField], spec: Slice[u8]) -> bool:
+	for i in 0..<stack.len:
+		let f=stack[i]
+		if f.field==JV_END: continue
+		let field=fields[f.field]
+		if not jv_append(edit buf: why, s: b"field `"): return false
+		if not jv_part(edit buf: why, s: spec, at: field.name, n: field.size): return false
+		if not jv_append(edit buf: why, s: b"`: "): return false
+	return true
+
+fn jv_extra(t: Arena[JvNode], pool: Arena[u8], v: JvNode, spec: Slice[u8], fields: Arena[JvField], row: JvType, edit why: Arena[u8]) -> bool:
+	if not jv_append(edit buf: why, s: b"field `"): return false
+	var id=v.first
+	let n=v.count
+	let m=row.count
+	for i in 0..<n:
+		let child=t[id]
+		var found=false
+		for j in 0..<m:
+			if jv_match(pool:, at: child.key, size: child.size, s: spec, field: fields[row.first+j]):
+				found=true
+				break
+		if not found:
+			if not jv_copy(edit buf: why, pool:, at: child.key, n: child.size): return false
+			break
+		id=child.next
+	return jv_append(edit buf: why, s: b"` is not in the shape")
+
+fn jv_value(edit buf: Arena[u8], pool: Arena[u8], v: JvNode, tag, count: u32) -> bool:
+	if tag==JV_NULL: return buf.push(3)
+	if tag==JV_BOOL:
+		if not buf.push(1): return false
+		return buf.push(as_u8(v.bits))
+	if tag==JV_FLOAT:
+		if not buf.push(0): return false
+		return jv_le(edit buf:, x: jv_number_bits(v), width: 8)
+	if tag==JV_STR:
+		if not buf.push(2) or not jv_put(edit buf:, x: v.count): return false
+		return jv_copy(edit buf:, pool:, at: v.off, n: v.count)
+	if tag==JV_OBJECT:
+		if not buf.push(7): return false
+		return jv_put(edit buf:, x: count)
+	if not buf.push(6): return false
+	return jv_put(edit buf:, x: v.count)
+
+// Canonical plan bytes are the owned value. Only publish after exhausting
+// the stack. Failure discards this value but retains the diagnostic.
+fn jv_decode(spec: Slice[u8], types: Arena[JvType], fields: Arena[JvField], ty: u32, t: Arena[JvNode], pool: Arena[u8], root: u32, projection: bool, edit buf: Arena[u8], edit why: Arena[u8]) -> bool:
+	facets fuel, no_gc
+	var stack: Arena[JvFrame]=arena_new(0)
+	if not stack.push(jv_frame(ty:, id: root, field: JV_END)): return false
+	while stack.len>0:
+		invariant stack.len<=types.len
+		let top=stack.len-1
+		var f=stack[top]
+		let row=types[f.ty]
+		var v=jv_node(JV_NULL)
+		if f.id!=JV_END: v=t[f.id]
+		if v.tag==JV_HANDLE:
+			if not buf.push(8) or not jv_put(edit buf:, x: as_u32(v.bits)): return false
+			stack.pop()
+			continue
+		if v.tag==JV_REF:
+			if not jv_copy(edit buf:, pool:, at: v.off, n: v.count): return false
+			stack.pop()
+			continue
+		if row.tag==JV_OPTION:
+			if v.tag==JV_NULL:
+				if not buf.push(4): return false
+				stack.pop()
+			else:
+				if not buf.push(5): return false
+				f.ty=row.elem
+				stack[top]=f
+			continue
+		if f.index==0:
+			var actual=v.tag
+			if actual==JV_POS or actual==JV_NEG: actual=JV_FLOAT
+			if actual!=row.tag:
+				if not jv_path(edit why:, stack:, fields:, spec:): return false
+				if not jv_append(edit buf: why, s: b"expected "): return false
+				if not jv_describe(edit buf: why, tag: row.tag): return false
+				if not jv_append(edit buf: why, s: b", got "): return false
+				return jv_describe(edit buf: why, tag: actual)
+			if v.tag==JV_FLOAT and (v.bits&0x7ff0000000000000)==0x7ff0000000000000:
+				if not jv_path(edit why:, stack:, fields:, spec:): return false
+				return jv_append(edit buf: why, s: b"a non-finite number")
+			if not jv_value(edit buf:, pool:, v:, tag: actual, count: row.count): return false
+			f.child=v.first
+		if row.tag==JV_ARRAY and f.index<v.count:
+			let item=t[f.child]
+			let id=f.child
+			f.index=f.index+1
+			f.child=item.next
+			stack[top]=f
+			if not stack.push(jv_frame(ty: row.elem, id:, field: JV_END)): return false
+			continue
+		if row.tag==JV_OBJECT:
+			if f.index<row.count:
+				let index=row.first+f.index
+				let field=fields[index]
+				let inner=types[field.ty]
+				let id=jv_find(t:, pool:, a: v, s: spec, field:)
+				if id==JV_END and not (projection and inner.tag==JV_OPTION):
+					if not jv_path(edit why:, stack:, fields:, spec:): return false
+					if not jv_append(edit buf: why, s: b"field `"): return false
+					if not jv_part(edit buf: why, s: spec, at: field.name, n: field.size): return false
+					return jv_append(edit buf: why, s: b"` is missing")
+				f.index=f.index+1
+				stack[top]=f
+				if not stack.push(jv_frame(ty: field.ty, id:, field: index)): return false
+				continue
+			if not projection and v.count!=row.count:
+				if not jv_path(edit why:, stack:, fields:, spec:): return false
+				return jv_extra(t:, pool:, v:, spec:, fields:, row:, edit why:)
+		stack.pop()
+	return true
+
+fn jv_answer(spec: Slice[u8], types: Arena[JvType], fields: Arena[JvField], ty: u32, t: Arena[JvNode], pool: Arena[u8], root: u32, projection: bool, edit dst: Arena[u8]) -> bool:
+	var why: Arena[u8]=arena_new(0)
+	var value: Arena[u8]=arena_new(0)
+	if not jv_decode(spec:, types:, fields:, ty:, t:, pool:, root:, projection:, edit buf: value, edit why:): return false
+	if not jv_bit(edit buf: dst, flag: why.len!=0): return false
+	if why.len!=0: return jv_copy(edit buf: dst, pool: why, at: 0, n: why.len)
+	return jv_copy(edit buf: dst, pool: value, at: 0, n: value.len)
+
+fn jv_encode_error(edit buf: Arena[u8], message: Slice[u8]) -> bool:
+	if not buf.push(1): return false
+	return jv_append(edit buf:, s: message)
+
+// Consume one canonical runner value. Completed containers are sorted
+// only after their children have all been checked against the shape.
+fn jv_encode_tree(types: Arena[JvType], fields: Arena[JvField], root: u32, spec, s: Slice[u8], edit t: Arena[JvNode], edit pool: Arena[u8], edit buf: Arena[u8]) -> bool:
+	facets fuel, no_gc
+	var stack: Arena[JvFrame]=arena_new(0)
+	if not stack.push(jv_frame(ty: root, id: JV_END, field: JV_END)): return false
+	var at: u32=0
+	while stack.len>0:
+		invariant stack.len<=types.len
+		let top=stack.len-1
+		var f=stack[top]
+		let row=types[f.ty]
+		if f.child==JV_END:
+			if at>=s.len: return false
+			let tag=as_u32(s[at])
+			at+=1
+			if row.tag==JV_OPTION and tag==5:
+				f.ty=row.elem
+				stack[top]=f
+				continue
+			var v=jv_node(row.tag)
+			if f.field!=JV_END:
+				let key=fields[f.field]
+				v.key=pool.len
+				v.size=key.size
+				if not jv_part(edit buf: pool, s: spec, at: key.name, n: key.size): return false
+			var count: u32=0
+			var good=false
+			if (row.tag==JV_NULL and tag==3) or (row.tag==JV_OPTION and tag==4):
+				v.tag=JV_NULL
+				good=true
+			if row.tag==JV_FLOAT and tag==0:
+				if s.len-at<8: return false
+				v.bits=jv_read(s:, at:, width: 8)
+				at+=8
+				if (v.bits&0x7ff0000000000000)==0x7ff0000000000000: return jv_encode_error(edit buf:, message: b"a non-finite number")
+				good=true
+			if row.tag==JV_BOOL and tag==1:
+				if at>=s.len or s[at]>1: return false
+				v.bits=as_u64(s[at])
+				at+=1
+				good=true
+			if row.tag==JV_STR and tag==2:
+				if s.len-at<4: return false
+				v.count=jv_word(s:, at:)
+				v.off=pool.len
+				at+=4
+				if not jv_part(edit buf: pool, s:, at:, n: v.count): return false
+				if jv_invalid(pool:, start: v.off)!=0: return false
+				at+=v.count
+				good=true
+			if (row.tag==JV_ARRAY and tag==6) or (row.tag==JV_OBJECT and tag==7):
+				if s.len-at<4: return false
+				count=jv_word(s:, at:)
+				at+=4
+				if tag==7 and count!=row.count:
+					if not jv_encode_error(edit buf:, message: b"a record with "): return false
+					if not jv_uint(edit buf:, x: as_u64(count)): return false
+					if not jv_append(edit buf:, s: b" fields where the shape has "): return false
+					return jv_uint(edit buf:, x: as_u64(row.count))
+				good=true
+			if not good: return jv_encode_error(edit buf:, message: b"a value outside its declared shape")
+			let id=jv_add(edit t:, parent: f.id, v:)
+			if id==JV_END: return false
+			f.id=id
+			f.child=count
+		if f.index==f.child:
+			if row.tag==JV_OBJECT and not jv_sort(edit t:, pool:, id: f.id): return false
+			stack.pop()
+			continue
+		var field=JV_END
+		var ty=row.elem
+		if row.tag==JV_OBJECT:
+			field=row.first+f.index
+			let col=fields[field]
+			ty=col.ty
+		f.index=f.index+1
+		stack[top]=f
+		if not stack.push(jv_frame(ty:, id: f.id, field:)): return false
+	return at==s.len
+
+// Public provider interface v1. See EXPORTS.md for the borrowed type table.
+// Keep the shape together with its immutable spec over the request lifetime.
+pub record JvShape:
+	root: u32
+
+pub record JvResult:
+	status: u32
+	size: u32
+
+fn jv_failure() -> JvResult:
+	return JvResult(status: 2, size: 0)
+
+// A size larger than dst.len leaves dst unchanged. Retry the same call.
+fn jv_finish(buf: Arena[u8], status, start: u32, edit dst: Slice[u8]) -> JvResult:
+	let size=buf.len-start
+	if size<=dst.len:
+		for i in 0..<size:
+			dst[i]=buf[start+i]
+	return JvResult(status:, size:)
+
+fn jv_load(spec: Slice[u8], root: u32, edit types: Arena[JvType], edit fields: Arena[JvField], edit buf: Arena[u8]) -> bool:
+	if not jv_types(ordered: false, s: spec, edit types:, edit fields:): return false
+	var count: u32=0
+	var missing: u32=0
+	let code=jv_build(edit types:, fields:, root:, edit count:, edit missing:)
+	if code==0: return true
+	return jv_plan_error(edit buf:, error: code, root: missing)
+
+pub fn jv_shape_from_plan(spec: Slice[u8], root: u32, edit shape: JvShape, edit dst: Slice[u8]) -> JvResult:
+	var types: Arena[JvType]=arena_new(0)
+	var fields: Arena[JvField]=arena_new(0)
+	var buf: Arena[u8]=arena_new(0)
+	if not jv_load(spec:, root:, edit types:, edit fields:, edit buf:): return jv_failure()
+	if buf.len!=0: return jv_finish(buf:, status: 1, start: 0, edit dst:)
+	shape.root=root
+	return JvResult(status: 0, size: 0)
+
+// Apple checks the entire byte loan with str::from_utf8 before parsing.
+fn jv_utf8_error(invalid: u64, edit buf: Arena[u8]) -> bool:
+	let width=invalid>>32
+	if width==0:
+		if not jv_append(edit buf:, s: b"incomplete utf-8 byte sequence from index "): return false
+	else:
+		if not jv_append(edit buf:, s: b"invalid utf-8 sequence of "): return false
+		if not jv_uint(edit buf:, x: width): return false
+		if not jv_append(edit buf:, s: b" bytes from index "): return false
+	return jv_uint(edit buf:, x: invalid&0xffffffff)
+
+pub fn jv_from_json_text(shape: JvShape, spec, s: Slice[u8], edit dst: Slice[u8]) -> JvResult:
+	var types: Arena[JvType]=arena_new(0)
+	var fields: Arena[JvField]=arena_new(0)
+	var buf: Arena[u8]=arena_new(0)
+	if not jv_load(spec:, root: shape.root, edit types:, edit fields:, edit buf:): return jv_failure()
+	if buf.len!=0: return jv_finish(buf:, status: 1, start: 0, edit dst:)
+	let invalid=base_validate(s)
+	if invalid!=as_u64(s.len):
+		if not jv_utf8_error(invalid:, edit buf:): return jv_failure()
+		return jv_finish(buf:, status: 1, start: 0, edit dst:)
+	var t: Arena[JvNode]=arena_new(0)
+	var pool: Arena[u8]=arena_new(0)
+	var c=JvCursor(native: false, at: 0, back: 0)
+	let e=jv_parse(s:, edit t:, edit pool:, edit c:)
+	if e==JV_END: return jv_failure()
+	if e!=0:
+		if not jv_error_text(edit buf:, s:, c:, code: e): return jv_failure()
+		return jv_finish(buf:, status: 1, start: 0, edit dst:)
+	if not jv_answer(spec:, types:, fields:, ty: shape.root, t:, pool:, root: 0, projection: false, edit dst: buf): return jv_failure()
+	return jv_finish(buf:, status: as_u32(buf[0]), start: 1, edit dst:)
+
+pub fn jv_to_json_text(shape: JvShape, spec, s: Slice[u8], edit dst: Slice[u8]) -> JvResult:
+	var types: Arena[JvType]=arena_new(0)
+	var fields: Arena[JvField]=arena_new(0)
+	var buf: Arena[u8]=arena_new(0)
+	if not jv_load(spec:, root: shape.root, edit types:, edit fields:, edit buf:): return jv_failure()
+	if buf.len!=0: return jv_finish(buf:, status: 1, start: 0, edit dst:)
+	var t: Arena[JvNode]=arena_new(0)
+	var pool: Arena[u8]=arena_new(0)
+	if not jv_encode_tree(types:, fields:, root: shape.root, spec:, s:, edit t:, edit pool:, edit buf:): return jv_failure()
+	if buf.len!=0: return jv_finish(buf:, status: 1, start: 1, edit dst:)
+	if not jv_write(edit buf:, t:, pool:, root: 0): return jv_failure()
+	return jv_finish(buf:, status: 0, start: 0, edit dst:)
