@@ -1,5 +1,89 @@
 # Response to the model audit
 
+## Round 3 on 3214567e
+
+The independent reviewer confirmed the nine coverage rows at aa4e82d684.
+No status or rung was raised. This section supersedes earlier scope and
+sampling notes. No K library result differed in the supplied examples.
+The adapter loan failure below was a separate defect.
+
+### G1 and the other parser mutations
+
+The unmodified model and serde_json generate 35 new answers in
+[json.rs](oracle/json.rs). The previous 711 committed vectors are
+unchanged. The new [audit cases](oracle/audit.json) join them in all
+three laser test arms and the release Wasm replay. The fixed mutation
+runner includes P1, P2, P4 and P8. They must fail in the Wasm replay,
+before any reliance on the generated suite.
+
+| Edit | Inputs and required behavior |
+|---|---|
+| P1, lone low surrogate | The reviewer's named mode 16 record with keyed_row_path containing the lone escape `\uDFFF` must return 48. DFFE and lowercase dfff fail too. E000 and a correctly paired last low unit succeed. The seeded generator exercises these endpoints in every 4,096 attempts. Ignored fields keep their separate acceptance rule. |
+| P2, missing upper bound on second unit | After an escaped D800, DC00 and DFFF complete a scalar. DBFF and E000 fail. The suite also includes the raw private-use character after D800. |
+| P4, hair space | In mode 5, U+2009 and U+200A separate Agent from owner 3. U+200B gives Rust's unknown-tag diagnostic. The K predicate also agrees with the Rust whitespace set over every Unicode scalar. |
+| P8, request identity | The Durable fixture issues operation 1. With next_operation set to 1 the reader returns 39 with Rust's diagnostic. The original 2 and the adjacent 3 are valid. |
+
+P3, P5, P6, P7, P9, P10 and the round-two M edits already failed the
+reviewer's Wasm replay. Their original vectors remain. The mutation
+runner still requires the checked operation overflow to trap at its
+specific wrap vector. A build failure cannot satisfy a fixed mutant.
+
+### G2, AF1 and AF2
+
+[methods.py](oracle/adapter/methods.py) enumerates behavioral methods
+from the generated integrated source. It excludes private helpers,
+argument and result packing, and direct field projections. The probe
+compares all 36 methods with unmodified Rust. Each bracket covers
+only its call. For example, fixture setup cannot supply the call for
+fixture lookup, and observing a returned model occurs outside the
+constructor's bracket.
+
+The check suppresses only the designated invocation in each method
+and requires a different answer or a Rust test failure. A second
+control compiles a probe for each method that substitutes that probe's
+recorded Rust line. The full output must still agree and only the
+selected method may be missing its call. Finally, two adapter builds
+replace the actual method with the original Rust code for AF1
+(Verdict::delivered) and AF2 (Fixture::from_id). Both give the same
+answers as the control and fail the method gate. The earlier global
+operation skips, including the test fault binding, remain independent.
+The protocol program also checks ids 0 through 10 and u16::MAX.
+
+### N5, failure at the old loan limit
+
+I reproduced the adapter panic with a real open session. The test
+reserves unused words after its reachable graph and then steps Drain.
+The original model answered. The old adapter stopped at
+`session loan limit`. The session, typed codecs, read ledger and
+shared batch adapter now grow through the last representable u32
+length. Their final doubling saturates instead of wrapping to 2^32.
+The padded build observes 8,388,608 then 16,777,216 words and must
+return exactly the original Rust response. It also checks growth at
+2^31 and u32::MAX minus one without allocating those loans.
+The JSON generator includes a 2 MiB path segment. Available memory,
+the single-slice ABI and the cost of copying history still matter.
+No streaming support for inputs exceeding u32 is claimed.
+
+### Sweep and ownership record
+
+Only serde.lsrk, checkpoint.lsrk and text.lsrk received new parser
+vectors. Each received 40 faults with two workers, seed 1 and a
+file-specific fast Wasm comparison. The fast stages refused 84 and
+the wider stages refused another 11. All ten checkpoint survivors
+and fifteen text survivors failed assertion checks on replay after
+adding witnesses. See [the per-edit list](mutation-survivors.tsv)
+for line and column, including the three comparisons on text line 34.
+No new equivalence or timeout was counted. The other 18 samples retain
+their own pins. They are historical evidence. The sweep manifest
+separates initial inputs from the final replay and binds all joined K,
+fixed vectors and test scripts to their hashes.
+
+The port has no vendored base files or floating parameters. The
+compiler's public callback restriction remains reproducible with
+[visitor.lsrk](repro/visitor.lsrk). The closed predicate passes. The
+six generic serde trait pairs and arbitrary Rust provider dispatch
+remain outside the integrated implementation. Protocol stays partial.
+
 ## First round
 
 The audit correctly refuted the previous six-file completion claim.
@@ -110,7 +194,7 @@ interface, including its restrictions on exhausted inputs.
 
 ### N5. Scope and mutation sampling
 
-The adapter retains its 8,388,608-word retry limit and linear copy per
+The round 2 adapter retained its 8,388,608-word retry limit and linear copy per
 call. The Wasm carrier checks now include all three owner verdicts in
 addition to the original Timer-to-Durable crossing.
 

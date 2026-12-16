@@ -390,3 +390,66 @@ pair,order,rust_ns,k_ns,rust_peak_rss_bytes,k_peak_rss_bytes
 4,k-rust,16634000,4609959,3031040,2277376
 5,rust-k,18022041,5672792,2981888,2310144
 ```
+
+## Round 3 independent review
+
+The review confirmed the file accounting. It identified a low
+surrogate endpoint missing from the corpus and showed that the
+operation skip test conflated lookup with fixture setup. The earlier
+round's remaining fixed loan limit also needed a real reproduction.
+[AUDIT-RESPONSE.md](AUDIT-RESPONSE.md) maps each finding to its checks.
+
+### Reproduction and failure semantics
+
+The review's lone escaped DFFF is a decoded row segment. It must fail
+despite valid hex syntax. In an ignored extension the same escape is
+permitted. The original reader already made this distinction. I kept
+the old corpus byte for byte and added the 35 Rust answers separately.
+The unmodified module agreed. Weakening the inclusive check now fails
+in Wasm. The same holds for the upper bound on the second unit, hair
+space and request operation ceiling. The generated mode 16 stream also
+covers both sides of the surrogate ranges and a 2 MiB segment. Among
+all 17,000,000 native attempts, 8,824,936 were accepted and 8,175,064
+refused. The release comparison uses the pinned Rust profile's wrapping
+counter behavior. The port makes no claim for a Rust build that enables
+checked counter overflow.
+
+For N5 the unmodified Rust Drain returned a response. Reserving the
+unreachable tail of the K live region before the same step produced
+the earlier panic at 8,388,608 words. The adapter now retries with
+16,777,216 and compares the response byte for byte. The growth helper
+also handles the final doubling to u32::MAX. It cannot make a single
+slice larger than that or prevent system allocation failure. The padded
+test avoids spending quadratic time reaching the old limit by growing
+a long, otherwise irrelevant history.
+
+The initial method inventory missed four InstanceKey methods because
+the included block had no indentation. Indenting the block in the
+generated workspace allowed the inventory to match all 36 bracketed
+probes. A method skip changes just one dynamically numbered call.
+Separate equal-output controls substitute a reference line for an
+entire probe. AF1 and AF2 instead compile the auditor's substitutions
+in the disposable adapter itself. Rebuilding the untouched body after
+each fault keeps those substitutions independent.
+
+### Costs and scope of the sweeps
+
+The first attempt to reuse a Wasm binary failed the unchanged control
+before seeding any faults. kmutate runs its two unchanged commands in
+separate copies. The complete command now builds a missing binary and
+reuses a fast-stage build in the same mutant copy. The new byte tests
+first hit LSR0002 because out is reserved. Renaming that local resolved
+it. Exact columns for repeated comparisons came from the seeded fault
+order. Replaying the surviving edits gave 25 assertion failures and
+no timeout. The loader verifies hashes of the joined K inputs, the
+committed vector files, test scripts and per-file result tables. The
+initial sample and the strengthened replay have separate hash records.
+The previous samples remain attributed to their original runs.
+
+The raw byte cases include adjacent continuation bytes outside the
+declared span. Another case checks that a plus sign after an empty
+numeric field cannot be consumed. Whitespace classification is checked
+against char::is_whitespace for every scalar from the pinned toolchain.
+The independent build ran without RUST_TREE. The Wasm file agreed byte
+for byte with the full build. No vendored base copy or external Exact3
+implementation is present.
