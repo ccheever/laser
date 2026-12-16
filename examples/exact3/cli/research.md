@@ -784,3 +784,11 @@ second Rust process for the misspelling was faster than the first,
 and the workload order and concurrent builds could affect the result.
 Keep Rust and measure again under controlled load before adoption.
 The full operation listing lowers peak RSS while its timing is unresolved.
+
+## Launch
+
+The [launch comparison](launch/research.md) covers process entry,
+session startup, tool search and static web. The isolated oracle uses
+a session double, a test executable and an installer double. The joined
+Cargo build uses the actual providers. Static web parsing regresses.
+Startup and session timings are inconclusive. Keep shipping Rust.

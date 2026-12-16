@@ -15,3 +15,11 @@ sibling, then the relative directories, finally the bare executable.
 The session adapter stores a handle only for a new session. A failed
 write skips flushing, but cannot skip joining. Paths are native Unix
 bytes until an interface specifically requires text.
+
+Startup uses eleven words. K owns the selected command, pending probe,
+candidate path offsets, proposed installation mode and failure details.
+The adapter lends native paths, answers filesystem questions and
+invokes the requested provider. Inputs use the parser's line format.
+The static web result borrows diagnostic and record storage for one
+write. Run ./launch/check.sh for the full comparison or append bench
+to refresh paired timings.

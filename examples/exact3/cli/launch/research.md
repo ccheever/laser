@@ -53,3 +53,25 @@ Failed UTF-8 decoding and malformed word starts caught both remaining
 changes. The first Wasm test build rejected the 406,400-byte local
 frame in the test printer. Lending the diagnostic slabs from linear
 memory kept every comparison intact.
+
+## Entry point
+
+The [startup comparison](oracle/entry_compare.py) compiles the original
+main body and its replacement with the same parser and stand-ins for
+downstream calls. All 103 paired processes agreed on status, output and
+the recorded call trace. The first browser inputs omitted the URL and
+missed the browser call. The current test requires all three installation
+modes in the observed traces. The joined build uses real providers.
+
+The [startup samples](oracle/entry-timing.json) use open web / with a
+local installer double and the same 15-triple design. Median times
+were 25.982 ms Rust and 24.456 ms K. The paired median was -34.8%
+with a 95% interval of -62.1% to +32.5%. The control was -21.4%
+[-57.4%, +39.7%]. Peak RSS was 8,257,536 bytes for Rust and
+8,224,768 for K. Startup time remains unresolved.
+
+The printer initially refused 25 of 40 seeded changes. Short buffers,
+invalid diagnostics and malformed offsets raised that to 39. The
+entry point refused 39 of 40. Both remaining changes are equivalent
+on the stated domains. See ../mutation-survivors.tsv. No new syntax
+was needed for the entry state machine.

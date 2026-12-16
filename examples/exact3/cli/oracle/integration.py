@@ -119,8 +119,7 @@ pub fn build_signing_unavailable(host: &str) -> exact_diag::Diagnostic {
     web.write_text((launch/'web.rs').read_text()+'\n'+(launch/'web_main.rs').read_text()+'\n'+stock[stock.index('#[cfg(test)]'):])
     shutil.copy(launch/'session.rs',src/'session.rs')
     shutil.copy(launch/'delegate.rs',src/'delegate.rs')
-    with (src/'main.rs').open('a') as f:
-        f.write("\nmod delegate;\n")
+    shutil.copy(launch/'entry.rs',src/'main.rs')
     for name,tui in [('dev_preflight','false'),('tui','true')]:
         (src/(name+'.rs')).write_text('pub fn main() { crate::delegate::run('+tui+'); }\n')
     parser=oracle.parent/'parse/oracle/adapter'

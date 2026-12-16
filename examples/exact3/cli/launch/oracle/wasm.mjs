@@ -116,4 +116,35 @@ while(cursor<data.length){
         g.copy(m,start)
     }
 }
+const parts=view(0,slot,11)
+const empty=view(1,packet,0)
+for(const [n,size,room] of [[0,4,11],[1,7,11],[2,8,11],[1,8,10],[0,0,11]]){
+    m.writeUInt32LE(n,packet)
+    assert.equal(k.laser_xcli_entry(view(2,packet,size),1,1,view(3,slot,room),base),0)
+    assert.equal(m.readUInt32LE(base),0)
+    calls++
+}
+for(let op=0;op<=24;op++){
+    for(let reply=0;reply<=3;reply++){
+        for(const [n,stale] of [[11,0],[10,0],[11,1]]){
+            m.fill(0,slot,slot+44)
+            m.writeUInt32LE(op+stale,slot)
+            m.writeUInt32LE(20,slot+4)
+            const valid=!stale&&n===11&&op>0&&op<=14&&op!==9&&
+                (reply===1||reply===2&&(op!==12&&op!==14))
+            assert.equal(k.laser_xcli_parts(op,reply,0,empty,empty,empty,empty,view(3,slot,n),base),0)
+            assert.equal(!!m.readUInt32LE(base),valid,JSON.stringify({op,reply,n,stale}))
+            if(op===13)assert.equal(m.readUInt32LE(slot+40),0)
+            calls++
+        }
+    }
+}
+for(const path of ['chrome','','/','.','chrome/.','a//','..','./b','/x','p/q','x/./b','../x']){
+    m.fill(0,slot,slot+44)
+    m.writeUInt32LE(7,slot)
+    m.write(path,packet)
+    assert.equal(k.laser_xcli_parts(7,1,0,empty,empty,view(2,packet,path.length),empty,parts,base),0)
+    assert.equal(m.readUInt32LE(base),['./b','/x','p/q','x/./b','../x'].includes(path)?10:8)
+    calls++
+}
 console.log(calls)

@@ -63,3 +63,5 @@ process/render.lsrk	152	<	<=	xcli_render_field returns a negative error or a com
 process/envelope.lsrk	14	<	<=	Base quoting always emits at least two bytes or a negative status. It cannot return zero.
 process/envelope.lsrk	109	<	<=	Even the empty findings forest requires both array delimiters. The other results are negative statuses.
 process/finish.lsrk	37	and	or	Request flags contain only bool. true is exactly four bytes and matches the literal. false is five and has a different prefix. For missing keys op_lookup leaves the original array prefix and returns OP_BAD-2. The two predicates always agree.
+launch/publish.lsrk	68	<	<=	The diagnostics array is at least two bytes even when empty. A serialization error returns a negative status.
+launch/entry.lsrk	12	>	>=	For n=1 both ends of word 1 equal line.len by xcli_p_start and xcli_p_end. No special entry name is empty.
