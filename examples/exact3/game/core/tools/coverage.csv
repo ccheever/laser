@@ -1,8 +1,8 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-game/core/src/diff.rs,622,src,partial,2,clip.lsrk,UTF-8 pair clipping only
+game/core/src/diff.rs,622,src,partial,2,clip.lsrk diff.lsrk text.lsrk value.lsrk rows.lsrk,Save selection and detail. Typed input extensions and retained page callbacks use host.
 game/core/src/order.rs,65,src,partial,2,order.lsrk,Trial protocol. History holds the private simulations.
 game/core/src/warn.rs,143,src,partial,2,warn.lsrk text.lsrk view.lsrk,Ordered warning storage and policies. At and Debug values from host.
 game/core/src/watch.rs,261,src,partial,2,watch.lsrk view.lsrk,Directory routing restore and byte history. Typed mirror and column loans in adapter.
 game/core/src/why.rs,116,src,partial,2,why.lsrk,Queue grouping and wake counts. Typed owners borrowed.
-game/core/tests/content_difference.rs,128,test,untouched,0,,tools
-game/core/tests/tools.rs,1339,test,partial,2,oracle/cases.lsrk oracle/vectors.py,Wake and order projections.
+game/core/tests/content_difference.rs,128,test,partial,2,oracle/content.rs oracle/vectors.py,Three registrations and live argument priority.
+game/core/tests/tools.rs,1339,test,partial,2,oracle/cases.lsrk oracle/vectors.py,Wake order watch and warnings projections.

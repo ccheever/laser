@@ -1,0 +1,152 @@
+// Section is one plus the ordinal of GcSection. Zero means no difference.
+// The parser owns offsets into the input. Request 14 asks for two larger
+// decompression windows. Request 15 lends one retained resource pair.
+record GcToolsPick:
+	status: u32
+	section: u32
+	index: u32
+	id: u64
+	deep: bool
+	side: u32
+	at: u32
+	detail: u64
+	why: u32
+
+fn gc_tools_pick(section, index: u32, id: u64, deep: bool) -> GcToolsPick:
+	return GcToolsPick(status: 0, section:, index:, id:, deep:, side: 0, at: 0, detail: 0, why: 0)
+
+fn gc_tools_parse_error(header: GcSavesParsed, side: u32) -> GcToolsPick:
+	return GcToolsPick(status: header.code, section: 0, index: 0, id: 0, deep: false, side:, at: header.at, detail: header.detail, why: header.why)
+
+fn gc_tools_eq(a, b: Slice[u8]) -> bool:
+	return a.len==b.len and a.eq_at(0,b)
+
+fn gc_tools_blob_eq(a, b: Slice[u8], x, y: u32) -> bool:
+	let n=a.read_u32_le(x)
+	if n!=b.read_u32_le(y): return false
+	let part=b.tail(y+4)
+	return a.eq_at(x+4,part.take(n))
+
+fn gc_tools_same_header(a, b: Slice[u8], x, y: GcSavesParsed, left, right: Slice[u32]) -> bool:
+	if x.hz!=y.hz or x.columns!=y.columns or x.resources!=y.resources: return false
+	if x.shape_end!=y.shape_end: return false
+	let args=b.tail(40)
+	if not a.eq_at(40,args.take(y.shape_end-40)): return false
+	let total=x.columns+x.resources
+	for i in 0..<total:
+		let k=i*3
+		let p=left[k]
+		let q=right[k]
+		if a.read_u64_le(p)!=b.read_u64_le(q): return false
+		let sealed=a[p+8]==1
+		if sealed!=(b[q+8]==1): return false
+		if sealed: continue
+		let n=left[k+1]-p-9
+		if n!=right[k+1]-q-9: return false
+		let shape=b.tail(q+9)
+		if not a.eq_at(p+9,shape.take(n)): return false
+	return true
+
+fn gc_tools_zip_eq(a, b: Slice[u8], compact_a, compact_b: bool, edit x, edit y: Slice[u8]) -> u32:
+	if not compact_a and not compact_b: return as_u32(not gc_tools_eq(a:, b:))
+	if compact_a:
+		let left=gc_lz_decompress(src: a, edit dst: x)
+		if left.status!=GC_BLOCK_OK: return 14
+		let raw=x.take(left.length)
+		if not compact_b: return as_u32(not gc_tools_eq(a: raw, b:))
+		let right=gc_lz_decompress(src: b, edit dst: y)
+		if right.status!=GC_BLOCK_OK: return 14
+		return as_u32(not gc_tools_eq(a: raw, b: y.take(right.length)))
+	let right=gc_lz_decompress(src: b, edit dst: y)
+	if right.status!=GC_BLOCK_OK: return 14
+	return as_u32(not gc_tools_eq(a:, b: y.take(right.length)))
+
+fn gc_tools_skipped(skipped: Slice[u64], id: u64) -> bool:
+	for i in 0..<skipped.len:
+		if skipped[i]==id: return true
+	return false
+
+fn gc_tools_cap_order(a, b: Slice[u8]) -> u32:
+	for i in 0..<a.len:
+		if i>=b.len or a[i]>b[i]: return 2
+		if a[i]<b[i]: return 1
+	if a.len<b.len: return 1
+	return 0
+
+fn gc_tools_capability(a, b: Slice[u8], x, y: GcSavesParsed, left, right: Slice[u32], deep: bool) -> GcToolsPick:
+	let base=x.columns+x.resources
+	for i in 0..<x.caps:
+		if i>=y.caps: return gc_tools_pick(section: 13, index: i, id: 1, deep:)
+		let k=(base+i)*3
+		let p=left[k]
+		let q=right[k]
+		let first=a.tail(p+4)
+		let second=b.tail(q+4)
+		let order=gc_tools_cap_order(a: first.take(a.read_u32_le(p)), b: second.take(b.read_u32_le(q)))
+		if order!=0 or not gc_tools_blob_eq(a:, b:, x: left[k+2], y: right[k+2]):
+			return gc_tools_pick(section: 13, index: i, id: as_u64(order), deep:)
+	if x.caps<y.caps: return gc_tools_pick(section: 13, index: x.caps, id: 2, deep:)
+	return gc_tools_pick(section: 0, index: 0, id: 0, deep:)
+
+// Both parses finish before any equality shortcut, even for equal bytes.
+fn gc_tools_compare(a, b: Slice[u8], deep, retained: bool, resumed: u32, skipped: Slice[u64], edit left, edit right: Slice[u32], edit nodes: Slice[u64], edit lbuf, edit rbuf: Slice[u8]) -> GcToolsPick:
+	let x=gc_saves_parse(src: a, scan: false, edit rows: left, edit nodes:)
+	if x.code!=0: return gc_tools_parse_error(header: x, side: 1)
+	let y=gc_saves_parse(src: b, scan: false, edit rows: right, edit nodes:)
+	if y.code!=0: return gc_tools_parse_error(header: y, side: 2)
+	if x.logic!=y.logic or x.content!=y.content: return gc_tools_pick(section: 1, index: 0, id: 0, deep:)
+	if not gc_tools_same_header(a:, b:, x:, y:, left:, right:): return gc_tools_pick(section: 2, index: 0, id: 0, deep:)
+	if x.tick!=y.tick or x.seed!=y.seed: return gc_tools_pick(section: 3, index: 0, id: 0, deep:)
+	if not gc_tools_blob_eq(a:, b:, x: x.args, y: y.args): return gc_tools_pick(section: 4, index: 0, id: 0, deep:)
+	if not gc_tools_blob_eq(a:, b:, x: x.content_args, y: y.content_args): return gc_tools_pick(section: 5, index: 0, id: 0, deep:)
+	if not gc_tools_blob_eq(a:, b:, x: x.allocator, y: y.allocator): return gc_tools_pick(section: 6, index: 0, id: 0, deep:)
+	let total=x.columns+x.resources
+	for i in 0..<total:
+		let k=i*3
+		let p=left[k]
+		let q=right[k]
+		let id=a.read_u64_le(p)
+		var pick=gc_tools_pick(section: 7, index: i, id:, deep:)
+		if i<x.columns:
+			if gc_tools_skipped(skipped:, id:): continue
+		else:
+			pick.section=8
+			pick.index=i-x.columns
+			if a[p+8]==1:
+				if a.read_u64_le(p+9)!=b.read_u64_le(q+9): return pick
+				continue
+			if retained and pick.index>=resumed:
+				pick.status=15
+				return pick
+		let m=left[k+2]
+		let n=right[k+2]
+		let va=a.tail(m+4)
+		let vb=b.tail(n+4)
+		let status=gc_tools_zip_eq(a: va.take(a.read_u32_le(m)), b: vb.take(b.read_u32_le(n)), compact_a: a[p+8]==2, compact_b: b[q+8]==2, edit x: lbuf, edit y: rbuf)
+		if status!=0:
+			if status==14: pick.status=14
+			return pick
+	if not gc_tools_blob_eq(a:, b:, x: x.input, y: y.input): return gc_tools_pick(section: 9, index: 0, id: 0, deep:)
+	if not gc_tools_blob_eq(a:, b:, x: x.messages, y: y.messages): return gc_tools_pick(section: 10, index: 0, id: 0, deep:)
+	if not gc_tools_blob_eq(a:, b:, x: x.cues, y: y.cues): return gc_tools_pick(section: 11, index: 0, id: 0, deep:)
+	if x.digest!=y.digest: return gc_tools_pick(section: 12, index: 0, id: 0, deep:)
+	return gc_tools_capability(a:, b:, x:, y:, left:, right:, deep:)
+
+@export_abi
+pub fn gc_first_difference(a, b: Slice[u8], edit left, edit right: Slice[u32], edit nodes: Slice[u64], edit lbuf, edit rbuf: Slice[u8]) -> GcToolsPick:
+	var empty: FixedArray[u64,1]=fixed_new()
+	return gc_tools_compare(a:, b:, deep: true, retained: false, resumed: 0, skipped: empty.as_slice().take(0), edit left:, edit right:, edit nodes:, edit lbuf:, edit rbuf:)
+
+@export_abi
+pub fn gc_first_difference_shallow(a, b: Slice[u8], edit left, edit right: Slice[u32], edit nodes: Slice[u64], edit lbuf, edit rbuf: Slice[u8]) -> GcToolsPick:
+	var empty: FixedArray[u64,1]=fixed_new()
+	return gc_tools_compare(a:, b:, deep: false, retained: false, resumed: 0, skipped: empty.as_slice().take(0), edit left:, edit right:, edit nodes:, edit lbuf:, edit rbuf:)
+
+@export_abi
+pub fn gc_sim_first_difference_except(a, b: Slice[u8], resumed: u32, skipped: Slice[u64], edit left, edit right: Slice[u32], edit nodes: Slice[u64], edit lbuf, edit rbuf: Slice[u8]) -> GcToolsPick:
+	return gc_tools_compare(a:, b:, deep: true, retained: true, resumed:, skipped:, edit left:, edit right:, edit nodes:, edit lbuf:, edit rbuf:)
+
+@export_abi
+pub fn gc_sim_first_difference(a, b: Slice[u8], resumed: u32, edit left, edit right: Slice[u32], edit nodes: Slice[u64], edit lbuf, edit rbuf: Slice[u8]) -> GcToolsPick:
+	var empty: FixedArray[u64,1]=fixed_new()
+	return gc_sim_first_difference_except(a:, b:, resumed:, skipped: empty.as_slice().take(0), edit left:, edit right:, edit nodes:, edit lbuf:, edit rbuf:)

@@ -29,8 +29,8 @@ def run(*args, cwd=None):
 
 
 def library():
-    files = [core/'vendor/game/data/current'/f for f in ('primitives.lsrk','sip.lsrk','text.lsrk','digest.lsrk')]
-    files += [core/f for f in (core/'base/data.join').read_text().splitlines()]
+    files = [core/f for name in ['base/join','base/data.join'] for f in (core/name).read_text().splitlines()]
+    files += [core/'saves'/p for p in ['head.lsrk','parse.lsrk','plan.lsrk']]
     return '\n'.join(f.read_text() for f in files).replace('@export_abi\n','') + '\n' + '\n'.join(
         (home/f).read_text() for f in (home/'join').read_text().splitlines())
 
@@ -54,13 +54,15 @@ def harvest():
     game = Path(os.environ['RUST_TREE'])/'game'
     artifacts = run('cargo','build','--offline','--locked','--message-format=json','-p','exact-game-core','-p','exact-game-drift',cwd=game)
     paths = sorted({Path(f).parent for line in artifacts.splitlines() for f in json.loads(line).get('filenames',[])})
-    for file in ('games/mod.rs','tools.rs'):
+    for file in ('games/mod.rs','tools.rs','content_difference.rs'):
         out=Path(file)
         out.parent.mkdir(exist_ok=True)
         out.write_text((game/'core/tests'/file).read_text())
+    with Path('content_difference.rs').open('a') as f:
+        f.write((oracle/'content.rs').read_text())
     with Path('tools.rs').open('a') as f:
         f.write((oracle/'observations.rs').read_text())
-    Path('stock.rs').write_text('mod games; mod tools;\n'+(oracle/'stock.rs').read_text().replace('fn main() {','fn main() { tools::harvest();'))
+    Path('stock.rs').write_text('mod games; mod tools; mod content_difference;\n'+(oracle/'stock.rs').read_text().replace('fn main() {','fn main() { tools::harvest(); content_difference::harvest();'))
     os.environ['CARGO_PKG_NAME']='exact-game-core'
     run('rustc','-Adead_code','-Aunused_imports','-Aunused_macros','--extern',f'exact_game_drift={target}/debug/libexact_game_drift.rlib','--edition=2021','-O','-Cdebug-assertions=yes','-Coverflow-checks=yes',
         '--extern',f'exact_game_core={target}/debug/libexact_game_core.rlib',

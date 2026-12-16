@@ -363,11 +363,11 @@ fn gc_tools_gd_show_token(edit r: GDReader, edit dst: Slice[u8], nodes: Slice[u6
 // second reader stays idle. Return path length on difference or error,
 // GD_NONE on equality or completed rendering.
 
-fn gc_tools_gd_view(nodes: Slice[u64], names, x, y: Slice[u8], edit a, edit b: GDReader, edit left, edit right: Slice[u8], edit path: Slice[u32], diff: bool) -> u32:
+fn gc_tools_gd_view(nodes: Slice[u64], names, x, y: Slice[u8], edit a, edit b: GDReader, edit left, edit right: Slice[u8], edit path: Slice[u32], diff: bool, root: u32) -> u32:
 	facets no_gc, fuel
 	var frames: FixedArray[u32, 330]=fixed_new()
 	var sp: u32=0
-	var p: u32=0
+	var p: u32=root
 	var depth: u32=0
 	var budget=as_u64(x.len)
 	var other=as_u64(y.len)

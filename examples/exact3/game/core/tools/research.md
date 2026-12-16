@@ -55,3 +55,15 @@ supplies a u32 version in the flat join. oracle/project.py isolates
 Data view and base shortest-decimal helpers under Tools names and
 reuses Core's reader and codec. The vendored originals are unchanged.
 The private projection is committed for Rust-free builds.
+
+## Saved differences
+
+K parses both saves with Core's actual Saves reader before selecting
+a section. It can stop to request more workspace or an ordered retained
+comparison. Shape traversal uses the Data projection with an explicit
+subtree root for map keys. The resource walk keeps separate hollow
+budgets and restores text and field cursors on a sibling. The row cursor
+skips whole equal empty spans. Differential coverage includes the three
+content registrations and the live argument priority case. Typed input
+extensions, page callbacks and mapping raw parse failures to public
+Rust errors still use the host.

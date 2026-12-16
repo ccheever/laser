@@ -22,5 +22,6 @@ rename.update(gd_number='gc_tools_decimal',GD_ESCAPE='GC_TOOLS_ESCAPE')
 src=(data/'escape.lsrk').read_text()+'\n'+'\n\n'.join(v for n,v in decl.items() if n in names)+'\n'
 src=re.sub(r'\b\w+\b',lambda m:rename.get(m[0],m[0]),src)
 src='// Private projection of Game Data and base. See oracle/project.py.\n'+src.replace('pub fn ','fn ').replace('pub record ','record ')
+src=src.replace('diff: bool) -> u32:\n\tfacets','diff: bool, root: u32) -> u32:\n\tfacets').replace('var p: u32=0\n\tvar depth:', 'var p: u32=root\n\tvar depth:')
 if '--write' in sys.argv: (home/'view.lsrk').write_text(src)
 else: assert (home/'view.lsrk').read_text()==src

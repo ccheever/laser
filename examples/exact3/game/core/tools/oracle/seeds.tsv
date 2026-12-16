@@ -8,3 +8,8 @@ warn.lsrk	row.count+1	row.count+2	warning
 watch.lsrk	route==1	route==0	routing
 watch.lsrk	serial+1	serial+2	issuance
 watch.lsrk	if forget:	if not forget:	restore
+diff.lsrk	x.content_args, y: y.content_args	x.args, y: y.args	sealed
+diff.lsrk	x.tick!=y.tick	x.tick==y.tick	clock
+value.lsrk	if i>=na or i>=nb:	if i>=na and i>=nb:	presence
+rows.lsrk	ia.first+=1	ia.first+=2	row
+text.lsrk	entity>>32	entity>>31	generation

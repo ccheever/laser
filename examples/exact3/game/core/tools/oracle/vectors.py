@@ -12,6 +12,9 @@ def array(code,name,values,ty='u64'):
 
 def case(kind,args,lit):
     code=[]
+    if kind=='save':
+        a,b,deep,status,tag,path,x,y=args
+        return [f'return gc_tools_save_case(a: {raw(a)}, b: {raw(b)}, deep: {deep}, status: {status}, section: {tag}, x: {lit(x)}, y: {lit(y)})']
     if kind=='watch':
         shape,tick,how,a,b,x,y=args
         had,has=str(x!='-').lower(),str(y!='-').lower()

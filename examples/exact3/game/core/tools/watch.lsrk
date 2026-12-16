@@ -106,7 +106,7 @@ fn gc_tools_render(nodes: Slice[u64], names, data: Slice[u8], start: u32, edit d
 	var scratch: FixedArray[u8,1]=fixed_new()
 	var path: FixedArray[u32,1]=fixed_new()
 	a.written=start
-	let depth=gc_tools_gd_view(nodes:, names:, x: data, y: b"", edit a:, edit b:, edit left: dst, edit right: scratch.as_mut_slice(), edit path: path.as_mut_slice(), diff: false)
+	let depth=gc_tools_gd_view(nodes:, names:, x: data, y: b"", edit a:, edit b:, edit left: dst, edit right: scratch.as_mut_slice(), edit path: path.as_mut_slice(), diff: false, root: 0)
 	return a
 
 // Layout is tick, operation, two presence flags, two byte lengths,

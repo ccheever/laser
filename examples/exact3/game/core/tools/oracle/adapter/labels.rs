@@ -1,4 +1,4 @@
-pub fn labels(shape:&crate::data::Shape)->Vec<u8> {
+pub(super) fn labels(shape:&crate::data::Shape)->Vec<u8> {
     use crate::data::Shape;
     fn name(dst:&mut Vec<u8>,text:&str){
         dst.extend_from_slice(&u32::try_from(text.len()).unwrap().to_le_bytes());
