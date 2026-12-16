@@ -15,4 +15,15 @@ def replay():
                 _, _, index, want = line.split()
                 tests.append(f"\tif ses_host_argument(rows: rows.as_slice(),count: {n},index: {index})!={want}: return false")
         tests.append("\treturn true\n")
+    tests.append("pub fn test_ses_host_links() -> bool:")
+    for line in lines:
+        if line.startswith("head "):
+            _, n, c, p, src, inv, want = line.split()
+            tests.append(f"\tif ses_host_head(count:{n},current:{c},previous:{p},has_source:{src},inverse:{inv})!={want}: return false")
+    tests.append("\treturn true\n")
+    for i in range(8):
+        a,b,c = (str(bool(i&mask)).lower() for mask in (4,2,1))
+        tests.append(f"pub fn test_ses_host_saved_{i}() -> bool:")
+        want = str(i in (4,6,7)).lower()
+        tests.append(f"\treturn ses_host_saved(has_splice:{a},argument:{b},replay:{c})=={want}\n")
     return "\n".join(tests)+"\n"

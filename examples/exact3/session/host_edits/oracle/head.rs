@@ -29,3 +29,31 @@ fn emit_heads() {
         println!("row {} {}", row.point, u32::from(arg));
     }
 }
+
+fn emit_links(held: &mut Held) {
+    for i in 0..18 {
+        let source = match i % 6 {
+            0 => None,
+            1 => Some(UndoEdit::Barrier),
+            _ => Some(UndoEdit::Splice(SavedSplice {
+                splice: SourceSplice { file: String::new(), start: 0, was: String::new(),
+                    written: String::new(), after_sha256: String::new() },
+                undid: if i % 6 >= 4 { held.edits.last().unwrap().head } else { None },
+                argument: false,
+            })),
+        };
+        let current = held.edits.last().and_then(|edit| edit.head);
+        let inverse = match &source {
+            Some(UndoEdit::Splice(s)) => s.undid,
+            _ => None,
+        };
+        let previous = inverse.and_then(|j| held.edits[j].previous);
+        let head = held.undo_head(source.as_ref());
+        let tag = |p: Option<usize>| p.map_or(0, |j| j+1);
+        println!("head {i} {} {} {} {} {}", tag(current), tag(previous),
+            source.is_some(), inverse.is_some(), tag(head));
+        held.edits.push(AcceptedEdit {
+            point: i+1, source, id: i.to_string(), head, previous: current,
+        });
+    }
+}

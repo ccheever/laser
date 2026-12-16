@@ -14,3 +14,19 @@ See [the run](evidence.json). The standalone probe isolates lookup and
 does not exercise the live carrier. Keep the integrated Rust comparison
 separate. LLP 0041.004 motivates widening the index before adding one.
 The tracked count is explicit because the view cannot take a prefix.
+
+## Baseline rule
+
+Measure 100,000 argument lookups against 64 edits with hits, non-arguments
+and misses. Rotate Rust, K and a second Rust control through 13 rounds.
+Discard the first two rounds and report the median of the remaining
+pairs, in ns per batch. Check the same one-based result sum for all
+three arms. Report inline row bytes separately from heap payloads.
+Neither timed path allocates. K includes the generated ABI call and
+assumes its descriptors are already available. This omits the cost of
+projecting the Rust rows in the live adapter.
+
+The [raw pairs](bench.json) have large outliers on all three arms.
+The K median took longer. Its 1,536 bytes of descriptors exclude all
+payloads. The Rust rows use 12,288 bytes before their strings' buffers.
+This does not establish a memory saving for the integrated operation.

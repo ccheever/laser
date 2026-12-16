@@ -61,6 +61,13 @@ def main():
             phase[arch] = dict(approved=n,residual=v["lean_total_sites"]-n)
         run(laser,"build",impl,"--lean","--release","--emit-abi",dest,"--static-lib",dest/"libsession.a")
         run(laser,"build",impl,"--lean","--release","--target=wasm32","-o",dest/"session.wasm")
+    if mode=="bench":
+        raw = scalar(dest,run,True)
+        print(raw)
+        report["workload"]="100000 searches over 64 edits. 2 warmups, 11 rotated samples. Rust, K, Rust control in ns, checksum. Row storage bytes exclude payloads."
+        report["samples"]=raw.splitlines()
+        Path("bench.json").write_text(json.dumps(report,indent=2)+"\n")
+        return
     phase = report["rung2"]
     tests = replay()
     path = dest/"replay.lsrk"

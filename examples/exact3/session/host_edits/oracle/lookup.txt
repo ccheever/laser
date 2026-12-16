@@ -64,3 +64,21 @@ row 2 1
 row 7 0
 row 8 0
 row 9 0
+head 0 0 0 false false 0
+head 1 0 0 true false 2
+head 2 2 0 true false 3
+head 3 3 0 true false 4
+head 4 4 3 true true 3
+head 5 3 2 true true 2
+head 6 2 0 false false 2
+head 7 2 0 true false 8
+head 8 8 0 true false 9
+head 9 9 0 true false 10
+head 10 10 9 true true 9
+head 11 9 8 true true 8
+head 12 8 0 false false 8
+head 13 8 0 true false 14
+head 14 14 0 true false 15
+head 15 15 0 true false 16
+head 16 16 15 true true 15
+head 17 15 14 true true 14
