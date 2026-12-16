@@ -1,3 +1,5 @@
+from "types.lsrk" import TypesetProblem
+
 fn typeset_problem(code, number, a, b, c, d: u32) -> TypesetProblem:
 	return TypesetProblem(code:, number:, a: as_u64(a), b: as_u64(b), c:, d:)
 

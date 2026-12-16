@@ -9,8 +9,8 @@ def join(*files):
     return ''.join(normalize(Path(f+'.lsrk').read_text())+'\n' for f in files)
 
 
-base = 'vendor/base/006/'
-text='vendor/base/006/text'
+base = 'vendor/base/007/'
+text='vendor/base/007/text'
 sites = join(base+'digest',text,'sites')
 
 schema = 'vendor/kernel/schema/'

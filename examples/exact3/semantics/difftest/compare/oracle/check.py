@@ -7,6 +7,8 @@ import subprocess as sp
 import sys
 import tempfile
 
+sys.path.append(str(Path(__file__).resolve().parents[2]/'oracle'))
+from test_report import checked
 import harvest
 import replay
 from stage import production
@@ -175,6 +177,7 @@ def check(build, unit, portable):
     src = out/'replay.lsrk'
     src.write_text(text+'\n'+tests)
     result = json.loads(sp.check_output([laser,'test',src,'--json']))
+    checked(result,src)
     assert result['ok'] and result['passed'] and len(result['arms'])==3
     wasm = out/'replay.wasm'
     sp.check_output([laser,'build',src,*flags,'--target=wasm32','-o',wasm])
@@ -184,9 +187,10 @@ def check(build, unit, portable):
     for before,after in faults[unit]:
         assert before in text
         src.write_text(text.replace(before,after,1)+'\n'+tests)
-        trial=sp.run([laser,'test',src,'--json'],capture_output=True,timeout=60)
-        if not (trial.returncode and b'"failed":' in trial.stdout and json.loads(trial.stdout)['failed']):
+        trial=sp.run([laser,'test',src,'--json'],capture_output=True,timeout=3600)
+        if trial.returncode!=1 or not trial.stdout:
             raise RuntimeError((before,after,trial.stderr[:500],trial.stderr[-1500:]))
+        checked(json.loads(trial.stdout),src,fault=True)
         stats['refused'].append([before,after])
     print(unit, count, 'tests per arm and Wasm,',len(stats['refused']),'faults rejected',flush=True)
     return stats

@@ -12,7 +12,7 @@ from adapter.audit import CONTRACT
 from case_reports import SUITES
 from preflight import validate
 from scope import check_receipt, scope, seam_table
-from source import assemble, plan
+from source import assemble, plan, groups
 
 
 def sha(path):
@@ -56,8 +56,17 @@ def review(root):
         assert sha(root/'shared'/name) == digest, name
     from scope import published, published_receipt
     assert linked['published']=={f.name:published_receipt(f,linked) for f in published(root)}
+    impact=linked['rungs']['2']['payload_impact']
+    bridge = root/'oracle/adapter/payload.rs'
+    assert impact['adapter_sha256']==sha(bridge) and impact['driver_sha256']==sha(root/'oracle/impact.py')
+    assert impact['entries']==impact['refused']==re.findall(r'^pub fn (\w+)\(',bridge.read_text(),re.M)
+    order=linked['rungs']['2']['entry_order']
+    assert order['driver_sha256']==sha(root/'oracle/entry_order.rs')
+    assert order['stats']>=1_000_000 and order['stats']==order['trees']+order['reads']
+    assert order['link_refusals']>0
     verify_graph(root, linked)
     print('Rust files', inputs['ledger_rows'], 'by rung', inputs['coverage'])
+    assignments = {r["group"]:r["state"] for r in groups(root)}
     sources = plan(root)
     assert sources.keys() == combined['groups'].keys()
     owners = {}
@@ -69,10 +78,13 @@ def review(root):
         for path in paths:
             for symbol in re.findall(r'^pub fn (xtc_\w+)\(', path.read_text(), re.M):
                 owners[symbol] = name
-        digest = check_receipt(group, None, linked['compiler'], linked['rust'], expected.get(name))
+        receipt = root/linked[name]['file']
+        assert receipt in (group/'evidence.json',root/'oracle/rechecks'/name/'evidence.json'), name
+        assert item['state'] == assignments[name], name
+        digest = check_receipt(group, None, linked['compiler'], linked['rust'], expected.get(name),receipt)
         assert digest == item['evidence_sha256'] == linked[name]['sha256'], name
         assert sha(group/'coverage.csv') == item['coverage_sha256'] == linked[name]['coverage_sha256'], name
-        data = read(group/'evidence.json')
+        data = read(receipt)
         assert linked[name]['passed'] and data['rustc'] == linked['rustc'], name
         verify_graph(root, data, None if name == 'rotation' else {name})
         oracle = (root if name == 'payload' else group)/'oracle'
@@ -103,7 +115,7 @@ def review(root):
         assert len(row['calls']) == row['passed'] and all(row['calls'].values()), suite
         assert not row['unreached_cases'], suite
     for group, suites in SUITES.items():
-        observed = read(root/group/'oracle/case-replay.json')
+        observed = read(root/'oracle/rechecks'/group/'case-replay.json')
         for field in ('compiler', 'rust', 'host', 'source_sha256', 'modules'):
             assert observed[field] == linked[field], (group, field)
         for field in ('symbols', 'unreached', 'failed', 'artifact_sha256'):
@@ -112,13 +124,17 @@ def review(root):
     for result in (crate, dependent):
         print(result['command'], result['passed'], 'passed,', result['failed'], 'failed,',
               sum(result['symbols'].values()), 'completed K calls')
+        print('Stock comparison',result['matches_stock'],result['stock']['failures'])
+        if result['matches_stock']:
+            assert result['stock']['complete'] and result['stock']['failures']==result['failed_names']
+            assert all(result[k]==result['stock'][k] for k in ('exit','passed','failed','ignored'))
         for failure in result['failures']:
             print(failure)
     for symbol in sorted(crate['unreached']):
         print(owners[symbol], 'unreached', symbol)
     print('Combined failures', combined['failures'])
     return (combined['passed'] and not combined['failures'] and linked['passed']
-            and not crate['unreached'] and not crate['exit'] and not dependent['exit'])
+            and not crate['unreached'] and crate['matches_stock'] and dependent['matches_stock'])
 
 
 if __name__ == '__main__':

@@ -1,0 +1,172 @@
+// Offsets refer to the worker's immutable receive prefix. No body may
+// be committed until the terminating line passes all header checks.
+fn ss_find(s: Slice[u8], c: u8) -> u32:
+	for i in 0..<s.len:
+		if s[i]==c: return i
+	return s.len
+
+fn ss_host(name: Slice[u8],port:u32) -> bool:
+	facets no_gc, fuel
+	var end=name.len
+	if name.len>0 and name[0]==91:
+		if name.len<5 or not name.eq_at(0,b"[::1]"): return false
+		end=5
+	else:
+		end=ss_find(s:name,c:58)
+		let h=name.take(end)
+		if not base_ascii_eq(a:h,b:b"localhost") and not base_ascii_eq(a:h,b:b"127.0.0.1"): return false
+	if end==name.len: return port==80
+	if name[end]!=58: return false
+	var digits: FixedArray[u8,20]=fixed_new()
+	let n=base_digits(bits:as_u64(port),is_signed:false,edit dst:digits.as_mut_slice())
+	return name.len-end-1==as_u32(n) and name.eq_at(end+1,digits.as_slice().take(as_u32(n)))
+
+fn ss_auth(value,token: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if value.len<7 or not base_ascii_eq(a:value.take(7),b:b"bearer "): return false
+	if value.len-7!=token.len: return false
+	var diff:u32=0
+	for i in 0..<token.len:
+		diff=diff|(as_u32(value[i+7])^as_u32(token[i]))
+	return diff==0
+
+fn ss_token(c:u8) -> bool:
+	if c>=48 and c<=57 or c>=65 and c<=90 or c>=97 and c<=122: return true
+	return ss_find(s:b"!#$%&'*+-.^_\x60|~",c:)<15
+
+fn ss_error(code:u32,msg:Slice[u8],edit meta:Slice[u32],edit dst:Slice[u8]) -> u32:
+	meta[5]=ss_put(edit dst:,pos:0,s:msg)
+	if meta[5]==SS_BAD: return SS_BAD
+	return code
+
+fn ss_length(s: Slice[u8],edit meta:Slice[u32],edit dst:Slice[u8]) -> u32:
+	facets no_gc, fuel
+	var valid=s.len>0 and (s.len==1 or s[0]!=48)
+	for i in 0..<s.len:
+		if s[i]<48 or s[i]>57: valid=false
+	if not valid: return ss_error(code:400,msg:b"invalid Content-Length",edit meta:,edit dst:)
+	var val:FixedArray[u64,1]=fixed_new()
+	if base_integer(s:,is_signed:false,edit dst:val.as_mut_slice())!=0:
+		return ss_error(code:413,msg:b"Content-Length exceeds 4194304 bytes",edit meta:,edit dst:)
+	if val[0]>4194304:
+		var n=ss_put(edit dst:,pos:0,s:b"Content-Length ")
+		n=ss_put(edit dst:,pos:n,s:)
+		meta[5]=ss_put(edit dst:,pos:n,s:b" exceeds 4194304 bytes")
+		if meta[5]==SS_BAD: return SS_BAD
+		return 413
+	meta[4]=as_u32(val[0])
+	return 0
+
+fn ss_first(s:Slice[u8],edit meta:Slice[u32],edit dst:Slice[u8]) -> u32:
+	for i in 0..<s.len:
+		if s[i]<32 or s[i]==127: return ss_error(code:400,msg:b"control character in request line",edit meta:,edit dst:)
+	let m=ss_find(s:,c:32)
+	if m==0: return ss_error(code:400,msg:b"missing HTTP method",edit meta:,edit dst:)
+	if m==s.len: return ss_error(code:400,msg:b"missing HTTP request target",edit meta:,edit dst:)
+	let rest=s.tail(m+1)
+	let t=ss_find(s:rest,c:32)
+	if t==0: return ss_error(code:400,msg:b"missing HTTP request target",edit meta:,edit dst:)
+	if rest.len-t<8 or not rest.eq_at(t+1,b"HTTP/1."): return ss_error(code:400,msg:b"missing or unsupported HTTP version",edit meta:,edit dst:)
+	if rest.len-t!=9 or (rest[t+8]!=48 and rest[t+8]!=49):
+		return ss_error(code:400,msg:b"malformed HTTP request line",edit meta:,edit dst:)
+	meta[0]=m
+	meta[1]=m+1
+	meta[2]=ss_find(s:rest.take(t),c:63)
+	return 0
+
+// Remember invalid values, but defer their errors until after duplicates
+// and syntax errors, just as the buffered Rust reader does.
+record SsHeaders:
+	host:u32
+	origin:u32
+	site:u32
+	auth:u32
+	length:u32
+
+fn ss_seen(ok:bool) -> u32:
+	if ok: return 1
+	return 2
+
+fn ss_header(s,token:Slice[u8],port:u32,post:bool,edit h:SsHeaders,edit meta:Slice[u32],edit dst:Slice[u8]) -> u32:
+	facets no_gc, fuel
+	let split=ss_find(s:,c:58)
+	if split==s.len: return ss_error(code:400,msg:b"malformed header",edit meta:,edit dst:)
+	let key=s.take(split)
+	var good=key.len>0
+	for i in 0..<key.len:
+		if not ss_token(key[i]): good=false
+	if not good: return ss_error(code:400,msg:b"malformed header name",edit meta:,edit dst:)
+	var begin=s.len
+	var end=s.len
+	for i in split+1..<s.len:
+		let c=s[i]
+		if (c<32 and c!=9) or c==127: return ss_error(code:400,msg:b"control character in header value",edit meta:,edit dst:)
+		if c!=9 and c!=32:
+			if begin==s.len: begin=i
+			end=i+1
+	let val=s.tail(begin).take(end-begin)
+	if base_ascii_eq(a:key,b:b"transfer-encoding"):
+		return ss_error(code:400,msg:b"Transfer-Encoding is not supported",edit meta:,edit dst:)
+	if base_ascii_eq(a:key,b:b"content-length"):
+		if h.length!=0: return ss_error(code:400,msg:b"duplicate Content-Length header",edit meta:,edit dst:)
+		h.length=1
+		return ss_length(s:val,edit meta:,edit dst:)
+	if base_ascii_eq(a:key,b:b"host"):
+		if h.host!=0: return ss_error(code:400,msg:b"duplicate Host header",edit meta:,edit dst:)
+		h.host=ss_seen(ss_host(name:val,port:))
+	if base_ascii_eq(a:key,b:b"origin"):
+		if h.origin!=0: return ss_error(code:403,msg:b"duplicate Origin header",edit meta:,edit dst:)
+		h.origin=ss_seen(val.len>=7 and base_ascii_eq(a:val.take(7),b:b"http://") and ss_host(name:val.tail(7),port:))
+	if base_ascii_eq(a:key,b:b"sec-fetch-site"):
+		if h.site!=0: return ss_error(code:403,msg:b"duplicate Sec-Fetch-Site header",edit meta:,edit dst:)
+		h.site=ss_seen(base_ascii_eq(a:val,b:b"same-origin") or (not post and base_ascii_eq(a:val,b:b"none")))
+	if base_ascii_eq(a:key,b:b"authorization"):
+		if h.auth!=0: return ss_error(code:403,msg:b"duplicate Authorization header",edit meta:,edit dst:)
+		h.auth=ss_seen(ss_auth(value:val,token:))
+	return 0
+
+// Result 1 requests another read. Result 0 publishes method length, path
+// start and length, body start and length. Errors publish only word 5.
+@export_abi
+pub fn ss_request(raw,token:Slice[u8],port:u32,eof:bool,edit meta:Slice[u32],edit dst:Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if meta.len<6: return SS_BAD
+	meta[4]=0
+	meta[5]=0
+	var h=SsHeaders(host:0,origin:0,site:0,auth:0,length:0)
+	var at:u32=0
+	var count:u32=0
+	var post=false
+	while at<=raw.len:
+		var p=at
+		while p<raw.len and raw[p]!=10 and p-at<8192 and p<16384:
+			p+=1
+		if p==raw.len:
+			if not eof: return 1
+			return ss_error(code:400,msg:b"truncated HTTP header",edit meta:,edit dst:)
+		if p-at>=8192 or p>=16384: return ss_error(code:400,msg:b"request header too large",edit meta:,edit dst:)
+		let line=raw.tail(at).take(p-at)
+		if base_validate(line)!=as_u64(line.len): return ss_error(code:400,msg:b"request header must be UTF-8",edit meta:,edit dst:)
+		var n=line.len
+		if n>0 and line[n-1]==13: n-=1
+		let s=line.take(n)
+		if ss_find(s:,c:13)!=n: return ss_error(code:400,msg:b"bare CR in HTTP header line",edit meta:,edit dst:)
+		if at==0:
+			let err=ss_first(s:,edit meta:,edit dst:)
+			if err!=0: return err
+			post=meta[0]==4 and s.eq_at(0,b"POST")
+		else if n==0:
+			meta[3]=p+1
+			break
+		else:
+			count+=1
+			if count>64: return ss_error(code:400,msg:b"too many headers",edit meta:,edit dst:)
+			let err=ss_header(s:,token:,port:,post:,edit h:,edit meta:,edit dst:)
+			if err!=0: return err
+		at=p+1
+	if h.host==0: return ss_error(code:400,msg:b"missing Host header",edit meta:,edit dst:)
+	if h.host==2: return ss_error(code:403,msg:b"Host must name this loopback Studio server",edit meta:,edit dst:)
+	if h.origin==2: return ss_error(code:403,msg:b"Origin must match this loopback Studio server",edit meta:,edit dst:)
+	if h.site==2: return ss_error(code:403,msg:b"cross-site Studio request refused",edit meta:,edit dst:)
+	if post and h.auth!=1: return ss_error(code:403,msg:b"missing or invalid Studio session token",edit meta:,edit dst:)
+	return 0

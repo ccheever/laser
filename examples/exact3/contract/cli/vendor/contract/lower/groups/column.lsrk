@@ -28,7 +28,7 @@ pub fn cl_grouped_column(x: Slice[u8], edit dst: Slice[u8]) -> u32:
     var seen:FixedArray[u64,4]=fixed_new()
     var a=cl_g_body(x:, p: attrs)
     while a<cl_g_end(x:, p: attrs):
-      if not stack.push(a): return CL_NONE
+      if not stack.push(a): return CL_NONE-2
       a=cl_g_end(x:, p: a)
     while stack.len>0:
       let p=stack.at(stack.len-1)
@@ -36,12 +36,12 @@ pub fn cl_grouped_column(x: Slice[u8], edit dst: Slice[u8]) -> u32:
       var ids:FixedArray[u8,256]=fixed_new()
       var written:FixedArray[u64,4]=fixed_new()
       let n=cl_g_style_rows(name: x.tail(p+9).take(cl_g_body(x:, p:)-p-9), edit ids: ids.as_mut_slice())
-      if n==CL_NONE: return CL_NONE
+      if n==CL_NONE: return CL_NONE-2
       for i in 0..<n:
         let id=as_u32(ids[i])
         if cl_g_kind(x:, p:)==11 and not sc_has(words: seen.as_slice(), id:):
-          if not sc_set(edit words: written.as_mut_slice(), id:, on: true): return CL_NONE
-        if not sc_set(edit words: seen.as_mut_slice(), id:, on: true): return CL_NONE
+          if not sc_set(edit words: written.as_mut_slice(), id:, on: true): return CL_NONE-2
+        if not sc_set(edit words: seen.as_mut_slice(), id:, on: true): return CL_NONE-2
       if not sc_row_box(words: written.as_slice(), column: group==1, subtitle: group==1): continue
       // None takes the span of the previous fallback. A nested
       // conditional may have introduced a distinct source location.
@@ -53,10 +53,10 @@ pub fn cl_grouped_column(x: Slice[u8], edit dst: Slice[u8]) -> u32:
         else:
           let source=cl_g_first(x:, p: prior.cond)
           if source!=CL_NONE:
-            if not choices.push(ClGroupsChoice(cond: source, yes: 1, no: 1)): return CL_NONE
+            if not choices.push(ClGroupsChoice(cond: source, yes: 1, no: 1)): return CL_NONE-2
             clear=choices.len+1
       let base=stack.len
-      if not stack.push(cl_g_first(x:, p:)): return CL_NONE
+      if not stack.push(cl_g_first(x:, p:)): return CL_NONE-2
       while stack.len>base:
         let v=stack.at(stack.len-1)
         stack.pop()
@@ -68,7 +68,7 @@ pub fn cl_grouped_column(x: Slice[u8], edit dst: Slice[u8]) -> u32:
           let yes=results.at(results.len-1)
           results.pop()
           if yes==no:
-            if not results.push(yes): return CL_NONE
+            if not results.push(yes): return CL_NONE-2
             continue
           var id=choices.len
           for i in 0..<choices.len:
@@ -77,8 +77,8 @@ pub fn cl_grouped_column(x: Slice[u8], edit dst: Slice[u8]) -> u32:
               id=i
               break
           if id==choices.len:
-            if not choices.push(ClGroupsChoice(cond: key, yes:, no:)): return CL_NONE
-          if not results.push(id+2): return CL_NONE
+            if not choices.push(ClGroupsChoice(cond: key, yes:, no:)): return CL_NONE-2
+          if not results.push(id+2): return CL_NONE-2
           continue
         let k=cl_g_kind(x:, p: v)
         if k==19:
@@ -87,18 +87,18 @@ pub fn cl_grouped_column(x: Slice[u8], edit dst: Slice[u8]) -> u32:
           let no=cl_g_end(x:, p: yes)
           let test=cl_g_kind(x:, p: c)
           if test!=14 and test!=15:
-            if not stack.push(c): return CL_NONE
-            if not stack.push(CL_NONE): return CL_NONE
-          if test!=15 and not stack.push(no): return CL_NONE
-          if test!=14 and not stack.push(yes): return CL_NONE
+            if not stack.push(c): return CL_NONE-2
+            if not stack.push(CL_NONE): return CL_NONE-2
+          if test!=15 and not stack.push(no): return CL_NONE-2
+          if test!=14 and not stack.push(yes): return CL_NONE-2
         else if k==12 or k==14 or k==15 or k==16 or k==25:
-          if not results.push(clear): return CL_NONE
+          if not results.push(clear): return CL_NONE-2
         else:
-          if not results.push(fallback): return CL_NONE
+          if not results.push(fallback): return CL_NONE-2
       fallback=results.at(0)
       results.pop()
   var pos:u32=0
-  if not stack.push(fallback): return CL_NONE
+  if not stack.push(fallback): return CL_NONE-2
   while stack.len>0:
     let id=stack.at(stack.len-1)
     stack.pop()
@@ -126,7 +126,7 @@ pub fn cl_grouped_column(x: Slice[u8], edit dst: Slice[u8]) -> u32:
             break
         i=cl_g_body(x:, p: i)
       pos=cl_g_put(edit dst:, pos:, v: key)
-      if not stack.push(choice.no): return CL_NONE
-      if not stack.push(choice.yes): return CL_NONE
+      if not stack.push(choice.no): return CL_NONE-2
+      if not stack.push(choice.yes): return CL_NONE-2
     if pos==CL_NONE: return CL_NONE
   return pos

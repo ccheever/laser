@@ -8,7 +8,10 @@
 | Input | win_dispatch input tag and payload | Caller lends one event through completion. Size=1, Down=2, Up=3, Cancel=4, Wheel=5, Stroke=6, Expose=7, Tick=8, Close=9. |
 | dispatch | win_dispatch | K issues the next request, checks dimensions, stale state, stroke outcome, editable flags and presentation result. Only successful presentation authorizes acknowledgement. The caller drops unpublished frames and propagates the original host error. |
 | binary main | win_start | K chooses platform and argument policy, sequences read, decode and run, and formats failures. Host owns OS paths, I/O, plan decode and launch. |
-| win32::run (private module) | host only | Win32 owns OLE, windows, callbacks, message pump, channels, threads, deadlines and GDI. |
+| win32::run, window, pump | win_window, win_unwind, win_fault | K orders setup, dispatch, shutdown and cleanup, gives worker errors priority and writes diagnostics. Rust calls OLE, User32, thread and channel APIs. |
+| procedure, handle | win_event | K interprets messages and modifier replies, selects static key names, decodes coordinates, computes wheel deltas and requests posts or default handling. Rust supplies the system ABI, sender lifetime and native pointers. |
+| engine | win_engine, win_time, win_wait, win_frame | K chooses Tick, wait, wake and exit, computes time intervals and controls one frame in flight. Rust lends the clock and carries display objects through blocking calls. |
+| present | win_paint, win_fault | K sets the top-down bitmap format, sequences DC acquisition, presentation and release and decides whether failure is visible. Rust calls GDI and reads OS errors. |
 
 The workspace has no dependent crate. Keep the unmodified window tests as the integration boundary.
 
@@ -19,8 +22,8 @@ Use Rust 1.100.1, RUST_TREE at EXACT3_PIN and LASER at LASER_PIN
 and CARGO_TARGET_DIR set, run `./check.sh` or `./check.sh bench`. The driver
 copies the reference into scratch, runs the recording tests, builds the
 joined K, runs the three test arms and Wasm, seeds mutations, then replaces
-dispatch in the copy and runs Cargo. The harness is 508 lines and the adapter
-158 lines, excluding generated bindings, the public Rust enum and test data.
+the three sources in the copy and runs the integration checks.
+The harness is 1,293 lines and the adapter 613 lines, excluding generated bindings, the public Rust enum and test data.
 
 Host operations 1 through 6 correspond to input tags. Replies 10 and 11
 finish or exit. Request 12 replays the last frame. Requests 13 through 16
@@ -37,6 +40,32 @@ each request. For errors win_problem combines the host's Debug path and
 error text. The caller drops bytes and plans on every exit. The harness
 compares the observed messages with oracle/startup.json. An exit code of 1
 is expected for refusals and for each negative mutation run.
+
+## Native boundary
+
+Each callback borrows ten words on its own stack. The eight window words
+record the first failure and creation parameters until cleanup. Each
+present request borrows five DIB fields. K never retains pointers.
+The system procedure clones the sender before any reentrant call and
+keeps its address valid through DestroyWindow. The OS owns the thread
+and window handles. The host also supplies the channels, native error
+description, clock, plan and display resources. K returns ranges in
+WIN_KEYS. The build copies that literal unchanged for the static str
+borrow required by Input::Stroke. No key lookup runs in Rust.
+
+The platform example compiles a copy of the pinned win32.rs and the
+installed adapter with the real windows-sys declarations. Scripted
+imports record calls, arguments, resulting input events, results and
+errors. This works on Linux without a Windows desktop. Both versions use
+the same Rust dispatch for this isolated comparison. The four original
+integration tests separately run against K dispatch. The platform check
+compares 78 callback vectors, 14 presentation and lifecycle scenarios
+and a million seeded messages with a million clock input pairs. The
+clock oracle uses the two expressions from the pinned file so arbitrary
+bit patterns need no conversion to Duration. Every generated binding
+under test must return successfully. A control that uses the original
+Rust twice must agree on every fixed case and fail the return check.
+This does not exercise a live Win32 session.
 
 ## Rebuilding and outputs
 
@@ -57,12 +86,18 @@ main.lsrk after setting the same environment as for check.sh.
     kmutate dispatch.lsrk --root . --run 'python3 oracle/recheck.py' --out "$TMPDIR/dispatch.tsv"
     kmutate main.lsrk --root . --run 'python3 oracle/recheck.py' --out "$TMPDIR/main.tsv"
 
-Each copy assembles both K files and reads the committed traces. The
+Each copy assembles the K implementation and reads the committed traces. The
 first run missed a short copy and eight message cases. The final runs
 reject all 80 sampled changes. The extra private checks cover capacities
 on both sides of the boundary, unrecognized codes and the editable
 diagnostic. Neither generated bindings nor a live display are needed
-for the replay. See oracle/km/update5 for the latest raw samples.
+for the replay. See oracle/km/update5 for the original raw samples.
+
+The new window procedure, pump and engine have their own replay.
+
+    kmutate win32.lsrk --root . --max 160 --run 'python3 oracle/recheck.py win32' --timeout 120 --out "$TMPDIR/win32.tsv"
+
+See oracle/km/update7 for this sample and its compiler pin.
 
 The runner compares the passing test names from the original and
 adapted crates. In a separate negative run the scratch adapter returns
@@ -78,3 +113,8 @@ The adapted tests must observe the K dispatch, coordinate conversion and
 refusal formatting they exercise. Startup checks the return sequence of
 each individual process. See AUDIT-RESPONSE.md for the signed coordinates
 and Expose cases and the two distinct controls.
+
+The compiler's version 2 test report must list the selected file as
+complete. The checker verifies its path and status totals before
+replacing the scratch prefix with `$TMPDIR` in the evidence. Unchanged
+mutation samples retain their original pin in oracle/km/update5/compiler.txt.

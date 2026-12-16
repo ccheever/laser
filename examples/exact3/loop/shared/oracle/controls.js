@@ -121,7 +121,7 @@ function refusal(w, text) {
 }
 
 let calls = 0, refused = 0, stops = 0
-for (const name of ['roundtrip', 'queries', 'edit', 'add', 'refusals', 'empty', 'storage']) {
+for (const name of ['roundtrip', 'queries', 'edit', 'add', 'refusals', 'empty', 'storage', 'wide', 'spans', 'values']) {
   assert.equal(call('test_lo_controls_' + name, [], 'u32') & 1, 1, name)
 }
 assert.equal(call('lo_controls_selftest', [], 'u32'), 0)
@@ -218,4 +218,23 @@ for (let r = 0; r < rounds; ++r) {
   assert.deepEqual(dst.data, words(grown))
 }
 assert(refused > 0 && refused < rounds && stops > 0)
-console.log(calls, refused, stops)
+// Each count at its limit of 65535 loads, one past it is refused. 65535
+// rows name the paths "", "a", "aa" and so on.
+let limits = 0
+for (const [nr, nu] of [[0xffff, 0], [0x10000, 0], [1, 0xffff], [1, 0x10000]]) {
+  const stride = Math.ceil(nu / 64)
+  const text = Array(Math.max(nr - 1, 1)).fill(97)
+  const w = [BigInt(nr), BigInt(nu)]
+  for (let i = 0; i < nr; ++i) w.push(span(0, nr === 1 ? 1 : i))
+  for (let i = 0; i < nr * stride; ++i) w.push(i % stride === stride - 1 && nu % 64 !== 0 ? (1n << BigInt(nu % 64 - 1)) : MASK)
+  const sink = u64(Array(w.length).fill(0n), true)
+  const got = call('lo_controls_roundtrip', [u64(w), u8(text), sink])
+  if (nr > 0xffff || nu > 0xffff) {
+    assert.equal(got, TOP | 1n, `limit ${nr} ${nu}`)
+  } else {
+    assert.equal(got, BigInt(w.length), `limit ${nr} ${nu}`)
+    assert.deepEqual(sink.data, w)
+  }
+  limits++
+}
+console.log(calls, refused, stops, limits)

@@ -1,0 +1,15 @@
+from "types.lsrk" import FhDirectory
+from "native_directory.lsrk" import native_directory, native_instrument
+@export_abi
+pub fn test_fh_native_directory() -> bool:
+	var d=native_directory(lo: 7,hi: 8,options: 4,config: 9,testing: true)
+	let n=native_directory(lo: 0,hi: 1,options: 1,config: 2,testing: false)
+	if d.partition_lo!=7 or d.partition_hi!=8 or d.options!=4 or d.config!=9 or d.draws!=24298 or d.descriptors!=8: return false
+	if n.descriptors!=32 or n.draws!=0 or n.guarded!=1 or d.guarded!=1: return false
+	if not native_instrument(edit d:,cap: 18446744073709551615,seed: 3,exhausted: 2,trace: 4,draws: 1): return false
+	return d.descriptors==18446744073709551615 and d.descriptor_seed==3 and d.exhaustion==2 and d.trace==4 and d.draws==1
+
+@export_abi
+pub fn refuse_fh_native_seed(i: u32) -> bool:
+	var d=native_directory(lo: 7,hi: 8,options: 4,config: 9,testing: true)
+	return native_instrument(edit d:,cap: 0,seed: 4+i,exhausted: 0,trace: 0,draws: 0)

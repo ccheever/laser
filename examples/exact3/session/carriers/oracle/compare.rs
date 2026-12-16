@@ -6,6 +6,10 @@ fn main() {
     let mut accepted = 0;
     let mut data = [0u8; 40];
     let mut buf = [0u8; 256];
+    let mut saved = 0;
+    let mut rejected = 0;
+    let mut h = [0u64; 80];
+    assert!(ses_carrier_new(&mut h, true).unwrap());
     for i in 0..1000000 {
         seed = seed.wrapping_mul(6364136223846793005).wrapping_add(1);
         for (j, b) in data.iter_mut().enumerate() {
@@ -15,6 +19,41 @@ fn main() {
             }
         }
         let part = &data[..(seed % 41) as usize];
+        // The transport key differs from the journal ticket. Use a
+        // single mailbox across inputs to exercise release and reuse.
+        let row = [seed, !seed, seed.reverse_bits(), seed >> 62, seed ^ 1];
+        let slot = ses_carrier_ask(&mut h, seed, false).unwrap();
+        assert!(slot >= 16, "{i} {part:?}");
+        let status = ses_carrier_save(&mut h, slot, &row, part).unwrap();
+        assert_eq!(ses_carrier_cancel(&mut h, seed).unwrap(), u64::from(slot));
+        let mut out = [0; 5];
+        if std::str::from_utf8(part).is_ok() {
+            assert_eq!(status, 1, "{i} {part:?}");
+            if !part.is_empty() {
+                let short = &mut buf[..part.len() - 1];
+                assert_eq!(
+                    ses_carrier_take(&mut h, slot, &mut out, true, short).unwrap(),
+                    part.len() as u64 + 1,
+                    "{i} {part:?}"
+                );
+            }
+            assert_eq!(
+                ses_carrier_take(&mut h, slot, &mut out, true, &mut buf).unwrap(),
+                1,
+                "{i} {part:?}"
+            );
+            assert_eq!(&buf[..part.len()], part, "{i} {part:?}");
+            assert_eq!(out, row, "{i} {part:?}");
+            saved += 1;
+        } else {
+            assert_eq!(status, 0, "{i} {part:?}");
+            rejected += 1;
+        }
+        assert_eq!(
+            ses_carrier_take(&mut h, slot, &mut out, true, &mut buf).unwrap(),
+            0,
+            "{i} {part:?}"
+        );
         let (s, w, t) = match i % 3 {
             0 => (part, "é".as_bytes(), &b"exit"[..]),
             1 => (&b"greet"[..], part, &b""[..]),
@@ -42,5 +81,5 @@ fn main() {
             invalid += 1;
         }
     }
-    println!("{accepted} {invalid}");
+    println!("{accepted} {invalid} {saved} {rejected}");
 }

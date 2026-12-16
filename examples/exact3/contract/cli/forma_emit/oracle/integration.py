@@ -42,7 +42,7 @@ def record(report, label, output, code):
         trace=part.split('\n\nfailures:')[0]
         panic=trace.find("thread '")
         if panic>200: trace=trace.splitlines()[0]+'\n...\n'+trace[panic:]
-        fragments.append(trace[:700].rstrip())
+        fragments.append('\n'.join(line.rstrip() for line in trace[:700].rstrip().splitlines()))
     fragments.extend(t for t in clean.splitlines() if 'overflowed its stack' in t or t.startswith('error:'))
     Path('oracle/'+label+'-failures.txt').write_text('\n\n'.join(fragments)+'\n')
 

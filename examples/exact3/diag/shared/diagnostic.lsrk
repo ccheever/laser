@@ -1,0 +1,285 @@
+// exact-diag, web projection v1. Spans borrow a single UTF-8 pool.
+// Offset 0xffffffff denotes None, distinct from a present empty string.
+pub record DiagnosticText:
+	offset: u32
+	size: u32
+
+pub record DiagnosticRange:
+	file: DiagnosticText
+	start: u64
+	end: u64
+	line: u64
+	column: u64
+
+pub record Diagnostic:
+	id: DiagnosticText
+	class: u32
+	severity: u32
+	message: DiagnosticText
+	range: DiagnosticRange
+	expected: DiagnosticText
+	actual: DiagnosticText
+	lost: DiagnosticText
+	host: DiagnosticText
+	fact: DiagnosticText
+	related: DiagnosticRange
+	note: DiagnosticText
+	fix: DiagnosticText
+	applicability: u32
+	argv: DiagnosticText
+	doc: DiagnosticText
+
+pub fn diagnostic_none() -> DiagnosticText:
+	return DiagnosticText(offset: 0xffffffff, size: 0)
+
+pub fn diagnostic_new(id: DiagnosticText, class, severity: u32, message: DiagnosticText) -> Diagnostic:
+	let none=diagnostic_none()
+	let empty=DiagnosticRange(file: none, start: 0, end: 0, line: 0, column: 0)
+	return Diagnostic(id:, class:, severity:, message:, range: empty, expected: none, actual: none, lost: none, host: none, fact: none, related: empty, note: none, fix: none, applicability: 3, argv: none, doc: none)
+
+pub fn diagnostic_put(edit rows: Slice[Diagnostic], index: u32, value: Diagnostic) -> bool:
+	if index>=rows.len: return false
+	rows[index]=value
+	return true
+
+fn dx_valid(pool: Slice[u8], v: DiagnosticText) -> bool:
+	return v.offset<=pool.len and v.size<=pool.len-v.offset and v.offset!=0xffffffff
+
+fn dx_cmp(pool: Slice[u8], a, b: DiagnosticText) -> i32:
+	facets fuel
+	if a.offset==0xffffffff:
+		if b.offset==0xffffffff: return 0
+		return -1
+	if b.offset==0xffffffff: return 1
+	for i in 0..<a.size:
+		if i>=b.size: return 1
+		if pool[a.offset+i]<pool[b.offset+i]: return -1
+		if pool[a.offset+i]>pool[b.offset+i]: return 1
+	if a.size<b.size: return -1
+	return 0
+
+fn dx_before(pool: Slice[u8], a, b: Diagnostic) -> bool:
+	facets fuel
+	let id=dx_cmp(pool:, a: a.id, b: b.id)
+	if id!=0: return id<0
+	let message=dx_cmp(pool:, a: a.message, b: b.message)
+	if message!=0: return message<0
+	return dx_cmp(pool:, a: a.actual, b: b.actual)<0
+
+pub fn diagnostic_find_prefix(count: u32, rows: Slice[Diagnostic], pool, id: Slice[u8]) -> u32:
+	facets fuel
+	if count>rows.len: return rows.len
+	for i in 0..<count:
+		let v=rows[i].id
+		if dx_valid(pool:, v:) and v.size==id.len and pool.eq_at(v.offset,id): return i
+	return count
+
+pub fn diagnostic_find(rows: Slice[Diagnostic], pool, id: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	let count=rows.len
+	return diagnostic_find_prefix(count:,rows:,pool:,id:)
+
+
+// Validate before the first edit. Stable for equal (id,message,actual).
+pub fn diagnostic_sort_prefix(count: u32, edit rows: Slice[Diagnostic], pool: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if count>rows.len: return false
+	for i in 0..<count:
+		let r=rows[i]
+		if not dx_valid(pool:, v: r.id) or not dx_valid(pool:, v: r.message): return false
+		if r.actual.offset!=0xffffffff and not dx_valid(pool:, v: r.actual): return false
+	for i in 0..<count:
+		let r=rows[i]
+		var j=i
+		while j>0:
+			let prev=rows[j-1]
+			if not dx_before(pool:, a: r, b: prev): break
+			rows[j]=prev
+			j=j-1
+		rows[j]=r
+	return true
+
+pub fn diagnostic_sort(edit rows: Slice[Diagnostic], pool: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	let count=rows.len
+	return diagnostic_sort_prefix(count:,edit rows:,pool:)
+
+
+// Only the pinned catalogue supplies a title. Web's own ids render
+// with an empty title, as in exact_diag::render.
+const DX_TITLES: Slice[u8]=b"\x10\x00\x00\x00cli.missing-verb\x11\x00\x00\x00No verb was given\x10\x00\x00\x00cli.unknown-verb&\x00\x00\x00The verb is not in the operation table\x14\x00\x00\x00cli.host-unsupported\x22\x00\x00\x00The verb does not run on that host\x17\x00\x00\x00cli.unexpected-argument2\x00\x00\x00The command has more arguments than the verb takes\x14\x00\x00\x00cli.missing-argument2\x00\x00\x00The verb needs a host or target that was not given\x10\x00\x00\x00cli.unknown-flag\x22\x00\x00\x00The flag is not one the verb takes\x0c\x00\x00\x00cli.internal\x1a\x00\x00\x00exact failed inside itself\x15\x00\x00\x00cli.argument-encoding\x18\x00\x00\x00An argument is not UTF-8\x11\x00\x00\x00cli.output-failed\x1f\x00\x00\x00The result could not be printed\x12\x00\x00\x00explain.unknown-id\x19\x00\x00\x00No diagnostic has that id\x0d\x00\x00\x00fix.io-failed7\x00\x00\x00A file is not replaceable whole, or replacing it failed\x15\x00\x00\x00fix.records-malformed*\x00\x00\x00The records file cannot be read as records\x12\x00\x00\x00fix.stale-revision)\x00\x00\x00A file changed after its fix was computed\x10\x00\x00\x00fix.edit-invalid\x1d\x00\x00\x00An edit does not fit its file\x1a\x00\x00\x00fix.not-machine-applicable\x16\x00\x00\x00An edit needs a reader\x0e\x00\x00\x00fix.unrepaired$\x00\x00\x00An error record has no edit to apply\x12\x00\x00\x00governs.ungoverned\x17\x00\x00\x00No LLP governs the path\x13\x00\x00\x00governs.unknown-llp(\x00\x00\x00A citation names an LLP with no document\x11\x00\x00\x00governs.malformed.\x00\x00\x00A file governs reads does not hold to its form\x11\x00\x00\x00governs.no-record\x1d\x00\x00\x00No design record answers here\x16\x00\x00\x00cli.argument-malformed+\x00\x00\x00A named argument's value is not of its type\x0e\x00\x00\x00session.no-app\x1a\x00\x00\x00No app the session can run\x13\x00\x00\x00session.not-running\x1c\x00\x00\x00No session runs for this app\x11\x00\x00\x00session.no-target\x1b\x00\x00\x00No node carries the test id\x14\x00\x00\x00session.no-selection\x1b\x00\x00\x00No selected node is mounted\x13\x00\x00\x00session.expectation%\x00\x00\x00The edit differs from the expectation\x17\x00\x00\x00session.nothing-to-undo,\x00\x00\x00The host has no accepted source edit to undo\x14\x00\x00\x00session.source-moved&\x00\x00\x00The source file changed since the edit\x0f\x00\x00\x00session.refused&\x00\x00\x00The app's engine refused the operation\x18\x00\x00\x00session.stale-generation,\x00\x00\x00The restore abandoned this request's release\x1d\x00\x00\x00session.conflicting-arguments%\x00\x00\x00The arguments do not make one request\x13\x00\x00\x00session.wait-missed2\x00\x00\x00The wait's condition did not hold within its bound\x1a\x00\x00\x00session.unknown-checkpoint/\x00\x00\x00The checkpoint is not on this session's journal\x16\x00\x00\x00session.not-reproduced0\x00\x00\x00Replaying the checkpoint gave other turn records\x16\x00\x00\x00session.why-unanswered*\x00\x00\x00The record does not answer for the subject\x0c\x00\x00\x00verify.false\x1c\x00\x00\x00A fact the app does not hold\x11\x00\x00\x00verify.incomplete#\x00\x00\x00Verification coverage is incomplete\x19\x00\x00\x00analyze-read-after-assign7\x00\x00\x00A read follows an assignment to its snapshot dependency\x15\x00\x00\x00lower-control-unnamed \x00\x00\x00A control has no accessible name\x1b\x00\x00\x00lower-control-image-unnamed*\x00\x00\x00A control shows only an image with no name\x17\x00\x00\x00lower-press-not-control(\x00\x00\x00`press` on an element that is no control\x0e\x00\x00\x00studio.unknown\x15\x00\x00\x00Board unknown refusal\x0f\x00\x00\x00studio.declared\x16\x00\x00\x00Board declared refusal\x0e\x00\x00\x00studio.no-host\x15\x00\x00\x00Board no-host refusal\x11\x00\x00\x00studio.live-bound\x18\x00\x00\x00Board live-bound refusal\x15\x00\x00\x00studio.not-reproduced\x1c\x00\x00\x00Board not-reproduced refusal\x0b\x00\x00\x00studio.edit\x12\x00\x00\x00Board edit refusal\x16\x00\x00\x00forma.inherit-computed3\x00\x00\x00An inherited dial supplies no value to compute with\x17\x00\x00\x00lower-termination-bound,\x00\x00\x00An evaluation may exceed the list-step limit\x0a\x00\x00\x00dev.no-app(\x00\x00\x00No app.contract in the current directory\x0b\x00\x00\x00dev.refused<\x00\x00\x00The development launcher could not start or reach its target\x0d\x00\x00\x00check.finding)\x00\x00\x00Contract compiler check reported an error\x0d\x00\x00\x00check.warning*\x00\x00\x00Contract compiler check reported a warning\x0f\x00\x00\x00fmt.unformatted%\x00\x00\x00Contract source file is not formatted%\x00\x00\x00build.release-requires-catalogue-link4\x00\x00\x00Release iOS builds require per-app catalogue linking\x16\x00\x00\x00build.host-unavailable2\x00\x00\x00The developer host is missing a build prerequisite\x19\x00\x00\x00build.signing-unavailable(\x00\x00\x00Code signing is unavailable on this host\x13\x00\x00\x00build.stamp-refused@\x00\x00\x00The app cannot be stamped onto the prebuilt iOS development host\x19\x00\x00\x00feedback.audit-incomplete2\x00\x00\x00Feedback session has unexplained blocking receipts\x10\x00\x00\x00push.unavailable%\x00\x00\x00This CLI cannot publish an OTA update\x16\x00\x00\x00push.evolution-refused5\x00\x00\x00The candidate fails OTA persisted-state compatibility"
+
+record DxSink:
+	pos: u32
+	bad: bool
+
+fn dx_put(edit w: DxSink, edit dst: Slice[u8], s: Slice[u8]) -> bool:
+	facets fuel
+	if s.len>dst.len-w.pos:
+		w.bad=true
+		return false
+	for i in 0..<s.len:
+		dst[w.pos+i]=s[i]
+	w.pos+=s.len
+	return true
+
+fn dx_text(edit w: DxSink, edit dst: Slice[u8], pool: Slice[u8], v: DiagnosticText) -> bool:
+	facets fuel
+	if not dx_valid(pool:, v:):
+		w.bad=true
+		return false
+	return dx_put(edit w:, edit dst:, s: pool.tail(v.offset).take(v.size))
+
+fn dx_title(edit w: DxSink, edit dst: Slice[u8], id: Slice[u8]) -> bool:
+	facets fuel
+	let data=DX_TITLES
+	var i: u32=0
+	while i<data.len:
+		let size=data.read_u32_le(i)
+		i+=4
+		let match_id=size==id.len and data.eq_at(i,id)
+		i+=size
+		let length=data.read_u32_le(i)
+		i+=4
+		if match_id: return dx_put(edit w:, edit dst:, s: data.tail(i).take(length))
+		i+=length
+	return true
+
+fn dx_dec(edit w: DxSink, edit dst: Slice[u8], value: u64) -> bool:
+	facets fuel
+	var n=value
+	var digits: FixedArray[u8,20]=fixed_new()
+	var i: u32=20
+	while i>0:
+		i=i-1
+		digits[i]=48+as_u8(n%10)
+		n=n/10
+		if n==0: break
+	return dx_put(edit w:, edit dst:, s: digits.as_slice().tail(i))
+
+fn dx_location(edit w: DxSink, edit dst: Slice[u8], pool: Slice[u8], r: DiagnosticRange, full: bool) -> bool:
+	facets fuel
+	let _=dx_text(edit w:, edit dst:, pool:, v: r.file)
+	let _=dx_put(edit w:, edit dst:, s: b":")
+	let _=dx_dec(edit w:, edit dst:, value: r.line)
+	let _=dx_put(edit w:, edit dst:, s: b":")
+	let _=dx_dec(edit w:, edit dst:, value: r.column)
+	if full:
+		let _=dx_put(edit w:, edit dst:, s: b" (bytes ")
+		let _=dx_dec(edit w:, edit dst:, value: r.start)
+		let _=dx_put(edit w:, edit dst:, s: b"..")
+		let _=dx_dec(edit w:, edit dst:, value: r.end)
+		let _=dx_put(edit w:, edit dst:, s: b")")
+	return not w.bad
+
+fn dx_quote(edit w: DxSink, edit dst: Slice[u8], s: Slice[u8]) -> bool:
+	facets fuel
+	var plain=s.len!=0
+	let allowed=b"-_./:=@%+,"
+	for i in 0..<s.len:
+		let x=s[i]
+		if x>=48 and x<=57 or x>=65 and x<=90 or x>=97 and x<=122: continue
+		var ok=false
+		for j in 0..<allowed.len:
+			if allowed[j]==x: ok=true
+		if not ok: plain=false
+	if plain: return dx_put(edit w:, edit dst:, s:)
+	let _=dx_put(edit w:, edit dst:, s: b"'")
+	for i in 0..<s.len:
+		if s[i]==39:
+			let _=dx_put(edit w:, edit dst:, s: b"'\x5c''")
+		else:
+			let _=dx_put(edit w:, edit dst:, s: s.tail(i).take(1))
+	return dx_put(edit w:, edit dst:, s: b"'")
+
+fn dx_command(edit w: DxSink, edit dst: Slice[u8], pool: Slice[u8], r: Diagnostic) -> bool:
+	facets fuel
+	let _=dx_put(edit w:, edit dst:, s: b"\n  fix       ")
+	let _=dx_text(edit w:, edit dst:, pool:, v: r.fix)
+	let _=dx_put(edit w:, edit dst:, s: b": ")
+	if not dx_valid(pool:, v: r.argv): return false
+	let args=pool.tail(r.argv.offset).take(r.argv.size)
+	var i: u32=0
+	while i<args.len:
+		if args.len-i<4: return false
+		let n=args.read_u32_le(i)
+		if i!=0:
+			let _=dx_put(edit w:, edit dst:, s: b" ")
+		i+=4
+		if n>args.len-i: return false
+		let _=dx_quote(edit w:, edit dst:, s: args.tail(i).take(n))
+		i+=n
+	if r.applicability==1: return dx_put(edit w:, edit dst:, s: b" [machine-applicable]")
+	if r.applicability==2: return dx_put(edit w:, edit dst:, s: b" [possibly wrong: read it first]")
+	if r.applicability==3: return dx_put(edit w:, edit dst:, s: b" [a step to complete]")
+	return false
+
+fn dx_row(edit w: DxSink, edit dst: Slice[u8], pool: Slice[u8], r: Diagnostic) -> bool:
+	facets fuel
+	if not dx_valid(pool:, v: r.id): return false
+	if r.severity==1:
+		let _=dx_put(edit w:, edit dst:, s: b"error[")
+	else if r.severity==2:
+		let _=dx_put(edit w:, edit dst:, s: b"warning[")
+	else: return false
+	let id=pool.tail(r.id.offset).take(r.id.size)
+	let _=dx_put(edit w:, edit dst:, s: id)
+	if r.class==1:
+		let _=dx_put(edit w:, edit dst:, s: b"] finding: ")
+	else if r.class==2:
+		let _=dx_put(edit w:, edit dst:, s: b"] usage: ")
+	else if r.class==3:
+		let _=dx_put(edit w:, edit dst:, s: b"] environment: ")
+	else if r.class==4:
+		let _=dx_put(edit w:, edit dst:, s: b"] internal: ")
+	else: return false
+	let _=dx_title(edit w:, edit dst:, id:)
+	let _=dx_put(edit w:, edit dst:, s: b"\n  ")
+	let _=dx_text(edit w:, edit dst:, pool:, v: r.message)
+	if r.range.file.offset!=0xffffffff:
+		let _=dx_put(edit w:, edit dst:, s: b"\n  at        ")
+		let _=dx_location(edit w:, edit dst:, pool:, r: r.range, full: true)
+	if r.expected.offset!=0xffffffff:
+		let _=dx_put(edit w:, edit dst:, s: b"\n  expected  ")
+		let _=dx_text(edit w:, edit dst:, pool:, v: r.expected)
+	if r.actual.offset!=0xffffffff:
+		let _=dx_put(edit w:, edit dst:, s: b"\n  actual    ")
+		let _=dx_text(edit w:, edit dst:, pool:, v: r.actual)
+	if r.lost.offset!=0xffffffff:
+		let _=dx_put(edit w:, edit dst:, s: b"\n  lost      ")
+		let _=dx_text(edit w:, edit dst:, pool:, v: r.lost)
+	if r.host.offset!=0xffffffff:
+		let _=dx_put(edit w:, edit dst:, s: b"\n  host      ")
+		let _=dx_text(edit w:, edit dst:, pool:, v: r.host)
+		let _=dx_put(edit w:, edit dst:, s: b": ")
+		let _=dx_text(edit w:, edit dst:, pool:, v: r.fact)
+	if r.related.file.offset!=0xffffffff:
+		let _=dx_put(edit w:, edit dst:, s: b"\n  related   ")
+		let _=dx_location(edit w:, edit dst:, pool:, r: r.related, full: false)
+		let _=dx_put(edit w:, edit dst:, s: b": ")
+		let _=dx_text(edit w:, edit dst:, pool:, v: r.note)
+	if r.fix.offset!=0xffffffff and not dx_command(edit w:, edit dst:, pool:, r:): return false
+	let _=dx_put(edit w:, edit dst:, s: b"\n  doc       ")
+	if r.doc.offset==0xffffffff:
+		let _=dx_put(edit w:, edit dst:, s: b"diag/REFERENCE.md#")
+		let _=dx_put(edit w:, edit dst:, s: id)
+	else:
+		let _=dx_text(edit w:, edit dst:, pool:, v: r.doc)
+	let _=dx_put(edit w:, edit dst:, s: b"\n")
+	return not w.bad
+
+// Concatenate exact_diag::render in supplied order. -1 means invalid
+// input or insufficient output. Discard partial bytes on failure.
+pub fn diagnostic_render_prefix(count: u32, rows: Slice[Diagnostic], pool: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if count>rows.len: return -1
+	var w=DxSink(pos: 0,bad: false)
+	for i in 0..<count:
+		if not dx_row(edit w:, edit dst:, pool:, r: rows[i]): return -1
+	return as_i64(w.pos)
+
+
+pub fn diagnostic_render(rows: Slice[Diagnostic], pool: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	let count=rows.len
+	return diagnostic_render_prefix(count:,rows:,pool:,edit dst:)

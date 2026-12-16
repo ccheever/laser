@@ -218,3 +218,13 @@ settlement	source_why	mask[i]=as_u8(flag)	mask[i]=0
 settlement	source_substitution	let b=forma_write(edit dst:,pos: a,v: 1)	let b=forma_write(edit dst:,pos: a,v: 0)
 settlement	source_kept	kept+=1	kept+=2
 settlement	source_capacity	n>(tab.len-3)/7	n>=(tab.len-3)/7
+sheet	sheet_short	if p==0: return FORMA_SHORT	if p==1: return FORMA_SHORT
+sheet	sheet_account	v: book.source	v: book.first
+sheet	sheet_first	pos:,v: book.first	pos:,v: book.source
+literal	literal_step	dst[0]!=2	dst[0]!=1
+literal	legacy_fallback	phase: 2,raw:	phase: 3,raw:
+replies	bare_order	index: 0)	index: 1)
+replies	bare_success	if ok!=total:	if ok==total:
+replies	bare_count	v: ok)	v: ok+1)
+pack_axis	axis_limit	dst.len<13	dst.len<=13
+pack_axis	axis_data	p+=4+n	p+=5+n
