@@ -25,3 +25,17 @@ pack@groups	if used==4:	if used==3:
 tail@groups	else if used>1:	else if used>2:
 lane@groups:0	dst[at+1]=packs	dst[at+1]=packs+1
 scalars@groups:0	scalars=scalars+1	scalars=scalars+2
+body_count@gather	dynamic.len<count	dynamic.len<=count
+body_mode@gather	body.motion>2	body.motion>=2
+body_control@gather	if not p3_solver_gather(edit work:, edit rows:, body:): return failed	if true: return failed
+body_bit@gather	var bit: u32=0	var bit: u32=1
+body_moving@gather	bit=1	bit=0
+body_work@gather	return p3_gather_take(edit work:)	return 0
+body_capacity@gather	count>loan.len	count>=loan.len
+sweep_extent@sweeps	count>loan.len	count>=loan.len
+sweep_start@sweeps	start>pairs.len	start>=pairs.len
+sweep_space@sweeps	count>(pairs.len-start)/2	count>=(pairs.len-start)/2
+sweep_support@sweeps	row.support>3	row.support>=3
+sweep_gather@sweeps	if not p3_sweep_append(edit rows:, row:, bodies:): return false	if false: return false
+sweep_a@sweeps	=accepted.a	=accepted.b
+sweep_b@sweeps	=accepted.b	=accepted.a

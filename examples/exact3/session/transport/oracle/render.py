@@ -24,7 +24,7 @@ def replay():
     for i,line in enumerate(lines[1:]):
         raw,name=line.split(" ")
         temp=["","/","tmp","tmp/"][i%4]
-        case(i,f'ses_socket(path: {lit(bytes.fromhex(raw))}, temp: b"{temp}"',
+        case(i,f'ses_socket(hash: ses_socket_feed(first: true,prior: 0,page: {lit(bytes.fromhex(raw))}), temp: b"{temp}"',
              temp+('/' if temp=='tmp' else '')+name)
     return '\n'.join(output)+Path('oracle/state.lsrk').read_text()+lines_replay()
 

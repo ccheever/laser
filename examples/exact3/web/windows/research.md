@@ -394,3 +394,70 @@ and duplicate positive controls. The harness checks the strings for
 drift against the original test and fixture. Both stock and linked
 Rust stop at the same assertion before a publication can start.
 This is evidence of the block only. No keyed case counts as replayed.
+
+## Update 7
+
+[observed] The lane fast-forwarded to e8e8008207 during the linked
+run. Both native code and Wasm differ from the build on 335a4d45.
+I stopped the superseded run during the mechanism matrix after
+31 targets, kept the scratch logs and started a new full integration
+on 3214567e. The previous unmodified-adapter run of 88 targets on
+335a4d45 is in af103cebcd. No partial batch totals are pooled.
+
+[observed] Lean approvals rose from 4,610 to 4,613 of 5,852 sites
+on both targets. Replay has one assembled file per invocation. The
+version 2 check now requires exactly that entry, complete, with all
+tests accounted for. An invalidated run cannot kill a mutant. All
+267 tests passed on all three engines. Each of the 29 named changes
+and 82 individual early returns was detected. The per-file kmutate
+samples were run on 335a4d45. Their implementation inputs have not
+changed since sampling and Update 7 permits reuse on this pin.
+
+[observed] In the joint probes on 549c1a092f and compiler 335a4d45
+the 42-group module assembled but the images import resolved to the
+contract lower vendor. A 38-group probe has the same failure. Removing
+nodes alone from that probe leaves projection without webnodes.lsrk.
+Removing both verifies on both targets after the peer resolver adds
+history. The older six-group probe also lacks edits. See NOTES.md and
+oracle/failures/join.json. These are independent of the windows-only
+build and the linked tests.
+
+## Published plan view, list_window.rs
+
+[observed] The plan view is an imported module of flat columns. No
+record or module was copied. K converts the columns into the window
+index, validates references and uses the action parameter at offset 2
+for the scroll test. An early-return witness initially expected a bare
+end bit for margin tag zero. That tag means unresolved, so the correct
+existing web_margin_nonzero policy adds the margin bit. The test now
+checks the full mask. Imported plan/code/unsettled.lsrk is an unchanged
+vendor dependency, distinct from the shared view. It replaces the
+Rust dynamic-binding walk. The check compares literal classification
+with exact_plan::bytecode::is_literal across 65,536 bodies including
+derive aliases and malformed inputs. Routes in the live input set read
+as presses. The 21 focused cases passed with 398 link calls and 45
+handler scans. Kernel StyleProps still resolves text heights.
+
+## Published plan view, grouped.rs
+
+[observed] web_grouped_view reads the shared bindings and strings and
+stores owner, marker, image, hidden binding, card and guard fields
+as K records. K dispatches region and node children in Rust tuple
+order and selects When and Match arms, fixed Each repetitions and
+unknown-length loops. The adapter no longer sorts or recurses. A
+separate observer compiles the unmodified runs function against
+generated node facts. Its first refusal or success matched for all
+4,096 plans including 1,301 refusals. The plan generator uses root
+siblings, tied authored orders, When, Match and Each with two arms.
+The expression provider and projected styles remain Rust. Exact
+Str/Return image bindings are read directly. A nonliteral image
+binding may still lower to a string and needs props::literal.
+
+## Published plan view, list_window_lazy.rs
+
+The same view and child walk that admitted a window now feed lazy
+classification. K converts arm parents and checks event counts, route
+input remapping and both disqualifying property bindings. This removes
+the adapter's handler and binding loops and its per-node event vectors.
+The Rust provider still owns typed page, active-access and host
+admission facts. The slot-owner column is a raw plan projection.

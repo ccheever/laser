@@ -1,5 +1,6 @@
 import hashlib, json, os, platform, random, re, shlex, shutil, statistics, subprocess, sys
 from pathlib import Path
+from checked import checked
 
 env = os.environ
 work = Path(env['TMPDIR'])
@@ -120,9 +121,10 @@ def main():
     rows=[json.loads(x) for name in ('vectors','boundaries','color','guards','comparisons') for x in Path('oracle/'+name+'.jsonl').read_text().splitlines()]
     stage['vectors']=len(rows)
     stage['refusals']=sum('Err' in r[-1] for r in rows)
-    private=Path('oracle/private.lsrk').read_text()
+    private=Path('oracle/private.lsrk').read_text()+'\n'+Path('oracle/seam_tests.lsrk').read_text()
     test.write_text(body+'\n'+field_tests()+private+'\n'+cases(rows,literal))
-    r=json.loads(run(laser,'test',test,'--pilot-fuel','200000000','--json'))
+    r=json.loads(run(laser,'test',test,'--pilot-fuel','200000000','--native-timeout-ms','3600000','--json'))
+    r=checked(r,test)
     print(r,flush=True)
     assert r['ok'] and r['arms']==['native-o3','native-asan-ubsan','pilot']
     assert r['passed']==len(rows)+1+private.count('pub fn test_')

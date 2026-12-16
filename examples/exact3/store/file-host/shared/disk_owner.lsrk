@@ -1,0 +1,22 @@
+from "types.lsrk" import FhDisk
+
+pub fn disk_open(format: u32, volume: u32, lease: u64) -> FhDisk:
+	requires format==1 or format==2
+	return FhDisk(format:,volume:,lease:,refs: 1,stopped: 0)
+
+pub fn disk_clone(edit disk: FhDisk) -> bool:
+	if disk.refs==0 or disk.refs==4294967295: return false
+	disk.refs+=1
+	return true
+
+// 0 stale, 1 retained, 2 last reference to Legacy, 3 last reference
+// to Native. In either final case close the volume before the lease.
+pub fn disk_drop(edit disk: FhDisk) -> u32:
+	requires disk.format==1 or disk.format==2
+	if disk.refs==0: return 0
+	disk.refs-=1
+	if disk.refs!=0: return 1
+	return disk.format+1
+
+pub fn disk_empty(disk: FhDisk, present: bool, length: u64) -> bool:
+	return disk.refs!=0 and disk.format==1 and present and length==0

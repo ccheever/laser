@@ -1,0 +1,11 @@
+B|||0
+B|gdr-oracle||3
+B|gdr-oracle|-1|3
+B|gdr-oracle|18446744073709551616|3
+B|gdr-oracle|+09|1
+B|other|9|4
+B|gdr-oracle|8|5
+D|0|0|0
+D|0|1|1
+D|1|0|1
+D|1|1|1

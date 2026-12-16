@@ -13,7 +13,10 @@ source=join(sources.stage(work,{}))
 with source.open('a') as f:
     for name in ('routes','requests'):
         f.write('\n'+Path('repro',name+'.lsrk').read_text().expandtabs(2))
-out=subprocess.run([os.environ['LASER'],'test',source,'--json'],text=True,stdout=subprocess.PIPE).stdout
+proc=subprocess.run([os.environ['LASER'],'test',source,'--native-timeout-ms','3600000','--json'],text=True,stdout=subprocess.PIPE)
+out=proc.stdout
 result=json.loads(out)
 print(out)
 assert result['ok'] and result['passed']==source.read_text().count('pub fn test_web_')
+entry,=result['entries']
+assert proc.returncode==0 and entry['status']=='complete' and Path(entry['path']).resolve()==source.resolve()

@@ -18,6 +18,33 @@ fn literal(b: &[u8]) -> String {
     format!("b\"{hex}\"")
 }
 pub fn vectors() {
+    // Read the original stage and error strings in definition order. Keep
+    // repeated messages at their first use, the same as the K table.
+    let stock = include_str!("native.rs").split("// Compiled inside a private copy").next().unwrap();
+    for (first, call) in [(1, "stage("), (40, "damaged(")] {
+        let mut seen = Vec::new();
+        for part in stock.split(call).skip(1) {
+            let Some(text) = part.strip_prefix('"').and_then(|s| s.split('"').next()) else { continue };
+            if !seen.contains(&text) {
+                let id = first + seen.len();
+                println!("policy sq_label_test(id: {id}, detail: b\"\", expected: {})", literal(text.as_bytes()));
+                seen.push(text);
+            }
+        }
+    }
+    for (id,detail,error) in [
+        (60, "", published(Refusal::Full)),
+        (61, "quota", unknown_outcome(std::io::Error::new(std::io::ErrorKind::StorageFull, "quota"))),
+        (61, "Λ", unknown_outcome(std::io::Error::new(std::io::ErrorKind::QuotaExceeded, "Λ"))),
+    ] {
+        let Refusal::HostFailure(message) = error else {panic!("{error:?}")};
+        println!("policy sq_label_test(id: {id}, detail: {}, expected: {})", literal(detail.as_bytes()),literal(message.as_bytes()));
+    }
+    for (live,names) in [(false, STAGED), (true, [WAL, SIDECARS[1], SIDECARS[2], FILE])] {
+        for (slot,name) in names.into_iter().enumerate() {
+            println!("policy sq_path_test(live: {live}, slot: {slot}, expected: {})",literal(name.as_bytes()));
+        }
+    }
     for (id, sql) in [CREATE_KEYS, CREATE_BODIES, KEY_GET, BODY_GET, PUT, PUT_INLINE,
         OLD_ID, DELETE, BODY_INSERT, BODY_UPDATE, BODY_DELETE, PASSIVE, TRUNCATE,
         GET, "", "", RANGE_SQL[0], RANGE_SQL[1]].into_iter().enumerate() {

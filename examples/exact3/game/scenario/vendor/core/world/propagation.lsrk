@@ -1,0 +1,32 @@
+// The hierarchy reads changes since the last successful step. Keep the
+// input revision separate from any writes the step itself produces.
+record GcPoseCursor:
+	published: u64
+	pending: u64
+	running: bool
+
+@export_abi
+pub fn gc_world_begin_pose(edit cursor: GcPoseCursor, revision: u64) -> bool:
+	facets no_gc
+	if cursor.running: return false
+	cursor.pending=revision
+	cursor.running=true
+	return true
+
+@export_abi
+pub fn gc_world_finish_pose(edit cursor: GcPoseCursor, completed: bool) -> bool:
+	facets no_gc
+	if not cursor.running: return false
+	if completed: cursor.published=cursor.pending
+	cursor.pending=0
+	cursor.running=false
+	return true
+
+// A restore or derived-column rebuild supplies an already posed world.
+// The previous cursor may belong to a newer history.
+@export_abi
+pub fn gc_world_adopt_pose(edit cursor: GcPoseCursor, revision: u64) -> bool:
+	facets no_gc
+	if cursor.running: return false
+	cursor.published=revision
+	return true
