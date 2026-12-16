@@ -65,7 +65,7 @@
       ]
     },
     "errors.rs": {
-      "sha256": "6f65be3f6d804a69085bbe86eb41cb6a90ebcfb9212530fd9beca0c5c7e79406",
+      "sha256": "549e298a0ec4c16c674926fbf14c3aff7508c3d052c84ab6e6e73c87aa9bcb7b",
       "sites": [
         "errors.rs:3:web_design_error"
       ]
