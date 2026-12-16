@@ -53,3 +53,21 @@ The repository gate timed out after 60 seconds on the shared host.
 All four checks passed separately, including seven budget categories,
 22 cap tests, issue format and 2,371 references with zero errors.
 Storage research.md records the compiler, harness and timeout failures.
+
+## Integrated results
+
+The final storage check passed the differential gate. The separate
+boundary suite passed on the three builds and Wasm and refused 12
+additional changes. All 33 binding controls detected individual
+omissions. The all-skipped and stale-artifact controls passed.
+
+Stock and adapted exact-toolchain each passed all 96 tests. The
+adapter made 44,365 K calls over 32 of the 33 expected bindings.
+Only xtc_admit_step was absent, with separate differential coverage.
+Both exact-cli runs passed 166 tests and failed one, exiting 101.
+The adapter made four calls to xtc_storage_step. In both runs
+every_cli_id_is_produced_by_its_fixture at cli/tests/fixtures.rs:237
+received "The candidate failed the compatibility check" and expected
+"The candidate failed the persisted-state compatibility check".
+The full diagnostic and test accounting are in storage/evidence.json.
+The fixture lies outside this lane. Rung 3 remains unqualified.

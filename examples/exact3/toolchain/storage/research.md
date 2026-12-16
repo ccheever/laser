@@ -209,3 +209,30 @@ A later retry of npm run check passed the budgets, tests and issue
 format but again printed `LLP references and metadata: spawnSync
 python3 ETIMEDOUT` and `Gate exceeded its 60-second budget.` It
 reported two checks failed in 60.00 s. The limit was unchanged.
+
+## Final gate
+
+After the seed correction the main replay refused 100 of 100 edits
+and the boundary suite refused another 12 of 12. Both used the same
+K graph and pin. The native ABI controls caught 28 of 28 seeded
+omissions and changed answers. The live comparisons counted 22 keep
+cases, 75 installs, 25 walks, 40 admissions, 12 trees and 1,024 path
+cases. Eight generators compared a million inputs each. The independent
+reference check after adding the report returned 337 documents, 2,371
+references in 66,352 files, zero errors and zero unchecked.
+
+Both stock and adapted exact-toolchain exited 0 with 96 passed.
+The 44,365 adapter calls reached 32 distinct K bindings. Only
+xtc_admit_step was uncalled. The separate admission comparisons
+cannot stand in for it. Stock and adapted exact-cli both exited
+101 with 166 passed and one failed. The four storage calls from the
+dependent all used xtc_storage_step. Both runs printed
+`test every_cli_id_is_produced_by_its_fixture ... FAILED` and
+`error: test failed, to rerun pass -p exact-cli --test fixtures`.
+The reason was identical in both logs at cli/tests/fixtures.rs:237.
+The CLI emits "The candidate failed the compatibility check" while
+the push.evolution-refused fixture expects "The candidate failed
+the persisted-state compatibility check". The runner compared the
+complete two message lines before accepting the differential result.
+Rung 3 remains unqualified. See evidence.json for the fixture output,
+control counts and the names of uncalled entries.
