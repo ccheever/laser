@@ -65,7 +65,7 @@ payload graph, worker lifetime, I/O and diagnostic construction still
 prevent replacing the entire module. See research.md for the limits of
 the test evidence.
 
-There are 390 Rust lines of oracle and benchmark scaffolding and 450
+There are 390 Rust lines of oracle and benchmark scaffolding and 449
 Rust lines in oracle/adapter. The 271-line Python installer also contains
 Rust fragments. These counts exclude the generated bindings, upstream
 Rust tests and copied dependency files. None counts toward coverage.

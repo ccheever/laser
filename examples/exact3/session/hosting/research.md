@@ -115,3 +115,18 @@ The release chain uses a local integer mixer and one-based links.
 Checkpoint formatting comes from session/api. The condition and
 wake providers come from waits and carriers. Neither the web driver
 nor the Rust Contract callback has a local substitute.
+
+## Joint build and verification
+
+oracle/join.py --replay assembled nine groups and used only the hosting
+test functions. Both targets approved 3,712 sites with 2,420 residual.
+All 286 cases passed on each arm and on Wasm. The archive replay uses
+a custom stack-size argument that the compiler rejects when an arena
+is lent between modules. Using the default linker worked here.
+
+The scratch overlay audit regenerated all adapter files, manifests
+and the archive and compared their bytes. Of the 220 existing Rust
+sources under session, 217 were unchanged. The three changed files
+are the assigned implementation paths. No Rust test file was patched.
+The compile caught one shadowing error where offsets had hidden the
+scoped replay points. Keeping the two loans distinct fixed it.

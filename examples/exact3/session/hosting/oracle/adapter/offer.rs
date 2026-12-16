@@ -54,4 +54,3 @@
             assert_eq!(k::ses_host_decide(&mut state,&done).unwrap(),3);
         }
     }
-

@@ -100,6 +100,8 @@ def suite(code):
 
 
 def finish():
+    from audit import audit
+    evidence["rung3"]["overlay"]=audit(build/"tree",build)
     from live import render
     fresh=render((build/"live.tsv").read_text())
     observed=evidence["rung3"]["live"]

@@ -172,7 +172,7 @@ path = "lib.rs"
         }
 ''')
     between('        let Launched::InPlace(carrier) = &mut self.host else {\n            unreachable!("only a kept carrier can offer an edit")',
-            '    fn observe(host:',(adapters/"offer.rs").read_text())
+            '    fn observe(host:',(adapters/"offer.rs").read_text()+"\n")
     between('                return crate::condition::presented(', '            }\n            Until::Settled','''
                 let mut buf=[0;192];
                 let status=k::ses_host_presented(at.applied,at.presented,wanted.unwrap_or(0),wanted.is_some(),&mut buf).unwrap();

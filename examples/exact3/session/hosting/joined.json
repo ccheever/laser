@@ -38,5 +38,20 @@
   "wasm32": {
     "approved": 3712,
     "residual": 2420
-  }
+  },
+  "vectors": "6bfd3c137dc4d48ed7e4f7aea41c0880dc9798be92a39ff6cf35b4710dcd475a",
+  "commands": [
+    "$LASER build session.lsrk --lean --release --emit-abi . --static-lib libsession.a",
+    "$LASER build session.lsrk --lean --release --target=wasm32 -o session.wasm",
+    "$LASER test suite.lsrk --pilot-fuel 300000000 --json",
+    "$LASER build suite.lsrk --lean --release --target=wasm32 -o suite.wasm",
+    "node wasm.js suite.wasm"
+  ],
+  "passed": 286,
+  "arms": [
+    "native-o3",
+    "native-asan-ubsan",
+    "pilot"
+  ],
+  "wasm": 286
 }
