@@ -669,3 +669,25 @@ Evidence:
 `bash check.sh report` stages the joined module (oracle/stage.py) and
 replays the frozen vectors. It is the mutation oracle.
 
+
+## Table load on the shared steps
+
+load.lsrk exports the four steps of ../shared/unit_load.lsrk to the
+adapter: lo_units_load_entries, lo_units_load_keep, lo_units_load_unit
+and lo_units_load_message. oracle/load_adapter.rs replaces three Rust
+pieces of the unit table load:
+
+| Rust | K |
+|---|---|
+| the body of toml_files (entries, kind checks, TOML filter and the two refusals) | lo_units_load_entries, then the host's symlink_metadata per entry, then lo_units_load_keep and lo_units_load_message |
+| the unit name filter and its refusal in read_declarations | lo_units_load_unit and message 3 |
+| `{file}: disappeared` | message 4 |
+
+The host stats in K's entry order and stops at its first error other
+than NotFound, as toml_files does. K then checks the entries before
+it, so a kind refusal ahead of that error still comes first. The stock
+toml_files stays as lo_stock_toml_files for lo_load_contract. That
+contract compares the port with it on the real listing, on a scratch
+tree with a file root, directories, a link and missing entries, and on
+the name rule. `LOOP_UNIT_BYPASS=load` returns no files, and the
+contract and both reader tests must then fail.
