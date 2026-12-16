@@ -224,7 +224,11 @@ def hosted(s):
     return s
 
 def scene(s):
-    s=change(s,"self.held.retain(|held| held != name);","self.held.retain(|held| crate::k::aw_keep_key(held.as_bytes(),name.as_bytes()).unwrap());")
+    s=change(s,'    held: Vec<String>,','    held: AwKeyLoans,')
+    s=change(s,'            held: Vec::new(),','            held: AwKeyLoans::default(),')
+    s=region(s,'                        self.held.retain(', '                        self.give(kind);','''                        let kind=self.held.step(&mut Default::default(),name,*down,false).unwrap();
+''')
+    s=change(s,'/// The counter world the tests mount',Path('oracle/adapter/keys.inc').read_text()+'\n/// The counter world the tests mount')
     s=change(s,"match kept.map(|bytes| Envelope::read::<G>(bytes, identity, any_identity)) {","""let result=kept.map(|bytes| Envelope::read::<G>(bytes, identity, any_identity));
         match crate::k::aw_restore(result.is_some(),matches!(result,Some(Ok(_)))).unwrap() {""")
     s=change(s,"None => Ok(Made::Ready {","0 => Ok(Made::Ready {")

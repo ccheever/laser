@@ -11,6 +11,7 @@ REQUIRED={
         'store::tests::failed_set_aside_inhibits_overwriting_the_existing_save':'aw_failure_part',
         'ffi::tests::hid_usage_maps_letters_digits_arrows_and_rejects_unknown':'aw_hid',
         'ffi::tests::a_relaunch_reads_the_save_its_directory_holds':'aw_open aw_run aw_inbox',
+        'hosted::tests::a_held_key_and_contact_do_not_survive_a_suspension':'aw_keys aw_stash',
         'hosted::tests::a_waiting_post_is_saved_and_replays_on_the_restored_first_tick':'aw_head aw_tail aw_metadata aw_post aw_ticks aw_anchors aw_history'}}
 def missing(pkg,calls):
     return {test:sorted(set(required.split())-calls.get(test,set()))

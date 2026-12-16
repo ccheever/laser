@@ -326,3 +326,18 @@ existing mutex and converts back to String on take. The private copy
 has a destination capacity precondition. A bounded reader can reject
 a record that a subsequent unbounded reader must still receive, so the
 allocation cannot assume MAX_RECORD_BYTES bounds the input.
+
+### Held actions and mutable rows
+
+Previously the host called Vec::retain and pushed a cloned String on
+each press. A fixed key count or byte ceiling would reject legal Rust
+inputs. K now runs a cursor across adjacent rows. It requests byte
+comparisons, compaction, press, release and cancellation. Two-row
+windows and chunked byte loans avoid narrowing the total to u32. Rust
+lends the allocations and emits the requested InputKind for Sim.
+
+The first negative-control build supplied integer zeroes for every
+mutable slice. Rust rejected that for AwAnchorRow with E0308. The
+generator now uses the element's Default value. The generated test
+build also caught an ungated test helper referring to a test-only K
+module (E0433). Both the helper and module now use cfg(test).

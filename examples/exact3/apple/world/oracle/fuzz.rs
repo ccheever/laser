@@ -3,6 +3,7 @@
 fn aw_capture_generated() {
     use crate::k::*;
     let mut seed = 0xade1_3051_6162_7173u64;
+    println!("ACTIONS {}",aw_generated_keys());
     println!("NUMERIC {}",aw_numeric_cases());
     let mut history=AwHistory::default();
     let mut saved=[AwAnchorRow::default();1];

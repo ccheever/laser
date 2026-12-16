@@ -30,7 +30,10 @@ def install(s,body,change,region):
             op=crate::k::aw_release(op,cfg!(exact_game_two_contacts),self.touch.down).unwrap();
             match op {
                 0=>break,
-                1=>for name in std::mem::take(&mut self.held) {self.give(InputKind::Released(name));},
+                1=>{
+                    let mut cursor=Default::default();
+                    while let Some(kind)=self.held.step(&mut cursor,"",false,true) {self.give(kind);}
+                }
                 #[cfg(exact_game_two_contacts)]
                 2=>for event in self.sim.contact_cancellations(){self.give(event.kind);},
                 3=>{

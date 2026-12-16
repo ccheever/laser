@@ -146,3 +146,13 @@ pub record AwTouch:
 pub record AwLoan:
 	at: u64
 	n: u32
+
+pub record AwKeyRow:
+	size: u64
+
+pub record AwKeys:
+	count: u64
+
+pub record AwKeyCursor:
+	at: u64
+	op: u32
