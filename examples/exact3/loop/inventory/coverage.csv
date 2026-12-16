@@ -1,6 +1,6 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
 loop/build.rs,35,build,partial,2,build.lsrk hash.lsrk lockfiles.lsrk,Directory stack and ordering plus hash framing and Cargo directives. Whole-input limit and UTF-8 paths.
-loop/src/lib.rs,83,src,partial,2,paths.lsrk cache.lsrk,Paths and diagnostic projection. Generic serde and table errors remain Rust.
+loop/src/lib.rs,83,src,partial,2,paths.lsrk cache.lsrk diagnostic.lsrk lockfiles.lsrk,Path and table diagnostics plus cache effects. Generic serde visitor remains Rust.
 loop/src/tree.rs,290,src,partial,2,hash.lsrk tree.lsrk inventory_walk.lsrk snapshot.lsrk lockfiles.lsrk,Git index and snapshot path actions. Rust owns lazy cells and prefetch scheduling and directory recursion.
 loop/src/work.rs,107,src,partial,2,work.lsrk,Listing cache and capture counting. Rust closures remain.
 loop/src/work/selection_tests.rs,32,test,partial,2,work.lsrk,Counter arithmetic only. Rust atomics.
@@ -8,4 +8,4 @@ loop/src/lock.rs,72,src,partial,2,lock.lsrk project.lsrk hidden.lsrk,TOML graph 
 loop/src/lockfiles.rs,88,src,partial,2,paths.lsrk lockfiles.lsrk,K lock checker. Rust builds JSON and formats UTF-8 IO errors.
 loop/tests/lockfiles.rs,99,test,replayed,1,lockfiles.lsrk,Three CLI tests through adapter. Only cost fixtures replayed on all three arms.
 loop/src/tests/lock.rs,261,test,replayed,1,lock.lsrk project.lsrk lockfiles.lsrk,All six through adapted crate. Gate paths require other groups.
-loop/src/tests/work_law.rs,225,test,partial,1,hash.lsrk tree.lsrk work.lsrk,Six active cases. Ignored real repository lacks Git metadata.
+loop/src/tests/work_law.rs,225,test,replayed,1,hash.lsrk tree.lsrk work.lsrk inventory_walk.lsrk,All seven through adapter including the ignored indexed repository case.

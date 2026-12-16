@@ -160,5 +160,24 @@ fn inventory_vectors() {
         if status==3 {assert!(err.unwrap().contains(&message));}
         cases.push(json!(["cache",text,status,cursor,message,line,column]));
     }
+    #[derive(serde::Deserialize,Debug)]
+    #[serde(deny_unknown_fields)]
+    #[allow(dead_code)]
+    struct Policy { mode: Mode }
+    #[derive(serde::Deserialize,Debug)]
+    enum Mode { On }
+    for source in ["extra=0", "mode='Off'", "mode=", "mode=3", ""] {
+        let error=toml::from_str::<Policy>(source).unwrap_err();
+        cases.push(json!(["diagnostic",1,"a/é.toml",error.message(),error.to_string(),crate::table_error("a/é.toml",error)]));
+    }
+    for path in ["","..","/a\n\t\"","./a\u{a0}"] {
+        cases.push(json!(["diagnostic",0,path,"","",crate::validate_path(path).unwrap_err()]));
+    }
+    for (tag,path) in [(2,"src"),(3,"Cargo.toml")] {
+        let error=crate::read_json::<String>(Path::new(path)).unwrap_err();
+        let display=if tag==2 {std::fs::read(path).unwrap_err().to_string()}
+            else {serde_json::from_slice::<String>(&std::fs::read(path).unwrap()).unwrap_err().to_string()};
+        cases.push(json!(["diagnostic",tag,path,"",display,error]));
+    }
     std::fs::write(std::env::var("LO_VECTORS").unwrap(),serde_json::to_string_pretty(&cases).unwrap()).unwrap();
 }

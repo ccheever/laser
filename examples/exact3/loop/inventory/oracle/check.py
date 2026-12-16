@@ -122,6 +122,13 @@ def tests(rows):
             yield '\tvar meta: FixedArray[u64,1]=fixed_new()'
             yield '\tvar r: FixedArray[u32,2]=fixed_new()'
             yield f'\treturn lo_inventory_stat(s:{literal(listing)},metadata:meta.as_slice().take(0),edit result:r.as_mut_slice())=={status}'
+        elif kind=='diagnostic':
+            tag,file,message,display,answer=args
+            yield '\tvar dst: FixedArray[u8,1024]=fixed_new()'
+            yield f'\tlet expected={literal(answer)}'
+            call=f'lo_inventory_format_error(tag:{tag},file:{literal(file)},message:{literal(message)},display:{literal(display)},edit dst:'
+            yield f'\tif {call}dst.as_mut_slice().take_mut(0))!=as_u64(expected.len): return false'
+            yield f'\treturn {call}dst.as_mut_slice().take_mut(expected.len))==as_u64(expected.len) and dst.as_slice().eq_at(0,expected)'
         elif kind=='cache':
             text,status,cursor,msg,line,col=args
             yield f'\treturn lo_inventory_check_cache(src:{literal(text)},status:{status},cursor:{cursor},message:{literal(msg)},line:{line},col:{col})'
@@ -151,7 +158,7 @@ imports=re.findall('^from "(?:text|reader).lsrk" import (.*)$',source,re.M)
 source='from "base.lsrk" import '+', '.join(imports)+'\n'+re.sub('^from "(?:text|reader).lsrk" import .*$','',source,flags=re.M)
 source='\n'.join(sorted(source.splitlines(),key=lambda x:not x.startswith('from "')))+'\n'
 (stage/'inventory.lsrk').write_text(source)
-suite=P('oracle/snapshot.lsrk').read_text()+P('oracle/walk.lsrk').read_text()+P('oracle/build.lsrk').read_text()+P('oracle/cache.lsrk').read_text()+P('oracle/tree.lsrk').read_text()+P('oracle/hash.lsrk').read_text()+P('oracle/work.lsrk').read_text()+P('oracle/graph.lsrk').read_text()+P('oracle/locks.lsrk').read_text()+'\n'.join(tests(rows))+'\n'
+suite=P('oracle/diagnostic.lsrk').read_text()+P('oracle/snapshot.lsrk').read_text()+P('oracle/walk.lsrk').read_text()+P('oracle/build.lsrk').read_text()+P('oracle/cache.lsrk').read_text()+P('oracle/tree.lsrk').read_text()+P('oracle/hash.lsrk').read_text()+P('oracle/work.lsrk').read_text()+P('oracle/graph.lsrk').read_text()+P('oracle/locks.lsrk').read_text()+'\n'.join(tests(rows))+'\n'
 if mode=='fault':
     import fault
     rows,source,custom=fault.select(rows,source)

@@ -131,3 +131,11 @@ lockfiles.lsrk	229	1	>=	>	refused	6	requires state.len>=40
 lockfiles.lsrk	241	1	or	and	SURVIVED	5	if state[39]!=as_u64(operation) or state[0]==0 or action>2: return 0
 lockfiles.lsrk	243	1	>	>=	SURVIVED	6	if state[9]>as_u64(bytes.len) or reply[5]>as_u64(bytes.len)-state[9]: return lo_inventory_finish(edit s:state,code:3,start:0,size:0)
 lockfiles.lsrk	248	1	==	!=	refused	6	if operation==5: return lo_inventory_build_reply(edit s:state,edit b:bytes,r:reply)
+diagnostic.lsrk	6	1	tag>3 or base_validate(file)!=as_u64(file.len)	true	refused	2	if tag>3 or base_validate(file)!=as_u64(file.len): return 0
+diagnostic.lsrk	7	1	base_validate(message)!=as_u64(message.len) or base_validate(display)!=as_u64(display.len)	false	refused	2	if base_validate(message)!=as_u64(message.len) or base_validate(display)!=as_u64(display.len): return 0
+diagnostic.lsrk	8	1	tag==0	true	refused	2	if tag==0:
+diagnostic.lsrk	16	1	==	!=	refused	2	let extra=tag==1 and ((message.len>=14 and message.eq_at(0,b"unknown field ")) or (message.len>=16 and message.eq_at(0,b"unknown variant ")))
+diagnostic.lsrk	16	1	or	and	refused	2	let extra=tag==1 and ((message.len>=14 and message.eq_at(0,b"unknown field ")) or (message.len>=16 and message.eq_at(0,b"unknown variant ")))
+diagnostic.lsrk	17	1	extra	true	refused	2	if extra:
+diagnostic.lsrk	23	1	not base_whitespace(as_u32(scalar))	true	refused	0	if not base_whitespace(as_u32(scalar)): end=i
+diagnostic.lsrk	28	1	tag==3	true	refused	2	if tag==3: pos=lo_inventory_put(edit dst:,pos:,s:b"; remove the corrupt cache entry and retry")

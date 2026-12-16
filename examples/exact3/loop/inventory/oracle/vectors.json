@@ -1331,5 +1331,93 @@
     "",
     0,
     0
+  ],
+  [
+    "diagnostic",
+    1,
+    "a/é.toml",
+    "unknown field `extra`, expected `mode`",
+    "TOML parse error at line 1, column 1\n  |\n1 | extra=0\n  | ^^^^^\nunknown field `extra`, expected `mode`\n",
+    "table-schema: a/é.toml: TOML parse error at line 1, column 1\n  |\n1 | extra=0\n  | ^^^^^\nunknown field `extra`, expected `mode`\nIf this field is a deliberate extension of the table, land the parser first, then the tables that use it."
+  ],
+  [
+    "diagnostic",
+    1,
+    "a/é.toml",
+    "unknown variant `Off`, expected `On`",
+    "TOML parse error at line 1, column 6\n  |\n1 | mode='Off'\n  |      ^^^^^\nunknown variant `Off`, expected `On`\n",
+    "table-schema: a/é.toml: TOML parse error at line 1, column 6\n  |\n1 | mode='Off'\n  |      ^^^^^\nunknown variant `Off`, expected `On`\nIf this field is a deliberate extension of the table, land the parser first, then the tables that use it."
+  ],
+  [
+    "diagnostic",
+    1,
+    "a/é.toml",
+    "string values must be quoted, expected literal string",
+    "TOML parse error at line 1, column 6\n  |\n1 | mode=\n  |      ^\nstring values must be quoted, expected literal string\n",
+    "table-schema: a/é.toml: TOML parse error at line 1, column 6\n  |\n1 | mode=\n  |      ^\nstring values must be quoted, expected literal string\n"
+  ],
+  [
+    "diagnostic",
+    1,
+    "a/é.toml",
+    "wanted string or table",
+    "TOML parse error at line 1, column 6\n  |\n1 | mode=3\n  |      ^\nwanted string or table\n",
+    "table-schema: a/é.toml: TOML parse error at line 1, column 6\n  |\n1 | mode=3\n  |      ^\nwanted string or table\n"
+  ],
+  [
+    "diagnostic",
+    1,
+    "a/é.toml",
+    "missing field `mode`",
+    "TOML parse error at line 1, column 1\n  |\n1 | \n  | ^\nmissing field `mode`\n",
+    "table-schema: a/é.toml: TOML parse error at line 1, column 1\n  |\n1 | \n  | ^\nmissing field `mode`\n"
+  ],
+  [
+    "diagnostic",
+    0,
+    "",
+    "",
+    "",
+    "path \"\" must be a nonempty repository-relative path"
+  ],
+  [
+    "diagnostic",
+    0,
+    "..",
+    "",
+    "",
+    "path \"..\" must be a nonempty repository-relative path"
+  ],
+  [
+    "diagnostic",
+    0,
+    "/a\n\t\"",
+    "",
+    "",
+    "path \"/a\\n\\t\\\"\" must be a nonempty repository-relative path"
+  ],
+  [
+    "diagnostic",
+    0,
+    "./a ",
+    "",
+    "",
+    "path \"./a\\u{a0}\" must be a nonempty repository-relative path"
+  ],
+  [
+    "diagnostic",
+    2,
+    "src",
+    "",
+    "Is a directory (os error 21)",
+    "src: Is a directory (os error 21)"
+  ],
+  [
+    "diagnostic",
+    3,
+    "Cargo.toml",
+    "",
+    "invalid type: sequence, expected a string at line 1 column 0",
+    "Cargo.toml: invalid type: sequence, expected a string at line 1 column 0; remove the corrupt cache entry and retry"
   ]
 ]

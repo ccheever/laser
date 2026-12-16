@@ -94,3 +94,11 @@ the result word. Unlink 9 at stages 21, 24 and 32 removes a subtree,
 file or empty directory respectively. Stat 6 does not follow links.
 Mkdir 18 creates the root at stage 20 or the parent at stage 27. Symlink
 33 takes the requested bytes as link target. Chmod 34 uses mode s[5].
+
+For typed cache writes pass mode 2, the path and no payload. K requests
+callback 20 on the open temporary at stage 63. Stream the visitor into
+that handle. A visitor failure closes and removes the temporary as for
+a failed byte write. lo_inventory_format_error returns the required
+capacity or zero for an invalid loan. Tags 0..3 select path validation,
+TOML schema, IO and JSON corruption. Supply the visitor's raw message
+and its rendered text separately for TOML.

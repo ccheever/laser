@@ -1,5 +1,6 @@
 #[test]
 fn inventory_contract() {
+    assert_eq!(tree::digest([]),"e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855");
     assert!(under("x/a","x"));
     validate_path("x").unwrap();
     assert!(lockfiles::input("p/Cargo.lock"));
@@ -17,5 +18,15 @@ fn inventory_contract() {
     let tmp=tempfile::tempdir().unwrap();
     tree::sync_snapshot(&inputs,tmp.path()).unwrap();
     assert!(lockfiles::check(root).unwrap()["passed"].as_bool().unwrap());
+    assert!(validate_path("../bad").unwrap_err().starts_with("path \"../bad\" "));
+    let path=tmp.path().join("entry");
+    assert_eq!(read_json::<u32>(&path).unwrap(),None);
+    write_json(&path,&7u32).unwrap();
+    assert_eq!(read_json::<u32>(&path).unwrap(),Some(7));
+    assert!(read_json::<String>(&path).unwrap_err().ends_with("remove the corrupt cache entry and retry"));
+    let bad=tmp.path().join("bad");
+    fs::create_dir(&bad).unwrap();
+    assert!(write_json(&bad,&7u32).is_err());
+    assert_eq!(fs::read_dir(tmp.path()).unwrap().filter_map(Result::ok).filter(|x|x.file_name().as_encoded_bytes().starts_with(b".tmp")).count(),0);
     assert!(inventory::lo_inventory_tracked(b"dir/x",b"dir").unwrap());
 }

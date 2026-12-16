@@ -23,13 +23,12 @@ pub fn test_lo_inventory_cache_io() -> bool:
 	if lo_inventory_cache(status:2,path:b"",src:b"",message:b"",cursor:0,edit result:r.as_mut_slice(),edit text:text.as_mut_slice())!=2: return false
 	return r[4]==0 and r[5]==0
 
-fn lo_inventory_write_trace(fail_at, cancel: u64) -> bool:
+fn lo_inventory_write_mode(fail_at, cancel: u64, visitor: bool, wire: Slice[u8]) -> bool:
 	facets no_gc, fuel
 	var s: FixedArray[u64,40]=fixed_new()
 	var r: FixedArray[u64,6]=fixed_new()
 	var bytes: FixedArray[u8,64]=fixed_new()
-	let input=b"\x01\x00\x00\x00\x00\x00\x00\x00\x01\x00\x00\x00\x00\x00\x00\x00a{}"
-	var op=lo_inventory_step(action:0,operation:6,input:,edit state:s.as_mut_slice(),edit bytes:bytes.as_mut_slice(),reply:r.as_slice())
+	var op=lo_inventory_step(action:0,operation:6,input:wire,edit state:s.as_mut_slice(),edit bytes:bytes.as_mut_slice(),reply:r.as_slice())
 	var live=false
 	var calls: u64=0
 	while op!=0:
@@ -40,6 +39,7 @@ fn lo_inventory_write_trace(fail_at, cancel: u64) -> bool:
 			if fail_at!=2: live=true
 		else:
 			if not live or s[2]!=87 or s[3]!=1: return false
+			if (op==4 and visitor) or (op==20 and not visitor): return false
 			if op==4 and (calls!=2 or s[7]!=1 or s[8]!=2): return false
 			if op==10 and calls!=3: return false
 			if op==8:
@@ -58,7 +58,7 @@ fn lo_inventory_write_trace(fail_at, cancel: u64) -> bool:
 			r[5]=1
 		var action: u32=1
 		if cancel==as_u64(op): action=2
-		op=lo_inventory_step(action:,operation:6,input:,edit state:s.as_mut_slice(),edit bytes:bytes.as_mut_slice(),reply:r.as_slice())
+		op=lo_inventory_step(action:,operation:6,input:wire,edit state:s.as_mut_slice(),edit bytes:bytes.as_mut_slice(),reply:r.as_slice())
 	if live or s[13]!=calls: return false
 	if fail_at!=0: return s[11]==1 and s[10]==1 and as_u64(bytes[as_u32(s[9])])==fail_at
 	if cancel!=0 and cancel!=8: return s[11]==2 and s[12]==0
@@ -95,3 +95,13 @@ pub fn test_lo_inventory_cache_exact() -> bool:
 	r[0]=1
 	r[4]=1
 	return lo_inventory_step(action:1,operation:6,input:,edit state:s.as_mut_slice(),edit bytes:bytes.as_mut_slice(),reply:r.as_slice())==3
+
+fn lo_inventory_write_trace(fail_at, cancel: u64) -> bool:
+	facets no_gc, fuel
+	let input=b"\x01\x00\x00\x00\x00\x00\x00\x00\x01\x00\x00\x00\x00\x00\x00\x00a{}"
+	return lo_inventory_write_mode(fail_at:,cancel:,visitor:false,wire:input)
+
+pub fn test_lo_inventory_cache_visitor() -> bool:
+	facets no_gc, fuel
+	let typed=b"\x02\x00\x00\x00\x00\x00\x00\x00\x01\x00\x00\x00\x00\x00\x00\x00a"
+	return lo_inventory_write_mode(fail_at:20,cancel:0,visitor:true,wire:typed) and lo_inventory_write_mode(fail_at:0,cancel:20,visitor:true,wire:typed)

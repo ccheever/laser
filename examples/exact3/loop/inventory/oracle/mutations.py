@@ -3,6 +3,12 @@ import re
 import json
 
 faults=[
+    ('format_error','unknown variant ','unknown_variant ',169),
+    ('format_error','unknown field ','unknown_field ',168),
+    ('format_error','tag==3','tag==2',178),
+    ('format_error','start:5','start:4',173),
+    ('format_error','if end==0','if end!=0','format_error_guards'),
+    ('io','input.read_u64_le(0)==2','input.read_u64_le(0)==1','cache_visitor'),
     ('index','if next==0: s[21]','if true: s[21]','walk_grow'),
     ('walk','s[6]>as_u64(b.len)','s[6]>=as_u64(b.len)','walk_grow'),
     ('check_links','if other==0: return','if other!=0: return','link_order'),

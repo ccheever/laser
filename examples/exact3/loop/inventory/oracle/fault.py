@@ -5,9 +5,11 @@ from pathlib import Path as P
 def select(rows,source):
     part=os.environ.get('LO_FAULT')
     if not part: return rows,source,None
-    paths={'snapshot':[],'inventory_walk':['entry'],'build':['build'],'paths':['path'],'lockfiles':['locks'],'hash':['digest','build','content'],'work':['work','selection'],'tree':['stat','blob','entry'],'cache':['cache']}
+    paths={'diagnostic':['diagnostic'],'snapshot':[],'inventory_walk':['entry'],'build':['build'],'paths':['path'],'lockfiles':['locks'],'hash':['digest','build','content'],'work':['work','selection'],'tree':['stat','blob','entry'],'cache':['cache']}
     tags=paths[part]
     suite=''
+    if part=='diagnostic':
+        return [r for r in rows if r[0] in tags],source,P('oracle/diagnostic.lsrk').read_text()
     if part=='paths':
         private=P('oracle/graph.lsrk').read_text()
         suite='pub fn test_lo_inventory_utf8'+private.split('pub fn test_lo_inventory_utf8')[1].split('pub fn test_')[0]
