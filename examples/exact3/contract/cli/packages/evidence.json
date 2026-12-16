@@ -19,37 +19,195 @@
       {
         "name": "build_json_types",
         "cwd": "$WORK",
-        "command": "$LASER build json_types.lsrk --release --lean --symbol-prefix cli_packages_ --emit-abi abi --static-lib libjson_types.a",
+        "command": "$LASER build json_types.lsrk --release --lean --symbol-prefix cli_packages_json_types_ --emit-abi abi --static-lib libjson_types.a",
         "exit": 0,
         "approved": 81,
         "residual": 66
       },
       {
+        "name": "build_permissions",
+        "cwd": "$WORK",
+        "command": "$LASER build permissions.lsrk --release --lean --symbol-prefix cli_packages_permissions_ --emit-abi abi --static-lib libpermissions.a",
+        "exit": 0,
+        "approved": 672,
+        "residual": 501
+      },
+      {
         "name": "build_pkg_wasm",
         "cwd": "$WORK",
-        "command": "$LASER build pkg_wasm.lsrk --release --lean --target=wasm32 --wasm-export laser_test_cli_json_0 --wasm-export laser_test_cli_json_1 --wasm-export laser_test_cli_json_2 --wasm-export laser_test_cli_json_3 --wasm-export laser_test_cli_json_4 --wasm-export laser_test_cli_json_5 --wasm-export laser_test_cli_json_6 --wasm-export laser_test_cli_json_7 --wasm-export laser_test_cli_json_8 --wasm-export laser_test_cli_json_9 --wasm-export laser_test_cli_json_10 --wasm-export laser_test_cli_json_11 --wasm-export laser_test_cli_json_12 --wasm-export laser_test_cli_json_13 --wasm-export laser_test_cli_json_14 --wasm-export laser_test_cli_json_15 --wasm-export laser_test_cli_json_16 --wasm-export laser_test_cli_json_17 --wasm-export laser_test_cli_json_18 --wasm-export laser_test_cli_json_19 --wasm-export laser_test_cli_json_20 --wasm-export laser_test_cli_json_21 --wasm-export laser_test_cli_json_22 --wasm-export laser_test_cli_json_23 --wasm-export laser_test_cli_json_24 --wasm-export laser_test_cli_json_25 --wasm-export laser_test_cli_json_26 --wasm-export laser_test_cli_json_27 --wasm-export laser_test_cli_json_28 --wasm-export laser_test_cli_json_29 --wasm-export laser_test_cli_json_30 --wasm-export laser_test_cli_json_31 --wasm-export laser_test_cli_json_32 --wasm-export laser_test_cli_json_33 --wasm-export laser_test_cli_json_34 --wasm-export laser_test_cli_json_35 --wasm-export laser_test_cli_json_36 --wasm-export laser_test_cli_json_37 --wasm-export laser_test_cli_json_38 --wasm-export laser_test_cli_json_39 --wasm-export laser_test_cli_json_40 --wasm-export laser_test_cli_json_41 --wasm-export laser_test_cli_json_42 --wasm-export laser_test_cli_json_43 --wasm-export laser_test_cli_json_44 --wasm-export laser_test_cli_json_45 --wasm-export laser_test_cli_json_46 --wasm-export laser_test_cli_json_47 --wasm-export laser_test_cli_json_48 --wasm-export laser_test_cli_json_49 --wasm-export laser_test_cli_json_50 --wasm-export laser_test_cli_json_51 --wasm-export laser_test_cli_json_52 --wasm-export laser_test_cli_json_53 --wasm-export laser_test_cli_json_54 --wasm-export laser_test_cli_json_55 --wasm-export laser_test_cli_json_56 --wasm-export laser_test_cli_json_57 --wasm-export laser_test_cli_json_58 --wasm-export laser_test_cli_json_59 --wasm-export laser_test_cli_json_60 --wasm-export laser_test_cli_json_61 --wasm-export laser_test_cli_json_62 --wasm-export laser_test_cli_json_63 --wasm-export laser_test_cli_json_64 --wasm-export laser_test_cli_json_65 --wasm-export laser_test_cli_json_66 --wasm-export laser_test_cli_json_invalid -o pkg_wasm.wasm",
+        "command": "$LASER build pkg_wasm.lsrk --release --lean --target=wasm32 --wasm-export laser_test_cli_json_0 --wasm-export laser_test_cli_json_1 --wasm-export laser_test_cli_json_2 --wasm-export laser_test_cli_json_3 --wasm-export laser_test_cli_json_4 --wasm-export laser_test_cli_json_5 --wasm-export laser_test_cli_json_6 --wasm-export laser_test_cli_json_7 --wasm-export laser_test_cli_json_8 --wasm-export laser_test_cli_json_9 --wasm-export laser_test_cli_json_10 --wasm-export laser_test_cli_json_11 --wasm-export laser_test_cli_json_12 --wasm-export laser_test_cli_json_13 --wasm-export laser_test_cli_json_14 --wasm-export laser_test_cli_json_15 --wasm-export laser_test_cli_json_16 --wasm-export laser_test_cli_json_17 --wasm-export laser_test_cli_json_18 --wasm-export laser_test_cli_json_19 --wasm-export laser_test_cli_json_20 --wasm-export laser_test_cli_json_21 --wasm-export laser_test_cli_json_22 --wasm-export laser_test_cli_json_23 --wasm-export laser_test_cli_json_24 --wasm-export laser_test_cli_json_25 --wasm-export laser_test_cli_json_26 --wasm-export laser_test_cli_json_27 --wasm-export laser_test_cli_json_28 --wasm-export laser_test_cli_json_29 --wasm-export laser_test_cli_json_30 --wasm-export laser_test_cli_json_31 --wasm-export laser_test_cli_json_32 --wasm-export laser_test_cli_json_33 --wasm-export laser_test_cli_json_34 --wasm-export laser_test_cli_json_35 --wasm-export laser_test_cli_json_36 --wasm-export laser_test_cli_json_37 --wasm-export laser_test_cli_json_38 --wasm-export laser_test_cli_json_39 --wasm-export laser_test_cli_json_40 --wasm-export laser_test_cli_json_41 --wasm-export laser_test_cli_json_42 --wasm-export laser_test_cli_json_43 --wasm-export laser_test_cli_json_44 --wasm-export laser_test_cli_json_45 --wasm-export laser_test_cli_json_46 --wasm-export laser_test_cli_json_47 --wasm-export laser_test_cli_json_48 --wasm-export laser_test_cli_json_49 --wasm-export laser_test_cli_json_50 --wasm-export laser_test_cli_json_51 --wasm-export laser_test_cli_json_52 --wasm-export laser_test_cli_json_53 --wasm-export laser_test_cli_json_54 --wasm-export laser_test_cli_json_55 --wasm-export laser_test_cli_json_56 --wasm-export laser_test_cli_json_57 --wasm-export laser_test_cli_json_58 --wasm-export laser_test_cli_json_59 --wasm-export laser_test_cli_json_60 --wasm-export laser_test_cli_json_61 --wasm-export laser_test_cli_json_62 --wasm-export laser_test_cli_json_63 --wasm-export laser_test_cli_json_64 --wasm-export laser_test_cli_json_65 --wasm-export laser_test_cli_json_66 --wasm-export laser_test_cli_json_67 --wasm-export laser_test_cli_json_invalid --wasm-export laser_test_cli_perm_short --wasm-export laser_test_cli_perm_0 --wasm-export laser_test_cli_perm_1 --wasm-export laser_test_cli_perm_2 --wasm-export laser_test_cli_perm_3 --wasm-export laser_test_cli_perm_4 --wasm-export laser_test_cli_perm_5 --wasm-export laser_test_cli_perm_6 --wasm-export laser_test_cli_perm_7 --wasm-export laser_test_cli_perm_8 --wasm-export laser_test_cli_perm_9 --wasm-export laser_test_cli_perm_10 --wasm-export laser_test_cli_perm_11 --wasm-export laser_test_cli_perm_12 --wasm-export laser_test_cli_perm_13 --wasm-export laser_test_cli_perm_14 -o pkg_wasm.wasm",
         "exit": 0,
-        "approved": 81,
-        "residual": 66
+        "approved": 712,
+        "residual": 527
       }
     ],
     "2": [
+      {
+        "name": "cargo",
+        "cwd": "$RUST_TREE",
+        "command": "cargo test --offline --locked -p contract --test it --no-run --message-format=json",
+        "exit": 0
+      },
+      {
+        "name": "compile_answers",
+        "cwd": "$WORK",
+        "command": "rustc @args",
+        "exit": 0
+      },
+      {
+        "name": "answers",
+        "cwd": "$WORK",
+        "command": "./answers vectors",
+        "exit": 0,
+        "vectors": 68
+      },
+      {
+        "name": "permissions",
+        "cwd": "$WORK",
+        "command": "./answers permissions",
+        "exit": 0,
+        "vectors": 15
+      },
+      {
+        "name": "generated",
+        "cwd": "$WORK",
+        "command": "./answers generate",
+        "exit": 0,
+        "generated": 100000
+      },
       {
         "name": "test_json_types",
         "cwd": "$WORK",
         "command": "$LASER test json_types_test.lsrk",
         "exit": 0,
-        "passed": 68,
-        "tests": 68
+        "passed": 69,
+        "tests": 69
+      },
+      {
+        "name": "test_permissions",
+        "cwd": "$WORK",
+        "command": "$LASER test permissions_test.lsrk",
+        "exit": 0,
+        "passed": 16,
+        "tests": 16
       },
       {
         "name": "wasm_pkg_wasm",
         "cwd": "$WORK",
-        "command": "node $CLI/shared/oracle/wasm.js pkg_wasm.wasm test_cli_json_0 test_cli_json_1 test_cli_json_2 test_cli_json_3 test_cli_json_4 test_cli_json_5 test_cli_json_6 test_cli_json_7 test_cli_json_8 test_cli_json_9 test_cli_json_10 test_cli_json_11 test_cli_json_12 test_cli_json_13 test_cli_json_14 test_cli_json_15 test_cli_json_16 test_cli_json_17 test_cli_json_18 test_cli_json_19 test_cli_json_20 test_cli_json_21 test_cli_json_22 test_cli_json_23 test_cli_json_24 test_cli_json_25 test_cli_json_26 test_cli_json_27 test_cli_json_28 test_cli_json_29 test_cli_json_30 test_cli_json_31 test_cli_json_32 test_cli_json_33 test_cli_json_34 test_cli_json_35 test_cli_json_36 test_cli_json_37 test_cli_json_38 test_cli_json_39 test_cli_json_40 test_cli_json_41 test_cli_json_42 test_cli_json_43 test_cli_json_44 test_cli_json_45 test_cli_json_46 test_cli_json_47 test_cli_json_48 test_cli_json_49 test_cli_json_50 test_cli_json_51 test_cli_json_52 test_cli_json_53 test_cli_json_54 test_cli_json_55 test_cli_json_56 test_cli_json_57 test_cli_json_58 test_cli_json_59 test_cli_json_60 test_cli_json_61 test_cli_json_62 test_cli_json_63 test_cli_json_64 test_cli_json_65 test_cli_json_66 test_cli_json_invalid",
+        "command": "node $CLI/shared/oracle/wasm.js pkg_wasm.wasm test_cli_json_0 test_cli_json_1 test_cli_json_2 test_cli_json_3 test_cli_json_4 test_cli_json_5 test_cli_json_6 test_cli_json_7 test_cli_json_8 test_cli_json_9 test_cli_json_10 test_cli_json_11 test_cli_json_12 test_cli_json_13 test_cli_json_14 test_cli_json_15 test_cli_json_16 test_cli_json_17 test_cli_json_18 test_cli_json_19 test_cli_json_20 test_cli_json_21 test_cli_json_22 test_cli_json_23 test_cli_json_24 test_cli_json_25 test_cli_json_26 test_cli_json_27 test_cli_json_28 test_cli_json_29 test_cli_json_30 test_cli_json_31 test_cli_json_32 test_cli_json_33 test_cli_json_34 test_cli_json_35 test_cli_json_36 test_cli_json_37 test_cli_json_38 test_cli_json_39 test_cli_json_40 test_cli_json_41 test_cli_json_42 test_cli_json_43 test_cli_json_44 test_cli_json_45 test_cli_json_46 test_cli_json_47 test_cli_json_48 test_cli_json_49 test_cli_json_50 test_cli_json_51 test_cli_json_52 test_cli_json_53 test_cli_json_54 test_cli_json_55 test_cli_json_56 test_cli_json_57 test_cli_json_58 test_cli_json_59 test_cli_json_60 test_cli_json_61 test_cli_json_62 test_cli_json_63 test_cli_json_64 test_cli_json_65 test_cli_json_66 test_cli_json_67 test_cli_json_invalid test_cli_perm_short test_cli_perm_0 test_cli_perm_1 test_cli_perm_2 test_cli_perm_3 test_cli_perm_4 test_cli_perm_5 test_cli_perm_6 test_cli_perm_7 test_cli_perm_8 test_cli_perm_9 test_cli_perm_10 test_cli_perm_11 test_cli_perm_12 test_cli_perm_13 test_cli_perm_14",
         "exit": 0,
-        "passed": 68,
-        "tests": 68,
+        "passed": 85,
+        "tests": 85,
         "target": "wasm32"
+      },
+      {
+        "name": "audit_store.lsrk",
+        "cwd": "$WORK/faults_permissions",
+        "command": "kmutate store.lsrk --root . --max 8 --seed 1 --timeout 150 --jobs 2 --out $WORK/store.lsrk.audit.tsv --run 'if [ -n \"${LANE_ROOT:-}\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; exec python3 -B audit.py copy permissions store.lsrk permissions.lsrk'",
+        "exit": 1,
+        "seeded": 8,
+        "refused": 7,
+        "survivors": [
+          {
+            "file": "store.lsrk",
+            "line": "26",
+            "class": "1",
+            "was": "id==CLI_M_NONE",
+            "became": "false",
+            "result": "SURVIVED",
+            "seconds": "4",
+            "source": "if id==CLI_M_NONE: return 0"
+          }
+        ]
+      },
+      {
+        "name": "audit_permissions.lsrk",
+        "cwd": "$WORK/faults_permissions",
+        "command": "kmutate permissions.lsrk --root . --max 8 --seed 1 --timeout 150 --jobs 2 --out $WORK/permissions.lsrk.audit.tsv --run 'if [ -n \"${LANE_ROOT:-}\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; exec python3 -B audit.py copy permissions store.lsrk permissions.lsrk'",
+        "exit": 0,
+        "seeded": 8,
+        "refused": 8,
+        "survivors": []
+      },
+      {
+        "name": "audit_json_types.lsrk",
+        "cwd": "$WORK/faults_json_types",
+        "command": "kmutate json_types.lsrk --root . --max 40 --seed 1 --timeout 150 --jobs 2 --out $WORK/json_types.lsrk.audit.tsv --run 'if [ -n \"${LANE_ROOT:-}\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; exec python3 -B audit.py copy json_types json_types.lsrk'",
+        "exit": 1,
+        "seeded": 40,
+        "refused": 33,
+        "survivors": [
+          {
+            "file": "json_types.lsrk",
+            "line": "10",
+            "class": "1",
+            "was": "<",
+            "became": "<=",
+            "result": "SURVIVED",
+            "seconds": "3",
+            "source": "while i<hi:"
+          },
+          {
+            "file": "json_types.lsrk",
+            "line": "21",
+            "class": "1",
+            "was": ">",
+            "became": ">=",
+            "result": "SURVIVED",
+            "seconds": "2",
+            "source": "while j>lo and (s[j]&192)==128: j-=1"
+          },
+          {
+            "file": "json_types.lsrk",
+            "line": "58",
+            "class": "1",
+            "was": ">=",
+            "became": ">",
+            "result": "SURVIVED",
+            "seconds": "3",
+            "source": "if n>=2 and s.eq_at(hi-2,b\"[]\"):"
+          },
+          {
+            "file": "json_types.lsrk",
+            "line": "66",
+            "class": "1",
+            "was": "false",
+            "became": "true",
+            "result": "SURVIVED",
+            "seconds": "2",
+            "source": "return false"
+          },
+          {
+            "file": "json_types.lsrk",
+            "line": "76",
+            "class": "1",
+            "was": ">=",
+            "became": ">",
+            "result": "SURVIVED",
+            "seconds": "2",
+            "source": "if n>=2 and s.eq_at(hi-2,b\"[]\"):"
+          },
+          {
+            "file": "json_types.lsrk",
+            "line": "78",
+            "class": "1",
+            "was": ">=",
+            "became": ">",
+            "result": "SURVIVED",
+            "seconds": "2",
+            "source": "else if n>=7 and s.eq_at(lo,b\"option<\"):"
+          },
+          {
+            "file": "json_types.lsrk",
+            "line": "83",
+            "class": "1",
+            "was": "false",
+            "became": "true",
+            "result": "SURVIVED",
+            "seconds": "1",
+            "source": "return false"
+          }
+        ]
       }
     ],
     "3": []

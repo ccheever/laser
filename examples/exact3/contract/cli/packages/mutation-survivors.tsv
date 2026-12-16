@@ -1,1 +1,10 @@
 file	line	was	became	reason
+json_types.lsrk	10	<	<=	At hi the next byte is a removed bracket or EOF. Neither is whitespace.
+json_types.lsrk	21	>	>=	The validated lo is a scalar boundary and cannot be a continuation byte.
+json_types.lsrk	58	>=	>	The bare suffix [] and its empty payload both fail the held type predicate.
+json_types.lsrk	66	false	true	The unconditional loop exits only through its own return.
+json_types.lsrk	76	>=	>	Neither an empty type nor the two-byte [] is JSON.
+json_types.lsrk	78	>=	>	A bare option opener and its empty payload both fail.
+json_types.lsrk	83	false	true	The unconditional loop exits only through its own return.
+store.lsrk	26	id==CLI_M_NONE	false	The absent row has length zero and offset zero. Publishing its empty range returns zero.
+files.lsrk	67	<	<=	A five-word header has no room for even one row. The read cannot be pending until at least nine words are reserved and shrinking a pending store breaks its lease.

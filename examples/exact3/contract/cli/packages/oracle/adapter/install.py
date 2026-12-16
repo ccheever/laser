@@ -19,3 +19,4 @@ def replace(name, extra='', marker=None):
 
 text=re.search(r'CLI_JSON_HOLDS: Slice\[u8\]=b(".*")',(w/'json_types.lsrk').read_text())[1]
 replace('declaration/json.rs',f'\npub(super) const HOLDS: &str = {text};\n',b'#[cfg(test)]')
+replace('declaration/permissions.rs')

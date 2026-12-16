@@ -40,3 +40,10 @@ wall times, checking the same answer count and recording peak RSS.
 The initial harness contains 213 Rust and Python lines and the scratch
 adapter 30 lines, excluding vectors and generated bindings. These are
 scaffolding. Run `./check.sh k` to build without Rust source.
+
+The permission check stages the module group's existing JSON store
+with [the join](oracle/join.py). It accepts a serialized array and
+returns zero for no cycle, a positive UTF-8 length on refusal, -1
+for short storage or -2 for malformed transport. The host can retry
+from the unchanged array. Run `./check.sh diff` for the differential
+gate and `./check.sh bench` for the paired samples.

@@ -8,7 +8,8 @@ from group_runner import (evidence, run, finish, repo, work, rust, laser, oracle
 
 mode=(sys.argv[1:] or ['all'])[0]
 cli=rust/'contract/cli'
-modules=['json_types']
+modules=['json_types','permissions']
+from join import join
 
 def literal(s):
     return 'b"'+''.join(chr(x) if 32<=x<=126 and x not in [34,92] else f'\\x{x:02x}' for x in s.encode())+'"'
@@ -27,13 +28,22 @@ def replay():
                   r'	return not cli_is_json(b"json<\xff>") and not cli_json_holds(b"enum<\xff>")'])
     (work/'json_types_test.lsrk').write_text('\n'.join(tests)+'\n')
 
+    code=(oracle/'permissions_test.in').read_text()
+    for i,line in enumerate((oracle/'permissions.tsv').read_text().splitlines()):
+        src,expected=line.split('\t')
+        code+=f'\npub fn test_cli_perm_{i}() -> bool:\n\tfacets fuel\n\treturn cli_perm_replay(src: {literal(src)}, expected: {literal(json.loads(expected))})\n'
+    (work/'permissions_test.lsrk').write_text(code)
+
 def build():
     for path in (repo.parent/'vendor/base').glob('*.lsrk'):
         shutil.copyfile(path,work/path.name)
     for name in modules:
         file=name+'.lsrk'
-        shutil.copyfile(repo/file,work/file)
-        run(1,'build_'+name,[laser,'build',file,'--release','--lean','--symbol-prefix','cli_packages_',
+        if name=='permissions':
+            (work/file).write_text(join(repo,['store','permissions']))
+        else:
+            shutil.copyfile(repo/file,work/file)
+        run(1,'build_'+name,[laser,'build',file,'--release','--lean','--symbol-prefix','cli_packages_'+name+'_',
                              '--emit-abi','abi','--static-lib','lib'+name+'.a'])
 
 def reference():
@@ -52,10 +62,16 @@ def reference():
     (work/'args').write_text('\n'.join(args)+'\n')
     shutil.copyfile(cli/'src/declaration/json.rs',work/'json.rs')
     shutil.copyfile(oracle/'answers.rs',work/'answers.rs')
+    shutil.copyfile(cli/'src/declaration/permissions.rs',work/'permissions_ref.rs')
+    shutil.copyfile(oracle/'permissions.rs',work/'permissions.rs')
     run(2,'compile_answers',['rustc','@args'])
     output=run(2,'answers',['./answers','vectors'])
     if mode!='harvest': assert output==(oracle/'json_types.tsv').read_text()
     evidence['rungs']['2'][-1]['vectors']=len(output.splitlines())-1
+
+    output=run(2,'permissions',['./answers','permissions'])
+    if mode!='harvest': assert output==(oracle/'permissions.tsv').read_text()
+    evidence['rungs']['2'][-1]['vectors']=len(output.splitlines())
 
 def bench():
     rows=[]
@@ -77,7 +93,7 @@ def main():
     version=run(1,'laser',[laser,'--version']).strip()
     assert evidence['compiler_pin'] in version
     build()
-    if mode not in ('k','initial'):
+    if mode!='k':
         reference()
         if mode=='harvest': return
         if mode=='bench': return bench()
@@ -90,9 +106,14 @@ def main():
         run(2,'test_'+module,[laser,'test',file])
         assert evidence['rungs']['2'][-1]['passed']==(work/file).read_text().count('pub fn test_cli_')>0
     wasm_replay('pkg_wasm',modules)
+    if mode in ('all','diff'):
+        from audit import sample
+        sample('permissions',['store','permissions'])
+        sample('json_types',['json_types'],40)
     if mode=='all':
-        for module in modules: audit(module)
+        from suites import suites
+        suites(modules)
 
-if mode in ('all','initial'): finish(main)
+if mode in ('all','diff'): finish(main)
 elif mode in ('k','bench','harvest','quick'): main()
 else: raise SystemExit('usage: ./check.sh [k|bench|harvest|quick]')

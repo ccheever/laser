@@ -1,6 +1,7 @@
 // Access private functions in their unchanged files. The library and
 // serde_json come from the same Cargo graph as the integration tests.
 extern crate contract;
+mod permissions;
 #[path="json.rs"]
 mod reference;
 mod k { include!("abi/json_types.rs"); }
@@ -17,7 +18,7 @@ fn samples() -> Vec<Value> {
                   "json<>","json<","json<>>","json< >","json<> []","json<[][]>",
                   "option<","option<json<>","option<json<>>"," option< json<X> > ",
                   "option<\u{3000}any\t>[]"," \u{2003}json<X>\u{a0}","\r\n","\0",
-                  "A","Z","@","[","A0","A9","A:","A/","Aa","Az","A{","A`","A_",
+                  "AA","A","Z","@","[","A0","A9","A:","A/","Aa","Az","A{","A`","A_",
                   "AÉ","Z_09","string","Bool","any[]","Bad-Name","[][","bool[ ]"] {
         inputs.push(value.into());
     }
@@ -36,6 +37,7 @@ fn answer(value: &Value) -> u8 {
 fn main() {
     let mode=std::env::args().nth(1).unwrap();
     let inputs=samples();
+    if mode=="permissions" { return permissions::cases(); }
     if mode=="vectors" {
         println!("{}",reference::HOLDS);
         for value in inputs {
