@@ -90,6 +90,11 @@ comparison completed. No file reached rung 3.
 
 ## Results
 
+* Commands including engine settlement matched 261 Rust answers and
+  passed 269 tests on native O3, ASan/UBSan, Pilot and wasm32. Each
+  width had 268 Lean approvals and 74 residual checks. The replay
+  rejected 111 targeted changes, nine omitted calls and nine substituted
+  results. The 67 host traces are a separate capture pending publication.
 * The engine comparison matched 37 additional scripted clients and
   their transaction order. The first fault check failed with
   `AssertionError: ('skip:ses_cli_settle', ... invalid K settlement request)`.
