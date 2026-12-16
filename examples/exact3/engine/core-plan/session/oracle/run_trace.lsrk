@@ -1205,6 +1205,10 @@ pub fn test_cp_carry_slot_invalid() -> bool:
 		c[0]=as_u64(i)
 		c[1]=1
 		if cp_session_carry_slot(enabled: i!=1, seeded: i!=3, rows: 1, query: b"", name: b"", reply: false, edit cursor: c.as_mut_slice())!=10: return false
+	// A terminal request cannot be resumed even with a valid index.
+	c[0]=7
+	c[1]=0
+	if cp_session_carry_slot(enabled: true, seeded: true, rows: 1, query: b"", name: b"", reply: true, edit cursor: c.as_mut_slice())!=10: return false
 	c[0]=4
 	c[1]=0x100000000
 	return cp_session_carry_slot(enabled: true, seeded: true, rows: 0x100000001, query: b"", name: b"", reply: false, edit cursor: c.as_mut_slice())==5

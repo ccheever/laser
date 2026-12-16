@@ -96,6 +96,13 @@
         "exit": 0,
         "lean_approved": 58,
         "lean_residual": 48
+      },
+      {
+        "command": "$LASER build carry_slot.lsrk --release --lean --target=wasm32 -o carry_slot.wasm",
+        "cwd": "$BUILD",
+        "exit": 0,
+        "lean_approved": 51,
+        "lean_residual": 49
       }
     ],
     "2": [
@@ -1362,11 +1369,109 @@
         "test_report_version": 2,
         "seed": "design_turn_theme",
         "mutation_refused": true
+      },
+      {
+        "command": "$LASER test carry_slot.lsrk --json --native-timeout-ms 3600000",
+        "cwd": "$BUILD",
+        "exit": 0,
+        "operation": 195,
+        "observations": 480,
+        "passed": 9,
+        "tests": 9,
+        "test_report_version": 2
+      },
+      {
+        "command": "node wasm.js carry_slot.wasm --suite carry_slot.lsrk 9",
+        "cwd": "$BUILD",
+        "exit": 0,
+        "target": "wasm32",
+        "passed": 9,
+        "tests": 9
+      },
+      {
+        "command": "$LASER test mut_carry_slot_disabled.lsrk --json --native-timeout-ms 3600000",
+        "cwd": "$BUILD",
+        "exit": 1,
+        "passed": 1,
+        "tests": 9,
+        "test_report_version": 2,
+        "seed": "carry_slot_disabled",
+        "mutation_refused": true
+      },
+      {
+        "command": "$LASER test mut_carry_slot_seed.lsrk --json --native-timeout-ms 3600000",
+        "cwd": "$BUILD",
+        "exit": 1,
+        "passed": 1,
+        "tests": 9,
+        "test_report_version": 2,
+        "seed": "carry_slot_seed",
+        "mutation_refused": true
+      },
+      {
+        "command": "$LASER test mut_carry_slot_init.lsrk --json --native-timeout-ms 3600000",
+        "cwd": "$BUILD",
+        "exit": 1,
+        "passed": 1,
+        "tests": 9,
+        "test_report_version": 2,
+        "seed": "carry_slot_init",
+        "mutation_refused": true
+      },
+      {
+        "command": "$LASER test mut_carry_slot_name.lsrk --json --native-timeout-ms 3600000",
+        "cwd": "$BUILD",
+        "exit": 1,
+        "passed": 5,
+        "tests": 9,
+        "test_report_version": 2,
+        "seed": "carry_slot_name",
+        "mutation_refused": true
+      },
+      {
+        "command": "$LASER test mut_carry_slot_first.lsrk --json --native-timeout-ms 3600000",
+        "cwd": "$BUILD",
+        "exit": 1,
+        "passed": 5,
+        "tests": 9,
+        "test_report_version": 2,
+        "seed": "carry_slot_first",
+        "mutation_refused": true
+      },
+      {
+        "command": "$LASER test mut_carry_slot_type.lsrk --json --native-timeout-ms 3600000",
+        "cwd": "$BUILD",
+        "exit": 1,
+        "passed": 7,
+        "tests": 9,
+        "test_report_version": 2,
+        "seed": "carry_slot_type",
+        "mutation_refused": true
+      },
+      {
+        "command": "$LASER test mut_carry_slot_reset.lsrk --json --native-timeout-ms 3600000",
+        "cwd": "$BUILD",
+        "exit": 1,
+        "passed": 6,
+        "tests": 9,
+        "test_report_version": 2,
+        "seed": "carry_slot_reset",
+        "mutation_refused": true
+      },
+      {
+        "command": "$LASER test mut_carry_slot_live.lsrk --json --native-timeout-ms 3600000",
+        "cwd": "$BUILD",
+        "exit": 1,
+        "passed": 8,
+        "tests": 9,
+        "test_report_version": 2,
+        "seed": "carry_slot_live",
+        "mutation_refused": true
       }
     ],
     "3": []
   },
   "scope": "Committed session turn vectors and seeded mutations only",
-  "vectors_sha256": "f054377dd1b72a52cab53c8a9b2ceacab486050e36df5f475da8508418c5a683",
-  "implementation_sha256": "ee314df997ae3b2be4fca494adf150a72d4f37dd6b0dcb4888292c72f91fe925"
+  "vectors_sha256": "92bb870cee5b0ac393d5f46038cc1a08f9bbed5159be57f5711254afc8224393",
+  "implementation_sha256": "843a8f23f14b9a8d7155abd5ca2735fdeeb497eafbf9330d36e72c7cede8ae25"
 }

@@ -14,7 +14,7 @@ All 115 paths remain in their original groups. The lead keeps session
 with 5,122 production K lines. The index handoff preserves 1,770
 production K lines in place. All 21 other groups are open and every
 group is ready. Shared modules contain 2,585 production lines.
-Eighteen collaborator directories have landed through 9103dc16d5. The
+Eighteen collaborator directories have landed through 31a620780c. The
 lead answered their notes without changing the shared layout. All
 517 vendored K files and four bridge files match upstream. All
 55 group base copies match snapshot 007. See LEAD-NOTES.md.
@@ -2422,3 +2422,15 @@ passed 9/9 and refused 8/8 seeded faults. Both full traces passed
 approved 10,017/13,936 wasm32 sites. The native session adapter
 using the data group's two checks compiled with 15 warnings.
 Integrated reload checks are still pending.
+
+## Carry cursor audit and local merge
+
+All 14 focused turn units through 636a33d566 passed 123/123 tests
+on both targets with 12,247 observations and 111/111 faults refused.
+The first independent carry_slot sweep refused 111/115 edits. A
+completed carry request with an in-bounds index must also refuse a
+second reply. Adding that case raised the count to 114/115 with
+one equivalent lower bound, recorded in the survivor ledger.
+The local merge through 31a620780c left group claims and the
+compiler notes unchanged. All 517 K files and four adapter copies
+still match upstream.
