@@ -47,6 +47,12 @@ pub fn cl_file_tokens_capacity() -> bool:
   if cl_file_token_kinds(attr: b"padding", text: b"", nodes: rows.as_slice(), edit dst: buf.as_mut_slice())!=4294967295: return false
   if cl_file_token_kinds(attr: b"animation", text: b"", nodes: rows.as_slice(), edit dst: buf.as_mut_slice())!=4294967295: return false
   if file.source.own!=4294967295: return false
+  var empty=cl_file_tokens_new(generation: 8, file: 2, carried_rows: 0)
+  var blank=cl_design_note(generation: 8, design: 4294967295, packages: 4294967295, theme: 4294967295)
+  if not cl_design_prepare(edit state: blank, generation: 8, designs:, parsed: 4294967295, merged: 4294967295, has_params: false): return false
+  if not cl_file_tokens_names(edit file: empty, generation: 8, edit design: blank, declarations: b"", kinds: b"", edit selected: rows.as_mut_slice(), edit dst: buf.as_mut_slice(), edit cache:, edit data:): return false
+  if cache.len!=2 or cache.at(1).names!=data.len or cache.at(1).designed!=0: return false
+  if cl_file_tokens_read(file: empty, generation: 8, cache:, data:, edit dst: buf.as_mut_slice())!=0: return false
   var entries: Arena[CsAstEntry]=arena_new(0)
   var cells: FixedArray[u64,5]=fixed_new()
   var hits: FixedArray[u32,3]=fixed_new()
@@ -57,6 +63,12 @@ pub fn cl_file_tokens_capacity() -> bool:
   hits[2]=1
   if cl_file_tokens_own(edit file:, lease:, edit entries:, cells: cells.as_slice(), hits: hits.as_slice(), edit slots: small.as_mut_slice()): return false
   if cl_file_tokens_own(edit file:, lease:, edit entries:, cells: cells.as_slice(), hits: hits.as_slice().take(2), edit slots: rows.as_mut_slice()): return false
+  lease.generation=9
+  if cl_file_tokens_own(edit file:, lease:, edit entries:, cells: cells.as_slice(), hits: hits.as_slice(), edit slots: rows.as_mut_slice()): return false
+  lease.generation=8
+  hits[1]=lease.rows
+  if cl_file_tokens_own(edit file:, lease:, edit entries:, cells: cells.as_slice(), hits: hits.as_slice(), edit slots: rows.as_mut_slice()): return false
+  hits[1]=0
   lease.cells=4
   if cl_file_tokens_own(edit file:, lease:, edit entries:, cells: cells.as_slice(), hits: hits.as_slice(), edit slots: rows.as_mut_slice()): return false
   lease.cells=5

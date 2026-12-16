@@ -53227,6 +53227,84 @@
       "sweep_sha256": "1b44c4f6ef30a862ccb114a97341e7abd431ae42ad14fcf95857326dc742a1f2",
       "initial_guard_sha256": "906518bc499bfbd37be2cd3825c635e2c973deb4fd21cf05326fd2fb4de9e414",
       "fast_refused": 35
+    },
+    "file_tokens": {
+      "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+      "sha256": "4a2d10fbc9f73f47d1df57cfa04ae31686399b77fc6858c772ea55263e550639",
+      "tests_sha256": "a948b84f11fec40f8d34b17c90324f666aa08654986d3e79cf706a83363e478a",
+      "seeded": 40,
+      "refused": 35,
+      "extra_refused": 4,
+      "equivalent": 1,
+      "equivalent_sites": [
+        [
+          32,
+          "155",
+          ">",
+          ">="
+        ]
+      ],
+      "timed_out": 0,
+      "guard_cases": 1,
+      "capacity_cases": 1,
+      "timeout_seconds": 40,
+      "command": "kmutate file_tokens.lsrk --max 40 --jobs 1 --timeout 40 with --fast dev Wasm direct cases followed by oracle/service_faults.py file_tokens for nine survivors. Five replays after adding boundary cases.",
+      "guard_refusals": [
+        [
+          13,
+          "84",
+          ">",
+          ">="
+        ],
+        [
+          23,
+          "145",
+          "lease.generation==0 or as_u64(lease.generation)!=file.generation or lease.root!=file.source.file",
+          "false"
+        ],
+        [
+          24,
+          "145",
+          "or",
+          "and"
+        ],
+        [
+          30,
+          "153",
+          ">=",
+          ">"
+        ]
+      ],
+      "guard_sha256": "35253946a36bfbf45b9a486ff7586fa734e5062a27c33438dc4260a015fc924d",
+      "results": [
+        "3-arm parity test file_tokens_test.lsrk: 4/4 passed (Native -O3 == ASan/UBSan == Pilot) in 8478.52 ms",
+        "built suite (wasm32 freestanding, -O3, 405853 bytes, 3218.34 ms, elided=257, emitted=449, LEAN 489/940)",
+        "  wasm: suite.wasm",
+        "4 wasm tests passed",
+        "file_tokens 1 contract refusals and capacity test passed"
+      ],
+      "inputs": {
+        "types.lsrk": "72979f9865be29dfa11487b1738c4e216240cefb59a460e29fa20abddaf9c638",
+        "shared/design.lsrk": "4d80eeb9dcf1ca0b66a3102a3a4e2978f691c0fce03a73412a9537f74211926d",
+        "shared/file_tokens.lsrk": "4a2d10fbc9f73f47d1df57cfa04ae31686399b77fc6858c772ea55263e550639",
+        "shared/file_tokens_test.lsrk": "a948b84f11fec40f8d34b17c90324f666aa08654986d3e79cf706a83363e478a",
+        "vendor/contract/syntax/shared/document.lsrk": "ebeac0330d6ee5e17324938f750e65544f4a77a72691b3cc6301f705c92d86a1",
+        "vendor/base/fields.lsrk": "05063c8d6ec91a38418759f5bcba48064cafaa9627c9fd4c8435560f88aba581",
+        "vendor/forma/types.lsrk": "2f508b088b3dc2f4e866c4f87fc9727f650f6bfced32a3fdf3ec84646708ff35",
+        "oracle/file_tokens_faults.lsrk": "35253946a36bfbf45b9a486ff7586fa734e5062a27c33438dc4260a015fc924d",
+        "oracle/shared_wasm.js": "414a4d72446c3564ce67fec3960980b7b32a0f5f8df88aa792e6c1caceec7f6a",
+        "oracle/service_faults.py": "9b8cdff22359beeabc5a59c588414570560dcd22cd71303f34295956e42531a4",
+        "oracle/service_faults.js": "e486f3a4bf75030ed262f40b58848dd9e47b7743ee92b782a1ce93e9b3b2fe46"
+      },
+      "staged": {
+        "token_ops.lsrk": "60e7627295e484bed60047c0916e27ade1237e7f11c0ab6add455c91b8023904",
+        "params.lsrk": "288f3ae6b4d61cd08bd4e13af8f2e68f6af9abc112650d519db18018cda68510"
+      },
+      "laser_sha256": "186e554daaeb9cffe1b709dc592352acc1be75ccd4596d87d33afccf681a7d35",
+      "checker_sha256": "c52a0e6653b9522effddb5976a53fd4ef0169dc253524d4fca76f24b6ba811ea",
+      "sweep_sha256": "4df281f45b46b8c40310d5352592a8b90da152c03c9382482a49affa46c7dfd7",
+      "initial_guard_sha256": "7faa9854f0aad2cf4f502302a7edb6df49899d4d2ac75b7af0109528bc89d0ba",
+      "fast_refused": 31
     }
   },
   "foundation_3214567e": {
