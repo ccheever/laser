@@ -902,3 +902,29 @@ BLOCKERS.md (Friction, "What still forces a join at 3214567e") has a
 minimal file for each. The crate's `./check.sh build` now also builds
 the imported form for wasm32. The combined check replays the entry
 cases against it.
+
+## Integration at 23f09025f7 (compiler 3214567e)
+
+Merged origin/port/exact3. In plan/, schema and semantics changed, and
+analysis and observe are other crates. `./check.sh build` passes from an
+archived copy in 65 s. On wasm32 the joined crate approves 7,393 of
+10,709 Lean sites and the record-importing form 7,389 of 10,705.
+`shared/publish.py --check` passes.
+
+### schema
+
+Decided: no shared-type change. The plan_schema_build retry contract
+(plan_schema_reason for a refusal below -1; grow scratch on -1; no
+output of a failed build may be used) is schema's own handoff.lsrk
+API. It needs no record in shared/.
+
+### semantics
+
+Decided: no shared-type change. plan_pagination now matches
+slice::binary_search_by_key on unsorted resource_pages. shared/ has no
+copy of it: publish.py --check passes, and no published module or plan
+root file defines plan_pagination. The joined build takes the new
+topology.lsrk through semantics/order. Copies vendored by other crates,
+such as contract/lower and modules/schema, are theirs to refresh. The
+lead does not write their vendor trees. Agreed: semantics owns its two
+coverage.csv rows, and aggregate.csv is derived from them.
