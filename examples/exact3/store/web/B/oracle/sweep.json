@@ -1,0 +1,16 @@
+{
+  "sha256": "bde13f1e5f829e68ec95bfba0e3513e1f36848d7a484df75ebcb4d8634da5743",
+  "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "results": {
+    "rows": {
+      "refused": 37,
+      "equivalent": 3,
+      "tsv": "052ba4c5627586058782a38cabdf1142b230e06433de8373cfc3a0fd997c55c3"
+    },
+    "order": {
+      "refused": 39,
+      "equivalent": 1,
+      "tsv": "f762bb05a22c7e3639acf7992bd1a36be207fbe4b9c298a9d5afeca49cfa1b4e"
+    }
+  }
+}

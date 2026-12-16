@@ -1,6 +1,7 @@
 // The generated bindings isolate unsafe FFI. All values below are ABI projections.
 #[allow(dead_code)]
-mod background;
+pub(crate) mod background;
+mod codec;
 mod limits;
 use limits::{append_size, next_capacity, words};
 pub mod native;
@@ -13,31 +14,48 @@ use background as k;
 use exact_module_door::SessionGrants;
 use exact_module_doubles::{L1Reducer, ReducerEffect, ReducerInput, ReducerState, StepEnv};
 use exact_module_schema::*;
-use serde::{de::DeserializeOwned, Deserialize, Serialize};
+use serde::{de::DeserializeOwned, Serialize};
 use serde_json::{json, Value as Json};
 use std::collections::BTreeMap;
 
 pub const PACKAGE_ID: &str = "@exact/background";
 pub const MIN_SYNC_INTERVAL_MS: i64 = 15_000;
-#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Clone, Debug, PartialEq, Eq)]
 pub struct TaskConstraints {
     pub unmetered: bool,
     pub charging: bool,
     pub discretionary: bool,
 }
-#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Clone, Debug, PartialEq, Eq)]
 pub struct SyncRegistration {
     pub task_id: String,
     pub min_interval_ms: u64,
     pub constraints: TaskConstraints,
 }
-#[derive(Clone, Debug, PartialEq, Eq, Deserialize)]
+#[derive(Clone, Debug, PartialEq, Eq)]
 pub enum BackgroundError {
     Destroyed,
     RedirectGrantDenied { hop: usize, url: String },
     InvalidRedirectUrl { hop: usize, url: String },
     InvalidConstraint(String),
     UnknownTask(String),
+}
+
+// Project the error tags emitted by bg_schedule, bg_list and bg_wake.
+fn native_result<T: DeserializeOwned>(reply: Json) -> Result<T, BackgroundError> {
+    serde_json::from_value::<Result<T, Json>>(reply)
+        .unwrap()
+        .map_err(|mut tag| {
+            if tag == "Destroyed" {
+                BackgroundError::Destroyed
+            } else if let Some(id) = tag.get_mut("UnknownTask") {
+                BackgroundError::UnknownTask(serde_json::from_value(id.take()).unwrap())
+            } else {
+                BackgroundError::InvalidConstraint(
+                    serde_json::from_value(tag["InvalidConstraint"].take()).unwrap(),
+                )
+            }
+        })
 }
 
 fn bytes(v: impl Serialize) -> Vec<u8> {
@@ -132,12 +150,10 @@ impl L1Reducer for BackgroundReducer {
         let s = bytes([json!(state), json!(input)]);
         let reply = output(|b| k::bg_step(&s, &mut vec![0; b.len()], &mut vec![0; b.len()], b));
         if reply.first() == Some(&b'{') {
-            #[derive(Deserialize)]
-            struct Refusal {
-                panic: (String, String),
-            }
-            let (key, kind) = decode::<Refusal>(&reply).panic;
-            panic!("cannot access key {key:?} in JSON {kind}");
+            let mut refusal: Json = decode(&reply);
+            std::panic::panic_any(
+                serde_json::from_value::<String>(refusal["panic"].take()).unwrap(),
+            );
         }
         decode(&reply)
     }

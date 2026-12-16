@@ -1,0 +1,26 @@
+[
+  {
+    "overflow_checks": "yes",
+    "debug_assertions": "no",
+    "matched": 600,
+    "panics": 415
+  },
+  {
+    "overflow_checks": "yes",
+    "debug_assertions": "yes",
+    "matched": 600,
+    "panics": 415
+  },
+  {
+    "overflow_checks": "no",
+    "debug_assertions": "no",
+    "matched": 600,
+    "panics": 0
+  },
+  {
+    "overflow_checks": "no",
+    "debug_assertions": "yes",
+    "matched": 600,
+    "panics": 0
+  }
+]

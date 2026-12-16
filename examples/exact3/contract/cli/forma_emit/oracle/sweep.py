@@ -52,6 +52,9 @@ def build(work):
     seams=seams.replace('/*RETRY*/',span(css,'let (mut dropped, mut outside)', 'if !dropped.contains'))
     seams=seams.replace('/*DONE*/',span(css,'!dropped.contains',' {'))
     seams=seams.replace('/*RETAIN*/',span(css,'let mut k = 0;', '\n    };\n    let say_refused'))
+    text.extend([span(stage.source/'forma_import.rs','fn read_source(path:', 'fn import_json').replace('fn read_source','fn reference_source'),
+        (stage.adapter/'walk.rs').read_text().replace('crate::fe::',''),
+        (stage.root/'walk.rs').read_text()])
     text.append(seams)
     # Benchmark up to the native result, before the oracle serializes it.
     retry=seams[seams.index('fn turn_answer('):seams.index('    let mut bytes=String::from(if done')]

@@ -837,6 +837,9 @@ the stored local vertex id and the current incident position.
 
 ## Tree.overlapping.hit and Tree.overlaps
 
+Broad now uses both operations in `broad/list.lsrk`. The persistent loan
+is passed between calls. The batch arena belongs to the current K call.
+
 Import the ordered pair record and operations in `shared/overlaps.lsrk`.
 
 ### broad
@@ -953,3 +956,247 @@ mark for the other body to mode 2 of `p3_neighbor`.
 In `src/step.rs` (1,063), keep the retry snapshot alive across
 refusal. Reuse its storage only after accepting the revision.
 Use `p3_work_find` with the current generation to check holds.
+
+## Mesh incidence and Broad adoption
+
+### mesh
+
+Use `p3_mesh_incident_at` for the incident table in
+`src/geometry/mesh.rs` (1,155). Bind the sealed layout once.
+
+### geometry
+
+In `src/geometry/mod.rs` (755), keep the borrowed words alive
+while the incident rows of a selected mesh are in use.
+
+### terrain
+
+In `src/geometry/source_mesh.rs` (157), position zero means the
+first incident triangle of that vertex in the selected mesh.
+Offsets in the view already include the source displacement.
+
+### broad
+
+`src/tree.rs` (359) uses shared tree nodes and query callbacks.
+`src/broadphase.rs` (1,092) uses shared incidence. The joined
+build is recorded in `shared/broad-joined.json`.
+
+## Drift flight storage
+
+### drift
+
+For `src/ccd.rs` (740), create an arena of `P3FlightRow` from
+`shared/flights.lsrk` in gathered body order at each substep.
+Compute the turn in rotation. The anchor index addresses immutable
+manifold keys. Keep the core wide anchor in a parallel column at
+the carried body's own slot. The carrier index names its parent.
+
+### search
+
+For `src/ccd/search.rs` (738) and `src/ccd/trajectory.rs` (336),
+borrow this table and the corresponding wide anchors for the
+same trajectory revision. Use `p3_flight_capacity` before advancing.
+
+## Drift and Step candidates
+
+### drift
+
+In `src/ccd.rs` (740), use `P3Candidate` from
+`shared/discovery.lsrk`. Keep every delivered pair in order.
+Use core's Pair constructor before calling `p3_discover`.
+
+### step
+
+In `src/step.rs` (1,063), call the walk once per delivered pair
+before `p3_rediscover`. Accumulate both return bits for retries.
+A refusal requires rollback. Drain the candidate list at the end.
+
+## Step dispatch
+
+### step
+
+In `src/lib.rs` (288) retain the chosen `P3KernelCall` from
+`shared/kernel.lsrk`. For `src/step.rs` (1,063) enter once
+before taking the workspace. Preserve the rolling choice across
+all retries. Return the capability and call `p3_kernel_leave`
+on both success and failure. Step still owns the actual solve.
+
+### terrain
+
+In `src/mesh_windows.rs` (229), choose kind 1 for either registration.
+When fields is true take the fields capability and clear extra once
+before the first attempt. The separate source path uses kind 2.
+
+## Groups and pass identity
+
+### solver
+
+For `src/solver.rs` (1,198), read the six words per group from
+`p3_solver_groups` using `shared/batch_groups.lsrk`. Register each
+group with `p3_batch_append`. A singleton slot addresses the scalar
+point array. The other slots address packs and their auxiliary data.
+
+### packs
+
+For `src/solver/lanes/check.rs` (328), preserve `P3Pass.op` when
+checking the selected seed. The two relax checks have distinct
+identities even though their numerical kernel is the same.
+Read only lanes below `P3BatchGroup.count`.
+
+## Solver storage and independent scalar passes
+
+### packs
+
+In `src/solver/lanes/check.rs` (328), use the joined
+`shared/pack_store.lsrk` after `shared/batch_groups.lsrk`. Seed
+the shadow before preparing a pack. Use `p3_shadow_group` for
+the scalar callback, pass the original op and compare the visit
+count before comparing the existing pack bit views. Apply drift
+to the reference endpoints independently between passes.
+
+### solver
+
+In `src/solver.rs` (1,198) keep separate arenas for packed groups
+and singleton point work. `p3_pack_store` and `p3_points_store`
+use the slot within each class. Establish the gathered rows
+and endpoint copies before starting the first pass. Discard the
+attempt on a failed allocation.
+
+## Sweep events
+
+### search
+
+For `src/ccd/search.rs` (738) use the constructors from
+`shared/events.lsrk`. Keep both arms in endpoint order. Pass
+relative time and the exact number of advances used.
+
+### drift
+
+For `src/ccd.rs` (740), initialize the iteration with a miss.
+Apply clamp certification before `p3_event_offer`. The stored
+time is the next search limit. Equal times keep the first sweep.
+
+## Workspace acquisition
+
+### step
+
+In `src/lib.rs` (288) store the three owner references in
+`P3Workspace` from `shared/workspace.lsrk`. In `src/step.rs`
+(1,063) read reopened before taking the loan, enter once across
+retries and return the workspace on error too. A revision slot
+refers to the matching world directory. Do not truncate a revision.
+Keep `Arena[P3StepSlot]` aligned with physical slots. Append to
+the u32 frontier, sort and deduplicate each batch before marking,
+and process all members before draining.
+
+## Mesh extras, cold keys and uncertified sweeps
+
+### terrain
+
+For `src/mesh_windows.rs` (229), use two sorted arenas of
+`P3FeatureKey` from `shared/feature_keys.lsrk`. Cold parts for
+one pair use a fixed entity prefix and the two ordinals. Seek
+the first part at or after the cursor. Extras retain the full
+pair across retries. Pass sweep membership to `p3_key_insert`.
+
+### step
+
+For `src/step.rs` (1,063), keep the cold keys in delivery order
+and let the field walk retain its separate sorted sets.
+
+### drift
+
+For `src/ccd.rs` (740), record every uncertified key and increment
+the distinct counter only on result 1. Search from the length
+saved at substep entry to test local membership. Reset at substep zero.
+
+## Geometry callbacks
+
+### mesh
+
+In `src/geometry/mesh.rs` (1,155), pass the three placed corners
+from `p3_mesh_query_corner` to `p3_visit_triangle` in
+`shared/visitors.lsrk`. Preserve binary64 placement. For shadow
+axes request both orientations only for the other convex's edges.
+
+### geometry
+
+In `src/geometry/query_shapes.rs` (109), emit the ordinary convex
+once with `p3_visit_core`. For each triangle visit, retain winding
+and build edges with `p3_visit_corner`. The visit arena preserves
+multiplicity across the whole query.
+
+## Solver table ownership
+
+### solver
+
+In `src/solver.rs` (1,198), use `shared/solver_tables.lsrk` for
+aligned motion columns, comparison order and published ranges.
+Pass comparison keys from `p3_order_rows` before discarding the
+scratch. Retain the sequence for counting sort. Core's PcBatches
+owns the colouring and held-byte accounting. Publish the ranges
+only when `p3_batch_complete` succeeds.
+
+## Impact staging and retained faces
+
+### drift
+
+In `src/ccd.rs` (740), append each impact before publication
+using `shared/publication.lsrk`. Check low then high for retained
+faces. Only after the initial predicate passes compute the new
+height and footprint. Supply the final front before reversing it.
+
+### commit
+
+In `src/commit.rs` (353), consume retained faces in order and
+skip existing map keys. Submit the full impact batch to core's
+`pc_impacts` before the publication limit. Keep the scratch
+private until that call succeeds.
+
+## Known joint revisions
+
+### broad
+
+For `src/broadphase.rs` (1,092), use `shared/known.lsrk` with a
+separate sorted arena of `P3JointLink`. Read old endpoints before
+installing a replacement. Keep the known directory and its value
+column across failure even when the installed directory resets.
+
+## Search requests
+
+### search
+
+For `src/ccd/search.rs` (738) and `src/ccd/trajectory.rs` (336),
+join `shared/search_calls.lsrk` after the existing cache operations.
+Use the supplied last pair only when `P3EndAt.reuse` is set.
+Propagate an endpoint error before evaluating any frame. For
+plane_time, pass both drift errors at the current request's h.
+
+### drift
+
+For `src/ccd.rs` (740) begin the 192-word cache once per substep,
+probe before search and invalidate on path changes. A finite-limit
+miss does not establish a full-interval certificate.
+
+## Index providers and source names
+
+### terrain
+
+In `src/mesh_windows.rs` (229), stage the concrete index provider's
+read results in `shared/fields.lsrk`. Retain the old directory
+until publish succeeds. Keep the provider's inclusive XZ query
+and test the placed bound before delivering clusters. Clear
+paths on every attempt and clear extras only on kernel entry.
+
+In `src/source_geometry.rs` (131), append seven feature names per
+triangle using the source provider's ordinals and exposure bits.
+The feature lookup reads only the ordinal.
+
+## Broad adoption of children and movers
+
+The native proxy refresh now uses the shared child and work-list
+operations through `broad/family.lsrk`. A removal drops every matching
+child and preserves the remaining order. Motion filtering compares
+physical indices. Held-entity generations must be kept separately.
+The owners of the live World and the persistent backing vectors
+still supply loans to each call.

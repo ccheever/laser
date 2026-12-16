@@ -1,0 +1,28 @@
+from "types.lsrk" import AtReadFiles
+from "read_files.lsrk" import at_read_files_new, at_read_files_find, at_read_files_ancestor, at_read_files_action, at_read_files_changed
+
+@export_abi
+pub fn test_at_read_files_home() -> bool:
+	facets fuel
+	let last: u32=4294967294
+	let none: u32=4294967295
+	var rows: Arena[AtReadFiles]=arena_new(0)
+	var row=at_read_files_new(snapshot: last, dirs: last, home: last, configs: last)
+	if row.dirs!=last or row.cargo_home_configs!=last or row.ancestor_cargo_home!=none: return false
+	if not rows.push(row) or at_read_files_find(rows:, snapshot: 0)!=none or at_read_files_find(rows:, snapshot: last)!=0: return false
+	if at_read_files_action(row:, parent: last, name: b"config", cargo_parent: true, release: false)!=2: return false
+	if at_read_files_action(row:, parent: last, name: b"config.toml", cargo_parent: false, release: true)!=3: return false
+	if at_read_files_action(row:, parent: 2, name: b"config", cargo_parent: true, release: false)!=1: return false
+	if at_read_files_action(row:, parent: 2, name: b"config", cargo_parent: false, release: false)!=0: return false
+	if at_read_files_action(row:, parent: last, name: b"config.tomlx", cargo_parent: true, release: false)!=0: return false
+	if at_read_files_action(row:, parent: last, name: b"configx", cargo_parent: true, release: false)!=0: return false
+	if at_read_files_action(row:, parent: last, name: b"ignore", cargo_parent: true, release: false)!=0: return false
+	if at_read_files_action(row:, parent: last, name: b"release", cargo_parent: false, release: true)!=1: return false
+	if at_read_files_ancestor(edit row:, home: none, candidate: none): return false
+	if at_read_files_ancestor(edit row:, home: 8, candidate: 2): return false
+	if not at_read_files_ancestor(edit row:, home: 8, candidate: 8) or row.ancestor_cargo_home!=8: return false
+	if at_read_files_action(row:, parent: last, name: b"config.toml", cargo_parent: false, release: false)!=1: return false
+	var empty=at_read_files_new(snapshot: 0, dirs: 1, home: none, configs: 2)
+	if at_read_files_ancestor(edit row: empty, home: 8, candidate: 8): return false
+	if at_read_files_changed(directory: none, file: 3)!=3: return false
+	return at_read_files_changed(directory: last, file: 3)==last

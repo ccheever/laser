@@ -5,7 +5,7 @@ type Predicate=fn(&exact_game_core::Read<'_>)->ConditionValue;
 pub(crate) struct Lines {
     state:[u32;4],
     rows:Vec<u32>,
-    payload:[Vec<([u64;11],Vec<u8>)>;2],
+    payload:[Vec<(scenario_k::ScAuthored,Vec<u8>)>;2],
     checks:Vec<Predicate>,
 }
 impl Lines {
@@ -64,7 +64,7 @@ impl Lines {
                 }
             }
         };
-        let mut row=[0;11];
+        let mut row=[scenario_k::ScAuthored::default()];
         let mut bytes=Vec::new();
         let size=scenario_k::sc_payload(tag,&v,key.as_bytes(),&blob,&mut row,&mut bytes).unwrap();
         assert_ne!(size,u32::MAX);
@@ -79,7 +79,7 @@ impl Lines {
         assert!(scenario_k::sc_line_at(&self.state,&self.rows,at,&mut slot).unwrap());
         let store=&mut self.payload[slot[0] as usize];
         assert_eq!(index as usize,store.len());
-        store.push((row,bytes));
+        store.push((row[0],bytes));
     }
     pub(crate) fn project(&self)->Vec<Line>{
         (0..self.state[0]).map(|at|self.get(at)).collect()
@@ -89,14 +89,15 @@ impl Lines {
         let mut slot=[0;2];
         assert!(scenario_k::sc_line_at(&self.state,&self.rows,at,&mut slot).unwrap());
         let (row,bytes)=&self.payload[slot[0] as usize][slot[1] as usize];
-        let v=&row[1..9];
-        let key=std::str::from_utf8(&bytes[..row[9] as usize]).unwrap().to_owned();
-        let blob=&bytes[row[9] as usize..row[10] as usize];
+        let a=row.args;
+        let v=[a.a,a.b,a.c,a.d,a.e,a.f,a.g,a.h];
+        let key=std::str::from_utf8(&bytes[..row.key_end as usize]).unwrap().to_owned();
+        let blob=&bytes[row.key_end as usize..row.blob_end as usize];
         let player=Player(v[0] as _);
         let f=|n:u64|f32::from_bits(n as u32);
         let range=if v[1]==0{JournalRange::SinceLastStep}else{JournalRange::SinceTicks(v[2])};
         let condition=||Condition::new(key.clone(),self.checks[v[0] as usize]);
-        Line::Step(match row[0]{
+        Line::Step(match row.tag{
             0=>Press{player,action:key},1=>Release{player,action:key},2=>Hold{player,action:key,ticks:v[1]},
             3=>Pointer{player,view:v[1] as u32,phase:[PointerPhase::Down,PointerPhase::Move,PointerPhase::Up,PointerPhase::Cancel][v[2] as usize],point:[f(v[3]),f(v[4])]},
             4=>Message{player,topic:key,payload:blob.to_vec()},

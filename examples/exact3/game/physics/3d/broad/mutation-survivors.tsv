@@ -5,3 +5,12 @@ broad/proxy.lsrk	10	1	2	second presence guard	Both mask arguments are evaluated 
 broad/proxy.lsrk	15	and	or	both presence guards	Both mask arguments are evaluated before the filter is called. Each p3_proxy_mask calls p3_proxy_create with the original presence bound and no observable edit.
 broad/proxy.lsrk	15	1	2	first presence guard	Both mask arguments are evaluated before the filter is called. Each p3_proxy_mask calls p3_proxy_create with the original presence bound and no observable edit.
 broad/proxy.lsrk	15	1	2	second presence guard	Both mask arguments are evaluated before the filter is called. Each p3_proxy_mask calls p3_proxy_create with the original presence bound and no observable edit.
+broad/nodes.lsrk	8	<=	<	node limit	p3_node_load accepts at most twice the number of 25-word slots, at most 343597382 nodes. All three bounds exceed that maximum.
+broad/nodes.lsrk	8	1431655765	1431655764	node limit	p3_node_load accepts at most twice the number of 25-word slots, at most 343597382 nodes. All three bounds exceed that maximum.
+broad/nodes.lsrk	8	1431655765	1431655766	node limit	p3_node_load accepts at most twice the number of 25-word slots, at most 343597382 nodes. All three bounds exceed that maximum.
+broad/query.lsrk	44	>=	>	heap tie	At 4643e13fa4 a swap of equal integers leaves the cells unchanged. The remaining child subtree is already a heap and neither caller uses the returned slot.
+broad/query.lsrk	52	2	1	heap construction	At 4643e13fa4 this adds sifts of the leaf cells. Every added call has no children so it returns without writing.
+broad/query.lsrk	57	>	>=	heap extraction	At 4643e13fa4 the additional iteration swaps cell zero with itself and sifts over zero cells.
+broad/query.lsrk	79	<	<=	membership	Equality returned true immediately before this comparison.
+broad/query.lsrk	104	64	63	callback batch	At 4643e13fa4 the private cursor resumes after the last hit and charges only visited nodes. Changing the positive batch capacity does not affect hit order, cache or visits.
+broad/query.lsrk	116	<	<=	other moved	At equality p3_hit_relist discards the self hit independently of the moved flag. The extra binary search has no writes.

@@ -1,0 +1,12 @@
+pub fn test_ad_publication() -> bool:
+  facets no_gc, fuel
+  var s=AdPublication(reply: 4,error: 9)
+  var b: FixedArray[u8,64]=fixed_new()
+  if ad_publish(edit state: s,op: 2,ok: true,ptr: true,len: true,bytes: 4294967297,edit diagnostic: b.as_mut_slice())!=2: return false
+  if s.reply!=4294967297 or s.error!=0: return false
+  if ad_publish(edit state: s,op: 4,ok: true,ptr: true,len: false,bytes: 44,edit diagnostic: b.as_mut_slice())!=12: return false
+  if s.error!=32 or s.reply!=4294967297 or b[0]!=111: return false
+  if ad_publish(edit state: s,op: 1,ok: false,ptr: false,len: true,bytes: 77,edit diagnostic: b.as_mut_slice())!=0: return false
+  if s.error!=77 or s.reply!=4294967297: return false
+  if ad_publish(edit state: s,op: 5,ok: true,ptr: false,len: false,bytes: 0,edit diagnostic: b.as_mut_slice())!=1: return false
+  return s.error==0 and s.reply==4294967297

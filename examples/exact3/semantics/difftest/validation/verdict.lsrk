@@ -81,75 +81,147 @@ pub fn dt_lower_hex(bytes: Slice[u8], edit dst: Slice[u8]) -> u32:
 		dst[i*2+1]=base_hex_digit(n: as_u32(bytes[i])&15, upper: false)
 	return bytes.len*2
 
-fn dt_lower_end(s: Slice[u8], pos: u32, sep: u8) -> u32:
-	var p=pos
-	while p<s.len and s[p]!=sep: p+=1
-	return p
-
-fn dt_lower_next(s: Slice[u8], p: u32) -> u32:
-	if p<s.len: return p+1
-	return p
-
+// Two passes over arbitrarily split bytes. The first emits the header
+// and records the absolute start of the detail. BOTH looks for ": "
+// anywhere, even in kind or name. STRUCT starts looking in the message.
+// The second pass skips that prefix, then copies, masks or projects.
 fn dt_lower_copy(s: Slice[u8], pos: u32, edit dst: Slice[u8]) -> u32:
 	for i in 0..<s.len: dst[pos+i]=s[i]
 	return pos+s.len
 
-fn dt_lower_mask(s: Slice[u8], pos: u32, edit dst: Slice[u8]) -> u32:
+fn dt_lower_header(s: Slice[u8], last: bool, edit job: Slice[u64], edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	var n: u32=0
+	var field=job[1]
+	var suffix=job[2]!=0
+	var tag=job[3]
+	var seen=job[4]
+	var message=job[5]
+	var detail=job[6]
+	var colon=job[7]!=0
+	for i in 0..<s.len:
+		let c=s[i]
+		if field==0:
+			if c==32:
+				if seen==4 and tag==0x424f5448: tag=1
+				else if seen==6 and tag==0x535452554354: tag=2
+				else: tag=0
+				field=1
+			else if seen<6: tag=(tag<<8)|as_u64(c)
+			dst[n]=c
+			n+=1
+		else if field==1:
+			if c==32: field=2
+			else if c==45: suffix=true
+			else if not suffix:
+				dst[n]=c
+				n+=1
+		else if field==2 and c==32:
+			field=3
+			message=seen+1
+		if colon and c==32 and detail==0: detail=seen+1
+		colon=c==58 and ((field>0 and tag==1) or (field==3 and tag==2))
+		seen+=1
+	if not last:
+		job[1]=field
+		if suffix: job[2]=1
+		job[3]=tag
+		job[4]=seen
+		job[5]=message
+		job[6]=detail
+		job[7]=0
+		if colon: job[7]=1
+		return n
+	if field==0:
+		dst[n]=32
+		n+=1
+		tag=0
+	if message==0: message=seen
+	job[0]=1
+	job[1]=message
+	job[2]=0
+	job[3]=0
+	if tag!=0:
+		if detail==0: job[0]=2
+		else:
+			job[1]=detail
+			if tag==2: job[0]=3
+	return dt_lower_copy(s: b": ", pos: n, edit dst:)
+
+fn dt_lower_ops(s: Slice[u8], last: bool, pos: u32, edit job: Slice[u64], edit dst: Slice[u8]) -> u32:
 	facets no_gc, fuel
 	var n=pos
-	var quoted=false
+	var word=job[2]
+	var comma=job[3]!=0
 	for i in 0..<s.len:
-		if s[i]==96:
+		let c=s[i]
+		if comma:
+			comma=false
+			if c==32:
+				if word==0:
+					dst[n]=32
+					n+=1
+				n=dt_lower_copy(s: b", ", pos: n, edit dst:)
+				word=0
+				continue
+			if word<2:
+				dst[n]=44
+				n+=1
+		if c==44: comma=true
+		else if word<2:
+			if c!=32 or word==0:
+				dst[n]=c
+				n+=1
+			if c==32: word+=1
+	if last:
+		if comma and word<2:
+			dst[n]=44
+			n+=1
+		if word==0:
+			dst[n]=32
+			n+=1
+	job[2]=word
+	job[3]=0
+	if comma: job[3]=1
+	return n
+
+fn dt_lower_detail(s: Slice[u8], last: bool, pos: u32, edit job: Slice[u64], edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if job[1]>as_u64(s.len):
+		job[1]-=as_u64(s.len)
+		return pos
+	let body=s.tail(as_u32(job[1]))
+	job[1]=0
+	if job[0]==2: return dt_lower_copy(s: body, pos:, edit dst:)
+	if job[0]==3: return dt_lower_ops(s: body, last:, pos:, edit job:, edit dst:)
+	var n=pos
+	var quoted=job[2]!=0
+	for i in 0..<body.len:
+		if body[i]==96:
 			quoted=not quoted
 			if quoted: n=dt_lower_copy(s: b"`\xe2\x80\xa6`", pos: n, edit dst:)
 		else if not quoted:
-			dst[n]=s[i]
+			dst[n]=body[i]
 			n+=1
+	job[2]=0
+	if quoted: job[2]=1
 	return n
 
-fn dt_lower_ops(s: Slice[u8], pos: u32, edit dst: Slice[u8]) -> u32:
+// Start with eight zero words. Lend the same stream twice, with last
+// set on each pass's final part. A delimiter may straddle any two loans.
+@export_abi
+pub fn dt_lower_part(s: Slice[u8], last: bool, edit job: Slice[u64], edit dst: Slice[u8]) -> u32:
 	facets no_gc, fuel
-	var n=pos
-	var i: u32=0
-	while i<=s.len:
-		let comma=base_find(s:, needle: b", ", start: i)
-		var end=s.len
-		if comma>=0: end=as_u32(comma)
-		let part=s.tail(i).take(end-i)
-		let side=dt_lower_end(s: part, pos: 0, sep: 32)
-		n=dt_lower_copy(s: part.take(side), pos: n, edit dst:)
-		dst[n]=32
-		n+=1
-		let at=dt_lower_next(s: part, p: side)
-		let until=dt_lower_end(s: part, pos: at, sep: 32)
-		n=dt_lower_copy(s: part.tail(at).take(until-at), pos: n, edit dst:)
-		if end==s.len: break
-		n=dt_lower_copy(s: b", ", pos: n, edit dst:)
-		i=end+2
-	return n
+	requires job.len>=8 and dst.len>=8
+	requires s.len<=(dst.len-8)/5
+	if job[0]==0: return dt_lower_header(s:, last:, edit job:, edit dst:)
+	return dt_lower_detail(s:, last:, pos: 0, edit job:, edit dst:)
 
 @export_abi
 pub fn dt_lower_category(line: Slice[u8], edit dst: Slice[u8]) -> u32:
 	facets no_gc, fuel
 	requires dst.len>=8
 	requires line.len<=(dst.len-8)/5
-	let tag_end=dt_lower_end(s: line, pos: 0, sep: 32)
-	let tag=line.take(tag_end)
-	let rest=line.tail(dt_lower_next(s: line, p: tag_end))
-	let k=dt_lower_end(s: rest, pos: 0, sep: 32)
-	let kind=rest.take(k)
-	let name=dt_lower_end(s: rest, pos: dt_lower_next(s: rest, p: k), sep: 32)
-	let msg=rest.tail(dt_lower_next(s: rest, p: name))
-	var n=dt_lower_copy(s: tag, pos: 0, edit dst:)
-	dst[n]=32
-	n=dt_lower_copy(s: kind.take(dt_lower_end(s: kind, pos: 0, sep: 45)), pos: n+1, edit dst:)
-	n=dt_lower_copy(s: b": ", pos: n, edit dst:)
-	if dt_census_eq(s: tag, word: b"BOTH"):
-		let at=base_find(s: line, needle: b": ", start: 0)
-		if at<0: return dt_lower_copy(s: msg, pos: n, edit dst:)
-		return dt_lower_mask(s: line.tail(as_u32(at)+2), pos: n, edit dst:)
-	if dt_census_eq(s: tag, word: b"STRUCT"):
-		let at=base_find(s: msg, needle: b": ", start: 0)
-		if at<0: return dt_lower_copy(s: msg, pos: n, edit dst:)
-		return dt_lower_ops(s: msg.tail(as_u32(at)+2), pos: n, edit dst:)
-	return dt_lower_mask(s: msg, pos: n, edit dst:)
+	var job: FixedArray[u64,8]=fixed_new()
+	let n=dt_lower_header(s: line, last: true, edit job: job.as_mut_slice(), edit dst:)
+	return dt_lower_detail(s: line, last: true, pos: n, edit job: job.as_mut_slice(), edit dst:)

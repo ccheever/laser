@@ -1,0 +1,13 @@
+rust_path,rust_lines,kind,status,rung,k_paths,notes
+engine/core-engine/src/fuzz_tests.rs,1484,test,replayed,2,../engine/lib.lsrk ../engine/revision.lsrk ../oracle/turns/replay.lsrk oracle/turns.jsonl,1 Rust test through K dispatch with 29329 posts and 34288 revision polls
+engine/core-engine/src/fuzz_tests/actions.rs,315,src,replayed,2,../engine/lib.lsrk ../engine/revision.lsrk ../oracle/turns/replay.lsrk oracle/turns.jsonl,1 Rust test through K dispatch with 28 posts and 123 revision polls
+engine/core-engine/src/fuzz_tests/actions/queues.rs,395,src,replayed,2,../engine/lib.lsrk ../engine/revision.lsrk ../oracle/turns/replay.lsrk oracle/turns.jsonl,5 Rust tests through K dispatch with 265 posts and 90 revision polls
+engine/core-engine/src/fuzz_tests/calls.rs,93,src,replayed,2,../engine/lib.lsrk ../engine/revision.lsrk ../oracle/turns/replay.lsrk oracle/turns.jsonl,1 Rust test through K dispatch with 950 posts and 447 revision polls
+engine/core-engine/src/fuzz_tests/carried.rs,99,src,replayed,2,../engine/lib.lsrk ../engine/revision.lsrk ../oracle/turns/replay.lsrk oracle/turns.jsonl,1 Rust test through K dispatch with 1542 posts and 646 revision polls
+engine/core-engine/src/fuzz_tests/checks.rs,555,src,replayed,2,../engine/lib.lsrk ../engine/revision.lsrk ../oracle/turns/replay.lsrk oracle/turns.jsonl,13 Rust tests through K dispatch with 11409 posts and 7099 revision polls
+engine/core-engine/src/fuzz_tests/defects.rs,46,src,replayed,2,../engine/lib.lsrk ../engine/revision.lsrk ../oracle/turns/replay.lsrk oracle/turns.jsonl,Rust helper. Defect seeds used by checks including the blocked revision walk
+engine/core-engine/src/fuzz_tests/image.rs,60,src,replayed,2,../engine/lib.lsrk ../engine/revision.lsrk ../oracle/turns/replay.lsrk oracle/turns.jsonl,Rust helper. Refusal snapshots in the generated and seeded campaigns
+engine/core-engine/src/fuzz_tests/notes.rs,1039,src,replayed,2,../engine/lib.lsrk ../engine/revision.lsrk ../oracle/turns/replay.lsrk oracle/turns.jsonl,6 Rust tests through K dispatch with 3165 posts and 701 revision polls
+engine/core-engine/src/fuzz_tests/routes.rs,251,src,replayed,2,../engine/lib.lsrk ../engine/revision.lsrk ../oracle/turns/replay.lsrk oracle/turns.jsonl,Rust helper. Routed campaign and stale route and inert back checks
+engine/core-engine/src/fuzz_tests/styled.rs,46,src,replayed,2,../engine/lib.lsrk ../engine/revision.lsrk ../oracle/turns/replay.lsrk oracle/turns.jsonl,Rust helper. Styled campaign and frozen style comparisons
+engine/core-engine/tests/support/action_queue.rs,91,test,replayed,2,../engine/lib.lsrk ../engine/revision.lsrk ../oracle/turns/replay.lsrk oracle/turns.jsonl,Rust helper. Queue and parallel source fixtures used by actions and all five queue cases

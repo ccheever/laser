@@ -1,0 +1,79 @@
+// read_block uses input-relative offsets, with data ending at the last
+// block byte. Failure leaves only the name loan available for diagnostics.
+fn plan_collection_read_block(data: Slice[u8], offset: u32, digest: u64, extended, projected: bool, edit d: PlanDeclaration, edit sites: Arena[PlanWriteSite], edit texts: Arena[PlanText], edit parts: Arena[PlanServedPart]) -> PlanCollectionError:
+	facets no_gc, fuel
+	var r=plan_sticky_new(plan_reader_new())
+	r.pos=offset
+	let count=plan_reader_u8(edit r:, data:)
+	if plan_sticky_failed(r): return plan_collection_format(r.error)
+	if count==0: return plan_collection_format(plan_error(tag: PLAN_BAD_COUNT, x: 0, y: 0))
+	let name=plan_env_take(edit r:, data:)
+	if plan_sticky_failed(r): return plan_collection_format(r.error)
+	if (not projected and digest==PLAN_COLLECTION_PROJECTED_DIGEST) or (not extended and digest==PLAN_COLLECTION_EXTENDED_DIGEST):
+		return plan_collection_result(tag: 3, name:, reason: 0, error: r.error)
+	if count!=1: return plan_collection_status(name:, reason: PLAN_REFUSE_COUNT)
+	var item=plan_env_read_declaration(edit r:, data:, name:, served: PLAN_NONE, edit sites:, edit texts:)
+	if plan_sticky_failed(r): return plan_collection_result(tag: 2, name:, reason: PLAN_REFUSE_DECLARATION, error: r.error)
+	item.sites=PlanWriteSites(rows: item.sites.rows, work: PLAN_NONE)
+	let extra=extended and digest==PLAN_COLLECTION_EXTENDED_DIGEST
+	if extra or digest==PLAN_COLLECTION_SERVED_DIGEST:
+		let part=plan_env_read_served(edit r:, data:, edit texts:, extended: extra)
+		if plan_sticky_failed(r): return plan_collection_result(tag: 2, name:, reason: PLAN_REFUSE_DECLARATION, error: r.error)
+		item.served=parts.len
+		if not parts.push(part): return plan_collection_format(plan_error(tag: PLAN_CAPACITY, x: 1, y: 0))
+		if extra!=plan_collection_extended(d: item, parts:, data:): return plan_collection_status(name:, reason: PLAN_REFUSE_AUTHORITY)
+	let rest=plan_reader_remaining(r:, data:)
+	if rest!=0:
+		let error=plan_error(tag: PLAN_TRAILING_BYTES, x: as_u64(rest), y: 0)
+		return plan_collection_result(tag: 2, name:, reason: PLAN_REFUSE_DECLARATION, error:)
+	let reason=plan_collection_validate_declaration(d: item, parts:, texts:, data:, projected:)
+	if reason!=0: return plan_collection_status(name:, reason:)
+	if digest==PLAN_COLLECTION_DIGEST or digest==PLAN_COLLECTION_PROJECTED_DIGEST:
+		if (digest==PLAN_COLLECTION_DIGEST)!=plan_declaration_default_order(d: item, data:): return plan_collection_status(name:, reason: PLAN_REFUSE_ORDER)
+	d=item
+	return plan_collection_status(name:, reason: 0)
+
+fn plan_collection_read_frame(data: Slice[u8], admission: u32, extended, projected: bool, edit d: PlanDeclaration, edit body: PlanBytes, edit sites: Arena[PlanWriteSite], edit texts: Arena[PlanText], edit parts: Arena[PlanServedPart]) -> PlanCollectionError:
+	facets no_gc, fuel
+	var r=plan_sticky_new(plan_reader_new())
+	let magic=plan_reader_bytes(edit r:, data:, n: 4)
+	if plan_sticky_failed(r): return plan_collection_format(r.error)
+	if base_compare(a: data.take(magic.len), b: b"EXCL")!=0: return plan_collection_format(plan_error(tag: PLAN_BAD_MAGIC, x: 0, y: 0))
+	let digest=plan_reader_u64(edit r:, data:)
+	if plan_sticky_failed(r): return plan_collection_format(r.error)
+	if digest!=PLAN_COLLECTION_DIGEST and digest!=PLAN_COLLECTION_PROJECTED_DIGEST and digest!=PLAN_COLLECTION_SERVED_DIGEST and digest!=PLAN_COLLECTION_EXTENDED_DIGEST:
+		return plan_collection_format(plan_error(tag: PLAN_FORMAT_DIGEST_MISMATCH, x: PLAN_COLLECTION_DIGEST, y: digest))
+	let n=plan_reader_u32(edit r:, data:)
+	let part=plan_reader_bytes(edit r:, data:, n: as_u64(n))
+	if plan_sticky_failed(r): return plan_collection_format(r.error)
+	let e=plan_collection_read_block(data: data.take(r.pos), offset: part.offset, digest:, extended:, projected:, edit d:, edit sites:, edit texts:, edit parts:)
+	if e.tag!=0: return e
+	if admission==1: return plan_collection_status(name: d.name, reason: PLAN_REFUSE_NO_PORT)
+	if admission==2: return plan_collection_status(name: d.name, reason: PLAN_REFUSE_REPLACE_WHOLE)
+	let size=plan_reader_u32(edit r:, data:)
+	let whole=plan_reader_bytes(edit r:, data:, n: as_u64(size))
+	if plan_sticky_failed(r): return plan_collection_format(r.error)
+	let rest=plan_reader_remaining(r:, data:)
+	if rest!=0: return plan_collection_format(plan_error(tag: PLAN_TRAILING_BYTES, x: as_u64(rest), y: 0))
+	body=whole
+	return e
+
+// Only publish the declaration and body together. The retained name
+// for a refusal points to the immutable envelope, never to staging.
+fn plan_collection_frame(data: Slice[u8], admission: u32, extended, projected: bool, edit d: PlanDeclaration, edit body: PlanBytes, edit sites: Arena[PlanWriteSite], edit texts: Arena[PlanText], edit parts: Arena[PlanServedPart]) -> PlanCollectionError:
+	facets no_gc, fuel
+	let mark=sites.len
+	let count=texts.len
+	let first=parts.len
+	var item=plan_collection_empty()
+	let e=plan_collection_read_frame(data:, admission:, extended:, projected:, edit d: item, edit body:, edit sites:, edit texts:, edit parts:)
+	if e.tag==0:
+		d=item
+	else:
+		while sites.len>mark:
+			sites.pop()
+		while texts.len>count:
+			texts.pop()
+		while parts.len>first:
+			parts.pop()
+	return e

@@ -610,3 +610,131 @@ per arm. Rust repeat measured +0.19% (−9.72% to +7.77%). The
 (−43.71% to −11.48%) and [peaked](oracle/paths-scopes-rss.txt)
 at 2,670,592 bytes for both arms combined. These are observed ranges
 on a shared host. Neither test times integrated lowering.
+
+## Independent audit follow-up on 3214567e
+
+[observed] The review of 03cc742837 found no differing warning
+answers. Its exhaustive opaque RGB comparison belongs to the reviewer.
+I reproduced the seven seeded faults against the earlier request set
+with the three-arm runner. The old requests missed m2, m3, m5 and m6.
+They also missed five more coefficient changes. The new set retained
+all 3,884 calls and added 60 distinct calls. All twelve faults now fail.
+[The response](AUDIT-RESPONSE.md) maps each to a check and records
+the remaining bridge limits.
+
+[observed] The group now uses the refreshed kernel/schema common
+module, including sc_fits and test_sc_capacity. Standalone checks hash
+the group copy and compare both upstream copies in a full checkout.
+The aggregate stages only lower, num and the base snapshots. Its join
+uses the lead's existing shared definition. The shared version still
+spells the capacity predicate inline. Base snapshot 007 matches all
+17 files. The group has no entry in STALE-BASE.tsv.
+
+[observed] Span equality moved to K. The live bridge supplies source,
+line, start and end coordinates without a sorted map. Open addressing
+uses the first matching row and compares all four words on collision.
+The SVG walk folds child information into the parent at exit and
+processes references in postorder. A duplicate target can lose
+eligibility through a conditional copy, different site or missing
+foreign content. It cannot regain eligibility. A dynamic ID still
+cancels the job. The state and sound walks use the same pending
+child stack. The text-style map looks up a separate borrowed query.
+
+[observed] The sample of 51 changes covers all 16 group implementation
+files. Of these, 46 changes were freshly seeded for affected files
+on 3214567e. The count_syntax sample retains that same pin and four
+other unchanged samples retain 335a4d45. Each [row](oracle/km-sample.tsv)
+names its compiler. The style insertion sample initially missed a
+removed shift because the displaced row's offset and slot were both
+zero. Unused rows now start at the absent sentinel. A changed count
+walk also accepted a named event by treating its child as an anonymous
+literal. An explicit assertion now requires a provider request.
+Both repeated samples refused those changes. There were 50 refusals
+and one [equivalent change](mutation-survivors.tsv).
+
+### Wide states and SVG
+
+[observed] The [wide probe](oracle/wide.rs) calls the unmodified Rust
+visitors with their native nodes. The K arm includes projection, K
+scratch, export through the ABI and reconstruction of LowerError.
+The prepared state entry borrows already encoded bytes and an empty
+destination. Seven pairs alternate execution order and repeat Rust.
+The probe checks the expected count and each ID, span and message
+outside timing. The SVG workload gives each target one reverse-order
+use and includes a foreignObject at every 128th target. Its largest
+case produced 16 warnings. States produced none.
+
+| State siblings | Previous prepared K, ms | Final prepared K, ms | Final K with adapter, ms | Rust, ms |
+|---:|---:|---:|---:|---:|
+| 5,000 | 8.497 | 0.093 | 0.201 | 0.034 |
+| 10,000 | 88.891 | 0.187 | 0.374 | 0.127 |
+| 20,000 | 508.482 | 0.371 | 0.790 | 0.457 |
+| 40,000 | 1,555.933 | 0.746 | 1.571 | 0.902 |
+
+These are independent medians from the [earlier build](oracle/wide-before.txt)
+at 7d907edca7 and [final build](oracle/wide-final.txt). The
+[intermediate comparison](oracle/wide-after.txt) used the same
+harness before the count change. At 40,000 siblings the final median
+paired K/Rust ratio was 1.891 (1.709–4.100). The Rust repeat ratio
+was 0.933 (0.739–1.977). At 2,000 target and use pairs the median
+adapter time fell from 42.618 to 1.079 ms. Final Rust time was
+0.321 ms. The paired ratio was 3.365 (3.284–3.458) with a Rust
+repeat of 1.006 (0.974–1.023). Final [peak process RSS](oracle/wide-final-rss.txt)
+including prepared nodes was 27,787,264 bytes for Rust and 30,326,784
+for K. Earlier peaks are [here](oracle/wide-before-rss.txt) and
+[here](oracle/wide-after-rss.txt).
+
+[inferred] Processing each sibling once removes the repeated prefix
+scan. The SVG maps have expected linear cost for these IDs. Colliding
+hashes can still increase probing. Sorted style insertion still moves
+rows. The runs were on a shared machine at different times, and the
+large repeat spread prevents attributing a precise speedup to one
+edit. The bridge remains slower on both largest workloads.
+
+### Remaining count work
+
+[observed] I rechecked contract/types after the audit commit.
+Neither ct_types_component_scope nor ct_infer has a K definition
+in that tree. SEAMS.tsv still marks component lookup and inference
+open. The Rust type visitor assigns Number, String and Bool directly
+to those literal operands. Its subsequent bounds check tests nested
+options and type depth. A primitive has neither nested options nor
+excess depth. K now handles those three direct hole cases locally.
+The new walk test supplies no provider answers, checks the numeric
+and nonnumeric flags, and requires a request on compound, typed,
+named and truncated projections. Identifiers can still be refused
+through private Shapes data. The [remaining interface](NOTES.md#for-the-lead)
+keeps all 481 lines partial.
+
+[observed] In the [updated count comparison](oracle/count-review.txt)
+the unmodified Rust visitor and the complete K adapter each processed
+16,384 prepared jobs and returned 11,160 diagnostics per arm. Across
+11 pairs the K path took a median 6.09 times as long as Rust
+(3.09–14.80 times). Rust repeat varied from −70.77% to +261.12%
+with a median of −8.04%. [Peak process RSS](oracle/count-review-rss.txt)
+including prepared jobs was 62,144,512 bytes for Rust and 62,717,952
+for K. This sample gives no evidence of a speedup from the direct
+literal handling. The count path still repeats checked prefix
+construction on provider misses. Keep Rust in production.
+
+[observed] The [prepared sound comparison](oracle/paths-review.txt)
+ran 344,000 calls and found 106,000 matches per arm in each of 11
+pairs. K's median time change was −39.73% (−42.04% to −39.02%).
+Rust repeat changed +0.01% (−6.46% to +6.69%). On the
+[second run](oracle/paths-review-repeat.txt), K changed −36.97%
+(−53.48% to +4.41%) and Rust repeat changed +0.94% (−29.76% to
++31.35%). [Peak process RSS](oracle/paths-review-rss.txt) for the
+combined repeat was 2,686,976 bytes. The matcher operates on prepared
+patterns. These timings do not establish integrated lowering parity.
+
+[observed] The final Rust-backed run recorded 7,156 calls including
+the original helpers, 390 three-arm groups, 387 Wasm tests, 3,944
+native visitor replies, 2,808 approved Lean sites and 1,918 residual.
+The 205 lower and 177 origin tests made 10,343 K calls. Three
+additional tests made 72 calls. Together the runs exercised 31
+entries. The final named-request test was included in the full suite
+and in the parent stage. I also checked the publication helper in
+that stage against the fresh full report after verifying source,
+compiler, checker, ledger and corpus hashes. The archived checkout
+used an empty compiler cache. Archive and parent stage checks both
+ran without RUST_TREE.

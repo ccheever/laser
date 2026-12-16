@@ -78,21 +78,28 @@ fn ce_routes_push(children: Slice[u32], first, count, size: u32, edit stack: Sli
 pub fn ce_routes_lookup(rows, children, roots: Slice[u32], edit stack: Slice[u32], edit commands: Slice[u64], edit found: Slice[u32]) -> bool:
 	facets fuel
 	if rows.len%8!=0 or found.len<commands.len: return false
-	var size=ce_routes_push(children: roots, first: 0, count: roots.len, size: 0, edit stack:)
-	var left=rows.len/8
 	for i in 0..<commands.len: found[i]=0
-	while size!=0:
-		if size>stack.len or left==0: return false
-		size-=1
-		let pos=stack[size]
-		if pos==0 or pos>rows.len/8: continue
-		left-=1
-		let at=(pos-1)*8
-		let id=rows[at+3]
-		if id!=0 and (rows[at+6]&64)!=0:
-			for i in 0..<commands.len:
-				if as_u32(commands[i])==id: found[i]=pos
-		size=ce_routes_push(children:, first: rows[at], count: rows[at+1], size:, edit stack:)
+	// Roots may overlap or be absent. Each valid root can visit the
+	// entire tree. Bound cycles per walk and reuse the same stack.
+	for root in 0..<roots.len:
+		if roots[root]==0 or roots[root]>rows.len/8: continue
+		if stack.len==0: return false
+		stack[0]=roots[root]
+		var size: u32=1
+		var left=rows.len/8
+		while size!=0:
+			if size>stack.len: return false
+			size-=1
+			let pos=stack[size]
+			if pos==0 or pos>rows.len/8: continue
+			if left==0: return false
+			left-=1
+			let at=(pos-1)*8
+			let id=rows[at+3]
+			if id!=0 and (rows[at+6]&64)!=0:
+				for i in 0..<commands.len:
+					if as_u32(commands[i])==id: found[i]=pos
+			size=ce_routes_push(children:,first:rows[at],count:rows[at+1],size:,edit stack:)
 	for i in 0..<commands.len:
 		let pos=found[i]
 		if pos!=0: commands[i]=(commands[i]&0xffffffff00000000)|as_u64(rows[(pos-1)*8+7])

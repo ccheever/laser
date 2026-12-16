@@ -21,3 +21,31 @@ resolved components (app, file). Supply its result, 0 or 2, as the
 containment flags in the resolve completion. Rust still supplies the
 components, provenance key and I/O. Malformed module signature messages
 can differ from serde_json. See AUDIT-RESPONSE.md and repro/README.md.
+
+### Seams, 2026-12-16 (STEER v2)
+
+Adopted json-value and publication-files for drawing.rs (commit
+de6e57aa3f). The adapter now hands K `serde_json::to_vec` of the
+manifest Value and the flat lists of shared/adapter/file_map.rs. K reads
+the manifest keys and rows (manifest.lsrk, base_pull) and inserts into
+`inputs` and `assets` through shared/file_map.lsrk (publish.lsrk,
+imported, not copied). No row becomes complete. Requests:
+
+- plan-view: plan_view.lsrk has no surfaces table. drawing.rs reads
+  `node.surface` and, per surface, `name` (a string id) and `args` (an
+  expression list). It also reads the surface argument expressions
+  (`codes` emits them as Code). Please add a surface word to the nodes
+  table, a surfaces table (name string, argument start and count) and
+  the argument code pool. `on_route` also calls regions::selection and
+  regions::included, which belong to the regions group, and
+  `any_surface` and `can_share_data` read the worlds, motion, media and
+  modules facts (census-maps).
+- json-value for drawing_layout.rs: the Rust uses serde only for the
+  Layout signature (`from_slice` and `to_string`), and that work is
+  already in K (signature.lsrk reads with base_pull and writes the
+  descriptor). Nothing more is needed from the seam. The row stays
+  partial on contract-session (Contract compiler, SourceMap).
+- drawing.rs also waits on host-io (resolve and read; the K file job
+  already requests them), on provenance::key (the provenance group's)
+  and on wasm-parse (the adapter runs wasmparser's validate_all before
+  K's module reader). drawing_module.rs waits on wasm-parse only.

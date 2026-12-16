@@ -43,14 +43,14 @@ fn transfer(
             6 => {
                 let r = actual.as_ref().unwrap();
                 manifest = render(|dst| k::mac_pack_record(
-                    r.builder.as_bytes(), r.recipe.as_bytes(), r.archive.as_bytes(), dst,
+                    r[0].as_bytes(), r[1].as_bytes(), r[2].as_bytes(), dst,
                 )).into_bytes();
                 Ok(())
             }
             7 => {
                 let r = actual.as_ref().unwrap();
-                k::mac_pack_matches(&slots, &data, r.builder.as_bytes(), r.recipe.as_bytes(),
-                    r.archive.as_bytes()).unwrap().then_some(()).ok_or_else(String::new)
+                k::mac_pack_matches(&slots, &data, r[0].as_bytes(), r[1].as_bytes(),
+                    r[2].as_bytes()).unwrap().then_some(()).ok_or_else(String::new)
             }
             8 => fs::write(&path, &manifest).map_err(|e| e.to_string()),
             9 => return Ok(copy),

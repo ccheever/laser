@@ -1,0 +1,89 @@
+// Feed the enumeration, stat and visitor completions back into mode 4.
+// The CLI alone never invokes the caller's callback.
+pub fn test_fs_visit_callback() -> bool:
+	facets no_gc, fuel
+	var buf: FixedArray[u8, 4096]=fixed_new()
+	let b=buf.as_mut_slice()
+	var rows: FixedArray[u64, 42]=fixed_new()
+	rows[0]=24
+	rows[12]=1
+	rows[32]=32768
+	let read=fs_probe(op: 14, arg: 0, name: b"app/", log: rows.as_slice().take(12), edit b:)
+	if read.op!=12: return false
+	b[read.a]=97
+	let call=fs_probe(op: 14, arg: 0, name: b"app/", log: rows.as_slice().take(36), edit b:)
+	if call.op!=19 or call.fd!=11 or not fs_eq(b:, p: call.a, s: b"app/a") or not fs_eq(b:, p: call.b, s: b"a"): return false
+	let ok=fs_probe(op: 14, arg: 0, name: b"app/", log: rows.as_slice(), edit b:)
+	if ok.op!=0 or ok.err!=0 or ok.pos!=42: return false
+	rows[37]=9000
+	let stop=fs_probe(op: 14, arg: 0, name: b"app/", log: rows.as_slice(), edit b:)
+	return stop.op==0 and stop.err==9000 and stop.pos==42
+
+pub fn test_fs_visit_finder() -> bool:
+	facets no_gc, fuel
+	var buf: FixedArray[u8, 4096]=fixed_new()
+	let b=buf.as_mut_slice()
+	var rows: FixedArray[u64, 36]=fixed_new()
+	rows[0]=24
+	let leaf=b".DS_Store"
+	rows[12]=as_u64(leaf.len)
+	let read=fs_probe(op: 14, arg: 0, name: b"app/", log: rows.as_slice().take(12), edit b:)
+	if read.op!=12: return false
+	for i in 0..<leaf.len: b[read.a+i]=leaf[i]
+	rows[32]=32768
+	let skip=fs_probe(op: 14, arg: 0, name: b"app/", log: rows.as_slice(), edit b:)
+	if skip.op!=0 or skip.err!=0 or skip.pos!=36: return false
+	rows[32]=4096
+	let fifo=fs_probe(op: 14, arg: 0, name: b"app/", log: rows.as_slice(), edit b:)
+	if fifo.op!=0 or fifo.err!=10027 or fifo.pos!=36: return false
+	if not fs_eq(b:, p: fifo.detail, s: b"static app files must be regular files or directories"): return false
+	rows[32]=16384
+	let child=fs_probe(op: 14, arg: 0, name: b"app/", log: rows.as_slice(), edit b:)
+	return child.op==2 and child.fd==11 and child.pos==36
+
+pub fn test_fs_stat_flags() -> bool:
+	facets no_gc, fuel
+	var buf: FixedArray[u8, 1024]=fixed_new()
+	let b=buf.as_mut_slice()
+	var rows: FixedArray[u64, 6]=fixed_new()
+	for i in 0..<2:
+		var s=FsSession(walk: fs_idle(), held: fs_unheld(), base: 0, again: false)
+		let q=fs_api(edit session: s, op: 7, fd: 11, arg: 0, limit: 0, name: b"link", aux: b"", data: b"", token: b"", log: rows.as_slice().take(0), edit b:, pid: 7, mac: i==1)
+		if q.op!=4 or q.err!=FS_MORE or q.fd!=11 or not b.eq_at(q.a,b"link\x00"): return false
+		if i==0 and q.b!=256: return false
+		if i==1 and q.b!=32: return false
+		rows[2]=40960
+		let link=fs_api(edit session: s, op: 7, fd: 11, arg: 0, limit: 0, name: b"link", aux: b"", data: b"", token: b"", log: rows.as_slice(), edit b:, pid: 7, mac: i==1)
+		if link.op!=0 or link.err!=10006: return false
+		rows[2]=32768
+		let regular=fs_api(edit session: s, op: 7, fd: 11, arg: 0, limit: 0, name: b"link", aux: b"", data: b"", token: b"", log: rows.as_slice(), edit b:, pid: 7, mac: i==1)
+		if regular.err!=0 or regular.detail!=2: return false
+	return true
+
+pub fn test_fs_inventory_words() -> bool:
+	facets no_gc, fuel
+	// Resume at EOF with a synthetic byte count. The live sparse file
+	// covers the complete SHA state. Here we check the stored count.
+	var buf: FixedArray[u8, 66000]=fixed_new()
+	let b=buf.as_mut_slice()
+	var rows: FixedArray[u64, 24]=fixed_new()
+	rows[0]=19
+	rows[8]=32768
+	for i in 0..<6:
+		var n: u64=2147483647+as_u64(i)
+		if i>=3: n=4294967292+as_u64(i)
+		var io=fs_init(1)
+		let leaf=fs_text(edit io:, edit b:, s: b"a")
+		var w=fs_idle()
+		w.hashed=n
+		w.hash_pos=12
+		io.walk=w
+		if not fs_capture(edit io:, log: rows.as_slice(), edit b:, edit w:, mode: 2, dir: 11, leaf:, path: leaf): return false
+		if io.err!=0 or io.pos!=24 or w.first==0 or w.first!=w.last: return false
+		if b.read_u64_le(w.first+12)!=n or w.hashed!=0 or w.hash_pos!=0: return false
+	return true
+
+pub fn test_fs_page_equal() -> bool:
+	if fs_page(left: 55, size: 54)!=1 or fs_page(left: 55, size: 55)!=0 or fs_page(left: 55, size: 56)!=0: return false
+	if fs_page(left: 0, size: 0)!=0 or fs_page(left: 0, size: 1)!=0: return false
+	return fs_page(left: FS_MAX, size: FS_MAX)==0 and fs_page(left: FS_MAX, size: FS_MAX-1)==1

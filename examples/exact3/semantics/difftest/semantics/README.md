@@ -24,5 +24,5 @@ mutation walks, compilation, Lean emission and process execution, cache
 I/O and reporting. The parent inventory lists the public interfaces.
 
 Scaffolding totals 69 Rust adapter lines, 89 Rust probe lines, 63 K
-replay lines, 94 Python lines and 12 shell lines, with 197 lines
+replay lines, 108 Python lines and 12 shell lines, with 368 lines
 in the shared Python runner, reply controls and Cargo discovery.

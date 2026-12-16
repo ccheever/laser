@@ -1,0 +1,36 @@
+// The pending request lives on the caller's stack through the callback.
+// The complete validated string is lent even when id_len ends mid-scalar.
+fn apple_snapshot_begin(edit pending: AppleRequest, session, generation, ticket: u64, words: Slice[u32], text: Slice[u8], budget: u32, edit emitted: AppleReorderRow, edit payload: Slice[u8]) -> bool:
+	facets fuel
+	if words.len!=9 or text.len>payload.len or not scene_utf8(text): return false
+	let row=AppleReorderRow(node: words[0], role: words[1], parent_list: words[2], row_node: words[3], flags: words[4], index: words[5], id_len: words[6], row_y: words[7], row_height: words[8])
+	var batch: Arena[AppleVisited]=arena_new(0)
+	var bytes: Arena[u8]=arena_new(budget)
+	if not apple_shared_reorder_collect(edit rows: batch, edit data: bytes, row:, text:): return false
+	let item=batch.at(apple_shared_reorder_find(rows: batch, node: row.node, role: row.role))
+	let split=apple_shared_reorder_id(item:, data: bytes)
+	let request=AppleRequest(operation: apple_shared_hook_reorder_visit(), session:, generation:, ticket:, handle: as_u64(item.row.node), start: item.text.start, len: item.text.len, flags: split.len)
+	let issued=apple_shared_hook_begin(edit pending:, request:, capacity: text.len)
+	if issued:
+		emitted=item.row
+		for i in 0..<item.text.len: payload[i]=bytes.at(item.text.start+i)
+	let _=apple_shared_reorder_clear(edit rows: batch, edit data: bytes)
+	return issued
+
+@export_abi
+pub fn apple_snapshot_finish(edit pending: AppleRequest, reply: AppleCompletion) -> bool:
+	if not apple_shared_hook_finish(edit pending:, reply:): return false
+	return reply.status==0
+
+@export_abi
+pub fn apple_snapshot_visit_reorders(edit pending: AppleRequest, session, generation, ticket: u64, words: Slice[u32], text: Slice[u8], edit emitted: AppleReorderRow, edit payload: Slice[u8]) -> bool:
+	facets fuel
+	return apple_snapshot_begin(edit pending:, session:, generation:, ticket:, words:, text:, budget: 0, edit emitted:, edit payload:)
+
+// A successful issue stores the one-based ticket. Completion clears
+// operation and keeps that ticket. -1 ends the visit, 0 rejects misuse.
+@export_abi
+pub fn apple_snapshot_next(pending: AppleRequest, count: u32) -> i64:
+	if pending.operation!=0 or pending.ticket>as_u64(count): return 0
+	if pending.ticket==as_u64(count): return -1
+	return as_i64(pending.ticket)+1

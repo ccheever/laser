@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+declarations.lsrk	17	1	<	<=	refused	1	for probe in 0..<slots.len:
+declarations.lsrk	20	1	entry==0 or rows.at(entry-1).key==key	true	refused	4	if entry==0 or rows.at(entry-1).key==key: return pos
+declarations.lsrk	20	1	==	!=	refused	6	if entry==0 or rows.at(entry-1).key==key: return pos
+declarations.lsrk	20	1	or	and	refused	3	if entry==0 or rows.at(entry-1).key==key: return pos
+declarations.lsrk	20	1	entry==0 or rows.at(entry-1).key==key	false	refused	4	if entry==0 or rows.at(entry-1).key==key: return pos
+declarations.lsrk	22	1	==	!=	refused	3	if pos==slots.len: pos=0
+declarations.lsrk	22	1	pos==slots.len	true	refused	3	if pos==slots.len: pos=0
+declarations.lsrk	26	1	>	>=	refused	5	if count>2147483647: return 0
+declarations.lsrk	26	1	count>2147483647	false	refused	3	if count>2147483647: return 0
+declarations.lsrk	41	1	false	true	refused	3	state.indexed=false
+declarations.lsrk	46	1	<	<=	refused	4	if at<84:
+declarations.lsrk	46	1	at<84	true	refused	3	if at<84:
+declarations.lsrk	46	1	at<84	false	refused	3	if at<84:
+declarations.lsrk	50	1	==	!=	refused	3	if rows.at(j).key==item.key:
+declarations.lsrk	54	1	not	(removed)	refused	3	if not state.indexed:
+declarations.lsrk	55	1	not	(removed)	refused	3	if not gc_frames_index_init(edit slots:, count: input.len): return false
+declarations.lsrk	55	1	not gc_frames_index_init(edit slots:, count: input.len)	false	refused	5	if not gc_frames_index_init(edit slots:, count: input.len): return false
+declarations.lsrk	55	1	not gc_frames_index_init(edit slots:, count: input.len)	true	refused	5	if not gc_frames_index_init(edit slots:, count: input.len): return false
+declarations.lsrk	56	1	<	<=	refused	1	for j in 0..<state.used:
+declarations.lsrk	58	1	==	!=	refused	4	if bucket==slots.len: return false
+declarations.lsrk	62	1	bucket==slots.len	true	refused	4	if bucket==slots.len: return false
+declarations.lsrk	62	1	==	!=	refused	3	if bucket==slots.len: return false
+declarations.lsrk	62	1	bucket==slots.len	false	SURVIVED	5	if bucket==slots.len: return false
+declarations.lsrk	64	1	entry==0	false	refused	4	if entry==0:
+declarations.lsrk	64	1	entry==0	true	refused	3	if entry==0:
+declarations.lsrk	68	1	keep_first and at<state.used	true	refused	3	if keep_first and at<state.used: continue
+declarations.lsrk	70	1	not rows.push(item)	false	refused	2	if not rows.push(item): return false
+declarations.lsrk	70	1	false	true	refused	3	if not rows.push(item): return false
+declarations.lsrk	73	1	at==state.used	true	refused	4	if at==state.used: state.used+=1
+declarations.lsrk	74	1	true	false	refused	3	return true
+declarations.lsrk	80	1	<=	<	refused	4	requires state.active<=1
+declarations.lsrk	81	1	<=	<	refused	3	requires used<=rows.len
+declarations.lsrk	82	1	state.held>bank.len/3	false	SURVIVED	6	if state.held>bank.len/3: return false
+declarations.lsrk	82	1	state.held>bank.len/3	true	refused	3	if state.held>bank.len/3: return false
+declarations.lsrk	82	1	false	true	SURVIVED	4	if state.held>bank.len/3: return false
+declarations.lsrk	84	1	not gs_banks_reserve(edit cells: bank, count: used, limit:)	true	refused	1	if not gs_banks_reserve(edit cells: bank, count: used, limit:): return false
+declarations.lsrk	86	1	<	<=	refused	1	for i in 0..<state.held:
+declarations.lsrk	89	1	not ops.push(old)	true	refused	4	if not ops.push(old): return false
+declarations.lsrk	94	1	false	true	SURVIVED	4	if not ops.push(GsMapEdit(key:, value:, remove: 0)): return false
+declarations.lsrk	94	1	not	(removed)	refused	3	if not ops.push(GsMapEdit(key:, value:, remove: 0)): return false

@@ -1,0 +1,59 @@
+fn cp_native_ci(s, key: Slice[u8]) -> bool:
+	return base_ascii_eq(a:s,b:key)
+
+fn cp_native_eq(s, key: Slice[u8]) -> bool:
+	return s.len==key.len and s.eq_at(0,key)
+
+fn cp_native_shortcut(s: Slice[u8]) -> bool:
+	facets fuel
+	for i in 0..<s.len:
+		if s[i]!=43: continue
+		let m=s.take(i)
+		let k=s.tail(i+1)
+		if not cp_native_ci(s:k,key:b"comma") and not cp_native_eq(s:k,key:b","): return false
+		return cp_native_ci(s:m,key:b"cmd") or cp_native_ci(s:m,key:b"meta") or cp_native_ci(s:m,key:b"command")
+	return false
+
+@export_abi
+pub fn cp_native_tables_appkit_settings_shortcut(s: Slice[u8]) -> bool:
+	facets fuel
+	var start: u32=0
+	var at: u32=0
+	var found=false
+	while at<s.len:
+		let next=base_scalar(s:,at:)
+		if as_u32(next)==0xffffffff: return false
+		if base_whitespace(as_u32(next)):
+			if cp_native_shortcut(s.tail(start).take(at-start)): found=true
+			start=as_u32(next>>32)
+		at=as_u32(next>>32)
+	return found or cp_native_shortcut(s.tail(start))
+
+@export_abi
+pub fn cp_native_tables_appkit_window_name(s: Slice[u8]) -> bool:
+	facets fuel
+	if s.len==0 or s[0]==95 or base_validate(s)!=as_u64(s.len): return false
+	if s.len<=7 or not s.eq_at(0,b"window-"): return true
+	for i in 7..<s.len:
+		if s[i]<48 or s[i]>57: return true
+	return false
+
+@export_abi
+pub fn cp_native_tables_is_alertdialog_role(s: Slice[u8]) -> bool:
+	return cp_native_eq(s:,key:b"alertdialog")
+
+@export_abi
+pub fn cp_native_tables_is_popover_command(s: Slice[u8]) -> bool:
+	return s.len>=8 and base_validate(s)==as_u64(s.len) and cp_native_ci(s:s.tail(s.len-8),key:b"-popover")
+
+@export_abi
+pub fn cp_native_tables_is_popover_hide_action(s: Slice[u8]) -> bool:
+	return cp_native_ci(s:,key:b"hide")
+
+@export_abi
+pub fn cp_native_tables_uikit_refuses_popover_root(popover, alert: bool) -> bool:
+	return popover and not alert
+
+@export_abi
+pub fn cp_native_tables_uikit_admits_popover_close(commandfor, hide, target: bool) -> bool:
+	return not commandfor and hide and target

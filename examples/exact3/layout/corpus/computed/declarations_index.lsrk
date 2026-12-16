@@ -1,0 +1,62 @@
+from "shared.lsrk" import LcProperty, LcSpan
+from "properties.lsrk" import lc_prop_value, lc_prop_span
+from "declarations.lsrk" import lc_declaration_find, lc_declaration_set
+
+// The declaration spelling is the key used by the original BTreeMap.
+// Own a dense table of the last payload for each key. The sorted directory
+// contains indices into the input, so the caller can recover static strings.
+@export_abi
+pub fn lc_observe_declarations(data: Slice[u8], ends: Slice[u32], fields, payload: Slice[i32], edit slots: Slice[u64], edit dst: Slice[u32]) -> i64:
+	facets fuel
+	let n=ends.len
+	if fields.len%6!=0 or fields.len/6!=n: return -2
+	if n>0xffffffff/24 or slots.len/2<n or dst.len<n: return -1
+	var rows: Arena[LcProperty]=arena_new(n*24)
+	var last: Arena[u32]=arena_new(n*4)
+	for i in 0..<slots.len: slots[i]=0
+	var at: u32=0
+	for i in 0..<n:
+		let end=ends[i]
+		if end<at or end>data.len: return -2
+		let key=LcSpan(first: at, count: end-at)
+		if base_validate(data.tail(at).take(end-at))!=as_u64(end-at): return -5
+		let p=i*6
+		var value=lc_prop_value(kind: as_u32(fields[p]), tag: as_u32(fields[p+1]), a: fields[p+2], b: fields[p+3])
+		let first=as_u32(fields[p+4])
+		if first>payload.len: return -2
+		if not lc_prop_span(edit row: value, first:, count: as_u32(fields[p+5]), limit: payload.len): return -2
+		let old=rows.len
+		if not lc_declaration_set(edit rows:, edit slots:, data:, name_value: key, value:): return -1
+		let id=lc_declaration_find(edit slots:, data:, name_value: key)
+		if id>=rows.len: return -2
+		if id==old:
+			if not last.push(i): return -1
+			var lo: u32=0
+			var hi=old
+			while lo<hi:
+				let mid=lo+(hi-lo)/2
+				let other=last.at(dst[mid])
+				var start: u32=0
+				if other!=0: start=ends[other-1]
+				if base_compare(a: data.tail(start).take(ends[other]-start), b: data.tail(at).take(end-at))<0:
+					lo=mid+1
+				else:
+					hi=mid
+			var j=old
+			while j>lo:
+				dst[j]=dst[j-1]
+				j-=1
+			dst[lo]=id
+		else:
+			last[id]=i
+		at=end
+	if at!=data.len: return -2
+	for i in 0..<rows.len:
+		let id=dst[i]
+		let j=last.at(id)
+		let v=rows.at(id)
+		let p=j*6
+		if v.kind!=as_u32(fields[p]) or v.tag!=as_u32(fields[p+1]) or v.a!=fields[p+2] or v.b!=fields[p+3]: return -2
+		if v.first!=as_u32(fields[p+4]) or v.count!=as_u32(fields[p+5]): return -2
+		dst[i]=j
+	return as_i64(rows.len)

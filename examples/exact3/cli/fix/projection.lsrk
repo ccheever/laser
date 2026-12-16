@@ -1,0 +1,37 @@
+from "fix_rows.lsrk" import XcliFixCounts, XcliFixRow, xcli_row_counts, xcli_row_at
+
+@export_abi
+pub fn xcli_fix_counts(src: Slice[u8]) -> XcliFixCounts:
+	requires src.len>=16
+	return xcli_row_counts(src:)
+
+@export_abi
+pub fn xcli_fix_row(src: Slice[u8],at: u32) -> XcliFixRow:
+	return xcli_row_at(src:,at:)
+
+// Only for the complete result of projection 2. Expose typed constructors
+// to the foreign Value ABI. The only numbers in this projection are u32
+// counts. Strings and keys are decoded in K, including escaped controls.
+@export_abi
+pub fn xcli_fix_value(src: Slice[u8],edit dst: Slice[u8]) -> i64:
+	facets fuel
+	var st: FixedArray[u32,135]=fixed_new()
+	var next: FixedArray[u32,1]=fixed_new()
+	var p: u32=0
+	while true:
+		let tag=base_pull(s: src,edit state: st.as_mut_slice())
+		if tag==0: return as_i64(p)
+		if tag>=13 or tag==10 or tag==11: return -2
+		if dst.len-p<4: return -1
+		xcli_p_u(edit d: dst,edit p:,x: tag)
+		if tag==5 or tag==6:
+			if dst.len-p<4: return -1
+			let size=base_unquote(s: src,start: st[3],edit next: next.as_mut_slice(),edit dst: dst.tail_mut(p+4))
+			if size<0: return -1
+			xcli_p_u(edit d: dst,edit p:,x: as_u32(size))
+			p+=as_u32(size)
+		else if tag==9:
+			if st[6]!=0: return -2
+			if dst.len-p<4: return -1
+			xcli_p_u(edit d: dst,edit p:,x: st[5])
+	return -2

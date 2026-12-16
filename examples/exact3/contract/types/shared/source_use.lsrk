@@ -1,0 +1,66 @@
+from "number.lsrk" import base_digits
+from "operands.lsrk" import ct_operand_write
+
+// 1 publish, 2 keep first, 3..5 arity / parameter / result
+// conflict, 6 unify next parameter, 7 unify result.
+@export_abi
+pub fn ct_source_begin(name: Slice[u8], runner,present,count,prior:u32) -> u32:
+	if runner>1 or present>1: return 0
+	if present==0: return 1
+	if runner==1 or (name.len==12 and name.eq_at(0,b"exactAccount")): return 2
+	if count!=prior: return 3
+	if count==0: return 7
+	return 6
+
+@export_abi
+pub fn ct_source_reply(count,index,agrees:u32) -> u32:
+	if index>count or agrees>1: return 0
+	if index==count:
+		if agrees==0: return 5
+		return 1
+	if agrees==0: return 4
+	if index+1==count: return 7
+	return 6
+
+fn ct_source_put(s: Slice[u8], pos:u32, edit dst: Slice[u8]) -> u32:
+	for i in 0..<s.len: dst[pos+i]=s[i]
+	return pos+s.len
+
+@export_abi
+pub fn ct_source_error(code,index,prior:u32, name,here,there:Slice[u8], edit dst:Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if code<3 or code>5: return 0
+	let suffix=b": one source, one signature"
+	let takes=b"` takes "
+	let elsewhere=b"` elsewhere"
+	var a: FixedArray[u8,10]=fixed_new()
+	let m=as_u32(base_digits(bits: as_u64(index),is_signed: false,edit dst: a.as_mut_slice()))
+	if code==3:
+		var b: FixedArray[u8,10]=fixed_new()
+		let n=as_u32(base_digits(bits: as_u64(prior),is_signed: false,edit dst: b.as_mut_slice()))
+		let mid=b" arguments here and "
+		let end=b" elsewhere"
+		let extra=1+takes.len+m+mid.len+n+end.len+suffix.len
+		if extra>dst.len or name.len>dst.len-extra: return 4294967295
+		let p=ct_operand_write(before: b"`",a: name,between: takes,b: a.as_slice().take(m),after: mid,edit dst:)
+		let q=ct_source_put(s: b.as_slice().take(n),pos: p,edit dst:)
+		let r=ct_source_put(s: end,pos: q,edit dst:)
+		return ct_source_put(s: suffix,pos: r,edit dst:)
+	let mid=b"` here and `"
+	let argument=b"` as argument "
+	let position=b" here and `"
+	let first=b"` takes `"
+	let result=b"` answers `"
+	var extra=1+result.len+mid.len+elsewhere.len+suffix.len
+	if code==4: extra=1+first.len+argument.len+m+position.len+elsewhere.len+suffix.len
+	if as_u64(extra)+as_u64(name.len)+as_u64(here.len)+as_u64(there.len)>as_u64(dst.len): return 4294967295
+	var p:u32=0
+	if code==4:
+		p=ct_operand_write(before: b"`",a: name,between: first,b: here,after: argument,edit dst:)
+		p=ct_source_put(s: a.as_slice().take(m),pos: p,edit dst:)
+		p=ct_source_put(s: position,pos: p,edit dst:)
+	else:
+		p=ct_operand_write(before: b"`",a: name,between: result,b: here,after: mid,edit dst:)
+	p=ct_source_put(s: there,pos: p,edit dst:)
+	p=ct_source_put(s: elsewhere,pos: p,edit dst:)
+	return ct_source_put(s: suffix,pos: p,edit dst:)

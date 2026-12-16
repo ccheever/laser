@@ -1,0 +1,15 @@
+owner LabiRecorders:
+	slots: Arena[LabiSlot]=arena_new(0)
+	output: Arena[u8]=arena_new(0)
+
+	fn select(canvas: u64, generation: u32, retire: bool) -> u32:
+		facets no_gc, fuel
+		return labi_select(edit slots:,canvas:,generation:,retire:)
+
+	fn publish(data: Slice[u8]) -> bool:
+		facets no_gc, fuel
+		return labi_publish(edit output:,limit: 33554432,data:)
+
+	fn copy(edit dst: Slice[u8]) -> u32:
+		facets no_gc, fuel
+		return labi_copy(output:,edit dst:)

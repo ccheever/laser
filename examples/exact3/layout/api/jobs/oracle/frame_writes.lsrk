@@ -1,0 +1,61 @@
+// Named operations for the two mutable writes in the nested proof case
+// and the final edit in the checkpoint case. The captured key includes
+// the node generation. The separate Pair path must discard the capture.
+fn la_jobs_apply_fixture(operation: u32, capture: u64, edit m: Slice[u64], edit h: Slice[u64], edit removed: Slice[u64], edit state: Slice[u64]) -> u32:
+	facets fuel
+	let key=la_tree_unpack(capture)
+	if operation==1:
+		if la_simple_tree_touch(edit m:, key:): return 1
+	else if operation==2:
+		if la_simple_tree_set_text(edit m:, edit h:, key:, text: b"ready", edit crossed: state, local: false): return 1
+	else if operation==3:
+		if la_simple_tree_set_text(edit m:, edit h:, key:, text: b"final", edit crossed: state, local: false): return 1
+	return 0
+
+pub fn test_la_jobs_captured_frame_writes() -> bool:
+	facets fuel
+	var m: FixedArray[u64, 192]=fixed_new()
+	var h: FixedArray[u64, 2048]=fixed_new()
+	var changed: FixedArray[u64, 16]=fixed_new()
+	var removed: FixedArray[u64, 2]=fixed_new()
+	var fifo: FixedArray[u32, 1]=fixed_new()
+	var rows: Arena[LaQueuedWrite]=arena_new(0)
+	if not la_simple_tree_new(edit m: m.as_mut_slice(), edit h: h.as_mut_slice(), identity: 73): return false
+	let root=la_simple_tree_insert(edit m: m.as_mut_slice(), edit h: h.as_mut_slice(), parent: la_tree_none(), style: la_box_style_default(), edit crossed: changed.as_mut_slice(), local: false)
+	let child=la_simple_tree_insert(edit m: m.as_mut_slice(), edit h: h.as_mut_slice(), parent: root, style: la_box_style_default(), edit crossed: changed.as_mut_slice(), local: false)
+	if not root.present or not child.present: return false
+	var job=la_layout_job_new(session: 42, generation: 0, tree: 3, arena: 1)
+	let owner=la_write_owner(session: job.session, generation: job.generation, tree: job.tree, identity: m[4])
+	let key=la_tree_pack(child.node)
+	let denied=la_write_save(owner:, edit rows:, operation: 3, capture: key)
+	if la_layout_job_write(edit job:, edit fifo: fifo.as_mut_slice(), writable: false, handle: denied)!=LA_WRITE_DISPOSITION_READ_ONLY: return false
+	var capture: u64=0
+	if not la_write_discard(owner:, edit rows:, id: denied, edit capture:) or capture!=key or job.queued_writes!=0: return false
+	if la_write_live(owner:, rows:, id: denied): return false
+	var text: FixedArray[u8, 5]=fixed_new()
+	for i in 0..<3:
+		var op: u32=2
+		var node=key
+		if i==1:
+			op=1
+			node=la_tree_pack(root.node)
+		if i==2: op=3
+		let handle=la_write_save(owner:, edit rows:, operation: op, capture: node)
+		if not la_layout_job_start(edit job:): return false
+		let disposition=la_layout_job_write(edit job:, edit fifo: fifo.as_mut_slice(), writable: true, handle:)
+		if i<2 and disposition!=LA_JOB_APPLY: return false
+		if i==2:
+			if disposition!=LA_WRITE_DISPOSITION_QUEUED: return false
+			if not la_layout_job_cancel(edit job:) or not la_layout_job_start(edit job:): return false
+		let turn=la_job_apply_writes(edit job:, removed: 0)
+		if not turn.begin_turn or turn.edits!=1 or fifo[job.write_head]!=handle: return false
+		if not la_tree_mutations_begin_turn(edit m: m.as_mut_slice()): return false
+		var result: u32=0
+		if not la_write_with(owner:, edit rows:, id: fifo[job.write_head], edit m: m.as_mut_slice(), edit h: h.as_mut_slice(), edit removed: removed.as_mut_slice(), edit state: changed.as_mut_slice(), edit result:, apply: la_jobs_apply_fixture): return false
+		if result!=1 or la_write_live(owner:, rows:, id: handle): return false
+		if not la_job_writes_applied(edit job:, edit fifo: fifo.as_mut_slice(), count: turn.edits, pending_removed: 0): return false
+		if la_layout_tree_epoch(m: m.as_slice(), node: root.node)!=m[0]: return false
+		let span=la_layout_tree_text(m: m.as_slice(), node: child.node)
+		if la_tree_copy_text(h: h.as_slice(), span:, start: 0, edit dst: text.as_mut_slice())!=5: return false
+		if i<2 and not text.as_slice().eq_at(0,b"ready"): return false
+	return text.as_slice().eq_at(0,b"final") and job.queued_writes==0

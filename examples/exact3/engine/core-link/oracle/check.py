@@ -145,6 +145,8 @@ def rust_build():
         return
     from capture import capture
     data+=capture(root,rust,work,run,evidence)
+    run(2,'rustc','--edition=2021','@deps',root/'oracle/moved.rs','-o','moved')
+    data+=run(2,'./moved')
     fixture=root/'oracle/vectors.jsonl'
     if mode=='record': fixture.write_text(data)
     if data!=fixture.read_text(): raise ValueError('reference differs from committed vectors')

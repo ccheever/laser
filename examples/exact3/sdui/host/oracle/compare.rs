@@ -10,6 +10,17 @@ mod projection {
     use exact_sdui_host::*;
     use exact_sdui_wire::{NodeKind,NumFmt,WireError};
     /*project*/
+    /*history*/
+    pub fn retained(sc:&ProjectedScene,prev:Option<&ProjectedScene>,since:u32)
+            ->(Vec<u8>,Result<Vec<u8>,WireError>) {
+        let mut h=SceneLoan::empty();
+        if let Some(p)=prev {
+            h.publish(sc).unwrap();
+            h.publish(p).unwrap();
+        }
+        h.publish(sc).unwrap();
+        (h.export(false,0).unwrap(),h.export(true,since))
+    }
     pub fn encode_previous(sc:&ProjectedScene,prev:&ProjectedScene,since:u32)->Result<Vec<u8>,WireError>{
         encode(sc,Some(prev),since)
     }
@@ -69,6 +80,7 @@ fn verify(r:Result<Vec<u8>,WireError>,a:u64,b:&[u8],input:&[u8])->bool{
 fn main(){
     writers::compare_outputs();
     check_slot_storage();
+    check_loans();
     let mut seed=0x1222facecafe;
     let mut tmp=vec![];
     let mut rows=vec![0;4096*29+5];
@@ -146,8 +158,7 @@ fn main(){
 fn traces(){
     let mut seed=0x73bf99881;
     let mut region=RemoteRegion::new(exact_core::sub_arena::SubArenaId(1),42,[],[]);
-    let mut state=[0;9];
-    state[0]=1;
+    let mut state=k::ShPush{active:1,..Default::default()};
     let mut accepted=0;
     let mut handles=[0u32;128];
     let mut live=std::collections::BTreeSet::new();
@@ -164,8 +175,8 @@ fn traces(){
             _=>{region.reset_push_stream();0}
         };
         if op==1 && expected==0 {accepted+=1;}
-        assert_eq!(k::sh_stream(op,id,epoch,&mut state).unwrap(),expected);
-        assert_eq!((state[0],state[1]),(region.active_stream_id,region.active_stream_gen));
+        assert_eq!(k::sh_connect(op,id,epoch,state.active,state.generation,false,0,&mut state).unwrap(),expected);
+        assert_eq!((state.active,state.generation),(region.active_stream_id,region.active_stream_gen));
         let key=(sample(&mut seed)%128) as u32;
         let n=live.len();
         let idx=live.range(..key).count() as u32;

@@ -1,0 +1,75 @@
+{
+  "workload": "100000 independent public environment inserts and first key lengths",
+  "pairs": [
+    {
+      "rust": {
+        "ns": 4684875,
+        "peak_rss_bytes": 1753088
+      },
+      "k": {
+        "ns": 63043375,
+        "peak_rss_bytes": 1687552
+      }
+    },
+    {
+      "k": {
+        "ns": 48526084,
+        "peak_rss_bytes": 1703936
+      },
+      "rust": {
+        "ns": 8904708,
+        "peak_rss_bytes": 1753088
+      }
+    },
+    {
+      "rust": {
+        "ns": 5939667,
+        "peak_rss_bytes": 1769472
+      },
+      "k": {
+        "ns": 34104833,
+        "peak_rss_bytes": 1687552
+      }
+    },
+    {
+      "k": {
+        "ns": 175145042,
+        "peak_rss_bytes": 1703936
+      },
+      "rust": {
+        "ns": 31730500,
+        "peak_rss_bytes": 1753088
+      }
+    },
+    {
+      "rust": {
+        "ns": 55060125,
+        "peak_rss_bytes": 1769472
+      },
+      "k": {
+        "ns": 138902500,
+        "peak_rss_bytes": 1720320
+      }
+    },
+    {
+      "k": {
+        "ns": 136319834,
+        "peak_rss_bytes": 1703936
+      },
+      "rust": {
+        "ns": 5242959,
+        "peak_rss_bytes": 1753088
+      }
+    },
+    {
+      "rust": {
+        "ns": 29332750,
+        "peak_rss_bytes": 1753088
+      },
+      "k": {
+        "ns": 76669125,
+        "peak_rss_bytes": 1687552
+      }
+    }
+  ]
+}
