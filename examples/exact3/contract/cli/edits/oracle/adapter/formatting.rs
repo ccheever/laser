@@ -3,6 +3,7 @@ use contract_syntax::fmt::{format_canonical, format_checked, format_scoped};
 use contract_syntax::{parse_source_partial_raw, File};
 use std::path::Path;
 
+/// Format a file with the import scope selected by K.
 pub fn format_source_at(
     path: &Path,
     src: &str,

@@ -45,3 +45,16 @@ retired-spelling fixture and records actual file bytes and both streams.
 Forcing a failed write and substituting stale completions use protocol
 tests. The first sweep missed the expired sequence and malformed text
 arms. New boundary tests reject these changes.
+
+## Slate and record copies
+
+The unmodified syntax shared declarations and lex/grammar_table, text
+and lex_raw are joined in scratch with a one-token accessor. The editor
+streams suffix tokens, tracks delimiter depth, and retains trivia between
+field separators. List-index number grouping cannot change a constructor
+delimiter or field name. The oracle uses fixes_for_error and checks the
+title, range and replacement even when the resulting source would fail
+later checking. The first absent-line mutation also returned no edit on a
+constructor beginning with its name. Starting the negative input with
+an opening parenthesis made the erroneous zero-offset retry observable.
+The K writer can request more backing before publishing metadata.

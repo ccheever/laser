@@ -24,6 +24,7 @@ def install(modules):
     run(3,'link',args)
     replace('edits.rs','pub fn span_byte_range','/// Unambiguous','span.rs')
 
+    shutil.copyfile(adapter/'slate_legacy.rs',src/'edits/slate_legacy.rs')
     for module in ('formatting','migrate'):
         shutil.copyfile(adapter/(module+'.rs'),src/(module+'.rs'))
 

@@ -81,6 +81,30 @@
         "exit": 0,
         "approved": 286,
         "residual": 53
+      },
+      {
+        "name": "verify_slate",
+        "cwd": "$WORK",
+        "command": "$LASER verify slate.lsrk --lean",
+        "exit": 0,
+        "approved": 76,
+        "residual": 37
+      },
+      {
+        "name": "build_slate",
+        "cwd": "$WORK",
+        "command": "$LASER build slate.lsrk --release --lean --emit-abi abi --static-lib libslate.a",
+        "exit": 0,
+        "approved": 303,
+        "residual": 170
+      },
+      {
+        "name": "build_slate_wasm",
+        "cwd": "$WORK",
+        "command": "$LASER build slate_wasm.lsrk --release --lean --target=wasm32 --wasm-export laser_test_cli_slate_0 --wasm-export laser_test_cli_slate_1 --wasm-export laser_test_cli_slate_2 --wasm-export laser_test_cli_slate_3 --wasm-export laser_test_cli_slate_4 --wasm-export laser_test_cli_slate_5 --wasm-export laser_test_cli_slate_6 --wasm-export laser_test_cli_slate_7 --wasm-export laser_test_cli_slate_8 --wasm-export laser_test_cli_slate_9 --wasm-export laser_test_cli_slate_10 --wasm-export laser_test_cli_slate_11 --wasm-export laser_test_cli_slate_12 --wasm-export laser_test_cli_slate_13 --wasm-export laser_test_cli_slate_14 --wasm-export laser_test_cli_slate_15 --wasm-export laser_test_cli_slate_16 --wasm-export laser_test_cli_slate_17 --wasm-export laser_test_cli_slate_18 --wasm-export laser_test_cli_slate_19 --wasm-export laser_test_cli_slate_20 --wasm-export laser_test_cli_slate_21 --wasm-export laser_test_cli_slate_22 --wasm-export laser_test_cli_slate_23 --wasm-export laser_test_cli_slate_24 --wasm-export laser_test_cli_slate_25 --wasm-export laser_test_cli_slate_26 --wasm-export laser_test_cli_slate_27 --wasm-export laser_test_cli_slate_28 --wasm-export laser_test_cli_slate_29 --wasm-export laser_test_cli_slate_30 --wasm-export laser_test_cli_slate_31 --wasm-export laser_test_cli_slate_32 --wasm-export laser_test_cli_slate_33 --wasm-export laser_test_cli_slate_34 --wasm-export laser_test_cli_slate_35 --wasm-export laser_test_cli_slate_36 --wasm-export laser_test_cli_slate_37 --wasm-export laser_test_cli_slate_38 --wasm-export laser_test_cli_slate_39 --wasm-export laser_test_cli_slate_40 --wasm-export laser_test_cli_slate_41 --wasm-export laser_test_cli_slate_42 --wasm-export laser_test_cli_slate_43 --wasm-export laser_test_cli_slate_44 --wasm-export laser_test_cli_slate_45 --wasm-export laser_test_cli_slate_46 --wasm-export laser_test_cli_slate_47 --wasm-export laser_test_cli_slate_48 --wasm-export laser_test_cli_slate_49 --wasm-export laser_test_cli_slate_50 --wasm-export laser_test_cli_slate_51 --wasm-export laser_test_cli_slate_52 --wasm-export laser_test_cli_slate_53 --wasm-export laser_test_cli_slate_54 --wasm-export laser_test_cli_slate_55 --wasm-export laser_test_cli_slate_56 --wasm-export laser_test_cli_slate_57 --wasm-export laser_test_cli_slate_58 --wasm-export laser_test_cli_slate_59 --wasm-export laser_test_cli_slate_60 --wasm-export laser_test_cli_slate_61 --wasm-export laser_test_cli_slate_62 --wasm-export laser_test_cli_slate_63 --wasm-export laser_test_cli_slate_64 --wasm-export laser_test_cli_slate_65 --wasm-export laser_test_cli_slate_66 --wasm-export laser_test_cli_slate_67 --wasm-export laser_test_cli_slate_68 --wasm-export laser_test_cli_slate_69 --wasm-export laser_test_cli_slate_70 --wasm-export laser_test_cli_slate_71 --wasm-export laser_test_cli_slate_72 --wasm-export laser_test_cli_slate_73 --wasm-export laser_test_cli_slate_74 --wasm-export laser_test_cli_slate_75 --wasm-export laser_test_cli_slate_76 --wasm-export laser_test_cli_slate_77 --wasm-export laser_test_cli_slate_78 --wasm-export laser_test_cli_slate_79 --wasm-export laser_test_cli_slate_80 --wasm-export laser_test_cli_slate_81 --wasm-export laser_test_cli_slate_82 --wasm-export laser_test_cli_slate_83 --wasm-export laser_test_cli_slate_84 --wasm-export laser_test_cli_slate_85 --wasm-export laser_test_cli_slate_86 --wasm-export laser_test_cli_slate_87 --wasm-export laser_test_cli_slate_88 --wasm-export laser_test_cli_slate_89 --wasm-export laser_test_cli_slate_90 --wasm-export laser_test_cli_slate_91 --wasm-export laser_test_cli_slate_92 --wasm-export laser_test_cli_slate_93 --wasm-export laser_test_cli_slate_94 --wasm-export laser_test_cli_slate_95 --wasm-export laser_test_cli_slate_96 --wasm-export laser_test_cli_slate_97 --wasm-export laser_test_cli_slate_98 --wasm-export laser_test_cli_slate_99 --wasm-export laser_test_cli_slate_100 --wasm-export laser_test_cli_slate_101 --wasm-export laser_test_cli_slate_102 --wasm-export laser_test_cli_slate_103 --wasm-export laser_test_cli_slate_104 --wasm-export laser_test_cli_slate_105 --wasm-export laser_test_cli_slate_106 --wasm-export laser_test_cli_slate_107 --wasm-export laser_test_cli_slate_108 --wasm-export laser_test_cli_slate_small -o slate_wasm.wasm",
+        "exit": 0,
+        "approved": 561,
+        "residual": 170
       }
     ],
     "2": [
@@ -187,6 +211,36 @@
         "target": "wasm32"
       },
       {
+        "name": "compile_slate_vectors",
+        "cwd": "$WORK",
+        "command": "rustc @slate_vectors.args",
+        "exit": 0
+      },
+      {
+        "name": "slate_answers",
+        "cwd": "$WORK",
+        "command": "./slate_vectors",
+        "exit": 0,
+        "cases": 109
+      },
+      {
+        "name": "test_slate",
+        "cwd": "$WORK",
+        "command": "$LASER test slate_test.lsrk",
+        "exit": 0,
+        "passed": 110,
+        "tests": 110
+      },
+      {
+        "name": "wasm_slate_wasm",
+        "cwd": "$WORK",
+        "command": "node $CLI/shared/oracle/wasm.js slate_wasm.wasm test_cli_slate_0 test_cli_slate_1 test_cli_slate_2 test_cli_slate_3 test_cli_slate_4 test_cli_slate_5 test_cli_slate_6 test_cli_slate_7 test_cli_slate_8 test_cli_slate_9 test_cli_slate_10 test_cli_slate_11 test_cli_slate_12 test_cli_slate_13 test_cli_slate_14 test_cli_slate_15 test_cli_slate_16 test_cli_slate_17 test_cli_slate_18 test_cli_slate_19 test_cli_slate_20 test_cli_slate_21 test_cli_slate_22 test_cli_slate_23 test_cli_slate_24 test_cli_slate_25 test_cli_slate_26 test_cli_slate_27 test_cli_slate_28 test_cli_slate_29 test_cli_slate_30 test_cli_slate_31 test_cli_slate_32 test_cli_slate_33 test_cli_slate_34 test_cli_slate_35 test_cli_slate_36 test_cli_slate_37 test_cli_slate_38 test_cli_slate_39 test_cli_slate_40 test_cli_slate_41 test_cli_slate_42 test_cli_slate_43 test_cli_slate_44 test_cli_slate_45 test_cli_slate_46 test_cli_slate_47 test_cli_slate_48 test_cli_slate_49 test_cli_slate_50 test_cli_slate_51 test_cli_slate_52 test_cli_slate_53 test_cli_slate_54 test_cli_slate_55 test_cli_slate_56 test_cli_slate_57 test_cli_slate_58 test_cli_slate_59 test_cli_slate_60 test_cli_slate_61 test_cli_slate_62 test_cli_slate_63 test_cli_slate_64 test_cli_slate_65 test_cli_slate_66 test_cli_slate_67 test_cli_slate_68 test_cli_slate_69 test_cli_slate_70 test_cli_slate_71 test_cli_slate_72 test_cli_slate_73 test_cli_slate_74 test_cli_slate_75 test_cli_slate_76 test_cli_slate_77 test_cli_slate_78 test_cli_slate_79 test_cli_slate_80 test_cli_slate_81 test_cli_slate_82 test_cli_slate_83 test_cli_slate_84 test_cli_slate_85 test_cli_slate_86 test_cli_slate_87 test_cli_slate_88 test_cli_slate_89 test_cli_slate_90 test_cli_slate_91 test_cli_slate_92 test_cli_slate_93 test_cli_slate_94 test_cli_slate_95 test_cli_slate_96 test_cli_slate_97 test_cli_slate_98 test_cli_slate_99 test_cli_slate_100 test_cli_slate_101 test_cli_slate_102 test_cli_slate_103 test_cli_slate_104 test_cli_slate_105 test_cli_slate_106 test_cli_slate_107 test_cli_slate_108 test_cli_slate_small",
+        "exit": 0,
+        "passed": 110,
+        "tests": 110,
+        "target": "wasm32"
+      },
+      {
         "name": "audit_span",
         "cwd": "$WORK/audit",
         "command": "kmutate span.lsrk --root . --jobs 2 --max 40 --seed 1 --timeout 180 --out $WORK/span-audit.tsv --run 'if [ -n \"${LANE_ROOT:-}\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; exec \"$LASER\" test span_test.lsrk'",
@@ -240,10 +294,24 @@
         "cwd": "$WORK/audit",
         "command": "kmutate migrate.lsrk --root . --jobs 2 --max 40 --seed 1 --timeout 180 --out $WORK/migrate-audit.tsv --run 'if [ -n \"${LANE_ROOT:-}\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; exec \"$LASER\" test migrate_test.lsrk'",
         "exit": 0,
-        "audit_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "reused": true,
         "inputs_sha256": "8aec84bfbf26228a03c9047039bb4710dd956aa7d371445c25566edd400a0610",
-        "replay_sha256": "8aec84bfbf26228a03c9047039bb4710dd956aa7d371445c25566edd400a0610",
+        "audit_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
         "possible": 245,
+        "seeded": 40,
+        "refused": 40,
+        "survivors": [],
+        "timeouts": []
+      },
+      {
+        "name": "audit_slate",
+        "cwd": "$WORK/audit",
+        "command": "kmutate slate.lsrk --root . --jobs 2 --max 40 --seed 1 --timeout 180 --out $WORK/slate-audit.tsv --run 'if [ -n \"${LANE_ROOT:-}\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; exec \"$LASER\" test slate_test.lsrk'",
+        "exit": 0,
+        "audit_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "inputs_sha256": "6f2948220c58fe3906b786fe1879fbdf9d47ea36d9d05a740494e411bbb9bd2c",
+        "replay_sha256": "6f2948220c58fe3906b786fe1879fbdf9d47ea36d9d05a740494e411bbb9bd2c",
+        "possible": 503,
         "seeded": 40,
         "refused": 40,
         "survivors": [],
