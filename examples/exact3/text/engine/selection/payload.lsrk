@@ -1,3 +1,4 @@
+from "discretionary.lsrk" import TeDiscretionary, te_hyphen_add, te_hyphen_find
 from "flow.lsrk" import TeFlowSlot, te_slots_append, te_slots_at, te_slot_scalar, te_slot_place, te_slot_outside
 from "columns.lsrk" import TeCellColumn, te_column_push, te_column_find
 from "runs.lsrk" import TeRunRange, te_run_add, te_run_containing
@@ -61,6 +62,8 @@ fn te_selection_raw(n: u64) -> i32:
 	return as_i32(as_u32(n))
 
 owner TeSelectionLines:
+	widths: Arena[u64]=arena_new(0)
+	discretionary: Arena[TeDiscretionary]=arena_new(0)
 	frames: Arena[TeSelectionFrame]=arena_new(0)
 	rows: Arena[TePlacement]=arena_new(0)
 	glyphs: Arena[TeSelectionGlyph]=arena_new(0)
@@ -304,3 +307,23 @@ owner TeSelectionLines:
 		read+=1
 		left-=1
 		return row.tag
+
+	// The glyph ID is the ordinal in the prepared shaping table.
+	fn add_hyphen(cell, end: u32, bits: u64, following: u32) -> bool:
+		if following>3: return false
+		let glyphs=discretionary.len
+		if not te_hyphen_add(edit rows: discretionary, cell:, end:, width: f64_from_bits(bits), glyphs:, following:): return false
+		// f64 conversions canonicalize NaN payloads. Retain the original bits.
+		return widths.push(bits)
+
+	fn find_hyphen(start, end, count: u32, edit result: Slice[u64]) -> bool:
+		if start>end or end>count or result.len!=5: return false
+		let i=te_hyphen_find(rows: discretionary, start:, end:, count:)
+		if i>=discretionary.len: return false
+		let row=discretionary.at(i)
+		result[0]=as_u64(row.cell)
+		result[1]=as_u64(row.end)
+		result[2]=widths.at(i)
+		result[3]=as_u64(row.glyphs)
+		result[4]=as_u64(row.following)
+		return true

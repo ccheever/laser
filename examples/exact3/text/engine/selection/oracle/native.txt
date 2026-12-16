@@ -67,3 +67,5 @@ te_payload_segment
 te_payload_clip
 te_payload_level
 te_selection_measure
+te_payload_add_hyphen
+te_payload_find_hyphen

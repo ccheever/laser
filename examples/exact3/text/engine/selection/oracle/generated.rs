@@ -56,6 +56,31 @@ fn selection_generated() {
         let levels=vec![Some((bits&1)as u8);flow.cells.len()];
         let (end,tag)=following(&flow,&[style.clone()],&levels,1).map_or((0,4),|(e,k)|(e,k as u32));
         add!(end,tag);
+        // Every paragraph also exercises a real discretionary, even when
+        // the unconstrained stream is empty or has no hyphen opportunities.
+        let annotated=Items::plain(&format!("a\u{ad} {}z",text));
+        let q=Prepared::new(&annotated,&[style.clone()],settings.clone(),&mut shaper).unwrap();
+        let limit=q.flow.cells.len();
+        let first=(bits>>6)%2;
+        let stop=3+(bits>>7)%(limit-2);
+        let before=q.prefix[1];
+        let available=settings.width.to_f64();
+        let h=SpacedHyphen{cell:1,end:3,width:((bits>>8)%512)as f64/64.,
+            glyphs:shaping::empty_run(FontId(0)),
+            following:[Following::WithinText, Following::HangingItem,
+                Following::TrailingItem, Following::Hidden][(bits>>3)%4]};
+        add!(hidden_piece(q.as_ref(),1,first,stop),
+             decoration_displaces(q.as_ref(),1,stop,before,available),
+             h.shows(before,available));
+        if let Some((ext,gap))=h.selection_extension(q.as_ref(),first,before,available) {
+            add!(1,ext.source.start,ext.source.end,ext.advance.raw(),gap.raw());
+        } else {add!(0);}
+        let mut meter=Measure::new(q.as_ref(),first,0.);
+        for idx in [3,stop,limit] {
+            let mut budget=Budget::new(u32::MAX);
+            let width=meter.through(q.as_ref(),idx,true,&mut budget);
+            add!(width.is_some(),width.unwrap_or_default().to_bits(),budget.spent);
+        }
         match Prepared::new(&items,&[style],settings,&mut shaper) {
           Err(e)=>{add!(0);answer.extend(format!("{e:?}").as_bytes());}
           Ok(p)=>{

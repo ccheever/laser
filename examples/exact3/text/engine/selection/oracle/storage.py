@@ -57,6 +57,8 @@ def stage(engine):
     edit("        if b.byte() < self.flow.text.len()", "            let joining =",
          (folder/"adapter/segment.rs").read_text())
     replace("            let seg_end = run_end.min(fit_end);", "")
+    replace("pub(super) struct Measure {","pub(super) struct Measure {\n    discretionary: Discretionaries,")
+    replace("            settled: start,", "            discretionary: Discretionaries::from_prepared(p),\n            settled: start,")
     s+="\n"+(folder/"adapter/payload.rs").read_text()
     page.write_text(s+"\n"+(folder/"adapter/session.rs").read_text())
 

@@ -234,7 +234,7 @@ def stage(engine):
     edit("lines","        let edges = edge_prefix","    }\n}",(adapter/"offer.rs").read_text())
     edit("lines/balance","#[derive(Default)]", "impl Prepared {",(adapter/"balance.rs").read_text())
     edit("lines/hyphen","    let style = flow.style(cell);","\n}",(adapter/"following.rs").read_text())
-    edit("lines/hyphen","    p.spaced_hyphen(start, end)", "\n}", """    let target=p.spaced_hyphen(start,end).map(|h|h.cell as u32);
+    edit("lines/hyphen","    p.spaced_hyphen(start, end)", "\n}", """    let target=Discretionaries::from_prepared(p).find(start,end,p.flow.cells.len()).map(|h|h.cell);
     engine_k::te_hidden_piece(cell as u32, target.unwrap_or(u32::MAX),
         p.styles[p.flow.style(cell)].white_space as u32,
         selection_level(p,cell.wrapping_sub(1)),

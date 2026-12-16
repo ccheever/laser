@@ -17,7 +17,7 @@ def check():
     base=scratch/"payload-check"
     base.mkdir(exist_ok=True)
     owner=fragment(group/"payload.lsrk")
-    support="\n".join(fragment(here/p) for p in ("shared.lsrk","shared/placements.lsrk","shared/flow.lsrk","shared/columns.lsrk","shared/runs.lsrk","shared/levels.lsrk")).replace("pub fn ","fn ")
+    support="\n".join(fragment(here/p) for p in ("shared.lsrk","shared/placements.lsrk","shared/flow.lsrk","shared/columns.lsrk","shared/runs.lsrk","shared/levels.lsrk","shared/discretionary.lsrk")).replace("pub fn ","fn ")
     tests=(group/"oracle/payload.lsrk").read_text()
     (base/"support").write_text(support+"\n")
     (base/"payload.lsrk").write_text(owner)

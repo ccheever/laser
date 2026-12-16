@@ -130,6 +130,11 @@ pub fn challenge(slot:u32, choose:extern "C" fn(u32,u64,u64)->u64) -> bool {
     check!(te_payload_locate,lines.locate(0,1,&mut [0]).unwrap(),p.flow.index(1));
     check!(te_payload_segment,lines.segment(0,0,1,0,1,&mut [0;5]).unwrap(),1+usize::from(p.trim_end_at(1)>0));
     check!(te_payload_clip,lines.clip(0,0,0,1,1,&mut [0;5]).unwrap(),p.runs[0].run.bytes.contains(&0));
+    let soft=Prepared::new(&Items::plain("a\u{ad} b"),&styles,Settings::default(),&mut host).unwrap();
+    let rows=soft.spaced_hyphens();
+    let h=&rows[0];
+    check!(te_payload_add_hyphen,lines.add_hyphen(0,h.cell as u32,h.end as u32,h.width.to_bits(),h.following as u32).unwrap(),!rows.is_empty());
+    check!(te_payload_find_hyphen,lines.find_hyphen(0,0,3,soft.flow.cells.len() as u32,&mut [0;5]).unwrap(),soft.spaced_hyphen(0,3).is_some());
     check!(te_payload_put,lines.put(0,0,&[0;14]).unwrap(),!first.glyphs.is_empty());
     check!(te_payload_seal_line,lines.seal_line(0,&[0;24]).unwrap(),!batch.is_empty());
     check!(te_payload_take_line,lines.take_line(0,&mut [0;25]).unwrap(),batch.first().is_some());

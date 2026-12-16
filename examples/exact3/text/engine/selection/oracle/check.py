@@ -62,6 +62,15 @@ def extra():
     assert set(refs)==set(three["early_return_refused"])
     three["stock_return_refused"]=refs
     three["entry_count"]=len(refs)
+    # The controls compile the binding boundary separately. Pin the three
+    # staged Rust callers as well, so an edit that discards the result
+    # after a successful binding return invalidates that audit.
+    audit=json.loads((group/"oracle/callers.json").read_text())
+    assert set(audit)=={"lines.rs","lines/hyphen.rs","lines/balance.rs"}
+    for name,expected in audit.items():
+        body=(scratch/"integrated/text/engine/src"/name).read_bytes()
+        assert hashlib.sha256(body).hexdigest()==expected,name
+    three["audited_callers"]=audit
     commands.clear()
     two["generated"]=paragraphs.compare(1000000)
     two["numbers"]=runpy.run_path(str(group/"oracle/float_cases.py"))["check"](1000000)

@@ -269,3 +269,38 @@ fn selection_level(p: PreparedRef<'_>, i: usize) -> u32 {
         )
         .unwrap()
 }
+
+struct Discretionaries(Option<te_payload::host::Session>);
+
+impl Discretionaries {
+    fn from_prepared(p: PreparedRef<'_>) -> Self {
+        let mut owner = None;
+        for h in p.spaced_hyphens() {
+            let session = owner.get_or_insert_with(|| LineBatch::new().0);
+            assert!(session
+                .add_hyphen(
+                    0,
+                    h.cell as u32,
+                    h.end as u32,
+                    h.width.to_bits(),
+                    h.following as u32
+                )
+                .unwrap());
+        }
+        Self(owner)
+    }
+    fn find(&mut self, start: usize, end: usize, count: usize) -> Option<engine_k::TeSpacedHyphen> {
+        let mut fields = [0; 5];
+        self.0
+            .as_mut()?
+            .find_hyphen(0, start as u32, end as u32, count as u32, &mut fields)
+            .unwrap()
+            .then(|| engine_k::TeSpacedHyphen {
+                cell: fields[0] as u32,
+                end: fields[1] as u32,
+                width_bits: fields[2],
+                glyphs: fields[3] as u32,
+                following: fields[4] as u32,
+            })
+    }
+}

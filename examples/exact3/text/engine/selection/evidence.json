@@ -31,8 +31,8 @@
         "residual": 23
       },
       "payload_owner": {
-        "approved": 269,
-        "residual": 30
+        "approved": 283,
+        "residual": 34
       }
     },
     "2": {
@@ -205,8 +205,8 @@
           "survived": 0
         },
         "payload": {
-          "tests": 4,
-          "sha256": "24ec83f3aefbed034694edd2a81c24ebd362b0bf13312008b3401cc2c76d471e",
+          "tests": 6,
+          "sha256": "654ef04783c16292b24e87a37236777db3e50399f609240ce74cb51f5e204640",
           "faults": 40,
           "survived": 1
         }
@@ -253,9 +253,11 @@
           "te_measure_tab",
           "te_minimum_width",
           "te_offer",
+          "te_payload_add_hyphen",
           "te_payload_cache_run",
           "te_payload_cell",
           "te_payload_clip",
+          "te_payload_find_hyphen",
           "te_payload_level",
           "te_payload_locate",
           "te_payload_put",
@@ -324,9 +326,11 @@
           "te_measure_tab",
           "te_minimum_width",
           "te_offer",
+          "te_payload_add_hyphen",
           "te_payload_cache_run",
           "te_payload_cell",
           "te_payload_clip",
+          "te_payload_find_hyphen",
           "te_payload_level",
           "te_payload_locate",
           "te_payload_put",
@@ -429,9 +433,11 @@
         "te_measure_tab": "tabs_indent_and_bands",
         "te_minimum_width": "lines::paint::fast::tests::fast_ltr_paint_and_intrinsic_match_full_state_machine",
         "te_offer": "lines::tests::closing_edge_checks_each_fitting_soft_candidate_once",
+        "te_payload_add_hyphen": "lines::hyphen::selection_private",
         "te_payload_cache_run": "lines::paint::fast::tests::fast_ltr_paint_and_intrinsic_match_full_state_machine",
         "te_payload_cell": "lines::paint::fast::tests::fast_ltr_paint_and_intrinsic_match_full_state_machine",
         "te_payload_clip": "lines::paint::fast::tests::fast_ltr_paint_and_intrinsic_match_full_state_machine",
+        "te_payload_find_hyphen": "lines::hyphen::selection_private",
         "te_payload_level": "itemize::fallback_tests::contextual_fallback_edits_match_fresh_layout",
         "te_payload_locate": "lines::paint::fast::tests::fast_ltr_paint_and_intrinsic_match_full_state_machine",
         "te_payload_put": "itemize::fallback_tests::an_edit_keeps_the_hosts_fallback_windows",
@@ -510,9 +516,11 @@
         "(cd $TMPDIR/integrated/text/engine && $TMPDIR/target/debug/build/exact-text/0b88ce97b893801e/out/css_text_and_shaping-0b88ce97b893801e tabs_indent_and_bands --exact --nocapture)",
         "(cd $TMPDIR/integrated/text/engine && $TMPDIR/target/debug/build/exact-text/7e15c8e6ffddf141/out/exact_text-7e15c8e6ffddf141 lines::paint::fast::tests::fast_ltr_paint_and_intrinsic_match_full_state_machine --exact --nocapture)",
         "(cd $TMPDIR/integrated/text/engine && $TMPDIR/target/debug/build/exact-text/7e15c8e6ffddf141/out/exact_text-7e15c8e6ffddf141 lines::tests::closing_edge_checks_each_fitting_soft_candidate_once --exact --nocapture)",
+        "(cd $TMPDIR/integrated/text/engine && $TMPDIR/target/debug/build/exact-text/7e15c8e6ffddf141/out/exact_text-7e15c8e6ffddf141 lines::hyphen::selection_private --exact --nocapture)",
         "(cd $TMPDIR/integrated/text/engine && $TMPDIR/target/debug/build/exact-text/7e15c8e6ffddf141/out/exact_text-7e15c8e6ffddf141 lines::paint::fast::tests::fast_ltr_paint_and_intrinsic_match_full_state_machine --exact --nocapture)",
         "(cd $TMPDIR/integrated/text/engine && $TMPDIR/target/debug/build/exact-text/7e15c8e6ffddf141/out/exact_text-7e15c8e6ffddf141 lines::paint::fast::tests::fast_ltr_paint_and_intrinsic_match_full_state_machine --exact --nocapture)",
         "(cd $TMPDIR/integrated/text/engine && $TMPDIR/target/debug/build/exact-text/7e15c8e6ffddf141/out/exact_text-7e15c8e6ffddf141 lines::paint::fast::tests::fast_ltr_paint_and_intrinsic_match_full_state_machine --exact --nocapture)",
+        "(cd $TMPDIR/integrated/text/engine && $TMPDIR/target/debug/build/exact-text/7e15c8e6ffddf141/out/exact_text-7e15c8e6ffddf141 lines::hyphen::selection_private --exact --nocapture)",
         "(cd $TMPDIR/integrated/text/engine && $TMPDIR/target/debug/build/exact-text/7e15c8e6ffddf141/out/exact_text-7e15c8e6ffddf141 itemize::fallback_tests::contextual_fallback_edits_match_fresh_layout --exact --nocapture)",
         "(cd $TMPDIR/integrated/text/engine && $TMPDIR/target/debug/build/exact-text/7e15c8e6ffddf141/out/exact_text-7e15c8e6ffddf141 lines::paint::fast::tests::fast_ltr_paint_and_intrinsic_match_full_state_machine --exact --nocapture)",
         "(cd $TMPDIR/integrated/text/engine && $TMPDIR/target/debug/build/exact-text/7e15c8e6ffddf141/out/exact_text-7e15c8e6ffddf141 itemize::fallback_tests::an_edit_keeps_the_hosts_fallback_windows --exact --nocapture)",
@@ -584,9 +592,11 @@
         "te_measure_tab",
         "te_minimum_width",
         "te_offer",
+        "te_payload_add_hyphen",
         "te_payload_cache_run",
         "te_payload_cell",
         "te_payload_clip",
+        "te_payload_find_hyphen",
         "te_payload_level",
         "te_payload_locate",
         "te_payload_put",
@@ -638,7 +648,12 @@
         "te_shows",
         "te_tab_advance"
       ],
-      "entry_count": 72,
+      "entry_count": 74,
+      "audited_callers": {
+        "lines.rs": "f4b55fed7a1fa7955e5f749f1891d1f97de3c6718ea9e637b77f270ef909dd33",
+        "lines/hyphen.rs": "ca6517b179e9486ebfc15ee8c6b64933afc5238353580ddf5ff81389d80052a6",
+        "lines/balance.rs": "80fb91e956cf31a9eae7b295ab66295cf2ffa2461ef94fe45bb11e12f179266d"
+      },
       "producer_build": {
         "tests": {
           "exact-text": {

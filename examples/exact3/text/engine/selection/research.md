@@ -8,9 +8,7 @@ engine tests were ignored. The linked Rust types still own paragraph
 storage, paint futures and selector handles. Check the coverage ledger
 for the exact boundary.
 
-The parent inventory counts split-on-newline fields, including one
-terminal empty field per file. The brief counts physical lines. Both
-describe the same six paths.
+The six paths cover 2,922 physical lines. The parent inventory now accepts these counts.
 
 The initial settled-offer baseline in first-bench.json matched checksums on all
 runs. The six pairs took 1.80–4.32 ms for Rust and 2.54–6.98 ms for K,
@@ -34,15 +32,14 @@ open and step instead. The same classifier vectors remain.
 The balanced driver compares the complete pending/ready sequence, line
 geometry and remaining credit under alternating zero, one and two units.
 The supplemental search measures each greedy pair, then crosses a forced
-break. Rust owns the provider and the typed queues across calls. The K
+break. Rust owns the provider. K retains the queues across calls. The K
 cursor owns the choice of queue, positions, chunk end, outstanding pair
 and publication. The two backends agreed on the private trace.
 
 Intrinsic replay uses run and glyph data obtained from the actual prepared
 paragraph, including the two fractional widths from the CSS suite. It
 checks both the minimum width correction and the fast advance. The
-unmodified suite matched after substituting K. The host still clips
-runs, requests line sources, and lends glyphs and cells by index.
+unmodified suite matched after substituting K. K clips the runs. The host requests line sources and lends glyphs and cells by index.
 
 The driver harvest logs publication, retries, settled tabs, tab origins
 and refit transitions at the Rust boundaries in a disposable copy.
@@ -105,59 +102,98 @@ counts apply only to these inputs.
 
 The original sample did not check a tab exactly at the settled position
 or a positive closed interval. Replaying a consecutive tab and a closed
-interval with a positive remainder now detects both faults. The seven
+interval with a positive remainder now detects both faults. The eight
 per-file result tables in oracle/sweeps supersede mutation-sample.tsv.
 The sweeps use seed 1 and 40 edits per file. They are samples. The K
 tests check stale replies, malformed cursors, overflow boundaries and
 cancellation in addition to the recorded vectors.
 
-The second batch of six alternating pairs in bench.json measured
-1.79–3.53 ms in Rust (median 2.10) and 2.57–5.35 ms in K (median
-2.67). The Rust control took 1.89 and 1.83 ms. Peak RSS was 1,654,784
-bytes for K and 1,654,784–1,671,168 for Rust. All 14 checksums matched.
-This exercises two million settled offers per process. No timing claim
-extends to the fresh queue allocations or full line painting.
+The current six alternating pairs in bench.json took a median of
+4.13 ms in Rust and 6.78 ms in K. Both peaked at 1,671,168 bytes RSS.
+All 14 checksums matched. This exercises two million settled offers per
+process. Fresh queue allocations, projections and painting are outside
+the timing interval.
+
+## Shared storage
+
+TeSelectionLines now retains the line chosen during refit, the greedy
+fallback queue and the synchronous output batches. Placed glyphs,
+atomics, inlines and text ranges each keep typed K payloads. The
+placement span supplies their common order. The Rust result initially
+grew a 257-element range vector to capacity 512. Reserving the final
+range group exactly restored the unmodified sparse directional mark
+test. The owner stores original u64 source bounds beside the frozen
+u32 fields. Each placement crosses separately.
+
+The same owner type supports separate sessions for intrinsic layout and
+discretionary lookup. Dense slots, columns and run ranges determine
+trimmed ink, cache clipping and style lookup. Levels are queried from
+a projected row or the compact paragraph base. Selection preserves
+the original bits of each discretionary width because a NaN payload
+changed when passed through a floating point field. The terminal
+hyphen exception, signed zero and a noncanonical NaN have dedicated
+owner cases.
+
+The balance candidate table now stores TeBreakEntry. Its restart and
+lookahead IDs denote the forced prefix before and after a point.
+te_break_lower resolves endpoints. te_pair_begin and te_pair_ready
+prevent the native owner from accepting a choice while a measurement
+is outstanding. The portable driver's independent transition must agree
+with that owner on every request, including a resumed measurement.
 
 ## Link and ownership limits
 
-The full portable and native group join was also built directly in
-GROUPS.tsv order with the engine's groups.build helper. Native and
-Wasm each reported 1,782 approved sites and 1,101 residual sites.
-The separate inventory check still fails on src/bidi.rs before reaching
-selection. The six selection paths and their counts match independently.
-See NOTES.md for the producer lifetimes and pair helper requested from
-the lead. In particular, releasing an integer handle does not run the
-Rust FragmentArena destructor. That gap affects lines.rs. The selector
-and the greedy and pending paint objects still block lines/balance.rs.
+All nine groups pass the path inventory at 2eb275736a. The default
+engine join rejects the omitted itemize/buffer.lsrk. A diagnostic run
+added that existing owner to the in-memory list of native modules.
+With that single adjustment, the joined program built on native64 and
+Wasm with 2,541 approved sites and 1,279 residual sites each. The
+ordinary selection checks require no such adjustment. See NOTES.md
+for the outstanding provider operations, release and combined span
+limit. Neither the borrowed prepared core nor a suspended paint job
+has moved into this group.
 
 ## Reproduced results
 
-On the compiler and Exact3 pins in evidence.json the default check
-harvested 26,501 vectors. The 17,912 driver, 672 intrinsic, 461 offer,
-6,836 choice and 620 hyphen rows ran in 216 tests per arm (optimized,
-ASan/UBSan and Pilot) and 216 in Wasm. The native session additionally
-replayed the choice rows. Each portable target had 257 approved and 73
-residual Lean sites. The separate native owner had 127 approved and 21
-residual. Residual checks stay enabled.
+The stock recording supplied 26,501 vectors. The 17,912 driver, 672
+intrinsic, 461 offer, 6,836 choice and 620 hyphen rows ran in 216 tests
+per arm (optimized, ASan/UBSan and Pilot) and 216 in Wasm. The native
+candidate owner also replayed all choice rows. Six line-owner tests
+covered lifetime, transfer, malformed rows and lookup. Both portable
+targets have 257 approved sites and 73 residual. The native candidate
+owner has 137 approved and 23 residual. The line owner has 283 and 34.
+Residual checks stay enabled.
 
-The 46 targeted changes each caused a test failure. Of 280 additional
-sampled changes, 273 were rejected and seven are explained in
-mutation-survivors.tsv. The earlier sweep gate correctly failed on
-unaccounted changes to the maximum-cell guard and the zero-cell level
-comparison. The new cursor rejects a maximum cell and the protocol
-tests check both boundaries. No timeouts are counted as rejections.
+A fixed seed generated one million valid paragraph inputs and a
+discretionary variant of each. The harness drives line layout, intrinsic
+widths, budgeted balance, following, hidden pieces, displacement,
+extension and charged measurements. The stock and adapted builds stream
+their answers over a pipe. They matched on 2,098,563 laid out lines and
+6,273,868 balance polls. Invalid UTF-8 is outside the Rust string API.
+A separate million numeric rows include both zeros, subnormals,
+infinities and NaNs. The tab panic path preserves charged budget and pen
+state. The signed-zero tie rule follows the target and is probed against
+optimized Rust. This run used macOS arm64.
 
-The group-only and five-group joins each matched the stock Cargo tests
-by name, status and count. The engine passed 81 with seven ignored and
-the dependent exact-text-balance passed three. The main binding trace
-refused the loss of any of 58 required returns. The early-return test
-separately injected an error at each of 60 entries, including the
-supplemental hidden-piece and queue-switch probes. All 60 callers
-failed. Removing a witness simulates the trace of a successful bypass.
-It does not run a separately compiled Rust replacement at each entry.
+Each of 46 targeted changes caused a failure. Of 320 sampled edits,
+316 were rejected. The four equivalent changes are explained in
+mutation-survivors.tsv. Replays first check a module's fixed answers
+and stop at a failure. The native queue sweep precompiles its Rust
+observer. Receipts bind the compiler, module, scripts, vectors and
+dependencies. No timeouts are counted as refusals.
 
-A separate section.integrate run with release_cases enabled compared
-the stock and adapted release tests in streaming_edits and
-walk_and_tight with `--ignored`. All three passed on both builds. The
-four Unicode conformance tests require the pinned EXACT_UCD_DIR, which
-was absent. None of the seven ignored tests belongs to this group.
+The single-group and five-group builds each matched stock by test
+name and status. The engine passed 81 with seven ignored. The dependent
+passed three. Each of the 29 assigned tests had a native return on its
+own thread. A separate release run passed the three ignored streaming
+and walk checks on both builds. The other four require EXACT_UCD_DIR.
+
+All 74 controlled entries rejected an early return. For each entry the
+binding probe first checks a returned scalar or record field against a
+Rust result or its protocol tag. A one-bit change must reach the probe.
+A separately compiled selector for that entry substitutes the correct
+Rust word after K instead. All 74 substitutions suppressed the change
+and failed the sensitivity test. This detects replacement at the binding
+boundary. The check also verifies the audited source digests for the
+three staged callers. The end-to-end comparisons exercise the actual
+adapter with unchanged K.

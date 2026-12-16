@@ -16,7 +16,7 @@ def build():
     return result
 
 def build_payload():
-    source="\n".join(fragment(here/p) for p in ("shared.lsrk","shared/placements.lsrk","shared/flow.lsrk","shared/columns.lsrk","shared/runs.lsrk","shared/levels.lsrk"))
+    source="\n".join(fragment(here/p) for p in ("shared.lsrk","shared/placements.lsrk","shared/flow.lsrk","shared/columns.lsrk","shared/runs.lsrk","shared/levels.lsrk","shared/discretionary.lsrk"))
     compile_owner=runpy.run_path(str(here/"bidi/oracle/build.py"))["build"]
     (scratch/"payload.lsrk").write_text(fragment(root/"payload.lsrk"))
     result=compile_owner(run,scratch,source,"te_payload","TeSelectionLines",scratch/"payload.lsrk")

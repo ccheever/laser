@@ -4,7 +4,7 @@ Run `./check.sh` for the stock oracle, three-way replay, Lean builds,
 Wasm execution and native integration with exact-text and exact-text-balance.
 Use `./check.sh bench` for paired samples. The parent provides the frozen
 schema, layout units, base libm and shared oracle infrastructure. The portable join follows
-join.txt. The native join also reads native.txt. The invocation-scoped
+join.txt. The native join also reads native.txt. The invocation-scoped owners
 TeSelectionOwner and TeSelectionLines are built separately by oracle/owner.py.
 
 ## Interface and ownership
@@ -27,7 +27,7 @@ Rust retains the types behind foreign IDs while the providers are linked.
 | Prepared::job, layout, LineJob, Default, next | TeLineJob, te_line_job_next, te_selection_seek, te_selection_break | K drives publication, break lookup, candidate queues and refits. Rust holds the paint and drains the synchronous job. |
 | Measure, TabStop, CandidateAction | TeMeasure, te_tab_advance, te_classify_candidate | Selection updates only charged tabs and commits one action per candidate. |
 | following, Following, Following::shows | te_hyphen_step, TeFollowing, te_following, te_shows | Selection consumes flow and level loans. |
-| SpacedHyphen, selection_extension, shows, hidden_piece, decoration_displaces | TeSpacedHyphen, te_extension, te_shows, te_hidden_piece, te_displace | The prepared table owns the glyph handle. Selection returns visibility, range and signed advances. |
+| SpacedHyphen, selection_extension, shows, hidden_piece, decoration_displaces | TeSpacedHyphen, te_extension, te_shows, te_hidden_piece, te_displace | TeDiscretionary stores the ordinal of the prepared glyph handle. Selection returns visibility, range and signed advances. |
 | BalanceSearch::poll, BalanceSelector, BalancePolicy | TeBalanceSearch, TeBalanceSelector, TeBalancePolicy, te_selection_pair | External selector owns search. Selection pins one outstanding measurement. |
 | BalancedLines, Default, next, Prepared::balanced | TeBalancedLines, te_balanced_lines_next, TeSelectionOwner | K owns greedy lines, output batches, TeBreakEntry prefixes, selected ends and the live TeMeasurePair. Rust polls the search and paint providers. |
 | unit, height | te_selection_unit, te_selection_height | K converts and rounds supplied metrics. |
@@ -59,12 +59,16 @@ PaintJob values across yields, and retires CachedRuns. The
 callback and storage limits are recorded in NOTES.md. The rows for
 lines.rs and lines/balance.rs remain partial.
 
-A TeSelectionLines session owns either one intrinsic projection, a refit
-cache or an output batch. The projection walks TeFlowSlot, TeCellColumn
+A TeSelectionLines session owns either one intrinsic projection, a discretionary table,
+a refit cache or an output batch. The projection walks TeFlowSlot, TeCellColumn
 and TeRunRange arenas. Each published TeLine has a sealed TePlacementSpan.
 The adapter passes one placement per call. It preserves original source
 offsets as u64 and glyph floats by bits. The final text-range group
 reserves its exact count when returning to Rust.
+
+The measurement cursor builds the discretionary table once. The hidden
+piece query uses a short-lived table. Widths preserve their source bits.
+The ordinal of each glyph run refers back to the borrowed shaping table.
 
 ## Scaffolding
 
@@ -74,10 +78,10 @@ toward the implementation. All entries below are scaffolding.
 
 | Source | Lines |
 |---|---:|
-| Rust fragments in oracle/adapter | 363 |
-| Rust probes, lifecycle tests and benchmark in oracle | 419 |
-| Python staging, instrumentation, checks and benchmark in oracle | 924 |
-| K replay and private tests in oracle/replay.lsrk | 439 |
+| Rust fragments in oracle/adapter | 723 |
+| Rust probes, lifecycle tests and benchmark in oracle | 813 |
+| Python staging, instrumentation, checks and benchmark in oracle | 1284 |
+| K replay and private tests in oracle | 672 |
 | check.sh and oracle/store.sh | 33 |
 
 Python includes inline Rust edits and the fragments are staged in
