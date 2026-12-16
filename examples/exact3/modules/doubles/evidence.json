@@ -3,6 +3,7 @@
   "compiler_version": "laser 0.1.0 git=3214567e49a7c269f30b969994aa3e2fde1541a2 source=d0b691ae2ebf924be1a74f5bcc5bb5fd1ba437c63c4567e3c6c717d66f3be666",
   "compiler_sha256": "5911b51695c3560d11dcb6f11c8d3907d87afd785ae9dd6d5294c773ed2ef901",
   "host": "macOS-27.0.1-arm64-arm-64bit",
+  "replay_inputs_sha256": "198d9a36862998cfd1983e8f7f151d4d06c34ca946168c0a6e9416054fb456cd",
   "setup": [
     "rustc --version",
     "cargo tree --offline",
@@ -11,38 +12,65 @@
   "base": "007",
   "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
-  "source_sha256": "c41cf7552d55616ea3e3ae82893f52d6e557e741f530e7ee8a361bc9dde178de",
+  "source_sha256": "e858b53c4fa433acadb6111b2a8a70bb08c2662bb6f92c635a6ea376c2e7e3a5",
   "rung2": {
     "vectors": 58,
-    "private": 28,
-    "sha256": "43a412dc99fa9dfe4721b3451afcd4ceef6544e5d49e2315658b57db158811cc",
+    "private": 29,
+    "sha256": "f67ffe2ea004be8bc2df34430674fb963c14cc18516546c8b4aa86484c09099e",
     "commands": [
       "$LASER test $SCRATCH/doubles/replay.lsrk --json",
-      "$LASER test $SCRATCH/doubles/mutant.lsrk --json",
-      "$LASER test $SCRATCH/doubles/mutant.lsrk --json",
-      "$LASER test $SCRATCH/doubles/mutant.lsrk --json",
-      "$LASER test $SCRATCH/doubles/mutant.lsrk --json",
-      "$LASER test $SCRATCH/doubles/mutant.lsrk --json",
-      "$LASER test $SCRATCH/doubles/mutant.lsrk --json",
-      "$LASER test $SCRATCH/doubles/mutant.lsrk --json",
-      "$LASER test $SCRATCH/doubles/mutant.lsrk --json",
-      "$LASER test $SCRATCH/doubles/mutant.lsrk --json",
-      "$LASER test $SCRATCH/doubles/mutant.lsrk --json",
-      "$LASER test $SCRATCH/doubles/mutant.lsrk --json",
-      "$LASER test $SCRATCH/doubles/mutant.lsrk --json",
-      "$LASER test $SCRATCH/doubles/mutant.lsrk --json",
-      "$LASER test $SCRATCH/doubles/mutant.lsrk --json",
-      "$LASER test $SCRATCH/doubles/mutant.lsrk --json",
-      "$LASER test $SCRATCH/doubles/mutant.lsrk --json",
-      "$LASER test $SCRATCH/doubles/mutant.lsrk --json",
-      "$LASER test $SCRATCH/doubles/mutant.lsrk --json",
-      "$LASER test $SCRATCH/doubles/mutant.lsrk --json",
-      "$LASER test $SCRATCH/doubles/mutant.lsrk --json",
-      "$LASER test $SCRATCH/doubles/mutant.lsrk --json",
-      "$LASER test $SCRATCH/doubles/mutant.lsrk --json",
-      "$LASER test $SCRATCH/doubles/mutant.lsrk --json",
-      "$LASER test $SCRATCH/doubles/mutant.lsrk --json",
-      "$LASER test $SCRATCH/doubles/mutant.lsrk --json"
+      "$LASER build $SCRATCH/doubles/replay.lsrk --target=wasm32 --release -o trial.wasm --wasm-ld-arg -z --wasm-ld-arg stack-size=1048576",
+      "node $CRATE/oracle/wasm.js trial.wasm",
+      "$LASER build $SCRATCH/doubles/mutant.lsrk --target=wasm32 --release -o trial.wasm --wasm-ld-arg -z --wasm-ld-arg stack-size=1048576",
+      "node $CRATE/oracle/wasm.js trial.wasm",
+      "$LASER build $SCRATCH/doubles/mutant.lsrk --target=wasm32 --release -o trial.wasm --wasm-ld-arg -z --wasm-ld-arg stack-size=1048576",
+      "node $CRATE/oracle/wasm.js trial.wasm",
+      "$LASER build $SCRATCH/doubles/mutant.lsrk --target=wasm32 --release -o trial.wasm --wasm-ld-arg -z --wasm-ld-arg stack-size=1048576",
+      "node $CRATE/oracle/wasm.js trial.wasm",
+      "$LASER build $SCRATCH/doubles/mutant.lsrk --target=wasm32 --release -o trial.wasm --wasm-ld-arg -z --wasm-ld-arg stack-size=1048576",
+      "node $CRATE/oracle/wasm.js trial.wasm",
+      "$LASER build $SCRATCH/doubles/mutant.lsrk --target=wasm32 --release -o trial.wasm --wasm-ld-arg -z --wasm-ld-arg stack-size=1048576",
+      "node $CRATE/oracle/wasm.js trial.wasm",
+      "$LASER build $SCRATCH/doubles/mutant.lsrk --target=wasm32 --release -o trial.wasm --wasm-ld-arg -z --wasm-ld-arg stack-size=1048576",
+      "node $CRATE/oracle/wasm.js trial.wasm",
+      "$LASER build $SCRATCH/doubles/mutant.lsrk --target=wasm32 --release -o trial.wasm --wasm-ld-arg -z --wasm-ld-arg stack-size=1048576",
+      "node $CRATE/oracle/wasm.js trial.wasm",
+      "$LASER build $SCRATCH/doubles/mutant.lsrk --target=wasm32 --release -o trial.wasm --wasm-ld-arg -z --wasm-ld-arg stack-size=1048576",
+      "node $CRATE/oracle/wasm.js trial.wasm",
+      "$LASER build $SCRATCH/doubles/mutant.lsrk --target=wasm32 --release -o trial.wasm --wasm-ld-arg -z --wasm-ld-arg stack-size=1048576",
+      "node $CRATE/oracle/wasm.js trial.wasm",
+      "$LASER build $SCRATCH/doubles/mutant.lsrk --target=wasm32 --release -o trial.wasm --wasm-ld-arg -z --wasm-ld-arg stack-size=1048576",
+      "node $CRATE/oracle/wasm.js trial.wasm",
+      "$LASER build $SCRATCH/doubles/mutant.lsrk --target=wasm32 --release -o trial.wasm --wasm-ld-arg -z --wasm-ld-arg stack-size=1048576",
+      "node $CRATE/oracle/wasm.js trial.wasm",
+      "$LASER build $SCRATCH/doubles/mutant.lsrk --target=wasm32 --release -o trial.wasm --wasm-ld-arg -z --wasm-ld-arg stack-size=1048576",
+      "node $CRATE/oracle/wasm.js trial.wasm",
+      "$LASER build $SCRATCH/doubles/mutant.lsrk --target=wasm32 --release -o trial.wasm --wasm-ld-arg -z --wasm-ld-arg stack-size=1048576",
+      "node $CRATE/oracle/wasm.js trial.wasm",
+      "$LASER build $SCRATCH/doubles/mutant.lsrk --target=wasm32 --release -o trial.wasm --wasm-ld-arg -z --wasm-ld-arg stack-size=1048576",
+      "node $CRATE/oracle/wasm.js trial.wasm",
+      "$LASER build $SCRATCH/doubles/mutant.lsrk --target=wasm32 --release -o trial.wasm --wasm-ld-arg -z --wasm-ld-arg stack-size=1048576",
+      "node $CRATE/oracle/wasm.js trial.wasm",
+      "$LASER build $SCRATCH/doubles/mutant.lsrk --target=wasm32 --release -o trial.wasm --wasm-ld-arg -z --wasm-ld-arg stack-size=1048576",
+      "node $CRATE/oracle/wasm.js trial.wasm",
+      "$LASER build $SCRATCH/doubles/mutant.lsrk --target=wasm32 --release -o trial.wasm --wasm-ld-arg -z --wasm-ld-arg stack-size=1048576",
+      "node $CRATE/oracle/wasm.js trial.wasm",
+      "$LASER build $SCRATCH/doubles/mutant.lsrk --target=wasm32 --release -o trial.wasm --wasm-ld-arg -z --wasm-ld-arg stack-size=1048576",
+      "node $CRATE/oracle/wasm.js trial.wasm",
+      "$LASER build $SCRATCH/doubles/mutant.lsrk --target=wasm32 --release -o trial.wasm --wasm-ld-arg -z --wasm-ld-arg stack-size=1048576",
+      "node $CRATE/oracle/wasm.js trial.wasm",
+      "$LASER build $SCRATCH/doubles/mutant.lsrk --target=wasm32 --release -o trial.wasm --wasm-ld-arg -z --wasm-ld-arg stack-size=1048576",
+      "node $CRATE/oracle/wasm.js trial.wasm",
+      "$LASER build $SCRATCH/doubles/mutant.lsrk --target=wasm32 --release -o trial.wasm --wasm-ld-arg -z --wasm-ld-arg stack-size=1048576",
+      "node $CRATE/oracle/wasm.js trial.wasm",
+      "$LASER build $SCRATCH/doubles/mutant.lsrk --target=wasm32 --release -o trial.wasm --wasm-ld-arg -z --wasm-ld-arg stack-size=1048576",
+      "node $CRATE/oracle/wasm.js trial.wasm",
+      "$LASER build $SCRATCH/doubles/mutant.lsrk --target=wasm32 --release -o trial.wasm --wasm-ld-arg -z --wasm-ld-arg stack-size=1048576",
+      "node $CRATE/oracle/wasm.js trial.wasm",
+      "$LASER build $SCRATCH/doubles/mutant.lsrk --target=wasm32 --release -o trial.wasm --wasm-ld-arg -z --wasm-ld-arg stack-size=1048576",
+      "node $CRATE/oracle/wasm.js trial.wasm",
+      "$LASER build $SCRATCH/doubles/mutant.lsrk --target=wasm32 --release -o trial.wasm --wasm-ld-arg -z --wasm-ld-arg stack-size=1048576",
+      "node $CRATE/oracle/wasm.js trial.wasm"
     ],
     "refused": [
       "var j=i+1|var j=i+2",
@@ -76,7 +104,109 @@
       "native-asan-ubsan",
       "pilot"
     ],
-    "passed": 86
+    "passed": 87,
+    "witnesses": [
+      [
+        "wasm32",
+        "test_schedule_2"
+      ],
+      [
+        "wasm32",
+        "test_schedule_3"
+      ],
+      [
+        "wasm32",
+        "test_samples_0"
+      ],
+      [
+        "wasm32",
+        "test_due_4"
+      ],
+      [
+        "wasm32",
+        "test_due_4"
+      ],
+      [
+        "wasm32",
+        "test_purity_4"
+      ],
+      [
+        "wasm32",
+        "test_settled_2"
+      ],
+      [
+        "wasm32",
+        "test_hash_3816343724"
+      ],
+      [
+        "wasm32",
+        "test_default_1"
+      ],
+      [
+        "wasm32",
+        "test_trace_23"
+      ],
+      [
+        "wasm32",
+        "test_trace_5"
+      ],
+      [
+        "wasm32",
+        "test_line_18"
+      ],
+      [
+        "wasm32",
+        "test_coverage_20"
+      ],
+      [
+        "wasm32",
+        "test_db_commands"
+      ],
+      [
+        "wasm32",
+        "test_db_commands"
+      ],
+      [
+        "wasm32",
+        "test_db_commands"
+      ],
+      [
+        "wasm32",
+        "test_db_commands"
+      ],
+      [
+        "wasm32",
+        "test_db_commands"
+      ],
+      [
+        "wasm32",
+        "test_hash_3816343724"
+      ],
+      [
+        "wasm32",
+        "test_hash_448166527"
+      ],
+      [
+        "wasm32",
+        "test_db_slots"
+      ],
+      [
+        "wasm32",
+        "test_db_slots"
+      ],
+      [
+        "wasm32",
+        "test_db_values"
+      ],
+      [
+        "wasm32",
+        "test_db_sorted_web_projection"
+      ],
+      [
+        "wasm32",
+        "test_db_schedule_limit"
+      ]
+    ]
   },
   "rung1": {
     "commands": [
@@ -87,14 +217,14 @@
       "node $CRATE/oracle/wasm.js replay.wasm"
     ],
     "native64": {
-      "approved": 995,
-      "residual": 499
+      "approved": 1018,
+      "residual": 501
     },
     "wasm32": {
-      "approved": 995,
-      "residual": 499
+      "approved": 1018,
+      "residual": 501
     },
-    "wasm_tests": 86
+    "wasm_tests": 87
   },
   "rung3": {
     "commands": [
@@ -102,6 +232,8 @@
       "cargo run --offline --locked --release --quiet -p exact-module-doubles --example compare",
       "cargo test --offline --locked --lib -p exact-module-doubles",
       "cargo test --offline --locked --lib -p exact-pkg-oauth",
+      "cargo test --offline --locked --no-run --message-format=json --lib -p exact-module-doubles --config profile.test.package.exact-module-doubles.overflow-checks=true --config profile.test.package.exact-module-doubles.debug-assertions=false",
+      "cargo test --offline --locked --no-run --message-format=json --lib -p exact-module-doubles --config profile.test.package.exact-module-doubles.overflow-checks=false --config profile.test.package.exact-module-doubles.debug-assertions=true",
       "cargo test --offline --locked --no-run --message-format=json --lib -p exact-module-doubles"
     ],
     "platform_skips": [],
@@ -109,10 +241,10 @@
       "tests.rs": "d96044ff02b76e594d6df5706ae4d67370dc126d37e464dfec6b03d305e1529a"
     },
     "adapter": {
-      "l0.rs": "12c9a99a0ccb958cbaeda7a529a99b492fece814723fc7507183297b78685b46",
-      "lib.rs": "03b7b7cf0bd42a9df8090688b75597b87c8be1b6d67f232c539d7a046e8a7dfe",
+      "l0.rs": "cc35e67985092f7fd18dba1772cfa0799b940fea646f29218abaa182880c7617",
+      "lib.rs": "315475d1df47e1c7a54848560d36f0ac1cc586a1602008a3a6994cbb38edc145",
       "packing.rs": "350a4ebfcb7128e5e7c767cafdb89baeb7abff3007e70003dc176f6410a44322",
-      "store.rs": "fa10a18a31a3c750a8c13646b81b67f6c58d288b810bb1c995d127006abdca1c"
+      "store.rs": "718d396b5b159bc5a5c6bfd1700e6a86368975fbf3c5ee9a33cdbd3c1c093383"
     },
     "comparison": {
       "source_sha256": "92e0a9b2fec48f345ee48fdc944ed71d288c91d2543282d2d4e670c31e1f4ffc",
@@ -125,26 +257,38 @@
       }
     },
     "crate": [
-      "tests::seeded_fork_vs_replay_purity_catches_hidden_reducer_state",
+      "tests::l1_durable_state_survives_crash_relaunch_and_avoids_re_emitting_settled_intent",
       "tests::door_trace_parity_matches_double_and_real_and_refuses_divergence",
-      "tests::l0_schema_interpreter_runs_without_js_vm_and_prints_matching_web_defaults",
-      "tests::l1_durable_state_survives_crash_relaunch_and_avoids_re_emitting_settled_intent"
+      "tests::seeded_fork_vs_replay_purity_catches_hidden_reducer_state",
+      "tests::l0_schema_interpreter_runs_without_js_vm_and_prints_matching_web_defaults"
     ],
     "crate_passed": 4,
     "crate_ignored": [],
     "dependent": [
       "tests::seeded_refuses_rfc9207_mismatch_expired_token_without_date_and_premature_logout",
-      "tests::seeded_oauth_refuses_ungranted_issuer_origin",
       "tests::seeded_account_switch_401_retry_rejects_session_changed_and_signed_out",
-      "tests::oauth_csprng_pkce_epoch_fencing_revocation_origin_and_queue_cancel_no_deadlock",
-      "tests::pkce_rfc7636_vector_oauth_flow_refresh_and_ts_codegen",
       "tests::seeded_refresh_flight_is_bound_to_its_session_and_redacts_its_token",
       "tests::regression_authorize_encodes_query_blocks_reserved_overrides_handles_fragments_and_clears_tokens_on_revoke_err",
       "tests::seeded_sign_out_end_session_validates_origin_carries_hint_and_state_after_revocation",
+      "tests::oauth_csprng_pkce_epoch_fencing_revocation_origin_and_queue_cancel_no_deadlock",
+      "tests::pkce_rfc7636_vector_oauth_flow_refresh_and_ts_codegen",
+      "tests::seeded_oauth_refuses_ungranted_issuer_origin",
       "tests::native_oauth_host_matches_l1_parity_coalesces_refresh_redacts_debug_and_isolates_sessions"
     ],
     "dependent_passed": 9,
     "dependent_ignored": [],
+    "arithmetic_profiles": [
+      {
+        "overflow_checks": "true",
+        "debug_assertions": "false",
+        "passed": 13
+      },
+      {
+        "overflow_checks": "false",
+        "debug_assertions": "true",
+        "passed": 13
+      }
+    ],
     "bypass": {
       "fault": "return Ok(Default::default()) before calling K",
       "failed_tests": {
@@ -187,6 +331,9 @@
         "db_lookup": [
           "tests::l0_schema_interpreter_runs_without_js_vm_and_prints_matching_web_defaults",
           "tests::ordered_loan_replacement"
+        ],
+        "db_message": [
+          "tests::operation_diagnostic"
         ],
         "db_next": [
           "tests::gap_and_callback_deadline",
