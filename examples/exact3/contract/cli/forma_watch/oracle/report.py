@@ -14,9 +14,8 @@ def summary(side):
         package='exact-agent-mcp' if '/exact-agent-mcp/' in part.splitlines()[0] else 'contract'
         expected=re.search(r'^test result: .*? (\d+) passed; (\d+) failed; (\d+) ignored',part,re.M)
         statuses=re.findall(r'^test \S+(?: - should panic)? \.\.\. (ok|FAILED|ignored)',part,re.M)
-        if not expected and not statuses and 'running 0 tests' not in part: raise ValueError(part[:180])
-        if expected:
-            assert tuple(map(int,expected.groups()))==tuple(statuses.count(s) for s in ['ok','FAILED','ignored']),part[:180]
+        if not expected: raise ValueError('missing test result for '+part[:180])
+        assert tuple(map(int,expected.groups()))==tuple(statuses.count(s) for s in ['ok','FAILED','ignored']),part[:180]
         summaries[package].update(statuses)
     data['full']['packages']=dict(summaries)
     data['full']['failed_targets']=re.findall(r'^error: .*?to rerun pass `(.*?)`',text,re.M)
@@ -32,6 +31,9 @@ def record():
         assert side['full']['exit'] in (0,101)
         assert side['focus']['exit']==0 and side['focus']['passed']==stock['focus']['passed']>0
         assert side['full']['packages']['exact-agent-mcp']['ok']>0
+    for package,counts in stock['full']['packages'].items():
+        assert sum(counts.values())==sum(port['full']['packages'][package].values()),package
+    assert set(port['full']['failed_targets'])<=set(stock['full']['failed_targets'])
     hits=collections.Counter()
     totals=collections.Counter()
     for case,ops in traces.items():
@@ -41,6 +43,12 @@ def record():
     assert len(totals)==5 and totals==collections.Counter(
         x.split('::')[0] for x in re.findall(r'^test (forma_\S+) \.\.\. ok$',(work/'stock-focus.log').read_text(),re.M)
         if not x.startswith('forma_serve::'))
+    for side in ['stock','adapted']:
+        log=(work/(side+'-focus.log')).read_text()
+        assert set(traces)=={case for case in re.findall(r'^test (forma_\S+) \.\.\. ok$',log,re.M)
+                             if not case.startswith('forma_serve::')}
+    for group in ('forma_walk_cache','forma_scrub_fold','forma_resolve_batch'):
+        assert totals[group]>0 and hits[group]==totals[group],group
     observed={entry for trace in traces.values() for entry in trace}
     assert {'cli_checker_step','cli_walk','cli_retention_key','cli_scrub_fold','cli_fw_frame','cli_fw_entry','cli_write_checks'}<=observed
     Path('oracle/trace.json').write_text(json.dumps(traces,indent=1)+'\n')

@@ -146,14 +146,21 @@ def equivalents(group):
 errors=[]
 try:
     evidence['mutations']=[]
+    evidence['sweep_invocation']='python3 -Bu oracle/sweep.py '+' '.join(Path(p).stem for p in evidence['source_files'])
     for group in evidence['source_files']:
         result=sweep.sweep(Path(group).stem)
         evidence['mutations'].append(result)
         result['equivalent']=equivalents(group)
+        # kmutate records any nonzero laser exit as refused. Do not give
+        # an assertion credit to a run that reached the native time limit.
+        table=Path('oracle/sweeps')/Path(group).with_suffix('.tsv')
+        rows=list(csv.DictReader(table.open(),delimiter='\t'))
+        result['possible_native_timeouts']=[r for r in rows if r['result']=='refused' and float(r['seconds'])>=300]
+        result['refused_below_timeout']=result['refused']-len(result['possible_native_timeouts'])
         if result['refused']+len(result['equivalent'])!=result['seeded']:
             errors.append('surviving mutations in '+group)
 except Exception as e:
-    errors.append(str(e))
+    errors.append(repr(e))
 try:
     if mode!='collect':
         integration.run_side('stock')
@@ -162,7 +169,10 @@ try:
     evidence['integration']=report.record()
     if evidence['integration']['added_failures']: errors.append('new suite failures')
 except Exception as e:
-    errors.append(str(e))
+    errors.append(repr(e))
 evidence['errors']=errors
+evidence['mode']=mode
+evidence['rung3']=False
+evidence['earlier_runs']='oracle/initial-evidence.json'
 Path('evidence.json').write_text(json.dumps(evidence,indent=2)+'\n')
 if errors: raise SystemExit(errors)

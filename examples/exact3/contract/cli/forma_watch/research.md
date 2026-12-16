@@ -85,20 +85,40 @@ the existing Rust producers as stand-ins.
 
 ## Evidence limits and next comparison
 
-[observed] See [evidence.json](evidence.json) for the boundary between
-the last full replay and the capacity refactor. The refactor lets a
-scalar test cover 4294967295 and 4294967296. It built with Lean, with
-387 residual sites in both versions. The later native replay was
-invalidated. The 25 earlier tests include the Rust checker events,
-reference spans, classifier vectors and private-state guards. The
-fingerprint filesystem and stamp comparisons were native only.
+[observed] The scalar capacity guard accepts 4294967295 and rejects
+4294967296 without making a 4 GiB allocation. The joined native library
+kept 387 runtime checks before and after extraction. The approval count
+fell by three as the total site count fell by three. A replay initially
+timed out during a wider host stall. The updated build subsequently ran
+the three arms and Wasm. See [current evidence](evidence.json) and
+[earlier trials](oracle/initial-evidence.json). No large-allocation
+test or chunked transport for inputs longer than a K slice was attempted.
+The experimental native glue still relies on checked conversions and
+unwraps and may fail on such inputs.
 
-[observed] The first stock run and first checker/name adapter each
-passed 56 selected tests. The later [optimized stock run](oracle/stock.json)
-has 117 failures in Contract before any K substitution. It did not
-finish the dependent. Data on this host give no integrated speed or
-memory comparison. No other group can assume this code has replaced
-a complete Rust file.
+[observed] Extracting the original private Rust freshness method allowed
+a product of ten filesystem transitions and 32 combinations of design,
+manifest, once, module and base state. The 320 replay rows check whether a
+new stamp was published even on subsequent invalidation. Eighteen separate
+slot observations compare changed names, deletions, ordering and the
+request to check every chain. The observation types control the outcomes
+of host calls. They cannot prove the race behavior of a live filesystem.
+
+[observed] The focused comparison covers the entire assigned Rust test
+list and the nine private cases. The expanded adapter and original
+program each passed that list. Full Contract had failures before the
+adapter was installed. The original parser of Cargo output missed a
+failure marked `- should panic`. The comparison now checks libtest's
+totals per binary. The adapter's dependent links only the library. A
+successful dependent run offers no evidence about the private worker.
+
+[observed] The separate early-return controls check for a completed
+native call even when Rust returns the same scalar. Returning a computed
+Rust answer *after* calling K could still evade that instrument. The
+independent Rust vectors and source mutation runs check the algorithms.
+The integration trials establish no replacement of an entire Rust file.
+The brief's rule against modifying other groups rules out changing the
+calling server to adopt the new session storage in this lane.
 
 [inferred] Profile the interner, scanning of pin lists, repeated graph
 observations, and validating already-admitted row text individually.
