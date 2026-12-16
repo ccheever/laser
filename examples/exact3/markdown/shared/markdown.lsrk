@@ -1,0 +1,236 @@
+from "markdown_core.lsrk" import md_request, md_valid, pg_initial, pg_retry, pg_number, pg_words, pg_begin, pg_step
+
+// Endpoints are UTF-16 code units. Preserve direction and partial scalars.
+pub record MarkdownRange:
+	start: u32
+	end: u32
+
+pub fn md_range_new(start, end: u32) -> MarkdownRange:
+	return MarkdownRange(start:, end:)
+
+pub fn md_range_caret(at: u32) -> MarkdownRange:
+	return MarkdownRange(start: at, end: at)
+
+pub fn md_wire_style(source: Slice[u8], selection: MarkdownRange, reveal: bool, edit w: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	var op: u32=13
+	if reveal: op=14
+	return md_request(op:, a: selection.start, b: selection.end, s: source, arg: b"", kinds: b"", faces: b"", spoken: 0, edit w:)
+
+pub fn md_wire_payload(command, argument: u64) -> u64:
+	facets no_gc, fuel
+	var prefix: FixedArray[u8,21]=fixed_new()
+	let n=pg_number(n: command, colon: 1, edit dst: prefix.as_mut_slice())
+	return as_u64(n)+command+argument
+
+pub fn md_wire_edit(source: Slice[u8], selection: MarkdownRange, command, argument: Slice[u8], edit payload: Slice[u8], edit w: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	if not md_valid(s: command) or not md_valid(s: argument): return 2
+	let size=md_wire_payload(command: as_u64(command.len), argument: as_u64(argument.len))
+	if size>as_u64(payload.len): return 1
+	var prefix: FixedArray[u8,21]=fixed_new()
+	let n=pg_number(n: as_u64(command.len), colon: 1, edit dst: prefix.as_mut_slice())
+	for i in 0..<n: payload[i]=prefix[i]
+	for i in 0..<command.len: payload[n+i]=command[i]
+	for i in 0..<argument.len: payload[n+command.len+i]=argument[i]
+	return md_request(op: 9, a: selection.start, b: selection.end, s: source, arg: payload.take(as_u32(size)), kinds: b"", faces: b"", spoken: 0, edit w:)
+
+// One request, one owner. Only K edits these fields. See EXPORTS.md for
+// each loan action. Positions are relative to the current field or result.
+pub record MarkdownLoan:
+	phase: u32
+	start: u32
+	end: u32
+	op: u32
+	words: u32
+	width: u32
+	continuation: u32
+	count: u32
+	utf8: u32
+	source: u64
+	command: u64
+	argument: u64
+	payload: u64
+	lines: u64
+	bank: u64
+	offset: u64
+	address: u64
+	allocation: u64
+
+fn md_loan_phase(edit p: MarkdownLoan, code: u32) -> u32:
+	p.phase=code
+	return code
+
+// Skip empty fields. Stage the counted name and argument after the nine
+// words reserved by the parser. A style still validates an ignored argument.
+fn md_loan_next(edit p: MarkdownLoan) -> u32:
+	facets no_gc, fuel
+	while p.phase<=5:
+		var size=p.source
+		if p.phase==3: size=p.payload-p.command-p.argument
+		if p.phase==4: size=p.command
+		if p.phase==5: size=p.argument
+		if p.offset<size:
+			let width=as_u64(p.width)
+			p.bank=p.address/width
+			var n=width-p.address%width
+			if n>size-p.offset: n=size-p.offset
+			p.count=as_u32(n)
+			return p.phase
+		if p.utf8!=0: return md_loan_phase(edit p:, code: 0)
+		p.offset=0
+		if p.phase==2:
+			p.address+=9
+			if p.op!=9: p.phase=4
+		p.phase+=1
+	p.bank=0
+	p.address=0
+	return p.phase
+
+fn md_loan_pages(edit p: MarkdownLoan) -> u32:
+	facets no_gc, fuel
+	p.phase=2
+	p.address=128
+	return md_loan_next(edit p:)
+
+@export_abi
+pub fn md_bridge_open(start, end: u32, source, command, argument: u64, limit: u32, edit p: MarkdownLoan) -> u32:
+	facets no_gc, fuel
+	// Every staged byte occupies at least one word on a native64 host.
+	if limit==0 or source>0x1fffffffffffffff or command>0x1fffffffffffffff or argument>0x1fffffffffffffff:
+		return md_loan_phase(edit p:, code: 0)
+	p.source=source
+	p.command=command
+	p.argument=argument
+	p.start=start
+	p.end=end
+	p.op=9
+	p.payload=md_wire_payload(command:, argument:)
+	if command==0:
+		p.op=14
+		if start==0xffffffff: p.op=13
+		p.payload=0
+	p.lines=0
+	p.offset=0
+	p.utf8=0
+	p.allocation=0
+	p.width=limit
+	if limit>1048576: p.width=1048576
+	p.continuation=pg_words()
+	p.words=pg_initial(n: source, arg: p.payload, kinds: 0, faces: 0, stride: limit)
+	if p.words==0 or argument>as_u64(limit): return md_loan_pages(edit p:)
+	return md_loan_phase(edit p:, code: 1)
+
+fn md_loan_output(edit p: MarkdownLoan, first, stop: u64, code: u32) -> u32:
+	if first>=stop: return md_loan_phase(edit p:, code: 0)
+	p.address=first
+	p.allocation=stop-first+1
+	p.offset=0
+	p.bank=first/as_u64(p.width)
+	return md_loan_phase(edit p:, code:)
+
+@export_abi
+pub fn md_bridge_direct(edit p: MarkdownLoan, source, command, argument: Slice[u8], edit payload: Slice[u8], edit w: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	if p.phase!=1 or p.words!=w.len or p.payload!=as_u64(payload.len): return 0
+	if p.source!=as_u64(source.len) or p.command!=as_u64(command.len) or p.argument!=as_u64(argument.len): return 0
+	let selection=md_range_new(start: p.start, end: p.end)
+	var status: u32=0
+	if p.op==9:
+		status=md_wire_edit(source:, selection:, command:, argument:, edit payload:, edit w:)
+	else:
+		if not md_valid(s: argument): return md_loan_phase(edit p:, code: 0)
+		status=md_wire_style(source:, selection:, reveal: p.op==14, edit w:)
+	if status==1:
+		p.words=pg_retry(words: w.len, minimum: w[0])
+		if p.words==0: return md_loan_pages(edit p:)
+		return 1
+	if status!=0: return md_loan_phase(edit p:, code: 0)
+	return md_loan_output(edit p:, first: as_u64(w[2]), stop: as_u64(w[0]), code: 7)
+
+// The pending count and the next continuation's allowed interval survive
+// a page boundary. Reject overlong encodings, surrogates and values > U+10FFFF.
+fn md_loan_utf8(state, byte: u32) -> u32:
+	if state!=0:
+		if byte<((state>>8)&255) or byte>(state>>16): return 0xffffffff
+		let left=(state&255)-1
+		if left==0: return 0
+		return 0xbf8000|left
+	if byte<128: return 0
+	if byte<194 or byte>244: return 0xffffffff
+	if byte<=223: return 0xbf8001
+	if byte==224: return 0xbfa002
+	if byte==237: return 0x9f8002
+	if byte<=239: return 0xbf8002
+	if byte==240: return 0xbf9003
+	if byte==244: return 0x8f8003
+	return 0xbf8003
+
+@export_abi
+pub fn md_bridge_feed(edit p: MarkdownLoan, data: Slice[u8], edit page: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	if p.phase<2 or p.phase>5 or page.len!=p.width: return 0
+	let pos=as_u32(p.address%as_u64(p.width))
+	if p.phase==3:
+		if data.len!=0: return 0
+		var prefix: FixedArray[u8,21]=fixed_new()
+		let _=pg_number(n: p.command, colon: 1, edit dst: prefix.as_mut_slice())
+		for i in 0..<p.count: page[pos+i]=as_u64(prefix[as_u32(p.offset)+i])
+	else:
+		if data.len!=p.count: return 0
+		for i in 0..<data.len:
+			p.utf8=md_loan_utf8(state: p.utf8, byte: as_u32(data[i]))
+			if p.utf8==0xffffffff: return md_loan_phase(edit p:, code: 0)
+			if p.phase==2 and data[i]==10: p.lines+=1
+			if p.phase==2 or p.op==9: page[pos+i]=as_u64(data[i])
+	p.offset+=as_u64(p.count)
+	if p.phase!=5 or p.op==9: p.address+=as_u64(p.count)
+	return md_loan_next(edit p:)
+
+@export_abi
+pub fn md_bridge_step(edit p: MarkdownLoan, edit state: Slice[u64], edit page: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	if p.phase!=6 or page.len!=p.width or state.len!=p.continuation: return 0
+	if p.address==0:
+		if pg_begin(op: as_u64(p.op), a: as_u64(p.start), b: as_u64(p.end), n: p.source, lines: p.lines, arg: p.payload, kinds: 0, faces: 0, mode: 0, edit state:)!=0: return md_loan_phase(edit p:, code: 0)
+		p.address=1
+	let rc=pg_step(edit state:, edit page:)
+	if rc==1:
+		p.bank=state[131]
+		return 6
+	if rc!=0 or state[132]!=0: return md_loan_phase(edit p:, code: 0)
+	return md_loan_output(edit p:, first: state[2], stop: state[0], code: 8)
+
+// The destination is a private loan until the last byte (NUL) is written.
+// An interior NUL fails the request just like CString::new.
+@export_abi
+pub fn md_bridge_copy(edit p: MarkdownLoan, w: Slice[u32], page: Slice[u64], edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if dst.len==0 or (p.phase!=7 and p.phase!=8): return 0
+	if p.phase==7 and w.len!=p.words: return 0
+	if p.phase==8 and page.len!=p.width: return 0
+	for i in 0..<dst.len:
+		if p.offset+1==p.allocation:
+			dst[i]=0
+			p.offset+=1
+			return md_loan_phase(edit p:, code: 9)
+		var value: u64=0
+		if p.phase==7:
+			value=as_u64(w[as_u32(p.address)])
+		else:
+			let bank=p.address/as_u64(p.width)
+			if bank!=p.bank:
+				p.bank=bank
+				return 8
+			value=page[as_u32(p.address%as_u64(p.width))]
+		if value==0 or value>255: return md_loan_phase(edit p:, code: 0)
+		dst[i]=as_u8(value)
+		p.address+=1
+		p.offset+=1
+	return p.phase
+
+@export_abi
+pub fn md_bridge_take(edit p: MarkdownLoan) -> u64:
+	if p.phase!=9: return 0
+	p.phase=10
+	return p.allocation

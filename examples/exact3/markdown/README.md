@@ -3,6 +3,16 @@
 Experimental interface for the Exact3 pin in [PORTING.md](../PORTING.md).
 See [coverage.csv](coverage.csv) for implementation status. Shipping callers still use Rust.
 
+## Apple provider
+
+[EXPORTS.md](EXPORTS.md) lists the stable MarkdownRange, style and edit
+interfaces and the native C ownership contract. Use `./check.sh shared`
+for the provider comparison alone. The default check runs it before
+the crate replay. The separate [provider evidence](shared/evidence.json)
+corresponds to CARGO_TARGET_DIR/markdown-shared/evidence.json. The
+standalone K build also emits the two vendorable siblings and C header
+under CARGO_TARGET_DIR/markdown-shared.
+
 ## Native size contract
 
 Each input slice can hold up to 4,294,967,295 bytes. On native64,
@@ -336,10 +346,11 @@ operations are needed for the finite scale and indentation calculations.
 
 ## Scaffolding
 
-The oracle and check harness occupy 5,221 lines (5,199 under oracle
-excluding adapter and data, plus 22 in check.sh). The adapter occupies
+The oracle and check harness occupy 5,642 lines (5,619 under oracle
+excluding adapter and data, plus 23 in check.sh). The adapter occupies
 1,154 lines including installation and integration scripts. The two root
-K test files add 64 lines. Counts use newline bytes and exclude the
+K test files add 64 lines. The shared package adds 21 lines for publication
+and 100 lines for the optional native C adapter. Counts use newline bytes and exclude the
 compressed corpus, JSON evidence and TSV data. None of these contribute to the source
 coverage count. See [the audit response](AUDIT-RESPONSE.md) for the
 new regressions and remaining resource limits.

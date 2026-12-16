@@ -1,0 +1,44 @@
+from "markdown.lsrk" import MarkdownRange, md_range_new, md_range_caret, md_wire_payload, md_wire_style, md_wire_edit
+
+fn md_client_equals(w: Slice[u32], json: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if w[0]!=w[2]+json.len: return false
+	for i in 0..<json.len:
+		if w[w[2]+i]!=as_u32(json[i]): return false
+	return true
+
+@export_abi
+pub fn test_md_client_style() -> bool:
+	facets no_gc, fuel
+	let r=md_range_new(start: 4, end: 2)
+	if r.start!=4 or r.end!=2: return false
+	var w: FixedArray[u32,8192]=fixed_new()
+	if md_wire_style(source: b"**one** \xf0\x9f\x8c\xb1", selection: r, reveal: false, edit w: w.as_mut_slice())!=0: return false
+	if not md_client_equals(w: w.as_slice(), json: b"{\"p\":[[0,10,0,0,0,0]],\"s\":[[2,5,1,\"\"]],\"h\":[[0,2],[5,7]],\"r\":[]}"): return false
+	if md_wire_style(source: b"**one** \xf0\x9f\x8c\xb1", selection: md_range_new(start: 2, end: 4), reveal: true, edit w: w.as_mut_slice())!=0: return false
+	return md_client_equals(w: w.as_slice(), json: b"{\"p\":[[0,10,0,0,0,0]],\"s\":[[0,2,64,\"\"],[2,5,1,\"\"],[5,7,64,\"\"]],\"h\":[],\"r\":[]}")
+
+@export_abi
+pub fn test_md_client_edit() -> bool:
+	facets no_gc, fuel
+	let r=md_range_caret(at: 0)
+	if r.start!=0 or r.end!=0 or md_wire_payload(command: 7, argument: 1)!=10: return false
+	var payload: FixedArray[u8,10]=fixed_new()
+	var short: FixedArray[u8,9]=fixed_new()
+	var w: FixedArray[u32,8192]=fixed_new()
+	if md_wire_edit(source: b"x", selection: r, command: b"heading", argument: b"3", edit payload: short.as_mut_slice(), edit w: w.as_mut_slice())!=1: return false
+	if md_wire_edit(source: b"x", selection: r, command: b"heading", argument: b"3", edit payload: payload.as_mut_slice(), edit w: w.as_mut_slice())!=0: return false
+	if not md_client_equals(w: w.as_slice(), json: b"{\"replacements\":[[0,0,\"### \"]],\"selection\":[4,4]}"): return false
+	if md_wire_edit(source: b"x", selection: r, command: b"", argument: b"", edit payload: payload.as_mut_slice(), edit w: w.as_mut_slice())!=0: return false
+	return md_client_equals(w: w.as_slice(), json: b"{\"error\":\"unknown command or invalid argument\"}")
+
+@export_abi
+pub fn test_md_client_invalid() -> bool:
+	facets no_gc, fuel
+	var payload: FixedArray[u8,10]=fixed_new()
+	var w: FixedArray[u32,8]=fixed_new()
+	let r=md_range_caret(at: 0xffffffff)
+	if r.start!=0xffffffff or r.end!=r.start: return false
+	if md_wire_style(source: b"\xff", selection: r, reveal: false, edit w: w.as_mut_slice())!=2: return false
+	if md_wire_edit(source: b"x", selection: r, command: b"\xc2", argument: b"\xa0", edit payload: payload.as_mut_slice(), edit w: w.as_mut_slice())!=2: return false
+	return md_wire_edit(source: b"x", selection: r, command: b"bold", argument: b"\xff", edit payload: payload.as_mut_slice(), edit w: w.as_mut_slice())==2

@@ -1,0 +1,27 @@
+{
+  "lean": "2095/4822",
+  "fixed": 94,
+  "widths": [
+    4294967295,
+    1,
+    2,
+    7,
+    16,
+    31,
+    128
+  ],
+  "generated": 4096,
+  "generated_widths": 2,
+  "imports": 3,
+  "hashes": {
+    "markdown.lsrk": "f3e186e282311dd7df1ee1389721e2317c555119579e5e8fa3ed876b7de96848",
+    "markdown_core.lsrk": "50e552530685c4b689d3c202257ab133b567edf0aa85dee923c8a8d553129ada",
+    "markdown_bridge.h": "57011bc223f803ce899c8999789d7f1be2e6dac65dfc2555d6aa1e2a5f35cd27"
+  },
+  "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "compiler_sha256": "831042dc085cfce907e04baa807a417e388d91a514e6abae69d55e71b9a39abe",
+  "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "sweep_sha256": "5ae875321d9fa215711b4aad7658b3b96ddbdaf6ad0fbdf756aebcac856d42c4",
+  "asan_ubsan": true,
+  "complete": true
+}
