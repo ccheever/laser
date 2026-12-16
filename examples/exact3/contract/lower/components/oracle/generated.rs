@@ -14,6 +14,113 @@ fn next(x: &mut u32) -> u32 {
 }
 fn case(i: u32, random: u32, tag: &[u8], name: &[u8]) {
     let mut dst = vec![0; 2 * name.len() + 256];
+    let mut state = [0; 5];
+    let mut header = [0; 15];
+    header[11] = 2;
+    let mut picked = [NONE; 8];
+    let flags = random % 8;
+    let k = i % 9;
+    assert_eq!(
+        cl_components_fold(2, flags, 0, &[], &[], &[], &mut state, &mut []).unwrap(),
+        1
+    );
+    assert_eq!(
+        cl_components_fold(
+            2,
+            flags,
+            1,
+            &header,
+            &[0, k, 2, 1, 8, 4],
+            &[i, random % 10, 4, i],
+            &mut state,
+            &mut picked
+        )
+        .unwrap(),
+        3
+    );
+    if k == 8 {
+        assert_eq!(picked, [0, 2, i, random % 10, 1, 2, 4, i]);
+    } else {
+        assert_eq!(picked[..4], [1, 2, 4, i]);
+    }
+    assert_eq!(state[3], 1 + u32::from(k == 8));
+    let mut plan = [0; 12];
+    assert_eq!(
+        cl_components_plan_def(i, k, random, flags, i + flags, &mut plan).unwrap(),
+        1
+    );
+    assert_eq!(plan[..5], [i, k, flags, i, random]);
+    let site = [1, 2, 3, k, i, 2, 3, 4, k, random];
+    let capture = i % 2 == 0;
+    assert_eq!(
+        cl_components_plan_use(
+            1,
+            i,
+            i,
+            random,
+            k,
+            flags,
+            i,
+            &[0, 40, 40],
+            &[2, 1, 0, 2],
+            if capture { &site } else { &[] },
+            &mut plan
+        )
+        .unwrap(),
+        1
+    );
+    assert_eq!(
+        plan,
+        [
+            i,
+            random,
+            k,
+            flags,
+            i,
+            2,
+            if capture { i } else { NONE },
+            if capture { random } else { NONE },
+            2,
+            1,
+            0,
+            2
+        ]
+    );
+    let mut svg = [0; 7];
+    let reply = random % 7;
+    let tag_id = i % 11;
+    let belongs = random & 1 != 0;
+    let overlay = i % 2 == 0;
+    let active = if overlay { i } else { NONE };
+    let status = cl_components_svg(
+        active,
+        active,
+        b"path",
+        &[2, 3, 2, 0, 0, tag_id, 1, 2, 0, 0, 4, 0, 1, 3, 0, 0, 4, 0],
+        &[2, tag_id + u32::from(!belongs), 0],
+        &[0, 0, tag_id],
+        &[reply, 0, 0],
+        false,
+        &mut [0],
+        &mut [0; 2],
+        &mut [0; 6],
+        &mut [0; 7],
+        &mut svg,
+    )
+    .unwrap();
+    let visible = overlay || !belongs;
+    if visible && reply == 0 {
+        assert_eq!((status, svg[0]), (3, 0));
+    } else {
+        let index = if visible && (reply == 2 || reply == 3) {
+            reply - 1
+        } else {
+            0
+        };
+        let reason = if visible { reply.saturating_sub(3) } else { 0 };
+        assert_eq!(status, 1);
+        assert_eq!(svg[..3], [2, index, reason]);
+    }
     let ctx = i % 5;
     let valid = std::str::from_utf8(name).ok();
     let expected = valid.filter(|_| ctx < 4).map(|s| {

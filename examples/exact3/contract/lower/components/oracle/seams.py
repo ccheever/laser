@@ -57,7 +57,7 @@ def providers(parent,paths,isolated=False):
             if not line.startswith('from '): continue
             if Path(line.split('"')[1]).stem in {Path(f).name for f in files}:
                 roots.extend(line.split(' import ')[1].split(', '))
-    if not roots: return ''
+    if not roots and not isolated: return ''
     extra=''
     if isolated:
         extra=library()+'\n'
@@ -70,3 +70,43 @@ def document_fixture(parent):
     # Borrow the lead's authored duplicate-attribute test inputs unchanged.
     fixture=(parent/'shared/syntax_index_test.lsrk').read_text()
     return fixture[fixture.index('  var rows:'):fixture.index('  var entries:')]
+
+def additions(parent,paths,active,isolated=False):
+    """Select whole definitions in the same order as the parent library."""
+    from cli import declarations, reachable
+    from join import joined
+    from shared import PLAN_ROWS,normalized
+    sources={
+        'design_cache':['vendor/forma/types','shared/design','shared/theme'],
+        'plan_rows':['vendor/'+p for p in PLAN_ROWS]+['shared/cli_sites','sites/sites','sites/regions'],
+        'svg_calls':['shared/publication','graphics/tags','graphics/hoist'],
+        'publication_calls':['shared/publication','graphics/tags','graphics/hoist'],
+        'subject_code':['shared/admission','vendor/plan/shared/records','vendor/plan/shared/builder'],
+    }
+    names=list(dict.fromkeys(n for p in paths for n in sources.get(p.stem,[])))
+    if not names: return ''
+    if isolated:
+        if 'shared/publication' in names:
+            names+=['components/'+p for p in ['regions','sharing','registry','catalog']]
+        if 'shared/admission' in names:
+            names+=['shared/typed','expressions/expr']
+    _,live=declarations(active)
+    pool={}
+    for name in names:
+        _,parts=declarations(joined(parent/(name+'.lsrk')).expandtabs(2))
+        for k,v in parts.items():
+            if k not in pool: pool[k]=v
+    roots=[]
+    for p in paths:
+        if p.stem not in sources: continue
+        for line in p.read_text().splitlines():
+            if line.startswith('from '):
+                roots.extend(k for k in line.split(' import ')[1].split(', ') if k in pool)
+    _,used=declarations(reachable('\n'.join(pool.values()),roots))
+    out=[]
+    for k,v in used.items():
+        if k in live:
+            if normalized(live[k])!=normalized(v): raise ValueError('provider differs at '+k)
+        else:
+            out.append(v.replace('pub fn ','fn ').replace('@export_abi\n',''))
+    return '\n'.join(out)+'\n'

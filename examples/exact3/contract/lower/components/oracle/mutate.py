@@ -3,6 +3,10 @@ import re
 
 # Function, old source, replacement, test, optional replay helper.
 seeds=[
+    ('svg','if definition!=CL_NONE: count=0','if definition==CL_NONE: count=0','svg_definition',''),
+    ('fold','if tag==8','if tag==7','fold_loan',''),
+    ('plan_def','end-first','end','definition_range',''),
+    ('plan_use','dst[5]=item.args.len','dst[5]=item.args.start','use_loan',''),
     ('named','own:,edit dst:', 'own: own.take(0),edit dst:', 'named_styles',''),
     ('measures','return row.count+1','return row.count','family_tokens',''),
     ('fonts','return font.stack+1','return font.stack','family_members',''),

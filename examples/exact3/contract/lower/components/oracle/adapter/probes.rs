@@ -5,6 +5,21 @@ include!("../typed.rs");
 use cl_ffi::ffi::*;
 fn main(){
     check_publication();
+    let mut svg=[0;7];
+    assert_eq!(cl_components_svg(3,9,b"path",&[2,3,2,0,0,12,1,2,0,0,4,0,1,3,0,0,4,0],&[2,12,0],
+        &[0,0,12],&[2,0,0],false,&mut [0],&mut [0;2],&mut [0;6],&mut [0;7],&mut svg).unwrap(),1);
+    assert_eq!(svg[..3],[2,1,0]);
+    let mut cache=[0;5];
+    let mut header=[0;15];header[11]=2;
+    let mut selected=[0;4];
+    assert_eq!(cl_components_fold(1,1,0,&[],&[],&[],&mut cache,&mut []).unwrap(),1);
+    assert_eq!(cl_components_fold(1,1,1,&header,&[0,8,2],&[6,8],&mut cache,&mut selected).unwrap(),3);
+    assert_eq!(selected,[0,2,6,8]);
+    let mut plan=[0;10];
+    assert_eq!(cl_components_plan_def(3,1,9,5,8,&mut plan).unwrap(),1);
+    assert_eq!(plan[..5],[3,1,5,3,9]);
+    assert_eq!(cl_components_plan_use(2,0,3,4,1,6,5,&[40],&[0,1],&[0,0,0,0,1,0,0,0,0,2],&mut plan).unwrap(),1);
+    assert_eq!(plan,[3,4,1,6,5,1,1,2,0,1]);
     let mut families=[9;3];
     assert_eq!(cl_components_named(1,1,&[1,0,3],&[4,5,4],&[5],&mut families).unwrap(),2);
     assert_eq!(families[..2],[0,2]);

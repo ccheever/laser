@@ -25,12 +25,12 @@
             let seeded=seed.is_some();
             let s=&mut self.sharing;
             let next=seed.take().unwrap_or_else(||cl_ffi::ffi::cl_sharing(
-                &s.keys,&s.table,&s.links,&s.parents,&span,&s.cache,&mut cursor).unwrap());
+                &s.keys,&s.svg_arm_owners.table,&s.links,&s.parents,&span,&s.cache,&mut cursor).unwrap());
             assert_ne!(next,u32::MAX);
             if next==0 {break None}
             let i=(next-1) as usize;
             let t=&s.thunks[i];
-            let [kind,tag,arm]=s.owners[i*3..i*3+3] else {unreachable!()};
+            let [kind,tag,arm]=s.svg_arm_owners.rows[i*3..i*3+3] else {unreachable!()};
             let (owner,own_scope)=match cl_ffi::ffi::cl_sharing_owner(1,depth,count,kind,seeded || t.expr==*e,false).unwrap(){
                 0=>continue,
                 2=>(None,s.root_scope.clone()),

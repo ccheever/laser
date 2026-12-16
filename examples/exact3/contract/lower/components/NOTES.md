@@ -7,6 +7,37 @@ directory. It uses cl_ffi::ffi for the generated bindings.
 
 ## For the lead
 
+### Plan, Design and Folding for components.rs
+
+The lint consumer receives the checked FormaDesign and FormaFolding
+as table loans. K requests the answer once and caches absence or a
+checked projection, including tuple order and last family spelling.
+The shared design motion fold cannot substitute for lint_folding.
+The latter selects an inline theme first and adds filtered parameters
+and stand-in profiles before checking. Please expose that checked
+selection, including package aliases, the checked CSS values and the
+live lint_scope_folded binder. The materializer writes supplied answers
+and does not compute those values. The parent join also needs its
+Forma input modules before direct full-file materialization is possible.
+
+The Plan row consumer stages PlanComponentDefsRow, PlanArgsRow and
+PlanComponentUsesRow and a use link with the original span and end.
+Entry still needs to lend live string, type, arm, slot and action
+stores and the single mutable sites lease through declaration, delayed
+body and slot fills. The current CLI lease maps one use at a time.
+Please include plan_builder_component_def, component_def_frame,
+component_use, component_use_frame and component_slot with their
+plan_builder_ prefixes in the parent's builder_sources roots. That
+join currently selects code and bindings only. The published typed
+tables are usable here but cannot append to a Rust Builder's private
+interning maps. The host bridges returned rows into the live builder.
+
+The shared SVG visitor now supplies constant children and hoisting.
+The adapter borrows the graphics group's projection and materializer.
+A specialized body sets its definition and instance on the SVG loan,
+suspends the outer owner set and restores it before propagating errors.
+Selective expansion and the live checked visitor remain outstanding.
+
 ### Frame provider handoff
 
 For components_frames.rs, families.lsrk applies cl_filter_class to

@@ -52,22 +52,22 @@ def install(lower):
     code=replace(p.read_text(),'    by_inst_span:', '    pub root_scope:', '''
     keys:Vec<u32>,
     links:Vec<u32>,
-    table:Vec<u32>,
     cache:Vec<u32>,
     types:Vec<Ty>,
     receipts:Vec<u32>,
-    owners:Vec<u32>,
     stack:Vec<u32>,
 ''').replace('parents: Vec<Option<u32>>','parents: Vec<u32>')
     code=replace(code,'    pub fn new(ex:', '            root_scope:',(here/'share_new.rs').read_text())
     code=code.replace("pub regions: BTreeMap<u32, u32>","pub regions: Vec<u32>")
     code=replace(code,'            regions: ex.region_instances', '            #[cfg(test)]\n            meter:', """
             regions:ex.region_instances.iter().flat_map(|(&tag,&instance)|[tag,instance]).collect(),
-            svg_arm_owners:registry[1..used].iter().copied().collect(),
+            svg_arm_owners:SvgOwners{rows:owners,table,body:None},
 """)
     code=replace(code,'            if self.cx.stops_at_refusal()', '            if let Err(e) = self.node(', (here/'nodes.rs').read_text())
     code=replace(code,'        if self.sharing.active.len()', '#[derive(Default)]\npub(super) struct SvgFold', (here/'share.rs').read_text()+(here/'scopes.rs').read_text())
     code=install_regions(code,replace)
+    from .svg_walk import install as svg_walk
+    code=svg_walk(code)
     services=here.parents[2]/'styles/oracle/adapter'
     link=(services/'fold_link.rs').read_text().replace('cl_ffi::','cl_ffi::ffi::')
     link='\n'.join(line for line in link.splitlines() if 'crate::tags::record(' not in line)
