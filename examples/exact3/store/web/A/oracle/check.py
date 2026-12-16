@@ -9,6 +9,7 @@ import shlex
 import shutil
 import subprocess as sp
 import sys
+from inputs import prepare_vectors
 
 env = os.environ.copy()
 laser = env["LASER"]
@@ -22,6 +23,9 @@ vendor = ["vendor/api/" + n for n in ("utf8", "bytes", "api", "batch")]
 vendor += ["vendor/files/utf8", "vendor/files/files", "types"]
 files = "crc eight format header manifest layout slot heads work".split()
 prefix = "\n".join(Path("..", s + ".lsrk").read_text() for s in vendor) + "\n"
+if sys.argv[1:] == ["prefix"]:
+    (d/"prefix.txt").write_text(prefix)
+    sys.exit(0)
 raw = "\n".join(Path(s + ".lsrk").read_text() for s in files)
 src = d / "web.lsrk"
 src.write_text(prefix + raw)
@@ -54,8 +58,7 @@ def prepare():
     (d/"input.rs").write_text(inputs[inputs.index("fn random("):].split("\n}",1)[0]+"\n}\n")
     env.update(SW_INPUT=str(d/"input.rs"), SW_BINDINGS=str(d/"web.rs"))
     shutil.copy(shared/"bench.rs", harness)
-    crc = main[main.index("use exact_store_web::native"):main.index("fn main()")]
-    (harness/"main.rs").write_text(crc+"fn main() { crc(); }\n")
+    prepare_vectors(harness, web, shared, env)
 
 
 def replay(vectors):
@@ -95,7 +98,8 @@ if sys.argv[1:] == ["bench"]:
         "print('combined_maxrss_KiB',resource.getrusage(resource.RUSAGE_CHILDREN).ru_maxrss//(1024 if sys.platform=='darwin' else 1))",
         target/"release/web-bench"),end="")
     sys.exit(0)
-run("rung2","cargo","build",*cargo,"--features","monitor","--bin","web-vectors")
+run("rung2","cargo","build",*cargo,"--features","observe","--bin","web-vectors")
 vectors = run("rung2",target/"release/web-vectors")
+(d/"vectors.lsrk").write_text(vectors)
 replay(vectors)
 (Path("oracle/evidence.json")).write_text(json.dumps(proof, indent=2)+"\n")

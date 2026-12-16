@@ -13,3 +13,15 @@ process peak includes runtime overhead and cannot isolate either kernel.
 [inferred] These shared-machine samples do not establish parity. The
 measurement exercises the IEEE eight-byte loop on x86-64. It says
 nothing about multipart overhead, CPU instructions or store latency.
+
+## Partition fixtures
+
+[observed] The expanded Rust collector uses the unchanged crate dependency
+and private format module. It reads the pinned SplitMix64, head and layout
+constructors. The first 287 tests agreed across all four executions.
+The crate's cases cover duplicate generations, a damaged newest root,
+missing head slots, 136 and 137 files, an unhydrated list, 2,408 short
+CRC slices and two 1 MiB slices. The large inputs use the same generator
+in 1 KiB windows. K has no persistent loan between windows. The replay
+also includes the first difference from the seeded CRC-32C substitution.
+The fixed input tests alone leave many private capacity guards untested.

@@ -26,17 +26,17 @@
   "rung2": {
     "commands": [
       "rustc --version",
-      "cargo build --offline --locked --release --manifest-path $TMPDIR/harness/Cargo.toml --features monitor --bin web-vectors",
+      "cargo build --offline --locked --release --manifest-path $TMPDIR/harness/Cargo.toml --features observe --bin web-vectors",
       "$CARGO_TARGET_DIR/release/web-vectors",
       "$LASER test $TMPDIR/replay.lsrk --json"
     ],
-    "tests": 84,
+    "tests": 287,
     "arms": [
       "native-o3",
       "native-asan-ubsan",
       "pilot"
     ],
-    "vectors_sha256": "48b6c1ea8c600e71ed3637061e20daf52bf021630169a3df879efaa8852cc14b"
+    "vectors_sha256": "80e404cafaf2d158909e537417ac4fb5b94425364a43e1099a91ac13dde7d683"
   },
   "wasm32": {
     "commands": [
@@ -46,7 +46,7 @@
     ],
     "approved": 461,
     "residual": 276,
-    "passed": 84
+    "passed": 287
   },
   "rung3": {
     "commands": []
