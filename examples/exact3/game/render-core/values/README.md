@@ -21,7 +21,7 @@ Use a pinned Rust workspace in `RUST_TREE`. The parent runner uses
   second shipping sample for 200,000 projections. Four warmups precede
   21 measured rounds. Compare the median paired percentage change using
   the same inputs and require a matching checksum every time. See
-  [raw samples](oracle/paired.csv) and [limitations](research.md).
+  [raw samples](oracle/review-paired.csv) and [limitations](research.md).
 
 ## Call boundaries
 

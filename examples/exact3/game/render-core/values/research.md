@@ -1,5 +1,9 @@
 # Renderer values experiment
 
+See the [independent audit follow-up](#independent-audit-follow-up) for
+the latest run and [audit response](AUDIT-RESPONSE.md) for each finding.
+The earlier sections preserve measurements at previous checkpoints.
+
 The oracle includes the pinned view source by path and the original pixel
 viewport methods. It checks public still views against the linked crate,
 and takes the nested receipt input from refusal_wire.rs. The private
@@ -100,7 +104,7 @@ calls. These are test-only changes to generated bindings.
 ## Checkpoint
 
 The first combined run built the original 38 Cargo test programs and
-passed 736 tests with 10 ignored. The latest group check approved 609
+passed 736 tests with 10 ignored. The group check approved 609
 of 802 sites on both targets. The 193 residual sites retain runtime
 guards. All 26 tests ran on each native arm and Wasm, including 1,361
 Rust vectors. The check rejected all 29 directed faults. The final
@@ -124,7 +128,7 @@ Two other initial misses involved a private matrix writer's short
 destination and the unused half of a single projection. Direct tests
 now exercise both paths and the directed controls retain those edits.
 
-The final per-file [sample](oracle/kmutate.tsv) has 254 mutations.
+The pre-audit sample contained 254 mutations.
 K rejected 253 with no timeouts. View, projection, list and catalog
 each rejected 40. Faults rejected all 37 and mirroring rejected all 17.
 Refusals rejected 39 with the single equivalence above. The 29 directed
@@ -133,7 +137,7 @@ sample does not establish exhaustive mutation coverage.
 
 ## Integration before the audit
 
-The final [evidence](evidence.json) records an isolated joined archive
+The pre-audit run used an isolated joined archive
 and a fresh Cargo target. The 38 test programs passed 500 render-core
 and 236 exact-game-2d tests. The suites ignored eight and two respectively.
 The adapter preserved the four test files byte for byte and kept the
@@ -178,16 +182,12 @@ bytes at 2^32 minus one, 2^32 and 2^32 plus one.
 
 The view, projection, mirroring and receipt inputs or tests changed.
 The new sweeps rejected 136 of 137 faults. The only survivor is the
-same equivalent catalog comparison. The other three files retain 117
-earlier results under the same compiler. [Sweep identities](oracle/sweeps.json)
-record the compiler, source and vector reference, SHA-256 of each
-implementation, the joined replay input and the generated tests.
-The vendor digest covers the output of `git ls-tree -r REV -- vendor ../vendor`
-from values. The first replay predates unrelated projection and axis
-guard tests in its source reference. Its recorded hashes use the actual
-generated suite from that run. No historical sweep counts as a fresh run.
-The current check also rejects 30 directed faults. The corresponding
-nonzero Node exits in the command list are expected.
+same equivalent catalog comparison. The other three files retained 117
+earlier results under the same compiler. At 4e1cf3cbf2 those results
+referred to older vectors and replay code. The independent audit
+disallowed them. The follow-up replaces all seven samples and validates
+their inputs on every full check. The older check also rejected 30
+directed faults. Their nonzero Node exits were expected.
 
 ### Projection rerun
 
@@ -210,7 +210,7 @@ RUST_TREE, EXACT3_BASE and LANE_ROOT unset. The machine was macOS
 arm64. The port has no hardcoded SDK or library paths. A Linux host
 was unavailable for an independent run.
 
-The [evidence](evidence.json) records 1,389 Rust vectors and 26 tests
+The run recorded at 4e1cf3cbf2 had 1,389 Rust vectors and 26 tests
 on each of the three native configurations and Wasm. Both native64
 and wasm32 verified 609 of 802 sites in the group and 2,119 of 2,782
 in the joined renderer. The remaining sites keep their runtime checks.
@@ -263,3 +263,13 @@ same checksum and storage sizes. Across 21 rounds the four medians
 were 1.159 ms for Rust, 1.429 ms for K, 2.131 ms for flat Rust and
 1.155 ms for repeated Rust. The K paired median was 23.76% slower
 than shipping Rust (95% bootstrap interval +20.01% to +24.53%).
+
+The full run from 1d9d44f615 passed with 1,426 Rust vectors, 29 tests
+per configuration, 34 directed faults rejected, and 736 original tests
+passed with ten ignored. All 30 assigned cases had joined K witnesses.
+The [current sample](oracle/kmutate.tsv) rejected 250 of 251 edits with
+one documented equivalence and no timeouts. The [receipt](oracle/sweeps.json)
+binds the sample to both the focused and full suites. The check also
+rejects mismatches in the compiler pin, vendored sources and runner.
+The [audit response](AUDIT-RESPONSE.md) lists the two targets' Lean
+totals and the [evidence](evidence.json) records their source hashes.
