@@ -22,7 +22,7 @@ impl TransformOrigin {
     }
     pub fn is_finite(&self) -> bool {
         use super::length::project;
-        laser_style::ks_transform_origin_is_finite(&project(Some(&self.x)), &project(Some(&self.y)))
+        laser_style::ks_svg_origin_snapshot(laser_style::KsTransformOrigin{x:0,y:1},&[project(Some(&self.x)),project(Some(&self.y))])
             .unwrap()
     }
     pub fn centred(&self) -> bool {

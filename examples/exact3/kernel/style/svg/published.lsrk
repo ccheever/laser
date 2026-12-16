@@ -1,3 +1,4 @@
+from "api.lsrk" import KsTransformOrigin, ks_rows_nested_finite
 from "api.lsrk" import KsViewport, KsAttributeLength, KsEnv, KsDimension, KsComparisonPool, KsComparisonView, ks_comparison_find, ks_env_region_substitution, ks_svg_resolve_property
 from "api.lsrk" import KsPropList, KsPropValue, KsStyleProps, KsStoredProperty, KsPropertySnapshot, KsRowValue, ks_props_new, ks_props_set, ks_style_props_row_projection, ks_svg_dash_scale
 from "api.lsrk" import KsFilterList, KsFilterFn, KsGrammar, KsEffectParse, KsClipPath, ks_grammar_new, ks_effects_grammar_link, ks_effects_picker
@@ -147,3 +148,26 @@ fn ks_svg_viewport(vp: KsViewport,mode: u32,present: bool,basis,fraction: f32,e:
 		n=view.words
 	let tree=data.tail(first).take(n)
 	return ks_svg_resolve_property(mode:,present:,width: f32_from_bits(vp.widthBits),height: f32_from_bits(vp.heightBits),basis:,fraction:,value: d,tree:,ctx:,fields:,edit projection:,edit stack:)
+
+// Dimension tags use the shared snapshot layout. The finite reader
+// accepts the wire row tags, including 7 for Calc and 24 for Compare.
+fn ks_svg_dimension_finite(d: KsDimension) -> bool:
+	facets fuel
+	let tag=d.tag
+	if tag>9: return false
+	var kind: u32=1
+	if tag<2: kind=0
+	if tag==3: kind=2
+	if tag==4: kind=7
+	if tag==9: kind=24
+	let row=KsRowValue(tag: 28,payload: kind,bits: as_u64(d.aBits)|(as_u64(d.bBits)<<32))
+	var lanes: FixedArray[f32,1]=fixed_new()
+	var data: FixedArray[u32,1]=fixed_new()
+	var words: FixedArray[u64,1]=fixed_new()
+	return ks_rows_nested_finite(row:,lanes: lanes.as_slice(),data: data.as_slice(),words: words.as_slice(),pool: words.as_slice())
+
+@export_abi
+fn ks_svg_origin_snapshot(origin: KsTransformOrigin,axes: Slice[KsDimension]) -> bool:
+	facets fuel
+	if origin.x>=axes.len or origin.y>=axes.len: return false
+	return ks_svg_dimension_finite(axes[origin.x]) and ks_svg_dimension_finite(axes[origin.y])
