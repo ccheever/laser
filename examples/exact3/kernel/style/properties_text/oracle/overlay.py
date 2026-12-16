@@ -58,6 +58,11 @@ def apply(dest):
         ('','text_maxlength(','crate::pt::maxlength(props)'),
         ('','limit_text<','crate::pt::limit(props,text)')
     ])
+    controls=style/'control.rs'
+    text=controls.read_text()
+    old='#[derive(Debug, Clone, PartialEq, Eq)]\npub struct Choice'
+    assert text.count(old)==1
+    controls.write_text(text.replace(old,old.replace('Clone, ',''))+(here/'choice.inc').read_text())
     mono=style/'mono_text.rs'
     original=mono.read_text()
     mono.write_text(original[:original.index('#[derive(Clone, Copy)]')]+

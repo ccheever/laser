@@ -90,7 +90,8 @@ fn ks_pt_test_props(kind: u32,s,t,r,w: Slice[u8]) -> bool:
 	if kind==7:
 		let limit=ks_control_text_maxlength(tag: t,kind: s,hasType: true,limit: as_i64(w.read_u64_le(0)),maxIndex: 0xffffffffffffffff)
 		if as_u64(limit)!=w.read_u64_le(8): return false
-		return ks_pt_limit(s: r,limit: as_u64(limit))==w.read_u32_le(16)
+		let span=ks_control_limit_text(s: r,limit: as_u64(limit))
+		return span.first==0 and span.count==w.read_u32_le(16)
 	if kind==8:
 		var text: FixedArray[u8,64]=fixed_new()
 		let len=ks_control_option_label(text: s,edit dst: text.as_mut_slice())
@@ -485,6 +486,8 @@ fn test_ks_pt_offsets() -> bool:
 fn test_ks_pt_pool() -> bool:
 	var keys: FixedArray[u32,3]=fixed_new()
 	var slots: FixedArray[u32,3]=fixed_new()
+	if ks_pt_pool_write(edit keys: keys.as_mut_slice(),edit slots: slots.as_mut_slice(),count: 1,allocated: 0,id: 2,put: false)!= ~as_u64(0): return false
+	if ks_pt_pool_write(edit keys: keys.as_mut_slice(),edit slots: slots.as_mut_slice(),count: 0,allocated: 4,id: 2,put: false)!= ~as_u64(0): return false
 	for i in 0..<3:
 		let r=ks_pt_pool_write(edit keys: keys.as_mut_slice(),edit slots: slots.as_mut_slice(),count: i,allocated: i,id: 3-i,put: true)
 		if as_u32(r)!=i or as_u32(r>>32)!=i+1: return false
@@ -507,3 +510,30 @@ fn test_ks_pt_pool() -> bool:
 	if ks_pt_pool_write(edit keys: keys.as_mut_slice(),edit slots: slots.as_mut_slice(),count: 2,allocated: 3,id: 2,put: false)!=0x2ffffffff: return false
 	if ks_pt_pool_write(edit keys: keys.as_mut_slice(),edit slots: slots.as_mut_slice(),count: 2,allocated: 3,id: 4,put: true)!=0x300000001: return false
 	return keys[2]==4 and slots[2]==1
+
+@export_abi
+fn test_ks_pt_choice() -> bool:
+	var a: FixedArray[u8,2]=fixed_new()
+	var b: FixedArray[u8,3]=fixed_new()
+	for i in 0..<4:
+		let options=b"xyzabcd\xff"
+		var pos: u32=0
+		var size: u32=2
+		var at: u32=3
+		var n: u32=3
+		if i==0: size=3
+		if i==1: n=4
+		if i==2:
+			pos=7
+			size=1
+		if i==3:
+			at=7
+			n=1
+		let bad=ks_control_choice_copy(view: 7,disabled: true,value: options.tail(pos).take(size),label: options.tail(at).take(n),edit a: a.as_mut_slice(),edit b: b.as_mut_slice())
+		if bad.value!=SC_NONE or bad.label!=SC_NONE or bad.view!=0 or bad.disabled!=0: return false
+		if a[0]!=0 or b[0]!=0: return false
+	for i in 0..<2:
+		let pair=ks_control_choice_copy(view: 7,disabled: i!=0,value: b"xy",label: b"abc",edit a: a.as_mut_slice(),edit b: b.as_mut_slice())
+		if pair.value!=0 or pair.label!=1 or pair.view!=7 or pair.disabled!=i: return false
+		if not a.as_slice().eq_at(0,b"xy") or not b.as_slice().eq_at(0,b"abc"): return false
+	return true

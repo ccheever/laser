@@ -55,12 +55,15 @@ the insertion point. The property enum's ALL table cannot be
 indexed by raw discriminant. Repack the opaque typed payload
 with its original key, then check that K paired it correctly.
 
-ks_pt_size returns x then y as low and high binary32 words. A
-negative NaN with payload 1 through 4 requests mark, switch
-width, switch height or range height from the active metric
-column. ks_pt_label counts the complete required length even
-when only a prefix fits. ks_pt_limit returns the first excluded
-byte offset. ks_pt_sanitize requests a panic for invalid bounds
+ks_control_default_control_size uses the box_controls selector.
+Supply the active column from the current host context. The two
+returned words are the final x and y dimensions in binary32.
+ks_control_choice_copy receives the two string loans. It publishes
+a KsChoice using the caller's independent value and label buffers as
+slots zero and one. SC_NONE refuses either short loan atomically.
+ks_control_limit_text returns a KsSpan in bytes into its input.
+ks_pt_label counts the complete required length even
+when only a prefix fits. ks_pt_sanitize requests a panic for invalid bounds
 when called with a result slot. A missing slot also fails.
 
 ks_pt_edit produces start, old end, new end, old length, new
@@ -69,8 +72,10 @@ ks_pt_resolve rewrites ordered (start, end) pairs, marking
 discarded ranges with zero. Any valid end is positive. Each
 surviving pair has its original name slot.
 
+ks_pt_run_offsets checks the byte lengths, UTF-8 and total extent
+before committing the run table through ks_monospace_run.
 ks_pt_measure takes concatenated UTF-8, thirteen paragraph and
-font words, and twelve words per run. See oracle/pack.inc for
+font words, an optional tie-rule word and twelve words per run. See oracle/pack.inc for
 field order. Run ends are absolute byte offsets, nondecreasing,
 on scalar boundaries and covering the entire input. Empty runs
 are valid. Supply a mark byte and one f32 of word storage per
@@ -84,8 +89,9 @@ spans refer to the family spelling table. ks_pt_flags returns
 axis bits and strictness for snap types, two bytes for alignment,
 or pan id and pinch bit for touch. Font pairs are big-endian tag
 values followed by unsigned values or float bits. A parse status
-above 16 is a schema refusal. The typed feature error text is
-supplied at the Rust boundary.
+above 16 is a schema refusal. ks_pt_font_error supplies
+the exact bytes. Rust checks the returned string against the public
+static str before lending it.
 
 ## Text projection
 

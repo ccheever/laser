@@ -130,7 +130,8 @@ pub fn maxlength(p: &PropList) -> Option<usize> {
 }
 pub fn limit<'a>(p: &PropList, s: &'a str) -> &'a str {
     let n = maxlength(p).unwrap_or(usize::MAX);
-    &s[..k::ks_pt_limit(s.as_bytes(), n as u64).unwrap() as usize]
+    let span = k::ks_control_limit_text(s.as_bytes(), n as u64).unwrap();
+    &s[span.first as usize..][..span.count as usize]
 }
 include!("pt_pack.inc");
 pub fn measure(

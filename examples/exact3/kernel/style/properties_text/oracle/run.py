@@ -36,7 +36,7 @@ def code():
     body+=runpy.run_path(str(root/"shapes/oracle/provider.py"))["providers"](source)
     from schema import provider as schema
     body+=schema()
-    for group in ("roles","effects","properties_text"):
+    for group in ("roles","effects","properties_text","lengths"):
         body+=runpy.run_path(str(root/group/"oracle/provider.py"))["providers"](source)
     body+=source(['environment/cells','shared/linked/mono','shared/props','shared/linked/projection','shared/linked/font_rows','lengths/metrics','shared/linked/box_controls']+['svg/'+p[:-5] for p in (root/'svg/SOURCES.txt').read_text().splitlines()])
     main=source(["properties_text/"+p[:-5] for p in (here.parent/'SOURCES.txt').read_text().splitlines()])

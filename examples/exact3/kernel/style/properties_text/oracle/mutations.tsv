@@ -78,7 +78,7 @@ absent	else if value!=SC_NONE:	else if value==SC_NONE:
 capacity	count==keys.len or count==values.len	count==keys.len and count==values.len
 spelling	first+=sc_len(sc_child(p: rows,i:))	first+=1
 nameCount	id>=sc_len(rows): return 0	id>sc_len(rows): return 0
-metricWidth	bits==0xffc00002: id=128	bits==0xffc00002: id=129
+metricWidth	request==0xffc00002: id=sc_locate(rows: metrics,key: b"switch-width"	request==0xffc00002: id=sc_locate(rows: metrics,key: b"switch-height"
 noType	if not hasType: return	if hasType: return
 requestRows	if paragraph: n=extra.first+extra.count	if paragraph: n=extra.first
 maskShift	(mask[id>>6]>>(id&63))	(mask[id>>6]>>(id&31))
@@ -108,3 +108,5 @@ zeroBaseline	if positiveTie and a==b:	if a==b:
 freeSlot	if next<count: slots[next]=slot	if next<count: slots[next]=0
 entryId	id: keys[at],value: slots[at]	id: slots[at],value: slots[at]
 reverseEdit	ks_pt_edit(before:,after:,edit dst: change.as_mut_slice())	ks_pt_edit(before: after,after: before,edit dst: change.as_mut_slice())
+choiceCopy	a[i]=value[i]	a[i]=0
+limitSpan	first: 0,count: ks_pt_limit	first: 1,count: ks_pt_limit

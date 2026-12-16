@@ -17,7 +17,7 @@ def stage(name,out):
         'policy':([5,6,8,15], 'test_ks_pt_abi_guards'),
         'projection':([16,17], 'test_ks_pt_projection_refusal'),
         'offsets':([], 'test_ks_pt_offsets'),
-        'controls':([5,6,7,8,15], 'test_ks_pt_abi_guards test_ks_pt_short_writes test_ks_pt_metric_limits'),
+        'controls':([5,6,7,8,12,15,19], 'test_ks_pt_choice test_ks_pt_abi_guards test_ks_pt_short_writes test_ks_pt_metric_limits'),
         'schema':([0,1,2,3,14], 'test_ks_pt_abi_guards test_ks_pt_short_writes'),
         'mono':([11], 'test_ks_pt_measure_guards test_ks_pt_zero_tie'),
         'props':([9,10,13], 'test_ks_pt_update_limits test_ks_pt_pool'),
@@ -98,7 +98,7 @@ def counts(name,path):
         if r['result']=='SURVIVED':
             assert (r['file'],r['line'],r['was']+' becomes '+r['became']) in documented,r
         if r['result']=='timeout':
-            assert (name,r['line'],r['was'],r['became']) in [('edits','11','<','<='),('props','8','<','<=')],r
+            assert (name,r['line'],r['was'],r['became']) in [('edits','11','<','<='),('props','9','<','<=')],r
     return [len(results)]+[sum(r['result']==v for r in results) for v in ('refused','timeout','SURVIVED')]
 
 def fingerprint(name,digest):

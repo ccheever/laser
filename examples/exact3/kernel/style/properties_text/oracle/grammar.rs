@@ -339,12 +339,32 @@ fn main() {
         } else {
             NodeType::Control
         };
+        let has_value = i & 1 != 0;
+        let has_start = i & 2 != 0;
+        if !has_value {
+            p.remove(PropId::Value);
+        }
+        if has_start {
+            p.set(PropId::Start, true.into());
+        }
         let control = ctl::control_kind(node, &p);
         assert_eq!(
             control.map_or(u32::MAX, |x| x as u32),
-            k::ks_pt_control(node as u32, kind.as_bytes(), role.as_bytes(), true).unwrap(),
+            k::ks_control_control_kind(node as u32, kind.as_bytes(), role.as_bytes(), has_value, has_start).unwrap(),
             "control {i} {kind:?} {role:?}"
         );
+        assert_eq!(ctl::is_option_node(node, &p),
+            k::ks_control_is_option_node(node as u32, tag.as_bytes()).unwrap(), "option {i} {tag:?}");
+        let mut a = vec![0; before.len()];
+        let mut b = vec![0; after.len()];
+        let choice = ctl::Choice {
+            view: i as u32, value: before.clone(), label: after.clone(), disabled: has_value,
+        }.clone();
+        let copied = k::ks_control_choice_copy(i as u32, has_value, before.as_bytes(), after.as_bytes(), &mut a, &mut b).unwrap();
+        assert_eq!((copied.view, copied.disabled, copied.value, copied.label),
+            (choice.view, choice.disabled as u32, 0, 1), "choice {i}");
+        assert_eq!(a, choice.value.as_bytes(), "value {i}");
+        assert_eq!(b, choice.label.as_bytes(), "label {i}");
         yes[13] += control.is_some() as usize;
         let edit = d::Edit::between(&before, &after);
         assert_eq!(

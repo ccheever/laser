@@ -835,6 +835,18 @@ fn main() {
     if std::env::args().nth(1).as_deref() == Some("--zeros") {
         return zero_lines();
     }
+    for disabled in [true, false] {
+        let c = ctl::Choice {
+            view: u32::MAX,
+            value: "界  text".to_owned(),
+            label: "a different label".to_owned(),
+            disabled,
+        };
+        let copy = c.clone();
+        assert_eq!(copy, c);
+        assert_ne!(copy.value.as_ptr(), c.value.as_ptr());
+        assert_ne!(copy.label.as_ptr(), c.label.as_ptr());
+    }
     changes();
     invalid_bounds();
     vocab();

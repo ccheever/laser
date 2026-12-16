@@ -1,3 +1,6 @@
+from "api.lsrk" import ks_control_default_size, ks_control_metric_lookup
+from "types.lsrk" import KsSpan, KsChoice
+
 @export_abi
 fn ks_pt_control(node: u32,kind,role: Slice[u8],present: bool) -> u32:
 	return sc_control(node:,kind:,role:,has_value: present)
@@ -121,25 +124,28 @@ fn ks_pt_limit(s: Slice[u8],limit: u64) -> u32:
 		p=as_u32(v>>32)
 	return p
 
-// Resolve only the requested metric in the caller's current column.
-// Metric IDs are the wire order of the four rows in kernel/tables.
-fn ks_pt_dimension(bits,column: u32,em: f32) -> u32:
-	if bits<0xffc00001 or bits>0xffc00004: return bits
-	var id: u32=103
-	if bits==0xffc00002: id=128
-	if bits==0xffc00003: id=129
-	if bits==0xffc00004: id=131
-	var result: FixedArray[f32,1]=fixed_new()
-	if not sc_length_in(id:,column:,em:,rem: em,edit dst: result.as_mut_slice()): return 0
-	return f32_to_bits(result[0])
-
+// The host lends the current column. The common provider selects
+// both schema rows and resolves any missing or em-based values.
 @export_abi
 pub fn ks_control_default_control_size(kind,column: u32,em: f32) -> u64:
-	if kind>=12 or column>=6: return ~as_u64(0)
-	let pair=ks_pt_size(kind)
-	let x=ks_pt_dimension(bits: as_u32(pair),column:,em:)
-	let y=ks_pt_dimension(bits: as_u32(pair>>32),column:,em:)
-	return as_u64(x)|(as_u64(y)<<32)
+	if column>=6: return ~as_u64(0)
+	return ks_control_default_size(kind:,stored: column,neutral: false,em:)
+
+@export_abi
+pub fn ks_control_limit_text(s: Slice[u8],limit: u64) -> KsSpan:
+	facets fuel
+	return KsSpan(first: 0,count: ks_pt_limit(s:,limit:))
+
+// The output pair owns value at slot zero and label at slot one.
+// Refusal publishes no handle and leaves both slots untouched.
+@export_abi
+pub fn ks_control_choice_copy(view: u32,disabled: bool,value,label: Slice[u8],edit a: Slice[u8],edit b: Slice[u8]) -> KsChoice:
+	let invalid=KsChoice(view: 0,value: SC_NONE,label: SC_NONE,disabled: 0)
+	if a.len<value.len or b.len<label.len: return invalid
+	if not num_utf8(value) or not num_utf8(label): return invalid
+	for i in 0..<value.len: a[i]=value[i]
+	for i in 0..<label.len: b[i]=label[i]
+	return KsChoice(view:,value: 0,label: 1,disabled: sc_flag(on: disabled,mask: 1))
 
 @export_abi
 pub fn ks_control_text_maxlength(tag,kind: Slice[u8],hasType: bool,limit: i64,maxIndex: u64) -> i64:
