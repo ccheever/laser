@@ -10,14 +10,14 @@
   "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
   "package": "exact-session-api",
   "base_snapshot": "007",
-  "source_sha256": "85a64e5b740464da02076ab16262f548535be6713c4a26b57c45c1a3484b23a6",
+  "source_sha256": "0dd78d03cbb9e018c4470d45bd154f9c1ae0e57a20a77599079035477e27825d",
   "rung1": {
     "commands": [
       "$LASER verify $CARGO_TARGET_DIR/exact-session-api/port.lsrk --lean --json",
       "$LASER build $CARGO_TARGET_DIR/exact-session-api/port.lsrk --release --lean --emit-abi $CARGO_TARGET_DIR/exact-session-api/abi --static-lib $CARGO_TARGET_DIR/exact-session-api/abi/libport.a"
     ],
-    "approved": 1880,
-    "residual": 771
+    "approved": 1956,
+    "residual": 786
   },
   "rung2": {
     "commands": [
@@ -31,10 +31,21 @@
       "$CARGO_TARGET_DIR/debug/examples/probe_api receive_deep",
       "$CARGO_TARGET_DIR/debug/examples/probe_api receive_record",
       "$CARGO_TARGET_DIR/debug/examples/probe_api send",
-      "$CARGO_TARGET_DIR/debug/examples/probe_api display",
       "$CARGO_TARGET_DIR/debug/examples/probe_api send_deep",
       "$CARGO_TARGET_DIR/debug/examples/probe_api send_value",
       "$CARGO_TARGET_DIR/debug/examples/probe_api send_record",
+      "$CARGO_TARGET_DIR/debug/examples/probe_api api_fields",
+      "$CARGO_TARGET_DIR/debug/examples/probe_api record_order",
+      "$CARGO_TARGET_DIR/debug/examples/probe_api visit_order",
+      "$CARGO_TARGET_DIR/debug/examples/probe_api visit_names",
+      "$CARGO_TARGET_DIR/debug/examples/probe_api routing",
+      "$CARGO_TARGET_DIR/debug/examples/probe_api zero",
+      "$CARGO_TARGET_DIR/debug/examples/probe_api read_status",
+      "$CARGO_TARGET_DIR/debug/examples/probe_api fill",
+      "$CARGO_TARGET_DIR/debug/examples/probe_api write_status",
+      "$CARGO_TARGET_DIR/debug/examples/probe_api limit",
+      "$CARGO_TARGET_DIR/debug/examples/probe_api display",
+      "$CARGO_TARGET_DIR/debug/examples/probe_api citation",
       "$CARGO_TARGET_DIR/debug/examples/probe_api checkpoint",
       "$CARGO_TARGET_DIR/debug/examples/probe_api parse_checkpoint",
       "$CARGO_TARGET_DIR/debug/examples/probe_api parse_reject",
@@ -116,14 +127,26 @@
       "$LASER test $CARGO_TARGET_DIR/exact-session-api/mutant_70.lsrk --json --native-timeout-ms 3600000",
       "$LASER test $CARGO_TARGET_DIR/exact-session-api/mutant_71.lsrk --json --native-timeout-ms 3600000",
       "$LASER test $CARGO_TARGET_DIR/exact-session-api/mutant_72.lsrk --json --native-timeout-ms 3600000",
-      "$LASER test $CARGO_TARGET_DIR/exact-session-api/mutant_73.lsrk --json --native-timeout-ms 3600000"
+      "$LASER test $CARGO_TARGET_DIR/exact-session-api/mutant_73.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $CARGO_TARGET_DIR/exact-session-api/mutant_74.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $CARGO_TARGET_DIR/exact-session-api/mutant_75.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $CARGO_TARGET_DIR/exact-session-api/mutant_76.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $CARGO_TARGET_DIR/exact-session-api/mutant_77.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $CARGO_TARGET_DIR/exact-session-api/mutant_78.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $CARGO_TARGET_DIR/exact-session-api/mutant_79.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $CARGO_TARGET_DIR/exact-session-api/mutant_80.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $CARGO_TARGET_DIR/exact-session-api/mutant_81.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $CARGO_TARGET_DIR/exact-session-api/mutant_82.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $CARGO_TARGET_DIR/exact-session-api/mutant_83.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $CARGO_TARGET_DIR/exact-session-api/mutant_84.lsrk --json --native-timeout-ms 3600000",
+      "$LASER test $CARGO_TARGET_DIR/exact-session-api/mutant_85.lsrk --json --native-timeout-ms 3600000"
     ],
     "corpus_sha256": "92888c571a575cc9321a11be0966a99d5b3ce936bf30a5401acfae535af2774d",
-    "vectors_sha256": "ff264d3b006e2c56c758662e3eb36411b253b78fa7a00a36307f5cce62bd6dcc",
-    "vectors": 286,
-    "private_tests": 32,
+    "vectors_sha256": "f29310f986c6ba0abcec694c5f795209ccbf3832862153aec37c7b269e7b21a3",
+    "vectors": 292,
+    "private_tests": 38,
     "test_report_version": 2,
-    "tests": 286,
+    "tests": 292,
     "arms": [
       "native-o3",
       "native-asan-ubsan",
@@ -223,7 +246,7 @@
       [
         "result=06 text=01",
         "result=06 label=01",
-        11
+        12
       ],
       [
         "unstored_replies!02",
@@ -433,7 +456,7 @@
       [
         "written=sa_put(edit dst:, at: written, text: s.tail(pos).take(stop-pos))",
         "written=sa_put(edit dst:, at: written, text: s.tail(pos).take(stop-pos-1))",
-        13
+        14
       ],
       [
         "if sa_some(s:, p: sa_field(s:, obj: obj, name: b\"completed\")):",
@@ -501,6 +524,67 @@
         "if tape.len==0 and nodes.len==0 and text.len==0:",
         "if false:",
         1
+      ],
+      [
+        "if schema==54: return 4",
+        "if schema==54: return 5",
+        1
+      ],
+      [
+        "if kind==SA_FAIL: return -2",
+        "if kind!=SA_FAIL: return -2",
+        1
+      ],
+      [
+        "sa_render(kind:, s: canonical.as_slice().take(as_u32(n))",
+        "sa_render(kind:, s: src",
+        1
+      ],
+      [
+        "if name[i]==58: start=i+1",
+        "if name[i]==59: start=i+1",
+        1
+      ],
+      [
+        "if outbound: plan.kind=plan.kind|SA_OUTBOUND",
+        "if not outbound: plan.kind=plan.kind|SA_OUTBOUND",
+        1
+      ],
+      [
+        "if old<256: old=256",
+        "if old<256: old=255",
+        1
+      ],
+      [
+        "if used: return 100+slot",
+        "if used: return slot",
+        3
+      ],
+      [
+        "if event==3 and not used and row[end-3]!=63",
+        "if event==3 and not used",
+        2
+      ],
+      [
+        "if event==4: return slot",
+        "if event==4: return slot+1",
+        3
+      ],
+      [
+        "if tag==59: return sa_select",
+        "if false: return sa_select",
+        1
+      ],
+      [
+        "if tag==10: return sa_select",
+        "if false: return sa_select",
+        1
+      ],
+      [
+        "if depth!=0:",
+        "if false:",
+        6,
+        "last"
       ]
     ],
     "number_sweep": {
@@ -508,10 +592,11 @@
       "received": 1000000
     },
     "delivery_errors": 1000000,
-    "probe_lines": 56,
-    "probe_sha256": "d2b395b48210edfd7cc70a14e040e8cd6a868f4fc7b0d4d7ec4974e466f763af",
+    "probe_lines": 67,
+    "probe_sha256": "1133b75e37788695df3523800f4b5b95a58e176145b06d08e632fb55edcde0a7",
     "generated": {
       "cases": 1000000,
+      "visits": 1000000,
       "accepted": 623117,
       "parsed": 469367,
       "typed_ok": 278892,
@@ -520,7 +605,7 @@
       "large_keys": 20000,
       "preserved": 1000000
     },
-    "generator_sha256": "9d50052e71a6ae4475fcc249486906fcc98e2e9c7ae52ef61b05b0ff43bf3390",
+    "generator_sha256": "ccbe72128220fc66c95a4467646a3e11abd6e1b28e11d5bd81f360202e227058",
     "mutation_jobs": 2
   },
   "rung3": {
@@ -537,10 +622,21 @@
       "$CARGO_TARGET_DIR/debug/examples/probe_api receive_deep",
       "$CARGO_TARGET_DIR/debug/examples/probe_api receive_record",
       "$CARGO_TARGET_DIR/debug/examples/probe_api send",
-      "$CARGO_TARGET_DIR/debug/examples/probe_api display",
       "$CARGO_TARGET_DIR/debug/examples/probe_api send_deep",
       "$CARGO_TARGET_DIR/debug/examples/probe_api send_value",
       "$CARGO_TARGET_DIR/debug/examples/probe_api send_record",
+      "$CARGO_TARGET_DIR/debug/examples/probe_api api_fields",
+      "$CARGO_TARGET_DIR/debug/examples/probe_api record_order",
+      "$CARGO_TARGET_DIR/debug/examples/probe_api visit_order",
+      "$CARGO_TARGET_DIR/debug/examples/probe_api visit_names",
+      "$CARGO_TARGET_DIR/debug/examples/probe_api routing",
+      "$CARGO_TARGET_DIR/debug/examples/probe_api zero",
+      "$CARGO_TARGET_DIR/debug/examples/probe_api read_status",
+      "$CARGO_TARGET_DIR/debug/examples/probe_api fill",
+      "$CARGO_TARGET_DIR/debug/examples/probe_api write_status",
+      "$CARGO_TARGET_DIR/debug/examples/probe_api limit",
+      "$CARGO_TARGET_DIR/debug/examples/probe_api display",
+      "$CARGO_TARGET_DIR/debug/examples/probe_api citation",
       "$CARGO_TARGET_DIR/debug/examples/probe_api checkpoint",
       "$CARGO_TARGET_DIR/debug/examples/probe_api parse_checkpoint",
       "$CARGO_TARGET_DIR/debug/examples/probe_api parse_reject",
@@ -561,46 +657,90 @@
       "receive": [
         "sa_fill",
         "sa_receive",
-        "sa_encode"
+        "sa_plan",
+        "sa_encode",
+        "sa_struct"
       ],
       "receive_handle": [
         "sa_fill",
         "sa_receive",
-        "sa_encode"
+        "sa_plan",
+        "sa_encode",
+        "sa_visit"
       ],
       "receive_deep": [
         "sa_fill",
         "sa_receive",
+        "sa_plan",
         "sa_encode"
       ],
       "receive_record": [
         "sa_fill",
         "sa_receive",
+        "sa_plan",
         "sa_encode"
       ],
       "send": [
+        "sa_plan",
         "sa_encode",
         "sa_send",
         "sa_write"
-      ],
-      "display": [
-        "sa_encode",
-        "sa_render"
       ],
       "send_deep": [
+        "sa_plan",
         "sa_encode",
         "sa_send",
-        "sa_write"
+        "sa_write",
+        "sa_visit"
       ],
       "send_value": [
+        "sa_plan",
         "sa_encode",
         "sa_send",
         "sa_write"
       ],
       "send_record": [
+        "sa_plan",
         "sa_encode",
         "sa_send",
         "sa_write"
+      ],
+      "api_fields": [
+        "sa_struct"
+      ],
+      "record_order": [
+        "sa_struct"
+      ],
+      "visit_order": [
+        "sa_visit"
+      ],
+      "visit_names": [
+        "sa_visit"
+      ],
+      "routing": [
+        "sa_plan"
+      ],
+      "zero": [
+        "sa_is_zero"
+      ],
+      "read_status": [
+        "sa_receive"
+      ],
+      "fill": [
+        "sa_fill"
+      ],
+      "write_status": [
+        "sa_write"
+      ],
+      "limit": [
+        "sa_problem"
+      ],
+      "display": [
+        "sa_plan",
+        "sa_format"
+      ],
+      "citation": [
+        "sa_cite"
       ],
       "checkpoint": [
         "sa_checkpoint"
@@ -659,6 +799,42 @@
       ]
     },
     "result_changes_verified": {
+      "api_fields": [
+        "api_key"
+      ],
+      "record_order": [
+        "record_fields"
+      ],
+      "visit_order": [
+        "reorder"
+      ],
+      "visit_names": [
+        "unknown"
+      ],
+      "routing": [
+        "reroute"
+      ],
+      "zero": [
+        "omit"
+      ],
+      "read_status": [
+        "empty"
+      ],
+      "fill": [
+        "fill_digit"
+      ],
+      "write_status": [
+        "finish"
+      ],
+      "limit": [
+        "short"
+      ],
+      "display": [
+        "display_text"
+      ],
+      "citation": [
+        "turn"
+      ],
       "checkpoint": [
         "digit",
         "length"
@@ -681,8 +857,8 @@
       "received": 1000000
     },
     "delivery_errors": 1000000,
-    "probe_lines": 56,
-    "probe_sha256": "d2b395b48210edfd7cc70a14e040e8cd6a868f4fc7b0d4d7ec4974e466f763af",
+    "probe_lines": 67,
+    "probe_sha256": "1133b75e37788695df3523800f4b5b95a58e176145b06d08e632fb55edcde0a7",
     "original_frame_recovered": false,
     "runtime_calls": {
       "vectors": [
@@ -690,25 +866,31 @@
         "sa_cite",
         "sa_encode",
         "sa_fill",
+        "sa_format",
         "sa_is_zero",
         "sa_parse",
+        "sa_plan",
         "sa_problem",
         "sa_receive",
         "sa_refused",
-        "sa_render",
         "sa_send",
+        "sa_struct",
+        "sa_visit",
         "sa_write"
       ],
       "probe": [
         "sa_encode",
         "sa_fill",
+        "sa_plan",
         "sa_receive",
         "sa_send",
+        "sa_visit",
         "sa_write"
       ],
       "exact-session-api": [
         "sa_encode",
         "sa_fill",
+        "sa_plan",
         "sa_problem",
         "sa_receive"
       ],
@@ -717,8 +899,10 @@
         "sa_encode",
         "sa_fill",
         "sa_parse",
+        "sa_plan",
         "sa_receive",
         "sa_send",
+        "sa_struct",
         "sa_write"
       ]
     },
@@ -727,13 +911,16 @@
       "sa_cite": "vectors",
       "sa_encode": "vectors",
       "sa_fill": "vectors",
+      "sa_format": "vectors",
       "sa_is_zero": "vectors",
       "sa_parse": "vectors",
+      "sa_plan": "vectors",
       "sa_problem": "vectors",
       "sa_receive": "vectors",
       "sa_refused": "vectors",
-      "sa_render": "vectors",
       "sa_send": "vectors",
+      "sa_struct": "vectors",
+      "sa_visit": "vectors",
       "sa_write": "vectors"
     }
   },
@@ -742,6 +929,6 @@
       "$LASER build $CARGO_TARGET_DIR/exact-session-api/test.lsrk --target=wasm32 --lean --release -o $CARGO_TARGET_DIR/exact-session-api/port.wasm",
       "node oracle/wasm.js $CARGO_TARGET_DIR/exact-session-api/port.wasm"
     ],
-    "passed": 286
+    "passed": 292
   }
 }
