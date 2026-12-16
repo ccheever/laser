@@ -22,3 +22,11 @@ parent audit runs on a different host or compiler, rerun
 shared/places/check.sh there. The parent verifier checks its host
 and pins in addition to source digests. The group is forbidden to
 rewrite that report.
+
+The new shared/parent and shared/index modules also need sibling
+staging and approval in oracle/source.py for a direct import. The
+storage graph already retains the full device, inode and both
+nanosecond pairs, and uses an ordered K index with last-key-wins
+semantics for stamps. Its zero-based indices refer to ten-word rows.
+The shared index expects one-based IDs and contiguous key ends.
+Keep the layouts distinct until the archive decoder can lend rows.

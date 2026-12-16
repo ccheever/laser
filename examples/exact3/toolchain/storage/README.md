@@ -105,7 +105,7 @@ directory sets, evaluates all three separations, and retains the first
 failure. The driver backs path and identity loans, maps system calls
 and translates the returned table to the original Places type.
 
-The 982 live comparisons include the exact device and inode sequences,
+The 1,024 live comparisons include the exact device and inode sequences,
 missing suffixes, absolute and relative link targets, a loop, nested
 exceptions, warm launches and directory origins. The component generator
 also compares a million sequences of raw metadata and readlink paths to
@@ -299,6 +299,7 @@ supply RUST_TREE through its LANE_ROOT. Run the following here.
 ./check.sh
 ./check.sh bench
 ./oracle/sweep.sh
+python3 oracle/collect_sweep.py
 ```
 
 The check compiles without the Rust tree in build mode. Full mode
@@ -314,11 +315,11 @@ The Unix adapter replaces storage bodies only. Fingerprinted logs come
 from generated bindings after successful K calls. The single-omission
 controls exercise each binding independently and the all-skipped
 control suppresses all 33. The test audit reports uncalled entries
-explicitly. A stock test failure with the same name in both legs is
+explicitly. The known CLI fixture failure with matching messages in both legs is
 recorded as a blocker. The differential can pass while the integrated
 suites are unqualified. See rungs.3.qualified in evidence.json.
 
 The parent oracle/lines.py convention counts 1,454 handwritten adapter
-lines and 3,410 harness lines under storage/oracle. These include the
+lines and 3,537 harness lines under storage/oracle. These include the
 K protocol tests and Python orchestration. No generated bindings,
 vectors, lock files or oracle code earn source credit.

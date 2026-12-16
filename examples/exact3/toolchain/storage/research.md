@@ -91,3 +91,36 @@ disjunction in the byte-count guard. The additional boundary suite checks
 an optional lock denied with errno 13, a reply longer than requested
 and a count past the lent window. All six supplementary faults are
 rejected. A malformed reply must leave its original ticket available.
+
+## Cross-group build and remaining ownership
+
+The storage graph imports the shared lease and paths files as siblings.
+The parent assembler only stages those in a publish build, so the
+isolated check copies them from the same sources. It compares the joined
+Complete file with the lead's original byte for byte. The path and lease
+imports need no duplicate type declarations. The parent shared places
+probe runs in its no-write mode. Its committed evidence has a different
+host version and must be refreshed by its owner for the aggregate audit.
+
+The archive group owns validation and the Manifest decoder at operation
+4. The Unix adapter still converts public Rust collections and calls
+the bounded release reader. Private directory creation outside the
+installation job, descriptor backing, metadata and some path and error
+conversion remain in Rust. The Windows filesystem owner has no NT
+completion driver. An emulated directory cannot establish correctness
+of actual lock streams, reparse points, ACLs or executable launches.
+The three Windows test paths therefore receive no replay credit.
+
+The compiler returned by the lane environment reports git 3214567e
+(update 7). The storage checks invoke laser test once per file and
+require a successful exit and positive passed counts. The boundary
+report is attached only after matching its graph and pins to the main
+run and checking the source and sibling digests again after the merge.
+
+The first two repository checks exceeded the time limit. The first
+printed `issues: spawnSync .../node ETIMEDOUT` and both printed
+`LLP references and metadata: spawnSync python3 ETIMEDOUT` and
+`Gate exceeded its 60-second budget.` They ended with 3 checks failed
+in 60.07 s and 2 in 60.03 s. Running the individual checks gave seven
+budgets within limits, 22/22 cap tests, `Issue format passed.` and
+`337 LLP docs, 2305 refs in 60875 files, 0 errors, 0 unchecked`.
