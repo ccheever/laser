@@ -106,10 +106,10 @@ deterministic checkpoint predicate one million times per arm. The two
 arms include the Rust host predicate and the generated K boundary
 respectively. The relevant Rust crates and the caller use opt-level 3.
 Each pair checks the admitted count (90,907). Nine pairs alternate order.
-On compiler 91ed8193 the median took
-6.707 ms in Rust and 8.051 ms in K. The median paired change was
-+47.6%, ranging from -45.8% to +838.4%.
-Peak RSS was 1,536 KiB in Rust and 2,304 KiB in K. Each call
+On compiler 3214567e the median took
+1.980 ms in Rust and 3.976 ms in K. The median paired change was
++104.1%, ranging from +63.1% to +132.4%.
+Peak RSS was 2,304 KiB in Rust and 1,536 KiB in K. Each call
 uses scalar storage. This measures a very small predicate across an ABI
 and says little about full replay cost. No end-to-end speed or heap parity
 claim follows. See oracle/bench.csv for the raw samples.
