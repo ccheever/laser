@@ -28,7 +28,7 @@ def source():
     return "\n".join([
         take("vendor/base/text.lsrk","base_find base_scalar base_validate"),
         take("common.lsrk","at_devices_bad at_devices_put"),
-        take("commands.lsrk","at_devices_args at_devices_arg at_simulator_launch"),
+        take("commands.lsrk","at_devices_args at_devices_arg at_simulator_launch at_simulator_install"),
         *((group/name).read_text() for name in (group/"order").read_text().splitlines())])
 
 
@@ -90,7 +90,49 @@ def validation():
     yield "swift",dict(sdk="s",root="",dir="d",tag="t",module="",defines=b"",files=b"x\0"),None
 
 
+
+def access_vectors(text):
+    rows=[line.split("\t") for line in text.splitlines()]
+    assert len(rows)==14
+    for i,(op,*args) in enumerate(rows):
+        slot=i if i<6 else i-7 if 7<=i<=12 else None
+        assert op==("build" if i<6 else "xcodebuild" if i in (6,13) else "install")
+        bundle=""
+        if op=="install":
+            _,app,dev,_=rows[slot]
+            bundle=f"@BUNDLE-{app}-{dev}"
+            assert args==["simctl","install","DIALOG-UDID",bundle]
+        yield "access",dict(step=i,root=".",id="DIALOG-UDID",bundle=bundle),pack(args)
+
+
+def access_limits():
+    for step in (14,4294967295):
+        yield "access",dict(step=step,root=".",id="d",bundle="b"),None
+    for step in range(14):
+        for key in (["root"] if step<=6 else ["id","bundle"] if step<13 else ["root","id"]):
+            for bad in (b"",b"x\0"):
+                fields=dict(step=step,root=".",id="d",bundle="b")
+                fields[key]=bad
+                yield "access",fields,None
+
+
+def cursor():
+    return """
+pub fn test_at_dialog_cursor() -> bool:
+	for i in 0..<14:
+		if at_dialog_next(step: i, ok: false)!=at_devices_bad: return false
+		let slot=at_dialog_slot(i)
+		if i<6 and slot!=i: return false
+		if (i==6 or i==13) and slot!=at_devices_bad: return false
+		if i>6 and i<13 and slot!=i-7: return false
+		let next=at_dialog_next(step: i, ok: true)
+		if i<13 and next!=i+1: return false
+		if i==13 and next!=at_devices_bad: return false
+	return at_dialog_slot(14)==at_devices_bad and at_dialog_next(step: 14, ok: true)==at_devices_bad
+"""
+
 def literal(v):
+    if isinstance(v,int): return str(v)
     s=v.encode() if isinstance(v,str) else v
     return 'b"'+''.join(chr(b) if 32<=b<127 and b not in (34,92) else f"\\x{b:02x}" for b in s)+'"'
 
@@ -113,13 +155,17 @@ def test(index,name,args,want):
     return "\n".join(decl)+"\n"
 
 
+def render(cases):
+    return "\n".join(test(i,*row) for i,row in enumerate(cases))+cursor()
+
+
 def replay(cases):
-    tests="\n".join(test(i,*row) for i,row in enumerate(cases))
+    tests=render(cases)
     (work/"suite.lsrk").write_text(source()+"\n"+tests)
-    native_report.run(work,env,"suite.lsrk",len(cases))
+    native_report.run(work,env,"suite.lsrk",len(cases)+1)
     (work/"wasm.lsrk").write_text(source()+"\n"+tests.replace("pub fn test_at_", "@export_abi\npub fn test_at_"))
     run(env["LASER"],"build","wasm.lsrk","--release","--lean","--target=wasm32","-o","suite.wasm")
-    run("node",root/"oracle/wasm.js","suite.wasm",str(len(cases)))
+    run("node",root/"oracle/wasm.js","suite.wasm",str(len(cases)+1))
 
 
 def consumer(cases):
@@ -130,9 +176,9 @@ def consumer(cases):
         fields=[literal(value) for value in args.values()]
         if name=="launch":fields.append("&mut scratch")
         fields.append("&mut dst")
-        calls.append(f'    let n=ffi::at_dialog_{name}({", ".join(fields)}).unwrap();\n    write(&dst[..n as usize]);')
+        calls.append(f'    let n=at_dialog_{name}({", ".join(fields)}).unwrap();\n    write(&dst[..n as usize]);')
     start="""#[path="abi/dialogs.rs"] mod dialogs;
-use dialogs::ffi;
+use dialogs::*;
 fn write(bytes:&[u8]){
     use std::io::Write;
     assert_eq!(bytes.last(),Some(&0));
@@ -182,20 +228,24 @@ def swift(commands):
 
 def main():
     pin=compiler_guard.identity()
-    text=harvest.harvest(work/"harvest")
+    text=(here/"requests.tsv").read_text()
+    if "build" not in sys.argv:
+        assert text==harvest.harvest(work/"harvest")
     rows=list(vectors(text))
     counts=Counter(row[0] for row in rows)
     assert counts==dict(swift=37,sign=34,spawn=3,launch=55)
+    access=(here/"access.tsv").read_text()
+    rows.extend(access_vectors(access))
+    counts["access"]=14
     library()
     commands=consumer(rows)
-    extra=list(validation())
+    extra=list(validation())+list(access_limits())
     receipt=dict(**pin,exact3_pin=os.environ["EXACT3_PIN"],counts=counts,
-                 inputs=sha256(text.encode()).hexdigest(),k=sha256(source().encode()).hexdigest(),
+                 inputs=sha256((text+access).encode()).hexdigest(),k=sha256(source().encode()).hexdigest(),
                  controls=len(extra),simulator="unobserved")
     if "swift" in sys.argv:
         receipt["swift"]=swift(commands)
-    else:
-        replay(rows+extra)
+    replay(rows+extra)
     compiler_guard.verify(pin)
     (work/("compiled.json" if "swift" in sys.argv else "replay.json")).write_text(json.dumps(receipt,indent=2)+"\n")
 

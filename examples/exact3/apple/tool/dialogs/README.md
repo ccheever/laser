@@ -16,3 +16,32 @@ consume a returned prefix after success.
 A command comparison can show which app and case would be run. It cannot
 establish how UIKit rendered the app or how a screen reader observed it.
 The coverage file keeps that distinction explicit.
+
+## Replay
+
+Run `./check.sh` in this directory with the lane environment loaded.
+The full run rebuilds the Rust input recorders. On macOS it also passes
+the K compiler requests through generated bindings to a serial Swift
+driver with a private module cache. `./check.sh build` uses the recorded
+inputs and requires no Rust source tree. Neither mode signs an app,
+acquires a simulator or launches XCTest.
+
+The modal and anchor recorder retains the Swift source constructors,
+including the edits each negative case depends on. SDK, repository,
+bundle and device names are loans. The byte comparisons use stable
+names for those loans. The host resolves SDK and checkout paths before
+compilation. It adds a single-job limit and a module cache path. The
+captured eight-job XCTest request is never executed.
+
+The accessibility recorder uses the stock test's product loop,
+destination and XCTest arguments and the simulator install helper. It
+compiles the three contracts for each development setting. The admission
+provider reads the original plan rows and observed provider completions.
+The K cursor publishes the six product requests, the build, the six
+installs and the test action in order. Only successful completions
+advance it. The same slot identifies a product and its later install.
+
+The Rust assertions on actual UIKit reports remain in the original
+tests. A successful compile cannot establish whether a screen reader
+could reach a background view, a popover used the safe anchor or a
+transition completed in the right order.

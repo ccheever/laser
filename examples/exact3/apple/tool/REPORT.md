@@ -7,8 +7,8 @@ The 34 groups account for all 274 assigned files and 117,666 Rust lines.
 
 | Highest rung | Catalogue files | Catalogue lines | All files | All lines |
 | --- | ---: | ---: | ---: | ---: |
-| 0 | 0 | 0 | 198 | 89,557 |
-| 1 | 0 | 0 | 4 | 1,523 |
+| 0 | 0 | 0 | 196 | 87,410 |
+| 1 | 0 | 0 | 6 | 3,670 |
 | 2 | 8 | 3,901 | 72 | 26,586 |
 | 3 | 0 | 0 | 0 | 0 |
 | 4 | 0 | 0 | 0 | 0 |
@@ -16,8 +16,9 @@ The 34 groups account for all 274 assigned files and 117,666 Rust lines.
 All four catalogue source files are complete at rung 2. All four test files
 have replayed inputs. All requested shared interfaces are published or adopted.
 Across the crate 29 files are complete (10,936 lines), 10 partial (5,700 lines)
-and 37 replayed (11,473 lines). The remaining 198 files are untouched.
-The supplemental device publication and the full joined audit are in progress.
+and 39 replayed (13,620 lines). The remaining 196 files are untouched.
+The supplemental device publication and post-recovery audit finished.
+The full crate check and the dialog admission comparison are in progress.
 Rung 3 remains open. The stock Swift
 size ratchet and iOS diagnostic mismatch still fail. Simulator qualification
 needs an isolated service. The process test targeting PID 1 stays excluded.
@@ -1857,3 +1858,12 @@ in the file handoff above.
 The full check on the later graph reproduced the existing Swift ceiling
 failure at ratchets_tests.rs:119. The lib run passed 423 tests, failed
 one, ignored 43 and filtered the process-termination test.
+
+## Dialog request checks
+
+K generated all 37 compiler requests. Swift compiled all 37 source sets,
+including the changed versions. The ABI comparison also matched 34 signing
+requests, 55 launches, three spawns and the 14 accessibility build and test
+requests. The expanded 241-case suite passed on each native arm and Wasm.
+Lean approved 104 of 123 standalone library sites. The cursor and admission
+checks have no live simulator observations.

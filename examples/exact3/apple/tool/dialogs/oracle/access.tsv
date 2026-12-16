@@ -1,0 +1,14 @@
+build	dialog-access	true	./apple/tool/tests/dialog_access/app.contract
+build	dialog-access	false	./apple/tool/tests/dialog_access/app.contract
+build	sheet-access	true	./apple/tool/tests/dialog_access/sheet.contract
+build	sheet-access	false	./apple/tool/tests/dialog_access/sheet.contract
+build	nested-sheet-access	true	./apple/tool/tests/dialog_access/nested.contract
+build	nested-sheet-access	false	./apple/tool/tests/dialog_access/nested.contract
+xcodebuild	-project	./apple/tool/tests/dialog_access/Observe.xcodeproj	-scheme	Observe	-derivedDataPath	./target/dialog-xctest	-jobs	8	-parallel-testing-enabled	NO	ARCHS=arm64	CODE_SIGNING_ALLOWED=NO	-destination	generic/platform=iOS Simulator	-quiet	build-for-testing
+install	simctl	install	DIALOG-UDID	@BUNDLE-dialog-access-true
+install	simctl	install	DIALOG-UDID	@BUNDLE-dialog-access-false
+install	simctl	install	DIALOG-UDID	@BUNDLE-sheet-access-true
+install	simctl	install	DIALOG-UDID	@BUNDLE-sheet-access-false
+install	simctl	install	DIALOG-UDID	@BUNDLE-nested-sheet-access-true
+install	simctl	install	DIALOG-UDID	@BUNDLE-nested-sheet-access-false
+xcodebuild	-project	./apple/tool/tests/dialog_access/Observe.xcodeproj	-scheme	Observe	-derivedDataPath	./target/dialog-xctest	-jobs	8	-parallel-testing-enabled	NO	ARCHS=arm64	CODE_SIGNING_ALLOWED=NO	-destination	id=DIALOG-UDID	test-without-building

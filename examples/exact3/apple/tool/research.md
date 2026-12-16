@@ -773,3 +773,16 @@ catalogue/oracle/catalogue-cases.json for all 45 paired outcomes and
 four helper results. Keep the pinned failures when reproducing with
 AT_CATALOGUE_DEVICE_TOOLCHAIN=stable. It affects supplemental child
 processes only.
+
+### Dialog probe boundaries
+
+The simulator tests construct most of their input before acquiring a
+device. The recorder preserves the source replacements and the original
+list of control and fault cases, stops at the host call and reads its
+arguments. The first pass compiled all 37 emitted Swift invocations.
+The lengths and source digests in dialogs/oracle/initial-swift.json
+belong to that first pass. Ad-hoc signing, simulator reports and UIKit
+observations have no recorded success. The accessibility build loop
+also admits a separate check of the actual contract rows without starting
+XCTest. Opaque bundle names preserve the link between its build and
+install requests.
