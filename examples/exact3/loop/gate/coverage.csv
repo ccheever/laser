@@ -1,8 +1,8 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-loop/src/gate.rs,1490,src,partial,2,policy.lsrk,Stale budget declaration only.
+loop/src/gate.rs,1490,src,partial,2,command.lsrk policy.lsrk,Command derivation and stale budget declaration. Rust still drives the gate.
 loop/src/tests.rs,1161,test,untouched,0,,Original cases pending.
-loop/src/tests/budgets.rs,959,test,untouched,0,,Original cases pending.
+loop/src/tests/budgets.rs,959,test,partial,0,policy.lsrk,Busy budget readings harvested. Full gate cases pending.
 loop/src/tests/build_directory.rs,218,test,untouched,0,,Original cases pending.
-loop/src/tests/day_two.rs,458,test,untouched,0,,Original cases pending.
+loop/src/tests/day_two.rs,458,test,partial,0,command.lsrk,Command literals replayed. Full gate cases pending.
 loop/src/tests/seeded.rs,266,test,untouched,0,,Original cases pending.
 loop/tests/fixture_gate.rs,279,test,untouched,0,,Original cases pending.

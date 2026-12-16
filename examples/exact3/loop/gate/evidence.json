@@ -9,7 +9,10 @@
     "laser --version",
     "laser build gate.lsrk --release --lean --static-lib libgate.a --emit-abi abi --json",
     "laser build gate.lsrk --release --lean --target=wasm32 -o gate.wasm --json",
-    "cargo test --offline --locked -p exact-loop --lib -- --exact gate::lo_gate_vectors",
+    "cargo test --offline --locked -p exact-loop --lib -- --exact gate::lo_gate_vectors gate::lo_gate_commands",
+    "laser test replay.lsrk --json",
+    "laser test replay.lsrk --json",
+    "laser test replay.lsrk --json",
     "laser test replay.lsrk --json",
     "laser test replay.lsrk --json",
     "laser test replay.lsrk --json",
@@ -17,22 +20,25 @@
   ],
   "rung1": {
     "native": {
-      "approved": 2,
-      "residual": 1
+      "approved": 115,
+      "residual": 60
     },
     "wasm32": {
-      "approved": 2,
-      "residual": 1
+      "approved": 115,
+      "residual": 60
     }
   },
   "rung2": {
-    "passed": 42,
+    "passed": 123,
     "arms": [
       "native-o3",
       "native-asan-ubsan",
       "pilot"
     ],
     "mutants": {
+      "doc": 3,
+      "shell": 3,
+      "text": 81,
       "strict": 13,
       "default": 2,
       "triple": 8

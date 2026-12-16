@@ -1,3 +1,4 @@
+import replay as cases
 import hashlib
 import json
 import os
@@ -38,13 +39,17 @@ def overlay(kind):
 def harvest():
     dest, mod = overlay('stock')
     with mod.open('a') as f:
-        f.write('\n'+Path('oracle/harvest.rs').read_text())
+        f.write('\n'+Path('oracle/harvest.rs').read_text()+Path('oracle/commands.rs').read_text())
     obs = work/'observed.json'
     if obs.exists():
         obs.unlink()
-    log = run(cargo+['--lib','--','--exact','gate::lo_gate_vectors'], cwd=dest,
-              LO_GATE_VECTORS=str(obs), CARGO_TARGET_DIR=str(work/'target-stock'))
-    assert '1 passed' in log
+    log = run(cargo+['--lib','--','--exact','gate::lo_gate_vectors','gate::lo_gate_commands'], cwd=dest,
+              LO_GATE_VECTORS=str(obs), LO_GATE_COMMANDS=str(work/'commands.json'), CARGO_TARGET_DIR=str(work/'target-stock'))
+    assert '2 passed' in log
+    ref = Path('oracle/commands.json')
+    if not ref.exists() and 'record' in sys.argv:
+        shutil.copyfile(work/'commands.json',ref)
+    assert ref.read_bytes()==(work/'commands.json').read_bytes()
     if not vectors.exists() and 'record' in sys.argv:
         shutil.copyfile(obs, vectors)
     assert obs.read_bytes() == vectors.read_bytes(), 'oracle changed'
@@ -60,6 +65,11 @@ def source():
 
 
 def build():
+    text = Path('vendor/base/text.lsrk')
+    base = sorted(Path('../../base/snapshot').glob('[0-9]*'))[-1]
+    assert text.read_bytes()==(base/text.name).read_bytes()
+    print('text snapshot',base.name)
+    shutil.copy(text,work)
     (work/'gate.lsrk').write_text(source())
     shutil.copyfile('../types.lsrk', work/'types.lsrk')
     info = {}
@@ -87,11 +97,12 @@ def bench():
     with mod.open('a') as f:
         f.write(Path('oracle/bench.rs').read_text())
     log = run(cargo+['--release','--lib','--','--nocapture','--exact','gate::lo_gate_bench'],
-              cwd=dest, LO_GATE_VECTORS=str(vectors.resolve()), CARGO_TARGET_DIR=str(work/'target-bench'))
+              cwd=dest, CARGO_PROFILE_RELEASE_DEBUG_ASSERTIONS='true', LO_GATE_VECTORS=str(vectors.resolve()), CARGO_TARGET_DIR=str(work/'target-bench'))
     print(next(line for line in log.splitlines() if 'GATE_BENCH ' in line).split('GATE_BENCH ')[1])
 
 
 def tests():
+    yield from cases.commands()
     for i, (tag, name, cpu, measured, result) in enumerate(json.loads(vectors.read_text())):
         assert tag=='stale'
         yield f'pub fn test_lo_gate_{i}() -> bool:\n\treturn lo_gate_stale(name: b"{name}", observed: {cpu}, measured: {measured})=={str(result).lower()}\n'
@@ -126,7 +137,7 @@ def main():
         harvest()
         info['rung2']=replay(source())
         info['rung2']['mutants']={}
-        for name,old,new in [('strict','observed>','observed>='),('default','default:', 'default!'),
+        for name,old,new in [('doc','b"--doc"','b"--dox"'),('shell','b"||"','b"QQ"'),('text','b"prepare: "','b"prepare! "'),('strict','observed>','observed>='),('default','default:', 'default!'),
                              ('triple','value*3','value*2')]:
             assert source().count(old)==1
             info['rung2']['mutants'][name]=replay(source().replace(old,new),True)
