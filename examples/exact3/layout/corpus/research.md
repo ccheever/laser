@@ -432,3 +432,40 @@ length-prefixed name and the returned preorder tree. Separate bypasses
 target the two calls. The 452 tests per arm and in Wasm now include both
 streams, exact and short destinations, family names and end markers.
 See [the block checks](blocks/research.md).
+
+## Group ownership and verification after the staffing change
+
+The earlier group ports remained in place when the staffing list reopened.
+No other group implementation arrived in a merge. The lead resumed each
+open group in dependency order. Frames already had four complete rows.
+The generator closed its last partial row through the population check.
+Blocks retained its lead and completed a second row. The other groups
+retain the boundaries in their coverage tables and the reproducers in
+the lane's BLOCKERS.md.
+
+For the twelve unchanged groups the check compared each group's paths
+with the pinned scope, its source with the earlier port at d243d871d2,
+its evidence with both pins, and its differential counts with Wasm.
+After each ownership commit and merge, the crate's `./check.sh joined`
+ran on an archive of that commit. To repeat a particular build, use the
+corresponding revision below in `git archive` from the repository root.
+Extract `examples/exact3/layout/corpus` and `examples/exact3/base/snapshot`
+together under scratch. Run the joined command in the extracted corpus
+directory with the lane environment. Each compiled the same 152 sources
+and verified 28 record imports. The [joined result](shared/joined.json)
+includes the source digest and both targets.
+
+| Group | Revision |
+|---|---|
+| engine | `e24c6e7593` |
+| captures | `723d27d03d` |
+| computed | `bdb135870f` |
+| ledger | `ebdb7a7d93` |
+| controls | `76e205043e` |
+| inline | `15212ac2d2` |
+| columns | `74ad25e9c3` |
+| grid | `85e73fca6d` |
+| flex | `e19e2869f2` |
+| position | `deaf59d313` |
+| replaced | `c86c8ca8da` |
+| equivalence | `0c4ca03443` |

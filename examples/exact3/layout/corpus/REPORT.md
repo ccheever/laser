@@ -1,6 +1,8 @@
 # Layout corpus lead report
 
-All sixteen groups have lead implementations. The staffing state is in [GROUPS.tsv](GROUPS.tsv).
+[All sixteen groups](GROUPS.tsv) have implementations. Frames and generator
+have complete file coverage at rung 2. Fourteen groups remain with the
+lead because they have open blockers. No group awaits staffing.
 The pinned corpus fails the paragraph checks in stock Rust and with K.
 That failure prevents rung 3. The tables below track the highest passing
 evidence for each file.
