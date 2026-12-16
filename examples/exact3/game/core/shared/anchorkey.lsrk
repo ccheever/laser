@@ -1,0 +1,45 @@
+from "anchorkey_ops.lsrk" import GcViewsIssuer, gc_views_anchor_store, gc_views_anchor_find
+
+// A session shares one issuer across views and all their retained keys.
+// Copying the token is the clone operation. Zero denotes None. Never
+// recycle an id, even after dropping the last live view that used it.
+pub record GcAnchorRevision:
+	token: u64
+
+pub record GcViewAnchors:
+	revision: GcAnchorRevision
+	count: u32
+	used: u32
+
+pub fn gc_anchorkey_empty() -> GcViewAnchors:
+	return GcViewAnchors(revision: GcAnchorRevision(token: 0), count: 0, used: 0)
+
+pub fn gc_anchorkey_same(a, b: GcAnchorRevision) -> bool:
+	return a.token==b.token
+
+// Prepare an identity privately before committing the next anchor.
+// The paged writer can publish this pair after its final fragment.
+pub fn gc_anchorkey_next(edit issuer: GcViewsIssuer, edit revision: GcAnchorRevision) -> bool:
+	if issuer.last==18446744073709551615 or revision.token>issuer.last: return false
+	issuer.last+=1
+	revision.token=issuer.last
+	return true
+
+// The contiguous writer uses Views' row format. On any failure both
+// the previous revision and the session issuer are unchanged.
+pub fn gc_anchorkey_append(edit issuer: GcViewsIssuer, edit state: GcViewAnchors, edit rows: Slice[u32], edit names: Slice[u8], name: Slice[u8], x, y, width, height: f32) -> u32:
+	facets fuel
+	if (state.count==0)!=(state.revision.token==0): return 3
+	var next=issuer
+	var key=state.revision
+	if not gc_anchorkey_next(edit issuer: next, edit revision: key): return 3
+	let code=gc_views_anchor_store(edit table: rows, edit names:, count: state.count, used: state.used, name:, x:, y:, width:, height:)
+	if code!=0: return code
+	state.count+=1
+	state.used+=name.len
+	state.revision=key
+	issuer=next
+	return 0
+
+pub fn gc_anchorkey_find(state: GcViewAnchors, rows: Slice[u32], names, name: Slice[u8]) -> u32:
+	return gc_views_anchor_find(table: rows, names:, count: state.count, used: state.used, name:)

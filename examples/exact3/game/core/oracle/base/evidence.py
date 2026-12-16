@@ -207,6 +207,10 @@ def shared_checks():
     assert digest(g/'oracle/base/wake-input.txt') == digest('wake-input.txt')
     verify_trace('rigslot', 2, 'words', 198, 'rigslot observations')
     assert digest(g/'oracle/base/rigslot-input.txt') == digest('rigslot-input.txt')
+    verify_trace('anchorkey', 2, 'words', 750, 'anchorkey observations')
+    assert digest(g/'oracle/base/anchorkey-input.txt') == digest('anchorkey-input.txt')
+    from anchorkey_provider import source as anchorkey_source
+    assert Path('shared/anchorkey_ops.lsrk').read_text() == anchorkey_source(g)
     verify_trace('track', 3, 'words', 2409, 'track observations')
     assert digest(g/'oracle/base/track-input.txt') == digest('track-input.txt')
     from track_provider import source as track_source

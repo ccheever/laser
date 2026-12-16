@@ -1441,3 +1441,23 @@ descriptor and both loans in place, with a separate borrowed target.
 Pass phase bits and a positive duration. Status 1 means zero duration,
 2 a nonfinite target, 9 an invalid shape, curve or phase. On refusal
 the old track remains readable. On success retain the original curve.
+
+## View anchor revisions
+
+Use shared/anchorkey.lsrk and the generated anchorkey_ops with
+data_shape. Share exactly one GcViewsIssuer starting at zero across
+a session, including new views that reuse a ViewId. Retain the
+issuer through every kept key. It is independent of the set of
+views and must never roll back on put_back. Copying GcAnchorRevision
+retains identity. Release needs no action. Never compare keys from
+unrelated sessions.
+
+Start each new view with gc_anchorkey_empty. The contiguous writer
+takes six u32 words per row and a byte loan. gc_anchorkey_append
+returns 1 on invalid UTF-8, 2 on insufficient storage and 3 on
+exhausted or inconsistent identity. Only zero advances the public
+prefixes and revision. gc_anchorkey_find returns the first matching
+word offset or u32::MAX. With Views' typed pages instead, reserve
+with gc_anchorkey_next and publish the token after the last write.
+A skipped token is safe. Never reissue it. Retain a copy with the
+rig key and use gc_anchorkey_same for optional identity equality.

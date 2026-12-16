@@ -3867,3 +3867,15 @@ scalar predicate, sampling request, checks and dispatch into
 track_ops. Preserve the layout in EXPORTS.md. Pass the declaration's
 count independently of the borrowed capacity. User implementations
 of TrackValue and Lerp still need named operations of their own.
+
+## Anchor identity for kept and live views
+
+### Views
+
+Use shared/anchorkey.lsrk to replace the host Arc comparison at
+gc_views_reframe_equal and gc_views_live_project. Borrow the existing
+GcViewsIssuer from the session. Use GcAnchorRevision.token as the
+GcRigKey anchor. Keep the saved revision in the rig when attaching
+a kept view. Leave the receiving view's own revision in place.
+A repeated name, rectangle or ViewId cannot imply equality. See
+EXPORTS.md for the contiguous and paged writers.

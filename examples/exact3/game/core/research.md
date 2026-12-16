@@ -3634,3 +3634,19 @@ and Wasm. Lean approved 159 of 246 sites per target. The two
 bypasses failed. A phase overflow and a rounding check at tick 256
 distinguished the remaining two faults. The second sweep rejected
 all 40.
+
+## Keeping anchor identities without addresses
+
+The observer extracts View::with_anchor, ViewTick::anchor and the
+private AnchorRevision comparison from view.rs. It retains all 20
+optional revisions while appending to three views of the same id,
+dropping and reconstructing views and querying duplicate, empty,
+multibyte and absent names. All prior revisions are compared after
+each turn. The K session counter is independent of table storage.
+The comparison covers identity, not merely equality of geometry.
+
+Two K controls and 750 Rust observations agreed on native and
+Wasm. Lean approved 277 of 471 sites per target. The two bypasses
+failed, as did all 36 available faults. The controls include a
+short name loan, invalid text, table exhaustion, a future revision
+and the last possible token.
