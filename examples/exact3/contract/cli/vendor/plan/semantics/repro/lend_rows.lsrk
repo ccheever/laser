@@ -1,0 +1,4 @@
+// A Rust Plan caller keeps a mutable row vector after to_mut returns.
+// Even a fixed non-growing slice of a caller's table cannot escape.
+pub fn plan_lend_mut(edit rows: Slice[u64]) -> Slice[u64]:
+	return rows

@@ -1,0 +1,17 @@
+// A slot names one typed cell in a synchronized table. For an empty
+// cell request one schema row (first) at column key.lo. Only the iOS
+// table reads the document root (key.hi). Count is the exact number
+// of cells to reserve for this table on first use.
+@export_abi
+fn ks_tree_cache(slot,styles,root: u32) -> KsRequest:
+	let invalid=KsRequest(op: 0,key: 0,first: 0,count: 0)
+	let pos=slot&0x7fffffff
+	if pos==0 or styles>256: return invalid
+	if (slot>>31)!=0:
+		if pos>styles: return invalid
+		return KsRequest(op: 2,key: (as_u64(root)<<32)|1,first: pos-1,count: styles)
+	if pos>styles*4: return invalid
+	let index=pos-1
+	let column=index&3
+	if column==1: return invalid
+	return KsRequest(op: 1,key: as_u64(column),first: index>>2,count: styles*4)

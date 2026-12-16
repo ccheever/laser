@@ -1,0 +1,37 @@
+// The deep expression vectors need millions of words. Compare the
+// syntax owner's raw lexer one token at a time with the Rust rows.
+// The repeated middle is represented by its first period and stride.
+fn cli_deep_tokens(src, expected: Slice[u8], count, period, first, stop, stride, patch: u32) -> bool:
+  facets no_gc, fuel
+  var stack: FixedArray[u32,1024]=fixed_new()
+  var line: u32=1
+  var col: u32=1
+  var index=false
+  var start: u32=0
+  if first>=stop or period==0 or count<stop: return false
+  for i in 0..<count:
+    if start>=src.len: return false
+    var row=i
+    var offset: u32=0
+    if i==patch:
+      row=first+period+(count-stop)
+    else if i>=stop:
+      row=first+period+(i-stop)
+    else if i>=first:
+      row=first+(i-first)%period
+      offset=((i-first)/period)*stride
+    if row>=expected.len/20: return false
+    let at=row*20
+    let item=cs_raw_next(src:,start:,line:,col:,index:,edit stack: stack.as_mut_slice())
+    if item.kind!=expected.read_u32_le(at) or item.start!=expected.read_u32_le(at+4)+offset: return false
+    if item.end!=expected.read_u32_le(at+8)+offset or item.line!=expected.read_u32_le(at+12): return false
+    if item.col!=expected.read_u32_le(at+16)+offset: return false
+    if item.kind!=CS_SPACE and item.kind!=CS_BOM:
+      index=item.kind==CS_PUNCT and item.end-item.start==1 and src[item.start]==46
+    if item.kind==CS_EOL:
+      line+=1
+      col=1
+    else:
+      col+=item.end-item.start
+    start=item.end
+  return start==src.len

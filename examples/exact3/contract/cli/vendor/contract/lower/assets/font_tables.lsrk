@@ -1,0 +1,82 @@
+from "asset_catalog.lsrk" import ClAssetCatalog, cl_catalog_build, cl_catalog_fonts, cl_catalog_find
+from "font_store.lsrk" import ClFontStack, cl_font_store_add
+
+// Input rows follow the enclosing owner's map order. Reuse the first
+// spelling's ID for ASCII-equivalent members. Cache keys include the
+// leading NUL and are interned byte-for-byte in their own namespace.
+// The owner supplies (plan stack, exclusive face-pair end or NONE).
+fn cl_assets_stack_lookup(keys: Slice[u8], ends,plans,pairs: Slice[u32], name: Slice[u8], cache: bool, edit answer: Slice[u32], edit slots: Slice[u64]) -> u32:
+  facets fuel
+  if answer.len<2 or plans.len/2!=ends.len or plans.len%2!=0: return CL_NONE-1
+  var stacks: Arena[ClFontStack]=arena_new(0)
+  var faces: Arena[u32]=arena_new(0)
+  var icons: Arena[ClResolved]=arena_new(0)
+  var targets: Arena[ClTarget]=arena_new(0)
+  var used: Arena[u32]=arena_new(0)
+  var refused: Arena[u32]=arena_new(0)
+  var catalog=cl_catalog_build(edit slots:,generation: 1,empty: 0,icons:,targets:,stacks:,written: ends.take(0),exported: b"",edit used:,edit refused:)
+  if not catalog.live: return CL_NONE-1
+  var start: u32=0
+  var first: u32=0
+  var target=CL_NONE
+  var kind: u32=5
+  if cache: kind=6
+  for i in 0..<ends.len:
+    let end=ends[i]
+    if end<start or end>keys.len: return CL_NONE-1
+    let key=keys.take(end).tail(start)
+    let list=key.len!=0 and key[0]==0
+    let declared=plans[i*2+1]!=CL_NONE
+    var last=first
+    if declared: last=plans[i*2+1]
+    if last<first or last>pairs.len or plans[i*2]==CL_NONE: return CL_NONE-1
+    let prior=cl_assets_find(text: keys,ends: ends.take(i),key:,fold: not list)
+    if prior==CL_NONE:
+      let id=cl_font_store_add(edit stacks:,edit faces:,generation: 1,name: i,key: i,stack: plans[i*2],cache: list,declared:,pairs: pairs.take(last).tail(first))
+      if id==CL_NONE: return CL_NONE-1
+      if not cl_catalog_fonts(edit state: catalog,edit slots:,stacks:,generation: 1): return CL_NONE-1
+      if list==cache:
+        if list and cl_same(a: key,b: name): target=i
+        if not list and cl_assets_ci(a: key,b: name):
+          target=i
+          if declared:
+            kind=7
+            if cl_same(a: key,b: name): kind=8
+    first=last
+    start=end
+  if start!=keys.len or first!=pairs.len: return CL_NONE-1
+  let id=cl_catalog_find(state: catalog,edit slots:,generation: 1,kind:,name: target)
+  if id==CL_NONE: return CL_NONE
+  let hit=stacks.at(id)
+  answer[0]=hit.font.stack
+  answer[1]=hit.count
+  if hit.font.faces!=CL_NONE:
+    if hit.count>answer.len-2: return CL_NONE-1
+    for j in 0..<hit.count: answer[j+2]=faces.at(hit.font.faces+j)
+  return hit.name
+
+// A measure query is scoped to one immutable LowerCx snapshot. Source
+// names are interned in map order and values are handles into the CSS
+// pool. The provider owns scale expansion after a successful lookup.
+@export_abi
+pub fn cl_assets_measure(names: Slice[u8], ends,tags,limits,css: Slice[u32], key: Slice[u8], edit selected: Slice[u32]) -> u64:
+  facets fuel
+  if ends.len!=tags.len or ends.len!=limits.len: return CL_ASSETS_ABSENT
+  var measures: Arena[ClMeasure]=arena_new(0)
+  var values: Arena[u32]=arena_new(0)
+  let bounds=cl_assets_trim(s: key,a: 0,b: key.len)
+  let target=cl_assets_find(text: names,ends:,key: key.take(as_u32(bounds)).tail(as_u32(bounds>>32)),fold: false)
+  var at: u32=0
+  for i in 0..<ends.len:
+    let end=limits[i]
+    if end<at or end>css.len or tags[i]>8: return CL_ASSETS_ABSENT
+    let id=cl_measures_add(edit rows: measures,edit values:,generation: 1,name: i,kind: tags[i],inherited: false,css: css.take(end).tail(at))
+    if id==CL_NONE and tags[i]!=0 and tags[i]!=5 and tags[i]!=6: return CL_ASSETS_ABSENT
+    at=end
+  if at!=css.len: return CL_ASSETS_ABSENT
+  let id=cl_measures_find(rows: measures,generation: 1,name: target)
+  if id==CL_NONE: return cl_assets_span(a: CL_NONE,b: 0)
+  let row=measures.at(id)
+  if row.count>selected.len: return CL_ASSETS_ABSENT
+  for i in 0..<row.count: selected[i]=values.at(row.first+i)
+  return cl_assets_span(a: row.name,b: row.count)

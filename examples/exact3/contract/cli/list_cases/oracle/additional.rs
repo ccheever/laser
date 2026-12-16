@@ -1,0 +1,34 @@
+pub fn compile_warned(s: &str) -> (Result<Plan,CompileError>,Vec<CompileError>) {
+    let r=contract::compile_warned(s);
+    for e in &r.1 { println!("warning\t{}\t{}",e.id,e.span.line); }
+    match &r.0 {
+        Ok(p)=>observe(22,s,&p.encode(),""),
+        Err(e)=>observe(22,s,&[],&e.id),
+    }
+    r
+}
+pub fn format(s: &str) -> Result<String, contract_syntax::SyntaxError> {
+    let r = contract_syntax::fmt::format(s);
+    match &r {
+        Ok(p) => observe(17, s, p.as_bytes(), ""),
+        Err(e) => observe(17, s, &[], &e.id),
+    }
+    r
+}
+pub fn compile_terminal(s:&str)->Result<Plan,CompileError> {
+    let r=contract::compile_terminal(s);
+    match &r {
+        Ok(p)=>observe(27,s,&p.encode(),""),
+        Err(e)=>observe(27,s,&[],&e.id),
+    }
+    r
+}
+pub fn compile_snapshot(s:&str)->(Result<Plan,CompileError>,Vec<CompileError>) {
+    let r=contract::testing::compile_snapshot(s);
+    for e in &r.1 { println!("warning\t{}\t{}",e.id,e.span.line); }
+    match &r.0 {
+        Ok(p)=>observe(28,s,&p.encode(),""),
+        Err(e)=>observe(28,s,&[],&e.id),
+    }
+    r
+}

@@ -1,0 +1,84 @@
+// Retain the declaration objects, but never write through a borrowed
+// list. View and member indices are built again for the expanded root.
+fn cs_in_root(edit a: Slice[u64], file,errors: u32) -> u32:
+  let components=cs_norm_get(a:, x: file, i: 26)
+  if cs_norm_len(a:, x: components)==0:
+    let point=cs_norm_row5(edit a:, k: 2, t: 0, f0: 1, f1: 1, f2: 1, f3: 0, f4: 0)
+    cs_in_refuse(edit a:, errors:, code: b"analyze-no-component", message: cs_norm_text(edit a:, s: b"a file needs a component"), span: point, by_span: false)
+    return 0
+  let root=cs_norm_copy(edit a:, x: cs_in_first(a:, x: components))
+  cs_norm_set(edit a:, x: root, i: 16, v: cs_norm_ls0(edit a:))
+  let members=cs_norm_row3(edit a:, k: 134, t: 0, f0: cs_norm_ls0(edit a:), f1: cs_norm_ls0(edit a:), f2: cs_norm_ls0(edit a:))
+  cs_norm_set(edit a:, x: root, i: 19, v: members)
+  let resources=cs_norm_copy(edit a:, x: cs_norm_get(a:, x: root, i: 8))
+  cs_norm_set(edit a:, x: root, i: 8, v: resources)
+  for i in 1..<cs_norm_len(a:, x: components):
+    let c=cs_norm_get(a:, x: components, i:)
+    let decls=cs_norm_get(a:, x: c, i: 8)
+    for j in 0..<cs_norm_len(a:, x: decls):
+      let r=cs_norm_get(a:, x: decls, i: j)
+      if not cs_reads_device(a:, r:): continue
+      let shared=cs_norm_copy(edit a:, x: r)
+      cs_norm_set(edit a:, x: shared, i: 0, v: cs_in_spell(edit a:, name: cs_in_first(a:, x: r), separator: 64, suffix: cs_in_first(a:, x: c)))
+      cs_norm_push(edit a:, x: resources, value: shared)
+  let routes=cs_in_second(a:, x: file)
+  if routes!=0:
+    let states=cs_norm_ls0(edit a:)
+    let sp=cs_norm_last(a:, x: routes)
+    cs_norm_push(edit a:, x: states, value: cs_norm_row3(edit a:, k: 41, t: 0, f0: cs_in_first(a:, x: routes), f1: cs_norm_row1(edit a:, k: 58, t: 4, f0: sp), f2: sp))
+    if cs_has_settled_route_guards(edit a:, file:):
+      let name=cs_norm_text(edit a:, s: CS_ROUTE_HOLD_SLOT)
+      cs_norm_push(edit a:, x: states, value: cs_norm_row3(edit a:, k: 41, t: 0, f0: name, f1: cs_norm_row2(edit a:, k: 58, t: 3, f0: 0, f1: sp), f2: sp))
+    cs_norm_extend(edit a:, x: states, y: cs_norm_get(a:, x: root, i: 5))
+    cs_norm_set(edit a:, x: root, i: 5, v: states)
+  return root
+
+// The first declaration wins, including when expanding a compiled
+// component as a temporary root before the main view.
+fn cs_in_index(edit a: Slice[u64], file: u32) -> u32:
+  let components=cs_norm_get(a:, x: file, i: 26)
+  let result=cs_norm_ls0(edit a:)
+  for i in 0..<cs_norm_len(a:, x: components):
+    let key=cs_in_first(a:, x: cs_norm_get(a:, x: components, i:))
+    if cs_norm_find(a:, xs: result, name: key, reverse: false)==0: cs_norm_push(edit a:, x: result, value: cs_norm_ls2(edit a:, f0: key, f1: i))
+  return result
+
+fn cs_in_initialize(edit a: Slice[u64], file: u32) -> u32:
+  let errors=cs_norm_ls0(edit a:)
+  let root=cs_in_root(edit a:, file:, errors:)
+  if root==0: return cs_norm_ls2(edit a:, f0: root, f1: errors)
+  let instance=cs_norm_row3(edit a:, k: 119, t: 0, f0: cs_in_first(a:, x: root), f1: 0, f2: 0)
+  return cs_norm_row6(edit a:, k: 0, t: 0, f0: root, f1: errors, f2: cs_in_records(edit a:, file:), f3: cs_discarded_slots(edit a:, file:), f4: cs_in_index(edit a:, file:), f5: instance)
+
+// The staging columns are view, states, owners, state instances,
+// actions, action instances, resources and mutations.
+fn cs_in_join_ids(edit a: Slice[u64], root,staged,extra: u32) -> u32:
+  let ids=cs_norm_new(edit a:, kind: 1, tag: 3, n: cs_norm_len(a:, x: root))
+  for i in 0..<cs_norm_len(a:, x: root): cs_norm_set(edit a:, x: ids, i:, v: 0)
+  cs_norm_extend(edit a:, x: ids, y: cs_norm_get(a:, x: staged, i: extra))
+  return ids
+
+fn cs_in_finish_root(edit a: Slice[u64], root,staged: u32) -> u32:
+  let states=cs_norm_get(a:, x: root, i: 5)
+  let owners=cs_norm_ls0(edit a:)
+  let root_owner=cs_norm_new(edit a:, kind: 118, tag: 0, n: 0)
+  for i in 0..<cs_norm_len(a:, x: states): cs_norm_push(edit a:, x: owners, value: root_owner)
+  cs_norm_extend(edit a:, x: owners, y: cs_norm_get(a:, x: staged, i: 2))
+  let state_ids=cs_in_join_ids(edit a:, root: states, staged:, extra: 3)
+  let action_ids=cs_in_join_ids(edit a:, root: cs_norm_get(a:, x: root, i: 10), staged:, extra: 5)
+  cs_norm_set(edit a:, x: root, i: 16, v: cs_in_first(a:, x: staged))
+  cs_norm_set(edit a:, x: root, i: 5, v: cs_norm_join(edit a:, x: states, y: cs_norm_get(a:, x: staged, i: 1)))
+  cs_norm_set(edit a:, x: root, i: 10, v: cs_norm_join(edit a:, x: cs_norm_get(a:, x: root, i: 10), y: cs_norm_get(a:, x: staged, i: 4)))
+  cs_norm_set(edit a:, x: root, i: 8, v: cs_norm_join(edit a:, x: cs_norm_get(a:, x: root, i: 8), y: cs_norm_get(a:, x: staged, i: 6)))
+  cs_norm_set(edit a:, x: root, i: 9, v: cs_norm_join(edit a:, x: cs_norm_get(a:, x: root, i: 9), y: cs_norm_get(a:, x: staged, i: 7)))
+  return cs_norm_row4(edit a:, k: 0, t: 0, f0: root, f1: owners, f2: state_ids, f3: action_ids)
+
+fn cs_component_actions(edit a: Slice[u64], expanded: u32) -> u32:
+  let actions=cs_norm_get(a:, x: cs_in_first(a:, x: expanded), i: 10)
+  let ids=cs_norm_get(a:, x: expanded, i: 6)
+  let result=cs_norm_ls0(edit a:)
+  for i in 0..<cs_norm_len(a:, x: actions):
+    if i>=cs_norm_len(a:, x: ids): break
+    let index=cs_norm_get(a:, x: ids, i:)
+    cs_norm_push(edit a:, x: result, value: cs_norm_row2(edit a:, k: 176, t: 0, f0: index, f1: i))
+  return result

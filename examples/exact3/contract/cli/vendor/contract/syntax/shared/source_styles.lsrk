@@ -1,0 +1,178 @@
+// Feed a constant style back through the same view continuation that
+// asked for the rows. Its uniqueness pass needs consecutive key bytes.
+// Borrow the unused document tail only after all expression writes.
+fn cs_source_style_finish(edit p: CsParser, tokens: Slice[u32], text: Slice[u8], edit x: CsEx, rows: Slice[u32], cells: Slice[u64], stack: Slice[u32], edit buf: Slice[u8], owner: CsRange, edit f, edit events, edit decl: Slice[u32], edit msg: Slice[u8], base: u32, profile: bool) -> bool:
+  let count=x.top-base
+  let start=x.tree.doc.bytes
+  var end=start
+  for i in 0..<count:
+    let key=cs_token_at(tokens:, idx: decl[i*3])
+    end=cs_bytes(edit dst: buf, pos: end, src: text.tail(key.text.start).take(key.text.end-key.text.start))
+    if end==CS_NONE:
+      let full=cs_ex_full(edit x:)
+      return false
+    decl[i]=end-start
+  var unused: FixedArray[u32,1]=fixed_new()
+  var done=CsResult(status: 0, value: 0)
+  if profile:
+    done=cs_p_color_profile(edit p:, tokens:, text:, edit f:, edit rows: unused.as_mut_slice(), keys: decl.take(count), names: buf.tail(start).take(end-start), context: buf.tail(owner.start).take(owner.end-owner.start), edit dst: msg, edit events:)
+  else:
+    done=cs_p_parse_style_vnext(edit p:, tokens:, text:, edit f:, edit rows: unused.as_mut_slice(), keys: decl.take(count), names: buf.tail(start).take(end-start), context: buf.tail(owner.start).take(owner.end-owner.start), edit dst: msg, edit events:)
+  if done.status==0: return true
+  if done.status==CS_VIEW_REPEAT:
+    let attr=stack[base+done.value]
+    let at=cs_ex_span(rows:, cells:, id: cs_ex_cell(rows:, cells:, id: attr, field: 2))
+    let error=cs_ex_fail(edit x:, code: CS_VIEW_REPEAT, at:, n: f[3])
+  else:
+    let full=cs_ex_full(edit x:)
+  return false
+
+fn cs_source_style_value(edit p: CsParser, tokens: Slice[u32], text: Slice[u8], edit x: CsEx, edit rows: Slice[u32], edit cells: Slice[u64], edit ranges: Slice[u32], edit kinds: Slice[u8], edit edges: Slice[u32], edit buf: Slice[u8], edit stack, edit side, edit events, edit decl: Slice[u32], edit msg: Slice[u8], owner: CsRange, base, key: u32, literal: bool) -> u32:
+  let first=p.pos
+  let expr=cs_source_value(edit p:, tokens:, text:, edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, edit buf:, edit stack:, edit side:, edit events:, edit msg:)
+  if expr==CS_NONE: return CS_NONE
+  let folded=cs_attr_number(edit p:, tokens:, text:, edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, edit side:, start: first, id: expr)
+  if folded==CS_NONE: return CS_NONE
+  let unit=cs_p_apply_physical_unit(edit p:, tokens:, text:, edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, edit buf:, id: folded)
+  if unit.status!=0 or x.status!=0: return CS_NONE
+  let id=unit.value
+  let at=cs_ex_span(rows:, cells:, id: as_u32(cells[rows[4*id+3]-1]))
+  var error=at
+  if literal:
+    let check=cs_p_literal_resume(p:, tokens:, text:, context: buf.tail(owner.start).take(owner.end-owner.start), head: key, tag: cs_ex_tag(rows:, id:), value: id, index: x.top-base, bits: cells[rows[id*4+2]], at:, edit error:, edit dst: msg, edit attrs: decl)
+    if check.status==CS_P_UNQUOTED_UNIT: return cs_ex_fail(edit x:, code: 413, at: error, n: check.value)
+    if check.status==CS_P_NOT_LITERAL: return cs_ex_fail(edit x:, code: 414, at: error, n: check.value)
+    if check.status!=0: return cs_ex_full(edit x:)
+  else:
+    if x.top-base>=decl.len/3: return cs_ex_full(edit x:)
+    decl[3*(x.top-base)]=key
+    if cs_ex_tag(rows:, id:)==0:
+      let t=cs_token_at(tokens:, idx: key)
+      let attr=text.tail(t.text.start).take(t.text.end-t.text.start)
+      let check=cs_p_unquoted_unit(attr:, bits: cells[rows[id*4+2]], at:, next: cs_p_peek(p:, tokens:), text:, edit error:, edit dst: msg)
+      if check.status!=0: return cs_ex_full(edit x:)
+      if check.value!=0: return cs_ex_fail(edit x:, code: 413, at: error, n: check.value)
+  if not cs_ex_log(edit x:, edit side:, kind: 1, a: key, b: p.pos-1, c: 0): return CS_NONE
+  let name=cs_ex_name(tokens:, text:, edit x:, edit ranges:, edit kinds:, edit edges:, edit buf:, i: key)
+  let site=cs_ex_pos(edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, span: cs_ex_token_span(tokens:, i: key))
+  let attr=cs_ex_row(edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, kind: 55, tag: 0, n: 4, a: name, b: id, c: site, d: 1, e: 0, g: 0)
+  if attr==CS_NONE or not cs_ex_push(edit x:, edit stk: stack, id: attr): return CS_NONE
+  return attr
+
+fn cs_source_literal_line(edit p: CsParser, tokens: Slice[u32], text: Slice[u8], edit x: CsEx, edit rows: Slice[u32], edit cells: Slice[u64], edit ranges: Slice[u32], edit kinds: Slice[u8], edit edges: Slice[u32], edit buf: Slice[u8], edit stack, edit side, edit events, edit decl: Slice[u32], edit msg: Slice[u8], owner: CsRange, base: u32) -> u32:
+  while true:
+    let key=cs_p_literal_next(edit p:, tokens:, text:)
+    if key.status==CS_P_ATTR_END: return x.top-base
+    if key.status!=0:
+      let n=cs_p_literal_expected(p:, tokens:, text:, context: buf.tail(owner.start).take(owner.end-owner.start), status: key.status, edit dst: msg)
+      return cs_ex_fail(edit x:, code: CS_VIEW_ATTR, at: cs_ex_token_span(tokens:, i: key.value), n:)
+    if cs_source_style_value(edit p:, tokens:, text:, edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, edit buf:, edit stack:, edit side:, edit events:, edit decl:, edit msg:, owner:, base:, key: key.value, literal: true)==CS_NONE: return CS_NONE
+  return CS_NONE
+
+fn cs_source_style_row(edit p: CsParser, tokens: Slice[u32], text: Slice[u8], edit x: CsEx, edit rows: Slice[u32], edit cells: Slice[u64], edit ranges: Slice[u32], edit kinds: Slice[u8], edit edges: Slice[u32], edit buf: Slice[u8], edit stack, edit side, edit events, edit decl: Slice[u32], edit msg: Slice[u8], owner: CsRange, base: u32, r: CsResult, discard: bool, n: u32) -> u32:
+  if r.status==CS_VIEW_ATTR: return cs_ex_fail(edit x:, code: r.status, at: cs_ex_token_span(tokens:, i: r.value), n:)
+  if r.status!=CS_VIEW_LITERAL and r.status!=CS_VIEW_VALUE: return cs_source_view_error(edit x:, tokens:, r:, n:)
+  let before=x
+  var saved=p
+  if discard: saved=cs_p_discard_begin(edit p:)
+  if r.status==CS_VIEW_LITERAL:
+    let count=cs_source_literal_line(edit p:, tokens:, text:, edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, edit buf:, edit stack:, edit side:, edit events:, edit decl:, edit msg:, owner:, base:)
+    if count==CS_NONE: return CS_NONE
+  else:
+    if cs_source_style_value(edit p:, tokens:, text:, edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, edit buf:, edit stack:, edit side:, edit events:, edit decl:, edit msg:, owner:, base:, key: r.value, literal: false)==CS_NONE: return CS_NONE
+  if discard:
+    let restored=cs_p_discard_end(edit p:, saved:)
+    x=before
+  return x.top-base
+
+fn cs_source_save_motion(stack: Slice[u32], start, end: u32, edit reduced: Arena[u32]) -> bool:
+  for i in start..<end:
+    if not reduced.push(stack[i]): return false
+  return true
+
+fn cs_source_load_motion(edit x: CsEx, edit stack: Slice[u32], edit reduced: Arena[u32]) -> bool:
+  for i in 0..<reduced.len:
+    if not cs_ex_push(edit x:, edit stk: stack, id: reduced.at(i)): return false
+  return true
+
+// The nested motion block owns the top of the stack until it closes.
+// Move only the completed rows into the separate reduced_motion list.
+fn cs_source_style_motion(edit p: CsParser, tokens: Slice[u32], text: Slice[u8], edit x: CsEx, edit rows: Slice[u32], edit cells: Slice[u64], edit ranges: Slice[u32], edit kinds: Slice[u8], edit edges: Slice[u32], edit buf: Slice[u8], edit stack, edit side, edit events, edit decl: Slice[u32], edit msg: Slice[u8], owner: CsRange, base, dynamic: u32, media, discard: bool, edit reduced: Arena[u32], context: u32) -> u32:
+  let before=x
+  var saved=p
+  if discard: saved=cs_p_discard_begin(edit p:)
+  var init: FixedArray[u32,32]=fixed_new()
+  var h=cs_ex_load(q: init.as_slice())
+  var n=context
+  if not media:
+    let op=cs_p_parse_slate_style_when(edit p:, tokens:, text:, edit x:, edit msg:, edit h:)
+    if op!=9 or x.status!=0: return CS_NONE
+    let a=cs_bytes(edit dst: msg, pos: 0, src: buf.tail(owner.start).take(owner.end-owner.start))
+    n=cs_bytes(edit dst: msg, pos: a, src: b" when")
+    if n==CS_NONE: return cs_ex_full(edit x:)
+  let label=cs_ex_text(edit x:, edit ranges:, edit kinds:, edit edges:, edit buf:, value: msg.take(n))
+  if label==CS_NONE: return CS_NONE
+  let nested=cs_tree_range(id: label, ranges:)
+  var f: FixedArray[u32,32]=fixed_new()
+  f[7]=dynamic
+  while true:
+    let r=cs_p_parse_indented_style_rows_pub(edit p:, tokens:, text:, edit f: f.as_mut_slice(), edit rows: decl, keys: stack.take(0), names: b"", context: buf.tail(nested.start).take(nested.end-nested.start), edit dst: msg, edit events:)
+    if r.status==0: break
+    if cs_source_style_row(edit p:, tokens:, text:, edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, edit buf:, edit stack:, edit side:, edit events:, edit decl:, edit msg:, owner: nested, base:, r:, discard: f[20]==CS_P_DISCARD, n: f[3])==CS_NONE: return CS_NONE
+  if not media:
+    let end=cs_p_parse_slate_style_when(edit p:, tokens:, text:, edit x:, edit msg:, edit h:)
+    if end!=0 or x.status!=0: return CS_NONE
+  if discard:
+    let restored=cs_p_discard_end(edit p:, saved:)
+    x=before
+  else:
+    if not cs_source_save_motion(stack:, start: before.top, end: x.top, edit reduced:): return cs_ex_full(edit x:)
+    x.top=before.top
+  return reduced.len
+
+fn cs_source_style_params(edit p: CsParser, tokens: Slice[u32], text: Slice[u8], edit x: CsEx, edit rows: Slice[u32], edit cells: Slice[u64], edit ranges: Slice[u32], edit kinds: Slice[u8], edit edges: Slice[u32], edit buf: Slice[u8], edit stack, edit side, edit events, edit decl: Slice[u32], edit msg: Slice[u8], edit q, edit h: Slice[u32]) -> bool:
+  while true:
+    let header=cs_p_parse_style_vnext(edit p:, tokens:, text:, edit f: h, edit rows: q, keys: stack.take(0), names: b"", context: b"", edit dst: msg, edit events:)
+    if header.status==CS_VIEW_STYLE_ROWS: break
+    if header.status!=CS_VIEW_TYPE:
+      let failed=cs_source_view_error(edit x:, tokens:, r: header, n: h[3])
+      return false
+    let ty=cs_source_type(edit p:, tokens:, text:, edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, edit buf:, edit stack:, edit side:, edit a: decl)
+    if ty==CS_NONE: return false
+    let name=cs_ex_name(tokens:, text:, edit x:, edit ranges:, edit kinds:, edit edges:, edit buf:, i: header.value)
+    let at=cs_ex_pos(edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, span: cs_ex_token_span(tokens:, i: header.value))
+    let param=cs_ex_row(edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, kind: 48, tag: 0, n: 3, a: name, b: ty, c: at, d: 0, e: 0, g: 0)
+    if not cs_ex_push(edit x:, edit stk: stack, id: param): return false
+  return true
+
+fn cs_source_style(edit p: CsParser, tokens: Slice[u32], text: Slice[u8], edit x: CsEx, edit rows: Slice[u32], edit cells: Slice[u64], edit ranges: Slice[u32], edit kinds: Slice[u8], edit edges: Slice[u32], edit buf: Slice[u8], edit stack, edit side, edit events, edit decl: Slice[u32], edit msg: Slice[u8], edit q: Slice[u32]) -> u32:
+  let head=p.pos
+  let base=x.top
+  var h: FixedArray[u32,32]=fixed_new()
+  h[1]=head
+  h[10]=CS_NONE
+  if not cs_source_style_params(edit p:, tokens:, text:, edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, edit buf:, edit stack:, edit side:, edit events:, edit decl:, edit msg:, edit q:, edit h: h.as_mut_slice()): return CS_NONE
+  let params=cs_ex_list(edit x:, edit ranges:, edit kinds:, edit edges:, edit stk: stack, mark: base)
+  var parent=CS_NONE
+  if h[14]!=CS_NONE: parent=cs_ex_name(tokens:, text:, edit x:, edit ranges:, edit kinds:, edit edges:, edit buf:, i: h[14])
+  let label=cs_ex_text(edit x:, edit ranges:, edit kinds:, edit edges:, edit buf:, value: msg.take(h[3]))
+  if label==CS_NONE: return CS_NONE
+  let owner=cs_tree_range(id: label, ranges:)
+  var reduced: Arena[u32]=arena_new(0)
+  var f: FixedArray[u32,32]=fixed_new()
+  f[7]=h[7]
+  while true:
+    let r=cs_p_parse_indented_style_rows_pub(edit p:, tokens:, text:, edit f: f.as_mut_slice(), edit rows: decl, keys: stack.take(0), names: b"", context: buf.tail(owner.start).take(owner.end-owner.start), edit dst: msg, edit events:)
+    if r.status==0: break
+    let discard=f[20]==CS_P_DISCARD
+    if r.status==CS_VIEW_WHEN or r.status==CS_VIEW_REDUCED:
+      if cs_source_style_motion(edit p:, tokens:, text:, edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, edit buf:, edit stack:, edit side:, edit events:, edit decl:, edit msg:, owner:, base:, dynamic: h[7], media: r.status==CS_VIEW_REDUCED, discard:, edit reduced:, context: f[3])==CS_NONE: return CS_NONE
+    else:
+      if cs_source_style_row(edit p:, tokens:, text:, edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, edit buf:, edit stack:, edit side:, edit events:, edit decl:, edit msg:, owner:, base:, r:, discard:, n: f[3])==CS_NONE: return CS_NONE
+  if not cs_source_style_finish(edit p:, tokens:, text:, edit x:, rows:, cells:, stack:, edit buf:, owner:, edit f: h.as_mut_slice(), edit events:, edit decl:, edit msg:, base:, profile: false): return CS_NONE
+  let attrs=cs_ex_list(edit x:, edit ranges:, edit kinds:, edit edges:, edit stk: stack, mark: base)
+  if not cs_source_load_motion(edit x:, edit stack:, edit reduced:): return CS_NONE
+  let motion=cs_ex_list(edit x:, edit ranges:, edit kinds:, edit edges:, edit stk: stack, mark: base)
+  let name=cs_ex_name(tokens:, text:, edit x:, edit ranges:, edit kinds:, edit edges:, edit buf:, i: h[10])
+  let start=cs_ex_pos(edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, span: cs_ex_token_span(tokens:, i: head))
+  return cs_ex_row(edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, kind: 29, tag: 0, n: 6, a: name, b: parent, c: params, d: attrs, e: motion, g: start)

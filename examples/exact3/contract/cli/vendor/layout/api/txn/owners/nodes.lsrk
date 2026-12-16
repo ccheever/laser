@@ -1,0 +1,129 @@
+from "tree.lsrk" import LaTreeSlot, la_slot_key, la_slot_take, la_slot_writable
+from "styles.lsrk" import LaStyleHold, la_style_retire
+from "fields.lsrk" import LaFieldSave, la_fields_blank, la_fields_capture, la_fields_restore, LaRemovedSave, la_removed_blank, la_removed_bind, la_removed_child, la_removed_take
+
+// A field-only loan for isolated tree callers. The live transaction
+// captures both providers through la_txn_journal_push.
+fn la_txn_capture_fields(m: Slice[u64], edit h: Slice[u64], index,generation: u32, edit journal: Slice[LaFieldSave]) -> bool:
+	if m.len<24 or journal.len!=1: return false
+	let key=la_slot_key(identity: m[4], turn: m[0], index:, generation:)
+	var saved=journal[0]
+	if not la_fields_capture(m:, edit h:, key:, edit saved:): return false
+	journal[0]=saved
+	return true
+
+// Only a final drop frees a displaced typed view. On exchange, the
+// returned IDs instead select the views to move back into the live slot.
+@export_abi
+pub fn la_txn_finish_fields(edit m: Slice[u64], edit h: Slice[u64], identity: u64, index,generation: u32, commit: bool, edit journal: Slice[LaFieldSave], edit views: Slice[u32]) -> bool:
+	facets fuel
+	if journal.len!=1 or views.len!=3: return false
+	var saved=journal[0]
+	let key=saved.styles.key
+	if saved.live!=1 or key.identity!=identity or key.index!=index or key.generation!=generation: return false
+	if not commit:
+		if m.len<24 or m[0]<key.turn: return false
+		// A flush can advance the live turn inside a transaction. Resolve
+		// the journal against its original turn without rolling back time.
+		let turn=m[0]
+		m[0]=key.turn
+		let ok=la_fields_restore(edit m:, h:, edit saved:)
+		m[0]=turn
+		if not ok: return false
+	var styles=saved.styles
+	for i in 0..<3: views[i]=0
+	if not commit:
+		let r=la_tree_row(index)
+		for i in 0..<3:
+			let id=as_u32(m[r+5+i])
+			var old=styles.box_id
+			if i==1: old=styles.text_id
+			if i==2: old=styles.bytes
+			if old!=id:
+				views[i]=id
+				if id==0: views[i]=LA_TREE_NONE
+	var n: u32=0
+	while styles.box_id!=0:
+		let id=la_style_retire(edit saved: styles, identity:)
+		if commit and h[id-1]==1:
+			views[n]=id
+			n=n+1
+		let _=la_tree_drop(edit h:, id:)
+	journal[0]=la_fields_blank()
+	return true
+
+// Reserve before withdrawal. The typed child vector is lent lazily in
+// source order. Only the prefix below progress has been journalled.
+@export_abi
+pub fn la_txn_bind_removed(edit m: Slice[u64], edit h: Slice[u64], index,generation,ordinal: u32, parent_epoch: u64, edit journal: Slice[LaRemovedSave]) -> bool:
+	facets fuel
+	if journal.len!=1 or journal[0].row!=0 or m.len<24 or h.len<2: return false
+	let key=la_slot_key(identity: m[4], turn: m[0], index:, generation:)
+	if not la_slot_writable(m:, key:) or not la_tree_can_recycle(generation: as_u64(generation)): return false
+	let r=la_tree_row(index)
+	if m[r+18]>(0xffffffff-56)/4 or m[r+17]!=0: return false
+	let n=as_u32(m[r+18])
+	let row=la_tree_alloc(edit h:, words: 56+4*n)
+	if row==0: return false
+	let list=la_tree_alloc(edit h:, words: n)
+	if n!=0 and list==0:
+		let _=la_tree_drop(edit h:, id: row)
+		return false
+	h[row+1]=0
+	if not la_slot_take(edit m:, key:, undo_insert: false, edit saved: h.tail_mut(row).take_mut(56)):
+		let _=la_tree_drop(edit h:, id: list)
+		let _=la_tree_drop(edit h:, id: row)
+		return false
+	h[row+17]=as_u64(list)
+	var saved=la_removed_blank()
+	if not la_removed_bind(h:, key:, row:, ordinal:, parent_epoch:, edit saved:): return false
+	journal[0]=saved
+	return true
+
+@export_abi
+pub fn la_txn_child_span(edit journal: Slice[LaRemovedSave], restore: bool) -> u64:
+	if journal.len!=1 or journal[0].row==0: return 0xffffffffffffffff
+	let saved=journal[0]
+	if saved.progress>saved.count: return 0xffffffffffffffff
+	if restore: return (as_u64(saved.progress)<<32)|as_u64(la_tree_rewind_start(count: saved.progress))
+	return (as_u64(la_tree_orphan_end(start: saved.progress, count: saved.count))<<32)|as_u64(saved.progress)
+
+// Keep the first unprocessed position on refusal, including on rewind.
+@export_abi
+pub fn la_txn_move_children(edit m: Slice[u64], edit h: Slice[u64], edit journal: Slice[LaRemovedSave], restore: bool, children: Slice[u64]) -> bool:
+	facets fuel
+	let span=la_txn_child_span(edit journal:, restore:)
+	if span==0xffffffffffffffff or m.len<24: return false
+	var saved=journal[0]
+	if saved.key.identity!=m[4] or saved.key.turn!=m[0]: return false
+	let start=as_u32(span)
+	let end=as_u32(span>>32)
+	if children.len!=end-start: return false
+	if saved.row>=h.len or h.len-saved.row<56 or h[saved.row+17]>as_u64(h.len): return false
+	let list=as_u32(h[saved.row+17])
+	if saved.count>h.len-list: return false
+	for j in 0..<end-start:
+		var i=start+j
+		if restore: i=end-1-j
+		let child=children[i-start]
+		if restore and h[list+i]!=child: return false
+		h[list+i]=child
+		if not la_removed_child(edit m:, edit h:, edit saved:, restore:): return false
+		journal[0]=saved
+	return true
+
+@export_abi
+pub fn la_txn_discard_removed(identity: u64, edit h: Slice[u64], edit journal: Slice[LaRemovedSave]) -> bool:
+	facets fuel
+	if journal.len!=1: return false
+	var saved=journal[0]
+	let row=la_removed_take(edit saved:, identity:, restore: false)
+	if row==0: return false
+	let list=as_u32(h[row+17])
+	for j in 0..<3:
+		let id=as_u32(h[row+5+j])
+		let _=la_tree_drop(edit h:, id:)
+	let _=la_tree_drop(edit h:, id: list)
+	let _=la_tree_drop(edit h:, id: row)
+	journal[0]=saved
+	return true

@@ -1,0 +1,59 @@
+from "hatch_words.lsrk" import cl_dataset_is_word
+from "hatch_bits.lsrk" import plan_hatch_platform_bit
+
+pub record CliHatchRow:
+	word: u32
+	platforms: u32
+
+// Platform names are decoded JSON strings. A missing list means all
+// platforms. An explicitly empty list has no bits.
+fn cli_native_platform(platform: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	return plan_hatch_platform_bit(platform)
+
+fn cli_hatch_bit(edit row: CliHatchRow, platform: Slice[u8], bit: fn(Slice[u8]) -> u32) -> u32:
+	facets no_gc, fuel
+	let flag=bit(platform)
+	if flag==0: return 1
+	if (row.platforms&flag)!=0: return 2
+	row.platforms=row.platforms|flag
+	return 0
+
+pub fn cli_hatch_begin(word: u32, all: bool) -> CliHatchRow:
+	requires word!=4294967295
+	var mask: u32=0
+	if all: mask=127
+	return CliHatchRow(word: word,platforms: mask)
+
+pub fn cli_hatch_platform(edit row: CliHatchRow, platform: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	return cli_hatch_bit(edit row:,platform:,bit: cli_native_platform)
+
+pub fn cli_hatch_find(rows: Arena[CliHatchRow], word: u32) -> u32:
+	facets no_gc, fuel
+	for i in 0..<rows.len:
+		if rows.at(i).word==word: return i
+	return 4294967295
+
+// The word ID is the lexicographic rank of the decoded spelling.
+// Publish only after all of this declaration's platforms were accepted.
+pub fn cli_hatch_add(edit rows: Arena[CliHatchRow], row: CliHatchRow, word: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if not cl_dataset_is_word(word) or row.word==4294967295 or row.platforms>127: return 1
+	// The first row at or above the new rank either rejects a duplicate
+	// or identifies the insertion point. Do not shift until push succeeds.
+	var pos=rows.len
+	for k in 0..<rows.len:
+		let key=rows.at(k).word
+		if key>=row.word:
+			if key==row.word: return 2
+			pos=k
+			break
+	var i=rows.len
+	if not rows.push(row): return 3
+	while i>pos:
+		let prev=rows.at(i-1)
+		rows[i]=prev
+		i-=1
+	rows[i]=row
+	return 0

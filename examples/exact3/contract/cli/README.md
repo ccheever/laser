@@ -14,14 +14,36 @@ See [stable K exports](EXPORTS.md) for signatures and
 The root starts with `./check.sh --shared`, which joins all shared K
 modules and their clients and executes each test natively and on Wasm.
 
+Run `python3 -B oracle/seams.py` in the same lane environment to
+check the index against the pinned source paths, lengths, order and
+published API list. Its totals separate overlapping CLI assignments
+from the web and terminal host rows. The [web consumer](EXPORTS.md#web-source-locations-symbols-and-checker-facts)
+uses typed source locations, definitions and resolved references.
+The [terminal consumer](EXPORTS.md#terminal-contract-result-for-hosttui-stub)
+receives a typed plan view and its encoded payload or the ordered
+diagnostics of a failed stage. These interfaces are available to
+consumers independently of a complete compiler port.
+
 ## Current implementation
 
-The lead owns render, [paths](paths/README.md), [agent](agent/README.md)
-and [grants](grants/README.md).
-K implements the render sources, SDK checkout discovery, tool faces,
-agent manifests, their platform projections, grant readers and grant diagnostics. Partial work includes workspace
-budgets, directory walks, import resolution and package manifest reading. Other
-production paths still use Rust. The 149 public record declarations in [shared.lsrk](shared.lsrk)
+All 48 groups have their own check and coverage ledger. The lead
+maintains [paths](paths/README.md) and the ten test groups from
+corpus_cases through diag_cases. Independent lanes maintain
+[command](command/README.md), the [Forma server](forma_server/README.md),
+[Forma watch](forma_watch/README.md) and the other open groups.
+The published [assignment](GROUPS.tsv) and [lead notes](LEAD-NOTES.md)
+identify the handoffs. Run a group's check in its own directory, for
+example `cd forma_server && ./check.sh`.
+
+The combined driver exercises shared interfaces, paths, render,
+[agent](agent/README.md) and [grants](grants/README.md). These include
+SDK discovery, tool faces, manifests, diagnostics, workspace budgets,
+directory walks and import resolution. The integrated render adapter
+covers only the excerpt and diff APIs described below. Consult
+[LEAD-NOTES.md](LEAD-NOTES.md) for the combined run and the separate
+crate and dependent results.
+
+The 149 public record declarations in [shared.lsrk](shared.lsrk)
 are interface commitments. They do not establish coverage. The K build
 uses only committed K sources, including [base snapshot 007](vendor/base/).
 The full CLI still requires Rust, its dependencies and a Unix host.
@@ -122,15 +144,61 @@ vendor/base/{fields,number,text}.lsrk as siblings. Run
 there and repeat for cap and excerpt. The Wasm driver joins shared,
 fields, text, number, excerpt, cap and diff in that order.
 
-The table counts harness source lines separately from ported code.
+The table counts source lines under each oracle directory. The Adapter
+column counts files in adapter subdirectories. No harness or
+adapter lines count as ported code.
 
 | Directory | Oracle | Adapter |
 |---|---:|---:|
-| Root and render | 1,718 | 231 |
-| Paths | 4,379 | 1,698 |
-| Agent | 2,160 | 792 |
-| Grants | 2,438 | 512 |
-| Shared | 309 | 0 |
+| Root and render | 2,020 | 231 |
+| Shared | 820 | 0 |
+| paths | 5,205 | 1,890 |
+| agent | 3,081 | 800 |
+| grants | 3,591 | 555 |
+| modules | 2,633 | 866 |
+| assertions | 4,049 | 1,144 |
+| bake | 4,521 | 2,038 |
+| profiles | 2,999 | 585 |
+| projection | 2,786 | 1,477 |
+| emit | 4,031 | 1,077 |
+| proof | 1,557 | 1,385 |
+| vocabulary | 3,359 | 544 |
+| publish | 2,554 | 2,550 |
+| session | 4,728 | 1,266 |
+| locations | 3,998 | 1,849 |
+| forma_edit | 3,136 | 1,215 |
+| forma_emit | 2,939 | 776 |
+| manifest | 3,305 | 1,137 |
+| packages | 2,815 | 783 |
+| targets | 2,030 | 1,229 |
+| native | 1,575 | 175 |
+| imports | 2,012 | 675 |
+| graph | 2,462 | 397 |
+| analysis | 1,764 | 927 |
+| driver | 1,886 | 1,237 |
+| snapshot | 2,103 | 712 |
+| edits | 2,352 | 1,054 |
+| symbols | 1,794 | 680 |
+| gallery | 2,323 | 686 |
+| forma_params | 2,846 | 1,087 |
+| forma_view | 2,172 | 831 |
+| forma_watch | 2,174 | 393 |
+| forma_server | 2,664 | 576 |
+| command | 1,895 | 526 |
+| preflight_cases | 1,304 | 101 |
+| component_cases | 1,229 | 194 |
+| runtime_cases | 1,397 | 416 |
+| vnext_cases | 1,831 | 58 |
+| diag_cases | 493 | 0 |
+| warning_cases | 322 | 0 |
+| style_cases | 327 | 0 |
+| layout_cases | 209 | 0 |
+| media_cases | 491 | 0 |
+| route_cases | 259 | 0 |
+| list_cases | 370 | 0 |
+| control_cases | 372 | 0 |
+| motion_cases | 250 | 0 |
+| corpus_cases | 7,586 | 0 |
 
 These counts exclude launch scripts, vectors, vendored sources and
 generated bindings. The unchanged schema dependency adapter adds 908 lines of scaffolding. See

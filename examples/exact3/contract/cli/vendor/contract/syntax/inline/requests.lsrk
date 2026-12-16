@@ -1,0 +1,257 @@
+// The normalizer's UTF-8 work objects store one code unit per cell.
+fn cs_in_spell(edit a: Slice[u64], name, separator, suffix: u32) -> u32:
+  let value=cs_norm_copy(edit a:, x: name)
+  cs_norm_push(edit a:, x: value, value: separator)
+  cs_norm_extend(edit a:, x: value, y: suffix)
+  return value
+
+fn cs_in_lifted(edit a: Slice[u64], name, n: u32) -> u32:
+  return cs_in_spell(edit a:, name:, separator: 35, suffix: cs_norm_number(edit a:, value: n))
+
+fn cs_in_shown(edit a: Slice[u64], name: u32) -> u32:
+  let result=cs_norm_text(edit a:, s: b"")
+  for i in 0..<cs_norm_len(a:, x: name):
+    let ch=cs_norm_get(a:, x: name, i:)
+    if ch==35: break
+    cs_norm_push(edit a:, x: result, value: ch)
+  return result
+
+// Control bytes in static formats are insertion slots. Dynamic names
+// are appended verbatim, so a replacement cannot introduce a slot.
+fn cs_in_message(edit a: Slice[u64], fmt: Slice[u8], first, second, third: u32) -> u32:
+  let msg=cs_norm_text(edit a:, s: b"")
+  for i in 0..<fmt.len:
+    let ch=fmt[i]
+    if ch==1: cs_norm_extend(edit a:, x: msg, y: first)
+    else if ch==2: cs_norm_extend(edit a:, x: msg, y: second)
+    else if ch==3: cs_norm_extend(edit a:, x: msg, y: third)
+    else: cs_norm_push(edit a:, x: msg, value: as_u32(ch))
+  return msg
+
+fn cs_in_same_span(a: Slice[u64], l,r: u32) -> bool:
+  for i in 0..<4:
+    if cs_norm_get(a:, x: l, i:)!=cs_norm_get(a:, x: r, i:): return false
+  return true
+
+fn cs_in_refuse(edit a: Slice[u64], errors: u32, code: Slice[u8], message, span: u32, by_span: bool) -> unit:
+  for i in 0..<cs_norm_len(a:, x: errors):
+    let error=cs_norm_get(a:, x: errors, i:)
+    if cs_in_same_span(a:, l: cs_norm_get(a:, x: error, i: 2), r: span) and (by_span or cs_norm_word(a:, x: cs_in_first(a:, x: error), s: code)): return
+  cs_norm_push(edit a:, x: errors, value: cs_norm_row3(edit a:, k: 145, t: 0, f0: cs_norm_text(edit a:, s: code), f1: message, f2: span))
+  return
+
+fn cs_in_put_map(edit a: Slice[u64], map, key, value: u32) -> unit:
+  for i in 0..<cs_norm_len(a:, x: map):
+    let pair=cs_norm_get(a:, x: map, i:)
+    let name=cs_in_first(a:, x: pair)
+    if cs_norm_eq(a:, x: name, y: key):
+      cs_norm_set(edit a:, x: pair, i: 1, v: value)
+      return
+    if cs_norm_less(a:, x: key, y: name):
+      cs_norm_insert(edit a:, x: map, pos: i, value: cs_norm_row2(edit a:, k: 197, t: 0, f0: key, f1: value))
+      return
+  cs_norm_push(edit a:, x: map, value: cs_norm_row2(edit a:, k: 197, t: 0, f0: key, f1: value))
+  return
+
+fn cs_in_request_names(edit a: Slice[u64], c,n: u32) -> u32:
+  let names=cs_norm_ls0(edit a:)
+  for kind in 8..<10:
+    let requests=cs_norm_get(a:, x: c, i: kind)
+    for i in 0..<cs_norm_len(a:, x: requests):
+      let r=cs_norm_get(a:, x: requests, i:)
+      if kind==8 and cs_reads_device(a:, r:): continue
+      let name=cs_in_first(a:, x: r)
+      cs_in_put_map(edit a:, map: names, key: name, value: cs_in_lifted(edit a:, name:, n:))
+  return names
+
+fn cs_in_state_edge(edit a: Slice[u64], states, work, name, resource: u32) -> unit:
+  let n=cs_norm_len(a:, x: states)
+  for i in 0..<n:
+    let index=n-1-i
+    if cs_norm_eq(a:, x: cs_in_first(a:, x: cs_norm_get(a:, x: states, i: index)), y: name):
+      cs_norm_push(edit a:, x: work, value: index)
+      cs_norm_push(edit a:, x: work, value: resource)
+      break
+  return
+
+fn cs_in_sorted_index(edit a: Slice[u64], xs, index: u32) -> bool:
+  for j in 0..<cs_norm_len(a:, x: xs):
+    let old=cs_norm_get(a:, x: xs, i: j)
+    if old==index: return false
+    if old>index:
+      cs_norm_insert(edit a:, x: xs, pos: j, value: index)
+      return true
+  cs_norm_push(edit a:, x: xs, value: index)
+  return true
+
+const CS_IN_EARLY: Slice[u8]=b"resource `\x01` reads state `\x02` when its component mounts, before anything settles, and `\x02` starts from `\x03`, which has no value until then: start `\x02` from a prop or a value that reads no resource, derive or mutation, or pass `\x01`'s argument as a prop"
+
+fn cs_in_early(edit a: Slice[u64], root, owners, owned, errors: u32) -> u32:
+  facets fuel
+  let states=cs_norm_get(a:, x: root, i: 5)
+  let resources=cs_norm_get(a:, x: root, i: 8)
+  let early=cs_norm_new(edit a:, kind: 1, tag: 3, n: 0)
+  let work=cs_norm_ls0(edit a:)
+  for i in 0..<cs_norm_len(a:, x: owned):
+    let name=cs_in_first(a:, x: cs_norm_get(a:, x: owned, i:))
+    let r=cs_norm_find(a:, xs: resources, name:, reverse: false)
+    if r==0: continue
+    let reads=cs_request_reads(edit a:, r:)
+    for j in 0..<cs_norm_len(a:, x: reads): cs_in_state_edge(edit a:, states:, work:, name: cs_norm_get(a:, x: reads, i: j), resource: name)
+  while cs_norm_len(a:, x: work)>0 and a[0]!=0:
+    let resource=cs_norm_pop(edit a:, x: work)
+    let index=cs_norm_pop(edit a:, x: work)
+    if cs_norm_tag(a:, x: cs_norm_get(a:, x: owners, i: index))!=1 or not cs_in_sorted_index(edit a:, xs: early, index:): continue
+    let state=cs_norm_get(a:, x: states, i: index)
+    let reads=cs_norm_ls0(edit a:)
+    cs_collect_expr_idents(edit a:, expr: cs_in_second(a:, x: state), bound: cs_norm_ls0(edit a:), names: reads)
+    for i in 0..<cs_norm_len(a:, x: reads):
+      let name=cs_norm_get(a:, x: reads, i:)
+      if cs_norm_find(a:, xs: resources, name:, reverse: false)!=0 or cs_norm_find(a:, xs: cs_norm_get(a:, x: root, i: 7), name:, reverse: false)!=0 or cs_norm_find(a:, xs: cs_norm_get(a:, x: root, i: 9), name:, reverse: false)!=0:
+        let msg=cs_in_message(edit a:, fmt: CS_IN_EARLY, first: cs_in_shown(edit a:, name: resource), second: cs_in_shown(edit a:, name: cs_in_first(a:, x: state)), third: cs_in_shown(edit a:, name:))
+        cs_in_refuse(edit a:, errors:, code: b"syntax-child-request-state", message: msg, span: cs_norm_get(a:, x: state, i: 2), by_span: true)
+      else: cs_in_state_edge(edit a:, states:, work:, name:, resource:)
+  return early
+
+// Input order: number, owned map, substitution map, span, routed,
+// gates, prior state declarations, their owners, active binders, errors.
+// Plan order: shown, framed names, request work, resources, mutations,
+// owned rows, actions, errors, accepted. A request carries source index
+// and one reply slot. List resources have no substitution request.
+const CS_IN_ROUTE_SEND: Slice[u8]=b"`\x01` is mounted per route visit and owns mutation `\x02`; a screen is unmounted when its route leaves the stack, while a send may be out: declare the mutation in the root and pass `\x01` the action that sends it"
+const CS_IN_BAD_ARM: Slice[u8]=b"`\x01` owns a request (a `resource` or `mutation`), and this use sits in a `for` row, an optional `match` arm or a tab panel, whose instances no root row can own yet: use `\x01` outside them or under an `if` or a view `match` arm, or declare the request in the root and pass its value and the actions that send it as props"
+const CS_IN_ARM_SEND: Slice[u8]=b"`\x01` owns mutation `\x02`, and this use sits under an `if` or a `match` arm, which unmounts it while a send may be out: use `\x01` outside every `if`, `for` and `match`, or declare the mutation in the root and pass `\x01` the action that sends it"
+const CS_IN_LIST: Slice[u8]=b"`\x01`'s resource `\x02` is a list resource (`for \xe2\x80\xa6 in`); a component owns one request per instance: render `\x01` in a `for` over the list instead, or declare the list resource in the root"
+const CS_IN_FRAMED: Slice[u8]=b"`\x01`'s resource `\x02` reads `\x03`, which this use's arm owns or binds and the root cannot read: pass the value as a prop from a component outside the arm, or use `\x01` outside every region"
+
+fn cs_in_err_place(edit a: Slice[u64], errors: u32, fmt: Slice[u8], name, field, span: u32) -> unit:
+  let msg=cs_in_message(edit a:, fmt:, first: name, second: field, third: 0)
+  cs_in_refuse(edit a:, errors:, code: b"syntax-child-request-place", message: msg, span:, by_span: false)
+  return
+
+fn cs_in_lift_plan(edit a: Slice[u64], c, input: u32) -> u32:
+  let plan=cs_norm_new(edit a:, kind: 0, tag: 0, n: 9)
+  for i in 1..<7: cs_norm_set(edit a:, x: plan, i:, v: cs_norm_ls0(edit a:))
+  let errors=cs_norm_get(a:, x: input, i: 9)
+  cs_norm_set(edit a:, x: plan, i: 7, v: errors)
+  let name=cs_in_first(a:, x: c)
+  let send=cs_in_first(a:, x: cs_norm_get(a:, x: c, i: 9))
+  let span=cs_norm_get(a:, x: input, i: 3)
+  if send!=0 and cs_norm_get(a:, x: input, i: 4)!=0:
+    cs_in_err_place(edit a:, errors:, fmt: CS_IN_ROUTE_SEND, name:, field: cs_in_first(a:, x: send), span:)
+    return plan
+  let gates=cs_norm_get(a:, x: input, i: 5)
+  var shown: u32=0
+  for i in 0..<cs_norm_len(a:, x: gates):
+    let gate=cs_norm_get(a:, x: gates, i:)
+    if gate==0:
+      cs_in_err_place(edit a:, errors:, fmt: CS_IN_BAD_ARM, name:, field: 0, span:)
+      return plan
+    if shown==0: shown=gate
+    else: shown=cs_in_binary(edit a:, op: 11, l: shown, r: gate, sp: span)
+  if send!=0 and shown!=0:
+    cs_in_err_place(edit a:, errors:, fmt: CS_IN_ARM_SEND, name:, field: cs_in_first(a:, x: send), span:)
+    return plan
+  cs_norm_set(edit a:, x: plan, i: 0, v: shown)
+  let framed=cs_in_second(a:, x: plan)
+  cs_norm_extend(edit a:, x: framed, y: cs_norm_get(a:, x: input, i: 8))
+  let prior=cs_norm_get(a:, x: input, i: 6)
+  let owners=cs_norm_get(a:, x: input, i: 7)
+  for i in 0..<cs_norm_len(a:, x: prior):
+    if cs_norm_tag(a:, x: cs_norm_get(a:, x: owners, i:))==2: cs_norm_push(edit a:, x: framed, value: cs_in_first(a:, x: cs_norm_get(a:, x: prior, i:)))
+  if shown!=0:
+    let states=cs_norm_get(a:, x: c, i: 5)
+    for i in 0..<cs_norm_len(a:, x: states):
+      cs_norm_push(edit a:, x: framed, value: cs_in_lifted(edit a:, name: cs_in_first(a:, x: cs_norm_get(a:, x: states, i:)), n: cs_in_first(a:, x: input)))
+  let resources=cs_norm_get(a:, x: c, i: 8)
+  let work=cs_norm_get(a:, x: plan, i: 2)
+  for i in 0..<cs_norm_len(a:, x: resources):
+    let r=cs_norm_get(a:, x: resources, i:)
+    let pair=cs_norm_find(a:, xs: cs_in_second(a:, x: input), name: cs_in_first(a:, x: r), reverse: false)
+    if pair==0: continue
+    let task=cs_norm_row3(edit a:, k: 0, t: 0, f0: i, f1: cs_in_second(a:, x: pair), f2: 0)
+    if cs_norm_get(a:, x: r, i: 6)!=0: cs_norm_set(edit a:, x: task, i: 2, v: r)
+    cs_norm_push(edit a:, x: work, value: task)
+  cs_norm_set(edit a:, x: plan, i: 8, v: 1)
+  return plan
+
+fn cs_in_owned_resources(edit a: Slice[u64], c, input, plan: u32) -> unit:
+  let name=cs_in_first(a:, x: c)
+  let shown=cs_in_first(a:, x: plan)
+  let framed=cs_in_second(a:, x: plan)
+  let errors=cs_norm_get(a:, x: plan, i: 7)
+  let work=cs_norm_get(a:, x: plan, i: 2)
+  let span=cs_norm_get(a:, x: input, i: 3)
+  for i in 0..<cs_norm_len(a:, x: work):
+    let task=cs_norm_get(a:, x: work, i:)
+    let r=cs_norm_get(a:, x: task, i: 2)
+    if r==0:
+      a[0]=0
+      return
+    if cs_norm_get(a:, x: r, i: 6)!=0:
+      cs_in_err_place(edit a:, errors:, fmt: CS_IN_LIST, name:, field: cs_in_first(a:, x: r), span: cs_norm_last(a:, x: r))
+      continue
+    let lifted=cs_norm_copy(edit a:, x: r)
+    let root_name=cs_in_second(a:, x: task)
+    cs_norm_set(edit a:, x: lifted, i: 0, v: root_name)
+    if shown!=0:
+      var gate=shown
+      let own=cs_norm_get(a:, x: r, i: 10)
+      if own!=0: gate=cs_in_binary(edit a:, op: 11, l: shown, r: own, sp: span)
+      cs_norm_set(edit a:, x: lifted, i: 10, v: gate)
+    let reads=cs_request_reads(edit a:, r: lifted)
+    var conflict: u32=0
+    for j in 0..<cs_norm_len(a:, x: reads):
+      let read=cs_norm_get(a:, x: reads, i: j)
+      if cs_norm_has(a:, xs: framed, name: read):
+        conflict=read
+        break
+    if conflict!=0:
+      let msg=cs_in_message(edit a:, fmt: CS_IN_FRAMED, first: name, second: cs_in_first(a:, x: r), third: cs_in_shown(edit a:, name: conflict))
+      cs_in_refuse(edit a:, errors:, code: b"syntax-child-request-state", message: msg, span: cs_norm_last(a:, x: r), by_span: false)
+      continue
+    cs_norm_push(edit a:, x: cs_norm_get(a:, x: plan, i: 5), value: cs_norm_row4(edit a:, k: 116, t: 0, f0: root_name, f1: name, f2: span, f3: shown))
+    cs_norm_push(edit a:, x: cs_norm_get(a:, x: plan, i: 3), value: lifted)
+  return
+
+fn cs_in_then(edit a: Slice[u64], name, held, sp: u32) -> u32:
+  let target=cs_norm_join(edit a:, x: cs_norm_text(edit a:, s: b"@call:"), y: cs_in_first(a:, x: held))
+  let call=cs_in_row7(edit a:, k: 51, t: 10, f0: target, f1: cs_in_second(a:, x: held), f2: cs_norm_ls0(edit a:), f3: 0, f4: 0, f5: 0, f6: sp)
+  return cs_norm_row5(edit a:, k: 49, t: 0, f0: name, f1: cs_norm_ls0(edit a:), f2: cs_norm_ls0(edit a:), f3: cs_norm_ls1(edit a:, f0: call), f4: sp)
+
+fn cs_in_owned_mutations(edit a: Slice[u64], c, input, plan: u32) -> unit:
+  let mutations=cs_norm_get(a:, x: c, i: 9)
+  let owned=cs_in_second(a:, x: input)
+  let subst=cs_norm_get(a:, x: input, i: 2)
+  for i in 0..<cs_norm_len(a:, x: mutations):
+    let item=cs_norm_get(a:, x: mutations, i:)
+    let name=cs_in_first(a:, x: item)
+    let lifted=cs_norm_copy(edit a:, x: item)
+    cs_norm_set(edit a:, x: lifted, i: 0, v: cs_in_second(a:, x: cs_norm_find(a:, xs: owned, name:, reverse: false)))
+    let refreshes=cs_norm_get(a:, x: item, i: 3)
+    let renamed=cs_norm_ls0(edit a:)
+    for j in 0..<cs_norm_len(a:, x: refreshes):
+      let pair=cs_norm_get(a:, x: refreshes, i: j)
+      let child=cs_in_first(a:, x: pair)
+      var key=cs_in_second(a:, x: cs_norm_find(a:, xs: owned, name: child, reverse: false))
+      if key==0: key=cs_in_spell(edit a:, name: child, separator: 64, suffix: cs_in_first(a:, x: c))
+      cs_norm_push(edit a:, x: renamed, value: cs_norm_row2(edit a:, k: 172, t: 0, f0: key, f1: cs_in_second(a:, x: pair)))
+    cs_norm_set(edit a:, x: lifted, i: 3, v: renamed)
+    let then=cs_norm_get(a:, x: item, i: 4)
+    if then!=0:
+      let sp=cs_in_second(a:, x: then)
+      let action=cs_in_second(a:, x: cs_norm_find(a:, xs: subst, name: cs_in_first(a:, x: then), reverse: false))
+      if cs_norm_tag(a:, x: action)==10:
+        var target=cs_in_first(a:, x: action)
+        if cs_norm_len(a:, x: cs_in_second(a:, x: action))!=0:
+          target=cs_in_lifted(edit a:, name: cs_norm_join(edit a:, x: cs_norm_text(edit a:, s: b"@then:"), y: name), n: cs_in_first(a:, x: input))
+          cs_norm_push(edit a:, x: cs_norm_get(a:, x: plan, i: 6), value: cs_in_then(edit a:, name: target, held: action, sp:))
+        cs_norm_set(edit a:, x: lifted, i: 4, v: cs_norm_row2(edit a:, k: 172, t: 0, f0: target, f1: sp))
+    cs_norm_push(edit a:, x: cs_norm_get(a:, x: plan, i: 4), value: lifted)
+  return
+
+fn cs_in_lift_finish(edit a: Slice[u64], c, input, plan: u32) -> u32:
+  if cs_norm_get(a:, x: plan, i: 8)!=0:
+    cs_in_owned_resources(edit a:, c:, input:, plan:)
+    cs_in_owned_mutations(edit a:, c:, input:, plan:)
+  return plan

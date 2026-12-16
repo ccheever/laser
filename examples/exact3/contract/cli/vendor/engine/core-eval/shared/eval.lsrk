@@ -268,6 +268,7 @@ record CeFrame:
 	cut: u32
 	skip_mark: bool
 	resolved: bool
+	routed: bool
 	track: bool
 	aliases: u32
 	once: u32
@@ -6447,8 +6448,19 @@ fn ce_r_run(id, args: u32, edit h: Slice[u32]) -> u32:
 fn ce_routes(edit f: CeFrame, id: u32, plan, args: Slice[u8], edit dst: Slice[u8], edit h: Slice[u32]) -> u32:
 	let types=plan.read_u32_le(12)
 	if types>=(plan.len-24)/4: return CE_BAD
+	return ce_routes_from(edit f:, id:, table: plan.tail(24+types*4), args:, edit dst:, edit h:)
+
+// The plan ends in one zero byte, which no value starts with: the host
+// supplies the route table on request 169.
+fn ce_routes_asked(plan: Slice[u8]) -> bool:
+	if plan.len<25: return false
+	let types=plan.read_u32_le(12)
+	return types<=(plan.len-25)/4 and plan.len==25+types*4 and plan[plan.len-1]==0
+
+// A routing call against one table value: the plan's, or the scope's reply.
+fn ce_routes_from(edit f: CeFrame, id: u32, table: Slice[u8], args: Slice[u8], edit dst: Slice[u8], edit h: Slice[u32]) -> u32:
 	if not rtInit(edit h:): return CE_SPACE
-	let spec=ce_r_read(s: plan.tail(24+types*4), edit h:)
+	let spec=ce_r_read(s: table, edit h:)
 	if h[5]!=0: return CE_SPACE
 	if spec==0: return CE_BAD
 	let input=ce_r_read(s: args, edit h:)
@@ -6779,13 +6791,43 @@ fn ce_call(plan: Slice[u8], edit f: CeFrame, edit mem: Slice[u32], edit h: Slice
 	else:
 		if ce_roster(id)!=arity: return 1
 		if arity>f.sp-f.base: return 17
+	// A plan that ends in one zero byte asks the host for the scope's
+	// route table at each routing call, when Rust's call asks the scope
+	// (request 169). The reply is on top of the stack when the call runs
+	// again. Any other plan carries its table, or none, after the types.
+	var table=CE_BAD
+	if f.op==33 and ((id>=8 and id<=19) or id==61) and ce_routes_asked(plan):
+		if not f.routed:
+			// Word 12 keeps a redirect resolved before this request.
+			f.detail=0
+			if f.resolved: f.detail=1
+			return 169
+		f.routed=false
+		table=mem[f.sp-1]
+		f.sp-=1
 	// A fifth field in the scope descriptor means a redirect table is
 	// attached. Resolve before changing the stack, exactly once per verb.
 	if f.op==33 and ((id>=8 and id<=10) or id==13 or id==14):
-		let types=plan.read_u32_le(12)
-		if not f.resolved and plan.len>=29 and types<=(plan.len-29)/4:
-			if plan.read_u32_le(25+types*4)==5 and h[mem[f.sp-1]]==2: return 167
+		var redirects=false
+		if table!=CE_BAD:
+			redirects=h[table]==14 and table+5<=h.len and h.read_u32_le(table+1)==5
+		else:
+			let types=plan.read_u32_le(12)
+			redirects=plan.len>=29 and types<=(plan.len-29)/4 and plan.read_u32_le(25+types*4)==5
+		if not f.resolved and redirects and h[mem[f.sp-1]]==2:
+			if table!=CE_BAD and ce_end(s: h, at: table)==w.pos: w.pos=table
+			return 167
 		f.resolved=false
+	// Routing calls leave text unused: the table moves there and its heap
+	// space is reused.
+	var given: u32=0
+	if table!=CE_BAD:
+		let end=ce_end(s: h, at: table)
+		if end<=table or end>h.len: return 1
+		given=end-table
+		if given>text.len: return CE_SPACE
+		for i in 0..<given: text[i]=h[table+i]
+		if end==w.pos: w.pos=table
 	f.sp-=count
 	if f.op==33 and (id==0 or id==31 or id==32):
 		f.detail=id
@@ -6798,7 +6840,11 @@ fn ce_call(plan: Slice[u8], edit f: CeFrame, edit mem: Slice[u32], edit h: Slice
 	var result: u32=0
 	if true:
 		let rest=h.tail(start)
-		result=ce_apply(edit f:, id:, plan:, s: rest.take(w.pos-start), edit dst: tmp, edit aux:, edit text:, edit schema:)
+		if given!=0:
+			f.detail=0
+			result=ce_routes_from(edit f:, id:, table: text.take(given), args: rest.take(w.pos-start), edit dst: tmp, edit h: aux)
+		else:
+			result=ce_apply(edit f:, id:, plan:, s: rest.take(w.pos-start), edit dst: tmp, edit aux:, edit text:, edit schema:)
 	w.pos=start
 	if result<CE_PATH and f.detail==3:
 		f.detail=result
@@ -6829,7 +6875,7 @@ fn ce_table(op: u32) -> u32:
 	return CE_BAD
 
 fn ce_frame(n, limit: u32, depth: u64) -> CeFrame:
-	return CeFrame(cut: 0, skip_mark: false, resolved: false, track: false, aliases: 0, once: 0, head: 0, operand: 0, pc: 0, wide: false, checked_wire: false, op: 0, next: 0, end: n, sp: 0, base: 0, lp: limit, cp: limit*2, fuel: 0, depth:, detail: 0, limit:)
+	return CeFrame(cut: 0, skip_mark: false, resolved: false, routed: false, track: false, aliases: 0, once: 0, head: 0, operand: 0, pc: 0, wide: false, checked_wire: false, op: 0, next: 0, end: n, sp: 0, base: 0, lp: limit, cp: limit*2, fuel: 0, depth:, detail: 0, limit:)
 
 fn ce_init(edit h: Slice[u8], edit w: CeWriter, edit mem: Slice[u32], edit f: CeFrame, locals: Slice[u8]) -> u32:
 	if not ce_put(edit dst: h, edit w:, s: b"\x04\x01\x01\x01\x00\x03"): return w.err
@@ -6975,7 +7021,14 @@ pub fn ce_drive(steps: Slice[u64], plan, reply: Slice[u8], edit state: Slice[u64
 		f.next=as_u32(state[7])
 		w.pos=as_u32(state[8])
 		let request=as_u32(state[16])
-		f.skip_mark=request==164 or request==167
+		f.skip_mark=request==164 or request==167 or request==169
+		// The reply to 169 is the scope's route table (Unit for none). The
+		// routing call runs again and takes it from the top of the stack.
+		if request==169:
+			if f.next==0 or reply.len==0: return 1
+			f.routed=true
+			f.resolved=state[12]!=0
+			if f.once==0: f.next-=1
 		if request==167:
 			if f.next==0 or f.sp<=f.base or reply.len==0 or reply[0]!=2: return 1
 			f.resolved=true
@@ -7001,7 +7054,7 @@ pub fn ce_drive(steps: Slice[u64], plan, reply: Slice[u8], edit state: Slice[u64
 	let status=ce_dispatch(edit f:, steps:, plan:, edit mem:, edit h:, edit w:, edit tmp:, edit aux:, edit text:, edit schema:)
 	if state.len>=20:
 		state[17]=as_u64(f.once)
-		if status==167 and f.once!=0: state[17]=1
+		if (status==167 or status==169) and f.once!=0: state[17]=1
 		if status==168: state[17]=0
 	if f.track: state[20]=as_u64(f.aliases)
 	state[16]=as_u64(status)
@@ -7253,17 +7306,9 @@ fn ce_debug_cause(e: Slice[u64], start: u32, text: Slice[u8], edit dst: Slice[u8
 	var i=start
 	while i<e.len:
 		let t=as_u32(e[i])
-		if t<=4:
-			if not ce_put(edit dst:, edit w:, s: b"Reader { site: "): return false
-			if not ce_named(edit dst:, edit w:, names: CE_RDEBUG, id: t): return false
-		else:
-			if not ce_put(edit dst:, edit w:, s: b"Question { site: "): return false
-			if not ce_named(edit dst:, edit w:, names: CE_QDEBUG, id: t-4): return false
-			if t==6 and not ce_byte(edit dst:, edit w:, b: 40): return false
-		if t<=4 or t==6:
-			if not ce_uint(edit dst:, edit w:, value: as_u64(e[i+1]), width: 1): return false
-			if t<=2 and not ce_byte(edit dst:, edit w:, b: 41): return false
-			if not ce_byte(edit dst:, edit w:, b: 41): return false
+		if t<=4 and not ce_put(edit dst:, edit w:, s: b"Reader { site: "): return false
+		if t>4 and not ce_put(edit dst:, edit w:, s: b"Question { site: "): return false
+		if not ce_site_debug(t:, id: e[i+1], edit dst:, edit w:): return false
 		if not ce_put(edit dst:, edit w:, s: b", cause: "): return false
 		i+=4
 	if not ce_debug_leaf(e:, text:, edit dst:, edit w:): return false
@@ -7358,6 +7403,109 @@ pub fn ce_message(err: Slice[u32], name, text: Slice[u8], request: bool, edit ds
 	let chain=e.as_slice()
 	return ce_chain(e: chain.take(n), names: name, text:, request:, edit dst:)
 
+// Debug of one ReadSite (tag 1..4) or QuestionSite (tag 5..10), as Rust's
+// derive prints it.
+fn ce_site_debug(t: u32, id: u64, edit dst: Slice[u8], edit w: CeWriter) -> bool:
+	if t<=4:
+		if not ce_named(edit dst:, edit w:, names: CE_RDEBUG, id: t): return false
+	else:
+		if not ce_named(edit dst:, edit w:, names: CE_QDEBUG, id: t-4): return false
+		if t==6 and not ce_byte(edit dst:, edit w:, b: 40): return false
+	if t<=4 or t==6:
+		if not ce_uint(edit dst:, edit w:, value: id, width: 1): return false
+		if t<=2 and not ce_byte(edit dst:, edit w:, b: 41): return false
+		if not ce_byte(edit dst:, edit w:, b: 41): return false
+	return true
+
+// Rust's derived Debug of a site: tag 1..4 ReadSite, 5..10 QuestionSite.
+pub fn ce_debug_site(site, id: u64, edit dst: Slice[u8]) -> u32:
+	if site==0 or site>10: return CE_BAD
+	var w=ce_writer(4294967295)
+	if not ce_site_debug(t: as_u32(site), id:, edit dst:, edit w:): return w.err
+	return w.pos
+
+// Rust's derived Debug of a whole trap, in ce_chain's layout: the leaf
+// [code, pc, op, detail] then outermost-first [site, id, 0, 0] rows.
+pub fn ce_debug(e: Slice[u64], text: Slice[u8], edit dst: Slice[u8]) -> u32:
+	if e.len<4 or e.len%4!=0 or e[0]==0 or e[0]>25 or not ce_valid(text): return CE_BAD
+	var i: u32=4
+	while i<e.len:
+		if e[i]==0 or e[i]>10: return CE_BAD
+		i+=4
+	var w=ce_writer(4294967295)
+	if not ce_debug_cause(e:, start: 4, text:, edit dst:, edit w:):
+		if w.err==0: return CE_BAD
+		return w.err
+	return w.pos
+
+// The alternate form {:#?} of a compact derived Debug text: each struct
+// field and tuple element on its own line, indented four spaces per
+// level, with a trailing comma. Quoted strings are copied unchanged.
+pub fn ce_debug_pretty(s: Slice[u8], edit dst: Slice[u8]) -> u32:
+	facets fuel
+	if not ce_valid(s): return CE_BAD
+	var w=ce_writer(4294967295)
+	var depth: u32=0
+	var quoted=false
+	var escaped=false
+	var i: u32=0
+	while i<s.len:
+		let c=s[i]
+		var step: u32=1
+		var open=false
+		var close: u32=0
+		if quoted:
+			if escaped:
+				escaped=false
+			else:
+				if c==92: escaped=true
+				if c==34: quoted=false
+		else:
+			if c==34: quoted=true
+			if c==123 or c==40: open=true
+			if c==123 and i+1<s.len and s[i+1]==32: step=2
+			if c==41: close=41
+			if c==32 and i+1<s.len and s[i+1]==125:
+				close=125
+				step=2
+			if c==44:
+				if i+1>=s.len or s[i+1]!=32: return CE_BAD
+				step=2
+				if not ce_byte(edit dst:, edit w:, b: 44): return w.err
+				if not ce_indent(depth:, edit dst:, edit w:): return w.err
+				i+=step
+				continue
+		if close!=0:
+			if depth==0: return CE_BAD
+			depth-=1
+			if not ce_byte(edit dst:, edit w:, b: 44): return w.err
+			if not ce_indent(depth:, edit dst:, edit w:): return w.err
+			if not ce_byte(edit dst:, edit w:, b: close): return w.err
+		else:
+			if not ce_byte(edit dst:, edit w:, b: as_u32(c)): return w.err
+			if open:
+				depth+=1
+				if not ce_indent(depth:, edit dst:, edit w:): return w.err
+		i+=step
+	if depth!=0 or quoted: return CE_BAD
+	return w.pos
+
+fn ce_indent(depth: u32, edit dst: Slice[u8], edit w: CeWriter) -> bool:
+	if not ce_byte(edit dst:, edit w:, b: 10): return false
+	for i in 0..<depth:
+		if not ce_put(edit dst:, edit w:, s: b"    "): return false
+	return true
+
+// Rust's derived PartialEq of two traps, or of two sites, in ce_chain's
+// layout: the same words and the same leaf text.
+pub fn ce_same_trap(a, b: Slice[u64], at, bt: Slice[u8]) -> bool:
+	if a.len!=b.len or at.len!=bt.len: return false
+	for i in 0..<a.len:
+		if a[i]!=b[i]: return false
+	for i in 0..<at.len:
+		if at[i]!=bt[i]: return false
+	return true
+
 // Published operations of engine/core-eval, shared schema v1. These names
 // and signatures stay fixed. oracle/share.py appends this file to the
 // joined evaluator to make shared/eval.lsrk.
@@ -7404,12 +7552,15 @@ pub fn ce_eval_resume(steps: Slice[u64], plan, reply: Slice[u8], edit state: Sli
 	return result
 
 // The trap that status reported, with its location and display detail.
+// A field the Rust variant does not have is 0: op outside TypeMismatch,
+// pc for NoResult, Constraint and a source argument without pc, and
+// detail for every variant without a second field.
 pub fn ce_eval_trap(state: Slice[u64], status: u32) -> CeTrapInfo:
 	var t=CeTrapInfo(code: status, pc: 0, op: 0, detail: 0, refused: ce_refused(status))
-	if state.len>=13:
-		t.pc=state[10]
-		t.op=as_u32(state[11])
-		t.detail=state[12]
+	if state.len<13: return t
+	if status!=20 and status!=22 and status!=25: t.pc=state[10]
+	if status==4: t.op=as_u32(state[11])
+	if (status>=5 and status<=9) or status==15 or status==17 or status==21 or status==23 or status==25: t.detail=state[12]
 	return t
 
 // Trap::message (request false) or Trap::request_message (request true)

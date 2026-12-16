@@ -1,0 +1,2 @@
+record KsWeakProbe:
+	ref: Weak[u64]

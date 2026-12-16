@@ -1,0 +1,134 @@
+from "exchange.lsrk" import LaSpan, LaRange, LaOptionalSpan, LaNodeKey, LaFontInstance, LaShapeParagraph, LaShapeInput, LaShapeTicket, LaShapeBatch, LaShapedRun, LaShapeResult
+
+// One contiguous suffix per post. Only misses consume a ticket. Gaps in
+// the frame indices are already answered invalid requests and cache hits.
+pub record LaPosting:
+	session: u64
+	generation: u64
+	job: u64
+	requested: u32
+	batch: LaShapeBatch
+	sealed: bool
+
+// Stage 0 is an issued input, 1 holds the reply under validation,
+// 2 an accepted result, 3 a released input. A zero run id is valid.
+pub record LaPostedShape:
+	ticket: LaShapeTicket
+	input: LaShapeInput
+	index: u32
+	stage: u32
+	answer: LaShapeResult
+	run: LaShapedRun
+	holds: u32
+
+pub fn la_post_new(session,generation,job: u64, requested,start: u32) -> LaPosting:
+	return LaPosting(session:, generation:, job:, requested:, batch: LaShapeBatch(requests: LaSpan(start:, count: 0)), sealed: false)
+
+pub fn la_post_empty(font: LaFontInstance) -> LaShapedRun:
+	let zero=LaSpan(start: 0, count: 0)
+	let absent=LaOptionalSpan(present: false, value: zero)
+	return LaShapedRun(glyphs: zero, font:, unsafe_to_break: absent, unsafe_to_concat: absent)
+
+pub fn la_post_failed(failure: u32) -> LaShapeResult:
+	return LaShapeResult(ok: false, run: 0, failure:)
+
+pub fn la_post_add(edit post: LaPosting, edit rows: Arena[LaPostedShape], ticket: LaShapeTicket, input: LaShapeInput, index: u32) -> bool:
+	if post.sealed or index>=post.requested or ticket.run_index==0xffffffff: return false
+	if ticket.session!=post.session or ticket.generation!=post.generation or ticket.job_id!=post.job: return false
+	let span=post.batch.requests
+	if span.start>rows.len or span.count!=rows.len-span.start: return false
+	if span.count!=0:
+		let prev=rows.at(rows.len-1)
+		if prev.index>=index or prev.ticket.run_index>=ticket.run_index: return false
+	let row=LaPostedShape(ticket:, input:, index:, stage: 0, answer: la_post_failed(0), run: la_post_empty(input.font), holds: 1)
+	if not rows.push(row): return false
+	post.batch=LaShapeBatch(requests: LaSpan(start: span.start, count: span.count+1))
+	return true
+
+// Seal after the posting cursor is ready. Register just this range with
+// la_session_shape_post before passing the batch to the host.
+pub fn la_post_seal(edit post: LaPosting, rows: Arena[LaPostedShape], remaining: bool) -> bool:
+	let span=post.batch.requests
+	if post.sealed or remaining or span.start>rows.len or span.count!=rows.len-span.start: return false
+	post.sealed=true
+	return true
+
+fn la_post_matches(a,b: LaShapeTicket) -> bool:
+	return a.session==b.session and a.generation==b.generation and a.job_id==b.job_id and a.node.index==b.node.index and a.node.generation==b.node.generation and a.epoch==b.epoch and a.run_index==b.run_index
+
+// A sealed batch stays available for replies even after cancellation.
+pub fn la_post_find(post: LaPosting, rows: Arena[LaPostedShape], ticket: LaShapeTicket) -> u32:
+	facets fuel
+	let span=post.batch.requests
+	if not post.sealed or span.start>rows.len or span.count>rows.len-span.start: return 0xffffffff
+	var low=span.start
+	var high=span.start+span.count
+	for probe in 0..<32:
+		if low>=high: break
+		let mid=low+(high-low)/2
+		let item=rows.at(mid)
+		if item.ticket.run_index<ticket.run_index: low=mid+1
+		else: high=mid
+	if low==span.start+span.count: return 0xffffffff
+	let row=rows.at(low)
+	if row.stage!=0 or not la_post_matches(a: row.ticket, b: ticket): return 0xffffffff
+	return low
+
+// Receive only after the pending directory consumed the ticket. Stage 1
+// loans the immutable input and run to the existing chunked checker.
+pub fn la_post_receive(post: LaPosting, edit rows: Arena[LaPostedShape], ticket: LaShapeTicket, answer: LaShapeResult, run: LaShapedRun) -> bool:
+	facets fuel
+	let id=la_post_find(post:, rows:, ticket:)
+	if id==0xffffffff: return false
+	var row=rows.at(id)
+	if answer.ok:
+		if answer.run!=id or answer.failure!=0: return false
+		row.run=run
+	else:
+		if answer.failure>2 or answer.run!=0: return false
+	row.answer=answer
+	row.stage=1
+	rows[id]=row
+	return true
+
+pub fn la_post_finish(edit rows: Arena[LaPostedShape], ticket: LaShapeTicket, id: u32, accepted: bool) -> bool:
+	if id>=rows.len: return false
+	var row=rows.at(id)
+	if row.stage!=1 or not la_post_matches(a: row.ticket, b: ticket): return false
+	if accepted and not row.answer.ok: return false
+	if not accepted and row.answer.ok: row.answer=la_post_failed(2)
+	row.stage=2
+	rows[id]=row
+	return true
+
+// Each additional reference to a checked run belongs to a cache or a
+// frame. Release the original on retirement, even before sealing. On the
+// last release transfer both loans for disposal. No id is reused.
+pub fn la_post_retain(edit rows: Arena[LaPostedShape], session,generation: u64, id: u32) -> bool:
+	if id>=rows.len: return false
+	var row=rows.at(id)
+	if row.ticket.session!=session or row.ticket.generation!=generation: return false
+	if row.stage!=2 or not row.answer.ok or row.holds==0xffffffff: return false
+	row.holds=row.holds+1
+	rows[id]=row
+	return true
+
+pub fn la_post_release(edit rows: Arena[LaPostedShape], session,generation: u64, id: u32) -> u32:
+	if id>=rows.len: return 0
+	var row=rows.at(id)
+	if row.ticket.session!=session or row.ticket.generation!=generation or row.holds==0: return 0
+	row.holds=row.holds-1
+	if row.holds==0: row.stage=3
+	rows[id]=row
+	if row.holds==0: return 2
+	return 1
+
+// Inverse of the frame answer encoding in la_session_shape_finish.
+// Zero is still pending. Bit 32 marks success, bit 33 marks failure.
+pub fn la_post_answer(code: u64, edit answer: LaShapeResult) -> bool:
+	if (code>>32)==1:
+		answer=LaShapeResult(ok: true, run: as_u32(code), failure: 0)
+		return true
+	if (code>>32)!=2 or as_u32(code)>2: return false
+	answer=la_post_failed(as_u32(code))
+	return true

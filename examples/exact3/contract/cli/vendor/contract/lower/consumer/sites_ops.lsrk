@@ -1,0 +1,208 @@
+from "fields.lsrk" import BaseCursor
+fn base_hex_digit(n: u32, upper: bool) -> u8:
+  if n>15: return 0
+  if n<10: return as_u8(n+48)
+  if upper: return as_u8(n+55)
+  return as_u8(n+87)
+
+fn base_padded(x: u64, hex, upper: bool, width, at: u32, edit dst: Slice[u8]) -> i64:
+  facets no_gc, fuel
+  var digits: FixedArray[u8, 20]=fixed_new()
+  var v=x
+  var n: u32=0
+  for i in 0..<20:
+    if hex:
+      digits[i]=base_hex_digit(n: as_u32(v&15), upper:)
+      v=v>>4
+    else:
+      digits[i]=as_u8(48+v%10)
+      v=v/10
+    n=i+1
+    if v==0: break
+  var size=n
+  if size<width: size=width
+  if at>dst.len or size>dst.len-at: return -1
+  let pad=size-n
+  for i in 0..<pad:
+    dst[at+i]=48
+  for i in 0..<n:
+    dst[at+pad+i]=digits[n-1-i]
+  return as_i64(at+size)
+
+
+// State is [pos, err]. Check the entire span before advancing. A malformed
+// state has nowhere to store an error, so refuse without touching it.
+fn base_claim(edit state: Slice[u32], limit, n: u32, word: bool) -> i64:
+  if state.len<2: return -1
+  let c=BaseCursor(pos: state[0], err: state[1])
+  if c.err!=0: return -1
+  if word and (n==0 or n>8):
+    state[1]=2
+    return -1
+  if c.pos>limit or n>limit-c.pos:
+    state[1]=1
+    return -1
+  state[0]=c.pos+n
+  return as_i64(c.pos)
+
+fn base_reserve(edit state: Slice[u32], limit, n: u32) -> i64:
+  return base_claim(edit state:, limit:, n:, word: false)
+
+fn base_append(s: Slice[u8], edit dst: Slice[u8], edit state: Slice[u32]) -> bool:
+  let start=base_reserve(edit state:, limit: dst.len, n: s.len)
+  if start<0: return false
+  for i in 0..<s.len:
+    dst[as_u32(start)+i]=s[i]
+  return true
+
+// @ref LLP 0040#decimal-input — one parse yields either binary32 or
+// binary64 directly. A is_signed NaN stays integer bits across the call.
+const CL_NONE: u32=4294967295
+
+fn cl_put(edit dst: Slice[u8], pos: u32, part: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  if pos==CL_NONE: return CL_NONE
+  var state: FixedArray[u32,2]=fixed_new()
+  state[0]=pos
+  if not base_append(s: part, edit dst:, edit state: state.as_mut_slice()): return CL_NONE
+  return state[0]
+
+pub fn cl_sites_check_regions(regions, owners, spans: u64, edit dst: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  if owners==regions and spans==regions: return 0
+  var n=cl_put(edit dst:, pos: 0, part: b"lower-region-sitesthe plan has ")
+  n=cl_sites_count(edit dst:, pos: n, value: regions)
+  n=cl_put(edit dst:, pos: n, part: b" regions but lowering recorded ")
+  n=cl_sites_count(edit dst:, pos: n, value: owners)
+  n=cl_put(edit dst:, pos: n, part: b" region owners and ")
+  n=cl_sites_count(edit dst:, pos: n, value: spans)
+  return cl_put(edit dst:, pos: n, part: b" region spans; record `Sites::region` beside each region the lowering creates")
+
+// The map lends optional lookup results. An active shared body overrides
+// the expansion's tag table even when its instance is zero.
+fn cl_sites_count(edit dst: Slice[u8], pos: u32, value: u64) -> u32:
+  facets no_gc, fuel
+  let end=base_padded(x: value, hex: false, upper: false, width: 0, at: pos, edit dst:)
+  if end<0: return CL_NONE
+  return as_u32(end)
+
+pub fn cl_sites_capture(tag: u32, omissions: bool) -> u32:
+  if tag>6: return CL_NONE
+  var mask: u32=0
+  if tag==2 or tag==3 or tag==5 or (tag==6 and omissions): mask=1
+  if tag!=4: mask+=2
+  if tag==6: mask+=4
+  if tag==3 or tag==6: mask+=8
+  if tag==3: mask+=16
+  if tag==5: mask+=32
+  return mask
+
+// Walk a path of Origin tags. State follows its owner only for the label.
+// Folded has no successor when the author supplied no base.
+pub fn cl_origin_written(path: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  for i in 0..<path.len:
+    let tag=path[i]
+    if tag==0 or tag==1: return i
+    if tag!=4: return CL_NONE
+  return CL_NONE
+
+fn cl_sites_leaves(nodes: Slice[u64], mode, value: u32, edit dst: Slice[u64]) -> u32:
+  facets no_gc, fuel
+  if nodes.len%2!=0: return 5
+  if dst.len<nodes.len: return 2
+  var depth: u32=0
+  let count=nodes.len/2
+  for i in 0..<count:
+    let at=i*2
+    let tag=nodes[at]
+    let bits=nodes[at+1]
+    if tag>5: return 5
+    var op=tag
+    var number=bits
+    if tag>=3:
+      if depth==0: return 5
+      if tag!=5:
+        if depth<2: return 5
+        depth-=1
+    else:
+      depth+=1
+      if mode==0:
+        if tag!=1:
+          op=2
+          number=0
+      if mode==1:
+        if tag==2: number=f64_to_bits(f64_from_bits(bits)+u32_to_f64(value))
+      if mode==2:
+        op=6
+        number=0
+        if tag==2 and f64_from_bits(bits)==u32_to_f64(value): number=1
+    dst[at]=op
+    dst[at+1]=number
+  if depth!=1: return 5
+  return 0
+
+pub fn cl_selection_unwritten(span: u32, edit choice: Slice[u32]) -> u32:
+  if choice.len<4: return 2
+  choice[0]=0
+  choice[1]=1
+  choice[2]=span
+  choice[3]=0
+  return 0
+
+pub fn cl_selection_row(nodes: Slice[u64], span: u32, edit dst: Slice[u64], edit candidates: Slice[u32]) -> u32:
+  facets no_gc, fuel
+  if candidates.len==0: return 2
+  let status=cl_sites_leaves(nodes:, mode: 0, value: 0, edit dst:)
+  if status==0: candidates[0]=span
+  return status
+
+fn cl_sites_copy_ids(ids: Slice[u32], start: u32, edit dst: Slice[u32]) -> u32:
+  facets no_gc, fuel
+  for i in 0..<ids.len: dst[start+i]=ids[i]
+  return start+ids.len
+
+// IDs are in one projection. The new condition precedes both input
+// lists. The state fold receives its two values only after rebasing.
+pub fn cl_selection_choose(yes, no, left, right: Slice[u32], condition: u32, other: Slice[u64], edit candidates: Slice[u32], edit inputs: Slice[u32], edit dst: Slice[u64]) -> u32:
+  facets no_gc, fuel
+  if yes.len>candidates.len or no.len>candidates.len-yes.len: return 2
+  if left.len>=inputs.len or right.len>=inputs.len-left.len: return 2
+  let status=cl_sites_leaves(nodes: other, mode: 1, value: yes.len, edit dst:)
+  if status!=0: return status
+  let split=cl_sites_copy_ids(ids: yes, start: 0, edit dst: candidates)
+  let _=cl_sites_copy_ids(ids: no, start: split, edit dst: candidates)
+  inputs[0]=condition
+  let next=cl_sites_copy_ids(ids: left, start: 1, edit dst: inputs)
+  let _=cl_sites_copy_ids(ids: right, start: next, edit dst: inputs)
+  return 0
+
+pub fn cl_selection_guard(nodes: Slice[u64], index: u32, edit dst: Slice[u64]) -> u32:
+  facets no_gc, fuel
+  return cl_sites_leaves(nodes:, mode: 2, value: index, edit dst:)
+
+// The entry owner answers one operation at a time. 0 done, 1 take
+// pending and start a cloned builder, 2 enter declaration, 3 finish,
+// 4 publish, 5 discard with the builder diagnostic, 6 propagate a
+// compile error. The caller advances completed only after restoring scope.
+pub fn cl_selection_program(mapped: bool, pending, completed, phase: u32) -> u32:
+  if not mapped or pending==0: return 0
+  if completed>pending: return CL_NONE
+  if phase==0: return 1
+  if phase==1:
+    if completed<pending: return 2
+    return 3
+  if phase==2: return 4
+  if phase==3: return 5
+  if phase==4: return 6
+  return CL_NONE
+
+// High word selects winner, guard or input. Low word is its index.
+// The cursor includes the winner. Leave all expression bodies with expr.
+pub fn cl_selection_step(candidates, inputs, cursor: u32) -> u64:
+  if cursor==0: return 4294967296
+  if cursor<=candidates: return 8589934592+as_u64(cursor-1)
+  let index=cursor-candidates-1
+  if index<inputs: return 12884901888+as_u64(index)
+  return 0
+

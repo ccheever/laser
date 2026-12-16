@@ -1,0 +1,8 @@
+// Same authored name, different live design. The binding table encodes
+// one length-prefixed key and its empty measure payload.
+pub fn test_library_generation() -> bool:
+  facets fuel
+  var frames: FixedArray[u32,3]=fixed_new()
+  let names=b"\x05\x00\x00\x00\x00\x00\x00\x00pkg.x"
+  if cl_anatomy_library_literal(text: b"pkg.x",bindings: b"",edit frames: frames.as_mut_slice())!=1: return false
+  return cl_anatomy_library_literal(text: b"pkg.x",bindings: names,edit frames: frames.as_mut_slice())==0

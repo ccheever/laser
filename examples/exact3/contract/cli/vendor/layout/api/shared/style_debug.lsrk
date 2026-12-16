@@ -1,0 +1,186 @@
+// Tags 14 and 15 are the style actions of la_tree_state_step.
+// One call emits one complete field in Rust declaration order. The
+// slices address the original tree codec's 205 or 27 word image.
+fn la_style_debug_name(edit dst: Slice[u8], names: Slice[u8], index: u32) -> u32:
+	facets fuel
+	var start: u32=0
+	var left=index
+	for i in 0..<names.len:
+		if names[i]!=124: continue
+		if left==0:
+			if i-start>dst.len: return 0
+			for j in 0..<i-start: dst[j]=names[start+j]
+			return i-start
+		left-=1
+		start=i+1
+	return 0
+
+const LA_DEBUG_NAMES_14: Slice[u8]=b"display|writing|box_sizing|leaf_sizing|position|hypothetical_inline|size|min_size|max_size|margin|trimmed_margins|padding|border|inset|float|clear|overflow|scrollbar_gutter|flex_direction|flex_wrap|flex_grow|flex_shrink|flex_basis|flex_outset|flex_item_keywords|justify_content|align_items|align_self|align_content|gap|columns|order|aspect_ratio|aspect_ratio_content_box|grid|grid_container|grid_item|absolute_clearance|inset_credit|resolved_deps|"
+const LA_DEBUG_START_14: Slice[u8]=b"\x56\x57\x01\x59\x00\x5d\x02\x5e\x0c\x16\x68\x2a\x3e\x42\x69\x6a\x6b\x6d\x71\x72\x73\x74\x75\x7a\x7c\x7d\x7e\x7f\x80\x81\x8b\x8d\x8e\x91\x92\x96\xae\xc0\xc4\xc5"
+const LA_DEBUG_COUNT_14: Slice[u8]=b"\x01\x02\x01\x04\x01\x01\x0a\x0a\x0a\x14\x01\x14\x04\x14\x01\x01\x02\x04\x01\x01\x01\x01\x05\x02\x01\x01\x01\x01\x01\x0a\x02\x01\x03\x01\x04\x18\x12\x04\x01\x08"
+
+const LA_DEBUG_NAMES_15: Slice[u8]=b"font|lang|white_space|line_break|word_break|overflow_wrap|text_wrap|text_align|vertical_align|unicode_bidi|letter_spacing|word_spacing|line_height|properties|orphans|widows|"
+const LA_DEBUG_START_15: Slice[u8]=b"\x00\x05\x06\x07\x08\x09\x0a\x0b\x0c\x12\x13\x14\x15\x17\x19\x1a"
+const LA_DEBUG_COUNT_15: Slice[u8]=b"\x05\x01\x01\x01\x01\x01\x01\x01\x06\x01\x01\x01\x02\x02\x01\x01"
+
+fn la_style_debug_keyword(tag,field,x: u32, edit dst: Slice[u8]) -> u32:
+	facets fuel
+	if tag==14 and field==0: return la_style_debug_name(edit dst:, names: b"Inline|None|Block|FlowRoot|InlineBlock|Flex|InlineFlex|Grid|InlineGrid|GridLanes|InlineGridLanes|Table|TableRow|TableCell|Contents|", index: x)
+	if tag==14 and field==2: return la_style_debug_name(edit dst:, names: b"ContentBox|BorderBox|", index: x)
+	if tag==14 and field==4: return la_style_debug_name(edit dst:, names: b"Static|Relative|Absolute|Fixed|Sticky|", index: x)
+	if tag==14 and field==5: return la_style_debug_name(edit dst:, names: b"false|true|", index: x)
+	if tag==14 and field==14: return la_style_debug_name(edit dst:, names: b"None|Left|Right|InlineStart|InlineEnd|", index: x)
+	if tag==14 and field==15: return la_style_debug_name(edit dst:, names: b"None|Left|Right|Both|InlineStart|InlineEnd|", index: x)
+	if tag==14 and field==18: return la_style_debug_name(edit dst:, names: b"Row|RowReverse|Column|ColumnReverse|", index: x)
+	if tag==14 and field==19: return la_style_debug_name(edit dst:, names: b"Nowrap|Wrap|WrapReverse|", index: x)
+	if tag==14 and field==25: return la_style_debug_name(edit dst:, names: b"Normal|FlexStart|FlexEnd|Start|End|Center|SpaceBetween|SpaceAround|SpaceEvenly|Stretch|", index: x)
+	if tag==14 and field==26: return la_style_debug_name(edit dst:, names: b"Normal|Stretch|Start|End|FlexStart|FlexEnd|Center|Baseline|LastBaseline|", index: x)
+	if tag==14 and field==27: return la_style_debug_name(edit dst:, names: b"Auto|Normal|Stretch|Start|End|FlexStart|FlexEnd|Center|Baseline|LastBaseline|", index: x)
+	if tag==14 and field==28: return la_style_debug_name(edit dst:, names: b"Normal|Stretch|Start|End|FlexStart|FlexEnd|Center|SpaceBetween|SpaceAround|SpaceEvenly|Baseline|LastBaseline|", index: x)
+	if tag==14 and field==33: return la_style_debug_name(edit dst:, names: b"false|true|", index: x)
+	if tag==15 and field==2: return la_style_debug_name(edit dst:, names: b"Normal|Nowrap|Pre|PreWrap|PreLine|BreakSpaces|", index: x)
+	if tag==15 and field==3: return la_style_debug_name(edit dst:, names: b"Auto|Loose|Normal|Strict|Anywhere|", index: x)
+	if tag==15 and field==4: return la_style_debug_name(edit dst:, names: b"Normal|BreakAll|KeepAll|BreakWord|", index: x)
+	if tag==15 and field==5: return la_style_debug_name(edit dst:, names: b"Normal|BreakWord|Anywhere|", index: x)
+	if tag==15 and field==6: return la_style_debug_name(edit dst:, names: b"Wrap|Nowrap|Balance|", index: x)
+	if tag==15 and field==7: return la_style_debug_name(edit dst:, names: b"Start|End|Left|Right|Center|Justify|", index: x)
+	if tag==15 and field==8: return la_style_debug_name(edit dst:, names: b"Baseline|Sub|Super|Top|TextTop|Middle|Bottom|TextBottom|", index: x)
+	if tag==15 and field==9: return la_style_debug_name(edit dst:, names: b"Normal|Embed|Isolate|BidiOverride|IsolateOverride|Plaintext|", index: x)
+	return 0
+
+fn la_debug_integer(edit dst: Slice[u8], edit pos: u32, bits: u32) -> void:
+	facets fuel
+	var x=bits
+	if as_i32(x)<0:
+		dst[pos]=45
+		pos+=1
+		x=0-%x
+	let _=la_tree_debug_decimal(edit dst:, edit pos:, value: x)
+
+// An exact small integer has a single decimal representation in
+// binary32 Debug, including its sign on zero. Delegate other floats.
+fn la_debug_whole_float(edit dst: Slice[u8], bits: u32) -> u32:
+	facets fuel
+	let magnitude=bits&0x7fffffff
+	let exp=magnitude>>23
+	var value: u32=0
+	if magnitude!=0:
+		if exp<127 or exp>150: return 0
+		let mantissa=0x800000|(bits&0x7fffff)
+		let shift=150-exp
+		value=mantissa>>shift
+		if (value<<shift)!=mantissa: return 0
+	var n: u32=0
+	if bits>=0x80000000:
+		dst[0]=45
+		n=1
+	let _=la_tree_debug_decimal(edit dst:, edit pos: n, value:)
+	let _=la_tree_debug_bytes(edit dst:, edit pos: n, text: b".0")
+	return n
+
+fn la_debug_font(edit dst: Slice[u8], words: Slice[u64]) -> u32:
+	facets fuel
+	if dst.len<160 or words.len!=5: return 0
+	var n: u32=0
+	let _=la_tree_debug_bytes(edit dst:, edit pos: n, text: b"FontStyle { font: FontInstance(")
+	let _=la_tree_debug_decimal(edit dst:, edit pos: n, value: as_u32(words[0]))
+	let _=la_tree_debug_bytes(edit dst:, edit pos: n, text: b", ")
+	let _=la_tree_debug_decimal(edit dst:, edit pos: n, value: as_u32(words[1]))
+	let _=la_tree_debug_bytes(edit dst:, edit pos: n, text: b"), size: ")
+	let size=la_debug_whole_float(edit dst: dst.tail_mut(n), bits: as_u32(words[2]))
+	if size==0: return 0
+	n+=size
+	let _=la_tree_debug_bytes(edit dst:, edit pos: n, text: b", weight: ")
+	let _=la_tree_debug_decimal(edit dst:, edit pos: n, value: as_u32(words[3]))
+	let _=la_tree_debug_bytes(edit dst:, edit pos: n, text: b", features: FeatureSetId(")
+	let _=la_tree_debug_decimal(edit dst:, edit pos: n, value: as_u32(words[4]))
+	let _=la_tree_debug_bytes(edit dst:, edit pos: n, text: b") }")
+	return n
+
+fn la_debug_style_scalar(tag,field: u32, words,context: Slice[u64], edit dst: Slice[u8]) -> u32:
+	facets fuel
+	if words.len==0 or dst.len<48: return 0
+	let x=as_u32(words[0])
+	let keyword=la_style_debug_keyword(tag:, field:, x:, edit dst:)
+	if keyword!=0: return keyword
+	var n: u32=0
+	if tag==14:
+		if field==20 or field==21: return la_debug_whole_float(edit dst:, bits: x)
+		if field==31:
+			let _=la_debug_integer(edit dst:, edit pos: n, bits: x)
+		if field==38:
+			let _=la_tree_debug_decimal(edit dst:, edit pos: n, value: x)
+		if field==24:
+			let _=la_tree_debug_bytes(edit dst:, edit pos: n, text: b"FlexItemKeywords(")
+			let _=la_tree_debug_decimal(edit dst:, edit pos: n, value: x)
+			let _=la_tree_debug_bytes(edit dst:, edit pos: n, text: b")")
+		if (field==23 or field==30 or field==32) and x==0:
+			let _=la_tree_debug_bytes(edit dst:, edit pos: n, text: b"None")
+		return n
+	if tag!=15: return 0
+	if field==0: return la_debug_font(edit dst:, words:)
+	if field==1 or field==14 or field==15:
+		if field==1:
+			let _=la_tree_debug_bytes(edit dst:, edit pos: n, text: b"Lang(")
+		else:
+			let _=la_tree_debug_bytes(edit dst:, edit pos: n, text: b"LineCount(")
+		let _=la_tree_debug_decimal(edit dst:, edit pos: n, value: x)
+		let _=la_tree_debug_bytes(edit dst:, edit pos: n, text: b")")
+	if (field==12 or field==13) and x==0:
+		let _=la_tree_debug_bytes(edit dst:, edit pos: n, text: b"None")
+		return n
+	if field==10 or field==11 or field==12:
+		var bits=x
+		if field==12:
+			if words.len!=2: return 0
+			bits=as_u32(words[1])
+			let _=la_tree_debug_bytes(edit dst:, edit pos: n, text: b"Some(")
+		let _=la_tree_debug_bytes(edit dst:, edit pos: n, text: b"LayoutUnit(")
+		let _=la_debug_integer(edit dst:, edit pos: n, bits:)
+		let _=la_tree_debug_bytes(edit dst:, edit pos: n, text: b")")
+		if field==12:
+			let _=la_tree_debug_bytes(edit dst:, edit pos: n, text: b")")
+	return n
+
+// A zero result publishes no bytes and preserves the field cursor.
+// Keep any referenced property, column and grid stores in context.
+fn la_style_debug_with(tag: u32, edit field: u32, image,context: Slice[u64], edit dst: Slice[u8], render: fn(tag: u32, field: u32, words: Slice[u64], context: Slice[u64], edit dst: Slice[u8]) -> u32) -> u32:
+	facets fuel
+	if dst.len<48: return 0
+	var n: u32=0
+	var start: u32=0
+	var count: u32=0
+	var fields: u32=0
+	var name: u32=0
+	if tag==14:
+		if image.len!=205 or field>=40: return 0
+		if field==0:
+			let _=la_tree_debug_bytes(edit dst:, edit pos: n, text: b"BoxStyle { ")
+		else:
+			let _=la_tree_debug_bytes(edit dst:, edit pos: n, text: b", ")
+		start=as_u32(LA_DEBUG_START_14[field])
+		count=as_u32(LA_DEBUG_COUNT_14[field])
+		fields=40
+		name=la_style_debug_name(edit dst: dst.tail_mut(n), names: LA_DEBUG_NAMES_14, index: field)
+	else if tag==15:
+		if image.len!=27 or field>=16: return 0
+		if field==0:
+			let _=la_tree_debug_bytes(edit dst:, edit pos: n, text: b"TextStyle { ")
+		else:
+			let _=la_tree_debug_bytes(edit dst:, edit pos: n, text: b", ")
+		start=as_u32(LA_DEBUG_START_15[field])
+		count=as_u32(LA_DEBUG_COUNT_15[field])
+		fields=16
+		name=la_style_debug_name(edit dst: dst.tail_mut(n), names: LA_DEBUG_NAMES_15, index: field)
+	else: return 0
+	if name==0 or name+4>dst.len-n: return 0
+	n+=name
+	let _=la_tree_debug_bytes(edit dst:, edit pos: n, text: b": ")
+	let size=render(tag:, field:, words: image.tail(start).take(count), context:, edit dst: dst.tail_mut(n))
+	if size==0 or size>dst.len-n: return 0
+	n+=size
+	if field+1==fields:
+		if dst.len-n<2: return 0
+		let _=la_tree_debug_bytes(edit dst:, edit pos: n, text: b" }")
+	field+=1
+	return n

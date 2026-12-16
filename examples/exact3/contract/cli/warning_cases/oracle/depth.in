@@ -1,0 +1,52 @@
+// Rebuild the exact whitespace before scanning. All raw token spans
+// are contiguous. Each encoded token stores its kind and byte length.
+fn cli_depth_unpack(edit src: Slice[u8], code: Slice[u8]) -> bool:
+  var next: u32=0
+  var written: u32=0
+  for i in 0..<code.len:
+    if i<next: continue
+    if code[i]==0:
+      if code.len-i<5: return false
+      let length=code.read_u32_le(i+1)
+      if length>src.len-written: return false
+      written+=length
+      next=i+5
+    else:
+      if written>=src.len: return false
+      src[written]=code[i]
+      written+=1
+  return written==src.len
+
+fn cli_depth_stream(data, expected: Slice[u8], size: u32, templates: bool) -> bool:
+  facets no_gc, fuel
+  var input: Arena[u8]=arena_new(0)
+  if not input.fill(size,32): return false
+  if not cli_depth_unpack(edit src: input.as_mut_slice(),code: data): return false
+  if templates:
+    var wide: FixedArray[u32,262144]=fixed_new()
+    return cli_depth_tokens(src: input.as_slice(),expected:,edit stack: wide.as_mut_slice())
+  var stack: FixedArray[u32,64]=fixed_new()
+  return cli_depth_tokens(src: input.as_slice(),expected:,edit stack: stack.as_mut_slice())
+
+fn cli_depth_tokens(src,expected: Slice[u8], edit stack: Slice[u32]) -> bool:
+  facets no_gc, fuel
+  let size=src.len
+  var line: u32=1
+  var col: u32=1
+  var index=false
+  var start: u32=0
+  for i in 0..<expected.len/8:
+    if start>=src.len: return false
+    let row=cs_raw_next(src:,start:,line:,col:,index:,edit stack:)
+    let at=i*8
+    if row.kind!=expected.read_u32_le(at) or row.start!=start or row.line!=line or row.col!=col: return false
+    if row.end-start!=expected.read_u32_le(at+4): return false
+    if row.kind!=CS_SPACE and row.kind!=CS_BOM:
+      index=row.kind==CS_PUNCT and row.end-row.start==1 and src[row.start]==46
+    if row.kind==CS_EOL:
+      line+=1
+      col=1
+    else:
+      col+=row.end-row.start
+    start=row.end
+  return start==size

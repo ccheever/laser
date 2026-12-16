@@ -1,0 +1,64 @@
+// Include with txn/owners/capture.lsrk, nodes.lsrk and unwind.lsrk. Keep the
+// complete style and measured source tickets outside the 16-word
+// undo image. Its ordinal belongs to the same job and transaction.
+pub record LaNodeJournal:
+	job: u64
+	transaction: u64
+	count: u32
+	serial: u64
+
+pub record LaNodeTicket:
+	job: u64
+	transaction: u64
+	ordinal: u64
+	index: u32
+	serial: u64
+
+record LaNodeJournalRow:
+	ticket: LaNodeTicket
+	saved: LaTxnNodeSave
+
+fn la_node_journal_new(job,transaction: u64) -> LaNodeJournal:
+	return LaNodeJournal(job:, transaction:, count: 0, serial: 0)
+
+fn la_node_ticket_empty() -> LaNodeTicket:
+	return LaNodeTicket(job: 0, transaction: 0, ordinal: 0, index: 0, serial: 0)
+
+fn la_node_journal_push(edit owner: LaNodeJournal, edit rows: Arena[LaNodeJournalRow], ordinal: u64, m: Slice[u64], edit h: Slice[u64], key: LaTreeSlot, depth: u32, leaf: LaLeafValue, edit refs: Slice[u32], edit ticket: LaNodeTicket) -> bool:
+	facets fuel
+	if owner.count>rows.len or owner.serial==0xffffffffffffffff: return false
+	if owner.count!=0 and rows.at(owner.count-1).ticket.ordinal>=ordinal: return false
+	var saved=la_txn_blank_node()
+	if owner.count==rows.len:
+		if not rows.push(LaNodeJournalRow(ticket: la_node_ticket_empty(), saved:)): return false
+	if not la_txn_save_node(m:, edit h:, key:, depth:, leaf:, edit refs:, edit saved:): return false
+	owner.serial+=1
+	ticket=LaNodeTicket(job: owner.job, transaction: owner.transaction, ordinal:, index: owner.count, serial: owner.serial)
+	rows[owner.count]=LaNodeJournalRow(ticket:, saved:)
+	owner.count+=1
+	return true
+
+// A missing source keeps its original depth, even when later records
+// re-use the same ordinal. Validate before taking either of the holds.
+fn la_node_journal_action(owner: LaNodeJournal, rows: Arena[LaNodeJournalRow], ticket: LaNodeTicket, key: LaTreeSlot, depth: u32, retire: bool) -> u32:
+	if owner.count==0 or owner.count>rows.len or ticket.index!=owner.count-1: return 0
+	if owner.job!=ticket.job or owner.transaction!=ticket.transaction: return 0
+	let row=rows.at(ticket.index)
+	if row.ticket.serial!=ticket.serial or row.ticket.ordinal!=ticket.ordinal: return 0
+	if row.ticket.job!=ticket.job or row.ticket.transaction!=ticket.transaction: return 0
+	let hold=row.saved.style
+	let k=hold.key
+	if k.identity!=key.identity or k.turn!=key.turn or k.index!=key.index or k.generation!=key.generation: return 0
+	let node=(as_u64(k.generation)<<32)|as_u64(k.index)
+	return la_source_action(saved: row.saved.leaf, tree: k.identity, node:, depth:, retire:)
+
+// On success the caller keeps saved across any retry of the provider
+// and completes both la_txn_finish_leaf and la_txn_finish_fields.
+fn la_node_journal_take(edit owner: LaNodeJournal, edit rows: Arena[LaNodeJournalRow], ticket: LaNodeTicket, key: LaTreeSlot, depth: u32, retire: bool, edit saved: LaTxnNodeSave) -> bool:
+	let prior=saved.style
+	if saved.leaf.live!=0 or saved.fields.live!=0 or prior.box_id!=0 or saved.fields.styles.box_id!=0: return false
+	if la_node_journal_action(owner:, rows:, ticket:, key:, depth:, retire:)==0: return false
+	saved=rows.at(ticket.index).saved
+	rows[ticket.index]=LaNodeJournalRow(ticket: la_node_ticket_empty(), saved: la_txn_blank_node())
+	owner.count-=1
+	return true

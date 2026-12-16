@@ -1,0 +1,33 @@
+from "hatch_rows.lsrk" import CliHatchRow, cli_hatch_begin, cli_hatch_platform, cli_hatch_find, cli_hatch_add
+
+pub fn test_cli_hatch_platforms() -> bool:
+	facets no_gc, fuel
+	var row=cli_hatch_begin(word: 0,all: false)
+	if row.platforms!=0 or row.word!=0: return false
+	if cli_hatch_platform(edit row:,platform: b"web")!=0 or row.platforms!=8: return false
+	if cli_hatch_platform(edit row:,platform: b"web")!=2 or cli_hatch_platform(edit row:,platform: b"Web")!=1: return false
+	if row.platforms!=8 or cli_hatch_platform(edit row:,platform: b"ios")!=0 or row.platforms!=9: return false
+	if cli_hatch_platform(edit row:,platform: b"tvos")!=0 or cli_hatch_platform(edit row:,platform: b"macos")!=0: return false
+	if cli_hatch_platform(edit row:,platform: b"linux")!=0 or cli_hatch_platform(edit row:,platform: b"windows")!=0: return false
+	if cli_hatch_platform(edit row:,platform: b"android")!=0: return false
+	return row.platforms==127 and cli_hatch_begin(word: 3,all: true).platforms==127
+
+pub fn test_cli_hatch_order() -> bool:
+	facets no_gc, fuel
+	var rows: Arena[CliHatchRow]=arena_new(0)
+	var empty: Arena[CliHatchRow]=arena_new(1)
+	var b=cli_hatch_begin(word: 1,all: true)
+	if cli_hatch_add(edit rows: empty,row: b,word: b"b")!=3: return false
+	if cli_hatch_add(edit rows:,row: b,word: b"A")!=1 or cli_hatch_add(edit rows:,row: b,word: b"b--c")!=1: return false
+	if cli_hatch_add(edit rows:,row: b,word: b"b-b1")!=0 or cli_hatch_add(edit rows:,row: b,word: b"b-b1")!=2: return false
+	if cli_hatch_add(edit rows:,row: cli_hatch_begin(word: 0,all: false),word: b"a")!=0: return false
+	if cli_hatch_add(edit rows:,row: cli_hatch_begin(word: 4294967294,all: true),word: b"z")!=0: return false
+	if cli_hatch_add(edit rows:,row: cli_hatch_begin(word: 2,all: true),word: b"c")!=0: return false
+	if cli_hatch_add(edit rows:,row: b,word: b"b-b1")!=2: return false
+	b.word=4294967295
+	if cli_hatch_add(edit rows:,row: b,word: b"d")!=1: return false
+	b.word=3
+	b.platforms=128
+	if cli_hatch_add(edit rows:,row: b,word: b"d")!=1: return false
+	if cli_hatch_find(rows:,word: 1)!=1 or cli_hatch_find(rows:,word: 3)!=4294967295: return false
+	return rows.len==4 and rows.at(3).word==4294967294 and rows.at(0).word==0 and rows.at(1).platforms==127 and rows.at(2).word==2

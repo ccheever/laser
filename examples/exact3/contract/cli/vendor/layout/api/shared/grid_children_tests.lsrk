@@ -1,0 +1,132 @@
+pub fn test_la_grid_child_reuse() -> bool:
+	facets fuel
+	var rows: Arena[LaGridChildren]=arena_new(0)
+	var a: FixedArray[u64, 1024]=fixed_new()
+	var events: FixedArray[u64, 72]=fixed_new()
+	var list=la_child_list_default()
+	let key=la_grid_child_lend(edit rows:, job: 11, arena: 0x100000005, slot: 0, a: a.as_slice(), edit list:)
+	if key.slot!=0 or key.job!=11 or key.arena!=0x100000005 or key.generation!=1: return false
+	let other=la_grid_child_lend(edit rows:, job: 11, arena: key.arena, slot: 1, a: a.as_slice(), edit list:)
+	if other.slot!=1 or other.generation!=1: return false
+	for i in 0..<35:
+		let item=LaPlacedChild(offset: LaLayoutPoint(x: -1, y: as_i32(i)), fragment: i)
+		let r=la_grid_child_push(edit rows:, key:, edit a: a.as_mut_slice(), item:, edit events: events.as_mut_slice())
+		if r.status!=0 or r.events!=1 or events[0]!=0x100000000+as_u64(i): return false
+	let before=rows.at(0).list
+	if before.count!=35: return false
+	if la_grid_child_prefix(edit rows:, src: key, dst: other, edit a: a.as_mut_slice(), count: 36, edit events: events.as_mut_slice()).status!=4: return false
+	if la_grid_child_prefix(edit rows:, src: key, dst: other, edit a: a.as_mut_slice(), count: 33, edit events: events.as_mut_slice().take_mut(0)).status!=1: return false
+	let copied=la_grid_child_prefix(edit rows:, src: key, dst: other, edit a: a.as_mut_slice(), count: 33, edit events: events.as_mut_slice())
+	if copied.status!=0 or copied.events!=1 or events[0]!=0x100000020: return false
+	let saved=rows.at(1).list
+	if saved.count!=33 or not la_child_list_chunk_ptr_eq(a: a.as_slice(), left: before, right: saved, chunk: 0): return false
+	if la_grid_child_prefix(edit rows:, src: key, dst: other, edit a: a.as_mut_slice(), count: 32, edit events: events.as_mut_slice()).status!=3: return false
+	let item=LaPlacedChild(offset: LaLayoutPoint(x: 35, y: -7), fragment: 99)
+	if la_grid_child_replace(rows:, key: other, edit a: a.as_mut_slice(), index: 33, item:, edit events: events.as_mut_slice()).status!=4: return false
+	let changed=la_grid_child_replace(rows:, key: other, edit a: a.as_mut_slice(), index: 0, item:, edit events: events.as_mut_slice())
+	if changed.status!=0 or changed.events!=34 or la_child_list_chunk_ptr_eq(a: a.as_slice(), left: before, right: saved, chunk: 0): return false
+	if la_child_list_get(a: a.as_slice(), list: before, index: 0).value.fragment!=0: return false
+	if not la_child_equal(x: item, y: la_child_list_get(a: a.as_slice(), list: saved, index: 0).value): return false
+	if not la_grid_child_take(edit rows:, key:, edit list:) or list.directory!=before.directory or list.count!=35: return false
+	if la_grid_child_take(edit rows:, key: other, edit list:): return false
+	if la_grid_child_lend(edit rows:, job: 11, arena: 5, slot: 0, a: a.as_slice(), edit list:).generation!=0: return false
+	let next=la_grid_child_lend(edit rows:, job: 11, arena: key.arena, slot: 0, a: a.as_slice(), edit list:)
+	if next.generation!=2 or list.directory!=0 or list.count!=0: return false
+	if la_grid_child_push(edit rows:, key:, edit a: a.as_mut_slice(), item:, edit events: events.as_mut_slice()).status!=3: return false
+	if la_grid_child_take(edit rows:, key:, edit list:): return false
+	if not la_grid_child_take(edit rows:, key: next, edit list:): return false
+	return list.directory==before.directory and list.count==35
+
+pub fn test_la_grid_child_guards() -> bool:
+	facets fuel
+	var rows: Arena[LaGridChildren]=arena_new(0)
+	var a: FixedArray[u64, 64]=fixed_new()
+	var events: FixedArray[u64, 4]=fixed_new()
+	var list=la_child_list_with_hint(edit a: a.as_mut_slice(), expected: 2)
+	let dir=list.directory
+	if la_grid_child_lend(edit rows:, job: 1, arena: 2, slot: 1, a: a.as_slice(), edit list:).generation!=0: return false
+	if la_grid_child_lend(edit rows:, job: 1, arena: 2, slot: 0, a: a.as_slice().take(3), edit list:).generation!=0: return false
+	if la_grid_child_lend(edit rows:, job: 1, arena: 2, slot: 0, a: a.as_slice().take(1), edit list:).generation!=0: return false
+	let key=la_grid_child_lend(edit rows:, job: 1, arena: 2, slot: 0, a: a.as_slice().take(as_u32(a[0])), edit list:)
+	if key.generation==0 or rows.at(0).list.directory!=dir: return false
+	if la_grid_child_lend(edit rows:, job: 1, arena: 2, slot: 0, a: a.as_slice(), edit list:).generation!=0: return false
+	let item=LaPlacedChild(offset: LaLayoutPoint(x: -1, y: 1), fragment: 9)
+	for i in 0..<4:
+		var old=key
+		if i==0: old.slot=1
+		if i==1: old.job=4
+		if i==2: old.arena=5
+		if i==3: old.generation=3
+		if la_grid_child_current(rows:, key: old): return false
+		if la_grid_child_replace(rows:, key: old, edit a: a.as_mut_slice(), index: 0, item:, edit events: events.as_mut_slice()).status!=3: return false
+	if la_grid_child_ready(rows:, key:, a: a.as_slice().take(1)) or la_grid_child_ready(rows:, key:, a: a.as_slice().take(3)): return false
+	if la_grid_child_push(edit rows:, key:, edit a: a.as_mut_slice(), item:, edit events: events.as_mut_slice()).status!=0: return false
+	if rows.at(0).list.directory!=dir: return false
+	a[dir]=2
+	if la_grid_child_ready(rows:, key:, a: a.as_slice()): return false
+	a[dir]=1
+	a[dir+1]=3
+	if la_grid_child_ready(rows:, key:, a: a.as_slice()): return false
+	a[dir+1]=2
+	if not la_grid_child_take(edit rows:, key:, edit list:): return false
+	if la_grid_child_take(edit rows:, key:, edit list:) or la_grid_child_current(rows:, key:): return false
+	var old=rows.at(0)
+	var last=old.key
+	last.generation=0xffffffffffffffff
+	old.key=last
+	rows[0]=old
+	if la_grid_child_lend(edit rows:, job: 1, arena: 2, slot: 0, a: a.as_slice(), edit list:).generation!=0: return false
+	return list.directory==dir and list.count==1
+
+pub fn test_la_grid_child_cross_job() -> bool:
+	facets fuel
+	var rows: Arena[LaGridChildren]=arena_new(0)
+	var a: FixedArray[u64, 128]=fixed_new()
+	var events: FixedArray[u64, 4]=fixed_new()
+	var list=la_child_list_default()
+	let key=la_grid_child_lend(edit rows:, job: 1, arena: 2, slot: 0, a: a.as_slice(), edit list:)
+	let same=la_grid_child_lend(edit rows:, job: 1, arena: 2, slot: 1, a: a.as_slice(), edit list:)
+	let foreign=la_grid_child_lend(edit rows:, job: 4, arena: 2, slot: 2, a: a.as_slice(), edit list:)
+	let outsider=la_grid_child_lend(edit rows:, job: 1, arena: 5, slot: 3, a: a.as_slice(), edit list:)
+	if la_grid_child_prefix(edit rows:, src: key, dst: key, edit a: a.as_mut_slice(), count: 0, edit events: events.as_mut_slice()).status!=3: return false
+	if la_grid_child_prefix(edit rows:, src: key, dst: foreign, edit a: a.as_mut_slice(), count: 0, edit events: events.as_mut_slice()).status!=3: return false
+	if la_grid_child_prefix(edit rows:, src: key, dst: outsider, edit a: a.as_mut_slice(), count: 0, edit events: events.as_mut_slice()).status!=3: return false
+	let item=LaPlacedChild(offset: LaLayoutPoint(x: -1, y: 1), fragment: 9)
+	if la_grid_child_push(edit rows:, key:, edit a: a.as_mut_slice(), item:, edit events: events.as_mut_slice()).status!=0: return false
+	let dir=rows.at(0).list.directory
+	let end=a[0]
+	a[0]=as_u64(dir)+1
+	if la_grid_child_ready(rows:, key:, a: a.as_slice()): return false
+	a[0]=end
+	let copy=la_grid_child_prefix(edit rows:, src: key, dst: same, edit a: a.as_mut_slice(), count: 1, edit events: events.as_mut_slice())
+	if copy.status!=0 or copy.events!=1 or events[0]!=0x100000009: return false
+	if not la_grid_child_take(edit rows:, key:, edit list:): return false
+	let new_end=a[0]
+	a[0]=as_u64(dir)+1
+	if la_grid_child_lend(edit rows:, job: 1, arena: 2, slot: 0, a: a.as_slice(), edit list:).generation!=0: return false
+	a[0]=new_end
+	a[dir]=2
+	if la_grid_child_lend(edit rows:, job: 1, arena: 2, slot: 0, a: a.as_slice(), edit list:).generation!=0: return false
+	a[dir]=1
+	if la_grid_child_lend(edit rows:, job: 1, arena: 2, slot: 0, a: a.as_slice(), edit list:).generation!=2: return false
+	return rows.at(0).list.directory==dir
+
+pub fn test_la_grid_child_end() -> bool:
+	facets fuel
+	var rows: Arena[LaGridChildren]=arena_new(0)
+	var a: FixedArray[u64, 128]=fixed_new()
+	var events: FixedArray[u64, 4]=fixed_new()
+	var list=la_child_list_default()
+	let key=la_grid_child_lend(edit rows:, job: 1, arena: 2, slot: 0, a: a.as_slice(), edit list:)
+	let item=LaPlacedChild(offset: LaLayoutPoint(x: -1, y: 1), fragment: 9)
+	if la_grid_child_push(edit rows:, key:, edit a: a.as_mut_slice(), item:, edit events: events.as_mut_slice()).status!=0: return false
+	if not la_grid_child_ready(rows:, key:, a: a.as_slice().take(as_u32(a[0]))): return false
+	if la_grid_child_replace(rows:, key:, edit a: a.as_mut_slice(), index: 1, item:, edit events: events.as_mut_slice()).status!=4: return false
+	let other=la_grid_child_lend(edit rows:, job: 1, arena: 2, slot: 1, a: a.as_slice(), edit list:)
+	if not la_grid_child_take(edit rows:, key: other, edit list:): return false
+	if la_grid_child_prefix(edit rows:, src: key, dst: other, edit a: a.as_mut_slice(), count: 1, edit events: events.as_mut_slice()).status!=3: return false
+	list=la_child_list_with_hint(edit a: a.as_mut_slice(), expected: 4)
+	let dir=list.directory
+	let hinted=la_grid_child_lend(edit rows:, job: 1, arena: 2, slot: 1, a: a.as_slice(), edit list:)
+	if la_grid_child_prefix(edit rows:, src: key, dst: hinted, edit a: a.as_mut_slice(), count: 1, edit events: events.as_mut_slice()).status!=3: return false
+	return rows.at(1).list.directory==dir and rows.at(1).list.count==0

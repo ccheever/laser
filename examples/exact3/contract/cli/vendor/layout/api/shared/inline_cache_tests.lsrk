@@ -1,0 +1,70 @@
+fn la_inline_probe_make(edit table: Slice[u64]) -> u64:
+	if table.len<4: return 0x400000000
+	table[0]=table[0]+1
+	return table[1]
+
+fn la_inline_probe_visit(action: u32, handle: u32, request: Slice[u8], edit table: Slice[u64], edit events: Slice[u32]) -> u64:
+	if action==0: return la_inline_probe_make(edit table:)
+	if action!=1: return 0xffffffff
+	table[2]=table[2]+1
+	events[0]=handle
+	events[1]=as_u32(request[0])
+	return table[2]+60
+
+fn la_inline_probe_close(handle: u32, arena: u32, edit table: Slice[u64], edit retire: Slice[u32]) -> u32:
+	retire[0]=handle
+	retire[1]=arena
+	table[3]=table[3]+1
+	return as_u32(table[2])
+
+fn la_inline_probe(edit service: LaInlineService, owner: LaInlineOwner, kind: u64, initialize: bool, edit table: Slice[u64], edit events: Slice[u32], edit result: u32) -> u32:
+	facets fuel
+	return la_inline_with(edit service:, owner:, kind:, initialize:, request: b"B", edit table:, edit events:, edit result:, visit: la_inline_probe_visit)
+
+pub fn test_la_inline_lifetime() -> bool:
+	facets fuel
+	let owner=LaInlineOwner(session: 0x100000005, generation: 0x200000009, arena: 12, slot: 7)
+	var service=la_inline_new(owner)
+	var table: FixedArray[u64, 4]=fixed_new()
+	var events: FixedArray[u32, 2]=fixed_new()
+	var result: u32=50
+	var count: u32=99
+	if service.slot.present or service.slot.table.kind!=0 or service.slot.table.handle!=0: return false
+	if la_inline_close(edit service:, owner:, kind: 0, edit table: table.as_mut_slice(), edit retire: events.as_mut_slice(), edit count:, close: la_inline_probe_close): return false
+	if la_inline_probe(edit service:, owner:, kind: 0, initialize: false, edit table: table.as_mut_slice(), edit events: events.as_mut_slice(), edit result:)!=0: return false
+	if count!=99 or result!=50 or table[0]!=0 or table[2]!=0: return false
+	if la_inline_probe(edit service:, owner:, kind: 0, initialize: true, edit table: table.as_mut_slice().take_mut(3), edit events: events.as_mut_slice(), edit result:)!=4: return false
+	if service.slot.present or result!=4 or table[0]!=0 or table[2]!=0: return false
+	for i in 0..<2:
+		let kind=as_u64(i)<<32
+		table[1]=as_u64(i)*17
+		for j in 0..<3:
+			if la_inline_probe(edit service:, owner:, kind:, initialize: j!=2, edit table: table.as_mut_slice(), edit events: events.as_mut_slice(), edit result:)!=1: return false
+			if not service.slot.present or service.slot.table.kind!=kind or service.slot.table.handle!=i*17: return false
+			if result!=61+i*3+j or events[0]!=i*17 or events[1]!=66 or table[0]!=as_u64(i)+1: return false
+		if la_inline_probe(edit service:, owner:, kind: kind+1, initialize: false, edit table: table.as_mut_slice(), edit events: events.as_mut_slice(), edit result:)!=0: return false
+		if la_inline_probe(edit service:, owner:, kind: kind+1, initialize: true, edit table: table.as_mut_slice(), edit events: events.as_mut_slice(), edit result:)!=2: return false
+		if result!=63+i*3 or table[0]!=as_u64(i)+1: return false
+		if la_inline_close(edit service:, owner:, kind: kind+1, edit table: table.as_mut_slice(), edit retire: events.as_mut_slice(), edit count:, close: la_inline_probe_close): return false
+		if not la_inline_close(edit service:, owner:, kind:, edit table: table.as_mut_slice(), edit retire: events.as_mut_slice(), edit count:, close: la_inline_probe_close): return false
+		if service.slot.present or count!=3+i*3 or events[0]!=i*17 or events[1]!=12 or table[3]!=as_u64(i)+1: return false
+		if la_inline_close(edit service:, owner:, kind:, edit table: table.as_mut_slice(), edit retire: events.as_mut_slice(), edit count:, close: la_inline_probe_close): return false
+	return table[0]==2 and table[2]==6 and table[3]==2
+
+pub fn test_la_inline_wrong_owner() -> bool:
+	facets fuel
+	let owner=LaInlineOwner(session: 0x100000005, generation: 0x200000009, arena: 12, slot: 7)
+	var service=la_inline_new(owner)
+	var table: FixedArray[u64, 4]=fixed_new()
+	var events: FixedArray[u32, 2]=fixed_new()
+	var result: u32=0
+	if la_inline_probe(edit service:, owner:, kind: 21, initialize: true, edit table: table.as_mut_slice(), edit events: events.as_mut_slice(), edit result:)!=1: return false
+	for i in 0..<4:
+		var other=owner
+		if i==0: other.session=5
+		if i==1: other.generation=9
+		if i==2: other.arena=13
+		if i==3: other.slot=8
+		if la_inline_probe(edit service:, owner: other, kind: 21, initialize: true, edit table: table.as_mut_slice(), edit events: events.as_mut_slice(), edit result:)!=3: return false
+		if la_inline_close(edit service:, owner: other, kind: 21, edit table: table.as_mut_slice(), edit retire: events.as_mut_slice(), edit count: result, close: la_inline_probe_close): return false
+	return result==61 and service.slot.present and table[0]==1 and table[2]==1 and table[3]==0

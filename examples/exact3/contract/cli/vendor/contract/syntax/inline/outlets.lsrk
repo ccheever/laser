@@ -1,0 +1,237 @@
+// Expression and view constructors use the frozen tags and field order.
+// Every synthetic node receives the span specified by the route owner.
+fn cs_in_id(edit a: Slice[u64], name: Slice[u8], sp: u32) -> u32:
+  return cs_norm_row2(edit a:, k: 58, t: 7, f0: cs_norm_text(edit a:, s: name), f1: sp)
+
+fn cs_in_member(edit a: Slice[u64], base: u32, key: Slice[u8], sp: u32) -> u32:
+  return cs_norm_row3(edit a:, k: 58, t: 8, f0: base, f1: cs_norm_text(edit a:, s: key), f2: sp)
+
+fn cs_in_call(edit a: Slice[u64], name: Slice[u8], args, sp: u32) -> u32:
+  return cs_norm_row3(edit a:, k: 58, t: 10, f0: cs_norm_text(edit a:, s: name), f1: args, f2: sp)
+
+fn cs_in_binary(edit a: Slice[u64], op, l, r, sp: u32) -> u32:
+  return cs_norm_row4(edit a:, k: 58, t: 13, f0: op, f1: l, f2: r, f3: sp)
+
+fn cs_in_string(edit a: Slice[u64], value: Slice[u8], sp: u32) -> u32:
+  return cs_norm_row2(edit a:, k: 58, t: 1, f0: cs_norm_text(edit a:, s: value), f1: sp)
+
+fn cs_in_attr(edit a: Slice[u64], key: Slice[u8], value, sp: u32) -> u32:
+  return cs_norm_row4(edit a:, k: 55, t: 0, f0: cs_norm_text(edit a:, s: key), f1: value, f2: sp, f3: 0)
+
+fn cs_in_when(edit a: Slice[u64], cond, yes, no, sp: u32) -> u32:
+  return cs_norm_row5(edit a:, k: 54, t: 3, f0: 0, f1: cond, f2: yes, f3: no, f4: sp)
+
+fn cs_in_use(edit a: Slice[u64], name, args, children, sp: u32) -> u32:
+  return cs_norm_row4(edit a:, k: 54, t: 1, f0: name, f1: args, f2: children, f3: sp)
+
+fn cs_in_column(edit a: Slice[u64], attrs, children, sp: u32) -> u32:
+  return cs_norm_row6(edit a:, k: 54, t: 0, f0: cs_norm_text(edit a:, s: b"column"), f1: cs_norm_ls0(edit a:), f2: attrs, f3: children, f4: sp, f5: 0)
+
+fn cs_in_template(edit a: Slice[u64], prefix, expr, sp: u32) -> u32:
+  let parts=cs_norm_ls0(edit a:)
+  if prefix!=0: cs_norm_push(edit a:, x: parts, value: cs_norm_row1(edit a:, k: 59, t: 0, f0: prefix))
+  cs_norm_push(edit a:, x: parts, value: cs_norm_row1(edit a:, k: 59, t: 1, f0: expr))
+  return cs_norm_row2(edit a:, k: 58, t: 2, f0: parts, f1: sp)
+
+fn cs_in_not_hold(edit a: Slice[u64], sp: u32) -> u32:
+  return cs_norm_row3(edit a:, k: 58, t: 12, f0: 1, f1: cs_in_id(edit a:, name: CS_ROUTE_HOLD_SLOT, sp:), f2: sp)
+
+fn cs_in_if_free(edit a: Slice[u64], cond: u32, settled: bool, sp: u32) -> u32:
+  if not settled: return cond
+  return cs_in_binary(edit a:, op: 11, l: cond, r: cs_in_not_hold(edit a:, sp:), sp:)
+
+fn cs_in_tabbed(a: Slice[u64], rows: u32) -> bool:
+  for i in 0..<cs_norm_len(a:, x: rows):
+    if cs_norm_get(a:, x: cs_norm_get(a:, x: rows, i:), i: 3)!=0: return true
+  return false
+
+fn cs_in_stack(edit a: Slice[u64], slot, sp: u32) -> u32:
+  return cs_in_call(edit a:, name: b"stack", args: cs_norm_ls1(edit a:, f0: cs_norm_row2(edit a:, k: 58, t: 7, f0: slot, f1: sp)), sp:)
+
+fn cs_in_path(a: Slice[u64], pattern, key: u32) -> bool:
+  let n=cs_norm_len(a:, x: pattern)
+  var start: u32=0
+  for i in 0..<n+1:
+    if i!=n and cs_norm_get(a:, x: pattern, i:)!=47: continue
+    if i>start and cs_norm_get(a:, x: pattern, i: start)==58 and i-start-1==cs_norm_len(a:, x: key):
+      var same=true
+      for j in 0..<cs_norm_len(a:, x: key):
+        if cs_norm_get(a:, x: pattern, i: start+1+j)!=cs_norm_get(a:, x: key, i: j): same=false
+      if same: return true
+    start=i+1
+  return false
+
+fn cs_in_decode(edit a: Slice[u64], raw, param, ty, sp: u32) -> u32:
+  if cs_norm_tag(a:, x: ty)!=2: return raw
+  let name=cs_in_first(a:, x: ty)
+  let k=cs_norm_tag(a:, x: cs_in_second(a:, x: param))
+  var fallback: u32=0
+  if cs_norm_kind(a:, x: param)==102: fallback=cs_norm_get(a:, x: param, i: 2)
+  if (k==1 or k==2) and cs_norm_word(a:, x: name, s: b"number"):
+    let zero=cs_norm_row2(edit a:, k: 58, t: 0, f0: 0, f1: sp)
+    if fallback!=0:
+      var buf: Arena[u8]=arena_new(0)
+      for i in 0..<cs_norm_len(a:, x: fallback):
+        if not buf.push(as_u8(cs_norm_get(a:, x: fallback, i:))):
+          a[0]=0
+          return 0
+      let parsed=base_read_decimal(s: buf.as_slice(), single: false)
+      if parsed.status==0 and zero!=0: a[cs_norm_data(a:, x: zero)]=parsed.bits
+    let parsed=cs_in_call(edit a:, name: b"parseNumber", args: cs_norm_ls1(edit a:, f0: raw), sp:)
+    return cs_norm_row5(edit a:, k: 58, t: 15, f0: parsed, f1: cs_norm_text(edit a:, s: b"@n"), f2: cs_in_id(edit a:, name: b"@n", sp:), f3: zero, f4: sp)
+  if k==3 and cs_norm_word(a:, x: name, s: b"bool"):
+    if cs_norm_word(a:, x: fallback, s: b"true"): return cs_in_binary(edit a:, op: 6, l: raw, r: cs_in_string(edit a:, value: b"false", sp:), sp:)
+    return cs_in_binary(edit a:, op: 5, l: raw, r: cs_in_string(edit a:, value: b"true", sp:), sp:)
+  if cs_norm_word(a:, x: name, s: b"string") and cs_norm_len(a:, x: fallback)!=0:
+    let empty=cs_in_call(edit a:, name: b"isEmpty", args: cs_norm_ls1(edit a:, f0: raw), sp:)
+    return cs_norm_row4(edit a:, k: 58, t: 14, f0: empty, f1: cs_norm_row2(edit a:, k: 58, t: 1, f0: fallback, f1: sp), f2: raw, f3: sp)
+  return raw
+
+fn cs_in_route_args(edit a: Slice[u64], file, row, name: u32) -> u32:
+  let args=cs_norm_ls0(edit a:)
+  let sp=cs_norm_last(a:, x: row)
+  let props=cs_in_second(a:, x: cs_norm_find(a:, xs: cs_norm_get(a:, x: file, i: 26), name:, reverse: false))
+  let entry=cs_in_id(edit a:, name: CS_ROUTE_ENTRY_VAR, sp:)
+  for i in 0..<cs_norm_len(a:, x: props):
+    let prop=cs_norm_get(a:, x: props, i:)
+    let key=cs_in_first(a:, x: prop)
+    let ty=cs_in_second(a:, x: prop)
+    let query=cs_norm_find(a:, xs: cs_norm_get(a:, x: row, i: 9), name: key, reverse: false)
+    var value: u32=0
+    if cs_in_path(a:, pattern: cs_in_second(a:, x: row), key:):
+      value=cs_norm_row3(edit a:, k: 58, t: 8, f0: cs_in_member(edit a:, base: entry, key: b"params", sp:), f1: key, f2: sp)
+      let path=cs_norm_find(a:, xs: cs_norm_get(a:, x: row, i: 8), name: key, reverse: false)
+      if path!=0: value=cs_in_decode(edit a:, raw: value, param: path, ty:, sp:)
+    else if query!=0:
+      let raw=cs_in_call(edit a:, name: b"searchParam", args: cs_norm_ls2(edit a:, f0: entry, f1: cs_norm_row2(edit a:, k: 58, t: 1, f0: key, f1: sp)), sp:)
+      value=cs_in_decode(edit a:, raw:, param: query, ty:, sp:)
+    else if cs_norm_word(a:, x: key, s: b"url"): value=cs_in_member(edit a:, base: entry, key: b"url", sp:)
+    else if cs_norm_word(a:, x: key, s: b"entry"): value=entry
+    else if cs_norm_word(a:, x: key, s: b"visitId"): value=cs_in_template(edit a:, prefix: 0, expr: cs_in_member(edit a:, base: entry, key: b"id", sp:), sp:)
+    if value!=0: cs_norm_push(edit a:, x: args, value: cs_norm_row4(edit a:, k: 55, t: 0, f0: key, f1: value, f2: sp, f3: 0))
+  return args
+
+fn cs_in_arms(edit a: Slice[u64], file, rows: u32, settled: bool) -> u32:
+  let arms=cs_norm_ls0(edit a:)
+  for i in 0..<cs_norm_len(a:, x: rows):
+    let row=cs_norm_get(a:, x: rows, i:)
+    let name=cs_norm_get(a:, x: row, i: 7)
+    if name==0: continue
+    let sp=cs_norm_last(a:, x: row)
+    let args=cs_in_route_args(edit a:, file:, row:, name:)
+    let member=cs_in_member(edit a:, base: cs_in_id(edit a:, name: CS_ROUTE_ENTRY_VAR, sp:), key: b"name", sp:)
+    let eq=cs_in_binary(edit a:, op: 5, l: member, r: cs_norm_row2(edit a:, k: 58, t: 1, f0: cs_in_first(a:, x: row), f1: sp), sp:)
+    let yes=cs_norm_ls1(edit a:, f0: cs_in_use(edit a:, name:, args:, children: cs_norm_ls0(edit a:), sp:))
+    cs_norm_push(edit a:, x: arms, value: cs_in_when(edit a:, cond: cs_in_if_free(edit a:, cond: eq, settled:, sp:), yes:, no: cs_norm_ls0(edit a:), sp:))
+  return arms
+
+fn cs_in_top_eq(edit a: Slice[u64], slot, name, sp: u32) -> u32:
+  let top=cs_in_call(edit a:, name: b"top", args: cs_norm_ls1(edit a:, f0: cs_norm_row2(edit a:, k: 58, t: 7, f0: slot, f1: sp)), sp:)
+  return cs_in_binary(edit a:, op: 5, l: cs_in_member(edit a:, base: top, key: b"name", sp:), r: cs_norm_row2(edit a:, k: 58, t: 1, f0: name, f1: sp), sp:)
+
+fn cs_in_named_component(a: Slice[u64], fields: u32, key: Slice[u8]) -> u32:
+  for i in 0..<cs_norm_len(a:, x: fields):
+    let field=cs_norm_get(a:, x: fields, i:)
+    let v=cs_in_second(a:, x: field)
+    if cs_norm_word(a:, x: cs_in_first(a:, x: field), s: key) and cs_norm_tag(a:, x: v)==7: return cs_in_first(a:, x: v)
+  return 0
+
+fn cs_in_frame(edit a: Slice[u64], component: u32, placeholder: bool, sp: u32) -> u32:
+  let attrs=cs_norm_ls0(edit a:)
+  if placeholder: cs_norm_push(edit a:, x: attrs, value: cs_in_attr(edit a:, key: b"navigationSplit", value: cs_in_string(edit a:, value: b"placeholder", sp:), sp:))
+  cs_norm_push(edit a:, x: attrs, value: cs_in_attr(edit a:, key: b"position", value: cs_in_string(edit a:, value: b"absolute", sp:), sp:))
+  cs_norm_push(edit a:, x: attrs, value: cs_in_attr(edit a:, key: b"inset", value: cs_norm_row2(edit a:, k: 58, t: 0, f0: 0, f1: sp), sp:))
+  if placeholder: cs_norm_push(edit a:, x: attrs, value: cs_in_attr(edit a:, key: b"display", value: cs_in_string(edit a:, value: b"none", sp:), sp:))
+  let kids=cs_norm_ls0(edit a:)
+  if component!=0: cs_norm_push(edit a:, x: kids, value: cs_in_use(edit a:, name: component, args: cs_norm_ls0(edit a:), children: cs_norm_ls0(edit a:), sp:))
+  return cs_norm_ls1(edit a:, f0: cs_in_column(edit a:, attrs:, children: kids, sp:))
+
+fn cs_in_pending(edit a: Slice[u64], routes, sp: u32) -> u32:
+  let rows=cs_norm_get(a:, x: routes, i: 2)
+  let default_name=cs_in_named_component(a:, fields: cs_in_second(a:, x: routes), key: b"pending")
+  var fallback=cs_in_frame(edit a:, component: default_name, placeholder: false, sp:)
+  let n=cs_norm_len(a:, x: rows)
+  for i in 0..<n:
+    let row=cs_norm_get(a:, x: rows, i: n-1-i)
+    let name=cs_in_named_component(a:, fields: cs_norm_get(a:, x: row, i: 11), key: b"pending")
+    if name==0: continue
+    let cond=cs_in_top_eq(edit a:, slot: cs_in_first(a:, x: routes), name: cs_in_first(a:, x: row), sp:)
+    fallback=cs_norm_ls1(edit a:, f0: cs_in_when(edit a:, cond:, yes: cs_in_frame(edit a:, component: name, placeholder: false, sp:), no: fallback, sp:))
+  return cs_in_when(edit a:, cond: cs_in_id(edit a:, name: CS_ROUTE_HOLD_SLOT, sp:), yes: fallback, no: cs_norm_ls0(edit a:), sp:)
+
+fn cs_in_outlet(edit a: Slice[u64], file, routes, sp: u32) -> u32:
+  let rows=cs_norm_get(a:, x: routes, i: 2)
+  let slot=cs_in_first(a:, x: routes)
+  let tabs=cs_in_tabbed(a:, rows:)
+  let settled=cs_has_settled_route_guards(edit a:, file:)
+  let arms=cs_in_arms(edit a:, file:, rows:, settled:)
+  let key=cs_in_member(edit a:, base: cs_in_id(edit a:, name: CS_ROUTE_ENTRY_VAR, sp:), key: b"id", sp:)
+  let tab=cs_in_id(edit a:, name: CS_ROUTE_TAB_VAR, sp:)
+  let nav=cs_norm_row2(edit a:, k: 58, t: 7, f0: slot, f1: sp)
+  let tab_name=cs_in_member(edit a:, base: tab, key: b"name", sp:)
+  var list: u32=0
+  if tabs: list=cs_in_member(edit a:, base: tab, key: b"stack", sp:)
+  else: list=cs_in_stack(edit a:, slot:, sp:)
+  var body=cs_norm_ls1(edit a:, f0: cs_in_row7(edit a:, k: 54, t: 4, f0: 0, f1: cs_norm_text(edit a:, s: CS_ROUTE_ENTRY_VAR), f2: 0, f3: list, f4: key, f5: arms, f6: sp))
+  for i in 0..<cs_norm_len(a:, x: rows):
+    let row=cs_norm_get(a:, x: rows, i:)
+    if cs_norm_get(a:, x: row, i: 5)==0: continue
+    let empty=cs_in_named_component(a:, fields: cs_norm_get(a:, x: row, i: 11), key: b"empty")
+    if empty==0: continue
+    var cond=cs_in_top_eq(edit a:, slot:, name: cs_in_first(a:, x: row), sp:)
+    if tabs:
+      let same=cs_in_binary(edit a:, op: 5, l: tab_name, r: cs_in_member(edit a:, base: nav, key: b"tab", sp:), sp:)
+      cond=cs_in_binary(edit a:, op: 11, l: same, r: cond, sp:)
+    cs_norm_push(edit a:, x: body, value: cs_in_when(edit a:, cond: cs_in_if_free(edit a:, cond:, settled:, sp:), yes: cs_in_frame(edit a:, component: empty, placeholder: true, sp:), no: cs_norm_ls0(edit a:), sp:))
+  if tabs:
+    let attrs=cs_norm_ls0(edit a:)
+    cs_norm_push(edit a:, x: attrs, value: cs_in_attr(edit a:, key: b"role", value: cs_in_string(edit a:, value: b"tabpanel", sp:), sp:))
+    cs_norm_push(edit a:, x: attrs, value: cs_in_attr(edit a:, key: b"id", value: cs_in_template(edit a:, prefix: cs_norm_text(edit a:, s: b"panel-"), expr: tab_name, sp:), sp:))
+    cs_norm_push(edit a:, x: attrs, value: cs_in_attr(edit a:, key: b"position", value: cs_in_string(edit a:, value: b"absolute", sp:), sp:))
+    cs_norm_push(edit a:, x: attrs, value: cs_in_attr(edit a:, key: b"inset", value: cs_norm_row2(edit a:, k: 58, t: 0, f0: 0, f1: sp), sp:))
+    let panel=cs_norm_ls1(edit a:, f0: cs_in_column(edit a:, attrs:, children: body, sp:))
+    body=cs_norm_ls1(edit a:, f0: cs_in_row7(edit a:, k: 54, t: 4, f0: 0, f1: cs_norm_text(edit a:, s: CS_ROUTE_TAB_VAR), f2: 0, f3: cs_in_member(edit a:, base: nav, key: b"tabs", sp:), f4: tab_name, f5: panel, f6: sp))
+  if settled: cs_norm_push(edit a:, x: body, value: cs_in_pending(edit a:, routes:, sp:))
+  let shell=cs_in_second(a:, x: cs_norm_named(a:, xs: cs_in_second(a:, x: routes), name: b"shell"))
+  if cs_norm_tag(a:, x: shell)==7: return cs_norm_ls1(edit a:, f0: cs_in_use(edit a:, name: cs_in_first(a:, x: shell), args: cs_norm_ls0(edit a:), children: body, sp:))
+  return body
+
+// Redirect a child list on a copied parent and enqueue its old contents.
+// A replacement is final and is never traversed as a new source outlet.
+fn cs_in_rewrite_slot(edit a: Slice[u64], todo, parent, slot: u32) -> unit:
+  let old=cs_norm_get(a:, x: parent, i: slot)
+  let dst=cs_norm_ls0(edit a:)
+  cs_norm_set(edit a:, x: parent, i: slot, v: dst)
+  cs_norm_push(edit a:, x: todo, value: old)
+  cs_norm_push(edit a:, x: todo, value: dst)
+  return
+
+fn cs_expand_outlets(edit a: Slice[u64], file, view: u32) -> u32:
+  facets fuel
+  let routes=cs_in_second(a:, x: file)
+  if routes==0: return 0
+  let result=cs_norm_ls0(edit a:)
+  let todo=cs_norm_ls2(edit a:, f0: view, f1: result)
+  var any=false
+  while cs_norm_len(a:, x: todo)>0 and a[0]!=0:
+    let dst=cs_norm_pop(edit a:, x: todo)
+    let nodes=cs_norm_pop(edit a:, x: todo)
+    for i in 0..<cs_norm_len(a:, x: nodes):
+      let src=cs_norm_get(a:, x: nodes, i:)
+      let t=cs_norm_tag(a:, x: src)
+      if t==0 and cs_norm_word(a:, x: cs_in_first(a:, x: src), s: b"outlet"):
+        cs_norm_extend(edit a:, x: dst, y: cs_in_outlet(edit a:, file:, routes:, sp: cs_norm_get(a:, x: src, i: 4)))
+        any=true
+        continue
+      let x=cs_norm_copy_node(edit a:, node: src)
+      cs_norm_push(edit a:, x: dst, value: x)
+      if t==0 or t==3 or t==5 or t==11: cs_in_rewrite_slot(edit a:, todo:, parent: x, slot: 3)
+      if t==1 or t==3 or t==9: cs_in_rewrite_slot(edit a:, todo:, parent: x, slot: 2)
+      if t==4: cs_in_rewrite_slot(edit a:, todo:, parent: x, slot: 5)
+      if t==5: cs_in_rewrite_slot(edit a:, todo:, parent: cs_norm_get(a:, x:, i: 2), slot: 1)
+      if t==10: cs_in_rewrite_slot(edit a:, todo:, parent: x, slot: 1)
+      if t==6:
+        let arms=cs_norm_get(a:, x:, i: 3)
+        for j in 0..<cs_norm_len(a:, x: arms): cs_in_rewrite_slot(edit a:, todo:, parent: cs_norm_get(a:, x: arms, i: j), slot: 1)
+  if any: return result
+  return 0

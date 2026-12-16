@@ -5,12 +5,22 @@ fn cl_assets_reason(edit dst: Slice[u8], before: Slice[u8], value: u32, after: S
   n=cl_decimal(edit dst:,pos: n,value:)
   return cl_put(edit dst:,pos: n,part: after)
 
-// Return 0 for ClWav, byte length for a diagnostic and CL_NONE for capacity.
+// K selects the next loan in state[0], retaining fmt in words 1..5.
+// A non-final loan must hold at least the largest header (48 bytes).
+// CL_NONE-2 asks for more bytes. CL_NONE means insufficient storage.
 @export_abi
-pub fn cl_sounds_parse(s: Slice[u8], edit wav: Slice[u32], edit dst: Slice[u8]) -> u32:
+pub fn cl_sounds_parse(s: Slice[u8], length: u64, edit state: Slice[u64], edit wav: Slice[u32], edit dst: Slice[u8]) -> u32:
+  facets fuel
+  return cl_assets_wav_page(s:,length:,declare: false,edit state:,edit wav:,edit dst:)
+
+fn cl_assets_parse_page(s: Slice[u8], length: u64, edit state: Slice[u64], edit wav: Slice[u32], edit dst: Slice[u8]) -> u32:
   facets no_gc, fuel
-  if wav.len<3: return CL_NONE
-  if s.len<12 or not s.eq_at(0,b"RIFF") or not s.eq_at(8,b"WAVE"):
+  if wav.len<3 or state.len<6: return CL_NONE
+  let origin=state[0]
+  if origin>length or length>0x7fffffffffffffff: return CL_NONE
+  let extent=length-origin
+  if as_u64(s.len)>extent or (as_u64(s.len)<extent and s.len<48): return CL_NONE
+  if origin==0 and (s.len<12 or not s.eq_at(0,b"RIFF") or not s.eq_at(8,b"WAVE")):
     return cl_put(edit dst:,pos: 0,part: b"is not a WAV file (no RIFF/WAVE header)")
   var code: u32=CL_NONE
   var channels: u32=0
@@ -18,11 +28,21 @@ pub fn cl_sounds_parse(s: Slice[u8], edit wav: Slice[u32], edit dst: Slice[u8]) 
   var block: u32=0
   var bits: u32=0
   var at: u32=12
+  if origin!=0:
+    at=0
+    code=as_u32(state[1])
+    channels=as_u32(state[2])
+    rate=as_u32(state[3])
+    block=as_u32(state[4])
+    bits=as_u32(state[5])
+  var next: u64=0
   while s.len-at>=8:
+    if s.len-at<48 and as_u64(s.len)<extent: break
     let size=s.read_u32_le(at+4)
     let body=at+8
     var length=size
-    if length>s.len-body: length=s.len-body
+    let available=extent-as_u64(body)
+    if as_u64(length)>available: length=as_u32(available)
     if s.eq_at(at,b"fmt "):
       if length<16: return cl_put(edit dst:,pos: 0,part: b"has a `fmt ` chunk too short to read")
       code=s.read_u16_le(body)
@@ -48,8 +68,19 @@ pub fn cl_sounds_parse(s: Slice[u8], edit wav: Slice[u32], edit dst: Slice[u8]) 
       wav[1]=rate
       wav[2]=channels
       return 0
-    if size>=s.len-body: break
+    if size>=s.len-body:
+      next=as_u64(body)+as_u64(size)+as_u64(size&1)
+      break
     at=body+size+(size&1)
+  if next==0: next=as_u64(at)
+  if next+8<=extent:
+    state[0]=origin+next
+    state[1]=as_u64(code)
+    state[2]=as_u64(channels)
+    state[3]=as_u64(rate)
+    state[4]=as_u64(block)
+    state[5]=as_u64(bits)
+    return CL_NONE-2
   return cl_put(edit dst:,pos: 0,part: b"has no `data` chunk")
 
 @export_abi
@@ -64,15 +95,50 @@ fn cl_assets_long(wav: Slice[u32]) -> bool:
 
 // One admitted source. Publish the digest only for an accepted short clip.
 @export_abi
-pub fn cl_declare_sounds(s: Slice[u8], edit wav: Slice[u32], edit dst: Slice[u8]) -> u32:
+pub fn cl_declare_sounds(s: Slice[u8], length: u64, edit state: Slice[u64], edit wav: Slice[u32], edit dst: Slice[u8]) -> u32:
+  facets fuel
+  return cl_assets_wav_page(s:,length:,declare: true,edit state:,edit wav:,edit dst:)
+
+fn cl_assets_declare_page(s: Slice[u8], length: u64, edit state: Slice[u64], edit wav: Slice[u32], edit dst: Slice[u8]) -> u32:
   facets no_gc, fuel
-  let rc=cl_sounds_parse(s:,edit wav:,edit dst:)
-  if rc!=0: return rc
-  if cl_assets_long(wav:): return CL_NONE-1
+  if state.len<15 or wav.len<3 or length>0x7fffffffffffffff: return CL_NONE
+  if state[6]==0:
+    let rc=cl_assets_parse_page(s:,length:,edit state:,edit wav:,edit dst:)
+    if rc!=0: return rc
+    if cl_assets_long(wav:): return CL_NONE-1
+    state[6]=1
+    if state[0]!=0:
+      state[0]=0
+      return CL_NONE-2
   if dst.len<64: return CL_NONE
-  let h=sha256_digest(s)
+  // Rewind after parsing. Nonfinal windows contribute whole blocks.
+  let offset=state[0]
+  if offset>length or offset%64!=0 or as_u64(s.len)>length-offset: return CL_NONE
+  let last=as_u64(s.len)==length-offset
+  if not last and s.len<64: return CL_NONE
+  var h=base_sha256_init_state()
+  if offset!=0:
+    for i in 0..<8: h[i]=as_u32(state[i+7])
+  var block: FixedArray[u8,64]=fixed_new()
+  var blocks=s.len/64
+  if last: blocks=as_u32((as_u64(s.len)+72)>>6)
+  var pos: u64=0
+  for i in 0..<blocks:
+    for j in 0..<64:
+      var byte: u8=0
+      if pos<as_u64(s.len): byte=s[as_u32(pos)]
+      else if pos==as_u64(s.len): byte=128
+      block[j]=byte
+      pos+=1
+    if last and i+1==blocks:
+      let _=base_pad256(edit block:,size: length)
+    let _=base_sha256_compress(edit h:,block:)
+  if not last:
+    for i in 0..<8: state[i+7]=as_u64(h[i])
+    state[0]=offset+pos
+    return CL_NONE-2
   for i in 0..<32:
-    let b=as_u32(h[i])
+    let b=(h[i>>2]>>((as_u32(3)-(i&3))*8))&255
     dst[i*2]=base_hex_digit(n: b>>4,upper: false)
     dst[i*2+1]=base_hex_digit(n: b&15,upper: false)
   return 0
@@ -98,9 +164,9 @@ pub fn cl_assets_find(text: Slice[u8], ends: Slice[u32], key: Slice[u8], fold: b
 // Root and file lookups have separate error sites. Phase 0 asks for the
 // root, 1 resolves the next source, 2 checks confinement, 3 consumes bytes.
 // Responses are 0 publish, 1..4 diagnostic, 5 canonicalize root,
-// 6 canonicalize source, 7 read, 8 skip, 9 done. Operations are synchronous.
+// 6 canonicalize source, 7 read, 8 skip, 9 done, 10 lend bytes at state[0]. Operations are synchronous.
 @export_abi
-pub fn cl_assets_sound_step(phase: u32, root,real: Slice[u8], text: Slice[u8], ends: Slice[u32], index: u32, present: bool, error,data: Slice[u8], edit wav: Slice[u32], edit dst: Slice[u8], edit slots: Slice[u32]) -> u32:
+pub fn cl_assets_sound_step(phase: u32, root,real: Slice[u8], text: Slice[u8], ends: Slice[u32], index: u32, present: bool, error,data: Slice[u8], length: u64, edit state: Slice[u64], edit wav: Slice[u32], edit dst: Slice[u8], edit slots: Slice[u32]) -> u32:
   facets no_gc, fuel
   if wav.len<4 or phase>3 or not cl_text(error): return CL_NONE
   if index>=ends.len: return 9
@@ -141,8 +207,9 @@ pub fn cl_assets_sound_step(phase: u32, root,real: Slice[u8], text: Slice[u8], e
     else: n=cl_put(edit dst:,pos: n,part: error)
   else:
     var reason: FixedArray[u8,128]=fixed_new()
-    let rc=cl_declare_sounds(s: data,edit wav:,edit dst: reason.as_mut_slice())
+    let rc=cl_declare_sounds(s: data,length:,edit state:,edit wav:,edit dst: reason.as_mut_slice())
     if rc==CL_NONE: return CL_NONE
+    if rc==CL_NONE-2: return 10
     let bytes=reason.as_slice()
     if rc==0:
       if cl_put(edit dst:,pos: 0,part: bytes.take(64))!=64: return CL_NONE

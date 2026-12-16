@@ -164,13 +164,21 @@ the frozen shared types and shared/{context,overlays,resolve_inputs}.
 The adapter no longer answers membership with BTreeMap::contains_key.
 
 oracle/local_schema.py joins the published module schema with the
-current vendored base and syntax inputs. The upstream ms_materialize
-entry converts published K results to declaration-order binary fields.
-The adapter moves these fields into ModuleSchema and parsed nodes,
-including defaults and floating bounds. A separate Cargo graph keeps
-the schema adapter isolated from the original module-schema library.
-Only the two resolver
-calls use the alias cli_local_schema. The original crate remains the
+current vendored base and syntax inputs. The resolver's two schema
+calls share the owner's Workspace::read lease. inputs returns only
+the ordered path loans. declaration passes the retained K bytes
+directly to ms_declaration. The materialized ModuleSchema used by
+other schema clients is absent on both resolver paths. A separate
+Cargo graph isolates cli_local_schema from the original library.
+
+For local modules, cli_local_module publishes app.json before asking
+the schema owner for inputs. Return its success bit and input count
+to the pending turn. A watcher request lends a single input ordinal.
+K advances the cursor, selects the final path or failure and rejects
+a second resume. For pinned declarations, cli_registry_path receives
+the SDK canonicalization result and chooses the published root.
+cli_builtin_read_error supplies the refusal bytes for a file read
+on a built-in module. The original crate remains the
 reference. Rust source and all generated bindings stay in scratch
 for the overlay. The published adapter itself is vendored unchanged.
 
@@ -181,3 +189,48 @@ the tree and one copied out. It substitutes stable directory names
 for the test process and scratch checkout. Every lookup and refusal
 is recorded from Rust and replayed in K. The full suite separately
 runs both original tests against the installed executable.
+
+## Asset test inputs
+
+The harness runs every test body from tests/it/asset_paths.rs, including
+the Cargo watcher subprocess. In scratch it redirects the public calls
+through a recorder and adjusts the relative include paths. The original
+library still produces the answers. Each of the 29 calls records the
+complete source and file bytes or the source-only loan. Each filesystem
+input also runs through the reference WorkspacePolicy. The temporary root
+becomes /w and every path below it retains its spelling.
+
+The recorder borrows the pinned syntax parser and literal iterator to
+capture ordered, inlined visits. For the one two-file input it supplies
+the single imported Logo component to that iterator. It records the
+reference SVG parser's replies separately from the CLI's actual errors
+and warnings. K replays the reads, byte limits, target names, repeated
+source suppression, folder checks, raster recognition, SVG diagnostic
+severity and messages, normalized watch paths and graph membership.
+The source-only call uses captured text and skips folder checks.
+
+The asset provider joins whole functions from the lower, plan and
+svg-file snapshots. It uses the same indentation convention as the
+lower owner. The plan path predicate shares the base text unit for its
+no_alloc proof. After both targets run the harness restores the base
+unit before sampling the production modules. This replay covers the
+path decisions. The full parser, SVG document construction, inlining,
+compilation and Cargo output formatting still run in Rust.
+
+## Built-in source lifetime
+
+builtins.lsrk holds the full text of the two Contract library modules
+at the pin. The build consumes these committed bytes directly. After
+cli_specifier chooses an ordinal, cli_builtin_bytes returns the
+negative required length for a short buffer and the copied length
+on success. Invalid ordinals return zero. Neither failure writes.
+The Rust signature lends static text. One OnceLock per ordinal
+retains the UTF-8 conversion of the K result for that lifetime.
+The test generator reads the original library files independently
+and challenges every payload byte, retry, end sentinel and invalid
+ordinal on both targets.
+
+The transcript lives in oracle/asset/assets.tsv. It is local to the
+standalone asset replay and is checked afresh on every run. No other
+module consumes its rows. Shared transcripts in the parent directory
+still participate in every production mutation sample.

@@ -200,6 +200,25 @@ use contract::MAX_DIAGNOSTICS;
     for name in ('row', 'clean', 'saved'):
         text = re.search(r'let '+name+r'\s*=\s*(".*");', unsaved)[1]
         (work / (name+'.txt')).write_text(json.loads(text))
+    surface = (src / 'tests/it/plan_surface.rs').read_text()
+    source = surface.split('const SOURCE: &str =', 1)[1].split(';', 1)[0].strip()
+    refused = surface.split('"app.contract",', 1)[1].split(',\n', 1)[0].strip()
+    (work / 'terminal_sources.rs').write_text(
+        f'const SOURCE: &str = {source};\nconst REFUSED: &str = {refused};\n')
+    shutil.copyfile(oracle / 'terminal.rs', work / 'terminal.rs')
+    rustc('terminal')
+    if failures:
+        return
+    answers = run(2, 'terminal', ['./terminal']).splitlines()
+    tests = (repo / 'shared/terminal_compile_test.lsrk').read_text()
+    encoded = re.search(r'let data=b"([^"]+)"', tests)[1]
+    expected = [encoded]
+    for line, col, end in re.findall(r'CliSpan\(line: (\d+),col: (\d+),end_col: (\d+),source_id: 0', tests):
+        expected.append(f'terminal terminal-length 0 {line} {col} {end}')
+    if answers != expected or len(answers) != 3:
+        failures.append('Terminal plan or diagnostics differ from Rust')
+    evidence['terminal_plan_bytes'] = len(encoded) // 4
+    evidence['terminal_refusals'] = len(answers) - 1
     shutil.copyfile(oracle / 'harvest.rs', work / 'harvest.rs')
     rustc('harvest')
     if failures:
@@ -377,6 +396,26 @@ def current_paths():
                for f in ('mod.rs','host.rs','walk.rs'))
 
 
+def integration_helper(groups):
+    # render/oracle/stage.py composes its adapters alongside the other
+    # groups before the audit barrier. Use that exact composition for
+    # the Cargo suites, including the paged functions in libwide.
+    baseline = oracle / 'adapter' / 'integrate.py'
+    if 'render' not in groups or not (repo/'render/oracle/stage.py').is_file():
+        return baseline
+    driver = work / 'driver'
+    adapter = driver / 'oracle/adapter'
+    for group in groups:
+        if not (driver/group).samefile(repo/group):
+            raise RuntimeError(f'stale render stage for {group}')
+    for name in ('diff.rs', 'excerpt.rs'):
+        if (repo/'render/oracle/adapter'/name).read_bytes() != (adapter/name).read_bytes():
+            raise RuntimeError(f'stale render adapter {name}')
+    if not (work/'libwide.a').is_file() or not (work/'abi/wide.rs').is_file():
+        raise RuntimeError('missing paged render library or bindings')
+    return adapter / 'integrate.py'
+
+
 def integrate(groups='render'):
     evidence['integration_groups'] = groups.split(',')
     # The gallery tests use 'target' as a path component to distinguish
@@ -388,7 +427,7 @@ def integrate(groups='render'):
     os.environ['CARGO_TARGET_DIR'] = str(work / 'tree/target')
     evidence['integration_target'] = '$WORK/tree/target'
     evidence['integration_tmpdir'] = '$CARGO_TARGET_DIR/../contract-fixtures'
-    helper = oracle / 'adapter' / 'integrate.py'
+    helper = integration_helper(evidence['integration_groups'])
     command = ['cargo', 'test', '--offline', '--locked', '--no-fail-fast',
                '-p', 'contract', '-p', 'exact-agent-mcp', '--', '--test-threads=2']
     # Discover test identities in the pinned sources. Retain the names

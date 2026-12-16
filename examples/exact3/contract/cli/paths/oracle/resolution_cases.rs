@@ -11,6 +11,9 @@ use std::{
 extern crate self as cli_k;
 #[path = "abi/exports.rs"]
 mod exports;
+#[path = "abi/builtins.rs"]
+mod builtins;
+use builtins::cli_builtin_bytes;
 #[path = "abi/overlay_lookup.rs"]
 mod overlay_lookup;
 use overlay_lookup::cli_overlay_lookup;
@@ -28,7 +31,7 @@ mod wp;
 use exports::{cli_namespace, cli_package_target};
 use manifest::cli_inspect_manifest;
 use package::cli_package;
-use resolution::{cli_module_path, cli_relative, cli_source, cli_specifier};
+use resolution::{cli_local_module, cli_registry_path, cli_builtin_read_error, cli_relative, cli_source, cli_specifier};
 use wp::cli_lexical;
 mod cx;
 mod local_fixture;
@@ -385,7 +388,7 @@ macro_rules! probe {
                 "read_under_in" => format!("{:?}", r::read_under_in(None, app, &file)),
                 "root" => format!("{:?}", from.root(app)),
                 "member_declares" => r::member_declares(app, "declared").to_string(),
-                "pinned_declarations" => format!("{:?}", r::pinned_declarations()),
+                "pinned_declarations" | "skip_registry_call" | "replace_registry_answer" => format!("{:?}", r::pinned_declarations()),
                 "package_design" => format!(
                     "{:?}",
                     r::package_design(None, app, &app.join("node_modules/ok/package.json"))
@@ -398,6 +401,27 @@ macro_rules! probe {
     }};
 }
 fn probe_entry(entry: &str, app: &Path) {
+    if matches!(entry, "skip_builtin_call" | "replace_builtin_answer") {
+        let want = query!(resolver_ref, 0, "exact:motion", app, app, 0, false, None);
+        let got = query!(resolver_fault, 0, "exact:motion", app, app, 0, false, None);
+        assert!(want.0.is_ok());
+        if want != got {
+            println!("mismatch {entry}");
+            std::process::exit(7);
+        }
+        return;
+    }
+    if matches!(entry, "skip_local_call" | "replace_local_answer") {
+        let local = local_fixture::fixture();
+        let want = query!(resolver_ref, 0, "local/scanner", &local, &local, 0, false, None);
+        assert!(want.0.is_ok());
+        let got = query!(resolver_fault, 0, "local/scanner", &local, &local, 0, false, None);
+        if want != got {
+            println!("mismatch {entry}");
+            std::process::exit(7);
+        }
+        return;
+    }
     if matches!(entry, "skip_overlay_call" | "replace_overlay_answer") {
         let dir = app.join("src");
         let overlays = BTreeMap::from([(dir.join("unsaved.contract"), Arc::<str>::from("body"))]);

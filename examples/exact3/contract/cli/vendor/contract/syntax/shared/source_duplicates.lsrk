@@ -1,0 +1,48 @@
+// For launch lines the key can include both an endpoint and an
+// optional method. Keep the two separate even when their bytes match.
+record CsSourceKey:
+  tag: u32
+  word: CsRange
+  method: CsRange
+  present: bool
+
+fn cs_source_key(rows: Slice[u32], cells: Slice[u64], ranges: Slice[u32], id: u32) -> CsSourceKey:
+  let tag=cs_ex_tag(rows:, id:)
+  let empty=CsRange(start: 0, end: 0)
+  var key=CsSourceKey(tag:, word: empty, method: empty, present: false)
+  if tag==7 or tag==9 or tag==10 or tag==11:
+    key.word=cs_tree_range(id: cs_ex_cell(rows:, cells:, id:, field: 0), ranges:)
+  if tag==9:
+    let method=cs_ex_cell(rows:, cells:, id:, field: 1)
+    if method!=CS_NONE:
+      key.method=cs_tree_range(id: method, ranges:)
+      key.present=true
+  return key
+
+fn cs_source_same_launch(rows: Slice[u32], cells: Slice[u64], ranges: Slice[u32], buf: Slice[u8], left, right: u32) -> bool:
+  let a=cs_source_key(rows:, cells:, ranges:, id: left)
+  let b=cs_source_key(rows:, cells:, ranges:, id: right)
+  return cs_same_launch(a: a.tag, x: buf.tail(a.word.start).take(a.word.end-a.word.start), xm: buf.tail(a.method.start).take(a.method.end-a.method.start), xhas: a.present, b: b.tag, y: buf.tail(b.word.start).take(b.word.end-b.word.start), ym: buf.tail(b.method.start).take(b.method.end-b.method.start), yhas: b.present)
+
+fn cs_source_repeated(edit items: Arena[CsSourceItem], tokens, rows: Slice[u32], cells: Slice[u64], ranges: Slice[u32], buf: Slice[u8], field, result: u32, edit msg: Slice[u8]) -> u32:
+  let total=items.len
+  for i in 0..<total:
+    let item=items.at(i)
+    if item.field!=field: continue
+    let first=cs_ex_token_span(tokens:, i: item.head)
+    if field==25:
+      if not cs_source_same_launch(rows:, cells:, ranges:, buf:, left: item.row, right: result): continue
+      var label: FixedArray[u8,16]=fixed_new()
+      let n=cs_launch_word(tag: cs_ex_tag(rows:, id: result), edit dst: label.as_mut_slice())
+      if n==CS_NONE or n==0: return CS_NONE
+      return cs_p_duplicate(what: b"launch line", name: label.as_slice().take(n), first:, edit dst: msg)
+    let a=cs_ex_cell(rows:, cells:, id: item.row, field: 0)
+    let b=cs_ex_cell(rows:, cells:, id: result, field: 0)
+    if cs_ex_same(ranges:, buf:, a:, b:):
+      let r=cs_tree_range(id: b, ranges:)
+      if field==12: return cs_p_duplicate(what: b"keyframes", name: buf.tail(r.start).take(r.end-r.start), first:, edit dst: msg)
+      if field==14: return cs_p_duplicate(what: b"color-profile", name: buf.tail(r.start).take(r.end-r.start), first:, edit dst: msg)
+      if field==CS_SOURCE_DATA: return cs_p_duplicate(what: b"data", name: buf.tail(r.start).take(r.end-r.start), first:, edit dst: msg)
+      if field==21: return cs_p_duplicate(what: b"source", name: buf.tail(r.start).take(r.end-r.start), first:, edit dst: msg)
+      return cs_p_duplicate(what: b"component", name: buf.tail(r.start).take(r.end-r.start), first:, edit dst: msg)
+  return 0

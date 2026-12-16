@@ -9,7 +9,8 @@ def assemble(source):
         return source[source.index(start):source.index(end, source.index(start))]
 
     return ''.join([
-        source[:source.index('impl Origin {')],
+        source[:source.index('/// The modules every app')],
+        between('/// Where a loaded source', 'impl Origin {'),
         between('pub(crate) struct Resolved {','impl Resolved {'),
         between('pub(crate) fn read_under(', 'pub(crate) fn resolve_reading_in('),
         between('pub(crate) fn resolve_view(', 'pub(crate) fn resolve_view_in('),

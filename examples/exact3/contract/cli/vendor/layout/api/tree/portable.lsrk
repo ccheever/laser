@@ -70,4 +70,18 @@ fn la_tree_exchange_fields(edit m: Slice[u64], edit h: Slice[u64], snap: LaNodeF
 	m[r+8]=as_u64(snap.length)
 	m[r+9]=snap.version
 	m[r+10]=as_u64(snap.class)
+	m[r+11]=as_u64(snap.limit)
+	m[r+3]=snap.epoch
+	m[r+4]=snap.style_epoch
+	m[r+12]=la_tree_bit(snap.leaf.member)+la_tree_bit(snap.leaf.ready)
+	m[r+13]=as_u64(snap.leaf.source)
+	m[r+14]=la_tree_bit(snap.leaf.final_height)
 	return true
+
+fn la_tree_bind_removed(m,h: Slice[u64], key: LaNodeKey, row,ordinal: u32, parent_epoch: u64) -> LaRemovedNode:
+	return LaRemovedNode(key:, row:, ordinal:, parent_epoch:, progress: 0, count: as_u32(h[row+18]))
+
+fn la_tree_take_removed(edit saved: LaRemovedNode, identity: u64, restore: bool) -> u32:
+	let row=saved.row
+	saved.row=0
+	return row

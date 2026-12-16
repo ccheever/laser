@@ -3,7 +3,7 @@
 Exact3 fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f. The lead maintains
 [shared.lsrk](shared.lsrk), this plan, [GROUPS.tsv](GROUPS.tsv), the
 crate interface and the aggregate checks, vendor tree and coverage. The
-current lead group is paths. Each other writer owns the named directory,
+lead owns the group marked `lead` in GROUPS.tsv. Each other writer owns its directory,
 including its own source order, check, oracle, mutation cases, evidence
 and proposed coverage rows. Send changes to shared types to the lead.
 Never fork a dependency schema. Rust test files stay Rust, including
@@ -106,7 +106,7 @@ names. Keep private helpers specific to their module.
 
 Each row names the writer, Rust lines from the brief, prerequisite groups,
 state owner and K interface. GROUPS.tsv is the exact file assignment.
-All 47 other groups are open and ready. The needs column records
+Every open group is ready. The needs column records
 the integration order. Start with the published types and use a local
 stand-in for any missing operation. Record each stand-in in research.md
 and switch to the producer once available. The coverage-only directories
@@ -116,6 +116,13 @@ such as session calls into driver, profile compilation and maps asking
 for lowering use completed inputs until the join. Run the full suites
 only after assembling their producers. A fixture group publishes replay
 tests and releases its isolated stores after each case.
+
+The table describes the intended interfaces for integration.
+For current status see [the handoff](LEAD-NOTES.md) and each
+group's coverage.csv. A rung 2 replay can exercise K on every
+case's inputs while Rust still produces the plan and runs the
+application. Each fixture README lists the actual comparisons.
+Only the integrated run tests replacement of the Rust entry points.
 
 | Directory | Lines | Needs | K owner | Interface |
 |---|---:|---|---|---|
@@ -152,13 +159,13 @@ tests and releases its isolated stores after each case.
 | forma_view | 5,028 | forma_params, forma_edit | Design view | cli_describe, cli_explain and cli_package_value project named expression and package views and located diagnostics. |
 | forma_watch | 3,951 | forma_params, forma_edit | Design watch | cli_recheck, cli_checker_poll and cli_scrub_fold own retained walk keys, pending jobs and checked snapshots. |
 | forma_server | 5,904 | forma_watch, forma_view, forma_emit | Design server | cli_forma_serve_run consumes protocol frames. Issue one journal, worker or file request at a time and publish revisioned replies. |
-| command | 2,648 | driver, snapshot, edits, symbols, gallery, vocabulary, forma_server, native, proof, agent, projection | Command | cli_main and cli_build_run parse argv and input, dispatch one job and return ordered stdout and stderr plus exit status. |
+| command | 2,648 | driver, snapshot, edits, symbols, gallery, vocabulary, forma_server, native, proof, agent, projection | Command | cli_main_begin, cli_main_request and cli_main_complete drive one command. cli_build_begin and cli_build_complete retain build state through publication. See command/README.md for the stream and loan order. |
 | preflight_cases | 3,797 | targets | Fixture | test_cli_preflight_cases_* replays provider, dependency and remedy cases through cli_preflight against the indicated K entry points. The harness keeps the Rust assertions. |
 | component_cases | 4,024 | driver | Fixture | test_cli_component_cases_* replays component plans and lifetime traces through cli_compile_at_tier against the indicated K entry points. The harness keeps the Rust assertions. |
 | runtime_cases | 3,964 | driver | Fixture | test_cli_runtime_cases_* replays runner commands, behavior and call values over cli_compile plans against the indicated K entry points. The harness keeps the Rust assertions. |
 | vnext_cases | 4,149 | driver, edits | Fixture | test_cli_vnext_cases_* replays new grammar, preview and check reports through cli_compile and cli_check_path against the indicated K entry points. The harness keeps the Rust assertions. |
 | diag_cases | 3,946 | driver, edits | Fixture | test_cli_diag_cases_* replays ordered compile failures and locations through cli_compile_path_all against the indicated K entry points. The harness keeps the Rust assertions. |
-| warning_cases | 4,048 | command | Fixture | test_cli_warning_cases_* replays warning order, scope and depth through cli_compile_warned and cli_build_run against the indicated K entry points. The harness keeps the Rust assertions. |
+| warning_cases | 4,048 | command | Fixture | test_cli_warning_cases_* replays warning order, scope and depth through cli_compile_warned and cli_build_begin against the indicated K entry points. The harness keeps the Rust assertions. |
 | style_cases | 4,643 | driver | Fixture | test_cli_style_cases_* replays style rows and scheme tokens through cli_compile against the indicated K entry points. The harness keeps the Rust assertions. |
 | layout_cases | 3,921 | driver | Fixture | test_cli_layout_cases_* replays layout and binding plans through cli_compile and cli_compute_layout against the indicated K entry points. The harness keeps the Rust assertions. |
 | media_cases | 4,038 | driver | Fixture | test_cli_media_cases_* replays media, text and vector rendering plans through cli_compile against the indicated K entry points. The harness keeps the Rust assertions. |
@@ -166,4 +173,4 @@ tests and releases its isolated stores after each case.
 | list_cases | 4,126 | driver | Fixture | test_cli_list_cases_* replays list and row state over cli_compile plans against the indicated K entry points. The harness keeps the Rust assertions. |
 | control_cases | 3,706 | driver | Fixture | test_cli_control_cases_* replays element, anatomy and accessibility cases through cli_compile against the indicated K entry points. The harness keeps the Rust assertions. |
 | motion_cases | 2,579 | driver | Fixture | test_cli_motion_cases_* replays timeline, time formatting and resource updates over cli_compile plans against the indicated K entry points. The harness keeps the Rust assertions. |
-| corpus_cases | 3,347 | command | Fixture | test_cli_corpus_cases_* replays cross-feature corpus and regression fixtures through cli_main and cli_compile_path against the indicated K entry points. The harness keeps the Rust assertions. |
+| corpus_cases | 3,347 | command | Fixture | test_cli_corpus_cases_* replays cross-feature corpus and regression fixtures through cli_main_begin and cli_compile_path against the indicated K entry points. The harness keeps the Rust assertions. |

@@ -1,0 +1,27 @@
+from "digest.lsrk" import base_sha256
+from "records.lsrk" import PlanCodecView, PlanHeader, PlanText, PlanTable, PlanBytes, PlanCodeError, PlanError
+from "plan.lsrk" import plan_open
+
+fn cli_check_page(data: Slice[u8], field: u32) -> bool:
+	facets no_gc, fuel
+	let text=PlanText(offset: 0,len: 0,lent: true)
+	let block=PlanBytes(offset: 0,len: 0)
+	var view=PlanCodecView(header: PlanHeader(kernel_schema_digest: 0,compiler_identity: 0,app_id: text,router: 0,locale: 0,format: 0,snapshot_entry: text,surface: text,snapshot_refresh: 0),code: block,bytes: block)
+	var tables: Arena[PlanTable]=arena_new(0)
+	var cells: Arena[u64]=arena_new(0)
+	var spans: Arena[PlanText]=arena_new(0)
+	var scratch: FixedArray[u32,4096]=fixed_new()
+	let e=plan_open(data:,mode: 0,entry: b"",edit view:,edit spans:,edit tables:,edit cells:,edit scratch: scratch.as_mut_slice())
+	return e.tag==14 and e.table==59 and e.row==0 and e.field==field
+
+fn cli_wire_digest(data, expected: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if data.len<24 or expected.len!=32: return false
+	var image: Arena[u8]=arena_new(data.len)
+	for i in 0..<data.len:
+		var b=data[i]
+		if i>=16 and i<24: b=0
+		if not image.push(b): return false
+	var dst: FixedArray[u8,32]=fixed_new()
+	if base_sha256(s: image.as_slice(),edit dst: dst.as_mut_slice())!=32: return false
+	return dst.as_slice().eq_at(0,expected)

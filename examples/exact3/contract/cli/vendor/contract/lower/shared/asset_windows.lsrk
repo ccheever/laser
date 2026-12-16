@@ -1,0 +1,95 @@
+from "types.lsrk" import ClRequest, ClCompletion
+from "text.lsrk" import base_validate
+
+// A read lease on retained storage. The range is in bytes for binary and
+// UTF-8 data, u32 words for rows. stride is zero for a byte lease. The
+// request never contains a pointer into a provider's transient buffer.
+pub record ClAssetWindow:
+  request: ClRequest
+  stride: u32
+  limit: u64
+  phase: u32
+  data: u32
+  used: u32
+  error: i32
+
+pub fn cl_window_begin(generation, serial: u64, handle: u32, length, start, size: u64, stride: u32, text: bool) -> ClAssetWindow:
+  requires handle<4294967295
+  let none: u32=4294967295
+  var flags: u32=0
+  if text: flags=1
+  if stride!=0: flags=2
+  let request=ClRequest(generation:, serial:, op: 3, handle:, path: none, flags:, offset: start, length: 0)
+  var state=ClAssetWindow(request:, stride:, limit: start, phase: 5, data: none, used: 0, error: 0)
+  if start>length or size>length-start: return state
+  if stride!=0:
+    if text or start%as_u64(stride)!=0 or size%as_u64(stride)!=0: return state
+  state.limit=start+size
+  state.phase=0
+  if size==0: state.phase=3
+  return state
+
+// 0 ready, 1 awaiting the provider, 2 lent, 3 finished, 4 cancelled,
+// 5 invalid, 6 provider failed, 7 grow the page and retry.
+pub fn cl_window_issue(edit state: ClAssetWindow, capacity: u32) -> u32:
+  if state.phase!=0 or state.request.serial==0xffffffffffffffff: return 5
+  let left=state.limit-state.request.offset
+  var n=capacity
+  if as_u64(n)>left: n=as_u32(left)
+  let stride=state.stride
+  if stride!=0: n-=n%stride
+  if n==0 or (state.request.flags==1 and n<4 and as_u64(n)<left): return 7
+  var q=state.request
+  q.length=n
+  q.serial+=1
+  state.request=q
+  state.phase=1
+  return 1
+
+// Only lend a valid prefix ending at a scalar boundary. A split scalar
+// starts the next page. A genuinely invalid sequence fails the entire page.
+pub fn cl_window_offer(edit state: ClAssetWindow, reply: ClCompletion, bytes: Slice[u8], words: Slice[u32], cancel: bool) -> u32:
+  facets fuel
+  let q=state.request
+  if state.phase!=1 or q.generation!=reply.generation or q.serial!=reply.serial or q.handle!=reply.handle: return 5
+  if cancel:
+    state.phase=4
+    return 4
+  if reply.error!=0:
+    state.error=reply.error
+    state.phase=6
+    return 6
+  if reply.data==4294967295 or reply.count!=q.length: return 5
+  var used=reply.count
+  if q.flags==2:
+    if words.len!=used or bytes.len!=0: return 5
+  else:
+    if bytes.len!=used or words.len!=0: return 5
+    if q.flags==1:
+      let valid=base_validate(s: bytes)
+      if valid!=as_u64(used):
+        if valid>as_u64(used) or valid==0 or state.limit-q.offset==as_u64(used):
+          state.phase=5
+          return 5
+        used=as_u32(valid)
+  state.used=used
+  state.data=reply.data
+  state.phase=2
+  return 2
+
+// Release invalidates the page ID before another request can be issued.
+// Nothing advances the cursor before the consumer finishes its page.
+pub fn cl_window_release(edit state: ClAssetWindow, generation, serial: u64, data: u32, cancel: bool) -> u32:
+  if state.phase!=2 or state.request.generation!=generation or state.request.serial!=serial or state.data!=data: return 5
+  state.data=4294967295
+  var q=state.request
+  state.phase=0
+  if cancel:
+    state.phase=4
+  else:
+    q.offset+=as_u64(state.used)
+    if q.offset==state.limit: state.phase=3
+  q.length=0
+  state.request=q
+  state.used=0
+  return state.phase

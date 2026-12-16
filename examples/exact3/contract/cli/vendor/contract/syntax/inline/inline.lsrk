@@ -1,0 +1,54 @@
+const CS_DEVICE_FACTS: Slice[u8]=b"exactViewport\x00exactPage"
+
+fn cs_device_fact(a: Slice[u64], r: u32) -> bool:
+  let table=CS_DEVICE_FACTS
+  let source=cs_in_second(a:, x: r)
+  if not cs_norm_word(a:, x: source, s: table.take(13)) and not cs_norm_word(a:, x: source, s: table.tail(14)): return false
+  return cs_norm_len(a:, x: cs_norm_get(a:, x: r, i: 2))==0 and cs_norm_get(a:, x: r, i: 5)==0 and cs_norm_get(a:, x: r, i: 6)==0 and cs_norm_get(a:, x: r, i: 7)==0
+
+fn cs_reads_device(a: Slice[u64], r: u32) -> bool:
+  return cs_device_fact(a:, r:) and cs_norm_get(a:, x: r, i: 10)==0
+
+fn cs_is_action(a: Slice[u64], ty: u32) -> bool:
+  return cs_norm_tag(a:, x: ty)==6 or (cs_norm_tag(a:, x: ty)==2 and cs_norm_word(a:, x: cs_in_first(a:, x: ty), s: b"action"))
+
+// Return the projection into the caller's Attr. Modes are syntax,
+// whole expression, class condition and call arguments respectively.
+fn cs_attribute_values(a: Slice[u64], attr: u32) -> u32:
+  let name=cs_in_first(a:, x: attr)
+  let t=cs_norm_tag(a:, x: cs_in_second(a:, x: attr))
+  if cs_norm_word(a:, x: name, s: b"class"):
+    if t==14: return 2
+    return 0
+  let surface=cs_norm_word(a:, x: name, s: b"surface")
+  if t==10 and (surface or cs_norm_word(a:, x: name, s: b"dataTransfer")): return 3
+  if surface: return 0
+  return 1
+
+fn cs_commands(edit a: Slice[u64], body, name: u32) -> bool:
+  facets fuel
+  let todo=cs_norm_copy(edit a:, x: body)
+  while cs_norm_len(a:, x: todo)>0 and a[0]!=0:
+    let s=cs_norm_pop(edit a:, x: todo)
+    let t=cs_norm_tag(a:, x: s)
+    if t==2 and cs_norm_eq(a:, x: cs_in_first(a:, x: s), y: name): return true
+    if t==7 or t==8 or t==10:
+      cs_norm_extend(edit a:, x: todo, y: cs_norm_get(a:, x: s, i: 2))
+      if t==7: cs_norm_extend(edit a:, x: todo, y: cs_in_second(a:, x: s))
+      if t==8: cs_norm_extend(edit a:, x: todo, y: cs_in_second(a:, x: cs_in_second(a:, x: s)))
+    else if t==9:
+      let arms=cs_norm_get(a:, x: s, i: 2)
+      for i in 0..<cs_norm_len(a:, x: arms): cs_norm_extend(edit a:, x: todo, y: cs_in_second(a:, x: cs_norm_get(a:, x: arms, i:)))
+  return false
+
+// The normalizer now supplies fixed constructors only through arity six.
+fn cs_in_row7(edit a: Slice[u64], k, t, f0,f1,f2,f3,f4,f5,f6: u32) -> u32:
+  let row=cs_norm_new(edit a:, kind: k, tag: t, n: 7)
+  cs_norm_set(edit a:, x: row, i: 0, v: f0)
+  cs_norm_set(edit a:, x: row, i: 1, v: f1)
+  cs_norm_set(edit a:, x: row, i: 2, v: f2)
+  cs_norm_set(edit a:, x: row, i: 3, v: f3)
+  cs_norm_set(edit a:, x: row, i: 4, v: f4)
+  cs_norm_set(edit a:, x: row, i: 5, v: f5)
+  cs_norm_set(edit a:, x: row, i: 6, v: f6)
+  return row

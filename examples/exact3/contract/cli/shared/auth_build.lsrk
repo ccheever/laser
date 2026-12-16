@@ -1,0 +1,66 @@
+from "shared.lsrk" import CliManifest
+from "manifest_rows.lsrk" import cli_manifest_declared
+
+// The shape and grant owners intern secret names and spans by equality.
+// Requests 1 and 2 fetch declared auth and explicit kept names. A
+// header that needs the explicit list is retried after that reply.
+pub record CliAuthBuild:
+	manifest: u32
+	implicit: u32
+	op: u32
+	loaded: bool
+
+// Only Parse and Names accept a reply. Header iteration, missing
+// auth and malformed auth have no outstanding producer.
+sum CliAuthOp:
+	Parse
+	Names
+	Inactive
+
+fn cli_auth_op(tag: u32) -> CliAuthOp:
+	if tag==1: return CliAuthOp.Parse
+	if tag==2: return CliAuthOp.Names
+	return CliAuthOp.Inactive
+
+pub fn cli_auth_begin(rows: Arena[CliManifest], index: u32) -> CliAuthBuild:
+	let manifest=cli_manifest_declared(rows:,index:)
+	var op: u32=0
+	if manifest!=4294967295: op=1
+	return CliAuthBuild(manifest: manifest,implicit: 4294967295,op: op,loaded: false)
+
+pub fn cli_auth_reply(edit build: CliAuthBuild, secret: u32, malformed: bool) -> bool:
+	match cli_auth_op(build.op):
+		CliAuthOp.Parse:
+			if malformed: build.op=4
+			else if secret==4294967295: build.op=0
+			else:
+				build.implicit=secret
+				build.op=3
+		CliAuthOp.Names:
+			if malformed: return false
+			build.loaded=true
+			build.op=3
+		CliAuthOp.Inactive: return false
+	return true
+
+// In the absence of auth prefer the first partition span to any
+// account call. An unresolved call falls back to the component span.
+pub fn cli_auth_required(partition: u32, called: bool, use_span,component: u32) -> u32:
+	if partition!=4294967295: return partition
+	if not called: return 4294967295
+	if use_span!=4294967295: return use_span
+	return component
+
+// 0 accepts one header, 1 emits app-auth-source-secret, 2 requests
+// kept names and 6 rejects an out-of-order callback.
+pub fn cli_auth_header(edit build: CliAuthBuild, valid: bool, name: u32, kept: Arena[u32]) -> u32:
+	facets no_gc, fuel
+	if build.op!=3: return 6
+	if not valid or name==4294967295: return 1
+	if name==build.implicit: return 0
+	if not build.loaded:
+		build.op=2
+		return 2
+	for i in 0..<kept.len:
+		if kept.at(i)==name: return 0
+	return 1

@@ -1006,3 +1006,381 @@ environment to compare all ten sibling files and run the owner's
 suite. On 3214567e all 66 tests passed in three native arms and
 on wasm32. These include 662 Rust comparisons, grouped in 46 tests.
 The generated operations retain the source generator's whitespace.
+
+### Workspace policy adoption
+
+The directory driver lends backing memory and executes requested calls.
+The filesystem owner's K now transfers descriptors, tracks live tickets
+and lends each name batch until K releases that level. The CLI K driver
+selects the diagnostic input even when a present capture is empty. The
+group replay passed 1,812 tests on each target and rejected all 49
+bypass and replacement controls. Of 440 mutations, 429 were refused
+and 11 have explanations in paths/mutation-survivors.tsv. None timed
+out. This closes workspace_policy.rs at rung 2.
+
+### Shared clients after handoff
+
+The 149 frozen declarations are reachable through a relative link
+under shared. This avoids two copies of a record layout. The 58 shared
+modules now expose 459 public records and functions when the frozen
+records are included. The 67 tracked operations cover 42 distinct CLI
+rows and eight external rows. The two host-facing checks use source
+and symbol leases, or a terminal plan and an ordered error batch.
+The terminal fixture compares 317 bytes on success and two locations
+on refusal. Empty diagnostic suffixes and zero-sized byte and code
+pools exposed differences in the first mutation sample. Tests now
+exercise those exact bounds.
+
+The latest shared join passed 124 checks per target. The samples
+rejected 2,253 of 2,275 changes with 22 documented survivors and no
+timeouts. All six remaining requests passed their final samples,
+including the repeated-child tree index, the empty line table and the
+manifest client's undeclared and absent-name paths. Each operation
+was committed after its own successful join.
+
+### Resolver and test data
+
+The two built-in bodies were originally lent to the Rust adapter by
+the pinned include_str constants. They now occupy 22,269 source bytes
+in K. The test generator reads the original files independently.
+The adapter retains static loans after the K copy succeeds. A first
+mutation sample left four boundary changes alive. Explicit probes
+for short prefixes, watcher path resumption and package ends rejected
+all four on rerun.
+
+The first asset build across modules could not confirm the no_alloc
+certificate on plan_is_portable_asset_path. Linking text twice led
+to duplicate ABI exports. The final replay uses one base text unit
+and keeps the predicate in it for the duration of both runs. The 29
+asset inputs supplied 75 filesystem reads and one source-only loan.
+Their 32 ordered watch paths and 17 parser diagnostics exercise
+production K from the CLI, lower and plan owners. The underlying
+syntax and SVG parsers remain reference producers in this replay.
+
+### Paths verification on 3214567e
+
+K now returns the exact two built-in package sources under paths/builtins.lsrk.
+The adapter keeps a static loan. The workspace overlay consumes the schema
+owner's input and declaration loans. It no longer reconstructs a CLI module
+in Rust to decide how to resolve it. The 872-line resolve.rs now joins
+root.rs and workspace_policy.rs at rung 2. Both test files remain Rust
+oracles. The last run passed 1,848 replays on each target, 55 bypass
+checks and 445 of 456 mutation checks. The ledger explains the other
+11 and no mutation timed out.
+
+The lead check exited 1. Stock and adapted Cargo both exited 101.
+Both CLI runs had 2,275 passing, 116 failing and four ignored, with
+identical failing names. The 69 tracked cases and all 19 agent MCP
+tests passed in both. The failed_steps field retains both failed
+runs in lead-evidence.json. This result gives no rung 3 credit.
+
+### CLI source case replay
+
+The lead handoff at 98a52e120c follows the last unstaffed entry in the
+group list. Every group already had a directory for its coverage ledger.
+The lead therefore checks for any file besides coverage.csv before
+taking a new group. The 17 earlier group directories with work in
+them were excluded from this search. The shared type handoff remains
+complete and all open groups are ready.
+
+The corpus observer invokes the pinned tests in child processes. It
+preserves the failing Shop formatter assertion and separately probes
+each app graph, keeping failed files unconverted. The replay compares
+lexer rows with the syntax owner's native and wasm APIs. Its typed
+plan and EXCL comparisons use the plan owner's codec and projection.
+The app_text filter and two static-file error cases in boundary.in
+are test-local stand-ins. They cover the file events and replies in
+these cases only. The compiler, runtime, renderer and evaluator still
+provide reference events. No production coverage is inferred from
+these tests. The only C in the wasm replay supplies memmove, which
+clang generated for overlapping copies in the plan/account owner.
+
+Initially the generated wasm suite defined cli_verify_plan twice.
+The separate three-way tests require a helper each. The combined
+unit now has one definition and imports only the second unit's tests.
+The first lexer control used the shortest input and missed a changed
+newline token. The control now uses an input containing a newline.
+The first combined run and the failing control remain in lane scratch.
+
+### Dependency refresh at aa4e82d684
+
+The two published document modules differ in their traversal functions.
+The first byte mismatch was at line 543. Both copies retain the owners'
+exact bytes. The lower snapshot stages its own copy from consumer and
+the syntax services use the syntax snapshot. The lowerer's generator
+now emits sites_ops as well. Its previous duplicate CL_TAGS_BAD
+definition is fixed upstream. Removed the local deduplication.
+The lower interface check passed all 690 Rust comparisons, 71 native
+three-way tests and 71 wasm tests. The collection reader projection
+changed as well, so it was regenerated from the plan owner's selection
+and checked against it. The style tree selection is unchanged.
+
+### Control and motion test inputs
+
+The motion observer sees 250 original calls and 21 further calls
+behind stock assertions. The control observer sees 645 original
+calls and another 35 behind assertions. Each probe retains the
+original expression or literal. The observation table pins each
+case separately, including original failures. The CLI result tests
+use the corpus publication helper. K also checks the actual slot
+denials and parses the supplied design sources. The Forma consumer
+comes from the owner's oracle/vendor.py. Its generated types match
+the CLI's vendored Forma types byte for byte. The observers still
+use Rust for compilation, migration, formatting and execution.
+
+### List replay and asset compatibility
+
+The lexer, application and terminal plan readers, and CLI reply
+owners cover 514 list calls. A pair of tests have no source at all.
+The observer records lexical operations, branch identity, return
+types and reference indices. K replays the operation order against
+the type owner's frame directory. The vocabulary group supplies the
+implementation and test generator for the original subprocess call.
+Its join runs only under the group scratch path. The first list
+result unit imported base_accept without needing JSON. Removing
+this unused import resolves LSR0202.
+
+The new bundle visitor accepts a syntax lease. The CLI uses the
+classification and observation entry points, so the join now stops
+at cl_assets_static_path and resumes at cl_assets_visit's comment.
+All 1,848 comparisons per target and 55 bypass probes passed.
+
+### Route and pagination inputs
+
+The page observer runs the original Rust PlanBuilder edits. It
+preserves the input bytes and precise BadReference answer before
+each assertion. The comparison uses table 59 and fields 2 and 5
+from the plan owner's schema. The CLI normalizes only the kernel
+schema digest for the plain-plan SHA-256 comparison, matching
+pages.rs. The pinned Rust path fails the historical fixture digest.
+The observer keeps its exit and compares K with the live answer.
+
+### Observer link size
+
+The independent observation executable used to be linked once per
+Rust file. Two links failed when the shared build filesystem filled.
+The common case_runner.py stages one private module per file, links
+one executable per group with debug symbols stripped and dispatches
+by original module path and test name. Each case still runs in a
+separate process. The routing replay reproduced the original ordered
+case table and digests byte for byte with this observer.
+
+### Media reader inputs
+
+The three shared modules from kernel/schema are vendored verbatim.
+The media oracle uses ScSpan, the whitespace and delimiter helpers
+and both icon parsing functions with the base text owner. The
+file reader comparison projects the test-local decisions into K.
+The expected Rust observations stay in scratch. The reader join
+keeps every call, sorting frames only for repeatable comparison.
+
+The first reader check hit BoundsTrap on a one-character closing
+line in input 1202. Matching a prefix with eq_at requires enough
+remaining bytes. Explicit width tests fixed it. Both ABI drivers
+then matched all 4,951 inputs. A changed JavaScript source marker
+caused the reader comparison to reject input 2265.
+
+## Layout and text measurement
+
+A single observer executable now dispatches each file through its
+own generated module. The text width tests already have a helper
+called cases, so the dispatcher gets a separate name. This keeps
+the original helper and its parameters intact. Each test still runs
+in a fresh process. Four extra probes exercise 50 calls beyond stock
+failures. The codec also reads the baked output when present, which
+keeps changes to either side of the bake visible.
+
+## Style and theme
+
+The theme test expects a particular debug panic. Unwinding alone
+cannot identify that result. The observer retains the original
+assertion and checks its string payload. The earlier failure in
+that body matches the unmodified suite. Additional probes run the
+remaining variants independently. The formatter check compares the
+output bytes of consecutive calls on the first result. The vocabulary
+tests reuse the group's own K source join and the lowerer's warning
+rank function. A second copy of cl_same in the join caused a
+duplicate declaration, so the existing joined definition supplies it.
+
+## Warning and stack depth
+
+The two largest inputs contain 9,045,074 and 72,189,074 bytes.
+Embedding both as escaped strings in every comparator costs more
+than storing the runs of indentation. The observer retains full bytes
+for the two ABI drivers. Only the larger three-way tests use a second
+representation. A byte arena owns the reconstructed source. The raw
+scanner borrows it and a fixed scratch array of 262,144 u32 values.
+The streaming path asserts continuity through the last token. The
+ordinary generator remains the default for all other groups.
+
+The plan codec needs five scratch words per derive plus storage
+for slots, resources, pages and arguments. The alias and 3,000-derive
+fixtures exceeded 4,096 words. All three passed with a larger loan.
+The group now reserves 32,768 words. The resulting 136,672-byte
+Wasm frame exceeds the default stack. Optional stack sizing in
+the replay helper joins the records and plan source, dropping the
+records import and making plan functions private to the test.
+Only the zero-argument test functions need export. All 461 comparisons
+passed with 1 MiB. This keeps the producer's original contents in
+vendor/plan. The Wasm linker rejects custom arguments with arena
+loans between modules. Native continues to use the normal imports.
+
+The depth scanner now lends the scratch slice to a helper around
+the entire raw-token loop. The generator marks any source containing
+a backtick for the larger template stack. All 27 cases passed in
+122 seconds on the first complete run with this change.
+
+## Diagnostic and spelling inputs
+
+The subprocess observer records the actual command arguments, process
+status and both output streams. Absolute paths can appear twice in
+one response, first in their ordinary form and again inside JSON.
+Canonical and noncanonical temporary paths both need normalization.
+Successive runs agreed on the call and command digests after that
+change. The K checks cover usage, help, JSON and human report channels.
+They retain observed messages and validate the shape of the response.
+They do not reconstruct every diagnostic's prose.
+
+The first Wasm spelling build failed the two no_alloc certificates
+on the imported style name functions. The vocabulary group's approach
+also works here. Joining the base text module in the same source
+makes the calls visible to Lean. The style and syntax providers
+retain their original algorithms and both certificates.
+
+## Sizing lexical replays
+
+One diagnostic fixture needs a 648,037-word lexer stack. Using it
+for every small source made the three-way pass take 250.6 seconds.
+Sizing the buffers by powers of two kept the same input order and
+verified all 1,073 frames in 58.1 seconds in a separate run. This
+timing includes compilation, machine load varied and the second
+run had a higher fuel ceiling. Every frame still compares all raw
+and logical records, errors and decoded bytes. The ABI drivers
+continue to receive the original unsplit stream.
+
+### vNext observations
+
+The original formatter assertion stops before the last app inputs.
+The media and chrome tests also stop at the pin. The observer retains
+those exits and adds separate inputs, recorded as probe rows. It
+compares byte offsets for the two explicit insertions. For changes
+captured as whole files only the before and after text is observable.
+An equivalent contiguous replacement exercises the syntax edit
+provider without claiming to reproduce how the CLI selected a fix.
+
+### Runtime helpers
+
+The tests use the shared support runner and kernel indirectly.
+Capturing only source strings missed the inputs to those helpers.
+Temporary observers now log the plan and viewport at boot, each
+action or URL, ID lookup, node request and event. K checks the
+framing, plan data, test payloads and selection table digests.
+Rust executes the engine and supplies the observations.
+
+### Component outcomes
+
+The final comparison alone misses an accepted plan or a refusal
+on either side of a compiled and inline pair. The observer records
+both sides before the test compares them. Three larger outcomes
+exhausted the default 4,096 words of temporary storage. Replaying
+the same three with 32,768 words succeeded. The component group
+uses the larger allocation for every plan and retains the original
+plan bytes in the observer digest.
+
+### Preflight input paths
+
+Temporary package names occur in file contents as well as paths.
+The normalizer replaces the PID and variable part of the name in
+both absolute paths and relative sibling references, keeping the
+app sequence number. This preserves the difference between two
+packages in the same fixture. The input digest covers the normalized
+paths and contents, process arguments and local binding responses.
+
+### Command ownership
+
+The verify oracle records command arguments and the job directory in
+a local child. Executing the downstream compiler here would duplicate
+the semantics lane's work and obscure exactly which arguments the
+CLI selected. SDK names are raw Unix bytes for filesystem and job
+requests. The missing-SDK message uses UTF-8 replacement characters.
+
+The TypeScript observer captures the exact serde request and
+publication order. A temporary process returns success, refusal and
+malformed payloads. Runtime source filtering uses the plan provider's
+own predicates and the source indices of module and fetch rows. The
+host retains canonicalization and process I/O. There is no native
+TypeScript tool pack in this environment. The gated test still reports
+its skip, and a separate probe captures the writes that follow it.
+
+Command rendering uses byte ranges into a retained result, an output
+loan and pairs of stream and end offset. Source graphs go through the
+base JSON writer. Driver type errors and lists of widget names use the
+layout producer's quoted-string routine. The scheme projection copies
+the lower producer's byte append and warning line functions, dropping
+the unused decimal import. These projections use committed K sources.
+No runtime table is taken from Rust.
+
+The raw driver response requires a typed check even after the generic
+JSON reader has accepted it. The comparison covers missing and extra
+payloads, malformed results, duplicate variants, nested location values,
+integer and floating diagnostics, invalid hex and unsupported bytecode.
+The trace suite checks completion ordering, including wait before
+reporting a write error, and stale session tokens. The browser-free
+preview harness captures stdout and stderr separately around the pinned
+loop. It checks the exit value independently of the human layout.
+
+## Command group verification
+
+The command check passed at 0ed751a7b4. The 16 implementation modules
+passed 3,133 comparisons each on native and Wasm. Native runs compare
+optimized code, sanitizer builds and Pilot. The audit refused 625 of
+640 mutations. The remaining 15 have equivalence arguments in the
+group ledger. No mutation timed out. The Lean builds recorded 18,577
+approved and 9,559 residual checks across the module builds.
+
+The observer invoked ten original cases and one additional probe.
+Both targets matched 17 calls. The Wasm scanner matched 962 raw
+tokens. One original TypeScript publication case returned early
+because its native tool pack was absent. The probe replayed the five
+fixture writes independently. This gives no evidence of a live
+tool-pack run. The command adapter is still pending.
+
+## Forma server partial verification
+
+The first seven modules passed 1,480 comparisons on each target.
+The native runs check optimized, sanitizer and Pilot results. The
+audits refused 278 of 280 changes, with two documented equivalences
+and no timeouts. Lean counted 5,456 approved and 2,692 residual sites
+across the builds. The observer checked 729 observations in 79 cases,
+including 293 wire requests. The checks cover framing, dispatch,
+journal parsing, recovery, commit, argument parsing and selected
+design decisions. The method bodies do not yet have end-to-end K
+replays. Both sources are partial and all seven test rows stay
+untouched.
+
+The next verification at 93e102dbbf passed 2,159 comparisons per
+target across 12 modules, including startup, history, snapshots,
+retention and transaction decisions. The mutation audit refused
+477 out of 480 changes. Three were equivalent and none timed out.
+Lean counted 7,624 approved and 3,482 residual sites. This remains
+partial file coverage.
+
+### Forma CLI and server
+
+At 73b61bddb1 the observer ran all 79 pinned integration cases and
+captured 729 observations. Checks passed 3,828 comparisons per target
+including 292 streams carried from the line reader through the
+method boundary, response, event and flush, and six raw packet cases.
+The intentional crash has no answer. The 760 mutation samples had
+749 refusals, eleven documented equivalents and no timeout. The
+release and Wasm builds recorded 14,079 approved and 6,637 residual
+sites. The response fields from other groups are provider loans.
+The server has no live stdio adapter in the combined crate yet.
+
+The journal uses the CLI path group's JSON reader and the Forma
+view temporary name parser unchanged. Cursor, quoting, SHA-256,
+UTF-8, numeric formatting and ordered JSON use base snapshot 007.
+The local code supplies parent ordering, duplicate-aware stale names,
+the bounded queue of issued inverses, file publication, recovery,
+wire framing and output policy. Changing a reply loop in the
+joined test to two explicit writes resolved a Lean cutpoint failure.

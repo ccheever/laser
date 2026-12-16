@@ -20,9 +20,15 @@ fn gd_sz_intrinsic(edit s: GdSzState, edit tracks: Arena[GdTrack], slots: Arena[
 	s.node=item.next
 	let span=item.span
 	let flexible=s.key==0
-	let spanning=span.end-span.start>1
+	let spanning=gd_sz_len(span)>1
 	let target=gd_intrinsic_stage_value(stage: s.stage, c: item.value, constrained: not s.definite, max_content: not s.definite and not s.min_content, spanning:, flexible:)
 	if not spanning and not (flexible and s.has_span):
+		// An empty span at the end line indexes past Rust's tracks, which
+		// panics there with nothing changed.
+		if span.start>=tracks.len:
+			s.trapped=true
+			s.fault=span.start
+			return false
 		var t=tracks[span.start]
 		if s.stage<4:
 			let _=gd_intrinsic_stage_apply_single_track_base(stage: s.stage, edit track: t, target:, flexible:)
@@ -40,7 +46,7 @@ fn gd_sz_intrinsic(edit s: GdSzState, edit tracks: Arena[GdTrack], slots: Arena[
 
 // The provider resolves just the requested line. Input and contribution
 // records are copied on this call. No tree reference survives a suspension.
-fn gd_axis_sizing_step(edit s: GdSzState, edit tracks: Arena[GdTrack], edit slots: Arena[GdSzSlot], edit items: Arena[GdSzNode], edit baselines: Arena[GdSzNode], edit flexes: Arena[GdSzFlexItem], edit candidates: Arena[u32], edit plans: Arena[GdSzPlan], edit dirty: Arena[u32], item_count: u32, input: GdSzInput) -> GdProgress:
+fn gd_axis_sizing_step(edit s: GdSzState, edit tracks: Arena[GdTrack], edit slots: Arena[GdSzSlot], edit items: Arena[GdSzNode], edit baselines: Arena[GdSzNode], edit flexes: Arena[GdSzFlexItem], edit candidates: Arena[u32], edit plans: Arena[GdSzPlan], edit dirty: Arena[u32], item_count: u64, input: GdSzInput) -> GdProgress:
 	facets no_gc, fuel
 	s.limit_steps=0
 	if s.phase==GD_SZ_INITIALIZE:
@@ -51,10 +57,11 @@ fn gd_axis_sizing_step(edit s: GdSzState, edit tracks: Arena[GdTrack], edit slot
 	var ok=true
 	let phase=s.phase
 	if phase==GD_SZ_COLLECT:
-		if s.index<item_count:
-			let i=s.index
-			s.index=i+1
-			return gd_sz_progress(tag: 2, payload: i)
+		// Rust counts items in usize. The index is s.collected-1, whole;
+		// the 32-bit payload carries nothing.
+		if s.collected<item_count:
+			s.collected=s.collected+1
+			return gd_sz_progress(tag: 2, payload: 0)
 		s.phase=GD_SZ_BASELINES
 	if phase==GD_SZ_BASELINES: ok=gd_sz_baseline(edit s:, edit slots:, edit items:, edit baselines:, edit flexes:)
 	if phase==GD_SZ_BEGIN: ok=gd_sz_begin(edit s:, slots:)

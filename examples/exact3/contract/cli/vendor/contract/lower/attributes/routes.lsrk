@@ -1,3 +1,9 @@
+from "route_lower.lsrk" import ClRoutePiece, ClRouteGuards, cl_route_path, cl_route_encoding, cl_guard_begin, cl_guard_code, cl_guard_resources, cl_guard_committed
+from "records.lsrk" import PlanAsm, PlanCode
+from "asm.lsrk" import plan_asm_new, plan_asm_str, plan_asm_call, plan_asm_simple
+from "views.lsrk" import ClViewRow, cl_view_add, cl_view_find, cl_view_next
+from "occurrences.lsrk" import ClOccurrence, ClInference, cl_occ_add, cl_occ_begin, cl_occ_infer, cl_occ_clear
+
 // Route fields use a tags stream with kind 1 for an identifier.
 // A policy reply publishes render, activate and paint in that order.
 fn cl_attributes_route_field(name: Slice[u8]) -> bool:
@@ -308,7 +314,7 @@ pub fn cl_routes_settings(presentation,a,ids: Slice[u8],split: bool,edit row: Sl
   if cl_attributes_word(a:ids,p:window,word:b"new"): row[8]=3
   return true
 
-// Preorder triples hold a parent ordinal, node kind and field byte count.
+// Preorder triples carry a syntax kind, branch width and field byte count.
 // A list resets on an intervening element. Conditional regions preserve
 // the list but remove certainty. A nested navigation key seals its tree.
 record ClAttributesTab:
@@ -332,27 +338,36 @@ pub fn cl_routes_linked_tabs(nodes: Slice[u32],fields: Slice[u8],edit links: Sli
   facets fuel
   let count=nodes.len/3
   if nodes.len%3!=0 or count>links.len/2: return CL_TAGS_BAD
+  var view: Arena[ClViewRow]=arena_new(0)
+  for i in 0..<count:
+    let kind=nodes[3*i]
+    if kind>13 or (kind!=0 and nodes[3*i+2]!=0): return CL_TAGS_BAD
+    if cl_view_add(edit rows:view,generation:1,source:i,scope:0,kind:,width:nodes[i*3+1])!=i: return CL_TAGS_BAD
+  if cl_view_find(rows:view,generation:1,component:0)!=0 or view.at(0).limit!=count: return CL_TAGS_BAD
   var rows: Arena[ClAttributesTab]=arena_new(0)
   var panels: Arena[u32]=arena_new(0)
   var pos: u32=0
+  var cursor=CL_NONE
   for i in 0..<count:
-    let parent=nodes[i*3]
-    let kind=nodes[i*3+1]
-    let size=nodes[i*3+2]
-    if kind>3 or size>fields.len-pos: return CL_TAGS_BAD
+    cursor=cl_view_next(rows:view,generation:1,root:0,cursor:,descend:true,lists:true)
+    if cursor!=i: return CL_TAGS_BAD
+    let node=view.at(cursor)
+    let parent=node.parent
+    let kind=node.kind
+    let size=nodes[node.source*3+2]
+    if size>fields.len-pos: return CL_TAGS_BAD
     let a=fields.tail(pos).take(size)
     if not cl_tags_valid(a): return CL_TAGS_BAD
     var source=CL_NONE
     var certain: u32=1
     var closed: u32=0
     if parent!=CL_NONE:
-      if parent>=i: return CL_TAGS_BAD
       let frame=rows.at(parent)
       source=frame.owner
       certain=frame.certain
       closed=frame.closed
-    if kind==1: certain=0
-    if kind==3 or cl_attributes_has(a:,name:b"navigationKey"): closed=1
+    if kind>=3 and kind<=6: certain=0
+    if kind==1 or cl_attributes_has(a:,name:b"navigationKey"): closed=1
     var owner=source
     var literal: u32=0
     var control=CL_NONE
@@ -408,7 +423,6 @@ pub fn cl_routes_linked_tabs(nodes: Slice[u32],fields: Slice[u8],edit links: Sli
 
 // Resolve outer guards first. Keep duplicates until expr_code has run,
 // since two different expressions can intern to exactly the same range.
-@export_abi
 pub fn cl_routes_guard_chain(names: Slice[u8],parents: Slice[u32],excluded: Slice[u8],row: u32,edit schedule: Slice[u32]) -> u32:
   facets fuel
   let n=parents.len
@@ -453,10 +467,10 @@ fn cl_attributes_pending(fields: Slice[u8]) -> u32:
 
 // Ledger words contain count, then (target,offset,length) for each
 // emitted guard. Resource IDs follow Plan order and first-name lookup.
-@export_abi
 pub fn cl_routes_guard_row(target,offset,length,form: u32,ident,available,requested,slots,defaults,fields: Slice[u8],edit ledger: Slice[u32],edit result: Slice[u32],edit label: Slice[u8]) -> u32:
   facets fuel
   if ledger.len==0 or ledger[0]>(ledger.len-1)/3 or result.len<4 or form>2 or not cl_text(ident): return CL_NONE
+  if length>CL_NONE-offset: return CL_NONE
   for i in 0..<ledger[0]:
     let k=1+3*i
     if ledger[k]==target and ledger[k+1]==offset and ledger[k+2]==length: return 0
@@ -499,3 +513,110 @@ pub fn cl_routes_guard_row(target,offset,length,form: u32,ident,available,reques
   ledger[k+2]=length
   ledger[0]+=1
   return used
+
+// Keep one cursor for the entire file. The loan is private to one
+// invocation. Each reply echoes the outstanding phase, row and cursor.
+// The last word carries the resource result length through publication.
+@export_abi
+pub fn cl_routes_guards(generation: u32,phase,row,cursor,offset,length,form: u32,names: Slice[u8],parents: Slice[u32],excluded,ident,available,requested,slots,defaults,fields: Slice[u8],edit loan: Slice[u32],edit schedule: Slice[u32],edit ledger: Slice[u32],edit result: Slice[u32],edit label: Slice[u8]) -> u32:
+  facets fuel
+  if loan.len<10 or parents.len!=excluded.len or generation==0: return CL_NONE
+  let gen=as_u64(generation)
+  var state=ClRouteGuards(generation:gen,row:,cursor:,size:loan[3],phase:,target:loan[5],offset:loan[6],length:loan[7])
+  var used: u32=0
+  if phase==0:
+    if loan[0]!=0 or row!=0 or cursor!=0: return CL_NONE
+  else:
+    if loan[0]!=generation or row!=loan[1] or cursor!=loan[2] or phase!=loan[4]: return CL_NONE
+    if row>=parents.len or state.size>schedule.len or state.size%2!=0 or cursor>=state.size or cursor%2!=0: return CL_NONE
+    if schedule[cursor]>=parents.len or schedule[cursor+1]>=parents.len: return CL_NONE
+    if phase==1:
+      let predicate=PlanCode(offset:,len:length)
+      if predicate.len>CL_NONE-predicate.offset: return CL_NONE
+      if cl_guard_code(edit state:,generation:gen,cursor:,offset:predicate.offset,length:predicate.len,schedule:,ledger:)==5: return CL_NONE
+    else if phase==2:
+      used=cl_guard_resources(edit state:,generation:gen,cursor:,form:,ident:,available:,requested:,slots:,defaults:,fields:,edit ledger:,edit result:,edit label:)
+      if used==CL_NONE: return CL_NONE
+    else if phase==3:
+      if cl_guard_committed(edit state:,generation:gen,cursor:)==5: return CL_NONE
+    else: return CL_NONE
+    if state.phase==0: state.row+=1
+  while state.phase==0 and state.row<parents.len:
+    state=cl_guard_begin(generation:gen,row:state.row,names:,parents:,excluded:,edit schedule:,edit ledger:)
+    if state.phase==5: return CL_NONE
+    if state.phase==0: state.row+=1
+  loan[0]=generation
+  loan[1]=state.row
+  loan[2]=state.cursor
+  loan[3]=state.size
+  loan[4]=state.phase
+  loan[5]=state.target
+  loan[6]=state.offset
+  loan[7]=state.length
+  if state.phase!=0: loan[8]=schedule[state.cursor]
+  loan[9]=used
+  return state.phase
+
+// After successful expansion reuse the provider's private heap for
+// piece count and ordered (kind, input, length) triples. The byte loan
+// remains live through all expression and string interning callbacks.
+@export_abi
+pub fn cl_routes_expand(p: Slice[u32],route,args,kinds,table: Slice[u8],edit heap: Slice[u32],edit dst: Slice[u8]) -> u64:
+  facets fuel
+  var parts: Arena[ClRoutePiece]=arena_new(0)
+  let word=cl_route_path(edit parts:,generation:1,p:,route:,args:,kinds:,table:,edit heap:,edit dst:)
+  if (word>>32)!=0: return word
+  if heap.len==0 or parts.len>(heap.len-1)/3: return 0xffffffffffffffff
+  heap[0]=parts.len
+  for i in 0..<parts.len:
+    let part=parts.at(i)
+    heap[1+3*i]=part.kind
+    heap[2+3*i]=part.input
+    heap[3+3*i]=part.length
+  return word
+
+// A compiled expression can have a different carrier from inference.
+// Recover the current piece in its original order, then use the visit's
+// actual type. Only the encoding flags are needed after compilation.
+fn cl_routes_encoding(pieces: Slice[u32],index,carrier: u32) -> u32:
+  facets fuel
+  if pieces.len%3!=0 or index>=pieces.len/3: return CL_NONE
+  var parts: Arena[ClRoutePiece]=arena_new(0)
+  for i in 0..<(index+1):
+    let k=3*i
+    if pieces[k]>2: return CL_NONE
+    let part=ClRoutePiece(generation:1,kind:pieces[k],input:pieces[k+1],length:pieces[k+2],ops:0)
+    if not parts.push(part): return CL_NONE
+  if parts.at(index).kind==0:
+    if carrier!=CL_NONE: return CL_NONE
+    return cl_route_encoding(parts:,generation:1,index:,string:false,id_string:false)
+  if carrier>3: return CL_NONE
+  var visits: Arena[ClOccurrence]=arena_new(0)
+  var memo=cl_occ_begin(generation:1)
+  let id=cl_occ_add(edit rows:visits,generation:1,node:index,parent:CL_NONE,scope:0)
+  if not cl_occ_infer(edit rows:visits,edit memo:,scope:0,id:,type_id:carrier): return CL_NONE
+  let row=visits.at(id)
+  if not cl_occ_clear(edit rows:visits,edit memo:) or row.inference!=2: return CL_NONE
+  let tag=row.inferred_type
+  return cl_route_encoding(parts:,generation:1,index:row.node,string:tag==1 or tag==2,id_string:tag==3)
+
+// Append only the bytes owned by this path part. The surrounding
+// expression can have live labels. Never finish or intern a fragment.
+@export_abi
+pub fn cl_routes_fragment(pieces: Slice[u32],index,carrier,text: u32,edit dst: Slice[u8]) -> u32:
+  facets fuel
+  let ops=cl_routes_encoding(pieces:,index:,carrier:)
+  if ops==CL_NONE: return CL_NONE
+  let kind=pieces[3*index]
+  if (kind==0)!=(text!=CL_NONE): return CL_NONE
+  let state=plan_asm_new()
+  var bytes: Arena[u8]=arena_new(0)
+  if kind==0 and not plan_asm_str(state:,edit dst:bytes,value:text): return CL_NONE
+  if (ops&1)!=0 and not plan_asm_call(state:,edit dst:bytes,value:4): return CL_NONE
+  if (ops&2)!=0 and not plan_asm_call(state:,edit dst:bytes,value:21): return CL_NONE
+  if (ops&4)!=0 and not plan_asm_call(state:,edit dst:bytes,value:20): return CL_NONE
+  if (ops&8)!=0 and not plan_asm_simple(state:,edit dst:bytes,op:28): return CL_NONE
+  if bytes.len>dst.len: return CL_NONE
+  for i in 0..<bytes.len:
+    dst[i]=bytes.at(i)
+  return bytes.len

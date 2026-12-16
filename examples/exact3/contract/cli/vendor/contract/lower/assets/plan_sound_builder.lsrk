@@ -1,0 +1,37 @@
+from "records.lsrk" import PlanTable, PlanText, PlanSession, PlanStrings
+from "builder.lsrk" import plan_strings_new, plan_builder_sound
+from "tables.lsrk" import plan_sounds_of
+
+// Call only on completion of a new sound, never at a duplicate or
+// a pending WAV/hash window. The digest occupies the first 64 bytes
+// of the completion buffer. Everything beyond belongs to scratch.
+fn cl_assets_add_sound(edit tables: Arena[PlanTable], edit cells: Arena[u64], edit capacity: Arena[u32], edit pool: PlanStrings, edit spans: Arena[PlanText], edit text: Arena[u8], edit index: Arena[u32], paths: Slice[u8], ends: Slice[u32], ordinal: u32, wav: Slice[u32], hash: Slice[u8]) -> u32:
+  facets fuel
+  if ordinal>=ends.len or wav.len<3 or hash.len<64: return CL_NONE
+  let end=ends[ordinal]
+  var start: u32=0
+  if ordinal!=0: start=ends[ordinal-1]
+  if start>end or end>paths.len or wav[2]<1 or wav[2]>2: return CL_NONE
+  return plan_builder_sound(edit tables:,edit cells:,edit capacity:,edit pool:,edit spans:,edit text:,edit index:,src: paths.take(end).tail(start),frames: wav[0],rate: wav[1],channels: as_u8(wav[2]),digest: hash.take(64))
+
+@export_abi
+pub fn cl_assets_plan_sound(paths: Slice[u8], ends: Slice[u32], ordinal: u32, wav: Slice[u32], hash: Slice[u8], edit dst: Slice[u8], edit result: Slice[u32]) -> bool:
+  facets fuel
+  var tables: Arena[PlanTable]=arena_new(0)
+  var cells: Arena[u64]=arena_new(0)
+  var capacity: Arena[u32]=arena_new(0)
+  return cl_assets_stage_sound(edit tables:,edit cells:,edit capacity:,paths:,ends:,ordinal:,wav:,hash:,edit dst:,edit result:)
+
+// An overlay transaction must start with empty tables and capacity.
+// Reusing a live builder here would mix two separate string pools.
+fn cl_assets_stage_sound(edit tables: Arena[PlanTable], edit cells: Arena[u64], edit capacity: Arena[u32], paths: Slice[u8], ends: Slice[u32], ordinal: u32, wav: Slice[u32], hash: Slice[u8], edit dst: Slice[u8], edit result: Slice[u32]) -> bool:
+  facets fuel
+  if not cl_assets_plan_begin(edit tables:,edit cells:,edit capacity:): return false
+  var session=PlanSession(last: 0)
+  var pool=plan_strings_new(edit session:)
+  var spans: Arena[PlanText]=arena_new(0)
+  var text: Arena[u8]=arena_new(0)
+  var index: Arena[u32]=arena_new(0)
+  let id=cl_assets_add_sound(edit tables:,edit cells:,edit capacity:,edit pool:,edit spans:,edit text:,edit index:,paths:,ends:,ordinal:,wav:,hash:)
+  if id==CL_NONE or not cl_assets_plan_text(text:,edit dst:): return false
+  return cl_assets_sound_row(sounds: plan_sounds_of(tables),cells:,spans:,id:,edit result:)

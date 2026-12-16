@@ -1,13 +1,16 @@
 {
   "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
   "exact3_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-  "compiler_pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+  "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
   "rustc_version": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "inventory": {
     "files": 372,
     "lines": 168522,
     "groups": 48,
     "physical_line_tables": [
+      "render",
+      "agent",
+      "grants",
       "bake",
       "projection",
       "emit",
@@ -17,7 +20,17 @@
       "session",
       "locations",
       "forma_edit",
-      "forma_emit"
+      "forma_emit",
+      "manifest",
+      "packages",
+      "imports",
+      "analysis",
+      "driver",
+      "snapshot",
+      "edits",
+      "gallery",
+      "forma_params",
+      "forma_view"
     ]
   },
   "integration_command": "python3 -u oracle/check.py --suites render,paths,agent,grants",
@@ -37,7 +50,7 @@
         "cwd": "$WORK/tree",
         "command": "cargo test --offline --locked --no-fail-fast -p contract -p exact-agent-mcp -- --test-threads=2",
         "exit": 101,
-        "error": "0 filtered out; finished in 0.75s\n\n     Running tests/hardening_and_reads.rs (target/debug/build/exact-agent-mcp/28bc7c2cf9d6959e/out/hardening_and_reads-28bc7c2cf9d6959e)\n\nrunning 6 tests\ntest seeded_approval_request_carries_verified_diffs ... ok\ntest seeded_context_resource_validates_p10_route ... ok\ntest seeded_drift_reports_actionable_context_without_replacement_receipt ... ok\ntest seeded_query_enforces_policy_and_byte_bounds ... ok\ntest seeded_redacted_fields_never_leak_to_agent ... ok\ntest seeded_commit_audit_isolation_session_budgets_and_unbounded_replay ... ok\n\ntest result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.26s\n\n     Running tests/mcp.rs (target/debug/build/exact-agent-mcp/31723a62854991e2/out/mcp-31723a62854991e2)\n\nrunning 4 tests\ntest seeded_constant_tool_surface_and_bounded_describe ... ok\ntest seeded_invoke_refuses_drifted_receipt_and_preserves_store ... ok\ntest seeded_malformed_and_oversized_frames_fail_closed ... ok\ntest seeded_handoff_url_and_bounded_audit_ring ... ok\n\ntest result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.10s\n\n   Doc-tests contract\n\nrunning 0 tests\n\ntest result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s\n\n   Doc-tests exact_agent_mcp\n\nrunning 0 tests\n\ntest result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s\n\nerror: 5 targets failed:\n    `-p contract --test it`\n    `-p contract --test llp1248_wave1`\n    `-p contract --test pages`\n    `-p contract --test ported`\n    `-p contract --test vnext`\n",
+        "error": "0 filtered out; finished in 0.40s\n\n     Running tests/hardening_and_reads.rs (target/debug/build/exact-agent-mcp/28bc7c2cf9d6959e/out/hardening_and_reads-28bc7c2cf9d6959e)\n\nrunning 6 tests\ntest seeded_approval_request_carries_verified_diffs ... ok\ntest seeded_context_resource_validates_p10_route ... ok\ntest seeded_drift_reports_actionable_context_without_replacement_receipt ... ok\ntest seeded_query_enforces_policy_and_byte_bounds ... ok\ntest seeded_redacted_fields_never_leak_to_agent ... ok\ntest seeded_commit_audit_isolation_session_budgets_and_unbounded_replay ... ok\n\ntest result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.15s\n\n     Running tests/mcp.rs (target/debug/build/exact-agent-mcp/31723a62854991e2/out/mcp-31723a62854991e2)\n\nrunning 4 tests\ntest seeded_constant_tool_surface_and_bounded_describe ... ok\ntest seeded_invoke_refuses_drifted_receipt_and_preserves_store ... ok\ntest seeded_handoff_url_and_bounded_audit_ring ... ok\ntest seeded_malformed_and_oversized_frames_fail_closed ... ok\n\ntest result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.05s\n\n   Doc-tests contract\n\nrunning 0 tests\n\ntest result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s\n\n   Doc-tests exact_agent_mcp\n\nrunning 0 tests\n\ntest result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s\n\nerror: 5 targets failed:\n    `-p contract --test it`\n    `-p contract --test llp1248_wave1`\n    `-p contract --test pages`\n    `-p contract --test ported`\n    `-p contract --test vnext`\n",
         "contract": {
           "passed": 2275,
           "failed": 116,
@@ -190,10 +203,10 @@
         "cwd": "$WORK/tree",
         "command": "cargo test --offline --locked --no-fail-fast -p contract -p exact-agent-mcp -- --test-threads=2",
         "exit": 101,
-        "error": "0 filtered out; finished in 0.55s\n\n     Running tests/hardening_and_reads.rs (target/debug/build/exact-agent-mcp/28bc7c2cf9d6959e/out/hardening_and_reads-28bc7c2cf9d6959e)\n\nrunning 6 tests\ntest seeded_approval_request_carries_verified_diffs ... ok\ntest seeded_context_resource_validates_p10_route ... ok\ntest seeded_drift_reports_actionable_context_without_replacement_receipt ... ok\ntest seeded_query_enforces_policy_and_byte_bounds ... ok\ntest seeded_redacted_fields_never_leak_to_agent ... ok\ntest seeded_commit_audit_isolation_session_budgets_and_unbounded_replay ... ok\n\ntest result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.10s\n\n     Running tests/mcp.rs (target/debug/build/exact-agent-mcp/31723a62854991e2/out/mcp-31723a62854991e2)\n\nrunning 4 tests\ntest seeded_constant_tool_surface_and_bounded_describe ... ok\ntest seeded_invoke_refuses_drifted_receipt_and_preserves_store ... ok\ntest seeded_malformed_and_oversized_frames_fail_closed ... ok\ntest seeded_handoff_url_and_bounded_audit_ring ... ok\n\ntest result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.08s\n\n   Doc-tests contract\n\nrunning 0 tests\n\ntest result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s\n\n   Doc-tests exact_agent_mcp\n\nrunning 0 tests\n\ntest result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s\n\nerror: 5 targets failed:\n    `-p contract --test it`\n    `-p contract --test llp1248_wave1`\n    `-p contract --test pages`\n    `-p contract --test ported`\n    `-p contract --test vnext`\n",
+        "error": "0 filtered out; finished in 0.31s\n\n     Running tests/hardening_and_reads.rs (target/debug/build/exact-agent-mcp/28bc7c2cf9d6959e/out/hardening_and_reads-28bc7c2cf9d6959e)\n\nrunning 6 tests\ntest seeded_approval_request_carries_verified_diffs ... ok\ntest seeded_context_resource_validates_p10_route ... ok\ntest seeded_drift_reports_actionable_context_without_replacement_receipt ... ok\ntest seeded_query_enforces_policy_and_byte_bounds ... ok\ntest seeded_redacted_fields_never_leak_to_agent ... ok\ntest seeded_commit_audit_isolation_session_budgets_and_unbounded_replay ... ok\n\ntest result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.10s\n\n     Running tests/mcp.rs (target/debug/build/exact-agent-mcp/31723a62854991e2/out/mcp-31723a62854991e2)\n\nrunning 4 tests\ntest seeded_constant_tool_surface_and_bounded_describe ... ok\ntest seeded_invoke_refuses_drifted_receipt_and_preserves_store ... ok\ntest seeded_handoff_url_and_bounded_audit_ring ... ok\ntest seeded_malformed_and_oversized_frames_fail_closed ... ok\n\ntest result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s\n\n   Doc-tests contract\n\nrunning 0 tests\n\ntest result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s\n\n   Doc-tests exact_agent_mcp\n\nrunning 0 tests\n\ntest result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s\n\nerror: 5 targets failed:\n    `-p contract --test it`\n    `-p contract --test llp1248_wave1`\n    `-p contract --test pages`\n    `-p contract --test ported`\n    `-p contract --test vnext`\n",
         "contract": {
-          "passed": 2275,
-          "failed": 116,
+          "passed": 2276,
+          "failed": 115,
           "ignored": 4
         },
         "exact-agent-mcp": {
@@ -245,7 +258,6 @@
           "document::the_innermost_active_head_wins_field_by_field",
           "every_app_compiles_to_the_same_plan_through_the_ported_entry",
           "forma_icons::a_grouped_row_carries_an_svg_only_icon",
-          "forma_rows_check::a_worst_case_write_is_checked_within_the_budget",
           "forma_var::a_name_the_design_lacks_is_refused_naming_the_tokens_of_its_kind",
           "headings::font_inherit_clears_every_font_longhand",
           "insets::dismiss_reaches_the_host_as_a_blur_command",
@@ -346,7 +358,9 @@
   ],
   "integration_delta": {
     "only_in_adapter": [],
-    "only_in_stock": []
+    "only_in_stock": [
+      "forma_rows_check::a_worst_case_write_is_checked_within_the_budget"
+    ]
   },
   "integration_tmpdir": "$CARGO_TARGET_DIR/../contract-fixtures",
   "integration_target": "$WORK/tree/target",
@@ -426,40 +440,40 @@
       "command": "./shared/check.sh",
       "exit": 0,
       "evidence": "shared/evidence.json",
-      "compiler_pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+      "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
       "exact3_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f"
     },
     "render": {
       "command": "./render/check.sh --group",
-      "exit": 0,
+      "exit": 1,
       "evidence": "render/evidence.json",
-      "compiler_pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+      "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
       "exact3_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f"
     },
     "paths": {
       "command": "./paths/check.sh --group",
       "exit": 0,
       "evidence": "paths/evidence.json",
-      "compiler_pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+      "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
       "exact3_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f"
     },
     "agent": {
       "command": "./agent/check.sh --group",
       "exit": 0,
       "evidence": "agent/evidence.json",
-      "compiler_pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+      "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
       "exact3_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f"
     },
     "grants": {
       "command": "./grants/check.sh --group",
-      "exit": 1,
+      "exit": 0,
       "evidence": "grants/evidence.json",
-      "compiler_pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+      "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
       "exact3_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f"
     }
   },
   "failed_groups": [
-    "grants",
+    "render",
     "integration"
   ],
   "pending_groups": [
@@ -475,6 +489,34 @@
     "session",
     "locations",
     "forma_edit",
-    "forma_emit"
+    "forma_emit",
+    "manifest",
+    "packages",
+    "targets",
+    "native",
+    "imports",
+    "graph",
+    "analysis",
+    "driver",
+    "snapshot",
+    "edits",
+    "symbols",
+    "forma_params",
+    "forma_view",
+    "command",
+    "preflight_cases",
+    "component_cases",
+    "runtime_cases",
+    "vnext_cases",
+    "diag_cases",
+    "warning_cases",
+    "style_cases",
+    "layout_cases",
+    "media_cases",
+    "route_cases",
+    "list_cases",
+    "control_cases",
+    "motion_cases",
+    "corpus_cases"
   ]
 }

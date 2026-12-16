@@ -1,0 +1,540 @@
+// Byte loans used on a value walk live in a local arena. A caller
+// never needs to reserve a native or WebAssembly stack frame for them.
+fn forma_pr_space(edit a: Arena[u8],n: u32) -> bool:
+	facets fuel
+	for i in 0..<n:
+		if not a.push(0): return false
+	return true
+
+// Translate the CSS reader's balanced stream to the operand tape.
+fn forma_pr_items(s: Slice[u8],edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	var stack: FixedArray[u32,33]=fixed_new()
+	var depth: u32=0
+	var p: u32=0
+	var a: u32=4
+	while a<s.len:
+		let tag=s.read_u32_le(a)
+		let next=forma_scan_next(items: s,at: a)
+		var label=next
+		var text=next
+		var end=next
+		var lo: u32=0
+		var hi: u32=0
+		var op=tag
+		if tag==0 or tag==1 or tag==5 or tag==6: label=a+8
+		if tag==6:
+			stack[depth]=p
+			depth+=1
+			let close=forma_scan_end(items: s,at: a)
+			var cut=next
+			var level: u32=1
+			while level>0:
+				let action=s.read_u32_le(cut)
+				if action==6: level+=1
+				else if action>=10:
+					level-=1
+					if level==0: break
+				cut=forma_scan_next(items: s,at: cut)
+			text=cut+8
+			end=close
+		if tag>=10:
+			depth-=1
+			op=10
+		if tag>=2 and tag<=4:
+			lo=s.read_u32_le(a+4)
+			hi=s.read_u32_le(a+8)
+			if tag==4: label=a+16
+		if tag==8: lo=s.read_u32_le(a+4)
+		let offset=p
+		p=forma_write(edit dst:,pos: p,v: op)
+		p=forma_write(edit dst:,pos: p,v: 0)
+		p=forma_write(edit dst:,pos: p,v: lo)
+		p=forma_write(edit dst:,pos: p,v: hi)
+		p=forma_write(edit dst:,pos: p,v: next-label)
+		p=forma_write(edit dst:,pos: p,v: end-text)
+		p=forma_add(edit dst:,pos: p,s: s.tail(label).take(next-label))
+		p=forma_add(edit dst:,pos: p,s: s.tail(text).take(end-text))
+		if p==FORMA_SHORT: return p
+		forma_pr_put(edit dst:,i: offset+4,v: p)
+		if tag>=10: forma_pr_put(edit dst:,i: stack[depth]+4,v: p)
+		a=next
+	return p
+
+fn forma_pr_motion(kind: u32,s: Slice[u8],answer: u32,ms: u64,other: Slice[u8],edit dst: Slice[u8]) -> u32:
+	var tag: u32=9
+	var bits: u64=0
+	var start: u32=0
+	var n: u32=0
+	var raw: u32=0
+	if s.len!=0 and s.read_u32_le(4)==s.len:
+		tag=s.read_u32_le(0)
+		if tag!=0 and tag!=2 and tag!=4 and tag!=6: tag=1
+		start=24
+		bits=s.read_u64_le(8)
+		n=s.read_u32_le(16)
+		raw=s.read_u32_le(20)
+	return forma_motion(op: kind-3,tag:,bits:,name: s.tail(start).take(n),text: s.tail(start+n).take(raw),answer:,ms:,other:,edit dst:)
+
+// A scalar's kind and binary tag precede its unrounded payload. A
+// successful handle points here. Zero and one are the graph sentinels.
+fn forma_pr_store(kind,tag: u32,data: Slice[u8],at: u32,edit vals: Slice[u8]) -> u32:
+	let a=forma_write(edit dst: vals,pos: at,v: kind)
+	let b=forma_write(edit dst: vals,pos: a,v: tag)
+	return forma_string(edit dst: vals,pos: b,s: data)
+
+fn forma_pr_hint(kind,tag: u32) -> u32:
+	if tag==0: return 0
+	if kind==1: return tag-1
+	return 6
+
+fn forma_pr_number(kind,tag: u32) -> bool:
+	return tag!=0 and ((kind==1 and tag<=4) or kind==2 or kind==5)
+
+fn forma_pr_css(kind,tag: u32,data: Slice[u8],edit dst: Slice[u8]) -> u32:
+	if tag==0: return forma_value(op: 40,tag: 0,aux: 0,bits: 0,child: b"",edit dst:)
+	if kind==0: return forma_color_view(op: 16,s: data,edit dst:)
+	if kind==7:
+		var tmp: Arena[u8]=arena_new(0)
+		if not forma_pr_space(edit a: tmp,n: 8192): return FORMA_SHORT
+		return forma_typeface(op: 33,src: data,x: b"",edit tmp: tmp.as_mut_slice(),edit dst:)
+	if kind==1 and tag==6:
+		var empty: FixedArray[u64,1]=fixed_new()
+		var w: FixedArray[u64,512]=fixed_new()
+		return forma_residual(op: 13,data:,scalar: 0,answers: empty.as_slice().take(0),edit work: w.as_mut_slice(),edit dst:)
+	if forma_pr_number(kind:,tag:):
+		var n=kind
+		if n==1 or n==2: n+=1
+		return forma_value(op: 40,tag: n,aux: tag,bits: data.read_u64_le(0),child: b"",edit dst:)
+	return forma_add(edit dst:,pos: 0,s: data)
+
+// Evaluation status in the high word. 0 is a typed answer, 1 is
+// diagnostic bytes, 2 requests another token. All ones asks for space.
+const FORMA_PR_ERROR: u64=4294967296
+const FORMA_PR_READ: u64=8589934592
+const FORMA_PR_SHORT: u64=0xffffffffffffffff
+const FORMA_PR_UNSUPPORTED: u64=0xfffffffe00000000
+
+fn forma_pr_problem(s: Slice[u8],f: u32,id,text: Slice[u8],edit err: Slice[u8]) -> u64:
+	let n=forma_operand_error(s:,id:,message: text,field: f,edit dst: err)
+	if n==FORMA_SHORT: return FORMA_PR_SHORT
+	return FORMA_PR_ERROR+as_u64(n)
+
+fn forma_pr_fault(s: Slice[u8],f,kind,tag: u32,text: Slice[u8],edit err: Slice[u8]) -> u64:
+	if kind==0:
+		if tag==2: return forma_pr_problem(s:,f:,id: b"forma-syntax",text:,edit err:)
+		if tag==3: return forma_pr_problem(s:,f:,id: b"forma-unknown-token",text:,edit err:)
+		if tag==4: return forma_pr_problem(s:,f:,id: b"forma-var",text:,edit err:)
+		if tag==5: return forma_pr_problem(s:,f:,id: b"forma-residual",text:,edit err:)
+		if tag==6: return forma_pr_problem(s:,f:,id: b"forma-reference-depth",text:,edit err:)
+	else:
+		if tag==2: return forma_pr_problem(s:,f:,id: b"forma-unknown-token",text:,edit err:)
+		if tag==6: return forma_pr_problem(s:,f:,id: b"forma-syntax",text:,edit err:)
+		if tag==8: return forma_pr_problem(s:,f:,id: b"forma-length-size",text:,edit err:)
+		if tag==9: return forma_pr_problem(s:,f:,id: b"forma-var",text:,edit err:)
+		if tag==10: return forma_pr_problem(s:,f:,id: b"forma-value-depth",text:,edit err:)
+		if tag==12: return forma_pr_problem(s:,f:,id: b"forma-reference-depth",text:,edit err:)
+	return forma_pr_problem(s:,f:,id: b"forma-kind",text:,edit err:)
+
+fn forma_pr_named(mode,kind,tag: u32) -> u32:
+	if mode==7:
+		if kind==7: return 8
+		if kind==8: return 7
+		if kind==1 or kind==2: return tag
+		return 9
+	if mode==8 and kind==4: return 11
+	if mode==10:
+		if kind==0: return 1
+		if kind==2: return 2
+		if kind==1: return 3
+		if kind==5 or kind==6: return 4
+		if kind==3 or kind==4: return 5
+		return kind-1
+	if mode==6:
+		if kind==5: return 2
+		if kind==6: return 3
+		return 4
+	if kind==1 or kind==2: return tag
+	if kind>=7: return 7
+	if kind>=5: return 8
+	if kind>=3: return 9
+	return 10
+
+fn forma_pr_reply(code: u32,text: Slice[u8],edit dst: Slice[u8]) -> u64:
+	let a=forma_write(edit dst:,pos: 0,v: code)
+	let n=forma_string(edit dst:,pos: a,s: text)
+	if n==FORMA_SHORT: return FORMA_PR_SHORT
+	return as_u64(n)
+
+fn forma_pr_scope(s,key: Slice[u8],tab: Slice[u32],vals: Slice[u8],tuple,f,mode,kind: u32,edit g: Slice[u32],edit dst: Slice[u8],edit err: Slice[u8]) -> u64:
+	var buf: Arena[u8]=arena_new(0)
+	if not forma_pr_space(edit a: buf,n: 1024+2*key.len): return FORMA_PR_SHORT
+	var action: u32=0
+	if mode==4: action=4
+	if mode==5: action=1
+	if mode==2: action=2
+	let size=forma_scope(s:,key:,tab:,mode: action,kind: 0,edit g:,edit dst: buf.as_mut_slice())
+	if size==FORMA_SHORT: return FORMA_PR_SHORT
+	let b=buf.as_slice().take(size)
+	let op=b.read_u32_le(0)
+	if op==5:
+		let msg=forma_pr_next(s: b,i: 4)
+		return forma_pr_problem(s:,f:,id: b.tail(8).take(b.read_u32_le(4)),text: b.tail(msg+4),edit err:)
+	if mode==4 or mode==5:
+		var answer: u32=0
+		if op==3: answer=1
+		return forma_pr_reply(code: answer,text: b"",edit dst:)
+	if op==0:
+		var unknown: u32=0
+		if mode==6: unknown=1
+		return forma_pr_reply(code: unknown,text: b"",edit dst:)
+	if op==4:
+		if mode==10: return forma_pr_reply(code: 8,text: b.tail(8),edit dst:)
+		if mode==7: return forma_pr_reply(code: 9,text: b"",edit dst:)
+		if mode==6: return forma_pr_reply(code: 4,text: b"",edit dst:)
+		return forma_pr_reply(code: 10,text: b"",edit dst:)
+	let i=b.read_u32_le(4)
+	var h: u32=0
+	if op==2: h=vals.read_u32_le(4+i*4)
+	else:
+		var r: FixedArray[u32,5]=fixed_new()
+		let n=forma_lookup(s:,g:,i:,tuple:,edit reply: r.as_mut_slice(),edit dst: err)
+		if n==FORMA_SHORT: return FORMA_PR_SHORT
+		if n!=0: return FORMA_PR_ERROR+as_u64(n)
+		if r[0]!=0: return FORMA_PR_READ+as_u64(i)
+		h=r[1]
+	if h<2: return FORMA_PR_ERROR
+	let k=vals.read_u32_le(h)
+	let tag=vals.read_u32_le(h+4)
+	let payload=vals.tail(h+12).take(vals.read_u32_le(h+8))
+	if mode==2:
+		if tag!=0: return forma_pr_reply(code: 0,text: b"",edit dst:)
+		let inherited=forma_inherit(s:,key:,field: f,kind:,actual: k,edit dst: err)
+		if as_u32(inherited)==FORMA_SHORT: return FORMA_PR_SHORT
+		if (inherited>>32)!=9: return FORMA_PR_ERROR+as_u64(as_u32(inherited))
+		return forma_pr_reply(code: 1,text: b"",edit dst:)
+	if tag==0:
+		var why: Arena[u8]=arena_new(0)
+		if not forma_pr_space(edit a: why,n: 1024+2*key.len): return FORMA_PR_SHORT
+		let len=forma_scope(s:,key:,tab:,mode: 5,kind: k,edit g:,edit dst: why.as_mut_slice())
+		if len==FORMA_SHORT: return FORMA_PR_SHORT
+		let failure=why.as_slice().take(len)
+		let reason=forma_pr_next(s: failure,i: 4)
+		return forma_pr_problem(s:,f:,id: failure.tail(8).take(failure.read_u32_le(4)),text: failure.tail(reason+4),edit err:)
+	let code=forma_pr_named(mode:,kind: k,tag:)
+	if mode==7 and code==6:
+		if dst.len<8: return FORMA_PR_SHORT
+		let n=forma_pr_css(kind: k,tag:,data: payload,edit dst: dst.tail_mut(8))
+		if n==FORMA_SHORT: return FORMA_PR_SHORT
+		forma_pr_put(edit dst:,i: 0,v: code)
+		forma_pr_put(edit dst:,i: 4,v: n)
+		return 8+as_u64(n)
+	if mode==8 and (code==9 or code==11): return forma_pr_reply(code:,text: payload,edit dst:)
+	if (mode==7 and code<=8) or (mode==8 and code<=6): return forma_pr_reply(code:,text: payload,edit dst:)
+	if (mode==10 and code<=2) or (mode==6 and code<=3) or (mode==3 and code<=6):
+		return forma_pr_reply(code:,text: payload,edit dst:)
+	return forma_pr_reply(code:,text: b"",edit dst:)
+
+fn forma_pr_success(kind,tag: u32,body: Slice[u8],edit dst: Slice[u8]) -> u64:
+	let n=forma_pr_store(kind:,tag:,data: body,at: 0,edit vals: dst)
+	if n==FORMA_SHORT: return FORMA_PR_SHORT
+	return as_u64(n)
+
+fn forma_pr_atom(s,items: Slice[u8],tab: Slice[u32],vals: Slice[u8],tuple,f,kind: u32,literal: bool,edit g: Slice[u32],edit dst: Slice[u8],edit err: Slice[u8]) -> u64:
+	facets fuel
+	var large: u32=8192
+	if items.len<128: large=1024
+	var answers: Arena[u8]=arena_new(0)
+	if not forma_pr_space(edit a: answers,n: large): return FORMA_PR_SHORT
+	var frame: FixedArray[u32,260]=fixed_new()
+	var cap=large
+	if cap>2048: cap=2048
+	var pool: Arena[u8]=arena_new(0)
+	if not forma_pr_space(edit a: pool,n: large): return FORMA_PR_SHORT
+	var work: FixedArray[u64,512]=fixed_new()
+	var temp: Arena[u8]=arena_new(0)
+	if not forma_pr_space(edit a: temp,n: large): return FORMA_PR_SHORT
+	var result: Arena[u8]=arena_new(0)
+	if not forma_pr_space(edit a: result,n: large): return FORMA_PR_SHORT
+	var pos: u32=0
+	var depth: u32=0
+	if not literal: depth=g[4]
+	while true:
+		var n: u32=0
+		if true:
+			let x=answers.as_slice().take(pos)
+			if kind==0:
+				n=forma_color(s: items,x:,edit frames: frame.as_mut_slice(),edit pool: pool.as_mut_slice(),edit work: work.as_mut_slice(),edit tmp: temp.as_mut_slice(),edit dst: result.as_mut_slice())
+			else if kind==1 or kind==2:
+				n=forma_quantity_step(op: 35+kind,s: items,x:,edit f: frame.as_mut_slice(),edit pool: pool.as_mut_slice().take_mut(cap),edit tmp: temp.as_mut_slice(),edit work: work.as_mut_slice(),edit dst: result.as_mut_slice())
+			else if kind==5 or kind==6:
+				var ms: u64=0
+				var code: u32=0
+				var at: u32=0
+				if pos!=0:
+					code=x.read_u32_le(0)
+					at=8
+					if code==2: ms=x.read_u64_le(8)
+				n=forma_pr_motion(kind:,s: items,answer: code,ms:,other: x.tail(at),edit dst: result.as_mut_slice())
+			else: return FORMA_PR_UNSUPPORTED
+		if n==FORMA_SHORT: return FORMA_PR_SHORT
+		let data=result.as_slice().take(n)
+		let tag=data.read_u32_le(0)
+		if tag==0:
+			if kind==1 or kind==2: return forma_pr_success(kind:,tag: data.read_u32_le(4),body: data.tail(8),edit dst:)
+			return forma_pr_success(kind:,tag: 1,body: data.tail(4),edit dst:)
+		if tag==11 or tag==13:
+			var ok: u32=0
+			if tag==11:
+				if depth<512: ok=1
+				depth+=1
+			else: depth-=1
+			let r=forma_pr_reply(code: ok,text: b"",edit dst: answers.as_mut_slice().tail_mut(pos))
+			if r==FORMA_PR_SHORT: return r
+			pos+=as_u32(r)
+			continue
+		let ask=(kind==0 and tag==10) or (kind!=0 and tag>=3 and tag<=5)
+		if not ask: return forma_pr_fault(s:,f:,kind:,tag:,text: data.tail(4),edit err:)
+		if literal:
+			let m=forma_literal(s:,key: data.tail(4),edit dst: temp.as_mut_slice())
+			if m==FORMA_SHORT: return FORMA_PR_SHORT
+			let b=temp.as_slice().take(m)
+			let action=b.read_u32_le(0)
+			if action==2: return forma_pr_problem(s:,f:,id: b"forma-dial",text: b.tail(4),edit err:)
+			let r=forma_pr_reply(code: action*8,text: b.tail(4),edit dst: answers.as_mut_slice().tail_mut(pos))
+			if r==FORMA_PR_SHORT: return r
+			pos+=as_u32(r)
+		else:
+			var mode=tag
+			if kind==5 or kind==6: mode=6
+			let r=forma_pr_scope(s:,key: data.tail(4),tab:,vals:,tuple:,f:,mode:,kind:,edit g:,edit dst: answers.as_mut_slice().tail_mut(pos),edit err:)
+			if (r>>32)!=0: return r
+			pos+=as_u32(r)
+	return FORMA_PR_SHORT
+
+fn forma_pr_eval(s: Slice[u8],tab: Slice[u32],vals: Slice[u8],tuple,f,kind: u32,literal: bool,edit g: Slice[u32],edit dst: Slice[u8],edit err: Slice[u8]) -> u64:
+	let value=s.tail(s.read_u32_le(f)+4).take(forma_count(s:,field: f))
+	var buf: Arena[u8]=arena_new(0)
+	if not forma_pr_space(edit a: buf,n: 1024+16*value.len): return FORMA_PR_SHORT
+	var items: Arena[u8]=arena_new(0)
+	if not forma_pr_space(edit a: items,n: 2048+32*value.len): return FORMA_PR_SHORT
+	let n=forma_css(op: 0,s: value,x: b"",edit dst: buf.as_mut_slice())
+	if n==FORMA_SHORT: return FORMA_PR_SHORT
+	let css=buf.as_slice().take(n)
+	let tag=css.read_u32_le(0)
+	if tag==0 and not literal and tab[4]!=0 and n>=12 and css.read_u32_le(4)==0 and n==12+css.read_u32_le(8):
+		let check=forma_pr_scope(s:,key: css.tail(12),tab:,vals:,tuple:,f:,mode: 2,kind:,edit g:,edit dst: items.as_mut_slice(),edit err:)
+		if (check>>32)!=0: return check
+		if items.as_slice().read_u32_le(0)!=0: return forma_pr_success(kind:,tag: 0,body: b"",edit dst:)
+	if kind==3 or kind==4: return forma_pr_shadow(s:,value:,tab:,vals:,tuple:,f:,kind:,edit g:,edit dst:,edit err:)
+	if kind==7 or kind==8: return forma_pr_face(s:,value:,tab:,vals:,tuple:,f:,kind:,edit g:,edit dst:,edit err:)
+	if tag==1: return forma_pr_problem(s:,f:,id: b"forma-syntax",text: css.tail(4),edit err:)
+	if tag==2: return forma_pr_problem(s:,f:,id: b"forma-value-size",text: css.tail(4),edit err:)
+	if tag!=0: return forma_pr_problem(s:,f:,id: b"forma-value-depth",text: css.tail(4),edit err:)
+	let k=forma_pr_items(s: css,edit dst: items.as_mut_slice())
+	if k==FORMA_SHORT: return FORMA_PR_SHORT
+	return forma_pr_atom(s:,items: items.as_slice().take(k),tab:,vals:,tuple:,f:,kind:,literal:,edit g:,edit dst:,edit err:)
+
+// Preserve the full type packet so that a later token can refer to
+// its fields. Render the size and the optional family only on output.
+fn forma_pr_face(s,value: Slice[u8],tab: Slice[u32],vals: Slice[u8],tuple,f,kind: u32,edit g: Slice[u32],edit dst: Slice[u8],edit err: Slice[u8]) -> u64:
+	facets fuel
+	var replies: Arena[u8]=arena_new(0)
+	if not forma_pr_space(edit a: replies,n: 8192): return FORMA_PR_SHORT
+	var text: Arena[u8]=arena_new(0)
+	if not forma_pr_space(edit a: text,n: 8192): return FORMA_PR_SHORT
+	var tmp: Arena[u8]=arena_new(0)
+	if not forma_pr_space(edit a: tmp,n: 8192): return FORMA_PR_SHORT
+	var p: u32=0
+	while true:
+		let n=forma_typeface(op: kind+23,src: value,x: replies.as_slice().take(p),edit tmp: tmp.as_mut_slice(),edit dst: text.as_mut_slice())
+		if n==FORMA_SHORT: return FORMA_PR_SHORT
+		let result=text.as_slice().take(n)
+		let op=result.read_u32_le(0)
+		if op==0: return forma_pr_success(kind:,tag: 1,body: result.tail(4),edit dst:)
+		if op<=2: return forma_pr_fault(s:,f:,kind:,tag: op,text: result.tail(4),edit err:)
+		var mode: u32=7
+		if op==4: mode=4
+		let r=forma_pr_scope(s:,key: result.tail(4),tab:,vals:,tuple:,f:,mode:,kind:,edit g:,edit dst: replies.as_mut_slice().tail_mut(p),edit err:)
+		if (r>>32)!=0: return r
+		p+=as_u32(r)
+	return FORMA_PR_SHORT
+
+fn forma_pr_paint(s,input: Slice[u8],index,tag: u32,tab: Slice[u32],vals: Slice[u8],tuple,f,pos,color: u32,edit g: Slice[u32],edit palette: Slice[u8],edit replies: Slice[u8],edit err: Slice[u8]) -> u64:
+	var p=pos
+	var c=color
+	var item: Arena[u8]=arena_new(0)
+	if not forma_pr_space(edit a: item,n: 16384): return FORMA_PR_SHORT
+	var answer: Arena[u8]=arena_new(0)
+	if not forma_pr_space(edit a: answer,n: 8192): return FORMA_PR_SHORT
+	let k=forma_pr_shadow_item(data: input,index: index,edit dst: item.as_mut_slice())
+	if k==FORMA_SHORT: return FORMA_PR_SHORT
+	var which: u32=0
+	if tag==14: which=1
+	let code=forma_pr_atom(s:,items: item.as_slice().take(k),tab:,vals:,tuple:,f:,kind: which,literal: false,edit g:,edit dst: answer.as_mut_slice(),edit err:)
+	if (code>>32)!=0: return code
+	let a=answer.as_slice().take(as_u32(code))
+	if tag==15:
+		c=forma_add(edit dst: palette,pos: c,s: a.tail(8))
+		if c==FORMA_SHORT: return FORMA_PR_SHORT
+		p=forma_write(edit dst: replies,pos: p,v: 0)
+		p=forma_write(edit dst: replies,pos: p,v: 0)
+	else: p=forma_add(edit dst: replies,pos: p,s: a.tail(4))
+	if p==FORMA_SHORT: return FORMA_PR_SHORT
+	return (as_u64(c+3)<<32)|as_u64(p)
+
+fn forma_pr_layer(parts: Slice[u8],start,n,pos: u32,edit view: Slice[u8]) -> u64:
+	facets fuel
+	var i=start
+	var p=pos
+	for j in 0..<n:
+		let tag=parts.read_u32_le(i)
+		let stop=forma_pr_next(s: parts,i: i+4)
+		if tag==2: p=forma_add(edit dst: view,pos: p,s: parts.tail(i).take(stop-i))
+		else:
+			if view.len-p<8: return FORMA_PR_SHORT
+			let size=forma_pr_css(kind: 1,tag: 6,data: parts.tail(i+8).take(stop-i-8),edit dst: view.tail_mut(p+8))
+			if size==FORMA_SHORT: return FORMA_PR_SHORT
+			forma_pr_put(edit dst: view,i: p,v: tag)
+			forma_pr_put(edit dst: view,i: p+4,v: size)
+			p+=size+8
+		if p==FORMA_SHORT: return FORMA_PR_SHORT
+		i=stop
+	return (as_u64(i)<<32)|as_u64(p)
+
+// The shadow parser requests one flattened operand by ordinal. Rebase
+// all its subtree ends before using the ordinary length or colour fold.
+fn forma_pr_shadow_part(value: Slice[u8],edit dst: Slice[u8]) -> u32:
+	var tokens: Arena[u8]=arena_new(0)
+	if not forma_pr_space(edit a: tokens,n: 16384): return FORMA_SHORT
+	if dst.len<8: return FORMA_SHORT
+	let n=forma_css(op: 0,s: value,x: b"",edit dst: tokens.as_mut_slice())
+	if n==FORMA_SHORT: return n
+	let css=tokens.as_slice().take(n)
+	var id=css.read_u32_le(0)
+	var k: u32=0
+	if id==0: k=forma_pr_items(s: css,edit dst: dst.tail_mut(8))
+	else:
+		if id==3: id=10
+		else: id+=5
+		k=forma_add(edit dst:,pos: 8,s: css.tail(4))
+		if k!=FORMA_SHORT: k-=8
+	if k==FORMA_SHORT: return k
+	forma_pr_put(edit dst:,i: 0,v: id)
+	forma_pr_put(edit dst:,i: 4,v: k)
+	return 8+k
+
+fn forma_pr_shadow_data(value: Slice[u8],edit dst: Slice[u8]) -> u32:
+	facets fuel
+	var ranges: Arena[u8]=arena_new(0)
+	if not forma_pr_space(edit a: ranges,n: 16384): return FORMA_SHORT
+	let n=forma_shadow_split(s: value,edit dst: ranges.as_mut_slice())
+	if n==FORMA_SHORT: return n
+	let start=forma_write(edit dst:,pos: 0,v: n/8)
+	var p=forma_string(edit dst:,pos: start,s: value)
+	if p==FORMA_SHORT: return p
+	for j in 0..<(1+n/8):
+		var a: u32=0
+		var b=value.len
+		if j!=0:
+			a=ranges.as_slice().read_u32_le(8*j-8)
+			b=ranges.as_slice().read_u32_le(8*j-4)
+		let size=forma_pr_shadow_part(value: value.tail(a).take(b-a),edit dst: dst.tail_mut(p))
+		if size==FORMA_SHORT: return size
+		p+=size
+	return p
+
+fn forma_pr_shadow_item(data: Slice[u8],index: u32,edit dst: Slice[u8]) -> u32:
+	facets fuel
+	var cursor=forma_pr_next(s: data,i: 12+data.read_u32_le(4))
+	var j: u32=0
+	while cursor<data.len:
+		let n=data.read_u32_le(cursor+4)
+		let items=data.tail(cursor+8).take(n)
+		var at: u32=0
+		while at<n:
+			let next=items.read_u32_le(at+4)
+			if index==j:
+				let k=forma_add(edit dst:,pos: 0,s: items.tail(at).take(next-at))
+				if k==FORMA_SHORT: return k
+				var q=at
+				while q<next:
+					forma_pr_put(edit dst:,i: q-at+4,v: items.read_u32_le(q+4)-at)
+					q=forma_qnext(s: items,at: q)
+				return k
+			at=next
+			j+=1
+		cursor+=n+8
+	return FORMA_SHORT
+
+fn forma_pr_shadow_render(kind: u32,parts,colors: Slice[u8],edit dst: Slice[u8]) -> u64:
+	facets fuel
+	var names: FixedArray[u32,1]=fixed_new()
+	var view: Arena[u8]=arena_new(0)
+	if not forma_pr_space(edit a: view,n: 16384): return FORMA_PR_SHORT
+	var css: Arena[u8]=arena_new(0)
+	if not forma_pr_space(edit a: css,n: 8192): return FORMA_PR_SHORT
+	let count=parts.read_u32_le(0)
+	var p=forma_write(edit dst: view.as_mut_slice(),pos: 0,v: count)
+	var i: u32=4
+	var c: u32=0
+	for row in 0..<count:
+		let n=parts.read_u32_le(i+4)
+		let paint=parts.read_u32_le(i+8)!=0
+		p=forma_add(edit dst: view.as_mut_slice(),pos: p,s: parts.tail(i).take(8))
+		let mark=p
+		p=forma_write(edit dst: view.as_mut_slice(),pos: p,v: 0)
+		if p==FORMA_SHORT: return FORMA_PR_SHORT
+		i+=12
+		let packed=forma_pr_layer(parts:,start: i,n:,pos: p,edit view: view.as_mut_slice())
+		if packed==FORMA_PR_SHORT: return packed
+		p=as_u32(packed)
+		i=as_u32(packed>>32)
+		if paint:
+			let m=colors.read_u32_le(c)
+			let size=forma_color_view(op: 16,s: colors.tail(c+4).take(m),edit dst: view.as_mut_slice().tail_mut(p))
+			if size==FORMA_SHORT: return FORMA_PR_SHORT
+			forma_pr_put(edit dst: view.as_mut_slice(),i: mark,v: size+1)
+			p+=size
+			c+=m+4
+	let len=forma_shadow_view(op: 44,s: view.as_slice().take(p),x: b"",edit work: names.as_mut_slice(),edit dst: css.as_mut_slice())
+	if len==FORMA_SHORT: return FORMA_PR_SHORT
+	return forma_pr_success(kind:,tag: 1,body: css.as_slice().take(len),edit dst:)
+
+fn forma_pr_shadow(s,value: Slice[u8],tab: Slice[u32],vals: Slice[u8],tuple,f,kind: u32,edit g: Slice[u32],edit dst: Slice[u8],edit err: Slice[u8]) -> u64:
+	facets fuel
+	var data: Arena[u8]=arena_new(0)
+	if not forma_pr_space(edit a: data,n: 32768): return FORMA_PR_SHORT
+	var replies: Arena[u8]=arena_new(0)
+	if not forma_pr_space(edit a: replies,n: 16384): return FORMA_PR_SHORT
+	var result: Arena[u8]=arena_new(0)
+	if not forma_pr_space(edit a: result,n: 16384): return FORMA_PR_SHORT
+	var palette: FixedArray[u8,2048]=fixed_new()
+	let size=forma_pr_shadow_data(value:,edit dst: data.as_mut_slice())
+	if size==FORMA_SHORT: return FORMA_PR_SHORT
+	let input=data.as_slice().take(size)
+	var p: u32=0
+	var c: u32=0
+	while true:
+		let n=forma_shadow_fold(op: 39+kind,data: input,x: replies.as_slice().take(p),edit dst: result.as_mut_slice())
+		if n==FORMA_SHORT: return FORMA_PR_SHORT
+		let part=result.as_slice().take(n)
+		let tag=part.read_u32_le(0)
+		if tag==0: return forma_pr_shadow_render(kind:,parts: part.tail(4),colors: palette.as_slice().take(c),edit dst:)
+		if tag==16:
+			let response=replies.as_slice().take(p)
+			return forma_pr_success(kind:,tag: 1,body: response.tail(8).take(response.read_u32_le(4)),edit dst:)
+		if tag==3 or tag==5:
+			var mode: u32=8
+			if tag==5: mode=5
+			let code=forma_pr_scope(s:,key: part.tail(4),tab:,vals:,tuple:,f:,mode:,kind:,edit g:,edit dst: replies.as_mut_slice().tail_mut(p),edit err:)
+			if (code>>32)!=0: return code
+			p+=as_u32(code)
+		else if tag==14 or tag==15:
+			let packed=forma_pr_paint(s:,input:,index: part.read_u32_le(4),tag:,tab:,vals:,tuple:,f:,pos: p,color: c,edit g:,edit palette: palette.as_mut_slice(),edit replies: replies.as_mut_slice(),edit err:)
+			if (packed>>32)<3 or packed==FORMA_PR_SHORT: return packed
+			p=as_u32(packed)
+			c=as_u32(packed>>32)-3
+		else if tag==7: return forma_pr_problem(s:,f:,id: b"forma-value-size",text: part.tail(4),edit err:)
+		else: return forma_pr_fault(s:,f:,kind:,tag:,text: part.tail(4),edit err:)
+	return FORMA_PR_SHORT

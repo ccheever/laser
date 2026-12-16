@@ -294,12 +294,45 @@ pub fn la_tree_state_nested(edit dst: Slice[u8], tag: u32, values: Slice[u64], n
 			let _=la_tree_debug_bytes(edit dst:, edit pos: n, text: b"None")
 		if values[0]==1:
 			let _=la_tree_debug_bytes(edit dst:, edit pos: n, text: b"Some(UnsupportedWritingMode)")
-		if values[0]==2:
-			let _=la_tree_debug_bytes(edit dst:, edit pos: n, text: b"Some(UnlinkedSolver(")
+		if values[0]==2 or values[0]==5:
+			if values[0]==2:
+				let _=la_tree_debug_bytes(edit dst:, edit pos: n, text: b"Some(UnlinkedSolver(")
+			else:
+				let _=la_tree_debug_bytes(edit dst:, edit pos: n, text: b"Some(UnsupportedFragmentation(")
 			let len=la_tree_state_string(edit dst: dst.tail_mut(n), text: name, first: true, last: true)
 			if len==0 or len>dst.len-n-2: return 0
 			n=n+len
 			let _=la_tree_debug_bytes(edit dst:, edit pos: n, text: b"))")
+		if values[0]==4:
+			let _=la_tree_debug_bytes(edit dst:, edit pos: n, text: b"Some(UnsupportedSpace)")
+		if values[0]==6:
+			let _=la_tree_debug_bytes(edit dst:, edit pos: n, text: b"Some(Busy)")
+		if values[0]==7:
+			let _=la_tree_debug_bytes(edit dst:, edit pos: n, text: b"Some(UnknownNode)")
+		if values[0]==8:
+			let _=la_tree_debug_bytes(edit dst:, edit pos: n, text: b"Some(MisplacedFlexItemKeywords)")
+		if values[0]==9:
+			let _=la_tree_debug_bytes(edit dst:, edit pos: n, text: b"Some(InvalidLength(NanInput))")
+		if values[0]==10:
+			let _=la_tree_debug_bytes(edit dst:, edit pos: n, text: b"Some(InvalidLength(ZeroDenominator))")
+		if values[0]==11:
+			let _=la_tree_debug_bytes(edit dst:, edit pos: n, text: b"Some(InvalidLength(Saturated))")
+		if values[0]==12:
+			let _=la_tree_debug_bytes(edit dst:, edit pos: n, text: b"Some(InvalidLength(FactorClamped))")
+		if values[0]==13:
+			let _=la_tree_debug_bytes(edit dst:, edit pos: n, text: b"Some(InvalidLength(NeedsIntrinsicSize))")
+		if values[0]==14:
+			let _=la_tree_debug_bytes(edit dst:, edit pos: n, text: b"Some(Leaf(Unavailable))")
+		if values[0]==15:
+			let _=la_tree_debug_bytes(edit dst:, edit pos: n, text: b"Some(Leaf(InvalidReply))")
+		if values[0]==16:
+			let _=la_tree_debug_bytes(edit dst:, edit pos: n, text: b"Some(Leaf(HasChildren))")
+		return n
+	if tag==17:
+		if values.len!=1: return 0
+		let _=la_tree_debug_bytes(edit dst:, edit pos: n, text: b"Some(GridTrackLimit { maximum: ")
+		let _=la_tree_debug_u64(edit dst:, edit pos: n, value: values[0])
+		let _=la_tree_debug_bytes(edit dst:, edit pos: n, text: b" })")
 		return n
 	if n==0: return 0
 	let _=la_tree_debug_bytes(edit dst:, edit pos: n, text: b" }")

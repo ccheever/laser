@@ -1,0 +1,135 @@
+// Each boxed undo record lends one journal row. The job owns the
+// transaction and serial. The external ordinal is the stock undo index.
+// A page loan is rebased to zero only while calling the field codec.
+@export_abi
+pub fn la_tree_node_push(m: Slice[u64], edit h: Slice[u64], edit owner: Slice[u64], ordinal: u64, index,generation,depth: u32, edit wire: Slice[u64], edit meta: Slice[u64]) -> bool:
+	facets fuel
+	if m.len!=80 or m[1]!=1 or owner.len!=2 or meta.len!=12 or wire.len!=16 or wire[3]!=0 or meta[0]!=0: return false
+	var journal=la_node_journal_new(job: m[4], transaction: owner[0])
+	journal.serial=owner[1]
+	var rows: Arena[LaNodeJournalRow]=arena_new(0)
+	var ticket=la_node_ticket_empty()
+	let key=la_slot_key(identity: m[4], turn: m[0], index: 0, generation:)
+	let leaf=LaLeafValue(state: as_u32(m[36]), source: 0)
+	var refs: FixedArray[u32, 1]=fixed_new()
+	if leaf.state>=2: refs[0]=1
+	if not la_node_journal_push(edit owner: journal, edit rows:, ordinal:, m:, edit h:, key:, depth:, leaf:, edit refs: refs.as_mut_slice(), edit ticket:): return false
+	let row=rows.at(0)
+	let f=row.saved.fields
+	var style=f.styles
+	style.key.index=index
+	wire[9]=f.epoch
+	wire[10]=f.style_epoch
+	wire[11]=as_u64(f.limit)
+	wire[12]=as_u64(f.reason)
+	wire[13]=as_u64(f.member)
+	wire[14]=as_u64(f.source)
+	wire[15]=as_u64(f.final_height)
+	owner[1]=journal.serial
+	meta[0]=ticket.job
+	meta[1]=ticket.transaction
+	meta[2]=ticket.ordinal
+	meta[3]=as_u64(ticket.index)
+	meta[4]=ticket.serial
+	meta[5]=row.saved.leaf.tree
+	meta[6]=(row.saved.leaf.node&0xffffffff00000000)|as_u64(index)
+	meta[7]=as_u64(row.saved.leaf.depth)
+	meta[8]=as_u64(row.saved.leaf.value.state)
+	meta[9]=as_u64(row.saved.leaf.value.source)
+	meta[10]=as_u64(row.saved.leaf.live)
+	meta[11]=as_u64(refs[0])
+	return la_tree_wire_hold(edit dst: wire, v: style)
+
+// On commit the leaf table is drained after the style records. Its
+// retained source is separate from the loan released by this record.
+@export_abi
+pub fn la_tree_node_take(job,transaction,ordinal,serial: u64, depth: u32, retire: bool, edit wire: Slice[u64], edit meta: Slice[u64]) -> bool:
+	facets fuel
+	if meta.len!=12 or wire.len!=16 or meta[10]!=1 or meta[8]!=wire[13] or meta[9]!=0: return false
+	var journal=la_node_journal_new(job:, transaction:)
+	journal.serial=serial
+	journal.count=1
+	let ticket=LaNodeTicket(job:, transaction:, ordinal:, index: 0, serial:)
+	let held=LaNodeTicket(job: meta[0], transaction: meta[1], ordinal: meta[2], index: as_u32(meta[3]), serial: meta[4])
+	if held.index!=0 or wire[3]==0: return false
+	let styles=la_tree_unwire_hold(wire)
+	let fields=LaFieldSave(styles:, epoch: wire[9], style_epoch: wire[10], limit: as_u32(wire[11]), reason: as_u32(wire[12]), member: as_u32(wire[13]), source: as_u32(wire[14]), final_height: as_u32(wire[15]), live: 1)
+	let leaf=LaLeafSave(tree: meta[5], node: meta[6], depth: as_u32(meta[7]), value: LaLeafValue(state: as_u32(meta[8]), source: 0), live: 1)
+	var rows: Arena[LaNodeJournalRow]=arena_new(0)
+	if not rows.push(LaNodeJournalRow(ticket: held, saved: LaTxnNodeSave(fields:, leaf:))): return false
+	var n=depth
+	if retire:
+		n=leaf.depth
+		if leaf.value.state!=0: n+=1
+	let key=styles.key
+	let action=la_node_journal_action(owner: journal, rows:, ticket:, key:, depth: n, retire:)
+	if action==0: return false
+	var saved=la_txn_blank_node()
+	if not la_node_journal_take(edit owner: journal, edit rows:, ticket:, key:, depth: n, retire:, edit saved:): return false
+	var refs: FixedArray[u32, 1]=fixed_new()
+	refs[0]=as_u32(meta[11])
+	var current=la_source_blank().value
+	var source=saved.leaf
+	if not la_source_finish(edit saved: source, tree: job, node: meta[6], depth: n, retire:, edit current:, edit refs: refs.as_mut_slice()): return false
+	if not retire:
+		wire[13]=as_u64(current.state)
+		// Restore through a single page. The persistent ticket above
+		// was checked using its absolute key before lending that page.
+		wire[2]=wire[2]&0xffffffff00000000
+	meta[10]=as_u64(source.live)
+	meta[11]=as_u64(refs[0])
+	return journal.count==0 and source.live==0
+
+// A dependency or keyword walk lends one typed node at a time.
+// The host preserves the absolute parent key. The packed walker sees
+// that key as a continuation to page 1, with exactly one level of credit.
+fn la_tree_cursor_load(data: Slice[u64]) -> LaAncestorUndo:
+	var walk=la_tree_idle()
+	walk.old=la_tree_proof(m: data, at: 0)
+	walk.fresh=la_tree_proof(m: data, at: 11)
+	walk.prior=LaIndexPair(first: as_u32(data[22]), second: as_u32(data[23]))
+	walk.after=LaIndexPair(first: as_u32(data[24]), second: as_u32(data[25]))
+	if data[27]==3: walk.deps=1
+	if data[27]==4: walk.keywords=1
+	return walk
+
+@export_abi
+pub fn la_tree_ancestor_page(edit m: Slice[u64], edit data: Slice[u64], job,node,parent: u64, phase: u32) -> bool:
+	facets fuel
+	if m.len!=80 or data.len!=32 or m[1]!=1 or phase<3 or phase>4: return false
+	var owner=la_ancestors_new(job:, tree: m[4], turn: m[0])
+	var saved: Arena[LaAncestorUndo]=arena_new(0)
+	var walk=la_tree_idle()
+	if data[27]!=0:
+		if data[26]!=node or data[27]!=as_u64(phase): return false
+		owner=la_ancestors_new(job: data[28], tree: data[29], turn: data[30])
+		owner.suspended=true
+		owner.boxed=true
+		if not saved.push(la_tree_cursor_load(data)): return false
+		if not la_ancestors_resume(edit owner:, job:, m:, edit saved:, edit walk:): return false
+	else:
+		data[27]=as_u64(phase)
+		walk=la_tree_cursor_load(data)
+	var h: FixedArray[u64, 1]=fixed_new()
+	var cursor=la_layout_job_rollback_txn(1)
+	cursor.records=1
+	cursor.ancestors=1
+	let action=la_ancestors_advance(owner:, job:, edit m:, edit h: h.as_mut_slice(), edit walk:, edit cursor:)
+	if action==0 or cursor.ancestors!=0: return false
+	data[31]=as_u64(action)
+	if action==2:
+		data[27]=0
+		return la_ancestors_finish(edit owner:, job:, m:, walk:)
+	if not la_ancestors_save(edit owner:, job:, m:, edit saved:, edit walk:): return false
+	let pending=saved.at(0)
+	let _=la_tree_store_proof(edit m: data, at: 0, p: pending.old)
+	let _=la_tree_store_proof(edit m: data, at: 11, p: pending.fresh)
+	data[22]=as_u64(pending.prior.first)
+	data[23]=as_u64(pending.prior.second)
+	data[24]=as_u64(pending.after.first)
+	data[25]=as_u64(pending.after.second)
+	data[26]=parent
+	data[28]=owner.job
+	data[29]=owner.tree
+	data[30]=owner.turn
+	return owner.boxed and owner.suspended

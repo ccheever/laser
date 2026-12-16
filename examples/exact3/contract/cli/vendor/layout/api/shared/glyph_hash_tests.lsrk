@@ -1,0 +1,33 @@
+fn la_glyph_probe(edit state: Slice[u64], tag: u32, value: u64, bytes: Slice[u8]) -> bool:
+	facets fuel
+	let n=state[0]
+	if n==state[1]: return false
+	if n==0 and (tag!=0 or value!=6): return false
+	if n==1:
+		if tag!=1 or bytes.len!=24: return false
+		if bytes[0]!=9 or bytes[4]!=3 or bytes[8]!=12 or bytes[12]!=5 or bytes[14]!=192 or bytes[15]!=127 or bytes[19]!=128 or bytes[22]!=128 or bytes[23]!=63: return false
+	else if bytes.len!=0: return false
+	if n==2 and (tag!=2 or value!=0x100000002): return false
+	if n==3 and (tag!=2 or value!=0x9000000000000003): return false
+	if n==4 and (tag!=3 or value!=0xffffffff): return false
+	if n==5 and (tag!=3 or value!=21): return false
+	state[0]=n+1
+	return true
+
+pub fn test_la_glyph_callbacks() -> bool:
+	facets fuel
+	let glyph=LaGlyph(id: 9, advance: 0x7fc00005, x_offset: 0x80000000, y_offset: 0x3f800000, cluster: 3)
+	let g=LaLineGlyph(glyph:, face: 12, source: LaRange(start: 2, end: 3), position: LaLayoutPoint(x: -1, y: 21))
+	var state: FixedArray[u64, 2]=fixed_new()
+	for i in 0..<7:
+		state[0]=0
+		state[1]=as_u64(i)
+		let ok=la_glyph_hash_with(g:, first: 1, last: 0x90000000, edit state: state.as_mut_slice(), write: la_glyph_probe)
+		if ok!=(i==6) or state[0]!=as_u64(i): return false
+	let initial=la_default_hasher_new().state
+	state[0]=initial
+	if la_glyph_fnv(edit state: state.as_mut_slice(), tag: 4, value: 0, bytes: b""): return false
+	if la_glyph_fnv(edit state: state.as_mut_slice().take_mut(0), tag: 1, value: 0, bytes: b"x"): return false
+	if state[0]!=initial: return false
+	if not la_glyph_hash_with(g:, first: 1, last: 0x90000000, edit state: state.as_mut_slice(), write: la_glyph_fnv): return false
+	return state[0]==la_line_glyph_hash(h: initial, g:, first: 1, last: 0x90000000)

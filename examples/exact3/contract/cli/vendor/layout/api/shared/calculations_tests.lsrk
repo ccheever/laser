@@ -1,0 +1,68 @@
+from "calculations.lsrk" import LaCalculationStore, LaCalcBits, LaCalcInstruction, la_calcs_new, la_calcs_zero, la_calcs_read, la_calcs_linear, la_calcs_pop, la_calcs_put, la_calcs_encode
+
+pub fn test_la_calcs_linear() -> bool:
+	var store=la_calcs_new(7)
+	var rows: FixedArray[u32, 29]=fixed_new()
+	let v=LaCalcBits(px: 0x7ff8000000000012, fraction: 0x8000000000000000, coefficient: 0xffffffff12345678, exponent: -3)
+	if store.count!=0 or store.session!=7 or store.compare: return false
+	if la_calcs_linear(edit store:, edit rows: rows.as_mut_slice(), session: 8, value: v, intern: false)!=0xffffffff: return false
+	if la_calcs_linear(edit store:, edit rows: rows.as_mut_slice(), session: 7, value: v, intern: true)!=0: return false
+	if la_calcs_linear(edit store:, edit rows: rows.as_mut_slice(), session: 7, value: v, intern: false)!=1: return false
+	if rows[0]!=18 or rows[1]!=0x7ff80000 or rows[2]!=0 or rows[3]!=0x80000000: return false
+	if rows[4]!=0x12345678 or rows[5]!=0xffffffff or rows[6]!=0xfffffffd: return false
+	var read=la_calcs_zero()
+	if read.px!=0 or read.fraction!=0 or read.coefficient!=0 or read.exponent!=0: return false
+	if not la_calcs_read(store:, rows: rows.as_slice(), session: 7, id: 1, edit value: read): return false
+	if read.px!=v.px or read.fraction!=v.fraction or read.exponent!=-3 or read.coefficient!=v.coefficient: return false
+	if la_calcs_read(store:, rows: rows.as_slice(), session: 6, id: 0, edit value: read): return false
+	if la_calcs_read(store:, rows: rows.as_slice(), session: 7, id: 2, edit value: read): return false
+	if la_calcs_read(store:, rows: rows.as_slice().take(13), session: 7, id: 0, edit value: read): return false
+	if la_calcs_linear(edit store:, edit rows: rows.as_mut_slice().take_mut(13), session: 7, value: v, intern: true)!=0xffffffff: return false
+	for i in 0..<4:
+		var changed=v
+		if i==0: changed.px=v.px+1
+		if i==1: changed.fraction=0
+		if i==2: changed.coefficient=7
+		if i==3: changed.exponent=3
+		if la_calcs_linear(edit store:, edit rows: rows.as_mut_slice(), session: 7, value: changed, intern: true)!=2: return false
+		if la_calcs_pop(edit store:, session: 6, checkpoint: 2): return false
+		if not la_calcs_pop(edit store:, session: 7, checkpoint: 2): return false
+		if store.count!=2 or la_calcs_pop(edit store:, session: 7, checkpoint: 2): return false
+	for i in 0..<2:
+		var bad=v
+		bad.fraction=0x7ff0000000000000|(as_u64(i)<<63)
+		if la_calcs_linear(edit store:, edit rows: rows.as_mut_slice(), session: 7, value: bad, intern: false)!=i+2: return false
+		if not la_calcs_read(store:, rows: rows.as_slice(), session: 7, id: i+2, edit value: read): return false
+		if read.px!=0x7ff8000000000000 or read.fraction!=bad.fraction: return false
+	if la_calcs_linear(edit store:, edit rows: rows.as_mut_slice(), session: 7, value: v, intern: false)!=0xffffffff: return false
+	if la_calcs_linear(edit store:, edit rows: rows.as_mut_slice(), session: 7, value: v, intern: true)!=0: return false
+	return rows[28]==0 and store.count==4 and not store.compare
+
+pub fn test_la_calcs_instructions() -> bool:
+	var program: FixedArray[LaCalcInstruction, 3]=fixed_new()
+	var dst: FixedArray[u32, 24]=fixed_new()
+	let v=LaCalcBits(px: 0x4000000000000001, fraction: 0x3fe0000000000002, coefficient: 0xffffffff00000005, exponent: -4)
+	for tag in 0..<10:
+		for count in 0..<65:
+			var valid=tag<2 and count==0
+			if tag==2 or tag==3: valid=count>0 and count<=63
+			if tag==4: valid=count==3
+			if tag>4 and tag<=8: valid=count==2
+			let accepted=la_calcs_put(edit program: program.as_mut_slice(), index: 0, tag:, arity: count, literal: v)
+			if accepted!=valid: return false
+	if la_calcs_put(edit program: program.as_mut_slice(), index: 3, tag: 0, arity: 0, literal: v): return false
+	if not la_calcs_put(edit program: program.as_mut_slice(), index: 0, tag: 2, arity: 2, literal: la_calcs_zero()): return false
+	if not la_calcs_put(edit program: program.as_mut_slice(), index: 1, tag: 0, arity: 0, literal: v): return false
+	if not la_calcs_put(edit program: program.as_mut_slice(), index: 2, tag: 1, arity: 0, literal: v): return false
+	if la_calcs_encode(program: program.as_slice(), edit dst: dst.as_mut_slice().take_mut(23)): return false
+	if dst[0]!=0 or not la_calcs_encode(program: program.as_slice(), edit dst: dst.as_mut_slice()): return false
+	if dst[0]!=514 or dst[8]!=0 or dst[16]!=1: return false
+	for i in 0..<2:
+		let at=9+i*8
+		if dst[at]!=1 or dst[at+1]!=0x40000000 or dst[at+2]!=2 or dst[at+3]!=0x3fe00000: return false
+		if dst[at+4]!=5 or dst[at+5]!=0xffffffff or dst[at+6]!=0xfffffffc: return false
+	return true
+
+pub fn la_calcs_empty(program: Slice[LaCalcInstruction]) -> bool:
+	var words: FixedArray[u32, 8]=fixed_new()
+	return la_calcs_encode(program:, edit dst: words.as_mut_slice())

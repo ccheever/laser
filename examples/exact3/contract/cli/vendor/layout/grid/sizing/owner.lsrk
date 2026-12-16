@@ -3,6 +3,17 @@
 fn gd_sz_decode(data: Slice[u64]) -> GdTrack:
 	return GdTrack(min_tag: as_u32(data[0]), min_raw: as_i32(data[1]), min_weight_lo: data[2], min_weight_hi: as_i64(data[3]), max_tag: as_u32(data[4]), max_raw: as_i32(data[5]), max_weight_lo: data[6], max_weight_hi: as_i64(data[7]), base: as_i32(data[8]), has_limit: as_u8(data[9]), limit: as_i32(data[10]), start: as_i64(data[11]), collapsed: as_u8(data[12]), fr_frozen: as_u8(data[13]), growing_limit_group: 0)
 
+// Rust reads the prefix row of the start, then of the end, and panics on
+// the first index past the rows.
+record GdSzBound:
+	inside: bool
+	index: u64
+
+fn gd_sz_bound(len, first, end: u64) -> GdSzBound:
+	if first>=len: return GdSzBound(inside: false, index: first)
+	if end>=len: return GdSzBound(inside: false, index: end)
+	return GdSzBound(inside: true, index: 0)
+
 owner GdSizing:
 	states: Arena[GdSzState]=arena_new(0)
 	tracks: Arena[GdTrack]=arena_new(0)
@@ -15,10 +26,20 @@ owner GdSizing:
 	dirty: Arena[u32]=arena_new(0)
 	failed: bool=false
 	checked_math: bool=false
+	finish_overflow: u32=0
+	// The length and index of the last row Rust would index out of bounds.
+	fault_len: u64=0
+	fault_index: u64=0
 
 	fn check_products(enabled: bool) -> bool:
 		if states.len!=0 or tracks.len!=0 or failed: return false
 		checked_math=enabled
+		return true
+
+	// After a checked stop whose Rust operation wrapped, the next steps wrap.
+	fn wrapping() -> bool:
+		if failed: return false
+		checked_math=false
 		return true
 
 	fn init(first, end: i64, gap: i32, definite: bool, basis, lower, upper: i32, min_content: bool, align: u32) -> bool:
@@ -51,9 +72,16 @@ owner GdSizing:
 		dst[0]=s.first+as_i64(s.index)
 		return true
 
-	fn step(item_count: u64, data: Slice[u64], delta: i64, cyclic, refused: bool, edit result: Slice[u64]) -> bool:
+	// covered and value are the placement owner's coverage reply for the
+	// requested line: 1 for an absent line, which contributes zero, and 2 for
+	// a stored delta. Any other reply is a protocol failure.
+	fn step(item_count: u64, data: Slice[u64], covered: u32, value: i64, cyclic, refused: bool, edit result: Slice[u64]) -> bool:
 		facets no_gc, fuel
-		if states.len==0 or failed or result.len<5 or item_count>4294967295: return false
+		if states.len==0 or failed or result.len<6: return false
+		var delta: i64=0
+		if covered==2: delta=value
+		else:
+			if covered!=1: return false
 		var s=states[0]
 		let a=s.axis
 		var t=gd_track_collapsed()
@@ -62,24 +90,49 @@ owner GdSizing:
 			t=gd_sz_decode(data)
 		let input=GdSzInput(track: t, cyclic:, delta:, refused:, refusal: 0)
 		s.checked=checked_math
-		let p=gd_axis_sizing_step(edit s:, edit tracks:, edit slots:, edit items:, edit baselines:, edit flexes:, edit candidates:, edit plans:, edit dirty:, item_count: as_u32(item_count), input:)
+		// A checked step reports only its own stop; it leaves Rust's partial
+		// state, and the same step resumes after wrapping() or stops again.
+		if s.checked: s.overflow=0
+		s.trapped=false
+		let p=gd_axis_sizing_step(edit s:, edit tracks:, edit slots:, edit items:, edit baselines:, edit flexes:, edit candidates:, edit plans:, edit dirty:, item_count:, input:)
 		states[0]=s
-		if p.tag==0: failed=true
+		let stopped=p.tag==0 and s.checked and s.overflow!=0
+		// A refused line leaves Rust's state readable and the same line can
+		// be stepped again; only an allocation failure poisons the session.
+		let refusal=p.tag==0 and refused and p.payload!=GD_SZ_NIL
+		if p.tag==0 and not stopped and not s.trapped and not refusal: failed=true
 		let axis=s.axis
 		result[0]=as_u64(p.tag)
-		if s.overflow: result[0]=4
+		if stopped: result[0]=4
+		if p.tag==0 and s.trapped:
+			result[0]=5
+			fault_len=as_u64(tracks.len)
+			fault_index=as_u64(s.fault)
 		result[1]=as_u64(p.payload)
+		if p.tag==2: result[1]=s.collected-1
 		result[2]=as_u64(axis.inner)
 		result[3]=as_u64(axis.cyclic_percentages)
 		result[4]=as_u64(s.limit_steps)
+		// The first Rust operation that overflowed, also in a wrapping state.
+		result[5]=as_u64(s.overflow)
 		return true
 
 	fn need(first, end: u64) -> u32:
-		if failed or first>=as_u64(slots.len) or end>=as_u64(slots.len): return GD_SZ_NIL
+		if failed: return GD_SZ_NIL
+		let b=gd_sz_bound(len: as_u64(slots.len), first:, end:)
+		if not b.inside:
+			fault_len=as_u64(slots.len)
+			fault_index=b.index
+			return GD_SZ_NIL
 		return gd_axis_sizing_contribution_need(slots:, span: GdRange(start: as_u32(first), end: as_u32(end)))
 
 	fn intrinsic(first, end: u64) -> u32:
-		if failed or first>=as_u64(slots.len) or end>=as_u64(slots.len): return GD_SZ_NIL
+		if failed: return GD_SZ_NIL
+		let b=gd_sz_bound(len: as_u64(slots.len), first:, end:)
+		if not b.inside:
+			fault_len=as_u64(slots.len)
+			fault_index=b.index
+			return GD_SZ_NIL
 		if gd_axis_sizing_intrinsic_or_flexible(slots:, span: GdRange(start: as_u32(first), end: as_u32(end))): return 1
 		return 0
 
@@ -87,9 +140,26 @@ owner GdSizing:
 		facets no_gc, fuel
 		if failed or states.len==0 or data.len<13: return false
 		var s=states[0]
-		if s.phase!=GD_SZ_COLLECT or first>=end or end>=as_u64(slots.len): return false
+		if s.phase!=GD_SZ_COLLECT: return false
 		let c=GdContribution(has_baseline: as_u8(data[0]), last: as_u8(data[1]), baseline_min: as_i32(data[2]), baseline_max: as_i32(data[3]), specified_size: as_u8(data[4]), cap_automatic_minimum: as_u8(data[5]), minimum: as_i32(data[6]), authored_minimum: as_i32(data[7]), explicit_minimum: as_i32(data[8]), min_content: as_i32(data[9]), max_content: as_i32(data[10]), has_fixed_max: as_u8(data[11]), fixed_max: as_i32(data[12]))
-		let ok=gd_axis_sizing_contribution(edit s:, edit slots:, edit items:, edit baselines:, edit flexes:, span: GdRange(start: as_u32(first), end: as_u32(end)), contribution: c)
+		let axis=s.axis
+		// Rust reads only the start of a baseline span and panics past its
+		// baseline table, which has a row per track. Any other span panics
+		// past its prefix table. Rust changes nothing before either panic,
+		// so the session stays usable. The kernel keeps only the start of a
+		// baseline span, so a baseline end is passed in its low 32 bits.
+		if c.has_baseline!=0:
+			if first>=as_u64(axis.count):
+				fault_len=as_u64(axis.count)
+				fault_index=first
+				return false
+		else:
+			let b=gd_sz_bound(len: as_u64(slots.len), first:, end:)
+			if not b.inside:
+				fault_len=as_u64(slots.len)
+				fault_index=b.index
+				return false
+		let ok=gd_axis_sizing_contribution(edit s:, edit slots:, edit items:, edit baselines:, edit flexes:, span: GdRange(start: as_u32(first), end: as_u32(end&4294967295)), contribution: c)
 		states[0]=s
 		if not ok: failed=true
 		return ok
@@ -98,8 +168,22 @@ owner GdSizing:
 		if states.len==0 or failed: return false
 		return gd_axis_sizing_needs_definite_pass(states[0])
 
+	// Rust reads the first track, then the one before the end, and answers
+	// any pair it can index, reversed included. It panics on an index past
+	// the tracks; an end of zero first fails the subtraction of one, which
+	// dst[0]=4 reports, as the step reports Rust's operations.
 	fn area(first, end: u64, edit dst: Slice[u64]) -> bool:
-		if failed or dst.len<2 or first>=end or end>as_u64(tracks.len): return false
+		if failed or dst.len<2: return false
+		let len=as_u64(tracks.len)
+		fault_len=len
+		fault_index=first
+		if first>=len: return false
+		// A wrapping build indexes the end minus one, u64::MAX for zero.
+		fault_index=end-%1
+		if end==0:
+			dst[0]=4
+			return false
+		if end>len: return false
 		let area=gd_axis_sizing_area(tracks:, span: GdRange(start: as_u32(first), end: as_u32(end)))
 		dst[0]=as_u64(area.start)
 		dst[1]=as_u64(area.size)
@@ -127,7 +211,20 @@ owner GdSizing:
 	fn finish(gap: i32, definite: bool, basis, lower, upper: i32, align: u32) -> i64:
 		facets no_gc, fuel
 		if states.len!=0 or failed: return GD_SZ_MISSING
-		return gd_sz_simple_mode(edit tracks:, gap:, definite:, basis:, lower:, upper:, align:, checked: checked_math)
+		let s=gd_sz_simple_run(edit tracks:, gap:, definite:, basis:, lower:, upper:, align:, checked: checked_math)
+		finish_overflow=s.overflow
+		return gd_sz_simple_result(s)
+
+	// The row Rust indexes past after a false answer: its length, its index.
+	fn fault(edit dst: Slice[u64]) -> bool:
+		if failed or dst.len<2: return false
+		dst[0]=fault_len
+		dst[1]=fault_index
+		return true
+
+	// The first overflowing operation of the last finish, zero for none.
+	fn overflow() -> u32:
+		return finish_overflow
 
 	fn read(index: u64, edit dst: Slice[u64]) -> bool:
 		if failed or dst.len<3 or index>=as_u64(tracks.len): return false

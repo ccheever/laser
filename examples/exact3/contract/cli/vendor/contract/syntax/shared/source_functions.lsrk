@@ -1,0 +1,148 @@
+// The declaration parser's temporary type rows are not document IDs.
+// Walk the type chain and publish its children before their parents.
+fn cs_source_type(edit p: CsParser, tokens: Slice[u32], text: Slice[u8], edit x: CsEx, edit rows: Slice[u32], edit cells: Slice[u64], edit ranges: Slice[u32], edit kinds: Slice[u8], edit edges: Slice[u32], edit buf: Slice[u8], edit stack, edit side, edit a: Slice[u32]) -> u32:
+  if a.len<12: return cs_ex_full(edit x:)
+  a[0]=12
+  for i in 1..<7: a[i]=0
+  for i in 7..<12: a[i]=CS_NONE
+  let parsed=cs_p_type_expr(edit p:, tokens:, text:, edit a:, replies: stack.take(0))
+  if parsed.status==CS_STACK_FULL: return cs_ex_full(edit x:)
+  if parsed.status!=0: return CS_NONE
+  return cs_source_publish_type(edit p:, tokens:, text:, edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, edit buf:, edit stack:, edit side:, edit a:, root: parsed.value)
+
+fn cs_source_publish_type(edit p: CsParser, tokens: Slice[u32], text: Slice[u8], edit x: CsEx, edit rows: Slice[u32], edit cells: Slice[u64], edit ranges: Slice[u32], edit kinds: Slice[u8], edit edges: Slice[u32], edit buf: Slice[u8], edit stack, edit side, edit a: Slice[u32], root: u32) -> u32:
+  var ty=root
+  var parent=CS_NONE
+  // The parser has finished with the depth and continuation words.
+  // Leave the circular sibling chain intact while walking parameters.
+  var descend=true
+  var child=CS_NONE
+  while ty!=CS_NONE:
+    let tag=a[ty+1]
+    if descend and ((tag>=3 and tag<=5) or (tag==6 and a[ty+3]!=CS_NONE)):
+      a[ty+7]=parent
+      a[ty+6]=x.top
+      parent=ty
+      ty=a[ty+3]
+      if tag==6: ty=a[ty+2]
+      continue
+    let span=cs_ex_pos(edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, span: cs_ex_token_span(tokens:, i: a[ty+5]))
+    var arg=child
+    if tag==7:
+      return cs_ex_row(edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, kind: 38, tag:, n: 1, a: span, b: 0, c: 0, d: 0, e: 0, g: 0)
+    if tag==2 and a[ty+3]==CS_NONE:
+      arg=cs_ex_text(edit x:, edit ranges:, edit kinds:, edit edges:, edit buf:, value: b"string")
+    else if tag==1 or tag==2: arg=cs_ex_name(tokens:, text:, edit x:, edit ranges:, edit kinds:, edit edges:, edit buf:, i: a[ty+3])
+    if tag==0:
+      let last=a[ty+3]
+      let base=x.top
+      var cursor=last
+      while cursor!=CS_NONE:
+        cursor=a[cursor+2]
+        let name=cs_ex_name(tokens:, text:, edit x:, edit ranges:, edit kinds:, edit edges:, edit buf:, i: a[cursor+3])
+        if not cs_ex_push(edit x:, edit stk: stack, id: name): return CS_NONE
+        if cursor==last: break
+      arg=cs_ex_list(edit x:, edit ranges:, edit kinds:, edit edges:, edit stk: stack, mark: base)
+    if tag==6:
+      arg=CS_NONE
+      if a[ty+3]!=CS_NONE:
+        arg=cs_ex_list(edit x:, edit ranges:, edit kinds:, edit edges:, edit stk: stack, mark: a[ty+6])
+      else if a[ty+4]==1: arg=cs_ex_ids(edit x:, edit ranges:, edit kinds:, edit edges:, ids: stack.take(0))
+    if tag==4 and cs_ex_is(tokens:, text:, i: a[ty+5], word: b"list") and cs_ex_is(tokens:, text:, i: a[ty+5]+1, word: b"<"):
+      if not cs_ex_log(edit x:, edit side:, kind: 7, a: a[ty+5], b: arg, c: 0): return CS_NONE
+      p.retired=p.retired+1
+    if tag==1 or tag==5:
+      child=cs_ex_row(edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, kind: 38, tag:, n: 3, a: arg, b: a[ty+4], c: span, d: 0, e: 0, g: 0)
+    else:
+      child=cs_ex_row(edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, kind: 38, tag:, n: 2, a: arg, b: span, c: 0, d: 0, e: 0, g: 0)
+    if child==CS_NONE or parent==CS_NONE: break
+    let completed=ty
+    ty=parent
+    if a[ty+1]==6:
+      if not cs_ex_push(edit x:, edit stk: stack, id: child): return CS_NONE
+      if completed!=a[ty+3]:
+        ty=a[completed+2]
+        descend=true
+        continue
+    parent=a[ty+7]
+    descend=false
+  return child
+
+// Keep the first parameter token for the message, but use the second
+// for the error site. A pending refinement owns its following tokens.
+fn cs_source_signature_error(p: CsParser, tokens: Slice[u32], text: Slice[u8], edit x: CsEx, head: u32, action: bool, r: CsResult, edit msg: Slice[u8]) -> u32:
+  if r.status<8: return cs_ex_full(edit x:)
+  if (r.status==CS_SIG_CLOSE or r.status==CS_SIG_EQUAL) and cs_p_at_ident(p:, tokens:, text:, word: b"where"): return CS_NONE
+  var i=r.value
+  var code: u32=8
+  var prefix: u32=0
+  if r.status==CS_P_EXPECTED_NAME or r.status==CS_P_RESERVED: code=10
+  if r.status==CS_SIG_REPEATED:
+    i=p.pos-1
+    code=101
+  if r.status==CS_SIG_LINE: code=107
+  if r.status==CS_SIG_EMPTY: code=115
+  if r.status==CS_SIG_BRACES: code=123
+  if r.status==CS_SIG_LEGACY:
+    code=400
+    prefix=cs_bytes(edit dst: msg, pos: 0, src: b"syntax-legacy-fn-return|")
+  if r.status==CS_SIG_WRITES:
+    code=400
+    prefix=cs_bytes(edit dst: msg, pos: 0, src: b"syntax-writes-clause|")
+  if prefix==CS_NONE: return cs_ex_full(edit x:)
+  let n=cs_p_signature_message(p:, tokens:, text:, head:, action:, r:, edit dst: msg.tail_mut(prefix))
+  if n==CS_NONE: return cs_ex_full(edit x:)
+  return cs_ex_fail(edit x:, code:, at: cs_ex_token_span(tokens:, i:), n: prefix+n)
+
+fn cs_source_function(edit p: CsParser, tokens: Slice[u32], text: Slice[u8], edit x: CsEx, edit rows: Slice[u32], edit cells: Slice[u64], edit ranges: Slice[u32], edit kinds: Slice[u8], edit edges: Slice[u32], edit buf: Slice[u8], edit stack, edit side, edit events: Slice[u32], edit msg: Slice[u8], edit decl: Slice[u32]) -> u32:
+  let head=p.pos
+  var count: u32=0
+  var result=CS_NONE
+  while true:
+    let request=cs_p_signature_next(edit p:, tokens:, text:, head:, action: false, params: stack, count:)
+    if request.status!=CS_SIG_TYPED and request.status!=CS_SIG_RETURN:
+      return cs_source_signature_error(p:, tokens:, text:, edit x:, head:, action: false, r: request, edit msg:)
+    x.top=count*2
+    let ty=cs_source_type(edit p:, tokens:, text:, edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, edit buf:, edit stack:, edit side:, edit a: decl)
+    if ty==CS_NONE: return CS_NONE
+    if request.status==CS_SIG_RETURN:
+      result=ty
+      break
+    let placed=cs_p_signature_add(request:, type_id: ty, count:, edit params: stack)
+    if placed.status!=0: return cs_ex_full(edit x:)
+    count=placed.value
+  let form=cs_p_fn_body(edit p:, tokens:, text:)
+  if form.status!=CS_SIG_INLINE and form.status!=CS_SIG_BLOCK:
+    return cs_source_signature_error(p:, tokens:, text:, edit x:, head:, action: false, r: form, edit msg:)
+  let name=cs_ex_name(tokens:, text:, edit x:, edit ranges:, edit kinds:, edit edges:, edit buf:, i: head+1)
+  if not cs_ex_log(edit x:, edit side:, kind: 2, a: head, b: head+1, c: 0): return CS_NONE
+  for i in 0..<count:
+    let token=stack[2*i]
+    let param=cs_ex_name(tokens:, text:, edit x:, edit ranges:, edit kinds:, edit edges:, edit buf:, i: token)
+    let at=cs_ex_pos(edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, span: cs_ex_token_span(tokens:, i: token))
+    stack[i]=cs_ex_row(edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, kind: 48, tag: 0, n: 3, a: param, b: stack[i*2+1], c: at, d: 0, e: 0, g: 0)
+  let params=cs_ex_ids(edit x:, edit ranges:, edit kinds:, edit edges:, ids: stack.take(count))
+  x.top=0
+  if form.status==CS_SIG_BLOCK:
+    while cs_p_at_ident(p:, tokens:, text:, word: b"let") and cs_p_peek2(p:, tokens:)==CS_T_IDENT:
+      p.pos=p.pos+1
+      let local=cs_p_ident(edit p:, tokens:, text:)
+      if local.status!=0 or not cs_p_eat_punct(edit p:, tokens:, text:, word: b"="): return CS_NONE
+      let value=cs_source_value(edit p:, tokens:, text:, edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, edit buf:, edit stack:, edit side:, edit events:, edit msg:)
+      if value==CS_NONE: return CS_NONE
+      let line=cs_p_newline(edit p:, tokens:)
+      if line.status!=0: return CS_NONE
+      if not cs_ex_push(edit x:, edit stk: stack, id: local.value): return CS_NONE
+      if not cs_ex_push(edit x:, edit stk: stack, id: value): return CS_NONE
+  var body=cs_source_value(edit p:, tokens:, text:, edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, edit buf:, edit stack:, edit side:, edit events:, edit msg:)
+  if body==CS_NONE: return CS_NONE
+  let newline=cs_p_newline(edit p:, tokens:)
+  if newline.status!=0: return CS_NONE
+  if form.status==CS_SIG_BLOCK and cs_p_block_more(edit p:, tokens:): return CS_NONE
+  while x.top>0:
+    x.top=x.top-2
+    let token=stack[x.top]
+    let local=cs_ex_name(tokens:, text:, edit x:, edit ranges:, edit kinds:, edit edges:, edit buf:, i: token)
+    body=cs_ex_node(edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, tag: 22, a: local, b: stack[x.top+1], c: body, d: 0, at: cs_ex_token_span(tokens:, i: token))
+  let span=cs_ex_pos(edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, span: cs_ex_token_span(tokens:, i: head))
+  return cs_ex_row(edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, kind: 24, tag: 0, n: 5, a: name, b: params, c: result, d: body, e: span, g: 0)

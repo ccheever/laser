@@ -1,3 +1,7 @@
+from "asset_windows.lsrk" import ClAssetWindow, cl_window_begin, cl_window_issue, cl_window_offer, cl_window_release
+from "asset_catalog.lsrk" import ClAssetCatalog, cl_catalog_build, cl_catalog_mark
+from "table.lsrk" import base_map_bytes
+
 fn cl_assets_lower(c: u8) -> u8:
   if c>=65 and c<=90: return c+32
   return c
@@ -80,32 +84,58 @@ pub fn cl_bundled_raster(s: Slice[u8]) -> bool:
   return s.eq_at(8,b"avif") or s.eq_at(8,b"avis") or s.eq_at(8,b"heic") or s.eq_at(8,b"heix") or s.eq_at(8,b"hevc") or s.eq_at(8,b"hevx") or s.eq_at(8,b"mif1") or s.eq_at(8,b"msf1")
 
 // Inlined image literals in visit order, one exclusive end per literal.
-// Publish normalized byte ranges once, even for files that do not exist.
+// The watcher borrows the original seven-word observations. Only image
+// sources contribute. Intern normalized spellings once and let the used
+// list preserve first occurrence across aligned pages.
 @export_abi
-pub fn cl_image_svg_paths(s: Slice[u8], ends: Slice[u32], edit ranges: Slice[u32]) -> u32:
-  facets no_gc, fuel
-  var i: u32=0
-  var n: u32=0
-  for j in 0..<ends.len:
-    let end=ends[j]
-    if end<i or end>s.len: return CL_NONE
-    let raw=s.tail(i).take(end-i)
-    if not cl_text(raw): return CL_NONE
-    let skip=cl_bundled_svg_path(raw)
-    if skip!=CL_NONE:
-      let path=raw.tail(skip)
-      var seen=false
-      for k in 0..<n:
-        let at=ranges[2*k]
-        if ranges[2*k+1]==path.len and s.eq_at(at,path): seen=true
-      if not seen:
-        if n>=ranges.len/2: return CL_NONE
-        ranges[2*n]=i+skip
-        ranges[2*n+1]=path.len
-        n+=1
-    i=end
-  if i!=s.len: return CL_NONE
-  return n
+pub fn cl_image_svg_paths(s: Slice[u8], visits: Slice[u32], edit ranges: Slice[u32], edit keys: Slice[u64], edit index: Slice[u64]) -> u32:
+  facets fuel
+  let length=as_u64(visits.len)
+  var w=cl_window_begin(generation: 1,serial: 0,handle: 0,length:,start: 0,size: length,stride: 7,text: false)
+  if w.phase==5: return CL_NONE
+  var icons: Arena[ClResolved]=arena_new(0)
+  var targets: Arena[ClTarget]=arena_new(0)
+  var stacks: Arena[ClFontStack]=arena_new(0)
+  var used: Arena[u32]=arena_new(0)
+  var refused: Arena[u32]=arena_new(0)
+  var state=cl_catalog_build(edit slots: index,generation: 1,empty: 0,icons:,targets:,stacks:,written: visits.take(0),exported: b"",edit used:,edit refused:)
+  if not state.live: return CL_NONE
+  for i in 0..<keys.len: keys[i]=0
+  while w.phase==0:
+    if cl_window_issue(edit state: w,capacity: 896)!=1: return CL_NONE
+    let q=w.request
+    let first=as_u32(q.offset)
+    let words=visits.tail(first).take(q.length)
+    let reply=ClCompletion(generation: 1,serial: q.serial,error: 0,handle: 0,count: words.len,data: first)
+    if cl_window_offer(edit state: w,reply:,bytes: b"",words:,cancel: false)!=2: return CL_NONE
+    for j in 0..<w.used/7:
+      let row=j*7
+      let kind=words[row]
+      let a=words[row+1]
+      let b=words[row+2]
+      if kind<1 or kind>4 or a>b or b>s.len: return CL_NONE
+      if kind!=1: continue
+      let raw=s.take(b).tail(a)
+      if not cl_text(raw): return CL_NONE
+      let skip=cl_bundled_svg_path(raw)
+      if skip==CL_NONE: continue
+      let start=a+skip
+      let size=b-start
+      let hit=base_map_bytes(edit slots: keys,data: s,at: start,n: size,op: 0,value: 0)
+      var id=used.len
+      if hit==0:
+        if base_map_bytes(edit slots: keys,data: s,at: start,n: size,op: 1,value: id)!=0x200000000: return CL_NONE
+      else:
+        if (hit>>32)!=1: return CL_NONE
+        id=as_u32(hit)
+      let before=used.len
+      if not cl_catalog_mark(edit state:,edit slots: index,generation: 1,name: id,refusal: false,edit names: used): return CL_NONE
+      if used.len!=before:
+        if before>=ranges.len/2: return CL_NONE
+        ranges[2*before]=start
+        ranges[2*before+1]=size
+    if cl_window_release(edit state: w,generation: 1,serial: q.serial,data: first,cancel: false)==5: return CL_NONE
+  return used.len
 
 // Positional source, src or poster. A zero result skips the expression.
 @export_abi
@@ -166,67 +196,109 @@ pub fn cl_bundled_refusal(what,s: Slice[u8], edit dst: Slice[u8]) -> u32:
     n=cl_put(edit dst:,pos: n,part: b"deck")
   return cl_put(edit dst:,pos: n,part: b"/\xe2\x80\xa6\x22 in lowercase")
 
-// Node rows have four words (kind, first edge, edge count, text end).
-// A root list, positional slot, named attribute, literal, folded template,
-// ternary, let body, ignored expression or element uses tags 0..8.
-// K owns the pending occurrences, each scoped to its source kind. The result
-// publishes literal row and kind pairs in source order.
-@export_abi
-pub fn cl_assets_sources(text: Slice[u8], nodes,edges: Slice[u32], edit result: Slice[u32]) -> u32:
-  facets no_gc, fuel
-  if nodes.len%4!=0 or nodes.len==0: return CL_NONE
-  let count=nodes.len/4
-  var previous: u32=0
-  for i in 0..<count:
-    let end=nodes[4*i+3]
-    if end<previous or end>text.len or not cl_text(text.take(end).tail(previous)): return CL_NONE
-    previous=end
-  var visits: Arena[ClOccurrence]=arena_new(0)
-  var stack: Arena[u32]=arena_new(0)
-  let root=cl_occ_add(edit rows: visits,generation: 1,node: 0,parent: CL_NONE,scope: 0)
-  if root==CL_NONE or not stack.push(root): return CL_NONE
+// The shared visitor presents text and interpolations in source order.
+// A dynamic interpolation discards the whole template, including its
+// literal prefix. The caller publishes bytes only after a successful fold.
+fn cl_assets_static_path(lease: CsAstLease, edit entries: Arena[CsAstEntry], edit links: Arena[CsAstEdge], cells: Slice[u64], ranges: Slice[u32], kinds,text: Slice[u8], node: u32, edit dst: Slice[u8]) -> u32:
+  facets fuel
+  var frames: Arena[CsVisitStep]=arena_new(0)
+  var cursor=cs_visit_begin(lease:,edit frames:,node:)
   var n: u32=0
-  while stack.len!=0:
-    let id=stack.at(stack.len-1)
-    stack.pop()
-    let row=visits.at(id)
-    let node=row.node
-    let what=row.scope
-    let at=node*4
-    let kind=nodes[at]
-    if kind==7: continue
-    if kind==3 or kind==4:
-      if what!=0:
-        if result.len-n<2: return CL_NONE
-        let ref=cl_occ_find(rows: visits,generation: 1,scope: what,id:)
-        if ref==CL_NONE: return CL_NONE
-        result[n]=visits.at(ref).node
-        result[n+1]=what
-        n+=2
+  while cursor.failed==0:
+    let current=cs_visit_next(lease:,edit entries:,edit links:,edit frames:,edit visit: cursor)
+    if current==CL_NONE:
+      if cursor.failed==0: return n
+      break
+    let row=entries.at(current)
+    var key=CL_NONE
+    if row.kind==58:
+      let e=cs_expr_read(lease:,edit entries:,cells:,node: current)
+      if e.tag==2: continue
+      if e.tag!=1: return CL_NONE-1
+      key=e.name
+    else if row.kind==59 and row.tag==0:
+      key=as_u32(cs_ast_field(lease:,edit entries:,cells:,node: current,field: 0))
+    else: continue
+    let count=cs_ast_text(lease:,id: key,ranges:,kinds:,text:,edit dst: dst.tail_mut(n))
+    if count==CL_NONE: break
+    n+=count
+  return CL_NONE
+
+// Each element starts a new positional sequence. The syntax index
+// provides an exclusive subtree end for conditions, unused initializers
+// and dynamic values. The output is (source kind, start, end, site, file).
+@export_abi
+pub fn cl_assets_sources(rows: Slice[u32], cells: Slice[u64], ranges: Slice[u32], kinds: Slice[u8], edges: Slice[u32], text: Slice[u8], edit dst: Slice[u8], edit result: Slice[u32]) -> u32:
+  facets fuel
+  var entries: Arena[CsAstEntry]=arena_new(0)
+  var links: Arena[CsAstEdge]=arena_new(0)
+  var uses: Arena[ClSyntaxUse]=arena_new(0)
+  let lease=cl_assets_open(rows:,cells:,ranges:,kinds:,edges:,text:,edit entries:,edit links:,edit uses:)
+  if lease.generation==0: return CL_NONE
+  let owner=cs_file_declaration(lease:,edit entries:,edit links:,field: 26,index: 0)
+  if owner==CL_NONE: return CL_NONE
+  var frames: Arena[CsVisitStep]=arena_new(0)
+  var visits: Arena[ClOccurrence]=arena_new(0)
+  var cursor=cs_visit_begin(lease:,edit frames:,node: owner)
+  var n: u32=0
+  var at: u32=0
+  var i: u32=0
+  var skip: u32=0
+  var tag=CL_NONE
+  var first=false
+  var source: u32=0
+  while cursor.failed==0:
+    let node=cs_visit_next(lease:,edit entries:,edit links:,edit frames:,edit visit: cursor)
+    if node==CL_NONE:
+      if cursor.failed==0 and i==uses.len: return n
+      break
+    let row=entries.at(node)
+    if row.kind==54:
+      first=row.tag==0
+      tag=CL_NONE
+      if first: tag=as_u32(cs_ast_field(lease:,edit entries:,cells:,node:,field: 0))
       continue
-    let start=nodes[at+1]
-    let length=nodes[at+2]
-    if start>edges.len or length>edges.len-start: return CL_NONE
-    var j=length
-    while j>0:
-      j-=1
-      let child=edges[start+j]
-      if child>=count or child==0: return CL_NONE
-      var source=what
-      if kind==8:
-        let slot=nodes[4*child]
-        source=0
-        if slot==1 or slot==2:
-          if node==0: return CL_NONE
-          let tag=text.take(nodes[at+3]).tail(nodes[at-1])
-          let attr=text.take(nodes[4*child+3]).tail(nodes[4*child-1])
-          if slot==1 and j!=0: continue
-          source=cl_bundled_source(tag:,attr:,positional: slot==1)
-          if source==0: continue
-      if visits.len>=count: return CL_NONE
-      let next=cl_occ_add(edit rows: visits,generation: 1,node: child,parent: id,scope: source)
-      if next==CL_NONE or not stack.push(next): return CL_NONE
-  return n
+    if row.kind!=55 and row.kind!=58: continue
+    let id=cl_syntax_find(lease:,uses:,id: i)
+    if id==CL_NONE or uses.at(id).node!=node: return CL_NONE
+    i+=1
+    if id<skip: continue
+    let item=uses.at(id)
+    if item.parent==CL_NONE:
+      source=0
+      if tag!=CL_NONE and (first or item.attr):
+        let label=text.take(ranges[tag*2+1]).tail(ranges[tag*2])
+        if item.attr:
+          let name=item.name
+          let key=text.take(ranges[name*2+1]).tail(ranges[name*2])
+          source=cl_bundled_source(tag: label,attr: key,positional: false)
+        else:
+          source=cl_bundled_source(tag: label,attr: b"",positional: true)
+      first=false
+      if source==CL_NONE: return CL_NONE
+      if source==0: skip=item.end
+      if source==0 or item.attr: continue
+    let visit=cl_syntax_visit(lease:,uses:,edit visits:,id:,parent: CL_NONE,scope: source)
+    if visit==CL_NONE: return CL_NONE
+    let e=cs_expr_read(lease:,edit entries:,cells:,node: visits.at(visit).node)
+    if e.tag==14 or e.tag==22:
+      if i>=item.end: return CL_NONE
+      skip=uses.at(i).end
+      continue
+    skip=item.end
+    if e.tag!=1 and e.tag!=2: continue
+    let size=cl_assets_static_path(lease:,edit entries:,edit links:,cells:,ranges:,kinds:,text:,node:,edit dst: dst.tail_mut(at))
+    if size==CL_NONE-1: continue
+    if size==CL_NONE or n>=result.len/5: return CL_NONE
+    let site=cs_ast_span(lease:,edit entries:,cells:,node:)
+    result[5*n]=visits.at(visit).scope
+    result[5*n+1]=at
+    at+=size
+    result[5*n+2]=at
+    result[5*n+3]=e.span
+    result[5*n+4]=site.source_id
+    n+=1
+  return CL_NONE
 
 // Each observation has a source kind, byte start/end, and four span
 // coordinates. A repeated use of the same inlined source emits nothing.
@@ -279,7 +351,7 @@ pub fn cl_assets_visit(text: Slice[u8], visits: Slice[u32], index: u32, edit dst
 // The host lends raw file bytes. Return zero for valid UTF-8 or the
 // byte length of the same diagnostic as Rust's FromUtf8Error.
 @export_abi
-pub fn cl_assets_utf8(s: Slice[u8], edit dst: Slice[u8]) -> u32:
+pub fn cl_assets_utf8(s: Slice[u8], origin: u64, edit dst: Slice[u8]) -> u32:
   facets no_gc, fuel
   let outcome=base_validate(s)
   let at=as_u32(outcome)
@@ -294,4 +366,7 @@ pub fn cl_assets_utf8(s: Slice[u8], edit dst: Slice[u8]) -> u32:
     n=cl_decimal(edit dst:,pos: n,value: size)
     n=cl_put(edit dst:,pos: n,part: b" bytes from index ")
   if n==CL_NONE: return n
-  return cl_decimal(edit dst:,pos: n,value: at)
+  if as_u64(at)>0xffffffffffffffff-origin: return CL_NONE
+  let end=base_padded(x: origin+as_u64(at),hex: false,upper: false,width: 0,at: n,edit dst:)
+  if end<0: return CL_NONE
+  return as_u32(end)

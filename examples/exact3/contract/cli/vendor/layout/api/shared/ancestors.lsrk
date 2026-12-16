@@ -1,0 +1,64 @@
+// One transaction owns this state and an initially empty
+// Arena[LaAncestorUndo]. A local walk is exclusive to a rollback poll.
+// A suspension moves the whole producer cursor, including bitmap edits,
+// refusal child, old and replacement proofs and both keyword counts.
+pub record LaAncestorOwner:
+	job: u64
+	tree: u64
+	turn: u64
+	boxed: bool
+	suspended: bool
+	closed: bool
+
+fn la_ancestors_new(job,tree,turn: u64) -> LaAncestorOwner:
+	return LaAncestorOwner(job:, tree:, turn:, boxed: false, suspended: false, closed: false)
+
+fn la_ancestors_current(owner: LaAncestorOwner, job: u64, m: Slice[u64]) -> bool:
+	return not owner.closed and owner.job==job and m.len>=LA_TREE_HEADER and owner.tree==m[4] and owner.turn==m[0] and m[1]<=as_u64((m.len-LA_TREE_HEADER)/LA_TREE_ROW)
+
+// Reserve before moving. A failed reservation keeps the entire local
+// walk live. An existing box persists on yield even if the walk finished.
+fn la_ancestors_save(edit owner: LaAncestorOwner, job: u64, m: Slice[u64], edit saved: Arena[LaAncestorUndo], edit walk: LaAncestorUndo) -> bool:
+	if owner.suspended or not la_ancestors_current(owner:, job:, m:): return false
+	let action=la_txn_suspend(boxed: owner.boxed, pending: la_ancestor_undo_pending(walk))
+	if action==2:
+		if saved.len!=0 or not saved.push(walk): return false
+		owner.boxed=true
+	else if action==1:
+		if saved.len!=1: return false
+		saved[0]=walk
+	walk=la_tree_idle()
+	owner.suspended=true
+	return true
+
+fn la_ancestors_resume(edit owner: LaAncestorOwner, job: u64, m: Slice[u64], edit saved: Arena[LaAncestorUndo], edit walk: LaAncestorUndo) -> bool:
+	if not owner.suspended or not la_ancestors_current(owner:, job:, m:) or la_ancestor_undo_pending(walk): return false
+	if owner.boxed:
+		if saved.len!=1: return false
+		walk=saved.at(0)
+		saved[0]=la_tree_idle()
+	owner.suspended=false
+	return true
+
+// The caller obtains LA_TXN_ADVANCE from la_txn_next. That action
+// leaves the record credit untouched until the walk replies. The
+// scheduler's 64 levels and wide-reorder rule remain authoritative.
+// 0 refused, 1 needs a fresh charge, 2 ready for the next action.
+fn la_ancestors_advance(owner: LaAncestorOwner, job: u64, edit m: Slice[u64], edit h: Slice[u64], edit walk: LaAncestorUndo, edit cursor: LaTxnEnd) -> u32:
+	facets fuel
+	if owner.suspended or not la_ancestors_current(owner:, job:, m:): return 0
+	if cursor.commit or cursor.done or cursor.records==0 or not la_ancestor_undo_pending(walk): return 0
+	var left=cursor.ancestors
+	var unused: FixedArray[u64, 1]=fixed_new()
+	let done=la_ancestor_undo_advance(edit m:, edit h:, edit w: walk, edit left:, edit crossed: unused.as_mut_slice().take_mut(0), local: false)
+	cursor.ancestors=left
+	cursor.records=la_txn_end_reply(action: LA_TXN_ADVANCE, records: cursor.records, completed: done)
+	if not done: return 1
+	return 2
+
+// Dispose of the empty saved arena together with the transaction.
+fn la_ancestors_finish(edit owner: LaAncestorOwner, job: u64, m: Slice[u64], walk: LaAncestorUndo) -> bool:
+	if owner.suspended or not la_ancestors_current(owner:, job:, m:) or la_ancestor_undo_pending(walk): return false
+	owner.boxed=false
+	owner.closed=true
+	return true

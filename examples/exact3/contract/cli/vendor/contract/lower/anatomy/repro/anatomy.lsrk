@@ -1,0 +1,9 @@
+// Repeated instance of one authored button. The view and mark agree
+// but only one instance was admitted as native by the lowerer.
+pub fn test_pending_control() -> bool:
+  facets fuel
+  var part: FixedArray[u32,5]=fixed_new()
+  part[0]=7
+  part[4]=1
+  if cl_anatomy_button_decision(parts: part.as_slice(),node: 7,native: true)!=0: return false
+  return cl_anatomy_button_decision(parts: part.as_slice(),node: 7,native: false)==1

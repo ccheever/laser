@@ -1,0 +1,106 @@
+fn la_cold_fixture(sink: u64) -> LaColdBorrow:
+	let stores=LaColdStores(session: 0x100000001, generation: 0x200000002, job: 0x300000003, tree: 4, arena: 5, memos: 6, declined: 7, pool: 8, builtin: 9, registry: 10, caches: 0x10000000b, patched: 0x10000000c, bookmarks: 0x10000000d, any_patched: true, sink:)
+	return la_cold_borrow(stores)
+
+fn la_cold_observation() -> LaColdObs:
+	return LaColdObs(parent: LaNodeKey(index: 1, generation: 2), parent_solver: 3, parent_run: 0x400000004, child: LaNodeKey(index: 4, generation: 5), child_solver: 6, child_run: LaOptionalRevision(present: true, value: 0x700000007), fragment: 8, space: 9, ineligible: true, measure_unconstrained_block: true, has_intrinsic_sizes: true, intrinsic_sizes: LaMinMaxSizes(min_content: -2, max_content: 10))
+
+pub fn test_la_cold_binding() -> bool:
+	var b=la_cold_fixture(0)
+	let s=b.stores
+	if b.depth!=0 or b.open!=0 or b.issued!=0 or s.pool!=8 or s.registry!=10 or s.builtin!=9 or s.declined!=7: return false
+	if not s.any_patched or s.caches!=0x10000000b or s.patched!=0x10000000c or s.bookmarks!=0x10000000d: return false
+	if not la_cold_bound(b:, session: 0x100000001, generation: 0x200000002, job: 0x300000003, tree: 4, arena: 5): return false
+	if la_cold_bound(b:, session: 1, generation: s.generation, job: s.job, tree: 4, arena: 5): return false
+	if la_cold_bound(b:, session: s.session, generation: 2, job: s.job, tree: 4, arena: 5): return false
+	if la_cold_bound(b:, session: s.session, generation: s.generation, job: 3, tree: 4, arena: 5): return false
+	if la_cold_bound(b:, session: s.session, generation: s.generation, job: s.job, tree: 3, arena: 5): return false
+	if la_cold_bound(b:, session: s.session, generation: s.generation, job: s.job, tree: 4, arena: 6): return false
+	var stack: Arena[LaColdCheckpoint]=arena_new(0)
+	let prev=LaOptionalId(present: false, id: 17)
+	var c=la_cold_open_context(b:, prev:, serial: 45)
+	if c.recording or c.leaf_memos!=6 or c.pass_serial!=45 or la_cold_current(b:, c:, id: 0): return false
+	c.leaf_memos=3
+	if la_cold_enter(edit b:, edit stack:, edit c:, prev:)!=0: return false
+	c.leaf_memos=6
+	c.recording=true
+	if la_cold_enter(edit b:, edit stack:, edit c:, prev:)!=0: return false
+	c.recording=false
+	b.depth=1
+	if la_cold_enter(edit b:, edit stack:, edit c:, prev:)!=0: return false
+	b.depth=0
+	b.issued=0xffffffffffffffff
+	if la_cold_enter(edit b:, edit stack:, edit c:, prev:)!=0: return false
+	b.issued=0xfffffffffffffffe
+	let id=la_cold_enter(edit b:, edit stack:, edit c:, prev:)
+	if id!=0xffffffffffffffff or not la_cold_current(b:, c:, id:): return false
+	var rows: FixedArray[u64, 1]=fixed_new()
+	var marks: FixedArray[u64, 1]=fixed_new()
+	let obs=la_cold_observation()
+	if not la_cold_stage(b:, edit c:, id:, edit staged: rows.as_mut_slice(), edit marks: marks.as_mut_slice(), obs:, node: obs.parent, fragment: 8, serial: 1): return false
+	if la_cold_context_alloc_serial(edit c:)!=0 or c.records!=0 or c.bookmarks!=0: return false
+	return la_cold_leave(edit b:, stack:, edit c:, id:, accepted: true)
+
+pub fn test_la_cold_nested() -> bool:
+	var b=la_cold_fixture(0x100000000)
+	var stack: Arena[LaColdCheckpoint]=arena_new(0)
+	let prev=LaOptionalId(present: false, id: 93)
+	let next=LaOptionalId(present: true, id: 0)
+	var c=la_cold_open_context(b:, prev:, serial: 0xffffffffffffffff)
+	let outer=la_cold_enter(edit b:, edit stack:, edit c:, prev: next)
+	if outer!=1 or not c.prev.present or c.prev.id!=0 or b.depth!=1: return false
+	let first=la_cold_context_alloc_serial(edit c:)
+	if first!=1 or la_cold_clear(b:, edit c:, reset: true, serial: 10): return false
+	let obs=la_cold_observation()
+	var rows: FixedArray[u64, 16]=fixed_new()
+	var marks: FixedArray[u64, 6]=fixed_new()
+	for i in 0..<2:
+		if la_cold_stage(b:, edit c:, id: outer, edit staged: rows.as_mut_slice().take_mut(7+i), edit marks: marks.as_mut_slice().take_mut(3-i), obs:, node: obs.child, fragment: 16, serial: first): return false
+	if c.records!=0 or c.bookmarks!=0 or rows[0]!=0 or marks[0]!=0: return false
+	if not la_cold_stage(b:, edit c:, id: outer, edit staged: rows.as_mut_slice().take_mut(8), edit marks: marks.as_mut_slice().take_mut(3), obs:, node: obs.child, fragment: 16, serial: first): return false
+	if rows[0]!=0x200000001 or rows[1]!=0x400000004 or rows[2]!=0x500000004 or rows[3]!=0x700000007: return false
+	if rows[4]!=0x900000008 or rows[5]!=0x600000003 or rows[6]!=15 or rows[7]!=0xafffffffe: return false
+	if marks[0]!=0x500000004 or marks[1]!=16 or marks[2]!=1: return false
+	let child=la_cold_enter(edit b:, edit stack:, edit c:, prev:)
+	if child!=2 or b.depth!=2 or c.prev.present or c.prev.id!=93: return false
+	var short=c
+	short.records=0
+	if la_cold_leave(edit b:, stack:, edit c: short, id: child, accepted: true): return false
+	short=c
+	short.bookmarks=0
+	if la_cold_leave(edit b:, stack:, edit c: short, id: child, accepted: false): return false
+	if b.open!=child or b.depth!=2: return false
+	if la_cold_leave(edit b:, stack:, edit c:, id: outer, accepted: true): return false
+	if la_cold_stage(b:, edit c:, id: outer, edit staged: rows.as_mut_slice(), edit marks: marks.as_mut_slice(), obs:, node: obs.parent, fragment: 20, serial: 2): return false
+	let serial=la_cold_context_alloc_serial(edit c:)
+	if not la_cold_stage(b:, edit c:, id: child, edit staged: rows.as_mut_slice(), edit marks: marks.as_mut_slice(), obs:, node: obs.parent, fragment: 20, serial:): return false
+	if c.records!=2 or c.bookmarks!=2 or marks[5]!=2: return false
+	la_cold_context_mark_transient_decline(edit c:)
+	if not la_cold_leave(edit b:, stack:, edit c:, id: child, accepted: false): return false
+	if c.records!=1 or c.bookmarks!=1 or c.pass_serial!=2 or not la_cold_context_take_transient_decline(edit c:): return false
+	if b.depth!=1 or b.open!=outer or not c.prev.present or c.prev.id!=0: return false
+	let reuse=la_cold_enter(edit b:, edit stack:, edit c:, prev:)
+	if reuse!=3 or stack.len!=2 or la_cold_current(b:, c:, id: child): return false
+	if not la_cold_stage(b:, edit c:, id: reuse, edit staged: rows.as_mut_slice(), edit marks: marks.as_mut_slice().take_mut(3), obs:, node: obs.parent, fragment: 21, serial: 0): return false
+	if not la_cold_leave(edit b:, stack:, edit c:, id: reuse, accepted: true): return false
+	if not la_cold_leave(edit b:, stack:, edit c:, id: outer, accepted: true): return false
+	if c.records!=2 or c.bookmarks!=1 or c.prev.present or c.prev.id!=93 or b.open!=0 or b.depth!=0: return false
+	return not la_cold_leave(edit b:, stack:, edit c:, id: outer, accepted: true)
+
+pub fn test_la_cold_reset() -> bool:
+	let b=la_cold_fixture(0x100000001)
+	var c=la_cold_open_context(b:, prev: LaOptionalId(present: false, id: 0), serial: 7)
+	c.records=5
+	c.bookmarks=3
+	c.last_serial=4
+	c.drained=27
+	c.leaves=11
+	if not la_cold_clear(b:, edit c:, reset: false, serial: 8): return false
+	if c.records!=0 or c.bookmarks!=0 or c.last_serial!=0 or c.pass_serial!=7: return false
+	if not la_cold_clear(b:, edit c:, reset: true, serial: 9) or c.pass_serial!=9: return false
+	let q=la_cold_take_counts(edit c:, debug: true)
+	if q.first!=27 or q.second!=11 or c.drained!=0 or c.leaves!=0: return false
+	c.drained=7
+	c.leaves=4
+	let release=la_cold_take_counts(edit c:, debug: false)
+	return release.first==7 and release.second==0 and c.drained==0 and c.leaves==0

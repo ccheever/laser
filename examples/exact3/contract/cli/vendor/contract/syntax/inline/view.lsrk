@@ -1,0 +1,188 @@
+// One traversal per lexical substitution. Scopes are snapshots of
+// [depth, tabs, arms, gates, binders, visit]. A suspended caller keeps
+// its own pending siblings while a use or fill expands another scope.
+// Config holds [instance, next_tag, capture, compiled, sites, force].
+// State holds [config, todo, view, regions, instances, errors, work].
+fn cs_in_queue(edit a: Slice[u64], todo,nodes,dst,scope: u32) -> unit:
+  let n=cs_norm_len(a:, x: nodes)
+  for i in 0..<n: cs_norm_push(edit a:, x: todo, value: cs_norm_row3(edit a:, k: 0, t: 0, f0: cs_norm_get(a:, x: nodes, i: n-i-1), f1: dst, f2: scope))
+  return
+
+fn cs_in_subtree(edit a: Slice[u64], todo,parent,slot,scope: u32) -> unit:
+  let dst=cs_norm_ls0(edit a:)
+  cs_in_queue(edit a:, todo:, nodes: cs_norm_get(a:, x: parent, i: slot), dst:, scope:)
+  cs_norm_set(edit a:, x: parent, i: slot, v: dst)
+  return
+
+fn cs_in_view_start(edit a: Slice[u64], nodes,config,scope: u32) -> u32:
+  let todo=cs_norm_ls0(edit a:)
+  let view=cs_norm_ls0(edit a:)
+  cs_in_queue(edit a:, todo:, nodes:, dst: view, scope:)
+  return cs_in_row7(edit a:, k: 0, t: 0, f0: config, f1: todo, f2: view, f3: cs_norm_ls0(edit a:), f4: cs_norm_ls0(edit a:), f5: cs_norm_ls0(edit a:), f6: 0)
+
+fn cs_in_arm(edit a: Slice[u64], scope,tag,index,gate: u32) -> u32:
+  let inner=cs_norm_copy(edit a:, x: scope)
+  let owners=cs_norm_copy(edit a:, x: cs_norm_get(a:, x: scope, i: 2))
+  let gates=cs_norm_copy(edit a:, x: cs_norm_get(a:, x: scope, i: 3))
+  cs_norm_push(edit a:, x: owners, value: cs_norm_row2(edit a:, k: 118, t: 2, f0: tag, f1: index&255))
+  cs_norm_push(edit a:, x: gates, value: gate)
+  cs_norm_set(edit a:, x: inner, i: 2, v: owners)
+  cs_norm_set(edit a:, x: inner, i: 3, v: gates)
+  return inner
+
+fn cs_in_next_tag(edit a: Slice[u64], state: u32) -> u32:
+  let config=cs_in_first(a:, x: state)
+  let tag=cs_in_second(a:, x: config)
+  cs_norm_push(edit a:, x: cs_norm_get(a:, x: state, i: 3), value: cs_norm_ls2(edit a:, f0: tag, f1: cs_in_first(a:, x: config)))
+  cs_norm_set(edit a:, x: config, i: 1, v: tag+1)
+  return tag
+
+fn cs_in_key(a: Slice[u64], attrs: u32, name: Slice[u8]) -> bool:
+  for i in 0..<cs_norm_len(a:, x: attrs):
+    if cs_norm_word(a:, x: cs_in_first(a:, x: cs_norm_get(a:, x: attrs, i:)), s: name): return true
+  return false
+
+fn cs_in_element(edit a: Slice[u64], state,node,scope: u32) -> unit:
+  let attrs=cs_norm_get(a:, x: node, i: 2)
+  let kids=cs_norm_get(a:, x: node, i: 3)
+  let panel=cs_in_panel(a:, tabs: cs_in_second(a:, x: scope)!=0, attrs:, kids:)
+  let todo=cs_in_second(a:, x: state)
+  cs_norm_set(edit a:, x: node, i: 5, v: cs_in_first(a:, x: cs_in_first(a:, x: state)))
+  if cs_in_key(a:, attrs:, name: b"navigationKey"):
+    cs_norm_set(edit a:, x: scope, i: 1, v: cs_in_bool(cs_in_key(a:, attrs:, name: b"navigationBack")))
+  if not panel:
+    cs_in_subtree(edit a:, todo:, parent: node, slot: 3, scope:)
+    return
+  let tag=cs_in_next_tag(edit a:, state:)
+  let sp=cs_in_node_span(a:, node:)
+  let arm=cs_in_arm(edit a:, scope:, tag:, index: 0, gate: 0)
+  let dst=cs_norm_ls0(edit a:)
+  cs_in_queue(edit a:, todo:, nodes: kids, dst:, scope: arm)
+  let wrapper=cs_norm_row5(edit a:, k: 54, t: 3, f0: tag, f1: cs_norm_row2(edit a:, k: 58, t: 3, f0: 1, f1: sp), f2: dst, f3: cs_norm_ls0(edit a:), f4: sp)
+  cs_norm_set(edit a:, x: node, i: 3, v: cs_norm_ls1(edit a:, f0: wrapper))
+  return
+
+fn cs_in_match(edit a: Slice[u64], state,node,scope,tag: u32) -> unit:
+  let arms=cs_norm_get(a:, x: node, i: 3)
+  let n=cs_norm_len(a:, x: arms)
+  let force=cs_norm_get(a:, x: cs_in_first(a:, x: state), i: 5)!=0
+  for j in 0..<n:
+    let i=n-j-1
+    let arm=cs_norm_get(a:, x: arms, i:)
+    var gate: u32=0
+    if force or cs_mounts(edit a:, nodes: cs_in_second(a:, x: arm)):
+      gate=cs_in_arm_gate(edit a:, subject: cs_in_second(a:, x: node), outcome: cs_norm_get(a:, x: node, i: 2), arms:, shown: i, span: cs_norm_last(a:, x: node))
+      cs_norm_set(edit a:, x: state, i: 6, v: cs_norm_get(a:, x: state, i: 6)+n)
+    let inner=cs_in_arm(edit a:, scope:, tag:, index: i, gate:)
+    let bound=cs_norm_copy(edit a:, x: cs_norm_get(a:, x: scope, i: 4))
+    let names=cs_norm_pattern(a:, x: cs_in_first(a:, x: arm))
+    for k in 0..<cs_norm_len(a:, x: names):
+      let name=cs_norm_get(a:, x: names, i: k)
+      if not cs_norm_word(a:, x: name, s: b"_"): cs_norm_push(edit a:, x: bound, value: name)
+    cs_norm_set(edit a:, x: inner, i: 4, v: bound)
+    cs_in_subtree(edit a:, todo: cs_in_second(a:, x: state), parent: arm, slot: 1, scope: inner)
+  return
+
+fn cs_in_branches(edit a: Slice[u64], state,node,scope,route: u32) -> unit:
+  let tag=cs_in_next_tag(edit a:, state:)
+  cs_norm_set(edit a:, x: node, i: 0, v: tag)
+  let t=cs_norm_tag(a:, x: node)
+  let todo=cs_in_second(a:, x: state)
+  if t==3:
+    let cond=cs_in_second(a:, x: node)
+    let yes=cs_in_arm(edit a:, scope:, tag:, index: 0, gate: cond)
+    if route!=0:
+      let visit=cs_norm_row4(edit a:, k: 0, t: 0, f0: cs_in_first(a:, x: route), f1: cs_in_second(a:, x: route), f2: cs_in_first(a:, x: cs_in_first(a:, x: state)), f3: cs_norm_len(a:, x: cs_norm_get(a:, x: yes, i: 3)))
+      cs_norm_set(edit a:, x: yes, i: 5, v: visit)
+    let no=cs_in_arm(edit a:, scope:, tag:, index: 1, gate: cs_norm_row3(edit a:, k: 58, t: 12, f0: 1, f1: cond, f2: cs_norm_last(a:, x: node)))
+    cs_in_subtree(edit a:, todo:, parent: node, slot: 3, scope: no)
+    cs_in_subtree(edit a:, todo:, parent: node, slot: 2, scope: yes)
+  else if t==4: cs_in_subtree(edit a:, todo:, parent: node, slot: 5, scope: cs_in_arm(edit a:, scope:, tag:, index: 0, gate: 0))
+  else if t==5:
+    cs_in_subtree(edit a:, todo:, parent: node, slot: 3, scope: cs_in_arm(edit a:, scope:, tag:, index: 1, gate: 0))
+    cs_in_subtree(edit a:, todo:, parent: cs_norm_get(a:, x: node, i: 2), slot: 1, scope: cs_in_arm(edit a:, scope:, tag:, index: 0, gate: 0))
+  else: cs_in_match(edit a:, state:, node:, scope:, tag:)
+  return
+
+fn cs_in_compiled(a: Slice[u64], config,node: u32) -> bool:
+  let name=cs_in_first(a:, x: node)
+  if not cs_norm_has(a:, xs: cs_norm_get(a:, x: config, i: 3), name:): return false
+  let sites=cs_norm_get(a:, x: config, i: 4)
+  if sites==0: return true
+  for i in 0..<cs_norm_len(a:, x: sites):
+    let pair=cs_norm_get(a:, x: sites, i:)
+    if cs_norm_eq(a:, x: name, y: cs_in_first(a:, x: pair)) and cs_in_same_span(a:, l: cs_norm_last(a:, x: node), r: cs_in_second(a:, x: pair)): return true
+  return false
+
+fn cs_in_emit_use(edit a: Slice[u64], state,node: u32) -> unit:
+  let config=cs_in_first(a:, x: state)
+  var sp: u32=0
+  if cs_norm_get(a:, x: config, i: 2)!=0: sp=cs_norm_last(a:, x: node)
+  let parent=cs_norm_row1(edit a:, k: 199, t: 0, f0: cs_in_first(a:, x: config))
+  cs_norm_push(edit a:, x: cs_norm_get(a:, x: state, i: 4), value: cs_norm_row3(edit a:, k: 119, t: 0, f0: cs_in_first(a:, x: node), f1: parent, f2: sp))
+  return
+
+fn cs_in_expand_node(edit a: Slice[u64], state,node,scope,route: u32) -> unit:
+  let t=cs_norm_tag(a:, x: node)
+  let todo=cs_in_second(a:, x: state)
+  if t==0: cs_in_element(edit a:, state:, node:, scope:)
+  if t==1:
+    cs_in_emit_use(edit a:, state:, node:)
+    cs_in_subtree(edit a:, todo:, parent: node, slot: 2, scope:)
+  if t>=3 and t<=6: cs_in_branches(edit a:, state:, node:, scope:, route:)
+  if t==9: cs_in_subtree(edit a:, todo:, parent: node, slot: 2, scope:)
+  if t==10: cs_in_subtree(edit a:, todo:, parent: node, slot: 1, scope:)
+  if t==11: cs_in_subtree(edit a:, todo:, parent: node, slot: 3, scope:)
+  return
+
+// A subject needs the resource-aware substitute operation, including
+// its gate. Ordinary expressions take the standard substitute job.
+fn cs_in_view_fields(edit a: Slice[u64], node: u32) -> u32:
+  let jobs=cs_norm_ls0(edit a:)
+  let t=cs_norm_tag(a:, x: node)
+  if t==6:
+    cs_in_expr_job(edit a:, jobs:, parent: node, slot: 1, map: 0)
+    cs_in_expr_job(edit a:, jobs:, parent: node, slot: 2, map: 1)
+  else:
+    cs_in_fields(edit a:, x: node, map: 0, jobs:)
+    if t==4: cs_in_expr_job(edit a:, jobs:, parent: node, slot: 4, map: 0)
+  return jobs
+
+fn cs_in_visit_site(edit a: Slice[u64], state,job: u32) -> u32:
+  let src=cs_in_first(a:, x: job)
+  let dst=cs_in_second(a:, x: job)
+  let scope=cs_norm_copy(edit a:, x: cs_norm_get(a:, x: job, i: 2))
+  let t=cs_norm_tag(a:, x: src)
+  if t==7: return 0
+  if cs_in_site(t:):
+    let depth=cs_in_first(a:, x: scope)
+    if depth>=256:
+      cs_in_refuse(edit a:, errors: cs_norm_get(a:, x: state, i: 5), code: b"syntax-inline-depth", message: cs_norm_text(edit a:, s: b"inlined views nest more than 256 sites deep"), span: cs_in_node_span(a:, node: src), by_span: false)
+      return 0
+    cs_norm_set(edit a:, x: scope, i: 0, v: depth+1)
+  if t==2 or t==12 or (t==1 and not cs_in_compiled(a:, config: cs_in_first(a:, x: state), node: src)):
+    return cs_norm_row3(edit a:, k: 0, t: 2, f0: src, f1: dst, f2: scope)
+  let node=cs_norm_copy_node(edit a:, node: src)
+  cs_norm_push(edit a:, x: dst, value: node)
+  var route: u32=0
+  if t==3: route=cs_in_route_arm_match(edit a:, cond: cs_in_second(a:, x: node))
+  let jobs=cs_in_view_fields(edit a:, node:)
+  if cs_norm_len(a:, x: jobs)>0:
+    cs_norm_push(edit a:, x: cs_in_second(a:, x: state), value: cs_norm_row3(edit a:, k: 0, t: 1, f0: node, f1: route, f2: scope))
+    return cs_norm_row1(edit a:, k: 0, t: 1, f0: jobs)
+  cs_in_expand_node(edit a:, state:, node:, scope:, route:)
+  return 0
+
+// Return zero only after all edits. The ABI checks workspace exhaustion
+// before publishing either a completed view or the next request.
+fn cs_in_step(edit a: Slice[u64], state: u32) -> u32:
+  facets fuel
+  let todo=cs_in_second(a:, x: state)
+  while cs_norm_len(a:, x: todo)!=0 and a[0]!=0:
+    let job=cs_norm_pop(edit a:, x: todo)
+    if cs_norm_tag(a:, x: job)==1:
+      cs_in_expand_node(edit a:, state:, node: cs_in_first(a:, x: job), scope: cs_norm_get(a:, x: job, i: 2), route: cs_in_second(a:, x: job))
+    else:
+      let request=cs_in_visit_site(edit a:, state:, job:)
+      if request!=0: return request
+  return 0

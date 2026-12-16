@@ -1,11 +1,13 @@
 # Contract CLI integration notes
 
 [SEAMS.tsv](SEAMS.tsv) tracks CLI-owned boundaries. [NEEDS.md](NEEDS.md)
-lists the providers outside this crate. At 03cc742837 the 40 partial rows
-span 22,425 assigned lines. The coordinator can still track the adopted
-402-line grant row. Projection's tests_decl and profiles' control_roles
-are now replayed and have left the waiting list. The original 26 partial
-rows covered 17,387 lines. The assignment
+lists the providers outside this crate. At merge 566a11f06f the group
+ledgers list 96 partial rows covering 49,276 assigned lines. This
+includes the newly integrated group ledgers. The earlier resolver and
+workspace snapshot had 38 partial rows covering 21,033 lines, up from
+26 covering 17,387 lines. The coordinator can track the adopted 402-line
+grant row. Projection's tests_decl and profiles' control_roles have left
+the waiting list. The assignment
 counts the final empty segment in each file. A row is counted once per
 relevant seam, so adding the seam totals would double count work.
 
@@ -14,9 +16,206 @@ a consumer uses it under comparison. Waiting paths and sizes preserve
 the initial scope for the coordinator. Current row status comes from
 the group ledgers. Every path below is relative to contract/cli.
 
+## Integration at 643e171b76
+
+Merge 96f768aed2 contains the integration tip as its second parent.
+The six reported command files were already restored at 1087b7901e.
+All 42 formerly conflicted paths and all 37 open group trees match
+643e171b76. A trial merge from that tip to 94b11519f9 produced exactly
+the lead tree. The independent lanes remain the sole writers of their
+groups, including evidence. Run their checks in scratch.
+
+Session's 391-line src/session.rs advanced from rung 1 to rung 2
+in its owner's ledger. Totals across 372 files remain 44 complete
+sources, 130 partial files, 175 replayed tests and 23 untouched tests.
+
+| Rung | Files | Assigned Rust lines |
+|---|---:|---:|
+| 0 | 45 | 19,045 |
+| 1 | 34 | 15,416 |
+| 2 | 290 | 132,031 |
+| 3 | 3 | 2,030 |
+| 4 | 0 | 0 |
+
+The new render driver builds paged quote, diagnostic cap and diff
+functions alongside its original libraries. The combined Cargo check
+now selects the staged render adapter. It checks the source directory
+of each contributing group, compares both render modules byte for
+byte and requires the wide library and bindings before installing.
+Running the old driver alone would miss the paged functions.
+
+## Integration at 2eb275736a
+
+The earlier lead snapshot dd0ada13d6 and this integration independently
+ported six groups. All 42 conflicted paths and the six full directories
+now match the integration side. GROUPS.tsv returns the overlapping
+groups to their independent writers. The coverage below counts only
+the merged ledgers. No group evidence was combined by hand.
+
+The merged ledgers have 44 complete sources, 130 partial rows,
+175 replayed test files and 23 untouched test files. The partial
+rows span 72,673 assigned lines. The three rung 3 rows are snapshot
+tests. The crate has not reached rung 3.
+
+| Rung | Files | Assigned Rust lines |
+|---|---:|---:|
+| 0 | 45 | 19,045 |
+| 1 | 35 | 15,807 |
+| 2 | 289 | 131,640 |
+| 3 | 3 | 2,030 |
+| 4 | 0 | 0 |
+
+The independent group commits are 5e22de29f2 for command, 165d71558e
+for component_cases, 8b6adf1f30 for forma_server, 866744a68c for
+preflight_cases, 7a016f03b7 for runtime_cases and 349b5b4842 for
+vnext_cases. The watch lane arrived with e28935d268. Its separate
+work supersedes the lead's scratch experiments.
+
+### Forma server handoff
+
+The lead ledger still held this group at the time of the merge.
+The group lane already had an independent implementation. The
+group's own files remain intact. The following table preserves
+the status and notes from both writers for each of the nine paths.
+The lead column is historical. The two line counts in the original
+records differ by one because the assignment includes the final
+empty segment. Both versions use the same Rust files.
+
+| Rust path under contract/cli | Group lane at 8b6adf1f30 | Lead at dd0ada13d6 |
+|---|---|---|
+| `src/forma.rs` | partial, rung 2. K dispatches and parses local designs and modes. K formats and selects SVGs and diagnostics and writes summaries and eval lines. Rust retains params_of and fold_with and icon Home and compile results and IR JSON plus std::fs and stdout. | partial, rung 2. K owns argv and delegate selection, associated designs, mode and output policy, admission and diagnostics. Compilation, package folding and evaluation are provider calls. Final IR assembly and evaluation line formatting remain under verification. |
+| `src/forma_serve.rs` | partial, rung 2. K owns framing and routing and SHA256 plus revision and journal decisions and the client and inverse arenas. Rust retains the watcher and snapshots and method JSON and journal validation plus std::fs and process locks. | complete, rung 2. K sequences lock, snapshot, recovery, read and write operations, retains history and constructs the wire reply. File and provider operations return completions. No live CLI adapter yet. |
+| `tests/it/forma_cli.rs` | replayed, rung 1. Seven binary cases plus three direct imports. K parses each input design and the edited result. Rust imports CSS and JSON and applies and compiles the edits. | replayed, rung 2. Replay captured argv, files and design choices. Compiler and evaluator results enter through provider boundaries. |
+| `tests/it/forma_serve.rs` | replayed, rung 1. All 22 cases enter K through the adapter. Rust still supplies method results. | replayed, rung 2. Replay recorded arguments, inputs and messages. Compare full frames using original provider fields, including events. Crash has no reply. |
+| `tests/it/forma_serve_base.rs` | replayed, rung 1. Four cases use K in the server. The fifth feeds three K-parsed designs to stock check_design. Rust retains the vocabulary and semantic check. | replayed, rung 2. Replay recorded arguments, inputs and messages. Compare full frames using original provider fields, including events. Crash has no reply. |
+| `tests/it/forma_serve_contract.rs` | replayed, rung 1. All 8 cases enter K through the adapter. Rust still supplies method results. | replayed, rung 2. Replay recorded arguments, inputs and messages. Compare full frames using original provider fields, including events. Crash has no reply. |
+| `tests/it/forma_serve_rows.rs` | replayed, rung 1. All 16 cases enter K through the adapter. Rust still supplies method results. | replayed, rung 2. Replay recorded arguments, inputs and messages. Compare full frames using original provider fields, including events. Crash has no reply. |
+| `tests/it/forma_serve_shadow_columns.rs` | replayed, rung 1. All 6 cases enter K through the adapter. Rust still supplies method results. | replayed, rung 2. Replay recorded arguments, inputs and messages. Compare full frames using original provider fields, including events. Crash has no reply. |
+| `tests/it/forma_serve_slots.rs` | replayed, rung 1. Ten server cases and two native timing cases. K indexes slot chains and selects reachable chains. Rust provides folded values and checks the selected rows. | replayed, rung 2. Replay recorded arguments, inputs and messages. Compare full frames using original provider fields, including events. Crash has no reply. |
+
+The group can retrieve the lead implementations of startup, commit,
+recovery, parent directory publication, snapshot checking, read and
+transaction sequencing and the joined stream tests from the first
+parent at dd0ada13d6. These use a different input layout. Keep the
+group's host bindings and compare individual operations before adoption.
+The earlier lead result at 73b61bddb1 was 3,828 comparisons per target,
+749 refusals from 760 seeded changes and eleven explained equivalents.
+The later presentation probe found a gap in space handling in its test
+inputs. The lead added a trailing space before this merge.
+
+## Integration at 566a11f06f
+
+The grants and render lanes own their evidence. This merge retained
+both files byte for byte from 9103dc16d5. Run the combined comparison
+in a scratch copy of the merged tree and retain its lead-evidence.json
+at the crate root. Leave individual group results in scratch and report
+any findings here. The incoming grants integration reported exit 101
+on both suites with no difference in failed test names. The incoming
+render evidence listed no failed steps.
+
+The combined Cargo run at 566a11f06f joined render, paths, agent
+and grants. Both stock and adapted runs had 2,275 passing CLI tests,
+116 failures and four ignored. All 69 required cases and all 19
+exact-agent-mcp cases passed on each side. The two failure sets
+and all 116 panic locations matched. The first message differed
+only in the measured duration at forma_rows_check.rs line 478.
+Both suite exits were 101. Keep the two failures visible in the
+lead evidence. At 534d2ba39d the next merge left CLI sources intact.
+
+### Render lane follow-up
+
+The scratch run of `./check.sh --lead` at 566a11f06f failed at
+`render/oracle/cases.py` during `cases_capture`. The unmodified
+`unsaved::run` in the assembled cases.rs line 474 unwrapped a
+BrokenPipe on stdin. The last captured reply was the duplicate
+`symbols app.contract --stdin --stdin` refusal. The next invocation
+in the source is `build app.contract --stdin --stdin`, which can
+exit before reading the offered text. The harness must still check
+exit code 2 and its response. The five adapter controls all refused
+the changed implementations. No render sources or evidence in this
+branch were edited to address the subprocess failure.
+
+An independent retry of the unchanged `./render/check.sh --group`
+in a second scratch tree passed. It recorded 218 vectors. All 190
+format and 28 editor checks passed on native and Wasm. The original
+combined run retained render exit 1. Shared, paths, agent and grants
+each exited 0. The suite failures remain recorded in
+[lead-evidence.json](lead-evidence.json). The aggregate covers the
+four joined adapters. It lists 41 separate drivers as pending.
+
+The run at 60d6e75719 failed at the same write. Its last captured
+reply was `symbols app.contract --name --stdin`. The next call this
+time was the duplicate `symbols` refusal. This puts the race at the
+pinned unsaved.rs line 27 in two different invocations. The render
+observer can supply the same stdin bytes through a prefilled file
+for the invalid invocations, retaining all original arguments,
+status assertions, captured input and reply comparisons. The
+original Rust integration tests must continue to run unchanged.
+
+The second combined run at 60d6e75719 exited 1. Its stock suite
+passed 2,275 cases, failed 116 and ignored four. The adapter passed
+2,276, failed 115 and ignored four. All 115 adapter failures shared
+the stock test names and panic locations. The one stock-only failure
+was `forma_rows_check::a_worst_case_write_is_checked_within_the_budget`.
+The breaking write took 12.098611 ms at forma_rows_check.rs line 478.
+The assertion requires less than 10 ms. The same test failed on both
+sides of the previous run. Both suites passed all 69 required cases
+and all 19 exact-agent-mcp tests. Each Cargo invocation exited 101.
+The shared, paths, agent and grants checks passed. Render failed during
+capture as described above. The combined evidence retains both failures.
+
+## Published interfaces
+
+At f81c6e78ee all 67 requested interfaces are available. There are 50
+published entries and 17 with observed adoption. These counts include
+eight consumer files from web and host/tui-stub. Use
+`python3 -B oracle/seams.py` to validate the assigned sizes and
+record names. Neither publication nor adoption alone marks a source
+file complete.
+
+## Dependencies at 9103dc16d5
+
+For module-schema use the updated oracle order with the contract
+module and the producer's vendor/toml/diagnostic.lsrk. The filesystem
+order now includes visit_tests. The shared style projection includes
+relative measurements. The lower CLI consumer adds checked, builder,
+records, rows, tables and effects_ops as siblings. Keep all twenty
+verified modules together. Pass eight words per node to
+cl_cli_row_controls. See [the fixture discrepancy](NEEDS.md).
+
+## Provider changes at aa4e82d684
+
+* For forma_export, forma_gen, forma_import, forma_import_css and surface
+  import [fs_pins.lsrk](vendor/filesystem/shared/fs_pins.lsrk).
+  Keep the request sequence, path and payload store and pin rows alive
+  together. Issue `fs_pin_begin` before an OS operation, pass its
+  completion to `fs_pin_finish`, and use `fs_pin_surface` for the
+  chosen row. The original workspace directory service remains separate.
+* For map, omitted_sites, selection_sites, style_sites and surface
+  use [cli_sites.lsrk](vendor/contract/lower/shared/cli_sites.lsrk)
+  with consumer/sites_ops.lsrk and consumer/document.lsrk under
+  vendor/contract/lower. This is the lower owner's exact dependency.
+  Use the original span table and generation through publication.
+  Append nodes, styles and links before calling `cl_cli_sites_publish`.
+  Check the plan ID with `cl_cli_sites_find` before any lookup.
+* For retained file equality stage
+  [equality.lsrk](vendor/contract/syntax/shared/equality.lsrk)
+  with the adjacent syntax document.lsrk. This version adds authored
+  traversal. Call `cs_file_cleared_equal` on both live stores.
+  Keep a single record definition in each build.
+* For ordinary, paged and account collection output see
+  [plan.lsrk](vendor/plan/shared/plan.lsrk) and its sibling records.
+  Read access to a complete EXCL frame is exercised separately by
+  the plan owner's generated projection in corpus_cases.
+
 ## Group handoff
 
-The lead is working on paths. All other rows are ready to start.
+Eleven groups are done through rung 2. All 37 open groups now have
+their own implementation, checker and coverage ledger. No group
+remains unstaffed. The integration branch includes command,
+component_cases, forma_server, preflight_cases, runtime_cases and
+vnext_cases from the group lanes. Their ledgers and evidence now
+govern those areas. The watch lane owns forma_watch.
 Use [GROUPS.tsv](GROUPS.tsv) for assignment and [PLAN.md](PLAN.md)
 for the interface and release rules. A directory containing only
 coverage.csv has no implementation yet. Keep ownership of the
@@ -82,7 +281,7 @@ operations. See `oracle/app.py` for both skipped and replaced calls.
 
 ## assertions
 
-Use the lower provider selection at 03cc742837 for src/assert_scenarios.rs
+Use the lower provider selection at aa4e82d684 for src/assert_scenarios.rs
 and src/route_pages.rs. Stage vendor/contract/lower/types.lsrk, the
 cli_plan and cli_app files in its shared directory, consumer/lower_ops.lsrk
 and vendor/base/fields.lsrk. Use `cl_cli_plan_begin`, `cl_cli_plan_reply`,
@@ -171,6 +370,35 @@ and query data are still required.
 
 ## publish
 
+For src/reach.rs stage Plan semantics and the lower dataset grammar
+with shared/oracle/stage_hatches.py. Import `shared/hatch_rows.lsrk`
+for operation 3. Replace native::hatch_rows by `cli_hatch_begin`
+with all=true for the list spelling. For each object entry require
+an array and call `cli_hatch_platform` for each named platform.
+Propagate invalid or duplicate names through the original diagnostic
+strings. Use `cli_hatch_add` with lexical ranks and lend the completed
+ordered rows to Plan.add_hatch. Do not publish a prefix on refusal.
+
+For src/reach.rs import `shared/auth_build.lsrk` for operations 1
+and 2 of cli_reach_next. Call `cli_auth_begin` even for undeclared
+input. Use `cli_auth_reply` with the parsed secret, missing marker
+or malformed flag. Op 4 emits app-manifest at the input path.
+For op 0 use `cli_auth_required` on the first partition and
+account-call spans. For op 3 pass each lower header and valid_secret
+result to `cli_auth_header`. On result 2 request cli_kept_names
+once, reply and retry that header. Append each result 1 as an
+app-auth-source-secret diagnostic. Resume the outer loop only when
+the diagnostic batch is empty. The auth reader and header provider
+must still supply the input leases.
+
+For src/reach.rs import `shared/manifest_rows.lsrk`. Put
+`cli_manifest_keep` between the app.json reader and cli_reach_next.
+Keep the row even for undeclared input. Use `cli_manifest_declared`
+to obtain the optional argument of the auth operation and
+`cli_manifest_document` when committing a rewritten document.
+Use the same identity and name leases for the Plan update. This
+replaces the Rust Manifest projection in the callback loop.
+
 For src/reach.rs the Plan owner now supplies
 `vendor/plan/shared/records.lsrk`, `tables.lsrk` and `plan.lsrk`.
 Use `plan_open` on the leased plan, apply `plan_edit_add_hatch` and
@@ -228,8 +456,10 @@ Replace the `refused` closure in `src/reach.rs` and the equivalent
 app phase, K-selected ID and message, default span, manifest path and
 empty related list. For `src/publication.rs` replace `output_error` at
 each failed completion with the K-selected output path and error text.
-Keep the first failure while continuing the rollback requests. Typed
-journal failures and auth and hatch providers remain open.
+Keep the first failure while continuing the rollback requests. For journal
+failures retain the producer's error and use the transaction cursor.
+The published auth and hatch operations above consume the resulting
+manifest and Plan loans.
 
 ## proof
 
@@ -551,6 +781,14 @@ relocation walk. Preserve every column until the last consumer returns.
 
 ## bake
 
+For src/bake/tree.rs stage builder_wire.lsrk and bake_wire.lsrk as in
+shared/oracle/stage_builder.py and stage_bake.py. Use
+`shared/builder_index.lsrk` for the revised kind 12. Create with
+`cli_indexed_builder` and call `cli_index_build` on a fresh binary loan
+using tree_loan.rs input. Retain the successful prefix as the sole
+index. Use `cli_index_query` with 0 for children, 1 for owned slots and
+2 for Each before requesting a frame. The old three handles drop out.
+
 The 03cc742837 import adds the exact-plan compound store. Use
 `vendor/plan/shared/records.lsrk` with `values.lsrk` for the
 `plan_value_retain` and `plan_value_release` calls behind memo, cache
@@ -674,6 +912,14 @@ remain necessary.
 
 ## locations
 
+For src/selection_sites.rs import `shared/line_starts.lsrk`.
+Replace LineStarts::new and the source_range entry cache with
+one index arena and a u32 offset arena per source generation.
+Call `cli_lines_ensure` once per source. Reuse `cli_lines_find`
+and `cli_line_byte` on both endpoints for token and declaration
+ranges. Keep cli_source_range's diagnostic messages. Share this
+cache with written_there for src/map.rs.
+
 For src/map.rs import `shared/development.lsrk`. After
 locations/map/table.lsrk validates and sorts the portable XST index,
 replace the BTreeMap with `cli_development_begin` and
@@ -721,8 +967,12 @@ requests and charges and `shared/policy_config.lsrk` for canonical
 directory validation and publication. The two entries record this
 adoption for src/workspace_policy.rs (520 lines). The session writer
 owns the remaining call sites in src/cx.rs and src/session.rs.
-The adapter still selects the diagnostic source and supplies the
-directory handles. The workspace row remains partial.
+The workspace row is complete at rung 2. K chooses the diagnostic
+input and owns the walk, including descriptor transfers and names in
+the filesystem owner's fs_directory.lsrk. See paths/README.md for
+the request and completion rules. Both targets passed 1,812 tests.
+All 49 controls rejected bypasses or substitutions. Of 440 mutations,
+429 were refused and 11 are documented. None timed out.
 
 The paths driver now imports `shared/resolve_inputs.lsrk` for the
 overlay membership branch of src/resolve.rs. It uses cli_resolve_open,
@@ -878,6 +1128,17 @@ and terminal entries in our index use the consumers' own line totals.
 They are outside the 372 CLI rows.
 
 ## host/tui-stub
+
+For supervisor.rs and bin/exact_tui_build.rs import
+`shared/terminal_compile.lsrk` with the exact-plan owner files listed
+in [EXPORTS.md](EXPORTS.md). Use `cli_terminal_begin` and
+`cli_terminal_resume` for compile_path_terminal. Invoke
+`cli_terminal_emit` once. Keep the typed plan for TypeScript emission
+and lend the resulting range to the reload or VFS writer. Replace the
+error map in compile_contract_diags with `cli_terminal_diagnostic`
+for each failure. A zero line or column is absent. The build tool can
+read the original error suffix in the same order. No terminal host
+row has been credited here.
 
 The two callers of compile_path_terminal account for 1,889 lines in
 host/tui-stub/NEEDS.md. Keep the terminal entry path alive until the
@@ -1069,3 +1330,44 @@ The audit rejected 40 of 40 changes with no timeouts.
 
 The `source_symbols.lsrk` join on 3214567e passed 113 cases on each target.
 The audit rejected 39 of 40 changes with no timeouts. See the shared ledger.
+
+The `terminal_compile.lsrk` join on 3214567e passed 115 cases on each target.
+The audit rejected 40 of 40 changes with no timeouts.
+
+The `builder_index.lsrk` join on 3214567e passed 117 cases on each target.
+The audit rejected 40 of 40 changes with no timeouts.
+
+The `line_starts.lsrk` join on 3214567e passed 119 cases on each target.
+The audit rejected 40 of 40 changes with no timeouts.
+
+The `manifest_rows.lsrk` join on 3214567e passed 120 cases on each target.
+The audit rejected 40 of 40 changes with no timeouts.
+
+The `auth_build.lsrk` join on 3214567e passed 122 cases on each target.
+The audit rejected 40 of 40 changes with no timeouts.
+
+The `hatch_rows.lsrk` join on 3214567e passed 124 cases on each target.
+The audit rejected 40 of 40 changes with no timeouts.
+
+## Command group verification
+
+The command check passed at 0ed751a7b4. The 16 implementation modules
+passed 3,133 comparisons each on native and Wasm. Native runs compare
+optimized code, sanitizer builds and Pilot. The audit refused 625 of
+640 mutations. The remaining 15 have equivalence arguments in the
+group ledger. No mutation timed out. The Lean builds recorded 18,577
+approved and 9,559 residual checks across the module builds.
+
+The observer invoked ten original cases and one additional probe.
+Both targets matched 17 calls. The Wasm scanner matched 962 raw
+tokens. One original TypeScript publication case returned early
+because its native tool pack was absent. The probe replayed the five
+fixture writes independently. This gives no evidence of a live
+tool-pack run. The command adapter is still pending.
+
+### Combined run on the 2eb275736a resolution
+
+The first run reached the adapter suite when interrupted. Its stock
+suite recorded 2,275 passing, 116 failing and 4 ignored, with all 19
+dependent cases passing. The full driver restarted in scratch. The
+previous lead evidence remains historical until the fresh report lands.

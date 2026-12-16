@@ -218,7 +218,7 @@ def check_resolution():
         assert evidence['rungs']['2'][-1]['passed']==(work/path).read_text().count('pub fn test_cli_')
     schema=build_schema()
     rustc('resolution_cases','resolution_cases','-L','native=.','-l','static=package',
-          '-l','static=missing','-l','static=overlay_lookup',*schema,deps=deps)
+          '-l','static=missing','-l','static=overlay_lookup','-l','static=builtins',*schema,deps=deps)
     run(2,'control_resolver',['./resolution_cases','control'])
     for name in (work/'resolve_entries.txt').read_text().splitlines():
         text = run(2,'bypass_resolver_'+name,['./resolution_cases',name],exits=(7,))
@@ -228,11 +228,36 @@ def check_resolution():
     match = re.search(r'resolver comparisons (\d+) refused (\d+)',text)
     assert match and 0<int(match[2])<int(match[1])
     evidence['rungs']['2'][-1].update(cases=int(match[1]),refused=int(match[2]))
-    rustc('resolve_traces','resolver_sweep','--cfg','sweep','-L','native=.','-l','static=package','-l','static=missing','-l','static=overlay_lookup',deps=deps)
+    rustc('resolve_traces','resolver_sweep','--cfg','sweep','-L','native=.','-l','static=package','-l','static=missing','-l','static=overlay_lookup','-l','static=builtins',deps=deps)
     text = run(2,'generated_resolution',['./resolver_sweep'])
     match = re.search(r'seed (\w+) resolve (\d+) refused (\d+) io (\d+)',text)
     assert match and int(match[2])>=1_000_000 and all(int(v)>0 for v in match.groups()[2:])
     evidence['rungs']['2'][-1].update(seed=match[1],cases=int(match[2]),refused=int(match[3]),io=int(match[4]))
+
+
+def check_assets():
+    vectors = oracle/'asset/assets.tsv'
+    shutil.copyfile(vectors,work/'assets.tsv')
+    for name in ('assets.rs','asset_replay.py','asset_test.in'):
+        shutil.copyfile(oracle/name,work/name)
+    # The plan path predicate has a same-module no_alloc proof over
+    # base_validate. Restore the unjoined base before mutation sampling.
+    try:
+        run(2,'prepare_assets',['python3',oracle/'asset_prepare.py'])
+        rustc('assets','asset_vectors',deps=('contract_lower','contract_syntax','exact_plan',
+                                            'exact_svg_file','serde_json'))
+        rows = run(2,'asset_inputs',['./asset_vectors'])
+        assert rows==vectors.read_text() and rows, 'changed asset transcripts'
+        counts = {key:sum(line.startswith(key+'\t') for line in rows.splitlines())
+                  for key in ('case','call','file','watch','parser','error','warning')}
+        assert counts['case']==13 and counts['call']==29
+        evidence['rungs']['2'][-1].update(cases=counts.pop('case'),observations=counts)
+        run(2,'generate_assets',['python3','asset_replay.py'])
+        run(2,'replay_assets',[laser,'test','asset_test.lsrk'])
+        assert evidence['rungs']['2'][-1]['passed']==counts['call']
+        wasm_replay('asset_wasm',('asset',))
+    finally:
+        shutil.copyfile(repo.parent/'vendor/base/text.lsrk',work/'text.lsrk')
 
 
 def integrate():
@@ -268,7 +293,7 @@ def main():
     run(2,'cargo',['cargo','build','--offline','--locked','--release','-p','contract','--lib',
                    '--message-format=json'],cwd=rust)
     modules = ('root','workspace_policy','read','walk','exports','glob','manifest',
-               'resolve','package','missing','overlay_lookup')
+               'resolve','package','missing','overlay_lookup','builtins')
     for module in modules:
         run(1,'verify_'+module,[laser,'verify',module+'.lsrk','--lean'])
         run(1,'build_'+module,[laser,'build',module+'.lsrk','--release','--lean','--emit-abi','abi',
@@ -281,7 +306,11 @@ def main():
     check_manifest('manifest')
     check_missing()
     run(2,'replay_overlay_lookup',[laser,'test','overlay_lookup_test.lsrk'])
+    run(2,'generate_builtins',['python3',oracle/'builtin_replay.py'])
+    run(2,'replay_builtins',[laser,'test','builtins_test.lsrk'])
+    assert evidence['rungs']['2'][-1]['passed']==3
     check_resolution()
+    check_assets()
     for module in modules:
         wasm_replay(module+'_wasm',(module,))
     checks = evidence['rungs']['2']

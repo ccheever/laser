@@ -66,7 +66,11 @@ impl Resolved {
         let id = self.origin.id();
         match cli_k::cli_source(self.origin.tag(), true, id.as_bytes()).unwrap() {
             0 | 1 => read_under_in(policy, self.origin.root(app).unwrap(), &self.key),
-            2 => Err(exact_filesystem::refuse("built-ins have no source file")),
+            2 => {
+                let mut dst = [0; 64];
+                let n = cli_k::cli_builtin_read_error(&mut dst).unwrap();
+                Err(exact_filesystem::refuse(text(&dst[..n as usize])))
+            }
             3 => exact_module_schema::local::declaration(app, id)
                 .map_err(|why| io::Error::new(io::ErrorKind::InvalidData, why)),
             4 => crate::workspace_policy::read_bounded_under(
@@ -79,19 +83,50 @@ impl Resolved {
         }
     }
 }
-fn module_path(mode: u32, dir: &Path, spec: &str) -> PathBuf {
-    let mut tmp = vec![0; raw(dir).len() + spec.len() + 48];
-    let mut dst = vec![0; tmp.len()];
-    let n = cli_k::cli_module_path(mode, raw(dir), spec.as_bytes(), &mut tmp, &mut dst).unwrap();
-    path(&dst[..n as usize]).into()
-}
 pub(crate) fn pinned_declarations() -> PathBuf {
     let sdk = crate::root::sdk_root();
-    match sdk.canonicalize() {
-        Ok(p) => module_path(2, &p, ""),
-        Err(_) => module_path(3, sdk, ""),
+    let result = sdk.canonicalize();
+    let canonical = result.as_deref().map(raw).unwrap_or_default();
+    let mut tmp = vec![0; raw(sdk).len().max(canonical.len()) + 48];
+    let mut dst = vec![0; tmp.len()];
+    let n = cli_k::cli_registry_path(raw(sdk), canonical, result.is_ok(), &mut tmp, &mut dst).unwrap();
+    path(&dst[..usize::try_from(n).expect("registry loan")]).into()
+}
+
+fn local_module(app: &Path, spec: &str, consulted: &mut Vec<PathBuf>) -> Result<Resolved, Refusal> {
+    let mut state = [0; 3];
+    let mut tmp = vec![0; raw(app).len() + spec.len() + 48];
+    let mut dst = vec![0; tmp.len()];
+    let mut reply = Ok(Vec::<PathBuf>::new());
+    loop {
+        let request = cli_k::cli_local_module(
+            raw(app),
+            spec.as_bytes(),
+            reply.is_ok(),
+            u32::try_from(reply.as_ref().map_or(0, Vec::len)).unwrap(),
+            &mut state,
+            &mut tmp,
+            &mut dst,
+        )
+        .expect("K local module trap");
+        let index = state[2] as usize;
+        match request {
+            1 => consulted.push(path(&dst[..index]).into()),
+            2 => reply = exact_module_schema::local::inputs(app, spec),
+            3 => consulted.push(reply.as_ref().unwrap()[index].clone()),
+            4 => {
+                return Ok(Resolved {
+                    key: path(&dst[..index]).into(),
+                    builtin: None,
+                    origin: Origin::Pinned(spec.into()),
+                });
+            }
+            5 => return Err(("contract-use-local", reply.unwrap_err())),
+            _ => panic!("invalid K local request {request}"),
+        }
     }
 }
+
 pub(crate) fn resolve_view_in(
     policy: Option<&mut crate::workspace_policy::ActivePolicy>,
     spec: &str,
@@ -128,6 +163,18 @@ pub(crate) fn resolve_reading_in(
         false, inputs, spec, dir, from, app, consulted, bounded, unreadable,
     )
 }
+// Rust needs a static loan. Each cell materializes one K result once.
+fn builtin(ordinal: u32) -> &'static str {
+    static BODIES: [std::sync::OnceLock<String>; 2] = [const { std::sync::OnceLock::new() }; 2];
+    BODIES[ordinal as usize - 1].get_or_init(|| {
+        let needed = -cli_k::cli_builtin_bytes(ordinal, &mut []).unwrap();
+        let mut bytes = vec![0; usize::try_from(needed).unwrap()];
+        let n = cli_k::cli_builtin_bytes(ordinal, &mut bytes).unwrap();
+        assert_eq!(n, needed);
+        String::from_utf8(bytes).unwrap()
+    })
+}
+
 fn dispatch(
     view: bool,
     inputs: ResolveInputs<'_>,
@@ -146,14 +193,11 @@ fn dispatch(
     let mut policy = inputs.policy;
     let policy_root = policy.as_ref().map(|p| p.root.clone()).unwrap_or_default();
     match n {
-        1 | 2 => {
-            let (name, body) = BUILTINS[n as usize - 1];
-            Ok(Resolved {
-                key: name.into(),
-                builtin: Some(body),
-                origin: Origin::Builtin,
-            })
-        }
+        1 | 2 => Ok(Resolved {
+            key: spec.into(),
+            builtin: Some(builtin(n as u32)),
+            origin: Origin::Builtin,
+        }),
         3 => {
             let mut state = [0; 5];
             let mut status = 0;
@@ -239,18 +283,7 @@ fn dispatch(
                 }
             }
         }
-        4 => {
-            consulted.push(module_path(0, app, spec));
-            consulted.extend(
-                exact_module_schema::local::inputs(app, spec)
-                    .map_err(|why| ("contract-use-local", why))?,
-            );
-            Ok(Resolved {
-                key: module_path(1, app, spec),
-                builtin: None,
-                origin: Origin::Pinned(spec.into()),
-            })
-        }
+        4 => local_module(app, spec, consulted),
         5 => package_host(
             false,
             !view,

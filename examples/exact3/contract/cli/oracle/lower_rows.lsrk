@@ -1,0 +1,38 @@
+from "cli_rows.lsrk" import cl_cli_row_controls
+
+// The final word is the exclusive end of the positional-expression
+// range. The existing attribute owns expression 0, so that range is
+// empty on this button. Check both widths against the same loans.
+fn cli_lower_row_width(width: u32) -> bool:
+	facets fuel
+	let text=b"buttonbuttonStylefilledAccentColor"
+	var attrs: FixedArray[u32,5]=fixed_new()
+	attrs[0]=6
+	attrs[1]=17
+	attrs[3]=1
+	attrs[4]=44
+	var expr: FixedArray[u32,3]=fixed_new()
+	expr[0]=1
+	expr[1]=17
+	expr[2]=23
+	var nodes: FixedArray[u32,8]=fixed_new()
+	nodes[1]=6
+	nodes[3]=1
+	nodes[4]=17
+	nodes[6]=4294967295
+	var roles: FixedArray[u32,3]=fixed_new()
+	roles[0]=23
+	roles[1]=34
+	roles[2]=88
+	var records: FixedArray[u32,3]=fixed_new()
+	var dst: FixedArray[u8,512]=fixed_new()
+	let empty=roles.as_slice().take(0)
+	let n=cl_cli_row_controls(text:,attrs: attrs.as_slice(),expr: expr.as_slice(),classes: empty,nodes: nodes.as_slice().take(width),targets: empty,roles: roles.as_slice(),ratio: 2.0,dark: false,edit records: records.as_mut_slice(),edit dst: dst.as_mut_slice())
+	if width==7: return n==4294967294 and records[0]==0
+	return n==1 and records[0]==1 and records[1]==88 and records[2]>20
+
+pub fn test_cl_cli_short_row() -> bool:
+	return cli_lower_row_width(width: 7)
+
+pub fn test_cl_cli_complete_row() -> bool:
+	return cli_lower_row_width(width: 8)

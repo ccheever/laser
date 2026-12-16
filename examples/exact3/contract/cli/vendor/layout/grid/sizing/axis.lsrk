@@ -22,7 +22,9 @@ record GdSzState:
 	definite: bool
 	simple: bool
 	checked: bool
-	overflow: bool
+	// First overflowing Rust operation (GD_SZ_MUL, GD_SZ_ADD or GD_SZ_NEG),
+	// zero for none. The adapter's line subtraction is operation 4.
+	overflow: u32
 	basis: i32
 	lower: i32
 	upper: i32
@@ -30,6 +32,8 @@ record GdSzState:
 	align: u32
 	phase: u32
 	index: u32
+	// Collect counter. Rust counts items in usize.
+	collected: u64
 	covered: i64
 	active: u32
 	active_index: u32
@@ -37,6 +41,14 @@ record GdSzState:
 	flexible: bool
 	has_span: bool
 	key: u32
+	// Rust files length-0 spans in their own group, after the singles.
+	empty_first: u32
+	empty_last: u32
+	empty_group: bool
+	// Set where Rust panics on an index with its state unchanged; fault is
+	// the track index Rust reads.
+	trapped: bool
+	fault: u32
 	serial: u32
 	node: u32
 	stage: u32
@@ -63,7 +75,7 @@ fn gd_axis_sizing_new(first: i64, count: u32, gap: i32, definite: bool, basis, l
 	let search=gd_sz_find_new(span: empty, target: 0, gaps: 0)
 	let spread=gd_sz_spread_new(span: empty, stage: 0, target: 0, gap: 0, flexible: false, group: 0)
 	let zero: f32=0.0
-	return GdSzState(axis:, first:, definite:, simple: false, checked: false, overflow: false, basis:, lower:, upper:, min_content:, align:, phase: GD_SZ_INITIALIZE, index: 0, covered: 0, active: 0, active_index: 0, flags: 0, flexible: false, has_span: false, key: 1, serial: 0, node: GD_SZ_NIL, stage: 0, limit_steps: 0, spreading: false, spread:, sum: 0, growth: 0, next_growth: 0, autos: 0, free: 0, prefix: 0, distributed: 0, grown: 0, offset: 0, searching: false, search:, fraction: search.fraction, carry: zero)
+	return GdSzState(axis:, first:, definite:, simple: false, checked: false, overflow: 0, basis:, lower:, upper:, min_content:, align:, phase: GD_SZ_INITIALIZE, index: 0, collected: 0, covered: 0, active: 0, active_index: 0, flags: 0, flexible: false, has_span: false, key: 1, empty_first: GD_SZ_NIL, empty_last: GD_SZ_NIL, empty_group: false, trapped: false, fault: 0, serial: 0, node: GD_SZ_NIL, stage: 0, limit_steps: 0, spreading: false, spread:, sum: 0, growth: 0, next_growth: 0, autos: 0, free: 0, prefix: 0, distributed: 0, grown: 0, offset: 0, searching: false, search:, fraction: search.fraction, carry: zero)
 
 fn gd_sz_gaps(gap: i32, n: u32) -> i64:
 	if n<2: return 0
@@ -109,11 +121,15 @@ fn gd_axis_sizing_positioned_edge(s: GdSzState, tracks: Arena[GdTrack], line: i6
 	let t=tracks[at]
 	return as_i64(lu_narrow(t.start+as_i64(t.base)))
 
+// Record the first overflow. A checked state stops on it; an unchecked state wraps.
+fn gd_sz_overflowed(edit s: GdSzState, kind: u32) -> bool:
+	if s.overflow==0: s.overflow=kind
+	return s.checked
+
 fn gd_sz_include_checked(edit s: GdSzState, b: GdSzFraction) -> bool:
 	let a=s.fraction
-	if s.checked and (gd_sz_overflow(x: a.n, y: b.d) or gd_sz_overflow(x: b.n, y: a.d)):
-		s.overflow=true
-		return false
+	if gd_sz_overflow(x: a.n, y: b.d) or gd_sz_overflow(x: b.n, y: a.d):
+		if gd_sz_overflowed(edit s:, kind: GD_SZ_MUL): return false
 	s.fraction=gd_sz_include(a:, b:)
 	return true
 
@@ -129,15 +145,18 @@ fn gd_sz_summarize(edit s: GdSzState, edit tracks: Arena[GdTrack]) -> bool:
 		return true
 	let i=s.index
 	var t=tracks[i]
+	// Raising the base to the limit is the only change Rust makes to the
+	// track before the fraction; it repeats unchanged when a checked stop
+	// resumes, so the running totals follow the fraction.
 	if not s.definite and not s.min_content:
 		t.base=gd_track_limit(t)
 		tracks[i]=t
-	s.sum=lu_sum(a: s.sum, b: t.base, subtract: false)
-	if gd_track_limit(t)>t.base: s.growth=s.growth+1
-	if t.max_tag==1: s.autos=s.autos+1
 	let w=gd_track_bits(gd_track_weight(t))
 	if not s.simple and gd_sz_positive(w):
 		if not gd_sz_include_checked(edit s:, b: gd_sz_fraction(n: as_i64(t.base), d: w)): return false
+	s.sum=lu_sum(a: s.sum, b: t.base, subtract: false)
+	if gd_track_limit(t)>t.base: s.growth=s.growth+1
+	if t.max_tag==1: s.autos=s.autos+1
 	s.index=i+1
 	return true
 
@@ -192,16 +211,21 @@ fn gd_sz_flex(edit s: GdSzState, edit tracks: Arena[GdTrack], edit candidates: A
 		f.checked=s.checked
 		let status=gd_sz_find_step(edit f:, edit tracks:, edit candidates:, definite: s.definite)
 		s.search=f
-		if status==2: return false
-		if status==3:
-			s.overflow=true
+		if f.overflow!=0 and s.overflow==0: s.overflow=f.overflow
+		if status==4:
+			s.trapped=true
+			s.fault=f.index
 			return false
+		if status==2 or status==3: return false
 		if status==1:
-			s.searching=false
+			// A finished search answers 1 again, so a checked stop on the
+			// fraction resumes here.
 			if s.definite:
 				s.fraction=f.fraction
 				s.phase=GD_SZ_EXPAND
-			else: return gd_sz_include_checked(edit s:, b: f.fraction)
+			else:
+				if not gd_sz_include_checked(edit s:, b: f.fraction): return false
+			s.searching=false
 	else:
 		if flexes.len==0: s.phase=GD_SZ_EXPAND
 		else:
@@ -210,7 +234,7 @@ fn gd_sz_flex(edit s: GdSzState, edit tracks: Arena[GdTrack], edit candidates: A
 			flexes.pop()
 			let span=item.span
 			let a=s.axis
-			s.search=gd_sz_find_new(span:, target: as_i64(item.target), gaps: gd_sz_gaps(gap: a.gap, n: span.end-span.start))
+			s.search=gd_sz_find_new(span:, target: as_i64(item.target), gaps: gd_sz_gaps(gap: a.gap, n: gd_sz_len(span)))
 			s.searching=true
 	return true
 
@@ -289,6 +313,21 @@ fn gd_finalize_simple_tracks(edit tracks: Arena[GdTrack], gap: i32, definite: bo
 
 fn gd_sz_simple_mode(edit tracks: Arena[GdTrack], gap: i32, definite: bool, basis, lower, upper: i32, align: u32, checked: bool) -> i64:
 	facets no_gc, fuel
+	return gd_sz_simple_result(gd_sz_simple_run(edit tracks:, gap:, definite:, basis:, lower:, upper:, align:, checked:))
+
+// The inner size, LU_SUM_MAX where a checked run stopped on overflow, or
+// GD_SZ_MISSING on allocation failure.
+fn gd_sz_simple_result(s: GdSzState) -> i64:
+	if s.phase==GD_SZ_DONE:
+		let a=s.axis
+		return as_i64(a.inner)
+	if s.checked and s.overflow!=0: return LU_SUM_MAX
+	return GD_SZ_MISSING
+
+// Run the synchronous finalizer and return its final state. The tracks keep
+// what Rust leaves in them, including where a checked run stops.
+fn gd_sz_simple_run(edit tracks: Arena[GdTrack], gap: i32, definite: bool, basis, lower, upper: i32, align: u32, checked: bool) -> GdSzState:
+	facets no_gc, fuel
 	var s=gd_axis_sizing_new(first: 0, count: tracks.len, gap:, definite:, basis:, lower:, upper:, min_content: false, align:)
 	s.simple=true
 	s.checked=checked
@@ -302,8 +341,5 @@ fn gd_sz_simple_mode(edit tracks: Arena[GdTrack], gap: i32, definite: bool, basi
 			let w=gd_track_bits(gd_track_weight(t))
 			if gd_sz_positive(w): s.flexible=true
 	while s.phase!=GD_SZ_DONE:
-		if not gd_sz_finish(edit s:, edit tracks:, edit candidates:, edit flexes:):
-			if s.overflow: return LU_SUM_MAX
-			return GD_SZ_MISSING
-	let a=s.axis
-	return as_i64(a.inner)
+		if not gd_sz_finish(edit s:, edit tracks:, edit candidates:, edit flexes:): return s
+	return s

@@ -1,0 +1,28 @@
+from "document.lsrk" import CsAstLease, CsAstEntry, CsAstEdge
+from "calls.lsrk" import CsAmbiguous, cs_ambiguous
+from "expanded.lsrk" import CsOwnerView, CsExpandedView, CsInstanceView, CsOwnedView, CsRetainedCall, cs_expanded_begin
+from "expand_views.lsrk" import cs_expand_checked
+
+// Service 3 runs on the authored file. Span IDs in found borrow this
+// document, in source order, until its lease is released.
+pub fn ct_input_ambiguous(lease: CsAstLease, edit entries: Arena[CsAstEntry], edit links: Arena[CsAstEdge], cells: Slice[u64], ranges: Slice[u32], text: Slice[u8], edit found: Arena[CsAmbiguous]) -> u32:
+  if lease.revision!=0 or lease.errors!=0: return 4294967295
+  return cs_ambiguous(lease:, edit entries:, edit links:, cells:, ranges:, text:, edit found:)
+
+pub record CtExpansion:
+  status: u32
+  view: CsExpandedView
+
+// Services 8 and 9 both capture callers. Surface capture is a later
+// checker decision. Service 11 uses closed component IDs, never sites.
+// Caller supplies the normalized document and fresh output arenas.
+// Status zero publishes the surviving root and ordered error IDs together.
+pub fn ct_input_expand(operation: u32, compiled: Slice[u32], edit lease: CsAstLease, edit entries: Arena[CsAstEntry], edit links: Arena[CsAstEdge], edit instances: Arena[CsInstanceView], edit owners: Arena[CsOwnedView], edit calls: Arena[CsRetainedCall], edit rows: Slice[u32], edit cells: Slice[u64], edit ranges: Slice[u32], edit kinds: Slice[u8], edit edges: Slice[u32], edit text: Slice[u8], edit errors: Arena[u32]) -> CtExpansion:
+  var mode: u32=4
+  if operation==8 or operation==9: mode=0
+  if operation==10: mode=1
+  if operation==11 and compiled.len>0: mode=2
+  var view=cs_expanded_begin(lease:, edit entries:, edit links:, cells:, edit instances:, edit owners:, mode:, capture_callers: true)
+  if view.generation==0: return CtExpansion(status: 3, view:)
+  let status=cs_expand_checked(edit view:, edit lease:, edit entries:, edit links:, edit instances:, edit owners:, edit calls:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, edit text:, edit errors:, compiled:, sites: compiled.take(0), restrict_sites: false)
+  return CtExpansion(status:, view:)

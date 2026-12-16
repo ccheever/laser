@@ -1,0 +1,117 @@
+from "postings.lsrk" import LaPosting, LaPostedShape, la_post_new, la_post_empty, la_post_failed, la_post_add, la_post_seal, la_post_find, la_post_receive, la_post_finish, la_post_answer, la_post_retain, la_post_release
+
+// Each generic job has one tree. The host lends storage for a one-based
+// opaque capture. Only the token is put on the scheduler's ring.
+fn la_job_capture(session,generation,spare,size: u64, writable: bool, edit token: Slice[u64]) -> u64:
+	let owner=la_write_owner(session:, generation:, tree: 0, identity: generation)
+	var rows: Arena[LaQueuedWrite]=arena_new(0)
+	var capture=spare
+	if capture==0: capture=size+1
+	let id=la_write_save(owner:, edit rows:, operation: 1, capture:)
+	if id==0xffffffff: return 0
+	if not writable:
+		let _=la_write_discard(owner:, edit rows:, id:, edit capture:)
+		return 0
+	let row=rows.at(id)
+	token[0]=row.owner.session
+	token[1]=row.owner.generation
+	token[2]=row.capture
+	return row.capture
+
+// Handoff to a native FnOnce and retirement both consume the directory
+// entry before releasing the host loan. No Rust closure is called in K.
+fn la_job_native_edit(operation: u32, capture: u64, edit m: Slice[u64], edit h: Slice[u64], edit removed: Slice[u64], edit state: Slice[u64]) -> u32:
+	state[0]=capture
+	return operation
+
+fn la_job_take_capture(session,generation: u64, apply: bool, edit token: Slice[u64]) -> u64:
+	facets fuel
+	let owner=la_write_owner(session:, generation:, tree: 0, identity: generation)
+	let saved=la_write_owner(session: token[0], generation: token[1], tree: 0, identity: token[1])
+	var rows: Arena[LaQueuedWrite]=arena_new(0)
+	let row=LaQueuedWrite(owner: saved, operation: 1, capture: token[2], live: token[2]!=0)
+	if not rows.push(row): return 0
+	var capture: u64=0
+	var result: u32=0
+	if apply:
+		var m: FixedArray[u64, 24]=fixed_new()
+		m[4]=generation
+		var h: FixedArray[u64, 1]=fixed_new()
+		var removed: FixedArray[u64, 1]=fixed_new()
+		var state: FixedArray[u64, 1]=fixed_new()
+		if not la_write_with(owner:, edit rows:, id: 0, edit m: m.as_mut_slice(), edit h: h.as_mut_slice(), edit removed: removed.as_mut_slice(), edit state: state.as_mut_slice(), edit result:, apply: la_job_native_edit): return 0
+		capture=state[0]
+	else if not la_write_discard(owner:, edit rows:, id: 0, edit capture:): return 0
+	token[0]=as_u64(result)
+	token[2]=rows.at(0).capture
+	return capture
+
+// Kind one denotes the installed host type and two a distinct request.
+// A newly made table has handle zero. The host commits its new header
+// only after the constructor returns, preserving unwind semantics.
+fn la_job_inline_visit(action: u32, handle: u32, request: Slice[u8], edit table: Slice[u64], edit events: Slice[u32]) -> u64:
+	if action==0: events[0]=3
+	return as_u64(handle)
+
+fn la_job_inline_retire(handle: u32, arena: u32, edit table: Slice[u64], edit retire: Slice[u32]) -> u32:
+	return 4
+
+fn la_job_inline(session,generation: u64, kind: u64, initialize,close: bool, edit header: Slice[u64]) -> u32:
+	facets fuel
+	let owner=LaInlineOwner(session:, generation:, arena: 0, slot: 0)
+	var service=la_inline_new(owner)
+	if header[0]!=0:
+		service.slot=LaInlineCacheSlot(present: true, table: LaInlineCacheTable(kind: header[0], handle: 0))
+	var events: FixedArray[u32, 1]=fixed_new()
+	var result: u32=0
+	if close:
+		if la_inline_close(edit service:, owner:, kind:, edit table: header, edit retire: events.as_mut_slice(), edit count: result, close: la_job_inline_retire): header[0]=0
+		return result
+	let status=la_inline_with(edit service:, owner:, kind:, initialize:, request: b"", edit table: header, edit events: events.as_mut_slice(), edit result:, visit: la_job_inline_visit)
+	if events[0]!=0:
+		header[0]=service.slot.table.kind
+		return events[0]
+	return status
+
+// A delivery borrows one paragraph and one run at offset zero. The
+// pending directory has already removed this ticket. Keep the full
+// widths on the native path when a loan cannot be represented by LaSpan.
+fn la_job_settle(ticket: LaShapeTicket, key: Slice[u64], length,index,glyphs,code: u64, valid: bool) -> u32:
+	facets fuel
+	var answer: LaShapeResult=la_post_failed(0)
+	if not la_post_answer(code:, edit answer:): return 0
+	if length>0xffffffff or index>=0xffffffff or glyphs>0xffffffff:
+		if answer.run!=0: return 0
+		if not answer.ok: return answer.failure+2
+		if valid: return 1
+		return 4
+	let text=LaSpan(start: 0, count: as_u32(length))
+	let paragraph=LaShapeParagraph(id: 0, text:, hash: key[0])
+	let target=LaRange(start: as_u32(key[1]), end: as_u32(key[2]))
+	let context=LaRange(start: as_u32(key[3]), end: as_u32(key[4]))
+	let font=LaFontInstance(index: as_u32(key[5]), size_bits: as_u32(key[6]))
+	let input=LaShapeInput(paragraph:, target:, context:, font:, features: as_u32(key[7]), level: as_u8(key[8]), script: as_u32(key[9]), lang: as_u32(key[10]), metric_revision: key[11])
+	var rows: Arena[LaPostedShape]=arena_new(0)
+	var post: LaPosting=la_post_new(session: ticket.session, generation: ticket.generation, job: ticket.job_id, requested: as_u32(index)+1, start: 0)
+	if not la_post_add(edit post:, edit rows:, ticket:, input:, index: as_u32(index)): return 0
+	if not la_post_seal(edit post:, rows:, remaining: false): return 0
+	let id=la_post_find(post:, rows:, ticket:)
+	var run: LaShapedRun=la_post_empty(font)
+	run.glyphs=LaSpan(start: 0, count: as_u32(glyphs))
+	if not la_post_receive(post:, edit rows:, ticket:, answer:, run:): return 0
+	if not la_post_finish(edit rows:, ticket:, id:, accepted: valid and answer.ok): return 0
+	let status=la_job_transfer_reply(edit rows:, ticket:, id:)
+	if status==1:
+		if la_post_release(edit rows:, session: ticket.session, generation: ticket.generation, id:)!=2: return 0
+	return status
+
+// Release the posting hold. A successful frame inherits one separate
+// hold. For failures the frame needs only the failure code.
+fn la_job_transfer_reply(edit rows: Arena[LaPostedShape], ticket: LaShapeTicket, id: u32) -> u32:
+	let checked=rows.at(id).answer
+	if checked.ok:
+		if not la_post_retain(edit rows:, session: ticket.session, generation: ticket.generation, id:): return 0
+		if la_post_release(edit rows:, session: ticket.session, generation: ticket.generation, id:)!=1: return 0
+		return 1
+	if la_post_release(edit rows:, session: ticket.session, generation: ticket.generation, id:)!=2: return 0
+	return checked.failure+2

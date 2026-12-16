@@ -1,0 +1,66 @@
+// Expression kind 2 is a method. In the file log kind 2 is a
+// declaration span, so translate while we still know the producer.
+fn cs_source_expression_logs(edit side: Slice[u32], start, end: u32) -> bool:
+  for i in start..<end:
+    let kind=side[4*i]
+    if kind==1:
+      side[4*i]=CS_SOURCE_HOLE_LOG
+    else if kind==2:
+      side[4*i]=6
+    else if kind==5:
+      side[4*i]=2
+    else if kind!=0 and kind!=4:
+      return false
+  return true
+
+// The current reader has no members block or hidden declarations.
+// Collect names only after all slashdash rollbacks have finished.
+// Both functions and actions can shadow a built-in across components.
+fn cs_source_keys(tokens: Slice[u32], text: Slice[u8], side: Slice[u32], logs: u32, edit keys: Slice[u32]) -> u32:
+  var count: u32=0
+  for i in 0..<logs:
+    if side[4*i]!=2: continue
+    let at=side[4*i+1]
+    if not cs_ex_is(tokens:, text:, i: at, word: b"fn") and not cs_ex_is(tokens:, text:, i: at, word: b"action") and not cs_ex_is(tokens:, text:, i: at, word: b"type"): continue
+    let name=cs_token_at(tokens:, idx: side[4*i+2])
+    if count>=keys.len/2: return CS_NONE
+    keys[2*count]=name.text.start
+    keys[2*count+1]=name.text.end
+    count+=1
+  return 2*count
+
+fn cs_source_form(name: Slice[u8], list: u32, rows: Slice[u32], cells: Slice[u64], ranges, edges: Slice[u32], buf: Slice[u8], edit msg: Slice[u8]) -> u32:
+  let args=cs_tree_range(id: list, ranges:)
+  let count=args.end-args.start
+  let first=edges[args.start]
+  if cs_ex_tag(rows:, id: first)!=7:
+    return cs_method_form(name:, count:, ident: false, first: b"", edit dst: msg)
+  let range=cs_tree_range(id: cs_ex_cell(rows:, cells:, id: first, field: 0), ranges:)
+  return cs_method_form(name:, count:, ident: true, first: buf.tail(range.start).take(range.end-range.start), edit dst: msg)
+
+// Rust reports free calls, then retired syntax, then shadowed methods.
+// Within each section preserve encounter order even for nested calls.
+fn cs_source_calls(tokens: Slice[u32], text: Slice[u8], side, keys: Slice[u32], methods: bool, begin: u32, edit x: CsEx, edit prior: Slice[u32], edit msg: Slice[u8], edit rows: Slice[u32], edit cells: Slice[u64], edit ranges: Slice[u32], edit kinds: Slice[u8], edit edges: Slice[u32], edit buf: Slice[u8]) -> u32:
+  let logs=x.logs
+  var count=begin
+  var want: u32=4
+  if methods: want=6
+  for i in 0..<logs:
+    if side[4*i]!=want: continue
+    let t=cs_token_at(tokens:, idx: side[4*i+1])
+    let name=text.tail(t.text.start).take(t.text.end-t.text.start)
+    if cs_p_name_present(name:, text:, keys:)!=methods: continue
+    if count>=prior.len: return CS_NONE
+    var n: u32=0
+    var code: u32=0
+    if methods:
+      code=1
+      n=cs_p_shadow_message(name:, plan: CS_CALL_SHADOW, edit dst: msg)
+    else:
+      n=cs_source_form(name:, list: side[4*i+2], rows:, cells:, ranges:, edges:, buf:, edit msg:)
+    if n==CS_NONE: return CS_NONE
+    let id=cs_source_error(edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, edit buf:, table: b"syntax-method-form\x00syntax-method-shadowed\x00", code:, message: msg.take(n), at: t.span)
+    if id==CS_NONE: return CS_NONE
+    prior[count]=id
+    count+=1
+  return count

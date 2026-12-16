@@ -1,0 +1,127 @@
+// Stop at an ascription or a lambda. A none or an empty list there
+// belongs to a different typing context from the outer argument.
+fn cs_in_untyped(edit a: Slice[u64], expr: u32) -> bool:
+  facets fuel
+  let todo=cs_norm_ls1(edit a:, f0: expr)
+  while cs_norm_len(a:, x: todo)>0 and a[0]!=0:
+    let e=cs_norm_pop(edit a:, x: todo)
+    let t=cs_norm_tag(a:, x: e)
+    let v=cs_in_first(a:, x: e)
+    if t==4 or (t==5 and cs_norm_len(a:, x: v)==0): return true
+    if t==2:
+      for i in 0..<cs_norm_len(a:, x: v):
+        let part=cs_norm_get(a:, x: v, i:)
+        if cs_norm_tag(a:, x: part)==1: cs_norm_push(edit a:, x: todo, value: cs_in_first(a:, x: part))
+    if t==5: cs_norm_extend(edit a:, x: todo, y: v)
+    if t==9 or t==10: cs_norm_extend(edit a:, x: todo, y: cs_in_second(a:, x: e))
+    if t==17: cs_norm_extend(edit a:, x: todo, y: cs_norm_get(a:, x: e, i: 2))
+    if t==18:
+      let arms=cs_norm_get(a:, x: e, i: 2)
+      for j in 0..<cs_norm_len(a:, x: arms): cs_norm_push(edit a:, x: todo, value: cs_in_second(a:, x: cs_norm_get(a:, x: arms, i: j)))
+      let gate=cs_norm_get(a:, x: cs_in_second(a:, x: e), i: 2)
+      if gate!=0: cs_norm_push(edit a:, x: todo, value: gate)
+    if t==6 or t==8 or t==9 or t==14 or t==15 or t==18 or t==20: cs_norm_push(edit a:, x: todo, value: v)
+    if (t>=11 and t<=14) or t==22: cs_norm_push(edit a:, x: todo, value: cs_in_second(a:, x: e))
+    if (t>=13 and t<=16) or t==22: cs_norm_push(edit a:, x: todo, value: cs_norm_get(a:, x: e, i: 2))
+    if t==15: cs_norm_push(edit a:, x: todo, value: cs_norm_get(a:, x: e, i: 3))
+  return false
+
+fn cs_in_contains_enum(edit a: Slice[u64], ty: u32) -> bool:
+  facets fuel
+  let todo=cs_norm_ls1(edit a:, f0: ty)
+  while cs_norm_len(a:, x: todo)>0 and a[0]!=0:
+    let item=cs_norm_pop(edit a:, x: todo)
+    let t=cs_norm_tag(a:, x: item)
+    if t==0: return true
+    if t>=3 and t<=5: cs_norm_push(edit a:, x: todo, value: cs_in_first(a:, x: item))
+    if t==6: cs_norm_extend(edit a:, x: todo, y: cs_in_first(a:, x: item))
+  return false
+
+fn cs_in_ascribe(edit a: Slice[u64], expr,ty: u32) -> u32:
+  if ty==0 or cs_is_action(a:, ty:) or cs_norm_tag(a:, x: expr)==23: return expr
+  if not cs_in_untyped(edit a:, expr:) and not cs_in_contains_enum(edit a:, ty:): return expr
+  return cs_norm_row3(edit a:, k: 58, t: 23, f0: expr, f1: ty, f2: cs_norm_last(a:, x: expr))
+
+fn cs_in_ascribe_values(edit a: Slice[u64], attrs,props: u32) -> unit:
+  for i in 0..<cs_norm_len(a:, x: attrs):
+    let arg=cs_norm_get(a:, x: attrs, i:)
+    let prop=cs_norm_find(a:, xs: props, name: cs_in_first(a:, x: arg), reverse: false)
+    if prop!=0: cs_norm_set(edit a:, x: arg, i: 1, v: cs_in_ascribe(edit a:, expr: cs_in_second(a:, x: arg), ty: cs_in_second(a:, x: prop)))
+  return
+
+fn cs_in_ascribe_args(edit a: Slice[u64], nodes,types: u32) -> u32:
+  facets fuel
+  let todo=cs_norm_copy(edit a:, x: nodes)
+  while cs_norm_len(a:, x: todo)>0 and a[0]!=0:
+    let node=cs_norm_pop(edit a:, x: todo)
+    if cs_norm_tag(a:, x: node)==1:
+      let entry=cs_norm_find(a:, xs: types, name: cs_in_first(a:, x: node), reverse: true)
+      if entry!=0: cs_in_ascribe_values(edit a:, attrs: cs_in_second(a:, x: node), props: cs_in_second(a:, x: entry))
+    cs_in_children(edit a:, node:, dst: todo)
+  return nodes
+
+// A body containing a yield must keep its own fill. A fully compiled
+// subtree has no ordinary uses to expand in this preliminary pass.
+fn cs_in_body_candidate(edit a: Slice[u64], c,compiled: u32) -> bool:
+  facets fuel
+  if not cs_norm_has(a:, xs: compiled, name: cs_in_first(a:, x: c)): return false
+  let todo=cs_norm_copy(edit a:, x: cs_norm_get(a:, x: c, i: 16))
+  var found=false
+  while cs_norm_len(a:, x: todo)>0 and a[0]!=0:
+    let node=cs_norm_pop(edit a:, x: todo)
+    let t=cs_norm_tag(a:, x: node)
+    if t==2 or t==12: return false
+    if t==1 and not cs_norm_has(a:, xs: compiled, name: cs_in_first(a:, x: node)): found=true
+    cs_in_children(edit a:, node:, dst: todo)
+  return found
+
+fn cs_in_body_ready(a: Slice[u64], source,expanded,errors: u32) -> bool:
+  if cs_norm_len(a:, x: errors)!=0: return false
+  for i in 5..<11:
+    if i==6 or i==7: continue
+    if cs_norm_len(a:, x: cs_norm_get(a:, x: source, i:))!=cs_norm_len(a:, x: cs_norm_get(a:, x: expanded, i:)): return false
+  return true
+
+fn cs_in_select_types(edit a: Slice[u64], file,compiled: u32) -> u32:
+  let result=cs_norm_ls0(edit a:)
+  let components=cs_norm_get(a:, x: file, i: 26)
+  for i in 1..<cs_norm_len(a:, x: components):
+    let c=cs_norm_get(a:, x: components, i:)
+    if cs_norm_has(a:, xs: compiled, name: cs_in_first(a:, x: c)): cs_norm_push(edit a:, x: result, value: cs_norm_ls2(edit a:, f0: cs_in_first(a:, x: c), f1: cs_norm_get(a:, x: c, i: 1)))
+  return result
+
+// A component is expanded as a temporary root with no app router.
+// Requests must run in the order given. A successful body replaces
+// the old view before the next expansion reads this file.
+fn cs_in_bodies(edit a: Slice[u64], file,compiled: u32) -> u32:
+  let types=cs_in_select_types(edit a:, file:, compiled:)
+  let components=cs_norm_get(a:, x: file, i: 26)
+  let requests=cs_norm_ls0(edit a:)
+  let hygiene=cs_norm_ls0(edit a:)
+  for i in 1..<cs_norm_len(a:, x: components):
+    let c=cs_norm_get(a:, x: components, i:)
+    if not cs_norm_has(a:, xs: compiled, name: cs_in_first(a:, x: c)): continue
+    cs_norm_push(edit a:, x: hygiene, value: i)
+    if cs_in_body_candidate(edit a:, c:, compiled:): cs_norm_push(edit a:, x: requests, value: cs_norm_ls2(edit a:, f0: i, f1: 0))
+  return cs_norm_row6(edit a:, k: 0, t: 0, f0: components, f1: types, f2: requests, f3: hygiene, f4: cs_norm_ls0(edit a:), f5: cs_norm_ls0(edit a:))
+
+// Reply contains the expanded root, errors and instance identities.
+// Publish only bodies that have not gained declarations.
+fn cs_in_body_reply(edit a: Slice[u64], plan,index,reply: u32) -> u32:
+  let c=cs_norm_get(a:, x: cs_in_first(a:, x: plan), i: index)
+  let root=cs_in_first(a:, x: reply)
+  let errors=cs_in_second(a:, x: reply)
+  if not cs_in_body_ready(a:, source: c, expanded: root, errors:):
+    cs_norm_extend(edit a:, x: cs_norm_get(a:, x: plan, i: 5), y: errors)
+    return 0
+  let view=cs_in_ascribe_args(edit a:, nodes: cs_norm_get(a:, x: root, i: 16), types: cs_in_second(a:, x: plan))
+  cs_norm_set(edit a:, x: c, i: 16, v: view)
+  cs_in_assign(edit a:, table: cs_norm_get(a:, x: plan, i: 4), kind: 203, key: cs_in_first(a:, x: c), value: cs_norm_get(a:, x: reply, i: 2))
+  return view
+
+fn cs_in_body_done(edit a: Slice[u64], plan: u32) -> u32:
+  let hygiene=cs_norm_get(a:, x: plan, i: 3)
+  for i in 0..<cs_norm_len(a:, x: hygiene):
+    let c=cs_norm_get(a:, x: cs_in_first(a:, x: plan), i: cs_norm_get(a:, x: hygiene, i:))
+    let _=cs_in_ascribe_args(edit a:, nodes: cs_norm_get(a:, x: c, i: 16), types: cs_in_second(a:, x: plan))
+  return plan

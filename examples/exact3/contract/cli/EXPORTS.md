@@ -52,6 +52,21 @@ field order and widths, including IDs for optional values and leases.
 | profiles | `CliAdmission` |
 | assertions | `CliPureAssertScope` |
 
+## Command session
+
+The [command group](command/README.md) exposes the following
+boundaries. A command borrows one immutable, NUL-delimited argument
+buffer. Each argument index is relative to that buffer. Build options
+use offsets relative to the subcommand's argument tail.
+
+| Entry points | Ownership |
+|---|---|
+| `cli_dispatch`, `cli_main_begin`, `cli_main_request`, `cli_main_complete` | Keep one pending request. Reject a completion with a different session, generation or sequence. Retain the output until its write completes. |
+| `cli_build_options`, `cli_build_mode`, `cli_build_begin`, `cli_build_loan`, `cli_build_complete` | The session holds the plan, source map, optional module and warning rows while it stages the plan and all its sidecars. |
+| `cli_ts_request`, `cli_ts_advance`, `cli_ts_reply`, `cli_ts_sidecar` | A successful reply gives the three exclusive byte ends in the destination. At a store boundary use the retained string and optional payload IDs in CliBuiltTs. Keep a write error pending through child exit. |
+| `cli_report_row`, `cli_report_emit`, `cli_preview_verify`, `cli_graph_json` | Keep output in caller storage. Consume only a completed row or document, including its final newline where required. |
+| `cli_verify_begin`, `cli_verify_file`, `cli_verify_sdk`, `cli_verify_exit` | Lend file and SDK names until the job starts. The host resolves paths, executes the selected child job and returns its status. |
+
 ## Diagnostics
 
 Use [diagnostics.lsrk](shared/diagnostics.lsrk) and the frozen
@@ -772,3 +787,131 @@ The checker and lowering owners publish their own records. Use the
 original [checker exports](../types/EXPORTS.md) and
 [lowering exports](../lower/EXPORTS.md) for those producers. The
 settlement builder belongs to [exact-plan](../../plan/EXPORTS.md).
+
+## Terminal contract result for host/tui-stub
+
+For `compile_path_terminal`, vendor [shared.lsrk](shared.lsrk),
+[terminal_compile.lsrk](shared/terminal_compile.lsrk), and exact-plan's
+[records.lsrk](../../plan/shared/records.lsrk) and
+[plan.lsrk](../../plan/shared/plan.lsrk) unchanged. The two callers
+are supervisor.rs and bin/exact_tui_build.rs (1,889 lines).
+
+`CliTerminalCompile` has u32 fields path, stage, source, root, file,
+sources, plan, start and count. Start with `cli_terminal_begin(path)`.
+Pass each requested stage and its answer to `cli_terminal_resume` with
+the start of the new suffix of `CliCompileError` rows. The suffix must
+remain live until consumed. An out-of-order reply leaves the turn
+unchanged. The stage numbers and payloads are fixed.
+
+| Stage | Operation and result |
+| --- | --- |
+| 1 | Read the entry and return its text ID. |
+| 2 | Resolve the app root and return its path ID. |
+| 3 | Load the file and source table. Return both IDs. |
+| 4 | Run the terminal profile check first. Resolve every refusal through the loaded sources with `cli_source_resolve` from [source_table.lsrk](shared/source_table.lsrk). A success has no payload. |
+| 5 | Run checked compilation with the terminal profile and the original source. Supply the index of the resulting typed Plan view. |
+| 6 | Call `cli_terminal_emit` with that view arena and its exact-plan loans. It uses `plan_save` to append canonical bytes. Keep the loans alive while the host uses the plan. |
+| 7 | Consume `views.at(turn.plan)` and the payload at `dst.as_slice().tail(turn.start).take(turn.count)`. No second encoding is needed. |
+| 8 | Iterate indices from zero up to count, exclusive. Call `cli_terminal_diagnostic` for each one. |
+
+`CliTerminalDiagnostic` carries file, line, col, end_col, pass, id,
+message and related as u32 values. An absent error path selects the
+entry path. Line and col zero independently indicate absent coordinates.
+Pass, id, message, file and related are IDs in the live dictionaries.
+A rejected output request does not publish a prefix. A failed stage
+keeps all errors in order. The host can format each original error or
+forward a structured reload diagnostic.
+
+[The consumer test](shared/terminal_compile_test.lsrk) opens the typed
+terminal plan and checks every output byte, including preservation of
+an earlier payload. The CLI oracle recomputes that input and the two
+terminal-length positions from tests/it/plan_surface.rs. The producers
+for read, load, terminal admission and checked compilation are separate
+from this result interface.
+
+## builder_index.lsrk
+
+`CliIndexedBuilder` carries a binary index ID in place of three lists.
+`cli_indexed_builder` copies the existing projection state with no index.
+`cli_index_build` wraps cli_tree_builder_new and replaces the ID only
+on success. The result counts the entire row including the five header
+words (operation, parent, arm, node count, item count). Lend that exact
+prefix to `cli_index_query` with the live ID. It edits only the first
+three words and returns the byte count from cli_tree_members or the
+same capacity or invalid-request error. One mutable query at a time.
+
+## Line starts
+
+[line_starts.lsrk](shared/line_starts.lsrk) uses `CliLineStarts`
+(u32 source, first, count and length). `cli_lines_ensure` builds an
+index for one immutable source, retaining a terminal empty line.
+`cli_lines_find` selects its record. `cli_line_byte` returns the byte
+offset from one-based line and column, or -1, -2 and -3 for invalid
+line, column and offset respectively.
+
+## Manifest rows
+
+[manifest_rows.lsrk](shared/manifest_rows.lsrk) uses the frozen
+`CliManifest`. `cli_manifest_keep` pins the JSON, id, name and
+declaration flag. `cli_manifest_by_id` finds a declared row.
+`cli_manifest_declared` supplies the optional auth argument.
+`cli_manifest_document` replaces the expected JSON lease and rejects
+a stale writer. JSON ownership stays with the document producer.
+
+## Manifest build checks
+
+[auth_build.lsrk](shared/auth_build.lsrk) uses `CliAuthBuild`
+(u32 manifest, implicit and op, bool loaded).
+`cli_auth_begin` distinguishes undeclared from declared input.
+`cli_auth_reply` accepts the current parsed auth or kept-name reply.
+Ops 0 through 4 denote absent auth, parse, explicit names, headers
+and malformed auth. `cli_auth_required` selects the most specific
+span. `cli_auth_header` accepts, refuses, requests explicit names
+or rejects an out-of-order call with codes 0, 1, 2 and 6.
+
+## Native hatch rows
+
+[hatch_rows.lsrk](shared/hatch_rows.lsrk) uses `CliHatchRow`
+(u32 word and platforms). Word IDs are the lexicographic ranks of
+decoded spellings. `cli_hatch_begin` selects all platforms or an
+empty list. `cli_hatch_platform` calls the Plan bit lookup.
+`cli_hatch_add` validates the word with contract-lower and inserts in
+order. Results 0, 1, 2 and 3 mean accepted, invalid, duplicate and
+short storage. `cli_hatch_find` looks up a rank.
+
+## Application builds for android/hybrid and semantics/difftest
+
+Vendor `shared/application.lsrk`, `shared/compile_call.lsrk`,
+`shared/shared.lsrk` and `vendor/plan/shared/records.lsrk` together.
+The schema link resolves to the frozen root shared.lsrk. Keep the
+original short file names in one staging directory. The plan codec
+additionally needs `vendor/plan/shared/plan.lsrk`.
+
+`cli_application_compile` starts a CliCompileCall. Supply a path for
+a file build, source for in-memory input, or both for a replacement
+at its original path. Use 4294967295 for absence. A file build can
+request the source map. Advance with cli_compile_resume and keep the
+ordered error and span arenas on refusal. On success use plan_save
+on the selected PlanCodecView and its tables, then pass that exact
+byte range to `cli_application_publish`. The caller lends a complete
+encoded plan. The prefix check guards against mixing protocols.
+`CliApplication` pins the range, source identity, map, kernel schema
+digest and compiler identity for as long as the consumer uses it.
+
+`cli_application_select` builds a `CliAppSchema` from the linked and
+required masks. Bits 0 to 10 name images, video, dialogs, vectors,
+layout motion, transforms, external links, native views, local calls,
+dynamic colours and colour scopes. Native tables need both product
+and native selection. Apple and portable icon modes can share one
+compiled plan. The Apple preference is kept independently of the
+feature tests. A disabled feature is observable even when compilation
+succeeds.
+
+`cli_application_admit` returns the one-based first missing bit in
+the selected general or colour check, or zero. `cli_application_boot`
+writes the three input words for android/hybrid session/boot.lsrk
+ah_session_admit. Use tag 0 for general admission. For tag 1 follow
+the three words with the binding IDs from the plan so Android can
+inspect accent and scheme scopes. The engine still owns boot and
+the diagnostic text. Link selection, compiler stage results and
+the original plan tables come from their producers.

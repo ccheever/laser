@@ -1,0 +1,102 @@
+from "shared.lsrk" import CliCompileError, CliSpan
+from "records.lsrk" import PlanCodecView, PlanHeader, PlanText, PlanTable, PlanBytes, PlanCodeError, PlanError
+from "plan.lsrk" import plan_open
+from "terminal_compile.lsrk" import CliTerminalCompile, CliTerminalDiagnostic, cli_terminal_begin, cli_terminal_resume, cli_terminal_emit, cli_terminal_diagnostic
+
+// The two plan_surface.rs inputs are compiled by oracle/terminal.rs.
+fn cli_terminal_progress(edit turn: CliTerminalCompile, errors: Arena[CliCompileError], last: u32) -> bool:
+	facets no_gc, fuel
+	for step in 1..<last:
+		var value=step+10
+		if step==4: value=4294967295
+		if step==5: value=0
+		if not cli_terminal_resume(edit turn:,stage: step,value:,sources: 22,first: errors.len,errors:): return false
+		if turn.stage!=step+1: return false
+	return true
+
+pub fn test_cli_terminal_failures() -> bool:
+	facets no_gc, fuel
+	let none: u32=4294967295
+	var errors: Arena[CliCompileError]=arena_new(0)
+	var spans: Arena[CliSpan]=arena_new(0)
+	var rows: Arena[CliTerminalDiagnostic]=arena_new(0)
+	if not spans.push(CliSpan(line: 3,col: 12,end_col: 17,source_id: 0,expression: none)): return false
+	if not spans.push(CliSpan(line: 3,col: 22,end_col: 29,source_id: 0,expression: none)): return false
+	if not errors.push(CliCompileError(pass: 1,id: 2,message: 3,span: 0,file: 6,related: 4)): return false
+	if not errors.push(CliCompileError(pass: 8,id: 9,message: 10,span: 0,file: 7,related: 5)): return false
+	if not errors.push(CliCompileError(pass: 8,id: 9,message: 11,span: 1,file: none,related: 5)): return false
+	var turn=cli_terminal_begin(12)
+	if cli_terminal_resume(edit turn:,stage: 2,value: 9,sources: 4,first: 3,errors:): return false
+	if cli_terminal_resume(edit turn:,stage: 1,value: none,sources: 4,first: 3,errors:): return false
+	if not cli_terminal_progress(edit turn:,errors:,last: 3): return false
+	if cli_terminal_resume(edit turn:,stage: 3,value: 20,sources: none,first: 3,errors:): return false
+	if not cli_terminal_resume(edit turn:,stage: 3,value: 20,sources: 21,first: 3,errors:): return false
+	if not cli_terminal_resume(edit turn:,stage: 4,value: none,sources: none,first: 1,errors:): return false
+	if turn.stage!=8 or turn.count!=2 or turn.start!=1 or turn.plan!=none: return false
+	if cli_terminal_resume(edit turn:,stage: 8,value: 1,sources: 1,first: 3,errors:): return false
+	for i in 0..<2:
+		if not cli_terminal_diagnostic(turn:,errors:,spans:,index: i,edit rows:): return false
+		let r=rows.at(i)
+		if r.pass!=8 or r.id!=9 or r.message!=10+i or r.related!=5 or r.line!=3: return false
+		if r.col!=12+10*i or r.end_col!=17+12*i or r.file!=7+5*i: return false
+	if cli_terminal_diagnostic(turn:,errors:,spans:,index: 2,edit rows:): return false
+	var empty: Arena[CliSpan]=arena_new(0)
+	if cli_terminal_diagnostic(turn:,errors:,spans: empty,index: 0,edit rows:): return false
+	turn.start=2
+	if cli_terminal_diagnostic(turn:,errors:,spans:,index: 0,edit rows:): return false
+	turn.start=4
+	if cli_terminal_diagnostic(turn:,errors:,spans:,index: 0,edit rows:): return false
+	turn.start=1
+	turn.stage=7
+	if cli_terminal_diagnostic(turn:,errors:,spans:,index: 0,edit rows:): return false
+	turn.stage=0
+	return rows.len==2 and not cli_terminal_resume(edit turn:,stage: 0,value: 1,sources: 1,first: 3,errors:)
+
+pub fn test_cli_terminal_plan() -> bool:
+	facets no_gc, fuel
+	let data=b"\x45\x58\x50\x4c\x07\x00\x00\x00\xfe\xf7\xbf\xf2\xf7\xf4\x9d\x9b\xc1\x93\x35\x88\x4c\x4c\xd8\x53\x00\x00\x00\x00\x90\x08\x00\x00\x00\x74\x65\x72\x6d\x69\x6e\x61\x6c\x18\x0d\x44\xda\x08\x02\x24\xf2\x03\x04\x00\x00\x00\x06\x00\x00\x00\x73\x74\x72\x69\x6e\x67\x04\x00\x00\x00\x74\x65\x78\x74\x04\x00\x00\x00\x4e\x6f\x74\x65\x05\x00\x00\x00\x48\x65\x6c\x6c\x6f\x08\x00\x00\x00\x04\x28\x02\x03\x00\x00\x00\x28\x06\x02\x00\x00\x00\x01\x00\x00\x01\x08\x00\x00\x04\x08\x00\x00\x05\x01\x00\x00\x1c\x01\x00\x00\x1e\x02\xff\xff\xff\xff\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x06\xff\xff\xff\xff\x00\x00\x00\x00\x01\x00\x00\x00\x02\x00\x00\x00\x01\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x01\x00\x00\x00\x01\x00\x00\x00\x01\x00\x00\x00\x02\x00\x00\x00\x01\x00\x00\x00\x03\x00\x00\x00\x01\x00\x00\x00\x04\x00\x00\x00\x01\x00\x00\x00\x05\x00\x00\x00\x01\x00\x00\x00\x06\x00\x00\x00\x01\x00\x00\x00\x07\x00\x00\x00\x01\x00\x00\x00\x01\xff\xff\xff\xff\x02\xff\xff\xff\xff\x03\xff\xff\xff\xff\x04\xff\xff\xff\xff\x05\xff\xff\xff\xff\x06\xff\xff\xff\xff\x07\xff\xff\xff\xff\x08\xff\xff\xff\xff\x01\xff\xff\xff\xff\xff\xff\xff\xff\x00\x00\x00\x00\x00\x00\x00\x00\x01\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\xff\xff\xff\xff\x00\x00\x00\x02\x00\x00\x00\x06\x00\x00\x00\x01"
+	let text=PlanText(offset: 0,len: 0,lent: true)
+	let block=PlanBytes(offset: 0,len: 0)
+	var view=PlanCodecView(header: PlanHeader(kernel_schema_digest: 0,compiler_identity: 0,app_id: text,router: 0,locale: 0,format: 0,snapshot_entry: text,surface: text,snapshot_refresh: 0),code: block,bytes: block)
+	var views: Arena[PlanCodecView]=arena_new(0)
+	var tables: Arena[PlanTable]=arena_new(0)
+	var cells: Arena[u64]=arena_new(0)
+	var spans: Arena[PlanText]=arena_new(0)
+	var owned: Arena[u8]=arena_new(0)
+	var scratch: FixedArray[u32,1024]=fixed_new()
+	var errors: Arena[CliCompileError]=arena_new(0)
+	var dst: Arena[u8]=arena_new(0)
+	if not dst.push(77): return false
+	if plan_open(data:,mode: 1,entry: b"",edit view:,edit spans:,edit tables:,edit cells:,edit scratch: scratch.as_mut_slice()).tag!=0: return false
+	var turn=cli_terminal_begin(8)
+	if not cli_terminal_progress(edit turn:,errors:,last: 6): return false
+	if turn.source!=11 or turn.root!=12 or turn.file!=13 or turn.sources!=22 or turn.plan!=0: return false
+	if cli_terminal_emit(edit turn:,views:,tables:,cells:,spans:,owned:,data:,edit dst:): return false
+	if not views.push(view): return false
+	for i in 0..<7:
+		var bad=view
+		if i==0: bad.header.surface.len=7
+		if i==1: bad.header.surface.offset=0
+		if i==2: bad.code.offset=data.len+1
+		if i==3: bad.code.len=data.len+1
+		if i==4: bad.bytes.offset=data.len+1
+		if i==5: bad.bytes.len=data.len+1
+		if i==6: bad.header.app_id.offset=data.len+1
+		views[0]=bad
+		if cli_terminal_emit(edit turn:,views:,tables:,cells:,spans:,owned:,data:,edit dst:): return false
+		if dst.len!=1 or turn.stage!=6: return false
+	// A zero-length pool can start at the very end. This valid view
+	// uses empty byte and code pools. Check both half-open endpoints.
+	var end=view
+	end.bytes=PlanBytes(offset: data.len,len: 0)
+	end.code=PlanBytes(offset: data.len,len: 0)
+	views[0]=end
+	var empty_turn=turn
+	var empty_payload: Arena[u8]=arena_new(0)
+	if not cli_terminal_emit(edit turn: empty_turn,views:,tables:,cells:,spans:,owned:,data:,edit dst: empty_payload): return false
+	if empty_turn.stage!=7 or empty_payload.len==0: return false
+	views[0]=view
+	if not cli_terminal_emit(edit turn:,views:,tables:,cells:,spans:,owned:,data:,edit dst:): return false
+	if turn.stage!=7 or turn.plan!=0 or turn.start!=1 or turn.count!=data.len: return false
+	if cli_terminal_emit(edit turn:,views:,tables:,cells:,spans:,owned:,data:,edit dst:): return false
+	return dst.len==1+data.len and dst.at(0)==77 and dst.as_slice().eq_at(1,data)
