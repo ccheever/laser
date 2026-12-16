@@ -78,8 +78,27 @@ for dim, first, last in [("height", "top", "bottom"), ("width", "left", "right")
 
 binding = Path("combined/combined.rs").read_text()
 owners = {name: Path(f"{name}-abi/{name}.rs").read_text() for name in ("layer","snapshot","scene")}
-# High bits corrupt a result only after the actual operation has run.
+# A zero skip matches valid no-op paths in these four entries. Use a
+# refusal, a forced reset or an impossible Tree request for those.
+early = {
+    "gc_views_recover": "true",
+    "gc_views_advice": "8",
+    "gc_tree_tick": "GcTreeRequest { op: u32::MAX, ..out_ret }",
+    "gc_tree_report": "GcTreeRequest { op: u32::MAX, ..out_ret }",
+}
+# Bit 62 selects post-return corruption at the same contracted site.
+# Preserve native edits, including cursor and owner session state.
 substitutions = {
+    "gc_tree_tick": "out_ret.op = u32::MAX;",
+    "gc_tree_report": "out_ret.op = u32::MAX;",
+    "gc_views_advice": "out_ret = 8;",
+    "gc_views_extent": "out_ret = f32::NAN;",
+    "gc_views_live_forget": "out_ret = !out_ret;",
+    "gc_views_recover": "out_ret = !out_ret;",
+    "gc_views_same_save": "out_ret = !out_ret;",
+    "gc_views_scene": "out_ret = !out_ret;",
+    "gc_views_readers": "out_ret = 0;",
+    "gc_sim_presented": "out_ret = 0;",
     "layer_put": "arg_result[0] ^= 1;",
     "layer_finish": "arg_report[3] ^= 1;",
     "snapshot_acquire": "arg_projected[0] ^= 1;",
@@ -92,7 +111,7 @@ substitutions = {
 }
 labels = []
 repeated = 0
-assert len(substitutions) <= 15
+assert substitutions.keys() <= sites.keys()
 for index, (name, lines) in enumerate(sites.items()):
     path = expected[name][0]
     arms = []
@@ -103,9 +122,8 @@ for index, (name, lines) in enumerate(sites.items()):
         if len(lines)>1:
             individual.append(f"{line} => 1u64 << {len(sites)+repeated},")
             repeated+=1
-    corrupt = ""
-    if name in substitutions:
-        corrupt = f"if crate::kv::bypass(1u64 << {48+list(substitutions).index(name)}) {{ {substitutions[name]} }}"
+    bad = substitutions.get(name, "out_ret = u32::MAX;")
+    corrupt = f"if bit != 0 && crate::kv::replace_result(1u64 << {index}) {{ {bad} }}"
     owner, _, method = name.partition("_")
     if owner in owners:
         code = owners[owner]
@@ -120,7 +138,7 @@ for index, (name, lines) in enumerate(sites.items()):
         let bit = if caller.file().ends_with("/{path}") {{
             match caller.line() {{ {' '.join(arms)} _ => 0u64 }}
         }} else {{ 0u64 }};
-        if crate::kv::bypass(1u64 << {index}) {{ return Ok(Default::default()); }}
+        if bit != 0 && crate::kv::bypass(1u64 << {index}) {{ return Ok(Default::default()); }}
         {code[start:end]}
         {corrupt}
         if crate::kv::recording() {{ crate::kv::observed({index}, bit); }}
@@ -137,7 +155,7 @@ for index, (name, lines) in enumerate(sites.items()):
         match caller.line() {{ {' '.join(arms)} _ => 0u64 }}
     }} else {{ 0u64 }};
     let single = if bit==0 {{0}} else {{ match caller.line() {{ {' '.join(individual)} _ => 0u64 }} }};
-    if crate::kv::bypass((1u64 << {index}) | single) {{ return Ok(out_ret); }}
+    if bit != 0 && crate::kv::bypass((1u64 << {index}) | single) {{ return Ok({early.get(name,"out_ret")}); }}
 {match[0]}
     {corrupt}
     if st == 0 && crate::kv::recording() {{ crate::kv::observed({index}, bit); }}
@@ -146,7 +164,7 @@ for name, code in owners.items():
     Path(name+"-tracked.rs").write_text(code)
 assert 0 < len(sites) <= len(labels) <= 63
 # Each repeated ordinary entry has a second set of skip bits.
-assert len(sites)+repeated <= 48
+assert len(sites)+repeated <= 62
 Path("tracked.rs").write_text(binding)
 Path("entry-names").write_text("\n".join(sites)+"\n")
 Path("call-sites").write_text("\n".join(labels)+"\n")

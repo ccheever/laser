@@ -101,8 +101,7 @@ stock = Path("stock-refusals").read_text().splitlines()
 assert stock == entries
 multiple = {name for path, name, n in contract if int(n) > 1}
 singles = [row for row in observed if row.split()[1] in multiple]
-replaced = ["layer_put","layer_finish","snapshot_acquire","snapshot_retire",
-            "layer_instance","layer_read","gc_owner_ordered_ordinal","scene_resize","scene_present"]
+replaced = entries
 assert Path("bypass.log").read_text().splitlines() == (
     ["refused " + e for e in entries + singles] + ["refused replacement "+e for e in replaced])
 discarded = Path("discarded").read_text().splitlines()
