@@ -49,6 +49,11 @@ versus nested digest removal, a truncated versus complete send after a
 load, Unicode name lengths and whitespace, and duplicate web doors.
 Each module uses its own fixed Wasm replay first. Only survivors and
 the unchanged control need the native, sanitizer and Pilot command.
+The twelve fresh sweeps rejected 455 faults in the Wasm stage.
+The other 20 survived all arms and match the ledger. None timed out.
+The three samples named in the audit account for 117 refusals out
+of 120. The check of the archived records tested 286 individual input
+changes across all twelve keys.
 Run `python3 oracle/verify_records.py` after staging to exercise archived
 reuse, individual input changes, metadata edits, a damaged table and
 both force switches without seeding more faults.
@@ -78,7 +83,11 @@ The full run includes binding_boundaries, the group checks and both
 Cargo suites. `./check.sh --group` omits the suite steps. Set
 CLI_AGENT_EVIDENCE to a writable scratch file to keep the checkout
 read-only. The check verifies the lead's vendor/base against the
-newest published snapshot. There is no private agent copy.
+newest published snapshot. There is no private agent copy. An
+independent build from an archive of the group and its K imports,
+with RUST_TREE and EXACT3_BASE unset, produced all 12 static libraries
+and binding files. The obsolete focused.json snapshot of the shorter
+pre-audit adapter run has been retired.
 
 The five to_json record conversions now send keys and strings to K
 in UTF-8 pages of at most 8 MiB. A u64 cursor tracks the logical input.
