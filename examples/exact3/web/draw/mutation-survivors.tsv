@@ -1,0 +1,3 @@
+file	line	class	was	became	reason
+layout.lsrk	56	1	false	true	A failed push leaves the arena full, and every path after the separator puts a nonempty string (the debug space, a quoted string or a number) that then fails, so the function still answers false with the same refused output. The capacity sweep in oracle/tests.lsrk tries every budget and holds that answer.
+layout.lsrk	247	1	false	true	After "(" the next put is "at" or at least one digit, which fails on the full arena, so the answer is false in both programs.
