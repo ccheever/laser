@@ -2394,3 +2394,11 @@ check passed in 24.88 seconds before the design files landed.
 With design replacement included, the focused turn suite passed
 114/114 on each target across 13 units and 11,767 observations.
 It refused 103/103 seeded changes.
+
+## Whole library through 86861a2a49
+
+The combined check passed 128/128 steps over 20 groups including
+86 shared tests on each target and ten native owners linked in
+one binary. LEAN approved 12,534 of 21,500 sites and retained
+8,966 checks. The independent wasm32 design_turn sweep also
+refused 60/60 mutations without timeouts.
