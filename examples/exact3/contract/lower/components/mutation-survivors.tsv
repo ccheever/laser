@@ -27,3 +27,7 @@ documents.lsrk	24	file.root!=root	false	A successful cs_file_publish stores the 
 checked_types.lsrk	59	lease.expressions!=1	false	One successful edit to the fresh empty file creates one expression. The following seal cannot add or remove expressions.
 checked_types.lsrk	61	entry.span!=span or entry.expanded!=expanded	false	Slot zero is read from the same sealed singleton written above. Neither its span nor its expanded field can change.
 checked_types.lsrk	63	ty.status==3	false	cl_facts_coercion repeats the same ct_ty_find on this slot. ct_ty_coercion returns code 3 for status 3 before considering the other carrier.
+providers.lsrk	40	i>=tree.len/4	false	The sole caller iterates i in the half-open range from zero to tree.len/4. This private one-step function never receives the end index.
+providers.lsrk	84	child>=4294967293	false	ct_scope_create initializes a fresh eleven-word table at the validated generation. Its first ordinary child of root zero always fits and has ID one.
+providers.lsrk	100	or	and	The first two disjuncts are both false here. A successful root search required a nonempty view ending at rows.len. The last step closed all lists at that limit or returned failure.
+providers.lsrk	120	index==CL_NONE	false	A failed message append rolls back both empty arenas. Writing the empty batch changes no output and cl_messages_find of the absent index returns the same absent result.
