@@ -12,13 +12,13 @@ owner.lsrk	6	6	0
 packed.lsrk	6	6	0
 page.lsrk	6	5	1
 payload.lsrk	6	5	1
-price.lsrk	6	6	0
-queue.lsrk	6	6	0
+price.lsrk	40	39	1
+queue.lsrk	40	39	1
 reason.lsrk	6	6	0
 schema.lsrk	6	6	0
 session.lsrk	6	6	0
 slab.lsrk	0	0	0
-source.lsrk	6	6	0
+source.lsrk	40	40	0
 turn.lsrk	6	6	0
 types.lsrk	0	0	0
 view.lsrk	6	6	0
