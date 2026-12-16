@@ -222,7 +222,7 @@ binding and provides no estimate of frame time.
 
 ## Mutation evidence and run layout
 
-[The sample](oracle/sample.tsv) includes the twelve joined implementations and two native owners.
+[The sample](oracle/sample.tsv) includes the twelve joined implementations and three native owners.
 [The pin table](oracle/mutation-pins.tsv) records the source digest,
 compiler and counts for each implementation. Retain the previous
 sample when its source, K fixture and vectors are unchanged.
@@ -236,7 +236,7 @@ data. Compiler refusals can count with kmutate.
 source oracle/mutate.sh pixels.lsrk lens.lsrk audit.lsrk around.lsrk
 source oracle/mutate.sh policy.lsrk view.lsrk rig.lsrk presentation.lsrk overlay.lsrk
 source oracle/mutate.sh live.lsrk anchors.lsrk effects.lsrk
-source oracle/mutate.sh layer.lsrk snapshot.lsrk
+source oracle/mutate.sh layer.lsrk snapshot.lsrk scene.lsrk
 ```
 
 The cursor tests observe the last flag on a refused hook, old flags at
@@ -510,3 +510,100 @@ native sites returned. The gate rejected 31 entry skips, five single
 site skips, four corrupted results and two substitutions of Rust for
 the safe extent expression. The 166-row Core ledger accepted the
 individual receipt with --groups --newlines. npm run check passed.
+
+## Instance keys, typed reads and callbacks through 03cc742837
+
+The retained key table in [GcViewsLayer](layer.lsrk) is separate
+from values and private to a view. An instance can declare more than
+one look. gc_instance_intern retains identical bytes in a scope and
+gc_instance_order sorts by scope then bytes. The table breaks ties
+by look id. It reuses the birth on the second declaration and drops
+the extra claim. Omission releases the old claim during finish.
+Compaction changes byte offsets, so each projection resolves the
+current cell. The public Rc owns a copy. Reading an ordered ordinal
+uses gc_owner_ordered_ordinal over the resolved bytes. The channel,
+length word and ordinal enter as a single canonical key. Entity
+rows use the existing birth projection. Sorted insertion and removal
+are linear in the directory size. The adapter still owns the original
+Run writer, borrowed index, logs and public references.
+
+The typed read uses gc_look_typed on the committed slots in the
+same view. A previous value is visible only on a change in the
+current serial. The tests distinguish type absence from an empty
+committed box, which must fail even on a type miss. The live binding
+can construct a concrete value for the Token and for the explicitly
+bound resize Overlay. Other types can capture arbitrary state, so
+the game still provides their clone, comparison and release.
+
+The private Scene declares its type inside view_resize.rs. The
+additional [probe](oracle/adapter/resize.rs) includes that file and
+registers its constructor and word conversion with the real Sim.
+This lets the probe call the original check(false) and check(true)
+with the original arguments. The ordinary suite still runs the
+original module separately without this explicit binding. The
+registered game uses gc_calls_view and gc_calls_present under tag 4.
+Only a successful resize publishes the numeric instance at key zero
+and the identity camera. Three consecutive resizes also check the
+height against 12.0 by f32 bits. The Scene present body has no world
+declarations. Both live and detached present use its binding. A
+general Calls table and the active Field state are still missing
+from the Views boundary. See [the requests](NOTES.md).
+
+### Findings during integration
+
+* The first transitive key import needed GcPayload (LSR0203).
+  Unused imports of GcQueuedArgs and gc_calls_new in the initial
+  view-only graph gave LSR0202. Native code uses the lead's
+  visibility projection once per dependency.
+* The first key test passed all three native arms, then wasm reported
+  a Lean cutpoint failure for the instance method. Explicit counters
+  made the proof pass. The native Scene export rejected a record
+  initialized by gc_resize_empty. A one-entry arena now stores the
+  same record and tests cover refusal on a constrained arena.
+* The joined native adapter initially reported LSR0102 for
+  gd_describe. The new shared argument codec needs Game Data's
+  wire reader. The combined build now calls the lead's
+  base.wire_provider.source with the existing reader and codec.
+* An exploratory Rust compile used the wrong dependency directory.
+  Cargo's build messages identify the actual artifacts. The first
+  tracking wrapper inserted the finish substitution in the following
+  binding (E0425 on arg_report). The patcher now stops at the checked
+  status return inside each method. The site bits for repeated
+  calls are compact so they cannot collide with replacement bits.
+* The initial key sweep missed a no-op drain, a stale claim leak
+  and a successful return on failed order allocation. The added
+  tests drain an empty owner, inspect the pool after compaction and
+  constrain the retained order. The first Scene sample missed two
+  allocation status changes and three changes to the empty present
+  configuration. Both callback methods now use one tag and the
+  failed allocation test requires status 4 and unmodified output.
+
+The final Scene sample rejected 37 of 40 changes. The other three
+change the game limit, the row arena capacity or the seen arena
+capacity. Tag 4 has zero rows and never touches those capacities.
+The [survivor table](mutation-survivors.tsv) records the affected
+lines and preconditions. These results cover the explicitly registered
+game. No equivalence is inferred for the Field game or an open game.
+
+The revised layer sample rejected 40 of 40 mutations. Neither
+sweep timed out. The current [per-file samples](oracle/sample.tsv)
+replace the earlier layer rows, add Scene and retain every other
+implementation unchanged. Of 679 seeded mutations, 672 were refused
+and seven are equivalent under the documented contracts. The separate
+A7 explanation is outside the seeded sample. The per-file source
+hashes, counts and all seven survivor records were checked.
+
+The first view-only integration passed 887 Core tests with 19
+ignored and 147 Camera tests with none ignored. Its receipt generator
+detected that the adapter contract had since grown from 35 to 36
+entries. The entry-list assertion failed as intended. Running the
+generator from the matching 6db46aa685 export on those same results
+succeeded. The final check uses a fresh export and target for all
+steps. The earlier outputs contribute no counts to that check.
+
+The K-only build with RUST_TREE unset matched all thirteen artifacts
+of the clean build at 98adbbd1a2. These comprise the flat K source,
+native library, Rust binding, wasm binary and each of the three
+owner sources, libraries and bindings. The 243-source aggregate at
+03cc742837 with the Views changes checked with zero diagnostics.
+The repository npm run check also passed.
