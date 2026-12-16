@@ -183,3 +183,30 @@ pub fn test_painted_ordered_zero_clips() -> bool:
 	if f32_to_bits(r.y)!=0 or f32_to_bits(r.x)!=0: return false
 	if f32_to_bits(painted_min(x: z, y: neg, ordered: true))!=0x80000000: return false
 	return f32_to_bits(r.h)==0 and f32_to_bits(r.w)==0
+
+pub fn test_painted_explicit_label_stops_at_node() -> bool:
+	facets no_gc, fuel
+	var rows: FixedArray[u8, 200]=fixed_new()
+	var dst: FixedArray[u8, 64]=fixed_new()
+	rows[52]=1
+	rows[104]=1
+	rows[148]=1
+	rows[152]=1
+	var w=PaintedWriter(pos: 0, full: false)
+	let n=painted_string(rows: rows.as_slice(), pool: b"AB", i: 0, mode: 0, edit dst: dst.as_mut_slice(), edit w:)
+	return n==1 and w.pos==5 and dst[4]==65
+
+pub fn test_painted_inert_reachability() -> bool:
+	facets no_gc, fuel
+	var rows: FixedArray[u8, 200]=fixed_new()
+	var dst: FixedArray[u8, 64]=fixed_new()
+	rows[22]=2
+	rows[104]=1
+	rows[120]=1
+	var w=PaintedWriter(pos: 0, full: false)
+	if not painted_access(rows: rows.as_slice(), pool: b"", i: 1, edit dst: dst.as_mut_slice(), edit w:): return false
+	if dst[20]!=0 or dst[24]!=0: return false
+	rows[22]=0
+	w.pos=0
+	if not painted_access(rows: rows.as_slice(), pool: b"", i: 1, edit dst: dst.as_mut_slice(), edit w:): return false
+	return dst[20]==1 and dst[24]==1
