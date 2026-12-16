@@ -474,3 +474,25 @@ pub fn test_fs_remaining_boundaries() -> bool:
 	used[1]=1
 	if fs_remaining(other: other.as_slice(),used: used.as_slice(),tick: 5,edit keys: one.as_mut_slice(),edit ticks: ticks.as_mut_slice(),count: 2)!=0xffffffff: return false
 	return fs_remaining(other: other.as_slice(),used: used.as_slice(),tick: 5,edit keys: keys.as_mut_slice(),edit ticks: one.as_mut_slice(),count: 2)==0xffffffff
+
+pub fn test_worker_report() -> bool:
+	var rows: FixedArray[FsBranch,2]=fixed_new()
+	var p: FixedArray[u32,2]=fixed_new()
+	var short: FixedArray[u32,1]=fixed_new()
+	rows[0]=FsBranch(index: 1,truncated: 0,samples: 4,pages: 8)
+	rows[1]=FsBranch(index: 0,truncated: 0,samples: 3,pages: 2)
+	let a=fs_collect(rows: rows.as_slice(),cut: false,edit order: p.as_mut_slice())
+	if a.ok!=1 or a.samples!=7 or a.pages!=10 or a.truncated!=0 or p[0]!=1 or p[1]!=0: return false
+	let b=fs_collect(rows: rows.as_slice(),cut: true,edit order: p.as_mut_slice())
+	if b.truncated!=1: return false
+	rows[0]=FsBranch(index: 1,truncated: 1,samples: 0,pages: 0xffffffffffffffff)
+	let c=fs_collect(rows: rows.as_slice(),cut: false,edit order: p.as_mut_slice())
+	if c.truncated!=1 or c.pages!=0xffffffffffffffff: return false
+	let d=fs_collect(rows: rows.as_slice(),cut: false,edit order: short.as_mut_slice())
+	if d.ok!=0: return false
+	rows[1]=rows[0]
+	let e=fs_collect(rows: rows.as_slice(),cut: false,edit order: p.as_mut_slice())
+	if e.ok!=0: return false
+	rows[0]=FsBranch(index: 2,truncated: 0,samples: 0,pages: 0)
+	let f=fs_collect(rows: rows.as_slice(),cut: false,edit order: p.as_mut_slice())
+	return f.ok==0

@@ -1,0 +1,23 @@
+from "rows.lsrk" import FsBranch, FsReport
+
+// Worker jobs partition the dense branch indices. Invert their return
+// order and reduce the full report while the host retains the trace leases.
+@export_abi
+pub fn fs_collect(rows: Slice[FsBranch],cut: bool,edit order: Slice[u32]) -> FsReport:
+	facets no_gc, fuel
+	let invalid=FsReport(ok: 0,truncated: 0,samples: 0,pages: 0)
+	if rows.len!=order.len: return invalid
+	for i in 0..<rows.len: order[i]=0xffffffff
+	var samples: u64=0
+	var pages: u64=0
+	var truncated: u32=0
+	if cut: truncated=1
+	for i in 0..<rows.len:
+		let row=rows[i]
+		let slot=row.index
+		if slot>=rows.len or order[slot]!=0xffffffff: return invalid
+		order[slot]=i
+		samples+=row.samples
+		pages=fs_charge(prior: pages,before: 0,now: row.pages)
+		if row.truncated!=0: truncated=1
+	return FsReport(ok: 1,truncated:,samples:,pages:)

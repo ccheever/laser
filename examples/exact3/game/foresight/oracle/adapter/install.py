@@ -106,9 +106,19 @@ for parallel in [False,True]:
         driver=driver.replace(k,v)
     if not parallel:driver+='total_samples=usize::try_from(state[3]).expect("sample count exceeds host range");any_truncated|=branch_truncated;\n'
     t=t[:start]+driver+t[stop:]
-t=t.replace('pairs.sort_by_key(|(trace, _)| trace.branch_index);','''let keys:Vec<_>=pairs.iter().map(|(t,_)|t.branch_index.try_into().expect("branch index exceeds K range")).collect();
-let mut order=vec![0;keys.len()];
-assert!(port_ffi::fs_schedule(&keys,&mut order).unwrap());
-let mut slots:Vec<_>=pairs.into_iter().map(Some).collect();
-let pairs=order.into_iter().map(|i|slots[i as usize].take().unwrap());''')
+a=t.index('    pairs.sort_by_key(')
+b=t.index('    Ok(PrecognitionReport',a)
+t=t[:a]+'''    let rows:Vec<_>=pairs.iter().map(|(trace,pages)|port_ffi::FsBranch {
+        index:trace.branch_index.try_into().unwrap(), truncated:trace.truncated as u32,
+        samples:trace.samples.len() as u64, pages:*pages
+    }).collect();
+    let mut order=vec![0;rows.len()];
+    let report=port_ffi::fs_collect(&rows,any_truncated,&mut order).unwrap();
+    assert_eq!(report.ok,1);
+    let mut slots:Vec<_>=pairs.into_iter().map(|(trace,_)|Some(trace)).collect();
+    let branches=order.into_iter().map(|i|slots[i as usize].take().unwrap()).collect();
+    let total_samples=usize::try_from(report.samples).unwrap();
+    let pages_copied=report.pages;
+    let truncated=report.truncated!=0;
+'''+t[b:]
 p.write_text(t)

@@ -38,8 +38,7 @@
       "fs_schedule",
       "fs_resume",
       "fs_charge",
-      "fs_schedule",
-      "fs_charge",
+      "fs_collect",
       "fs_schedule",
       "fs_due",
       "fs_diverges",
@@ -49,7 +48,7 @@
       "fs_remember",
       "fs_remaining"
     ],
-    "sha256": "4e5fb31b8dedad3264b1aeab3244cdc771020190bd6ba86ef8997d736d07fb95"
+    "sha256": "bbc2b07f095f2a51a273af36907b31e4ac56670f788b1ad07a162a974d746364"
   },
   "src/moment.rs": {
     "calls": [
