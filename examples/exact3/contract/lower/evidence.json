@@ -54223,7 +54223,13 @@
       "sweep_sha256": "ae516bb9f65146fd5d86441d6bcf6eb57ee8560f06c1e1e78996b74994f4bcf2",
       "initial_guard_sha256": "6103e8f2bb4cb50bf3c2517aeaa9dd25eaa13c7c086060126eee1f0263dba6b8",
       "initial_service_faults_sha256": "7a9caa944db321cd37b051e043caf76098a9ebef6906da2a41a4dadce46b5c6a",
-      "fast_refused": 25
+      "fast_refused": 25,
+      "staging_2eb275736a": {
+        "file": "scale_ops.lsrk",
+        "sha256": "43dcd660d21425bd39b4cfa189ecb4341873132c55bd8349520c929c1631093f",
+        "same_through_last_code_byte": "35c50041b43d02ee31bbfb7c8992c352b05c2858d49bf47989471f39c634acce",
+        "change": "Trailing comments of the following unselected declaration only. Original sweep unchanged."
+      }
     },
     "frame_names": {
       "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
@@ -54549,8 +54555,8 @@
       "sha256": "b7031c3dbbdae68c29875c330d3d0dd20ad8244250c020e1d0f4cfeebdb5fb99",
       "tests_sha256": "e3c8c4b02bf1643a78b6cf42673124581ba175fa0f786be014696e695fa80791",
       "seeded": 40,
-      "refused": 29,
-      "extra_refused": 5,
+      "refused": 34,
+      "extra_refused": 0,
       "equivalent": 6,
       "equivalent_sites": [
         [
@@ -54593,51 +54599,20 @@
       "timed_out": 0,
       "guard_cases": 2,
       "capacity_cases": 1,
-      "timeout_seconds": 40,
-      "command": "kmutate guard_names.lsrk --max 40 --jobs 1 --timeout 40 with --fast dev Wasm direct cases followed by oracle/service_faults.py guard_names for twelve survivors. The eleven replays and alternate comparison on line 14 refused five more. The alternate passed and is counted as equivalent since no column was recorded.",
-      "guard_refusals": [
-        [
-          0,
-          "10",
-          ">",
-          ">="
-        ],
-        [
-          6,
-          "14",
-          "lease.root>=lease.rows or cond>=lease.root",
-          "false"
-        ],
-        [
-          15,
-          "16",
-          "edges.len!=lease.edges or text.len!=lease.bytes",
-          "false"
-        ],
-        [
-          17,
-          "16",
-          "or",
-          "and"
-        ],
-        [
-          31,
-          "31",
-          "or",
-          "and"
-        ]
-      ],
+      "timeout_seconds": 100,
+      "command": "kmutate guard_names.lsrk --max 40 --jobs 2 --timeout 100 with --fast dev Wasm four fixed tests and full service_faults.py guard_names. Six recorded equivalents. Includes changed route predicate ranges.",
+      "guard_refusals": [],
       "guard_sha256": "a267da8cac85c2529760240dc81309406b649193f32f377e3a7d7262e01dc593",
       "results": [
-        "3-arm parity test guard_names_test.lsrk: 3/3 passed (Native -O3 == ASan/UBSan == Pilot) in 6536.16 ms",
-        "built suite (wasm32 freestanding, -O3, 42721 bytes, 1633.68 ms, elided=187, emitted=398, LEAN 422/822)",
+        "3-arm parity test guard_names_test.lsrk: 4/4 passed (Native -O3 == ASan/UBSan == Pilot) in 7141.14 ms",
+        "built suite (wasm32 freestanding, -O3, 43655 bytes, 1925.48 ms, elided=192, emitted=399, LEAN 428/829)",
         "  wasm: suite.wasm",
-        "3 wasm tests passed",
+        "4 wasm tests passed",
         "guard_names 2 contract refusals and capacity test passed"
       ],
       "inputs": {
         "shared/guard_names.lsrk": "b7031c3dbbdae68c29875c330d3d0dd20ad8244250c020e1d0f4cfeebdb5fb99",
-        "shared/guard_names_test.lsrk": "e3c8c4b02bf1643a78b6cf42673124581ba175fa0f786be014696e695fa80791",
+        "shared/guard_names_test.lsrk": "ce2b4f4af7cd7822e6f24b375ec70ea3f41d9ec8dcdba45e9a86cd7aaa9b6e59",
         "types.lsrk": "72979f9865be29dfa11487b1738c4e216240cefb59a460e29fa20abddaf9c638",
         "oracle/guard_names_faults.lsrk": "a267da8cac85c2529760240dc81309406b649193f32f377e3a7d7262e01dc593",
         "oracle/shared_wasm.js": "414a4d72446c3564ce67fec3960980b7b32a0f5f8df88aa792e6c1caceec7f6a",
@@ -54645,14 +54620,14 @@
         "oracle/service_faults.js": "e486f3a4bf75030ed262f40b58848dd9e47b7743ee92b782a1ce93e9b3b2fe46"
       },
       "staged": {
-        "guard_ops.lsrk": "3ebbfa9c177accb070bc044ae3e4e18c9a541c02cc1c75b41a2242ab7026d62f",
+        "guard_ops.lsrk": "d057868ba585aa6e38d2b0ce6adbb84b2c8bfb2b0685a1af9ea804965fe652da",
         "document.lsrk": "ebeac0330d6ee5e17324938f750e65544f4a77a72691b3cc6301f705c92d86a1"
       },
       "laser_sha256": "186e554daaeb9cffe1b709dc592352acc1be75ccd4596d87d33afccf681a7d35",
       "checker_sha256": "c52a0e6653b9522effddb5976a53fd4ef0169dc253524d4fca76f24b6ba811ea",
-      "sweep_sha256": "caa2a7a13033c40d3e04954b7d35d4f9a318df0a552f0e105853f64f7a298cca",
-      "initial_guard_sha256": "66193e34b1c76e95dcd5c009f26923a6599d82b527f6fcbc093afc085eda4b63",
-      "initial_service_faults_sha256": "3d28eda2f4b80e1c4e7d036a3069cd1245462aa41cc0802b578c03d87a37e9c5",
+      "sweep_sha256": "3081a045d383304d27fe2b3c34101a4f445edda10dbe1d12fadf3c9824e3891b",
+      "initial_guard_sha256": "a267da8cac85c2529760240dc81309406b649193f32f377e3a7d7262e01dc593",
+      "initial_service_faults_sha256": "06717914914d734d14ae72d98e1cf6d7147c3fb3030e1525928124830414918c",
       "fast_refused": 28
     }
   },
