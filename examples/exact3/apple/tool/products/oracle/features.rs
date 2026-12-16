@@ -31,7 +31,10 @@ fn ask(id:u32,args:u32)->u32 {
         let mut l=l.borrow_mut();
         let r=next(&mut l.seed);
         // A sparse case answers false or zero all but one time in `sparse`.
-        let a=if l.sparse>1 && r%l.sparse!=0 {0} else {answer(id,r/64)};
+        // Its host answer selects one host, so each host decides alone.
+        let a=if l.sparse>1 && id==4 {1<<(r/64)%15}
+            else if l.sparse>1 && r%l.sparse!=0 {0}
+            else {answer(id,r/64)};
         l.asked.push((id,args,a));
         a
     })

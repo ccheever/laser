@@ -1,0 +1,351 @@
+// Swift staging of build_at, from the SwiftHooks record through
+// publication::add_launch_sources. K decides every field of the record,
+// each provider call and its arguments, each registry append, file write
+// and source push, and their order. The caller performs exactly the
+// pending effect and answers. The protocol is the one assembly.lsrk uses.
+//
+// Effect 110 publishes the record: one byte per boolean field in the
+// order of the original literal. The caller fills image_events, owner,
+// world_surface, contact_surfaces, delivery and auth from its own values
+// and the answers to 126 and 127. Effect 203 writes a file: the payload
+// is the path, a newline and the content. "\x01header" and "\x01registry"
+// name the text under construction; "\x01q<n>" and "\x01q<n>.<part>" name
+// text that effect n returned. Paths start "@out/" or "@bundle/".
+//
+// Inputs are the lattice context, flags and host word, the assembly
+// result word and its second input word, and a third word: 0 the resident
+// kind draws, 1 Canvas clock, 2 Canvas fixture, 3 package calls, 4
+// clipboard writer, 5 transport, 6 app fonts, 7 plan fetches, 8 route
+// splits, 9..10 the action (1 scroll-only seed, 2 launch audit) and 11
+// compiled. The outcome word has 0 has_acceptance, 1 launch_marks, 2
+// transport, 3 launch_transport, 4 haptic commands, 5 press feedback and
+// 6 pinned headers.
+
+// Name the text effect `at` returned, or one part of its pair.
+fn at_products_staging_ref(edit dst: Slice[u8], cursor, at, part: u32) -> u32:
+	facets no_gc, fuel
+	if at>=100 or as_u64(cursor)+6>as_u64(dst.len): return cursor
+	var n=cursor
+	dst[n]=1
+	dst[n+1]=113
+	n+=2
+	if at>=10:
+		dst[n]=as_u8(48+(at/10))
+		n+=1
+	dst[n]=as_u8(48+(at%10))
+	n+=1
+	if part<2:
+		dst[n]=46
+		dst[n+1]=as_u8(48+part)
+		n+=2
+	return n
+
+fn at_products_staging_text(answers: Slice[u32], edit requests: Slice[u32], edit payload: Slice[u8], edit q: AtProductsSteps, id, at, part: u32) -> unit:
+	facets no_gc, fuel
+	var line: FixedArray[u8,8]=fixed_new()
+	let n=at_products_staging_ref(edit dst: line.as_mut_slice(), cursor: 0, at:, part:)
+	let _=at_products_steps_effect(answers:, edit requests:, edit payload:, edit q:, id:, args: 0, text: line.as_slice().take(n))
+
+// Write content, or the text effect `at` returned when content is empty.
+fn at_products_staging_write(answers: Slice[u32], edit requests: Slice[u32], edit payload: Slice[u8], edit q: AtProductsSteps, path, content: Slice[u8], at, part: u32) -> unit:
+	facets no_gc, fuel
+	var line: FixedArray[u8,64]=fixed_new()
+	if path.len+content.len+8>line.len: return
+	var n=at_products_append(edit dst: line.as_mut_slice(), cursor: 0, bytes: path)
+	line[n]=10
+	n+=1
+	if content.len>0: n=at_products_append(edit dst: line.as_mut_slice(), cursor: n, bytes: content)
+	else: n=at_products_staging_ref(edit dst: line.as_mut_slice(), cursor: n, at:, part:)
+	let a=at_products_steps_effect(answers:, edit requests:, edit payload:, edit q:, id: 203, args: 0, text: line.as_slice().take(n))
+	if q.status==0 and (a&0x80000000)!=0: q.status=2
+
+fn at_products_staging_put(edit record: Slice[u8], i: u32, on: bool) -> unit:
+	if i<record.len:
+		if on: record[i]=1
+		else: record[i]=0
+
+fn at_products_staging_one(v: bool) -> u32:
+	if v: return 1
+	return 0
+
+@export_abi
+pub fn at_products_staging(context: u32, flags: u64, hosts: u32, assembled: u64, more, extra: u32, app: Slice[u8], answers: Slice[u32], edit requests: Slice[u32], edit payload: Slice[u8], edit outcome: Slice[u64]) -> i64:
+	facets no_gc, fuel
+	let c=as_u64(context)
+	let h=as_u64(hosts)
+	let m=as_u64(more)
+	let x=as_u64(extra)
+	let g=assembled
+	let resident=at_products_steps_bit(word: c, i: 0)
+	let development=at_products_steps_bit(word: c, i: 8)
+	let simulator=at_products_steps_bit(word: c, i: 9)
+	let fixtures=at_products_fixtures(app:, simulator:, development:, resident:)
+	if fixtures==0xffffffff: return -9223372036854775807
+	var q=AtProductsSteps(pos: 0, status: 0, len: 0, need: 0)
+	let dynamic_core=at_products_steps_bit(word: c, i: 1)
+	let canvas=at_products_steps_bit(word: c, i: 3)
+	let origin=at_products_steps_bit(word: c, i: 6)
+	let core=at_products_steps_bit(word: c, i: 7)
+	let account=origin and at_products_steps_bit(word: m, i: 4)
+	let worlds=at_products_steps_bit(word: m, i: 0)
+	let tier2=at_products_steps_bit(word: m, i: 1)
+	let action=(extra>>9)&3
+	let audit=action==2
+	let images=at_products_steps_bit(word: flags, i: 2)
+	let reloadable=at_products_steps_bit(word: flags, i: 4)
+	let navigation=at_products_steps_bit(word: g, i: 0)
+	let appearance=at_products_steps_bit(word: g, i: 2)
+	let text_styles=at_products_steps_bit(word: g, i: 5)
+	let worker=at_products_steps_bit(word: g, i: 12)
+	let ibex=at_products_steps_bit(word: g, i: 17)
+	let selected=at_products_steps_bit(word: g, i: 32)
+	let selected_clock=selected and at_products_steps_bit(word: g, i: 33)
+	let selected_shown=selected and at_products_steps_bit(word: g, i: 34)
+	var has_acceptance=false
+	var launch_marks=false
+	var transport=false
+	var launch_transport=false
+	var haptic_commands=false
+	var press=false
+	var pinned=false
+	if at_products_steps_bit(word: x, i: 11):
+		let draws=resident and at_products_steps_bit(word: x, i: 0)
+		let ordinary_resident=resident and not draws
+		// The literal's fields in order. Only these consult the plan.
+		let spring=resident or at_products_steps_is(answers:, edit requests:, edit payload:, edit q:, id: 120)
+		let drag=resident or at_products_steps_is(answers:, edit requests:, edit payload:, edit q:, id: 121)
+		let drops=resident or at_products_steps_is(answers:, edit requests:, edit payload:, edit q:, id: 122)
+		let edges=images and (reloadable or at_products_steps_is(answers:, edit requests:, edit payload:, edit q:, id: 123))
+		let symbols=images and (reloadable or at_products_steps_is(answers:, edit requests:, edit payload:, edit q:, id: 124))
+		let stress=at_products_steps_is(answers:, edit requests:, edit payload:, edit q:, id: 125)
+		var delivered: FixedArray[u8,4]=fixed_new()
+		if at_products_steps_bit(word: g, i: 19): delivered[0]=1
+		if origin: delivered[1]=1
+		if account: delivered[2]=1
+		if at_products_steps_bit(word: m, i: 2): delivered[3]=1
+		let _=at_products_steps_ask(answers:, edit requests:, edit payload:, edit q:, id: 126, args: at_products_steps_word(delivered.as_slice()))
+		if at_products_steps_bit(word: g, i: 20): let _=at_products_steps_ask(answers:, edit requests:, edit payload:, edit q:, id: 127, args: 0)
+		var record: FixedArray[u8,87]=fixed_new()
+		at_products_staging_put(edit record: record.as_mut_slice(), i: 0, on: appearance)
+		at_products_staging_put(edit record: record.as_mut_slice(), i: 1, on: at_products_steps_bit(word: g, i: 14))
+		at_products_staging_put(edit record: record.as_mut_slice(), i: 2, on: text_styles)
+		at_products_staging_put(edit record: record.as_mut_slice(), i: 3, on: at_products_steps_bit(word: flags, i: 53))
+		at_products_staging_put(edit record: record.as_mut_slice(), i: 4, on: at_products_steps_bit(word: g, i: 15))
+		at_products_staging_put(edit record: record.as_mut_slice(), i: 5, on: at_products_steps_bit(word: flags, i: 29))
+		at_products_staging_put(edit record: record.as_mut_slice(), i: 6, on: at_products_steps_bit(word: flags, i: 31))
+		at_products_staging_put(edit record: record.as_mut_slice(), i: 7, on: at_products_steps_bit(word: flags, i: 44) or draws)
+		at_products_staging_put(edit record: record.as_mut_slice(), i: 8, on: at_products_steps_bit(word: flags, i: 42))
+		at_products_staging_put(edit record: record.as_mut_slice(), i: 9, on: at_products_steps_bit(word: flags, i: 32))
+		at_products_staging_put(edit record: record.as_mut_slice(), i: 10, on: at_products_steps_bit(word: flags, i: 33))
+		at_products_staging_put(edit record: record.as_mut_slice(), i: 11, on: at_products_steps_bit(word: flags, i: 51))
+		at_products_staging_put(edit record: record.as_mut_slice(), i: 12, on: at_products_steps_bit(word: flags, i: 0))
+		at_products_staging_put(edit record: record.as_mut_slice(), i: 13, on: at_products_steps_bit(word: flags, i: 14))
+		at_products_staging_put(edit record: record.as_mut_slice(), i: 14, on: spring)
+		at_products_staging_put(edit record: record.as_mut_slice(), i: 15, on: drag)
+		at_products_staging_put(edit record: record.as_mut_slice(), i: 16, on: drops)
+		at_products_staging_put(edit record: record.as_mut_slice(), i: 17, on: images)
+		at_products_staging_put(edit record: record.as_mut_slice(), i: 18, on: edges)
+		at_products_staging_put(edit record: record.as_mut_slice(), i: 19, on: symbols)
+		at_products_staging_put(edit record: record.as_mut_slice(), i: 20, on: at_products_steps_bit(word: h, i: 0))
+		at_products_staging_put(edit record: record.as_mut_slice(), i: 21, on: at_products_steps_bit(word: h, i: 1))
+		at_products_staging_put(edit record: record.as_mut_slice(), i: 22, on: at_products_steps_bit(word: x, i: 3))
+		// Select, slider, switch, date picker, material and box shadow.
+		for i in 0..<6: at_products_staging_put(edit record: record.as_mut_slice(), i: 23+i, on: at_products_steps_bit(word: h, i: as_u64(2+i)))
+		// Transform through custom fonts skip uses_transform at bit 8.
+		for i in 0..<6: at_products_staging_put(edit record: record.as_mut_slice(), i: 29+i, on: at_products_steps_bit(word: h, i: as_u64(9+i)))
+		at_products_staging_put(edit record: record.as_mut_slice(), i: 35, on: at_products_steps_bit(word: flags, i: 43))
+		at_products_staging_put(edit record: record.as_mut_slice(), i: 36, on: at_products_steps_bit(word: flags, i: 7))
+		at_products_staging_put(edit record: record.as_mut_slice(), i: 37, on: at_products_steps_bit(word: flags, i: 8))
+		at_products_staging_put(edit record: record.as_mut_slice(), i: 38, on: at_products_steps_bit(word: flags, i: 9))
+		at_products_staging_put(edit record: record.as_mut_slice(), i: 39, on: at_products_steps_bit(word: flags, i: 6))
+		at_products_staging_put(edit record: record.as_mut_slice(), i: 40, on: navigation or at_products_steps_bit(word: flags, i: 24))
+		at_products_staging_put(edit record: record.as_mut_slice(), i: 41, on: action==1)
+		at_products_staging_put(edit record: record.as_mut_slice(), i: 42, on: at_products_steps_bit(word: flags, i: 5))
+		at_products_staging_put(edit record: record.as_mut_slice(), i: 43, on: at_products_steps_bit(word: flags, i: 11))
+		at_products_staging_put(edit record: record.as_mut_slice(), i: 44, on: at_products_steps_bit(word: g, i: 8))
+		at_products_staging_put(edit record: record.as_mut_slice(), i: 45, on: at_products_steps_bit(word: g, i: 18))
+		at_products_staging_put(edit record: record.as_mut_slice(), i: 46, on: worker)
+		at_products_staging_put(edit record: record.as_mut_slice(), i: 47, on: at_products_steps_bit(word: g, i: 9))
+		at_products_staging_put(edit record: record.as_mut_slice(), i: 48, on: at_products_steps_bit(word: g, i: 16))
+		at_products_staging_put(edit record: record.as_mut_slice(), i: 49, on: at_products_steps_bit(word: flags, i: 17))
+		at_products_staging_put(edit record: record.as_mut_slice(), i: 50, on: at_products_steps_bit(word: flags, i: 16))
+		at_products_staging_put(edit record: record.as_mut_slice(), i: 51, on: at_products_steps_bit(word: g, i: 10))
+		at_products_staging_put(edit record: record.as_mut_slice(), i: 52, on: at_products_steps_bit(word: flags, i: 24))
+		at_products_staging_put(edit record: record.as_mut_slice(), i: 53, on: ordinary_resident or (not origin and selected_shown))
+		at_products_staging_put(edit record: record.as_mut_slice(), i: 54, on: ordinary_resident or (canvas and at_products_steps_bit(word: x, i: 1)) or (not origin and selected_clock))
+		at_products_staging_put(edit record: record.as_mut_slice(), i: 55, on: canvas)
+		at_products_staging_put(edit record: record.as_mut_slice(), i: 56, on: worlds)
+		at_products_staging_put(edit record: record.as_mut_slice(), i: 57, on: at_products_steps_bit(word: flags, i: 1))
+		at_products_staging_put(edit record: record.as_mut_slice(), i: 58, on: canvas and at_products_steps_bit(word: c, i: 5))
+		at_products_staging_put(edit record: record.as_mut_slice(), i: 59, on: resident)
+		at_products_staging_put(edit record: record.as_mut_slice(), i: 60, on: development)
+		at_products_staging_put(edit record: record.as_mut_slice(), i: 61, on: simulator or (fixtures&4)!=0)
+		at_products_staging_put(edit record: record.as_mut_slice(), i: 62, on: simulator and navigation and not resident)
+		at_products_staging_put(edit record: record.as_mut_slice(), i: 63, on: (fixtures&4)!=0)
+		at_products_staging_put(edit record: record.as_mut_slice(), i: 64, on: (fixtures&2048)!=0)
+		at_products_staging_put(edit record: record.as_mut_slice(), i: 65, on: (fixtures&32)!=0)
+		at_products_staging_put(edit record: record.as_mut_slice(), i: 66, on: (fixtures&1)!=0)
+		at_products_staging_put(edit record: record.as_mut_slice(), i: 67, on: (fixtures&32768)!=0)
+		at_products_staging_put(edit record: record.as_mut_slice(), i: 68, on: (fixtures&4096)!=0)
+		at_products_staging_put(edit record: record.as_mut_slice(), i: 69, on: images and (fixtures&8192)!=0)
+		at_products_staging_put(edit record: record.as_mut_slice(), i: 70, on: (fixtures&16)!=0)
+		at_products_staging_put(edit record: record.as_mut_slice(), i: 71, on: at_products_steps_bit(word: g, i: 22))
+		at_products_staging_put(edit record: record.as_mut_slice(), i: 72, on: at_products_steps_bit(word: flags, i: 5) and development and ((fixtures&2)!=0 or (resident and not canvas)))
+		at_products_staging_put(edit record: record.as_mut_slice(), i: 73, on: at_products_steps_bit(word: flags, i: 0) and (fixtures&16384)!=0)
+		at_products_staging_put(edit record: record.as_mut_slice(), i: 74, on: (fixtures&64)!=0)
+		at_products_staging_put(edit record: record.as_mut_slice(), i: 75, on: canvas and simulator and at_products_steps_bit(word: x, i: 2))
+		at_products_staging_put(edit record: record.as_mut_slice(), i: 76, on: (fixtures&8)!=0)
+		at_products_staging_put(edit record: record.as_mut_slice(), i: 77, on: (fixtures&128)!=0)
+		at_products_staging_put(edit record: record.as_mut_slice(), i: 78, on: (fixtures&256)!=0)
+		at_products_staging_put(edit record: record.as_mut_slice(), i: 79, on: (fixtures&512)!=0)
+		at_products_staging_put(edit record: record.as_mut_slice(), i: 80, on: (fixtures&1024)!=0)
+		at_products_staging_put(edit record: record.as_mut_slice(), i: 81, on: ibex)
+		at_products_staging_put(edit record: record.as_mut_slice(), i: 82, on: at_products_steps_bit(word: flags, i: 45))
+		at_products_staging_put(edit record: record.as_mut_slice(), i: 83, on: at_products_steps_bit(word: flags, i: 46))
+		at_products_staging_put(edit record: record.as_mut_slice(), i: 84, on: at_products_steps_bit(word: flags, i: 47))
+		at_products_staging_put(edit record: record.as_mut_slice(), i: 85, on: tier2)
+		at_products_staging_put(edit record: record.as_mut_slice(), i: 86, on: stress)
+		let _=at_products_steps_effect(answers:, edit requests:, edit payload:, edit q:, id: 110, args: 0, text: record.as_slice())
+		// Window hosts, then the selections that read the record.
+		var hosting: FixedArray[u8,5]=fixed_new()
+		if navigation: hosting[0]=1
+		if navigation and not canvas and not origin and (not selected or core): hosting[1]=1
+		if text_styles: hosting[2]=1
+		if development: hosting[3]=1
+		if dynamic_core: hosting[4]=1
+		let _=at_products_steps_ask(answers:, edit requests:, edit payload:, edit q:, id: 128, args: at_products_steps_word(hosting.as_slice()))
+		has_acceptance=at_products_steps_is(answers:, edit requests:, edit payload:, edit q:, id: 129)
+		let nav_chrome=at_products_steps_bit(word: flags, i: 20)
+		let _=at_products_steps_ask(answers:, edit requests:, edit payload:, edit q:, id: 130, args: at_products_staging_one(v: at_products_steps_bit(word: flags, i: 18) and not origin))
+		let _=at_products_steps_ask(answers:, edit requests:, edit payload:, edit q:, id: 131, args: at_products_staging_one(v: nav_chrome))
+		let popover=at_products_steps_bit(word: flags, i: 14) and (resident or dynamic_core or at_products_steps_is(answers:, edit requests:, edit payload:, edit q:, id: 132))
+		var menus: FixedArray[u8,4]=fixed_new()
+		if nav_chrome: menus[0]=1
+		if at_products_steps_bit(word: flags, i: 19) and at_products_steps_bit(word: flags, i: 24): menus[1]=1
+		if popover: menus[2]=1
+		if images: menus[3]=1
+		let _=at_products_steps_ask(answers:, edit requests:, edit payload:, edit q:, id: 133, args: at_products_steps_word(menus.as_slice()))
+		pinned=appearance and (dynamic_core or ordinary_resident or at_products_steps_is(answers:, edit requests:, edit payload:, edit q:, id: 134))
+		if pinned: at_products_steps_swift(answers:, edit requests:, edit payload:, edit q:, name: b"SectionHeaders")
+		let _=at_products_steps_ask(answers:, edit requests:, edit payload:, edit q:, id: 135, args: at_products_staging_one(v: pinned))
+		haptic_commands=at_products_steps_is(answers:, edit requests:, edit payload:, edit q:, id: 136)
+		// The action prefix is text its owner returns.
+		var acting: FixedArray[u8,6]=fixed_new()
+		if origin: acting[0]=1
+		if account: acting[1]=1
+		if selected: acting[2]=1
+		if selected_clock: acting[3]=1
+		if selected_shown: acting[4]=1
+		if worker: acting[5]=1
+		let at_prefix=q.pos
+		let _=at_products_steps_ask(answers:, edit requests:, edit payload:, edit q:, id: 137, args: at_products_steps_word(acting.as_slice()))
+		let _=at_products_steps_ask(answers:, edit requests:, edit payload:, edit q:, id: 138, args: at_products_staging_one(v: reloadable))
+		if at_products_steps_bit(word: x, i: 4): at_products_staging_text(answers:, edit requests:, edit payload:, edit q:, id: 139, at: at_prefix, part: 2)
+		press=(at_products_steps_ask(answers:, edit requests:, edit payload:, edit q:, id: 140, args: at_products_staging_one(v: reloadable))&1)!=0
+		let cues=press or at_products_steps_bit(word: flags, i: 45) or worlds
+		var linking=at_products_staging_one(v: cues)<<1
+		if haptic_commands:
+			var prefix: FixedArray[u8,8]=fixed_new()
+			let n=at_products_staging_ref(edit dst: prefix.as_mut_slice(), cursor: 0, at: at_prefix, part: 2)
+			let _=at_products_steps_effect(answers:, edit requests:, edit payload:, edit q:, id: 141, args: linking|1, text: prefix.as_slice().take(n))
+		else: let _=at_products_steps_ask(answers:, edit requests:, edit payload:, edit q:, id: 141, args: linking)
+		var carried: FixedArray[u8,3]=fixed_new()
+		if at_products_steps_bit(word: x, i: 5): carried[0]=1
+		if origin: carried[1]=1
+		if account: carried[2]=1
+		transport=at_products_steps_ask(answers:, edit requests:, edit payload:, edit q:, id: 142, args: at_products_steps_word(carried.as_slice()))!=0
+		launch_transport=transport and not resident and (dynamic_core or at_products_steps_bit(word: x, i: 7))
+		launch_marks=development and launch_transport
+		var launching: FixedArray[u8,5]=fixed_new()
+		if launch_marks: launching[0]=1
+		if audit: launching[1]=1
+		if launch_transport: launching[2]=1
+		if origin and not account and simulator: launching[3]=1
+		if simulator: launching[4]=1
+		let at_launch=q.pos
+		let _=at_products_steps_ask(answers:, edit requests:, edit payload:, edit q:, id: 143, args: at_products_steps_word(launching.as_slice()))
+		at_products_staging_text(answers:, edit requests:, edit payload:, edit q:, id: 202, at: at_launch, part: 2)
+		at_products_staging_write(answers:, edit requests:, edit payload:, edit q:, path: b"@out/Links.h", content: b"\x01header", at: 0, part: 0)
+		at_products_staging_write(answers:, edit requests:, edit payload:, edit q:, path: b"@out/Links.swift", content: b"\x01registry", at: 0, part: 0)
+		at_products_steps_push(answers:, edit requests:, edit payload:, edit q:, path: b"@out/Links.swift")
+		if development:
+			let at_sites=q.pos
+			let _=at_products_steps_try(answers:, edit requests:, edit payload:, edit q:, id: 146, args: at_products_staging_one(v: resident))
+			at_products_staging_write(answers:, edit requests:, edit payload:, edit q:, path: b"@bundle/hello.sites", content: b"", at: at_sites, part: 2)
+			if resident:
+				let at_selections=q.pos
+				let _=at_products_steps_try(answers:, edit requests:, edit payload:, edit q:, id: 148, args: 0)
+				at_products_staging_write(answers:, edit requests:, edit payload:, edit q:, path: b"@bundle/hello.selections", content: b"", at: at_selections, part: 2)
+		let assets=images or canvas or at_products_steps_bit(word: h, i: 0) or at_products_steps_bit(word: x, i: 6) or at_products_steps_is(answers:, edit requests:, edit payload:, edit q:, id: 150)
+		let _=at_products_steps_try(answers:, edit requests:, edit payload:, edit q:, id: 151, args: at_products_staging_one(v: assets))
+		let _=at_products_steps_try(answers:, edit requests:, edit payload:, edit q:, id: 152, args: 0)
+		let stacks=b"@bundle/font-stacks.json"
+		if (at_products_steps_effect(answers:, edit requests:, edit payload:, edit q:, id: 153, args: 0, text: stacks)&1)!=0:
+			let _=at_products_steps_effect(answers:, edit requests:, edit payload:, edit q:, id: 154, args: 0, text: stacks)
+		let at_stacks=q.pos
+		if at_products_steps_is(answers:, edit requests:, edit payload:, edit q:, id: 155): at_products_staging_write(answers:, edit requests:, edit payload:, edit q:, path: stacks, content: b"", at: at_stacks, part: 2)
+		var staged: FixedArray[u8,4]=fixed_new()
+		if at_products_steps_bit(word: g, i: 19): staged[0]=1
+		if origin: staged[1]=1
+		if account: staged[2]=1
+		if ibex: staged[3]=1
+		let _=at_products_steps_try(answers:, edit requests:, edit payload:, edit q:, id: 157, args: at_products_steps_word(staged.as_slice()))
+		if at_products_same(app:, name: b"notes"): at_products_staging_write(answers:, edit requests:, edit payload:, edit q:, path: b"@bundle/fixtures.json", content: b"[]", at: 0, part: 0)
+		var scene: FixedArray[u8,6]=fixed_new()
+		if at_products_steps_bit(word: flags, i: 13): scene[0]=1
+		if at_products_steps_bit(word: flags, i: 0): scene[1]=1
+		if at_products_steps_bit(word: flags, i: 51): scene[2]=1
+		if at_products_steps_bit(word: flags, i: 53): scene[3]=1
+		// Vector companions publish the image catalogue without an Image site.
+		if images or at_products_steps_bit(word: flags, i: 21): scene[4]=1
+		if tier2: scene[5]=1
+		let at_scene=q.pos
+		let _=at_products_steps_ask(answers:, edit requests:, edit payload:, edit q:, id: 159, args: at_products_steps_word(scene.as_slice()))
+		at_products_staging_write(answers:, edit requests:, edit payload:, edit q:, path: b"@out/Scene.h", content: b"", at: at_scene, part: 0)
+		at_products_staging_write(answers:, edit requests:, edit payload:, edit q:, path: b"@out/Scene.swift", content: b"", at: at_scene, part: 1)
+		var wire: FixedArray[u8,3]=fixed_new()
+		if tier2: wire[0]=1
+		if at_products_steps_bit(word: h, i: 7): wire[1]=1
+		if at_products_steps_bit(word: h, i: 12): wire[2]=1
+		let _=at_products_steps_try(answers:, edit requests:, edit payload:, edit q:, id: 162, args: at_products_steps_word(wire.as_slice()))
+		at_products_steps_push(answers:, edit requests:, edit payload:, edit q:, path: b"@out/Scene.swift")
+		at_products_steps_swift(answers:, edit requests:, edit payload:, edit q:, name: b"Applier")
+		at_products_steps_swift(answers:, edit requests:, edit payload:, edit q:, name: b"ApplierTake")
+		at_products_steps_swift(answers:, edit requests:, edit payload:, edit q:, name: b"ApplierApply")
+		at_products_steps_swift(answers:, edit requests:, edit payload:, edit q:, name: b"Snapshot")
+		if transport:
+			// The carrier prefix: 1 the worker, 2.. the captured inputs.
+			var carrier: u32=0
+			if worker: carrier=1
+			else:
+				if selected: carrier=2+at_products_staging_one(v: selected_clock)+2*at_products_staging_one(v: selected_shown)
+			let local=at_products_staging_one(v: development)|(at_products_staging_one(v: dynamic_core)<<1)
+			let _=at_products_steps_try(answers:, edit requests:, edit payload:, edit q:, id: 163, args: local|(carrier<<2))
+		var hosts_at: FixedArray[u8,3]=fixed_new()
+		if navigation: hosts_at[0]=1
+		if at_products_steps_bit(word: x, i: 8): hosts_at[1]=1
+		if development: hosts_at[2]=1
+		let _=at_products_steps_ask(answers:, edit requests:, edit payload:, edit q:, id: 164, args: at_products_steps_word(hosts_at.as_slice()))
+		var dev: FixedArray[u8,4]=fixed_new()
+		if resident: dev[0]=1
+		if (fixtures&32)!=0: dev[1]=1
+		if development: dev[2]=1
+		if (fixtures&4)!=0: dev[3]=1
+		let _=at_products_steps_ask(answers:, edit requests:, edit payload:, edit q:, id: 165, args: at_products_steps_word(dev.as_slice()))
+	else: at_products_steps_swift(answers:, edit requests:, edit payload:, edit q:, name: b"Reference")
+	let _=at_products_steps_try(answers:, edit requests:, edit payload:, edit q:, id: 166, args: at_products_staging_one(v: launch_marks)|(at_products_staging_one(v: audit)<<1))
+	if q.need!=0: return 0-as_i64(q.need)
+	var result: FixedArray[u8,7]=fixed_new()
+	if has_acceptance: result[0]=1
+	if launch_marks: result[1]=1
+	if transport: result[2]=1
+	if launch_transport: result[3]=1
+	if haptic_commands: result[4]=1
+	if press: result[5]=1
+	if pinned: result[6]=1
+	if outcome.len>0:
+		if q.status==0: outcome[0]=as_u64(at_products_steps_word(result.as_slice()))
+		else: outcome[0]=0
+	var len=q.len
+	if q.status==0 or q.status==2: len=0
+	return as_i64(as_u64(len)|(as_u64(q.status)<<32)|(as_u64(q.pos)<<40))

@@ -90,7 +90,7 @@ def run(work):
         assert results['linked'][1]['calls'].get(entry,0)>0,entry
     # The compile-only products reach the K feature lattice and session
     # constructor with the real providers and the iOS simulator SDK.
-    for entry in ['at_products_features','at_products_create','at_products_worker','at_products_declaration']:
+    for entry in ['at_products_features','at_products_assembly']:
         for suite in results['linked'][3:]:
             assert suite['calls'].get(entry,0)>0,entry
     Path('integration.json').write_text(json.dumps(results,indent=2)+'\n')

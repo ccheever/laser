@@ -413,7 +413,8 @@ pub fn at_products_assembly(context, more: u32, flags: u64, hosts: u32, app: Sli
 			at_products_steps_push(answers:, edit requests:, edit payload:, edit q:, path: b"apple/tool/tests/accessibility/Checks.swift")
 			at_products_steps_push(answers:, edit requests:, edit payload:, edit q:, path: b"apple/tool/tests/accessibility/Reference.swift")
 			at_products_steps_push(answers:, edit requests:, edit payload:, edit q:, path: b"apple/tool/tests/accessibility/Tree.swift")
-	if simulator and images and accessibility and not canvas: at_products_steps_push(answers:, edit requests:, edit payload:, edit q:, path: b"apple/tool/tests/images/MixedChecks.swift")
+	let mixed=simulator and images and accessibility and not canvas
+	if mixed: at_products_steps_push(answers:, edit requests:, edit payload:, edit q:, path: b"apple/tool/tests/images/MixedChecks.swift")
 	var bridges: FixedArray[u8,5]=fixed_new()
 	if gestures: bridges[0]=1
 	if layout_pan: bridges[1]=1
@@ -430,7 +431,7 @@ pub fn at_products_assembly(context, more: u32, flags: u64, hosts: u32, app: Sli
 	let auth=(at_products_steps_try(answers:, edit requests:, edit payload:, edit q:, id: 108, args: 0)&1)!=0
 	if test_identifiers: at_products_steps_swift(answers:, edit requests:, edit payload:, edit q:, name: b"TestIdentifiers")
 	if q.need!=0: return 0-as_i64(q.need)
-	var result: FixedArray[u8,22]=fixed_new()
+	var result: FixedArray[u8,23]=fixed_new()
 	if navigation: result[0]=1
 	if multiple_scenes: result[1]=1
 	if appearance: result[2]=1
@@ -453,6 +454,7 @@ pub fn at_products_assembly(context, more: u32, flags: u64, hosts: u32, app: Sli
 	if delivery: result[19]=1
 	if auth: result[20]=1
 	if plan_paints: result[21]=1
+	if mixed: result[22]=1
 	var word=as_u64(at_products_steps_word(result.as_slice()))
 	if selected: word=word|(as_u64(1)<<32)
 	if selected_clock: word=word|(as_u64(1)<<33)

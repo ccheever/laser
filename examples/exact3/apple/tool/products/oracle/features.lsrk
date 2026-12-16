@@ -38,6 +38,27 @@ fn at_products_lattice_prefix(context: u32, app: Slice[u8], answers, want: Slice
 	if upto>part.len or upto>want.len: return false
 	return at_products_lattice_same_words(a: part.as_slice().take(upto), b: want.take(upto))
 
+fn at_products_lattice_prefixes(context: u32, app: Slice[u8], answers, want: Slice[u32], n: u32) -> bool:
+	facets no_gc, fuel
+	for k in 0..<n:
+		if not at_products_lattice_prefix(context:, app:, answers: answers.take(k), want:): return false
+	return true
+
+// A window one byte short, and one half as long, both return the required
+// size and publish no flags.
+fn at_products_lattice_windows(context: u32, app: Slice[u8], answers: Slice[u32], need: u32) -> bool:
+	facets no_gc, fuel
+	if need==0 or need>=2048: return true
+	var got: FixedArray[u32,256]=fixed_new()
+	var buf: FixedArray[u8,2048]=fixed_new()
+	var word: FixedArray[u64,1]=fixed_new()
+	word[0]=7
+	let short=at_products_features(context:, app:, answers:, edit requests: got.as_mut_slice(), edit script: buf.as_mut_slice().take_mut(need-1), edit flags: word.as_mut_slice())
+	if short!=0-as_i64(need) or word[0]!=7: return false
+	// Half the window: no store lands past it.
+	let half=at_products_features(context:, app:, answers:, edit requests: got.as_mut_slice(), edit script: buf.as_mut_slice().take_mut(need/2), edit flags: word.as_mut_slice())
+	return half==0-as_i64(need) and word[0]==7
+
 // The complete answers reproduce Rust's requests, sources, status and
 // flags. Every prefix asks for exactly the next request and publishes no
 // flags. A window one byte short returns the required size.
@@ -58,13 +79,8 @@ fn at_products_features_case(context: u32, app, answers, requests, script: Slice
 	if not at_products_lattice_same_bytes(a: buf.as_slice().take(script.len), b: script): return false
 	if m>got.len or not at_products_lattice_same_words(a: got.as_slice().take(m), b: want.as_slice().take(m)): return false
 	if word[0]!=flags: return false
-	for k in 0..<n:
-		if not at_products_lattice_prefix(context:, app:, answers: a.as_slice().take(k), want: want.as_slice()): return false
-	if script.len>0:
-		word[0]=7
-		let short=at_products_features(context:, app:, answers: a.as_slice().take(n), edit requests: got.as_mut_slice(), edit script: buf.as_mut_slice().take_mut(script.len-1), edit flags: word.as_mut_slice())
-		if short!=0-as_i64(script.len) or word[0]!=7: return false
-	return true
+	if not at_products_lattice_prefixes(context:, app:, answers: a.as_slice(), want: want.as_slice(), n:): return false
+	return at_products_lattice_windows(context:, app:, answers: a.as_slice().take(n), need: as_u32(script.len))
 
 pub fn test_at_products_features_invalid_app() -> bool:
 	facets no_gc, fuel
@@ -86,3 +102,15 @@ pub fn test_at_products_lattice_marker() -> bool:
 	at_products_lattice_marker(edit script: script.as_mut_slice(), edit q:, kind: 113, value: 99)
 	at_products_lattice_marker(edit script: script.as_mut_slice(), edit q:, kind: 113, value: 100)
 	return q.used==14 and at_products_lattice_same_bytes(a: script.as_slice().take(14), b: b"@q10\x0a@e9\x0a@q99\x0a")
+
+// A request window of odd length publishes only whole pairs.
+@export_abi
+pub fn test_at_products_lattice_window() -> bool:
+	facets no_gc, fuel
+	var got: FixedArray[u32,3]=fixed_new()
+	var buf: FixedArray[u8,2048]=fixed_new()
+	var word: FixedArray[u64,1]=fixed_new()
+	var zero: FixedArray[u32,3]=fixed_new()
+	got[2]=0xdead
+	let r=at_products_features(context: 0, app: b"apple-list", answers: zero.as_slice(), edit requests: got.as_mut_slice(), edit script: buf.as_mut_slice(), edit flags: word.as_mut_slice())
+	return r>0 and (as_u64(r)>>40)==4 and got[2]==0xdead and got[0]!=0

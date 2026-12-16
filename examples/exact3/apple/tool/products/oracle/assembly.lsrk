@@ -48,6 +48,12 @@ fn at_products_steps_prefix(context, more: u32, flags: u64, hosts: u32, app: Sli
 	let short=at_products_assembly(context:, more:, flags:, hosts:, app:, answers:, edit requests: part.as_mut_slice(), edit payload: buf.as_mut_slice().take_mut(size-1), edit outcome: word.as_mut_slice())
 	return short==0-as_i64(size) and word[0]==7
 
+fn at_products_steps_prefixes(context, more: u32, flags: u64, hosts: u32, app: Slice[u8], answers, want: Slice[u32], payloads: Slice[u8], n: u32) -> bool:
+	facets no_gc, fuel
+	for k in 0..<n:
+		if not at_products_steps_prefix(context:, more:, flags:, hosts:, app:, answers: answers.take(k), want:, payloads:): return false
+	return true
+
 fn at_products_assembly_case(context, more: u32, flags: u64, hosts: u32, app, answers, requests, payloads: Slice[u8], status: u32, word: u64) -> bool:
 	facets no_gc, fuel
 	var a: FixedArray[u32,256]=fixed_new()
@@ -68,8 +74,7 @@ fn at_products_assembly_case(context, more: u32, flags: u64, hosts: u32, app, an
 		if (u&0xffffffff)!=as_u64(message.len) or not at_products_lattice_same_bytes(a: buf.as_slice().take(message.len), b: message): return false
 	else:
 		if (u&0xffffffff)!=0: return false
-	for k in 0..<n:
-		if not at_products_steps_prefix(context:, more:, flags:, hosts:, app:, answers: a.as_slice().take(k), want: want.as_slice().take(m), payloads:): return false
+	if not at_products_steps_prefixes(context:, more:, flags:, hosts:, app:, answers: a.as_slice(), want: want.as_slice().take(m), payloads:, n:): return false
 	return at_products_steps_frame(payloads:, k: n)==0xffffffff
 
 pub fn test_at_products_assembly_invalid_app() -> bool:
@@ -81,3 +86,15 @@ pub fn test_at_products_assembly_invalid_app() -> bool:
 	res[0]=7
 	let r=at_products_assembly(context: 0, more: 0, flags: 0, hosts: 0, app: b"\xc0", answers: none.as_slice().take(0), edit requests: got.as_mut_slice(), edit payload: buf.as_mut_slice(), edit outcome: res.as_mut_slice())
 	return r== -9223372036854775807 and res[0]==7 and got[0]==0
+
+// A request window of odd length publishes only whole pairs.
+pub fn test_at_products_steps_window() -> bool:
+	facets no_gc, fuel
+	var q=AtProductsSteps(pos: 0, status: 0, len: 0, need: 0)
+	var got: FixedArray[u32,3]=fixed_new()
+	var buf: FixedArray[u8,8]=fixed_new()
+	var zero: FixedArray[u32,3]=fixed_new()
+	got[2]=0xdead
+	let _=at_products_steps_ask(answers: zero.as_slice(), edit requests: got.as_mut_slice(), edit payload: buf.as_mut_slice(), edit q:, id: 61, args: 5)
+	let _=at_products_steps_ask(answers: zero.as_slice(), edit requests: got.as_mut_slice(), edit payload: buf.as_mut_slice(), edit q:, id: 62, args: 6)
+	return q.pos==2 and q.status==0 and got[0]==61 and got[1]==5 and got[2]==0xdead

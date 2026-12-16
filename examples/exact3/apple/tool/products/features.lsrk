@@ -61,9 +61,7 @@ fn at_products_lattice_emit(edit script: Slice[u8], edit q: AtProductsLattice, l
 fn at_products_lattice_source(edit script: Slice[u8], edit q: AtProductsLattice, name: Slice[u8]) -> unit:
 	facets no_gc, fuel
 	var line: FixedArray[u8,64]=fixed_new()
-	let prefix=b"apple/swift/"
-	if prefix.len+name.len+6>line.len: return
-	var n=at_products_append(edit dst: line.as_mut_slice(), cursor: 0, bytes: prefix)
+	var n=at_products_append(edit dst: line.as_mut_slice(), cursor: 0, bytes: b"apple/swift/")
 	n=at_products_append(edit dst: line.as_mut_slice(), cursor: n, bytes: name)
 	n=at_products_append(edit dst: line.as_mut_slice(), cursor: n, bytes: b".swift")
 	at_products_lattice_emit(edit script:, edit q:, line: line.as_slice().take(n))
@@ -119,7 +117,7 @@ pub fn at_products_features(context: u32, app: Slice[u8], answers: Slice[u32], e
 		images=resident or at_products_lattice_ask(answers:, edit requests:, edit q:, id: 3)
 	let at_hosts=q.pos
 	let hosts=at_products_lattice_try(answers:, edit requests:, edit q:, id: 4, args: at_products_lattice_three(a: canvas, b: resident, c: dynamic_core))
-	if q.status==0: at_products_lattice_marker(edit script:, edit q:, kind: 113, value: at_hosts)
+	at_products_lattice_marker(edit script:, edit q:, kind: 113, value: at_hosts)
 	let video=at_products_lattice_bit(word: hosts, i: 0)
 	let native_views=at_products_lattice_bit(word: hosts, i: 1)
 	let select_control=at_products_lattice_bit(word: hosts, i: 2)
@@ -169,7 +167,7 @@ pub fn at_products_features(context: u32, app: Slice[u8], answers: Slice[u32], e
 		if at_products_lattice_ask(answers:, edit requests:, edit q:, id: 22): at_products_lattice_source(edit script:, edit q:, name: b"ViewportPreferences")
 		let at_fold=q.pos
 		let _=at_products_lattice_try(answers:, edit requests:, edit q:, id: 23, args: 0)
-		if q.status==0: at_products_lattice_marker(edit script:, edit q:, kind: 113, value: at_fold)
+		at_products_lattice_marker(edit script:, edit q:, kind: 113, value: at_fold)
 	if nav_chrome: at_products_lattice_source(edit script:, edit q:, name: b"Chrome")
 	if (fixtures&2048)!=0: at_products_lattice_emit(edit script:, edit q:, line: b"apple/tool/tests/navigation/Tabs.swift")
 	if (fixtures&32)!=0:
