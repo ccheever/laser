@@ -104,6 +104,28 @@ fn main() {
         original::StoreKind::Sqlite.to_string(),
         candidate::StoreKind::Sqlite.to_string()
     );
+
+    let large = "x".repeat(65535) + "界" + &"a".repeat(65536);
+
+    let mut keys = vec![b"key".as_slice(); 513];
+    keys[256] = &[0];
+    for (index, key) in [
+        (512, b"z".as_slice()),
+        (256, large.as_bytes()),
+        (255, b"\0exact-store\0"),
+        (1, b""),
+    ] {
+        keys[index] = key;
+
+        assert_eq!(
+            format!("{:?}", original::EmptyStore.read_many(&keys)),
+            format!("{:?}", candidate::EmptyStore.read_many(&keys))
+        );
+    }
+    assert_eq!(
+        original::Refusal::HostFailure(large.clone()).to_string(),
+        candidate::Refusal::HostFailure(large).to_string()
+    );
     let mut rng = Generator(0x4267);
     let mut count = 0;
     for i in 0..1_000_000 {

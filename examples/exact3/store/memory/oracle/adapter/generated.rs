@@ -36,6 +36,22 @@ fn main() {
     );
     probe!(laser_sm_call, x.get(&[0]), y.get(&[0]));
     probe!(laser_sm_call, x.get_many(&[&[0]]), y.get_many(&[&[0]]));
+
+    let large = "x".repeat(65535) + "界" + &"a".repeat(65536);
+
+    let mut keys = vec![b"key".as_slice(); 513];
+    keys[256] = &[0];
+    for (index, key) in [
+        (512, b"z".as_slice()),
+        (256, large.as_bytes()),
+        (255, b"\0exact-store\0"),
+        (1, b""),
+    ] {
+        keys[index] = key;
+
+        assert_eq!(x.get_many(&keys), y.get_many(&keys));
+    }
+    assert_eq!(x.get(large.as_bytes()), y.get(large.as_bytes()));
     let range = Range {
         lo: Bound::Unbounded,
         hi: Bound::Unbounded,

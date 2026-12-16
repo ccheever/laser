@@ -69,6 +69,19 @@ fn main() {
             }
         }};
     }
+
+    let large = "x".repeat(65535) + "界" + &"a".repeat(65536);
+
+    for other in [
+        large.clone(),
+        large[..65535].to_owned(),
+        large.clone() + "b",
+    ] {
+        assert_eq!(
+            original::Refusal::Host(large.clone()) == original::Refusal::Host(other.clone()),
+            candidate::Refusal::Host(large.clone()) == candidate::Refusal::Host(other)
+        );
+    }
     let mut rng = Generator(0x73a1);
     let mut count = 0;
     for i in 0..1_000_000 {
