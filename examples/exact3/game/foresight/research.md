@@ -27,7 +27,7 @@ alongside the checkpoint handles. K's raw byte operations replace Rust's
 chunk assembly, endian read/write, CRC, Adler and stored-deflate helpers.
 
 The provider refresh replaces the initial offset insertion sort with
-base snapshot 006 base_sort32. It sorts the indices with original-position
+base snapshot 007 base_sort32. It sorts the indices with original-position
 tie breaking. The entity/tick result table still uses insertion.
 
 

@@ -40,7 +40,7 @@ Both opt-in school measurements pass. The original native example printed
 
 The refreshed overlay removes the unused Rust motion algorithms. The
 debug scan seed asks K for wide distances. The normal path selects and
-orders through st_selection and the unchanged snapshot 006 base_sort64.
+orders through st_selection and the unchanged snapshot 007 base_sort64.
 Keys, positions and selected rows use three additional warmed host vectors.
 An extra private three-arm test checks stale generations, capping before
 ordering and the index-order seed. The standalone Wasm runner executes the differential vectors. The separate opt-in measurements also pass with this scratch layout.

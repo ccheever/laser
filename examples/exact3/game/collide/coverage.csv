@@ -1,6 +1,6 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
 game/collide/src/contact.rs,150,src,partial,3,contact.lsrk vendor/game/data/codec.lsrk,"K owns canonical row encoding, stable heap ordering and validation. Rust Data still supplies schema migration, typed iteration and the saved field contract."
-game/collide/src/lib.rs,652,src,partial,3,lib.lsrk vendor/base/006/order.lsrk,"K plans full and incremental columns, deduplicates entity indices, handles seeds, selects writes and updates all six work counters. Rust retains World registration, marks, typed work cells and engine keys."
+game/collide/src/lib.rs,652,src,partial,3,lib.lsrk vendor/base/007/order.lsrk,"K plans full and incremental columns, deduplicates entity indices, handles seeds, selects writes and updates all six work counters. Rust retains World registration, marks, typed work cells and engine keys."
 game/collide/src/near.rs,517,src,complete,3,near.lsrk pair.lsrk placed.lsrk types.lsrk,"K owns tagged core geometry, triangle dispatch, marker equality and debug bytes. The Rust adapter retains the constructor used by the unit test."
 game/collide/src/pair.rs,290,src,complete,3,pair.lsrk refusal.lsrk wide.lsrk,"K owns seed union, sweep, overlap, casts, bounds, validation and touch state. Rust maps the tagged result. Exact separating ties and output length refusals are replayed."
 game/collide/src/placed.rs,332,src,partial,3,placed.lsrk types.lsrk,"K owns placement, extent, bounds and all four display templates. Rust retains derived Shape metadata and Debug tokens."
