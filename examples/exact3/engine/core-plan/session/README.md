@@ -1955,3 +1955,11 @@ package names. It uses the admission helpers for book and root-font
 selection. The failure reader bit is specific to FailureResource.
 Op 242 compares exact names, prefixes, missing and zero counts and
 local packages, including non-ASCII names.
+
+## Order source, host and carry callbacks in K
+
+cp_session_seed_step runs inside a private mount candidate. It
+rejects missing links before lowering, chooses the initial clock
+context and kept image, then requests host facts, carry, terminal
+surface and accounts. Op 243 compares these decisions with the
+original state initializer and setup blocks.

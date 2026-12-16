@@ -61,6 +61,7 @@ CASES = {
     240: ("bootfinish_step", ("bootfinish_step_invalid",)),
     241: ("router_step", ("router_step_invalid",)),
     242: ("sourcegate_step", ("sourcegate_step_invalid",)),
+    243: ("seed_step", ("seed_step_invalid",)),
 }
 
 

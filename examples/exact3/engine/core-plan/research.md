@@ -2786,3 +2786,11 @@ require data even when the displayed widget declares no resource.
 The probe extracts the original needs_data and uses_data functions
 and links the public root-font predicate. The K reader and clock
 checks compare the full name, including its byte width.
+
+### Candidate initialization order
+
+A kept image can be present without an active work book. A clock
+can use host facts even on a product without data. The provider
+for account enablement can return an error that the original caller
+discards. The harness combines all three cases with initial lowering
+failure and records callback order and the private candidate fields.

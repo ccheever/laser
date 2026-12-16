@@ -440,6 +440,10 @@ impl Session {
     admission_pin=(Path(os.environ["RUST_TREE"])/"engine/core-plan/src/admission_support.rs").read_text()
     first=admission_pin.index("pub fn needs_data(")
     (work/"original_sourcegate.rs").write_text(admission_pin[first:admission_pin.index("\n}",admission_pin.index("pub fn uses_data("))+2])
+    first=mount_pin.index("        data: if !DATA || !crate::uses_data(p, used) {")
+    code=mount_pin[first:mount_pin.index("    let changes = BTreeMap::new();",first)]
+    (work/"original_seed_step.rs").write_text("{let mut state=State{"+code.replace("crate::","")+"Ok(state)}")
+    shutil.copy(Path(__file__).with_name("seed_step.rs"),work)
     shutil.copy(Path(__file__).with_name("sourcegate_step.rs"),work)
     shutil.copy(Path(__file__).with_name("router_step.rs"),work)
     shutil.copy(Path(__file__).with_name("bootfinish_step.rs"),work)

@@ -136,3 +136,16 @@ QUEUE_EDITS.update({
     "sourcegate_step_root": ("(selection&CP_LINKS_ROOT_FONT)!=0 and cp_sets_root_font", "(selection&CP_LINKS_ROOT_FONT)==0 and cp_sets_root_font"),
     "sourcegate_step_local": ("else if data and cp_uses_data(resources: 0, fetches: 0, key:", "else if not data and cp_uses_data(resources: 0, fetches: 0, key:"),
 })
+
+QUEUE_EDITS.update({
+    "seed_step_book": ("let book=data and (flags&1)!=0", "let book=(flags&1)!=0"),
+    "seed_step_lower": ("if not linked: return 10\n\t\treturn 1", "if linked: return 10\n\t\treturn 1"),
+    "seed_step_fault": ("if phase!=1: return 9\n\t\treturn 11", "if phase!=1: return 9\n\t\treturn 10"),
+    "seed_step_live": ("if phase<2 and (flags&4)!=0:", "if phase<2 and (flags&4)==0:"),
+    "seed_step_clock": ("if facts: return 3\n\t\treturn 2", "if facts: return 2\n\t\treturn 3"),
+    "seed_step_kept": ("if phase<4 and data and entries!=0:", "if phase<4 and entries!=0:"),
+    "seed_step_facts": ("if phase<5 and book and facts:", "if phase<5 and book:"),
+    "seed_step_modals": ("if carry and seeded:\n\t\tif phase<6", "if carry:\n\t\tif phase<6"),
+    "seed_step_surface": ("if phase<7 and book: return 7", "if phase<7 and data: return 7"),
+    "seed_step_accounts": ("if phase<8 and book and accounts:", "if phase<8 and book:"),
+})

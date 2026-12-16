@@ -437,6 +437,8 @@ impl Session {
             "        live_times: (source_flags&4!=0).then(|| {")
     replace(mount, "    let command = SELECT & crate::ROOT_FONT != 0 && crate::sets_root_font(used);",
             "\n", "    let command = source_flags&8!=0;")
+    replace(mount, "        data: if source_flags&1==0 {", "    let changes = BTreeMap::new();",
+            Path(__file__).with_name("seed_bridge.rs").read_text())
     replace(mount, "            let Some(field) = crate::rule_of(&b,", "        }\n        fields.push(bindings);",
             Path(__file__).with_name("fieldboot_bridge.rs").read_text())
     from .pane_overlay import install_panes
