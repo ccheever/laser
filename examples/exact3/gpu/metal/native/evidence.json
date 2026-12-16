@@ -352,6 +352,30 @@
       "exit": 101
     },
     {
+      "command": "rustc --edition=2024 -Awarnings $GM_NATIVE/pipeline_probe.rs -L $GM_NATIVE -lstatic=ordinary -o $GM_NATIVE/pipeline_probe",
+      "exit": 0
+    },
+    {
+      "command": "$GM_NATIVE/pipeline_probe",
+      "exit": 0
+    },
+    {
+      "command": "rustc --edition=2024 -Awarnings $GM_NATIVE/pipeline_probe.rs -L $GM_NATIVE -lstatic=alternate -o $GM_NATIVE/pipeline_probe",
+      "exit": 0
+    },
+    {
+      "command": "$GM_NATIVE/pipeline_probe",
+      "exit": 0
+    },
+    {
+      "command": "rustc --edition=2024 -Awarnings $GM_NATIVE/pipeline_probe.rs -L $GM_NATIVE -lstatic=alternate -o $GM_NATIVE/pipeline_probe",
+      "exit": 0
+    },
+    {
+      "command": "$GM_NATIVE/pipeline_probe",
+      "exit": 101
+    },
+    {
       "command": "$LASER build $GM_NATIVE/gm_owners.lsrk --release --lean --emit-abi $GM_NATIVE/abi --static-lib $GM_NATIVE/libclaims_ordinary.a",
       "exit": 0
     },
@@ -440,7 +464,7 @@
   },
   "rung2": {
     "added_adapter_controls": {
-      "entries": 21,
+      "entries": 22,
       "refused": [
         "gm_native_sdk",
         "gm_compute_stamp",
@@ -460,6 +484,7 @@
         "on_main",
         "session_state",
         "command_buffer_error",
+        "compile_pipeline",
         "swap_claim",
         "claim_layer",
         "release_layer"

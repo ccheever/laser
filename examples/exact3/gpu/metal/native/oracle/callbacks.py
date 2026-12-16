@@ -31,7 +31,8 @@ def check(work, laser, call):
     sdk += '\nmod gm_present { include!("abi/native_present.rs"); }\n'
     sdk += 'mod gm_callbacks { include!("abi/gm_callbacks.rs"); }\n'
     sdk += "mod reference { use super::*;\n"+probes(reference,names)+"\n}\n"
-    delivery = actual[actual.index("struct Delivery"):actual.index("pub(crate) fn srgb_space")]
+    ffi = (work/"effects/metal/src/ffi.rs").read_text()
+    delivery = ffi[ffi.index("struct Delivery"):ffi.index("use std::sync::mpsc;")]
     sdk += "mod adapter { use super::*;\n"+delivery+probes(actual,names)+"\n}\n"
     for kind, module in [("stock","reference"), ("candidate","adapter")]:
         sdk += "mod "+kind+" { use super::*; use super::"+module+" as ffi;\n"+checks+"\n}\n"
@@ -45,6 +46,7 @@ def check(work, laser, call):
     for old, new in [
         ("return code==2", "return code!=2"),
         ("signal.tag=tag", "signal.tag=tag\n\tif tag==0: signal.tag=2"),
+        ("if ok: return 6", "if ok: return 0"),
         ("if ok: return 2", "if ok: return 0"),
         ("completed:): return 1", "completed:): return 0"),
         ("completed:): return 4", "completed:): return 5"),
@@ -84,6 +86,7 @@ def check(work, laser, call):
             assert "stock result: "+control in output,output
             refused.append(control)
     refused.append(classifier(work,call))
+    refused.append(pipeline(work,call,ffi,delivery))
     return refused
 
 
@@ -130,3 +133,54 @@ fn main() {
         if control:
             assert "stock result: "+name in out,out
     return name
+
+
+def pipeline(work,call,ffi,delivery):
+    original = Path(os.environ["RUST_TREE"],"gpu/metal/src/ffi.rs").read_text()
+    text = Path("oracle/pipeline_sdk.rs").read_text()
+    text += 'mod gm_callbacks { include!("abi/gm_callbacks.rs"); }\n'
+    checks = Path("oracle/pipeline_checks.rs").read_text()
+    for module,src in [("reference",original),("adapter",ffi)]:
+        start = src.index("use std::sync::mpsc;")
+        end = src.index("#[cfg(all(test,",start)
+        text += "mod "+module+" { use super::*;\n"
+        if module=="adapter":
+            text += delivery
+        text += src[start:end]+checks+"}\n"
+    main = """
+fn main() {
+    for connected in [false, true] {
+        for (events, want) in [
+            (&[0][..], Ok(103)), (&[1][..], Err("failed".into())), (&[2][..], Err("missing".into())),
+        ] {
+            let stock = reference::observe(events, connected);
+            assert_eq!(stock, [(want, connected)]);
+            let actual = adapter::observe(events, connected);
+            REPLACE
+            if ALTERNATE && events == [0] {
+                assert!(actual.is_empty(), "stock result: compile_pipeline");
+            } else {
+                assert_eq!(actual, stock);
+            }
+        }
+        if !ALTERNATE {
+            for events in [&[0,0,1][..], &[1,0,1][..], &[2,1,0][..]] {
+                let first = reference::observe(&events[..1], connected);
+                assert_eq!(adapter::observe(events, connected), first);
+            }
+        }
+    }
+}
+"""
+    path = work/"pipeline_probe.rs"
+    for key,control in [("ordinary",False),("alternate",False),("alternate",True)]:
+        body = main.replace("ALTERNATE",str(key=="alternate").lower())
+        body = body.replace("REPLACE","let actual = reference::observe(events, connected);" if control else "")
+        path.write_text(text+body)
+        label = "control" if control else key
+        call(["rustc","--edition=2024","-Awarnings",path,"-L",work,"-lstatic="+key,
+              "-o",work/"pipeline_probe"],"compile-pipeline-"+label+".log")
+        out = call([work/"pipeline_probe"],"pipeline-"+label+".log",fail=control)
+        if control:
+            assert "stock result: compile_pipeline" in out,out
+    return "compile_pipeline"

@@ -55,7 +55,7 @@ def overlay(tree):
     replace(ffi, "        if self.hosted\n", "        if gm_owners::gm_layer_drop(&mut self.layer_state).unwrap() == 2\n")
     present = src/"ffi/present.rs"
     body(present, "pub(crate) fn on_main(", "/// Takes a window's layer", "main.rs")
-    replace(present, "use super::*;", "use super::*;\n"+(fragments/"signals.rs").read_text())
+
     for anchor,tag in [
         ("    let block = block2::RcBlock::new(move |_: NonNull",0),
         ("    block2::RcBlock::new(move |shown:",1),
@@ -99,6 +99,8 @@ def overlay(tree):
     body(ffi,"/// Darwin/POSIX `ENOENT`","/// An error with `code`", "errors.rs")
     body(ffi, "pub(super) fn native<", "mod compute;", "message.rs")
     body(ffi, "    if status != 0 {", "use std::sync::mpsc;", "host.rs")
+    replace(ffi, "use std::sync::mpsc;", (fragments/"signals.rs").read_text()+"\nuse std::sync::mpsc;")
+    body(ffi, "    let complete = block2::RcBlock::new(", "    // SAFETY: D2 staging", "pipeline.rs")
     body(ffi, "        if objc2::ffi::objc_getAssociatedObject(object, key)",
          "pub(super) fn claim_layer(", "claims.rs")
     replace(ffi,'|| "Metal returned neither a result nor an error description".into(),\n        |d| d.to_string(),',
@@ -193,6 +195,17 @@ def bypass(tree,cargo,run):
                 "        return;\n        match delivery.finish(shown.is_ok(), 0) {")
         out=run(cargo(tree,"--lib",name),name+"-bypass.log",expected_failure=True)
         assert name+" ... FAILED" in out and "left: 0" in out and "right: 1" in out, out[-1500:]
+        names.append(name)
+    finally:
+        path.write_text(original)
+    path=src/"../ffi.rs"
+    original=path.read_text()
+    name="pipeline_callback_releases_unclaimed_result"
+    try:
+        anchor="            match delivery.finish(result.is_ok(), 0) {"
+        replace(path,anchor,'            return deliver(Err("skipped pipeline".into()));\n'+anchor)
+        out=run(cargo(tree,"--lib",name),name+"-bypass.log",expected_failure=True)
+        assert name+" ... FAILED" in out and "left: (false, false)" in out and "right: (true, false)" in out, out[-1500:]
         names.append(name)
     finally:
         path.write_text(original)

@@ -11,6 +11,7 @@ interfaces. Consult [coverage.csv](coverage.csv) before using an operation.
 | Layer, Claim, swap_claim | gm_layer_open, gm_layer_raw, gm_layer_drop, gm_layer_claim, gm_native_claim | Host enters the layer monitor and reads association identity. K authorizes replacement. The host releases on the designated thread. |
 | texture, write, read, draw, sizes, pass_color, pipeline_color | gm_native_texture, gm_native_span, gm_native_rows, gm_native_draw, gm_native_inline, gm_native_color | K selects shape, usage, count, offset and valid buffer ranges. Host binds descriptors, lends bytes and issues encoder calls. |
 | read_bytes, private_buffer, load_clamp_pipeline, compute_sizes, compute_set_bytes | gm_native_span, gm_native_scratch, gm_native_clamp, gm_native_inline | K checks bounds and decides allocation and pipeline order. SDK owns the library, buffer, function and actual dispatch. |
+| compile_pipeline | gm_signal_open, gm_signal_finish | K consumes the pipeline ticket and routes a state or error once. The SDK retains the block and lends the state. The host channel releases a rejected send. |
 | on_presented, record_presented, presenting_completion, on_completed, on_main, session_state | gm_native_handler, gm_signal_open, gm_signal_finish, gm_native_presented, gm_on_main, gm_native_session | K selects a handler, consumes its ticket, classifies buffer status, routes main-thread work and classifies session observations. Host registers and retains blocks and owns the atomic flag. |
 | build.rs | gm_native_sdk | K chooses the Apple SDK, deployment flags and shader language standard. Cargo runs the host compilers. |
 | attach_compute_timestamps | gm_compute_stamp | K orders the five SDK messages and supplies the slot, buffer token and two checked sample indices. |
@@ -78,6 +79,14 @@ each have a separate stock-result control. The snapshot-only completion
 registration runs on the recording SDK. The default Cargo configuration
 does not exercise that feature.
 
+The pipeline recorder compares the production block with the pinned
+Rust for successful compilation, a reported failure and absent state
+and error, each with both live and dropped receivers. It tracks the
+retain count and tests duplicate callbacks separately. A changed K
+reply must suppress success. Restoring the stock callback on a fresh
+device must fail that assertion. The joined bypass forces failure in
+place of a successful compilation with an already dropped receiver.
+
 ## Layer association
 
 The native monitor and the SDK association are shared across devices.
@@ -93,4 +102,4 @@ nil against the pinned swap. It checks the final identity, read and
 write counts and monitor exit. The swap, claim and release entries
 have independent stock-result controls.
 
-Scaffolding totals 1684 Rust oracle lines, 576 Rust adapter lines, 928 Python lines, 157 K replay lines, 18 shell lines and 34 Node lines.
+Scaffolding totals 1808 Rust oracle lines, 591 Rust adapter lines, 995 Python lines, 157 K replay lines, 18 shell lines and 34 Node lines.

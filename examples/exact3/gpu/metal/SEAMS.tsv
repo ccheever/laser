@@ -64,7 +64,7 @@ resources::ComputeState	payload	gpu/metal/src/resources.rs,gpu/metal/src/validat
 transfer::Bucket	storage	gpu/metal/src/transfer.rs,gpu/metal/src/memory.rs	1219	published
 transfer::Chunk	payload	gpu/metal/src/transfer.rs,gpu/metal/src/memory.rs	1219	published
 frame_executor::MetalFrameExecutor	object	gpu/metal/src/frame_executor.rs	1213	published
-ffi::PipelineResult delivery	callback	gpu/metal/src/ffi.rs,gpu/metal/src/resources.rs	1193	published
+ffi::PipelineResult delivery	callback	gpu/metal/src/ffi.rs,gpu/metal/src/resources.rs	1193	adopted
 resources::PipelineBatch	storage	gpu/metal/src/resources.rs,gpu/metal/src/ffi.rs	1193	published
 transfer::TextureWrites	map	gpu/metal/src/transfer.rs	1148	published
 archive::PipelineKey	payload	gpu/metal/src/archive.rs,gpu/metal/src/resources.rs	1127	published

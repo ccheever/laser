@@ -123,7 +123,7 @@ native tuple. The shared GmSample storage interface remains published.
 | resources.rs | Libraries | gm_order.lsrk | gm_order_find and gm_order_edit replace the ordered map. Use gm_library_key in gm_keys.lsrk to concatenate all 64 bytes. |
 | resources.rs | validate::BindingSizes | gm_order.lsrk | gm_order_find and gm_order_edit replace the ordered map. Use gm_order_pair on group and binding and store the entire size. |
 | resources.rs | archive::Collection | gm_order.lsrk | gm_order_find and gm_order_edit replace the ordered map. Build the full seal and descriptor span with gm_collection_key in gm_keys.lsrk. |
-| resources.rs | ffi::PipelineResult delivery | gm_callbacks.lsrk | Use gm_signal_open with tag 4. gm_signal_finish sends the state, delivers the error or returns the unclaimed retain for release. |
+| resources.rs | ffi::PipelineResult delivery | gm_callbacks.lsrk | Native uses gm_signal_open with tag 4. gm_signal_finish hands off the state or error once. Keep the receiver in the resource batch. |
 
 In resources.rs import gm_object_resolve from gm_objects.lsrk to replace
 staged.get().unwrap_or_else(live). Use gm_object_write and
@@ -362,7 +362,7 @@ loan. Window size, display ownership and drawable lifetimes remain.
 | ffi/present.rs | ffi::PresentedHandler | gm_callbacks.lsrk | gm_signal_open and gm_signal_finish route first-picture and recorded presentation tickets through tags 0 and 1. |
 | ffi/present.rs | ffi::CompletedHandler | gm_callbacks.lsrk | gm_signal_open and gm_signal_finish handle first-picture completion or report delivery with tags 2 and 3. |
 | ffi/present.rs | ffi::on_main | gm_callbacks.lsrk | gm_on_main selects immediate execution or posting an owned operation on the main queue. |
-| ffi.rs | ffi::PipelineResult delivery | gm_callbacks.lsrk | Use gm_signal_open with tag 4. gm_signal_finish sends the state, delivers the error or returns the unclaimed retain for release. |
+| ffi.rs | ffi::PipelineResult delivery | gm_callbacks.lsrk | Native uses gm_signal_open with tag 4. gm_signal_finish hands off the state or error once. Keep the receiver in the resource batch. |
 
 Claim and release now go through gm_layer_claim in gm_owners. Read
 the live SDK association under the layer monitor every time. A clone
@@ -377,7 +377,9 @@ classification. Keep signal storage local to its registered block.
 Release its guard before delivering to pacing, surfaces or transfers.
 The classifier requests a code read only after a Metal domain match.
 Window owners supply the real main-thread marker and execute the
-selected queue operation. The pipeline sender remains a separate owner.
+selected queue operation. The pipeline block now consumes its own
+tag 4 ticket. The channel send releases an undeliverable retain. The
+resource batch still drains the receivers and picks the first refusal.
 
 Ffi/encode.rs indirect draw lookup already reaches gm_directory_find
 in gm_directory.lsrk through Resources::buffer. The SDK receives the

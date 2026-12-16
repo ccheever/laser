@@ -242,3 +242,49 @@ both paths. Neither allocates during the loop. The K path lends a
 stack row to the checked ABI on each transition and crosses it twice
 on replacement. All pairs favored Rust. The timings do not isolate
 the ABIs from the different transition logic.
+
+## Pipeline callback delivery
+
+### Measurement rule
+
+Compare the original and overlaid start_pipeline on the recording SDK.
+Exercise a live channel with one completion, alternating a retained
+success and an error. Check the token identity or error string, the
+disconnection after the single result and the final retain count.
+Include registration, channel creation, dispatch, receive and release.
+Exclude 10,000 warmups and process startup. Use 250,000 registrations
+per run and nine pairs, alternating order. Repeat Rust after each pair.
+Report median elapsed time, paired differences and range, median absolute
+repeat change and median process peak RSS with `/usr/bin/time -l`.
+The synchronous double excludes GPU compilation and real SDK scheduling.
+
+Use pipeline_probe.rs from the native check through the line before
+`fn main() {`. Append [the timer](oracle/bench_pipeline.rs) and compile
+with `rustc --edition=2024 -Awarnings -O -L . -lstatic=ordinary`. Pass
+rust or k to that executable from the same group scratch directory.
+[The nine pairs](oracle/pipeline-baseline.csv) gave medians of 31.826 ms
+for Rust and 40.381 ms with K. K took 5.004 to 18.963 ms longer with a
+paired median of 9.897 ms. Rust repeat times changed by 2.377 ms in the
+median. Both paths reached 2,146,304 bytes median peak RSS. Every pair
+favored stock Rust. The overlay adds an uncontended lock and two checked
+ABI calls to a workload with a real channel and a simulated SDK.
+
+### One completion per registration
+
+The production block captures a GmSignal opened with tag 4. The ticket
+is consumed before entering the delivery closure. K selects success,
+error or discard. The receiver can disappear at any time. A channel
+send observes that atomically and its failure releases the returned
+value. Testing whether the receiver was live before the send would race
+its drop. The registered closure itself is always live, so this adapter
+does not use action 7 for a missing destination. That alternative stays
+covered by shared/callback_tests.lsrk.
+
+The native check extracted the original and overlaid pipeline bodies.
+Both agreed for a state, an error and two nil pointers, each with the
+receiver connected and disconnected. The K version additionally
+consumed just the first of three deliveries in each of six duplicate
+sequences. All observations returned the token to its original retain
+count. A changed K success action suppressed delivery. Restoring the
+stock operation on a fresh recorder then failed the compile_pipeline
+assertion. The native group now refuses 22 stock-result controls.
