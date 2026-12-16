@@ -1,0 +1,23 @@
+// The native caller lends a valid str. Shape tests the enclosing
+// context before slicing and permits context endpoints within a scalar.
+@export_abi
+pub fn la_text_context(start, end, lo, hi, length: u64) -> bool:
+	return lo<=start and end<=hi and hi<=length
+
+// Only the two endpoint bytes are needed to slice a valid str.
+// A missing byte at the end of the string is supplied as zero.
+@export_abi
+pub fn la_text_slice(start, end, length: u64, first, last: u32) -> bool:
+	if start>end or end>length: return false
+	return (first&192)!=128 and (last&192)!=128
+
+// Deterministic fallback uses the entire UTF-8 byte extent, relative
+// to the requested window. The style's size is copied as raw bits.
+@export_abi
+pub fn la_text_fallback(length: u64, face, size: u32, edit dst: Slice[u64]) -> bool:
+	requires dst.len>=3
+	if length==0: return false
+	dst[0]=length
+	dst[1]=as_u64(face)
+	dst[2]=as_u64(size)
+	return true

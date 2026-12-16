@@ -1,0 +1,30 @@
+pub fn test_la_text_context_bounds() -> bool:
+	if not la_text_context(start: 0, end: 3, lo: 0, hi: 3, length: 3): return false
+	if not la_text_context(start: 2, end: 3, lo: 1, hi: 4, length: 5): return false
+	if la_text_context(start: 1, end: 3, lo: 2, hi: 3, length: 3): return false
+	if la_text_context(start: 1, end: 3, lo: 0, hi: 2, length: 3): return false
+	if la_text_context(start: 1, end: 3, lo: 0, hi: 4, length: 3): return false
+	if la_text_context(start: 1, end: 3, lo: 0, hi: 0x100000000, length: 3): return false
+	return la_text_context(start: 0x100000000, end: 0x100000003, lo: 0, hi: 0x100000003, length: 0x100000003)
+
+pub fn test_la_text_slice_bounds() -> bool:
+	if not la_text_slice(start: 0, end: 0, length: 0, first: 0, last: 0): return false
+	if not la_text_slice(start: 1, end: 3, length: 3, first: 195, last: 0): return false
+	if la_text_slice(start: 2, end: 3, length: 3, first: 169, last: 0): return false
+	if la_text_slice(start: 1, end: 2, length: 3, first: 195, last: 169): return false
+	if la_text_slice(start: 3, end: 2, length: 3, first: 0, last: 0): return false
+	if la_text_slice(start: 0, end: 4, length: 3, first: 0, last: 0): return false
+	if not la_text_slice(start: 0x100000000, end: 0x100000002, length: 0x100000003, first: 194, last: 240): return false
+	for i in 0..<256:
+		let want=i<128 or i>=192
+		if la_text_slice(start: 0, end: 1, length: 2, first: i, last: 97)!=want: return false
+		if la_text_slice(start: 0, end: 1, length: 2, first: 97, last: i)!=want: return false
+	return true
+
+pub fn test_la_text_fallback_extent() -> bool:
+	var dst: FixedArray[u64, 3]=fixed_new()
+	if la_text_fallback(length: 0, face: 1, size: 2, edit dst: dst.as_mut_slice()): return false
+	if not la_text_fallback(length: 1, face: 0, size: 3, edit dst: dst.as_mut_slice()): return false
+	if dst[0]!=1 or dst[1]!=0 or dst[2]!=3: return false
+	if not la_text_fallback(length: 0x100000001, face: 0xffffffff, size: 0x7fc12345, edit dst: dst.as_mut_slice()): return false
+	return dst[0]==0x100000001 and dst[1]==0xffffffff and dst[2]==0x7fc12345

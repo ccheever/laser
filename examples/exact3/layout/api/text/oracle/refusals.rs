@@ -203,3 +203,51 @@ fn shared_paragraph_across_storage_loans() {
         assert_eq!(p.as_str(), format!("{s}ß"));
     }
 }
+
+fn message(f: impl FnOnce()) -> String {
+    let payload = catch_unwind(AssertUnwindSafe(f)).expect_err("expected a refusal");
+    if let Some(text) = payload.downcast_ref::<&str>() {
+        return text.to_string();
+    }
+    *payload.downcast::<String>().unwrap()
+}
+
+#[test]
+fn shape_diagnostics() {
+    let mut s = DeterministicShaper::default();
+    for (target, context) in [
+        (2..3, 0..3),
+        (0..2, 0..3),
+        (3..1, 0..3),
+        (1..3, 0..4),
+        (2..3, 0..4),
+        (1..3, 2..3),
+        (1..3, 0..usize::MAX),
+    ] {
+        let req = ShapeRequest {
+            paragraph: "aé",
+            shared: None,
+            target,
+            context,
+            font: FontId(0),
+            level: BidiLevel(0),
+            features: FeatureSetId(0),
+            script: Script(0),
+            lang: Lang(0),
+        };
+        let expected = message(|| {
+            assert!(
+                req.context.start <= req.target.start
+                    && req.target.end <= req.context.end
+                    && req.context.end <= req.paragraph.len()
+            );
+            let _ = &req.paragraph[req.target.clone()];
+        });
+        assert_eq!(
+            message(|| {
+                s.shape(&req);
+            }),
+            expected
+        );
+    }
+}

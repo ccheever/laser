@@ -171,6 +171,26 @@ pub fn test_la_text_owned_current() -> bool:
 	let bound=table.bound_arena()
 	if done!=1 or bound!=19: return false
 	let slot=table.records(id: 0)
+	let shared=table.line_op(op: 2, id: 0, edit s: s.as_mut_slice())
 	let changed=table.stale()
 	let invalid=table.records(id: 0)
-	return slot!=0 and changed and invalid==0
+	let stale=table.line_op(op: 2, id: 0, edit s: s.as_mut_slice())
+	return slot!=0 and shared==1 and changed and invalid==0 and stale==0
+
+pub fn test_la_text_owned_missing() -> bool:
+	var a: LaTextStorage=LaTextStorage()
+	var s: FixedArray[u32, 22]=fixed_new()
+	let absent=a.line_op(op: 2, id: 0, edit s: s.as_mut_slice())
+	return absent==0
+
+pub fn test_la_text_owned_resume() -> bool:
+	var a: LaTextStorage=LaTextStorage()
+	var b: LaTextStorage=LaTextStorage()
+	let n=a.load(text: b"abc", limit: 3)
+	let h=a.hash()
+	let ok=b.resume(previous: h)
+	if n!=3 or not ok: return false
+	let m=b.load(text: b"\xc3\xa9", limit: 2)
+	let refused=b.resume(previous: 0)
+	let result=b.hash()
+	return m==2 and not refused and result==la_text_digest(b"abc\xc3\xa9").hash

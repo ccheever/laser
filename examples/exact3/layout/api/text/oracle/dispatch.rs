@@ -118,6 +118,14 @@ fn scenario(i: usize) {
         0,
         ShapeParagraph::from(source.to_owned())
     );
+    let paged = format!("{}{}", "a".repeat(1 << 20), source);
+    probe!(
+        i,
+        "resume",
+        "owned_resume",
+        0,
+        ShapeParagraph::from(paged).hash()
+    );
     let fresh = probe!(
         i,
         "materialize",
@@ -182,6 +190,8 @@ fn scenario(i: usize) {
     probe!(i, "valid", "validate", 5, req.is_valid());
     let mut s = probe!(i, "shaper", "call", 3, DeterministicShaper::default());
     s.em = em;
+    probe!(i, "context", "context", 0, s.shape(&req));
+    probe!(i, "slice", "slice", 0, s.shape(&req));
     let run = probe!(i, "shape", "shape_window", 0, s.shape(&req));
     let mut nonfinite = DeterministicShaper {
         em: [
@@ -210,15 +220,15 @@ fn scenario(i: usize) {
     probe!(
         i,
         "fallback",
-        "call",
-        4,
+        "fallback",
+        0,
         s.fallback(source, &style, Lang(i as _))
     );
     probe!(
         i,
         "window",
-        "call",
-        15,
+        "slice",
+        0,
         s.fallback_window(source, 1..source.len(), &style, Lang(i as _))
     );
     probe!(

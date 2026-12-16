@@ -51,10 +51,8 @@ def install_shape(src):
     patch("poll_text","assert_eq!(text_k::la_text_defaults(3,0,0).unwrap(),0);core::task::Poll::Ready(None)")
     patch("fallback_window_limit","text_k::la_text_defaults(1,0,0).unwrap().try_into().unwrap()")
     patch("fallback_is_edit_local","text_k::la_text_defaults(2,0,0).unwrap()!=0")
-    patch("fallback_window", """let d=call(&[15,index(target.start),index(target.end)],text);
-        assert_eq!(d[0],3,"invalid fallback window");
-        self.fallback(&text[d[1] as usize..d[2] as usize],style,lang)""")
-    patch("hash","text_k::la_text_defaults(14,0,self.0.store.borrow_mut().hash(0).unwrap()).unwrap()")
+    patch("fallback_window", "self.fallback(checked_slice(text,target),style,lang)")
+    patch("hash","text_k::la_text_defaults(14,0,self.0.pages.borrow_mut().last_mut().unwrap().hash(0).unwrap()).unwrap()")
     text=text.replace("h.write_u64(self.0.hash)","h.write_u64(text_k::la_text_defaults(5,self.hash(),0).unwrap())")
     patch("with_capacity","reserve_paragraph(capacity,false)")
     patch("default","reserve_paragraph(0,true)","impl Default for ShapeParagraph")
@@ -79,8 +77,7 @@ def install_shape(src):
         "fallback_is_edit_local":'call(&[3,0,0],"")[10]!=0',
         "shape":"shape_run(self.em,req)",
         "metrics":"metrics_for(self.em)",
-        "fallback":'''let d=call(&[4,style.font.0,style.size.to_bits(),0,index(text.len())],text);
-            if d[0]==0{vec![]}else{vec![(d[1] as usize..d[2] as usize,FontInstance(d[3],d[4]))]}''',
+        "fallback":"fallback_span(text,style)",
         "word_boundaries":'assert_eq!(call(&[3,0,0],"")[11],0);None',
         "capabilities":'''let d=call(&[3,0,0],"");
             ShaperCapabilities{range_in_context:d[7]!=0,unsafe_to_break:d[8]!=0,unsafe_to_concat:d[9]!=0}'''

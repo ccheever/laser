@@ -41,3 +41,9 @@ pub fn test_la_text_contract_validate() -> bool:
 	var v: FixedArray[u32, 14]=fixed_new()
 	var c: FixedArray[u32, 1]=fixed_new()
 	return la_text_validate(op: 5, bounds: b.as_slice(), v: v.as_slice(), text: b"", edit cursor: c.as_mut_slice())
+
+// An empty result never writes a field. Only the contract can reject
+// a two-word output buffer before the empty-text return.
+pub fn test_la_text_contract_fallback() -> bool:
+	var dst: FixedArray[u64, 2]=fixed_new()
+	return not la_text_fallback(length: 0, face: 3, size: 4, edit dst: dst.as_mut_slice())
