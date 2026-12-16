@@ -1,0 +1,22 @@
+// Each record has a command count, the four Rust answers, then tag/value pairs.
+// The corpus has no native window. Every surface bit in this projection is zero.
+fn gv_corpus_replay(data: Slice[u8], edit q: Slice[u64]) -> bool:
+	facets no_gc, fuel
+	var p: u32=0
+	while p<data.len:
+		let n=data.read_u32_le(p)
+		p+=4
+		let expected=p
+		p+=4
+		for i in 0..<4:
+			q[i]=99
+		for i in 0..<n:
+			let at=4+i*3
+			q[at]=as_u64(data[p])
+			q[at+1]=as_u64(data.read_u32_le(p+1))
+			q[at+2]=0
+			p+=5
+		if gv_commands_classify(edit q:q.take_mut(4+3*n))!=0: return false
+		for i in 0..<4:
+			if q[i]!=as_u64(data[expected+i]): return false
+	return p==data.len

@@ -32,11 +32,15 @@ fn generated_work(){
                 input.extend(pack(command));
             }
             let mut out=input.clone();
-            let w=classify(frame.commands.iter(),|_|false);
-            let (kind,tail)=match w{Work::None=>(0,0),Work::Surfaces=>(1,0),Work::NativePresent{tail}=>(2,tail),Work::Commands=>(3,0)};
-            out[..4].copy_from_slice(&[kind,tail as u64,w.records_after_skipped_acquires(&frame) as u64,check_presentation(&frame).is_err() as u64]);
+            out[..4].copy_from_slice(&rust_answer(&frame));
             compare!(gv_commands_classify,input,out,0);
         }
     }
     println!("generated {sequences} {frames} {commands}");
+}
+
+fn rust_answer(frame: &Frame) -> [u64;4] {
+            let w=classify(frame.commands.iter(),|_|false);
+            let (kind,tail)=match w{Work::None=>(0,0),Work::Surfaces=>(1,0),Work::NativePresent{tail}=>(2,tail),Work::Commands=>(3,0)};
+            [kind,tail as u64,w.records_after_skipped_acquires(&frame) as u64,check_presentation(&frame).is_err() as u64]
 }

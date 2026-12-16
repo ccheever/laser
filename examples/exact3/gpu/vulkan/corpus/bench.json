@@ -1,0 +1,118 @@
+{
+  "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "host": "Darwin arm64",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "owner": "commands",
+  "lean": {
+    "approved": 20,
+    "total": 26,
+    "residual": 6,
+    "sha256": "c0d2d622b57dae3144e7475ef28d1e5f3cd2803e6383dae78be0e54cc9c10b0b"
+  },
+  "paired_ns": [
+    [
+      2610625,
+      4688250,
+      9524292,
+      1818084
+    ],
+    [
+      1898667,
+      4704833,
+      9278125,
+      1814833
+    ],
+    [
+      1802625,
+      4435084,
+      10468042,
+      1883167
+    ],
+    [
+      2004791,
+      4799208,
+      9405667,
+      1851375
+    ],
+    [
+      1852042,
+      4754791,
+      10564334,
+      2280542
+    ],
+    [
+      2074916,
+      4788792,
+      14034792,
+      2339333
+    ],
+    [
+      1872833,
+      4782542,
+      9990750,
+      1782334
+    ],
+    [
+      1971125,
+      4510708,
+      10289625,
+      3209209
+    ],
+    [
+      1902125,
+      4909625,
+      7409208,
+      1800166
+    ],
+    [
+      1953292,
+      4768917,
+      9052250,
+      1797709
+    ],
+    [
+      1994500,
+      4766333,
+      9062000,
+      1940833
+    ],
+    [
+      2068334,
+      4788000,
+      9021833,
+      1871583
+    ]
+  ],
+  "frames_commandsBytes_loanBytes": [
+    447,
+    1719296,
+    336672
+  ],
+  "commands": [
+    {
+      "command": "rustc --version",
+      "exit": 0
+    },
+    {
+      "command": "$LASER build $S/unit.lsrk --release --lean --emit-abi $S/abi --static-lib $S/libunit.a",
+      "exit": 0
+    },
+    {
+      "command": "rustc --edition=2024 --crate-type=rlib --crate-name bridge $S/bridge.rs -L native=$S -lstatic=unit -o $S/libbridge.rlib",
+      "exit": 0
+    },
+    {
+      "command": "rustc --edition=2024 -O --crate-type=rlib --crate-name bridge $S/abi/unit.rs -L native=$S -lstatic=unit -o $S/libbridge.rlib",
+      "exit": 0
+    },
+    {
+      "command": "cargo rustc --offline --locked --release --manifest-path $S/gpu/Cargo.toml -p exact-gpu-vulkan --test gv_corpus --message-format=json -- --extern bridge=$S/libbridge.rlib",
+      "exit": 0
+    },
+    {
+      "command": "$CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/402557f6f5a63b8b/out/gv_corpus-402557f6f5a63b8b --test-threads=1 --nocapture bench_work",
+      "exit": 0
+    }
+  ]
+}
