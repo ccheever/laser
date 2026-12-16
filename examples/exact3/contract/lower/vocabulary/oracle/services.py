@@ -8,7 +8,7 @@ from join import joined,src
 # including helpers already present in the standalone library.
 exports={'vocabulary_job':['cl_render_vocabulary'],
          'hints':['cl_hint_open','cl_hint_tag','cl_hint_refusal']}
-services={'vocabulary_job':['test_cl_rule_render'],
+services={'vocabulary_job':['test_cl_rule_render','test_cl_editor_success','test_cl_editor_errors'],
           'dataset_writer': ['test_cl_dataset_body','test_cl_dataset_failures','test_cl_dataset_begin'],
           'hints': ['test_cl_hint_tags','test_cl_hint_words']}
 
@@ -28,7 +28,7 @@ def add_services(source, siblings):
     external=set()
     for path in siblings:
         external.update(declarations(path.read_text())[1])
-    roots=['cl_dataset_write_project','plan_asm_bool']
+    roots=['cl_dataset_write_project','cl_editor_grammar_job','plan_asm_bool']
     exported=set()
     for module,keys in exports.items():
         published=declarations(joined(src/'shared'/(module+'.lsrk')))[1]

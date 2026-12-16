@@ -17,9 +17,9 @@ runtime cl_dataset_transition
 runtime cl_dataset_typed_resume
 runtime cl_dataset_word
 runtime cl_dataset_write_project
-runtime cl_editor_grammar_check_source
 runtime cl_editor_grammar_generate_textmate_grammar
 runtime cl_editor_grammar_generate_treesitter_grammar
+runtime cl_editor_grammar_job
 runtime cl_hint_open
 runtime cl_hint_refusal
 runtime cl_hint_tag

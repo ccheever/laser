@@ -1,5 +1,16 @@
 ## For the lead
 
+### Editor checks after 2eb275736a
+
+cl_editor_grammar_job reinstates ClEditorJob from the bounded provider
+handle stream and returns the next stage or the ordered error IDs.
+No parse, type, analysis or lower_all call is repeated. The missing
+operations are the entry job's conversions from source plus asset
+root to a live File, Checked and Analysis and their complete displayed
+diagnostics. The adapter retains each handle and the corresponding
+message text. The published record alone cannot generate the replies.
+TextMate's serde_json::Value conversion is also still host-side.
+
 ### Build rule rendering after 2eb275736a
 
 Use cl_render_vocabulary from shared/vocabulary_job.lsrk. Cargo reads

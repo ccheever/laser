@@ -59,3 +59,28 @@ pub fn test_cl_vocabulary_service_dataset() -> bool:
       if not dst.as_slice().eq_at(0,expected): return false
       if row[0]!=0 or row[1]!=219 or row[2]!=0 or row[3]!=20 or row[4]!=1: return false
   return true
+
+pub fn test_cl_vocabulary_service_editor() -> bool:
+  facets fuel
+  let none: u32=4294967295
+  var handles: FixedArray[u32,5]=fixed_new()
+  var messages: FixedArray[u32,2]=fixed_new()
+  var ids: FixedArray[u32,2]=fixed_new()
+  messages[0]=42
+  messages[1]=31
+  let empty=messages.as_slice().take(0)
+  if cl_editor_grammar_job(root: none, handles: handles.as_slice(), errors: empty, edit diagnostics: ids.as_mut_slice())!=none: return false
+  if cl_editor_grammar_job(root: none, handles: handles.as_slice().take(0), errors: messages.as_slice(), edit diagnostics: ids.as_mut_slice())!=none: return false
+  for i in 0..<5:
+    if cl_editor_grammar_job(root: 1, handles: handles.as_slice().take(i), errors: empty, edit diagnostics: ids.as_mut_slice())!=i: return false
+    if i==4: break
+    handles[i]=none
+    if cl_editor_grammar_job(root: none, handles: handles.as_slice().take(i+1), errors: empty, edit diagnostics: ids.as_mut_slice())!=none: return false
+    var count: u32=1
+    if i==3: count=2
+    let errors=messages.as_slice().take(count)
+    if cl_editor_grammar_job(root: none, handles: handles.as_slice().take(i+1), errors:, edit diagnostics: ids.as_mut_slice().take_mut(count-1))!=none: return false
+    if cl_editor_grammar_job(root: none, handles: handles.as_slice().take(i+1), errors:, edit diagnostics: ids.as_mut_slice().take_mut(count))!=5: return false
+    if ids[0]!=42: return false
+    handles[i]=i
+  return ids[1]==31

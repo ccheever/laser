@@ -1,3 +1,4 @@
+from "vocabulary_job.lsrk" import ClEditorJob, cl_editor_begin, cl_editor_reply
 from "dataset_writer.lsrk" import ClDatasetWriter, cl_dataset_write_begin, cl_dataset_write_key, cl_dataset_write_reply, cl_dataset_write_finish
 from "records.lsrk" import PlanSession, PlanText, PlanCodePatch, PlanTable, PlanAsm, PlanCode, PlanStrings
 from "dataset_plan.lsrk" import plan_strings_new, plan_builder_str
@@ -91,3 +92,25 @@ fn cl_dataset_import_strings(before: u32, strings: Slice[u8], ends: Slice[u32], 
     if plan_builder_str(edit pool:, edit spans:, edit text:, edit index:, s: strings.take(b).tail(a))!=id: return false
     id+=1
   return true
+
+// Replies refer to live parse, check, analysis and lowered handles in
+// one host invocation. No provider is called twice. The short replay
+// reinstates the job across a slice-only ABI, including all diagnostics.
+@export_abi
+pub fn cl_editor_grammar_job(root: u32, handles, errors: Slice[u32], edit diagnostics: Slice[u32]) -> u32:
+  facets fuel
+  let none: u32=4294967295
+  if handles.len>4: return none
+  var job=cl_editor_begin(generation: 1, source: 0, root:)
+  var messages: Arena[u32]=arena_new(0)
+  for i in 0..<handles.len:
+    var n: u32=0
+    if i+1==handles.len: n=errors.len
+    let stage=job.stage
+    if not cl_editor_reply(edit job:, generation: 1, source: 0, stage:, handle: handles[i], messages: errors.take(n), edit diagnostics: messages): return none
+  if job.stage==5:
+    if job.count>diagnostics.len: return none
+    for i in 0..<job.count:
+      diagnostics[i]=messages.at(job.first+i)
+  else if errors.len!=0: return none
+  return job.stage
