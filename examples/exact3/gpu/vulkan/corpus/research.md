@@ -52,3 +52,40 @@ with E0463. Cargo JSON provided the path for the transitive fixture import.
 straight to a file costs many writes. Buffering the rows coincided with a
 drop from 377 s to 80 s despite more tests. The inputs also changed, so this
 is not a paired speed comparison. No K language change follows.
+
+## Follow-up measurement rule
+
+[inferred] Keep the same frame set and checks. Add an arm that refills
+one preallocated maximum-size buffer each call. This isolates the cost of
+fresh allocations without changing the classifier or skipping conversion.
+Rotate forward and reverse order over twelve pairs. Divide each K time by
+the first Rust time in that pair. Report median and full range, including
+the Rust repeat ratio. The loan size excludes allocator bookkeeping.
+
+## Shader keys and combined results
+
+[observed] The K manifest provider hashed 26 distinct inputs, including
+empty text. Its 32-byte answers matched Rust. The expanded run checked
+the source and rewritten forms of every generated sequence, preserving
+each wire footer and Rust validation result. The queue adapter fed K's
+ordered prefixes into corpus::Order. The complete results and negative
+controls are in evidence.json and oracle/mutations.json. Rust owns the
+generators, simulated observations, expected answers and host memory.
+No result implies a working shader bake or an executing Vulkan queue.
+
+[observed] The four-column baseline remains in commit 2fa8fd0ea6.
+In the five-column follow-up in bench.json the median time ratios to
+Rust were 2.34 prepacked, 3.96 with a new loan and 3.52 with reuse.
+The observed ranges were 0.38–4.98, 0.98–5.58 and 1.55–7.00. Even
+the Rust repeat ranged from 0.15 to 1.29. Reuse needed one 2,672-byte
+buffer. Prepacking all 447 frames required 336,672 additional bytes.
+These are slice payload sizes. The resident process also contains the
+Rust frames, descriptors and upload data. No standalone equivalence to
+typed Rust or full-device parity follows from the projection times.
+
+[inferred] Keep the typed Rust path. Profile traversal and packing together
+once queue integration is available. Keep K unchanged. Hash provider
+staging required only its status constants and the write helper, with the
+existing fixed-width slice ABI. No sub-RFC is proposed. This is the
+author's assessment. The brief barred reviewers and remote calls. Astra
+6.3, Fable and Neon seats remained open.

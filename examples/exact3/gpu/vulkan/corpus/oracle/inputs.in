@@ -70,6 +70,7 @@ impl Campaign {
 
 #[test]
 fn boundary() {
+    checked_key("");
     let mut c = Campaign::default();
     let invalid = Frame {
         commands: vec![Command::EndRenderPass],
@@ -87,11 +88,15 @@ fn boundary() {
 #[test]
 fn generated_work() {
     let mut c = Campaign::default();
+    let mut original = Campaign::default();
     // Union of the fence, timeline and seeded failure campaigns, plus the
     // largest seed whose 16-handle namespace fits in u32.
     for seed in (0..4096).chain([u32::MAX / 16]) {
         let mut sequence = generated_frames::sequence(seed);
         assert!(sequence.len() >= 2);
+        // Check the unmodified producer commands as well as the executor
+        // input. Later frames are identical after the shader setup.
+        original.run(&sequence, Capabilities::default());
         keyed(&mut sequence);
         c.run(&sequence, Capabilities::default());
     }
@@ -105,6 +110,8 @@ fn generated_work() {
     let kinds = fixture_kinds.union(&c.kinds).count();
     assert_eq!(kinds, 31);
     println!("combined_kinds {kinds}");
+    assert_eq!(original.refused, 0);
+    original.report("source_generated");
     c.report("generated");
 }
 
@@ -162,9 +169,13 @@ fn fixture_matrix() {
 fn bake_inputs() {
     let mut c = Campaign::default();
     for input in device_frames::frames() {
-        c.run(&[input.frame], Capabilities::default());
+        let mut frames = [input.frame];
+        keyed(&mut frames);
+        c.run(&frames, Capabilities::default());
     }
-    c.run(&[draw_states::changes(true)], Capabilities::default());
+    let mut changes = [draw_states::changes(true)];
+    keyed(&mut changes);
+    c.run(&changes, Capabilities::default());
     c.report("bake");
 }
 

@@ -12,6 +12,12 @@ def build(g, here, bench):
         folder = root/owner
         files.extend(folder/name for name in (folder/"join.txt").read_text().split())
     owner_source = "\n".join(path.read_text() for path in files)
+    if not bench:
+        # Hash continuation needs the status constants and gm_put.
+        # Leave the unused text operations with their separate provider graph.
+        manifest = root/"vendor/manifest"
+        owner_source += "\n"+(manifest/"bytes.lsrk").read_text().split("fn gm_number(")[0]
+        owner_source += "\n"+(manifest/"hash.lsrk").read_text()
     (g.S/"owners.lsrk").write_text(owner_source)
     entries = ["gv_commands_classify"]
     source = owner_source
@@ -30,7 +36,7 @@ def build(g, here, bench):
                 # The lead checks base before staging just the Vulkan tree.
                 assert (root/"GROUPS.tsv").exists() and str(root).startswith(os.environ["CARGO_TARGET_DIR"])
         source += "\n" + "\n".join(path.read_text() for path in providers)
-        entries.extend(["gv_queue_reap", "gv_queue_faults", "gd_init", "gd_validate", "gd_reason", "gd_commit"])
+        entries.extend(["gv_queue_reap", "gv_queue_faults", "gd_init", "gd_validate", "gd_reason", "gd_commit", "gm_sha_chunk"])
         for name in entries:
             if name.startswith("gd_"):
                 source = source.replace("pub fn "+name+"(", "@export_abi\npub fn "+name+"(")

@@ -55,11 +55,41 @@ def vectors(g, here, capture):
     return blocks, dict(calls=counts, sha256=hashlib.sha256(raw).hexdigest())
 
 
+def additional_vectors(g, here, info):
+    raw = (g.S/"shaders").read_bytes()
+    keys = {}
+    count = 0
+    pos = 0
+    while pos < len(raw):
+        n, = struct.unpack_from("<I", raw, pos)
+        pos += 4
+        text = raw[pos:pos+n]
+        key = raw[pos+n:pos+n+32]
+        pos += n+32
+        assert len(key) == 32 and keys.setdefault(text, key) == key
+        count += 1
+    assert keys and pos == len(raw)
+    device = (g.S/"device").read_bytes()
+    assert len(device.splitlines()) == info["calls"]["gv_commands_classify"]
+    saved = here/"oracle/inputs.xz"
+    payload = struct.pack("<I", len(raw))+raw+device
+    if g.mode == "record":
+        saved.write_bytes(lzma.compress(payload))
+    assert lzma.decompress(saved.read_bytes()) == payload
+    info.update(shader_calls=count, shader_sources=len(keys),
+                device_sha256=hashlib.sha256(device).hexdigest(),
+                shader_sha256=hashlib.sha256(raw).hexdigest())
+    def literal(data):
+        return "".join("\\x%02x" % b for b in data)
+    return [f'pub fn test_gv_corpus_key_{i}() -> bool:\n\treturn gv_corpus_key(text:b"{literal(t)}", expected:b"{literal(k)}")\n'
+            for i,(t,k) in enumerate(keys.items())]
+
+
 def replay(g, here, capture):
     blocks, info = vectors(g, here, capture)
     source = (g.S/"owners.lsrk").read_text()
     helper = (here/"oracle/replay.lsrk").read_text()
-    tests = []
+    tests = additional_vectors(g, here, info)
     for kind, items in blocks.items():
         # Isolate exceptionally large arrays to keep stack loans small on other cases.
         rows = sorted(items, key=lambda row: row[0])
@@ -78,16 +108,17 @@ def replay(g, here, capture):
     passed = int(g.run(["node", "../oracle/wasm.cjs", g.S/"portable.wasm"], "node"))
     assert passed == len(tests)
     info["wasm"] = dict(tests=passed, lean=list(map(int, re.search(r"LEAN (\d+)/(\d+)", out).groups())))
-    info["mutations"] = mutations(g, here, blocks, source, helper)
+    info["mutations"] = mutations(g, here, blocks, source, helper, tests[0])
     return info
 
 
-def mutations(g, here, blocks, source, helper):
+def mutations(g, here, blocks, source, helper, key_test):
     import fault_run as faults
     files = {"prefix":b"", "source":source.encode(), "wasm.cjs":(here.parent/"oracle/wasm.cjs").read_bytes()}
     cases = [batch(kind, list(rows)[:64], 0) for kind,rows in blocks.items()]
-    files["tests"] = "\n".join([helper, *cases]).encode()
+    files["tests"] = "\n".join([helper, key_test, *cases]).encode()
     edits = {
+        "shader": ("if mode==5:", "if mode==0:"),
         "commands_classify": ("q[2]=records", "q[2]=0"),
         "queue_reap": ("if code!=1:", "if code==1:"),
         "queue_faults": ("if q[i]>q[0]:", "if q[i]>=q[0]:"),
@@ -98,7 +129,7 @@ def mutations(g, here, blocks, source, helper):
         previous = json.loads(saved.read_text())
         if previous["sha256"] == key and set(previous["refused"]) == set(edits):
             return previous
-    refused = faults.targeted("corpus", files, edits)
+    refused = faults.targeted("core/corpus", files, edits)
     record = dict(sha256=key, refused=refused, edits=edits, files=faults.inputs(files))
     saved.write_text(json.dumps(record, indent=2)+"\n")
     return record

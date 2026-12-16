@@ -1,12 +1,14 @@
 // Append a sequence's accepted submissions before observing any completions,
 // as in generated::collect. Only the driver observations are synthetic.
 pub fn exercise(frames: &[u64], legacy: bool) {
+    let mut order = crate::Order::default();
     let mut s = Queue::default();
     if legacy {
         s.cx.profile.rendering = Path::Legacy;
     }
     for (i, &destroyed) in frames.iter().enumerate() {
         let serial = i as u64 + 1;
+        order.check(serial, &exact_gpu_device::ReplyBody::Committed);
         s.flight.push_back(Flight { serial });
         s.cx.status.insert(serial, 1);
         for _ in 0..destroyed {
@@ -53,7 +55,17 @@ pub fn exercise(frames: &[u64], legacy: bool) {
         let mut expected = faults.clone();
         expected[1] = (s.replies.len() - published) as u64;
         let (_, got) = compare!(gv_queue_faults, faults, expected, 0);
-        assert_eq!(&s.replies[published..], &got[2..2 + got[1] as usize]);
+        let new = &got[2..2 + got[1] as usize];
+        assert_eq!(&s.replies[published..], new);
+        for &serial in new {
+            order.check(
+                serial,
+                &exact_gpu_device::ReplyBody::Fault {
+                    command_index: None,
+                    reason: "prefix probe".into(),
+                },
+            );
+        }
     }
     assert!(s.flight.is_empty() && s.faults.is_empty() && s.retired.is_empty());
     assert_eq!(s.replies, (1..=frames.len() as u64).collect::<Vec<_>>());

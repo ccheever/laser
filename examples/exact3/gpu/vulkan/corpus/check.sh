@@ -1,4 +1,7 @@
 #!/usr/bin/env bash
+if [[ -n ${LANE_ROOT:-} && -f "$LANE_ROOT/lane-env.sh" ]]; then
+    source "$LANE_ROOT/lane-env.sh"
+fi
 set -euo pipefail
 cd "$(dirname "$0")"
 : "${LASER:?}" "${LASER_LEAN_CHECK:?}" "${LASER_CACHE_DIR:?}" "${CARGO_TARGET_DIR:?}"
@@ -6,6 +9,7 @@ if [[ -z ${RUST_TREE:-} && -n ${LANE_ROOT:-} ]]; then export RUST_TREE="$LANE_RO
 export PYTHONDONTWRITEBYTECODE=1
 mkdir -p "$CARGO_TARGET_DIR" "$LASER_CACHE_DIR"
 export S="$(cd "$CARGO_TARGET_DIR" && pwd)/vulkan_corpus"
+if [[ ${1:-} == bench ]]; then S="${S}_bench"; fi
 mkdir -p "$S"
 export TMPDIR="$S"
 # ld64.lld cannot read the arm64e.x1 stubs in SDK 27. Honor explicit SDKs.

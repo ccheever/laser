@@ -50,3 +50,9 @@ fn gv_corpus_queue(data: Slice[u8], edit q: Slice[u64]) -> bool:
 			if q[i]!=as_u64(data.read_u32_le(p)): return false
 			p+=4
 	return p==data.len
+
+fn gv_corpus_key(text, expected: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var state: FixedArray[u8, 104]=fixed_new()
+	if gm_sha_chunk(mode:5, first:true, last:true, s:text, edit state:state.as_mut_slice())!=32: return false
+	return state.as_slice().eq_at(0, expected)

@@ -16,7 +16,17 @@ fn bench_work() {
         .map(|f| std::mem::size_of_val(&f.commands[..]))
         .sum();
     let loan_bytes: usize = packed.iter().map(|q| q.len() * 8).sum();
-    println!("storage {} {typed_bytes} {loan_bytes}", frames.len());
+    let largest = packed.iter().map(Vec::len).max().unwrap();
+    let mut reused = Vec::with_capacity(largest);
+    println!(
+        "storage {} {typed_bytes} {loan_bytes} {}",
+        frames.len(),
+        largest * 8
+    );
+    for (frame, q) in frames.iter().zip(&mut packed) {
+        assert_eq!(bridge::gv_commands_classify(q).unwrap(), 0);
+        assert_eq!(&q[..4], rust_answer(frame));
+    }
     let mut time = |mode| {
         let start = Instant::now();
         let mut sum = 0u64;
@@ -24,11 +34,16 @@ fn bench_work() {
             for (frame, q) in frames.iter().zip(&mut packed) {
                 let f = black_box(frame);
                 let mut tmp;
-                let answer: [u64; 4] = if mode == 0 {
+                let answer: [u64; 4] = if mode == 0 || mode == 4 {
                     rust_answer(f)
                 } else {
                     let words = if mode == 1 {
                         q
+                    } else if mode == 3 {
+                        reused.clear();
+                        reused.extend([99; 4]);
+                        reused.extend(f.commands.iter().flat_map(pack));
+                        &mut reused
                     } else {
                         tmp = project(f);
                         &mut tmp
@@ -45,13 +60,13 @@ fn bench_work() {
     };
     for i in 0..12 {
         let order = if i % 2 == 0 {
-            [0, 1, 2, 3]
+            [0, 1, 2, 3, 4]
         } else {
-            [3, 2, 1, 0]
+            [4, 3, 2, 1, 0]
         };
-        let mut samples = [(0, 0); 4];
+        let mut samples = [(0, 0); 5];
         for j in order {
-            samples[j] = time(j % 3);
+            samples[j] = time(j);
         }
         assert!(samples.iter().all(|s| s.1 == samples[0].1));
         println!("paired {:?}", samples.map(|s| s.0));

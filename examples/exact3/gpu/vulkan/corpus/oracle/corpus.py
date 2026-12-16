@@ -5,6 +5,7 @@ from pathlib import Path
 import platform
 import re
 import shutil
+import statistics
 import sys
 
 from build import build
@@ -60,7 +61,10 @@ def stage():
         work += (oracle/"adapter/validate.in").read_text() + (oracle/"inputs.in").read_text()
         corpus = (crate/"tests/support/corpus.rs").read_text()
         bake_source = (crate/"tests/support/bake_corpus.rs").read_text()
-        work += (oracle/"scenes.in").read_text()
+        work += (oracle/"adapter/keys.in").read_text() + (oracle/"scenes.in").read_text()
+        main += "\nuse exact_gpu_device::ReplyBody;\nmod ordering { use super::*;\n"
+        main += between(corpus, "#[derive(Default)]\npub(super) struct Order", "pub(super) fn replay(")
+        main += "}\nuse ordering::Order;\n"
         work += """
 struct ProfileInput { transient_attachments: bool }
 fn compute_frame(transient_attachments: bool) -> Frame {
@@ -102,8 +106,15 @@ def measure(args, data):
     out = g.run(args+["bench_work"], "bench")
     print(out)
     data["paired_ns"] = [json.loads(x) for x in re.findall(r"paired (\[.*?\])", out)]
-    data["frames_commandsBytes_loanBytes"] = list(map(int, re.search(r"storage (\d+) (\d+) (\d+)", out).groups()))
-    assert len(data["paired_ns"]) >= 10
+    data["workload"] = "128 passes over all frames of seeds 0..127"
+    data["columns"] = ["rust", "prepacked_k", "fresh_loan_k", "reused_loan_k", "rust_repeat"]
+    storage = list(map(int, re.search(r"storage (\d+) (\d+) (\d+) (\d+)", out).groups()))
+    data["storage"] = dict(zip(["frames", "typed_bytes", "prepacked_bytes", "reused_bytes"], storage))
+    assert len(data["paired_ns"]) == 12
+    data["ratios_to_rust"] = {}
+    for i, name in enumerate(data["columns"][1:], 1):
+        ratios = [pair[i]/pair[0] for pair in data["paired_ns"]]
+        data["ratios_to_rust"][name] = dict(median=statistics.median(ratios), low=min(ratios), high=max(ratios))
     data["commands"] = g.commands
     (here/"bench.json").write_text(json.dumps(data, indent=2)+"\n")
 
@@ -117,14 +128,17 @@ def native(args, entries):
     calls = s/"called"
     capture.unlink(missing_ok=True)
     calls.unlink(missing_ok=True)
-    out = g.run(args, "generated", env={"GV_CAPTURE":str(capture), "GV_CALLED":str(calls)})
+    for path in (s/"shaders", s/"device"):
+        path.unlink(missing_ok=True)
+    out = g.run(args, "generated", env={"GV_CAPTURE":str(capture), "GV_CALLED":str(calls),
+                "GV_SHADERS":str(s/"shaders"), "GV_DEVICE":str(s/"device")})
     counts = {}
     keys = "sequences frames commands arena_bytes refusals texture_reads kinds max_loan_bytes".split()
     for name, row in re.findall(r"counts (\w+) ([0-9 ]+)", out):
         assert name not in counts and len(row.split()) == len(keys)
         counts[name] = dict(zip(keys, map(int, row.split())))
     assert set(counts) == {"boundary","fixtures","generated","variants","draw_states","bake",
-                           "keyed_fixtures","steady","restricted","gallery","compute"}
+                           "keyed_fixtures","source_generated","steady","restricted","gallery","compute"}
     assert "0 failed" in out
     return dict(gallery_scenes=int(re.search(r"gallery_scenes (\d+)", out)[1]),
                 combined_kinds=int(re.search(r"combined_kinds (\d+)", out)[1]),
@@ -156,5 +170,12 @@ else:
     data["native"] = native(args, entries)
     data["shader_bake"] = bake()
     data["replay"] = replay(g, here, s/"capture")
+    counts = data["native"]["campaigns"].values()
+    assert data["replay"]["calls"]["gv_commands_classify"] == sum(c["frames"] for c in counts)
+    for op in ("gv_queue_reap", "gv_queue_faults"):
+        assert data["replay"]["calls"][op] == 5 * sum(c["sequences"] for c in counts)
+    stock = g.run(["cargo", "test", *cargo, "-p", "exact-gpu-vulkan", "--lib", "--", "--list"], "stock")
+    data["integration"] = dict(stock_library_tests_listed=int(re.search(r"(\d+) tests?,", stock)[1]),
+                               rung3=False, reason="Queue submit/poll unavailable. No driver or dependent evidence.")
     data["commands"] = g.commands
     (here/"evidence.json").write_text(json.dumps(data, indent=2)+"\n")
