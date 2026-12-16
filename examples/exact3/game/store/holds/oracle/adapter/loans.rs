@@ -24,6 +24,22 @@ impl Column {
 }
 
 impl<C> Mut<'_, C> {
+    #[cfg(debug_assertions)]
+    fn guard_watch(&self, closing: bool) {
+        let mask = crate::k::GsWatching {
+            bits: self.column.watching.bits.get(), ..Default::default()
+        };
+        match crate::k::gs_guard_watch(&mask, closing).unwrap() {
+            0 => {
+                #[cfg(test)]
+                self.column.shared.work.add(crate::Count::WatchMaskTests, 1);
+            }
+            1 => self.column.watch_write(self.loan.start, false),
+            2 => self.column.watch_write(self.loan.start, true),
+            _ => unreachable!("invalid watch effect"),
+        }
+    }
+
     fn prepare(&mut self, differs: bool, mark: bool) -> bool {
         let mut next = self.loan;
         match crate::k::gs_guard_write(&mut next, differs, mark).unwrap() {
@@ -31,7 +47,7 @@ impl<C> Mut<'_, C> {
             1 => return false,
             2 => {
                 #[cfg(debug_assertions)]
-                self.column.watch_write(self.loan.start, false);
+                self.guard_watch(false);
                 // SAFETY: a hold on this row excludes all conflicting accesses.
                 self.written = unsafe { self.column.write_as::<C>(self.loan.start) };
             }

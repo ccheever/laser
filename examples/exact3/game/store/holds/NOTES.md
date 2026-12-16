@@ -40,3 +40,15 @@ gs_at_intern(file, line, column) and gs_at_resolve(id) with a stable
 bank and a typed host mapping for a Rust static Location. The store
 also needs a typed root resolver for a live via or term column. A
 column ID alone cannot give the caller a Rust reference with provenance.
+
+### guard.rs after STEER
+
+gs_guard_watch now issues open, close or skip from GsWatching.bits.
+The typed watch API in watch.rs exposes only bits and watch_write.
+Please publish an observation operation for GsWatching with borrowed
+GsWatchedRow storage, duplicate selection, poison and fault handling,
+and a way to publish GsWrote with retained before/after spans and GsAt
+index. The private watch codec, vector and observe method are inaccessible
+from guard.rs. They belong to the watch group. Do not duplicate the event
+in the guard. Typed comparison, Debug, Drop and reference projection
+still need a host operation beyond GsRowLoan.

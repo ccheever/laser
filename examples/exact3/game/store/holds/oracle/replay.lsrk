@@ -1,4 +1,11 @@
 fn gs_replay_guardops(data: Slice[u8]) -> bool:
+	let rows=GsSpan(first: 0, count: 0)
+	var watch=GsWatching(bits: 0, codec: GS_NONE, rows:)
+	if gs_guard_watch(watch:, closing: false)!=0 or gs_guard_watch(watch:, closing: true)!=0: return false
+	watch.bits=9223372036854775808
+	if gs_guard_watch(watch:, closing: false)!=1 or gs_guard_watch(watch:, closing: true)!=2: return false
+	watch.bits=1
+	if gs_guard_watch(watch:, closing: false)!=1: return false
 	if gs_guard_drop(hold: 0, extra: 0, mutable: false)!=33: return false
 	if gs_guard_drop(hold: 1, extra: 4294967294, mutable: false)!=33: return false
 	if gs_guard_drop(hold: 0, extra: GS_NONE, mutable: false)!=2: return false

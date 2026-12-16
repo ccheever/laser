@@ -63,6 +63,7 @@ def install(src, stock, replace, body):
         unsafe { &mut *self.written }''')
     guard = guard.replace('if self.hold != COVERED {',
         'if crate::k::gs_guard_drop(self.hold, COVERED, true).unwrap() == 2 {')
+    guard = guard.replace('self.column.watch_write(self.index, true);', 'self.guard_watch(true);')
     guard = guard.replace('self.index', 'self.loan.start')
     helpers = Path('holds/oracle/adapter/loans.rs').read_text()
     (src/'guard.rs').write_text(guard + helpers)

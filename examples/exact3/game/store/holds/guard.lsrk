@@ -1,3 +1,4 @@
+from "fields.lsrk" import GsWatching
 // 0 cached, 1 reload, 2 prepare and mark, 3 release, 4 covered.
 // The caller closes the watch before releasing a private write hold.
 @export_abi
@@ -48,3 +49,11 @@ pub fn gs_guard_drop(hold, extra: u32, mutable: bool) -> u32:
 		return 2
 	if extra!=GS_NONE: return 33
 	return 2
+
+// Only the watch mask is borrowed by a guard. The watch owner keeps the
+// ordered rows, codec and before bytes until it observes the close.
+@export_abi
+pub fn gs_guard_watch(watch: GsWatching, closing: bool) -> u32:
+	if watch.bits==0: return 0
+	if closing: return 2
+	return 1
