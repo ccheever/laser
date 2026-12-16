@@ -4,6 +4,53 @@ Copy each module and its named imports as siblings. Import the records
 you name directly from their defining file. A changed record layout will
 get a new name. The files ending in `_tests.lsrk` are consumers only.
 
+## External consumers
+
+Counts are the requesting owners' overlapping line totals in SEAMS.tsv.
+For each sibling importing exchange.lsrk vendor the public record closure
+generated from shared.lsrk by oracle/imports.py. Use a single exchange
+module for all siblings. The examples below use original, session-local
+IDs. The caller must pass the same backing arenas on every access.
+
+| Consumer | Lines | Type or operation | Files to vendor |
+|---|---:|---|---|
+| text/engine | 9,909 | TextStyle, FontStyle, FontId, Direction, VerticalAlign | shared/resolved_text.lsrk, exchange.lsrk |
+| gpu/metal | 4,188 | Binding, PipelineDesc, ComputePipelineDesc, TextureDesc, PassDesc, IndexFormat | shared/metal_device.lsrk |
+| layout/grid | 3,731 | ChildList | shared/grid_children.lsrk, lists/SOURCES |
+| gpu/metal | 3,340 | BakedMetalVariant, MetalStageSlots, MetalTarget | shared/metal_manifest.lsrk |
+| layout/grid | 3,231 | BoxChildren, NodeKey | tree/children.lsrk, shared.lsrk, tree/windows.lsrk for wide cursors |
+| layout/grid | 3,026 | ConstraintSpace, QuestionKind | shared/grid_questions.lsrk, lists/store.lsrk, lists/space.lsrk |
+| layout/grid | 2,821 | FragmentArena, FragmentId | shared/grid_fragments.lsrk, graph/SOURCES |
+| layout/grid | 2,527 | LaneCheckpoint | shared/grid_checkpoint.lsrk, shared/grid_children.lsrk |
+| layout/grid | 2,502 | OutOfFlow | shared/grid_flow.lsrk, projection.lsrk |
+| layout/grid | 1,808 | LayoutTree, TextScan | shared/grid_tree.lsrk, tree/SOURCES |
+| apple | 864 | FontId, Shaper, LayoutUnit, TextStyle | shared/resolved_text.lsrk, shared/shape_dispatch.lsrk, vendor/layout/unit/lib.lsrk |
+| layout/flex | 0 | OutOfFlow | shared.lsrk, projection.lsrk |
+| layout/flex | 0 | BoxChildren | shared.lsrk, tree/children.lsrk |
+
+### Read-only text and face tables
+
+Vendor shared/resolved_text.lsrk as a sibling. Use a fresh u64 owner
+for each pair of append-only arenas. Call la_face_publish with the
+provider's live host ID, exact sized LaFontInstance and LaFontMetrics.
+Use the previous arena length as the ID on successful publication.
+The host holds both resources while this face is live. A background
+task or Apple positioning pass takes la_face_retain before the original
+owner can leave. la_face_release returns 0 for refusal, 1 while pinned
+and 2 exactly once for the provider to release the font and shaper.
+
+Pass the style's own LaTextProperties arena and the tree's default
+properties to la_text_resolve. Match both the face index and the
+binary32 bits of the computed font size. The style retains its
+authored font instance and vertical-align length. la_text_resolved
+checks owner, row and live face before a read through rows.at(id).
+Keep a face hold for the entire read. Direction is 0 for LTR and 1
+for RTL. The six white-space modes follow Rust declaration order.
+height is the used optional raw LayoutUnit in 1/64 pixels. A numeric
+line height is multiplied by the current font size in f64 and truncated
+once. The explicit line height is used when the number is absent.
+See shared/resolved_text_tests.lsrk for boundary and expiry cases.
+
 ## LayoutJob for contract/cli
 
 Vendor `shared/layout_job.lsrk`, `shared/layout_walk.lsrk`,
