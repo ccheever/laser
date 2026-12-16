@@ -1813,3 +1813,26 @@ same edit before reusing either free node. A second change forced
 both even and odd writes to the even half. A new test inspects
 the backing fields before the first traversal. Neither stalled
 run counts as a refusal.
+
+## Incidence replay bring-up
+
+Rust recorded 1,860 cases including the previous 1,848 unchanged.
+The first Wasm build of the new observer failed at replay.lsrk
+line 12484 with `[LSR0002] expected binding name` for `out`.
+The next reported `[LSR0105] integer literal 18446744073709551615
+does not fit u32` and the same diagnostic for 12884901889.
+Both observer constants now specify u64. These failed builds
+supply no differential evidence.
+
+After the observer fixes, the incidence check matched 1,860
+release Wasm and three-arm rows, checked 12,295 allocator
+observations and refused 35 focused edits. The last edit forced
+both node writes to the even half. It was rejected at the field
+check before traversal.
+
+The native observer then stopped at contact_world.rs lines
+397–399. The diagnostic was `error[E0271]: expected Filter
+to be an iterator that yields &_, but it yields ManifoldKey`.
+The source client also compiles for 2D. The 3D projection now
+takes a scratch copy, retains the same filter and consumes
+owned keys directly. The provider file and tests are untouched.
