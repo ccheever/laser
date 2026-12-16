@@ -71,6 +71,22 @@ capacity probe and an exact-sized write made a one-byte error in the
 expected JNI message visible. These were local changes. No language
 change or sub-RFC is proposed.
 
+The [group check](evidence.json) recorded 235 observations, 99 distinct
+local vectors and two archived x86 cases. All 101 replayed on native
+release, ASan/UBSan, Pilot and Wasm. The 14 K tests agreed across
+the three native and interpreter arms. Lean approved 185 sites and
+retained 83 checks on each release target. The 32 Rust test binaries
+passed 178 stock cases and five added probes with 12 ignored in both
+configurations. Two extra native controls bring the reference to 185
+and the adapter to 183. All 26 directed edits and 14 bypasses failed
+their checks as required. A focused rerun of nine window tests
+observed K Plan decode and 36 distinct provider returns.
+
+The [Tier-2 feature run](oracle/tier2.json) passed five tests on each
+side. Forcing ah_window_resume to return zero failed the multi-window
+shaper test as intended. These runs overlap the package selection
+and should be counted separately.
+
 The first mechanical sample missed the short resume buffer and two
 signed-zero policy boundaries. A one-word buffer, an empty job and the
 four keyboard policies now detect those edits. The fresh sample
