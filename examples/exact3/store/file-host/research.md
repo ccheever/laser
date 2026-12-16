@@ -1267,3 +1267,27 @@ second result replaced the first in the report. The new label is
 flush_units. checks/summary.py requires a unique label for every
 row of each group mutation table beyond core and checks the set
 against the report. Core has separate generated mutations.
+
+## Combined replay after the three integrations
+
+All 151 provider sources match the merged tree at aa4e82d684. The
+compiler remains 3214567e. The new recovery, volume and store checks
+each passed file-host and SQLite. The final FH_RESUME=1 ./check.sh
+repeated the native join, shared tests, retirement differential and
+optimized wasm32 replay. It verified eleven standalone results by
+fingerprint and ran store again. Both flush mutations have separate
+results. The worker condition failed 2 checks and the whole-unit
+charge failed 20.
+
+The shared production modules and the 39-source join have zero
+reported counterexamples. Lean approved 342 joined sites and kept
+242 runtime checks. The separate fixture has the same 58 unsupported
+scalar cross-module calls as before. All 83 shared tests ran on
+three arms. The Rust-free build and the full check agreed on 1,724
+wasm32 tests and 41 expected refusals over 47,059 group vectors.
+The simultaneous Rust integration reached 97 additional bindings.
+The strict fill case called the bound branch in the observe suite.
+
+The [report](REPORT.md) gives the full counts, measured admission
+baseline, live Rust owners and host limitations. The file-host port
+remains experimental.
