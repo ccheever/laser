@@ -48,6 +48,15 @@ def install(src,original):
     i=s.index('        let fields: Vec<_> = line.split')
     s=s[:i]+'''        let [_, key, seed, difference, _, html, chrome, engine]=crate::lc_ledger::fields(line)?;
 '''+s[s.index('        let result = (||',i):]
+    i=s.index('            let (frames, first) = match read_for')
+    s=s[:i]+'''            let reading=read_for(corpus, &document)?;
+            let (code,first)=crate::lc_ledger::compare_reading(&chrome,&reading);
+            if code>=3 {return Err(format!("the engine now reads {reading:?}"))}
+            let frames=match &reading {
+                Reading::Frames(actual)=>render_frames(actual).replace('\\t'," "),
+                _=>String::new(),
+            };
+'''+s[s.index('            let text = first.map',i):]
     i=s.index('            if frames != engine')
     (src/'representatives.rs').write_text(s[:i]+'''            let recomputed=first.map(|d|crate::shape::key(&document,d)).unwrap_or_default();
             crate::lc_ledger::verdict(engine,&frames,difference,text.as_deref(),key,&recomputed)

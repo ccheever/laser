@@ -32,9 +32,21 @@ pub fn publish(binding: &str, rows: &str) -> String {
     })
 }
 pub fn measure(expected: &Frames, reading: Reading) -> Option<(Frames, Difference)> {
+    let (_, first) = compare_reading(expected, &reading);
+    first.map(|d| {
+        (
+            match reading {
+                Reading::Frames(f) => f,
+                _ => vec![],
+            },
+            d,
+        )
+    })
+}
+pub(crate) fn compare_reading(expected: &Frames, reading: &Reading) -> (i32, Option<Difference>) {
     let (tag, node, count, actual) = match reading {
-        Reading::Frames(f) => (0, 0, 0, f),
-        Reading::Fragments { node, count } => (1, node as u32, count as u32, vec![]),
+        Reading::Frames(f) => (0, 0, 0, tape(f)),
+        Reading::Fragments { node, count } => (1, *node as u32, *count as u32, vec![]),
         Reading::Refused(_) => (2, 0, 0, vec![]),
         Reading::Trapped(_) => (3, 0, 0, vec![]),
     };
@@ -46,7 +58,7 @@ pub fn measure(expected: &Frames, reading: Reading) -> Option<(Frames, Differenc
         count,
         false,
         &tape(expected),
-        &tape(&actual),
+        &actual,
         &[],
         &[],
         &[],
@@ -56,5 +68,5 @@ pub fn measure(expected: &Frames, reading: Reading) -> Option<(Frames, Differenc
     )
     .unwrap();
     assert!(code >= 0);
-    difference_from_words(&result).map(|d| (actual, d))
+    (code, difference_from_words(&result))
 }
