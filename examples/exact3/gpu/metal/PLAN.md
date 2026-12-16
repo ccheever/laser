@@ -49,6 +49,16 @@ lock while K selects a slot, copies the answer and advances the log.
 Snapshots clone the slots in the order returned by K before unlocking.
 See [the history contract](EXPORTS.md) and [the adapter](shared/adapter/history.rs).
 
+After the pacing, surface and executor overlays, install the
+[pending display update contract](EXPORTS.md#pending-display-updates)
+in the same step for all three. The callback, a bound frame and a
+direct presentation can have different owners at the same time.
+Use one GmPacingCell per owner. Take from the callback under its lock,
+then transfer through gm_pacing_exchange into the frame or the direct
+source. Keep the surface slot alive through binding drop. Never hold
+both locks during a transfer. The binding's live flag, native retain
+and synchronization stay with the host.
+
 The current compiler supports mutable records and arenas across sibling
 calls. Lend a mutable numeric row array directly as an edit argument.
 Local arrays of nested rows have a combined 4,096-byte limit per function.

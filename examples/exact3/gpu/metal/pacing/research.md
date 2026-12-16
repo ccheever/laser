@@ -348,3 +348,49 @@ layer lifecycle passed. The display was asleep and the optional
 instrument returned 77. Its coverage stays at rung 0. The pacing
 row remains partial and now lists the shared history used in the
 joined overlay for publication and ordered readback.
+
+## Executor and direct display cells at b055591f52
+
+The old executor held an Option of a Rust Pending under the surface
+mutex. The direct paced source also held a Rust Pending across frames.
+The joined adapter now stores the same K cell as the callback in each
+of those places. The cells have distinct owners. The link can deliver
+another update while a frame still holds the first. The old serial is
+checked when the frame gives the update back. The native drawable is
+borrowed under its lock. A replaced or unused retain drops after the
+guard expires. The [transfer contract](../EXPORTS.md#pending-display-updates)
+describes the exact operation tags.
+
+The [binding probe](../oracle/binding_probe.rs) checks the raw payload
+of a NaN, negative zero, a subnormal timestamp, serial zero and the
+largest pointer-sized drawable id. A tick without a drawable allows
+a different frame extent. The retained 32 by 32 drawable rejects a
+64 by 64 extent. The probe checks its identity on return through the
+resize path and rejects the stale return after a newer callback.
+Submission consumes an update once. An abandoned binding clears both
+the slot and the live flag. Five isolated omissions each failed their
+specific assertion. The three additional startup, state and take
+checks now run inside the combined driver on the original test names.
+
+### Handoff timing and memory
+
+Run `GM_PACING_BENCH=handoff ./check.sh bench` here. The optimized
+Rust and K paths share the same driver and types extracted from the
+pinned source. The driver clones the reference to the slot, locks
+once to replace and once to take, then compares every field and the
+optional token. The K path uses the actual cell adapter and generated
+binding. A nonzero machine word stands in for an opaque drawable.
+There are no SDK calls, native reference operations or concurrent
+writers in this measurement.
+
+The [nine alternating pairs](oracle/handoff-baseline.csv) accepted
+all 250,000 transfers per arm. Median elapsed time was 2,476,125 ns
+for Rust and 8,955,542 ns for the K path. The K path was slower in
+seven pairs. These samples vary under fleet load. They measure this
+isolated loop only. Both processes had a median peak resident size of
+1,982,464 bytes. The payload inside the mutex grew from 56 bytes to
+72. A separate scratch test of the integrated Apple types confirmed
+both sizes and the single-word optional drawable. Four unmodified
+handoff, resize and wake tests passed alongside the layout check.
+The default benchmark still accepted 600,000 latency inputs per arm
+in each of nine pairs.

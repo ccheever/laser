@@ -85,6 +85,39 @@ words in its live prefix. A lookup borrows its result until the next edit.
 The memory visitor reads the live prefix in this order. There is no
 ordering dependency on the resource hash table.
 
+## Pending display updates
+
+[GmPacingCell and gm_pacing_exchange](pacing/gm_pacing_store.lsrk)
+use GmPending and GmUpdate from [shared.lsrk](shared.lsrk). The link,
+the executor's surface slot and the direct paced source each own a cell.
+Use [PendingLoan](pacing/oracle/adapter/cell.rs) to keep the generated
+row beside its one optional native retain. A Rust Pending carries a
+single transfer between cells. Keeping distinct cells lets the link
+receive a newer update while a previous frame still owns its drawable.
+
+| Operation | Effect under the owner's lock or exclusive borrow |
+|---|---|
+| 0 | Take the old update and empty the cell. |
+| 1 | Move an update into the cell with its existing serial. Return the displaced update. |
+| 2 | Publish the callback update with the serial assigned by gm_link_deliver. |
+
+Return 0 means the old cell was empty, 1 means an update without a
+drawable and 2 means an update with a retained drawable. Any other
+operation returns 3 without changing either row. The singleton uses
+run 1 for occupied and 0 for empty. It never stores a native address.
+The callback generation stays in GmPacingSlot. The timestamp fields
+keep their raw bits. Neither a zero serial nor a missing drawable can
+stand in for absence.
+
+The executor and its binding hold the same surface slot, created on
+first use. A texture read borrows that slot. A drawable acquisition
+clones the retain before unlocking. Submission and binding drop take
+the cell once. A return after a resize passes the saved serial back to
+gm_link_slot, which rejects a stale update. Drop displaced retains
+after unlocking. The direct source carries its own cell and releases
+an abandoned handoff before the next wait. The host still owns Arc,
+OnceLock, the mutex, the binding's live flag and the SDK retain.
+
 ## Surface state and drawable ownership
 
 [gm_surface.lsrk](shared/gm_surface.lsrk) imports the existing acquire

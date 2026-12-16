@@ -56,7 +56,7 @@ metal_reference() {
 | passes | resources | `metal_reference --test parity repeated_native_binds_cost_one_pass_state_change` | Typed binding, size and resource loans into the two encoders |
 | transfers | passes, surfaces | `metal_reference --test parity texture_upload_spans_two_staging_runs_with_padding` | Staging and discard maps, readbacks, snapshots and blit execution |
 | queue | transfers | `metal_reference --lib fourth_frame_refuses_without_publishing_until_completion_is_observed` | Flight publication, reply ordering, retirement and recovery |
-| executor | queue, pacing | `metal_reference --test m3_m4 m4_background_loss_recovers_onto_the_same_paced_layer` | Binding handoff, link teardown, replacement device and recovered registration |
+| executor | queue, pacing | `metal_reference --test m3_m4 m4_background_loss_recovers_onto_the_same_paced_layer` | Atomic binding guard, shared lock and wake handles, link teardown, replacement device and recovered registration |
 
 See [NEEDS.md](NEEDS.md) for the exact external type loans. The device writer and manifest entry point are now available. Neither gives the live Rust transaction or the persistent
 native descriptor graph to the Metal adapter. The existing interface and

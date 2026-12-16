@@ -24,6 +24,13 @@ claim under the lock before publishing detach.
 | LinkControl::pause, resume, retarget, set_latency, stop | GmLinkJob, gm_link_post, gm_pacing_control, gm_link_step | K constructs and validates the queued message and controls send failure and reply policy. The host posts and wakes the run loop. |
 | LinkThread::start, control, resume, retarget, set_latency, stop, finished, join, thread_id, probe, Drop | GmRequest, GmCompletion, gm_link_step, gm_link_done, gm_link_retire | K controls job and shutdown decisions. Host owns spawn, SDK calls, reply transport and thread lifetime. |
 
+The [joined overlay](../oracle/integration.py) uses this same cell for
+the executor binding and the direct presentation source. The binding
+shares a lazily allocated slot with its surface. The direct source
+carries the cell by value. Raw clock words and the drawable token
+move through gm_pacing_exchange on take, return and publication.
+See [the transfer contract](../EXPORTS.md#pending-display-updates).
+
 ## Checks
 
 Run `./check.sh` with LASER, LASER_LEAN_CHECK, LASER_CACHE_DIR,
@@ -42,6 +49,10 @@ console session. The lead's build reads join.txt and link.lsrk. See
 * `./check.sh differential` writes a separate scratch result without Cargo.
 * `./check.sh integrate` runs the live overlay against the joined archive.
 * `./check.sh bench` times alternating optimized latency-validation pairs.
+* `GM_PACING_BENCH=handoff ./check.sh bench` measures 250,000 frame
+  exchanges per process, alternating an opaque token and no drawable.
+  [Raw samples](oracle/handoff-baseline.csv) report elapsed nanoseconds,
+  peak resident bytes and the size of the payload inside each mutex.
 * `./check.sh verify-seeds` checks the 37 saved refusals, both pins,
   generated replay, all imported sources and the test scripts. The
   default check performs this verification after the positive replay.
@@ -55,9 +66,9 @@ console session. The lead's build reads join.txt and link.lsrk. See
   two jobs. The prior samples are in oracle/sweeps.
 
 The differential harness includes 1,083 Rust lines and 295 K replay
-lines. The Rust adapter fragments total 332 lines. The 143-line Python
+lines. The Rust adapter fragments total 354 lines. The 151-line Python
 overlay also inserts binding calls in the scratch copy. The benchmark adds
-29 Rust lines. These files and all generated bindings are scaffolding.
+85 Rust lines. These files and all generated bindings are scaffolding.
 
 The baseline takes a mixed stream of preferred latency validations.
 Time alternating pairs of optimized calls, compare returned acceptance

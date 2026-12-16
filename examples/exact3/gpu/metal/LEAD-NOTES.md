@@ -333,8 +333,11 @@ Transfer must consume the GmSnapshotRead ID and move the target and
 pixels under the sink lock in the same change as the reader. Preserve
 the public atomics and replaceable frame.
 
-Use pacing's GmPacingCell and gm_pacing_exchange for the shared pending
-update. See the lock and generation decision under pacing. Native owns
+The joined adapter now uses GmPacingCell and gm_pacing_exchange from
+pacing/gm_pacing_store.lsrk for both ExecutorSlot and NextDrawable::Paced.
+The surface borrows the held drawable under the executor mutex. On a
+resize, return the update to the link only after that mutex is free.
+See [the transfer contract](EXPORTS.md#pending-display-updates). Native owns
 signal tags 0 and 2, plus the tag 1 SDK registration. The recording
 callback owns publication to its ticket and the single history shared
 with pacing. A queue snapshot must preserve the newest 600 entries
@@ -488,8 +491,10 @@ join result and failed detach until the claim is resolved.
   GmPacingShared.slot, GmBinding, GmPacedSource and GmExecutorSlot
   must address that run. The host upgrades the weak link, lends the
   locked slot for one decision and drops displaced retains after unlock.
-  The independent executor Arc cannot be removed until both ends change.
-  Arena indexes expire at return and cannot serve as persistent handles.
+  The shared adapter at b055591f52 moves the update through the same
+  K exchange at both ends. The existing Arc keeps that surface slot
+  alive until the last binding drops. A new callback can arrive while
+  the old frame still holds a different update. Keep those cells distinct.
 * Keep GmLinkControl.jobs, the run loop and GmLinkThread.thread in
   the same host run. Use gm_link_post and gm_link_step for the ticket
   and operation. The host wakes that loop, delivers the matching reply,
@@ -550,9 +555,12 @@ display delegate cannot retain a borrowed K slice across a callback.
 | frame_executor.rs | frame_executor::MetalFrameExecutor | arena_ops.lsrk | GmExecutor with gm_executor_append, gm_executor_get and gm_executor_exchange |
 | frame_executor.rs | ffi::CommandBufferFailure classifier | gm_callbacks.lsrk | gm_completion_failure classifies the SDK domain and full error code after the native read. |
 
-For frame_executor.rs project the held update under its existing mutex.
-gm_surface_fits in gm_surface.lsrk selects its measured extent or the
-stored configuration. Never retain the loan across an executor wait.
+For frame_executor.rs use the existing ExecutorSlot alias for both
+PacedSource and MetalFrameBinding. The lead installs hold_update in
+the joined workspace. Both storage paths use gm_pacing_exchange from
+pacing/gm_pacing_store.lsrk. gm_surface_fits in gm_surface.lsrk selects
+the measured extent or the stored configuration. Never keep a lock
+across a wait. Rust still owns the binding's atomic guard and wake handle.
 
 Frame_executor.rs resolves the binding's slot via gm_layers_find from
 gm_layers.lsrk. The stable key survives index movement. Reborrow on edit. The

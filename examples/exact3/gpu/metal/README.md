@@ -18,13 +18,13 @@ for external owners and [LEAD-NOTES.md](LEAD-NOTES.md) for group handoffs.
 | [archive](archive/coverage.csv) | Key, envelope, saved-file reuse and locked publication protocol | Rust descriptor collection, staging and SDK serialization |
 | [validation](validation/coverage.csv) | Texture, clip, compute, draw, binding and entry checks | Rust borrowed validation view, reflection and invalidation |
 | [native](native/coverage.csv) | [SDK targets, timestamps, encoder, diagnostics, buffer and texture copies, layer claims, one-shot presentation and pipeline delivery, main-thread routing and session decisions](native/README.md) | Apple objects, blocks, selectors and SDK build |
-| [pacing](pacing/coverage.csv) | Link choice, slot generations, idle and rate policy, claim release, join order and presentation history | Rust locks, run loop, native delegate, job channel and device lookup |
+| [pacing](pacing/coverage.csv) | Link choice, pending display cells, generations, rate and idle policy, claim release, join order and presentation history | Rust locks, run loop, native delegate, job channel and device lookup |
 | [surfaces](surfaces/coverage.csv) | Surface directory, session priority, claims, visibility, retry and presentation checks | Host window, layer and drawable lifetime |
 | [resources](resources/coverage.csv) | Live and staged directories, pipeline issue and drain, indirect pool and reservations | Rust payloads, descriptors, staging, buffers and clamp encoder |
 | [passes](passes/coverage.csv) | Render and compute caches, dirty masks and thread admission | Rust bindings, sizes and encoder dispatch |
 | [transfers](transfers/coverage.csv) | Staging cursor, quota and padded texture runs | Rust chunk maps, discard tracking, readbacks and blits |
 | [queue](queue/coverage.csv) | Preflight scan, serial admission and poll deadline | Rust frame and resource views, reap, submission and recovery |
-| [executor](executor/coverage.csv) | Cadence, wake selection, deadline, expiry and park requests | Rust thread, bindings, registration and recovery |
+| [executor](executor/coverage.csv) | Cadence, wake selection, deadline, expiry, park requests and held update | Rust thread, binding guard, registration and recovery |
 
 ## Public interface
 
@@ -60,16 +60,27 @@ its underlying native token until release.
 | ShownAs (ours, format, colour_space, opaque), Session (present, on_console, asleep), now, unseen | GmShownAs, GmSession, gm_session_now, gm_session_unseen | Session owns observations and text. |
 | MetalDevice::attach_window, acquire_drawable, holds_drawable, release_drawable, read_window | gm_window_ prefix | Window transfers attachment to device. One acquired drawable and optional next read belong to surface. |
 | apple_gpu, has_display_link, name | gm_window_ prefix | Borrowed device and platform probes, copied text. |
-| DisplayUpdate (serial, arrived, target, target_presentation, drawable_id), Presented (submission, shown) | GmUpdate, GmPresented | Link lends one update. Per-surface log holds handler results and error text. |
+| DisplayUpdate (serial, arrived, target, target_presentation, drawable_id), Presented (submission, shown) | GmUpdate, GmPacingCell, GmPresented | Link moves an update to the direct or executor cell. Per-surface log holds handler results and error text. |
 | Pacing (DisplayLink, NextDrawable, Stopping, Undetached) | GmPacing.kind 0 through 3 and reason | Link retains claim until successful detach. |
 | MetalDevice::pace_metal_layer, pace_metal_layer_with_latency, metal_pacing, set_metal_frame_rate, set_metal_frame_latency | gm_link_ prefix | Link owns pacing worker and validated rate and latency. |
-| next_display_update, display_link_updates, record_presentations, presentations, pacing_probe | gm_link_ prefix | Link hands off a pending update and returns copied observations. |
+| next_display_update, display_link_updates, record_presentations, presentations, pacing_probe | gm_link_take, gm_pacing_handoff, gm_pacing_exchange, gm_pacing_capacity, gm_history_snapshot, gm_pacing_access | Link moves the pending update and returns copied observations. |
 | PacingProbe, created_on_pacing_thread, alive | GmProbe, gm_probe_ prefix | Probe holds weak handles only. |
 | MetalFrameExecutor, new, with_snapshot_sink, with_latency, with_host, with_capabilities, surface, set_surface | GmExecutor, gm_executor_ prefix | Frame thread owns update source, host lease, deadlines, options and surface selection. |
 | attach_and_pace, bind_surface, unbind | gm_executor_ prefix | Executor binds one update slot. Retiring links stay owned until detach. |
-| FrameExecutor::Binding, MetalFrameBinding, Debug, Drop | GmBinding, gm_binding_live, gm_binding_release | Frame owns a single live binding, dropping it returns unused drawable and clears guard. |
+| FrameExecutor::Binding, MetalFrameBinding, Debug, Drop | GmPacingCell, gm_pacing_exchange | Binding and surface share the held update. Drop takes the unused drawable through K. Rust holds the Arc and clears the atomic guard. |
 | FrameExecutor::wait, updates, poll_by, expires, visible, rate, register | gm_executor_ prefix | Executor selects deadlines, retains forecast through wakes and consumes one update per binding. |
 | end_generation, close_retained_generation, recover | gm_executor_ prefix | Executor closes old generation and waits for retired links before replacement. |
+
+## Held display updates
+
+The [pending update contract](EXPORTS.md#pending-display-updates)
+covers callback publication, direct presentation and executor delivery.
+The [combined overlay](oracle/integration.py) installs the same generated
+cell at each storage site. [The binding probe](oracle/binding_probe.rs)
+runs separately after the unchanged suites. Its five controls bypass
+direct storage, executor publication, binding drop, submission and
+the locked read. Each must fail at the matching assertion. The normal
+pacing controls also cover startup, status and taking a paused update.
 
 ## Reports and host boundary
 
@@ -231,11 +242,11 @@ None of this scaffolding counts toward coverage.
 
 | Group | Rust oracle | Rust adapter | Python | K | Shell | Node |
 |---|---:|---:|---:|---:|---:|---:|
-| reports | 1438 | 515 | 1671 | 294 | 22 | 146 |
+| reports | 1515 | 515 | 1752 | 294 | 22 | 146 |
 | archive | 504 | 200 | 202 | 104 | 17 | 0 |
 | validation | 436 | 60 | 152 | 39 | 17 | 0 |
 | native | 1943 | 667 | 1145 | 157 | 18 | 34 |
-| pacing | 1112 | 332 | 663 | 295 | 41 | 16 |
+| pacing | 1168 | 354 | 678 | 295 | 41 | 16 |
 | surfaces | 797 | 469 | 1057 | 507 | 48 | 0 |
 | resources | 1020 | 640 | 1037 | 579 | 80 | 44 |
 | passes | 139 | 22 | 75 | 29 | 17 | 0 |
