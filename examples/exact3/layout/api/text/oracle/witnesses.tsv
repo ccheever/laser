@@ -113,3 +113,9 @@ oracle/adapter_ops.lsrk	34	>=4 and	>=4 or	contract_validate
 oracle/adapter_ops.lsrk	34	14 and	14 or	contract_validate
 oracle/line_abi.lsrk	165	==	!=	make_handle
 oracle/line_abi.lsrk	189	op==2	true	cache_abi
+oracle/delivery.lsrk	35	and	or	bad_reply
+oracle/delivery.lsrk	43	v.len>=	v.len>	small_window
+oracle/delivery.lsrk	43	dst.len>=	dst.len>	small_window
+oracle/delivery.lsrk	54	n!=0	true	small_window
+oracle/delivery.lsrk	58	v[15]==0	true	small_window
+oracle/delivery.lsrk	60	not digest.valid	false	small_window

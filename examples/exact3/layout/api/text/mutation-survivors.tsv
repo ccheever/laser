@@ -9,3 +9,4 @@ oracle/shape_abi.lsrk	126	true	false	The ok bit sets only the result status and 
 oracle/shape_abi.lsrk	199	op==3	false	The default poll_text returns an absent option for every paragraph. Without this arm op 3 falls through to zero, also for a above u32::MAX. No state is edited.
 oracle/owner.lsrk	94	lease!=0	true	For a zero lease the additional end_read(0) returns false before any store access. The result is discarded. Nonzero leases run the same call.
 oracle/adapter_ops.lsrk	27	false	true	Both ordering tags 9 and 17 ignore the identity flag. Only the separate paragraph equality tag 16 reads it. This equivalence applies to the ordering protocol.
+oracle/delivery.lsrk	27	ready!=2	false	This local collector always acknowledges. A successful collect into the fresh single-slot batch gives start 0 and count 1. The host has a collector and the request loan has length 1, so batch_with always returns 2.
