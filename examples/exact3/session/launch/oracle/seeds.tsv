@@ -1,0 +1,6 @@
+if not run_ok:	if not closed_ok:
+if left.within%1000==0:	if left.within%1000!=0:
+if seed==0:	if seed!=0:
+if q.op>=1 and q.op<=6:	if true:
+if seq!=next:	if seq==next:
+if sent: return 250	if sent: return 251

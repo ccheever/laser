@@ -1,0 +1,21 @@
+// Paths are raw Unix bytes. Zero selects the initial FNV basis even on a continuation.
+@export_abi
+pub fn ses_launch_digest(seed: u64, bytes: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	certify no_alloc
+	var h=seed
+	if seed==0: h=0xcbf29ce484222325
+	for i in 0..<bytes.len:
+		h=(h^as_u64(bytes[i]))*%0x100000001b3
+	return h
+
+@export_abi
+pub fn ses_launch_identity(app: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	return (ses_launch_digest(seed:0,bytes:app)>>1)|as_u64(1)
+
+@export_abi
+pub fn ses_launch_session_identity(dir, stamp: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	let seed=ses_launch_digest(seed:0,bytes:dir)
+	return (ses_launch_digest(seed:,bytes:stamp)>>1)|as_u64(1)
