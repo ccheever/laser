@@ -51,3 +51,18 @@ fn test_te_walk_state() -> bool:
 	if te_scan_choice(edit q: state.as_mut_slice(), tag: 26, index: 1, end: 2, used: 0.0)!=1: return false
 	if state[0]!=1 or state[11]!=1: return false
 	return te_scan_choice(edit q: state.as_mut_slice(), tag: 1, index: 2, end: 2, used: 0.0)==-1
+
+fn te_check_advance(row: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	let cells=row.read_u32_le(0)
+	let bytes=row.read_u32_le(4)
+	var cursor=row.read_u32_le(8)
+	let target=row.read_u32_le(12)
+	while true:
+		var offset=bytes
+		if cursor<cells: offset=row.read_u32_le(20+4*cursor)
+		let answer=te_walk_advance(cells:, bytes:, cursor:, offset:, target:)
+		if answer<4294967296: return answer==as_u64(row.read_u32_le(16))
+		if answer!=4294967297+as_u64(cursor): return false
+		cursor+=1
+	return false

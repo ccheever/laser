@@ -1,3 +1,4 @@
 te_tight
 te_scan_choice
 te_prefix_safe
+te_walk_advance

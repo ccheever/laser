@@ -2,8 +2,8 @@ from pathlib import Path
 import struct
 folder=Path(__file__).parent
 support=["vendor/base/007/libm/integral.lsrk","vendor/layout/unit/types.lsrk","vendor/layout/unit/lib.lsrk"]
-probes={"width":"lines/walk.rs"}
-bypassed=["Regular and emergency candidate state, prefix rounding guard and exact tight width probe sequence"]
+probes={"advance":"lines/walk.rs","width":"lines/walk.rs"}
+bypassed=["ASCII and multi-byte cell advancement","Regular and emergency candidate state, prefix rounding guard and exact tight width probe sequence"]
 mutations=[]
 def observe(engine):
     p=engine/"lines/walk.rs"
@@ -51,6 +51,7 @@ def platform_error(base):
 def stage(engine):
     path=engine/"lines/walk.rs"
     s=path.read_text()
+    s=s[:s.index("    let cells = &flow.cells;")]+(folder/"adapter/advance.rs").read_text()+s[s.index("/// Zero-alloc"):]
     s=s[:s.index("    let mut first_reg =")]+"    let mut q=[0u64;12];\n    loop {\n"+s[s.index("        let raw_b = p.breaks[next]"):]
     s=s[:s.index("        let has_any =")]+(folder/"adapter/scan.rs").read_text()+s[s.index("\n#[inline]\nfn scan_summary("):]
     s=s[:s.index("                let scaled = used *")]+s[s.index("                let first_byte = self.flow.byte(first);",s.index("                let scaled = used *")):]
@@ -59,6 +60,8 @@ def stage(engine):
     path.write_text(s[:s.index("        if self.flow.cells.is_empty()",s.index("    pub fn tight_width_exact("))]+(folder/"adapter/solver.rs").read_text())
 
 mutations=[
+    ("multibyte","offset>=target","offset>target"),
+    ("ascii","target<cells","target>cells"),
     ("earlier","q[5]<q[0]","q[5]>q[0]"),
     ("emergency","if q[4]==0:","if q[4]!=0:"),
     ("last","q[base+1]=as_u64(index)","q[base+1]=as_u64(end)"),

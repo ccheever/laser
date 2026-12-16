@@ -1,23 +1,23 @@
 {
   "ok": true,
   "group": "walk",
-  "compiler_pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+  "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
   "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
-  "host": "macOS-27.2.1-arm64-arm-64bit",
+  "host": "macOS-27.3-arm64-arm-64bit",
   "rungs": {
     "1": {
       "lean": {
         "native64": {
-          "approved": 133,
+          "approved": 135,
           "residual": 50
         },
         "wasm32": {
-          "approved": 133,
+          "approved": 135,
           "residual": 50
         }
       },
-      "wasm": 10,
+      "wasm": 12,
       "commands": [
         "$LASER verify engine.lsrk --target=native64 --lean --json",
         "$LASER build engine.lsrk --target=native64 --lean --release --emit-abi native",
@@ -31,25 +31,29 @@
       "commands": [
         "rustc --version",
         "(cd $TMPDIR/recording && cargo test --locked --offline --target-dir $TMPDIR/probe_target -p exact-text --lib te_record_)",
-        "$LASER test cases.lsrk --target=native64 --json",
-        "$LASER test earlier.lsrk --target=native64 --json",
-        "$LASER test emergency.lsrk --target=native64 --json",
-        "$LASER test last.lsrk --target=native64 --json",
-        "$LASER test count.lsrk --target=native64 --json",
-        "$LASER test wrap.lsrk --target=native64 --json",
-        "$LASER test ulp.lsrk --target=native64 --json",
-        "$LASER test distance.lsrk --target=native64 --json",
-        "$LASER test precision.lsrk --target=native64 --json",
-        "$LASER test clamp.lsrk --target=native64 --json",
-        "$LASER test shaper.lsrk --target=native64 --json",
-        "$LASER test single.lsrk --target=native64 --json",
-        "$LASER test pixel.lsrk --target=native64 --json",
-        "$LASER test mid.lsrk --target=native64 --json",
-        "$LASER test stop.lsrk --target=native64 --json",
-        "$LASER test accepted.lsrk --target=native64 --json"
+        "$LASER test cases.lsrk --target=native64 --native-timeout-ms 3600000 --json",
+        "$LASER test multibyte.lsrk --target=native64 --native-timeout-ms 3600000 --json",
+        "$LASER test ascii.lsrk --target=native64 --native-timeout-ms 3600000 --json",
+        "$LASER test earlier.lsrk --target=native64 --native-timeout-ms 3600000 --json",
+        "$LASER test emergency.lsrk --target=native64 --native-timeout-ms 3600000 --json",
+        "$LASER test last.lsrk --target=native64 --native-timeout-ms 3600000 --json",
+        "$LASER test count.lsrk --target=native64 --native-timeout-ms 3600000 --json",
+        "$LASER test wrap.lsrk --target=native64 --native-timeout-ms 3600000 --json",
+        "$LASER test ulp.lsrk --target=native64 --native-timeout-ms 3600000 --json",
+        "$LASER test distance.lsrk --target=native64 --native-timeout-ms 3600000 --json",
+        "$LASER test precision.lsrk --target=native64 --native-timeout-ms 3600000 --json",
+        "$LASER test clamp.lsrk --target=native64 --native-timeout-ms 3600000 --json",
+        "$LASER test shaper.lsrk --target=native64 --native-timeout-ms 3600000 --json",
+        "$LASER test single.lsrk --target=native64 --native-timeout-ms 3600000 --json",
+        "$LASER test pixel.lsrk --target=native64 --native-timeout-ms 3600000 --json",
+        "$LASER test mid.lsrk --target=native64 --native-timeout-ms 3600000 --json",
+        "$LASER test stop.lsrk --target=native64 --native-timeout-ms 3600000 --json",
+        "$LASER test accepted.lsrk --target=native64 --native-timeout-ms 3600000 --json"
       ],
-      "passed_per_arm": 10,
+      "passed_per_arm": 12,
       "mutations_refused": {
+        "multibyte": 2,
+        "ascii": 2,
         "earlier": 5,
         "emergency": 6,
         "last": 5,
@@ -67,9 +71,11 @@
         "accepted": 5
       },
       "vectors": {
+        "advance": 120,
         "width": 1084
       },
       "sha256": {
+        "advance": "15226b85a0042a6abb750d29e8d068a34e4517499c6c875f275709b22daf084d",
         "width": "a8a1f81d4941ab0403e6fcf0ffaf3184ce651307994e62963077fad6a7715ee5"
       },
       "platform": {
@@ -86,12 +92,14 @@
         "successful": [
           "te_prefix_safe",
           "te_scan_choice",
-          "te_tight"
+          "te_tight",
+          "te_walk_advance"
         ],
         "missing_return_refused": [
           "te_prefix_safe",
           "te_scan_choice",
-          "te_tight"
+          "te_tight",
+          "te_walk_advance"
         ]
       },
       "commands": [
@@ -120,6 +128,7 @@
         }
       },
       "bypassed": [
+        "ASCII and multi-byte cell advancement",
         "Regular and emergency candidate state, prefix rounding guard and exact tight width probe sequence"
       ]
     }

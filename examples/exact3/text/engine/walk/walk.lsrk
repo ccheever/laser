@@ -96,3 +96,15 @@ pub fn te_tight(edit q: Slice[i64], empty: bool, lines: i64, used: i32) -> i32:
 	q[0]=5
 	q[7]=q[5]+gap/2
 	return 0
+
+// Read one compact Flow slot at a time. A positive high word asks for
+// the next cell. ASCII offsets need no table and may rewind the hint.
+@export_abi
+pub fn te_walk_advance(cells, bytes, cursor, offset, target: u32) -> u64:
+	if bytes==cells:
+		if target<cells: return as_u64(target)
+		return as_u64(cells)
+	if cursor>=cells or offset>=target: return as_u64(cursor)
+	let next=cursor+1
+	if next==cells: return as_u64(next)
+	return 4294967296+as_u64(next)
