@@ -105,3 +105,11 @@ row_request	if old.tag!=37 or value.tag>36	if old.tag!=37 or value.tag>=36
 row_first	if not valid: return 256+at	if not valid: return 257+at
 row_advance	start=at+1	start=at
 row_finish	if id==256: return 1	if id==256: return 2
+extra_segment_output	if tag<8 or tag>13: return 0xffffffffffffffff	if tag<=8 or tag>13: return 0xffffffffffffffff
+extra_compare_output	op==257 and tag==24	op==257 and tag==23
+extra_cap_output	op==258 and tag==5	op==258 and tag==6
+extra_hair_output	tag==6 or tag==7	tag==5 or tag==7
+extra_math_output	tag==6 or tag==7	tag==6 or tag==8
+extra_edge_text	if current==selected: return num_bytes	if current!=selected: return num_bytes
+extra_height_scalar	tag<=2 and ((ks_rows_height	tag<2 and ((ks_rows_height
+extra_dim_scalar	if action==6: return (ks_rows_dim	if action==5: return (ks_rows_dim

@@ -12,7 +12,7 @@ fn emit(op: u32, w: &[u64], s: &[u8], t: &[u8]) {
     raw.extend(s);
     raw.extend(t);
     let text: String = raw.iter().map(|b| format!("{b:02x}")).collect();
-    println!("rows {text}");
+    println!("{} {text}", if op>=15 {"extended"} else {"rows"});
 }
 fn strings() {
     for s in [
@@ -546,4 +546,52 @@ fn main() {
     dims();
     heights();
     finite();
+    output();
+}
+fn output(){
+    for s in ["auto","text","cap","ex","text-alphabetic","cap-alphabetic","ex-alphabetic","","wrong"]{
+        emit(16,&[],s.as_bytes(),css::text_box_edge(s).as_bytes())
+    }
+    for n in [0.,1.,-0.,f32::NAN,f32::INFINITY]{
+        for (tag,h) in [LineHeight::Normal,LineHeight::Number(n),LineHeight::Length(n)].into_iter().enumerate(){
+            emit(17,&[4,tag as u64,f(n),0,flag(style::ks_rows_check(RowValue::LineHeight(h)))],&[],&[])
+        }
+        for d in [Dimension::Auto,Dimension::Points(n),Dimension::Calc(n,0.),Dimension::Calc(0.,n)]{
+            let (tag,[a,b,_,_],_)=dim(&d);
+            emit(17,&[6,tag as u64,a,b,flag(style::ks_rows_check(RowValue::Dimension(d)))],&[],&[])
+        }
+    }
+    for linked in [false,true] {
+        if linked {style::link_segments()}
+        for v in SegmentVar::ALL{
+            for n in [-0.,1.5,-4.]{
+                let mut out=String::new();
+                css::dimension_into(&mut out,&Dimension::Segment(v,3,7,n));
+                emit(15,&[256,8+v as u64,f(n),3,7,flag(style::env::linked())],&[],out.as_bytes())
+            }
+        }
+    }
+    for text in ["min(1px,20%)","clamp(4px,12%,19px)"]{
+        let expr=style::Comparison::from_css(text).unwrap();
+        let mut src=String::new();
+        expr.css(&mut src);
+        let mut out=String::new();
+        css::dimension_into(&mut out,&Dimension::Compare(expr.clone()));
+        emit(15,&[257,24],src.as_bytes(),out.as_bytes());
+        out.clear();
+        assert!(css::relative_into(&mut out,Unit::FontMath(expr),0.,None));
+        emit(15,&[259,7],src.as_bytes(),out.as_bytes())
+    }
+    for text in ["","var(--exact-hairline, 1px)","𝄞"]{
+        let mut out=String::new();
+        assert!(css::relative_into(&mut out,Unit::Hairline,1.,Some(text)));
+        emit(15,&[259,6],text.as_bytes(),out.as_bytes())
+    }
+    for n in [1.5,19.,-0.]{
+        let cap=Unit::TextStyleAtMost(0);
+        let base=cap.basis(16.,16.,1.,&Env::default());
+        let mut out=String::new();
+        assert!(css::relative_into(&mut out,cap,n,None));
+        emit(15,&[258,5,f(n),f(base)],&[],out.as_bytes())
+    }
 }

@@ -1,0 +1,42 @@
+278fa915f50b9ac2327370e3059673a171af6ac2a0e751a41fbee18f5228883d
+file	line	class	was	became	result	seconds	source
+css.lsrk	6	1	<	<=	SURVIVED	2	if n<1000000000.0 and base_truncf(mag)==mag:
+css.lsrk	23	1	word==0	false	refused	2	if word==0: break
+css.lsrk	32	1	tag==0	false	refused	2	if tag==0: return num_bytes(edit dst:,pos: 0,s: b"auto")
+css.lsrk	32	1	tag==0	true	refused	2	if tag==0: return num_bytes(edit dst:,pos: 0,s: b"auto")
+css.lsrk	33	1	tag==26	false	refused	2	if tag==26: return num_bytes(edit dst:,pos: 0,s: b"min-content")
+css.lsrk	34	1	tag==27	true	refused	2	if tag==27: return num_bytes(edit dst:,pos: 0,s: b"max-content")
+css.lsrk	34	1	tag==27	false	refused	2	if tag==27: return num_bytes(edit dst:,pos: 0,s: b"max-content")
+css.lsrk	35	1	==	!=	refused	2	if tag==28: return num_bytes(edit dst:,pos: 0,s: b"fit-content")
+css.lsrk	35	1	tag==28	true	refused	2	if tag==28: return num_bytes(edit dst:,pos: 0,s: b"fit-content")
+css.lsrk	36	1	tag==29	true	refused	2	if tag==29: return num_bytes(edit dst:,pos: 0,s: b"normal")
+css.lsrk	37	1	tag==30 or tag==31	false	refused	2	if tag==30 or tag==31:
+css.lsrk	37	1	or	and	refused	2	if tag==30 or tag==31:
+css.lsrk	37	1	==	!=	refused	2	if tag==30 or tag==31:
+css.lsrk	39	1	==	!=	refused	2	if tag==30: return end
+css.lsrk	41	1	tag==24	false	refused	2	if tag==24: return 257
+css.lsrk	42	1	tag>=8 and tag<=13	false	refused	2	if tag>=8 and tag<=13: return 256
+css.lsrk	45	1	or	and	refused	2	if (tag>=3 and tag<=6) or tag==25:
+css.lsrk	47	1	tag!=25	true	refused	4	if tag!=25: edge=tag-3
+css.lsrk	47	1	!=	==	refused	2	if tag!=25: edge=tag-3
+css.lsrk	49	1	plus	false	refused	2	if plus: p=num_bytes(edit dst:,pos: p,s: b"calc(")
+css.lsrk	57	1	tag==1	true	refused	2	if tag==1: return num_bytes(edit dst:,pos: p,s: b"px")
+css.lsrk	58	1	tag==2	false	refused	2	if tag==2: return num_byte(edit dst:,pos: p,c: 37)
+css.lsrk	58	1	tag==2	true	refused	2	if tag==2: return num_byte(edit dst:,pos: p,c: 37)
+css.lsrk	58	1	==	!=	refused	2	if tag==2: return num_byte(edit dst:,pos: p,c: 37)
+css.lsrk	62	1	tag==32	true	refused	2	if tag==32: return p
+css.lsrk	63	1	tag==33	true	refused	2	if tag==33: return num_bytes(edit dst:,pos: p,s: b"rem")
+css.lsrk	63	1	==	!=	refused	2	if tag==33: return num_bytes(edit dst:,pos: p,s: b"rem")
+css.lsrk	64	1	tag==34	true	refused	4	if tag==34: return num_bytes(edit dst:,pos: p,s: b"em")
+css.lsrk	64	1	==	!=	refused	2	if tag==34: return num_bytes(edit dst:,pos: p,s: b"em")
+css.lsrk	72	1	==	!=	refused	2	if kind==6 and hair: return 257
+css.lsrk	72	1	kind==6 and hair	false	refused	2	if kind==6 and hair: return 257
+css.lsrk	73	1	==	!=	refused	2	if kind==7: return 258
+css.lsrk	74	1	kind>=6 or (kind==3 and not hair)	true	refused	2	if kind>=6 or (kind==3 and not hair): return 0
+css.lsrk	74	1	and	or	refused	2	if kind>=6 or (kind==3 and not hair): return 0
+css.lsrk	79	1	unit>=10	false	refused	2	if unit>=10: return 0
+css.lsrk	81	1	==	!=	refused	5	if kind==3 or kind==4: n=value*basis/16.0
+css.lsrk	86	1	s.len==4 and s.eq_at(0,b"text")	true	refused	2	if s.len==4 and s.eq_at(0,b"text"): return 1
+css.lsrk	89	1	s.len==15 and s.eq_at(0,b"text-alphabetic")	false	refused	2	if s.len==15 and s.eq_at(0,b"text-alphabetic"): return 4
+css.lsrk	90	1	and	or	refused	2	if s.len==14 and s.eq_at(0,b"cap-alphabetic"): return 5
+css.lsrk	91	1	s.len==13 and s.eq_at(0,b"ex-alphabetic")	true	refused	2	if s.len==13 and s.eq_at(0,b"ex-alphabetic"): return 6

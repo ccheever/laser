@@ -68,3 +68,10 @@ The shared oracle failed in shared.waiting with
 Recompute SEAMS.tsv from the partial rows in the current group ledgers.
 Use 1087, 163, 49, 85 and 219 lines for the five rows paths in ledger
 order, matching the assignment. No change to types.lsrk requested.
+
+The joined overlay produced E0061 in env.rs and cells.rs. The environment
+adapter calls flattened(n, None) or flattened(n, Some(env)) while the
+calc adapter exposes flattened(n). In the disposable build only, rows
+supplies rows_projection to call flattened and the newly separate
+ks_calc_resolve with projected fields for Some(env). Remove this glue
+when the two groups agree on one signature.

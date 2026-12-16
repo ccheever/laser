@@ -4,16 +4,22 @@ root=Path(__file__).resolve().parents[2]
 here=Path(__file__).resolve().parent
 sys.path.insert(0,str(root/'oracle'))
 
-def tests():
-    vectors=[bytes.fromhex(line.split()[1]) for line in (here/'vectors.txt').read_text().splitlines()]
+def tests(core=False):
+    vectors=[bytes.fromhex(line.split()[1]) for line in (here/'vectors.txt').read_text().splitlines() if line.startswith("rows ")]
     text=(here/'replay.lsrk').read_text()
     for i in range(0,len(vectors),24):
         raw=b''.join(vectors[i:i+24])
         word=''.join('\\x%02x'%c for c in raw)
         text+=f'\n@export_abi\nfn test_ks_rows_{i}() -> bool:\n\tfacets fuel\n\treturn ks_replay_rows(b"{word}")\n'
+    if not core:
+        text+=(here/'extended.lsrk').read_text()
+        extra=[bytes.fromhex(line.split()[1]) for line in (here/'vectors.txt').read_text().splitlines() if line.startswith("extended ")]
+        for i in range(0,len(extra),12):
+            word=''.join('\\x%02x'%c for c in b''.join(extra[i:i+12]))
+            text+=f'\n@export_abi\nfn test_ks_extra_{i}() -> bool:\n\tfacets fuel\n\treturn ks_rt_extra(b"{word}")\n'
     return text
 
-def code():
+def code(core=False):
     from focus import focus
     import re,runpy
     def source(files):
@@ -23,8 +29,13 @@ def code():
     from schema import provider as schema
     body+=schema()+source(["shapes/corner","style_viewport","calc/value","wire/row_json","lengths/relative","environment/cells","shared/props"])
     if (here/"provider.py").is_file():body+=runpy.run_path(str(here/"provider.py"))["providers"](source)
-    main=source(["rows/"+p[:-5] for p in (here.parent/'SOURCES.txt').read_text().splitlines()])
-    return focus(body+main,main,tests())
+    files=(here.parent/"SOURCES.txt").read_text().splitlines()
+    if not core:
+        body+=source(["position_try","calc/syntax","environment/env","environment/names","environment/browser","grid/names","lengths/metrics","shared/color","calc/dimension","shared/linked/dimension","shared/linked/value"])
+        body+=runpy.run_path(str(root/"shapes/oracle/provider.py"))["providers"](source)
+        body+=source(["colors/color_parse"])
+    main=source(["rows/"+p[:-5] for p in (files[:5] if core else files)])
+    return focus(body+main,main,tests(core))
 
 if __name__=='__main__' and sys.argv[1:]==['--joined']:
     sys.argv.pop()

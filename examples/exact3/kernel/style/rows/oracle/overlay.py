@@ -14,7 +14,12 @@ def apply(dest):
         s=p.read_text()
         prefix=s[:s.index("/// The shorthands")]+'pub use crate::generated::FAMILIES;\n' if name=='sides' else ''
         tail=s[s.index('#[cfg(test)]'):] if '#[cfg(test)]' in s else ''
-        p.write_text(prefix+(here/(name+'.inc')).read_text()+'\n'+tail)
+        code=(here/(name+'.inc')).read_text()
+        if name=='css':
+            import json,re
+            names=re.search(r'KS_ROWS_EDGES: Slice\[u8\]=b"([^"]+)"',(here.parent/'output.lsrk').read_text())[1]
+            code=code.replace("K_EDGE_NAMES",",".join(map(json.dumps,names.split("|"))))
+        p.write_text(prefix+code+'\n'+tail)
     p=src/'style.rs'
     s=p.read_text()
     s=body(s,'admitted','laser_style::ks_rows_intrinsic(style.bit()).unwrap()')
@@ -78,3 +83,24 @@ def apply(dest):
     text.push_str("];");
     text.replace(from, "self.k_check_finite()")
 }''',1))
+
+    # The environment adapter still passes an environment to flattened.
+    # Bridge the two revisions only in the temporary integration crate.
+    bridge=src/'style/calc/bridge.rs'
+    if bridge.exists() and 'fn flattened(n: &Node)' in bridge.read_text():
+        for module in ('env','cells'):
+            target=src/'style'/(module+'.rs')
+            text=target.read_text()
+            if 'super::calc::bridge::flattened(' in text and ('flattened(n, None)' in text or 'Some(env),\n            );' in text):
+                target.write_text(text.replace('super::calc::bridge::flattened(', 'super::calc::bridge::rows_projection('))
+        with bridge.open('a') as out:
+            out.write("""
+pub(crate) fn rows_projection(n:&Node, env:Option<&Env>)->Vec<u64>{
+    let mut tree=flattened(n);
+    if let Some(e)=env {
+        let f=fields(e,k::ks_calc_dependencies(&tree).unwrap(),true);
+        if !f.is_empty(){assert_eq!(k::ks_calc_resolve(&mut tree,&f).unwrap(),1)}
+    }
+    tree
+}
+""")

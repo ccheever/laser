@@ -1,0 +1,42 @@
+fn ks_rt_one(op: u32,w,s,t: Slice[u8]) -> bool:
+	facets fuel
+	let a=w.read_u64_le(0)
+	let b=w.read_u64_le(8)
+	let c=w.read_u64_le(16)
+	let d=w.read_u64_le(24)
+	let e=w.read_u64_le(32)
+	let f=w.read_u64_le(40)
+	var dst: FixedArray[u8,768]=fixed_new()
+	var stack: FixedArray[u8,256]=fixed_new()
+	var n: u64=0
+	if op==15:
+		n=ks_rows_output(op: as_u32(a),tag: as_u32(b),a: as_u32(c),b: as_u32(d),c: as_u32(e),linked: f!=0,text: s,edit stack: stack.as_mut_slice(),edit dst: dst.as_mut_slice())
+	else if op==16: n=ks_rows_edge_text(s:,edit dst: dst.as_mut_slice())
+	else if op==17: return ks_rt_flag(ks_rows_scalar(action: as_u32(a),tag: as_u32(b),a: as_u32(c),b: as_u32(d)))==e
+	else: return false
+	return n==as_u64(t.len) and dst.as_slice().eq_at(0,t)
+
+fn ks_rt_extra(data: Slice[u8]) -> bool:
+	facets fuel
+	var at: u32=0
+	while at<data.len:
+		let x=data.tail(at)
+		let len=x.read_u32_le(4)
+		let size=x.read_u32_le(8)
+		if not ks_rt_one(op: x.read_u32_le(0),w: x.tail(12).take(48),s: x.tail(60).take(len),t: x.tail(60+len).take(size)): return false
+		at+=60+len+size
+	return true
+
+@export_abi
+fn test_ks_output_limits() -> bool:
+	facets fuel
+	var dst: FixedArray[u8,2]=fixed_new()
+	var stack: FixedArray[u8,1]=fixed_new()
+	for tag in 7..<15:
+		let n=ks_rows_output(op: 256,tag:,a: 0,b: 0,c: 0,linked: true,text: b"",edit stack: stack.as_mut_slice(),edit dst: dst.as_mut_slice())
+		if tag==7 or tag==14:
+			if n!=0xffffffffffffffff: return false
+		else if n<20 or n>50: return false
+	if ks_rows_output(op: 259,tag: 6,a: 0,b: 0,c: 0,linked: true,text: b"\xff",edit stack: stack.as_mut_slice(),edit dst: dst.as_mut_slice())!=0xffffffffffffffff: return false
+	if ks_rows_scalar(action: 4,tag: 3,a: 0,b: 0): return false
+	return not ks_rows_scalar(action: 5,tag: 0,a: 0,b: 0)
