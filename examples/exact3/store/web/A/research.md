@@ -10,6 +10,11 @@ The repeated Rust median was 4.818 ms. The combined child peak was
 10,752 KiB. Both paths reuse one allocation and return a scalar. The
 process peak includes runtime overhead and cannot isolate either kernel.
 
+[observed] An isolated repeat with the final A build used the same
+source hash as the integrated library. [Raw pairs](oracle/bench-final.txt)
+gave medians of 4.733 ms Rust, 4.788 ms K and 4.784 ms Rust repeat.
+The combined peak remained 10,752 KiB.
+
 [inferred] These shared-machine samples do not establish parity. The
 measurement exercises the IEEE eight-byte loop on x86-64. It says
 nothing about multipart overhead, CPU instructions or store latency.
@@ -127,3 +132,28 @@ The committed compressed vector SHA-256 is
 `0a4d2bba421fc95c22f40f7e185dd8c396a8423f1f7321567ef2cd953f9709ae`.
 Run `python3 -B oracle/sweep.py oracle/sweep/*.tsv` in A to verify the
 recorded lines, counts, result classes and equivalence list.
+
+## Integrated result
+
+[observed] The A-only overlay kept every Rust test unchanged. The
+ordinary run passed 347 store, 3 allocation and 106 web-host cases.
+The observe build passed 348, 3 and 106 respectively, including the
+processor form of log record extension. Running the ignored set
+separately passed all 100 store and 41 web-host cases. No scheduled
+name was missing. These are overlapping builds. The nine cases in
+the three assigned Rust tests are included in the ordinary run.
+
+[observed] All 55 exports had test-only bypass guards. Disabling the
+IEEE cursor, CPU instruction request, wide table constructor, head
+selection or layout writer separately failed its selected Rust case.
+All selected cases passed with the corresponding K call enabled. The
+ordinary CRC comparison serves two of the controls. The scheduled
+suite used the same A library. An earlier scheduled run ended with
+`signal: 15, SIGTERM: termination signal` when superseded by the
+bounded version scan. The final run exited successfully.
+
+[observed] After merging the integration branch, the 97-source join
+still passed with zero diagnostics. The A prefix, vectors, compiler
+and Rust pins, six coverage rows and all 91 targeted mutant sources
+matched the recorded run. These results cover A only. No Rust store
+owner outside the assigned modules is credited here.
