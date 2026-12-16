@@ -43,7 +43,7 @@
       0
     ],
     [
-      "$LASER test $WORK/vectors.lsrk --json --pilot-fuel 50000000",
+      "$LASER test $WORK/vectors.lsrk --json --pilot-fuel 50000000 --native-timeout-ms 3600000",
       0
     ],
     [
@@ -103,6 +103,22 @@
       1
     ],
     [
+      "rustc --edition=2021 -C overflow-checks=yes oracle/generated.rs -o $WORK/generated -O -C debug-assertions=no -C overflow-checks=yes -L native=$WORK -l static=tinypictures",
+      0
+    ],
+    [
+      "$WORK/generated yes",
+      0
+    ],
+    [
+      "rustc --edition=2021 -C overflow-checks=yes oracle/generated.rs -o $WORK/generated -O -C debug-assertions=yes -C overflow-checks=no -L native=$WORK -l static=tinypictures",
+      0
+    ],
+    [
+      "$WORK/generated no",
+      0
+    ],
+    [
       "rustc --edition=2021 -C overflow-checks=yes oracle/adapter/probe.rs -o $WORK/probe -L native=$WORK -l static=tinypictures",
       0
     ],
@@ -128,14 +144,6 @@
     ],
     [
       "$WORK/isolation",
-      0
-    ],
-    [
-      "$LASER --version",
-      0
-    ],
-    [
-      "rustc --version",
       0
     ],
     [
@@ -184,19 +192,19 @@
     ]
   ],
   "counts": {
-    "lean_approved": 17,
-    "sites": 45,
-    "residual": 28,
+    "lean_approved": 16,
+    "sites": 46,
+    "residual": 30,
     "vector_bytes": 50616,
     "wasm": 22,
     "laser_test": 22,
     "refused_mutations": 7,
     "support_comparison": 1,
     "renewal_comparisons": 120,
-    "rust_passed": 2,
-    "rust_ignored": 0,
     "adapter_entries": 3,
-    "correct_answer_bypasses_refused": 3
+    "correct_answer_bypasses_refused": 3,
+    "rust_passed": 2,
+    "rust_ignored": 0
   },
   "tests": {
     "directory tests extracted from both.rs": {
@@ -214,7 +222,24 @@
     "native-asan-ubsan",
     "pilot"
   ],
+  "rgba_by_overflow_checks": {
+    "yes": {
+      "refused": 237908,
+      "valid": 759161,
+      "overflow": 2931
+    },
+    "no": {
+      "refused": 237908,
+      "valid": 762092,
+      "overflow": 0
+    }
+  },
   "platform": "error: error: cannot execute tool 'metal' due to missing Metal Toolchain; use: xcodebuild -downloadComponent MetalToolchain",
+  "controlled_sites": [
+    "probe/gnp_diff_0",
+    "probe/gnp_fault_1",
+    "renew/gn_vulkan_due_0"
+  ],
   "trace": {
     "commands": [
       [
@@ -294,10 +319,5 @@
       "pilot"
     ],
     "sha256": "ba8f012048f42bc2e9c7de7b40f641201ea4a8c6f3f7f7c29291570c7741cb42"
-  },
-  "controlled_sites": [
-    "probe/gnp_diff_0",
-    "probe/gnp_fault_1",
-    "renew/gn_vulkan_due_0"
-  ]
+  }
 }

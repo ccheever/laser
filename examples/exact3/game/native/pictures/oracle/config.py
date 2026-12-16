@@ -17,6 +17,7 @@ def prepare_source(root,work,env):
     (work/"picture.rs").write_text(diff.read_text().split("#![allow(dead_code)]")[1])
     env["TINY_PICTURE_SRC"]=str(work/"picture.rs")
 def stock(g,libs):
+    generated(g,1000000)
     g["rustc"]("oracle/adapter/probe.rs",g["work"]/"probe",link=True)
     assert g["run"](g["work"]/"probe")==g["stock"]
     g["counts"]["support_comparison"]=1
@@ -44,3 +45,14 @@ def stock(g,libs):
             print("Unavailable: native pictures.",result.stderr)
             return
     g["tests"]("stock native pictures",g["cargo"]("test",["exact-game-native-pictures"],"--tests"))
+
+def generated(g, n):
+    results={}
+    for checked,debug in [("yes","no"),("no","yes")]:
+        exe=g["work"]/"generated"
+        g["env"]["N"]=str(n)
+        g["rustc"]("oracle/generated.rs",exe,flags=["-O","-C","debug-assertions="+debug,"-C","overflow-checks="+checked],link=True)
+        values=list(map(int,g["run"](exe,checked).split()))
+        assert len(values)==3 and sum(values)==n
+        results[checked]=dict(zip(("refused","valid","overflow"),values))
+    g["evidence"]["rgba_by_overflow_checks"]=results

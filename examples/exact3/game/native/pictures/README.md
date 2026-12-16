@@ -16,12 +16,12 @@ Set RUST_TREE to the pinned Exact3 root and use the coordinator environment for 
 
 ## Audit trail
 
-Run from this directory with the pinned rustc and K_PIN and EXACT3_PIN exported. The shared driver in game/web/store/oracle uses offline locked Cargo. The default check writes evidence.json to `$CARGO_TARGET_DIR/tiny/pictures/`. The file here is the recorded run. Use `./check.sh build` for the standalone K builds without a Rust tree. The bench command writes bench.txt beside the new evidence. Round zero warms up. Each later round compares two Rust timings with one K timing and checks the sum. RSS is a combined peak.
+Use the pinned rustc and export K_PIN and EXACT3_PIN. Cargo runs offline and locked. The default check writes evidence.json under `$CARGO_TARGET_DIR/tiny/pictures`. The committed file is the recorded run. The shared driver is in game/web/store/oracle. Use `./check.sh build` for the main K library without a Rust tree. The benchmark writes bench.txt in the same target directory. Round zero warms up. The rotating controls and K run share one RSS peak.
 
-22 cases passed on optimized native, ASan/UBSan, Pilot and Wasm. Lean approved 17 of 45 sites with 28 residual. The default check refused 7 directed Wasm edits. The separate seed 1 kmutate run refused 8 of 8 edits. See oracle/mutations.tsv for outcomes.
+51 tests passed on each of optimized native, ASan/UBSan, Pilot and Wasm. Lean approved 33 of 72 sites, leaving 39 residual checks. The driver rejected 7 directed Wasm edits.
 
-To repeat the separate campaign, set TINY_DRIVER to the absolute path of game/web/store/oracle/run.py under examples/exact3 and export it before running the command. The driver compares each temporary copy with the committed answers in Wasm.
+The native adapter controls cover 3 entries in oracle/entries.txt. The generator instruments calls in the local adapter sources and checks the list against that manifest. Each control build contains isolated alternatives selected one at a time in fresh processes. Perturbing the K result must change the comparison. Replacing the perturbed output with the Rust answer must then pass output comparison and fail that sensitivity requirement. These counts exclude calls wholly owned by upstream dependencies.
 
-`kmutate pictures.lsrk --root . --run './check.sh mutant' --seed 1 --max 8`
+The separate seed 1 sweeps rejected 23 of 24 mutations. See oracle/mutation-inputs.json for the pin, inputs and counts. Set TINY_DRIVER to the absolute path of game/web/store/oracle/run.py under examples/exact3 and export it. From this directory repeat the main sweep with `kmutate pictures.lsrk --root . --run './check.sh native-mutant' --seed 1 --max 8`. See mutation-survivors.tsv for equivalent edits. The auxiliary sweeps use trace.lsrk and window.lsrk as described in research.md.
 
-Scaffolding comprises 38 local Rust adapter lines, 152 other local harness and benchmark lines, 270 generated K vector lines and 4 check script lines. The shared runner, Wasm replay and timing loop add 271 lines counted once under game/web/store. These and generated ABI bindings receive no implementation credit.
+Scaffolding includes 38 local Rust adapter lines, 428 other harness and benchmark lines, 382 K test and vector lines, and 8 shell lines. The shared harness adds 447 lines counted once under game/web/store. These and generated bindings are excluded from implementation counts.

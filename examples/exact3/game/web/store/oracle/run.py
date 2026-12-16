@@ -13,10 +13,10 @@ env = os.environ
 target = P(env["CARGO_TARGET_DIR"]).resolve()
 work = target/"tiny"/c.name
 work.mkdir(exist_ok=True,parents=True)
-if mode == "mutant":
+if mode in ("mutant","native-mutant"):
     work = P(tempfile.mkdtemp(dir=work))
 env.update(TMPDIR=str(work), CARGO_PROFILE_DEV_OPT_LEVEL="0", CARGO_PROFILE_DEV_DEBUG="0",
-           CARGO_PROFILE_RELEASE_LTO="false", CARGO_NET_OFFLINE="true")
+           CARGO_PROFILE_RELEASE_LTO="false", CARGO_NET_OFFLINE="true", TINY_OVERFLOW="yes")
 root = P(env.get("RUST_TREE","")).resolve()
 laser = env["LASER"]
 rust_path = next(csv.DictReader(open("coverage.csv")))["rust_path"].split("/")
@@ -198,6 +198,15 @@ if mode in ("supplement","audit"):
     previous["counts"].update(counts)
     saved.write_text(json.dumps(previous,indent=2)+"\n")
     print(counts)
+    sys.exit()
+if mode=="native-mutant":
+    try:
+        native()
+        c.prepare_source(root,work,env)
+        c.generated(globals(),4096)
+        rustc("oracle/adapter/probe.rs",work/"probe",link=True)
+        assert run(work/"probe")==recorded()
+    finally: shutil.rmtree(work)
     sys.exit()
 if mode!="record": native()
 if mode=="build": sys.exit()

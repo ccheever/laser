@@ -2,6 +2,7 @@
 // words even after later pixels extend the box or raise the maximum.
 record GnpDiff:
 	valid: bool
+	overflow: bool
 	count: u32
 	largest: u32
 	left: u32
@@ -15,9 +16,17 @@ record GnpDiff:
 @export_abi
 pub fn gnp_diff(a,b: Slice[u8], w,h: u32) -> GnpDiff:
 	facets fuel
-	var d=GnpDiff(valid: false,count: 0,largest: 0,left: 0,top: 0,right: 0,bottom: 0,first: 0,ours: 0,theirs: 0)
-	let pixels=as_u64(w)*as_u64(h)
-	if pixels>1073741823: return d
+	return gnp_compare(a:,b:,w:,h:,checked: true)
+
+@export_abi
+pub fn gnp_compare(a,b: Slice[u8], w,h: u32, checked: bool) -> GnpDiff:
+	facets fuel
+	var d=GnpDiff(valid: false,overflow: false,count: 0,largest: 0,left: 0,top: 0,right: 0,bottom: 0,first: 0,ours: 0,theirs: 0)
+	let total=as_u64(w)*as_u64(h)
+	if checked and total>1073741823:
+		d.overflow=true
+		return d
+	let pixels=total&1073741823
 	if a.len!=b.len or as_u64(a.len)!=pixels*4: return d
 	d.valid=true
 	let first=gn_display_same(target: a, window: b, bgra: false)
