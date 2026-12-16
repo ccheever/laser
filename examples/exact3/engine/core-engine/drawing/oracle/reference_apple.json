@@ -36,8 +36,8 @@
     "called `Result::unwrap()` on an `Err` value: \"create this product with its selected canvas constructor\""
   ],
   "canvas_tests": [
-    "canvas::session_inputs_tests::canvas_runs_queued_text_before_return_and_keeps_press_input",
-    "canvas::session_inputs_tests::canvas_return_survives_a_taken_text_publication"
+    "canvas::session_inputs_tests::canvas_return_survives_a_taken_text_publication",
+    "canvas::session_inputs_tests::canvas_runs_queued_text_before_return_and_keeps_press_input"
   ],
   "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "rustflags": "--cfg exact_native --cfg exact_typography --cfg exact_canvas_draw --cfg exact_app_calls --cfg exact_canvas_images"

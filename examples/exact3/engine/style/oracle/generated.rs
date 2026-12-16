@@ -87,7 +87,7 @@ fn mixed(seed: u32) -> (String, String) {
 fn mixed_atom(seed: u32) -> String {
     let atoms = [
         "1e9999", "-1e400", "1e309", "1e-400", "-0", "0e0", "1.5", "18446744073709551616",
-        r#""\ud800""#, r#""x""#, "null", "true",
+        r#""\ud800""#, r#""x""#, "null", "true", r#""\u+041""#,
     ];
     atoms[(seed >> 4) as usize % atoms.len()].to_string()
 }

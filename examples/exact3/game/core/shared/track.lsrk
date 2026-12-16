@@ -1,0 +1,65 @@
+from "track_ops.lsrk" import GcLooksSample, gc_track_value_is_finite, gc_looks_sample_request, gc_looks_mix, gc_looks_retarget_check
+
+// One descriptor per Track<T>. The homogeneous loan contains count
+// elements of T after flattening array dimensions. Kinds 0..5 denote
+// f32, u8, Quat, Pose, Vec2 and Vec3. Only u8 uses the byte loan.
+pub record GcTrackSpec:
+	kind: u32
+	count: u32
+	start: u64
+	bits: u32
+	ticks: u32
+	curve: u32
+
+pub fn gc_track_storage(spec: GcTrackSpec, floats, bytes: u32) -> bool:
+	if spec.kind==1: return floats==0 and bytes==spec.count
+	if bytes!=0 or spec.kind>5: return false
+	var stride: u32=1
+	if spec.kind==2: stride=4
+	if spec.kind==3: stride=10
+	if spec.kind==4: stride=2
+	if spec.kind==5: stride=3
+	return as_u64(floats)==as_u64(spec.count)*as_u64(stride)
+
+// TrackValue::is_finite checks the target alone, including every
+// translation, rotation and scale of each Pose in nested arrays.
+pub fn gc_track_finite(spec: GcTrackSpec, fields: Slice[f32], channels: Slice[u8]) -> bool:
+	facets fuel
+	if not gc_track_storage(spec:, floats: fields.len, bytes: channels.len): return false
+	for i in 0..<fields.len:
+		if not gc_track_value_is_finite(fields[i]): return false
+	return true
+
+// The caller passes a copy of the value. Only interior samples enter
+// the registered mix operation, even when easing gives exactly zero.
+pub fn gc_track_sample_into(spec: GcTrackSpec, tick: u64, phase: f32, precise: bool, edit value: Slice[f32], goal: Slice[f32], edit bytes: Slice[u8], colours: Slice[u8]) -> bool:
+	facets fuel
+	if spec.bits>65535 or spec.curve>4: return false
+	if not gc_track_storage(spec:, floats: value.len, bytes: bytes.len): return false
+	if value.len!=goal.len or bytes.len!=colours.len: return false
+	let r=gc_looks_sample_request(start: spec.start, tick:, bits: spec.bits, ticks: spec.ticks, curve: spec.curve, phase:, precise:, fault: 0)
+	if r.action==0: return true
+	if r.action==1:
+		for i in 0..<value.len: value[i]=goal[i]
+		for i in 0..<bytes.len: bytes[i]=colours[i]
+		return true
+	if r.action!=2: return false
+	var kind=spec.kind
+	if kind>=4: kind=0
+	return gc_looks_mix(kind:, edit a: value, b: goal, edit x: bytes, y: colours, t: f32_from_bits(r.weight))
+
+// Replace a track in its owner's two disjoint loans. Check all input
+// before writing. Retain the old curve and use the exact phase sample.
+pub fn gc_track_splice(edit spec: GcTrackSpec, now: u64, bits, ticks: u32, edit value: Slice[f32], edit goal: Slice[f32], target: Slice[f32], edit bytes: Slice[u8], edit colours: Slice[u8], channels: Slice[u8]) -> u32:
+	facets fuel
+	if bits>65535 or not gc_track_storage(spec:, floats: target.len, bytes: channels.len): return 9
+	let code=gc_looks_retarget_check(ticks:, finite: gc_track_finite(spec:, fields: target, channels:), fault: 0)
+	if code!=0: return code
+	let phase=f64_to_f32(u32_to_f64(bits)/65536.0)
+	if not gc_track_sample_into(spec:, tick: now, phase:, precise: false, edit value:, goal:, edit bytes:, colours:): return 9
+	for i in 0..<target.len: goal[i]=target[i]
+	for i in 0..<channels.len: colours[i]=channels[i]
+	spec.start=now
+	spec.bits=bits
+	spec.ticks=ticks
+	return 0

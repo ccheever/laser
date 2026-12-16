@@ -33,6 +33,13 @@ def instrument(work):
     let id:u32=std::env::args().nth(2).unwrap().parse().unwrap();
     let digest=EXPR;
     println!("{}",digest);
+    #[cfg(target_os="linux")]
+    {
+        let status=std::fs::read_to_string("/proc/self/status").unwrap();
+        let hwm=status.lines().find(|line|line.starts_with("VmHWM:")).unwrap();
+        let kb=hwm.split_whitespace().nth(1).unwrap().parse::<u64>().unwrap();
+        println!("{}",kb*1024);
+    }
     rc_native::profile();
 }
 '''.replace('EXPR',expr)
@@ -53,9 +60,13 @@ def profile(work, program):
                 proc.returncode = os.waitstatus_to_exitcode(status)
                 assert proc.returncode == 0, (workload,arm,status)
             checksum, *calls = output.read_text().splitlines()
+            # wait4 can include the Python launcher before exec on Linux.
+            if sys.platform.startswith("linux"):
+                peak=int(calls.pop(0))
+            else:
+                peak=resources.ru_maxrss*(1 if sys.platform=="darwin" else 1024)
             if expected is None:
                 expected = checksum
             assert checksum == expected and bool(calls) == (i>=2)
-            peak = resources.ru_maxrss * (1 if sys.platform=='darwin' else 1024)
             for row in calls or ['-,0']:
                 print(workload,arm,peak,checksum,row,sep=',')

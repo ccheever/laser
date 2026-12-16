@@ -12,6 +12,9 @@ mod linked {
 
 fn tables(i:usize,seed:u64,data:&[u8])->bool {
     edit_model::compare(seed);
+    release_model([seed,seed.wrapping_add(1),seed.rotate_left(11)]);
+    if i==0 {release_model([(1<<24)-1,1<<24,u64::MAX])}
+    publication(i,seed,data);
     let name=String::from_utf8_lossy(data).into_owned();
     let old=Work{capability:CapabilityInfo{session:seed,owner:1,generation:1,ticket:seed%9,kind:i as u32%4},
                  target:name.clone(),method:"GET".into(),url:"/".into(),headers:vec![(name,"".into())],
@@ -40,7 +43,7 @@ fn tables(i:usize,seed:u64,data:&[u8])->bool {
     let mut observed=[CapabilityInfo::default();2];
     let mut count=0;
     for (a,b) in before.iter().zip(&after) {
-        n=u32::try_from(k::ses_host_link(&mut rows,n,&a.capability,&b.capability,linked::same_request(a,b)).unwrap()).unwrap();
+        n=u32::try_from(k::ses_host_alias_insert(&mut rows,n,&a.capability,&b.capability,linked::same_request(a,b)).unwrap()).unwrap();
         count=u32::try_from(k::ses_host_observe(&mut observed,count,&a.capability).unwrap()).unwrap();
     }
     remember_releases(&mut releases,&before);
@@ -79,22 +82,65 @@ mod edit_model {
                 x=>Some(UndoEdit::Splice(SavedSplice{argument:x==2,splice:slot})),
             };
             let saved=matches!(source,Some(UndoEdit::Splice(_)));
-            let serial=seed.rotate_left(i);
-            let row=k::ses_hosting_edit_row(serial,i+1,slot,saved).unwrap();
-            assert_eq!((row.serial,row.checkpoint),(serial,i+1),"{seed}");
+            let argument=matches!(&source,Some(UndoEdit::Splice(s)) if s.argument);
+            let row=k::ses_hosting_edit_row(i as u64+1,saved,argument).unwrap();
+            assert_eq!(row.point,i as u64+1,"{seed}");
             rows.push(row);
             held.edits.push(AcceptedEdit{point:i as usize+1,source});
         }
         let index=(seed>>32)%10;
-        let slot=k::ses_hosting_splice(&rows,index as u32).unwrap();
-        let actual=slot.checked_sub(1).and_then(|i|argument_splice(std::slice::from_ref(&held.edits[i as usize]),index as usize));
+        let slot=k::ses_hosting_splice(&rows,index+1).unwrap();
+        let actual=if slot>0 {Some(&(slot as u32))} else {None};
         assert_eq!(actual,argument_splice(&held.edits,index as usize),"{seed}");
-        let mut points=[k::SesHostPoint::default();9];
-        points[8].first_secure=held.first_secure_type.map_or(0,|i|i as u32+1);
+        let mut points=[k::SesHostPoint::default();1];
+        let current=held.first_secure_type.map_or(0,|i|i as u64+1);
         let n=(seed>>12)%9;
         held.truncate_journal(n as usize);
-        let kept=k::ses_host_rewind(&mut points,n as u32,&rows).unwrap();
+        points[0].checkpoint.turns=n;
+        let kept=k::ses_host_rewind(&mut points,0,current,&rows).unwrap();
         assert_eq!(held.edits.len(),kept as usize,"{seed}");
-        assert_eq!(held.first_secure_type,points[n as usize].first_secure.checked_sub(1).map(|v|v as usize),"{seed}");
+        assert_eq!(held.first_secure_type,points[0].first_secure.checked_sub(1).map(|v|v as usize),"{seed}");
     }
+}
+
+// Mirror the original scoped Entry::Vacant rule using its unmodified
+// four-part key. Compare both before and after rebucketing the same rows.
+fn release_model(sessions:[u64;3]) {
+    let mut positions=BTreeMap::new();
+    let mut rows=[k::SesHostRelease::default();3];
+    let mut buckets=[0;1];
+    let mut grown=[0;7];
+    let caps=sessions.map(|session|k::SesCapability{session,generation:3,owner:5,kind:0,ticket:7});
+    for c in caps.iter().chain(&caps[1..2]) {
+        let n=positions.len() as u32;
+        let want=*positions.entry(release_key(c)).or_insert(n+1);
+        assert_eq!(k::ses_host_remember(&mut rows,&mut buckets,n,c,true).unwrap(),want,"{sessions:?} {c:?}");
+        assert_eq!(k::ses_host_find(&mut rows,&buckets,positions.len() as u32,c,false).unwrap(),want,"{sessions:?} {c:?}");
+    }
+    for n in [positions.len() as u32,1] {
+        positions.retain(|_,slot|*slot<=n);
+        assert!(k::ses_host_reindex(&mut rows,&mut grown,n).unwrap());
+        for c in caps {
+            assert_eq!(k::ses_host_find(&mut rows,&grown,n,&c,false).unwrap(),
+                *positions.get(&release_key(&c)).unwrap_or(&0),"{sessions:?} {n} {c:?}");
+        }
+    }
+}
+
+fn publication(i:usize,seed:u64,data:&[u8]) {
+    let mut prior=k::ses_host_initial(seed,0,0).unwrap();
+    let n=match i%4 {0=>u32::MAX as u64-1,1=>u32::MAX as u64,2=>u32::MAX as u64+1,_=>seed>>1};
+    prior.checkpoint.turns=n;
+    let mut events=[k::SesSent::default()];
+    let mut points=[prior,k::SesHostPoint::default()];
+    let mut cursors=[k::SesHostCursor::default();2];
+    let event=k::SesSent{tag:0,payload:1};
+    let cut=i%(data.len()+1);
+    for (continuation,page) in [(false,&data[..cut]),(true,&data[cut..])] {
+        let status=k::ses_host_commit(&mut events,&mut points,&mut cursors,0,event,page,true,0,0,
+                                      &k::SesHostCursor::default(),continuation).unwrap();
+        assert_eq!(status,0,"{n} {seed} {data:?}");
+    }
+    assert_eq!(points[1].checkpoint,k::SesCheckpoint{turns:n+1,digest:digest(seed,data)},"{n} {seed} {cut} {data:?}");
+    assert_eq!(points[1].observation,n+1);
 }

@@ -1,0 +1,39 @@
+file	line	class	was	became	result	seconds	source
+shared/linked/build_files.lsrk	2	3	0	1	refused	1	return KsRequest(op: 0,key: 0,first: 0,count: 0)
+shared/linked/build_files.lsrk	2	3	0	1	refused	1	return KsRequest(op: 0,key: 0,first: 0,count: 0)
+shared/linked/build_files.lsrk	2	3	0	1	refused	1	return KsRequest(op: 0,key: 0,first: 0,count: 0)
+shared/linked/build_files.lsrk	2	3	0	1	refused	1	return KsRequest(op: 0,key: 0,first: 0,count: 0)
+shared/linked/build_files.lsrk	9	1	or	and	refused	1	if next.op==1 or next.op==2 or next.op==4 or next.op==5 or next.op==7:
+shared/linked/build_files.lsrk	9	1	or	and	refused	1	if next.op==1 or next.op==2 or next.op==4 or next.op==5 or next.op==7:
+shared/linked/build_files.lsrk	9	1	==	!=	refused	1	if next.op==1 or next.op==2 or next.op==4 or next.op==5 or next.op==7:
+shared/linked/build_files.lsrk	9	1	or	and	refused	1	if next.op==1 or next.op==2 or next.op==4 or next.op==5 or next.op==7:
+shared/linked/build_files.lsrk	9	1	==	!=	refused	1	if next.op==1 or next.op==2 or next.op==4 or next.op==5 or next.op==7:
+shared/linked/build_files.lsrk	9	1	next.op==1 or next.op==2 or next.op==4 or next.op==5 or next.op==7	true	refused	1	if next.op==1 or next.op==2 or next.op==4 or next.op==5 or next.op==7:
+shared/linked/build_files.lsrk	9	1	next.op==1 or next.op==2 or next.op==4 or next.op==5 or next.op==7	false	refused	1	if next.op==1 or next.op==2 or next.op==4 or next.op==5 or next.op==7:
+shared/linked/build_files.lsrk	9	1	or	and	refused	1	if next.op==1 or next.op==2 or next.op==4 or next.op==5 or next.op==7:
+shared/linked/build_files.lsrk	9	1	==	!=	refused	1	if next.op==1 or next.op==2 or next.op==4 or next.op==5 or next.op==7:
+shared/linked/build_files.lsrk	9	1	==	!=	refused	1	if next.op==1 or next.op==2 or next.op==4 or next.op==5 or next.op==7:
+shared/linked/build_files.lsrk	9	1	==	!=	refused	1	if next.op==1 or next.op==2 or next.op==4 or next.op==5 or next.op==7:
+shared/linked/build_files.lsrk	9	3	1	2	refused	1	if next.op==1 or next.op==2 or next.op==4 or next.op==5 or next.op==7:
+shared/linked/build_files.lsrk	9	3	5	4	refused	1	if next.op==1 or next.op==2 or next.op==4 or next.op==5 or next.op==7:
+shared/linked/build_files.lsrk	9	3	4	3	refused	1	if next.op==1 or next.op==2 or next.op==4 or next.op==5 or next.op==7:
+shared/linked/build_files.lsrk	9	3	1	0	refused	1	if next.op==1 or next.op==2 or next.op==4 or next.op==5 or next.op==7:
+shared/linked/build_files.lsrk	9	3	2	3	refused	1	if next.op==1 or next.op==2 or next.op==4 or next.op==5 or next.op==7:
+shared/linked/build_files.lsrk	9	3	7	8	refused	1	if next.op==1 or next.op==2 or next.op==4 or next.op==5 or next.op==7:
+shared/linked/build_files.lsrk	9	3	7	6	refused	1	if next.op==1 or next.op==2 or next.op==4 or next.op==5 or next.op==7:
+shared/linked/build_files.lsrk	9	3	5	6	refused	1	if next.op==1 or next.op==2 or next.op==4 or next.op==5 or next.op==7:
+shared/linked/build_files.lsrk	9	3	2	1	refused	1	if next.op==1 or next.op==2 or next.op==4 or next.op==5 or next.op==7:
+shared/linked/build_files.lsrk	9	3	4	5	refused	1	if next.op==1 or next.op==2 or next.op==4 or next.op==5 or next.op==7:
+shared/linked/build_files.lsrk	10	1	next.key>9	false	refused	1	if next.key>9: return -1
+shared/linked/build_files.lsrk	10	1	next.key>9	true	refused	1	if next.key>9: return -1
+shared/linked/build_files.lsrk	10	1	>	>=	refused	1	if next.key>9: return -1
+shared/linked/build_files.lsrk	10	2	-	+	refused	0	if next.key>9: return -1
+shared/linked/build_files.lsrk	10	3	1	0	refused	1	if next.key>9: return -1
+shared/linked/build_files.lsrk	10	3	1	2	refused	1	if next.key>9: return -1
+shared/linked/build_files.lsrk	10	3	9	8	refused	1	if next.key>9: return -1
+shared/linked/build_files.lsrk	10	3	9	10	SURVIVED	2	if next.key>9: return -1
+shared/linked/build_files.lsrk	12	1	<	<=	SURVIVED	1	if n<0: return n
+shared/linked/build_files.lsrk	12	1	n<0	true	refused	1	if n<0: return n
+shared/linked/build_files.lsrk	12	1	n<0	false	refused	1	if n<0: return n
+shared/linked/build_files.lsrk	12	3	0	1	SURVIVED	1	if n<0: return n
+shared/linked/build_files.lsrk	13	3	0	1	refused	1	next.first=0

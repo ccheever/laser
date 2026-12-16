@@ -1,0 +1,130 @@
+from "launch.lsrk" import cs_is_launch, cs_same_launch
+from "text.lsrk" import base_validate
+from "cursor.lsrk" import base_append
+
+// Only a syntax parse is needed for properties. Return the ordered list
+// handle on success, the caller's refusal handle otherwise.
+@export_abi
+pub fn cli_properties(parsed: bool, declarations, error: u32) -> u32:
+	if parsed: return declarations
+	return error
+
+// Operations 40..48 request canonicalization, read, graph load, collection
+// admission, expansion, verification expansion, property reads, suggestion
+// checks and source resolution. Canonicalization is best effort.
+fn cli_property_program(session, generation: u32, history: Slice[u32], steps: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	let op=cli_driver_next(session:, generation:, history:, steps:)
+	if op!=1: return op
+	let failed=history[history.len-2]
+	if failed==40: return 49
+	if failed==43 or failed==44 or failed==45: return 48
+	return 1
+
+@export_abi
+pub fn cli_load_program(session, generation: u32, history: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	return cli_property_program(session:, generation:, history:, steps: b"()*+,")
+
+@export_abi
+pub fn cli_load_program_for_verification(session, generation: u32, history: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	return cli_property_program(session:, generation:, history:, steps: b"()*+-")
+
+@export_abi
+pub fn cli_check_properties_path(session, generation: u32, history: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	return cli_property_program(session:, generation:, history:, steps: b"()*+,.")
+
+@export_abi
+pub fn cli_check_suggestions_path(session, generation: u32, history: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	return cli_property_program(session:, generation:, history:, steps: b"()*+,/")
+
+// The first existing app.contract wins. Probe ancestors lazily.
+@export_abi
+pub fn cli_enclosing_app(found: bool, has_parent: bool) -> u32:
+	if found: return 1
+	if has_parent: return 2
+	return 0
+
+// A step loan is tag, selector start, selector end and optional method
+// end. With no method the final word is the absent ID.
+fn cli_driver_step_valid(text: Slice[u8], rows: Slice[u32], i: u32) -> bool:
+	facets no_gc, fuel
+	let start=rows[i+1]
+	let end=rows[i+2]
+	if start>end or end>text.len: return false
+	if base_validate(text.take(end).tail(start))!=as_u64(end-start): return false
+	let method=rows[i+3]
+	if method==4294967295: return true
+	if method<end or method>text.len: return false
+	return base_validate(text.take(method).tail(end))==as_u64(method-end)
+
+fn cli_driver_same_fact(text: Slice[u8], rows: Slice[u32], i, j: u32) -> bool:
+	let a=rows[i+2]
+	let b=rows[j+2]
+	var m=rows[i+3]
+	var n=rows[j+3]
+	let left=m!=4294967295
+	let right=n!=4294967295
+	if not left: m=a
+	if not right: n=b
+	return cs_same_launch(a: rows[i], x: text.take(a).tail(rows[i+1]), xm: text.take(m).tail(a), xhas: left, b: rows[j], y: text.take(b).tail(rows[j+1]), ym: text.take(n).tail(b), yhas: right)
+
+// Each test borrows its file launches followed by its own steps. The
+// caller copies only the selected rows in the returned prefix.
+@export_abi
+pub fn cli_tests(text: Slice[u8], rows: Slice[u32], launch: u32, edit order: Slice[u32]) -> i64:
+	facets no_gc, fuel
+	let count=rows.len/4
+	if rows.len%4!=0 or launch>count: return -2
+	for i in 0..<count:
+		if not cli_driver_step_valid(text:, rows:, i: i*4): return -2
+	var leading=launch
+	while leading<count and cs_is_launch(rows[leading*4]): leading+=1
+	var n: u32=0
+	for i in 0..<count:
+		if i<launch:
+			var own=false
+			for j in launch..<leading:
+				if cli_driver_same_fact(text:, rows:, i: i*4, j: j*4):
+					own=true
+					break
+			if own: continue
+		if n>=order.len: return -1
+		order[n]=i
+		n+=1
+	return as_i64(n)
+
+// Return 0 for no component, 1 for the first component and 2 for
+// analyze-root-props. The refusal points at the first prop.
+@export_abi
+pub fn cli_standalone_root(components, props: u32) -> u32:
+	if components==0: return 0
+	if props==0: return 1
+	return 2
+
+@export_abi
+pub fn cli_root_props(name, names: Slice[u8], ends: Slice[u32], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if ends.len==0 or base_validate(name)!=as_u64(name.len): return -2
+	var pos: FixedArray[u32,2]=fixed_new()
+	if not base_append(s: b"`", edit dst:, edit state: pos.as_mut_slice()): return -1
+	if not base_append(s: name, edit dst:, edit state: pos.as_mut_slice()): return -1
+	if not base_append(s: b"` takes props (", edit dst:, edit state: pos.as_mut_slice()): return -1
+	var start: u32=0
+	for i in 0..<ends.len:
+		let end=ends[i]
+		if end<start or end>names.len: return -2
+		let part=names.take(end).tail(start)
+		if base_validate(part)!=as_u64(part.len): return -2
+		if i!=0:
+			if not base_append(s: b", ", edit dst:, edit state: pos.as_mut_slice()): return -1
+		if not base_append(s: b"`", edit dst:, edit state: pos.as_mut_slice()): return -1
+		if not base_append(s: part, edit dst:, edit state: pos.as_mut_slice()): return -1
+		if not base_append(s: b"`", edit dst:, edit state: pos.as_mut_slice()): return -1
+		start=end
+	if start!=names.len: return -2
+	if not base_append(s: b"), and a component tested standalone has no use to pass them: start each from a `state` instead, or test it through a component placed first in the file that uses it", edit dst:, edit state: pos.as_mut_slice()): return -1
+	return as_i64(pos[0])

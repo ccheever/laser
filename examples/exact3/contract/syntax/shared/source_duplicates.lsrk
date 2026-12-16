@@ -41,6 +41,8 @@ fn cs_source_repeated(edit items: Arena[CsSourceItem], tokens, rows: Slice[u32],
     if cs_ex_same(ranges:, buf:, a:, b:):
       let r=cs_tree_range(id: b, ranges:)
       if field==12: return cs_p_duplicate(what: b"keyframes", name: buf.tail(r.start).take(r.end-r.start), first:, edit dst: msg)
+      if field==14: return cs_p_duplicate(what: b"color-profile", name: buf.tail(r.start).take(r.end-r.start), first:, edit dst: msg)
+      if field==CS_SOURCE_DATA: return cs_p_duplicate(what: b"data", name: buf.tail(r.start).take(r.end-r.start), first:, edit dst: msg)
       if field==21: return cs_p_duplicate(what: b"source", name: buf.tail(r.start).take(r.end-r.start), first:, edit dst: msg)
       return cs_p_duplicate(what: b"component", name: buf.tail(r.start).take(r.end-r.start), first:, edit dst: msg)
   return 0

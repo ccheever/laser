@@ -8,7 +8,9 @@ sys.path.insert(0, str(Path.cwd().parent/'oracle'))
 from group_runner import (evidence, finish, laser, oracle, repo, run,
                           rust, rustc, wasm_replay, work)
 
-modules = ['sources','static_data','load','data','walk','tail']
+from section import sections, compare as section_compare, size
+
+modules = ['sources','static_data','load','data','walk','tail',*sections]
 cli = rust/'contract/cli'
 
 
@@ -62,6 +64,8 @@ def main():
     from observations import hash_bench, digest_tests, data_tests, tail_tests, source_oracles
     if 'bench' in sys.argv:
         from observations import search_bench, walk_bench
+        from observations import ownership_bench
+        ownership_bench()
         search_bench()
         walk_bench()
         hash_bench()
@@ -79,8 +83,13 @@ def main():
     digest_tests()
     data_tests()
     tail_tests()
+    from observations import fixture_tests, boundaries
+    fixture_tests()
+    boundaries(size)
+    for name in sections:
+        section_compare(name, size)
     # The walk and tail share one joined test root.
-    roots = [m for m in modules if m!='walk']
+    roots = [m for m in modules if m!='walk']+['fixture']
     entries = [m+'_test.lsrk' for m in roots]
     report = json.loads(run(2,'native',[laser,'test',*entries,'--json']))
     assert report['ok'] and report['passed'] and all(e['status']=='complete' for e in report['entries'])
@@ -90,7 +99,11 @@ def main():
         wasm_replay('graph_'+module,[module])
     integrate()
     for module in modules:
-        checked_sample(module)
+        if module in sections:
+            from audit import section_sample
+            section_sample(module)
+        else:
+            checked_sample(module)
 
 
 def integrate():
@@ -101,14 +114,14 @@ def integrate():
     run(3,'stock_tree',['python3',stock,'stock'])
     assert harvest_cases()==(oracle/'inputs.jsonl').read_text()
     baseline=suite(False)
-    install(['sources','static_data','load','data'])
+    install(['sources','static_data','load','data',*sections])
     controls()
     compare(baseline,suite(True))
     for rung in evidence['rungs'].values():
         for step in rung:
             if 'TMPDIR' in step.get('env',{}):
                 step['env']['TMPDIR']='$CARGO_TARGET_DIR/../graph-fixtures'
-    evidence['integration_scope']='Nine binding calls in four partial source files. No whole-file replacement.'
+    evidence['integration_scope']='Partial calls only. No whole-file replacement.'
 
 
 if __name__=='__main__':

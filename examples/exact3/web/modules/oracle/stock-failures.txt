@@ -1,3 +1,672 @@
+     Running unittests src/lib.rs ($CARGO_TARGET_DIR/debug/build/exact-static-web/a13a3b63122dd84e/out/exact_static_web-a13a3b63122dd84e)
+
+running 572 tests
+test app_data::esm::local_ts_calls_bind_per_root_and_keep_import_aliases ... FAILED
+concat size=32 visits=64 elapsed_ms=0.205959
+concat size=256 visits=512 elapsed_ms=3.874292000000004
+concat size=256 visits=1024 elapsed_ms=0.10829200000000583
+seed refused: concat work 1024 exceeds 512
+test modules::local_tests::local_views_and_calls_pin_only_the_reached_packages_and_their_dependencies ... FAILED
+test modules::local_tests::value_snapshot_and_stream_are_both_carried_by_the_session ... FAILED
+test motion::tests::apple_gestures_builds_on_static_web_with_motion_runtime has been running for over 60 seconds
+test regions::data_split::tests::shop_splits_into_authenticated_modules_and_stays_compact ... FAILED
+
+failures:
+
+---- app_data::esm::local_ts_calls_bind_per_root_and_keep_import_aliases stdout ----
+
+thread 'app_data::esm::local_ts_calls_bind_per_root_and_keep_import_aliases' (819879197) panicked at web/src/app_data_esm.rs:1271:6:
+called `Result::unwrap()` on an `Err` value: "missing bin/esbuild under $HOME/.cache/exact/ts-tools/esbuild-0.28.2-tsc-7.0.2; set `EXACT_TS_TOOLS_DIR` to the TypeScript tools directory"
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- modules::local_tests::local_views_and_calls_pin_only_the_reached_packages_and_their_dependencies stdout ----
+
+thread 'modules::local_tests::local_views_and_calls_pin_only_the_reached_packages_and_their_dependencies' (819891625) panicked at web/src/modules/local_tests.rs:101:5:
+assertion `left == right` failed: [Diagnostic { id: "web.input-invalid", class: Finding, severity: Error, message: "local/one: missing bin/esbuild under $HOME/.cache/exact/ts-tools/esbuild-0.28.2-tsc-7.0.2; set `EXACT_TS_TOOLS_DIR` to the TypeScript tools directory", range: None, lost: Some("No site is published."), expected: None, actual: None, related: [], host_fact: Some(HostFact { host: "web", fact: "This emitter supports static elements, declared URL/resource snapshots, document links, scalar action parameters, text input and declared asynchronous list resources." }), fixes: [Fix { title: "Declare the package in app.json \"packages\" (or custom tag in \"modules\") and provide its web module under modules/web/index.js or modules/packages/", applicability: None, action: Command { argv: ["exact", "--static-web", "build", "APP", "--out", "DIRECTORY"] } }], doc: "web/README.md#refusals", consequences: [] }]
+  left: Findings
+ right: Pass
+
+---- modules::local_tests::value_snapshot_and_stream_are_both_carried_by_the_session stdout ----
+
+thread 'modules::local_tests::value_snapshot_and_stream_are_both_carried_by_the_session' (819891669) panicked at web/src/modules/local_tests.rs:191:5:
+assertion `left == right` failed: [Diagnostic { id: "web.input-invalid", class: Finding, severity: Error, message: "local/meter: missing bin/esbuild under $HOME/.cache/exact/ts-tools/esbuild-0.28.2-tsc-7.0.2; set `EXACT_TS_TOOLS_DIR` to the TypeScript tools directory", range: None, lost: Some("No site is published."), expected: None, actual: None, related: [], host_fact: Some(HostFact { host: "web", fact: "This emitter supports static elements, declared URL/resource snapshots, document links, scalar action parameters, text input and declared asynchronous list resources." }), fixes: [Fix { title: "Declare the package in app.json \"packages\" (or custom tag in \"modules\") and provide its web module under modules/web/index.js or modules/packages/", applicability: None, action: Command { argv: ["exact", "--static-web", "build", "APP", "--out", "DIRECTORY"] } }], doc: "web/README.md#refusals", consequences: [] }]
+  left: Findings
+ right: Pass
+
+---- regions::data_split::tests::shop_splits_into_authenticated_modules_and_stays_compact stdout ----
+
+thread 'regions::data_split::tests::shop_splits_into_authenticated_modules_and_stays_compact' (819935339) panicked at web/src/regions/data_split_tests.rs:891:5:
+assertion `left == right` failed: [Diagnostic { id: "web.input-invalid", class: Finding, severity: Error, message: "local/item-code: missing bin/esbuild under $HOME/.cache/exact/ts-tools/esbuild-0.28.2-tsc-7.0.2; set `EXACT_TS_TOOLS_DIR` to the TypeScript tools directory", range: None, lost: Some("No site is published."), expected: None, actual: None, related: [], host_fact: Some(HostFact { host: "web", fact: "This emitter supports static elements, declared URL/resource snapshots, document links, scalar action parameters, text input and declared asynchronous list resources." }), fixes: [Fix { title: "Declare the package in app.json \"packages\" (or custom tag in \"modules\") and provide its web module under modules/web/index.js or modules/packages/", applicability: None, action: Command { argv: ["exact", "--static-web", "build", "APP", "--out", "DIRECTORY"] } }], doc: "web/README.md#refusals", consequences: [] }]
+  left: 1
+ right: 0
+
+
+failures:
+    app_data::esm::local_ts_calls_bind_per_root_and_keep_import_aliases
+    modules::local_tests::local_views_and_calls_pin_only_the_reached_packages_and_their_dependencies
+    modules::local_tests::value_snapshot_and_stream_are_both_carried_by_the_session
+    regions::data_split::tests::shop_splits_into_authenticated_modules_and_stays_compact
+
+test result: FAILED. 451 passed; 4 failed; 117 ignored; 0 measured; 0 filtered out; finished in 189.64s
+
+error: test failed, to rerun pass `-p exact-static-web --lib`
+     Running tests/authored_data.rs ($CARGO_TARGET_DIR/debug/build/exact-static-web/dcbc325e9289ee88/out/authored_data-dcbc325e9289ee88)
+
+running 15 tests
+test snapshot_constant_data_preserves_delivery ... FAILED
+
+failures:
+
+---- snapshot_constant_data_preserves_delivery stdout ----
+
+thread 'snapshot_constant_data_preserves_delivery' (819993370) panicked at web/tests/authored_data.rs:1145:5:
+assertion `left == right` failed
+  left: [["404.html eb5f2aad1c9cf15a6be105d41742d75c2365453f7ddd24875623e5d5119b8265", "index.html a3f15afb84e41103be4114a43033291ff68fe688da1728813c9821036ebee0ad", "routes.json 1705165c75dd510aa390b77336353efa49e02e699055f4b4690d81c93a49af8a"], ["404.html eb5f2aad1c9cf15a6be105d41742d75c2365453f7ddd24875623e5d5119b8265", "index.html a3f15afb84e41103be4114a43033291ff68fe688da1728813c9821036ebee0ad", "provenance.json e9c94f4f4ad0730956cbcc2b422453f4ad328785659dfa41a6a7f7bcb1babcea", "routes.json 1705165c75dd510aa390b77336353efa49e02e699055f4b4690d81c93a49af8a"]]
+ right: [["404.html eb5f2aad1c9cf15a6be105d41742d75c2365453f7ddd24875623e5d5119b8265", "index.html a3f15afb84e41103be4114a43033291ff68fe688da1728813c9821036ebee0ad", "routes.json 1705165c75dd510aa390b77336353efa49e02e699055f4b4690d81c93a49af8a"], ["404.html eb5f2aad1c9cf15a6be105d41742d75c2365453f7ddd24875623e5d5119b8265", "index.html a3f15afb84e41103be4114a43033291ff68fe688da1728813c9821036ebee0ad", "provenance.json 2cdb808ee9d8604e31b9e1bfadb4a0dc54a00671467503fda8584e135dec592c", "routes.json 1705165c75dd510aa390b77336353efa49e02e699055f4b4690d81c93a49af8a"]]
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    snapshot_constant_data_preserves_delivery
+
+test result: FAILED. 13 passed; 1 failed; 1 ignored; 0 measured; 0 filtered out; finished in 12.53s
+
+error: test failed, to rerun pass `-p exact-static-web --test authored_data`
+     Running tests/browser_fixture.rs ($CARGO_TARGET_DIR/debug/build/exact-static-web/9f48201d759ab79f/out/browser_fixture-9f48201d759ab79f)
+
+running 11 tests
+test counter_closure_ratchet ... FAILED
+test seeded_active_browser_steps ... FAILED
+test seeded_text_geometry has been running for over 60 seconds
+test seeded_text_geometry ... FAILED
+
+failures:
+
+---- counter_closure_ratchet stdout ----
+counter document: 1262 raw, 495 Brotli
+
+thread 'counter_closure_ratchet' (820002240) panicked at web/tests/browser_fixture.rs:827:9:
+counter.brotli = 495
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- seeded_active_browser_steps stdout ----
+
+thread 'seeded_active_browser_steps' (820002294) panicked at web/tests/browser_fixture.rs:873:5:
+bun test v1.4.2 (50a8a8387)
+
+running 1 test
+SITE_URL=http://127.0.0.1:62919
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 10 filtered out; finished in 0.57s
+
+
+web/tests/browser.test.mjs:
+error: Cannot find module '$TMPDIR/stock-tree/node_modules/playwright-core' from '$TMPDIR/stock-tree/tools/browser/launch.mjs'
+(fail) (unnamed) [647.71ms]
+
+ 0 pass
+ 1 fail
+Ran 1 test across 1 file. [694.00ms]
+
+
+---- seeded_text_geometry stdout ----
+
+thread 'seeded_text_geometry' (820002349) panicked at web/tests/browser_fixture.rs:790:9:
+assertion `left == right` failed: bun test v1.4.2 (50a8a8387)
+   Compiling ring v0.17.14
+killed 1 dangling process
+
+web/tests/browser.test.mjs:
+(fail) (unnamed) [60005.48ms]
+  ^ a beforeEach/afterEach hook timed out for this test.
+
+ 0 pass
+ 1 fail
+Ran 1 test across 1 file. [60.04s]
+
+  left: false
+ right: true
+
+
+failures:
+    counter_closure_ratchet
+    seeded_active_browser_steps
+    seeded_text_geometry
+
+test result: FAILED. 7 passed; 3 failed; 1 ignored; 0 measured; 0 filtered out; finished in 61.79s
+
+error: test failed, to rerun pass `-p exact-static-web --test browser_fixture`
+     Running tests/cold-entries.rs ($CARGO_TARGET_DIR/debug/build/exact-static-web/1b7c37d78654283c/out/cold_entries-1b7c37d78654283c)
+
+running 3 tests
+error: Cannot find module '$TMPDIR/stock-tree/node_modules/playwright-core' from '$TMPDIR/stock-tree/tools/browser/launch.mjs'
+
+Bun v1.4.2 (macOS arm64)
+test cold_entry_browser_subset ... FAILED
+test cold_entries_match_full_publications_in_chromium has been running for over 60 seconds
+error: Cannot find module '$TMPDIR/stock-tree/node_modules/playwright-core' from '$TMPDIR/stock-tree/tools/browser/launch.mjs'
+
+Bun v1.4.2 (macOS arm64)
+test cold_entries_match_full_publications_in_chromium ... FAILED
+
+failures:
+
+---- cold_entry_browser_subset stdout ----
+
+
+thread 'cold_entry_browser_subset' (820066037) panicked at web/tests/cold-entries.rs:185:5:
+Cold-entry browser check failed (exit status: 1)
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- cold_entries_match_full_publications_in_chromium stdout ----
+
+
+thread 'cold_entries_match_full_publications_in_chromium' (820066036) panicked at web/tests/cold-entries.rs:185:5:
+Cold-entry browser check failed (exit status: 1)
+
+
+failures:
+    cold_entries_match_full_publications_in_chromium
+    cold_entry_browser_subset
+
+test result: FAILED. 0 passed; 2 failed; 1 ignored; 0 measured; 0 filtered out; finished in 102.18s
+
+error: test failed, to rerun pass `-p exact-static-web --test cold-entries`
+     Running tests/delivery-cold-scroll.rs ($CARGO_TARGET_DIR/debug/build/exact-static-web/212601d4dce2012f/out/delivery_cold_scroll-212601d4dce2012f)
+
+running 1 test
+test cold_scroll_publications ... FAILED
+
+failures:
+
+---- cold_scroll_publications stdout ----
+
+thread 'cold_scroll_publications' (820168860) panicked at web/tests/delivery-cold-scroll.rs:28:5:
+assertion `left == right` failed
+  left: 0
+ right: 1
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    cold_scroll_publications
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s
+
+error: test failed, to rerun pass `-p exact-static-web --test delivery-cold-scroll`
+     Running tests/dimensions.rs ($CARGO_TARGET_DIR/debug/build/exact-static-web/e88d3bf5e4ff7d9b/out/dimensions-e88d3bf5e4ff7d9b)
+
+running 20 tests
+
+running 1 test
+DIMENSION_MATRIX release rows=53 accepted=1098 refused=278 omitted=320
+DIMENSION_OMITTED baseline_shift: inline atoms need the paragraph atom projection
+DIMENSION_OMITTED hit_slop_top: host hit testing has no CSS property
+DIMENSION_OMITTED hit_slop_right: host hit testing has no CSS property
+DIMENSION_OMITTED hit_slop_bottom: host hit testing has no CSS property
+DIMENSION_OMITTED hit_slop_left: host hit testing has no CSS property
+DIMENSION_OMITTED local_inset_top: custom properties use the separate inherited owner test
+DIMENSION_OMITTED local_inset_right: custom properties use the separate inherited owner test
+DIMENSION_OMITTED local_inset_bottom: custom properties use the separate inherited owner test
+DIMENSION_OMITTED local_inset_left: custom properties use the separate inherited owner test
+DIMENSION_OMITTED contain_intrinsic_height: authored grammar requires `none` or `auto <n>px`, not bare lengths
+DIMENSION_MATRIX development rows=53 accepted=1098 refused=278 omitted=320
+
+test result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 19 filtered out; finished in 24.72s
+
+test plain_lengths_match_the_complete_prior_publications ... FAILED
+test regressions::unwritten_child_lengths_keep_their_publications ... FAILED
+test generated_length_contexts has been running for over 60 seconds
+
+failures:
+
+---- plain_lengths_match_the_complete_prior_publications stdout ----
+
+thread 'plain_lengths_match_the_complete_prior_publications' (820185298) panicked at web/tests/dimensions.rs:907:5:
+assertion `left == right` failed: plain-length publication paths and SHA-256 digests
+  left: {"development/404.html": "eb5f2aad1c9cf15a6be105d41742d75c2365453f7ddd24875623e5d5119b8265", "development/index.html": "76d8ee3415fcbf8f99db4e7bbd4946310afe52e2e34ec887e90fa89a4796ca2d", "development/provenance.json": "5159704c8ca2825c405863a6f068535d529f1952198fcf173ad3f0daa9b23a37", "release/404.html": "eb5f2aad1c9cf15a6be105d41742d75c2365453f7ddd24875623e5d5119b8265", "release/index.html": "bcbbf6f6c8de2913e4b05b847443c7c3e38d0d32828969056472467dbd644362"}
+ right: {"development/404.html": "eb5f2aad1c9cf15a6be105d41742d75c2365453f7ddd24875623e5d5119b8265", "development/index.html": "7cd84a35458e5ea5bc01175ffac22e9da6a370dfa7e73202b543e7a04c277565", "development/provenance.json": "5159704c8ca2825c405863a6f068535d529f1952198fcf173ad3f0daa9b23a37", "release/404.html": "eb5f2aad1c9cf15a6be105d41742d75c2365453f7ddd24875623e5d5119b8265", "release/index.html": "bcbbf6f6c8de2913e4b05b847443c7c3e38d0d32828969056472467dbd644362"}
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- regressions::unwritten_child_lengths_keep_their_publications stdout ----
+
+thread 'regressions::unwritten_child_lengths_keep_their_publications' (820185968) panicked at web/tests/dimensions/regressions.rs:27:5:
+assertion `left == right` failed: complete child-length publications
+  left: {"child-choice/development/404.html": "eb5f2aad1c9cf15a6be105d41742d75c2365453f7ddd24875623e5d5119b8265", "child-choice/development/index.html": "4a28ff06db3ee23c958b4eaa9441535ed86300762787e90f9e761daa063a0ac8", "child-choice/development/provenance.json": "74a6b46abf741678f9d0124a4dda306caf8874f65c23f0e755bdc0fa9b790adf", "child-choice/release/404.html": "eb5f2aad1c9cf15a6be105d41742d75c2365453f7ddd24875623e5d5119b8265", "child-choice/release/index.html": "94275ea75848d4aa1d9a3f3676ee67a64998e3db9e8e35ac54eb67d72348bfd8", "child-number/development/404.html": "eb5f2aad1c9cf15a6be105d41742d75c2365453f7ddd24875623e5d5119b8265", "child-number/development/index.html": "da8d66cbbcbb1281c9b2665c431b6433d42f4cc36e33b184bc43cb1c6e7b467a", "child-number/development/provenance.json": "b21e74f3034d32a51aa1f5d47378319d69cfc90e76f1b163506242c5026b682c", "child-number/release/404.html": "eb5f2aad1c9cf15a6be105d41742d75c2365453f7ddd24875623e5d5119b8265", "child-number/release/index.html": "3a53198e5257f667693bc7c05e974db3a3e3e1235b767b59213f90a32f7ee0fa", "loop-choice/development/404.html": "eb5f2aad1c9cf15a6be105d41742d75c2365453f7ddd24875623e5d5119b8265", "loop-choice/development/index.html": "d30822cda8d778ad919f174250d38bdad949904734e1b15c63fb11d0cc26797f", "loop-choice/development/provenance.json": "9724518f1dec46f18df3dd56f7ef56b9ee74cf840ba0dfda20737a34646fe266", "loop-choice/release/404.html": "eb5f2aad1c9cf15a6be105d41742d75c2365453f7ddd24875623e5d5119b8265", "loop-choice/release/index.html": "aecf24ba3cdd48eee54d08c4d851128052b8cce60269d72b8a7bbd4d1125a77a"}
+ right: {"child-choice/development/404.html": "eb5f2aad1c9cf15a6be105d41742d75c2365453f7ddd24875623e5d5119b8265", "child-choice/development/index.html": "5bec3404f67783314287c5c316bb805e6f28f5016b2cfb8e45b36c9076850db6", "child-choice/development/provenance.json": "74a6b46abf741678f9d0124a4dda306caf8874f65c23f0e755bdc0fa9b790adf", "child-choice/release/404.html": "eb5f2aad1c9cf15a6be105d41742d75c2365453f7ddd24875623e5d5119b8265", "child-choice/release/index.html": "94275ea75848d4aa1d9a3f3676ee67a64998e3db9e8e35ac54eb67d72348bfd8", "child-number/development/404.html": "eb5f2aad1c9cf15a6be105d41742d75c2365453f7ddd24875623e5d5119b8265", "child-number/development/index.html": "2fce1e832eb748d3eee6f4da301fcc5316ae39ec58fe8cd5bbd9a055277dd329", "child-number/development/provenance.json": "b21e74f3034d32a51aa1f5d47378319d69cfc90e76f1b163506242c5026b682c", "child-number/release/404.html": "eb5f2aad1c9cf15a6be105d41742d75c2365453f7ddd24875623e5d5119b8265", "child-number/release/index.html": "3a53198e5257f667693bc7c05e974db3a3e3e1235b767b59213f90a32f7ee0fa", "loop-choice/development/404.html": "eb5f2aad1c9cf15a6be105d41742d75c2365453f7ddd24875623e5d5119b8265", "loop-choice/development/index.html": "9a4f31413aef9ec60bee46b179cf136eb3e19159a20b289380ad079f2578c208", "loop-choice/development/provenance.json": "9724518f1dec46f18df3dd56f7ef56b9ee74cf840ba0dfda20737a34646fe266", "loop-choice/release/404.html": "eb5f2aad1c9cf15a6be105d41742d75c2365453f7ddd24875623e5d5119b8265", "loop-choice/release/index.html": "aecf24ba3cdd48eee54d08c4d851128052b8cce60269d72b8a7bbd4d1125a77a"}
+
+
+failures:
+    plain_lengths_match_the_complete_prior_publications
+    regressions::unwritten_child_lengths_keep_their_publications
+
+test result: FAILED. 18 passed; 2 failed; 0 ignored; 0 measured; 0 filtered out; finished in 101.83s
+
+error: test failed, to rerun pass `-p exact-static-web --test dimensions`
+     Running tests/draft.rs ($CARGO_TARGET_DIR/debug/build/exact-static-web/c9a1a6589bfb7409/out/draft-c9a1a6589bfb7409)
+
+running 3 tests
+test draft_is_emitted_before_publication ... FAILED
+
+failures:
+
+---- draft_is_emitted_before_publication stdout ----
+
+thread 'draft_is_emitted_before_publication' (820223367) panicked at web/tests/draft.rs:42:13:
+draft.raw = 7138: growth needs a recorded exception
+
+
+failures:
+    draft_is_emitted_before_publication
+
+test result: FAILED. 2 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.64s
+
+error: test failed, to rerun pass `-p exact-static-web --test draft`
+     Running tests/duo_lab_publication.rs ($CARGO_TARGET_DIR/debug/build/exact-static-web/d4d56132ad0c06e9/out/duo_lab_publication-d4d56132ad0c06e9)
+
+running 9 tests
+test a_literal_popover_fits_its_byte_ceiling ... FAILED
+
+failures:
+
+---- a_literal_popover_fits_its_byte_ceiling stdout ----
+
+thread 'a_literal_popover_fits_its_byte_ceiling' (820224782) panicked at web/tests/duo_lab_publication.rs:329:9:
+development: 36009 raw and 10228 Brotli bytes exceed the ceiling of 35717 and 10086
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    a_literal_popover_fits_its_byte_ceiling
+
+test result: FAILED. 5 passed; 1 failed; 3 ignored; 0 measured; 0 filtered out; finished in 0.47s
+
+error: test failed, to rerun pass `-p exact-static-web --test duo_lab_publication`
+     Running tests/events.rs ($CARGO_TARGET_DIR/debug/build/exact-static-web/f157feafd626b77d/out/events-f157feafd626b77d)
+
+running 29 tests
+Test loopback addresses: 0 findings across 305 source files.
+test events_unchanged_pages_keep_all_main_artifacts ... FAILED
+
+failures:
+
+---- events_unchanged_pages_keep_all_main_artifacts stdout ----
+
+thread 'events_unchanged_pages_keep_all_main_artifacts' (820234698) panicked at web/tests/events.rs:317:5:
+apps/notes/404.html: publication changed; regenerate on the merged tree: EXACT_BLESS=1 cargo test -p exact-static-web --test events events_unchanged_pages_keep_all_main_artifacts
+apps/notes/index.html: publication changed; regenerate on the merged tree: EXACT_BLESS=1 cargo test -p exact-static-web --test events events_unchanged_pages_keep_all_main_artifacts
+apps/notes/regions/8MdiLojMMlY77Rp1tz19ri3df77LVlg_CTb0L0O0Jho.js: publication changed; regenerate on the merged tree: EXACT_BLESS=1 cargo test -p exact-static-web --test events events_unchanged_pages_keep_all_main_artifacts
+apps/notes/regions/DQZvoESu1TZiCLyQdLNhKqjpyve5Eezi-cfgNqmYCGM.js: publication changed; regenerate on the merged tree: EXACT_BLESS=1 cargo test -p exact-static-web --test events events_unchanged_pages_keep_all_main_artifacts
+apps/notes/regions/FV0eb6DePqysuuDLXToPMtbwymjRMx0vkqZYuGr3n8M.js: publication changed; regenerate on the merged tree: EXACT_BLESS=1 cargo test -p exact-static-web --test events events_unchanged_pages_keep_all_main_artifacts
+apps/notes/regions/HghsoehJZL6xul-u4nRhSBFn1WKBao-5gfixZfVBHrg.js: publication changed; regenerate on the merged tree: EXACT_BLESS=1 cargo test -p exact-static-web --test events events_unchanged_pages_keep_all_main_artifacts
+apps/notes/regions/_NkeReez6ZPC3amEM18P0_C7YD3BiUYSEkaXI_ok3zM.js: publication changed; regenerate on the merged tree: EXACT_BLESS=1 cargo test -p exact-static-web --test events events_unchanged_pages_keep_all_main_artifacts
+apps/notes/regions/_aNNkTMxjQZZOuwjE6u_HiHsEB6k88S-OzBHvSA_8eQ.js: publication changed; regenerate on the merged tree: EXACT_BLESS=1 cargo test -p exact-static-web --test events events_unchanged_pages_keep_all_main_artifacts
+apps/notes/regions/iU4ng8GKAr1KSpmVIHt1KUjDkfFI0Zwfqr0qbxxo_QQ.js: publication changed; regenerate on the merged tree: EXACT_BLESS=1 cargo test -p exact-static-web --test events events_unchanged_pages_keep_all_main_artifacts
+apps/notes/regions/uOsw26vqZgxe_BoGC2rhtOUFlIE-rI5Fd2FYCKbzl-4.js: publication changed; regenerate on the merged tree: EXACT_BLESS=1 cargo test -p exact-static-web --test events events_unchanged_pages_keep_all_main_artifacts
+apps/notes/routes/1.html: publication changed; regenerate on the merged tree: EXACT_BLESS=1 cargo test -p exact-static-web --test events events_unchanged_pages_keep_all_main_artifacts
+apps/studio/index.html: publication changed; regenerate on the merged tree: EXACT_BLESS=1 cargo test -p exact-static-web --test events events_unchanged_pages_keep_all_main_artifacts
+apps/web-fixture/counter/index.html: publication changed; regenerate on the merged tree: EXACT_BLESS=1 cargo test -p exact-static-web --test events events_unchanged_pages_keep_all_main_artifacts
+apps/web-fixture/form/index.html: publication changed; regenerate on the merged tree: EXACT_BLESS=1 cargo test -p exact-static-web --test events events_unchanged_pages_keep_all_main_artifacts
+apps/web-fixture/head/10.html: publication changed; regenerate on the merged tree: EXACT_BLESS=1 cargo test -p exact-static-web --test events events_unchanged_pages_keep_all_main_artifacts
+apps/web-fixture/head/11.html: publication changed; regenerate on the merged tree: EXACT_BLESS=1 cargo test -p exact-static-web --test events events_unchanged_pages_keep_all_main_artifacts
+apps/web-fixture/head/12.html: publication changed; regenerate on the merged tree: EXACT_BLESS=1 cargo test -p exact-static-web --test events events_unchanged_pages_keep_all_main_artifacts
+apps/web-fixture/head/13.html: publication changed; regenerate on the merged tree: EXACT_BLESS=1 cargo test -p exact-static-web --test events events_unchanged_pages_keep_all_main_artifacts
+apps/web-fixture/head/14.html: publication changed; regenerate on the merged tree: EXACT_BLESS=1 cargo test -p exact-static-web --test events events_unchanged_pages_keep_all_main_artifacts
+apps/web-fixture/head/15.html: publication changed; regenerate on the merged tree: EXACT_BLESS=1 cargo test -p exact-static-web --test events events_unchanged_pages_keep_all_main_artifacts
+apps/web-fixture/head/16.html: publication changed; regenerate on the merged tree: EXACT_BLESS=1 cargo test -p exact-static-web --test events events_unchanged_pages_keep_all_main_artifacts
+apps/web-fixture/head/8.html: publication changed; regenerate on the merged tree: EXACT_BLESS=1 cargo test -p exact-static-web --test events events_unchanged_pages_keep_all_main_artifacts
+apps/web-fixture/head/9.html: publication changed; regenerate on the merged tree: EXACT_BLESS=1 cargo test -p exact-static-web --test events events_unchanged_pages_keep_all_main_artifacts
+apps/web-fixture/live/index.html: publication changed; regenerate on the merged tree: EXACT_BLESS=1 cargo test -p exact-static-web --test events events_unchanged_pages_keep_all_main_artifacts
+apps/web-fixture/products/index.html: publication changed; regenerate on the merged tree: EXACT_BLESS=1 cargo test -p exact-static-web --test events events_unchanged_pages_keep_all_main_artifacts
+apps/web-fixture/regions/2OVle5cQ0Nk8u3Ym-AocHVrJIYL6AIHI7dbRpj9S0Hw.js: publication changed; regenerate on the merged tree: EXACT_BLESS=1 cargo test -p exact-static-web --test events events_unchanged_pages_keep_all_main_artifacts
+apps/web-fixture/regions/3mzVkSyfADL14gjGPhOHRGl8aXW1DWeyUi3ad9mtD7I.js: publication changed; regenerate on the merged tree: EXACT_BLESS=1 cargo test -p exact-static-web --test events events_unchanged_pages_keep_all_main_artifacts
+apps/web-fixture/regions/6fK5BUtDF6xzF7OgX08-0HIQH0DpJkcC7AQ70PNBwtY.js: publication changed; regenerate on the merged tree: EXACT_BLESS=1 cargo test -p exact-static-web --test events events_unchanged_pages_keep_all_main_artifacts
+apps/web-fixture/regions/71z576BYr8ZYp70iWaKjHVoV36dGcsTGsE23W5Y96Hg.js: publication changed; regenerate on the merged tree: EXACT_BLESS=1 cargo test -p exact-static-web --test events events_unchanged_pages_keep_all_main_artifacts
+apps/web-fixture/regions/CwihQh1MFOBX2adDdYh1znIRI9QrRLNq_OV1sEQhVBg.js: publication changed; regenerate on the merged tree: EXACT_BLESS=1 cargo test -p exact-static-web --test events events_unchanged_pages_keep_all_main_artifacts
+apps/web-fixture/regions/F4l1UHiy_bBjFwFNdu8cLFDWq8ehiBGpBNbMIoY1z2M.js: publication changed; regenerate on the merged tree: EXACT_BLESS=1 cargo test -p exact-static-web --test events events_unchanged_pages_keep_all_main_artifacts
+apps/web-fixture/regions/KyP4d3laN3NEOTV2WKDV7Ff_uuk8RV5-eqb9VzQwbfQ.js: publication changed; regenerate on the merged tree: EXACT_BLESS=1 cargo test -p exact-static-web --test events events_unchanged_pages_keep_all_main_artifacts
+apps/web-fixture/regions/Nkm2cXdAH_g0SM80diQtpDpaiNhmT_71BfdBYsV4ubw.js: publication changed; regenerate on the merged tree: EXACT_BLESS=1 cargo test -p exact-static-web --test events events_unchanged_pages_keep_all_main_artifacts
+apps/web-fixture/regions/OBMHAMnUXyYvrMFZTlyPEBkgt95J1Qlj-rI0Bbo2FPE.js: publication changed; regenerate on the merged tree: EXACT_BLESS=1 cargo test -p exact-static-web --test events events_unchanged_pages_keep_all_main_artifacts
+apps/web-fixture/regions/Ot_51rDoAwJ_IG_Hhpb3Fd3piDhNthMVF4sUObl5hDg.js: publication changed; regenerate on the merged tree: EXACT_BLESS=1 cargo test -p exact-static-web --test events events_unchanged_pages_keep_all_main_artifacts
+apps/web-fixture/regions/RVU8Zp9kbiTN2JFTbNY5uFVNgTPempjLGFMonfrLUqs.js: publication changed; regenerate on the merged tree: EXACT_BLESS=1 cargo test -p exact-static-web --test events events_unchanged_pages_keep_all_main_artifacts
+apps/web-fixture/regions/byqE9pLtsP6h76RrR5xhudl5sa8yZHVUgoo4gYqd_QI.js: publication changed; regenerate on the merged tree: EXACT_BLESS=1 cargo test -p exact-static-web --test events events_unchanged_pages_keep_all_main_artifacts
+apps/web-fixture/regions/c3BLHnnH6yOKELvn2M3hNBl0TWZ-G4oHXekFe_fDcEk.js: publication changed; regenerate on the merged tree: EXACT_BLESS=1 cargo test -p exact-static-web --test events events_unchanged_pages_keep_all_main_artifacts
+apps/web-fixture/regions/dGYLWnie3609E-AWpxPteagSvTFUCH6nntNHfzSiaK8.js: publication changed; regenerate on the merged tree: EXACT_BLESS=1 cargo test -p exact-static-web --test events events_unchanged_pages_keep_all_main_artifacts
+apps/web-fixture/regions/ifOaCWc7Kr50l0uMkD4BXbZ5fOxO5qf6vEOJJ15JAy0.js: publication changed; regenerate on the merged tree: EXACT_BLESS=1 cargo test -p exact-static-web --test events events_unchanged_pages_keep_all_main_artifacts
+apps/web-fixture/regions/mPtrNxKJrEyqoY6AFArQwuRnUz6cy4B915jeTt75Zas.js: publication changed; regenerate on the merged tree: EXACT_BLESS=1 cargo test -p exact-static-web --test events events_unchanged_pages_keep_all_main_artifacts
+apps/web-fixture/regions/vf0mIBJqcwDpMCpWJd1w0zURT8LaStfcFa66TJ5_qls.js: publication changed; regenerate on the merged tree: EXACT_BLESS=1 cargo test -p exact-static-web --test events events_unchanged_pages_keep_all_main_artifacts
+apps/web-fixture/regions/wY0pE6rbRHxhvqtsjZPqTv12vYeXsn5nbudwkZ56h7M.js: publication changed; regenerate on the merged tree: EXACT_BLESS=1 cargo test -p exact-static-web --test events events_unchanged_pages_keep_all_main_artifacts
+apps/web-fixture/routes/3.html: publication changed; regenerate on the merged tree: EXACT_BLESS=1 cargo test -p exact-static-web --test events events_unchanged_pages_keep_all_main_artifacts
+apps/web-fixture/routes/4.html: publication changed; regenerate on the merged tree: EXACT_BLESS=1 cargo test -p exact-static-web --test events events_unchanged_pages_keep_all_main_artifacts
+apps/web-fixture/clock/index.html: publication changed; regenerate on the merged tree: EXACT_BLESS=1 cargo test -p exact-static-web --test events events_unchanged_pages_keep_all_main_artifacts
+apps/web-fixture/dialog-command/index.html: publication changed; regenerate on the merged tree: EXACT_BLESS=1 cargo test -p exact-static-web --test events events_unchanged_pages_keep_all_main_artifacts
+apps/web-fixture/draft/index.html: publication changed; regenerate on the merged tree: EXACT_BLESS=1 cargo test -p exact-static-web --test events events_unchanged_pages_keep_all_main_artifacts
+apps/web-fixture/dynamic-controls/index.html: publication changed; regenerate on the merged tree: EXACT_BLESS=1 cargo test -p exact-static-web --test events events_unchanged_pages_keep_all_main_artifacts
+apps/web-fixture/expr/index.html: publication changed; regenerate on the merged tree: EXACT_BLESS=1 cargo test -p exact-static-web --test events events_unchanged_pages_keep_all_main_artifacts
+apps/web-fixture/feed/index.html: publication changed; regenerate on the merged tree: EXACT_BLESS=1 cargo test -p exact-static-web --test events events_unchanged_pages_keep_all_main_artifacts
+apps/web-fixture/finite-values/index.html: publication changed; regenerate on the merged tree: EXACT_BLESS=1 cargo test -p exact-static-web --test events events_unchanged_pages_keep_all_main_artifacts
+apps/web-fixture/list-default/index.html: publication changed; regenerate on the merged tree: EXACT_BLESS=1 cargo test -p exact-static-web --test events events_unchanged_pages_keep_all_main_artifacts
+apps/web-fixture/navigation-shell/404.html: publication changed; regenerate on the merged tree: EXACT_BLESS=1 cargo test -p exact-static-web --test events events_unchanged_pages_keep_all_main_artifacts
+apps/web-fixture/navigation-shell/index.html: publication changed; regenerate on the merged tree: EXACT_BLESS=1 cargo test -p exact-static-web --test events events_unchanged_pages_keep_all_main_artifacts
+apps/web-fixture/navigation-shell/second/index.html: publication changed; regenerate on the merged tree: EXACT_BLESS=1 cargo test -p exact-static-web --test events events_unchanged_pages_keep_all_main_artifacts
+apps/web-fixture/routed-items/404.html: publication changed; regenerate on the merged tree: EXACT_BLESS=1 cargo test -p exact-static-web --test events events_unchanged_pages_keep_all_main_artifacts
+apps/web-fixture/routed-items/index.html: publication changed; regenerate on the merged tree: EXACT_BLESS=1 cargo test -p exact-static-web --test events events_unchanged_pages_keep_all_main_artifacts
+apps/web-fixture/routed-items/other/index.html: publication changed; regenerate on the merged tree: EXACT_BLESS=1 cargo test -p exact-static-web --test events events_unchanged_pages_keep_all_main_artifacts
+apps/web-fixture/routes/about/index.html: publication changed; regenerate on the merged tree: EXACT_BLESS=1 cargo test -p exact-static-web --test events events_unchanged_pages_keep_all_main_artifacts
+apps/web-fixture/routes/index.html: publication changed; regenerate on the merged tree: EXACT_BLESS=1 cargo test -p exact-static-web --test events events_unchanged_pages_keep_all_main_artifacts
+apps/web-fixture/routes/regions/CAWr5-phIab1Ht612hgHyylgBaOuP0PJrWQs9xU0mNw.js: publication changed; regenerate on the merged tree: EXACT_BLESS=1 cargo test -p exact-static-web --test events events_unchanged_pages_keep_all_main_artifacts
+apps/web-fixture/routes/regions/KBhFyV7YTvoTBsRmrWoalNiYoP1Lr-cZ7AkmPDlTxXk.js: publication changed; regenerate on the merged tree: EXACT_BLESS=1 cargo test -p exact-static-web --test events events_unchanged_pages_keep_all_main_artifacts
+apps/web-fixture/routes/regions/WtOaAaA4dHtQyCTPVUxcgkQEmhVAPzBBKYWtvVLDD8Q.js: publication changed; regenerate on the merged tree: EXACT_BLESS=1 cargo test -p exact-static-web --test events events_unchanged_pages_keep_all_main_artifacts
+apps/web-fixture/routes/regions/fs-XI6u5vqvt1u4XOG2aHJ94m6QWsZDtL6M8dI8GXJU.js: publication changed; regenerate on the merged tree: EXACT_BLESS=1 cargo test -p exact-static-web --test events events_unchanged_pages_keep_all_main_artifacts
+apps/web-fixture/routes/regions/g7o8J7JZqGpTYm_WkVVlIa1e9PzYtOgNqeYWdVdSv2Y.js: publication changed; regenerate on the merged tree: EXACT_BLESS=1 cargo test -p exact-static-web --test events events_unchanged_pages_keep_all_main_artifacts
+apps/web-fixture/routes/regions/gv55taIaAeuxZSPwFktReLNj2Ve-OAi2Kgb2dqdtJ7A.js: publication changed; regenerate on the merged tree: EXACT_BLESS=1 cargo test -p exact-static-web --test events events_unchanged_pages_keep_all_main_artifacts
+apps/web-fixture/routes/routes/2.html: publication changed; regenerate on the merged tree: EXACT_BLESS=1 cargo test -p exact-static-web --test events events_unchanged_pages_keep_all_main_artifacts
+apps/web-fixture/routes/routes/3.html: publication changed; regenerate on the merged tree: EXACT_BLESS=1 cargo test -p exact-static-web --test events events_unchanged_pages_keep_all_main_artifacts
+apps/web-fixture/saves/index.html: publication changed; regenerate on the merged tree: EXACT_BLESS=1 cargo test -p exact-static-web --test events events_unchanged_pages_keep_all_main_artifacts
+apps/web-fixture/sources/index.html: publication changed; regenerate on the merged tree: EXACT_BLESS=1 cargo test -p exact-static-web --test events events_unchanged_pages_keep_all_main_artifacts
+apps/web-fixture/src3-constructors/index.html: publication changed; regenerate on the merged tree: EXACT_BLESS=1 cargo test -p exact-static-web --test events events_unchanged_pages_keep_all_main_artifacts
+apps/web-fixture/src3-items/index.html: publication changed; regenerate on the merged tree: EXACT_BLESS=1 cargo test -p exact-static-web --test events events_unchanged_pages_keep_all_main_artifacts
+apps/web-fixture/state-inputs/index.html: publication changed; regenerate on the merged tree: EXACT_BLESS=1 cargo test -p exact-static-web --test events events_unchanged_pages_keep_all_main_artifacts
+apps/web-fixture/static-blog/404.html: publication changed; regenerate on the merged tree: EXACT_BLESS=1 cargo test -p exact-static-web --test events events_unchanged_pages_keep_all_main_artifacts
+apps/web-fixture/static-blog/articles/layout-solvers/index.html: publication changed; regenerate on the merged tree: EXACT_BLESS=1 cargo test -p exact-static-web --test events events_unchanged_pages_keep_all_main_artifacts
+apps/web-fixture/static-blog/articles/state-machines/index.html: publication changed; regenerate on the merged tree: EXACT_BLESS=1 cargo test -p exact-static-web --test events events_unchanged_pages_keep_all_main_artifacts
+apps/web-fixture/tabs/404.html: publication changed; regenerate on the merged tree: EXACT_BLESS=1 cargo test -p exact-static-web --test events events_unchanged_pages_keep_all_main_artifacts
+apps/web-fixture/tabs/cart/index.html: publication changed; regenerate on the merged tree: EXACT_BLESS=1 cargo test -p exact-static-web --test events events_unchanged_pages_keep_all_main_artifacts
+apps/web-fixture/tabs/index.html: publication changed; regenerate on the merged tree: EXACT_BLESS=1 cargo test -p exact-static-web --test events events_unchanged_pages_keep_all_main_artifacts
+apps/web-fixture/tabs/regions/Bu3CkAP2EgVUHZGUvUeBVgVi-k8s6tMBpgMjlW1qGzM.js: publication changed; regenerate on the merged tree: EXACT_BLESS=1 cargo test -p exact-static-web --test events events_unchanged_pages_keep_all_main_artifacts
+apps/web-fixture/tabs/regions/K2kP065AnhXqB8wZhNlQo2D-B5Qe6qvLJUCOjO1YonQ.js: publication changed; regenerate on the merged tree: EXACT_BLESS=1 cargo test -p exact-static-web --test events events_unchanged_pages_keep_all_main_artifacts
+apps/web-fixture/tabs/regions/bOR1PxQATGK1Mrem_BbMssE-iaKRSOIKOjAx1CrUcRg.js: publication changed; regenerate on the merged tree: EXACT_BLESS=1 cargo test -p exact-static-web --test events events_unchanged_pages_keep_all_main_artifacts
+apps/web-fixture/tabs/regions/gZHpCFP6epgGb6unEcLcZ9qW9DxicmwT8e9QkTg-phA.js: publication changed; regenerate on the merged tree: EXACT_BLESS=1 cargo test -p exact-static-web --test events events_unchanged_pages_keep_all_main_artifacts
+apps/web-fixture/tabs/regions/oCueegI0vgUdHcD7YSgnZIfL0xXHnAAdvcTCt1AUtCw.js: publication changed; regenerate on the merged tree: EXACT_BLESS=1 cargo test -p exact-static-web --test events events_unchanged_pages_keep_all_main_artifacts
+apps/web-fixture/tabs/regions/yZ2HAMu3VcxD9-OxG3UcDHgEq8WU4TdyRZRpsESSfCU.js: publication changed; regenerate on the merged tree: EXACT_BLESS=1 cargo test -p exact-static-web --test events events_unchanged_pages_keep_all_main_artifacts
+apps/web-fixture/tabs/routes/1.html: publication changed; regenerate on the merged tree: EXACT_BLESS=1 cargo test -p exact-static-web --test events events_unchanged_pages_keep_all_main_artifacts
+apps/web-fixture/tabs/routes/2.html: publication changed; regenerate on the merged tree: EXACT_BLESS=1 cargo test -p exact-static-web --test events events_unchanged_pages_keep_all_main_artifacts
+apps/web-fixture/tabs/search/index.html: publication changed; regenerate on the merged tree: EXACT_BLESS=1 cargo test -p exact-static-web --test events events_unchanged_pages_keep_all_main_artifacts
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    events_unchanged_pages_keep_all_main_artifacts
+
+test result: FAILED. 26 passed; 1 failed; 2 ignored; 0 measured; 0 filtered out; finished in 50.44s
+
+error: test failed, to rerun pass `-p exact-static-web --test events`
+     Running tests/feed.rs ($CARGO_TARGET_DIR/debug/build/exact-static-web/83aac24156012f3d/out/feed-83aac24156012f3d)
+
+running 12 tests
+test feed_closure_and_handwritten_bytes ... FAILED
+test seeded_feed_hostless_forced_refresh ... FAILED
+
+failures:
+
+---- feed_closure_and_handwritten_bytes stdout ----
+feed.raw = 17901
+feed.brotli = 5052
+feed.script = 16812
+feed.script_brotli = 4777
+
+thread 'feed_closure_and_handwritten_bytes' (820258154) panicked at web/tests/feed.rs:69:5:
+feed.raw = 17901: growth needs a recorded exception
+feed.brotli = 5052: growth needs a recorded exception
+feed.script = 16812: growth needs a recorded exception
+feed.script_brotli = 4777: growth needs a recorded exception
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- seeded_feed_hostless_forced_refresh stdout ----
+{"schedules":1,"checkpoints":0,"failures":[{"name":"keys0-gate0-nest0-style0-gated1-word0","error":"ReferenceError: structuredClone is not defined"}]}
+
+
+
+thread 'seeded_feed_hostless_forced_refresh' (820258947) panicked at web/tests/feed.rs:313:5:
+feed hostless batches: [1]
+
+
+failures:
+    feed_closure_and_handwritten_bytes
+    seeded_feed_hostless_forced_refresh
+
+test result: FAILED. 9 passed; 2 failed; 1 ignored; 0 measured; 0 filtered out; finished in 4.60s
+
+error: test failed, to rerun pass `-p exact-static-web --test feed`
+     Running tests/form.rs ($CARGO_TARGET_DIR/debug/build/exact-static-web/8e78697d38cac7e4/out/form-8e78697d38cac7e4)
+
+running 8 tests
+test standalone_form_and_static_items_keep_their_script_bounds ... FAILED
+
+failures:
+
+---- standalone_form_and_static_items_keep_their_script_bounds stdout ----
+
+thread 'standalone_form_and_static_items_keep_their_script_bounds' (820261697) panicked at web/tests/form.rs:364:5:
+standalone form ships 9664 bytes, above 8,909
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    standalone_form_and_static_items_keep_their_script_bounds
+
+test result: FAILED. 3 passed; 1 failed; 4 ignored; 0 measured; 0 filtered out; finished in 3.30s
+
+error: test failed, to rerun pass `-p exact-static-web --test form`
+     Running tests/list_decl.rs ($CARGO_TARGET_DIR/debug/build/exact-static-web/9538ba3ba18f93cc/out/list_decl-9538ba3ba18f93cc)
+
+running 11 tests
+test control_publication_matches_main_bytes ... FAILED
+test long_list_fixture_writes_both_declarations_and_zero_extra_script_logic ... FAILED
+test static_long_list_emits_declarations_and_zero_script ... FAILED
+
+failures:
+
+---- control_publication_matches_main_bytes stdout ----
+
+thread 'control_publication_matches_main_bytes' (820280412) panicked at web/tests/list_decl.rs:521:5:
+assertion `left == right` failed: control variant release publication differs from main's recorded SHA-256 digests
+  left: "eb5f2aad1c9cf15a6be105d41742d75c2365453f7ddd24875623e5d5119b8265  286  404.html\n16c230f61c42b6422fa01e58d6b7c398bdaeb58eba15c4c18b0e486e57ecaa0b  27184  index.html\n"
+ right: "eb5f2aad1c9cf15a6be105d41742d75c2365453f7ddd24875623e5d5119b8265  286  404.html\n0cac56ac1788c8846e6a4fef8dd573558a9c5d518ba46776a4c4b5dd740e8933  29720  index.html\n"
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- long_list_fixture_writes_both_declarations_and_zero_extra_script_logic stdout ----
+
+thread 'long_list_fixture_writes_both_declarations_and_zero_extra_script_logic' (820280534) panicked at web/tests/list_decl.rs:112:73:
+called `Result::unwrap()` on an `Err` value: "expected 1 occurrence of style:\"color:unset;\"+\"height:36px;\", got 0"
+
+---- static_long_list_emits_declarations_and_zero_script stdout ----
+
+thread 'static_long_list_emits_declarations_and_zero_script' (820280840) panicked at web/tests/list_decl.rs:159:5:
+assertion `left == right` failed
+  left: 1
+ right: 250
+
+
+failures:
+    control_publication_matches_main_bytes
+    long_list_fixture_writes_both_declarations_and_zero_extra_script_logic
+    static_long_list_emits_declarations_and_zero_script
+
+test result: FAILED. 7 passed; 3 failed; 1 ignored; 0 measured; 0 filtered out; finished in 2.92s
+
+error: test failed, to rerun pass `-p exact-static-web --test list_decl`
+     Running tests/llp1184_regressions.rs ($CARGO_TARGET_DIR/debug/build/exact-static-web/212eee9526dcc05e/out/llp1184_regressions-212eee9526dcc05e)
+
+running 16 tests
+test r2_066_style_trace_skips_cleared_declarations_on_self_and_ancestors ... FAILED
+
+failures:
+
+---- r2_066_style_trace_skips_cleared_declarations_on_self_and_ancestors stdout ----
+
+thread 'r2_066_style_trace_skips_cleared_declarations_on_self_and_ancestors' (820284390) panicked at web/tests/llp1184_regressions.rs:25:5:
+110 |     return /*mounted-caller{*/hostMountedSite(entry,this.mounted([+node.dataset.site],[node])[0].use_id)/*}else{*/{file:entry.file,site:entry.site}/*}mounted-caller*/;
+                                                                                                                        ^
+error: Expected ";" but found "{"
+    at $TMPDIR/stock-tree/web/[eval]:110:115
+
+110 |     return /*mounted-caller{*/hostMountedSite(entry,this.mounted([+node.dataset.site],[node])[0].use_id)/*}else{*/{file:entry.file,site:entry.site}/*}mounted-caller*/;
+                                                                                                                                             ^
+error: Expected ";" but found ":"
+    at $TMPDIR/stock-tree/web/[eval]:110:136
+
+110 |     return /*mounted-caller{*/hostMountedSite(entry,this.mounted([+node.dataset.site],[node])[0].use_id)/*}else{*/{file:entry.file,site:entry.site}/*}mounted-caller*/;
+                                                                                                                                                                            ^
+error: Expected "}" but found ";"
+    at $TMPDIR/stock-tree/web/[eval]:110:167
+
+111 |   },
+        ^
+error: Unexpected }
+    at $TMPDIR/stock-tree/web/[eval]:111:3
+
+Bun v1.4.2 (macOS arm64)
+
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    r2_066_style_trace_skips_cleared_declarations_on_self_and_ancestors
+
+test result: FAILED. 15 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 8.22s
+
+error: test failed, to rerun pass `-p exact-static-web --test llp1184_regressions`
+     Running tests/mode_pins.rs ($CARGO_TARGET_DIR/debug/build/exact-static-web/462b3338d665b251/out/mode_pins-462b3338d665b251)
+
+running 41 tests
+test inherited_rows_awaiting_live_pin_projection_are_named ... FAILED
+test changing_modes_refuse_incompatible_binding_shapes_by_name ... FAILED
+test mode_delivery_is_selected_by_computed_pins_across_region_arms ... FAILED
+test repairs::total_pin_publications ... FAILED
+test seeded_static_mode_pin_ignored_by_the_emitter_fails_its_css_check ... FAILED
+test static_mode_pins_fold_to_the_engines_css_without_release_script ... FAILED
+test window::window_mode_script_bytes ... FAILED
+
+failures:
+
+---- inherited_rows_awaiting_live_pin_projection_are_named stdout ----
+
+thread 'inherited_rows_awaiting_live_pin_projection_are_named' (820509301) panicked at web/tests/mode_pins.rs:1190:69:
+called `Result::unwrap()` on an `Err` value: "implement missing format-7 constructs: {\"style.caret_color\": 1}"
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- changing_modes_refuse_incompatible_binding_shapes_by_name stdout ----
+
+thread 'changing_modes_refuse_incompatible_binding_shapes_by_name' (820509286) panicked at web/tests/mode_pins.rs:749:5:
+0/false: exit=1 messages=["`not` was retired in Contract Slate v1 (LLP 1248): write `!`", "`color=\"ink\"` is not a valid `color`: a color is a CSS colour: hex, `rgb()`, `hsl()`, `hwb()`, a named colour, `transparent`, or one in its own space: `color(display-p3 1 0 0)`, `oklch()`, `oklab()`, `lab()`, `lch()` (LLP 1100) — `light-dark(a, b)` of two, a role (`\"-exact-secondary-label\"`, `\"CanvasText\"`: LLP 1095, LLP 1081), or `-exact-platform-color(ios <name>Color, …, <fallback>)` written whole as a string literal"]
+0/true: exit=1 messages=["`not` was retired in Contract Slate v1 (LLP 1248): write `!`", "`color=\"ink\"` is not a valid `color`: a color is a CSS colour: hex, `rgb()`, `hsl()`, `hwb()`, a named colour, `transparent`, or one in its own space: `color(display-p3 1 0 0)`, `oklch()`, `oklab()`, `lab()`, `lch()` (LLP 1100) — `light-dark(a, b)` of two, a role (`\"-exact-secondary-label\"`, `\"CanvasText\"`: LLP 1095, LLP 1081), or `-exact-platform-color(ios <name>Color, …, <fallback>)` written whole as a string literal"]
+1/false: exit=1 messages=["`not` was retired in Contract Slate v1 (LLP 1248): write `!`"]
+1/true: exit=1 messages=["`not` was retired in Contract Slate v1 (LLP 1248): write `!`"]
+2/false: exit=1 messages=["`not` was retired in Contract Slate v1 (LLP 1248): write `!`", "`height=\"size\"`: `size` is a colour token, and `height` takes no colour"]
+2/true: exit=1 messages=["`not` was retired in Contract Slate v1 (LLP 1248): write `!`", "`height=\"size\"`: `size` is a colour token, and `height` takes no colour"]
+3/false: exit=1 messages=["`not` was retired in Contract Slate v1 (LLP 1248): write `!`"]
+3/true: exit=1 messages=["`not` was retired in Contract Slate v1 (LLP 1248): write `!`"]
+4/false: exit=1 messages=["`not` was retired in Contract Slate v1 (LLP 1248): write `!`"]
+4/true: exit=1 messages=["`not` was retired in Contract Slate v1 (LLP 1248): write `!`"]
+
+---- mode_delivery_is_selected_by_computed_pins_across_region_arms stdout ----
+
+thread 'mode_delivery_is_selected_by_computed_pins_across_region_arms' (820509385) panicked at web/tests/mode_pins.rs:1000:5:
+selection-axes-false: 1182 bytes, digest c0a822c3c07feb0e397d335e85c90c2c17836401eba2e83760cad131bb47fcbf, expected ffbf6947eac93cee7969eee5f33a232f5068f36abcd691559b57f79a63ead46b
+selection-axes-true: 38032 bytes, digest 2f50e3ada40bad3a868c7e9a8ee82630e86ac1dc4290b733d0e629d42c0c5354, expected f2ebd2767858cbaa9d2351dbefce870a41891c6309e302b16717656abed101f4
+selection-literal-false: 1199 bytes, digest 6ae763d61cf36f681fc759009e0c0d854fccca03db0d3bf6b40bc2efa7b5ecea, expected 5fb76fa4426f50f76f39f7a5da3f1180bf193225ea07cf9ba8eaca7e3a330fa7
+selection-literal-true: 38174 bytes, digest 6578e3b54757b9b41b138a723c7fab1f6840e9277754d08f414e6f88701e69e7, expected 1b7ce88f6141336bdbe16112c6569fdbc991239f1aa6fcbb7ec4d43fbdcd71be
+selection-mixed-false: 6497 bytes, digest 45843d4c82cbfdc61dcaf842cb2a0d82e55a29b678ad359672a000729f8cc1e4, expected dcc77031865093a6a5667667ec1accc04593deee2fa918bc8d736d76e9c6e8b3
+
+---- repairs::total_pin_publications stdout ----
+
+thread 'repairs::total_pin_publications' (820510039) panicked at web/tests/mode-pins/repairs.rs:108:5:
+total-equal-false: 6269 bytes, digest a83a65d39486cb3e97192b98fe5cf58929fe2a8b6b2b253001a604b6f9131695, expected bd5829b3dac129f8d3f6e1c12ca2f989542e94bffe47d0e64a888287513ca510
+total-equal-true: 46788 bytes, digest 847a43836663c19225ef9b409b2ad478fb80c6ccc9d802c3aa8de045f08e8f73, expected d119158814942ad2d021a5e0b06329c0ea932f79b6a17ba3b47303063b2f3b0f
+total-greater-false: 6267 bytes, digest c2b3d99054d6905f067f7971839f0b079dd7d1042ac16ce208f485794423e011, expected fbb8ced1574a6257e5eb069b3459e756a18c034358890919ca5e7a00b0cb602e
+total-greater-true: 46785 bytes, digest 8b16211084c62a2673c21d2a574f915b364971d17d1b8d0f2b27ad454b413fb1, expected 12c8361ecf2f9129f1034f60330535831b6a9d585d3a087608583f70039d3677
+
+---- seeded_static_mode_pin_ignored_by_the_emitter_fails_its_css_check stdout ----
+
+thread 'seeded_static_mode_pin_ignored_by_the_emitter_fails_its_css_check' (820510674) panicked at web/tests/mode_pins.rs:111:40:
+called `Result::unwrap()` on an `Err` value: "reader needs row-gap:4px; in  class=\"e0\""
+
+---- static_mode_pins_fold_to_the_engines_css_without_release_script stdout ----
+
+thread 'static_mode_pins_fold_to_the_engines_css_without_release_script' (820510791) panicked at web/tests/mode_pins.rs:90:40:
+called `Result::unwrap()` on an `Err` value: "reader needs row-gap:8px; in  style=\"flex-direction:column;gap:8px;display:flex;\""
+
+---- window::window_mode_script_bytes stdout ----
+seeded literal script refused 570 more Brotli bytes
+window script fixture=static development=false literal=(0, 0) dynamic=(493, 257) brotli_delta=257
+window document fixture=static development=false brotli=[175, 454] delta=279
+window script fixture=static development=true literal=(35526, 10045) dynamic=(34163, 9347) brotli_delta=-698
+window document fixture=static development=true brotli=[10177, 9528] delta=-649
+window script fixture=controls development=false literal=(11876, 3596) dynamic=(13537, 4122) brotli_delta=526
+window document fixture=controls development=false brotli=[3788, 4353] delta=565
+window script fixture=controls development=true literal=(45359, 12571) dynamic=(43902, 11928) brotli_delta=-643
+window document fixture=controls development=true brotli=[12735, 12138] delta=-597
+window script fixture=changing-pin development=false literal=(6627, 2204) dynamic=(8174, 2671) brotli_delta=467
+window document fixture=changing-pin development=false brotli=[2426, 2939] delta=513
+window script fixture=changing-pin development=true literal=(43901, 11884) dynamic=(38861, 10493) brotli_delta=-1391
+window document fixture=changing-pin development=true brotli=[12102, 10714] delta=-1388
+
+thread 'window::window_mode_script_bytes' (820510898) panicked at web/tests/mode-pins/window.rs:120:5:
+window-mode script exceeds its Brotli allowance: [("static", false, "document", 279, 271), ("controls", false, "script", 526, 524), ("changing-pin", false, "document", 513, 505)]
+
+
+failures:
+    changing_modes_refuse_incompatible_binding_shapes_by_name
+    inherited_rows_awaiting_live_pin_projection_are_named
+    mode_delivery_is_selected_by_computed_pins_across_region_arms
+    repairs::total_pin_publications
+    seeded_static_mode_pin_ignored_by_the_emitter_fails_its_css_check
+    static_mode_pins_fold_to_the_engines_css_without_release_script
+    window::window_mode_script_bytes
+
+test result: FAILED. 2 passed; 7 failed; 32 ignored; 0 measured; 0 filtered out; finished in 7.73s
+
+error: test failed, to rerun pass `-p exact-static-web --test mode_pins`
+     Running tests/omitted.rs ($CARGO_TARGET_DIR/debug/build/exact-static-web/25af63d9ec716cd2/out/omitted-25af63d9ec716cd2)
+
+running 21 tests
+test release_publications_keep_every_byte ... FAILED
+test release_recorder_changes_only_selected_rows ... FAILED
+
+failures:
+
+---- release_publications_keep_every_byte stdout ----
+
+thread 'release_publications_keep_every_byte' (820555533) panicked at web/tests/omitted.rs:228:5:
+list tracked inputs for apps/chronobounce
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- release_recorder_changes_only_selected_rows stdout ----
+
+thread 'release_recorder_changes_only_selected_rows' (820555751) panicked at web/tests/omitted.rs:228:5:
+list tracked inputs for apps/web-fixture
+
+
+failures:
+    release_publications_keep_every_byte
+    release_recorder_changes_only_selected_rows
+
+test result: FAILED. 19 passed; 2 failed; 0 ignored; 0 measured; 0 filtered out; finished in 11.90s
+
+error: test failed, to rerun pass `-p exact-static-web --test omitted`
+     Running tests/paint_edits.rs ($CARGO_TARGET_DIR/debug/build/exact-static-web/f9bf0c8e927ae0f2/out/paint_edits-f9bf0c8e927ae0f2)
+
+running 14 tests
+test accepted::a_signed_literal_expansion_keeps_printed_css_on_full_preparation ... FAILED
+
+failures:
+
+---- accepted::a_signed_literal_expansion_keeps_printed_css_on_full_preparation stdout ----
+
+thread 'accepted::a_signed_literal_expansion_keeps_printed_css_on_full_preparation' (820563151) panicked at web/tests/paint_edits/accepted.rs:207:5:
+assertion `left == right` failed
+  left: String("opacity:0;")
+ right: "opacity:-0;"
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    accepted::a_signed_literal_expansion_keeps_printed_css_on_full_preparation
+
+test result: FAILED. 13 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 8.93s
+
+error: test failed, to rerun pass `-p exact-static-web --test paint_edits`
      Running tests/products.rs ($CARGO_TARGET_DIR/debug/build/exact-static-web/182dfab1fa0b552c/out/products-182dfab1fa0b552c)
 
 running 10 tests
@@ -8,13 +677,13 @@ failures:
 
 ---- products_documents_are_snapshots_without_script stdout ----
 
-thread 'products_documents_are_snapshots_without_script' (1044577808) panicked at web/tests/products.rs:152:9:
+thread 'products_documents_are_snapshots_without_script' (820570092) panicked at web/tests/products.rs:152:9:
 products.brotli = 300
 note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
 
 ---- seeded_products_zero_ceiling stdout ----
 
-thread 'seeded_products_zero_ceiling' (1044578323) panicked at web/tests/products.rs:152:9:
+thread 'seeded_products_zero_ceiling' (820571032) panicked at web/tests/products.rs:152:9:
 products.brotli = 300
 
 
@@ -22,6 +691,300 @@ failures:
     products_documents_are_snapshots_without_script
     seeded_products_zero_ceiling
 
-test result: FAILED. 8 passed; 2 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.12s
+test result: FAILED. 8 passed; 2 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.20s
 
 error: test failed, to rerun pass `-p exact-static-web --test products`
+     Running tests/refusals.rs ($CARGO_TARGET_DIR/debug/build/exact-static-web/1b2455875afce961/out/refusals-1b2455875afce961)
+
+running 14 tests
+test refused_reply_and_failure_settle_their_work ... FAILED
+test refused_turns_hostless_product ... FAILED
+test release_refuses_navigation_with_a_windowed_row_without_a_site ... FAILED
+89 |   async function importModule(specifier){
+90 |     if(!modules.has(specifier))modules.set(specifier,(async()=>{
+91 |       const prefix=Object.keys(map?.imports??{}).find(key=>specifier.startsWith(key));
+92 |       const path=prefix&&map.imports[prefix]+specifier.slice(prefix.length);
+93 |       const source=p.chunks?.[path];
+94 |       if(!source||!map.integrity?.[path])throw Error(`unpublished module ${specifier}`);
+                                                    ^
+error: unpublished module regions/PaW2xa8_VQ2o9DAGB0EIJ2-RzrXsH0ItCfuLw-CM0qo.js
+      at <anonymous> ($TMPDIR/stock-tree/web/tests/refusals-hostless.mjs:94:48)
+      at importModule ($TMPDIR/stock-tree/web/tests/refusals-hostless.mjs:98:21)
+      at open (evalmachine.<anonymous>:1:79)
+      at evalmachine.<anonymous>:1:622
+      at run ($TMPDIR/stock-tree/web/tests/refusals-hostless.mjs:131:72)
+      at $TMPDIR/stock-tree/web/tests/refusals-hostless.mjs:183:59
+
+test seeded_carrier_without_the_startup_script_refuses_the_routed_case ... FAILED
+test seeded_short_resource_recovery_leaves_the_reply_pending ... FAILED
+
+failures:
+
+---- refused_reply_and_failure_settle_their_work stdout ----
+
+thread 'refused_reply_and_failure_settle_their_work' (820573018) panicked at web/tests/support/refusals.rs:799:85:
+resource-both-refused: CompileError { pass: "syntax", id: "syntax-legacy-boolean-op", message: "`or` was retired in Contract Slate v1 (LLP 1248): write `||`", span: Span { line: 15, col: 35, end_col: 37, source_id: 0 }, file: Some("$TMPDIR/.tmpTjPAMR/resource-both-refused/app.contract"), related: [] }
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- refused_turns_hostless_product stdout ----
+
+thread 'refused_turns_hostless_product' (820574784) panicked at web/tests/support/refusals.rs:799:85:
+resource-both-refused: CompileError { pass: "syntax", id: "syntax-legacy-boolean-op", message: "`or` was retired in Contract Slate v1 (LLP 1248): write `||`", span: Span { line: 15, col: 35, end_col: 37, source_id: 0 }, file: Some("$TMPDIR/.tmpTu5iEI/resource-both-refused/app.contract"), related: [] }
+
+---- release_refuses_navigation_with_a_windowed_row_without_a_site stdout ----
+
+thread 'release_refuses_navigation_with_a_windowed_row_without_a_site' (820578127) panicked at web/tests/refusals.rs:189:28:
+missing windowed list refusal: [Diagnostic { id: "web.static-required", class: Finding, severity: Error, message: "property navigationKey needs its structural projection", range: Some(Range { file: "app/app.contract", start: 118, end: 131, line: 8, column: 10 }), lost: Some("No site is published."), expected: None, actual: Some("prop `navigationKey` (binding:1)"), related: [], host_fact: Some(HostFact { host: "web", fact: "This emitter supports static elements, declared URL/resource snapshots, document links, scalar action parameters, text input and declared asynchronous list resources." }), fixes: [Fix { title: "Remove the named requirement or add its web lowering", applicability: None, action: Command { argv: ["exact", "--static-web", "build", "APP", "--out", "DIRECTORY"] } }], doc: "web/README.md#refusals", consequences: [] }]
+
+---- seeded_carrier_without_the_startup_script_refuses_the_routed_case stdout ----
+
+thread 'seeded_carrier_without_the_startup_script_refuses_the_routed_case' (820578237) panicked at web/tests/refusals.rs:71:5:
+assertion failed: differences(&refusals::hostless(&payloads)).is_empty()
+
+---- seeded_short_resource_recovery_leaves_the_reply_pending stdout ----
+
+thread 'seeded_short_resource_recovery_leaves_the_reply_pending' (820579299) panicked at web/tests/support/refusals.rs:799:85:
+resource-both-refused: CompileError { pass: "syntax", id: "syntax-legacy-boolean-op", message: "`or` was retired in Contract Slate v1 (LLP 1248): write `||`", span: Span { line: 15, col: 35, end_col: 37, source_id: 0 }, file: Some("$TMPDIR/.tmpfdtDY5/resource-both-refused/app.contract"), related: [] }
+
+
+failures:
+    refused_reply_and_failure_settle_their_work
+    refused_turns_hostless_product
+    release_refuses_navigation_with_a_windowed_row_without_a_site
+    seeded_carrier_without_the_startup_script_refuses_the_routed_case
+    seeded_short_resource_recovery_leaves_the_reply_pending
+
+test result: FAILED. 7 passed; 5 failed; 2 ignored; 0 measured; 0 filtered out; finished in 10.83s
+
+error: test failed, to rerun pass `-p exact-static-web --test refusals`
+     Running tests/root-static.rs ($CARGO_TARGET_DIR/debug/build/exact-static-web/91b00cd041b524e6/out/root_static-91b00cd041b524e6)
+
+running 9 tests
+test words_beside_live_fixture_reports_resource_reason_and_keeps_bytes ... FAILED
+
+failures:
+
+---- words_beside_live_fixture_reports_resource_reason_and_keeps_bytes stdout ----
+
+thread 'words_beside_live_fixture_reports_resource_reason_and_keeps_bytes' (820615806) panicked at web/tests/root-static.rs:251:13:
+index.html.brotli=3055/3054
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    words_beside_live_fixture_reports_resource_reason_and_keeps_bytes
+
+test result: FAILED. 8 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.88s
+
+error: test failed, to rerun pass `-p exact-static-web --test root-static`
+     Running tests/route_requests.rs ($CARGO_TARGET_DIR/debug/build/exact-static-web/3bc9681412acf6c3/out/route_requests-3bc9681412acf6c3)
+
+running 5 tests
+test publish_route_requests ... FAILED
+
+failures:
+
+---- publish_route_requests stdout ----
+
+thread 'publish_route_requests' (820636242) panicked at web/tests/route_requests.rs:292:5:
+$TMPDIR/.tmpSeP1Wz/site/control/development index.html raw: 52523 exceeds 51231
+$TMPDIR/.tmpSeP1Wz/site/control/development index.html brotli: 15065 exceeds 14659
+$TMPDIR/.tmpSeP1Wz/site/control/development protected/index.html raw: 52238 exceeds 50946
+$TMPDIR/.tmpSeP1Wz/site/control/development protected/index.html brotli: 15003 exceeds 14627
+$TMPDIR/.tmpSeP1Wz/site/control/development routes/1.html raw: 52456 exceeds 51164
+$TMPDIR/.tmpSeP1Wz/site/control/development routes/1.html brotli: 15073 exceeds 14661
+$TMPDIR/.tmpSeP1Wz/site/shared16/development index.html raw: 64060 exceeds 63509
+$TMPDIR/.tmpSeP1Wz/site/shared16/development routes/1.html raw: 64641 exceeds 64090
+$TMPDIR/.tmpSeP1Wz/site/controls/development routes/1.html raw: 70980 exceeds 70920
+$TMPDIR/.tmpSeP1Wz/site/controls/development routes/1.html brotli: 19011 exceeds 18969
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    publish_route_requests
+
+test result: FAILED. 4 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 56.41s
+
+error: test failed, to rerun pass `-p exact-static-web --test route_requests`
+     Running tests/scope_publications.rs ($CARGO_TARGET_DIR/debug/build/exact-static-web/99dc35a65e47da39/out/scope_publications-99dc35a65e47da39)
+
+running 20 tests
+test cold_and_prunes_only_route_invariant_guards ... FAILED
+test scalar_cold_counter_selects_its_fixed_helper ... FAILED
+
+failures:
+
+---- cold_and_prunes_only_route_invariant_guards stdout ----
+
+thread 'cold_and_prunes_only_route_invariant_guards' (820688118) panicked at web/tests/scope_publications.rs:103:5:
+assertion `left == right` failed: [Diagnostic { id: "web.input-invalid", class: Finding, severity: Error, message: "`and` was retired in Contract Slate v1 (LLP 1248): write `&&`", range: Some(Range { file: "app.contract", start: 577, end: 580, line: 21, column: 36 }), lost: Some("No site is published."), expected: None, actual: None, related: [], host_fact: Some(HostFact { host: "web", fact: "This emitter supports static elements, declared URL/resource snapshots, document links, scalar action parameters, text input and declared asynchronous list resources." }), fixes: [Fix { title: "Repair the Contract source at the compiler's range", applicability: None, action: Command { argv: ["exact", "--static-web", "build", "APP", "--out", "DIRECTORY"] } }], doc: "web/README.md#refusals", consequences: [] }]
+  left: 1
+ right: 0
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+---- scalar_cold_counter_selects_its_fixed_helper stdout ----
+
+thread 'scalar_cold_counter_selects_its_fixed_helper' (820690354) panicked at web/tests/scope_publications.rs:103:5:
+assertion `left == right` failed: [Diagnostic { id: "web.input-invalid", class: Finding, severity: Error, message: "`and` was retired in Contract Slate v1 (LLP 1248): write `&&`", range: Some(Range { file: "app.contract", start: 577, end: 580, line: 21, column: 36 }), lost: Some("No site is published."), expected: None, actual: None, related: [], host_fact: Some(HostFact { host: "web", fact: "This emitter supports static elements, declared URL/resource snapshots, document links, scalar action parameters, text input and declared asynchronous list resources." }), fixes: [Fix { title: "Repair the Contract source at the compiler's range", applicability: None, action: Command { argv: ["exact", "--static-web", "build", "APP", "--out", "DIRECTORY"] } }], doc: "web/README.md#refusals", consequences: [] }]
+  left: 1
+ right: 0
+
+
+failures:
+    cold_and_prunes_only_route_invariant_guards
+    scalar_cold_counter_selects_its_fixed_helper
+
+test result: FAILED. 12 passed; 2 failed; 6 ignored; 0 measured; 0 filtered out; finished in 5.03s
+
+error: test failed, to rerun pass `-p exact-static-web --test scope_publications`
+     Running tests/token_edits.rs ($CARGO_TARGET_DIR/debug/build/exact-static-web/9f7f494a0b6c3c26/out/token_edits-9f7f494a0b6c3c26)
+
+running 2 tests
+test resident_publications_select_optional_paint_helpers ... FAILED
+
+failures:
+
+---- resident_publications_select_optional_paint_helpers stdout ----
+
+thread 'resident_publications_select_optional_paint_helpers' (820729943) panicked at web/tests/token_edits.rs:463:9:
+assertion `left == right` failed: text: resident edit helper
+  left: 0
+ right: 1
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    resident_publications_select_optional_paint_helpers
+
+test result: FAILED. 1 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 56.03s
+
+error: test failed, to rerun pass `-p exact-static-web --test token_edits`
+     Running tests/turn-correctness.rs ($CARGO_TARGET_DIR/debug/build/exact-static-web/6c4a70ccbb8316ee/out/turn_correctness-6c4a70ccbb8316ee)
+
+running 20 tests
+test covered_members_fixture_publishes ... FAILED
+
+failures:
+
+---- covered_members_fixture_publishes stdout ----
+
+thread 'covered_members_fixture_publishes' (820762869) panicked at web/tests/turn-correctness.rs:674:5:
+member-deep-tab-release: script 1 uses 13022 B Brotli, limit 12998 B
+member-deep-tab-release: digest fbe4ad95354df3d04483193a84fb0064108695bd724dca0971a41ead1609dd57 differs from the recorded membership publication ac9da621b75a57d4a89df8f84f8ae256808482576fb672729de7b73f0122c745
+member-deep-stack-release: digest 77166f82fa0abf91be37cdb920c5ba40726bb880e04cd3190fbd226f73b1fea5 differs from the recorded membership publication 685074a6b781f875081915a89c5fc3da23345723cad8ebbd106350ee4f2e366a
+member-deep-tabs-twice-release: script 1 uses 13040 B Brotli, limit 13032 B
+member-deep-tabs-twice-release: digest df903cc8f81e8fa5a55508d84fc15982f3c07763fd4ed267519497c1e8b99690 differs from the recorded membership publication 53094c614e98e3a9a93be5d6d8712d3b6c469084ba04dc5d58979a4fe1aae966
+member-deep-second-test-release: script 1 uses 13036 B Brotli, limit 13029 B
+member-deep-second-test-release: digest 5469fca5e23955dfb102f3afe6e7992fbb61ea0d2fdf3a24be608fa57c462ff8 differs from the recorded membership publication 740085504af520faa1520e8652bdd8fe1ec9e431d444b72e80bf0e73bc638416
+member-ordinary-panels-release: script 1 uses 12407 B Brotli, limit 12379 B
+member-ordinary-panels-release: digest d27a2cdbb5413d1293f5abce7529bcf24241709adb60642202227955daf1c1ec differs from the recorded membership publication b69bf452197d1749eb9dc637f04e0be306c14212e34056d246c8f2167fd31c9a
+members-release: script 1 uses 11861 B Brotli, limit 11781 B
+member-scroller-release: script 1 uses 12812 B Brotli, limit 12773 B
+member-equal-release: script 1 uses 11802 B Brotli, limit 11778 B
+member-routed-count-release: script 1 uses 13202 B Brotli, limit 13190 B
+member-retire-resource-release: script 1 uses 12077 B Brotli, limit 12050 B
+member-request-group-release: script 2 uses 253 B Brotli, limit 238 B
+member-shared-release: script 1 uses 12983 B Brotli, limit 12974 B
+member-shared-window-release: script 2 uses 14846 B Brotli, limit 14820 B
+member-shared-scroller-release: script 1 uses 13971 B Brotli, limit 13943 B
+member-shared-equal-release: script 1 uses 12965 B Brotli, limit 12929 B
+member-routed-release: script 1 uses 13069 B Brotli, limit 13033 B
+member-selector-12-release: 2 scripts exceed the 1 recorded
+member-deep-tab-dev: script 1 uses 21047 B Brotli, limit 20868 B
+member-deep-tab-dev: digest 64880f3a76b1d9f0e9be7aa4dcd422653aab74abc9df7e2219b758ebeeb13ba4 differs from the recorded membership publication 6b6dcc1d22c1b07f9647d4d2da51a36d7b2acf08428d2785d0fa65589a3f2db6
+member-deep-stack-dev: script 2 uses 23066 B Brotli, limit 22879 B
+member-deep-stack-dev: digest 02d6fcab1dc0ad3285b69c4dabe66962e2caaeec016070a2ee344975f171f5df differs from the recorded membership publication 42805cca453c2732fe726815b569b0d6ad32b79a5c9f8cbf20033a5c2d847cfe
+member-deep-tabs-twice-dev: script 1 uses 21082 B Brotli, limit 20902 B
+member-deep-tabs-twice-dev: digest 586cbaec9656746cba8f07669ae89693be163766b5d31b33816b88c1639c9658 differs from the recorded membership publication d9037e20f40c97ad1c3484ca32bc703bc766eecf770139fbb6a531a30fc75740
+member-deep-second-test-dev: script 1 uses 21049 B Brotli, limit 20871 B
+member-deep-second-test-dev: digest d5896b0b4c277e579e18ff4f1cc14deaf0b8d38bf96bf5bc2bad2e930ff40301 differs from the recorded membership publication 21916da9dc73fb612ad63c73f7727c00b31928a162789ff43ed1aed150e9b3a1
+member-ordinary-panels-dev: script 1 uses 20364 B Brotli, limit 20196 B
+member-ordinary-panels-dev: digest 813e54a04bc92afa5e8e441388b85625c203e6b287392223733d7ed75ba514d5 differs from the recorded membership publication 01ac6872089a979d1528664dcc3f460d7843cacc5919f3143c3d2708d891085e
+members-dev: script 1 uses 19543 B Brotli, limit 19377 B
+member-scroller-dev: script 1 uses 20542 B Brotli, limit 20351 B
+member-equal-dev: script 1 uses 19543 B Brotli, limit 19374 B
+member-routed-count-dev: script 1 uses 21229 B Brotli, limit 21073 B
+member-retire-resource-dev: script 1 uses 19883 B Brotli, limit 19664 B
+member-request-dev: script 1 uses 20302 B Brotli, limit 19224 B
+member-request-group-dev: script 1 uses 20332 B Brotli, limit 19248 B
+member-owned-version-8-dev: script 1 uses 18656 B Brotli, limit 17890 B
+member-owned-version-64-dev: script 1 uses 18674 B Brotli, limit 17874 B
+member-shared-dev: script 1 uses 20989 B Brotli, limit 20799 B
+member-shared-window-dev: script 2 uses 22997 B Brotli, limit 22810 B
+member-shared-scroller-dev: script 1 uses 22053 B Brotli, limit 21801 B
+member-shared-equal-dev: script 1 uses 20972 B Brotli, limit 20846 B
+member-routed-dev: script 1 uses 21102 B Brotli, limit 20902 B
+member-selector-3-dev: script 1 uses 17896 B Brotli, limit 17195 B
+member-selector-12-dev: script 1 uses 19138 B Brotli, limit 18430 B
+member-gates-1-dev: script 2 uses 17358 B Brotli, limit 16554 B
+member-gates-16-dev: script 2 uses 18926 B Brotli, limit 18168 B
+member-selector-distinct-16-release: 2 scripts exceed the 1 recorded
+member-selector-array-release: 2 scripts exceed the 1 recorded
+member-replace-dev: script 1 uses 17689 B Brotli, limit 16944 B
+member-request-distinct-dev: script 1 uses 20471 B Brotli, limit 19366 B
+member-request-extra-dev: script 1 uses 20560 B Brotli, limit 19437 B
+member-selector-distinct-2-dev: script 1 uses 17791 B Brotli, limit 17089 B
+member-selector-distinct-16-dev: script 1 uses 20779 B Brotli, limit 20045 B
+member-selector-array-dev: 2 scripts exceed the 1 recorded
+notes/404.html-dev: script 1 uses 20354 B Brotli, limit 19325 B
+notes/routes/1.html-dev: script 1 uses 2569 B Brotli, limit 2310 B
+notes/routes/1.html-release: script 1 uses 2485 B Brotli, limit 2222 B
+web-fixture/turn-startup/8/404.html-dev: script 2 uses 22700 B Brotli, limit 21598 B
+web-fixture/turn-startup/8/cart/index.html-dev: script 2 uses 22700 B Brotli, limit 21598 B
+web-fixture/turn-startup/8/collection/index.html-dev: script 2 uses 22700 B Brotli, limit 21598 B
+web-fixture/turn-startup/8/index.html-dev: script 2 uses 22700 B Brotli, limit 21598 B
+web-fixture/turn-startup/8/search/index.html-dev: script 2 uses 22700 B Brotli, limit 21598 B
+member-shared-release: 13466 B Brotli exceeds 13448 B
+member-shared-window-release: 15406 B Brotli exceeds 15367 B
+member-shared-scroller-release: 14476 B Brotli exceeds 14453 B
+member-routed-release: 13549 B Brotli exceeds 13530 B
+member-shared-dev: 21504 B Brotli exceeds 21321 B
+member-shared-window-dev: 23558 B Brotli exceeds 23390 B
+member-shared-scroller-dev: 22498 B Brotli exceeds 22303 B
+member-shared-equal-dev: 21499 B Brotli exceeds 21327 B
+member-routed-dev: 21589 B Brotli exceeds 21404 B
+member-selector-3-dev: 18186 B Brotli exceeds 17753 B
+member-selector-12-dev: 19456 B Brotli exceeds 19032 B
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    covered_members_fixture_publishes
+
+test result: FAILED. 18 passed; 1 failed; 1 ignored; 0 measured; 0 filtered out; finished in 57.92s
+
+error: test failed, to rerun pass `-p exact-static-web --test turn-correctness`
+     Running tests/viewport.rs ($CARGO_TARGET_DIR/debug/build/exact-static-web/713bd69857b88b7a/out/viewport-713bd69857b88b7a)
+
+running 13 tests
+test viewport_bytes_and_seeded_growth ... FAILED
+test viewport_topology_comparisons has been running for over 60 seconds
+
+failures:
+
+---- viewport_bytes_and_seeded_growth stdout ----
+VIEWPORT_BYTES presence: raw=15187 brotli=4428
+VIEWPORT_BYTE_SEEDS presence: raw-only=18865 Brotli-only=15660; deleting either comparison refuses
+VIEWPORT_BYTES style: raw=14552 brotli=4271
+VIEWPORT_BYTE_SEEDS style: raw-only=18100 Brotli-only=15022; deleting either comparison refuses
+VIEWPORT_BYTES data: raw=15705 brotli=4586
+VIEWPORT_BYTE_SEEDS data: raw-only=19339 Brotli-only=16052; deleting either comparison refuses
+VIEWPORT_WIDTH_DOCUMENT raw=14417 brotli=4219
+VIEWPORT_HELPER raw=3626 brotli=1042
+VIEWPORT_BYTES pointer: raw=15427 brotli=4483
+VIEWPORT_BYTE_SEEDS pointer: raw-only=18949 Brotli-only=15729; deleting either comparison refuses
+VIEWPORT_BYTES pointer_style: raw=1132 brotli=287
+VIEWPORT_BYTES pointer_eight: raw=16978 brotli=4577
+VIEWPORT_BYTE_SEEDS pointer_eight: raw-only=20577 Brotli-only=17076; deleting either comparison refuses
+
+thread 'viewport_bytes_and_seeded_growth' (820851665) panicked at web/tests/viewport.rs:223:5:
+pointer_style: measured bytes exceed their row
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    viewport_bytes_and_seeded_growth
+
+test result: FAILED. 11 passed; 1 failed; 1 ignored; 0 measured; 0 filtered out; finished in 79.56s
+
+error: test failed, to rerun pass `-p exact-static-web --test viewport`

@@ -1,0 +1,9 @@
+{
+  "seeded": 21,
+  "refused": 18,
+  "equivalent": 3,
+  "inputs": "626906f7bc5070ce7f5665c124d8f20a5eab1a6314c4ecc2c4055620c897a09a",
+  "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "results": "c968f86ee1327f6a92570e74560b720ea014701523740ede20d1a7b5442ab4c1",
+  "command": "kmutate capacity.lsrk --root . --run cat capacity.lsrk capacity_edges.lsrk > growth.lsrk && \"$LASER\" test growth.lsrk --json --max 40 --jobs 1 --out capacity-mutations.tsv"
+}

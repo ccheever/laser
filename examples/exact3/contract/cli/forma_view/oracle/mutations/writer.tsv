@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+writer.lsrk	19	1	<	<=	refused	2	if s.len<4: return false
+writer.lsrk	19	1	s.len<4	false	refused	2	if s.len<4: return false
+writer.lsrk	21	1	>	>=	refused	2	if n>(s.len-4)/8: return false
+writer.lsrk	21	1	n>(s.len-4)/8	true	refused	2	if n>(s.len-4)/8: return false
+writer.lsrk	21	1	false	true	refused	2	if n>(s.len-4)/8: return false
+writer.lsrk	23	1	<	<=	refused	0	for i in 0..<n:
+writer.lsrk	26	1	a==0	true	refused	2	if a==0: continue
+writer.lsrk	26	1	a==0	false	refused	2	if a==0: continue
+writer.lsrk	27	1	==	!=	refused	2	if a==1 and b==0: continue
+writer.lsrk	28	1	or	and	refused	2	if a!=next or b>s.len-next: return false
+writer.lsrk	28	1	a!=next or b>s.len-next	false	refused	2	if a!=next or b>s.len-next: return false
+writer.lsrk	28	1	!=	==	refused	2	if a!=next or b>s.len-next: return false
+writer.lsrk	29	1	false	true	refused	2	if base_validate(s.tail(a).take(b))!=as_u64(b): return false
+writer.lsrk	35	1	false	true	refused	2	if n!=cli_fv_word(s:,i: j): return false
+writer.lsrk	35	1	!=	==	refused	2	if n!=cli_fv_word(s:,i: j): return false
+writer.lsrk	35	1	n!=cli_fv_word(s:,i: j)	true	refused	2	if n!=cli_fv_word(s:,i: j): return false
+writer.lsrk	38	1	==	!=	SURVIVED	2	if a<2 or b<2: return a==b
+writer.lsrk	38	1	a<2 or b<2	true	refused	2	if a<2 or b<2: return a==b
+writer.lsrk	38	1	or	and	SURVIVED	2	if a<2 or b<2: return a==b
+writer.lsrk	38	1	<	<=	SURVIVED	2	if a<2 or b<2: return a==b
+writer.lsrk	44	1	or	and	SURVIVED	2	if a<2 or b<2: return as_i32(a)-as_i32(b)
+writer.lsrk	44	1	a<2 or b<2	true	refused	2	if a<2 or b<2: return as_i32(a)-as_i32(b)
+writer.lsrk	48	1	p<0	true	refused	2	if p<0: return
+writer.lsrk	48	1	<	<=	refused	2	if p<0: return
+writer.lsrk	50	1	v.len>dst.len-k	true	refused	2	if v.len>dst.len-k:
+writer.lsrk	50	1	v.len>dst.len-k	false	refused	2	if v.len>dst.len-k:
+writer.lsrk	58	1	<	<=	refused	2	if p<0: return
+writer.lsrk	58	1	p<0	false	refused	2	if p<0: return
+writer.lsrk	60	1	<	<=	SURVIVED	2	if n<0:
+writer.lsrk	67	1	p<0	true	refused	2	if p<0: return
+writer.lsrk	67	1	p<0	false	refused	2	if p<0: return
+writer.lsrk	69	1	n<0	true	refused	2	if n<0:
+writer.lsrk	69	1	<	<=	SURVIVED	2	if n<0:
+writer.lsrk	78	1	==	!=	refused	2	if a==0:
+writer.lsrk	80	1	a==1	false	refused	2	else if a==1:
+writer.lsrk	80	1	a==1	true	refused	2	else if a==1:
+writer.lsrk	88	1	p<0	false	SURVIVED	2	if p<0: return
+writer.lsrk	88	1	<	<=	SURVIVED	2	if p<0: return
+writer.lsrk	91	1	<	<=	SURVIVED	2	if p<0: return
+writer.lsrk	91	1	p<0	true	refused	2	if p<0: return

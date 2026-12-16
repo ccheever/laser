@@ -1,0 +1,27 @@
+from "types.lsrk" import CpTimeContext
+from "context.lsrk" import cp_context_open, cp_context_changed, cp_session_time_stage
+from "presentation.lsrk" import cp_present_open, cp_present_issue, cp_present_reply
+
+// ABI projections. The provider owns split validation, equality and
+// the request protocol. Each compact key has its own split offsets.
+@export_abi
+pub fn cp_clocks_fields(a, b: Slice[u64], left, right: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var old=CpTimeContext(epoch_bits: 0, offset_bits: 0, locale: 0, time_zone: 0)
+	var fresh=old
+	if not cp_context_open(meta: a, key: left, edit context: old): return false
+	if not cp_context_open(meta: b, key: right, edit context: fresh): return false
+	return not cp_context_changed(old:, fresh:, left:, right:)
+
+@export_abi
+pub fn cp_clocks_field_page(x, y, a, b: u64, left, right: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	return not cp_session_time_stage(live: true, tick: false, old_epoch: x, new_epoch: y, old_offset: a, new_offset: b, old_locale: left, new_locale: right, old_zone: b"", new_zone: b"")
+
+@export_abi
+pub fn cp_clocks_present_open(turn, names: u32, edit call: Slice[u64]) -> bool:
+	return cp_present_open(turn:, names:, edit call:)
+
+@export_abi
+pub fn cp_clocks_present_reply(op, provider: u32, id: u64, result: u32, edit call: Slice[u64]) -> u32:
+	return cp_present_reply(op:, provider:, id:, result:, edit call:)

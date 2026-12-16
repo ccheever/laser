@@ -156,3 +156,33 @@ pub fn test_at_decode_credit_bounds() -> bool:
 	if base_compare(a: d.as_slice().take(refusal.len), b: refusal)!=0: return false
 	if at_decode_credit(size: 18446744073709551615, edit d: d.as_mut_slice())!=refusal.len: return false
 	return at_decode_credit(size: 1073741823, edit d: d.as_mut_slice().take_mut(refusal.len-1))==OP_BAD
+
+pub fn test_at_decode_grow_bounds() -> bool:
+	if at_decode_grow(cap: 128)!=256: return false
+	if at_decode_grow(cap: 536870910)!=1073741820: return false
+	if at_decode_grow(cap: 536870911)!=1073741822: return false
+	if at_decode_grow(cap: 1073741821)!=1073741822: return false
+	if at_decode_grow(cap: 1073741822)!=1073741823: return false
+	return at_decode_grow(cap: 18446744073709551615)==1073741823
+
+pub fn test_at_text_credit_bounds() -> bool:
+	var d: FixedArray[u8,96]=fixed_new()
+	if at_text_credit(size: 0, edit d: d.as_mut_slice())!=1: return false
+	if at_text_credit(size: 1073741822, edit d: d.as_mut_slice())!=1: return false
+	let refusal=b"text exceeds the 1073741822-byte limit of the diagnostics envelope"
+	if at_text_credit(size: 1073741823, edit d: d.as_mut_slice())!=refusal.len: return false
+	if base_compare(a: d.as_slice().take(refusal.len), b: refusal)!=0: return false
+	if at_text_credit(size: 18446744073709551615, edit d: d.as_mut_slice())!=refusal.len: return false
+	return at_text_credit(size: 1073741823, edit d: d.as_mut_slice().take_mut(refusal.len-1))==OP_BAD
+
+// The adapter's artifact read: whole windows of `piece` bytes go to
+// at_digest_step and the final short window to at_artifact. Zero means
+// one window.
+pub fn at_artifact_in(root,path,data: Slice[u8], piece: u32, edit display: Slice[u8], edit revision: Slice[u8], edit size: Slice[u64]) -> u32:
+	facets fuel
+	var st: FixedArray[u32,10]=fixed_new()
+	var at: u32=0
+	while piece>0 and data.len-at>=piece:
+		if at_digest_step(edit state: st.as_mut_slice(), s: data.tail(at).take(piece))!=0: return OP_BAD
+		at+=piece
+	return at_artifact(root:, path:, data: data.tail(at), edit state: st.as_mut_slice(), edit display:, edit revision:, edit size:)

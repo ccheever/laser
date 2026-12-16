@@ -1,4 +1,9 @@
 let held = SesCapability {session:7, generation:1, owner:1, kind:0, ticket:1};
+for claim in [
+    SesCapability {session:8, owner:0, ..held},
+    SesCapability {session:8, kind:1, ..held},
+    SesCapability {session:8, owner:0, generation:2, kind:1, ..held},
+] { assert_eq!(ses_resident_holder(&claim,true,&held).unwrap(),5); }
 let legacy = SesCapability {owner:0, ..held};
 assert_eq!(ses_resident_holder(&legacy,true,&held).unwrap(),8);
 assert_eq!(ses_resident_refusal(8,&legacy,true,&legacy,false).unwrap(),6);
@@ -43,3 +48,19 @@ let diff = ses_resident_mount_delta(&scene,0,&[],&[],&mut added,&mut removed).un
 assert_eq!((diff.added,diff.removed,diff.ended),(1,0,1));
 let file = SesResidentFile {path: 1, opened: 1, written: 1, external: 0};
 assert_eq!(ses_resident_preimage(file,true,true,b"a",b"b").unwrap(),2);
+
+let mut engines = ses_resident_engines(42).unwrap();
+assert_eq!(engines.registry.session, 42);
+let request = ses_resident_make(&mut engines, 7).unwrap();
+assert_eq!(request.serial, 1);
+assert!(ses_resident_made(&mut engines, &request, true).unwrap());
+assert!(ses_resident_lend(&mut engines, request.serial).unwrap());
+assert!(ses_resident_compare_loan(&mut engines, request.serial, b"a", b"a", true).unwrap());
+let decision = ses_resident_publish(&mut engines, request.serial, 0, 0, 0, 0,
+    SesCheckpoint::default(), &SesRevisions::default(), true, false, &mut []).unwrap();
+assert_eq!(decision.release.resource, 1);
+assert!(ses_resident_dropped(&mut engines, &decision.release).unwrap());
+let req = ses_resident_post(&mut engines, 8).unwrap();
+assert_eq!(req.resource, 2);
+assert_eq!(ses_resident_posted(&mut engines, &req, 9).unwrap(), 9);
+assert!(ses_resident_consumed(&mut engines, req.serial, 9).unwrap());

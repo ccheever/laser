@@ -40,7 +40,7 @@ def recheck(file):
         one(source.replace("pos>as_i64(dst.len)","pos>=as_i64(dst.len)",1),"line 6 > to >=")
     else:
         one(source.replace("start>text.len or length","start>text.len and length"),"line 81 or to and")
-        one(source.replace("if bytes<0: return -1","if false: return -1"),"line 87 bytes<0 to false")
+        one(source.replace("if bytes<0:","if false:"),"line 87 bytes<0 to false")
     Path("oracle",file+"_recheck.json").write_text(json.dumps(dict(compiler=os.environ["K_PIN"],runs=log),indent=2)+"\n")
 
 

@@ -12,14 +12,29 @@
 #include <string.h>
 
 int main(void) {
-#ifdef PRIVATE_TESTS
+#if defined(PRIVATE_TESTS) || defined(SHARED_TESTS)
     bool ok;
 #define TEST(name) if (laser_test_route_##name(&ok) || !ok) return 4
+#endif
+#ifdef SHARED_TESTS
+    TEST(typed_check);
+    TEST(typed_refused);
+    TEST(typed_short_error);
+    TEST(text_header);
+    TEST(shared_index);
+    TEST(shared_unchecked);
+    TEST(shared_prefix);
+#ifdef FAST
+    return 0;
+#endif
+#endif
+#ifdef PRIVATE_TESTS
     TEST(crease);
     TEST(latched_refusal);
     TEST(unpublished);
     TEST(observer);
     TEST(json_depth);
+    TEST(read_depth);
     TEST(bad_image);
     TEST(short_location);
     TEST(capacity);

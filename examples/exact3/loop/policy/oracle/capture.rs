@@ -1,7 +1,7 @@
 pub(crate) fn record_policy(data: serde_json::Value) {
     use std::io::Write;
     if let Ok(path) = std::env::var("LO_POLICY_RECORD") {
-        let line = format!("{}\n", data);
+        let line = format!("{}\t{}\n", std::thread::current().name().unwrap_or("-"), data);
         std::fs::OpenOptions::new()
             .create(true)
             .append(true)

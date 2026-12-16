@@ -1,0 +1,13 @@
+file	line	class	was	became	result	seconds	source
+seeds.lsrk	9	1	<	<=	refused	0	for i in 0..<rows.len:
+seeds.lsrk	11	1	gc_content_lookup_hook(plan:, id: row.id, supplied: true)==GC_CONTENT_NONE	true	refused	1	if gc_content_lookup_hook(plan:, id: row.id, supplied: true)==GC_CONTENT_NONE: continue
+seeds.lsrk	11	1	gc_content_lookup_hook(plan:, id: row.id, supplied: true)==GC_CONTENT_NONE	false	refused	1	if gc_content_lookup_hook(plan:, id: row.id, supplied: true)==GC_CONTENT_NONE: continue
+seeds.lsrk	11	1	true	false	refused	1	if gc_content_lookup_hook(plan:, id: row.id, supplied: true)==GC_CONTENT_NONE: continue
+seeds.lsrk	11	1	==	!=	refused	1	if gc_content_lookup_hook(plan:, id: row.id, supplied: true)==GC_CONTENT_NONE: continue
+seeds.lsrk	13	3	1	0	refused	1	count+=1
+seeds.lsrk	14	1	<	<=	refused	0	for j in 0..<count/2:
+seeds.lsrk	14	3	2	1	refused	1	for j in 0..<count/2:
+seeds.lsrk	15	2	-	+	refused	1	let other=count-1-j
+seeds.lsrk	15	2	-	+	refused	1	let other=count-1-j
+seeds.lsrk	15	3	1	0	refused	1	let other=count-1-j
+seeds.lsrk	15	3	1	2	refused	1	let other=count-1-j

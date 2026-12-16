@@ -55,7 +55,19 @@ wide = s[a:prefix]+s[c:d].replace('fn read_counted','fn read_wide')
 gate = s[s.index('        let (pending, moves, anchors) = Pending::read',s.index('    fn inspect_input(')):]
 gate = gate[:gate.index('        Ok(SaveHeader {')]
 body = (here/'parse.rs').read_text()
-s = s[:a]+s[b:c]+body+wide+s[d:]
+wide=wide.replace('            version: saved,',"""
+            catalog:crate::ks::GcSavesParsed{logic:identity.logic,content:identity.content,..Default::default()},
+            content_slots:Scratch::new(0),
+            version: saved,""")
+registered=s[b:c].replace('Self::read_counted::<false>(bytes, &mut || {})',
+    'Self::read_sections_k::<false>(bytes,&mut ||{},None,None)').replace(
+    'Self::read_counted::<','Self::read_sections_k::<').replace(
+    '(bytes, &mut count)','(bytes,&mut count,None,Some(_schema))').replace(
+    'Self::read(bytes)','Self::read_sections_k::<false>(bytes,&mut ||{},None,Some(_schema))')
+s=s[:a]+registered+body+wide+s[d:]
+s=s.replace("pub(crate) struct Parsed<'a> {","""pub(crate) struct Parsed<'a> {
+    catalog:crate::ks::GcSavesParsed,
+    content_slots:Scratch<u32,16>,""")
 for file in (root/'game').rglob('*.rs'):
     if 'tests' in file.parts or file.name.endswith('_tests.rs'):
         assert file.read_bytes() == (reference/file.relative_to(root)).read_bytes()
@@ -65,9 +77,23 @@ a=s.index('        self.whole();',s.index('pub(crate) fn save_retained'))
 b=s.index('\n    }',a)
 s=s[:a]+(here/'retained.rs').read_text()+s[b:]
 s=admission(s)
-s=replace(s,'        let p = Parsed::read(bytes)?;\n        let (pending, moves, anchors) = Pending::read','        Ok(SaveHeader {','''
-        let p=Parsed::read_sections_k::<false>(bytes,&mut ||{},Some(capsule))?;
+s=replace(s,'        if let Some(hook) = &schema.registration.load_hook {','    }\n    #[allow(clippy::too_many_arguments)]\n    fn load_ready', '''
+        migration::migrated_load(bytes,calls,schema,fault,hier,source,None)
 ''')
+s=replace(s,'        let p = Parsed::read(bytes)?;\n        let (pending, moves, anchors) = Pending::read','        Ok(SaveHeader {','''
+        let p=Parsed::read_sections_k::<false>(bytes,&mut ||{},Some(capsule),None)?;
+''')
+s=s.replace('    fn inspect_input(bytes: &[u8], capsule: bool) -> Result<SaveHeader, LoadError> {', """
+    fn inspect_input(bytes: &[u8], capsule: bool) -> Result<SaveHeader, LoadError> {
+        Self::inspect_origin(bytes,capsule).map(|(h,_)|h)
+    }
+    fn inspect_origin(bytes:&[u8],capsule:bool)->Result<(SaveHeader,crate::ks::GcSavesParsed),LoadError> {""")
+s=s.replace('        Ok(SaveHeader {','        Ok((SaveHeader {')
+s=replace(s,'        })\n    }\n\n    /// The pending input','    /// The pending input',"""
+        },p.catalog))
+    }
+
+""")
 s=replace(s,'        pending.delivery_checked()?;','        let resources = match schema.registration.content_ops','''
         input_gate(p.input,p.tick,p.version,false)?;
 ''')
@@ -96,7 +122,9 @@ s=replace(s,'        let (mut pending, moves, anchors) = Pending::read(p.input, 
         let (mut pending,moves,anchors)=Pending::read(&candidate[..n as usize],p.version)?;
 ''')
 s=s.replace('sim.world.boundary();','saved_boundary(&mut sim.world);')
-s+=(here/'shared.rs').read_text()+(here/'staging.rs').read_text()+(here/'providers.rs').read_text()
+s=s.replace('let current = (content.digest)(&sim.world.resources, *slot);',
+            'let current=resolved_digest(&schema,*slot,source,saved,(content.digest)(&sim.world.resources,*slot));')
+s+=(here/'registered.rs').read_text()+(here/'shared.rs').read_text()+(here/'staging.rs').read_text()+(here/'providers.rs').read_text()
 install(src/'save.rs',slots(s+(here/'input.rs').read_text()).replace('// WIDE_INPUT_VALIDATION',gate))
 migration=report(plan(routes((stock/'save/migration.rs').read_text())))
 # Only the destination uses the current registration. The source remains
@@ -105,5 +133,6 @@ migration=migration.replace('Calls::of::<G>()','saved_calls::<G>()')
 migration=migration.replace('.check_layouts((calls.args_shape)())','.check_layouts(active_shape(calls,&schema))')
 migration=migration.replace('args.finish::<REPORT>((calls.args_shape)())','args.finish::<REPORT>(active_shape(calls,schema))')
 assert '(calls.args_shape)()' not in migration
+migration=migration.replace('.map(|r| (r.shape)())','.map(|r|registered_target(r))')
 install(src/'save/migration.rs',evolution(migration))
 install(src/'save/adopt.rs',adopt((stock/'save/adopt.rs').read_text()))

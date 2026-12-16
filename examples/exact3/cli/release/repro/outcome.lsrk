@@ -1,0 +1,6 @@
+pub record XcliProbeNext:
+	argv: Slice[u8]
+	why: Slice[u8]
+
+pub fn xcli_probe_next(row: XcliProbeNext) -> u32:
+	return row.argv.len

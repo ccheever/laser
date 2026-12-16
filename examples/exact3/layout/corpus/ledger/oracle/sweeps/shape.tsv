@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+shape.lsrk	10	1	true	false	refused	11	let n=base_digits(bits: as_u64(value), is_signed: true, edit dst: buf.as_mut_slice())
+shape.lsrk	19	1	<	<=	refused	0	for i in 0..<p.len/6:
+shape.lsrk	20	1	p[6*i]==0	false	refused	9	if p[6*i]==0: display=p[6*i+1]
+shape.lsrk	21	1	mode==1	false	refused	4	if mode==1:
+shape.lsrk	23	1	not lcs_keyword(k: 0, t: display, edit dst:, edit pos:)	false	refused	4	if not lcs_keyword(k: 0, t: display, edit dst:, edit pos:): return false
+shape.lsrk	24	1	==	!=	refused	5	if mode==1:
+shape.lsrk	24	1	mode==1	true	refused	5	if mode==1:
+shape.lsrk	25	1	row[7]!=0	true	refused	5	if row[7]!=0: return lcl_add(s: b"+t", edit dst:, edit pos:)
+shape.lsrk	25	1	row[7]!=0	false	refused	4	if row[7]!=0: return lcl_add(s: b"+t", edit dst:, edit pos:)
+shape.lsrk	25	1	!=	==	refused	5	if row[7]!=0: return lcl_add(s: b"+t", edit dst:, edit pos:)
+shape.lsrk	31	1	e==3	false	refused	4	if e==3:
+shape.lsrk	31	1	==	!=	refused	4	if e==3:
+shape.lsrk	36	1	!=	==	refused	4	if row[7]!=0:
+shape.lsrk	42	1	sep	false	refused	4	if sep:
+shape.lsrk	44	1	false	true	refused	4	if not lcs_decl(p:, x:, i: 6*i, calc: false, edit dst:, edit pos:): return false
+shape.lsrk	51	1	not both or base_compare(a: edge, b: b"box")==0 or base_compare(a: edge, b: b"fragments")==0	false	refused	5	if not both or base_compare(a: edge, b: b"box")==0 or base_compare(a: edge, b: b"fragments")==0: return 0x100000000
+shape.lsrk	51	1	not both or base_compare(a: edge, b: b"box")==0 or base_compare(a: edge, b: b"fragments")==0	true	refused	5	if not both or base_compare(a: edge, b: b"box")==0 or base_compare(a: edge, b: b"fragments")==0: return 0x100000000
+shape.lsrk	51	1	not	(removed)	refused	3	if not both or base_compare(a: edge, b: b"box")==0 or base_compare(a: edge, b: b"fragments")==0: return 0x100000000
+shape.lsrk	64	1	delta==0x100000000	true	refused	6	if delta==0x100000000: return true
+shape.lsrk	64	1	delta==0x100000000	false	refused	4	if delta==0x100000000: return true
+shape.lsrk	65	1	delta>=0	false	refused	4	if delta>=0:
+shape.lsrk	65	1	>=	>	refused	5	if delta>=0:
+shape.lsrk	65	1	delta>=0	true	refused	9	if delta>=0:
+shape.lsrk	72	1	==	!=	refused	4	if nodes.len==0 or nodes.len%8!=0 or mode>2: return -2
+shape.lsrk	72	1	or	and	refused	5	if nodes.len==0 or nodes.len%8!=0 or mode>2: return -2
+shape.lsrk	72	1	nodes.len==0 or nodes.len%8!=0 or mode>2	false	refused	4	if nodes.len==0 or nodes.len%8!=0 or mode>2: return -2
+shape.lsrk	72	1	>	>=	refused	4	if nodes.len==0 or nodes.len%8!=0 or mode>2: return -2
+shape.lsrk	78	1	==	!=	refused	3	if (depth==0)!=(i==0) or depth>opened: return -2
+shape.lsrk	78	1	>	>=	refused	4	if (depth==0)!=(i==0) or depth>opened: return -2
+shape.lsrk	82	1	mode==2 and i>0 and row[0]<=nodes[(i-1)*8]	false	refused	4	if mode==2 and i>0 and row[0]<=nodes[(i-1)*8]:
+shape.lsrk	82	1	>	>=	refused	3	if mode==2 and i>0 and row[0]<=nodes[(i-1)*8]:
+shape.lsrk	82	1	and	or	refused	6	if mode==2 and i>0 and row[0]<=nodes[(i-1)*8]:
+shape.lsrk	82	1	<=	<	refused	4	if mode==2 and i>0 and row[0]<=nodes[(i-1)*8]:
+shape.lsrk	87	1	!=	==	refused	4	if mode!=0 and not lcl_node(row:, p: p.tail(first).take(6*n), x:, mode:, edit dst:, edit pos: pos.as_mut_slice()): return -1
+shape.lsrk	87	1	and	or	refused	5	if mode!=0 and not lcl_node(row:, p: p.tail(first).take(6*n), x:, mode:, edit dst:, edit pos: pos.as_mut_slice()): return -1
+shape.lsrk	87	1	mode!=0 and not lcl_node(row:, p: p.tail(first).take(6*n), x:, mode:, edit dst:, edit pos: pos.as_mut_slice())	false	refused	2	if mode!=0 and not lcl_node(row:, p: p.tail(first).take(6*n), x:, mode:, edit dst:, edit pos: pos.as_mut_slice()): return -1
+shape.lsrk	88	1	mode!=2 or (i+1<nodes.len/8 and nodes[(i+1)*8]>row[0])	false	refused	4	if mode!=2 or (i+1<nodes.len/8 and nodes[(i+1)*8]>row[0]):
+shape.lsrk	88	1	>	>=	refused	3	if mode!=2 or (i+1<nodes.len/8 and nodes[(i+1)*8]>row[0]):
+shape.lsrk	95	1	!=	==	refused	4	if pos[1]!=0: return -1
+shape.lsrk	95	1	pos[1]!=0	false	refused	4	if pos[1]!=0: return -1

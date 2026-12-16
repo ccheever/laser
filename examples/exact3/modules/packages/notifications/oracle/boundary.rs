@@ -88,12 +88,26 @@ fn packed_action_batches() {
 #[test]
 fn closed_action_stream_preserves_pending_and_refuses_new() {
     let mut queue = crate::store::Stream::default();
-    let send = |q: &mut crate::store::Stream| {
-        q.push(false, "one", "tap", false, None, b"null")
-    };
+    let send = |q: &mut crate::store::Stream| q.push(false, "one", "tap", false, None, b"null");
     assert_eq!(send(&mut queue), 1);
     queue.close();
     assert_eq!(send(&mut queue), 0);
     assert_eq!(queue.drain_actions().len(), 1);
     assert!(queue.drain_actions().is_empty());
+}
+
+#[test]
+fn last_binding_capacity() {
+    assert_eq!(crate::store::grow(1 << 30), 1 << 31);
+    assert_eq!(crate::store::grow(1 << 31), u32::MAX as usize);
+    assert_eq!(crate::store::grow(u32::MAX as usize - 1), u32::MAX as usize);
+}
+
+#[test]
+fn invalid_channel_diagnostic() {
+    let mut core = crate::NotificationCenterCore::default();
+    let error = core.upsert_channel("", "Name", 0, None, false).unwrap_err();
+    assert!(
+        matches!(error, crate::NotificationError::InvalidChannel(s) if s == "channel requires non-empty id/name and importance 0..=5")
+    );
 }

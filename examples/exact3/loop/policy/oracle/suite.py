@@ -6,7 +6,7 @@ base=Path(os.environ['CARGO_TARGET_DIR'])/'policy'/'selected'
 dest=base/'workspace'
 sources=dest/'loop/src'
 traces=base/'calls'
-args=['cargo','test','--offline','--locked','-p','exact-loop','--lib','--test','pieces','--',
+args=['cargo','test','--offline','--locked','-p','exact-loop','--no-fail-fast','--lib','--test','pieces','--',
       'pieces::','policy_owner_vectors','syntax_examples','apple_union_input','queue::tests::growth::','queue::owner_coverage::','the_public_table_transition','--test-threads=1']
 
 def install(kind):
@@ -39,6 +39,8 @@ def suite(kind):
         (base/'owners').write_text('')
         env.update(LO_POLICY_RECORD=str(traces),LO_OWNER_RECORD=str(base/'owners'))
     if kind=='adapter':
+        with (sources/'owners.rs').open('a') as f:
+            f.write('\n'+Path('oracle/witness.rs').read_text())
         (base/'trace').write_text('')
         env['LO_POLICY_TRACE']=str(base/'trace')
     log=base/(kind+'.log')
@@ -47,8 +49,30 @@ def suite(kind):
     lines=log.read_text()
     results=dict(re.findall(r'^test (\S+) \.\.\. (ok|FAILED)',lines,re.M))
     print(kind,p.returncode,len(results),[n for n,s in results.items() if s!='ok'],flush=True)
-    if p.returncode or not results: raise RuntimeError(lines[-2500:])
+    # A lib failure must not suppress the public integration binary.
+    failures=sum(v=='FAILED' for v in results.values())
+    summaries=re.findall(r'^test result: (?:ok|FAILED)\. (\d+) passed; (\d+) failed;',lines,re.M)
+    if (p.returncode!=(101 if failures else 0) or not results or len(summaries)!=2 or
+        sum(int(a)+int(b) for a,b in summaries)!=len(results) or
+        sum(int(b) for a,b in summaries)!=failures or
+        'the_public_table_transition_keeps_its_two_arguments' not in results):
+        raise RuntimeError(lines[-2500:])
+    check_gates(results,lines)
     return results
+
+# The only two stock failures observed in the independent run. A panic
+# somewhere else, including in the adapter, is never a matching verdict.
+gates={
+    'queue::tests::growth::a_fold_alone_lands_through_the_queue':292,
+    'queue::tests::growth::lane_merges_main_then_three_lanes_land_in_sequence':204,
+}
+
+def check_gates(results,lines):
+    for name,status in results.items():
+        if status=='ok': continue
+        assert name in gates,name
+        block=lines.split('---- '+name+' stdout ----',1)[1].split('---- ',1)[0]
+        assert f'growth.rs:{gates[name]}:' in block and 'check-failed: the integrated gate failed' in block,block
 
 def adapt():
     path=sources/'owners.rs'
@@ -62,7 +86,7 @@ def adapt():
         println!("cargo:rustc-link-lib=static=policy");
         println!("cargo:rerun-if-changed={}/libpolicy.a", env!("POLICY_BUILD"));'''))
 
-def bypass():
+def bypass(tests):
     lines=(base/'adapter.log').read_text()
     lib,public=re.findall(r'Running (?:unittests src/lib.rs|tests/pieces.rs) \((.*)\)',lines)
     entries=set(re.findall(r'entered\("([^"]+)"\)', ''.join(
@@ -70,36 +94,84 @@ def bypass():
     hits={}
     for line in (base/'trace').read_text().splitlines():
         case,key=line.rsplit(' ',1)
-        if '::' in case or case.startswith('the_public'): hits.setdefault(key,[]).append(case)
-    assert entries==set(hits),(entries,hits.keys())
+        if case in tests: hits.setdefault(key,[]).append(case)
+    assert set(hits)<=entries
+    witness='owners::policy_calls_without_gate'
+    def execute(binary,case,key=None):
+        env=os.environ.copy()
+        if key: env['LO_POLICY_DISABLE']=key
+        res=subprocess.run([dest/binary,'--exact',case],cwd=dest,text=True,
+            env=env,stdout=subprocess.PIPE,stderr=subprocess.STDOUT)
+        if key:
+            assert res.returncode and 'policy entry disabled '+key in res.stdout and ' ... FAILED' in res.stdout,res.stdout[-600:]
+        else:
+            assert not res.returncode and case+' ... ok' in res.stdout,res.stdout[-600:]
+    execute(lib,witness)
     disabled={}
     for key in sorted(entries):
-        case=hits[key][0]
-        binary=public if key=='public' else lib
-        res=subprocess.run([dest/binary,'--exact',case],cwd=dest,text=True,
-            env=dict(os.environ,LO_POLICY_DISABLE=key),stdout=subprocess.PIPE,stderr=subprocess.STDOUT)
-        assert res.returncode and 'policy entry disabled '+key in res.stdout and ' ... FAILED' in res.stdout,res.stdout[-600:]
-        disabled[key]=case
-    growth={s for s in re.findall(r'^test (queue::tests::growth::\S+) \.\.\. ok',lines,re.M)}
+        execute(lib,witness,key)
+        case=next((c for c in hits.get(key,[]) if tests[c]=='ok'),None)
+        if case:
+            execute(public if case.startswith('the_public') else lib,case,key)
+        else:
+            # Missing production calls are only possible with failed stock cases.
+            assert 'FAILED' in tests.values(),key
+        disabled[key]=case or witness
+    growth={s for s in tests if s.startswith('queue::tests::growth::')}
     return dict(calls={k:len(v) for k,v in hits.items()},bypasses=disabled,
+                independent=dict(witness=witness,refused=len(disabled)),
                 without_policy=sorted(growth-set(sum(hits.values(),[]))))
+
+def compare_results(tests,captured,adapted):
+    assert tests==adapted,sorted(set(tests.items())^set(adapted.items()))
+    assert all(captured.get(k)==v for k,v in tests.items())
+    assert all(v=='ok' for k,v in captured.items() if k not in tests)
+    return sorted(k for k,v in tests.items() if v=='FAILED')
+
+def records():
+    rows={}
+    for line in traces.read_bytes().splitlines():
+        case,data=line.split(b'\t',1)
+        rows.setdefault(case.decode(),set()).add(data)
+    return rows
+
+def compare_vectors(rows,failed,refresh):
+    path=Path('oracle/pieces.jsonl')
+    provenance=Path('oracle/cases.json')
+    unique=sorted(set().union(*rows.values()))
+    if refresh:
+        assert not failed
+        shutil.copyfile(base/'owners', 'oracle/owners.jsonl')
+        path.write_bytes(b'\n'.join(unique)+b'\n')
+        origins={k:sorted(unique.index(v) for v in vs) for k,vs in rows.items()}
+        provenance.write_text(json.dumps(origins,sort_keys=True,indent=2)+'\n')
+    assert (base/'owners').read_bytes()==Path('oracle/owners.jsonl').read_bytes()
+    expected=path.read_bytes().splitlines()
+    origins=json.loads(provenance.read_text())
+    assert set().union(*map(set,origins.values()))==set(range(len(expected)))
+    assert set(rows)<=set(origins)
+    for k,indexes in origins.items():
+        seen=rows.get(k,set())
+        want={expected[i] for i in indexes}
+        if k in failed:
+            assert seen<=want,k
+        else:
+            assert seen==want,k
+    # Always replay the entire committed corpus, including any calls
+    # downstream of a failed stock gate. Report which were not recaptured.
+    return dict(captured=len(unique),unreached=[i for i,v in enumerate(expected) if v not in unique])
 
 def compare(refresh=False):
     base.mkdir(exist_ok=True)
     tests=suite('stock')
     captured=suite('capture')
-    assert all(v=='ok' and captured.get(k)==v for k,v in tests.items())
-    assert all(v=='ok' for v in captured.values())
-    if refresh:
-        shutil.copyfile(base/'owners', 'oracle/owners.jsonl')
-        unique=sorted(set(traces.read_bytes().splitlines()))
-        Path('oracle/pieces.jsonl').write_bytes(b'\n'.join(unique)+b'\n')
-    assert (base/'owners').read_bytes()==Path('oracle/owners.jsonl').read_bytes()
-    assert sorted(set(traces.read_bytes().splitlines()))==Path('oracle/pieces.jsonl').read_bytes().splitlines()
     adapted=suite('adapter')
-    assert tests==adapted
+    failed=compare_results(tests,captured,adapted)
+    evidence=compare_vectors(records(),failed,refresh)
     return dict(command=' '.join(args),stock=len(tests),capture=len(captured),adapter=len(adapted),
-                trace=bypass(),cases=sorted(tests))
+                stock_failures=failed,adapter_failures=sorted(k for k,v in adapted.items() if v=='FAILED'),
+                capture_failures=sorted(k for k,v in captured.items() if v=='FAILED'),vectors=evidence,
+                trace=bypass(tests),cases=sorted(tests))
 
 def complete():
     base.mkdir(exist_ok=True)

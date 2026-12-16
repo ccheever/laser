@@ -33,9 +33,39 @@ function run(g,n,want,stage=4096,stack=192,t=32768,b=131072) {
         assert.deepEqual(mem.subarray(addrs[5],addrs[5]+size),want)
     }
 }
+let row=0
 while(pos<raw.length){
     const g=field(),want=field(),n=want.length
     assert.ok(g.length<4096 && n<4096)
+    if([4,5].includes(row)){
+        const field=g.subarray(g.readUInt32LE(20),g.readUInt32LE(24))
+        const a=want.indexOf('error[')
+        const text=want.subarray(a,want.indexOf('\n\n',a)+1)
+        for(const [size,tape,tmp,rc] of [[text.length+1,32768,4096,text.length],[text.length,32768,4096,-1],[4096,3,4096,-1],[4096,32768,1,-1]]){
+            field.copy(mem,addrs[0])
+            mem[addrs[5]+size]=249
+            assert.equal(k.laser_xcli_dev_diagnostic(view(0,field.length),view(1,tape),view(2,131072),view(3,192),view(4,tmp),view(5,size),base+64),0)
+            calls++
+            assert.equal(Number(mem.readBigInt64LE(base+64)),rc)
+            if(rc>=0)assert.deepEqual(mem.subarray(addrs[5],addrs[5]+rc),text)
+            assert.equal(mem[addrs[5]+size],249)
+        }
+    }
+    if(row===0){
+        for(const v of [0,1,2]){
+            mem.writeUInt32LE(v,addrs[0])
+            assert.equal(k.laser_xcli_dev_diagnostic(view(0,4),view(1,32768),view(2,131072),view(3,192),view(4,0),view(5,4096),base+64),0)
+            calls++
+            assert.equal(Number(mem.readBigInt64LE(base+64)),v===1?-1:-2)
+        }
+        for(const [n,v] of [[0,1],[3,1],[4,0],[4,2],[4,1]]){
+            mem.writeUInt32LE(v,addrs[0])
+            assert.equal(k.laser_xcli_dev_diagnostic(view(0,n),view(1,32768),view(2,131072),view(3,192),view(4,4096),view(5,4096),base+64),0)
+            calls++
+            assert.equal(Number(mem.readBigInt64LE(base+64)),-2)
+        }
+    }
+    row++
     run(g,n,want)
     const invalid=(offset,x)=>{
         const changed=Buffer.from(g)

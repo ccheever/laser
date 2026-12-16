@@ -428,6 +428,29 @@ optional error (u32 length, all ones for absent), then lists and notes
 (u32 count and u32 length before each item). Integers are little endian.
 canvas_base64_decode uses the same tag and then the raw bytes or diagnostic.
 
+### Fields of 2^32 bytes and more
+
+A K slice length is a u32. The adapter passes a list of more than 1 MiB to
+`canvas_window` one window at a time, with the window's absolute offset and
+the total length as u64. The window starts at a record header. K returns
+the next record's absolute offset, or zero with the outcome in `info`: text
+found (mode 0), or the message length after writing the diagnostic with the
+absolute byte position (modes 1 and 2). `info` also returns the opcode, the
+new ID count and a flag for a record longer than the window. Such a record
+is checked from its first 72 operand bytes, which hold every fixed-arity
+check, and then `canvas_finite_window` scans its operands in 1 MiB parts.
+The window must hold at least 80 bytes when a record extends past it.
+
+`canvas_b64_part` decodes one part and carries the partial digit in
+`carry`. `canvas_reply_part` reads one part of a reply and keeps 12 bytes
+of lookahead, so no escape, surrogate pair or keyword is split. It returns
+an event (fragment, key, completed error, list or note, array end, field
+reset, frame value, syntax error, unknown field, end) with the fragment in
+`dst`. The adapter keeps the fragments and calls `base64_decode` on each
+list after its array closes, as Rust parses the array first. The replay
+runs both readers on every vector in parts of 1 to 5 and 12 to 23 bytes,
+and the list reader with windows of 80 and 96 bytes.
+
 ## Checked record views and diagnostics
 
 canvas_index shares its walk with canvas_check. For structural reads

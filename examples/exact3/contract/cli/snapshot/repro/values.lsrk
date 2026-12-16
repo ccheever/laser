@@ -1,0 +1,3 @@
+// String paint first has to become ordered gradient layers and stops.
+pub fn cli_snapshot_repro_paint(value: Slice[u8]) -> u32:
+	return ks_background_image_check(value)

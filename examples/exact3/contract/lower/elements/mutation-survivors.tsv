@@ -1,0 +1,4 @@
+file	line	was	became	reason
+assembly.lsrk	8	keys.len==0	false	With no keys both counting passes have empty input and emit zero ordinals. The shortcut saves initialization of two fixed arrays.
+inline.lsrk	43	true	false	cl_view_next ignores descend when cursor is absent. All later calls overwrite it with the current row kind.
+bindings.lsrk	33	probe==mask	false	The power-of-two table always has a free slot because capacity exceeds min(input length,131072). A full linear probe must hit an empty slot or the same key before this guard.

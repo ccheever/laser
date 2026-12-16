@@ -1,0 +1,101 @@
+fn gc_history_bell(tap, down, up: u32, ring: bool, kind: u64, gusts: u32, digest, late, now: u64, messages, cues: Slice[u8]) -> bool:
+	facets fuel
+	var pool=gc_payload_pool(64)
+	var cells: Arena[GcPayloadCell]=arena_new(0)
+	var bytes: Arena[u8]=arena_new(0)
+	var rows: Arena[GcActionRow]=arena_new(0)
+	var edges: Arena[GcActionEdge]=arena_new(0)
+	var state=gc_actions_empty()
+	var a=gc_instance_empty(namespace: 0, index: 0)
+	var b=a
+	if not gc_actions_register(edit state:, edit rows:, edit pool:, edit cells:, edit bytes:, player: 0, text: b"tap", edit result: a): return false
+	if not gc_actions_register(edit state:, edit rows:, edit pool:, edit cells:, edit bytes:, player: 0, text: b"hold", edit result: b): return false
+	var r=gc_instance_empty(namespace: 0, index: 0)
+	if gc_history_activity(state:, edit rows:, name: r, consume: false)!=GD_NONE: return false
+	if not gc_actions_register(edit state:, edit rows:, edit pool:, edit cells:, edit bytes:, player: 0, text: b"ring", edit result: r): return false
+	var m: FixedArray[u8, 64]=fixed_new()
+	var c: FixedArray[u8, 48]=fixed_new()
+	var mr: FixedArray[u32, 2]=fixed_new()
+	var cr: FixedArray[u32, 1]=fixed_new()
+	var slots: FixedArray[u32, 32]=fixed_new()
+	var order: FixedArray[u64, 3]=fixed_new()
+	var entity: FixedArray[u8, 8]=fixed_new()
+	var box=gc_outbox_new()
+	var count: u32=0
+	for i in 0..<12:
+		let tick=as_u64(i)
+		gc_actions_begin(edit state:, edit rows:, tick:, fold: false)
+		if i==tap:
+			if not gc_actions_apply(edit state:, edit rows:, edit edges:, name: a, kind: 0, x: 0, y: 0): return false
+			if not gc_actions_apply(edit state:, edit rows:, edit edges:, name: a, kind: 1, x: 0, y: 0): return false
+			if ring and not gc_actions_apply(edit state:, edit rows:, edit edges:, name: r, kind: 0, x: 0, y: 0): return false
+			if not edges.at(0).press or edges.at(1).press: return false
+		if i==down and not gc_actions_apply(edit state:, edit rows:, edit edges:, name: b, kind: 0, x: 0, y: 0): return false
+		if i==up and not gc_actions_apply(edit state:, edit rows:, edit edges:, name: b, kind: 1, x: 0, y: 0): return false
+		let pressed=gc_history_activity(state:, edit rows:, name: r, consume: true)
+		if (pressed&2)!=0:
+			box=gc_outbox_message(state: box, edit stream: m.as_mut_slice(), edit rows: mr.as_mut_slice(), tick:, topic: b"rang", payload: entity.as_slice())
+			box=gc_outbox_cue(state: box, edit stream: c.as_mut_slice(), edit rows: cr.as_mut_slice(), edit slots: slots.as_mut_slice(), tick:, kind:, present: true, index: 0, generation: 0, payload: entity.as_slice().take(4), debug: false, scan: false, search: false)
+			if box.status!=0: return false
+		let tapped=gc_history_activity(state:, edit rows:, name: a, consume: true)
+		if tapped==14:
+			box=gc_outbox_message(state: box, edit stream: m.as_mut_slice(), edit rows: mr.as_mut_slice(), tick:, topic: b"tapped", payload: entity.as_slice())
+			if gc_history_activity(state:, edit rows:, name: a, consume: false)!=6: return false
+		let hold=gc_history_activity(state:, edit rows:, name: b, consume: true)
+		if hold==1: count+=1
+		if gc_actions_finish(state:, edit rows:)!=0: return false
+	if count!=gusts or now!=state.tick+1 or late!=3: return false
+	if gc_queue_request(at: late, now:, tag: 0, active: false, capsule: false, delivery: false, topic: b"")!=1: return false
+	if box.digest!=digest or box.message_end!=messages.len or box.cue_end!=cues.len: return false
+	if not m.as_slice().eq_at(0, messages) or not c.as_slice().eq_at(0, cues): return false
+	let plan=gc_history_mail_plan(history: 1, digest:, confirmed: now, through: 0, mode: 0, seeded: false, edit m: m.as_mut_slice().take_mut(box.message_end), edit c: c.as_mut_slice().take_mut(box.cue_end), edit mr: mr.as_mut_slice().take_mut(box.messages), edit cr: cr.as_mut_slice().take_mut(box.cues), edit order: order.as_mut_slice())
+	if not m.as_slice().eq_at(0, messages) or not c.as_slice().eq_at(0, cues): return false
+	if plan.full!=0 or plan.written!=box.messages+box.cues or plan.through!=now: return false
+	if ring and (order[0]!=0 or order[1]!=1 or order[2]!=4294967296): return false
+	gc_actions_begin(edit state:, edit rows:, tick: now, fold: true)
+	if not gc_actions_apply(edit state:, edit rows:, edit edges:, name: r, kind: 1, x: 0, y: 0): return false
+	if not gc_actions_fold(edit state:, edit rows:, edit edges:) or state.edges!=as_u32(ring): return false
+	gc_actions_begin(edit state:, edit rows:, tick: now+1, fold: false)
+	if not gc_actions_apply(edit state:, edit rows:, edit edges:, name: a, kind: 0, x: 0, y: 0): return false
+	if gc_history_activity(state:, edit rows:, name: a, consume: false)!=11: return false
+	if gc_actions_finish(state:, edit rows:)!=1: return false
+	gc_actions_begin(edit state:, edit rows:, tick: now+2, fold: false)
+	if gc_history_activity(state:, edit rows:, name: a, consume: true)!=1: return false
+	return gc_actions_drop(edit state:, edit rows:, edit pool:, edit cells:, edit bytes:) and pool.used==0
+
+fn gc_history_blob(id: u64, packed, accepted: bool, save, shape, wire: Slice[u8]) -> bool:
+	facets fuel
+	var pool=gc_payload_pool(1100)
+	var cells: Arena[GcPayloadCell]=arena_new(0)
+	var bytes: Arena[u8]=arena_new(0)
+	var row=gc_resource_empty(id:, body: 2)
+	var parts: FixedArray[u32, 64]=fixed_new()
+	var nodes: FixedArray[u64, 512]=fixed_new()
+	var temp: FixedArray[u8, 520]=fixed_new()
+	pool.limit=0
+	if gc_history_parse_slot(edit pool:, edit cells:, edit bytes:, edit dst: row, src: save, shape:, edit scratch: temp.as_mut_slice(), edit triples: parts.as_mut_slice(), edit nodes: nodes.as_mut_slice()): return false
+	pool.limit=1100
+	if packed and gc_history_parse_slot(edit pool:, edit cells:, edit bytes:, edit dst: row, src: save, shape:, edit scratch: temp.as_mut_slice().take_mut(wire.len), edit triples: parts.as_mut_slice(), edit nodes: nodes.as_mut_slice()): return false
+	for i in 0..<4:
+		var candidate=row
+		var length=save.len
+		var width=shape.len
+		if i==0: length-=1
+		if i==1: width-=1
+		if i==2: candidate=gc_resource_empty(id: 0, body: 2)
+		let ok=gc_history_parse_slot(edit pool:, edit cells:, edit bytes:, edit dst: candidate, src: save.take(length), shape: shape.take(width), edit scratch: temp.as_mut_slice(), edit triples: parts.as_mut_slice(), edit nodes: nodes.as_mut_slice())
+		if ok!=(accepted and i==3): return false
+		if ok: row=candidate
+	if not accepted: return pool.used==0
+	if pool.used!=wire.len: return false
+	var copy=gc_resource_empty(id:, body: 2)
+	if gc_history_clone_slot(edit pool:, edit cells:, edit bytes:, source: row, edit dst: copy, edit scratch: temp.as_mut_slice().take_mut(wire.len-1)): return false
+	if not gc_history_clone_slot(edit pool:, edit cells:, edit bytes:, source: row, edit dst: copy, edit scratch: temp.as_mut_slice().take_mut(wire.len)): return false
+	if copy.root.slot==row.root.slot or not temp.as_slice().eq_at(0, wire): return false
+	if not gc_resource_dispose(edit pool:, edit cells:, edit bytes:, edit item: row): return false
+	if not gc_resource_encode(edit cells:, edit bytes:, item: copy, edit dst: temp.as_mut_slice().take_mut(wire.len)): return false
+	if not temp.as_slice().eq_at(0, wire): return false
+	if not gc_resource_dispose(edit pool:, edit cells:, edit bytes:, edit item: copy): return false
+	if gc_history_decode_slot(edit pool:, edit cells:, edit bytes:, edit dst: row, raw: b""): return false
+	if gc_history_decode_slot(edit pool:, edit cells:, edit bytes:, edit dst: row, raw: b"\x01\x00\x00\x00\x00x"): return false
+	return pool.used==0

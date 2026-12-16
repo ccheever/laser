@@ -1,0 +1,33 @@
+{
+  "groups": [
+    "controls",
+    "diagnostics",
+    "symbols",
+    "ordering",
+    "selection",
+    "seeds",
+    "catalogue_inputs",
+    "world",
+    "packages",
+    "haptics",
+    "devices",
+    "canvas",
+    "admission",
+    "catalogue"
+  ],
+  "command": "laser build apple_join.lsrk --release --lean --static-lib libat.a --emit-abi abi",
+  "sha256": "b7db7d02137510b10e65ab11d467797148275919582d3e708feec13b32a03a10",
+  "approved": 16884,
+  "residual": 9731,
+  "source_count": 503,
+  "wasm": {
+    "command": "laser build apple_join_wasm.lsrk --release --lean --target=wasm32 -o joined.wasm",
+    "approved": 16884,
+    "residual": 9731,
+    "sha256": "caa33366dd0cd1e58168feb8e4d81d646b8bad4fa120e755a4066b0b7274c30a",
+    "exports": 887,
+    "calls": 5
+  },
+  "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "integration": "31a620780c4b0c06eb3d764921f419b799b909e1"
+}

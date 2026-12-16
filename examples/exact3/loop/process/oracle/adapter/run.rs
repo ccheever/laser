@@ -130,6 +130,4 @@
         }
         bytes=converted;
     }
-    Ok(Output {success:state[33]!=0,timed_out:state[26]!=0,
-        code:(state[27]!=u32::MAX as u64).then_some(state[27] as i32),
-        log:String::from_utf8(bytes).unwrap(),elapsed_ms:state[29],cpu_ms:state[28]})
+    Ok(lo_output_row(&state[36..42],String::from_utf8(bytes).unwrap()))

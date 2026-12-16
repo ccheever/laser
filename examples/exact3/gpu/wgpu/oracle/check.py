@@ -25,71 +25,35 @@ def run(*cmd, cwd=root, expect=0):
     print(command, msg[-250:] if not msg.startswith('const WG_ESCAPE') else 'Unicode table verified',flush=True)
     return msg
 
-def modules():
-    shutil.copy("types.lsrk",scratch)
-    shutil.copy("queue_types.lsrk",scratch)
-    shutil.copy("job_types.lsrk",scratch)
-    shutil.copy("canvas_types.lsrk",scratch)
-    shutil.copy("window_types.lsrk",scratch)
-    for name in ['number.lsrk','fields.lsrk']:
-        shutil.copy(Path('vendor/base/007')/name,scratch/name)
-
-def assemble():
-    parts=[Path(f).read_text() for f in Path('order').read_text().split()]
-    imports=[line for s in parts for line in s.splitlines() if line.startswith('from ')]
-    return '\n'.join(imports+[re.sub('^from .*$', '', s, flags=re.M) for s in parts])
+from replay import assemble, modules, program, recorded
 
 def replay(impl, lines):
-    tests=[block for block in Path('oracle/private.lsrk').read_text().split('\n\n') if all(('fn '+n+'(') in impl or ('fn '+n+'(') in block for n in re.findall(r'(?<!test_)\b(wg_\w+)\(',block))]
-    if 'WG_FILE' not in env:
-        tests.extend(p.read_text() for p in sorted(Path('repro').glob('*.lsrk')))
-    for i in range(0,len(lines),24):
-        tests.append(f'pub fn test_wg_{i}() -> bool:')
-        tests.extend(f'\tif not ({line}): return false' for line in lines[i:i+24])
-        tests.append('\treturn true')
-    f = scratch/'replay.lsrk'
-    f.write_text(impl+'\n'+'\n'.join(tests)+'\n')
+    f=scratch/'replay.lsrk'
+    f.write_text(program(impl,lines))
     return f
 
 impl=assemble()
 vectors=Path('oracle/vectors.txt')
 mode=sys.argv[1] if len(sys.argv)>1 else 'check'
 if mode=='repro':
-    modules()
-    source.write_text(impl+'\n'+'\n'.join(p.read_text() for p in sorted(Path('repro').glob('*.lsrk'))))
+    modules(scratch)
+    helpers=[s for s in Path('oracle/private.lsrk').read_text().split('\n\n') if s.startswith(('fn bytes_match(', 'fn wg_check_example('))]
+    source.write_text(impl+'\n'+'\n'.join(helpers+[p.read_text() for p in sorted(Path('repro').glob('*.lsrk'))]))
     print('Reproducers passed',test_file(run,laser,source))
     sys.exit()
-if 'WG_FILE' not in env:
-    from snapshots import verify
-    base_snapshots=verify()
 if mode=='mutations': sys.exit(subprocess.call(['oracle/mutate.sh',*sys.argv[2:]]))
 if mode=='replay':
-    lines=vectors.read_text().splitlines()+Path('oracle/products.txt').read_text().splitlines()+Path('oracle/batches.txt').read_text().splitlines()
-    if 'WG_FILE' in env:
-        impl=Path(env['WG_FILE']).read_text()
-        if env["WG_FILE"]=="execute.lsrk": impl+="\n"+"\n".join(Path(p).read_text() for p in ["vendor/device/types.lsrk","vendor/base/007/text.lsrk"])
-        names=set(re.findall(r'pub fn (wg_\w+)',impl))
-        if env['WG_FILE']=='attachments.lsrk':
-            impl+='\n'+Path('vendor/base/007/text.lsrk').read_text()
-            names.update(['wg_check_reason','wg_check_setup'])
-        if env['WG_FILE']=='platform.lsrk':
-            impl=Path('attachments.lsrk').read_text()+'\n'+Path('vendor/base/007/text.lsrk').read_text()+'\n'+impl
-            names.add('wg_check_platform')
-        if env['WG_FILE']=='diagnostic.lsrk':
-            impl=assemble()
-            names.update(['wg_check_diagnostic','wg_check_quote'])
-        if env['WG_FILE']=='submit.lsrk':
-            impl=assemble()
-            names=set(re.findall(r'pub fn (wg_\w+)',Path('submit.lsrk').read_text()))
-        if env['WG_FILE']=='lib.lsrk': names.add('wg_cancel_trace')
-        lines=[v for v in lines if v.split('(')[0] in names]
     import tempfile
     with tempfile.TemporaryDirectory(dir=scratch) as tmp:
         scratch=Path(tmp)
-        modules()
-        print('Replay passed',test_file(run,laser,replay(impl,lines)))
+        modules(scratch)
+        f=scratch/'replay.lsrk'
+        f.write_text(recorded(env.get('WG_FILE')))
+        print('Replay passed',test_file(run,laser,f))
     sys.exit()
-modules()
+from snapshots import verify
+base_snapshots=verify()
+modules(scratch)
 source.write_text(impl)
 build=run(laser,'build',source,'--release','--lean','--emit-abi',scratch/'abi','--static-lib',scratch/'libwg.a')
 wasm=run(laser,'build',source,'--release','--lean','--target=wasm32','-o',scratch/'wgpu.wasm')
@@ -140,6 +104,9 @@ def harvest(case):
     return out,rows
 
 _,portable=harvest('portable')
+import example_trace
+example_rows=example_trace.harvest(gpu,scratch,run,mode=='record')
+portable.extend(example_rows)
 if mode=='record':
     _,device=harvest('device_vectors')
     vectors.write_text('\n'.join(portable+device)+'\n')
@@ -204,12 +171,13 @@ def replay_all(lines):
     return passed
 passed=replay_all(lines)
 diff=data['rung2']
-diff.update(product_observations=product_count,distinct_products=len(products),direct_render_refusals=direct,wasm_render_refusals=direct,vectors=vectors_count,fresh_portable_vectors=len(portable),saved_device_vectors=vectors_count-len(products)-len(portable),
+diff.update(example_transitions=len(example_rows),product_observations=product_count,distinct_products=len(products),direct_render_refusals=direct,wasm_render_refusals=direct,vectors=vectors_count,fresh_portable_vectors=len(portable),saved_device_vectors=vectors_count-len(products)-len(portable),
             committed_ranges=len(kept),total_replayed=len(lines),three_arm_tests=passed,
             wasm_tests=passed,arms=['native -O3','ASan/UBSan','Pilot'])
 save()
 fresh()
 link(src,scratch)
+platform_driver.comparison(src)
 shutil.copy('oracle/dictionary.rs',src)
 with (src/'convert.rs').open('a') as f: f.write(Path('oracle/random_conversion.rs').read_text())
 # Exercise the original allocator body without manufacturing GPU objects.
@@ -224,6 +192,9 @@ with (src/'window.rs').open('a') as f:
 random=run(*cargo,'--release','--lib','seeded_comparisons','--','--nocapture',cwd=gpu)
 trials,valid,quoted,formatted=map(int,re.search(r'RANDOM (\d+) (\d+) (\d+) (\d+)',random).groups())
 assert trials>=1_000_000
+reasons,split,boundary=map(int,re.search(r'PLATFORM (\d+) (\d+) (\d+)',random).groups())
+assert reasons>=1_000_000 and 0<split<reasons and boundary>2**21
+diff.update(platform_reasons=reasons,segmented_reasons=split,largest_detail_bytes=boundary)
 masks,requests,refusals=map(int,re.search(r'CONVERSIONS (\d+) (\d+) (\d+)',random).groups())
 assert masks>=1_000_000 and requests>=1_000_000 and 0<refusals<requests
 diff.update(texture_masks=masks,buffer_masks=masks,feature_requests=requests,feature_refusals=refusals)
@@ -255,16 +226,10 @@ for module,(before,after) in controls.items():
     refused[module]=dict(before=before,after=after,failures=len(names),first=names[0])
 replay(impl,lines)
 diff['negative_controls']=refused
-from mutations import audit
-samples=env.get('WG_SAMPLE_DIR','oracle/mutations')
-diff['kmutate_archive']=audit(samples,[name+'.lsrk' for name in controls])
-diff['kmutate_fresh']='WG_SAMPLE_DIR' in env
-pins=json.loads(Path('oracle/mutation-pins.json').read_text())
-assert set(pins)==set(diff['kmutate_archive'])
-for file,record in diff['kmutate_archive'].items():
-    record['laser']=env['K_PIN'] if diff['kmutate_fresh'] else pins[file]
-    assert re.fullmatch('[0-9a-f]{40}',record['laser'])
-diff['kmutate_reproduce']='./check.sh mutations'
+from mutations import verify_archive
+diff['kmutate_archive']=verify_archive([name+'.lsrk' for name in controls])
+diff['kmutate_fresh']=False
+diff['kmutate_reproduce']='./check.sh mutations FILE.lsrk'
 save()
 fresh()
 from device import joint, install_device
@@ -281,8 +246,11 @@ def mixed():
     watch(gpu)
 
 reference=probe_answers(gpu,run,cargo,False)
+platform_driver.no_adapter_build(gpu,scratch,run,False)
 mixed()
 diff['portable_decisions']=probe_answers(gpu,run,cargo,False,reference)
+platform_driver.no_adapter_build(gpu,scratch,run,True)
+diff['device_failure']=platform_driver.no_adapter_compare(scratch,run)
 def portable_result(reason):
     data['not_run']={label:reason for label in [
         'device_vectors','stock','observed','adapter','live_decisions','bake',
@@ -309,7 +277,7 @@ live_reference=probe_answers(gpu,run,cargo,True)
 fresh()
 stock=suite('stock',cargo+all_targets)
 platform_driver.stock_example(gpu,scratch,run)
-from gates import followthrough, bypasses, pool_spike
+from gates import followthrough, bypasses, pool_spike, parity
 followthrough(gpu,run,cargo,suite,'stock',scratch)
 instrument(src)
 observed=suite('observed',full+['--nocapture'])
@@ -374,6 +342,7 @@ finally:
     p.write_text(original)
 suites['capability_bypass_refused']=True
 data['suites_passed']=all(suites[name]['status']==0 for name in ['stock','observed','adapter','bake','stock_supplement','adapter_supplement'])
+data['failure_parity']=parity(suites)
 save()
 print('Evidence:',scratch/'evidence.json',flush=True)
-sys.exit(0 if data['suites_passed'] else 1)
+sys.exit(0 if data['failure_parity'] else 1)

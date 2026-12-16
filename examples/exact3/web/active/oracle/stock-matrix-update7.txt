@@ -1,0 +1,8 @@
+---- every_mechanism_and_pair_publishes stdout ----
+MATRIX mechanisms=73 pairs=2628 accepted=2693/2701 documents=6484 wall_ms=89197
+
+thread 'every_mechanism_and_pair_publishes' (1057488420) panicked at web/tests/mechanism_matrix.rs:208:5:
+assertion `left == right` failed: match-region+design-token: [Diagnostic { id: "web.static-required", class: Finding, severity: Error, message: "Style(BadColor { style: TextColor })", range: Some(Range { file: "app/app.contract", start: 278, end: 283, line: 13, column: 20 }), lost: Some("No site is published."), expected: None, actual: Some("style `color` (binding:8)"), related: [], host_fact: Some(HostFact { host: "web", fact: "This emitter supports static elements, declared URL/resource snapshots, document links, scalar action parameters, text input and declared asynchronous list resources." }), fixes: [Fix { title: "Remove the named requirement or add its web lowering", applicability: None, action: Command { argv: ["exact", "--static-web", "build", "APP", "--out", "DIRECTORY"] } }], doc: "web/README.md#refusals", consequences: [] }]
+  left: 2700
+ right: 2701
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace

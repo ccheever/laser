@@ -6,7 +6,7 @@ def lit(s):
 
 def emit(source, data):
     tests=[]
-    for i,case in enumerate(data.splitlines()):
+    for i,case in enumerate(data.removesuffix('\n').split('\n')):
         name,values,result=json.loads(case)
         params=re.search(r'pub fn cl_'+name+r'\((.*)\) ->',source)[1]
         args=[]

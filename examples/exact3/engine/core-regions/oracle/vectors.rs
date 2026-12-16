@@ -373,6 +373,10 @@ impl exact_core_eval::Scope for Subject {
     ) -> Result<exact_plan::Value, exact_core_eval::Trap> {
         Ok(self.0.clone())
     }
+    fn index(&self, depth: u16, _: usize) -> Result<exact_plan::Value, exact_core_eval::Trap> {
+        assert_eq!(depth, 0);
+        Ok(exact_plan::Value::Number(42.0))
+    }
     fn executable(&self, _: u32) -> Option<std::rc::Rc<[exact_core_eval::Step]>> {
         None
     }
@@ -448,6 +452,20 @@ fn keys() {
     use exact_plan::Value::*;
     let p = simple_plan();
     let forest = forest(&p);
+    // A key may read the enclosing index, but then it is not its item's own.
+    for depth in [0u8, 1] {
+        let mut outer = simple_plan();
+        let mut code = outer.code.to_vec();
+        code[6] = exact_plan::Opcode::LoadIndex as u8;
+        code[7] = depth;
+        outer.code = code.into();
+        let got = self::forest(&outer).occurrences(
+            0, &outer, &mut Subject(Value::list(vec![Bool(true)])), &Fresh,
+        ).unwrap();
+        assert_eq!(got.keyed.len(), 1);
+        assert_eq!(got.keyed[0].1.own, depth == 0);
+        assert_eq!(got.keyed[0].1.identity, if depth == 0 { "n:0" } else { "n:42" });
+    }
     let mut items = vec![
         Bool(false),
         Bool(true),
@@ -1141,6 +1159,7 @@ fn audit_edges() {
     }
 }
 
+#[allow(unexpected_cfgs)]
 fn leaf_descent() {
     use exact_plan::*;
     println!("pub fn test_cr_nested_leaf() -> bool:");
@@ -1159,6 +1178,16 @@ fn leaf_descent() {
         });
         let f = forest(&p);
         let found = f.prepare_leaf_plan(0, 1, &p).is_some();
+        #[cfg(regions_decisions)]
+        if !external {
+            // Also compare the contiguous representation on the same forest.
+            let mut work=[0;6];
+            for (root,expected) in [(0,found),(1,false),(2,found)] {
+                assert_eq!(regions_k::ffi::cr_contains(
+                    &[0,1,1,2],&[1,1,1,2,0,1,0,0],root,1,&mut work,
+                ).unwrap(),expected);
+            }
+        }
         assert_eq!(found, !external);
         println!("\tif cr_nested_leaf(code: {})!={found}: return false", lit(p.code(subject)));
     }

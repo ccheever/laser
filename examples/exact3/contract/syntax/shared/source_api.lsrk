@@ -1,0 +1,130 @@
+// cs_p_parse_api_decl collects all header and endpoint tokens before
+// lowering. Keep parsed types by endpoint ordinal while it resolves
+// late URL defaults, verb lines and shared header shadowing.
+const CS_SOURCE_ALIASES: u32=40
+const CS_SOURCE_SHAPES: u32=41
+
+record CsSourceEndpoint:
+  params: u32
+  shape: u32
+  disabled: bool
+
+fn cs_source_api_compare(rows: Slice[u32], cells: Slice[u64], ranges: Slice[u32], buf: Slice[u8], field, left, right: u32) -> i32:
+  let a=cs_ex_cell(rows:, cells:, id: left, field: 0)
+  let b=cs_ex_cell(rows:, cells:, id: right, field: 0)
+  var count: u32=1
+  if field==0 or field==11: count=2
+  for i in 0..<count:
+    var j=a
+    var k=b
+    if field==0 or field==11:
+      j=cs_ex_cell(rows:, cells:, id: a, field: i)
+      k=cs_ex_cell(rows:, cells:, id: b, field: i)
+    let x=cs_tree_range(id: j, ranges:)
+    let y=cs_tree_range(id: k, ranges:)
+    let cmp=base_compare(a: buf.tail(x.start).take(x.end-x.start), b: buf.tail(y.start).take(y.end-y.start))
+    if cmp!=0: return cmp
+  return 0
+
+// BTreeMap iteration orders the two keys separately. A repeated key
+// replaces the value without reordering File.sources.
+fn cs_source_api_insert(rows: Slice[u32], cells: Slice[u64], ranges: Slice[u32], buf: Slice[u8], field, item, count: u32, edit stack: Slice[u32]) -> u32:
+  var pos: u32=0
+  while pos<count:
+    let cmp=cs_source_api_compare(rows:, cells:, ranges:, buf:, field:, left: item, right: stack[pos])
+    if cmp==0:
+      stack[pos]=item
+      return count
+    if cmp<0: break
+    pos+=1
+  var i=count
+  while i>pos:
+    stack[i]=stack[i-1]
+    i-=1
+  stack[pos]=item
+  return count+1
+
+fn cs_source_api_line(tokens: Slice[u32], text: Slice[u8], edit x: CsEx, edit rows: Slice[u32], edit cells: Slice[u64], edit ranges: Slice[u32], edit kinds: Slice[u8], edit edges: Slice[u32], edit buf: Slice[u8], edit stack: Slice[u32], f, lines: Slice[u32], msg: Slice[u8], r: CsResult) -> u32:
+  let mark=x.top
+  var key=CS_NONE
+  var at=r.value
+  if r.status==CS_VIEW_QUOTED:
+    if f[3]>msg.len or f[25]>f[3]: return cs_ex_full(edit x:)
+    key=cs_ex_text(edit x:, edit ranges:, edit kinds:, edit edges:, edit buf:, value: msg.take(f[25]))
+    let value=cs_ex_text(edit x:, edit ranges:, edit kinds:, edit edges:, edit buf:, value: msg.tail(f[25]).take(f[3]-f[25]))
+    let word=cs_ex_row(edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, kind: 63, tag: 1, n: 1, a: value, b: 0, c: 0, d: 0, e: 0, g: 0)
+    if not cs_ex_push(edit x:, edit stk: stack, id: word): return CS_NONE
+  else:
+    at=lines[r.value+1]
+    key=cs_ex_name(tokens:, text:, edit x:, edit ranges:, edit kinds:, edit edges:, edit buf:, i: at)
+    for i in lines[r.value+2]..<lines[r.value+3]:
+      let token=cs_token_at(tokens:, idx: i)
+      var tag: u32=0
+      if token.kind==CS_T_STR: tag=1
+      if token.kind==CS_T_NUMBER: tag=2
+      let value=cs_ex_name(tokens:, text:, edit x:, edit ranges:, edit kinds:, edit edges:, edit buf:, i:)
+      let word=cs_ex_row(edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, kind: 63, tag:, n: 1, a: value, b: 0, c: 0, d: 0, e: 0, g: 0)
+      if not cs_ex_push(edit x:, edit stk: stack, id: word): return CS_NONE
+  let words=cs_ex_list(edit x:, edit ranges:, edit kinds:, edit edges:, edit stk: stack, mark:)
+  let span=cs_ex_pos(edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, span: cs_ex_token_span(tokens:, i: at))
+  return cs_ex_row(edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, kind: 26, tag: 0, n: 3, a: key, b: words, c: span, d: 0, e: 0, g: 0)
+
+fn cs_source_api(edit p: CsParser, tokens: Slice[u32], text: Slice[u8], edit x: CsEx, edit rows: Slice[u32], edit cells: Slice[u64], edit ranges: Slice[u32], edit kinds: Slice[u8], edit edges: Slice[u32], edit buf: Slice[u8], edit stack, edit side, edit events, edit decl, edit lines: Slice[u32], edit msg: Slice[u8], edit items: Arena[CsSourceItem], discard: bool) -> u32:
+  let head=p.pos
+  let mark=x.top
+  var f: FixedArray[u32,32]=fixed_new()
+  f[1]=head
+  var endpoints: Arena[CsSourceEndpoint]=arena_new(0)
+  var index: u32=0
+  var disabled=false
+  var name=CS_NONE
+  var pair=CS_NONE
+  if not cs_ex_log(edit x:, edit side:, kind: 2, a: head, b: head+1, c: 0): return CS_NONE
+  while true:
+    let r=cs_p_parse_api_decl(edit p:, tokens:, text:, edit f: f.as_mut_slice(), edit rows: lines, keys: stack.take(0), names: b"", context: b"", edit dst: msg, edit events:)
+    if r.status==0: return 0
+    if r.status==CS_VIEW_ENDPOINT:
+      disabled=r.value==CS_NONE
+      if not disabled and not cs_ex_log(edit x:, edit side:, kind: 2, a: lines[f[15]+1], b: r.value, c: 0): return CS_NONE
+    else if r.status==CS_VIEW_TYPE or r.status==CS_VIEW_SHAPE:
+      let ty=cs_source_type(edit p:, tokens:, text:, edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, edit buf:, edit stack:, edit side:, edit a: decl)
+      if ty==CS_NONE: return CS_NONE
+      if r.status==CS_VIEW_TYPE:
+        let key=cs_ex_name(tokens:, text:, edit x:, edit ranges:, edit kinds:, edit edges:, edit buf:, i: r.value)
+        let at=cs_ex_pos(edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, span: cs_ex_token_span(tokens:, i: r.value))
+        let param=cs_ex_row(edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, kind: 48, tag: 0, n: 3, a: key, b: ty, c: at, d: 0, e: 0, g: 0)
+        if not cs_ex_push(edit x:, edit stk: stack, id: param): return CS_NONE
+      else:
+        let params=cs_ex_list(edit x:, edit ranges:, edit kinds:, edit edges:, edit stk: stack, mark:)
+        if params==CS_NONE or not endpoints.push(CsSourceEndpoint(params:, shape: ty, disabled:)): return cs_ex_full(edit x:)
+    else if r.status==CS_VIEW_LOWER:
+      if index>=endpoints.len or f[3]>msg.len: return cs_ex_full(edit x:)
+      name=cs_ex_text(edit x:, edit ranges:, edit kinds:, edit edges:, edit buf:, value: msg.take(f[3]))
+      let api=cs_ex_name(tokens:, text:, edit x:, edit ranges:, edit kinds:, edit edges:, edit buf:, i: f[10])
+      let target=cs_ex_name(tokens:, text:, edit x:, edit ranges:, edit kinds:, edit edges:, edit buf:, i: r.value)
+      pair=cs_ex_row(edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, kind: 197, tag: 0, n: 2, a: api, b: target, c: 0, d: 0, e: 0, g: 0)
+      if pair==CS_NONE: return CS_NONE
+    else if r.status==CS_VIEW_COPY or r.status==CS_VIEW_QUOTED:
+      let line=cs_source_api_line(tokens:, text:, edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, edit buf:, edit stack:, f: f.as_slice(), lines:, msg:, r:)
+      if line==CS_NONE or not cs_ex_push(edit x:, edit stk: stack, id: line): return CS_NONE
+    else if r.status==CS_VIEW_PUBLISH:
+      let endpoint=endpoints.at(index)
+      index+=1
+      let body=cs_ex_list(edit x:, edit ranges:, edit kinds:, edit edges:, edit stk: stack, mark:)
+      if body==CS_NONE: return CS_NONE
+      if discard or endpoint.disabled: continue
+      let alias=cs_ex_row(edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, kind: 192, tag: 0, n: 2, a: pair, b: name, c: 0, d: 0, e: 0, g: 0)
+      let shape=cs_ex_row(edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, kind: 193, tag: 0, n: 2, a: name, b: endpoint.shape, c: 0, d: 0, e: 0, g: 0)
+      let span=cs_ex_pos(edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, span: cs_ex_token_span(tokens:, i: r.value))
+      let source=cs_ex_row(edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, kind: 25, tag: 0, n: 6, a: name, b: endpoint.params, c: 0, d: endpoint.shape, e: body, g: span)
+      if source==CS_NONE: return CS_NONE
+      if not items.push(CsSourceItem(field: 21, row: source, head: r.value)): return cs_ex_full(edit x:)
+      if not items.push(CsSourceItem(field: CS_SOURCE_ALIASES, row: alias, head: r.value)): return cs_ex_full(edit x:)
+      if not items.push(CsSourceItem(field: CS_SOURCE_SHAPES, row: shape, head: r.value)): return cs_ex_full(edit x:)
+    else if r.status==CS_VIEW_SOURCE:
+      return cs_source_view_message(edit x:, edit msg:, site: cs_ex_token_span(tokens:, i: r.value), prefix: b"syntax-source-line|", n: f[3])
+    else if r.status==CS_VIEW_EMPTY:
+      return cs_ex_fail(edit x:, code: CS_VIEW_EMPTY, at: cs_ex_token_span(tokens:, i: r.value), n: f[3])
+    else:
+      return cs_source_view_error(edit x:, tokens:, r:, n: f[3])
+  return CS_NONE

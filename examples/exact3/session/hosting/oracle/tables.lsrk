@@ -6,22 +6,30 @@ pub fn test_ses_host_alias_rows() -> bool:
 	let c=SesCapability(session: 1,generation: 3,owner: 4,kind: 1,ticket: 7)
 	let d=SesCapability(session: 1,generation: 1,owner: 4,kind: 0,ticket: 3)
 	let e=SesCapability(session: 1,generation: 2,owner: 4,kind: 0,ticket: 3)
-	if ses_host_link(edit rows: rows.as_mut_slice(),count: 3,before: a,after: b,matched: true)!=4294967296: return false
-	if ses_host_link(edit rows: rows.as_mut_slice(),count: 0,before: a,after: b,matched: false)!=0: return false
-	if ses_host_link(edit rows: rows.as_mut_slice(),count: 0,before: a,after: b,matched: true)!=1: return false
+	if ses_host_alias_insert(edit rows: rows.as_mut_slice(),count: 3,before: a,after: b,matched: true)!=4294967296: return false
+	if ses_host_alias_insert(edit rows: rows.as_mut_slice(),count: 0,before: a,after: b,matched: false)!=0: return false
+	if ses_host_alias_insert(edit rows: rows.as_mut_slice(),count: 0,before: a,after: b,matched: true)!=1: return false
 	if rows[0].before.ticket!=7 or rows[0].after.generation!=2: return false
-	if ses_host_link(edit rows: rows.as_mut_slice(),count: 1,before: d,after: e,matched: true)!=2: return false
+	if ses_host_alias_insert(edit rows: rows.as_mut_slice(),count: 1,before: d,after: e,matched: true)!=2: return false
 	if rows[0].before.ticket!=3 or rows[1].after.generation!=2: return false
-	if ses_host_link(edit rows: rows.as_mut_slice(),count: 2,before: a,after: c,matched: true)!=2: return false
+	if ses_host_alias_insert(edit rows: rows.as_mut_slice(),count: 2,before: a,after: c,matched: true)!=2: return false
 	if ses_host_translate(rows: rows.as_slice(),c: a,publish: false).generation!=3: return false
 	if ses_host_translate(rows: rows.as_slice(),c: b,publish: false).generation!=2: return false
 	if ses_host_translate(rows: rows.as_slice(),c: b,publish: true).generation!=2: return false
 	if ses_host_translate(rows: rows.as_slice(),c: c,publish: true).generation!=1: return false
 	if ses_host_translate(rows: rows.as_slice(),c: d,publish: false).generation!=2: return false
 	if ses_host_translate(rows: rows.as_slice(),c: e,publish: false).generation!=2: return false
+	var wrong=c
+	wrong.kind=0
+	if ses_host_translate(rows: rows.as_slice(),c: wrong,publish: true).generation!=3: return false
+	wrong.generation=1
+	wrong.kind=1
+	if ses_host_translate(rows: rows.as_slice(),c: wrong,publish: false).generation!=1: return false
 	var caps: FixedArray[SesCapability,1]=fixed_new()
 	if ses_host_observe(edit rows: caps.as_mut_slice(),count: 0,c: a)!=1: return false
 	if ses_host_observe(edit rows: caps.as_mut_slice(),count: 1,c: a)!=1: return false
+	if ses_host_observe(edit rows: caps.as_mut_slice(),count: 1,c: wrong)!=4294967296: return false
+	if ses_host_position(rows: caps.as_slice(),c: wrong)!=0: return false
 	if ses_host_observe(edit rows: caps.as_mut_slice(),count: 1,c: b)!=4294967296: return false
 	if ses_host_observe(edit rows: caps.as_mut_slice(),count: 2,c: b)!=4294967296: return false
 	if ses_host_position(rows: caps.as_slice(),c: a)!=1: return false
@@ -35,10 +43,10 @@ pub fn test_ses_host_cursor_commit() -> bool:
 	let sent=SesSent(tag: 0,payload: 2)
 	let cursor=SesHostCursor(events: 7,edits: 5,pending: 1)
 	let bad=SesHostCursor(events: 1,edits: 4,pending: 2)
-	if ses_host_commit(edit events: events.as_mut_slice(),edit points: points.as_mut_slice(),edit cursors: cursors.as_mut_slice(),n: 1,sent:,input: b"x",observed: true,answer: 42,released: 3,cursor:)!=1: return false
-	if ses_host_commit(edit events: events.as_mut_slice(),edit points: points.as_mut_slice(),edit cursors: cursors.as_mut_slice(),n: 0,sent:,input: b"x",observed: true,answer: 42,released: 3,cursor: bad)!=2: return false
+	if ses_host_commit(edit events: events.as_mut_slice(),edit points: points.as_mut_slice(),edit cursors: cursors.as_mut_slice(),n: 1,sent:,input: b"x",observed: true,answer: 42,released: 3,cursor:,continuation: false)!=1: return false
+	if ses_host_commit(edit events: events.as_mut_slice(),edit points: points.as_mut_slice(),edit cursors: cursors.as_mut_slice(),n: 0,sent:,input: b"x",observed: true,answer: 42,released: 3,cursor: bad,continuation: false)!=2: return false
 	if cursors[1].events!=0 or points[1].answer!=0: return false
-	if ses_host_commit(edit events: events.as_mut_slice(),edit points: points.as_mut_slice(),edit cursors: cursors.as_mut_slice(),n: 0,sent:,input: b"x",observed: true,answer: 42,released: 3,cursor:)!=0: return false
+	if ses_host_commit(edit events: events.as_mut_slice(),edit points: points.as_mut_slice(),edit cursors: cursors.as_mut_slice(),n: 0,sent:,input: b"x",observed: true,answer: 42,released: 3,cursor:,continuation: false)!=0: return false
 	if cursors[1].events!=7 or cursors[1].edits!=5 or cursors[1].pending!=1: return false
 	if points[1].released!=3 or points[1].answer!=42: return false
 	if ses_host_progress(point: points[1],answer: 42) or not ses_host_progress(point: points[1],answer: 43): return false
@@ -52,10 +60,10 @@ pub fn test_ses_host_upper_bound() -> bool:
 	for i in 0..<3:
 		let before=SesCapability(session: 1,generation: 1,owner: 4,kind: 0,ticket: as_u64(i))
 		let after=SesCapability(session: 1,generation: 2,owner: 4,kind: 0,ticket: as_u64(i))
-		if ses_host_link(edit rows: rows.as_mut_slice(),count: i,before:,after:,matched: true)!=as_u64(i)+1: return false
+		if ses_host_alias_insert(edit rows: rows.as_mut_slice(),count: i,before:,after:,matched: true)!=as_u64(i)+1: return false
 	let a=SesCapability(session: 1,generation: 1,owner: 4,kind: 0,ticket: 3)
 	let b=SesCapability(session: 1,generation: 2,owner: 4,kind: 0,ticket: 3)
-	if ses_host_link(edit rows: rows.as_mut_slice(),count: 3,before: a,after: b,matched: true)!=4294967296: return false
+	if ses_host_alias_insert(edit rows: rows.as_mut_slice(),count: 3,before: a,after: b,matched: true)!=4294967296: return false
 	if ses_host_translate(rows: rows.as_slice(),c: rows[2].before,publish: false).generation!=2: return false
 	return ses_host_translate(rows: rows.as_slice(),c: a,publish: false).generation==1
 
@@ -64,30 +72,67 @@ pub fn test_ses_host_short_spans() -> bool:
 	var events: FixedArray[SesSent,2]=fixed_new()
 	var points: FixedArray[SesHostPoint,3]=fixed_new()
 	var short: FixedArray[SesHostPoint,1]=fixed_new()
+	var single: FixedArray[SesSent,1]=fixed_new()
+	var long: FixedArray[SesHostCursor,3]=fixed_new()
 	var cursors: FixedArray[SesHostCursor,2]=fixed_new()
 	let sent=SesSent(tag: 0,payload: 1)
 	let cursor=SesHostCursor(events: 9,edits: 7,pending: 0)
-	if ses_host_commit(edit events: events.as_mut_slice(),edit points: points.as_mut_slice(),edit cursors: cursors.as_mut_slice(),n: 1,sent:,input: b"x",observed: true,answer: 42,released: 3,cursor:)!=1: return false
-	if ses_host_commit(edit events: events.as_mut_slice(),edit points: short.as_mut_slice(),edit cursors: cursors.as_mut_slice(),n: 0,sent:,input: b"x",observed: true,answer: 42,released: 3,cursor:)!=1: return false
+	if ses_host_commit(edit events: events.as_mut_slice(),edit points: points.as_mut_slice(),edit cursors: cursors.as_mut_slice(),n: 1,sent:,input: b"x",observed: true,answer: 42,released: 3,cursor:,continuation: false)!=1: return false
+	if ses_host_commit(edit events: events.as_mut_slice(),edit points: short.as_mut_slice(),edit cursors: cursors.as_mut_slice(),n: 0,sent:,input: b"x",observed: true,answer: 42,released: 3,cursor:,continuation: false)!=1: return false
+	if ses_host_commit(edit events: events.as_mut_slice(),edit points: short.as_mut_slice(),edit cursors: cursors.as_mut_slice(),n: 0,sent:,input: b"x",observed: true,answer: 42,released: 3,cursor:,continuation: true)!=1: return false
+	if ses_host_commit(edit events: events.as_mut_slice(),edit points: short.as_mut_slice(),edit cursors: long.as_mut_slice(),n: 1,sent:,input: b"x",observed: true,answer: 42,released: 3,cursor:,continuation: true)!=1: return false
+	if ses_host_commit(edit events: single.as_mut_slice(),edit points: points.as_mut_slice(),edit cursors: long.as_mut_slice(),n: 1,sent:,input: b"x",observed: true,answer: 42,released: 3,cursor:,continuation: true)!=1: return false
+	if ses_host_commit(edit events: events.as_mut_slice(),edit points: short.as_mut_slice(),edit cursors: cursors.as_mut_slice(),n: 2,sent:,input: b"x",observed: true,answer: 42,released: 3,cursor:,continuation: true)!=1: return false
 	return cursors[1].events==0
 
 @export_abi
 pub fn test_ses_host_rewind() -> bool:
 	var points: FixedArray[SesHostPoint,3]=fixed_new()
-	var edits: FixedArray[SesAcceptedEdit,2]=fixed_new()
-	edits[0]=ses_hosting_edit_row(serial: 5,checkpoint: 1,slot: 1,saved: false)
-	edits[1]=ses_hosting_edit_row(serial: 8,checkpoint: 2,slot: 2,saved: true)
-	if edits[0].serial!=5 or edits[1].serial!=8: return false
-	if ses_hosting_splice(rows: edits.as_slice(),index: 0)!=0: return false
-	if ses_hosting_splice(rows: edits.as_slice(),index: 1)!=2: return false
-	if ses_hosting_splice(rows: edits.as_slice(),index: 4294967295)!=0: return false
+	var edits: FixedArray[SesHostVisit,2]=fixed_new()
+	edits[0]=ses_hosting_edit_row(point: 1,saved: false,argument: false)
+	edits[1]=ses_hosting_edit_row(point: 2,saved: true,argument: true)
+	if ses_hosting_splice(rows: edits.as_slice(),point: 1)!=0: return false
+	if ses_hosting_splice(rows: edits.as_slice(),point: 2)!=2: return false
+	if ses_hosting_splice(rows: edits.as_slice(),point: 4294967296)!=-1: return false
 	var cut=ses_host_initial(digest: 19,answer: 3,released: 4)
 	cut.first_secure=1
+	cut.checkpoint=SesCheckpoint(turns: 1,digest: 19)
 	points[1]=cut
-	if ses_host_rewind(edit points: points.as_mut_slice(),n: 3,edits: edits.as_slice())!=4294967296: return false
-	if ses_host_rewind(edit points: points.as_mut_slice(),n: 1,edits: edits.as_slice())!=1: return false
+	if ses_host_rewind(edit points: points.as_mut_slice(),at: 3,current: 1,edits: edits.as_slice())!=4294967296: return false
+	if ses_host_rewind(edit points: points.as_mut_slice(),at: 1,current: 0,edits: edits.as_slice())!=1: return false
 	if points[1].first_secure!=0 or points[1].checkpoint.digest!=19: return false
+	cut.checkpoint=SesCheckpoint(turns: 2,digest: 19)
 	points[2]=cut
-	if ses_host_rewind(edit points: points.as_mut_slice(),n: 1,edits: edits.as_slice())!=1 or points[1].first_secure!=1: return false
-	if ses_host_rewind(edit points: points.as_mut_slice(),n: 2,edits: edits.as_slice())!=2: return false
-	return ses_host_rewind(edit points: points.as_mut_slice(),n: 0,edits: edits.as_slice())==0 and points[0].first_secure==0
+	if ses_host_rewind(edit points: points.as_mut_slice(),at: 1,current: 1,edits: edits.as_slice())!=1 or points[1].first_secure!=1: return false
+	if ses_host_rewind(edit points: points.as_mut_slice(),at: 2,current: 1,edits: edits.as_slice())!=2: return false
+	return ses_host_rewind(edit points: points.as_mut_slice(),at: 0,current: 1,edits: edits.as_slice())==0 and points[0].first_secure==0
+
+@export_abi
+pub fn test_ses_host_visit_shadow() -> bool:
+	var rows: FixedArray[SesHostVisit,2]=fixed_new()
+	rows[0]=ses_hosting_edit_row(point: 4294967296,saved: true,argument: false)
+	rows[1]=ses_hosting_edit_row(point: 4294967296,saved: true,argument: true)
+	if ses_hosting_splice(rows: rows.as_slice(),point: 4294967296)!=0: return false
+	rows[0]=ses_hosting_edit_row(point: 0,saved: false,argument: false)
+	return ses_hosting_splice(rows: rows.as_slice(),point: 4294967296)==2
+
+@export_abi
+pub fn test_ses_host_digest_pages() -> bool:
+	var events: FixedArray[SesSent,1]=fixed_new()
+	var points: FixedArray[SesHostPoint,2]=fixed_new()
+	var cursors: FixedArray[SesHostCursor,2]=fixed_new()
+	let cursor=SesHostCursor(events: 8,edits: 0,pending: 0)
+	let sent=SesSent(tag: 0,payload: 1)
+	let secret=SesSent(tag: 1,payload: 1)
+	var prior=ses_host_initial(digest: 97,answer: 0,released: 0)
+	prior.checkpoint=SesCheckpoint(turns: 4294967295,digest: 97)
+	points[0]=prior
+	if ses_host_commit(edit events: events.as_mut_slice(),edit points: points.as_mut_slice(),edit cursors: cursors.as_mut_slice(),n: 0,sent:,input: b"a",observed: true,answer: 0,released: 8,cursor:,continuation: false)!=0: return false
+	if points[1].checkpoint.digest!=0: return false
+	if ses_host_commit(edit events: events.as_mut_slice(),edit points: points.as_mut_slice(),edit cursors: cursors.as_mut_slice(),n: 0,sent:,input: b"b",observed: false,answer: 1,released: 9,cursor:,continuation: true)!=0: return false
+	if points[1].checkpoint.digest!=ses_hosting_digest(seed: 97,data: b"ab"): return false
+	if points[1].checkpoint.turns!=4294967296 or points[1].observation!=4294967296 or points[1].answer!=0 or points[1].released!=8: return false
+	if ses_host_commit(edit events: events.as_mut_slice(),edit points: points.as_mut_slice(),edit cursors: cursors.as_mut_slice(),n: 0,sent: secret,input: b"x",observed: false,answer: 0,released: 0,cursor:,continuation: true)!=2: return false
+	if ses_host_commit(edit events: events.as_mut_slice(),edit points: points.as_mut_slice(),edit cursors: cursors.as_mut_slice(),n: 0,sent: secret,input: b"x",observed: false,answer: 0,released: 0,cursor:,continuation: false)!=0: return false
+	if ses_host_commit(edit events: events.as_mut_slice(),edit points: points.as_mut_slice(),edit cursors: cursors.as_mut_slice(),n: 0,sent: secret,input: b"secret",observed: false,answer: 0,released: 0,cursor:,continuation: true)!=0: return false
+	return points[1].checkpoint.digest==ses_hosting_digest(seed: 97,data: b"SecureType") and points[1].first_secure==4294967296

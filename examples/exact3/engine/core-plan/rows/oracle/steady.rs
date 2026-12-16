@@ -38,7 +38,7 @@ fn cases() -> Vec<Vec<Run>> {
 fn main(){
     let mode=std::env::args().nth(1).unwrap();
     let cases=cases();
-    let words:Vec<Vec<_>>=cases.iter().map(|r| r.iter().flat_map(|&(a,b,c)|[a as u32,b as u32,c as u32]).collect()).collect();
+    let words:Vec<Vec<_>>=cases.iter().map(|r| r.iter().flat_map(|&(a,b,c)|[a as u64,b as u64,c as u64]).collect()).collect();
     if mode=="vectors" {
         for (r,w) in cases.iter().zip(&words){
             let want:Vec<_>=steady_runs(r).into_iter().map(u8::from).collect();

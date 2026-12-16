@@ -68,17 +68,47 @@ pub fn test_extra_batches() -> bool:
 	return true
 
 pub fn test_extra_boundary() -> bool:
+	if pc_check_saved_pair(low: 1, high: 1, slots: 1)!=0xffffffffffffffff: return false
+	if pc_check_saved_pair(low: 1, high: 2, slots: 1)!=0: return false
+	if pc_check_saved_pair(low: 1, high: 2, slots: 0)!=1: return false
+	var tied: FixedArray[u32, 4]=fixed_new()
+	tied[1]=5
+	tied[3]=3
+	var buf: FixedArray[u32, 4]=fixed_new()
+	if not pc_merge_rows(edit data: tied.as_mut_slice(), edit tmp: buf.as_mut_slice(), n: 2, width: 2, key: 1): return false
+	if tied[1]!=5 or tied[3]!=3: return false
+	if pc_joint_full(old: 2, fresh: 3, issued: 1)!=1: return false
+	if pc_joint_full(old: 2, fresh: 3, issued: 2)!=2: return false
+	if pc_joint_full(old: 2, fresh: 3, issued: 4)!=2: return false
+	if pc_joint_full(old: 2, fresh: 3, issued: 5)!=0: return false
+	var rows: FixedArray[u32, 4]=fixed_new()
+	let a=pc_joint_mark(edit keys: rows.as_mut_slice(), length: 0, id: 0, present: true, index: 1)
+	if a.length!=1 or a.insert_at!=0 or a.remove_at!=4 or rows[0]!=1: return false
+	rows[1]=1
+	rows[2]=7
+	let b=pc_joint_mark(edit keys: rows.as_mut_slice(), length: 3, id: 1, present: true, index: 0)
+	if b.remove_at!=1 or b.insert_at!=0 or b.length!=3 or rows[0]!=0 or rows[1]!=1 or rows[2]!=7: return false
+	let c=pc_joint_mark(edit keys: rows.as_mut_slice(), length: 3, id: 2, present: false, index: 99)
+	if c.length!=3 or c.remove_at!=4 or c.insert_at!=4 or rows[2]!=7: return false
+	let d=pc_joint_mark(edit keys: rows.as_mut_slice(), length: 3, id: 0, present: false, index: 0)
+	if d.remove_at!=0 or d.insert_at!=4 or d.length!=2 or rows[0]!=1 or rows[1]!=7: return false
+	let e=pc_joint_mark(edit keys: rows.as_mut_slice(), length: 2, id: 9, present: true, index: 9)
+	if e.remove_at!=4 or e.insert_at!=2 or e.length!=3 or rows[2]!=9: return false
+	let f=pc_joint_mark(edit keys: rows.as_mut_slice(), length: 3, id: 9, present: false, index: 0)
+	if f.remove_at!=2 or f.insert_at!=4 or f.length!=2: return false
 	var heap=pc_heap_begin(6)
 	if pc_heap_advance(edit h: heap, less: false)!=2 or heap.a!=2 or heap.b!=5: return false
 	if pc_counting_bytes(span: 2, bodies: 3, rows: 1, islands: true)!=20: return false
 	var word: FixedArray[u32, 1]=fixed_new()
 	var scratch: FixedArray[u32, 1]=fixed_new()
+	if pc_merge_rows(edit data: tied.as_mut_slice(), edit tmp: scratch.as_mut_slice(), n: 1, width: 2, key: 1): return false
 	if pc_merge_rows(edit data: word.as_mut_slice(), edit tmp: scratch.as_mut_slice(), n: 1, width: 1, key: 2): return false
 	if pc_merge_rows(edit data: word.as_mut_slice(), edit tmp: scratch.as_mut_slice(), n: 2, width: 1, key: 1): return false
 	var keys: FixedArray[u32, 2]=fixed_new()
 	var src: FixedArray[u32, 2]=fixed_new()
 	var counts: FixedArray[u32, 2]=fixed_new()
 	var dst: FixedArray[u32, 2]=fixed_new()
+	if pc_counting_sort_indices(keys: word.as_slice(), src: src.as_slice(), edit counts: counts.as_mut_slice(), edit dst: dst.as_mut_slice()): return false
 	src[1]=2
 	return not pc_counting_sort_indices(keys: keys.as_slice(), src: src.as_slice(), edit counts: counts.as_mut_slice(), edit dst: dst.as_mut_slice())
 
@@ -237,7 +267,66 @@ pub fn test_extra_tier_kinematic() -> bool:
 	pairs[0]=3
 	return pc_pushes(movers: selected.take(1), pairs: pairs.as_slice(), edit dst: dst.as_mut_slice(), edit tmp: tmp.as_mut_slice())==1
 
+fn pc_path_fixture() -> bool:
+	if pc_travel_high(f32_from_bits(0xff9fbb98))!=0.0: return false
+	if f32_to_bits(pc_travel_low(d: f32_from_bits(0x80000000), ieee: true))!=0x80000000: return false
+	if f32_to_bits(pc_travel_low(d: f32_from_bits(0x80000000), ieee: false))!=0: return false
+	if f32_to_bits(pc_travel_low(d: f32_from_bits(0xff800000), ieee: false))!=0xff800000: return false
+	if f32_to_bits(pc_travel_high(f32_from_bits(0x7f800000)))!=0x7f800000: return false
+	if pc_travel_low(d: f32_from_bits(0xffc00000), ieee: true)!=0.0: return false
+	let z=gm_v3_zero()
+	let x=gm_v3_x()
+	let travel=GMV3(x: -1.0, y: 2.0, z: -3.0)
+	let end=GMV3(x: 4.0, y: 5.0, z: 6.0)
+	let near=GMV3(x: -1.0, y: 0.0, z: -3.0)
+	let far=GMV3(x: 4.0, y: 7.0, z: 6.0)
+	var lo=z
+	var hi=end
+	if pc_path_bounds(travel:, outer_lo: near, outer_hi: far, edit lo:, edit hi:): return false
+	if lo.x!=(-1.0) or lo.y!=0.0 or lo.z!=(-3.0) or hi.x!=4.0 or hi.y!=7.0 or hi.z!=6.0: return false
+	if not pc_path_bounds(travel: x, outer_lo: near, outer_hi: far, edit lo:, edit hi:): return false
+	lo=z
+	hi=z
+	if not pc_path_bounds(travel:, outer_lo: z, outer_hi: far, edit lo:, edit hi:): return false
+	var m: FixedArray[f32, 1]=fixed_new()
+	m[0]=17.0
+	if pc_path_stage(same: true, travel: z, angle: 0.0, radius: 7.0, edit margin: m.as_mut_slice())!=0 or m[0]!=17.0: return false
+	if pc_path_stage(same: false, travel: z, angle: 0.0, radius: 7.0, edit margin: m.as_mut_slice())!=2 or m[0]!=0.0: return false
+	if pc_path_stage(same: true, travel: x, angle: 0.0, radius: 7.0, edit margin: m.as_mut_slice())!=1: return false
+	if pc_path_stage(same: true, travel: z, angle: 0.25, radius: 7.0, edit margin: m.as_mut_slice())!=1 or m[0]!=1.75: return false
+	if pc_path_stage(same: true, travel:, angle: 3.0, radius: 7.0, edit margin: m.as_mut_slice())!=1 or m[0]!=14.0: return false
+	if pc_path_pair(lo: z, hi: end, other_lo: end, other_hi: far, same: false, layers: 1, touches: 2, other_layers: 2, other_touches: 1, mode: PC_SWEPT, other_mode: 0)!=1: return false
+	if pc_path_pair(lo: z, hi: z, other_lo: x, other_hi: end, same: false, layers: 1, touches: 2, other_layers: 2, other_touches: 1, mode: PC_SWEPT, other_mode: 0)!=2: return false
+	if pc_path_pair(lo: z, hi: end, other_lo: end, other_hi: far, same: true, layers: 1, touches: 2, other_layers: 2, other_touches: 1, mode: PC_SWEPT, other_mode: 0)!=0: return false
+	if pc_path_pair(lo: z, hi: end, other_lo: end, other_hi: far, same: false, layers: 1, touches: 1, other_layers: 2, other_touches: 1, mode: PC_SWEPT, other_mode: 0)!=0: return false
+	if pc_path_pair(lo: z, hi: end, other_lo: end, other_hi: far, same: false, layers: 2, touches: 2, other_layers: 2, other_touches: 1, mode: PC_SWEPT, other_mode: 0)!=0: return false
+	if pc_path_pair(lo: z, hi: end, other_lo: far, other_hi: far, same: false, layers: 1, touches: 2, other_layers: 2, other_touches: 1, mode: PC_SWEPT, other_mode: 0)!=0: return false
+	if pc_path_pair(lo: far, hi: far, other_lo: z, other_hi: end, same: false, layers: 1, touches: 2, other_layers: 2, other_touches: 1, mode: PC_SWEPT, other_mode: 0)!=0: return false
+	if pc_path_pair(lo: z, hi: end, other_lo: end, other_hi: far, same: false, layers: 1, touches: 2, other_layers: 2, other_touches: 1, mode: 0, other_mode: 0)!=0: return false
+	var a=pc_anchor_new(owner_pose: gm_pose_identity(), mobile: gm_pose_identity(), at: 0.0, round: false, translating: true)
+	let v=pc_point_from(x)
+	let p=pc_point_from(end)
+	let q=pc_point_from(travel)
+	var h: FixedArray[f64, 6]=fixed_new()
+	h[0]=1.0
+	h[1]=2.0
+	h[2]=3.0
+	h[4]=5.0
+	h[5]= -2.0
+	if pc_attachment(edit anchor: a, dir: v, principal: p, axis: q, heights: h.as_slice(), slop: 2.0)!=0 or a.gap!=3.0 or a.depth!=1.75 or not pc_point_eq(a: a.normal, b: v): return false
+	h[3]=1.0
+	if pc_attachment(edit anchor: a, dir: v, principal: p, axis: q, heights: h.as_slice(), slop: 1.0)!=1 or a.gap!=4.0 or not pc_point_eq(a: a.normal, b: p): return false
+	h[5]=2.0
+	return pc_attachment(edit anchor: a, dir: v, principal: p, axis: q, heights: h.as_slice(), slop: 1.0)==2 and a.gap==7.0 and pc_point_eq(a: a.normal, b: q)
+
 pub fn test_extra_tier_sweep_paths() -> bool:
+	if not pc_path_fixture(): return false
+	if pc_strikes(support: 2, normal_speed: -0.75, sleep: 0.0, threshold: 0.75): return false
+	if not pc_strikes(support: 3, normal_speed: -1.0, sleep: 1.0, threshold: 0.75): return false
+	if f32_to_bits(pc_grant(clock: 0.0, elapsed: 0.0, endpoint: f32_from_bits(0x80000000)))!=0: return false
+	if pc_grant(clock: 1.0, elapsed: 1.0, endpoint: -1.0)!=0.0: return false
+	if pc_grant(clock: 1.0, elapsed: 0.0, endpoint: -1.0)!=0.0: return false
+	if pc_grant(clock: 1.0, elapsed: 1.0, endpoint: f32_from_bits(0x7fc00000))!=0.0: return false
 	if pc_strikes(support: 0, normal_speed: -1.0, sleep: 1.0, threshold: 0.0): return false
 	if pc_owes_impact(speed: -1.0, moving: false, restitution: 0.0, threshold: 0.0): return false
 	if f32_to_bits(pc_grant(clock: 0.01, elapsed: 0.0, endpoint: 1.0))!=0x3f7d70a4: return false
@@ -262,7 +351,15 @@ pub fn test_extra_tier_sweep_paths() -> bool:
 	moved.offset=x
 	moved.velocity=gm_v3_neg(moved.p)
 	if pc_place(r: moved, normal: x, time: 1.0).x!=0.0: return false
+	moved.target=false
+	if pc_place(r: moved, normal: x, time: 1.0).x!=(-1.0): return false
+	moved.swept=true
+	if pc_place(r: moved, normal: x, time: 1.0).x!=(-33554432.0): return false
 	moved=b
+	moved.start=x
+	if pc_interval(a:, b: moved, n: x, sigma: 0.0, start: 0.0, lo: 0.0, hi: 2.0)!=(-1.0): return false
+	moved.start=z
+	if f32_to_bits(pc_straight_advance(a: moved, b: moved, n: x, sigma: 0.0, terminal: 0.0, clock: 0.0, elapsed: 0.0, end: f32_from_bits(1)))!=0x7f800000: return false
 	moved.start=GMV3(x: 2.0, y: 0.0, z: 0.0)
 	if pc_interval(a:, b: moved, n: x, sigma: 0.0, start: 1.0, lo: 1.0, hi: 2.0)!=0.0: return false
 	if f32_to_bits(pc_straight_advance(a:, b: a, n: x, sigma: 0.0, terminal: 0.0, clock: 0.0, elapsed: 0.0, end: 1.0))!=0x7f800000: return false
@@ -278,30 +375,30 @@ pub fn test_extra_profile() -> bool:
 	let early=PcTime(lo: 0xffffffffffffffff, hi: 0)
 	let late=PcTime(lo: 0, hi: 1)
 	var p=pc_profile_new(edit data: records.as_mut_slice())
-	if pc_profile_relax(edit profile: p, edit data: records.as_mut_slice().take_mut(130), edit text: names.as_mut_slice(), elapsed: late, refresh: early, sub: 0, refreshed: 1, relaxed: 2, solve: false): return false
-	if pc_profile_relax(edit profile: p, edit data: records.as_mut_slice(), edit text: names.as_mut_slice().take_mut(11), elapsed: late, refresh: early, sub: 0, refreshed: 1, relaxed: 2, solve: false): return false
+	if pc_profile_relax(checked: true, edit profile: p, edit data: records.as_mut_slice().take_mut(130), edit text: names.as_mut_slice(), elapsed: late, refresh: early, sub: 0, refreshed: 1, relaxed: 2, solve: false): return false
+	if pc_profile_relax(checked: true, edit profile: p, edit data: records.as_mut_slice(), edit text: names.as_mut_slice().take_mut(11), elapsed: late, refresh: early, sub: 0, refreshed: 1, relaxed: 2, solve: false): return false
 	if p.stages!=0: return false
-	if pc_profile_record(edit profile: p, edit data: records.as_mut_slice().take_mut(122), edit text: names.as_mut_slice(), name: b"ab", sub: 0, iter: 0, ns: late, work: 1): return false
-	if pc_profile_record(edit profile: p, edit data: records.as_mut_slice(), edit text: names.as_mut_slice().take_mut(1), name: b"ab", sub: 0, iter: 0, ns: late, work: 1): return false
-	if not pc_profile_record(edit profile: p, edit data: records.as_mut_slice(), edit text: names.as_mut_slice(), name: b"ab", sub: 0, iter: 0, ns: late, work: 1): return false
-	if not pc_profile_record(edit profile: p, edit data: records.as_mut_slice(), edit text: names.as_mut_slice(), name: b"a", sub: 0, iter: 0, ns: early, work: 1): return false
+	if pc_profile_record(checked: true, edit profile: p, edit data: records.as_mut_slice().take_mut(122), edit text: names.as_mut_slice(), name: b"ab", sub: 0, iter: 0, ns: late, work: 1): return false
+	if pc_profile_record(checked: true, edit profile: p, edit data: records.as_mut_slice(), edit text: names.as_mut_slice().take_mut(1), name: b"ab", sub: 0, iter: 0, ns: late, work: 1): return false
+	if not pc_profile_record(checked: true, edit profile: p, edit data: records.as_mut_slice(), edit text: names.as_mut_slice(), name: b"ab", sub: 0, iter: 0, ns: late, work: 1): return false
+	if not pc_profile_record(checked: true, edit profile: p, edit data: records.as_mut_slice(), edit text: names.as_mut_slice(), name: b"a", sub: 0, iter: 0, ns: early, work: 1): return false
 	if records[116]!=1 or records[124]!=2: return false
 	p=pc_profile_new(edit data: records.as_mut_slice())
-	if pc_profile_relax(edit profile: p, edit data: records.as_mut_slice(), edit text: names.as_mut_slice(), elapsed: early, refresh: late, sub: 0, refreshed: 1, relaxed: 2, solve: true): return false
+	if pc_profile_relax(checked: true, edit profile: p, edit data: records.as_mut_slice(), edit text: names.as_mut_slice(), elapsed: early, refresh: late, sub: 0, refreshed: 1, relaxed: 2, solve: true): return false
 	if p.stages!=1 or p.bytes!=7: return false
 	p=pc_profile_new(edit data: records.as_mut_slice())
-	if pc_profile_relax(edit profile: p, edit data: records.as_mut_slice(), edit text: names.as_mut_slice(), elapsed: PcTime(lo: 0, hi: 0), refresh: early, sub: 0, refreshed: 1, relaxed: 2, solve: true): return false
+	if pc_profile_relax(checked: true, edit profile: p, edit data: records.as_mut_slice(), edit text: names.as_mut_slice(), elapsed: PcTime(lo: 0, hi: 0), refresh: early, sub: 0, refreshed: 1, relaxed: 2, solve: true): return false
 	p=pc_profile_new(edit data: records.as_mut_slice())
-	if not pc_profile_relax(edit profile: p, edit data: records.as_mut_slice(), edit text: names.as_mut_slice(), elapsed: early, refresh: late, sub: 0, refreshed: 1, relaxed: 2, solve: false): return false
+	if not pc_profile_relax(checked: true, edit profile: p, edit data: records.as_mut_slice(), edit text: names.as_mut_slice(), elapsed: early, refresh: late, sub: 0, refreshed: 1, relaxed: 2, solve: false): return false
 	p=pc_profile_new(edit data: records.as_mut_slice())
-	if not pc_profile_relax(edit profile: p, edit data: records.as_mut_slice(), edit text: names.as_mut_slice(), elapsed: late, refresh: early, sub: 0, refreshed: 1, relaxed: 2, solve: true): return false
+	if not pc_profile_relax(checked: true, edit profile: p, edit data: records.as_mut_slice(), edit text: names.as_mut_slice(), elapsed: late, refresh: early, sub: 0, refreshed: 1, relaxed: 2, solve: true): return false
 	if records[127]!=1 or records[128]!=0: return false
 	p=pc_profile_new(edit data: records.as_mut_slice())
-	if not pc_profile_relax(edit profile: p, edit data: records.as_mut_slice(), edit text: names.as_mut_slice(), elapsed: late, refresh: late, sub: 0, refreshed: 1, relaxed: 2, solve: true): return false
-	if not pc_profile_private(): return false
+	if not pc_profile_relax(checked: true, edit profile: p, edit data: records.as_mut_slice(), edit text: names.as_mut_slice(), elapsed: late, refresh: late, sub: 0, refreshed: 1, relaxed: 2, solve: true): return false
+	if not pc_profile_private() or not pc_profile_overflow(): return false
 	var d: FixedArray[u64, 115]=fixed_new()
-	if not pc_profile_contact(edit data: d.as_mut_slice(), points: 4, supporting: 4): return false
-	return not pc_profile_contact(edit data: d.as_mut_slice(), points: 5, supporting: 1)
+	if not pc_profile_contact(checked: true, edit data: d.as_mut_slice(), points: 4, supporting: 4): return false
+	return not pc_profile_contact(checked: true, edit data: d.as_mut_slice(), points: 5, supporting: 1)
 
 pub fn test_extra_cold() -> bool:
 	if pc_observation(pending: true, next: false)!=2 or pc_observation(pending: false, next: true)!=0: return false
@@ -618,25 +715,60 @@ pub fn test_extra_schema() -> bool:
 	if pc_row_equal(row: PC_ROW_ENTITYKEY, x: row, y: row.take(1)): return false
 	return pc_row_equal(row: PC_ROW_SOLVERDIAGNOSTICS, x: row, y: row)
 
+fn pc_profile_overflow() -> bool:
+	var d: FixedArray[u64, 136]=fixed_new()
+	var text: FixedArray[u8, 16]=fixed_new()
+	let tick=PcTime(lo: 3, hi: 0)
+	let max: u64=0xffffffffffffffff
+	var p=pc_profile_new(edit data: d.as_mut_slice())
+	if not pc_reading(checked: true, edit data: d.as_mut_slice(), at: 4, ns: tick, work: 0): return false
+	if d[4]!=3 or d[6]!=0 or d[7]!=1: return false
+	d[2]=max
+	if pc_reading(checked: true, edit data: d.as_mut_slice(), at: 0, ns: tick, work: 1): return false
+	if d[0]!=3 or d[2]!=max or d[3]!=0: return false
+	if not pc_reading(checked: false, edit data: d.as_mut_slice(), at: 0, ns: tick, work: 1): return false
+	if d[0]!=6 or d[2]!=0 or d[3]!=1: return false
+	d[0]=max
+	d[1]=max
+	if pc_reading(checked: true, edit data: d.as_mut_slice(), at: 0, ns: tick, work: 0): return false
+	if d[0]!=max or d[1]!=max: return false
+	if pc_profile_narrow(checked: true, edit data: d.as_mut_slice(), a: 0, b: 0, count: 1, ns: tick): return false
+	if d[0]!=max or d[1]!=max or d[3]!=1: return false
+	d[3]=max
+	if not pc_profile_narrow(checked: false, edit data: d.as_mut_slice(), a: 0, b: 0, count: 1, ns: tick): return false
+	if d[0]!=2 or d[1]!=0 or d[2]!=1 or d[3]!=0: return false
+	d[105]=max
+	if pc_profile_contact(checked: true, edit data: d.as_mut_slice(), points: 0, supporting: 1): return false
+	if not pc_profile_contact(checked: false, edit data: d.as_mut_slice(), points: 0, supporting: 1): return false
+	if d[105]!=0 or d[111]!=1: return false
+	if not pc_profile_relax(checked: false, edit profile: p, edit data: d.as_mut_slice(), edit text: text.as_mut_slice(), elapsed: PcTime(lo: 1, hi: 0), refresh: tick, sub: 0, refreshed: 1, relaxed: 2, solve: true): return false
+	if d[127]!=max-1 or d[128]!=max: return false
+	if pc_phase_cmp(data: d.as_slice(), at: 115, text: text.as_slice(), name: b"qefresh", sub: 0, iter: 0)!=2: return false
+	return pc_phase_cmp(data: d.as_slice(), at: 115, text: text.as_slice(), name: b"sefresh", sub: 0, iter: 0)==0
+
 fn pc_profile_private() -> bool:
 	var d: FixedArray[u64, 144]=fixed_new()
 	var text: FixedArray[u8, 24]=fixed_new()
 	let tick=PcTime(lo: 13, hi: 0)
 	var bad=pc_profile_new(edit data: d.as_mut_slice().take_mut(114))
 	if bad.stages!=0xffffffff: return false
-	if pc_profile_record(edit profile: bad, edit data: d.as_mut_slice(), edit text: text.as_mut_slice(), name: b"x", sub: 0, iter: 0, ns: tick, work: 1): return false
+	if pc_profile_record(checked: true, edit profile: bad, edit data: d.as_mut_slice(), edit text: text.as_mut_slice(), name: b"x", sub: 0, iter: 0, ns: tick, work: 1): return false
 	var p=pc_profile_new(edit data: d.as_mut_slice())
 	let req=pc_profile_request(p:, op: 1, name_bytes: 1)
 	let both=pc_profile_request(p:, op: 2, name_bytes: 0)
 	if req.words!=123 or req.bytes!=1 or not req.sample: return false
 	if both.words!=131 or both.bytes!=12 or not both.sample: return false
-	if pc_profile_narrow(edit data: d.as_mut_slice(), a: 5, b: 1, count: 0, ns: tick): return false
-	if pc_profile_narrow(edit data: d.as_mut_slice(), a: 1, b: 5, count: 0, ns: tick): return false
-	if pc_profile_narrow(edit data: d.as_mut_slice(), a: 1, b: 1, count: 5, ns: tick): return false
-	if not pc_profile_narrow(edit data: d.as_mut_slice().take_mut(115), a: 1, b: 1, count: 1, ns: tick): return false
-	if not pc_profile_relax(edit profile: p, edit data: d.as_mut_slice(), edit text: text.as_mut_slice(), elapsed: tick, refresh: tick, sub: 0, refreshed: 4, relaxed: 4, solve: true): return false
+	if pc_profile_narrow(checked: true, edit data: d.as_mut_slice(), a: 5, b: 1, count: 0, ns: tick): return false
+	if pc_profile_narrow(checked: true, edit data: d.as_mut_slice(), a: 1, b: 5, count: 0, ns: tick): return false
+	if pc_profile_narrow(checked: true, edit data: d.as_mut_slice(), a: 1, b: 1, count: 5, ns: tick): return false
+	if d[24]!=13 or d[26]!=5 or d[27]!=1: return false
+	if pc_profile_contact(checked: true, edit data: d.as_mut_slice(), points: 3, supporting: 5): return false
+	if d[108]!=1: return false
+	d[108]=0
+	if not pc_profile_narrow(checked: true, edit data: d.as_mut_slice().take_mut(115), a: 1, b: 1, count: 1, ns: tick): return false
+	if not pc_profile_relax(checked: true, edit profile: p, edit data: d.as_mut_slice(), edit text: text.as_mut_slice(), elapsed: tick, refresh: tick, sub: 0, refreshed: 4, relaxed: 4, solve: true): return false
 	if pc_check_pile(profile: p, data: d.as_slice(), text: text.as_slice(), manifolds: 0, points: 0, coordinates: 4)!=3: return false
-	if not pc_profile_record(edit profile: p, edit data: d.as_mut_slice(), edit text: text.as_mut_slice(), name: b"z", sub: 1, iter: 0, ns: tick, work: 1): return false
+	if not pc_profile_record(checked: true, edit profile: p, edit data: d.as_mut_slice(), edit text: text.as_mut_slice(), name: b"z", sub: 1, iter: 0, ns: tick, work: 1): return false
 	return d[131]==12 and d[132]==1
 
 pub fn test_extra_state() -> bool:

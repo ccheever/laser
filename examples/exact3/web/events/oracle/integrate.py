@@ -7,6 +7,8 @@ def build_bindings(work,run):
     observed,n=re.subn(r'(pub fn (web_\w+)\(.*?\) -> Result<\w+, LaserError> \{)',
         lambda m:m[1]+'crate::record_event_call("'+m[2]+'");',bindings)
     assert n
+    from answers import instrument
+    observed=instrument(observed)
     (work/'observed.rs').write_text(observed+'\n'+P('oracle/observe.rs').read_text())
     os.environ['BINDINGS']=str(work/'observed.rs')
     os.environ['EVENT_LIB_DIR']=str(work)

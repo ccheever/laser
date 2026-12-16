@@ -6,7 +6,7 @@
     "adapt_focused"
   ],
   "host": "macOS-27.2.1-arm64-arm-64bit-Mach-O",
-  "compiler_pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+  "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
   "exact3_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "commands": [
     {
@@ -20,16 +20,16 @@
       "name": "verify",
       "command": "$LASER verify proof.lsrk --lean",
       "code": 0,
-      "approved": 884,
-      "residual": 148
+      "approved": 932,
+      "residual": 161
     },
     {
       "rung": 1,
       "name": "native",
       "command": "$LASER build proof.lsrk --release --lean --emit-abi abi --static-lib libproof.a",
       "code": 0,
-      "approved": 1059,
-      "residual": 232
+      "approved": 1118,
+      "residual": 247
     },
     {
       "rung": 2,
@@ -77,8 +77,8 @@
       "name": "queries",
       "command": "$LASER build queries.lsrk --release --lean --emit-abi abi --static-lib libqueries.a",
       "code": 0,
-      "approved": 929,
-      "residual": 694
+      "approved": 931,
+      "residual": 692
     },
     {
       "rung": 2,
@@ -184,7 +184,7 @@
       "name": "replay",
       "command": "$LASER test replay.lsrk --pilot-fuel 200000000 --json",
       "code": 0,
-      "passed": 274,
+      "passed": 275,
       "failed": 0,
       "arms": [
         "native-o3",
@@ -198,8 +198,8 @@
       "name": "wasm_build",
       "command": "$LASER build proof.lsrk --release --lean --target=wasm32 --wasm-export laser_cli_proof_render --wasm-export laser_cli_proof_diagnostic --wasm-export laser_cli_emit_checked --wasm-export laser_cli_shared_expressions --wasm-export laser_cli_lean_components -o proof.wasm",
       "code": 0,
-      "approved": 1059,
-      "residual": 232
+      "approved": 1118,
+      "residual": 247
     },
     {
       "rung": 2,
@@ -375,8 +375,8 @@
       "fuel_exhausted": 0,
       "refused": true,
       "file": "walk.lsrk",
-      "was": "if op==2: return -2",
-      "became": "if op==2: return -1",
+      "was": "if op==2:\n\t\t\tcode=-2",
+      "became": "if op==2:\n\t\t\tcode=-1",
       "case": "primitive and private cases"
     },
     {
@@ -384,7 +384,7 @@
       "name": "semantic_sharing_ranges",
       "command": "$LASER test fault.lsrk --json --pilot-fuel 200000000",
       "code": 1,
-      "passed": 2,
+      "passed": 3,
       "failed": 1,
       "arms": [
         "native-o3",
@@ -400,10 +400,29 @@
     },
     {
       "rung": 2,
+      "name": "semantic_sharing_name",
+      "command": "$LASER test fault.lsrk --json --pilot-fuel 200000000",
+      "code": 1,
+      "passed": 3,
+      "failed": 1,
+      "arms": [
+        "native-o3",
+        "native-asan-ubsan",
+        "pilot"
+      ],
+      "fuel_exhausted": 0,
+      "refused": true,
+      "file": "sharing.lsrk",
+      "was": " or size>dst.len-pos-8",
+      "became": "",
+      "case": "prop-sharing.3"
+    },
+    {
+      "rung": 2,
       "name": "semantic_sharing",
       "command": "$LASER test fault.lsrk --json --pilot-fuel 200000000",
       "code": 1,
-      "passed": 0,
+      "passed": 1,
       "failed": 3,
       "arms": [
         "native-o3",
@@ -479,7 +498,7 @@
       "name": "semantic_render",
       "command": "$LASER test fault.lsrk --json --pilot-fuel 200000000",
       "code": 1,
-      "passed": 2,
+      "passed": 3,
       "failed": 1,
       "arms": [
         "native-o3",
@@ -533,8 +552,67 @@
     },
     {
       "rung": 2,
+      "name": "semantic_walk_list_skipped",
+      "command": "$LASER test fault.lsrk --json --pilot-fuel 200000000",
+      "code": 1,
+      "passed": 0,
+      "failed": 2,
+      "arms": [
+        "native-o3",
+        "native-asan-ubsan",
+        "pilot"
+      ],
+      "fuel_exhausted": 0,
+      "refused": true,
+      "file": "walk.lsrk",
+      "was": "if not cli_list_supply(edit turn:, edit emitter: e, edit bytes:, operation:, index:, error: CLI_PROOF_NONE, text: b\"\"): return -3",
+      "became": "turn.next+=1",
+      "case": "counter.0"
+    },
+    {
+      "rung": 2,
+      "name": "semantic_walk_list_replaced",
+      "command": "$LASER test fault.lsrk --json --pilot-fuel 200000000",
+      "code": 1,
+      "passed": 0,
+      "failed": 2,
+      "arms": [
+        "native-o3",
+        "native-asan-ubsan",
+        "pilot"
+      ],
+      "fuel_exhausted": 0,
+      "refused": true,
+      "file": "walk.lsrk",
+      "was": "\tlists[frame]=turn\n",
+      "became": "\tlists[frame]=lists.at(frame)\n",
+      "case": "counter.0"
+    },
+    {
+      "rung": 2,
+      "name": "semantic_walk_discard_skipped",
+      "command": "$LASER test fault.lsrk --json --pilot-fuel 200000000",
+      "code": 1,
+      "passed": 0,
+      "failed": 1,
+      "arms": [
+        "native-o3",
+        "native-asan-ubsan",
+        "pilot"
+      ],
+      "fuel_exhausted": 0,
+      "refused": true,
+      "file": "walk.lsrk",
+      "was": "if cli_list_supply(edit turn:, edit emitter: e, edit bytes:, operation:, index:, error: as_u32(0-code), text: b\"\"): return -2",
+      "became": "if false: return -2",
+      "case": "refusal2.4"
+    },
+    {
+      "rung": 2,
       "name": "audit_store.lsrk",
       "command": "kmutate store.lsrk --root . --run 'python3 -B oracle/mutant.py' --jobs 2 --max 3 --seed 63 --out \"$WORK/store.lsrk.tsv\"",
+      "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+      "inputs_sha256": "49e3c5117559070f68ffed665fb05b230f266406bc73c04be1566e73b8cabb92",
       "code": 0,
       "seeded": 3,
       "refused": 3,
@@ -563,6 +641,8 @@
       "rung": 2,
       "name": "audit_selectors.lsrk",
       "command": "kmutate selectors.lsrk --root . --run 'python3 -B oracle/mutant.py event' --jobs 2 --max 3 --seed 63 --out \"$WORK/selectors.lsrk.tsv\"",
+      "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+      "inputs_sha256": "1baccaaabfc5ecd73b6a1acf5894303de7f17e6dcd85fa7e971f0d37253c2b96",
       "code": 0,
       "seeded": 3,
       "refused": 3,
@@ -591,6 +671,8 @@
       "rung": 2,
       "name": "audit_literal.lsrk",
       "command": "kmutate literal.lsrk --root . --run 'python3 -B oracle/mutant.py' --jobs 2 --max 3 --seed 63 --out \"$WORK/literal.lsrk.tsv\"",
+      "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+      "inputs_sha256": "80bf1ee717ab15850b10bbba60ef3aa698d395f57c429f30aede27d2bfb6f285",
       "code": 0,
       "seeded": 3,
       "refused": 3,
@@ -619,6 +701,8 @@
       "rung": 2,
       "name": "audit_types.lsrk",
       "command": "kmutate types.lsrk --root . --run 'python3 -B oracle/mutant.py' --jobs 2 --max 3 --seed 63 --out \"$WORK/types.lsrk.tsv\"",
+      "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+      "inputs_sha256": "efd62ace2eaca6b3d9a04c4a83a8a5c7943fecd2daa7458b3c3e4a34e6045ca7",
       "code": 0,
       "seeded": 3,
       "refused": 3,
@@ -647,6 +731,8 @@
       "rung": 2,
       "name": "audit_jobs.lsrk",
       "command": "kmutate jobs.lsrk --root . --run 'python3 -B oracle/mutant.py' --jobs 2 --max 3 --seed 63 --out \"$WORK/jobs.lsrk.tsv\"",
+      "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+      "inputs_sha256": "a3798955515caa55c2e45cd334af02a9084bb11c9c0583b5bb9df6c820d118b5",
       "code": 0,
       "seeded": 3,
       "refused": 3,
@@ -675,6 +761,8 @@
       "rung": 2,
       "name": "audit_expressions.lsrk",
       "command": "kmutate expressions.lsrk --root . --run 'python3 -B oracle/mutant.py' --jobs 2 --max 3 --seed 63 --out \"$WORK/expressions.lsrk.tsv\"",
+      "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+      "inputs_sha256": "71127d7aa811e7915f066fe58b32e4ee90722ef1e2e47ce1824f3aef0f3b7e44",
       "code": 0,
       "seeded": 3,
       "refused": 3,
@@ -703,6 +791,8 @@
       "rung": 2,
       "name": "audit_declarations.lsrk",
       "command": "kmutate declarations.lsrk --root . --run 'python3 -B oracle/mutant.py' --jobs 2 --max 3 --seed 63 --out \"$WORK/declarations.lsrk.tsv\"",
+      "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+      "inputs_sha256": "6066e3afac4830477fd906565d285f337f04aedcef0534b97938c90dc3d1bc60",
       "code": 0,
       "seeded": 3,
       "refused": 3,
@@ -731,6 +821,8 @@
       "rung": 2,
       "name": "audit_components.lsrk",
       "command": "kmutate components.lsrk --root . --run 'python3 -B oracle/mutant.py' --jobs 2 --max 3 --seed 63 --out \"$WORK/components.lsrk.tsv\"",
+      "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+      "inputs_sha256": "3bf11e38ae1f20d378f2169e70a3dca6d2720cae25bfb7c1d863d601bfbfe251",
       "code": 0,
       "seeded": 3,
       "refused": 3,
@@ -759,6 +851,8 @@
       "rung": 2,
       "name": "audit_program.lsrk",
       "command": "kmutate program.lsrk --root . --run 'python3 -B oracle/mutant.py' --jobs 2 --max 3 --seed 63 --out \"$WORK/program.lsrk.tsv\"",
+      "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+      "inputs_sha256": "9be73dd833f32e09c152761c42fb355fd52b227ee6eb881be5c97fe908251c35",
       "code": 0,
       "seeded": 3,
       "refused": 3,
@@ -787,6 +881,8 @@
       "rung": 2,
       "name": "audit_enums.lsrk",
       "command": "kmutate enums.lsrk --root . --run 'python3 -B oracle/mutant.py' --jobs 2 --max 3 --seed 63 --out \"$WORK/enums.lsrk.tsv\"",
+      "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+      "inputs_sha256": "19be090725d2a9a4fb9c52f1f633415f62e444aee28d185584ddb2b278c9f543",
       "code": 0,
       "seeded": 3,
       "refused": 3,
@@ -815,26 +911,28 @@
       "rung": 2,
       "name": "audit_walk.lsrk",
       "command": "kmutate walk.lsrk --root . --run 'python3 -B oracle/mutant.py' --jobs 2 --max 3 --seed 63 --out \"$WORK/walk.lsrk.tsv\"",
+      "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+      "inputs_sha256": "70bfec15f5b6ca30b1172deeb07d7105dbb33346595c4e46bac2bb7c20e92b6f",
       "code": 0,
       "seeded": 3,
       "refused": 3,
       "cases": [
         {
-          "line": "31",
-          "was": "op==2",
-          "became": "false",
-          "result": "refused"
-        },
-        {
-          "line": "34",
-          "was": "op==3",
-          "became": "false",
-          "result": "refused"
-        },
-        {
-          "line": "42",
-          "was": "t>=50 and t<=56",
+          "line": "17",
+          "was": "cli_proof_count(p:, id:)==0",
           "became": "true",
+          "result": "refused"
+        },
+        {
+          "line": "63",
+          "was": "not cli_proof_byte(c: as_u32(code), edit e:, edit bytes:)",
+          "became": "false",
+          "result": "refused"
+        },
+        {
+          "line": "133",
+          "was": "==",
+          "became": "!=",
           "result": "refused"
         }
       ]
@@ -843,6 +941,8 @@
       "rung": 2,
       "name": "audit_sharing.lsrk",
       "command": "kmutate sharing.lsrk --root . --run 'python3 -B oracle/mutant.py' --jobs 2 --max 3 --seed 63 --out \"$WORK/sharing.lsrk.tsv\"",
+      "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+      "inputs_sha256": "b37537598f94831672489af29cb67b7089251c8dbc109e3270799da443e176e9",
       "code": 0,
       "seeded": 3,
       "refused": 3,
@@ -871,6 +971,8 @@
       "rung": 2,
       "name": "audit_shapes.lsrk",
       "command": "kmutate shapes.lsrk --root . --run 'python3 -B oracle/mutant.py' --jobs 2 --max 3 --seed 63 --out \"$WORK/shapes.lsrk.tsv\"",
+      "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+      "inputs_sha256": "933cd1e755b86204b73645bb1b36f580112c283285e72939e0d6c03e958e3fb4",
       "code": 0,
       "seeded": 3,
       "refused": 3,
@@ -899,6 +1001,8 @@
       "rung": 2,
       "name": "audit_entry.lsrk",
       "command": "kmutate entry.lsrk --root . --run 'python3 -B oracle/mutant.py' --jobs 2 --max 3 --seed 63 --out \"$WORK/entry.lsrk.tsv\"",
+      "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+      "inputs_sha256": "56803ce7cf4862fcbef9abe6c45e38b9404aa727d100761c110a4b7fa14b7a18",
       "code": 0,
       "seeded": 3,
       "refused": 3,
@@ -927,6 +1031,8 @@
       "rung": 2,
       "name": "audit_io.lsrk",
       "command": "kmutate io.lsrk --root . --run 'python3 -B oracle/mutant.py' --jobs 2 --max 3 --seed 63 --out \"$WORK/io.lsrk.tsv\"",
+      "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+      "inputs_sha256": "ab141ac5791c3025ae46fcbe373232714f5224c7c0bbf9f1fef67aed14572250",
       "code": 0,
       "seeded": 3,
       "refused": 3,
@@ -955,6 +1061,8 @@
       "rung": 2,
       "name": "audit_render.lsrk",
       "command": "kmutate render.lsrk --root . --run 'python3 -B oracle/mutant.py' --jobs 2 --max 3 --seed 63 --out \"$WORK/render.lsrk.tsv\"",
+      "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+      "inputs_sha256": "765610fd0bf7f87aa626f394d44cdb6fa83490c521349987c8f6e60b70cbdf6e",
       "code": 0,
       "seeded": 3,
       "refused": 3,
@@ -1051,7 +1159,7 @@
     }
   ],
   "rustc_version": "rustc 1.100.1 (20ddd0171 2026-11-25)",
-  "snapshot": "006",
+  "snapshot": "007",
   "base_files": [
     "cursor.lsrk",
     "fields.lsrk",
@@ -1059,7 +1167,7 @@
     "radix.lsrk",
     "text.lsrk"
   ],
-  "tests": 276,
+  "tests": 277,
   "documents": {
     "vectors": 176,
     "largest_packet": 414474,
@@ -1218,7 +1326,8 @@
         "code": 0,
         "command": "cargo run --offline --locked --quiet -p contract --example proof_hits",
         "count": 10,
-        "bypasses_rejected": []
+        "bypasses_rejected": [],
+        "replacements_rejected": []
       }
     },
     "adapt": {
@@ -1374,6 +1483,18 @@
         "command": "cargo run --offline --locked --quiet -p contract --example proof_hits",
         "count": 10,
         "bypasses_rejected": [
+          "string",
+          "ty",
+          "emit_checked",
+          "lean",
+          "lean_plain",
+          "lean_components",
+          "lean_path",
+          "lean_path_plain",
+          "lean_components_path",
+          "shared_expressions"
+        ],
+        "replacements_rejected": [
           "string",
           "ty",
           "emit_checked",

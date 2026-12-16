@@ -1,3 +1,4 @@
+from "values.lsrk" import CliNativeValue, cli_native_index, cli_native_display, cli_native_member
 from "exports.lsrk" import cli_manifest_decode
 from "native_grammar.lsrk" import cl_dataset_is_word, cl_dataset_reserved, cl_is_module_tag
 from "platform.lsrk" import cli_native_mask, cli_native_platform
@@ -72,8 +73,103 @@ fn cli_native_error(mode, code: u32, word, detail: Slice[u8], edit dst: Slice[u8
 	if n<0: return -1
 	return -10-n
 
-// Each triple borrows the decoded bytes and carries the seven platform bits.
-// For filtered results retain every prior list word until validation ends.
+record CliNativeWord:
+	start: u32
+	size: u32
+	mask: u32
+
+fn cli_native_invalid(mode, code, index: u32, values: Arena[CliNativeValue], raw, buf, word: Slice[u8], edit detail: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if raw.len!=0:
+		let part=cli_native_raw(s: raw,node: index*7)
+		return cli_native_error(mode:,code:,word:,detail: raw.tail(as_u32(part>>32)).take(as_u32(part)),edit dst:)
+	let n=cli_native_display(values:,s: buf,root: index,edit dst: detail)
+	if n<0: return n
+	return cli_native_error(mode:,code:,word:,detail: detail.take(as_u32(n)),edit dst:)
+
+fn cli_native_project(mode, root: u32, values: Arena[CliNativeValue], raw, buf, platform: Slice[u8], edit rows: Slice[u32], edit detail: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	requires root<values.len
+	let top=values.at(root)
+	let table=mode>=2 and top.kind==3
+	if not table and top.kind!=1: return cli_native_error(mode:,code: 1,word: b"",detail: b"",edit dst:)
+	let wanted=cli_native_platform(platform)
+	var selected: Arena[CliNativeWord]=arena_new(0)
+	var i=root+1
+	while i<top.next:
+		let item=values.at(i)
+		var a=item.start
+		var size=item.size
+		if table:
+			a=item.key
+			size=item.key_size
+		let word=buf.tail(a).take(size)
+		var mask: u32=127
+		if table:
+			if not cl_dataset_is_word(word): return cli_native_error(mode:,code: 4,word:,detail: b"",edit dst:)
+			if item.kind!=1: return cli_native_error(mode:,code: 7,word:,detail: b"",edit dst:)
+			mask=0
+			var j=i+1
+			while j<item.next:
+				let v=values.at(j)
+				let p=buf.tail(v.start).take(v.size)
+				if v.kind!=6: return cli_native_invalid(mode:,code: 9,index: j,values:,raw:,buf:,word:,edit detail:,edit dst:)
+				mask=cli_native_mask(mask:,name: p)
+				if mask==128: return cli_native_error(mode:,code: 8,word:,detail: p,edit dst:)
+				if mask==256: return cli_native_invalid(mode:,code: 9,index: j,values:,raw:,buf:,word:,edit detail:,edit dst:)
+				j=v.next
+		else:
+			var code: u32=0
+			if mode==0:
+				if item.kind!=6 or not cl_is_module_tag(word): code=2
+			else:
+				if item.kind!=6 or not cl_dataset_is_word(word): code=3
+				if code==0 and mode==1 and cl_dataset_reserved(word): return cli_native_error(mode:,code: 6,word:,detail: b"",edit dst:)
+			if code!=0: return cli_native_invalid(mode:,code:,index: i,values:,raw:,buf:,word: b"",edit detail:,edit dst:)
+		i=item.next
+		if mode==3 and table and (mask&wanted)==0: continue
+		let row=CliNativeWord(start: a,size:,mask:)
+		let n=selected.len
+		if not selected.push(row): return -3
+		var pos=n
+		while pos>0 and mode!=0 and not table:
+			let prev=selected.at(pos-1)
+			let cmp=base_compare(a: buf.tail(prev.start).take(prev.size),b: word)
+			if cmp==0: return cli_native_error(mode:,code: 5,word:,detail: b"",edit dst:)
+			if mode>=3:
+				if cmp<0: break
+				selected[pos]=prev
+			pos-=1
+		if mode>=3: selected[pos]=row
+	if selected.len>rows.len/3: return -4
+	for k in 0..<selected.len:
+		let word=selected.at(k)
+		rows[k*3]=word.start
+		rows[k*3+1]=word.size
+		rows[k*3+2]=word.mask
+	return as_i64(selected.len)
+
+// The adapter lends the full typed manifest. K selects the key even on
+// missing or null input. Row byte offsets refer to the original wire.
+@export_abi
+pub fn cli_native_manifest(mode: u32, s, platform: Slice[u8], edit rows: Slice[u32], edit detail: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if mode>4 or base_validate(platform)!=as_u64(platform.len): return -2
+	var values: Arena[CliNativeValue]=arena_new(0)
+	let indexed=cli_native_index(s:,edit values:)
+	if indexed<0: return indexed
+	var root: u32=4294967295
+	if mode==0:
+		root=cli_native_member(values:,s:,key: b"modules")
+	else if mode==1:
+		root=cli_native_member(values:,s:,key: b"data")
+	else:
+		root=cli_native_member(values:,s:,key: b"hatches")
+	if root==4294967295: return 0
+	return cli_native_project(mode:,root:,values:,raw: b"",buf: s,platform:,edit rows:,edit detail:,edit dst:)
+
+// Keep the compact field interface for JSON readers and original replays.
+// The borrowed decoded bytes and raw input are live until publication.
 @export_abi
 pub fn cli_native_words(mode: u32, s, platform: Slice[u8], edit nodes: Slice[u32], edit buf: Slice[u8], edit rows: Slice[u32], edit dst: Slice[u8]) -> i64:
 	facets no_gc, fuel
@@ -81,60 +177,12 @@ pub fn cli_native_words(mode: u32, s, platform: Slice[u8], edit nodes: Slice[u32
 	if s.len==0: return 0
 	let size=cli_manifest_decode(s:, edit nodes:, edit buf:, edit dst:)
 	if size<0: return size
-	let table=mode>=2 and nodes[0]==3
-	if not table and nodes[0]!=1: return cli_native_error(mode:, code: 1, word: b"", detail: b"", edit dst:)
-	let wanted=cli_native_platform(platform)
-	var i: u32=7
-	var n: u32=0
-	while i<nodes[6]:
-		var a=nodes[i+4]
-		var b=nodes[i+5]
-		if table:
-			a=nodes[i+2]
-			b=nodes[i+3]
-		let word=buf.tail(a).take(b-a)
-		var mask: u32=127
-		if table:
-			if not cl_dataset_is_word(word): return cli_native_error(mode:, code: 4, word:, detail: b"", edit dst:)
-			if nodes[i]!=1: return cli_native_error(mode:, code: 7, word:, detail: b"", edit dst:)
-			mask=0
-			var j=i+7
-			while j<nodes[i+6]:
-				let start=nodes[j+4]
-				let p=buf.tail(start).take(nodes[j+5]-start)
-				mask=cli_native_mask(mask:, name: p)
-				if mask==128: return cli_native_error(mode:, code: 8, word:, detail: p, edit dst:)
-				if mask==256:
-					let raw=cli_native_raw(s:, node: j)
-					return cli_native_error(mode:, code: 9, word:, detail: s.tail(as_u32(raw>>32)).take(as_u32(raw)), edit dst:)
-				j=nodes[j+6]
-		else:
-			var code: u32=0
-			if mode==0:
-				if nodes[i]!=6 or not cl_is_module_tag(word): code=2
-			else:
-				if nodes[i]!=6 or not cl_dataset_is_word(word): code=3
-				if code==0 and mode==1 and cl_dataset_reserved(word): return cli_native_error(mode:, code: 6, word:, detail: b"", edit dst:)
-			if code!=0:
-				let raw=cli_native_raw(s:, node: i)
-				return cli_native_error(mode:, code:, word:, detail: s.tail(as_u32(raw>>32)).take(as_u32(raw)), edit dst:)
-		i=nodes[i+6]
-		if mode==3 and table and (mask&wanted)==0: continue
-		if rows.len-n<3: return -1
-		var pos=n
-		while pos>0 and mode!=0 and not table:
-			let prev=rows[pos-3]
-			let cmp=base_compare(a: buf.tail(prev).take(rows[pos-2]), b: word)
-			if cmp==0: return cli_native_error(mode:, code: 5, word:, detail: b"", edit dst:)
-			if mode>=3:
-				if cmp<0: break
-				rows[pos]=prev
-				rows[pos+1]=rows[pos-2]
-				rows[pos+2]=rows[pos-1]
-			pos-=3
-		if mode<3: pos=n
-		rows[pos]=a
-		rows[pos+1]=word.len
-		rows[pos+2]=mask
-		n+=3
-	return as_i64(n/3)
+	var values: Arena[CliNativeValue]=arena_new(0)
+	for j in 0..<as_u32(size)/7:
+		let p=j*7
+		let row=CliNativeValue(kind: nodes[p],parent: nodes[p+1]/7,key: nodes[p+2],key_size: nodes[p+3]-nodes[p+2],start: nodes[p+4],size: nodes[p+5]-nodes[p+4],next: nodes[p+6]/7)
+		if not values.push(row): return -3
+	var unused: FixedArray[u8,1]=fixed_new()
+	let n=cli_native_project(mode:,root: 0,values:,raw: s,buf:,platform:,edit rows:,edit detail: unused.as_mut_slice(),edit dst:)
+	if n== -4: return -1
+	return n

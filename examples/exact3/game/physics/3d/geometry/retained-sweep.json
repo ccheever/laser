@@ -1,0 +1,259 @@
+{
+  "files": {
+    "check.lsrk": "df516ccbdd7423f07af0bd34af735c72dc6a943fe6bb97d9b746e4a92fe9d505",
+    "directory.lsrk": "926a6ebad9d6e540c6d7640807d9783977a567e19d83de40a79930eacd5e783e",
+    "mesh_view.lsrk": "cefaa29fcbf665d01f8619bc96298fc584b974be034a71da9f58badee63319a3",
+    "p3bank.lsrk": "fe5dbb8430b1e5ce67f308b5317862529dca1c5969c8e7c0090bbd184684bb56",
+    "shape_spans.lsrk": "e2d69c9e98bf11891c594daaec621f0d6a94c1d890dcc1cff8f400d0f55af644",
+    "sizes.lsrk": "e7706d55c3f792bd6ffca7b14a587250b09c836aa77f001a648932efc5909d5d",
+    "replay.rs": "255578ad1cfd3e93003bb78d3e2c2e0a29404f1cee95da87fc54b29fc5bb3722",
+    "driver.rs": "26398af988520ef4c52894f1a89456faf24106ebdc04e5671cd1a464c459b269",
+    "short.rs": "3dc0557fd8450d7c7f7994f33737a49e224635860e108fe1c965d8c79e049425",
+    "bank.py": "e19ce527adb96f3051f4fa547d2103eb7c33e29d0cbcbdb21e4029a30a35332e",
+    "retained_sweep.py": "3ad9898bfe167f312cce85f02d761c72e10503b1a2a2b05b2f44f9e8a974af69"
+  },
+  "compiler": "laser 0.1.0 git=3214567e49a7c269f30b969994aa3e2fde1541a2 source=d0b691ae2ebf924be1a74f5bcc5bb5fd1ba437c63c4567e3c6c717d66f3be666",
+  "tables": "a2fecad7d1462f56fe44d244d1df3bad5c4294b770318843a54f800ea7cc4c02",
+  "core": "5d47b5fde582d8e769adc6b011e47ba2d46089dccd834d76c4a24b139e29da28",
+  "trials": {
+    "directory.lsrk": {
+      "command": [
+        "kmutate",
+        "retained/directory.lsrk",
+        "--root",
+        ".",
+        "--jobs",
+        "2",
+        "--max",
+        "10",
+        "--fast",
+        "python3 -B \"$P3_BANK_ROOT/geometry/oracle/retained_sweep.py\" fast",
+        "--run",
+        "python3 -B \"$P3_BANK_ROOT/geometry/oracle/retained_sweep.py\" full"
+      ],
+      "report": "kmutate: retained/directory.lsrk: 82 possible faults, trying 10; unchanged copy passed in 7 s\nkmutate: retained/directory.lsrk: 10 seeded, 9 refused, 0 timed out, 1 SURVIVED\nkmutate: retained/directory.lsrk: the fast command refused 7; the whole command ran on the other 3\n  SURVIVED retained/directory.lsrk:41  `<` -> `<=`   if next<least: return least\n",
+      "rows": [
+        {
+          "file": "retained/directory.lsrk",
+          "line": "11",
+          "class": "1",
+          "was": "<",
+          "became": "<=",
+          "result": "refused",
+          "seconds": "4",
+          "source": "if total<3 or total>s.len: return false"
+        },
+        {
+          "file": "retained/directory.lsrk",
+          "line": "11",
+          "class": "1",
+          "was": "total<3 or total>s.len",
+          "became": "true",
+          "result": "refused",
+          "seconds": "1",
+          "source": "if total<3 or total>s.len: return false"
+        },
+        {
+          "file": "retained/directory.lsrk",
+          "line": "21",
+          "class": "1",
+          "was": "width>as_u64(total-start)",
+          "became": "false",
+          "result": "refused",
+          "seconds": "34",
+          "source": "if width>as_u64(total-start): return false"
+        },
+        {
+          "file": "retained/directory.lsrk",
+          "line": "21",
+          "class": "1",
+          "was": ">",
+          "became": ">=",
+          "result": "refused",
+          "seconds": "4",
+          "source": "if width>as_u64(total-start): return false"
+        },
+        {
+          "file": "retained/directory.lsrk",
+          "line": "24",
+          "class": "1",
+          "was": "not",
+          "became": "(removed)",
+          "result": "refused",
+          "seconds": "2",
+          "source": "if not p3_shape_append(edit rows:, row: span, total:): return false"
+        },
+        {
+          "file": "retained/directory.lsrk",
+          "line": "27",
+          "class": "1",
+          "was": "==",
+          "became": "!=",
+          "result": "refused",
+          "seconds": "7",
+          "source": "if view.length==0: return false"
+        },
+        {
+          "file": "retained/directory.lsrk",
+          "line": "27",
+          "class": "1",
+          "was": "view.length==0",
+          "became": "false",
+          "result": "refused",
+          "seconds": "10",
+          "source": "if view.length==0: return false"
+        },
+        {
+          "file": "retained/directory.lsrk",
+          "line": "35",
+          "class": "1",
+          "was": ">",
+          "became": ">=",
+          "result": "refused",
+          "seconds": "3",
+          "source": "requires stride>0"
+        },
+        {
+          "file": "retained/directory.lsrk",
+          "line": "36",
+          "class": "1",
+          "was": "n>0xffffffff/stride",
+          "became": "false",
+          "result": "refused",
+          "seconds": "3",
+          "source": "if n>0xffffffff/stride: return 0xffffffff"
+        },
+        {
+          "file": "retained/directory.lsrk",
+          "line": "41",
+          "class": "1",
+          "was": "<",
+          "became": "<=",
+          "result": "SURVIVED",
+          "seconds": "27",
+          "source": "if next<least: return least"
+        }
+      ]
+    },
+    "bank.lsrk": {
+      "command": [
+        "kmutate",
+        "retained/bank.lsrk",
+        "--root",
+        ".",
+        "--jobs",
+        "2",
+        "--max",
+        "10",
+        "--fast",
+        "python3 -B \"$P3_BANK_ROOT/geometry/oracle/retained_sweep.py\" fast",
+        "--run",
+        "python3 -B \"$P3_BANK_ROOT/geometry/oracle/retained_sweep.py\" full"
+      ],
+      "report": "kmutate: retained/bank.lsrk: 82 possible faults, trying 10; unchanged copy passed in 10 s\nkmutate: retained/bank.lsrk: 10 seeded, 10 refused, 0 timed out, 0 SURVIVED\nkmutate: retained/bank.lsrk: the fast command refused 9; the whole command ran on the other 1\n",
+      "rows": [
+        {
+          "file": "retained/bank.lsrk",
+          "line": "8",
+          "class": "1",
+          "was": "false",
+          "became": "true",
+          "result": "refused",
+          "seconds": "3",
+          "source": "live: bool=false"
+        },
+        {
+          "file": "retained/bank.lsrk",
+          "line": "12",
+          "class": "1",
+          "was": "false",
+          "became": "true",
+          "result": "refused",
+          "seconds": "3",
+          "source": "if live: return false"
+        },
+        {
+          "file": "retained/bank.lsrk",
+          "line": "18",
+          "class": "1",
+          "was": "false",
+          "became": "true",
+          "result": "refused",
+          "seconds": "15",
+          "source": "if not words.fill(count, 0): return false"
+        },
+        {
+          "file": "retained/bank.lsrk",
+          "line": "19",
+          "class": "1",
+          "was": "<",
+          "became": "<=",
+          "result": "refused",
+          "seconds": "0",
+          "source": "for i in 0..<count: words[i]=s[i]"
+        },
+        {
+          "file": "retained/bank.lsrk",
+          "line": "27",
+          "class": "1",
+          "was": "kind==2",
+          "became": "true",
+          "result": "refused",
+          "seconds": "5",
+          "source": "if kind==2: return meshes.len"
+        },
+        {
+          "file": "retained/bank.lsrk",
+          "line": "27",
+          "class": "1",
+          "was": "kind==2",
+          "became": "false",
+          "result": "refused",
+          "seconds": "3",
+          "source": "if kind==2: return meshes.len"
+        },
+        {
+          "file": "retained/bank.lsrk",
+          "line": "37",
+          "class": "1",
+          "was": "==",
+          "became": "!=",
+          "result": "refused",
+          "seconds": "2",
+          "source": "if kind==0:"
+        },
+        {
+          "file": "retained/bank.lsrk",
+          "line": "38",
+          "class": "1",
+          "was": "ordinal!=0",
+          "became": "false",
+          "result": "refused",
+          "seconds": "2",
+          "source": "if ordinal!=0: return 0"
+        },
+        {
+          "file": "retained/bank.lsrk",
+          "line": "47",
+          "class": "1",
+          "was": "==",
+          "became": "!=",
+          "result": "refused",
+          "seconds": "2",
+          "source": "if mesh==meshes.len: return 0"
+        },
+        {
+          "file": "retained/bank.lsrk",
+          "line": "59",
+          "class": "1",
+          "was": "words.at(i)!=s[i]",
+          "became": "false",
+          "result": "refused",
+          "seconds": "3",
+          "source": "if words.at(i)!=s[i]: return false"
+        }
+      ]
+    }
+  },
+  "refused": 19
+}

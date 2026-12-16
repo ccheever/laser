@@ -6,6 +6,9 @@ from pathlib import Path
 
 
 changes = {
+    'ks_style_props_pixels': "if out_ret>0 { dst[0]=b'?'; }",
+    'ks_style_props_set_resolved': 'if out_ret==2 { out_ret=0; }',
+    'ks_storage_resolve': 'if out_ret==2 { out_ret=0; }',
     'ks_storage_capture': 'for r in pool { if r.payload==64 { r.bits=0; } }',
     'ks_storage_project': 'data[9+2*64]=0;',
     'ks_storage_inherit': 'saved[2].bits=0;',
@@ -16,8 +19,8 @@ changes = {
 
 def instrument(path):
     text=path.read_text()
-    exports=set()
-    for module in ('snapshot', 'relative'):
+    exports={'ks_style_props_pixels','ks_style_props_set_resolved'}
+    for module in ('snapshot', 'relative', 'resolved'):
         code=Path('storage',module+'.lsrk').read_text()
         exports.update(re.findall(r'@export_abi\npub fn (\w+)\(',code))
     assert exports==changes.keys(),exports

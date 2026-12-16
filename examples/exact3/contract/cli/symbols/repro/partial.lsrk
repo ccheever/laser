@@ -1,0 +1,10 @@
+from "checked.lsrk" import ct_checked_create, ct_checked_seal, ct_checked_find, CtFileLease
+
+// After removing a declaration a different root requires another check.
+// A previous generation cannot answer whether the same refusal remains.
+pub fn test_cli_partial_needs_recheck() -> bool:
+	var file: FixedArray[u32,7]=fixed_new()
+	if not ct_checked_create(edit file: file.as_mut_slice(), generation: 1, authored: 0, expanded: 1, types: 2): return false
+	if not ct_checked_seal(edit file: file.as_mut_slice(), generation: 1): return false
+	let stale: CtFileLease=ct_checked_find(file: file.as_slice(), generation: 2)
+	return stale.status==3 and stale.file==4294967295

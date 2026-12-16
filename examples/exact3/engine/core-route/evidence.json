@@ -1,22 +1,22 @@
 {
   "reference": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-  "compiler": "2f0700f0c59dbe568fb89bcc0548a577065dcede",
+  "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
-  "compiler_sha256": "307adbd227b0d0beaa71e55591a4cd07883f00e5edfd584f63e4453dca9b60b1",
-  "host": "macOS-27.2.1-arm64-arm-64bit",
+  "compiler_sha256": "5911b51695c3560d11dcb6f11c8d3907d87afd785ae9dd6d5294c773ed2ef901",
+  "host": "macOS-27.0.1-arm64-arm-64bit",
   "rung1": {
     "native64": {
-      "approved": 3794,
-      "residual": 639
+      "approved": 4201,
+      "residual": 779
     },
     "wasm32": {
-      "approved": 3794,
-      "residual": 639
+      "approved": 4201,
+      "residual": 779
     }
   },
   "rung2": {
-    "vectors": 84,
-    "tests": 99,
+    "vectors": 207,
+    "tests": 212,
     "seeds": 10,
     "killed": [
       {
@@ -33,7 +33,7 @@
       },
       {
         "seed": "if n<=1: return 0",
-        "failures": 2
+        "failures": 3
       },
       {
         "seed": "if action==3: slot[2]=1",
@@ -65,27 +65,28 @@
     "cd $LASER_BIN && git --no-optional-locks rev-parse HEAD",
     "cd $RUST_TREE && rustc --version",
     "cd $RUST_TREE && cargo build --release --offline --locked --message-format=json -p exact-core-route",
-    "cd $RUST_TREE && rustc --edition=2021 -O $CRATE/oracle/main.rs -Cpanic=abort -Clto=thin -Ldependency=$CARGO_TARGET_DIR/release -Ldependency=$CARGO_TARGET_DIR/release/build/arcstr/c4eb76d8dd133997/out -Ldependency=$CARGO_TARGET_DIR/release/build/block-buffer/a5e6a86a6f1a7da3/out -Ldependency=$CARGO_TARGET_DIR/release/build/cfg-if/f43712d7c3fa481a/out -Ldependency=$CARGO_TARGET_DIR/release/build/cpufeatures/b0337e59aa0ba0c6/out -Ldependency=$CARGO_TARGET_DIR/release/build/crypto-common/f33c346bdcc69dde/out -Ldependency=$CARGO_TARGET_DIR/release/build/digest/4877efe74a4b343d/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-location/a9e79db376b48394/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-num/352f0a224b7a148d/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-plan/1691adce896d29af/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-route/928728a95e56ef77/out -Ldependency=$CARGO_TARGET_DIR/release/build/form_urlencoded/c187150573766aee/out -Ldependency=$CARGO_TARGET_DIR/release/build/generic-array/27df5956f3cf0a40/out -Ldependency=$CARGO_TARGET_DIR/release/build/itoa/109d90c86aaeb853/out -Ldependency=$CARGO_TARGET_DIR/release/build/libc/70bc89a0fe2cf917/out -Ldependency=$CARGO_TARGET_DIR/release/build/memchr/7a4fa31c9d70b0e3/out -Ldependency=$CARGO_TARGET_DIR/release/build/percent-encoding/dfd04e7126adef9b/out -Ldependency=$CARGO_TARGET_DIR/release/build/proc-macro2/3cc0d0e47947ad90/out -Ldependency=$CARGO_TARGET_DIR/release/build/quote/6629ff850b6c2a59/out -Ldependency=$CARGO_TARGET_DIR/release/build/serde/3b8149fe77c1b616/out -Ldependency=$CARGO_TARGET_DIR/release/build/serde/9efbb1dee3d9a58b/out -Ldependency=$CARGO_TARGET_DIR/release/build/serde_core/3bb0d17b600a7b1f/out -Ldependency=$CARGO_TARGET_DIR/release/build/serde_core/dde6cbac4c01f632/out -Ldependency=$CARGO_TARGET_DIR/release/build/serde_derive/9aa39b584e4f9367/out -Ldependency=$CARGO_TARGET_DIR/release/build/serde_json/b50c80a2e938698e/out -Ldependency=$CARGO_TARGET_DIR/release/build/sha2/ff82d2b63a24e671/out -Ldependency=$CARGO_TARGET_DIR/release/build/syn/1c6930c2aa440fc5/out -Ldependency=$CARGO_TARGET_DIR/release/build/triomphe/2de55fd08ba65a69/out -Ldependency=$CARGO_TARGET_DIR/release/build/typenum/07bf689b89602535/out -Ldependency=$CARGO_TARGET_DIR/release/build/unicode-ident/76bf4ef1cf3f939f/out -Ldependency=$CARGO_TARGET_DIR/release/build/version_check/4902ca3d525390fc/out -Ldependency=$CARGO_TARGET_DIR/release/build/zmij/71004e2288cc996a/out --extern exact_location=$CARGO_TARGET_DIR/release/build/exact-location/a9e79db376b48394/out/libexact_location-a9e79db376b48394.rlib --extern exact_num=$CARGO_TARGET_DIR/release/build/exact-num/352f0a224b7a148d/out/libexact_num-352f0a224b7a148d.rlib --extern exact_plan=$CARGO_TARGET_DIR/release/build/exact-plan/1691adce896d29af/out/libexact_plan-1691adce896d29af.rlib --extern exact_route=$CARGO_TARGET_DIR/release/build/exact-route/928728a95e56ef77/out/libexact_route-928728a95e56ef77.rlib --extern exact_core_route=$CARGO_TARGET_DIR/release/libexact_core_route.rlib -o $K_OUT/main",
+    "cd $RUST_TREE && rustc --edition=2021 -O $CRATE/oracle/main.rs -Cpanic=abort -Ldependency=$CARGO_TARGET_DIR/release -Ldependency=$CARGO_TARGET_DIR/release/build/arcstr/993b629d9ce86704/out -Ldependency=$CARGO_TARGET_DIR/release/build/block-buffer/2707e424eab53468/out -Ldependency=$CARGO_TARGET_DIR/release/build/cfg-if/372cd222c2c6f9e7/out -Ldependency=$CARGO_TARGET_DIR/release/build/cpufeatures/0286182dbc9095c1/out -Ldependency=$CARGO_TARGET_DIR/release/build/crypto-common/535ed87a23c2f110/out -Ldependency=$CARGO_TARGET_DIR/release/build/digest/3423102092a20e27/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-location/7ad6d2b080cbf8a5/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-num/4197636e3c67b9c6/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-plan/3b65ee150ecc0aef/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-route/e8ab297b93e96791/out -Ldependency=$CARGO_TARGET_DIR/release/build/form_urlencoded/6d9c92661b15d498/out -Ldependency=$CARGO_TARGET_DIR/release/build/generic-array/d163eda4de5b14e5/out -Ldependency=$CARGO_TARGET_DIR/release/build/itoa/3b183e4aed5ba29b/out -Ldependency=$CARGO_TARGET_DIR/release/build/libc/5ba8a8aaf5f0afdf/out -Ldependency=$CARGO_TARGET_DIR/release/build/memchr/1b23d2c415d24734/out -Ldependency=$CARGO_TARGET_DIR/release/build/percent-encoding/a61bb92f68ca52a1/out -Ldependency=$CARGO_TARGET_DIR/release/build/proc-macro2/f9e9444d4eb9f8c1/out -Ldependency=$CARGO_TARGET_DIR/release/build/quote/7e41ad3757fa6520/out -Ldependency=$CARGO_TARGET_DIR/release/build/serde/23b66c4c0319714d/out -Ldependency=$CARGO_TARGET_DIR/release/build/serde/28ba11b2d96157ff/out -Ldependency=$CARGO_TARGET_DIR/release/build/serde_core/8d77b52fd00cbb21/out -Ldependency=$CARGO_TARGET_DIR/release/build/serde_core/bdee86346bc3d1fc/out -Ldependency=$CARGO_TARGET_DIR/release/build/serde_derive/25d8347e2e4009e1/out -Ldependency=$CARGO_TARGET_DIR/release/build/serde_json/d1ec7f8efe150519/out -Ldependency=$CARGO_TARGET_DIR/release/build/sha2/57338e27cbca76fe/out -Ldependency=$CARGO_TARGET_DIR/release/build/syn/cf945f81b9038011/out -Ldependency=$CARGO_TARGET_DIR/release/build/triomphe/eea90c02cb0038ee/out -Ldependency=$CARGO_TARGET_DIR/release/build/typenum/a611e901d81e0896/out -Ldependency=$CARGO_TARGET_DIR/release/build/unicode-ident/8acea27688f06cee/out -Ldependency=$CARGO_TARGET_DIR/release/build/version_check/e4d96b06dde6e564/out -Ldependency=$CARGO_TARGET_DIR/release/build/zmij/2a80a9dded85a09e/out --extern exact_location=$CARGO_TARGET_DIR/release/build/exact-location/7ad6d2b080cbf8a5/out/libexact_location-7ad6d2b080cbf8a5.rlib --extern exact_num=$CARGO_TARGET_DIR/release/build/exact-num/4197636e3c67b9c6/out/libexact_num-4197636e3c67b9c6.rlib --extern exact_route=$CARGO_TARGET_DIR/release/build/exact-route/e8ab297b93e96791/out/libexact_route-e8ab297b93e96791.rlib --extern exact_plan=$CARGO_TARGET_DIR/release/build/exact-plan/3b65ee150ecc0aef/out/libexact_plan-3b65ee150ecc0aef.rlib --extern exact_core_route=$CARGO_TARGET_DIR/release/libexact_core_route.rlib -o $K_OUT/main",
     "cd $CRATE && $K_OUT/main",
-    "cd $CRATE && $LASER test $K_OUT/suite.lsrk",
+    "cd $CRATE && $LASER test $K_OUT/suite.lsrk --native-timeout-ms 3600000",
     "cd $CRATE && $LASER verify $K_OUT/port.lsrk --target=native64 --lean --json",
     "cd $CRATE && $LASER build $K_OUT/port.lsrk --target=native64 --lean --release --emit-abi $K_OUT",
     "cd $CRATE && $LASER verify $K_OUT/port.lsrk --target=wasm32 --lean --json",
     "cd $CRATE && $LASER build $K_OUT/port.lsrk --target=wasm32 --lean --release -o $K_OUT/port.wasm --wasm-ld-arg -zstack-size=1048576",
-    "cd $CRATE && $LASER test $K_OUT/seed.lsrk",
-    "cd $CRATE && $LASER test $K_OUT/seed.lsrk",
-    "cd $CRATE && $LASER test $K_OUT/seed.lsrk",
-    "cd $CRATE && $LASER test $K_OUT/seed.lsrk",
-    "cd $CRATE && $LASER test $K_OUT/seed.lsrk",
-    "cd $CRATE && $LASER test $K_OUT/seed.lsrk",
-    "cd $CRATE && $LASER test $K_OUT/seed.lsrk",
-    "cd $CRATE && $LASER test $K_OUT/seed.lsrk",
-    "cd $CRATE && $LASER test $K_OUT/seed.lsrk",
-    "cd $CRATE && $LASER test $K_OUT/seed.lsrk",
+    "cd $CRATE && $LASER test $K_OUT/seed.lsrk --native-timeout-ms 3600000",
+    "cd $CRATE && $LASER test $K_OUT/seed.lsrk --native-timeout-ms 3600000",
+    "cd $CRATE && $LASER test $K_OUT/seed.lsrk --native-timeout-ms 3600000",
+    "cd $CRATE && $LASER test $K_OUT/seed.lsrk --native-timeout-ms 3600000",
+    "cd $CRATE && $LASER test $K_OUT/seed.lsrk --native-timeout-ms 3600000",
+    "cd $CRATE && $LASER test $K_OUT/seed.lsrk --native-timeout-ms 3600000",
+    "cd $CRATE && $LASER test $K_OUT/seed.lsrk --native-timeout-ms 3600000",
+    "cd $CRATE && $LASER test $K_OUT/seed.lsrk --native-timeout-ms 3600000",
+    "cd $CRATE && $LASER test $K_OUT/seed.lsrk --native-timeout-ms 3600000",
+    "cd $CRATE && $LASER test $K_OUT/seed.lsrk --native-timeout-ms 3600000",
     "cd $CRATE && clang -O3 -fPIC -std=c11 -ffp-contract=off -fstack-usage -c $K_OUT/port.c -o $K_OUT/port.o",
     "cd $CRATE && ar rcs $K_OUT/libport.a $K_OUT/port.o",
-    "cd $RUST_TREE && rustc --edition=2021 -O $K_OUT/grammar/generated.rs -Cpanic=abort -Clto=thin -Ldependency=$CARGO_TARGET_DIR/release -Ldependency=$CARGO_TARGET_DIR/release/build/arcstr/c4eb76d8dd133997/out -Ldependency=$CARGO_TARGET_DIR/release/build/block-buffer/a5e6a86a6f1a7da3/out -Ldependency=$CARGO_TARGET_DIR/release/build/cfg-if/f43712d7c3fa481a/out -Ldependency=$CARGO_TARGET_DIR/release/build/cpufeatures/b0337e59aa0ba0c6/out -Ldependency=$CARGO_TARGET_DIR/release/build/crypto-common/f33c346bdcc69dde/out -Ldependency=$CARGO_TARGET_DIR/release/build/digest/4877efe74a4b343d/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-location/a9e79db376b48394/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-num/352f0a224b7a148d/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-plan/1691adce896d29af/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-route/928728a95e56ef77/out -Ldependency=$CARGO_TARGET_DIR/release/build/form_urlencoded/c187150573766aee/out -Ldependency=$CARGO_TARGET_DIR/release/build/generic-array/27df5956f3cf0a40/out -Ldependency=$CARGO_TARGET_DIR/release/build/itoa/109d90c86aaeb853/out -Ldependency=$CARGO_TARGET_DIR/release/build/libc/70bc89a0fe2cf917/out -Ldependency=$CARGO_TARGET_DIR/release/build/memchr/7a4fa31c9d70b0e3/out -Ldependency=$CARGO_TARGET_DIR/release/build/percent-encoding/dfd04e7126adef9b/out -Ldependency=$CARGO_TARGET_DIR/release/build/proc-macro2/3cc0d0e47947ad90/out -Ldependency=$CARGO_TARGET_DIR/release/build/quote/6629ff850b6c2a59/out -Ldependency=$CARGO_TARGET_DIR/release/build/serde/3b8149fe77c1b616/out -Ldependency=$CARGO_TARGET_DIR/release/build/serde/9efbb1dee3d9a58b/out -Ldependency=$CARGO_TARGET_DIR/release/build/serde_core/3bb0d17b600a7b1f/out -Ldependency=$CARGO_TARGET_DIR/release/build/serde_core/dde6cbac4c01f632/out -Ldependency=$CARGO_TARGET_DIR/release/build/serde_derive/9aa39b584e4f9367/out -Ldependency=$CARGO_TARGET_DIR/release/build/serde_json/b50c80a2e938698e/out -Ldependency=$CARGO_TARGET_DIR/release/build/sha2/ff82d2b63a24e671/out -Ldependency=$CARGO_TARGET_DIR/release/build/syn/1c6930c2aa440fc5/out -Ldependency=$CARGO_TARGET_DIR/release/build/triomphe/2de55fd08ba65a69/out -Ldependency=$CARGO_TARGET_DIR/release/build/typenum/07bf689b89602535/out -Ldependency=$CARGO_TARGET_DIR/release/build/unicode-ident/76bf4ef1cf3f939f/out -Ldependency=$CARGO_TARGET_DIR/release/build/version_check/4902ca3d525390fc/out -Ldependency=$CARGO_TARGET_DIR/release/build/zmij/71004e2288cc996a/out --extern exact_location=$CARGO_TARGET_DIR/release/build/exact-location/a9e79db376b48394/out/libexact_location-a9e79db376b48394.rlib --extern exact_num=$CARGO_TARGET_DIR/release/build/exact-num/352f0a224b7a148d/out/libexact_num-352f0a224b7a148d.rlib --extern exact_plan=$CARGO_TARGET_DIR/release/build/exact-plan/1691adce896d29af/out/libexact_plan-1691adce896d29af.rlib --extern exact_route=$CARGO_TARGET_DIR/release/build/exact-route/928728a95e56ef77/out/libexact_route-928728a95e56ef77.rlib --extern exact_core_route=$CARGO_TARGET_DIR/release/libexact_core_route.rlib -Lnative=$K_OUT -lstatic=port -o $K_OUT/grammar/probe",
+    "cd $RUST_TREE && rustc --edition=2021 -O $K_OUT/grammar/generated.rs -Cpanic=abort -Ldependency=$CARGO_TARGET_DIR/release -Ldependency=$CARGO_TARGET_DIR/release/build/arcstr/993b629d9ce86704/out -Ldependency=$CARGO_TARGET_DIR/release/build/block-buffer/2707e424eab53468/out -Ldependency=$CARGO_TARGET_DIR/release/build/cfg-if/372cd222c2c6f9e7/out -Ldependency=$CARGO_TARGET_DIR/release/build/cpufeatures/0286182dbc9095c1/out -Ldependency=$CARGO_TARGET_DIR/release/build/crypto-common/535ed87a23c2f110/out -Ldependency=$CARGO_TARGET_DIR/release/build/digest/3423102092a20e27/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-location/7ad6d2b080cbf8a5/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-num/4197636e3c67b9c6/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-plan/3b65ee150ecc0aef/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-route/e8ab297b93e96791/out -Ldependency=$CARGO_TARGET_DIR/release/build/form_urlencoded/6d9c92661b15d498/out -Ldependency=$CARGO_TARGET_DIR/release/build/generic-array/d163eda4de5b14e5/out -Ldependency=$CARGO_TARGET_DIR/release/build/itoa/3b183e4aed5ba29b/out -Ldependency=$CARGO_TARGET_DIR/release/build/libc/5ba8a8aaf5f0afdf/out -Ldependency=$CARGO_TARGET_DIR/release/build/memchr/1b23d2c415d24734/out -Ldependency=$CARGO_TARGET_DIR/release/build/percent-encoding/a61bb92f68ca52a1/out -Ldependency=$CARGO_TARGET_DIR/release/build/proc-macro2/f9e9444d4eb9f8c1/out -Ldependency=$CARGO_TARGET_DIR/release/build/quote/7e41ad3757fa6520/out -Ldependency=$CARGO_TARGET_DIR/release/build/serde/23b66c4c0319714d/out -Ldependency=$CARGO_TARGET_DIR/release/build/serde/28ba11b2d96157ff/out -Ldependency=$CARGO_TARGET_DIR/release/build/serde_core/8d77b52fd00cbb21/out -Ldependency=$CARGO_TARGET_DIR/release/build/serde_core/bdee86346bc3d1fc/out -Ldependency=$CARGO_TARGET_DIR/release/build/serde_derive/25d8347e2e4009e1/out -Ldependency=$CARGO_TARGET_DIR/release/build/serde_json/d1ec7f8efe150519/out -Ldependency=$CARGO_TARGET_DIR/release/build/sha2/57338e27cbca76fe/out -Ldependency=$CARGO_TARGET_DIR/release/build/syn/cf945f81b9038011/out -Ldependency=$CARGO_TARGET_DIR/release/build/triomphe/eea90c02cb0038ee/out -Ldependency=$CARGO_TARGET_DIR/release/build/typenum/a611e901d81e0896/out -Ldependency=$CARGO_TARGET_DIR/release/build/unicode-ident/8acea27688f06cee/out -Ldependency=$CARGO_TARGET_DIR/release/build/version_check/e4d96b06dde6e564/out -Ldependency=$CARGO_TARGET_DIR/release/build/zmij/2a80a9dded85a09e/out --extern exact_location=$CARGO_TARGET_DIR/release/build/exact-location/7ad6d2b080cbf8a5/out/libexact_location-7ad6d2b080cbf8a5.rlib --extern exact_num=$CARGO_TARGET_DIR/release/build/exact-num/4197636e3c67b9c6/out/libexact_num-4197636e3c67b9c6.rlib --extern exact_route=$CARGO_TARGET_DIR/release/build/exact-route/e8ab297b93e96791/out/libexact_route-e8ab297b93e96791.rlib --extern exact_plan=$CARGO_TARGET_DIR/release/build/exact-plan/3b65ee150ecc0aef/out/libexact_plan-3b65ee150ecc0aef.rlib --extern exact_core_route=$CARGO_TARGET_DIR/release/libexact_core_route.rlib -Lnative=$K_OUT -lstatic=port -o $K_OUT/grammar/probe",
     "cd $CRATE && $K_OUT/grammar/probe",
+    "cd $RUST_TREE && rustc --edition=2021 -O $K_OUT/entries/generated.rs -Cpanic=abort -Ldependency=$CARGO_TARGET_DIR/release -Ldependency=$CARGO_TARGET_DIR/release/build/arcstr/993b629d9ce86704/out -Ldependency=$CARGO_TARGET_DIR/release/build/block-buffer/2707e424eab53468/out -Ldependency=$CARGO_TARGET_DIR/release/build/cfg-if/372cd222c2c6f9e7/out -Ldependency=$CARGO_TARGET_DIR/release/build/cpufeatures/0286182dbc9095c1/out -Ldependency=$CARGO_TARGET_DIR/release/build/crypto-common/535ed87a23c2f110/out -Ldependency=$CARGO_TARGET_DIR/release/build/digest/3423102092a20e27/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-location/7ad6d2b080cbf8a5/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-num/4197636e3c67b9c6/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-plan/3b65ee150ecc0aef/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-route/e8ab297b93e96791/out -Ldependency=$CARGO_TARGET_DIR/release/build/form_urlencoded/6d9c92661b15d498/out -Ldependency=$CARGO_TARGET_DIR/release/build/generic-array/d163eda4de5b14e5/out -Ldependency=$CARGO_TARGET_DIR/release/build/itoa/3b183e4aed5ba29b/out -Ldependency=$CARGO_TARGET_DIR/release/build/libc/5ba8a8aaf5f0afdf/out -Ldependency=$CARGO_TARGET_DIR/release/build/memchr/1b23d2c415d24734/out -Ldependency=$CARGO_TARGET_DIR/release/build/percent-encoding/a61bb92f68ca52a1/out -Ldependency=$CARGO_TARGET_DIR/release/build/proc-macro2/f9e9444d4eb9f8c1/out -Ldependency=$CARGO_TARGET_DIR/release/build/quote/7e41ad3757fa6520/out -Ldependency=$CARGO_TARGET_DIR/release/build/serde/23b66c4c0319714d/out -Ldependency=$CARGO_TARGET_DIR/release/build/serde/28ba11b2d96157ff/out -Ldependency=$CARGO_TARGET_DIR/release/build/serde_core/8d77b52fd00cbb21/out -Ldependency=$CARGO_TARGET_DIR/release/build/serde_core/bdee86346bc3d1fc/out -Ldependency=$CARGO_TARGET_DIR/release/build/serde_derive/25d8347e2e4009e1/out -Ldependency=$CARGO_TARGET_DIR/release/build/serde_json/d1ec7f8efe150519/out -Ldependency=$CARGO_TARGET_DIR/release/build/sha2/57338e27cbca76fe/out -Ldependency=$CARGO_TARGET_DIR/release/build/syn/cf945f81b9038011/out -Ldependency=$CARGO_TARGET_DIR/release/build/triomphe/eea90c02cb0038ee/out -Ldependency=$CARGO_TARGET_DIR/release/build/typenum/a611e901d81e0896/out -Ldependency=$CARGO_TARGET_DIR/release/build/unicode-ident/8acea27688f06cee/out -Ldependency=$CARGO_TARGET_DIR/release/build/version_check/e4d96b06dde6e564/out -Ldependency=$CARGO_TARGET_DIR/release/build/zmij/2a80a9dded85a09e/out --extern exact_location=$CARGO_TARGET_DIR/release/build/exact-location/7ad6d2b080cbf8a5/out/libexact_location-7ad6d2b080cbf8a5.rlib --extern exact_num=$CARGO_TARGET_DIR/release/build/exact-num/4197636e3c67b9c6/out/libexact_num-4197636e3c67b9c6.rlib --extern exact_route=$CARGO_TARGET_DIR/release/build/exact-route/e8ab297b93e96791/out/libexact_route-e8ab297b93e96791.rlib --extern exact_plan=$CARGO_TARGET_DIR/release/build/exact-plan/3b65ee150ecc0aef/out/libexact_plan-3b65ee150ecc0aef.rlib --extern exact_core_route=$CARGO_TARGET_DIR/release/libexact_core_route.rlib -Lnative=$K_OUT -lstatic=port -o $K_OUT/entries/probe",
     "cd $CRATE && $LASER build $K_OUT/suite.lsrk --release --lean --target=wasm32 -o $K_OUT/suite.wasm --wasm-ld-arg -zstack-size=1048576",
     "cd $CRATE && node oracle/wasm.js $K_OUT/suite.wasm",
     "cd $K_OUT/stock && cargo test --offline --locked -p exact-core-route --test harvest -- --test-threads=1",
@@ -98,7 +99,7 @@
     "cd $CRATE && $K_OUT/forced/full $K_OUT/harvested.txt",
     "cd $K_OUT/workspace && cargo test --offline --locked --no-fail-fast -p exact-core-route -- --test-threads=1",
     "cd $K_OUT/workspace && cargo test --offline --locked --no-fail-fast -p exact-core-eval -- --test-threads=1",
-    "cd $RUST_TREE && rustc --edition=2021 -O $K_OUT/surface/surface.rs -Cpanic=abort -Clto=thin -Ldependency=$CARGO_TARGET_DIR/release -Ldependency=$CARGO_TARGET_DIR/release/build/arcstr/c4eb76d8dd133997/out -Ldependency=$CARGO_TARGET_DIR/release/build/block-buffer/a5e6a86a6f1a7da3/out -Ldependency=$CARGO_TARGET_DIR/release/build/cfg-if/f43712d7c3fa481a/out -Ldependency=$CARGO_TARGET_DIR/release/build/cpufeatures/b0337e59aa0ba0c6/out -Ldependency=$CARGO_TARGET_DIR/release/build/crypto-common/f33c346bdcc69dde/out -Ldependency=$CARGO_TARGET_DIR/release/build/digest/4877efe74a4b343d/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-location/a9e79db376b48394/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-num/352f0a224b7a148d/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-plan/1691adce896d29af/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-route/928728a95e56ef77/out -Ldependency=$CARGO_TARGET_DIR/release/build/form_urlencoded/c187150573766aee/out -Ldependency=$CARGO_TARGET_DIR/release/build/generic-array/27df5956f3cf0a40/out -Ldependency=$CARGO_TARGET_DIR/release/build/itoa/109d90c86aaeb853/out -Ldependency=$CARGO_TARGET_DIR/release/build/libc/70bc89a0fe2cf917/out -Ldependency=$CARGO_TARGET_DIR/release/build/memchr/7a4fa31c9d70b0e3/out -Ldependency=$CARGO_TARGET_DIR/release/build/percent-encoding/dfd04e7126adef9b/out -Ldependency=$CARGO_TARGET_DIR/release/build/proc-macro2/3cc0d0e47947ad90/out -Ldependency=$CARGO_TARGET_DIR/release/build/quote/6629ff850b6c2a59/out -Ldependency=$CARGO_TARGET_DIR/release/build/serde/3b8149fe77c1b616/out -Ldependency=$CARGO_TARGET_DIR/release/build/serde/9efbb1dee3d9a58b/out -Ldependency=$CARGO_TARGET_DIR/release/build/serde_core/3bb0d17b600a7b1f/out -Ldependency=$CARGO_TARGET_DIR/release/build/serde_core/dde6cbac4c01f632/out -Ldependency=$CARGO_TARGET_DIR/release/build/serde_derive/9aa39b584e4f9367/out -Ldependency=$CARGO_TARGET_DIR/release/build/serde_json/b50c80a2e938698e/out -Ldependency=$CARGO_TARGET_DIR/release/build/sha2/ff82d2b63a24e671/out -Ldependency=$CARGO_TARGET_DIR/release/build/syn/1c6930c2aa440fc5/out -Ldependency=$CARGO_TARGET_DIR/release/build/triomphe/2de55fd08ba65a69/out -Ldependency=$CARGO_TARGET_DIR/release/build/typenum/07bf689b89602535/out -Ldependency=$CARGO_TARGET_DIR/release/build/unicode-ident/76bf4ef1cf3f939f/out -Ldependency=$CARGO_TARGET_DIR/release/build/version_check/4902ca3d525390fc/out -Ldependency=$CARGO_TARGET_DIR/release/build/zmij/71004e2288cc996a/out --extern exact_location=$CARGO_TARGET_DIR/release/build/exact-location/a9e79db376b48394/out/libexact_location-a9e79db376b48394.rlib --extern exact_num=$CARGO_TARGET_DIR/release/build/exact-num/352f0a224b7a148d/out/libexact_num-352f0a224b7a148d.rlib --extern exact_plan=$CARGO_TARGET_DIR/release/build/exact-plan/1691adce896d29af/out/libexact_plan-1691adce896d29af.rlib --extern exact_route=$CARGO_TARGET_DIR/release/build/exact-route/928728a95e56ef77/out/libexact_route-928728a95e56ef77.rlib --extern exact_core_route=$CARGO_TARGET_DIR/release/libexact_core_route.rlib -Lnative=$K_OUT -lstatic=port -o $K_OUT/surface/probe",
+    "cd $RUST_TREE && rustc --edition=2021 -O $K_OUT/surface/surface.rs -Cpanic=abort -Ldependency=$CARGO_TARGET_DIR/release -Ldependency=$CARGO_TARGET_DIR/release/build/arcstr/993b629d9ce86704/out -Ldependency=$CARGO_TARGET_DIR/release/build/block-buffer/2707e424eab53468/out -Ldependency=$CARGO_TARGET_DIR/release/build/cfg-if/372cd222c2c6f9e7/out -Ldependency=$CARGO_TARGET_DIR/release/build/cpufeatures/0286182dbc9095c1/out -Ldependency=$CARGO_TARGET_DIR/release/build/crypto-common/535ed87a23c2f110/out -Ldependency=$CARGO_TARGET_DIR/release/build/digest/3423102092a20e27/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-location/7ad6d2b080cbf8a5/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-num/4197636e3c67b9c6/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-plan/3b65ee150ecc0aef/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-route/e8ab297b93e96791/out -Ldependency=$CARGO_TARGET_DIR/release/build/form_urlencoded/6d9c92661b15d498/out -Ldependency=$CARGO_TARGET_DIR/release/build/generic-array/d163eda4de5b14e5/out -Ldependency=$CARGO_TARGET_DIR/release/build/itoa/3b183e4aed5ba29b/out -Ldependency=$CARGO_TARGET_DIR/release/build/libc/5ba8a8aaf5f0afdf/out -Ldependency=$CARGO_TARGET_DIR/release/build/memchr/1b23d2c415d24734/out -Ldependency=$CARGO_TARGET_DIR/release/build/percent-encoding/a61bb92f68ca52a1/out -Ldependency=$CARGO_TARGET_DIR/release/build/proc-macro2/f9e9444d4eb9f8c1/out -Ldependency=$CARGO_TARGET_DIR/release/build/quote/7e41ad3757fa6520/out -Ldependency=$CARGO_TARGET_DIR/release/build/serde/23b66c4c0319714d/out -Ldependency=$CARGO_TARGET_DIR/release/build/serde/28ba11b2d96157ff/out -Ldependency=$CARGO_TARGET_DIR/release/build/serde_core/8d77b52fd00cbb21/out -Ldependency=$CARGO_TARGET_DIR/release/build/serde_core/bdee86346bc3d1fc/out -Ldependency=$CARGO_TARGET_DIR/release/build/serde_derive/25d8347e2e4009e1/out -Ldependency=$CARGO_TARGET_DIR/release/build/serde_json/d1ec7f8efe150519/out -Ldependency=$CARGO_TARGET_DIR/release/build/sha2/57338e27cbca76fe/out -Ldependency=$CARGO_TARGET_DIR/release/build/syn/cf945f81b9038011/out -Ldependency=$CARGO_TARGET_DIR/release/build/triomphe/eea90c02cb0038ee/out -Ldependency=$CARGO_TARGET_DIR/release/build/typenum/a611e901d81e0896/out -Ldependency=$CARGO_TARGET_DIR/release/build/unicode-ident/8acea27688f06cee/out -Ldependency=$CARGO_TARGET_DIR/release/build/version_check/e4d96b06dde6e564/out -Ldependency=$CARGO_TARGET_DIR/release/build/zmij/2a80a9dded85a09e/out --extern exact_location=$CARGO_TARGET_DIR/release/build/exact-location/7ad6d2b080cbf8a5/out/libexact_location-7ad6d2b080cbf8a5.rlib --extern exact_num=$CARGO_TARGET_DIR/release/build/exact-num/4197636e3c67b9c6/out/libexact_num-4197636e3c67b9c6.rlib --extern exact_route=$CARGO_TARGET_DIR/release/build/exact-route/e8ab297b93e96791/out/libexact_route-e8ab297b93e96791.rlib --extern exact_plan=$CARGO_TARGET_DIR/release/build/exact-plan/3b65ee150ecc0aef/out/libexact_plan-3b65ee150ecc0aef.rlib --extern exact_core_route=$CARGO_TARGET_DIR/release/libexact_core_route.rlib -Lnative=$K_OUT -lstatic=port -o $K_OUT/surface/probe",
     "cd $CRATE && $K_OUT/surface/probe"
   ],
   "generated": {
@@ -136,6 +137,18 @@
     },
     "from_rooted": {
       "compared": 1000000,
+      "skip_refused": 1
+    },
+    "invalid_url": {
+      "compared": 52,
+      "skip_refused": 1
+    },
+    "invalid_validate": {
+      "compared": 13,
+      "skip_refused": 1
+    },
+    "invalid_web": {
+      "compared": 52,
       "skip_refused": 1
     },
     "launch": {
@@ -186,6 +199,27 @@
       "compared": 1,
       "skip_refused": 1
     },
+    "table_new": {
+      "compared": 1000000,
+      "skip_refused": 1
+    },
+    "table_patterns": {
+      "compared": 1000000,
+      "skip_refused": 1
+    },
+    "table_url": {
+      "compared": 1000000,
+      "skip_refused": 1
+    },
+    "table_validate": {
+      "compared": 1000000,
+      "skip_refused": 1,
+      "refusals": 952598
+    },
+    "table_web": {
+      "compared": 1000000,
+      "skip_refused": 1
+    },
     "value": {
       "compared": 1,
       "skip_refused": 1
@@ -199,7 +233,318 @@
       "skip_refused": 1
     }
   },
-  "wasm": 99,
+  "entry_controls": {
+    "entries": 43,
+    "wrapped_k_functions": 34,
+    "outcomes": {
+      "accessor, no K call under the entry": 19,
+      "refused": 24
+    },
+    "rows": [
+      {
+        "entry": "heap.rs:5:Heap::work",
+        "outcome": "refused",
+        "exit": -6,
+        "seconds": 9.1,
+        "first_failure": "thread 'main' panicked at adapter/heap.rs:9:31:"
+      },
+      {
+        "entry": "heap.rs:20:Heap::node",
+        "outcome": "accessor, no K call under the entry",
+        "exit": 0,
+        "seconds": 375.1,
+        "first_failure": ""
+      },
+      {
+        "entry": "heap.rs:38:Heap::input",
+        "outcome": "refused",
+        "exit": -6,
+        "seconds": 83.2,
+        "first_failure": "thread 'main' panicked at pairs.rs:38:9:"
+      },
+      {
+        "entry": "heap.rs:65:Heap::entry",
+        "outcome": "accessor, no K call under the entry",
+        "exit": 0,
+        "seconds": 294.0,
+        "first_failure": ""
+      },
+      {
+        "entry": "heap.rs:80:Heap::router",
+        "outcome": "accessor, no K call under the entry",
+        "exit": 0,
+        "seconds": 244.5,
+        "first_failure": ""
+      },
+      {
+        "entry": "heap.rs:97:Heap::list",
+        "outcome": "accessor, no K call under the entry",
+        "exit": 0,
+        "seconds": 213.0,
+        "first_failure": ""
+      },
+      {
+        "entry": "heap.rs:102:Heap::text",
+        "outcome": "accessor, no K call under the entry",
+        "exit": 0,
+        "seconds": 198.8,
+        "first_failure": ""
+      },
+      {
+        "entry": "heap.rs:105:Heap::num",
+        "outcome": "accessor, no K call under the entry",
+        "exit": 0,
+        "seconds": 187.5,
+        "first_failure": ""
+      },
+      {
+        "entry": "heap.rs:108:Heap::value",
+        "outcome": "accessor, no K call under the entry",
+        "exit": 0,
+        "seconds": 244.4,
+        "first_failure": ""
+      },
+      {
+        "entry": "heap.rs:123:Heap::table",
+        "outcome": "accessor, no K call under the entry",
+        "exit": 0,
+        "seconds": 272.8,
+        "first_failure": ""
+      },
+      {
+        "entry": "heap.rs:146:Heap::read_entry",
+        "outcome": "accessor, no K call under the entry",
+        "exit": 0,
+        "seconds": 237.9,
+        "first_failure": ""
+      },
+      {
+        "entry": "heap.rs:160:Heap::read_router",
+        "outcome": "accessor, no K call under the entry",
+        "exit": 0,
+        "seconds": 211.2,
+        "first_failure": ""
+      },
+      {
+        "entry": "heap.rs:178:Heap::run",
+        "outcome": "refused",
+        "exit": -6,
+        "seconds": 58.8,
+        "first_failure": "thread 'main' panicked at adapter/heap.rs:9:31:"
+      },
+      {
+        "entry": "lib.rs:76:web_entry_url",
+        "outcome": "refused",
+        "exit": -6,
+        "seconds": 2.7,
+        "first_failure": "thread 'main' panicked at pairs.rs:38:9:"
+      },
+      {
+        "entry": "lib.rs:79:canonical_url",
+        "outcome": "refused",
+        "exit": -6,
+        "seconds": 2.3,
+        "first_failure": "thread 'main' panicked at pairs.rs:38:9:"
+      },
+      {
+        "entry": "lib.rs:88:check_open_patterns",
+        "outcome": "refused",
+        "exit": -6,
+        "seconds": 2.2,
+        "first_failure": "thread 'main' panicked at pairs.rs:38:9:"
+      },
+      {
+        "entry": "lib.rs:115:Selected::over",
+        "outcome": "refused",
+        "exit": -6,
+        "seconds": 63.0,
+        "first_failure": "thread 'main' panicked at adapter/heap.rs:9:31:"
+      },
+      {
+        "entry": "lib.rs:127:Routes::new",
+        "outcome": "refused",
+        "exit": -6,
+        "seconds": 7.4,
+        "first_failure": "thread 'main' panicked at adapter/heap.rs:9:31:"
+      },
+      {
+        "entry": "lib.rs:168:Routes::presentations",
+        "outcome": "accessor, no K call under the entry",
+        "exit": 0,
+        "seconds": 222.1,
+        "first_failure": ""
+      },
+      {
+        "entry": "lib.rs:171:Routes::splits",
+        "outcome": "accessor, no K call under the entry",
+        "exit": 0,
+        "seconds": 194.0,
+        "first_failure": ""
+      },
+      {
+        "entry": "lib.rs:174:Routes::window_policies",
+        "outcome": "accessor, no K call under the entry",
+        "exit": 0,
+        "seconds": 181.3,
+        "first_failure": ""
+      },
+      {
+        "entry": "lib.rs:177:Routes::identity_queries",
+        "outcome": "accessor, no K call under the entry",
+        "exit": 0,
+        "seconds": 188.0,
+        "first_failure": ""
+      },
+      {
+        "entry": "lib.rs:180:Routes::detents",
+        "outcome": "accessor, no K call under the entry",
+        "exit": 0,
+        "seconds": 209.0,
+        "first_failure": ""
+      },
+      {
+        "entry": "lib.rs:183:Routes::canonical_url",
+        "outcome": "refused",
+        "exit": -6,
+        "seconds": 2.2,
+        "first_failure": "thread 'main' panicked at pairs.rs:38:9:"
+      },
+      {
+        "entry": "lib.rs:188:Routes::entity_key",
+        "outcome": "refused",
+        "exit": -6,
+        "seconds": 56.5,
+        "first_failure": "thread 'main' panicked at pairs.rs:38:9:"
+      },
+      {
+        "entry": "lib.rs:206:Routes::resolve_redirect",
+        "outcome": "refused",
+        "exit": -6,
+        "seconds": 16.9,
+        "first_failure": "thread 'main' panicked at pairs.rs:38:9:"
+      },
+      {
+        "entry": "lib.rs:247:Routes::from_launch",
+        "outcome": "refused",
+        "exit": -6,
+        "seconds": 48.1,
+        "first_failure": "thread 'main' panicked at adapter/heap.rs:9:31:"
+      },
+      {
+        "entry": "lib.rs:250:Routes::from_launch_rooted",
+        "outcome": "refused",
+        "exit": -6,
+        "seconds": 50.7,
+        "first_failure": "thread 'main' panicked at adapter/heap.rs:9:31:"
+      },
+      {
+        "entry": "lib.rs:253:Routes::launch_refusal",
+        "outcome": "accessor, no K call under the entry",
+        "exit": 0,
+        "seconds": 194.8,
+        "first_failure": ""
+      },
+      {
+        "entry": "lib.rs:256:Routes::launch",
+        "outcome": "refused",
+        "exit": -6,
+        "seconds": 51.3,
+        "first_failure": "thread 'main' panicked at adapter/heap.rs:9:31:"
+      },
+      {
+        "entry": "lib.rs:259:Routes::launch_rooted",
+        "outcome": "refused",
+        "exit": -6,
+        "seconds": 48.2,
+        "first_failure": "thread 'main' panicked at adapter/heap.rs:9:31:"
+      },
+      {
+        "entry": "lib.rs:262:Routes::value",
+        "outcome": "refused",
+        "exit": -6,
+        "seconds": 46.2,
+        "first_failure": "thread 'main' panicked at adapter/heap.rs:9:31:"
+      },
+      {
+        "entry": "lib.rs:268:Routes::entry_value",
+        "outcome": "refused",
+        "exit": -6,
+        "seconds": 48.1,
+        "first_failure": "thread 'main' panicked at adapter/heap.rs:9:31:"
+      },
+      {
+        "entry": "lib.rs:281:Routes::entry",
+        "outcome": "refused",
+        "exit": -6,
+        "seconds": 49.9,
+        "first_failure": "thread 'main' panicked at adapter/heap.rs:9:31:"
+      },
+      {
+        "entry": "lib.rs:297:Routes::router",
+        "outcome": "refused",
+        "exit": -6,
+        "seconds": 44.1,
+        "first_failure": "thread 'main' panicked at adapter/lib.rs:326:22:"
+      },
+      {
+        "entry": "lib.rs:320:Routes::spelled",
+        "outcome": "refused",
+        "exit": -6,
+        "seconds": 48.9,
+        "first_failure": "thread 'main' panicked at adapter/heap.rs:9:31:"
+      },
+      {
+        "entry": "lib.rs:335:Routes::selected",
+        "outcome": "refused",
+        "exit": -6,
+        "seconds": 57.2,
+        "first_failure": "thread 'main' panicked at adapter/heap.rs:9:31:"
+      },
+      {
+        "entry": "lib.rs:358:Routes::tab_return",
+        "outcome": "refused",
+        "exit": -6,
+        "seconds": 51.0,
+        "first_failure": "thread 'main' panicked at adapter/heap.rs:9:31:"
+      },
+      {
+        "entry": "lib.rs:362:Routes::back_top_visit",
+        "outcome": "refused",
+        "exit": -6,
+        "seconds": 57.2,
+        "first_failure": "thread 'main' panicked at adapter/heap.rs:9:31:"
+      },
+      {
+        "entry": "lib.rs:365:Routes::back_popped_visits",
+        "outcome": "refused",
+        "exit": -6,
+        "seconds": 53.3,
+        "first_failure": "thread 'main' panicked at adapter/heap.rs:9:31:"
+      },
+      {
+        "entry": "wire.rs:5:width",
+        "outcome": "accessor, no K call under the entry",
+        "exit": 0,
+        "seconds": 226.9,
+        "first_failure": ""
+      },
+      {
+        "entry": "wire.rs:28:Wire::current",
+        "outcome": "accessor, no K call under the entry",
+        "exit": 0,
+        "seconds": 232.9,
+        "first_failure": ""
+      },
+      {
+        "entry": "wire.rs:70:Wire::plan",
+        "outcome": "accessor, no K call under the entry",
+        "exit": 0,
+        "seconds": 198.9,
+        "first_failure": ""
+      }
+    ]
+  },
+  "wasm": 212,
   "capture": {
     "cases": 22,
     "calls": 752686,

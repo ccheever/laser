@@ -1,0 +1,3 @@
+pub fn byte_at(s: Slice[u8], i: u64) -> u8:
+	if i>=as_u64(s.len): return 0
+	return s[i]
