@@ -245,6 +245,22 @@ def run_group(group, arguments, details=None):
     return run_copy(group, arguments, details)
 
 
+def group_target(group, env):
+    target = (WORK / "groups" / group).resolve()
+    # Ordering passes its Cargo directory as TMPDIR to exact-macos. Leave
+    # space for the temporary fixture and /runtime/link in sockaddr_un.
+    if group == "ordering" and sys.platform == "darwin" and len(os.fsencode(target)) > 76:
+        short = env.get("AT_TEST_TMPDIR")
+        if not short and env.get("LANE_ROOT"):
+            short = Path(env["LANE_ROOT"]) / "scratch"
+        if short:
+            key = hashlib.sha256(os.fsencode(target)).hexdigest()[:10]
+            candidate = Path(short).resolve() / ("ord-" + key)
+            if len(os.fsencode(candidate)) < len(os.fsencode(target)):
+                return candidate
+    return target
+
+
 def run_copy(group, arguments, details=None):
     # A group's own script can refresh that group's evidence. Never write
     # its checkout from the lead lane. Copy the shared files with it.
@@ -268,7 +284,7 @@ def run_copy(group, arguments, details=None):
         # Swift identifies a module by its cache path. Reusing the
         # same Cargo target through a symlink can expose one PCM as
         # two modules unless Cargo and the overlay agree on the path.
-        target = (WORK / "groups" / group).resolve()
+        target = group_target(group, env)
         env.update(CARGO_TARGET_DIR=str(target), TMPDIR=scratch)
         Path(env["CARGO_TARGET_DIR"]).mkdir(parents=True, exist_ok=True)
         evidence = clone / group / "evidence.json"

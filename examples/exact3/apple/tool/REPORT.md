@@ -1907,3 +1907,19 @@ use compiler 9d7587d8ff26. The checker runs on 3214567e49a7. Its regular
 620 cases passed all three native modes before the metadata failure.
 The group remains a failed check in this run. A private copy is
 rechecking the pinned evidence. Other groups continue in order.
+
+## Ordering dependent retry
+
+The ordering check used its nested Cargo path for temporary socket files.
+The macOS dependent failed at host/macos/src/resources_tests.rs:136 with
+"path must be shorter than SUN_LEN". The same library test executable
+passed all 13 active tests with one ignored in lane scratch, then passed
+again with the short group directory selected by the updated checker.
+See oracle/ordering-retry.json for the executable digest. The original
+full run still reports the failure.
+
+The private symbols mutation replay on 3214567e49a7 refused 134 of 136
+faults. The two unchanged outcomes match symbols/mutation-survivors.tsv.
+The decimal buffer covers every u64. The reserved group name is outside
+the classifier's output set. Its first insertion is independent of the
+replace flag. The fresh integration receipt is still outstanding.
