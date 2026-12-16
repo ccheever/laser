@@ -702,3 +702,82 @@ fn canvas_replay_public_font(s,want: Slice[u8]) -> bool:
 	var dst: FixedArray[u8,128]=fixed_new()
 	let n=canvas_serialize_font(s:,families: false,edit dst: dst.as_mut_slice())
 	return n==want.len and base_compare(a: dst.as_slice().take(n),b: want)==0
+
+// Replay each getter from the prefix of setters in its case. The last
+// byte is the property being queried. The scalar values travel by bits.
+fn canvas_replay_getter(s,want: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if s.len==0: return false
+	var p=canvas_pen_default()
+	var stack: FixedArray[canvas_Pen,8]=fixed_new()
+	var patterns: FixedArray[f64,576]=fixed_new()
+	var counts: FixedArray[u32,9]=fixed_new()
+	var args: FixedArray[f64,32]=fixed_new()
+	var level=0
+	var i=0
+	while i<s.len-1:
+		let tag=as_u32(s[i])
+		i+=1
+		if tag==1:
+			if level>=8: return false
+			stack[level]=p
+			counts[level+1]=counts[level]
+			for j in 0..<counts[level]:
+				patterns[64*(level+1)+j]=patterns[64*level+j]
+			level+=1
+		else if tag==2:
+			if level!=0:
+				level-=1
+				p=stack[level]
+		else if tag==3:
+			level=0
+			p=canvas_pen_default()
+			counts[0]=0
+		else:
+			let n=as_u32(s[i])
+			i+=1
+			if n>s.len-i: return false
+			let data=s.tail(i).take(n)
+			i+=n
+			if tag==18:
+				for j in 0..<(n/8):
+					args[j]=f64_from_bits(canvas_bits(s: data,at: j*8))
+				let size=canvas_pen_dash(s: args.as_slice().take(n/8),edit dst: patterns.as_mut_slice().tail_mut(64*level).take_mut(64))
+				if size!=0: counts[level]=as_u32(size-1)
+			else:
+				var v=0.0
+				if tag!=15 and tag!=16 and tag!=21 and tag!=125: v=f64_from_bits(canvas_bits(s: data,at: 0))
+				let _=canvas_pen_set(edit pen: p,field: tag%100,second: tag>=100,v:,s: data,edit dst: args.as_mut_slice())
+	return canvas_query_pen(p:,field: as_u32(s[s.len-1]),dash: patterns.as_slice().tail(64*level).take(counts[level]),want:)
+
+fn canvas_query_pen(p: canvas_Pen,field: u32,dash: Slice[f64],want: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var dst: FixedArray[u8,512]=fixed_new()
+	var n=0
+	if field==18:
+		for j in 0..<dash.len:
+			if j!=0:
+				dst[n]=44
+				n+=1
+			let size=base_display(bits: f64_to_bits(dash[j]),single: false,json: false,edit dst: dst.as_mut_slice().tail_mut(n))
+			if size<0: return false
+			n+=as_u32(size)
+	else if field==25:
+		if p.smooth==0: return base_compare(a: want,b: b"false")==0
+		return base_compare(a: want,b: b"true")==0
+	else if field==15 or field==16 or field==21 or field==125:
+		var k=p.cap
+		if field==16: k=p.join
+		if field==21: k=p.composite
+		if field==125: k=p.quality
+		n=canvas_pen_name(field: field%100,index: k,edit dst: dst.as_mut_slice())
+	else:
+		var v=p.width
+		if field==17: v=p.miter
+		if field==19: v=p.dash_offset
+		if field==20: v=p.alpha
+		if field==23: v=p.blur
+		if field==24: v=p.x
+		if field==124: v=p.y
+		n=as_u32(base_display(bits: f64_to_bits(v),single: false,json: false,edit dst: dst.as_mut_slice()))
+	return base_compare(a: want,b: dst.as_slice().take(n))==0

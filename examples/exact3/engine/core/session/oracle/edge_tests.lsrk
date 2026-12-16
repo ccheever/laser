@@ -1,0 +1,102 @@
+// Bounds, refusals and cases the crates' tests do not reach.
+
+@export_abi
+pub fn test_core_session_turn_edges() -> bool:
+	facets no_gc
+	var res: FixedArray[u64, 1]=fixed_new()
+	// The gates in order: a writer, then a document, then the epoch.
+	if core_turn_admit(writer: true, document: true, epoch: 0xffffffffffffffff, edit res: res.as_mut_slice())!=CORE_TURN_BUSY: return false
+	if core_turn_admit(writer: false, document: true, epoch: 0xffffffffffffffff, edit res: res.as_mut_slice())!=CORE_INVALID_PHASE: return false
+	if core_turn_admit(writer: false, document: false, epoch: 0xffffffffffffffff, edit res: res.as_mut_slice())!=CORE_RESOURCE_EXHAUSTED: return false
+	if core_turn_admit(writer: false, document: false, epoch: 0xfffffffffffffffe, edit res: res.as_mut_slice())!=CORE_OK or res[0]!=0xffffffffffffffff: return false
+	if core_turn_admit(writer: false, document: false, epoch: 0, edit res: res.as_mut_slice().take_mut(0))!=CORE_OUT_OF_BOUNDS: return false
+	// Effects: the limit is inclusive, the sum may not overflow.
+	if core_turn_effects(held: 3, added: 2, limit: 5)!=CORE_OK or core_turn_effects(held: 3, added: 3, limit: 5)!=CORE_ALLOCATION_REFUSED: return false
+	if core_turn_effects(held: 0xffffffffffffffff, added: 1, limit: 0xffffffffffffffff)!=CORE_ALLOCATION_REFUSED: return false
+	if core_turn_effects(held: 0xffffffffffffffff, added: 0, limit: 0xffffffffffffffff)!=CORE_OK: return false
+	if core_turn_finish_fault(door: true)!=CORE_STALE_SCOPE or core_turn_finish_fault(door: false)!=CORE_RESOURCE_EXHAUSTED: return false
+	if core_turn_retire(visible: true)!=CORE_TURN_QUARANTINE or core_turn_retire(visible: false)!=CORE_TURN_RECYCLE: return false
+	// Documents: at the top, nested directly, not elsewhere.
+	if core_document_enter(open: 0, parent: 0)!=CORE_OK or core_document_enter(open: 0, parent: 7)!=CORE_OK: return false
+	if core_document_enter(open: 7, parent: 7)!=CORE_OK or core_document_enter(open: 7, parent: 0)!=CORE_INVALID_PHASE or core_document_enter(open: 7, parent: 8)!=CORE_INVALID_PHASE: return false
+	if not core_document_optional(code: CORE_DIV_BY_ZERO) or not core_document_optional(code: CORE_OUT_OF_BOUNDS) or not core_document_optional(code: CORE_INTEGER_OVERFLOW): return false
+	return not core_document_optional(code: CORE_OK) and not core_document_optional(code: CORE_TYPE_MISMATCH) and not core_document_optional(code: CORE_STALE_SLOT)
+
+@export_abi
+pub fn test_core_session_window_edges() -> bool:
+	facets no_gc, fuel
+	var w: FixedArray[u64, 10]=fixed_new()
+	var q: FixedArray[u64, 4]=fixed_new()
+	var big: FixedArray[u64, 8]=fixed_new()
+	var res: FixedArray[u64, 4]=fixed_new()
+	var m: FixedArray[u64, 4]=fixed_new()
+	var grown: FixedArray[u64, 8]=fixed_new()
+	if core_window_new(edit state: w.as_mut_slice().take_mut(9), len: 1)!=CORE_OUT_OF_BOUNDS: return false
+	if core_window_new(edit state: w.as_mut_slice(), len: 100)!=CORE_OK or core_window_word(state: w.as_slice(), word: CORE_WS_LEN)!=100: return false
+	if core_window_word(state: w.as_slice(), word: 10)!=0: return false
+	// Requests: bounds, kinds, a full ring, growth in order.
+	if core_window_queue(edit state: w.as_mut_slice(), edit ring: q.as_mut_slice(), kind: 0, start: 5, end: 4)!=CORE_OUT_OF_BOUNDS: return false
+	if core_window_queue(edit state: w.as_mut_slice(), edit ring: q.as_mut_slice(), kind: 0, start: 0, end: 101)!=CORE_OUT_OF_BOUNDS: return false
+	if core_window_queue(edit state: w.as_mut_slice(), edit ring: q.as_mut_slice(), kind: 3, start: 0, end: 1)!=CORE_OUT_OF_BOUNDS: return false
+	if core_window_queue(edit state: w.as_mut_slice(), edit ring: q.as_mut_slice(), kind: 1, start: 0, end: 100)!=CORE_OK: return false
+	if core_window_queue(edit state: w.as_mut_slice(), edit ring: q.as_mut_slice(), kind: 1, start: 4, end: 4)!=CORE_OK: return false
+	if core_window_queue(edit state: w.as_mut_slice(), edit ring: q.as_mut_slice(), kind: 1, start: 1, end: 2)!=CORE_ALLOCATION_REFUSED: return false
+	if not core_window_take(edit state: w.as_mut_slice(), ring: q.as_slice(), kind: 1, edit res: res.as_mut_slice()) or res[0]!=0 or res[1]!=100: return false
+	if core_window_queue(edit state: w.as_mut_slice(), edit ring: q.as_mut_slice(), kind: 1, start: 1, end: 2)!=CORE_OK: return false
+	// The ring wrapped: the head is sequence 1 at word 2, then sequence 2 at word 0.
+	if core_window_queue_grow(state: w.as_slice(), kind: 1, ring: q.as_slice(), edit grown: big.as_mut_slice().take_mut(2))!=CORE_OUT_OF_BOUNDS: return false
+	if core_window_queue_grow(state: w.as_slice(), kind: 1, ring: q.as_slice(), edit grown: big.as_mut_slice())!=CORE_OK: return false
+	if not core_window_queued(state: w.as_slice(), ring: big.as_slice(), kind: 1, offset: 0, edit res: res.as_mut_slice()) or res[0]!=4 or res[1]!=4: return false
+	if not core_window_queued(state: w.as_slice(), ring: big.as_slice(), kind: 1, offset: 1, edit res: res.as_mut_slice()) or res[0]!=1 or res[1]!=2: return false
+	if core_window_queued(state: w.as_slice(), ring: big.as_slice(), kind: 1, offset: 2, edit res: res.as_mut_slice()): return false
+	if core_window_queued(state: w.as_slice(), ring: big.as_slice(), kind: 1, offset: 0xffffffffffffffff, edit res: res.as_mut_slice()): return false
+	if core_window_queued(state: w.as_slice(), ring: big.as_slice(), kind: 0, offset: 0, edit res: res.as_mut_slice()): return false
+	if core_window_take(edit state: w.as_mut_slice(), ring: big.as_slice(), kind: 2, edit res: res.as_mut_slice()): return false
+	// A queue whose sequence is spent.
+	w[CORE_WS_QUEUES+4]=0xffffffffffffffff
+	w[CORE_WS_QUEUES+5]=0xffffffffffffffff
+	if core_window_queue(edit state: w.as_mut_slice(), edit ring: big.as_mut_slice(), kind: 2, start: 0, end: 1)!=CORE_RESOURCE_EXHAUSTED: return false
+	// Differences.
+	if core_window_difference(a_start: 0, a_end: 10, b_start: 3, b_end: 5, edit res: res.as_mut_slice())!=CORE_OK or res[0]!=0 or res[1]!=3 or res[2]!=5 or res[3]!=10: return false
+	if core_window_difference(a_start: 3, a_end: 5, b_start: 0, b_end: 10, edit res: res.as_mut_slice())!=CORE_OK or res[0]!=res[1] or res[2]!=res[3]: return false
+	if core_window_difference(a_start: 0, a_end: 4, b_start: 6, b_end: 9, edit res: res.as_mut_slice())!=CORE_OK or res[0]!=0 or res[1]!=4 or res[2]!=res[3]: return false
+	if core_window_difference(a_start: 0, a_end: 4, b_start: 0, b_end: 4, edit res: res.as_mut_slice().take_mut(3))!=CORE_OUT_OF_BOUNDS: return false
+	// A seek from nothing to 2..5: no anchor, version 1.
+	if core_window_plan(state: w.as_slice(), members: m.as_slice(), start: 0, end: 0, edit res: res.as_mut_slice())!=1: return false
+	if core_window_plan(state: w.as_slice(), members: m.as_slice(), start: 2, end: 5, edit res: res.as_mut_slice())!=CORE_OK or res[0]!=2 or res[1]!=0 or res[2]!=1: return false
+	for index in 2..<5:
+		if core_window_arrive(edit members: m.as_mut_slice(), index:, id: as_u64(index)+40)!=CORE_OK: return false
+	if core_window_arrive(edit members: m.as_mut_slice(), index: 1, id: 0)!=CORE_OUT_OF_BOUNDS: return false
+	if core_window_settle(edit state: w.as_mut_slice(), start: 2, end: 5, version: 1)!=CORE_OK or core_window_member(state: w.as_slice(), members: m.as_slice(), index: 4)!=44: return false
+	if core_window_settle(edit state: w.as_mut_slice(), start: 5, end: 2, version: 1)!=CORE_OUT_OF_BOUNDS: return false
+	// Outside the visible range there is no member, though the ring wraps.
+	if core_window_member(state: w.as_slice(), members: m.as_slice(), index: 6)!=0 or core_window_member(state: w.as_slice(), members: m.as_slice(), index: 1)!=0: return false
+	// A seek to 4..9 keeps row 4, before which nothing arrives.
+	if core_window_plan(state: w.as_slice(), members: m.as_slice(), start: 4, end: 9, edit res: res.as_mut_slice())!=CORE_OK or res[0]!=4 or res[1]!=44 or res[2]!=2: return false
+	if core_window_depart(state: w.as_slice(), edit members: m.as_mut_slice(), index: 2)!=42 or core_window_depart(state: w.as_slice(), edit members: m.as_mut_slice(), index: 2)!=0: return false
+	if core_window_depart(state: w.as_slice(), edit members: m.as_mut_slice(), index: 3)!=43: return false
+	// The ring holds four: five rows need a larger one, which keeps row 4.
+	if core_window_member_words(len: 5)!=5 or core_window_member_words(len: 0)!=1: return false
+	if core_window_members_grow(state: w.as_slice(), members: m.as_slice(), edit grown: grown.as_mut_slice().take_mut(2))!=CORE_OUT_OF_BOUNDS: return false
+	if core_window_members_grow(state: w.as_slice(), members: m.as_slice(), edit grown: grown.as_mut_slice())!=CORE_OK: return false
+	if grown[4]!=44 or grown[2]!=0 or grown[3]!=0: return false
+	// A kept row without a member is stale; a spent version is exhausted.
+	if core_window_plan(state: w.as_slice(), members: grown.as_slice(), start: 3, end: 9, edit res: res.as_mut_slice())!=CORE_STALE_SLOT: return false
+	w[CORE_WS_VERSION]=0xffffffffffffffff
+	if core_window_plan(state: w.as_slice(), members: grown.as_slice(), start: 4, end: 9, edit res: res.as_mut_slice())!=CORE_RESOURCE_EXHAUSTED: return false
+	if core_window_plan(state: w.as_slice(), members: grown.as_slice(), start: 4, end: 9, edit res: res.as_mut_slice().take_mut(2))!=CORE_OUT_OF_BOUNDS: return false
+	return core_st_tight()
+
+// A ring exactly the visible range's size: the rows either side alias
+// visible members and still read as none.
+fn core_st_tight() -> bool:
+	facets no_gc, fuel
+	var v: FixedArray[u64, 10]=fixed_new()
+	var tight: FixedArray[u64, 3]=fixed_new()
+	if core_window_new(edit state: v.as_mut_slice(), len: 10)!=CORE_OK: return false
+	for index in 2..<5:
+		if core_window_arrive(edit members: tight.as_mut_slice(), index:, id: as_u64(index)+40)!=CORE_OK: return false
+	if core_window_settle(edit state: v.as_mut_slice(), start: 2, end: 5, version: 1)!=CORE_OK: return false
+	if core_window_member(state: v.as_slice(), members: tight.as_slice(), index: 1)!=0: return false
+	if core_window_member(state: v.as_slice(), members: tight.as_slice(), index: 5)!=0: return false
+	return core_window_member(state: v.as_slice(), members: tight.as_slice(), index: 2)==42

@@ -1,0 +1,67 @@
+from "scenario.lsrk" import CliScenarioCell, CliPureScenario, cli_scenario_new, cli_scenario_add, cli_scenario_find, cli_scenario_action, cli_scenario_recompute, cli_scenario_next, cli_scenario_derived, cli_scenario_publish
+
+pub fn test_cli_scenario_boot() -> bool:
+	facets no_gc, fuel
+	let none: u32=4294967295
+	let top: u32=4294967294
+	var state=cli_scenario_new(top)
+	var slots: Arena[CliScenarioCell]=arena_new(0)
+	var derives: Arena[CliScenarioCell]=arena_new(0)
+	if state.plan!=top or state.phase!=3 or state.next!=0: return false
+	if not cli_scenario_add(edit cells: derives,name: top,owner: 2,code: 2,initial: none): return false
+	if not cli_scenario_add(edit cells: derives,name: 1,owner: none,code: none,initial: none): return false
+	if not cli_scenario_add(edit cells: derives,name: top,owner: none,code: top,initial: none): return false
+	if cli_scenario_next(edit state:,derives:)!=none or cli_scenario_publish(edit state:,edit slots:,edit derives:): return false
+	if not cli_scenario_recompute(edit state:,edit derives:,success: true,conforms: true): return false
+	if state.phase!=2 or state.next!=0: return false
+	if cli_scenario_recompute(edit state:,edit derives:,success: true,conforms: true): return false
+	if cli_scenario_derived(edit state:,edit derives:,index: 0,value: 2,conforms: true): return false
+	state.next=1
+	if cli_scenario_derived(edit state:,edit derives:,index: 1,value: 2,conforms: true): return false
+	state.next=0
+	if cli_scenario_next(edit state:,derives:)!=2: return false
+	if cli_scenario_derived(edit state:,edit derives:,index: 1,value: 2,conforms: true): return false
+	if cli_scenario_publish(edit state:,edit slots:,edit derives:): return false
+	if not cli_scenario_derived(edit state:,edit derives:,index: 2,value: top,conforms: true): return false
+	if cli_scenario_find(derives,top)!=none or derives.at(2).staged!=top: return false
+	if cli_scenario_next(edit state:,derives:)!=none or state.next!=3: return false
+	if cli_scenario_derived(edit state:,edit derives:,index: 3,value: 2,conforms: true): return false
+	if not cli_scenario_publish(edit state:,edit slots:,edit derives:): return false
+	return state.phase==0 and state.next==0 and cli_scenario_find(derives,top)==top and cli_scenario_find(derives,1)==none and cli_scenario_find(derives,3)==none
+
+pub fn test_cli_scenario_action() -> bool:
+	facets no_gc, fuel
+	let none: u32=4294967295
+	var state=cli_scenario_new(0)
+	var slots: Arena[CliScenarioCell]=arena_new(0)
+	var derives: Arena[CliScenarioCell]=arena_new(0)
+	var ids: FixedArray[u32,2]=fixed_new()
+	ids[0]=1
+	ids[1]=2
+	if not cli_scenario_add(edit cells: slots,name: 0,owner: none,code: 3,initial: 10): return false
+	if not cli_scenario_add(edit cells: slots,name: 1,owner: none,code: 4,initial: 20): return false
+	if not cli_scenario_add(edit cells: derives,name: 1,owner: none,code: 6,initial: 30): return false
+	if slots.at(1).allowed or slots.at(1).staged!=20: return false
+	for i in 0..<4:
+		if i!=0: state.phase=0
+		if cli_scenario_action(edit state:,edit slots:,writes: ids.as_slice().take(1),expected: 1,actual: i,conforms: i!=1): return false
+	if cli_scenario_action(edit state:,edit slots:,writes: ids.as_slice(),expected: 2,actual: 2,conforms: true): return false
+	if slots.at(1).allowed: return false
+	for i in 0..<5:
+		if not cli_scenario_action(edit state:,edit slots:,writes: ids.as_slice().take(1),expected: 2,actual: 2,conforms: true): return false
+		if state.phase!=1 or slots.at(0).allowed or not slots.at(1).allowed or slots.at(1).staged!=20: return false
+		var cell=slots.at(1)
+		cell.staged=25
+		slots[1]=cell
+		if cli_scenario_find(slots,1)!=20 or cli_scenario_find(derives,1)!=30: return false
+		let ok=cli_scenario_recompute(edit state:,edit derives:,success: i!=0,conforms: i!=1)
+		if i<2:
+			if ok or state.phase!=0: return false
+			continue
+		if not ok or derives.at(0).staged!=none: return false
+		var value: u32=35
+		if i==2: value=none
+		if cli_scenario_derived(edit state:,edit derives:,index: 0,value:,conforms: i!=3)!=(i==4): return false
+		if i<4 and (state.phase!=0 or cli_scenario_recompute(edit state:,edit derives:,success: true,conforms: true)): return false
+	if not cli_scenario_publish(edit state:,edit slots:,edit derives:): return false
+	return not slots.at(1).allowed and slots.at(1).value==25 and derives.at(0).value==35 and state.phase==0

@@ -1,17 +1,29 @@
-pub(crate) fn all_parts(a:&Proxy,b:&Proxy,active:bool)->impl Iterator<Item=(usize,usize)>{
-    let rows=u32::try_from(a.placed.len()).unwrap();
-    let cols=u32::try_from(b.placed.len()).unwrap();
-    let mut batch=[0u32;64];
-    let (mut next,mut len,mut first)=(0usize,0usize,0u64);
-    std::iter::from_fn(move ||{
-        if next==len{
-            len=group_bridge::p3_all_parts(rows,cols,active,first,&mut batch).unwrap() as usize;
-            if len==0{return None;}
-            next=0;
-            first+=len as u64;
+impl Walk for () {
+    fn prepare(&mut self, _: &World, _: &Derived) {
+        assert!(!group_bridge::p3_walk_plan(false,true,false,false,0).unwrap().load_grids);
+    }
+    fn active(&mut self,_:Pair,a:&Proxy,b:&Proxy,_:f32,active:bool)->impl Iterator<Item=(usize,usize)>{
+        let plan=group_bridge::p3_walk_plan(false,false,false,active,0).unwrap();
+        all_parts(a,b,plan.full_product)
+    }
+    fn cold(&mut self,_:&Derived,_:Pair,at:(usize,usize),_:f32)->Option<(usize,usize)>{
+        walk_result(group_bridge::p3_walk_cold(at.0 as u64,at.1 as u64).unwrap())
+    }
+    fn record(&mut self,_:&[(u32,exact_game_spatial::Aabb)]){
+        assert!(!group_bridge::p3_walk_plan(false,false,true,false,0).unwrap().record_paths);
+    }
+    fn rediscovered(&mut self,_:Pair,_:&Derived,_:f32,_:&[Sweep])->Option<bool>{
+        match group_bridge::p3_walk_rediscovered().unwrap(){
+            0=>None,1=>Some(false),2=>Some(true),_=>unreachable!()
         }
-        let at=2*next;
-        next+=1;
-        Some((batch[at] as usize,batch[at+1] as usize))
-    })
+    }
+}
+fn walk_result(item:group_bridge::P3WalkItem)->Option<(usize,usize)>{
+    item.present.then_some((item.i as usize,item.j as usize))
+}
+pub(crate) fn all_parts(a:&Proxy,b:&Proxy,active:bool)->impl Iterator<Item=(usize,usize)>{
+    let mut cursor=group_bridge::p3_ordinary_walk(
+        &geometry::k_frame(&a.placed),&geometry::k_frame(&b.placed),
+        geometry::k_store(&a.placed),geometry::k_store(&b.placed),active).unwrap();
+    std::iter::from_fn(move ||walk_result(group_bridge::p3_walk_next(&mut cursor).unwrap()))
 }

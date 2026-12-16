@@ -1,18 +1,20 @@
-file	seeded	refused	survived
-registration.lsrk	14	14	0
-pool.lsrk	40	39	1
-cursor.lsrk	40	40	0
-index.lsrk	40	38	2
-walk.lsrk	40	40	0
-stream.lsrk	40	38	2
-rows.lsrk	40	40	0
-map.lsrk	40	39	1
-policy.lsrk	40	40	0
-canonical.lsrk	40	40	0
-changes.lsrk	40	37	3
-retain.lsrk	40	36	4
-turns.lsrk	40	40	0
-schema.lsrk	40	40	0
-typed.lsrk	40	40	0
-blocks.lsrk	40	39	1
-oracle/store.lsrk	40	40	0
+file	seeded	refused	survived	compiler
+registration.lsrk	14	14	0	9d7587d8ff26367b49c573e7b913cfbdd79e2d64
+pool.lsrk	40	39	1	9d7587d8ff26367b49c573e7b913cfbdd79e2d64
+cursor.lsrk	40	40	0	9d7587d8ff26367b49c573e7b913cfbdd79e2d64
+index.lsrk	40	38	2	9d7587d8ff26367b49c573e7b913cfbdd79e2d64
+walk.lsrk	40	40	0	9d7587d8ff26367b49c573e7b913cfbdd79e2d64
+stream.lsrk	40	38	2	9d7587d8ff26367b49c573e7b913cfbdd79e2d64
+rows.lsrk	40	40	0	9d7587d8ff26367b49c573e7b913cfbdd79e2d64
+map.lsrk	40	39	1	9d7587d8ff26367b49c573e7b913cfbdd79e2d64
+policy.lsrk	40	40	0	9d7587d8ff26367b49c573e7b913cfbdd79e2d64
+canonical.lsrk	40	40	0	9d7587d8ff26367b49c573e7b913cfbdd79e2d64
+changes.lsrk	40	37	3	9d7587d8ff26367b49c573e7b913cfbdd79e2d64
+retain.lsrk	40	36	4	9d7587d8ff26367b49c573e7b913cfbdd79e2d64
+turns.lsrk	40	40	0	9d7587d8ff26367b49c573e7b913cfbdd79e2d64
+schema.lsrk	40	40	0	9d7587d8ff26367b49c573e7b913cfbdd79e2d64
+typed.lsrk	40	40	0	9d7587d8ff26367b49c573e7b913cfbdd79e2d64
+blocks.lsrk	40	39	1	9d7587d8ff26367b49c573e7b913cfbdd79e2d64
+cells.lsrk	40	40	0	335a4d4504eec71fe52b2eec6c4cfcbad0c7b039
+keycells.lsrk	40	40	0	335a4d4504eec71fe52b2eec6c4cfcbad0c7b039
+oracle/store.lsrk	40	40	0	9d7587d8ff26367b49c573e7b913cfbdd79e2d64

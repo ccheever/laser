@@ -1,0 +1,36 @@
+from "shared.lsrk" import GmObject
+from "gm_objects.lsrk" import gm_object_write, gm_object_read, gm_object_resolve
+
+pub fn test_shared_payloads() -> bool:
+	facets fuel
+	var rows: Arena[GmObject]=arena_new(0)
+	let row=GmObject(kind: 9,index: 17,native: 0x10000007b,data: 79)
+	var received=GmObject(kind: 2,index: 42,native: 3,data: 4)
+	if gm_object_read(rows:,at: 0,kind: 9,index: 17,edit result: received): return false
+	if not gm_object_write(edit rows:,at: 0,object: received): return false
+	if not gm_object_write(edit rows:,at: 1,object: row): return false
+	if gm_object_read(rows:,at: 1,kind: 9,index: 0,edit result: received): return false
+	if gm_object_read(rows:,at: 1,kind: 7,index: 17,edit result: received): return false
+	if received.native!=3 or received.data!=4: return false
+	if not gm_object_read(rows:,at: 1,kind: 9,index: 17,edit result: received): return false
+	if received.native!=0x10000007b or received.data!=79 or received.kind!=9 or received.index!=17: return false
+	if not gm_object_write(edit rows:,at: 0,object: row): return false
+	return rows.len==2 and rows.at(0).native==row.native
+
+pub fn test_shared_shadow() -> bool:
+	facets fuel
+	var a: FixedArray[u64,2]=fixed_new()
+	var b: FixedArray[u64,2]=fixed_new()
+	var ma: FixedArray[u32,2]=fixed_new()
+	var mb: FixedArray[u32,2]=fixed_new()
+	for k in 0..<2:
+		a[k]=as_u64(k)
+		b[k]=as_u64(k)
+		ma[k]=2
+		mb[k]=2
+		if gm_object_resolve(staged: a.as_slice(),staged_marks: ma.as_slice(),live: b.as_slice(),live_marks: mb.as_slice(),key: as_u64(k))!=0x100000000+as_u64(k): return false
+		ma[k]=1
+		if gm_object_resolve(staged: a.as_slice(),staged_marks: ma.as_slice(),live: b.as_slice(),live_marks: mb.as_slice(),key: as_u64(k))!=as_u64(k): return false
+		mb[k]=1
+		if gm_object_resolve(staged: a.as_slice(),staged_marks: ma.as_slice(),live: b.as_slice(),live_marks: mb.as_slice(),key: as_u64(k))!=0xffffffffffffffff: return false
+	return true

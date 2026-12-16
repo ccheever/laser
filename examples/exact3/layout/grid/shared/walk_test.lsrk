@@ -1,0 +1,26 @@
+pub fn test_gd_walk_modes() -> bool:
+	facets fuel
+	var words: FixedArray[u32,5]=fixed_new()
+	var q: FixedArray[u32,3]=fixed_new()
+	let principal=gd_child_walk(0)
+	if not gd_child_begin(plan: principal,index: 81,generation: 15,edit walk: words.as_mut_slice()): return false
+	if la_box_children_request(walk: words.as_slice(),edit query: q.as_mut_slice())!=5: return false
+	if q[0]!=81 or q[1]!=15 or q[2]!=4294967295: return false
+	let measured=gd_child_walk(1)
+	if not gd_child_begin(plan: measured,index: 42,generation: 777,edit walk: words.as_mut_slice()): return false
+	if la_box_children_request(walk: words.as_slice(),edit query: q.as_mut_slice())!=6: return false
+	if q[0]!=42 or q[1]!=777 or q[2]!=0: return false
+	if gd_child_begin(plan: GdChildWalk(mode: 2),index: 4,generation: 18,edit walk: words.as_mut_slice()): return false
+	return words[0]==0 and words[1]==1 and words[2]==42 and words[3]==777 and words[4]==0
+
+pub fn test_gd_walk_short() -> bool:
+	var dst: FixedArray[u32,4]=fixed_new()
+	dst[3]=91
+	if gd_child_begin(plan: gd_child_walk(1),index: 0,generation: 0,edit walk: dst.as_mut_slice()): return false
+	return dst[3]==91
+
+pub fn test_gd_walk_out_of_range() -> bool:
+	var dst: FixedArray[u32,5]=fixed_new()
+	dst[0]=91
+	if gd_child_begin(plan: GdChildWalk(mode: 4294967295),index: 4,generation: 18,edit walk: dst.as_mut_slice()): return false
+	return dst[0]==91

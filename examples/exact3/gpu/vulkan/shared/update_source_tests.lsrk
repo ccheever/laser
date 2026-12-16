@@ -1,0 +1,35 @@
+from "update_source.lsrk" import GvUpdateCallback, gv_update_source_find, gv_update_source_store, gv_update_source_post
+
+@export_abi
+pub fn test_gv_update_source_table() -> bool:
+	facets fuel
+	var rows: Arena[GvUpdateCallback]=arena_new(0)
+	var item=GvUpdateCallback(source: 15, run: 4294967401, request: 4294967402, thread: 4294967403, untaken: 19, terminal: 20, posted: 1)
+	if not gv_update_source_store(edit rows:, item:): return false
+	let alt0=GvUpdateCallback(source: 1, run: 4294967401, request: 4294967402, thread: 4294967403, untaken: 19, terminal: 20, posted: 1)
+	if not gv_update_source_store(edit rows:, item: alt0): return false
+	if gv_update_source_find(rows:, source: alt0.source)!=1: return false
+	item.posted=0
+	if not gv_update_source_store(edit rows:, item:) or rows.len!=2: return false
+	if gv_update_source_find(rows:, source: item.source)!=0: return false
+	let saved=rows.at(0)
+	let other=rows.at(1)
+	if saved.posted!=0 or other.posted!=1: return false
+	item.untaken=3
+	if gv_update_source_post(edit row: item): return false
+	item.terminal=0
+	item.thread=0
+	if gv_update_source_post(edit row: item): return false
+	item.thread=1
+	item.untaken=4
+	if gv_update_source_post(edit row: item): return false
+	item.untaken=3
+	if not gv_update_source_post(edit row: item) or item.request!=item.run or item.posted!=1: return false
+	return not gv_update_source_post(edit row: item)
+
+@export_abi
+pub fn reject_2_update_source(n: u32) -> bool:
+	facets fuel
+	var rows: Arena[GvUpdateCallback]=arena_new(0)
+	let item=GvUpdateCallback(source: 15, run: 4294967401, request: 4294967402, thread: 4294967403, untaken: 19, terminal: 20, posted: n)
+	return gv_update_source_store(edit rows:, item:)

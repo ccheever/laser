@@ -1,0 +1,44 @@
+from "shared.lsrk" import LcFrame
+from "frames.lsrk" import lc_frame_new
+from "hooks.lsrk" import lc_seed_frame, lc_seed_lost
+
+pub fn test_lc_frame_hooks() -> bool:
+	var rows: Arena[LcFrame]=arena_new(204)
+	var f=lc_frame_new(true)
+	if not lc_seed_frame(edit rows:, tag: 0, edges: false) or lc_seed_frame(edit rows:, tag: 1, edges: false): return false
+	if not rows.push(f): return false
+	f.height=39
+	if not rows.push(f): return false
+	if lc_seed_frame(edit rows:, tag: 3, edges: true): return false
+	f.width=124
+	if not rows.push(f): return false
+	if not lc_seed_frame(edit rows:, tag: 1, edges: false) or not lc_seed_frame(edit rows:, tag: 2, edges: false): return false
+	if not lc_seed_frame(edit rows:, tag: 3, edges: true): return false
+	let a=rows.at(0)
+	let b=rows.at(1)
+	if a.height!=24 or b.height!=40 or b.width!=636: return false
+	if not lc_seed_frame(edit rows:, tag: 3, edges: false) or lc_seed_frame(edit rows:, tag: 4, edges: false): return false
+	let c=rows.at(1)
+	let missing=lc_frame_new(false)
+	if c.width!=124 or not lc_seed_lost(expected: a, actual: missing, baseline: c): return false
+	if lc_seed_lost(expected: a, actual: missing, baseline: missing): return false
+	f.width=2147483136
+	rows[2]=f
+	if lc_seed_frame(edit rows:, tag: 3, edges: true): return false
+	let after=rows.at(1)
+	return after.width==124
+
+pub fn test_lc_floor_limit() -> bool:
+	var rows: Arena[LcFrame]=arena_new(136)
+	var f=lc_frame_new(true)
+	f.height=90
+	if not rows.push(f) or not rows.push(f): return false
+	if not lc_seed_frame(edit rows:, tag: 2, edges: false): return false
+	let a=rows.at(0)
+	if a.height!=90: return false
+	f.height=-1
+	rows[1]=f
+	if lc_seed_frame(edit rows:, tag: 2, edges: false): return false
+	f.height=2147483647
+	rows[1]=f
+	return not lc_seed_frame(edit rows:, tag: 1, edges: false)

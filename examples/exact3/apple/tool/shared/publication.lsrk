@@ -1,0 +1,22 @@
+from "types.lsrk" import AtStore, AtCataloguePublication
+
+// 4294967295 is the absence of a file loan. The root handle identifies the
+// store within the owning job. Only a successful stripe lock may attach.
+pub fn at_publication_new(store: AtStore) -> AtCataloguePublication:
+	requires store.root!=4294967295
+	return AtCataloguePublication(store: store.root, builder: 4294967295)
+
+pub fn at_publication_attach(edit publication: AtCataloguePublication, file: u32) -> bool:
+	requires file!=4294967295
+	if publication.builder!=4294967295: return false
+	publication.builder=file
+	return true
+
+pub fn at_publication_ready(publication: AtCataloguePublication, store: AtStore) -> bool:
+	requires store.disabled<=1
+	return publication.builder!=4294967295 and publication.store==store.root and store.disabled==0
+
+pub fn at_publication_release(edit publication: AtCataloguePublication) -> u32:
+	let file=publication.builder
+	publication.builder=4294967295
+	return file

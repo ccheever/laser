@@ -1,0 +1,25 @@
+file	line	class	was	became	result
+coalescer_state.lsrk	15	1	rows.push(item)	true	refused
+coalescer_state.lsrk	15	1	rows.push(item)	false	refused
+coalescer_state.lsrk	16	3	0xffffffff	0x100000000	refused
+coalescer_state.lsrk	16	3	0xffffffff	0xfffffffe	refused
+coalescer_state.lsrk	21	1	i!=0	false	refused
+coalescer_state.lsrk	21	1	!=	==	refused
+coalescer_state.lsrk	21	3	0	1	refused
+coalescer_state.lsrk	22	3	1	0	refused
+coalescer_state.lsrk	22	3	1	2	refused
+coalescer_state.lsrk	24	1	r.owner==owner and r.token==token	false	refused
+coalescer_state.lsrk	24	1	==	!=	refused
+coalescer_state.lsrk	24	1	r.owner==owner and r.token==token	true	refused
+coalescer_state.lsrk	24	1	and	or	refused
+coalescer_state.lsrk	24	1	==	!=	refused
+coalescer_state.lsrk	25	3	0xffffffff	0xfffffffe	refused
+coalescer_state.lsrk	25	3	0xffffffff	0x100000000	refused
+coalescer_state.lsrk	28	1	<	<=	SURVIVED
+coalescer_state.lsrk	30	1	r.owner!=item.owner or r.token!=item.token	true	refused
+coalescer_state.lsrk	30	1	false	true	refused
+coalescer_state.lsrk	30	1	!=	==	refused
+coalescer_state.lsrk	30	1	or	and	refused
+coalescer_state.lsrk	30	1	r.owner!=item.owner or r.token!=item.token	false	refused
+coalescer_state.lsrk	30	1	!=	==	refused
+coalescer_state.lsrk	32	1	true	false	refused

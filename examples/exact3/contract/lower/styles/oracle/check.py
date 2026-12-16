@@ -25,7 +25,7 @@ def prefix_code():
 
 
 def body_code():
-    files = [src.parent/'values/style_syntax.lsrk', src.parent/'values/edits.lsrk', *sources(src)]
+    files = [src.parent/'shared/occurrences.lsrk', src.parent/'values/style_syntax.lsrk', src.parent/'values/edits.lsrk', *sources(src)]
     return '\n'+'\n'.join(joined(f) for f in files)
 
 
@@ -214,6 +214,7 @@ def replay(cases):
     result+=(oracle/'budget_tests.lsrk').read_text()
     result+=(oracle/'math_tests.lsrk').read_text()
     result+=(oracle/'fold_tests.lsrk').read_text()
+    result+=(oracle/'fold_request_tests.lsrk').read_text()
     result+=(oracle/'box_tests.lsrk').read_text()
     result+=(oracle/'column_tests.lsrk').read_text()
     result+=(oracle/'class_tests.lsrk').read_text()
@@ -271,6 +272,8 @@ if __name__=='__main__':
             '-L',work,'-l','static=catalog',log='bench_build')
         print(run('/usr/bin/time','-f','peak_rss_kib=%M','./bench',log='bench').stdout)
         sys.exit(0)
+    from fold_diff import run_fold_diff
+    fold_diff=run_fold_diff(work)
     names=instrument(work,oracle)
     compile_driver(work,'generate','-L',work,'-l','static=catalog')
     generated=run('./generate',log='generated').stdout
@@ -304,7 +307,7 @@ if __name__=='__main__':
                   rung2=dict(commands=[' '.join(cmd),'rustc -O capture.rs (see capture.py)','./capture','./generate',
                     'laser test test.lsrk','node oracle/wasm.js '+str(count),'laser test mutant.lsrk'],
                     tests=passed,wasm_tests=count,generated=samples,invalid_utf8=invalid,skipped_entries_refused=skipped,mutations_refused=len(witnesses),
-                    mutation_witnesses=witnesses,
+                    mutation_witnesses=witnesses,fold_diff=fold_diff,
                     vectors={tag:len(v) for tag,v in cases.items()}))
     require_unchanged(initial,src.name)
     (src/'evidence.json').write_text(json.dumps(evidence,indent=2)+'\n')

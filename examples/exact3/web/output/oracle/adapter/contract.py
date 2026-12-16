@@ -57,9 +57,5 @@ pub fn web_bytes(m:&AgentManifest)->Vec<u8>{
     }
 }
 """)
-    web=tree/'web/src/agent_manifest.rs'
-    s=web.read_text()
-    web.write_text(s[:s.index('    let bytes = serde_json')]+'    let bytes=contract::agent_manifest::web_bytes(&public);\n'+s[s.index('    let (names,ends)'):])
-
 if __name__=='__main__':
     build(P(os.environ['CARGO_TARGET_DIR'])/'web-output')

@@ -1,0 +1,549 @@
+{
+  "group": "F",
+  "needs": [
+    "A",
+    "C"
+  ],
+  "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "compiler_pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+  "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "k_files": [
+    "F/segment.lsrk",
+    "F/group.lsrk",
+    "F/packet.lsrk",
+    "F/chain.lsrk"
+  ],
+  "join_sha256": "cdfdf3a5cef048cbcc375d97ca19964d64bd36faa8dc234bae2986ef48e681bd",
+  "rows": [
+    {
+      "rust_path": "store/web/src/native/group.rs",
+      "status": "complete",
+      "rung": 3
+    },
+    {
+      "rust_path": "store/web/src/native/group_tests.rs",
+      "status": "replayed",
+      "rung": 3
+    }
+  ],
+  "rung1": {
+    "lean_join": {
+      "native64": {
+        "approved": 4468,
+        "residual": 2512
+      },
+      "wasm32": {
+        "approved": 4468,
+        "residual": 2512
+      }
+    },
+    "note": "Lean verifies the joined crate; the group's files build only inside that join."
+  },
+  "rung2": {
+    "suites": {
+      "chainerror": 3,
+      "engine": 4,
+      "flatten": 1,
+      "floor": 2,
+      "frozen": 8,
+      "group": 6,
+      "groupwork": 1,
+      "host": 5,
+      "logfirst": 1,
+      "logview": 12,
+      "mirror": 5,
+      "packet": 37,
+      "reservation": 14,
+      "segment": 3,
+      "sessions": 3,
+      "witness": 4
+    },
+    "tests": 109,
+    "arms": [
+      "native-o3",
+      "native-asan-ubsan",
+      "pilot"
+    ],
+    "wasm32_passed": 109,
+    "rejected": [
+      {
+        "name": "manifest_with",
+        "suite": "manifest",
+        "failed": 4
+      },
+      {
+        "name": "init_page",
+        "suite": "initialize",
+        "failed": 7
+      },
+      {
+        "name": "group_header",
+        "suite": "logfirst",
+        "failed": 1
+      },
+      {
+        "name": "group_short",
+        "suite": "logview",
+        "failed": 1
+      },
+      {
+        "name": "group_identity",
+        "suite": "logview",
+        "failed": 4
+      },
+      {
+        "name": "group_zero",
+        "suite": "logview",
+        "failed": 1
+      },
+      {
+        "name": "group_kind",
+        "suite": "logview",
+        "failed": 6
+      },
+      {
+        "name": "engine_size",
+        "suite": "engine",
+        "failed": 1
+      },
+      {
+        "name": "engine_extra",
+        "suite": "engine",
+        "failed": 1
+      },
+      {
+        "name": "engine_name",
+        "suite": "engine",
+        "failed": 2
+      },
+      {
+        "name": "segment_epoch",
+        "suite": "segment",
+        "failed": 3
+      },
+      {
+        "name": "segment_number",
+        "suite": "segment",
+        "failed": 3
+      },
+      {
+        "name": "group_tag",
+        "suite": "group",
+        "failed": 6
+      },
+      {
+        "name": "group_crc",
+        "suite": "group",
+        "failed": 6
+      },
+      {
+        "name": "group_logical",
+        "suite": "group",
+        "failed": 2
+      },
+      {
+        "name": "group_boundary",
+        "suite": "group",
+        "failed": 2
+      },
+      {
+        "name": "group_copy",
+        "suite": "group",
+        "failed": 3
+      },
+      {
+        "name": "group_cover",
+        "suite": "group",
+        "failed": 6
+      },
+      {
+        "name": "group_barrier",
+        "suite": "group",
+        "failed": 6
+      },
+      {
+        "name": "replica",
+        "suite": "host",
+        "failed": 5
+      },
+      {
+        "name": "before",
+        "suite": "host",
+        "failed": 1
+      },
+      {
+        "name": "empty_space",
+        "suite": "host",
+        "failed": 5
+      },
+      {
+        "name": "debt",
+        "suite": "floor",
+        "failed": 1
+      },
+      {
+        "name": "copy_limit",
+        "suite": "floor",
+        "failed": 1
+      },
+      {
+        "name": "floor_pad",
+        "suite": "floor",
+        "failed": 2
+      },
+      {
+        "name": "open_floor",
+        "suite": "floor",
+        "failed": 1
+      },
+      {
+        "name": "forget",
+        "suite": "floor",
+        "failed": 1
+      },
+      {
+        "name": "after",
+        "suite": "floor",
+        "failed": 1
+      },
+      {
+        "name": "reserved_bytes",
+        "suite": "reservation",
+        "failed": 10
+      },
+      {
+        "name": "reserved_copy",
+        "suite": "reservation",
+        "failed": 2
+      },
+      {
+        "name": "reserved_extent",
+        "suite": "reservation",
+        "failed": 4
+      },
+      {
+        "name": "packet_tag",
+        "suite": "packet",
+        "failed": 26
+      },
+      {
+        "name": "packet_foreign",
+        "suite": "packet",
+        "failed": 3
+      },
+      {
+        "name": "packet_marker",
+        "suite": "packet",
+        "failed": 1
+      },
+      {
+        "name": "packet_verify",
+        "suite": "packet",
+        "failed": 13
+      },
+      {
+        "name": "packet_length",
+        "suite": "packet",
+        "failed": 7
+      },
+      {
+        "name": "packet_complement",
+        "suite": "packet",
+        "failed": 7
+      },
+      {
+        "name": "packet_host",
+        "suite": "packet",
+        "failed": 1
+      },
+      {
+        "name": "packet_reserved",
+        "suite": "packet",
+        "failed": 2
+      },
+      {
+        "name": "packet_truncate",
+        "suite": "packet",
+        "failed": 5
+      },
+      {
+        "name": "packet_work",
+        "suite": "packet",
+        "failed": 26
+      },
+      {
+        "name": "frame_work",
+        "suite": "groupwork",
+        "failed": 1
+      },
+      {
+        "name": "host_work",
+        "suite": "groupwork",
+        "failed": 1
+      },
+      {
+        "name": "group_read_work",
+        "suite": "groupwork",
+        "failed": 1
+      },
+      {
+        "name": "chain_session",
+        "suite": "sessions",
+        "failed": 2
+      },
+      {
+        "name": "chain_kept",
+        "suite": "sessions",
+        "failed": 2
+      },
+      {
+        "name": "chain_start",
+        "suite": "sessions",
+        "failed": 3
+      },
+      {
+        "name": "chain_advance",
+        "suite": "sessions",
+        "failed": 3
+      },
+      {
+        "name": "chain_cut",
+        "suite": "frozen",
+        "failed": 1
+      },
+      {
+        "name": "chain_seed",
+        "suite": "frozen",
+        "failed": 1
+      },
+      {
+        "name": "chain_segment",
+        "suite": "frozen",
+        "failed": 6
+      },
+      {
+        "name": "chain_named",
+        "suite": "frozen",
+        "failed": 6
+      },
+      {
+        "name": "chain_host_lookup",
+        "suite": "frozen",
+        "failed": 7
+      },
+      {
+        "name": "chain_payload",
+        "suite": "mirror",
+        "failed": 1
+      },
+      {
+        "name": "chain_disagree",
+        "suite": "mirror",
+        "failed": 1
+      },
+      {
+        "name": "chain_copied",
+        "suite": "mirror",
+        "failed": 1
+      },
+      {
+        "name": "chain_fallback",
+        "suite": "mirror",
+        "failed": 1
+      },
+      {
+        "name": "chain_record",
+        "suite": "mirror",
+        "failed": 3
+      },
+      {
+        "name": "chain_floor",
+        "suite": "witness",
+        "failed": 2
+      },
+      {
+        "name": "chain_floor_copy",
+        "suite": "witness",
+        "failed": 1
+      },
+      {
+        "name": "chain_evidence",
+        "suite": "witness",
+        "failed": 1
+      },
+      {
+        "name": "chain_read_cost",
+        "suite": "witness",
+        "failed": 4
+      },
+      {
+        "name": "chain_break",
+        "suite": "chainerror",
+        "failed": 1
+      },
+      {
+        "name": "chain_absent",
+        "suite": "chainerror",
+        "failed": 1
+      },
+      {
+        "name": "chain_project",
+        "suite": "flatten",
+        "failed": 1
+      },
+      {
+        "name": "block_evict",
+        "suite": "blockroom",
+        "failed": 10
+      },
+      {
+        "name": "cursorUpper",
+        "suite": "cursorwalk",
+        "failed": 12
+      },
+      {
+        "name": "mtShortFull",
+        "suite": "mtshort",
+        "failed": 3
+      },
+      {
+        "name": "rwStretch",
+        "suite": "rwrow",
+        "failed": 12
+      },
+      {
+        "name": "turnStart",
+        "suite": "turnjob",
+        "failed": 36
+      }
+    ],
+    "commands": [
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/group-F.lsrk --json",
+      "$LASER build $LANE_ROOT/scratch/groups-335a4d45/group-F.lsrk --target=wasm32 --release --lean --wasm-ld-arg -zstack-size=1048576 -o $LANE_ROOT/scratch/groups-335a4d45/group-F.wasm",
+      "node oracle/wasm.js $LANE_ROOT/scratch/groups-335a4d45/group-F.wasm",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/F-manifest_with.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/F-init_page.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/F-group_header.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/F-group_short.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/F-group_identity.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/F-group_zero.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/F-group_kind.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/F-engine_size.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/F-engine_extra.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/F-engine_name.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/F-segment_epoch.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/F-segment_number.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/F-group_tag.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/F-group_crc.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/F-group_logical.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/F-group_boundary.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/F-group_copy.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/F-group_cover.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/F-group_barrier.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/F-replica.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/F-before.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/F-empty_space.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/F-debt.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/F-copy_limit.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/F-floor_pad.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/F-open_floor.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/F-forget.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/F-after.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/F-reserved_bytes.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/F-reserved_copy.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/F-reserved_extent.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/F-packet_tag.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/F-packet_foreign.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/F-packet_marker.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/F-packet_verify.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/F-packet_length.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/F-packet_complement.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/F-packet_host.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/F-packet_reserved.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/F-packet_truncate.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/F-packet_work.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/F-frame_work.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/F-host_work.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/F-group_read_work.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/F-chain_session.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/F-chain_kept.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/F-chain_start.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/F-chain_advance.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/F-chain_cut.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/F-chain_seed.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/F-chain_segment.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/F-chain_named.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/F-chain_host_lookup.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/F-chain_payload.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/F-chain_disagree.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/F-chain_copied.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/F-chain_fallback.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/F-chain_record.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/F-chain_floor.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/F-chain_floor_copy.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/F-chain_evidence.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/F-chain_read_cost.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/F-chain_break.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/F-chain_absent.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/F-chain_project.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/F-block_evict.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/F-cursorUpper.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/F-mtShortFull.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/F-rwStretch.lsrk --json",
+      "$LASER test $LANE_ROOT/scratch/groups-335a4d45/F-turnStart.lsrk --json"
+    ]
+  },
+  "rung3": {
+    "source": "root evidence.json of the same join",
+    "root_sha256": "cdfdf3a5cef048cbcc375d97ca19964d64bd36faa8dc234bae2986ef48e681bd",
+    "targets": {
+      "store": {
+        "passed": 347,
+        "ignored": 100
+      },
+      "allocations": {
+        "passed": 3,
+        "ignored": 0
+      },
+      "web_host": {
+        "passed": 106,
+        "ignored": 41
+      },
+      "docs": {
+        "passed": 0,
+        "ignored": 0
+      },
+      "file_host": {
+        "passed": 1007,
+        "ignored": 117,
+        "binaries": 8
+      }
+    },
+    "negative_control": {
+      "command": "EXACT_WEB_TEST_SKIP_K=1 cargo test --release --offline --locked -p exact-store-web -p exact-store-web-host -- --exact native::crc_tests::crc32_forms_agree_at_every_length_and_alignment",
+      "entries": 514,
+      "rejected": "native::crc_tests::crc32_forms_agree_at_every_length_and_alignment",
+      "exit_status": 101
+    },
+    "replayed_files": {
+      "store/web/src/native/group_tests.rs": {
+        "ordinary": [
+          "native::group::tests::a_floor_begins_a_session_and_its_copy_stands_in",
+          "native::group::tests::a_frame_holding_more_than_its_record_is_not_read",
+          "native::group::tests::a_frame_whose_tag_straddles_a_unit_boundary_is_read",
+          "native::group::tests::a_frozen_segment_must_reach_its_named_end",
+          "native::group::tests::a_replay_sums_each_stored_frame_once",
+          "native::group::tests::a_segment_frame_is_read_from_its_copy",
+          "native::group::tests::a_session_begins_only_at_unit_one_or_after_a_floor",
+          "native::group::tests::a_walk_from_a_frame_inside_a_group_reads_nothing_before_it",
+          "native::group::tests::copies_count_physical_host_units_and_repeat_only_records",
+          "native::group::tests::damage_in_an_uncopied_group_a_later_group_witnesses_is_refused",
+          "native::group::tests::frames_of_another_store_or_file_are_not_this_logs"
+        ],
+        "scheduled": [],
+        "observe_only": []
+      }
+    }
+  }
+}

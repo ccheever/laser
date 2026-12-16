@@ -27,6 +27,18 @@ and its dependents remain necessary. Of the 28 files, 15 source files
 are complete at rung 3, nine are partial at rung 3 and one is partial
 at rung 2. All three test files are replayed at rung 3.
 
+### DataSource and Store for contract/cli
+
+Vendor [shared/data.lsrk](shared/data.lsrk) as described in
+[EXPORTS.md](EXPORTS.md). A K session owns the authorized read snapshot,
+source and argument bytes, dispatch state, observation counters and
+answer slots. A named application operation produces the answer. The
+consumer owns Plan encoding and type checking. The sibling caller tests
+exercise the real module separately from the library adapter. They do
+not establish integration into the CLI. The full checks collect 15
+additional Rust cases, then compare the shared K caller on the three
+test arms and Node. The K-only check uses the committed cases.
+
 ### Reproduction
 
 Source the toolchain environment. Set `LASER`, `LASER_LEAN_CHECK`,
@@ -69,23 +81,26 @@ three dependents are unchanged. A generated bindings crate links the native
 static archive. The driver verifies test text against the source copy.
 After running the seam and logic ABI tests it relinks the vector collector
 against the overlay and checks every record against the stock output.
-A matching output still includes unreplaced Rust code. The final
+A matching output still includes unreplaced Rust code. The next
 stage runs the Caltrain data and plan analysis tests on the same
 integrated workspace. Their counts appear in
-`rung3.additional_dependents` in the evidence.
+`rung3.additional_dependents` in the evidence. The last stage runs the
+standalone DataSource comparison.
 
 The portable source order is in `order`. The hosted build appends
-`order-native`. All seam record definitions are in `types.lsrk`.
-Native K can now import plain integer records, but these modules also
-pass nested records and editable arguments. The join removes the
-individual imports. It rejects duplicate declarations and unresolved prefixed calls. The selected
+`order-native`. The internal library records are in `types.lsrk`.
+The existing library build joins the sources for its single ABI and
+removes the individual imports. The join rejects duplicate declarations
+and unresolved prefixed calls. The separate CLI interface defines all
+its public records in `shared/data.lsrk` and uses direct sibling imports.
+The selected
 vendored sources come from the integrated tree at 513a16a27. Every direct
-and nested base copy must match snapshot 006. Both library builds check
+and nested base copy must match snapshot 007. Both library builds check
 these copies against the repository's base inventory. Hosted replay runs
 in native mode and under Node on wasm32.
 
-The oracle has 5,379 lines of Rust, K, Python, shell and JavaScript at
-its top level, with 1,618 more under adapter and a 21-line check script.
+The oracle has 5,730 lines of Rust, K, Python, shell and JavaScript at
+its top level, with 1,618 more under adapter and a 24-line check script.
 These totals exclude data, logs, bindings and generated batches. None
 counts toward the port. The main mutation pass changes
 one unique expression at a time and replays its dependent vectors on
@@ -96,7 +111,9 @@ Run `./oracle/audit.sh` for the separate seeded kmutate audit, or give it
 a module such as `store/socket` to run a single file. The default list covers every local implementation module.
 The command copies the crate per fault and runs a focused join in that copy. It uses the
 transitive callers and callees of the module, committed Rust vectors
-and direct K tests for ABI boundaries. The audit checks each survivor
+and direct K tests for ABI boundaries. For `shared/data` the audit runs
+the sibling caller against the copied module. A separate test copy lowers
+the byte limit to exercise allocation refusals. The audit checks each survivor
 against [the equivalence notes](mutation-survivors.tsv). See
 [the sampled mutations](oracle/kmutate.tsv) for the results. The
 [compiler probes](repro/README.md) are outside both build orders.
@@ -153,8 +170,8 @@ unpublished work. A callback crosses as a request and completion with an identit
 | request_socket | protocols, protocols_refusal, check_protocols | `seam_request_socket_*` | Request owns ordered protocols. Validation borrows URL and names. |
 | retirement | ModuleIdentity, ModuleInstance, instance, retire, failure, strong_count | `seam_retirement_*` | Identity publishes generations. Instance retains the first retirement failure until final release. |
 | secrets | SharedSecrets, acquire, SecretWait, take, SecretLease, read, write, begin_effect, finish | `seam_secrets_*` | Broker owns acquisition. Wait transfers lease to caller, lease holder finishes effects. |
-| source | Interrupt, new, trigger, PreloadWake, set, ask, Native, NativeSlots, SyncAnswers, Announce, NativeCall, NativeHandler, handler, host, host_call, hosted_call, sync, synced, hosted, on_changed, changed, BACKGROUND, BackgroundState, InFlight, Write, Overlaid, Target, text, mutation, SnapshotModule, DataSource, selects_timer_index, numbered_subscriptions, answers_accounts, header_secret, DataSourceWrapper, query, prepare_snapshot, take_storage_changed, note_storage_changed, set_document_owner, render_web, configure_storage, configure_secrets, continuation, host_continuation, placement, dispatch, release, discard, keeps_sent, module_delivery, background, background_landed, keep_sent, timer_before_reply, module_landed, background_state, take_logs, take_aborted, parse_tool, module_identity, abort_wake, activate, activate_for_validation, preload, when_preloaded, replacement, app_id, answer, parse, answer_for, parse_for, grants, launch, preloads, revision, bind, adopt, forgotten, overlay, interrupt, native, ready, canvas_surfaces, draw_2d, draw, canvases_retired, more_for, parse_fetch_for, DataError | `seam_source_*` | Source owns dispatch, native slots, wakes and subscriptions. Calls borrow plan, store and arguments. |
-| store | Store, StoreWrite, StoreError, StoreCheckpoint, StoreChange, new, new_linked, module_mirror, granted, unparsed, with_grants, KEPT, KEPT_DATA_BYTES, MAX_KEPT_BYTES, KEPT_TOTAL_BYTES, STATE, runner_owned, kept, kept_lengths, keep, forget_kept, forget_unread_kept, opened_with_secrets, get, read, set, forget, check_exclusive, set_durable, forget_durable, names, refresh_snapshot, snapshot, take_writes, observe_external_read, observe_entropy, entropy_draws, observe_topic, stage_socket, stage_answer_socket, take_answer_sockets, set_socket_buffered, socket_buffered, set_clock_ms, clock_ms, staged_sockets, take_sockets, take_topics, announce_topic, take_announced, reads, revision, checkpoint, restore, copied_bytes, writes, project_canonical, StoreCanonicalSink, tag, count_item, u8, u64, bool, str, bytes, seed_kept, take_kept_writes, kept_entries, count_reads_into, Socket, SocketCall | `seam_store_*` | Store owns values, undo, scopes, reads, revision and write queues. Checkpoint identifies the rollback point. |
+| source | Interrupt, new, trigger, PreloadWake, set, ask, Native, NativeSlots, SyncAnswers, Announce, NativeCall, NativeHandler, handler, host, host_call, hosted_call, sync, synced, hosted, on_changed, changed, BACKGROUND, BackgroundState, InFlight, Write, Overlaid, Target, text, mutation, SnapshotModule, DataSource, selects_timer_index, numbered_subscriptions, answers_accounts, header_secret, DataSourceWrapper, query, prepare_snapshot, take_storage_changed, note_storage_changed, set_document_owner, render_web, configure_storage, configure_secrets, continuation, host_continuation, placement, dispatch, release, discard, keeps_sent, module_delivery, background, background_landed, keep_sent, timer_before_reply, module_landed, background_state, take_logs, take_aborted, parse_tool, module_identity, abort_wake, activate, activate_for_validation, preload, when_preloaded, replacement, app_id, answer, parse, answer_for, parse_for, grants, launch, preloads, revision, bind, adopt, forgotten, overlay, interrupt, native, ready, canvas_surfaces, draw_2d, draw, canvases_retired, more_for, parse_fetch_for, DataError | `seam_source_*`, `SeamDataSource`, `seam_data_*` | Source owns dispatch, native slots, wakes and subscriptions. Calls borrow plan, store and arguments. |
+| store | Store, StoreWrite, StoreError, StoreCheckpoint, StoreChange, new, new_linked, module_mirror, granted, unparsed, with_grants, KEPT, KEPT_DATA_BYTES, MAX_KEPT_BYTES, KEPT_TOTAL_BYTES, STATE, runner_owned, kept, kept_lengths, keep, forget_kept, forget_unread_kept, opened_with_secrets, get, read, set, forget, check_exclusive, set_durable, forget_durable, names, refresh_snapshot, snapshot, take_writes, observe_external_read, observe_entropy, entropy_draws, observe_topic, stage_socket, stage_answer_socket, take_answer_sockets, set_socket_buffered, socket_buffered, set_clock_ms, clock_ms, staged_sockets, take_sockets, take_topics, announce_topic, take_announced, reads, revision, checkpoint, restore, copied_bytes, writes, project_canonical, StoreCanonicalSink, tag, count_item, u8, u64, bool, str, bytes, seed_kept, take_kept_writes, kept_entries, count_reads_into, Socket, SocketCall | `seam_store_*`, `SeamStore`, `seam_data_*` | Store owns values, undo, scopes, reads, revision and write queues. Checkpoint identifies the rollback point. |
 | store/presence | PRESENCE, presence_of, presence_names, occupancy, presence_capable, set_presence_capable, has, locked, adopt_occupancy, call_snapshot, opened_locked, take_locked_read | `seam_store_presence_*` | Store owns occupancy, capability and locked-read latch. Broker receives locked writes. |
 | store/socket | Socket, SocketCall, new, resource, ticket, send_text, send_binary, close, send, is_open, buffered_amount, socket, socket_call, set_socket_call, end_socket_call, socket_overload, note_socket_overload, set_socket_open, socket_open | `seam_store_socket_*` | Store owns open tickets, staged bytes and overload. Handle borrows one resource generation. |
 | upload | UPLOAD_PROGRESS, UPLOAD_SENDING, upload_progress, upload_progress_refusal, upload_start, upload_started, sent | `seam_upload_*` | Request owns progress flag. Message owns event, sentinel and encoded counters. |

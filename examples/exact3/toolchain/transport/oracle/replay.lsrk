@@ -65,8 +65,46 @@ fn xtc_http_fault(kind: u64) -> bool:
 	if kind==4: return j[2]==7
 	return j[2]==kind+6
 
+// Check local parser failures before the enclosing object can reject
+// the same input a second time because its cursor was left inside parts.
+fn xtc_record_rejects_bad_fields() -> bool:
+	facets no_gc, fuel
+	var state: FixedArray[u32,135]=fixed_new()
+	var meta: FixedArray[u64,70]=fixed_new()
+	var buf: FixedArray[u8,32]=fixed_new()
+	var scratch: FixedArray[u8,32]=fixed_new()
+	state[4]=2
+	if xtc_record_take(s: b"\"a\"",st: state.as_slice(),edit buf: buf.as_mut_slice(),edit meta: meta.as_mut_slice(),index: 0): return false
+	if meta[9]!=0: return false
+	state[4]=0
+	let parts=b"{\"browser\":{}}"
+	if base_pull(s: parts,edit state: state.as_mut_slice())!=3: return false
+	return not xtc_record_parts(s: parts,edit st: state.as_mut_slice(),edit scratch: scratch.as_mut_slice(),edit buf: buf.as_mut_slice(),edit meta: meta.as_mut_slice())
+
 pub fn test_xtc_transport_private() -> bool:
 	facets no_gc, fuel
+	if not xtc_record_rejects_bad_fields(): return false
+	var left: FixedArray[u64,3]=fixed_new()
+	left[2]=99
+	if not xtc_transport_remaining(seconds: 0x100000001,fraction: 4,before: false,now: 0x100000000,sub: 999999999,edit left: left.as_mut_slice().take_mut(2)): return false
+	if left[0]!=0 or left[1]!=5 or left[2]!=99: return false
+	if xtc_transport_remaining(seconds: 7,fraction: 1000000000,before: false,now: 0,sub: 0,edit left: left.as_mut_slice().take_mut(2)): return false
+	if xtc_transport_remaining(seconds: 7,fraction: 0,before: false,now: 0,sub: 1000000000,edit left: left.as_mut_slice().take_mut(2)): return false
+	if xtc_transport_remaining(seconds: 7,fraction: 0,before: false,now: 0,sub: 0,edit left: left.as_mut_slice()): return false
+	if xtc_transport_remaining(seconds: 7,fraction: 0,before: true,now: 0,sub: 0,edit left: left.as_mut_slice().take_mut(2)): return false
+	if left[0]!=0 or left[1]!=5 or left[2]!=99: return false
+	var job: FixedArray[u64,11]=fixed_new()
+	var back: FixedArray[u64,3]=fixed_new()
+	if xtc_transport_route(action: 0,kind: 3,remote: true,exact: false,amount: 31,edit job: job.as_mut_slice(),reply: back.as_slice())!=6: return false
+	back[0]=1
+	for i in 0..<4:
+		var object: u32=3
+		if i==0: object=4
+		var size: u64=31
+		if i==1: size=30
+		if xtc_transport_route(action: 1,kind: object,remote: i!=2,exact: i==3,amount: size,edit job: job.as_mut_slice(),reply: back.as_slice())!=255: return false
+		if job[0]!=6 or job[1]!=1: return false
+	if xtc_transport_route(action: 1,kind: 3,remote: true,exact: false,amount: 31,edit job: job.as_mut_slice(),reply: back.as_slice())!=0: return false
 	if not xtc_archive_pinned_request(): return false
 	for i in 1..<7:
 		if not xtc_bundle_cancel(target: i): return false

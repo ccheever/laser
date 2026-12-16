@@ -1,0 +1,383 @@
+// What the Rust vectors cannot show: refusal of malformed K records and
+// sets, short destinations, and the boundaries on each side of a guard.
+fn core_fields_edge_set(edit s: Slice[u8], n, area: u32) -> unit:
+	facets no_gc, fuel
+	core_fields_put(edit dst: s, at: 0, width: 4, bits: as_u64(n))
+	core_fields_put(edit dst: s, at: 4, width: 4, bits: as_u64(area))
+
+// A two-row set {3: "ab", 9: true}, 34 bytes.
+fn core_fields_edge_two(edit s: Slice[u8]) -> unit:
+	facets no_gc, fuel
+	for i in 0..<34:
+		s[i]=0
+	core_fields_edge_set(edit s:, n: 2, area: 2)
+	s[8]=3
+	core_fields_put(edit dst: s, at: 12, width: 8, bits: 2<<32)
+	s[20]=9
+	s[22]=1
+	s[24]=1
+	s[32]=97
+	s[33]=98
+
+@export_abi
+pub fn test_core_fields_set_edges() -> bool:
+	facets no_gc, fuel
+	var s: FixedArray[u8, 64]=fixed_new()
+	var d: FixedArray[u8, 64]=fixed_new()
+	var w: FixedArray[u64, 5]=fixed_new()
+	core_fields_edge_two(edit s: s.as_mut_slice())
+	if true:
+		if not core_columns_valid(s.as_slice().take(34)) or core_columns_count(s.as_slice().take(34))!=2: return false
+	if true:
+		if core_columns_valid(s.as_slice().take(33)) or core_columns_valid(s.as_slice().take(35)): return false
+	if true:
+		if core_columns_valid(s.as_slice().take(7)) or core_columns_count(s.as_slice().take(7))!=0: return false
+	// Each malformed form, one at a time.
+	s[8]=9
+	if true:
+		if core_columns_valid(s.as_slice().take(34)): return false
+	s[8]=10
+	if true:
+		if core_columns_valid(s.as_slice().take(34)): return false
+	s[8]=8
+	if true:
+		if not core_columns_valid(s.as_slice().take(34)): return false
+	s[22]=4
+	if true:
+		if core_columns_valid(s.as_slice().take(34)): return false
+	s[22]=3
+	if true:
+		if not core_columns_valid(s.as_slice().take(34)): return false
+	s[22]=1
+	s[23]=1
+	if true:
+		if core_columns_valid(s.as_slice().take(34)): return false
+	s[23]=0
+	s[24]=2
+	if true:
+		if core_columns_valid(s.as_slice().take(34)): return false
+	s[24]=1
+	s[32]=255
+	if true:
+		if core_columns_valid(s.as_slice().take(34)): return false
+	s[32]=97
+	s[12]=1
+	if true:
+		if core_columns_valid(s.as_slice().take(34)): return false
+	s[12]=0
+	core_fields_put(edit dst: s.as_mut_slice(), at: 12, width: 8, bits: 3<<32)
+	if true:
+		if core_columns_valid(s.as_slice().take(34)): return false
+	core_fields_put(edit dst: s.as_mut_slice(), at: 12, width: 8, bits: 1<<32)
+	if true:
+		if core_columns_valid(s.as_slice().take(34)): return false
+	// A string that starts past the previous one's end leaves a gap.
+	core_fields_put(edit dst: s.as_mut_slice(), at: 12, width: 8, bits: 1|(1<<32))
+	if true:
+		if core_columns_valid(s.as_slice().take(34)): return false
+	if true:
+		if core_columns_valid(b"\x00\x00\x00\x00\x00\x00\x00\x00") or core_columns_valid(b"\x00\x00\x00\x00\x01\x00\x00\x00a"): return false
+	core_fields_edge_set(edit s: s.as_mut_slice(), n: 0, area: 2)
+	if true:
+		if core_columns_valid(s.as_slice().take(34)): return false
+	core_fields_edge_set(edit s: s.as_mut_slice(), n: 65537, area: 2)
+	if true:
+		if core_columns_valid(s.as_slice().take(34)): return false
+	core_fields_edge_two(edit s: s.as_mut_slice())
+	// Writes that refuse before building.
+	if true:
+		if core_columns_write(set: s.as_slice().take(34), column: 65536, present: true, kind: 1, word: 1, text: b"", edit dst: d.as_mut_slice())!=CORE_BUILD_MALFORMED: return false
+	if true:
+		if core_columns_write(set: s.as_slice().take(34), column: 65535, present: true, kind: 1, word: 1, text: b"", edit dst: d.as_mut_slice())!=core_build(code: CORE_BUILD_WRITTEN, len: 46): return false
+	if true:
+		if core_columns_write(set: s.as_slice().take(34), column: 4, present: true, kind: 4, word: 1, text: b"", edit dst: d.as_mut_slice())!=CORE_BUILD_MALFORMED: return false
+	if true:
+		if core_columns_write(set: s.as_slice().take(34), column: 4, present: true, kind: 1, word: 2, text: b"", edit dst: d.as_mut_slice())!=CORE_BUILD_MALFORMED: return false
+	if true:
+		if core_columns_write(set: s.as_slice().take(34), column: 4, present: false, kind: 1, word: 2, text: b"\xff", edit dst: d.as_mut_slice())!=CORE_BUILD_UNCHANGED: return false
+	if true:
+		if core_columns_write(set: s.as_slice().take(34), column: 4, present: true, kind: 0, word: 0, text: b"\xff", edit dst: d.as_mut_slice())!=CORE_BUILD_MALFORMED: return false
+	if true:
+		if core_columns_write(set: s.as_slice().take(33), column: 4, present: true, kind: 1, word: 1, text: b"", edit dst: d.as_mut_slice())!=CORE_BUILD_MALFORMED: return false
+	// Exact and short destinations: inserting "c" at 4 needs 47 bytes.
+	// A derived loan holds its storage to the end of its block.
+	if true:
+		if core_columns_write(set: s.as_slice().take(34), column: 4, present: true, kind: 0, word: 0, text: b"c", edit dst: d.as_mut_slice().take_mut(46))!=core_build(code: CORE_BUILD_SHORT, len: 47): return false
+	// A derived loan holds its storage to the end of its block.
+	if true:
+		if core_columns_write(set: s.as_slice().take(34), column: 4, present: true, kind: 0, word: 0, text: b"c", edit dst: d.as_mut_slice().take_mut(47))!=core_build(code: CORE_BUILD_WRITTEN, len: 47): return false
+	if true:
+		if not core_columns_valid(d.as_slice().take(47)) or d[44]!=97 or d[46]!=99: return false
+	// The value of another kind at the same ordinal replaces it.
+	if true:
+		if core_columns_write(set: s.as_slice().take(34), column: 9, present: true, kind: 2, word: 1, text: b"", edit dst: d.as_mut_slice())!=core_build(code: CORE_BUILD_WRITTEN, len: 34): return false
+	if true:
+		if core_columns_write(set: s.as_slice().take(34), column: 3, present: true, kind: 0, word: 0, text: b"ab", edit dst: d.as_mut_slice())!=CORE_BUILD_UNCHANGED: return false
+	if true:
+		if core_columns_write(set: s.as_slice().take(34), column: 3, present: true, kind: 0, word: 0, text: b"a", edit dst: d.as_mut_slice())!=core_build(code: CORE_BUILD_WRITTEN, len: 33): return false
+	// Readers refuse short loans and malformed sets.
+	if true:
+		if core_columns_row(set: s.as_slice().take(34), index: 2, edit dst: w.as_mut_slice()): return false
+	// A derived loan holds its storage to the end of its block.
+	if true:
+		if core_columns_row(set: s.as_slice().take(34), index: 1, edit dst: w.as_mut_slice().take_mut(4)): return false
+	var read: bool=false
+	if true:
+		read=core_columns_row(set: s.as_slice().take(34), index: 0, edit dst: w.as_mut_slice())
+	if not read or w[3]!=32 or w[4]!=2: return false
+	if true:
+		if core_columns_flag(set: s.as_slice().take(34), column: 9)!=1 or core_columns_flag(set: s.as_slice().take(34), column: 3)!=2: return false
+	if true:
+		if core_columns_flag(set: s.as_slice().take(33), column: 9)!=2: return false
+	// A derived loan holds its storage to the end of its block.
+	if true:
+		if core_columns_encode(set: s.as_slice().take(34), edit dst: d.as_mut_slice().take_mut(14))!=0: return false
+	// A derived loan holds its storage to the end of its block.
+	if true:
+		if core_columns_wire_size(s.as_slice().take(34))!=15 or core_columns_encode(set: s.as_slice().take(34), edit dst: d.as_mut_slice().take_mut(15))!=15: return false
+	if true:
+		if core_columns_find(set: s.as_slice().take(20), column: 9)!=0: return false
+	var one: FixedArray[u64, 1]=fixed_new()
+	// A derived loan holds its storage to the end of its block.
+	if true:
+		if core_column_accept(kind: 1, operand: 1, bits: 1, edit dst: one.as_mut_slice().take_mut(0))!=CORE_OUT_OF_BOUNDS: return false
+	var accepted=core_column_accept(kind: 1, operand: 1, bits: 3, edit dst: one.as_mut_slice())
+	return accepted==0 and one[0]==1
+
+// Rust writes a set's count as u16: a set of all 65,536 ordinals says 0.
+@export_abi
+pub fn test_core_fields_rows_limit() -> bool:
+	facets no_gc, fuel
+	var s: FixedArray[u8, 786440]=fixed_new()
+	var d: FixedArray[u8, 262146]=fixed_new()
+	core_fields_edge_set(edit s: s.as_mut_slice(), n: 65536, area: 0)
+	for i in 0..<65536:
+		let r=CORE_COLUMN_HEAD+i*CORE_COLUMN_ROW
+		core_fields_put(edit dst: s.as_mut_slice(), at: r, width: 2, bits: as_u64(i))
+		s[r+2]=1
+	if not core_columns_valid(s.as_slice()): return false
+	if core_columns_wire_size(s.as_slice())!=262146: return false
+	if core_columns_encode(set: s.as_slice(), edit dst: d.as_mut_slice())!=262146: return false
+	if d[0]!=0 or d[1]!=0 or d[2]!=0 or d[3]!=0 or d[4]!=1 or d[262142]!=255 or d[262143]!=255: return false
+	// No ordinal is left to insert, and one more row would be malformed.
+	return core_columns_find(set: s.as_slice(), column: 65535)==((1<<32)|65535)
+
+fn core_fields_edge_step(src: Slice[u8], n, op, field, a, b: u32, text: Slice[u8], edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	return as_u32(core_fields_update(record: src.take(n), op:, field:, a:, b:, text:, edit dst:)>>32)
+
+// A record holding role 7, string 1 "ab" and choice {5: 6}, 24 bytes.
+fn core_fields_edge_record(edit r: Slice[u8], edit t: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	let n=core_fields_edge_step(src: b"", n: 0, op: CORE_WRITE_ROLE, field: 0, a: 1, b: 7, text: b"", edit dst: t)
+	let m=core_fields_edge_step(src: t, n:, op: CORE_WRITE_STRING, field: 1, a: 1, b: 0, text: b"ab", edit dst: r)
+	let k=core_fields_edge_step(src: r, n: m, op: CORE_WRITE_CHOICE, field: 5, a: 6, b: 0, text: b"", edit dst: t)
+	for i in 0..<k:
+		r[i]=t[i]
+	return k
+
+@export_abi
+pub fn test_core_fields_record_edges() -> bool:
+	facets no_gc, fuel
+	var r: FixedArray[u8, 64]=fixed_new()
+	var t: FixedArray[u8, 64]=fixed_new()
+	var v: FixedArray[u32, 22]=fixed_new()
+	var n=core_fields_edge_record(edit r: r.as_mut_slice(), edit t: t.as_mut_slice())
+	if true:
+		if n!=24 or not core_fields_valid(r.as_slice().take(24)): return false
+	// A derived loan holds its storage to the end of its block.
+	if true:
+		if core_fields_view(record: r.as_slice().take(24), edit view: v.as_mut_slice().take_mut(21)): return false
+	var viewed: bool=false
+	if true:
+		viewed=core_fields_view(record: r.as_slice().take(24), edit view: v.as_mut_slice())
+	if not viewed or v[0]!=4 or v[3]!=8 or v[15]!=14 or v[21]!=24: return false
+	if true:
+		if core_fields_valid(r.as_slice().take(23)) or core_fields_valid(r.as_slice().take(25)) or core_fields_valid(r.as_slice().take(3)): return false
+	r[3]=1
+	if true:
+		if core_fields_valid(r.as_slice().take(24)): return false
+	r[3]=0
+	r[2]=8
+	if true:
+		if core_fields_valid(r.as_slice().take(24)): return false
+	r[2]=0
+	if true:
+		if core_fields_valid(r.as_slice().take(24)): return false
+	r[2]=1
+	r[1]=0
+	if true:
+		if core_fields_valid(r.as_slice().take(24)): return false
+	r[1]=128
+	core_fields_put(edit dst: r.as_mut_slice(), at: 8, width: 4, bits: 3)
+	if true:
+		if core_fields_valid(r.as_slice().take(24)): return false
+	core_fields_put(edit dst: r.as_mut_slice(), at: 8, width: 4, bits: 2)
+	r[12]=255
+	if true:
+		if core_fields_valid(r.as_slice().take(24)): return false
+	r[12]=97
+	core_fields_put(edit dst: r.as_mut_slice(), at: 14, width: 4, bits: 0)
+	if true:
+		if core_fields_valid(r.as_slice().take(24)): return false
+	core_fields_put(edit dst: r.as_mut_slice(), at: 14, width: 4, bits: 2)
+	if true:
+		if core_fields_valid(r.as_slice().take(24)): return false
+	core_fields_put(edit dst: r.as_mut_slice(), at: 14, width: 4, bits: 1)
+	if true:
+		if not core_fields_valid(r.as_slice().take(24)): return false
+	// A record with no field and no section is never a record.
+	if core_fields_valid(b"\x00\x00\x00\x00"): return false
+	if not core_fields_valid(b"\x01\x00\x00\x00\x07\x00\x00\x00"): return false
+	if core_fields_valid(b"\x01\x00\x00\x00\x07\x00\x00"): return false
+	// Refused writes.
+	let rec=r.as_slice().take(24)
+	if core_fields_update(record: rec, op: 8, field: 0, a: 0, b: 0, text: b"", edit dst: t.as_mut_slice())!=CORE_BUILD_MALFORMED: return false
+	if core_fields_update(record: rec, op: CORE_WRITE_CHOICE, field: 65536, a: 0, b: 0, text: b"", edit dst: t.as_mut_slice())!=CORE_BUILD_MALFORMED: return false
+	if core_fields_update(record: rec, op: CORE_WRITE_CHOICE, field: 65535, a: 0, b: 0, text: b"", edit dst: t.as_mut_slice())!=core_build(code: CORE_BUILD_WRITTEN, len: 30): return false
+	if core_fields_update(record: rec, op: CORE_WRITE_STRING, field: 13, a: 1, b: 0, text: b"x", edit dst: t.as_mut_slice())!=CORE_BUILD_MALFORMED: return false
+	if core_fields_update(record: rec, op: CORE_WRITE_STRING, field: 12, a: 1, b: 0, text: b"x", edit dst: t.as_mut_slice())!=core_build(code: CORE_BUILD_WRITTEN, len: 29): return false
+	if core_fields_update(record: rec, op: CORE_WRITE_ROLE, field: 0, a: 2, b: 7, text: b"", edit dst: t.as_mut_slice())!=CORE_BUILD_MALFORMED: return false
+	if core_fields_update(record: rec, op: CORE_WRITE_STRING, field: 1, a: 1, b: 0, text: b"\xc3", edit dst: t.as_mut_slice())!=CORE_BUILD_MALFORMED: return false
+	if core_fields_update(record: rec, op: CORE_WRITE_STRING, field: 1, a: 0, b: 0, text: b"\xc3", edit dst: t.as_mut_slice())!=core_build(code: CORE_BUILD_WRITTEN, len: 18): return false
+	if core_fields_update(record: rec, op: CORE_WRITE_COLUMNS, field: 0, a: 0, b: 0, text: b"\x00", edit dst: t.as_mut_slice())!=CORE_BUILD_MALFORMED: return false
+	if core_fields_update(record: rec.take(23), op: CORE_WRITE_ROLE, field: 0, a: 0, b: 0, text: b"", edit dst: t.as_mut_slice())!=CORE_BUILD_MALFORMED: return false
+	// A derived loan holds its storage to the end of its block.
+	if true:
+		if core_fields_update(record: rec, op: CORE_WRITE_ROLE, field: 0, a: 1, b: 8, text: b"", edit dst: t.as_mut_slice().take_mut(23))!=core_build(code: CORE_BUILD_SHORT, len: 24): return false
+	// A derived loan holds its storage to the end of its block.
+	if true:
+		if core_fields_update(record: rec, op: CORE_WRITE_ROLE, field: 0, a: 1, b: 8, text: b"", edit dst: t.as_mut_slice().take_mut(24))!=core_build(code: CORE_BUILD_WRITTEN, len: 24): return false
+	if core_fields_update(record: rec, op: CORE_WRITE_ROLE, field: 0, a: 1, b: 7, text: b"", edit dst: t.as_mut_slice())!=CORE_BUILD_UNCHANGED: return false
+	if core_fields_update(record: rec, op: CORE_WRITE_CLEAR_PAIR, field: 5, a: 0, b: 0, text: b"", edit dst: t.as_mut_slice())!=CORE_BUILD_UNCHANGED: return false
+	if core_fields_update(record: rec, op: CORE_WRITE_COLUMNS, field: 0, a: 0, b: 0, text: b"", edit dst: t.as_mut_slice())!=CORE_BUILD_UNCHANGED: return false
+	if core_fields_update(record: b"\x01\x00\x00\x00\x07\x00\x00\x00", op: CORE_WRITE_ROLE, field: 0, a: 0, b: 0, text: b"", edit dst: t.as_mut_slice())!=CORE_BUILD_NONE: return false
+	// Removing the last choice drops the section and its bit.
+	var cleared=core_fields_update(record: rec, op: CORE_WRITE_CLEAR_CHOICE, field: 5, a: 0, b: 0, text: b"", edit dst: t.as_mut_slice())
+	if cleared!=core_build(code: CORE_BUILD_WRITTEN, len: 14) or t[1]!=0 or t[2]!=0: return false
+	// Readers on malformed records answer absent.
+	if core_fields_word(record: rec.take(23), part: 0)!=0 or core_fields_word(record: rec, part: 2)!=0: return false
+	if core_fields_word(record: rec, part: 0)!=((1<<32)|7): return false
+	if core_fields_string(record: rec, kind: 13)!=18446744073709551615 or core_fields_string(record: rec, kind: 1)!=(12|(2<<32)): return false
+	if core_fields_choice(record: rec, field: 5)!=((1<<32)|6) or core_fields_choice(record: rec, field: 4)!=0 or core_fields_choice(record: rec, field: 6)!=0: return false
+	var pair: FixedArray[u32, 2]=fixed_new()
+	if core_fields_choice_pair(record: rec, field: 5, edit dst: pair.as_mut_slice()): return false
+	return core_fields_columns(rec)==18446744073709551615
+
+// The section byte is the OR of 1, 2 and 3; a short loan writes nothing.
+@export_abi
+pub fn test_core_fields_wire_edges() -> bool:
+	facets no_gc, fuel
+	var a: FixedArray[u8, 64]=fixed_new()
+	var b: FixedArray[u8, 64]=fixed_new()
+	var w: FixedArray[u8, 64]=fixed_new()
+	var p=core_fields_update(record: b"", op: CORE_WRITE_PAIR, field: 2, a: 1, b: 2, text: b"", edit dst: a.as_mut_slice())
+	let n=as_u32(p>>32)
+	var pairs: u32=0
+	if true:
+		pairs=core_fields_encode(record: a.as_slice().take(n), edit dst: w.as_mut_slice())
+	if true:
+		if core_fields_wire_size(a.as_slice().take(n))!=17 or pairs!=17 or w[2]!=3: return false
+	// A derived loan holds its storage to the end of its block.
+	if true:
+		if core_fields_encode(record: a.as_slice().take(n), edit dst: w.as_mut_slice().take_mut(16))!=0: return false
+	var c=core_fields_update(record: b"", op: CORE_WRITE_COLUMNS, field: 0, a: 0, b: 0, text: b"\x01\x00\x00\x00\x00\x00\x00\x00\x04\x00\x01\x00\x01\x00\x00\x00\x00\x00\x00\x00", edit dst: b.as_mut_slice())
+	let m=as_u32(c>>32)
+	var columns: u32=0
+	if true:
+		columns=core_fields_encode(record: b.as_slice().take(m), edit dst: w.as_mut_slice())
+	if true:
+		if core_fields_wire_size(b.as_slice().take(m))!=9 or columns!=9: return false
+	if w[2]!=2 or w[3]!=1 or w[4]!=0 or w[5]!=4 or w[6]!=0 or w[7]!=1 or w[8]!=1: return false
+	var d: u64=0
+	if true:
+		d=core_fields_update(record: b.as_slice().take(m), op: CORE_WRITE_CHOICE, field: 1, a: 1, b: 0, text: b"", edit dst: a.as_mut_slice())
+	let k=as_u32(d>>32)
+	var both: u32=0
+	if true:
+		both=core_fields_encode(record: a.as_slice().take(k), edit dst: w.as_mut_slice())
+	if both!=19 or w[2]!=3 or w[3]!=1 or w[13]!=1: return false
+	if core_fields_wire_size(b"\x00\x00\x00\x00")!=0 or core_fields_wire_size(b"")!=0: return false
+	var role=core_fields_encode(record: b"\x01\x00\x00\x00\x07\x00\x00\x00", edit dst: w.as_mut_slice())
+	return role==6 and w[0]==1 and w[2]==7
+
+@export_abi
+pub fn test_core_fields_display_edges() -> bool:
+	facets no_gc, fuel
+	if core_field_border(property: 35, written: true)!=CORE_FIELDS_ABSENT or core_field_border(property: 36, written: false)!=36: return false
+	if core_field_border(property: 43, written: true)!=171 or core_field_border(property: 44, written: false)!=CORE_FIELDS_ABSENT: return false
+	if core_field_role(text: b"a", roles: b"\x01\x00\x00\x00\x05\x00\x00\x00ab")!=(1<<33): return false
+	if core_field_role(text: b"a", roles: b"\x01\x00\x00\x00\x01\x00\x00")!=(1<<33): return false
+	if core_field_role(text: b"ab", roles: b"\x01\x00\x00\x00\x01\x00\x00\x00a\x02\x00\x00\x00\x02\x00\x00\x00AB")!=((1<<32)|2): return false
+	if core_field_role(text: b"a", roles: b"")!=0 or core_field_role(text: b"", roles: b"\x01\x00\x00\x00\x00\x00\x00\x00")!=0: return false
+	if core_field_role(text: b"a", roles: b"\x01\x00\x00\x00\x03\x00\x00\x00ab")!=(1<<33): return false
+	if core_field_role(text: b"z", roles: b"\x05\x00\x00\x00\x01\x00\x00\x00Z")!=((1<<32)|5): return false
+	if core_field_role(text: b"@[", roles: b"\x05\x00\x00\x00\x02\x00\x00\x00`{")!=0: return false
+	if core_field_blank(b"\xc2") or core_field_blank(b" \xff") or not core_field_blank(b"") or not core_field_blank(b"\xc2\xa0\x0b"): return false
+	if core_field_publish(tag: CORE_FIELD_BORDER, kind: 37, operand: CORE_OPERAND_ABSENT, styles: true)!=(CORE_PUBLISH_STYLE_CLEAR|65536): return false
+	if core_field_publish(tag: CORE_FIELD_BORDER, kind: 37, operand: CORE_OPERAND_ABSENT, styles: false)!=CORE_PUBLISH_MISMATCH: return false
+	if core_field_publish(tag: CORE_FIELD_STRING, kind: 0, operand: CORE_OPERAND_ABSENT, styles: false)!=(CORE_PUBLISH_CLEAR_STRING|(CORE_NAMES_UNNAME<<8)): return false
+	if core_field_publish(tag: CORE_FIELD_STRING, kind: 1, operand: CORE_OPERAND_TEXT, styles: false)!=CORE_PUBLISH_STRING: return false
+	if core_fields_authored_role(has_role: false, role: 0, default: 0, labelled: false, decorative: true, none: 9)!=((1<<32)|9): return false
+	var r: FixedArray[u8, 64]=fixed_new()
+	var t: FixedArray[u8, 64]=fixed_new()
+	var x=core_fields_update(record: b"", op: CORE_WRITE_STRING, field: CORE_STRING_IMAGE_SOURCE, a: 1, b: 0, text: b"symbol", edit dst: r.as_mut_slice())
+	if true:
+		if core_fields_image_kind(r.as_slice().take(as_u32(x>>32)))!=1: return false
+	var y=core_fields_update(record: b"", op: CORE_WRITE_STRING, field: CORE_STRING_IMAGE_SOURCE, a: 1, b: 0, text: b"http:/", edit dst: r.as_mut_slice())
+	if true:
+		if core_fields_image_kind(r.as_slice().take(as_u32(y>>32)))!=1: return false
+	var z=core_fields_update(record: b"", op: CORE_WRITE_STRING, field: CORE_STRING_SEMANTIC_TAG, a: 1, b: 0, text: b"dialo", edit dst: t.as_mut_slice())
+	if true:
+		if core_fields_paint_position(record: t.as_slice().take(as_u32(z>>32)), laid_out: true, parent: true, sticky: false, relative: true, host_policy: false, authored_tag: true)!=3: return false
+	var h=core_fields_update(record: b"", op: CORE_WRITE_STRING, field: CORE_STRING_ROLE_TOKENS, a: 1, b: 0, text: b"headings", edit dst: t.as_mut_slice())
+	if true:
+		if core_fields_heading(t.as_slice().take(as_u32(h>>32)))!=0: return false
+	var hh=core_fields_update(record: b"", op: CORE_WRITE_STRING, field: CORE_STRING_ROLE_TOKENS, a: 1, b: 0, text: b"heading", edit dst: t.as_mut_slice())
+	if true:
+		if core_fields_heading(t.as_slice().take(as_u32(hh>>32)))!=((1<<32)|2): return false
+	var d=core_fields_update(record: b"", op: CORE_WRITE_STRING, field: CORE_STRING_SEMANTIC_TAG, a: 1, b: 0, text: b"dialog", edit dst: t.as_mut_slice())
+	if true:
+		if core_fields_paint_position(record: t.as_slice().take(as_u32(d>>32)), laid_out: true, parent: true, sticky: false, relative: true, host_policy: false, authored_tag: true)!=0: return false
+	var sy=core_fields_update(record: b"", op: CORE_WRITE_STRING, field: CORE_STRING_IMAGE_SOURCE, a: 1, b: 0, text: b"symbol:star", edit dst: r.as_mut_slice())
+	if true:
+		if core_fields_image_kind(r.as_slice().take(as_u32(sy>>32)))!=(2|(7<<8)): return false
+	return core_fields_navigation_mode(b"")==3 and core_fields_heading(b"")==0 and core_fields_image_kind(b"")==CORE_FIELDS_ABSENT
+
+// Guards the kmutate survey found unreached: a row read from a set shorter
+// than its count, sets and records equal in length but not in bytes, a
+// column section longer than its record, and a destination of exactly the
+// encoded size.
+@export_abi
+pub fn test_core_fields_survey_edges() -> bool:
+	facets no_gc, fuel
+	var s: FixedArray[u8, 64]=fixed_new()
+	var o: FixedArray[u8, 64]=fixed_new()
+	var w: FixedArray[u64, 5]=fixed_new()
+	core_fields_edge_two(edit s: s.as_mut_slice())
+	core_fields_edge_two(edit s: o.as_mut_slice())
+	o[33]=99
+	if true:
+		if core_columns_row(set: s.as_slice().take(20), index: 0, edit dst: w.as_mut_slice()): return false
+	if true:
+		if not core_columns_valid(o.as_slice().take(34)) or core_columns_same(a: s.as_slice().take(34), b: o.as_slice().take(34)): return false
+	if true:
+		if core_columns_same(a: s.as_slice().take(33), b: s.as_slice().take(33)) or not core_columns_same(a: s.as_slice().take(34), b: s.as_slice().take(34)): return false
+	var r: FixedArray[u8, 64]=fixed_new()
+	var t: FixedArray[u8, 64]=fixed_new()
+	var d: FixedArray[u8, 64]=fixed_new()
+	var v: FixedArray[u32, 22]=fixed_new()
+	let n=core_fields_edge_record(edit r: r.as_mut_slice(), edit t: t.as_mut_slice())
+	if true:
+		if core_fields_equal(a: r.as_slice().take(n), b: s.as_slice().take(n)) or not core_fields_equal(a: r.as_slice().take(n), b: r.as_slice().take(n)): return false
+	if true:
+		if core_fields_view(record: b"\x01\x80\x02\x00\x07\x00\x00\x00\x01\x00\x00\x00\x00\x00\x00\x00", edit view: v.as_mut_slice()): return false
+	let size=as_u32(core_fields_wire_size(r.as_slice().take(n)))
+	if size==0: return false
+	var written: u32=0
+	if true:
+		written=core_fields_encode(record: r.as_slice().take(n), edit dst: d.as_mut_slice().take_mut(size))
+	if written!=size: return false
+	if true:
+		if core_fields_encode(record: r.as_slice().take(n), edit dst: d.as_mut_slice().take_mut(size-1))!=0: return false
+	return true

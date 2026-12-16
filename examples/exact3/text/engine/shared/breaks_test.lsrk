@@ -1,0 +1,17 @@
+from "breaks.lsrk" import TeBreakEntry, te_break_store, te_break_lower
+
+@export_abi
+fn test_te_breaks() -> bool:
+	var rows: Arena[TeBreakEntry]=arena_new(0)
+	if te_break_store(edit rows:, byte: 4294967296, kind: 0, lookahead: 1, restart: 1): return false
+	if te_break_lower(rows:, byte: 0)!=0: return false
+	if not te_break_store(edit rows:, byte: 3, kind: 2, lookahead: 3, restart: 1): return false
+	if te_break_store(edit rows:, byte: 2, kind: 2, lookahead: 0, restart: 0): return false
+	if not te_break_store(edit rows:, byte: 3, kind: 1, lookahead: 4, restart: 2): return false
+	if not te_break_store(edit rows:, byte: 4294967295, kind: 3, lookahead: 0, restart: 9): return false
+	if te_break_store(edit rows:, byte: 4294967296, kind: 0, lookahead: 0, restart: 0): return false
+	if rows.len<2: return false
+	let p=rows.at(0)
+	if rows.len!=2 or p.byte!=3 or p.lookahead!=4 or p.restart!=2 or p.kind!=1: return false
+	if te_break_lower(rows:, byte: 3)!=0 or te_break_lower(rows:, byte: 4)!=1: return false
+	return rows.at(1).byte==0xffffffff and te_break_lower(rows:, byte: 4294967296)==2

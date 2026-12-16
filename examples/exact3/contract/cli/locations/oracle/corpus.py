@@ -62,7 +62,16 @@ def compare():
             at=next((i for i,(x,y) in enumerate(zip(left,right)) if x!=y),min(len(left),len(right)))
             misses.append(dict(path=name,field=field,actual=actual,offset=at,
                                stock=left[at:at+50].hex(),adapted=right[at:at+50].hex()))
-    return dict(command='python3 oracle/corpus.py',counts=dict(counts),
+    # The portable census contains omitted dials but no conditional
+    # theme. Exercise the checked tuple walk against the same stock rlib.
+    extra=work/'conditional'
+    extra.mkdir(exist_ok=True)
+    (extra/'app.forma').write_text('forma t\n\naxes\n  mode = a | b\n\ntheme\n  ink = #111111\n    when mode=b: #202020\n')
+    (extra/'app.contract').write_text('component App\n  view\n    text "Hello" color="ink"\n')
+    runs=[subprocess.check_output([work/('corpus-'+s),'conditional'],cwd=tree) for s in ('stock','adapted')]
+    assert b'"tuples":' in runs[0],runs[0][:220]
+    assert runs[0]==runs[1], 'conditional theme differs'
+    return dict(conditional_sha256=hashlib.sha256(runs[0]).hexdigest(),command='python3 oracle/corpus.py' ,counts=dict(counts),
                 mismatches=misses,reference_sha256=reference.hexdigest())
 if __name__=='__main__':
     result=compare()

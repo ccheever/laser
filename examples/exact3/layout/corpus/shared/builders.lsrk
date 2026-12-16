@@ -1,0 +1,63 @@
+sum LcFamilyBuilder:
+	Cyclic
+	Border
+	Offer
+	Positioned
+	Justified
+	Fit
+	Mirrored
+
+fn lcsb_plan(builder: LcFamilyBuilder, index: u32, edit plan: Slice[u32]) -> bool:
+	requires plan.len==3
+	var op: u32=0
+	var outer: u32=0
+	var inner=index
+	match builder:
+		LcFamilyBuilder.Cyclic:
+			if index>=36: return false
+			op=3
+		LcFamilyBuilder.Border:
+			if index>=44: return false
+			op=4
+			outer=index/22
+			inner=index%22
+			if inner>=18:
+				op=5
+				inner-=18
+		LcFamilyBuilder.Offer:
+			if index>=20: return false
+			op=2
+		LcFamilyBuilder.Positioned:
+			if index>=60: return false
+		LcFamilyBuilder.Justified:
+			if index>=60: return false
+			op=6
+			outer=index/10
+			inner=index%10
+			if inner>=6:
+				op=7
+				inner-=6
+		LcFamilyBuilder.Fit:
+			if index>=20: return false
+			op=1
+		LcFamilyBuilder.Mirrored:
+			if index>=4: return false
+			op=8
+			outer=index%2
+			inner=index/2
+	plan[0]=op
+	plan[1]=outer
+	plan[2]=inner
+	return true
+
+pub fn lc_solver_builder(family, index: u32, edit plan: Slice[u32]) -> bool:
+	requires plan.len==3
+	if family>6: return false
+	var builder=LcFamilyBuilder.Cyclic
+	if family==1: builder=LcFamilyBuilder.Border
+	if family==2: builder=LcFamilyBuilder.Offer
+	if family==3: builder=LcFamilyBuilder.Positioned
+	if family==4: builder=LcFamilyBuilder.Justified
+	if family==5: builder=LcFamilyBuilder.Fit
+	if family==6: builder=LcFamilyBuilder.Mirrored
+	return lcsb_plan(builder:, index:, edit plan:)

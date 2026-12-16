@@ -1,0 +1,113 @@
+file	line	class	was	became	result	seconds	source
+shared/coverage.lsrk	8	1	<	<=	refused	5	requires axis<2
+shared/coverage.lsrk	8	3	2	3	refused	4	requires axis<2
+shared/coverage.lsrk	8	3	2	1	refused	2	requires axis<2
+shared/coverage.lsrk	13	2	>>	<<	refused	3	return (flags>>2)&3
+shared/coverage.lsrk	13	2	&	|	refused	3	return (flags>>2)&3
+shared/coverage.lsrk	13	3	3	2	refused	7	return (flags>>2)&3
+shared/coverage.lsrk	13	3	2	3	refused	3	return (flags>>2)&3
+shared/coverage.lsrk	13	3	3	4	refused	3	return (flags>>2)&3
+shared/coverage.lsrk	13	3	2	1	refused	6	return (flags>>2)&3
+shared/coverage.lsrk	18	1	>	>=	refused	4	requires dst.len>0
+shared/coverage.lsrk	18	3	0	1	refused	3	requires dst.len>0
+shared/coverage.lsrk	19	1	found	false	refused	3	if found:
+shared/coverage.lsrk	19	1	found	true	refused	3	if found:
+shared/coverage.lsrk	20	3	0	1	refused	3	dst[0]=value
+shared/coverage.lsrk	21	3	2	1	refused	4	return 2
+shared/coverage.lsrk	21	3	2	3	refused	3	return 2
+shared/coverage.lsrk	22	3	0	1	refused	4	dst[0]=0
+shared/coverage.lsrk	22	3	0	1	refused	3	dst[0]=0
+shared/coverage.lsrk	23	3	1	0	refused	5	return 1
+shared/coverage.lsrk	23	3	1	2	refused	3	return 1
+shared/lookup.lsrk	5	1	key.axis>1 or dst.len==0	true	refused	8	if key.axis>1 or dst.len==0: return 0
+shared/lookup.lsrk	5	1	key.axis>1 or dst.len==0	false	refused	3	if key.axis>1 or dst.len==0: return 0
+shared/lookup.lsrk	5	1	or	and	refused	3	if key.axis>1 or dst.len==0: return 0
+shared/lookup.lsrk	5	1	==	!=	refused	3	if key.axis>1 or dst.len==0: return 0
+shared/lookup.lsrk	5	1	>	>=	refused	3	if key.axis>1 or dst.len==0: return 0
+shared/lookup.lsrk	5	3	0	1	refused	3	if key.axis>1 or dst.len==0: return 0
+shared/lookup.lsrk	5	3	1	0	refused	2	if key.axis>1 or dst.len==0: return 0
+shared/lookup.lsrk	5	3	1	2	refused	7	if key.axis>1 or dst.len==0: return 0
+shared/lookup.lsrk	5	3	0	1	refused	5	if key.axis>1 or dst.len==0: return 0
+shared/lookup.lsrk	8	1	p==0	true	refused	8	if p==0: return gd_coverage_reply(found: false,value: 0,edit dst:)
+shared/lookup.lsrk	8	1	p==0	false	refused	3	if p==0: return gd_coverage_reply(found: false,value: 0,edit dst:)
+shared/lookup.lsrk	8	1	false	true	refused	3	if p==0: return gd_coverage_reply(found: false,value: 0,edit dst:)
+shared/lookup.lsrk	8	1	==	!=	refused	3	if p==0: return gd_coverage_reply(found: false,value: 0,edit dst:)
+shared/lookup.lsrk	8	3	0	1	refused	2	if p==0: return gd_coverage_reply(found: false,value: 0,edit dst:)
+shared/lookup.lsrk	8	3	0	1	SURVIVED	4	if p==0: return gd_coverage_reply(found: false,value: 0,edit dst:)
+shared/lookup.lsrk	9	2	-	+	refused	3	let row=values.at(p-1)
+shared/lookup.lsrk	9	3	1	2	refused	3	let row=values.at(p-1)
+shared/lookup.lsrk	9	3	1	0	refused	4	let row=values.at(p-1)
+shared/lookup.lsrk	10	1	true	false	refused	3	return gd_coverage_reply(found: true,value: row.minor,edit dst:)
+shared/walk.lsrk	11	1	plan.mode==0	false	refused	1	if plan.mode==0: return GdWalkKind.Principal
+shared/walk.lsrk	11	1	==	!=	refused	2	if plan.mode==0: return GdWalkKind.Principal
+shared/walk.lsrk	11	1	plan.mode==0	true	refused	2	if plan.mode==0: return GdWalkKind.Principal
+shared/walk.lsrk	11	3	0	1	refused	5	if plan.mode==0: return GdWalkKind.Principal
+shared/walk.lsrk	12	1	plan.mode==1	true	refused	2	if plan.mode==1: return GdWalkKind.Measured
+shared/walk.lsrk	12	1	==	!=	refused	1	if plan.mode==1: return GdWalkKind.Measured
+shared/walk.lsrk	12	1	plan.mode==1	false	refused	2	if plan.mode==1: return GdWalkKind.Measured
+shared/walk.lsrk	12	3	1	2	refused	4	if plan.mode==1: return GdWalkKind.Measured
+shared/walk.lsrk	12	3	1	0	refused	5	if plan.mode==1: return GdWalkKind.Measured
+shared/walk.lsrk	17	1	<	<=	refused	5	requires mode<2
+shared/walk.lsrk	17	3	2	1	refused	1	requires mode<2
+shared/walk.lsrk	17	3	2	3	refused	4	requires mode<2
+shared/walk.lsrk	25	1	false	true	refused	2	GdWalkKind.Invalid: return false
+shared/baseline.lsrk	7	1	false	true	refused	2	return GdBaselineCell(distance: 0,present: false)
+shared/baseline.lsrk	7	3	0	1	refused	2	return GdBaselineCell(distance: 0,present: false)
+shared/baseline.lsrk	11	1	<	<=	refused	10	requires key<4096
+shared/baseline.lsrk	11	3	4096	4095	refused	2	requires key<4096
+shared/baseline.lsrk	11	3	4096	4097	refused	5	requires key<4096
+shared/baseline.lsrk	13	2	+	-	refused	2	let stop=key+1
+shared/baseline.lsrk	13	3	1	0	refused	3	let stop=key+1
+shared/baseline.lsrk	13	3	1	2	refused	4	let stop=key+1
+shared/baseline.lsrk	14	1	<	<=	refused	1	for i in start..<stop:
+shared/baseline.lsrk	15	1	not rows.push(gd_baseline_empty())	false	refused	5	if not rows.push(gd_baseline_empty()): return false
+shared/baseline.lsrk	15	1	false	true	refused	3	if not rows.push(gd_baseline_empty()): return false
+shared/baseline.lsrk	15	1	not	(removed)	refused	3	if not rows.push(gd_baseline_empty()): return false
+shared/baseline.lsrk	15	1	not rows.push(gd_baseline_empty())	true	refused	3	if not rows.push(gd_baseline_empty()): return false
+shared/baseline.lsrk	17	1	not	(removed)	refused	6	if not old.present or distance>old.distance:
+shared/baseline.lsrk	17	1	or	and	refused	3	if not old.present or distance>old.distance:
+shared/baseline.lsrk	17	1	not old.present or distance>old.distance	false	refused	3	if not old.present or distance>old.distance:
+shared/baseline.lsrk	17	1	not old.present or distance>old.distance	true	refused	3	if not old.present or distance>old.distance:
+shared/baseline.lsrk	17	1	>	>=	SURVIVED	5	if not old.present or distance>old.distance:
+shared/baseline.lsrk	18	1	true	false	refused	4	rows[key]=GdBaselineCell(distance:,present: true)
+shared/baseline.lsrk	19	1	true	false	refused	3	return true
+shared/baseline.lsrk	23	1	>	>=	refused	9	requires key<4096 and dst.len>0
+shared/baseline.lsrk	23	1	and	or	refused	6	requires key<4096 and dst.len>0
+shared/baseline.lsrk	23	1	<	<=	refused	5	requires key<4096 and dst.len>0
+shared/baseline.lsrk	23	3	0	1	refused	3	requires key<4096 and dst.len>0
+shared/baseline.lsrk	23	3	4096	4095	refused	3	requires key<4096 and dst.len>0
+shared/baseline.lsrk	23	3	4096	4097	refused	5	requires key<4096 and dst.len>0
+shared/baseline.lsrk	24	3	0	1	refused	3	dst[0]=0
+shared/baseline.lsrk	24	3	0	1	refused	4	dst[0]=0
+shared/baseline.lsrk	25	1	key>=rows.len	false	refused	4	if key>=rows.len: return false
+shared/baseline.lsrk	25	1	key>=rows.len	true	refused	5	if key>=rows.len: return false
+shared/baseline.lsrk	25	1	false	true	refused	6	if key>=rows.len: return false
+shared/baseline.lsrk	25	1	>=	>	refused	6	if key>=rows.len: return false
+shared/baseline.lsrk	27	1	not cell.present	true	refused	4	if not cell.present: return false
+shared/baseline.lsrk	27	1	not	(removed)	refused	4	if not cell.present: return false
+shared/baseline.lsrk	27	1	not cell.present	false	refused	6	if not cell.present: return false
+shared/baseline.lsrk	27	1	false	true	refused	5	if not cell.present: return false
+shared/baseline.lsrk	28	3	0	1	refused	4	dst[0]=cell.distance
+shared/baseline.lsrk	29	1	true	false	refused	4	return true
+shared/baseline_owner.lsrk	2	3	0	1	refused	3	rows: Arena[GdBaselineCell]=arena_new(0)
+shared/baseline_owner.lsrk	6	1	key>=4096 or dst.len==0	false	refused	2	if key>=4096 or dst.len==0: return 0
+shared/baseline_owner.lsrk	6	1	key>=4096 or dst.len==0	true	refused	1	if key>=4096 or dst.len==0: return 0
+shared/baseline_owner.lsrk	6	1	or	and	refused	2	if key>=4096 or dst.len==0: return 0
+shared/baseline_owner.lsrk	6	1	==	!=	refused	2	if key>=4096 or dst.len==0: return 0
+shared/baseline_owner.lsrk	6	1	>=	>	refused	2	if key>=4096 or dst.len==0: return 0
+shared/baseline_owner.lsrk	6	3	0	1	refused	3	if key>=4096 or dst.len==0: return 0
+shared/baseline_owner.lsrk	6	3	4096	4095	refused	2	if key>=4096 or dst.len==0: return 0
+shared/baseline_owner.lsrk	6	3	4096	4097	refused	3	if key>=4096 or dst.len==0: return 0
+shared/baseline_owner.lsrk	6	3	0	1	refused	2	if key>=4096 or dst.len==0: return 0
+shared/baseline_owner.lsrk	7	1	gd_baseline_find(rows:,key: as_u32(key),edit dst:)	false	refused	2	if gd_baseline_find(rows:,key: as_u32(key),edit dst:): return 2
+shared/baseline_owner.lsrk	7	1	gd_baseline_find(rows:,key: as_u32(key),edit dst:)	true	refused	1	if gd_baseline_find(rows:,key: as_u32(key),edit dst:): return 2
+shared/baseline_owner.lsrk	7	3	2	3	refused	2	if gd_baseline_find(rows:,key: as_u32(key),edit dst:): return 2
+shared/baseline_owner.lsrk	7	3	2	1	refused	3	if gd_baseline_find(rows:,key: as_u32(key),edit dst:): return 2
+shared/baseline_owner.lsrk	8	3	1	0	refused	3	return 1
+shared/baseline_owner.lsrk	8	3	1	2	refused	3	return 1
+shared/baseline_owner.lsrk	12	1	key>=4096	false	refused	1	if key>=4096: return false
+shared/baseline_owner.lsrk	12	1	false	true	refused	2	if key>=4096: return false
+shared/baseline_owner.lsrk	12	1	key>=4096	true	refused	2	if key>=4096: return false
+shared/baseline_owner.lsrk	12	1	>=	>	refused	3	if key>=4096: return false
+shared/baseline_owner.lsrk	12	3	4096	4097	refused	2	if key>=4096: return false
+shared/baseline_owner.lsrk	12	3	4096	4095	refused	2	if key>=4096: return false

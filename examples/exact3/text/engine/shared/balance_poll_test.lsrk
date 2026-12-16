@@ -1,0 +1,25 @@
+from "balance_poll.lsrk" import TeMeasurePair, TeSelectedEnd, te_pair_begin, te_pair_ready, te_choice_push, te_choice_valid
+
+@export_abi
+fn test_te_balance_poll() -> bool:
+	var pair=TeMeasurePair(left: 0, right: 0, pending: 0)
+	if te_pair_begin(edit pair:, left: 1, right: 1, before: 0, after: 0)!=0: return false
+	if te_pair_begin(edit pair:, left: 2, right: 1, before: 0, after: 0)!=0: return false
+	if te_pair_begin(edit pair:, left: 0, right: 3, before: 0, after: 1)!=2 or pair.pending!=0: return false
+	if te_pair_begin(edit pair:, left: 0, right: 3, before: 2, after: 2)!=1: return false
+	if te_pair_begin(edit pair:, left: 1, right: 3, before: 2, after: 2)!=0: return false
+	if te_pair_begin(edit pair:, left: 0, right: 4, before: 2, after: 2)!=0: return false
+	if te_pair_begin(edit pair:, left: 0, right: 3, before: 1, after: 2)!=0: return false
+	if te_pair_begin(edit pair:, left: 0, right: 3, before: 2, after: 2)!=1: return false
+	if te_pair_ready(edit pair:, left: 1, right: 3) or te_pair_ready(edit pair:, left: 0, right: 4): return false
+	if not te_pair_ready(edit pair:, left: 0, right: 3) or te_pair_ready(edit pair:, left: 0, right: 3): return false
+	pair.pending=2
+	if te_pair_begin(edit pair:, left: 0, right: 3, before: 0, after: 0)!=0: return false
+	var rows: Arena[TeSelectedEnd]=arena_new(0)
+	if te_choice_valid(rows:, greedy: 0, limit: 0): return false
+	if te_choice_push(edit rows:, point: 0, limit: 5) or te_choice_push(edit rows:, point: 6, limit: 5): return false
+	if not te_choice_push(edit rows:, point: 2, limit: 5): return false
+	if te_choice_push(edit rows:, point: 2, limit: 5) or te_choice_push(edit rows:, point: 1, limit: 5): return false
+	if te_choice_valid(rows:, greedy: 1, limit: 5): return false
+	if not te_choice_push(edit rows:, point: 5, limit: 5): return false
+	return te_choice_valid(rows:, greedy: 2, limit: 5) and not te_choice_valid(rows:, greedy: 1, limit: 5)

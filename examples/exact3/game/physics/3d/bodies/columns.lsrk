@@ -1,0 +1,27 @@
+// Convert the private math and rotation values only at the numeric row boundary.
+fn p3_bool_word(flag: bool) -> u32:
+	if flag: return 1
+	return 0
+
+fn p3_body_snapshot(f: P3BodyFrame) -> P3BodyRow:
+	return P3BodyRow(id: f.id, pose_t_x: f.pose.t.x, pose_t_y: f.pose.t.y, pose_t_z: f.pose.t.z, pose_q_x: f.pose.q.x, pose_q_y: f.pose.q.y, pose_q_z: f.pose.q.z, pose_q_w: f.pose.q.w, pose_s_x: f.pose.s.x, pose_s_y: f.pose.s.y, pose_s_z: f.pose.s.z, active: f.active, target_t_x: f.target.t.x, target_t_y: f.target.t.y, target_t_z: f.target.t.z, target_q_x: f.target.q.x, target_q_y: f.target.q.y, target_q_z: f.target.q.z, target_q_w: f.target.q.w, target_s_x: f.target.s.x, target_s_y: f.target.s.y, target_s_z: f.target.s.z, motion: f.motion, ccd_mode: f.ccd_mode, reserved: f.reserved, gravity_scale: f.gravity_scale, linear_damping: f.linear_damping, angular_damping: f.angular_damping, mass_centre_x: f.mass.centre.x, mass_centre_y: f.mass.centre.y, mass_centre_z: f.mass.centre.z, mass_inv_mass: f.mass.inv_mass, mass_inverse_xx: f.mass.inverse.xx, mass_inverse_yy: f.mass.inverse.yy, mass_inverse_zz: f.mass.inverse.zz, mass_inverse_xy: f.mass.inverse.xy, mass_inverse_xz: f.mass.inverse.xz, mass_inverse_yz: f.mass.inverse.yz, force_x: f.force.x, force_y: f.force.y, force_z: f.force.z, torque_x: f.torque.x, torque_y: f.torque.y, torque_z: f.torque.z, saved_linear_x: f.saved_linear.x, saved_linear_y: f.saved_linear.y, saved_linear_z: f.saved_linear.z, saved_angular_x: f.saved_angular.x, saved_angular_y: f.saved_angular.y, saved_angular_z: f.saved_angular.z, flags: f.flags, quiet: f.quiet, p_x: f.p.x, p_y: f.p.y, p_z: f.p.z, rot_x: f.rot.x, rot_y: f.rot.y, rot_z: f.rot.z, rot_w: f.rot.w, axes: f.axes, state_rate_x: f.state.rate.x, state_rate_y: f.state.rate.y, state_rate_z: f.state.rate.z, state_held: p3_bool_word(f.state.held), state_momentum_x: f.state.momentum.x, state_momentum_y: f.state.momentum.y, state_momentum_z: f.state.momentum.z, inertia_xx: f.inertia.xx, inertia_yy: f.inertia.yy, inertia_zz: f.inertia.zz, inertia_xy: f.inertia.xy, inertia_xz: f.inertia.xz, inertia_yz: f.inertia.yz, v_x: f.v.x, v_y: f.v.y, v_z: f.v.z, prescribed_linear_x: f.prescribed_linear.x, prescribed_linear_y: f.prescribed_linear.y, prescribed_linear_z: f.prescribed_linear.z, endpoint_moves: p3_bool_word(f.endpoint_moves), wake: p3_bool_word(f.wake), radius: f.radius)
+
+fn p3_body_frame(r: P3BodyRow) -> P3BodyFrame:
+	return P3BodyFrame(id: r.id, pose: GMPose(t: GMV3(x: r.pose_t_x, y: r.pose_t_y, z: r.pose_t_z), q: GMQuat(x: r.pose_q_x, y: r.pose_q_y, z: r.pose_q_z, w: r.pose_q_w), s: GMV3(x: r.pose_s_x, y: r.pose_s_y, z: r.pose_s_z)), active: r.active, target: GMPose(t: GMV3(x: r.target_t_x, y: r.target_t_y, z: r.target_t_z), q: GMQuat(x: r.target_q_x, y: r.target_q_y, z: r.target_q_z, w: r.target_q_w), s: GMV3(x: r.target_s_x, y: r.target_s_y, z: r.target_s_z)), motion: r.motion, ccd_mode: r.ccd_mode, reserved: r.reserved, gravity_scale: r.gravity_scale, linear_damping: r.linear_damping, angular_damping: r.angular_damping, mass: P3Mass(centre: GMV3(x: r.mass_centre_x, y: r.mass_centre_y, z: r.mass_centre_z), inv_mass: r.mass_inv_mass, inverse: P3Sym(xx: r.mass_inverse_xx, yy: r.mass_inverse_yy, zz: r.mass_inverse_zz, xy: r.mass_inverse_xy, xz: r.mass_inverse_xz, yz: r.mass_inverse_yz)), force: GMV3(x: r.force_x, y: r.force_y, z: r.force_z), torque: GMV3(x: r.torque_x, y: r.torque_y, z: r.torque_z), saved_linear: GMV3(x: r.saved_linear_x, y: r.saved_linear_y, z: r.saved_linear_z), saved_angular: GMV3(x: r.saved_angular_x, y: r.saved_angular_y, z: r.saved_angular_z), flags: r.flags, quiet: r.quiet, p: GMV3(x: r.p_x, y: r.p_y, z: r.p_z), rot: GMQuat(x: r.rot_x, y: r.rot_y, z: r.rot_z, w: r.rot_w), axes: r.axes, state: P3Turn(rate: GMV3(x: r.state_rate_x, y: r.state_rate_y, z: r.state_rate_z), held: r.state_held!=0, momentum: PcPoint(x: r.state_momentum_x, y: r.state_momentum_y, z: r.state_momentum_z)), inertia: P3Sym(xx: r.inertia_xx, yy: r.inertia_yy, zz: r.inertia_zz, xy: r.inertia_xy, xz: r.inertia_xz, yz: r.inertia_yz), v: GMV3(x: r.v_x, y: r.v_y, z: r.v_z), prescribed_linear: GMV3(x: r.prescribed_linear_x, y: r.prescribed_linear_y, z: r.prescribed_linear_z), endpoint_moves: r.endpoint_moves!=0, wake: r.wake!=0, radius: r.radius)
+
+// Opaque Stored values supplied by the caller occupy candidate 1. Slot
+// zero is the component owner's Default value. Neither candidate is read
+// from the world twice.
+@export_abi
+fn p3_component_slot(present: bool) -> u32:
+	if present: return 1
+	return 0
+
+@export_abi
+fn p3_body_load(f: P3BodyFrame, columns: u32, present, parent: bool, dt: f32) -> P3BodyReply:
+	facets fuel
+	requires columns<=31
+	var fields: FixedArray[u32, 7]=fixed_new()
+	let written=pc_rigid_default(edit fields: fields.as_mut_slice())
+	let row=p3_body_create(loan: p3_body_snapshot(f), columns:, gravity: f32_from_bits(fields[4]))
+	return p3_body_apply(f: p3_body_frame(row), op: 0, present:, parent:, g: gm_v3_zero(), h: dt, turn: p3_turn_straight(gm_v3_zero()))

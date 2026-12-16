@@ -1,0 +1,14 @@
+// Rust's source and method censuses read a pinned file or a checked-in list.
+// A mismatched line or an absent entry is a failed oracle, even with no K call.
+fn cl_probe_source(found: bool, actual, expected: Slice[u8]) -> bool:
+	facets fuel
+	if not found or actual.len!=expected.len: return false
+	for i in 0..<actual.len:
+		if actual[i]!=expected[i]: return false
+	return true
+
+pub fn test_unchanged_source_fixtures() -> bool:
+	facets fuel
+	if cl_probe_source(found: true, actual: b"}", expected: b"let end = (self.offset + TEXT_PART_BYTES).min(text.len());"): return false
+	if cl_probe_source(found: false, actual: b"", expected: b"txn_set_text_style"): return false
+	return cl_probe_source(found: true, actual: b"}", expected: b"}")

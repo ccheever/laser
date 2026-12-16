@@ -3,7 +3,7 @@
   "host": "macOS-27.2.1-arm64-arm-64bit",
   "commands": [
     {
-      "command": "$LASER check $TMPDIR/joint.4dhpicfv/webjoined.lsrk",
+      "command": "$LASER check $TMPDIR/joint.gfepm9v4/webjoined.lsrk",
       "exit": 0
     },
     {
@@ -23,7 +23,7 @@
       "exit": 0
     },
     {
-      "command": "cargo test --offline --locked -p exact-static-web --lib web_active_vectors",
+      "command": "cargo test --offline --locked -p exact-static-web --lib web_active_",
       "exit": 0
     },
     {
@@ -43,12 +43,44 @@
       "exit": 0
     },
     {
+      "command": "$LASER build $TMPDIR/active_store.lsrk --owner WebActiveStore --release --lean --emit-abi $TMPDIR --static-lib $TMPDIR/libpage.a",
+      "exit": 0
+    },
+    {
+      "command": "$LASER build $TMPDIR/reply_store.lsrk --owner WebReplyStore --release --lean --emit-abi $TMPDIR --static-lib $TMPDIR/libreply.a",
+      "exit": 0
+    },
+    {
       "command": "node oracle/publication.mjs $TMPDIR/publication.wasm",
       "exit": 0
     },
     {
       "command": "$LASER test $TMPDIR/publicationtest.lsrk --pilot-fuel 200000000 --json",
       "exit": 0
+    },
+    {
+      "command": "$LASER test $TMPDIR/publicationtest.lsrk --pilot-fuel 200000000 --json",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test $TMPDIR/publicationtest.lsrk --pilot-fuel 200000000 --json",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test $TMPDIR/publicationtest.lsrk --pilot-fuel 200000000 --json",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test $TMPDIR/publicationtest.lsrk --pilot-fuel 200000000 --json",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test $TMPDIR/publicationtest.lsrk --pilot-fuel 200000000 --json",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test $TMPDIR/publicationtest.lsrk --pilot-fuel 200000000 --json",
+      "exit": 1
     },
     {
       "command": "$LASER test $TMPDIR/publicationtest.lsrk --pilot-fuel 200000000 --json",
@@ -155,6 +187,22 @@
       "exit": 0
     },
     {
+      "command": "rustc --edition=2021 -Awarnings -O oracle/owner_bench.rs -L $TMPDIR -l static=page -o $TMPDIR/owner_bench",
+      "exit": 0
+    },
+    {
+      "command": "$TMPDIR/owner_bench pair",
+      "exit": 0
+    },
+    {
+      "command": "/usr/bin/time -l $TMPDIR/owner_bench rust",
+      "exit": 0
+    },
+    {
+      "command": "/usr/bin/time -l $TMPDIR/owner_bench k",
+      "exit": 0
+    },
+    {
       "command": "rustc --edition=2021 -Awarnings -O $TMPDIR/bench.rs --extern exact_markdown=$TMPDIR/libexact_markdown.rlib -L $TMPDIR -l static=webactive -o $TMPDIR/bench",
       "exit": 0
     },
@@ -195,7 +243,7 @@
       "exit": 1
     },
     {
-      "command": "rustc --edition=2021 --crate-type=rlib --crate-name active_bindings -O oracle/adapter/lib.rs -L $TMPDIR -lstatic=publication -o $TMPDIR/libactive_bindings.rlib",
+      "command": "rustc --edition=2021 --crate-type=rlib --crate-name active_bindings -O oracle/adapter/lib.rs -L $TMPDIR -lstatic=publication -lstatic=page -lstatic=reply -o $TMPDIR/libactive_bindings.rlib",
       "exit": 0
     },
     {
@@ -212,6 +260,10 @@
     },
     {
       "command": "$TMPDIR/active_build 0",
+      "exit": 0
+    },
+    {
+      "command": "cargo test --offline --locked -p exact-static-web --lib web_active_",
       "exit": 0
     }
   ],
@@ -231,8 +283,8 @@
       "bindings",
       "active"
     ],
-    "files": 143,
-    "output": "check $JOINT/webjoined.lsrk (5 modules): OK (20332.26 ms, 0 diags, 2970/8717 checks deleted)\n"
+    "files": 149,
+    "output": "check $JOINT/webjoined.lsrk (5 modules): OK (23408.79 ms, 0 diags, 3067/8876 checks deleted)\n"
   },
   "js_bytes": {
     "auth.js": 13155,
@@ -247,12 +299,12 @@
     "walk": 3
   },
   "publication_native64": {
-    "approved": 883,
-    "residual": 295
+    "approved": 1117,
+    "residual": 341
   },
   "publication_wasm32": {
-    "approved": 883,
-    "residual": 295
+    "approved": 1117,
+    "residual": 341
   },
   "publication_wasm": {
     "vectors": 42,
@@ -260,7 +312,7 @@
   },
   "publication_three_arm": {
     "ok": true,
-    "passed": 61,
+    "passed": 70,
     "failed": 0,
     "pilot_fuel": 200000000,
     "fuel_exhausted": 0,
@@ -270,10 +322,26 @@
       "pilot"
     ],
     "failures": [],
-    "elapsed_ms": 8126.675
+    "elapsed_ms": 10915.145
   },
-  "publication_tests": 61,
+  "publication_tests": 70,
   "mutations": [
+    [
+      "if part==17 or part==18:",
+      "if part==17 or part==17:"
+    ],
+    [
+      "if not early and kind==0: return pos",
+      "if not early and kind!=0: return pos"
+    ],
+    [
+      "if i>0 and ids[i]==-1: continue",
+      "if i>0 and ids[i]!=-1: continue"
+    ],
+    [
+      "if r.table!=WEB_ACTIVE_BINDING: continue",
+      "if r.table==WEB_ACTIVE_BINDING: continue"
+    ],
     [
       "b\",raw:parsed\"",
       "b\",raw:parse\""
@@ -287,8 +355,16 @@
       "b\"if(row.reader)patchMarkdown(node,row);\""
     ],
     [
-      "if idle<100",
-      "if idle<=100"
+      "if idle<100 or idle>3600000: return -17",
+      "if idle<=100 or idle>3600000: return -17"
+    ],
+    [
+      "dst[4]=r.closed\n\treturn true",
+      "dst[4]=r.closed\n\treturn false"
+    ],
+    [
+      "if ids.len!=3 or params.len!=3",
+      "if ids.len!=3 and params.len!=3"
     ],
     [
       "if step==1:",
@@ -355,237 +431,422 @@
     "plain": {
       "samples": [
         [
-          254292,
-          159583,
-          255541,
+          230375,
+          127250,
+          222792,
           13216000
         ],
         [
-          256792,
-          193500,
-          344917,
+          250500,
+          126042,
+          252042,
           13216000
         ],
         [
-          271750,
-          293084,
-          234375,
+          240541,
+          145000,
+          792375,
           13216000
         ],
         [
-          211917,
-          148250,
-          247125,
+          233041,
+          142709,
+          241958,
           13216000
         ],
         [
-          235750,
-          160250,
-          264166,
+          233875,
+          150625,
+          233875,
           13216000
         ],
         [
-          244625,
-          189750,
-          291416,
+          236292,
+          183458,
+          235292,
           13216000
         ],
         [
-          278000,
-          187542,
-          239875,
+          246833,
+          167958,
+          247167,
           13216000
         ],
         [
-          282916,
-          156750,
-          213000,
+          238833,
+          175833,
+          237750,
           13216000
         ],
         [
-          332041,
-          199542,
-          251292,
+          246750,
+          170583,
+          249542,
           13216000
         ],
         [
-          268500,
-          150375,
-          284375,
+          237875,
+          172292,
+          239125,
           13216000
         ],
         [
-          238791,
-          161958,
-          247417,
+          238125,
+          175084,
+          236417,
           13216000
         ]
       ],
       "length": 13155,
       "rust_output_capacity": 13155,
       "medians": [
-        256792,
-        161958,
-        251292,
+        238125,
+        167958,
+        239125,
         13216000
       ],
-      "paired": -76833,
+      "paired": -78875,
       "interval": [
-        -126166,
-        -54875
+        -103125,
+        -63000
       ]
     },
     "paginated": {
       "samples": [
         [
-          5925875,
-          110458916,
-          5305084,
+          4993500,
+          111741792,
+          4907459,
           13268000
         ],
         [
-          6994959,
-          118612417,
-          5782500,
+          4910792,
+          122808292,
+          5001459,
           13268000
         ],
         [
-          5050792,
-          116512750,
-          5546667,
+          12056833,
+          153403083,
+          4909834,
           13268000
         ],
         [
-          6872959,
-          115294750,
-          5303625,
+          5570625,
+          127822541,
+          5005959,
           13268000
         ],
         [
-          5705792,
-          111615208,
-          5638125,
+          4985833,
+          159874250,
+          4980250,
           13268000
         ],
         [
-          5392792,
-          110476541,
-          5133083,
+          4931750,
+          122907500,
+          4978250,
           13268000
         ],
         [
-          5896000,
-          114569000,
-          5261166,
+          5042291,
+          114898084,
+          6311083,
           13268000
         ],
         [
-          5451000,
-          115478208,
-          5156083,
+          15848916,
+          133602292,
+          5556666,
           13268000
         ],
         [
-          5522292,
-          123064958,
-          5651834,
+          8269416,
+          152197625,
+          4914875,
           13268000
         ],
         [
-          5350292,
-          115397208,
-          5461500,
+          5200708,
+          138716916,
+          5029625,
           13268000
         ],
         [
-          5272583,
-          108088375,
-          6193417,
+          4987458,
+          142142875,
+          5559250,
           13268000
         ]
       ],
       "length": 13236,
       "rust_output_capacity": 16312,
       "medians": [
-        5522292,
-        115294750,
-        5461500,
+        5042291,
+        133602292,
+        5001459,
         13268000
       ],
-      "paired": 108673000,
+      "paired": 122251916,
       "interval": [
-        104533041,
-        111617458
+        109855793,
+        143928209
       ]
     }
+  },
+  "store_bench": {
+    "scope": "Equivalent Rust index and projection vs K native owner, excluding lowering and JS. Nanoseconds per batch, Rust then K.",
+    "samples": {
+      "8": {
+        "repetitions": 500,
+        "pairs": [
+          [
+            587959,
+            636083
+          ],
+          [
+            505583,
+            634750
+          ],
+          [
+            498875,
+            625375
+          ],
+          [
+            633500,
+            707083
+          ],
+          [
+            495875,
+            499708
+          ],
+          [
+            321167,
+            493500
+          ],
+          [
+            317875,
+            515000
+          ],
+          [
+            432250,
+            868333
+          ],
+          [
+            453417,
+            614667
+          ],
+          [
+            513042,
+            850750
+          ],
+          [
+            471834,
+            954791
+          ]
+        ],
+        "medians": [
+          495875,
+          634750
+        ],
+        "paired": 161250,
+        "interval": [
+          48124,
+          436083
+        ]
+      },
+      "256": {
+        "repetitions": 40,
+        "pairs": [
+          [
+            1933542,
+            8508208
+          ],
+          [
+            1449083,
+            7545375
+          ],
+          [
+            1843791,
+            8778792
+          ],
+          [
+            1626125,
+            9516833
+          ],
+          [
+            1065750,
+            8244375
+          ],
+          [
+            1462959,
+            8384542
+          ],
+          [
+            1217250,
+            9349708
+          ],
+          [
+            3198917,
+            21141250
+          ],
+          [
+            2791792,
+            8957625
+          ],
+          [
+            1303875,
+            8272708
+          ],
+          [
+            2145750,
+            7823708
+          ]
+        ],
+        "medians": [
+          1626125,
+          8508208
+        ],
+        "paired": 6935001,
+        "interval": [
+          6096292,
+          8132458
+        ]
+      },
+      "1024": {
+        "repetitions": 3,
+        "pairs": [
+          [
+            948083,
+            6089208
+          ],
+          [
+            618083,
+            8952625
+          ],
+          [
+            421375,
+            5857542
+          ],
+          [
+            1149167,
+            7069833
+          ],
+          [
+            744875,
+            7004625
+          ],
+          [
+            1025375,
+            6816917
+          ],
+          [
+            837500,
+            6718833
+          ],
+          [
+            801542,
+            7169500
+          ],
+          [
+            671916,
+            6824417
+          ],
+          [
+            764750,
+            6821125
+          ],
+          [
+            660792,
+            6808542
+          ]
+        ],
+        "medians": [
+          764750,
+          6821125
+        ],
+        "paired": 6056375,
+        "interval": [
+          5436167,
+          6367958
+        ]
+      }
+    },
+    "peak_rss_bytes_2048": {
+      "rust": 3653632,
+      "k": 3719168
+    },
+    "compiler_pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+    "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f"
   },
   "workload": "reader prepare 14000 resizes",
   "columns": "rust_ns k_ns rust_control_ns checksum",
   "samples": [
     [
-      456041,
-      373709,
-      454792,
+      464833,
+      354958,
+      390042,
       0
     ],
     [
-      392459,
-      349834,
-      392708,
+      335541,
+      316833,
+      343250,
       0
     ],
     [
-      411167,
-      377750,
-      420583,
+      384167,
+      311334,
+      405583,
       0
     ],
     [
-      473625,
-      408625,
-      383583,
+      388959,
+      477500,
+      367084,
       0
     ],
     [
-      410084,
-      338708,
-      445250,
+      342250,
+      358875,
+      339917,
       0
     ],
     [
-      489209,
-      351625,
-      330667,
+      362750,
+      536083,
+      389208,
       0
     ],
     [
-      350500,
-      368583,
-      406208,
+      381417,
+      549792,
+      377167,
       0
     ],
     [
-      419291,
-      521333,
-      371458,
+      382041,
+      530291,
+      381666,
       0
     ],
     [
-      358542,
-      527417,
-      420917,
+      367875,
+      476375,
+      362917,
       0
     ],
     [
-      499791,
-      371375,
-      394625,
+      366958,
+      486250,
+      351708,
       0
     ],
     [
-      436750,
-      469583,
-      436416,
+      365958,
+      493583,
+      370666,
       0
     ]
   ],
@@ -606,57 +867,217 @@
       "pilot"
     ],
     "failures": [],
-    "elapsed_ms": 17917.12
+    "elapsed_ms": 15614.193
   },
   "reader_tests": 112,
+  "paired": {
+    "generated": 48,
+    "sha256": "2b36c55df2192f35bb48b48ad13f160721d07ca384646e04808c254de4972e0f",
+    "calls": {
+      "page.affects": 264,
+      "page.binding": 288,
+      "page.control": 120,
+      "page.editor": 80,
+      "page.handler": 192,
+      "page.image": 80,
+      "page.literal": 564,
+      "page.lookup": 456,
+      "page.managed": 256,
+      "page.project": 96,
+      "page.rows": 400,
+      "page.text": 152,
+      "reply.count": 32,
+      "reply.rows": 32,
+      "web_active_admits_text_plan": 48,
+      "web_active_assignment": 192,
+      "web_active_binding": 1584,
+      "web_active_capture": 120,
+      "web_active_cold": 80,
+      "web_active_control_script": 144,
+      "web_active_event_shape": 624,
+      "web_active_finite": 48,
+      "web_active_handler_codes": 16,
+      "web_active_handler_end": 128,
+      "web_active_keep": 516,
+      "web_active_node": 288,
+      "web_active_parameter": 192,
+      "web_active_render": 1516,
+      "web_active_replies_actions": 32,
+      "web_active_script": 832,
+      "web_active_slot_name": 152,
+      "web_active_stage_plan": 128,
+      "web_active_text_events": 40,
+      "web_active_walk": 704
+    },
+    "replies": {
+      "accepted": 19,
+      "refused": 29,
+      "generated": 1000000,
+      "sha256": "3c9456d78de5f547e2c8e55cabdf1642704eccd8825b9d50c1a68fb434422506",
+      "calls": {
+        "reply.commit": 32,
+        "reply.contains": 1000076,
+        "reply.count": 3000443,
+        "reply.reads": 1000000,
+        "reply.restore": 38,
+        "reply.rows": 106,
+        "reply.save": 38,
+        "reply.select": 333371,
+        "web_active_handler_codes": 60,
+        "web_active_numeric": 45,
+        "web_active_replies_actions": 49,
+        "web_active_replies_enabled": 1000019,
+        "web_active_replies_error": 74,
+        "web_active_replies_fetch": 32,
+        "web_active_replies_match": 32,
+        "web_active_replies_patch": 1000000,
+        "web_active_replies_read": 84,
+        "web_active_replies_transport": 114,
+        "web_active_reply_candidates": 32,
+        "web_active_reply_text": 38,
+        "web_active_resource_inputs": 140,
+        "web_active_stream_jobs": 19,
+        "web_active_stream_label": 30,
+        "web_active_walk": 155,
+        "web_live_replies_emit": 109
+      }
+    },
+    "substitutions": [
+      "page.project",
+      "web_active_event_shape",
+      "reply.contains",
+      "web_active_replies_enabled"
+    ],
+    "bytecode": {
+      "accepted": 123336,
+      "refused": 876664,
+      "instructions": 2806109
+    }
+  },
   "sweep": [
     {
+      "file": "active.lsrk",
+      "compiler_pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
       "command": "kmutate active.lsrk --root . --max 8 --seed 1 --run 'if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; export CARGO_TARGET_DIR=\"$ACTIVE_MUTATION_TARGET\"; ./check.sh mutation' --out $TMPDIR/active.tsv",
+      "inputs": "fea8ea4ccb14d49d446737bc90766a1894b49ff1cc17d3cf05068829bdef5af0",
+      "sampled": "fd8a0461220d7905c97fcba0e0219526ecb4143390b385ca02107e8889fd9172",
       "tried": 8,
       "refused": 8
     },
     {
+      "file": "active_store.lsrk",
+      "compiler_pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+      "command": "kmutate active_store.lsrk --root . --max 8 --seed 1 --run 'source \"$LANE_ROOT/lane-env.sh\" && export CARGO_TARGET_DIR=\"$ACTIVE_MUTATION_TARGET\" && ./check.sh mutation' --out '$TMPDIR/active_store.tsv'",
+      "inputs": "424f66e711e9e5ce14e3b42336b3f0607ee5cda997ab4bcea81d44e701bbdc83",
+      "sampled": "6587c3300d1066eb9ebef440d7be975ca7d9a8b571aca03b5f7b268cd0e64e46",
+      "tried": 8,
+      "refused": 8
+    },
+    {
+      "file": "auth.lsrk",
+      "compiler_pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
       "command": "kmutate auth.lsrk --root . --max 8 --seed 1 --run 'if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; export CARGO_TARGET_DIR=\"$ACTIVE_MUTATION_TARGET\"; ./check.sh mutation' --out $TMPDIR/auth.tsv",
+      "inputs": "c573a11114908a40299ecb80fd792387de8921e2621429f88de2163f38ef0811",
+      "sampled": "fa9997fc424381f05f5630aa31532aada52f63da01f774ae0ec89ece09c3f119",
       "tried": 8,
       "refused": 8
     },
     {
+      "file": "build.lsrk",
+      "compiler_pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
       "command": "kmutate build.lsrk --root . --max 8 --seed 1 --run 'if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; export CARGO_TARGET_DIR=\"$ACTIVE_MUTATION_TARGET\"; ./check.sh mutation' --out $TMPDIR/build.tsv",
+      "inputs": "a2f3a2c9aefe1a7555ecf5df4120c948291d7e5971908578887a760eefbee217",
+      "sampled": "79ddc769e8ef1049ce05e86d676cec5df3b03d1b87d2c082beb4e33005d9bd7b",
       "tried": 8,
       "refused": 8
     },
     {
+      "file": "control.lsrk",
+      "compiler_pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+      "command": "kmutate control.lsrk --root . --max 8 --seed 1 --run 'source \"$LANE_ROOT/lane-env.sh\" && export CARGO_TARGET_DIR=\"$ACTIVE_MUTATION_TARGET\" && ./check.sh mutation' --out '$TMPDIR/control.tsv'",
+      "inputs": "5dba44b4b4733765e56ed984521c62b74c1408f5728fd1672decb6af176fb428",
+      "sampled": "619e8f9e92751650029a48b185b32802b162fbaaec14d742f297c7f4f168cb60",
+      "tried": 8,
+      "refused": 8
+    },
+    {
+      "file": "effects.lsrk",
+      "compiler_pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
       "command": "kmutate effects.lsrk --root . --max 8 --seed 1 --run 'if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; export CARGO_TARGET_DIR=\"$ACTIVE_MUTATION_TARGET\"; ./check.sh mutation' --out $TMPDIR/effects.tsv",
+      "inputs": "0ee93378cd310739a2f441150267d0c0c81459329b0b30b616405495f7f7c051",
+      "sampled": "408d09c85fb301803a07c53d0f074232cf9f26f108cd81de0a778e2bb37e60ba",
       "tried": 8,
       "refused": 8
     },
     {
+      "file": "live_reader.lsrk",
+      "compiler_pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
       "command": "kmutate live_reader.lsrk --root . --max 8 --seed 1 --run 'if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; export CARGO_TARGET_DIR=\"$ACTIVE_MUTATION_TARGET\"; ./check.sh test' --out $TMPDIR/live_reader.tsv",
+      "inputs": "0bbc6b04f795cad6dbe903d2f82cf05a6e7061b440971f22de3f22b10d50f423",
+      "sampled": "860eb4e3f3ddf6ea656be649f3419f061bc5db499dc97f983fbb99512e9878e4",
       "tried": 8,
       "refused": 8
     },
     {
-      "command": "kmutate live_replies.lsrk --root . --max 8 --seed 1 --run 'if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; export CARGO_TARGET_DIR=\"$ACTIVE_MUTATION_TARGET\"; ./check.sh mutation' --out $TMPDIR/live_replies.tsv",
+      "file": "live_replies.lsrk",
+      "compiler_pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+      "command": "kmutate live_replies.lsrk --root . --max 8 --seed 1 --run 'source \"$LANE_ROOT/lane-env.sh\" && export CARGO_TARGET_DIR=\"$ACTIVE_MUTATION_TARGET\" && ./check.sh mutation' --out '$TMPDIR/live_replies.tsv'",
+      "inputs": "cd7a3ecd3f8ccbe01dc61013471e243d5533b9b8b901e9f718ef45c9b83f035c",
+      "sampled": "a0576daad84635524b253a5403f444e7fd8fe33c5d0a6b7963a1977d7aa03859",
       "tried": 8,
       "refused": 8
     },
     {
+      "file": "reply_store.lsrk",
+      "compiler_pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+      "command": "kmutate reply_store.lsrk --root . --max 8 --seed 1 --run 'source \"$LANE_ROOT/lane-env.sh\" && export CARGO_TARGET_DIR=\"$ACTIVE_MUTATION_TARGET\" && ./check.sh mutation' --out '$TMPDIR/reply_store.tsv'",
+      "inputs": "65111550f3b996fb91328d903c7e8f9d56a27ce48dc5ee12b23cae8cd08f4393",
+      "sampled": "852e8d03d663019ef2df1aa4a8b7bf7938203ba679b923bfd830c0d5d69faf20",
+      "tried": 8,
+      "refused": 8
+    },
+    {
+      "file": "runtime.lsrk",
+      "compiler_pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
       "command": "kmutate runtime.lsrk --root . --max 8 --seed 1 --run 'if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; export CARGO_TARGET_DIR=\"$ACTIVE_MUTATION_TARGET\"; ./check.sh mutation' --out $TMPDIR/runtime.tsv",
+      "inputs": "cd2824cc81c4d9b2ed84427a7b28f0affabab744953df9c9dad266b7a4871d5b",
+      "sampled": "20268b654d13e0c3286a0cf0f1ade768f054d27acf0eafe734c108bc49bca250",
       "tried": 8,
       "refused": 8
     },
     {
+      "file": "stage.lsrk",
+      "compiler_pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
       "command": "kmutate stage.lsrk --root . --max 8 --seed 1 --run 'if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; export CARGO_TARGET_DIR=\"$ACTIVE_MUTATION_TARGET\"; ./check.sh mutation' --out $TMPDIR/stage.tsv",
+      "inputs": "bc254bfdd87f35934e691026b9b3c4716c60bc973b9c871e528a5d5899ea2902",
+      "sampled": "f3f32dc44cd7b7629176cc2e5940a5eac455464eed3ea74b66a73091cb559e7f",
       "tried": 8,
       "refused": 8
     },
     {
+      "file": "templates.lsrk",
+      "compiler_pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
       "command": "kmutate templates.lsrk --root . --max 8 --seed 1 --run 'if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; export CARGO_TARGET_DIR=\"$ACTIVE_MUTATION_TARGET\"; ./check.sh mutation' --out $TMPDIR/templates.tsv",
+      "inputs": "4972acc28f5c28dc807fef8974e53560918a92cbd7b60007cc5450ba8204d71e",
+      "sampled": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945",
       "tried": 0,
       "refused": 0
     },
     {
+      "file": "walk.lsrk",
+      "compiler_pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
       "command": "kmutate walk.lsrk --root . --max 8 --seed 1 --run 'if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; export CARGO_TARGET_DIR=\"$ACTIVE_MUTATION_TARGET\"; ./check.sh mutation' --out $TMPDIR/walk.tsv",
+      "inputs": "fa5d5500635260cf3469e0fec884617f7f9e005da0a00beb0f99259a6a5a1bcc",
+      "sampled": "6c859353633236b67f73c770c3e59d496ade8c84273900a5774800fc0bf9c402",
+      "tried": 8,
+      "refused": 8
+    },
+    {
+      "file": "writer.lsrk",
+      "compiler_pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+      "command": "kmutate writer.lsrk --root . --max 8 --seed 1 --run 'source \"$LANE_ROOT/lane-env.sh\" && export CARGO_TARGET_DIR=\"$ACTIVE_MUTATION_TARGET\" && ./check.sh mutation' --out '$TMPDIR/writer.tsv'",
+      "inputs": "e15c95424ecd04e33cf395adcea98059de00f9d3024a4e9c38f979cbb1ba30f7",
+      "sampled": "4172dc4cc85d2903e4682c4dfea479c3a38fd69f6986dbf5c94ca4517e1da9ee",
       "tried": 8,
       "refused": 8
     }
@@ -684,8 +1105,8 @@
       "command": "sandbox-exec -p '(version 1)(allow default)(deny network*)' cargo test --offline --locked --no-fail-fast -p exact-web-routes-check"
     },
     "web": {
-      "passed": 1038,
-      "failed": 46,
+      "passed": 1037,
+      "failed": 47,
       "ignored": 250,
       "exit": 101,
       "command": "sandbox-exec -p '(version 1)(allow default)(deny network*)' cargo test --offline --locked --no-fail-fast -p exact-static-web"
@@ -696,21 +1117,31 @@
   "control_comparison": "controls.json",
   "complete": false,
   "artifacts": {
-    "integration.json": "9076439186d42aedee677160c1151bc541491b270d5bcc9cd0232eb06c53504d",
-    "controls.json": "54764711db7da761385c74285beb45179e37eb836d89fc87875c79175b7c56ff",
-    "baseline.json": "2594907c69fd9b9c017c3940a4a134e1de568c7ad9556e2ab5d777f5aa0434d2",
-    "publication-baseline.json": "88459e970d992708ad167e361610178b9e93b52bffc71fff4ef576cbea05d9a0",
-    "wasm-baseline.json": "0d57155af2ea7797672547a68bc25dd0bb5e7c064fca6313f0a983d7e860b9c0",
-    "sweep.tsv": "3be1d043579f01f87188e0adea45c69696b6914769a3b6516f01e575e04af400"
+    "integration.json": "16dd2a88e65eb8a97b812cd88e2332a89ee70986dfb19e6dbb752d85ca99071e",
+    "controls.json": "a1d8804f5beaca57d556bfb2fa6cc2cd6997b5ffa734d2d8a3833f97f01e1bbf",
+    "baseline.json": "42a8eba3aba008ebbe06f93b76c1eb3497468ce356763faf0251b55d9f7e9073",
+    "store-baseline.json": "cda0f5e92e3d4720e4c8ca9b4efd0c483589f2c07cf7626725b23a565509e5a7",
+    "publication-baseline.json": "4dfb18cc82a44accc4ff42cd5908c69b3075fab4d04d23a4d0bccc24ef6f168c",
+    "wasm-baseline.json": "571be8c65ad1e22bc8f4cfb3103ee87b02b218d67ab980ee0eeda41ad30aeb08",
+    "sweep.tsv": "ac00b5fc6e352624c13ba26b06b609037823a547a94510de03e07c60c4fca4e9",
+    "sweep.json": "9957cc9e6f295b7b1e1c3aab32a0161b42313dbefe275b4c02a31081436734fd",
+    "oracle/calls.tsv": "cbef548863cc35d75a751f1315bda7dcc59ad7d61388449f8a2ad850b1994c25",
+    "oracle/reply-calls.tsv": "16958daf01a250e827b782582cd6da06e694347156408575d2028ca7cbe38266"
   },
   "sampled_mutations": {
     "active.lsrk": {
+      "refused": 8
+    },
+    "active_store.lsrk": {
       "refused": 8
     },
     "auth.lsrk": {
       "refused": 8
     },
     "build.lsrk": {
+      "refused": 8
+    },
+    "control.lsrk": {
       "refused": 8
     },
     "effects.lsrk": {
@@ -722,6 +1153,9 @@
     "live_replies.lsrk": {
       "refused": 8
     },
+    "reply_store.lsrk": {
+      "refused": 8
+    },
     "runtime.lsrk": {
       "refused": 8
     },
@@ -729,6 +1163,9 @@
       "refused": 8
     },
     "walk.lsrk": {
+      "refused": 8
+    },
+    "writer.lsrk": {
       "refused": 8
     }
   }

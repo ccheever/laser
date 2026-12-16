@@ -1,0 +1,6 @@
+from "source_path.lsrk" import SesSourcePath
+from "spill_handle.lsrk" import SesSpillHandle, ses_spill_bind, ses_spill_empty
+pub fn test_missing_descriptor() -> bool:
+	var h=ses_spill_empty()
+	var pool: FixedArray[u8,1]=fixed_new()
+	return ses_spill_bind(edit h:,session: 0,epoch: 0,directory: 0,name: b"d",edit pool: pool.as_mut_slice())

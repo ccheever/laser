@@ -1,0 +1,97 @@
+// One CLI lookup. All borrowed bytes and foreign tables stay with the caller.
+// route: 0 none, 1 tools, 2 text, 3 locales, 4 iOS style, 5 command,
+// 6 native clipboard, 7 style, 8 prop, 9 root SVG, 10 event, 11 node,
+// 12 explicit sites. suffix indexes the original key. binding: 0/1/2
+// for none/style/prop. node preserves the full host index on Wasm.
+pub record XcliAdmissionContext:
+	route: u32
+	suffix: u32
+	node: u64
+	binding: u32
+	wire: u32
+
+fn xc_is(s, word: Slice[u8]) -> bool:
+	return s.len==word.len and s.eq_at(0,word)
+
+fn xc_prefix(s, word: Slice[u8]) -> bool:
+	return s.len>=word.len and s.eq_at(0,word)
+
+fn xc_route(route, suffix: u32, node: u64) -> XcliAdmissionContext:
+	return XcliAdmissionContext(route:,suffix:,node:,binding: 0,wire: 0)
+
+// A present but empty entry in a missing-construct report is authoritative.
+// A refusal with no sites instead asks for key-based discovery.
+pub fn xcli_context(key, host: Slice[u8], listed, missing, shadowed: bool, sites, style: u32, index: u64) -> XcliAdmissionContext:
+	requires style<=key.len
+	if sites!=0 or (listed and missing): return xc_route(route: 12,suffix: 0,node: 0)
+	if xc_is(s: key,word: b"table.tools"): return xc_route(route: 1,suffix: 0,node: 0)
+	if xc_is(s: key,word: b"stdlib.t") or xc_is(s: key,word: b"table.texts"): return xc_route(route: 2,suffix: 0,node: 0)
+	if xc_is(s: key,word: b"header.locale") or xc_is(s: key,word: b"table.locales"): return xc_route(route: 3,suffix: 0,node: 0)
+	if style!=0: return xc_route(route: 4,suffix: style,node: index)
+	if xc_prefix(s: key,word: b"command."):
+		if not shadowed and xc_is(s: key.tail(8),word: b"copyText") and not xc_is(s: host,word: b"preview"):
+			return xc_route(route: 6,suffix: 8,node: 0)
+		return xc_route(route: 5,suffix: 8,node: 0)
+	if xc_prefix(s: key,word: b"style."): return xc_route(route: 7,suffix: 6,node: 0)
+	if xc_prefix(s: key,word: b"value.style."): return xc_route(route: 7,suffix: 12,node: 0)
+	if xc_prefix(s: key,word: b"prop."): return xc_route(route: 8,suffix: 5,node: 0)
+	if xc_prefix(s: key,word: b"value.prop."): return xc_route(route: 8,suffix: 11,node: 0)
+	if xc_is(s: key,word: b"regions.container"): return xc_route(route: 9,suffix: 0,node: 0)
+	if xc_prefix(s: key,word: b"handlers.event."): return xc_route(route: 10,suffix: 15,node: 0)
+	if xc_prefix(s: key,word: b"node."): return xc_route(route: 11,suffix: 5,node: 0)
+	return xc_route(route: 0,suffix: 0,node: 0)
+
+// The iOS path tries style first, then prop. Unknown names have no site.
+pub fn xcli_context_bind(edit ctx: XcliAdmissionContext, style, prop: u32) -> bool:
+	requires ctx.route==4 or ctx.route==7 or ctx.route==8
+	if ctx.route!=8 and style!=~0:
+		ctx.binding=1
+		ctx.wire=style
+		return true
+	if ctx.route!=7 and prop!=~0:
+		ctx.binding=2
+		ctx.wire=prop
+		return true
+	ctx.binding=0
+	ctx.wire=0
+	ctx.route=0
+	return false
+
+pub fn xcli_context_find(ctx: XcliAdmissionContext, binding, wire: u32) -> bool:
+	requires binding<=2
+	return ctx.binding!=0 and binding==ctx.binding and wire==ctx.wire
+
+sum XcCall:
+	Named
+	Clipboard
+	Module
+	Send
+
+fn xc_call(route: u32, module_source: bool) -> XcCall:
+	if route==5: return XcCall.Named
+	if route==6: return XcCall.Clipboard
+	if module_source: return XcCall.Module
+	return XcCall.Send
+
+fn xc_command(op: u32) -> bool:
+	return op==35
+
+fn xc_send(op: u32) -> bool:
+	return op==41
+
+fn xc_either(op: u32) -> bool:
+	return xc_command(op) or xc_send(op)
+
+fn xc_matches(op: u32, selected: bool, accept: fn(u32) -> bool) -> bool:
+	return selected and accept(op)
+
+// The enclosing query supplies equality against the selected name, the
+// provider's clipboard classification, and explicit membership by string ID.
+pub fn xcli_context_call(ctx: XcliAdmissionContext, op: u32, same, clipboard, module_source, send: bool) -> bool:
+	requires ctx.route==5 or ctx.route==6 or ctx.route==12
+	let call=xc_call(route: ctx.route,module_source:)
+	match call:
+		XcCall.Named: return xc_matches(op,same,xc_command)
+		XcCall.Clipboard: return xc_matches(op,clipboard,xc_command)
+		XcCall.Module: return xc_matches(op,module_source,xc_either)
+		XcCall.Send: return xc_matches(op,send,xc_send)

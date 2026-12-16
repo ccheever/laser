@@ -690,6 +690,14 @@ persistent roots in declaration order for boot and in commit order
 for saves. The host calls RootSettings. The candidate checker applies
 the declared type before the next initializer can see the value.
 
+Ops 123 through 125 use the shared settings cursor. Bind the store
+with op 123 (zero detaches). Op 124 takes the phase and commit bit.
+Op 125 takes the store, slot and reply status (0 absent, 1 invalid,
+2 checked). Each step borrows the original ordered rows and returns
+the next operation, slot and previous decision. A malformed message
+or mismatched reply returns 8 and leaves the cursor intact. See
+`../EXPORTS.md` for the shared layout and result codes.
+
 ## Viewport projection and resize
 
 Op 87 projects six signed layout units, an optional point pair and
@@ -918,3 +926,61 @@ Op 48 selects the delivered frames. Op 122 acknowledges delivery
 and releases their pooled references. No further drain can overwrite
 an outstanding delivery. Token-only operations 11–14, 29 and 47
 cannot access the pooled queue.
+
+## Admission and launch
+
+The boot adapter stores five opaque u32 words beside the provider
+loans. `cp_session_boot_enter` checks the optional linked launch
+before conversion. `cp_session_admit` drives the three requests in
+`../shared/admission.lsrk`. An error clears the pairing. The Rust
+shim returns the provider's original error or copies K's launch
+diagnostic. It resolves only the handle that `cp_session_admitted`
+selects. `cp_session_boot` packs the option mask in the low word
+and the default width in the high word. A supplied split remains a
+whole loan, including its hinge. The immutable admission supports
+repeated launch without another conversion or inspection.
+
+Replay op 126 keeps one admission for all the repeated launches.
+The reference compiles the pinned boot module unchanged, observes
+IntoPlan transfers and captures the arguments passed to mount. The
+live probe runs all four methods and the three linked entry points
+against the package. The check compares both selected option bits
+and the effective split width. Tests also seed faults at the
+admission, launch and root settings boundaries.
+
+## Image subscriptions
+
+The candidate loan has parallel ordered keys and borrowed values.
+`cp_session_image_candidate` returns the position of an exact match
+or the length on a miss. `cp_session_image` accepts a u64 key, source
+flags, prefix size and a writable u64 key slice. The low five flag
+bits in order indicate local, owned, readable, staged and pending.
+The result holds the new size above the source selector described in
+`../EXPORTS.md`. Flag 32 alone subscribes directly and returns 5.
+An invalid size or flag returns 0xffffffff without editing the loan.
+
+Replay op 127 compares the source, count and every ordered key with
+the original Image::slot and Bindings::read over scalar identities.
+The earlier op 83 still combines staged and committed values under
+the original graph tag. K handles insertion, uniqueness and lookup.
+Rust provides capacity and materializes an ordered set for the public
+Scope::reads loan and at graph handoff. The external evaluator may
+replace the loan, so the next K edit imports the current keys.
+
+## Evaluator requests
+
+`cp_session_run` accepts a provider handle and mode. Modes 0 through
+4 resolve an evaluator loan for the site defined in EXPORTS.md.
+Modes 5 through 7 start an expression, an unmarked action and a
+marked action respectively. The high word identifies the loan. Feed
+the full result to `cp_session_run_reply` with the request in its low
+word and the reply. A rejected reply returns zero. Keep the original
+token for retry. A trap terminates evaluation without publishing any
+extra writes from a hook.
+
+Replay op 128 compares selected handles, invocation counts and
+outcomes. The reference compiles the original eval function with
+a callback that reads a scope and can trap at pc 41. Missing links
+trap at pc 0 without calling it. Three further calls use the live
+marked-action fixture. The mounted check validates every initial
+target and fallback against the nested reply order.

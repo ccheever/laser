@@ -981,3 +981,33 @@ fn bounds7() {
         eprintln!("bounds7 caller role: {:?}", r.as_ref().err());
     }
 }
+
+// Repeated pairs past the first entry, and two entries of one key that
+// differ only in the last signature byte.
+fn bounds8() {
+    let (a, b) = (kp(93), kp(94));
+    let tk: Vec<Ed25519KeyPair> = (120..122).map(kp).collect();
+    let policy = VerifierPolicy::default();
+    let head = FreshnessPolicy::SignedHead { max_age_secs: 300 };
+    let text = String::from_utf8(make_targets(1, 100, 400, "r", &[&tk[0]])).unwrap();
+    let payload = text.split_once("\n---\n").unwrap().0.to_string();
+    let sig = |k: &Ed25519KeyPair, first: u8, last: u8| {
+        let mut raw = [0u8; 32];
+        raw.copy_from_slice(k.public_key().as_ref());
+        let mut s = [0u8; 64];
+        s.copy_from_slice(k.sign(payload.as_bytes()).as_ref());
+        s[0] ^= first;
+        s[63] ^= last;
+        SignatureEntry { key_id: exact_trust::key_id(&raw), signature: s }
+    };
+    let root = make_root(1, 100, 2000, head, &[&a, &b], &[&tk[0], &tk[1]], &[], &[&a, &b]);
+    let state = initial_state(root, 100);
+    for sigs in [
+        vec![sig(&tk[1], 1, 0), sig(&tk[0], 1, 0), sig(&tk[0], 1, 0), sig(&tk[0], 1, 1)],
+        vec![sig(&tk[1], 1, 0), sig(&tk[0], 1, 0), sig(&tk[1], 1, 0), sig(&tk[0], 1, 0)],
+    ] {
+        let env = encode_envelope(&payload, &sigs);
+        let r = record_update(&state, Some(101), &[], None, env.as_bytes(), &RingEd25519Verifier, policy);
+        eprintln!("bounds8: {:?}", r.as_ref().err().map(|e| &e.error));
+    }
+}

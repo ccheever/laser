@@ -511,3 +511,180 @@ fn vector_replay_region(s,want: Slice[u8]) -> bool:
 		if vector_region_reason(kind:,has_key:,key:,ready: true,detail: arg,edit dst: dst.as_mut_slice().take_mut(want.len-1))!=0: return false
 	let result=vector_region_reason(kind:,has_key:,key:,ready: true,detail: arg,edit dst: dst.as_mut_slice().take_mut(want.len))
 	return result==want.len+1 and base_compare(a: dst.as_slice().take(want.len),b: want)==0
+
+@export_abi
+fn test_vector_private_plan_entries() -> bool:
+	facets no_gc, fuel
+	var rows: FixedArray[vector_Entry,5]=fixed_new()
+	var order: FixedArray[u32,5]=fixed_new()
+	var tmp: FixedArray[u32,5]=fixed_new()
+	for i in 0..<5:
+		rows[i]=vector_binding(key: (5-i)%3,source: i,code: b"\x01\x01\x28")
+	if rows[2].key!=0 or rows[2].source!=2 or rows[2].tag!=2 or rows[2].payload!=1: return false
+	if vector_order(rows: rows.as_slice(),unique: false,edit order: order.as_mut_slice(),edit tmp: tmp.as_mut_slice())!=5: return false
+	if order[0]!=2 or order[1]!=1 or order[2]!=4 or order[3]!=0 or order[4]!=3: return false
+	if vector_entry_range(rows: rows.as_slice(),order: order.as_slice(),key: 1)!=0x300000001: return false
+	if vector_entry_range(rows: rows.as_slice(),order: order.as_slice(),key: 3)!=0x500000005: return false
+	if vector_order(rows: rows.as_slice(),unique: true,edit order: order.as_mut_slice(),edit tmp: tmp.as_mut_slice())!=3: return false
+	if order[0]!=2 or order[1]!=4 or order[2]!=3: return false
+	if vector_entry_range(rows: rows.as_slice(),order: order.as_slice().take(3),key: 0)!=0x100000000: return false
+	if vector_entry_range(rows: rows.as_slice(),order: order.as_slice().take(3),key: 2)!=0x300000002: return false
+	var dst: FixedArray[u8,8]=fixed_new()
+	if vector_geometry_text(n: -0.0,edit dst: dst.as_mut_slice())!=2 or dst[0]!=45 or dst[1]!=48: return false
+	return vector_entry_range(rows: rows.as_slice(),order: order.as_slice().take(0),key: 0)==0
+
+@export_abi
+fn test_vector_private_plan_limits() -> bool:
+	facets no_gc, fuel
+	var text: FixedArray[u8,96]=fixed_new()
+	if vector_lower_limit(kind: 0,count: 65534,tag: b"01234567890123456789012345678901",edit dst: text.as_mut_slice())!=0: return false
+	let n=vector_lower_limit(kind: 0,count: 65535,tag: b"",edit dst: text.as_mut_slice())
+	if base_compare(a: text.as_slice().take(n),b: b"svg has more than 65535 nodes")!=0: return false
+	if vector_lower_limit(kind: 1,count: 65535,tag: b"",edit dst: text.as_mut_slice())!=0: return false
+	let m=vector_lower_limit(kind: 1,count: 65536,tag: b"",edit dst: text.as_mut_slice())
+	if base_compare(a: text.as_slice().take(m),b: b"accessible label is 65536 bytes (limit 65535)")!=0: return false
+	if vector_lower_limit(kind: 2,count: 65535,tag: b"path",edit dst: text.as_mut_slice())!=0: return false
+	let k=vector_lower_limit(kind: 2,count: 65536,tag: b"polygon",edit dst: text.as_mut_slice())
+	return base_compare(a: text.as_slice().take(k),b: b"polygon has 65536 segments (limit 65535)")==0
+
+@export_abi
+fn test_vector_private_wire_header() -> bool:
+	facets no_gc, fuel
+	var rows: FixedArray[vector_PaintRow,1]=fixed_new()
+	rows[0]=vector_PaintRow(site: 23,what: 2)
+	var v: FixedArray[u32,4]=fixed_new()
+	var dst: FixedArray[u32,13]=fixed_new()
+	var bytes: FixedArray[u8,128]=fixed_new()
+	v[3]=0x80000000
+	let plain=vector_RecordHeader(nodes: 0,has_box: 0,slice_mode: 0,has_label: 0,fit: 0,x: 0,y: 0)
+	if vector_pack_record(header: plain,box_words: v.as_slice(),label: b"",nodes: v.as_slice().take(0),rows: rows.as_slice(),edit dst: dst.as_mut_slice().take_mut(6))!=6: return false
+	if dst[0]!=0 or dst[1]!=0 or dst[4]!=23: return false
+	if vector_pack_record(header: plain,box_words: v.as_slice(),label: b"",nodes: v.as_slice(),rows: rows.as_slice(),edit dst: dst.as_mut_slice().take_mut(4))!=0: return false
+	let h=vector_RecordHeader(nodes: 0,has_box: 1,slice_mode: 1,has_label: 1,fit: 1,x: 1,y: 2)
+	if vector_pack_record(header: h,box_words: v.as_slice(),label: b"hi",nodes: v.as_slice().take(0),rows: rows.as_slice(),edit dst: dst.as_mut_slice().take_mut(8))!=0: return false
+	if dst[7]!=0x80000000: return false
+	if vector_pack_record(header: h,box_words: v.as_slice(),label: b"hi",nodes: v.as_slice().take(0),rows: rows.as_slice(),edit dst: dst.as_mut_slice().take_mut(12))!=0: return false
+	if vector_pack_record(header: h,box_words: v.as_slice(),label: b"hi",nodes: v.as_slice().take(0),rows: rows.as_slice(),edit dst: dst.as_mut_slice())!=13: return false
+	if dst[0]!=7 or dst[1]!=8 or dst[2]!=0 or dst[3]!=1 or dst[7]!=0x80000000: return false
+	if dst[8]!=2 or dst[9]!=104 or dst[10]!=105 or dst[11]!=23 or dst[12]!=2: return false
+	let encoded=vector_encode_record(r: dst.as_slice(),edit dst: bytes.as_mut_slice())
+	if as_u32(encoded)!=0 or as_u32(encoded>>32)==0: return false
+	dst[2]=65536
+	let n=vector_encode_record(r: dst.as_slice(),edit dst: bytes.as_mut_slice())
+	return as_u32(n)==25 and as_u32(n>>32)>20 and bytes[0]==114
+
+// Visit the captured engine tree in child order. Only top-level SVGs
+// start groups. Resolve the default fill and absent stroke from the mask.
+fn vector_replay_snapshot(s,want: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var depth=0
+	var root=0
+	var i=0
+	var j=0
+	while i<s.len:
+		let event=s[i]
+		i+=1
+		if event==0:
+			if depth==0: return false
+			if depth==root:
+				if j>=want.len or want[j]!=0: return false
+				j+=1
+				root=0
+			depth-=1
+		else:
+			depth+=1
+			if event==1 and root==0:
+				root=depth
+				if j>=want.len or want[j]!=1: return false
+				j+=1
+			if event==2:
+				let site=s.read_u32_le(i)
+				let fill=s[i+4]!=0
+				let stroke=s[i+5]!=0
+				i+=6
+				let a=i
+				let b=a+1+as_u32(s[a])
+				let c=b+1+as_u32(s[b])
+				i=c+1+as_u32(s[c])
+				if root!=0:
+					if j>=want.len or want[j]!=2 or want.read_u32_le(j+1)!=site: return false
+					j+=5
+					var pos=c
+					if fill: pos=a
+					let line=stroke and s[b]!=0
+					if line==(s[pos]!=0): return false
+					if line:
+						if want[j]!=1: return false
+						pos=b
+					else if want[j]!=0: return false
+					let n=as_u32(s[pos])+1
+					if base_compare(a: s.tail(pos).take(n),b: want.tail(j+1).take(n))!=0: return false
+					j+=1+n
+	return depth==0 and j==want.len
+
+// One-entry site, geometry and paint witnesses from arguments.rs.
+// Hold the reference root at 4, child at 6 and path coordinate at 1.
+fn vector_replay_witness(s,want: Slice[u8]) -> bool:
+	let actual=as_u32(s[1])
+	let expected=s[6]
+	let x=f64_from_bits(as_u64(s.read_u32_le(7))|(as_u64(s.read_u32_le(11))<<32))
+	if (s[0]>1)!=(want[0]!=0) or want[1]!=0: return false
+	if (actual!=4)!=(want[2]!=0): return false
+	if (x-1.0>=0.00001 or 1.0-x>=0.00001)!=(want[3]!=0): return false
+	if (s[2]!=1)!=(want[4]!=0): return false
+	let wrong=s[2]==0 or actual+as_u32(s[3])!=6 or s[4]!=expected
+	return wrong==(want[5]!=0) and (s[5]!=expected)==(want[6]!=0)
+
+fn vector_replay_ceiling(s,want: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	let kind=s.read_u32_le(0)
+	let count=s.read_u32_le(4)
+	var dst: FixedArray[u8,96]=fixed_new()
+	if kind==4:
+		var slots: FixedArray[u32,3]=fixed_new()
+		let result=vector_dynamic_row(site: 0,kind: 0,count:,refused: false,edit slots: slots.as_mut_slice())
+		return result==0x20000 and base_compare(a: want,b: b"svg has more than 65535 dynamic paint rows")==0
+	var n=0
+	if kind==3: n=vector_lower_limit(kind:,count:,tag: b"polygon",edit dst: dst.as_mut_slice())
+	else: n=vector_lower_limit(kind:,count:,tag: b"path",edit dst: dst.as_mut_slice())
+	return n>0 and base_compare(a: dst.as_slice().take(n),b: want)==0
+
+fn vector_replay_floor(s,want: Slice[u8]) -> bool:
+	return (s.read_u32_le(0)>=s.read_u32_le(4))==(want[0]!=0)
+
+fn vector_replay_folded(s,want: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var i=0
+	var count=0
+	while i<s.len-4:
+		let accepted=s[i]
+		i+=1
+		if accepted!=0:
+			let radius=f32_from_bits(s.read_u32_le(i))
+			let x=as_u64(s.read_u32_le(i+4))|(as_u64(s.read_u32_le(i+8))<<32)
+			if f64_to_bits(f32_to_f64(radius))!=x: return false
+			i+=12
+			count+=1
+	return count>=s.read_u32_le(i) and count==want.read_u32_le(0)
+
+@export_abi
+fn test_vector_private_bake_headers() -> bool:
+	facets no_gc, fuel
+	var src: FixedArray[vector_Source,1]=fixed_new()
+	var issues: FixedArray[vector_Issue,1]=fixed_new()
+	var words: FixedArray[u32,6]=fixed_new()
+	var tape: FixedArray[u32,8]=fixed_new()
+	var tmp: FixedArray[u8,128]=fixed_new()
+	var dst: FixedArray[u8,128]=fixed_new()
+	src[0]=vector_Source(site: 7,words: 7)
+	issues[0]=vector_Issue(site: 4,message: 3,fix: 2)
+	let n=vector_publish(issues: issues.as_slice(),strings: b"badgo",sources: src.as_slice(),data: words.as_slice(),edit tape: tape.as_mut_slice(),edit tmp: tmp.as_mut_slice(),edit dst: dst.as_mut_slice())
+	if as_u32(n)!=32 or base_compare(a: dst.as_slice().take(as_u32(n>>32)),b: b"svg plan node 4: bad; go")!=0: return false
+	if vector_publish(issues: issues.as_slice(),strings: b"badg",sources: src.as_slice(),data: words.as_slice(),edit tape: tape.as_mut_slice(),edit tmp: tmp.as_mut_slice(),edit dst: dst.as_mut_slice())!=24: return false
+	if vector_publish(issues: issues.as_slice(),strings: b"badgo",sources: src.as_slice(),data: words.as_slice(),edit tape: tape.as_mut_slice(),edit tmp: tmp.as_mut_slice().take_mut(16),edit dst: dst.as_mut_slice())!=23: return false
+	if vector_publish_sources(sources: src.as_slice(),data: words.as_slice(),edit tape: tape.as_mut_slice(),edit tmp: tmp.as_mut_slice(),edit dst: dst.as_mut_slice())!=24: return false
+	src[0]=vector_Source(site: 7,words: 6)
+	words[5]=9
+	if vector_publish_sources(sources: src.as_slice(),data: words.as_slice(),edit tape: tape.as_mut_slice().take_mut(7),edit tmp: tmp.as_mut_slice(),edit dst: dst.as_mut_slice())!=23: return false
+	let _=vector_publish_sources(sources: src.as_slice(),data: words.as_slice(),edit tape: tape.as_mut_slice(),edit tmp: tmp.as_mut_slice(),edit dst: dst.as_mut_slice())
+	return tape[0]==7 and tape[1]==6 and tape[7]==9

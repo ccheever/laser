@@ -3,7 +3,7 @@ import json
 import os
 from pathlib import Path
 import tempfile
-from index import observe, prepare
+from index import observe, prepare, validated_suite
 
 
 def exercise():
@@ -63,6 +63,20 @@ def archive_helper():
         os.chdir(before)
 
 
+def matched_replay():
+    build=dict(ok=True,compiler_pin="pin",sha256="src",modules={"a":[]},inputs={"base":"digest"},groups=["a"])
+    suite=dict(build,group_wasm=2,group_passed=2,shared="digest",replay_sha256="hash",cases={"shared":1,"a":2},wasm=3,passed=3,arms=["native-o3","native-asan-ubsan","pilot"])
+    assert validated_suite(build,suite)["passed"]==3
+    for changes in (dict(compiler_pin="old"),dict(sha256="stale"),dict(modules={}),dict(inputs={}),
+                    dict(cases={"shared":1,"b":2}),dict(cases={"shared":1,"a":4}),dict(wasm=0),dict(group_passed=1),dict(group_wasm=3),dict(arms=["pilot"])):
+        try:
+            validated_suite(build,{**suite,**changes})
+        except ValueError:
+            continue
+        raise AssertionError(changes)
+    print("Mismatched library, group and backend reports refused")
+
+
 if __name__=="__main__":
     root=Path.cwd()
     with tempfile.TemporaryDirectory(dir=os.environ["CARGO_TARGET_DIR"]) as stage:
@@ -70,5 +84,6 @@ if __name__=="__main__":
         try:
             exercise()
             archive_helper()
+            matched_replay()
         finally:
             os.chdir(root)

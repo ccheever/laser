@@ -113,7 +113,7 @@ join supplies the same declarations once in its combined module.
 ## Scaffolding
 
 The adapter directory contains 906 lines, including the 24-line Wasm
-shim. The other harness sources contain 2778 lines, with 1104 Python,
-817 Rust, 145 JavaScript and 712 K. The launcher adds 13 lines.
+shim. The other harness sources contain 2811 lines, with 1104 Python,
+850 Rust, 145 JavaScript and 712 K. The launcher adds 13 lines.
 Generated bindings, fixtures, receipts and copied original bodies are
 excluded. Neither adapter nor harness counts as ported code.

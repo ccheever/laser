@@ -1,0 +1,26 @@
+from "active_server.lsrk" import TuiActiveServerRow, tui_active_server_create, tui_active_server_find, tui_active_server_edit
+
+pub fn test_tui_active_server_rows() -> bool:
+	facets fuel
+	var rows: Arena[TuiActiveServerRow]=arena_new(0)
+	var full: Arena[TuiActiveServerRow]=arena_new(1)
+	var item=TuiActiveServerRow(owner: 1, token: 1, generation: 1, handler: 1, shutdown: 1, budget: 1, limit: 1)
+	if tui_active_server_find(rows:,owner: 1,token: 1)!=0xffffffff: return false
+	if tui_active_server_create(edit rows: full,item:)!=0xffffffff: return false
+	if tui_active_server_create(edit rows:,item:)!=0: return false
+	if tui_active_server_find(rows:,owner: 1,token: 1)!=0: return false
+	if tui_active_server_find(rows:,owner: 0,token: 1)!=0xffffffff: return false
+	if tui_active_server_find(rows:,owner: 1,token: 0)!=0xffffffff: return false
+	item.generation=2
+	item.owner=2
+	if tui_active_server_edit(edit rows:,slot: 0,item:): return false
+	item.owner=1
+	item.token=2
+	if tui_active_server_edit(edit rows:,slot: 0,item:): return false
+	if rows.at(0).generation!=1: return false
+	if tui_active_server_create(edit rows:,item:)!=1: return false
+	item.token=1
+	if not tui_active_server_edit(edit rows:,slot: 0,item:): return false
+	if rows.at(0).generation!=2: return false
+	if tui_active_server_create(edit rows:,item:)!=2: return false
+	return tui_active_server_find(rows:,owner: 1,token: 1)==2 and tui_active_server_find(rows:,owner: 1,token: 2)==1

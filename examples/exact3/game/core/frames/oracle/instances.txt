@@ -1,0 +1,26 @@
+retain 32 32 0 0 0 64 32
+retain 32 32 1 64 0 64 32
+retain 32 32 2 0 189 64 32
+retain 256 256 0 0 0 512 256
+retain 256 256 1 512 0 512 256
+retain 256 256 2 0 1533 512 256
+retain 16 0 3 0 0 32 32
+retain 16 4 3 0 0 32 32
+retain 16 0 4 0 0 32 0
+retain 16 4 4 0 0 32 4
+retain 128 0 3 0 0 256 256
+retain 128 32 3 0 0 256 256
+retain 128 0 4 0 0 256 0
+retain 128 32 4 0 0 256 32
+arrive 64 1 false 320 false
+arrive 64 1 true 320 true
+arrive 512 1 false 1630 false
+arrive 512 1 true 1630 true
+arrive 32 12 false 638 false
+arrive 32 12 true 638 true
+arrive 256 12 false 1086 false
+arrive 256 12 true 1086 true
+arrive 32 18 false 638 false
+arrive 32 18 true 638 true
+arrive 256 18 false 1086 false
+arrive 256 18 true 1086 true

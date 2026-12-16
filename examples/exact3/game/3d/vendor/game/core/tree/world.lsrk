@@ -1,4 +1,6 @@
-// Specialization for the joined World. Tree receives five reserved
+// Specialization for the joined World. Its links hold live handles
+// alone (only splice writes them, and no forge reaches it), so here the
+// sentinel is absence and presence bits are derived from it. Tree receives five reserved
 // handles per allocator slot. A cleared slot has no saved Links row.
 // moved[0] is the published length, with the index stream after it.
 fn gc_tree_new(edit links: Slice[u64], edit moved: Slice[u32], capacity: u32) -> bool:
@@ -15,7 +17,9 @@ fn gc_tree_entity(id: u64) -> GcEntity:
 
 fn gc_tree_row(links: Slice[u64], id: u64) -> GcTreeLinks:
 	let at=as_u32(id)*5
-	return GcTreeLinks(parent: links[at], prev: links[at+1], next: links[at+2], first: links[at+3], last: links[at+4])
+	var row=GcTreeLinks(parent: links[at], prev: links[at+1], next: links[at+2], first: links[at+3], last: links[at+4], some: 0)
+	row.some=gc_tree_row_some(row)
+	return row
 
 fn gc_tree_store(edit links: Slice[u64], id: u64, row: GcTreeLinks) -> bool:
 	let at=as_u32(id)*5
@@ -33,7 +37,7 @@ fn gc_tree_after(links: Slice[u64], top, x: u64) -> u64:
 	while at!=GC_TREE_NONE:
 		let row=gc_tree_row(links:, id: at)
 		let r=gc_read_descendants(top:, x: at, row:, ascending:)
-		if r.climb==GC_TREE_NONE: return r.value
+		if (r.some&2)==0: return r.value
 		ascending=true
 		at=r.climb
 	return GC_TREE_NONE
@@ -43,10 +47,11 @@ fn gc_tree_splice(edit links: Slice[u64], child, parent, faults: u64) -> bool:
 	var last=GC_TREE_NONE
 	if parent!=GC_TREE_NONE: last=links[as_u32(parent)*5+4]
 	for i in 0..<6:
-		let p=gc_tree_patch(i:, child:, old: c.parent, prev: c.prev, next: c.next, parent:, last:, keep_last: gc_tree_fault(mask: faults, bit: 1))
-		if p.entity!=GC_TREE_NONE:
+		let some=(c.some&7)|(gc_tree_some(parent)<<3)|(gc_tree_some(last)<<4)
+		let p=gc_tree_patch(i:, child:, old: c.parent, prev: c.prev, next: c.next, parent:, last:, some:, keep_last: gc_tree_fault(mask: faults, bit: 1))
+		if (p.some&1)!=0:
 			let r=gc_tree_row(links:, id: p.entity)
-			let updated=gc_tree_links(parent: r.parent, prev: r.prev, next: r.next, first: r.first, last: r.last, field: p.field, value: p.value, before: p.prev)
+			let updated=gc_tree_links(parent: r.parent, prev: r.prev, next: r.next, first: r.first, last: r.last, some: r.some, field: p.field, value: p.value, before: p.prev, given: (p.some>>1)&3)
 			let _=gc_tree_store(edit links:, id: p.entity, row: updated)
 	return true
 
@@ -96,7 +101,8 @@ pub fn gc_tree_change(edit store: Slice[u32], edit links: Slice[u64], edit moved
 	var up=parent
 	var r=GcParentRefused(code: 6, child:, parent:)
 	while r.code==6:
-		r=gc_world_set_parent(child:, parent:, old:, ancestor: up, child_live: live, parent_live: other, keep:, skip_cycle: gc_tree_fault(mask: faults, bit: 2))
+		let some=gc_tree_some(parent)|(gc_tree_some(old)<<1)|(gc_tree_some(up)<<2)
+		r=gc_world_set_parent(child:, parent:, old:, ancestor: up, some:, child_live: live, parent_live: other, keep:, skip_cycle: gc_tree_fault(mask: faults, bit: 2))
 		if r.code==6: up=links[as_u32(up)*5]
 	if r.code==7: return GcParentRefused(code: 0, child:, parent:)
 	if r.code!=0 and r.code!=8: return r
