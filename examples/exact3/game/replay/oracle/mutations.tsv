@@ -181,3 +181,4 @@ envelope	window.next=part.end	window.next=part.body
 envelope	if part.tag>=1 and part.tag<=13:	if part.tag>=1 and part.tag<13:
 envelope	window.used+=1	window.used+=0
 envelope	if part.code!=0: break	if part.code==0: break
+structure	if s.hashed!=0: p.code=908	if false: p.code=908
