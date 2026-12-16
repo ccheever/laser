@@ -8,14 +8,16 @@
       "cd $CARGO_TARGET_DIR/fh && $LASER verify $CARGO_TARGET_DIR/fh/host.lsrk --lean --json",
       "cd $CARGO_TARGET_DIR/fh && $LASER build $CARGO_TARGET_DIR/fh/host.lsrk --release --lean --emit-abi $CARGO_TARGET_DIR/fh --static-lib $CARGO_TARGET_DIR/fh/libfh.a"
     ],
-    "verified_functions": 9,
-    "total_functions": 10,
+    "verified_functions": 13,
+    "total_functions": 22,
     "counterexamples": 0,
-    "approved": 5,
-    "residual": 7
+    "approved": 73,
+    "residual": 74
   },
   "rung2": {
     "commands": [
+      "cd $CARGO_TARGET_DIR/fh/ledger && rustc --edition=2021 -O main.rs -Lnative=.. -lstatic=fh -o ledger",
+      "cd $CARGO_TARGET_DIR/fh/ledger && $CARGO_TARGET_DIR/fh/ledger/ledger",
       "cd $CARGO_TARGET_DIR/fh && rustc --edition=2021 -O --crate-name fh_k --crate-type=rlib host.rs -Lnative=. -lstatic=fh -o $CARGO_TARGET_DIR/fh/libfh_k.rlib",
       "cd $CARGO_TARGET_DIR/fh && rustc --edition=2021 -O --extern fh_k=$CARGO_TARGET_DIR/fh/libfh_k.rlib -Ldependency=$CARGO_TARGET_DIR/fh compare.rs -o $CARGO_TARGET_DIR/fh/compare",
       "cd $CARGO_TARGET_DIR/fh && $CARGO_TARGET_DIR/fh/compare",
@@ -78,12 +80,44 @@
       "cd $CARGO_TARGET_DIR/fh && $LASER test $CARGO_TARGET_DIR/fh/reject_calls.lsrk --json --native-timeout-ms 3600000",
       "cd $CARGO_TARGET_DIR/fh && $LASER test $CARGO_TARGET_DIR/fh/reject_saturation.lsrk --json --native-timeout-ms 3600000",
       "cd $CARGO_TARGET_DIR/fh && $LASER test $CARGO_TARGET_DIR/fh/reject_price.lsrk --json --native-timeout-ms 3600000",
+      "cd $CARGO_TARGET_DIR/fh && $LASER test $CARGO_TARGET_DIR/fh/reject_share_bound.lsrk --json --native-timeout-ms 3600000",
+      "cd $CARGO_TARGET_DIR/fh && $LASER test $CARGO_TARGET_DIR/fh/reject_share_max.lsrk --json --native-timeout-ms 3600000",
+      "cd $CARGO_TARGET_DIR/fh && $LASER test $CARGO_TARGET_DIR/fh/reject_entry_header.lsrk --json --native-timeout-ms 3600000",
+      "cd $CARGO_TARGET_DIR/fh && $LASER test $CARGO_TARGET_DIR/fh/reject_entry_count.lsrk --json --native-timeout-ms 3600000",
+      "cd $CARGO_TARGET_DIR/fh && $LASER test $CARGO_TARGET_DIR/fh/reject_near_limit.lsrk --json --native-timeout-ms 3600000",
+      "cd $CARGO_TARGET_DIR/fh && $LASER test $CARGO_TARGET_DIR/fh/reject_charge_bytes.lsrk --json --native-timeout-ms 3600000",
+      "cd $CARGO_TARGET_DIR/fh && $LASER test $CARGO_TARGET_DIR/fh/reject_float_cap.lsrk --json --native-timeout-ms 3600000",
+      "cd $CARGO_TARGET_DIR/fh && $LASER test $CARGO_TARGET_DIR/fh/reject_charged_wait.lsrk --json --native-timeout-ms 3600000",
+      "cd $CARGO_TARGET_DIR/fh && $LASER test $CARGO_TARGET_DIR/fh/reject_refusal_charge.lsrk --json --native-timeout-ms 3600000",
+      "cd $CARGO_TARGET_DIR/fh && $LASER test $CARGO_TARGET_DIR/fh/reject_read_flight.lsrk --json --native-timeout-ms 3600000",
+      "cd $CARGO_TARGET_DIR/fh && $LASER test $CARGO_TARGET_DIR/fh/reject_pay_floor.lsrk --json --native-timeout-ms 3600000",
+      "cd $CARGO_TARGET_DIR/fh && $LASER test $CARGO_TARGET_DIR/fh/reject_stopped.lsrk --json --native-timeout-ms 3600000",
+      "cd $CARGO_TARGET_DIR/fh && $LASER test $CARGO_TARGET_DIR/fh/reject_resting.lsrk --json --native-timeout-ms 3600000",
+      "cd $CARGO_TARGET_DIR/fh && $LASER test $CARGO_TARGET_DIR/fh/reject_recorded_held.lsrk --json --native-timeout-ms 3600000",
+      "cd $CARGO_TARGET_DIR/fh && $LASER test $CARGO_TARGET_DIR/fh/reject_query_light.lsrk --json --native-timeout-ms 3600000",
+      "cd $CARGO_TARGET_DIR/fh && $LASER test $CARGO_TARGET_DIR/fh/reject_query_flight.lsrk --json --native-timeout-ms 3600000",
       "cd $CARGO_TARGET_DIR/fh && $LASER test $CARGO_TARGET_DIR/fh/replay.lsrk --json --native-timeout-ms 3600000"
     ],
+    "ledger": {
+      "steps": 1000000,
+      "batches": 62500,
+      "snapshots": 512,
+      "sha256": "9f1f633dd8198fdb0e05dbcb2714875270c58f2d0f49f7f0794e517364dac520",
+      "rejected": [
+        "skip-wh_debt",
+        "spoil-wh_debt",
+        "skip-wh_query",
+        "spoil-wh_query",
+        "skip-wh_entry",
+        "spoil-wh_entry",
+        "skip-wh_share",
+        "spoil-wh_share"
+      ]
+    },
     "generated": {
       "fh_browser_charge": 1000000
     },
-    "vectors": 911,
+    "vectors": 1423,
     "omission_rejected": [
       "fh_debt_held",
       "fh_bulk_held",
@@ -108,18 +142,18 @@
       "fh_reply_room",
       "fh_browser_charge"
     ],
-    "tests": 147,
+    "tests": 172,
     "arms": [
       "native-o3",
       "native-asan-ubsan",
       "pilot"
     ],
     "mutation_inputs": {
-      "source_sha256": "dc2bad8d409a6553cc20a327ef3136b23ba3cc95e92915f52f4bd08774c9c4f2",
-      "files_sha256": "2f98aaf29838c3ef7351b18e2cfd81e322fad6331a56c95e337d65dbda61d24b",
-      "files": 174,
+      "source_sha256": "8cc594b083d94b0d5519aff3b9704556fe1c00fde0018e29c946f2e333187958",
+      "files_sha256": "3387089dbc44b740c77c37f2b179124ca28c092e2e3d336129b005ca4b85d198",
+      "files": 187,
       "tests": {
-        "store/oracle/mutations.tsv": "7fa27a8500964b346be491f484a80b99b47af6277ce02d100f4766b3afad1910"
+        "store/oracle/mutations.tsv": "51ca843c3639becce9af34d41e81db1b02fa0c3be454b122ac1ff2c936697a01"
       },
       "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
       "compiler_sha256": "5911b51695c3560d11dcb6f11c8d3907d87afd785ae9dd6d5294c773ed2ef901",
@@ -165,15 +199,32 @@
       "ceiling": 20,
       "calls": 20,
       "saturation": 4,
-      "price": 20
+      "price": 20,
+      "share_bound": 10,
+      "share_max": 31,
+      "entry_header": 17,
+      "entry_count": 12,
+      "near_limit": 12,
+      "charge_bytes": 32,
+      "float_cap": 29,
+      "charged_wait": 32,
+      "refusal_charge": 32,
+      "read_flight": 18,
+      "pay_floor": 9,
+      "stopped": 30,
+      "resting": 24,
+      "recorded_held": 32,
+      "query_light": 32,
+      "query_flight": 31
     },
-    "mutation_sha256": "9ae04a436467dcafc8e39bb196c96d2dea5e9a30f3788ce224e0323d517518c9",
-    "observed_vectors": 265
+    "mutation_sha256": "a20792fcaa502ad3b81396217cc6c095662ff9eca5576dbd4adbfe501ae291d4",
+    "observed_vectors": 208
   },
   "rung3": {
     "commands": [
       "cd $CARGO_TARGET_DIR/fh/integration && cargo test --offline --locked --release --no-fail-fast -p exact-store-file-host",
       "cd $CARGO_TARGET_DIR/fh/integration && cargo test --offline --locked --release --no-fail-fast -p exact-store-sqlite",
+      "cd $CARGO_TARGET_DIR/fh/integration && cargo test --offline --locked --release -p exact-store-file-host --features observe --test files pace::strict_fill_stays_inside_the_log_bounds -- --exact",
       "cd $CARGO_TARGET_DIR/fh && rustc --edition=2021 -O --extern fh_k=$CARGO_TARGET_DIR/fh/libfh_k.rlib -Ldependency=$CARGO_TARGET_DIR/fh captured.rs -o $CARGO_TARGET_DIR/fh/captured",
       "cd $CARGO_TARGET_DIR/fh && $CARGO_TARGET_DIR/fh/captured"
     ],
@@ -186,27 +237,38 @@
       "passed": 56,
       "ignored": 7
     },
+    "bound_witness": "pace::strict_fill_stays_inside_the_log_bounds",
+    "ledger_hits": [
+      "wh_debt-1",
+      "wh_debt-2",
+      "wh_debt-4",
+      "wh_debt-5",
+      "wh_query-4",
+      "wh_query-5"
+    ],
     "observed": {
-      "fh_debt_held": 1,
-      "fh_bulk_held": 5,
-      "fh_near_bound": 285,
-      "fh_worker_turn": 168,
-      "fh_worker_rested": 154,
-      "fh_after_slice": 154,
-      "fh_ordinary_freeze": 168,
-      "fh_worker_flush": 168,
-      "fh_reply_room": 285,
-      "fh_browser_charge": 308
+      "fh_debt_held": 2,
+      "fh_bulk_held": 6,
+      "fh_near_bound": 286,
+      "fh_worker_turn": 169,
+      "fh_worker_rested": 155,
+      "fh_after_slice": 155,
+      "fh_ordinary_freeze": 169,
+      "fh_worker_flush": 169,
+      "fh_reply_room": 286,
+      "fh_browser_charge": 1
     },
-    "tests_with_calls": 301,
-    "distinct_inputs": 265
+    "tests_with_calls": 294,
+    "distinct_inputs": 208
   },
   "group": "store",
   "sources": [
+    "vendor/web/types.lsrk",
+    "vendor/web-host/debt.lsrk",
     "store/store.lsrk",
     "store/held.lsrk",
     "shared/wh_rate.lsrk"
   ],
-  "sha256": "0935b98cd19487ed38dce4d8310931b149e3ddeb3a644c3df935e3d32448d48e",
+  "sha256": "80dda2c44f23c4d2cd00731cc07be8176a329a6707fb47bca96b1b9cf0ea972e",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)"
 }
