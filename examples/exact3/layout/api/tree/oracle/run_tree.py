@@ -299,6 +299,9 @@ def check():
                   ("bit=la_tree_next(m:, h:, r:, start: bit+1)", "bit=LA_TREE_NONE"),
                   ("if refusal!=0: return refusal","if refusal!=0: return 0")])
     extra={
+        "m[r+37]!=0: return 2":("m[r+37]!=0: return 0","nan_subtree"),
+        "g.count<128:":("g.count<127:","insert_limit"),
+        "as_u64(i)==m[r+18] or":("false or","bitmap_append"),
         "m[16]=m[16]+%1":("m[16]=m[16]+%2","dimension_reads"),
         "m[10]=m[10]+1":("m[10]=m[10]+2","vertical_path"),
         "if t.properties.present: hints.unproven_natural_height":("if false: hints.unproven_natural_height","restyle"),
