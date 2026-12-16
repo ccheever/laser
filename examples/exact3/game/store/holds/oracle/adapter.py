@@ -34,6 +34,14 @@ def install(src, stock, replace, body):
     text = text.replace("held.shape.probe(owner, index)", "Roots::probe(held.store, owner, before, index)")
     text = text.replace("pub(crate) struct Conflict {", "pub(crate) struct Conflict {\n    pub detail: crate::k::GsConflict,")
     text = text.replace("return Err(Conflict { at:", "return Err(Conflict { detail: c, at:")
+    text = replace(text, "    /// Whether it holds every row", "    via: *const Column,", "")
+    text = text.replace("whole: c.whole != 0, via:", "via:")
+    text = body(text, 'is_empty', '''
+        let empty = self.owner.borrow_mut().as_mut().is_none_or(|s| s.gs_empty(0).unwrap());
+        // Settling the column may reclaim retired storage. Every live root
+        // has a K slot and release trims both tails to the same length.
+        debug_assert_eq!(empty, self.stack.borrow().is_empty(), "hold roots out of sync");
+        empty''')
     path.write_text(text)
     guard = (stock/'guard.rs').read_text()
     guard = guard.replace('    index: u32,\n    hold:', '    loan: crate::k::GsRowLoan,\n    hold:')

@@ -1,7 +1,7 @@
 ## For the lead
 
 No shared type changes. Keep the existing owner build and the import of
-shared/loan.lsrk. The group adds presence.lsrk to portable sources and
+shared/loan.lsrk. The group adds presence.lsrk and location.lsrk to portable sources and
 presence to the observed families. The scratch patch in oracle/adapter.py
 runs after oracle/adapter/holds.py and before registration. It installs
 guard loans and replaces the presence and conflict branches of that overlay.
@@ -14,7 +14,7 @@ the lead's list when running the aggregate audit.
 The independent check reads all shared modules from the store tree. It
 writes only this group's evidence. The --joined entry remains available
 to the lead. Its evidence describes the combined run. The independent
-run additionally includes the wide shape comparison, two failure controls
+run additionally includes the wide shape comparison, three failure controls
 per adapter call and the generated receipts.
 
 The shared vendor/data files all match game/data at 51cdc1130d. At the
@@ -23,10 +23,10 @@ record 51cdc1130d for the shared vendor directory. The difference is the
 extracted gd_limit helper for oversized lengths. The group uses the
 existing shared directory unchanged.
 
-The root Rust integration needs the extra overlay and seven probe rows
+The root Rust integration needs the extra overlay and eleven probe rows
 above before it can attribute the new entries. The group-local adapter
-covers all 14 independently. The new shared graph at aa4e82d684 passed
-58 native replay families with the group sources included.
+covers all 18 independently. The new shared graph at aa4e82d684 passed
+58 replay families on each native arm with the group sources included.
 
 ### holds.rs after STEER
 

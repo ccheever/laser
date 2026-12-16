@@ -122,3 +122,42 @@ spawnSync python3 ETIMEDOUT` on three attempts. Its budget was 60 seconds.
 The same validator run separately passed with 2,371 references in 66,358
 files after the merge. The caps tests passed 22 of 22, the seven budget
 categories and issue format also passed.
+
+## Published records and the second integration
+
+[Observed] The first run kept a copy of the row, mutability, masks and
+column pointer array in each Rust hold. The new adapter retains three
+typed roots for each occupied slot. The K owner returns row, mutability,
+term count, exclusions, fallback bits and individual column IDs. The
+incoming shape is a GsShape over caller staging. Release trims the two
+K arenas and the host shortens its roots to K's returned length. A new
+native session tests the views before resumption, after publication,
+after a non-tail release and after popping the stack.
+
+[Observed] The published GsWatching supports a mask decision at guard
+entry and exit. The receiving watch group alone can look up duplicate
+watched rows, snapshot the typed bytes, test poison and emit a Wrote.
+No accessible GsWrote publication or GsAt intern operation was in the
+shared operations module. The adapter passes a single static file
+window to K and leaves the coordinates numeric. The first optimized
+compilation reported `error[E0308]` at gs_at_text because GsAt crosses
+the generated ABI by value. The adjusted call passed. The generator
+compared a million location cases, including malformed UTF-8 and short
+output loans. 372,031 were accepted. The two earlier million-case
+streams returned unchanged totals.
+
+[Observed] The updated portable unit has 246 approved and 45 residual
+sites on each target. The 537-declaration combined graph has 533 and
+200 on native. All 58 combined replay families passed on each arm.
+In the updated 11-pair benchmark every checksum remained 34,586,624.
+The median overhead was 136.70% and repeat drift was 18.82%. Stock
+peak RSS was 2,129,920 bytes. Adapted peak RSS was 2,179,072 bytes.
+The shared machine is noisy. The samples do not establish a speedup.
+
+[Observed] The first post-call success-value control for gs_empty logged
+`FAULT answer:gs_empty` but returned `test result: ok. 1 passed`. That
+derived-watch case has no retired object to free. The debug adapter now
+compares the returned bit with emptiness of the typed root table before
+the column may reclaim storage. This is a consistency check on independent
+live state. Release still returns the owner answer directly. The other
+17 success-value substitutions already failed in the first trial.
