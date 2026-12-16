@@ -1,0 +1,22 @@
+#[test]
+fn swift_study_methods(){
+    use k::test;
+    test("account_delivery_hooks",probe_account_delivery_hooks);
+    test("emit_image_loader_hooks",||{let mut s=String::new();probe_emit_image_loader_hooks(&mut s);s});
+    let plan=contract::compile("component App\n  view\n    text \"plain\"\n").unwrap();
+    test("configure_window_hosts",||{
+        let mut h=SwiftHooks::default();
+        h.probe_configure_window_hosts(&plan,true,true,false,true,false);
+        (h.window_host,h.keyboard_geometry,h.in_app_abi,h.in_app_styled,h.route_split,
+            h.modal_sheets,h.window_split_acceptance,h.route_splits,h.route_detents)
+    });
+    test("scene_catalogue",||probe_scene_catalogue(true,false,true,false,true));
+    test("optional_feature_archive_args",||probe_optional_feature_archive_args("t","rust","session",true,false));
+    k::mock(||test("optional_feature_session_archive",||probe_optional_feature_session_archive("t","rust","session",true,false).unwrap()));
+    test("create_app_session",||probe_create_app_session("c","m",false));
+    test("launch_hooks",||probe_launch_hooks(false,false,false,false,false));
+    let h=SwiftHooks{tabs_acceptance:true,..Default::default()};
+    test("has_acceptance",||h.probe_has_acceptance());
+    test("emit",||{let mut s=String::new();h.probe_emit(&mut s);s});
+    test("emit_host_hooks",||{let mut s=String::new();h.probe_emit_host_hooks(&mut s);s});
+}

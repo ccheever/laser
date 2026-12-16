@@ -21,9 +21,16 @@ configure_window_hosts
         let data=k::bytes(|d|k::at_swift_plan(self.resident,navigation,in_app_abi,styled,development,dynamic_core,
             &events,&presentations,&splits,&words,d));
         let (header,mut rows)=data.split_at(7);
-        let bits:[u8;7]=header.try_into().unwrap();
+        let mut bits:[u8;7]=header.try_into().unwrap();
+        let overflow=bits[6]&2!=0;
+        bits[6]&=1;
         [self.window_host,self.keyboard_geometry,self.in_app_abi,self.in_app_styled,self.route_split,
-            self.modal_sheets,self.window_split_acceptance]=bits.map(|x|x!=0);
+            self.modal_sheets,_]=bits.map(|x|x!=0);
+        if overflow {
+            // Only K detects a wrapping route id. Match rustc's overflow-checks
+            // setting at the original publication point, before replacing rows.
+            let _=std::hint::black_box(u32::MAX)+1;
+        }
         self.route_splits=(0..k::cell(&mut rows)).map(|_|(k::cell(&mut rows),k::cell(&mut rows),
             k::cell(&mut rows),k::cell(&mut rows))).collect();
         self.route_detents.clear();
@@ -32,6 +39,7 @@ configure_window_hosts
             let v=(0..k::cell(&mut rows)).map(|_|k::frame(&mut rows)).collect();
             self.route_detents.push((id,v));
         }
+        self.window_split_acceptance=bits[6]!=0;
 
 scene_catalogue
     k::string(|d|k::at_scene_catalogue(vectors,scene_admission,native_hints,typography,images,d))

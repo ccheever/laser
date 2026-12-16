@@ -24,9 +24,10 @@ pub fn test_at_plan_invalid() -> bool:
 	for n in 0..<5:
 		if at_swift_plan(resident: false, navigation: true, abi: false, styled: false, development: false, dynamic_core: false, events: b"", presentations: b"x", splits: s.as_slice(), words: short.take(n), edit dst: dst.as_mut_slice())!= -4294967296: return false
 	s[0]=0xffffffff
-	for n in 1..<5:
+	for n in 1..<4:
 		if at_swift_plan(resident: false, navigation: true, abi: false, styled: false, development: false, dynamic_core: false, events: b"", presentations: b"", splits: s.as_slice().take(n), words: b"", edit dst: dst.as_mut_slice())!= -4294967296: return false
-	return true
+	let len=at_swift_plan(resident: false, navigation: true, abi: false, styled: false, development: true, dynamic_core: false, events: b"", presentations: b"", splits: s.as_slice(), words: b"", edit dst: dst.as_mut_slice())
+	return len==27 and dst[6]==3 and dst.as_slice().read_u32_le(11)==0
 
 @export_abi
 pub fn test_at_job_rejections() -> bool:
@@ -61,3 +62,45 @@ pub fn test_at_plan_words() -> bool:
 			if count!= -7: return false
 		else if count!= -34: return false
 	return at_swift_plan(resident: false, navigation: true, abi: false, styled: false, development: true, dynamic_core: false, events: b"", presentations: b"a", splits: s.as_slice().take(0), words: b"\x01\x00\x00\x00\xff", edit dst: dst.as_mut_slice())== -4294967296
+
+@export_abi
+pub fn test_at_detent_and_separator_edges() -> bool:
+	facets fuel
+	var d: FixedArray[u8,128]=fixed_new()
+	var n: u64=0
+	if at_swift_detent(word: b"", route: 1, index: 0, edit dst: d.as_mut_slice(), edit n:): return false
+	if not at_swift_words(raw: b"a b,c\td\ne\x0cf\rg", route: 1, edit dst: d.as_mut_slice(), edit n:): return false
+	return n==43 and d.as_slice().read_u32_le(4)==7
+
+@export_abi
+pub fn test_at_owner_publication() -> bool:
+	facets fuel
+	var d: FixedArray[u8,32768]=fixed_new()
+	var f: FixedArray[u8,121]=fixed_new()
+	f[49]=1
+	f[53]=1
+	for i in 0..<4:
+		f[92]=0
+		f[39]=0
+		f[111]=0
+		f[113]=0
+		f[114]=0
+		f[115]=0
+		if i==0:
+			f[92]=1
+			f[114]=1
+		if i==1:
+			f[39]=1
+			f[113]=1
+		if i>=2:
+			f[115]=1
+			if i==2: f[111]=1
+			else: f[113]=1
+		var n: u64=0
+		if not at_swift_owner_window(h: at_swift_read(f.as_slice()), p: at_swift_policy(f.as_slice()), routes: b"", edit dst: d.as_mut_slice(), edit n:): return false
+		if base_find(s: d.as_slice().take(as_u32(n)), needle: b"struct ReorderClearance: Equatable { let edges:", start: 0)<0: return false
+	f[0]=1
+	f[95]=1
+	f[99]=1
+	var size: u64=0
+	return not at_swift_owner_window(h: at_swift_read(f.as_slice()), p: at_swift_policy(f.as_slice()), routes: b"x", edit dst: d.as_mut_slice(), edit n: size)

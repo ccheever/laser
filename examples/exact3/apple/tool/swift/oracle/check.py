@@ -58,7 +58,7 @@ def faults(src):
     survivors=[]
     for name,entry in sweep['files'].items():
         rows=[r.split('\t') for r in entry['report'][1:]]
-        assert len(rows)==10 and any(row[5]=='refused' for row in rows)
+        assert len(rows)==(10 if '--max 10 ' in entry['command'] else 40) and any(row[5]=='refused' for row in rows)
         for row in rows:
             if row[5]=='refused':
                 refused+=1
@@ -66,7 +66,7 @@ def faults(src):
                 assert row[5]=='SURVIVED',row
                 survivors.append([row[i] for i in (0,1,3,4)])
     Path('oracle/mutations.json').write_text(json.dumps(sweep,indent=2)+'\n')
-    return dict(files=len(expected),refused=refused,survivors=survivors,explained=survivors==accepted,
+    return dict(files=len(expected),refused=refused,survivors=survivors,explained=sorted(survivors)==sorted(accepted),
                 report='oracle/mutations.json',sha256=sweep['sha256'])
 
 def write(evidence):

@@ -444,8 +444,9 @@ pub fn at_swift_plan(resident, navigation, abi, styled, development, dynamic_cor
 	at_swift_u32(value: splits.len/4, edit dst:, edit n:)
 	for i in 0..<splits.len:
 		if i%4==0:
-			if splits[i]==0xffffffff: return -4294967296
-			at_swift_u32(value: splits[i]+1, edit dst:, edit n:)
+			// Bit 1 requests the host profile's native overflow effect.
+			if splits[i]==0xffffffff: dst[6]=dst[6]|2
+			at_swift_u32(value: splits[i]+%1, edit dst:, edit n:)
 		else: at_swift_u32(value: splits[i], edit dst:, edit n:)
 	var pos: u32=0
 	var span=AtSpan(start: 0, length: 0)

@@ -1,0 +1,20 @@
+#[test]
+fn swift_study_sdui(){
+    use k::test;
+    let root=Path::new("root");
+    test("bridge_include",||probe_bridge_include(root));
+    test("swift_source",||probe_swift_source(root));
+    test("tree_view_swift_source",||probe_tree_view_swift_source(root));
+    test("attach",||{
+        let (mut s,mut v)=(String::new(),Vec::new());
+        probe_attach(root,true,&mut s,&mut v);
+        (s,v)
+    });
+    k::mock(||{
+        test("build_archive",||probe_build_archive(root,"target",root).unwrap());
+        test("link_if_selected",||{
+            let mut v=Vec::new();
+            probe_link_if_selected(root,true,true,root,&mut v).unwrap(); v
+        });
+    });
+}

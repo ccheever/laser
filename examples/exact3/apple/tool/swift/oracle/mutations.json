@@ -1,6 +1,75 @@
 {
-  "sha256": "68165196863be51fc7d7ec27e686af54456a4b8d8f8fe674c0907606e47ee3fa",
+  "sha256": "37d3c8bc46512389d7e666d6d3a4d0a6531eb25e2307b99d128a639b13910a7c",
   "files": {
+    "windows.lsrk": {
+      "inputs": "87a7b6afbfdf389977114efb3535f33a5758742d9b0e844cf7e566cc8194a577",
+      "dependencies": {
+        "vendor/base/007/fields.lsrk": "05063c8d6ec91a38418759f5bcba48064cafaa9627c9fd4c8435560f88aba581",
+        "vendor/base/007/text.lsrk": "dc0a4d870ca6474b0e65019bef5210c809c309cb76709fe9351e403344cee866",
+        "vendor/base/007/number.lsrk": "19fd12c61a34c726c50edc41fd13807c99934d4a04789f03fcfea35446cfbbee",
+        "vendor/base/007/radix.lsrk": "51ee41282c02c0a3dd071fbb325107000222a7f1e57ded1d041cedb8ce88e76a",
+        "vendor/base/007/pull.lsrk": "cdf7a49d5501f960ca102ca7f014a4857ff51080046159afc4c6776985875595",
+        "vendor/base/007/json.lsrk": "9e301fafa6b636eecddda9186b4b2f912d17d5177a0bd1bab36d8f616c13e4d2",
+        "vendor/base/007/cursor.lsrk": "c0ad61adc6590d8657d73cf2a868f70bb95a8f10b03e5ef155556e4dff8272f2",
+        "../types.lsrk": "fd66dad91ea222aba74a268de0f6be704ebb642e9779f2c43ee2dd9ca090baa4",
+        "../oracle/wasm.js": "bde407d73cd2e9b5d4228c1b9ff6d35072ea14d2bba11f3c7fbefcdef041aee0",
+        "graph": "3b63414acfe29352feacf6e9fd329a691138996f44784a2480f3d7b3d0ef00be",
+        "compiler": "laser 0.1.0 git=3214567e49a7c269f30b969994aa3e2fde1541a2 source=d0b691ae2ebf924be1a74f5bcc5bb5fd1ba437c63c4567e3c6c717d66f3be666",
+        "source": "5e2ec642ae5815b8527368dacc74e7cae24ca962b3385c4ae0726f38727149e4",
+        "vectors": "112e38cf4daebf04d06a0238b5492ab1d336efe0e4bd9d197573fbd864ec47f5",
+        "oracle/jobs.py": "6b2a381016b90ecac75be52f6267b48208ddda06f5ca781aba5caa692d512244",
+        "oracle/jobs.jsonl.gz": "a94681af7e223e19176134c613ae12bde258690d3addaffac6687527253399cf",
+        "oracle/route_limits.lsrk": "3754a18dfc97a3c765678bfafc806d8174160912890a4d3cfff75255eef6fad1",
+        "runner": "39aa3958d59f461c15e59c7712a21f3f68e57fd56da73bd108b1b2877cc65b61"
+      },
+      "compiler": "laser 0.1.0 git=3214567e49a7c269f30b969994aa3e2fde1541a2 source=d0b691ae2ebf924be1a74f5bcc5bb5fd1ba437c63c4567e3c6c717d66f3be666",
+      "graph": "3b63414acfe29352feacf6e9fd329a691138996f44784a2480f3d7b3d0ef00be",
+      "command": "kmutate DIR/windows.lsrk --root DIR --max 40 --jobs 2 --seed 31 --fast python3 -B fast.py windows.lsrk --run python3 -B fast.py windows.lsrk native --out DIR.lsrk.tsv",
+      "exit": 1,
+      "report": [
+        "file\tline\tclass\twas\tbecame\tresult\tseconds\tsource",
+        "windows.lsrk\t12\t1\tbits==0\tfalse\trefused\t2\tif bits==0:",
+        "windows.lsrk\t17\t1\tfalse\ttrue\trefused\t2\tlet size=as_u32(base_display(bits:, single: false, json: false, edit dst: buf.as_mut_slice()))",
+        "windows.lsrk\t24\t1\t==\t!=\trefused\t2\tif first==size: first=i",
+        "windows.lsrk\t24\t1\tfirst==size\tfalse\trefused\t2\tif first==size: first=i",
+        "windows.lsrk\t27\t1\t>\t>=\trefused\t2\tif last>first:",
+        "windows.lsrk\t41\t1\tfalse\ttrue\trefused\t2\tif word.len==0: return false",
+        "windows.lsrk\t44\t1\ttrue\tfalse\trefused\t2\treturn true",
+        "windows.lsrk\t51\t1\tnot\t(removed)\trefused\t2\tif not fit:",
+        "windows.lsrk\t56\t1\tpct\ttrue\trefused\t2\tif pct:",
+        "windows.lsrk\t62\t1\tfit\tfalse\trefused\t2\tif fit:",
+        "windows.lsrk\t99\t1\t<\t<=\trefused\t0\tfor j in 0..<count:",
+        "windows.lsrk\t100\t1\tdata.len-pos<4\tfalse\trefused\t2\tif data.len-pos<4: return -1",
+        "windows.lsrk\t117\t1\tfitting\tfalse\trefused\t2\tif fitting:",
+        "windows.lsrk\t123\t1\ttrue\tfalse\trefused\t2\tany=true",
+        "windows.lsrk\t181\t1\tand\tor\trefused\t2\twhile used<16 and pos<splits.len:",
+        "windows.lsrk\t214\t1\th.in_app_styled!=0\ttrue\trefused\t2\tif h.in_app_styled!=0:",
+        "windows.lsrk\t219\t1\th.resident!=0\ttrue\trefused\t2\tif h.resident!=0:",
+        "windows.lsrk\t264\t1\t==\t!=\trefused\t2\tif h.chrome_badges==0:",
+        "windows.lsrk\t266\t1\t!=\t==\trefused\t2\tif p.scroll_indicators!=0 or h.resident!=0 or (h.development!=0 and h.scroll!=0):",
+        "windows.lsrk\t270\t1\t!=\t==\trefused\t2\tif h.hrefs!=0 and (h.drag_links!=0 or h.spring_links!=0):",
+        "windows.lsrk\t277\t1\th.hrefs!=0 and h.local_drops!=0\ttrue\trefused\t2\tif h.hrefs!=0 and h.local_drops!=0:",
+        "windows.lsrk\t277\t1\th.hrefs!=0 and h.local_drops!=0\tfalse\trefused\t2\tif h.hrefs!=0 and h.local_drops!=0:",
+        "windows.lsrk\t282\t1\t!=\t==\trefused\t2\tif h.hrefs!=0 and h.spring_links!=0:",
+        "windows.lsrk\t289\t1\tand\tor\trefused\t2\tif owner and h.window_host!=0 and p.routed!=0:",
+        "windows.lsrk\t293\t1\tp.owner_keyboard!=0 and h.window_host!=0\tfalse\trefused\t2\tif p.owner_keyboard!=0 and h.window_host!=0:",
+        "windows.lsrk\t299\t1\tand\tor\trefused\t2\tlet credit=(h.gestures!=0 and p.reorder_credit!=0) or (h.snap!=0 and p.scroll_credit!=0) or (p.element_scroll!=0 and (p.inset_padding!=0 or p.scroll_credit!=0))",
+        "windows.lsrk\t299\t1\t!=\t==\trefused\t2\tlet credit=(h.gestures!=0 and p.reorder_credit!=0) or (h.snap!=0 and p.scroll_credit!=0) or (p.element_scroll!=0 and (p.inset_padding!=0 or p.scroll_credit!=0))",
+        "windows.lsrk\t300\t1\tand\tor\trefused\t2\tif credit and h.scroll!=0 and h.viewport!=0:",
+        "windows.lsrk\t300\t1\tcredit and h.scroll!=0 and h.viewport!=0\ttrue\trefused\t2\tif credit and h.scroll!=0 and h.viewport!=0:",
+        "windows.lsrk\t300\t1\t!=\t==\trefused\t2\tif credit and h.scroll!=0 and h.viewport!=0:",
+        "windows.lsrk\t303\t1\tand\tor\trefused\t2\tif h.scroll!=0 and h.viewport!=0:",
+        "windows.lsrk\t330\t1\tfalse\ttrue\trefused\t2\tif paint<0: return false",
+        "windows.lsrk\t357\t1\tnot at_swift_owner_window(h:, p:, routes:, edit dst: scratch, edit n:)\tfalse\trefused\t2\tif not at_swift_owner_window(h:, p:, routes:, edit dst: scratch, edit n:): return -4294967296",
+        "windows.lsrk\t360\t1\tn>as_u64(scratch.len)\ttrue\trefused\t2\tif n>as_u64(scratch.len): return -as_i64(n)",
+        "windows.lsrk\t376\t1\tmode==2\tfalse\tSURVIVED\t10\tif mode==2: defaults[18]=1",
+        "windows.lsrk\t399\t1\tnot base_whitespace(as_u32(ch))\ttrue\trefused\t2\tif not base_whitespace(as_u32(ch)):",
+        "windows.lsrk\t409\t1\t<\t<=\trefused\t0\tfor i in start..<end:",
+        "windows.lsrk\t411\t1\tor\tand\trefused\t2\tif c==44 or c==32 or c==9 or c==10 or c==12 or c==13:",
+        "windows.lsrk\t416\t1\t<\t<=\trefused\t2\tif first<end:",
+        "windows.lsrk\t419\t1\t==\t!=\trefused\t2\tif count==0: n=marker"
+      ]
+    },
     "composite.lsrk": {
       "inputs": "b687f23d60d7d5841612d0d24881aa3b3a38528134415987e84a3051f4a45f64",
       "compiler": "laser 0.1.0 git=3214567e49a7c269f30b969994aa3e2fde1541a2 source=d0b691ae2ebf924be1a74f5bcc5bb5fd1ba437c63c4567e3c6c717d66f3be666",
@@ -19,7 +88,23 @@
         "composite.lsrk\t43\t1\tfalse\ttrue\trefused\t7\tat_swift_launch(marks: false, audit: false, transport: false, origin_observation: false, observed_unmarked: false, edit dst:, edit n:)",
         "composite.lsrk\t43\t1\tfalse\ttrue\trefused\t6\tat_swift_launch(marks: false, audit: false, transport: false, origin_observation: false, observed_unmarked: false, edit dst:, edit n:)",
         "composite.lsrk\t48\t1\tcount<0\ttrue\trefused\t6\tif count<0: return count-as_i64(n)"
-      ]
+      ],
+      "dependencies": {
+        "vendor/base/007/fields.lsrk": "05063c8d6ec91a38418759f5bcba48064cafaa9627c9fd4c8435560f88aba581",
+        "vendor/base/007/text.lsrk": "dc0a4d870ca6474b0e65019bef5210c809c309cb76709fe9351e403344cee866",
+        "vendor/base/007/number.lsrk": "19fd12c61a34c726c50edc41fd13807c99934d4a04789f03fcfea35446cfbbee",
+        "vendor/base/007/radix.lsrk": "51ee41282c02c0a3dd071fbb325107000222a7f1e57ded1d041cedb8ce88e76a",
+        "vendor/base/007/pull.lsrk": "cdf7a49d5501f960ca102ca7f014a4857ff51080046159afc4c6776985875595",
+        "vendor/base/007/json.lsrk": "9e301fafa6b636eecddda9186b4b2f912d17d5177a0bd1bab36d8f616c13e4d2",
+        "vendor/base/007/cursor.lsrk": "c0ad61adc6590d8657d73cf2a868f70bb95a8f10b03e5ef155556e4dff8272f2",
+        "../types.lsrk": "fd66dad91ea222aba74a268de0f6be704ebb642e9779f2c43ee2dd9ca090baa4",
+        "../oracle/wasm.js": "bde407d73cd2e9b5d4228c1b9ff6d35072ea14d2bba11f3c7fbefcdef041aee0",
+        "graph": "b474570672ef2b66c7c1341e2c738075a681e7aca752a5666bc51f056abf9d85",
+        "compiler": "laser 0.1.0 git=3214567e49a7c269f30b969994aa3e2fde1541a2 source=d0b691ae2ebf924be1a74f5bcc5bb5fd1ba437c63c4567e3c6c717d66f3be666",
+        "source": "d1511d33433f23787b3c6c3f7440ccfbcabb5f15c0782fc3cabfcdb891e58b95",
+        "vectors": "fb6eba1fd43a6a049b349fe86f0e19afcf63c5cf1a1a077724622c5e729912b1",
+        "runner": "6bf3488da6882eccf889fcca479d103ad940481c4353ff35784ebef58e85f0e6"
+      }
     },
     "host.lsrk": {
       "inputs": "ba128b79afe750e0a3a044958ac2e499972653227b9da8560a6c5d393352f974",
@@ -39,7 +124,23 @@
         "host.lsrk\t231\t1\th.colour_scopes==0\tfalse\trefused\t6\tif h.colour_scopes==0:",
         "host.lsrk\t241\t1\th.captured_input_acceptance!=0 or h.canvas_acceptance!=0\ttrue\trefused\t6\tif h.captured_input_acceptance!=0 or h.canvas_acceptance!=0:",
         "host.lsrk\t260\t1\t(h.captured_clock!=0 and h.captured_input_acceptance!=0) or h.canvas_acceptance!=0\tfalse\trefused\t6\tif (h.captured_clock!=0 and h.captured_input_acceptance!=0) or h.canvas_acceptance!=0:"
-      ]
+      ],
+      "dependencies": {
+        "vendor/base/007/fields.lsrk": "05063c8d6ec91a38418759f5bcba48064cafaa9627c9fd4c8435560f88aba581",
+        "vendor/base/007/text.lsrk": "dc0a4d870ca6474b0e65019bef5210c809c309cb76709fe9351e403344cee866",
+        "vendor/base/007/number.lsrk": "19fd12c61a34c726c50edc41fd13807c99934d4a04789f03fcfea35446cfbbee",
+        "vendor/base/007/radix.lsrk": "51ee41282c02c0a3dd071fbb325107000222a7f1e57ded1d041cedb8ce88e76a",
+        "vendor/base/007/pull.lsrk": "cdf7a49d5501f960ca102ca7f014a4857ff51080046159afc4c6776985875595",
+        "vendor/base/007/json.lsrk": "9e301fafa6b636eecddda9186b4b2f912d17d5177a0bd1bab36d8f616c13e4d2",
+        "vendor/base/007/cursor.lsrk": "c0ad61adc6590d8657d73cf2a868f70bb95a8f10b03e5ef155556e4dff8272f2",
+        "../types.lsrk": "fd66dad91ea222aba74a268de0f6be704ebb642e9779f2c43ee2dd9ca090baa4",
+        "../oracle/wasm.js": "bde407d73cd2e9b5d4228c1b9ff6d35072ea14d2bba11f3c7fbefcdef041aee0",
+        "graph": "b474570672ef2b66c7c1341e2c738075a681e7aca752a5666bc51f056abf9d85",
+        "compiler": "laser 0.1.0 git=3214567e49a7c269f30b969994aa3e2fde1541a2 source=d0b691ae2ebf924be1a74f5bcc5bb5fd1ba437c63c4567e3c6c717d66f3be666",
+        "source": "771f5891fe1f67a8b59a317df9bd07538a5b95d4a82768e92e9d57ee8f94e635",
+        "vectors": "fb6eba1fd43a6a049b349fe86f0e19afcf63c5cf1a1a077724622c5e729912b1",
+        "runner": "6bf3488da6882eccf889fcca479d103ad940481c4353ff35784ebef58e85f0e6"
+      }
     },
     "acceptance.lsrk": {
       "command": "kmutate DIR/acceptance.lsrk --root DIR --max 10 --jobs 2 --seed 31 --run python3 -B fault.py acceptance.lsrk --out DIR.lsrk.tsv",
@@ -59,7 +160,23 @@
       ],
       "inputs": "0bd5f391a0c0cebec0796716ebfd3940f78a2aa953a1523191c9545a22e2de17",
       "graph": "3f11d65e093a52b4699e0990a212cf7e4b128455094141aa80c4e10e5fec3638",
-      "compiler": "laser 0.1.0 git=3214567e49a7c269f30b969994aa3e2fde1541a2 source=d0b691ae2ebf924be1a74f5bcc5bb5fd1ba437c63c4567e3c6c717d66f3be666"
+      "compiler": "laser 0.1.0 git=3214567e49a7c269f30b969994aa3e2fde1541a2 source=d0b691ae2ebf924be1a74f5bcc5bb5fd1ba437c63c4567e3c6c717d66f3be666",
+      "dependencies": {
+        "vendor/base/007/fields.lsrk": "05063c8d6ec91a38418759f5bcba48064cafaa9627c9fd4c8435560f88aba581",
+        "vendor/base/007/text.lsrk": "dc0a4d870ca6474b0e65019bef5210c809c309cb76709fe9351e403344cee866",
+        "vendor/base/007/number.lsrk": "19fd12c61a34c726c50edc41fd13807c99934d4a04789f03fcfea35446cfbbee",
+        "vendor/base/007/radix.lsrk": "51ee41282c02c0a3dd071fbb325107000222a7f1e57ded1d041cedb8ce88e76a",
+        "vendor/base/007/pull.lsrk": "cdf7a49d5501f960ca102ca7f014a4857ff51080046159afc4c6776985875595",
+        "vendor/base/007/json.lsrk": "9e301fafa6b636eecddda9186b4b2f912d17d5177a0bd1bab36d8f616c13e4d2",
+        "vendor/base/007/cursor.lsrk": "c0ad61adc6590d8657d73cf2a868f70bb95a8f10b03e5ef155556e4dff8272f2",
+        "../types.lsrk": "fd66dad91ea222aba74a268de0f6be704ebb642e9779f2c43ee2dd9ca090baa4",
+        "../oracle/wasm.js": "bde407d73cd2e9b5d4228c1b9ff6d35072ea14d2bba11f3c7fbefcdef041aee0",
+        "graph": "b474570672ef2b66c7c1341e2c738075a681e7aca752a5666bc51f056abf9d85",
+        "compiler": "laser 0.1.0 git=3214567e49a7c269f30b969994aa3e2fde1541a2 source=d0b691ae2ebf924be1a74f5bcc5bb5fd1ba437c63c4567e3c6c717d66f3be666",
+        "source": "93accf52441f449561488d0fb3b8a9b77740531278b7d4be7a9f0572a51c2822",
+        "vectors": "6af9838717cb17cf131aba932ba4f3cace047d2c165296c57432e8faf2f49e96",
+        "runner": "6bf3488da6882eccf889fcca479d103ad940481c4353ff35784ebef58e85f0e6"
+      }
     },
     "features.lsrk": {
       "inputs": "eaa90fe06cb8e87ffd1a1e3c4ba7fbd234d5817492fab8327492104b9c0f2b75",
@@ -79,7 +196,23 @@
         "features.lsrk\t215\t1\t!=\t==\trefused\t6\tif h.captured_shown!=0 or h.canvas_field_events!=0:",
         "features.lsrk\t215\t1\th.captured_shown!=0 or h.canvas_field_events!=0\ttrue\trefused\t7\tif h.captured_shown!=0 or h.canvas_field_events!=0:",
         "features.lsrk\t232\t1\th.resident!=0\tfalse\trefused\t5\tif h.resident!=0:"
-      ]
+      ],
+      "dependencies": {
+        "vendor/base/007/fields.lsrk": "05063c8d6ec91a38418759f5bcba48064cafaa9627c9fd4c8435560f88aba581",
+        "vendor/base/007/text.lsrk": "dc0a4d870ca6474b0e65019bef5210c809c309cb76709fe9351e403344cee866",
+        "vendor/base/007/number.lsrk": "19fd12c61a34c726c50edc41fd13807c99934d4a04789f03fcfea35446cfbbee",
+        "vendor/base/007/radix.lsrk": "51ee41282c02c0a3dd071fbb325107000222a7f1e57ded1d041cedb8ce88e76a",
+        "vendor/base/007/pull.lsrk": "cdf7a49d5501f960ca102ca7f014a4857ff51080046159afc4c6776985875595",
+        "vendor/base/007/json.lsrk": "9e301fafa6b636eecddda9186b4b2f912d17d5177a0bd1bab36d8f616c13e4d2",
+        "vendor/base/007/cursor.lsrk": "c0ad61adc6590d8657d73cf2a868f70bb95a8f10b03e5ef155556e4dff8272f2",
+        "../types.lsrk": "fd66dad91ea222aba74a268de0f6be704ebb642e9779f2c43ee2dd9ca090baa4",
+        "../oracle/wasm.js": "bde407d73cd2e9b5d4228c1b9ff6d35072ea14d2bba11f3c7fbefcdef041aee0",
+        "graph": "b474570672ef2b66c7c1341e2c738075a681e7aca752a5666bc51f056abf9d85",
+        "compiler": "laser 0.1.0 git=3214567e49a7c269f30b969994aa3e2fde1541a2 source=d0b691ae2ebf924be1a74f5bcc5bb5fd1ba437c63c4567e3c6c717d66f3be666",
+        "source": "c2aea4c81ace0a2704c40aca566478a7735f6124a380b12c630d876078460e61",
+        "vectors": "fb6eba1fd43a6a049b349fe86f0e19afcf63c5cf1a1a077724622c5e729912b1",
+        "runner": "6bf3488da6882eccf889fcca479d103ad940481c4353ff35784ebef58e85f0e6"
+      }
     },
     "hooks.lsrk": {
       "inputs": "88d5c3c7466cf77b86e74afb5387a882c6a53727f13d364f8b5fc12d93aeedef",
@@ -99,7 +232,23 @@
         "hooks.lsrk\t44\t1\th.delivery==1\ttrue\trefused\t5\tif h.delivery==1: bits+=2",
         "hooks.lsrk\t46\t1\th.scroll_touch!=0\tfalse\trefused\t6\telse if h.scroll_touch!=0: bits+=8",
         "hooks.lsrk\t57\t1\tnavigation\ttrue\trefused\t7\tif navigation: dst[0]=1"
-      ]
+      ],
+      "dependencies": {
+        "vendor/base/007/fields.lsrk": "05063c8d6ec91a38418759f5bcba48064cafaa9627c9fd4c8435560f88aba581",
+        "vendor/base/007/text.lsrk": "dc0a4d870ca6474b0e65019bef5210c809c309cb76709fe9351e403344cee866",
+        "vendor/base/007/number.lsrk": "19fd12c61a34c726c50edc41fd13807c99934d4a04789f03fcfea35446cfbbee",
+        "vendor/base/007/radix.lsrk": "51ee41282c02c0a3dd071fbb325107000222a7f1e57ded1d041cedb8ce88e76a",
+        "vendor/base/007/pull.lsrk": "cdf7a49d5501f960ca102ca7f014a4857ff51080046159afc4c6776985875595",
+        "vendor/base/007/json.lsrk": "9e301fafa6b636eecddda9186b4b2f912d17d5177a0bd1bab36d8f616c13e4d2",
+        "vendor/base/007/cursor.lsrk": "c0ad61adc6590d8657d73cf2a868f70bb95a8f10b03e5ef155556e4dff8272f2",
+        "../types.lsrk": "fd66dad91ea222aba74a268de0f6be704ebb642e9779f2c43ee2dd9ca090baa4",
+        "../oracle/wasm.js": "bde407d73cd2e9b5d4228c1b9ff6d35072ea14d2bba11f3c7fbefcdef041aee0",
+        "graph": "b474570672ef2b66c7c1341e2c738075a681e7aca752a5666bc51f056abf9d85",
+        "compiler": "laser 0.1.0 git=3214567e49a7c269f30b969994aa3e2fde1541a2 source=d0b691ae2ebf924be1a74f5bcc5bb5fd1ba437c63c4567e3c6c717d66f3be666",
+        "source": "1bafda7d5439e3f311d0427c632edb2b96ccea931287f06d381c6d8c7515172f",
+        "vectors": "fb6eba1fd43a6a049b349fe86f0e19afcf63c5cf1a1a077724622c5e729912b1",
+        "runner": "6bf3488da6882eccf889fcca479d103ad940481c4353ff35784ebef58e85f0e6"
+      }
     },
     "sdui.lsrk": {
       "command": "kmutate DIR/sdui.lsrk --root DIR --max 10 --jobs 2 --seed 31 --run python3 -B fault.py sdui.lsrk --out DIR.lsrk.tsv",
@@ -119,7 +268,23 @@
       ],
       "inputs": "3606fe142bd74e86e06b69b9c23e8bcf659924c6e03a74df1daf335a4a45e8f2",
       "graph": "3f11d65e093a52b4699e0990a212cf7e4b128455094141aa80c4e10e5fec3638",
-      "compiler": "laser 0.1.0 git=3214567e49a7c269f30b969994aa3e2fde1541a2 source=d0b691ae2ebf924be1a74f5bcc5bb5fd1ba437c63c4567e3c6c717d66f3be666"
+      "compiler": "laser 0.1.0 git=3214567e49a7c269f30b969994aa3e2fde1541a2 source=d0b691ae2ebf924be1a74f5bcc5bb5fd1ba437c63c4567e3c6c717d66f3be666",
+      "dependencies": {
+        "vendor/base/007/fields.lsrk": "05063c8d6ec91a38418759f5bcba48064cafaa9627c9fd4c8435560f88aba581",
+        "vendor/base/007/text.lsrk": "dc0a4d870ca6474b0e65019bef5210c809c309cb76709fe9351e403344cee866",
+        "vendor/base/007/number.lsrk": "19fd12c61a34c726c50edc41fd13807c99934d4a04789f03fcfea35446cfbbee",
+        "vendor/base/007/radix.lsrk": "51ee41282c02c0a3dd071fbb325107000222a7f1e57ded1d041cedb8ce88e76a",
+        "vendor/base/007/pull.lsrk": "cdf7a49d5501f960ca102ca7f014a4857ff51080046159afc4c6776985875595",
+        "vendor/base/007/json.lsrk": "9e301fafa6b636eecddda9186b4b2f912d17d5177a0bd1bab36d8f616c13e4d2",
+        "vendor/base/007/cursor.lsrk": "c0ad61adc6590d8657d73cf2a868f70bb95a8f10b03e5ef155556e4dff8272f2",
+        "../types.lsrk": "fd66dad91ea222aba74a268de0f6be704ebb642e9779f2c43ee2dd9ca090baa4",
+        "../oracle/wasm.js": "bde407d73cd2e9b5d4228c1b9ff6d35072ea14d2bba11f3c7fbefcdef041aee0",
+        "graph": "b474570672ef2b66c7c1341e2c738075a681e7aca752a5666bc51f056abf9d85",
+        "compiler": "laser 0.1.0 git=3214567e49a7c269f30b969994aa3e2fde1541a2 source=d0b691ae2ebf924be1a74f5bcc5bb5fd1ba437c63c4567e3c6c717d66f3be666",
+        "source": "ac17ddf8aede1ba5f3f5ad5da0f47d8855827ffff0f26ad8d9d6022470e39437",
+        "vectors": "105b345e5f36e7e3cf074ec696349c326c8b8d3b19508fc82b305713a089117b",
+        "runner": "6bf3488da6882eccf889fcca479d103ad940481c4353ff35784ebef58e85f0e6"
+      }
     },
     "selection.lsrk": {
       "command": "kmutate DIR/selection.lsrk --root DIR --max 10 --jobs 2 --seed 31 --run python3 -B fault.py selection.lsrk --out DIR.lsrk.tsv",
@@ -139,7 +304,23 @@
       ],
       "inputs": "015993ce6135adefde45d4d1ddf67aa3d772925e0379e66f9709460423de923d",
       "graph": "3f11d65e093a52b4699e0990a212cf7e4b128455094141aa80c4e10e5fec3638",
-      "compiler": "laser 0.1.0 git=3214567e49a7c269f30b969994aa3e2fde1541a2 source=d0b691ae2ebf924be1a74f5bcc5bb5fd1ba437c63c4567e3c6c717d66f3be666"
+      "compiler": "laser 0.1.0 git=3214567e49a7c269f30b969994aa3e2fde1541a2 source=d0b691ae2ebf924be1a74f5bcc5bb5fd1ba437c63c4567e3c6c717d66f3be666",
+      "dependencies": {
+        "vendor/base/007/fields.lsrk": "05063c8d6ec91a38418759f5bcba48064cafaa9627c9fd4c8435560f88aba581",
+        "vendor/base/007/text.lsrk": "dc0a4d870ca6474b0e65019bef5210c809c309cb76709fe9351e403344cee866",
+        "vendor/base/007/number.lsrk": "19fd12c61a34c726c50edc41fd13807c99934d4a04789f03fcfea35446cfbbee",
+        "vendor/base/007/radix.lsrk": "51ee41282c02c0a3dd071fbb325107000222a7f1e57ded1d041cedb8ce88e76a",
+        "vendor/base/007/pull.lsrk": "cdf7a49d5501f960ca102ca7f014a4857ff51080046159afc4c6776985875595",
+        "vendor/base/007/json.lsrk": "9e301fafa6b636eecddda9186b4b2f912d17d5177a0bd1bab36d8f616c13e4d2",
+        "vendor/base/007/cursor.lsrk": "c0ad61adc6590d8657d73cf2a868f70bb95a8f10b03e5ef155556e4dff8272f2",
+        "../types.lsrk": "fd66dad91ea222aba74a268de0f6be704ebb642e9779f2c43ee2dd9ca090baa4",
+        "../oracle/wasm.js": "bde407d73cd2e9b5d4228c1b9ff6d35072ea14d2bba11f3c7fbefcdef041aee0",
+        "graph": "b474570672ef2b66c7c1341e2c738075a681e7aca752a5666bc51f056abf9d85",
+        "compiler": "laser 0.1.0 git=3214567e49a7c269f30b969994aa3e2fde1541a2 source=d0b691ae2ebf924be1a74f5bcc5bb5fd1ba437c63c4567e3c6c717d66f3be666",
+        "source": "5daba406ab66808d454b3cf4cf7d4c5f46cecab11613e84a18d764f0cd948d19",
+        "vectors": "886fe340520339676ef49772b583f463e8394fb522eadd2badc94d97afb8131d",
+        "runner": "6bf3488da6882eccf889fcca479d103ad940481c4353ff35784ebef58e85f0e6"
+      }
     },
     "archives.lsrk": {
       "command": "kmutate DIR/archives.lsrk --root DIR --max 10 --jobs 2 --seed 31 --run python3 -B fault.py archives.lsrk --out DIR.lsrk.tsv",
@@ -159,7 +340,23 @@
       ],
       "inputs": "53f3fb34d15dfe1fd7a0772868fdf4e837975fc141d90d3e12ef9be550ddaf39",
       "graph": "3f11d65e093a52b4699e0990a212cf7e4b128455094141aa80c4e10e5fec3638",
-      "compiler": "laser 0.1.0 git=3214567e49a7c269f30b969994aa3e2fde1541a2 source=d0b691ae2ebf924be1a74f5bcc5bb5fd1ba437c63c4567e3c6c717d66f3be666"
+      "compiler": "laser 0.1.0 git=3214567e49a7c269f30b969994aa3e2fde1541a2 source=d0b691ae2ebf924be1a74f5bcc5bb5fd1ba437c63c4567e3c6c717d66f3be666",
+      "dependencies": {
+        "vendor/base/007/fields.lsrk": "05063c8d6ec91a38418759f5bcba48064cafaa9627c9fd4c8435560f88aba581",
+        "vendor/base/007/text.lsrk": "dc0a4d870ca6474b0e65019bef5210c809c309cb76709fe9351e403344cee866",
+        "vendor/base/007/number.lsrk": "19fd12c61a34c726c50edc41fd13807c99934d4a04789f03fcfea35446cfbbee",
+        "vendor/base/007/radix.lsrk": "51ee41282c02c0a3dd071fbb325107000222a7f1e57ded1d041cedb8ce88e76a",
+        "vendor/base/007/pull.lsrk": "cdf7a49d5501f960ca102ca7f014a4857ff51080046159afc4c6776985875595",
+        "vendor/base/007/json.lsrk": "9e301fafa6b636eecddda9186b4b2f912d17d5177a0bd1bab36d8f616c13e4d2",
+        "vendor/base/007/cursor.lsrk": "c0ad61adc6590d8657d73cf2a868f70bb95a8f10b03e5ef155556e4dff8272f2",
+        "../types.lsrk": "fd66dad91ea222aba74a268de0f6be704ebb642e9779f2c43ee2dd9ca090baa4",
+        "../oracle/wasm.js": "bde407d73cd2e9b5d4228c1b9ff6d35072ea14d2bba11f3c7fbefcdef041aee0",
+        "graph": "b474570672ef2b66c7c1341e2c738075a681e7aca752a5666bc51f056abf9d85",
+        "compiler": "laser 0.1.0 git=3214567e49a7c269f30b969994aa3e2fde1541a2 source=d0b691ae2ebf924be1a74f5bcc5bb5fd1ba437c63c4567e3c6c717d66f3be666",
+        "source": "bc731fdbf79ed010ac5a0e7d6040c8b0995da8f98448cff27403f118b6562e35",
+        "vectors": "6f3fe8d2c2db46796bf008523b60fc8267f0b9e2ef678147dc2833b837b70471",
+        "runner": "6bf3488da6882eccf889fcca479d103ad940481c4353ff35784ebef58e85f0e6"
+      }
     },
     "launch.lsrk": {
       "command": "kmutate DIR/launch.lsrk --root DIR --max 10 --jobs 2 --seed 31 --run python3 -B fault.py launch.lsrk --out DIR.lsrk.tsv",
@@ -179,7 +376,23 @@
       ],
       "inputs": "e9fad57f42350edc066debdb3cf73ac195294e1ff939b5583cc04ebd9e1d7635",
       "graph": "3f11d65e093a52b4699e0990a212cf7e4b128455094141aa80c4e10e5fec3638",
-      "compiler": "laser 0.1.0 git=3214567e49a7c269f30b969994aa3e2fde1541a2 source=d0b691ae2ebf924be1a74f5bcc5bb5fd1ba437c63c4567e3c6c717d66f3be666"
+      "compiler": "laser 0.1.0 git=3214567e49a7c269f30b969994aa3e2fde1541a2 source=d0b691ae2ebf924be1a74f5bcc5bb5fd1ba437c63c4567e3c6c717d66f3be666",
+      "dependencies": {
+        "vendor/base/007/fields.lsrk": "05063c8d6ec91a38418759f5bcba48064cafaa9627c9fd4c8435560f88aba581",
+        "vendor/base/007/text.lsrk": "dc0a4d870ca6474b0e65019bef5210c809c309cb76709fe9351e403344cee866",
+        "vendor/base/007/number.lsrk": "19fd12c61a34c726c50edc41fd13807c99934d4a04789f03fcfea35446cfbbee",
+        "vendor/base/007/radix.lsrk": "51ee41282c02c0a3dd071fbb325107000222a7f1e57ded1d041cedb8ce88e76a",
+        "vendor/base/007/pull.lsrk": "cdf7a49d5501f960ca102ca7f014a4857ff51080046159afc4c6776985875595",
+        "vendor/base/007/json.lsrk": "9e301fafa6b636eecddda9186b4b2f912d17d5177a0bd1bab36d8f616c13e4d2",
+        "vendor/base/007/cursor.lsrk": "c0ad61adc6590d8657d73cf2a868f70bb95a8f10b03e5ef155556e4dff8272f2",
+        "../types.lsrk": "fd66dad91ea222aba74a268de0f6be704ebb642e9779f2c43ee2dd9ca090baa4",
+        "../oracle/wasm.js": "bde407d73cd2e9b5d4228c1b9ff6d35072ea14d2bba11f3c7fbefcdef041aee0",
+        "graph": "b474570672ef2b66c7c1341e2c738075a681e7aca752a5666bc51f056abf9d85",
+        "compiler": "laser 0.1.0 git=3214567e49a7c269f30b969994aa3e2fde1541a2 source=d0b691ae2ebf924be1a74f5bcc5bb5fd1ba437c63c4567e3c6c717d66f3be666",
+        "source": "73c6e67a595a53e505a531e64d70d25f81017a62dd988d78ffc70338ae00b678",
+        "vectors": "27c6c5d798912ec288acef1e77659e1c949788f608ec04739164f03a69609221",
+        "runner": "6bf3488da6882eccf889fcca479d103ad940481c4353ff35784ebef58e85f0e6"
+      }
     },
     "row_raster.lsrk": {
       "command": "kmutate DIR/row_raster.lsrk --root DIR --max 10 --jobs 2 --seed 31 --run python3 -B fault.py row_raster.lsrk --out DIR.lsrk.tsv",
@@ -199,7 +412,23 @@
       ],
       "inputs": "e86f093d3092c01c6c4181553539a144b36794d0a99757924d6bbdcb21cb95f6",
       "graph": "3f11d65e093a52b4699e0990a212cf7e4b128455094141aa80c4e10e5fec3638",
-      "compiler": "laser 0.1.0 git=3214567e49a7c269f30b969994aa3e2fde1541a2 source=d0b691ae2ebf924be1a74f5bcc5bb5fd1ba437c63c4567e3c6c717d66f3be666"
+      "compiler": "laser 0.1.0 git=3214567e49a7c269f30b969994aa3e2fde1541a2 source=d0b691ae2ebf924be1a74f5bcc5bb5fd1ba437c63c4567e3c6c717d66f3be666",
+      "dependencies": {
+        "vendor/base/007/fields.lsrk": "05063c8d6ec91a38418759f5bcba48064cafaa9627c9fd4c8435560f88aba581",
+        "vendor/base/007/text.lsrk": "dc0a4d870ca6474b0e65019bef5210c809c309cb76709fe9351e403344cee866",
+        "vendor/base/007/number.lsrk": "19fd12c61a34c726c50edc41fd13807c99934d4a04789f03fcfea35446cfbbee",
+        "vendor/base/007/radix.lsrk": "51ee41282c02c0a3dd071fbb325107000222a7f1e57ded1d041cedb8ce88e76a",
+        "vendor/base/007/pull.lsrk": "cdf7a49d5501f960ca102ca7f014a4857ff51080046159afc4c6776985875595",
+        "vendor/base/007/json.lsrk": "9e301fafa6b636eecddda9186b4b2f912d17d5177a0bd1bab36d8f616c13e4d2",
+        "vendor/base/007/cursor.lsrk": "c0ad61adc6590d8657d73cf2a868f70bb95a8f10b03e5ef155556e4dff8272f2",
+        "../types.lsrk": "fd66dad91ea222aba74a268de0f6be704ebb642e9779f2c43ee2dd9ca090baa4",
+        "../oracle/wasm.js": "bde407d73cd2e9b5d4228c1b9ff6d35072ea14d2bba11f3c7fbefcdef041aee0",
+        "graph": "b474570672ef2b66c7c1341e2c738075a681e7aca752a5666bc51f056abf9d85",
+        "compiler": "laser 0.1.0 git=3214567e49a7c269f30b969994aa3e2fde1541a2 source=d0b691ae2ebf924be1a74f5bcc5bb5fd1ba437c63c4567e3c6c717d66f3be666",
+        "source": "e3df4e9caf665ccac9d61f82075775e86bb2a365cb5e2e9481cea4e6c60ea221",
+        "vectors": "c6f86ec0b35ea1ce12b52829647aa2ffbc14e45f255839a2af0ec526990b0442",
+        "runner": "6bf3488da6882eccf889fcca479d103ad940481c4353ff35784ebef58e85f0e6"
+      }
     },
     "headers.lsrk": {
       "command": "kmutate DIR/headers.lsrk --root DIR --max 10 --jobs 2 --seed 31 --run python3 -B fault.py headers.lsrk --out DIR.lsrk.tsv",
@@ -219,7 +448,23 @@
       ],
       "inputs": "84b788575ff76cf08d583567b782672bf72cb095c8cb6c63d1b65f1385fb5e0e",
       "graph": "3f11d65e093a52b4699e0990a212cf7e4b128455094141aa80c4e10e5fec3638",
-      "compiler": "laser 0.1.0 git=3214567e49a7c269f30b969994aa3e2fde1541a2 source=d0b691ae2ebf924be1a74f5bcc5bb5fd1ba437c63c4567e3c6c717d66f3be666"
+      "compiler": "laser 0.1.0 git=3214567e49a7c269f30b969994aa3e2fde1541a2 source=d0b691ae2ebf924be1a74f5bcc5bb5fd1ba437c63c4567e3c6c717d66f3be666",
+      "dependencies": {
+        "vendor/base/007/fields.lsrk": "05063c8d6ec91a38418759f5bcba48064cafaa9627c9fd4c8435560f88aba581",
+        "vendor/base/007/text.lsrk": "dc0a4d870ca6474b0e65019bef5210c809c309cb76709fe9351e403344cee866",
+        "vendor/base/007/number.lsrk": "19fd12c61a34c726c50edc41fd13807c99934d4a04789f03fcfea35446cfbbee",
+        "vendor/base/007/radix.lsrk": "51ee41282c02c0a3dd071fbb325107000222a7f1e57ded1d041cedb8ce88e76a",
+        "vendor/base/007/pull.lsrk": "cdf7a49d5501f960ca102ca7f014a4857ff51080046159afc4c6776985875595",
+        "vendor/base/007/json.lsrk": "9e301fafa6b636eecddda9186b4b2f912d17d5177a0bd1bab36d8f616c13e4d2",
+        "vendor/base/007/cursor.lsrk": "c0ad61adc6590d8657d73cf2a868f70bb95a8f10b03e5ef155556e4dff8272f2",
+        "../types.lsrk": "fd66dad91ea222aba74a268de0f6be704ebb642e9779f2c43ee2dd9ca090baa4",
+        "../oracle/wasm.js": "bde407d73cd2e9b5d4228c1b9ff6d35072ea14d2bba11f3c7fbefcdef041aee0",
+        "graph": "b474570672ef2b66c7c1341e2c738075a681e7aca752a5666bc51f056abf9d85",
+        "compiler": "laser 0.1.0 git=3214567e49a7c269f30b969994aa3e2fde1541a2 source=d0b691ae2ebf924be1a74f5bcc5bb5fd1ba437c63c4567e3c6c717d66f3be666",
+        "source": "fde5dfab7a87c43b02aeab2602071554b755a1c195e3f21f82d2fd27a68c8548",
+        "vectors": "d112634635a0ed084a7ae324c63874aab8db7d0abdc577534ab7cd0c565d9fec",
+        "runner": "6bf3488da6882eccf889fcca479d103ad940481c4353ff35784ebef58e85f0e6"
+      }
     },
     "catalogue.lsrk": {
       "command": "kmutate DIR/catalogue.lsrk --root DIR --max 10 --jobs 2 --seed 31 --run python3 -B fault.py catalogue.lsrk --out DIR.lsrk.tsv",
@@ -239,7 +484,23 @@
       ],
       "inputs": "085ae7f443c6f6b0caebea1c5d016e1a7cf541bd5591a4752cec642603644be8",
       "graph": "3f11d65e093a52b4699e0990a212cf7e4b128455094141aa80c4e10e5fec3638",
-      "compiler": "laser 0.1.0 git=3214567e49a7c269f30b969994aa3e2fde1541a2 source=d0b691ae2ebf924be1a74f5bcc5bb5fd1ba437c63c4567e3c6c717d66f3be666"
+      "compiler": "laser 0.1.0 git=3214567e49a7c269f30b969994aa3e2fde1541a2 source=d0b691ae2ebf924be1a74f5bcc5bb5fd1ba437c63c4567e3c6c717d66f3be666",
+      "dependencies": {
+        "vendor/base/007/fields.lsrk": "05063c8d6ec91a38418759f5bcba48064cafaa9627c9fd4c8435560f88aba581",
+        "vendor/base/007/text.lsrk": "dc0a4d870ca6474b0e65019bef5210c809c309cb76709fe9351e403344cee866",
+        "vendor/base/007/number.lsrk": "19fd12c61a34c726c50edc41fd13807c99934d4a04789f03fcfea35446cfbbee",
+        "vendor/base/007/radix.lsrk": "51ee41282c02c0a3dd071fbb325107000222a7f1e57ded1d041cedb8ce88e76a",
+        "vendor/base/007/pull.lsrk": "cdf7a49d5501f960ca102ca7f014a4857ff51080046159afc4c6776985875595",
+        "vendor/base/007/json.lsrk": "9e301fafa6b636eecddda9186b4b2f912d17d5177a0bd1bab36d8f616c13e4d2",
+        "vendor/base/007/cursor.lsrk": "c0ad61adc6590d8657d73cf2a868f70bb95a8f10b03e5ef155556e4dff8272f2",
+        "../types.lsrk": "fd66dad91ea222aba74a268de0f6be704ebb642e9779f2c43ee2dd9ca090baa4",
+        "../oracle/wasm.js": "bde407d73cd2e9b5d4228c1b9ff6d35072ea14d2bba11f3c7fbefcdef041aee0",
+        "graph": "b474570672ef2b66c7c1341e2c738075a681e7aca752a5666bc51f056abf9d85",
+        "compiler": "laser 0.1.0 git=3214567e49a7c269f30b969994aa3e2fde1541a2 source=d0b691ae2ebf924be1a74f5bcc5bb5fd1ba437c63c4567e3c6c717d66f3be666",
+        "source": "c84234ae892e2a6bd0e78206557670be2057f4199f047b7797b8dde60d4700b7",
+        "vectors": "cb6c758cec5826c46d4ec233f4b599a5661a3b32ebe144afab6bb5f0fe1381aa",
+        "runner": "6bf3488da6882eccf889fcca479d103ad940481c4353ff35784ebef58e85f0e6"
+      }
     }
   }
 }
