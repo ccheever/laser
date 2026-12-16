@@ -1,6 +1,6 @@
 """Compare positive linked fixture results with stock, controlling device Cargo only."""
 import os,shutil,json,subprocess,collections
-import dependence
+import dependence,fallback
 from pathlib import Path
 from integration import put
 
@@ -22,6 +22,7 @@ def effects(root,work,tree,env):
         if linked:
             for file in ('liborigin.a','traced.rs'): shutil.copyfile(base/file,test/file)
             entries=dependence.instrument(root,test/'traced.rs')
+            inventory=fallback.inject(root,tree,modules)
             for name,extra in [('origin_product','harvest'),('origin_tests','origin_cases'),('account_origin_tests','account_cases')]:
                 path=modules/(name+'.rs')
                 put(path,path.read_text()+'\n#[cfg(test)]\n'+(root/'oracle'/(extra+'.rs')).read_text())
@@ -40,6 +41,7 @@ def effects(root,work,tree,env):
         settings=dict(env,ORIGIN_WORK=str(test),ORIGIN_TRACE=str(trace),RUSTC_WRAPPER=str(root/'oracle/driver.py'),
                       ORIGIN_RECIPE=str(work/'completion.json'),ORIGIN_VECTORS=str(output))
         settings.pop('EXACT_HOURLY_PRIVATE_TARGET',None)
+        settings['EXACT_HOURLY_PRODUCTS']=str(work/'out/products')
         if linked: settings['ORIGIN_LINK']='1'
         cmd=['cargo','rustc','--offline','--locked','-p','exact-apple-tool','--lib','--profile','test','--message-format=json','--','--cfg','origin_fixture_'+mode]
         commands.append(' '.join(cmd))
@@ -64,6 +66,9 @@ def effects(root,work,tree,env):
     assert not set(missing)-counts.keys(),set(missing)-counts.keys()
     data=dict(commands=commands,filter='harvest_origin_vectors --test-threads=1',rows=len(rows),
               archive=len(results['stock'][3]),calls=counts,fixture='external Cargo completion only')
+    data['adapter_entries']=inventory
+    data['forwarders']=sorted(fallback.forwarders)
+    data['fallbacks']=fallback.check(binary,tree,settings,paths,results['stock'],counts,test)
     data['dependencies']=dependence.check(binary,tree,settings,paths,entries,results['stock'],test)
     (root/'effects.json').write_text(json.dumps(data,indent=2)+'\n')
     return data

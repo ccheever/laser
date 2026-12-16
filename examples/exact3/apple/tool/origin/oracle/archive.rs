@@ -37,6 +37,11 @@ fn harvest_origin_vectors_adapters(){
     for sim in [false,true] {
         startup(&mut h,&mut s,&mut paths,sim,false,Some(Probe{name:"empty",source:Path::new("")}),None);
     }
-    let answer=serde_json::json!([selected,h,s,argv,paths]);
+    let dir=out.parent().unwrap().parent().unwrap().join("out");
+    let (_,o)=origin::compile_for_build(&app.join("app.contract"),origin::Target::Standalone(&app,false),false,
+        |errors|contract::format_compile_errors(&errors).into()).unwrap();
+    let account=product_archive(&dir,"error","rust","shown",(false,&o.unwrap(),false)).unwrap_err();
+    let ordinary=archive(&dir,"missing","rust","inputs",(false,OriginCollection::Flat,false)).unwrap_err();
+    let answer=serde_json::json!([selected,h,s,argv,paths,account.to_string(),ordinary.to_string()]);
     fs::write(out.with_extension("adapters"),serde_json::to_vec(&answer).unwrap()).unwrap();
 }
