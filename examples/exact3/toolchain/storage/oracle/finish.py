@@ -56,6 +56,13 @@ if failed:
     assert 'failed the compatibility check' in messages[0][0]
     assert 'failed the persisted-state compatibility check' in messages[0][1]
     assert not integration['qualified']
+sys.path.insert(0,str(src/"oracle"))
+from collect_sweep import verify
+from fixed import fixed
+report['mutation_samples'] = verify()
+for stem, count in report['mutation_samples']['samples'].items():
+    if count==40:
+        fixed(stem,full=True)
 from nt import probe
 report["nt_portable"] = probe(work)
 from answers import controls

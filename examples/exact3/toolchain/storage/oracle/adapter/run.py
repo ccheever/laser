@@ -1,6 +1,7 @@
 """Exercise just the storage replacements in a disposable Unix workspace."""
 import fcntl
 import hashlib
+import json
 import os
 from pathlib import Path
 import re
@@ -30,6 +31,12 @@ marker_bound marker_encode marker_decode cache_digest
 def bind(work, base):
     src = base/'src'
     install(base)
+    # A Rust fallback in a caller can preserve both the result and call
+    # log. Check the actual emitted callers, including unexercised paths.
+    reviewed = json.loads((HERE/'adapter/reviewed.json').read_text())
+    assert set(reviewed)=={'local.rs','cache.rs','installer.rs','xtc_storage.rs','xtc_resolver.rs'}
+    for file,digest in reviewed.items():
+        assert hashlib.sha256((src/file).read_bytes()).hexdigest()==digest, 'changed storage caller '+file
     with (src/'lib.rs').open('a') as out:
         out.write('\n#[allow(dead_code,unused_imports)]\nmod xtc;\n')
     (base/'build.rs').write_text('''fn main() {
