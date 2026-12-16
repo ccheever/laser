@@ -1,0 +1,1343 @@
+{
+  "codec\tsize%4!=0\tsize%4==0": {
+    "source": "5a3d93cb56",
+    "failed": [
+      "test_pt_codec_0",
+      "test_pt_codec_24",
+      "test_pt_codec_48",
+      "test_pt_codec_72"
+    ]
+  },
+  "codec\tif quad[3]!=61: return -4\tif quad[3]!=61: return -3": {
+    "source": "5a3d93cb56",
+    "failed": [
+      "test_pt_codec_0"
+    ]
+  },
+  "codec\tif a>=64 or b>=64: return -3\tif a>=64 or b>=64: return -4": {
+    "source": "5a3d93cb56",
+    "failed": [
+      "test_pt_codec_0"
+    ]
+  },
+  "codec\tdst[n]=as_u8((c<<6)|d)\tdst[n]=as_u8((c<<5)|d)": {
+    "source": "5a3d93cb56",
+    "failed": [
+      "test_pt_codec_0",
+      "test_pt_codec_24",
+      "test_pt_codec_48",
+      "test_pt_codec_72"
+    ]
+  },
+  "codec\tBASE_B64[v>>18]\tBASE_B64[v>>19]": {
+    "source": "5a3d93cb56",
+    "failed": [
+      "test_pt_codec_0",
+      "test_pt_codec_24",
+      "test_pt_codec_48",
+      "test_pt_codec_72"
+    ]
+  },
+  "owners\tif x<0.0: return 0.0\tif x<0.0: return x": {
+    "source": "5a3d93cb56",
+    "failed": [
+      "test_pt_owners_0"
+    ]
+  },
+  "owners\tif x>bound: return bound\tif x>bound: return x": {
+    "source": "5a3d93cb56",
+    "failed": [
+      "test_pt_owners_0"
+    ]
+  },
+  "owners\tgroups>=cap\tgroups>cap": {
+    "source": "5a3d93cb56",
+    "failed": [
+      "test_pt_owners_0"
+    ]
+  },
+  "owners\tverdict=6\tverdict=2": {
+    "source": "5a3d93cb56",
+    "failed": [
+      "test_pt_owners_0",
+      "test_pt_owners_24",
+      "test_pt_owners_48"
+    ]
+  },
+  "owners\tif old>next: return old\tif old<next: return old": {
+    "source": "5a3d93cb56",
+    "failed": [
+      "test_pt_owners_0",
+      "test_pt_owners_24",
+      "test_pt_owners_48"
+    ]
+  },
+  "owners\tif duplicate: continue\tif not duplicate: continue": {
+    "source": "5a3d93cb56",
+    "failed": [
+      "test_pt_owners_0",
+      "test_pt_owners_24",
+      "test_pt_owners_48",
+      "test_pt_owners_capacity"
+    ]
+  },
+  "owners\t(flags&4)!=0 and pt_finite\t(flags&4)==0 and pt_finite": {
+    "source": "5a3d93cb56",
+    "failed": [
+      "test_pt_owners_24",
+      "test_pt_owners_48"
+    ]
+  },
+  "owners\tdst[at+9+count]=cursor+j\tdst[at+9+count]=j": {
+    "source": "5a3d93cb56",
+    "failed": [
+      "test_pt_owners_0",
+      "test_pt_owners_24",
+      "test_pt_owners_48"
+    ]
+  },
+  "owners\tif not pt_valid(rect): return empty\tif pt_valid(rect): return empty": {
+    "source": "5a3d93cb56",
+    "failed": [
+      "test_pt_owners_0",
+      "test_pt_owners_24",
+      "test_pt_owners_guards"
+    ]
+  },
+  "flick\thz<=0.0\thz<0.0": {
+    "source": "5a3d93cb56",
+    "failed": [
+      "test_pt_flick_0",
+      "test_pt_flick_120",
+      "test_pt_flick_144",
+      "test_pt_flick_168",
+      "test_pt_flick_24",
+      "test_pt_flick_48",
+      "test_pt_flick_72",
+      "test_pt_flick_96"
+    ]
+  },
+  "flick\tms<=0.0\tms<=100.0": {
+    "source": "5a3d93cb56",
+    "failed": [
+      "test_pt_flick_120",
+      "test_pt_flick_96"
+    ]
+  },
+  "flick\tn: u64=4\tn: u64=5": {
+    "source": "5a3d93cb56",
+    "failed": [
+      "test_pt_flick_0",
+      "test_pt_flick_24"
+    ]
+  },
+  "flick\tpt_u64_double(n)/hz\tpt_u64_double(n)*hz": {
+    "source": "5a3d93cb56",
+    "failed": [
+      "test_pt_flick_120",
+      "test_pt_flick_24",
+      "test_pt_flick_72"
+    ]
+  },
+  "flick\t18446744073709551616.0: return 18446744073709551615\t18446744073709551616.0: return 18446744073709551614": {
+    "source": "5a3d93cb56",
+    "failed": [
+      "test_pt_flick_120",
+      "test_pt_flick_96",
+      "test_pt_flick_edges"
+    ]
+  },
+  "gesture\ttotal>limit\ttotal<limit": {
+    "source": "5a3d93cb56",
+    "failed": [
+      "test_pt_gesture_120",
+      "test_pt_gesture_144",
+      "test_pt_gesture_72",
+      "test_pt_gesture_96",
+      "test_pt_gesture_extent"
+    ]
+  },
+  "gesture\tif release: final_phase=2\tif release: final_phase=1": {
+    "source": "5a3d93cb56",
+    "failed": [
+      "test_pt_gesture_120",
+      "test_pt_gesture_72",
+      "test_pt_gesture_96"
+    ]
+  },
+  "gesture\toffset=total\toffset=steps": {
+    "source": "5a3d93cb56",
+    "failed": [
+      "test_pt_gesture_120",
+      "test_pt_gesture_96"
+    ]
+  },
+  "gesture\tx+(f32_to_f64(b)-x)\tx-(f32_to_f64(b)-x)": {
+    "source": "5a3d93cb56",
+    "failed": [
+      "test_pt_gesture_120",
+      "test_pt_gesture_72",
+      "test_pt_gesture_96",
+      "test_pt_gesture_view_limits"
+    ]
+  },
+  "gesture\tif release: n=2\tif release: n=1": {
+    "source": "5a3d93cb56",
+    "failed": [
+      "test_pt_gesture_120"
+    ]
+  },
+  "gesture\tvw>4294967295.0\tvw<4294967295.0": {
+    "source": "5a3d93cb56",
+    "failed": [
+      "test_pt_gesture_0",
+      "test_pt_gesture_120",
+      "test_pt_gesture_144",
+      "test_pt_gesture_24",
+      "test_pt_gesture_48",
+      "test_pt_gesture_72",
+      "test_pt_gesture_96",
+      "test_pt_gesture_extent",
+      "test_pt_gesture_view_limits"
+    ]
+  },
+  "gesture\tpt_round((f32_to_f64(x)/d)*64.0)\tpt_round((f32_to_f64(x)/d)*32.0)": {
+    "source": "5a3d93cb56",
+    "failed": [
+      "test_pt_gesture_0",
+      "test_pt_gesture_120",
+      "test_pt_gesture_144",
+      "test_pt_gesture_24",
+      "test_pt_gesture_48",
+      "test_pt_gesture_72",
+      "test_pt_gesture_96",
+      "test_pt_gesture_view_limits"
+    ]
+  },
+  "gesture\tif not pt_finite(x) or not pt_finite(y): return 2\tif not pt_finite(x) or not pt_finite(y): return 3": {
+    "source": "5a3d93cb56",
+    "failed": [
+      "test_pt_gesture_0",
+      "test_pt_gesture_120",
+      "test_pt_gesture_144",
+      "test_pt_gesture_24",
+      "test_pt_gesture_48",
+      "test_pt_gesture_72",
+      "test_pt_gesture_96",
+      "test_pt_gesture_extent"
+    ]
+  },
+  "gesture\tsx>2147483647.0\tsx>0.0": {
+    "source": "5a3d93cb56",
+    "failed": [
+      "test_pt_gesture_0",
+      "test_pt_gesture_120",
+      "test_pt_gesture_144",
+      "test_pt_gesture_24",
+      "test_pt_gesture_48",
+      "test_pt_gesture_72",
+      "test_pt_gesture_96"
+    ]
+  },
+  "gesture\tif not pt_finite(scale) or scale<=0.0: return 3\tif not pt_finite(scale) or scale<=0.0: return 2": {
+    "source": "5a3d93cb56",
+    "failed": [
+      "test_pt_gesture_0",
+      "test_pt_gesture_120",
+      "test_pt_gesture_144",
+      "test_pt_gesture_24",
+      "test_pt_gesture_48",
+      "test_pt_gesture_72",
+      "test_pt_gesture_96"
+    ]
+  },
+  "quote\tcode=110\tcode=111": {
+    "source": "5a3d93cb56",
+    "failed": [
+      "test_pt_quote_0"
+    ]
+  },
+  "quote\tdst[n+3]=48\tdst[n+3]=49": {
+    "source": "5a3d93cb56",
+    "failed": [
+      "test_pt_quote_0"
+    ]
+  },
+  "quote\tb==34 or b==92\tb==34 or b==91": {
+    "source": "5a3d93cb56",
+    "failed": [
+      "test_pt_quote_0"
+    ]
+  },
+  "parse\tdepth>PT_MAX_JSON_DEPTH\tdepth>=PT_MAX_JSON_DEPTH": {
+    "source": "refreshed",
+    "failed": [
+      "test_pt_parse_96"
+    ]
+  },
+  "parse\tif c.pos!=s.len: return 1\tif c.pos!=s.len: return 2": {
+    "source": "refreshed",
+    "failed": [
+      "test_pt_parse_48"
+    ]
+  },
+  "parse\t(x-55296)<<10\t(x-55296)<<9": {
+    "source": "refreshed",
+    "failed": [
+      "test_pt_parse_72"
+    ]
+  },
+  "parse\tif x>=56320 and x<=57343: return 13\tif x>=56320 and x<=57343: return 12": {
+    "source": "refreshed",
+    "failed": [
+      "test_pt_parse_unicode_edges"
+    ]
+  },
+  "parse\tif not pt_finite64(f64_from_bits(bits[0])): return 20\tif not pt_finite64(f64_from_bits(bits[0])): return 21": {
+    "source": "refreshed",
+    "failed": [
+      "test_pt_parse_48"
+    ]
+  },
+  "parse\tc.tag=3\tc.tag=2": {
+    "source": "refreshed",
+    "failed": [
+      "test_pt_parse_48"
+    ]
+  },
+  "parse\tif s.len-p<4: return 65536\tif s.len-p<4: return 65537": {
+    "source": "refreshed",
+    "failed": [
+      "test_pt_parse_unicode_edges"
+    ]
+  },
+  "parse\tif s[i]<48 or s[i]>57: return i\tif s[i]<48 or s[i]>56: return i": {
+    "source": "refreshed",
+    "failed": [
+      "test_pt_parse_48"
+    ]
+  },
+  "parse\tif b==98: b=8\tif b==98: b=9": {
+    "source": "refreshed",
+    "failed": [
+      "test_pt_parse_96"
+    ]
+  },
+  "parse\tif object: return 7\tif object: return 8": {
+    "source": "refreshed",
+    "failed": [
+      "test_pt_parse_72"
+    ]
+  },
+  "parse\tif b<32: return 9\tif b<32: return 10": {
+    "source": "refreshed",
+    "failed": [
+      "test_pt_parse_control_boundary"
+    ]
+  },
+  "lease\tif id.len==0: return 1\tif id.len==0: return 2": {
+    "source": "5a3d93cb56",
+    "failed": [
+      "test_pt_lease_0"
+    ]
+  },
+  "lease\tactive=4\tactive=3": {
+    "source": "5a3d93cb56",
+    "failed": [
+      "test_pt_lease_0"
+    ]
+  },
+  "lease\tretired>=PT_MAX_RETIRED_GESTURES\tretired>PT_MAX_RETIRED_GESTURES": {
+    "source": "5a3d93cb56",
+    "failed": [
+      "test_pt_lease_0"
+    ]
+  },
+  "lease\tif op==5:\tif op==6:": {
+    "source": "5a3d93cb56",
+    "failed": [
+      "test_pt_lease_0",
+      "test_pt_lease_transitions"
+    ]
+  },
+  "lease\tif op==4: keep=false\tif op==4: keep=true": {
+    "source": "5a3d93cb56",
+    "failed": [
+      "test_pt_lease_0"
+    ]
+  },
+  "lease\tif tag==1 and closing: keep=false\tif tag==1 and closing: keep=true": {
+    "source": "5a3d93cb56",
+    "failed": [
+      "test_pt_lease_0",
+      "test_pt_lease_transitions"
+    ]
+  },
+  "lease\tif op==3 or op==4: keep=false\tif op==4: keep=false": {
+    "source": "5a3d93cb56",
+    "failed": [
+      "test_pt_lease_0"
+    ]
+  },
+  "lease\tand pt_equal(a: data,b: id): return 3\tand pt_equal(a: data,b: id): return 4": {
+    "source": "5a3d93cb56",
+    "failed": [
+      "test_pt_lease_0"
+    ]
+  },
+  "clock\tas_u32(nodes[p+1])>PT_MAX_STOP_DEPTH\tas_u32(nodes[p+1])>=PT_MAX_STOP_DEPTH": {
+    "source": "5a3d93cb56",
+    "failed": [
+      "test_pt_clock_0"
+    ]
+  },
+  "clock\tif value==0: return at|2\tif value==0: return at|3": {
+    "source": "5a3d93cb56",
+    "failed": [
+      "test_pt_clock_0"
+    ]
+  },
+  "clock\tif value>limit: return at|3\tif value>limit: return at|2": {
+    "source": "5a3d93cb56",
+    "failed": [
+      "test_pt_clock_0"
+    ]
+  },
+  "clock\tvalue==0: return at|5\tvalue==0: return at|4": {
+    "source": "5a3d93cb56",
+    "failed": [
+      "test_pt_clock_0"
+    ]
+  },
+  "clock\tstepped>=value\tstepped>value": {
+    "source": "5a3d93cb56",
+    "failed": [
+      "test_pt_clock_0"
+    ]
+  },
+  "clock\tpaused==(value!=0)\tpaused!=(value!=0)": {
+    "source": "5a3d93cb56",
+    "failed": [
+      "test_pt_clock_0"
+    ]
+  },
+  "clock\tnow[pos+4]!=nodes[p+3]\tnow[pos+4]==nodes[p+3]": {
+    "source": "5a3d93cb56",
+    "failed": [
+      "test_pt_clock_24",
+      "test_pt_clock_48"
+    ]
+  },
+  "clock\tif cmp==4: return a>=b\tif cmp==4: return a>b": {
+    "source": "5a3d93cb56",
+    "failed": [
+      "test_pt_clock_48"
+    ]
+  },
+  "clock\tif stepped==0: return false\tif stepped==0: return true": {
+    "source": "5a3d93cb56",
+    "failed": [
+      "test_pt_clock_0"
+    ]
+  },
+  "clock\tstepped>=limit\tstepped>limit": {
+    "source": "5a3d93cb56",
+    "failed": [
+      "test_pt_clock_0",
+      "test_pt_clock_24",
+      "test_pt_clock_48"
+    ]
+  },
+  "ring\tstate[1]=(state[1]+1)%cap\tstate[1]=(state[1]+2)%cap": {
+    "source": "5a3d93cb56",
+    "failed": [
+      "test_pt_ring_0"
+    ]
+  },
+  "ring\tif state[2]==cap:\tif state[2]==cap-1:": {
+    "source": "5a3d93cb56",
+    "failed": [
+      "test_pt_ring_0"
+    ]
+  },
+  "ring\tstate[3]=pt_add(a: state[3],b: 1)\tstate[3]=pt_add(a: state[3],b: 2)": {
+    "source": "5a3d93cb56",
+    "failed": [
+      "test_pt_ring_0"
+    ]
+  },
+  "message\tif applied or tag==0 or tag==6: return 2\tif applied or tag==0 or tag==5: return 2": {
+    "source": "5a3d93cb56",
+    "failed": [
+      "test_pt_message_0"
+    ]
+  },
+  "message\tif c==37: number=b\tif c==37: number=a": {
+    "source": "5a3d93cb56",
+    "failed": [
+      "test_pt_message_0"
+    ]
+  },
+  "message\tif c==35:\tif c==36:": {
+    "source": "5a3d93cb56",
+    "failed": [
+      "test_pt_message_0"
+    ]
+  },
+  "envelope\tif failed!=18446744073709551615:\tif failed==18446744073709551615:": {
+    "source": "5a3d93cb56",
+    "failed": [
+      "test_pt_envelope_0",
+      "test_pt_envelope_24"
+    ]
+  },
+  "envelope\tif id.len!=0:\tif id.len==0:": {
+    "source": "5a3d93cb56",
+    "failed": [
+      "test_pt_envelope_0",
+      "test_pt_envelope_24"
+    ]
+  },
+  "stream\tif buf[i]==10:\tif buf[i]==13:": {
+    "source": "5a3d93cb56",
+    "failed": [
+      "test_pt_stream_0"
+    ]
+  },
+  "stream\tif n==0: op=2\tif n==0: op=1": {
+    "source": "5a3d93cb56",
+    "failed": [
+      "test_pt_stream_0"
+    ]
+  },
+  "stream\tif c!=10 and c!=13: break\tif c!=10: break": {
+    "source": "5a3d93cb56",
+    "failed": [
+      "test_pt_stream_0"
+    ]
+  },
+  "held\tif ticks>limit: return 3\tif ticks>limit: return 1": {
+    "source": "5a3d93cb56",
+    "failed": [
+      "test_pt_held_0"
+    ]
+  },
+  "held\treturn flags|26\treturn flags|25": {
+    "source": "5a3d93cb56",
+    "failed": [
+      "test_pt_held_0"
+    ]
+  },
+  "capsule\tif compare and end-start>limit: return 3\tif compare and end-start>=limit: return 3": {
+    "source": "5a3d93cb56",
+    "failed": [
+      "test_pt_capsule_0"
+    ]
+  },
+  "capsule\tif logic!=expected_logic or content!=expected_content: return 1\tif logic==expected_logic or content!=expected_content: return 1": {
+    "source": "5a3d93cb56",
+    "failed": [
+      "test_pt_capsule_0"
+    ]
+  },
+  "fixed\trem==half and (value&1)==1\trem==half and (value&1)==0": {
+    "source": "5a3d93cb56",
+    "failed": [
+      "test_pt_fixed_0"
+    ]
+  },
+  "fixed\tdigits[count]=1\tdigits[count]=2": {
+    "source": "5a3d93cb56",
+    "failed": [
+      "test_pt_fixed_0"
+    ]
+  },
+  "fixed\tif bits!=raw:\tif bits==raw:": {
+    "source": "5a3d93cb56",
+    "failed": [
+      "test_pt_fixed_0"
+    ]
+  },
+  "render\tif tag==3: return pt_fields(s:,fmt: b\"#\"\tif tag==3: return pt_fields(s:,fmt: b\"^\"": {
+    "source": "5a3d93cb56",
+    "failed": [
+      "test_pt_render_0"
+    ]
+  },
+  "render\tlet shift=4*(15-j)\tlet shift=4*j": {
+    "source": "5a3d93cb56",
+    "failed": [
+      "test_pt_render_0"
+    ]
+  },
+  "render\tif entity_field:\tif not entity_field:": {
+    "source": "5a3d93cb56",
+    "failed": [
+      "test_pt_render_0",
+      "test_pt_render_fields"
+    ]
+  },
+  "actions\tif m<n: return 0\tif m<n: return 2": {
+    "source": "5a3d93cb56",
+    "failed": [
+      "test_pt_actions_0",
+      "test_pt_actions_24"
+    ]
+  },
+  "actions\tknown=order==1\tknown=false": {
+    "source": "5a3d93cb56",
+    "failed": [
+      "test_pt_actions_0",
+      "test_pt_actions_24"
+    ]
+  },
+  "actions\tif s[a+1]<s[b+1]: return 0\tif s[a+1]<s[b+1]: return 2": {
+    "source": "5a3d93cb56",
+    "failed": [
+      "test_pt_actions_0",
+      "test_pt_actions_24"
+    ]
+  },
+  "actions\tif s[p]==1 and (player>255\tif s[p]==0 and (player>255": {
+    "source": "5a3d93cb56",
+    "failed": [
+      "test_pt_actions_0",
+      "test_pt_actions_24"
+    ]
+  },
+  "filter\tif p==src.len or n==cap\tif p==src.len or n>cap": {
+    "source": "5a3d93cb56",
+    "failed": [
+      "test_pt_filter_0"
+    ]
+  },
+  "filter\tif matched and (not overlay\tif true and (not overlay": {
+    "source": "5a3d93cb56",
+    "failed": [
+      "test_pt_filter_0"
+    ]
+  },
+  "filter\t(src[q]&8)!=0\t(src[q]&8)==0": {
+    "source": "5a3d93cb56",
+    "failed": [
+      "test_pt_filter_0"
+    ]
+  },
+  "delta\tif old!=0: dst[n]=(as_u64(old)<<32)|as_u64(i|0x40000000)\tif old==0: dst[n]=(as_u64(old)<<32)|as_u64(i|0x40000000)": {
+    "source": "5a3d93cb56",
+    "failed": [
+      "test_pt_delta_0"
+    ]
+  },
+  "delta\tdst[n]=(as_u64(p)<<32)|as_u64(i|0x80000000)\tdst[n]=(as_u64(p)<<32)|as_u64(i|0x40000000)": {
+    "source": "5a3d93cb56",
+    "failed": [
+      "test_pt_delta_0"
+    ]
+  },
+  "read\tif neg: n=0-%raw\tif neg: n=raw": {
+    "source": "5a3d93cb56",
+    "failed": [
+      "test_pt_read_0"
+    ]
+  },
+  "read\ttail==half and (mant&1)!=0\ttail==half and (mant&1)==0": {
+    "source": "5a3d93cb56",
+    "failed": [
+      "test_pt_read_0"
+    ]
+  },
+  "read\ttag!=2 or (raw>>63)!=0\ttag!=2": {
+    "source": "5a3d93cb56",
+    "failed": [
+      "test_pt_read_0"
+    ]
+  },
+  "read\tif tag!=3 or not pt_finite64\tif tag!=2 or not pt_finite64": {
+    "source": "5a3d93cb56",
+    "failed": [
+      "test_pt_read_0"
+    ]
+  },
+  "args\tfound=p+2\tfound=0": {
+    "source": "5a3d93cb56",
+    "failed": [
+      "test_pt_args_0"
+    ]
+  },
+  "args\tmask=pt_union(a: mask,b: 1<<(k-1))\tmask=pt_union(a: mask,b: 1<<k)": {
+    "source": "5a3d93cb56",
+    "failed": [
+      "test_pt_args_0"
+    ]
+  },
+  "args\tif t[i]!=4: return 129\tif t[i]!=4: return 128": {
+    "source": "5a3d93cb56",
+    "failed": [
+      "test_pt_args_0"
+    ]
+  },
+  "args\tif t[overlay+1]!=0\tif t[overlay+1]==0": {
+    "source": "5a3d93cb56",
+    "failed": [
+      "test_pt_args_0"
+    ]
+  },
+  "args\tdst[3]=t[cap+1]\tdst[3]=0": {
+    "source": "5a3d93cb56",
+    "failed": [
+      "test_pt_args_0"
+    ]
+  },
+  "args\tif view!=0:\tif view==0:": {
+    "source": "5a3d93cb56",
+    "failed": [
+      "test_pt_args_0"
+    ]
+  },
+  "args\tat.as_mut_slice())!=2: return 2\tat.as_mut_slice())!=1: return 2": {
+    "source": "5a3d93cb56",
+    "failed": [
+      "test_pt_args_0"
+    ]
+  },
+  "predicate\tif t[p]!=1: return 4\tif t[p]==1: return 4": {
+    "source": "5a3d93cb56",
+    "failed": [
+      "test_pt_predicate_0"
+    ]
+  },
+  "predicate\tdst[2]=as_u64(op-1)\tdst[2]=as_u64(op)": {
+    "source": "5a3d93cb56",
+    "failed": [
+      "test_pt_predicate_0"
+    ]
+  },
+  "predicate\tif value==0: return 11\tif value==0: return 12": {
+    "source": "5a3d93cb56",
+    "failed": [
+      "test_pt_predicate_0"
+    ]
+  },
+  "predicate\tif p==0: return 14\tif p==0: return 15": {
+    "source": "5a3d93cb56",
+    "failed": [
+      "test_pt_predicate_0"
+    ]
+  },
+  "unhex\tif s[i*2]==43: a=0\tif s[i*2]==43: a=1": {
+    "source": "5a3d93cb56",
+    "failed": [
+      "test_pt_unhex_0"
+    ]
+  },
+  "unhex\tif a>=16 or b>=16\tif a>=16 and b>=16": {
+    "source": "5a3d93cb56",
+    "failed": [
+      "test_pt_unhex_0"
+    ]
+  },
+  "directory\treturn exists or count<limit\treturn count<limit": {
+    "source": "5a3d93cb56",
+    "failed": [
+      "test_pt_directory_0"
+    ]
+  },
+  "directory\tif cmp!=2:\tif cmp==2:": {
+    "source": "5a3d93cb56",
+    "failed": [
+      "test_pt_directory_0"
+    ]
+  },
+  "directory\tinfo[1]=s.read_u64_le(at)\tinfo[1]=0": {
+    "source": "5a3d93cb56",
+    "failed": [
+      "test_pt_directory_0"
+    ]
+  },
+  "directory\tif a.len<b.len: return 0\tif a.len<b.len: return 2": {
+    "source": "5a3d93cb56",
+    "failed": [
+      "test_pt_directory_0"
+    ]
+  },
+  "directory\tlet _=pt_put(edit dst:,p: tick,x: as_u32(clock))\tlet _=pt_put(edit dst:,p: tick,x: 0)": {
+    "source": "5a3d93cb56",
+    "failed": [
+      "test_pt_directory_0"
+    ]
+  },
+  "schedule\tif i==1: tick=pt_add(a: at,b: hold)\tif i==1: tick=at": {
+    "source": "5a3d93cb56",
+    "failed": [
+      "test_pt_schedule_0",
+      "test_pt_schedule_24"
+    ]
+  },
+  "schedule\tif kind==3 and i>=pointers\tif kind==3 and i>pointers": {
+    "source": "5a3d93cb56",
+    "failed": [
+      "test_pt_schedule_0"
+    ]
+  },
+  "schedule\tif kind==7: dst[p+3]=0\tif kind==6: dst[p+3]=0": {
+    "source": "5a3d93cb56",
+    "failed": [
+      "test_pt_schedule_24"
+    ]
+  },
+  "schedule\tif kind==5 and (not pt_finite\tif kind==6 and (not pt_finite": {
+    "source": "5a3d93cb56",
+    "failed": [
+      "test_pt_schedule_24",
+      "test_pt_schedule_axis_y"
+    ]
+  },
+  "schedule\treturn request>0 and request<=limit\treturn request>0 and request<limit": {
+    "source": "5a3d93cb56",
+    "failed": [
+      "test_pt_schedule_0"
+    ]
+  },
+  "dispatch\tif domain==0: return pt_word\tif domain==7: return pt_word": {
+    "source": "5a3d93cb56",
+    "failed": [
+      "test_pt_dispatch_0"
+    ]
+  },
+  "dispatch\tif domain==1: return pt_word\tif domain==7: return pt_word": {
+    "source": "5a3d93cb56",
+    "failed": [
+      "test_pt_dispatch_0",
+      "test_pt_dispatch_24"
+    ]
+  },
+  "dispatch\tif domain==3: return pt_word\tif domain==7: return pt_word": {
+    "source": "5a3d93cb56",
+    "failed": [
+      "test_pt_dispatch_24"
+    ]
+  },
+  "mask\treturn (mask&44)!=0\treturn (mask&40)!=0": {
+    "source": "5a3d93cb56",
+    "failed": [
+      "test_pt_mask_0"
+    ]
+  },
+  "mask\tif (mask&6)!=0: requests=\tif (mask&2)!=0: requests=": {
+    "source": "5a3d93cb56",
+    "failed": [
+      "test_pt_mask_0"
+    ]
+  },
+  "mask\treturn (mask&part)==part\treturn (mask&part)!=part": {
+    "source": "5a3d93cb56",
+    "failed": [
+      "test_pt_mask_0"
+    ]
+  },
+  "pixel\treturn x<w and y<h\treturn x<=w and y<h": {
+    "source": "5a3d93cb56",
+    "failed": [
+      "test_pt_pixel_0"
+    ]
+  },
+  "pixel\tif rows.at(slot*4+1)==0\tif rows.at(slot*4+1)!=0": {
+    "source": "5a3d93cb56",
+    "failed": [
+      "test_pt_pixel_0"
+    ]
+  },
+  "frames\tif op==10: dst[0]=rhs\tif op==5: dst[0]=rhs": {
+    "source": "5a3d93cb56",
+    "failed": [
+      "test_pt_frames_0"
+    ]
+  },
+  "frames\tif op==15: dst[1]=as_u64\tif op==14: dst[1]=as_u64": {
+    "source": "5a3d93cb56",
+    "failed": [
+      "test_pt_frames_0"
+    ]
+  },
+  "frames\tif x==a.len and y==b.len: return false\tif x==a.len or y==b.len: return false": {
+    "source": "5a3d93cb56",
+    "failed": [
+      "test_pt_frames_0"
+    ]
+  },
+  "search\tif s.request==5 and a!=b:\tif s.request==5 and a==b:": {
+    "source": "5a3d93cb56",
+    "failed": [
+      "test_pt_search_0"
+    ]
+  },
+  "search\tq.low=mid+1\tq.low=q.high": {
+    "source": "5a3d93cb56",
+    "failed": [
+      "test_pt_search_0"
+    ]
+  },
+  "diagnostic\tunexpected byte at offset $\tunexpected byte at offset 0": {
+    "source": "5a3d93cb56",
+    "failed": [
+      "test_pt_diagnostic_24"
+    ]
+  },
+  "diagnostic\tbad integer '#'\tbad float '#'": {
+    "source": "5a3d93cb56",
+    "failed": [
+      "test_pt_diagnostic_24"
+    ]
+  },
+  "diagnostic\ttrailing characters after JSON\ttrailing character after JSON": {
+    "source": "5a3d93cb56",
+    "failed": [
+      "test_pt_diagnostic_24"
+    ]
+  },
+  "names\tinit_failed budget_exceeded\tinit_failed over_limit": {
+    "source": "5a3d93cb56",
+    "failed": [
+      "test_pt_names_0"
+    ]
+  },
+  "names\tparse validate execute\tparse execute validate": {
+    "source": "5a3d93cb56",
+    "failed": [
+      "test_pt_names_0"
+    ]
+  },
+  "request\tif phase==0: dst[0]=17\tif phase!=0: dst[0]=17": {
+    "source": "5a3d93cb56",
+    "failed": [
+      "test_pt_request_0",
+      "test_pt_request_optional_fields"
+    ]
+  },
+  "request\tfallback: 1280\tfallback: 1281": {
+    "source": "5a3d93cb56",
+    "failed": [
+      "test_pt_request_0"
+    ]
+  },
+  "request\tfallback: 24,edit dst:\tfallback: 25,edit dst:": {
+    "source": "5a3d93cb56",
+    "failed": [
+      "test_pt_request_0"
+    ]
+  },
+  "request\tfallback: 0x42700000\tfallback: 0x42c80000": {
+    "source": "5a3d93cb56",
+    "failed": [
+      "test_pt_request_0"
+    ]
+  },
+  "invalid\tif dst[2]>255: dst[0]=15\tif dst[2]>256: dst[0]=15": {
+    "source": "5a3d93cb56",
+    "failed": [
+      "test_pt_invalid_0"
+    ]
+  },
+  "invalid\tif kind==0: dst[0]=16\tif kind==0: dst[0]=17": {
+    "source": "5a3d93cb56",
+    "failed": [
+      "test_pt_invalid_0"
+    ]
+  },
+  "invalid\tif required: dst[0]=base|10\tif required: dst[0]=base|11": {
+    "source": "5a3d93cb56",
+    "failed": [
+      "test_pt_invalid_0"
+    ]
+  },
+  "reply\tsaved_at\tsave_at": {
+    "source": "5a3d93cb56",
+    "failed": [
+      "test_pt_reply_0"
+    ]
+  },
+  "reply\tdrive_hex\tdrive_hxx": {
+    "source": "5a3d93cb56",
+    "failed": [
+      "test_pt_reply_0"
+    ]
+  },
+  "reply\tcanceled_pointers\treleased_pointers": {
+    "source": "5a3d93cb56",
+    "failed": [
+      "test_pt_reply_0"
+    ]
+  },
+  "reply\treleased_actions\treleased_holds": {
+    "source": "5a3d93cb56",
+    "failed": [
+      "test_pt_reply_0"
+    ]
+  },
+  "reply\t\\\"results\\\":[\t\\\"result\\\":[": {
+    "source": "5a3d93cb56",
+    "failed": [
+      "test_pt_reply_0"
+    ]
+  },
+  "protocol\tsize<=PT_MAX_JSON_LINE_BYTES\tsize<PT_MAX_JSON_LINE_BYTES": {
+    "source": "5a3d93cb56",
+    "failed": [
+      "test_pt_protocol_0"
+    ]
+  },
+  "protocol\treturn value!=0\treturn value==0": {
+    "source": "5a3d93cb56",
+    "failed": [
+      "test_pt_protocol_0"
+    ]
+  },
+  "protocol\tpin[1]=count\tpin[1]=tick": {
+    "source": "5a3d93cb56",
+    "failed": [
+      "test_pt_protocol_0"
+    ]
+  },
+  "protocol\tif paused or pin.len<2\tif pin.len<2": {
+    "source": "5a3d93cb56",
+    "failed": [
+      "test_pt_protocol_0"
+    ]
+  },
+  "protocol\tif changed: flags=flags|4\tif not changed: flags=flags|4": {
+    "source": "5a3d93cb56",
+    "failed": [
+      "test_pt_protocol_0",
+      "test_pt_protocol_stack"
+    ]
+  },
+  "protocol\t((as_u64(index)+1)<<32)\t(as_u64(index)<<32)": {
+    "source": "5a3d93cb56",
+    "failed": [
+      "test_pt_protocol_0"
+    ]
+  },
+  "protocol\tif failed: return 3\tif failed: return 2": {
+    "source": "5a3d93cb56",
+    "failed": [
+      "test_pt_protocol_order"
+    ]
+  },
+  "protocol\tif unique: return 4\tif unique: return 5": {
+    "source": "5a3d93cb56",
+    "failed": [
+      "test_pt_protocol_order"
+    ]
+  },
+  "protocol\tif not captured: return 1\tif not captured: return 2": {
+    "source": "5a3d93cb56",
+    "failed": [
+      "test_pt_protocol_order"
+    ]
+  },
+  "protocol\tif pending and enqueue<=step\tif pending and enqueue<step": {
+    "source": "5a3d93cb56",
+    "failed": [
+      "test_pt_protocol_order"
+    ]
+  },
+  "protocol\tif advanced: return 3\tif advanced: return 4": {
+    "source": "5a3d93cb56",
+    "failed": [
+      "test_pt_protocol_order"
+    ]
+  },
+  "protocol\tif installed==tick+1\tif installed==tick": {
+    "source": "5a3d93cb56",
+    "failed": [
+      "test_pt_protocol_order"
+    ]
+  },
+  "protocol\tif reset: return 1\tif reset: return 2": {
+    "source": "5a3d93cb56",
+    "failed": [
+      "test_pt_protocol_order"
+    ]
+  },
+  "protocol\tif occluded: return 2\tif occluded: return 3": {
+    "source": "5a3d93cb56",
+    "failed": [
+      "test_pt_protocol_order"
+    ]
+  },
+  "protocol\tstate_bytes<=1800-input_bytes\tstate_bytes<1800-input_bytes": {
+    "source": "5a3d93cb56",
+    "failed": [
+      "test_pt_protocol_detail_limit",
+      "test_pt_protocol_order"
+    ]
+  },
+  "protocol\tif loaded and before==after\tif loaded and before!=after": {
+    "source": "5a3d93cb56",
+    "failed": [
+      "test_pt_protocol_order"
+    ]
+  },
+  "protocol\tif phase==1: return 6\tif phase==1: return 7": {
+    "source": "5a3d93cb56",
+    "failed": [
+      "test_pt_protocol_order"
+    ]
+  },
+  "delta\tif not pt_retain(tick:,data: now\tif not pt_retain(tick: 0,data: now": {
+    "source": "5a3d93cb56",
+    "failed": [
+      "test_pt_delta_0"
+    ]
+  },
+  "round\tbase_round(f64_to_bits(x))\tbase_round(f64_to_bits(0.0))": {
+    "source": "5a3d93cb56",
+    "failed": [
+      "test_pt_round_0"
+    ]
+  },
+  "limits\tPT_MAX_CHECKPOINTS: u32=32\tPT_MAX_CHECKPOINTS: u32=31": {
+    "source": "5a3d93cb56",
+    "failed": [
+      "test_pt_limits_0"
+    ]
+  },
+  "identity\th.code==0 and (h.logic!=logic or h.content!=content)\th.code==0 and (h.logic!=logic and h.content!=content)": {
+    "source": "5a3d93cb56",
+    "failed": [
+      "test_pt_identity_0",
+      "test_pt_identity_24"
+    ]
+  },
+  "identity\tif v<3 or v>5:\tif v<=3 or v>5:": {
+    "source": "5a3d93cb56",
+    "failed": [
+      "test_pt_identity_24"
+    ]
+  },
+  "gesture\tif not ok: return 10\tif not ok: return 9": {
+    "source": "5a3d93cb56",
+    "failed": [
+      "test_pt_gesture_requests"
+    ]
+  },
+  "gesture\tif commit==0: return 8\tif commit==1: return 8": {
+    "source": "5a3d93cb56",
+    "failed": [
+      "test_pt_gesture_requests"
+    ]
+  },
+  "mask\tif audio: available=pt_union(a: available,b: 32)\tif audio: available=pt_union(a: available,b: 16)": {
+    "source": "5a3d93cb56",
+    "failed": [
+      "test_pt_mask_slots"
+    ]
+  },
+  "clock\tif op==1: return state|2\tif op==1: return 2": {
+    "source": "5a3d93cb56",
+    "failed": [
+      "test_pt_clock_provider"
+    ]
+  },
+  "schedule\tif not admitted: return 9\tif admitted: return 9": {
+    "source": "5a3d93cb56",
+    "failed": [
+      "test_pt_schedule_admission"
+    ]
+  },
+  "stream\tif not success: return 5\tif not success: return 0": {
+    "source": "5a3d93cb56",
+    "failed": [
+      "test_pt_stream_completions"
+    ]
+  },
+  "stream\tif line==3: return 4\tif line==3: return 0": {
+    "source": "5a3d93cb56",
+    "failed": [
+      "test_pt_stream_completions"
+    ]
+  },
+  "protocol\tif t[p]!=6: return 31\tif t[p]==6: return 31": {
+    "source": "5a3d93cb56",
+    "failed": [
+      "test_pt_protocol_stack"
+    ]
+  },
+  "protocol\tif frame[0]<frame[1]:\tif frame[0]>frame[1]:": {
+    "source": "5a3d93cb56",
+    "failed": [
+      "test_pt_protocol_stack"
+    ]
+  },
+  "protocol\tif t[stop]!=1: return 63\tif t[stop]==1: return 63": {
+    "source": "5a3d93cb56",
+    "failed": [
+      "test_pt_protocol_batch_precedence",
+      "test_pt_protocol_stack"
+    ]
+  },
+  "input_detail\tif code==17: span=d[8]\tif code==17: span=d[1]": {
+    "source": "5a3d93cb56",
+    "failed": [
+      "test_pt_input_detail_0"
+    ]
+  },
+  "protocol\tif op==11: return 0x0e0d0c0b\tif op==11: return 0x0e0c0d0b": {
+    "source": "5a3d93cb56",
+    "failed": [
+      "test_pt_protocol_readers"
+    ]
+  },
+  "schedule\tif count>(4294967295-2)/4: return 10\tif count>=(4294967295-2)/4: return 10": {
+    "source": "5a3d93cb56",
+    "failed": [
+      "test_pt_schedule_extent"
+    ]
+  },
+  "gesture\tif n>(4294967295-2)/6:\tif n>=(4294967295-2)/6:": {
+    "source": "5a3d93cb56",
+    "failed": [
+      "test_pt_gesture_extent"
+    ]
+  },
+  "owners\tif ordered_zero and old==next:\tif false:": {
+    "source": "5a3d93cb56",
+    "failed": [
+      "test_pt_owners_arm_zero"
+    ]
+  },
+  "lease\tas_u64(id.len)>PT_MAX_GESTURE_ID_BYTES\tas_u64(id.len)>=PT_MAX_GESTURE_ID_BYTES": {
+    "source": "5a3d93cb56",
+    "failed": [
+      "test_pt_lease_byte_limit"
+    ]
+  },
+  "parse\tif s[p-1]<32: return 14\tif false: return 14": {
+    "source": "refreshed",
+    "failed": [
+      "test_pt_parse_0"
+    ]
+  },
+  "protocol\tinput_bytes<=1800\tinput_bytes<1800": {
+    "source": "5a3d93cb56",
+    "failed": [
+      "test_pt_protocol_detail_limit"
+    ]
+  },
+  "schedule\tor not pt_finite(f32_from_bits(y))\tor false": {
+    "source": "5a3d93cb56",
+    "failed": [
+      "test_pt_schedule_axis_y"
+    ]
+  },
+  "projection\tif not a.valid or not b.valid or not c.valid:\tif a.inv==v_idp_zero or b.inv==v_idp_zero or c.inv==v_idp_zero:": {
+    "source": "5a3d93cb56",
+    "failed": [
+      "test_pt_projection_0"
+    ]
+  },
+  "parse\tif y<56320 or y>57343: return 12\tif y<56320 or y>57344: return 12": {
+    "source": "refreshed",
+    "failed": [
+      "test_pt_parse_72"
+    ]
+  },
+  "parse\tif s[p]!=92 or s[p+1]!=117: return 11\tif s[p]!=92: return 11": {
+    "source": "refreshed",
+    "failed": [
+      "test_pt_parse_72"
+    ]
+  },
+  "owners\tfn pt_same(src: Slice[u8], a,b,n: u32) -> bool:\\n\\tfor i in 0..<n:\tfn pt_same(src: Slice[u8], a,b,n: u32) -> bool:\\n\\tfor i in 1..<n:": {
+    "source": "5a3d93cb56",
+    "failed": [
+      "test_pt_owners_48"
+    ]
+  },
+  "wire\tif tag==5: p=gd_len(edit dst:,at: p,size: second)\tif tag==5: p=gd_len(edit dst:,at: p,size: first)": {
+    "source": "5a3d93cb56",
+    "failed": [
+      "test_pt_wire_0"
+    ]
+  },
+  "wire\tif v[9]==1:\tif v[9]==0:": {
+    "source": "5a3d93cb56",
+    "failed": [
+      "test_pt_wire_0",
+      "test_pt_wire_24"
+    ]
+  },
+  "wire\tp=gd_put(edit dst:,at: p,kind: 9,bits: v[4])\tp=gd_put(edit dst:,at: p,kind: 3,bits: v[4])": {
+    "source": "5a3d93cb56",
+    "failed": [
+      "test_pt_wire_0"
+    ]
+  },
+  "contacts\tp: 16,x: row.height\tp: 16,x: row.width": {
+    "source": "5a3d93cb56",
+    "failed": [
+      "test_pt_contacts_0"
+    ]
+  },
+  "contacts\top==8 or op==9\top==8 and op==9": {
+    "source": "5a3d93cb56",
+    "failed": [
+      "test_pt_contacts_0"
+    ]
+  },
+  "reports\tchoice==3: return pt_report_text\tchoice==4: return pt_report_text": {
+    "source": "5a3d93cb56",
+    "failed": [
+      "test_pt_reports_0"
+    ]
+  },
+  "reports\ttag==18: return pt_report_text\ttag==19: return pt_report_text": {
+    "source": "5a3d93cb56",
+    "failed": [
+      "test_pt_reports_0"
+    ]
+  },
+  "decisions\tcode==3: requested=nodes\tcode==2: requested=nodes": {
+    "source": "5a3d93cb56",
+    "failed": [
+      "test_pt_decisions_0"
+    ]
+  },
+  "decisions\tpart: 128),facts:\tpart: 32),facts:": {
+    "source": "5a3d93cb56",
+    "failed": [
+      "test_pt_decisions_0"
+    ]
+  },
+  "queue\thead=head+12+storage.read_u32_le(head)\thead=head+11+storage.read_u32_le(head)": {
+    "source": "refreshed",
+    "failed": [
+      "test_pt_queue_compact"
+    ]
+  },
+  "queue\tstart: p+12,end: next\tstart: p+11,end: next": {
+    "source": "refreshed",
+    "failed": [
+      "test_pt_queue_0"
+    ]
+  },
+  "parse\tif b<32: return 9\tif b<31: return 9": {
+    "source": "refreshed",
+    "failed": [
+      "test_pt_parse_control_boundary"
+    ]
+  },
+  "queue\treturn size>65536\treturn size>=65536": {
+    "source": "refreshed",
+    "failed": [
+      "test_pt_queue_handles"
+    ]
+  },
+  "queue\tif nodes[p]==1 and n==name.len:\tif nodes[p]==2 and n==name.len:": {
+    "source": "refreshed",
+    "failed": [
+      "test_pt_queue_handles"
+    ]
+  }
+}

@@ -5,7 +5,7 @@ import sys
 from pathlib import Path
 
 os.environ["WORK"] = os.environ.get("KMUTATE_ROOT", os.environ["TMPDIR"])
-from check import focus, joined, laser, run, tests, work
+from check import native_tests, focus, joined, laser, run, tests, work
 
 module = Path(sys.argv[1])
 body = joined(['gd_fields']) + Path("oracle/replay.lsrk").read_text() + Path("oracle/audit.lsrk").read_text()
@@ -24,7 +24,12 @@ assert entries and any(name.endswith('_0') for name in entries)
 checks = ''.join(f'\tif not {name}(): return 0\n' for name in entries)
 probe = source + '\npub fn test_pt_audit_all() -> u32:\n' + checks + '\treturn 1\n'
 path = work / "probe.lsrk"
-path.write_text(focus(probe, 'audit'))
+selected = focus(probe, 'audit')
 print(module, len(entries), flush=True)
-result = run(laser,'run',path,'--entry','test_pt_audit_all')
-assert result.strip() == '1', result
+if sys.argv[2:] == ["--full"]:
+    path.write_text(selected.split('pub fn test_pt_audit_all(')[0])
+    assert native_tests(path) == len(entries)
+else:
+    path.write_text(selected)
+    result = run(laser,'run',path,'--entry','test_pt_audit_all')
+    assert result.strip() == '1', result
