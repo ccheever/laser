@@ -14,7 +14,7 @@ bash oracle/pilot.sh "$out"
 while IFS= read -r file; do
     name=$(basename "$file" .lsrk)
     rc=0
-    kmutate "$file" --root . --run "bash oracle/mutant.sh $name" --out "$out/$name.tsv" || rc=$?
+    kmutate "$file" --root . --max 40 --jobs 2 --fast "bash oracle/mutant.sh $name" --run "env -u SAVES_PILOT bash oracle/mutant.sh $name" --out "$out/$name.tsv" || rc=$?
     # kmutate exits 1 for survivors. Check each against the equivalence table.
     if [[ $rc -gt 1 || ! -s "$out/$name.tsv" ]]; then exit 1; fi
 done < join
