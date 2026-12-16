@@ -43,3 +43,28 @@ patch('reflect.rs','    let check = format!(', '    let module = naga::front::wg
     let n=crate::ffi::gb_effect(source.as_bytes(), &mut text).unwrap();
     text.truncate(n as usize);
     let check=String::from_utf8(text).unwrap();''')
+patch('metal.rs','fn take_slot(', 'fn stage_slots(', '')
+patch('metal.rs','    let is_vertex =', '    Ok((stage, resources))',(here/'slots.rs').read_text())
+patch('metal.rs','        let stride = u32::try_from', '        let mut attributes', '''        let id=match crate::ffi::gb_mapping(i as u32,layout.stride,0).unwrap() {
+            30=>return Err("Metal vertex stride exceeds u32".into()),
+            31=>return Err("empty vertex layout has zero stride".into()),
+            n=>n,
+        };
+        let stride=layout.stride as u32;''')
+patch('metal.rs','            let offset = u32::try_from', '            let format = match', '''            if crate::ffi::gb_mapping(i as u32,layout.stride,attr.offset).unwrap()==32 {
+                return Err("Metal vertex attribute offset exceeds u32".into());
+            }
+            let offset=attr.offset as u32;''')
+p=src/'metal.rs'
+p.write_text(p.read_text().replace('id: u32::from(SIZES_BUFFER_SLOT) - 1 - i as u32,','id,'))
+patch('vulkan.rs','    fn validate(&self, words:', '/// Bakes a module',(here/'validator.rs').read_text())
+p=src/'vulkan.rs'
+p.write_text(p.read_text().replace('.arg("--version")','.arg(validator_args(true))').replace('!result.status.success() || !result.stdout.starts_with(b"SPIRV-Tools v2025.1 ")','!crate::ffi::gb_spirv_open(result.status.success(),&result.stdout).unwrap()'))
+patch('dxil.rs','fn direct_samplers(', '/// Translates one entry', '''fn direct_samplers(source:&str)->Result<String,String> {
+    let mut dst=vec![0;source.len()*2+128];
+    let result=crate::ffi::gb_samplers(source.as_bytes(),&mut dst).unwrap();
+    assert!(result>>32<2);
+    dst.truncate(result as u32 as usize);
+    let text=String::from_utf8(dst).unwrap();
+    if result>>32==0 { Ok(text) } else { Err(text) }
+}''')

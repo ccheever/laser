@@ -2,3 +2,8 @@ record GBRequest:
 	digest: u32
 	text: u32
 	ordinal: u32
+
+record GBGroup:
+	start: u32
+	length: u32
+	group: u32

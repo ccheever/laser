@@ -209,3 +209,107 @@ pub fn test_game_capacity() -> bool:
 	if gb_select(present: true, s: good, edit result: pair.as_mut_slice().take_mut(1))!=17179869184: return false
 	if gb_select(present: true, s: bad, edit result: pair.as_mut_slice())!=17179869184: return false
 	return gb_select(present: true, s: good, edit result: pair.as_mut_slice())==1
+
+fn gb_stage(stage, layouts: u32, bindings, runtime, expected: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var b: FixedArray[u32, 128]=fixed_new()
+	var r: FixedArray[u32, 128]=fixed_new()
+	var dst: FixedArray[u32, 128]=fixed_new()
+	let nb=gb_unpack(bytes: bindings, edit dst: b.as_mut_slice())
+	let nr=gb_unpack(bytes: runtime, edit dst: r.as_mut_slice())
+	let n=expected.len/4
+	let status=gb_slots(stage:, layouts:, bindings: b.as_slice().take(nb), runtime: r.as_slice().take(nr), edit dst: dst.as_mut_slice().take_mut(n))
+	return status==0 and gb_same(words: dst.as_slice().take(n), expected:)
+
+pub fn test_mapping() -> bool:
+	facets no_gc
+	if gb_mapping(index: 0, stride: 4294967295, offset: 4294967295)!=29: return false
+	if gb_mapping(index: 29, stride: 1, offset: 0)!=0: return false
+	if gb_mapping(index: 30, stride: 1, offset: 0)!=33: return false
+	if gb_mapping(index: 0, stride: 0, offset: 0)!=31: return false
+	if gb_mapping(index: 0, stride: 4294967296, offset: 0)!=30: return false
+	return gb_mapping(index: 0, stride: 1, offset: 4294967296)==32
+
+pub fn test_slot_limits() -> bool:
+	facets no_gc, fuel
+	var b: FixedArray[u32, 96]=fixed_new()
+	var r: FixedArray[u32, 3]=fixed_new()
+	var dst: FixedArray[u32, 128]=fixed_new()
+	for kind in 0..<13:
+		for i in 0..<32:
+			b[3*i+2]=kind
+		var code: u32=2
+		var limit: u32=31
+		if kind==0 or kind==1 or kind==7: code=1
+		if kind==3 or kind==5:
+			code=3
+			limit=16
+		if gb_slots(stage: 0, layouts: 0, bindings: b.as_slice().take(3*limit), runtime: r.as_slice().take(0), edit dst: dst.as_mut_slice())!=0: return false
+		if gb_slots(stage: 0, layouts: 0, bindings: b.as_slice().take(3*limit+3), runtime: r.as_slice().take(0), edit dst: dst.as_mut_slice())!=code: return false
+		if dst[0]!=limit: return false
+	b[2]=0
+	if gb_slots(stage: 0, layouts: 30, bindings: b.as_slice().take(3), runtime: r.as_slice(), edit dst: dst.as_mut_slice())!=1: return false
+	if gb_slots(stage: 0, layouts: 31, bindings: b.as_slice(), runtime: r.as_slice(), edit dst: dst.as_mut_slice())!=5: return false
+	if gb_slots(stage: 2, layouts: 0, bindings: b.as_slice(), runtime: r.as_slice(), edit dst: dst.as_mut_slice())!=5: return false
+	if gb_slots(stage: 4, layouts: 0, bindings: b.as_slice(), runtime: r.as_slice(), edit dst: dst.as_mut_slice())!=5: return false
+	if gb_slots(stage: 0, layouts: 0, bindings: b.as_slice().take(1), runtime: r.as_slice(), edit dst: dst.as_mut_slice())!=5: return false
+	if gb_slots(stage: 0, layouts: 0, bindings: b.as_slice(), runtime: r.as_slice().take(1), edit dst: dst.as_mut_slice())!=5: return false
+	if gb_slots(stage: 0, layouts: 0, bindings: b.as_slice(), runtime: r.as_slice(), edit dst: dst.as_mut_slice().take_mut(5))!=5: return false
+	r[0]=2
+	return gb_slots(stage: 0, layouts: 0, bindings: b.as_slice(), runtime: r.as_slice(), edit dst: dst.as_mut_slice())==4
+
+fn gb_hlsl(src: Slice[u8], ok: bool, expected: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var dst: FixedArray[u8, 1024]=fixed_new()
+	let result=gb_samplers(source: src, edit dst: dst.as_mut_slice())
+	if (result<GM_BAD)!=ok or as_u32(result)!=expected.len: return false
+	return dst.as_slice().eq_at(0,expected)
+
+pub fn test_hlsl_space() -> bool:
+	facets no_gc, fuel
+	var dst: FixedArray[u8, 1]=fixed_new()
+	if gb_samplers(source: b"\xff", edit dst: dst.as_mut_slice())!=GM_BAD: return false
+	if gb_samplers(source: b"x", edit dst: dst.as_mut_slice())!=GM_SPACE: return false
+	return gb_samplers(source: b"\x0a", edit dst: dst.as_mut_slice())==1
+
+fn gb_pipe(input, bytes: Slice[u8], rejected: bool) -> bool:
+	facets no_gc, fuel
+	var words: FixedArray[u32, 16]=fixed_new()
+	let n=gb_unpack(bytes: input, edit dst: words.as_mut_slice())
+	var dst: FixedArray[u8, 64]=fixed_new()
+	if not gb_spirv_bytes(words: words.as_slice().take(n), edit dst: dst.as_mut_slice().take_mut(bytes.len)): return false
+	if not dst.as_slice().eq_at(0,bytes): return false
+	var job: FixedArray[u32, 2]=fixed_new()
+	for i in 0..<3:
+		if gb_spirv_validate(edit job: job.as_mut_slice(), completion: 0)!=i+1: return false
+	if rejected: return gb_spirv_validate(edit job: job.as_mut_slice(), completion: 2)==7
+	return gb_spirv_validate(edit job: job.as_mut_slice(), completion: 0)==4
+
+pub fn test_validator_errors() -> bool:
+	facets no_gc, fuel
+	var job: FixedArray[u32, 2]=fixed_new()
+	if gb_spirv_validate(edit job: job.as_mut_slice().take_mut(1), completion: 0)!=9: return false
+	job[0]=1
+	if gb_spirv_validate(edit job: job.as_mut_slice(), completion: 1)!=5: return false
+	for i in 0..<3:
+		job[0]=2
+		if gb_spirv_validate(edit job: job.as_mut_slice(), completion: 1)!=3: return false
+		var expected: u32=8
+		if i>0: expected=5+i
+		if gb_spirv_validate(edit job: job.as_mut_slice(), completion: i)!=expected: return false
+	var dst: FixedArray[u8, 64]=fixed_new()
+	if gb_spirv_bytes(words: job.as_slice(), edit dst: dst.as_mut_slice().take_mut(7)): return false
+	if gb_spirv_args(probe: true, edit dst: dst.as_mut_slice())!=9 or not dst.as_slice().eq_at(0,b"--version"): return false
+	let args=b"--target-env\x00vulkan1.1\x00-"
+	return gb_spirv_args(probe: false, edit dst: dst.as_mut_slice())==args.len and dst.as_slice().eq_at(0,args)
+
+pub fn test_slot_max_and_unused() -> bool:
+	facets no_gc, fuel
+	var b: FixedArray[u32, 6]=fixed_new()
+	b[4]=1
+	var r: FixedArray[u32, 3]=fixed_new()
+	var dst: FixedArray[u32, 12]=fixed_new()
+	if gb_slots(stage: 1, layouts: 0, bindings: b.as_slice(), runtime: r.as_slice(), edit dst: dst.as_mut_slice())!=0: return false
+	if dst[1]!=1: return false
+	if gb_slots(stage: 0, layouts: 1, bindings: b.as_slice(), runtime: r.as_slice(), edit dst: dst.as_mut_slice())!=0: return false
+	return dst[9]==256

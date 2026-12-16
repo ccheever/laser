@@ -1,8 +1,11 @@
 #![allow(dead_code)]
 mod reflection;
 use exact_gpu_bake::bake_metal;
+mod metal;
 mod recording;
+mod samplers;
 mod tools;
+mod validator;
 fn hex(bytes: &[u8]) -> String {
     if bytes.is_empty() {
         return "-".into();
@@ -105,6 +108,7 @@ fn bench(k: bool, cases: &[Vec<u32>]) -> (u128, u64) {
 }
 
 fn main() {
+    validator::instrument();
     if tools::tool() {
         return;
     }
@@ -123,6 +127,7 @@ fn main() {
                 );
             }
         }
+        Some("hlsl") => samplers::scale(),
         Some("scale") => {
             let mut seed = 7891;
             let mut n = 0;
@@ -138,7 +143,10 @@ fn main() {
             println!("{n}");
         }
         _ => {
+            samplers::vectors();
+            validator::vectors();
             tools::vectors();
+            metal::vectors();
             reflection::vectors();
             recording::vectors();
             ledger::vectors();

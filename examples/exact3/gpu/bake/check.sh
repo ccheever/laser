@@ -31,6 +31,7 @@ cmp oracle/vectors "$S/vectors"
 python3 oracle/replay.py
 "$LASER" test "$S/replay.lsrk" --json >"$S/tests.json" || { cat "$S/tests.json"; exit 1; }
 "$S/oracle" scale | tee "$S/scale"
+"$S/oracle" hlsl | tee "$S/hlsl"
 (cd "$S" && "$LASER" build bake.lsrk --target=wasm32 --release --lean --wasm-export laser_gb_coordinate)
 node oracle/wasm.js | tee "$S/wasm-count"
 python3 oracle/seeds.py | tee "$S/seeds"

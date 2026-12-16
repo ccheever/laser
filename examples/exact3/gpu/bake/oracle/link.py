@@ -14,6 +14,8 @@ for module,path in [('reflect',src/'reflect.rs'),('compiler',src/'compiler.rs'),
     fixtures+=f'#[path="{path}"] mod {module};\n'
 (s/'ledger.rs').write_text((src/'game.rs').read_text()+'\n'+Path('oracle/adapter/ledger.rs').read_text()+Path('oracle/ledger.rs').read_text())
 fixtures+=f'#[path="{s}/ledger.rs"] mod ledger;\n'
+dx=(src/'dxil.rs').read_text()
+fixtures+='use std::collections::BTreeMap;\n'+dx[dx.index('const SAMPLER_INDEX_SPACE'):dx.index('pub struct DxilCompiler')]+dx[dx.index('fn direct_samplers'):dx.index('/// Translates one entry')]
 (s/'fixtures.rs').write_text(fixtures)
 cmd=['rustc','-O','--edition=2024','oracle/main.rs','-o',str(s/'oracle'),'-L',str(s),'-lstatic=bake']
 for path in sorted(set(p.parent for p in deps.values())):

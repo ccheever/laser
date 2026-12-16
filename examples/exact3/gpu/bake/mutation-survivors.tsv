@@ -2,3 +2,4 @@ file	line	mutation	reason
 compiler.lsrk	98	n==GM_NONE to false	gm_add and gm_number both propagate GM_NONE for a short loan. The early exit avoids further work only.
 game.lsrk	27	known=true to false	Rehashes a source already proven equal byte for byte to one admitted with that exact digest.
 game.lsrk	38	not known to true	Rechecks the same SHA-256 after byte equality. Only the amount of work changes.
+metal.lsrk	72	< to <=	Only the value 256 differs in the guard. Assigning 256 to the slot leaves its initial sentinel unchanged for unique reflected bindings.

@@ -29,6 +29,18 @@ with (s/'replay.lsrk').open('w') as f:
         elif tag=='binding':
             fields,expected=args
             expr=f'gb_kind(data: {packed(fields)}, expected: {expected})'
+        elif tag=='slots':
+            stage,n,b,r,expected=args
+            expr=f'gb_stage(stage: {stage}, layouts: {n}, bindings: {packed(b)}, runtime: {packed(r)}, expected: {packed(expected)})'
+        elif tag=='sampler':
+            src,ok,text=args
+            expr=f'gb_hlsl(src: {raw(src)}, ok: {ok}, expected: {raw(text)})'
+        elif tag=='probe':
+            success,stdout,ok=args
+            expr=f'gb_spirv_open(success: {success}, stdout: {raw(stdout)})=={ok}'
+        elif tag=='pipe':
+            words,data,rejected=args
+            expr=f'gb_pipe(input: {packed(words)}, bytes: {raw(data)}, rejected: {rejected})'
         elif tag=='compact':
             src,pairs,code,expected,data=args
             expr=f'gb_ranges(src: {raw(src)}, pairs: {packed(pairs)}, code: {code}, expected: {packed(expected)}, bytes: {raw(data)})'

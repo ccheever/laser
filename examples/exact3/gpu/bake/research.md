@@ -95,3 +95,30 @@ and probes, checking semantics, diagnostics and source translation.
 A K Naga port is absent. No calls into Naga count as K coverage.
 The four rustc module imports include unmodified private Rust bodies
 for comparison. The ledger observer is test-only.
+
+## Metal, Windows and Vulkan
+
+[observed] gb_slots allocates three independent slot namespaces. Layouts
+occupy descending vertex buffer IDs and the sizes slot reserves ID 30.
+K projects live runtime bindings back into global declaration order,
+including unused fields, with no vertex fields for compute. Input triples
+come from the still-live Naga representation. The vectors take the size
+order, resources and compute WGSL strings from the original tests and
+compare every slot, field and maximum with translate_metal. The mixed
+suite also compiles and renders through this path on macOS.
+
+[observed] For Windows the portable sampler pass runs independently.
+The oracle extracts the unchanged function and register-space constant
+from the Windows-only module. The differential compares successful UTF-8
+and refusal text byte for byte, including CRLF, missing groups, comparison
+samplers, plus signs and u32 overflow. A million generated inputs compare
+the optimized code. No HLSL writer, Windows compiler or signed container
+was tested. The Windows adapter splice is unbuilt.
+
+[observed] A subprocess double observes the arguments and stdin of the
+original validator, returns chosen versions and accepts or rejects a
+word vector. K controls admission, byte order, send/wait ordering and
+error precedence. These are protocol tests, with no SPIR-V validation
+claim. The optional real validator tests remain ignored. A caller must
+discard unpublished work on trap. The largest ABI loans remain u32
+bounded, including the flattened ledger and HLSL result.
