@@ -58,3 +58,9 @@ For nodes.rs the shared event reader now supplies route-aware events.
 Please expose an ordered binding expression walk with active slot loads,
 resource reads and action stores, plus scoped finite alternatives for
 plan_element_in. A handler lookup alone cannot settle changing membership.
+
+For idref.rs, K now reads the parent chain and intermediate arms from
+the shared view. For the declaration proof please supply id_text on
+the unselected plan and finite on the selected scope, keyed by binding
+and site, with constant, open prefix and suffix, and unknown results.
+The dialog diagnostic also needs the authored origin chain per site.

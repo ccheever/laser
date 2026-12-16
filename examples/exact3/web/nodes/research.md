@@ -372,3 +372,13 @@ must contribute both bits even when the raw event was already a press.
 K now selects text-input subtypes from raw literal code, requesting
 lowering for other expressions. General element resolution and active
 walks remain host dependencies. See the shared-view tests in oracle/replay.lsrk.
+
+## Shared ID paths
+
+The plan adapter no longer builds private parent and arm pairs or a
+parallel Each bitmap. web_view_up finds the containing site. The path
+writer keeps the intermediate region arms and reverses the result for
+lexical order. Scope intentionally checks an explicit arm first, matching
+enclosing_arm. Validation includes capacity, out-of-range and cycle cases.
+The 15-module check passed. The general declaration map and source
+diagnostic still depend on the Rust plan cache.

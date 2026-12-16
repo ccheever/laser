@@ -3,18 +3,13 @@
 fn k_resolve(plan:&Plan,from:Option<usize>,name:&str,constant:bool)->Result<usize,String> {
     use crate::webnodes_k::ffi;
     let count=plan.nodes.len();
-    let parent=|node:Option<NodesId>,arm:Option<exact_plan::ArmsId>|
-        [node.map_or(0,|id|id.0+1),arm.map_or(0,|id|id.0+1)];
-    let nodes=plan.nodes.iter().flat_map(|r|parent(r.parent,r.arm)).collect::<Vec<_>>();
-    let regions=plan.regions.iter().flat_map(|r|parent(r.parent,r.arm)).collect::<Vec<_>>();
-    let arms=plan.arms.iter().map(|a|a.region.0).collect::<Vec<_>>();
-    let loops=plan.regions.iter().map(|r|u32::from(r.kind==RegionKind::Each)).collect::<Vec<_>>();
+    let v=crate::plan_view::view(plan);
     let navigation=(0..count).map(|i|u32::from(literal(plan,i,PropId::NavigationKey).is_some())).collect::<Vec<_>>();
     let origins=vec![0;count]; // the map owner supplies copy diagnostics below
     let mut sites=vec![0;6*count];
     let mut paths=vec![0;count.max(1)];
     loop {
-        let n=ffi::web_nodes_sites_build(&nodes,&regions,&arms,&loops,&navigation,&origins,&mut sites,&mut paths).unwrap();
+        let n=ffi::web_nodes_sites_build(&v.nodes,&v.regions,&v.arms,&navigation,&origins,&mut sites,&mut paths).unwrap();
         if n==-1 {paths.resize(paths.len().checked_mul(2).unwrap(),0);continue}
         paths.truncate(n.try_into().unwrap());
         break;
