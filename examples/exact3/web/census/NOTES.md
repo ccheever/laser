@@ -61,3 +61,27 @@ pair at operation 3. A reply carries status 0 for success or 5 for a
 domain refusal. See repro/admission.lsrk for both paths. Neither the
 editor nor the census can reconstruct the prepared warnings or findings
 from the plan alone.
+
+### Diagnostic consumer for census.rs
+
+The merged shared/ publishes plan_view and file_map. The diagnostic
+entry in LEAD-NOTES points at ../../diag. Its DgRange, dg_new, dg_set,
+dg_append, dg_render and dg_range are private. WebDiagnostic in
+types.lsrk has no expected, fixes, host_fact, related or consequences
+slots. The group imports that record and web_records_diagnostic from
+the records owner. web_census_change returns exact-diag builder requests
+30, 33 and 36. The diagnostic transport imports dg_run from the runtime
+assembled by the diagnostic owner. It carries arbitrary previously
+attached fields through each operation. The normal web join exports the
+request functions. To consume replies in the common web build, stage
+the exact-diag runtime once (see oracle/stage.py) and expose this import
+to every group that issues record updates.
+
+    from "dg_owner.lsrk" import dg_run
+
+It needs the owner's signature dg_run(op: u32, s, aux: Slice[u8],
+edit t: Slice[u64], edit b: Slice[u8], edit dst: Slice[u8]) -> u64.
+A full diagnostic can then stay behind a payload handle for the web
+attempt. Provide a mutable message update for lib.rs:1128, which
+currently obtains a mutable Diagnostic for the 404 prefix. The census
+adapter reconstructs the host value for that callback only as needed.

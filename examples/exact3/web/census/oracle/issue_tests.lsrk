@@ -1,0 +1,28 @@
+pub fn test_web_census_creation() -> bool:
+	var dst: FixedArray[u8,1024]=fixed_new()
+	let a=web_census_issue(kind: 0,message: b"x",fix: b"",edit dst: dst.as_mut_slice())
+	if a<=0 or base_find(s: dst.as_slice().take(as_u32(a)),needle: b"Remove the named requirement or add its web lowering",start: 0)<0: return false
+	let b=web_census_issue(kind: 1,message: b"x",fix: b"",edit dst: dst.as_mut_slice())
+	if b<=0 or base_find(s: dst.as_slice().take(as_u32(b)),needle: b"Emit or settle every named item",start: 0)<0: return false
+	if web_census_issue(kind: 99,message: b"",fix: b"",edit dst: dst.as_mut_slice())!= -3: return false
+	if web_census_issue(kind: 0,message: b"\xff",fix: b"",edit dst: dst.as_mut_slice())!= -2: return false
+	return web_census_issue(kind: 0,message: b"x",fix: b"",edit dst: dst.as_mut_slice().tail_mut(1024))== -1
+
+pub fn test_web_census_changes() -> bool:
+	var dst: FixedArray[u8,512]=fixed_new()
+	for i in 0..<3:
+		if web_census_change(step: i,actual: b"unused",present: false,location: b"",hint: false,edit dst: dst.as_mut_slice())!=0: return false
+		if web_census_change(step: i,actual: b"x",present: true,location: b"{}",hint: true,edit dst: dst.as_mut_slice().tail_mut(512))!= -1: return false
+	if web_census_change(step: 0,actual: b"",present: true,location: b"{}",hint: true,edit dst: dst.as_mut_slice())!=128849018882 or not dst.as_slice().eq_at(0,b"{}"): return false
+	if web_census_change(step: 1,actual: b"",present: true,location: b"",hint: true,edit dst: dst.as_mut_slice())!=141733920770 or not dst.as_slice().eq_at(0,b"\"\""): return false
+	let a=web_census_change(step: 2,actual: b"",present: false,location: b"",hint: true,edit dst: dst.as_mut_slice())
+	if (as_u64(a)>>32)!=36 or base_find(s: dst.as_slice().take(as_u32(a)),needle: b"Move style values",start: 0)<0: return false
+	if web_census_change(step: 1,actual: b"\xff",present: true,location: b"",hint: false,edit dst: dst.as_mut_slice())!= -2: return false
+	if web_census_change(step: 0,actual: b"",present: false,location: b"\xff",hint: false,edit dst: dst.as_mut_slice())!= -2: return false
+	return web_census_change(step: 99,actual: b"",present: false,location: b"",hint: false,edit dst: dst.as_mut_slice())== -3
+
+pub fn test_web_census_unknown_owner() -> bool:
+	var dst: FixedArray[u8,15]=fixed_new()
+	if web_census_unmapped(known: false,index: 1,edit dst: dst.as_mut_slice())!=4 or not dst.as_slice().eq_at(0,b"node"): return false
+	if web_census_unmapped(known: true,index: 0xffffffff,edit dst: dst.as_mut_slice())!=15 or not dst.as_slice().eq_at(0,b"node:4294967295"): return false
+	return web_census_unmapped(known: true,index: 0xffffffff,edit dst: dst.as_mut_slice().tail_mut(1))== -1

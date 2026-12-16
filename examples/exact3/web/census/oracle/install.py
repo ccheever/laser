@@ -9,6 +9,12 @@ def splice(src, start, end, body):
     return src[:a]+body+src[src.index(end,a):]
 
 def install(admission, census):
+    lib = admission.parent/'lib.rs'
+    body = lib.read_text()
+    body = replace(body, 'for (key, d) in &mut census.refusals {','census.refusals.with_diagnostics(|key,d| {')
+    body = replace(body, '            }\n        }\n        if let Some(status) = page.head.status', '            });\n        }\n        if let Some(status) = page.head.status')
+    lib.write_text(body+'\nmod census_issue;\n')
+    (admission.parent/'census_issue.rs').write_text(Path('oracle/adapter/issue.rs').read_text())
     src = admission.read_text()
     for name in ['compile_refusal','authored_data','account_refusal','repeated','reject']:
         first = ('fn ' if name=='reject' else 'pub(crate) fn ')+name+'('
@@ -49,10 +55,16 @@ def install(admission, census):
     src = replace(src,'pub refusals: BTreeMap<(String, String, Option<CommandSite>), exact_diag::Diagnostic>',
                   'pub refusals: CensusRefusals')
     src = splice(src,'        self.refusals\n            .entry((site.clone()', '\n    }',
-                 '''        let d = refusal(STATIC,message.clone(),"Remove the named requirement or add its web lowering").actual(site.clone());
+                 '''        let bytes = crate::census_issue::issue(0,&message,"");
+        let d = crate::census_issue::update(bytes,Some(&site),None,false);
         self.refusals.retain((site,message,command),d,false);''')
-    src = splice(src,'        self.refusals\n            .entry((owner,', '\n    }',
-                 '        self.refusals.retain((owner,diagnostic.message.clone(),None),diagnostic,false);')
+    src = splice(src,'        let owner = ancestor.map_or_else(', '\n    }',
+                 '''        let mut owner=[0;32];
+        let n=k::web_census_unmapped(ancestor.is_some(),ancestor.map_or(0,|n|n.0),&mut owner).unwrap();
+        let owner=std::str::from_utf8(&owner[..usize::try_from(n).unwrap()]).unwrap().to_owned();
+        let bytes=crate::census_issue::update(serde_json::to_vec(&diagnostic).unwrap(),
+            ancestor.map(|_|owner.as_str()),None,false);
+        self.refusals.retain((owner,diagnostic.message,None),bytes,false);''')
     src = splice(src,'        let mut binding_nodes = None;', '\n    }', Path('oracle/adapter/diagnostics.rs').read_text())
     src = splice(src,'        match result {','\n    }','''        let choice = k::web_census_take(result.is_ok(),0,1).unwrap();
         match (choice,result) {
