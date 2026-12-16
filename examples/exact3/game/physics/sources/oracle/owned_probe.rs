@@ -77,6 +77,7 @@ fn travel() -> usize {
     count
 }
 pub fn run() {
+    fans();
     invalidations();
     println!("travel comparisons {}", travel());
 }
@@ -116,5 +117,16 @@ fn invalidations() {
         );
         let target = slot.unwrap_or(123);
         assert!(k::ps_invalid_hit(&data[..n], a, b, target, target).unwrap());
+    }
+}
+
+fn fans() {
+    for word in [0u32,0x80000000,0xff800000,0x7f800000,0x7fc00001,1,0x80000001] {
+        let mut s=[0;5];
+        let mut p=[k::PsCoords::default();12];
+        assert_eq!(k::ps_walk_fan(1,1,false,false,0,0,&[0;3],&mut s,&mut p).unwrap(),1);
+        assert_eq!(k::ps_walk_fan(1,1,true,true,1,2,&[word;3],&mut s,&mut p).unwrap(),0);
+        assert_eq!(s[2],1);
+        assert_eq!([p[0].x,p[0].y,p[0].z].map(f32::to_bits),[word;3]);
     }
 }

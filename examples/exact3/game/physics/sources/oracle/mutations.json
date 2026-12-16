@@ -302,5 +302,13 @@
   [
     "return a.code<b.code",
     "return a.code>b.code"
+  ],
+  [
+    "if state[1]<6:",
+    "if state[1]<5:"
+  ],
+  [
+    "if state[0]==3: return fetch|4",
+    "if state[0]==3: return 4"
   ]
 ]

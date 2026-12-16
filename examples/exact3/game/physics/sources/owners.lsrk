@@ -162,3 +162,32 @@ pub fn ps_invalid_hit(rows: Slice[PsInvalid], low, high: u64, a, b: u32) -> bool
 		if row.code!=0: slot=as_u32(row.code-1)
 		if ps_invalid(same_pair: true, low: row.owner==low, all_slots: row.code==0, slot:, a:, b:): return true
 	return false
+
+// The receipt must still be read on step six even if the next direction
+// resets the geometry. Bits 1, 2, 4 request reset, fetch and finish.
+@export_abi
+pub fn ps_walk_fan(piece, vertex: u32, present, same_part: bool, next_piece, edge: u32, ghost: Slice[u32], edit state: Slice[u32], edit points: Slice[PsCoords]) -> u32:
+	requires state.len>=5 and points.len>=12 and ghost.len>=3
+	if state[0]>=3: return 0
+	var fetch: u32=0
+	if state[0]!=0:
+		let action=ps_fan_action(present:, same_part:, same_piece: next_piece==piece)
+		if action!=0:
+			if state[2]>=12: return 0
+			points[state[2]]=ps_coords(ps_vec(a: ghost, i: 0))
+			state[2]=state[2]+1
+			if action==1:
+				state[0]=3
+				return 0
+			fetch=2
+			state[1]=state[1]+1
+			if state[1]<6:
+				state[3]=next_piece
+				state[4]=ps_fan(forward: state[0]==1, first: false, edge:)
+				return fetch
+	state[0]=state[0]+1
+	if state[0]==3: return fetch|4
+	state[1]=0
+	state[3]=piece
+	state[4]=ps_fan(forward: state[0]==1, first: true, edge: vertex)
+	return fetch|1
