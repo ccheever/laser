@@ -1381,3 +1381,15 @@ in 10,000 calls against 1,280,000 bytes in 15,000 calls for Rust.
 Both return the same ordered vector. Knowing its exact length before
 collecting explains the lower host allocation count. The shared host
 had large timing outliers. See [raw pairs](oracle/pairs.csv).
+
+## Composed Canvas replies
+
+The original 2,197 byte perturbations remain. A second seed composes
+a million replies with variable tuple position, preceding successes,
+whitespace, malformed nesting, Unicode escapes, raw byte replacements,
+truncation and counts through u64::MAX. Both drawer entry points receive
+each input. Compare every name span, decoded byte, arity, return code
+and prefixed diagnostic with the exact Vec<(String, usize)> visitor.
+A standalone run against the scratch Cargo graph found 728,179 errors
+and 271,821 successes, with no differences. This tests short replies
+on a 64-bit host. It does not establish large-input memory behavior.

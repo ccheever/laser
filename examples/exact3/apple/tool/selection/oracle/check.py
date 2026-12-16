@@ -35,6 +35,8 @@ def compile_k(name, extra):
 def generated():
     command, binary = optimized("generated", "selection", "selection")
     counts = json.loads(subprocess.check_output([binary], cwd=work / "exact3", text=True))
+    if counts["composed_rosters"] < 1_000_000 or not 0 < counts["composed_errors"] < counts["composed_rosters"]:
+        raise RuntimeError(counts)
     if counts["svg_limits"] != 6:
         raise RuntimeError(counts)
     if counts["rosters"] != 2197 or not 0 < counts["roster_errors"] < counts["rosters"]:
