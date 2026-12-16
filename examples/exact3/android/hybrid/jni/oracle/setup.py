@@ -17,6 +17,8 @@ def enable(pkg):
     tier.write_text(tier.read_text().replace('#[no_mangle]', '#[cfg(all(feature = "tier2-text", exact_tier2_text))]\n#[no_mangle]'))
 
 def extra(pkg,oracle):
+    with (pkg/"src/gestures.rs").open("a") as out:
+        out.write("\n"+(oracle/"enqueue.rs").read_text())
     import runpy
     lookup=runpy.run_path(str(oracle/"handles.py"))["tests"](pkg/"src","original_units" in (pkg/"src/jni.rs").read_text())
     lookup+=(oracle/"lookup.rs").read_text()
@@ -127,6 +129,8 @@ def patch(pkg,oracle,capture):
     else:
         g=replace(g,hits,"    let hit_u64=jni_hits(env,hit_nodes);\n")
         g=replace(g,cut(g,"    let mut hit: Vec<u64>", "    let session ="), "    let hit=jni_hits(env,hit_nodes);\n")
+        for key in ("codes","commits"):
+            g=replace(g,"if "+key+".is_empty() {","if !crate::ah_k::ah_jni_publish(false,true,"+key+".len() as u64).unwrap() {")
         g+="\n"+(oracle/"adapter/hit.rs").read_text()
     app=cut(w,'format!("the app refused', ');')
     session=cut(j,'format!("the session refused', ');')
@@ -235,7 +239,7 @@ def install(pkg,oracle):
         "ah_jni_copy":("false","exact_android","ah_vm_bytes"),
         "ah_jni_throw":("0","exact_android","ah_vm_strings"),
         "ah_jni_schedule":("0","exact_android","ah_vm_schedule"),
-        "ah_jni_publish":("false","exact_android","ah_vm_delivery"),
+        "ah_jni_publish":("false","exact_android","ah_vm_"),
         "ah_jni_sample":("0","exact_android","ah_vm_layout"),
         "ah_jni_columns":("0","exact_android","ah_vm_projection"),
         "ah_jni_hits":("0","exact_android","ah_vm_projection"),

@@ -6,6 +6,12 @@ root=Path(__file__).resolve().parents[2]
 # These APIs serve the provider adapters, not the isolated JNI fixture.
 # Also require the controllers that call the shared APIs internally.
 providers={
+    "motion/outputs":"ah_gesture_axis ah_gesture_action ah_gesture_lift ah_gesture_hint ah_gesture_offsets",
+    "motion/gestures":"ah_gestures_sample_transform",
+    "drive_api":"ah_motion_begin ah_motion_complete",
+    "binding_api":"ah_registration_start ah_registration_reply ah_registration_value",
+    "commits_api":"ah_commit_keep ah_commit_view ah_commit_retire",
+    "haptics_api":"ah_event_space ah_cue_post ah_cue_take",
     "frame_api":"ah_buffer_view",
     "error_api":"ah_message_view ah_message_write",
     "paragraph_api":"ah_measure_start ah_measure_continue",
@@ -20,9 +26,14 @@ def imports():
     listed=(root/"jni/join.txt").read_text().splitlines()
     result=set()
     for name in providers:
+        if name.startswith("motion/"): continue
         path=root/"shared"/(name+".lsrk")
         assert "../shared/"+path.name in listed
         result.update(re.findall(r"@export_abi\npub fn (ah_\w+)\(",path.read_text()))
+    for name in ("gestures","outputs"):
+        module=root/"motion"/(name+".lsrk")
+        assert "../motion/"+module.name in listed
+        result.update(re.findall(r"@export_abi\npub fn (ah_\w+)\(",module.read_text()))
     return result
 
 
@@ -32,7 +43,7 @@ def instrument(work,entries,release):
     abi=work/"abi/switch.rs"
     code=abi.read_text()
     for name,names in providers.items():
-        assert "shared/"+name+".lsrk" in release
+        assert (name if "/" in name else "shared/"+name)+".lsrk" in release
         for symbol in names.split():
             value,target,test=entries[symbol]
             at=code.index("{",code.index("pub fn "+symbol+"("))+1

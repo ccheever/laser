@@ -1,6 +1,6 @@
 {
   "adapter": {
-    "passed": 197,
+    "passed": 198,
     "failed": 0,
     "ignored": 12,
     "bypass_refused": [
@@ -60,6 +60,7 @@
       "jni::calls::ah_vm_bytes",
       "jni::calls::ah_vm_clipboard",
       "jni::calls::ah_vm_delivery",
+      "jni::calls::ah_vm_gesture_delivery",
       "jni::calls::ah_vm_handles",
       "jni::calls::ah_vm_launch",
       "jni::calls::ah_vm_layout",
@@ -96,6 +97,7 @@
       "ah_alarm_read",
       "ah_alarm_release",
       "ah_alarm_stage",
+      "ah_android_transition",
       "ah_buffer_begin",
       "ah_buffer_finish",
       "ah_buffer_reserve",
@@ -108,14 +110,41 @@
       "ah_cancel_take",
       "ah_clock_sample",
       "ah_clock_verdict",
+      "ah_commit_keep",
+      "ah_commit_retire",
+      "ah_commit_size",
+      "ah_commit_view",
+      "ah_cue_post",
+      "ah_cue_take",
+      "ah_event_space",
+      "ah_gesture_action",
+      "ah_gesture_axis",
+      "ah_gesture_deadline",
+      "ah_gesture_hint",
+      "ah_gesture_lifecycle",
+      "ah_gesture_lift",
+      "ah_gesture_offsets",
+      "ah_gesture_slop",
+      "ah_gestures_advance",
+      "ah_gestures_new",
+      "ah_gestures_observe_style",
+      "ah_gestures_record",
+      "ah_gestures_sample_transform",
+      "ah_gestures_scroll_arbitration",
+      "ah_gestures_step_pointer",
       "ah_measure_continue",
       "ah_measure_start",
       "ah_message_view",
       "ah_message_write",
+      "ah_motion_begin",
+      "ah_motion_complete",
       "ah_packet_read",
       "ah_packet_reset",
       "ah_packet_retire",
-      "ah_packet_start"
+      "ah_packet_start",
+      "ah_registration_reply",
+      "ah_registration_start",
+      "ah_registration_value"
     ],
     "exports": 40,
     "stock_controls": {
@@ -165,7 +194,24 @@
         "jni::calls::ah_vm_schedule"
       ],
       "ah_jni_publish": [
-        "jni::calls::ah_vm_delivery"
+        "jni::calls::ah_vm_lease",
+        "jni::calls::ah_vm_lookup",
+        "jni::calls::ah_vm_bytes",
+        "jni::calls::ah_vm_handles",
+        "jni::calls::ah_vm_policy",
+        "jni::calls::ah_vm_schedule",
+        "jni::calls::ah_vm_paragraph",
+        "jni::calls::ah_vm_routes",
+        "jni::calls::ah_vm_strings",
+        "jni::calls::ah_vm_projection",
+        "jni::calls::ah_vm_text",
+        "jni::calls::ah_vm_layout",
+        "jni::calls::ah_vm_gesture_delivery",
+        "jni::calls::ah_vm_numbers",
+        "jni::calls::ah_vm_launch",
+        "jni::calls::ah_vm_palette",
+        "jni::calls::ah_vm_delivery",
+        "jni::calls::ah_vm_clipboard"
       ],
       "ah_jni_sample": [
         "jni::calls::ah_vm_layout"
@@ -497,12 +543,12 @@
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "host": "macOS-27.3-arm64-arm-64bit",
   "reference": {
-    "passed": 198,
+    "passed": 199,
     "failed": 0,
     "ignored": 12,
     "detail": {
-      "observed": 379,
-      "unique": 362,
+      "observed": 384,
+      "unique": 365,
       "cross_target": 6
     },
     "case_sha256": "99a78b81d349b31ce99e829607088269f68c18378ddb0e4ec36c19b34d04dab1",
@@ -512,6 +558,7 @@
       "jni::calls::ah_vm_bytes",
       "jni::calls::ah_vm_clipboard",
       "jni::calls::ah_vm_delivery",
+      "jni::calls::ah_vm_gesture_delivery",
       "jni::calls::ah_vm_handles",
       "jni::calls::ah_vm_launch",
       "jni::calls::ah_vm_layout",
@@ -628,22 +675,28 @@
     "shared/packets.lsrk",
     "shared/packets_api.lsrk",
     "shared/aborted.lsrk",
-    "shared/aborted_api.lsrk"
+    "shared/aborted_api.lsrk",
+    "shared/drive_api.lsrk",
+    "shared/binding_api.lsrk",
+    "shared/commits_api.lsrk",
+    "shared/haptics_api.lsrk",
+    "motion/gestures.lsrk",
+    "motion/outputs.lsrk"
   ],
   "rung1": {
     "native": {
-      "approved": 739,
-      "residual": 373
+      "approved": 842,
+      "residual": 459
     },
     "wasm32": {
-      "approved": 739,
-      "residual": 373
+      "approved": 842,
+      "residual": 459
     }
   },
   "replay": {
-    "vectors": 368,
+    "vectors": 371,
     "cases": {
-      "1": 9,
+      "1": 11,
       "11": 6,
       "12": 7,
       "13": 4,
@@ -668,13 +721,13 @@
       "31": 16,
       "32": 47,
       "33": 15,
-      "4": 12,
+      "4": 13,
       "5": 6
     },
     "tests": 10,
     "arms": 3
   },
-  "wasm": 368,
+  "wasm": 371,
   "commands": [
     "$LASER build hybrid.lsrk --release --lean --static-lib libfields.a --emit-abi abi",
     "$LASER build hybrid.lsrk --release --lean --target=wasm32 -o group.wasm",
@@ -699,7 +752,7 @@
     "AH_SKIP=ah_jni_copy exact_android ah_vm_bytes",
     "AH_SKIP=ah_jni_throw exact_android ah_vm_strings",
     "AH_SKIP=ah_jni_schedule exact_android ah_vm_schedule",
-    "AH_SKIP=ah_jni_publish exact_android ah_vm_delivery",
+    "AH_SKIP=ah_jni_publish exact_android ah_vm_",
     "AH_SKIP=ah_jni_sample exact_android ah_vm_layout",
     "AH_SKIP=ah_jni_columns exact_android ah_vm_projection",
     "AH_SKIP=ah_jni_hits exact_android ah_vm_projection",
@@ -757,6 +810,57 @@
   ],
   "joined": {
     "bypass_refused": {
+      "ah_gesture_axis": [
+        "gestures::ah_motion_projection"
+      ],
+      "ah_gesture_action": [
+        "gestures::ah_motion_projection"
+      ],
+      "ah_gesture_lift": [
+        "gestures::ah_motion_projection"
+      ],
+      "ah_gesture_hint": [
+        "gestures::ah_motion_projection"
+      ],
+      "ah_gesture_offsets": [
+        "gestures::ah_motion_projection"
+      ],
+      "ah_gestures_sample_transform": [
+        "gestures::tests::ordinary_scale_interrupts_without_a_recognizer"
+      ],
+      "ah_motion_begin": [
+        "gestures::tests::ordinary_scale_interrupts_without_a_recognizer"
+      ],
+      "ah_motion_complete": [
+        "gestures::tests::ordinary_scale_interrupts_without_a_recognizer"
+      ],
+      "ah_registration_start": [
+        "gestures::tests::named_height_uses_the_last_position_and_returns_on_no_write"
+      ],
+      "ah_registration_reply": [
+        "gestures::tests::hybrid_gesture_session_drives_swipe_transform_and_handoff_sheet"
+      ],
+      "ah_registration_value": [
+        "gestures::ah_seed_registration_defaults"
+      ],
+      "ah_commit_keep": [
+        "gestures::ah_commit_release_order"
+      ],
+      "ah_commit_view": [
+        "gestures::ah_commit_release_order"
+      ],
+      "ah_commit_retire": [
+        "gestures::ah_commit_release_order"
+      ],
+      "ah_event_space": [
+        "gestures::ah_cue_detach_order"
+      ],
+      "ah_cue_post": [
+        "gestures::ah_cue_detach_order"
+      ],
+      "ah_cue_take": [
+        "gestures::ah_cue_detach_order"
+      ],
       "ah_buffer_view": [
         "tests::incremental_delta_omits_unchanged_fields_and_seeded_full_is_larger"
       ],
@@ -816,7 +920,7 @@
       "window",
       "jni"
     ],
-    "inputs": 226,
+    "inputs": 232,
     "lean": {
       "native": {
         "approved": 4652,
@@ -828,7 +932,7 @@
       }
     },
     "tests": {
-      "passed": 179,
+      "passed": 184,
       "failed": 0,
       "ignored": 12
     },

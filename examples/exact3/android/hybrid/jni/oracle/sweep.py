@@ -35,7 +35,14 @@ def original():
         assert sha(oracle/(f.stem+".tsv"))==old["reports"][f.stem]
     # All original release inputs, vectors and replay code are still live.
     for path,digest in old["inputs"].items():
-        if path not in ("jni/dispatch.lsrk","jni/check.sh","jni/join.txt","jni/oracle/setup.py","jni/oracle/sweep.py"):
+        if path=="jni/oracle/vectors.txt":
+            # The complete gesture drain adds UTF-16 and decimal cases.
+            # Reconstruct and hash every original case in its original order.
+            all_rows=(root/path).read_bytes().splitlines(True)
+            extra=set((oracle/"added-vectors.txt").read_bytes().splitlines(True))
+            assert extra<=set(all_rows) and len(all_rows)==len(set(all_rows))
+            assert hashlib.sha256(b"".join(r for r in all_rows if r not in extra)).hexdigest()==digest
+        elif path not in ("jni/dispatch.lsrk","jni/check.sh","jni/join.txt","jni/oracle/setup.py","jni/oracle/sweep.py"):
             assert sha(root/path)==digest, path
     listed = {(group/p).resolve() for p in (group/"join.txt").read_text().splitlines()}
     assert all(root/p in listed for p in old["inputs"] if p.endswith(".lsrk")
@@ -81,9 +88,10 @@ if __name__=="__main__":
         current = inputs(file)
         # Only the receipt reader changed for these isolated tests. Both
         # commands still execute the identical focus.py and group.js.
-        if name in ("boundary","columns","launch","notices") and prior:
+        if prior:
             driver = "jni/oracle/sweep.py"
-            if prior["inputs"][driver]=="b117579bf61d8796cfc8ec35337c0ee8114eea1f79995765c6a8c8a5bd2ae334":
+            if prior["inputs"][driver] in ("a25c6cefd77479404eaa0a24c517139727a4d9405ddc69c6bb96279a9cbbfcde",
+                                            "b117579bf61d8796cfc8ec35337c0ee8114eea1f79995765c6a8c8a5bd2ae334"):
                 current[driver]=prior["inputs"][driver]
         if current!=prior.get("inputs"):
             if sys.argv[1:]!=["refresh"]:

@@ -27,6 +27,15 @@ constants="".join(f"pub const {key}: u32 = {val};\n" for key,val in consts)
 path.write_text(constants+(c.ROOT/"oracle/adapter/fields.rs").read_text()+integration.declarations(s))
 navigation.install(c.ROOT,pkg)
 entries=bridge.install(c.ROOT,pkg,combined.groups(),work)
+# These provider probes exercise the same mixed queue used by the JNI drains.
+with (pkg/"src/gestures.rs").open("a") as out:
+    for item in ("output","haptic","commit","binding"):
+        out.write("\n"+(c.ROOT/"motion/oracle"/(item+"_test.rs")).read_text())
+    out.write("\n"+(c.ROOT/"jni/oracle/enqueue.rs").read_text())
+calls=(c.ROOT/"jni/oracle/calls.rs").read_text()
+with (pkg/"src/jni.rs").open("a") as out:
+    out.write("\n#[cfg(test)] mod joined_delivery {\n"+calls[:calls.index("#[test]")])
+    out.write(calls[calls.index("#[test]\nfn ah_vm_gesture_delivery"):].split("\n#[test]",1)[0]+"\n}\n")
 controls=seams.instrument(work,entries,release)
 (pkg/"examples/harvest.rs").unlink()
 original=Path(os.environ["RUST_TREE"])/"android/hybrid"

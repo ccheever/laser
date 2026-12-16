@@ -223,3 +223,54 @@ fn ah_vm_delivery() {
     assert!(!delta.is_null());
     EVENTS.with(|events| assert!(events.borrow().len() > 5));
 }
+
+#[test]
+fn ah_vm_gesture_delivery() {
+    thread_local! {
+        static CUES: RefCell<Vec<i32>>=RefCell::new(Vec::new());
+        static FIELDS: RefCell<Vec<String>>=RefCell::new(Vec::new());
+    }
+    extern "C" fn ints(_: JNIEnv, _: i32) -> JIntArray {
+        ptr::dangling_mut()
+    }
+    extern "C" fn strings(_: JNIEnv, _: i32, _: JClass, _: JObject) -> JObjectArray {
+        ptr::dangling_mut()
+    }
+    extern "C" fn cues(_: JNIEnv, _: JIntArray, _: i32, n: i32, data: *const i32) {
+        CUES.with(|v| {
+            v.borrow_mut()
+                .extend_from_slice(unsafe { std::slice::from_raw_parts(data, n as usize) })
+        });
+    }
+    extern "C" fn field(_: JNIEnv, _: JObjectArray, _: i32, _: JObject) {
+        FIELDS.with(|v| {
+            v.borrow_mut()
+                .push(UNITS.with(|u| String::from_utf16_lossy(&u.borrow())))
+        });
+    }
+    let mut t = table();
+    t[FN_NEW_INT_ARRAY] = ints as *const c_void;
+    t[FN_SET_INT_ARRAY_REGION] = cues as *const c_void;
+    t[FN_NEW_OBJECT_ARRAY] = strings as *const c_void;
+    t[FN_SET_OBJECT_ARRAY_ELEMENT] = field as *const c_void;
+    let v = t.as_ptr();
+    let env = &v as JNIEnv;
+    let cls = ptr::null_mut();
+    unsafe {
+        let h = Java_exact_android_Native_gestureCreate(env, cls, 1.);
+        assert_ne!(
+            Java_exact_android_Native_gestureRegisterDsl(env, cls, h, -1, ptr::null_mut(), 1),
+            0
+        );
+        Java_exact_android_Native_gestureAdvance(env, cls, h, 0.5);
+        let want =
+            crate::gestures::ah_enqueue(&mut *(h as *mut crate::gestures::HybridGestureSession));
+        assert!(!Java_exact_android_Native_gestureTakeHaptics(env, cls, h).is_null());
+        assert!(Java_exact_android_Native_gestureTakeHaptics(env, cls, h).is_null());
+        assert!(!Java_exact_android_Native_gestureTakeCommits(env, cls, h).is_null());
+        assert!(Java_exact_android_Native_gestureTakeCommits(env, cls, h).is_null());
+        Java_exact_android_Native_gestureDestroy(env, cls, h);
+        CUES.with(|v| assert_eq!(&*v.borrow(), &[2, 0]));
+        FIELDS.with(|v| assert_eq!(&*v.borrow(), &want));
+    }
+}

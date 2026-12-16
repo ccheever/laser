@@ -145,7 +145,7 @@ through either branch. The replacement control removes the positive
 sequence requirement on flight acknowledgement. It changes the
 verdict for a live handle at sequence zero.
 
-## Final audit
+## Initial audit
 
 The isolated check recorded 368 vectors. Six were the saved x86-64
 maximum cases. Ten K tests passed on optimized native, checked native
@@ -161,3 +161,25 @@ cover 27 exported boundaries, with additional operation-specific
 controls. The final audit rejected 39 directed faults and all 240
 mechanically selected mutations. The tests cannot qualify Android
 entry points on this host. All eight source rows remain partial.
+
+
+## Joined provider checks
+
+The joined package uses the providers installed by the parent bridge.
+Its original integration files are compared byte for byte with the
+pin. A replacement answer must produce a failed test by name and
+that same test must have passed in the positive run. The isolated
+binding check also requires the original Rust case to pass with
+the identical fault selection. The receipt lists provider exports
+separately from directly exercised JNI bindings.
+
+The first pass after adding the gesture test stopped with
+`inspect changed trace`. The original emitted three new cases for
+UTF-16 and decimal conversion of the wire ID 14 and the full unsigned
+node ID. They are in oracle/added-vectors.txt and the full capture.
+Removing those lines must recover the original 368-case SHA-256.
+All subsequent checks compare the entire capture with the new corpus.
+Only the new delivery unit required another mutation sample. Its
+13 generated changes all failed. An earlier attempt to reinstall
+navigation after the parent bridge failed on a missing flight marker
+because the bridge already handles that replacement.
