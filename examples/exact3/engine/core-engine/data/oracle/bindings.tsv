@@ -4,7 +4,7 @@ ce_cancelled_work	&mut Default::default(),&mut [],1,&mut Default::default()	2
 ce_capability_info	1,2,3,&mut [0;4]	0
 ce_capability_ticket	&[9,1,1,9],&mut [0]	0
 ce_check_reply_admitted	true,1,1,true,true,0,2,3,3	14
-ce_clock_due	4.,3.,1.,false,false,false	4.0_f64.max(3.)
+ce_clock_due	4.,3.,1.,false,false,false,&mut 0.	true
 ce_clock_due_armed	4.,3.,true,false	4.0_f64.min(3.)
 ce_data_accept_live	false,false,2,2.,3.	true
 ce_data_advance	4.,3.	(4.0_f64-3.).max(0.)
@@ -40,7 +40,7 @@ ce_data_replay_times	&mut [0;3],true,1,1,2,3,4	6
 ce_data_revalidate	1,1,&[1;32],&[1;32]	true
 ce_data_routed	true,true,true	true
 ce_data_sample_reply	1,1,0	true
-ce_data_seek	0.,1.,2.,false	1.0_f64.max(2.)
+ce_data_seek	0.,1.,2.,false,&mut 0.	true
 ce_data_surface_count	&[1<<32,0]	1
 ce_data_surface_drain	&mut [1<<32,0],true,&mut [0;2]	1
 ce_data_surface_push	&mut [0;2],&mut [0;2],b"a",b"b"	0
@@ -55,7 +55,7 @@ ce_drive_ibex_calls	&mut [0;8],1	1
 ce_drive_ibex_calls_with_fence	&mut [1,1,1,0,0,0,0,1],&mut [],1,1,0,1,0	2
 ce_facts_start	1,2,3	CeFactsUpdate{callback:1,candidate:2,session:3,phase:0}
 ce_live_due	2.,1.,0.,false	2.0_f64.min(1.)
-ce_publish_module_value	&mut [0;3],true,0,true,true,3000000,1,1,0	33
+ce_publish_module_value	&mut [0;67],&mut [0;2],&mut [0;67],1,true,0,true,true,0,1,1,0	33
 ce_record	&mut [],0,1,1,0,0,0,0,b"",&mut [],0,0	1
 ce_released_calls	true	true
 ce_released_http	false,false,true,false,true,true	3
