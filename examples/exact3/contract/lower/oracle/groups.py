@@ -71,6 +71,47 @@ def canonical_vendor(path, key, aliases):
     return target,key
 
 
+def vocabulary_motion(source):
+    """Reuse the group's selector and only share matching declarations."""
+    from cli import declarations, normalized
+    root=src/'vocabulary'
+    provider=runpy.run_path(str(root/'oracle/motion.py'))['provider']
+    supplied=declarations(source)[1]
+    parts=declarations(provider(root,''))[1]
+    # The kernel also has a start-only svg_trim. The numeric provider
+    # uses a standalone UTF-8 reader instead of base_validate.
+    qualify={}
+    for name in parts.keys() & supplied.keys():
+        if normalized(parts[name]).strip()==normalized(supplied[name]).strip():
+            continue
+        if name not in ('svg_trim','num_utf8'):
+            raise ValueError(f'vocabulary motion dependency differs: {name}')
+        qualify[name]='cl_dataset_'+name
+    selected={key:body for key,body in parts.items() if key not in supplied or key in qualify}
+    body='\n'.join(selected.values())
+    for name,local in sorted(qualify.items()):
+        if local in supplied or local in parts:
+            raise ValueError(f'duplicate vocabulary motion helper: {local}')
+        body=re.sub(r'\b'+name+r'\b',local,body)
+    # List only files from which the selector contributes a declaration.
+    motion=root/'vendor/motion'
+    paths=[motion/rel for rel in entries(motion,'join')]
+    paths.extend(root/'vendor/kernel/style'/rel for rel in (
+        'vendor/svg-parse/types.lsrk','vendor/svg-parse/text.lsrk',
+        'svg/length.lsrk','style_viewport.lsrk','effects/paint.lsrk'))
+    paths.append(root/'motion.lsrk')
+    used=[]
+    remaining=set(selected)
+    for path in paths:
+        keys=set(re.findall(r'^(?:pub )?(?:fn|const|record|sum) (\w+)',path.read_text(),re.M))
+        if keys & remaining:
+            remaining-=keys
+            used.append(path)
+    if remaining:
+        raise ValueError(f'unlisted vocabulary motion definitions: {sorted(remaining)}')
+    return used,body
+
+
 def assemble():
     with (src/'oracle/vendor-aliases.tsv').open() as manifest:
         aliases={Path(row['group_copy']):row for row in csv.DictReader(manifest,delimiter='\t')}
@@ -159,6 +200,9 @@ def assemble():
             paths.append(path)
             source+='\n'+joined(path).expandtabs(2)
         paths.extend(src/'vendor/plan/shared'/file for file in ('rows.lsrk','tables.lsrk'))
+    motion,helpers=vocabulary_motion(source)
+    source+='\n'+helpers
+    paths.extend(p for p in motion if p not in paths)
     assert len(set(map(Path.resolve,paths)))==len(paths)
     return source,[str(p.relative_to(src)) for p in paths]
 
