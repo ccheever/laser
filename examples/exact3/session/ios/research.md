@@ -549,3 +549,15 @@ providers, all four joined source hashes with the run, ten implementation
 hashes with the mutation inventory, and every Rust row and line count
 with the brief and reference. These checks passed. The combined npm
 command and the integrated test command both remain nonzero.
+
+## Steer baseline
+
+After merging 31a620780c, the first check stopped immediately at
+`AssertionError: vendor/apple/tool/devices/events.lsrk`. Ten provider
+files had changed. Copying them verbatim restored the content check.
+The full rerun on 3214567e passed the same 231 core, two Plan and 23
+registry cases on each arm and Wasm. Lean counts held at 598/401,
+381/204 and 225/133 respectively. Both millions and all 41 seeded
+faults ran again. The mixed iOS run passed 73, failed 2 and ignored
+87. The same two stock disagreements remain, the CLI passed 69, and
+the old driver exited 1 with `Cargo test failure, see rung3`.

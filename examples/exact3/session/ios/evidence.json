@@ -4,7 +4,7 @@
   "host": "macOS-27.2.1-arm64-arm-64bit",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "plan_sha256": "333b36dbb2d910ac4d29d10f4125b71c50188af7e5fb32a9b9a7ea1b2b525a90",
-  "sha256": "d5c1b54d4647b76a68b285759a64d043b5cdc50ac283fff98ce95432d9d25701",
+  "sha256": "3130c0d4640e6b61e81ab1eaf1a95169f69e8a9d8f6eaa61431e162fa1753634",
   "rung1": {
     "commands": [
       "$LASER verify $WORK/ios.lsrk --lean --target=native64 --json",
@@ -287,7 +287,7 @@
   "rung3": {
     "registry": {
       "registry_sha256": "603da07c4abb130fb1b9864861ecdb7977214c7776902e0ad699d21b9f9bbcdc",
-      "connected_sha256": "d426824a70cfe48fde9fbd44ecab0bb4ee13553a884ff7ca58aa5f93b73e78f7",
+      "connected_sha256": "d1da0fad290c85642071cf642dd238b780ae31f392a41debba080e32ff7a26b6",
       "native64": {
         "approved": 225,
         "residual": 133
@@ -356,35 +356,35 @@
       "node oracle/refuse.js $WORK/registry-faults.wasm 6",
       "(cd $WORK/workspace && cargo build --offline --locked --config 'profile.dev.package.\"*\".opt-level=0' --config profile.dev.debug=0 -p exact-session-ios --bin exact-session-ios)",
       "$CARGO_TARGET_DIR/debug/exact-session-ios",
-      "$CARGO_TARGET_DIR/debug/exact-session-ios lease $WORK/tmpiwrtkuam",
+      "$CARGO_TARGET_DIR/debug/exact-session-ios lease $WORK/tmpufszo2s9",
       "$CARGO_TARGET_DIR/debug/exact-session-ios leases",
-      "$CARGO_TARGET_DIR/debug/exact-session-ios leases $WORK/tmpiwrtkuam extra",
-      "$CARGO_TARGET_DIR/debug/exact-session-ios leases $WORK/tmpiwrtkuam/missing",
-      "$CARGO_TARGET_DIR/debug/exact-session-ios leases $WORK/tmpiwrtkuam",
-      "$CARGO_TARGET_DIR/debug/exact-session-ios leases $WORK/tmpiwrtkuam",
-      "$CARGO_TARGET_DIR/debug/exact-session-ios leases $WORK/tmpiwrtkuam",
-      "$CARGO_TARGET_DIR/debug/exact-session-ios leases $WORK/tmpiwrtkuam",
-      "$CARGO_TARGET_DIR/debug/exact-session-ios leases $WORK/tmpiwrtkuam",
-      "$CARGO_TARGET_DIR/debug/exact-session-ios leases $WORK/tmpiwrtkuam",
-      "$CARGO_TARGET_DIR/debug/exact-session-ios leases $WORK/tmpiwrtkuam",
-      "$CARGO_TARGET_DIR/debug/exact-session-ios leases $WORK/tmpiwrtkuam",
-      "$CARGO_TARGET_DIR/debug/exact-session-ios leases $WORK/tmpiwrtkuam",
+      "$CARGO_TARGET_DIR/debug/exact-session-ios leases $WORK/tmpufszo2s9 extra",
+      "$CARGO_TARGET_DIR/debug/exact-session-ios leases $WORK/tmpufszo2s9/missing",
+      "$CARGO_TARGET_DIR/debug/exact-session-ios leases $WORK/tmpufszo2s9",
+      "$CARGO_TARGET_DIR/debug/exact-session-ios leases $WORK/tmpufszo2s9",
+      "$CARGO_TARGET_DIR/debug/exact-session-ios leases $WORK/tmpufszo2s9",
+      "$CARGO_TARGET_DIR/debug/exact-session-ios leases $WORK/tmpufszo2s9",
+      "$CARGO_TARGET_DIR/debug/exact-session-ios leases $WORK/tmpufszo2s9",
+      "$CARGO_TARGET_DIR/debug/exact-session-ios leases $WORK/tmpufszo2s9",
+      "$CARGO_TARGET_DIR/debug/exact-session-ios leases $WORK/tmpufszo2s9",
+      "$CARGO_TARGET_DIR/debug/exact-session-ios leases $WORK/tmpufszo2s9",
+      "$CARGO_TARGET_DIR/debug/exact-session-ios leases $WORK/tmpufszo2s9",
       "(cd $WORK/workspace && cargo test --offline --locked --config 'profile.dev.package.\"*\".opt-level=0' --config profile.dev.debug=0 -p exact-session-ios --test navigation_forms -- --exact a_refused_publication_or_fixture_leaves_both_journeys_observable)",
       "(cd $WORK/workspace && cargo build --offline --locked --config 'profile.dev.package.\"*\".opt-level=0' --config profile.dev.debug=0 -p exact-session-ios --bin exact-session-ios)",
       "$CARGO_TARGET_DIR/debug/exact-session-ios",
-      "$CARGO_TARGET_DIR/debug/exact-session-ios lease $WORK/tmpnf2m28r_",
+      "$CARGO_TARGET_DIR/debug/exact-session-ios lease $WORK/tmp3o56may2",
       "$CARGO_TARGET_DIR/debug/exact-session-ios leases",
-      "$CARGO_TARGET_DIR/debug/exact-session-ios leases $WORK/tmpnf2m28r_ extra",
-      "$CARGO_TARGET_DIR/debug/exact-session-ios leases $WORK/tmpnf2m28r_/missing",
-      "$CARGO_TARGET_DIR/debug/exact-session-ios leases $WORK/tmpnf2m28r_",
-      "$CARGO_TARGET_DIR/debug/exact-session-ios leases $WORK/tmpnf2m28r_",
-      "$CARGO_TARGET_DIR/debug/exact-session-ios leases $WORK/tmpnf2m28r_",
-      "$CARGO_TARGET_DIR/debug/exact-session-ios leases $WORK/tmpnf2m28r_",
-      "$CARGO_TARGET_DIR/debug/exact-session-ios leases $WORK/tmpnf2m28r_",
-      "$CARGO_TARGET_DIR/debug/exact-session-ios leases $WORK/tmpnf2m28r_",
-      "$CARGO_TARGET_DIR/debug/exact-session-ios leases $WORK/tmpnf2m28r_",
-      "$CARGO_TARGET_DIR/debug/exact-session-ios leases $WORK/tmpnf2m28r_",
-      "$CARGO_TARGET_DIR/debug/exact-session-ios leases $WORK/tmpnf2m28r_",
+      "$CARGO_TARGET_DIR/debug/exact-session-ios leases $WORK/tmp3o56may2 extra",
+      "$CARGO_TARGET_DIR/debug/exact-session-ios leases $WORK/tmp3o56may2/missing",
+      "$CARGO_TARGET_DIR/debug/exact-session-ios leases $WORK/tmp3o56may2",
+      "$CARGO_TARGET_DIR/debug/exact-session-ios leases $WORK/tmp3o56may2",
+      "$CARGO_TARGET_DIR/debug/exact-session-ios leases $WORK/tmp3o56may2",
+      "$CARGO_TARGET_DIR/debug/exact-session-ios leases $WORK/tmp3o56may2",
+      "$CARGO_TARGET_DIR/debug/exact-session-ios leases $WORK/tmp3o56may2",
+      "$CARGO_TARGET_DIR/debug/exact-session-ios leases $WORK/tmp3o56may2",
+      "$CARGO_TARGET_DIR/debug/exact-session-ios leases $WORK/tmp3o56may2",
+      "$CARGO_TARGET_DIR/debug/exact-session-ios leases $WORK/tmp3o56may2",
+      "$CARGO_TARGET_DIR/debug/exact-session-ios leases $WORK/tmp3o56may2",
       "(cd $WORK/workspace && cargo test --offline --locked --config 'profile.dev.package.\"*\".opt-level=0' --config profile.dev.debug=0 -p exact-session-ios --no-fail-fast -- --test-threads=1 --skip unpresentable_app_source_plan_is_refused_before_build)",
       "(cd $WORK/workspace && cargo test --offline --locked --config 'profile.dev.package.\"*\".opt-level=0' --config profile.dev.debug=0 -p exact-cli --lib --bin exact --test hosts --test arguments --test output --test render --test fix --test panic --no-fail-fast -- --test-threads=1)",
       "python3 -B oracle/cli.py"
@@ -394,7 +394,7 @@
     },
     "stock_navigation": {
       "exit": 101,
-      "stdout": "\nrunning 1 test\ntest a_refused_publication_or_fixture_leaves_both_journeys_observable ... FAILED\n\nfailures:\n\n---- a_refused_publication_or_fixture_leaves_both_journeys_observable stdout ----\nError: Internal(\"seed anchor \\\"  action save\\\\n\\\" matched 0 times\")\n\n\nfailures:\n    a_refused_publication_or_fixture_leaves_both_journeys_observable\n\ntest result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 9 filtered out; finished in 0.38s\n\n"
+      "stdout": "\nrunning 1 test\ntest a_refused_publication_or_fixture_leaves_both_journeys_observable ... FAILED\n\nfailures:\n\n---- a_refused_publication_or_fixture_leaves_both_journeys_observable stdout ----\nError: Internal(\"seed anchor \\\"  action save\\\\n\\\" matched 0 times\")\n\n\nfailures:\n    a_refused_publication_or_fixture_leaves_both_journeys_observable\n\ntest result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 9 filtered out; finished in 0.03s\n\n"
     },
     "unchanged_test_files": 56,
     "lease_commands": 14,
@@ -979,7 +979,7 @@
           "ios_values": 1
         }
       },
-      "failure": "failures:\n\n---- resident_tests::replacement_compile_refusal_leaves_no_output stdout ----\n\nthread 'resident_tests::replacement_compile_refusal_leaves_no_output' (12522439) panicked at session/ios/src/resident_tests.rs:723:5:\n$TMPDIR/ex-ios-compile-replace-93058/started/source/design/ink.forma:0:0 [forma-unreadable] the app's design `$TMPDIR/ex-ios-compile-replace-93058/started/source/design/ink.forma`: No such file or directory (os error 2)\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n\n\nfailures:\n    resident_tests::replacement_compile_refusal_leaves_no_output\n\ntest result: FAILED. 44 passed; 1 failed; 38 ignored; 0 measured; 1 filtered out; finished in 15455.59s\n\nfailures:\n\n---- a_refused_publication_or_fixture_leaves_both_journeys_observable stdout ----\nError: Internal(\"seed anchor \\\"  action save\\\\n\\\" matched 0 times\")\n\n\nfailures:\n    a_refused_publication_or_fixture_leaves_both_journeys_observable\n\ntest result: FAILED. 0 passed; 1 failed; 9 ignored; 0 measured; 0 filtered out; finished in 0.02s"
+      "failure": "failures:\n\n---- resident_tests::replacement_compile_refusal_leaves_no_output stdout ----\n\nthread 'resident_tests::replacement_compile_refusal_leaves_no_output' (13631582) panicked at session/ios/src/resident_tests.rs:723:5:\n$TMPDIR/ex-ios-compile-replace-73030/started/source/design/ink.forma:0:0 [forma-unreadable] the app's design `$TMPDIR/ex-ios-compile-replace-73030/started/source/design/ink.forma`: No such file or directory (os error 2)\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\n\n\nfailures:\n    resident_tests::replacement_compile_refusal_leaves_no_output\n\ntest result: FAILED. 44 passed; 1 failed; 38 ignored; 0 measured; 1 filtered out; finished in 34.60s\n\nfailures:\n\n---- a_refused_publication_or_fixture_leaves_both_journeys_observable stdout ----\nError: Internal(\"seed anchor \\\"  action save\\\\n\\\" matched 0 times\")\n\n\nfailures:\n    a_refused_publication_or_fixture_leaves_both_journeys_observable\n\ntest result: FAILED. 0 passed; 1 failed; 9 ignored; 0 measured; 0 filtered out; finished in 0.01s"
     },
     "exact-cli": {
       "passed": 69,
