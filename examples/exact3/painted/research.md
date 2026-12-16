@@ -144,16 +144,16 @@ for the wide-scene comparison and the ordering algorithm.
 SHA-256 checks before and after found no changed file in the crate.
 Linux x86-64 was not available for this run. An additional check
 instrumented the entry of each function in a disposable unoptimized
-Wasm build with a fresh hit flag. The replay executed all 38
+Wasm build with a fresh hit flag. The replay executed all 40
 functions defined in the local implementation files. This establishes
 entry coverage only. The ordinary replay used the uninstrumented build.
 
 ## Recorded measurements
 
-[observed] Lean approved 471 sites on native64 with
-537 residual and 471 on wasm32 with
-537 residual. The generated comparisons in the README use
+[observed] Lean approved 483 sites on native64 with
+572 residual and 483 on wasm32 with
+572 residual. The generated comparisons in the README use
 the same static library as the overlay. Baseline median paired time was
-1,419,750 ns in Rust and 9,859,542 ns in K. The separate single-sided
+1,066,166 ns in Rust and 2,011,583 ns in K. The separate single-sided
 processes peaked at 2,031,616 and 2,048,000 bytes of RSS
 respectively. These microbenchmarks use prepacked inputs on a shared host.

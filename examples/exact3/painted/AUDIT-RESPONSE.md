@@ -67,3 +67,20 @@ and reconstructs public types. No dependent exists at this pin. The stock
 pixel assertion and ignored browser test are unchanged. The check must
 continue to return a failure when the hidden pixel fixture unexpectedly
 matches. See README.md for the u32 loan limit.
+
+## Final result
+
+The clean check matched 1,000,000 comparisons for each of the two
+projections, both text views and require_clips. The widest stock scene
+took 18,055,333 ns in Rust and 2,270,292 ns in K with prepacked input.
+The 193 cases passed on all three arms and Wasm, and all 44 hand faults
+were rejected. The separate sweep has five equivalent changes documented
+in mutation-survivors.tsv.
+
+The overlay result was 53 passed, one ignored and one failure. Both the
+stock and overlay pixel tests report the same two unexpected matches.
+
+    hidden@1x holds; remove its AWAITED entry
+    hidden@2x holds; remove its AWAITED entry
+
+The full command exits 1. The source claim ends at rung 2.

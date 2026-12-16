@@ -98,27 +98,33 @@ The probe joins the copied sources, runs the committed vectors and private
 tests in Wasm and checks the number called. See oracle/kmutate for the
 raw runs and oracle/mutations.tsv for the separate three-arm fault suite.
 
+The raw runs predate some guard tests. In oracle/rechecks.tsv each
+surviving change is paired with the test that subsequently caught it or
+a reference to mutation-survivors.tsv. A repeated operator can occur at
+several positions on one line. Each matching position was checked.
+
 ## Scaffolding
 
 | Source | Lines |
 |---|---:|
-| Rust oracle and generator, excluding bench | 547 |
+| Rust oracle and generator, excluding bench | 835 |
 | Benchmark | 52 |
-| Rust adapter | 413 |
+| Rust adapter | 424 |
 | Python adapter including embedded Rust | 58 |
-| Python harness, replay and entry probe | 400 |
+| Python harness, replay and entry probe | 405 |
 | Wasm runners | 27 |
-| K replay and private checks | 148 |
+| K replay and private checks | 244 |
 
 ## Recorded run
 
-Compiler 91ed8193ec878057442a32463ff2c33e4a7b57be
+Compiler 3214567e49a7c269f30b969994aa3e2fde1541a2
 and rustc 1.100.1 (20ddd0171 2026-11-25) ran on macOS-27.0.1-arm64-arm-64bit.
 The Rust reference was fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f.
-The check replayed 173 Rust vectors and
-11 private cases through all three test arms
-and Wasm. All 39 hand-selected faults were refused.
-The separate kmutate runs refused 240 of 240 changes initially.
+The check replayed 176 Rust vectors and
+17 private cases through all three test arms
+and Wasm. All 44 hand-selected faults were refused.
+The separate kmutate runs refused 235 of 240 changes initially.
+Follow-up tests caught 0 more. The remaining 5 are equivalent.
 The negative controls detected 5 adapter bypasses.
 
 | Generated comparison | Inputs |
@@ -128,3 +134,15 @@ The negative controls detected 5 adapter bypasses.
 | accessibility_text | 1,000,000 |
 | display_text | 1,000,000 |
 | require_clips | 1,000,000 |
+
+The mutation samples for scene.lsrk and projection.lsrk used the compiler above.
+The unchanged implementations retain their samples from
+91ed8193ec878057442a32463ff2c33e4a7b57be. The full hand-selected
+mutation suite ran with the current compiler.
+The independent Wasm mutation replay also runs 2 supplemental checks in oracle/guards.lsrk. These are excluded from the three-arm count.
+
+| Children | Rust read ns | K painted_read ns |
+|---:|---:|---:|
+| 1,000 | 634,958 | 148,291 |
+| 4,000 | 3,087,000 | 528,250 |
+| 16,000 | 18,055,333 | 2,270,292 |
