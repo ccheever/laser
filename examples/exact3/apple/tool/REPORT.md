@@ -1159,3 +1159,7 @@ Published `catalogue_inputs::Snapshot::manifests` for the same 1,487-line catalo
 ## Common input membership
 
 Published `catalogue_inputs::Inputs::common_files` for the same 1,487-line catalogue_inputs.rs row. 1 case per target, 34 mutations refused. The combined `./check.sh targets` joined 382 files on native and wasm32, with 13979 Lean approvals and 7848 residuals on each. Five joined Wasm calls passed. Adoption and the row’s bypass and replacement checks remain with catalogue_inputs. No coverage change.
+
+## Source root ordering
+
+Published `catalogue_inputs::Inputs::source_roots` for the same 1,487-line catalogue_inputs.rs row. 2 cases per target, 84 mutations refused. The combined `./check.sh targets` joined 383 files on native and wasm32, with 13989 Lean approvals and 7856 residuals on each. Five joined Wasm calls passed. The original sweep missed the one-byte root path. Added its explicit component encoding. Adoption and the row’s bypass and replacement checks remain with catalogue_inputs. No coverage change.

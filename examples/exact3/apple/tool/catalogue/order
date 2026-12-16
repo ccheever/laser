@@ -47,3 +47,4 @@ stream.lsrk
 ../shared/library_directories.lsrk
 ../shared/manifest_set.lsrk
 ../shared/input_paths.lsrk
+../shared/source_roots.lsrk

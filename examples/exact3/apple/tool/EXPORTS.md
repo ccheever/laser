@@ -226,3 +226,7 @@ result, including after a successful rename.
 ## Common input membership
 
 `shared/input_paths.lsrk` exports `AtInputPath(path)`, `at_input_path_new`, `at_input_path_add`, `at_input_path_find` and `at_common_files`. The common set includes precisely the present files already watched at settings completion except the root manifest. Duplicate path IDs are idempotent. Lookup returns a slot or u32 MAX.
+
+## Source root ordering
+
+`shared/source_roots.lsrk` exports `at_path_order_key` and `at_source_root_add` on `AtInputName` rows. The keys preserve Unix component order, including root, leading dot, parent components, non-UTF-8 bytes and prefixes. Repeated separators and internal dot components compare equal. The set retains the original ID of the first spelling. Discard unpublished storage on NUL or allocation failure.
