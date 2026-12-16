@@ -58,7 +58,7 @@ def source():
     return normalize(joined),normalize(tests)
 def wasm(s):
     (work/'replay.lsrk').write_text(s)
-    msg=run(laser,'build','replay.lsrk','--target=wasm32','--lean','--release','-o','replay.wasm')
+    msg=run(laser,'build','replay.lsrk','--target=wasm32','--lean','--dev' if sample and len(sys.argv)>2 else '--release','-o','replay.wasm')
     count=int(run('node',root/'oracle/wasm.js').strip())
     assert count==s.count('pub fn test_') and count>0
     return dict(tests=count,lean=re.search(r'LEAN (\d+/\d+)',msg)[1])
@@ -83,6 +83,9 @@ def build(s,tests):
     print(report['lean'],result)
 s,tests=source()
 if sample:
+    if len(sys.argv)>2:
+        from sweep import focus
+        tests=focus(sys.argv[2],tests)
     wasm(s+tests)
     sys.exit()
 report['rustc']=run('rustc','--version').strip()
@@ -162,6 +165,9 @@ def save():
     import csv
     pins=json.loads((root/'oracle/samples.json').read_text())
     assert set(pins)=={p.name for p in root.glob('*.lsrk')}
+    import sweep
+    shared=sweep.inputs()
+    report['mutation_inputs']=shared
     report['mutation_samples']={}
     for f in sorted(root.glob('*.lsrk')):
         table=root/'oracle'/(f.stem+'.tsv')
@@ -174,11 +180,11 @@ def save():
             explanations=(root/'mutation-survivors.tsv').read_text()
             for r in survivors: assert r['file']+'\t'+r['line']+'\t' in explanations
         pin=pins[f.name]
-        inputs=[f,table,root/'oracle/vectors',root/'oracle/tests.lsrk']
-        extra=root/'oracle'/(f.stem+'_tests.lsrk')
-        if extra.exists(): inputs.append(extra)
-        assert pin['sha256']=={str(p.relative_to(root)):hashlib.sha256(p.read_bytes()).hexdigest() for p in inputs},f
-        report['mutation_samples'][f.name]=dict(compiler=pin['compiler'],seeded=len(rows),refused=len(rows)-len(survivors),survived=len(survivors),sha256=hashlib.sha256(table.read_bytes()).hexdigest())
+        assert pin['compiler']==env['K_PIN'], ('stale compiler', f)
+        hashes={**shared,str(table.relative_to(root)):hashlib.sha256(table.read_bytes()).hexdigest()}
+        assert pin['sha256']==hashes, ('stale mutation inputs', f)
+        assert pin['fingerprint']==sweep.fingerprint(env['K_PIN'], hashes),f
+        report['mutation_samples'][f.name]=dict(compiler=pin['compiler'],fingerprint=pin['fingerprint'],seeded=len(rows),refused=len(rows)-len(survivors),survived=len(survivors),sha256=hashlib.sha256(table.read_bytes()).hexdigest())
     report['seeded_faults']=len((root/'oracle/faults').read_text().splitlines())
     for r in report['commands']:
         r['command']=re.sub(r'\$TARGET/release/[^ ]+/(?:out/)?([\w-]+)$',r'$TARGET/release/.../\1',r['command'])
@@ -186,15 +192,45 @@ def save():
     (root/'evidence.json').write_text(json.dumps(report,indent=2)+'\n')
 artifacts('exact-apple-delivery')
 
+deps='exact_delivery exact_apple_delivery ring sha2 tempfile serde_json'
+compile_rs(root/'oracle/bounded.rs','wide_stock',deps)
+reference=run('./wide_stock')
+assert '7 4294967297 true true ' in reference and '4 4294967297 true true ' in reference
 integration.install(work)
 compile_rs(root/'oracle/adapter/lib.rs','libmixed.rlib','exact_delivery','--crate-name','mixed','--crate-type','rlib')
 env['BINDINGS']=str(work/'port.rs')
 probe('exact_apple_delivery exact_delivery')
-controls('ad_publish ad_open ad_step ad_file_error ad_handle ad_file ad_finish ad_error ad_clock del_prior'.split(),'exact_apple_delivery exact_delivery')
+entries=sorted(name for f in root.glob('*.lsrk')
+               for name in re.findall(r'^@export_abi\npub fn (\w+)\(',f.read_text(),re.M)) + ['del_prior']
+assert entries and len(entries)==len(set(entries))
+report['adapter_entries']=entries
+controls(entries,'exact_apple_delivery exact_delivery')
 # A direct call to ad_open in probe.rs cannot stand in for an adapter call.
 # Keep each public route in a separate process and perturb its result.
 compile_rs(root/'oracle/open.rs','open_stock','exact_apple_delivery')
 libs['exact_apple_delivery']=str(work/'libmixed.rlib')
+compile_rs(root/'oracle/bounded.rs','wide_mixed',deps)
+def compare_documents(exe,label):
+    actual=observe(work,report,label,'ad_window ad_document ad_publish',lambda:run(exe))
+    if actual!=reference:
+        from difflib import unified_diff
+        raise AssertionError(''.join(unified_diff(reference.splitlines(True),actual.splitlines(True)))[:1500])
+    return len(actual.splitlines())
+report['document_comparisons']=compare_documents('./wide_mixed','documents')
+for entry in ['ad_window','ad_document']:
+    omit(report,run,entry,'./wide_mixed')
+# Rebuild the public adapter with a deliberately small ABI. No changes to
+# the K program, Rust fixture, pointer types or size of the input loans.
+limited,guards=re.subn(r'u32::try_from\((\w+\.len\(\))\)',r'u32::try_from(if \1>65536 { usize::MAX } else { \1 })',(work/'observed.rs').read_text())
+assert guards>0
+(work/'limited.rs').write_text(limited)
+env['BINDINGS']=str(work/'limited.rs')
+compile_rs(root/'oracle/adapter/lib.rs','liblimited.rlib','exact_delivery','--crate-name','limited','--crate-type','rlib')
+libs['exact_apple_delivery']=str(work/'liblimited.rlib')
+compile_rs(root/'oracle/bounded.rs','wide_limited',deps)
+report['bounded_abi']=dict(limit=65536,guards=guards,comparisons=compare_documents('./wide_limited','limited_documents'))
+libs['exact_apple_delivery']=str(work/'libmixed.rlib')
+env['BINDINGS']=str(work/'port.rs')
 compile_rs(root/'oracle/open.rs','open_mixed','exact_apple_delivery')
 report['open_comparisons']={}
 for entry in ('open','prior','bootstrap'):

@@ -1,3 +1,3 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-apple/delivery/src/lib.rs,713,src,partial,2,host.lsrk file.lsrk publication.lsrk,K records reply and error extents and decides publication. Rust retains exact_delivery HostSession and CrashMarkerSlot and the C allocations. File::open and SystemTime and caller clock remain host effects.
-apple/delivery/tests/delivery_host.rs,1377,test,replayed,2,host.lsrk file.lsrk,Three portable tests and two macOS-only Swift cases against mixed host.
+apple/delivery/src/lib.rs,713,src,partial,2,host.lsrk file.lsrk publication.lsrk document.lsrk,K bounds update and metadata loans and formats oversize errors. K records reply and error extents and decides publication. Rust retains exact_delivery HostSession and CrashMarkerSlot and the C allocations. File::open and SystemTime and caller clock remain host effects.
+apple/delivery/tests/delivery_host.rs,1377,test,replayed,2,host.lsrk file.lsrk publication.lsrk document.lsrk,Three portable tests and two macOS-only Swift cases against mixed host.
