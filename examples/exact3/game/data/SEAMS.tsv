@@ -4,3 +4,4 @@ game/core · Data::encode / decode	callback	game/core/src/look_rows.rs,game/core
 game/render-core · SortScratch	object	game/render-core/src/renderer.rs,game/render-core/src/mirror.rs,game/render-core/src/frame.rs,game/render-core/src/phases.rs	2702	published
 game/core · Fragment / DecodeError	payload	game/core/src/content.rs,game/core/src/look_read.rs,game/core/src/look_rows.rs,game/core/src/save/adopt.rs,game/core/src/sim/types.rs,game/core/src/staged.rs	1526	published
 game/render-core · Data::shape	object	game/render-core/src/snippet.rs	309	published
+game/physics/3d · Shared	object	game/physics/3d/src/authored.rs,game/physics/3d/src/broadphase.rs,game/physics/3d/src/geometry/mesh.rs,game/physics/3d/src/geometry/mesh_window.rs,game/physics/3d/src/geometry/mod.rs,game/physics/3d/src/geometry/query_shapes.rs,game/physics/3d/src/mesh_windows.rs	3653	published

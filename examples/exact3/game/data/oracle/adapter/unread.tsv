@@ -1,0 +1,7 @@
+# channel	reason nothing reads it after the call
+migration.rs:gd_field_bytes:1#stack	scratch for the walk, dropped when the call returns
+migration.rs:gd_removed_fields:1#nodes	scratch for the field tree, dropped when the call returns
+shape.rs:gd_skip_value:1#stack	scratch for the walk, dropped when the call returns
+shape.rs:gd_measure:1#ret	skip reads the measure K writes into the nodes; the return is the same word
+shape.rs:gd_measure:2#nodes	least() returns K's answer; the nodes are a temporary
+shape.rs:gd_measure:3#ret	record_nodes returns the nodes K measured; the return is the same word

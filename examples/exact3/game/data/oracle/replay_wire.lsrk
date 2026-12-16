@@ -75,5 +75,8 @@ fn gd_replay_boundary(v: Slice[u8]) -> bool:
 	let op=v.read_u32_le(0)
 	let n=v.read_u32_le(4)
 	let data=v.tail(8)
-	let r=gd_boundary(src: data.take(n), pos: 0, op:, size: 2)
+	// Op 0 takes two bytes; for a length, size counts bytes past src.
+	var size: u64=0
+	if op==0: size=2
+	let r=gd_boundary(src: data.take(n), pos: 0, op:, size:)
 	return gd_outcome(r:, v: data, p: n) and as_u64(r.written)==data.read_u64_le(n+28)

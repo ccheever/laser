@@ -2,14 +2,23 @@ pub(crate) fn status(r: gd_ffi::GDReader) -> Result<(), DecodeError> {
     status_at(r, 0)
 }
 
-pub(crate) fn window(bytes: &[u8]) -> Result<&[u8], DecodeError> {
-    if !gd_ffi::gd_limit(bytes.len() as u64).unwrap() {
-        return Err(DecodeError::TooLong {
-            capacity: u32::MAX as usize,
-            len: bytes.len(),
-        });
+/// K takes at most u32::MAX bytes in one slice. A longer input is lent
+/// as its first u32::MAX bytes, with the count of the rest.
+pub(crate) fn window(bytes: &[u8]) -> (&[u8], u64) {
+    let n = bytes.len().min(u32::MAX as usize);
+    (&bytes[..n], (bytes.len() - n) as u64)
+}
+
+/// A K answer over a window. With bytes past the window, an answer K
+/// reached at its end (End, or a length, count or list the rest might
+/// hold) depends on bytes no K slice can lend: that is the binding's
+/// limit, TooLong(u32::MAX, input length). Any other answer stands.
+pub(crate) fn past(r: &gd_ffi::GDReader, beyond: u64, len: usize) -> Result<(), DecodeError> {
+    let edge = r.code == 1 || (r.code == 2 && matches!(r.why, 2 | 3 | 10 | 12));
+    if beyond > 0 && edge {
+        return Err(DecodeError::TooLong { capacity: u32::MAX as usize, len });
     }
-    Ok(bytes)
+    Ok(())
 }
 
 pub(crate) fn status_at(r: gd_ffi::GDReader, start: usize) -> Result<(), DecodeError> {

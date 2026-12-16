@@ -8,7 +8,8 @@ s=body(s,'pub fn take(&mut self, n:', '''let start=self.at;
     Ok(&self.bytes[start..self.at])''')
 for name,op in [('len',1),('count',2)]:
     s=body(s,f'pub fn {name}(&mut self) -> Result<usize,',f'''let start=self.at;
-    let value=gd_ffi::gd_boundary(window(self.rest())?,0,{op},0).unwrap();
+    let (lent,beyond)=window(self.rest());
+    let value=gd_ffi::gd_boundary(lent,0,{op},beyond).unwrap();
     self.at+=value.pos as usize;
     status_at(value,start)?;
     Ok(value.written as usize)''')
@@ -25,9 +26,20 @@ s=body(s,'pub fn finish(&self) -> Result<(),','''let rest=self.rest();
 s=s.replace('bytes: self.bytes()?,','bytes: self.gd_span(5)?,')
 s+='''
 impl<'a> Reader<'a>{
+    pub(crate) fn byte_list(&mut self)->Result<&'a[u8],DecodeError>{ self.gd_span(8) }
     fn gd_span(&mut self,op:u32)->Result<&'a[u8],DecodeError>{
         let start=self.at;
-        let span=gd_ffi::gd_boundary(window(self.rest())?,0,op,0).unwrap();
+        let (lent,beyond)=window(self.rest());
+        let span=gd_ffi::gd_boundary(lent,0,op,beyond).unwrap();
+        if span.code==8 {
+            // The span runs past the window: K checks it lent alone.
+            let begin=start+span.pos as usize;
+            let alone=&self.bytes[begin..begin+span.written as usize];
+            let whole=gd_ffi::gd_boundary(alone,0,7,u64::from(op==4)).unwrap();
+            self.at=begin+whole.pos as usize;
+            status_at(whole,start)?;
+            return Ok(alone);
+        }
         self.at+=span.pos as usize;
         status_at(span,start)?;
         Ok(&self.bytes[self.at-span.written as usize..self.at])

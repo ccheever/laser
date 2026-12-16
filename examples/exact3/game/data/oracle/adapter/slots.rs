@@ -3,7 +3,8 @@ use gd_ffi as k;
 pub fn skip<T: Data>(r: &mut Reader) -> Done {
     match k::gd_repeat(0, 1, r.fault() as u32).unwrap() {
         2 => T::decode(r).map(drop),
-        _ => T::skip(r),
+        1 => T::skip(r),
+        other => unreachable!("K repeat answer {other}"),
     }
 }
 fn indices(n: usize) -> impl Iterator<Item = usize> {
@@ -118,27 +119,32 @@ impl Cursor {
         }
         Ok(())
     }
-    fn request(&mut self, r: &mut Reader, required: bool) -> Result<u32, DecodeError> {
+    /// The saved plan's next slot. The required and optional reads each
+    /// make their own K call below, so the adapter gate tests both paths.
+    fn slot(&mut self, r: &Reader) -> (u64, u32, u64, u64) {
         let pos = r.position() as u64;
-        let (ty, tag, offset) = match &self.plan {
-            None => (0, 0, pos),
+        match &self.plan {
+            None => (0, 0, pos, pos),
             Some((ty, slots, at, _)) => {
                 let i = self.index;
                 self.index += 1;
-                (*ty, slots[i].tag, at[i])
+                (*ty, slots[i].tag, at[i], pos)
             }
-        };
-        let event = k::gd_cursor_read(ty, tag, offset, pos, r.fault() as u32, required).unwrap();
-        crate::codec::status(event)?;
-        r.seek(usize::try_from(event.absolute).unwrap());
-        Ok(event.written)
+        }
     }
     pub fn field<T: Data>(&mut self, r: &mut Reader) -> Result<T, DecodeError> {
-        self.request(r, true)?;
+        let (ty, tag, offset, pos) = self.slot(r);
+        let event = k::gd_cursor_read(ty, tag, offset, pos, r.fault() as u32, true).unwrap();
+        crate::codec::status(event)?;
+        r.seek(usize::try_from(event.absolute).unwrap());
         T::decode(r)
     }
     pub fn or_default<T: Data + Default>(&mut self, r: &mut Reader) -> Result<T, DecodeError> {
-        match self.request(r, false)? {
+        let (ty, tag, offset, pos) = self.slot(r);
+        let event = k::gd_cursor_read(ty, tag, offset, pos, r.fault() as u32, false).unwrap();
+        crate::codec::status(event)?;
+        r.seek(usize::try_from(event.absolute).unwrap());
+        match event.written {
             1 => T::decode(r),
             2 => {
                 let mut w = Writer::new();

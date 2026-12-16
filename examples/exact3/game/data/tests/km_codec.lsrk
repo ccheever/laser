@@ -40,3 +40,25 @@ pub fn test_gd_km_grown_progress() -> bool:
 	if stuck.code!=2 or stuck.why!=12 or stuck.at!=5: return false
 	let done=gd_grown(n: 2, index: 2, prior: 6, pos: 7, check: true)
 	return done.code==0 and done.written==0
+
+// A caller with more than u32::MAX bytes lends a window and the count
+// past it. A length is checked against the whole; a span past the window
+// is requested with code 8 and checked alone by op 7.
+@export_abi
+pub fn test_gd_boundary_past() -> bool:
+	let fits=gd_boundary(src: b"\x05\x00\x00\x00ab", pos: 0, op: 1, size: 3)
+	if fits.code!=0 or fits.written!=5 or fits.pos!=4: return false
+	let short=gd_boundary(src: b"\x05\x00\x00\x00ab", pos: 0, op: 1, size: 2)
+	if short.code!=2 or short.why!=2 or short.at!=0: return false
+	let count=gd_boundary(src: b"\x05\x00\x00\x00ab", pos: 0, op: 2, size: 2)
+	if count.code!=2 or count.why!=3 or count.at!=0: return false
+	let most=gd_boundary(src: b"\x05\x00\x00\x00ab", pos: 0, op: 1, size: 0xffffffffffffffff)
+	if most.code!=0 or most.written!=5: return false
+	let lend=gd_boundary(src: b"\x05\x00\x00\x00ab", pos: 0, op: 3, size: 3)
+	if lend.code!=8 or lend.at!=4 or lend.pos!=4 or lend.written!=5: return false
+	let inside=gd_boundary(src: b"\x02\x00\x00\x00\xc3\xa9", pos: 0, op: 4, size: 9)
+	if inside.code!=0 or inside.written!=2 or inside.pos!=6: return false
+	let text=gd_boundary(src: b"\xc3\xa9\xff", pos: 0, op: 7, size: 1)
+	if text.code!=2 or text.why!=4 or text.at!=0 or text.pos!=3: return false
+	let raw=gd_boundary(src: b"\xc3\xa9\xff", pos: 0, op: 7, size: 0)
+	return raw.code==0 and raw.written==3 and raw.pos==3

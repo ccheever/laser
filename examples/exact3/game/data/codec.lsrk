@@ -68,6 +68,18 @@ fn gd_length(edit r: GDReader, src: Slice[u8], count: bool) -> u32:
 		return 0
 	return n
 
+// gd_length when past bytes follow src.
+fn gd_length_past(edit r: GDReader, src: Slice[u8], count: bool, past: u64) -> u32:
+	let start=r.pos
+	let n=as_u32(gd_read(edit r:, src:, kind: 3))
+	if r.code!=0: return 0
+	if as_u64(n)>gd_sat_add(a: as_u64(src.len-r.pos), b: past):
+		var why: u32=2
+		if count: why=3
+		let bad=gd_error(edit r:, code: 2, at: start, why:)
+		return 0
+	return n
+
 fn gd_blob(edit r: GDReader, src: Slice[u8], text: bool) -> u32:
 	let start=r.pos
 	let n=gd_length(edit r:, src:, count: false)
@@ -169,14 +181,33 @@ pub fn gd_boundary(src: Slice[u8], pos, op: u32, size: u64) -> GDReader:
 	r.pos=pos
 	if op==0:
 		if gd_take(edit r:, limit: src.len, size:): r.written=as_u32(size)
-	if op==1 or op==2:
-		let n=gd_length(edit r:, src:, count: op==2)
-		r.written=n
-	if op==3 or op==4 or op==5:
-		let n=gd_blob(edit r:, src:, text: op==4)
-		if r.code==0: r.written=n
+	// For a length, size counts input bytes past src: a caller lends at
+	// most u32::MAX bytes and the check sees the whole remainder. A span
+	// that runs past src is requested (code 8, its length in written,
+	// pos at its first byte): the caller lends that span alone to op 7.
+	// Op 8 is a byte list: a count, then that many bytes.
+	if (op>=1 and op<=5) or op==8:
+		let start=r.pos
+		let n=gd_length_past(edit r:, src:, count: op==2 or op==8, past: size)
+		if op<=2: r.written=n
+		if op>=3 and r.code==0:
+			if n>src.len-r.pos:
+				r.code=8
+				r.at=r.pos
+				r.written=n
+			else:
+				r.pos=start
+				let m=gd_blob(edit r:, src:, text: op==4)
+				if r.code==0: r.written=m
 	if op==6:
 		let ok=gd_end(edit r:, limit: src.len)
+	// A span lent alone after code 8 (pos is not used): text when size
+	// is 1. An error is at the span's length, which the caller places.
+	if op==7:
+		r.pos=src.len
+		r.written=src.len
+		if size==1 and not gd_utf8(src):
+			let bad=gd_error(edit r:, code: 2, at: 0, why: 4)
 	return r
 
 @export_abi

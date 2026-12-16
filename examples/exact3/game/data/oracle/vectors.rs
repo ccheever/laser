@@ -285,6 +285,7 @@ fn main() {
     shared::evolves();
     shared::declares();
     shared::slot_cases();
+    shared::handles();
     // The limit probes deliberately catch a panic. Other panics still fail the command.
     let hook = std::panic::take_hook();
     std::panic::set_hook(Box::new(|_| {}));

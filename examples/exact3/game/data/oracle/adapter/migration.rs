@@ -93,11 +93,14 @@ fn flags(a: bool, b: bool, c: bool) -> u32 {
 
 impl LoadReport {
     pub fn field_bytes(shape: &crate::Record, bytes: &[u8]) -> Result<Vec<Vec<u8>>, DecodeError> {
-        let bytes = crate::codec::window(bytes)?;
+        let total = bytes.len();
+        let (bytes, beyond) = crate::codec::window(bytes);
         let nodes = crate::shape::record_nodes(shape);
         let mut stack = vec![0; 3 * (nodes.len() / 8)];
         let mut ends = vec![0; shape.fields.len()];
-        crate::codec::status(k::gd_field_bytes(&nodes, bytes, &mut ends, &mut stack).unwrap())?;
+        let answer = k::gd_field_bytes(&nodes, bytes, &mut ends, &mut stack).unwrap();
+        crate::codec::past(&answer, beyond, total)?;
+        crate::codec::status(answer)?;
         let mut at = 0;
         Ok(ends
             .into_iter()

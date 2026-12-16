@@ -1,0 +1,79 @@
+from "handles.lsrk" import gds_shared_new, gds_shared_live, gds_shared_value, gds_shared_count, gds_shared_retain, gds_shared_release, gds_shared_held
+
+const GDHT_NONE: u64=18446744073709551615
+
+// Rc::new, Clone, Deref, strong_count and Drop on one handle; the pool
+// asks for room before its first slot and its second.
+@export_abi
+pub fn test_gds_shared_counts() -> bool:
+	var pool: FixedArray[u64, 9]=fixed_new()
+	if gds_shared_new(edit pool: pool.as_mut_slice().take_mut(5), value: 7)!=0: return false
+	if pool.at(0)!=0 or pool.at(2)!=0: return false
+	let a=gds_shared_new(edit pool: pool.as_mut_slice().take_mut(6), value: 7)
+	if a!=4294967296: return false
+	if gds_shared_new(edit pool: pool.as_mut_slice().take_mut(6), value: 8)!=0: return false
+	if gds_shared_value(pool: pool.as_slice(), token: a)!=7 or gds_shared_count(pool: pool.as_slice(), token: a)!=1: return false
+	if not gds_shared_retain(edit pool: pool.as_mut_slice(), token: a): return false
+	if gds_shared_count(pool: pool.as_slice(), token: a)!=2: return false
+	let b=gds_shared_new(edit pool: pool.as_mut_slice(), value: 8)
+	if b!=4294967297 or gds_shared_held(pool: pool.as_slice())!=2: return false
+	if gds_shared_release(edit pool: pool.as_mut_slice(), token: a)!=1: return false
+	if not gds_shared_live(pool: pool.as_slice(), token: a): return false
+	if gds_shared_release(edit pool: pool.as_mut_slice(), token: a)!=0: return false
+	if gds_shared_live(pool: pool.as_slice(), token: a) or gds_shared_held(pool: pool.as_slice())!=1: return false
+	if gds_shared_value(pool: pool.as_slice(), token: a)!=GDHT_NONE or gds_shared_count(pool: pool.as_slice(), token: a)!=0: return false
+	if gds_shared_release(edit pool: pool.as_mut_slice(), token: a)!=GDHT_NONE or gds_shared_retain(edit pool: pool.as_mut_slice(), token: a): return false
+	if pool.at(1)!=1 or pool.at(5)!=0: return false
+	return gds_shared_value(pool: pool.as_slice(), token: b)==8
+
+// A freed slot is reused under a new generation: the old token stays
+// refused, and the free list is last in, first out.
+@export_abi
+pub fn test_gds_shared_reuse() -> bool:
+	var pool: FixedArray[u64, 12]=fixed_new()
+	let a=gds_shared_new(edit pool: pool.as_mut_slice(), value: 1)
+	let b=gds_shared_new(edit pool: pool.as_mut_slice(), value: 2)
+	let c=gds_shared_new(edit pool: pool.as_mut_slice(), value: 3)
+	if gds_shared_release(edit pool: pool.as_mut_slice(), token: a)!=0: return false
+	if gds_shared_release(edit pool: pool.as_mut_slice(), token: c)!=0: return false
+	let d=gds_shared_new(edit pool: pool.as_mut_slice(), value: 4)
+	if d!=8589934594 or gds_shared_live(pool: pool.as_slice(), token: c): return false
+	let e=gds_shared_new(edit pool: pool.as_mut_slice(), value: 5)
+	if e!=8589934592 or gds_shared_value(pool: pool.as_slice(), token: a)!=GDHT_NONE: return false
+	if gds_shared_value(pool: pool.as_slice(), token: e)!=5 or pool.at(0)!=3: return false
+	if gds_shared_new(edit pool: pool.as_mut_slice(), value: 6)!=0: return false
+	return gds_shared_held(pool: pool.as_slice())==3 and gds_shared_value(pool: pool.as_slice(), token: b)==2
+
+// Tokens no new handle gives are refused: zero, a slot never used, a
+// slot past the lent words and a generation of another handle.
+@export_abi
+pub fn test_gds_shared_forged() -> bool:
+	var pool: FixedArray[u64, 9]=fixed_new()
+	let a=gds_shared_new(edit pool: pool.as_mut_slice(), value: 3)
+	var tokens: FixedArray[u64, 4]=fixed_new()
+	tokens[1]=a+1
+	tokens[2]=a+4294967296
+	tokens[3]=a&4294967295
+	for i in 0..<4:
+		let t=tokens.at(i)
+		if gds_shared_live(pool: pool.as_slice(), token: t) or gds_shared_retain(edit pool: pool.as_mut_slice(), token: t): return false
+		if gds_shared_release(edit pool: pool.as_mut_slice(), token: t)!=GDHT_NONE: return false
+	if gds_shared_live(pool: pool.as_slice().take(5), token: a) or gds_shared_held(pool: pool.as_slice().take(2))!=0: return false
+	return gds_shared_count(pool: pool.as_slice(), token: a)==1
+
+// A slot whose generation reaches u32::MAX is retired, never reused; a
+// count at u64::MAX takes no more references.
+@export_abi
+pub fn test_gds_shared_limits() -> bool:
+	var pool: FixedArray[u64, 9]=fixed_new()
+	pool[0]=1
+	pool[1]=1
+	pool[4]=4294967294
+	let a=gds_shared_new(edit pool: pool.as_mut_slice(), value: 9)
+	if a!=18446744069414584320 or pool.at(1)!=0: return false
+	if gds_shared_release(edit pool: pool.as_mut_slice(), token: a)!=0 or pool.at(1)!=0: return false
+	let b=gds_shared_new(edit pool: pool.as_mut_slice(), value: 10)
+	if b!=4294967297: return false
+	pool[6]=GDHT_NONE
+	if gds_shared_retain(edit pool: pool.as_mut_slice(), token: b) or pool.at(6)!=GDHT_NONE: return false
+	return gds_shared_release(edit pool: pool.as_mut_slice(), token: b)==GDHT_NONE-1

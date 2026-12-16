@@ -991,3 +991,73 @@ pub fn fuzz_evolve(n: usize, rng: &mut crate::fuzz::Rng) {
         case(&rng.mutate(seed));
     }
 }
+
+/// Shared<T> scripts: new, clone, drop and deref on Rust handles whose
+/// payload logs its own drop. Each op records (a, b): new (value, 1),
+/// clone (value, references), drop (1 when the payload dropped, references
+/// left), read (value, references). References count the held handles of
+/// the same Shared::new; the drop log is Rust's.
+struct Logged(u64, std::rc::Rc<RefCell<Vec<u64>>>);
+impl Drop for Logged {
+    fn drop(&mut self) {
+        self.1.borrow_mut().push(self.0);
+    }
+}
+struct Lcg(u64);
+impl Lcg {
+    fn next(&mut self) -> u64 {
+        self.0 = self.0.wrapping_mul(6364136223846793005).wrapping_add(1442695040888963407);
+        self.0 ^ (self.0 >> 29)
+    }
+    fn below(&mut self, n: usize) -> usize {
+        ((self.0 >> 33) as usize ^ self.next() as usize) % n
+    }
+}
+pub fn handles() {
+    let mut rng = Lcg(0x5eed_4a11);
+    for _ in 0..240 {
+        let log = std::rc::Rc::new(RefCell::new(Vec::new()));
+        let mut hand: Vec<(Shared<Logged>, u32)> = Vec::new();
+        let mut group = 0u32;
+        let mut w = Writer::new();
+        let ops = 40;
+        w.u32(ops);
+        for _ in 0..ops {
+            let kind = if hand.is_empty() { 0 } else if hand.len() >= 48 { 2 } else { rng.below(4) as u8 };
+            let arg = match kind {
+                0 => rng.next() >> rng.below(64),
+                _ => rng.below(hand.len()) as u64,
+            };
+            let count = |hand: &Vec<(Shared<Logged>, u32)>, g: u32| hand.iter().filter(|h| h.1 == g).count() as u64;
+            let (a, b) = match kind {
+                0 => {
+                    group += 1;
+                    hand.push((Shared::new(Logged(arg, log.clone())), group));
+                    (arg, 1)
+                }
+                1 => {
+                    let (h, g) = (hand[arg as usize].0.clone(), hand[arg as usize].1);
+                    let v = h.0;
+                    hand.push((h, g));
+                    (v, count(&hand, g))
+                }
+                2 => {
+                    let before = log.borrow().len();
+                    let (h, g) = hand.swap_remove(arg as usize);
+                    drop(h);
+                    let dropped = log.borrow().len() > before;
+                    (dropped as u64, count(&hand, g))
+                }
+                _ => {
+                    let (h, g) = (&hand[arg as usize].0, hand[arg as usize].1);
+                    (h.0, count(&hand, g))
+                }
+            };
+            w.u8(kind);
+            w.u64(arg);
+            w.u64(a);
+            w.u64(b);
+        }
+        emit("gdshandles", w);
+    }
+}

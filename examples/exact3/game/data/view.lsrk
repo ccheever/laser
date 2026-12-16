@@ -202,8 +202,9 @@ fn gd_show_token(edit r: GDReader, edit dst: Slice[u8], nodes: Slice[u64], names
 	if kind==16:
 		let q=gd_variant(edit r:, src:, nodes:, p:)
 		if r.code!=0: return 0
+		// A label counts past dst; one that ends past it asks for room.
 		r.written=gd_label(names:, node: q, tag: as_u32(nodes[q+3]), at: r.written, edit dst:)
-		if r.written==GD_NONE: r.code=8
+		if r.written==GD_NONE or r.written>dst.len: r.code=8
 		return q
 	let start=r.pos
 	var n=as_u32(nodes[p+2])

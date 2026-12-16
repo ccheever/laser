@@ -9,27 +9,70 @@ static SLOT: [Slot; 1] = [Slot {
 }];
 fn main() {
     let edge = 1usize << 32;
-    let data = vec![0u8; edge + 8];
+    let mut data = vec![0u8; edge + 8];
     if std::env::args().nth(1).as_deref() == Some("limit") {
-        for n in [edge - 1, edge, edge + 1] {
-            let mut r = Reader::new(&data[..n]);
-            let actual = r.len();
-            if n == edge - 1 {
-                assert_eq!(actual, Ok(0));
-                assert_eq!(r.position(), 4);
-            } else {
-                assert_eq!(
-                    actual,
-                    Err(DecodeError::TooLong {
-                        capacity: edge - 1,
-                        len: n
-                    })
-                );
-                assert_eq!(r.position(), 0);
-            }
-        }
+        // The remainder: a shape walk (Shape::decode, Shape::skip,
+        // LoadReport::field_bytes) is one K call over at most u32::MAX
+        // bytes. A value whose own encoding ends past them is refused as
+        // TooLong at the input length, before anything is consumed.
+        data[..4].copy_from_slice(&(u32::MAX - 3).to_le_bytes());
+        let mut r = Reader::new(&data);
+        assert_eq!(Shape::Str(Cap::NONE).skip(&mut r), Err(DecodeError::TooLong { capacity: edge - 1, len: edge + 8 }));
+        assert_eq!(r.position(), 0);
         return;
     }
+    // F7: typed reads at the front of inputs of 2^32 bytes and more read
+    // only what they need, as Rust does.
+    let record = Record {
+        id: 1,
+        name: "",
+        fields: vec![Field { tag: 1, name: "a", shape: Shape::U8, default: None }],
+        retired: Retired::default(),
+    };
+    for n in [edge - 1, edge, edge + 1, edge + 8] {
+        let input = &data[..n];
+        let mut r = Reader::new(input);
+        println!("len {n} {:?} {}", r.len(), r.position());
+        let mut r = Reader::new(input);
+        println!("count {n} {:?} {}", r.count(), r.position());
+        let mut r = Reader::new(input);
+        println!("str {n} {:?} {}", r.str(), r.position());
+        let mut r = Reader::new(input);
+        println!("bytes {n} {:?} {}", r.bytes().map(|b| b.len()), r.position());
+        let mut r = Reader::new(input);
+        println!("section {n} {:?} {}", r.section().map(|s| s.position()), r.position());
+        let mut r = Reader::new(input);
+        println!("bool {n} {:?} {}", r.bool(), r.position());
+        let mut r = Reader::new(input);
+        println!("shape {n} {:?} {}", Shape::decode(&mut r), r.position());
+        let mut r = Reader::new(input);
+        println!("skip {n} {:?} {}", Shape::Bool.skip(&mut r), r.position());
+        println!("fields {n} {:?}", LoadReport::field_bytes(&record, input).map(|f| f.len()));
+    }
+    // A length within the whole rest but not within the first u32::MAX
+    // bytes: the check sees the rest.
+    data[..4].copy_from_slice(&(u32::MAX - 3).to_le_bytes());
+    for n in [edge, edge + 8] {
+        let mut r = Reader::new(&data[..n]);
+        println!("long len {n} {:?} {}", r.len(), r.position());
+        let mut r = Reader::new(&data[..n]);
+        println!("long count {n} {:?} {}", r.count(), r.position());
+    }
+    // A span within the whole rest that ends past the first u32::MAX
+    // bytes: K checks the span lent alone.
+    for len in [u32::MAX - 3, u32::MAX] {
+        data[..4].copy_from_slice(&len.to_le_bytes());
+        for n in [edge, edge + 8] {
+            let mut r = Reader::new(&data[..n]);
+            println!("long bytes {len} {n} {:?} {}", r.bytes().map(|b| b.len()), r.position());
+            let mut r = Reader::new(&data[..n]);
+            println!("long section {len} {n} {:?} {}", r.section().map(|s| s.rest().len()), r.position());
+        }
+    }
+    data[4] = 0xff;
+    let mut r = Reader::new(&data);
+    println!("long str {:?} {}", r.str(), r.position());
+    data[..5].copy_from_slice(&[0; 5]);
     let mut wire = Wire::default();
     wire.record(1, &[7]);
     for at in [edge - 2, edge - 1, edge, edge + 1] {
