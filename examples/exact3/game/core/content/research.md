@@ -888,3 +888,15 @@ across the three changed production files was 22 of 24 detected with
 zero timeouts. The 245-source aggregate passed both targets and the
 Wasm export audit with 884 public functions. Its native and Wasm
 checks each approved 7,426 sites with 5,937 residual.
+
+[Observed] repro/substitute.sh ran against the clean archive's full
+native library with a fresh detached adapter. The ordinary and
+registered controls called K successfully and changed just one
+result field. Flipping the first current word changed only the
+Ordinary histories. Substituting 61 for the 60 Hz response changed
+only the registration observation. Its description digest changed
+from 5622215898583403911 to 16945494788516794385. The positive
+adapter matched the complete stock stream. In the unchanged Cargo
+save test, replacing the setup word after K succeeded failed with
+`left: 3` and `right: 1`. Replacing the sealed load word still gave
+ContentMismatch and substituting the digest gave `changed content loaded`.
