@@ -60,3 +60,11 @@ one means success and 256 through 511 names the first failing ID.
 Discard the snapshot on completion or failure. The caller keeps all
 typed handles immutable for this scan. ks_rows_action maps RowValue
 ordinals into the scalar or nested request for ks_rows_finite.
+
+### Waiting ledger
+
+The shared oracle failed in shared.waiting with
+`KeyError: ('StyleValue', 'kernel/style/src/style/cells.rs')`.
+Recompute SEAMS.tsv from the partial rows in the current group ledgers.
+Use 1087, 163, 49, 85 and 219 lines for the five rows paths in ledger
+order, matching the assignment. No change to types.lsrk requested.
