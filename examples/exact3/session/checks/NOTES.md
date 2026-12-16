@@ -7,7 +7,25 @@ the API table are in [README.md](README.md).
 
 ## For the lead
 
-No changes to shared layouts. Keep the checks stage in the existing assembly.
+Keep the checks stage in the existing assembly. The published
+SesDoor, SesHit, SesSpan and SesAskCount are in use. SesDoor sends the
+resident ticket and selected reply once, keeps refusals armed and
+consumes only a matching answer. The carrier count lives in the imported
+record through the final read. Hit and error storage use the shared
+append and read functions. K publishes the length and retires only an
+observed prefix equal to the entire published log.
+
+For test_faults.rs the remaining handoff needs the resident's typed
+Work<CapabilityInfo> and Reply pools with stable one-based handles
+through the driver's final drain, plus a synchronized session owner
+that can lend the hit and error arenas across callbacks. SesHit carries
+only two u32 references. The current shared API has no backing object
+pool, cross-call arena owner or segmented byte and row directory.
+A mutex guard still has to cover the resident callback. Please expose
+the handle-to-payload borrow and release operations at the resident and
+driver boundary, and a way to request the next page when a log, trie,
+method or payload exceeds one u32 loan. Until then Rust holds the live
+engine values, lock and backing vectors.
 The standalone adapter routes resident ticket and carrier presence at
 the two call sites in the scratch copy of lib.rs. Keep those arguments when
 joining future launch and driver overlays. The Rust tests remain untouched.

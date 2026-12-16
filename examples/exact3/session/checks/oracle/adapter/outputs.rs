@@ -17,7 +17,7 @@ pub(crate) struct Hits {
 
 impl Hits {
     pub fn len(&self) -> usize {
-        self.directory.first().copied().unwrap_or(0) as usize
+        k::ses_checks_count(&self.directory).unwrap() as usize
     }
 
     pub fn is_empty(&self) -> bool {
@@ -25,7 +25,7 @@ impl Hits {
     }
 
     fn push(&mut self, event: u32, hit: Hit) {
-        let id = (self.objects.len() + 1).try_into().unwrap();
+        let id = event;
         self.objects.push(Some(hit));
         loop {
             let result = k::ses_checks_hit(&mut self.directory, event, id, id).unwrap();
@@ -58,7 +58,7 @@ impl Hits {
             .indices(0)
             .map(|i| objects[i].take().unwrap())
             .collect();
-        self.directory.clear();
+        assert!(k::ses_checks_take(&mut self.directory, objects.len().try_into().unwrap()).unwrap());
         hits
     }
 }
@@ -83,8 +83,8 @@ impl Errors {
     }
 
     fn messages(&self) -> Vec<String> {
-        let n = self.directory.first().copied().unwrap_or(0);
-        (0..n as u32)
+        let n = k::ses_checks_count(&self.directory).unwrap();
+        (0..n)
             .map(|i| {
                 let mut bytes = Vec::new();
                 loop {

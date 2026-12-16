@@ -3,6 +3,7 @@ ses_body_parse
 ses_body_storage
 ses_checks_asks
 ses_checks_complete
+ses_checks_count
 ses_checks_display
 ses_checks_error
 ses_checks_grow
@@ -12,6 +13,8 @@ ses_checks_next
 ses_checks_node
 ses_checks_read
 ses_checks_request
+ses_checks_take
+ses_checks_total
 ses_failure_reply
 ses_failure_step
 ses_fault_arm

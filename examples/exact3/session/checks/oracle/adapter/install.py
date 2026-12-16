@@ -58,7 +58,8 @@ def connect(src):
             ("table.carrier_asks += usize::from(carried.is_some());",
              "table.observe_carrier(carried.is_some());")],
         "test_driver.rs":[
-            ("failures.append(&mut table.errors);", "failures.extend(table.messages());"),
+            ("failures.append(&mut table.errors);", "failures.extend(table.take_messages());"),
+            ("carrier_asks: table.carrier_asks,", "carrier_asks: table.carrier_asks(),"),
             ("std::mem::take(&mut table.hits)", "table.hits.take()"),
             ("&table.hits[*observed_hits..]", "table.hits.from(*observed_hits)")],
     }

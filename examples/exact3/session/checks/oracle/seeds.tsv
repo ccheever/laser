@@ -34,7 +34,10 @@ if tag!=1 and tag!=2: return -2	if tag!=1 or tag!=2: return -2
 if next>as_u64(limit): return limit	if next>as_u64(limit): return 0
 admitted: signed>0	admitted: signed<0
 if t[door.rule+7]!=door.reply	if t[door.rule+7]==door.reply
-count.value=prior	count.value=0
+live:, saved:, delivered:, configured:): count=next	live:, saved:, delivered:, configured: false): count=next
+return ses_asks_read(count:)	return 0
+ses_checks_count(log:)!=observed	ses_checks_count(log:)==observed
+if log.len!=0: log[0]=0	if log.len!=0: log[0]=1
 count: hit.reply	count: hit.work
 observed[0]=at+local[0]	observed[0]=at
 count: row.count)	count: row.first)

@@ -148,7 +148,8 @@ def main():
             parse_valid_invalid_unsupported=totals[:3],mismatch_match_error=totals[3:])
         print("Unicode, generated and results",output,flush=True)
         from skip import probe
-        report[phase]["adapter_skips_rejected"]=probe(cargo,run,tree,target,dest)
+        skipped,replaced=probe(cargo,run,tree,target,dest)
+        report[phase].update(adapter_skips_rejected=skipped,adapter_answers_rejected=replaced)
         for name in ("ses_reference.rs","traces.rs","requests.rs","pack.rs","ses_compare.rs"):
             (examples/name).unlink()
     tests=replay()

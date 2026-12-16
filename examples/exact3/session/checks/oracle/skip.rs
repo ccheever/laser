@@ -1,5 +1,5 @@
 // Link both the unmodified crate and the production adapter. Only the
-// copy of the generated FFI used by this probe has the early returns.
+// copy of the generated FFI used by this probe has the injected faults.
 #![allow(dead_code)]
 use exact_engine_api::{CapabilityInfo, FailureKind, Work};
 use exact_session::request_json as stock;
@@ -10,6 +10,7 @@ mod reference;
 mod request_json;
 mod ses_bindings;
 mod test_faults;
+static REPLACE: AtomicUsize = AtomicUsize::new(0);
 static SKIP: AtomicUsize = AtomicUsize::new(0);
 
 fn work() -> Work<CapabilityInfo> {
@@ -93,8 +94,8 @@ fn compare() {
     }
     for configured in [true, false, true] {
         r.carrier_asks += usize::from(configured);
-        k.observe_carrier(configured);
-        assert_eq!(r.carrier_asks, k.carrier_asks);
+        assert_eq!(r.carrier_asks as u64, k.observe_carrier(configured));
+        assert_eq!(r.carrier_asks, k.carrier_asks());
     }
     let refused = r.deliver("/z", Some("GET"), |_| Err("refused".into()));
     assert_eq!(
@@ -143,6 +144,8 @@ fn compare() {
     );
     assert_eq!(format!("{:?}", r.hits), format!("{:?}", k.hits.take()));
     assert!(k.hits.is_empty());
+    assert_eq!(std::mem::take(&mut r.errors), k.take_messages());
+    assert_eq!(r.errors, k.messages());
     assert_eq!(r.unmet(), k.unmet());
 }
 
@@ -195,13 +198,16 @@ fn main() {
     compare();
     let hook = std::panic::take_hook();
     std::panic::set_hook(Box::new(|_| {}));
-    for (i, name) in ses_bindings::ENTRIES.iter().enumerate() {
-        SKIP.store(i + 1, Ordering::SeqCst);
-        let rejected = std::panic::catch_unwind(compare).is_err();
-        if !rejected {
-            std::panic::set_hook(hook);
-            panic!("accepted skipped {name}");
+    for (mode, selector) in [("skip", &SKIP), ("replace answer", &REPLACE)] {
+        for (i, name) in ses_bindings::ENTRIES.iter().enumerate() {
+            selector.store(i + 1, Ordering::SeqCst);
+            let rejected = std::panic::catch_unwind(compare).is_err();
+            selector.store(0, Ordering::SeqCst);
+            if !rejected {
+                std::panic::set_hook(hook);
+                panic!("accepted {mode} for {name}");
+            }
+            println!("{name}");
         }
-        println!("{name}");
     }
 }

@@ -85,7 +85,7 @@ pub(crate) struct Table {
     payloads: Vec<u32>,
     data: Vec<u8>,
     pub hits: Hits,
-    pub carrier_asks: usize,
+    carrier: k::SesAskCount,
     errors: Errors,
     #[cfg(test)]
     counts: tests::Counts,
@@ -276,12 +276,18 @@ impl Table {
         self.deliver_ticket(0, name, method, |_, reply| door(reply))
     }
 
-    pub fn observe_carrier(&mut self, configured: bool) {
-        self.carrier_asks =
-            k::ses_checks_asks(self.carrier_asks as u64, true, false, false, configured)
-                .unwrap()
-                .try_into()
-                .unwrap();
+    pub fn observe_carrier(&mut self, configured: bool) -> u64 {
+        k::ses_checks_asks(&mut self.carrier, true, false, false, configured).unwrap()
+    }
+
+    pub fn carrier_asks(&self) -> usize {
+        k::ses_checks_total(self.carrier).unwrap().try_into().unwrap()
+    }
+
+    pub fn take_messages(&mut self) -> Vec<String> {
+        let out = self.messages();
+        assert!(k::ses_checks_take(&mut self.errors.directory, out.len().try_into().unwrap()).unwrap());
+        out
     }
 
     pub fn messages(&self) -> Vec<String> {
