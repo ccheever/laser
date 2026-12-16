@@ -29,7 +29,7 @@ Poison — Tally restore now uses the shared callback and proof attempts hold a 
 
 Poison — The shared Field callback now leaves the change guard armed after an arithmetic failure with a partially edited column. View-only Resize failures retain the previous camera and allow a retry. The registered games still lack Brittle’s Anchor, Fragile and Tally implementations, the original hook panic payloads, and unwinding clone/drop completions with row identity. Keep the abandoned suffix alive during propagation.
 
-Checkpoints — For multi-resource captures, expose the type-keyed list of installed payloads, the revision and the sealed digest per slot, plus a capability checkpoint/restore operation per game. The one-root payload provider cannot capture erased pages or run custom clone and drop operations.
+Checkpoints — Shared pages now hold typed Anchor values and generations through pin, open and restore. Shared capability slots are charged before capture and restored in registration order. Door, Follow and Stranger need Pages accounting and Follow must release its retained reader on restore. The typed journal also needs a game-specific owner for Fragile strings and unwind-aware clone and drop completions for erased pages. Keep the revision and sealed digest with each installed resource.
 
 ### Saves
 

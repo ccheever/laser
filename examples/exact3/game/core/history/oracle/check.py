@@ -244,6 +244,7 @@ mutations = [('if not same and serial==GC_HISTORY_NONE: return GC_HISTORY_FULL',
              ('if code>=3 and code<=5:', 'if code>3 and code<=5:'),
              ('checked and backlog>GC_HISTORY_NONE-n', 'checked and backlog>=GC_HISTORY_NONE-n'),
              ('if checked and tick==GC_HISTORY_NONE: return GcHistoryClock', 'if checked and tick!=GC_HISTORY_NONE: return GcHistoryClock')]
+mutations.append(('old=next\n\treturn changed', 'old=live\n\treturn changed'))
 # A3 exchanged the checkpoint and confirmed ticks. Equal ticks alone
 # cannot detect the change, so use the unequal Rust observations too.
 start = src.index('var p=gd_copy(edit dst:, at: 0, src: b"a checkpoint at tick ")')

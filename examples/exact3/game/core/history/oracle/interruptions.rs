@@ -89,3 +89,20 @@ pub fn record_tally() {
         println!("tally {before} {value} {} {}", tally.0, opened.0);
     }
 }
+
+pub fn record_capture() {
+    fn sample(sim: &mut Sim) -> (u64, u64) {
+        let n = sim.world().query::<&Anchor>().iter().map(|(_, x)| u64::from(x.0)).sum();
+        (n, sim.edit(|w| w.capability::<brittle::Tally>().0))
+    }
+    for n in [0, 1, 7] {
+        let (mut sim, _) = started(n);
+        let cp = sim.checkpoint();
+        sim.step(1);
+        let (later, _) = sample(&mut sim);
+        let (opened, value) = sample(&mut cp.open());
+        sim.restore(&cp).unwrap();
+        let (restored, count) = sample(&mut sim);
+        println!("capture {n} {later} {opened} {value} {restored} {count}");
+    }
+}

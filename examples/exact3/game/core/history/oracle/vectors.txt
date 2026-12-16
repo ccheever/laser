@@ -142,6 +142,9 @@ retire 9 2 2 2 29
 tally 0 9 9 0
 tally 4 0 0 4
 tally 18446744073709551615 1 1 18446744073709551615
+capture 0 12 10 0 10 0
+capture 1 14 12 1 12 1
+capture 7 26 24 7 24 7
 retry 0 5 1 1938434 true true false true true 2
 retry 2 5 1 3845058 true true false true true 4
 retry 7 5 1 8611618 true true false true true 9
