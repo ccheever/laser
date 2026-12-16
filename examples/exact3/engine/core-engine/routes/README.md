@@ -58,7 +58,7 @@ unchanged. A missing fence, a fence without an expected visit and an
 expected visit of zero have distinct representations.
 
 For the publication boundary, see NOTES.md and repro/publication.lsrk.
-The latter is an intentionally failing compiler probe outside join.list.
+The compiler probe is intentionally outside join.list. The shared URL spans remove the need for the rejected nested slice.
 
 ## Running and reviewing the evidence
 
@@ -68,7 +68,7 @@ EXACT3_PIN and the pinned Rust toolchain. Cargo uses offline locked builds.
 Use a fresh target directory when changing the Rust checkout.
 
 * `./check.sh` verifies and builds both targets, replays the vectors and
-  runs 17 targeted mutations. It checks recorded sweep results,
+  runs 17 targeted mutations plus eight shared-call bypasses. It checks recorded sweep results,
   regenerates the observed Rust data in scratch, compares the original
   tests under the adapter and runs the extended native comparisons.
   evidence.json records the highest verified rung and the separate
@@ -79,8 +79,8 @@ Use a fresh target directory when changing the Rust checkout.
 * `./check.sh k` builds and runs the K suite without Rust source.
   `./check.sh refresh` rewrites the two vector files from the pin.
   Run the normal check after inspecting any vector change.
-* `./oracle/mutations.sh visits actions packet spelling mounts cursor flight reader selection`
-  regenerates the nine added sweeps. The eight unchanged implementations
+* `./oracle/mutations.sh visits actions cache mounts flight`
+  regenerates the five updated sweeps. The twelve unchanged implementations
   keep their recorded TSVs and compiler pin. Each trial uses a private copy.
   oracle/sweep-pins.tsv binds the compiler and both SHA-256 digests to
   each sweep. The script keeps kmutate's nonzero exit on survivors.
@@ -95,8 +95,8 @@ submodule and nine in declarative_scene_1209.rs. The brief treats
 heading.rs as kind src even though it contains only tests.
 
 Scaffolding counts use newline counts. The top-level py, rs, lsrk,
-js and sh files in oracle contain 3,245 lines, plus nine in check.sh.
-Direct files in oracle/adapter contain 1,220 lines. The two unchanged
+js and sh files in oracle contain 3,462 lines, plus nine in check.sh.
+Direct files in oracle/adapter contain 1,322 lines. The two unchanged
 core-route adapter files contribute 540 more. These counts exclude
 vectors, measurements, mutation logs, vendored production sources,
 generated ABI output and build artifacts. Scaffolding earns no coverage.
