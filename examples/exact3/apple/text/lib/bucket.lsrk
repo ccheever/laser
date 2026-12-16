@@ -1,0 +1,17 @@
+
+// A generated session of 128 slots is one window. No owner borrow
+// remains live during platform.measure, which may reenter.
+owner AppleBucket:
+	rows: Arena[AppleLabel]=arena_new(0)
+	data: Arena[u8]=arena_new(0)
+	answers: Arena[AppleMetrics]=arena_new(0)
+	keys: Arena[u32]=arena_new(0)
+
+	fn hit(text: Slice[u8], key: Slice[u32], offer, width: u32, edit dst: Slice[u32]) -> bool:
+		facets fuel
+		return apple_text_hit(rows:, data:, answers:, keys:, text:, key:, offer:, width:, edit dst:)
+
+	fn commit(text: Slice[u8], key: Slice[u32], offer, width, w, h, b: u32) -> bool:
+		facets fuel
+		let answer=AppleMetrics(width: w, height: h, baseline: b)
+		return apple_text_commit(edit rows:, edit data:, edit answers:, edit keys:, text:, key:, offer:, width:, answer:)

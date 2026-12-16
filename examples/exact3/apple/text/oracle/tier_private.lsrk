@@ -1,0 +1,31 @@
+@export_abi
+pub fn test_apple_reflow_boundary() -> bool:
+	facets fuel
+	var p: FixedArray[u32, 5]=fixed_new()
+	var header: FixedArray[u8, 28]=fixed_new()
+	if apple_text_place(edit progress: p.as_mut_slice().take_mut(4), block: 0, height: 0, lines: 1): return false
+	if apple_session_stress_reflow(progress: p.as_slice(), count: 0, nanos: 0, edit wire: header.as_mut_slice().take_mut(27)): return false
+	if apple_session_stress_reflow(progress: p.as_slice().take(2), count: 0, nanos: 0, edit wire: header.as_mut_slice()): return false
+	if apple_session_tier2_invalidate_env(0)!=1 or apple_session_tier2_invalidate_env(0xffffffffffffffff)!=0: return false
+	if apple_text_reflow_width(0)!=0x42a00000 or apple_text_reflow_width(0x44fa0001)!=0x44fa0000: return false
+	if apple_text_reflow_width(0x42a00001)!=0x42a00001 or apple_text_reflow_width(0x7fc00001)!=0x7fc00001: return false
+	if apple_text_intersects(y: 0, height: 0, scroll: 0x7fc00000, viewport: 0): return false
+	if not apple_text_intersects(y: 0, height: 0, scroll: 0, viewport: 0): return false
+	if not apple_text_intersects(y: 0x43960000, height: 0, scroll: 0, viewport: 0): return false
+	if apple_text_intersects(y: 0x43960001, height: 0, scroll: 0, viewport: 0): return false
+	if apple_text_intersects(y: 0, height: 0, scroll: 0x43480000, viewport: 0): return false
+	if not apple_text_intersects(y: 0, height: 0x42c80000, scroll: 0x43480000, viewport: 0): return false
+	return apple_text_intersects(y: 0x43af0000, height: 0, scroll: 0, viewport: 0x437a0000)
+
+@export_abi
+pub fn test_apple_wire_refusal() -> bool:
+	facets fuel
+	var line: FixedArray[u32, 6]=fixed_new()
+	var empty: FixedArray[u32, 1]=fixed_new()
+	var wire: FixedArray[u8, 64]=fixed_new()
+	if apple_text_record(index: 0, y: 0, height: 0, lines: line.as_slice().take(5), glyphs: empty.as_slice(), edit dst: wire.as_mut_slice())!=-2: return false
+	if apple_text_record(index: 0, y: 0, height: 0, lines: line.as_slice(), glyphs: empty.as_slice(), edit dst: wire.as_mut_slice())!=-2: return false
+	line[5]=0xffffffff
+	if apple_text_record(index: 0, y: 0, height: 0, lines: line.as_slice(), glyphs: empty.as_slice(), edit dst: wire.as_mut_slice())!=-2: return false
+	var tiny: Arena[u8]=arena_new(1)
+	return not apple_text_put(edit doc: tiny, bits: 7)

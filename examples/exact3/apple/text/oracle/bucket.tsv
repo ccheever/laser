@@ -1,0 +1,5 @@
+file	line	class	was	became	result	seconds	source
+bucket.lsrk	5	3	0	1	refused	1	rows: Arena[AppleLabel]=arena_new(0)
+bucket.lsrk	6	3	0	1	refused	1	data: Arena[u8]=arena_new(0)
+bucket.lsrk	7	3	0	1	refused	1	answers: Arena[AppleMetrics]=arena_new(0)
+bucket.lsrk	8	3	0	1	refused	1	keys: Arena[u32]=arena_new(0)
