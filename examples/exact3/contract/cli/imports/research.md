@@ -138,3 +138,18 @@ No attribution follows from the times alone. The integrated compiler
 and shipping release comparison remain open. Keep Rust in place.
 The explicit loops, initialized loans and existing syntax operations
 were sufficient for the measured portions. No language change proposed.
+
+## Integrated control
+
+[observed] The fresh scratch checkout and the adapter each passed
+2,275 Contract cases. They failed the same 116, ignored two and
+aborted in stack_depth::deep_whens_fit_a_small_stack. Both returned
+101 from Cargo. Both passed 19 exact-agent-mcp cases. The isolated
+trace passed all 38 assigned cases. It recorded 24 distinct entries
+in 37 cases. The remaining test used only the syntax formatter.
+
+[observed] The notes app compile_cost limit is 33,762,858 instructions.
+Stock recorded 34,895,257 and the adapter 35,427,829. The adapter used
+532,572 more instructions in this one pair. A shared failure identity
+therefore hides a possible increase in cost. The test profile and one
+pair cannot establish the change in a shipping build.
