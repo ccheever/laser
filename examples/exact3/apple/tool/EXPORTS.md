@@ -270,3 +270,7 @@ result, including after a successful rename.
 ## Store opening callback
 
 `shared/open_store.lsrk` exports `AtOpenStore`, `at_open_store_new`, `at_open_store_take` and `at_open_store_finish`. Take returns 1 for the machine, 2 for a fixture and 0 when dispatch is disallowed. Finish validates generation, slot and root. Phases 2 through 5 hold a store slot, error ID, bypass reason or reuse decision respectively.
+
+## Borrowed snapshot rows
+
+`shared/snapshot_slice.lsrk` exports `at_snapshot_slice_find`, `at_snapshot_slice_present`, `at_snapshot_slice_watch` and `at_snapshot_slice_first_change` over caller-owned `Slice[AtWatchedInput]`. Path equals the stable insertion slot. Lend the initialized prefix for reads and one additional row for append. A missing file has a valid slot and state UINT32_MAX. Change returns -1 on an invalid loan, UINT32_MAX on equality or the first changed slot in supplied order.

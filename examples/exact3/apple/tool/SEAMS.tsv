@@ -31,7 +31,7 @@ catalogue_inputs::Inputs::loader	storage	apple/tool/src/build/catalogue_inputs.r
 catalogue_inputs::Snapshot::listing	storage	apple/tool/src/build/catalogue_inputs.rs	1487	published
 catalogue_inputs::load_from(resolve)	callback	apple/tool/src/build/catalogue_inputs.rs	1487	published
 catalogue_inputs::watch(path)	callback	apple/tool/src/build/catalogue_inputs.rs	1487	published
-catalogue_inputs::Snapshot::files(slice)	storage	apple/tool/src/build/catalogue_inputs.rs	1487	open
+catalogue_inputs::Snapshot::files(slice)	storage	apple/tool/src/build/catalogue_inputs.rs	1487	published
 catalogue_inputs::Inputs::bytes	storage	apple/tool/src/build/catalogue_inputs.rs	1487	open
 catalogue_inputs::locked_packages(projected_record)	payload	apple/tool/src/build/catalogue_inputs.rs	1487	open
 catalogue::load_recipes(recipes)	storage	apple/tool/src/build/catalogue.rs	1439	adopted
