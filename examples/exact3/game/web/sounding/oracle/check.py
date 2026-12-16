@@ -56,7 +56,9 @@ if mode=='bench':
     run('rustc','--edition=2021','-C','overflow-checks=yes','-O',out/'bench.rs','-L','native='+str(out),'-l','static='+name,'-o',out/'bench')
     print(run(out/'bench'),end='')
     sys.exit()
-if mode=='build':sys.exit()
+if mode=='build':
+    run('python3','oracle/page.py','build')
+    sys.exit()
 lean=run(laser,'verify',k,'--lean')
 yes,total=map(int,re.search(r'(\d+)/(\d+) sites Lean-certified',lean).groups())
 version=run(laser,'--version').strip()
@@ -83,7 +85,11 @@ else:
                 env['EXACT_METAL_TOOLCHAIN']=loc.group(1)
                 env['EXACT_METAL_SDK_MACOSX']=subprocess.check_output(['xcrun','--sdk','macosx','--show-sdk-path'],env=settings,text=True).strip()
                 break
-    art.write_text(run('cargo','test','--offline','--locked','--no-run','--message-format=json','-p',package,'-p','exact-game-'+dependent,cwd=game))
+    # Optimize the audio callbacks and world under the original 60 s watchdog.
+    settings=[]
+    for pkg,level in [('audio-player',3),('core',2),('native-sound',2),('audio',2),('session',2),('web-sounding',2),('drift',2)]:
+        settings+=['--config',f'profile.dev.package."exact-game-{pkg}".opt-level={level}']
+    art.write_text(run('cargo','test','--offline','--locked','--no-run','--message-format=json','-p',package,'-p','exact-game-'+dependent,*settings,cwd=game))
 libs={}
 dirs=set()
 for row in art.read_text().splitlines():
@@ -103,6 +109,7 @@ evidence['replay']=replay()
 if P('oracle/grammar.rs').is_file():
     evidence['generated_cases']=int(run('python3','oracle/grammar.py',art))
     assert evidence['generated_cases']==1000000
+evidence['page']=json.loads(run('python3','oracle/page.py',art))
 evidence['refused']=[]
 for pair in P('oracle/faults').read_text().splitlines():
     before,after=pair.split(' => ')

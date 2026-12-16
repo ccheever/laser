@@ -37,7 +37,7 @@ def rust(*args,pkgs=(),cwd=source):
     for d in sorted(dirs):options+=['-L','dependency='+str(d)]
     for depname in sorted(pkgs):
         if depname in libs: options+=['--extern',depname+'='+libs[depname]]
-    call('rustc','--edition=2021',*args,*options,cwd=cwd)
+    call('rustc','--edition=2021','-C','opt-level=2','-C','debug-assertions=yes','-C','overflow-checks=yes',*args,*options,cwd=cwd)
 def packages(folder):
     return set(x.replace('-','_') for x in re.findall(r'^([a-z][a-z0-9-]*)(?:\.workspace)?\s*=',(folder/'Cargo.toml').read_text(),re.M))
 klib=out/'libk.rlib'
@@ -101,6 +101,6 @@ if len(sys.argv)<3 or sys.argv[2]=='dependent':
     if name=='sky':
         rust('--crate-name','exact_game_storm','--crate-type=rlib',consumer/'src/lib.rs','-o',out/'libexact_game_storm.rlib',pkgs=packages(consumer),cwd=consumer)
         libs['exact_game_storm']=str(out/'libexact_game_storm.rlib')
-    for f in sorted((consumer/'tests').glob('*.rs')):
+    for f in sorted((consumer/'tests').glob('*.rs'),key=lambda f:(f.stem!='quiet',f.name)):
         test(consumer,f)
 (out/'integrated.json').write_text(json.dumps(results,indent=2))

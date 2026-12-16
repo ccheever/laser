@@ -25,7 +25,9 @@
     "kmutate FILE --root . --max 1 --seed 709 --run './check.sh test' --timeout 1800",
     "python3 oracle/grammar.py $OUT/packages.jsonl",
     "cargo test --offline --locked --no-fail-fast -p exact-game-guide -p exact-game-sky -p exact-game-web-sounding -p exact-game-save-check -p exact-game-native-sound -p exact-game-storm --message-format=json",
-    "./check.sh bench"
+    "./check.sh bench",
+    "python3 oracle/page.py $OUT/packages.jsonl",
+    "kmutate schema.lsrk --root . --max 1 --seed 709 --run 'python3 oracle/page.py test' --timeout 1800"
   ],
   "wasm": "sounding one native-ABI call in WebAssembly passed",
   "replay": {
@@ -53,7 +55,8 @@
   },
   "mutation_samples": [
     "script.lsrk",
-    "bank.lsrk"
+    "bank.lsrk",
+    "schema.lsrk"
   ],
   "generated_cases": 1000000,
   "benchmark": {
@@ -66,5 +69,18 @@
       "k_allocated_bytes": 0,
       "checksum": 2698266112
     }
+  },
+  "page": {
+    "bytes": 2746,
+    "wasm": "byte equality",
+    "approved": 207,
+    "residual": 42,
+    "replay": "2 ['native-o3', 'native-asan-ubsan', 'pilot']"
+  },
+  "integration_initial": {
+    "native/sound/heard.rs": 19,
+    "native/sound/output.rs": 12,
+    "native/sound/device.rs": "1 ignored",
+    "native/sound/quiet.rs": "4 failed, the world\u2019s thread hangs"
   }
 }

@@ -35,3 +35,17 @@ The new test checks a short prefix, exact full length, excess length and
 unchanged storage on refusal. The rerun rejects the mutant. The first Storm
 compile reported E0432, unresolved import exact_game_storm. The runner
 now reads the package name instead of deriving it from fixtures/storm.
+
+## Integration
+
+The new post directory contains a plan but no K implementation for the
+custom Effect or typed renderer bridge. The shader digest, four original
+integration cases and three dependent checks (including the review example)
+passed. The latter were linked to a rebuilt Storm library using the staged
+adapter. The reference GPU tests checked the shaders and rendered scene.
+The adapter bypass trial accepted invalid radius when validation was
+removed, causing the smoke assertion to fail as expected. This control
+exercises one call. It cannot establish the reachability of every branch.
+
+For 100,000 calls the seven-pair median was 38,701,875 ns for Rust and
+66,617,084 ns for K. Both recorded zero allocated bytes.
