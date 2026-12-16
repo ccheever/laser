@@ -354,7 +354,7 @@ buffers on failure, and a timed-out worker drops its own handle.
 | is_valid_semver_label | release_is_valid_semver_label | K borrows the supplied label. |
 | staged_file, sync_after_replace | release_stage | K orders writes, permissions, sync and cleanup. Host owns the named temporary file primitive. |
 
-The scaffold has 4,844 oracle lines and 1,504 adapter lines
+The scaffold has 4,857 oracle lines and 1,504 adapter lines
 by the lead's `oracle/lines.py` convention. Neither counts toward coverage.
 The baseline workload is a batch of release label validations, with
 alternating Rust and K order. Report paired elapsed times, result counts

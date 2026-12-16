@@ -2,6 +2,7 @@
 import json
 import os
 import re
+import shutil
 import subprocess
 import sys
 
@@ -14,7 +15,19 @@ def joined(root, target, report, run, sha):
     tmp.mkdir(exist_ok=True)
     third = report['rungs']['3']
     third.update(status='failed', passed=False)
-    third['source_sha256'] = sha(assemble(root, work).encode())
+    source = assemble(root, work)
+    # Mirror storage/oracle/graph.py until the lead stages its imports.
+    imports = (root/'storage/imports.lsrk').read_text()
+    for name in ('parent', 'complete', 'index'):
+        module = 'xtc_' + name + '.lsrk'
+        if f'"{module}"' not in source:
+            shutil.copyfile(root/'shared'/name/module, work/module)
+            line, = [line for line in imports.splitlines() if f'"{module}"' in line]
+            source = line + '\n' + source
+    (work/'xtc.lsrk').write_text(source)
+    third['source_sha256'] = sha(source.encode())
+    third['modules'] = {name: sha((work/name).read_bytes())
+                        for name in re.findall(r'from "([^"]+)" import', source)}
     laser = os.environ['LASER']
     run(3, [laser, 'verify', 'xtc.lsrk', '--lean'], directory=work)
     build = run(3, [laser, 'build', 'xtc.lsrk', '--release', '--lean',

@@ -20,6 +20,12 @@ does not cancel a kernel operation already in progress.
 
 ## For the lead
 
+The aggregate at 31a620780c also omits storage/imports.lsrk. Include
+its three import lines and stage shared/{parent,complete,index}/xtc_*.lsrk
+as in storage/oracle/graph.py. Without them the joined verify reports
+unknown XtcStampNanos, XtcComplete and twelve operations. The group
+uses the published modules and storage import lines in scratch only.
+
 Regenerate the native bindings before linking. In this audit pass,
 xtc_http_error gained the boolean queried after linux. When it returns
 22, read the two keys in reason and remedy, then call again with
