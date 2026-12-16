@@ -37,3 +37,34 @@ The build borrows upstream core-link and core-plan predicates and immutable
 scene wire payloads. K owns the final filters and order. Rust still supplies
 these provider answers in isolation. Capture and admission assertions stay
 in the original Rust tests. No claim is made for their implementations.
+
+## Cross-checks and generated inputs
+
+The final fixture set adds an animated plan without press feedback,
+a header search with an ancestry scratch retry, case-sensitive command
+names, aliased bytecode, different navigation properties on one node,
+the smallest normal binary64 value and malformed envelopes. The Rust
+harness also records three capture and sharing answers and five refresh
+admission answers in providers.json. The reveal control is derived from
+the owner policy on both paths. The native trace matched these eight
+answers and all 681 primary observations. One-by-one fallback to the
+original code removed the expected call for every one of 16 Rust functions
+or methods. Only the separate trace executable contains fallback bodies.
+
+The private route checker compares one million seeded strings with Rust
+trim and split, and one million expressions with the original private
+Swift formatter. The former includes 52,410 invalid UTF-8 inputs. The
+latter accepts 589,039 expressions. These are native ABI comparisons.
+The tri-arm suite uses the committed Rust observations, including the
+actual route methods. Six private checks cover state and malformed loans.
+The 420 distinct Rust calls and six checks passed on all three native
+arms and Wasm. The combined controls, selection and windows archive
+built over 212 sources with 6,593 approvals and 4,146 residual checks.
+
+An early probe build got E0308 on String versus the crate's Failure.
+The adapter now converts the K diagnostic and OS error through the
+crate's error constructor. The first envelope test used out as a local
+name and got LSR0002, expected binding name. Renaming it result fixed
+the test. A first exploratory stock run is retained in
+oracle/initial-stock.json. Its scratch checkout lacked Git metadata
+and its build reused a Cargo target with other absolute source paths.

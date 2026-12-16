@@ -56,6 +56,13 @@ def body(k,kind,args,expected):
     lines.append(f'var buf: FixedArray[{ty}, {max(1,n)}]=fixed_new()')
     def call(size):
         return kind+'('+', '.join(actual+[f'edit dst: buf.as_mut_slice().take_mut({size})'])+')'
+    if kind=='at_owner_policy' and args[0] and not args[1] and expected[2] and b'search' in bytes(args[-1]):
+        # The provider needs scratch for this input. Also try an out-of-range parent.
+        short=call(n).replace('scratch.as_mut_slice()', 'scratch.as_mut_slice().take_mut(0)')
+        slot=args[2][1]+10*next(i for i,t in enumerate(args[3][::33]) if t==5)
+        lines.extend([f'if {short} != -15 or buf[0]!=0: return false', f'a_sites[{slot}]={args[2][0]}',
+                      f'if {call(n)}!=AT_WINDOWS_INVALID or buf[0]!=0: return false',
+                      f'a_sites[{slot}]={args[2][slot]}'])
     if n:
         lines.extend([f'if {call(n-1)} != -{n}: return false','if buf[0]!=0: return false'])
     lines.append(f'if {call(n)}!={n}: return false')

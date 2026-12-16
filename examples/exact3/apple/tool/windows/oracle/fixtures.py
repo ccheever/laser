@@ -13,9 +13,13 @@ def cases(tool):
     inputs.extend(json.loads(x) for x in plain)
     padding=(tests/'navigation/window_padding.contract').read_text()
     inputs.append(padding)
+    inputs.append(padding.replace('h1 "Places"', 'input type="search" aria-label="Find"'))
+    inputs.append(reveal.replace('scrollIntoView("feed", 199, block="end")','scrollBy("feed", 0, 80)'))
     inputs.extend(padding.replace(pad,'padding=0').replace('transparent',v) for v in ('transparent','auto','none'))
     inputs.extend(re.findall(r'r#"(component App.*?)"#',(build/'scroll_hooks_tests.rs').read_text(),re.S))
     inputs.append(re.search(r'r##"(.*?)"##',(tests/'motion_ios.rs').read_text(),re.S)[1])
+    inputs.append(inputs[-1].replace(' -exact-press-opacity=0.72',''))
+    inputs.append(inputs[-1].split('    button press=toggle')[0])
     inputs.extend(s for s in re.findall(r'r#"(.*?)"#',(tests/'scroll_edge.rs').read_text(),re.S) if s.startswith(('style','component')))
     return '['+',\n'.join('r####"'+s+'"####' for s in inputs)+']'
 
