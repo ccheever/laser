@@ -19,4 +19,6 @@ if [[ $(uname -s) == Darwin && -z ${SDKROOT:-} ]]; then
         done
     fi
 fi
-exec python3 ../oracle/group.py "$@"
+export CARGO_PROFILE_RELEASE_LTO=false PYTHONOPTIMIZE=0
+if [[ ${1:-} == bench ]]; then exec python3 oracle/bench.py; fi
+exec python3 oracle/check.py "$@"
