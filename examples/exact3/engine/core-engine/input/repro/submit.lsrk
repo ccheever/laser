@@ -1,0 +1,9 @@
+owner CeInputReceiverProbe:
+	held:bool=false
+
+	fn accepted() -> bool:
+		held=true
+		return held
+
+pub fn ce_input_publish_probe(edit receiver:CeInputReceiverProbe) -> bool:
+	return receiver.accepted()

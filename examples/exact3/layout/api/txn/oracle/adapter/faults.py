@@ -6,6 +6,11 @@ import subprocess
 
 # These have a dedicated differential against an independent stock job.
 private={
+    "la_txn_review_view":"0","la_txn_deliver":"0",
+    "la_txn_unmark":"0","la_txn_move_links":"4",
+    "la_txn_post_patch":"0",
+    "la_txn_dirty_mark":"false",
+    "la_txn_save_chain":"false",
     "la_txn_chain_batch":"0x100000000",
     "la_txn_chain_debit":"0",
     "la_txn_find_root":"keys.len() as u32",
@@ -52,6 +57,7 @@ def inject_sites(source,rollback):
 # private fixture. Keep refusal and malformed-command probes separate
 # from the in-domain changes below. Both sets must be detected.
 other={
+    "la_accepted_change":"4","la_accepted_read":"4","la_counter_change":"4","la_table_read":"0",
     "la_lengths_parse":"255","la_lengths_probe":"255","la_tree_project_admission":"255",
     "la_txn_ask_immediate":"!out_ret","la_txn_candidate":"!out_ret",
     "la_txn_capture":"0","la_txn_chunk":"0","la_txn_chunk_length":"out_ret ^ 1",
@@ -77,6 +83,10 @@ changes={**private,**other}
 # in place of PRINT completes successfully with the wrong stdout, and
 # the no-leaf program bypasses the seeded example's extra output.
 alternatives={
+    "la_txn_review_view":("out_ret&8!=0","out_ret ^ 8"),
+    "la_txn_deliver":("kind==1","2"),
+    "la_txn_unmark":("overlay","1"),
+    "la_txn_post_patch":("present","1"),
     "la_txn_run_request":("out_ret==4","5"),
     "la_txn_product_program":("product==1","0x060103"),
     "la_txn_publication":("true","0x0807"),
@@ -106,6 +116,8 @@ alternatives={
 }
 # The success bit alone does not carry the result of a slice write.
 writes={
+    "la_txn_dirty_mark":"bounds[1] ^= 1",
+    "la_txn_save_chain":"if !saved.is_empty() { saved[0] ^= 1; }",
     "la_txn_fixed_frame":"fields[3] ^= 64",
     "la_txn_seed_lookup":"extra[0] ^= 1",
     "la_txn_restore_epoch":"value[0] ^= 1",

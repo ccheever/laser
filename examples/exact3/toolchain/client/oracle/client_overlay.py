@@ -8,7 +8,14 @@ def install_client(base,replace):
     with (src/'lib.rs').open('a') as f:
         f.write('\n#[cfg(unix)]\nmod xtc_client;\n')
     file=src/'trust_bridge.rs'
-    file.write_text(replace(file.read_text(),'verify_head_against_targets','    crate::xtc_client::head(head,targets)'))
+    code=replace(file.read_text(),'verify_head_against_targets','    crate::xtc_client::head(head,targets)')
+    i=code.index('    let mut config: Value =')
+    j=code.index('    let exact = open_exact',i)
+    code=code[:i]+'    let (migrated, app_row) = crate::xtc_client::enrollment(&original)?;\n'+code[j:]
+    i=code.index('        config["toolchainTrustMigrated"]')
+    j=code.index('        let stage = Stage::new',i)
+    code=code[:i]+'        let stamped = crate::xtc_client::stamp(&original, &app_row)?;\n'+code[j:]
+    file.write_text(code.replace('use serde_json::Value;','').replace('io, pin_from, refuse','io, refuse'))
     file=src/'update.rs'
     code=replace(file.read_text(),'text','        crate::xtc_client::text(self)')
     code=replace(code,'matches','''        match crate::xtc_client::receipt(self.sequence,&self.head_sha256,self.signed_at,receipt){

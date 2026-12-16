@@ -4,6 +4,7 @@ from pathlib import Path
 import re
 import shutil
 import subprocess
+import native_report
 
 
 def verify(work):
@@ -51,15 +52,12 @@ def verify(work):
         if p.returncode:
             raise RuntimeError(log[:1300])
         return log
-    native = run([env["LASER"], "test", "records.lsrk"], "native.log")
-    passed, total = map(int, re.search(r"(\d+)/(\d+) passed", native).groups())
-    if passed != total or total != len(names) or "3-arm parity" not in native:
-        raise RuntimeError(native[:1000])
+    passed = total = native_report.run(work, env, "records.lsrk", len(names))
     run([env["LASER"], "build", "records.lsrk", "--release", "--lean",
          "--target=wasm32", "-o", "records.wasm"], "wasm.log")
     run(["node", str(Path("oracle/wasm.js").resolve()), "records.wasm", str(total)], "node.log")
     return dict(records=total, edited=total, fields=sum(map(len, records.values())), native=passed,
-                wasm=total, commands=["laser test records.lsrk",
+                wasm=total, commands=[native_report.command("records.lsrk"),
                     "laser build records.lsrk --release --lean --target=wasm32 -o records.wasm",
                     f"node oracle/wasm.js records.wasm {total}"])
 

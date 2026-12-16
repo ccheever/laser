@@ -1,0 +1,5 @@
+rust_path,rust_lines,kind,status,rung,k_paths,notes
+engine/core-engine/src/origin_hooks.rs,716,src,partial,2,origin_hooks.lsrk access.lsrk inspection.lsrk,Clock and writes and delivery and field and traversal and inspection policies. Rust retains typed session and reader and log payloads
+engine/core-engine/src/origin_hooks_tests.rs,238,test,replayed,2,oracle/harvest.rs oracle/replay.lsrk,Three original cases through adapter. Direct replay uses their plan inputs plus method boundary traces
+engine/core-engine/src/terminal_companion.rs,684,src,partial,2,terminal_companion.lsrk,Metadata and ordering and revision policy and key and modal and command decisions. Rust lends scene and retains typed map and strings
+engine/core-engine/src/terminal_reload.rs,150,src,partial,2,terminal_reload.lsrk,Staging and transfer order including retirement and fallback. Rust retains typed shell and carry and error formatting

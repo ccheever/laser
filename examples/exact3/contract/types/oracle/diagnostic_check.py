@@ -44,7 +44,7 @@ def harvest(ctx):
 
 def check(ctx):
     harvest(ctx)
-    replay.check(ctx,"diagnostics",MODULES,"diagnostic_mutations",render,{"sink":109,"surface":27},providers=("type_rows",))
+    replay.check(ctx,"diagnostics",MODULES,"diagnostic_mutations",render,{"sink":109,"surface":27},providers=("type_rows","refusals","hole_store"))
 
 def bench(ctx):
     harvest(ctx)
@@ -56,6 +56,7 @@ def bench(ctx):
         if name=="sink":
             body=body.replace("crate::surface_arguments","super::surface_arguments")
         (p/(("ct_ty" if name=="ty" else name)+".rs")).write_text(body)
+    (p/"ct_store.rs").write_text((adapter/"store.rs").read_text())
     private=p/"private.rs"
     private.write_text("".join(f'#[path="{p}/{m}.rs"] mod {m};\n' for m in MODULES))
     os.environ["CT_PORTED_SINK"]=str(private)

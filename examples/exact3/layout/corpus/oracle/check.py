@@ -107,7 +107,18 @@ def replay(data):
 def test(source, count, bad=False):
     p=OUT/'replay.lsrk'
     p.write_text(source)
-    result=json.loads(run(LASER, 'test', p, '--json', failure=bad))
+    result=json.loads(run(LASER, 'test', p, '--native-timeout-ms', '3600000', '--json', failure=bad))
+    # A rejected file or invalidated executable cannot serve as a caught
+    # mutation. Check the selected entry separately from the summary.
+    assert result['test_report_version']==2 and result['entry_errors']==0
+    assert result['ok'] is (not bad)
+    entry,=result['entries']
+    assert Path(entry['path']).resolve()==p.resolve() and entry['status']=='complete'
+    assert entry['error'] is None
+    statuses=[case['status'] for case in entry['tests']]
+    assert len(statuses)==count and count>0
+    assert statuses.count('passed')==result['passed']
+    assert statuses.count('failed')==result['failed']
     assert result['arms']==['native-o3','native-asan-ubsan','pilot']
     assert result['passed']+result['failed']==count and bool(result['failed'])==bad
     return {k:result[k] for k in ['arms','passed','failed']}

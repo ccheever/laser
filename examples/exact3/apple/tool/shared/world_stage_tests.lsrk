@@ -1,0 +1,108 @@
+from "world_stage.lsrk" import AtWorldStaging, at_world_stage_new, at_world_stage_find, at_world_stage_advance, at_world_stage_manifest, at_world_stage_path
+
+@export_abi
+pub fn test_at_world_stage_publish() -> bool:
+	facets fuel
+	var stages: Arena[AtWorldStaging]=arena_new(0)
+	var stage=at_world_stage_new(directory: 0, manifest: 4294967294, source: 3)
+	if stage.directory!=0 or stage.manifest!=4294967294 or stage.source!=3 or stage.failure!=0: return false
+	if not stages.push(stage): return false
+	if not stages.push(at_world_stage_new(directory: 4294967294, manifest: 22, source: 4294967294)): return false
+	if at_world_stage_find(stages:, directory: 4294967294)!=1 or at_world_stage_find(stages:, directory: 3)!=4294967295: return false
+	if at_world_stage_advance(edit stage:, action: 2, ok: false): return false
+	for i in 1..<5:
+		if stage.action!=i or at_world_stage_manifest(stage:)!=4294967295: return false
+		var failed=stage
+		if not at_world_stage_advance(edit stage: failed, action: i, ok: false): return false
+		if failed.action!=0 or failed.failure!=i or at_world_stage_manifest(stage: failed)!=4294967295: return false
+		if at_world_stage_advance(edit stage: failed, action: 0, ok: true): return false
+		if not at_world_stage_advance(edit stage:, action: i, ok: true): return false
+	if stage.action!=0 or stage.failure!=0 or at_world_stage_manifest(stage:)!=4294967294: return false
+	stage.action=5
+	return not at_world_stage_advance(edit stage:, action: 5, ok: true)
+
+@export_abi
+pub fn test_at_world_stage_path_1() -> bool:
+	facets fuel
+	var buffer: FixedArray[u8, 12]=fixed_new()
+	buffer[0]=71
+	buffer[11]=72
+	for end in 0..<11:
+		if at_world_stage_path(kind: 1, base: b"", edit dst: buffer.as_mut_slice().take_mut(end))!= -11 or buffer[0]!=71: return false
+	if at_world_stage_path(kind: 1, base: b"", edit dst: buffer.as_mut_slice().take_mut(11))!=11: return false
+	return buffer[11]==72 and buffer.as_slice().eq_at(0,b"world-table")
+
+@export_abi
+pub fn test_at_world_stage_path_2() -> bool:
+	facets fuel
+	var buffer: FixedArray[u8, 24]=fixed_new()
+	buffer[0]=71
+	buffer[23]=72
+	for end in 0..<23:
+		if at_world_stage_path(kind: 2, base: b"/", edit dst: buffer.as_mut_slice().take_mut(end))!= -23 or buffer[0]!=71: return false
+	if at_world_stage_path(kind: 2, base: b"/", edit dst: buffer.as_mut_slice().take_mut(23))!=23: return false
+	return buffer[23]==72 and buffer.as_slice().eq_at(0,b"/world-table/Cargo.toml")
+
+@export_abi
+pub fn test_at_world_stage_path_3() -> bool:
+	facets fuel
+	var buffer: FixedArray[u8, 23]=fixed_new()
+	buffer[0]=71
+	buffer[22]=72
+	for end in 0..<22:
+		if at_world_stage_path(kind: 3, base: b"out", edit dst: buffer.as_mut_slice().take_mut(end))!= -22 or buffer[0]!=71: return false
+	if at_world_stage_path(kind: 3, base: b"out", edit dst: buffer.as_mut_slice().take_mut(22))!=22: return false
+	return buffer[22]==72 and buffer.as_slice().eq_at(0,b"out/world-table/lib.rs")
+
+@export_abi
+pub fn test_at_world_stage_path_4() -> bool:
+	facets fuel
+	var buffer: FixedArray[u8, 27]=fixed_new()
+	buffer[0]=71
+	buffer[26]=72
+	for end in 0..<26:
+		if at_world_stage_path(kind: 4, base: b"out/", edit dst: buffer.as_mut_slice().take_mut(end))!= -26 or buffer[0]!=71: return false
+	if at_world_stage_path(kind: 4, base: b"out/", edit dst: buffer.as_mut_slice().take_mut(26))!=26: return false
+	return buffer[26]==72 and buffer.as_slice().eq_at(0,b"out/world-table/Cargo.lock")
+
+@export_abi
+pub fn test_at_world_stage_path_5() -> bool:
+	facets fuel
+	var buffer: FixedArray[u8, 16]=fixed_new()
+	buffer[0]=71
+	buffer[15]=72
+	for end in 0..<15:
+		if at_world_stage_path(kind: 5, base: b"app//", edit dst: buffer.as_mut_slice().take_mut(end))!= -15 or buffer[0]!=71: return false
+	if at_world_stage_path(kind: 5, base: b"app//", edit dst: buffer.as_mut_slice().take_mut(15))!=15: return false
+	return buffer[15]==72 and buffer.as_slice().eq_at(0,b"app//Cargo.lock")
+
+@export_abi
+pub fn test_at_world_stage_path_6() -> bool:
+	facets fuel
+	var buffer: FixedArray[u8, 21]=fixed_new()
+	buffer[0]=71
+	buffer[20]=72
+	for end in 0..<20:
+		if at_world_stage_path(kind: 6, base: b"a/..", edit dst: buffer.as_mut_slice().take_mut(end))!= -20 or buffer[0]!=71: return false
+	if at_world_stage_path(kind: 6, base: b"a/..", edit dst: buffer.as_mut_slice().take_mut(20))!=20: return false
+	return buffer[20]==72 and buffer.as_slice().eq_at(0,b"a/../game/Cargo.lock")
+
+@export_abi
+pub fn test_at_world_stage_path_7() -> bool:
+	facets fuel
+	var buffer: FixedArray[u8, 25]=fixed_new()
+	buffer[0]=71
+	buffer[24]=72
+	for end in 0..<24:
+		if at_world_stage_path(kind: 7, base: b"\xff", edit dst: buffer.as_mut_slice().take_mut(end))!= -24 or buffer[0]!=71: return false
+	if at_world_stage_path(kind: 7, base: b"\xff", edit dst: buffer.as_mut_slice().take_mut(24))!=24: return false
+	return buffer[24]==72 and buffer.as_slice().eq_at(0,b"\xff/world-table-isolated.o")
+
+@export_abi
+pub fn test_at_world_stage_path_8() -> bool:
+	facets fuel
+	var buffer: FixedArray[u8, 1]=fixed_new()
+	buffer[0]=71
+	buffer[0]=72
+	if at_world_stage_path(kind: 8, base: b"none", edit dst: buffer.as_mut_slice().take_mut(0))!=0: return false
+	return buffer[0]==72 and buffer.as_slice().eq_at(0,b"")

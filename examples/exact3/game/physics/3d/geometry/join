@@ -12,3 +12,5 @@ mesh_poly.lsrk
 mesh_contact.lsrk
 tables.lsrk
 sweep.lsrk
+owned.lsrk
+part_contact.lsrk

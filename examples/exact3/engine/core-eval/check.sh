@@ -16,6 +16,9 @@ if [[ ${1:-} == bench ]]; then
   exit
 fi
 "$LASER" test "$S/redirect.lsrk" --target=native64 2>&1 | tee "$S/redirect-parity.log"
+python3 oracle/share.py --check
+"$LASER" test shared/eval_example_test.lsrk --target=native64 2>&1 | tee "$S/shared-eval.log"
+"$LASER" test shared/redirect_example_test.lsrk --target=native64 2>&1 | tee "$S/shared-redirect.log"
 rustc --edition=2021 -O oracle/debug_table.rs -o "$S/debug_table"
 "$S/debug_table" > "$S/debug_ranges.lsrk"
 cmp debug_ranges.lsrk "$S/debug_ranges.lsrk"

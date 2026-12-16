@@ -69,3 +69,29 @@ The host carries the OS handles and projects returned byte ranges.
 The differential harness tests the automatic holder against the live
 registry as well as the explicit holder traces. It disables each ABI
 call and independently replaces its result after the call has run.
+
+## Written attributes in a live syntax tree
+
+The separate K consumer in oracle/attribute_test.lsrk exercises
+ses_edit_written from attribute.lsrk against Contract's unmodified
+shared/document.lsrk and the lead's SesSourceFile arena. The capture
+uses the syntax lease generation as a unique tree handle. In the
+original node walk, match the mapped line and column of an element
+and take its first written attribute with the requested name. A
+non-element or stale capture returns 0xffffffff. A redirected
+attribute keeps the original node ID. The name scratch loan needs
+only the length of the requested property.
+
+Run this group check or its k-only mode for three additional cases
+on native, sanitizer, Pilot and wasm32 and two invalid native and
+Pilot calls. This K-to-K consumer uses borrowed arenas on the default
+stack. Its cases are separate from the 71 adapter cases. The check
+compares the vendored file to the owner's source. This does not yet
+replace parsing arbitrary edit text or resolving a live Plan in Rust.
+
+To reproduce the recorded mutation sample, place attribute.lsrk,
+oracle/attribute.py, oracle/attribute_test.lsrk, oracle/attribute_bad.lsrk,
+vendor/contract/syntax/shared/document.lsrk and ../shared/source_files.lsrk
+side by side in an empty scratch directory. From there run
+`kmutate attribute.lsrk --root . --run "python3 attribute.py" --jobs 1 --max 48`.
+Compare the two exhausted-list changes with mutation-survivors.tsv.

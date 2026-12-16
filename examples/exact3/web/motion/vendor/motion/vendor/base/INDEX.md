@@ -1,9 +1,28 @@
-# Base snapshot 006
+# Base snapshot 007
 
-Compiler `2f0700f0c59dbe568fb89bcc0548a577065dcede`. Rust core 1.100.1.
-154 functions in 32 K files. Every signature from 001 through 005 survives.
-Read [the migration notes](../../ADOPT.md), [storage contracts](../../README.md),
-[JSON instructions](../../JSON.md) and [audit response](../../AUDIT-RESPONSE.md).
+The TOML reader was checked with compiler `335a4d4504eec71fe52b2eec6c4cfcbad0c7b039` and
+`rustc 1.100.1 (20ddd0171 2026-11-25)`.
+155 functions in 32 K files. Every public signature from 006 survives.
+The non-TOML modules and their original evidence carry over unchanged
+from [006](../006/INDEX.md). See [base contracts](../../README.md)
+and [JSON instructions](../../JSON.md).
+
+## TOML migration
+
+**Update the event stride from 13 to 16 u32 words.** Change all buffer
+reservations, offset calculations and row counts together. The root
+is at word zero. A conservative reservation is 16 × (input bytes + 2)
+words and one byte of text per input byte, subject to the u32 length
+limit. Use the reader and position modules in this release with fields,
+number and text from this directory, staged as siblings.
+
+The reader maintains an AVL key index, checks duplicate and extension
+errors before deferred conversion, and preserves the numeric type when
+a dotted key or header extends an overflowing float. The matching
+[diagnostic formatter](../../toml/diagnostic.lsrk) consumes the error
+words. See [the event format](../../toml/README.md), [adapter guide](../../toml/ADOPT.md)
+and [the TOML verification run](toml/evidence.json). Only the reader
+and position modules are included in the numbered TOML directory.
 
 ## Files to copy
 
@@ -14,9 +33,6 @@ Read [the migration notes](../../ADOPT.md), [storage contracts](../../README.md)
 * Compile sizes with an explicit target. Arena vectors require hosted execution.
 * For libm join all 12 files in lexical order. Keep libm-LICENSE.txt.
   See [scalar contracts](../../libm/README.md) and [rerun](libm/evidence.json).
-* Place the TOML position and reader files beside fields, number and text from 006.
-  See [the event format](../../toml/README.md) and [006 checks](toml/evidence.json).
-  The snapshot reader uses the event words to index keys during construction.
 
 SHA-256 hashes below cover the complete K sources.
 
@@ -419,11 +435,12 @@ pub fn base_toml_position(s: Slice[u8], index: u32) -> u64:
 
 ## toml/reader.lsrk
 
-SHA-256 `da237e78292719feff2f074816126f174a03efb14f1c4a0cdac336a51bbddfb4`
+SHA-256 `d6f006aaa4cdc20083c7b6554fbc1810fdab301c4231283d60f122385497f7f7`
 
 ```text
 from "text.lsrk" import base_validate, base_compare
 from "number.lsrk" import base_float
+pub fn base_toml_balance(edit e: Slice[u32], n: u32) -> u32:
 pub fn base_toml_get(events: Slice[u32], text: Slice[u8], parent: u32, key: Slice[u8]) -> u32:
 pub fn base_toml(s: Slice[u8], edit events: Slice[u32], edit text: Slice[u8]) -> i64:
 pub fn base_toml_sorted(s: Slice[u8], edit events: Slice[u32], edit text: Slice[u8]) -> i64:

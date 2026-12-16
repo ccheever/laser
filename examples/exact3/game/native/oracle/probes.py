@@ -20,7 +20,7 @@ def bypass(work,run):
         for arg in args.split(','):
             if not arg.strip(): continue
             ty=arg.split(':',1)[1].strip()
-            values.append('&mut []' if ty.startswith('&mut') else '&[]' if ty.startswith('&') else 'Default::default()')
+            values.append('&mut []' if ty.startswith('&mut [') else '&mut Default::default()' if ty.startswith('&mut ') else '&[]' if ty.startswith('&') else 'Default::default()')
         calls.append((name,','.join(values)))
         return m[0]+'\n    return Ok(Default::default());\n'
     broken=re.sub(r'(?m)^pub fn (gn_\w+)\(([^)]*)\) -> Result<[^{}]+> \{',change,source)

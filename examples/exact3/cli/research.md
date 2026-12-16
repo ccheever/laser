@@ -621,3 +621,61 @@ in it. Attribute time separately to projection, lookup, canonicalization
 and rendering. Test duplicate paths and invalid spans before rerunning
 the five paired comparisons and the CLI process runs. This is an API
 experiment within the supported K subset. It needs no language change.
+
+## Contract session consumer
+
+The [admission study](admission/research.md) records typed store
+and request ownership, the compiler limitations, control results
+and paired time and memory. The Contract declaration is vendored
+unchanged. The CLI does not publish its own version. Both stream
+comparisons regressed. The compiler mirror and graph work are open.
+
+## Shared receipt storage
+
+See the [release study](release/research.md) for the document error
+ordering fix, four ownership controls, 29 replay packets, paired timings
+and peak RSS. Rust still supplies serde and the typed foreign decoders.
+The new CLI record holds a tag and length. K copies the successful
+payload into the caller loan and pairs only two compatible records.
+This removes the CLI enum from the adapter. It does not free another
+source file or establish performance parity.
+
+## Host pack selection
+
+See the [release study](release/research.md) for the isolated
+comparison of the two Rust functions, the K state record and
+failure paths. The installed part and manifest still come from
+the provider. All 128 answers and traces depended on K. Timing
+uncertainty leaves parity unresolved. The source remains partial.
+
+## Build options
+
+The [release study](release/research.md) records build decision and
+request ownership, the LSR0107 workaround and the original test
+replays. Both controller workloads regressed. Native packaging
+remains outside the measured work.
+
+## Progress writer
+
+The [release study](release/research.md) records the callback
+comparison, the failed exact-size test, the manually stopped zero
+increment and the time and memory regression. The named predicate
+keeps optional field selection within K. The host retains the stream.
+Only the CLI cursor is published.
+
+## Signing callback and compiler Update 7
+
+See [the release study](release/research.md) for the four controls,
+the real packet length probe and the timing interval. The cargo tests
+use the generated library. Only the focused differential uses a process
+recorder. Update 7 lifted the imported numeric scratch row restriction
+seen during the session experiments. The existing loans remain valid.
+
+The 15:40 Pacific merge brought in 3214567e. At 15:50 no new group
+or request for shared changes was present. The shared, layout and
+replay drivers each pass one file per invocation. Each now requires a
+complete version 2 entry for that path, no entry errors, matching test
+counts and a successful verdict on positive runs. The replay driver
+allows one hour per native suite. Every replay entry in the completed
+Update 7 combined logs was complete. No Lean approval count fell when
+the same session tree was rebuilt.

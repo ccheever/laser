@@ -89,7 +89,9 @@ fn web_draw_read_module(edit buf: Arena[u8],s,layout: Slice[u8],pages: u32,edit 
 				if abi.signature.start!=0: return web_draw_put(edit buf:,s: b"module has more than one layout signature")
 				abi.signature=WebSpan(start: span.start+cur.pos,count: data.len-cur.pos)
 			continue
-		if tag==1 and not web_draw_types(s: data,edit types:): return false
+		if tag==1:
+			if not web_draw_types(s: data,base: span.start,edit buf:,edit types:): return false
+			if buf.len!=0: return true
 		if tag==2:
 			if not web_draw_import(s: data,pages:,edit buf:): return false
 			if buf.len!=0: return true

@@ -1,0 +1,41 @@
+from "shared.lsrk" import CliWorkspacePolicy
+from "policy_config.lsrk" import CliPolicySetup, cli_policy_begin, cli_policy_canonical, cli_policy_directory, cli_policy_opened, cli_policy_find
+
+pub fn test_cli_policy_setup() -> bool:
+	facets no_gc, fuel
+	let none: u32=4294967295
+	let top: u32=4294967294
+	var rows: Arena[CliWorkspacePolicy]=arena_new(0)
+	var short: Arena[CliWorkspacePolicy]=arena_new(1)
+	let begin=cli_policy_begin(raw: top,file: 0,total: 4294967297)
+	if begin.stage!=1 or begin.index!=none or begin.policy.root!=top: return false
+	var s=begin
+	if cli_policy_directory(edit setup: s,directory: true,path: b"/x"): return false
+	if cli_policy_opened(edit setup: s,edit rows:,opened: true): return false
+	if cli_policy_canonical(edit setup: s,path: top,success: false) or s.stage!=4: return false
+	s=begin
+	if cli_policy_canonical(edit setup: s,path: none,success: true) or s.stage!=4: return false
+	s=begin
+	if not cli_policy_canonical(edit setup: s,path: top,success: true): return false
+	s=begin
+	if not cli_policy_canonical(edit setup: s,path: 8,success: true) or s.policy.root!=8 or s.stage!=2: return false
+	if cli_policy_canonical(edit setup: s,path: 9,success: true): return false
+	var copy=s
+	if cli_policy_directory(edit setup: copy,directory: false,path: b"\xff") or copy.stage!=5: return false
+	copy=s
+	if cli_policy_directory(edit setup: copy,directory: true,path: b"\xff") or copy.stage!=6: return false
+	if not cli_policy_directory(edit setup: s,directory: true,path: b"/test") or s.stage!=3: return false
+	copy=s
+	if cli_policy_opened(edit setup: copy,edit rows:,opened: false) or copy.stage!=4: return false
+	if cli_policy_opened(edit setup: s,edit rows: short,opened: true) or s.stage!=3 or s.index!=none: return false
+	if not cli_policy_opened(edit setup: s,edit rows:,opened: true) or s.index!=0 or s.stage!=0: return false
+	if cli_policy_opened(edit setup: s,edit rows:,opened: true): return false
+	let p=rows.at(0)
+	if p.root!=8 or p.max_file_bytes!=0 or p.max_total_read_bytes!=4294967297: return false
+	if cli_policy_find(rows,p)!=0 or cli_policy_find(rows,begin.policy)!=none: return false
+	var other=p
+	other.max_file_bytes=1
+	if cli_policy_find(rows,other)!=none: return false
+	other=p
+	other.max_total_read_bytes=1
+	return cli_policy_find(rows,other)==none and rows.len==1
