@@ -46,3 +46,4 @@ pub(super) fn generated(p:&regex::Regex,seed:u32){
     compare(&format!("// target/debug/ignored\n{verb}('release/t{seed}{ext}');\n{verb}('target/debug/z{seed}');"),p,false);
 }
 pub(super) fn compiled()->regex::Regex{pattern()}
+pub(super) fn reference_answer(s:&str)->usize{reference::oracle(s,&pattern()).len()}

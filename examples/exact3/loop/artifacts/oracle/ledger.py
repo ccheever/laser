@@ -11,7 +11,13 @@ def verify(folder,work,e,change):
     for name in names:
         key=Path(name).stem
         inputs=json.loads((new/(key+'.json')).read_text())
-        assert inputs['inputs']==change.pins(key),name
+        current=change.pins(key)
+        if key in ('products','verdict','paths'):
+            # The historical stages never imported this later sibling.
+            current['hashes'].pop('vendor/shared/unit_catalog.lsrk',None)
+            assert all('unit_catalog.lsrk' not in Path(p).read_text() for p in current['hashes']
+                       if p.endswith('.lsrk') and not p.startswith('vendor/'))
+        assert inputs['inputs']==current,name
         with open(new/(key+'.tsv')) as stream:
             rows=list(csv.DictReader(stream,delimiter='\t'))
         assert len(rows)==40 and all(r['file']==name and r['result'] in ('SURVIVED','refused') for r in rows)

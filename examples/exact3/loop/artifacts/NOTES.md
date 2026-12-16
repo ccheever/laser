@@ -40,6 +40,11 @@ selection, a callback returning a LoOutput per reading and the resulting
 LoCommand budget fields. The processor fixture supplies one reading
 or three and tests the failure log separately. See repro/hourly.lsrk.
 
+Please expose a streaming digest interface or a digest continuation
+record for the two length-framed spans in workspace_directory. A loan
+for the whole framed message drops the last 25 possible input sizes.
+The isolated guard in repro/digest.lsrk demonstrates the bound.
+
 ## Interfaces for units and dispatch
 
 Import lo_artifacts_key, lo_artifacts_relative, lo_artifacts_directory,

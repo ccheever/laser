@@ -12,13 +12,13 @@ def controls(root,work,cargo):
     abi=src/'art_abi.rs'
     entries=[]
     # Use a different successful result, including for Boolean functions.
-    # The original unchallenged answers are recorded by the passing probe
+    # The original answers are supplied by the stock probe
     # and read back by the substitution control after the real K call.
     def intercept(m):
         head,name,body=m.groups()
         entries.append(name)
         short=name.removeprefix('lo_artifacts_')
-        altered={'policy':'out_ret ^ 1','step':'0','counts':'!out_ret',
+        altered={'policy':'out_ret ^ 1','step':'0','assign':'!out_ret','extend':'!out_ret','counts':'!out_ret',
                  'publish':'0','evidence':'0','parse':'0','steps':'u64::MAX',
                  'plan':'0','option':'u64::MAX','chain':'0','relative':'u32::MAX',
                  'key':'0','refusal':'0','accumulate':'0','directory':'0'}.get(short,'out_ret ^ 1')
@@ -57,13 +57,21 @@ def controls(root,work,cargo):
     assert set(entries)==set(recorded),set(entries)-set(recorded)
     def sensitive(result):
         return result.returncode==101 and '1 failed' in result.stdout
+    gold=json.loads((work/'binding_answers.json').read_text())
+    assert set(gold)=={name.removeprefix('lo_artifacts_') for name in entries}
     rejected=[]
     for name in entries:
         skip=probe('skip',name)
         assert sensitive(skip) and 'Fail(777)' in skip.stderr,(name,skip.stdout,skip.stderr)
         challenge=probe('challenge',name)
         assert sensitive(challenge),(name,challenge.stdout,challenge.stderr)
-        substitution=probe('replace',name,','.join(recorded[name]))
+        short=name.removeprefix('lo_artifacts_')
+        expected=str(gold[short]).lower()
+        # Every repeated key request starts on a 16-byte buffer and
+        # requires a second call. The retry status is ABI-only.
+        replay=[str(2**32-1),expected]*2 if short=='key' else [expected]*len(recorded[name])
+        assert recorded[name]==replay,(name,recorded[name],replay)
+        substitution=probe('replace',name,','.join(replay))
         assert substitution.returncode==0 and not sensitive(substitution),(name,substitution.stdout,substitution.stderr)
         rejected.append(name)
     return rejected

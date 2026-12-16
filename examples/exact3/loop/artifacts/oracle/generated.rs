@@ -140,7 +140,13 @@ fn artifact_generated(){
     let mut seed=0x761f239au32;
     let initial=seed;
     let modes=["cargo test","cargo test --workspace","cargo build","cargo run"].map(|s|parse(s).unwrap());
+    std::fs::File::create(dir.join("catalog.jsonl")).unwrap();
+    let mut units=(0..3).map(|_|toml::from_str("check = 'true'\ngate = false\n").unwrap()).collect::<Vec<_>>();
     paths::examples();
+    binding_answers(&dir);
+    if let Some(root)=std::env::var_os("ART_INVENTORY").filter(|s|!s.is_empty()){
+        paths::inventory(Path::new(&root));
+    }
     let pattern=paths::compiled();
     let mut valid=0usize;
     let mut invalid=0usize;
@@ -188,6 +194,7 @@ fn artifact_generated(){
             _=>json.clone()
         };
         let run=std::panic::catch_unwind(std::panic::AssertUnwindSafe(||{
+            catalog::check(&mut units,seed,i<90);
             paths::generated(&pattern,seed);
             cargo_input(&line,&mut data,&mut rows,&mut buf);
             shell(&cmd,&log,&mut data,&mut rows,&mut buf);
@@ -274,7 +281,7 @@ fn artifact_generated(){
             std::panic::resume_unwind(e);
         }
         *calls.entry("metadata").or_default()+=1;
-        for key in ["paths","publish","parse","key","plan","steps","chain","evidence","count","option","relative","metadata","products","diagnostic","counts","documentation","directory","cache","package"]{*calls.entry(key).or_default()+=1}
+        for key in ["candidates","assign","paths","publish","parse","key","plan","steps","chain","evidence","count","option","relative","metadata","products","diagnostic","counts","documentation","directory","cache","package"]{*calls.entry(key).or_default()+=1}
     }
     std::fs::write(dir.join("generated.json"),serde_json::json!({"seed":initial,"calls":calls,"valid_json":valid,"invalid_json":invalid,"tag_bytes":bytes}).to_string()).unwrap();
 }

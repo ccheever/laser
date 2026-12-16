@@ -3,6 +3,9 @@
 #[test]
 fn artifact_binding_contract() {
     use art_abi::*;
+    assert_eq!(lo_artifacts_candidates(&[],&[],&mut [],&mut [],&mut [],&mut [],&mut []).unwrap(),0);
+    assert!(lo_artifacts_assign(&[],&[u64::MAX,0],&mut []).unwrap());
+    assert!(!lo_artifacts_extend(&mut [0;20],64).unwrap());
     assert_eq!(lo_artifacts_paths(b"target/debug/x",&[14,0],&mut [0]).unwrap(),1);
     assert_eq!(lo_artifacts_private_targets(b"a",&[1,0,0,0],&mut [0;2]).unwrap(),2);
     assert_eq!(lo_artifacts_package(b"leaf",b"id",&artifact_frame(&["le?*@1"]),&[],false).unwrap(),1);

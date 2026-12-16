@@ -196,7 +196,15 @@ def build():
     return data
 
 stage()
-import verify, generate
+import verify, generate, ownership
+if mode=='inventory':
+    import suite
+    suite.prepare(tree,work/'indexed')
+    generate.compare(tree,work,overlay,cargo,run,512,inventory=True)
+    sys.exit()
+if mode=='ownership':
+    print(ownership.replay(work,module,laser,run))
+    sys.exit()
 if mode in ('generate','record-products'):
     generate.compare(tree,work,overlay,cargo,run,int(sys.argv[2]),mode=='record-products')
     sys.exit()
@@ -216,7 +224,11 @@ def controls():
     return verify(root,work,cargo)
 if mode=='controls':
     build()
+    generate.compare(tree,work,overlay,cargo,run,256)
     print(controls())
+    sys.exit()
+if mode=='workspaces':
+    print(adapter(['hourly::artifacts::workspace_tests::']))
     sys.exit()
 if mode=='evidence':
     print(adapter(['hourly::artifacts::evidence_tests::']))
@@ -332,7 +344,10 @@ for attempt in range(3):
 if mode in ('replay','record'):
     print(e['rung2'])
     sys.exit()
-e['rung2']['generated']=generate.compare(tree,work,overlay,cargo,run,1_000_000)
+e['rung2']['ownership']=ownership.replay(work,module,laser,run)
+import suite
+suite.prepare(tree,work/'indexed')
+e['rung2']['generated']=generate.compare(tree,work,overlay,cargo,run,1_000_000,inventory=True)
 e['rung3']['bypass_command']='ART_MODE=skip,challenge,replace ART_ENTRY=$ENTRY exact_loop_tests artifact_binding_contract --nocapture'
 e['rung3']['bypasses_rejected']=controls()
 e['rung3']['return_controls']={k:len(e['rung3']['bypasses_rejected']) for k in ('entries','skips','changed_returns','blind_substitutions')}

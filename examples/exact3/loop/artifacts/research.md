@@ -341,3 +341,14 @@ K receives ordered match spans and fixture facts, then tests line uses
 and exclusions. The comparison includes both empty results and exact
 ordered hit lists. A combining mark accepted by the stock regex defeats
 a simple alphanumeric predicate. See repro/word.lsrk.
+
+### Workspace catalog
+
+The catalog borrows the shared unit projection. K picks commands in
+priority order, parses manifests, inserts unique names in lexical
+order and resolves workspace IDs by binary search. The host calls
+Git, canonicalize, is_file and Cargo. A completion can increase its
+loan after the operating-system call and before resumption. An invalid
+locate-project response now uses the K JSON diagnostic. The shared
+digest still needs one buffer for the whole length-prefixed message.
+Its maximum input is 25 bytes smaller than a u32 slice.

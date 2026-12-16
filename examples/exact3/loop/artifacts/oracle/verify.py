@@ -67,6 +67,10 @@ def cached_sweep(folder):
     assert [f for f in Path('order').read_text().splitlines() if Path(f) in files]==list(map(str,files))
     h=hashlib.sha256((saved['compiler']+'\n').encode())
     for p in files+sorted(Path('oracle').glob('*.txt'))+sorted(Path('vendor').rglob('*.lsrk'))+list(map(Path,['order','oracle/stage.py','oracle/vectors.jsonl','oracle/quick.py','oracle/wasm.js','oracle/regression.js','oracle/sweep.py','oracle/protocol.lsrk','oracle/mutations.py'])):
+        if p==Path('vendor/shared/unit_catalog.lsrk'):
+            # First imported by catalog.lsrk, outside this exact join.
+            assert all('unit_catalog.lsrk' not in f.read_text() for f in files)
+            continue
         content=folder/'order' if p==Path('order') else p
         h.update(str(p).encode()+b'\0'+hashlib.sha256(content.read_bytes()).digest())
     assert h.hexdigest()==expected,'stale historical sweep'
@@ -85,6 +89,7 @@ def signature(tree):
     from quick import fingerprint
     h=hashlib.sha256(fingerprint().encode())
     paths=list(Path('oracle/adapter').glob('*.*'))+list(Path('oracle').glob('*.rs'))+list(Path('oracle').glob('*.jsonl'))
+    paths+=[p for p in Path('oracle').iterdir() if p.suffix in {'.py','.js','.lsrk'}]
     for p in sorted(paths):
         h.update(p.read_bytes())
     with open('coverage.csv') as stream:
@@ -118,6 +123,8 @@ def compare(work,tree,e,overlay):
     cases=re.findall(r'^test (\S+) \.\.\. (?:ok|FAILED)$',(work/'adapted.log').read_text(),re.M)
     seen={k:sorted(calls[k]) for k in cases if k in calls}
     assert seen
+    from_selection=next(k for k in cases if k.endswith('::fixed_lookup_in_another_package_selects_the_hourly_audit'))
+    assert 'lo_artifacts_candidates' in seen.get(from_selection,[]),from_selection
     e['rung3']['reached']=seen
     e['rung3']['no_named_call']=[k for k in cases if k not in seen]
     e['rung3']['command']=' '.join(command())

@@ -15,6 +15,8 @@ def driver(tree):
         'ARGV':block('        command\n            .arg(if cargo.run','        let output = PhaseError::output(program(command, deadline)?'),
     }
     body=Path('oracle/generated.rs').read_text()
+    ref=Path('oracle/reference.rs').read_text().replace('// ARGV',pieces['ARGV'])
+    ref=ref.replace('// PACKAGE',block('        let selected = |p:', '        let packages: Vec<_>'))
     for key,value in pieces.items():
         assert body.count('// '+key+'\n')==1,key
         body=body.replace('// '+key+'\n',value)
@@ -24,9 +26,19 @@ def driver(tree):
     paths=paths.replace('// FIXED',raw[raw.index('fn fixed('):raw.index('#[test]')])
     cases=''.join(raw[raw.index('fn '+name+'('):raw.index('\n}',raw.index('fn '+name+'('))+2]+'\n' for name in [
         'a_published_document_and_a_mode_label_are_no_build_products','writing_fixture_names_does_not_open_build_products','fixed_tool_audit_accepts_cargo_artifact_paths'])
-    return body+'\nmod paths {\n'+paths.replace('// CASES',cases)+'\n}\n'
+    helpers=raw[:raw.index('fn fixed(')]+raw[raw.index('fn inventory('):raw.index('#[test]',raw.index('fn inventory('))]
+    helpers+=raw[raw.index('fn excess_hits('):raw.index('#[test]',raw.index('fn excess_hits('))]
+    fixtures=raw[raw.index('fn tool_path_audit_refuses_every'):].replace('#[test]','')
+    reads=raw[raw.index('    let root = root.canonicalize()',raw.index('pub(crate) fn audit')):raw.index('        known.insert(')]
+    reads=reads.replace('let mut known = BTreeMap::new();','')
+    paths+=Path('oracle/inventory.rs').read_text().replace('// HELPERS',helpers).replace('// FIXTURES',fixtures).replace('// READS',reads)
+    ws=(tree/'loop/src/hourly/artifacts/workspaces.rs').read_text()
+    candidates=ws[ws.index('    let candidates: Vec<_>'):ws.index('    if names.is_empty()')]
+    resolution=ws[ws.index('    let workspace = |cargo:'):ws.index('    Ok(())',ws.index('    let workspace = |cargo:'))]
+    catalog=Path('oracle/catalog.rs').read_text().replace('// CANDIDATES',candidates).replace('// RESOLUTION',resolution)
+    return body+'\n'+ref+'\nmod catalog {\n'+catalog+'\n}\n'+'\nmod paths {\n'+paths.replace('// CASES',cases)+'\n}\n'
 
-def compare(tree,work,overlay,cargo,run,n,record=False):
+def compare(tree,work,overlay,cargo,run,n,record=False,inventory=False):
     root=overlay()
     src=root/'loop/src/hourly'
     shutil.copyfile(work/'abi/artifacts.rs',src/'art_abi.rs')
@@ -35,7 +47,7 @@ def compare(tree,work,overlay,cargo,run,n,record=False):
     (src/'generated.rs').write_text(driver(tree))
     build=root/'loop/build.rs'
     build.write_text(build.read_text().replace('fn main() {','fn main() {\n    println!("cargo:rustc-link-search=native='+str(work)+'");\n    println!("cargo:rustc-link-lib=static=art");'))
-    result=run(cargo+['artifact_generated','--','--nocapture'],root,ART_N=str(n),ART_DIR=str(work))
+    result=run(cargo+['artifact_generated','--','--nocapture'],root,ART_N=str(n),ART_DIR=str(work),ART_INVENTORY=str(work/'indexed') if inventory else '')
     assert '1 passed' in result,result[-500:]
     report=json.loads((work/'generated.json').read_text())
     assert report['calls'] and all(v>=n for v in report['calls'].values()),report
@@ -44,5 +56,11 @@ def compare(tree,work,overlay,cargo,run,n,record=False):
     if record: shutil.copyfile(work/'paths.jsonl','oracle/paths.jsonl')
     assert (work/'paths.jsonl').read_bytes()==Path('oracle/paths.jsonl').read_bytes()
     report['isolated_hits']=len((work/'paths.jsonl').read_text().splitlines())
+    if record: shutil.copyfile(work/'catalog.jsonl','oracle/catalog.jsonl')
+    assert (work/'catalog.jsonl').read_bytes()==Path('oracle/catalog.jsonl').read_bytes()
+    report['catalog_vectors']=len((work/'catalog.jsonl').read_text().splitlines())
+    if inventory:
+        report['audit_sources_hits']=json.loads((work/'inventory.json').read_text())
+        assert len(report['audit_sources_hits'])==4
     print('Generated',report,flush=True)
     return report

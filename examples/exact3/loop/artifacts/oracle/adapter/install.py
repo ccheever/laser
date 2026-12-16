@@ -53,23 +53,8 @@ pub(crate) fn directory(workspace: &Path) -> String {
         self.carrier_cache=flags&4!=0;
     }""")
     splice(ws,'fn tracked_path','pub(crate) fn identify',(src/'discovery.rs').read_text())
-    splice(ws,'    let tracked = listing.','    let mut projects', '    let tracked = listing;')
-    splice(ws,'        unit.workspaces.mismatched = if','    Ok(())',"""
-        let flags=super::art_abi::lo_artifacts_identify(
-            check_root.map_or(&b""[..], |p| p.as_os_str().as_encoded_bytes()),
-            prepare_root.map_or(&b""[..], |p| p.as_os_str().as_encoded_bytes()),
-            check_root.is_some(),prepare_root.is_some(),has_prepare,
-            prepare.as_ref().is_some_and(|c| c.manifest.is_some()),
-            unit.prepare.is_some() && unit.builds.is_none() && unit.exclusive.is_empty(),
-            prepare.as_ref().is_some_and(|c| c.words[1]=="build")).unwrap();
-        unit.workspaces.mismatched=flags&1!=0;
-        if flags&1==0 {
-            unit.workspaces.check=(flags&2!=0).then(|| check_root.unwrap().into());
-            if flags&4!=0 {
-                unit.workspaces.shell_prepare=(flags&8!=0).then(||prepare_root.unwrap().into());
-            }
-        }
-    }""")
+    splice(ws,'    let candidates: Vec<_>', 'pub(crate) fn directory',(src/'catalog.rs').read_text())
+    ws.write_text(ws.read_text().replace('use super::parse;', '').replace('use std::collections::{BTreeMap, BTreeSet};','').replace('{Component, Path, PathBuf}', '{Path, PathBuf}'))
     splice(path,'            let script = format!(', '            command\n', '''
             let script = artifact_guard_script(0, "", "", "", false);''')
     splice(path,'const PRIVATE_CARGO:', '/// A row cannot silently', '''
