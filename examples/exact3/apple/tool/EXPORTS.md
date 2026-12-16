@@ -309,3 +309,7 @@ order files owned by the two writers.
 ## Archive compiler callback
 
 `shared/compile_call.lsrk` exports `AtCompileCall`, `at_compile_copy`, `at_compile_new`, `at_compile_take` and `at_compile_finish`. Argument copies share immutable bytes and isolate edits. The tag selects archive compilation (1) or a fixture (2). Invalid ranges and zero jobs cannot be taken. Finish checks the generation and entry, retaining an output in phase 2 or error in phase 3.
+
+## Compiler input coverage
+
+`shared/audit_paths.lsrk` exports `AtAuditPath`, `at_audit_path_new`, `at_audit_known`, `at_audit_exempt` and `at_audit_path_check`. The named coverage predicate accepts known or exempt paths, subject to the earlier unresolved-parent check. Results are 0 accepted, 1 enumerate, 2 unresolved and 3 unkeyed. The owner keeps each referenced byte and package range alive through the audit.

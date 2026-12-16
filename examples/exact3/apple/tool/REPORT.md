@@ -1310,3 +1310,7 @@ Published `catalogue::root_manifest_input(workspace)` for `apple/tool/src/build/
 ## Archive compiler callback
 
 Published `catalogue::publish_with_compiler(compile)` for `apple/tool/src/build/catalogue.rs` (1,439 lines). 3 cases per target. The sweep refused 78 of 78 changes, with 0 equivalent survivors. Combined ./check.sh targets joined 402 files on native and wasm32, with 14307 Lean approvals and 8123 residuals on each. Five joined Wasm calls passed. 0 unchanged standalone native reports were revalidated. The shared tests exercise both providers and stale completion refusal. Adoption and bypass and replacement checks remain. No coverage change.
+
+## Compiler input coverage
+
+Published `catalogue_audit::check_compiler_inputs(covers)` for `apple/tool/src/build/catalogue.rs` (1,439 lines). 2 cases per target. The sweep refused 36 of 36 changes, with 0 equivalent survivors. Combined ./check.sh targets joined 403 files on native and wasm32, with 14309 Lean approvals and 8128 residuals on each. Five joined Wasm calls passed. 0 unchanged standalone native reports were revalidated. Only the coverage decision is tested here. File discovery, parsing and the original audit caller are separate. Adoption and bypass and replacement checks remain. No coverage change.

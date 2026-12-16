@@ -63,3 +63,4 @@ stream.lsrk
 ../shared/lock_projection.lsrk
 ../shared/root_manifest.lsrk
 ../shared/compile_call.lsrk
+../shared/audit_paths.lsrk
