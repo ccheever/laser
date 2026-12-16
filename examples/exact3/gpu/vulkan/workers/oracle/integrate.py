@@ -27,15 +27,17 @@ def suite(s,run,commands):
     rust = Path(os.environ["RUST_TREE"]).resolve()
     tree = stage(s)
     stats = {}
-    for kind,workspace,package,more,filters in (
+    programs = (
         ("crate","gpu","exact-gpu-vulkan",[],[]),
         ("corpus","gpu","exact-gpu-vulkan",["--features","corpus","--lib"],["corpus::pool_tests::","corpus::launch_tests::"]),
         ("dependent","game","exact-gpu-census",[],[]),
         ("parity","game","exact-gpu-census",["--test","census"],["--ignored","--exact","game_shader_parity"]),
-    ):
-        stats[kind] = {}
-        paired = []
-        for side,base in (("stock",rust),("overlay",tree)):
+    )
+    paired = {}
+    # Stay in one checkout for both census invocations. Switching roots
+    # invalidates Cargo's workspace artifacts even with the same lock.
+    for side,base in (("stock",rust),("overlay",tree)):
+        for kind,workspace,package,more,filters in programs:
             label = kind+"-"+side
             env = dict(os.environ)
             trace = s/(label+".calls")
@@ -56,15 +58,21 @@ def suite(s,run,commands):
                           failed=sum(int(r[1]) for r in counts),ignored=sum(int(r[2]) for r in counts),
                           calls=entries)
             if result["exit"]:
+                expected={"crate":1,"corpus":0,"parity":1}
+                if result["failed"]!=expected.get(kind) or "error[E" in raw:
+                    raise RuntimeError(label+"\n"+raw[-2000:])
                 diagnostic = [l.strip() for l in raw.splitlines() if "ERROR_LAYER_NOT_PRESENT" in l
                               or "EXACT_SPIRV_VAL" in l and "cargo:" not in l or "cannot run spirv-val" in l
                               or "ERROR_INCOMPATIBLE_DRIVER" in l]
                 if not diagnostic:
                     raise RuntimeError(label+"\n"+raw[-2000:])
                 result["diagnostic"]=diagnostic
-            stats[kind][side]=result
+            elif not result["passed"]:
+                raise RuntimeError(label+" ran no tests")
+            stats.setdefault(kind,{})[side]=result
             print(label,result,flush=True)
-            paired.append((cases,counts,result["exit"],result.get("diagnostic")))
-        assert paired[0]==paired[1],kind
+            paired.setdefault(kind,[]).append((cases,counts,result["exit"],result.get("diagnostic")))
+    for kind,(stock,overlay) in paired.items():
+        assert stock==overlay,kind
     assert {"gv_workers_step","gv_join_step","gv_cache_open"}<=set(stats["crate"]["overlay"]["calls"])
     return stats

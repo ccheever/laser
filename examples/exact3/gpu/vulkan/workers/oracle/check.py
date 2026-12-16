@@ -71,8 +71,8 @@ def build():
     def record(m):
         names.append(m[1])
         return m[0]+'\n    crate::observed('+str(len(names)-1)+', "'+m[1]+'");'
-    binding=observed+re.sub(r"(?m)^pub fn (gv_\w+)\([^\n]+\{",record,binding)
-    assert 12<=len(names)<=16
+    binding=observed+re.sub(r"(?ms)^pub fn (gv_\w+)\([^\n]+\{.*?LaserError::from_status\(st\)\?;",record,binding)
+    assert len(names)==13
     binding += "\n#[path=\"ownerabi/gvcompiler.rs\"] pub mod compiler;\n"
     (S/"adapter.rs").write_text(binding)
     run(["rustc","--edition=2024","--crate-type=rlib","--crate-name","worker_bridge",S/"adapter.rs",
@@ -81,6 +81,7 @@ def build():
 
 def threads():
     import threads
+    threads.stage()
     results={}
     for kind in ("stock","overlay"):
         root=S/kind
@@ -155,8 +156,15 @@ def mutations():
         if name=="compiler_owner":
             command=shell+'python3 oracle/owner.py'
         table=S/(name+".tsv")
-        out=run(["kmutate",name+".lsrk","--root",".","--jobs","2","--timeout","120","--run",
-                 command,"--out",table],name+"-mutations.log",allowed=(0,1))
+        import campaign
+        args=["kmutate",name+".lsrk","--root",".","--jobs","2","--timeout","120","--run",command]
+        cached=campaign.key(name,S,args)
+        if mode=="check" and cached.exists():
+            proof=json.loads(cached.read_text())
+            commands.append(proof["command"])
+            table.write_text(proof["rows"])
+        else:
+            run([*args,"--out",table],name+"-mutations.log",allowed=(0,1))
         with table.open() as f:
             rows=list(csv.DictReader(f,delimiter="\t"))
         assert len(rows)==40
@@ -168,7 +176,10 @@ def mutations():
             expected=[("messages.lsrk","61","<","<=","SURVIVED","if code<0:")]
         assert survivors==expected, survivors
         assert commands[-1]["exit"]==int(bool(expected))
-        counts[name]=dict(seeded=len(rows),refused=len(rows)-len(survivors),equivalent=survivors)
+        assert all(r["file"]==name+".lsrk" for r in rows)
+        cached.write_text(json.dumps(dict(command=commands[-1],rows=table.read_text())))
+        counts[name]=dict(seeded=len(rows),refused=len(rows)-len(survivors),equivalent=survivors,
+                          compiler=os.environ["K_PIN"],cache_key=cached.stem)
     return counts
 
 if __name__=="__main__":
@@ -182,7 +193,7 @@ if __name__=="__main__":
         from integrate import suite
         results=suite(S,run,commands)
         (S/"suite.json").write_text(json.dumps(results,indent=2))
-        sys.exit(int(any(v["overlay"]["exit"] for v in results.values())))
+        sys.exit(int("blocked" in results or any(v["overlay"]["exit"] for v in results.values())))
     if mode=="bench":
         from cache import cache
         samples=cache(S,run,S/"libworker_bridge.rlib",Path("oracle"),skip,bench=True)
@@ -211,11 +222,12 @@ if __name__=="__main__":
                      [("replay",stats["tests"]),("meter",stats["meter"]["tests"])]}
     print(lean,integrated,stats,flush=True)
     if mode in ("check","mutations"):
-        refused=mutations()
-        if mode=="mutations": sys.exit(0)
+        if mode=="mutations":
+            print(mutations(),flush=True)
+            sys.exit(0)
         from integrate import suite
         results=suite(S,run,commands)
-        print("Native integration",results,flush=True)
+        refused=mutations()
         evidence=dict(exact3=os.environ["EXACT3_PIN"],compiler=os.environ["K_PIN"],
                       host=[platform.system(),platform.machine()],rustc=run(["rustc","--version"],"rustc.log").strip(),
                       commands=commands,rung1=lean,rung2=stats,native=integrated,mutations=refused,integration=results,rung3=False)
