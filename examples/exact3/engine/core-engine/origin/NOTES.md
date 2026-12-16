@@ -111,3 +111,12 @@ Please provide the caller's typed carry and initial Value rows, the
 sibling's admitted plan, host and window, and the projected Entries
 loan, including disposal on a failed boot. Those still prevent closing
 terminal_reload.rs.
+
+### Audit changes for the combined adapter
+
+CeOriginBox gained head and link scratch fields. The installer uses
+Default for those two fields. CeOriginMount is unchanged. The engine
+still lends each reader child range once, even when several edges point
+to the same child. Keep the extra UTF-8 window helpers in the installed
+origin_hooks, terminal_companion and terminal_reload modules together.
+The launch tag in the standalone proof is absent from production K.

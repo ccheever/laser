@@ -440,3 +440,72 @@ the controls. Thirteen additional successful binding returns were
 required across the fixtures. The 94 library, 159 integration and 177
 dependent cases passed with eight ignored overall. The two contract
 builds failed with the same E0063 as before. No row gained a rung.
+
+## Audit follow-up on 3214567e49a7
+
+The review exercised stale keys the engine fixtures did not construct.
+On the old archive a stale root over empty rows yielded a high-word
+capacity refusal. The other new stale and repeated-visit cases failed on
+all three K arms. The stack now budgets roots plus edges. Active rows
+hold the parent index and one plus the pending stack size on entry.
+Dropping below that watermark clears the link before the next sibling.
+This permits a second visit while terminating a cycle. The sorted loose
+slot search still compares the full generation for a hit. Scratch scales
+with mounted rows and the pending frontier. Output growth retries the
+walk when a shared subtree emits more results than mounted rows.
+
+I compared the release ABI with a literal Rust stack walk on 20,000
+generated acyclic graphs with stale generations and repeated edges.
+Both scroll and image orders matched, including 16,731 outputs larger
+than the mounted row count. The largest had 1,300 entries. This is a
+supplemental algorithm comparison. After the ordinary check run it
+from the origin directory.
+
+```sh
+export TMPDIR="$CARGO_TARGET_DIR/ce-origin"
+rustc --edition=2021 -O repro/traversal.rs -L "$TMPDIR/abi" -lstatic=origin -o "$TMPDIR/traversal"
+"$TMPDIR/traversal"
+```
+
+The geometry index now needs two u32 fields in each borrowed row.
+Inserting at the bucket head after writing the row preserves last-write
+precedence even if the row is its own bucket. A child computes its
+parent's scroll adjustment on read. This removes two growable arenas
+and may repeat a subtraction for siblings. The observed one-million
+case comparison checks frame arithmetic with NaNs by class, and all
+other values by bits. The extra fixture presses a button whose handler
+measures a published view and enqueues setScheme. It reaches both
+previously unobserved Rust-to-K calls.
+
+K still decides label selection on every UTF-8 window. The host retains
+the input strings until the final window and joins the returned pieces
+into the API map. Forced small loans exercise exact boundaries, a scalar
+straddling a window, the role-name fallback and an empty href. Repeating
+the catalogue pass sorts the same rows again for extremely large inputs.
+This is a remaining cost. The first test of a zero-length fixed row array
+and the indexed field update are recorded in BLOCKERS.md.
+
+The production graph assembled 253 inputs and 40,895 lines and passed
+laser check with zero diagnostics. The standalone release builds have
+306 approvals and 187 residual checks on each target. In a separate
+local clone with RUST_TREE pointing to an absent directory, the joined
+source, native archive and Wasm module were byte-identical to the
+ordinary build. The clone used copies because the scratch device does
+not support hard links from the checkout.
+
+### Appearance benchmark
+
+Each paired sample used 1,048,576 updates and observed 512,001 changes.
+Peak combined RSS was 9,984 KiB. Median times were 1,419,391 ns in Rust
+and 2,784,260 ns through the K ABI. This single-method measurement
+does not establish parity for the integrated engine.
+
+| Rust ns | K ns |
+|---:|---:|
+|1419391|2580874|
+|1324007|2979463|
+|1330127|2584961|
+|1487693|2535937|
+|1310427|2870950|
+|1475845|2784260|
+|4113916|2995577|
