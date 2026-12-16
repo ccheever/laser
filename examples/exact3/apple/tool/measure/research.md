@@ -268,3 +268,38 @@ passed. The 33 original-body guards refused every bypass. Of 168
 production samples 163 were refused with the same five equivalents.
 Lean approved 2,063 of 3,271 sites. The fresh stock and overlay pair
 each had 561 passes, five failures, 126 ignored and one filtered.
+
+## Swift launch inputs and symbol probes
+
+The final tests/launch.rs case bypasses the Rust tool. It compiles
+LaunchMark.swift against a small stand-in for UIKit. The original
+case and assertions stay in the paired run. A separate scratch copy
+adds a single observation at the child output in the same test to
+capture every status and stdout. The K fixture receives window-space
+view fields, revision, refusal and the rule the Rust seed drops. It
+replays the ten inputs for the stock rule and the nine variants.
+The position and size fields are unsigned integers because all these
+frames are nonnegative and integral. This is a replay of these inputs
+only. It is not a general CGRect implementation.
+
+A first mutation removed the label-type check. The bare view in the
+original case also has no text, window or area. A separate vector
+now varies only the label field. Additional guards cover the right
+and bottom edges, an empty list and coordinate addition near u32::MAX.
+All 12 samples were then refused by the fast stage. The original
+probe mutation recording remains valid. A separate differential uses
+the original catalogue scan, formatter and routine-path selector in
+a scratch module. It varies mangled names, nested receiver names, line
+ends and controls, applying UTF-8 loss replacement before the Rust
+str boundary. The reduced run passed 4,096 sets.
+
+The final check matched one million sets for each symbol reader, 100
+Swift status and byte comparisons and one extra guard case on each
+arm. The four main arms passed 444 cases each. All six separate
+native probes, 33 bypass controls and 96 overflow observations passed.
+The nine production groups again matched one million iterations each.
+The test-only change reused the matched recording pair. Production
+and both fixture mutation samples retained their results. The join
+built 515 sources across 15 groups with 17,255 of 27,020 sites approved.
+The repository check passed 22 budget tests, issue format and 2,477
+references with no errors or unchecked references.

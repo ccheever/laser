@@ -61,9 +61,18 @@ Inspect evidence.json and integration.json for the exact results.
 | bench | Compare seven optimized schedule pairs and process peak RSS |
 
 The 14 implementation files contain 1,175 lines before vendors. Scaffolding
-includes 421 lines of Rust harness, 375 Rust adapter lines, 575 Python
-lines, 11 JavaScript lines and 326 K test lines. The integration driver
+includes 927 lines of Rust harness, 489 Rust adapter lines, 1,079 Python
+lines, 11 JavaScript lines and 795 K test lines. The integration driver
 also injects Rust snippets in scratch. No scaffold or vendored lines
 are counted as ported Rust. The catalogue and routine-path probe helpers
 are test-only. Their original Rust test bodies use K through a separate
 native library. They do not run the standalone archive driver.
+
+
+On macOS the presentation harness also needs xcrun and the macOS Swift
+compiler. It runs the original test's Swift stand-in, compares the
+recorded status and stdout for each rule and input, and runs the
+corresponding K cases on all four arms. This test-only source stays
+outside the lead join. The standalone host drivers still need a selected
+engine, a captured image session and prepared release archives. See the
+lane BLOCKERS.md and the small files in repro for those boundaries.

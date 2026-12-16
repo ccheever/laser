@@ -49,6 +49,18 @@
     }
   },
   "rung1": {
+    "presentation": {
+      "swift": 100,
+      "native": 101,
+      "wasm": 101,
+      "mutations": 12,
+      "commands": [
+        "rustc --edition=2021 presentation.rs -o presentation",
+        "./presentation",
+        "python3 -B oracle/presentation.py fast",
+        "python3 -B oracle/presentation.py native"
+      ]
+    },
     "test_helpers": {
       "commands": [
         "laser build probes.lsrk --release --lean --static-lib libprobes.a --emit-abi abi",
@@ -186,6 +198,11 @@
           }
         ],
         "hash": "ea65c1d79940fb6fc1bc0acdca17e7c94203d7898f9aaaeefc4d60639f2fe23b"
+      },
+      "generated": {
+        "scan": 1000000,
+        "formatter": 1000000,
+        "inputs": 1000000
       }
     },
     "command": "laser build measure.lsrk --release --lean --static-lib libmeasure.a --emit-abi abi",

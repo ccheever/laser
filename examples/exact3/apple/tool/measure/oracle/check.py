@@ -120,6 +120,8 @@ def main():
         from mutations import sweep
         sweep(work,run([laser,"--version"]).strip())
         probe_sweep(work)
+        from presentation import survey
+        survey(work,run([laser,'--version']).strip())
         return
     file=Path("oracle/vectors.jsonl")
     if mode in ("check","harvest"):
@@ -153,6 +155,11 @@ def main():
     from mutations import sweep
     fixture=probes()
     fixture["mutations"]=probe_sweep(work)
+    from presentation import presentation
+    reports=presentation(work,tree,version)
+    from probe_generated import compare
+    fixture["generated"]=compare(work,tree,1000000)
+    print("generated probes",fixture["generated"],flush=True)
     survey=sweep(work,version)
     from integrate import integration
     from generated import generate
@@ -167,7 +174,7 @@ def main():
     faults=[r for job in survey.values() for r in job["rows"]]
     data=dict(**identity(),source_sha256=hashlib.sha256(source.encode()).hexdigest(),
               rung3=dict(claimed=False,matched=report["matched"],skip=report["skip"],suites=report["overlay"]),
-              rung1=dict(test_helpers=fixture,command="laser "+" ".join(args),approved=approved,residual=total-approved),
+              rung1=dict(presentation=reports,test_helpers=fixture,command="laser "+" ".join(args),approved=approved,residual=total-approved),
               rung2=dict(bypass=bypass,generated=generated,commands=[" ".join(cargo),"rustc -O oracle/reference.rs","laser "+" ".join(cmd),
                                   "laser "+" ".join(wasm),"node oracle/wasm.js"],
                          seeded=len(faults),refused=sum(r["result"]=="refused" for r in faults),

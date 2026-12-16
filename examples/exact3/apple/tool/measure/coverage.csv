@@ -5,16 +5,16 @@ apple/tool/src/launch_tests.rs,275,test,replayed,1,schedule.lsrk reading.lsrk dr
 apple/tool/src/ratchets.rs,298,src,partial,2,ratchets.lsrk limits.lsrk assess.lsrk,K owns the sorted limit index and ordered product checks and advice. Rust reads files and projects serde_json::Value fields including as_u64. Malformed TOML diagnostics differ.
 apple/tool/src/ratchets/recording.rs,111,src,partial,2,recording.lsrk publish.lsrk ratchets.lsrk limits.lsrk assess.lsrk revision.lsrk,K builds and validates a ledger revision and decides whether to write. Rust owns ledger::of_bundle and fs calls and two u32 parser tapes. Invalid TOML errors differ.
 apple/tool/src/ratchets_tests.rs,143,test,replayed,1,ratchets.lsrk limits.lsrk assess.lsrk,Six cases including direct config input via vector. Swift ceiling failure matches control.
-apple/tool/tests/launch.rs,504,test,untouched,0,driver.lsrk phone.lsrk reading.lsrk,Five linked cases plus one independent Swift LaunchMark executable with no measure entry point.
+apple/tool/tests/launch.rs,504,test,replayed,1,driver.lsrk phone.lsrk reading.lsrk launch_rows.lsrk lines.lsrk oracle/presentation.lsrk,Five linked tool cases and the Swift LaunchMark stand-in replayed in K with ten cases across the original and nine rule variants.
 apple/tool/tests/ratchet_inputs/catalogue.rs,236,test,replayed,1,oracle/probes.lsrk,All three unit cases with native K counts and roots. Standalone archive driver needs release catalogues.
 apple/tool/tests/ratchet_inputs/check.rs,300,test,replayed,1,oracle/probes.lsrk,Original routine path case via native K. Standalone driver needs release host examples.
-apple/tool/tests/ratchet_inputs/check_main.rs,10,test,untouched,0,,Entry point requires compiled host examples and two optimized archives.
+apple/tool/tests/ratchet_inputs/check_main.rs,10,test,untouched,0,,nm requires prepared release examples and session and development archives.
 apple/tool/tests/ratchet_inputs/core.rs,2,test,untouched,0,,Includes host.rs with the core link selection. Needs CoreEngine product.
 apple/tool/tests/ratchet_inputs/generic_core.rs,2,test,untouched,0,,Includes host.rs with generic engine link selection. Needs CoreEngine product.
 apple/tool/tests/ratchet_inputs/generic_used.rs,2,test,untouched,0,,Includes host.rs with generic engine link selection. Needs CoreEngine product.
-apple/tool/tests/ratchet_inputs/host.rs,84,test,untouched,0,,Direct CoreEngine product workload. K engine support incomplete.
-apple/tool/tests/ratchet_inputs/images.rs,54,test,untouched,0,,Direct image runner and snapshot API. Missing K images-shown.
+apple/tool/tests/ratchet_inputs/host.rs,84,test,untouched,0,,Needs CoreEngine::product through open and post and take_revision on a delivered plan.
+apple/tool/tests/ratchet_inputs/images.rs,54,test,untouched,0,,Needs the live images-shown Session and exact_images_snapshot_source. The image port still borrows Rust producer data.
 apple/tool/tests/ratchet_inputs/reachability.rs,105,test,replayed,1,vendor/symbols/live.lsrk,Both linked reachability cases call the symbols K live map reader.
-apple/tool/tests/ratchet_inputs/requests.rs,202,test,untouched,0,vendor/symbols/names.lsrk,Two active Rust probes with K crate-name parsing. Ignored device case needs a prepared catalogue.
+apple/tool/tests/ratchet_inputs/requests.rs,202,test,untouched,0,vendor/symbols/names.lsrk,Two active Rust probes with K crate-name parsing. Ignored device case needs actual link maps for Hello and both controls.
 apple/tool/tests/ratchet_inputs/used.rs,2,test,untouched,0,,Includes host.rs with inputs enabled. Needs CoreEngine product.
-apple/tool/tests/ratchets.rs,580,test,untouched,0,,Five ignored product and prepared archive cases. Active modules listed separately.
+apple/tool/tests/ratchets.rs,580,test,untouched,0,,Five ignored product and archive cases need device builds and optimized catalogues. Active modules listed separately.
