@@ -1518,3 +1518,26 @@ for CalcValue instead of an allocated Rust tree. Include the same
 calc_values.lsrk entry helper described above. la_calcs_install
 calls la_calc_install with the encoded expression. There is one
 validator and one copy of the long-lived rows.
+
+## Whole check of e95c480ded on 3214567e
+
+The 00:06 UTC fetch still has e8e8008207 at origin/port/exact3. The
+joined build passes both targets. Lengths and text passed their
+separate gates. The next two group checks fail before the K tests.
+
+### lists
+
+lists/oracle/gate.py line 248 in compiler_commit raises
+`AssertionError: rerun with the recorded compiler pin`. The current
+lists/oracle/compiler-pin names 335a4d45. Update that file to
+3214567e49a7c269f30b969994aa3e2fde1541a2 and regenerate the evidence
+with the actual compiler using ./lists/check.sh. Keep the pin check.
+The earlier pass on 335a4d45 covered the previous compiler only.
+
+### tree
+
+tree/oracle/run_tree.py line 169 raises AssertionError at
+`assert pin.read_text().strip()==evidence["compiler_commit"]==evidence["laser"]`.
+tree/oracle/compiler-pin still names 91ed8193. Set that file to
+3214567e49a7c269f30b969994aa3e2fde1541a2. Rerun ./tree/check.sh and
+commit the evidence from the new compiler. Preserve both pin assertions.
