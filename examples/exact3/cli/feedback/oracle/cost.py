@@ -27,7 +27,7 @@ def measure(w,oracle,report,binary="cases"):
             rows.append(row)
     finally:
         os.chdir(before)
-    data['pairs_per_process']=100*(report['comparisons']-20000) if binary=='cases' else 1000
+    data['pairs_per_process']=100*(report['comparisons']-20000) if binary=='cases' else 1000 if binary=='surface_cases' else 7500
     med=statistics.median
     for variant in order:
         ratios=[100*(sample[variant]['ns']/sample['rust']['ns']-1) for sample in rows]
@@ -35,4 +35,4 @@ def measure(w,oracle,report,binary="cases"):
         data[variant]=dict(ns=med(s[variant]['ns'] for s in rows)/data['pairs_per_process'],
                            rss=max(s[variant]['rss'] for s in rows),percent=med(ratios),low=draws[249],high=draws[9749])
         print(variant,data[variant])
-    (oracle/('redact-cost.json' if binary=='cases' else 'surface-cost.json')).write_text(json.dumps(data,indent=2)+'\n')
+    (oracle/('redact-cost.json' if binary=='cases' else binary.split('_')[0]+'-cost.json')).write_text(json.dumps(data,indent=2)+'\n')

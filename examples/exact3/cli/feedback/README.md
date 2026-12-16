@@ -13,3 +13,9 @@ The table describes the planned interface. See ../coverage.csv for
 implemented rows. Text operations return -1 to retry with more space
 and -2 for invalid input. Do not read output after an error. The
 oracle uses only the shared fixtures and synthetic inputs.
+
+The workspace key path has an outstanding request word. The host
+keeps the two paths until K chooses one. Salt and environment each
+borrow two words, with no global cache. All random bytes stay in the
+host call or its caller. Config load and save remain in Rust. The
+digest source is the base snapshot already in catalog/vendor/base.

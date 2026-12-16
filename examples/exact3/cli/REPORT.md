@@ -6,7 +6,7 @@ explanation, part of the table generator, fix and formatter controllers and part
 remains in place. No other CLI group implementation was available to
 join at the last local integration check.
 
-## December 15, 19:33 Pacific
+## December 15, 19:41 Pacific
 
 Manual, parse, fix and process have completed their source work at rung 2. The remaining groups
 have published shared types and can start independently. Catalog,
@@ -91,13 +91,19 @@ passed 179 cases per backend, 599 Wasm calls and 18 directed changes.
 The extended Wasm probe passed 897 calls. The structural summary
 regressed and depends on the Rust Contract parser. See feedback/research.md.
 
+Identity and consent matched 53 recorded cases. The full suite
+passed 231 cases per backend, 949 Wasm calls, 26 directed mutations
+and all 40 identity mutations. The extended Wasm run passed 2,833
+calls. Config reading and writing remain in Rust. The hash path
+regressed. See feedback/research.md.
+
 ## File accounting
 
 | Rung | Rust files | Rust lines | Evidence |
 |---|---:|---:|---|
-| 0 | 16 | 9,021 | 7 source files and 9 Rust test files |
+| 0 | 15 | 8,736 | 6 source files and 9 Rust test files |
 | 1 | 1 | 343 | Partial build script |
-| 2 | 47 | 9,695 | Twenty-three complete sources, nine partial sources and fifteen replayed test files |
+| 2 | 48 | 9,980 | Twenty-three complete sources, ten partial sources and fifteen replayed test files |
 | 3 | 0 | 0 | Three existing integration failures |
 | 4 | 0 | 0 | No independent review |
 | Total | 64 | 19,059 | Each original file appears in one group |

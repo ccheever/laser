@@ -14,7 +14,7 @@ cli/src/ops/dev/terminal.rs,130,src,untouched,0,,dev
 cli/src/ops/dev/watch.rs,332,src,untouched,0,,dev
 cli/src/ops/dev/watch/publisher_tests.rs,304,test,untouched,0,,dev
 cli/src/ops/explain.rs,77,src,complete,2,catalog/explain.lsrk catalog/archive.lsrk,All 61 ids plus list and seven unknown requests. Six directed faults refused.
-cli/src/ops/feedback/identity.rs,285,src,untouched,0,,feedback
+cli/src/ops/feedback/identity.rs,285,src,partial,2,feedback/identity.lsrk,K chooses environment and consent and directs salt creation and key lookup and computes IDs. Rust still reads and writes the project configuration map.
 cli/src/ops/feedback/mod.rs,1178,src,untouched,0,,feedback
 cli/src/ops/feedback/redact.rs,545,src,complete,2,feedback/redact.lsrk,K validates text and applies all six passes and counts hits and sanitizes reproduction URLs. Host lends and grows the buffers.
 cli/src/ops/feedback/session.rs,664,src,untouched,0,,feedback

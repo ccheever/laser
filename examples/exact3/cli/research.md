@@ -803,3 +803,6 @@ The [structural summary](feedback/research.md) still borrows the
 Rust Contract parser's component counts. The K syntax checkout
 does not export the full cs_parse entry. The end-to-end summary
 time regressed. Both isolated measurements include the adapter.
+
+The [workspace study](feedback/research.md) shows a digest regression
+against sha2. The configuration codec and map are still Rust.

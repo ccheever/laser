@@ -71,4 +71,89 @@ assert.equal(k.laser_xcli_surface(4,0,view(1,0),view(0,stale.length),view(3,6),b
 assert.equal(m.readUInt32LE(start(3)+16),64)
 calls++
 
+
+function check32(expected,fn,...args){
+    assert.equal(fn(...args,base),0)
+    assert.equal(m.readUInt32LE(base),expected)
+    calls++
+}
+function put(i,s){
+    const b=Buffer.from(s)
+    b.copy(m,start(i))
+    return view(i,b.length)
+}
+function state(op,kind,len,shift){
+    m.writeUInt32LE(op+shift,start(3))
+    m.writeUInt32LE(kind,start(3)+4)
+    return view(3,len)
+}
+for(const ok of [0,1]){
+    for(const [len,shift] of [[2,0],[1,0],[2,1],[0,0]]){
+        for(let op=0;op<=20;op++){
+            for(let kind=0;kind<5;kind++){
+                let expect=0
+                if(len>=2&&!shift&&kind<4){
+                    if(op===0)expect=[1,9,10,10][kind]
+                    if(op>=1&&op<=3)expect=ok?(op===3?31:30):op+1
+                    if(op===4)expect=32
+                    if(op===9||op===19)expect=33+ok
+                    if(op>=10&&op<=18)expect=ok?34:op===18&&kind===2?33:op+1
+                }
+                check32(expect,k.laser_xcli_environment,op,ok,put(0,'never'),state(op,kind,len,shift))
+            }
+            for(const n of [15,16,17]){
+                const replies=[ok?2:1,ok&&n>=16?7:2,ok?3:10,ok?4:11,ok?5:12,9]
+                check32(len===2&&!shift?(replies[op]||0):0,k.laser_xcli_salt,op,ok,n,state(op,1,len,shift))
+            }
+            const paths=[1,ok?2:4,ok?4:3,4,ok?6:5]
+            check32(len>0&&!shift?(paths[op]||0):0,k.laser_xcli_project_key,op,ok,state(op,0,len,shift))
+        }
+    }
+}
+const labels=['EXACT3_FEEDBACK_CONFIG_DIR','XDG_CONFIG_HOME','HOME','.config','exact3-config',
+    'exact3','feedback.json','expo-feedback','salt','EXACT3_FEEDBACK',
+    'CI','GITHUB_ACTIONS','KUBERNETES_SERVICE_HOST','BUILDKITE','CIRCLECI','GITLAB_CI','EXACT3_SANDBOX',
+    '/.dockerenv','/run/.containerenv','EXACT3_AGENT_SANDBOX','create salt dir: ','getrandom failed: ',
+    'write salt: ','git','rev-parse','--git-common-dir','--show-toplevel','create feedback config dir: ',
+    'write feedback config: ','*']
+for(const [id,value] of labels.entries()){
+    for(const cap of [value.length-1,value.length]){
+        assert.equal(k.laser_xcli_identity_text(id,view(2,cap),base),0)
+        assert.equal(Number(m.readBigInt64LE(base)),cap<value.length?-1:cap)
+        if(cap===value.length)assert.equal(m.toString('utf8',start(2),start(2)+cap),value)
+        calls++
+    }
+}
+for(const [s,want] of [[' \t\n', ''],[' /abc ','/abc'],['\u2003π/.git\n','π/.git'],[Buffer.from([255]),null]]){
+    for(const ok of [0,1]){
+        for(const cap of [0,32]){
+            const n=want===null?-2:Buffer.byteLength(want)
+            assert.equal(k.laser_xcli_git(ok,put(0,s),view(2,cap),base),0)
+            assert.equal(Number(m.readBigInt64LE(base)),!ok?0:cap<n?-1:n)
+            if(ok&&n>0&&cap>=n)assert.equal(m.toString('utf8',start(2),start(2)+n),want)
+            calls++
+        }
+    }
+}
+const crypto=await import('node:crypto')
+const digest=s=>crypto.createHash('sha256').update(s).digest('hex')
+for(let op=0;op<=5;op++){
+    for(const n of [0,15,16,17,64]){
+        const data=Buffer.alloc(n,255)
+        const want=[data.toString('hex'),'ffffffff-ffff-4fff-bfff-ffffffffffff',digest(data),
+            digest(Buffer.concat([data,Buffer.from('|project')])).slice(0,12),digest('fallback-salt|project').slice(0,12),''][op]
+        const need=op===3?n+8:op===4?21:0
+        for(const tmp of new Set([0,Math.max(0,need-1),need,128])){
+            for(const cap of new Set([0,Math.max(0,want.length-1),want.length,256])){
+                const expected=op===5||op===1&&n!==16?-2:tmp<need||cap<want.length?-1:want.length
+                m[start(2)+cap]=251
+                assert.equal(k.laser_xcli_identity_bytes(op,put(0,data),put(1,'project'),view(3,tmp),view(2,cap),base),0)
+                assert.equal(Number(m.readBigInt64LE(base)),expected,JSON.stringify({n,op,cap,tmp}))
+                assert.equal(m[start(2)+cap],251)
+                if(expected>=0)assert.equal(m.toString('utf8',start(2),start(2)+want.length),want)
+                calls++
+            }
+        }
+    }
+}
 console.log(calls)

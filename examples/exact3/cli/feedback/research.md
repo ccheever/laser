@@ -59,3 +59,32 @@ The Rust control was -10.2% [-17.1%, +20.4%]. Peak RSS in bytes
 was 3,850,240 Rust, 3,801,088 K and 3,866,624 control. This path
 regressed. Measure path allocation and the individual text calls
 during integrated tuning. No language change is proposed.
+
+## Workspace identity and consent
+
+K chooses the configuration root and the ephemeral, sandbox and
+disabled predicates. It selects the Git path and the canonicalization
+fallback, controls salt creation through the permissions call and
+computes the workspace digest. Consent prefers a direct entry unless
+globally disabled. A wildcard cannot authorize automatic sending.
+Rust still decodes and writes the configuration and lends the two
+map entries. This row is partial.
+
+The oracle compares file contents in a private scratch directory.
+The identifier tests use generated values, check their shape and
+compare the original and replacement after publishing the same
+synthetic salt. The captured vectors cover 14 digest lengths,
+17 environment inputs, 16 consent combinations and five salt sizes.
+The first JSON lines reader split U+0085 inside a string. Splitting
+on LF only fixed the replay. The environment vectors record the
+macOS run without either container marker. The file probes run
+independently on the test host.
+
+[Measured](oracle/identity-cost.json) on 15 triples of 7,500 public
+SHA-256 hex calls over 15 lengths, including padding boundaries.
+Median times were 488 ns Rust and 731 ns K. The paired median
+regression was +52.7% [+39.7%, +60.9%] with 10,000 bootstrap draws.
+The Rust control was -1.3% [-6.3%, +7.5%]. Peak bytes were
+2,867,200 Rust, 2,883,584 K and 2,883,584 control. Keep the unchanged
+base digest and profile alongside the shipping sha2 provider during
+tuning. No language change is proposed.
