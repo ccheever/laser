@@ -6,6 +6,7 @@
     "joined": 0,
     "category_sample": 0,
     "record_sample": 0,
+    "driver_sample": 0,
     "generate": 0,
     "driver": 0,
     "scripts": 0,
@@ -68,6 +69,7 @@
   "order": [
     "vendor/plan/types.lsrk",
     "vendor/engine/core/shared/style.lsrk",
+    "vendor/engine/core/shared/journal.lsrk",
     "vendor/engine/core/types.lsrk",
     "lead/rng.lsrk",
     "lead/state_path.lsrk",
@@ -101,13 +103,13 @@
     "verification/checks.lsrk",
     "commands/options.lsrk"
   ],
-  "source_sha256": "ff6a5b2da9cccdcc95029566379b6ac49d6d582a6b1317b736b4d45856c7b3c9",
+  "source_sha256": "f15099d465c208a5e309b6c1a393166ba513f19f563dc056c714f666dd429ee9",
   "native": {
-    "approved": 2196,
-    "residual": 1639
+    "approved": 2283,
+    "residual": 1645
   },
   "wasm32": {
-    "approved": 2196,
-    "residual": 1639
+    "approved": 2283,
+    "residual": 1645
   }
 }

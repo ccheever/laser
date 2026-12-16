@@ -10,6 +10,9 @@
     "$LASER build $BUILD/proof/proof.lsrk --release --lean --target=wasm32 -o $BUILD/proof/proof.wasm --json",
     "node oracle/wasm.js $BUILD/proof/proof.wasm",
     "$LASER test $BUILD/proof/proof.lsrk --pilot-fuel 200000000 --json",
+    "$LASER build $BUILD/contract_driver/driver.lsrk --release --lean --target=wasm32 -o $BUILD/contract_driver/driver.wasm --json",
+    "node oracle/wasm.js $BUILD/contract_driver/driver.wasm",
+    "$LASER test $BUILD/contract_driver/driver.lsrk --json",
     "$LASER build $BUILD/dt.lsrk --release --lean --emit-abi $BUILD/abi --static-lib $BUILD/libdt.a --json",
     "cargo test --offline --locked --profile host-dev -p contract-difftest --lib -- --exact dt_harvest --nocapture",
     "$LASER build $BUILD/rng.lsrk --lean --release --emit-abi $BUILD/abi_rng --static-lib $BUILD/librng.a --json",
@@ -213,9 +216,9 @@
       ]
     },
     "mirror": {
-      "approved": 265,
-      "residual": 245,
-      "source_sha256": "8e97ae0f63b0da631a49f60e445d3b75abbcd98c97ced4c26b2b6cb8191ac3ed",
+      "approved": 322,
+      "residual": 248,
+      "source_sha256": "a80b497dd0812f0b9ce054e5bd7afda76fc7a6205b6ec727521b677271134bd2",
       "tests": 87,
       "arms": [
         "native-o3",
@@ -304,6 +307,7 @@
   "base": {
     "number.lsrk": "007",
     "json.lsrk": "007",
+    "cursor.lsrk": "007",
     "radix.lsrk": "007",
     "pull.lsrk": "007",
     "codec.lsrk": "007",
@@ -330,9 +334,38 @@
       "pilot"
     ]
   },
+  "driver_provider": {
+    "tests": 7,
+    "wasm": 7,
+    "arms": [
+      "native-o3",
+      "native-asan-ubsan",
+      "pilot"
+    ],
+    "approved": 509,
+    "residual": 355,
+    "hashes": {
+      "codec.lsrk": "db2f0b76531ebe7c51660f2c84f2b0fe93a50cc98879df019fcfa2a93f7d0d2f",
+      "cursor.lsrk": "c0ad61adc6590d8657d73cf2a868f70bb95a8f10b03e5ef155556e4dff8272f2",
+      "diagnostics.lsrk": "2449940aaaaf9a14f59c9bfbc93c0f00b2157954c99db0bc85a17f4790a48a77",
+      "digest.lsrk": "686bfe412fec42ca0b68242ac6e19506d4f87f3c2df9b020ab2e8d630670c3aa",
+      "driver.lsrk": "a89acda29e4d80cbf19228fc043e27c4f79b9009da27f36a382628bdf29d7177",
+      "due.lsrk": "ae499cb9af59bb6869b5efcff1d6beac32b66cb19ef15a94a016fb97a054bfdf",
+      "fields.lsrk": "05063c8d6ec91a38418759f5bcba48064cafaa9627c9fd4c8435560f88aba581",
+      "json.lsrk": "9e301fafa6b636eecddda9186b4b2f912d17d5177a0bd1bab36d8f616c13e4d2",
+      "launch.lsrk": "4c59d91d629c3a0233e31964377f39a01d01f08b7cf9045dd98ecf43d1e706be",
+      "number.lsrk": "19fd12c61a34c726c50edc41fd13807c99934d4a04789f03fcfea35446cfbbee",
+      "pull.lsrk": "cdf7a49d5501f960ca102ca7f014a4857ff51080046159afc4c6776985875595",
+      "radix.lsrk": "51ee41282c02c0a3dd071fbb325107000222a7f1e57ded1d041cedb8ce88e76a",
+      "run.lsrk": "edf3ae2065eba38499c50c7f237ea080d172d98e2efc0a28de9b6d90a84ba5c3",
+      "run_types.lsrk": "881e9f996e321c980e23a2bce9303644e2ab8798a11dd5c3100e5cf1c5775206",
+      "shared.lsrk": "8f8f470bcff8fdbed84dec0801b2ec381302103cbd64a635e6379e95f350e9d6",
+      "text.lsrk": "dc0a4d870ca6474b0e65019bef5210c809c309cb76709fe9351e403344cee866"
+    }
+  },
   "library": {
-    "approved": 2196,
-    "residual": 1639
+    "approved": 2283,
+    "residual": 1645
   },
   "oracle": {
     "lean_strings": 1000000,
@@ -448,7 +481,7 @@
           "dt_mirror_preorder",
           "dt_mirror_test_id",
           "dt_mutation_clock",
-          "dt_observe_value",
+          "dt_observe_next",
           "dt_omitted_at",
           "dt_oracle_hash",
           "dt_prepare",
@@ -530,7 +563,7 @@
           "dt_mirror_preorder",
           "dt_mirror_test_id",
           "dt_mutation_clock",
-          "dt_observe_value",
+          "dt_observe_next",
           "dt_oracle_hash",
           "dt_prepare",
           "dt_rng_below",
@@ -582,7 +615,7 @@
           "dt_mirror_preorder",
           "dt_mirror_test_id",
           "dt_mutation_clock",
-          "dt_observe_value",
+          "dt_observe_next",
           "dt_oracle_hash",
           "dt_prepare",
           "dt_rng_below",
@@ -635,7 +668,7 @@
           "dt_mirror_preorder",
           "dt_mirror_test_id",
           "dt_mutation_clock",
-          "dt_observe_value",
+          "dt_observe_next",
           "dt_oracle_hash",
           "dt_prepare",
           "dt_record_next",
@@ -718,7 +751,7 @@
           "dt_mirror_preorder",
           "dt_mirror_test_id",
           "dt_mutation_clock",
-          "dt_observe_value",
+          "dt_observe_next",
           "dt_oracle_hash",
           "dt_prepare",
           "dt_record_next",
@@ -860,7 +893,7 @@
           "dt_mirror_preorder",
           "dt_mirror_test_id",
           "dt_mutation_clock",
-          "dt_observe_value",
+          "dt_observe_next",
           "dt_oracle_hash",
           "dt_prepare",
           "dt_record_next",
@@ -938,10 +971,10 @@
           }
         ],
         "elapsed": [
-          "0.013s",
-          "0.013s",
+          "0.017s",
+          "0.017s",
           "0.000s",
-          "0.000293s"
+          "0.000312s"
         ],
         "calls": [
           "dt_census_capacity",
@@ -960,7 +993,7 @@
           "dt_mirror_preorder",
           "dt_mirror_test_id",
           "dt_mutation_clock",
-          "dt_observe_value",
+          "dt_observe_next",
           "dt_prepare",
           "dt_property_step",
           "dt_receipt_command",
@@ -1038,10 +1071,10 @@
           }
         ],
         "elapsed": [
-          "0.016s",
-          "0.016s",
+          "0.072s",
+          "0.072s",
           "0.000s",
-          "0.000286s"
+          "0.000314s"
         ],
         "calls": []
       }

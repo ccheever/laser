@@ -119,7 +119,7 @@ Wasm build. Faults and skipped adapter calls count expected failures.
 |---|---:|---:|---:|
 | [Lead](evidence.json) | 131 | 46 | 16 |
 | [Generate](generate/evidence.json) | 78 | 28 | 12 |
-| [Driver](driver/evidence.json) | 70 | 12 | 4 |
+| [Driver](driver/evidence.json) | 73 | 34 | 4 |
 | [Scripts](scripts/evidence.json) | 41 | 15 | 5 |
 | [Properties](properties/evidence.json) | 32 | 11 | 6 |
 | [Semantics](semantics/evidence.json) | 37 | 14 | 10 |
@@ -127,24 +127,29 @@ Wasm build. Faults and skipped adapter calls count expected failures.
 | [Validation](validation/evidence.json) | 46 | 20 | 5 |
 | [Verification](verification/evidence.json) | 83 | 14 | 6 |
 | [Commands](commands/evidence.json) | 43 | 21 | 4 |
-| **Total** | **1,028** | **320** | **113** |
+| **Total** | **1,031** | **342** | **113** |
 
 The [fixed sweeps](oracle/seeded) record the first failed Wasm test
-for each of the 320 faults. Each ordinary run verifies the inputs
+for each of the 342 faults. Each ordinary run verifies the inputs
 and results by hash and executes the original tests again. The
 [negative controls](oracle/test_sweeps.py) cover changed code,
 imports, scripts, vectors, pins, fault order and results.
 
 The separate record probe exercises all 42 layouts and 194 fields on
 four builds. Four RNG guard checks also passed. The joined native and
-Wasm libraries each have 2,196 sites approved by Lean and 1,639 residual
+Wasm libraries each have 2,283 sites approved by Lean and 1,645 residual
 checks. All vendored base files match snapshot 007. The Plan, Core,
 Contract, Origin State and Exact Num sources match the integration
-tree byte for byte. Core now publishes the style operand separately.
-The joined build includes that file ahead of the Core types.
+tree byte for byte. Core now publishes its journal stamps separately.
+The joined build includes the journal and style files ahead of the
+Core types.
 A separate Contract probe replays five checked documents and two request
 traces on four builds. Its Wasm proof has 1,104 approved and 230
-residual sites. The live checked-document producer remains in Rust.
+residual sites. A [new provider probe](oracle/contract_driver_tests.lsrk)
+exercises four Contract sequences and three Core Plan due decisions
+on four builds, with 509 approved and 355 residual sites in Wasm.
+The protocol tests supply synthetic replies. Live compilation, checked
+documents and session execution still require Rust.
 The toolchain is identified by the pin printed in the evidence.
 No recorded group or provider approval count decreased from Update 6.
 
@@ -164,7 +169,7 @@ through K. A million generated records matched both writers. The
 original Rust expression matched all 27 combinations of column
 lengths from zero through two. The adapter no longer
 packs the whole record into one loan. Module hashing and packed
-observations retain [single-loan limits](research.md).
+comparison tables retain [single-loan limits](research.md).
 The [separate gate sample](compare/oracle/record-stream.tsv) rejected
 38 of 40 changes with no timeouts. Both survivors extend a negative
 check to include zero. That cursor is unreachable before a packed
@@ -192,16 +197,23 @@ Both peaked at 1,536 KiB. The measurement includes one ABI call per draw.
 checks gave 4.83 ms in Rust and 6.42 ms in K, with the same checksums
 and peak memory. The ranges overlap on this shared machine.
 
-Both full Rust comparisons verified all 19 fixed sweep records.
-The second run after merging aa4e82d684 checked the new gate sample
-alongside the category sample. It passed all 13 stages. The two
-lead evidence files differed only in CLI elapsed times. The
-[portable check](portable.json) passed the joined build, both
-mutation samples and all ten groups with RUST_TREE, EXACT3_BASE and
-LANE_ROOT unset. Its joined source hash, test arms and proof counts
+The [driver](driver/research.md) streams observation fields and
+source hashes. The Rust probe checked a million values, quotes
+and numbers each and two million hashes. One new test catches a
+failed closing write that the outer renderer masked. The [repeat
+sample](driver/oracle/printer-stream.tsv) rejected 39 of 40 changes
+with no timeouts. The remaining change toggles uppercase for a hex
+digit that can only be 0 or 1. Simulated cursors cross 2^32 without
+allocating multi-gigabyte inputs.
+
+After merging 9103dc16d5 the [full check](combined.json) and
+[portable check](portable.json) passed all 14 stages and verified
+all 19 fixed sweep records. The portable check ran the joined build,
+three mutation samples and all ten groups with RUST_TREE,
+EXACT3_BASE and LANE_ROOT unset. Its joined source hash, test arms and proof counts
 match the standalone run.
-The repository check passed 22 tests, issue formatting and reference
-validation.
+The repository check passed 22 tests, issue formatting and validation
+of 2,475 references across 337 LLP documents.
 
 ## Environment and test harness
 
@@ -211,7 +223,7 @@ The first check of the new mutation sample found the old survivor
 list. The [original seven entries](compare/oracle/record-retest-survivors.tsv)
 are archived with their earlier sample. The current check requires
 the two explanations for the current source and rejects any missing
-survivor. The three sweep and two build control tests passed.
+survivor. The four sweep and two build control tests passed.
 
 The earlier portable run stopped after one corpus mutation produced
 `native-asan-ubsan: missing native test row`. The report marked the
@@ -319,7 +331,8 @@ The lane's BLOCKERS.md has commands and diagnostics for each group.
 
 * Generate needs Contract compilation for send-twice retries. Recursive
   emission and environment state remain Rust.
-* Driver needs Core Plan Session::due and run_due for the live runner.
+* Driver needs live candidate collection and execution for
+  Session::due and run_due. K can choose among supplied candidates.
   Host answers, storage, transcripts and timing remain Rust.
 * Scripts needs that driver for settlement, Contract for authored tests,
   and Bun and JSON for launch facts.
