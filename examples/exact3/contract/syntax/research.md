@@ -3125,3 +3125,10 @@ the stack, parser and side log. Parenthesized component assertions
 use element attribute rules, including shorthand and the first
 positional argument's diagnostic span. The projection compares step
 kind, names, order, expressions and sites against Rust.
+
+A loop followed by empty and an indented body becomes a When whose
+condition tests the length of the list against zero. Keep a bare empty
+sibling as its own node. The wrapper and condition retain the source
+span of the loop. A template's nested tokens live after the EOF
+token. Track the members block by its contiguous interval of side
+effects so a deferred method inside interpolation retains its block.

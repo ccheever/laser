@@ -399,7 +399,7 @@ fn cs_source_declarations(src, text: Slice[u8], tokens: Slice[u32], count, sourc
         var chrome=CS_NONE
         var slots=CS_NONE
         result=cs_source_component(block: op==CS_D_MEMBERS, edit refused:, edit items:, disabled: discard, edit chrome:, edit slots:, edit decl:, edit q: lines, edit p:, tokens:, text:, edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, edit buf:, edit stack:, edit side:, edit events: events.as_mut_slice(), edit msg:)
-        if result!=CS_NONE and not discard and op==CS_D_MEMBERS: block=CsRange(start: head, end: p.pos)
+        if result!=CS_NONE and not discard and op==CS_D_MEMBERS: block=CsRange(start: before.logs, end: x.logs)
         if result!=CS_NONE and not discard and slots!=CS_NONE:
           if not items.push(CsSourceItem(field: CS_SOURCE_NAMED_SLOTS, row: slots, head:)): return 2
         if result!=CS_NONE and not discard and chrome!=CS_NONE:

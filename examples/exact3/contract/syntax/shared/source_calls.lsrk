@@ -13,6 +13,8 @@ fn cs_source_expression_logs(edit side: Slice[u32], start, end: u32) -> bool:
       return false
   return true
 
+// Block bounds index the log. Template interpolation tokens are
+// appended after EOF even when their calls belong to this block.
 // Actions in a members block are resolved by the loader.
 // Collect names only after all slashdash rollbacks have finished.
 // Both functions and actions can shadow a built-in across components.
@@ -22,7 +24,7 @@ fn cs_source_keys(block: CsRange, tokens: Slice[u32], text: Slice[u8], side: Sli
     let masked=hidden and side[4*i]==CS_SOURCE_HIDDEN
     if side[4*i]!=2 and not masked: continue
     let at=side[4*i+1]
-    if at>=block.start and at<block.end: continue
+    if i>=block.start and i<block.end: continue
     if not masked and not cs_ex_is(tokens:, text:, i: at, word: b"fn") and not cs_ex_is(tokens:, text:, i: at, word: b"action") and not cs_ex_is(tokens:, text:, i: at, word: b"type"): continue
     let name=cs_token_at(tokens:, idx: side[4*i+2])
     if count>=keys.len/2: return CS_NONE
@@ -53,7 +55,7 @@ fn cs_source_calls(block: CsRange, host: bool, edit items: Arena[CsSourceItem], 
     let t=cs_token_at(tokens:, idx: index)
     let name=text.tail(t.text.start).take(t.text.end-t.text.start)
     let known=cs_p_name_present(name:, text:, keys:)
-    let inside=index>=block.start and index<block.end
+    let inside=i>=block.start and i<block.end
     let later=not known and (host or inside)
     if not methods and known: continue
     if methods and not known and not later: continue

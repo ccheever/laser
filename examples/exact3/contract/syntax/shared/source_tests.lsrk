@@ -2433,3 +2433,9 @@ fn test_cs_read_scenario() -> bool:
 
 fn test_cs_read_outlet() -> bool:
   return cs_probe_view_fields(src: b"component App:\n  view:\n    outlet(nav)\n", digest: 4008156935)
+
+fn test_cs_read_for_empty() -> bool:
+  return cs_probe_view_fields(src: b"component App:\n  view:\n    for item in items key=item.id:\n      text item.id\n    empty:\n      text \x22Nothing here\x22\n", digest: 51122184)
+
+fn test_cs_read_template_members() -> bool:
+  return cs_probe_view_fields(src: b"members App\n  state label = \x60\x24{\x22txt\x22.trim()}\x60\n  action trim(s: string)\n    count = 1\n", digest: 1375955812)

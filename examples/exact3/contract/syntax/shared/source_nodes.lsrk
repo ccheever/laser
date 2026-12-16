@@ -476,7 +476,24 @@ fn cs_source_view_rest(edit decl: Slice[u32], edit p: CsParser, tokens: Slice[u3
         let rest=cs_ex_list(edit x:, edit ranges:, edit kinds:, edit edges:, edit stk: stack, mark: parent.start)
         child=cs_ex_row(edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, kind: 54, tag: 3, n: 5, a: 0, b: parent.args, c: parent.attrs, d: rest, e: parent.span, g: 0)
     else if current.kind==CS_NODE_FOR:
-      child=cs_source_each(edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, node: current, children:)
+      if current.alternate:
+        child=cs_source_each_empty(edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, edit buf:, node: current, children:)
+      else:
+        child=cs_source_each(edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, node: current, children:)
+        if child==CS_NONE: return CS_NONE
+        if cs_p_at_ident(p:, tokens:, text:, word: b"empty"):
+          var probe=p
+          probe.pos+=1
+          if cs_view_indented_ahead(p: probe, tokens:, text:):
+            p=probe
+            let line=cs_p_eat_block_colon_newline(edit p:, tokens:, text:)
+            if line.status!=0 or cs_p_peek_kind(p:, tokens:)!=CS_T_INDENT: return CS_NONE
+            p.pos=p.pos+1
+            current.alternate=true
+            current.attrs=child
+            frames[depth]=current
+            depth+=1
+            continue
     else if current.kind==CS_NODE_SECTION:
       child=cs_source_section_row(tokens:, text:, edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, edit buf:, node: current, children:)
     else if current.kind==CS_NODE_STYLE:
@@ -850,3 +867,21 @@ fn cs_source_mark_element(node, own: u32, edit x: CsEx, edit rows: Slice[u32], e
     if mark==CS_NONE or not cs_ex_push(edit x:, edit stk: stack, id: mark): return false
   if keep<hi: ranges[2*attrs+1]=keep
   return true
+
+// The second body is outside the iteration scope. The original loop
+// is the sole otherwise child. Its list expression is immutable.
+fn cs_source_each_empty(edit x: CsEx, edit rows: Slice[u32], edit cells: Slice[u64], edit ranges: Slice[u32], edit kinds: Slice[u8], edit edges: Slice[u32], edit buf: Slice[u8], node: CsSourceNode, children: u32) -> u32:
+  var op: FixedArray[u32,24]=fixed_new()
+  var name: FixedArray[u8,6]=fixed_new()
+  let n=cs_p_wrap_for_empty(edit ops: op.as_mut_slice(), edit dst: name.as_mut_slice())
+  if n!=6: return cs_ex_full(edit x:)
+  let label=cs_ex_text(edit x:, edit ranges:, edit kinds:, edit edges:, edit buf:, value: name.as_slice())
+  var arg: FixedArray[u32,1]=fixed_new()
+  arg[0]=node.args
+  let args=cs_ex_ids(edit x:, edit ranges:, edit kinds:, edit edges:, ids: arg.as_slice())
+  arg[0]=node.attrs
+  let other=cs_ex_ids(edit x:, edit ranges:, edit kinds:, edit edges:, ids: arg.as_slice())
+  let call=cs_ex_row(edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, kind: op[0], tag: op[1], n: 3, a: label, b: args, c: node.span, d: 0, e: 0, g: 0)
+  let zero=cs_ex_row(edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, kind: op[6], tag: op[7], n: 2, a: 0, b: node.span, c: 0, d: 0, e: 0, g: 0)
+  let cond=cs_ex_row(edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, kind: op[12], tag: op[13], n: 4, a: op[14], b: call, c: zero, d: node.span, e: 0, g: 0)
+  return cs_ex_row(edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, kind: op[18], tag: op[19], n: 5, a: op[20], b: cond, c: children, d: other, e: node.span, g: 0)

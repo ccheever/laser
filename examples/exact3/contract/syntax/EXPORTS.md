@@ -391,6 +391,9 @@ adapter, fixture or host parsing callback enters the module.
   with typed parameters, shape or remote profile and word lines, and components
   with inline parameters, props, inject, provide,
   state, derive, resource, mutation, action, task and view members.
+  A for loop with an indented empty clause becomes a When containing
+  the fallback and the Each. Calls in interpolations retain their
+  members block for deferred resolution.
   Component field 17 holds Params. Its fourth field lists type
   142 parameters with their kind, default text, default site and
   ordered attributes. Type 144 values distinguish strings from
@@ -474,7 +477,8 @@ adapter, fixture or host parsing callback enters the module.
   f64 bits in field zero. Selector and attribute order is preserved.
   Resource rows include source links, arguments, identity boundaries,
   placeholder calls, keyed requests, pagination and gates. Multiline
-  ternary page expressions occupy field 5 of type 43, with the\n  condition site and full expression extent.
+  ternary page expressions occupy field 5 of type 43, with the
+  condition site and full expression extent.
   Routes include nested parent indices, typed paths, query defaults,
   redirects, simple attribute lists and guards. Disabled rows within
   a route table are pending.
@@ -665,7 +669,9 @@ preserves the original document IDs.
   resolves derives using its hidden parameters and lifted states.
   This extra scope creates no additional thunks. Host commands
   retain their names. Child local calls need the plan below.
-  Option and enum matches enter their arm bindings once per list.\n  A local let stays in its arm. An outcome match requiring a resource\n  map or an unbound child command can still return 4.
+  Option and enum matches enter their arm bindings once per list.
+  A local let stays in its arm. An outcome match requiring a resource
+  map or an unbound child command can still return 4.
 * Value injects use the nearest enclosing provider. Bind each value
   in the declaring component's environment before entering child
   views. In typed mode the injected value keeps its ascription.
