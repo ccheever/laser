@@ -104,8 +104,10 @@ The first joined audit after 9103dc16d5 passed all 96 unmodified
 toolchain cases on both builds. The adapted suite called 140 of the
 165 required K bindings. The three added storage bindings all ran,
 with 313 calls to xtc_place_chain, 74 to xtc_cache_pack and eight to
-xtc_cache_payload. The same 25 calls remain absent.
-Run `./check.sh` from the crate
+xtc_cache_payload. The latest full run logged the same three storage
+counts. It reached 139 entries and missed the previous 25 plus
+xtc_http_error. The separate cases reached 140. The root audit
+preserves 26 gaps. Run `./check.sh` from the crate
 root, then `python3 -B oracle/review.py` to list these failures. The
 independent origin and group oracles remain separate evidence. Keep
 the original test inputs and the binding audit intact.
@@ -118,17 +120,28 @@ and refusals. Report any branch that requires a Windows host.
 
 ### transport
 
-The suite never called xtc_release_decode, xtc_release_read_reason
+The latest root suite also missed xtc_http_error. The only individual
+case to call it was seeded_optional_parts_share_the_origin_deadline.
+[Five repeats](oracle/http-deadline.json) each called it once.
+Trace whether expiry happens before the second request or in the HTTP
+worker. Preserve the 800 ms budget and both cache assertions. Keep
+the binding in the audit even when a passing suite misses that path.
+
+Neither run called xtc_release_decode, xtc_release_read_reason
 or xtc_roots_text. Connect release decoding, read refusals and
 certificate-root diagnostics to the original fetch and release paths.
 Identify absent live fixtures separately from bypassed code.
 
-Your original audit stopped both CLI builds with OS error 28. The
-lead now frees the stock target before linking the dependent overlay.
+The lead now frees the stock target before linking the dependent
+overlay to avoid a repeat of OS error 28. A later run exposed a
+[shared Cargo target](oracle/cargo-link-failure.txt) that requested
+storage when the joined build needed xtc. Use the lead adapter at
+0f0b6232a4 or later. No transport source change is needed for linking.
+
 The [integration retry](oracle/rechecks/transport/integration-retry.json)
 matched stock on both suites and still returned 1. The original
-toolchain cases logged 11,913 transport calls. The three entries
-above remain uncalled. Keep those checks in the contract.
+toolchain cases logged 11,973 transport calls across 29 bindings.
+The three entries above remain uncalled. Keep them in the contract.
 
 ### client
 

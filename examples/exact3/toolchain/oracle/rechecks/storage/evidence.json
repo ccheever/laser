@@ -1261,7 +1261,8 @@
       "refused": 100,
       "seeds_sha256": "b577215398df9d2255e6348970e91614f2adf29eab322bb7026170943b714d86",
       "mutation_inputs_sha256": "e5d50166d948f06eea05ef5abbfb538c163d88a69d806c8f60fe794d2f01c468",
-      "mutation_commands_sha256": "736d22e338a1fc025d6627b85adf72cbe550864d803cf71ca0b5776f623dd0c6"
+      "mutation_commands_sha256": "736d22e338a1fc025d6627b85adf72cbe550864d803cf71ca0b5776f623dd0c6",
+      "cached_mutations": 100
     },
     "3": {
       "commands": [
@@ -1292,7 +1293,7 @@
           "build_errors": [],
           "output": [
             "test every_cli_id_is_produced_by_its_fixture ... FAILED",
-            "thread 'every_cli_id_is_produced_by_its_fixture' (41952518) panicked at cli/tests/fixtures.rs:237:5:",
+            "thread 'every_cli_id_is_produced_by_its_fixture' (45069681) panicked at cli/tests/fixtures.rs:237:5:",
             "  \"message\": \"The candidate failed the compatibility check: RequiresStagedRecovery { surface: \\\"byte_store\\\", recovery_max_reader: 1, candidate_written: 2 }\",",
             "  \"message\": \"The candidate failed the persisted-state compatibility check: RequiresStagedRecovery { surface: \\\"byte_store\\\", recovery_max_reader: 1, candidate_written: 2 }\",",
             "error: test failed, to rerun pass `-p exact-cli --test fixtures`",
@@ -1368,7 +1369,7 @@
           "build_errors": [],
           "output": [
             "test every_cli_id_is_produced_by_its_fixture ... FAILED",
-            "thread 'every_cli_id_is_produced_by_its_fixture' (42014466) panicked at cli/tests/fixtures.rs:237:5:",
+            "thread 'every_cli_id_is_produced_by_its_fixture' (45163686) panicked at cli/tests/fixtures.rs:237:5:",
             "  \"message\": \"The candidate failed the compatibility check: RequiresStagedRecovery { surface: \\\"byte_store\\\", recovery_max_reader: 1, candidate_written: 2 }\",",
             "  \"message\": \"The candidate failed the persisted-state compatibility check: RequiresStagedRecovery { surface: \\\"byte_store\\\", recovery_max_reader: 1, candidate_written: 2 }\",",
             "error: test failed, to rerun pass `-p exact-cli --test fixtures`",

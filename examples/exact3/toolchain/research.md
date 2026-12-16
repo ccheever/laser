@@ -2788,3 +2788,45 @@ It linked all 11 executables and the new script output selected xtc.
 See [the commands and errors](oracle/cargo-link-failure.txt). The
 joined overlay now has a separate target for each dependent. Rotation
 uses independent stock and overlay targets as well.
+
+[observed] In a disposable copy with a new target I reran
+`./transport/check.sh integration` after the Cargo change. I checked
+the [retry](oracle/rechecks/transport/integration-retry.json) against
+the adapter hash, archive fingerprint, both stock logs and all 96
+individual case logs. Both builds passed 96 toolchain cases. The
+overlay called 140 of 165 entries in 96,293 completed calls. Running
+each case separately reproduced the same counts per symbol. Of the
+32 transport entries, 29 ran in 11,973 calls. Each CLI build passed
+166 cases and failed only every_cli_id_is_produced_by_its_fixture.
+The CLI logged 31 K calls, including one transport call. Both stock
+logs were empty of K calls. The audit still returned 1 for missing
+bindings. The [first attempt](oracle/rechecks/transport/evidence.json)
+retains the failed links and zero adapted test counts.
+
+### Combined check with the new assembler
+
+[observed] The full check took 50 minutes 49.54 seconds and returned
+1. The [two unsuccessful checks](combined.json) were group-transport
+and joined. All nine production groups matched 8,459 fixed cases on
+three arms and Wasm and 104 million generated comparisons. All 1,484
+targeted refusals came from saved runs with matching inputs and
+commands. Rotation passed seven cases on both builds, matched 433
+fixed and 433 live traces, and rejected six controls and seven edits.
+The shared probes covered 26 record layouts and refused 52 empty loans.
+
+The [root comparison](evidence.json) ran with the isolated Cargo target.
+Stock and overlay each passed 96 toolchain cases. Both passed 166 CLI
+cases and failed the same diagnostic fixture at cli/tests/fixtures.rs:237.
+The artifact fingerprint matched the separate retry. The root suite
+logged 93,712 calls across 139 entries. The 96 separate cases from 17
+suites logged 93,765 calls across 140 entries. Only the optional-parts
+deadline test called xtc_http_error. Five further [separate runs](oracle/http-deadline.json)
+on that binary passed with 928 calls apiece, including one to this
+binding. The audit preserves all 26 absent entries in the root log.
+
+[inferred] The test allows the shared 800 ms budget to expire before
+the second request. Expiry before dispatch could bypass the HTTP error
+mapper. The root run had one fewer xtc_transport_url call and one
+more xtc_http_reason call than the separate runs. The counts cannot
+identify the actual expiry point. The earlier failed assertion about
+first-part publication remains a separate unresolved observation.

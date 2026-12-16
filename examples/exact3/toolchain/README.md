@@ -22,12 +22,17 @@ support files need a Windows host. No file is at rung 3. The Unix suite
 passes through the joined overlay. Its per-test logs still leave some
 K bindings uncalled, and the dependent CLI suite fails a diagnostic
 fixture with either implementation. See the [joined report](combined.json)
-and [current stock comparisons](evidence.json). The 25 missing calls
-keep the integration check red. The original suite reached 140 of 165
-required bindings. The CLI failure set matches stock. Transport's
-first dependent builds exhausted the shared disk. Its [separate retry](oracle/rechecks/transport/integration-retry.json)
-and the final root run completed both comparisons. The original
-failure remains in [the transport report](oracle/rechecks/transport/evidence.json).
+and [current stock comparisons](evidence.json). The ordinary toolchain
+suite reached 139 of 165 required bindings. Running all 96 cases
+separately reached 140. The [deadline case](oracle/http-deadline.json)
+also called xtc_http_error in isolation. The root audit keeps all 26
+missing calls. The CLI failure set matches stock.
+
+The [transport report](oracle/rechecks/transport/evidence.json)
+preserves a linker failure in the initial run. Cargo reused the
+storage-only build script. After isolating Cargo targets, the
+[transport retry](oracle/rechecks/transport/integration-retry.json)
+matched stock on both suites. It still returned 1 for the missing calls.
 An additional run missed the first part's cache publication in the
 [shared deadline test](oracle/deadline-failure.txt). Five isolated
 pairs passed on the same binaries. See [the lead notes](LEAD-NOTES.md).
