@@ -5,7 +5,7 @@ import os
 import subprocess
 
 registry = set("""gc_registration_new gc_registration_append gc_registration_settings
-gc_schema_new gc_schema_resource_slot gc_schema_owner gc_schema_has_cue gc_schema_name gc_schema_kinds
+gc_schema_new gc_schema_decode_args gc_schema_encode_args gc_schema_rebuild gc_schema_resource_slot gc_schema_owner gc_schema_has_cue gc_schema_name gc_schema_kinds
 gc_schema_check_layouts gc_schema_message gc_registration_supplied_ids""".split())
 engine = set("""gc_engine_write gc_engine_denial gc_engine_marks_changed
 gc_engine_activity_step gc_engine_marks_changed_pages gc_engine_derived_capability_invalidate""".split())
@@ -23,6 +23,9 @@ faults = {
     "gc_registration_saved_slot": ("saved", "out_ret = u32::MAX;"),
     "gc_registration_plan_rows": ("rows", "out_ret.code = 2; out_ret.at = 37; out_ret.why = 10;"),
     "gc_schema_message": ("message", "out_ret = 0;"),
+    "gc_schema_decode_args": ("decoded", "out_ret.bits ^= 1;"),
+    "gc_schema_encode_args": ("encoded", "out_ret = 0;"),
+    "gc_schema_rebuild": ("inherited", "out_ret = 0;"),
     "gc_schema_resource_slot": ("schema", "out_ret.kind ^= 1;"),
     "gc_schema_resource_value": ("resource", "out_ret = !out_ret;"),
     "gc_schema_new": ("schema", "out_ret.code = 1;"),

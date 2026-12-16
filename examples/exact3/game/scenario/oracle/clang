@@ -4,6 +4,10 @@ import os, shutil, sys
 args = sys.argv[1:]
 if any('wasm32' in arg for arg in args):
     cc = os.environ['WASM_CLANG']
+    # Distribution clang may look for a versioned wasm-ld next to
+    # itself even when Rust supplies an unversioned linker on PATH.
+    if '-c' not in args and (linker := shutil.which('wasm-ld')):
+        args = ['-fuse-ld=' + os.path.abspath(linker), *args]
 else:
     cc = os.environ['NATIVE_CLANG']
     if sys.platform == 'darwin' or not shutil.which('ld.lld'):

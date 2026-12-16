@@ -8,6 +8,16 @@ def carried(code):
                'markdown(','image_edges','image_is_lazy','progress_valued_state']
     bodies=item('pub(super) struct VideoRow')+item('fn video_flags(')
     bodies+=''.join(item(('pub(crate) ' if f in functions[-3:] else 'pub(super) ')+'fn '+f) for f in functions)
+    # Reuse the original parser, default and sanitization from the range arm.
+    start=code.index('            let (min, max, step) = range_bounds_from_props(properties);')
+    stop=code.index('            let span = (max - min).max(0.0);',start)
+    bodies+='''
+pub fn range_input(properties:&exact_core::scene_delta::Properties)->(f64,f64) {
+    use exact_core::scene_delta::StringProperty;
+'''+code[start:stop]+'''
+    (raw_val,shown)
+}
+'''
     # The full scene Material type needs an exact_native build. Take the
     # original gap closure and group selection as a smaller private oracle.
     start=code.index('if let Some(row) = key.strip_prefix("row/")')

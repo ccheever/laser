@@ -1,0 +1,74 @@
+from "index_types.lsrk" import CpIndexReserve, CpIndexWork, CpIndexDebug, CpIndexResolver
+from "types.lsrk" import CpAnchor, CpSpan, CpRowHeight
+
+// Bound each of the Rust tree arrays by isize::MAX bytes, then
+// bound the combined K nodes by space in their actual arena.
+// A zero base means capacity overflow. Save work before trying to
+// allocate so even a failed push can report the exact prefix.
+pub fn cp_index_reserve(first, limit: u32, length, entries: u64, narrow: bool) -> CpIndexReserve:
+	facets no_gc, fuel
+	var plan=CpIndexReserve(first:, base: 0, end: first, entries:)
+	if first>limit or length>1073741824: return plan
+	var base: u32=1
+	while as_u64(base)<length: base=base*2
+	let count=base*2
+	if narrow and count>268435455: return plan
+	if count>limit-first: return plan
+	plan.base=base
+	plan.end=first+count
+	return plan
+
+// Feed a caller-owned observer once per completed operation,
+// including failures. Do not rewind the observer on rollback.
+pub fn cp_index_observe(edit work: CpIndexWork, delta: u64) -> unit:
+	facets no_gc
+	work.entries+=delta
+
+// Op 31 uses a zero viewport. Op 32 validates the given viewport
+// before asking for a position. No answer represents a deleted key.
+pub fn cp_index_request(anchor: CpAnchor, viewport: f64) -> CpIndexResolver:
+	facets no_gc
+	let finite=(f64_to_bits(viewport)&0x7ff0000000000000)!=0x7ff0000000000000
+	let waiting=anchor.row!=~0 and anchor.follows_end==0 and finite and viewport>=0.0
+	return CpIndexResolver(old: anchor.row, waiting:, answer: ~0)
+
+pub fn cp_index_answer(edit request: CpIndexResolver, old, position: u32) -> bool:
+	facets no_gc
+	if not request.waiting or old!=request.old: return false
+	request.waiting=false
+	request.answer=position
+	return true
+
+// The offsets refer to the unchanged ordered byte loan. Empty keys
+// have length zero. Out of range and malformed boundaries return miss.
+pub fn cp_index_ordered_key(ends: Slice[u32], size, row: u32) -> CpSpan:
+	facets no_gc
+	let bad=CpSpan(first: ~0, count: ~0)
+	if row>=ends.len: return bad
+	var first: u32=0
+	if row!=0: first=ends[row-1]
+	let end=ends[row]
+	if end<first or end>size: return bad
+	return CpSpan(first:, count: end-first)
+
+// Decode the index owner's fingerprint. Both tree arrays include
+// slot zero. Reject a short, surplus, or impossible layout.
+pub fn cp_index_debug(edit view: CpIndexDebug, words: Slice[u64]) -> bool:
+	facets no_gc
+	if words.len<8 or words.len%4!=0: return false
+	let cells=words.len/4-1
+	if words[0]>=as_u64(cells): return false
+	let rows=as_u32(words[0])
+	let base=cells-rows
+	if base<rows or (base&(base-1))!=0: return false
+	let sums=3+rows*4
+	view=CpIndexDebug(rows:, base:, heights: 3+rows, sums:, measured: sums+2*base, work: words.len-1)
+	return true
+
+pub fn cp_index_debug_row(view: CpIndexDebug, words: Slice[u64], row: u32) -> CpRowHeight:
+	facets no_gc
+	let start=as_u64(view.heights)+3*as_u64(row)
+	if row>=view.rows or start+3>as_u64(words.len):
+		return CpRowHeight(height_bits: ~0, generation: 0, measured_epoch: 0)
+	let i=as_u32(start)
+	return CpRowHeight(height_bits: words[i], generation: words[i+1], measured_epoch: words[i+2])

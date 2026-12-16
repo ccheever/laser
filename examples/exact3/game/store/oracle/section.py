@@ -73,6 +73,13 @@ def verify(group, fresh):
                   rung3=dict(tests=r3['tests'], release_check=r3['release_check'],
                              rejected_bypasses=entries, shared_generated=r3['generated']),
                   commands=fresh['commands'])
+    if group == 'base':
+        cases = json.loads((folder/'tools-evidence.json').read_text())
+        for key in ('compiler_pin', 'rust_pin', 'source_sha256'):
+            assert cases[key] == fresh[key]
+        assert cases['passed'] == len(cases['cases']) > 0
+        assert cases['omissions'] == sum(len(v['rejected']) for v in cases['cases'].values())
+        result['rung3']['tools'] = {k: cases[k] for k in ('passed', 'omissions', 'test_sha256')}
     print(group, len(rows), 'paths,', len(names), 'families,', len(entries), 'bypasses')
     (folder/'evidence.json').write_text(json.dumps(result, indent=2)+'\n')
 

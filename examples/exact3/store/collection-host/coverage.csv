@@ -6,7 +6,7 @@ store/collection-host/src/schema.rs,35,src,complete,2,schema.lsrk,Full descripto
 store/collection-host/src/slab.rs,6,src,complete,2,slab.lsrk lib.lsrk link.lsrk,Projected root linked and executed separately. Uses the same session ABI as canonical
 store/collection-host/src/source.rs,215,src,complete,2,source.lsrk page.lsrk price.lsrk reason.lsrk,K selects and validates direct reads and explicit descriptor batches. Rust marshals external Engine arguments and results.
 store/collection-host/src/view.rs,91,src,complete,2,view.lsrk reason.lsrk source.lsrk,K separates receipt polling from read and manages the lease. Rust marshals external Engine arguments and results.
-store/collection-host/src/wasm.rs,477,src,partial,2,wasm.lsrk backend.lsrk turn.lsrk carrier.lsrk session.lsrk combined.lsrk,K owns session transitions and input transfer. Host still owns synchronous raw-pointer exports and browser file and engine providers.
+store/collection-host/src/wasm.rs,477,src,partial,2,wasm.lsrk backend.lsrk turn.lsrk carrier.lsrk session.lsrk combined.lsrk payload.lsrk,K owns queued inputs and reply bytes including held and pending receipts. Missing persistent web-host Session behind collection_raw for engine and browser OPFS calls.
 store/collection-host/tests/native/source.rs,486,test,replayed,1,source.lsrk queue.lsrk,Five unmodified native tests via K adapter. No three-arm full engine
 store/collection-host/tests/queue.rs,297,test,replayed,2,queue.lsrk price.lsrk,All ten cases including distinct cap lengths
 store/collection-host/tests/reference/schedules.rs,572,test,replayed,1,source.lsrk view.lsrk,1132 steps on native adapter with memory store

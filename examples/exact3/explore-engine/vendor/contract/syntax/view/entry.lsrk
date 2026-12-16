@@ -35,9 +35,36 @@ fn cs_view_dispatch(op: u32, edit p: CsParser, tokens: Slice[u32], text: Slice[u
 // this document are admissible. A failed loan cancels the entire frame.
 @export_abi
 pub fn cs_view_step(op, pos: u32, tokens: Slice[u32], text: Slice[u8], edit f: Slice[u32], edit rows: Slice[u32], keys: Slice[u32], names, context: Slice[u8], edit dst: Slice[u8], edit events: Slice[u32]) -> CsResult:
+  return cs_view_run(validated: false, op:, pos:, tokens:, text:, edit f:, edit rows:, keys:, names:, context:, edit dst:, edit events:)
+
+// The immutable token text is shared by all loans in a parser. Only the
+// owner of that exact, previously checked buffer may pass validated=true.
+// Keys, context and names can change on each resume and are always checked.
+@export_abi
+pub fn cs_view_packed_step(validated: bool, op, pos: u32, tokens: Slice[u32], text: Slice[u8], edit f: Slice[u32], edit rows: Slice[u32], keys: Slice[u32], names, context: Slice[u8], edit dst: Slice[u8], edit events: Slice[u32]) -> CsResult:
+  let r=cs_view_run(validated:, op:, pos:, tokens:, text:, edit f:, edit rows:, keys:, names:, context:, edit dst:, edit events:)
+  if r.status==CS_TEXT_FULL: return cs_view_more(status: r.status, current: dst.len)
+  if r.status==CS_STACK_FULL and f.len>=32: return cs_view_more(status: r.status, current: events.len)
+  if r.status==CS_TOKEN_FULL and tokens.len%11==0 and pos<tokens.len/11 and tokens[tokens.len-11]==CS_T_EOF: return cs_view_more(status: r.status, current: rows.len)
+  return r
+
+// A zero size means the request was refused even at the ABI limit.
+fn cs_view_more(status, current: u32) -> CsResult:
+  if current>=CS_NONE-1: return CsResult(status:, value: 0)
+  if current>(CS_NONE-1)/2: return CsResult(status:, value: CS_NONE-1)
+  if current<8: return CsResult(status:, value: 16)
+  return CsResult(status:, value: current*2)
+
+fn cs_view_run(validated: bool, op, pos: u32, tokens: Slice[u32], text: Slice[u8], edit f: Slice[u32], edit rows: Slice[u32], keys: Slice[u32], names, context: Slice[u8], edit dst: Slice[u8], edit events: Slice[u32]) -> CsResult:
   if f.len<32: return CsResult(status: CS_STACK_FULL, value: 0)
   if tokens.len%11!=0 or pos>=tokens.len/11 or tokens[tokens.len-11]!=CS_T_EOF: return CsResult(status: CS_TOKEN_FULL, value: 0)
-  if cs_invalid_utf8(text)!=CS_NONE or cs_invalid_utf8(context)!=CS_NONE or cs_invalid_utf8(names)!=CS_NONE: return CsResult(status: CS_UTF8, value: 0)
+  if (not validated and cs_invalid_utf8(text)!=CS_NONE) or cs_invalid_utf8(context)!=CS_NONE or cs_invalid_utf8(names)!=CS_NONE: return CsResult(status: CS_UTF8, value: 0)
+  var previous: u32=0
+  for i in 0..<keys.len:
+    let k=keys[i]
+    if k<previous or k>names.len: return CsResult(status: CS_OVERFLOW, value: i)
+    if k<names.len and names[k]>=128 and names[k]<192: return CsResult(status: CS_UTF8, value: i)
+    previous=k
   var p=cs_p_init(tokens.len/11)
   p.pos=pos
   p.cst=f[6]
@@ -51,7 +78,23 @@ pub fn cs_view_step(op, pos: u32, tokens: Slice[u32], text: Slice[u8], edit f: S
 
 @export_abi
 pub fn cs_view_probe(op: u32, tokens: Slice[u32], text: Slice[u8]) -> bool:
-  if tokens.len<22: return false
+  if tokens.len<22 or (op!=7 and op!=8) or cs_invalid_utf8(text)!=CS_NONE: return false
   let p=cs_p_init(tokens.len/11)
   if op==7: return cs_p_at_part(p:, tokens:, text:)
   return cs_p_at_state(p:, tokens:, text:)
+
+// Validate host counts in their original width before allocating packed
+// token words or converting to document indices. Count errors precede
+// byte errors. The result is a conservative bound for one-shot callers.
+// Resumable calls acquire scratch on demand through cs_view_more.
+@export_abi
+pub fn cs_view_capacity(count, byte_count, key_count, name_count, context_count: u64) -> CsResult:
+  let limit=as_u64(CS_NONE)
+  if count>limit/11: return CsResult(status: CS_TOKEN_FULL, value: 0)
+  if key_count>=limit: return CsResult(status: CS_STACK_FULL, value: 0)
+  if byte_count>=limit: return CsResult(status: CS_TEXT_FULL, value: 0)
+  if name_count>=limit: return CsResult(status: CS_TEXT_FULL, value: 1)
+  if context_count>=limit: return CsResult(status: CS_TEXT_FULL, value: 2)
+  let desired=2048+4*(byte_count+name_count+context_count)
+  if desired>=limit: return CsResult(status: CS_OK, value: CS_NONE-1)
+  return CsResult(status: CS_OK, value: as_u32(desired))

@@ -1,6 +1,7 @@
 {
   "crate": "exact-game-host",
-  "compiler_pin": "378c10b84def2dd2baa2c8a5c6f9fd7d15c7f5fe",
+  "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "base_snapshot": "007",
   "exact3_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "host": {
     "os": "Linux-6.8.0-100-generic-x86_64-with-glibc2.39",
@@ -12,8 +13,8 @@
   "rerun": "bash check.sh",
   "coverage": {
     "complete@3": 5,
-    "untouched@0": 2,
-    "partial@3": 2,
+    "partial@3": 3,
+    "untouched@0": 1,
     "replayed@3": 9
   },
   "rungs": {
@@ -28,24 +29,24 @@
       ],
       "lean_sites": {
         "suite_native64": {
-          "approved": 688,
-          "total": 1123,
-          "residual": 435
+          "approved": 724,
+          "total": 1164,
+          "residual": 440
         },
         "suite_wasm32": {
-          "approved": 688,
-          "total": 1123,
-          "residual": 435
+          "approved": 724,
+          "total": 1164,
+          "residual": 440
         },
         "api": {
-          "approved": 171,
-          "total": 381,
-          "residual": 210
+          "approved": 183,
+          "total": 402,
+          "residual": 219
         },
         "comparison": {
-          "approved": 239,
-          "total": 528,
-          "residual": 289
+          "approved": 250,
+          "total": 549,
+          "residual": 299
         }
       }
     },
@@ -57,12 +58,12 @@
         "cmp oracle/cases.txt cases.txt",
         "gzip -dc oracle/vectors.gz | cmp - answers",
         "python3 oracle/pack.py",
-        "laser test vectors.lsrk --target=native64",
-        "laser test host.lsrk --target=native64",
+        "laser test vectors.lsrk --target=native64 --json",
+        "laser test host.lsrk --target=native64 --json",
         "cmp oracle/embedded.lsrk embedded.lsrk",
         "laser build stack.lsrk --lean --target=wasm32 --release --wasm-export laser_gh_stack -o stack.wasm",
         "node oracle/stack.mjs",
-        "node oracle/run.mjs 174",
+        "node oracle/run.mjs 178",
         "./diff",
         "python3 -u oracle/mutate.py"
       ],
@@ -74,20 +75,32 @@
       "sha256": "236e4e4f96251202aaf0da9d0e701a57b2748e9a394c6820b02b73a37cdd3256",
       "three_arm": {
         "replay_groups": 48,
-        "direct": 37,
-        "base_shared": 2
+        "direct": 41,
+        "base_shared": 0
       },
-      "wasm_passed": 87,
+      "wasm_passed": 89,
       "default_stack_queue_passed": 1,
       "native_differential": [
         "310 interval fixtures",
         "10000 geometry, tier, pressure and capability cases",
+        "203 special float inputs",
+        "generated 1000000 each origin readback admit restore snapshot write_str write, 548812 valid restores, 966606 invalid UTF-8 checks",
         "1011 queue traces including 80000 seeded operations",
         "4000 record attempts and 2048 readbacks",
         "diff 100000 14633508479190954173"
       ],
-      "mutations_refused": 56,
+      "generated_iterations": 1000000,
+      "valid_restores": 548812,
+      "invalid_utf8_checks": 966606,
+      "mutations_refused": 63,
       "mutations": [
+        "refused write_plan write: gh_changed(r:, fields: key)",
+        "refused audio_limits const GH_MAX_AUDIO_SAMPLE_RATE: u32=192000",
+        "refused audio_limits const GH_MIN_AUDIO_SAMPLE_RATE: u32=8000",
+        "refused audio_limits const GH_PAUSE_OS_AUDIO: u32=8",
+        "refused audio_limits const GH_PAUSE_INTERRUPTED: u32=4",
+        "refused audio_limits const GH_PAUSE_HIDDEN: u32=2",
+        "refused audio_limits const GH_PAUSE_WORLD: u32=1",
         "refused identity r.has_fields=false",
         "refused identity return r.fields^1",
         "refused payload_mode if m.event>=65: return 65",
@@ -154,24 +167,89 @@
         "cargo test --offline --locked -p exact-game-host --release",
         "cargo test --offline --locked -p exact-game-mount",
         "cargo test --offline --locked -p exact-game-mount --release",
+        "./stock-constants",
+        "./integrated-constants",
+        "cmp stock-constants.log integrated-constants.log",
         "./stock-probes",
         "./integrated-probes",
-        "python3 -u oracle/adapter/mutations.py"
+        "python3 -u oracle/adapter/mutations.py",
+        "python3 -u oracle/adapter/skips.py"
       ],
       "library": "libapi.a from rung 1",
       "profiles_identical": true,
-      "additional_probes_passed_per_build": 10,
+      "additional_probes_passed_per_build": 11,
       "additional_probes": [
         "empty_origin",
         "infinite_inset",
         "near_plane_is_visible",
         "old_envelope_refuses_focus",
         "only_loss_can_use_last_slot",
+        "public_conversions",
         "retry_after_callback_unwind",
         "stopped_run_keeps_release",
         "tier_edge",
         "two_pixel_floor",
         "whole_forces_same_fields"
+      ],
+      "public_constants_compared": 18,
+      "constants": [
+        "HAPTIC_IMPACT_HEAVY=2",
+        "HAPTIC_IMPACT_LIGHT=0",
+        "HAPTIC_IMPACT_MEDIUM=1",
+        "HAPTIC_NOTIFY_ERROR=6",
+        "HAPTIC_NOTIFY_SUCCESS=4",
+        "HAPTIC_NOTIFY_WARNING=5",
+        "HAPTIC_SELECTION=3",
+        "MAX_AUDIO_SAMPLE_RATE=192000",
+        "MAX_INPUTS=64",
+        "MAX_INPUTS_WITH_LOSS=65",
+        "MAX_PENDING_HAPTICS=32",
+        "MAX_POST_BYTES=65536",
+        "MAX_RECORD_BYTES=65536",
+        "MIN_AUDIO_SAMPLE_RATE=8000",
+        "PAUSE_HIDDEN=2",
+        "PAUSE_INTERRUPTED=4",
+        "PAUSE_OS_AUDIO=8",
+        "PAUSE_WORLD=1"
+      ],
+      "skipped_calls_refused": 36,
+      "skipped_calls": [
+        "refused skip gh_admit",
+        "refused skip gh_admit_released",
+        "refused skip gh_batch",
+        "refused skip gh_begin",
+        "refused skip gh_factor",
+        "refused skip gh_failed_counts",
+        "refused skip gh_finish_run",
+        "refused skip gh_finish_tick",
+        "refused skip gh_free_slot",
+        "refused skip gh_from_factor",
+        "refused skip gh_from_thermal",
+        "refused skip gh_get",
+        "refused skip gh_haptic",
+        "refused skip gh_is_empty",
+        "refused skip gh_negotiate_capabilities",
+        "refused skip gh_occupancy",
+        "refused skip gh_open_result",
+        "refused skip gh_origin",
+        "refused skip gh_peek",
+        "refused skip gh_pixels",
+        "refused skip gh_place",
+        "refused skip gh_pressure_max_hz",
+        "refused skip gh_project_all",
+        "refused skip gh_project_world_anchor",
+        "refused skip gh_record",
+        "refused skip gh_refusal",
+        "refused skip gh_release_device",
+        "refused skip gh_restore",
+        "refused skip gh_rgba_readback",
+        "refused skip gh_scale_view_facts",
+        "refused skip gh_snapshot",
+        "refused skip gh_stage",
+        "refused skip gh_whole",
+        "refused skip gh_write",
+        "refused skip gh_write_plan",
+        "refused skip gh_write_str"
       ],
       "integrated_mutations_refused": 9,
       "integrated_mutations": [
@@ -218,7 +296,7 @@
         "host/src/scale.rs tests",
         "mount"
       ],
-      "scope": "Runtime calls only. Platform traits, GPU reexports and world dispatch stay Rust."
+      "scope": "Runtime calls plus compile-time constants. Platform traits, GPU reexports and world dispatch stay Rust."
     }
   }
 }

@@ -1,0 +1,11 @@
+from "made_files.lsrk" import MadeFiles, made_file, made_synced, made_next
+@export_abi
+pub fn test_fh_made_files() -> bool:
+	facets fuel
+	var files: Arena[u32]=arena_new(0)
+	var guard=MadeFiles(disk: 9,next: 0)
+	if not made_file(edit files:,number: 2,created: false) or files.len!=0: return false
+	if not made_file(edit files:,number: 4294967295,created: true) or not made_file(edit files:,number: 0,created: true): return false
+	if made_synced(edit files:,success: false) or made_next(edit guard:,files:)!=4294967295: return false
+	if made_next(edit guard:,files:)!=0 or made_next(edit guard:,files:)!=4294967296 or guard.next!=2: return false
+	return made_synced(edit files:,success: true) and files.len==0
