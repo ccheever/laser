@@ -138,17 +138,23 @@ for individual findings and [research.md](research.md) for limitations.
 
 ## Results on 3214567e
 
-Lean approved 2,533 sites and retained 2,388 runtime checks. All 307
-cases passed in native O3, ASan/UBSan, Pilot and Wasm. The 120 targeted
-edits each caused a test failure. Of 56 sampled edits, 55 were refused
-and one was equivalent. The 16 samples on unchanged data.lsrk and
-bfs.lsrk retain pin 2f0700f0. Refused samples include build rejections.
+The production graph has 2,554 Lean approvals and 2,420 runtime checks.
+All 323 replays passed on native O3, ASan/UBSan, Pilot and Wasm32.
+They include 93 public and 158 private Rust vectors, 19 misuse tests,
+41 edge cases and 12 additional guard tests. All 123 targeted edits
+produced failing tests. Of 280 sampled edits, 278 were refused and
+two were equivalent. Each of the seven files has 40 samples on
+3214567e. See mutation-survivors.tsv for the root flag and the policy
+tag that the immutable catalogue cannot produce.
 
-The adapter reproduced all 93 public Rust vectors. Cargo and the public
-probe reached 64 distinct K exports together. The call audit rejected
-each of 47 missing required return markers and the Rust-only substitution.
-The two Cargo runs each passed 95 tests, failed the same six census tests
-and ignored one reader test. Names, outcomes and diagnostics matched.
-Cargo found no workspace dependent. The integration gate exits 1.
-All five production files remain partial at rung 2. Five test files have
-full native adapter input replay and fourteen lack full replay.
+The public adapter probe matched all 93 vectors. The ABI trace reached
+63 names in Cargo, 10 in the public probe and 4 in dedicated consumer
+probes, covering 67 distinct names overall. The guard rejected all 67
+omissions and all 67 discarded-answer builds. The latter were rejected
+by a source check after type-checking. The separate runtime canary
+confirmed that CannotTake::fmt consumes K output. Both Cargo runs
+passed 95 tests, failed the same six census tests and ignored one.
+The ten suites had identical names, outcomes and diagnostics.
+Cargo metadata found no dependent. The comparison passed while
+rung 3 remains unearned. All five source rows remain partial at rung 2.
+Five test files have full input replay and fourteen lack full replay.

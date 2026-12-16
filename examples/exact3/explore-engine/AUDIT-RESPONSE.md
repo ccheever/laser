@@ -242,3 +242,13 @@ one ignored case. The recorded names and diagnostic excerpts agree.
 Cargo metadata found no dependent. The five missing K operations still
 give LSR0102. See research.md for the affected regions in each file.
 No row claims complete implementation or rung 3.
+
+## Cached result collection
+
+A full comparison exposed a scratch-only assumption in the collector.
+The sweep worker writes a checkpoint only when it runs a new sample.
+The collector now reads each matching result directly from the evidence
+and checks the checkpoint only for entries that changed. I exercised
+an empty directory, a checkpoint containing only a new BFS result and
+a wrong-file substitution. The first two produced identical complete
+sets. The last failed the signature check.

@@ -52,6 +52,19 @@ def compare(stock,adapter):
         dict(bad,passed=0),dict(bad,diagnostics=['unexpected']),dict(bad,exit=1)])
     return True
 
+def sweep_results(work,previous,sample):
+    # The worker publishes a checkpoint only after running a new sweep.
+    # A clean checkout retaining every result has no checkpoint at all.
+    files={}
+    for name in sample.tests:
+        required=sample.signature(name)
+        saved=previous.get(name,{})
+        if not all(saved.get(k)==v for k,v in required.items()):
+            saved=json.loads((work/'samples.json').read_text())[name]
+        assert all(saved.get(k)==v for k,v in required.items()),name
+        files[name]=saved
+    return files
+
 def record(work,rust,stock,adapter):
     guard=calls.audit(work)
     controls.verify(controls.sources(),calls.REQUIRED)
@@ -70,11 +83,10 @@ def record(work,rust,stock,adapter):
     import sample
     import rank
     report['rung2']['rank_control']=rank.confirm(work)
-    files=json.loads((work/'samples.json').read_text())
-    assert files.keys()==sample.tests.keys()
+    previous=json.loads(Path('evidence.json').read_text())['kmutate']['files']
+    files=sweep_results(work,previous,sample)
     samples=[]
     for name, saved in files.items():
-        assert all(saved[k]==v for k,v in sample.signature(name).items()),name
         assert len(saved['samples'])==sample.LIMIT
         assert saved['compiler_pin']==os.environ['K_PIN']
         for row in saved['samples']:
