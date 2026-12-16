@@ -1,0 +1,2 @@
+file	line	was	became	source	reason
+timing.lsrk	92	op==4 or op==5	true	else if op==4 or op==5:	The loop body independently guards every edit by op==4 or op==5. Other operations can only read already bounded rows.

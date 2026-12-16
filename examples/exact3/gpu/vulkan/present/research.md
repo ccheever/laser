@@ -98,3 +98,13 @@ restores that one pinned body and requires its entry to disappear from
 the observed calls. This exercises the original scheduler, including
 the closed diagnostic pipe, with real runtime K calls. The overlay
 still uses Rust storage and the scripted WSI. It is not rung 3.
+
+## Timing
+
+The timing test enables a fixed clock and native timing reports only
+in the instrumented sample. It reads each pending tag, submission and
+expiry from the real TimingQueue. The joined K graph reuses the core
+implementation for push, report, expiry and deadline arithmetic. A
+poll processes native records first, expires the rest, stops inspecting
+after loss, and drains the remaining queues in view order. The native
+clock, raw records and generation loss notification are external.

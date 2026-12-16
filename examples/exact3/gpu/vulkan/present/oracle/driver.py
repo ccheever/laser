@@ -36,3 +36,34 @@ def observe(path):
     change("pub fn finish_front(&self, _: Instant) -> Result<(), R> {",
            "pub fn finish_front(&self, _: Instant) -> Result<(), R> { self.cx.effects.borrow_mut().push((9,self.id.as_raw()));")
     path.write_text(source)
+
+
+def timing(crate):
+    path=crate/"tests/presentation/driver.rs"
+    s=path.read_text().replace("pub timing: Cell<bool>,","pub reports: RefCell<(R,Vec<(u32,u64)>)>, pub timing: Cell<bool>,")
+    s=s.replace("timing: Cell::new(false),","timing: Cell::new(false), reports: Default::default(),")
+    s=s.replace("pub fn timing_now(&self) -> u64 {\n        3","pub fn timing_now(&self) -> u64 { 2000000004")
+    s=s.replace("_: &mut [vk::PastPresentationTimingGOOGLE]", "dst: &mut [vk::PastPresentationTimingGOOGLE]")
+    s=s.replace('unreachable!("this WSI model does not advertise display timing")','''
+        let reports=self.cx.reports.borrow();
+        if reports.0!=R::SUCCESS {return Err(reports.0);}
+        for (i,(tag,at)) in reports.1.iter().enumerate() {
+            dst[i].present_id=*tag;
+            dst[i].actual_present_time=*at;
+        }
+        Ok(reports.1.len())''')
+    path.write_text(s)
+    with (crate/"src/timing.rs").open("a") as f:
+        f.write("""
+impl TimingQueue {
+    pub fn inspect(&self, dst:&mut [u64]) {
+        dst[0]=self.last as u64;
+        dst[1]=self.pending.len() as u64;
+        for (j,p) in self.pending.iter().enumerate() {
+            dst[2+3*j]=p.present.get() as u64;
+            dst[3+3*j]=p.submission.0;
+            dst[4+3*j]=p.expires.get();
+        }
+    }
+}
+""")

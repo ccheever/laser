@@ -9,7 +9,7 @@ def check(g,extra):
     ws=g.S/"gpu"
     crate=ws/"vulkan"
     pin=g.rust/"gpu/vulkan"
-    for path in ("tests/presentation/driver.rs","src/present.rs"):
+    for path in ("tests/presentation/driver.rs","src/present.rs","src/timing.rs"):
         shutil.copyfile(pin/path,crate/path)
     assert (pin/"tests/presentation.rs").read_bytes()==(crate/"tests/presentation.rs").read_bytes()
     src=crate/"src/present.rs"

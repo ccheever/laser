@@ -23,6 +23,8 @@ def exports(src):
 
 
 def providers(filename):
+    if filename=="timing.lsrk":
+        return b'from "shared.lsrk" import GvTiming\n'+Path("../core/timing.lsrk").read_bytes()+b"\n"
     if filename=="ownership.lsrk":
         return b'from "shared.lsrk" import GvAcquireSlot\n'
     if filename=="effects.lsrk":
@@ -35,7 +37,8 @@ def providers(filename):
 def build():
     src = "\n".join(Path(n).read_text() for n in ["present.lsrk", *modules])
     shutil.copyfile("../shared.lsrk",extra/"shared.lsrk")
-    src=providers("effects.lsrk").decode().replace("GvCompletion","GvCompletion, GvAcquireSlot")+src
+    src=('from "shared.lsrk" import GvRequest, GvCompletion, GvAcquireSlot, GvTiming\n'
+         +Path("../core/timing.lsrk").read_text()+"\n"+src)
     (extra / "unit.lsrk").write_text(src)
     result = g.run([g.laser, "build", extra/"unit.lsrk", "--release", "--lean",
                     "--emit-abi", extra/"abi", "--static-lib", extra/"libpolicy.a"], "policy")
@@ -68,6 +71,8 @@ def native():
         'unreachable!("this WSI model does not advertise display timing")', '3', 1))
     from driver import observe
     observe(driver)
+    from driver import timing
+    timing(crate)
     body = (crate / "tests/presentation.rs").read_text()
     android = (crate/"tests/support/surface_android.rs").read_text()
     probes = []
