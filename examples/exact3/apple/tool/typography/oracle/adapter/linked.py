@@ -1,5 +1,5 @@
 """Use the lead's production selection adapter in an isolated Cargo workspace."""
-import hashlib, json, os, re, subprocess, sys
+import shutil, hashlib, json, os, re, subprocess, sys
 from pathlib import Path
 
 group=Path(__file__).resolve().parents[2]
@@ -31,9 +31,37 @@ def suite(package, target, name):
         calls={f:text.count("K returned "+f+"\n") for f in ["style_rows","typography"]},
         **dict(zip(["passed","failed","ignored"],map(sum,zip(*[map(int,x) for x in outcomes])))))
     if p.returncode:
-        result["failure"]=text[-2000:].replace(str(work),"$WORK")
+        result["failure"]=[s.replace(str(work),"$WORK") for s in text.splitlines()
+                           if "panicked at" in s or "Precondition failed" in s or s.startswith("error:")]
     print(name,result,flush=True)
     return result
+
+def control(result):
+    os.environ["AT_WORK"]=str(folder)
+    if result["dependent"]["exit"]:
+        result["repeat"]=suite("exact-macos",["--no-fail-fast"],"repeat")
+    # Restore the entire original tool source before the separate control.
+    src=overlay.tool/"src"
+    backup=work/"linked-source"
+    src.rename(backup)
+    build=overlay.tool/"build.rs"
+    build.rename(work/"linked-build.rs")
+    try:
+        shutil.copytree(Path(os.environ["RUST_TREE"])/"apple/tool/src",src)
+        result["stock"]=suite("exact-macos",["--no-fail-fast"],"stock")
+    finally:
+        shutil.rmtree(src)
+        backup.rename(src)
+        (work/"linked-build.rs").rename(build)
+    confirm(result)
+
+def confirm(result):
+    os.environ["AT_WORK"]=str(folder)
+    (overlay.tool/"build.rs").touch()
+    (overlay.tool/"src/lib.rs").touch()
+    result["linked_after_control"]=suite("exact-macos",["--no-fail-fast"],"linked-after-control")
+    assert result["linked_after_control"]["calls"]["typography"]>0
+    (group/"oracle/integration.json").write_text(json.dumps(result,indent=2)+"\n")
 
 def main():
     subprocess.run([sys.executable,"-B","oracle/workspace.py"],check=True)
@@ -68,7 +96,16 @@ def main():
     result["fixture"]=suite("exact-apple-tool",["--test","text_styles"],"text_styles")
     result["dependent"]=suite("exact-macos",["--no-fail-fast"],"macos")
     (group/"oracle/integration.json").write_text(json.dumps(result,indent=2)+"\n")
+    control(result)
     assert result["fixture"]["calls"]["style_rows"] and result["dependent"]["calls"]["typography"]
     assert not result["fixture"]["exit"] and not result["dependent"]["exit"]
 
-if __name__=="__main__": main()
+if __name__=="__main__":
+    if sys.argv[1:]==["confirm"]:
+        confirm(json.loads((group/"oracle/integration.json").read_text()))
+    elif sys.argv[1:]==["repeat"]:
+        result=json.loads((group/"oracle/integration.json").read_text())
+        result["dependent"]["failure"]=[s for s in (work/"macos.log").read_text().splitlines()
+            if "panicked at" in s or "Precondition failed" in s or s.startswith("error:")]
+        control(result)
+    else: main()

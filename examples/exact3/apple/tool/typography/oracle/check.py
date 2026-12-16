@@ -49,7 +49,7 @@ def libraries():
                 files[item["target"]["name"]]=name
     args=["rustc","--edition=2024","-Awarnings","-Cdebuginfo=0"]
     for p in sorted(paths): args+=["-L","dependency="+p]
-    for lib in ["serde_json","exact_apple_tool","contract","exact_plan"]:
+    for lib in ["serde_json","exact_apple_tool","contract","exact_plan","tempfile"]:
         args+=["--extern",lib+"="+files[lib]]
     return args
 
@@ -76,7 +76,9 @@ def harvest():
 from replay import replay
 
 def verify(source,rows):
-    program=source+"\n"+replay(rows)
+    import runner
+    traces=list(map(json.loads,Path("oracle/runner.jsonl").read_text().splitlines()))
+    program=source+"\n"+replay(rows)+"\n"+runner.cases(traces)
     (work/"tests.lsrk").write_text(program)
     cmd=["test","tests.lsrk","--json","--pilot-fuel","200000000"]
     report=json.loads(run([laser,*cmd],env=native))
@@ -122,9 +124,22 @@ def main():
         if file.read_text()!=raw: raise ValueError("Rust results changed")
     rows=[json.loads(line) for line in file.read_text().splitlines()]
     if mode==["bench"]: return benchmark(rows)
+    probe_rows=list(map(json.loads,Path("oracle/probes.jsonl").read_text().splitlines()))
+    if mode!=["replay"]:
+        from probes import capture
+        actual=list(capture(tests,work,libraries(),run))
+        assert actual==probe_rows,"Swift inputs changed"
+    import runner
+    traces=Path("oracle/runner.jsonl").read_text()
+    if mode!=["replay"]:
+        assert runner.capture(work,tests,libraries(),run)==traces
+    rows+=probe_rows
     result=verify(source,rows)
     wasm(result)
     if mode==["replay"]: return
+    from collections import Counter
+    result["inputs"]=dict(Counter(r[0] for r in rows),runner=len(traces.splitlines()))
+    result["observations"]=sum(len(r[-1])//10 for r in rows if r[0]=="schedule")
     from controls import check
     result["refused"]=check(work,laser,native,result["passed"])
     from adapter.check import integration
@@ -135,7 +150,10 @@ def main():
         host=platform.platform(),rustc=run(["rustc","--version"]).strip(),rung1=lean,
         geometry_adapter=adapter,source_sha256=hashlib.sha256(source.encode()).hexdigest(),
         differential=dict(oracle=" ".join(cargo)+" --no-run --message-format=json; rustc reference.rs; ./reference",
-            vectors=len(rows),**result))
+            vectors=len(rows)+len(traces.splitlines()),**result))
+    if not mode or mode==["full"]:
+        from sweeps import survey
+        evidence["differential"]["survey"]=survey(work)
     Path("evidence.json").write_text(json.dumps(evidence,indent=2)+"\n")
 
 if __name__=="__main__": main()

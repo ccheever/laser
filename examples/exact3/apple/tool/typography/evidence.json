@@ -6,8 +6,8 @@
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "rung1": {
     "command": "laser build typography.lsrk --release --lean --static-lib libtypography.a --emit-abi abi",
-    "approved": 128,
-    "residual": 73
+    "approved": 181,
+    "residual": 90
   },
   "geometry_adapter": {
     "command": "rustc --test adapted.rs -L . -lstatic=typography; ./adapted --nocapture",
@@ -17,12 +17,12 @@
     "entries": 1,
     "refused": 1
   },
-  "source_sha256": "8f1bda96ebccae3d8b730a4e060fe2792556275a8bb86cd8c481f07fea285b6a",
+  "source_sha256": "0e2bdc42ba96b1a43f2709fff020d6115deb560b2007cc6ab2d2544465143d01",
   "differential": {
     "oracle": "cargo test --offline --locked -p exact-apple-tool --test text_styles --no-run --message-format=json; rustc reference.rs; ./reference",
-    "vectors": 319,
+    "vectors": 427,
     "command": "laser test tests.lsrk --json --pilot-fuel 200000000",
-    "passed": 323,
+    "passed": 435,
     "arms": [
       "native-o3",
       "native-asan-ubsan",
@@ -30,14 +30,46 @@
     ],
     "wasm": {
       "command": "laser build portable.lsrk --release --lean --target=wasm32 -o tests.wasm",
-      "approved": 999,
-      "residual": 207,
-      "passed": 323
+      "approved": 1588,
+      "residual": 224,
+      "passed": 435
     },
+    "inputs": {
+      "geometry": 45,
+      "plan": 21,
+      "reference": 126,
+      "schedule": 4,
+      "paragraph": 48,
+      "frontend": 1,
+      "spacing": 36,
+      "ink": 38,
+      "build": 23,
+      "marker": 23,
+      "change": 20,
+      "runner": 42
+    },
+    "observations": 1596,
     "refused": {
-      "inclusive tolerance": 4,
-      "baseline array": 7,
-      "pixel identity": 8
+      "inclusive tolerance": "geometry_29",
+      "baseline array": "geometry_21",
+      "pixel identity": "geometry_25",
+      "strict epsilon": "spacing_206",
+      "kernel tracking": "spacing_225",
+      "tabular width": "ink_305",
+      "ink flags": "ink_304",
+      "paragraph count": "paragraph_92",
+      "heading": "reference_57",
+      "white space": "reference_119",
+      "letter units": "reference_189",
+      "dynamic size": "reference_259",
+      "stage order": "schedule_85",
+      "seed acceptance": "seed",
+      "source edit": "edit",
+      "selection marker": "marker_348",
+      "reset marker": "marker_356",
+      "probe flags": "build_351",
+      "stop on failed read": "runner_7",
+      "child cleanup": "runner_0"
     }
   }
 }

@@ -49,8 +49,8 @@ def body(kind,*args):
         return f'return at_typography_matches(message: {string(message)}, required: b"letter-spacing")'
     if kind=="reference": return reference(*args)
     if kind=="schedule": return schedule(*args)
-    if kind=="probe":
-        return probe(*args)
+    if kind in ("change","marker","build"):
+        return probe_input(kind,*args)
     names={"geometry":"pairs baselines expected_baselines pixels expected_pixels",
            "spacing":"values","ink":"flags sizes advances",
            "paragraph":"lines ink count expected_count mode expected_mode"}[kind].split()
@@ -65,3 +65,25 @@ def replay(rows):
         inner=body(kind,*data).replace("\n","\n\t")
         result.append(f"pub fn test_at_typography_{kind}_{i}() -> bool:\n\tfacets fuel\n\t{inner}\n")
     return "\n".join(result)+Path("oracle/boundaries.lsrk").read_text()
+
+def probe_input(kind,i,*data):
+    if kind=="change":
+        src,anchor,repl,first,answer=data
+        n=len(answer.encode())
+        return f"""var dst: FixedArray[u8,{n+1}]=fixed_new()
+dst[{n}]=73
+let used=at_typography_edit(source: {string(src)}, anchor: {string(anchor)}, replacement: {string(repl)}, first: {str(first).lower()}, edit dst: dst.as_mut_slice())
+return used=={n} and dst[{n}]==73 and dst.as_slice().eq_at(0,{string(answer)})"""
+    if kind=="marker":
+        _,_,_,success,msg=data
+        return f"""let message={string(msg)}
+if not at_typography_probe(index: {i}, success: {str(success).lower()}, message:): return false
+if at_typography_probe(index: {i}, success: {str(not success).lower()}, message:): return false
+return not at_typography_probe(index: {i}, success: {str(success).lower()}, message: b"unrelated")"""
+    names,defines,binary,_=data
+    files="".join(n+"\0" for n in names)
+    answer="".join("-D\0"+d+"\0" for d in defines)+files+"-o\0"+binary+"\0"
+    n=len(answer.encode())
+    return f"""var dst: FixedArray[u8,{n}]=fixed_new()
+let used=at_typography_swift(index: {i}, files: {string(files)}, output: {string(binary)}, edit dst: dst.as_mut_slice())
+return used=={n} and dst.as_slice().eq_at(0,{string(answer)})"""

@@ -1,8 +1,8 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-apple/tool/tests/typography/ink.rs,177,test,partial,1,readback.lsrk reference.lsrk support.lsrk,Trait and advance checks plus staged references. Dynamic UIKit sizes pending
-apple/tool/tests/typography/line_height.rs,210,test,partial,2,geometry.lsrk,Geometry only. Device and resident checks pending
-apple/tool/tests/typography/multiline.rs,1164,test,untouched,0,,Fixture pending
-apple/tool/tests/typography/paragraph.rs,238,test,partial,1,readback.lsrk reference.lsrk support.lsrk,Line count and paragraph modes. UIKit readbacks pending
-apple/tool/tests/typography/recycled_label.rs,733,test,untouched,0,,Fixture pending
-apple/tool/tests/typography/spacing.rs,100,test,partial,1,readback.lsrk reference.lsrk support.lsrk,Browser units and kern checks. UIKit readbacks pending
-apple/tool/tests/typography/support.rs,113,test,partial,1,support.lsrk,Ordered observation schedule. No resident socket or lease run
+apple/tool/tests/typography/ink.rs,177,test,partial,2,readback.lsrk reference.lsrk support.lsrk,Trait and advance checks plus staged references. Dynamic UIKit sizes pending
+apple/tool/tests/typography/line_height.rs,210,test,partial,2,geometry.lsrk reference.lsrk support.lsrk,Line geometry and staged references. Device bytes and UIKit pending
+apple/tool/tests/typography/multiline.rs,1164,test,partial,2,probes.lsrk,Swift seed edits and diagnostic predicates on scripted replies. Live simulator pending
+apple/tool/tests/typography/paragraph.rs,238,test,partial,2,readback.lsrk reference.lsrk support.lsrk,Line count and paragraph modes. UIKit readbacks pending
+apple/tool/tests/typography/recycled_label.rs,733,test,partial,2,probes.lsrk,Swift seed edits and diagnostic predicates on scripted replies. Live simulator pending
+apple/tool/tests/typography/spacing.rs,100,test,partial,2,readback.lsrk reference.lsrk support.lsrk,Browser units and kern checks. UIKit readbacks pending
+apple/tool/tests/typography/support.rs,113,test,partial,2,support.lsrk runner.lsrk,Schedule and 42 host traces. No resident socket or lease run
