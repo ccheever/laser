@@ -1,0 +1,27 @@
+pub fn test_bridge() -> bool:
+	var a=AsBridge(step:0,result:0)
+	if as_bridge(edit job:a,registration:false,code:1)!=1: return false
+	if as_bridge(edit job:a,registration:false,code:2)!=2: return false
+	if as_bridge(edit job:a,registration:false,code:3)!=4 or a.result!=0: return false
+	if as_bridge(edit job:a,registration:false,code:4)!=4 or a.result!=0: return false
+	a=AsBridge(step:0,result:0)
+	if as_bridge(edit job:a,registration:true,code:8)!=3: return false
+	if as_bridge(edit job:a,registration:true,code: -5)!=4 or a.result!= -5: return false
+	return as_bridge(edit job:a,registration:true,code:6)==4 and a.result== -5
+
+pub fn test_query() -> bool:
+	var n:FixedArray[u8,22]=fixed_new()
+	var v:FixedArray[u8,93]=fixed_new()
+	n[0]=1
+	n[21]=1
+	for i in 0..<93:
+		v[i]=9
+	if as_query(edit name:n.as_mut_slice().take_mut(20),edit value:v.as_mut_slice()): return false
+	if as_query(edit name:n.as_mut_slice(),edit value:v.as_mut_slice().take_mut(91)): return false
+	if n[0]!=1 or v[0]!=9: return false
+	if not as_query(edit name:n.as_mut_slice().take_mut(21),edit value:v.as_mut_slice().take_mut(92)): return false
+	if not gd_match(src:n.as_slice(),pat:b"ro.build.version.sdk\x00",at:0): return false
+	for i in 0..<92:
+		if v[i]!=0: return false
+	if not as_query(edit name:n.as_mut_slice(),edit value:v.as_mut_slice()): return false
+	return v[92]==9 and n[21]==1

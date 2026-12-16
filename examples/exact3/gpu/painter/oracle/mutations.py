@@ -19,7 +19,7 @@ def ops():
 
 GEOM="lib destination types turn path builders stroke raster clip blur gpu_blur positions".split()
 FAMILIES={
-    "path":{0,1,15,23,24,28}, "stroke":{2,20,27}, "raster":{3,18,26}, "clip":{4,5,11,12,21},
+    "path":{0,1,15,23,24,28}, "stroke":{2,20,27}, "raster":{3,18,26,29}, "clip":{4,5,11,12,21},
     "blur":{6,7,19,25}, "gpu_blur":{8,9,10,22}, "builders":{13,14}, "turn":{14},
     "positions":{16,17}, "types":{0,1,2,3,7,9,14,16,17,27,28}
 }
@@ -59,7 +59,7 @@ def suite(name):
     if name in FAMILIES:
         return geometry(FAMILIES[name])
     if name=='glyph':
-        return read('vendor/base/006/text','glyph','oracle/exgl_replay')+'\n'.join(exgl.generate(stored('exgl')))
+        return read('vendor/base/007/text','glyph','oracle/exgl_replay')+'\n'.join(exgl.generate(stored('exgl')))
     if name in ('copies','refusal'):
         return copies.source()+read('oracle/copy_replay')+'\n'.join(copies.generate(stored('copies')))
     if name in ENGINE:

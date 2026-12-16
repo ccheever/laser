@@ -1,0 +1,36 @@
+from "text.lsrk" import base_validate
+
+fn cli_edits_column(src: Slice[u8], first, last, col: u32) -> u32:
+	facets no_gc, fuel
+	if col==0: return first
+	let delta=col-1
+	if delta>=last-first: return last
+	var p=first+delta
+	while p>first and (src[p]&192)==128:
+		p-=1
+	return p
+
+// Return 0 for an absent line and -2 for a malformed UTF-8 loan.
+// Keep a separate presence bit so even a point at u32::MAX is representable.
+@export_abi
+pub fn cli_span_byte_range(src: Slice[u8], line, col, end_col: u32, edit pair: Slice[u32]) -> i32:
+	facets no_gc, fuel
+	if pair.len<2: return -1
+	if base_validate(src)!=as_u64(src.len): return -2
+	if line==0: return 0
+	var first: u32=0
+	var remaining=line-1
+	var last: u32=0
+	while last<src.len:
+		if src[last]==10:
+			if remaining==0: break
+			first=last+1
+			remaining-=1
+		last+=1
+	if remaining!=0: return 0
+	let start=cli_edits_column(src:, first:, last:, col:)
+	var end=start
+	if end_col>col: end=cli_edits_column(src:, first:, last:, col: end_col)
+	pair[0]=start
+	pair[1]=end
+	return 1

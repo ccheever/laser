@@ -9,6 +9,13 @@ def prepare(tree,work):
     if site.exists():
         shutil.rmtree(site)
     shutil.copytree(tree,site,symlinks=True,ignore=shutil.ignore_patterns('.git','target'))
+    # copytree preserves timestamps. An earlier scratch vector build may
+    # otherwise look newer than the restored stock module at the same path.
+    for name in ('session/src/origin.rs','session/src/origin/observed.rs',
+                 'engine/origin-start/src/lib.rs','engine/origin-start/src/refused.rs'):
+        p=site/name
+        assert p.read_bytes()==(tree/name).read_bytes()
+        p.touch()
     return site
 
 def environment(work):
@@ -39,6 +46,8 @@ def execute(work,phase,name,*args):
     with log.open('w') as f:
         rc=subprocess.call(cmd,cwd=work/'tree',stdout=f,stderr=subprocess.STDOUT)
     text=log.read_text(errors='replace')
+    if name in ('session','hourly'):
+        assert 'origin::ses_origin_oracle::' not in text, 'stale private test binary in '+phase
     row=dict(command=' '.join(cmd),exit=rc)
     if args[0]=='test':
         if '--ignored' in args:
@@ -62,6 +71,7 @@ def suite(tree,work,phase):
       ('cli',['build','-p','exact-cli','--bins']),
       ('session',['test','--no-fail-fast','-p','exact-session','--','--test-threads=1']),
       ('hourly',['test','-p','exact-session','--lib','--','--ignored','origin_tests::','--test-threads=1']),
+      ('host',['test','--no-fail-fast','-p','exact-session-host-engine','--','--test-threads=1']),
       ('dependent',['test','--no-fail-fast','-p','exact-engine-js-carrier','--','--test-threads=1'])]:
         log[name]=execute(work,phase,name,*cmd)
         (work/(phase+'.json')).write_text(json.dumps(log,indent=2)+'\n')

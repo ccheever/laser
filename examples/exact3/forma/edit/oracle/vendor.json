@@ -1,6 +1,7 @@
 {
-  "snapshot": "006",
+  "note": "hashes used only where ../base/snapshot is absent; check.sh compares by content with the newest snapshot otherwise",
   "files": {
+    "digest.lsrk": "686bfe412fec42ca0b68242ac6e19506d4f87f3c2df9b020ab2e8d630670c3aa",
     "fields.lsrk": "05063c8d6ec91a38418759f5bcba48064cafaa9627c9fd4c8435560f88aba581",
     "libm/binary.lsrk": "bd91c260bb30e0abb27e8a892a40cfa0931a762e3779b4b9ef7a593418ed6144",
     "libm/cube.lsrk": "b0dcd6984cf9c8d6a96d9b22198a676ba76404f12b74de3ed4a693b36986693c",

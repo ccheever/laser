@@ -42,7 +42,7 @@ def integrate():
     objects=[]
     for stem in ["owner",*(Path(f).stem for f in siblings())]:
         obj=wasm/(stem+".o")
-        run("clang","--target="+target,"-ffreestanding","-DLASER_FREESTANDING",
+        run("clang","--target="+target,"-ffreestanding","-DLASER_FREESTANDING","-DLASER_WASM_STORAGE",
             "-ffp-contract=off","-std=c11","-O3","-c",stem+".c","-o",obj)
         objects.append(obj)
     (wasm/"libtree.a").unlink(missing_ok=True)
@@ -122,4 +122,8 @@ def projected(src):
     from adapter.holds import install as holds
     holds(src,here/"oracle/adapter")
     p=src/"style/state.rs"
-    p.write_text(ws.method(p.read_text(),"state_text",body=(here/"oracle/adapter/refusal.rs").read_text()+(here/"oracle/adapter/state.rs").read_text()))
+    p.write_text(ws.method(p.read_text(),"state_text",body=(here/"oracle/adapter/refusal.rs").read_text()+(here/"oracle/adapter/debug.rs").read_text()+(here/"oracle/adapter/state.rs").read_text()))
+    from adapter.calcs import install as calcs
+    calcs(src,here/"oracle/adapter",ws.method)
+    from adapter.pages import install as pages
+    pages(src,here/"oracle/adapter",ws.method)

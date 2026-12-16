@@ -103,9 +103,35 @@ fn formats_and_mips(){
                 max_mip_levels:q[11] as u32,max_array_layers:q[12] as u32,sample_counts:vk::SampleCountFlags::from_raw(q[13] as u32),
                 max_resource_size:q[14]});
         }
-        let code=match p.texture(&d,q[4] as u32){
+        let result=p.texture(&d,q[4] as u32);
+        let code=match &result{
             Ok(())=>0,Err(e)=>1+["Vulkan transient attachment refuses","Vulkan transient attachment requires","Vulkan image format","Vulkan image limit","Vulkan image exceeds","Vulkan framebuffer","multisampled image"].iter().position(|s|e.starts_with(s)).unwrap() as u32
         };
         compare!(gv_admission_image,q,q,code);
+        if let Err(e)=result {crate::diagnostic(code as u64+10,&[q[14]],e);}
+    }
+}
+
+#[test]
+fn image_keys(){
+    use Format::*;
+    let mut p=Preflight::default();
+    p.cx.properties.limits.framebuffer_color_sample_counts=vk::SampleCountFlags::from_raw(3);
+    p.cx.properties.limits.framebuffer_depth_sample_counts=vk::SampleCountFlags::from_raw(5);
+    for format in [Rgba8Unorm,Bgra8Unorm,Depth32Float,Rgba16Float]{
+        for usage in [0,1,4,8,24,32,63]{
+            for samples in [SampleCount::One,SampleCount::Four]{
+                for present in [true,false]{
+                    let desc=TextureDesc{format,samples,usage:TextureUsage(usage),size:Size{width:7,height:9},layers:0};
+                    let q=[format as u64,cv::samples(samples).as_raw() as u64,usage as u64,present as u64,3,5];
+                    let f=cv::format(format);
+                    let mut expected=q;
+                    expected[0]=f.as_raw() as u64;
+                    expected[1]=cv::texture_usage(&desc,present).as_raw() as u64;
+                    expected[2]=p.framebuffer_samples(f).as_raw() as u64;
+                    compare!(gv_admission_image_key,q,expected,0);
+                }
+            }
+        }
     }
 }

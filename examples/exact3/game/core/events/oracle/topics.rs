@@ -234,6 +234,21 @@ fn logical_contacts() {
     swapped.extend_from_slice(&ordered[8 + 39..]);
     swapped.extend_from_slice(&ordered[8..8 + 39]);
     anchor(&swapped);
+    // One player's contacts that a key read one byte off would reorder:
+    // views 1 and 2 (low byte only), one view whose view sizes differ in
+    // the top byte, and player 3's slots across views 0 and 1.
+    for contacts in [
+        [(2u8, 1u32, Second, 4u32), (2, 2, First, 4)],
+        [(2, 7, First, 0xFF00_0000), (2, 7, Second, 4)],
+        [(3, 0, Second, 4), (3, 1, First, 4)],
+    ] {
+        let mut c = Anchors::default();
+        for (pl, view, slot, height) in contacts {
+            let p = Pointer { position: [1, 2], view_size: [3, height], view, phase: Down, ray: None };
+            c.admit(Player(pl), slot, p, true);
+        }
+        anchor(&wire(&c));
+    }
 }
 
 // Rust's Debug text of the anchor rows, compact and pretty. The adapter's

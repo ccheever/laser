@@ -131,6 +131,7 @@ fn loc_extra_forms(codec: u32) -> u32:
 
 fn loc_read_wire(edit a: Slice[u32], s: u32) -> u32:
   facets no_gc, fuel
+  if a[17]==50: return loc_reply(edit a: a, kind: 1, arg: s)
   if a[17]==40: return loc_nested_read(edit a: a, s: s)
   if a[17]==41: return loc_prefix_read(edit a: a, s: s)
   if a[17]==42: return loc_grouped_read(edit a: a, s: s)
@@ -138,6 +139,7 @@ fn loc_read_wire(edit a: Slice[u32], s: u32) -> u32:
 
 fn loc_write_wire(edit a: Slice[u32], w: u32) -> u32:
   facets no_gc, fuel
+  if a[17]==50: return loc_reply(edit a: a, kind: 2, arg: w)
   if a[17]==40: return loc_nested_write(edit a: a, w: w)
   if a[17]==41: return loc_prefix_write(edit a: a, w: w)
   if a[17]==42: return loc_grouped_write(edit a: a, w: w)

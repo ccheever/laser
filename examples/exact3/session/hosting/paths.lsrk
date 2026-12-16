@@ -1,0 +1,15 @@
+// Unix PathBuf::push preserves repeated separators and non-UTF-8 bytes.
+// An absolute child replaces the entire root. An empty child can still
+// add the trailing separator. No write occurs on a sizing call.
+@export_abi
+pub fn ses_hosting_path(root, child: Slice[u8], edit dst: Slice[u8]) -> u64:
+	if root.len==0 or (child.len>0 and child[0]==47):
+		return ses_host_pair(a: b"",b: child,edit dst:)
+	if root[root.len-1]==47:
+		return ses_host_pair(a: root,b: child,edit dst:)
+	let size=as_u64(root.len)+1+as_u64(child.len)
+	if size>as_u64(dst.len): return size
+	for i in 0..<root.len: dst[i]=root[i]
+	dst[root.len]=47
+	for i in 0..<child.len: dst[root.len+1+i]=child[i]
+	return size

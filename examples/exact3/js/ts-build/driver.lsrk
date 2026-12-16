@@ -1,0 +1,249 @@
+from "json.lsrk" import base_quote
+from "number.lsrk" import base_digits
+from "text.lsrk" import base_compare
+const TS_HARNESS:Slice[u8]=b"import type { TypeScriptSources } from \"./app.contract\";\ntype Exact<A, E> = A extends null ? E\n  : E extends readonly (infer EE)[] ? (A extends readonly (infer AE)[] ? Exact<AE, EE>[] : E)\n  : E extends object ? A extends object\n    ? { [K in keyof E]: K extends keyof A ? Exact<A[K], E[K]> : E[K] } & { [K in Exclude<keyof A, keyof E>]: never }\n    : E : E;\ntype Shape<F, E extends (...args: any[]) => any> = F extends (...args: any[]) => infer R\n  ? Awaited<R> extends infer A ? A extends Exact<A, Awaited<ReturnType<E>>> ? true : Exact<A, Awaited<ReturnType<E>>> : never : never;\n"
+
+fn ts_append(edit dst:Slice[u8],at:u32,s:Slice[u8])->u32:
+  facets no_gc, fuel
+  if at>dst.len or s.len>dst.len-at: return 0xffffffff
+  for i in 0..<s.len:
+    dst[at+i]=s[i]
+  return at+s.len
+
+fn ts_quote(edit dst:Slice[u8],at:u32,s:Slice[u8])->u32:
+  facets no_gc, fuel
+  if at>dst.len: return 0xffffffff
+  let n=base_quote(s:,edit dst:dst.tail_mut(at))
+  if n<0: return 0xffffffff
+  return at+as_u32(n)
+
+fn ts_dec(edit dst:Slice[u8],at,x:u32)->u32:
+  facets no_gc, fuel
+  if at>dst.len: return 0xffffffff
+  let n=base_digits(bits:as_u64(x),is_signed:false,edit dst:dst.tail_mut(at))
+  if n<0: return 0xffffffff
+  return at+as_u32(n)
+
+// Ends delimit consecutive UTF-8 source names in request order.
+// Return the first diagnostic line in the upper word and the byte count below.
+@export_abi
+pub fn ts_harness(entry,names:Slice[u8],ends:Slice[u32],edit dst:Slice[u8])->u64:
+  facets no_gc, fuel
+  var stop=entry.len
+  if stop>=3 and entry.eq_at(stop-3,b".ts"): stop-=3
+  var n=ts_append(edit dst:,at:0,s:b"import * as app from \".")
+  let end=ts_quote(edit dst:,at:n,s:entry.take(stop))
+  if end==0xffffffff: return 0
+  dst[n]=47
+  n=ts_append(edit dst:,at:end,s:b";\n")
+  if ends.len!=0: n=ts_append(edit dst:,at:n,s:TS_HARNESS)
+  if n==0xffffffff: return 0
+  var first:u32=1
+  for i in 0..<n:
+    if dst[i]==10: first+=1
+  var pos:u32=0
+  for i in 0..<ends.len:
+    if ends[i]<pos or ends[i]>names.len: return 0
+    let key=names.tail(pos).take(ends[i]-pos)
+    pos=ends[i]
+    n=ts_append(edit dst:,at:n,s:b"const check")
+    n=ts_dec(edit dst:,at:n,x:i)
+    n=ts_append(edit dst:,at:n,s:b": TypeScriptSources[")
+    n=ts_quote(edit dst:,at:n,s:key)
+    n=ts_append(edit dst:,at:n,s:b"] = app[")
+    n=ts_quote(edit dst:,at:n,s:key)
+    n=ts_append(edit dst:,at:n,s:b"]; const shape")
+    n=ts_dec(edit dst:,at:n,x:i)
+    n=ts_append(edit dst:,at:n,s:b": true = null as unknown as Shape<typeof app[")
+    n=ts_quote(edit dst:,at:n,s:key)
+    n=ts_append(edit dst:,at:n,s:b"], TypeScriptSources[")
+    n=ts_quote(edit dst:,at:n,s:key)
+    n=ts_append(edit dst:,at:n,s:b"]>;\n")
+    if n==0xffffffff: return 0
+  return (as_u64(first)<<32)|as_u64(n)
+
+@export_abi
+pub fn ts_config(entry:Slice[u8],extensions:bool,edit dst:Slice[u8])->i64:
+  facets no_gc, fuel
+  var n=ts_append(edit dst:,at:0,s:b"{\"compilerOptions\":{\"allowImportingTsExtensions\":")
+  if extensions:
+    n=ts_append(edit dst:,at:n,s:b"true")
+  else:
+    n=ts_append(edit dst:,at:n,s:b"false")
+  n=ts_append(edit dst:,at:n,s:b",\"lib\":[\"ES2020\",\"DOM\"],\"module\":\"ESNext\",\"moduleResolution\":\"bundler\",\"noEmit\":true,\"skipLibCheck\":true,\"strict\":true,\"target\":\"ES2020\"},\"files\":[")
+  n=ts_quote(edit dst:,at:n,s:entry)
+  n=ts_append(edit dst:,at:n,s:b",\"app.contract.d.ts\",\"__exact_check.ts\"]}")
+  if n==0xffffffff: return -1
+  return as_i64(n)
+
+@export_abi
+pub fn ts_argv(kind:u32,entry,definitions:Slice[u8],edit dst:Slice[u8])->i64:
+  facets no_gc, fuel
+  var n:u32=0
+  if kind==1:
+    n=ts_append(edit dst:,at:n,s:b"--noEmit\x00--pretty\x00false\x00--listFiles\x00-p\x00__exact_tsconfig.json")
+  if kind==2:
+    n=ts_append(edit dst:,at:n,s:b"./")
+    n=ts_append(edit dst:,at:n,s:entry)
+    n=ts_append(edit dst:,at:n,s:b"\x00--bundle\x00--minify-syntax\x00--format=esm\x00--platform=neutral\x00--main-fields=module,main\x00--sourcemap=external\x00--sources-content=false\x00--metafile=meta.json\x00--tsconfig-raw={}\x00")
+    n=ts_append(edit dst:,at:n,s:definitions)
+    n=ts_append(edit dst:,at:n,s:b"\x00--target=es2020\x00--outfile=app.bundle.mjs")
+  if kind==3:
+    n=ts_append(edit dst:,at:n,s:b"./m0.mjs\x00--bundle\x00--global-name=__exactApp\x00--format=iife\x00--minify\x00--platform=browser\x00--target=es2020\x00--tsconfig-raw={}")
+  if kind==4: n=ts_append(edit dst:,at:n,s:b"--version")
+  if n==0xffffffff: return -1
+  return as_i64(n)
+
+@export_abi
+pub fn ts_bind(s:Slice[u8],edit dst:Slice[u8])->i64:
+  facets no_gc, fuel
+  var n=ts_append(edit dst:,at:0,s:b"export function bind(__exactNativeCall){\n")
+  n=ts_append(edit dst:,at:n,s:)
+  n=ts_append(edit dst:,at:n,s:b"\nreturn __exactApp;\n}\n")
+  if n==0xffffffff: return -1
+  return as_i64(n)
+
+// Strings use adjacent offsets with an initial zero. Keep the caller's order
+// for publication, sorting only a temporary permutation for set comparisons.
+fn ts_order(text:Slice[u8],cuts:Slice[u32],i,j:u32)->i32:
+  let a=text.tail(cuts[i]).take(cuts[i+1]-cuts[i])
+  let b=text.tail(cuts[j]).take(cuts[j+1]-cuts[j])
+  return base_compare(a:,b:)
+
+fn ts_valid_cuts(text:Slice[u8],cuts:Slice[u32])->bool:
+  facets no_gc, fuel
+  if cuts.len==0 or cuts[0]!=0 or cuts[cuts.len-1]!=text.len: return false
+  var last:u32=0
+  for i in 0..<cuts.len:
+    if cuts[i]<last: return false
+    last=cuts[i]
+  return true
+
+// Before the split are expected names. The adapter includes the native pump
+// in the loan only for an executable local binding. Missing names have priority.
+@export_abi
+pub fn ts_exports(text:Slice[u8],cuts:Slice[u32],split:u32,edit order:Slice[u32],edit dst:Slice[u8])->i64:
+  facets no_gc, fuel
+  if not ts_valid_cuts(text:,cuts:) or split>=cuts.len or order.len<cuts.len-1: return -2
+  let count=cuts.len-1
+  for i in 0..<count:
+    var j=i
+    while j!=0 and ts_order(text:,cuts:,i:,j:order[j-1])<0:
+      order[j]=order[j-1]
+      j-=1
+    order[j]=i
+  for pass in 0..<2:
+    var p:u32=0
+    var n:u32=0
+    while p<count:
+      let idx=order[p]
+      var actual=false
+      var expected=false
+      while p<count and ts_order(text:,cuts:,i:idx,j:order[p])==0:
+        if order[p]<split:
+          expected=true
+        else:
+          actual=true
+        p+=1
+      if expected==actual or (pass==0)!=expected: continue
+      if n!=0:
+        n=ts_append(edit dst:,at:n,s:b", ")
+      else if expected:
+        n=ts_append(edit dst:,at:n,s:b"app.ts missing required export(s): ")
+      else:
+        n=ts_append(edit dst:,at:n,s:b"app.ts exports undeclared export(s): ")
+      n=ts_append(edit dst:,at:n,s:text.tail(cuts[idx]).take(cuts[idx+1]-cuts[idx]))
+    if n==0: continue
+    if pass==0:
+      n=ts_append(edit dst:,at:n,s:b" (export a matching function from app.ts for each declared Contract resource)")
+    else:
+      n=ts_append(edit dst:,at:n,s:b" (remove \x60export\x60 from internal helpers not declared as a Contract \x60resource\x60, or declare matching \x60resource\x60 calls in app.contract)")
+    if n==0xffffffff: return -1
+    return as_i64(n)
+  return 0
+
+fn ts_uint(edit dst:Slice[u8],at:u32,x:u64)->u32:
+  facets no_gc, fuel
+  if at>dst.len: return 0xffffffff
+  let size=base_digits(bits:x,is_signed:false,edit dst:dst.tail_mut(at))
+  if size<0: return 0xffffffff
+  return at+as_u32(size)
+
+fn ts_value(text:Slice[u8],cuts:Slice[u32],i:u32,edit dst:Slice[u8],at:u32)->u32:
+  facets no_gc, fuel
+  return ts_quote(edit dst:,at:,s:text.tail(cuts[i]).take(cuts[i+1]-cuts[i]))
+
+fn ts_list(text:Slice[u8],cuts:Slice[u32],start,end:u32,edit dst:Slice[u8],at:u32)->u32:
+  facets no_gc, fuel
+  var n=ts_append(edit dst:,at:,s:b"[")
+  var i=start
+  while i<end:
+    if i!=start: n=ts_append(edit dst:,at:n,s:b",")
+    n=ts_append(edit dst:,at:n,s:b"\n    ")
+    n=ts_value(text:,cuts:,i:,edit dst:,at:n)
+    i+=1
+  if start!=end: n=ts_append(edit dst:,at:n,s:b"\n  ")
+  return ts_append(edit dst:,at:n,s:b"]")
+
+fn ts_tool(text:Slice[u8],cuts:Slice[u32],i:u32,edit dst:Slice[u8],at:u32)->u32:
+  facets no_gc, fuel
+  var n=ts_append(edit dst:,at:,s:b"{\n      \"name\": ")
+  n=ts_value(text:,cuts:,i:,edit dst:,at:n)
+  n=ts_append(edit dst:,at:n,s:b",\n      \"version\": ")
+  n=ts_value(text:,cuts:,i:i+1,edit dst:,at:n)
+  n=ts_append(edit dst:,at:n,s:b",\n      \"sha256\": ")
+  n=ts_value(text:,cuts:,i:i+2,edit dst:,at:n)
+  return ts_append(edit dst:,at:n,s:b"\n    }")
+
+// Builder output only. String columns are bundle digest, two tool triples,
+// export names, module (path, origin) pairs and the environment keys. The
+// checker triple is empty when absent. Each module has a u64 contribution.
+@export_abi
+pub fn ts_manifest(text:Slice[u8],cuts:Slice[u32],sizes:Slice[u64],exports:u32,ranged:bool,start,end:u64,intl,checker:bool,edit dst:Slice[u8])->i64:
+  facets no_gc, fuel
+  if not ts_valid_cuts(text:,cuts:) or cuts.len<8 or exports>cuts.len-8: return -2
+  let modules=7+exports
+  if sizes.len>(cuts.len-1-modules)/2: return -2
+  let env=modules+2*sizes.len
+  var n=ts_append(edit dst:,at:0,s:b"{\n  \"format_version\": 1,\n  \"ecmascript_edition\": \"es2020\",\n  \"exports\": ")
+  n=ts_list(text:,cuts:,start:7,end:modules,edit dst:,at:n)
+  n=ts_append(edit dst:,at:n,s:b",\n  \"export_range\": ")
+  if ranged:
+    n=ts_append(edit dst:,at:n,s:b"{\n    \"start\": ")
+    n=ts_uint(edit dst:,at:n,x:start)
+    n=ts_append(edit dst:,at:n,s:b",\n    \"end\": ")
+    n=ts_uint(edit dst:,at:n,x:end)
+    n=ts_append(edit dst:,at:n,s:b"\n  }")
+  else:
+    n=ts_append(edit dst:,at:n,s:b"null")
+  n=ts_append(edit dst:,at:n,s:b",\n  \"modules\": [")
+  for j in 0..<sizes.len:
+    if j!=0: n=ts_append(edit dst:,at:n,s:b",")
+    n=ts_append(edit dst:,at:n,s:b"\n    {\n      \"path\": ")
+    n=ts_value(text:,cuts:,i:modules+2*j,edit dst:,at:n)
+    n=ts_append(edit dst:,at:n,s:b",\n      \"origin\": ")
+    n=ts_value(text:,cuts:,i:modules+2*j+1,edit dst:,at:n)
+    n=ts_append(edit dst:,at:n,s:b",\n      \"bytes_in_output\": ")
+    n=ts_uint(edit dst:,at:n,x:sizes[j])
+    n=ts_append(edit dst:,at:n,s:b"\n    }")
+  if sizes.len!=0: n=ts_append(edit dst:,at:n,s:b"\n  ")
+  n=ts_append(edit dst:,at:n,s:b"],\n  \"uses_intl\": ")
+  if intl:
+    n=ts_append(edit dst:,at:n,s:b"true")
+  else:
+    n=ts_append(edit dst:,at:n,s:b"false")
+  if env!=cuts.len-1:
+    n=ts_append(edit dst:,at:n,s:b",\n  \"defined_env\": ")
+    n=ts_list(text:,cuts:,start:env,end:cuts.len-1,edit dst:,at:n)
+  n=ts_append(edit dst:,at:n,s:b",\n  \"bundle_sha256\": ")
+  n=ts_value(text:,cuts:,i:0,edit dst:,at:n)
+  n=ts_append(edit dst:,at:n,s:b",\n  \"tools\": {\n    \"bundler\": ")
+  n=ts_tool(text:,cuts:,i:1,edit dst:,at:n)
+  n=ts_append(edit dst:,at:n,s:b",\n    \"checker\": ")
+  if checker:
+    n=ts_tool(text:,cuts:,i:4,edit dst:,at:n)
+  else:
+    n=ts_append(edit dst:,at:n,s:b"null")
+  n=ts_append(edit dst:,at:n,s:b"\n  }\n}\n")
+  if n==0xffffffff: return -1
+  return as_i64(n)

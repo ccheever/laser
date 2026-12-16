@@ -1,0 +1,34 @@
+// Fixed prefix only. The host can reject a different build before decoding
+// a single shape. The detail for End is the first unavailable byte.
+record GcSavesHead:
+	code: u32
+	version: u32
+	logic: u64
+	content: u64
+	at: u32
+
+@export_abi
+pub fn gc_saves_head(src: Slice[u8]) -> GcSavesHead:
+	var h=GcSavesHead(code: 1, version: 0, logic: 0, content: 0, at: 0)
+	if src.len<8: return h
+	if not src.eq_at(0, b"EXACT3GS"): return h
+	if src.len>=12:
+		let v=src.read_u32_le(8)
+		if v<3 or v>5:
+			h.code=2
+			h.version=v
+			return h
+		if src.len>=28:
+			h.code=0
+			h.version=v
+			h.logic=src.read_u64_le(12)
+			h.content=src.read_u64_le(20)
+			return h
+	h.code=3
+	h.at=src.len
+	return h
+
+// Validate host counts before they enter the wire or a slice descriptor.
+@export_abi
+pub fn gc_saves_fits(n: u64) -> bool:
+	return n<=4294967295

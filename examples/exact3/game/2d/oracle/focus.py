@@ -5,7 +5,7 @@ def focus(module, program):
     declarations=re.compile(r'^(?:@export_abi\n)?(?:pub )?fn (\w+)\(.*(?:\n[ \t].*)*',re.M)
     bodies={m[1]:m[0] for m in declarations.finditer(program)}
     constants=declarations.sub('',program)
-    residue=re.sub(r'^record GM(?:Turn|Reduced|Fraction):(?:\n\t.*)+','',constants,flags=re.M)
+    residue=re.sub(r'^(?:pub )?record (?:GM(?:Turn|Reduced|Fraction)|G2Held|G2Display|GDSip):(?:\n\t.*)+','',constants,flags=re.M)
     assert not re.search(r'^[ \t]+\S',residue,re.M)
     def calls(body):
         return set(re.findall(r'\b(\w+)\(',body)) & bodies.keys()

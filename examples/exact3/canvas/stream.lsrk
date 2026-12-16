@@ -1,0 +1,167 @@
+// A base64 digit may straddle windows. Carry the low bits and flush
+// the single-digit tail only at the actual end, ignoring '=' everywhere.
+@export_abi
+fn canvas_b64_part(s: Slice[u8],last: bool,edit carry: Slice[u32],edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if carry.len<2 or dst.len<64 or s.len>dst.len-2 or carry[1]>7: return 0
+	var acc=carry[0]
+	var bits=carry[1]
+	var pos=1
+	dst[0]=0
+	for i in 0..<s.len:
+		let b=as_u32(s[i])
+		if b==61: continue
+		var value=0
+		if b>=65 and b<=90: value=b-65
+		else if b>=97 and b<=122: value=b-71
+		else if b>=48 and b<=57: value=b+4
+		else if b==43: value=62
+		else if b==47: value=63
+		else:
+			let c=canvas_Cursor(at: 0,used: 0,err: 1,detail: b)
+			return canvas_diagnostic(edit dst:,c:,tmp: s)
+		acc=(acc<<6)|value
+		bits+=6
+		if bits>=8:
+			bits-=8
+			dst[pos]=as_u8(acc>>bits)
+			pos+=1
+	if last and bits==6:
+		dst[pos]=as_u8(acc<<2)
+		pos+=1
+	carry[0]=acc
+	carry[1]=bits
+	return pos
+
+// Parse a borrowed window. Keep 12 bytes of lookahead for a surrogate
+// pair, so no escape or keyword is decided on a partial token.
+// State is phase, bytes consumed, output length, field. Events transfer
+// ownership of fragments and completed values to the caller's buffers.
+@export_abi
+fn canvas_reply_part(s,key: Slice[u8],offset: u64,last: bool,edit state: Slice[u32],edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if state.len<4 or dst.len<96 or s.len>(dst.len-64)/4: return 0
+	if not last and s.len<12: return 0
+	var c=canvas_Cursor(at: 0,used: 0,err: 0,detail: 0)
+	var phase=state[0]
+	var slot=state[3]
+	var event=1
+	while true:
+		if phase==10 or phase==11:
+			if not last and s.len-c.at<12: break
+			if c.at==s.len:
+				c.err=3
+				break
+			let b=as_u32(s[c.at])
+			c.at+=1
+			if b==34:
+				if phase==10:
+					phase=3
+					event=3
+				else:
+					phase=8
+					event=4+slot
+					if slot!=0: phase=7
+				break
+			if b==92:
+				let x=canvas_escape(s:,edit c:)
+				if c.err!=0: break
+				c.used=base_emit(edit dst:,at: c.used,x:)
+			else if (b&192)==128:
+				var skip=3
+				if skip>s.len-c.at: skip=s.len-c.at
+				c.at+=skip
+				c.used=base_emit(edit dst:,at: c.used,x: 65533)
+			else:
+				var len=1
+				if b>=192: len=2
+				if b>=224: len=3
+				if b>=240: len=4
+				if len-1>s.len-c.at: return 0
+				for j in 0..<len:
+					dst[c.used+j]=s[c.at-1+j]
+				c.at+=len-1
+				c.used+=len
+			event=2
+			continue
+		let b=canvas_peek(s:,edit c:)
+		if not last and s.len-c.at<12: break
+		if phase==0:
+			if not canvas_eat(s:,edit c:,b: 123): break
+			phase=1
+		else if phase==1 or phase==2:
+			if phase==1 and b==125:
+				event=9
+				break
+			if not canvas_eat(s:,edit c:,b: 34): break
+			phase=10
+		else if phase==3:
+			if not canvas_eat(s:,edit c:,b: 58): break
+			if key.len==5 and key.eq_at(0,b"error"): slot=0
+			else if key.len==5 and key.eq_at(0,b"lists"): slot=1
+			else if key.len==5 and key.eq_at(0,b"notes"): slot=2
+			else if key.len==5 and key.eq_at(0,b"frame"): slot=3
+			else:
+				event=16
+				c.used=canvas_copy(edit dst:,at: 0,s: b"seam reply: unknown field \x60")
+				break
+			phase=4
+			event=10+slot
+			break
+		else if phase==4:
+			if slot==3:
+				phase=8
+				event=14
+				if s.len-c.at>=4 and s.eq_at(c.at,b"true"): c.at+=4
+				else if s.len-c.at>=5 and s.eq_at(c.at,b"false"):
+					c.at+=5
+					event=15
+				break
+			if slot==0:
+				if s.len-c.at>=4 and s.eq_at(c.at,b"null"):
+					c.at+=4
+					phase=8
+				else:
+					if not canvas_eat(s:,edit c:,b: 34): break
+					phase=11
+			else:
+				if not canvas_eat(s:,edit c:,b: 91): break
+				phase=5
+		else if phase==5 or phase==6 or phase==7:
+			if phase!=6 and b==93:
+				c.at+=1
+				phase=8
+				event=7
+				break
+			if phase==7:
+				if b!=44:
+					c.err=7
+					break
+				c.at+=1
+				phase=6
+			else:
+				if not canvas_eat(s:,edit c:,b: 34): break
+				phase=11
+		else if phase==8:
+			if b==125:
+				event=9
+				break
+			if b!=44:
+				c.err=8
+				break
+			c.at+=1
+			phase=2
+		else: return 0
+	if c.err!=0:
+		event=8
+		c.used=canvas_diagnostic(edit dst:,c:,tmp: s)
+		if c.err==2:
+			let start=canvas_copy(edit dst:,at: 1,s: b"seam reply: expected \x60")
+			let end=canvas_append(edit dst:,at: start,x: c.detail)
+			let digits=canvas_copy(edit dst:,at: end,s: b"\x60 at ")
+			c.used=as_u32(num_unsigned(edit dst:,pos: as_u64(digits),v: offset+as_u64(c.at)))
+	state[0]=phase
+	state[1]=c.at
+	state[2]=c.used
+	state[3]=slot
+	return event

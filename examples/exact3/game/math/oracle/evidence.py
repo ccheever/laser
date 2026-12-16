@@ -12,10 +12,20 @@ def read(name):
     return Path(name).read_text()
 
 
-def passed(name, expected):
+def suites(name, expected):
     counts = [int(n) for n in re.findall(r'test result: ok\. (\d+) passed', read(name))]
     assert counts == expected, (name, counts)
-    return sum(counts)
+    return counts
+
+
+def three_arm(name,*paths):
+    report=json.loads(read(name))
+    assert report['ok'] and report['failed']==0 and report['entry_errors']==0
+    assert report['test_report_version']==2
+    assert [(e['path'],e['status']) for e in report['entries']]==[(p,'complete') for p in paths]
+    tests=[t for entry in report['entries'] for t in entry['tests']]
+    assert len(tests)==report['passed'] and all(t['status']=='passed' for t in tests)
+    return report
 
 
 def lean(target):
@@ -38,14 +48,15 @@ def count(log,pattern):
 
 targets = {t: lean(t) for t in ['native64','wasm32']}
 library = {t: lean('core-'+t) for t in targets}
-guards = json.loads(read('guards.log'))
-assert guards['ok'] and guards['failed']==0 and guards['passed']==18
-legacy = json.loads(read('legacy.log'))
-assert legacy['ok'] and legacy['passed']==129 and legacy['arms']==guards['arms']
+guards = three_arm('guards.log','guards.lsrk')
+legacy = three_arm('legacy.log','legacy.lsrk')
+ties = three_arm('ties.log','ties_false.lsrk','ties_true.lsrk')
+assert guards['passed']==22 and ties['passed']==2 and legacy['passed']==129
+assert legacy['arms']==guards['arms']==ties['arms']
 replays = [json.loads(line.split(' ',1)[1]) for line in read('replay.log').splitlines()
            if line.startswith(('fixtures ', 'replay '))]
 assert all(x['ok'] and x['arms']==legacy['arms'] for x in replays)
-shared_native = json.loads(read('shared/native.json'))
+shared_native = three_arm('shared/native.json','consumer.lsrk')
 shared_wasm = json.loads(read('shared/wasm.json'))
 assert shared_native['ok'] and shared_native['arms']==legacy['arms']
 assert shared_native['passed']==shared_wasm['tests']==3
@@ -69,7 +80,20 @@ assert 'wasm 103512 cases' in read('wasm.log')
 assert '4294967296 square roots matched' in read('exhaustive.log')
 dev, release = [5,8,4,1], [5,4,4,1]
 audio = [14,25,41,23,10,4,11,2]
-passed('integrated.log', audio[:-1]+[5,3,8,4,audio[-1],dev[-1],5,3,4,4,1,1])
+additional=suites('audit-reference.log',[6])[0]
+integrated=suites('integrated.log', audio[:-1]+[5,additional,8,4,audio[-1],dev[-1],5,additional,4,4,1,1])
+controls=json.loads(read('controls.json'))
+refused=controls['refused']
+assert len(set(refused))==len(refused)==controls['entries']
+assert controls['x1']==['mix::exact_lerp','sin','sqrt']
+assert all(name in refused for name in controls['x1'])
+assert 'materialize::track' in refused and 'shader::window::typed_length' in refused
+assert f"Adapter controls: {len(refused)} entries, {len(refused)} Rust answers refused" in read('integrated.log')
+generated=json.loads(read('generated.log'))
+rows=generated['rows_per_entry']
+assert rows>=1_000_000 and sum(generated['typed_status'])==rows
+assert 0<generated['invalid_utf8']<rows and 0<generated['expanded']<rows
+assert len(generated['decoded_by_kind'])==4 and all(0<n<rows for n in generated['decoded_by_kind'])
 receipt = {
     'crate': 'game/math',
     'exact3_pin': 'fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f',
@@ -102,15 +126,17 @@ receipt = {
                 '$LASER test legacy.lsrk --target=native64 --json',
                 '$LASER test guards.lsrk --target=native64 --json',
                 'python3 oracle/mutate.py (build each edit --target=wasm32 --lean --release, node oracle/replay-wasm.mjs, three-arm fixtures for invalidated certificates)',
-                './diff', 'node oracle/wasm.mjs', 'bash oracle/exhaustive.sh',
+                './diff', './generated', 'bash oracle/ties.sh', 'node oracle/wasm.mjs', 'bash oracle/exhaustive.sh',
                 'bash oracle/shared.sh (laser test consumer.lsrk, build --target=wasm32 --lean --release, node oracle/consumer.mjs, compare oracle/share.py)',
             ],
-            'rust_reference_debug': passed('reference-dev.log',dev),
-            'rust_reference_release': passed('reference-release.log',release),
+            'rust_reference_debug': sum(suites('reference-dev.log',dev)),
+            'rust_reference_release': sum(suites('reference-release.log',release)),
             'arms': legacy['arms'],
             'replay_including_fixture_checks': checks,
             'preexisting_suite_with_refusal_checks': legacy['passed'],
             'additional_boundary_checks': guards['passed'],
+            'zero_tie_configurations': ties['passed'],
+            'native_generated': generated,
             'shared_lerp': dict(sha256=hashlib.sha256(Path('shared/lerp.lsrk').read_bytes()).hexdigest(),
                                 three_arm_checks=shared_native['passed'], wasm_checks=shared_wasm['tests'],
                                 wasm_packets=shared_wasm['packets']),
@@ -126,19 +152,27 @@ receipt = {
                                 codec_windows=count('differential.log',r'(\d+) codec windows'),
                                 track_cases=count('differential.log',r'(\d+) downstream sampling'),
                                 joined_shader=1, overflow_refusals=count('differential.log',r'(\d+) out-of-domain')),
-            'float_comparison': 'exact words except arithmetic NaNs by class and either zero in Rust min/max ties',
+            'float_comparison': 'exact words including target-specific min/max zero signs, arithmetic NaNs by class',
             'host_bits': [line for line in read('differential.log').splitlines() if line.startswith(('nan ', 'tie '))],
             'control': control, 'mutations_rejected': len(mutants), 'first_failure': mutants,
         },
         '3': {
             'commands': [
                 'bash oracle/adapter/run.sh',
+                'python3 oracle/adapter/controls.py (post-call perturbations, per-entry Rust substitutions and X1)',
                 'cargo test --offline --locked -p exact-game-math -p exact-game-audio',
                 'cargo test --offline --locked --release -p exact-game-math',
                 'cargo test --offline --locked --release -p exact-game-math --test bits -- --ignored',
             ],
-            'math_debug': sum(dev), 'math_release': sum(release), 'math_release_ignored_run_explicitly': 1,
-            'audio_debug': sum(audio), 'additional_adapter_tests_each_profile': 3,
+            'math_debug': sum(integrated[i] for i in [7,9,10,12]),
+            'math_release': sum(integrated[i] for i in [13,15,16,17]),
+            'math_release_ignored_run_explicitly': integrated[18],
+            'audio_debug': sum(integrated[:7])+integrated[11],
+            'additional_adapter_tests_each_profile': integrated[8],
+            'additional_reference_tests': additional,
+            'adapter_controls': dict(entries=controls['entries'], refused=len(refused),
+                                     bindings=len(controls['bindings']), x1=controls['x1'],
+                                     entries_refused=refused),
             'scope': 'Unmodified tests with K native library. Rust macro adapter limited to pinned shader invocations.',
         },
     },

@@ -82,6 +82,20 @@ if 'bench' not in sys.argv:
 rlib=w/'libsession_k.rlib'
 run('rustc','--edition=2021','--crate-name','session_k','--crate-type','rlib',
     bindings,'-L',w,'-lstatic=session','-o',rlib,cwd=r)
+# The view index owner is its own native build (an --owner build selects one
+# owner per archive). Replay it against the pinned views.rs index, then link
+# its binding into the overlay as slots_k.
+import slots
+slots_work=w/'slots'
+owner=json.loads(run(*slots.build(laser,slots_work)))
+assert owner['verification_mode']=='lean4'
+proof['slots']=dict(approved=owner['lean_ir']['approved'],
+                    residual=owner['lean_ir']['total']-owner['lean_ir']['approved'],
+                    replay=slots.replay(r,slots_work))
+print(proof['slots'],flush=True)
+slots_rlib=w/'libslots_k.rlib'
+run('rustc','--edition=2021','--crate-name','slots_k','--crate-type','rlib',
+    slots_work/'abi/slots.rs','-L',slots_work,'-lstatic=slots','-o',slots_rlib,cwd=r)
 def compile_rust(source,output,release=False):
     # Resolve dependencies from this exact build, including Linux proc macros.
     packages=['exact-game-session']
@@ -194,7 +208,7 @@ def integrate():
     run('python3',provider/'oracle/adapter/prepare.py',
         extra=dict(R=str(r),W=str(input_build),OVERLAY=str(overlay)))
     run('python3','oracle/adapter/prepare.py',r.parent,overlay)
-    flags=f'-Lnative={w} -Ldependency={w} --extern=session_k={rlib}'
+    flags=f'-Lnative={w} -Lnative={slots_work} -Ldependency={w} --extern=session_k={rlib} --extern=slots_k={slots_rlib}'
     proof['integration_environment']=dict(RUSTFLAGS=flags.replace(str(w),'$WORK'),
         RUSTDOCFLAGS=flags.replace(str(w),'$WORK'),CARGO_TARGET_DIR='$WORK/integrated',W='$WORK/provider',
         R='$RUST_TREE/game',OVERLAY='$WORK/overlay')
@@ -278,7 +292,7 @@ def mutations():
         focus={'devices.lsrk':'units|hostpad','data.lsrk':'axis|resume|control|binding|raw|same|query','travel.lsrk':'units|travel|wheel|blend|source|drive','held.lsrk':'hold|take','lib.lsrk':'pixels','deliver.lsrk':'queue|delivery',
                'work.lsrk':'work','advance.lsrk':'advance|split','settings.lsrk':'settings|volume|restore|no_capacity|binding_failure'}
         for file,tests_for_file in {
-            'live':'draw_request','views':'safe|dirty', 'origin':'splitblob|content', 'arrive':'open|bound|encodings',
+            'live':'draw_request','views':'safe', 'origin':'splitblob|content', 'arrive':'open|bound|encodings',
             'hosted':'rebuild|supported|reopen','keys':'keys|key_request','publications':'history|changed|publication',
             'tape':'queue|retry|commit|attach|detach','reload':'kept|reconcile','refusal':'refusal',
             'seed':'seeded','report':'paint|edge','colours':'colours','examples':'walk|key|level|pending'

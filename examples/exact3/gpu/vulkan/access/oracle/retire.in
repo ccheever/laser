@@ -1,0 +1,59 @@
+#[path="../src/native_result.rs"] mod results;
+mod retiring {
+    use super::*;
+    use std::collections::VecDeque;
+    struct Context{native_loss:Cell<bool>,trace:RefCell<trace::Trace>,ready:u32}
+    impl Context{
+        fn completed(&self,serial:u64)->Result<bool,vk::Result>{
+            Ok(self.ready & (1 << (serial-1))!=0)
+        }
+    }
+    struct Flight{serial:u64}
+    struct Queue{cx:Context,flight:VecDeque<Flight>,completed:u64}
+    impl Queue{
+        fn complete_front(&mut self){self.completed=self.flight.pop_front().unwrap().serial;}
+    }
+    include!("../src/gv_retire.rs");
+    #[test]
+    fn completion(){
+        for n in 0..=3{
+            for mask in 0..8 {
+                let mut queue=Queue{cx:Context{native_loss:Cell::new(false),trace:RefCell::default(),ready:mask},flight:VecDeque::new(),completed:0};
+                let mut q=[0u64;24];
+                q[0]=n;
+                for i in 0..n{
+                    let p=3+7*i as usize;
+                    q[p..p+7].copy_from_slice(&[i+1,64+i,u64::MAX-i,i,1,(mask as u64>>i)&1,99]);
+                    queue.flight.push_back(Flight{serial:i+1});
+                }
+                queue.reap().unwrap();
+                let mut result=q;
+                result[1]=n-queue.flight.len() as u64;
+                result[2]=queue.completed;
+                for i in 0..n{result[9+i as usize*7]=(i<result[1]) as u64;}
+                compare!(gv_access_retire,q,result,0);
+            }
+        }
+    }
+    #[test]
+    fn errors(){
+        for lost in [false,true]{
+            let cx=Context{native_loss:Cell::new(lost),trace:RefCell::default(),ready:0};
+            for result in [vk::Result::TIMEOUT,vk::Result::ERROR_OUT_OF_DEVICE_MEMORY,
+                    vk::Result::ERROR_DEVICE_LOST,vk::Result::ERROR_DEVICE_LOST]{
+                let raw=result.as_raw() as u32 as u64;
+                let before=cx.trace.borrow().losses_observed;
+                let input=[5,cx.native_loss.get() as u64,0,1,2,raw,0,0,8,8,8,8,8];
+                cx.observe(result);
+                let mut out=input;
+                out[1]=cx.native_loss.get() as u64;
+                out[8..].copy_from_slice(&[cx.trace.borrow().losses_observed-before,1,results::Error::Vulkan(result).lost() as u64,raw,0]);
+                compare!(gv_access_observe,input,out,0);
+            }
+        }
+        let text=results::Error::Refused("staging".into()).reason();
+        let input=[5,0,1,39,3,0,12,text.len() as u64,8,8,8,8,8];
+        let mut out=input;out[8..].copy_from_slice(&[0,0,0,0,text.len() as u64]);
+        compare!(gv_access_observe,input,out,0);
+    }
+}

@@ -1,0 +1,51 @@
+// Requests 1 and 3 canonicalize the original and normalized paths.
+// Request 2 calls covers. Requests 4 and 5 inspect directory and link
+// status. Enter at 0 for an input, or 6 with the record's canonical
+// path observation. Status 7 accepts, 8 enumerates and 9 reads a file.
+// On an unavailable metadata observation, pass false.
+@export_abi
+pub fn at_audit_visit(phase: u32, path, normalized, build, observed: Slice[u8], ok: bool) -> u32:
+	facets no_gc, fuel
+	if phase==0:
+		var pos: u32=0
+		for i in 0..<path.len:
+			let part=at_ci_part(path:, pos:)
+			if part==0: break
+			let start=as_u32(part>>32)
+			pos=as_u32(part)
+			if pos-start==2 and path.eq_at(start,b".."): return 1
+		return 2
+	if phase==1:
+		if not ok or not at_ci_path(path: observed, root: normalized, exact: true): return 10
+		return 2
+	if phase==2:
+		if ok: return 7
+		if at_ci_path(path: normalized, root: build, exact: false): return 3
+		return 4
+	if phase==3:
+		if ok and at_ci_path(path: observed, root: build, exact: false): return 7
+		return 4
+	if phase==4:
+		if ok: return 5
+		return 11
+	if phase==5:
+		if ok: return 11
+		return 8
+	if phase==6:
+		if ok and at_ci_path(path: observed, root: build, exact: false): return 9
+		return 12
+	return 13
+
+// Retain the original spelling for unresolved inputs and directory
+// read failures. Only the unkeyed case uses the normalized spelling.
+// Pass host display bytes and (for read errors) the original OS error.
+@export_abi
+pub fn at_audit_issue(code: u32, display, error: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if code==10: return at_audit_path_emit(a: b"Cargo read an unresolved input ", b: display, c: b"", d: b"", edit dst:)
+	if code==11: return at_audit_path_emit(a: b"Cargo read unkeyed input ", b: display, c: b"", d: b"", edit dst:)
+	if code==12: return at_audit_path_emit(a: b"Cargo record ", b: display, c: b" is missing or outside its build directory", d: b"", edit dst:)
+	if code==14: return at_audit_path_emit(a: b"read Cargo record ", b: display, c: b": ", d: error, edit dst:)
+	if code==15: return at_audit_path_emit(a: b"read Cargo input directory ", b: display, c: b": ", d: error, edit dst:)
+	if code==16: return at_audit_path_emit(a: b"read Cargo input directory: ", b: error, c: b"", d: b"", edit dst:)
+	return 0

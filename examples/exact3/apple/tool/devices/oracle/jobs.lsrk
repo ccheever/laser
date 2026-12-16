@@ -199,6 +199,8 @@ pub fn test_at_devices_probes() -> bool:
 
 pub fn test_at_devices_stream_admission() -> bool:
 	facets fuel
+	if at_events_filter(message: b"Filtering the log dat", received: true)!=1: return false
+	if at_events_filter(message: b"Filtering the log data", received: true)!=0: return false
 	if at_events_filter(message: b"Filtering the log data...", received: true)!=0: return false
 	if at_events_filter(message: b"Filtering the log data", received: false)!=2: return false
 	if at_events_filter(message: b"Filtering", received: true)!=1: return false

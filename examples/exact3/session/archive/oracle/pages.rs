@@ -3,6 +3,10 @@
 // Only the selector sees synthetic lengths. All transfers use real data.
 fn page_comparison() {
     use crate::paged as other;
+    let limit = u32::MAX as usize;
+    for size in [limit / 2 - 1, limit / 2, limit / 2 + 1, limit - 1, limit] {
+        assert_eq!(other::grow(size), (2 * size).min(limit));
+    }
     use exact_studio::api as st;
     let mut stock = AbandonedStore::new(1, DISK_CAP_BYTES);
     let mut adapted = other::AbandonedStore::new(1, DISK_CAP_BYTES);

@@ -271,3 +271,29 @@ known:
 - Guards reachable only by a direct K caller, such as the owner's
   start>end pair and a keep error into a short loan, are checked by K-level
   witnesses, not Rust vectors.
+
+## Round 4: per-entry R9 and the last record survivors
+
+A hit counter shows only that an adapter entry enters its K symbol. It
+does not show that the entry's answer is K's. The instrumented library now
+lets one exported K function at a time change all it answers, and
+`oracle/poison.py` runs each of the 161 dispatch calls with its own symbol
+changed. 160 results change. The owner's `drop` cannot change, because its
+K answer only moves when the bytes are freed. Two seeded bypasses enter K
+and answer from Rust. The dispatch check accepts both, and the poison
+sweep refuses both. Four dispatch calls had to return more than unit or
+`is_ok()` before the sweep could see their effect, which shows how easily
+a harness hides what it calls.
+
+The 51 exhaustive `record.lsrk` survivors pointed at six reachable gaps,
+now vectors:
+- a catalogue entry placed away from the origin;
+- data visits of pictures without a palette;
+- seeded short sounds;
+- a palette header ending at its count;
+- a zero-row picture whose row is past u32;
+- seven rectangles.
+Of the 41 that remain, 21 are equivalent and 13 sit behind an adapter
+that never passes the distinguishing value. Seven are untested: six need
+4 GiB inputs, and one needs a seeded read followed by a public-field
+change (`oracle/exhaustive-survivors.tsv`).

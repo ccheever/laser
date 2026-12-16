@@ -1,0 +1,7 @@
+file	line	was	became	reason
+cache.lsrk	42	action==0	false	Shared insert repeats the three finite guards before touching its arenas. Any speculative key growth rolls back on refusal. Identical visible cache and false status.
+measure.lsrk	34	>	>=	At 5000 both paths return 5000.
+measure.lsrk	47	>	>=	The threshold only changes at zero and both zero signs compare equally.
+measure.lsrk	49	<=	<	The only differing branch assigns 200.0 to an existing 200.0.
+tier2.lsrk	11	>	>=	At exactly 2000.0 the input bits and upper clamp are both 0x44fa0000.
+bucket.lsrk	30	<	<=	The axis boundary 14+2*n is even. Only odd indices can be axis values, so equality cannot satisfy the conjunction.

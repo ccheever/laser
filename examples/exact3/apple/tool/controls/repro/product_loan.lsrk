@@ -1,0 +1,10 @@
+from "types.lsrk" import AtProduct
+
+fn at_controls_first(items: Slice[AtProduct]) -> u32:
+	if items.len==0: return 0
+	return items[0].bundle
+
+pub fn at_controls_borrow() -> u32:
+	facets fuel
+	var items: Arena[AtProduct]=arena_new(0)
+	return at_controls_first(items: items.as_slice())

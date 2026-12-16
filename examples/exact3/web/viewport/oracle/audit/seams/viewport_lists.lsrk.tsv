@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+viewport_lists.lsrk	8	1	!=	==	refused	8	if tags.len!=4 or pitch.len!=nn or flags.len!=nr: return -3
+viewport_lists.lsrk	8	1	or	and	SURVIVED	6	if tags.len!=4 or pitch.len!=nn or flags.len!=nr: return -3
+viewport_lists.lsrk	9	1	!=	==	refused	9	if mode!=web_view_none() and mode>=nr: return -3
+viewport_lists.lsrk	11	1	!=	==	refused	8	if mode!=web_view_none() and i!=mode: continue
+viewport_lists.lsrk	11	1	!=	==	SURVIVED	7	if mode!=web_view_none() and i!=mode: continue
+viewport_lists.lsrk	16	1	>=	>	refused	11	if p>=nn or n>=nn: return -3
+viewport_lists.lsrk	22	1	!=	==	refused	13	if pitch[p]!=0: ancestors[n]=260
+viewport_lists.lsrk	22	1	pitch[p]!=0	true	refused	7	if pitch[p]!=0: ancestors[n]=260
+viewport_lists.lsrk	33	1	web_viewport_enabled(platforms:,regions: flags)	false	refused	9	if web_viewport_enabled(platforms:,regions: flags): return 1
+viewport_lists.lsrk	39	1	sites.len!=web_view_nodes(nodes) or pitch.len!=sites.len	false	refused	9	if sites.len!=web_view_nodes(nodes) or pitch.len!=sites.len: return -3
+viewport_lists.lsrk	42	1	web_view_binding(nodes:,bindings:,site: i,kind: 0,id: prop)!=web_view_none()	false	refused	7	if web_view_binding(nodes:,bindings:,site: i,kind: 0,id: prop)!=web_view_none(): sites[i]=sites[i]|2
+viewport_lists.lsrk	42	1	!=	==	refused	6	if web_view_binding(nodes:,bindings:,site: i,kind: 0,id: prop)!=web_view_none(): sites[i]=sites[i]|2
+viewport_lists.lsrk	49	1	id>=web_view_regions(regions)	true	refused	8	if id>=web_view_regions(regions): return -3
+viewport_lists.lsrk	67	1	len<0	true	refused	7	if len<0: return len
+viewport_lists.lsrk	82	1	and	or	refused	7	var nav=navigation and router!=0
+viewport_lists.lsrk	87	1	<	<=	refused	0	for i in 0..<ins.len/6:
+viewport_lists.lsrk	91	1	id>=validated.len	false	refused	9	if id>=validated.len: return -3
+viewport_lists.lsrk	91	1	id>=validated.len	true	refused	6	if id>=validated.len: return -3
+viewport_lists.lsrk	92	1	validated[id]==0 or seen[id]!=0	true	refused	8	if validated[id]==0 or seen[id]!=0: continue
+viewport_lists.lsrk	94	1	op==6	true	refused	8	else if op==6:
+viewport_lists.lsrk	98	1	>=	>	refused	5	if id>=state.len: return -3
+viewport_lists.lsrk	99	1	(state[id]&2)!=0	true	refused	10	if (state[id]&2)!=0: continue
+viewport_lists.lsrk	99	1	(state[id]&2)!=0	false	refused	7	if (state[id]&2)!=0: continue
+viewport_lists.lsrk	101	1	index<0	false	refused	10	if index<0: op=3
+viewport_lists.lsrk	101	1	index<0	true	refused	10	if index<0: op=3
+viewport_lists.lsrk	101	1	<	<=	refused	7	if index<0: op=3
+viewport_lists.lsrk	106	1	id>=paged.len	false	refused	5	if id>=paged.len: return -3
+viewport_lists.lsrk	108	1	<=	<	refused	8	else if not ((op>=43 and op<=45) or (op>=50 and op<=53) or (op>=56 and op<=60)): continue
+viewport_lists.lsrk	111	1	not flat	false	refused	7	if not flat:
+viewport_lists.lsrk	111	1	not flat	true	refused	7	if not flat:
+viewport_lists.lsrk	111	1	not	(removed)	refused	8	if not flat:
+viewport_lists.lsrk	120	1	op==2	true	refused	9	if op==2: return web_viewport_put(edit dst:,p: 0,s: b"!!liveReader")
+viewport_lists.lsrk	123	1	==	!=	refused	7	if op==4: at=web_viewport_put(edit dst:,p: 0,s: b"bindingVersions[")
+viewport_lists.lsrk	124	1	==	!=	refused	9	else if op==6: at=web_viewport_put(edit dst:,p: 0,s: b"s")
+viewport_lists.lsrk	125	1	==	!=	refused	10	else if op==44 or op==51 or op==52: at=web_viewport_put(edit dst:,p: 0,s: b"mutations[")
+viewport_lists.lsrk	130	1	==	!=	refused	9	if op==6: return p
+viewport_lists.lsrk	131	1	==	!=	refused	8	if op==8: return web_viewport_put(edit dst:,p:,s: b"].value")
+viewport_lists.lsrk	132	1	op==43 or op==44	false	refused	8	if op==43 or op==44: return web_viewport_put(edit dst:,p:,s: b"].pending")
+viewport_lists.lsrk	134	1	or	and	refused	7	if op==50 or op==51 or op==52: return web_viewport_put(edit dst:,p:,s: b"].failure")
+viewport_lists.lsrk	139	1	==	!=	refused	8	if op==59: return web_viewport_put(edit dst:,p:,s: b"].failedMore")

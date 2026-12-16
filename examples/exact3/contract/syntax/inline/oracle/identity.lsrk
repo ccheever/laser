@@ -1,0 +1,134 @@
+// Test-only substitute peer for requests whose names are unchanged.
+fn cs_in_identity(edit a: Slice[u64], c,input,column: u32) -> u32:
+  let plan=cs_in_lift_plan(edit a:, c:, input:)
+  let work=cs_norm_get(a:, x: plan, i: 2)
+  let resources=cs_norm_get(a:, x: c, i: 8)
+  for i in 0..<cs_norm_len(a:, x: work):
+    let task=cs_norm_get(a:, x: work, i:)
+    let reply=cs_norm_get(a:, x: resources, i: cs_in_first(a:, x: task))
+    cs_norm_set(edit a:, x: task, i: 2, v: reply)
+  let _=cs_in_lift_finish(edit a:, c:, input:, plan:)
+  if a[0]==0: return CS_NONE
+  return cs_norm_get(a:, x: plan, i: column)
+
+fn cs_in_visit_query(op,x,y,z: u32, edit a: Slice[u64]) -> u32:
+  if op==66:
+    let groups=cs_in_share_jobs(edit a:, nodes: x, actions: y, file: z)
+    let items=cs_norm_ls0(edit a:)
+    for j in 0..<cs_norm_len(a:, x: groups):
+      let jobs=cs_norm_get(a:, x: groups, i: j)
+      for i in 0..<cs_norm_len(a:, x: jobs):
+        let task=cs_norm_get(a:, x: jobs, i:)
+        cs_norm_push(edit a:, x: items, value: cs_norm_get(a:, x: cs_in_first(a:, x: task), i: cs_in_second(a:, x: task)))
+    if a[0]==0: return CS_NONE
+    return items
+  if op==67 or op==68:
+    let c=cs_in_first(a:, x: y)
+    let prepared=cs_in_prepared(edit a:, c:, node: cs_in_second(a:, x: y), frame: cs_norm_get(a:, x: y, i: 2))
+    let plan=cs_in_visit_start(edit a:, prepared:, input: y)
+    let tasks=cs_norm_get(a:, x: plan, i: 4)
+    for i in 0..<cs_norm_len(a:, x: tasks):
+      let task=cs_norm_get(a:, x: tasks, i:)
+      let r=cs_in_first(a:, x: task)
+      cs_norm_set(edit a:, x: task, i: 2, v: cs_norm_get(a:, x: r, i: 2))
+      cs_norm_set(edit a:, x: task, i: 3, v: cs_norm_get(a:, x: r, i: 10))
+      cs_norm_set(edit a:, x: task, i: 4, v: z)
+    let rows=cs_in_visit_finish(edit a:, prepared:, input: y, plan:)
+    if a[0]==0: return CS_NONE
+    if op==68: return x
+    return rows
+  if op==61:
+    let result=cs_in_share_plan(edit a:, c: x, values: y, clock: z)
+    if a[0]==0: return CS_NONE
+    return cs_in_first(a:, x: result)
+  if op==62:
+    let plan=cs_in_bodies(edit a:, file: x, compiled: y)
+    let requests=cs_norm_get(a:, x: plan, i: 2)
+    if cs_norm_len(a:, x: requests)!=0:
+      let _=cs_in_body_reply(edit a:, plan:, index: cs_in_first(a:, x: cs_in_first(a:, x: requests)), reply: z)
+    let _=cs_in_body_done(edit a:, plan:)
+    if a[0]==0: return CS_NONE
+    return cs_norm_get(a:, x: cs_in_second(a:, x: cs_in_first(a:, x: plan)), i: 16)
+  return CS_NONE
+
+fn cs_in_prepare_query(op,x,y,z: u32, edit a: Slice[u64]) -> u32:
+  if op==50:
+    let _=cs_in_preflight(edit a:, node: x, input: y, errors: z)
+    if a[0]==0: return CS_NONE
+    return z
+  if op==51:
+    let jobs=cs_norm_ls0(edit a:)
+    cs_in_fields(edit a:, x:, map: 0, jobs:)
+    let items=cs_norm_ls0(edit a:)
+    for i in 0..<cs_norm_len(a:, x: jobs):
+      let task=cs_norm_get(a:, x: jobs, i:)
+      cs_norm_push(edit a:, x: items, value: cs_norm_get(a:, x: cs_in_first(a:, x: task), i: cs_in_second(a:, x: task)))
+    if a[0]==0: return CS_NONE
+    return items
+  if op==52:
+    let pairs=cs_component_actions(edit a:, expanded: x)
+    let items=cs_norm_ls0(edit a:)
+    for i in 0..<cs_norm_len(a:, x: pairs):
+      let pair=cs_norm_get(a:, x: pairs, i:)
+      cs_norm_push(edit a:, x: items, value: cs_norm_row2(edit a:, k: 197, t: 0, f0: cs_in_first(a:, x: cs_in_first(a:, x: pair)), f1: cs_in_second(a:, x: pair)))
+    if a[0]==0: return CS_NONE
+    return items
+  if op==53:
+    let index=cs_in_index(edit a:, file: x)
+    if a[0]==0: return CS_NONE
+    let pair=cs_norm_find(a:, xs: index, name: y, reverse: false)
+    if pair==0: return 0
+    return 1+cs_in_second(a:, x: pair)
+  if op==54 or op==55:
+    let result=cs_in_apply(op: 49, x:, y:, z:, edit a:)
+    if a[0]==0: return CS_NONE
+    if op==54: return cs_norm_get(a:, x: z, i: 3)
+    return cs_norm_get(a:, x: result, i: 2)
+  return CS_NONE
+
+@export_abi
+pub fn cs_in_query(op,x,y,z: u32, edit a: Slice[u64]) -> u32:
+  if op==61 or op==62 or (op>=66 and op<=68): return cs_in_visit_query(op:, x:, y:, z:, edit a:)
+  if op>=50 and op<=55: return cs_in_prepare_query(op:, x:, y:, z:, edit a:)
+  if op==77:
+    let _=cs_in_slot_policy(edit a:, c: x, node: y, input: z)
+    if a[0]==0: return CS_NONE
+    return cs_in_second(a:, x: z)
+  if op==78 or op==79:
+    let prepared=cs_in_prepared(edit a:, c: x, node: y, frame: z)
+    if op==79:
+      let rows=cs_in_renamed_states(edit a:, prepared:, c: x)
+      if a[0]==0: return CS_NONE
+      return rows
+    let input=cs_norm_ls2(edit a:, f0: x, f1: y)
+    let jobs=cs_in_action_jobs(edit a:, prepared:, input:, scope: cs_norm_ls0(edit a:))
+    let rows=cs_in_action_finish(edit a:, prepared:, jobs:)
+    if a[0]==0: return CS_NONE
+    return rows
+  if op==46:
+    let plan=cs_in_initialize(edit a:, file: x)
+    if a[0]==0: return CS_NONE
+    if y==0: return cs_in_second(a:, x: plan)
+    return cs_norm_get(a:, x: cs_in_first(a:, x: plan), i: y)
+  if op==38:
+    // Inputs have no references to renamed bindings. Substitution
+    // is identity throughout and every use in the view is compiled.
+    let empty=cs_norm_ls0(edit a:)
+    let renamed=cs_in_rename(edit a:, nodes: x, map: empty, n: 0, discarded: empty)
+    let state=cs_in_apply(op: 35, x: cs_in_first(a:, x: renamed), y:, z:, edit a:)
+    if state==CS_NONE: return CS_NONE
+    for iteration in 0..<a.len:
+      if a[0]==0: return CS_NONE
+      let job=cs_in_apply(op: 36, x: state, y: 0, z: 0, edit a:)
+      if job==CS_NONE: return CS_NONE
+      if a[0]==0: return CS_NONE
+      if job==0: return cs_norm_get(a:, x: state, i: 2)
+      if cs_norm_tag(a:, x: job)!=1: return 0
+    return 0
+  if op==26: return cs_in_identity(edit a:, c: x, input: y, column: z)
+  if op==27 or op==28:
+    let index=cs_in_early(edit a:, root: x, owners: cs_in_first(a:, x: y), owned: cs_in_second(a:, x: y), errors: z)
+    if a[0]==0: return CS_NONE
+    if op==28: return z
+    return index
+  return cs_in_apply(op:, x:, y:, z:, edit a:)

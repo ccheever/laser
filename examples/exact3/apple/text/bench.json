@@ -1,0 +1,79 @@
+{
+  "workload": "one million width offers",
+  "pairs": [
+    {
+      "rust": {
+        "ns": 2114916,
+        "peak_process_bytes": 2097152,
+        "checksum": 2040922325342923
+      },
+      "k": {
+        "ns": 1945125,
+        "peak_process_bytes": 2097152,
+        "checksum": 2040922325342923
+      }
+    },
+    {
+      "k": {
+        "ns": 1913042,
+        "peak_process_bytes": 2097152,
+        "checksum": 2040922325342923
+      },
+      "rust": {
+        "ns": 1982167,
+        "peak_process_bytes": 2097152,
+        "checksum": 2040922325342923
+      }
+    },
+    {
+      "rust": {
+        "ns": 1716333,
+        "peak_process_bytes": 2097152,
+        "checksum": 2040922325342923
+      },
+      "k": {
+        "ns": 2503250,
+        "peak_process_bytes": 2097152,
+        "checksum": 2040922325342923
+      }
+    },
+    {
+      "k": {
+        "ns": 1920042,
+        "peak_process_bytes": 2097152,
+        "checksum": 2040922325342923
+      },
+      "rust": {
+        "ns": 1806291,
+        "peak_process_bytes": 2097152,
+        "checksum": 2040922325342923
+      }
+    },
+    {
+      "rust": {
+        "ns": 2000292,
+        "peak_process_bytes": 2097152,
+        "checksum": 2040922325342923
+      },
+      "k": {
+        "ns": 1914209,
+        "peak_process_bytes": 2097152,
+        "checksum": 2040922325342923
+      }
+    },
+    {
+      "k": {
+        "ns": 2329375,
+        "peak_process_bytes": 2097152,
+        "checksum": 2040922325342923
+      },
+      "rust": {
+        "ns": 1898958,
+        "peak_process_bytes": 2097152,
+        "checksum": 2040922325342923
+      }
+    }
+  ],
+  "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)"
+}

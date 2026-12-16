@@ -139,3 +139,16 @@ pub(super) fn pack_axes(axes: &[(String, Vec<String>)]) -> Vec<u8> {
     }
     buf
 }
+
+pub(super) fn role_rows(mode:u32, words:&[&str])->Vec<(usize,String)> {
+    words.iter().enumerate().filter_map(|(i,&word)| {
+        let (_,row)=role_named(word)?;
+        match mode {
+            0 if word==row => None,
+            0 => Some((i,word.to_owned())),
+            1 => Some((i,row)),
+            2 => Some((i,row.strip_prefix("-exact-").unwrap_or(&row).to_owned())),
+            _ => unreachable!(),
+        }
+    }).collect()
+}

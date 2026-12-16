@@ -500,3 +500,131 @@ shipping Rust. The next integrated experiment should give entry and
 argument windows one lifetime across discovery and scheduling, then
 measure conversion and worker time separately. The lane excludes
 independent reviewers. No panel or adoption decision is claimed.
+
+## Final check on 3214567e
+
+[observed] The 484 cases passed on native, sanitizers, Pilot and Wasm.
+All twelve samples on the edited files failed their replays. The
+linked phase passed 22 group, 12 SDK and 13 dependent library tests.
+The Apple tool library failed only the Swift ceiling already present
+in the Rust control. The separate graph probe needed missing-ID
+sentinels on two synthetic records. After that fixture correction,
+56 assertions and 12 vector differences caught all 68 bypasses.
+The remaining ownership and integration gaps are in REPORT.md.
+
+## Archive audit and paired rerun
+
+[observed] The original separator changed six valid Rust String
+vectors, each from fourteen to fifteen arguments. The framing
+contract now preserves byte lengths and argument identity even at
+a multibyte split. Fixed cases put a four-byte scalar immediately
+before, on and after the 64 KiB boundary and include empty fields.
+The original and linked 4 GiB runs agree on catalogue flags and the
+package result. The comparison peaked at 12,889,702,400 resident
+bytes with the input and both archive results present. A repeatable
+page exercises the same u64 transition without that allocation on
+the default path. See AUDIT-RESPONSE.md for the fault controls.
+
+[observed] The latest baseline uses nine alternating pairs and a
+second Rust control on each workload. Time columns are separate
+medians in milliseconds. Ratios are medians and extrema of paired
+K time divided by Rust time. RSS is the median process peak in bytes.
+Each arm sees identical inputs. Neither the SDK nor the job limit
+changes during a pair.
+
+| Workload | K ms | Rust ms | Control ms | K / Rust | Range | K RSS | Rust RSS |
+| --- | ---: | ---: | ---: | ---: | --- | ---: | ---: |
+| jobs_for | 5.103 | 8.586 | 8.351 | 0.592 | 0.527–0.665 | 2,588,672 | 2,637,824 |
+| jobs_result | 16.055 | 8.621 | 9.259 | 1.808 | 0.692–2.618 | 2,752,512 | 2,736,128 |
+| one_directory | 103.208 | 22.543 | 15.113 | 4.538 | 2.802–12.692 | 3,194,880 | 2,949,120 |
+| recipe_batch | 796.309 | 30.557 | 28.668 | 24.028 | 8.489–33.558 | 3,604,480 | 2,981,888 |
+| archive_rows | 91.639 | 44.988 | 49.585 | 2.233 | 1.300–3.094 | 3,293,184 | 3,457,024 |
+
+The first four workloads retain the methods described above. The
+archive_rows benchmark compares the linked adapter against the
+pinned archive_recipes.rs with its original SDK helpers. Each of
+2,000 iterations constructs all 50 rows for one SDK, alternates
+device and simulator, constructs the six NUL cases and emits flags
+for a vector admission catalogue with images. Both paths build the
+owned results. The benchmark verifies both SDKs before the clock
+starts, so token interning is warm. The downstream recipe_batch
+measurement starts from previously captured argv and covers packing
+and set construction. The two ratios cannot be added. Full tool
+execution and end-to-end discovery remain unmeasured.
+
+[inferred] K's archive row construction uses slightly less peak
+memory in this run and takes longer in every pair. Next measure
+the two writing passes and allocation per argument separately. A
+shared borrowed argument range across the producer and the batch
+index may avoid reconstruction. Keep Rust in production. The raw
+job parser still charges only Rust for constructing errors.
+
+## Discovery storage at aa4e82d684
+
+The watch index already assigned each path a stable slot. A borrowed
+slice now lets the common snapshot implementation validate and read
+that slot without rebuilding an arena on every lookup. A miss still
+uses a short-lived callback transaction. Its accepted tape is committed
+to the borrowed storage. Re-reading a known absence never asks the OS.
+The sorted path index moves spans, preserving the original slots.
+
+The 13 discovery interfaces also move manifest, root and owner sets,
+digest lookup, loader and watch lists, common files, exemption matches,
+listing comparison, resolver completion and byte handles into K.
+Settings and resolution use the same loader ID. A generation identifies
+each separately retained byte table. The lease can grow while host
+vectors retain both initialized prefixes. Release invalidates all IDs.
+
+### Shared watch cost
+
+The linked arm uses the actual shared_paths adapter. The Rust arm
+materializes the same owned paths, sorts with PathBuf::cmp and
+deduplicates them as load_from does. The ID arm has prepacked input
+and reusable output. Each run checks original spelling and order
+against Rust before timing. Both workloads use 25 percent duplicates
+and include equivalent spellings with dot components. Timings exclude
+git, metadata, filesystem and Cargo execution. The end-to-end
+resolver has no paired performance result.
+
+| Paths and iterations | Rust µs | K IDs µs | K linked µs | Paired linked/Rust median and range | Peak RSS MiB, Rust / IDs / linked |
+| --- | ---: | ---: | ---: | --- | --- |
+| 96 × 500 | 30.91 | 78.71 | 97.95 | 3.40 (1.82–4.65) | 2.55 / 2.53 / 2.78 |
+| 512 × 25 | 150.02 | 1,249.96 | 1,147.32 | 8.41 (7.06–10.53) | 2.64 / 2.73 / 2.94 |
+
+The table shows medians of nine rotated runs. The elapsed ratio is
+the median of paired ratios. The ranges are observed extrema on a
+shared machine. Process peaks include the runtime and common fixture.
+The slower ID-only median at 512 paths cannot be interpreted as
+negative conversion cost. The independent runs overlap substantially.
+See oracle/storage-pairs.json and oracle/storage_bench.py.
+
+Even with packing excluded, ordered insertion scales poorly here.
+at_source_root_add performs a name scan before the ordered insert
+scans and moves a suffix. A follow-up should compare bulk sorting
+of component keys with an ordinal tie-breaker for the first spelling.
+Retain sorted publication, known absences, malformed loan rejection
+and first-error tests. Profile discovery as a whole before considering
+adoption. Neither workload supports replacing shipping Rust.
+
+### Interface limits
+
+The append-only span at storage.lsrk line 167 is constructed from
+a successful local append. The next operation can only grow the
+same arena. The sampled removal of this length check is equivalent
+for every caller. The check stays to make the precondition visible.
+Unlike byte strings, slices of record rows do not accept take in
+this compiler. The tests lend an exactly sized output array for
+the frozen common set and a separate one for fixture order. A view
+of the initialized prefix for arbitrary record slices would let both
+cases exercise the same growable loan.
+
+### Default inputs
+
+The first integrated library run exposed a gap between default and
+empty storage. A default Inputs value can reach private publication
+before discovery. Reading the wrapper then failed with "invalid input
+loan" because zero rows had been published. The ABI now publishes
+one initialized value for each default loan. A wrapper has length
+zero, a digest has length 32 and both occupy slot zero. The original
+private-publication test and the instrumented default value checks
+exercise both cases. No Rust assertion or K lookup guard changed.

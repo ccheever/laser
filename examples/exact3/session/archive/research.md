@@ -77,13 +77,14 @@ test inputs are transcribed in the harvest, so a change to the original
 fixtures needs review at the next pin. The native integration preserves
 and runs the original Rust test module directly.
 
-There are 93 harvested cases. The breakdown is 41 holder keys, 12
+There are 96 harvested cases. The breakdown is 41 holder keys, 12
 retirement hashes, 14 small store traces, 18 full and compact codec
-pairs, three longer store traces and five audit cases. The new cases
+pairs, three longer store traces, five first-round audit cases and three
+Rust resident vectors. The new cases
 cover disk and RAM minima, growth order, saturation of the loss clock,
 Studio status bounds and integer syntax. The long traces insert 5,500,
 1,000 and 8,000 entries. The first ends with 1,024 RAM entries,
-11,542,905 disk bytes and 1,885 expired records. A further 33 K tests
+11,542,905 disk bytes and 1,885 expired records. A further 41 K tests
 exercise private state and refusals, including short loans, slot reuse,
 duplicate and stale requests, retry exhaustion, cancellation, short
 writes, failed removal and failed reads. The file double consumes
@@ -146,8 +147,9 @@ addressable rows before the next row requires a wider loan. That
 request can still exhaust memory or fail in the binding. A custom
 disk budget above 2 × (2^32 − 1) bytes could admit a full record
 larger than the ABI range. The adapter can compact it early or fail
-on reading a segment of that size. Ordinary capacities avoid these
-two limits. These cases and the lifetime of the Rust projection keep
+on reading an individual record of that size. A segment may now cross
+that byte boundary when its lines individually fit and the five-word
+row metadata fits a u32 loan. Ordinary capacities avoid these limits. These cases and the lifetime of the Rust projection keep
 this row partial.
 
 ## Paged entries and handles
@@ -155,10 +157,10 @@ this row partial.
 The native library imports the lead's modules directly. Each RAM slot
 gets a SesArchiveBorrow on the original lock. K replaces the entry,
 returns the displaced descriptor and spill sequence, and rejects stale
-generations. Rust holds raw buffers for SesArchivePages. K constructs
-the directory using ses_pages_extend in a call-local arena. Pages are
+generations. Rust holds raw buffers for SesArchivePages. K computes
+the two page counts and stores the extents directly. Pages are
 immutable and uniform except for the last in each channel. Store the
-descriptor and reconstruct the selected row to use ses_pages_address
+descriptor and reconstruct the selected row with ses_pages_extend and ses_pages_address
 without a linear search for each page. The one-based page IDs cover
 both channels. The descriptor can represent at most u32::MAX pages. The shared
 borrow counter refuses replacement at u64::MAX. Reaching either
@@ -284,8 +286,8 @@ listed with the other explanations. No scan changed a vendored source.
 The holder workload runs 41 keys 5,000 times for 205,000 calls per
 sample. Both arms compute the six bit positions and sum all six results.
 Across nine pairs the checksum was 304152655000. The median time was
-19.019 ms in optimized Rust and 31.118 ms through the native K binding.
-The Linux process high-water mark was 2,796 KiB in Rust and 2,792 KiB in K
+26.851 ms in optimized Rust and 32.003 ms through the native K binding.
+The Linux process high-water mark was 2,868 KiB in Rust and 2,860 KiB in K
 at the median. See bench.json for alternating raw samples. This includes binding
 overhead and shared machine noise. It measures neither store residency
 nor filesystem performance.
@@ -326,21 +328,20 @@ and the mutation process inherits its own environment.
 
 ## Shared records and update 7
 
-The scan of resident.lsrk used compiler 3214567e and seed 20261216.
+The previous scan of resident.lsrk at bd55940b57 used compiler 3214567e and seed 20261216.
 Of 40 sampled edits, 37 were refused with no timeouts. A spill
 sequence assigned unconditionally looked correct until a same-pair
 replacement followed a loss. A missing path guard looked correct
 when an empty path coincided with a zero directory token. The added
 checks isolate each condition and both edits are in the directed
 gate. Clamping a page at exact equality writes the same size, as
-recorded in mutation-survivors.tsv. The other seven implementation
-files and the harvested vectors are unchanged from the 91ed8193 audit.
+recorded in mutation-survivors.tsv. The earlier 91ed8193 audit covered the other seven files.
 
 Each invocation of laser test names one assembled file. The driver
 checks version 2, the reported path, completion status and the number
 of tests, including when a deliberate change must cause a failure.
 The mixed baseline from the compiler switch during the first Rust
-build was discarded. Final checks use a byte-identical scratch copy
+build was discarded. The bd55940b57 checks used a byte-identical scratch copy
 of the pinned compiler and checker to keep one version throughout.
 
 The cross-module production graph builds normally. The Wasm replay
@@ -349,3 +350,32 @@ with a borrowed arena across modules. The test image incorporates the
 published bodies in one file with private page helpers. The browser
 memory view must be read again after arena growth. See NOTES.md and
 repro/paged_stack.lsrk for the small case and the joined trial.
+
+
+## Second audit
+
+See [the response](AUDIT-RESPONSE.md) for the controls and sample
+fingerprints. The store comparison has two builds of the real adapter
+in the scratch example. One uses its ordinary size selector. The other
+forces only the route, preserving actual values and page dimensions.
+The same input stream includes replacement, non-monotone generations,
+false holder claims, custom capacities and both kinds of expiry.
+Rust supplies all five answers on every query. A changed answer has
+to differ from Rust. A separate control substitutes the actual stock
+answer after K runs and requires the missing discrepancy to be reported.
+
+State authorization provided a useful counterexample. A stale held
+generation and a hit in the archive can lead to the same verdict.
+Substituting zero for get_ram in the authorization test left it green.
+The getter comparison detects that change on both routes. The full
+report separates the masked integration result from the direct failures.
+
+The segment reader starts with 65,536 bytes for a large file and grows
+the loan if it ends inside the first record. K advances only over whole
+lines and adds the absolute offset to each result. A bad later line
+rejects the entire read before the caller acknowledges any rows.
+The seeded native comparison checks both final and non-final windows
+against Rust. The new reader still retains the complete file in Rust
+memory. Its per-record and five-word row table limits, and the resident
+row limit, are real parity gaps for non-default capacities. The tests
+exercise high logical offsets, without allocating a multi-gigabyte file.

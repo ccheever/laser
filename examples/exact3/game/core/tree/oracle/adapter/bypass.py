@@ -32,6 +32,9 @@ NEGATIVES = {
     "gc_tree_root": "work::compositions_are",
     "gc_tree_union": "subtrees::changed_subtrees_yields",
     "gc_tree_message": "lists::a_cycle_a_dead_entity",
+    "gc_read_epoch_slot": "breaks::a_teleport_breaks",
+    "gc_tree_epoch_slot": "breaks::a_teleport_breaks",
+    "gc_tree_encode": "history::a_save_keeps",
 }
 
 def instrument(game):

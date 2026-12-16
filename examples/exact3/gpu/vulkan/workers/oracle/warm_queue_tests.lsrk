@@ -1,0 +1,40 @@
+pub fn test_gv_workers_schedule() -> bool:
+	facets fuel
+	var pending: Arena[GvPreparedJob]=arena_new(0)
+	var modules: Arena[GvWorkersModules]=arena_new(0)
+	var tiny: Arena[GvPreparedJob]=arena_new(1)
+	var small: Arena[GvWorkersModules]=arena_new(1)
+	var h: FixedArray[u64, 4]=fixed_new()
+	var dst: FixedArray[u64, 4]=fixed_new()
+	if gv_workers_schedule(edit pending: tiny, edit modules:, ticket: 1, handles: h.as_slice()): return false
+	if modules.len!=0: return false
+	if gv_workers_schedule(edit pending:, edit modules: small, ticket: 1, handles: h.as_slice()): return false
+	if gv_workers_schedule(edit pending:, edit modules:, ticket: 1, handles: h.as_slice().take(3)): return false
+	if gv_workers_schedule(edit pending:, edit modules:, ticket: 0, handles: h.as_slice()): return false
+	for i in 0..<4:
+		for j in 0..<4:
+			h[j]=4294967296+as_u64(i*4+j)
+		if not gv_workers_schedule(edit pending:, edit modules:, ticket: as_u64(i)+1, handles: h.as_slice()): return false
+		let row=pending.at(i)
+		if row.ticket!=as_u64(i)+1 or row.pass!=h[3] or row.command!=0xffffffff or row.pipeline!=0xffffffff: return false
+		if row.layout!=i or row.stages!=i or row.fresh!=0xffffffff or row.minimums!=0xffffffff: return false
+		if row.made!=0 or row.result!=0 or row.finished!=0: return false
+	if gv_workers_schedule(edit pending:, edit modules:, ticket: 1, handles: h.as_slice()): return false
+	if gv_workers_dispatch(edit pending:, edit modules:, ticket: 5, run: 1, edit dst: dst.as_mut_slice()): return false
+	if gv_workers_dispatch(edit pending:, edit modules:, ticket: 2, run: 2, edit dst: dst.as_mut_slice()): return false
+	if gv_workers_dispatch(edit pending:, edit modules:, ticket: 2, run: 1, edit dst: dst.as_mut_slice().take_mut(3)): return false
+	if not gv_workers_dispatch(edit pending:, edit modules:, ticket: 2, run: 0, edit dst: dst.as_mut_slice().take_mut(0)): return false
+	if gv_workers_dispatch(edit pending:, edit modules:, ticket: 2, run: 0, edit dst: dst.as_mut_slice()): return false
+	for j in 0..<4:
+		if dst[j]!=0: return false
+	if pending.len!=3 or modules.len!=3: return false
+	let moved=pending.at(1)
+	if moved.layout!=1 or moved.stages!=1 or moved.ticket!=4: return false
+	if not gv_workers_dispatch(edit pending:, edit modules:, ticket: 4, run: 1, edit dst: dst.as_mut_slice()): return false
+	for j in 0..<4:
+		if dst[j]!=h[j]: return false
+	if not gv_workers_dispatch(edit pending:, edit modules:, ticket: 3, run: 1, edit dst: dst.as_mut_slice()): return false
+	for j in 0..<4:
+		if dst[j]!=4294967304+as_u64(j): return false
+	if not gv_workers_dispatch(edit pending:, edit modules:, ticket: 1, run: 1, edit dst: dst.as_mut_slice()): return false
+	return pending.len==0 and modules.len==0 and dst[0]==4294967296
