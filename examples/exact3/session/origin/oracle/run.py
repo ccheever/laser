@@ -17,7 +17,7 @@ def run(*args,negative=False):
     stage.setdefault('commands',[]).append(' '.join(map(str,args)).replace(laser,'$LASER'))
     p=subprocess.run(args,cwd=work,text=True,stdout=subprocess.PIPE)
     if bool(p.returncode)!=negative:
-        print(p.stdout[-2000:])
+        print(p.stdout[:800],p.stdout[-600:])
         raise RuntimeError(args)
     return p.stdout
 
@@ -52,7 +52,8 @@ def check(code,name='test',negative=False):
     stage['wasm']=int(run('node','wasm.js','test.wasm'))
     assert stage['wasm']==result['passed']
 
-source='\n'.join(Path(p).read_text() for p in Path('sources.order').read_text().split())
+from stage import assemble
+source=assemble(work)
 (work/'origin.lsrk').write_text(source)
 stage=log['rung1']={}
 for target in ['native64','wasm32']:
@@ -64,6 +65,10 @@ run(laser,'build','origin.lsrk','--lean','--release','--emit-abi','.','--static-
 run(laser,'build','origin.lsrk','--lean','--release','--target=wasm32','-o','origin.wasm')
 stage=log['rung2']={}
 if mode!='k': harvest()
+if mode=='bench':
+    from bench import measure
+    measure(work,run)
+    sys.exit()
 code=source+'\n'+replay()
 check(code)
 seeds=[('slot[0]=0','slot[0]=token'),('not failed','failed')]
