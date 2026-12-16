@@ -1,12 +1,14 @@
 """Inject wrong successful answers before and after each portable FFI call."""
 import re
 import check as q
+import stock
 
 
 def control_binding():
     names = (q.oracle/"native.txt").read_text().split()
     assert len(names)==len(set(names))
     code = (q.scratch/"abi/flow.rs").read_text()
+    types={}
     special = {
         "te_flow_plain_page": "-1", "te_flow_raw_plan": "u64::MAX",
         "te_flow_atomic_slot": "-1", "te_flow_item_kind": "TeItemKind {tag: 6, payload: 0}",
@@ -24,6 +26,8 @@ def control_binding():
         assert wrong and "Ok(out_ret)" in code[body:end], name
         before=f"    if crate::selected({i}) {{return Ok({wrong});}}\n"
         after=f"if crate::selected(-{i}) {{return Ok({wrong});}}\n    Ok(out_ret)"
+        types[name]=result
+        after=after.replace("Ok(out_ret)",stock.hook(i,name,result,"Ok::<_, LaserError>(out_ret)"))
         code=code[:body]+before+code[body:end].replace("Ok(out_ret)",after)+code[end:]
     code+='''
 fn selected(id: i32) -> bool {
@@ -33,6 +37,7 @@ fn selected(id: i32) -> bool {
     active==id
 }
 '''
+    code+=(q.oracle/"hook.rs").read_text()
     (q.scratch/"faults.rs").write_text(code)
     q.run("rustc","--crate-type=rlib","--crate-name","engine_k","--edition=2021","-O",
           "-L","native=.","-l","static=flow","faults.rs","-o","libfaults.rlib")
@@ -54,7 +59,11 @@ fn selected(id: i32) -> bool {
             wrong=dict(bool="false",u32="u32::MAX",i64="-1",i32="-1",u8="255")[ty]
             before=f"        if crate::selected({i}) {{return Ok({wrong});}}\n"
             after=f"        if crate::selected(-{i}) {{return Ok({wrong});}}\n"
-            return m[1]+before+m[4]+after+m[5]
+            types[names[-1]]=ty
+            expr=m[5].splitlines()[0].strip()
+            if expr.startswith("Ok("):
+                expr=expr.replace("Ok(","Ok::<_,Error>(",1)
+            return m[1]+before+m[4]+after+"        "+stock.hook(i,names[-1],ty,expr)+"\n    }"
         src=re.sub(r"(?ms)(^    pub fn r#(\w+)\([^\n]+Result<(\w+), Error> \{\n)(.*?^        status\([^\n]+\n)(        [^\n]+\n    \})",inject,src)
         assert {unit+"."+m for m in methods} == {n for n in names if n.startswith(unit+".")}
         if unit=="paragraph":
@@ -62,11 +71,11 @@ fn selected(id: i32) -> bool {
         (faults/(unit+".rs")).write_text(src)
     q.run("rustc","--crate-type=rlib","--crate-name","paragraph_k","--edition=2021","-O",
           "-L","native=.","-l","static=paragraph","faults/paragraph.rs","-o","libsessionfaults.rlib")
-    return names
+    return names,types
 
 
 def controls(deps):
-    names=control_binding()
+    names,types=control_binding()
     code=(q.oracle/"generated.rs").read_text()
     code=code.replace("    let mut seed=", """    std::panic::set_hook(Box::new(|err| {
         eprintln!("comparison refused: {err}");
@@ -120,10 +129,11 @@ def controls(deps):
         f"assert_eq!(l.{name[8:]}(),r.{name[8:]}());"
         for name in names if name.startswith("te_cell_is_")))
     (q.scratch/"controls.rs").write_text(code)
-    q.run("rustc","--edition=2021","-O","-C","panic=abort","-C","lto=thin","-C","codegen-units=1",
+    opts=["rustc","--edition=2021","-O","-C","panic=abort","-C","lto=thin","-C","codegen-units=1",
           "-L","native=.","-L","dependency=.",*deps,"--extern",f"exact_text={q.release}/libexact_text.rlib",
           "--extern",f"exact_layout={q.release}/libexact_layout.rlib","--extern","engine_k=libfaults.rlib",
-          "--extern","paragraph_k=libsessionfaults.rlib","controls.rs","-o","controls")
+          "--extern","paragraph_k=libsessionfaults.rlib"]
+    q.run(*opts,"controls.rs","-o","controls")
     q.run("./controls","256","0")
     refused=[]
     for i,name in enumerate(names,1):
@@ -135,4 +145,5 @@ def controls(deps):
             else:
                 print(name,index,attempt.returncode,attempt.stdout[-250:],flush=True)
     assert len(refused)==2*len(names), refused
-    return dict(entries=names,skip=[i for i in refused if i>0],replace=[-i for i in refused if i<0])
+    restored=stock.build(names,types,opts)
+    return dict(entries=names,stock_refused=restored,skip=[i for i in refused if i>0],replace=[-i for i in refused if i<0])
