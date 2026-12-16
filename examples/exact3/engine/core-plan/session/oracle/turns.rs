@@ -1196,4 +1196,56 @@ fn pending_values_turn() {
         let result=if decoded {[1,actual.len() as u64,sum]}else{[0,0,0]};
         record(&format!("direct_step_{depth}_{width}"),227,"",&[],&[depth as u64,width as u64],0,&result);
     }
+    runtime_values(&mut s);
+}
+
+fn runtime_values(s:&mut Session) {
+    // Derive the constructor order and node payloads from the actual
+    // borrowed Rust tree. Text offsets refer to its serialized prefix.
+    fn walk(v:&Value,pos:&mut u64,out:&mut Vec<u64>) {
+        *pos+=1;
+        let (tag,bits)=match v {
+            Value::Number(x)=>{*pos+=8;(1,x.to_bits())}
+            Value::Bool(x)=>{*pos+=1;(2,u64::from(*x))}
+            Value::Unit=>(4,0),
+            Value::Option(None)=>(5,0),
+            Value::Option(Some(inner))=>{walk(inner,pos,out);(6,1)}
+            Value::List(items)|Value::Record(items)=>{
+                *pos+=4;
+                for child in items.iter() { walk(child,pos,out); }
+                (if matches!(v,Value::List(_)) {7}else{8},items.len() as u64)
+            }
+            _=>{
+                let len=v.as_str().unwrap().len() as u64;
+                *pos+=4;
+                let start=*pos;
+                *pos+=len;
+                (3,(start<<32)|len)
+            }
+        };
+        out.extend([tag,bits]);
+    }
+    for (i,bits) in [0x7ff8_0000_0000_babe,0xfff0_0000_0000_0001,0x7ff0_0000_0000_0000,
+                     0xfff0_0000_0000_0000,0x8000_0000_0000_0000,1].into_iter().enumerate() {
+        for depth in [0,1,65,66,133] {
+            let mut value=Value::record(vec![
+                Value::list(vec![Value::Number(f64::from_bits(bits)),Value::Bool(i%2==0)]),
+                Value::some(Value::str("字\\0")),
+                Value::record(vec![]),Value::list(vec![]),Value::NONE,Value::Unit,
+                Value::str("inline limit 14+"),Value::Bool(false),
+            ]);
+            for _ in 0..depth {value=Value::some(value);}
+            let wire=value.to_bytes();
+            s.set_slots_direct(&[(SlotsId(0),value)]);
+            let actual=s.slot(SlotsId(0)).unwrap();
+            let bytes=actual.to_bytes();
+            assert_eq!(wire,bytes);
+            let mut pos=0;
+            let mut parts=Vec::new();
+            walk(actual,&mut pos,&mut parts);
+            assert_eq!(pos,wire.len() as u64);
+            let hash=parts.iter().enumerate().fold(0u64,|sum,(k,v)|sum.wrapping_add(v.wrapping_mul(k as u64+1)));
+            record_bytes(&format!("runtime_step_{i}_{depth}"),228,&wire,&[],&[0],0,&[pos,parts.len() as u64,hash]);
+        }
+    }
 }

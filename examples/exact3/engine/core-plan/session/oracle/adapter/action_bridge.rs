@@ -81,7 +81,7 @@ pub(super) fn scalar_action(
     true
 }
 
-// K retains primitives and bounded plan values. It controls the position and lifetime
+// K retains primitives and live plan values. It controls the position and lifetime
 // of each loan in the public view.
 #[cfg(not(exact_core_no_std))]
 impl Port {
@@ -98,24 +98,16 @@ impl Port {
         let mut msg = [0; 10];
         msg[..3].copy_from_slice(&[slot.0.into(), bits, kind]);
         let mut bytes=Vec::new();
-        let mut pooled=false;
-        if kind==0 && pack_nodes::<65,68>(Loan::Node(value), &mut bytes, u32::MAX as usize) {
-            let code=self.0.borrow_mut().send(0,118,&bytes,&[],&mut msg).unwrap();
-            match code {
-                0=>pooled=true,
-                12=>(), // The persisted plan format refuses nonfinite children.
-                _=>panic!("pending payload status {code}"),
-            }
-        }
-        if !pooled {
-            msg[..3].copy_from_slice(&[slot.0.into(), bits, kind]);
+        if kind==0 {
+            assert!(pack_nodes(Loan::Node(value), &mut bytes, u32::MAX as usize, true));
+            assert_eq!(self.0.borrow_mut().send(0,228,&bytes,&[],&mut msg).unwrap(),0);
+        } else {
             assert_eq!(self.call(116, &mut msg), 0);
         }
         if std::env::var_os("CP_TRACE_NUMBERS").is_some() {
             std::eprintln!("K direct {} at {}", slot.0, msg[0]);
         }
         let view = core::cell::OnceCell::new();
-        if kind==0 && !pooled { let _ = view.set(value.clone()); }
         (msg[0] as usize, view)
     }
 
@@ -135,12 +127,11 @@ impl Port {
                 let purpose=if borrow {"borrowed"} else {"payload"};
                 std::eprintln!("K {purpose} {id} {bytes:?}");
             }
-            return super::Value::from_bytes(&bytes).unwrap();
+            return runtime_view(&bytes);
         }
     }
 
-    // Only exceptional loans use the borrowed view here. K
-    // returns primitives with their exact bits, including signed zero.
+    // K returns primitives with their exact bits, including signed zero.
     pub(super) fn prepend_direct(
         &self, view: &[core::cell::OnceCell<super::Value>], writes: &mut Vec<(super::SlotsId, super::Value)>,
     ) {
@@ -153,9 +144,9 @@ impl Port {
             std::eprintln!("K prefix {words:?}");
         }
         let mut merged = Vec::with_capacity(view.len() + writes.len());
-        for (i, row) in words[1..].chunks_exact(2).enumerate() {
+        for row in words[1..].chunks_exact(2) {
             let v = match row[0]>>32 {
-                0 => view[i].get().unwrap().clone(),
+                0 => unreachable!(),
                 1 => Value::Number(f64::from_bits(row[1])),
                 2 => Value::Bool(row[1] != 0),
                 3 => Value::Unit,
@@ -188,7 +179,7 @@ impl Port {
             3 => Value::Unit,
             4 => Value::Option(None),
             5 => self.pending_payload(id.0, true),
-            _ => unreachable!("missing exceptional loan"),
+            _ => unreachable!("missing pending value"),
         }))
     }
 }
@@ -237,13 +228,46 @@ enum Loan<'a> {
 }
 
 fn pack_loan(loan:Loan<'_>, dst:&mut Vec<u8>, limit:usize) -> bool {
-    pack_nodes::<32,35>(loan, dst, limit)
+    pack_nodes(loan, dst, limit, false)
 }
 
-fn pack_nodes<'a,const H:usize,const W:usize>(mut loan:Loan<'a>, dst:&mut Vec<u8>, limit:usize) -> bool {
+// The host supplies typed constructors for K's postorder instructions.
+fn runtime_view(bytes:&[u8])->super::Value {
     use super::Value;
-    let mut parents=[None;H];
-    let mut cursor=[0u64;W];
+    let mut dst=vec![0;32];
+    let len=native::ffi::cp_session_runtime_view(bytes,&mut dst).unwrap() as usize;
+    assert_ne!(len,0);
+    if len>dst.len() {
+        dst.resize(len,0);
+        assert_eq!(native::ffi::cp_session_runtime_view(bytes,&mut dst).unwrap() as usize,len);
+    }
+    let mut built=Vec::new();
+    for row in dst[..len].chunks_exact(2) {
+        let bits=row[1];
+        let value=match row[0] {
+            1=>Value::Number(f64::from_bits(bits)),
+            2=>Value::Bool(bits!=0),
+            3=>{
+                let at=(bits>>32) as usize;
+                Value::str(core::str::from_utf8(&bytes[at..at+bits as u32 as usize]).unwrap())
+            }
+            4=>Value::Unit,
+            5=>Value::NONE,
+            6=>Value::some(built.pop().unwrap()),
+            7=>Value::list(built.split_off(built.len()-bits as usize)),
+            8=>Value::record(built.split_off(built.len()-bits as usize)),
+            _=>unreachable!(),
+        };
+        built.push(value);
+    }
+    assert_eq!(built.len(),1);
+    built.pop().unwrap()
+}
+
+fn pack_nodes(mut loan:Loan<'_>, dst:&mut Vec<u8>, limit:usize, live:bool) -> bool {
+    use super::Value;
+    let mut parents=vec![None;if live {66} else {32}];
+    let mut cursor=vec![0u64;parents.len()+3];
     let start=dst.len();
     let mut space=limit.min(64);
     dst.resize(start+space,0);
@@ -264,7 +288,17 @@ fn pack_nodes<'a,const H:usize,const W:usize>(mut loan:Loan<'a>, dst:&mut Vec<u8
             },
         };
         parents[cursor[1] as usize]=Some(loan);
-        match native::ffi::cp_session_pack_value(tag,bits,text,&mut dst[start..],&mut cursor).unwrap() {
+        let last=cursor.len()-1;
+        let result=if live {
+            native::ffi::cp_session_pack_live(tag,bits,text,&mut dst[start..],&mut cursor)
+        } else {
+            native::ffi::cp_session_pack_value(tag,bits,text,&mut dst[start..],&mut cursor)
+        };
+        match result.unwrap() {
+            7 if live=>{
+                parents.resize(parents.len()*2,None);
+                cursor.resize(parents.len()+3,0);
+            }
             0=>{
                 dst.truncate(start+cursor[0] as usize);
                 return true;
@@ -278,8 +312,8 @@ fn pack_nodes<'a,const H:usize,const W:usize>(mut loan:Loan<'a>, dst:&mut Vec<u8
                     _=>unreachable!(),
                 });
             }
-            6 if cursor[W-1]>space as u64 && cursor[W-1]<=limit as u64=>{
-                space=limit.min(space.saturating_mul(2).max(cursor[W-1] as usize));
+            6 if cursor[last]>space as u64 && cursor[last]<=limit as u64=>{
+                space=limit.min(space.saturating_mul(2).max(cursor[last] as usize));
                 dst.resize(start+space,0);
             }
             _=>{

@@ -1456,3 +1456,15 @@ EDITS.update({
     "direct_step_depth": ("depth==64 and count!=0", "depth==63 and count!=0"),
     "direct_step_loan": ("last==34 and depth==31", "last!=34 and depth==31"),
 })
+
+EDITS.update({
+    "runtime_step_parent": ("if kind!=5: bits=as_u64(data.read_u32_le(header+1))", "if kind!=5: bits=0"),
+    "runtime_step_bits": ("code==1: v=plan_value_number(bits)", "code==1: v=plan_value_number(0)"),
+    "runtime_step_order": ("dst[as_u32(pos)+1]=bits", "dst[as_u32(pos)+1]=0"),
+    "runtime_step_frame": ("and depth==last-3 and count!=0", "and depth==last-4 and count!=0"),
+    "runtime_step_tail": ("if r.pos!=data.len: return 12", "if r.pos!=data.len: return 0"),
+    "runtime_step_bool": ("if bits>1: return 12", "if bits>2: return 12"),
+    "runtime_step_utf8": ("if not plan_utf8(data:, offset: r.pos, len: n): return 12", "if n==0: return 12"),
+    "runtime_step_record": ("kind: code-1, borrow: false", "kind: 6, borrow: false"),
+    "runtime_step_cleanup": ("let discarded=plan_values_discard(edit slots:, cells:, stack: values)", "let discarded=false"),
+})

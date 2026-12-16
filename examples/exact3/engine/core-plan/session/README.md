@@ -884,9 +884,8 @@ and returns byte length followed by little-endian words. A short
 loan returns just the length. Replacing a pending slot and clearing
 the prefix release the corresponding references.
 
-Direct slots accept plan bytes up to the ABI length and depth 64.
-Unrepresentable values, including nonfinite children, keep an opaque
-loan. The host still needs a borrowed public view for slot().
+Op 118 applies the persistence rules. For a live direct slot use
+op 228 below. The host still needs a borrowed public view for slot().
 
 Callers of cp_session_values can extend the six-word header by one
 word per effect. On success each extra word gives zero for a
@@ -1804,3 +1803,21 @@ Op 227 compares the resulting bytes and persistence acceptance at
 depths 0, 31, 32, 63, 64 and 65 and across the 64 KiB boundary.
 The two large fixed arrays in the replay fixture require a larger
 Wasm stack. The trace and turn runners request 256 KiB.
+
+## Runtime slot values
+
+Op 228 accepts the slot and bytes in the same positions as op 118.
+A live slot can contain a nonfinite child or a tree deeper than
+the persistence limit. K keeps these in the same plan pool and
+releases each reference on replacement, clear or decode failure.
+A malformed tree returns 12 without displacing the previous value.
+
+cp_session_pack_live uses at least 69 cursor words. Status 7 asks
+for a larger zero-extended parent stack. Retry the same node.
+cp_session_runtime_view returns the word count needed to construct a
+typed public view. Each pair is a tag plus one and its payload,
+in postorder. Payloads are exact floating point bits, Boolean,
+UTF-8 start and length in the high and low halves, zero for unit
+or absence, and child count for containers. Zero words indicates
+invalid input. Rust supplies constructors and the borrowed cache.
+Lengths and buffer sizes must fit the current ABI.

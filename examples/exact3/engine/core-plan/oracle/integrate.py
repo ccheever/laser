@@ -182,6 +182,9 @@ def adapted_session(work, dest, env, records):
                     for depth,size in [row[4].split(",")]]
     assert len(direct_sizes)==9 and sum(ok for _,_,ok in direct_sizes)==8
     pending.extend([[0,0]]*len(direct_sizes))
+    runtime=[bytes.fromhex(line.split("\t")[2]) for line in expected.splitlines() if line.startswith("runtime_step_")]
+    assert len(runtime)==30
+    pending.extend([[0,0]]*len(runtime))
     pending.extend([9-i,i] for i in range(10))
     pending.append([9,0])
     prefixes = re.findall(r"^K prefix \[([0-9, ]+)\]$", (work / "adapted-session.log").read_text(), re.M)
@@ -198,7 +201,8 @@ def adapted_session(work, dest, env, records):
         raise RuntimeError(f"mismatched published direct values {payloads}")
     borrowed=[(int(i),bytes(json.loads(data))) for i,data in re.findall(
         r"^K borrowed (\d+) (\[.*?\])$", (work / "adapted-session.log").read_text(), re.M)]
-    extended=[(0,b"\x05"*d+b"\x02"+n.to_bytes(4,"little")+bytes(n)) for d,n,ok in direct_sizes if ok]
+    extended=[(0,b"\x05"*d+b"\x02"+n.to_bytes(4,"little")+bytes(n)) for d,n,_ in direct_sizes]
+    extended.extend((0,wire) for wire in runtime)
     if borrowed!=[(3,pooled[0]),*((0,wire) for wire in pooled[1:]),*extended]:
         raise RuntimeError(f"mismatched borrowed direct values {borrowed}")
     item.update(extended_direct=len(extended),direct_batches=len(prefixes), pooled_reads=len(payloads), borrowed_reads=len(borrowed))

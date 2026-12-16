@@ -11,7 +11,7 @@ join. A mutable arena loan across ordinary modules now works. See BLOCKERS.md.
 ## Coverage
 
 All 115 paths remain in their original groups. The lead keeps session
-with 5,920 production K lines. The index handoff preserves 1,770
+with 6,034 production K lines. The index handoff preserves 1,770
 production K lines in place. All 21 other groups are open and every
 group is ready. Shared modules contain 2,585 production lines.
 Eighteen collaborator directories have landed through 31a620780c. The
@@ -2787,3 +2787,17 @@ replay passed 10/10 and caught 6/6 seeds. Native three-arm passed
 The 256 KiB test stack build passed in 56,344 ms with LEAN
 11,444/15,831 and Node passed 1,286/1,286. The adapter compiled with
 15 warnings. Integration pending. No rung change.
+
+### Runtime slot pool
+
+Op 228 added 30 live trees with up to 133 enclosing options for
+85,613 default and 90 AppKit rows. The first focused run passed
+17/32 with “Trap(Overflow ... outside Scalar(U64))” in the test
+digest. Explicit wrapping matches the Rust checksum. The next
+run passed 32/32 but the seeded zero child count looped. I stopped
+that mutant and added rejection of inconsistent stack sizes.
+Focused replay then passed 32/32 and rejected 9/9 seeds. Native
+three-arm passed 1,318/1,318 in 91,990 ms. Wasm32 replay passed
+1,318/1,318 after a 59,882 ms build with LEAN 11,543/15,951.
+Adapter metadata passed with 15 warnings before routing op 228
+through the region dispatcher. Integrated retest pending.

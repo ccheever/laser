@@ -5,6 +5,17 @@
 pub fn cp_session_pack_value(tag: u32, bits: u64, text: Slice[u8], edit dst: Slice[u8], edit msg: Slice[u64]) -> u32:
 	facets no_gc, fuel
 	if msg.len!=35 and msg.len!=68: return 8
+	return cp_session_pack_node(tag:, bits:, text:, edit dst:, edit msg:)
+
+// Extended cursors allow the live writer to ask for more parent
+// frames independently of the destination size.
+pub fn cp_session_pack_live(tag: u32, bits: u64, text: Slice[u8], edit dst: Slice[u8], edit msg: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	if msg.len<69: return 8
+	return cp_session_pack_node(tag:, bits:, text:, edit dst:, edit msg:)
+
+fn cp_session_pack_node(tag: u32, bits: u64, text: Slice[u8], edit dst: Slice[u8], edit msg: Slice[u64]) -> u32:
+	facets no_gc, fuel
 	let last=msg.len-1
 	if msg[0]>as_u64(dst.len) or msg[1]>as_u64(last-3): return 8
 	var depth=as_u32(msg[1])
@@ -32,7 +43,8 @@ pub fn cp_session_pack_value(tag: u32, bits: u64, text: Slice[u8], edit dst: Sli
 		if tag==5: count=1
 	msg[last]=0
 	if last==34 and depth==31 and count!=0: return 6
-	if depth==64 and count!=0: return 6
+	if last==67 and depth==64 and count!=0: return 6
+	if last>67 and depth==last-3 and count!=0: return 7
 	let needed=msg[0]+width+count
 	if needed>as_u64(dst.len):
 		msg[last]=needed

@@ -2653,3 +2653,13 @@ persistence depth. K now reports the needed byte capacity independently
 of the parent cursor. In the nine new pinned calls, a depth-65 live
 value survives set_slots_direct but cannot be reloaded by the plan
 persistence reader. This requires a separate live transfer path.
+
+### Live values at the persistence boundary
+
+A live Value can carry a NaN child with a specific payload, either
+infinity or more than 64 parents. Refusing any of those changes
+the immediate read. K now decodes live bytes iteratively using the
+plan pool's existing allocation and release functions. Postorder
+instructions also let the adapter rebuild the borrowed public
+view without applying persistence policy to it. The original
+strict plan decoder and command budget are unchanged.
