@@ -5,7 +5,8 @@ def stage(work):
     peer=Path(os.environ.get('FE_SHARED','..')).resolve()
     for module in ['shared.lsrk','shared/app_params.lsrk',
                    'shared/context.lsrk','shared/session_state.lsrk',
-                   'shared/compile_call.lsrk','shared/diagnostics.lsrk','shared/with_context.lsrk']:
+                   'shared/compile_call.lsrk','shared/diagnostics.lsrk','shared/with_context.lsrk',
+                   'shared/css_admission.lsrk']:
         dest=work/Path(module).name
         dest.unlink(missing_ok=True)
         try:

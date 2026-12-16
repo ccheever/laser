@@ -140,7 +140,7 @@ def install():
         .replace('match checked(&text,', 'match checked(&mut lease,&text,')
         .replace('let (said, folded) = match checked', 'let (said, folded, header) = match checked')
         .replace('Vec<exact_forma::Checked>), String>', 'Vec<exact_forma::Checked>, Vec<u8>), String>')
-        .replace('said.collect(), Vec::new()', 'said.collect(), Vec::new(), css_header(app,false,12)')
+        .replace('said.collect(), Vec::new()', 'said.collect(), Vec::new(), css_header(app,2,12)')
         .replace('said.collect(), folding.tokens', 'said.collect(), folding.tokens, header'))
     append(css,'adapter/markers.rs','adapter/css.rs','adapter/read.rs',
            'adapter/refusal_fields.rs','adapter/admission.rs')

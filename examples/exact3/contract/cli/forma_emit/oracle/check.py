@@ -209,6 +209,8 @@ cases='\n'.join(vectors.replay(root,lit,{},'seams'))+'\n'
 for before,after in [
     ('if not cli_diagnostic_push(edit rows:, batch:, row:): return false','let _=row.id'),
     ('id: at+1, message: at+2','id: at+2, message: at+2'),
+    ('if not cli_css_finish(', 'if false and not cli_css_finish('),
+    ('if op==2: route=79', 'if op==2: route=73'),
     ('if not cli_call_open(', 'if false and not cli_call_open('),
     ('let outcome=cli_call_resume(edit call:, edit session:, edit active:, reply:)',
      'var outcome=cli_call_resume(edit call:, edit session:, edit active:, reply:)\n\toutcome.status=0'),

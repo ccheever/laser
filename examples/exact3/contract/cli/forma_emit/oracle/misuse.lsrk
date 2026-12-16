@@ -135,7 +135,7 @@ pub fn test_cli_fe_css_completion_bounds() -> bool:
 	if cli_fe_css_turn(s: header.as_slice().take(48), edit dst: dst.as_mut_slice().take_mut(5))!=-1: return false
 	if cli_fe_css_turn(s: header.as_slice().take(48), edit dst: dst.as_mut_slice())!=6: return false
 	if cli_fe_css_turn(s: header.as_slice().take(49), edit dst: dst.as_mut_slice())!=-2: return false
-	header[40]=2
+	header[40]=3
 	if cli_fe_css_turn(s: header.as_slice().take(48), edit dst: dst.as_mut_slice())!=-2: return false
 	header[40]=1
 	header[44]=10
@@ -177,4 +177,21 @@ pub fn test_cli_fe_session_reply() -> bool:
 	header[45]=0
 	header[46]=0
 	header[47]=0
+	return cli_fe_css_turn(s: header.as_slice(), edit dst: dst.as_mut_slice())==1
+
+pub fn test_cli_fe_metadata() -> bool:
+	facets fuel
+	var header: FixedArray[u8,60]=fixed_new()
+	var dst: FixedArray[u8,6]=fixed_new()
+	header[40]=2
+	if cli_fe_css_turn(s: header.as_slice().take(48), edit dst: dst.as_mut_slice())!=6 or dst[0]!=73: return false
+	header[28]=1
+	if cli_fe_css_turn(s: header.as_slice().take(48), edit dst: dst.as_mut_slice().take_mut(0))!=-1: return false
+	if cli_fe_css_turn(s: header.as_slice().take(48), edit dst: dst.as_mut_slice())!=1 or dst[0]!=77: return false
+	header[44]=11
+	header[45]=34
+	header[46]=1
+	header[47]=73
+	if cli_fe_css_turn(s: header.as_slice(), edit dst: dst.as_mut_slice())!=-2: return false
+	header[40]=0
 	return cli_fe_css_turn(s: header.as_slice(), edit dst: dst.as_mut_slice())==1

@@ -2,7 +2,16 @@
 
 ### CSS admission and session::with_cx
 
-At 03cc742837 the CSS path uses CliSessionCall, cli_call_new,
+At aa4e82d684 the CSS path imports CliCssAdmission from
+shared/css_admission.lsrk. The app row flows to cli_css_admit after
+folding. The host probes is_file only on the M request. cli_css_file
+returns that result, cli_css_dispatch stages a design only for the
+app route, and cli_css_finish consumes the completed diagnostics or
+the producer failure. The standalone route never installs a design.
+The shared selector is sufficient. The compiler and evaluator, SVG
+copy effects and isolated build described below still need producers.
+
+The CSS path uses CliSessionCall, cli_call_new,
 cli_call_open and cli_call_resume from shared/with_context.lsrk.
 The session owner's cli_compile_session_check_path_source creates
 operation 34. The overlay is a design, so it is installed by
@@ -24,8 +33,7 @@ pointer crosses the ABI. Separate evaluator failures predate a request.
 
 The Rust overlay path no longer constructs a CompileSession or runs
 with_cx. The scratch bridge calls compile_path_all_in with the chosen
-source and one borrowed compiler cache. The open dependency in SEAMS.tsv
-is forma_import_css::admission_with_overlay. Supply the real app compiler
+source and one borrowed compiler cache. The admission selector is now published. Supply the real app compiler
 accepting the shared context, a cache lease it can use, and ordered errors
 with original file, line, column, ID and text. The isolated path still
 needs a temporary workspace with the app, design and confined SVGs.

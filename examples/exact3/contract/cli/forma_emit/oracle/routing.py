@@ -19,7 +19,7 @@ tests = {
         'fe_css_turn': (stage.root/'overlay_route.rs').read_text()+'''let token=Token{name:"ink".into(),value:"blue".into(),fixed:true,note:None};
         let diag=Refusal{line:Some(7),id:"broken".into(),message:"why".into(),shown:"diagnostic".into()};
         let mut refused=vec![];
-        let mut header=css_header(&Default::default(),true,0);
+        let mut header=css_header(&Default::default(),2,0);
         let req=crate::fe::call(ffi::cli_fe_css_turn,&header);
         assert_eq!(req,[b'I',11,34,1,1,0]);
         header[44..].copy_from_slice(&[req[1],req[2],req[3],req[0]]);
