@@ -26,16 +26,16 @@ The workload is 1,000 full runs of one plain fixture, counting successful checks
 
 | Engine | Median ms | Range ms | Peak RSS range KiB |
 |---|---:|---:|---:|
-| Rust | 100.35 | 66.29–129.18 | 9984–11520 |
-| K | 80.32 | 64.76–139.81 | 9984–11520 |
+| Rust | 90.59 | 57.00–230.80 | 9984–11520 |
+| K | 138.51 | 81.39–151.22 | 9984–11520 |
 
 ## Recorded checks
 
-[Evidence](evidence.json) records 53 Rust comparisons in 2 groups. Optimized native, forced sanitizer checks and Pilot agreed. Node passed both WebAssembly groups. The suite rejected 18 source mutations. Lean approved 145 sites with 79 residual sites on each target, including the joined providers. Residual sites retain runtime checks. The original suite passed 46 tests and ignored one. Both stock and overlay Belfry passed five and failed one. The error appears before the public check call.
+[Evidence](evidence.json) records 145 Rust comparisons in 3 groups. Optimized native, forced sanitizer checks and Pilot agreed. Node passed all 3 WebAssembly groups. The suite rejected 23 source mutations. Lean approved 146 sites with 78 residual sites on each target, including the joined providers. Residual sites retain runtime checks. The original suite passed 46 tests and ignored one. Both stock and overlay Belfry passed five and failed one. The error appears before the public check call.
 
 ## Generated comparisons
 
-The seeded run compared 2,000,000 results across 2 operations. Inputs are shared across related operations. [The generator](oracle/generated.rs) defines the grammar and seed. [The run log](evidence.json) lists per-operation totals, the entries reached by the original integration suites and the test binary used to reject each of 3 skipped calls.
+The seeded run compared 3,000,000 results across 3 operations. Inputs are shared across related operations. [The fixture generator](oracle/generated.rs) and [the registration generator](oracle/registration.rs) define the input grammars and seeds. [The run log](evidence.json) lists per-operation totals, the entries reached by the original integration suites and the test binary used to reject each of 3 skipped calls.
 
 ## Registration outcomes
 

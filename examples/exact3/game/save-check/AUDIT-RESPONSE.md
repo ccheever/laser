@@ -16,4 +16,6 @@ The new gsc_prefix replay compares 35 Rust identity results. It spans versions 2
 
 ## Verification
 
-The native three-arm suite and Node Wasm run passed 53 comparisons across 2 groups. All 18 mandatory mutations failed replay. The discovery runs began on 91ed8193. The full check and benchmarks used 335a4d45. A separate [kmutate sample](oracle/kmutate-final.tsv) ran on every implementation file with seed 1 and at most 40 changes per file. It rejected all 40 changes.
+The native three-arm suite and Node Wasm run passed 145 comparisons across 3 groups. All 23 mandatory mutations failed replay. The discovery runs began on 91ed8193. The full check and benchmarks used 3214567e. A separate [kmutate sample](oracle/kmutate-final.tsv) covered the earlier implementation files with seed 1 and at most 40 changes per file. It rejected all 40 changes.
+
+The separate registration helper replay recorded 92 outcomes and checked one million generated typed errors on 3214567e. Five original test functions and the independent boundary examples all failed a skipped predicate. See [the additional sweep](oracle/kmutate-registration.tsv) and [the equivalent guard](mutation-survivors.tsv).
