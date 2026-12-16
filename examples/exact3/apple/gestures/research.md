@@ -265,9 +265,9 @@ events would allow duplicate drains. Lending the provider's actual
 typed slice still needs the native lifetime described in NOTES.md.
 
 On 3214567e the seven pairs in baseline.json all returned 27,000.
-For each block of 1,000 transactions, the stock median was 421.61 ms
-and peak RSS had a median of 2,801,664 bytes. The K facade took
-1,069.33 ms and 3,047,424 bytes. The samples include adapters and motion.
+For each block of 1,000 transactions, the stock median was 555.38 ms
+and peak RSS had a median of 2,818,048 bytes. The K facade took
+1,335.45 ms and 3,080,192 bytes. The samples include adapters and motion.
 The host was busy with other builds, so these timings do not isolate
 the cost of any one change.
 
@@ -299,3 +299,27 @@ now stages the current sources per file under the sweep lock and checks
 the input digest again before it saves a new result. In the first test
 draft the K parser also rejected a local named fail with LSR0002.
 Renaming it rejected fixed the test.
+
+The first extraction exposed a second fault in the calling owner.
+The sweep rejected 23 changes but accepted success on helper refusal.
+Moving the byte-limit check inside the helper connects both failure
+paths to the same return in the owner. The existing one-byte-short
+test now exercises the return even with an unbounded production arena.
+A direct bounded owner constructor was rejected as private. A test of
+the helper with an explicit arena remains useful for the physical limit.
+
+The initial full check returned 1 with both the Cargo failures and
+the missed owner return. I stopped an intermediate check after changing
+the grant path, then restarted the final check, store sweep and benchmark
+in foreground sessions when the host stalled. Only completed measurements
+of the final sources count. The original integration failures are also
+recorded in the earlier sections above.
+
+With the limit check in the helper, a fresh sample rejected 22 faults
+and exposed two more allocation returns. The supplemental Wasm entry
+uses a one-byte record arena and an eight-byte haptic node arena.
+It executes the current owner code directly. The common trace still
+runs first with production capacities on every seeded copy. A mutant
+must pass both entries to survive. These budget tests check the actual
+refusal result and the next observable operation. They do not model a
+platform allocator abort or establish that arbitrary giant rows fit.

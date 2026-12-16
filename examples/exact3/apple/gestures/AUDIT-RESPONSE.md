@@ -118,3 +118,17 @@ test_gesture_storage rejects two bytes with one left, retries at exactly
 six total bytes and verifies the replacement row. The bounded helper
 test supplies a larger logical grant than physical space so it still
 exercises the actual push failure.
+
+The next store sample rejected 22 faults. Two return-value changes
+survived on allocation failure, after rows.push and cues.push or
+kinds.push. The normal owner starts with unbounded arenas. For this
+sample oracle/limits.py runs the normal fault replay and then changes
+only the initial budgets of two arenas in its isolated K copy.
+
+* test_gesture_descriptor_budget lends one byte to the record arena.
+  It checks that a failed append returns false and leaves no readable row.
+* test_gesture_cue_budget lends eight bytes to the node arena. It saves
+  one cue, rejects two, and successfully retries with one.
+
+These two Wasm tests are additional to the full native and Wasm replay.
+They execute the same method bodies, including the seeded edit.

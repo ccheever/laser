@@ -115,13 +115,18 @@ tests and vectors, plus the section of oracle/boundary.lsrk for its
 implementation. The normal replay includes every section. This keeps
 new queue cases from invalidating an unchanged bridge sample.
 
+The store sweep also calls oracle/limits.py. It first runs the common
+fault replay, then repeats two allocation probes on Wasm using a fresh
+owner with explicit arena budgets. Only the two arena initializers change.
+The supplemental result is in rung2.mutation_provenance.store.bounded_owner.
+
 To force a file after a group build,
 set TMPDIR to the pin-specific output directory and run
 `python3 -B oracle/mutations.py store` (or another local file stem).
 
 The oracle directory is scaffolding. The adapter has 1,216 Rust lines.
-The rest has 560 Rust lines, 832 Python lines, 14 JavaScript lines and
-668 K test lines. The launcher has eight shell lines. There are 191
+The rest has 560 Rust lines, 874 Python lines, 14 JavaScript lines and
+696 K test lines. The launcher has eight shell lines. There are 191
 recorded rows. The 747 local implementation lines exclude the unchanged
 vendor tree, the lead's shared types, the reproducer and generated bindings.
 
