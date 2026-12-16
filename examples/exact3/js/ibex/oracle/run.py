@@ -18,6 +18,7 @@ import prepare
 import observe
 import results
 import repository
+import writer_check
 from prepare import rust_tree, work, overlay
 
 subset = set(sys.argv[2:]) if sys.argv[1:2]==["probe"] else set()
@@ -35,14 +36,14 @@ phase = report["rung1"] = dict(commands=[])
 cargo = ["cargo", "test", "--offline", "--locked", "-p", "exact-js-ibex"]
 
 
-def run(*args, cwd=None, reject=False):
+def run(*args, cwd=None, expected=0):
     cmd = shlex.join(list(map(str, args))).replace(str(work), "$CARGO_TARGET_DIR/ibx-check").replace(laser, "$LASER")
     if cwd:
         cmd = f"(cd {str(cwd).replace(str(work), '$CARGO_TARGET_DIR/ibx-check')} && {cmd})"
     phase["commands"].append(cmd)
     print(cmd, flush=True)
     proc = subprocess.run(args, cwd=cwd, text=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
-    if proc.returncode != (1 if reject else 0):
+    if proc.returncode != expected:
         (work/"last-failure.log").write_text(proc.stdout)
         if "verify" in args and proc.stdout.startswith("{"):
             print(json.loads(proc.stdout).get("certification_errors"),flush=True)
@@ -72,14 +73,7 @@ def build(body):
 
 def bench():
     rust = rust_tree()/"js/ibex/src"
-    wire = (rust/"wire.rs").read_text()
-    (work/"writer.rs").write_text("const MAX_COUNT: usize=1<<26;\n" +
-        wire[wire.index("struct ReplyWriter {"):wire.index("    /// Meter")] +
-        wire[wire.index("    fn check_additional("):wire.index("    #[inline]\n    fn push(&mut self, b:")] + "}\n")
-    writer=(work/"writer.rs").read_text()
-    bridge=Path("oracle/adapter/wire.rs").read_text()
-    (work/"writer_k.rs").write_text(writer[:writer.index("    fn make_room(")] +
-        bridge[bridge.index("fn make_room("):bridge.index("fn check_collection_budget(")] + "}\n")
+    writer_check.extract(rust,work)
     shutil.copy("oracle/bench.rs", work)
     os.environ.update(K_ABI=str(abi/"ibx.rs"), SHIPPING=str(rust/"wire/strings.rs"),
                       ADAPTER=str(Path("oracle/adapter/strings.rs").resolve()))
@@ -110,7 +104,7 @@ def replay(name, body, tests, mutations):
     program, groups = directed.batch(name, body, mutations)
     mutant = work/(name+"_mutants.lsrk")
     mutant.write_text(program)
-    verdict = json.loads(run(laser, "test", mutant, "--json", "--native-timeout-ms", "3600000", reject=True))
+    verdict = json.loads(run(laser, "test", mutant, "--json", "--native-timeout-ms", "3600000", expected=1))
     results.complete(verdict,mutant)
     phase[name]["failing_tests"] = directed.check(verdict,groups)
     phase[name]["rejected"] = [[old,new] for old,new,_ in mutations]
@@ -312,6 +306,7 @@ else:
         log = run(*cargo, "--all-features", "--lib", cwd=overlay)
         print(log.split("test result: ")[-1])
     elif not sys.argv[1:]:
+        phase["writer_adapter"]=writer_check.check(rust_tree()/"js/ibex/src",work,abi,run,core)
         integration()
         report["repository"] = repository.check(work)
     destination = work/("replay.json" if sys.argv[1:] else "evidence.json")
