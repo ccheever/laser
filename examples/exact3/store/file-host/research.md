@@ -1115,3 +1115,27 @@ The file-host trace advances by the completed count and records the
 second extent at 4 GiB plus four. The native, sanitizer, Pilot and
 wasm32 results live in web-io.json. The web provider keeps ownership
 of the row and operation payloads.
+
+## Checked header selection on 3214567e
+
+The native slot check and legacy search need different filters and
+the same read order. I used the published header_accept with a single
+decoded slot at a time. A host that eagerly read the whole file before
+calling the filter could report a later read error after an earlier
+match. The K controller asks for one offset at a time. A history can
+contain an open and at most seven read completions. The original Rust
+method supplies the next request or the terminal answer in the oracle.
+The mock file takes decoded words. It makes no claim about the web CRC.
+
+The new 168 fixed prefixes and one million seeded inputs cover both
+policies, including unsupported versions, invalid headers, missing
+files, errors, and slot exhaustion. The omission control bypasses the
+generated binding. Seven targeted changes test opening, failure,
+acceptance, result, count and offset. A separate sweep on header.lsrk
+rejected 39 of 40 changes. The surviving change is equivalent over
+all valid prefixes as detailed in identity/mutation-survivors.tsv.
+
+The integration kept the native log version check in K. It observed
+four first calls to that check and 405 to the new slot controller.
+The two Rust test files remain unclaimed. The standalone trace covers
+27 of 30 literal declarations in account_tests and 24 of 26 in next_tests.
