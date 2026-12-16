@@ -140,8 +140,19 @@ segmented and adapted runs passed eight assigned tests with 372
 records. The dependent passed 41 tests and other engine targets
 passed 248 with six ignored. Stock and adapted contract builds
 still fail on E0063. State reproduced the same blocker, and fields
-again rejected the missing keyframe vectors. These are results
-through fields only.
+again rejected the missing keyframe vectors.
+
+Native passed the oracle, K, join and generated stages. That includes
+33 specification tests, 147 native tests, 15 fields tests, eleven
+fixed faults and a million generated inputs per entry for fourteen
+entries. The adapter passed 82 library tests, 41 worker tests and
+14 native view tests. The two stock-fixture builds failed on E0063.
+The stock oracle had 12 passes and three failures. With the regenerated
+fixture, the adapted diagnostic passed 279 tests, ignored two and
+failed the same three. The new comparison in oracle/group_sweeps.py
+was tested on the saved output and nine controls. It preserves the
+failed result and checks the names even when the totals match.
+These results cover the full command through native.
 
 [The updated providers](shared/providers-evidence.json) matched all
 36 pinned row-pair observations, 1,000,369 saved images and a million

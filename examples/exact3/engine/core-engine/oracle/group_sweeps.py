@@ -4,6 +4,7 @@ import csv
 import hashlib
 import json
 import os
+import re
 import subprocess
 import sys
 import tempfile
@@ -82,6 +83,21 @@ def stage_windows(base):
     path.write_text(source.replace(default, selected))
 
 
+def native_failures(results):
+    # The diagnostic runs all integration targets with a regenerated
+    # fixture. It must not add failures to the stock mirror's roster.
+    names = {}
+    complete = True
+    for label in ('reference_oracle', 'diagnostic'):
+        row = results[label]
+        failed = sorted(re.findall(r'^---- (.+) stdout ----$', row.get('output', ''), re.M))
+        names[label] = failed
+        complete &= row['passed'] + row['failed'] > 0
+        complete &= len(failed) == row['failed'] and bool(row['exit']) == bool(failed)
+    return dict(names, complete=complete,
+                matched=complete and names['reference_oracle'] == names['diagnostic'])
+
+
 def native():
     # The group's "all" command includes an unconditionally fresh kmutate
     # campaign. Use the same non-sweep stages, including the fixed fault tests.
@@ -110,6 +126,12 @@ def native():
             tests = subprocess.check_output([sys.executable, '-B', '-c', call], text=True, env=env)
             result['rungs']['2']['audit_mutations'] = json.loads(tests)
     result['passed'] = not any(item['exit'] for item in result['stages'].values())
+    three = result['rungs']['3']
+    if 'diagnostic' in three['results']:
+        comparison = native_failures(three['results'])
+        three['failure_comparison'] = comparison
+        result['passed'] &= comparison['matched']
+        print('Native stock and diagnostic failures', comparison, flush=True)
     Path('evidence.json').write_text(json.dumps(result, indent=2) + '\n')
     return int(not result['passed'])
 

@@ -52,7 +52,10 @@ insertion index (is 1094713344) should be <= len (is 0)
 
 The affected tests were a_direct_action_matches_lean_after_commit_and_after_refusal,
 programs_match_ledger and seeded_observation. This is separate from the
-default product and the contract compilation error.
+default product and the contract compilation error. The fresh
+3214567e native run had the same three test names and insertion
+indices with stock Rust and with the adapter. The latter diagnostic
+passed 279 tests and ignored two after fixture regeneration.
 
 ## Other product selections
 

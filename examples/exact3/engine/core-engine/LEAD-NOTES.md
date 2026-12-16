@@ -1237,3 +1237,17 @@ carried_tests.group_cases and source with the eight rows added. The
 effects replay of 50 input rows passed 60 of 60 tests on native,
 ASan/UBSan, Pilot and Wasm. Lean approved 1,223 of 1,703 Wasm sites.
 The failed group check stands until the vectors land.
+
+## Native comparison on compiler 3214567e
+
+### Native
+
+The stock oracle and the adapted diagnostic both failed
+oracle::a_direct_action_matches_lean_after_commit_and_after_refusal,
+oracle::programs_match_ledger and oracle::seeded_observation.
+The three insertions at semantics/difftest/src/mirror.rs:176:35
+have identical indices. The aggregate now compares the two failure
+lists and checks that every failure has a test name. Keep the
+reference_oracle and diagnostic output in your report. The mirror
+owner needs to resolve the out-of-range inserts. The separate
+stock-fixture blocker remains E0063 in core-link.
