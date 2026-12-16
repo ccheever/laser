@@ -272,3 +272,30 @@ An initial manual invocation outside check.sh inherited release LTO.
 The Apple linker rejected Rust LLVM 23 bitcode with `Not an int attribute`.
 Reusing the gate's existing `CARGO_PROFILE_RELEASE_LTO=false` setting
 resolved that build. The reference source and toolchain stayed unchanged.
+
+## Sharing AndroidShaper with android/hybrid
+
+The hybrid Tier-2 adapter already calls the K owners. A K client
+previously had to rebuild the private command prefixes and convert
+the JNI result through a host glyph view. [The shared module](EXPORTS.md)
+now copies key bytes directly from the decoded run and keeps f32
+payloads as words. It reports the space required for both outputs
+before writing either one. An undersized caller can grow its buffers
+without issuing a second Java call. One session still owns all IDs,
+cache entries and the outstanding request.
+
+A first client test passed a shortened packed run to the decoder.
+The saved vector omits trailing zeros. Supplying 87 bytes for the
+90-byte run caused the JNI fallback to publish an empty run. Restoring
+the declared length reproduced glyphs 72 and 128640 and the byte-3
+fallback boundary for the rocket. The client also checks a metrics
+cache hit, normalization of out-of-order word boundaries, provider
+version and global reference release.
+
+The [shared check](shared/evidence.json) passed seven tests on each
+of optimized native, ASan/UBSan, Pilot and Wasm. Lean approved 67
+sites and left 46 residual. All 40 sampled mutations failed the
+Wasm import tests. These results cover the ordinary single-buffer
+handoff using symbolic JNI results. The existing paged driver handles
+large strings and catalogue tokens. The live VM and TextMeasurer
+remain platform dependencies. No dependent coverage is credited here.

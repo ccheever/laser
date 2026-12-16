@@ -22,6 +22,14 @@ The host supplies the JNI function tables. See [coverage](coverage.csv) and [evi
 | JniAndroidShaperBridge::{shape_run, font_metrics, word_boundaries} | TaJni.turn, units, finish, read | K constructs UTF-16 and Java arguments, selects array regions and projects replies, including malformed runs and fallbacks. |
 | JniAndroidShaperBridge::provider_version | TaJni.version | K formats the retained signed API level on demand. |
 
+## Shared K interface
+
+[EXPORTS.md](EXPORTS.md) lists the frozen shaper and callback records,
+the files to vendor and the JNI handoff. The [shared module](shared/android_shaper.lsrk)
+converts requests and completions between the existing owners. The
+[linked caller](oracle/shared_client.lsrk) drives both owners without
+a Rust adapter. Its symbolic JNI service runs on the development host.
+
 ## Session boundary
 
 The adapter sends one operation to `TaSession.step`. The result is the
@@ -44,9 +52,10 @@ When a host callback unwinds, the driver calls `TaSession.cancel` and
 refreshes the catalogue before propagating the original panic payload.
 An already resolved face survives. A subsequent request can proceed. The
 Rust driver owns the synchronous call frame and lends its original text
-and argument words again on completion. The protocol is private, with
-one driver and no externally supplied completion handles. No cancellation
-API exists in the original trait. The shaper and its public fonts normally share one K owner.
+and argument words again on completion. It accepts no externally supplied
+completion handles. K callers can use the published constructors
+and completion helpers. No cancellation API exists in the original
+trait. The shaper and its public fonts normally share one K owner.
 After an exchange, the next operation using the shaper's caches binds a
 fresh owner to the old run caches and the incoming catalogue and metrics.
 The source owners remain valid for the other party to the exchange.
@@ -110,6 +119,8 @@ files to this Laser checkout. The K-only build needs no Rust tree.
 | Command | Scope |
 |---|---|
 | `./check.sh` | Regenerate and compare the oracle, check Lean and all three test builds, run Wasm and native comparisons, test the scratch overlay and exercise mutations. Writes the new evidence.json under the build directory. |
+| `./shared/check.sh` | Verify the sibling import and its handoff to both owners without Rust. Compare [shared evidence](shared/evidence.json) and the mutation inputs. |
+| `./shared/check.sh all` | Run the crate gate followed by the shared checks. |
 | `./check.sh build` | Build and verify the portable library and both native owners from K alone. |
 | `./check.sh replay` | Replay the portable and shaper cases with the three Laser test builds. |
 | `./check.sh recover` | Check abandoned calls and distinct map, face and language indices with session vectors. |
@@ -146,9 +157,9 @@ the pin, replaces both implementation files and leaves test files byte-identical
 
 ### Scaffolding excluded from coverage
 
-There are 1,274 implementation lines of K, 2,098 unchanged vendor lines,
-1,021 Rust adapter lines including its link script, and 1,999 other Rust
-harness and benchmark lines. The scratch overlay copies 47 lines of
+There are 1,274 implementation lines of K, 178 shared K lines,
+2,098 unchanged vendor lines, 1,021 Rust adapter lines including its
+link script, and 1,999 other Rust harness and benchmark lines. The scratch overlay copies 47 lines of
 public constants, data types and the bridge trait. The oracle also
-uses 631 K test lines, 904 Python lines and 60 JavaScript lines.
+uses 942 K test lines, 983 Python lines and 73 JavaScript lines.
 Generated bindings, vectors and mutation logs are excluded from those counts.

@@ -1,0 +1,2 @@
+seam	kind	rows waiting	lines waiting	state
+AndroidShaper and AndroidShaperBridge	callback	android/hybrid/src/tier2_text.rs,android/hybrid/src/measure.rs,android/hybrid/src/jni/tier2.rs,android/hybrid/src/tests.rs	2184	published
