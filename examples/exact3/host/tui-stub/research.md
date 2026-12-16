@@ -526,3 +526,13 @@ visible-only path never touches that flag. Four additional tests and
 40 mutations passed on the same live differential baseline. The first
 test expression mixed a shift and inequality. LSR0010 required explicit
 parentheses around the shift.
+
+### Native callbacks
+
+Six new cases cover the continuation protocol for all fourteen native
+methods, including a disabled session, missing timer targets and invalid
+listener indices. The adapted VM matched the stock byte trace including
+native_errors and the retirement probes. The mutation sweep rejected 39
+of 40 edits. Changing the partition at action 10 sends that value to the
+other function. Both return zero there for all arguments. The ledger
+records that equivalence and the check rejects any additional survivor.

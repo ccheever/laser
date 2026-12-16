@@ -12,6 +12,7 @@ UNITS = {
     "facade": ["facade", "facade_vectors"],
     "retire": ["retire"],
     "boot": ["boot"],
+    "dispatch": ["dispatch"],
 }
 
 
@@ -79,8 +80,16 @@ def record(key, out):
     with open(out) as src:
         rows = list(csv.DictReader(src, delimiter="\t"))
     assert rows
+    with open("reload/mutation-survivors.tsv") as src:
+        allowed = {(r["line"], r["change"]) for r in csv.DictReader(src, delimiter="\t")
+                   if r["file"] == key + ".lsrk" and r["reason"]}
     for row in rows:
-        assert row["file"] == key + ".lsrk" and row["result"] == "refused", row
+        assert row["file"] == key + ".lsrk", row
+        if row["result"] == "SURVIVED":
+            allowed.remove((row["line"], row["was"] + " to " + row["became"]))
+        else:
+            assert row["result"] == "refused", row
+    assert not allowed, allowed
     with Path("reload", key + "-mutations.tsv").open("w") as stream:
         writer = csv.DictWriter(stream, "file line class was became result".split(), delimiter="\t",
                                 lineterminator="\n", extrasaction="ignore")

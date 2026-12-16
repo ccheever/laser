@@ -9,6 +9,8 @@ def install(path):
                            Path("oracle/adapter/retire.rs").read_text())
     code = replace_between(code, "pub fn install_hot_reload_api(", "type Log =",
                            Path("oracle/adapter/boot.rs").read_text())
+    code = replace_between(code, "fn dispatch_hot_native(", "fn boot_action(",
+                           Path("oracle/adapter/dispatch.rs").read_text())
     path.write_text(code)
 
 
@@ -16,7 +18,7 @@ def controls(tmp, target, answers):
     import audit
     import os
     import subprocess
-    calls = {"tui_retire", "tui_retire_message", "tui_boot"}
+    calls = {"tui_retire", "tui_retire_message", "tui_boot","tui_dispatch"}
     assert calls <= audit.observe(tmp)
     exe = target / "debug/examples/harvest"
     refused = []
