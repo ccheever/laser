@@ -1,0 +1,34 @@
+from "media.lsrk" import CliGraphWord
+from "ledger.lsrk" import CliGraphIndex, CliGraphEntry, cli_graph_cache_slot
+
+pub fn test_cli_graph_index() -> bool:
+	var rows: FixedArray[CliGraphEntry,4]=fixed_new()
+	var bytes: FixedArray[u8,6]=fixed_new()
+	var index=CliGraphIndex(count: 0,used: 0)
+	if cli_graph_cache_slot(path: b"ab",insert: false,edit index:,edit bytes: bytes.as_mut_slice(),edit rows: rows.as_mut_slice())!=0: return false
+	if cli_graph_cache_slot(path: b"ab",insert: true,edit index:,edit bytes: bytes.as_mut_slice(),edit rows: rows.as_mut_slice())!=1: return false
+	if cli_graph_cache_slot(path: b"b",insert: true,edit index:,edit bytes: bytes.as_mut_slice(),edit rows: rows.as_mut_slice())!=2: return false
+	if cli_graph_cache_slot(path: b"a",insert: true,edit index:,edit bytes: bytes.as_mut_slice(),edit rows: rows.as_mut_slice())!=3: return false
+	if cli_graph_cache_slot(path: b"aaa",insert: true,edit index:,edit bytes: bytes.as_mut_slice(),edit rows: rows.as_mut_slice())!= -1: return false
+	if index.used!=4 or index.count!=3: return false
+	if cli_graph_cache_slot(path: b"aa",insert: true,edit index:,edit bytes: bytes.as_mut_slice(),edit rows: rows.as_mut_slice())!=4: return false
+	if cli_graph_cache_slot(path: b"",insert: true,edit index:,edit bytes: bytes.as_mut_slice(),edit rows: rows.as_mut_slice())!= -1: return false
+	if cli_graph_cache_slot(path: b"b",insert: true,edit index:,edit bytes: bytes.as_mut_slice(),edit rows: rows.as_mut_slice())!=2: return false
+	if cli_graph_cache_slot(path: b"ab",insert: false,edit index:,edit bytes: bytes.as_mut_slice(),edit rows: rows.as_mut_slice())!=1: return false
+	if cli_graph_cache_slot(path: b"aa",insert: false,edit index:,edit bytes: bytes.as_mut_slice(),edit rows: rows.as_mut_slice())!=4: return false
+	if cli_graph_cache_slot(path: b"ac",insert: false,edit index:,edit bytes: bytes.as_mut_slice(),edit rows: rows.as_mut_slice())!=0: return false
+	if rows[0].slot!=2 or rows[1].slot!=3 or rows[2].slot!=0 or rows[3].slot!=1: return false
+	return index.used==6 and index.count==4 and bytes.as_slice().eq_at(0,b"abbaaa")
+
+pub fn test_cli_graph_index_corrupt() -> bool:
+	var rows: FixedArray[CliGraphEntry,1]=fixed_new()
+	var bytes: FixedArray[u8,1]=fixed_new()
+	var index=CliGraphIndex(count: 2,used: 0)
+	if cli_graph_cache_slot(path: b"",insert: true,edit index:,edit bytes: bytes.as_mut_slice(),edit rows: rows.as_mut_slice())!= -2: return false
+	index=CliGraphIndex(count: 0,used: 2)
+	if cli_graph_cache_slot(path: b"",insert: true,edit index:,edit bytes: bytes.as_mut_slice(),edit rows: rows.as_mut_slice())!= -2: return false
+	index=CliGraphIndex(count: 1,used: 0)
+	rows[0]=CliGraphEntry(key: CliGraphWord(first: 0,last: 1),slot: 0)
+	if cli_graph_cache_slot(path: b"",insert: true,edit index:,edit bytes: bytes.as_mut_slice(),edit rows: rows.as_mut_slice())!= -2: return false
+	rows[0]=CliGraphEntry(key: CliGraphWord(first: 0,last: 0),slot: 1)
+	return cli_graph_cache_slot(path: b"",insert: true,edit index:,edit bytes: bytes.as_mut_slice(),edit rows: rows.as_mut_slice())== -2

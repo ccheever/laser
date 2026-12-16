@@ -16,6 +16,7 @@ examples = {
     'cli_graph_ts_candidate': ('b"app.js",8,&mut buf','6','app.ts'),
     'cli_graph_bind': ('b"x",b"local/",&[],&[],&[],&[bindings::CliGraphWord{first:0,last:1}],true,false,false,&mut buf[..1]','0',r'\x01'),
     'cli_graph_table_order': ('b"a.json",&[tables::CliGraphWord{first:0,last:6}],&mut [0u32;1]','1',''),
+    'cli_graph_cache_slot': ('b"k",true,&mut ledger::CliGraphIndex::default(),&mut buf,&mut [ledger::CliGraphEntry::default();1]','1','k'),
     'cli_graph_media': ('b"a",&[],&[],&[media::CliGraphWord{first:0,last:1};2],&mut buf','0',r'\x01\x00'),
 }
 

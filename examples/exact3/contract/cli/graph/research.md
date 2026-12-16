@@ -304,3 +304,12 @@ stable order. Canonicalization follows selection. Each basename needs
 two u32 offsets and up to one returned index in addition to its bytes.
 The first sweep stalled after a mutation changed j-=1 to j-=0. The
 run was stopped and the loop bounded by the number of earlier entries.
+
+[observed] Static data now uses a K sorted index for canonical path
+bytes. Only K allocates the next slot, inserts the key, and updates
+the published lengths. Probe misses never allocate slots. Receipt of
+a successful read precedes insertion. Two cursor words, 12 bytes per
+key and a copy of its bytes replace the Rust HashMap in the adapter.
+The caller supplies capacity and retains the Arc and display path in
+issuance order. The syntax lease, live read policy and diagnostic
+formatter remain Rust. Byte equality here requires canonical OS paths.

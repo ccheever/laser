@@ -4,3 +4,4 @@ sources.lsrk	55	<	<=	The graph mode reaches stages 1 2 3 15 16 17 and 0 only. St
 walk.lsrk	62	false	true	The three read selectors only distinguish miss codes 0 4 5 6. All consume the supplied document. A hit or cycle returns before these flags are read. This applies to both sampled flips.
 media.lsrk	70	keep[j]==0	false	A discarded family has an equal earlier representative. Comparing it too can only repeat a comparison of the same name and face multiset.
 tables.lsrk	18	j==0	false	The counted loop starts j at count and decrements it once per continuing iteration. It can only reach zero after the last iteration.
+ledger.lsrk	42	<	<=	A zero comparison already returned the cached slot on the preceding line.

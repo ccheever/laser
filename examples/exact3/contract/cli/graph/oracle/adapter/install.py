@@ -91,3 +91,17 @@ def install(modules):
     unreachable!()''')
     replace('sources/data.rs','        if name.starts_with("local/") {', '        Ok(())', (adapter/'bindings.rs').read_text())
     replace('sources/tail.rs','        let mut tables: Vec<PathBuf>', '        sources.extend(tables.into_iter()', (adapter/'tables.rs').read_text())
+    replace(path,'        let mut loaded_cache:', '        for index in 0..unit_count',
+            '        let mut loaded_cache = GraphDataLeases::default();\n')
+    replace(path,'        cache: &mut std::collections::HashMap', '\n    ) -> Result<LoadedDataFile',
+            '        cache: &mut GraphDataLeases,')
+    replace(path,'        if let Some(existing) = cache.get(&key)', '            if existing.format', '''
+        if let Some(id) = cache.slot(&key,false) {
+            let existing=&cache.payloads[id];
+''')
+    replace(path,'        cache.insert(key, loaded.clone());', '        Ok(loaded)', '''
+        assert_eq!(cache.slot(&key,true),Some(cache.payloads.len()));
+        cache.payloads.push(loaded.clone());
+''')
+    with (src/path).open('a') as out:
+        out.write('\n'+(adapter/'ledger.rs').read_text())
