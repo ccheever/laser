@@ -3,7 +3,7 @@ import struct
 folder=Path(__file__).parent
 support=["shared.lsrk","shared/flow.lsrk","vendor/base/007/text.lsrk","flow/whitespace.lsrk","vendor/base/007/libm/integral.lsrk","vendor/base/007/libm/remainder.lsrk","vendor/layout/unit/types.lsrk","vendor/layout/unit/lib.lsrk"]
 probes={"driver":"lines.rs","intrinsic":"lines.rs","offers":"lines.rs","choices":"lines/balance.rs","hyphens":"lines/hyphen.rs"}
-bypassed=["Settings, height, tabs, exclusions, scan admission, closing edges, publication and binary refit","Intrinsic requests, glyph traversal, minimum width, paragraph direction, tab advance, candidate action, settled width with edge and discretionary contributions","Greedy fallback, candidate scheduling, pair resume, forced prefixes, choice validation and output progression","Soft hyphen scan, visibility, hidden piece, selection extension and displacement"]
+bypassed=["Settings, height, tabs, exclusions, break partition, plain measurement, scan admission, closing edges, publication and binary refit","Intrinsic requests, glyph traversal, minimum width, paragraph direction, tab advance, candidate action, settled width with edge and discretionary contributions","Greedy fallback, candidate scheduling, pair resume, forced prefixes, choice validation and output progression","Soft hyphen scan, visibility, hidden piece, selection extension and displacement"]
 mutations=[]
 def slots(engine):
     path=engine/"items.rs"
@@ -172,6 +172,18 @@ def stage(engine):
             _ => unreachable!(),
         }
 ""","fn candidate(")
+    lines("            let hint = self.break_cursor;", "            let next = p.next_filtered_break",rust("seek"))
+    lines("            let indent = if self.continuation", "            // Tab stops", """            let indent=engine_k::te_selection_indent(self.continuation as u32,p.settings.indent.raw()).unwrap();
+""","fn candidate(")
+    lines("        let plain_measure =", "        let prefix_start =", """        let plain_measure=engine_k::te_selection_plain(!p.tabs().is_empty(),!p.edge_prefix().is_empty(),
+            !p.spaced_hyphens().is_empty(),p.flow.has_place,!p.itemization.boxes.is_empty()).unwrap();
+""")
+    lines("                let fit_end = p.trim_end_at(end).max", "            } else {", """                let fit_end=engine_k::te_selection_fit(scan.measure.start as u32,end as u32,
+                    p.trim_end_at(end) as u32).unwrap() as usize;
+                engine_k::te_selection_advance(scan.measure.origin,prefix_start,p.prefix[fit_end]).unwrap()
+""","let used = if plain_measure")
+    lines("            let mut fits_line = fits(used, scan.width);", "            if fits_line && soft", """            let mut fits_line=engine_k::lu_fits(used,scan.width).unwrap();
+""")
     lines("            let tab_origin =", "            let mut segment",rust("bands"))
     lines("                let h = unit(height", "                self.probe_height =", """                let h=LayoutUnit::from_raw(engine_k::te_selection_probe(height(p.strut,&p.styles[0]),self.probe_height.raw()).unwrap());
 """)
@@ -232,6 +244,12 @@ def stage(engine):
     runpy.run_path(str(folder/"storage.py"))["stage"](engine)
 
 mutations=[
+ ("extent","h.cell>=h.end","h.cell>h.end"),
+ ("hint","if hint>=count:", "if hint>count:"),
+ ("partition","if current<=byte:", "if current<byte:"),
+ ("plain","return not (tabs or edges or hyphens or places or boxes)", "return not (tabs or edges or hyphens or places)"),
+ ("fast_advance","(origin+(last-first))-origin", "(origin+(last+first))-origin"),
+ ("indent_total","return indent+used","return indent-used"),
  ("default","tab_size_bits: f64_to_bits(8.0)","tab_size_bits: f64_to_bits(7.0)"),
  ("admit","if properties and custom","if properties or custom"),
  ("omitted","return rule!=omitted","return rule==omitted"),

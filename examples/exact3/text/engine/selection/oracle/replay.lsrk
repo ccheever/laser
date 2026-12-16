@@ -60,7 +60,8 @@ fn te_check_hyphens(row: Slice[u8]) -> bool:
 		let available=f64_from_bits(row.read_u64_le(36))
 		let start=f64_from_bits(row.read_u64_le(44))
 		let stop=f64_from_bits(row.read_u64_le(52))
-		let ext=te_extension(kind: a, before: 1.0, available:, start:, stop:, width: 1.0078125, base: row.read_u32_le(12), level: row.read_u32_le(16), first: as_u64(row.read_u32_le(60)), last: as_u64(row.read_u32_le(64)))
+		let h=TeSpacedHyphen(cell: 1, end: 3, width_bits: f64_to_bits(1.0078125), glyphs: 0, following: a)
+		let ext=te_extension(h:, before: 1.0, available:, start:, stop:, base: row.read_u32_le(12), level: row.read_u32_le(16), first: as_u64(row.read_u32_le(60)), last: as_u64(row.read_u32_le(64)))
 		if ext.present!=expected or ext.first!=as_u64(row.read_u32_le(20)) or ext.last!=as_u64(row.read_u32_le(24)): return false
 		return as_u32(ext.advance)==row.read_u32_le(28) and as_u32(ext.gap)==row.read_u32_le(32)
 	if op==0: return te_shows(kind: a, through: f64_from_bits(row.read_u64_le(12)), available: f64_from_bits(row.read_u64_le(20)))==(expected!=0)
@@ -81,6 +82,10 @@ fn test_te_selection_hyphen_opens() -> bool:
 
 @export_abi
 fn test_te_selection_hyphen_protocol() -> bool:
+	for i in 0..<3:
+		let h=TeSpacedHyphen(cell: 1, end: i, width_bits: f64_to_bits(1.0), glyphs: 0, following: 2)
+		let ext=te_extension(h:, before: 0.0, available: 1.0, start: 0.0, stop: 2.0, base: 0, level: 0, first: 0, last: 1)
+		if (ext.present==1)!=(i==2): return false
 	if te_hyphen_open(0xffffffff).done!=1: return false
 	if te_hidden_piece(cell: 0, target: 0, mode: 0, before: 0, after: 0): return false
 	var s=te_hyphen_open(0)
@@ -256,6 +261,22 @@ fn te_check_driver(row: Slice[u8]) -> bool:
 		let result=te_selection_painted(edit s:, earlier: e, used:, width:)
 		if result!=row.read_u32_le(40): return false
 		return result==4 or (s.phase==row.read_u32_le(44) and s.index==row.read_u32_le(48))
+	if op==4:
+		var seek=te_selection_seek(count: a, hint: b)
+		for i in 0..<a:
+			if seek.low==seek.high: break
+			if seek.index>=a: return false
+			var previous: u32=0
+			if seek.index>0: previous=row.read_u32_le(20+4*seek.index)
+			let current=row.read_u32_le(24+4*seek.index)
+			if not te_selection_break(edit s: seek, byte: c, previous:, current:): return false
+		return seek.low==d and seek.high==d and seek.index==d
+	if op==5:
+		let origin=f64_from_bits(row.read_u64_le(4))
+		let first=f64_from_bits(row.read_u64_le(12))
+		let last=f64_from_bits(row.read_u64_le(20))
+		let used=te_selection_advance(origin:, first:, last:)
+		return f64_to_bits(used)==row.read_u64_le(28) and f64_to_bits(te_selection_total(indent: origin, used:))==row.read_u64_le(36)
 	let indent=f64_from_bits(row.read_u64_le(28))
 	let band=te_selection_band(left: as_i32(a), right: as_i32(b), width: as_i32(c), indent:, tabs: d!=0, rtl: e==1, applies: row.read_u32_le(24)!=0, closed: false)
 	return f64_to_bits(band.tab)==row.read_u64_le(36) and f64_to_bits(band.origin)==row.read_u64_le(44) and f64_to_bits(band.width)==row.read_u64_le(52)
@@ -306,8 +327,10 @@ fn test_te_driver_boundaries() -> bool:
 		if i==2 and value!=2: return false
 		if i==3 and value!=0: return false
 	if m.next_tab!=1 or m.settled!=3 or f64_from_bits(m.x_bits)!=2.0: return false
+	if te_measure_tab(edit m:, at: 3, fit: 4, paid: true, prefix: 1.0, settled: 1.0, left: 0.0, right: 0.0, interval: 2.0, minimum: 1.0)!=2: return false
+	if m.next_tab!=2 or m.settled!=4 or f64_from_bits(m.x_bits)!=4.0: return false
 	m.next_tab=0xffffffff
-	return te_measure_tab(edit m:, at: 3, fit: 4, paid: true, prefix: 0.0, settled: 0.0, left: 0.0, right: 0.0, interval: 2.0, minimum: 1.0)==3
+	return te_measure_tab(edit m:, at: 4, fit: 5, paid: true, prefix: 0.0, settled: 0.0, left: 0.0, right: 0.0, interval: 2.0, minimum: 1.0)==3
 
 @export_abi
 fn test_te_driver_edges() -> bool:
@@ -363,6 +386,8 @@ fn test_te_driver_state() -> bool:
 	if te_line_job_next(edit job:, event: 0, cells: 0, end: 0, bands: false, height: 0)!=6: return false
 	let band=te_selection_band(left: 4, right: 0, width: 10, indent: 1.0, tabs: true, rtl: true, applies: false, closed: true)
 	if band.full!=0 or band.width!= -1.0 or band.tab!=1.0625: return false
+	let closed=te_selection_band(left: 4, right: 100, width: 128, indent: 1.0, tabs: false, rtl: false, applies: false, closed: true)
+	if closed.width!=0.5 or closed.origin!=1.0625: return false
 	let full=te_selection_band(left: 0, right: 10, width: 10, indent: 1.0, tabs: true, rtl: true, applies: true, closed: false)
 	if full.full!=1: return false
 	var s=te_selection_refit(4)
@@ -395,3 +420,20 @@ fn test_te_driver_defaults() -> bool:
 	let high=te_selection_unit(px: 1.0e15, mode: 2)
 	let low=te_selection_unit(px: -0.0078125, mode: 3)
 	return invalid.diagnostic==1 and high.raw==2147483647 and high.diagnostic==0 and low.raw== -1
+
+@export_abi
+fn test_te_driver_seek() -> bool:
+	facets no_gc, fuel
+	for flags in 0..<32:
+		if te_selection_plain(tabs: (flags&1)!=0, edges: (flags&2)!=0, hyphens: (flags&4)!=0, places: (flags&8)!=0, boxes: (flags&16)!=0)!=(flags==0): return false
+	var s=te_selection_seek(count: 4, hint: 1)
+	if s.index!=1 or s.low!=0 or s.high!=4: return false
+	if not te_selection_break(edit s:, byte: 3, previous: 3, current: 4): return false
+	if s.low!=1 or s.high!=1 or s.index!=1: return false
+	if te_selection_break(edit s:, byte: 3, previous: 3, current: 4): return false
+	s=te_selection_seek(count: 4, hint: 4)
+	if s.index!=2: return false
+	if not te_selection_break(edit s:, byte: 4, previous: 3, current: 4): return false
+	if s.low!=3 or s.high!=4 or s.index!=3: return false
+	s.index=2
+	return not te_selection_break(edit s:, byte: 3, previous: 3, current: 4)

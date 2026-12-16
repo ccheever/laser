@@ -93,7 +93,7 @@ impl BalancedLines {
                         };
                         assert_eq!(pair(&mut self.state,true),1);
                         self.paint = None;
-                        Poll::Ready(indent + used)
+                        Poll::Ready(k::te_selection_total(indent,used).unwrap())
                     });
                     let Poll::Ready(chosen) = result else { return Poll::Pending; };
                     let ids: Vec<_> = chosen.iter().map(|&n| n as u64).collect();
@@ -112,7 +112,9 @@ impl BalancedLines {
                     let job = self.paint.get_or_insert_with(|| {
                         let indent = k::te_selection_indent(self.state.start,p.settings.indent.raw()).unwrap();
                         let mut job = PaintJob::new(p.as_ref(),self.state.start as usize,b,
-                            LayoutUnit::from_raw(self.state.block),indent,p.settings.width.to_f64()-indent);
+                            LayoutUnit::from_raw(self.state.block),indent,
+                            k::te_selection_band(0,p.settings.width.raw(),p.settings.width.raw(),indent,
+                                false,false,false,false).unwrap().width);
                         job.synchronous = synchronous;
                         job
                     });

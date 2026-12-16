@@ -9,7 +9,7 @@
                     let band=geometry(interval.0,interval.1,false);
                     let used=Measure::new(p,self.start,band.tab)
                         .through(p,end,false,&mut Budget::new(u32::MAX)).unwrap();
-                    let fits=engine_k::lu_fits(used+indent,band.span).unwrap();
+                    let fits=engine_k::lu_fits(engine_k::te_selection_total(indent,used).unwrap(),band.span).unwrap();
                     assert!(choices.reply(0,fits).unwrap());
                     if fits { break Some(interval); }
                 };

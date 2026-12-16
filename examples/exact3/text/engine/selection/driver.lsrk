@@ -181,3 +181,38 @@ pub fn te_settings_default(empty_calc: u32) -> TeSettings:
 @export_abi
 pub fn te_selection_unit(px: f64, mode: u32) -> LuResult:
 	return lu_saturating(px:, mode:)
+
+// Find the first break strictly after byte. A cached index can be stale
+// after a closed interval, so the provider also lends its predecessor.
+pub record TeSelectionSeek:
+	low: u32
+	high: u32
+	index: u32
+
+@export_abi
+pub fn te_selection_seek(count, hint: u32) -> TeSelectionSeek:
+	var index=hint
+	if hint>=count: index=count/2
+	return TeSelectionSeek(low: 0, high: count, index:)
+
+@export_abi
+pub fn te_selection_break(edit s: TeSelectionSeek, byte, previous, current: u32) -> bool:
+	if s.index<s.low or s.index>=s.high: return false
+	if current<=byte: s.low=s.index+1
+	else:
+		s.high=s.index
+		if previous<=byte: s.low=s.index
+	s.index=s.low+(s.high-s.low)/2
+	return true
+
+@export_abi
+pub fn te_selection_plain(tabs, edges, hyphens, places, boxes: bool) -> bool:
+	return not (tabs or edges or hyphens or places or boxes)
+
+@export_abi
+pub fn te_selection_advance(origin, first, last: f64) -> f64:
+	return (origin+(last-first))-origin
+
+@export_abi
+pub fn te_selection_total(indent, used: f64) -> f64:
+	return indent+used

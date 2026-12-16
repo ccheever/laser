@@ -1,3 +1,4 @@
+from "shared.lsrk" import TeSpacedHyphen
 from "flow.lsrk" import TeFlowSlot, te_slot_scalar, te_slot_outside
 from "whitespace.lsrk" import te_phase_two
 @export_abi
@@ -82,10 +83,10 @@ pub record TeSelectionExtension:
 	gap: i32
 
 @export_abi
-pub fn te_extension(kind: u32, before, available, start, stop, width: f64, base, level: u32, first, last: u64) -> TeSelectionExtension:
-	if kind!=2 or not lu_fits(used: before, offer: available) or lu_fits(used: before+stop-start, offer: available):
+pub fn te_extension(h: TeSpacedHyphen, before, available, start, stop: f64, base, level: u32, first, last: u64) -> TeSelectionExtension:
+	if h.following!=2 or h.cell>=h.end or not lu_fits(used: before, offer: available) or lu_fits(used: before+stop-start, offer: available):
 		return TeSelectionExtension(present: 0, first: 0, last: 0, advance: 0, gap: 0)
-	let value=lu_saturating(px: width, mode: LU_NEAREST)
+	let value=lu_saturating(px: f64_from_bits(h.width_bits), mode: LU_NEAREST)
 	var advance=value.raw
 	var gap=advance
 	if base==1: advance=lu_sub(a: 0, b: advance)

@@ -51,3 +51,8 @@ te_shows
 te_tab_advance
 te_settings_default
 te_selection_unit
+te_selection_advance
+te_selection_break
+te_selection_plain
+te_selection_seek
+te_selection_total
