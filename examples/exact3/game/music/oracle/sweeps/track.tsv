@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+track.lsrk	12	1	!=	==	refused	3	if h.error!=0: return h
+track.lsrk	12	1	h.error!=0	false	refused	3	if h.error!=0: return h
+track.lsrk	12	1	h.error!=0	true	refused	2	if h.error!=0: return h
+track.lsrk	15	1	>	>=	refused	3	if size>as_u64(dst.len):
+track.lsrk	15	1	size>as_u64(dst.len)	false	refused	2	if size>as_u64(dst.len):
+track.lsrk	15	1	size>as_u64(dst.len)	true	refused	2	if size>as_u64(dst.len):
+track.lsrk	21	1	<	<=	refused	0	for i in 0..<blocks:
+track.lsrk	33	1	index>=h.blocks	false	refused	2	if index>=h.blocks: return result
+track.lsrk	33	1	index>=h.blocks	true	refused	3	if index>=h.blocks: return result
+track.lsrk	33	1	>=	>	refused	3	if index>=h.blocks: return result
+track.lsrk	36	1	result.offset==0	true	refused	2	if result.offset==0: result.error=1
+track.lsrk	36	1	==	!=	refused	3	if result.offset==0: result.error=1
+track.lsrk	36	1	result.offset==0	false	refused	2	if result.offset==0: result.error=1
+track.lsrk	48	1	==	!=	refused	3	if tail==94: return r
+track.lsrk	48	1	tail==94	true	refused	2	if tail==94: return r
+track.lsrk	48	1	tail==94	false	refused	7	if tail==94: return r
+track.lsrk	49	1	<	<=	refused	3	if tail==95 or pcm.len<tags.len*2048:
+track.lsrk	49	1	tail==95 or pcm.len<tags.len*2048	true	refused	2	if tail==95 or pcm.len<tags.len*2048:
+track.lsrk	49	1	tail==95 or pcm.len<tags.len*2048	false	refused	3	if tail==95 or pcm.len<tags.len*2048:
+track.lsrk	49	1	or	and	refused	2	if tail==95 or pcm.len<tags.len*2048:
+track.lsrk	55	1	!=	==	refused	2	if status!=0:
+track.lsrk	69	1	>=	>	refused	3	if r.used>=capacity: break
+track.lsrk	69	1	r.used>=capacity	false	refused	3	if r.used>=capacity: break
+track.lsrk	69	1	r.used>=capacity	true	refused	2	if r.used>=capacity: break
+track.lsrk	71	1	next>0xffffffff	true	refused	2	if next>0xffffffff:
+track.lsrk	76	1	span.error!=0	true	refused	3	if span.error!=0:
+track.lsrk	76	1	!=	==	refused	2	if span.error!=0:
+track.lsrk	76	1	span.error!=0	false	refused	2	if span.error!=0:
+track.lsrk	82	1	false	true	SURVIVED	7	r=game_music_push(h:, q: r, edit tags:, edit pcm:, generation: r.generation, block:, src:, stale_fault: false)
+track.lsrk	83	1	!=	==	refused	3	if r.error!=0: return r
+track.lsrk	83	1	r.error!=0	false	SURVIVED	7	if r.error!=0: return r
+track.lsrk	92	1	==	!=	refused	3	if channels==1 or channels==2: total=samples/as_u64(channels)
+track.lsrk	92	1	channels==1 or channels==2	false	refused	2	if channels==1 or channels==2: total=samples/as_u64(channels)
+track.lsrk	94	1	and	or	refused	3	if channels==2 and (samples&1)!=0: h.error=1
+track.lsrk	94	1	channels==2 and (samples&1)!=0	true	refused	2	if channels==2 and (samples&1)!=0: h.error=1
+track.lsrk	100	1	q.used>=tags.len	false	refused	3	if q.used>=tags.len: return MusicBlock(offset: 0, index: 0, count: 0, error: 10)
+track.lsrk	100	1	q.used>=tags.len	true	refused	2	if q.used>=tags.len: return MusicBlock(offset: 0, index: 0, count: 0, error: 10)
+track.lsrk	102	1	>	>=	refused	2	if next>0xffffffff: return MusicBlock(offset: 0, index: 0, count: 0, error: 9)
+track.lsrk	108	1	a<b	false	refused	3	if a<b: return a
+track.lsrk	108	1	<	<=	SURVIVED	7	if a<b: return a

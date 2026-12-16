@@ -12,7 +12,8 @@ for log in sys.argv[1:]:
         path=Path(exe).resolve()
         assert path.is_file(),path
         for name,output in re.findall(r'^---- (.+?) stdout ----\n(.*?)(?=^---- |^successes:|^test result:|\Z)',body,re.M|re.S):
-            assert 'test '+name+' ... ok' in body,name
+            if 'entered game_' not in output:continue
+            assert re.search('^test '+re.escape(name)+r'(?: - should panic)? \.\.\. ok$',body,re.M),name
             for entry in re.findall(r'^entered (game_\w+)$',output,re.M):
                 cases.setdefault(entry,(path,name,log))
 assert cases,'No entered binding in the positive trace'

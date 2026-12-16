@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+pages.lsrk	16	1	<	<=	refused	0	for i in first..<n:
+pages.lsrk	18	1	!=	==	refused	1	if rows[at]!=0: return SpaceGraphSpan(at: i, count: rows[at+11])
+pages.lsrk	18	1	rows[at]!=0	true	refused	1	if rows[at]!=0: return SpaceGraphSpan(at: i, count: rows[at+11])
+pages.lsrk	18	1	rows[at]!=0	false	refused	1	if rows[at]!=0: return SpaceGraphSpan(at: i, count: rows[at+11])
+pages.lsrk	26	1	erase	true	refused	1	if erase:
+pages.lsrk	26	1	erase	false	refused	1	if erase:
+pages.lsrk	29	1	not game_space_meet(lo: b.lo, hi: b.hi, other_lo: b.lo, other_hi: b.hi)	false	refused	1	if not game_space_meet(lo: b.lo, hi: b.hi, other_lo: b.lo, other_hi: b.hi): return 3
+pages.lsrk	29	1	not game_space_meet(lo: b.lo, hi: b.hi, other_lo: b.lo, other_hi: b.hi)	true	refused	1	if not game_space_meet(lo: b.lo, hi: b.hi, other_lo: b.lo, other_hi: b.hi): return 3
+pages.lsrk	29	1	not	(removed)	refused	1	if not game_space_meet(lo: b.lo, hi: b.hi, other_lo: b.lo, other_hi: b.hi): return 3
+pages.lsrk	30	1	not (margin.x>=0.0 and margin.y>=0.0 and margin.z>=0.0)	true	refused	1	if not (margin.x>=0.0 and margin.y>=0.0 and margin.z>=0.0): return 3
+pages.lsrk	30	1	not (margin.x>=0.0 and margin.y>=0.0 and margin.z>=0.0)	false	refused	1	if not (margin.x>=0.0 and margin.y>=0.0 and margin.z>=0.0): return 3
+pages.lsrk	30	1	>=	>	refused	1	if not (margin.x>=0.0 and margin.y>=0.0 and margin.z>=0.0): return 3
+pages.lsrk	30	1	>=	>	refused	1	if not (margin.x>=0.0 and margin.y>=0.0 and margin.z>=0.0): return 3
+pages.lsrk	30	1	not	(removed)	refused	1	if not (margin.x>=0.0 and margin.y>=0.0 and margin.z>=0.0): return 3
+pages.lsrk	30	1	and	or	refused	1	if not (margin.x>=0.0 and margin.y>=0.0 and margin.z>=0.0): return 3
+pages.lsrk	30	1	and	or	refused	1	if not (margin.x>=0.0 and margin.y>=0.0 and margin.z>=0.0): return 3
+pages.lsrk	30	1	>=	>	refused	1	if not (margin.x>=0.0 and margin.y>=0.0 and margin.z>=0.0): return 3
+pages.lsrk	31	1	row[0]!=0 and row[1]==generation	false	refused	1	if row[0]!=0 and row[1]==generation:
+pages.lsrk	31	1	row[0]!=0 and row[1]==generation	true	refused	1	if row[0]!=0 and row[1]==generation:
+pages.lsrk	31	1	==	!=	refused	1	if row[0]!=0 and row[1]==generation:
+pages.lsrk	31	1	!=	==	refused	1	if row[0]!=0 and row[1]==generation:
+pages.lsrk	31	1	and	or	refused	1	if row[0]!=0 and row[1]==generation:
+pages.lsrk	33	1	game_space_contains(lo: old.lo, hi: old.hi, other_lo: b.lo, other_hi: b.hi)	false	refused	1	if game_space_contains(lo: old.lo, hi: old.hi, other_lo: b.lo, other_hi: b.hi): return 0
+pages.lsrk	33	1	game_space_contains(lo: old.lo, hi: old.hi, other_lo: b.lo, other_hi: b.hi)	true	refused	1	if game_space_contains(lo: old.lo, hi: old.hi, other_lo: b.lo, other_hi: b.hi): return 0
+pages.lsrk	36	1	or	and	refused	1	if not game_space_finite(p: lo) or not game_space_finite(p: hi): return 4
+pages.lsrk	36	1	not game_space_finite(p: lo) or not game_space_finite(p: hi)	false	refused	1	if not game_space_finite(p: lo) or not game_space_finite(p: hi): return 4
+pages.lsrk	36	1	not game_space_finite(p: lo) or not game_space_finite(p: hi)	true	refused	1	if not game_space_finite(p: lo) or not game_space_finite(p: hi): return 4
+pages.lsrk	36	1	not	(removed)	refused	1	if not game_space_finite(p: lo) or not game_space_finite(p: hi): return 4
+pages.lsrk	36	1	not	(removed)	refused	1	if not game_space_finite(p: lo) or not game_space_finite(p: hi): return 4
+pages.lsrk	57	1	<	<=	refused	0	for i in 0..<size:
+pages.lsrk	60	1	as_u64(id)!=except and game_space_graph_cross(rows:, p: at, b:)	true	refused	1	if as_u64(id)!=except and game_space_graph_cross(rows:, p: at, b:):
+pages.lsrk	60	1	as_u64(id)!=except and game_space_graph_cross(rows:, p: at, b:)	false	refused	1	if as_u64(id)!=except and game_space_graph_cross(rows:, p: at, b:):
+pages.lsrk	60	1	and	or	refused	1	if as_u64(id)!=except and game_space_graph_cross(rows:, p: at, b:):
+pages.lsrk	60	1	!=	==	refused	1	if as_u64(id)!=except and game_space_graph_cross(rows:, p: at, b:):
+pages.lsrk	68	1	add	true	refused	1	if add:
+pages.lsrk	68	1	add	false	refused	1	if add:
+pages.lsrk	72	1	<	<=	refused	0	for i in 0..<edges.len:
+pages.lsrk	74	1	!=	==	refused	1	if other!=id:
+pages.lsrk	74	1	other!=id	false	refused	1	if other!=id:
+pages.lsrk	74	1	other!=id	true	refused	1	if other!=id:

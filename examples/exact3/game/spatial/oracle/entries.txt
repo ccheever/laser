@@ -80,6 +80,7 @@ game_space_page_source
 game_space_parent
 game_space_past
 game_space_pose
+game_space_project
 game_space_range_cursor
 game_space_ranges
 game_space_reach
