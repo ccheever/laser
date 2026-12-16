@@ -403,3 +403,85 @@ pub fn test_la_tree_bitmap_polls() -> u32:
 	if not la_tree_advance_bitmap(edit m: m.as_mut_slice(), edit h: h.as_mut_slice(), edit b:, edit left:): return 14
 	if m[44]!=0 or m[45]!=0 or left!=0: return 15
 	return 0
+
+// A four-child allocation needs six payload words plus two heap words
+// and two block words. A failed request must leave both owners intact.
+pub fn test_la_tree_order_capacity() -> u32:
+	facets fuel
+	var m: FixedArray[u64, 80]=fixed_new()
+	var h: FixedArray[u64, 24]=fixed_new()
+	var dst: FixedArray[u32, 4]=fixed_new()
+	dst[0]=77
+	if la_tree_project_append(end: 5, head: 1, start: 0, length: 5, edit dst: dst.as_mut_slice().take_mut(3)) or dst[0]!=77: return 1
+	if not la_tree_project_append(end: 127, head: 9, start: 0, length: 127, edit dst: dst.as_mut_slice()): return 2
+	if dst[0]!=9 or dst[1]!=0 or dst[2]!=127 or dst[3]!=128: return 3
+	if not la_tree_project_append(end: 128, head: 9, start: 0, length: 128, edit dst: dst.as_mut_slice()): return 4
+	if dst[0]!=128 or dst[1]!=1 or dst[2]!=0 or dst[3]!=0: return 5
+	h[0]=2
+	for j in 0..<11:
+		let ok=la_tree_reserve_child(edit m: m.as_mut_slice(), edit h: h.as_mut_slice().take_mut(j), r: 24)
+		if ok!=(j==10): return 6
+		if not ok and (h[0]!=2 or m[41]!=0 or m[43]!=0): return 7
+	if m[41]!=4 or m[43]!=4 or h[0]!=10: return 8
+	m[42]=3
+	if not la_tree_reserve_child(edit m: m.as_mut_slice(), edit h: h.as_mut_slice(), r: 24) or h[0]!=10: return 9
+	m[42]=4
+	m[44]=1
+	h[4]=11
+	h[7]=19
+	h[8]=9
+	if not la_tree_reserve_child(edit m: m.as_mut_slice(), edit h: h.as_mut_slice(), r: 24): return 10
+	if m[41]!=12 or m[43]!=8 or h[12]!=11 or h[15]!=19 or h[20]!=9: return 11
+	m[42]=0x7fffffff
+	m[43]=0x80000000
+	if not la_tree_reserve_child(edit m: m.as_mut_slice(), edit h: h.as_mut_slice(), r: 24): return 12
+	m[42]=0x80000000
+	if la_tree_reserve_child(edit m: m.as_mut_slice(), edit h: h.as_mut_slice(), r: 24): return 13
+	m[1]=1
+	m[25]=1
+	m[26]=2
+	m[46]=7
+	m[47]=1
+	let k=LaNodeKey(index: 0, generation: 0)
+	let stale=LaNodeKey(index: 0, generation: 1)
+	if la_simple_tree_child_index(m: m.as_slice(), child: k)!=7: return 14
+	if la_simple_tree_child_index(m: m.as_slice(), child: stale)!=LA_TREE_NONE: return 15
+	m[26]=0
+	if la_simple_tree_child_index(m: m.as_slice(), child: k)!=LA_TREE_NONE: return 16
+	if la_tree_project_index(parent: false, at: 9, length: 1, offset: 0, anchor: 2)!=LA_TREE_NONE: return 17
+	return 0
+
+pub fn test_la_tree_number_end() -> u32:
+	facets fuel
+	var m: FixedArray[u64, 5]=fixed_new()
+	var h: FixedArray[u64, 5]=fixed_new()
+	for j in 0..<5:
+		h[j]=as_u64(j)
+		m[j]=as_u64(1)<<32
+	var ctx=LaTreeOrder(dense: true, writes: 0)
+	let _=la_tree_number(edit m: m.as_mut_slice(), h: h.as_slice(), base: 0, start: 1, end: 4, edit ctx:)
+	if m[0]!=0x100000000 or m[4]!=0x100000000 or ctx.writes!=3: return 1
+	let head=la_tree_ordinal(m: m.as_slice(), slot: 1, dense: true)
+	let last=la_tree_ordinal(m: m.as_slice(), slot: 3, dense: true)
+	if head.at!=1 or head.length!=3 or last.at!=1 or last.offset!=2: return 2
+	let _=la_tree_number(edit m: m.as_mut_slice(), h: h.as_slice(), base: 0, start: 4, end: 4, edit ctx:)
+	if m[4]!=0x100000000 or ctx.writes!=3: return 3
+	let _=la_tree_shift_groups(edit m: m.as_mut_slice(), h: h.as_slice(), base: 0, start: 1, end: 4, edit ctx:)
+	if m[4]!=0x100000000 or ctx.writes!=4: return 4
+	return 0
+
+pub fn test_la_tree_append_detach() -> u32:
+	facets fuel
+	var m: FixedArray[u64, 6]=fixed_new()
+	var h: FixedArray[u64, 6]=fixed_new()
+	var ctx=LaTreeOrder(dense: true, writes: 0)
+	for j in 0..<4:
+		let _=la_tree_order_insert(edit m: m.as_mut_slice(), edit h: h.as_mut_slice(), base: 0, n: j, i: j, key: LaNodeKey(index: j+1, generation: 0), edit ctx:)
+		let head=la_tree_ordinal(m: m.as_slice(), slot: 1, dense: true)
+		if head.length!=j+1 or head.at!=0 or ctx.writes!=as_u64(j+1): return 1
+	let tail=la_tree_ordinal(m: m.as_slice(), slot: 4, dense: true)
+	if tail.at!=1 or tail.offset!=3: return 2
+	let _=la_tree_order_detach(edit m: m.as_mut_slice(), edit h: h.as_mut_slice(), base: 0, n: 4, i: 1, key: LaNodeKey(index: 2, generation: 0), edit ctx:)
+	if h[0]!=1 or h[1]!=3 or h[2]!=4: return 3
+	if la_tree_group(m: m.as_slice(), slot: 4, dense: true).count!=3: return 4
+	return 0

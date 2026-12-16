@@ -41,6 +41,10 @@ if not os.environ.get("KMUTATE_ROOT"):
     assert not data["direct_replay"]["absent"],data["direct_replay"]
     data["direct_replay"]["commands"]=tree.evidence["commands"][first:]
     assert data["compiler_sha256"]==tree.digest()
+    from receipts import verify
+    first=len(tree.evidence["commands"])
+    data["sweeps"]=verify()
+    data["sweeps"]["commands"]=tree.evidence["commands"][first:]
     report=json.dumps(data,indent=2)+"\n"
     path.write_text(report)
     # The lead removes the old report from a disposable group copy.
