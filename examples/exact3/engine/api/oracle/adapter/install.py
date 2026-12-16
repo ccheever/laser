@@ -203,6 +203,10 @@ view=splice(view,'pub fn layout_env(', """
     LayoutEnv{safe_area:[top,right,bottom,left],viewport:[s.width,s.height],
         keyboard_height:s.keyboard_height,fold:s.fold,regions:s.regions}
 """)
+messages=re.findall(r'if code==(\d+): return ea_copy\(src: b("[^"]+"), edit dst:\)',Path('viewport.lsrk').read_text())
+assert [int(i) for i,_ in messages]==list(range(1,12))
+view+='\nconst EA_MESSAGES:[&str;11]=['+','.join(text for _,text in messages)+'];\n'
+view+=Path('oracle/view_fields.rs').read_text()
 view += (Path(__file__).parent/'viewport.rs').read_text()
 for part,ty in enumerate(['ViewportSample','ViewportFold','LayoutRegions']):
     val=['*self','ViewportSample{fold:*self,..Default::default()}','ViewportSample{regions:*self,..Default::default()}'][part]

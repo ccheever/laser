@@ -126,6 +126,7 @@ rungs = {
              three_arm_passed=passed+matrix_n, wasm_passed=wasm+matrix_n, mutations_refused=mutations+matrix_mutations,
              native_comparisons=dict(clock_forms=count(r'(\d+) clock forms matched'),admission=count(r'(\d+) admission verdicts'),
                  generations=count(r'(\d+) distinct generations'),arrival=count(r'(\d+) arrivals matched'),
+                 viewport_fields=count(r'(\d+) viewport field combinations matched'),
                  viewport=count(r'(\d+) viewport cases matched')),
              calls_by_test=traced),
     '3':dict(command='bash oracle/adapter/run.sh',probes=probes,api={cfg:tests(cfg+'.adapter') for cfg in cfgs},
