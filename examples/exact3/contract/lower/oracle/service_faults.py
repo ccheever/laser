@@ -96,7 +96,15 @@ def check_faults(root, name):
         elif service=='file_tokens':
             changes=[('if not data.push(dst[i]):','if (generation==41 and i==2) or not data.push(dst[i]):'),
                      ('if not cl_design_publish(', 'if generation==42 or not cl_design_publish(')]
-        elif service in ('equality','asset_windows','param_folded','host_rows','origin_job','dataset_writer','hints'):
+        elif service=='hints':
+            # Corrupt one well-formed response at a time in the private copy.
+            changes=[('  let request=payload.take(fields[1])',
+                      '  if span[0]==41: fields[2]=0\n  if span[0]==42: fields[3]=0\n  let request=payload.take(fields[1])'),
+                     ('  let n=cl_lint_unknown_tag(', '  var n=cl_lint_unknown_tag('),
+                     ('  let m=cl_lint_unknown_attr(', '  var m=cl_lint_unknown_attr('),
+                     ('      let count=as_u32(result)', '      var count=as_u32(result)\n      if dst.len==41: count=42'),
+                     ('  let first=tag.take(n)', '  if span[0]==43: n=0\n  if span[0]==44: m=0\n  let first=tag.take(n)')]
+        elif service in ('equality','asset_windows','param_folded','host_rows','origin_job','dataset_writer'):
             changes=[]
         elif service=='row_check':
             changes=[('if not broken.push(', 'if state.error==42 or not broken.push(')]

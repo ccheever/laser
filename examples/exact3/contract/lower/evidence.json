@@ -54060,6 +54060,91 @@
       "sweep_sha256": "acdf01ff120f8e616405b13fe0aca6fc4f012424d6af3541dee456e7c8bf1dbf",
       "initial_guard_sha256": "1ed248f272433464202f36dfa8c2ba77dfd938fa476515c243ab518f8639c424",
       "fast_refused": 31
+    },
+    "hints": {
+      "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+      "sha256": "fd0706898b3cea9fdbc458de342fa62f7975fdb0e007206e5fbad1d0939bc693",
+      "tests_sha256": "0e452a054ed3f586af0028f93fe2b5679e373920a02fa2afd94bc34516cf2c66",
+      "seeded": 40,
+      "refused": 33,
+      "extra_refused": 7,
+      "equivalent": 0,
+      "equivalent_sites": [],
+      "timed_out": 0,
+      "guard_cases": 1,
+      "capacity_cases": 1,
+      "timeout_seconds": 40,
+      "command": "kmutate hints.lsrk --max 40 --jobs 1 --timeout 40 with --fast dev Wasm direct cases followed by oracle/service_faults.py hints for ten survivors. Seven replays after adding a ninth Rust vocabulary message, corrupted Boolean flags and missing diagnostic IDs, and a migration target below, at or over its capacity.",
+      "guard_refusals": [
+        [
+          13,
+          "33",
+          "fields[2]!=1 or fields[3]!=1",
+          "false"
+        ],
+        [
+          14,
+          "33",
+          "or",
+          "and"
+        ],
+        [
+          18,
+          "36",
+          "false",
+          "true"
+        ],
+        [
+          22,
+          "42",
+          "or",
+          "and"
+        ],
+        [
+          24,
+          "42",
+          "a==n or b==m",
+          "false"
+        ],
+        [
+          34,
+          "63",
+          "count>dst.len",
+          "false"
+        ],
+        [
+          35,
+          "63",
+          ">",
+          ">="
+        ]
+      ],
+      "guard_sha256": "98166b8bb0db49032ff5f9075f4f667131f474eaadf1eef0ca6990d66502c631",
+      "results": [
+        "3-arm parity test hints_test.lsrk: 3/3 passed (Native -O3 == ASan/UBSan == Pilot) in 5758.40 ms",
+        "built suite (wasm32 freestanding, -O3, 446775 bytes, 2769.81 ms, elided=275, emitted=337, LEAN 802/1143)",
+        "  wasm: suite.wasm",
+        "3 wasm tests passed",
+        "hints 1 contract refusals and capacity test passed"
+      ],
+      "inputs": {
+        "shared/hints.lsrk": "fd0706898b3cea9fdbc458de342fa62f7975fdb0e007206e5fbad1d0939bc693",
+        "shared/hints_test.lsrk": "0e452a054ed3f586af0028f93fe2b5679e373920a02fa2afd94bc34516cf2c66",
+        "types.lsrk": "72979f9865be29dfa11487b1738c4e216240cefb59a460e29fa20abddaf9c638",
+        "oracle/hints_faults.lsrk": "98166b8bb0db49032ff5f9075f4f667131f474eaadf1eef0ca6990d66502c631",
+        "oracle/shared_wasm.js": "414a4d72446c3564ce67fec3960980b7b32a0f5f8df88aa792e6c1caceec7f6a",
+        "oracle/service_faults.py": "0b54eaaca3224a7c1dba714e14d8ada75e790e94c28d826b670de8f0702f7873",
+        "oracle/service_faults.js": "e486f3a4bf75030ed262f40b58848dd9e47b7743ee92b782a1ce93e9b3b2fe46"
+      },
+      "staged": {
+        "hint_ops.lsrk": "72485b06eebcafe2643e6e02a556ec2a9d6f53875af68f4364063c028b29cd4f"
+      },
+      "laser_sha256": "186e554daaeb9cffe1b709dc592352acc1be75ccd4596d87d33afccf681a7d35",
+      "checker_sha256": "c52a0e6653b9522effddb5976a53fd4ef0169dc253524d4fca76f24b6ba811ea",
+      "sweep_sha256": "3711ba83403b07eeb6e6fd84b6a4ac4be2ddd3c73fb7393d7799286048c6fcbd",
+      "initial_guard_sha256": "9e20a9318341d85fe94805590980c784ef84641c11f35b30fa0c42f09eb4b957",
+      "initial_service_faults_sha256": "d5cdd1bb1ffb008007da30cd2107c22a3652af1eb3af1fe486a8de0ab95038e5",
+      "fast_refused": 30
     }
   },
   "foundation_3214567e": {
