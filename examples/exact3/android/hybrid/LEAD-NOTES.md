@@ -849,3 +849,18 @@ bank with `ah_event_space`, append with `ah_cue_post` and drain with
 
 In jni/gestures.rs hand off only the returned cue prefix. The code
 already represents the provider cue kind.
+
+## Android app registration
+
+### Window
+
+Import `shared/appslot_api.lsrk`. In window.rs replace the construction
+and boot branches with `ah_app_begin`, `ah_app_reply` and
+`ah_app_register`. The public AndroidApp still contains only its Arc.
+Install the upstream registry using `window/oracle/provider.py`.
+
+### JNI
+
+In jni/window.rs hand a successful plan to the same registration path.
+Preserve the app and engine references and consume the measurement and
+wake closures once.

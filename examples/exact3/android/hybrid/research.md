@@ -1449,3 +1449,18 @@ The motion adapter passed 48 tests with one ignored. It rejected
 bypasses of `ah_event_space`, `ah_cue_post`, `ah_cue_take`. All 2 K
 tests passed on three arms and wasm32. A million native comparisons
 covered 737,774 posted cues, 77,221 drains and 96,671 removals.
+
+## Isolated trial for appslot — Android app registration
+
+The exact-core-engine owner supplies the unchanged registry and route
+code. The adapter installs its overlay in the disposable Cargo tree. The
+first run failed to parse the CheckIr output. The next reported E0382
+for moving measure and wake inside a loop. A one-use option for each
+resource fixed it. Native and wasm32 each approved 355 of 708 registry
+sites and 1,695 of 1,971 route sites. The plan codec and engine
+bootstrap still run through provider loans.
+
+The window adapter passed 92 tests with 2 ignored. It rejected bypasses
+of `ah_app_begin`, `ah_app_reply`, `ah_app_register`. All 2 K tests
+passed on three arms and wasm32. A million native comparisons covered
+249,987 ready apps, 937,709 failed operations and 62,291 opened windows.

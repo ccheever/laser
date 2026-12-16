@@ -508,3 +508,16 @@ u32, node: u64)`. Its operations are `ah_cue_create`, `ah_cue_find`,
 the unchanged motion declarations and `ah_gestures_record` from
 `motion/gestures.lsrk`. Request space before adding a three-word event.
 A short drain returns minus one and preserves the queue.
+
+## Android app registration
+
+[shared/appslot.lsrk](shared/appslot.lsrk) defines
+`AhAppRegistration(op: u32, ready: bool)`. Its operations are
+`ah_app_create`, `ah_app_find`, `ah_app_complete`, `ah_app_window`.
+
+[shared/appslot_api.lsrk](shared/appslot_api.lsrk) exposes
+`ah_app_begin`, `ah_app_register`, `ah_app_reply`. Begin with plan
+decoding, then create the shared application. Operation 3 denotes a
+ready ExactApp. Register a borrowed app before requesting boot and the
+pre-open hook. Operation 6 completes the window. Zero propagates
+refusal.

@@ -31,7 +31,7 @@ HybridGestureSession frame	callback	android/hybrid/src/gestures.rs,android/hybri
 HybridGestureSession handle	object	android/hybrid/src/gestures.rs,android/hybrid/src/jni/gestures.rs	1649	published
 HybridGestureSession pending_commits	payload	android/hybrid/src/gestures.rs,android/hybrid/src/jni/gestures.rs	1649	published
 HybridGestureSession pending_haptics	payload	android/hybrid/src/gestures.rs,android/hybrid/src/jni/gestures.rs	1649	published
-AndroidApp registration	object	android/hybrid/src/jni/window.rs,android/hybrid/src/window.rs	1415	open
+AndroidApp registration	object	android/hybrid/src/jni/window.rs,android/hybrid/src/window.rs	1415	published
 JniWakeBox wake	callback	android/hybrid/src/jni/window.rs,android/hybrid/src/window.rs	1415	open
 Window before_open	callback	android/hybrid/src/jni/window.rs,android/hybrid/src/window.rs	1415	open
 LocalCalls active	map	android/hybrid/src/lib.rs,android/hybrid/src/local_calls.rs	1129	open
