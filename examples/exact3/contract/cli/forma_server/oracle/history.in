@@ -56,6 +56,8 @@ pub fn test_cli_history_loans() -> bool:
 	if cli_forma_hello(edit job:,tag: 6,name: b"abc",edit held: held.as_mut_slice())!=-1: return false
 	if job.named or job.count!=0 or job.client!=0 or job.next!=0: return false
 	if cli_forma_hello(edit job:,tag: 6,name: b"ab",edit held: held.as_mut_slice())!=0: return false
+	if cli_forma_writer(job:,tag: 7,name: b"",held: held.as_slice(),edit dst: dst.as_mut_slice())!=2: return false
+	if not dst.as_slice().eq_at(0,b"ab"): return false
 	if cli_forma_writer(job:,tag: 7,name: b"",held: held.as_slice(),edit dst: dst.as_mut_slice().take_mut(1))!=-1: return false
 	if cli_forma_writer(job:,tag: 7,name: b"",held: held.as_slice().take(1),edit dst: dst.as_mut_slice())!=-1: return false
 	if cli_forma_writer(job:,tag: 6,name: b"abc",held: held.as_slice(),edit dst: dst.as_mut_slice())!=-1: return false

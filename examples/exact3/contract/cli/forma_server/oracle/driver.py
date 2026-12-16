@@ -3,9 +3,9 @@ from pathlib import Path
 import hashlib,shutil,sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'oracle'))
 import group_runner as g
-import collect,traces,wire,protocol,journal,recovery,options,design,commit,startup,history
+import collect,traces,wire,protocol,journal,recovery,options,design,commit,startup,history,snapshot_vectors
 
-modules=('wire','protocol','journal','recovery','options','design','commit','startup','history')
+modules=('wire','protocol','journal','recovery','options','design','commit','startup','history','snapshot')
 w=g.work
 
 def stage():
@@ -37,6 +37,7 @@ def check():
     commit.generate(seen)
     startup.generate(seen)
     history.generate(seen)
+    snapshot_vectors.generate(seen)
     out=[]
     for m in modules:
         h=hashlib.sha256((w/(m+'_test.lsrk')).read_bytes()).hexdigest()
