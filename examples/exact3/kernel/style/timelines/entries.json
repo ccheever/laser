@@ -1,0 +1,152 @@
+{
+  "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "host": "macOS-27.2.1-arm64-arm-64bit",
+  "setup": {},
+  "rung1": {},
+  "rung2": {},
+  "rung3": {
+    "commands": [
+      "git rev-parse --verify '3214567e49a7c269f30b969994aa3e2fde1541a2^{commit}'",
+      "rustc --version",
+      "cargo build --release --offline --locked --manifest-path $CARGO_TARGET_DIR/timelines-run/stock/Cargo.toml --target-dir $CARGO_TARGET_DIR/stock --jobs=1 -p exact-kernel-style --example time_entry",
+      "RUSTFLAGS='-Ldependency=$CARGO_TARGET_DIR/timelines-run/abi --extern=laser_style=$CARGO_TARGET_DIR/timelines-run/abi/liblaser_style.rlib' cargo build --release --offline --locked --manifest-path $CARGO_TARGET_DIR/timelines-run/integrated/Cargo.toml --target-dir $CARGO_TARGET_DIR/integrated --jobs=1 -p exact-kernel-style --example time_entry"
+    ],
+    "refused": {
+      "AnimationRange::parse": {
+        "binding": "ks_timeline_parse",
+        "exit": 0,
+        "output_changed": true
+      },
+      "AnimationRange::css": {
+        "binding": "ks_timeline_css",
+        "exit": 0,
+        "output_changed": true
+      },
+      "AnimationTimeline::parse": {
+        "binding": "ks_timeline_parse",
+        "exit": 0,
+        "output_changed": true
+      },
+      "AnimationTimeline::css": {
+        "binding": "ks_timeline_css",
+        "exit": 0,
+        "output_changed": true
+      },
+      "TimelineScope::parse": {
+        "binding": "ks_timeline_parse",
+        "exit": 0,
+        "output_changed": true
+      },
+      "TimelineScope::css": {
+        "binding": "ks_timeline_css",
+        "exit": 0,
+        "output_changed": true
+      },
+      "TimelineName::parse": {
+        "binding": "ks_timeline_parse",
+        "exit": 0,
+        "output_changed": true
+      },
+      "TimelineName::css": {
+        "binding": "ks_timeline_css",
+        "exit": 0,
+        "output_changed": true
+      },
+      "DragTimeline::parse": {
+        "binding": "ks_timeline_parse",
+        "exit": 0,
+        "output_changed": true
+      },
+      "DragTimeline::css": {
+        "binding": "ks_timeline_css",
+        "exit": 0,
+        "output_changed": true
+      },
+      "ViewTimelineInset::parse": {
+        "binding": "ks_timeline_parse",
+        "exit": 0,
+        "output_changed": true
+      },
+      "ViewTimelineInset::css": {
+        "binding": "ks_timeline_css",
+        "exit": 0,
+        "output_changed": true
+      },
+      "link": {
+        "binding": "ks_timeline_link",
+        "exit": 0,
+        "output_changed": true
+      },
+      "is_linked": {
+        "binding": "ks_timeline_is_linked",
+        "exit": 0,
+        "output_changed": true
+      },
+      "reads_x": {
+        "binding": "ks_timeline_reads_x",
+        "exit": 0,
+        "output_changed": true
+      },
+      "AnimationTimeline::anonymous": {
+        "binding": "ks_timeline_parse",
+        "exit": -6,
+        "output_changed": true
+      },
+      "AnimationTimeline::name": {
+        "binding": "ks_animation_timeline_name",
+        "exit": 0,
+        "output_changed": true
+      },
+      "AnimationTimeline::clock": {
+        "binding": "ks_animation_timeline_clock",
+        "exit": 0,
+        "output_changed": true
+      },
+      "TimelineScope::scopes": {
+        "binding": "ks_timeline_scope_scopes",
+        "exit": 0,
+        "output_changed": true
+      },
+      "Offset::along": {
+        "binding": "ks_offset_along",
+        "exit": 0,
+        "output_changed": true
+      },
+      "RangeName::name": {
+        "binding": "ks_range_name_name",
+        "exit": 0,
+        "output_changed": true
+      },
+      "RangeName::offsets": {
+        "binding": "ks_range_name_offsets",
+        "exit": -6,
+        "output_changed": true
+      },
+      "AnimationRange::place": {
+        "binding": "ks_animation_range_place",
+        "exit": -6,
+        "output_changed": true
+      },
+      "AnimationRange::is_finite": {
+        "binding": "ks_timeline_finite",
+        "exit": 0,
+        "output_changed": true
+      },
+      "ViewTimelineInset::is_finite": {
+        "binding": "ks_timeline_finite",
+        "exit": 0,
+        "output_changed": true
+      },
+      "AnimationRange::lengths": {
+        "binding": "ks_animation_range_lengths",
+        "exit": 0,
+        "output_changed": true
+      }
+    }
+  },
+  "wasm32": {},
+  "crate_rung3": false,
+  "failures": [],
+  "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)"
+}

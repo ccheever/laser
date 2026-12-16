@@ -162,3 +162,46 @@ including 2,152 timeline vectors. It refused all 25 seeded changes
 and all 85 binding skips. Both original and integrated suites passed
 153 style tests and 30 SVG dependent tests. Native and Wasm each
 reported 2,451 approved and 1,101 residual sites.
+
+## Current differential and mutation evidence
+
+[observed] The stock and overlay examples gave the same 2,163 vectors.
+The additions include pre-link anonymous reads, the clock constant,
+nine placements with the original test intervals, and writer output for
+nonfinite offsets. The generated comparison covered ten million calls.
+The old combined counts above belong to a different source join. Current
+[evidence](evidence.json) records 96 focused tests and 30 explicit
+faults. The style suite passed 153 tests and reached 11 timeline bindings.
+The 30 SVG tests passed without touching a timeline binding.
+
+[observed] The first 160 sampled changes produced twelve survivors.
+Removing the private offset refusal still failed in the public writer
+because an invalid packed tag cannot be serialized. The new private
+test requires refusal before calling the writer. Ten changes in the
+shared projections exposed holes in the short-record, absent-offset
+and tag-boundary tests. The [follow-up](boundaries.json) checks every
+possible operator column where the mutation tool reports a repeated
+operator only by line. A greater-than comparison changed to greater
+than or equal in ks_time_max is equivalent because the preceding
+branch already returned on equality. The first sample thus accounts
+for 159 rejected faults and one equivalent fault.
+
+[observed] Additional consumer staging initially failed with
+`couldn't find file contract/lower/src/origin/../../../tests/account_work.rs`
+and then `couldn't read .../../../apps/notebook/app.contract`.
+The projection now includes both files from the reference.
+
+## Timing rule and first sample
+
+[observed] The [first nine triples](oracle/initial-baseline.json)
+used 20,000 iterations per sample. The placement medians were 1.65 ns
+per stock call and 25.11 ns through the adapter. The fastest entire
+Rust samples took under 0.1 ms. Rust against itself varied from
+−98.6% to +2,337% on placement. The paired median parsing change
+was +19.9%, with a −45.8% control.
+
+[inferred] These batches are too short for this machine. Repeat the
+same nine triples, inputs, checks and publication lifetimes with
+80,000 iterations for parsing and 2,000,000 for placement. Use
+the median of per-pair percentage changes with the observed range
+and a separate Rust control. A noisy tie is inconclusive. Keep Rust.

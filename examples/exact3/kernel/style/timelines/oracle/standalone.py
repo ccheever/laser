@@ -27,7 +27,8 @@ def workspace(key):
     return ex
 
 def example(key,env):
-    data=c.cargo(key,'run','-p','exact-kernel-style','--example','timelines',env=env)
+    opts = ["--jobs=1"] if c.bench else []
+    data=c.cargo(key,'run','-p','exact-kernel-style','--example','timelines',*opts,env=env)
     want=(here/'vectors.txt').read_text()
     if data!=want:
         for i,(a,b) in enumerate(zip(data.splitlines(),want.splitlines())):

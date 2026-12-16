@@ -27,10 +27,12 @@ def prepare(key):
     paths = members + ["contract/types", "contract/analyze", "contract/syntax",
         "kernel/schema", "kernel/style", "location", "route", "engine/stdlib",
         "plan", "num", "motion", "color", "host/svg-file", "svg-parse"]
-    fixtures = ["kernel/tables", "contract/corpus", "contract/cli/tests/fixtures/termination",
+    fixtures = ["kernel/tables", "contract/tests", "contract/corpus", "contract/cli/tests/fixtures/termination",
                 "diag/fixtures/lower-termination-bound"]
     for part in paths + fixtures:
         shutil.copytree(c.rust / part, dst / part)
+    (dst / "apps/notebook").mkdir(parents=True)
+    shutil.copy2(c.rust / "apps/notebook/app.contract", dst / "apps/notebook")
     for part in paths:
         if part not in members:
             manifest = dst / part / "Cargo.toml"

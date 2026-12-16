@@ -7,7 +7,7 @@ import sys
 
 def bench(c, env):
     for key in ("stock", "integrated"):
-        c.cargo(key, "build", "--example", "bench", "-p", "exact-kernel-style",
+        c.cargo(key, "build", "--jobs=1", "--example", "bench", "-p", "exact-kernel-style",
                 env=env if key == "integrated" else None)
 
     def sample(key, workload):
@@ -22,7 +22,8 @@ def bench(c, env):
             peak = int(rss.read_text()) * 1024
         *answers, total = raw.splitlines()
         warmup, calls, ns, checksum = map(int, total.split())
-        assert answers and ns > 0 and peak > 0 and calls == len(answers) * 20000
+        rounds = 2_000_000 if workload == "place" else 80_000
+        assert answers and ns > 0 and peak > 0 and calls == len(answers) * rounds
         return dict(ns=ns, peak_rss_bytes=peak), dict(
             answers=answers, checksum=checksum, calls=calls, warmup=warmup)
 

@@ -34,7 +34,7 @@ def replay():
     report["rustc"] = c.run("rustc", "--version").strip()
     assert report["rustc"].split()[1] == os.environ["RUSTUP_TOOLCHAIN"] and report["rust_pin"]
     workspace("stock")
-    data = c.cargo("stock", "run", "-p", "exact-kernel-style", "--example", "timelines")
+    data = c.cargo("stock", "run", "--jobs=1", "-p", "exact-kernel-style", "--example", "timelines")
     assert data and data == (here / "vectors.txt").read_text()
     body = runner["code"]()
     path = c.work / "timelines.lsrk"

@@ -21,9 +21,11 @@ if [[ ${1:-} == slice ]]; then
 fi
 case ${1:-} in
     dependent) exec python3 -B timelines/oracle/dependent.py ;;
+    entries) exec python3 -B timelines/oracle/entries.py ;;
     boundaries) exec python3 -B timelines/oracle/boundaries.py ;;
     build|bench) exec python3 -B timelines/oracle/standalone.py "$@" ;;
 esac
 python3 -B timelines/oracle/standalone.py "$@"
 python3 -B timelines/oracle/boundaries.py
+python3 -B timelines/oracle/entries.py
 exec python3 -B timelines/oracle/dependent.py

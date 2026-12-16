@@ -5,27 +5,27 @@
     "commands": [
       "git rev-parse --verify '3214567e49a7c269f30b969994aa3e2fde1541a2^{commit}'",
       "rustc --version",
-      "cargo run --release --offline --locked --manifest-path $CARGO_TARGET_DIR/ks-build/stock/Cargo.toml --target-dir $CARGO_TARGET_DIR/stock -p exact-kernel-style --example timelines"
+      "cargo run --release --offline --locked --manifest-path $CARGO_TARGET_DIR/ks-build/stock/Cargo.toml --target-dir $CARGO_TARGET_DIR/stock --jobs=1 -p exact-kernel-style --example timelines"
     ]
   },
   "rung1": {
-    "sha256": "90f8529b20876e5b04e20fbc641c98c26084a2cf9531c2d96f3bb64ce4adc282",
+    "sha256": "a99bd57b2616b2362ecfbbc7153a38f102eea8757e4ad3275a81e298d57074dc",
     "commands": [
       "$LASER verify $CARGO_TARGET_DIR/ks-build/timelines.lsrk --lean --target=native64 --json"
     ],
     "native64": {
-      "approved": 429,
-      "residual": 260,
-      "functions": 83,
-      "verified": 35
+      "approved": 477,
+      "residual": 275,
+      "functions": 96,
+      "verified": 42
     }
   },
   "rung2": {
     "commands": [
       "$LASER test $CARGO_TARGET_DIR/ks-build/timelines_replay.lsrk --json"
     ],
-    "vectors": 2152,
-    "passed": 93,
+    "vectors": 2163,
+    "passed": 96,
     "arms": [
       "native-o3",
       "native-asan-ubsan",

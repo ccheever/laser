@@ -50,3 +50,46 @@ output before timing. Use nine paired samples with warmup and a second
 Rust run as a noise control, report median paired changes and spread,
 and retain process peak resident memory. These shared-machine runs
 support no replacement decision.
+
+## Checks
+
+With `LASER`, `LASER_LEAN_CHECK`, `LASER_CACHE_DIR`, `CARGO_TARGET_DIR`,
+`EXACT3_PIN`, `K_PIN`, `RUSTUP_TOOLCHAIN` and `RUST_TREE` set, run
+`./check.sh`. The launcher defaults RUST_TREE to the disposable lane
+reference. All Cargo builds are release, offline and locked.
+
+- The default command rebuilds [group evidence](evidence.json).
+  It assembles the production style library in the lead's order,
+  verifies both targets with Lean, and runs the focused timeline
+  tests on native O3, ASan/UBSan, Pilot and Node Wasm. The generator
+  compares one million inputs per entry against stock Rust. It checks
+  errors, canonical bytes, offset bits including zero signs, raw getters
+  and membership. The same fixed answers must match on the overlay.
+- The default command also runs the following three checks. Use
+  `./check.sh boundaries` to verify the [sweep](oracle/sweep.json)
+  and [private tests](boundaries.json). Changed inputs trigger a
+  new sampled sweep with at most 40 faults per implementation file.
+  The fast stage replays the same vectors on Wasm. Every survivor
+  passes through the three native test arms before a private test
+  or [equivalence explanation](mutation-survivors.tsv) is required.
+- Use `./check.sh entries` after building the instrumented group
+  to test [each public method](entries.json) separately. The
+  probe enumerates the public methods of the adapter, compares
+  each answer with the original, and requires that skipping its
+  K call changes the answer or fails the probe.
+- Use `./check.sh dependent` after the instrumented build to repeat
+  [contract-lower](dependent.json). This consumer exercises a step
+  range in a real declaration. The ordinary SVG suite runs in the
+  group check, but its trace has no timeline calls.
+- Use `./check.sh build` for just the joined library without Rust
+  sources, `./check.sh slice` for a shorter [replay](slice.json),
+  or `./check.sh bench` for [timing and memory](baseline.json).
+  `./check.sh combined` delegates to the lead's cross-group check.
+  Its last failure is [recorded separately](oracle/combined-failure.json).
+
+The adapter Rust in oracle/time.rs, range.rs and scroll.rs totals 254
+lines. The Rust example, shared reference and generator total 453 lines.
+The benchmark adds 95 Rust lines. None of this scaffolding counts as K.
+The oracle projects a seven-package workspace with the lead's lockfile.
+The additional dependent uses the pinned Forma lock projection. Only
+scratch copies receive the overlay and generated Rust bindings.

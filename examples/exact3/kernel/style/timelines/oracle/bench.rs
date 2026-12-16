@@ -41,19 +41,19 @@ fn place(range: AnimationRange) -> [u64; 2] {
         .map(f64::to_bits)
 }
 
-fn measure(calls: usize, batch: impl Fn() -> u64) {
+fn measure(rounds: usize, calls: usize, batch: impl Fn() -> u64) {
     for _ in 0..1000 {
         black_box(batch());
     }
     let start = Instant::now();
     let mut sum = 0u64;
-    for _ in 0..20000 {
+    for _ in 0..rounds {
         sum = sum.wrapping_add(black_box(batch()));
     }
     println!(
         "{} {} {} {sum}",
         calls * 1000,
-        calls * 20000,
+        calls * rounds,
         start.elapsed().as_nanos()
     );
 }
@@ -69,7 +69,7 @@ fn main() {
             for &v in &values {
                 println!("{:?}", place(v));
             }
-            measure(values.len(), || {
+            measure(2_000_000, values.len(), || {
                 values.iter().fold(0u64, |sum, &v| {
                     let [a, b] = black_box(place(black_box(v)));
                     sum.rotate_left(1) ^ a ^ b.rotate_left(17)
@@ -80,7 +80,7 @@ fn main() {
             for &(mode, s) in CASES {
                 println!("{:?}", parse(mode, s));
             }
-            measure(CASES.len(), || {
+            measure(80_000, CASES.len(), || {
                 CASES
                     .iter()
                     .map(|&case| {
