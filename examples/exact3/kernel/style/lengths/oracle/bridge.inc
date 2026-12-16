@@ -184,12 +184,14 @@ fn compose(s: &str, mode: u32, mut submit: impl FnMut(&str) -> Option<String>) -
 pub fn rewrite(s: &str, math: bool, lookup: impl FnMut(&str) -> Option<String>) -> Option<String> {
     compose(s, math as u32, lookup)
 }
-pub fn fold(s: &str, mut lookup: impl FnMut(&str) -> Option<String>) -> Option<String> {
+pub fn fold(
+    s: &str,
+    linked: bool,
+    mut lookup: impl FnMut(&str) -> Option<String>,
+) -> Option<String> {
     compose(s, 2, |item| {
         let expr = rewrite(item, false, &mut lookup)?;
-        let text = output(|b| k::ks_len_shadow(expr.as_bytes(), b).unwrap());
-        let n = scale::fold(&text)?;
-        Some(output(|b| k::ks_len_css(3, n as f64, b).unwrap()))
+        evaluate(&expr, Column::Web, linked, true).map(|p| p.1)
     })
 }
 pub fn prefix(row: u32, tag: u32, id: u32, n: f32) -> Vec<u8> {
@@ -261,8 +263,7 @@ pub fn source(cell: scale::ScaleCell) -> String {
         Full => (4, "", ""),
         Terminal => (5, "", ""),
     };
-    let pool = [name.as_bytes(), why.as_bytes()].concat();
-    output(|b| k::ks_len_source(tag, name.len() as u32, &pool, b).unwrap())
+    output(|b| k::ks_len_describe(tag, name.as_bytes(), why.as_bytes(), b).unwrap())
 }
 pub fn folded(text: &str, linked: bool) -> Option<f32> {
     let mut cap = 64usize;
@@ -287,4 +288,51 @@ pub fn folded(text: &str, linked: bool) -> Option<f32> {
         assert!(next > cap, "scale calculation exceeds the K scratch extent");
         cap = next;
     }
+}
+
+pub fn evaluate(s: &str, column: Column, linked: bool, shadow: bool) -> Option<(f32, String)> {
+    let mut bytes = vec![0; s.len()];
+    let mut css = vec![0; 64];
+    let mut cap = 64usize;
+    loop {
+        let v = k::ks_len_evaluate(
+            s.as_bytes(),
+            column as u32,
+            shadow,
+            linked,
+            &mut bytes,
+            &mut vec![0; cap],
+            &mut vec![
+                0;
+                cap.saturating_mul(4)
+                    .saturating_add(4)
+                    .min(u32::MAX as usize)
+            ],
+            &mut vec![0; cap],
+            &mut css,
+        )
+        .unwrap();
+        let size = v as u32 as usize;
+        match v >> 32 {
+            0 => return None,
+            1 => return Some((f32::from_bits(v as u32), String::new())),
+            2 => bytes.resize(size, 0),
+            3 => {
+                let next = cap.saturating_mul(2).min(u32::MAX as usize);
+                assert!(next > cap);
+                cap = next;
+            }
+            4 if size > css.len() => css.resize(size, 0),
+            4 => {
+                css.truncate(size);
+                return Some((0., String::from_utf8(css).unwrap()));
+            }
+            _ => unreachable!(),
+        }
+    }
+}
+
+pub fn scale_text(name: &str, column: Column) -> Option<String> {
+    let out = output(|b| k::ks_len_render(name.as_bytes(), column as u32, b).unwrap());
+    (!out.is_empty()).then_some(out)
 }

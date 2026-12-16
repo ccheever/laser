@@ -43,6 +43,8 @@ def apply(dest):
     for name,forward in [
         ('names()', '(0..laser_style::ks_len_names().unwrap()).map(|i| SCALE[i as usize].name)'),
         ('of(', 'crate::ln::scale_value(name,column)'),
+        ('text(', 'crate::ln::scale_text(name,super::metrics::column())'),
+        ('evaluate(', 'crate::ln::evaluate(expr,column,super::env::linked(),false).map(|v|v.0)'),
         ('source(', 'crate::ln::source(cell)'),
         ('fold(', 'crate::ln::folded(text,super::env::linked())'),
         ('row(', 'SCALE.get(laser_style::ks_len_row(name.as_bytes()).unwrap() as usize)'),
@@ -55,7 +57,7 @@ def apply(dest):
         ('substitute(', 'Some(crate::ln::output(|b|laser_style::ks_len_substitute(expr.as_bytes(),column as u32,b).unwrap()))'),
         ('substitute_with(', 'crate::ln::rewrite(expr,false,base)'),
         ('is_length_item(', 'laser_style::ks_len_item(item.as_bytes(),false).unwrap()'),
-        ('fold_lengths(', 'crate::ln::fold(text,base)'),
+        ('fold_lengths(', 'crate::ln::fold(text,super::env::linked(),base)'),
         ('column_for(','''let i=laser_style::ks_len_target(target.as_bytes()).unwrap();
     i.checked_sub(1).map(|i|COLUMNS[i as usize].0)''')
     ]:s=body(s,name,forward)

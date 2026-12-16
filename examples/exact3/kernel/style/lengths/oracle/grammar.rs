@@ -354,6 +354,11 @@ fn main() {
             )),
             "substitution {i} {text:?} {column:?}"
         );
+        assert_eq!(
+            scale::evaluate(&text, column).map(f32::to_bits),
+            c::evaluate(&text, column, false, false).map(|v| v.0.to_bits()),
+            "scale evaluation {i} {text:?}"
+        );
         let ids = scale::named_in(&text);
         assert_eq!(ids, c::names(&text), "names {i} {text:?}");
         counts[10] += (!ids.is_empty()) as usize;
@@ -366,7 +371,7 @@ fn main() {
                 supply(w)
             };
             let got = if mode == 2 {
-                c::fold(&text, lookup)
+                c::fold(&text, false, lookup)
             } else {
                 c::rewrite(&text, mode == 1, lookup)
             };

@@ -103,12 +103,13 @@ row cannot replace the lifetime of those owners. The focused bridge
 continues to use the calc interner for live Comparison handles.
 
 For scale.rs the variables entry handles authored substitution.
-The scale evaluator rejects a bare 4px at
-depth zero, which scale::fold accepts. The overlay therefore uses
-ks_calc_parse_dimension for the complete grammar after substitution.
-Static references to caller-supplied ScaleRow and ScaleCell remain
-with the schema owner. Add a public indexed ScaleSource borrow to
-its published table to retire the two argument strings.
+The evaluation and shadow paths now call the shared dimension
+parser inside ks_len_evaluate. Both scale::fold and the standalone
+scale evaluator reject bare 4px. The previous note about them
+disagreeing there was wrong. The scale cell source is passed as
+separate borrows. To retire those borrows for arbitrary ScaleCell
+arguments, add an indexed view for caller-authored ScaleSource data
+to the schema interface, including both strings of Stretch.
 
 For theme.rs, KsThemeEntry, KsThemeTable and the shared scope,
 measurement and recording calls now participate in live lookups.

@@ -172,3 +172,7 @@ retainedCount	if n>256 or n>dst.len:	if n>=256 or n>dst.len:
 retainedShort	if held>loans.len:	if held>=loans.len:
 retainedSame	same=left[x.argument]==right[y.argument]	same=left[x.argument]!=right[y.argument]
 retainedMask	if not ks_relative_has(mask:,id: a):	if ks_relative_has(mask:,id: a):
+evalShort	if n>as_u64(bytes.len): return 0x200000000	if n>=as_u64(bytes.len): return 0x200000000
+evalResult	if not shadow: return value	if shadow: return value
+evalShadow	if shadow: n=ks_len_shadow	if not shadow: n=ks_len_shadow
+renderMissing	if kind==SC_NONE: return 0	if kind!=SC_NONE: return 0

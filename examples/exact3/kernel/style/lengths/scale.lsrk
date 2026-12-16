@@ -141,7 +141,11 @@ fn ks_len_source(tag,split: u32,pool: Slice[u8],edit dst: Slice[u8]) -> u64:
 	let origin=KsScaleOrigin(kind: tag,name: 0,why: split)
 	let name=pool.take(origin.why).tail(origin.name)
 	let why=pool.tail(origin.why)
-	if origin.kind==4: return num_bytes(edit dst:,pos: 0,s: b"full")
+	return ks_len_describe(tag: origin.kind,name:,why:,edit dst:)
+
+@export_abi
+fn ks_len_describe(tag: u32,name,why: Slice[u8],edit dst: Slice[u8]) -> u64:
+	if tag==4: return num_bytes(edit dst:,pos: 0,s: b"full")
 	if tag==5: return num_bytes(edit dst:,pos: 0,s: b"terminal cells")
 	if tag>5 or not num_utf8(name) or not num_utf8(why): return ~as_u64(0)
 	var pos: u64=0
@@ -256,3 +260,32 @@ fn ks_len_shadow(s: Slice[u8],edit dst: Slice[u8]) -> u64:
 fn ks_len_substitute(s: Slice[u8],column: u32,edit dst: Slice[u8]) -> u64:
 	facets fuel
 	return ks_scale_substitute(expr: s,column: ks_len_cell(column)-1,edit dst:)
+
+// Resolve the static scale cell and emit its text without round-tripping
+// an intermediate ScaleValue through the caller.
+@export_abi
+fn ks_len_render(name: Slice[u8],column: u32,edit dst: Slice[u8]) -> u64:
+	facets fuel
+	var number: FixedArray[f64,1]=fixed_new()
+	let kind=ks_len_scale(name:,column:,edit number: number.as_mut_slice())
+	if kind==SC_NONE: return 0
+	return ks_len_css(tag: kind,value: number[0],edit dst:)
+
+// High half 1 returns pixel bits, 2 requests text storage, 3 requests
+// more tree space and 4 publishes the shadow CSS. Zero is refusal.
+// A shadow input already contains the caller's substitution replies.
+@export_abi
+fn ks_len_evaluate(s: Slice[u8],column: u32,shadow,linked: bool,edit bytes: Slice[u8],edit raw: Slice[u64],edit work: Slice[u64],edit tree: Slice[u64],edit css: Slice[u8]) -> u64:
+	facets fuel
+	if column>5 or not num_utf8(s): return 0
+	var n: u64=0
+	if shadow: n=ks_len_shadow(s:,edit dst: bytes)
+	else: n=ks_len_substitute(s:,column:,edit dst: bytes)
+	if n>0xffffffff: return 0
+	if n>as_u64(bytes.len): return 0x200000000|n
+	let value=ks_len_fold(text: bytes.take(as_u32(n)),linked:,edit raw:,edit work:,edit tree:)
+	if value==0: return 0
+	if value== ~as_u64(0): return 0x300000000
+	if not shadow: return value
+	let count=ks_len_css(tag: 3,value: f32_to_f64(f32_from_bits(as_u32(value))),edit dst: css)
+	return 0x400000000|count
