@@ -1,16 +1,15 @@
 # Apple integration notes
 
-The frozen record file and all published file assignments remain unchanged.
-The lead took snapshot at 3cfe80602 and subsequently claimed text, calls,
-contracts, canvas, window and session in separate commits. The gestures
-directory arrived during the merge of 49a000de2 and stays with that lane.
-Its ledger and implementation stay with that writer. The historical local
-comparison at 46a6f9f4b has no weight in the live ledger.
+The frozen record file and the 47 path assignments are unchanged.
+Commit ba7a3ec489 opened every group except lead. Each existing group
+directory has its own ledger and check. Use that work when taking a group.
+The lead runs the combined tests in scratch. Only a group writer updates
+that group's implementation or report.
 
 ## Current handoff
 
-Use the sections below for the merged tree at 549c1a092f and compiler
-335a4d45. The session controller is the first live consumer. The other
+Use the sections below for the merged tree at 03cc742837 and compiler
+3214567e. The session controller is the first live consumer. The other
 interfaces are ready for the groups listed in [SEAMS.tsv](SEAMS.tsv).
 Select only the symbols used by a given client. Import nested records
 from their defining file. The [test clients](shared/tests) show the
@@ -32,13 +31,11 @@ Import from [shared/hooks.lsrk](shared/hooks.lsrk). The operation constants sele
 
 - `apple/src/links.rs` (292) — `Registry.settings`, `Registry.row_pairs`
 
-### revisions
+### Revision reader
 
-Import from [shared/revisions.lsrk](shared/revisions.lsrk). Find by identity and generation. A release consumes the loan. Replace the held scene and its rows together.
-
-`apple_shared_revision_find`, `apple_shared_revision_lend`, `apple_shared_revision_live`, `apple_shared_revision_drop`.
-
-- `apple/src/revision.rs` (31) — `RevisionLoan`
+The C reader now selects descriptor pairs in `revision.lsrk`. It borrows
+the provider's live scene. Session retention and acknowledgement are
+separate operations in [shared/revisions.lsrk](shared/revisions.lsrk).
 
 ## Snapshot
 
@@ -478,7 +475,7 @@ Import from [shared/windows.lsrk](shared/windows.lsrk). Own URL, target and navi
 
 No shared storage import. Keep the source checks against the pinned files. The Swift limits remain visible on both runs.
 
-## Shared storage on 335a4d45
+## Shared storage on 3214567e
 
 See SEAMS.tsv and shared/waiting.tsv for every affected path. Copy the named
 shared module and the frozen types.lsrk unchanged into the same scratch
@@ -493,7 +490,7 @@ the caller and its Rust comparison use it.
 | calls | calls, completions, hooks, jobs, mailbox, notices, revisions, sessions, wakes |
 | canvas | frames, hooks, labels, retirements, revisions, sessions, wakes |
 | gestures | hooks, queues, reorder |
-| lead | hooks, revisions |
+| lead | hooks |
 | session | calls, exchanges, frames, hooks, labels, reorder, revisions, sessions, wakes, windows |
 | snapshot | hooks, reorder, revisions |
 | text | hooks, labels, revisions, sessions |

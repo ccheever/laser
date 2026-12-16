@@ -3,6 +3,6 @@ apple/link_table.rs,18,src,complete,2,link_table.lsrk vendor/apple/tool/selectio
 apple/src/links.rs,292,src,partial,2,links.lsrk registry.lsrk admission.lsrk seek.lsrk diagnostics.lsrk diagnostic_fields.lsrk,K owns registry bits and hook requests and renders PlanError. Live adapter comparison pending
 apple/src/accessibility.rs,24,src,complete,2,accessibility.lsrk,All three selectors share the same session-local bit transition
 apple/src/identifiers.rs,138,src,complete,2,identifiers.lsrk cursor.lsrk identifier_io.lsrk,AppleNames owns both arenas and epoch. K requests loans and release. Host invokes callbacks and handles C pointers
-apple/src/revision.rs,31,src,partial,2,revision.lsrk,K selects address and count from scene descriptors. Live image and core comparison pending
+apple/src/revision.rs,31,src,complete,2,revision.lsrk,K selects the live catalogue address and count including reserved slots and directs release. Scene owns the original vectors and the host performs pointer conversion and drop
 apple/tests/roles.rs,171,test,replayed,2,accessibility.lsrk links.lsrk,All three cases use K selection with the real engine and snapshot
 apple/tests/swift_reader.rs,131,test,replayed,2,revision.lsrk,macOS Swift reader walks a whole tree and a removal through K loan requests

@@ -1,5 +1,12 @@
 # Apple session integration report
 
+**Update 7 in progress.** The new reader passed 66 core and 68 image
+queries against both live scene providers. The registry and revision each
+rejected 40 sampled faults. The 313 portable and 59 admission cases passed
+native O3, ASan/UBSan, Pilot and Wasm. The full integration, error mutation
+sample and wire comparison are running. The results below describe the
+previous completed run unless identified as current.
+
 The crate remains at **rung 2**. Two Swift source contracts fail on the
 pinned Rust tree. The native images library tests also fail to compile.
 The same failures occur with the K adapters. Shipping Rust stays in place.
@@ -14,12 +21,12 @@ exactly once. The line counts include unported portions of partial files.
 | 2 | 44 | 15,356 |
 | 3 or 4 | 0 | 0 |
 
-Six complete source files account for 302 lines, three replayed tests for
-1,036 lines, 35 partial files for 14,018 lines and three untouched files
+Seven complete source files account for 333 lines, three replayed tests for
+1,036 lines, 34 partial files for 13,987 lines and three untouched files
 for 565 lines. The three untouched paths are the Swift
 font harness, product tests and native event tests. The native event
 tests pass in the joined profile but send events directly to the engine.
-The lead owns 46 rows and the gesture lane owns one. Allocation policy
+The root lead group owns seven rows. All eight other groups are open and ready. Allocation policy
 now runs in K. The runtime still requires libc and the host ABI.
 
 ## Shared interfaces and adoption
@@ -27,13 +34,13 @@ now runs in K. The runtime still requires libc and the host ABI.
 [SEAMS.tsv](SEAMS.tsv) now has **32 published and two adopted interfaces**
 in [17 K modules](EXPORTS.md). No entry remains open. Adopted means a
 checked consumer uses that part of the interface. It leaves the other
-consumers in the ledger. [The reverse index](shared/waiting.tsv) covers 33
-distinct waiting files with 12,945 lines. Counts overlap across interfaces
+consumers in the ledger. [The reverse index](shared/waiting.tsv) covers 32
+distinct waiting files with 12,914 lines. Counts overlap across interfaces
 and include unported work. [NEEDS.md](NEEDS.md) lists the provider types
 and the five paths without an Apple storage or callback dependency.
 [LEAD-NOTES.md](LEAD-NOTES.md) gives exact imports and replacements by group.
 
-The one newly complete row is **apple/src/window/controller.rs (76 lines)**.
+The earlier **apple/src/window/controller.rs (76 lines)** promotion remains in force.
 Both exported signatures dispatch through the K session request. K owns
 admission, optional input selection, layout defaults and the outgoing
 payload. The engine and resize recorder remain separate calls. All 128
