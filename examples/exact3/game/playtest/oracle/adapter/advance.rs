@@ -117,7 +117,9 @@ fn step_one_tick(&mut self) -> Vec<String> {
             &mut self.events_ring,
         )
         .unwrap();
-        self.events_ring.truncate(usize::try_from(n).unwrap());
+        let n = usize::try_from(n).unwrap();
+        assert!(n <= self.events_ring.len());
+        self.events_ring.truncate(n);
     }
     events
 }

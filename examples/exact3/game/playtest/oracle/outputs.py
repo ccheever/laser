@@ -11,6 +11,9 @@ def instrument(code):
         "pt_unhex": "out_ret = -2;",
         "pt_sync": "out_ret = 0;",
         "pt_wire": "dst[0] ^= 1;",
+        # Shorten the first record. Increasing the initial size can be
+        # invisible because Vec::truncate ignores lengths above capacity.
+        "pt_enqueue": "out_ret -= 1;",
         "pt_session": "state[0] ^= 1;",
         "pt_children": "dst.fill(0);",
         "pt_line": "saved[0] ^= 1;",

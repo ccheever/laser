@@ -46,6 +46,85 @@ fn zero_bounds() -> usize {
     checked
 }
 
+mod pixel_edges {
+    include!(concat!(env!("WORK"), "/pixel.rs"));
+
+    #[derive(Clone)]
+    struct Geometry(usize, f32);
+
+    impl Geometry {
+        fn scene(&self, read: &Read<'_>, view: ViewId) -> Option<(IdScene, ProducerIdTable)> {
+            let (mut scene, table) = CounterAdapter.build_id_scene(read, view)?;
+            let item = &mut scene.items[0];
+            if self.0 < 16 {
+                item.mvp[self.0 / 4][self.0 % 4] = self.1;
+            } else {
+                let v = &mut item.vertices[(self.0 - 16) / 5];
+                let j = (self.0 - 16) % 5;
+                if j < 3 {
+                    v.position[j] = self.1;
+                } else {
+                    v.uv[j - 3] = self.1;
+                }
+            }
+            Some((scene, table))
+        }
+    }
+
+    macro_rules! adapter {
+        ($lib:ident) => {
+            impl $lib::PlaytestAdapter<CounterGame> for Geometry {
+                fn build_id_scene(
+                    &self,
+                    read: &Read<'_>,
+                    view: ViewId,
+                ) -> Option<(IdScene, ProducerIdTable)> {
+                    self.scene(read, view)
+                }
+            }
+        };
+    }
+    adapter!(exact_game_playtest);
+    adapter!(ported);
+
+    pub(super) fn check() -> usize {
+        let mut count = 0;
+        for i in 0..36 {
+            for bits in [
+                0, 0x80000000, 1, 0x80000001, 0x7f800000, 0xff800000, 0x7fc01234, 0xffc00001,
+                0x3f800000,
+            ] {
+                let g = Geometry(i, f32::from_bits(bits));
+                let a = PlaytestSession::<CounterGame, _>::new(
+                    CounterArgs::default(),
+                    42,
+                    id_v1(),
+                    g.clone(),
+                )
+                .unwrap();
+                let b = ported::PlaytestSession::<CounterGame, _>::new(
+                    CounterArgs::default(),
+                    42,
+                    id_v1(),
+                    g,
+                )
+                .unwrap();
+                for (x, y) in [(0, 0), (8, 8), (15, 15), (16, 8)] {
+                    let original = a.pick_pixel(x, y, ViewId(0));
+                    let mixed = b.pick_pixel(x, y, ViewId(0));
+                    assert_eq!(
+                        format!("{original:?}"),
+                        format!("{mixed:?}"),
+                        "component {i} {bits:x} pixel {x},{y}"
+                    );
+                    count += 1;
+                }
+            }
+        }
+        count
+    }
+}
+
 mod fixture {
     include!(concat!(env!("WORK"), "/game.rs"));
     fn pair() -> (
@@ -363,6 +442,10 @@ mod fixture {
             .chain((0..256).map(|_| r.n(1usize << 32) as u32))
         {
             let f = f32::from_bits(word);
+            let mut out = [0; 48];
+            let n = pt::pt_fixed(word, &mut out).unwrap() as usize;
+            assert_eq!(format!("{f:.3}").as_bytes(), &out[..n], "fixed {word:x}");
+            count += 1;
             for j in 0..6 {
                 let mut coords = [1., 2., 12., 20., 3., 5.];
                 coords[j] = f;
@@ -473,6 +556,7 @@ mod fixture {
 
     pub(super) fn compare() {
         let float_edges = float_edges();
+        let geometry_edges = super::pixel_edges::check();
         let zero_pairs = super::zero_bounds();
         let long_strings = parser_edges();
         let panics = capacity();
@@ -641,7 +725,7 @@ mod fixture {
             }
         }
         println!(
-            r#"{{"float_edges":{float_edges},"seed":{SEED},"zero_pairs":{zero_pairs},"long_strings":{long_strings},"capacity_panics":{panics},"chunk_checks":{chunks},"calls":{calls:?},"refusals":{refusals:?}}}"#
+            r#"{{"geometry_edges":{geometry_edges},"float_edges":{float_edges},"seed":{SEED},"zero_pairs":{zero_pairs},"long_strings":{long_strings},"capacity_panics":{panics},"chunk_checks":{chunks},"calls":{calls:?},"refusals":{refusals:?}}}"#
         );
     }
 }
