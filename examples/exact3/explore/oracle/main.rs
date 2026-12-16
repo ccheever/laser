@@ -143,7 +143,7 @@ fn record_words<S: DoorSubject>(
     m[10] = 128;
     m[11] = v[4];
     m[128..128 + v.len() - 5].copy_from_slice(&v[5..]);
-    let mut scratch = vec![0; 16384];
+    let mut scratch = vec![0; if exact { 256 } else { 16384 }];
     let mut words = vec![0; if exact { 1 } else { 1024 }];
     let mut slots = [None, None, None];
     let mut len = 0;
@@ -161,7 +161,7 @@ fn record_words<S: DoorSubject>(
                 continue;
             }
             97 => {
-                scratch.resize(scratch.len() * 2, 0);
+                scratch.resize(if exact { scratch.len() + 1 } else { scratch.len() * 2 }, 0);
                 continue;
             }
             96 => {
@@ -217,7 +217,9 @@ fn record_words<S: DoorSubject>(
     let a = m[10] as usize;
     v.extend(&m[a..a + 6 * m[11] as usize]);
     if exact {
-        println!("pub fn test_explore_{label}() -> bool:\n\tfacets no_gc, fuel\n\tvar words: FixedArray[u64, {}]=fixed_new()\n\treturn explore_transcript_in(data: b\"{}\", edit words: words.as_mut_slice())",words.len(),encoded(&v));
+        // Both regions are the smallest the run accepted: the full sizes
+        // replay, and one word less scratch must ask for more (97).
+        println!("pub fn test_explore_{label}() -> bool:\n\tfacets no_gc, fuel\n\tlet data=b\"{}\"\n\tvar words: FixedArray[u64, {}]=fixed_new()\n\tvar s: FixedArray[u64, {}]=fixed_new()\n\tif not explore_transcript_in(data:, edit words: words.as_mut_slice(), edit s: s.as_mut_slice()): return false\n\tvar again: FixedArray[u64, {}]=fixed_new()\n\tvar short: FixedArray[u64, {}]=fixed_new()\n\treturn explore_transcript_at(data:, edit words: again.as_mut_slice(), edit s: short.as_mut_slice())==1097",encoded(&v),words.len(),scratch.len(),words.len(),scratch.len()-1);
     } else {
         println!("pub fn test_explore_{label}() -> bool:\n\tfacets no_gc, fuel\n\treturn explore_transcript(b\"{}\")",encoded(&v));
     }
@@ -291,6 +293,17 @@ fn suite() {
     let app = Fixture::Counter;
     let factory = |mode| Model::new(app, 100, mode);
     record_words("words_random", &factory, 2, app, 5, 3, vec![], true);
+    let golden = Schedule::from_text(include_str!(env!("GOLDEN"))).unwrap();
+    record_words(
+        "words_replay",
+        &|mode| WireDoor(Model::new(Fixture::MutationRefetch, 100, mode)),
+        0,
+        Fixture::MutationRefetch,
+        golden.seed,
+        0,
+        golden.commands,
+        true,
+    );
     for app in Fixture::ALL {
         let factory = |mode| Model::new(app, 100, mode);
         record("", &factory, 1, app, 0, 1, vec![]);
@@ -336,6 +349,7 @@ fn cli_cases() {
         "replay control",
         "replay tab",
         "replay quote",
+        "replay tag",
     ];
     for (i, case) in cases.iter().enumerate() {
         let args: Vec<_> = case.split_whitespace().map(str::to_owned).collect();
@@ -355,6 +369,7 @@ fn cli_cases() {
             "replay control" => Some(b"exact-schedule 2 0 0\nbo\x01g\x1fus\r\n"),
             "replay tab" => Some(b"exact-schedule 2 0 0\nbo\tgus\n"),
             "replay quote" => Some(b"exact-schedule 2 0 0\nb\"o\\gus\n"),
+            "replay tag" => Some(b"exact-schedule 2 0 0\nlife 1 Bogus\n"),
             _ => None,
         };
         let path = std::path::Path::new(env!("TMPDIR")).join(format!("case-{i}.schedule"));

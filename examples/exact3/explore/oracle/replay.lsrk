@@ -42,14 +42,21 @@ fn explore_read(data: Slice[u8], edit at: u32) -> u64:
 fn explore_transcript(data: Slice[u8]) -> bool:
 	facets no_gc, fuel
 	var words: FixedArray[u64, 1024]=fixed_new()
-	return explore_transcript_in(data:, edit words: words.as_mut_slice())
+	var s: FixedArray[u64, 16384]=fixed_new()
+	return explore_transcript_in(data:, edit words: words.as_mut_slice(), edit s: s.as_mut_slice())
 
 // The caller sizes the alphabet buffer; a transcript recorded with an exact
 // buffer holds the refusal bound of the alphabet on its fitting side.
-fn explore_transcript_in(data: Slice[u8], edit words: Slice[u64]) -> bool:
+fn explore_transcript_in(data: Slice[u8], edit words: Slice[u64], edit s: Slice[u64]) -> bool:
+	facets no_gc, fuel
+	return explore_transcript_at(data:, edit words:, edit s:)==0
+
+// Replays a transcript and returns 0 when every request matched, otherwise
+// the first request that differed (1 for any other mismatch). A run given
+// one word less scratch than its recording must ask for more at that point.
+fn explore_transcript_at(data: Slice[u8], edit words: Slice[u64], edit s: Slice[u64]) -> u32:
 	facets no_gc, fuel
 	var m: FixedArray[u64, 65536]=fixed_new()
-	var s: FixedArray[u64, 16384]=fixed_new()
 	var at: u32=0
 	m[9]=explore_read(data:, edit at:)
 	m[2]=explore_read(data:, edit at:)
@@ -63,25 +70,26 @@ fn explore_transcript_in(data: Slice[u8], edit words: Slice[u64]) -> bool:
 		m[i]=explore_read(data:, edit at:)
 	var n: u32=0
 	while at<data.len:
-		let request=explore_next(edit m: m.as_mut_slice(), edit words:, edit s: s.as_mut_slice(), reply_len: n)
-		if as_u64(request)!=explore_read(data:, edit at:): return false
+		let request=explore_next(edit m: m.as_mut_slice(), edit words:, edit s:, reply_len: n)
+		if as_u64(request)!=explore_read(data:, edit at:): return request+1000
 		if request==0:
 			for i in 5..<9:
-				if m[i]!=explore_read(data:, edit at:): return false
-			if m[11]!=explore_read(data:, edit at:): return false
+				if m[i]!=explore_read(data:, edit at:): return 1
+			if m[11]!=explore_read(data:, edit at:): return 1
 			let size=as_u32(m[11])*6
 			for i in 0..<size:
-				if m[as_u32(m[10])+i]!=explore_read(data:, edit at:): return false
-			return at==data.len
-		if m[12]!=explore_read(data:, edit at:) or m[14]!=explore_read(data:, edit at:): return false
+				if m[as_u32(m[10])+i]!=explore_read(data:, edit at:): return 1
+			if at!=data.len: return 1
+			return 0
+		if m[12]!=explore_read(data:, edit at:) or m[14]!=explore_read(data:, edit at:): return 1
 		let size=as_u32(m[14])*6
 		for i in 0..<size:
-			if m[as_u32(m[13])+i]!=explore_read(data:, edit at:): return false
+			if m[as_u32(m[13])+i]!=explore_read(data:, edit at:): return 1
 		n=as_u32(explore_read(data:, edit at:))
 		let start=as_u32(m[0])
 		for i in 0..<n:
 			m[start+i]=explore_read(data:, edit at:)
-	return false
+	return 1
 
 fn ex_compare_error(edit dst: Slice[u8], issue: u32, expected: Slice[u8]) -> bool:
 	facets no_gc, fuel
@@ -185,6 +193,14 @@ pub fn test_cli_region_bound() -> bool:
 	if short[0]!=7 or q[5]!=0: return false
 	if explore_cli(edit m: exact.as_mut_slice(), edit q: q.as_mut_slice(), input: b"")!=2: return false
 	return q[5]==5 and exact[0]==64
+
+// The bare verb asks the host for the mutant process (5); Rust's
+// `Some("mutants") if args.len() == 1` arm. "mutants extra" is a CLI case.
+pub fn test_cli_mutants_verb() -> bool:
+	facets no_gc, fuel
+	var m: FixedArray[u64, 2048]=fixed_new()
+	var q: FixedArray[u64, 14]=fixed_new()
+	return explore_cli(edit m: m.as_mut_slice(), edit q: q.as_mut_slice(), input: b"mutants\x00")==5
 
 // Sparse transfer fixtures use the same relative observation offsets
 // before (0) and after (128). A single row starts at 260, command at 290.
