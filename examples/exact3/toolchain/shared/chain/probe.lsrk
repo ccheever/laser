@@ -1,0 +1,47 @@
+from "xtc_chain.lsrk" import XtcRootChain, xtc_chain_new, xtc_chain_bind, xtc_chain_digest
+
+pub fn test_root_digests() -> bool:
+	facets no_gc, fuel
+	var digests: FixedArray[u8,97]=fixed_new()
+	var bytes: FixedArray[u8,32]=fixed_new()
+	for i in 0..<97:
+		digests[i]=as_u8(i+3)
+	var row=xtc_chain_new()
+	if row.active!=0 or row.previous!=0 or row.count!=0 or row.root_exists: return false
+	if xtc_chain_bind(edit row:,active: 2,previous: 0,exists: false,digests: b""): return false
+	if xtc_chain_bind(edit row:,active: 2,previous: 1,exists: false,digests: digests.as_slice()): return false
+	let block=digests.as_slice().take(96)
+	if xtc_chain_bind(edit row:,active: 2,previous: 0,exists: false,digests: block): return false
+	if xtc_chain_bind(edit row:,active: 2,previous: 2,exists: false,digests: block): return false
+	if not xtc_chain_bind(edit row:,active: 2,previous: 1,exists: true,digests: block): return false
+	if row.active!=2 or row.previous!=1 or row.count!=3 or not row.root_exists: return false
+	for i in 0..<3:
+		if not xtc_chain_digest(row:,digests: block,version: as_u64(i+1),edit dst: bytes.as_mut_slice()): return false
+		if not bytes.as_slice().eq_at(0,block.tail(32*i).take(32)): return false
+	if xtc_chain_digest(row:,digests: block,version: 0,edit dst: bytes.as_mut_slice()): return false
+	if xtc_chain_digest(row:,digests: block,version: 4,edit dst: bytes.as_mut_slice()): return false
+	if xtc_chain_digest(row:,digests: block,version: 0x100000001,edit dst: bytes.as_mut_slice()): return false
+	if xtc_chain_digest(row:,digests: digests.as_slice(),version: 1,edit dst: bytes.as_mut_slice()): return false
+	if xtc_chain_digest(row:,digests: block.take(64),version: 1,edit dst: bytes.as_mut_slice()): return false
+	if not bytes.as_slice().eq_at(0,block.tail(64)): return false
+	if xtc_chain_bind(edit row:,active: 1,previous: 2,exists: false,digests: block.take(32)): return false
+	if row.count!=3 or not row.root_exists: return false
+	if not xtc_chain_bind(edit row:,active: 4,previous: 0,exists: false,digests: block.take(32)): return false
+	return row.count==1 and row.active==4 and row.previous==0 and not row.root_exists
+
+@export_abi
+pub fn xtc_shared_probe() -> u32:
+	facets no_gc, fuel
+	if not test_root_digests(): return 1
+	return 0
+
+@export_abi
+pub fn xtc_chain_contract(op,n: u32) -> u32:
+	facets no_gc, fuel
+	var row=xtc_chain_new()
+	if op==0:
+		if xtc_chain_bind(edit row:,active: n,previous: 0,exists: false,digests: b""): return 1
+		return 0
+	var bytes: FixedArray[u8,33]=fixed_new()
+	if xtc_chain_digest(row:,digests: b"",version: 0,edit dst: bytes.as_mut_slice().take_mut(n)): return 1
+	return 0
