@@ -6,6 +6,7 @@ files.lsrk
 hoist.lsrk
 module.lsrk
 parts.lsrk
+payload.lsrk
 publish.lsrk
 regions.lsrk
 stream.lsrk

@@ -11,28 +11,44 @@ pub(crate) fn push_surface_attr(
     attrs: &mut Vec<String>,
 ) {
     let mut dst = [0; 64];
-    let n = surfaces::web_push_surface_attr(literal(plan, site).as_bytes(), &mut dst).unwrap();
+    let n = surfaces::web_push_surface_attr(super::probe_bytes(&literal(plan, site)), &mut dst).unwrap();
     if n != 0 {
         attrs.push(String::from_utf8(dst[..usize::try_from(n).unwrap()].to_vec()).unwrap());
     }
 }
 pub(crate) fn plan_uses_sdui(plan: &crate::plan::Plan<'_>) -> bool {
     let (mut store, mut rows) = (Vec::new(), Vec::new());
+    let submit = |store: &[u8], rows: &[u32], headers: u32| {
+        match surfaces::web_plan_uses_sdui(store, rows, headers).unwrap() {
+            0 => false,
+            1 => true,
+            status => panic!("unexpected status {status}"),
+        }
+    };
+    let mut headers = 0;
     for fetch in plan.fetches.iter() {
         for (k, v) in plan.fetch_parts(fetch.headers) {
-            super::span(&mut store, &mut rows, k.as_bytes());
-            super::span(&mut store, &mut rows, v.as_bytes());
+            super::span(&mut store, &mut rows, super::probe_bytes(k));
+            super::span(&mut store, &mut rows, super::probe_bytes(v));
+            headers += 1;
+            if rows.len() >= 4096 {
+                if submit(&store, &rows, headers) { return true; }
+                store.clear();
+                rows.clear();
+                headers = 0;
+            }
         }
     }
-    let headers = (rows.len() / 4).try_into().unwrap();
     for i in 0..plan.nodes.len() {
-        super::span(&mut store, &mut rows, literal(plan, i).as_bytes());
+        super::span(&mut store, &mut rows, super::probe_bytes(&literal(plan, i)));
+        if rows.len() >= 4096 {
+            if submit(&store, &rows, headers) { return true; }
+            store.clear();
+            rows.clear();
+            headers = 0;
+        }
     }
-    match surfaces::web_plan_uses_sdui(&store, &rows, headers).unwrap() {
-        0 => false,
-        1 => true,
-        status => panic!("unexpected status {status}"),
-    }
+    submit(&store, &rows, headers)
 }
 
 pub(crate) fn rewrite_dynamic_styles_to_cssom(source: &str) -> String {
@@ -67,9 +83,19 @@ pub(crate) fn attach(
     files: &mut BTreeMap<String, Vec<u8>>,
 ) -> Result<(), String> {
     let (mut store, mut rows) = (Vec::new(), Vec::new());
+    let (mut docs, mut paths) = (Vec::new(), Vec::new());
+    for doc in document_files {
+        super::span(&mut docs, &mut paths, doc.as_bytes());
+    }
+    let mode = |path: &str| surfaces::web_surfaces_payload(path.as_bytes(), &docs, &paths).unwrap();
     for (path, data) in files.iter() {
         super::span(&mut store, &mut rows, path.as_bytes());
-        super::span(&mut store, &mut rows, data);
+        let bytes: &[u8] = match mode(path) {
+            0 | 2 => &[],
+            1 => data,
+            status => return Err(format!("payload status {status}")),
+        };
+        super::span(&mut store, &mut rows, bytes);
     }
     for doc in document_files {
         super::span(&mut store, &mut rows, doc.as_bytes());
@@ -114,7 +140,15 @@ pub(crate) fn attach(
         let take = |row: &[u32]| heap[row[0] as usize..row[0] as usize + row[1] as usize].to_vec();
         *files = table[..4 * n as usize]
             .chunks_exact(4)
-            .map(|row| (String::from_utf8(take(row)).unwrap(), take(&row[2..])))
+            .map(|row| {
+                let path = String::from_utf8(take(row)).unwrap();
+                let bytes = match mode(&path) {
+                    0 => files.remove(&path).unwrap(),
+                    1 | 2 => take(&row[2..]),
+                    status => panic!("payload status {status}"),
+                };
+                (path, bytes)
+            })
             .collect();
         return Ok(());
     }

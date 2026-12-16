@@ -22,7 +22,7 @@ pub fn emit_streaming_document_head(
         }
     }
     for origin in &cfg.frame_origins {
-        super::span(&mut store, &mut rows, origin.as_bytes());
+        super::span(&mut store, &mut rows, super::probe_bytes(origin));
     }
     let mut capacity = (store.len() + 1024).min(u32::MAX as usize);
     loop {

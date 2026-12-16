@@ -204,6 +204,10 @@ fn main() {
             i64::from(plan_uses_sdui(&facts)),
             "plan {i} {pair:?} {tag}"
         );
+        assert_eq!(adapted::publish::plan_uses_sdui(&facts), plan_uses_sdui(&facts));
+        let mut attrs = vec![];
+        adapted::publish::push_surface_attr(&facts, 0, &mut attrs);
+        assert_eq!(attrs, expected);
         compare_head(seen, &mut composite_seed, &src, &bytes);
         add_document(seen, &mut composite_seed, &html, &src, &mut files);
         if files.len() == 1000 {

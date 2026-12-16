@@ -84,7 +84,13 @@ def main():
     if mode in ('mutate','audit'):
         mutations.campaign(d,mode,sys.argv[2:])
         return
-    if mode=='mutant':
+    if mode=='verify-audit':
+        for path in sys.argv[2:] or ['audit-payload.json']:
+            mutations.verify_record(P(path))
+        return
+    if mode=='check' and P('audit-payload.json').exists():
+        mutations.verify_record(P('audit-payload.json'))
+    if mode in ('mutant','probe'):
         tmp=tempfile.TemporaryDirectory(dir=d)
         d=P(tmp.name)
     from join import join
@@ -113,8 +119,9 @@ def main():
             print(name,'K change percent median min max, median absolute Rust control change',*[round(x,2) for x in [median(ratios),min(ratios),max(ratios),median(noise)]])
         return
     tests=replay()+'\n'+module_tests(lit)+'\n'+'\n'.join(heads.tests(lit))+'\n'+'\n'.join(publish.tests(lit))+'\n'+'\n'.join(measure.tests(lit))
-    if mode=='mutant':
+    if mode in ('mutant','probe'):
         mutations.probe(d,laser,src+'\n'+tests)
+        if mode=='probe': return
     if mode in ('check','differential','mutant'):
         evidence['rustc']=run('rustc','--version').strip()
         libs=harvest()

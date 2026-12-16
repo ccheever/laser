@@ -49,3 +49,9 @@ fn emit_windows(source: &str, window: usize) -> Vec<u8> {
     }
     output
 }
+
+// A proper prefix returned here still exceeds every admissible length.
+fn probe_bytes(field: &str) -> &[u8] {
+    let limit = surfaces::web_surfaces_probe_bytes().unwrap() as usize;
+    &field.as_bytes()[..field.floor_char_boundary(limit)]
+}

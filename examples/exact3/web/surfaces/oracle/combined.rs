@@ -55,6 +55,10 @@ fn compare_batch(i: u64, files: &mut BTreeMap<String, Vec<u8>>, js: &str) -> u64
     let docs: BTreeSet<String> = files.keys().cloned().collect();
     files.insert("regions/a.js".into(), js.as_bytes().to_vec());
     files.insert("regions/b.js".into(), b"regions/a.js".to_vec());
+    files.insert(format!("asset-{i}"), vec![0, 255, (i%256) as u8]);
+    files.insert("sdui/math.mjs".into(), b"stale".to_vec());
+    files.insert("sdui-csp.json".into(), b"stale".to_vec());
+    files.insert("sdui/other.mjs".into(), js.as_bytes().to_vec());
     let mut expected = files.clone();
     let mut actual = files.clone();
     reference::attach(&docs, &mut expected).unwrap();

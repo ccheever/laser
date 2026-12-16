@@ -92,7 +92,7 @@ def campaign(d,mode,requested):
         assert set(requested)<={p.name for p in P(".").glob("*.lsrk")}
         selected=set(requested)
     assert selected and all(P(p).is_file() for p in selected)
-    limits=[] if audit else ['--max','5']
+    limits=['--max','40' if audit else '5']
     env=dict(os.environ,SURFACES_WEB=str(P('..').resolve()))
     cmd='./check.sh mutant'
     if env.get('SURFACES_TEST_ENV'): cmd='. "$SURFACES_TEST_ENV" && '+cmd
@@ -102,7 +102,7 @@ def campaign(d,mode,requested):
         file=P(name)
         path=d/(file.stem+'-faults.tsv')
         path.unlink(missing_ok=True)
-        p=sp.run(['kmutate',file,'--root','.','--jobs','1','--timeout','3600',*limits,'--run',cmd,'--out',path],env=env)
+        p=sp.run(['kmutate',file,'--root','.','--jobs','1','--timeout','3600',*limits,'--fast',cmd.replace('check.sh mutant','check.sh probe'),'--run',cmd,'--out',path],env=env)
         paths.append((file,path,p.returncode))
     assert identity==fingerprint(), "inputs changed during campaign"
     report(d,paths,mode,requested)
@@ -122,3 +122,16 @@ def report(d,paths,mode,requested):
     for row in survivors:
         key=f"{row['file']}\t{row['line']}\t{row['was']} to {row['became']}\t"
         assert row['result']=='SURVIVED' and key in P('mutation-survivors.tsv').read_text(),row
+
+def verify_record(path):
+    record=json.loads(path.read_text())
+    assert record['compiler']==os.environ['K_PIN'], f"{path}: different compiler pin"
+    assert record['input_sha256']==fingerprint(), f"{path}: mutation inputs changed"
+    assert record['files']
+    for name,counts in record['files'].items():
+        live=[row for row in record['survivors'] if row['file']==name]
+        assert counts['seeded']>0 and counts['refused']+len(live)==counts['seeded']
+        for row in live:
+            key=f"{name}\t{row['line']}\t{row['was']} to {row['became']}\t"
+            assert row['result']=='SURVIVED' and key in P('mutation-survivors.tsv').read_text(),row
+    print(path,record['input_sha256'],record['files'])

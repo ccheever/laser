@@ -3,6 +3,7 @@
 fn main() {
     let mode = std::env::args().nth(1).unwrap_or_default();
     if mode == "large" {
+        probe_windows();
         retry_publication();
         return large_publication();
     }

@@ -79,3 +79,47 @@ pub fn test_web_surfaces_css_windows() -> bool:
 	if web_surfaces_css_part(src: WEB_SURFACES_FRESH_NEEDLE, count: 1, scan: 0, edit found: state.as_mut_slice(), edit dst: dst.as_mut_slice())!=as_i64(size+1): return false
 	if web_surfaces_css_part(src: WEB_SURFACES_CSSOM_BODY, count: 1, scan: 1, edit found: state.as_mut_slice(), edit dst: dst.as_mut_slice())!=0 or state[0]!=1: return false
 	return web_surfaces_css_part(src: s, count: s.len, scan: 0, edit found: state.as_mut_slice(), edit dst: dst.as_mut_slice())==as_i64(s.len) and dst.as_slice().eq_at(0,s)
+
+pub fn test_web_surfaces_body_access() -> bool:
+	if web_surfaces_probe_bytes()!=267: return false
+	var rows: FixedArray[u32,6]=fixed_new()
+	rows[1]=1
+	rows[2]=1
+	rows[3]=3
+	rows[4]=4
+	rows[5]=1
+	let docs=b"adefz"
+	if web_surfaces_payload(path: b"a", docs:, rows: rows.as_slice())!=1: return false
+	if web_surfaces_payload(path: b"def", docs:, rows: rows.as_slice())!=1: return false
+	if web_surfaces_payload(path: b"z", docs:, rows: rows.as_slice())!=1: return false
+	if web_surfaces_payload(path: b"", docs:, rows: rows.as_slice())!=0: return false
+	if web_surfaces_payload(path: b"c", docs:, rows: rows.as_slice())!=0: return false
+	if web_surfaces_payload(path: b"deg", docs:, rows: rows.as_slice())!=0: return false
+	if web_surfaces_payload(path: b"zz", docs:, rows: rows.as_slice())!=0: return false
+	if web_surfaces_payload(path: b"\xff", docs:, rows: rows.as_slice())!=-2: return false
+	if web_surfaces_payload(path: b"x", docs:, rows: rows.as_slice().take(5))!=-3: return false
+	if web_surfaces_payload(path: b"a", docs: b"", rows: rows.as_slice())!=-3: return false
+	if web_surfaces_payload(path: b"a", docs: b"ade", rows: rows.as_slice())!=-3: return false
+	if web_surfaces_payload(path: b"regions/a.js", docs:, rows: rows.as_slice())!=1: return false
+	if web_surfaces_payload(path: b"regions/a.jsb", docs:, rows: rows.as_slice())!=0: return false
+	if web_surfaces_payload(path: b"a.js", docs:, rows: rows.as_slice())!=0: return false
+	if web_surfaces_payload(path: b"sdui-csp.json", docs:, rows: rows.as_slice())!=2: return false
+	if web_surfaces_payload(path: b"sdui/", docs:, rows: rows.as_slice())!=0: return false
+	if web_surfaces_payload(path: b"sdui/host-core.mjs", docs:, rows: rows.as_slice())!=2: return false
+	if web_surfaces_payload(path: b"sdui/exact-stream.mjs", docs:, rows: rows.as_slice())!=2: return false
+	if web_surfaces_payload(path: b"sdui/extra.mjs", docs:, rows: rows.as_slice())!=0: return false
+	rows[1]=13
+	return web_surfaces_payload(path: b"sdui-csp.json", docs: b"sdui-csp.json", rows: rows.as_slice().take(2))==1
+
+pub fn test_web_surfaces_payload_bounds() -> bool:
+	var name: FixedArray[u8,32]=fixed_new()
+	if web_surfaces_module_file(tag: 8, edit name: name.as_mut_slice())!=-1: return false
+	if web_surfaces_module_file(tag: 3, edit name: name.as_mut_slice().take_mut(3))!=-1: return false
+	if web_surfaces_module_file(tag: 3, edit name: name.as_mut_slice().take_mut(7))!=-1: return false
+	if web_surfaces_module_file(tag: 3, edit name: name.as_mut_slice().take_mut(8))!=8: return false
+	if not name.as_slice().eq_at(0,b"math.mjs"): return false
+	var rows: FixedArray[u32,2]=fixed_new()
+	if web_surfaces_payload(path: b"", docs: b"", rows: rows.as_slice())!=1: return false
+	if web_surfaces_payload(path: b"regions/", docs: b"", rows: rows.as_slice())!=0: return false
+	rows[0]=1
+	return web_surfaces_payload(path: b"blob", docs: b"", rows: rows.as_slice())==-3
