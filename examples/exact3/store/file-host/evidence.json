@@ -739,8 +739,8 @@
           "native-asan-ubsan",
           "pilot"
         ],
-        "passed": 25,
-        "sha256": "5354226f4ffcfb2b7c59b3d8e5eb6d906d6da20f9d32ba0532b5efac6e076246",
+        "passed": 27,
+        "sha256": "aa6cb56ff15c9c896f985cdc63dfbbb65f79f224ea32c31e371a47dd1a00af9f",
         "modules": [
           "shared/name_journal.lsrk",
           "shared/name_ops.lsrk",
@@ -750,15 +750,16 @@
           "shared/lease_owner.lsrk",
           "shared/log_owner.lsrk",
           "shared/name_session.lsrk",
+          "shared/read_trace.lsrk",
           "shared/volume_owner.lsrk"
         ],
         "report_version": 2,
         "completed": "seams.lsrk"
       },
       "fixtures": {
-        "approved": 85,
-        "residual": 73,
-        "counterexamples": 12,
+        "approved": 87,
+        "residual": 76,
+        "counterexamples": 13,
         "unsupported_cross_module_probes": [
           "refuse_fh_failure_flag",
           "refuse_fh_failure_kind",
@@ -770,6 +771,7 @@
           "refuse_fh_sixth",
           "refuse_fh_event",
           "refuse_fh_frame",
+          "test_fh_read_trace",
           "refuse_fh_root",
           "refuse_fh_head"
         ]
@@ -803,6 +805,10 @@
           "approved": 4,
           "residual": 0
         },
+        "read_trace.lsrk": {
+          "approved": 2,
+          "residual": 0
+        },
         "volume_owner.lsrk": {
           "approved": 2,
           "residual": 0
@@ -812,6 +818,7 @@
         "entry_map.lsrk",
         "failure_text.lsrk",
         "lease_owner.lsrk",
+        "log_owner.lsrk",
         "name_journal.lsrk",
         "name_ops.lsrk",
         "name_session.lsrk",
@@ -839,10 +846,10 @@
         "if false:"
       ],
       "wasm32": {
-        "passed": 1541,
+        "passed": 1543,
         "node": "v24.20.0",
         "contracts": 9,
-        "sha256": "764c138d9e41223ef6776e09a2299df26edb60f95b09fad6e801305f353a52a9",
+        "sha256": "2ee3fb6eb422a767a0e6e25ec1043e99c3bcf5719564a3c92396952892aeeb0d",
         "modules": [
           "types.lsrk",
           "shared/name_journal.lsrk",
@@ -852,6 +859,7 @@
           "shared/lease_owner.lsrk",
           "shared/log_owner.lsrk",
           "shared/name_session.lsrk",
+          "shared/read_trace.lsrk",
           "shared/volume_owner.lsrk"
         ],
         "build": "wasm32 --release --lean",

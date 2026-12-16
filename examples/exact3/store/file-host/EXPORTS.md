@@ -70,3 +70,9 @@ Replace files.get, insert and remove with entry_find, entry_put and entry_forget
 [`shared/log_owner.lsrk`](shared/log_owner.lsrk) exports `LogOwner`, `log_blank`, `log_loaded`, `log_resume`, `log_pending`, `log_barrier`.
 
 Use log_blank or log_loaded at construction. Transition from the scan through log_resume or log_pending and call log_barrier on completion. Keep web stream tokens alive throughout.
+
+### Io and ReadTrace
+
+[`shared/read_trace.lsrk`](shared/read_trace.lsrk) exports `AdviceCall`, `advice_record`, `trace_read`, `io_empty`, `io_take`.
+
+Use trace_read for Io read counters and extent recording. Call advice_record once per offered set and io_take to sample and reset.
