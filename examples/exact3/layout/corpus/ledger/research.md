@@ -169,3 +169,12 @@ new cases include a present empty pieces list, which distinguishes the
 full renderer from the compared renderer. The native oracle compares a
 million line scans and seed parses with Rust plus 19,000 frame lists
 including pieces, fragments, text and optional scroll ports.
+
+## Original reducer tests
+
+The three ordinary cases passed in both the offline and connected
+checks. Running the ignored browser case alone with the connected
+binary returned 101 before the first capture. The K session reproduction
+checks how the caller handles the child's failure to reply. It supplies
+no geometry. The test file remains partial and its Rust source is
+unchanged. See [the reproduction commands](README.md#reproductions).
