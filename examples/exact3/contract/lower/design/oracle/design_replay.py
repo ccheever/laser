@@ -147,6 +147,13 @@ def private(case):
         body+=['var scopes: FixedArray[u32,19]=fixed_new()','var bindings: FixedArray[u32,12]=fixed_new()']
         call=f'cl_theme_scan_ident(component: 1,name: {2 if depth==3 else 0},root: rows.as_slice().take(0),frames: frames.as_slice(),rows: rows.as_slice(),types: types.as_slice(),edit scopes: scopes.as_mut_slice(),edit bindings: bindings.as_mut_slice())'
         if not kind and not depth:
+            # Exercise both internal statuses before the public guard
+            # can mask an invalid frame or a conflicting checked reply.
+            scope=call.replace('cl_theme_scan_ident(component: 1,name: 0,','cl_design_scope(component: 1,')
+            body+=['frames[0]=3',f'if {scope}!=CL_NONE: return false','frames[0]=0',f'if {scope}!=1: return false']
+            body+=array('file',[1,2,1,1,1,1,0])+array('entry',[0,1,1,0,0,1,0,0,0])
+            answer='cl_design_ident_reply(file: file.as_slice(),entries: entry.as_slice(),scopes: scopes.as_slice(),bindings: bindings.as_slice(),types: types.as_slice(),generation: 1,occurrence: 0,scope: 1,name: 0)'
+            body+=[f'if {answer}!=CL_NONE: return false','entry[2]=0',f'if {answer}!=1: return false']
             body+=array('root',[0,1,0,0,0,0,0,0,4294967295,0,4294967295,0])
             raw=call.replace('root: rows.as_slice().take(0)','root: root.as_slice()').replace('frames.as_slice()','frames.as_slice().take(0)').replace('rows: rows.as_slice()','rows: rows.as_slice().take(0)')
             body+=[f'if {raw}!=1: return false']

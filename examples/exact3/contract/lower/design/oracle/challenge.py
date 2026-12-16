@@ -53,6 +53,12 @@ def assemble(work,source,rows,pin,records):
             if row['result']=='rejected': continue
             pos=start+sum(map(len,lines[:int(row['line'])-1]))+row['column']-1
             add(p+'#'+str(i+1),tests,pos,row['was'],row['became'],row['failures'][0],suites[i])
+    # The original two scope changes had equal public results because
+    # a later guard caught the invalid ID. Exercise the direct consumers.
+    tests,_=inputs(work,source,rows,'scope_lookup.lsrk',pin)
+    for label,old in [('invalid_frame','parent>=4294967293'),('conflicting_type','ty>=4294967293')]:
+        assert source.count(old)==1
+        add(label,tests,source.index(old),old,old.replace('>=','>'),'test_cl_design_0')
     tests=replay(rows)
     for tag,old,new,case in [
         ('m1','>=0.999999999','>=0.99','opacity_edge'),

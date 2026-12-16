@@ -67,6 +67,12 @@ members and type unification result for each computed operand before
 sealing. Scope also needs a production frame iterator or the original
 directory. Conditional classes, SVG and statement effects remain open.
 
+### Parent join resolved at 6af607bf61
+
+The unmodified production join now builds all 723 inputs with
+45,219 of 73,540 Lean sites certified. The following earlier
+request is closed.
+
 ### Parent join at 9103dc16d5
 
 The unmodified 638-source groups.assemble output has eight LSR0102

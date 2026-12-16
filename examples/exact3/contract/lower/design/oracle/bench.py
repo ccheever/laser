@@ -16,7 +16,7 @@ def bench(run):
         print(run('memory_'+which,['/usr/bin/time',opt,work.parent/'release/examples/design_bench',which]))
     print('ratio median/min/max',statistics.median(ratio),min(ratio),max(ratio))
 
-def fonts(run):
+def fonts(run,lookups=False):
     from adapter.install import link
     src=lower/'src'
     link(src,work)
@@ -25,21 +25,35 @@ def fonts(run):
             f.write('\n'+text+'\n')
     def adapter(name):
         return (oracle/'adapter'/name).read_text()
-    append('theme/rows.rs',adapter('row_loan.inc')+adapter('declared.inc'))
     append('theme.rs','mod design_packet;')
     (src/'theme/design_packet.rs').write_text(adapter('projection.rs'))
-    classes=adapter('forest.inc')
-    append('theme/scan.rs',classes[classes.index('fn design_class'):]+adapter('scan_fonts.inc'))
-    append('theme/scan.rs',(oracle/'bench_fonts.rs').read_text())
-    append('lib.rs','pub use theme::scan::bench_fonts;')
-    name='design_font_bench'
-    (lower/'examples'/f'{name}.rs').write_text('fn main() { contract_lower::bench_fonts(); }\n')
-    run('fonts_build',['cargo','build','--offline','--locked','--release','-p','contract-lower','--example',name],overlay)
+    if lookups:
+        from adapter.install import lend_frames_and_profiles
+        lend_frames_and_profiles(lower,work)
+        (src/'theme/design_scale.rs').write_text(adapter('scale.rs'))
+        color=adapter('theme.rs')
+        append('theme.rs','mod design_scale;')
+        append('theme.rs',color[color.index('fn parses('):].replace('fn parses(', 'fn design_parses('))
+        append('theme/rows.rs',adapter('scope.inc')+(oracle/'bench_lookup.rs').read_text())
+        append('lib.rs','pub use theme::rows::bench_lookups;')
+        tasks=('identifier','profile','columns')
+        prefix='lookups'
+    else:
+        append('theme/rows.rs',adapter('row_loan.inc')+adapter('declared.inc'))
+        classes=adapter('forest.inc')
+        append('theme/scan.rs',classes[classes.index('fn design_class'):]+adapter('scan_fonts.inc'))
+        append('theme/scan.rs',(oracle/'bench_fonts.rs').read_text())
+        append('lib.rs','pub use theme::scan::bench_fonts;')
+        tasks=('frame','declared')
+        prefix='fonts'
+    name='design_'+prefix+'_bench' if lookups else 'design_font_bench'
+    (lower/'examples'/f'{name}.rs').write_text('fn main() { contract_lower::bench_'+prefix+'(); }\n')
+    run(prefix+'_build',['cargo','build','--offline','--locked','--release','-p','contract-lower','--example',name],overlay)
     binary=work.parent/'release/examples'/name
-    samples=run('fonts_bench',[binary])
-    assert [line.split(',')[:2] for line in samples.splitlines()]==[[t,str(i)] for t in ('frame','declared') for i in range(13)]
-    (work/'bench-fonts.csv').write_text('task,pair,rust_ns,k_ns,control_ns\n'+samples)
+    samples=run(prefix+'_bench',[binary])
+    assert [line.split(',')[:2] for line in samples.splitlines()]==[[t,str(i)] for t in tasks for i in range(13)]
+    (work/f'bench-{prefix}.csv').write_text('task,pair,rust_ns,k_ns,control_ns\n'+samples)
     print(samples)
     for arm in ('K','Rust'):
         opt='-l' if platform.system()=='Darwin' else '-v'
-        print(run('fonts_memory_'+arm,['/usr/bin/time',opt,binary,arm]))
+        print(run(prefix+'_memory_'+arm,['/usr/bin/time',opt,binary,arm]))

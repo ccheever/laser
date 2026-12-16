@@ -4,7 +4,7 @@
 **Status:** Draft
 **Systems:** Exact3, Language, Verification
 **Author:** Codex
-**Date:** 2026-12-15
+**Date:** 2026-12-16
 
 Group supplement to LLP 0042#how-the-work-is-organized. Scope and
 constraints follow the lead PLAN and the working-set studies
@@ -817,3 +817,141 @@ the Rust repeat. K took longer in all 13 pairs. K/Rust had median
 ratios had median 1.040 and range 0.846 to 2.373. Peak RSS was
 2,621,440 bytes for K and 2,605,056 for Rust. The repeat spread and
 single RSS readings limit the precision of this comparison.
+
+## Lexical lookup, kernel theme conversion and scale batches at 6af607bf61
+
+[observed] The steering identifies three Rust files. Only the scan
+consumes an expression in a lexical scope. Its five typing sites cover
+own and applied rows, an each list, a match subject and a let value.
+The frame directory is private to contract-types. A read-only iterator
+in the scratch copy lends push order, region flags and the complete
+declarations. K interns the spellings, imports the frames through
+ct_component_child, checks the load kind and asks ct_infer_occurrence.
+It returns the selected ordinal to the borrowed type table. Frame
+zero remains empty. First declaration wins inside a frame and an
+inner frame hides an outer one. Props, actions and action parameters
+defer. All eleven reference kinds appear in the 44 Rust cases.
+
+[observed] The project also tests an original component directory with
+the six declaration counts and both synthetic slots, before receiving
+region frames. This is an independent entry to cl_design_scope. The
+current caller already holds elaborated frames. Importing those as
+raw declarations would assign new group and action indices. The caller
+still needs the original typed expansion for members, templates,
+conditionals and nested lets. A scoped type for a single identifier
+cannot establish the result of an arbitrary checked expression.
+
+[observed] The unbound parses call is used to admit a profile candidate
+before binding. A private accessor in scratch lends the names of the
+active thread's declarations. K keeps the limited-host flag and checks
+the raw color using ks_theme_color. For scan roles, the canonical and
+alias paths call the kernel's ks_theme_role_named. The installer checks
+all 216 declarations reachable from the eight kernel roots before using
+the flat parent's qualified symbols. The scoped test exercises a local
+token, a missing profile, the original byte range, first reason, wrong
+thread and restoration of the outer binding. The 22 raw Rust comparisons
+include valid and invalid declarations with and without an active profile.
+The ordinal of a registered profile does not represent the host's
+process-wide interned color ID or its capacity. The installed kernel
+table for the rest of a lowering job is still outside this loan.
+
+[observed] Scale names retain order and duplicates when imported by
+cl_scale_declare. cl_scale_lookup suppresses a base shadowed by the
+app. For a binding, the entire sequence of the default and subsequent
+slices enters one K batch. A failed length preserves its written tuple.
+A failed shadow fold omits the failed columns. A folded shadow whose
+codec refuses it keeps its text for the location and error. K chooses
+the first failing tuple and column, the diagnostic ID and exact message.
+On the measure side, K selects distinct ranges in first appearance
+order and locates the first tuple that drew a given pixel string. The
+23 new Rust cases include repeated values, a later tuple failing,
+negative shadow lengths, empty inputs and original whitespace.
+
+[observed] The production parent now builds without a local workaround.
+The lead stages the collections API and checks its scale definitions
+against the params provider before sharing them. The unmodified join
+compiled 723 inputs on Laser 3214567e with 45,219 of 73,540 sites
+certified. The earlier missing calls and shadowed names are resolved.
+
+### Release measurements for the three shared services
+
+[observed] `./check.sh bench-lookups` uses the pinned Rust functions
+and the same K adapters used by the scratch integration. Each arm
+takes the same inputs and must match before the timer starts. The
+identifier test looks through an inner iteration frame for slot15 in
+a 16-slot outer frame. The unbound color test has one active profile
+and reads `color(--brand 0.25 0 0.75)`. Expansion receives the length
+strings `calc(space.xs + 1px)` and `4px`. Release LTO is off for both
+arms. The [raw data](oracle/bench-lookups.csv) contain 13 alternating
+pairs per operation, 5,000 calls per batch and one Rust repeat per
+pair. The times below are batch medians in nanoseconds. The ratios
+use the individual pairs, with the fourth and tenth ordered values
+as quartiles.
+
+| Operation | Rust | K via adapter | Rust repeat | Median K/Rust | Quartiles | Range | K slower |
+|---|---:|---:|---:|---:|---|---|---:|
+| Identifier | 190,958 | 8,101,709 | 220,209 | 40.087 | 37.135–42.293 | 34.651–45.941 | 13/13 |
+| Profile | 1,627,333 | 4,349,458 | 1,630,375 | 2.670 | 2.486–2.686 | 1.965–2.695 | 13/13 |
+| Columns | 14,228,791 | 14,691,709 | 13,997,917 | 1.048 | 1.022–1.108 | 0.892–1.261 | 11/13 |
+
+Rust repeat ratios had medians of 0.986, 0.999 and 0.964. Ranges
+were 0.872–1.459, 0.760–1.221 and 0.767–1.169, respectively. Peak
+RSS from a separate process per arm running all three operations
+was 3,915,776 bytes for K and 3,751,936 for Rust. These single
+readings include the executable and allocator. They cannot show
+memory variance or storage per lookup.
+
+[inference] Each identifier crosses the ABI with a freshly encoded
+stack, name pool, type rows and workspace. Rust reuses the existing
+scope. Profile admission also copies the declarations. Measure a
+generation-scoped loan once per immutable input, then profile repeated
+queries separately. Check shadowing, first match, stale generation
+refusal and thread restoration before timing the integrated scan.
+The column comparison overlaps repeat variation. None of the three
+establishes parity or measures an entire lowering job. Keep Rust.
+
+### Evidence for the shared services
+
+[observed] The reference supplied 100 public and 875 private vectors.
+The 1,020 K tests passed in all three native configurations and on
+WebAssembly. The six additional loan and provider tests also passed
+on those targets. The 57 native fault tests cover 55 altered returns
+and two schema tests. Four combinations of debug assertions and
+overflow checks matched for 224 calls including 80 panics. Lean
+certified 868 of 1,564 sites in the root and 3,318 of 5,464 across
+the linked build. The remaining 696 and 2,146 sites keep runtime
+checks.
+
+[observed] The existing generator ran one million seeded comparisons
+and one million invalid byte trials with 1,784 caught Rust read
+panics. It exercises word scanning, dotted names, roles, scheme,
+read, package messages and namespaces, pins and literal owners.
+Its malformed byte trials cycle over 256 strings. It does not give
+each new color and scale reader a million independent grammar cases.
+The additional 44 scope, 22 color and 23 scale cases are fixed vectors.
+The caller still needs equivalence at the profile intern limit, at
+deeply nested type shapes and at packet and scratch lengths near the
+binding limit. R11 and R12 remain open.
+
+[observed] The four edited implementations each refused four fresh
+mutations. For the other 19, the replay records bind unchanged draws
+to this build and its current tests. Of the 92 samples, the compiler
+rejected two. The 90 executable samples, three earlier audit faults
+and two scope regressions yielded exactly 95 failing witnesses in
+the live negative run. The extra checks cover an invalid frame and
+a checked type that disagrees with the lexical type. They caught two
+changes that the first scope run missed.
+
+[observed] The adapted lower suite passed 205 tests with three ignored
+and reached 31 entries. The dependent exact-core-eval passed all 25
+and reached four. The lower tests called the color reader and both
+scale functions. The dependent called the declaration reader. The
+adapted vector run reached all 55 entries and reproduced the 975
+reference answers, including direct identifier lookup. For each of
+skip and replacement, 28 controls broke a test and 27 changed an
+answer. The extra lower document skip also failed as expected.
+The new color and declaration controls failed tests, the tuple
+controls changed answer 654 and the identifier controls changed
+answer 752 in the private harvest. These controls establish that
+the adapter depends on K for those results. The six source files
+remain partial at their previous rungs.
