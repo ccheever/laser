@@ -1,6 +1,7 @@
 """Preserve unfiltered failures, using cargo target totals over child logs."""
 from pathlib import Path
 import json
+import os
 import re
 
 def summarize(base, command, statuses):
@@ -34,6 +35,7 @@ def summarize(base, command, statuses):
     for a,b in [('stock','adapter'),('adapter','stock')]:
         result[a+'_only']=sorted(set(result[a]['failures'])-set(result[b]['failures']))
     details='\n\n'.join(log).replace(str(base),'$FULL')
+    details=details.replace(os.environ['TMPDIR'],'$TMPDIR').replace(str(Path.home()),'$HOME')
     Path('oracle/full-failures.log').write_text(details+'\n')
     Path('oracle/full.json').write_text(json.dumps(result,indent=2)+'\n')
     return result

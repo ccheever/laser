@@ -63,3 +63,27 @@ is repeated. The original host constants remain for Rust const users.
 The corresponding K strings have independent checks. The host still
 owns the queue, Git, receipt and timing services. No dependent exists
 in the pinned workspace. The evidence covers this group only.
+
+Scaffolding has 418 lines in the two Rust adapter files and 1,636
+lines across the other Rust and Python sources in oracle, private.lsrk,
+wasm.js and sweep.sh. Generated bindings, vectors and saved results are
+excluded. These counts do not contribute to any coverage total.
+
+The `retry` and `census` arguments recheck the failing library cases
+and the defects census with a synthetic local main commit for the
+source archive. They keep separate results and return a nonzero
+status if a case fails. This isolates errors from the missing refs.
+
+Use `bash check.sh direct` for the extra resource-limit control.
+It selects the same pinned toolchain by putting the directory of
+`rustup which cargo` first on PATH. Neither the limit nor the
+assertion changes.
+
+Both source rows are conservative partial claims. The public Rust
+mirrors and derives are required for Rust callers that access the
+fields directly. Unit and shared authorization consume the policy
+projection in NOTES.md. Shared row comparison uses the K TOML
+renderer as a proxy for the Rust Debug key. The inventory driver
+still owns prefetch and lending results. Every buffer and each source
+loan must fit in u32 even on a 64-bit machine. The tests do not
+establish parity outside these boundaries.

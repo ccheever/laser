@@ -152,6 +152,11 @@ ev['vendor']=vendors()
 ev['workspace']=metadata()
 ev['lean']=build()
 print(ev['lean'],flush=True)
+if mode in ('retry','census','direct'):
+    import runpy
+    os.environ['POLICY_CENSUS']=str(int(mode=='census'))
+    os.environ['POLICY_DIRECT']=str(int(mode=='direct'))
+    runpy.run_path('oracle/retry.py')
 if mode=='full':
     result=suite.complete()
     print(result)

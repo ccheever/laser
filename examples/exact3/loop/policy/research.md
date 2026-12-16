@@ -29,7 +29,8 @@ at most one error message. Each source loan is independently u32 sized.
 The current base TOML reader uses 16-word events. The initial local
 parse16.lsrk adapted an older piece-table fragment to those offsets.
 It was deleted when the 16-word piece-table implementation landed. All vendor copies are
-unchanged. The reference piece port reports incomplete syntax diagnostics.
+unchanged. The earlier piece port had incomplete syntax diagnostics. The current
+version delegates syntax formatting to the shared K diagnostic routine.
 Splitting validation, counting and reporting into separate helpers cleared
 a Lean cutpoint failure. Wasm test builds use a 2 MiB stack after the
 default stack trapped in bt_path with the test arrays.
@@ -127,3 +128,46 @@ The change included removing the local parser adaptation. Four Rust
 transition cases cover equality of calendar and string reasons,
 reason changes and duplicate detection. They exercise the calendar
 compatibility function in bridge.lsrk.
+
+## Archive and Git controls
+
+The first unfiltered Rust run used a forced index without a commit.
+The flags selected every target and a single test thread. Summing the
+last summary of each Cargo target, excluding nested runner output, gave
+621 passed, 9 failed and 12 ignored. The adapter runs the same command
+and starts from the same index. The test tools do not change Rust tests.
+
+For the retry controls a separate workspace uses a local main commit
+whose tree is the exact index of the archive. There is no parent history.
+Both builds then passed repository discovery. Both still failed the other
+seven original library failures. The defects census reached its actual
+audit and reported the identical 20 findings in oracle/census-findings.txt
+on the two runs. Keep the Git failures in the original comparison.
+
+The full adapter run also failed the low-address-space formatter
+test. Stock passed it in the first run. The nested rustup command
+reported "OS can't spawn worker thread: Resource temporarily
+unavailable (os error 11)". To distinguish the shim from the
+underlying tools, the direct control put the explicit 1.100.1
+toolchain first on PATH. On both runs cargo metadata then reported
+"rustc: error while loading shared libraries:
+librustc_driver-4f6ebaf8368ebbbd.so: failed to map segment from shared object".
+This reproduces failure in stock under the address-space limit.
+It leaves the original discrepancy unresolved.
+
+## Group check
+
+All 296 captured and boundary records, the 33 lookup queries
+and 13 private checks passed in 310 tests on native O3, sanitizers,
+Pilot and Wasm. All 16067 indexed paths matched the Rust owner
+row in 126 additional batches on the three laser test arms.
+The 34 originals passed in both configurations and all 38 tests
+passed in the instrumented build. The trace recorded 935 entries
+across 11 operations. Disabling each separately broke a selected
+original. The named changes to the K program were rejected 26 of
+26. Of 80 independent sample faults, 79 failed and one was
+equivalent by the capacity argument above. No timeout remains
+in the samples. The test arms reported complete entries and zero
+entry errors. The evidence records the compiler and Rust toolchain.
+Cargo metadata found 203 workspace packages and zero direct
+dependents of exact-loop. No integrated rung is claimed.

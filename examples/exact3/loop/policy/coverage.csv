@@ -4,4 +4,4 @@ loop/src/pieces.rs,93,src,partial,2,transition.lsrk bounds.lsrk vendor/piece_tab
 loop/src/pieces/tests.rs,147,test,replayed,2,transition.lsrk,All eight cases including retirement and count refusals
 loop/tests/pieces.rs,7,test,replayed,2,vendor/piece_table/api.lsrk,Both public calls
 loop/src/queue/owner_coverage_tests.rs,13,test,replayed,2,owners.lsrk lookup.lsrk,Indexed Rust test calls K at runtime and 16067 paths replay
-loop/src/queue/tests/growth.rs,671,test,partial,1,authorize.lsrk transition.lsrk bounds.lsrk,23 cases call K through the adapter. The Apple merge replays through K TOML
+loop/src/queue/tests/growth.rs,671,test,replayed,2,authorize.lsrk transition.lsrk bounds.lsrk vendor/toml,23 cases call K through the adapter. The Apple merge replays through K TOML
