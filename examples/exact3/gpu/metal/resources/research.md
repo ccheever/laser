@@ -116,3 +116,29 @@ linked. See [handoff](NOTES.md).
   None value”. It searches for a line beginning with currentAllocatedSize.
   With a single test thread the test label precedes the value on that line.
   Use two threads for both observation and integration. Keep all assertions.
+- After all 37 early-return controls ran, the reporter failed with
+  `FileNotFoundError: [Errno 2] No such file or directory: 'oracle/plan.vectors'`.
+  The parent overlay driver changes the current directory. Both vector
+  paths in the report now resolve from the saved group directory.
+
+## Limits on equivalence
+
+The indirect command projector uses 256 stack entries. Rust still adds
+the partial counts and lends each selected command to K. The frozen
+request and result take u32 command and draw counts. A Rust slice longer
+than u32::MAX can panic in the adapter at the checked conversion, even
+on a bypass. A wider input would need a continuation agreed with the
+owners of the pass and its transfers. No such slice was tested.
+The reserve helper independently tests checked u64 multiplication.
+For byte sizes above 0xfffffffffffff000 the pool reports rounding
+overflow as in the overflow-checked Rust oracle. This does not model
+unchecked release wrapping for that synthetic input. A u32 draw count
+times 20 cannot reach this range.
+
+The early-return control checks each distinct generated binding used
+directly in the two overlaid modules. It verifies a passing baseline,
+then the named failure and the injected error number. Its scope excludes
+other groups' internal calls. The original directory no longer needs
+the hash trait, so those two controls use a separate reference test.
+The joined portable check runs without a GPU. Full SDK behavior is
+tested only on Apple hardware.
