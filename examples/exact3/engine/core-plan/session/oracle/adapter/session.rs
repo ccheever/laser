@@ -692,36 +692,16 @@ impl Port {
     pub(super) fn canonical_cells(
         &self,
         plan: &super::Plan,
-        state: &super::State,
-        enabled: bool,
+        bytes: &[u8],
+        facts: &[u64],
         omit: bool,
         out: &mut Vec<u8>,
         work: &mut usize,
     ) {
-        use exact_core_eval::ResourcePart;
-        let mut bytes = Vec::new();
-        let mut facts = Vec::new();
-        if let Some(data) = state.data.as_ref().filter(|_| enabled) {
-            facts.extend([plan.resources.len() as u64, plan.mutations.len() as u64]);
-            for i in 0..plan.resources.len() {
-                facts.push(plan.pagination(exact_plan::ResourcesId(i as u32)).is_some() as u64);
-                for part in [ResourcePart::Value, ResourcePart::Pending, ResourcePart::Failed, ResourcePart::Current] {
-                    bytes.extend_from_slice(&state.graph.slots[data.cell(i, part)].value.to_bytes());
-                    facts.push(bytes.len() as u64);
-                }
-            }
-            for i in 0..plan.mutations.len() {
-                let base = state.mutation_start + i * 2;
-                for cell in [base, base + 1] {
-                    bytes.extend_from_slice(&state.graph.slots[cell].value.to_bytes());
-                    facts.push(bytes.len() as u64);
-                }
-            }
-        }
         let max_bytes = 17 + bytes.len() + 8 * plan.resources.len();
         let mut msg = vec![0; 3 + max_bytes.div_ceil(8)];
         msg[1] = omit as u64;
-        assert_eq!(self.0.borrow_mut().send(0, 63, &bytes, &facts, &mut msg).unwrap(), 0);
+        assert_eq!(self.0.borrow_mut().send(0, 63, bytes, facts, &mut msg).unwrap(), 0);
         let size = usize::try_from(msg[0]).unwrap();
         assert!(size <= max_bytes);
         if std::env::var_os("CP_TRACE_NUMBERS").is_some() {

@@ -492,26 +492,8 @@ def install_payload(state):
 
 
 def install_canonical(hooks):
-    replace(hooks, "        if options.force_opaque_seed {", "                if DATA {", """        self.port.canonical(&self.plan, self.state.as_ref(), options, out, opaque, work_items);
-        let mut visit_map = BTreeMap::new();
-        let mut ticket_map = BTreeMap::new();
-        match self.state.as_ref() {
-            None => (),
-            Some(state) => {
-                let p = &*self.plan;
-                let router = self.route().and_then(|(routes, value)| routes.router(value));
-                visit_map = self.port.canonical_routes(router, options.include_raw_epoch_seed, out);
-""")
-    replace(hooks, "                out.extend_from_slice(&(state.open_modals.len()", "\n            }\n        }\n        let reader = self.core.reader();",
-            "                self.port.canonical_tail(&state.timers, out);")
-    replace(hooks, "        let reader = self.core.reader();\n        let mut stack: Vec<(usize, SlotId)>", "        (visit_map, ticket_map)",
-            "        self.port.canonical_scene(roots, &self.core.reader(), |id| self.node_site(id), out, work_items);\n")
-    replace(hooks, "                if DATA {\n                    if let Some(data) = &state.data {\n                        out.push(1);",
-            "                self.port.canonical_tail", """                self.port.canonical_cells(p, state, DATA, options.omit_cached_resources_seed, out, work_items);
-                if let Some(data) = state.data.as_ref().filter(|_| DATA) {
-                    ticket_map = data.canonical_encode(options.omit_cached_resources_seed, out);
-                }
-""")
+    replace(hooks, "        if options.force_opaque_seed {", "\n    }",
+            Path(__file__).with_name("encode_bridge.rs").read_text().rstrip())
 
 
 def install_observer(hooks):

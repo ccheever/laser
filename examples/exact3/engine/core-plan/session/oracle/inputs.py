@@ -876,6 +876,10 @@ use exact_core_plan::AdmissionSite;
     (work/"original_observer_step.rs").write_text("impl<const D:bool> FailureObserver<'_,D> {\n"
         +"\n".join(methods)+"\n}\n"+hooks[start:hooks.index("\n}",start)+2])
     shutil.copy(Path(__file__).with_name("observer_step.rs"),work)
+    start=hooks.index("                if DATA {",hooks.index("    pub fn canonical_encode("))
+    end=hooks.index("                out.extend_from_slice(&(state.open_modals.len()",start)
+    (work/"original_encode_step.rs").write_text("{\n"+hooks[start:end]+"}\n")
+    shutil.copy(Path(__file__).with_name("encode_step.rs"),work)
     splits = (pin / "engine/core-plan/src/state/splits.rs").read_text()
     start=splits.index("    fn apply(")
     apply=splits[start:splits.index("\n    }",start)+6].replace("Turn<'_>", "Turn")

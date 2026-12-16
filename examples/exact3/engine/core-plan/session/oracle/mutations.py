@@ -1413,3 +1413,15 @@ EDITS.update({
     "observer_step_fallback": ("if reply==1 and phase==4: next=7", "if reply==2 and phase==4: next=7"),
     "observer_step_derive": ("present: mode==1 or present", "present: mode==1 or not present"),
 })
+
+EDITS.update({
+    "encode_step_mounted": ("if not mounted: next=14", "if mounted: next=14"),
+    "encode_step_book": ("let cells=data and book", "let cells=data or book"),
+    "encode_step_resources": ("if cursor[1]>=resources:", "if cursor[1]>resources:"),
+    "encode_step_zero": ("if mutations==0: next=11", "if mutations==1: next=11"),
+    "encode_step_page": ("if omit or reply==2: next=6", "if omit and reply==2: next=6"),
+    "encode_step_mutation": ("if cursor[1]<mutations: next=9", "if cursor[1]<=mutations: next=9"),
+    "encode_step_copy": ("if not cells: next=13", "if cells: next=13"),
+    "encode_step_pair": ("failed: next==10)", "failed: next==9)"),
+    "encode_step_span": ("if omit or facts[i-1]==1: continue", "if omit and facts[i-1]==1: continue"),
+})

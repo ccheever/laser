@@ -2615,3 +2615,14 @@ a child consuming one more step. The caller regains the chain
 and depth while retaining that budget charge. The outer query
 maps depth and iteration errors to the original bound error and
 other errors to a miss.
+
+## Canonical section sequence
+
+The original canonical_encode omits the cached value read when
+pagination or a seed requests that omission. The old bridge still
+encoded the entire value before asking K to skip it. The new
+cursor borrows only the selected cells. The graph probe extracts
+the original data block and records each indexed access along
+with the actual bytes, work count and book call. A skipped value
+uses an empty span while the other cell spans remain mandatory.
+The host supplies typed route, timer, book and scene callbacks.

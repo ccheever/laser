@@ -11,7 +11,7 @@ join. A mutable arena loan across ordinary modules now works. See BLOCKERS.md.
 ## Coverage
 
 All 115 paths remain in their original groups. The lead keeps session
-with 5,808 production K lines. The index handoff preserves 1,770
+with 5,854 production K lines. The index handoff preserves 1,770
 production K lines in place. All 21 other groups are open and every
 group is ready. Shared modules contain 2,585 production lines.
 Eighteen collaborator directories have landed through 31a620780c. The
@@ -2712,3 +2712,32 @@ Op 223 added 6,144 stock cases, reaching 80,134 default and
 Both full traces passed 1,117/1,117. Three-arm native took
 103,122 ms. The wasm32 build took 70,119 ms with LEAN
 11,115/15,417. The adapter compiled with 15 warnings.
+
+## Canonical sections and event faults
+
+The initial op 224 replay reported LSR0105, "binary operands have
+different integer types: u64 and u32". Explicitly sizing the shift
+count and putting the typed operand first fixed the probe. It added
+1,728 cases for 81,862 default and 90 AppKit. Focused native passed
+13/13 and rejected 9/9 seeded faults. Both full traces passed
+1,130/1,130. Three-arm native took 102,844 ms. The wasm32 build
+took 65,722 ms with LEAN 11,197/15,533. The adapter compiled with
+15 warnings.
+
+The first independent event run exited 127 before seeding because
+the runner's shell did not understand source. Using the portable dot
+command loaded the same environment. The sample rejected 38/40
+changes. After adding checks for kind 255, invalid continuations and
+terminal state, the full sweep rejected 166/167 with no timeouts.
+One equivalent larger scratch array is in mutation-survivors.tsv.
+
+## Integration through 91d4beeba1
+
+Stock and overlay each passed 457 plan tests and failed only the
+pinned census with identical SHA-256 7158f7fd9ec1f0291dd2eee8151f9d7bc5ff4577443726eaf55cad303ecdc904.
+Both cost runs passed 25 and ignored six. Overlay bytes were
+154,688 at one row, 81,682,568 at 10,000 rows and 8,153 per added
+row. The adapted trace stopped at integrate.py:350, "resource
+lookups or settlement decisions differ". It had 55 of 56 decisions.
+The missing op 51 was the failed nonpending head in resources.
+The later fault checks did not run. No rung increase.

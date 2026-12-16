@@ -1762,3 +1762,14 @@ and 4 asks for the settled value with the evaluated value as
 fallback. Returns 7 and 8 select the evaluated or delegated result,
 9 to 11 are entry traps, 12 to 14 select miss, hit or bound error,
 and 15 rejects an invalid reply. Op 223 tests all three modes.
+
+## Encode canonical sections and request only the required graph cells
+
+cp_session_encode_step sequences header, routes, resource and
+mutation facts, encoded data, the book, timers and scene. The
+cursor holds phase, row index and mutation address. Reply 0 starts
+the scan, 1 advances and 2 marks a paginated resource in phase 4.
+Result 0 ends the scan and 15 rejects an invalid reply. A value
+omitted by the cache option or pagination may supply an empty span
+to op 63. Flag and mutation cells still need nonempty spans.
+Op 224 compares graph access order, bytes, work and book calls.
