@@ -306,10 +306,11 @@ segment in each file. The total is 12,687 source lines and 4,280 test lines.
 The native [scanner](core/windows.lsrk) keeps its absolute byte cursor,
 token offsets and counts in u64. Rust holds one immutable str for the
 job. At K's requested position the adapter lends at most 4,096 bytes
-and space for 256 u64 words. Mode 1 emits grapheme offsets, mode 2 line
+and space for 264 u64 words. Mode 1 emits grapheme offsets, mode 2 line
 offsets, mode 3 full opportunity histories and mode 4 CSS token pairs.
 K handles ASCII detection, scalar boundaries, charges, token folding,
 strictness requests and lookahead. It publishes only whole rows.
+K requests one exact allocation of length plus one for an ASCII scan.
 Rust appends each batch to the final return Vec. Cancelling a future
 drops the private result and its K cursors. CSS answers strictness at
 the requested byte.
@@ -338,7 +339,9 @@ integration still stores its own typed rows and borrowed views. See
 [flow ownership](flow/README.md) for the exact distinction.
 
 The Work adapter uses K charge operations, batch sizes, page transitions,
-addressing and page charges. Rust keeps its generic payloads, vectors,
+addressing and page charges. TePageVisit retains the unfinished charge
+count across waits. A gather visits the tail even if it is empty. Discard
+leaves that tail for drop after visiting each full page. Rust keeps its generic payloads, vectors,
 drop handlers, iterators and future polling. A native K owner stores
 row IDs and handles admission, gather and discard. Its paged binding
 has independent tests. K uses layout's release queue to select immediate

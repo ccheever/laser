@@ -40,7 +40,7 @@ impl<'a> Scan<'a> {
         out: &mut Vec<T>,
         convert: impl Fn(&[u64]) -> T,
     ) -> i32 {
-        let mut page = [0u64; 256];
+        let mut page = [0u64; 264];
         loop {
             let bytes = &self.input[self.job.at as usize..];
             let code = engine_k::te_window_step(
@@ -55,6 +55,9 @@ impl<'a> Scan<'a> {
             .unwrap();
             if code < 0 {
                 return code;
+            }
+            if self.job.room as usize > out.capacity() {
+                out.reserve_exact(self.job.room as usize - out.len());
             }
             out.extend(
                 page[..self.job.written as usize]

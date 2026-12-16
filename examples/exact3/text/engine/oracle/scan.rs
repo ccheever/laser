@@ -198,10 +198,40 @@ fn main() {
             s.destroy(0).unwrap();
             s.create(0).unwrap();
             assert_eq!(s.published(0).unwrap(), -1);
+            #[cfg(windows_test)]
+            {
+                // Retain a counted value for every emitted row. Cancelling
+                // while a checkpoint is pending must release all of them.
+                let live = std::rc::Rc::new(());
+                {
+                    let mut scan = windows::Scan::begin(
+                        std::str::from_utf8(&bytes).unwrap(),
+                        mode,
+                        &[],
+                        true,
+                        0,
+                    );
+                    let mut private = Vec::new();
+                    for _ in 0..polls {
+                        assert_eq!(scan.poll(false, &mut private, |_| live.clone()), 1);
+                    }
+                    assert_eq!(std::rc::Rc::strong_count(&live), 1 + private.len());
+                    if polls > 1 {
+                        assert!(!private.is_empty());
+                    }
+                }
+                assert_eq!(std::rc::Rc::strong_count(&live), 1);
+                assert_eq!(
+                    windows::Scan::synchronous("x", 1, &[], |row| row[0]),
+                    [0, 1]
+                );
+            }
             cancellations += 1;
         }
     }
     let mut out = vec![format!("\"cancellations\":{cancellations}")];
+    #[cfg(windows_test)]
+    out.push(format!("\"window_cancellations\":{cancellations}"));
     for (path, mode) in [
         ("grapheme", 1),
         ("corpus", 1),

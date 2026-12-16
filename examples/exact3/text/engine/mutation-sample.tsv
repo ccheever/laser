@@ -84,18 +84,6 @@ flow/whitespace.lsrk	62	1	needs==0	false	refused	4
 flow/whitespace.lsrk	71	1	not te_flow_control(cp)	true	refused	2
 flow/whitespace.lsrk	87	1	==	!=	refused	2
 flow/whitespace.lsrk	96	1	text[i]>=128	false	refused	2
-core/windows.lsrk	24	1	mode==3	false	refused	4
-core/windows.lsrk	45	1	<	<=	refused	2
-core/windows.lsrk	56	1	<	<=	refused	0
-core/windows.lsrk	70	1	end	false	refused	2
-core/windows.lsrk	117	1	<	<=	refused	2
-core/windows.lsrk	121	1	job.written==dst.len	true	refused	3
-core/windows.lsrk	143	1	==	!=	refused	2
-core/windows.lsrk	147	1	as_u64(bytes.len)>left or (not final and bytes.len<4)	false	refused	2
-core/windows.lsrk	154	1	job.pending==0	true	refused	2
-core/windows.lsrk	156	1	job.total-job.at<256	false	refused	2
-core/windows.lsrk	159	1	bytes[i]!=10 or job.previous_cr==0	true	refused	2
-core/windows.lsrk	179	1	job.mode==4 and job.pending==1 and tt_line_break_class(cp)==TT_LB_CJ	false	refused	2
 core/work.lsrk	6	1	work.scheduled==0	true	refused	4
 core/work.lsrk	6	1	==	!=	refused	4
 core/work.lsrk	9	1	>=	>	refused	4
@@ -112,3 +100,27 @@ core/work.lsrk	50	1	work.scheduled!=0	true	refused	4
 core/work.lsrk	53	1	remain>=until	true	refused	5
 core/work.lsrk	53	1	remain>=until	false	refused	4
 core/work.lsrk	53	1	>=	>	refused	7
+core/windows.lsrk	69	1	as_u64(bytes.len)<job.total-job.at	false	refused	4
+core/windows.lsrk	95	1	end	true	refused	4
+core/windows.lsrk	114	1	job.tail!=TE_ABSENT	false	refused	3
+core/windows.lsrk	114	1	job.tail!=TE_ABSENT	true	refused	4
+core/windows.lsrk	114	1	!=	==	refused	4
+core/windows.lsrk	119	1	!=	==	refused	4
+core/windows.lsrk	146	1	job.written==dst.len	true	refused	3
+core/windows.lsrk	152	1	job.first==TE_ABSENT and job.second==TE_ABSENT and job.tail==TE_ABSENT	true	refused	3
+core/windows.lsrk	163	1	or	and	SURVIVED	4
+core/windows.lsrk	163	1	job.first!=TE_ABSENT or job.second!=TE_ABSENT or job.tail!=TE_ABSENT	false	SURVIVED	4
+core/windows.lsrk	163	1	!=	==	refused	3
+core/windows.lsrk	171	1	job.total>0x7fffffffffffffff	true	refused	4
+core/windows.lsrk	172	1	or	and	refused	4
+core/windows.lsrk	172	1	job.phase>=3 or job.mode==0 or job.mode>4 or job.at>job.total	false	refused	3
+core/windows.lsrk	172	1	==	!=	refused	4
+core/windows.lsrk	173	1	or	and	refused	3
+core/windows.lsrk	175	1	==	!=	refused	3
+core/windows.lsrk	178	1	==	!=	refused	6
+core/windows.lsrk	183	1	job.pending==0	true	refused	5
+core/windows.lsrk	213	1	==	!=	refused	3
+core/windows.lsrk	214	1	==	!=	refused	4
+core/windows.lsrk	216	1	te_work_due(edit work:)	false	refused	6
+core/windows.lsrk	222	1	and	or	refused	4
+core/windows.lsrk	222	1	and	or	refused	5
