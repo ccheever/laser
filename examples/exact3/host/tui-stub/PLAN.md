@@ -43,6 +43,15 @@ arms and Wasm, including the eight additional serve cases.
 The joined library supplies the runtime bindings to the scratch package. Never edit a vendored type or reproduce it locally.
 Private implementation records stay with their owning module.
 
+The fleet command `./check.sh build` uses that production graph without
+any probe, test vector or Rust source. It reads GROUPS.tsv in dependency
+order and includes each group's order entries and additional top-level
+K controllers. Put test helpers under oracle. Maintain the shared catalog
+when adding a sibling. The build retains live imports and joins the
+bodies of catalog modules that lack a consumer, keeping their arena
+functions private in the generated entry. See BLOCKERS.md for the two
+compiler diagnostics. Both release targets use the same staged entry.
+
 Handles are session-local u32 indices into K-managed slot tables. Absent
 optional handles are 0xffffffff. Flags are 0 or 1. A span indexes an
 accompanying initialized slice. Check UTF-8 before accepting text.

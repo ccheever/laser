@@ -743,3 +743,43 @@ contract digests, 62 cumulative graphs and 18 controller samples.
 The three added serve implementations refused 120 of 120 fast-stage
 faults. The queue timing in serve/bench.csv includes host overhead.
 See REPORT.md for coverage and the operations that still block rung 3.
+
+## Fleet build on update 7
+
+The original `./check.sh build` on aa4e82d684f printed the usage
+line. The existing k path builds a Unicode reference with rustc and
+runs the shared record and combined tests. The new build command
+stages production K using the same dependency lists, group inventory,
+order reader and import merger. An order file can describe just the
+group's private probe, so all additional production controllers at
+the group root are included once. The shared catalog also covers
+modules with no consumer. The two compiler limits and the scratch
+visibility change are documented under Friction in BLOCKERS.md.
+
+I made a local clone of port/exact3 at aa4e82d684f and copied in
+only check.sh and oracle/build.py. A second clone was fast-forwarded
+locally to c82460b8af. Both sparse checkouts contained only this crate.
+For each I used a fresh compiler cache and output directory, removed
+the Rust and lane paths from the build environment and put recording
+wrappers on PATH. The wrappers refused Rust, Cargo, Node, kmutate and
+any Laser operation except a release build with Lean. Each log contained
+exactly two builds of the same joined.lsrk. The second checkout was
+clean before and after the command.
+
+| Input | Seconds | K files | Functions | Records | Lean approved per target | Residual per target | Native archive bytes | Wasm bytes |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| aa4e82d684f with the two build files | 9.526 | 116 | 569 | 219 | 1,864 | 707 | 304,264 | 257,876 |
+| c82460b8af | 13.026 | 133 | 642 | 228 | 2,348 | 899 | 389,418 | 300,796 |
+
+After the build I compared function and record name counts with all
+production sources, including vendored K, and checked that no test
+function was present. A separate inspection using nm and WebAssembly.Module.exports
+found every declared ABI export in both artifacts. The earlier graph
+had 122 such exports including 57 TUI bindings. The lane graph has 149
+including 84 TUI bindings. Forcing exit 69 on native64 stopped after
+one invocation. Forcing it on wasm32 stopped after two. The root
+returned 69 both times. These checks are external to build mode.
+
+The full combined run passed all seven groups on the same pin and
+left the evidence unchanged. No K implementation or vector changed,
+so no mutation sweep ran.

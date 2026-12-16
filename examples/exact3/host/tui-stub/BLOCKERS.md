@@ -12,6 +12,53 @@ The ABI library path must immediately follow `--static-lib`. Passing
 produced `ar: error: unknown option -`. Using `--emit-abi dir --static-lib path`
 works. A missing path diagnostic before running the archiver would help.
 
+### Published modules without a live caller
+
+The fleet build must compile every published module without adding a
+test caller. With rows.lsrk containing
+
+```
+pub record Frame:
+	root: u32
+```
+
+and unused.lsrk containing
+
+```
+from "rows.lsrk" import Frame
+pub fn count(x: u32) -> u32:
+	return x
+```
+
+`laser check unused.lsrk` reports `[LSR0202] Error line 1:1 (0..29):
+unused import Frame from module rows`. Importing nested rows can also
+require their underlying types at the call site (LSR0203). An explicit
+module inclusion facility for a library would allow the compiler to
+check all declarations in their original sibling files.
+
+Inlining an unused provider verbatim exposes its public helpers at the
+Wasm boundary. To reproduce, put the following in joined.lsrk and run
+`laser build joined.lsrk --release --lean --target=wasm32 -o bad.wasm`.
+
+```
+pub record Frame:
+	root: u32
+
+pub fn add(edit rows: Arena[Frame], item: Frame) -> bool:
+	facets fuel
+	return rows.push(item)
+
+pub fn count(x: u32) -> u32:
+	return x
+```
+
+This reports `error: joined.add: Wasm Arena, Pool and Handle values
+must stay inside a call. Export a function that operates on caller
+slices.` Changing only `pub fn add` to `fn add` builds. The fleet
+command applies that visibility change in scratch only to the inlined
+shared helpers. The sibling files, record layouts, live imports and
+exported application operations are unchanged.
+
 ### Crate facade
 
 The only operations in host/tui-stub/src/lib.rs are module declarations,

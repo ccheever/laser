@@ -61,7 +61,7 @@ the adapter into a private checkout.
 | Python adapter installation | 359 |
 | Rust probes and benchmark | 3,785 |
 | K replay helpers | 3,747 |
-| Other Python, JavaScript and shell harness | 2,440 |
+| Other Python, JavaScript and shell harness | 2,525 |
 | Generated oracle/vectors.txt files | 3,233 |
 
 ## Public interface
@@ -114,7 +114,15 @@ OS descriptor or VM root while live.
 
 ## Reproduce
 
-Source the port environment. Supply LASER, LASER_LEAN_CHECK, K_PIN,
+Run `./check.sh build` for the fleet's joined build. It needs Python 3,
+LASER and LASER_LEAN_CHECK. It compiles the seven groups and their
+shared K in release mode with Lean for native64 and wasm32. It runs
+no tests, invokes no Rust tools and leaves evidence.json unchanged.
+The command prints the paths of libjoined.a and joined.wasm under a
+fresh directory in CARGO_TARGET_DIR/tui, falling back to TMPDIR/tui.
+Both builds must succeed.
+
+For the full check supply LASER, LASER_LEAN_CHECK, K_PIN,
 EXACT3_PIN, the pinned Rust toolchain, CARGO_TARGET_DIR and LASER_CACHE_DIR.
 Set RUST_TREE to the disposable Exact3 root. The lane environment also
 allows the default $LANE_ROOT/rust. The full check uses Cargo offline

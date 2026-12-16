@@ -6,6 +6,15 @@ run its check.sh independently before the root integration. Only the lead
 edits the root table, shared declarations and joined build. Record
 requests under “For the lead” in your group's NOTES.md.
 
+## Joined build
+
+At 04:07 UTC on December 16 the merge found aa4e82d684 and no new
+group requests. That revision lacked the fleet's build mode. Commit
+c82460b8af adds `./check.sh build`. The two-file change passed against
+the integration snapshot and the clean lane checkout passed both Lean
+targets. Keep production controllers at the group root, fixed replays
+under oracle and sibling records in the shared catalog.
+
 ## Serve integration
 
 The 03:39 and 03:58 UTC merges on December 16 found aa4e82d684

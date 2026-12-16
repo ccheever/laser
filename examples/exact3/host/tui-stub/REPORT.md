@@ -48,6 +48,21 @@ Waiting sets overlap. The original source lengths remain fixed in
 SEAMS.tsv. Each source file is counted once. All four open groups
 have directories, partial ports and independent checks.
 
+## Joined build
+
+Commit c82460b8af adds `./check.sh build`. A clean integration clone
+fast-forwarded locally to that commit built the native archive and
+wasm32 module in 13.026 seconds with an empty cache. Lean approved
+2,348 of 3,247 sites on each target, leaving 899 runtime checks.
+All 149 declared ABI exports, including the 84 TUI operations, were
+present in both outputs. The build includes published shared modules
+which the runtime archive does not yet consume.
+
+The two build files alone also worked on aa4e82d684f in 9.526 seconds.
+A command log recorded two release builds with Lean and no tests or Rust
+commands. Deliberate native and Wasm compiler failures both propagated.
+The integration branch itself still needs the coordinator's merge.
+
 ## Verification
 
 The full ./check.sh passed. The table counts each distinct K suite
@@ -196,6 +211,13 @@ than one u32 slice have no exhaustive differential coverage.
   also lacks full K implementations of the above operations.
 
 ## Failures and corrections
+
+The original fleet invocation printed usage because build was absent.
+The first attempt at importing unused shared rows reported LSR0202 and
+LSR0203. Joining those providers with public arena helpers failed at
+`joined.tui_root_frame_create: Wasm Arena, Pool and Handle values must
+stay inside a call`. Keeping the inlined helpers private resolved both
+targets. See BLOCKERS.md for the minimal cases.
 
 The independent tally initially reported an assertion failure at
 `len(set(...)) == 68`. Deduplicating tui_surface_mount gives 67
