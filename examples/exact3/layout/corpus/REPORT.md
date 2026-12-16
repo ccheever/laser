@@ -91,9 +91,10 @@ inputs and vectors were unchanged, so no new mutation sweep was due.
 
 ### Final crate check
 
-On December 15 at 20:13 Pacific, `./check.sh` passed on 3214567e
-at commit 061e9739e5. The recorded suite status remains 3. The earlier
-19:29 run also recorded exit 3 for the paired paragraph failures.
+The full `./check.sh` passed on 3214567e at 20:49 Pacific on December 15.
+The run used the build change in e2fed9d722 and reproduced the evidence
+from 061e9739e5 without a diff. The paired suite status remains 3.
+The earlier 19:29 run also recorded exit 3 for the paragraph failures.
 The paired gate compares the stock and K failure names, counts, exit codes
 and diagnostics. Strict mode preserves exit 3 for a matched stock failure.
 [All fifteen group scripts](combined.json) returned zero. The frames replay passed, including both native owner checks.
