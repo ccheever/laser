@@ -95,3 +95,17 @@ yields eight passes and two failures on both builds. A named-host reopen
 stops at the same unmounted lookup and hosts_cli.rs:956 reports
 "assertion failed: !refused_edit_writes_nothing(\"hstyled\", host, seed)".
 The individual unmodified test outputs are in hosts.json.
+
+## Support files
+
+The two malformed-anchor cases in session/tests/interfaces_cli.rs:184
+and :200 panic inside the Rust fixture builder before there is a CLI
+input. The shared proxy in support/mod.rs also serves cases that only
+issue transport calls. The real iOS walk in session/ios/tests/cli.rs
+needs an Apple simulator. The Linux runner can exercise named hosts
+and Chrome, but cannot provide that simulator. These helpers remain
+Rust under the group plan.
+
+The real browser CLI in session/web/tests/cli.rs:144 also stops at
+"lookup what is not mounted" after 79 commands on both binaries.
+web.json contains that failure and the two successful interface walks.

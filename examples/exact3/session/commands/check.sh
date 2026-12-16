@@ -9,4 +9,5 @@ if [[ -f "${LANE_ROOT:-}/lane-env.sh" ]]; then
 fi
 export PYTHONDONTWRITEBYTECODE=1 CARGO_NET_OFFLINE=true CARGO_PROFILE_RELEASE_LTO=false
 if [[ "${1:-}" = joined ]]; then exec python3 oracle/join.py; fi
+if [[ "${1:-all}" = all ]]; then python3 oracle/order.py; fi
 python3 oracle/check.py "$@"

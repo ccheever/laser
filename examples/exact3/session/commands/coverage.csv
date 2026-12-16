@@ -1,7 +1,7 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-session/src/cli.rs,1453,src,partial,1,options.lsrk clock.lsrk reporting.lsrk policy.lsrk lifecycle.lsrk,K owns connection and host open sequencing plus choices and reporting. Rust owns typed payloads and remaining command logic.
-session/tests/notes_cli.rs,173,test,untouched,0,,Includes hourly proxy faults
-session/tests/support/interfaces.rs,418,test,untouched,0,,Shared walk helpers
-session/tests/support/mod.rs,937,test,untouched,0,,Session and proxy support
-session/tests/support/walk-fixtures.rs,82,test,untouched,0,,Feed and Notes preparation
-session/tests/support/walk.rs,816,test,untouched,0,,Shared Notes walk
+session/src/cli.rs,1453,src,partial,2,options.lsrk clock.lsrk reporting.lsrk policy.lsrk lifecycle.lsrk,K owns connection and host open sequencing plus choices and reporting. Rust owns typed payloads and remaining dispatch.
+session/tests/notes_cli.rs,173,test,replayed,2,options.lsrk reporting.lsrk policy.lsrk lifecycle.lsrk,All 12 cases invoked the linked CLI. 253 observed actions. Both builds fail six at the unmounted lookup. Separate 36-action continuation in after.json.
+session/tests/support/interfaces.rs,418,test,replayed,2,options.lsrk reporting.lsrk policy.lsrk lifecycle.lsrk,Both specifications and all seeded engine walks reached the linked CLI. The web consumer also passed the 116 and 16 command walks. See web.json.
+session/tests/support/mod.rs,937,test,untouched,0,,Rust proxy and fixture utilities. Some users only test the Rust session transport. Ten isolated hourly host children in hosts.json.
+session/tests/support/walk-fixtures.rs,82,test,untouched,0,,Feed and Notes exercise K. The missing or repeated anchor tests panic in the Rust fixture builder before dispatch.
+session/tests/support/walk.rs,816,test,untouched,0,,The pinned lookup blocks later seeds. The separate engine continuation passed. Real iOS requires the simulator.

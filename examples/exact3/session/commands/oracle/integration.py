@@ -46,6 +46,9 @@ def packages(src,tree,target,library=None):
     cargo("build","build","-p","exact-cli","--bins")
     for package in ("exact-session","exact-session-host-engine"):
         cargo(package,"test","--no-fail-fast","-p",package,"--","--test-threads=1")
+    if os.environ.get("SES_CLI_WEB")=="1":
+        import web
+        web.record(target,side)
     result["hourly_hosts"]=hosts.hourly(tree,target,hosts.binary(tree,env),target/"debug/exact")
     captures=observe(tree,env,target)
     for name in ("notes_cli","interfaces_cli"):

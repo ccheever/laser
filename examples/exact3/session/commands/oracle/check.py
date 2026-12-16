@@ -108,6 +108,11 @@ def main():
         run(*args,"bench.rs","-Lnative=.","-lstatic=commands")
         rows=[list(map(float,x.split())) for x in run("./bench").splitlines()]
         report["bench"]=dict(workload="captured clock walk",fields=["walks","turns","input_row_bytes","rust_ns","k_ns","control_ns","sum"],raw=rows,extra_heap_bytes_by_inspection=[0,0])
+        peaks={"rust":[],"k":[]}
+        for i in range(len(rows)):
+            for side in (("rust","k") if i%2==0 else ("k","rust")):
+                peaks[side].append(json.loads(run("./bench",side)))
+        report["bench"]["process_peak_kib_before_after"]=peaks
         print(report["bench"])
         Path("bench.json").write_text(json.dumps(report,indent=2)+"\n")
         return
