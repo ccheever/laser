@@ -1,13 +1,26 @@
-# Vulkan corpus
+# Vulkan corpus replay
 
-The original seeded Rust generator supplies whole typed frames to the commands group K classifier. Each work kind, tail, recording and borrowed presentation decision is compared with the pinned Rust code. The harness also attempts the real shader bake and requires its exact missing-validator diagnostic on this host. This is supplemental native coverage with no newly credited Rust files.
+This group supplies test inputs and adapters under the [Vulkan plan](../PLAN.md).
+The production manifest is empty. The six assigned paths define no public
+production API. Rust owns test generation, expectations and the build hook.
+The table includes test-visible items and planned integrations. Only measured
+calls in [evidence.json](evidence.json) count.
 
-Run `./check.sh` with the port environment sourced and RUST_TREE set to the
-pinned checkout. See coverage.csv for the file boundaries and evidence.json
-for the commands and observed counts. The Rust oracle here has 42 handwritten
-lines, excluding the pinned sources, generated bindings and common harness.
-The local Python checker has 40 lines.
+| Rust item | K consumer or remaining boundary | State owner |
+|---|---|---|
+| build.rs main (both configurations), bake_corpus::main, emitted baked and baked_compute | Cargo and the pinned SPIR-V validator, then queue registration pending | Cargo owns output files. Rust owns shader sources, layouts and baked artifacts. |
+| fixtures::Case (name, frames, capabilities, bytes, direct), cases, blend_constant, copy_texture | gv_commands_classify and device frame input, gv_queue_submit pending | Rust owns named frames, fallback commands and expected pixels. |
+| generated_frames::SHADER, sequence, command_kind | gv_commands_classify and device frame input | Rust owns shader text, seeds, handles, bytes, frame cuts and kind names. |
+| corpus::reseal, installed, pinned_fixture, rewrite | Pending queue manifest registration and verification | Rust test code owns artifacts and rewrites. |
+| corpus::oracle, native | Host device opens, gv_queue_open pending | Host owns both physical devices. |
+| corpus::Order and Order::check, replay, withheld | gv_queue_reap and gv_queue_faults for completion prefixes, gv_queue_submit and gv_queue_poll pending | Queue decides completed and publishable prefixes. The test owns ordering assertions, deadlines and readbacks. |
+| generated::Output, collect, compare | Full reply, trace and validation comparison pending live queue | Rust owns both result maps, messages and discrepancy counts. |
 
-The corpus build stops at tests/support/bake_corpus.rs:37 with “provide the pinned validator with EXACT_SPIRV_VAL”. The required spirv-val is unavailable. After baking, parity still requires Vulkan and wgpu on the same adapter and validation-enabled device execution.
+The caller lends a complete command projection for one synchronous call.
+K returns work kind, native tail, recording decision and borrowed-target
+refusal. Rust retains the frame and verifies the complete returned loan.
+No driver result can be inferred from a classification.
 
-    cargo check --manifest-path gpu/Cargo.toml --offline --locked -p exact-gpu-vulkan --features corpus
+Run `./check.sh` with the lane environment or set RUST_TREE to the pinned
+Exact3 checkout and supply the compiler, pins, caches and target directory
+from PORTING.md. The starting harness has 42 Rust and 40 Python lines.

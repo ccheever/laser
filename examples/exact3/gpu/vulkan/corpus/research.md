@@ -1,14 +1,20 @@
-# Corpus evidence limits
+# Vulkan corpus replay
 
-The original seeded Rust generator supplies whole typed frames to the commands group K classifier. Each work kind, tail, recording and borrowed presentation decision is compared with the pinned Rust code. The harness also attempts the real shader bake and requires its exact missing-validator diagnostic on this host. This is supplemental native coverage with no newly credited Rust files.
+**Type:** Research
+**Status:** Draft
+**Systems:** Exact3, Interop, Verification
+**Author:** Codex
+**Date:** 2026-12-15
 
-The corpus build stops at tests/support/bake_corpus.rs:37 with “provide the pinned validator with EXACT_SPIRV_VAL”. The required spirv-val is unavailable. After baking, parity still requires Vulkan and wgpu on the same adapter and validation-enabled device execution.
+## Comparison plan
 
-The host check is reproducible from the Rust workspace with the command in
-README.md. Only the rows with measured K comparisons receive rung 2.
+[observed] The starting harness drives only native classification on seeds
+0 through 127. The source of the work decision is encode.rs and the borrowed
+refusal comes from ffi/borrowed.rs. PLAN.md assigns both to commands.
 
-The runner compared 128 sequences, 447 frames and 13,432 commands here.
-It requires the skipped classifier to cause an actual differential
-failure. It records baking separately. A missing compiler dependency,
-Cargo error or a different bake failure cannot masquerade as the known
-validator absence.
+[inferred] Measure classification of whole generated frames, separately
+from conversion of the typed command stream. Compare the same four outputs
+on identical frames. Alternate paired runs of optimized Rust and K with
+Rust repeats for noise. Report median and range of paired ratios and storage
+bytes. Require a consistent win beyond control variation and integrated
+device evidence before considering adoption. Keep shipping Rust throughout.
