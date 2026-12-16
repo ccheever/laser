@@ -918,3 +918,25 @@ checksums. Token-name medians were 3,502,750 ns for Rust and
 and 99,423,125 ns respectively. Both emitted 236,770 equal bytes.
 The combined process peaked at 72,480 KiB RSS. The timings in
 baseline.txt varied under concurrent machine load.
+
+### Matched CLI on 3214567e
+
+Both required suites passed. The adapter recorded 37 successful K
+entries during 205 contract-lower passes and three ignores. The 25
+exact-core-eval passes recorded eight, including class, cache and
+carried decisions. The additional contract run reached 55, including
+all eight new entries. It exited 101. For the stock control I compared
+control-tree with the pinned Rust source recursively excluding .git
+and target. No differences were found. I used the flags in Control
+runs above with a fresh trace file and the same scratch fixture root.
+No K trace was written by the stock process. It also exited 101.
+
+The comparator cross-checks counts against each completed test
+binary's Cargo summary. The 25 completed summaries include 456 passes,
+nine failures and one ignore. Including the incomplete integration
+target, each run reported 1,793 passes, 83 failures and one ignore.
+All reported statuses and all six failed targets matched. Neither
+run completed tests/it/main.rs. The Notes instruction counts were
+34,551,635 in the adapter and 33,903,785 in the control against the
+unchanged 33,762,858 budget. This comparison cannot rule out an
+additional effect on cost. See oracle/cli-current.json.
