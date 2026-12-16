@@ -57,8 +57,8 @@ This is the interface plan. A name in the table does not imply integrated covera
   differential replay, faults, bypass controls, the lead join and mixed
   integration. Cargo uses the lockfile in offline mode. Give each run
   a dedicated target outside the Rust source tree.
-* `./check.sh k` works with RUST_TREE unset. Both modes run 360 cases
-  on native-o3, native-asan-ubsan and Pilot and 174 plus 700 wasm calls.
+* `./check.sh k` works with RUST_TREE unset. Both modes run 362 cases
+  on native-o3, native-asan-ubsan and Pilot and 174 plus 701 wasm calls.
   See NOTES.md for three additional peer protocol tests.
 * `./check.sh bench` measures tag, script and diagnostic helpers.
   The paired samples include a Rust repeat. The footprint experiment
@@ -70,6 +70,12 @@ This is the interface plan. A name in the table does not imply integrated covera
 * Run the individual commands in mutations.json for the sampled sweeps.
   Compare accepted edits with mutation-survivors.tsv. An injected
   nonadvancing loop can reach the mutation runner's timeout.
+  The fixed Wasm vectors run first. The three-arm replay runs for
+  survivors. Run `python3 -B oracle/file_regressions.py` with TMPDIR
+  set to a scratch directory to recheck the three repaired survivors.
+  The default check verifies hashes without running another sweep.
+  Historical hashes describe the listed revisions, with the current
+  checkout recorded separately. See AUDIT-RESPONSE.md.
 * All generated results go under `$CARGO_TARGET_DIR/publication`.
   After a successful run review evidence.json, scale.json, joined.json
   and wasm-policy.json there before copying snapshots. The benchmark
@@ -110,6 +116,7 @@ bytes. Its 96 bytes are the raw 32-byte router key followed by the
 before consulting any of those bytes. This API requires one u32-sized
 contiguous loan. Integrated Rust retains its streaming digest.
 
+Five build wrappers call K to select the arguments passed to build_for.
 The adapter forwards embed validation, policy and byte assembly, fragment
 rendering, region and cover policy, fallback and warning selection, refusal
 ordering, error summaries and route stylesheet assembly. K issues generation-checked requests for
@@ -129,7 +136,9 @@ in evidence.json describe which suites ran, independently of coverage.csv.
 
 Each operation borrows flat input and returns a fresh ordered result.
 The shared file_map module owns the row definition and map functions.
-Each publication root owns its index and byte arenas until return.
+Each publication root owns the descriptor index. Bodies stay in their
+borrowed input until the final write. Unsorted spans use stable merges.
+The scripted-name map appends strictly ascending keys.
 No loan survives a call. The host uses shared/adapter/file_map.rs for
 conversion at Rust boundaries. The mixed Prepared still holds the
 result between sibling calls. See NOTES.md for the remaining handoffs.
@@ -145,14 +154,13 @@ The two results of collect and seal are concatenated flat maps. The
 single u32 cut is written on success. The second map contains empty
 values. On any negative return discard both loans. Codes −1 through −5
 mean short output, bad text, rejected frame or row, storage failure and
-missing published document. The shared boolean load API combines malformed
-input and storage refusal. The last code reproduces the Rust invariant
+missing published document. The last code reproduces the Rust invariant
 panic in the adapter. Paths are UTF-8 and file bodies may contain any byte.
 
 ## Scaffolding
 
-The oracle and check script contain 2848 lines of source. The adapter
-directory contains 457 lines, including the Rust forwarding code,
+The oracle and check script contain 3296 lines of source. The adapter
+directory contains 500 lines, including the Rust forwarding code,
 compiler wrapper, private module comparison and installation script.
 The three K probes in repro add 53 lines.
 These totals exclude data vectors, generated bindings and vendored code.
@@ -167,6 +175,6 @@ on routes, including counts and normalized per-test diagnostics. Only the
 five previously observed failures in oracle/routes-failures.txt can be
 matched. The actual failures remain in evidence.json. A successful check
 of this partial adapter conveys no rung 3 credit. See AUDIT-RESPONSE.md.
-The scale check skips each of 23 native bindings after a passing control
-and requires the comparison to fail. Evidence records the separate tag
-bypass. Empty trailing columns in TSV files are significant.
+The scale check covers 29 bindings. It skips each one, perturbs its
+successful result, then separately replaces the observed result with
+the independent Rust answer. See AUDIT-RESPONSE.md for the controls. Empty trailing columns in TSV files are significant.
