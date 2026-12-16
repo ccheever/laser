@@ -603,3 +603,27 @@ the interface. The earlier 289-pair measurement is historical.
 The compact reader repeat spread limits precision. The new reader
 timings are regressions. Keep Rust in place. Compare whole
 publication time and memory separately before adoption.
+
+### Final update 7 replay
+
+[observed] The first combined build needed the existing three-argument
+reader entry for hooks. The next run stopped at the range fixture
+digest after the upstream file changed. The two functions used here
+were identical in the two versions. I refreshed the file and reran
+six range cases and 42 script states over twelve pages. See NOTES.md
+for the join order and the independent cross-group conflicts.
+
+[observed] At b7f818fb6d controls had 392 approvals and 953 retained
+checks on each target. All 3,978 tests passed on native-o3, native
+with ASan and UBSan, and Pilot. The wasm replay made 7,659 calls.
+The join with embed, events, hooks, active and shared had 6,350
+approvals and 3,369 retained checks on each target. A separate
+archive without a Rust checkout repeated the controls tests.
+
+[observed] The sweep at this revision supersedes earlier manifests.
+It sampled 602 edits on 16 files with seed 1172. Wasm refused 592.
+One more was distinguishable with two sparse native tables of up to
+4,294,967,295 entries. The test checks the first and last rows without
+requiring the whole mapping to be resident. The nine equivalent
+edits are explained in mutation-survivors.tsv. All 61 regression
+positions and twelve directed edits failed on changed answers.

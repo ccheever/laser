@@ -131,3 +131,23 @@ file, successful positive tests and real failures in the negative
 runs. The integrated comparison repeats failing test names on stock
 Rust, checks the failure counts and requires matching panic sites.
 Raw Cargo exits are retained separately from the comparison.
+
+## Update 7 results
+
+I ran `CONTROL_MUTATION_JOBS=2 ./check.sh` at b7f818fb6d. The final
+sweep used the refreshed range fixture and the restored hooks entry.
+All 16 unchanged controls passed. Wasm rejected 592 of 602 edits.
+The native limit test distinguished the missing parent guard. The
+other nine are equivalent for the reasons in mutation-survivors.tsv.
+All 12 directed faults failed the replay, including m5, m9, m6 and
+m8. The 53 stored regression rows covered 61 token positions. Every
+replacement failed an assertion. Replaying oracle/sweep.json matched
+the raw results. A changed vendor digest or compiler pin invalidated
+the cache in a separate check.
+
+The full-width reader matched 729 Rust pairs and the compact entry
+matched 625. The unchanged adapter passed 90 assigned and ten private
+cases. It refused all nine compiled shared-method substitutions and
+detected 47 of 47 real entry omissions. The source check separately
+rejected 43 restored bodies and the binding checks detected 59 early
+returns. See evidence.json for the case and entry lists.
