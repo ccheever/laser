@@ -16,7 +16,10 @@
       "ce_publish_stage",
       "ce_publish_work",
       "ce_settle",
-      "queue_settle"
+      "queue_settle",
+      "view_active",
+      "view_finish",
+      "view_offer"
     ],
     "kept_tests::a_refused_rows_only_publication_retries_as_a_clean_control": [
       "ce_publish_ack",
@@ -37,7 +40,10 @@
       "ce_publish_work",
       "ce_settle",
       "queue_retain",
-      "queue_settle"
+      "queue_settle",
+      "view_active",
+      "view_finish",
+      "view_offer"
     ],
     "kept_tests::an_action_a_solver_refuses_keeps_the_refusals_name": [
       "ce_publish_ack",
@@ -55,7 +61,10 @@
       "ce_publish_stage",
       "ce_publish_work",
       "ce_settle",
-      "queue_settle"
+      "queue_settle",
+      "view_active",
+      "view_finish",
+      "view_offer"
     ],
     "kept_tests::an_open_a_solver_refuses_names_the_refusal": [
       "ce_publish_ack",
@@ -73,7 +82,10 @@
       "ce_publish_stage",
       "ce_publish_work",
       "ce_settle",
-      "queue_settle"
+      "queue_settle",
+      "view_active",
+      "view_finish",
+      "view_offer"
     ],
     "kept_tests::generated::a_move_with_an_insertion_and_reused_numbers_equal_the_comparison": [
       "ce_publish_ack",
@@ -103,7 +115,10 @@
       "queue_extent",
       "queue_read",
       "queue_retain",
-      "queue_settle"
+      "queue_settle",
+      "view_active",
+      "view_finish",
+      "view_offer"
     ],
     "kept_tests::generated::generated_edits_built_from_the_delta_equal_the_comparison": [
       "ce_publish_ack",
@@ -133,7 +148,10 @@
       "queue_extent",
       "queue_read",
       "queue_retain",
-      "queue_settle"
+      "queue_settle",
+      "view_active",
+      "view_finish",
+      "view_offer"
     ],
     "kept_tests::generated::the_generated_check_refuses_its_seed": [
       "ce_publish_ack",
@@ -163,7 +181,10 @@
       "queue_extent",
       "queue_read",
       "queue_retain",
-      "queue_settle"
+      "queue_settle",
+      "view_active",
+      "view_finish",
+      "view_offer"
     ],
     "kept_tests::generated::two_equal_edits_visit_only_their_runs": [
       "ce_publish_ack",
@@ -190,7 +211,10 @@
       "ce_publish_work",
       "ce_settle",
       "queue_retain",
-      "queue_settle"
+      "queue_settle",
+      "view_active",
+      "view_finish",
+      "view_offer"
     ],
     "kept_tests::kept_rows_equal_a_cold_build_on_everything_a_host_sees": [
       "ce_publish_ack",
@@ -220,7 +244,10 @@
       "queue_extent",
       "queue_read",
       "queue_retain",
-      "queue_settle"
+      "queue_settle",
+      "view_active",
+      "view_finish",
+      "view_offer"
     ],
     "kept_tests::notes_revisions_built_from_the_delta_equal_the_comparison": [
       "ce_publish_ack",
@@ -253,7 +280,10 @@
       "queue_read",
       "queue_requests",
       "queue_retain",
-      "queue_settle"
+      "queue_settle",
+      "view_active",
+      "view_finish",
+      "view_offer"
     ],
     "kept_tests::the_instruments_refuse_their_seeds": [
       "ce_publish_ack",
@@ -283,7 +313,10 @@
       "queue_extent",
       "queue_read",
       "queue_retain",
-      "queue_settle"
+      "queue_settle",
+      "view_active",
+      "view_finish",
+      "view_offer"
     ],
     "publisher::tests::a_fold_that_forgets_a_replaced_generation_is_refused": [
       "ce_publish_ack",
@@ -295,6 +328,7 @@
       "ce_publish_new",
       "ce_publish_prepare",
       "ce_publish_shown",
+      "queue_bind",
       "queue_discard",
       "queue_extent",
       "queue_merge",
@@ -314,6 +348,7 @@
       "ce_publish_new",
       "ce_publish_prepare",
       "ce_publish_shown",
+      "queue_bind",
       "queue_discard",
       "queue_extent",
       "queue_merge",
@@ -346,10 +381,14 @@
       "ce_publish_shown",
       "ce_publish_stage",
       "ce_publish_work",
-      "ce_set_row_pairs",
       "ce_settle",
       "queue_retain",
-      "queue_settle"
+      "queue_settle",
+      "view_active",
+      "view_finish",
+      "view_offer",
+      "view_register",
+      "view_request"
     ],
     "core_engine_pass2_pairs_symmetric_conditional_sale_rows": [
       "ce_collect_core_row_pairs",
@@ -372,13 +411,17 @@
       "ce_publish_shown",
       "ce_publish_stage",
       "ce_publish_work",
-      "ce_set_row_pairs",
       "ce_settle",
       "queue_discard",
       "queue_extent",
       "queue_read",
       "queue_retain",
-      "queue_settle"
+      "queue_settle",
+      "view_active",
+      "view_finish",
+      "view_offer",
+      "view_register",
+      "view_request"
     ],
     "core_engine_scroll_and_full_list_swap_emit_pairs_only_when_opted_in": [
       "ce_collect_core_row_pairs",
@@ -401,13 +444,17 @@
       "ce_publish_shown",
       "ce_publish_stage",
       "ce_publish_work",
-      "ce_set_row_pairs",
       "ce_settle",
       "queue_discard",
       "queue_extent",
       "queue_read",
       "queue_retain",
-      "queue_settle"
+      "queue_settle",
+      "view_active",
+      "view_finish",
+      "view_offer",
+      "view_register",
+      "view_request"
     ]
   }
 }

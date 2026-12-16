@@ -3,7 +3,7 @@ import hashlib, json, sys
 from pathlib import Path as P
 from adapter.install import install, tree_copy, package
 from integrate import suite
-from run import source_code, work, rust, abi, laser, run
+from run import build_view, source_code, work, rust, abi, laser, run
 
 sys.path.insert(0,str(P('..').resolve()))
 from projection.oracle.adapter.install import install as project
@@ -14,17 +14,18 @@ for name in (root/'join.list').read_text().splitlines():
     if name.startswith('vendor/'):
         assert P(name).read_bytes()==(root/name).read_bytes()
     else:
-        parts.append((root/name).read_text())
+        parts.append((root/name).read_text().replace('from "candidate.lsrk" import CeProjectionRank',''))
 source='\n'.join(parts)
 path=work/'publish.lsrk'
 path.write_text(source)
 run(laser,'build',path,'--owner','CePublishQueue','--lean','--release',
     '--emit-abi',abi,'--static-lib',abi/'libpublish.a')
+build_view(parts[0])
 tree=tree_copy(rust,work)
 install(rust,tree,abi)
 src=tree/package/'src'
 files=['publication.rs','publication/structure.rs','image_sizes.rs','state.rs']
-for name in files:
+for name in files[:-1]:
     (src/name).write_bytes((rust/package/'src'/name).read_bytes())
 project(src)
 # The provider builds with exact_native. Preserve the stock cfg on

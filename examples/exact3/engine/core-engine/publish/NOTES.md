@@ -1,44 +1,63 @@
 ## For the lead
 
-The publisher now uses shared/shown.lsrk. One session owns the
-snapshot slot and a batch of up to 64 one-based part handles. The
-payloads stay in the K word arena until application finishes. The
-native bridge calls queue.settle before Snapshot::apply. Release
-the taken handles even on failure. CeSpan child ranges come from
-shared/epochs.lsrk. CeProjectionLoan has no operations to read,
-compare or apply a typed exact_scene::Snapshot, Tables or Sides.
-Supply item(id), entry(visit), typed equality and apply including
-Entry removals at the live generation. The row still needs those
-providers. The projection candidate boundary is in publish.rs.
+At 03cc742837 the group uses the published descriptors and operations
+from shared/shown, epochs, commands, visit_store and services plus
+types.lsrk. Keep the published layouts. In the standalone build
+oracle/run.py reads those providers in place. The combined graph
+resolves the imports in publisher.lsrk and publish.lsrk. The two
+native owners require separate host bindings. Select CePublishQueue
+for the scalar archive and CePublishView for the second archive with
+duplicate scalar exports suppressed. Include the view binding as
+publish_k::view. The stock control and overlays are scratch-only.
 
-The group needs a retained callable slot on the session for
-RowPairConfig.collect, plus an operation to borrow held Tables,
-optional RowPositions, Numbering, parent ids and a Revision, call that
-slot and transfer replacements. Preserve a custom callback until a
-later take. Supply the scene loan with item(id), entry(visit),
-apply(revision) and typed side equality. For the view, expose the
-ordered covered SlotIds and a commit of the new ordered keys, and a
-staged projection with its tables, numbering and native installation
-operation. These are requests to the owning groups. The frozen
-declarations are unchanged.
+### publisher.rs (703 lines)
 
-The production join takes join.list. The standalone build additionally
-takes scene types, scene row_pairs and the engine matcher from the
-copies in oracle/standalone.list. The full 185-input combined.assemble
-graph at e8e8008207 passed laser check. The engine group owns
-ce_engine_revision and ce_collect_core_row_pairs. Install its default
-collector once. The standalone bridge patches that body in scratch
-lib.rs. Do not reapply it over another engine patch.
+One queue session owns one snapshot slot and one-based part handles.
+ce_shown_take runs before the first apply. The K word arena keeps the
+detached parts until release even on application failure. Child ranges
+use ce_children_append and ce_children_at. CeProjectionLoan has no
+operation for typed Snapshot::item, Snapshot::entry, Snapshot::apply
+or equality and iteration over every Side. Supply those at the live
+generation including Entry removals. The scene packet rejects table
+6 with status 26. The host still materializes exact_scene::Revision
+and converts typed rows. No shared descriptor can replace that payload.
 
-Use --owner CePublishQueue for the native archive. Its two private
-numeric row layouts are declared once in rows.lsrk. The publisher
-adapter uses the generated host::Session and requires the owner
-bindings. To combine with projection, see oracle/project.py. The
-default check keeps the stock projection as a control. Use the
-publish and publisher patches in oracle/adapter/install.py with the
-same binding name. Test attribution in observe.rs is optional for
-timing only. Header keys carry generation high and slot low, and
-the merge orders them by slot and then generation.
+### publish.rs (620 lines)
 
-The stock contract fixture in engine/core-link/tests/fixtures/body.expr
-omits Links.clipboard. Neither the fixture nor its test is modified.
+* CeProjectionLoan now selects a candidate before encoding. Finish
+  with the encoder result including Ok(None). An accepted candidate
+  survives presentation refusal. CeBuilt and CeStaged have handles,
+  but need operations to borrow and install actual PublishedRows,
+  StagedNumbers, NodeNumbers, native tables and PendingChange under
+  one token. Expose the live Session reader and retirement of an
+  invalidated base on data or design replacement. The offer arena
+  grows by one descriptor per candidate. An ordinary in-place edit
+  needs a bounded lifetime and a way to reuse storage without aliasing
+  an old token. The bridge still transfers typed numbers and projection.
+* ce_routes_index and ce_visit_read now produce ordered Entry data,
+  pushed grants and URL spans. Native tree.publish and built.install
+  still require a BTreeSet of pushed visits. Replace those parameters
+  with a membership loan on the occupied CeRoutesVisit prefix. Supply
+  scene entry insertion keyed by visit and typed inspector mutation.
+  The routing overlay converts to Rows<Entry> for existing consumers.
+* Covered retains its order interval and sorted change signature in
+  CeCoverStore. The separate covered_headers set needs a shared ordered
+  SlotId store with remove and contains for input_scroll, reset for
+  lib.rs and atomic replacement for publish.rs. It still crosses the
+  typed boundary as a Rust BTreeSet.
+* CeReceiver refusal history is in a K arena and input, submit and lib
+  query it there. Keep that slot until the receiver is replaced.
+  ce_request_pairs selects the built-in lookup or registration 2.
+  The latter is the application function supplied by the caller.
+  Supply a callable slot that accepts the typed revision and numbering
+  loans and returns replacements. A tag alone cannot execute it.
+* Commands and dialog flights use separate instances. K stores pending
+  and resolved command descriptors, counts, receipt identities and
+  drain spans. The host owns the actual typed commands including
+  String, ShareRequest and DialogCommand. Supply typed payload
+  insertion, lookup and release for CeHostCommand and DialogCommand.
+  Use distinct backing arenas for pending and resolved descriptors.
+  ce_commands_bind also needs a replacement operation for a superseded
+  unconsumed flight if that sequence is admitted by the host.
+* The unmodified contract target still depends on the core-link fixture
+  initializing Links.clipboard. No test fixture is changed here.

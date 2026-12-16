@@ -49,6 +49,14 @@ fn test_ce_publish_receipt_{i}() -> bool:
 """.replace("    ","\t"))
     return ''.join(cases)
 
+def build_view(source):
+    # One selected persistent owner per archive. Only the queue archive
+    # exports the public scalar functions to avoid duplicate link symbols.
+    view=work/'view.lsrk'
+    view.write_text(source.replace('@export_abi\n',''))
+    run(laser,'build',view,'--owner','CePublishView','--lean','--release',
+        '--emit-abi',abi,'--static-lib',abi/'libview.a')
+
 def build(source):
     src=work/'publish.lsrk'
     src.write_text(source)
@@ -62,6 +70,7 @@ def build(source):
         out=['--emit-abi',abi,'--static-lib',abi/'libpublish.a'] if target=='native64' else ['-o',work/'publish.wasm']
         build_flags=['--owner','CePublishQueue','--lean'] if target=='native64' else flags
         run(laser,'build',src,*build_flags,'--release',*out)
+        if target=='native64': build_view(source)
     return info
 
 def source_code():
@@ -71,7 +80,15 @@ def source_code():
     if not (root/'shared/shown.lsrk').is_file():
         root=P(os.environ['LANE_ROOT'])/'laser/examples/exact3/engine/core-engine'
     providers=[root/'types.lsrk',root/'shared/shown.lsrk',root/'shared/epochs.lsrk']
+    providers.extend(root/'shared'/f'{name}.lsrk' for name in ['commands','services','visit_store'])
+    providers.append(root/'routes/visits.lsrk')
     chunks=[p.read_text() for p in providers]
+    for name,stop in [('cache','ce_routes_contains'),('routing','ce_routes_expire')]:
+        provider=(root/'routes'/f'{name}.lsrk').read_text()
+        chunks.append(provider[:provider.index('@export_abi\npub fn '+stop+'(')])
+    state=(root/'state/state.lsrk').read_text()
+    start=state.index('fn ce_publication_new(')
+    chunks.append(state[start:state.index('\n\n',start)])
     chunks.extend(P(p).read_text() for p in P('oracle/standalone.list').read_text().splitlines())
     code='\n'.join(chunks)
     names=set(re.findall(r'^(?:pub )?(?:record|fn|sum|owner|const) (\w+)',code,re.M))

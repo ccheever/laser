@@ -1,5 +1,5 @@
 from pathlib import Path as P
-from adapter.install import install, tree_copy, write, package
+from adapter.install import install, tree_copy, write, package, modules
 import os, re, subprocess, json
 
 def suite(tree,work,label,args):
@@ -45,7 +45,7 @@ def suite(tree,work,label,args):
             if label.startswith('native_') or label=='ignored_pairs':
                 needed={'ce_publish_finish'}
                 if label!='native_kept':
-                    needed.update(['ce_collect_core_row_pairs','ce_set_row_pairs'])
+                    needed.update(['ce_collect_core_row_pairs','view_register','view_request'])
                 required={case:sorted(needed) for case in expected}
             def missing(name,actual):
                 return set(required[name])-actual
@@ -67,7 +67,7 @@ def suite(tree,work,label,args):
 
 def check(rust,work,abi):
     tree=tree_copy(rust,work)
-    for path in [P('Cargo.lock'),package/'Cargo.toml',package/'src/publish.rs',package/'src/publisher.rs',package/'src/lib.rs']:
+    for path in [P('Cargo.lock'),package/'Cargo.toml',*(package/f'src/{name}.rs' for name in modules)]:
         write(tree/path,(rust/path).read_text())
     tests=tree/package/'tests/ce_publisher_capture.rs'
     source=P('oracle/stock.rs').read_text()
