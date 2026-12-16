@@ -1,4 +1,7 @@
-# Response to the final observation audit
+# Response to the observation audit on 91ed8193
+
+This records the earlier audit. The [current study](research.md) covers
+the subsequent move to typed bookmark pages and a borrowed cold slice.
 
 The reviewer found three non-equivalent mutations in observe.lsrk.
 Before these changes A3, A4, A5 and the separate A10 guard mutation

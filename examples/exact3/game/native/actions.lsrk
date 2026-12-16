@@ -1,0 +1,36 @@
+// A held entry borrows its action by span. Preserve empty actions and
+// embedded colons, and skip bad players just as u8::from_str does.
+pub record GnAction:
+	next: u32
+	player: u32
+	start: u32
+	end: u32
+
+@export_abi
+pub fn gn_action(raw: Slice[u8],edit row: GnAction) -> bool:
+	while row.next<raw.len:
+		var at=row.next
+		var end=at
+		while end<raw.len and raw[end]!=44: end=end+1
+		row.next=end
+		if end<raw.len: row.next=end+1
+		if at<end and raw[at]==43: at=at+1
+		let digits=at
+		var p: u32=0
+		while at<end and raw[at]>=48 and raw[at]<=57:
+			p=p*10+(as_u32(raw[at])-48)
+			at=at+1
+			if p>255: break
+		if p<=255 and at>digits and at<end and raw[at]==58:
+			row.player=p
+			row.start=at+1
+			row.end=end
+			return true
+	return false
+
+@export_abi
+pub fn gn_action_text(player: u32, comma: bool, action: Slice[u8],edit dst: Slice[u8]) -> u64:
+	var digits: FixedArray[u8, 20]=fixed_new()
+	let n=gd_decimal(edit dst: digits.as_mut_slice(),n: as_u64(player))
+	if comma: return gn_message(a: b",",b: digits.as_slice().take(n),c: b":",d: action,e: b"",edit dst:)
+	return gn_message(a: b"",b: digits.as_slice().take(n),c: b":",d: action,e: b"",edit dst:)

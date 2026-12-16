@@ -1,0 +1,38 @@
+pub record SesWaitSender:
+	seq: u64
+	sender: u32
+	kind: u32
+	checkpoint: u32
+	result: u32
+
+sum SesWaitReply:
+	Refused
+	Finished
+	Missed
+
+fn ses_wait_reply_kind(kind: u32) -> SesWaitReply:
+	if kind==1: return SesWaitReply.Refused
+	if kind==2: return SesWaitReply.Finished
+	return SesWaitReply.Missed
+
+pub fn ses_sender_new(seq: u64, sender: u32) -> SesWaitSender:
+	requires sender!=0
+	return SesWaitSender(seq:,sender:,kind: 0,checkpoint: 0,result: 0)
+
+// Consume before attempting the send. A disconnected receiver never
+// causes another send. Even a late verdict can supply the checkpoint.
+pub fn ses_sender_take(edit wait: SesWaitSender, kind, current, observed, result: u32) -> u32:
+	if kind==0 or kind>3 or wait.sender==0 or result==0: return 0
+	var checkpoint=current
+	match ses_wait_reply_kind(kind):
+		SesWaitReply.Refused: checkpoint=current
+		SesWaitReply.Finished:
+			if observed!=0: checkpoint=observed
+		SesWaitReply.Missed:
+			if observed!=0: checkpoint=observed
+	let sender=wait.sender
+	wait.sender=0
+	wait.kind=kind
+	wait.result=result
+	wait.checkpoint=checkpoint
+	return sender

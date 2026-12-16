@@ -45,7 +45,7 @@ the Cargo dependencies available offline. Node and Python 3 are required.
 The launcher disables Cargo release LTO so the standalone Rust drivers
 can link native objects on macOS and Linux. It checks all four private
 base files and the five used from the lead against the newest published
-snapshot, currently 006. Snapshot matches go to standard error so that
+snapshot, currently 007. Snapshot matches go to standard error so that
 the harvest remains a TSV stream.
 The normal run replaces the disposable `integration` copy in
 `$CARGO_TARGET_DIR/sources-check` and writes fresh `evidence.json` there.
@@ -60,7 +60,7 @@ report only after a successful check.
   and foundation.
 * `./check.sh harvest` prints Rust vectors. Every full run compares the
   regenerated vectors byte for byte before running the native generated
-  comparison, three-arm replay and Wasm exports under Node. Each change
+  comparison, three-arm replay and Wasm exports under Node. Each of the 20 changes
   in [seeds.tsv](oracle/seeds.tsv) must cause an actual failed test.
   The timer API returns an integer result or a diagnostic, including
   the Rust spelling of NaN. No floating-point NaN payload is an output.
@@ -72,12 +72,17 @@ report only after a successful check.
   implementation file. Set `CL_FAULTS` to change it and `CL_JOBS` for
   concurrency. Unexplained survivors and timeouts fail the run.
   Results go to `$CARGO_TARGET_DIR/sources-mutation/kmutate.tsv`.
-  A full checkout with kmutate on PATH reruns the sample in the normal
-  check and compares all seeds and outcomes with [the committed sample](oracle/kmutate.tsv).
-  A reduced aggregate stage without the compiler workspace or a host
-  without kmutate can only validate the archive and
-  [equivalence notes](mutation-survivors.tsv). Its evidence records
-  `executed=false`.
+  Pass implementation stems as arguments to select a subset.
+* The normal check validates the [sample](oracle/kmutate.tsv), its
+  [equivalence notes](mutation-survivors.tsv) and the [per-file hashes
+  and pins](oracle/kmutate-inputs.json). Changed source or focused
+  replay text requires a fresh sweep in a full checkout with kmutate
+  on PATH. The check compares all selected seeds and outcomes, excluding
+  elapsed time. It records the rerun list and the compiler used for
+  each file. An unchanged checkout can validate the sample even in the
+  lead's reduced stage. After a successful refresh, copy the new
+  `kmutate-inputs.json` from the check output to `oracle/` alongside
+  the sample and copy the new `evidence.json` to the group root.
 * The integration driver links the native library through Laser's
   generated Rust bindings. It runs both default Cargo suites before
   installing the extra test target. The same probes run against the
@@ -119,7 +124,7 @@ There is no persistent allocation in these entry points. Traces and
 generated bindings are test machinery only.
 
 The group implementation has 1,830 lines of production K. The
-2,787 vendored lines are dependencies. The oracle has 3,532 source
+2,787 vendored lines are dependencies. The oracle has 3,657 source
 lines outside adapter/ and the adapter has 1,829, including projection
 code shared with the Rust differential. The shell launcher, vectors,
 results and generated build output are excluded from those source

@@ -22,5 +22,8 @@ def compare():
 if __name__=='__main__':
     data=c.P('evidence.json')
     report=json.loads(data.read_text())
-    report['rungs']['2']['extended_native']=compare()
+    r=report['rungs']['2']
+    c.test_entry(r['tests'],'suite.lsrk')
+    c.test_entry(r['provider_tests'],'packet_tests.lsrk')
+    r['extended_native']=compare()
     data.write_text(json.dumps(report,indent=2)+'\n')

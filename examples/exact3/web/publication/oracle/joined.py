@@ -21,5 +21,5 @@ with tempfile.TemporaryDirectory(dir=os.environ['TMPDIR']) as temp:
     assert check.returncode==0 and info['ok'],info
     result=dict(compiler_pin=os.environ['K_PIN'],groups=groups,sources=len(log['sources']),
                 modules=info['modules'],joined_sha256=log['sha256'][path.name],ok=True)
-    (root/'joined.json').write_text(json.dumps(result,indent=2)+'\n')
+    (Path(os.environ['TMPDIR'])/'joined.json').write_text(json.dumps(result,indent=2)+'\n')
     print(result)

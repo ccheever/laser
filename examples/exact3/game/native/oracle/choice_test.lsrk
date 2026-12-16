@@ -1,0 +1,10 @@
+fn gn_line_is(selection: u32,expected: Slice[u8]) -> bool:
+	var d: FixedArray[u8, 160]=fixed_new()
+	if gn_choice_line(selection:,name: b"N",text: b"T",edit dst: d.as_mut_slice().take_mut(expected.len-1))!=as_u64(expected.len) or d[0]!=0: return false
+	if gn_choice_line(selection:,name: b"N",text: b"T",edit dst: d.as_mut_slice())!=as_u64(expected.len): return false
+	return d.as_slice().eq_at(0,expected)
+
+pub fn test_gn_choice_line() -> bool:
+	if not gn_line_is(selection: 0,expected: b"the game gave no shader bundle, which the N screen draws from: the host stays on wgpu; fix: give the game's bundle to Start::shaders"): return false
+	if not gn_line_is(selection: 2,expected: b"the host runs on the N screen (T)"): return false
+	return gn_line_is(selection: 3,expected: b"T: the host stays on wgpu")

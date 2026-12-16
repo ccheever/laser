@@ -132,6 +132,11 @@ fn row(
         steps += 1;
         assert!(steps < 10000);
         let mut budget = Budget::new(1);
+        #[cfg(adapter)]
+        let lent = crate::lend::Placement(Some(&coverage));
+        #[cfg(adapter)]
+        let progress = s.step(&ctx, 0, item_count, &repeat, &lent, &mut budget);
+        #[cfg(not(adapter))]
         let progress = s.step(&ctx, 0, item_count, &repeat, Some(&coverage), &mut budget);
         let cost = budget.layout_work.grid_limit_tracks;
         match progress {

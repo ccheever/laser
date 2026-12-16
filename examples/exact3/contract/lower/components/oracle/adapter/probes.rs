@@ -5,6 +5,14 @@ include!("../typed.rs");
 use cl_ffi::ffi::*;
 fn main(){
     check_publication();
+    let mut links=[7;2];
+    assert_eq!(cl_sharing_thunks(1,&[0;6],&[2,2],&mut [0;8],&mut links).unwrap(),0);
+    assert_eq!(links,[0,u32::MAX]);
+    let mut code=[255;4];
+    let load=[7,0,0,0,10];
+    assert_eq!(cl_sharing_subject(3,0,0,1,u32::MAX,&load,&[],&[],&mut [0;4],&mut code).unwrap(),4);
+    assert_eq!(code,[38,0,0,40]);
+    assert_eq!(cl_sharing_subject(3,0,0,1,22,&load,&[],&code,&mut [0;4],&mut []).unwrap(),22);
     let mut d=[0;16];
     let mut t=[0;9];
     let mut m=[0;3];
@@ -48,6 +56,11 @@ fn main(){
     let mut type_ids=[0;3];
     assert_eq!(cl_components_type_ids(&[3,4,3],&[1,2,3],&mut type_ids).unwrap(),0);
     assert_eq!(type_ids,[0,1,0]);
+    let mut refs=[99;3];
+    assert_eq!(cl_components_visits(1,&[0,1,6,0],&[],false,&mut refs).unwrap(),1);
+    assert_eq!(refs,[6,0,0]);
+    assert_eq!(cl_components_places(1,4,&[8,3,1],&mut [0;4],&mut refs).unwrap(),0);
+    assert_eq!(refs,[0,3,1]);
     let vertices=[1,1,3,1];
     assert_eq!(cl_components_counts(&vertices,&[1],&mut d).unwrap(),0);
     assert_eq!(d[1],1);

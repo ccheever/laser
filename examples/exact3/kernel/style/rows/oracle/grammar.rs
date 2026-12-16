@@ -190,5 +190,80 @@ fn main() {
             "{n:?}"
         );
     }
-    println!("{count} {invalid} {} {hits:?}", masks());
+    let mut results = hits.to_vec();
+    results.push(projections(count));
+    println!("{count} {invalid} {} {results:?}", masks());
+}
+
+fn projections(count: usize) -> u64 {
+    let mut seed = 0x4c9b12e49d5388b1;
+    let mut ok = 0;
+    let mut s = StyleProps::default();
+    for _ in 0..count {
+        let bits = next(&mut seed);
+        let mut scalar = |bit: u32| {
+            if bits & (1u64 << bit) != 0u64 {
+                f32::INFINITY
+            } else {
+                f32::from_bits(next(&mut seed) as u32)
+            }
+        };
+        s.flex_grow = scalar(0);
+        s.flex_shrink = scalar(1);
+        s.opacity = scalar(2);
+        s.translate = Vec2 {
+            x: scalar(3),
+            y: scalar(4),
+        };
+        s.mask = StyleMask::EMPTY;
+        s.written = StyleMask::EMPTY;
+        for (i, id) in [
+            StyleId::FlexGrow,
+            StyleId::FlexShrink,
+            StyleId::Opacity,
+            StyleId::Translate,
+        ]
+        .into_iter()
+        .enumerate()
+        {
+            if bits & (256 << i) != 0 {
+                s.mask.set(id)
+            }
+            if bits & (4096 << i) != 0 {
+                s.written.set(id)
+            }
+        }
+        let expected = s.check_finite();
+        let mut ids = [0; 256];
+        let n = k::ks_rows_ids(&s.mask.words, &mut ids).unwrap() as usize;
+        let mut data = [0; 520];
+        let mut table = k::ks_rows_snapshot(&ids[..n], &s.written.words, &mut data).unwrap();
+        assert_eq!(table.count, n as u32);
+        assert_eq!(&data[..4], &s.mask.words);
+        for i in 0..4 {
+            assert_eq!(data[4 + i], s.mask.words[i] & s.written.words[i])
+        }
+        let mut op =
+            k::ks_rows_request(&mut table, &mut data, 256, Default::default(), false).unwrap();
+        while op >= 512 {
+            let id = op - 512;
+            let (tag, raw) = match s.get(StyleId::from_bit(id).unwrap()) {
+                style::RowValue::Number(v) => (29, v.to_bits()),
+                style::RowValue::Vec2(v) => (31, f(v.x) | (f(v.y) << 32)),
+                _ => unreachable!(),
+            };
+            let value = k::KsRowValue {
+                tag,
+                payload: id,
+                bits: raw,
+            };
+            let valid =
+                k::ks_rows_finite(k::ks_rows_action(tag).unwrap(), raw, raw >> 32, &[], false)
+                    .unwrap();
+            op = k::ks_rows_request(&mut table, &mut data, id, value, valid).unwrap();
+        }
+        assert_eq!(op, expected.map_or_else(|id| 256 + id.bit(), |_| 1));
+        ok += flag(expected.is_ok());
+    }
+    ok
 }

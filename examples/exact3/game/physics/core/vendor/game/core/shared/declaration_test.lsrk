@@ -1,0 +1,175 @@
+from "look_buffer.lsrk" import GcLookPool, GcLookBuffer, gc_buffer_new, gc_buffer_find
+from "boxes.lsrk" import GcLookLife, GcLookBox, gc_box_life
+from "equality.lsrk" import GcLookRule, gc_look_rule
+from "declaration.lsrk" import GcDeclProbe, gc_decl_probe, GcResolved, GcLookSlot, GcDeclaration, gc_decl_new, gc_decl_find, gc_decl_prepare, gc_decl_publish, gc_decl_clear
+
+@export_abi
+pub fn gc_decl_trace(n: u32, edit dst: Slice[u64]) -> bool:
+	facets no_gc, fuel
+	if n==0 or n>64 or dst.len!=36: return false
+	var pool=gc_buffer_new(3*n)
+	var rows: Arena[GcLookBuffer]=arena_new(0)
+	var slots: Arena[GcLookSlot]=arena_new(0)
+	var declarations: Arena[GcDeclaration]=arena_new(0)
+	var trace: Arena[u64]=arena_new(0)
+	var life=gc_box_life(0)
+	var rule=gc_look_rule(kind: 0, armed: false)
+	for i in 0..<n:
+		if not declarations.push(gc_decl_new(owner: as_u64(i), look: 90)): return false
+	var tick: u64=0
+	for frame in 0..<9:
+		let serial=as_u64(frame)+1
+		if frame==4:
+			tick+=2
+		else if frame==6:
+			tick+=3
+		else if frame!=3 and frame!=5 and frame!=8:
+			tick+=1
+		var added: u64=0
+		var changed: u64=0
+		for i in 0..<n:
+			var decl=declarations.at(i)
+			if gc_decl_prepare(edit pool:, edit rows:, edit slots:, edit rule:, edit life:, edit decl:, epoch: serial, value: tick)!=1: return false
+			if decl.hint.added: added+=1
+			if decl.hint.changed: changed+=1
+			declarations[i]=decl
+		for i in 0..<n:
+			var decl=declarations.at(i)
+			if not gc_decl_publish(edit slots:, edit decl:, serial:): return false
+			if gc_decl_clear(edit pool:, edit rows:, edit slots:, edit life:, edit decl:, edit trace:)!=1: return false
+			let probe=gc_decl_probe(edit slots:, decl:)
+			if probe.slot!=i or not probe.retained or probe.reads!=1: return false
+			declarations[i]=decl
+		let first=slots.at(0)
+		let old=gc_buffer_find(edit rows:, token: first.before.token)
+		dst[frame*4]=added
+		dst[frame*4+1]=changed
+		dst[frame*4+2]=gc_buffer_find(edit rows:, token: first.current.token).value
+		dst[frame*4+3]=0
+		if first.changed==serial: dst[frame*4+3]=old.value
+	return slots.len==n and rows.len==3*n and trace.len==0
+
+pub fn test_gc_decl_field() -> bool:
+	facets no_gc, fuel
+	var dst: FixedArray[u64, 36]=fixed_new()
+	if not gc_decl_trace(n: 2, edit dst: dst.as_mut_slice()): return false
+	return dst[0]==2 and dst[1]==0 and dst[2]==1 and dst[3]==0 and dst[4]==0 and dst[5]==2 and dst[6]==2 and dst[7]==1 and dst[13]==0 and dst[14]==3 and dst[15]==0 and dst[35]==0
+
+pub fn test_gc_decl_abort() -> bool:
+	facets no_gc, fuel
+	var pool=gc_buffer_new(2)
+	var rows: Arena[GcLookBuffer]=arena_new(0)
+	var slots: Arena[GcLookSlot]=arena_new(0)
+	var small: Arena[GcLookSlot]=arena_new(1)
+	var trace: Arena[u64]=arena_new(0)
+	var life=gc_box_life(1)
+	var rule=gc_look_rule(kind: 5, armed: true)
+	var decl=gc_decl_new(owner: 1, look: 90)
+	var peer=decl
+	if decl.hint.born!=0 or decl.hint.added or decl.hint.changed or decl.hint.same!=0 or decl.hint.slot!=0 or decl.prepared: return false
+	if gc_decl_publish(edit slots:, edit decl:, serial: 1): return false
+	if gc_decl_prepare(edit pool:, edit rows:, edit slots:, edit rule:, edit life:, edit decl:, epoch: 1, value: 7)!=2: return false
+	if decl.prepared or slots.len!=0 or decl.value.token==0: return false
+	if gc_decl_prepare(edit pool:, edit rows:, edit slots:, edit rule:, edit life:, edit decl:, epoch: 1, value: 7)!=3: return false
+	if gc_decl_clear(edit pool:, edit rows:, edit slots:, edit life:, edit decl:, edit trace:)!=1: return false
+	life=gc_box_life(3)
+	if gc_decl_prepare(edit pool:, edit rows:, edit slots: small, edit rule:, edit life:, edit decl:, epoch: 1, value: 7)!=4: return false
+	if decl.prepared or small.len!=0 or decl.hint.spare.token==0: return false
+	life.armed=true
+	if gc_decl_clear(edit pool:, edit rows:, edit slots: small, edit life:, edit decl:, edit trace:)!=2: return false
+	if decl.value.token!=0 or decl.hint.spare.token==0: return false
+	if gc_decl_prepare(edit pool:, edit rows:, edit slots:, edit rule:, edit life:, edit decl:, epoch: 1, value: 7)!=3: return false
+	if gc_decl_clear(edit pool:, edit rows:, edit slots: small, edit life:, edit decl:, edit trace:)!=1: return false
+	if trace.len!=2 or trace.at(0)!=0 or trace.at(1)!=1: return false
+	life=gc_box_life(0)
+	if gc_decl_prepare(edit pool:, edit rows:, edit slots:, edit rule:, edit life:, edit decl:, epoch: 2, value: 7)!=1: return false
+	if not decl.prepared or not decl.hint.added or decl.hint.changed or decl.hint.same!=0: return false
+	if slots.len!=1 or slots.at(0).born!=0 or slots.at(0).changed!=0 or not slots.at(0).busy: return false
+	if gc_decl_prepare(edit pool:, edit rows:, edit slots:, edit rule:, edit life:, edit decl: peer, epoch: 2, value: 7)!=3: return false
+	if gc_decl_clear(edit pool:, edit rows:, edit slots:, edit life:, edit decl:, edit trace:)!=1: return false
+	if decl.prepared or slots.at(0).busy or gc_decl_find(edit slots:, decl:)!=slots.len: return false
+	if gc_decl_prepare(edit pool:, edit rows:, edit slots:, edit rule:, edit life:, edit decl:, epoch: 3, value: 7)!=1: return false
+	if slots.len!=1 or not gc_decl_publish(edit slots:, edit decl:, serial: 9): return false
+	if gc_decl_clear(edit pool:, edit rows:, edit slots:, edit life:, edit decl:, edit trace:)!=1: return false
+	if gc_decl_prepare(edit pool:, edit rows:, edit slots:, edit rule:, edit life:, edit decl:, epoch: 4, value: 8)!=2: return false
+	if rule.armed or decl.prepared or slots.at(0).busy or decl.value.token!=0: return false
+	if gc_decl_prepare(edit pool:, edit rows:, edit slots:, edit rule:, edit life:, edit decl:, epoch: 4, value: 8)!=1: return false
+	if decl.hint.same!=2 or not decl.hint.changed or decl.hint.born!=3 or decl.hint.added: return false
+	if gc_decl_clear(edit pool:, edit rows:, edit slots:, edit life:, edit decl:, edit trace:)!=1: return false
+	let row=slots.at(0)
+	return not row.busy and row.born==3 and row.changed==9 and row.before.token==0 and gc_buffer_find(edit rows:, token: row.current.token).value==7
+
+pub fn test_gc_decl_refusals() -> bool:
+	facets no_gc, fuel
+	var pool=gc_buffer_new(1)
+	var rows: Arena[GcLookBuffer]=arena_new(0)
+	var slots: Arena[GcLookSlot]=arena_new(0)
+	var trace: Arena[u64]=arena_new(0)
+	var life=gc_box_life(0)
+	var rule=gc_look_rule(kind: 0, armed: false)
+	var decl=gc_decl_new(owner: 3, look: 5)
+	if gc_decl_prepare(edit pool:, edit rows:, edit slots:, edit rule:, edit life:, edit decl:, epoch: 0, value: 7)!=3: return false
+	if gc_decl_prepare(edit pool:, edit rows:, edit slots:, edit rule:, edit life:, edit decl:, epoch: 1, value: 7)!=1: return false
+	if gc_decl_publish(edit slots:, edit decl:, serial: 0): return false
+	let hint=decl.hint
+	decl.hint.slot=1
+	if gc_decl_publish(edit slots:, edit decl:, serial: 1): return false
+	if gc_decl_clear(edit pool:, edit rows:, edit slots:, edit life:, edit decl:, edit trace:)!=3: return false
+	decl.hint=hint
+	var row=slots.at(0)
+	row.busy=false
+	slots[0]=row
+	if gc_decl_publish(edit slots:, edit decl:, serial: 1): return false
+	if gc_decl_clear(edit pool:, edit rows:, edit slots:, edit life:, edit decl:, edit trace:)!=3: return false
+	row.busy=true
+	row.owner=4
+	slots[0]=row
+	if gc_decl_publish(edit slots:, edit decl:, serial: 1): return false
+	if gc_decl_clear(edit pool:, edit rows:, edit slots:, edit life:, edit decl:, edit trace:)!=3: return false
+	row.owner=3
+	row.current.look=6
+	slots[0]=row
+	if gc_decl_publish(edit slots:, edit decl:, serial: 1): return false
+	if gc_decl_clear(edit pool:, edit rows:, edit slots:, edit life:, edit decl:, edit trace:)!=3: return false
+	row.current.look=5
+	row.born=1
+	slots[0]=row
+	if gc_decl_publish(edit slots:, edit decl:, serial: 1): return false
+	if gc_decl_clear(edit pool:, edit rows:, edit slots:, edit life:, edit decl:, edit trace:)!=3: return false
+	row.born=0
+	slots[0]=row
+	if not gc_decl_publish(edit slots:, edit decl:, serial: 1): return false
+	if decl.hint.spare.token!=0 or decl.prepared: return false
+	if gc_decl_clear(edit pool:, edit rows:, edit slots:, edit life:, edit decl:, edit trace:)!=1: return false
+	let warm=gc_decl_probe(edit slots:, decl:)
+	if warm.reads!=1 or not warm.retained or warm.slot!=0: return false
+	var other=decl
+	other.owner=4
+	if gc_decl_find(edit slots:, decl: other)!=1: return false
+	other=decl
+	other.value.look=6
+	if gc_decl_find(edit slots:, decl: other)!=1: return false
+	other=decl
+	other.hint.slot=1
+	if gc_decl_find(edit slots:, decl: other)!=0: return false
+	other.hint.slot=0
+	other.hint.born=2
+	let stale=gc_decl_probe(edit slots:, decl: other)
+	if stale.retained or stale.reads!=2 or stale.slot!=0: return false
+	other.hint.born=0
+	let fresh=gc_decl_probe(edit slots:, decl: other)
+	if fresh.retained or fresh.reads!=1 or fresh.slot!=0: return false
+	if gc_decl_prepare(edit pool:, edit rows:, edit slots:, edit rule:, edit life:, edit decl:, epoch: 2, value: 8)!=4: return false
+	if gc_decl_prepare(edit pool:, edit rows:, edit slots:, edit rule:, edit life:, edit decl:, epoch: 2, value: 7)!=1: return false
+	if decl.hint.same!=1 or decl.value.token!=0 or decl.hint.changed or decl.hint.added: return false
+	if gc_decl_prepare(edit pool:, edit rows:, edit slots:, edit rule:, edit life:, edit decl: other, epoch: 2, value: 7)!=3: return false
+	if gc_decl_prepare(edit pool:, edit rows:, edit slots:, edit rule:, edit life:, edit decl:, epoch: 2, value: 7)!=3: return false
+	row=slots.at(0)
+	row.born=2
+	slots[0]=row
+	if gc_decl_publish(edit slots:, edit decl:, serial: 2): return false
+	if gc_decl_clear(edit pool:, edit rows:, edit slots:, edit life:, edit decl:, edit trace:)!=3: return false
+	row.born=1
+	slots[0]=row
+	if not gc_decl_publish(edit slots:, edit decl:, serial: 2): return false
+	return slots.at(0).changed==1 and not slots.at(0).busy and slots.at(0).before.token==0

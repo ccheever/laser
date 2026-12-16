@@ -105,6 +105,10 @@ def replay(line):
         return f'return ab_fact_error_case(code:{args[0]}, bits:{args[1]}, src:{raw(args[2])}, why:{raw(args[3])}, fix:{raw(args[4])})'
     if kind=="factcheck":
         return f'return ab_fact_for(kind:{args[0]}, code:{args[1]}, name:{raw(args[3])})=={args[2]} and ab_fact_bits(mask:8, code:{args[1]}, name:{raw(args[3])})=={args[4]}'
+    if kind=="admit":
+        return f'return ab_admit_case(want:{args[0]}, have:{args[1]}, whole:{args[2]}, named:{args[3]}, code:{args[4]}, path:{raw(args[5])}, key:{raw(args[6])})'
+    if kind=="nameerror":
+        return f'return ab_name_error_case(code:{args[0]}, want:{args[1]}, have:{args[2]}, id:{args[3]}, name:{raw(args[4])}, arg:{raw(args[5])}, why:{raw(args[6])}, fix:{raw(args[7])})'
     if kind=="namecheck":
         return f'return ab_name_for(want:{args[0]}, have:{args[1]}, whole:{args[2]}, skip_missing:false, skip_kind:false, skip_whole:false)=={args[3]}'
     if kind=="rectcheck":
@@ -130,6 +134,8 @@ def replay(line):
         return f'return ab_example_case(arm:{arm}, expected:{expected}, verdicts:{raw(verdicts)}, src:{raw(record)})'
     if kind=="outputs":
         return f'return ab_outputs_case(expected:{args[0]}, data:{raw(args[1])}, ends:{raw(args[2])})'
+    if kind=="rig":
+        return f'return ab_rig_case(code:{args[0]}, src:{raw(args[1])}, expected:{raw(args[2])})'
     if kind=="pose":
         return f'return ab_pose_case(code:{args[0]}, src:{raw(args[1])}, expected:{raw(args[2])})'
     if kind=="palette":
@@ -183,7 +189,7 @@ def replay(line):
     if kind=="makesheet":
         return f'return ab_makesheet_case(code:{args[0]}, header:{raw(args[1])}, names:{raw(args[2])}, rects:{raw(args[3])}, src:{raw(args[4])}, expected:{raw(args[5])})'
     if kind=="bundlefault":
-        return f'return ab_bundle_text_case(stage:{args[0]}, code:{args[1]}, why:{raw(args[2])}, fix:{raw(args[3])})'
+        return f'return ab_bundle_text_case(stage:{args[0]}, code:{args[1]}, digest:{args[4] if len(args)>4 else 0}, why:{raw(args[2])}, fix:{raw(args[3])})'
     if kind=="layoutfault":
         return f'return ab_layout_case(header:{raw(args[0])}, names:{raw(args[1])}, rects:{raw(args[2])}, why:{raw(args[3])}, fix:{raw(args[4])})'
     if kind=="sheet":
@@ -298,6 +304,12 @@ def rust(name):
     shutil.copy("oracle/ktx_errors.rs",d)
     (d/'ktx.rs').write_text(Path('oracle/ktx.rs').read_text()+pict[pict.index('fn build_ktx2('):pict.index('#[test]\nfn bounded_ktx2')]+demo[demo.index('pub extern "C" fn astc_z1_digest'):])
 
+    if name=="grammar":
+        doc=Path("oracle/document.rs").read_text()
+        (d/"grammar_helpers.rs").write_text(
+            doc[doc.index("fn tape("):doc.index("fn sample(")]+
+            doc[doc.index("fn glb("):doc.index("pub fn harvest(")]+
+            pict[pict.index("fn build_ktx2("):pict.index("#[test]\nfn bounded_ktx2")])
     table=Path("oracle/adapter/document.rs").read_text()
     (d/"messages.rs").write_text(table[table.index("pub const MESSAGES"):])
     f=(root/"src/facts.rs").read_text()
@@ -312,7 +324,7 @@ def rust(name):
     (d / 'wav.rs').write_text(Path('oracle/wav.rs').read_text()+test)
     shutil.copy(f"oracle/{name}.rs", d)
     (d/"adapter").mkdir(exist_ok=True)
-    for f in ["wav","inflate","png","bundle"]:
+    for f in ["wav","inflate","png","bundle","settings"]:
         shutil.copy(f"oracle/adapter/{f}.rs",d/"adapter")
     deps = []
     for folder in [lib / "deps", *lib.glob("build/*/*/out")]:
@@ -393,7 +405,7 @@ def mutation_suite(src, helpers, experiments):
 
 def module(name):
     source=Path(name).read_text()
-    if name=="vendor/base/006/number.lsrk":
+    if name=="vendor/base/007/number.lsrk":
         source=source[:source.index("fn base_scale10(")]+source[source.index("fn base_shift("):]
     if name=="vendor/game/math/vector.lsrk":
         # Angle constructors are not used by the importer.
@@ -411,6 +423,8 @@ def module(name):
         return source[:source.index("@export_abi\npub fn ga_select(")]+source[source.index("fn ga_bundle_capacity("):]
     if name=="vendor/game/asset/catalogue.lsrk":
         return source[:source.index("@export_abi\npub fn ga_search(")]+source[source.index("fn ga_row("):source.index("fn ga_pool(")]
+    if name=="vendor/game/math/definitions.lsrk":
+        return re.sub(r'(?m)^pub fn gm_\w+_text\(edit dst: Slice\[u8\]\) -> GMText:\n[^\n]+\n', '', source)
     if name=="vendor/game/math/scalar.lsrk":
         return source[:source.index("pub fn gm_sin(")]
     if name=="vendor/game/clips/indexed/vendor/clips/motion.lsrk":
@@ -439,7 +453,7 @@ check_base()
 src = '\n'.join(module(p) for p in Path("modules").read_text().split())
 unit = d / "bake.lsrk"
 unit.write_text(src)
-helpers = "\n"+Path("oracle/replay.lsrk").read_text()
+helpers = "\n"+Path("oracle/replay.lsrk").read_text()+"\n"+Path("oracle/replay_names.lsrk").read_text()
 if mode == "replay":
     rows = gzip.decompress(Path("oracle/vectors.gz").read_bytes()).decode().splitlines()
     groups = env.get("AB_GROUPS","").split()
@@ -470,6 +484,8 @@ for arch in ["native64", "wasm32"]:
 report["1"] = dict(commands=commands[:], **lean)
 save()
 commands.clear()
+run("rustc","--edition=2021","-O","oracle/escape.rs","-o",d/"escape")
+assert run(d/"escape")==Path("escape.lsrk").read_text(), "stale Rust Debug escape table"
 vectors = rust("vectors")
 fixture = Path("oracle/vectors.gz")
 if mode in ("harvest","portable"):
@@ -508,6 +524,8 @@ for group, before, after in [
         ("simulation","if row[1]==2:","if row[1]==1:"),
         ("binding","state[7]=base/5","state[7]=base/5+1"),
         ("channel","if track==1: kind=3","if track==1: kind=2"),
+        ("admit","if requests[j+3]!=0: continue","if requests[j+3]==0: continue"),
+        ("nameerror","as a picture a sprite draws","as a picture a sprite eats"),
         ("bundlefault","invalid baked catalogue: E","bad catalogue: E"),
         ("layoutfault","larger than a layer of ","larger than a page of "),
         ("dispatch","if kinds[i]==5: return 4","if kinds[i]==5: return 3"),
@@ -520,6 +538,7 @@ for group, before, after in [
         ("bundle","families[3]=1","families[3]=0"),
         ("modeldigest","as_u64(sample)*32768","as_u64(sample)*16384"),
         ("outputs","if ends.len<3: return 0","if ends.len>=3: return 0"),
+        ("rig","rows[base+2]=length","rows[base+2]=0"),
         ("pose","if sx==0.0 or sy==0.0","if sx!=0.0 or sy!=0.0"),
         ("palette","if same: return i","if same: return GA_NONE"),
         ("curves","let ratio=seconds/","let ratio=seconds*"),
@@ -579,7 +598,7 @@ for group, before, after in [
     probes = [code for key,code in cases.items() if key.startswith("test_ab_"+group+"_")]
     assert probes
     probe = probes[-1] if group in ("place","pack") else probes[0]
-    if group in {"bundlefault","layoutfault","dispatch","tagerror","facterror","variants","tagclip","directory","texturefault","animation","sources","binding","makepcm","makesheet","fittext","places4","timeline","getter","simulation","ktx","channel","transaction","shape","publish","layers","namecheck","collision","factcheck","pose","palette","curves","modelstats","motion","tree","material","memo","texturekey","ticks","sprite","keytime","sheet","normalize","disk","walk","geometry"}:
+    if group in {"rig","admit","nameerror","bundlefault","layoutfault","dispatch","tagerror","facterror","variants","tagclip","directory","texturefault","animation","sources","binding","makepcm","makesheet","fittext","places4","timeline","getter","simulation","ktx","channel","transaction","shape","publish","layers","namecheck","collision","factcheck","pose","palette","curves","modelstats","motion","tree","material","memo","texturekey","ticks","sprite","keytime","sheet","normalize","disk","walk","geometry"}:
         probe = "\n".join(probes)
     experiments.append((before,after,probe))
 # Run the same faults together to avoid rebuilding shared callees
@@ -633,6 +652,14 @@ for name,line in zip(["wav","zlib","size","png"],generated):
     assert accepted+refused==1000000 and min(accepted,refused)>0
     report["2"]["generated_"+name]=dict(accepted=accepted,refused=refused)
 report["2"]["commands"].extend(["rustc oracle/fuzz.rs (linked stock and K)", "$S/fuzz"])
+grammar=rust("grammar").splitlines()
+assert len(grammar)==5
+for name,line in zip(["settings","manifest","json","document","ktx"],grammar):
+    accepted,refused=map(int,line.split())
+    assert accepted+refused==1000000 and min(accepted,refused)>0
+    report["2"]["generated_"+name]=dict(accepted=accepted,refused=refused)
+report["2"]["commands"].extend(["rustc oracle/grammar.rs (linked stock and K)", "$S/grammar"])
+save()
 chains,textured=map(int,rust("textures").split())
 assert (chains,textured)==(20,1)
 report["2"]["textured_bundles"]=textured
@@ -645,6 +672,6 @@ if mode=="portable":
     print(json.dumps(report,indent=2))
     sys.exit()
 tests = json.loads(run(sys.executable, "oracle/adapter/run.py"))
-report["3"] = dict(mixed=True, packages=tests)
+report["3"] = dict(mixed=True, qualified=False, packages=tests, skip_k=json.loads((d/"controls.json").read_text()))
 Path("evidence.json").write_text(json.dumps(report, indent=2) + '\n')
 assert all(item["exit_code"]==0 and item["passed"]>0 for item in tests.values())

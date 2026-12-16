@@ -222,6 +222,27 @@ fn p3_tt_contact(d: Slice[u8], size: u32) -> u32:
 	let s=store.as_slice().take(layout.words)
 	let r=p3_source_contact(reverse:, frame: a, s:, shape: b, points: input.take(0), request:, edit poly: poly.as_mut_slice(), edit buffer: buffer.as_mut_slice(), edit hits: hits.as_mut_slice())
 	if r.status!=0: return 36
+	var scratch=p3_scratch_create(key: 5, limit: 128)
+	scratch.capacity=128
+	scratch.nodes=3
+	scratch.triangles=11
+	let owned=p3_owned_source_contact(reverse:, frame: a, s:, shape: b, points: input.take(0), request:, edit scratch:)
+	if owned.status!=0 or owned.tests!=r.tests or owned.visits!=r.visits: return 71
+	if scratch.nodes!=3+as_u64(r.visits) or scratch.triangles!=11+as_u64(r.tests): return 72
+	if p3_tt_patch(d:, i: at+42, p: owned.patch)!=0: return 73
+	if scratch.regions!=0 or scratch.capacity>128: return 481
+	if b.tag==1 and scratch.capacity!=0: return 482
+	if scratch.capacity>0:
+		var denied=p3_scratch_create(key: 3, limit: 0)
+		denied.nodes=61
+		denied.triangles=71
+		let refused=p3_owned_source_contact(reverse:, frame: a, s:, shape: b, points: input.take(0), request:, edit scratch: denied)
+		if refused.status!=8 or denied.capacity!=0 or denied.nodes!=61 or denied.triangles!=71: return 483
+	if r.visits>0:
+		scratch.nodes=0xffffffffffffffff
+		scratch.triangles=2
+		let overflow=p3_owned_source_contact(reverse:, frame: a, s:, shape: b, points: input.take(0), request:, edit scratch:)
+		if overflow.status!=9 or scratch.nodes!=0xffffffffffffffff or scratch.triangles!=2: return 484
 	if r.tests>0 and b.tag==2:
 		let short=p3_source_contact(reverse:, frame: a, s:, shape: b, points: input.take(0), request:, edit poly: poly.as_mut_slice().take_mut(0), edit buffer: buffer.as_mut_slice(), edit hits: hits.as_mut_slice())
 		if short.status!=8: return 37

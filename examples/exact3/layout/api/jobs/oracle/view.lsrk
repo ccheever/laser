@@ -1,0 +1,27 @@
+pub fn test_la_jobs_live_overlay() -> bool:
+	var index: FixedArray[u64, 32]=fixed_new()
+	var ordered: FixedArray[u64, 4]=fixed_new()
+	var short: FixedArray[u64, 3]=fixed_new()
+	if la_live_overlay_view(index: index.as_slice(), edit ordered: ordered.as_mut_slice()): return false
+	if la_live_overlay_put(edit index: index.as_mut_slice(), child: 0xffffffffffffffff)!=1: return false
+	if la_live_overlay_put(edit index: index.as_mut_slice(), child: 0x40000000d)!=2: return false
+	if la_live_overlay_put(edit index: index.as_mut_slice(), child: 0)!=3: return false
+	if la_live_overlay_put(edit index: index.as_mut_slice(), child: 16)!=4: return false
+	if la_live_overlay_put(edit index: index.as_mut_slice(), child: 0x40000000d)!=4: return false
+	if la_live_overlay_put(edit index: index.as_mut_slice(), child: 1)!=0: return false
+	if la_live_overlay_view(index: index.as_slice(), edit ordered: short.as_mut_slice()): return false
+	if not la_live_overlay_view(index: index.as_slice(), edit ordered: ordered.as_mut_slice()): return false
+	return ordered[0]==0 and ordered[1]==16 and ordered[2]==0x40000000d and ordered[3]==0xffffffffffffffff
+
+pub fn test_la_jobs_live_view() -> bool:
+	var row: FixedArray[u64, 5]=fixed_new()
+	var result: FixedArray[u64, 3]=fixed_new()
+	row[0]=9
+	row[1]=7
+	row[2]=0xffffffffffffffff
+	row[4]=3
+	la_live_changed(edit row: row.as_mut_slice(), first: 0x200000000, end: 5)
+	la_live_changed(edit row: row.as_mut_slice(), first: 0x300000000, end: 4)
+	if la_live_view(row: row.as_slice(), node: 19, prev: 0, edit result: result.as_mut_slice()): return false
+	if not la_live_view(row: row.as_slice(), node: 19, prev: 9, edit result: result.as_mut_slice()): return false
+	return result[0]==0x200000000 and result[1]==5 and result[2]==3

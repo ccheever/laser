@@ -23,8 +23,14 @@ fn main() {
     ] {
         let scan = read(|dst| {
             let status = k::cl_vocab_build_scan(&input, name.as_bytes(), dst).unwrap();
-            assert_eq!(status >> 32, 0, "{name} scanner error {}", status as u32);
-            status as u32
+            if status >> 32 != 0 {
+                panic!(
+                    "contract/lower/src/tags.rs:{}: {name} scanner refusal {}",
+                    status >> 32,
+                    status & 0xffff_ffff
+                );
+            }
+            u32::try_from(status & 0xffff_ffff).unwrap()
         })
         .unwrap();
         let names: Vec<_> = scan.split_terminator('\0').collect();
@@ -34,7 +40,7 @@ fn main() {
     }
     let mut hints = Vec::new();
     while let Some(item) =
-        read(|dst| k::cl_vocab_build_image_hint(hints.len() as u32, dst).unwrap())
+        read(|dst| k::cl_vocab_build_image_hint(u32::try_from(hints.len()).unwrap(), dst).unwrap())
     {
         let (name, id) = item.split_once('\0').unwrap();
         hints.push((name.to_owned(), id.parse::<u16>().unwrap()));

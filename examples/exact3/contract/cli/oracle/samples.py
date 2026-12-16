@@ -1,4 +1,5 @@
 """Retain completed kmutate samples in scratch across compiler changes."""
+import fcntl
 import hashlib
 import json
 import os
@@ -24,6 +25,10 @@ def inputs(module, directory, oracle, command, *, imports=True):
             pending.extend(re.findall(r'^\s*from "([^"]+)" import ', data.decode(), re.M))
     for path in sorted(oracle.glob('*.tsv')):
         files[path.name] = digest(path)
+    # A module-specific transcript affects only its own replay. The
+    # shared group vectors above remain part of every sample.
+    for path in sorted((oracle/module).glob('*.tsv')):
+        files[str(path.relative_to(oracle))] = digest(path)
     files['command'] = command
     files['kmutate'] = digest(Path(shutil.which('kmutate')))
     return hashlib.sha256(json.dumps(files, sort_keys=True).encode()).hexdigest()
@@ -65,7 +70,13 @@ def sample(module, directory, oracle, run, evidence, clean, **options):
             return path, log.read_text(errors='replace'), entry
     path.unlink(missing_ok=True)
     cache.unlink(missing_ok=True)
-    output = run(2,name,args,cwd=directory,**options)
+    # Two mutation workers plus the native checks from other active
+    # groups must fit in the lane's four heavy process slots. Coordinate
+    # independent group commands as well as the aggregate driver.
+    gate = Path(os.environ['CARGO_TARGET_DIR'])/'cli-mutations.lock'
+    with gate.open('a') as lock:
+        fcntl.flock(lock, fcntl.LOCK_EX)
+        output = run(2,name,args,cwd=directory,**options)
     if not path.is_file():
         raise RuntimeError('missing audit output for '+module+': '+clean(output[-1000:]))
     entry = evidence['rungs']['2'][-1]

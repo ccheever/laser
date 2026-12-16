@@ -86,8 +86,12 @@ def word_tests():
 
 def replay(body, tests, reject=False):
     (work / 'replay.lsrk').write_text(body + '\n' + tests)
-    out = json.loads(run(laser, 'test', 'replay.lsrk', '--pilot-fuel', '200000000', '--json', reject=reject))
+    out = json.loads(run(laser, 'test', 'replay.lsrk', '--pilot-fuel', '200000000',
+                         '--native-timeout-ms', '3600000', '--json', reject=reject))
     assert set(out['arms']) == {'native-o3', 'native-asan-ubsan', 'pilot'} and not out['fuel_exhausted']
+    assert out['test_report_version']==2 and not out['entry_errors']
+    assert [(e['path'],e['status']) for e in out['entries']]==[('replay.lsrk','complete')]
+    assert len(out['entries'][0]['tests'])==out['passed']+out['failed']
     if reject:
         assert out['failed'] and not out['ok']
     else:

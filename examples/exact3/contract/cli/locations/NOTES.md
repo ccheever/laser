@@ -23,28 +23,64 @@ The test-only remove operation exists for the original seeded corruption
 test. The CLI's external entry points and unported methods still require
 the other groups. Keep shipping Rust.
 
+## Published interfaces
+
+The join imports the modules listed in support/lead.imports from
+unchanged siblings in scratch. Each map retains seven handle words
+in the order of CliSourceMap. Sites, graph and source slots are
+relative to that map's producer frame. A relocation installs a new
+source generation only after the provider and the K table both
+succeed. The snapshot and graph stay with the captured generation.
+
+The declaration operation distinguishes no export list from a
+present empty one. It sends stage 1 to admitted_source_plan, stage 2
+to typescript_exporting and only returns text from stage 4. The host
+retains the payloads. cli_loc_graph borrows interned Path IDs under
+host Path equality and publishes the filtered graph order.
+
+The XST reader constructs CliDevelopmentEntry rows from sorted
+offsets into the immutable envelope. Native calls cannot retain a K
+arena between queries. The caller keeps bytes and offsets. K narrows
+a query to at most eight entries before loading its typed leaf and
+calling cli_development_find with the leaf's final length.
+
 ## For the lead
 
-Keep shared kinds 67–71. The remaining integration requests are as follows.
-
-* Publish a generation-pinned mapping from CliSourceMap.sites to the
-  lowering rows and span extent index. The index key in lexical order is
-  (line, col, end_col, source_id) and the value is the final CliSpan.
-  A miss selects the original span. We propose a CliSites record with
-  handles to the nodes, instances, declarations, uses, extents, origins,
-  omitted records and selection records. Keep it with the producer.
-* Supply the compile and graph entry points from the driver, including
-  mapped capture with an observed source, graph relocation and original
-  file diagnostics. Preserve the manifest and snapshot leases together.
-* Lend the checked Plan's theme names in theme order with the exact bytes
-  they describe. The vendored typed helper belongs to the Plan join.
-  Conditional selections also need the traced Forma tuple winners and
-  the lowering vocabulary. The parser alone supplies the non-folded
-  token and dial windows now consumed directly in K.
-
-The files in repro are dependency and compiler probes. They are excluded
-from the positive build. To check them, stage them with ../shared.lsrk
-and ../vendor/plan/generated/typed.lsrk in a fresh scratch directory,
-then run the pinned compiler's check subcommand on each file. The
-driver module is absent at this revision. Those probes document the
-symbols that the eventual CLI driver join should publish.
+* map.rs needs a graph producer before GraphBase::tail_with_design
+  appends owner manifests. The current Rust call has already done
+  that work when cli_graph_manifests sees the consulted list.
+  Expose the original ordered consultations and the five graph
+  streams before manifest closure, plus the compiled GraphBase
+  constructor, design tail, event streams and manifest leases.
+* map.rs needs a publication operation carrying the caller's existing
+  CompileCx, CaptureSites::Publication omissions flag, target, optional
+  warnings and the web target check. compile_publication_in performs
+  admission and source reading together. Splitting it at read_source
+  would bypass admission. Keep that producer intact. Mode 5 also
+  needs an explicit surfaces flag and inline versus frames choice.
+  The inline and capture APIs request surfaces even for a path read.
+* map.rs needs a path-only relocation producer returning the proposed
+  replacements or the original filesystem error. Sources::relocate
+  currently owns private paths. We invoke it on a fresh clone, then
+  commit through cli_source_relocate and cli_map_relocate. A borrowed
+  development entry slice for cli_development_find would avoid
+  rebuilding the small leaf on each ABI call.
+* selection_sites.rs now uses compile modes 4 and 5, including read
+  failures and selection of the first diagnostic. The missing
+  producer is compile_path_warned_in with its exact CaptureSites
+  and Web profile. Return the checked Plan, mapped Sites, encoded
+  program and the traced Forma tuple winners with lowering vocabulary.
+  Source handles and ordered extent queries now run in K.
+* style_sites.rs needs ordered theme names and the corresponding
+  string bytes on the validated Plan lease. CliSourceUnit now supplies
+  the design text and K resolves the ends of own and class origins
+  and tag spans. Lowering still lends the recursive origin tags.
+* omitted_sites.rs needs a typed lowering view for ordered node
+  rows, omitted triples and extent keys and values under the sites
+  handle. The local adapter lends those columns from Rust. An
+  app-design ID is needed on the same source generation even when
+  the unit has no home. The local loan passes it separately. The
+  K lookup now handles that case, aliases and absent extents.
+  The actual omission API returns String errors. Its compile errors
+  travel through the enclosing mapped call, never a fabricated
+  CompileError for a provenance refusal.

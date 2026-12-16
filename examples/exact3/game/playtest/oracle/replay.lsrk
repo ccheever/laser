@@ -1224,3 +1224,46 @@ pub fn test_pt_owners_guards() -> bool:
 	names[10]=121
 	if pt_owner_eq(src: names.as_slice(),a: 0,b: 5): return false
 	return pt_owner_eq(src: names.as_slice(),a: 5,b: 5)
+
+fn pt_check_wire(row: Slice[u8]) -> bool:
+	var v: FixedArray[u64,16]=fixed_new()
+	for i in 0..<16: v[i]=row.read_u64_le(4+8*i)
+	let a=as_u32(row[2])
+	let b=as_u32(row[3])
+	let data=row.tail(132)
+	let want=data.tail(a+b)
+	var dst: FixedArray[u8,70]=fixed_new()
+	let packed=pt_wire(tag: as_u32(row[0]),recorded: row[1]!=0,v: v.as_slice(),first: as_u64(a),second: as_u64(b),edit dst: dst.as_mut_slice())
+	let cut=packed>>8
+	let n=packed&255
+	if cut>n or n+a+b!=want.len: return false
+	for i in 0..<cut:
+		if dst[i]!=want[i]: return false
+	for i in 0..<a:
+		if data[i]!=want[cut+i]: return false
+	for i in cut..<n:
+		if dst[i]!=want[a+i]: return false
+	for i in 0..<b:
+		if data[a+i]!=want[n+a+i]: return false
+	return true
+
+@export_abi
+pub fn test_pt_wire_bounds() -> bool:
+	var v: FixedArray[u64,16]=fixed_new()
+	var dst: FixedArray[u8,70]=fixed_new()
+	if pt_wire(tag: 9,recorded: false,v: v.as_slice(),first: 0,second: 0,edit dst: dst.as_mut_slice())!=0: return false
+	if pt_wire(tag: 7,recorded: false,v: v.as_slice().take(15),first: 0,second: 0,edit dst: dst.as_mut_slice())!=0: return false
+	if pt_wire(tag: 7,recorded: false,v: v.as_slice(),first: 0,second: 0,edit dst: dst.as_mut_slice().tail_mut(1))!=0: return false
+	dst[0]=91
+	if pt_wire(tag: 5,recorded: true,v: v.as_slice(),first: 4294967296,second: 0,edit dst: dst.as_mut_slice())!=0: return false
+	if pt_wire(tag: 5,recorded: true,v: v.as_slice(),first: 0,second: 4294967296,edit dst: dst.as_mut_slice())!=0: return false
+	if dst[0]!=91: return false
+	if pt_wire(tag: 5,recorded: true,v: v.as_slice(),first: 4294967295,second: 4294967295,edit dst: dst.as_mut_slice())!=6429: return false
+	dst[0]=92
+	v[3]=4294967296
+	if pt_wire(tag: 7,recorded: false,v: v.as_slice(),first: 0,second: 0,edit dst: dst.as_mut_slice())!=0: return false
+	if dst[0]!=92: return false
+	v[3]=4294967295
+	if pt_wire(tag: 7,recorded: false,v: v.as_slice(),first: 0,second: 0,edit dst: dst.as_mut_slice())!=1056: return false
+	v[9]=2
+	return pt_wire(tag: 3,recorded: true,v: v.as_slice(),first: 0,second: 0,edit dst: dst.as_mut_slice())==0
