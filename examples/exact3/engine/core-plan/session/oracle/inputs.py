@@ -891,6 +891,10 @@ use exact_core_plan::AdmissionSite;
     scan=hooks[start:end].replace("crate::","").replace("exact_plan::BindingKind","BindingKind")
     (work/"original_design_scan.rs").write_text("{\n"+scan+"}\n")
     shutil.copy(Path(__file__).with_name("design_scan.rs"),work)
+    start=hooks.index("    pub fn set_slots_direct(")
+    method=hooks[start:hooks.index("\n    }",start)+6]
+    (work/"original_batch_step.rs").write_text("impl Session {\n"+method+"\n}")
+    shutil.copy(Path(__file__).with_name("batch_step.rs"),work)
     splits = (pin / "engine/core-plan/src/state/splits.rs").read_text()
     start=splits.index("    fn apply(")
     apply=splits[start:splits.index("\n    }",start)+6].replace("Turn<'_>", "Turn")

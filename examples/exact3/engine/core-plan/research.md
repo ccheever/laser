@@ -2663,3 +2663,11 @@ plan pool's existing allocation and release functions. Postorder
 instructions also let the adapter rebuild the borrowed public
 view without applying persistence policy to it. The original
 strict plan decoder and command budget are unchanged.
+
+### Stable pending write positions
+
+Op 229 uses the original Rust method twice, once on the entire
+batch and once on each successive prefix. This exposes the view
+invalidation sequence, including writes that replace the same id
+in one call. The replay compares those positions and a digest over
+the final ordered prefix, including all retained tree bytes.

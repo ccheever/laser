@@ -47,6 +47,7 @@ CASES = {
     226: ("design_scan", ("design_scan_invalid",)),
     227: ("direct_step", ("direct_step_invalid",)),
     228: ("runtime_step", ("runtime_step_invalid", "runtime_step_depth")),
+    229: ("batch_step", ("batch_step_invalid",)),
 }
 
 

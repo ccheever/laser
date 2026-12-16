@@ -26,6 +26,7 @@ settlement.lsrk
 settings.lsrk
 runtime_values.lsrk
 payloads.lsrk
+direct_batch.lsrk
 fold.lsrk
 route_gate.lsrk
 mutation_step.lsrk

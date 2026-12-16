@@ -158,15 +158,10 @@ def install(root):
             "            let (reply, mutation_reply", """            state.session_port.as_ref().unwrap()
                 .prepend_direct(&state.pending_direct_slots, &mut writes);
 """)
-    replace(hooks, "        for (slot, value) in writes {", "\n    }", """        for (slot, value) in writes {
-            let (at, view) = self.port.set_direct(*slot, value);
-            let pending = &mut state.pending_direct_slots;
-            if at == pending.len() {
-                pending.push(view);
-            } else {
-                pending[at] = view;
-            }
-        }""")
+    text = hooks.read_text()
+    start = text.index(" {\n", text.index("    pub fn set_slots_direct(")) + 3
+    hooks.write_text(text[:start] + "        self.port.set_direct(writes, self.state.as_mut());"
+                     + text[text.index("\n    }", start):])
     replace(state, "        if let Some((_, value)) = state\n            .pending_direct_slots", "\n        Some(&state.graph",
             """        if let Some(value) = self.port.direct(id, &state.pending_direct_slots) {
             return Some(value);

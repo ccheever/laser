@@ -1468,3 +1468,14 @@ EDITS.update({
     "runtime_step_record": ("kind: code-1, borrow: false", "kind: 6, borrow: false"),
     "runtime_step_cleanup": ("let discarded=plan_values_discard(edit slots:, cells:, stack: values)", "let discarded=false"),
 })
+
+EDITS.update({
+    "batch_step_state": ("msg[0]=0\n\tif not mounted: return 0\n\tif pairs.len", "msg[0]=0\n\tif mounted: return 0\n\tif pairs.len"),
+    "batch_step_room": ("if count>=msg.len: return 6\n\tvar expected", "if count>msg.len: return 6\n\tvar expected"),
+    "batch_step_bool": ("tag==2 and word>1", "tag==2 and word>3"),
+    "batch_step_end": ("if expected!=as_u64(data.len): return 8", "if expected>as_u64(data.len): return 8"),
+    "batch_step_offset": ("pos+=size\n\t\tvar update", "pos+=0\n\t\tvar update"),
+    "batch_step_position": ("var update=call[0]", "var update: u64=0"),
+    "batch_step_view": ("if append: update=update|0x100000000", "if not append: update=update|0x100000000"),
+    "batch_step_identity": ("let id=pairs[i*2]&0xffffffff", "let id=pairs[i*2]&0xff"),
+})

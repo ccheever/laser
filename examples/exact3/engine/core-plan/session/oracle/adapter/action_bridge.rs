@@ -85,30 +85,40 @@ pub(super) fn scalar_action(
 // of each loan in the public view.
 #[cfg(not(exact_core_no_std))]
 impl Port {
-    pub(super) fn set_direct(&self, slot: super::SlotsId, value: &super::Value)
-        -> (usize, core::cell::OnceCell<super::Value>) {
+    pub(super) fn set_direct(&self, writes: &[(super::SlotsId,super::Value)],
+                             state: Option<&mut super::State>) {
         use super::Value;
-        let (kind, bits) = match value {
-            Value::Number(x) => (1, x.to_bits()),
-            Value::Bool(v) => (2, u64::from(*v)),
-            Value::Unit => (3, 0),
-            Value::Option(None) => (4, 0),
-            _ => (0, 0),
-        };
-        let mut msg = [0; 10];
-        msg[..3].copy_from_slice(&[slot.0.into(), bits, kind]);
         let mut bytes=Vec::new();
-        if kind==0 {
-            assert!(pack_nodes(Loan::Node(value), &mut bytes, u32::MAX as usize, true));
-            assert_eq!(self.0.borrow_mut().send(0,228,&bytes,&[],&mut msg).unwrap(),0);
-        } else {
-            assert_eq!(self.call(116, &mut msg), 0);
+        let mut pairs=Vec::with_capacity(writes.len()*2);
+        for (slot,value) in writes {
+            let (kind, bits) = match value {
+                Value::Number(x) => (1u64, x.to_bits()),
+                Value::Bool(v) => (2, u64::from(*v)),
+                Value::Unit => (3, 0),
+                Value::Option(None) => (4, 0),
+                _ => {
+                    let start=bytes.len();
+                    assert!(pack_nodes(Loan::Node(value), &mut bytes, u32::MAX as usize-start, true));
+                    (5,(bytes.len()-start) as u64)
+                }
+            };
+            pairs.extend([(kind<<32)|u64::from(slot.0),bits]);
         }
-        if std::env::var_os("CP_TRACE_NUMBERS").is_some() {
-            std::eprintln!("K direct {} at {}", slot.0, msg[0]);
+        let mut msg=vec![0;writes.len()+1];
+        assert_eq!(self.0.borrow_mut().send(0,229,&bytes,&pairs,&mut msg).unwrap(),0);
+        let trace=std::env::var_os("CP_TRACE_NUMBERS").is_some();
+        let mut state=state;
+        for (i,&update) in msg[1..1+msg[0] as usize].iter().enumerate() {
+            let pending=&mut state.as_mut().unwrap().pending_direct_slots;
+            let at=update as u32 as usize;
+            if trace { std::eprintln!("K direct {} at {at}",writes[i].0.0); }
+            let view=core::cell::OnceCell::new();
+            match update>>32 {
+                1=>{assert_eq!(at,pending.len()); pending.push(view);}
+                0=>pending[at]=view,
+                _=>unreachable!(),
+            }
         }
-        let view = core::cell::OnceCell::new();
-        (msg[0] as usize, view)
     }
 
     fn pending_payload(&self, id: u32, borrow: bool) -> super::Value {

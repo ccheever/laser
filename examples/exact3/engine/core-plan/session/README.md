@@ -1821,3 +1821,16 @@ UTF-8 start and length in the high and low halves, zero for unit
 or absence, and child count for containers. Zero words indicates
 invalid input. Rust supplies constructors and the borrowed cache.
 Lengths and buffer sizes must fit the current ABI.
+
+## Direct write batches
+
+Op 229 takes pairs of kind and slot packed into one word followed by
+a scalar payload or the byte length for kind five. Concatenate live
+trees in submission order. A stateless session accepts no rows.
+A mounted session checks the header and total byte count before
+changing slots. Word zero reports the accepted count. In each
+following word the low half selects a view index and the high half
+indicates append or replacement. K makes each write visible before
+processing the next. A repeated id replaces the same view. The Rust
+adapter provides the input tags, typed constructors and OnceCell
+storage for borrowed reads. As elsewhere an ABI slice is u32-sized.

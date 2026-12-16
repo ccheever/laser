@@ -11,7 +11,7 @@ join. A mutable arena loan across ordinary modules now works. See BLOCKERS.md.
 ## Coverage
 
 All 115 paths remain in their original groups. The lead keeps session
-with 6,034 production K lines. The index handoff preserves 1,770
+with 6,083 production K lines. The index handoff preserves 1,770
 production K lines in place. All 21 other groups are open and every
 group is ready. Shared modules contain 2,585 production lines.
 Eighteen collaborator directories have landed through 31a620780c. The
@@ -2801,3 +2801,32 @@ three-arm passed 1,318/1,318 in 91,990 ms. Wasm32 replay passed
 1,318/1,318 after a 59,882 ms build with LEAN 11,543/15,951.
 Adapter metadata passed with 15 warnings before routing op 228
 through the region dispatcher. Integrated retest pending.
+
+### Integration through direct value depth
+
+The adapter matched 85,673 stock observations, including eight
+larger pooled reads, and rejected 40/40 seeds. Both core-plan
+runs passed 457 with the sole failure app_and_declared_fixture_plans
+at census.rs:344. Census bytes still match. The harness ended with
+“RuntimeError: 2 integration runs failed or diverged. See rung 3.”
+Both cost runs passed 25 with 6 ignored. Adapted first revision
+memory was 154,688 and 81,682,772 bytes for one and ten thousand
+rows, or 8,153 per added row.
+
+### Direct batch positions and resource reply validation
+
+Op 229 added 1,024 cases for 86,637 default and 90 AppKit rows.
+The initial probe used u64::from(SlotsId) and failed E0277.
+Reading its inner u32 fixed it. The scratch seed filter initially
+matched an unrelated batch_step edit. Matching the committed
+batch_step_ prefix fixed that. A replacement literal inferred u32
+and failed LSR0105. The corrected u64 seed is rejected by a test.
+Focused replay passed 17/17 and caught 8/8 seeds. Native three-arm
+passed 1,335/1,335 in 95,340 ms. Wasm32 replay passed 1,335/1,335
+after a 62,345 ms build with LEAN 11,609/16,044. Adapter metadata
+passed with 15 warnings. Integration pending.
+
+The independent book sweep rejected 216/249 with no timeouts. New
+tests exercise reused replies and out-of-phase requests. The focused
+book replay passed 17/17 and caught 8/8 seeds again. Repeat sweep
+pending. No status changes.

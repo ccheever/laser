@@ -694,6 +694,21 @@ fn cp_book_step_trace(edit msg: Slice[u64]) -> u32:
 pub fn test_cp_book_step_invalid() -> bool:
 	facets no_gc
 	var c: FixedArray[u64,2]=fixed_new()
+	// Reuse a previous visibility result, then reject replies
+	// belonging to another query or another phase.
+	c[1]=2
+	if cp_session_book_step(mode: 0, data: true, mounted: true, book: true, reply: 0, edit cursor: c.as_mut_slice())!=1: return false
+	if c[1]!=0: return false
+	if cp_session_book_step(mode: 0, data: true, mounted: true, book: true, reply: 3, edit cursor: c.as_mut_slice())!=10: return false
+	if cp_session_book_step(mode: 3, data: true, mounted: true, book: true, reply: 2, edit cursor: c.as_mut_slice())!=10: return false
+	for i in 2..<8:
+		c[0]=as_u64(i)
+		var mode: u32=0
+		if i==4: mode=1
+		if cp_session_book_step(mode:, data: true, mounted: true, book: true, reply: 2, edit cursor: c.as_mut_slice())!=10: return false
+	c[0]=2
+	if cp_session_book_step(mode: 2, data: true, mounted: true, book: true, reply: 4, edit cursor: c.as_mut_slice())!=10: return false
+	c[0]=0
 	if cp_session_book_step(mode: 0, data: true, mounted: true, book: true, reply: 0, edit cursor: c.as_mut_slice().take_mut(1))!=10: return false
 	if cp_session_book_step(mode: 5, data: true, mounted: true, book: true, reply: 0, edit cursor: c.as_mut_slice())!=10: return false
 	if cp_session_book_step(mode: 4, data: true, mounted: true, book: true, reply: 0, edit cursor: c.as_mut_slice())!=8: return false
@@ -1082,3 +1097,51 @@ pub fn test_cp_runtime_step_depth() -> bool:
 		if cp_session_pack_live(tag: 5, bits: 0, text: b"", edit dst: dst.as_mut_slice(), edit msg: walk.as_mut_slice())!=1: return false
 	if cp_session_pack_live(tag: 3, bits: 0, text: b"", edit dst: dst.as_mut_slice(), edit msg: walk.as_mut_slice())!=0: return false
 	return walk[0]==135 and walk[1]==0 and dst[134]==3
+
+fn cp_batch_step_trace(key: Slice[u8], args: Slice[u64], edit msg: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	var roots: Arena[CpSessionNumber]=arena_new(0)
+	var slots: Arena[PlanValuesSlot]=arena_new(0)
+	var cells: Arena[PlanValue]=arena_new(0)
+	let mounted=msg[0]!=0
+	if mounted and msg[1]!=0:
+		msg[0]=2
+		msg[1]=0
+		msg[2]=3
+		if cp_session_set_payload(edit roots:, edit slots:, edit cells:, op: 116, key: b"", edit msg:)!=0: return 8
+	let status=cp_session_direct_batch(mounted:, edit roots:, edit slots:, edit cells:, data: key, pairs: args, edit msg:)
+	if status!=0: return status
+	var prefix: FixedArray[u64,18]=fixed_new()
+	if cp_session_prefix(roots:, edit msg: prefix.as_mut_slice())!=0: return 8
+	var hash: u64=0
+	for i in 0..<as_u32(prefix[0]):
+		let row=prefix[2*i+1]
+		hash=(hash*%131)^row
+		if (row>>32)==5:
+			let at=cp_session_payload_at(roots:, id: row&0xffffffff)
+			let value=roots.at(at)
+			var bytes: Arena[u8]=arena_new(0)
+			if not plan_value_to_bytes(slots:, cells:, v: PlanValue(payload: value.pending, meta: value.value), edit dst: bytes): return 8
+			hash=(hash*%131)^as_u64(bytes.len)
+			for j in 0..<bytes.len: hash=(hash*%131)^as_u64(bytes.at(j))
+		else: hash=(hash*%131)^prefix[2*i+2]
+	msg[1+as_u32(msg[0])]=hash
+	return 0
+
+pub fn test_cp_batch_step_invalid() -> bool:
+	facets no_gc, fuel
+	var roots: Arena[CpSessionNumber]=arena_new(0)
+	var slots: Arena[PlanValuesSlot]=arena_new(0)
+	var cells: Arena[PlanValue]=arena_new(0)
+	var args: FixedArray[u64,4]=fixed_new()
+	var msg: FixedArray[u64,3]=fixed_new()
+	args[0]=0x100000000
+	args[2]=0x500000001
+	args[3]=3
+	if cp_session_direct_batch(mounted: true, edit roots:, edit slots:, edit cells:, data: b"", pairs: args.as_slice(), edit msg: msg.as_mut_slice())!=8: return false
+	if cp_session_direct_batch(mounted: true, edit roots:, edit slots:, edit cells:, data: b"", pairs: args.as_slice(), edit msg: msg.as_mut_slice().take_mut(2))!=6: return false
+	args[2]=0x200000001
+	if cp_session_direct_batch(mounted: true, edit roots:, edit slots:, edit cells:, data: b"", pairs: args.as_slice(), edit msg: msg.as_mut_slice())!=8: return false
+	args[3]=0
+	if cp_session_direct_batch(mounted: true, edit roots:, edit slots:, edit cells:, data: b"x", pairs: args.as_slice(), edit msg: msg.as_mut_slice())!=8: return false
+	return roots.len==0 and msg[0]==0
