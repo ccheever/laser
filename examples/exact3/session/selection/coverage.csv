@@ -1,6 +1,6 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
 session/src/board.rs,95,src,untouched,0,,Pending
-session/src/selection.rs,575,src,untouched,0,,Pending
+session/src/selection.rs,575,src,partial,1,history.lsrk,History and prefix digest pass Lean. Full crate comparison pending
 session/src/state/style.rs,171,src,untouched,0,,Pending
 session/src/state_tests/compiled_argument_tests.rs,1066,test,untouched,0,,Pending
 session/tests/held_style_seeds.rs,154,test,untouched,0,,Pending
