@@ -30,7 +30,7 @@ fn gc_history_parse_slot(edit pool: GcPayloadPool, edit cells: Arena[GcPayloadCe
 	requires pool.used<=pool.limit
 	requires pool.used<=bytes.len
 	var entries: Arena[GcParsedEntry]=arena_new(0)
-	let p: GcSavesParsed=gc_parsed_read(src:, scan: true, edit triples:, edit nodes:, edit entries:)
+	let p: GcSavesParsed=gc_parsed_read(src:, scan: false, edit triples:, edit nodes:, edit entries:)
 	let slot=gc_parsed_find(p:, edit entries:, resource: true, id: dst.root.kind)
 	if slot==GD_NONE: return false
 	let row=entries.at(slot)

@@ -49,22 +49,33 @@ fn gc_history_bell(tap, down, up: u32, ring: bool, kind: u64, gusts: u32, digest
 	if box.digest!=digest or box.message_end!=messages.len or box.cue_end!=cues.len: return false
 	if not m.as_slice().eq_at(0, messages) or not c.as_slice().eq_at(0, cues): return false
 	let plan=gc_history_mail_plan(history: 1, digest:, confirmed: now, through: 0, mode: 0, seeded: false, edit m: m.as_mut_slice().take_mut(box.message_end), edit c: c.as_mut_slice().take_mut(box.cue_end), edit mr: mr.as_mut_slice().take_mut(box.messages), edit cr: cr.as_mut_slice().take_mut(box.cues), edit order: order.as_mut_slice())
+	if not m.as_slice().eq_at(0, messages) or not c.as_slice().eq_at(0, cues): return false
 	if plan.full!=0 or plan.written!=box.messages+box.cues or plan.through!=now: return false
 	if ring and (order[0]!=0 or order[1]!=1 or order[2]!=4294967296): return false
 	gc_actions_begin(edit state:, edit rows:, tick: now, fold: true)
 	if not gc_actions_apply(edit state:, edit rows:, edit edges:, name: r, kind: 1, x: 0, y: 0): return false
 	if not gc_actions_fold(edit state:, edit rows:, edit edges:) or state.edges!=as_u32(ring): return false
+	gc_actions_begin(edit state:, edit rows:, tick: now+1, fold: false)
+	if not gc_actions_apply(edit state:, edit rows:, edit edges:, name: a, kind: 0, x: 0, y: 0): return false
+	if gc_history_activity(state:, edit rows:, name: a, consume: false)!=11: return false
+	if gc_actions_finish(state:, edit rows:)!=1: return false
+	gc_actions_begin(edit state:, edit rows:, tick: now+2, fold: false)
+	if gc_history_activity(state:, edit rows:, name: a, consume: true)!=1: return false
 	return gc_actions_drop(edit state:, edit rows:, edit pool:, edit cells:, edit bytes:) and pool.used==0
 
-fn gc_history_blob(id: u64, save, shape, wire: Slice[u8]) -> bool:
+fn gc_history_blob(id: u64, packed, accepted: bool, save, shape, wire: Slice[u8]) -> bool:
 	facets fuel
-	var pool=gc_payload_pool(128)
+	var pool=gc_payload_pool(1100)
 	var cells: Arena[GcPayloadCell]=arena_new(0)
 	var bytes: Arena[u8]=arena_new(0)
 	var row=gc_resource_empty(id:, body: 2)
 	var parts: FixedArray[u32, 64]=fixed_new()
 	var nodes: FixedArray[u64, 512]=fixed_new()
-	var temp: FixedArray[u8, 64]=fixed_new()
+	var temp: FixedArray[u8, 520]=fixed_new()
+	pool.limit=0
+	if gc_history_parse_slot(edit pool:, edit cells:, edit bytes:, edit dst: row, src: save, shape:, edit scratch: temp.as_mut_slice(), edit triples: parts.as_mut_slice(), edit nodes: nodes.as_mut_slice()): return false
+	pool.limit=1100
+	if packed and gc_history_parse_slot(edit pool:, edit cells:, edit bytes:, edit dst: row, src: save, shape:, edit scratch: temp.as_mut_slice().take_mut(wire.len), edit triples: parts.as_mut_slice(), edit nodes: nodes.as_mut_slice()): return false
 	for i in 0..<4:
 		var candidate=row
 		var length=save.len
@@ -73,8 +84,9 @@ fn gc_history_blob(id: u64, save, shape, wire: Slice[u8]) -> bool:
 		if i==1: width-=1
 		if i==2: candidate=gc_resource_empty(id: 0, body: 2)
 		let ok=gc_history_parse_slot(edit pool:, edit cells:, edit bytes:, edit dst: candidate, src: save.take(length), shape: shape.take(width), edit scratch: temp.as_mut_slice(), edit triples: parts.as_mut_slice(), edit nodes: nodes.as_mut_slice())
-		if ok!=(i==3): return false
+		if ok!=(accepted and i==3): return false
 		if ok: row=candidate
+	if not accepted: return pool.used==0
 	if pool.used!=wire.len: return false
 	var copy=gc_resource_empty(id:, body: 2)
 	if gc_history_clone_slot(edit pool:, edit cells:, edit bytes:, source: row, edit dst: copy, edit scratch: temp.as_mut_slice().take_mut(wire.len-1)): return false

@@ -63,7 +63,7 @@ def replay(reference):
     src = fixture + (here / 'sections.lsrk').read_text() + (here / 'changes.lsrk').read_text()
     src += (here / 'bell.lsrk').read_text()
     names = {'bell': ('bell', 'tap down up ring kind gusts digest late now messages cues'),
-             'blob': ('blob', 'id save shape wire'),
+             'blob': ('blob', 'id packed accepted save shape wire'),
              'twins': ('twins', 'made loaded'), 'cap': ('double', 'encoded n status at word'),
              'unread': ('unread', 'message'),
              'sign': ('signed', 'bits tick live twin digest saved'),
