@@ -36,15 +36,17 @@
         "stock": "reference"
       },
       "answer": {
-        "sha": "43f8b9df14c0bba46e95765198717670961b61fc467138fb927ae53bf6e7d641",
+        "sha": "158b0dc79234a96f03e5629900c6df78634483b811ef8e9da55d35c9d70a255c",
         "bindings": [
           "cli_fp_answer"
         ],
         "stock": null
       },
       "walk": {
-        "sha": "f124d1b5c42e2d58b7eb9de63c130760e5c7ca40bd35afcb3155a784bf319dc4",
-        "bindings": [],
+        "sha": "453428813d73b6e09125750536928b821a2053a01c64404c3743b5ca47fb23bf",
+        "bindings": [
+          "cli_fp_step"
+        ],
         "stock": "walk"
       },
       "levels": {
@@ -70,7 +72,7 @@
         "stock": "bare"
       }
     },
-    "sha": "8d51b8854c83123bb6dd25b4b1ecf4680083b65065baf98e04247e44c4ca4962"
+    "sha": "adacbe98ad593717468fac5c19f020884ee7956b7fd5e2cd8069409fe4055d1d"
   },
   "forma_params": {
     "entries": {

@@ -11,3 +11,4 @@ flow_rows.lsrk	21	false	Removing early exit runs the remaining bounded passes on
 instances.lsrk	15	>=	When r equals b.len the following length check sees zero remaining bytes and refuses before the read in either program.
 projection.lsrk	19	false	The only negative group count is -1. Its low word exceeds the available ends slice and the immediately following capacity test returns the same -1 for the staged ABI.
 projection.lsrk	19	<=	Zero groups implies an empty parameter list. Neither loop can write an output and both versions return zero.
+name_rows.lsrk	27	3	Using the lower third as the pivot still selects a position inside the remaining nonempty interval. Both branches strictly shrink it while preserving the lower bound.

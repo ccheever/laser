@@ -6,7 +6,7 @@ def render(src,rust):
     stock=rust/'contract/cli/src'
     shutil.copy(here/'packet.rs',src/'fp_packet.rs')
     orig=(stock/'forma_levels.rs').read_text()
-    (src/'forma_levels.rs').write_text(orig.split("impl<'a> Designs")[0].replace('{self, ParamToken}','ParamToken').replace('{json, Value}','Value')+(here/'designs.rs').read_text())
+    (src/'forma_levels.rs').write_text((orig.split("pub struct Names {")[0]+"pub struct Names;\n").replace('{self, ParamToken}','ParamToken').replace('{json, Value}','Value')+(here/'designs.rs').read_text())
     uses=(stock/'forma_uses.rs').read_text()
     start=uses.index('    let part =')
     uses=uses[:start]+'    cli_k::cli_names(text.as_bytes(),name.as_bytes()).unwrap()'+uses[uses.index('\n}',start):]
@@ -25,6 +25,9 @@ def render(src,rust):
 def install(work,tree,rust):
     src=tree/'contract/cli/src'
     render(src,rust)
+    build(work,src,rust)
+
+def build(work,src,rust):
     check=__import__('runpy').run_path(str(here.parent/'controls.py'))
     check['verify_sources'](src,rust)
     (work/'link.rs').write_text('#[link(name="forma",kind="static")]\nunsafe extern "C" {}\ninclude!("abi/forma.rs");\n')

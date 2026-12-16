@@ -1,0 +1,34 @@
+// Keys are borrowed from one immutable design packet. Each directory
+// starts at the previous end and is kept in stable length order.
+pub record CliFpName:
+	key: u32
+	row: u32
+	width: u32
+
+pub fn cli_fp_add_name(edit table: Arena[CliFpName], first, key, row, width: u32) -> bool:
+	facets fuel
+	requires first<=table.len
+	var at=table.len
+	let entry=CliFpName(key:,row:,width:)
+	if not table.push(entry): return false
+	while at>first and table.at(at-1).width>width:
+		table[at]=table.at(at-1)
+		at-=1
+	table[at]=entry
+	return true
+
+pub fn cli_fp_find_name(table: Arena[CliFpName], first, end: u32, b, text: Slice[u8]) -> u32:
+	facets fuel
+	requires first<=end
+	requires end<=table.len
+	var lo=first
+	var hi=end
+	while lo<hi:
+		let mid=lo+(hi-lo)/2
+		if table.at(mid).width<text.len: lo=mid+1
+		else: hi=mid
+	for i in lo..<end:
+		let entry=table.at(i)
+		if entry.width!=text.len: break
+		if b.eq_at(entry.key+4,text): return entry.row
+	return 4294967295

@@ -275,3 +275,19 @@ cases cover an earlier lint refusal, an icon source and two image plans.
 In the tools comparison the Notes fixture again exceeded its budget on
 the adapter only. The recorded failure was “33854782 instructions exceed
 33762858”. No threshold or comparison rule changed.
+
+## Indexed walk
+
+The private maps of Names have been removed from the rendered Rust.
+Designs still has its public OnceCell fields for compatibility. Neither
+is populated. A walk keeps four stable sections of CliFpName rows with
+offsets in CliNames. The search locates the first candidate length, then
+compares complete keys. The tag and UTF-8 spelling cross the ABI directly.
+The JSON writer retains its separate scans. Building the index per walk
+does not give the reuse of a persistent design generation.
+
+The wide walk extracts each mixed-radix digit using u64. Tests compare
+both sides of every tuple in the 25 design vectors and each corresponding
+index above 2^32. A generated Rust comparison includes usize::MAX. The
+small arena test forces the allocation refusal. The controls run each
+altered adapter through the same build entry used for the paired check.

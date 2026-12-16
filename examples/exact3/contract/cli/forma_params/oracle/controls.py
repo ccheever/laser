@@ -43,6 +43,9 @@ def render(root,rust):
 
 def source_controls(root,rust):
     manifest=verify_sources(root,rust)
+    # Invoke the very same build as the normal adapter. All faults
+    # must fail its admission step, before invoking the Rust compiler.
+    build=runpy.run_path(str(here/'adapter/install.py'))['build']
     controls=[]
     for m in owners:
         path=root/(m+'.rs')
@@ -54,7 +57,7 @@ def source_controls(root,rust):
             # retaining the complete original K path before the fallback.
             for tag,variant in [('stock',reference[name]),('discard',body[:body.index('{')+1]+'\n        let _ = (|| {'+body[body.index('{')+1:-1]+'})();\n'+reference[name][reference[name].index('{')+1:])]:
                 path.write_text(original.replace(body,variant,1))
-                try:verify_sources(root,rust)
+                try:build(root.parent,root,rust)
                 except ValueError as e:
                     assert str(e).endswith('in '+m)
                 else:raise AssertionError('survived '+m+'::'+name+' '+tag)
@@ -65,6 +68,7 @@ def source_controls(root,rust):
 # Each expression is one valid ABI boundary. Public text comparisons
 # and arbitrary codes have separate generated Rust differential runs.
 probes={
+'fp_step':'&z,24,0,false,&mut u,&mut dst',
 'fp_visit':'&[],&[],false,&mut u,&mut dst',
 'fp_changed':'&[],&[],&[]',
 'fp_changed_text':'b"file",&mut dst',
@@ -151,7 +155,7 @@ fn main(){
     observed=run(['./controls']).splitlines()
     assert observed==names
     print('Adapter bodies restored and refused',len(controls),'binding skips and discarded results refused',len(observed),flush=True)
-    return dict(rendered_stock=controls,source_refused=len(controls),source_discard_refused=len(controls),
+    return dict(build='adapter/install.py build',stage='before rustc',rendered_stock=controls,source_refused=len(controls),source_discard_refused=len(controls),
                 runtime_bindings=observed,skipped_refused=len(observed),discarded_refused=len(observed))
 if __name__=='__main__':
     w=Path(os.environ['CARGO_TARGET_DIR'])/'fp'

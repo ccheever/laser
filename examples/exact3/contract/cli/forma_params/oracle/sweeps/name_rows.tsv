@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+name_rows.lsrk	10	1	<=	<	refused	1	requires first<=table.len
+name_rows.lsrk	13	1	not table.push(entry)	true	refused	1	if not table.push(entry): return false
+name_rows.lsrk	13	1	false	true	refused	1	if not table.push(entry): return false
+name_rows.lsrk	13	1	not	(removed)	refused	1	if not table.push(entry): return false
+name_rows.lsrk	13	1	not table.push(entry)	false	refused	1	if not table.push(entry): return false
+name_rows.lsrk	14	1	and	or	refused	1	while at>first and table.at(at-1).width>width:
+name_rows.lsrk	14	1	>	>=	refused	1	while at>first and table.at(at-1).width>width:
+name_rows.lsrk	14	1	at>first and table.at(at-1).width>width	false	refused	1	while at>first and table.at(at-1).width>width:
+name_rows.lsrk	14	1	>	>=	refused	1	while at>first and table.at(at-1).width>width:
+name_rows.lsrk	14	2	-	+	refused	1	while at>first and table.at(at-1).width>width:
+name_rows.lsrk	14	3	1	0	refused	1	while at>first and table.at(at-1).width>width:
+name_rows.lsrk	15	2	-	+	refused	1	table[at]=table.at(at-1)
+name_rows.lsrk	15	3	1	2	refused	1	table[at]=table.at(at-1)
+name_rows.lsrk	15	3	1	0	refused	1	table[at]=table.at(at-1)
+name_rows.lsrk	16	3	1	2	refused	1	at-=1
+name_rows.lsrk	16	3	1	0	refused	9	at-=1
+name_rows.lsrk	18	1	true	false	refused	1	return true
+name_rows.lsrk	22	1	<=	<	refused	1	requires first<=end
+name_rows.lsrk	23	1	<=	<	refused	1	requires end<=table.len
+name_rows.lsrk	26	1	lo<hi	false	refused	1	while lo<hi:
+name_rows.lsrk	26	1	<	<=	refused	9	while lo<hi:
+name_rows.lsrk	27	2	-	+	refused	1	let mid=lo+(hi-lo)/2
+name_rows.lsrk	27	2	+	-	refused	1	let mid=lo+(hi-lo)/2
+name_rows.lsrk	27	3	2	1	refused	9	let mid=lo+(hi-lo)/2
+name_rows.lsrk	27	3	2	3	SURVIVED	7	let mid=lo+(hi-lo)/2
+name_rows.lsrk	28	1	<	<=	refused	1	if table.at(mid).width<text.len: lo=mid+1
+name_rows.lsrk	28	1	table.at(mid).width<text.len	true	refused	1	if table.at(mid).width<text.len: lo=mid+1
+name_rows.lsrk	28	1	table.at(mid).width<text.len	false	refused	1	if table.at(mid).width<text.len: lo=mid+1
+name_rows.lsrk	28	2	+	-	refused	9	if table.at(mid).width<text.len: lo=mid+1
+name_rows.lsrk	28	3	1	0	refused	9	if table.at(mid).width<text.len: lo=mid+1
+name_rows.lsrk	30	1	<	<=	refused	0	for i in lo..<end:
+name_rows.lsrk	32	1	entry.width!=text.len	false	refused	1	if entry.width!=text.len: break
+name_rows.lsrk	32	1	entry.width!=text.len	true	refused	1	if entry.width!=text.len: break
+name_rows.lsrk	32	1	!=	==	refused	1	if entry.width!=text.len: break
+name_rows.lsrk	33	1	b.eq_at(entry.key+4,text)	false	refused	1	if b.eq_at(entry.key+4,text): return entry.row
+name_rows.lsrk	33	1	b.eq_at(entry.key+4,text)	true	refused	1	if b.eq_at(entry.key+4,text): return entry.row
+name_rows.lsrk	33	2	+	-	refused	1	if b.eq_at(entry.key+4,text): return entry.row
+name_rows.lsrk	33	3	4	3	refused	1	if b.eq_at(entry.key+4,text): return entry.row
+name_rows.lsrk	34	3	4294967295	4294967296	refused	0	return 4294967295
+name_rows.lsrk	34	3	4294967295	4294967294	refused	1	return 4294967295

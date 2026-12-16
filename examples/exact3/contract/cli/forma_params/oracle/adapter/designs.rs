@@ -93,14 +93,19 @@ impl<'a> Designs<'a> {
                 return out;
             }
             assert!(out.len() < u32::MAX as usize);
-            out.resize((out.len() * 2).min(u32::MAX as usize), 0);
+            out.resize((out.len().saturating_mul(2)).min(u32::MAX as usize), 0);
         }
     }
 
     /// Find the winning name on one side of a tuple.
     pub fn walk(&self, p: &ParamToken, tuple: usize, dark: bool) -> Step {
-        let raw = self.answer(p, 3 + u32::from(dark), tuple);
-        let (level, name): (&str, String) = serde_json::from_slice(&raw).unwrap();
+        let mut b = Packet::pack(self);
+        let id = b.param(p);
+        let mut tag = [0];
+        let mut bytes = vec![0; b.0.len()];
+        let n = cli_k::cli_fp_step(&b.0, id, tuple as u64, dark, &mut tag, &mut bytes).unwrap();
+        bytes.truncate(usize::try_from(n).unwrap());
+        let name = String::from_utf8(bytes).unwrap();
         let level = [
             "default",
             "app-param",
@@ -108,10 +113,7 @@ impl<'a> Designs<'a> {
             "package",
             "base",
             "role",
-        ]
-        .into_iter()
-        .find(|x| *x == level)
-        .unwrap();
+        ][tag[0] as usize];
         Step { level, name }
     }
     /// Return the source chain.

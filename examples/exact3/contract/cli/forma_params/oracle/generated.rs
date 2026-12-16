@@ -403,6 +403,31 @@ fn main() {
         };
         design_data.0.truncate(design_bytes);
         let key_id = design_data.string(key);
+        let mut param = app.tokens[i % 2].clone();
+        param.param.default = key.into();
+        let id = design_data.param(&param);
+        let tuple = if i % 3 == 0 {
+            usize::MAX
+        } else {
+            seed as usize
+        };
+        let dark = i % 2 == 0;
+        let expected = design.walk(&param, tuple, dark);
+        let mut tag = [u32::MAX];
+        let n = k::cli_fp_step(&design_data.0, id, tuple as u64, dark, &mut tag, &mut dst).unwrap();
+        assert_eq!(
+            [
+                "default",
+                "app-param",
+                "app-token",
+                "package",
+                "base",
+                "role"
+            ][tag[0] as usize],
+            expected.level,
+            "level {i}"
+        );
+        assert_eq!(&dst[..n as usize], expected.name.as_bytes(), "walk {i}");
         let role = k::cli_fp_role(&design_data.0, key.as_bytes()).unwrap();
         assert_eq!(
             design.roles.get(role as usize).map(String::as_str),

@@ -63,7 +63,10 @@ only the K operations within each partial Rust file.
   resolves hops and emits JSON. Rust parses documents, stores owned
   designs, packs the current lease and applies the answers to Value.
   `CliStep` is shared. The packet stands in for a live `CliDesigns`
-  store and first-match scans stand in for the `CliNames` caches.
+  store and the typed walk uses the four offsets of `CliNames` to
+  address the sorted rows in `name_rows`. The `steps` entry accepts u64
+  tuple indices. It rebuilds its name table from the leased inputs.
+  The JSON paths retain their first-match scans.
 * `params`, `components`, `policy`, `projection` and `diagnostic` handle load status, revision
   invalidation, spelling, diagnostics, library inclusion, hiding, group
   order, short names, branch pinning, fold ordering and edit recovery.
