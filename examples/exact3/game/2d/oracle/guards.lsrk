@@ -258,3 +258,13 @@ pub fn test_g2_specialize_sizes() -> bool:
 	if n!=expected.len or not dst.as_slice().eq_at(0,expected): return false
 	let plain=g2_layer_shader(src:, hook: false, flags: 84, aw: 475, ah: 7, sizes: sizes.as_slice().take(0), edit dst: dst.as_mut_slice())
 	return plain<n and dst.as_slice().eq_at(0,b"    if (kind == 13u) { return textureSampleLevel(sprite_atlas, sprite_sampler, in.uv_or_local, 0.0) * in.colour; }")
+
+@export_abi
+pub fn test_g2_absent_shelf() -> bool:
+	facets fuel
+	var sizes: FixedArray[u32, 2]=fixed_new()
+	var dst: FixedArray[u8, 256]=fixed_new()
+	let src=b"struct VertexOut"
+	let n=g2_layer_shader(src:, hook: false, flags: 64, aw: 1, ah: 1, sizes: sizes.as_slice(), edit dst: dst.as_mut_slice())
+	if n!=src.len or not dst.as_slice().eq_at(0,src): return false
+	return g2_picture_pivot(frame: 0x80000000, seed: false, px: 1, py: 1, w: 4, h: 4, flip: 0, previous: 17)==0x3f4000003e800000
