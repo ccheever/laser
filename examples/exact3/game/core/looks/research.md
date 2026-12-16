@@ -869,3 +869,37 @@ shared machine scheduling. These samples do not predict frame cost.
 
 Median times were 1,426,372 ns for Rust and 3,430,761 ns for K.
 The median paired difference was 1,727,433.5 ns.
+
+### Integrated build
+
+The parent check.sh build passed the transitive record probe and
+verified all 244 sources with 7,439 of 13,366 sites approved and
+5,927 residual on each target. Its 608,408-byte Wasm module exported
+882 public functions. The parent provider check matched its vendored
+Base files to snapshot 007 and its current Game Data pair to the
+provider. The separate offline npm check passed 22 tests, issue
+formatting and 2,305 references across 337 LLP documents.
+
+### Clean checkout results
+
+The run on Rust 1.100.1 and Bun 1.4.5 reproduced 810 primary records,
+18 private records from 20 tests, 84 Held observations and 16 scalar
+presentations. The graph test passed. The 138 main and 91 fixture
+cases passed optimized native, ASan/UBSan, Pilot and Wasm. Fourteen
+panic and state comparisons matched. The generated differential
+matched 18 million operations, including 433,341 accepted and
+566,659 refused payloads. The separate wide name reached 4,294,967,297
+bytes with three lookups and four probes.
+
+All 83 main edits including the two fixture switches and all 14
+fixture-stage production edits failed their targeted tests. The
+original Core suite passed 887 cases with 19 ignored. Session passed
+261 with none ignored. All 30 binding bypasses and the observer
+answer substitution failed their selected original tests. The
+standalone shadow Rust adapter was rejected as required.
+
+The before and after file hashes of the checked Core tree matched
+and git status remained clean. The receipt passed the parent pin and
+binary digest validator. The individual aggregate ledger accepted
+all eleven rows with one owner each. The two open rows still require
+game-specific providers as listed in NOTES.md and coverage.csv.
