@@ -1,17 +1,17 @@
 {
   "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-  "compiler": "9d7587d8ff26367b49c573e7b913cfbdd79e2d64",
+  "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
   "rung1": {
     "roots": {
       "canonical": {
-        "approved": 1384,
-        "residual": 1290
+        "approved": 1385,
+        "residual": 1289
       },
       "slab": {
-        "approved": 1385,
-        "residual": 1290
+        "approved": 1386,
+        "residual": 1289
       }
     },
     "packed": {
@@ -19,16 +19,16 @@
       "residual": 78
     },
     "admission": {
-      "approved": 966,
-      "residual": 984
+      "approved": 967,
+      "residual": 983
     },
     "worker": {
       "approved": 294,
       "residual": 115
     },
     "source_and_view": {
-      "approved": 1080,
-      "residual": 1172
+      "approved": 1081,
+      "residual": 1171
     },
     "queue": {
       "approved": 73,

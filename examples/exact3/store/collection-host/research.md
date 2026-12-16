@@ -492,3 +492,16 @@ test module built with LEAN 703/1092 and ran 15/15 tests on Node.
 The source and view test module built with LEAN 1595/2779 and ran
 14/14. These counts include the fixtures. The table above measures
 the implementation joins separately.
+
+## Compiler update 7
+
+Before any lane changes, the full check in a clean archive at
+e8e8008207 passed in 14 minutes 52 seconds on compiler
+3214567e49a7c269f30b969994aa3e2fde1541a2. All counts and outputs
+except the compiler and Lean counts matched the previous evidence.
+Lean approved one additional site each in admission (967 approved,
+983 residual), source and view (1,081 and 1,171), canonical (1,385
+and 1,289) and projected (1,386 and 1,289). No count fell. Every
+laser test invocation names one file and checks the process status.
+The original 23 implementation files retain their mutation samples
+from 9d7587d8ff26367b49c573e7b913cfbdd79e2d64.
