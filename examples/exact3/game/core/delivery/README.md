@@ -21,6 +21,25 @@ Append the files in [join](join) once, in order.
 | Outbox::{default,message,cue,take,discard}, messages, cues, digest | GcPending, GcOutbox, gc_outbox_new, gc_outbox_message, gc_outbox_cue, gc_outbox_take, gc_outbox_discard | Session owns two pending streams and one independent rolling digest. |
 | Counts::{next,slot,clone,eq} | gc_delivery_next, gc_delivery_slot, gc_outbox_snapshot, gc_outbox_equal | Derived probe table belongs to the cue stream. It is cold on clone and excluded from equality. |
 
+## Registered Data codecs
+
+The [Data entry](registered.lsrk) imports the lead's graph,
+cursor, events and writer. [Its builder](oracle/registered.py)
+links three published modules as siblings in scratch on the same
+filesystem. The ordinary join stays separate. The compiled entry
+uses tags 0 through 11 for bool, the integers, floats and String,
+then 12 for Message, 13 for CueKey and 14 for Cue. It validates
+UTF-8, assigns spans and carries the absolute position on errors.
+A standalone payload must finish exactly. A nested record consumes
+only its own bytes. The write call reports required capacity before
+changing a short destination.
+
+The scratch adapter selects a declared leaf or applies the registered
+record codec. Custom and composite decoders retain caller-defined
+construction and use the existing field callbacks. The original
+derive still provides declarations, evolved wire reads and seeded
+codec faults. See [the lead handoff](NOTES.md) for the open contract.
+
 ## Publication
 
 The native adapter holds one generated GcPending session in a RefCell.
@@ -161,6 +180,8 @@ by path. All scratch trees are created under CARGO_TARGET_DIR.
       bash oracle/sweep.sh "$CARGO_TARGET_DIR/sweep" delivery/{counts,pending}.lsrk
       python3 oracle/audit.py "$CARGO_TARGET_DIR/sweep" delivery/{counts,pending}.lsrk
 
+  The [registered sweep](oracle/registered-sweep.json) covers the
+  new client alone. Pass delivery/registered.lsrk to both commands.
   The separate targeted mutations in check.sh require runtime failures.
 
 The separate names.rs bridge uses `RUSTC_BOOTSTRAP=gc_names` for one
@@ -171,8 +192,8 @@ feature settings. No tests or reference files are edited.
 
 ## Accounting
 
-The group has 941 lines of production K, including the native owner
-and two record projections. This excludes vendored sources and the
-lead base. The oracle has 2,625 lines outside the 1,091-line adapter.
-check.sh adds 70. These counts exclude generated bindings, CSV and JSON
+The group has 1,074 lines of production K, including the native owner,
+registered entry and two record projections. This excludes vendored sources and the
+lead base. The oracle has 3,105 lines outside the 1,419-line adapter.
+check.sh adds 74. These counts exclude generated bindings, CSV and JSON
 data and scratch copies. No scaffolding earns coverage.
