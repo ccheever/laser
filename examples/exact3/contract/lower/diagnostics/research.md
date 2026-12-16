@@ -74,6 +74,9 @@ classifications against Rust. It also checks one million malformed
 tree extents and one million invalid UTF-8 inputs. It covers byte values,
 embedded controls, escaped quotes, empty names, repeated declarations,
 nested values, large spans, wide colours and degenerate pairs.
+Seed 840193662 uses parsed lint files and checked roots. One million
+lint results span all four modes. One million warning results alternate
+the public and styled entry points. Both compare complete ordered lists.
 The generator is sampled. It does not exhaust the syntax space or
 establish allocation success near the full u32 address limit. Valid
 semantic tree shapes are a producer invariant.
@@ -87,6 +90,16 @@ discards its reply after K returns. As an additional
 control, suppressing the helper lookup makes the native comparison against
 the original parent fail. The integrated K navigation visitor performs
 the corresponding lookup internally.
+
+The review stress run gave the following single timings on this shared
+Linux host. They include projection and result conversion in the K path.
+They exercise size growth without establishing worst-case upper bounds.
+
+| Lint input | Rust ms | K ms | Errors |
+|---|---:|---:|---:|
+| Reverse component chain, 1,024 edges | 39.11 | 70.90 | 0 |
+| 4,096 good and 21 invalid literals | 263.83 | 680.69 | 20 |
+| 96 nested ternaries | 0.027 | 1.418 | 0 |
 
 ## Time and peak memory
 

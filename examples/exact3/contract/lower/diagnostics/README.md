@@ -106,7 +106,8 @@ stock lowerer and evaluation suites. A separate integrated test asserts
 the public lint and warning results and ten operation skips. The
 [receipts](evidence.json) record the actual pins, commands and counts.
 
-Use `./check.sh stress` for large component, filter and ternary cases.
+Use `python3 -B oracle/colour_check.py` for both colour snapshots with
+each tie setting. Use `./check.sh stress` for large component, filter and ternary cases.
 Use `./check.sh combined` to build the complete K library and
 `./check.sh k` for K-only replay. Neither needs RUST_TREE. Use
 `./check.sh record` to harvest vectors, `./check.sh mutate` for a fresh
@@ -131,7 +132,7 @@ enters the Rust link. The integrated suites link the original archive.
 The colour interface reports classifications and text, with no public
 floating-point output or NaN payload comparison.
 
-The differential harness, tests and benchmark total 2,216 lines. The
+The differential harness, tests and benchmark total 2,244 lines. The
 adapter and its staging script total 1,338 lines. Both counts exclude
 generated bindings, sibling scaffolding, logs and data files. No
 scaffolding counts toward port coverage.

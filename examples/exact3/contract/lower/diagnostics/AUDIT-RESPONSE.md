@@ -29,7 +29,10 @@ runs kmutate on copies of all ten implementations with unmodified
 controls. It also reproduces the six audit changes. Per the coordinator's
 mutation cost guidance, `./check.sh` verifies this record for unchanged
 inputs. The receipt distinguishes recorded outcomes from the live
-targeted faults. `./check.sh sweep` runs the verification in isolation.
+targeted faults. `./check.sh sweep` runs the verification in isolation. I checked the negative path in an
+archive by changing the K source, vectors, tests, probe, vendor file,
+shared types and result label independently. Each change failed the
+gate. Restoring the inputs passed it.
 
 [The test runner](oracle/report.py) checks the exit code, version 2 JSON,
 requested path, completion status, test names, verdicts and native and
@@ -55,11 +58,13 @@ runs these six edits independently.
 | m09, remove decimal saturation | 65,534 through 65,536, values around u32 maximum, 20 nines and 400 nines |
 | m14, discard a one-byte Back name | Empty, one byte, two bytes, a longer name and a multibyte character, with both warning entry points |
 
-The broader sweep also accepted a removed allocation check in
+The first broader sweep also accepted a removed allocation check in
 `cl_diagnostics_swatches`. The colour scanner now takes an arena byte
 budget. The public calls retain zero for unbounded allocation.
 `test_cl_diagnostics_colour_capacity` gives it two bytes and then three
 for the same three-byte colour. The changed guard now fails this test.
+The [new sweep](oracle/sweep.json) refused all 60 changes, six per
+production module with seed 2401. There were no timeouts or survivors.
 
 ## F4. Verify the integrated entry points
 
@@ -92,7 +97,10 @@ The latter are checked through their final results.
 
 ## F7. Exercise limits
 
-The generated limit tests compare 70,000 nested parentheses, 3,000
+The separate `./check.sh stress` test compared a reverse-ordered
+1,024-edge component chain, 4,096 valid literals followed by 21 invalid
+ones and 96 nested ternaries against Rust. The error counts were 0, 20
+and 0 respectively. The generated limit tests compare 70,000 nested parentheses, 3,000
 declarations and 4,096 distinct diagnostics. Length arithmetic is tested
 at the u32 maximum and beyond it where usize is wider. Reply growth stops
 before the two reserved result codes. A single projected request still
@@ -116,4 +124,6 @@ common module. The only differing branch is conditional on
 `COLOR_RIGHT_TIE`, which is false in both copies. The parent
 `groups.assemble()` succeeds. The check compares the base modules it
 uses byte for byte with snapshot 007. The stale-base list has no entry
-for diagnostics.
+for diagnostics. `python3 -B oracle/colour_check.py` verified the alias
+hashes and replayed all 1,650 rows with each copy under both tie
+settings. All four combinations passed on Linux.
