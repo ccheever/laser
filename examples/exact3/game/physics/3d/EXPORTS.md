@@ -410,3 +410,15 @@ Missing fixed, anchor and carrier indices are 0xffffffff.
 | `p3_flight_store(edit rows, slot, bodies, row)` | Replace or append at the end. Validate active body slots before writing. Skipping a slot or passing a count over three violates the precondition. |
 | `p3_flight_capacity(rows, i, j, limit)` | Return remaining advances after charging the larger count, floored at zero. Both slots must exist. |
 | `p3_flight_clear(edit rows)` | Return the old count and empty the table. |
+
+## Rediscovery after a changed path
+
+Import `P3Candidate` from `shared/discovery.lsrk`. The candidate
+and extra lists are independent arenas with full entity keys.
+
+| Operation | Contract |
+|---|---|
+| `p3_discover(edit rows, low, high)` | Append an ordered pair from core. Preserve duplicates and delivery order. Refuse reversed and equal keys. |
+| `p3_candidate_find(rows, start, pair)` | Return the first match from start, or length if missing. Start can equal length. |
+| `p3_rediscover(edit extra, pair, local, tested, culled)` | Local 0 falls back to tested and culled membership. Local 1 means unchanged, 2 means expanded. Return bit 0 on insertion and bit 1 on expansion even for a duplicate. A refusal yields 4 alone. |
+| `p3_discovery_clear(edit rows)` | Return the previous count and clear the list. |

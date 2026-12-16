@@ -993,3 +993,17 @@ the carried body's own slot. The carrier index names its parent.
 For `src/ccd/search.rs` (738) and `src/ccd/trajectory.rs` (336),
 borrow this table and the corresponding wide anchors for the
 same trajectory revision. Use `p3_flight_capacity` before advancing.
+
+## Drift and Step candidates
+
+### drift
+
+In `src/ccd.rs` (740), use `P3Candidate` from
+`shared/discovery.lsrk`. Keep every delivered pair in order.
+Use core's Pair constructor before calling `p3_discover`.
+
+### step
+
+In `src/step.rs` (1,063), call the walk once per delivered pair
+before `p3_rediscover`. Accumulate both return bits for retries.
+A refusal requires rollback. Drain the candidate list at the end.

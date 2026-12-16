@@ -823,3 +823,11 @@ The direct module passed 3 tests on all three arms and the Wasm replay.
 Both targets approved 15 sites and retained 2.
 Wasm rejected 5 invalid calls. Waiting counts overlap.
 No row was promoted by publication alone.
+
+## Drift.discovered publication
+
+`shared/discovery.lsrk` covers Drift.discovered (1,803 lines).
+The direct module passed 3 tests on all three arms and the Wasm replay.
+Both targets approved 11 sites and retained 0.
+Wasm rejected 2 invalid calls. Waiting counts overlap.
+No row was promoted by publication alone.
