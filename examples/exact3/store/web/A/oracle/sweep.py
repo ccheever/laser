@@ -25,6 +25,7 @@ def audit(path):
     known = [key(r) for r in rows(Path("mutation-survivors.tsv")) if r["file"] == name]
     assert sorted(survived) == sorted(known), (survived, known)
     print(f"{name}  {len(faults)-len(survived)} refused, {len(survived)} equivalent")
+    return len(faults)-len(survived)
 
 
 if __name__ == "__main__":

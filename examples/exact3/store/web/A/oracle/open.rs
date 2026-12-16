@@ -8,6 +8,7 @@
         let at=v.roots.iter().position(|&s|s==Some(v.root)).unwrap();
         println!("\tif complete[0]!={at} or complete[1]!={}: return false",v.anchor);
         println!("\tif complete[182]!={} or complete[184]!={}: return false",v.root.store as u64,v.root.generation);
+        println!("\tif layout[8]!={}: return false",v.layout.files.len());
         println!("\treturn layout[0]=={} and layout[2]=={}",v.layout.store as u64,v.layout.commit);
     } else {
         println!("\treturn complete[0]==91 and layout[0]==92");

@@ -1,41 +1,41 @@
 file	line	class	was	became	result	seconds	source
-format.lsrk	27	1	or	and	refused	4	if pos>end or end>b.len: return false
-format.lsrk	27	1	pos>end or end>b.len	false	refused	3	if pos>end or end>b.len: return false
-format.lsrk	28	1	<	<=	refused	1	for i in pos..<end:
-format.lsrk	29	1	b[i]!=0	false	refused	5	if b[i]!=0: return false
-format.lsrk	29	1	!=	==	refused	4	if b[i]!=0: return false
-format.lsrk	34	1	or	and	refused	3	if pos>end or end>dst.len: return false
-format.lsrk	35	1	<	<=	refused	1	for i in pos..<end:
-format.lsrk	41	1	code==SF_NOT_FOUND or code==SF_SHORT_READ	false	refused	3	if code==SF_NOT_FOUND or code==SF_SHORT_READ: return SA_RECOVERY
-format.lsrk	42	1	code==SF_NO_SPACE	false	refused	3	if code==SF_NO_SPACE: return SA_FULL
-format.lsrk	43	1	code==SF_ACCESS_DENIED	true	refused	4	if code==SF_ACCESS_DENIED: return SA_DENIED
-format.lsrk	43	1	code==SF_ACCESS_DENIED	false	refused	4	if code==SF_ACCESS_DENIED: return SA_DENIED
-format.lsrk	55	1	enclosing	true	refused	3	if enclosing:
-format.lsrk	63	1	dst.len<16	false	refused	4	if dst.len<16: return false
-format.lsrk	63	1	<	<=	refused	5	if dst.len<16: return false
-format.lsrk	81	1	<	<=	refused	1	for i in 0..<8:
+format.lsrk	27	1	pos>end or end>b.len	true	refused	2	if pos>end or end>b.len: return false
+format.lsrk	34	1	false	true	refused	3	if pos>end or end>dst.len: return false
+format.lsrk	34	1	>	>=	refused	2	if pos>end or end>dst.len: return false
+format.lsrk	34	1	>	>=	refused	2	if pos>end or end>dst.len: return false
+format.lsrk	34	1	pos>end or end>dst.len	false	refused	2	if pos>end or end>dst.len: return false
+format.lsrk	41	1	code==SF_NOT_FOUND or code==SF_SHORT_READ	true	refused	2	if code==SF_NOT_FOUND or code==SF_SHORT_READ: return SA_RECOVERY
+format.lsrk	63	1	false	true	refused	2	if dst.len<16: return false
+format.lsrk	63	1	<	<=	refused	2	if dst.len<16: return false
+format.lsrk	69	1	false	true	refused	3	return sw_seal(edit dst:, end: 12, enclosing: false)==16
 format.lsrk	82	1	i>=b.len	true	refused	3	if i>=b.len: return SW_SHORT
-format.lsrk	82	1	>=	>	refused	3	if i>=b.len: return SW_SHORT
 format.lsrk	84	1	b.len<12	false	refused	3	if b.len<12: return SW_SHORT
-format.lsrk	84	1	b.len<12	true	refused	3	if b.len<12: return SW_SHORT
-format.lsrk	86	1	b.read_u32_le(12)!=sw_checksum(prior: 0, bytes: b.take(12))	true	refused	3	if b.read_u32_le(12)!=sw_checksum(prior: 0, bytes: b.take(12)): return SW_BAD_SUM
-format.lsrk	90	1	kind==2	true	refused	3	if kind==2: unit=12
+format.lsrk	86	1	b.read_u32_le(12)!=sw_checksum(prior: 0, bytes: b.take(12))	false	refused	3	if b.read_u32_le(12)!=sw_checksum(prior: 0, bytes: b.take(12)): return SW_BAD_SUM
 format.lsrk	91	1	v!=1 or kind<1 or kind>3 or b[11]!=unit	true	refused	4	if v!=1 or kind<1 or kind>3 or b[11]!=unit: return SW_UNSUPPORTED+v
 format.lsrk	91	1	v!=1 or kind<1 or kind>3 or b[11]!=unit	false	refused	3	if v!=1 or kind<1 or kind>3 or b[11]!=unit: return SW_UNSUPPORTED+v
-format.lsrk	97	1	false	true	refused	3	if dst.len<6: return false
-format.lsrk	101	1	deleted	false	refused	5	if deleted: n=SW_NONE
-format.lsrk	102	1	==	!=	refused	3	return sa_word(edit dst:, pos: 2, n:)==6
-format.lsrk	108	1	deleted	true	refused	4	if deleted: n=0
-format.lsrk	119	1	k>b.len-6	true	refused	3	if k>b.len-6: return 0
-format.lsrk	122	1	!=	==	refused	3	if valid.status!=0: return 0
-format.lsrk	125	1	n!=SW_NONE	true	refused	5	if n!=SW_NONE:
-format.lsrk	126	1	n>b.len-end	false	refused	4	if n>b.len-end: return 0
-format.lsrk	126	1	>	>=	refused	4	if n>b.len-end: return 0
-format.lsrk	143	1	>	>=	refused	3	if pos>as_u64(b.len): return false
-format.lsrk	145	1	dst.len>tail.len	false	refused	3	if dst.len>tail.len: return false
-format.lsrk	146	1	==	!=	refused	4	return sa_copy(edit dst:, pos: 0, src: tail.take(dst.len))==dst.len
-format.lsrk	152	1	value.len!=1 or pos>as_u64(b.len) or as_u64(b.len)-pos<4	false	refused	4	if value.len!=1 or pos>as_u64(b.len) or as_u64(b.len)-pos<4: return false
-format.lsrk	152	1	value.len!=1 or pos>as_u64(b.len) or as_u64(b.len)-pos<4	true	refused	3	if value.len!=1 or pos>as_u64(b.len) or as_u64(b.len)-pos<4: return false
-format.lsrk	158	1	!=	==	refused	3	if value.len!=1 or pos>as_u64(b.len) or as_u64(b.len)-pos<8: return false
-format.lsrk	160	1	true	false	refused	4	return true
-format.lsrk	165	1	deleted	true	refused	3	if deleted: return n
+format.lsrk	91	1	>	>=	refused	2	if v!=1 or kind<1 or kind>3 or b[11]!=unit: return SW_UNSUPPORTED+v
+format.lsrk	97	1	dst.len<6	false	refused	2	if dst.len<6: return false
+format.lsrk	109	1	as_u64(dst.len)<6+as_u64(key.len)+as_u64(n)	false	refused	2	if as_u64(dst.len)<6+as_u64(key.len)+as_u64(n): return 0
+format.lsrk	110	1	not sw_entry_header(key_len: key.len, value_len: n, deleted:, edit dst:)	false	refused	2	if not sw_entry_header(key_len: key.len, value_len: n, deleted:, edit dst:): return 0
+format.lsrk	110	1	not	(removed)	refused	2	if not sw_entry_header(key_len: key.len, value_len: n, deleted:, edit dst:): return 0
+format.lsrk	119	1	>	>=	refused	3	if b.len<6 or fields.len<2 or as_u64(b.len)>size: return 0
+format.lsrk	119	1	b.len<6 or fields.len<2 or as_u64(b.len)>size	true	refused	2	if b.len<6 or fields.len<2 or as_u64(b.len)>size: return 0
+format.lsrk	121	1	k>b.len-6	false	refused	2	if k>b.len-6: return 0
+format.lsrk	121	1	>	>=	refused	2	if k>b.len-6: return 0
+format.lsrk	124	1	valid.status!=0	false	refused	2	if valid.status!=0: return 0
+format.lsrk	127	1	n!=SW_NONE	true	refused	2	if n!=SW_NONE:
+format.lsrk	142	1	bytes.len>dst.len	true	refused	2	if bytes.len>dst.len: return 4294967296
+format.lsrk	150	1	>	>=	refused	2	if pos>as_u64(b.len): return false
+format.lsrk	150	1	pos>as_u64(b.len)	false	refused	2	if pos>as_u64(b.len): return false
+format.lsrk	152	1	dst.len>tail.len	true	refused	2	if dst.len>tail.len: return false
+format.lsrk	159	1	!=	==	refused	3	if value.len!=1 or pos>as_u64(b.len) or as_u64(b.len)-pos<4: return false
+format.lsrk	159	1	value.len!=1 or pos>as_u64(b.len) or as_u64(b.len)-pos<4	true	refused	2	if value.len!=1 or pos>as_u64(b.len) or as_u64(b.len)-pos<4: return false
+format.lsrk	161	1	true	false	refused	2	return true
+format.lsrk	165	1	false	true	refused	3	if value.len!=1 or pos>as_u64(b.len) or as_u64(b.len)-pos<8: return false
+format.lsrk	165	1	!=	==	refused	3	if value.len!=1 or pos>as_u64(b.len) or as_u64(b.len)-pos<8: return false
+format.lsrk	167	1	true	false	refused	2	return true
+format.lsrk	183	1	>	>=	refused	2	if size>4294967295: return 4294963200
+format.lsrk	192	1	deleted	false	refused	2	if deleted: return size
+format.lsrk	193	1	value>18446744073709551615-size	false	refused	2	if value>18446744073709551615-size: return 0
+format.lsrk	210	1	==	!=	refused	2	requires tables.len==4096
+format.lsrk	217	1	==	!=	refused	2	if result==4294967296: return result

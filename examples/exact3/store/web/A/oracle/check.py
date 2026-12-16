@@ -73,7 +73,9 @@ def replay(vectors):
     count = vectors.count("pub fn test_sw_")
     result = json.loads(run("rung2", laser, "test", tests, "--json"))
     assert result["ok"] and result["passed"] == count > 0
-    assert {e["status"] for e in result["entries"]} == {"complete"}
+    assert result["entry_errors"]==0 and len(result["entries"])==1
+    entry=result["entries"][0]
+    assert entry["status"]=="complete" and Path(entry["path"]).resolve()==tests.resolve()
     assert set(result["arms"]) == {"native-o3","native-asan-ubsan","pilot"}
     proof["rung2"].update(tests=count, arms=result["arms"],
         vectors_sha256=hashlib.sha256(vectors.encode()).hexdigest())
@@ -158,6 +160,8 @@ replay(vectors)
 build()
 generate()
 check(run,shared,src.read_text(),vectors,d,laser,proof["rung2"])
+from provenance import check as verify_surveys
+proof["rung2"]["survey"]=verify_surveys(proof["compiler_pin"])
 integrate(rust,d,env,run,proof["rung3"],has_crc)
 assert src.read_text()==prefix+raw
 assert env["K_PIN"] in sp.check_output([laser,"--version"],text=True)

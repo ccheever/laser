@@ -182,6 +182,7 @@ pub fn test_sw_edges_format_3() -> bool:
 	if sw_a_window(4294967295)!=4294967295 or sw_a_window(4294967296)!=4294963200: return false
 	if sw_a_reserve(key: 1, value: 4294967296, deleted: false)!=4294967303: return false
 	if sw_a_reserve(key: 4294967296, value: 0, deleted: true)!=4294967302: return false
+	if sw_a_reserve(key: 4294967296, value: 9, deleted: true)!=4294967302: return false
 	if sw_a_reserve(key: 18446744073709551610, value: 0, deleted: true)!=0: return false
 	if sw_a_reserve(key: 18446744073709551609, value: 0, deleted: false)!=18446744073709551615: return false
 	if sw_a_reserve(key: 18446744073709551609, value: 1, deleted: false)!=0: return false
@@ -243,7 +244,9 @@ pub fn test_sw_edges_work_14() -> bool:
 		if ieee:
 			prefix=sw_crc32(prior: 0, bytes: b"123")
 			want=0xcbf43926
-		if sw_a_stream(edit state: s.as_mut_slice(), count: 2, size: 9, ieee:, available: hw, bytes: b"123", reply: ~prefix)!=ask: return false
+		var reply: u32=0
+		if hw: reply=~prefix
+		if sw_a_stream(edit state: s.as_mut_slice(), count: 2, size: 9, ieee:, available: hw, bytes: b"123", reply:)!=ask: return false
 		if s[1]!=0 or s[4]!=3 or s[2]!=as_u64(~prefix): return false
 		if sw_a_stream(edit state: s.as_mut_slice(), count: 2, size: 9, ieee:, available: hw, bytes: b"456789", reply: ~want)!=ask: return false
 		if s[1]!=1 or s[4]!=0: return false

@@ -1,6 +1,12 @@
 // Inside the shared fixture module to reuse its Rust image builder and recorder.
 pub fn edges() {
     use head_inputs::{base, one};
+    let (mut slot,layout)=layout_inputs::pair(2);
+    slot.store=head_inputs::store();
+    let mut full=vec![0;7*UNIT];
+    full[UNIT..2*UNIT].copy_from_slice(&web::layout_slot_bytes(slot,false,&layout));
+    assert_eq!(web::read_slots(&full,slot.store).unwrap().layout.files.len(),2);
+    selected_case(151,&full,Heads::Sound);
     let mut b = base([None, None]);
     b[..UNIT].copy_from_slice(&one(5, None));
     head_case(100, &b, Heads::Sound);

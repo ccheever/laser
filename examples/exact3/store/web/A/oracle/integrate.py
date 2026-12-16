@@ -1,9 +1,14 @@
 import re
+from pathlib import Path
 from adapter.install import workspace
 
 
 def integrate(rust, d, env, run, info, has_crc):
+    from overflow import check as meter_test
+    from r9.build import build as entry_test
     tree,n = workspace(rust,d,env)
+    info["overflow"]=meter_test(rust,tree,d,run)
+    info["entry_controls"]=entry_test(rust,tree,d,d/"harness",Path(env["CARGO_TARGET_DIR"]).resolve(),run,has_crc)
     env.update(EXACT_STORE_DRAIN="j1 64000:3000:10:d")
     for key in ["EXACT_STORE_WRITE_FIXTURE","EXACT_STORE_PARTS_DUMP","EXACT_STORE_BURST_ROWS"]:
         env.pop(key,None)

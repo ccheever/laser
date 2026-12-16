@@ -1,6 +1,7 @@
 """Install only the A forwarding bodies in a disposable Rust workspace."""
 from pathlib import Path
 import shutil
+import re
 import sys
 
 here = Path(__file__).resolve().parent
@@ -110,7 +111,7 @@ def adapt_native(src):
     ]:
         i = s.index(begin)
         s = s[:i]+s[s.index(end,i):]
-    path.write_text(selected_layout(s))
+    path.write_text(fixed_loans(selected_layout(s)))
 
 
 def selected_layout(text):
@@ -142,3 +143,25 @@ fn project_layout(f: &[u64]) -> Option<runs::Layout> {
     assert marker and meter.count("c.set(m[0]);")==1
     text=body+marker+meter.replace("c.set(m[0]);","c.set(super::format::publish_meter(c.get(),m[0]));")
     return text.replace("decode_layout(&b[at * UNIT..(at + 1) * UNIT], false)", "project_layout(&layout)")
+
+
+def fixed_loans(text):
+    # Fixed images can distinguish an extra byte, never its successors.
+    # This leaves exact-length checks and the status decision inside K.
+    for name in ("header_version","read_selector","read_layout","read_slot","read_head",
+                 "head_layout","read_slots_by","run_file","manifest_logs","manifest_with","manifest_files"):
+        pattern = r"(?m)^(pub fn "+name+r"\([^{}]+\{)"
+        text,n = re.subn(pattern,lambda m:m[1]+"\n    let b=&b[..b.len().min(UNIT*SLOTS+1)];",text)
+        assert n==1,name
+    return forward(text, {
+        "slots_version": """for window in super::format::windows(b) {
+                k::outcome(k::sw_slots_version(window).unwrap())?;
+            }
+            Ok(())""",
+        "change_header": """let n=bytes.len().min(16);
+            k::outcome(k::sw_change_header(&mut bytes[..n],from,to).unwrap())""",
+        "crc32_eight": """for part in super::format::windows(bytes) {
+                c=!k::sw_crc_eight(!c,part).unwrap();
+            }
+            c""",
+    })
