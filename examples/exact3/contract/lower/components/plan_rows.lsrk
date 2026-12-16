@@ -1,3 +1,4 @@
+from "unsettled.lsrk" import plan_frame_cut
 from "records.lsrk" import PlanArgsRow, PlanCode, PlanRange, PlanComponentUsesRow, PlanComponentDefsRow, PlanStrId, PlanTable
 from "rows.lsrk" import plan_rows_new
 from "tables.lsrk" import plan_args_append, plan_args_read, plan_component_uses_append, plan_component_uses_read, plan_component_defs_append, plan_component_defs_read
@@ -67,6 +68,7 @@ pub fn cl_components_plan_use(generation: u64, plan, def, parent, arm, order, fi
   dst[7]=CL_NONE
   if site.len!=0:
     if not cl_components_use_link(generation:,plan:,site:,edit dst: dst.tail_mut(6)): return CL_NONE
+    if dst[6]==CL_NONE or dst[7]==CL_NONE: return CL_NONE
   let item=plan_component_uses_read(t: uses,cells:,data: b"",id: 0)
   dst[0]=item.def
   dst[1]=item.parent
@@ -79,3 +81,13 @@ pub fn cl_components_plan_use(generation: u64, plan, def, parent, arm, order, fi
     dst[8+2*i]=row.expr.offset
     dst[9+2*i]=row.expr.len
   return uses.rows
+
+// Only a reachable owner can receive the next scoped read request.
+// Reject a malformed arm chain separately from an inaccessible owner.
+@export_abi
+pub fn cl_sharing_reach(arms, parents: Slice[u32], reader, owner: u32) -> u32:
+  facets fuel
+  let distance=plan_frame_cut(arms:,parents:,reader:,owner:)
+  if distance==CL_NONE: return 0
+  if distance>arms.len: return CL_NONE
+  return distance+1

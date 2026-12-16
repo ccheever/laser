@@ -41,6 +41,28 @@ def imports(parent,work,paths):
         from cli import reachable
         expr=work/'expressions.lsrk'
         expr.write_text(reachable(expr.read_text(),['cl_expr_code','cl_expr_fragment']))
+        if paths[0].stem=='subjects':
+            from shared import stage_admission,stage_bindings
+            for f in ('records','builder','rows','tables'):
+                shutil.copyfile(parent/'vendor/plan/shared'/(f+'.lsrk'),work/(f+'.lsrk'))
+            stage_bindings(parent,work)
+            stage_admission(work)
+            from join import joined
+            for path,roots in [(work/'builder.lsrk',['plan_builder_code']),
+                               (parent/'shared/admission.lsrk',['cl_admit_pending'])]:
+                body=reachable(joined(path).expandtabs(2),roots)
+                if path.stem=='admission': body=body.replace('fn cl_admit_pending(', 'pub fn cl_admit_pending(')
+                import re
+                words=set(re.findall(r'\b\w+\b',body))
+                if path.stem=="admission": words.update(("ClJob","ClTyping"))
+                imports=''
+                for line in path.read_text().splitlines():
+                    if line.startswith('from '):
+                        file,items=line.split(' import ')
+                        used=[k for k in items.split(', ') if k in words]
+                        if used: imports+=file+' import '+', '.join(used)+'\n'
+                (work/path.name).write_text(imports+body)
+            out+='from "records.lsrk" import PlanCode, PlanText\nfrom "admission.lsrk" import cl_admit_pending\n'
     return out
 
 # Follow the parent's single-definition join. Select whole declarations
@@ -78,18 +100,16 @@ def additions(parent,paths,active,isolated=False):
     from shared import PLAN_ROWS,normalized
     sources={
         'design_cache':['vendor/forma/types','shared/design','shared/theme'],
-        'plan_rows':['vendor/'+p for p in PLAN_ROWS]+['shared/cli_sites','sites/sites','sites/regions'],
+        'plan_rows':['vendor/'+p for p in PLAN_ROWS]+['shared/cli_sites','sites/sites','sites/regions','vendor/plan/code/unsettled','vendor/plan/types'],
         'svg_calls':['shared/publication','graphics/tags','graphics/hoist'],
         'publication_calls':['shared/publication','graphics/tags','graphics/hoist'],
-        'subject_code':['shared/admission','vendor/plan/shared/records','vendor/plan/shared/builder'],
+        'subjects':['shared/admission','vendor/plan/shared/records','vendor/plan/shared/builder'],
     }
     names=list(dict.fromkeys(n for p in paths for n in sources.get(p.stem,[])))
     if not names: return ''
     if isolated:
         if 'shared/publication' in names:
             names+=['components/'+p for p in ['regions','sharing','registry','catalog']]
-        if 'shared/admission' in names:
-            names+=['shared/typed','expressions/expr']
     _,live=declarations(active)
     pool={}
     for name in names:

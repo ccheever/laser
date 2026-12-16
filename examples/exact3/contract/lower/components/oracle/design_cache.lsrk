@@ -84,6 +84,11 @@ pub fn test_cl_components_fold_loan() -> bool:
   c[1]=CL_NONE
   if cl_components_fold(generation: 2,flags: 7,op: 1,header: h.as_slice(),tokens: t.as_slice(),css: c.as_slice(),edit state: s.as_mut_slice(),edit selected: d.as_mut_slice())!=CL_NONE: return false
   c[1]=1
+  h[11]=0
+  t[2]=0
+  if cl_components_fold(generation: 2,flags: 7,op: 1,header: h.as_slice(),tokens: t.as_slice().take(3),css: c.as_slice().take(0),edit state: s.as_mut_slice(),edit selected: d.as_mut_slice())!=CL_NONE: return false
+  t[2]=2
+  h[11]=2
   if cl_components_fold(generation: 2,flags: 7,op: 1,header: h.as_slice(),tokens: t.as_slice(),css: c.as_slice(),edit state: s.as_mut_slice(),edit selected: d.as_mut_slice())!=3: return false
   if s[0]!=2: return false
   if s[1]!=7: return false

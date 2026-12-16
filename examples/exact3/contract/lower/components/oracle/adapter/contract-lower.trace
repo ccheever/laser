@@ -39,13 +39,14 @@ cl_components_vertices
 cl_components_view_reads
 cl_components_visits
 cl_sharing
+cl_sharing_dispatch
 cl_sharing_key
 cl_sharing_new
 cl_sharing_nodes
 cl_sharing_owner
+cl_sharing_publish
+cl_sharing_reach
 cl_sharing_reads
-cl_sharing_receipt
-cl_sharing_region
 cl_sharing_registry
 cl_sharing_route
 cl_sharing_scope

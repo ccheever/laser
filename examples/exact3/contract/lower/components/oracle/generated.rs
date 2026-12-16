@@ -86,6 +86,84 @@ fn case(i: u32, random: u32, tag: &[u8], name: &[u8]) {
             2
         ]
     );
+    let mut cache = [0; 2];
+    let mut stack = [0; 5];
+    let mut saved = [i, k, 0, 0];
+    let mut loans = [0];
+    let mut ledger = [0; 6];
+    for (op, expected) in [(0, 3), (1, 1), (0, 1)] {
+        let row = if op == 1 { i } else { NONE };
+        assert_eq!(
+            cl_sharing_publish(
+                1,
+                k,
+                op,
+                0,
+                3,
+                4,
+                row,
+                flags,
+                i,
+                random,
+                &mut cache,
+                &mut stack,
+                &mut saved,
+                &mut loans,
+                &mut ledger,
+            )
+            .unwrap(),
+            expected
+        );
+        if expected == 1 {
+            assert_eq!(saved, [i, k, i, flags]);
+            assert_eq!(ledger, [1, k, i, flags, i, random]);
+        }
+    }
+    let reader = i % 3;
+    let owner = random % 4;
+    let target = if owner == 3 { NONE } else { owner };
+    let reach = if owner == 3 {
+        reader + 2
+    } else {
+        (reader + 1).saturating_sub(owner)
+    };
+    assert_eq!(
+        cl_sharing_reach(&[0, 1, 2], &[NONE, 0, 1], reader, target).unwrap(),
+        reach
+    );
+    let route = flags & 1 != 0;
+    let mut ops = vec![1, i, 5, k, 8, i];
+    if capture {
+        ops.extend([12, flags]);
+    }
+    ops.extend([14, i, 16, i + 1]);
+    if route {
+        ops.extend([18, k]);
+    }
+    let mut receipt = [0; 9];
+    let prefix = 2 * (random as usize % (ops.len() / 2));
+    assert_eq!(
+        cl_sharing_dispatch(1, k, 0, false, capture, route, &ops[..prefix], &mut receipt).unwrap(),
+        ops[prefix]
+    );
+    assert_eq!(
+        cl_sharing_dispatch(1, k, 0, false, capture, route, &ops, &mut receipt).unwrap(),
+        0
+    );
+    assert_eq!(
+        receipt,
+        [
+            i,
+            NONE,
+            k,
+            i,
+            NONE,
+            if capture { flags } else { NONE },
+            i,
+            i + 1,
+            if route { k } else { NONE }
+        ]
+    );
     let mut svg = [0; 7];
     let reply = random % 7;
     let tag_id = i % 11;

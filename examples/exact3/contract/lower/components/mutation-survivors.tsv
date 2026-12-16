@@ -32,6 +32,14 @@ providers.lsrk	100	or	and	The first two disjuncts are both false here. A success
 providers.lsrk	120	index==CL_NONE	false	A failed message append rolls back both empty arenas. Writing the empty batch changes no output and cl_messages_find of the absent index returns the same absent result.
 scope_reads.lsrk	10	>=	>	cl_sharing_level is private. Its only call comes through the directory from cl_sharing_scope, which has already required at least eleven scope words.
 scope_reads.lsrk	27	>=	>	The only caller validates an eleven-word minimum before invoking the directory. Its seven-word precondition can never hold at equality.
-subjects.lsrk	13	or	and	Joining the two length tests with and only defers refusal. An empty projection has no occurrence to emit. A partial record fails the modulus check in cl_typed_dispatch before writing code.
-subjects.lsrk	39	not cl_checked_finish(edit state:,generation:,builder: 0,result: CL_NONE,capture: CL_NONE,errors: CL_NONE,warnings: CL_NONE)	false	The abort has the fresh job generation, builder zero and phase one. It always succeeds. Only the private job is cleared and it is discarded immediately after the call.
-subjects.lsrk	46	not cl_checked_finish(edit state:,generation:,builder: 0,result: code_id,capture: CL_NONE,errors: CL_NONE,warnings: CL_NONE)	false	Admission cleared the pending handle and leave restored the absent work handle. The phase-one finish with the same generation and builder succeeds, and only the body code ID escapes.
+design_cache.lsrk	58	false	true	The inherited flag belongs to a private theme entry. This projection reads only name, kind and tuple values and never consults inheritance.
+design_cache.lsrk	69	<	<=	A selected family always has at least one tuple. With exactly two words left, size exceeds the remaining value capacity of zero in either version.
+subjects.lsrk	16	or	and	Zero rows leave visit at the absent ID and cl_checked_emit rejects it. A trailing incomplete row fails the typed emitter five-word shape check.
+subjects.lsrk	21	false	true	The empty parentless local frame supplies a scope ID to this checked job. Neither the emit nor admission path reads the motion flag.
+subjects.lsrk	42	admitted.offset==CL_NONE	false	A failed cl_admit_pending leaves the outstanding body set. cl_checked_leave rejects that job before it can return any bytes or offset.
+plan_rows.lsrk	31	false	true	Both handles remain initialized to CL_NONE on an early return. The caller refuses either missing handle even when the helper reports success.
+plan_rows.lsrk	42	false	true	The only link in this fresh lease was just published with kind 8, ID zero and the same source, plan and generation. Lookup necessarily returns zero.
+plan_rows.lsrk	42	id==CL_NONE	false	The only link in this fresh lease was just published with kind 8, ID zero and the same source, plan and generation. Lookup necessarily returns zero.
+plan_rows.lsrk	92	distance>arms.len	false	A valid distance is bounded by the arm count. The only other non-absent result is PLAN_CODE_BAD_ROW, which becomes CL_NONE after adding one.
+publication_calls.lsrk	19	op==1	true	A successful non-commit is a hit. Rewriting that slot copies the same generation, builder and fields read from it, with no visible change.
+publication_calls.lsrk	34	>	>=	The longest schedule has eight actions. A ninth pair fails cl_publication_reply because the action is already zero, yielding the same refusal as the earlier length guard.

@@ -71,13 +71,25 @@ Please expose the original scope directory, frame parents and binding
 ranges for both reader and owner, including active arm scopes. Until
 then the live loan must obtain a terminal binding per distinct spelling.
 
-subjects.lsrk now opens a checked job, enters an active frame, emits
-and verifies the exact Plan range before admitting the result. This
-works for supported leaves. Each ABI call starts fresh. The job needs
-a persistent builder and site table, a complete scoped expression and
-statement projection for compound thunks, and a publication path for
-region nodes and SVG arm owners. The available file and expansion
-indexes cannot produce those bodies or assign their Plan IDs.
+subjects.lsrk uses cl_checked_emit and cl_admit_pending on the active
+region for supported leaves. PlanText, links and code are private to
+this checked job. The adapter translates the admitted bytes to Asm
+and verifies the resulting Rust range. Please expose the same mutable
+Plan builder, intern buckets, site lease and checked region through
+the entry and expression visits so this range can directly name the
+live Plan. Builder::code cannot accept a borrowed code range today.
+
+publication_calls.lsrk uses cl_publication_region and cl_publication_reply
+through the last service, then returns the arm handles. It also uses
+cl_publication_thunk for enter, cancel, commit and hit. Each thunk
+owns one result slot, including the derive, type, body and optional
+site handles. The host lends checked Ty values by ordinal. plan_rows
+uses plan_frame_cut from Plan code via base.txt. The live provider
+still needs to assign Plan region, arm, derive and site handles under
+one builder, install typed arm scopes, save route bindings and perform
+origin-window association. Unit replies refer to effects inside that
+private provider. A publication receipt cannot construct the scoped
+expression, apply substitution or compile the thunk body.
 
 ### Checked producer handoff
 
@@ -129,12 +141,11 @@ For sharing.rs, thunks.lsrk uses ClOccurrence and ClExpansionOwner
 twice, first requesting syntax equality within an instance, span and
 owner, then selecting insertions from those equality classes. subjects.lsrk
 uses cl_checked_emit for checked literal and reference region subjects
-under the supplied locals and cl_checked_admit against the actual Code
-offset and bytes. The missing service is a checked expression visitor
+under the supplied locals and cl_admit_pending in the checked job. The missing service is a checked expression visitor
 that emits postorder nodes with resolved handles, shared-expression
 substitution and inline fn budget for arbitrary subjects and lazy
-thunks. Also needed are origin-window projection, frame cuts, SVG
-child selection, and transactional publication of arms, regions and
+thunks. Also needed are origin-window projection and publication
+of arms, regions and
 derives into the live builder. The standalone adapter translates the
 K bytes via Plan instructions because Builder::code accepts only Asm.
 
@@ -154,8 +165,7 @@ conditional class rows and parsed family members, scope and expression equality,
 and the Plan and site builder for the same generation. Keep declaration
 and body publication private until the builder succeeds. The expression
 group's general checked visitor is still partial. Its postorder code
-path alone cannot lower an arbitrary shared expression. The graphics
-hoist and child-selection pass is also absent. The standalone adapter now calls cl_styles_fold mode 3 through the
+path alone cannot lower an arbitrary shared expression. The standalone adapter calls cl_styles_fold mode 3 through the
 same graph and link projection as styles. It also consumes the transforms
 accessibility walk and cl_expr_overrides. Keep the shared helpers only
 once in a joined build. The caller must retain occurrence IDs through
@@ -177,7 +187,7 @@ needs to expose the body_instances of each successful selective pass
 and the ordered diagnostics of a failed one. See repro/components.lsrk.
 
 The sharing registry needs the current checked scope and syntax reader
-for each CsThunk.expr, with a Plan frame cut and an expression compiler
+for each CsThunk.expr, with an expression compiler
 for that owner. Frame checks need a checked CsComponent view walk with
 inline::attribute_values and class and font queries. The frame adapter
 loans type constructors and ordered children. Reuse that projection
@@ -209,3 +219,9 @@ separate scratch build used 458 paths and passed the release Lean build.
 The aggregate with the new components, sharing and frame consumers
 built as a release static library with Lean. The parent joined 559
 paths and resolved the previous color alias differences.
+
+### Parent join at aa4e82d684
+
+The combined library with these components consumers and the vendored
+Plan unsettled module built with 595 source paths. The release build
+reported 33,131 Lean approvals in 52,585 sites.

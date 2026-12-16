@@ -475,3 +475,38 @@ the integration totals.
 After tracking the last ledger, the first repository check exceeded
 the reference time limit again. Its unchanged retry passed all 22
 cases and verified 2,305 references in 60,888 files with none unchecked.
+
+## Shared Design, Folding, Plan, code and publication
+
+components.rs now uses the shared Forma and theme records for lazy
+lint selection and the typed Plan definition, argument and use rows
+for publication. A mapped use retains the two original span handles.
+The SVG call joins the graphics group's traversal with the complete
+owner registry. A specialized body lends its own definition and
+instance pair. The template caller retains the original registry.
+
+sharing.rs uses checked body admission in the active region and
+copies its interned code into the Rust Asm bridge. Plan frame cuts
+use the vendor implementation directly. The adapter lends append-only
+region-parent and arm-region columns, extending the loan as new rows
+appear. Rebuilding the entire Plan on every read would make an
+otherwise local bucket walk proportional to Plan size. The thunk
+ledger likewise lends just the selected slot. A hit returns the
+derive and checked type together. Commit follows code, derive,
+unsettled owner and optional site acceptance. Cancellation restores
+the suspended arm and instance. A region takes at most eight provider
+actions. Replaying its bounded replies keeps K responsible for
+ordering and receipt construction across the flat ABI.
+
+The initial sweeps exposed missing empty-tuple, mapped-handle,
+malformed cache and match-dispatch coverage. The revised tests check
+all four. For SVG a three-node example could not distinguish integer
+division by five from division by six. A five-node case puts a
+conditional after its sibling to exercise both division and stride.
+No changes were needed to the harvested Rust answers.
+
+The standalone release library and 109 lower library tests passed.
+The aggregate build on aa4e82d684 passed with 595 paths and 33,131
+Lean approvals in 52,585 sites. This aggregate includes the Plan
+unsettled module through base.txt. See NOTES.md for the builder and
+checked producer contracts that still prevent complete replacement.

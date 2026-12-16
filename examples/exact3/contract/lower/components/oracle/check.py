@@ -103,7 +103,7 @@ def tests(raw):
     if 'instances' in checks: text+='\n'+(root/'project.lsrk').read_text()
     if 'reads' in checks: text+='\n'+(root/'sharing.lsrk').read_text()
     if 'name' in checks and 'admit' in checks:
-        for name in ('catalog','directory','preparation','registry','vertices','visits','thunks','subjects','class_rows','providers','documents','checked_types','scope_reads','families','design_cache','plan_rows','svg_calls'):
+        for name in ('catalog','directory','preparation','registry','vertices','visits','thunks','subjects','class_rows','providers','documents','checked_types','scope_reads','families','design_cache','plan_rows','svg_calls','publication_calls'):
             part=(root/(name+'.lsrk')).read_text()
             if name=='documents':
                 from seams import document_fixture

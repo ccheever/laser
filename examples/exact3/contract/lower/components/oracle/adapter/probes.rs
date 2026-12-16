@@ -5,6 +5,12 @@ include!("../typed.rs");
 use cl_ffi::ffi::*;
 fn main(){
     check_publication();
+    assert_eq!(cl_sharing_reach(&[0,1],&[u32::MAX,0],1,u32::MAX).unwrap(),3);
+    assert_eq!(cl_sharing_dispatch(1,0,1,true,true,true,&[2,3],&mut [0;9]).unwrap(),4);
+    let mut enter=[0;4];
+    assert_eq!(cl_sharing_publish(1,0,0,0,3,4,0,0,0,0,&mut [0;2],&mut [0;5],
+        &mut enter,&mut [0],&mut [0;6]).unwrap(),3);
+    assert_eq!(enter[..2],[3,4]);
     let mut svg=[0;7];
     assert_eq!(cl_components_svg(3,9,b"path",&[2,3,2,0,0,12,1,2,0,0,4,0,1,3,0,0,4,0],&[2,12,0],
         &[0,0,12],&[2,0,0],false,&mut [0],&mut [0;2],&mut [0;6],&mut [0;7],&mut svg).unwrap(),1);

@@ -55,6 +55,9 @@ def install(lower):
     cache:Vec<u32>,
     types:Vec<Ty>,
     receipts:Vec<u32>,
+    published:Vec<u32>,
+    arm_regions:Vec<u32>,
+    region_parents:Vec<u32>,
     stack:Vec<u32>,
 ''').replace('parents: Vec<Option<u32>>','parents: Vec<u32>')
     code=replace(code,'    pub fn new(ex:', '            root_scope:',(here/'share_new.rs').read_text())
@@ -124,7 +127,7 @@ def integrate(work,run,stage):
     count=int(re.search(r'test result: ok. (\d+) passed',log).group(1))
     assert count==results['contract-lower']['ignored']
     reached=sorted(p.name for p in trace.iterdir())
-    assert 'cl_sharing_region' in reached
+    assert 'cl_sharing_dispatch' in reached
     results['width']=dict(command=' '.join(cmd),passed=count,reached=reached)
     results['bypasses_rejected']=bypasses(work,run)
     from .family_check import compare

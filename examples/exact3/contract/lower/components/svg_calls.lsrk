@@ -10,8 +10,6 @@ pub fn cl_components_svg(definition, instance: u32, text: Slice[u8], nodes, owne
   if (definition==CL_NONE)!=(instance==CL_NONE): return 5
   var count=owners.len
   if definition!=CL_NONE: count=0
-  let result=cl_publication_svg(text:,nodes:,owners: owners.take(count),table:,replies:,hoist:,edit order:,edit registry:,edit stack:,edit folded:,edit dst:)
-  if result==3:
-    if dst.len==0 or dst[0]>=replies.len: return 5
-    if replies[dst[0]]!=0: return 5
-  return result
+  for i in 0..<replies.len:
+    if replies[i]>6 or (replies[i]!=0 and nodes[6*i]!=2): return 5
+  return cl_publication_svg(text:,nodes:,owners: owners.take(count),table:,replies:,hoist:,edit order:,edit registry:,edit stack:,edit folded:,edit dst:)
