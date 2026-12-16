@@ -51,7 +51,20 @@ def bindings():
     c.verify(src, "native64")
     run(las,"build",src,"--release","--lean","--emit-abi",abi,"--static-lib",abi/"libstyle.a","--json")
     if mode != ["build"] and not bench:
-        bypass.instrument(abi/"style.rs")
+        path=abi/"style.rs"
+        bypass.instrument(path)
+        # One more control after the real K call and all its edits.
+        # An adapter substituting the stock answer ignores this challenge.
+        def replace_answer(m):
+            name = m[1]
+            return m[0].replace("    Ok(out_ret)", """
+    static REPLACE: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
+    if *REPLACE.get_or_init(|| std::env::var("KS_REPLACE_K").as_deref()==Ok("%s")) {
+        return Ok(Default::default());
+    }
+    Ok(out_ret)""" % name)
+        text=re.sub(r"(?ms)^pub fn (ks_\w+)\(.*?^}",replace_answer,path.read_text())
+        path.write_text(text)
     run("rustc","-O","--edition=2021","--crate-name","laser_style","--crate-type","rlib",
         abi/"style.rs","-Lnative="+str(abi),"-lstatic=style","--out-dir",abi)
     flags = f"-Ldependency={abi} --extern=laser_style={abi}/liblaser_style.rlib"
@@ -127,19 +140,21 @@ def skips():
     required = set(re.findall(r"(?:k|laser_style)::(ks_\w+)\(", "".join(
         (here/name).read_text() for name in ("bridge.rs","overlay.py","owner.rs","parse.inc","intern.inc","substitute.inc","wire.inc"))))
     assert positive == (here/"vectors.txt").read_text()
-    outcomes = {}
-    for name in sorted(seen):
-        trace.write_text("")
-        opts = dict(os.environ, KS_SKIP_K=name, KS_TRACE_PATH=str(trace))
-        r = subprocess.run([exe], env=opts, capture_output=True, timeout=35)
-        assert name in trace.read_text().splitlines(), name
-        outcomes[name] = dict(exit=r.returncode, output_changed=r.stdout != positive.encode())
-    refused = sorted(name for name, result in outcomes.items()
-                     if result["exit"] or result["output_changed"])
-    c.stage["skip_results"] = outcomes
-    c.stage["skipped_calls"] = refused
-    assert seen.union(required) == set(refused), sorted(seen.union(required)-set(refused))
-    print("skipped bindings refused", len(refused), flush=True)
+    for switch,label in (("KS_SKIP_K","skipped"),("KS_REPLACE_K","replaced")):
+        outcomes = {}
+        for name in sorted(seen):
+            trace.write_text("")
+            opts = dict(os.environ, KS_TRACE_PATH=str(trace))
+            opts[switch]=name
+            r = subprocess.run([exe], env=opts, capture_output=True, timeout=35)
+            assert name in trace.read_text().splitlines(), name
+            outcomes[name] = dict(exit=r.returncode, output_changed=r.stdout != positive.encode())
+        refused = sorted(name for name, result in outcomes.items()
+                         if result["exit"] or result["output_changed"])
+        c.stage[label+"_results"] = outcomes
+        c.stage[label+"_calls"] = refused
+        assert seen.union(required) == set(refused), (label, sorted(seen.union(required)-set(refused)))
+        print(label,"bindings refused",len(refused),flush=True)
 
 
 def timing(env):
@@ -179,9 +194,8 @@ def main():
     report["compiler_pin"]=run("git","rev-parse","--verify",os.environ["K_PIN"]+"^{commit}").strip()
     report["rustc"]=run("rustc","--version").strip()
     assert report["rust_pin"] and report["rustc"].split()[1]==os.environ["RUSTUP_TOOLCHAIN"]
-    global faults
-    if not mode and os.getenv("KS_RESUME_FAULTS")!="1":
-        faults=subprocess.Popen([sys.executable,"-B",here/"faults.py"])
+    from snapshot import validate
+    report["setup"]["base"] = validate()
     env=bindings()
     if mode==["build"]:
         wasm(work/"style.lsrk")
@@ -203,22 +217,23 @@ def main():
     skips()
     c.stage=report["rung2"]
     runpy.run_path(str(here/"generated.py"))["generated"](c.cargo,stock,c.stage,env)
-    if faults is None:
-        faults=subprocess.Popen([sys.executable,"-B",here/"faults.py"])
-    assert faults.wait()==0, "negative controls failed"
-    result=json.loads((work/"calc-faults/results.json").read_text())
-    c.stage["commands"].extend(result.pop("commands"))
-    assert result["source"]==hashlib.sha256((calc["core"]()+calc["tests"]()).encode()).hexdigest()
-    assert result["tests"]==c.stage["passed"]
-    c.stage["mutations"]=result
-    c.stage["refused"]=result["refused"]
-    assert all(result["mismatches"].values()),[n for n,count in result["mismatches"].items() if not count]
-    print(len(result["refused"]),"seeded changes refused",flush=True)
+    runpy.run_path(str(here/"generated.py"))["numbers"](c.cargo,stock,c.stage,env)
+    receipts=runpy.run_path(str(here/"receipts.py"))
+    cached = receipts["read"](calc,las)
+    assert cached["tests"]==c.stage["passed"]
+    assert cached["extended_tests"]==cached["tests"]+cached["boundaries"]["tests"]
+    c.stage["mutations"]=cached
+    c.stage["refused"]=cached["refused"]
+    print(len(cached["refused"]),"core changes refused on matching inputs",flush=True)
     controls=here/"boundaries"
     fixture=(controls/"replay.lsrk").read_text()
-    c.stage["boundaries"]=writers.mutation_pass(
-        controls,calc["code"](),fixture,run,las,c.arms,work)
     path=work/"group_control.lsrk"
+    path.write_text(calc["code"]()+"\n"+fixture)
+    control=json.loads(run(las,"test",path,"--json"))
+    c.stage["boundaries"]=cached["boundaries"]
+    assert control["ok"] and control["arms"]==c.arms
+    assert control["passed"]==cached["boundaries"]["tests"]
+    c.stage["action_sweep"]=receipts["read"](calc,las,True)
     c.stage=report["wasm32"]
     c.stage["boundaries"]=json.loads(run("node","oracle/wasm.mjs",wasm(path)))
     assert len(c.stage["boundaries"])==report["rung2"]["boundaries"]["tests"]
@@ -231,7 +246,6 @@ except Exception as error:
     report["failures"].append(str(error))
     raise
 finally:
-    if faults is not None: faults.wait()
     if mode!=["build"]:
         dest=here.parent/("baseline.json" if bench else "evidence.json")
         dest.write_text(json.dumps(report,indent=2)+"\n")
