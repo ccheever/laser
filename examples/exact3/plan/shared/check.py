@@ -140,7 +140,7 @@ def wasm_run(work, module):
     return (int(re.search(r'matched (\d+)', log)[1]) if code == 0 else 0), log
 
 
-def suite(work, module):
+def module_suite(work, module):
     """A test module on the three native arms and on wasm32."""
     code, log = run(laser, 'test', module+'.lsrk', '--target=native64', '--pilot-fuel', '200000000', '--json', cwd=work)
     passed = json.loads(log[log.index('{'):])['passed'] if code == 0 else 0
@@ -240,7 +240,7 @@ def main():
         result['table_skips'] = {'tables': len(chosen), 'refused': table_refused, 'survivors': table_survivors}
         fixtures(work)
         for module, expected in API_TESTS:
-            passed, wasm, log = suite(work, module+'_test')
+            passed, wasm, log = module_suite(work, module+'_test')
             assert passed == expected and wasm == expected, (module, passed, wasm, log[-3000:])
             result[module] = {'native_three_arm': passed, 'wasm32': wasm}
         for module, expected in API_TESTS:
