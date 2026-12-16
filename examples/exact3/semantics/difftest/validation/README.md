@@ -24,5 +24,5 @@ emission and command execution remain in Rust. See the parent API for
 the check and run entry points.
 
 The adapters occupy 50 Rust lines. The probe has 78 Rust lines and
-the replay 38 K lines. Python uses 87 lines here plus the shared 116,
+the replay 38 K lines. Python uses 87 lines here plus 170 shared runner and control lines,
 and the shell wrapper has 12.

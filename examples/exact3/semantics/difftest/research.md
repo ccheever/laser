@@ -131,8 +131,8 @@ binary and the K adapter.
     not suggested without existing block: caltrain: chooseScheme writes only none
 
 This is consistent with the earlier [observe](../../plan/observe/research.md)
-and [lower](../../contract/lower/research.md) runs. The full check retains
-the failure and exits nonzero. The dependent's 14 tests passed, including
+and [lower](../../contract/lower/research.md) runs. The original gate exited nonzero.
+The current comparison retains the failure under its test name. The dependent's 14 tests passed, including
 the program ledger and actual Lean execution. No lead row claims rung 3.
 
 In an earlier comparison both 105-test library executables ran with
@@ -362,3 +362,49 @@ branches in the string argument writer and the inclusive capacity
 guard in the parameter helper. A new private replay covers every
 insufficient length, exact fit, a full buffer with no further arguments
 and a full buffer with an outstanding argument.
+
+The same sample then rejected 40 of 40 changes. This sample is separate
+from the 28 fixed generator faults checked on every full run.
+
+### Checking adapter results
+
+The direct harnesses now exercise two ways to break an entry. One
+skips it. The other alters the completed binding reply, or the field
+read from that reply for the property input accessor. The selected
+entry scopes the change. Batch workers receive the caller's flag when
+they start. A witness from the changed path and a failed comparison
+or a violated batch completion invariant are required. Generated code
+lives in scratch. The Cargo runs use the ordinary adapters.
+
+The first action probe forged a span starting at 4294967295. The first
+type probe forged an impossible tag, and the verify probe tried to
+execute an incomplete success result. Those failed before the expected
+comparison. Returning no action, another valid literal or a file error
+now takes each probe to the original equality check. The first batch
+probe failed to propagate its flag to a worker and missed a skipped
+ticket. The test now checks the worker's completed claim.
+
+For the 16 lead entries a third control executes the selected adapter
+and substitutes the original Rust answer. Independent copies of
+the RNG, mirror and census preserve the stock state. The original
+answer masks the altered K result. The harness detects a substitution
+because it requires the altered result to cause a mismatch. The other
+groups test response use without generating an independent replacement
+body for every entry.
+
+### Limits and suite results
+
+The Lean writer now partitions at Unicode boundaries before the
+maximum escaped output could exceed a K slice. The probe forces short
+loans and checks the joined result against Contract. Lowering hex
+uses a separate two-byte output bound. The gate encoder caps its
+initial allocations and each retry. Aggregate record inputs, packed
+observations, category scratch space and other tables still have
+single-loan limits. No multi-gigabyte allocation is part of the proof.
+
+The [suite reader](oracle/parity.py) checks complete libtest counts,
+sorted case names, the failure and ignored lists and the process exit.
+The negative controls change completeness, names, failures and exit
+independently. The raw results remain available even when both builds
+show the same failure. The dependent and both individual live Lean
+tests must pass. Matching failures leave rung 3 blocked.

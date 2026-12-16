@@ -29,6 +29,14 @@ the integration tree.
 * Preserve the Caltrain assertion and all opt-in checks. Do not refresh
   the recording to address an integration failure.
 
+## Update 7
+
+The navigation implementation now uses the read tracker and RNG.
+The generator still requests expressions and literals from adjacent
+modules. The default and opt-in suites must agree with stock Rust on
+every named outcome. The raw failures remain blockers for rung 3.
+Use [the report](REPORT.md) to distinguish the two results.
+
 ## Update 6 handoff
 
 [SEAMS.tsv](SEAMS.tsv) records the initial partial rows. Lines are
