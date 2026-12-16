@@ -13,4 +13,7 @@ fi
 export CARGO_PROFILE_RELEASE_LTO=false PYTHONDONTWRITEBYTECODE=1
 export TMPDIR="$(mktemp -d "$CARGO_TARGET_DIR/integration.XXXXXXXX")"
 echo "Results in $TMPDIR"
-exec python3 oracle/check.py "${1:-check}"
+python3 oracle/check.py "${1:-check}"
+if [[ ${1:-check} == check ]]; then
+    python3 oracle/adapter/release.py "$TMPDIR"
+fi

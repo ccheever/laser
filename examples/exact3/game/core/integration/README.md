@@ -275,7 +275,9 @@ to the root of the pinned Exact3 tree for the Cargo stages. Use
   directory, module declarations, source locations, holders and roots.
   The original Rust test still invokes Bun. The comparison accepts
   only identical test outcomes and the specific missing-Bun failure
-  on a machine without it. That result keeps rung 3 open.
+  on a machine without it. The separate full release suite also
+  compares all test names and outcomes, checking both sides of
+  the stock page-counter assertion. Either failure keeps rung 3 open.
 * Rust owns the arbitrary Hasher and formatter, Copy and structural
   equality derives, capability and game trait implementations, host
   allocation and testing infrastructure. Most of Sim, World, Store,
@@ -284,5 +286,5 @@ to the root of the pinned Exact3 tree for the Cargo stages. Use
 The production files here contain 54 K lines including the generated
 constant. Scaffolding in oracle/ comprises 360 Rust lines, 607 Python
 lines, 32 JavaScript lines and 291 K lines outside adapter/. The
-adapter and its controls comprise 116 Rust and 128 Python lines.
+adapter and its controls comprise 116 Rust and 179 Python lines.
 These counts exclude generated bindings, vectors and vendor files.

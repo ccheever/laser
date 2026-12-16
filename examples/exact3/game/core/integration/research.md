@@ -81,3 +81,15 @@ entry. The two decoder generators call the optimized native library.
 The million cases per type are not counted as Pilot or Wasm executions.
 Runtime checks remain at residual sites. This experiment establishes
 neither shipping parity nor a complete Rust replacement.
+
+## Controls against the original suite
+
+The adapter phase replaces bodies in a separate copy of the pinned
+tree. A byte comparison guards the core/tests sources. Development
+and release runs compare the full multisets of test names and statuses.
+Replacing the macro shifts the source location of the private Readme
+doctest. Only that line number is normalized. Both original and adapted
+release suites report 0 where the copy audit expects 16. Both
+development suites need the missing Bun launcher. Neither failure
+is credited as a passing case. The comparison command reports
+regressions separately from these two stock failures.

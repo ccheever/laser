@@ -26,6 +26,18 @@ mode recognizes all five rows.
   K and 2.45 ms through Rust for 500,000 iterations. Both median peak
   resident sizes were 1,671,168 bytes. Keep the reference.
 
+## Release suite control
+
+Both complete release suite binaries passed 324 cases, failed the
+same one and ignored 14. Their case lists matched. The failing test
+was cow_paging_020::column_copy_stats_and_audit in the Pages group.
+Both processes exited with status 101. At core/tests/cow_paging_020.rs:101:5
+both printed
+
+    assertion `left == right` failed
+      left: 0
+     right: 16
+
 ## Blockers
 
 Rung 3 remains open. In both builds the unmodified Rust test
