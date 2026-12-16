@@ -426,3 +426,29 @@ pub fn efs_unix_detail(reason: u32,edit dst: Slice[u8]) -> u32:
 	let n=efs_perform_message(op: reason,parent: true,edit dst: dst.tail_mut(at))
 	if n==gr_NONE: return gr_NONE
 	return at+n
+
+// Bounded decoding for directory entries and large arguments. Supply up
+// to three more input bytes after 'until' so a scalar (or invalid prefix)
+// crossing a loan boundary is consumed once. State holds decoded size and
+// the last non-space end across loans. Return [consumed, produced].
+pub fn efs_decode_part(s: Slice[u8],until: u32,trim: bool,edit state: Slice[u64],edit dst: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	if until>s.len or state.len!=2: return efs_MAX
+	var i: u32=0
+	var n: u32=0
+	var end=state[1]
+	while i<until:
+		let unit=efs_lossy_unit(s.tail(i))
+		let width=unit&255
+		let space=trim and gr_space(s.tail(i))!=0
+		if not space or state[0]!=0 or n!=0:
+			if unit>255:
+				n=gr_put(edit dst:,p: n,s: b"\xef\xbf\xbd")
+			else:
+				n=gr_put(edit dst:,p: n,s: s.tail(i).take(width))
+			if n==gr_NONE or state[0]>efs_MAX-as_u64(n): return efs_MAX
+			if not space: end=state[0]+as_u64(n)
+		i+=width
+	state[0]+=as_u64(n)
+	state[1]=end
+	return (as_u64(i)<<32)|as_u64(n)

@@ -326,7 +326,7 @@ impl Drop for Staged {
     }
 }
 pub fn resolve_sqlite(g: &GrantSet, d: Option<&AppDirectories>, p: &str) -> Answer<PathBuf> {
-    if !p.starts_with("app:") {
+    if !efs_sqlite_app(p.as_bytes()).unwrap() {
         let path = normalize(p)?;
         if permissions(g, path.to_str().unwrap()) & 4 == 0 {
             return Err(error(11, p));
@@ -348,7 +348,7 @@ pub fn resolve_sqlite(g: &GrantSet, d: Option<&AppDirectories>, p: &str) -> Answ
     let canonical = &dst[..n as usize];
     let rel = &canonical[efs_offset(canonical).unwrap() as usize + 1..];
     let physical = d.paths[index].join(std::str::from_utf8(rel).unwrap());
-    let a = physical.parent().unwrap().metadata()?;
+    let a = parts(&physical).0.unwrap().metadata()?;
     let b = parent.0.metadata()?;
     let leaf = match std::fs::symlink_metadata(parent.entry()?) {
         Ok(m) => kind(&m),

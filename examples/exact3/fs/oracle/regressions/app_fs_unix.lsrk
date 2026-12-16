@@ -27,3 +27,36 @@ pub fn test_efs_private_stat_charge() -> bool:
 	let n=efs_stat_size(size: 4,modified: 0,mode: 420,file: true,dir: false,link: false)
 	if n!=93: return false
 	return efs_finish(tag: 4,n:,limit: 92)==12 and efs_finish(tag: 4,n:,limit: 93)==0
+
+pub fn test_efs_private_decode_loan() -> bool:
+	facets no_gc, fuel
+	var state: FixedArray[u64,2]=fixed_new()
+	var buf: FixedArray[u8,8]=fixed_new()
+	if efs_decode_part(s: b" \xf0\x9f\x93\xb8 ",until: 2,trim: true,edit state: state.as_mut_slice(),edit dst: buf.as_mut_slice())!=((as_u64(5)<<32)|4): return false
+	if state[0]!=4 or state[1]!=4: return false
+	if efs_decode_part(s: b" \t",until: 2,trim: true,edit state: state.as_mut_slice(),edit dst: buf.as_mut_slice())!=((as_u64(2)<<32)|2): return false
+	if state[0]!=6 or state[1]!=4: return false
+	if efs_decode_part(s: b"\xff",until: 1,trim: false,edit state: state.as_mut_slice(),edit dst: buf.as_mut_slice())!=((as_u64(1)<<32)|3): return false
+	if state[0]!=9 or state[1]!=9 or not gr_eq(a: buf.as_slice().take(3),b: b"\xef\xbf\xbd"): return false
+	if efs_decode_part(s: b"ab",until: 3,trim: false,edit state: state.as_mut_slice(),edit dst: buf.as_mut_slice())!=efs_MAX: return false
+	state[0]=4294967295
+	let n=efs_decode_part(s: b" x ",until: 3,trim: true,edit state: state.as_mut_slice(),edit dst: buf.as_mut_slice())
+	return n!=efs_MAX and state[0]==4294967298 and state[1]==4294967297
+
+pub fn test_efs_private_unix_edges() -> bool:
+	facets no_gc, fuel
+	if efs_snapshot(absolute: true,missing_ok: false,err: 0)!=0: return false
+	var state: FixedArray[u64,4]=fixed_new()
+	state[0]=2
+	if efs_read(edit state: state.as_mut_slice(),cap: 17,event: 2,err: 0,kind: 0,count: 0)!=3 or state[2]!=18: return false
+	state[0]=2
+	if efs_read(edit state: state.as_mut_slice(),cap: 65536,event: 2,err: 0,kind: 0,count: 0)!=3 or state[2]!=65536: return false
+	var order: FixedArray[u32,1]=fixed_new()
+	var starts: FixedArray[u32,1]=fixed_new()
+	if efs_sort_names(edit order: order.as_mut_slice(),starts: starts.as_slice(),data: b""): return false
+	if efs_modified(ms: 1999,lstat: false)!=1999 or efs_modified(ms: 1999,lstat: true)!=1000: return false
+	if efs_stat_bytes(size: 42,doc: true,dir: true)!=0: return false
+	if efs_directory_step(event: 2,err: 0,create: false)!=0: return false
+	var msg: FixedArray[u8,80]=fixed_new()
+	let n=efs_unix_detail(reason: 19,edit dst: msg.as_mut_slice())
+	return gr_eq(a: msg.as_slice().take(n),b: b"filesystem: read needs a regular file")

@@ -153,7 +153,15 @@ impl FsRoots {
                 &folder.path.to_string_lossy(),
                 1,
             )?;
-            for component in tail.split('/').filter(|part| !part.is_empty()) {
+            let mut rest = tail.as_bytes();
+            loop {
+                let span = efs_reach_next(rest).unwrap();
+                if span == 0 {
+                    break;
+                }
+                let end = (span >> 32) as usize;
+                let component = std::str::from_utf8(&rest[span as u32 as usize..end]).unwrap();
+                rest = &rest[end..];
                 file = host::at(&file, component, libc::O_DIRECTORY, 0)?;
                 at.push(component);
             }
@@ -228,8 +236,9 @@ impl KnownFolderGuard {
         let home = table.home.clone();
         let mut register = |p: &Path| {
             table.entries.insert("", p);
-            if efs_guard_alias(p.parent().is_some(), p.file_name().is_some()).unwrap() {
-                let alias = realize(p.parent().unwrap()).join(p.file_name().unwrap());
+            let (parent, leaf, _) = parts(p);
+            if efs_guard_alias(parent.is_some(), leaf.is_some()).unwrap() {
+                let alias = realize(parent.unwrap()).join(leaf.unwrap());
                 table.entries.insert("", &alias);
             }
         };

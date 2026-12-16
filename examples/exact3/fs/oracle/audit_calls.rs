@@ -88,6 +88,31 @@ pub fn run() {
         let v = limited(FsOp::Stat, "app:/data/f.txt", bytes);
         println!("charge stat {bytes} {:?}", v.map(|_| ()));
     }
+    let long = "0".repeat((1 << 20) + 1);
+    let access = run_with_context(
+        &ctx,
+        FsOp::Access,
+        "app:/data/f.txt",
+        None,
+        Some(long.as_bytes()),
+    );
+    println!("decimal window {access:?}");
+    let padded = format!("{}SHA256", " ".repeat((1 << 20) + 1));
+    let hash = run_with_context(
+        &ctx,
+        FsOp::Digest,
+        "app:/data/f.txt",
+        None,
+        Some(padded.as_bytes()),
+    );
+    println!("argument window {hash:?}");
+    let bad = format!("{}éz", "a".repeat((1 << 20) - 1));
+    let message = digest(fs::File::open(root.join("f.txt")).unwrap(), &bad).unwrap_err();
+    println!(
+        "digest window {} {}",
+        message.len(),
+        message.ends_with(&bad.to_ascii_uppercase())
+    );
     let locks = LockTable::new();
     let ctx = FsContext {
         locks: Some(&locks),

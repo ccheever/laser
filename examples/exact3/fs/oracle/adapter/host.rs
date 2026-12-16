@@ -1,18 +1,53 @@
 use super::*;
 pub(crate) fn unix_detail(reason: u32) -> String {
-    let mut dst = [0;96];
-    let n=efs_unix_detail(reason,&mut dst).unwrap();
+    let mut dst = [0; 96];
+    let n = efs_unix_detail(reason, &mut dst).unwrap();
     String::from_utf8(dst[..n as usize].to_vec()).unwrap()
 }
-fn argument(bytes: &[u8]) -> Answer<String> {
+const LOAN: usize = 1 << 20;
+fn decode(mut bytes: &[u8], trim: bool) -> String {
+    let mut state = [0u64; 2];
+    let mut output = Vec::new();
+    let mut buffer = vec![0; bytes.len().min(LOAN + 3) * 3];
+    while !bytes.is_empty() {
+        let until = bytes.len().min(LOAN);
+        let chunk = &bytes[..bytes.len().min(until + 3)];
+        let span = efs_decode_part(chunk, until as u32, trim, &mut state, &mut buffer).unwrap();
+        assert_ne!(span, u64::MAX);
+        output.extend_from_slice(&buffer[..span as u32 as usize]);
+        bytes = &bytes[(span >> 32) as usize..];
+    }
+    output.truncate(state[1] as usize);
+    String::from_utf8(output).unwrap()
+}
+fn numeric(mut data: &[u8]) -> std::borrow::Cow<'_, [u8]> {
+    if data.len() <= LOAN {
+        return data.into();
+    }
+    let mut state = [0; 2];
+    let mut compact = vec![0; 21];
+    while !data.is_empty() {
+        let until = data.len().min(LOAN);
+        let chunk = &data[..data.len().min(until + 3)];
+        let n = efs_decimal_part(chunk, until as u32, &mut state, &mut compact).unwrap();
+        if n == u32::MAX {
+            return Vec::new().into();
+        }
+        data = &data[n as usize..];
+    }
+    compact.truncate(state[0] as usize);
+    compact.into()
+}
+fn argument(bytes: &[u8]) -> String {
+    if bytes.len() > LOAN {
+        return decode(bytes, true);
+    }
     let mut decoded = vec![0; bytes.len() * 3];
     let span = efs_argument(bytes, &mut decoded).unwrap();
-    if span == u64::MAX {
-        return Err(error(9, "argument exceeds output capacity"));
-    }
+    assert_ne!(span, u64::MAX);
     decoded.truncate((span >> 32) as usize);
     decoded.drain(..span as u32 as usize);
-    Ok(String::from_utf8(decoded).unwrap())
+    String::from_utf8(decoded).unwrap()
 }
 // Read the kernel's current spelling only when the operation requests it.
 #[cfg(target_os = "linux")]
@@ -199,7 +234,17 @@ pub fn read_bounded_file(
     }
 }
 pub fn digest(mut f: File, alg: &str) -> Result<String, String> {
-    let size = efs_algorithm(alg.as_bytes()).unwrap();
+    let size = efs_algorithm(&alg.as_bytes()[..alg.len().min(LOAN)]).unwrap();
+    if size == 0 && alg.len() > LOAN {
+        let mut buf = vec![0; 64];
+        let n = efs_digest_error(b"", &mut buf).unwrap() as usize;
+        buf.truncate(n);
+        buf.extend_from_slice(alg.as_bytes());
+        for chunk in buf[n..].chunks_mut(LOAN) {
+            assert_eq!(efs_digest_part(chunk).unwrap() as usize, chunk.len());
+        }
+        return Err(String::from_utf8(buf).unwrap());
+    }
     if size == 0 {
         let mut buf = vec![0; alg.len() + 64];
         let n = efs_digest_error(alg.as_bytes(), &mut buf).unwrap();
@@ -248,7 +293,7 @@ fn collect_names(entries: std::fs::ReadDir, limit: u64) -> io::Result<FsResult> 
     let mut starts = vec![0];
     let mut used = 0;
     for entry in entries {
-        let name = entry?.file_name().to_string_lossy().into_owned();
+        let name = decode(entry?.file_name().as_encoded_bytes(), false);
         let i = starts.len() - 1;
         starts.push(0);
         data.resize(data.len() + name.len(), 0);
@@ -311,7 +356,20 @@ pub(crate) fn execute(
     let mut target = None;
     let mut result = FsResult::Done;
     let limit = budget();
-    match efs_leaf_check(op, doc, !source.1.is_empty(), ctx.locks.is_some(), data).unwrap() {
+    let mode_input = numeric(if matches!(op, 13 | 14 | 17) {
+        data
+    } else {
+        b""
+    });
+    match efs_leaf_check(
+        op,
+        doc,
+        !source.1.is_empty(),
+        ctx.locks.is_some(),
+        &mode_input,
+    )
+    .unwrap()
+    {
         0 => {}
         1 => {
             let m = std::fs::symlink_metadata(source.entry()?);
@@ -329,7 +387,7 @@ pub(crate) fn execute(
         8 => return Err(error(8, unix_detail(op))),
         _ => return Err(error(9, unix_detail(9))),
     }
-    let arg = argument(if op == 15 || op == 16 { data } else { b"" })?;
+    let arg = argument(if op == 15 || op == 16 { data } else { b"" });
     let failed = |e: io::Error| {
         if doc {
             guest(DocumentError::from(e).kind as u32, path)
@@ -376,7 +434,7 @@ pub(crate) fn execute(
             9 => result = stat(meta.as_ref().unwrap(), doc, false),
             10 => AtomicTarget(Parent(source.0.try_clone()?, source.leaf()?.into())).write(data)?,
             11 => {
-                let mode = efs_mode(data).unwrap();
+                let mode = efs_mode(&mode_input).unwrap();
                 if mode == u32::MAX {
                     return Err(error(8, unix_detail(14)));
                 }
@@ -391,7 +449,7 @@ pub(crate) fn execute(
                     libc::O_RDWR | libc::O_CREAT,
                     0o644,
                 )?;
-                let ms = efs_timeout(data).unwrap();
+                let ms = efs_timeout(&mode_input).unwrap();
                 let id = ctx
                     .locks
                     .ok_or_else(|| error(7, path))?
@@ -470,7 +528,7 @@ pub(crate) fn execute(
             }
             24 => {
                 let name = c(source.leaf()?)?;
-                let mode = efs_access_mode(data).unwrap();
+                let mode = efs_access_mode(&mode_input).unwrap();
                 if mode > u32::MAX as u64 {
                     return Err(error(8, unix_detail(13)));
                 }
@@ -613,8 +671,7 @@ pub fn perform(
     use std::fs as disk;
     use std::os::unix::{ffi::OsStrExt, fs::PermissionsExt};
     let data = data.unwrap_or_default();
-    let parent = path.parent();
-    let leaf = path.file_name();
+    let (parent, leaf, unicode) = parts(path);
     let failed = |e| FsError::from_io(path.display(), e);
     let invalid = |status| {
         let mut buf = [0; 80];
@@ -625,13 +682,18 @@ pub fn perform(
         data
     } else {
         b""
-    })?;
+    });
     let arg = text.as_str();
+    let mode_input = numeric(if matches!(op, FsOp::Access | FsOp::Chmod | FsOp::Flock) {
+        data
+    } else {
+        b""
+    });
     let request = efs_perform(
         op as u32,
         destination.is_some(),
         locks.is_some(),
-        leaf.is_some_and(|s| op != FsOp::AtomicWriteFile || s.to_str().is_some()),
+        leaf.is_some() && (op != FsOp::AtomicWriteFile || unicode),
         parent.is_some(),
     )
     .unwrap();
@@ -665,7 +727,7 @@ pub fn perform(
         ))
         .write(data)?,
         11 => {
-            let mode = efs_mode(data).unwrap();
+            let mode = efs_mode(&mode_input).unwrap();
             if mode == u32::MAX {
                 return Err(invalid(8));
             }
@@ -681,7 +743,7 @@ pub fn perform(
                 .map_err(failed)?;
             return locks
                 .unwrap()
-                .lock(f, Duration::from_millis(efs_timeout(data).unwrap()))
+                .lock(f, Duration::from_millis(efs_timeout(&mode_input).unwrap()))
                 .map(handle)
                 .map_err(|e| {
                     error(
@@ -697,7 +759,9 @@ pub fn perform(
         16 => {
             disk::copy(path, destination.unwrap()).map_err(failed)?;
         }
-        17 => return collect_names(disk::read_dir(path).map_err(failed)?, budget()).map_err(failed),
+        17 => {
+            return collect_names(disk::read_dir(path).map_err(failed)?, budget()).map_err(failed)
+        }
         18 => disk::create_dir_all(path).map_err(failed)?,
         19 => {
             let dir = match File::open(parent.unwrap()) {
@@ -733,7 +797,7 @@ pub fn perform(
             ))
         }
         24 => {
-            let mode = efs_access_mode(data).unwrap();
+            let mode = efs_access_mode(&mode_input).unwrap();
             if mode > u32::MAX as u64 {
                 return Err(invalid(8));
             }
