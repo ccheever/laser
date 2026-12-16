@@ -121,3 +121,41 @@ exports `MotionNumber` with `value: f64, present: bool`, the vendored
 `motion_word_time_like`, `motion_word_easing_call`, `motion_anim_count`
 and `motion_anim_ident`. The stable style entry points above handle all
 intermediate row and diagnostic layouts for the consumer.
+
+## Animation roles for contract/syntax
+
+Vendor [motion_slots.lsrk](shared/motion_slots.lsrk) alone for
+`contract/syntax/src/scope/motion.rs`. The file includes all numeric,
+word and UTF-8 helpers. For edits through a typed record, also vendor
+[motion_slot_edits.lsrk](shared/motion_slot_edits.lsrk). The
+[consumer test](shared/test_motion_slots.lsrk) exercises both forms.
+
+| Stable item | Layout or operation |
+| --- | --- |
+| `MotionRole` | Seven u32 fields in order, `time`, `easing`, `count`, `direction`, `fill`, `play`, `name`. |
+| `motion_roles()` | Return the field values 0 through 6, in Rust enum order. |
+| `MotionSlots` | `times: u8, eased: bool, counted: bool, directed: bool, filled: bool, stated: bool, named: bool` |
+| `motion_slots_empty()` | Return the all-clear record. Packed initial state is 0. |
+| `motion_slots_unpack(state)` | Decode the low 14 bits. |
+| `motion_slots_fill(state:, role:)` | Assign a computed role using its zero-based ordinal. |
+| `motion_slots_take(state:, word:)` | Classify a literal and update the packed state. |
+| `motion_animation_parse_is_easing(s)` | Recognize easing keywords and function prefixes without checking arguments, including spring(. |
+| `motion_slots_pack(slots)` | Encode a typed record for use as a state key. |
+| `motion_slots_fill_role(role:, edit slots:)` | Require role below 7. Update the record and return whether the role was accepted. |
+| `motion_slots_take_word(word:, edit slots:)` | Update the record and return the ordinal or UINT32_MAX on refusal. |
+
+The last three functions live in motion_slot_edits.lsrk. For packed calls,
+`result >> 24` is zero on refusal and the accepted ordinal plus one on
+success. Use `result & 16383` as a state key. The low byte counts times.
+Bits 8 through 13 hold the six remaining occupancy flags. A third time is
+refused but still increments the saturating count, just as Slots::fill
+does. A prefix search should drop refused edges. To start another
+animation, use state zero.
+
+```text
+from "motion_slots.lsrk" import MotionRole, motion_roles, motion_slots_take
+
+pub fn reads_as_name(word: Slice[u8], state: u32) -> bool:
+	let next=motion_slots_take(state:, word:)
+	return (next>>24)==motion_roles().name+1
+```

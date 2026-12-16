@@ -70,3 +70,13 @@ the transition count, property IDs, timing tags and error spans for the
 761-line dataset.rs request. Keep the literal-character check in lower.
 The public K imports cover the motion part of part_value. No consumer
 coverage change is claimed by the motion lead.
+
+## contract/syntax
+
+The [slot and role API](EXPORTS.md#animation-roles-for-contractsyntax)
+supplies the packed state and all seven ordinals for the 156-line
+scope/motion.rs request. Use motion_slots_take on literal edges and
+motion_slots_fill for computed parts. motion_animation_parse_is_easing
+checks the prefix even when the function arguments contain holes.
+Forward and reverse reachability remain with syntax. Both consumer
+requests are published. Each consumer owns adoption and row credit.
