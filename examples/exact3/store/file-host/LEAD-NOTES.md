@@ -293,6 +293,7 @@ keep their coverage status until their adapters invoke the shared owners.
 | `src/native/volume.rs` | [`shared/descriptor_owner.lsrk`](shared/descriptor_owner.lsrk) | Use descriptor_close to detach a file and retain its device and inode. Use descriptor_install to validate a reopened descriptor before transferring ownership. |
 | `src/native/volume.rs` | [`shared/window.lsrk`](shared/window.lsrk) | Use witness_observe to open or reset the debt window. Pass the previous debt to the deadline calculation and charge a successful payment with witness_complete. |
 | `src/native/volume.rs` | [`shared/slot_map.lsrk`](shared/slot_map.lsrk) | Initialize root and head arrays with slots_start. Publish a completed write with slot_record and use slot_latest for the newest image. The web codec owns the immutable images. |
+| `src/native/volume.rs` | [`shared/manifests.lsrk`](shared/manifests.lsrk) | Use manifest_write to stage an immutable byte range and manifest_read to copy it back. Use manifest_show to replace both visible slots with one generation. |
 
 ### native
 
@@ -309,6 +310,7 @@ keep their coverage status until their adapters invoke the shared owners.
 | `src/native/mod.rs` | [`shared/use_order.lsrk`](shared/use_order.lsrk) | Use use_place and use_forget for Handles.open in increasing use order. Pass the call boundary to use_victim during each close pass. |
 | `src/native/mod.rs` | [`shared/inspect.lsrk`](shared/inspect.lsrk) | Use inspect_begin and inspect_next for OpenReader::inspect. Dispatch the selected lookup and feed back each range visitor decision. Settle every successful begin even after lookup failure. |
 | `src/native/mod.rs` | [`shared/native_directory.lsrk`](shared/native_directory.lsrk) | Construct NativeDirectory with native_directory. Use native_instrument to install the descriptor limits, exhaustion token and shared trace before opening. |
+| `src/native/mod.rs` | [`shared/manifests.lsrk`](shared/manifests.lsrk) | Use manifest_write to stage an immutable byte range and manifest_read to copy it back. Use manifest_show to replace both visible slots with one generation. |
 
 ### store
 

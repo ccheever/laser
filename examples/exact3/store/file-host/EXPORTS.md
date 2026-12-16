@@ -154,3 +154,9 @@ Use witness_observe to open or reset the debt window. Pass the previous debt to 
 [`shared/slot_map.lsrk`](shared/slot_map.lsrk) exports `SlotImage`, `slots_start`, `slot_record`, `slot_latest`.
 
 Initialize root and head arrays with slots_start. Publish a completed write with slot_record and use slot_latest for the newest image. The web codec owns the immutable images.
+
+### Volume.manifests
+
+[`shared/manifests.lsrk`](shared/manifests.lsrk) exports `ManifestPair`, `manifest_empty`, `manifest_write`, `manifest_show`, `manifest_read`.
+
+Use manifest_write to stage an immutable byte range and manifest_read to copy it back. Use manifest_show to replace both visible slots with one generation.
