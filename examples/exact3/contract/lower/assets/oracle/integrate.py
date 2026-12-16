@@ -25,6 +25,7 @@ private_faults={
     'cl_assets_family_values': ('token && out_ret>0','out_ret=0'),
 }
 public_faults={
+    'cl_assets_sources': ('out_ret>0','out_ret=0'),
     'cl_assets_declarations': ('field==3 && out_ret>0','out_ret=0'),
     'cl_declare_color_profiles': ('state[0]!=0','state[0]=0'),
 }

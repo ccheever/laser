@@ -26,27 +26,8 @@ pub fn test_cl_assets_family_limits() -> bool:
 @export_abi
 pub fn test_cl_assets_sources() -> bool:
   facets no_gc, fuel
-  var nodes: FixedArray[u32,16]=fixed_new()
-  var edges: FixedArray[u32,3]=fixed_new()
   var stack: FixedArray[u32,8]=fixed_new()
   var result: FixedArray[u32,2]=fixed_new()
-  nodes[2]=1
-  nodes[4]=8
-  nodes[5]=1
-  nodes[6]=1
-  nodes[7]=5
-  nodes[8]=1
-  nodes[9]=2
-  nodes[10]=1
-  nodes[11]=5
-  nodes[12]=3
-  nodes[15]=15
-  edges[0]=1
-  edges[1]=2
-  edges[2]=3
-  if cl_assets_sources(text: b"imagedeck/a.svg",nodes: nodes.as_slice(),edges: edges.as_slice(),edit result: result.as_mut_slice())!=2 or result[0]!=3 or result[1]!=1: return false
-  edges[2]=4
-  if cl_assets_sources(text: b"imagedeck/a.svg",nodes: nodes.as_slice(),edges: edges.as_slice(),edit result: result.as_mut_slice())!=CL_NONE: return false
   if cl_bundled_source(tag: b"audio",attr: b"poster",positional: false)!=4 or cl_bundled_source(tag: b"video",attr: b"src",positional: false)!=2: return false
   if cl_bundled_source(tag: b"image",attr: b"src",positional: false)!=0 or cl_bundled_source(tag: b"audio",attr: b"",positional: true)!=3: return false
   result[0]=12
@@ -66,6 +47,17 @@ pub fn test_cl_assets_visits() -> bool:
   v[2]=12
   v[7]=1
   v[9]=12
+  if cl_assets_visit(text: b"./deck/a.svg",visits: v.as_slice(),index: 0,edit dst: dst.as_mut_slice(),edit slots: slots.as_mut_slice().take_mut(0))!=CL_ASSETS_ABSENT: return false
+  for bad in 0..<4:
+    v[0]=1
+    v[1]=0
+    v[2]=12
+    if bad==0: v[0]=0
+    if bad==1: v[0]=5
+    if bad==2: v[1]=13
+    if bad==3: v[2]=13
+    if cl_assets_visit(text: b"./deck/a.svg",visits: v.as_slice(),index: 0,edit dst: dst.as_mut_slice(),edit slots: slots.as_mut_slice())!=CL_ASSETS_ABSENT: return false
+  v[2]=12
   if cl_assets_visit(text: b"./deck/a.svg",visits: v.as_slice(),index: 0,edit dst: dst.as_mut_slice(),edit slots: slots.as_mut_slice())!=8589934592: return false
   if cl_assets_visit(text: b"./deck/a.svg",visits: v.as_slice(),index: 1,edit dst: dst.as_mut_slice(),edit slots: slots.as_mut_slice())!=cl_assets_span(a: CL_NONE,b: 0): return false
   v[13]=1

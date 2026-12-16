@@ -53,12 +53,6 @@ images.lsrk	54	1	==	!=	refused	2	if pending==0: return false	3214567e49a7c269f30
 images.lsrk	61	1	==	!=	refused	3	else if kind==0:	3214567e49a7c269f30b969994aa3e2fde1541a2
 images.lsrk	75	1	true	false	refused	3	found=true	3214567e49a7c269f30b969994aa3e2fde1541a2
 images.lsrk	81	1	!=	==	refused	2	else if kind!=3 and kind!=4:	3214567e49a7c269f30b969994aa3e2fde1541a2
-bundled.lsrk	48	1	"cl_assets_ci(a: part,b: b""assets"")"	false	refused	9	"else if cl_assets_ci(a: part,b: b""assets""):"	3214567e49a7c269f30b969994aa3e2fde1541a2
-bundled.lsrk	93	1	not cl_text(raw)	true	refused	11	if not cl_text(raw): return CL_NONE	3214567e49a7c269f30b969994aa3e2fde1541a2
-bundled.lsrk	127	1	not cl_text(s) or not cl_text(detail)	true	refused	12	if not cl_text(s) or not cl_text(detail): return CL_NONE	3214567e49a7c269f30b969994aa3e2fde1541a2
-bundled.lsrk	150	1	reason==1	true	refused	9	if reason==1:	3214567e49a7c269f30b969994aa3e2fde1541a2
-bundled.lsrk	214	1	child>=count or child==0	false	refused	9	if child>=count or child==0: return CL_NONE	3214567e49a7c269f30b969994aa3e2fde1541a2
-bundled.lsrk	219	1	or	and	refused	9	if slot==1 or slot==2:	3214567e49a7c269f30b969994aa3e2fde1541a2
 color_profile.lsrk	9	1	attrs.len%3!=0 or result.len<count+1	true	refused	2	if attrs.len%3!=0 or result.len<count+1: return CL_NONE	3214567e49a7c269f30b969994aa3e2fde1541a2
 color_profile.lsrk	17	1	<	<=	refused	0	for i in 0..<count:	3214567e49a7c269f30b969994aa3e2fde1541a2
 color_profile.lsrk	28	1	kind==1	true	refused	2	if kind==1:	3214567e49a7c269f30b969994aa3e2fde1541a2
@@ -107,3 +101,9 @@ families.lsrk	67	1	not token and cl_assets_contains(s: s.take(b-1).tail(a+1),c: 
 families.lsrk	80	1	"plan_semantics_words(s: name,words: b""cursive fantasy math emoji fangsong"",fold: true)!=CL_NONE"	false	refused	15	"if plan_semantics_words(s: name,words: b""cursive fantasy math emoji fangsong"",fold: true)!=CL_NONE: return cl_assets_family_error(code: 6,name:,edit dst:,edit ends:)"	3214567e49a7c269f30b969994aa3e2fde1541a2
 families.lsrk	112	1	<	<=	refused	0	for i in 0..<nodes.len:	3214567e49a7c269f30b969994aa3e2fde1541a2
 families.lsrk	191	1	slot==0 or slot==CL_NONE	false	refused	16	if slot==0 or slot==CL_NONE: return CL_NONE	3214567e49a7c269f30b969994aa3e2fde1541a2
+bundled.lsrk	187	1	e.tag!=1	false	refused	29	if e.tag!=1: return CL_NONE-1	3214567e49a7c269f30b969994aa3e2fde1541a2
+bundled.lsrk	222	1	node==CL_NONE	true	refused	29	if node==CL_NONE:	3214567e49a7c269f30b969994aa3e2fde1541a2
+bundled.lsrk	249	1	source==0	false	refused	32	if source==0: skip=item.end	3214567e49a7c269f30b969994aa3e2fde1541a2
+bundled.lsrk	249	1	source==0	true	refused	28	if source==0: skip=item.end	3214567e49a7c269f30b969994aa3e2fde1541a2
+bundled.lsrk	283	1	or	and	refused	29	if kind<1 or kind>4 or b<a or b>text.len: return CL_ASSETS_ABSENT	3214567e49a7c269f30b969994aa3e2fde1541a2
+bundled.lsrk	285	1	slots.len==0	false	refused	30	if slots.len==0: return CL_ASSETS_ABSENT	3214567e49a7c269f30b969994aa3e2fde1541a2

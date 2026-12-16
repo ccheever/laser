@@ -18,6 +18,14 @@ in `cl_icons_kept`. Their callers lend only input and result arrays.
 
 ## For the lead
 
+**Bundled media.** The published CsFile visitor reads a component
+view, positions, attributes and nested templates. The checker receives
+an already inlined view. The watcher still needs the syntax provider's
+inline operation on a whole file, with expansion failure yielding an
+empty view. Please supply its output lease and the original span IDs,
+including repeated expansions. Packed syntax and SVG provider windows
+remain u32.
+
 **Fonts at 03cc742837, compiler 3214567e.** The adapter supplies a
 document, measures, plan stack IDs and upper-weight/italic pairs.
 K now indexes syntax uses and visits, resolves let bindings and looks up
