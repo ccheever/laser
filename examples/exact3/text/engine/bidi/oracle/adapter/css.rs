@@ -105,9 +105,15 @@ async fn project(job:&mut Session,flow:&Flow,styles:&[TextStyle],projected:bool,
 
 fn projected_text(job:&mut Session,capacity:usize)->(String,usize){
     let mut bytes=vec![0;capacity];
-    let mut meta=[0;2];
-    assert!(job.projection(0,&mut bytes,&mut meta).unwrap());
-    bytes.truncate(meta[0] as usize);
+    let mut meta=[0;3];
+    let mut at=0;
+    loop {
+        let end=capacity.min(at+65536);
+        assert!(job.projection(0,&mut bytes[at..end],&mut meta).unwrap());
+        at+=meta[0] as usize;
+        if meta[2]!=0 {break}
+    }
+    bytes.truncate(at);
     (String::from_utf8(bytes).unwrap(),meta[1] as usize)
 }
 

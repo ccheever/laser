@@ -85,6 +85,13 @@ def main(mode):
         expected=[counts["paragraph"],counts["visual"]] if cfg=="direction" else [counts["tailor"]]
         assert result==expected+[16],result
         integration.setdefault("owner_replay",{})[cfg]=dict(cases=sum(expected),cancellations=result[-1])
+        run("rustc","--edition=2021","--cfg",cfg,"--test","-O","-L","native=.","-l","static=te_"+cfg,
+            folder/"owner_guards.rs","-o","guards_"+cfg)
+        import re
+        log=run("./guards_"+cfg)
+        done,=re.findall(r"test result: ok. (\d+) passed",log)
+        assert int(done)>0
+        integration["owner_replay"][cfg]["extra_tests"]=int(done)
     from generate import check
     integration["generated_per_entry"]=check()
     from adapter_faults import check as negatives
@@ -103,6 +110,8 @@ def main(mode):
     integration["commands"]=commands.copy()
     proof["owners"]=json.loads((scratch/"bidi_owners.json").read_text())
     if mode=="full":
+        from provenance import verify
+        differential["sweep"]=verify(pin)
         assert compiler_pin()==pin
         evidence.write_text(json.dumps(dict(ok=True,group="bidi",base_snapshot=snapshot,compiler_pin=pin,rust_pin=rust_pin,
             rustc=version,host=platform.platform(),rungs={

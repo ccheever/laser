@@ -22,6 +22,18 @@ fn main() {
         assert!(!c.text(0,&data,&[0;5]).unwrap(),"{data:?}");
         assert_eq!(c.count(0).unwrap(),-1);
         c.destroy(0).unwrap();
+        c.create(0).unwrap();
+        let mut offsets=[0;2];
+        let mut output=[0;9];
+        let size=data.len() as u64;
+        assert_eq!(c.stream(0,size,&[],&[],&[0;5],&mut offsets,&mut output).unwrap(),2);
+        loop {
+            let [x,y]=offsets;
+            let code=c.stream(0,size,&data[x as usize..],&data[y as usize..],&[0;5],&mut offsets,&mut output).unwrap();
+            if code==-1{break}
+            assert_eq!(code,1,"{data:?}");
+        }
+        c.destroy(0).unwrap();
         count+=1;
     }
     println!("{count}");

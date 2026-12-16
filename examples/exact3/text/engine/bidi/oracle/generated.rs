@@ -137,6 +137,15 @@ fn te_limits() {
         let a=k::resolve("",None).line(range);
         assert_eq!((a.levels,a.order),(b.levels,b.order));
     }
+    let joined=format!("{}\u{2067}\n\u{2067}\n\u{2069}\u{2069}","\u{202b}".repeat(63));
+    let mut x=crate::work::Work::default();
+    x.can_wait_for_shaping=true;
+    let mut y=crate::work::Work::default();
+    y.can_wait_for_shaping=true;
+    let a=crate::work::finish(k::resolve_steps(&joined,Some(0),None,false,false,&mut x));
+    let b=crate::work::finish(r::resolve_steps(&joined,Some(0),None,false,false,&mut y));
+    compare(&a,&b);
+    assert_eq!((x.steps,y.steps),(164,164));
     for suffix in ["a é","a א","\u{2066}z\u{2069}א"] {
         let text=format!("{}({suffix})z","a".repeat((1<<20)-2));
         for (base,checkpoints,compact) in [(Some(0),true,false),(None,false,true)] {

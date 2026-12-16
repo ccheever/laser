@@ -1,2 +1,4 @@
 file	line	was	became	reason
 visual.lsrk	85	<	<=	On equality the sole extra assignment writes the existing q[13] back to itself.
+stream.lsrk	118	>	>=	The preceding kind==4 branch continues, so 4 cannot reach this comparison.
+stream.lsrk	118	kind>4	false	The sole caller of the guard supplies a fixed 12-word packet. Only a different length lets te_css_decide return 5.
