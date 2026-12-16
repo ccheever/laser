@@ -379,3 +379,35 @@ direct observations. The three-arm CSS-only check passed 337 tests
 and 1,884 Wasm calls, with 512 approved and 439 residual sites on each
 target. The publication generator compared one million additional maps
 against the original finalize_files, including range and file bytes.
+
+## Combined evidence on 3214567e
+
+Both native64 and wasm32 passed Lean with 526 approved sites and 440
+residual sites. All 340 tests passed on native-o3, native-asan-ubsan and
+Pilot. The six vector sets have 2,033 lines. The release Wasm comparison
+passed 1,884 calls. Five generators each completed a million comparisons.
+The normalizer now reports the count after the last comparison. The
+mutation run exercised only plan, publication and motion_files. It refused
+five deliberate changes and six samples. Identical closures carry earlier
+results for 24 deliberate and 24 executable sampled rejections in total,
+plus one parser rejection. This was a sample, not an exhaustive sweep.
+
+The differential ran in a scratch checkout of the group. The outer shell
+failed when it tried to save the exit code to zsh's read-only status
+variable after the audit wrote evidence. The six bypass comparisons and
+the measured normalization count ran separately against the same release
+library. Before collecting evidence I compared the joined source and
+generated replay byte for byte, checked the compiler and rustc versions,
+and compared the linked library, generated bindings and adapter texts.
+check.sh differential includes these two additional checks on a fresh
+run. The four original module tests passed with four direct observations.
+The CSS-only revision also passed 19 shadow tests. The broader failures
+recorded earlier still block rung 3. The full suite did not finish in
+the earlier session. Its last log was in paint_edits.
+
+The adapters still retain the physical sheet buffers, call viewport,
+lowering and mode providers, and obtain gesture and validated module
+facts in Rust. Testing every adapter entry for bypass, generating
+malformed module comparisons and proving matching refusal behavior at
+all allocation limits remain open. Neither file is complete. The earlier
+number benchmark measures no part of the new map overhead.

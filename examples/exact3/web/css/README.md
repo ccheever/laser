@@ -116,8 +116,8 @@ inputs. Each new K call is bypassed separately with an empty answer.
 Only a comparison failure against the Rust vectors counts as rejection.
 This test covers the six new calls. It leaves older adapter paths unaudited.
 
-Scaffolding includes 667 lines of Rust adapter, 617 of Rust fixtures and
-drivers, 997 of Python, 91 of JavaScript and 406 of K test helpers.
+Scaffolding includes 667 lines of Rust adapter, 620 of Rust fixtures and
+drivers, 1005 of Python, 91 of JavaScript and 406 of K test helpers.
 Generated bindings, these counts, vectors and unchanged vendor providers
 are excluded from ported source coverage.
 
