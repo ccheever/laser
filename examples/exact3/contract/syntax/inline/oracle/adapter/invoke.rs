@@ -1,6 +1,7 @@
 impl Doc {
     fn run(&mut self, op:u32, x:u64, y:u64, z:u64) -> u64 {
         if op==17 && std::env::var_os("CS_INLINE_BYPASS_OUTLET").is_some(){return 0;}
+        if op==25 && std::env::var_os("CS_INLINE_SKIP_OWNED").is_some(){return z;}
         if op==57 && std::env::var_os("CS_INLINE_SKIP_BODY").is_some(){return 0;}
         if op==87 && std::env::var_os("CS_INLINE_SKIP_FILL").is_some(){return 0;}
         trace(op);

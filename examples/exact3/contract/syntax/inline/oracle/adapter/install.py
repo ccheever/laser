@@ -124,7 +124,8 @@ let z=d.list(errors);
 let p=d.run(23,x,y,z);
 *errors=d.get(z);
 d.get::<Vec<usize>>(p).into_iter().collect()''')
-replace('owned','lift','''let x=d.put(c);
+replace('owned','lift','''let d=&mut ctx.output;
+let x=d.put(c);
 let names=d.list(&owned.iter().map(|(k,v)|(k.clone(),v.clone())).collect::<Vec<_>>());
 let mut pairs=Vec::new();
 for (k,v) in subst {
@@ -132,10 +133,9 @@ for (k,v) in subst {
     pairs.push(d.row(0,0,&args));
 }
 let values=d.row(1,0,&pairs);
-let states=ctx.output.prior::<Binding>(ctx.stage,1);
-let owners=ctx.output.prior::<Owner>(ctx.stage,2);
+let decls=d.at(ctx.stage,0);
 let args=[n.into(),names,values,d.put(&span),routed.into(),d.list(&ctx.gates),
-    d.list(&states),d.list(&owners),d.list(&ctx.binders),d.list(&ctx.errors)];
+    d.at(decls,1),d.at(decls,2),d.list(&ctx.binders),d.list(&ctx.errors)];
 let y=d.row(1,0,&args);
 let plan=d.run(24,x,y,0);
 let mut renamed=Subst::new(subst,ctx.records).with_value_only(value_names);
@@ -149,9 +149,10 @@ for task in d.get::<Vec<usize>>(d.at(plan,2)){
     d.reply(task,2,reply);
 }
 let p=d.run(25,x,y,plan);
-ctx.output.record(ctx.stage,7,&d.get::<Vec<ResourceDecl>>(d.at(p,3)),&d.get::<Vec<MutationDecl>>(d.at(p,4)),&d.get::<Vec<OwnedRow>>(d.at(p,5)));
+let event=d.row(0,7,&[d.at(p,3),d.at(p,4),d.at(p,5)]);
+d.run(83,ctx.stage,event,0);
 ctx.errors=d.get(d.at(p,7));
-d.get(d.at(p,6))''')
+d.get(d.at(p,6))''',False)
 p=src/'inline/owned.rs'
 s=p.read_text()
 p.write_text(s[:s.index('/// What shows')] + s[s.index('/// Lift `c`'):])

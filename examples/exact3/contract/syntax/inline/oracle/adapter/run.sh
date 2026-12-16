@@ -18,6 +18,7 @@ python3 -B "$group/oracle/adapter/install.py"
     grep -F "test inline::tests::$2 ... FAILED" "$here/$3.log" >/dev/null || exit 1
   }
   reject_skip CS_INLINE_SKIP_EXPANSION=1 a_repeated_computed_prop_is_evaluated_once_per_binding expansion
+  reject_skip CS_INLINE_SKIP_OWNED=1 gated_device_fact_is_lifted_per_instance_and_hoisted_refreshes_rewrite owned
   reject_skip CS_INLINE_SKIP_BODY=1 a_tab_panel_is_one_arm_in_both_expansions body
   reject_skip CS_INLINE_SKIP_FILL=1 an_inject_read_twice_in_one_binding_is_evaluated_once fill
   reject_skip SU_SKIP=1 substitution_never_captures_a_replacements_free_name subst_expr
