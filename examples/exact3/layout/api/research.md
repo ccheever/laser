@@ -2127,3 +2127,27 @@ sanitizers and pilot. The host retains the verified bytes unchanged
 for the entire loan. Slot views expire on close, including when the
 same backing allocation is opened again. Validation stays with the
 original GPU owner. The layout production join excludes these files.
+
+### Grid cancellation, checkpoints, flow and tree loans
+
+The fragment adapter reuses graph/lifetime.lsrk and graph/drain.lsrk.
+Three-arm tests cancel at every prefix up to five holds including
+fragment zero. A full two-word queue keeps the final hold until a
+retry. Growth then preserves the original order of Space, Exclusion
+and an inline child. A lane checkpoint retains its table entry through
+a replacement. The restored 32-child prefix shares the original first
+chunk and the saved running positions preserve signed and high bits.
+The flow test checks every pair of option flags, stale frame keys and
+a short projection before a successful handback. The tree test borrows
+one edge or 16 KiB of packed text per call, changes the high version
+word between polls, then retries a short final heap. The initial
+question sweep caught 39/40. Passing exactly the live interner prefix
+caught the remaining boundary fault on rerun, now 40/40.
+
+An early combined negative control matched two cancellation sites.
+The harness rejected the ambiguous witness after both verification
+runs. Its replacement selects the cancellation in the yield test.
+The third manifest fixture comes from the seventh successful op 18
+record. Its second binding is sampler zero. A mistaken texture-zero
+expectation failed the unchanged-copy control before seeding, and was
+corrected against the owner bytes.

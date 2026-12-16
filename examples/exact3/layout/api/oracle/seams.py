@@ -87,6 +87,51 @@ def metal_manifest():
     return "\n".join(p.read_text() for p in files)
 
 
+def selection(path,*names):
+    source=Path(path).read_text()
+    parts=[]
+    for name in names:
+        block,=re.findall(r"^(?:(?:pub )?fn|const|record) "+name+r"\b[^\n]*\n(?:\t[^\n]*\n)*",source,re.M)
+        parts.append(block)
+    return "\n".join(parts)
+
+
+def grid_tree(isolated=False):
+    parts=[Path("tree/children.lsrk").read_text(),Path("tree/scan.lsrk").read_text(),
+           selection("tree/tree.lsrk","la_layout_tree_children","la_layout_tree_text_style",
+                     "la_layout_tree_text","LaTreeTextSource","la_layout_tree_text_source"),
+           Path("shared/grid_tree.lsrk").read_text()]
+    if isolated:
+        parts.extend([Path("tree/job_tree.lsrk").read_text().split("@export_abi",1)[0],
+                      selection("tree/admission.lsrk","la_tree_classify","la_tree_classify_stored"),
+                      selection("tree/tree.lsrk","la_layout_tree_contains"),
+                      selection("tree/fields.lsrk","la_tree_copy_text"),
+                      selection("core/types.lsrk","la_node_key_is_anonymous_text"),
+                      Path("tree/storage.lsrk").read_text()])
+    return "\n".join(parts)
+
+
+def grid_flow(isolated=False):
+    parts=[selection("graph/values.lsrk","la_graph_node"),
+           selection("projection.lsrk","LA_SESSION_FLOW","la_session_raw","la_session_store_flow"),
+           Path("shared/grid_flow.lsrk").read_text()]
+    if isolated:
+        parts.extend([selection("graph/values.lsrk","la_graph_bit"),
+                      selection("core/pages.lsrk","la_node_key_page_key_slot")])
+    return "\n".join(parts)
+
+
+def grid_fragments():
+    payload=Path("graph/payload.lsrk").read_text()
+    parts=[Path("graph/lifetime.lsrk").read_text()]
+    for name in ("LA_GRAPH_WORDS","la_graph_offset","la_graph_id"):
+        block,=re.findall(r"^(?:fn|const) "+name+r"\b[^\n]*\n(?:\t[^\n]*\n)*",payload,re.M)
+        parts.append(block)
+    parts.append(Path("graph/drain.lsrk").read_text().split("@export_abi",1)[0])
+    parts.append(Path("shared/grid_fragments.lsrk").read_text())
+    return "\n".join(parts)
+
+
 def grid_children():
     parts=[]
     for file in Path("lists/SOURCES").read_text().split():
@@ -95,7 +140,7 @@ def grid_children():
         if file=="child_list.lsrk":
             text=re.sub(r"\bla_child_empty\b","la_list_empty_placement",text)
         parts.append(text)
-    return "\n".join(parts+[Path("shared/grid_children.lsrk").read_text()])
+    return "\n".join(parts+[Path("shared/grid_children.lsrk").read_text(),Path("shared/grid_checkpoint.lsrk").read_text()])
 
 
 def chunk_storage():
@@ -169,6 +214,9 @@ def check():
     tests+="\n"+Path("oracle/storage/fields_tests.lsrk").read_text()
     tests+="\n"+metal_manifest()
     tests+="\n"+grid_children()
+    tests+="\n"+grid_fragments()
+    tests+="\n"+grid_flow()
+    tests+="\n"+grid_tree()
     tests+="\n"+Path("shared/grid_questions.lsrk").read_text()
     tests+="\n"+chunk_storage()
     tests+="\n"+Path("oracle/storage/chunks_tests.lsrk").read_text()
@@ -213,12 +261,9 @@ def check():
             ("text/shaper",("la_shape_input_request","la_text_boundary","la_text_range","la_text_finite",
                             "la_shape_request_is_valid","la_shape_request_accepts_font","la_shape_request_accepts_glyph",
                             "la_shape_glyph_in_range","la_text_glyph","la_shape_request_accepts")),
-            ("graph/payload",("la_graph_id",)),
             ("jobs/dispatch",("la_job_begin_diff",)),
             ("scene/receipt",("LA_SCENE_NONE","LaReceiptDiffJob","la_receipt_diff_job_new","la_receipt_diff_job_keep",
                               "la_receipt_diff_job_kept","la_receipt_diff_job_drop","la_scene_job_read","la_scene_job_write","la_scene_job")),
-            ("graph/lifetime",("LA_GRAPH_NONE","LA_GRAPH_FRAGMENT","la_graph_pair","la_graph_find","la_graph_allocate",
-                               "la_fragment_arena_retain","la_graph_room","la_graph_append","la_fragment_arena_release")),
             ("graph/cache",("la_graph_match","LaGraphHit","la_node_cache_lookup")),
             ("txn/incremental",("LA_TXN_CHAIN","LA_TXN_PATCH","LA_TXN_OBS","LA_TXN_REMOVE","LA_TXN_ROOT","LA_TXN_LEGACY","la_txn_find_calc")),
             ("txn/control",("la_txn_release_record",)),
@@ -274,7 +319,13 @@ def check():
              "value[0]=0xffffffff","test_la_stock_slots"),
             ("replace_equality", r"op: action, edit pair:, context: ctx.as_slice\(\), query:, equal: la_trace_key_eq",
              "op: action, edit pair:, context: ctx.as_slice(), query:, equal: la_trace_wrong_eq", "test_la_entry_mask_0"),
-            ("omit_grid_cancel",r"if not la_grid_cancel_question\(edit slot:, key:, edit returned: hold\): return false","if false: return false","test_la_grid_question_yield"),
+            ("omit_grid_retire",r"if not la_grid_retire\(arena:, queue:,[^\n]+rows: rows.as_slice\(\).take\(id\*26\+26\),[^\n]*","if false: return false","test_la_grid_fragment_prefixes"),
+            ("replace_grid_checkpoint",r"row\[38\]=0x8000000000000003","row[38]=3","test_la_grid_checkpoint_replaced"),
+            ("replace_grid_flow",r"value.has_static_rect=\(i&1\)!=0","value.has_static_rect=false","test_la_grid_flow_options"),
+            ("replace_grid_text",r"if i==0: m\[33\]=9","if i==0: m[33]=0x100000009","test_la_grid_tree_borrow"),
+            ("replace_device_generation",r"w\[59\]=0xfffffffe","w[59]=0","test_la_metal_texture"),
+            ("replace_metal_entry",r'entry: b"other", stage: 0, edit row:', 'entry: b"test", stage: 0, edit row:',"test_la_metal_stage_order"),
+            ("omit_grid_cancel",r"(?<=\t\t\t)if not la_grid_cancel_question\(edit slot:, key:, edit returned: hold\): return false","if false: return false","test_la_grid_question_yield"),
             ("omit_grid_replace",r"let changed=la_grid_child_replace\(rows:, key: other,.*","let changed=LaChildEdit(status: 0, events: 34)","test_la_grid_child_reuse"),
             ("skip_chain_progress",r"row.progress=action>>32","row.progress=0","test_la_shared_chunk_resume"),
             ("replace_inline_request",r'request: b"B", edit table:', 'request: b"C", edit table:', "test_la_inline_lifetime"),

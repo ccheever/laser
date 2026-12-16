@@ -569,3 +569,61 @@ the same and transfers the matching LaAnswer to the frame. Use
 la_grid_take_answer once before asking again. On a refusal the caller
 retains its own inputs. Keep the job and frame pair unique until stale
 tickets have expired.
+
+## FragmentArena and FragmentId for layout/grid
+
+Include shared/grid_fragments.lsrk with shared.lsrk and the graph
+owner's lifetime, values, payload and drain operations in graph/SOURCES.
+Use the job's LaFragmentArena, la_fragment_arena_release_queue, slot
+table, payload rows and FIFO throughout. Keep one LaGridHolds and one
+Arena[LaGridFragment] per frame. la_grid_fragment pairs a real fragment
+ID, including zero, with the graph session. la_grid_retain acquires a
+hold. la_grid_release releases the last hold. la_grid_cancel_fragments
+returns the number released in the requested budget. If stack.count
+remains positive, grow or service the FIFO and resume. la_grid_retire
+accepts only the matching Fragment head and delegates outgoing edges
+to the graph. Supply the actual inline IDs in order. Continue through
+the ordinary graph driver for space, chunk and other service requests.
+
+## LaneCheckpoint for layout/grid
+
+Include shared/grid_checkpoint.lsrk alongside shared/grid_children.lsrk.
+la_grid_checkpoint_save checks the node, run, fragment and checkpoint
+index in the host lanes table. It retains the actual lane slot and
+moves the live child directory into a dedicated child loan. Its key
+belongs exclusively to this checkpoint until finish. A replacement of
+the table entry leaves the saved slot valid. la_grid_checkpoint_restore
+takes an empty destination key for the prefix, a writable i64 slice
+for running positions and the usual list event loan. Take cursor and
+has_item from saved.checkpoint. la_grid_checkpoint_finish returns
+the original list once and releases the lane slot. Call it for both
+completion and cancellation. The restored prefix has its own holds.
+
+## OutOfFlow for layout/grid
+
+Include shared/grid_flow.lsrk with shared.lsrk and the 17-word flow
+projection described under layout/flex. Use one job-owned
+Arena[LaGridFlowSlot] in projection order. la_grid_flow_add installs
+a placement and returns its index or 0xffffffff on refusal. On a
+successful la_grid_flow_lend only the named frame may access it.
+la_grid_flow_read preserves both option flags and their typed values.
+la_grid_flow_return checks the original node, refreshes the projection
+and returns ownership to the fragment. For cancellation return the
+original value. A short projection publishes nothing and keeps the
+loan live. Ignore payload words of absent options in the projection.
+
+## LayoutTree and TextScan for layout/grid
+
+Include shared/grid_tree.lsrk with the tree owner's child cursor,
+scan, style, text copy and SimpleTree operations from tree/SOURCES.
+Set LaGridTree to the job's tree identity and mutation turn. Pass the
+same metadata and heap to la_grid_tree_step with a BoxChildren walk,
+nine u64 scan words, up to 16,384 scratch bytes and two item words.
+Each step handles one edge or one text page. The producer's codes
+0 through 4 mean done, skip or suspended, item, anonymous text and
+grow. Code 7 refuses stale identities, turns or keys. Keep the walk
+and checkpoint on growth. A changed source, generation, length,
+version or whitespace rule restarts the scan. Use the same retained
+storage for a versionless source across polls. This binding uses the
+packed SimpleTree loan. The underlying tree/scan.lsrk also accepts
+u64 totals for paged text providers.

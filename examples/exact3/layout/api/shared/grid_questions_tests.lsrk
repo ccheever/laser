@@ -32,7 +32,7 @@ pub fn test_la_grid_question_yield() -> bool:
 	if not hold.present or la_grid_ask(edit slot:, q:, spaces: spaces.as_slice(), edit hold: returned_id): return false
 	for i in 0..<4:
 		if i>=2: q.kind=LaQuestionKind.Measure
-		if not la_grid_ask(edit slot:, q:, spaces: spaces.as_slice(), edit hold:): return false
+		if not la_grid_ask(edit slot:, q:, spaces: spaces.as_slice().take(as_u32(spaces[0])), edit hold:): return false
 		let key=slot.key
 		if key.sequence!=as_u64(i)+1 or key.job!=0x400000003 or key.frame!=17 or hold.present: return false
 		if la_grid_ask(edit slot:, q:, spaces: spaces.as_slice(), edit hold:): return false
