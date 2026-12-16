@@ -3,7 +3,7 @@
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "flags": "--cfg exact_native --cfg exact_typography",
-  "sha256": "e0fdb794bf059c467cbab9dcb30af6a50cc735bebc283ecee6358eb6f249f107",
+  "sha256": "1dbf83a21ebffd4a340c4fad8fa5fbd2302f025488ae67904227e7175470e0a2",
   "row_pairs": {
     "command": "cargo test --offline --locked --target-dir $TMPDIR/native-build -p exact-core-engine --test row_pairs",
     "exit": 0,

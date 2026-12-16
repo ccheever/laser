@@ -10,22 +10,22 @@
   "compiler": "laser 0.1.0 git=3214567e49a7c269f30b969994aa3e2fde1541a2 source=d0b691ae2ebf924be1a74f5bcc5bb5fd1ba437c63c4567e3c6c717d66f3be666",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-  "sha256": "e0fdb794bf059c467cbab9dcb30af6a50cc735bebc283ecee6358eb6f249f107",
+  "sha256": "1dbf83a21ebffd4a340c4fad8fa5fbd2302f025488ae67904227e7175470e0a2",
   "rungs": {
     "1": {
       "native64": {
-        "approved": 677,
-        "residual": 460
+        "approved": 678,
+        "residual": 461
       },
       "wasm32": {
-        "approved": 677,
-        "residual": 460
+        "approved": 678,
+        "residual": 461
       }
     },
     "2": {
       "geometry": 96,
-      "tests": 228,
-      "wasm": 228,
+      "tests": 231,
+      "wasm": 231,
       "mutants": 57,
       "faults": [
         [
@@ -874,9 +874,78 @@
             "queue_requests",
             "queue_retain",
             "queue_settle"
+          ],
+          "work_tests::command_only_drain_waits_while_a_scene_is_in_flight": [
+            "ce_publish_ack",
+            "ce_publish_based",
+            "ce_publish_commit",
+            "ce_publish_delta",
+            "ce_publish_encode",
+            "ce_publish_finish",
+            "ce_publish_freeze",
+            "ce_publish_make",
+            "ce_publish_new",
+            "ce_publish_prepare",
+            "ce_publish_session",
+            "ce_publish_shown",
+            "ce_publish_stage",
+            "ce_publish_work",
+            "ce_settle",
+            "queue_bind",
+            "queue_settle",
+            "view_active",
+            "view_add",
+            "view_available",
+            "view_finish",
+            "view_forget",
+            "view_matches",
+            "view_offer",
+            "view_open",
+            "view_request",
+            "view_resolve",
+            "view_take"
+          ],
+          "work_tests::scrolls_against_one_held_revision_share_one_projection": [
+            "ce_publish_ack",
+            "ce_publish_based",
+            "ce_publish_change",
+            "ce_publish_commit",
+            "ce_publish_delta",
+            "ce_publish_encode",
+            "ce_publish_finish",
+            "ce_publish_freeze",
+            "ce_publish_make",
+            "ce_publish_new",
+            "ce_publish_prepare",
+            "ce_publish_session",
+            "ce_publish_shown",
+            "ce_publish_stage",
+            "ce_publish_visits",
+            "ce_publish_work",
+            "ce_settle",
+            "queue_bind",
+            "queue_discard",
+            "queue_extent",
+            "queue_pending",
+            "queue_read",
+            "queue_retain",
+            "queue_settle",
+            "view_active",
+            "view_available",
+            "view_finish",
+            "view_forget",
+            "view_hold",
+            "view_lookup",
+            "view_matches",
+            "view_offer",
+            "view_open",
+            "view_request",
+            "view_resolve",
+            "view_seat",
+            "view_width"
           ]
         },
-        "trace_omissions_rejected": 332,
+        "trace_omissions_rejected": 435,
         "owned_cases": [
           "kept_tests::a_delivery_a_solver_refuses_keeps_the_refusals_name",
           "kept_tests::a_refused_rows_only_publication_retries_as_a_clean_control",
@@ -1017,7 +1086,7 @@
             "view_resolve"
           ]
         },
-        "trace_omissions_rejected": 90
+        "trace_omissions_rejected": 110
       },
       "other_targets": {
         "command": "cargo test --offline --locked -p exact-core-engine --no-fail-fast --test audit_p2p3_regressions --test column --test declarative_scene_1209 --test ibex_app_calls --test layout_env_1245 --test local_modules --test motion_press_keyframes --test multi_window_1212 --test native_views --test pages_engine --test pull_to_refresh --test scroll_allocation --test scroll_edge --test scroll_speed_1250 --test surface_messages --test targets --test wave2_image_sizes",
