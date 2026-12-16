@@ -2,13 +2,12 @@ Running tests/token_edits.rs ($CARGO_TARGET_DIR/debug/build/exact-static-web/7f7
 
 running 2 tests
 test resident_publications_select_optional_paint_helpers ... FAILED
-test token_edit_publications has been running for over 60 seconds
 
 failures:
 
 ---- resident_publications_select_optional_paint_helpers stdout ----
 
-thread 'resident_publications_select_optional_paint_helpers' (2969466) panicked at web/tests/token_edits.rs:463:9:
+thread 'resident_publications_select_optional_paint_helpers' (3722812) panicked at web/tests/token_edits.rs:463:9:
 assertion `left == right` failed: text: resident edit helper
   left: 0
  right: 1
@@ -18,21 +17,20 @@ note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
 failures:
     resident_publications_select_optional_paint_helpers
 
-test result: FAILED. 1 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 113.38s
+test result: FAILED. 1 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 44.98s
 
 error: test failed, to rerun pass `-p exact-static-web --test token_edits`
 
      Running tests/turn-correctness.rs ($CARGO_TARGET_DIR/debug/build/exact-static-web/ad02bcdc47e43948/out/turn_correctness-ad02bcdc47e43948)
 
 running 20 tests
-test covered_members_fixture_publishes has been running for over 60 seconds
 test covered_members_fixture_publishes ... FAILED
 
 failures:
 
 ---- covered_members_fixture_publishes stdout ----
 
-thread 'covered_members_fixture_publishes' (3066216) panicked at web/tests/turn-correctness.rs:674:5:
+thread 'covered_members_fixture_publishes' (3777271) panicked at web/tests/turn-correctness.rs:674:5:
 member-deep-tab-release: script 1 uses 13022 B Brotli, limit 12998 B
 member-deep-tab-release: digest fbe4ad95354df3d04483193a84fb0064108695bd724dca0971a41ead1609dd57 differs from the recorded membership publication ac9da621b75a57d4a89df8f84f8ae256808482576fb672729de7b73f0122c745
 member-deep-stack-release: digest 77166f82fa0abf91be37cdb920c5ba40726bb880e04cd3190fbd226f73b1fea5 differs from the recorded membership publication 685074a6b781f875081915a89c5fc3da23345723cad8ebbd106350ee4f2e366a
@@ -115,7 +113,7 @@ note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
 failures:
     covered_members_fixture_publishes
 
-test result: FAILED. 18 passed; 1 failed; 1 ignored; 0 measured; 0 filtered out; finished in 104.16s
+test result: FAILED. 18 passed; 1 failed; 1 ignored; 0 measured; 0 filtered out; finished in 39.81s
 
 error: test failed, to rerun pass `-p exact-static-web --test turn-correctness`
 error: 2 targets failed:

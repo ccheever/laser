@@ -1,0 +1,200 @@
+      at <anonymous> ($HOME/.bun/install/cache/rolldown@1.5.0@@@1/dist/shared/binding-BP1G1rxd.mjs:9:49)
+      at $HOME/.bun/install/cache/rolldown@1.5.0@@@1/dist/shared/parse-DzJs1zPG.mjs:3:46
+
+521 | 			try {
+522 | 				message = current && typeof current.message === "string" ? current.message : String(current);
+523 | 			} catch {
+524 | 				message = "Unknown error";
+525 | 			}
+526 | 			const error = new Error(message);
+                           ^
+error: ENOENT while resolving package '@rolldown/binding-linux-x64-gnu' from '$HOME/.bun/install/cache/rolldown@1.5.0@@@1/dist/shared/binding-BP1G1rxd.mjs'
+ cause: 521 | 			try {
+522 | 				message = current && typeof current.message === "string" ? current.message : String(current);
+523 | 			} catch {
+524 | 				message = "Unknown error";
+525 | 			}
+526 | 			const error = new Error(message);
+                           ^
+error: Cannot find module '../rolldown-binding.linux-x64-gnu.node' from '$HOME/.bun/install/cache/rolldown@1.5.0@@@1/dist/shared/binding-BP1G1rxd.mjs'
+ cause: null,
+
+      at <anonymous> ($HOME/.bun/install/cache/rolldown@1.5.0@@@1/dist/shared/binding-BP1G1rxd.mjs:526:22)
+      at reduce (1:11)
+      at <anonymous> ($HOME/.bun/install/cache/rolldown@1.5.0@@@1/dist/shared/binding-BP1G1rxd.mjs:639:18)
+      at <anonymous> ($HOME/.bun/install/cache/rolldown@1.5.0@@@1/dist/shared/binding-BP1G1rxd.mjs:9:49)
+      at $HOME/.bun/install/cache/rolldown@1.5.0@@@1/dist/shared/parse-DzJs1zPG.mjs:3:46
+,
+
+      at <anonymous> ($HOME/.bun/install/cache/rolldown@1.5.0@@@1/dist/shared/binding-BP1G1rxd.mjs:526:22)
+      at reduce (1:11)
+      at <anonymous> ($HOME/.bun/install/cache/rolldown@1.5.0@@@1/dist/shared/binding-BP1G1rxd.mjs:639:18)
+      at <anonymous> ($HOME/.bun/install/cache/rolldown@1.5.0@@@1/dist/shared/binding-BP1G1rxd.mjs:9:49)
+      at $HOME/.bun/install/cache/rolldown@1.5.0@@@1/dist/shared/parse-DzJs1zPG.mjs:3:46
+
+521 | 			try {
+522 | 				message = current && typeof current.message === "string" ? current.message : String(current);
+523 | 			} catch {
+524 | 				message = "Unknown error";
+525 | 			}
+526 | 			const error = new Error(message);
+                           ^
+error: Cannot find module '../rolldown-binding.linux-x64-gnu.node' from '$HOME/.bun/install/cache/rolldown@1.5.0@@@1/dist/shared/binding-BP1G1rxd.mjs'
+ cause: null,
+
+      at <anonymous> ($HOME/.bun/install/cache/rolldown@1.5.0@@@1/dist/shared/binding-BP1G1rxd.mjs:526:22)
+      at reduce (1:11)
+      at <anonymous> ($HOME/.bun/install/cache/rolldown@1.5.0@@@1/dist/shared/binding-BP1G1rxd.mjs:639:18)
+      at <anonymous> ($HOME/.bun/install/cache/rolldown@1.5.0@@@1/dist/shared/binding-BP1G1rxd.mjs:9:49)
+      at $HOME/.bun/install/cache/rolldown@1.5.0@@@1/dist/shared/parse-DzJs1zPG.mjs:3:46
+,
+
+      at <anonymous> ($HOME/.bun/install/cache/rolldown@1.5.0@@@1/dist/shared/binding-BP1G1rxd.mjs:526:22)
+      at reduce (1:11)
+      at <anonymous> ($HOME/.bun/install/cache/rolldown@1.5.0@@@1/dist/shared/binding-BP1G1rxd.mjs:639:18)
+      at <anonymous> ($HOME/.bun/install/cache/rolldown@1.5.0@@@1/dist/shared/binding-BP1G1rxd.mjs:9:49)
+      at $HOME/.bun/install/cache/rolldown@1.5.0@@@1/dist/shared/parse-DzJs1zPG.mjs:3:46
+
+521 | 			try {
+522 | 				message = current && typeof current.message === "string" ? current.message : String(current);
+523 | 			} catch {
+524 | 				message = "Unknown error";
+525 | 			}
+526 | 			const error = new Error(message);
+                           ^
+error: Cannot find module './rolldown-binding.wasi.cjs' from '$HOME/.bun/install/cache/rolldown@1.5.0@@@1/dist/shared/binding-BP1G1rxd.mjs'
+ cause: 521 | 			try {
+522 | 				message = current && typeof current.message === "string" ? current.message : String(current);
+523 | 			} catch {
+524 | 				message = "Unknown error";
+525 | 			}
+526 | 			const error = new Error(message);
+                           ^
+error: ENOENT while resolving package '@rolldown/binding-linux-x64-gnu' from '$HOME/.bun/install/cache/rolldown@1.5.0@@@1/dist/shared/binding-BP1G1rxd.mjs'
+ cause: 521 | 			try {
+522 | 				message = current && typeof current.message === "string" ? current.message : String(current);
+523 | 			} catch {
+524 | 				message = "Unknown error";
+525 | 			}
+526 | 			const error = new Error(message);
+                           ^
+error: Cannot find module '../rolldown-binding.linux-x64-gnu.node' from '$HOME/.bun/install/cache/rolldown@1.5.0@@@1/dist/shared/binding-BP1G1rxd.mjs'
+ cause: null,
+
+      at <anonymous> ($HOME/.bun/install/cache/rolldown@1.5.0@@@1/dist/shared/binding-BP1G1rxd.mjs:526:22)
+      at reduce (1:11)
+      at <anonymous> ($HOME/.bun/install/cache/rolldown@1.5.0@@@1/dist/shared/binding-BP1G1rxd.mjs:639:18)
+      at <anonymous> ($HOME/.bun/install/cache/rolldown@1.5.0@@@1/dist/shared/binding-BP1G1rxd.mjs:9:49)
+      at $HOME/.bun/install/cache/rolldown@1.5.0@@@1/dist/shared/parse-DzJs1zPG.mjs:3:46
+,
+
+      at <anonymous> ($HOME/.bun/install/cache/rolldown@1.5.0@@@1/dist/shared/binding-BP1G1rxd.mjs:526:22)
+      at reduce (1:11)
+      at <anonymous> ($HOME/.bun/install/cache/rolldown@1.5.0@@@1/dist/shared/binding-BP1G1rxd.mjs:639:18)
+      at <anonymous> ($HOME/.bun/install/cache/rolldown@1.5.0@@@1/dist/shared/binding-BP1G1rxd.mjs:9:49)
+      at $HOME/.bun/install/cache/rolldown@1.5.0@@@1/dist/shared/parse-DzJs1zPG.mjs:3:46
+
+521 | 			try {
+522 | 				message = current && typeof current.message === "string" ? current.message : String(current);
+523 | 			} catch {
+524 | 				message = "Unknown error";
+525 | 			}
+526 | 			const error = new Error(message);
+                           ^
+error: Cannot find module '../rolldown-binding.linux-x64-gnu.node' from '$HOME/.bun/install/cache/rolldown@1.5.0@@@1/dist/shared/binding-BP1G1rxd.mjs'
+ cause: null,
+
+      at <anonymous> ($HOME/.bun/install/cache/rolldown@1.5.0@@@1/dist/shared/binding-BP1G1rxd.mjs:526:22)
+      at reduce (1:11)
+      at <anonymous> ($HOME/.bun/install/cache/rolldown@1.5.0@@@1/dist/shared/binding-BP1G1rxd.mjs:639:18)
+      at <anonymous> ($HOME/.bun/install/cache/rolldown@1.5.0@@@1/dist/shared/binding-BP1G1rxd.mjs:9:49)
+      at $HOME/.bun/install/cache/rolldown@1.5.0@@@1/dist/shared/parse-DzJs1zPG.mjs:3:46
+,
+
+      at <anonymous> ($HOME/.bun/install/cache/rolldown@1.5.0@@@1/dist/shared/binding-BP1G1rxd.mjs:526:22)
+      at reduce (1:11)
+      at <anonymous> ($HOME/.bun/install/cache/rolldown@1.5.0@@@1/dist/shared/binding-BP1G1rxd.mjs:639:18)
+      at <anonymous> ($HOME/.bun/install/cache/rolldown@1.5.0@@@1/dist/shared/binding-BP1G1rxd.mjs:9:49)
+      at $HOME/.bun/install/cache/rolldown@1.5.0@@@1/dist/shared/parse-DzJs1zPG.mjs:3:46
+
+521 | 			try {
+522 | 				message = current && typeof current.message === "string" ? current.message : String(current);
+523 | 			} catch {
+524 | 				message = "Unknown error";
+525 | 			}
+526 | 			const error = new Error(message);
+                           ^
+error: ENOENT while resolving package '@rolldown/binding-linux-x64-gnu' from '$HOME/.bun/install/cache/rolldown@1.5.0@@@1/dist/shared/binding-BP1G1rxd.mjs'
+ cause: 521 | 			try {
+522 | 				message = current && typeof current.message === "string" ? current.message : String(current);
+523 | 			} catch {
+524 | 				message = "Unknown error";
+525 | 			}
+526 | 			const error = new Error(message);
+                           ^
+error: Cannot find module '../rolldown-binding.linux-x64-gnu.node' from '$HOME/.bun/install/cache/rolldown@1.5.0@@@1/dist/shared/binding-BP1G1rxd.mjs'
+ cause: null,
+
+      at <anonymous> ($HOME/.bun/install/cache/rolldown@1.5.0@@@1/dist/shared/binding-BP1G1rxd.mjs:526:22)
+      at reduce (1:11)
+      at <anonymous> ($HOME/.bun/install/cache/rolldown@1.5.0@@@1/dist/shared/binding-BP1G1rxd.mjs:639:18)
+      at <anonymous> ($HOME/.bun/install/cache/rolldown@1.5.0@@@1/dist/shared/binding-BP1G1rxd.mjs:9:49)
+      at $HOME/.bun/install/cache/rolldown@1.5.0@@@1/dist/shared/parse-DzJs1zPG.mjs:3:46
+,
+
+      at <anonymous> ($HOME/.bun/install/cache/rolldown@1.5.0@@@1/dist/shared/binding-BP1G1rxd.mjs:526:22)
+      at reduce (1:11)
+      at <anonymous> ($HOME/.bun/install/cache/rolldown@1.5.0@@@1/dist/shared/binding-BP1G1rxd.mjs:639:18)
+      at <anonymous> ($HOME/.bun/install/cache/rolldown@1.5.0@@@1/dist/shared/binding-BP1G1rxd.mjs:9:49)
+      at $HOME/.bun/install/cache/rolldown@1.5.0@@@1/dist/shared/parse-DzJs1zPG.mjs:3:46
+
+521 | 			try {
+522 | 				message = current && typeof current.message === "string" ? current.message : String(current);
+523 | 			} catch {
+524 | 				message = "Unknown error";
+525 | 			}
+526 | 			const error = new Error(message);
+                           ^
+error: Cannot find module '../rolldown-binding.linux-x64-gnu.node' from '$HOME/.bun/install/cache/rolldown@1.5.0@@@1/dist/shared/binding-BP1G1rxd.mjs'
+ cause: null,
+
+      at <anonymous> ($HOME/.bun/install/cache/rolldown@1.5.0@@@1/dist/shared/binding-BP1G1rxd.mjs:526:22)
+      at reduce (1:11)
+      at <anonymous> ($HOME/.bun/install/cache/rolldown@1.5.0@@@1/dist/shared/binding-BP1G1rxd.mjs:639:18)
+      at <anonymous> ($HOME/.bun/install/cache/rolldown@1.5.0@@@1/dist/shared/binding-BP1G1rxd.mjs:9:49)
+      at $HOME/.bun/install/cache/rolldown@1.5.0@@@1/dist/shared/parse-DzJs1zPG.mjs:3:46
+
+Bun v1.3.14 (Linux x64)
+
+note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
+
+
+failures:
+    every_browser_fixture_script_parses_without_a_browser
+
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 14 filtered out; finished in 3.25s
+
+   Compiling exact-core v0.1.0 ($HOME/k-port/lanes/web-g-draw/rust/engine/core)
+   Compiling exact-svg-parse v0.1.0 ($HOME/k-port/lanes/web-g-draw/rust/svg-parse)
+   Compiling exact-kernel-style v0.1.0 ($HOME/k-port/lanes/web-g-draw/rust/kernel/style)
+   Compiling exact-core-eval v0.1.0 ($HOME/k-port/lanes/web-g-draw/rust/engine/core-eval)
+   Compiling contract-lower v0.1.0 ($HOME/k-port/lanes/web-g-draw/rust/contract/lower)
+   Compiling exact-svg-file v0.1.0 ($HOME/k-port/lanes/web-g-draw/rust/host/svg-file)
+   Compiling exact-core-data v0.1.0 ($HOME/k-port/lanes/web-g-draw/rust/engine/core-data)
+   Compiling exact-core-regions v0.1.0 ($HOME/k-port/lanes/web-g-draw/rust/engine/core-regions)
+   Compiling exact-core-http v0.1.0 ($HOME/k-port/lanes/web-g-draw/rust/engine/core-http)
+   Compiling exact-diag v0.1.0 ($HOME/k-port/lanes/web-g-draw/rust/diag)
+   Compiling exact-core-layout v0.1.0 ($HOME/k-port/lanes/web-g-draw/rust/engine/core-layout)
+   Compiling exact-core-fetch v0.1.0 ($HOME/k-port/lanes/web-g-draw/rust/engine/core-fetch)
+   Compiling exact-core-plan v0.1.0 ($HOME/k-port/lanes/web-g-draw/rust/engine/core-plan)
+   Compiling exact-plan-kernel-helpers v0.1.0 ($HOME/k-port/lanes/web-g-draw/rust/plan/kernel-helpers)
+   Compiling contract v0.1.0 ($HOME/k-port/lanes/web-g-draw/rust/contract/cli)
+   Compiling exact-core-link v0.1.0 ($HOME/k-port/lanes/web-g-draw/rust/engine/core-link)
+   Compiling exact-static-web v0.1.0 ($HOME/k-port/lanes/web-g-draw/rust/web)
+   Compiling exact-core-engine v0.1.0 ($HOME/k-port/lanes/web-g-draw/rust/engine/core-engine)
+   Compiling exact-style v0.1.0 ($HOME/k-port/lanes/web-g-draw/rust/engine/style)
+   Compiling exact-session-host v0.1.0 ($HOME/k-port/lanes/web-g-draw/rust/session/host)
+   Compiling exact-op v0.1.0 ($HOME/k-port/lanes/web-g-draw/rust/cli/op)
+    Finished `test` profile [unoptimized] target(s) in 1m 08s
+     Running tests/authored_data.rs ($HOME/k-port/lanes/web-g-draw/scratch/target/debug/build/exact-static-web/105e25489db4bbf2/out/authored_data-105e25489db4bbf2)
+error: test failed, to rerun pass `-p exact-static-web --test authored_data`
