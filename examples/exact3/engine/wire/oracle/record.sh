@@ -17,5 +17,8 @@ grep -c 'return false' "$dir/vectors.lsrk"
 
 if [ "$name" = wire ]; then
   cd "$dir"
+  rustc --edition=2021 -O "$src/oracle/debug.rs" -o debug
+  ./debug >debug_data.lsrk
+  cmp "$src/debug_data.lsrk" debug_data.lsrk
   python3 "$src/oracle/tables.py" "$CARGO_TARGET_DIR/release/table_oracle"
 fi
