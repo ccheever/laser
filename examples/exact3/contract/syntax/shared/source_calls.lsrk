@@ -3,7 +3,9 @@
 fn cs_source_expression_logs(edit side: Slice[u32], start, end: u32) -> bool:
   for i in start..<end:
     let kind=side[4*i]
-    if kind==2:
+    if kind==1:
+      side[4*i]=CS_SOURCE_HOLE_LOG
+    else if kind==2:
       side[4*i]=6
     else if kind==5:
       side[4*i]=2

@@ -1,6 +1,9 @@
 // Slots 0..28 belong to File. Extension slots use the field number
 // within VNextSyntax, offset past File. An absent extension stays None.
 const CS_SOURCE_VNEXT: u32=29
+const CS_SOURCE_HOLE_LOG: u32=12
+const CS_SOURCE_NAMED_SLOTS: u32=33
+const CS_SOURCE_HOLES: u32=39
 const CS_SOURCE_CHROME: u32=34
 const CS_SOURCE_ASSERT: u32=35
 const CS_SOURCE_PREVIEW: u32=37
@@ -22,7 +25,7 @@ fn cs_source_vnext(buf: Slice[u8], edit items: Arena[CsSourceItem], edit x: CsEx
     for i in 0..<total:
       let item=items.at(i)
       if item.field!=CS_SOURCE_VNEXT+field: continue
-      if field==5 or field==11 or field==12:
+      if field==4 or field==5 or field==11 or field==12:
         n=cs_source_api_insert(rows:, cells:, ranges:, buf:, field:, item: item.row, count: n, edit stack:)
       else:
         stack[n]=item.row
@@ -196,3 +199,25 @@ fn cs_source_chrome(edit p: CsParser, tokens: Slice[u32], text: Slice[u8], edit 
   let span=cs_ex_pos(edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, span: cs_ex_token_span(tokens:, i: head))
   let record_id=cs_ex_row(edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, kind: 93, tag: 0, n: 5, a: fields[0], b: fields[1], c: fields[2], d: fields[3], e: span, g: 0)
   return cs_ex_row(edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, kind: 191, tag: 0, n: 2, a: name, b: record_id, c: 0, d: 0, e: 0, g: 0)
+
+// Expression and node holes share the same source-ordered side log.
+// Disabled regions restore the log cursor before this publication.
+fn cs_source_holes(tokens: Slice[u32], side: Slice[u32], edit items: Arena[CsSourceItem], edit x: CsEx, edit rows: Slice[u32], edit cells: Slice[u64], edit ranges: Slice[u32], edit kinds: Slice[u8], edit edges: Slice[u32]) -> bool:
+  let count=x.logs
+  for i in 0..<count:
+    if side[4*i]!=CS_SOURCE_HOLE_LOG: continue
+    let head=side[4*i+1]
+    let row=cs_ex_pos(edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, span: cs_ex_token_span(tokens:, i: head))
+    if row==CS_NONE or not items.push(CsSourceItem(field: CS_SOURCE_HOLES, row:, head:)): return false
+  return true
+
+fn cs_source_named_slots(component: u32, edit bindings: Arena[CsSourceItem], edit x: CsEx, edit rows: Slice[u32], edit cells: Slice[u64], edit ranges: Slice[u32], edit kinds: Slice[u8], edit edges: Slice[u32], edit stack: Slice[u32]) -> u32:
+  let count=bindings.len
+  let base=x.top
+  for i in 0..<count:
+    let item=bindings.at(i)
+    if item.field!=CS_SOURCE_NAMED_SLOTS: continue
+    if not cs_ex_push(edit x:, edit stk: stack, id: item.row): return CS_NONE
+  if x.top==base: return CS_NONE
+  let list=cs_ex_list(edit x:, edit ranges:, edit kinds:, edit edges:, edit stk: stack, mark: base)
+  return cs_ex_row(edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, kind: 190, tag: 0, n: 2, a: component, b: list, c: 0, d: 0, e: 0, g: 0)

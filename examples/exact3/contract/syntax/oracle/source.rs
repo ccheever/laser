@@ -199,6 +199,19 @@ fn extensions(add: &mut impl FnMut(u32), file: &contract_syntax::File) {
         }
     }
     if let Some(v) = file.vnext() {
+        for (name, slots) in &v.named_slots {
+            add(190);
+            word(add, name);
+            for slot in slots {
+                add(12);
+                word(add, slot);
+            }
+        }
+        for site in &v.holes {
+            for n in [19, site.line, site.col, site.end_col, site.source_id] {
+                add(n);
+            }
+        }
         for (name, chrome) in &v.chrome {
             add(93);
             word(add, name);

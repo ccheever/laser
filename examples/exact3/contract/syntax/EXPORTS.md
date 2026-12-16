@@ -462,7 +462,11 @@ adapter, fixture or host parsing callback enters the module.
   Node tag 11 stores the section name, attributes, optional guard,
   ordered body and the combined @name site. Section bodies support
   inline iteration. An empty section with no attributes or guard
-  becomes the named slot placeholder in tag 12.
+  becomes the named slot placeholder in tag 12. VNextSyntax field 4
+  stores the named-slot map, sorted by component with slot names in
+  declaration order. It includes inline @name declarations and slot
+  members. Field 10 lists hole spans in source order for expressions
+  and views. A hole node uses tag 8.
   NameSpans field 3 carries the original text
   of margin, margin-top and margin-bottom expressions. The reader resolves free calls and
   method syntax against functions, types and actions after

@@ -1240,6 +1240,7 @@ fn cs_probe_extensions(b: CsAstLease, edit right: Arena[CsAstEntry], payload: Sl
         h=h*%257+%ty.tag
   if payload[names.start+6]==4294967295: return h
   let v=right.at(as_u32(payload[names.start+6]))
+  h=cs_probe_slots(start: h, v:, edit right:, payload:, spans:, items:, bytes:)
   h=cs_probe_maps(start: h, v:, edit right:, payload:, spans:, items:, bytes:)
   let checks=as_u32(payload[v.start+6])
   for i in spans[2*checks]..<spans[2*checks+1]:
@@ -1337,6 +1338,22 @@ fn test_cs_guard_derived_resource() -> bool:
   let src=b"routes nav:\n  home \x22/\x22 Home\n    when active else redirect login\n  login \x22/login\x22\ncomponent App:\n  resource r = fetch() as shape Item\n  derive active = r\n  view:\n    div\n"
   let status=cs_probe_small(src:, mode: 31, edit summary: s.as_mut_slice(), edit output: sink.as_mut_slice(), edit scratch: scratch.as_mut_slice())
   return status==47 and s[0]==1 and s[1]==1 and sink[0]==114
+
+fn cs_probe_slots(start: u32, v: CsAstEntry, edit right: Arena[CsAstEntry], payload: Slice[u64], spans, items: Slice[u32], bytes: Slice[u8]) -> u32:
+  var h=start
+  let slots=as_u32(payload[v.start+4])
+  for i in spans[2*slots]..<spans[2*slots+1]:
+    let pair=right.at(items[i])
+    h=cs_probe_word(hash: h*%257+%190, id: as_u32(payload[pair.start]), spans:, bytes:)
+    let list=as_u32(payload[pair.start+1])
+    for j in spans[2*list]..<spans[2*list+1]:
+      h=cs_probe_word(hash: h*%257+%12, id: items[j], spans:, bytes:)
+  let holes=as_u32(payload[v.start+10])
+  for i in spans[2*holes]..<spans[2*holes+1]:
+    let site=right.at(items[i])
+    h=h*%257+%19
+    for j in 0..<4: h=h*%257+%as_u32(payload[site.start+j])
+  return h
 
 fn cs_probe_maps(start: u32, v: CsAstEntry, edit right: Arena[CsAstEntry], payload: Slice[u64], spans, items: Slice[u32], bytes: Slice[u8]) -> u32:
   var h=start
@@ -1491,3 +1508,11 @@ fn test_cs_prepared_derive() -> bool:
   let src=b"component A:\n  view:\n    B()\ncomponent B:\n  derive a = 1\n  view:\n    text a\n"
   let status=cs_probe_small(src:, mode: 66, edit summary: s.as_mut_slice(), edit output: sink.as_mut_slice(), edit scratch: scratch.as_mut_slice())
   return status==52 and s[0]==2 and s[1]==1 and s[2]==664139357
+
+fn test_cs_read_named_slots() -> bool:
+  if not cs_probe_view_fields(src: b"component Block:\n  slot header\n  slot header\n  slot footer\n  view:\n    @header\n", digest: 946964666): return false
+  return cs_probe_view_fields(src: b"component Block(@header?: view, @body, @footer?):\n  view:\n    @header\n    @body\n    @footer\n", digest: 79254394)
+
+fn test_cs_read_holes() -> bool:
+  if not cs_probe_view_fields(src: b"component App:\n  state a = ?\n  view:\n    text ?\n    ?\n", digest: 223954646): return false
+  return cs_probe_view_fields(src: b"component App:\n  /- state a = ?\n  view:\n    ?\n", digest: 1350789201)

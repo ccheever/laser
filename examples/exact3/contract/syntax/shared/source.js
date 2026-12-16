@@ -10,6 +10,20 @@ const sections = ['@header:\n      text "Title"', '@header', '@header:', '@heade
   '@header {\n      div\n    }'].map(body=>'component Foo:\n  view:\n    '+body+'\n')
 const cases = [
   ...sections,
+  'component App:\n  view:\n    ?\n',
+  'component App:\n  view:\n    ?\n    div:\n      ?\n    ?\n',
+  'component App:\n  view:\n    text ?\n',
+  'component App:\n  state a = ?\n  view:\n    text ?\n    ?\n',
+  'component App:\n  /- state a = ?\n  view:\n    ?\n',
+  'component App:\n  state a = ?\n  derive b = ?\n  view:\n    div width=?\n',
+  'component Block:\n  slot header\n  view:\n    @header\n',
+  'component Block:\n  slot header\n  slot header\n  slot footer\n  view:\n    @header\n',
+  'component Block:\n  slot\n  slot footer\n  view:\n    children\n    @footer\n',
+  'component Block(@header: view):\n  view:\n    @header\n',
+  'component Block(@header?: view, @body, @footer?):\n  view:\n    @header\n    @body\n    @footer\n',
+  'component Block(a: string, @header: view, x: number):\n  slot footer\n  view:\n    @header\n',
+  'component Z(@z):\n  view:\n    @z\ncomponent A(@a):\n  view:\n    @a\n',
+  '/- component Z(@z):\n  view:\n    @z\ncomponent A(@a):\n  view:\n    @a\n',
   "component App:\n  chrome:\n    title = \"Title\"\n  view:\n    div\n",
   "component App:\n  chrome:\n    tab-bar = false\n  view:\n    div\n",
   "component App:\n  chrome:\n    bar = \"none\"\n  view:\n    div\n",
@@ -727,6 +741,8 @@ for(const [mode,kind] of [[20,"actions"],[21,"hygienic"]]) {
 console.log(2*programs.length,"expanded calls, parameters, locals and reads matched Rust")
 const leaf='component Leaf:\n  view:\n    text "ok"\n'
 const regionCases=[
+  'component App:\n  view:\n    Box():\n      @header:\n        Leaf()\ncomponent Box(@header?: view):\n  view:\n    @header\n',
+  'component App:\n  view:\n    Box():\n      @header:\n        Leaf()\ncomponent Box:\n  slot header\n  view:\n    @header\n',
   "component App:\n  view:\n    Block():\n      @header:\n        Leaf()\n      Leaf()\ncomponent Block:\n  slot\n  view:\n    children\n    @header\n",
   "component App:\n  view:\n    Block():\n      @header:\n        Leaf()\n      @header:\n        Leaf()\ncomponent Block:\n  slot\n  view:\n    @header\n    @header\n",
   "component App:\n  view:\n    Block():\n      @header:\n        Missing()\n      Leaf()\ncomponent Block:\n  slot\n  view:\n    children\n    @footer\n",

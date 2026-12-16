@@ -2825,3 +2825,16 @@ focused guard combinations matched Rust on the unmodified reader
 and 68 differed when the check was removed.
 The 42 three-arm tests passed and 2196 native responses matched
 Wasm byte for byte.
+
+## Slot declarations and hole sites
+
+Source declarations retain both the presence of a slot on Component
+and the ordered names in VNextSyntax. Header slots accept the optional
+marker and type spelling. The grouped slot map is ordered by component.
+The expression log's hole tag shares a number with the file's view
+extents. Translation before committing the expression distinguishes
+them. Node and expression holes publish spans in a single traversal
+of the surviving log. A disabled member rolls back its holes too.
+Fourteen further programs and two region walks matched Rust. All
+44 three-arm tests passed.
+All 2212 native responses matched Wasm byte for byte.
