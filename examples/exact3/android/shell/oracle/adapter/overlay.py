@@ -175,7 +175,7 @@ def check_overlay(work,run):
     extra,rows=suite(game,work,run,names[0],'thermal')
     assert set(extra)<={case for case,_ in rows}
     bindings=sorted({fn for _,fn in rows})
-    specific={'ash_failed_frame','ash_thermal','ash_unregister','ash_clock_request','ash_nanos','ash_startup','ash_park','ash_worker','ash_manager'}
+    specific={'ash_notice','ash_thermal_error','ash_failed_frame','ash_thermal','ash_unregister','ash_clock_request','ash_nanos','ash_startup','ash_park','ash_worker','ash_manager'}
     if sys.platform=='darwin':
         specific.add('ash_message')
     require_calls(rows,specific)

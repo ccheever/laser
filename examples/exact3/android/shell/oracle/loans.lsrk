@@ -84,3 +84,57 @@ pub fn test_ash_returns() -> bool:
 	src[1]=0
 	if ash_rehome(src: src.as_slice().take(9), edit dst: dst.as_mut_slice(), i: 0)!=0xffffffff: return false
 	return dst[1]==0
+
+fn ash_match_reason(got, wanted: Slice[u8], n: u32) -> bool:
+	facets fuel
+	if n!=wanted.len: return false
+	for i in 0..<n:
+		if got[i]!=wanted[i]: return false
+	return true
+
+pub fn test_ash_notices() -> bool:
+	facets fuel
+	var buf: FixedArray[u8,96]=fixed_new()
+	if ash_notice(step: 0, live: false)!=1: return false
+	if ash_notice(step: 1, live: false)!=0: return false
+	if ash_notice(step: 1, live: true)!=2: return false
+	if ash_notice(step: 2, live: true)!=3: return false
+	if ash_notice(step: 3, live: true)!=0: return false
+	if ash_thermal_error(kind: 6, code: 0, edit dst: buf.as_mut_slice())!=0xffffffff: return false
+	let n0=ash_thermal_error(kind: 0, code: 0, edit dst: buf.as_mut_slice().take_mut(36))
+	if not ash_match_reason(got: buf.as_slice(), wanted: b"Acquire the Android thermal service.", n: n0): return false
+	if ash_thermal_error(kind: 0, code: 0, edit dst: buf.as_mut_slice().take_mut(35))!=0xffffffff: return false
+	let n1=ash_thermal_error(kind: 1, code: -2147483648, edit dst: buf.as_mut_slice().take_mut(50))
+	if not ash_match_reason(got: buf.as_slice(), wanted: b"Register the Android thermal listener: -2147483648", n: n1): return false
+	if ash_thermal_error(kind: 1, code: -2147483648, edit dst: buf.as_mut_slice().take_mut(49))!=0xffffffff: return false
+	let n2=ash_thermal_error(kind: 1, code: -1, edit dst: buf.as_mut_slice().take_mut(41))
+	if not ash_match_reason(got: buf.as_slice(), wanted: b"Register the Android thermal listener: -1", n: n2): return false
+	if ash_thermal_error(kind: 1, code: -1, edit dst: buf.as_mut_slice().take_mut(40))!=0xffffffff: return false
+	let n3=ash_thermal_error(kind: 1, code: 0, edit dst: buf.as_mut_slice().take_mut(40))
+	if not ash_match_reason(got: buf.as_slice(), wanted: b"Register the Android thermal listener: 0", n: n3): return false
+	if ash_thermal_error(kind: 1, code: 0, edit dst: buf.as_mut_slice().take_mut(39))!=0xffffffff: return false
+	let n4=ash_thermal_error(kind: 1, code: 2147483647, edit dst: buf.as_mut_slice().take_mut(49))
+	if not ash_match_reason(got: buf.as_slice(), wanted: b"Register the Android thermal listener: 2147483647", n: n4): return false
+	if ash_thermal_error(kind: 1, code: 2147483647, edit dst: buf.as_mut_slice().take_mut(48))!=0xffffffff: return false
+	let n5=ash_thermal_error(kind: 2, code: -2147483648, edit dst: buf.as_mut_slice().take_mut(52))
+	if not ash_match_reason(got: buf.as_slice(), wanted: b"Read the initial Android thermal status: -2147483648", n: n5): return false
+	if ash_thermal_error(kind: 2, code: -2147483648, edit dst: buf.as_mut_slice().take_mut(51))!=0xffffffff: return false
+	let n6=ash_thermal_error(kind: 2, code: -1, edit dst: buf.as_mut_slice().take_mut(43))
+	if not ash_match_reason(got: buf.as_slice(), wanted: b"Read the initial Android thermal status: -1", n: n6): return false
+	if ash_thermal_error(kind: 2, code: -1, edit dst: buf.as_mut_slice().take_mut(42))!=0xffffffff: return false
+	let n7=ash_thermal_error(kind: 2, code: 0, edit dst: buf.as_mut_slice().take_mut(42))
+	if not ash_match_reason(got: buf.as_slice(), wanted: b"Read the initial Android thermal status: 0", n: n7): return false
+	if ash_thermal_error(kind: 2, code: 0, edit dst: buf.as_mut_slice().take_mut(41))!=0xffffffff: return false
+	let n8=ash_thermal_error(kind: 2, code: 2147483647, edit dst: buf.as_mut_slice().take_mut(51))
+	if not ash_match_reason(got: buf.as_slice(), wanted: b"Read the initial Android thermal status: 2147483647", n: n8): return false
+	if ash_thermal_error(kind: 2, code: 2147483647, edit dst: buf.as_mut_slice().take_mut(50))!=0xffffffff: return false
+	let n9=ash_thermal_error(kind: 3, code: 0, edit dst: buf.as_mut_slice().take_mut(64))
+	if not ash_match_reason(got: buf.as_slice(), wanted: b"Publish the initial Android thermal status. Reopen the Activity.", n: n9): return false
+	if ash_thermal_error(kind: 3, code: 0, edit dst: buf.as_mut_slice().take_mut(63))!=0xffffffff: return false
+	let n10=ash_thermal_error(kind: 4, code: 0, edit dst: buf.as_mut_slice().take_mut(70))
+	if not ash_match_reason(got: buf.as_slice(), wanted: b"The initial Android thermal status kept changing. Reopen the Activity.", n: n10): return false
+	if ash_thermal_error(kind: 4, code: 0, edit dst: buf.as_mut_slice().take_mut(69))!=0xffffffff: return false
+	let n11=ash_thermal_error(kind: 5, code: 0, edit dst: buf.as_mut_slice().take_mut(67))
+	if not ash_match_reason(got: buf.as_slice(), wanted: b"The Android frame thread ended before startup. Reopen the Activity.", n: n11): return false
+	if ash_thermal_error(kind: 5, code: 0, edit dst: buf.as_mut_slice().take_mut(66))!=0xffffffff: return false
+	return true
