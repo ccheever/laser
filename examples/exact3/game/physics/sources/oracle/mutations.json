@@ -324,8 +324,8 @@
     "rows[pos]=rows[pos]"
   ],
   [
-    "if picks[j]==lo: seen=true",
-    "if picks[j]!=lo: seen=true"
+    "if picks[j]==lo: duplicate=true",
+    "if picks[j]!=lo: duplicate=true"
   ],
   [
     "surface: side)",
