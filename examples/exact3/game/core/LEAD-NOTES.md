@@ -3791,3 +3791,16 @@ queued claims with gc_initialised_step. Keep the original table
 immutable through admission. See EXPORTS.md for release and retry.
 The transfer operates on private K images. Register a separate
 implementation for a different concrete payload layout.
+
+## Shared fold operation
+
+### Frames and Reads
+
+Use shared/summary.lsrk for the Source sum and ordered Element
+cases. This uses gc_frames_fold_step and the Reads column recorder.
+Each invocation has a fresh call record. Record the dependency even
+on reuse. Preserve a nested publication if the outer call refuses.
+K keeps the scalar and the borrowed tag together. Other concrete Copy
+values and operations still need a registered implementation. Keep
+the generic request interface for them. See EXPORTS.md for lifetime
+and error handling.

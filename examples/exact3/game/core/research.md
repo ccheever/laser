@@ -3534,3 +3534,23 @@ observations matched both targets. Both negative controls failed.
 Lean approved 962 of 1,699 sites on each target. Six initial
 survivors led to exact capacity, mismatched source slot, schema,
 kind and invalid generation controls. The rerun rejected all 40.
+
+## Per-read summaries
+
+The observer uses the Source declaration from the original shared
+fold tests. Two shared functions are invoked from each of three
+global scopes. Six different world sizes include an empty query and
+an ordered sequence whose base-ten value depends on traversal order.
+Rust counts calls to both functions. The K driver checks both results,
+the borrowed tag, call counts and the current scope's dependency.
+Separate controls discard an unfinished call, publish a nested call
+during another visit, refuse a borrowed call from another binding and
+exercise both arithmetic limits. The tag is valid only for the lifetime
+of its owner's read.
+
+Two tests passed on three native arms and Wasm, with all 90
+observations matching Rust. Both negative controls failed as
+required. Lean approved 104 of 133 sites on each target. After
+adding the u32::MAX initial value, the sweep rejected 39 of 40
+faults. The remaining flag only affects Before dependencies.
+The recorder always receives a Column dependency in this body.

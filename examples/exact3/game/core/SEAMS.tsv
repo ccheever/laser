@@ -64,7 +64,7 @@ content::Initialised	callback	game/core/src/content.rs,game/core/src/sim.rs	1540
 content::SuppliedOps.CheckSource	callback	game/core/src/content.rs,game/core/src/sim.rs	1540	published
 game/data::Fragment / DecodeError	payload	game/core/src/content.rs,game/core/src/look_read.rs,game/core/src/look_rows.rs,game/core/src/save/adopt.rs,game/core/src/sim/types.rs,game/core/src/staged.rs	1526	published
 paged::PagedHash	callback	game/core/src/engine.rs,game/core/src/paged.rs,game/core/src/resources.rs	1369	published
-present::shared fold body	callback	game/core/src/present.rs,game/core/tests/present_fixes.rs	1283	open
+present::shared fold body	callback	game/core/src/present.rs,game/core/tests/present_fixes.rs	1283	published
 sim::Identity / provider metadata	payload	game/core/src/save.rs,game/core/src/save/adopt.rs,game/core/src/sim/types.rs	1277	open
 authoring::Listing / Authored reflection	callback	game/core/src/authoring.rs,game/core/src/look_read.rs,game/core/src/look_rows.rs,game/core/src/save/adopt.rs	1224	open
 game/math::Lerp	callback	game/core/src/looks.rs	1222	published

@@ -1,0 +1,68 @@
+from "summary_ops.lsrk" import gc_frames_fold_step
+from "read_ops.lsrk" import gc_read_record
+
+// One immutable binding per returned function for the current Read.
+// The tag is an opaque reference into storage held for that lifetime.
+pub record GcFoldSlot:
+	binding: u64
+	column: u32
+	body: u32
+	tag: u64
+	initial: u64
+	value: u64
+	code: u32
+
+pub record GcFoldCall:
+	binding: u64
+	code: u32
+	count: u32
+	tag: u64
+	value: u64
+
+pub fn gc_summary_new(binding: u64, column, body: u32, tag, initial: u64) -> GcFoldSlot:
+	var slot=GcFoldSlot(binding:, column:, body:, tag:, initial:, value: 0, code: 7)
+	if binding==0 or body<1 or body>2: return slot
+	if body==1 and initial>4294967295: return slot
+	slot.code=0
+	return slot
+
+// Every invocation records the dependency, including a cache hit.
+// Code 2 starts the ordered query, 4 reads the cache, 7 refuses.
+pub fn gc_summary_begin(slot: GcFoldSlot, edit deps: Slice[u64], count: u32) -> GcFoldCall:
+	var call=GcFoldCall(binding: slot.binding, code: 7, count:, tag: slot.tag, value: slot.initial)
+	let first=gc_frames_fold_step(state: 0, event: 0, slot: slot.code)
+	if first!=1: return call
+	let next=gc_read_record(edit entries: deps, count:, tag: 1, a: as_u64(slot.column), b: 0, earliest: false)
+	if next==4294967295: return call
+	call.count=next
+	call.code=gc_frames_fold_step(state: first, event: 0, slot: slot.code)
+	if call.code==4: call.value=slot.value
+	return call
+
+// Body 1 sums Source(u32). Body 2 appends Element(u32) in base ten
+// and keeps its borrowed tag. Refuse checked overflow before mutation.
+pub fn gc_summary_row(slot: GcFoldSlot, edit call: GcFoldCall, row: u32) -> bool:
+	if call.binding!=slot.binding: return false
+	let next=gc_frames_fold_step(state: call.code, event: 1, slot: slot.code)
+	if next!=3: return false
+	call.code=7
+	let value=as_u64(row)
+	if slot.body==1:
+		if call.value>4294967295-value: return false
+		call.value+=value
+	else:
+		if call.value>(18446744073709551615-value)/10: return false
+		call.value=call.value*10+value
+	call.code=next
+	return true
+
+// Discard the call on unwind. An inner call can publish before this
+// invocation finishes. Code 6 reports that conflict and keeps its value.
+pub fn gc_summary_finish(edit slot: GcFoldSlot, edit call: GcFoldCall) -> u32:
+	if call.binding!=slot.binding: return 7
+	let next=gc_frames_fold_step(state: call.code, event: 2, slot: slot.code)
+	call.code=next
+	if next==5:
+		slot.value=call.value
+		slot.code=next
+	return next
