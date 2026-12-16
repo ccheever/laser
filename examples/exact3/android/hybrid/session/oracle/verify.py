@@ -34,7 +34,7 @@ if g.mode=="check":
         for path in [source/row.split(",")[0] for row in
                      (g.root/"coverage.csv").read_text().splitlines()[1:]]}
     report["rustflags"]=g.c.FLAGS
-    report["commands"].append("rustc --edition=2021 -O pump.rs && ./pump")
+    report["benchmark"]={"reproduce":"./check.sh bench","samples":["oracle/bench.tsv","oracle/pump_bench.tsv"]}
     report["variants"]=matrix.variants(g)
     report["joined"]=matrix.joined(g)
     report["rung3"]={"claimed":False,"dependents":0,

@@ -21,11 +21,16 @@ def trial(g, label, groups, features, targets, reference=False):
          "--features",features,*targets]
     env=dict(os.environ,RUSTFLAGS=c.FLAGS,RUST_TEST_THREADS="1",
              AH_ABI=str(g.work/"abi"),AH_ADAPTER=str(g.work))
+    if label=="no_images":
+        env["RUSTC_WRAPPER"]=str(g.oracle/"no_images.py")
     log=g.work/(prefix+"-"+label+".log")
     print("+",prefix,label,*cmd,flush=True)
     result=g.integration.suite(tree,cmd,env,log)
     result["command"]=" ".join(cmd)
-    result["names"]=sorted(re.findall(r"^test (\S+) \.\.\. ok$",log.read_text(),re.M))
+    result["names"]=sorted(re.findall(r"^test (.+?) \.\.\. ok$",log.read_text(),re.M))
+    if label=="no_images":
+        result["config"]="omit exact_canvas_images for exact_android and apps via oracle/no_images.py"
+        assert "shop_is_refused_by_name_without_the_image_selection" in result["names"]
     assert len(result["names"])==result["passed"]
     return result
 
@@ -38,8 +43,11 @@ def compare(g,label,groups,features,targets):
 
 
 def variants(g):
-    return {label:compare(g,label,["session"],features,["--test","ibex_carrier"])
+    reports={label:compare(g,label,["session"],features,["--test","ibex_carrier"])
             for label,features in [("ibex","inline-text,ibex-carrier"),("plain","inline-text")]}
+    reports["no_images"]=compare(g,"no_images",["session"],"inline-text",
+        ["--test","apps","shop_is_refused_by_name_without_the_image_selection"])
+    return reports
 
 
 def joined(g):

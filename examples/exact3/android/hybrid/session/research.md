@@ -110,3 +110,36 @@ The vendored scene reader and the core-link predicates are unchanged.
 The package-prefix scan and feature ordering are local Android logic.
 The K loader, text and flight work already published by the other
 groups is used through their release manifests and adapters.
+
+## Measurement limits and authoring friction
+
+[observed] Across the nine pairs of 200,000 live hits, median elapsed
+time was 7.08 ms for Rust, 6.88 ms with the complete target loan and
+0.98 ms with a prepared loan. The paired loan/Rust median was 0.975
+and the range was 0.931 to 1.159. The prepared/Rust median was 0.138.
+The latter leaves out the dominant cost of extracting a row. These
+data cover one live button and exclude the rest of a frame. The
+seeded million-case check in oracle/native.rs varies node identity,
+generation, revision and submit on a captured snapshot.
+
+[observed] A short writable prefix written as
+`h.as_mut_slice().take(7)` failed with LSR0105. `take_mut(7)`
+keeps the write permission. A direct declaration of `extern fn
+engine_run() -> u32` failed with `expected fn or pub fn`. In this
+lane the request and completion interface also makes ticket misuse
+and stale replies testable without a VM. The scratch adapter drives
+the effects synchronously. A live cancellation from Android has not
+been measured.
+
+[inferred] Keep shipping Rust. Both the noisy target result and the
+cost of the synchronous pump need a comparison at frame level with
+equivalent provider work and optimized dependencies. Logical buffer
+sizes do not establish peak device memory use.
+
+[observed] The repeat sweep refused all 40 boot edits and all 40
+pump edits. On input it refused 39. The only survivor changes which
+of two equal timestamps is returned. The proof is in
+mutation-survivors.tsv. The sweep hashes the release, replay, driver
+and compiler selection in oracle/mutation-key.json. Repeat with
+`./check.sh sweep`. A regular check also exercises the 26 directed
+edits using the three-build runner and requires a named test failure.
