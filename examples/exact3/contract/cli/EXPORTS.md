@@ -12,6 +12,46 @@ keeps referenced objects live and publishes output only on success.
 Never retain a descriptor or arena in a host handle. Discard a trapped
 attempt. Run `./check.sh --shared` for the joined native and Wasm tests.
 
+## Frozen records for every group
+
+[shared/shared.lsrk](shared/shared.lsrk) resolves to the original
+v1 schema. Vendor its contents as `shared.lsrk` beside the modules
+below. The table groups all 149 layouts by the source file's writer.
+Every group can import the common layouts. Test groups borrow the
+same records as their producers. Keep the original kind numbers,
+field order and widths, including IDs for optional values and leases.
+
+| Group | Frozen record names |
+| --- | --- |
+| common | `CliRange`, `CliStoreRow`, `CliStore`, `CliLease`, `CliResult`, `CliRequest`, `CliCompletion`, `CliSpan`, `CliDiagnosticKey`, `CliChange`, `CliWriter` |
+| agent | `CliAgentManifest`, `CliRouteEntry`, `CliShapeEntry`, `CliToolAnnotations`, `CliToolEntry` |
+| bake | `CliLayoutFrame`, `CliBakeRunError`, `CliBootOptions`, `CliBakedSession`, `CliBakeFrame`, `CliBakeEval`, `CliTreeBuilder` |
+| command | `CliBuiltTs` |
+| analysis | `CliAdvised`, `CliCompiledCollection`, `CliPortCompiled`, `CliCheckedDiagnostics`, `CliTermination`, `CliAppTermination`, `CliEntryTermination` |
+| session | `CliCachedFileUnit`, `CliFileLoad`, `CliCacheStats`, `CliSessionCache`, `CliCompileCx`, `CliKept`, `CliRetained`, `CliStop`, `CliRetentionState`, `CliCheck`, `CliCompileSession` |
+| packages | `CliDeclarationRefusal`, `CliPackageDeclaration`, `CliDeclarationFiles`, `CliEndorsed`, `CliPackageView`, `CliDeclarationError` |
+| edits | `CliFixApplicability`, `CliTextReplacement`, `CliFileReplacement`, `CliDiagnosticFix`, `CliCheckDiagnostic`, `CliCheckReport`, `CliCssValue` |
+| forma_watch | `CliJob`, `CliChecker`, `CliBase`, `CliWalk` |
+| forma_edit | `CliContractOp`, `CliParamLine`, `CliAtRow`, `CliRowRefusal` |
+| forma_params | `CliStep`, `CliDesigns`, `CliNames`, `CliAppParams`, `CliShownIndex` |
+| vocabulary | `CliRow`, `CliFunction`, `CliTagLine`, `CliHow`, `CliConcept` |
+| gallery | `CliCell`, `CliGallery`, `CliInert`, `CliSink` |
+| grants | `CliLit` |
+| driver | `CliBakeError`, `CliRelatedLocation`, `CliCompileError`, `CliSurfaceFindings` |
+| manifest | `CliManifest`, `CliEventStream`, `CliCapturedManifest`, `CliActivity`, `CliAuthManifest`, `CliWebAuth`, `CliWatchEntry`, `CliWidget`, `CliConfiguration`, `CliParameter` |
+| locations | `CliSourceMap`, `CliPublicationDeclarations`, `CliDevelopmentLocation`, `CliComponentLocations`, `CliDevelopmentTable` |
+| targets | `CliPackageStep`, `CliSavedPackage`, `CliProviderIdentity`, `CliWebProvider`, `CliPreflightDiagnostic`, `CliModuleRequirements`, `CliModuleOperation`, `CliOperation`, `CliPackageRequirements`, `CliInterfaceRequirements`, `CliLegacySetting`, `CliPackageUse`, `CliIssues` |
+| native | `CliBound`, `CliNativeSlot`, `CliNativeSelection` |
+| paths | `CliOrigin`, `CliResolved`, `CliResolveInputs`, `CliUnreadable`, `CliPackageDesign`, `CliWorkspacePolicy`, `CliActivePolicy`, `CliStaticDataReadError` |
+| projection | `CliUseFrame`, `CliUseViews`, `CliEnclosingArm`, `CliResolvedNode` |
+| emit | `CliValueCrate`, `CliRustOptions`, `CliTypeNode`, `CliNoted` |
+| snapshot | `CliEntry`, `CliEntryDeclaration`, `CliRenderEntry` |
+| graph | `CliSources`, `CliImport`, `CliSource`, `CliPackage`, `CliSourceGraph`, `CliGraphBase` |
+| imports | `CliEntrySource`, `CliLibrary`, `CliPart`, `CliRefused`, `CliUseLine`, `CliUseFix` |
+| symbols | `CliPartialSymbols`, `CliElement`, `CliShadow` |
+| profiles | `CliAdmission` |
+| assertions | `CliPureAssertScope` |
+
 ## Diagnostics
 
 Use [diagnostics.lsrk](shared/diagnostics.lsrk) and the frozen
@@ -626,3 +666,109 @@ typed literal IDs. The absent sentinel marks insertion or deletion.
 | `cli_state_edits` | Compare first occurrences in before-then-after order. Restore the prior arena length on refusal. |
 | `cli_state_order` | Append one changed common-border sequence per state block. Refuse duplicates. |
 | `cli_state_find` | Look up a key and order bit in the current edit suffix. |
+
+## Retained payload moves
+
+[kept_rows.lsrk](shared/kept_rows.lsrk) imports retention.lsrk.
+`CliKeptCapture` has u32 types, expanded and scan handles.
+`cli_kept_capture` binds them. `cli_kept_save` publishes a frozen
+`CliKept` and consumes the optional scan only on successful capture.
+`cli_kept_reuse` returns the three handles on a match and three absent
+sentinels on refusal. The retention state retains an unmatched offer.
+
+Use `cli_kept_checked` to fill a capture from the owners' document
+and checked file in the same generation. It uses cs_file_read and
+ct_checked_find to exclude syntax errors, stale or refused checks and
+foreign roots. Import vendor/contract/syntax/shared/document.lsrk and
+vendor/contract/types/shared/checked.lsrk unchanged as siblings.
+
+## CSS import admission
+
+[css_admission.lsrk](shared/css_admission.lsrk) uses `CliCssAdmission`
+(u32 text, svgs, app, path and op). `cli_css_admit` selects file
+inspection (0) or standalone admission (1). `cli_css_file` supplies
+the file result once. `cli_css_dispatch` accepts a fresh session and
+returns 1 for standalone, 2 for an app build and 0 on refusal. Only
+the build installs a nonempty overlay. `cli_css_finish` consumes the
+outstanding reply.
+Operation 5 rejects a missing text or SVG handle before any filesystem request.
+
+## Publication artifacts
+
+[artifacts.lsrk](shared/artifacts.lsrk) uses `CliArtifact` (u32 path,
+bool had_file and replace, u32 optional slot). `cli_artifact_add`
+checks canonical identity and the publishing owner's slot spelling
+before append. Intern paths by byte equality. `cli_artifact_find`
+selects the first path. `cli_artifact_metadata` changes the prior-file
+bit at a valid index. `cli_artifact_flags` supplies journal and
+recovery bits 1, 2 and 4 in field order.
+
+## Publication slots
+
+[publication_slots.lsrk](shared/publication_slots.lsrk) uses
+`CliPublicationSlot` (u32 path, parent, directory and bool live)
+and `CliSlotPath` (u32 base and name, bool beside).
+`cli_slot_path` selects a numeric stage child or a sibling name.
+`cli_slot_open` appends a live pair or a missing slot. It refuses
+partial pairs and duplicate live paths. `cli_slot_find` locates a
+live pair. `cli_slot_take` transfers it once for cleanup. The
+filesystem owner supplies all directory handles.
+
+## Publication transactions
+
+[transaction.lsrk](shared/transaction.lsrk) uses `CliTransaction`
+(u32 stage, session, generation, outputs, sequence, op and index,
+bool committed, recovery_failed and done). `cli_transaction_begin`
+binds the stage path and a private 12-word cursor. Count all outputs
+including any plan. `cli_transaction_step` projects the current
+journal to operation flags and serves the publish owner's nine-word
+protocol. Return 4 requests work, 2 needs storage or missing journal
+rows, 6 rejects stale input. Terminal status retains the commit and
+recovery outcomes independently.
+
+## Forma source traversal
+
+[import_sources.lsrk](shared/import_sources.lsrk) uses
+`CliImportWalk` (u32 root, path and op) and `CliImportSource`
+(u32 name and text). `cli_import_begin` selects a directory or single
+file. `cli_import_entry` accepts a listing entry or the absent path
+at end of directory. Operations 0 through 4 mean done, list,
+read, overflow and next entry. `cli_import_supply` commits one
+completed file. `cli_import_find` selects the first matching name.
+Retire both arenas on error.
+
+## Web source locations, symbols and checker facts
+
+For web's `contract-session` entry, vendor the following files with
+their original basenames. Start with [shared.lsrk](shared.lsrk).
+The six consumer rows account for 2,281 lines.
+
+| Operation | Files from contract/cli | Use |
+| --- | --- | --- |
+| CompileSession | [session_state.lsrk](shared/session_state.lsrk), [context.lsrk](shared/context.lsrk) | `cli_session_new`, `cli_session_contract`, `cli_session_enter` and `cli_session_leave` bind the overlays and cache. Use one fresh context per invocation. |
+| SourceMap | [source_map.lsrk](shared/source_map.lsrk), [source_table.lsrk](shared/source_table.lsrk) | `cli_map_create` binds `CliSourceMap.sources` to an index in the arena of `CliSourceTable`. Use `cli_source_unit` in local ID order for the captured paths and texts. |
+| Symbol graph | [source_symbols.lsrk](shared/source_symbols.lsrk) and the types owner's [checked.lsrk](../types/shared/checked.lsrk) | Store one definition arena and one edge arena per compilation. Keep the sealed checker generation and source loans live through the last lookup. |
+| Publication declarations | [declarations.lsrk](shared/declarations.lsrk) | `cli_declarations_begin` with local true and secondary false, then `cli_declarations_admit` for a snapshot request and `cli_declarations_publish` after the TypeScript producer replies. The selected plan is turn.plan. |
+
+All new fields are u32. `CliSourceLocation` contains file, line, col
+and end_col. `cli_source_location` resolves a `CliSpan` index through
+the selected source table, including its nonzero base. A missing file
+ID distinguishes a bad lookup from a valid zero coordinate.
+`CliSymbolDefinition` holds kind, name, span, optional checked type ID
+and optional writes list. `cli_symbol_define` returns the next definition
+index. `cli_symbol_checked` attaches a sealed type fact for a declaration's
+occurrence and scope. No type is attached on a stale or missing fact.
+
+`CliSymbolEdge` contains the reference span and its target index.
+`cli_symbol_refer` suppresses hidden and self references. Intern equal
+spans together. `cli_symbol_target` selects the last matching edge of
+the supplied kind at file, line and column. For binding-stops pass the
+interned fn kind, then resolve the returned definition's span through
+`cli_source_location`. The two arenas replace the JSON round trip for
+this lookup. The symbol resolver supplies the already resolved edges.
+See [source_symbols_test.lsrk](shared/source_symbols_test.lsrk).
+
+The checker and lowering owners publish their own records. Use the
+original [checker exports](../types/EXPORTS.md) and
+[lowering exports](../lower/EXPORTS.md) for those producers. The
+settlement builder belongs to [exact-plan](../../plan/EXPORTS.md).
