@@ -24,9 +24,12 @@ def install(modules):
     run(3,'link',args)
     replace('edits.rs','pub fn span_byte_range','/// Unambiguous','span.rs')
 
+    for module in ('formatting','migrate'):
+        shutil.copyfile(adapter/(module+'.rs'),src/(module+'.rs'))
+
 def suite(mode,modules):
     fixtures.mkdir(exist_ok=True)
-    env=dict(CARGO_TARGET_DIR=str(tree/'target'),TMPDIR=str(fixtures))
+    env=dict(CARGO_PROFILE_TEST_OPT_LEVEL='1',CARGO_TARGET_DIR=str(tree/'target'),TMPDIR=str(fixtures))
     if mode=='stock':
         run(3,'stock_copy',['python3',helper/'integrate.py','stock','edits'])
         for name in ['edits.rs','edits/slate_legacy.rs','formatting.rs','migrate.rs','migrate_styles.rs','migrate_styles/css.rs']:

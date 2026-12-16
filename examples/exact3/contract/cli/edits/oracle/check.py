@@ -54,7 +54,7 @@ def sweep(name):
             cached.unlink()
     original=samples.inputs
     def inputs(mod,directory,path,command,**kwargs):
-        files=[Path(__file__),oracle/'replay.py',oracle/(name+'.tsv')]
+        files=[oracle/(name+'.tsv'),oracle/(name+'.rs'),Path(samples.__file__)]
         h=hashlib.sha256(evidence['compiler_pin'].encode())
         for file in files:
             h.update(file.read_bytes())
@@ -70,9 +70,9 @@ def main():
     evidence['rustc_version']=run(2,'rustc',['rustc','--version'],cwd=rust).strip()
     assert evidence['rustc_version'].split()[1]==re.search(r'channel = "([^"]+)"',(rust/'rust-toolchain.toml').read_text())[1]
     assert evidence['compiler_pin'] in run(1,'pin',[laser,'--version'])
-    run(2,'cargo',['cargo','build','--offline','--locked','--release','-p','contract','--lib','--message-format=json'],cwd=rust)
-    import replay
-    modules={'span':spans,'formatting':lambda:replay.formatting(answers,lit)}
+    run(2,'cargo',['cargo','build','--offline','--locked','--release','-p','contract','--lib','--bin','contract','--message-format=json'],cwd=rust)
+    import replay,command
+    modules={'span':spans,'formatting':lambda:replay.formatting(answers,lit),'migrate':lambda:command.tests(answers,lit)}
     if sys.argv[1:]==['bench']: modules={'span':spans}
     for name,generate in modules.items():
         run(1,'verify_'+name,[laser,'verify',name+'.lsrk','--lean'])

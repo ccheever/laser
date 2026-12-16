@@ -57,6 +57,30 @@
         "exit": 0,
         "approved": 69,
         "residual": 41
+      },
+      {
+        "name": "verify_migrate",
+        "cwd": "$WORK",
+        "command": "$LASER verify migrate.lsrk --lean",
+        "exit": 0,
+        "approved": 33,
+        "residual": 12
+      },
+      {
+        "name": "build_migrate",
+        "cwd": "$WORK",
+        "command": "$LASER build migrate.lsrk --release --lean --emit-abi abi --static-lib libmigrate.a",
+        "exit": 0,
+        "approved": 96,
+        "residual": 53
+      },
+      {
+        "name": "build_migrate_wasm",
+        "cwd": "$WORK",
+        "command": "$LASER build migrate_wasm.lsrk --release --lean --target=wasm32 --wasm-export laser_test_cli_command_0 --wasm-export laser_test_cli_command_1 --wasm-export laser_test_cli_command_2 --wasm-export laser_test_cli_command_3 --wasm-export laser_test_cli_command_4 --wasm-export laser_test_cli_command_5 --wasm-export laser_test_cli_command_6 --wasm-export laser_test_cli_command_7 --wasm-export laser_test_cli_command_8 --wasm-export laser_test_cli_command_9 --wasm-export laser_test_cli_command_10 --wasm-export laser_test_cli_command_11 --wasm-export laser_test_cli_command_12 --wasm-export laser_test_cli_command_stale --wasm-export laser_test_cli_command_limits --wasm-export laser_test_cli_command_closed -o migrate_wasm.wasm",
+        "exit": 0,
+        "approved": 286,
+        "residual": 53
       }
     ],
     "2": [
@@ -69,7 +93,7 @@
       {
         "name": "cargo",
         "cwd": "$RUST_TREE",
-        "command": "cargo build --offline --locked --release -p contract --lib --message-format=json",
+        "command": "cargo build --offline --locked --release -p contract --lib --bin contract --message-format=json",
         "exit": 0
       },
       {
@@ -133,13 +157,43 @@
         "target": "wasm32"
       },
       {
+        "name": "compile_migrate_vectors",
+        "cwd": "$WORK",
+        "command": "rustc @migrate_vectors.args",
+        "exit": 0
+      },
+      {
+        "name": "migrate_answers",
+        "cwd": "$WORK",
+        "command": "./migrate_vectors",
+        "exit": 0,
+        "cases": 13
+      },
+      {
+        "name": "test_migrate",
+        "cwd": "$WORK",
+        "command": "$LASER test migrate_test.lsrk",
+        "exit": 0,
+        "passed": 16,
+        "tests": 16
+      },
+      {
+        "name": "wasm_migrate_wasm",
+        "cwd": "$WORK",
+        "command": "node $CLI/shared/oracle/wasm.js migrate_wasm.wasm test_cli_command_0 test_cli_command_1 test_cli_command_2 test_cli_command_3 test_cli_command_4 test_cli_command_5 test_cli_command_6 test_cli_command_7 test_cli_command_8 test_cli_command_9 test_cli_command_10 test_cli_command_11 test_cli_command_12 test_cli_command_stale test_cli_command_limits test_cli_command_closed",
+        "exit": 0,
+        "passed": 16,
+        "tests": 16,
+        "target": "wasm32"
+      },
+      {
         "name": "audit_span",
         "cwd": "$WORK/audit",
         "command": "kmutate span.lsrk --root . --jobs 2 --max 40 --seed 1 --timeout 180 --out $WORK/span-audit.tsv --run 'if [ -n \"${LANE_ROOT:-}\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; exec \"$LASER\" test span_test.lsrk'",
         "exit": 1,
+        "reused": true,
+        "inputs_sha256": "0064509a29398852157d79f677b5f71664262c109d39be3d8cf8c25fb494dbee",
         "audit_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
-        "inputs_sha256": "9faccc75acd2dffcbea5bd8d3df7f912cbc9aef52505d448344d2be572ac45fd",
-        "replay_sha256": "9faccc75acd2dffcbea5bd8d3df7f912cbc9aef52505d448344d2be572ac45fd",
         "possible": 78,
         "seeded": 40,
         "refused": 38,
@@ -172,10 +226,24 @@
         "cwd": "$WORK/audit",
         "command": "kmutate formatting.lsrk --root . --jobs 2 --max 40 --seed 1 --timeout 180 --out $WORK/formatting-audit.tsv --run 'if [ -n \"${LANE_ROOT:-}\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; exec \"$LASER\" test formatting_test.lsrk'",
         "exit": 0,
+        "reused": true,
+        "inputs_sha256": "40aad49d13b51fe017f0536726a7f64427eae9c75cde58f067ffcd9578eaf0e7",
         "audit_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
-        "inputs_sha256": "99b12e7d9b6ef32376cc1691824cd83ff479a4645970a269232bcbe861d8c0ec",
-        "replay_sha256": "99b12e7d9b6ef32376cc1691824cd83ff479a4645970a269232bcbe861d8c0ec",
         "possible": 94,
+        "seeded": 40,
+        "refused": 40,
+        "survivors": [],
+        "timeouts": []
+      },
+      {
+        "name": "audit_migrate",
+        "cwd": "$WORK/audit",
+        "command": "kmutate migrate.lsrk --root . --jobs 2 --max 40 --seed 1 --timeout 180 --out $WORK/migrate-audit.tsv --run 'if [ -n \"${LANE_ROOT:-}\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; exec \"$LASER\" test migrate_test.lsrk'",
+        "exit": 0,
+        "audit_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "inputs_sha256": "8aec84bfbf26228a03c9047039bb4710dd956aa7d371445c25566edd400a0610",
+        "replay_sha256": "8aec84bfbf26228a03c9047039bb4710dd956aa7d371445c25566edd400a0610",
+        "possible": 245,
         "seeded": 40,
         "refused": 40,
         "survivors": [],

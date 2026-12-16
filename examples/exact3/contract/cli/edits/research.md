@@ -33,3 +33,15 @@ the imported style fixture from styles_rows.rs and failure variants. It
 records final bytes, error IDs and callback counts. K replay tests the
 decisions at the provider boundary. Integrated Cargo tests cover the actual
 formatter output. The syntax formatter still runs in Rust.
+
+## Migration command
+
+Rust's command binary runs from scratch with EXACT_ROOT set to the pin.
+K compares both snapshots before issuing a write, advances a checked
+sequence, and formats output from display completions. The adapter keeps
+the argv and provider responses live through retries. Ops 23 through 26
+mean read, migrate, write and display error. The oracle uses the
+retired-spelling fixture and records actual file bytes and both streams.
+Forcing a failed write and substituting stale completions use protocol
+tests. The first sweep missed the expired sequence and malformed text
+arms. New boundary tests reject these changes.
