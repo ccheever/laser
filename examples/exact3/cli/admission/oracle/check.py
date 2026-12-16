@@ -37,7 +37,7 @@ if mode!='sample':
             (oracle.parent/'seams-comparison.json').write_text(json.dumps(report,indent=2)+'\n')
             shutil.rmtree(w)
             sys.exit(0)
-    tests=(oracle/'capacity_edges.lsrk').read_text()+'\n'+vectors_fmt.replay(oracle)+guidance.replay(oracle)+(oracle/'site_map_vectors.lsrk').read_text()
+    tests='\n'.join(p.read_text() for p in sorted(oracle.glob('*_transfer_edges.lsrk')))+'\n'+(oracle/'capacity_edges.lsrk').read_text()+'\n'+vectors_fmt.replay(oracle)+guidance.replay(oracle)+(oracle/'site_map_vectors.lsrk').read_text()
     stream_tests=vectors_stream.replay(oracle)
     site_tests=vectors_site.replay(oracle)
     module_tests=vectors_module.replay(oracle)

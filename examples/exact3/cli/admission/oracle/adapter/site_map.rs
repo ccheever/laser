@@ -1,4 +1,4 @@
-fn site_id(entry: AdmissionSite) -> [u32;3] {
+pub(super) fn site_id(entry: AdmissionSite) -> [u32;3] {
     match entry {
             AdmissionSite::Node(n) => [0, n.0, 0],
             AdmissionSite::Handler(n, h) => [1, n.0, h.0],

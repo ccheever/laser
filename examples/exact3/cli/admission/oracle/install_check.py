@@ -61,6 +61,7 @@ def install(oracle,target,with_sites=False):
                 let refused=value.is_err();
                 (value,refused)
             });''')
+    source=transfers(source,adapter)
     tests=source.index('#[cfg(test)]')
     target.write_text(source[:tests]+(adapter/'session.rs').read_text()+'\n'+source[tests:])
 
@@ -99,3 +100,60 @@ fn report_id(index:usize) -> Id {
 ''')
     source=replace(source,'    let text = if overall_ok && findings.is_empty() {','\n}\n\n/// Maximum bytes','''    publish_report(target,request.host.as_deref(),overall_ok,error_count,holes,text_lines,findings)''')
     target.write_text(source)
+
+def transfers(source, adapter):
+    # Retain the provider calls, including the exact closure harvested by seams.py.
+    bodies='\n'.join((adapter/(p+'.rs')).read_text() for p in ('loan','edits'))
+    source=replace(source,'fn to_diag_fix(', 'pub fn run(',bodies+'\n')
+    def change(old,new):
+        nonlocal source
+        assert source.count(old)==1,old
+        source=source.replace(old,new)
+    for host,op in [('ios',2),('macos',3)]:
+        change(f'Collection(coll) if host == "{host}"',f'Collection(coll) if plan_ops(selection,true)[4]=={op}')
+    change('let mut overall_ok = report.ok;', '''let mut state = k::XcliReportAccumulator {
+        errors:error_count as u64, ok: report.ok.into(), ..Default::default()
+    };''')
+    change('    if selection==6 {','''    assert!(k::xcli_accumulate(&mut state,0,findings.len().try_into().unwrap(),
+        text_lines.len().try_into().unwrap(),holes.len().try_into().unwrap(),error_count as u64).unwrap());
+    if selection==6 {''')
+    change('error_count+=errors;\n        overall_ok &= errors==0;',
+           'assert!(k::xcli_target_finding(&mut state,errors as u64).unwrap());')
+    change('        let app_dir = map.compiled_app_root();','''        let ops=plan_ops(selection,is_origin);
+        error_count=state.errors as usize;
+        let app_dir = map.compiled_app_root();''')
+    change('if preview || !is_origin {','if ops[0]!=0 {')
+    change('let column = if host == "ios" {','let column = if ops[1]!=0 {')
+    change('let links = if preview {','let links = if ops[0]==1 {')
+    change('is_origin && plan.needs_account_classification()', 'ops[3]!=0 && plan.needs_account_classification()')
+    change('let admission_host = match host {','let admission_host = match ops[2] {')
+    for host,op in [('ios',2),('macos',3),('android',4)]:
+        change(f'"{host}" => AdmissionHost::',f'{op} => AdmissionHost::')
+        change(f'if host == "{host}" {{',f'if ops[2]=={op} {{')
+    change('''                    error_count += 1;
+                    text_lines.push(format!("{target} ({host}): {err}"));''','''                    let (errors,line)=report_line(target,host,&Diagnostic::new(ids::CHECK_FINDING,err.to_string()));
+                    error_count+=errors;
+                    text_lines.push(line);''')
+    source=replace(source,'        let engine_admitted = error_count == 0;', '            findings.push(admit::host_finding(','''        assert!(k::xcli_accumulate(&mut state,1,findings.len().try_into().unwrap(),
+            text_lines.len().try_into().unwrap(),holes.len().try_into().unwrap(),error_count as u64).unwrap());
+        let engine_admitted=state.ok!=0;
+        let mut refuse = |message: String, key: Option<String>, hint: Option<String>, sites| {
+            let ranges = admit::refusal_ranges(&ctx, key.as_deref(), &sites);
+            let duplicate=admit::reported_host_style(&findings[..state.previous as usize], key.as_deref(), &ranges);
+            let mut b=Loan::new();
+            let rows:Vec<_>=sites.iter().copied().map(|id|b.words(&admit::site_id(id))).collect();
+            let row=k::XcliRefusal {
+                message:b.string(&message),
+                key:key.as_deref().map_or(0,|s|b.string(s)),
+                hint:hint.as_deref().map_or(0,|s|b.string(s)),
+                sites:b.list(&rows),
+            };
+            match k::xcli_refuse(&mut state,row,&b.0,duplicate).unwrap() {
+                1=>return, 2=>{}, _=>unreachable!(),
+            }
+''')
+    change('        overall_ok = error_count == 0;', '''        let errors=state.errors;
+        assert!(k::xcli_accumulate(&mut state,2,findings.len().try_into().unwrap(),
+            text_lines.len().try_into().unwrap(),holes.len().try_into().unwrap(),errors).unwrap());''')
+    change('overall_ok,error_count,holes,text_lines,findings)', 'state.ok!=0,state.errors as usize,holes,text_lines,findings)')
+    return source
