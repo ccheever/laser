@@ -13,7 +13,7 @@
     "host.lsrk": "74a7b23fef01de5b378ddae735311c722e671fe99b8866c035bf9ebcd04b9d56",
     "launch.lsrk": "7089d7cdf5011627908d46edf9dd9739dd5027e68a22da194db2f963c7f06fe2",
     "lease.lsrk": "7e1d8609fe01ccf9d355fa69cb9a3aa11963b649019aefffa811208664260964",
-    "oracle/check.py": "4ca40c958bc77ea73f2d9c275b8464cf438c1132e0f1c96eaa45ea709e0889b7",
+    "oracle/check.py": "b73e6fe3ce3a2e86153128f8805b630b01d7ca18bed5eb080a873c4c8af15cbe",
     "oracle/command_tests.lsrk": "d7e96121b085c6c4dc76b57b4c13061c83f065bbad95e2271bbfa0c5dddac4a6",
     "oracle/config_tests.lsrk": "c020906f96050a4acfe36d9eb7788ea2c176f669c6dea01ca6a937557dc428bc",
     "oracle/diagnostic_tests.lsrk": "0f27f068bc9ec5c3acc9a107058d8d153a14206d42e2d91228409d957a0ba129",
