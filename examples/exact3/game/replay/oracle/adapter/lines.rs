@@ -37,7 +37,7 @@ impl Capsule {
         for p in parts(&self.encode())? {
             let mut rendered = Writer::new();
             if gr_text_frame(p.tag as u32).unwrap() {
-                let FrameData(_, events) = data::decode(&p.bytes).map_err(malformed)?;
+                let FrameData(_, events) = crate::codec::decoded_frame(&p.bytes).map_err(malformed)?;
                 for event in events {
                     rendered.str(&crate::events::render(&event, input_shapes)?);
                 }

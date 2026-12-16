@@ -20,6 +20,10 @@ publish the candidate and release the old capture.
 | LoadError, From DecodeError, Display, Error | GcSavesParsed status, position, reason and detail | message formats wire errors and save-specific payloads. Other errors delegate to the registration, content and Data providers. |
 | Entry, shape, Parsed, read, read_registered | parse | For a single-slice input K owns wire order, tags, ranges, compact validation, work and refusal. Rust materializes typed Shape and Cow values and reads larger frames as described below. |
 | SaveHeader (identity, content, description, tick, seed, arguments) | GcSavesParsed and entry table | K returns ranges. Rust projects the public header and typed description. |
+| Registration and expected argument shape | registered | K matches the retained list summaries, rate and page size to the compiled layout and emits its wire shape. Rust owns open registrations, typed members and build metadata. |
+| Primitive Args | scalar, scalar_bytes | Unit, bool, u32, u64, f32 and f64 use the concrete scalar codec. Typed Rust doors bind it by type. The adapter translates decoded words and error labels. |
+| Pending events and held moves | events | K decodes and copies the two active directories with batch-local payload spans. Events frames the output. Rust projects private pending fields and installs the typed result. |
+| Detached InHierarchy column | members | K selects parented entities from the Links pass in order. Rust installs those rows. Tree still owns pose and matrix frames and game code handles other callbacks. |
 | Current and setup Args, pending arguments | words, queue | K owns little-endian words, ordered insertion, pause extraction and the live queue prefix for fixed layouts through eight bytes. Rust materializes game values and handles wider or evolving layouts. |
 | Packed ordinary resources | value, unpack | K stages owned bytes, presence and sequence length. Rust lends fixed record or byte sequence data, materializes typed values and installs the detached world. Content still follows its separate digest path. |
 | Sim::identity_of | head | K reads only the first 28 bytes. |
@@ -34,7 +38,7 @@ publish the candidate and release the old capture.
 | Registration::accepts_identity, continued_identities, continuation_target | accepts, target and ordered paths | Registration retains path storage and exposes the Rust iterator. |
 | Registration::migration_seeded | prepare fault selector | Rust retains registration and fault injection for typed steps. |
 | Sim::identity_acceptance, accepts_identity | accepts | Rust exposes the optional function and forwards registered queries. |
-| Sim::load_migration_work, load_reported, load_reported_with | plan, prepare, rewrite, change, field, nested, removed, defaulted, arrange, write | K selects steps and resource slots, orders and frames the actual payloads with Data gd_sort, accumulates counts and writes the new frame. Rust supplies typed transforms, shape evolution, column rewrite, recursive traversal and construction. |
+| Sim::load_migration_work, load_reported, load_reported_with | registered, plan, prepare, rewrite, change, field, nested, removed, defaulted, arrange, write | K checks the active closed layout, selects steps and resource slots, orders and frames the actual payloads with Data gd_sort, accumulates counts and writes the new frame. Rust supplies typed transforms, shape evolution, column rewrite, recursive traversal and construction. |
 | AdoptRefusal (reason, saved_identity, identity_changed), Display | step, adopt, refusal | K selects the borrowed error or formats identity rejection and sets both identity flags. Display writes the selected reason verbatim. |
 | AdoptOutcome (Continued, Restored, Restarted), as_str, refusal, report | outcome, label, payload | K selects the result tag and payload loan. Each as_str call runs label. Rust maps the returned bytes to a static string without retaining a cache. Const callers remain unsupported. |
 | Sim::adopt_save | step, adopt, outcome, description | K orders inspect, register, load, describe and selects the terminal result. K constructs Data nodes and encodes the saved and current descriptions. Rust lends declaration and report rows and holds the candidate until K accepts or refuses. |
@@ -79,7 +83,9 @@ installation described by the Rust tree's packageManager pin.
   checks the release build, tests an early return at each used ABI entry,
   changes K header fields, payload bindings, digest policy, migration status,
   description bytes, labels, argument words, queued values and resource
-  bytes, verifies their effects and writes
+  bytes, expected shapes, membership, scalar results and event bytes.
+  Separate controls isolate a skipped and a changed shape call during
+  migration. The check verifies their effects and writes
   `evidence.json` in the printed results directory. The [committed
   receipt](evidence.json) is compared on every full run. Portable inputs,
   pins, Lean counts, vector results and adapter controls must agree.
@@ -102,6 +108,11 @@ installation described by the Rust tree's packageManager pin.
   separately from the full three-arm comparison.
 - `./check.sh bench` prints raw paired identity-reader times and peak RSS.
 
+The [next provider sample](mutation-providers.tsv) covers active.lsrk,
+scalar.lsrk and directories.lsrk on 3214567e. The [import script](oracle/imports.sh)
+uses the lead’s Game Data siblings. It runs each of the three consumers
+under native parity and Wasm.
+
 The [shared provider sample](mutation-shared.tsv) covers staging.lsrk
 on 3214567e. The [import driver](oracle/imports.lsrk) binds the
 published argument and payload modules from their original files.
@@ -122,9 +133,9 @@ kmutate arrange.lsrk --root . --run 'bash oracle/mutant.sh arrange'
 
 The [group plan](../PLAN.md) determines the production order. The shared
 argument and payload modules, base, reader, Events, Tree index and History Data wire helpers precede
-[join](join). The group has 1,223 K lines including the two Data
+[join](join). The group has 1,348 K lines including the two Data
 record projections, plus 217 unchanged
-vendored Data lines. The oracle has 3,192 lines of scripts, Rust and K tests,
-excluding generated tables. The adapter has 1,539 lines. Neither count
+vendored Data lines. The oracle has 3,556 lines of scripts, Rust and K tests,
+excluding generated tables. The adapter has 1,770 lines. Neither count
 contributes to the K port. See [research](research.md) for failure history,
 the mutation sample and the performance baseline.

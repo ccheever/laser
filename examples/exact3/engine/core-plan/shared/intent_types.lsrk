@@ -1,0 +1,13 @@
+from "types.lsrk" import CpActionIntents
+
+// A batch keeps six lists in one private arena. List links are
+// one-based and point only into this batch.
+pub record CpIntentRow:
+	kind: u32
+	key: u64
+	payload: u32
+	next: u32
+
+pub record CpIntentBatch:
+	lists: CpActionIntents
+	ready: bool

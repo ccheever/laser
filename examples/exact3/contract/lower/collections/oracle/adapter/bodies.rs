@@ -1,3 +1,10 @@
+pub(super) fn collection_generation() -> u32 {
+    use std::sync::atomic::{AtomicU32, Ordering};
+    static NEXT: AtomicU32 = AtomicU32::new(1);
+    NEXT.fetch_update(Ordering::Relaxed, Ordering::Relaxed, |g| g.checked_add(1))
+        .expect("collection generation exhausted")
+}
+
 impl Lowerer<'_> {
     // Only the type checker and builder own the meaning of these IDs.
     // Scope 0 denotes the single lexical scope lent to this invocation.
@@ -6,7 +13,6 @@ impl Lowerer<'_> {
         e: &Expr,
         scope: &Scope,
     ) -> Result<Option<([u32; 5], Ty)>, LowerError> {
-        use contract_types::Ref;
         if !matches!(
             e,
             Expr::Ident(..) | Expr::Bool(..) | Expr::None(..) | Expr::Number(..) | Expr::Str(..)
@@ -20,26 +26,27 @@ impl Lowerer<'_> {
         }
         let row = match e {
             Expr::Str(s, _) => ([1, 0, 0, self.b.str(s).0, 0], Ty::String),
-            Expr::Number(n, _) => (
-                [0, 0, 0, n.to_bits() as u32, (n.to_bits() >> 32) as u32],
-                Ty::Number,
-            ),
-            Expr::Bool(b, _) => ([3, 0, 0, u32::from(*b), 0], Ty::Bool),
+            Expr::Number(..) | Expr::Bool(..) => {
+                let [kind, lo, hi] = collection_document::literal(self.collection_generation, e);
+                match kind {
+                    1 | 2 => ([3, 0, 0, u32::from(kind == 1), 0], Ty::Bool),
+                    3 => ([0, 0, 0, lo, hi], Ty::Number),
+                    _ => panic!("invalid literal projection"),
+                }
+            }
             Expr::None(_) => ([4, 0, 0, 0, 0], Ty::Option(Box::new(Ty::Unknown))),
             Expr::Ident(name, _) => {
-                let Some((r, t)) = scope.lookup(name) else {
+                let Some((kind, i, t)) = collection_lookup(self.collection_generation, scope, name)
+                else {
                     return Ok(None);
                 };
-                let (kind, id) = match r {
-                    Ref::Slot(i) => (0, self.slots[i as usize].0),
-                    Ref::Derive(i) => (1, self.derives[i as usize].0),
-                    Ref::Resource(i) => (2, self.resources[i as usize].0),
-                    Ref::Mutation(i) => (3, self.mutation_slots[i as usize].0),
-                    Ref::Param(i) if i as usize <= 65535 => (6, i as u32),
-                    Ref::Item(i) => (7, i as u16 as u32),
-                    Ref::Index(i) => (8, i as u16 as u32),
-                    Ref::Bound(i) => (9, i as u16 as u32),
-                    Ref::Local(i) => (10, i as u16 as u32),
+                let id = match kind {
+                    0 => self.slots[i as usize].0,
+                    1 => self.derives[i as usize].0,
+                    2 => self.resources[i as usize].0,
+                    3 => self.mutation_slots[i as usize].0,
+                    6 if i <= 65535 => i,
+                    7..=10 => i as u16 as u32,
                     _ => return Ok(None),
                 };
                 ([7, 0, 0, id, kind], t.clone())
@@ -65,7 +72,7 @@ impl Lowerer<'_> {
                 )
             }) {
                 return self.typed_value(e, scope, locals, false).map(|(code, ty)| {
-                    let kind = list_kind(&ty);
+                    let kind = collection_key(self.collection_generation, &ty, true);
                     (code, ty, kind)
                 });
             }
@@ -88,7 +95,7 @@ impl Lowerer<'_> {
                 // Calls, branches and other unprojected AST constructors
                 // still require the generic checked expression visitor.
                 return self.typed_value(e, scope, locals, false).map(|(code, ty)| {
-                    let kind = list_kind(&ty);
+                    let kind = collection_key(self.collection_generation, &ty, true);
                     (code, ty, kind)
                 });
             };
@@ -106,16 +113,16 @@ impl Lowerer<'_> {
         ty: Ty,
     ) -> (exact_plan::Code, Ty, u32) {
         let mut bytes = vec![0; rows.len() * 4 + 1];
-        let mut receipt = [u32::MAX; 4];
-        // A nonzero handle transports the checked list-item tag. Zero
-        // is reserved for a missing call at the host boundary.
-        let kind = list_kind(&ty) + 1;
+        let mut receipt = [u32::MAX; 8];
+        let mut loan = TypeLoan::new(self.collection_generation);
+        let id = loan.add(&ty);
         let n = k::cl_col_body(
             rows,
             edges,
+            self.collection_generation,
             0,
             locals.into(),
-            kind,
+            id,
             &mut bytes,
             &mut receipt,
         )
@@ -123,8 +130,17 @@ impl Lowerer<'_> {
         assert!(n > 0 && n as usize <= bytes.len());
         bytes.truncate(n as usize);
         let code = self.b.collection_body(bytes);
-        let checked = k::cl_col_commit(&receipt, 0, code.offset, code.len).unwrap();
-        assert_eq!(checked, kind);
-        (code, ty, checked - 1)
+        let checked = k::cl_col_commit(
+            &mut receipt,
+            self.collection_generation,
+            0,
+            code.offset,
+            code.len,
+        )
+        .unwrap();
+        assert_eq!(checked, id);
+        let tag = k::cl_col_key(&loan.rows, self.collection_generation, checked, true).unwrap();
+        assert!((1..=6).contains(&tag));
+        (code, ty, tag - 1)
     }
 }

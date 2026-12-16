@@ -1,0 +1,49 @@
+from "records.lsrk" import PlanBytes, PlanCode, PlanText, PlanTable, PlanRange, PlanBuilder, PlanHeader
+from "builder.lsrk" import plan_builder_empty, plan_builder_new, plan_codec_empty_header
+from "tables.lsrk" import plan_bindings_of
+from "typed.lsrk" import ClTypedBody
+from "bindings.lsrk" import ClBindingBatch, cl_bind_begin, cl_bind_push
+from "admission.lsrk" import cl_admit_code, cl_admit_bindings
+
+@export_abi
+pub fn cl_admission_guard(op, value: u32) -> bool:
+  facets fuel
+  var bodies: Arena[ClTypedBody]=arena_new(0)
+  var bytes: Arena[u8]=arena_new(0)
+  var index: Arena[PlanText]=arena_new(0)
+  var code: Arena[u8]=arena_new(0)
+  var links: Arena[u32]=arena_new(0)
+  let result=cl_admit_code(edit bodies:, bytes:, generation: 1, scope: value, id: op, body: 0, edit code:, edit index:, edit links:)
+  return result.offset==4294967295
+
+@export_abi
+pub fn cl_admission_capacity() -> bool:
+  facets fuel
+  var bodies: Arena[ClTypedBody]=arena_new(0)
+  var bytes: Arena[u8]=arena_new(0)
+  var index: Arena[PlanText]=arena_new(0)
+  var code: Arena[u8]=arena_new(0)
+  var links: Arena[u32]=arena_new(0)
+  let none: u32=4294967295
+  if not bytes.push(1) or not bytes.push(40): return false
+  // A fragment can end with the same byte as Return. Never allow
+  // that payload to mutate the code pool, even when commit refuses.
+  for i in 0..<3:
+    if not bodies.push(ClTypedBody(generation: 1, scope: 0, occurrence: 41+i, type_id: 0, start: 0, length: 2, fragment: as_u32(i==0), code_id: none)): return false
+    let result=cl_admit_code(edit bodies:, bytes:, generation: 1, scope: 0, id: 41+i, body: i, edit code:, edit index:, edit links:)
+    if i<2 and (result.offset!=none or code.len!=0 or bodies.at(i).code_id!=none): return false
+    if i==2 and (result.offset!=0 or code.len!=2 or bodies.at(2).code_id!=0): return false
+  var tables: Arena[PlanTable]=arena_new(0)
+  var cells: Arena[u64]=arena_new(0)
+  var capacity: Arena[u32]=arena_new(0)
+  var source: Arena[u64]=arena_new(0)
+  var batch=cl_bind_begin(generation: 1)
+  var b=plan_builder_empty()
+  var header=plan_codec_empty_header()
+  let short=cl_admit_bindings(batch:, source:, generation: 1, code:, edit tables:, edit cells:, edit capacity:)
+  if short.start!=none: return false
+  if not plan_builder_new(edit b:, edit header:, edit tables:, edit cells:, edit capacity:, kernel_schema_digest: 0, compiler_identity: 1): return false
+  for i in 0..<2:
+    if not cl_bind_push(edit batch:, edit cells: source, generation: 1, kind: 1, id: 41+i, offset: 0, length: 2, written: true, limit: 32): return false
+  let bad=cl_admit_bindings(batch:, source:, generation: 1, code:, edit tables:, edit cells:, edit capacity:)
+  return bad.start==none and plan_bindings_of(tables:).rows==0

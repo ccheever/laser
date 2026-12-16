@@ -1,0 +1,58 @@
+// Modes are ordinary, positional, positional symbol, prop, style,
+// shorthand and flex. The checked syntax and value visitors supply the
+// input facts. Code 2 requests lazy family resolution exactly once.
+@export_abi
+pub fn cl_components_literal(mode, flags, family: u32) -> u32:
+  facets no_gc, fuel
+  if mode>6 or family>2: return CL_NONE
+  let input=(flags&1)!=0
+  let authored=(flags&2)!=0
+  let reads=(flags&4)!=0
+  let restricted=(flags&8)!=0
+  let numeric_sides=(flags&16)!=0
+  let other_prop=(flags&32)!=0
+  let weight=(flags&64)!=0
+  let scheme=(flags&128)!=0
+  if input and authored: return 1
+  if mode==1 or mode==2:
+    if input and restricted and (mode==1 or (flags&256)==0): return 1
+    return 0
+  if mode==0: return 0
+  if mode==3:
+    if reads and restricted: return 1
+    return 0
+  if reads and ((restricted and not numeric_sides) or other_prop): return 1
+  if mode==4:
+    if weight:
+      if family==0: return 2
+      if family==2: return 1
+    return 3
+  if mode==5 and scheme: return 4
+  return 0
+
+// Component and occurrence membership rows use bits for old/body
+// and next/retained. Re-expand whenever a non-body site is lost.
+@export_abi
+pub fn cl_components_converge(names, sites: Slice[u32], frames: bool, errors, defs, before_states, after_states, before_actions, after_actions: u32) -> u32:
+  facets no_gc, fuel
+  for i in 0..<names.len:
+    if names[i]==1 or names[i]==2: return 3
+  for i in 0..<sites.len:
+    if sites[i]==0: return 3
+  if errors!=0 or defs==0: return 1
+  if not frames and (before_states!=after_states or before_actions!=after_actions): return 1
+  return 0
+
+// Lexical reads use a borrowed stream of (name, start, exclusive end).
+@export_abi
+pub fn cl_components_view_reads(refs, bound: Slice[u32], edit mask: Slice[u32]) -> u32:
+  facets no_gc, fuel
+  if refs.len%3!=0: return 5
+  for i in 0..<mask.len: mask[i]=0
+  for i in 0..<refs.len/3:
+    let id=refs[i*3]
+    let a=refs[i*3+1]
+    let b=refs[i*3+2]
+    if id>=mask.len or a>b or b>bound.len: return 5
+    if cl_components_free(binds: bound,start: a,end: b,name: id): mask[id]=1
+  return 0

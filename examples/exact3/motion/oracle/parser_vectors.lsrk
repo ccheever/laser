@@ -1,0 +1,98 @@
+from "motion_style.lsrk" import MotionStyleItem, MotionStyleParse, motion_style_parse
+from "motion_slots.lsrk" import MotionNumber, motion_word_number, MotionSlots, motion_slots_unpack, motion_slots_fill, motion_slots_take, motion_animation_parse_is_easing
+from "motion_slot_edits.lsrk" import motion_slots_pack, motion_slots_fill_role, motion_slots_take_word
+
+const CONTRACT_STYLE: Slice[u8]=b"__STYLE_BYTES__"
+const CONTRACT_SLOTS: Slice[u8]=b"__SLOTS_BYTES__"
+
+fn contract_error(kind,code: u32) -> u32:
+	if code>=4294967294: return code
+	if kind==0:
+		if code>=100: return 100
+		if code>=21 and code<=26: return 5
+	else:
+		if code>=100: return 8
+		if code>=40: return 7
+		if code>=20: return 5
+		if code>=10 and code<=13: return 6
+	return code
+
+@export_abi
+pub fn test_motion_contract_values() -> bool:
+	facets no_gc, fuel
+	let data=CONTRACT_STYLE
+	var pos=0
+	var rows: FixedArray[MotionStyleItem,8]=fixed_new()
+	while pos<data.len:
+		let kind=as_u32(data[pos])
+		let n=data.read_u32_le(pos+1)
+		let text=data.tail(pos+5).take(n)
+		let result=motion_style_parse(kind:, s: text, edit items: rows.as_mut_slice())
+		pos+=5+n
+		if contract_error(kind:, code: result.code)!=as_u32(data[pos]): return false
+		if result.first>n or result.count>n-result.first: return false
+		pos+=1
+		if result.code!=0:
+			if result.items!=0: return false
+			continue
+		if result.items!=as_u32(data[pos]): return false
+		pos+=1
+		let count=result.items
+		for i in 0..<count:
+			let row=rows[i]
+			if row.kind!=kind or row.property!=data.read_u32_le(pos) or row.timing!=data.read_u32_le(pos+4): return false
+			if f64_to_bits(row.duration)!=data.read_u64_le(pos+8) or f64_to_bits(row.delay)!=data.read_u64_le(pos+16): return false
+			if row.name_count!=data.read_u32_le(pos+24): return false
+			pos+=28
+			let len=row.name_count
+			for j in 0..<len:
+				if text[row.name_first+j]!=data[pos+j]: return false
+			pos+=len
+	return pos==data.len
+
+@export_abi
+pub fn test_motion_contract_slots() -> bool:
+	facets no_gc, fuel
+	let data=CONTRACT_SLOTS
+	var pos=0
+	while pos<data.len:
+		let op=data[pos]
+		let state=data.read_u32_le(pos+1)
+		pos+=5
+		if op==3:
+			var prefix=0
+			for i in 0..<state:
+				let n=data.read_u32_le(pos)
+				prefix=motion_slots_take(state: prefix, word: data.tail(pos+4).take(n))
+				pos+=4+n
+			if (prefix>>24)!=as_u32(data[pos]): return false
+			pos+=1
+		else if op==4:
+			if motion_animation_parse_is_easing(data.tail(pos).take(state))!=(data[pos+state]!=0): return false
+			pos+=state+1
+		else if op==5:
+			let role=as_u32(data[pos])
+			let packed=motion_slots_fill(state:, role:)
+			var record_state=motion_slots_unpack(state)
+			let filled=motion_slots_fill_role(role:, edit slots: record_state)
+			if filled!=(data[pos+1]!=0) or filled!=((packed>>24)==role+1): return false
+			if motion_slots_pack(record_state)!=(packed&16383): return false
+			pos+=2
+		else if op==6:
+			let expected=as_u32(data[pos])
+			let n=data.read_u32_le(pos+1)
+			let word=data.tail(pos+5).take(n)
+			let packed=motion_slots_take(state:, word:)
+			if (packed>>24)!=expected: return false
+			var value=motion_slots_unpack(state)
+			let role=motion_slots_take_word(word:, edit slots: value)
+			if expected==0 and role!=4294967295: return false
+			if expected!=0 and role!=expected-1: return false
+			if motion_slots_pack(value)!=(packed&16383): return false
+			pos+=5+n
+		else if op==7:
+			let number=motion_word_number(data.tail(pos).take(state))
+			if not number.present or f64_to_bits(number.value)!=data.read_u64_le(pos+state): return false
+			pos+=state+8
+		else: return false
+	return pos==data.len

@@ -1,0 +1,41 @@
+file	line	class	was	became	result
+dispatch.lsrk	6	1	op==1	false	refused
+dispatch.lsrk	7	1	or	and	refused
+dispatch.lsrk	9	1	op==6	false	refused
+dispatch.lsrk	15	1	==	!=	refused
+dispatch.lsrk	16	1	==	!=	refused
+dispatch.lsrk	24	1	==	!=	refused
+dispatch.lsrk	30	1	==	!=	refused
+dispatch.lsrk	38	1	last==6	false	refused
+dispatch.lsrk	39	1	or	and	refused
+dispatch.lsrk	45	1	==	!=	refused
+dispatch.lsrk	49	1	==	!=	refused
+dispatch.lsrk	50	1	answer==3	true	refused
+dispatch.lsrk	52	1	and	or	refused
+dispatch.lsrk	53	1	==	!=	refused
+dispatch.lsrk	54	1	==	!=	refused
+dispatch.lsrk	56	1	==	!=	refused
+dispatch.lsrk	56	1	last==27	false	refused
+dispatch.lsrk	57	1	and	or	refused
+dispatch.lsrk	57	1	==	!=	refused
+dispatch.lsrk	63	1	==	!=	refused
+dispatch.lsrk	64	1	last==41	true	refused
+dispatch.lsrk	64	1	last==41	false	refused
+dispatch.lsrk	65	1	last==42 or last==47	false	refused
+dispatch.lsrk	65	1	or	and	refused
+dispatch.lsrk	67	1	last==44	true	refused
+dispatch.lsrk	68	1	last==45 and answer==15	true	refused
+dispatch.lsrk	68	1	last==45 and answer==15	false	refused
+dispatch.lsrk	70	1	last==50	true	refused
+dispatch.lsrk	73	1	op==8	true	refused
+dispatch.lsrk	78	1	answer==4	false	refused
+dispatch.lsrk	78	1	answer==4	true	refused
+dispatch.lsrk	80	1	last==56	true	refused
+dispatch.lsrk	82	1	answer==13	false	refused
+dispatch.lsrk	84	1	or	and	refused
+dispatch.lsrk	85	1	==	!=	refused
+dispatch.lsrk	91	1	<	<=	SURVIVED
+dispatch.lsrk	93	1	last<70	true	refused
+dispatch.lsrk	96	1	==	!=	refused
+dispatch.lsrk	96	1	last==70 or last==71	false	refused
+dispatch.lsrk	105	1	last==83	true	refused

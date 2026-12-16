@@ -2,8 +2,8 @@
 
 Experimental port of exact-diag at fa6a2bcc. Shipping Rust stays in place.
 The table maps public items to their implementation. See coverage.csv for implementation status.
-[AUDIT-RESPONSE.md](AUDIT-RESPONSE.md) describes the independent review,
-the regressions and the remaining Rust work.
+[AUDIT-RESPONSE.md](AUDIT-RESPONSE.md) records earlier audit findings and fixes.
+[Update 7](research.md#update-7) describes the current implementation and tests.
 
 | Rust item | K counterpart | Ownership and result |
 |---|---|---|
@@ -49,14 +49,22 @@ one-byte failure flag and either file bytes or the displayed error. K checks
 the sequence and publishes plans only when all checks pass. Rust has no
 cancellation operation on this synchronous interface.
 
-The adapter retains Rust data declarations and derived Serde traits for
-transport and for test code that calls Serde directly. K separately owns
-record parsing, validation, construction and emission on its byte interface.
-The Rust serde traits remain a partial item in the library row. The
-adapter transports in-memory diagnostic trees without applying the
-external JSON recursion limit. It still copies the tree on each update. The build adapter
+The adapter passes typed arguments to `dg_typed`. The byte tags are
+1 for length-prefixed UTF-8, 2 for little-endian u64, 3 and 4 for a list
+or record with a u32 arity, 5 for None and 6 through 16 for enum variants.
+K links the preorder tree, resolves positional fields, validates the schema
+and returns values in declaration order. Both directions use iterative
+traversals. Each builder still copies the tree. Only external JSON has
+the serde_json depth limit. Operation 41 writes immutable label bytes at
+build time and operation 19 selects a borrowed range at runtime.
+
+Direct user calls to arbitrary serde serializers and deserializers still
+use the Rust derives on eleven public types. That keeps the library row
+partial. No adapter operation uses those derives to transport values.
+
+The build adapter
 reads the supplied table and calls `dg_compile` with storage for nodes,
-text, 13-word events, decoded strings and output. K validates the table,
+text, 16-word events, decoded strings and output. K validates the table,
 issues ordered directory and file requests, checks the replies, and
 writes both sets of source declarations. Operation 25 handles each LIST
 completion. An unreadable directory is skipped and a failed entry aborts.
@@ -69,8 +77,12 @@ word. The adapter prints the message and exits with status 1. The pinned runtime
 and the row frames DG_ROWS. K generates those frames from the TOML table
 with `dg_compile` operation 16. The check compares the resulting bytes
 against the committed constant. The original DG_TABLE remains available
-for testing the parser and source generator. General build errors still
-differ from Rust. See research.md.
+for testing the parser and source generator. Operation 42 validates TOML before any fixture
+reads. It emits the complete build-script message for syntax and typed
+schema errors. The adapter returns it through the same high-word 3
+protocol. Operations 43–45 of `dg_queue` own the first LIST, request
+queue advancement and input presence check. See [EXPORTS.md](EXPORTS.md)
+for the separately importable web diagnostic record and renderer.
 
 Both the standalone port and the test module build with the default
 64 KiB Wasm stack. The native runner uses `replay.lsrk`. For Wasm,
@@ -127,5 +139,8 @@ node oracle/trace.js "$work/test.wasm"
 ```
 
 The check script, top-level oracle files and private tests contain
-2,506 lines of scaffolding, plus 638 adapter lines and 276 generated
+3,057 lines of scaffolding, plus 888 adapter lines and 387 generated
 vector lines. These counts exclude the port and do not earn coverage.
+
+The separate importing client and its checks in `oracle/shared` account
+for 346 more lines and 32 generated list cases.

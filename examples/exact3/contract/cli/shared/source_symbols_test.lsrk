@@ -1,0 +1,72 @@
+from "shared.lsrk" import CliSpan, CliSourceMap
+from "source_table.lsrk" import CliSourceUnit, CliSourceTable
+from "checked.lsrk" import CtCheckedExpr, ct_checked_create, ct_checked_edit, ct_checked_seal, ct_checked_release
+from "source_symbols.lsrk" import CliSymbolDefinition, CliSourceLocation, CliSymbolEdge, cli_source_location, cli_symbol_define, cli_symbol_checked, cli_symbol_refer, cli_symbol_target
+
+pub fn test_cli_symbol_checked() -> bool:
+	facets no_gc, fuel
+	var file: FixedArray[u32,7]=fixed_new()
+	var entries: FixedArray[u32,18]=fixed_new()
+	var definitions: Arena[CliSymbolDefinition]=arena_new(0)
+	let none: u32=4294967295
+	let slot=cli_symbol_define(edit definitions:,kind: 0,name: 9,span: 8,writes: 17)
+	if slot!=0 or definitions.at(0).ty!=none: return false
+	if not ct_checked_create(edit file: file.as_mut_slice(),generation: 3,authored: 5,expanded: 6,types: 7): return false
+	for i in 0..<2:
+		var ty=none
+		if i==1: ty=18
+		let row=CtCheckedExpr(occurrence: 4,scope: i,ty:,purity: 0,external: none,expanded: 4,span: 8,kind: 0,index: 0)
+		if not ct_checked_edit(edit file: file.as_mut_slice(),edit entries: entries.as_mut_slice(),generation: 3,row:): return false
+	if not ct_checked_seal(edit file: file.as_mut_slice(),generation: 3): return false
+	if cli_symbol_checked(edit definitions:,index: 1,file: file.as_slice(),entries: entries.as_slice(),generation: 3,occurrence: 4,scope: 1): return false
+	for i in 0..<3:
+		if cli_symbol_checked(edit definitions:,index: 0,file: file.as_slice(),entries: entries.as_slice(),generation: 3,occurrence: 4,scope: i)!=(i==1): return false
+	if not ct_checked_release(edit file: file.as_mut_slice(),generation: 3): return false
+	if cli_symbol_checked(edit definitions:,index: 0,file: file.as_slice(),entries: entries.as_slice(),generation: 3,occurrence: 4,scope: 1): return false
+	let decl=definitions.at(0)
+	return decl.ty==18 and decl.span==8 and decl.name==9 and decl.writes==17 and decl.kind==0
+
+pub fn test_cli_symbol_edges() -> bool:
+	facets no_gc, fuel
+	var tables: Arena[CliSourceTable]=arena_new(0)
+	var units: Arena[CliSourceUnit]=arena_new(0)
+	var spans: Arena[CliSpan]=arena_new(0)
+	var definitions: Arena[CliSymbolDefinition]=arena_new(0)
+	var edges: Arena[CliSymbolEdge]=arena_new(0)
+	let none: u32=4294967295
+	var map=CliSourceMap(sites: 1,sources: 0,snapshot_input: none,graph_base: 3,event_streams: 4,wrote_notfound: 0,collection: none)
+	if not tables.push(CliSourceTable(first: 1,count: 2)): return false
+	if not tables.push(CliSourceTable(first: 4,count: 0)): return false
+	if not tables.push(CliSourceTable(first: 1,count: 3)): return false
+	for i in 0..<3:
+		if not units.push(CliSourceUnit(path: 10+i,origin: i,home: none,digest: i,text: i)): return false
+		if not spans.push(CliSpan(line: 9,col: 2,end_col: 7,source_id: i,expression: i)): return false
+		if cli_symbol_define(edit definitions:,kind: i/2,name: 8,span: i+3,writes: none)!=i: return false
+		if not spans.push(CliSpan(line: 12+i,col: 1,end_col: 2,source_id: 0,expression: none)): return false
+	let authored=cli_source_location(map:,tables:,units:,spans:,span: 2)
+	if authored.file!=12 or authored.line!=9 or authored.col!=2 or authored.end_col!=7: return false
+	if cli_source_location(map:,tables:,units:,spans:,span: 4).file!=none: return false
+	if cli_source_location(map:,tables:,units:,spans:,span: 6).file!=none: return false
+	for i in 1..<4:
+		map.sources=i
+		if cli_source_location(map:,tables:,units:,spans:,span: 0).file!=none: return false
+	map.sources=0
+	if cli_symbol_refer(edit edges:,definitions:,span: 0,to: 3,hidden: false): return false
+	if not cli_symbol_refer(edit edges:,definitions:,span: 3,to: 0,hidden: false): return false
+	if not cli_symbol_refer(edit edges:,definitions:,span: 2,to: 0,hidden: true) or edges.len!=0: return false
+	for i in 0..<3:
+		if not cli_symbol_refer(edit edges:,definitions:,span: 2,to: i,hidden: false): return false
+	if not cli_symbol_refer(edit edges:,definitions:,span: 0,to: 0,hidden: false): return false
+	if edges.len!=4: return false
+	var site=CliSourceLocation(file: 12,line: 9,col: 2,end_col: 200)
+	if cli_symbol_target(map:,tables:,units:,spans:,definitions:,edges:,kind: 0,site:)!=1: return false
+	if cli_symbol_target(map:,tables:,units:,spans:,definitions:,edges:,kind: 1,site:)!=2: return false
+	if cli_symbol_target(map:,tables:,units:,spans:,definitions:,edges:,kind: 2,site:)!=none: return false
+	site.col=1
+	if cli_symbol_target(map:,tables:,units:,spans:,definitions:,edges:,kind: 0,site:)!=none: return false
+	site.col=2
+	site.line=8
+	if cli_symbol_target(map:,tables:,units:,spans:,definitions:,edges:,kind: 0,site:)!=none: return false
+	site.line=9
+	if not edges.push(CliSymbolEdge(span: 2,to: 3)): return false
+	return cli_symbol_target(map:,tables:,units:,spans:,definitions:,edges:,kind: 0,site:)==none

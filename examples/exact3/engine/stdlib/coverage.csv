@@ -2,5 +2,5 @@ rust_path,rust_lines,kind,status,rung,k_paths,notes
 engine/stdlib/src/lib.rs,14,src,complete,3,number.lsrk text.lsrk time.lsrk,All three modules
 engine/stdlib/src/number.rs,195,src,complete,3,number.lsrk decimal.lsrk vendor/num/decimal.lsrk,Long numeral handling in K
 engine/stdlib/src/tests.rs,155,test,replayed,3,tests.lsrk,Includes the original nine tests
-engine/stdlib/src/text.rs,71,src,complete,3,text.lsrk vendor/base/text.lsrk unicode18.lsrk,Generated Unicode 18 mappings and context
+engine/stdlib/src/text.rs,71,src,complete,3,text.lsrk vendor/base/text.lsrk,Snapshot 007 Unicode 18 mappings and context verified against pinned rustc
 engine/stdlib/src/time.rs,139,src,complete,3,time.lsrk,Calendar and wall time

@@ -81,7 +81,7 @@ records the last measured run. `./check.sh bench` adds three alternating
 pairs after a warmup. A trap invalidates unpublished work. Keep all
 editable storage disjoint.
 
-The differential harness has 325 local lines and 444 shared lines
+The differential harness has 325 local lines and 450 shared lines
 in store/api/oracle. The adapter has 325 local lines and 192
 shared lines. Counts exclude the entry script, mutation data, generated
 vectors and bindings, and original Rust declarations and tests copied

@@ -10,7 +10,7 @@ sizes={int(a):int(b) for a,b in (line.split() for line in (s/'size.log').read_te
 from scenes import rows
 scenes={i for i,_ in rows()} if validation else set()
 kind=sys.argv[1]
-files='vendor/base/003/checksum vendor/base/003/radix types lifecycle schema wire'.split()
+files='vendor/base/007/checksum vendor/base/007/radix types lifecycle schema wire'.split()
 if validation:
     files+=Path('validation.order').read_text().split()
 body='\n'.join(Path(x+'.lsrk').read_text() for x in files)

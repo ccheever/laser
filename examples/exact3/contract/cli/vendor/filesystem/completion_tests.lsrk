@@ -1,0 +1,28 @@
+pub fn test_fs_completion() -> bool:
+	facets no_gc, fuel
+	var input: FixedArray[u64, 6]=fixed_new()
+	var history: FixedArray[u64, 12]=fixed_new()
+	var bytes: FixedArray[u8, 64]=fixed_new()
+	history[5]=77
+	input[0]=4
+	input[2]=32768
+	input[3]=4294967299
+	input[4]=9
+	input[5]=23
+	var q=fs_init(1)
+	q.op=8
+	q.a=4
+	q.b=9
+	q.pos=6
+	q.limit=9
+	let next=fs_complete(previous: q, row: input.as_slice(), edit log: history.as_mut_slice(), edit b: bytes.as_mut_slice())
+	if next.pos!=12 or next.op!=8 or next.a!=8 or next.b!=5 or history[5]!=77: return false
+	for i in 0..<6:
+		if history[6+i]!=input[i]: return false
+	input[1]=5
+	let failed=fs_complete(previous: q, row: input.as_slice(), edit log: history.as_mut_slice(), edit b: bytes.as_mut_slice())
+	if failed.op!=0 or history[7]!=5: return false
+	input[1]=0
+	q.op=2
+	let opened=fs_complete(previous: q, row: input.as_slice(), edit log: history.as_mut_slice(), edit b: bytes.as_mut_slice())
+	return opened.op==0 and history[6]==4 and history[7]==0

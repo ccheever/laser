@@ -2,17 +2,20 @@
   "base_snapshots": {
     "ascii.lsrk": [
       "005",
-      "006"
+      "006",
+      "007"
     ],
     "radix.lsrk": [
-      "006"
+      "006",
+      "007"
     ],
     "text.lsrk": [
       "005",
-      "006"
+      "006",
+      "007"
     ]
   },
-  "compiler": "91ed8193ec878057442a32463ff2c33e4a7b57be",
+  "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
   "reference": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "host": "macOS-27.2.1-arm64-arm-64bit",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
@@ -238,6 +241,34 @@
       "exit": 1
     },
     {
+      "command": "$LASER test fault_52.lsrk --json",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test fault_53.lsrk --json",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test fault_54.lsrk --json",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test fault_55.lsrk --json",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test fault_56.lsrk --json",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test fault_57.lsrk --json",
+      "exit": 1
+    },
+    {
+      "command": "$LASER test fault_58.lsrk --json",
+      "exit": 1
+    },
+    {
       "command": "$LASER build replay.lsrk --target=wasm32 --lean --release -o replay.wasm",
       "exit": 0
     },
@@ -278,7 +309,11 @@
       "exit": 0
     },
     {
-      "command": "cargo rustc --offline --locked -p exact-auth-door --example door_generate -- -O -L $WORK/abi -lstatic=door",
+      "command": "$LASER build door.lsrk --release --lean --emit-abi abi --static-lib abi/libdoor.a --json",
+      "exit": 0
+    },
+    {
+      "command": "cargo rustc --offline --locked -p exact-auth-door --example door_generate -- -O -L $WORK/comparison/abi -lstatic=door",
       "exit": 0
     },
     {
@@ -316,64 +351,27 @@
     {
       "command": "cargo test --locked --offline -p exact-auth-door --no-run --message-format=json",
       "exit": 0
-    },
-    {
-      "command": "kmutate account.lsrk --root . --run python3 -B oracle/mutate.py --seed 1 --jobs 4 --out $WORK/mutations/account.tsv",
-      "exit": 1
-    },
-    {
-      "command": "kmutate door.lsrk --root . --run python3 -B oracle/mutate.py --seed 1 --jobs 4 --out $WORK/mutations/door.tsv",
-      "exit": 0
-    },
-    {
-      "command": "kmutate fence.lsrk --root . --run python3 -B oracle/mutate.py --seed 1 --jobs 4 --out $WORK/mutations/fence.tsv",
-      "exit": 0
-    },
-    {
-      "command": "kmutate headers.lsrk --root . --run python3 -B oracle/mutate.py --seed 1 --jobs 4 --out $WORK/mutations/headers.tsv",
-      "exit": 1
-    },
-    {
-      "command": "kmutate kept.lsrk --root . --run python3 -B oracle/mutate.py --seed 1 --jobs 4 --out $WORK/mutations/kept.tsv",
-      "exit": 1
-    },
-    {
-      "command": "kmutate product.lsrk --root . --run python3 -B oracle/mutate.py --seed 1 --jobs 4 --out $WORK/mutations/product.tsv",
-      "exit": 0
-    },
-    {
-      "command": "kmutate refresh.lsrk --root . --run python3 -B oracle/mutate.py --seed 1 --jobs 4 --out $WORK/mutations/refresh.tsv",
-      "exit": 0
-    },
-    {
-      "command": "kmutate shared.lsrk --root . --run python3 -B oracle/mutate.py --seed 1 --jobs 4 --out $WORK/mutations/shared.tsv",
-      "exit": 0
-    },
-    {
-      "command": "kmutate sign_in.lsrk --root . --run python3 -B oracle/mutate.py --seed 1 --jobs 4 --out $WORK/mutations/sign_in.tsv",
-      "exit": 0
-    },
-    {
-      "command": "kmutate work.lsrk --root . --run python3 -B oracle/mutate.py --seed 1 --jobs 4 --out $WORK/mutations/work.tsv",
-      "exit": 1
     }
   ],
-  "source_sha256": "499874a66ab103a71f0ff9cf670801a67681030643c7be929dbc0539a2e68e10",
+  "types_sha256": "2965ff82c6b60f35956ec88c2f965c86c9f2f674eb016fc4b3abe78092796ed2",
+  "source_sha256": "e0faea6012b46961fe21632037a885b1fecd4fd89bf8e6ac6a4e67d50f3c4c99",
   "rung1": {
-    "approved": 558,
-    "residual": 169
+    "approved": 533,
+    "residual": 177
   },
   "rung2": {
-    "tests": 312,
+    "report_version": 2,
+    "entry": "complete",
+    "tests": 322,
     "arms": [
       "native-o3",
       "native-asan-ubsan",
       "pilot"
     ],
     "vectors": 257,
-    "refused": 52
+    "refused": 59
   },
-  "wasm": 312,
+  "wasm": 322,
   "counter_comparisons": {
     "debug=yes,overflow=yes": 9,
     "debug=no,overflow=no": 9,
@@ -395,7 +393,10 @@
     "source_lookup": 1000000,
     "source_tag": 1000000,
     "moving": 1000000,
-    "refused": 1000000
+    "refused": 1000000,
+    "stable_filter": 1000000,
+    "fence_holding": 1000000,
+    "viewport_bits": 1000000
   },
   "origin_start": "vendored K and upstream Unix adapter in the same archive",
   "integration": {
@@ -404,21 +405,20 @@
       "passed": 65,
       "ignored": 0,
       "functions": [
-        "ad_admits",
         "ad_advance",
         "ad_advance_refresh",
         "ad_answer",
         "ad_attempt",
         "ad_authorize",
         "ad_awaiting",
-        "ad_batch",
         "ad_begin",
+        "ad_begin_hold",
+        "ad_book",
         "ad_calls",
         "ad_can_park",
         "ad_cancel",
         "ad_cancelled",
-        "ad_capture",
-        "ad_claim",
+        "ad_classify",
         "ad_collection",
         "ad_commit",
         "ad_deadline",
@@ -431,11 +431,14 @@
         "ad_exchange",
         "ad_expand",
         "ad_fail_parked",
-        "ad_fence",
         "ad_filled",
+        "ad_filter",
         "ad_finish",
+        "ad_finish_hold",
         "ad_follow",
-        "ad_guard",
+        "ad_gate",
+        "ad_grant",
+        "ad_growth",
         "ad_handoff",
         "ad_hold",
         "ad_install",
@@ -454,42 +457,43 @@
         "ad_lookup",
         "ad_moving",
         "ad_next_header",
+        "ad_observe",
         "ad_open",
         "ad_opener",
         "ad_parked",
         "ad_partition",
         "ad_partition_start",
+        "ad_pending",
         "ad_phase",
         "ad_project",
-        "ad_publish",
         "ad_pump",
-        "ad_queue",
         "ad_read_error",
-        "ad_reader",
+        "ad_receive",
+        "ad_refresh_ticket",
         "ad_refused",
-        "ad_release",
         "ad_reply",
-        "ad_reserve",
+        "ad_reserved",
         "ad_retirement",
         "ad_retry_ms",
         "ad_retry_step",
         "ad_retryable",
-        "ad_revision",
-        "ad_same_ticket",
-        "ad_scan",
         "ad_scrubbed",
         "ad_settle_attempt",
         "ad_settled",
+        "ad_sign_reply",
+        "ad_sign_ticket",
         "ad_slot",
         "ad_source",
         "ad_spend",
         "ad_stage_action",
+        "ad_stamp",
         "ad_startup",
         "ad_sweep",
-        "ad_take",
         "ad_temporary",
         "ad_try_exchange",
+        "ad_unbook",
         "ad_unpark",
+        "ad_visit_hold",
         "ad_waiting"
       ],
       "threads": 62
@@ -499,20 +503,19 @@
       "passed": 43,
       "ignored": 3,
       "functions": [
-        "ad_admits",
         "ad_advance",
         "ad_advance_refresh",
         "ad_answer",
         "ad_attempt",
         "ad_authorize",
         "ad_awaiting",
-        "ad_batch",
         "ad_begin",
+        "ad_begin_hold",
+        "ad_book",
         "ad_calls",
         "ad_can_park",
         "ad_cancelled",
-        "ad_capture",
-        "ad_claim",
+        "ad_classify",
         "ad_collection",
         "ad_commit",
         "ad_deadline",
@@ -524,11 +527,14 @@
         "ad_enter",
         "ad_exchange",
         "ad_expand",
-        "ad_fence",
         "ad_filled",
+        "ad_filter",
         "ad_finish",
+        "ad_finish_hold",
         "ad_follow",
-        "ad_guard",
+        "ad_gate",
+        "ad_grant",
+        "ad_growth",
         "ad_handoff",
         "ad_hold",
         "ad_install",
@@ -548,47 +554,47 @@
         "ad_lookup",
         "ad_moving",
         "ad_next_header",
+        "ad_observe",
         "ad_open",
         "ad_opener",
         "ad_parked",
         "ad_partition",
         "ad_partition_start",
+        "ad_pending",
         "ad_phase",
         "ad_project",
-        "ad_publish",
         "ad_pump",
-        "ad_queue",
         "ad_read_error",
-        "ad_reader",
+        "ad_receive",
+        "ad_refresh_ticket",
         "ad_refused",
-        "ad_release",
         "ad_reply",
-        "ad_reserve",
+        "ad_reserved",
         "ad_retirement",
         "ad_retry_ms",
         "ad_retry_step",
-        "ad_revision",
-        "ad_same_ticket",
-        "ad_scan",
         "ad_scrubbed",
         "ad_settle_attempt",
         "ad_settled",
+        "ad_sign_reply",
+        "ad_sign_ticket",
         "ad_slot",
         "ad_source",
         "ad_spend",
         "ad_stage_action",
+        "ad_stamp",
         "ad_startup",
         "ad_sweep",
-        "ad_take",
         "ad_try_exchange",
+        "ad_unbook",
+        "ad_visit_hold",
         "ad_waiting"
       ],
       "threads": 34
     }
   },
-  "linked_exports": 90,
+  "linked_exports": 93,
   "linked_vector_functions": [
-    "ad_admits",
     "ad_advance",
     "ad_advance_refresh",
     "ad_answer",
@@ -596,11 +602,13 @@
     "ad_authorize",
     "ad_awaiting",
     "ad_begin",
+    "ad_begin_hold",
+    "ad_book",
     "ad_calls",
     "ad_can_park",
     "ad_cancel",
     "ad_cancelled",
-    "ad_capture",
+    "ad_classify",
     "ad_collection",
     "ad_deadline",
     "ad_detach",
@@ -610,10 +618,13 @@
     "ad_enter",
     "ad_exchange",
     "ad_expand",
-    "ad_fence",
     "ad_filled",
+    "ad_filter",
+    "ad_finish_hold",
     "ad_follow",
-    "ad_guard",
+    "ad_gate",
+    "ad_grant",
+    "ad_growth",
     "ad_handoff",
     "ad_hold",
     "ad_install",
@@ -631,6 +642,7 @@
     "ad_lookup",
     "ad_moving",
     "ad_next_header",
+    "ad_observe",
     "ad_open",
     "ad_opener",
     "ad_parked",
@@ -639,49 +651,46 @@
     "ad_passed",
     "ad_phase",
     "ad_project",
-    "ad_publish",
     "ad_pump",
-    "ad_queue",
-    "ad_reader",
-    "ad_release",
+    "ad_refresh_ticket",
     "ad_reply",
-    "ad_reserve",
+    "ad_reserved",
     "ad_retirement",
     "ad_retry_ms",
     "ad_retry_step",
-    "ad_revision",
-    "ad_same_ticket",
-    "ad_scan",
     "ad_settle_attempt",
     "ad_settled",
+    "ad_sign_reply",
+    "ad_sign_ticket",
     "ad_slot",
     "ad_source",
     "ad_stage_action",
+    "ad_stamp",
     "ad_startup",
     "ad_state_name",
     "ad_sweep",
-    "ad_take",
     "ad_try_exchange",
+    "ad_unbook",
     "ad_unpark",
+    "ad_visit_hold",
     "ad_waiting"
   ],
   "linked_vectors": 257,
   "skips_refused": {
-    "ad_admits": "door_vectors",
     "ad_advance": "door_vectors",
     "ad_advance_refresh": "door_vectors",
     "ad_answer": "door_vectors",
     "ad_attempt": "door_vectors",
     "ad_authorize": "door_vectors",
     "ad_awaiting": "door_vectors",
-    "ad_batch": "refresh --exact a_swapped_refresh_completion_is_refused",
     "ad_begin": "door_vectors",
+    "ad_begin_hold": "door_vectors",
+    "ad_book": "door_vectors",
     "ad_calls": "door_vectors",
     "ad_can_park": "door_vectors",
     "ad_cancel": "door_vectors",
     "ad_cancelled": "door_vectors",
-    "ad_capture": "door_vectors",
-    "ad_claim": "refresh --exact a_swapped_refresh_completion_is_refused",
+    "ad_classify": "door_vectors",
     "ad_collection": "door_vectors",
     "ad_commit": "refresh --exact a_swapped_refresh_completion_is_refused",
     "ad_deadline": "door_vectors",
@@ -694,11 +703,14 @@
     "ad_exchange": "door_vectors",
     "ad_expand": "door_vectors",
     "ad_fail_parked": "refresh --exact seeded_a_failure_drains_requests_parked_under_a_later_turn",
-    "ad_fence": "door_vectors",
     "ad_filled": "door_vectors",
+    "ad_filter": "door_vectors",
     "ad_finish": "refresh --exact seeded_concurrent_refusals_each_refresh_the_token",
+    "ad_finish_hold": "door_vectors",
     "ad_follow": "door_vectors",
-    "ad_guard": "door_vectors",
+    "ad_gate": "door_vectors",
+    "ad_grant": "door_vectors",
+    "ad_growth": "door_vectors",
     "ad_handoff": "door_vectors",
     "ad_hold": "door_vectors",
     "ad_install": "door_vectors",
@@ -718,44 +730,45 @@
     "ad_lookup": "door_vectors",
     "ad_moving": "door_vectors",
     "ad_next_header": "door_vectors",
+    "ad_observe": "door_vectors",
     "ad_open": "door_vectors",
     "ad_opener": "door_vectors",
     "ad_parked": "door_vectors",
     "ad_partition": "door_vectors",
     "ad_partition_start": "door_vectors",
     "ad_passed": "door_vectors",
+    "ad_pending": "refresh --exact a_swapped_refresh_completion_is_refused",
     "ad_phase": "door_vectors",
     "ad_project": "door_vectors",
-    "ad_publish": "door_vectors",
     "ad_pump": "door_vectors",
-    "ad_queue": "door_vectors",
     "ad_read_error": "refresh --exact a_credential_expired_before_it_leaves_waits_on_a_refresh",
-    "ad_reader": "door_vectors",
-    "ad_refused": "seeds --exact a_reply_past_the_login_generation_is_refused",
-    "ad_release": "door_vectors",
+    "ad_receive": "refresh --exact a_swapped_refresh_completion_is_refused",
+    "ad_refresh_ticket": "door_vectors",
+    "ad_refused": "refresh --exact a_refused_refresh_token_signs_out_and_keeps_the_partition",
     "ad_reply": "door_vectors",
-    "ad_reserve": "door_vectors",
+    "ad_reserved": "door_vectors",
     "ad_retirement": "door_vectors",
-    "ad_retry_ms": "door_vectors",
+    "ad_retry_ms": "refresh --exact seeded_concurrent_refusals_each_refresh_the_token",
     "ad_retry_step": "door_vectors",
     "ad_retryable": "refresh --exact seeded_a_failure_drains_requests_parked_under_a_later_turn",
-    "ad_revision": "door_vectors",
-    "ad_same_ticket": "door_vectors",
-    "ad_scan": "door_vectors",
     "ad_scrubbed": "refresh --exact seeded_a_failure_drains_requests_parked_under_a_later_turn",
     "ad_settle_attempt": "door_vectors",
     "ad_settled": "door_vectors",
+    "ad_sign_reply": "door_vectors",
+    "ad_sign_ticket": "door_vectors",
     "ad_slot": "door_vectors",
     "ad_source": "door_vectors",
     "ad_spend": "refresh --exact a_swapped_refresh_completion_is_refused",
     "ad_stage_action": "door_vectors",
+    "ad_stamp": "door_vectors",
     "ad_startup": "door_vectors",
     "ad_state_name": "door_vectors",
     "ad_sweep": "door_vectors",
-    "ad_take": "door_vectors",
     "ad_temporary": "account --exact account_door_persists_and_isolates_kept_secret_answers_1172_009",
     "ad_try_exchange": "door_vectors",
+    "ad_unbook": "door_vectors",
     "ad_unpark": "door_vectors",
+    "ad_visit_hold": "door_vectors",
     "ad_waiting": "door_vectors"
   },
   "mutations": {
@@ -796,8 +809,8 @@
     },
     "shared.lsrk": {
       "seeded": 40,
-      "refused": 40,
-      "equivalent": 0
+      "refused": 39,
+      "equivalent": 1
     },
     "sign_in.lsrk": {
       "seeded": 40,
@@ -806,8 +819,60 @@
     },
     "work.lsrk": {
       "seeded": 40,
-      "refused": 39,
-      "equivalent": 1
+      "refused": 40,
+      "equivalent": 0
+    }
+  },
+  "mutation_sources": {
+    "account.lsrk": {
+      "compiler": "91ed8193ec878057442a32463ff2c33e4a7b57be",
+      "ran": false,
+      "inputs_sha256": "c753b4c15f75e417d00ea21830144d23bdb579ed683540a81d37577a7ea84cb2"
+    },
+    "door.lsrk": {
+      "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+      "ran": false,
+      "inputs_sha256": "1db81cb6a616c917641b3ab88fb58fc5f4e3611b7c1b896abd2ef3aba138bf51"
+    },
+    "fence.lsrk": {
+      "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+      "ran": false,
+      "inputs_sha256": "12d4d8f8dfb9be0649b73e0e7f28a3e253c1c515d2266114f9153aa269596166"
+    },
+    "headers.lsrk": {
+      "compiler": "91ed8193ec878057442a32463ff2c33e4a7b57be",
+      "ran": false,
+      "inputs_sha256": "c753b4c15f75e417d00ea21830144d23bdb579ed683540a81d37577a7ea84cb2"
+    },
+    "kept.lsrk": {
+      "compiler": "91ed8193ec878057442a32463ff2c33e4a7b57be",
+      "ran": false,
+      "inputs_sha256": "c753b4c15f75e417d00ea21830144d23bdb579ed683540a81d37577a7ea84cb2"
+    },
+    "product.lsrk": {
+      "compiler": "91ed8193ec878057442a32463ff2c33e4a7b57be",
+      "ran": false,
+      "inputs_sha256": "c753b4c15f75e417d00ea21830144d23bdb579ed683540a81d37577a7ea84cb2"
+    },
+    "refresh.lsrk": {
+      "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+      "ran": false,
+      "inputs_sha256": "55264bf34f3bca4aedfb8581ef4687667d1a663d6258c580b287c0e3e04f327e"
+    },
+    "shared.lsrk": {
+      "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+      "ran": false,
+      "inputs_sha256": "a05342cc587c85220d1293d245d245577aef3c02e3e33686daa2ba62019f3644"
+    },
+    "sign_in.lsrk": {
+      "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+      "ran": false,
+      "inputs_sha256": "45d65afacf9f1527e6dd833373567efbcd6d6e9b98f8fbf599bc7259937fff85"
+    },
+    "work.lsrk": {
+      "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+      "ran": false,
+      "inputs_sha256": "d28628690df8077908b53952cb4a90463e1314ca7238e395fde26a0928646ff9"
     }
   }
 }

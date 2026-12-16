@@ -1,0 +1,73 @@
+{
+  "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "compiler_sha256": "5911b51695c3560d11dcb6f11c8d3907d87afd785ae9dd6d5294c773ed2ef901",
+  "version": 2,
+  "arms": [
+    "native-o3",
+    "native-asan-ubsan",
+    "pilot"
+  ],
+  "groups": {
+    "core": {
+      "sha256": "6b8dfae7520fd20e051f890ec4095c6906a45b811942f681b709b0b3e9765e40",
+      "status": "complete",
+      "passed": 652
+    },
+    "identity": {
+      "sha256": "ec6b03feafd379eefc9533d45bff65b929f899cce516e632ae026447637ec2cd",
+      "status": "complete",
+      "passed": 84
+    },
+    "disk": {
+      "sha256": "a9237b0f02c98b7e81b457d5a2eb5ea25ef17d36b603f8cdc1dbb7b360af65d8",
+      "status": "complete",
+      "passed": 77
+    },
+    "handles": {
+      "sha256": "34e8d2b9af1e972e371e33c30f33332baaff3abc5c590f5a183f44095515abdb",
+      "status": "complete",
+      "passed": 77
+    },
+    "log": {
+      "sha256": "fb734c90a8c9f9c0fceaac0f31b86205de4d158872e6446ba1bc55b54e5f37ae",
+      "status": "complete",
+      "passed": 34
+    },
+    "segments": {
+      "sha256": "68a8cf61e99890dd16b55f14f218dbe6035c9677bde03766d0ea8f2b751e372d",
+      "status": "complete",
+      "passed": 94
+    },
+    "recovery": {
+      "sha256": "f0f1a045f2ae4a838201f0b52b340e6d04fe3e8c0d4a9cbe0baae2803795baa8",
+      "status": "complete",
+      "passed": 141
+    },
+    "fill": {
+      "sha256": "0bebf25bcdceef7988b25323ba664972784f3fa5568aea8874464b0ebd2ea46a",
+      "status": "complete",
+      "passed": 123
+    },
+    "volume": {
+      "sha256": "9aa367e756e94ed1dcc9cb733293c859c89de58180cf9c50b28f087014873b52",
+      "status": "complete",
+      "passed": 163
+    },
+    "native": {
+      "sha256": "32659ebc21f2b0d4749fe316aea5f87d79ed51f65de51fea9603859389c488de",
+      "status": "complete",
+      "passed": 101
+    },
+    "store": {
+      "sha256": "bd34546edc7711f260f0649c61707e08743e695b184fa73265110b3565a32d48",
+      "status": "complete",
+      "passed": 120
+    },
+    "probes": {
+      "sha256": "42d10480090813f3c105c7aa210aec9e0f4c6c03cc7e5ddf95dd4f6ee24ba226",
+      "status": "complete",
+      "passed": 107
+    }
+  },
+  "passed": 1773
+}

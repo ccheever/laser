@@ -262,7 +262,7 @@ tests until the adapter supplied the library search path and extern
 to rustdoc. The new command compares live Rust with the adapter in one
 isolated workspace and records both outcomes.
 
-## Update 6 review
+## Updates 6 and 7
 
 This study belongs to [LLP 0042](../../../../llp/0042-parallel-exact3-port.research.md#how-the-work-is-organized)
 and uses the [shared schema](../../../../llp/0040.001.000-native-record-imports.rfc.md#schema-only-revision).
@@ -286,3 +286,20 @@ The u32 slice size, recursive host value walk and allocation failures
 remain limitations. The arithmetic growth tests cannot establish that a
 multi-GiB allocation will succeed. No cross-host speed or memory claim
 follows from this run.
+
+
+On update 7 the isolated module had 2,239 approved and 1,052 residual
+sites. The route probe had 2,240 and 1,052. The sanitizer also changed
+between the two full checks, so the increase cannot be attributed to
+the compiler alone. The new bounded local record arrays cannot store a
+variable-size VM graph or the 4,900-byte boot scratch. The draft name
+index continues to borrow storage proportional to the actual route count.
+Private cases with unsigned payloads still cannot cross the exported
+interface. The existing count and refusal convention therefore remains.
+
+The checker stages each test entry individually. Version 2 reports must
+list that entry as complete. The harness checks both the per-test and
+aggregate statuses and rejects invalidation and fuel exhaustion. The
+first real use of the compiler comes after stock Rust, so the path
+comparison reads the running compiler revision and preserves a different
+launch pin when a rollout occurs during Cargo.

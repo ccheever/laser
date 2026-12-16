@@ -1,3 +1,5 @@
+from "flight.lsrk" import OaFlight, oa_ticket
+
 // Session words: auth epoch, has login, login counter, flight counter,
 // has flight, session, generation, request, flight id, captured epoch,
 // has refresh epoch, refresh epoch, destroyed.
@@ -38,18 +40,6 @@ pub fn oa_retire(edit state: Slice[u64], session, generation: u64) -> bool:
   if state.len<13 or state[4]==0 or state[5]!=session or state[6]>=generation: return false
   state[4]=0
   return true
-
-@export_abi
-pub fn oa_begin_refresh(edit state: Slice[u64], session, generation, request: u64) -> u64:
-  if state.len<13: return 0
-  state[3]=state[3]+%1
-  state[4]=1
-  state[5]=session
-  state[6]=generation
-  state[7]=request
-  state[8]=state[3]
-  state[9]=state[0]
-  return state[3]
 
 // 1 foreign (return flight and outcome), 2 destroyed, 3 retire stale,
 // 4 lost authority, 5 epoch stale, 6 request callback authority.
@@ -195,23 +185,38 @@ pub fn oa_redact(tag: u32, edit dst: Slice[u8]) -> i64:
   let end=oa_append(edit dst:, p: prefix, value:)
   return oa_size(oa_end(edit dst:, mark: p, p: end))
 
-// The caller carries an opaque copy until finish. The live copy stays in
-// the host image, so a foreign finish can return the original ticket intact.
-record OaFlight:
-  session: u64
-  generation: u64
-  request: u64
-  serial: u64
-  epoch: u64
-
 @export_abi
 pub fn oa_issue_refresh(edit state: Slice[u64], session, generation, request: u64, edit ticket: Slice[u64]) -> bool:
   if state.len<13 or ticket.len!=5: return false
-  let serial=oa_begin_refresh(edit state:, session:, generation:, request:)
-  let issued=OaFlight(session:, generation:, request:, serial:, epoch: state[0])
+  var issued=OaFlight(session: 0, generation: 0, request: 0, serial: 0, epoch: 0)
+  if not oa_ticket(edit state:, session:, generation:, request:, edit ticket: issued): return false
   ticket[0]=issued.session
   ticket[1]=issued.generation
   ticket[2]=issued.request
   ticket[3]=issued.serial
   ticket[4]=issued.epoch
   return true
+
+// Callback authority is an answer from the live door. K decides whether
+// it belongs to this flight. A denied request cannot consume a new flight.
+@export_abi
+pub fn oa_settle(edit state: Slice[u64], session, generation: u64, ticket: OaFlight, checked, granted: bool, owner, era: u64) -> u32:
+  facets fuel
+  requires state.len>=13
+  var authority: u32=0
+  if checked:
+    authority=2
+    if granted and owner==ticket.session and era==ticket.generation: authority=1
+  var words: FixedArray[u64, 5]=fixed_new()
+  words[0]=ticket.session
+  words[1]=ticket.generation
+  words[2]=ticket.request
+  words[3]=ticket.serial
+  words[4]=ticket.epoch
+  return oa_finish_refresh(edit state:, session:, generation:, flight: words.as_slice(), authority:)
+
+@export_abi
+pub fn oa_start_logout(edit state: Slice[u64], configured, refresh, access, end_session: bool) -> u32:
+  requires state.len>=13
+  if not oa_publish(edit state:, op: 3, rotation: 0): return 0
+  return oa_logout(stage: 0, configured:, refresh:, access:, end_session:, failed: false, denied: false)
