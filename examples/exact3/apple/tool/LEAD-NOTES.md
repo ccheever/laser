@@ -308,6 +308,8 @@ consumer only. No shared record changed.
 
 ## catalogue_inputs
 
+For `apple/tool/src/build/catalogue_inputs.rs` (1,487 lines), import `shared/input_paths.lsrk` and `AtWatchedInput` from `shared/snapshot_rows.lsrk`. Immediately after `settings`, give `at_common_files` the snapshot file arena and the root Cargo.toml path ID. Keep this set fixed while watching the resolver. In `covers`, call `at_input_path_find` for the first clause and short-circuit on a hit.
+
 For `apple/tool/src/build/catalogue_inputs.rs` (1,487 lines), import `shared/manifest_set.lsrk`, `AtSpan` from `types.lsrk` and `AtInputName` from `shared/input_names.lsrk`. Replace both `listed_manifests(...).collect()` calls with `at_manifest_collect` into separate name arenas sharing job bytes. Iterate the first map in order for resolver files, then compare via `at_manifest_same` before comparing the complete git listings. Report `the archive manifest list changed; rerun its publisher` on mismatch.
 
 For `apple/tool/src/build/catalogue_inputs.rs` (1,487 lines), import `shared/library_directories.lsrk`, `AtSpan` from `types.lsrk`, `AtCargoRange` from `shared/cargo_metadata.lsrk` and `AtInputName` from `shared/input_names.lsrk`. In `target_libraries`, build a per-directory name map keyed by raw final filename bytes with stable full path IDs as values. After hashing its sorted entries, call `at_library_directory_capture`. In `verify_library_directories`, look up each directory with `at_library_directory_find`, rebuild its name map and compare with `at_library_directory_same`.

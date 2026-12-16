@@ -222,3 +222,7 @@ result, including after a successful rename.
 ## Manifest set verification
 
 `shared/manifest_set.lsrk` exports `at_manifest_name`, `at_manifest_collect` and `at_manifest_same`. Terminal dot components and redundant separators are ignored only to recognize the filename. The keys retain the original UTF-8 spelling. NUL-delimited listings may have a final terminator. The set uses `AtInputName` from `shared/input_names.lsrk`.
+
+## Common input membership
+
+`shared/input_paths.lsrk` exports `AtInputPath(path)`, `at_input_path_new`, `at_input_path_add`, `at_input_path_find` and `at_common_files`. The common set includes precisely the present files already watched at settings completion except the root manifest. Duplicate path IDs are idempotent. Lookup returns a slot or u32 MAX.

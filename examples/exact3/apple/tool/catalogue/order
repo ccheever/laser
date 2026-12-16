@@ -46,3 +46,4 @@ stream.lsrk
 ../shared/snapshot_files.lsrk
 ../shared/library_directories.lsrk
 ../shared/manifest_set.lsrk
+../shared/input_paths.lsrk
