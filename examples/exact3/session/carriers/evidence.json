@@ -1,12 +1,13 @@
 {
   "host": "macOS-27.2.1-arm64-arm-64bit",
   "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-  "compiler_pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+  "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "rung1": {
     "base": [
       "005",
-      "006"
+      "006",
+      "007"
     ],
     "commands": [
       "$LASER verify channel.lsrk --lean --target=native64 --json",
@@ -15,12 +16,12 @@
       "$LASER build channel.lsrk --lean --release --target=wasm32 -o channel.wasm"
     ],
     "native64": {
-      "approved": 148,
-      "residual": 141
+      "approved": 158,
+      "residual": 144
     },
     "wasm32": {
-      "approved": 148,
-      "residual": 141
+      "approved": 158,
+      "residual": 144
     }
   },
   "rung2": {
@@ -34,36 +35,27 @@
       "node $GROUP/oracle/wasm.js tests.wasm",
       "rustc --edition=2021 -O compare.rs -L. -lstatic=carrier -o compare",
       "./compare",
-      "$LASER test seed_0.lsrk --pilot-fuel 200000000 --json",
-      "$LASER test seed_1.lsrk --pilot-fuel 200000000 --json",
-      "$LASER test seed_2.lsrk --pilot-fuel 200000000 --json",
-      "$LASER test seed_3.lsrk --pilot-fuel 200000000 --json",
-      "$LASER test seed_4.lsrk --pilot-fuel 200000000 --json",
-      "$LASER test seed_5.lsrk --pilot-fuel 200000000 --json",
-      "$LASER test seed_6.lsrk --pilot-fuel 200000000 --json",
-      "$LASER test seed_7.lsrk --pilot-fuel 200000000 --json",
-      "$LASER test seed_8.lsrk --pilot-fuel 200000000 --json",
-      "$LASER test seed_9.lsrk --pilot-fuel 200000000 --json",
-      "$LASER test seed_10.lsrk --pilot-fuel 200000000 --json",
-      "$LASER test seed_11.lsrk --pilot-fuel 200000000 --json",
-      "$LASER test seed_12.lsrk --pilot-fuel 200000000 --json",
-      "$LASER test seed_13.lsrk --pilot-fuel 200000000 --json",
-      "$LASER test seed_14.lsrk --pilot-fuel 200000000 --json",
-      "$LASER test seed_15.lsrk --pilot-fuel 200000000 --json",
+      "$LASER test seeds.lsrk --pilot-fuel 200000000 --native-timeout-ms 3600000 --json",
+      "rustc --edition=2021 -Awarnings baseline.rs",
+      "./baseline",
       "rustc --edition=2021 -Awarnings smoke.rs -L. -lstatic=carrier",
       "./smoke"
     ],
     "wake_vectors": 224,
     "events": 997,
-    "passed": 25,
+    "passed": 31,
     "arms": [
       "native-o3",
       "native-asan-ubsan",
       "pilot"
     ],
-    "wasm": 25,
+    "wasm": 31,
     "generated": {
       "valid": 534673,
+      "invalid": 465327
+    },
+    "sources": {
+      "saved": 534673,
       "invalid": 465327
     },
     "rejected": [
@@ -82,12 +74,46 @@
       "stale launch serial",
       "readiness before arm",
       "wrong saved owner",
-      "truncated source"
+      "truncated source",
+      "lost build refusal",
+      "launch without a factory",
+      "wrong command epoch",
+      "unconsumed spawn refusal",
+      "missing verifier",
+      "missing collection link",
+      "inline gets plan",
+      "lost module refusal",
+      "post before save",
+      "wrong post ticket",
+      "wrong answer ticket",
+      "stale notice",
+      "count failed start"
     ],
+    "fault_tests": {
+      "passed": 115,
+      "failed": 109,
+      "arms": [
+        "native-o3",
+        "native-asan-ubsan",
+        "pilot"
+      ]
+    },
     "adapter_skips": [
       "ses_carrier_links",
       "ses_carrier_select",
+      "ses_carrier_choice",
       "ses_carrier_start",
+      "ses_carrier_module",
+      "ses_carrier_open",
+      "ses_carrier_opened",
+      "ses_carrier_sender",
+      "ses_carrier_post",
+      "ses_carrier_posted",
+      "ses_carrier_bind",
+      "ses_carrier_unbind",
+      "ses_carrier_counter",
+      "ses_carrier_observe",
+      "ses_carrier_count",
       "ses_carrier_engine",
       "ses_carrier_continue",
       "ses_carrier_grow",
@@ -107,7 +133,61 @@
       "ses_carrier_loss",
       "ses_carrier_retire",
       "ses_carrier_save",
-      "ses_carrier_take"
-    ]
+      "ses_carrier_take",
+      "ses_carrier_builder",
+      "ses_carrier_build",
+      "ses_carrier_built",
+      "ses_carrier_factory",
+      "ses_carrier_supplied",
+      "ses_carrier_dispatch",
+      "ses_carrier_command",
+      "ses_carrier_spawned"
+    ],
+    "adapter_replacements": [
+      "ses_carrier_links",
+      "ses_carrier_select",
+      "ses_carrier_choice",
+      "ses_carrier_start",
+      "ses_carrier_module",
+      "ses_carrier_open",
+      "ses_carrier_opened",
+      "ses_carrier_sender",
+      "ses_carrier_post",
+      "ses_carrier_posted",
+      "ses_carrier_bind",
+      "ses_carrier_unbind",
+      "ses_carrier_counter",
+      "ses_carrier_observe",
+      "ses_carrier_count",
+      "ses_carrier_engine",
+      "ses_carrier_continue",
+      "ses_carrier_grow",
+      "ses_carrier_message",
+      "ses_carrier_begin",
+      "ses_carrier_finish",
+      "ses_carrier_wake",
+      "ses_carrier_owned",
+      "ses_carrier_new",
+      "ses_carrier_ask",
+      "ses_carrier_started",
+      "ses_carrier_pending",
+      "ses_carrier_put",
+      "ses_carrier_receive",
+      "ses_carrier_cancel",
+      "ses_carrier_heard",
+      "ses_carrier_loss",
+      "ses_carrier_retire",
+      "ses_carrier_save",
+      "ses_carrier_take",
+      "ses_carrier_builder",
+      "ses_carrier_build",
+      "ses_carrier_built",
+      "ses_carrier_factory",
+      "ses_carrier_supplied",
+      "ses_carrier_dispatch",
+      "ses_carrier_command",
+      "ses_carrier_spawned"
+    ],
+    "callback_events": 44
   }
 }

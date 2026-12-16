@@ -283,3 +283,23 @@ The isolated pipe run in oracle/pipe-shared.txt missed the five-second
 deadline in both executables. Each passed seven other cases. Keep the
 timing miss visible. A matching failure set in the full comparison
 also leaves the integrated flag false.
+
+### Portable results for the five imports
+
+The clean replay on 3214567e certified 158 sites and retained 144
+runtime checks on each target. All 31 tests passed on optimized native,
+sanitized native, Pilot and Wasm. Each million-input comparison accepted
+534,673 inputs and rejected 465,327. All 29 directed mutations failed one
+or more runtime tests. The batch had 109 expected failures and 115
+passes. The unmodified compact controls all passed. The raw sweep is
+separate from these seeds. The binding probes substitute a default
+return before or after executing each generated call. They establish
+sensitivity to those faults. An adapter computing the correct result
+independently would require a separate provenance check.
+
+The static library measured 148,680 bytes and the Wasm module 133,276.
+For 500,000 rearm pairs the median of seven samples was 19.27 ms in Rust
+and 125.58 ms in K. See oracle/timing-shared.txt. This measures the wake
+operation only, including the K boundary. The 4-byte flags exclude the
+host and queue. The Rust Wake is 88 bytes. The machine was heavily loaded,
+the variance was large and these results cannot establish parity.
