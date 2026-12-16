@@ -81,9 +81,22 @@ was changed here.
 ## Verification after the publication changes
 
 At integration revision 03cc742837 plus the transaction changes, the
-lead's join.build selected 42 groups and the shared modules. Its existing
-hold excluded motion. All 30 transaction sources were in the 688-source
+lead's join.build selected 42 groups and the shared modules. The motion
+crate is outside the 42 groups, as the lead subsequently clarified. All 30 transaction sources were in the 688-source
 join. Native and Wasm each approved 43,935 sites and kept 19,138 checks
 under 3214567e. The scratch join used the published group order. This is
 a build result only. The integrated Cargo comparison uses the transaction
 adapter, with the other groups' shipping Rust bodies.
+
+## For the lead after aa4e82d684
+
+The same scratch join with all 42 groups stops at ten conflicting
+declarations in oracle/join.py before compilation. The exact same list
+occurs without transaction. Nine come from bindings' core-eval route
+vendor and routing/vendor/route/routing_route.lsrk. The two in codec
+are rtQuoted and rtParse. The seven in location are rtComponent,
+rtSegment, rtSearch, rtFragment, rtCanonical, rtIncoming and rtProtocol.
+The tenth is web_split_stack in split/selector.lsrk and
+history/route_split_cold.lsrk. The respective owners need to reconcile
+these declarations. No hold or shared source changed in this lane.
+The transaction input hash is unchanged after the merge.
