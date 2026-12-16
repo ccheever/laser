@@ -1,0 +1,29 @@
+{
+  "command": [
+    "kmutate",
+    "assistive.lsrk",
+    "--root",
+    ".",
+    "--fast",
+    "python3 fast.py assistive",
+    "--run",
+    "TMPDIR=\"$KMUTATE_ROOT\" python3 run.py assistive 4096",
+    "--max",
+    "40",
+    "--jobs",
+    "2"
+  ],
+  "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "inputs": {
+    "assistive.fixed": "5ddbcf6bd55964c23e9a84a97fa930de1e2846233cd0bc65a4dc65d926ad51e4",
+    "assistive.lsrk": "aa3149213a17e97e5e5c3e5ef047a0da60b701f3b703ff8dce0fa97cf98a24b5",
+    "assistive.rs": "b9e66e673ec4c33f464c5d652935bf35f3f6b7fe6b6dc6f438986056feb054bf",
+    "assistive.tsv": "a9b40dcbdc1cd6e55d32cc96039a2961dbabbc715ee30bf0a81da7465a0dff7b",
+    "common.rs": "f115f8099bd25c7ecb1cdbd13c7684e14e062873ca7d0a75208e9a11845c7971",
+    "defect_assistive_tree.rs": "4259967c73800c27e8598f9853f9d5161d3403d22ac9a4041ab3aa4d03acbaf3",
+    "fast.py": "c5718bf635da39301d8d7d321317017b112628859cd30b70a60d0cb2dd369aff",
+    "fixed.js": "9848f13fe30ebe7c5f5a3bee23c906c687d961c16e8485d63e19153b1ae3df52",
+    "run.py": "a23e1b2c07948920b155463b7a30bce0b74a50782bdc897742cbab88d8648701",
+    "sweep.py": "f65fa1689db5ecfce9368866bea77d55dcde9a8c1480b56e2a0660281ecefa50"
+  }
+}
