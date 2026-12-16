@@ -390,3 +390,17 @@
         command:q[p+5] as u32,format:c.format,extent,rotation:c.rotation,
         readback:(q[p+10]!=0).then(||(q[p+11],extent,c.format))
     })
+// METHOD     pub(crate) fn listed(
+    let names=[ash::khr::surface::NAME,ash::ext::headless_surface::NAME,
+               ash::khr::xlib_surface::NAME,ash::khr::wayland_surface::NAME,
+               ash::khr::android_surface::NAME];
+    let mut q=[0u64;197];
+    q[0]=self as u64+1;
+    loop {
+        match bridge::gv_present_probe(&mut q).unwrap() {
+            0=>return Ok(()),
+            1=>q[2]=has(names[q[3] as usize]) as u64,
+            2=>return Err(String::from_utf8(q[5..5+q[4] as usize].iter().map(|&c|c as u8).collect()).unwrap()),
+            _=>unreachable!()
+        }
+    }

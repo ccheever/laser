@@ -40,3 +40,83 @@ fn platform_probes() {
         }
     }
 }
+
+#[test]
+fn loader_callbacks() {
+    use SurfacePlatform::*;
+    let names=[ash::khr::surface::NAME,ash::ext::headless_surface::NAME,
+               ash::khr::xlib_surface::NAME,ash::khr::wayland_surface::NAME,
+               ash::khr::android_surface::NAME];
+    for p in [Headless,Xlib,Wayland,Android] {
+        for mask in 0..4 {
+            let mut q=[0u64;197];
+            q[0]=p as u64+1;
+            let state=std::cell::RefCell::new(q);
+            let calls=std::cell::Cell::new(0);
+            let answer=p.listed(|name|{
+                let mut expected=*state.borrow();
+                calls.set(calls.get()+1);
+                expected[1]=calls.get();
+                expected[3]=names.iter().position(|&s|s==name).unwrap() as u64;
+                let before=*state.borrow();
+                let (_,mut next)=compare!(gv_present_probe,before,expected,1);
+                let found=mask & (1<<(calls.get()-1)) != 0;
+                next[2]=found as u64;
+                state.replace(next);
+                found
+            });
+            let before=state.into_inner();
+            let mut expected=before;
+            expected[1]=3;
+            let status=if let Err(s)=answer {
+                expected[2]=calls.get()-1;
+                expected[3]=calls.get();
+                expected[4]=s.len() as u64;
+                for (j,b) in s.bytes().enumerate(){expected[5+j]=b as u64;}
+                2
+            } else {0};
+            compare!(gv_present_probe,before,expected,status);
+        }
+    }
+}
+
+#[test]
+fn generated_loader_lists() {
+    use SurfacePlatform::*;
+    let names=[ash::khr::surface::NAME,ash::ext::headless_surface::NAME,
+               ash::khr::xlib_surface::NAME,ash::khr::wayland_surface::NAME,
+               ash::khr::android_surface::NAME,c"",c"VK_KHR_android_surfaceX",c"\xff"];
+    let mut seed=0x3ceda117_u64;
+    let mut completed=0;
+    let count=std::env::var("GV_LOADER_COUNT").unwrap().parse::<usize>().unwrap();
+    for case in 0..count {
+        seed=seed.wrapping_mul(6364136223846793005).wrapping_add(1442695040888963407);
+        let p=[Headless,Xlib,Wayland,Android][(seed>>62) as usize];
+        let list:[&CStr;16]=std::array::from_fn(|j|names[((seed>>(3*j))&7) as usize]);
+        let list=&list[..((seed>>48)%17) as usize];
+        let calls=std::cell::RefCell::new(Vec::new());
+        let expected=p.listed(|s|{
+            calls.borrow_mut().push(s.to_owned());
+            list.contains(&s)
+        });
+        let mut q=[0u64;197];
+        q[0]=p as u64+1;
+        let mut seen=0;
+        let actual=loop {
+            match bridge::gv_present_probe(&mut q).unwrap() {
+                0=>break Ok(()),
+                1=>{
+                    let s=names[q[3] as usize];
+                    assert_eq!(calls.borrow().get(seen).map(|n|n.as_c_str()),Some(s),"{case} {p:?} {list:?}");
+                    seen+=1;
+                    q[2]=list.contains(&s) as u64;
+                }
+                2=>break Err(String::from_utf8(q[5..5+q[4] as usize].iter().map(|&c|c as u8).collect()).unwrap()),
+                _=>panic!("{case} {p:?} {list:?} {q:?}"),
+            }
+        };
+        assert_eq!((actual,seen),(expected,calls.borrow().len()),"{case} {p:?} {list:?}");
+        completed+=1;
+    }
+    std::fs::write(std::env::var("GV_LOADER_TOTAL").unwrap(),completed.to_string()).unwrap();
+}

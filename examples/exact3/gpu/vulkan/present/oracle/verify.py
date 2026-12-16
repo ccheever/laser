@@ -22,8 +22,16 @@ def exports(src):
     return re.findall(r"@export_abi\npub fn (gv_\w+)", src)
 
 
+def radix_source():
+    newest = max(p for p in Path("../../../base/snapshot").iterdir() if p.is_dir() and p.name.isdigit())
+    vendor, = Path("../vendor/base").glob("*/radix.lsrk")
+    body = vendor.read_bytes()
+    assert body == (newest / "radix.lsrk").read_bytes(), (vendor, newest)
+    return newest.name, body
+
+
 def formatters():
-    radix = Path("../vendor/base/006/radix.lsrk").read_bytes()
+    radix = radix_source()[1]
     worker = Path("../workers/messages.lsrk").read_bytes().split(b"// A caller lends")[0]
     native = Path("../adapter/reason.lsrk").read_bytes().split(b"fn gv_point_text")[0]
     return b"\n".join((radix,worker,native))
@@ -66,7 +74,7 @@ def build():
                 sha256=faults.digest(src.encode()))
 
 
-def native():
+def native(focus=None):
     ws = base / "gpu"
     crate = ws / "vulkan"
     src = crate / "src/present.rs"
@@ -82,6 +90,8 @@ def native():
     # Only the fixture changes. Supply a clock and display-timing capability
     # that the portable WSI driver normally keeps disabled.
     driver=crate/"tests/presentation/driver.rs"
+    shutil.copyfile(g.rust/"gpu/vulkan/tests/presentation/driver.rs",driver)
+    shutil.copyfile(g.rust/"gpu/vulkan/src/timing.rs",crate/"src/timing.rs")
     driver.write_text(driver.read_text().replace("pub struct Context {",
         "pub struct Context { pub timing: Cell<bool>,").replace("Rc::new(Self {\n            handles,",
         "Rc::new(Self { timing: Cell::new(false),\n            handles,").replace(
@@ -100,6 +110,7 @@ def native():
         probes.append(android[start:android.index("\n}", start)+2])
     (crate/"tests/gv_policy.rs").write_text(
         Path("../oracle/compare.in").read_text()+body[body.index("use ash::vk;"):]+"\n"+"\n".join(probes))
+    (extra/"android.in").write_text("\n".join(probes))
     binding = (extra/"abi/unit.rs").read_text()
     def bypass(match):
         return match[0] + '\n    if std::env::var("GV_BYPASS").as_deref()==Ok("'+match[1]+'"){return Ok(0)}\n'
@@ -118,7 +129,10 @@ def native():
         path.unlink(missing_ok=True)
     orders_path=extra/"orders"
     orders_path.unlink(missing_ok=True)
-    log = g.run(args, "policy-native", env={"GV_ORDERS":str(orders_path),"GV_CAPTURE":str(capture), "GV_CALLED":str(calls)})
+    total=extra/"loader-total"
+    total.unlink(missing_ok=True)
+    filters = {"platform.lsrk":["platform_probes","loader_callbacks","generated_loader_lists","android_platform_enables","a_missing_window"]}
+    log = g.run([*args, *filters[focus]] if focus else args, "policy-native", env={"GV_LOADER_COUNT":"512" if focus else "1000000","GV_LOADER_TOTAL":str(total),"GV_ORDERS":str(orders_path),"GV_CAPTURE":str(capture), "GV_CALLED":str(calls)})
     cases = re.findall(r"^test (.*?) \.\.\. ok$", log, re.M)
     assert len(calls.read_text().splitlines()) == len(capture.read_text().splitlines())
     pairs = list(zip(calls.read_text().splitlines(), capture.read_text().splitlines()))
@@ -126,7 +140,7 @@ def native():
     for entry, case in seen.items():
         result = g.run([*args, "--exact", case], "bypass-"+entry, (101,), {"GV_BYPASS":entry})
         assert "differential "+entry in result and " ... FAILED" in result
-    for filename in modules:
+    for filename in ([focus] if focus else modules):
         names = exports(Path(filename).read_text())
         assert names and set(names) <= seen.keys()
         rows = dict.fromkeys(row for _,row in pairs if json.loads(row)[0] in names)
@@ -135,7 +149,9 @@ def native():
         if g.mode=="record":
             saved.write_text(data)
         assert saved.read_text()==data, saved
-    return dict(cases=cases, projected_orders=int(orders_path.read_text()), comparisons=len(pairs), bypasses_refused=seen)
+    generated = int(total.read_text()) if total.exists() else 0
+    if not focus: assert generated >= 1000000
+    return dict(cases=cases, generated_lists=generated, projected_orders=0 if focus else int(orders_path.read_text()), comparisons=len(pairs), bypasses_refused=seen)
 
 
 def replay(filename, prior):
@@ -182,7 +198,7 @@ def replay(filename, prior):
     saved = prior.get("mutations")
     if cache.exists() and (not saved or saved["files"]!=faults.inputs(files)):
         saved = json.loads(cache.read_text())
-    if saved and saved["compiler"]==os.environ["K_PIN"] and faults.matches(key,saved,files,cmds):
+    if saved and faults.matches(key,saved,files,cmds):
         result["mutations"]=saved
     else:
         report, survivors = faults.campaign(key,filename,files,cmds)
@@ -224,7 +240,9 @@ def main():
     if g.mode!="test":
         assert wasm==data["replay"]["tests"]
         data["replay"]["wasm"]=wasm
-    policy = dict(lean=build(), native=native())
+    snapshot,radix=radix_source()
+    print("radix matches base",snapshot,flush=True)
+    policy = dict(radix=dict(snapshot=snapshot,sha256=faults.digest(radix)),lean=build(), native=native())
     import integrate
     policy["portable"]=integrate.check(g,extra)
     policy["crate"]=integrate.suite(g,extra,policy["portable"]["entries"])

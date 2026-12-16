@@ -7,7 +7,7 @@ plan. A planned operation earns no credit until exercised.
 
 | Rust item in src/present.rs | K interface | Owner and lifetime |
 |---|---|---|
-| SurfacePlatform (Headless, Xlib, Wayland, Android), extensions, listed, extension | gv_present_platform | K selects ordered names, stops at the first missing extension and formats the refusal. The loader owns its list. |
+| SurfacePlatform (Headless, Xlib, Wayland, Android), extensions, listed, extension | gv_present_platform, gv_present_probe | K selects ordered names, stops at the first missing extension and formats the refusal. The loader owns its list. |
 | Attachment (ExactFormat, Window, Renewal), Call (Attach, Resize, Detach), Release (Evidence, Closure, Loss) | gv_surface_step, gv_present_effect and host release rule | One generation retains the native window until release. |
 | BOUND, left | gv_present_left | The clock supplies nanoseconds. K spends one closure deadline. |
 | Slot, Image, Swapchain, new, touched, acquire, finish | GvAcquireSlot, GvChainAcquisition, gv_present_acquire, gv_present_effect, gv_surface_step | Three submission slots per chain. Image fences and completion semaphores follow each image. A recording abort keeps its slot and image. |
@@ -74,15 +74,15 @@ agreement, runs the Wasm tests and validates the mutation records.
 `./check.sh bench` prints paired times for 500,000 three-slot acquisition
 scans and retries. It includes ABI cost. See [research](research.md).
 
-The adapter is for the portable test driver. It replaces 13 methods
-through ten direct entries. Rust still owns live queue integration,
+The adapter is for the portable test driver. It replaces 14 methods
+through 11 direct entries. Rust still owns live queue integration,
 native object storage, frame containers, dispatch, arbitrary refusal
 strings, closure deadlines and generation-wide teardown. The remaining
 methods have differential or partial coverage only. Native WSI and the
 Linux-only Vulkan path in gpu-census require a supported machine.
 
-The differential Rust fragments have 1,056 lines. The benchmark adds
-52 Rust lines. The adapter has 392 Rust lines and 27 Python lines.
-The other 451 Python lines cover staging, observation, benchmarks,
+The differential Rust fragments have 1,136 lines. The benchmark adds
+52 Rust lines. The adapter has 406 Rust lines and 27 Python lines.
+The other 490 Python lines cover staging, observation, benchmarks,
 manifests and integration. Generated bindings, vectors and pinned
 sources are excluded from these counts.

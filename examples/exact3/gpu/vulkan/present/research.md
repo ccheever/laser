@@ -196,3 +196,23 @@ the K decisions. It cannot show physical pixel order, native destruction
 after a failed submit or callback safety across a device restart. A
 platform driver and a dependent that links this code are needed before
 raising the evidence rung.
+
+## Callback replay on Update 7
+
+The baseline rerun matched the previous evidence byte for byte.
+gv_present_probe now drives the loader callback until success or the
+first missing name. The host supplies one Boolean answer at a time.
+The portable overlay includes both original Android extension tests.
+A seeded generator compares a million lists with SurfacePlatform::listed
+on this host, including duplicates, unrelated names and invalid UTF-8
+in unrelated C strings. It checks callback order and complete diagnostics.
+The host callback owns membership testing. K receives no text to parse.
+
+Each adapter entry now has two controls. One restores the corresponding
+Rust methods. Another changes the status after the K call. The latter
+must provoke a panic in the test binary after logging the specific entry.
+Only that negative run omits the closed-pipe child to keep stderr visible.
+The stock and adapted positive runs include it. The lead's radix provider
+matches the newest published snapshot byte for byte. The standalone
+runner verifies content before building. There are no floating inputs
+or overflow-profile switches in this callback.

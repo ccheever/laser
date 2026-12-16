@@ -22,22 +22,24 @@ and the replay commands in README.md. The host was Darwin arm64 with
 rustc 1.100.1. Exact3 was fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f.
 The lane compiler reported 3214567e49a7c269f30b969994aa3e2fde1541a2.
 
-- `./check.sh` passed 719 vectors in 92 K tests on each of optimized
+- `./check.sh` passed 739 vectors in 95 K tests on each of optimized
   native, ASan/UBSan, Pilot and Wasm32. The joined group build including
-  providers had 735 of 1,189 sites approved by Lean and 454 residual.
-- The extended fixture passed 32 cases with 1,044 comparisons. The 40,440
+  providers had 751 of 1,206 sites approved by Lean and 455 residual.
+- The extended fixture passed 34 cases with 1,084 comparisons. The 40,440
   lifetime schedules exercised surface operations only. The full
   resource lifetime assertions still need a device.
-- Eleven mutation campaigns rejected 438 of 440 changes. The ledger
+- 11 mutation campaigns rejected 438 of 440 changes. The ledger
   in oracle/mutation-survivors.tsv explains both equivalent changes.
   One permits a read-only timing scan. The other leaves rejection of
   an equal-to-count image index to the shared holder.
 - With surface-tests enabled, Cargo passed 59 cases on stock and the same
   59 on the overlay. They include 46 admission, one confinement and 12
-  portable presentation cases. The separate portable runs passed those
-  12 cases on both builds. The adapter substitutes 13 methods and all
-  ten K entries were observed. Restoring original bodies was detected
-  for all ten entries. Controls and unrelated cases earn no port credit.
+  portable presentation cases. The separate portable runs added two Android
+  tests and passed 14 cases on both builds. The adapter substitutes
+  14 methods through 11 K entries. All 11 Rust restorations and
+  all 11 corrupted K responses were detected. The loader comparison
+  also passed 1,000,000 generated lists. Controls and unrelated cases
+  earn no port credit.
 - `./check.sh manifest` built 55 listed sources in 15 groups with 30
   shared modules on native64 and Wasm32. Lean approved 3,147 of 4,811
   sites on each. This check excludes unlisted sources.

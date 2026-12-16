@@ -144,7 +144,7 @@
       "exit": 0
     },
     {
-      "command": "GV_ORDERS=$S/policy/orders GV_CAPTURE=$S/policy/capture GV_CALLED=$S/policy/calls $CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/f978c9bceb18fce1/out/gv_policy-f978c9bceb18fce1 --test-threads=1",
+      "command": "GV_LOADER_COUNT=1000000 GV_LOADER_TOTAL=$S/policy/loader-total GV_ORDERS=$S/policy/orders GV_CAPTURE=$S/policy/capture GV_CALLED=$S/policy/calls $CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/f978c9bceb18fce1/out/gv_policy-f978c9bceb18fce1 --test-threads=1",
       "exit": 0
     },
     {
@@ -177,6 +177,10 @@
     },
     {
       "command": "GV_BYPASS=gv_present_step $CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/f978c9bceb18fce1/out/gv_policy-f978c9bceb18fce1 --test-threads=1 --exact present::frame_transitions",
+      "exit": 101
+    },
+    {
+      "command": "GV_BYPASS=gv_present_probe $CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/f978c9bceb18fce1/out/gv_policy-f978c9bceb18fce1 --test-threads=1 --exact present::loader_callbacks",
       "exit": 101
     },
     {
@@ -220,6 +224,50 @@
       "exit": 0
     },
     {
+      "command": "GV_WRONG=gv_acquire $CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/03457c2412e0599a/out/presentation-03457c2412e0599a --test-threads=1 --nocapture --skip a_closed_diagnostic_pipe",
+      "exit": 101
+    },
+    {
+      "command": "GV_WRONG=gv_present_acquire $CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/03457c2412e0599a/out/presentation-03457c2412e0599a --test-threads=1 --nocapture --skip a_closed_diagnostic_pipe",
+      "exit": 101
+    },
+    {
+      "command": "GV_WRONG=gv_present_answers $CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/03457c2412e0599a/out/presentation-03457c2412e0599a --test-threads=1 --nocapture --skip a_closed_diagnostic_pipe",
+      "exit": 101
+    },
+    {
+      "command": "GV_WRONG=gv_present_effect $CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/03457c2412e0599a/out/presentation-03457c2412e0599a --test-threads=1 --nocapture --skip a_closed_diagnostic_pipe",
+      "exit": 101
+    },
+    {
+      "command": "GV_WRONG=gv_present_extent $CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/03457c2412e0599a/out/presentation-03457c2412e0599a --test-threads=1 --nocapture --skip a_closed_diagnostic_pipe",
+      "exit": 101
+    },
+    {
+      "command": "GV_WRONG=gv_present_left $CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/03457c2412e0599a/out/presentation-03457c2412e0599a --test-threads=1 --nocapture --skip a_closed_diagnostic_pipe",
+      "exit": -6
+    },
+    {
+      "command": "GV_WRONG=gv_present_picture $CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/03457c2412e0599a/out/presentation-03457c2412e0599a --test-threads=1 --nocapture --skip a_closed_diagnostic_pipe",
+      "exit": 101
+    },
+    {
+      "command": "GV_WRONG=gv_present_probe $CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/03457c2412e0599a/out/presentation-03457c2412e0599a --test-threads=1 --nocapture --skip a_closed_diagnostic_pipe",
+      "exit": 101
+    },
+    {
+      "command": "GV_WRONG=gv_present_reason $CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/03457c2412e0599a/out/presentation-03457c2412e0599a --test-threads=1 --nocapture --skip a_closed_diagnostic_pipe",
+      "exit": 101
+    },
+    {
+      "command": "GV_WRONG=gv_present_step $CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/03457c2412e0599a/out/presentation-03457c2412e0599a --test-threads=1 --nocapture --skip a_closed_diagnostic_pipe",
+      "exit": -6
+    },
+    {
+      "command": "GV_WRONG=gv_surface_step $CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/03457c2412e0599a/out/presentation-03457c2412e0599a --test-threads=1 --nocapture --skip a_closed_diagnostic_pipe",
+      "exit": 101
+    },
+    {
       "command": "cargo rustc --release --offline --locked --manifest-path $S/gpu/Cargo.toml -p exact-gpu-vulkan --test presentation --features surface-tests --message-format=json -- --extern bridge=$S/policy/liblive.rlib",
       "exit": 0
     },
@@ -249,6 +297,10 @@
     },
     {
       "command": "GV_HITS=$S/policy/hits GV_ORIGINAL=gv_present_picture $CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/03457c2412e0599a/out/presentation-03457c2412e0599a --test-threads=1",
+      "exit": 0
+    },
+    {
+      "command": "GV_HITS=$S/policy/hits GV_ORIGINAL=gv_present_probe $CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/03457c2412e0599a/out/presentation-03457c2412e0599a --test-threads=1",
       "exit": 0
     },
     {
@@ -393,11 +445,15 @@
     }
   ],
   "policy": {
+    "radix": {
+      "snapshot": "007",
+      "sha256": "51ee41282c02c0a3dd071fbb325107000222a7f1e57ded1d041cedb8ce88e76a"
+    },
     "lean": {
-      "approved": 735,
-      "total": 1189,
-      "residual": 454,
-      "sha256": "cdf8eed931dcae551c9c74e4a9a725b1be1c76a55838a5f640646d99312fc2b3"
+      "approved": 751,
+      "total": 1206,
+      "residual": 455,
+      "sha256": "a8fc5eeb4866534184858dada01a6d66b5f9510abea659e92b35470281dfd390"
     },
     "native": {
       "cases": [
@@ -419,6 +475,8 @@
         "present::diagnostics",
         "present::fault_delivery",
         "present::frame_transitions",
+        "present::generated_loader_lists",
+        "present::loader_callbacks",
         "present::ordered_views",
         "present::orders::lifetime_surface_projection",
         "present::picture_credits",
@@ -434,8 +492,9 @@
         "timing::tests::seeded_zero_actual_present_time_is_a_shown_time - should panic",
         "timing::tests::the_eleventh_picture_evicts_the_oldest"
       ],
+      "generated_lists": 1000000,
       "projected_orders": 40440,
-      "comparisons": 1044,
+      "comparisons": 1084,
       "bypasses_refused": {
         "gv_present_account": "present::accounting_snapshots",
         "gv_acquire": "present::acquisition_order",
@@ -445,6 +504,7 @@
         "gv_present_reason": "present::diagnostics",
         "gv_present_answers": "present::fault_delivery",
         "gv_present_step": "present::frame_transitions",
+        "gv_present_probe": "present::loader_callbacks",
         "gv_present_registry": "present::ordered_views",
         "gv_present_picture": "present::picture_credits",
         "gv_present_platform": "present::platform_probes",
@@ -461,13 +521,15 @@
         "blocking_presentation_sample",
         "every_three_image_order_closes_each_given_fence",
         "ffi::idle_alone_cannot_release_a_chain_with_a_given_fence",
+        "present::a_missing_window_system_extension_is_named_on_every_platform",
+        "present::android_platform_enables_the_surface_extension_and_its_own",
         "seeded_turn_the_executor_cannot_see_is_not_refused - should panic",
         "timing::tests::a_zero_actual_present_time_is_not_reported",
         "timing::tests::seeded_unbounded_timing_queue_is_refused - should panic",
         "timing::tests::seeded_zero_actual_present_time_is_a_shown_time - should panic",
         "timing::tests::the_eleventh_picture_evicts_the_oldest"
       ],
-      "adapter_cases": 12,
+      "adapter_cases": 14,
       "entries": {
         "gv_present_left": [
           "left"
@@ -502,8 +564,24 @@
         ],
         "gv_present_picture": [
           "picture"
+        ],
+        "gv_present_probe": [
+          "listed"
         ]
       },
+      "wrong_results_detected": [
+        "gv_acquire",
+        "gv_present_acquire",
+        "gv_present_answers",
+        "gv_present_effect",
+        "gv_present_extent",
+        "gv_present_left",
+        "gv_present_picture",
+        "gv_present_probe",
+        "gv_present_reason",
+        "gv_present_step",
+        "gv_surface_step"
+      ],
       "original_body_bypasses_detected": [
         "gv_acquire",
         "gv_present_acquire",
@@ -512,6 +590,7 @@
         "gv_present_extent",
         "gv_present_left",
         "gv_present_picture",
+        "gv_present_probe",
         "gv_present_reason",
         "gv_present_step",
         "gv_surface_step"
@@ -594,21 +673,21 @@
       ]
     },
     "platform.lsrk": {
-      "vectors": 24,
-      "tests": 3,
+      "vectors": 44,
+      "tests": 6,
       "arms": [
         "native-o3",
         "native-asan-ubsan",
         "pilot"
       ],
-      "wasm": 3,
-      "vectors_sha256": "8d6c5748ef9def8a475174d2cbca2ad3f3465788c8221c037d886a7a3835d4d6",
+      "wasm": 6,
+      "vectors_sha256": "4671fab2185b30bb3793e7d45209752eb0b6ccf73bf18a8ffd8aaf59b84123ca",
       "mutations": {
         "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
         "files": {
-          "platform.lsrk": "d41e5863b32f8275209924025764c7096067c2b4afbf008e9edd69bfffce8768",
+          "platform.lsrk": "fa9ff244b20806857e16d6701988e365d7d93c015d3323b40203f312fe30fa90",
           "prefix": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
-          "tests": "ca82f2194e593e361ee6d43b3081fcda34e6e47c6e77c65b3653776d7e15aad3",
+          "tests": "3dec56fe36f7e944b083281f881fd62ad409fcf53169d3192c0564580a84badd",
           "wasm.cjs": "6968782d1a26df506dcca2d0b7dc243bfe832cd9f531664fe5a1d7a284bd12a3"
         },
         "command": [
@@ -631,7 +710,7 @@
           "--out",
           "../mutants.tsv"
         ],
-        "inputs_sha256": "63a593987131f43147b16f29cb19ebd088a55e1c362a1bff13e15327b703d923",
+        "inputs_sha256": "27d512da28d7b9424841ff738b732ca5de7502e1e02c0da434a0ffa28ae641d3",
         "seeded": 40,
         "refused": 40,
         "fast_refused": 40,
@@ -1079,9 +1158,9 @@
     }
   },
   "totals": {
-    "vectors": 719,
-    "tests": 92,
-    "wasm": 92,
+    "vectors": 739,
+    "tests": 95,
+    "wasm": 95,
     "seeded": 440,
     "refused": 438
   }

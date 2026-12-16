@@ -13,7 +13,10 @@ def check(g,extra):
         shutil.copyfile(pin/path,crate/path)
     assert (pin/"tests/presentation.rs").read_bytes()==(crate/"tests/presentation.rs").read_bytes()
     src=crate/"src/present.rs"
-    original=src.read_text()
+    # Keep the original target and driver intact. Include both portable
+    # Android tests verbatim in the scratch module for these runs only.
+    original=src.read_text()+"\n"+(extra/"android.in").read_text()+"\n"
+    src.write_text(original)
     binding=(extra/"abi/unit.rs").read_text()
     def capture(m):
         return m[0]+'''
@@ -22,6 +25,14 @@ def check(g,extra):
         if !p.exists(){std::fs::write(p,b"called").unwrap();}
     }
 '''
+    def poison(m):
+        wrong="0" if m[1]=="gv_present_extent" else "u32::MAX"
+        return m[0].replace("Ok(out_ret)",f'''if std::env::var("GV_WRONG").as_deref()==Ok("{m[1]}"){{
+        eprintln!("discarded K response {m[1]}");
+        return Ok({wrong});
+    }}
+    Ok(out_ret)''')
+    binding=re.sub(r"(?ms)^pub fn (gv_\w+)\([^\n]+\{.*?^}",poison,binding)
     (extra/"live.rs").write_text(re.sub(r"(?m)^pub fn (gv_\w+)\([^\n]+\{",capture,binding))
     g.run(["rustc","--edition=2024","--crate-type=rlib","--crate-name","bridge","-O",
            extra/"live.rs","-L",f"native={extra}","-lstatic=policy","-o",extra/"liblive.rlib"],"live-bridge")
@@ -44,8 +55,16 @@ def check(g,extra):
     assert not empty
     body,entries=overlay(original,False)
     src.write_text(body)
-    cases,active=sample(build("overlay",True),"overlay")
+    adapted=build("overlay",True)
+    cases,active=sample(adapted,"overlay")
     assert stock==cases and active==set(entries),(stock,cases,active,entries)
+    discarded=[]
+    for entry in sorted(entries):
+        log=g.run([adapted,"--test-threads=1","--nocapture","--skip","a_closed_diagnostic_pipe"],
+                  "wrong-"+entry,(101,-6),{"GV_WRONG":entry})
+        log=(g.S/("wrong-"+entry+".log")).read_text()
+        assert "discarded K response "+entry in log and "panicked at" in log,entry
+        discarded.append(entry)
     src.write_text(overlay(original,True)[0])
     control=build("controls",True)
     refused=[]
@@ -53,7 +72,7 @@ def check(g,extra):
         cases,observed=sample(control,"original-"+entry,{"GV_ORIGINAL":entry})
         assert stock==cases and entry not in observed and observed!=active
         refused.append(entry)
-    return dict(stock=stock,adapter_cases=len(stock),entries=entries,original_body_bypasses_detected=refused)
+    return dict(stock=stock,adapter_cases=len(stock),entries=entries,wrong_results_detected=discarded,original_body_bypasses_detected=refused)
 
 
 def suite(g,extra,entries):
@@ -81,5 +100,7 @@ def suite(g,extra,entries):
     hits.mkdir()
     tests=run("crate-overlay",{"CARGO_ENCODED_RUSTFLAGS":f"--extern=bridge={extra}/liblive.rlib",
                               "GV_HITS":str(hits)})
-    assert tests==stock and {p.name for p in hits.iterdir()}==set(entries)
-    return dict(passed_per_side=len(stock),cases=tests,entries=sorted(entries))
+    # The shipping macOS crate does not select the Android loader tests.
+    active={p.name for p in hits.iterdir()}
+    assert tests==stock and active==set(entries)-{"gv_present_probe"},active
+    return dict(passed_per_side=len(stock),cases=tests,entries=sorted(active))
