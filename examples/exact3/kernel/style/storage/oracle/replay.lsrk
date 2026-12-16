@@ -124,6 +124,11 @@ fn test_ks_storage_refusal() -> bool:
 @export_abi
 fn test_ks_storage_basis() -> bool:
 	let minus: u32=0x80000000
+	for choice in 0..<2:
+		let policy=choice!=0
+		if ks_storage_basis(unit: 9,vw: 0,vh: 7,screen: false,sw: 8,sh: 9,second: policy)!=7: return false
+		if ks_storage_basis(unit: 10,vw: 0,vh: 7,screen: false,sw: 8,sh: 9,second: policy)!=0xffffffff: return false
+		if ks_storage_basis(unit: 0xffffffff,vw: 0,vh: 7,screen: true,sw: 8,sh: 9,second: policy)!=0xffffffff: return false
 	// A zero tie only on the chosen screen, then only off screen.
 	let one: u32=0x3f800000
 	if ks_storage_basis(unit: 3,vw: one,vh: 0,screen: true,sw: 0,sh: minus,second: true)!=minus: return false
@@ -162,7 +167,13 @@ fn test_ks_storage_fields() -> bool:
 	for j in 0..<(KS_ST_NUMBERS.len/13):
 		let offset=j*13
 		let row=ks_style_props_get(id: as_u32(KS_ST_NUMBERS[offset]),raw: KS_ST_NUMBERS.read_u32_le(offset+1),present: true)
-		if row.tag!=29 or row.bits!=KS_ST_NUMBERS.read_u64_le(offset+5): return false
+		if row.tag!=29: return false
+		let expected=KS_ST_NUMBERS.read_u64_le(offset+5)
+		if (expected&0x7fffffffffffffff)>0x7ff0000000000000:
+			if (row.bits&0x7fffffffffffffff)<=0x7ff0000000000000: return false
+			// Widening must quiet a signaling input, independent of payload.
+			if (row.bits&0x0008000000000000)==0: return false
+		else if row.bits!=expected: return false
 	return true
 
 @export_abi
@@ -182,6 +193,11 @@ fn test_ks_storage_field_guard() -> bool:
 	if dst[0]!=42 or dst[3]!=0: return false
 	if ks_style_props_set_dynamic(id: 3,metric: true,mask: full,edit staged: dst.as_mut_slice().take_mut(4))!=3: return false
 	if dst[0]!=15 or dst[3]!=11: return false
+	// Internal row encoding preserves the sign and quiet payload bits.
+	// These are transport checks, independent of the Rust arithmetic oracle.
+	let encoded=ks_style_props_get(id: 64,raw: 0xffc12345,present: true)
+	if encoded.bits!=(0xfff8000000000000|(as_u64(0x12345)<<29)): return false
+	if ks_style_props_get(id: 0xffffffff,raw: 1,present: true).tag!=0xffffffff: return false
 	if ks_style_props_get(id: 256,raw: 1,present: true).tag!=0xffffffff: return false
 	if ks_style_props_get(id: 35,raw: 1,present: false).bits!=1: return false
 	if ks_style_props_get(id: 47,raw: 1,present: false).bits!=0: return false

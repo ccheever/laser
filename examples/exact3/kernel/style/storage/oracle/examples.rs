@@ -38,7 +38,7 @@ fn projection(mask: StyleMask, patch: StyleMask) {
     words(&mut data, current.changed_mask(&original));
     words(&mut data, current.changed_mask(&other));
     let ids = mask.iter().collect::<Vec<_>>();
-    data.extend((ids.len() as u32).to_le_bytes());
+    data.extend(u32::try_from(ids.len()).unwrap().to_le_bytes());
     for id in ids {
         data.extend(id.bit().to_le_bytes());
         data.push(patch.has(id) as u8);

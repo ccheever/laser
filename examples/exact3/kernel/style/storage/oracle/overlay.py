@@ -7,6 +7,13 @@ here = Path(__file__).parent
 def apply(dest):
     root=dest/'kernel/style'
     build=root/'k_build'
+    # This file is also run by the lead via run_path, outside our sys.path.
+    import runpy
+    sizes=runpy.run_path(str(here/'limits.py'))
+    for dest in (build/'host.rs',root/'examples/raw.inc'):
+        sizes['raw_adapter'](dest)
+    for dest in (build/'cold.rs',build/'validate.rs',build/'defaults.rs',root/'examples/driver.inc'):
+        dest.write_text(sizes['checked_result'](dest.read_text()))
     for name in ('inherited','domain','decode','encode','read','words','dynamic'):
         shutil.copyfile(here/(name+'.inc'),build/(name+'.inc'))
     transfer=build/'transfer_adapter.inc'

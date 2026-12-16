@@ -37,3 +37,5 @@ snapshot-last-tag	item.tag>36	item.tag>=36
 relative-selected-count	ks_storage_has(words: mask,id: source[i].row)	true
 snapshot-damage	row.tag>36 or row.payload!=id	row.tag>37 or row.payload!=id
 snapshot-offset	left=a[view.first+i]	left=a[i]
+field-nan-path	(raw&0x7fffffff)>0x7f800000	false
+field-nan-sign	let sign=as_u64(raw>>31)<<63	let sign=as_u64(raw>>31)>>63

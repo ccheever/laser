@@ -78,7 +78,8 @@ for (let id = 0; id < 256; id++) {
 const numbers = get('numbers')
 for (let i = 0; i < numbers.length; i += 13) {
   assert.equal(call('style_props_get', numbers[i], numbers.readUInt32LE(i + 1), 1), 29)
-  assert.equal(bytes.readBigUInt64LE(56), numbers.readBigUInt64LE(i + 5))
+  if (Number.isNaN(numbers.readDoubleLE(i + 5))) assert(Number.isNaN(bytes.readDoubleLE(56)))
+  else assert.equal(bytes.readBigUInt64LE(56), numbers.readBigUInt64LE(i + 5))
 }
 const rules = get('rules')
 bytes.fill(255, 64, 96)

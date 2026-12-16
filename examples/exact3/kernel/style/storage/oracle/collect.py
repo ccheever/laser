@@ -28,7 +28,7 @@ def collect():
     report=pieces.pop('combined')
     for item in [report,*pieces.values()]:
         assert not item['failures'] and item['rung1']['native64']['approved']
-        for field in ('host','compiler_pin','rust_pin','rustc','compiler_sha256'):
+        for field in ('host','compiler_pin','compiler_version','rust_pin','rustc','compiler_sha256'):
             assert report[field]==item[field],field
     for name,item in pieces.items():
         assert item['rung2']['refused'] and item['rung2']['arms']==c.arms
@@ -48,7 +48,12 @@ def collect():
     assert c.stage['bytes']==wasm.stat().st_size>0
     c.stage['sha256']=hashlib.sha256(wasm.read_bytes()).hexdigest()
     c.stage['storage_calls']=json.loads(c.run('node',here/'oracle/wasm.mjs',wasm))
-    assert len(c.stage['storage_calls'])==15
+    exports=set()
+    for module in (here/'SOURCES.txt').read_text().splitlines():
+        exports.update(re.findall(r'@export_abi\npub fn (ks_\w+)\(', (here/module).read_text()))
+    assert exports=={'ks_'+name for name in c.stage['storage_calls']}
+    assert exports<=r3['skipped_calls'].keys()
+    r3['storage_exports']=sorted(exports)
     assert len(r3['changed_answers'])==5
     assert set(r3['changed_answers'])<=set(r3['skipped_calls'])
     assert report['rung2']['storage_rounds']['rounds']>=1_000_000
@@ -72,11 +77,12 @@ def collect():
         bucket['files']+=1
         bucket['lines']+=int(row['rust_lines'])
         path=c.rust/row['rust_path']
-        assert len(path.read_bytes().splitlines())==int(row['rust_lines'])
+        assert path.read_bytes().count(b'\n')==int(row['rust_lines']),path
+        if row['kind']=='test': assert row['status']=='replayed'
     report['group']='storage'
     report['coverage_sha256']=hashlib.sha256((here/'coverage.csv').read_bytes()).hexdigest()
     report['scope']='Storage rows only. Other groups participate through the combined overlay.'
-    (here/'evidence.json').write_text(json.dumps(report,indent=2)+'\n')
+    (c.work/'evidence.json').write_text(json.dumps(report,indent=2)+'\n')
     print('passed',r3['overlay'],'bindings',len(r3['skipped_calls']))
 
 

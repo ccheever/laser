@@ -39,7 +39,7 @@ fn main() {
         } else {
             0
         };
-        groups[group].push(row["bit"].as_u64().unwrap() as u32);
+        groups[group].push(u32::try_from(row["bit"].as_u64().unwrap()).unwrap());
     }
     for i in 0..count {
         let x = edges.get(i).copied().unwrap_or_else(|| next(&mut seed));
@@ -84,7 +84,11 @@ fn main() {
             assert_eq!((words[9 + 2 * 60] >> 32) as u32, vector.y.to_bits());
             let view = k::ks_storage_inherit(table, &words, &StyleMask::ALL.words, out).unwrap();
             if let RowValue::Number(v) = style.get(StyleId::FontSize) {
-                assert_eq!(out[2].bits, v.to_bits(), "widening {n:08x}");
+                if v.is_nan() {
+                    assert!(f64::from_bits(out[2].bits).is_nan(), "widening {n:08x}");
+                } else {
+                    assert_eq!(out[2].bits, v.to_bits(), "widening {n:08x}");
+                }
             } else {
                 panic!()
             }

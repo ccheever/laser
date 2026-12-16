@@ -6,11 +6,13 @@ import sys
 from pathlib import Path
 from driver import c, start
 from snapshot import validate
+from footprint import verify
 
 
 def foundations():
     start()
     c.stage["base"] = validate()
+    c.stage["sweep_inputs_sha256"] = verify()
     table = c.work/'debug_data'
     c.run('rustc','--edition=2021','-O','oracle/debug_data.rs','-o',table)
     assert c.run(table).encode()==Path('debug_data.lsrk').read_bytes()

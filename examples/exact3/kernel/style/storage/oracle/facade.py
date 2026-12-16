@@ -1,7 +1,8 @@
 """Probe the facade from the stock crate and replay its answers in K."""
 import hashlib
+from limits import raw_adapter
 import shutil
-from driver import c,here
+from driver import cargo_bindings, c,here
 from focus import decl
 from run import literal
 
@@ -9,13 +10,11 @@ from run import literal
 def replay():
     dest=c.work/'stock/kernel/style/examples/facade.rs'
     raw=dest.with_name('facade_candidate.inc')
-    shutil.copy('oracle/adapter/raw.rs',raw)
+    raw_adapter(raw)
     shutil.copy(here/'oracle/facade.rs',dest)
-    abi_hash=hashlib.sha256((c.abi/'style.rs').read_bytes()).hexdigest()[:16]
-    flags=f'--cfg=ks_binding_{abi_hash} -Ldependency={c.abi} --extern=laser_style={c.abi}/liblaser_style.rlib'
     try:
         log=c.cargo('stock','run','-p','exact-kernel-style','--example','facade',
-                    env=dict(RUSTFLAGS=flags,RUSTDOCFLAGS=flags))
+                    env=cargo_bindings())
     finally:
         dest.unlink()
         raw.unlink()

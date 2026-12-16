@@ -17,6 +17,15 @@ def select(c):
         assert group=='basis' and old[:-8]==new[:-8] and second.count(old)==1
         second=second.replace(old,new)
     policy=platform.machine().lower() in ('x86_64','amd64')
+    exe=c.work/'zero_probe'
+    c.run('rustc','--edition=2021','-O','storage/oracle/zero_probe.rs','-o',exe)
+    answers=[int(x) for x in c.run(exe).split()]
+    want=[]
+    for x in (0,1<<31):
+        for y in (0,1<<31):
+            want.extend((y,y) if policy else (x|y,x&y))
+    assert answers==want,(platform.machine(),answers,want)
+    c.stage['zero_pairs_min_max']=answers
     c.stage['zero_tie_second_operand']=policy
     (dest/'vectors.txt').write_text(second if policy else base)
     # Keep the original portable test as well, including its mutations.

@@ -12,7 +12,7 @@ def sample(path):
     # high-water mark. Exec a small measurement process first.
     darwin=sys.platform=='darwin'
     flags=['-l'] if darwin else ['-f','%M']
-    cmd=['/usr/bin/time',*flags,str(path)]
+    cmd=[shutil.which('time'),*flags,str(path)]
     result=subprocess.run(cmd,check=True,capture_output=True,text=True)
     *lines,totals=result.stdout.splitlines()
     ns,checksum=map(int,totals.split())
@@ -26,7 +26,7 @@ def sample(path):
 
 def bench(env):
     c.stage=c.report['setup']
-    c.stage['measurement']='/usr/bin/time '+('-l' if sys.platform=='darwin' else '-f %M')
+    c.stage['measurement']='time '+('-l' if sys.platform=='darwin' else '-f %M')
     c.report['profile']=dict(cargo='release',lto=False,offline=True,locked=True)
     stock=c.work/'stock'
     if stock.exists():

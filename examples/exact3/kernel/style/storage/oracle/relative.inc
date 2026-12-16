@@ -4,7 +4,7 @@ fn storage_relative(dst:&mut crate::style::relative::Relative, src:&crate::style
     let mut pack=|source:&Relative| source.iter().map(|(id,unit,value)|{
         let (kind,mut argument)=crate::ln::components(&unit);
         if matches!(unit,Unit::FontMath(_)) {
-            argument=loans.len() as u32;
+            argument=u32::try_from(loans.len()).expect("at most two loans per StyleId");
             loans.push(unit);
         }
         laser_style::KsRelativeEntry{row:id.bit(),unit:kind,argument,valueBits:value.to_bits()}

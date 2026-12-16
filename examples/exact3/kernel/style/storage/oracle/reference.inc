@@ -115,7 +115,8 @@ fn fields() {
             if let RowValue::Number(value) = s.get(id) {
                 numbers.push(id.bit() as u8);
                 numbers.extend(raw.to_le_bytes());
-                numbers.extend(value.to_bits().to_le_bytes());
+                let canonical = if value.is_nan() { f64::NAN } else { value };
+                numbers.extend(canonical.to_bits().to_le_bytes());
             } else {
                 panic!()
             }

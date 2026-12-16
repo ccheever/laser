@@ -1,12 +1,13 @@
 """Use the lead's assembly and adapters with the storage group installed."""
 import hashlib
+from limits import raw_adapter
 import json
 import os
 import re
 import shutil
 import sys
 from pathlib import Path
-from driver import c, start, here
+from driver import cargo_bindings, c, start, here
 import regressions
 import writers
 import bypass
@@ -38,9 +39,8 @@ def build():
         answers.instrument(abi/'style.rs')
     c.run('rustc','-O','--edition=2021','--crate-name','laser_style','--crate-type','rlib',
           abi/'style.rs','-Lnative='+str(abi),'-lstatic=style','--out-dir',abi)
-    abi_hash=hashlib.sha256((abi/'style.rs').read_bytes()).hexdigest()[:16]
-    flags=f'--cfg=ks_binding_{abi_hash} -Ldependency={abi} --extern=laser_style={abi}/liblaser_style.rlib'
-    return dict(RUSTFLAGS=flags,RUSTDOCFLAGS=flags)
+    return cargo_bindings()
+
 
 
 def example(name,folder,env):
@@ -69,7 +69,7 @@ def stress(env):
     text=(ex.parent/'src/style/viewport.rs').read_text()
     (ex/'viewport.inc').write_text(text[text.index('pub(super) fn parse'):])
     shutil.copy('oracle/schema_stress.rs',ex)
-    shutil.copy('oracle/adapter/raw.rs',ex/'candidate.inc')
+    raw_adapter(ex/'candidate.inc')
     try:
         log=example('grammar','stock',env)
         count,seed=re.fullmatch(r'compared (\d+) seed (\w+)\s*',log).groups()
@@ -156,5 +156,5 @@ if __name__=='__main__':
         raise
     finally:
         if not c.standalone:
-            dest=here/'baseline.json' if c.bench else c.work/'combined.json'
+            dest=c.work/'baseline.json' if c.bench else c.work/'combined.json'
             dest.write_text(json.dumps(c.report,indent=2)+'\n')
