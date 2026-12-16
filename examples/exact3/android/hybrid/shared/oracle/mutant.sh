@@ -8,6 +8,7 @@ case "${1:-nodes}" in
     frame) cat frame_api.lsrk oracle/frame.lsrk > cases.lsrk ;;
     rows) cat rows_api.lsrk oracle/rows.lsrk > cases.lsrk ;;
     modal) cat modal_api.lsrk oracle/modal.lsrk > cases.lsrk ;;
+    names) { sed '1s/$/, ah_names_plan/' names_api.lsrk; cat oracle/names.lsrk; } > cases.lsrk ;;
     paragraph) cat paragraph_api.lsrk oracle/paragraph.lsrk > cases.lsrk ;;
     handle) cat handle_api.lsrk oracle/handle.lsrk > cases.lsrk ;;
     accent) cat accent_api.lsrk oracle/accent.lsrk > cases.lsrk ;;

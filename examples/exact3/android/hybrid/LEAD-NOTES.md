@@ -399,3 +399,26 @@ Import `shared/paragraph_api.lsrk` in jni.rs. Enter the Java
 measurer only on operation two. Pass the supplied width and run
 bytes, then resume with `ah_measure_continue`. References and
 VM exception checks still use the host table.
+
+## Test names
+
+### Delta
+
+Import `shared/names_api.lsrk` for delta.rs. Replace the ID map
+with `ah_label_reset` and one `ah_label_put` per name received
+from the engine. Resolve names during encoding with
+`ah_label_find`. Keep the old snapshot readable until the scan
+has produced a complete new one.
+
+### Session
+
+Import `shared/names.lsrk` in lib.rs. Keep the two-word header
+and three loans together for the session. `ah_names_find`
+replaces the borrowed string lookup. Return only the named byte
+interval and end the borrow before the next refresh.
+
+### Dialogs
+
+Import `shared/names_api.lsrk` for dialogs.rs. Use the same
+snapshot as delta for `ah_label_find` while emitting host IDs.
+No second map is required.

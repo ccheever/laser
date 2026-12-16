@@ -75,6 +75,9 @@ def build(kind,compare):
         shutil.copyfile(file,work/file.name)
     shutil.copyfile(root/"vendor/base/order.lsrk",work/"order.lsrk")
     src=(folder/(kind+"_api.lsrk")).read_text()
+    if kind=="names":
+        header,body=src.split("\n",1)
+        src=header+", ah_names_plan\n"+body
     if kind=="error":
         header,body=src.split("\n",1)
         src=header+"\n"+labels(root)+body
@@ -118,11 +121,14 @@ handle["native"]=dict(comparisons=n,accepted=accepted,missing=missing,negative=n
 paragraph,(n,hits,misses,stale,failures)=build("paragraph","paragraph_compare.rs")
 assert n>=1000000 and hits+misses==n and min(hits,misses,stale,failures)>0
 paragraph["native"]=dict(comparisons=n,hits=hits,misses=misses,stale=stale,failures=failures)
+names,(n,replaced,clears,growths,empty)=build("names","names_compare.rs")
+assert n>=1000000 and min(replaced,clears,growths,empty)>0
+names["native"]=dict(comparisons=n,replaced=replaced,clears=clears,growths=growths,empty=empty)
 if mode=="probe":
     sys.exit(0)
 reasons=trials(folder/"mutation-survivors.tsv")
 assert all(x["reason"].strip() for x in reasons)
 mechanical={file.name:audit(file,file.stem.split("_")[0]) for file in sorted(folder.glob("*.lsrk"))}
-report=dict(compiler=os.environ["K_PIN"],exact3=os.environ["EXACT3_PIN"],nodes=nodes,frame=frame,error=error,rows=rows,modal=modal,accent=accent,handle=handle,paragraph=paragraph,
+report=dict(compiler=os.environ["K_PIN"],exact3=os.environ["EXACT3_PIN"],nodes=nodes,frame=frame,error=error,rows=rows,modal=modal,accent=accent,handle=handle,paragraph=paragraph,names=names,
             mechanical=mechanical,fresh=mode=="audit",commands=commands)
 (work/"evidence.json").write_text(json.dumps(report,indent=2)+"\n")

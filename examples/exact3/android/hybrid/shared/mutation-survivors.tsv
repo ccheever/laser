@@ -47,3 +47,11 @@ shared/paragraph.lsrk	31	3	4	The dispatcher checks 1 through 3 before selecting 
 shared/paragraph.lsrk	39	1	0	The dispatcher checks 1 through 3 before selecting a step or applying a completion.
 shared/paragraph.lsrk	40	3	4	The dispatcher checks 1 through 3 before selecting a step or applying a completion.
 shared/paragraph_api.lsrk	4	6	5	Both entry points check the six-word header before saving it.
+shared/names.lsrk	11	>	>=	The ABI refuses a zero-length directory before creating a snapshot.
+shared/names.lsrk	18	<	<=	Valid directories have a count and two words per entry. The ABI checks count below length before calling.
+shared/names.lsrk	22	>	>=	The next guard rejects a range of fewer than two words. At equality the remaining length is zero.
+shared/names.lsrk	25	0	1	The read-only extent check depends on the published length alone and ignores pending.
+shared/names.lsrk	38	<	<=	Valid directories have a count and two words per entry. The ABI checks count below length before calling.
+shared/names.lsrk	40	3	2	The ABI checks three output sizes before accepting a write.
+shared/names.lsrk	58	0	1	The size plan covers both row banks before this edit. Each constructed row has two words and a monotonic cumulative end.
+shared/names.lsrk	59	0	1	The successful reservation sets pending with an extent exactly equal to the requested byte count. Both banks remain borrowed until completion.

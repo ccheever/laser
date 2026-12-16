@@ -1082,3 +1082,26 @@ checks of every header word across nested callbacks and a short
 continuation loan raised refusals from 127 to 136 of 142 edits.
 The six remaining changes all relax preconditions checked by
 callers. The non-inline feature and provider setup remain open.
+
+## Isolated trial for names — Test ID snapshots
+
+A scan builds a fresh name bank before swapping it into the
+session. Names use two location words and raw UTF-8 bytes.
+Overwriting an ID changes its location without reclaiming
+superseded bytes until the next scan. This matches the last
+value selected by the original HashMap. The adapter passed 52
+tests with one ignored and rejected the reset, insertion and
+lookup bypasses. The fixtures include original plant life HUD
+coverage. The first mechanical run exposed unchecked short
+directories and boundary cases for the capacity calculation.
+The shared suite now exercises those directly, including a
+missing second word and the maximum valid 32-bit offset.
+
+Five shared tests passed three-arm and wasm32 execution. A
+million comparisons included 704,146 replacements, 7,875 resets,
+42 growth requests and 125,019 empty names. The release rejects
+an unused import of the test planner with LSR0202, so the test
+harness adds it when composing cases.
+The final sweep refused 164 of 172 edits. Eight remaining
+changes concern preconditions, a redundant range check, unused
+pending status and the post-reservation error branches.

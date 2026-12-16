@@ -189,3 +189,22 @@ request for a nested operation.
 | 2 | Measure using the style slot, width bits and span offset. Return 1 with the current cache byte end on success. |
 | 3 | Lend capacity bytes and insert the three metric words. Report 1 on success. |
 | 4 | Publish the metrics and release the invocation. |
+
+## Test names
+
+[shared/names.lsrk](shared/names.lsrk) exports
+`AhTestNames(count: u32, bytes: u32)`. Build a fresh directory
+with `ah_names_create`, insert the exact UTF-8 bytes with
+`ah_names_put` and use `ah_names_find` for the offset and length.
+Duplicate node IDs select the last name. Superseded bytes live
+only for the duration of this snapshot. Use a separate draft
+for the next scan.
+
+[shared/names_api.lsrk](shared/names_api.lsrk) supplies
+`ah_label_reset`, `ah_label_put` and `ah_label_find` on a two-word
+header, a row directory, location pairs and a byte bank. Put
+returns 0 on rejection, 1 on success and 2 when it needs a larger
+loan. Grow to at least the three reported sizes in directory
+words, location words and bytes. A find result stores the offset
+in the high word and length in the low word. All ones means
+missing. A zero length with a valid offset is present.
