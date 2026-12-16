@@ -53,6 +53,14 @@ windows and actual presence mask for each selected observer. The closed
 replay supplies these from the fixture. The full game still needs the
 sparse resource and cross-reader directory tied to that observer.
 
+For tests/present_fixes.rs the shared scanner matches discovery at 1,000
+and 8,000 including the excess scan. A failed second proof retain
+releases all acquired claims, including an invisible prior box. Please
+supply the Outside and Carried game callbacks on the same captured
+World and dependency banks. A proof mismatch must return its actual
+Look name, owner and call site, and preserve the original caught or
+escaping panic behavior. Snapshot words alone omit those diagnostics.
+
 ### Shared Look follow-up
 
 

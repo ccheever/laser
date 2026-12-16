@@ -1,3 +1,7 @@
+discovery 1000 false 1 2 1
+discovery 1000 true 1 4 1
+discovery 8000 false 1 16 1
+discovery 8000 true 1 32 1
 1000 false true true
 1000 true false false
 64000 false true true

@@ -136,3 +136,23 @@ pub fn test_gc_frames_fetch_members() -> bool:
 	for i in 0..<count:
 		if dst.at(i).low!=as_u64(i+37): return false
 	return true
+
+fn gc_frames_discovery(n: u32, excess: bool, hits, pages, rows: u64) -> bool:
+	facets fuel
+	var visits=gs_visits_new()
+	var ids: FixedArray[u32, 1]=fixed_new()
+	var cursor: FixedArray[u32, 1]=fixed_new()
+	var dst: FixedArray[u32, 64]=fixed_new()
+	var stamps: FixedArray[u64, 64]=fixed_new()
+	stamps[0]=42
+	var found: u64=0
+	for page in 0..<(n+512)/512:
+		let newest=41+as_u64(page==0)
+		if not gs_marks_page(edit visits:, column_newest: 42, page_newest: newest, since: 41, excess:): continue
+		var primary=gs_window_empty()
+		primary.now=1
+		primary.presence=1
+		let count=gc_frames_marks(edit visits:, primary:, fallback: gs_window_empty(), a: stamps.as_slice(), b: stamps.as_slice(), since: 41, base: page*512, ids: ids.as_slice(), edit cursor: cursor.as_mut_slice(), walk: false, unrelated: false, present_only: true, edit targets: dst.as_mut_slice())
+		if count!=1 or dst[0]!=0: return false
+		found+=as_u64(count)
+	return found==hits and visits.pages==pages and visits.rows==rows and visits.hits==found

@@ -1,4 +1,5 @@
 fn main() {
+    outside::discovery();
     for n in [1000, 64000] {
         for scan in [false, true] {
             let result =
@@ -25,6 +26,28 @@ fn main() {
             let w = sim.present_work();
             let cost = w.visited + w.copied + w.comparisons + w.membership + w.page_probes + w.row_probes;
             println!("members {n} {mode} {} {}", w.gathered, cost <= 2560 && w.allocated <= 4064);
+        }
+    }
+}
+
+mod outside {
+// OUTSIDE
+    pub fn discovery() {
+        for n in [1_000u32, 8_000] {
+            for excess in [false, true] {
+                let mut sim = Sim::new::<Outside<1>>((), 1, Identity::default()).unwrap();
+                sim.edit(|w| {
+                    for _ in 1..n { w.spawn(Value(0)); }
+                });
+                sim.present(&Settings::default());
+                if excess { sim.inject(Fault::ExcessMarkScan); }
+                let since = sim.world().revision();
+                sim.edit(|w| w.require_mut::<Value>(entity(0)).0 += 1);
+                sim.reset_counters();
+                let hits = sim.world().marked::<Value>(since).count();
+                let w = sim.counters();
+                println!("discovery {n} {excess} {hits} {} {}", w.mark_pages_probed(), w.row_marks_probed());
+            }
         }
     }
 }

@@ -49,7 +49,8 @@ def fixture(name, game):
         allocate=s[s.index('#[derive(Debug, Default)]'):s.index('fn cleanup_retry<')]
         return src.replace('// COMPARE',compare).replace('// ALLOCATE',allocate)
     if name=='readers':
-        return (game/'core/tests/gather.rs').read_text()+'\n'+src
+        outside=(game/'core/tests/present_fixes.rs').read_text()
+        return (game/'core/tests/gather.rs').read_text()+'\n'+src.replace('// OUTSIDE',outside)
     if name=='declarations':
         scope=(game/'core/src/present/scopes.rs').read_text()
         start=scope.index('pub(super) fn declare(')
@@ -94,6 +95,10 @@ def instance_cases(lines):
 
 def reader_cases(lines):
     for line in lines:
+        if line.startswith('discovery '):
+            _,n,excess,hits,pages,rows=line.split()
+            yield f'gc_frames_discovery(n: {n}, excess: {excess}, hits: {hits}, pages: {pages}, rows: {rows})'
+            continue
         if line.startswith('members '):
             _,n,mode,count,bounded=line.split()
             yield f'gc_frames_movers(n: {n}, mode: {mode}, expected: {count}, bounded: {bounded})'
