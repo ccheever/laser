@@ -1,7 +1,7 @@
 # Apple tool lead handoff
 
-Catalogue is the only retained group. All 33 other groups are open and
-ready in GROUPS.tsv. The 97 shared records and 646 fields still match
+Catalogue is done at rung 2. Dialogs is the current lead group.
+The other 32 groups are marked open and ready in GROUPS.tsv. The 97 shared records and 646 fields still match
 the frozen interface. Aggregate coverage includes landed writer results.
 The 34 groups account for all 274 assigned files and 117,666 Rust lines.
 
@@ -1822,3 +1822,11 @@ storage for returned Rust values, file descriptors and process handles.
 K controls classification, sequencing, verification, publication and
 release. The combined checker and supplemental SDK archive comparison
 remain in progress. The stock failures above preclude a clean test claim.
+
+## Dialogs
+
+The last open group without a directory has three Rust tests and 2,335
+lines. It uses UI accessibility, popover and presentation race fixtures.
+I am separating their app, compiler and launch inputs from observations
+that require UIKit on an isolated simulator. The full crate check was
+started on the pre-dialogs catalogue graph.
