@@ -1473,3 +1473,11 @@ The eight linked entries passed four distinct original cases. All 20 skips and r
 The joined graph has 454 sources, 14,634 approvals and 8,317 residual sites per target. All five Wasm calls passed. The catalogue passed 619 cases on O3, ASan/UBSan, Pilot and Wasm. Of those, 21 trace the pinned rerun directive loop and 101 check manifest parents, Unix joins, primary and fallback paths and invalid mode handling. The sweeps refused 56 of 57 and 65 of 66 faults respectively. Both equivalents have reasons in catalogue/mutation-survivors.tsv.
 
 The earlier scratch assembly lacked the directive vectors. Its standalone build failed and the target run covered only the older graph. Both results were discarded. The new evidence is in joined-audit-locations.json and catalogue/oracle/location-check.json. No integration or rung change.
+
+## Canvas integration at aa4e82d684
+
+The aggregate covers 274 files and 117,666 lines. Rung 0 has 207 files and 93,930 lines, rung 1 has 5 and 1,772, and rung 2 has 62 and 21,964. No rung 3 or 4. By status, 25 files are complete, 14 partial, 28 replayed and 207 untouched. The new canvas rows include three at rung 1. The other five are untouched.
+
+The 479-source join compiled with Lean on native and wasm32. Each reported 15,657 approvals and 8,836 residual sites. Five Wasm probes passed. npm run check passed, including all reference checks. The three decimal provider orders passed, and changing either the record shape or a reader signature failed the join.
+
+Separately, all twelve builds at 451 sources passed. Seven filtered linked runs passed 169 cases and rejected 111 selection bypasses. See joined-451-consumers.json for filters, exclusions and graph digest. These results precede the canvas merge.

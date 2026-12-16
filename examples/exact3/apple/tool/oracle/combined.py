@@ -79,6 +79,32 @@ def graph(groups):
                 raise ValueError(f"not a declaration projection: {path}")
             required.update(decls)
         projections[key] = selected(text, " ".join(k for k in names(text) if k in required))
+    # Core Plan bundles the decimal parser inside native0. Canvas
+    # vendors the same declarations in two standalone number modules.
+    # Only share declarations that both consumers actually selected.
+    # A different implementation must fail the join, never win by order.
+    native = ROOT / "vendor/engine/core_plan/native/vendor"
+    canvas = ROOT / "canvas/vendor/num"
+    supplied = {path for path, _ in inputs}
+    for part, provider in [(canvas/"decimal.lsrk", native/"native0.lsrk"),
+                           (canvas/"records.lsrk", native/"num/records.lsrk")]:
+        if part not in supplied or provider not in supplied:
+            continue
+        key = hashlib.sha256(part.read_bytes()).digest()
+        original = hashlib.sha256(provider.read_bytes()).digest()
+        if key == original:
+            continue
+        pattern = r"^(?:pub )?(?:record|const|fn) (\w+)\b"
+        names_here = re.findall(pattern, projections[key], re.M)
+        names_there = set(re.findall(pattern, projections[original], re.M))
+        common = [k for k in names_here if k in names_there]
+        if not common:
+            continue
+        shared = " ".join(common)
+        if selected(projections[key], shared) != selected(projections[original], shared):
+            raise ValueError(f"conflicting number declarations in {part} and {provider}")
+        remaining = " ".join(k for k in names_here if k not in names_there)
+        projections[key] = selected(projections[key], remaining)
     used, seen, pieces, paths = set(), set(), [], []
     def add(path, group):
         data = path.read_bytes()

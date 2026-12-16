@@ -579,3 +579,7 @@ It verifies the compiler, reference and graph before recording the result.
 The companion oracle/lock_compare.py compares ordered, length-prefixed
 Cargo.lock documents against the same TOML library. Each driver writes
 only under AT_WORK. These comparisons do not promote the input test files.
+
+## Decimal providers in the canvas join
+
+The first join at aa4e82d684 repeated 17 declarations from the vendored number reader and plan bundle. The join compares the affected declarations before dropping a duplicate. It keeps the independent declarations and leaves both upstream copies intact. With oracle/environment.sh sourced, python3 -B oracle/number_join_test.py exercises canvas alone, both orders with selection, and two incompatible in-memory edits. A conflicting declaration aborts before compilation.

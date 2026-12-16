@@ -9,7 +9,7 @@ interfaces. The [coverage rows](coverage.csv) record what runs in K.
 | Rust entry | K counterpart | Owner and result |
 | --- | --- | --- |
 | root_manifest_input | at_catalogue_manifest | The job lends UTF-8 input and keeps the canonical workspace bytes or first error. |
-| declared, read, prepare | at_catalogue_declared, at_catalogue_read, at_catalogue_prepare | The job selects a reader, private build or publication. Only the verified directory escapes. |
+| declared, read, prepare | at_catalogue_hourly_declared, at_catalogue_read, at_catalogue_prepare | The job selects a reader, private build or publication. Only the verified directory escapes. |
 | force_build_directory, archive_command, device_cargo | at_catalogue_force_directory, at_catalogue_archive_command, at_catalogue_device_cargo | The caller supplies the original argument spans and receives an ordered replacement and process request. |
 | compile_archive, cargo_configuration, cargo_messages | at_catalogue_compile, at_catalogue_configuration, at_catalogue_messages | The job owns argument order, stream position, selected Cargo records and refusals. |
 | compile_resident, compile_resident_in, compile_resident_with | at_catalogue_resident, at_catalogue_resident_in, at_catalogue_resident_with | One attempt owns its candidate directory and compiler request. |

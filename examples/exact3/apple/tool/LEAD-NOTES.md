@@ -73,6 +73,8 @@ bytecode projection. Byte decoding stays with the plan provider.
 
 ## canvas
 
+The aa4e82d684 join includes canvas. Its vendored decimal reader and records also appear in the plan bundle. The join checks each shared declaration before emitting a single copy. All three provider orders pass and both divergent declarations are rejected. No writer needs to edit a vendor file.
+
 The K scanner exports at_selection_field_handles, at_selection_field_submit
 and at_selection_secure_field_text. Start against the validated node,
 binding and event columns described in selection/README.md. Keep the
@@ -323,6 +325,8 @@ resolver. Keep compiler-artifact order and the optional link path intact.
 
 ## packages
 
+For receipt bytes, retain the AtDiscoveryBytes owner, AtSpan rows and byte store in shared/discovery_bytes.lsrk through the last package loan. Use at_discovery_bytes_add and at_discovery_bytes_find with the active generation. End the row loan with at_package_release in shared/package_rows.lsrk before at_discovery_bytes_release. The plan loan in shared/package_plan.lsrk provides plan_modules_read and plan_views_read in source order and detects local references. The schema loan in shared/package_schema.lsrk provides at_package_declaration and at_package_subscription. Selection of live extension IDs, bindings and grants across these loans still needs an integrated resolver. The publication section records the pending copy_dir job. shared/simulator_owner.lsrk tracks ownership only. It does not isolate simctl or authorize a shared device run.
+
 For `apple/tool/src/build/native_views/reuse.rs`, import `shared/swift_arguments.lsrk`. Keep the framed output of `at_host_object` live through `at_packages_cached`. When caching is absent, collect `at_packages_driver` mode 0. Give `at_swift_arguments` those two prefixes and the cached predicate.
 
 For `apple/tool/src/build/native_views/frameworks.rs` (296 lines), import `shared/sdk_framework.lsrk`. Retain path, name, optional version, architecture, install ID and framed dependency list through embedding. Supply the fat binary flag separately.
@@ -391,6 +395,8 @@ lifetime. An isolated test with recorded provider answers covers the
 consumer only. No shared record changed.
 
 ## catalogue_inputs
+
+For root_manifest_input use at_catalogue_manifest in shared/root_manifest.lsrk. Supply the original bytes, events, text and destination. The host reader at_catalogue_host_artifacts is in shared/host_streams.lsrk. The catalogue group reserves at_catalogue_hourly_declared for the hourly environment check. Your at_catalogue_declared remains the build environment predicate.
 
 For `apple/tool/src/build/catalogue_recipe_runner.rs` (106 lines), import `shared/recipe_queue.lsrk`. Use `at_recipe_queue_idle` before `at_catalogue_next` and `at_recipe_queue_offer` on its nonzero result with `at_catalogue_share`. Keep those steps under the queue lock. Execute outside the lock, then call `at_recipe_queue_finish` inside it. Abort the private batch on a failed offer.
 
@@ -561,6 +567,8 @@ The 513a16a27 interface needs no new shared layout. Keep the resource
 and cue lists inside the job. Admission only borrows a failure message.
 
 ## seeds
+
+The aa4e82d684 join includes the paged staging code. Keep argument 4 as a 64-bit offset and dispatch operation 13 through your paged calls. No shared layout changes.
 
 The new page and patch helpers and the changed stage are included in the 396-source graph. Keep the writer’s ordering and wave controls.
 
@@ -743,6 +751,8 @@ group already does this in oracle/check.py.
 
 ## world
 
+The merged reader uses snapshot 007. The join no longer renames its TOML entry points. That preserves the 16-word calls for world and catalogue_inputs.
+
 The 112-line plant_life_world.rs fixture is replayed on the writer’s stock and linked results at 03cc742837. This lead did not run the shared simulator.
 
 The new world/order and your job, storage, staging, audit and table modules cover all former world source seams locally. I recorded zero waiting lines for those boundaries. This does not claim an import of shared/world_*. Keep the audit before publication. The lead checker accepts either Lean count spelling. The plant_life_world Bun mismatch remains separate.
@@ -801,3 +811,7 @@ Keep all 18 stage cells through completion and use cell 13 for error paths. The 
 Your order and base projections are included. Keep the 18-word stage
 job alive through release. The stock and overlay Swift failures still
 block the group. Continue excluding the unrelated PID 1 case.
+
+## publication
+
+The packages writer needs build/resident.rs copy_dir with source and destination OS path handles and skip_exact false. Preserve resolve_path, canonical containment and the first copy_entries error. The caller handles a prior destination differently for SDK and framework jobs. Keep that decision in packages.
