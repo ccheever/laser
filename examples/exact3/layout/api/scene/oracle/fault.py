@@ -13,7 +13,7 @@ cases = {
     "walk": ([198, 358, 359, 360, 361, 365, 366, 367, 368, 505, 506, 507, 508], ["walk", "apply", "walk_loans", "hold_limits", "walk_bounds","walk_range","unwind_prefix", "compact","walk_limits","apply_limits","walk_dirty","geometry_loans","apply_replace"]),
     "canonical": ([46, 108, 227, 250, 251, 270, 271, 325, 326], ["collision", "tree_loans", "ref_sizes", "empty_break","canon_bounds","canon_tiny"]),
     "canonical_bytes": ([46, 96, 108, 109, 110, 200, 201, 202, 205, 226, 227, 234, 250, 251, 252, 253, 254, 325, 326, 327, 328, 329], ["capacity","sizes", "short_fields","exact_write","bytes_edges","short_patch"]),
-    "receipt": ([355, 356, 357, 109, 110, 111, 113, 197, 252, 253, 292, 293, 327, 328], ["patches", "capacity", "priority", "refusal", "cursor", "last_visit", "pending_slot", "skip_end", "direct_limit", "single_side", "again","odd_chunk","reloan","request","request_sizes","row_words","heap_order","job_words","patch_layout","page_bound","loan_edges","patch_cases","patched_chunk","published_absent","heap_mixed","shortcut"]),
+    "receipt": ([355, 356, 357, 109, 110, 111, 113, 197, 252, 253, 292, 293, 327, 328], ["patches", "capacity", "priority", "refusal", "cursor", "last_visit", "pending_slot", "skip_end", "direct_limit", "single_side", "again","odd_chunk","reloan","request","request_sizes","row_words","heap_order","job_words","patch_layout","drain","loan_edges","patch_cases","patched_chunk","published_absent","heap_mixed","shortcut"]),
 }
 stem = sys.argv[1]
 ids, private = cases[stem]

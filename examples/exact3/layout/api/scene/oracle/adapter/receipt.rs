@@ -1,15 +1,17 @@
 use crate::scene_wire as w;
 use scene_k as k;
 pub(crate) type PatchedLive = Pages<(FragmentId, Vec<NodeKey>)>;
-fn patches(live: &PatchedLive, above: Option<&Pages<u32>>) -> Vec<u64> {
+// A diff's table names fragments by their local ids in the diff's rows.
+fn patches(live: &PatchedLive, above: Option<(&Pages<u32>, &w::Projection)>) -> Vec<u64> {
     if live.is_empty() {
         return vec![];
     }
+    let id = |v: FragmentId| above.map_or(v.0, |(_, p)| p.local(v.0));
     let mut input: Vec<_> = live
         .nodes()
-        .flat_map(|(n, (id, _))| [w::node(n), w::opt(Some(id.0)), 0])
+        .flat_map(|(n, (v, _))| [w::node(n), w::opt(Some(id(*v))), 0])
         .collect();
-    if let Some(a) = above {
+    if let Some((a, _)) = above {
         input.extend(a.nodes().flat_map(|(n, _)| [w::node(n), 0, 1]));
     }
     let mut table = vec![0; w::words(input.len(), 4)];
@@ -22,10 +24,7 @@ impl<T: LayoutTree> LayoutJob<T> {
         if table.is_empty() {
             return FragmentId(k::la_layout_job_published_child(&table, 0, 0, child.0).unwrap());
         }
-        assert!(
-            k::la_scene_live(&w::view(self.arena()).0, child.0).unwrap(),
-            "unknown fragment"
-        );
+        assert!(w::live(self.arena(), child.0), "unknown fragment");
         self.arena().with(child, |f| {
             FragmentId(
                 k::la_layout_job_published_child(&table, w::node(f.node), f.index, child.0)
@@ -36,13 +35,15 @@ impl<T: LayoutTree> LayoutJob<T> {
 }
 
 struct Workspace {
-    state: [u64; 25],
+    state: [u64; 27],
     stack: Vec<u64>,
     meta: Vec<u64>,
     pool: Vec<u64>,
     pending: Vec<u64>,
     heap: Vec<u64>,
     ops: Vec<u64>,
+    // Operations K has passed out of the window, in order.
+    spill: Vec<u64>,
     consumed: Vec<u64>,
 }
 #[cfg(test)]
@@ -58,41 +59,49 @@ impl Workspace {
 pub struct ReceiptDiffJob {
     arena: FragmentArena,
     unmatched: Workspace,
-    rows: Vec<u64>,
-    edges: Vec<u64>,
+    view: w::Projection,
 }
+// The window of operations K may fill before it passes them out.
+const WINDOW: u64 = u32::MAX as u64;
 impl ReceiptDiffJob {
     pub fn new(arena: &FragmentArena, base: Option<FragmentId>, root: FragmentId) -> Self {
-        let mut state = [0; 25];
-        k::la_scene_job(&mut state, 0, base.map_or(w::NONE, |v| v.0), root.0).unwrap();
-        let (rows, edges) = w::view(arena);
+        Self::over(arena, base, root, &[])
+    }
+    // The rows hold the two trees and the patch replacements below them,
+    // not the rest of the arena. Every loan starts empty: K asks for more.
+    fn over(arena: &FragmentArena, base: Option<FragmentId>, root: FragmentId, live: &[u32]) -> Self {
+        let named: Vec<u32> = [base.map_or(w::NONE, |v| v.0), root.0].into_iter().chain(live.iter().copied()).collect();
+        let view = w::project(arena, &named, false);
+        let mut state = [0; 27];
+        state[26] = WINDOW;
+        k::la_scene_job(&mut state, 0, base.map_or(w::NONE, |v| view.local(v.0)), view.local(root.0)).unwrap();
         for (i, &word) in state[..2].iter().enumerate() {
             if i == 0 && base.is_none() && word == u64::from(w::NONE) {
                 continue;
             }
             let id = u32::try_from(word).unwrap();
-            assert!(k::la_scene_live(&rows, id).unwrap(), "unknown fragment");
-            arena.retain(FragmentId(id))
+            assert!(k::la_scene_live(&view.rows, id).unwrap(), "unknown fragment");
+            arena.retain(FragmentId(view.global(word)))
         }
-        let n = 2 + edges.len() / 3;
-        let pool = k::la_scene_page_words(&rows).unwrap();
-        assert_ne!(pool, 0, "scene page loan exceeds u32");
         let unmatched = Workspace {
             state,
-            stack: vec![0; w::words(n, 4)],
-            meta: vec![0; w::words(81usize.checked_add(w::words(n, 16)).unwrap(), 1)],
-            pool: vec![0; pool as usize],
-            pending: vec![0; w::words(n, 8)],
-            heap: vec![0; w::words(n, 2)],
-            ops: vec![0; w::words(n, 88)],
-            consumed: vec![0; w::words(n, 2)],
+            stack: vec![],
+            meta: vec![],
+            pool: vec![],
+            pending: vec![],
+            heap: vec![],
+            ops: vec![],
+            spill: vec![],
+            consumed: vec![],
         };
         Self {
             arena: arena.clone(),
             unmatched,
-            rows,
-            edges,
+            view,
         }
+    }
+    fn root(&self, word: u64) -> Option<FragmentId> {
+        (word != u64::from(w::NONE)).then(|| FragmentId(self.view.global(word)))
     }
     pub(crate) async fn diff_with_patches(
         arena: &FragmentArena,
@@ -102,8 +111,9 @@ impl ReceiptDiffJob {
         above: &Pages<u32>,
         slices: &LayoutCheckpoints,
     ) -> (LayoutReceipt, Vec<NodeKey>) {
-        let mut diff = Self::new(arena, base, root);
-        let table = patches(live, Some(above));
+        let ids: Vec<u32> = live.nodes().map(|(_, (id, _))| id.0).collect();
+        let mut diff = Self::over(arena, base, root, &ids);
+        let table = patches(live, Some((above, &diff.view)));
         let receipt = slices.advance(|b| diff.poll(b, &table)).await;
         let m = &diff.unmatched;
         (
@@ -127,8 +137,8 @@ impl ReceiptDiffJob {
         let done = loop {
             let ready = k::la_scene_poll(
                 &mut m.state,
-                &self.rows,
-                &self.edges,
+                &self.view.rows,
+                &self.view.edges,
                 table,
                 &mut m.stack,
                 &mut m.meta,
@@ -147,6 +157,13 @@ impl ReceiptDiffJob {
                 3 => &mut m.heap,
                 4 => &mut m.stack,
                 5 => &mut m.consumed,
+                6 => &mut m.meta,
+                7 => &mut m.pool,
+                8 => {
+                    let n = usize::try_from(request & u64::from(u32::MAX)).unwrap();
+                    m.spill.extend_from_slice(&m.ops[..n * 22]);
+                    continue;
+                }
                 _ => panic!("scene loan exceeds u32"),
             };
             let target = usize::try_from(request & u64::from(u32::MAX)).unwrap();
@@ -163,13 +180,14 @@ impl ReceiptDiffJob {
     }
     fn receipt(&self, count: u64) -> LayoutReceipt {
         let m = &self.unmatched;
+        // The spill holds exactly the operations K passed out.
         LayoutReceipt {
-            base_root: (m.state[0] != w::NONE as u64)
-                .then_some(FragmentId(u32::try_from(m.state[0]).unwrap())),
-            new_root: FragmentId(u32::try_from(m.state[1]).unwrap()),
+            base_root: self.root(m.state[0]),
+            new_root: self.root(m.state[1]).unwrap(),
             ops: m
-                .ops
+                .spill
                 .chunks_exact(22)
+                .chain(m.ops.chunks_exact(22))
                 .take(count.try_into().unwrap())
                 .map(w::decode)
                 .collect(),
@@ -180,7 +198,9 @@ impl ReceiptDiffJob {
         let chunks =
             k::la_scene_job(&mut m.state, 1, receipt.ops.len().try_into().unwrap(), 0).unwrap();
         let data = receipt.ops.iter().flat_map(w::operation).collect();
-        retire(&self.arena, core::mem::replace(&mut m.ops, data), chunks);
+        let mut old = core::mem::replace(&mut m.spill, data);
+        old.append(&mut m.ops);
+        retire(&self.arena, old, chunks);
     }
     pub(crate) fn kept(&mut self) -> LayoutReceipt {
         k::la_scene_job(&mut self.unmatched.state, 2, 0, 0).unwrap();
@@ -228,10 +248,12 @@ impl Drop for ReceiptDiffJob {
             u32::try_from(m.state[17]).unwrap(),
         );
         m.retire_directory(&self.arena);
-        retire(&self.arena, core::mem::take(&mut m.ops), blocks);
-        for &id in &m.state[..2] {
-            if id != w::NONE as u64 {
-                self.arena.release(FragmentId(id as u32))
+        let mut ops = core::mem::take(&mut m.spill);
+        ops.append(&mut m.ops);
+        retire(&self.arena, ops, blocks);
+        for word in [m.state[0], m.state[1]] {
+            if let Some(id) = self.root(word) {
+                self.arena.release(id)
             }
         }
     }

@@ -76,6 +76,9 @@ pub fn run() {
     if mode.starts_with("dag") || mode == "chunked" {
         return dag(&mode);
     }
+    if mode == "ids" {
+        return ids();
+    }
     let a = FragmentArena::default();
     let key = (node(1), 0);
     if mode == "bad-canonical" {
@@ -296,6 +299,29 @@ fn branch(a: &FragmentArena, key: u32, ids: impl IntoIterator<Item = FragmentId>
         children,
         ..leaf(key)
     })
+}
+
+// A diff costs what its trees cost. Many other live fragments in the
+// arena, with node indices in the widest page class, change neither the
+// answer nor the bound of a two-node diff.
+fn ids() {
+    let var = |k: &str| std::env::var(k).unwrap().parse::<u32>().unwrap();
+    let (key, count) = (var("SCENE_IDS_KEY"), var("SCENE_IDS"));
+    let a = FragmentArena::default();
+    for _ in 0..count {
+        a.insert(leaf(key));
+    }
+    let x = a.insert(leaf(2));
+    let r = branch(&a, 1, [x]);
+    for base in [None, Some(r)] {
+        let mut job = ReceiptDiffJob::new(&a, base, r);
+        let receipt = loop {
+            if let Some(receipt) = job.step(&mut Budget::new(64)) {
+                break receipt;
+            }
+        };
+        println!("ops={} len={}", receipt.ops.len(), receipt.to_bytes().len());
+    }
 }
 
 fn dag(mode: &str) {

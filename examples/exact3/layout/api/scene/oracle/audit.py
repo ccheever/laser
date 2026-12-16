@@ -168,6 +168,16 @@ def exercise(tmp, labels):
             data = data[header.end():]
             comparisons[mode] = dict(ops=int(header[1]), bytes=len(data),
                 budgets=header[0].decode().splitlines()[:-1], sha256=hashlib.sha256(data).hexdigest())
+    # Finding 1 of the third audit: 8.4 million other live leaves of node
+    # index 255 next to a two-node tree. Run the two builds one at a time.
+    env = dict(os.environ, SCENE_SKIP="", SCENE_IDS_KEY="255", SCENE_IDS="8400000")
+    stock, adapted = [subprocess.run([tmp / kind, "ids"], cwd=tmp, capture_output=True, text=True,
+                      timeout=600, env=env) for kind in ("stock", "adapted")]
+    assert stock.returncode == adapted.returncode == 0, ("ids", stock.stderr[-2000:], adapted.stderr[-2000:])
+    assert stock.stdout == adapted.stdout, ("ids", stock.stdout, adapted.stdout)
+    assert "HIT la_scene_poll\n" in adapted.stderr
+    comparisons["ids"] = dict(live=int(env["SCENE_IDS"]), node_index=int(env["SCENE_IDS_KEY"]),
+                              result=stock.stdout.split("\n")[:-1])
     comparisons["random"] = generated(tmp)
     reasons = Counter()
     skipped = {}

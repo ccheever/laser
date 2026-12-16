@@ -138,14 +138,16 @@ pub fn test_la_scene_reloan() -> bool:
 pub fn test_la_scene_request() -> bool:
 	facets fuel
 	let j=la_receipt_diff_job_new(base: 0, root: 1)
-	if la_scene_reserve(j:, stack: 4, pending: 8, heap: 2, ops: 132, consumed: 1, patched: true)!=0: return false
-	if la_scene_reserve(j:, stack: 4, pending: 8, heap: 2, ops: 131, consumed: 1, patched: true)!=4294967558: return false
-	if la_scene_reserve(j:, stack: 4, pending: 7, heap: 2, ops: 132, consumed: 1, patched: true)!=8589934606: return false
-	if la_scene_reserve(j:, stack: 4, pending: 8, heap: 0, ops: 132, consumed: 1, patched: true)!=12884901890: return false
-	if la_scene_reserve(j:, stack: 3, pending: 8, heap: 2, ops: 132, consumed: 1, patched: true)!=17179869190: return false
-	if la_scene_reserve(j:, stack: 4, pending: 8, heap: 2, ops: 132, consumed: 0, patched: true)!=21474836481: return false
-	if la_scene_more(which: 1, size: 2147483648, need: 4294967295)!=8589934591: return false
-	return la_scene_more(which: 1, size: 2147483648, need: 4294967296)==18446744073709551615
+	var meta: FixedArray[u64, 97]=fixed_new()
+	let m=meta.as_slice()
+	if la_scene_reserve(j:, meta: m, pool: 1025, stack: 4, pending: 8, heap: 2, ops: 132, consumed: 1, patched: true)!=0: return false
+	if la_scene_reserve(j:, meta: m, pool: 1025, stack: 4, pending: 8, heap: 2, ops: 131, consumed: 1, patched: true)!=4294967558: return false
+	if la_scene_reserve(j:, meta: m, pool: 1025, stack: 4, pending: 7, heap: 2, ops: 132, consumed: 1, patched: true)!=8589934606: return false
+	if la_scene_reserve(j:, meta: m, pool: 1025, stack: 4, pending: 8, heap: 0, ops: 132, consumed: 1, patched: true)!=12884901890: return false
+	if la_scene_reserve(j:, meta: m, pool: 1025, stack: 3, pending: 8, heap: 2, ops: 132, consumed: 1, patched: true)!=17179869190: return false
+	if la_scene_reserve(j:, meta: m, pool: 1025, stack: 4, pending: 8, heap: 2, ops: 132, consumed: 0, patched: true)!=21474836481: return false
+	if la_scene_more(which: 1, size: 2147483648, need: 4294967295, cap: 4294967295)!=8589934591: return false
+	return la_scene_more(which: 1, size: 2147483648, need: 4294967296, cap: 4294967295)==18446744073709551615
 
 pub fn test_la_scene_reuse_key() -> bool:
 	facets fuel

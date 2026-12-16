@@ -52,8 +52,8 @@ def compact(base,root,rows,edges):
 
 
 def page_words(rows):
-    # la_scene_page_words: 257 plus a directory page for each row. It is a
-    # bound; the 4,097-child fixture needs far less than its 2.1M words.
+    # A bound on the page pool for the fixed-loan replay: 257 plus twice
+    # the widest slot array of each row. The elastic replay needs none.
     words=257
     for i in range(len(rows)//26):
         at=rows[i*26]&255
@@ -98,7 +98,7 @@ WARM=[0, 1, 2, 100, 3, 64, 1, 1000, 0, 5]
 COLD=[0, 1, 2, 63, 3, 0, 1, 7, 5]
 
 
-def elastic(v):
+def elastic(v, small):
     """The tag-1 vector through the elastic protocol, or "" if too large."""
     _,base,root,cost,rows,edges,want=v
     rows,edges=compact(base,root,rows,edges)
@@ -107,23 +107,28 @@ def elastic(v):
         return ""
     cold=base==4294967295
     out=""
+    # Alternate vectors pass the operations out through the smallest window
+    # a warm visit can fill (six operations), so the drain runs everywhere.
     for direct in ([False, True] if cold else [False]):
         budgets=[4294967295] if direct else (COLD if cold else WARM)
         name="d" if direct else "e"
-        out+=f"""	var {name}s: FixedArray[u64, 25]=fixed_new()
+        cap=132 if small and not direct else 4294967295
+        out+=f"""	var {name}s: FixedArray[u64, 27]=fixed_new()
+	{name}s[26]={cap}
 	var {name}budgets: FixedArray[u64, {len(budgets)}]=fixed_new()
 """+"".join(f"\t{name}budgets[{i}]={b}\n" for i,b in enumerate(budgets) if b)+f"""	var {name}stack: FixedArray[u64, {8*n+8}]=fixed_new()
 	var {name}heap: FixedArray[u64, {4*n+8}]=fixed_new()
-	var {name}meta: FixedArray[u64, {81+16*n}]=fixed_new()
-	var {name}pool: FixedArray[u64, {min(page_words(rows), 262144)}]=fixed_new()
+	var {name}meta: FixedArray[u64, {2*(81+8*(n+2))}]=fixed_new()
+	var {name}pool: FixedArray[u64, {min(2*page_words(rows)+2048, 1048576)}]=fixed_new()
 	var {name}pending: FixedArray[u64, {16*n+16}]=fixed_new()
 	var {name}ops: FixedArray[u64, {176*n+176}]=fixed_new()
+	var {name}out: FixedArray[u64, {176*n+176}]=fixed_new()
 	var {name}consumed: FixedArray[u64, 1]=fixed_new()
 	var {name}buf: FixedArray[u8, {len(want)+1}]=fixed_new()
 	let _=la_scene_job(edit s: {name}s.as_mut_slice(), cmd: 0, base: {base}, root: {root})
-	let {name}count=la_scene_elastic_trace(edit s: {name}s.as_mut_slice(), rows: rows.as_slice(), edges: edges.as_slice(), budgets: {name}budgets.as_slice(), cost: {cost}, limit: {len(budgets)*(cost+2)+400}, direct: {"true" if direct else "false"}, edit stack: {name}stack.as_mut_slice(), edit meta: {name}meta.as_mut_slice(), edit pool: {name}pool.as_mut_slice(), edit pending: {name}pending.as_mut_slice(), edit heap: {name}heap.as_mut_slice(), edit ops: {name}ops.as_mut_slice(), edit consumed: {name}consumed.as_mut_slice())
+	let {name}count=la_scene_elastic_trace(edit s: {name}s.as_mut_slice(), rows: rows.as_slice(), edges: edges.as_slice(), budgets: {name}budgets.as_slice(), cost: {cost}, limit: {len(budgets)*(cost+2)+400+n*24}, direct: {"true" if direct else "false"}, edit stack: {name}stack.as_mut_slice(), edit meta: {name}meta.as_mut_slice(), edit pool: {name}pool.as_mut_slice(), edit pending: {name}pending.as_mut_slice(), edit heap: {name}heap.as_mut_slice(), edit ops: {name}ops.as_mut_slice(), edit consumed: {name}consumed.as_mut_slice(), edit taken: {name}out.as_mut_slice())
 	if {name}count==LA_SCENE_NONE: return false
-	let {name}n=la_layout_receipt_to_bytes(base: {0 if base==4294967295 else base+2**32}, root: {root}, ops: {name}ops.as_slice().take({name}count*22), edit dst: {name}buf.as_mut_slice())
+	let {name}n=la_layout_receipt_to_bytes(base: {0 if base==4294967295 else base+2**32}, root: {root}, ops: {name}out.as_slice().take({name}count*22), edit dst: {name}buf.as_mut_slice())
 	if not la_scene_equal_bytes(data: {name}buf.as_slice(), want: {literal(want)}, count: {name}n): return false
 """
     return load("rows",rows)+load("edges",edges)+out+"\treturn true\n"
@@ -148,8 +153,9 @@ def tests(vectors):
 """
         elif tag==1:
             body=diff(v)
-            if elastic(v):
-                source+=f"\npub fn test_la_scene_elastic_{counts[9]}() -> bool:\n\tfacets fuel\n"+elastic(v)
+            trace=elastic(v, counts[9]%2==0)
+            if trace:
+                source+=f"\npub fn test_la_scene_elastic_{counts[9]}() -> bool:\n\tfacets fuel\n"+trace
                 counts[9]+=1
         elif tag==2:
             _,words,want=v

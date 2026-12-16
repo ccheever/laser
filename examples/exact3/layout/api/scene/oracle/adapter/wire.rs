@@ -149,20 +149,53 @@ pub fn words(n: usize, stride: usize) -> usize {
     let count = n.checked_mul(stride).unwrap();
     u32::try_from(count).expect("scene loan exceeds u32") as usize
 }
-pub fn view(a: &FragmentArena) -> (Vec<u64>, Vec<u64>) {
-    let mut rows = vec![];
-    let mut edges = vec![];
-    for (id, (f, _)) in a.store.borrow().fragments.iter() {
-        let end = words(usize::try_from(id).unwrap().checked_add(1).unwrap(), 26);
-        let at = end - 26;
-        if rows.len() < at + 26 {
-            let old = rows.len();
-            rows.resize(end, 0);
-            for hole in rows[old..at].chunks_exact_mut(26) {
-                hole[4] = u64::MAX;
+/// The fragments a call can reach: the named ids and, unless `flat`, every
+/// fragment below a live one. Local ids keep the arena's order, so K's
+/// priority by id is unchanged. A named id that is not live gets a vacant
+/// row (word 4 is all ones), which K reports as an unknown fragment.
+pub struct Projection {
+    pub rows: Vec<u64>,
+    pub edges: Vec<u64>,
+    pub ids: Vec<u32>,
+}
+impl Projection {
+    pub fn local(&self, id: u32) -> u32 {
+        self.ids.binary_search(&id).map_or(NONE, |i| i as u32)
+    }
+    pub fn global(&self, local: u64) -> u32 {
+        self.ids[usize::try_from(local).unwrap()]
+    }
+}
+pub fn project(a: &FragmentArena, named: &[u32], flat: bool) -> Projection {
+    use crate::no_std_collections::HashSet;
+    let store = a.store.borrow();
+    let mut seen: HashSet<u32> = named.iter().copied().filter(|&id| id != NONE).collect();
+    let mut stack: Vec<u32> = seen.iter().copied().collect();
+    while let Some(id) = stack.pop() {
+        if flat {
+            break;
+        }
+        if let Some((f, _)) = store.fragments.get(&FragmentId(id)) {
+            for c in f.children.iter() {
+                if seen.insert(c.fragment.0) {
+                    stack.push(c.fragment.0);
+                }
             }
         }
-        rows[at..at + 26].copy_from_slice(&row(f, edges.len()));
+    }
+    let mut ids: Vec<u32> = seen.into_iter().collect();
+    ids.sort_unstable();
+    let mut rows = vec![0; words(ids.len(), 26)];
+    let mut edges = vec![];
+    for (at, id) in rows.chunks_exact_mut(26).zip(&ids) {
+        let Some((f, _)) = store.fragments.get(&FragmentId(*id)) else {
+            at[4] = u64::MAX;
+            continue;
+        };
+        at.copy_from_slice(&row(f, edges.len()));
+        if flat {
+            continue;
+        }
         for (i, c) in f.children.iter().enumerate() {
             let chunk =
                 if i % CHUNK_SIZE == 0 && f.children.chunk_ptr_eq(&f.children, i / CHUNK_SIZE) {
@@ -170,10 +203,17 @@ pub fn view(a: &FragmentArena) -> (Vec<u64>, Vec<u64>) {
                 } else {
                     0
                 };
-            edges.extend([c.fragment.0 as u64, xy(c.offset), chunk]);
+            let local = ids.binary_search(&c.fragment.0).unwrap() as u64;
+            edges.extend([local, xy(c.offset), chunk]);
         }
     }
-    (rows, edges)
+    assert!(u32::try_from(edges.len()).is_ok(), "scene loan exceeds u32");
+    Projection { rows, edges, ids }
+}
+/// Whether `id` is live, answered by K from the fragment's own row.
+pub fn live(a: &FragmentArena, id: u32) -> bool {
+    let p = project(a, &[id], true);
+    scene_k::la_scene_live(&p.rows, p.local(id)).unwrap()
 }
 pub fn record(k: SceneKey, g: Option<&Geometry>, p: Placement, tag: u64) -> [u64; 22] {
     let mut data = [0; 22];
@@ -269,8 +309,8 @@ pub fn walk(
     root: FragmentId,
     origin: Option<[LayoutPos; 2]>,
 ) -> (Vec<u64>, Vec<u64>, Vec<u64>) {
-    let (rows, edges) = view(a);
-    let n = 1 + edges.len() / 3;
+    let p = project(a, &[root.0], false);
+    let n = 1 + p.edges.len() / 3;
     let mut records = vec![0; words(n, 22)];
     let mut pos = vec![0; words(n, 3)];
     let mut map = vec![0; words(n, 2)];
@@ -281,9 +321,9 @@ pub fn walk(
         scene_k::la_fresh_walk
     };
     let count = call(
-        &rows,
-        &edges,
-        root.0,
+        &p.rows,
+        &p.edges,
+        p.local(root.0),
         x.raw(),
         y.raw(),
         &mut vec![0; words(n, 5)],
@@ -294,6 +334,9 @@ pub fn walk(
     .unwrap();
     assert!(count != NONE, "unknown fragment");
     records.truncate(count as usize * 22);
+    for at in pos.chunks_exact_mut(3).take(count as usize) {
+        at[2] = u64::from(p.global(at[2]));
+    }
     (records, pos, map)
 }
 pub fn space(s: &ConstraintSpace) -> [u64; 37] {
