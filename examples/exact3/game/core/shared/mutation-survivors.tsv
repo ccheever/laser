@@ -62,3 +62,6 @@ blockbind.lsrk	86	reply.action==3	true	On actions 1 and 2 every nonempty copy ha
 tickets.lsrk	131	prior.key.tag==5	false	For an exclusive valid path the ticket is a live index below n, a recycled vacancy below n, or exactly n for append. Both 1 and 4 tags, width, root and arena capacity were checked and the key pool reserved two times depth plus one pages. This covers the block write for the full height so put cannot refuse.
 scopetable.lsrk	88	<	<=	At equality next already equals four. Reassigning four cannot change the capacity.
 scopetable.lsrk	89	<	<=	At equality next already equals needed. Reassigning needed cannot change the capacity.
+sections.lsrk	75	>	>=	When n equals src.len the extra assignment keeps the same number of prefix bytes.
+sections.lsrk	91	>	>=	When n equals dst.len the extra assignment leaves the same prefix width.
+sections.lsrk	99	>	>=	When space equals src.len the extra assignment preserves the same writable fragment length.

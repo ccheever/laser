@@ -1620,3 +1620,27 @@ the game's finalizer adds a declaration. Export with gc_build_export
 after validation. Zero means no export. Keep the scratch and
 destination separate. A positive length seals all six banks and
 includes the final eight bytes of digest.
+
+## Segmented save sections
+
+Use shared/sections.lsrk at each Data bytes or section boundary
+after reading the bounded header. Supply an absolute stream
+offset and the exclusive stream end to gc_section_reader or
+gc_section_writer. On write give the exact body size. Advance
+with gc_section_read or gc_section_write using origin s.at.
+Code 1 requests another loan. Code 0 completes the section.
+Code 2 reports a short prefix at end. Code 3 reports a body
+that cannot fit at the prefix offset. Code 4 refuses an invalid
+loan origin, direction or interval. A refused loan does not move
+the cursor. Use s.position for the last complete Data field and
+s.error for the absolute error offset.
+
+Advance the stream by part.walked bytes. On read retain
+part.count bytes starting at part.offset in this loan. They begin
+at part.first in the body. On write supply source bytes beginning
+at s.done and advance that source by part.count. A loan may
+contain only part of the prefix or include the next section.
+Give a nonempty loan when progress is required. Retain the
+input for every outstanding body. Materialize compact bodies
+with gc_parsed_section on their own contiguous loan. After
+the final field require gc_section_finished.

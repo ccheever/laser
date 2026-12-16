@@ -3772,3 +3772,20 @@ the interning and copy loops to helpers certified both builds.
 Three K tests and 1,095 observations matched on native and Wasm,
 with 322 of 496 sites approved on each. All 40 faults were refused
 after adding exact size, short bank and record form checks.
+
+## Save section loans
+
+The Data Writer creates six sections with empty, one-byte and
+multi-loan bodies. The Data Reader observes 15 truncation points
+from each of three stream origins. K compares all 928 bytes,
+then the refusal code, absolute error offset, completed section
+count, accepted reader position and body fold in 45 cases. The
+tests cross u32::MAX and finish at u64::MAX using translated
+origins. They inspect a maximum length prefix and the first four
+body bytes without allocating a four GiB body. This cursor does
+not change the size limit of a single Data field.
+
+Three K tests passed on native and Wasm. Both targets matched
+1,153 observations. Lean approved 43 of 96 sites on each. The
+fixed-vector sweep rejected 37 of 40 faults. The three remaining
+changes assign the existing length at equality.

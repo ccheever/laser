@@ -3965,3 +3965,16 @@ game finalizer for each asset in order, then gc_build_export for
 the complete description. A game still supplies its concrete
 Shape and About bindings and command extent validation. See
 EXPORTS.md for lifetimes and retry.
+
+## Section boundaries over multiple save loans
+
+### Saves and Archives
+
+Use shared/sections.lsrk for save.rs length-prefixed bodies.
+gc_section_read and gc_section_write retain u64 stream positions
+even when the four-byte prefix crosses loans. The completed body
+starts at prefix plus four and has a u32 size. Preserve the input
+through all borrows. Each compressed section still goes through
+the existing block decoder. Keep the header parser, content
+section restrictions and capability name checks with Saves.
+See EXPORTS.md for exact prefix and body failure positions.

@@ -162,6 +162,7 @@ def joined(*, history=False, views=False, frames=False, delivery=False, events=F
         excluded.add('recording.lsrk')
     if not saves:
         excluded.add('parsed.lsrk')
+        excluded.add("sections.lsrk")
     if not meter:
         excluded.add('meter.lsrk')
     if not wire:
