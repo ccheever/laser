@@ -32,3 +32,15 @@ in native.txt.
   Independent Rust vectors can in principle exceed that aggregate.
   Please provide segmented span IDs for very large batches. The adapter
   transfers one placement at a time and preserves wide source offsets.
+
+## Compiler reproductions
+
+Run from selection with the pinned compiler. These are isolated limit
+probes, excluded from the implementation and passing test manifests.
+
+* `laser check repro/borrow.lsrk` gives LSR1001 for a stored slice.
+* `laser check repro/provider.lsrk` gives LSR0105 for an exported callback.
+* `laser test repro/bits.lsrk --target=native64 --json` reports one failed
+  case on all three arms. A noncanonical NaN loses its payload in the
+  f64 round trip. The production owner retains the u64 representation
+  for exact transport. Its separate round-trip test passes.
