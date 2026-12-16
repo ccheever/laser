@@ -146,3 +146,9 @@ built both targets (Lean 881 approved, 558 residual sites per target) in 44 s.
 - The bypass check found one K entry no Rust suite reached,
   `gc_events_rows_primary` behind `Sim::contact_anchor`. The
   `held_anchor` query in `oracle/queries.rs` now reaches it.
+- The whole check passed again on compiler 3214567e from a `git
+  archive` of 98732bc8b6. The full kmutate tables now hold 3,790
+  faults: 3,623 refused, 17 timed out and 150 survivors, on 138 ledger
+  keys. `contacts.lsrk` was swept again in full (738 faults, 49
+  survivors, each ledgered). All 48 adapter early returns were refused.
+  `contacts.rs` is `complete / 3`.

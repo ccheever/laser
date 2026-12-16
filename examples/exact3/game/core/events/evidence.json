@@ -1,5 +1,5 @@
 {
-  "compiler_pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+  "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
   "crate": "exact-game-core",
   "entry": "./check.sh",
   "exact3_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
@@ -19,12 +19,12 @@
         "laser build events.lsrk --lean --release --target=wasm32 -o events.wasm"
       ],
       "native64": {
-        "approved": 881,
-        "residual": 558
+        "approved": 1079,
+        "residual": 587
       },
       "wasm32": {
-        "approved": 881,
-        "residual": 558
+        "approved": 1079,
+        "residual": 587
       }
     },
     "2": {
@@ -50,9 +50,9 @@
       ],
       "generated": {
         "anchors": {
-          "accepted": 812830,
+          "accepted": 797643,
           "cases": 1000000,
-          "refused": 187170
+          "refused": 202357
         },
         "contact_admit": {
           "cases": 1000000
@@ -71,9 +71,9 @@
           "refused": 384111
         },
         "pending": {
-          "accepted": 595346,
+          "accepted": 598232,
           "cases": 1000000,
-          "refused": 404654
+          "refused": 401768
         },
         "select": {
           "cases": 1000000
@@ -82,9 +82,9 @@
           "cases": 1000000
         },
         "validate": {
-          "accepted": 231222,
+          "accepted": 115614,
           "cases": 1000000,
-          "refused": 768778
+          "refused": 884386
         },
         "value": {
           "accepted": 656302,
@@ -97,7 +97,7 @@
         "ignored": 0,
         "passed": 40
       },
-      "kinds_and_anchors": 50,
+      "kinds_and_anchors": 53,
       "kmutate": {
         "command": "kmutate FILE.lsrk --root .. --run 'python3 events/oracle/mutate.py FILE'",
         "files": {
@@ -112,9 +112,9 @@
             "survived": 1
           },
           "contacts": {
-            "refused": 40,
+            "refused": 38,
             "seeded": 40,
-            "survived": 0
+            "survived": 2
           },
           "development": {
             "refused": 40,
@@ -171,9 +171,9 @@
         "source_sha256": {
           "admit": "171676c1a7395898346855ff59cc250fefadffaa6fd8c1f43c75445a32e9d7dc",
           "commands": "cc961dcd9d79e3aefe0fe24f20d645ae56024dbfee694b9b6aef6624340e5980",
-          "contacts": "5936915e8e834d601fe647e3c50676b27a35f1438e3e377d8213514fbc4b9bf6",
+          "contacts": "2ad6d19f2ad07ce68f3131c861574c0d152f7d517ee0e2f6e1f052a8f2abf05b",
           "development": "db3333d68832bd5aa2729d60bd0cff9cde39e25fed1762a5d9e194cbb697cc73",
-          "loans": "e7eb02927c81b6e992e83638e2136f15072416b7fed4955e0646112373aea4af",
+          "loans": "b50fa1b7877b1d916bf477e95944fb92bcd0b15213c9902c3774bd23b42d93d0",
           "pending": "71440eace33ba362539e611caad37f5de14dcb9f84123ebae03c02c5412c292e",
           "player": "edd700e1b9118c15b6f37fa48dbe58c134ac2eeb02b373299f704709d784caee",
           "projections": "d872961ba64c28e465f924d3881df05e80ae943608c4e7c764ac44e0068c2507",
@@ -234,62 +234,6 @@
             "was": "7"
           },
           {
-            "became": "34",
-            "file": "contacts.lsrk",
-            "line": "15",
-            "reason": "view<<1|slot is below 2^33, so a player field at bit 34 keeps keys injective and in the same (player, view, slot) order; a u8 player shifted 34 still fits in u64.",
-            "was": "33"
-          },
-          {
-            "became": "1",
-            "file": "contacts.lsrk",
-            "line": "35",
-            "reason": "prev is compared only when i!=0, after the first iteration has assigned it.",
-            "was": "0"
-          },
-          {
-            "became": "false",
-            "file": "contacts.lsrk",
-            "line": "57",
-            "reason": "gc_events_read_anchors leaves end_pos==first whenever slots==0 (lines 28, 29 and 32 return before line 49), so both copies take the same bytes.",
-            "was": "a.slots==0"
-          },
-          {
-            "became": "1",
-            "file": "contacts.lsrk",
-            "line": "64",
-            "reason": "Reached only when r.error!=0 or r.pos!=src.len; gc_events_result returns the error or status 8 before reading written.",
-            "was": "0"
-          },
-          {
-            "became": ">=",
-            "file": "contacts.lsrk",
-            "line": "81",
-            "reason": "Line 80 has already returned when key==k, so >= and > agree on every key that reaches line 81.",
-            "was": ">"
-          },
-          {
-            "became": "false",
-            "file": "contacts.lsrk",
-            "line": "81",
-            "reason": "The slot keys were checked strictly ascending by the read on line 72, so no key after one greater than k can equal k; the scan only takes longer.",
-            "was": "key>k"
-          },
-          {
-            "became": "1",
-            "file": "contacts.lsrk",
-            "line": "100",
-            "reason": "Reached only when r.error!=0 or r.pos!=src.len; gc_events_result returns the error or status 8 before reading written.",
-            "was": "0"
-          },
-          {
-            "became": "1",
-            "file": "contacts.lsrk",
-            "line": "103",
-            "reason": "gc_events_pointer returns false only after a reader error is set, and otherwise s.pos!=sample.len; gc_events_result returns before reading written.",
-            "was": "0"
-          },
-          {
             "became": "true",
             "file": "player.lsrk",
             "line": "18",
@@ -334,28 +278,28 @@
           {
             "became": "1",
             "file": "loans.lsrk",
-            "line": "47",
+            "line": "36",
             "reason": "Reached only with r.error set; gc_events_result returns that error and zero length before reading written.",
             "was": "0"
           },
           {
             "became": "1",
             "file": "loans.lsrk",
-            "line": "53",
+            "line": "42",
             "reason": "gc_events_event returns false only after setting r.error; gc_events_result returns the error before reading written.",
             "was": "0"
           },
           {
             "became": "1",
             "file": "loans.lsrk",
-            "line": "57",
+            "line": "46",
             "reason": "Reached only when r.pos!=src.len with no error; gc_events_result returns status 8 before reading written.",
             "was": "0"
           },
           {
             "became": "1",
             "file": "loans.lsrk",
-            "line": "65",
+            "line": "54",
             "reason": "gc_events_event returns false only after setting the error, otherwise s.pos!=event.len; gc_events_result returns before reading written.",
             "was": "0"
           },
@@ -883,6 +827,328 @@
             "line": "217",
             "reason": "At state.args==queued the assignment stores the same value.",
             "was": ">"
+          },
+          {
+            "became": "34",
+            "file": "contacts.lsrk",
+            "line": "15",
+            "reason": "view<<1|slot is below 2^33, so a player field at bit 34 keeps keys injective and in the same (player, view, slot) order; a u8 player shifted 34 still fits in u64.",
+            "was": "33"
+          },
+          {
+            "became": "1",
+            "file": "contacts.lsrk",
+            "line": "21",
+            "reason": "The two survivors are first and end_pos, read only when slots>0 (rows_read, state) or the lists are non-empty (pending); every path that reads them has assigned them first.",
+            "was": "0"
+          },
+          {
+            "became": "1",
+            "file": "contacts.lsrk",
+            "line": "35",
+            "reason": "prev is compared only when i!=0, after the first iteration has assigned it.",
+            "was": "0"
+          },
+          {
+            "became": "1",
+            "file": "contacts.lsrk",
+            "line": "111",
+            "reason": "The three survivors are ax, ay and owned, always assigned on lines 121 to 123 before the row is returned.",
+            "was": "0"
+          },
+          {
+            "became": "<=",
+            "file": "contacts.lsrk",
+            "line": "217",
+            "reason": "Line 217 returns only when h.player!=player, where < and <= agree.",
+            "was": "<"
+          },
+          {
+            "became": "<=",
+            "file": "contacts.lsrk",
+            "line": "218",
+            "reason": "Line 218 returns only when h.view!=view, where < and <= agree.",
+            "was": "<"
+          },
+          {
+            "became": "3",
+            "file": "contacts.lsrk",
+            "line": "226",
+            "reason": "mid=lo+(hi-lo)/3 still lies in lo..<hi, so the lower-bound search ends at the same index.",
+            "was": "2"
+          },
+          {
+            "became": "3",
+            "file": "contacts.lsrk",
+            "line": "260",
+            "reason": "mid=i+(hi-i)/3 still lies in i..<hi, so the lower-bound search ends at the same index.",
+            "was": "2"
+          },
+          {
+            "became": "false",
+            "file": "contacts.lsrk",
+            "line": "298",
+            "reason": "rows_admit discards the result (let _=).",
+            "was": "true"
+          },
+          {
+            "became": "false",
+            "file": "contacts.lsrk",
+            "line": "306",
+            "reason": "rows_admit discards the result (let _=).",
+            "was": "true"
+          },
+          {
+            "became": "false",
+            "file": "contacts.lsrk",
+            "line": "316",
+            "reason": "The callers discard this bool (let _=, or return it to a caller that does); every write goes through t.pos.",
+            "was": "true"
+          },
+          {
+            "became": "false",
+            "file": "contacts.lsrk",
+            "line": "321",
+            "reason": "The callers discard this bool (let _=, or return it to a caller that does); every write goes through t.pos.",
+            "was": "true"
+          },
+          {
+            "became": "false",
+            "file": "contacts.lsrk",
+            "line": "328",
+            "reason": "The callers discard this bool (let _=, or return it to a caller that does); every write goes through t.pos.",
+            "was": "true"
+          },
+          {
+            "became": "false",
+            "file": "contacts.lsrk",
+            "line": "339",
+            "reason": "The callers discard this bool (let _=, or return it to a caller that does); every write goes through t.pos.",
+            "was": "true"
+          },
+          {
+            "became": ">=",
+            "file": "contacts.lsrk",
+            "line": "342",
+            "reason": "Every close follows the open that raised depth, so depth>0 and depth>=0 both hold here.",
+            "was": ">"
+          },
+          {
+            "became": "true",
+            "file": "contacts.lsrk",
+            "line": "342",
+            "reason": "Every close follows the open that raised depth, so depth>0 always holds here.",
+            "was": "t.depth>0"
+          },
+          {
+            "became": "19",
+            "file": "contacts.lsrk",
+            "line": "348",
+            "reason": "Callers pass u8, u32 or i32 values, at most 10 digits, so n never reaches 19 and this bound and branch are unreachable.",
+            "was": "20"
+          },
+          {
+            "became": "21",
+            "file": "contacts.lsrk",
+            "line": "348",
+            "reason": "A larger digit buffer holds the same at most 10 digits.",
+            "was": "20"
+          },
+          {
+            "became": "19",
+            "file": "contacts.lsrk",
+            "line": "355",
+            "reason": "Callers pass u8, u32 or i32 values, at most 10 digits, so n never reaches 19 and this bound and branch are unreachable.",
+            "was": "20"
+          },
+          {
+            "became": "21",
+            "file": "contacts.lsrk",
+            "line": "355",
+            "reason": "Callers pass u8, u32 or i32 values, at most 10 digits, so n never reaches 19 and this bound and branch are unreachable.",
+            "was": "20"
+          },
+          {
+            "became": ">",
+            "file": "contacts.lsrk",
+            "line": "355",
+            "reason": "Callers pass u8, u32 or i32 values, at most 10 digits, so n never reaches 19 and this bound and branch are unreachable.",
+            "was": ">="
+          },
+          {
+            "became": "false",
+            "file": "contacts.lsrk",
+            "line": "355",
+            "reason": "Callers pass u8, u32 or i32 values, at most 10 digits, so n never reaches 19 and this bound and branch are unreachable.",
+            "was": "n>=20"
+          },
+          {
+            "became": "false",
+            "file": "contacts.lsrk",
+            "line": "355",
+            "reason": "Callers pass u8, u32 or i32 values, at most 10 digits, so n never reaches 19 and this bound and branch are unreachable.",
+            "was": "true"
+          },
+          {
+            "became": "false",
+            "file": "contacts.lsrk",
+            "line": "363",
+            "reason": "The callers discard this bool (let _=, or return it to a caller that does); every write goes through t.pos.",
+            "was": "true"
+          },
+          {
+            "became": "false",
+            "file": "contacts.lsrk",
+            "line": "367",
+            "reason": "The callers discard this bool (let _=, or return it to a caller that does); every write goes through t.pos.",
+            "was": "true"
+          },
+          {
+            "became": "false",
+            "file": "contacts.lsrk",
+            "line": "374",
+            "reason": "The callers discard this bool (let _=, or return it to a caller that does); every write goes through t.pos.",
+            "was": "true"
+          },
+          {
+            "became": "false",
+            "file": "contacts.lsrk",
+            "line": "380",
+            "reason": "The callers discard this bool (let _=, or return it to a caller that does); every write goes through t.pos.",
+            "was": "true"
+          },
+          {
+            "became": "false",
+            "file": "contacts.lsrk",
+            "line": "387",
+            "reason": "The callers discard this bool (let _=, or return it to a caller that does); every write goes through t.pos.",
+            "was": "true"
+          },
+          {
+            "became": "false",
+            "file": "contacts.lsrk",
+            "line": "395",
+            "reason": "The callers discard this bool (let _=, or return it to a caller that does); every write goes through t.pos.",
+            "was": "true"
+          },
+          {
+            "became": "true",
+            "file": "contacts.lsrk",
+            "line": "403",
+            "reason": "The surviving occurrence is braced: false; braced is read only for the first field of a struct, and this field is not first, so braced: false writes the same text. (first: true is refused.)",
+            "was": "false"
+          },
+          {
+            "became": "false",
+            "file": "contacts.lsrk",
+            "line": "407",
+            "reason": "The callers discard this bool (let _=, or return it to a caller that does); every write goes through t.pos.",
+            "was": "true"
+          },
+          {
+            "became": "false",
+            "file": "contacts.lsrk",
+            "line": "412",
+            "reason": "The callers discard this bool (let _=, or return it to a caller that does); every write goes through t.pos.",
+            "was": "true"
+          },
+          {
+            "became": "false",
+            "file": "contacts.lsrk",
+            "line": "419",
+            "reason": "braced is read only for the first field of a struct, and this field is not first, so braced: false writes the same text.",
+            "was": "true"
+          },
+          {
+            "became": "false",
+            "file": "contacts.lsrk",
+            "line": "425",
+            "reason": "The callers discard this bool (let _=, or return it to a caller that does); every write goes through t.pos.",
+            "was": "true"
+          },
+          {
+            "became": "false",
+            "file": "contacts.lsrk",
+            "line": "438",
+            "reason": "braced is read only for the first field of a struct, and this field is not first, so braced: false writes the same text.",
+            "was": "true"
+          },
+          {
+            "became": "false",
+            "file": "contacts.lsrk",
+            "line": "441",
+            "reason": "braced is read only for the first field of a struct, and this field is not first, so braced: false writes the same text.",
+            "was": "true"
+          },
+          {
+            "became": "false",
+            "file": "contacts.lsrk",
+            "line": "444",
+            "reason": "braced is read only for the first field of a struct, and this field is not first, so braced: false writes the same text.",
+            "was": "true"
+          },
+          {
+            "became": "false",
+            "file": "contacts.lsrk",
+            "line": "447",
+            "reason": "braced is read only for the first field of a struct, and this field is not first, so braced: false writes the same text.",
+            "was": "true"
+          },
+          {
+            "became": "false",
+            "file": "contacts.lsrk",
+            "line": "451",
+            "reason": "The callers discard this bool (let _=, or return it to a caller that does); every write goes through t.pos.",
+            "was": "true"
+          },
+          {
+            "became": "false",
+            "file": "contacts.lsrk",
+            "line": "458",
+            "reason": "braced is read only for the first field of a struct, and this field is not first, so braced: false writes the same text.",
+            "was": "true"
+          },
+          {
+            "became": "false",
+            "file": "contacts.lsrk",
+            "line": "462",
+            "reason": "braced is read only for the first field of a struct, and this field is not first, so braced: false writes the same text.",
+            "was": "true"
+          },
+          {
+            "became": "false",
+            "file": "contacts.lsrk",
+            "line": "465",
+            "reason": "braced is read only for the first field of a struct, and this field is not first, so braced: false writes the same text.",
+            "was": "true"
+          },
+          {
+            "became": "false",
+            "file": "contacts.lsrk",
+            "line": "468",
+            "reason": "braced is read only for the first field of a struct, and this field is not first, so braced: false writes the same text.",
+            "was": "true"
+          },
+          {
+            "became": "false",
+            "file": "contacts.lsrk",
+            "line": "473",
+            "reason": "The callers discard this bool (let _=, or return it to a caller that does); every write goes through t.pos.",
+            "was": "true"
+          },
+          {
+            "became": "false",
+            "file": "contacts.lsrk",
+            "line": "484",
+            "reason": "list_close returns to primary_text or slots_text, whose callers discard the bool; the empty list wrote \"[]\" already.",
+            "was": "true"
+          },
+          {
+            "became": "false",
+            "file": "contacts.lsrk",
+            "line": "525",
+            "reason": "braced is read only for the first field of a struct, and this field is not first, so braced: false writes the same text.",
+            "was": "true"
           }
         ],
         "timed_out": 0
@@ -901,10 +1167,10 @@
           "timed_out": 0
         },
         "contacts": {
-          "equivalent": 8,
-          "refused": 304,
-          "seeded": 312,
-          "timed_out": 0
+          "equivalent": 49,
+          "refused": 681,
+          "seeded": 738,
+          "timed_out": 8
         },
         "development": {
           "equivalent": 0,
@@ -914,8 +1180,8 @@
         },
         "loans": {
           "equivalent": 5,
-          "refused": 100,
-          "seeded": 105,
+          "refused": 76,
+          "seeded": 81,
           "timed_out": 0
         },
         "pending": {
@@ -973,7 +1239,7 @@
         "ignored": 0,
         "passed": 1
       },
-      "private_sha256": "8a1ebe417fbb8c446b712dd9796e33975eb6e880f051647331b75a1a982f1c1e",
+      "private_sha256": "5c852c44cc36b52786bd51a653845db96deb52181fea08d04e0ede48733fd2a4",
       "private_vectors": {
         "refused": [
           "backwards",
@@ -997,7 +1263,7 @@
       "query_harness": {
         "failed": 0,
         "ignored": 0,
-        "passed": 3
+        "passed": 4
       },
       "refused": [
         "prefix",
@@ -1025,36 +1291,36 @@
         "message",
         "stable"
       ],
-      "replay_sha256": "9ade6430c41991f38dead32d728aa2609fed5b3f41117eef5d60bea27334f5e4",
+      "replay_sha256": "314d45ba27526402c7b4feafd7b32114a1ace8b046b2136ff902e54853ec7ae3",
       "snapshots": 1800,
       "snapshots_sha256": "2341886e2ee2f6ef74889af825e63b40f7b636f2d4f99098f45b0481898a2f06",
-      "tests": 3128,
+      "tests": 3136,
       "topics": 76,
       "topics_harness": {
         "failed": 0,
         "ignored": 0,
-        "passed": 8
+        "passed": 9
       },
       "total_mutations": 38,
-      "total_tests": 3191,
+      "total_tests": 3199,
       "trace_sha256": "791c2e4e4b7df82f4779a0ae5bd1a3b21e28ec8419f417941f91db1c6ca18c81",
       "vector_sha256": {
         "admissions.lsrk": "8203a7c8402a0926e6ff5d8e8ee25263b268af82808920fb82c6bc6f011b2694",
         "admit_corpus.lsrk": "fb1e64847694181ce9bf41381749983fda136086bda3bf8485e3d334a4a76ff2",
         "corpus.lsrk": "352a91193c2d9c9035564b2c753dc2f5b41532a24e4ece588f0e78fd2b18702c",
         "pending_cases.lsrk": "58c157f634c32307dbacea087ae930c73dd9da78b8d918bd8ce5d3ff372cb90c",
-        "pending_corpus.lsrk": "6e77b8ba4e6dc783cbc5da75746eb0f0eb578d7d4ca4f482a8926770717ec687",
+        "pending_corpus.lsrk": "4e590ef4eefa9062d613d3832c86dedeca2237266acb95ddc69891881d0f9396",
         "snapshot_corpus.lsrk": "a9f1fb939a19cc50f4255eeb644994f1dcceefd40c973841b36542fb370ca836",
-        "vectors.lsrk": "ada31aabd990f4953d67eeec29409578b2c9e8632f71282fa7d1a51752087d33"
+        "vectors.lsrk": "9eaf034afe5629b1901d026811de759908b2e133ef16c2026d96d198efd77ac0"
       },
       "wasm_admissions": 2823,
-      "wasm_vectors": 119
+      "wasm_vectors": 122
     },
     "3": {
       "adapter_queries": {
         "failed": 0,
         "ignored": 0,
-        "passed": 3
+        "passed": 4
       },
       "adapter_topics": {
         "failed": 0,
@@ -1067,7 +1333,7 @@
         "input_fixes": 29,
         "input_tags": 1
       },
-      "bypass_refused": 44,
+      "bypass_refused": 48,
       "bypass_symbols": [
         "gc_development_capsule_input",
         "gc_development_event",
@@ -1078,8 +1344,6 @@
         "gc_development_size",
         "gc_development_topic",
         "gc_development_topic_reserved",
-        "gc_events_anchors",
-        "gc_events_contact_admit",
         "gc_events_debug",
         "gc_events_delivery_check",
         "gc_events_edit_moves",
@@ -1095,7 +1359,12 @@
         "gc_events_press_index",
         "gc_events_project",
         "gc_events_resume",
-        "gc_events_slot_anchor",
+        "gc_events_rows_admit",
+        "gc_events_rows_find",
+        "gc_events_rows_primary",
+        "gc_events_rows_read",
+        "gc_events_rows_text",
+        "gc_events_rows_write",
         "gc_events_supersedes",
         "gc_events_tapped",
         "gc_events_validate",
@@ -1112,6 +1381,7 @@
         "gc_player_input_pressed",
         "gc_player_input_pressed_within",
         "gc_player_input_released",
+        "gc_sim_contact_anchor",
         "gc_sim_slot_anchor"
       ],
       "commands": [
@@ -1141,8 +1411,8 @@
       "inline_input_tests": 3,
       "scope": {
         "game/core/src/development.rs": "K handles topic and capsule policy, refusal text, typed field encoding and ordered command selection. The game's own Data derive materializes its command type. The wasm32 release refusal (code only, no text) is a cfg branch no stage builds",
-        "game/core/src/input.rs": "K admits and indexes events and edits packed moves. Rust lends growable Vecs between calls and materializes typed Data",
-        "game/core/src/input/contacts.rs": "K validates, canonicalizes, looks up and transitions contact lists and supplies every refusal class and offset. Rust still owns the Anchors struct and its two Vecs between calls, re-encodes them for each call and decodes K output back into them",
+        "game/core/src/input.rs": "K admits, indexes, validates, orders and edits events and moves. Rust keeps the typed rows the crate API borrows or other groups read (InputEvent, Inbound, Press, Held: names and payloads no K record can hold, BLOCKERS.md), their Data derive and Debug, and lends them per call. The published shared/pending.lsrk directory frees none of it yet (NOTES.md, For the lead)",
+        "game/core/src/input/contacts.rs": "Anchor and held-contact rows are K records (GcEventsAnchorRow, GcEventsHeldRow); K reads, writes, finds, admits and prints them. Rust allocates the two Vecs of K rows between calls and lends them, converts a Pointer to a sample row and keeps ContactSlot's public derives. Partial until the whole check passes on this form",
         "game/core/tests/development_delivery.rs": "Reserved prefix and release refusals",
         "game/core/tests/input.rs": "Tick inputs including order and pause",
         "game/core/tests/input_fixes.rs": "Stress frames also run through native and wasm ABIs",
@@ -1156,5 +1426,5 @@
     }
   },
   "shared_sha256": "749d98737019b5cf8abe3594bc7f9a91b5434ad51f88e913b339f4ec2a8b942f",
-  "source_sha256": "3f5be6a3ca8e60ef78d026a0c92b573224ae68d53eef71d6f30a4a849b9ad6c2"
+  "source_sha256": "71a414ba402d4efb5c0b67505a1ea900ac207d982c113af4be065c687ecedef0"
 }

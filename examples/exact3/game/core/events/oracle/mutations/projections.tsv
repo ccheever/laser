@@ -1,41 +1,41 @@
 file	line	class	was	became	result	seconds	source
-events/projections.lsrk	5	1	not	(removed)	refused	2	return pressed and released and not held
-events/projections.lsrk	14	1	not gc_events_take(src:, edit r:, n: 9)	false	refused	1	if not gc_events_take(src:, edit r:, n: 9): return GC_EVENTS_BAD
-events/projections.lsrk	14	1	not gc_events_take(src:, edit r:, n: 9)	true	refused	1	if not gc_events_take(src:, edit r:, n: 9): return GC_EVENTS_BAD
-events/projections.lsrk	15	1	true	false	refused	1	if not gc_events_blob(src:, edit r:, text: true): return GC_EVENTS_BAD
-events/projections.lsrk	15	1	not	(removed)	refused	1	if not gc_events_blob(src:, edit r:, text: true): return GC_EVENTS_BAD
+events/projections.lsrk	5	1	not	(removed)	refused	4	return pressed and released and not held
+events/projections.lsrk	14	1	not gc_events_take(src:, edit r:, n: 9)	false	refused	2	if not gc_events_take(src:, edit r:, n: 9): return GC_EVENTS_BAD
+events/projections.lsrk	14	1	not gc_events_take(src:, edit r:, n: 9)	true	refused	3	if not gc_events_take(src:, edit r:, n: 9): return GC_EVENTS_BAD
+events/projections.lsrk	15	1	true	false	refused	3	if not gc_events_blob(src:, edit r:, text: true): return GC_EVENTS_BAD
+events/projections.lsrk	15	1	not	(removed)	refused	3	if not gc_events_blob(src:, edit r:, text: true): return GC_EVENTS_BAD
 events/projections.lsrk	17	1	site==0	true	refused	2	if site==0: continue
-events/projections.lsrk	21	1	<	<=	refused	0	for j in 0..<n:
-events/projections.lsrk	23	1	not	(removed)	refused	1	if not gc_events_take(src:, edit r: other, n: 9): return GC_EVENTS_BAD
+events/projections.lsrk	21	1	<	<=	refused	1	for j in 0..<n:
+events/projections.lsrk	23	1	not	(removed)	refused	3	if not gc_events_take(src:, edit r: other, n: 9): return GC_EVENTS_BAD
 events/projections.lsrk	24	1	not gc_events_blob(src:, edit r: other, text: true)	true	refused	2	if not gc_events_blob(src:, edit r: other, text: true): return GC_EVENTS_BAD
-events/projections.lsrk	26	1	>=	>	refused	1	if loc!=0 and (loc!=site or j>=i): continue
+events/projections.lsrk	26	1	>=	>	refused	3	if loc!=0 and (loc!=site or j>=i): continue
 events/projections.lsrk	26	1	!=	==	refused	2	if loc!=0 and (loc!=site or j>=i): continue
-events/projections.lsrk	26	1	!=	==	refused	2	if loc!=0 and (loc!=site or j>=i): continue
-events/projections.lsrk	27	1	and	or	refused	1	if src[at]==src[p] and gc_events_names(src:, a: at+9, b: p+9)==1:
+events/projections.lsrk	26	1	!=	==	refused	4	if loc!=0 and (loc!=site or j>=i): continue
+events/projections.lsrk	27	1	and	or	refused	4	if src[at]==src[p] and gc_events_names(src:, a: at+9, b: p+9)==1:
 events/projections.lsrk	28	1	true	false	refused	2	skip=true
-events/projections.lsrk	30	1	skip	true	refused	1	if skip: continue
-events/projections.lsrk	30	1	skip	false	refused	1	if skip: continue
-events/projections.lsrk	31	1	count>=indices.len	false	refused	1	if count>=indices.len: return GC_EVENTS_BAD
-events/projections.lsrk	31	1	>=	>	refused	1	if count>=indices.len: return GC_EVENTS_BAD
-events/projections.lsrk	34	1	or	and	refused	2	if r.error!=0 or r.pos!=src.len: return GC_EVENTS_BAD
-events/projections.lsrk	34	1	!=	==	refused	1	if r.error!=0 or r.pos!=src.len: return GC_EVENTS_BAD
-events/projections.lsrk	46	1	steps.len%3!=0	true	refused	1	if steps.len%3!=0: return GcEventsMigration(keep: 2, resource:)
-events/projections.lsrk	46	1	steps.len%3!=0	false	refused	1	if steps.len%3!=0: return GcEventsMigration(keep: 2, resource:)
-events/projections.lsrk	50	1	or	and	refused	1	if steps[p]!=id or steps[p+2]==2: continue
-events/projections.lsrk	51	1	==	!=	refused	1	if steps[p+2]==0: return GcEventsMigration(keep: 0, resource: id)
-events/projections.lsrk	51	1	steps[p+2]==0	true	refused	1	if steps[p+2]==0: return GcEventsMigration(keep: 0, resource: id)
+events/projections.lsrk	30	1	skip	true	refused	3	if skip: continue
+events/projections.lsrk	30	1	skip	false	refused	2	if skip: continue
+events/projections.lsrk	31	1	count>=indices.len	false	refused	2	if count>=indices.len: return GC_EVENTS_BAD
+events/projections.lsrk	31	1	>=	>	refused	3	if count>=indices.len: return GC_EVENTS_BAD
+events/projections.lsrk	34	1	or	and	refused	3	if r.error!=0 or r.pos!=src.len: return GC_EVENTS_BAD
+events/projections.lsrk	34	1	!=	==	refused	3	if r.error!=0 or r.pos!=src.len: return GC_EVENTS_BAD
+events/projections.lsrk	46	1	steps.len%3!=0	true	refused	3	if steps.len%3!=0: return GcEventsMigration(keep: 2, resource:)
+events/projections.lsrk	46	1	steps.len%3!=0	false	refused	3	if steps.len%3!=0: return GcEventsMigration(keep: 2, resource:)
+events/projections.lsrk	50	1	or	and	refused	3	if steps[p]!=id or steps[p+2]==2: continue
+events/projections.lsrk	51	1	==	!=	refused	3	if steps[p+2]==0: return GcEventsMigration(keep: 0, resource: id)
+events/projections.lsrk	51	1	steps[p+2]==0	true	refused	2	if steps[p+2]==0: return GcEventsMigration(keep: 0, resource: id)
 events/projections.lsrk	61	1	<	<=	refused	0	for i in 0..<n:
-events/projections.lsrk	63	1	not	(removed)	refused	1	if not gc_events_event(src:, edit r:, slots: true): return gc_events_result(r:, size: src.len, written: 0)
-events/projections.lsrk	63	1	not gc_events_event(src:, edit r:, slots: true)	true	refused	1	if not gc_events_event(src:, edit r:, slots: true): return gc_events_result(r:, size: src.len, written: 0)
-events/projections.lsrk	63	1	not gc_events_event(src:, edit r:, slots: true)	false	refused	1	if not gc_events_event(src:, edit r:, slots: true): return gc_events_result(r:, size: src.len, written: 0)
-events/projections.lsrk	64	1	==	!=	refused	2	if i>=after and src.read_u32_le(p+9)==kind:
-events/projections.lsrk	64	1	>=	>	refused	1	if i>=after and src.read_u32_le(p+9)==kind:
+events/projections.lsrk	63	1	not	(removed)	refused	3	if not gc_events_event(src:, edit r:, slots: true): return gc_events_result(r:, size: src.len, written: 0)
+events/projections.lsrk	63	1	not gc_events_event(src:, edit r:, slots: true)	true	refused	5	if not gc_events_event(src:, edit r:, slots: true): return gc_events_result(r:, size: src.len, written: 0)
+events/projections.lsrk	63	1	not gc_events_event(src:, edit r:, slots: true)	false	refused	2	if not gc_events_event(src:, edit r:, slots: true): return gc_events_result(r:, size: src.len, written: 0)
+events/projections.lsrk	64	1	==	!=	refused	3	if i>=after and src.read_u32_le(p+9)==kind:
+events/projections.lsrk	64	1	>=	>	refused	2	if i>=after and src.read_u32_le(p+9)==kind:
 events/projections.lsrk	66	1	or	and	refused	2	if r.pos!=src.len or r.error!=0: return gc_events_result(r:, size: src.len, written: 0)
-events/projections.lsrk	66	1	!=	==	refused	1	if r.pos!=src.len or r.error!=0: return gc_events_result(r:, size: src.len, written: 0)
-events/projections.lsrk	74	1	parsed.code!=0	false	refused	2	if parsed.code!=0: return parsed
-events/projections.lsrk	75	1	parsed.pos!=shape.len	false	refused	1	if parsed.pos!=shape.len:
-events/projections.lsrk	75	1	parsed.pos!=shape.len	true	refused	2	if parsed.pos!=shape.len:
-events/projections.lsrk	80	1	nodes.len<8	true	refused	1	if nodes.len<8:
-events/projections.lsrk	80	1	nodes.len<8	false	SURVIVED	1	if nodes.len<8:
-events/projections.lsrk	89	1	==	!=	refused	1	return left_line==right_line and left_column==right_column and left_file.len==right_file.len and gd_match(src: left_file, pat: right_file, at: 0)
-events/projections.lsrk	89	1	==	!=	refused	1	return left_line==right_line and left_column==right_column and left_file.len==right_file.len and gd_match(src: left_file, pat: right_file, at: 0)
+events/projections.lsrk	66	1	!=	==	refused	4	if r.pos!=src.len or r.error!=0: return gc_events_result(r:, size: src.len, written: 0)
+events/projections.lsrk	74	1	parsed.code!=0	false	refused	3	if parsed.code!=0: return parsed
+events/projections.lsrk	75	1	parsed.pos!=shape.len	false	refused	3	if parsed.pos!=shape.len:
+events/projections.lsrk	75	1	parsed.pos!=shape.len	true	refused	3	if parsed.pos!=shape.len:
+events/projections.lsrk	80	1	nodes.len<8	true	refused	2	if nodes.len<8:
+events/projections.lsrk	80	1	nodes.len<8	false	SURVIVED	3	if nodes.len<8:
+events/projections.lsrk	89	1	==	!=	refused	2	return left_line==right_line and left_column==right_column and left_file.len==right_file.len and gd_match(src: left_file, pat: right_file, at: 0)
+events/projections.lsrk	89	1	==	!=	refused	3	return left_line==right_line and left_column==right_column and left_file.len==right_file.len and gd_match(src: left_file, pat: right_file, at: 0)

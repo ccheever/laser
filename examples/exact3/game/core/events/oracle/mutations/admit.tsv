@@ -1,41 +1,41 @@
 file	line	class	was	became	result	seconds	source
-events/admit.lsrk	12	1	pos>=dst.len	true	refused	4	if pos>=dst.len: return GC_EVENTS_BAD
-events/admit.lsrk	28	1	and	or	refused	4	while i<used and rows[i]==k:
-events/admit.lsrk	45	1	!=	==	refused	4	if k!=GC_EVENTS_MESSAGE: pos=gc_events_byte(edit dst:, pos:, value: v.pl)
-events/admit.lsrk	51	1	or	and	refused	5	if k==GC_EVENTS_PRIMARY or k==GC_EVENTS_ANCHOR:
-events/admit.lsrk	57	1	==	!=	refused	4	if k==GC_EVENTS_SLOT or k==GC_EVENTS_CONTACT:
-events/admit.lsrk	57	1	==	!=	refused	4	if k==GC_EVENTS_SLOT or k==GC_EVENTS_CONTACT:
-events/admit.lsrk	60	1	==	!=	refused	4	if k==GC_EVENTS_CONTACT: return pos
-events/admit.lsrk	71	1	!=	==	refused	4	if rows[i]!=kind:
-events/admit.lsrk	71	1	rows[i]!=kind	true	refused	4	if rows[i]!=kind:
-events/admit.lsrk	72	1	or	and	refused	4	if not state.fold or kind!=GC_EVENTS_UP or rows[i]!=GC_EVENTS_ACTION or rows[i+4]!=2: continue
-events/admit.lsrk	84	1	k==5	true	refused	3	if k==5: kind=GC_EVENTS_ANCHOR
-events/admit.lsrk	108	1	==	!=	refused	5	if tag==7:
-events/admit.lsrk	115	1	==	!=	refused	5	if tag==6: key.kind=5
-events/admit.lsrk	122	1	a.name!=b.name	true	refused	5	if a.name!=b.name:
-events/admit.lsrk	123	1	a.name==GC_EVENTS_BAD	true	refused	4	if a.name==GC_EVENTS_BAD: return true
-events/admit.lsrk	124	1	b.name==GC_EVENTS_BAD	true	refused	4	if b.name==GC_EVENTS_BAD: return false
-events/admit.lsrk	126	1	cmp!=1	true	refused	5	if cmp!=1: return cmp==0
-events/admit.lsrk	127	1	a.kind!=b.kind	false	refused	4	if a.kind!=b.kind: return a.kind<b.kind
-events/admit.lsrk	128	1	<	<=	refused	4	return a.view<b.view
-events/admit.lsrk	139	1	n>order.len/2	true	refused	4	if n>order.len/2: return false
-events/admit.lsrk	151	1	<	<=	refused	4	while w<high:
-events/admit.lsrk	152	1	and	or	refused	5	if a<mid and b<high: state.visits+=1
-events/admit.lsrk	153	1	a==mid or (b<high and gc_events_less(src:, left: order[b], right: order[a]))	false	refused	4	if a==mid or (b<high and gc_events_less(src:, left: order[b], right: order[a])):
-events/admit.lsrk	153	1	a==mid or (b<high and gc_events_less(src:, left: order[b], right: order[a]))	true	refused	3	if a==mid or (b<high and gc_events_less(src:, left: order[b], right: order[a])):
-events/admit.lsrk	170	1	tag<=2	true	refused	4	if tag<=2: return gc_events_apply_action(src:, edit rows:, edit state:, tag:, pl:, p:)
-events/admit.lsrk	171	1	==	!=	refused	4	if tag==3 or tag==7: return gc_events_apply_pointer(src:, edit rows:, edit state:, pl:, p:, slot: tag==7)
-events/admit.lsrk	171	1	or	and	refused	4	if tag==3 or tag==7: return gc_events_apply_pointer(src:, edit rows:, edit state:, pl:, p:, slot: tag==7)
-events/admit.lsrk	172	1	==	!=	refused	4	if tag==4: state.args+=1
-events/admit.lsrk	178	1	true	false	refused	6	return true
-events/admit.lsrk	183	1	status==0	false	refused	3	if status==0:
-events/admit.lsrk	196	1	not	(removed)	refused	4	if not gc_events_active(src:, edit r:, edit rows:, edit state:): return gc_events_refuse(r:, state:)
-events/admit.lsrk	196	1	not gc_events_active(src:, edit r:, edit rows:, edit state:)	true	refused	4	if not gc_events_active(src:, edit r:, edit rows:, edit state:): return gc_events_refuse(r:, state:)
-events/admit.lsrk	203	1	i==due and src.read_u64_le(at)<=tick	true	refused	6	if i==due and src.read_u64_le(at)<=tick:
-events/admit.lsrk	208	1	r.error!=0 or r.pos!=src.len	false	refused	4	if r.error!=0 or r.pos!=src.len:
-events/admit.lsrk	212	1	==	!=	refused	4	if fold and fault==6: state.visits+=as_u64(due)*%as_u64(n)
-events/admit.lsrk	216	1	not gc_events_apply(src:, at: order[i], edit rows:, edit state:)	true	refused	4	if not gc_events_apply(src:, at: order[i], edit rows:, edit state:): return gc_events_refuse(r:, state:)
-events/admit.lsrk	216	1	not	(removed)	refused	4	if not gc_events_apply(src:, at: order[i], edit rows:, edit state:): return gc_events_refuse(r:, state:)
-events/admit.lsrk	218	1	>	>=	refused	4	if state.args>0:
-events/admit.lsrk	219	1	==	!=	refused	4	if fault==15:
-events/admit.lsrk	225	1	==	!=	refused	4	if size==GC_EVENTS_BAD: return gc_events_refuse(r:, state:)
+events/admit.lsrk	12	1	pos>=dst.len	true	refused	19	if pos>=dst.len: return GC_EVENTS_BAD
+events/admit.lsrk	28	1	and	or	refused	14	while i<used and rows[i]==k:
+events/admit.lsrk	45	1	!=	==	refused	11	if k!=GC_EVENTS_MESSAGE: pos=gc_events_byte(edit dst:, pos:, value: v.pl)
+events/admit.lsrk	51	1	or	and	refused	10	if k==GC_EVENTS_PRIMARY or k==GC_EVENTS_ANCHOR:
+events/admit.lsrk	57	1	==	!=	refused	15	if k==GC_EVENTS_SLOT or k==GC_EVENTS_CONTACT:
+events/admit.lsrk	57	1	==	!=	refused	14	if k==GC_EVENTS_SLOT or k==GC_EVENTS_CONTACT:
+events/admit.lsrk	60	1	==	!=	refused	13	if k==GC_EVENTS_CONTACT: return pos
+events/admit.lsrk	71	1	!=	==	refused	11	if rows[i]!=kind:
+events/admit.lsrk	71	1	rows[i]!=kind	true	refused	11	if rows[i]!=kind:
+events/admit.lsrk	72	1	or	and	refused	15	if not state.fold or kind!=GC_EVENTS_UP or rows[i]!=GC_EVENTS_ACTION or rows[i+4]!=2: continue
+events/admit.lsrk	84	1	k==5	true	refused	13	if k==5: kind=GC_EVENTS_ANCHOR
+events/admit.lsrk	108	1	==	!=	refused	14	if tag==7:
+events/admit.lsrk	115	1	==	!=	refused	19	if tag==6: key.kind=5
+events/admit.lsrk	122	1	a.name!=b.name	true	refused	10	if a.name!=b.name:
+events/admit.lsrk	123	1	a.name==GC_EVENTS_BAD	true	refused	12	if a.name==GC_EVENTS_BAD: return true
+events/admit.lsrk	124	1	b.name==GC_EVENTS_BAD	true	refused	7	if b.name==GC_EVENTS_BAD: return false
+events/admit.lsrk	126	1	cmp!=1	true	refused	18	if cmp!=1: return cmp==0
+events/admit.lsrk	127	1	a.kind!=b.kind	false	refused	19	if a.kind!=b.kind: return a.kind<b.kind
+events/admit.lsrk	128	1	<	<=	refused	15	return a.view<b.view
+events/admit.lsrk	139	1	n>order.len/2	true	refused	18	if n>order.len/2: return false
+events/admit.lsrk	151	1	<	<=	refused	10	while w<high:
+events/admit.lsrk	152	1	and	or	refused	7	if a<mid and b<high: state.visits+=1
+events/admit.lsrk	153	1	a==mid or (b<high and gc_events_less(src:, left: order[b], right: order[a]))	false	refused	21	if a==mid or (b<high and gc_events_less(src:, left: order[b], right: order[a])):
+events/admit.lsrk	153	1	a==mid or (b<high and gc_events_less(src:, left: order[b], right: order[a]))	true	refused	11	if a==mid or (b<high and gc_events_less(src:, left: order[b], right: order[a])):
+events/admit.lsrk	170	1	tag<=2	true	refused	7	if tag<=2: return gc_events_apply_action(src:, edit rows:, edit state:, tag:, pl:, p:)
+events/admit.lsrk	171	1	==	!=	refused	14	if tag==3 or tag==7: return gc_events_apply_pointer(src:, edit rows:, edit state:, pl:, p:, slot: tag==7)
+events/admit.lsrk	171	1	or	and	refused	15	if tag==3 or tag==7: return gc_events_apply_pointer(src:, edit rows:, edit state:, pl:, p:, slot: tag==7)
+events/admit.lsrk	172	1	==	!=	refused	11	if tag==4: state.args+=1
+events/admit.lsrk	178	1	true	false	refused	7	return true
+events/admit.lsrk	183	1	status==0	false	refused	14	if status==0:
+events/admit.lsrk	196	1	not	(removed)	refused	15	if not gc_events_active(src:, edit r:, edit rows:, edit state:): return gc_events_refuse(r:, state:)
+events/admit.lsrk	196	1	not gc_events_active(src:, edit r:, edit rows:, edit state:)	true	refused	15	if not gc_events_active(src:, edit r:, edit rows:, edit state:): return gc_events_refuse(r:, state:)
+events/admit.lsrk	203	1	i==due and src.read_u64_le(at)<=tick	true	refused	14	if i==due and src.read_u64_le(at)<=tick:
+events/admit.lsrk	208	1	r.error!=0 or r.pos!=src.len	false	refused	15	if r.error!=0 or r.pos!=src.len:
+events/admit.lsrk	212	1	==	!=	refused	17	if fold and fault==6: state.visits+=as_u64(due)*%as_u64(n)
+events/admit.lsrk	216	1	not gc_events_apply(src:, at: order[i], edit rows:, edit state:)	true	refused	6	if not gc_events_apply(src:, at: order[i], edit rows:, edit state:): return gc_events_refuse(r:, state:)
+events/admit.lsrk	216	1	not	(removed)	refused	14	if not gc_events_apply(src:, at: order[i], edit rows:, edit state:): return gc_events_refuse(r:, state:)
+events/admit.lsrk	218	1	>	>=	refused	22	if state.args>0:
+events/admit.lsrk	219	1	==	!=	refused	29	if fault==15:
+events/admit.lsrk	225	1	==	!=	refused	18	if size==GC_EVENTS_BAD: return gc_events_refuse(r:, state:)

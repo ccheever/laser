@@ -1,41 +1,41 @@
 file	line	class	was	became	result	seconds	source
-events/state.lsrk	52	1	false	true	refused	4	if rows.len-end<5: return false
-events/state.lsrk	52	1	rows.len-end<5	false	refused	5	if rows.len-end<5: return false
-events/state.lsrk	82	1	>=	>	refused	5	if i>=m: return 2
-events/state.lsrk	85	1	x!=y	false	refused	3	if x!=y: return gc_events_cmp(a: as_u32(x), b: as_u32(y))
-events/state.lsrk	89	1	a.kind<=2 and b.kind<=2 and a.pl!=b.pl	true	refused	4	if a.kind<=2 and b.kind<=2 and a.pl!=b.pl: return gc_events_cmp(a: a.pl, b: b.pl)
-events/state.lsrk	89	1	<=	<	refused	5	if a.kind<=2 and b.kind<=2 and a.pl!=b.pl: return gc_events_cmp(a: a.pl, b: b.pl)
-events/state.lsrk	96	1	view!=1	true	refused	4	if view!=1: return view
-events/state.lsrk	96	1	view!=1	false	refused	4	if view!=1: return view
-events/state.lsrk	121	1	not	(removed)	refused	4	if not gc_events_append(edit rows:, edit state:, v: gc_events_row(kind: GC_EVENTS_PLAYER, pl:, p: 0)): return false
-events/state.lsrk	127	1	k==2 and not gc_events_take(src:, edit r:, n: 8)	true	refused	5	if k==2 and not gc_events_take(src:, edit r:, n: 8): return false
-events/state.lsrk	139	1	not	(removed)	refused	4	if not gc_events_take(src:, edit r:, n: 1): return false
-events/state.lsrk	143	1	not	(removed)	refused	4	if not gc_events_take(src:, edit r:, n: 8): return false
-events/state.lsrk	148	1	not gc_events_append(edit rows:, edit state:, v: row)	false	refused	4	if not gc_events_append(edit rows:, edit state:, v: row): return false
-events/state.lsrk	162	1	r.error!=0	true	refused	4	if r.error!=0: return false
-events/state.lsrk	169	1	not gc_events_append(edit rows:, edit state:, v: held)	true	refused	3	if not gc_events_append(edit rows:, edit state:, v: held): return false
-events/state.lsrk	169	1	not gc_events_append(edit rows:, edit state:, v: held)	false	refused	4	if not gc_events_append(edit rows:, edit state:, v: held): return false
+events/state.lsrk	52	1	false	true	refused	7	if rows.len-end<5: return false
+events/state.lsrk	52	1	rows.len-end<5	false	refused	9	if rows.len-end<5: return false
+events/state.lsrk	82	1	>=	>	refused	10	if i>=m: return 2
+events/state.lsrk	85	1	x!=y	false	refused	8	if x!=y: return gc_events_cmp(a: as_u32(x), b: as_u32(y))
+events/state.lsrk	89	1	a.kind<=2 and b.kind<=2 and a.pl!=b.pl	true	refused	8	if a.kind<=2 and b.kind<=2 and a.pl!=b.pl: return gc_events_cmp(a: a.pl, b: b.pl)
+events/state.lsrk	89	1	<=	<	refused	13	if a.kind<=2 and b.kind<=2 and a.pl!=b.pl: return gc_events_cmp(a: a.pl, b: b.pl)
+events/state.lsrk	96	1	view!=1	true	refused	14	if view!=1: return view
+events/state.lsrk	96	1	view!=1	false	refused	15	if view!=1: return view
+events/state.lsrk	121	1	not	(removed)	refused	22	if not gc_events_append(edit rows:, edit state:, v: gc_events_row(kind: GC_EVENTS_PLAYER, pl:, p: 0)): return false
+events/state.lsrk	127	1	k==2 and not gc_events_take(src:, edit r:, n: 8)	true	refused	14	if k==2 and not gc_events_take(src:, edit r:, n: 8): return false
+events/state.lsrk	139	1	not	(removed)	refused	11	if not gc_events_take(src:, edit r:, n: 1): return false
+events/state.lsrk	143	1	not	(removed)	refused	13	if not gc_events_take(src:, edit r:, n: 8): return false
+events/state.lsrk	148	1	not gc_events_append(edit rows:, edit state:, v: row)	false	refused	15	if not gc_events_append(edit rows:, edit state:, v: row): return false
+events/state.lsrk	162	1	r.error!=0	true	refused	6	if r.error!=0: return false
+events/state.lsrk	169	1	not gc_events_append(edit rows:, edit state:, v: held)	true	refused	12	if not gc_events_append(edit rows:, edit state:, v: held): return false
+events/state.lsrk	169	1	not gc_events_append(edit rows:, edit state:, v: held)	false	refused	6	if not gc_events_append(edit rows:, edit state:, v: held): return false
 events/state.lsrk	172	1	<	<=	refused	1	for k in 0..<count:
-events/state.lsrk	180	1	and	or	refused	3	if state.fold and tag==1 and state.fault==5: return true
-events/state.lsrk	180	1	true	false	refused	4	if state.fold and tag==1 and state.fault==5: return true
-events/state.lsrk	184	1	not gc_events_insert(edit rows:, edit state:, i: player.i, v: person)	false	refused	4	if not gc_events_insert(edit rows:, edit state:, i: player.i, v: person): return false
-events/state.lsrk	186	1	tag==2	true	refused	5	if tag==2: v.kind=GC_EVENTS_AXIS
-events/state.lsrk	193	1	not gc_events_insert(edit rows:, edit state:, i: at.i, v:)	true	refused	4	if not gc_events_insert(edit rows:, edit state:, i: at.i, v:): return false
-events/state.lsrk	196	1	==	!=	refused	4	if tag==0 and not state.fold:
-events/state.lsrk	196	1	not	(removed)	refused	4	if tag==0 and not state.fold:
-events/state.lsrk	199	1	state.fault==3	true	refused	4	if state.fault==3:
-events/state.lsrk	204	1	==	!=	refused	3	if rows[k]==GC_EVENTS_PRESS and rows[k+1]==pl and gc_events_names(src:, a: rows[k+2], b: p)==1:
-events/state.lsrk	204	1	==	!=	refused	4	if rows[k]==GC_EVENTS_PRESS and rows[k+1]==pl and gc_events_names(src:, a: rows[k+2], b: p)==1:
-events/state.lsrk	204	1	and	or	refused	4	if rows[k]==GC_EVENTS_PRESS and rows[k+1]==pl and gc_events_names(src:, a: rows[k+2], b: p)==1:
-events/state.lsrk	209	1	and	or	refused	4	while pos<state.used and rows[pos]<=GC_EVENTS_PRESS: pos+=5
-events/state.lsrk	209	1	pos<state.used and rows[pos]<=GC_EVENTS_PRESS	false	refused	4	while pos<state.used and rows[pos]<=GC_EVENTS_PRESS: pos+=5
-events/state.lsrk	212	1	buffered.found	false	refused	4	if buffered.found:
-events/state.lsrk	217	1	==	!=	refused	4	if tag==1 and not state.fold: v.kind=GC_EVENTS_UP
-events/state.lsrk	230	1	==	!=	refused	4	if action==0 and (slot or not idx.found): return true
-events/state.lsrk	230	1	true	false	refused	5	if action==0 and (slot or not idx.found): return true
-events/state.lsrk	235	1	not state.fold or (not slot and state.fault==11)	false	refused	4	if not state.fold or (not slot and state.fault==11): v.flags=1
-events/state.lsrk	235	1	not state.fold or (not slot and state.fault==11)	true	refused	5	if not state.fold or (not slot and state.fault==11): v.flags=1
-events/state.lsrk	235	1	==	!=	refused	5	if not state.fold or (not slot and state.fault==11): v.flags=1
-events/state.lsrk	238	1	not gc_events_insert(edit rows:, edit state:, i: idx.i, v:)	false	refused	4	if not gc_events_insert(edit rows:, edit state:, i: idx.i, v:): return false
-events/state.lsrk	243	1	not slot and phase!=1	true	refused	4	if not slot and phase!=1:
-events/state.lsrk	246	1	rows[j]==GC_EVENTS_ANCHOR and rows[j+1]==pl and src.read_u32_le(rows[j+2])==src.read_u32_le(v.p)	true	refused	5	if rows[j]==GC_EVENTS_ANCHOR and rows[j+1]==pl and src.read_u32_le(rows[j+2])==src.read_u32_le(v.p): break
+events/state.lsrk	180	1	and	or	refused	14	if state.fold and tag==1 and state.fault==5: return true
+events/state.lsrk	180	1	true	false	refused	8	if state.fold and tag==1 and state.fault==5: return true
+events/state.lsrk	184	1	not gc_events_insert(edit rows:, edit state:, i: player.i, v: person)	false	refused	13	if not gc_events_insert(edit rows:, edit state:, i: player.i, v: person): return false
+events/state.lsrk	186	1	tag==2	true	refused	10	if tag==2: v.kind=GC_EVENTS_AXIS
+events/state.lsrk	193	1	not gc_events_insert(edit rows:, edit state:, i: at.i, v:)	true	refused	19	if not gc_events_insert(edit rows:, edit state:, i: at.i, v:): return false
+events/state.lsrk	196	1	==	!=	refused	12	if tag==0 and not state.fold:
+events/state.lsrk	196	1	not	(removed)	refused	14	if tag==0 and not state.fold:
+events/state.lsrk	199	1	state.fault==3	true	refused	11	if state.fault==3:
+events/state.lsrk	204	1	==	!=	refused	10	if rows[k]==GC_EVENTS_PRESS and rows[k+1]==pl and gc_events_names(src:, a: rows[k+2], b: p)==1:
+events/state.lsrk	204	1	==	!=	refused	13	if rows[k]==GC_EVENTS_PRESS and rows[k+1]==pl and gc_events_names(src:, a: rows[k+2], b: p)==1:
+events/state.lsrk	204	1	and	or	refused	16	if rows[k]==GC_EVENTS_PRESS and rows[k+1]==pl and gc_events_names(src:, a: rows[k+2], b: p)==1:
+events/state.lsrk	209	1	and	or	refused	11	while pos<state.used and rows[pos]<=GC_EVENTS_PRESS: pos+=5
+events/state.lsrk	209	1	pos<state.used and rows[pos]<=GC_EVENTS_PRESS	false	refused	6	while pos<state.used and rows[pos]<=GC_EVENTS_PRESS: pos+=5
+events/state.lsrk	212	1	buffered.found	false	refused	6	if buffered.found:
+events/state.lsrk	217	1	==	!=	refused	9	if tag==1 and not state.fold: v.kind=GC_EVENTS_UP
+events/state.lsrk	230	1	==	!=	refused	10	if action==0 and (slot or not idx.found): return true
+events/state.lsrk	230	1	true	false	refused	18	if action==0 and (slot or not idx.found): return true
+events/state.lsrk	235	1	not state.fold or (not slot and state.fault==11)	false	refused	10	if not state.fold or (not slot and state.fault==11): v.flags=1
+events/state.lsrk	235	1	not state.fold or (not slot and state.fault==11)	true	refused	17	if not state.fold or (not slot and state.fault==11): v.flags=1
+events/state.lsrk	235	1	==	!=	refused	20	if not state.fold or (not slot and state.fault==11): v.flags=1
+events/state.lsrk	238	1	not gc_events_insert(edit rows:, edit state:, i: idx.i, v:)	false	refused	16	if not gc_events_insert(edit rows:, edit state:, i: idx.i, v:): return false
+events/state.lsrk	243	1	not slot and phase!=1	true	refused	11	if not slot and phase!=1:
+events/state.lsrk	246	1	rows[j]==GC_EVENTS_ANCHOR and rows[j+1]==pl and src.read_u32_le(rows[j+2])==src.read_u32_le(v.p)	true	refused	16	if rows[j]==GC_EVENTS_ANCHOR and rows[j+1]==pl and src.read_u32_le(rows[j+2])==src.read_u32_le(v.p): break

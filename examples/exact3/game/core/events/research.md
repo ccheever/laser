@@ -460,3 +460,33 @@ It frees no line of `src/input.rs` yet:
 and the functions accept slices or a Rust-bindable arena. The public
 `held_moves` stays a Rust Vec while the tests that take and reassign it
 are frozen.
+
+### Rerun on 3214567e (Update 7)
+
+[observed] The whole `./check.sh` passed from a `git archive` of
+98732bc8b6 in 87 min 42 s ([evidence.json](evidence.json)). The
+library verified 1,079 of 1,666 Lean sites on native64 and on wasm32
+(587 residual on each). Update 7's carried capacities and the new row
+code both add sites. Results:
+- the three-arm replay passed 3,136 of 3,136;
+- native and wasm matched 2,823 admissions and 1,800 snapshots, and
+  wasm 122 vectors;
+- all 48 adapter early returns failed a Rust test;
+- the full kmutate tables hold 3,790 faults: 3,623 refused, 17 timed
+  out and 150 survivors on 138 ledger keys.
+
+`contacts.lsrk` was swept on 3214567e. `loans.lsrk` was swept on
+335a4d45 after its last edit. The other eleven files keep their
+335a4d45 tables, unchanged since then.
+
+[observed] Timing with the same protocol
+([prefix](oracle/baseline-3214567e.csv),
+[simulation](oracle/simulation-3214567e.csv)):
+- **Prefix:** median Rust 1.248 ms, K 1.533 ms. K was slower in all
+  ten pairs, by 0.177 to 2.628 ms.
+- **Simulation:** median Rust 1.283 ms, adapter 11.136 ms, Rust
+  control 1.243 ms. The paired difference was 5.633 to 12.058 ms.
+
+The call and byte counts (16,390 / 110,595 calls, 599,040 / 7,639,299
+bytes) and the hash are unchanged. [inferred] So the workload does
+not reach the anchor rows. Rust stays in place.
