@@ -39,7 +39,7 @@ for name in ['why','order']:
     s=source(name+'.rs')
     (src/(name+'.rs')).write_text(s[:s.index('impl ')] + body(name))
 diff=replace(source('diff.rs'),'        const SIDE:', '    }\n\n    /// The difference in words', body('clip'))
-(src/'diff.rs').write_text(diff.replace('DecodeError, Reader, Shape', 'DecodeError, Shape'))
+(src/'diff.rs').write_text(diff.replace('DecodeError, Reader, Shape', 'DecodeError, Shape').replace('LoadError, Parsed','LoadError'))
 for crate in ("core","scenario"):
     for path in (tree/"game"/crate/"tests").rglob("*"):
         if path.is_file(): assert (root/path.relative_to(tree)).read_bytes()==path.read_bytes()
@@ -57,7 +57,13 @@ watch=watch.replace('self.tools.began = crate::engine::marks(&self.world, &self.
 diff=(diff[:diff.index('    /// The difference in words')]+body('describe')+
       body('diff')+
       diff[diff.index('/// Where two saves'):diff.index('fn charge(')])
-(src/'diff.rs').write_text(diff.replace('DecodeError, Reader, Shape', 'DecodeError, Shape'))
+diff=replace(diff,'            let (_, _, diff, _) = paged.iter()', '            let found = self.world.resources.retained_difference(', """
+            let at = binding(paged.iter().map(|(key,..)|*key),id)?;
+            let (_,_,diff,_) = &paged[at];
+            let slot = binding(self.world.schema.resources.iter().map(|r|r.id),id)?;
+            let other_slot = binding(other.world.schema.resources.iter().map(|r|r.id),id)?;
+""")
+(src/'diff.rs').write_text(diff.replace('DecodeError, Reader, Shape', 'DecodeError, Shape').replace('LoadError, Parsed','LoadError'))
 
 # Negative controls use these same generated Rust bindings. A selected
 # binding returns an error before its native call. No test source changes.
@@ -73,8 +79,11 @@ for name in sorted(calls):
             eprintln!("omitted NAME");
             return Err(LaserError::ContractViolation);
         }
-        if skip=="trace" {eprintln!("entered NAME");}
+
     }
 '''.replace('NAME',name)+bindings[pos:]
 Path('entries').write_text(''.join(n+'\n' for n in sorted(calls)))
+for name in sorted(calls):
+    pos=bindings.index('    Ok(',bindings.index('pub fn '+name+'('))
+    bindings=bindings[:pos]+('    if std::env::var_os("GC_TOOLS_SKIP").is_some_and(|v|v=="trace"){eprintln!("entered '+name+'");}\n')+bindings[pos:]
 Path('bridge.rs').write_text(bindings)

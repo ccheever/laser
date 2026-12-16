@@ -28,7 +28,10 @@ def run(*args, cwd=None):
     return p.stdout
 
 
-from fixed import library, tests, replay
+from fixed import tests, replay
+import extended, fixed
+from extended import library, verify
+fixed.library=library
 
 def build():
     Path('tools.lsrk').write_text(library())
@@ -57,9 +60,9 @@ def generated():
     run('rustc','--edition=2021','-O','-Cdebug-assertions=yes','-Coverflow-checks=yes',
         '--extern',f'exact_game_core={target}/debug/libexact_game_core.rlib',
         *[f'-Ldependency={d}' for d in paths],'-Lnative=.','-lstatic=tools','generated.rs','-o','generated')
-    result=json.loads(run('./generated'))
+    result=json.loads(run('./generated',*(['4096'] if mode=='sample' else [])))
     print(result,flush=True)
-    assert result['per_entry']>=1_000_000 and result['tags']==256
+    if mode!='sample': assert result['per_entry']>=1_000_000 and result['tags']==256
     return result
 
 
@@ -126,12 +129,12 @@ def integrated():
         summary[package]=dict(passed=sum(int(p) for p,_ in totals),ignored=sum(int(i) for _,i in totals),suites=len(totals))
     print(run(sys.executable,'-B',oracle/'adapter/integration.py'),flush=True)
     control=json.loads(Path('controls.json').read_text())
-    summary.update(controls=control['omissions'],omissions=len(control['omissions']),
+    summary.update(controls=control['omissions'],omissions=len(control['omissions']),stock_substitutions=len(control['omissions']),
                    assigned=len(control['hits']),focused=len(control['inputs']))
     return summary
 
 
-if mode=='generated':
+if mode in ('generated','sample'):
     generated()
     sys.exit()
 if mode=='seeds':
@@ -168,13 +171,14 @@ harvest()
 import fixed
 fixed.commands=commands
 n=replay()
+extra=extended.test()
 result=generated()
 targeted=seeds()
 print(targeted,'seeded faults refused',flush=True)
-receipt['rungs']['2'] = dict(mutations=targeted,commands=commands.copy(),three_arm=n,wasm=n,
+receipt['rungs']['2'] = dict(owners=extra,mutations=targeted,commands=commands.copy(),three_arm=n,wasm=n,
                              vectors=len((oracle/'stock.tsv').read_text().splitlines()),generated=result)
 commands.clear()
 receipt['rungs']['3']=dict(integrated(),commands=commands.copy())
-from fingerprint import verify
+
 receipt['rungs']['2']['sweeps']=verify()
 (home/'evidence.json').write_text(json.dumps(receipt,indent=2)+'\n')
