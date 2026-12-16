@@ -110,6 +110,26 @@ for(const [doc,refused,code,message] of JSON.parse(read('invalid.json'))){
     assert.equal(error(expected.length),expected.length,doc)
     assert.deepEqual(mem.subarray(start(6),start(6)+expected.length),expected,doc)
 }
+const deep = '['.repeat(127)+'0'+']'.repeat(127)
+for(const [source,alt] of [[deep,deep],['{"$defs":{"a":4,"input":null,"z":5}}',deep]]){
+    const size=generate(source,alt)
+    assert(size>0)
+    const raw=mem.subarray(start(6),start(6)+size)
+    const value=JSON.parse(raw)
+    const nested=value.properties.result.anyOf
+    assert.equal(JSON.stringify(nested[2]),deep)
+    if(source===deep)assert.equal(JSON.stringify(nested[1]),deep)
+    else {
+        assert.equal(value.$defs.a,4)
+        assert.equal(value.$defs.z,5)
+        assert.equal(value.$defs.input.type,"object")
+    }
+    const slots=n=>invoke('value_tokens',slice(6,size),slice(8,n))
+    const used=slots(32768)
+    assert(used>0)
+    assert.equal(slots(used-1),-1)
+    assert.equal(slots(used),used)
+}
 assert.equal(generate('{'),-2)
 assert.equal(generate('{}','['),-4)
 assert.equal(generate('{"$defs":{"record":{}}}'),-3)
@@ -211,6 +231,8 @@ loan(0,original)
 for(const bytes of [[0,255],[226,128,65],[240,144,144],[192,128],[234,140,128]]){
     const raw=Buffer.from(bytes)
     const want=Buffer.from(raw.toString('utf8'))
+    assert.equal(invoke('git_text',loan(3,raw),slice(6,want.length)),want.length)
+    assert.deepEqual(mem.subarray(start(6),start(6)+want.length),want)
     assert.equal(invoke('lossy_probe',loan(3,raw),slice(6,want.length)),want.length)
     assert.deepEqual(mem.subarray(start(6),start(6)+want.length),want)
     assert.equal(invoke('lossy_probe',loan(3,raw),slice(6,want.length-1)),-1)

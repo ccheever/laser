@@ -28,6 +28,15 @@ xcli_output also borrows a u32 parsing tape and two private byte buffers.
 It uses the envelope in envelope.lsrk and the original diag data in
 vendor/diag/data.lsrk. The check compares both constants to Rust.
 
+K canonicalizes each supplied value once at its original depth.
+Only keys and placeholders enter the envelope sort. After sorting,
+K fills these positions with the canonical bytes. xcli_value_tokens
+describes the foreign Value constructors and scalar spans for the
+completed output and operation row. The Rust bridge materializes that
+enum. This avoids imposing a second depth limit on the combined
+document. A floating-point span represents K's shortest round-trip
+spelling of the final number.
+
 A successful call returns the written length. Discard all bytes on a
 negative result. Grow the output and scratch on −1. The remaining
 codes indicate invalid output JSON (−2), a record definition collision
@@ -84,7 +93,8 @@ script executable in a private directory with the same input. It
 compares both platform tables and semantic errors byte for byte.
 
 The experimental Cargo overlay links a separate host executable to K.
-xcli_metadata issues each Git and file query in order. The host keeps a
+xcli_metadata issues each Git and file query in order.
+xcli_git_text converts the raw Git reply to UTF-8 with replacement. The host keeps a
 fresh completion log per invocation. It performs the requested read,
 returns the status and bytes, and prints completed directives once. It
 also supplies the table bytes and persists the completed source. The
@@ -128,8 +138,8 @@ functions are listed above. The build script also calls xcli_metadata.
 Its host owns the completion log and K owns the query cursor and
 directive bytes. The private test helpers and fixture test stay in Rust.
 
-The Rust harvesters and trial driver total 332 lines.
-The Rust ABI adapters total 297 lines. These are scaffolding.
+The Rust harvesters and trial driver total 353 lines.
+The Rust ABI adapters total 353 lines. These are scaffolding.
 The lead supplies the shared join, manual, parser and typed loan bridge.
 
 

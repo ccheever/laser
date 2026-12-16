@@ -13,7 +13,12 @@ mod catalog {
 }
 #[path = "adapter/schema.rs"]
 mod schema;
+mod deep;
 fn main() {
+    for op in deep::limits() {
+        assert_eq!(schema::output(&op), exact_cli::schema::output(&op));
+        assert_eq!(catalog::row(&op)["output_schema"], exact_cli::schema::output(&op));
+    }
     let g = exact_cli::grammar();
     let method = std::env::args().nth(1).unwrap_or("check".into());
     for op in g.ops {

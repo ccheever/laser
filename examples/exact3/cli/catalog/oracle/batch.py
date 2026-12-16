@@ -50,7 +50,7 @@ def generate(body,tests,oracle):
     blocks=[]
     for family in (faults.mutations,faults.schema_mutations,faults.ops_mutations,
                    faults.explain_mutations,faults.build_mutations,
-                   faults.revision_mutations,faults.error_mutations):
+                   faults.revision_mutations,faults.error_mutations,faults.depth_mutations):
         for label,changed,test in family(body,tests if family==faults.mutations else oracle):
             blocks.append(variant(len(labels),original,changed,test))
             labels.append(label)

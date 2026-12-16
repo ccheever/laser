@@ -67,3 +67,8 @@ pub fn xcli_metadata(root: Slice[u8], windows, msvc: bool, log: Slice[u8], edit 
 	xcli_p_b(edit d: dst, edit p:, s: b"tables/operations.toml\n")
 	if p>dst.len: return -1
 	return as_i64(p)
+
+@export_abi
+pub fn xcli_git_text(s: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	return xcli_ce_lossy(s:, edit tmp: dst)

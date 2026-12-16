@@ -1,3 +1,4 @@
+mod deep;
 use exact_cli::{schema, table};
 use std::fs;
 fn main() {
@@ -9,5 +10,9 @@ fn main() {
     }
     fs::write("input.jsonl", input).unwrap();
     fs::write("output.jsonl", output).unwrap();
+    let extra: Vec<_> = deep::limits().iter().map(|op| {
+        (op.output, op.refused, schema::output(op).to_string())
+    }).collect();
+    fs::write("deep.json", serde_json::to_vec(&extra).unwrap()).unwrap();
     fs::write("record.json", exact_diag::RECORD_SCHEMA).unwrap();
 }

@@ -268,3 +268,25 @@ The larger residual count covers additional code and changed readers.
 The original error log was truncated by the lead runner. A direct
 rerun of the same generated test file captured all five failing names
 before the fix (scratch/results.json).
+
+## A second JSON reader changes the accepted inputs
+
+The original Rust code parses result and refused independently. Its
+Value constructor can nest either result inside the envelope even at
+the reader's maximum depth. A second parse of the whole envelope
+added levels. It could also round a floating-point token a second time.
+The current join sorts placeholder keys and copies completed values
+into place. It drops a supplied input definition and preserves
+user keys on either side of it. The adapter receives constructor tags,
+so only individual scalar spans cross a foreign JSON reader.
+
+The first new Wasm probe produced “AssertionError [ERR_ASSERTION]:
+output” with ABI status 1 instead of 0. A single definition named a
+and valued 4 reproduced the failure. The comparison with the seven
+bytes of the quoted input key extended past the source. Guarding it
+with the key length fixed the failing case. The revised Wasm probe
+passed 1,839 calls, with 3,881 approved and 2,217 residual. Two more
+vectors compare Rust's exact bytes at depth 127. The standalone
+harvest used the same original schema.rs, spec.rs and generated
+help row as the parser experiment. The linked release oracle checks
+the archive again.

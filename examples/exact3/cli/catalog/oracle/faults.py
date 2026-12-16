@@ -150,3 +150,19 @@ def error_mutations(body,oracle):
     ]:
         test=parts[0]+prefix+parts[i+1 if i>=0 else i]
         yield name,change(body,'failures',before,after),test
+
+
+def depth_mutations(body,oracle):
+    from schema_cases import limits
+    test='pub fn test_xcli_deep_'+limits(oracle).split('pub fn test_xcli_deep_')[2]
+    for label,before,after in [
+            ('definition payload','own.tail(at).take(as_u32(pair)-at)','own.tail(at).take(0)'),
+            ('token loan','slots.len-p<3','slots.len-p<4'),
+            ('reserved input','if start-key==8','if start-key==7')]:
+        yield label,change(body,'output',before,after),test
+    yield 'revision bytes',change(body,'revision','xcli_ce_lossy(s:,','xcli_ce_lossy(s: s.take(0),'),r'''pub fn test_xcli_git_text() -> bool:
+	facets fuel
+	var dst: FixedArray[u8, 5]=fixed_new()
+	let n=xcli_git_text(s: b"a\xffb", edit dst: dst.as_mut_slice())
+	return n==5 and dst.as_slice().eq_at(0,b"a\xef\xbf\xbdb")
+'''
