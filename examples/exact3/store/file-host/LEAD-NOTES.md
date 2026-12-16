@@ -222,6 +222,7 @@ keep their coverage status until their adapters invoke the shared owners.
 | `src/disk.rs` | [`shared/disk_owner.lsrk`](shared/disk_owner.lsrk) | Use disk_open to bind the format, volume and lease. Pair disk_clone with disk_drop. On the final reference, close the selected volume before releasing the lease. |
 | `src/disk.rs` | [`shared/fault_trace.lsrk`](shared/fault_trace.lsrk) | Use trace_begin and trace_call for the recorded file operations and injection ordinal. Keep the faults provider responsible for the operation payload. |
 | `src/disk.rs` | [`shared/observer.lsrk`](shared/observer.lsrk) | Use observer_bind and observer_take for the scoped callback slot. Call observer_end on return and on scope exit. A nested observation cannot borrow a busy slot. |
+| `src/disk.rs` | [`shared/numbered.lsrk`](shared/numbered.lsrk) | Use numbered_insert, numbered_find and numbered_remove for Legacy.numbers. Apply numbered_resize only after a successful length change. |
 
 ### handles
 

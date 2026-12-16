@@ -262,3 +262,9 @@ Use recording_empty, record_action and record_ack for the action sequence and ac
 [`shared/recovered_rows.lsrk`](shared/recovered_rows.lsrk) exports `rows_apply`, `rows_equal`.
 
 Use rows_apply for ordered inserts, replacements and deletes. Use rows_equal for the big-endian key and repeated value bytes returned by the guest scan.
+
+### Legacy.numbers (Numbered)
+
+[`shared/numbered.lsrk`](shared/numbered.lsrk) exports `numbered_find`, `numbered_insert`, `numbered_remove`, `numbered_resize`.
+
+Use numbered_insert, numbered_find and numbered_remove for Legacy.numbers. Apply numbered_resize only after a successful length change.
