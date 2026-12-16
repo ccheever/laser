@@ -473,3 +473,26 @@ from the target count, since a refusal at site zero can also be a small
 positive integer. Expression evaluation still supplies the transition
 domain. Projected height validity, gesture membership and diagnostic
 source ranges are still external to the shared plan table.
+
+## Shared plan integration on 3214567e
+
+[observed] Each of the four plan rows passed the focused linked
+checks. The final replay has 271 tests on three engines, 95 ABI
+early-return checks and 33 named faults. The new files view.lsrk,
+cards.lsrk, lazy_view.lsrk and drag_view.lsrk each had a new kmutate
+sample. All four faults were refused. The other 21 samples were taken
+under 335a4d45. The version 2 check rejects incomplete entries.
+No host projection of scoped expressions is counted as K work.
+
+[observed] The overlay produced all 20 accepted drag files across
+four inputs and two modes and all 195 files in the 76 grouped cases.
+Fresh stock runs produced the same hashes. The stock fixture failure
+and pixel failure persist. The joint check using all available group
+directories from GROUPS.tsv and the shared peer verified both targets.
+The previous images collision is fixed in the lead assembler.
+
+[observed] Seven optimized cold-count samples under this pin gave
+medians of 11,447,825 ns (Rust) and 10,795,538 ns (K), with equal
+checksums and 21,292 KiB peak RSS for both. This measures the cold
+count kernel with process overhead on a shared host. It does not
+measure full-plan conversion or publication.

@@ -96,3 +96,12 @@ web_view_handler and web_view_baked_arm. It needs scoped finite CSS
 values, active inclusion and length liveness, gesture facts, projected
 style names and easing text. These are outside the shared view. The
 adapter still constructs a ranged diagnostic using provenance.
+
+### Verification on the shared plan view
+
+At 03cc742837 with windows at ed6e3fbcc8, oracle.join.assemble accepted
+all 42 directories in GROUPS.tsv and added shared as a peer. The
+691-source unit verified with Lean on both targets, 43,842 approvals
+of 63,098 checks. This resolves the images import failure recorded
+above. The separately held motion group is outside that selection.
+The windows color and num vendor hold no longer applies.
