@@ -119,10 +119,17 @@ path = "lib.rs"
         self.points.push(reached);
 ''')
     between('        match sent {\n            Sent::SecureType =>','        self.journal.push(sent);','')
+    change('            self.edits.push(AcceptedEdit {','''            let row=k::ses_hosting_edit_row(serial,self.k_points.events.len() as u32,
+                u32::try_from(self.edits.len()+1).unwrap(),matches!(source,Some(UndoEdit::Splice(_)))).unwrap();
+            self.k_points.edits.push(row);
+            self.edits.push(AcceptedEdit {''')
+    change('                point: self.journal.len() + 1,','                point: row.checkpoint as usize,')
+    change('                id: format!("host-{serial}"),','                id: format!("host-{}",row.serial),')
     between('        self.edits.retain(|edit| edit.point <= n);','    fn note_answers(','''
-        let edits=self.edits.iter().map(|e|e.point as u64).collect::<Vec<_>>();
-        let keep=k::ses_host_rewind(&mut self.k_points.points,u32::try_from(n).unwrap(),&edits).unwrap();
+
+        let keep=k::ses_host_rewind(&mut self.k_points.points,u32::try_from(n).unwrap(),&self.k_points.edits).unwrap();
         self.edits.truncate(u32::try_from(keep).unwrap() as usize);
+        self.k_points.edits.truncate(self.edits.len());
         self.k_points.events.truncate(n);
         self.k_points.points.truncate(n+1);
         self.k_points.cursors.truncate(n+1);
@@ -146,7 +153,7 @@ path = "lib.rs"
 ''')
     change('            let carrier = name.split(\'#\').next().unwrap_or(name);\n            if !self.hosts.carries(carrier) {\n                return Err(failed',
            '            let carrier = &name[..prefix as usize];\n            if !self.hosts.carries(carrier) {\n                return Err(failed')
-    change('crate::digest(0, name.as_bytes())','k::ses_host_digest(0,name.as_bytes()).unwrap()')
+    change('crate::digest(0, name.as_bytes())','k::ses_hosting_digest(0,name.as_bytes()).unwrap()')
     change('if record == Record::Close {','let route=k::ses_host_record(record_tag(&record)).unwrap();\n        if route==6 {')
     change('if let Record::SetToken { .. } = record {','if route==4 {')
     change('if let Record::SetStyle { .. } = record {','if route==5 {')
@@ -219,7 +226,7 @@ path = "lib.rs"
             let mut retired = std::mem::replace(&mut self.host, candidate);''')
     between('            let path = match event {','            return Err(format!(\n                "The checkpoint predates','''
             let (tag,verb)=event.projection();
-            let path=match (k::ses_host_saved(tag,verb).unwrap(),event) {
+            let path=match (k::ses_hosting_saved(tag,verb).unwrap(),event) {
                 (0,_)=>continue,
                 (1,Sent::Styled(_,file,_))=>file.as_str(),
                 (2,Sent::Inverse(_,index))=>self.edits[*index].saved().splice.file.as_str(),

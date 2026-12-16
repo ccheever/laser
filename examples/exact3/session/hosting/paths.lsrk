@@ -2,7 +2,7 @@
 // An absolute child replaces the entire root. An empty child can still
 // add the trailing separator. No write occurs on a sizing call.
 @export_abi
-pub fn ses_host_path(root, child: Slice[u8], edit dst: Slice[u8]) -> u64:
+pub fn ses_hosting_path(root, child: Slice[u8], edit dst: Slice[u8]) -> u64:
 	if root.len==0 or (child.len>0 and child[0]==47):
 		return ses_host_pair(a: b"",b: child,edit dst:)
 	if root[root.len-1]==47:

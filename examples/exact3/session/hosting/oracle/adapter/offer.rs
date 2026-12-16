@@ -1,4 +1,4 @@
-        let mut state=k::ses_host_offer(1,1,1,1).unwrap();
+        let mut state=k::ses_hosting_offer(1,1,1,1).unwrap();
         let mut stage=Some(stage);
         let mut event=Some((sent,source));
         let mut frame=None;

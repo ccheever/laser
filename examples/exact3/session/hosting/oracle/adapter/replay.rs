@@ -25,11 +25,11 @@ fn directory(root:&Path,carrier:&str)->PathBuf {
     let limit=u32::MAX as usize-raw.len()-1;
     let (child,rest)=carrier.as_bytes().split_at(carrier.len().min(limit));
     let mut buf=vec![0;raw.len()+child.len()+1];
-    let n=k::ses_host_path(raw,child,&mut buf).unwrap();
+    let n=k::ses_hosting_path(raw,child,&mut buf).unwrap();
     let mut path=std::ffi::OsStr::from_bytes(&buf[..n as usize]).to_owned();
     for page in rest.chunks(u32::MAX as usize) {
         buf.resize(page.len(),0);
-        let size=k::ses_host_path(&[],page,&mut buf).unwrap();
+        let size=k::ses_hosting_path(&[],page,&mut buf).unwrap();
         path.push(std::ffi::OsStr::from_bytes(&buf[..size as usize]));
     }
     path.into()
@@ -86,7 +86,7 @@ impl ReplayLaunch {
                 Ok(slot)=>done.resource=slot,
                 Err(e)=>{error=e; done.status=1;}
             }
-            match k::ses_host_complete(&mut state,&done,false).unwrap() {
+            match k::ses_hosting_complete(&mut state,&done,false).unwrap() {
                 0=>return Ok((scratch.unwrap(),candidate.unwrap())),
                 3=>continue,
                 5=>return Err(error),

@@ -120,7 +120,7 @@ impl Held {
         let record=Self::replay_record(&Sent::Reply(position,reply.clone(),Verdict::Accepted),&self.released)?;
         let JournalReceipt{answer,disposition}=self.send_journaled(record);
         let (tag,v,_)=project(answer.result.as_ref().ok());
-        let verdict=k::ses_host_reply(disposition as u32,tag,v).unwrap();
+        let verdict=k::ses_hosting_reply(disposition as u32,tag,v).unwrap();
         if verdict!=u32::MAX {
             let reached=self.reached()?;
             self.publish(Sent::Reply(position,reply,Verdict::ALL[verdict as usize]),reached);

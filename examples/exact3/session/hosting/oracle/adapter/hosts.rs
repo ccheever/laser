@@ -58,7 +58,7 @@ impl Index {
             assert!(k::ses_host_reindex(&mut self.rows,&mut self.buckets,count).unwrap());
         }
         let position=k::ses_host_remember(&mut self.rows,&mut self.buckets,count,&capability(c),true).unwrap();
-        assert!(position!=0 && position!=u32::MAX);
-        position==count+1
+        assert!(position!=0 && position<=count.saturating_add(1));
+        position>count
     }
 }

@@ -43,7 +43,7 @@ pub fn ses_host_event(tag, verb, disposition, answer, verdict: u32, opened: bool
 	return 0
 
 @export_abi
-pub fn ses_host_reply(disposition, answer, verdict: u32) -> u32:
+pub fn ses_hosting_reply(disposition, answer, verdict: u32) -> u32:
 	let v=host_verdict(tag: ses_host_answer_class(answer), verdict:)
 	if disposition==0 and ea_delivered(status: v): return v
 	return SES_HOST_NONE
@@ -78,7 +78,7 @@ pub fn ses_host_barrier(first, wanted: u64, present: bool) -> bool:
 	return present and first<wanted
 
 @export_abi
-pub fn ses_host_digest(seed: u64, data: Slice[u8]) -> u64:
+pub fn ses_hosting_digest(seed: u64, data: Slice[u8]) -> u64:
 	var h=seed
 	if seed==0: h=0xcbf29ce484222325
 	for i in 0..<data.len:

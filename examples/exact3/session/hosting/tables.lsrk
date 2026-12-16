@@ -95,7 +95,7 @@ pub fn ses_host_progress(point: SesHostPoint, answer: u64) -> bool:
 // A reset discards the barrier permanently. Truncating back across the
 // reset must not revive the cut stored with the older checkpoint.
 @export_abi
-pub fn ses_host_rewind(edit points: Slice[SesHostPoint], n: u32, edits: Slice[u64]) -> u64:
+pub fn ses_host_rewind(edit points: Slice[SesHostPoint], n: u32, edits: Slice[SesAcceptedEdit]) -> u64:
 	if n>=points.len: return 4294967296
 	let current=points[points.len-1].first_secure
 	var target=points[n]
@@ -103,6 +103,18 @@ pub fn ses_host_rewind(edit points: Slice[SesHostPoint], n: u32, edits: Slice[u6
 	if current<=n: target.first_secure=current
 	points[n]=target
 	var keep=edits.len
-	while keep>0 and edits[keep-1]>as_u64(n):
+	while keep>0 and edits[keep-1].checkpoint>n:
 		keep-=1
 	return as_u64(keep)
+
+// Save a one-based reference to the host_edits payload. It remains
+// private to that group. Only a real saved splice can occupy the slot.
+@export_abi
+pub fn ses_hosting_edit_row(serial: u64, checkpoint, slot: u32, saved: bool) -> SesAcceptedEdit:
+	var splice: u32=0
+	if saved: splice=slot
+	return SesAcceptedEdit(serial:,checkpoint:,inverse: 0,splice:)
+
+@export_abi
+pub fn ses_hosting_splice(rows: Slice[SesAcceptedEdit], index: u32) -> u32:
+	return ses_host_argument(rows:,count: rows.len,index:)

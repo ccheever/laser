@@ -82,6 +82,7 @@ impl RestoredReleases {
 #[derive(Default)]
 struct Points {
     events:Vec<k::SesSent>,
+    edits:Vec<k::SesAcceptedEdit>,
     points:Vec<k::SesHostPoint>,
     cursors:Vec<k::SesHostCursor>,
 }
@@ -95,7 +96,7 @@ fn cursor(p:Option<ReplayPoint>)->k::SesHostCursor {
 impl Points {
     fn new(digest:u64,initial:Option<ReplayPoint>)->Self {
         let point=k::ses_host_initial(digest,initial.map_or(0,|p|p.answer),0).unwrap();
-        Self{events:vec![],points:vec![point],cursors:vec![cursor(initial)]}
+        Self{events:vec![],edits:vec![],points:vec![point],cursors:vec![cursor(initial)]}
     }
 
     fn replay(&self,n:usize)->(ReplayPoint,usize) {

@@ -18,10 +18,21 @@ def fingerprint(name,pin):
     test=Path("oracle",name)
     if name=="releases.lsrk":
         test=Path("oracle/hosts.lsrk")
-    inputs.append(test)
+    if name not in ("hosts.lsrk","releases.lsrk"):
+        inputs.append(test)
+    if name=="tables.lsrk":
+        inputs.append(Path("../host_edits/lookup.lsrk"))
     for vector in {"journal.lsrk":["journal","live"],"replay.lsrk":["candidate"]}.get(name,[]):
         inputs.append(Path("oracle",vector+".tsv"))
     hashes={str(path):sha(path.read_bytes()) for path in inputs}
+    if name=="releases.lsrk":
+        text=test.read_text()
+        hashes["rendered"]=sha(text[text.index("@export_abi\npub fn test_ses_host_releases"):text.index("@export_abi\npub fn test_ses_host_wait")].encode())
+    if name=="hosts.lsrk":
+        text=test.read_text()
+        a=text.index("@export_abi\npub fn test_ses_host_releases")
+        b=text.index("@export_abi\npub fn test_ses_host_wait")
+        hashes["rendered"]=sha((text[:a]+text[b:]).encode())
     if name=="journal.lsrk":
         from render import journal,live
         hashes["rendered"]=sha((journal()+live()).encode())

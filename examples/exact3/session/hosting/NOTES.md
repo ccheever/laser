@@ -1,48 +1,29 @@
 # Joining hosting
 
-Use sources.order and import the existing session descriptors from types.lsrk.
-Stage test-only code separately through oracle/render.py.
+Use sources.order and the existing session descriptors in types.lsrk.
+Stage tests separately with oracle/render.py. The five joined/ files link
+unchanged provider files into the root module. The private helpers of the
+host writer, engine verdicts and checkpoint routines must remain together.
+
+The standalone build stages waits/condition with its base_validate import,
+carriers/wake as carriers.lsrk and host_edits/lookup as host_edits.lsrk.
+The lead assembler resolves these imports from the three groups. The
+ten-group replay uses the default Wasm linker because cross-module arena
+loans exclude the custom stack-size argument used by archive.
 
 ## For the lead
 
-No layout changes requested. Host edits has no published directory at this
-revision. The selection and edit boundaries use opaque payload references.
+Please include hosting in the renderer list in oracle/suite.py. The command
+`python3 -B oracle/join.py --replay` uses the lead assembly order and selects
+only hosting's cases. Six names now start with ses_hosting_ to avoid
+collisions with host_edits. No change to the 49 session layouts is needed.
 
-Add "hosting" to the tuple that invokes oracle/render.py in suite.cases.
-The five joined/ entries link unchanged vendor sources into the root
-module. HostWriter, engine verdicts and the session API checkpoint
-routines require their private helpers together. Base 007 stays under
-vendor/base. Keep only one copy of this closure across later groups.
-
-The standalone build stages waits/condition as waits.lsrk with its
-base_validate import and carriers/wake as carriers.lsrk. The lead
-assembler supplies both implementations from their groups and drops
-the two group imports. oracle/join.py checks the combined result using
-only a temporary build directory under CARGO_TARGET_DIR.
-
-For full replacement, please expose the host_edits style and undo
-operations with staged splice, selection and replay handles. The current
-adapter calls the Rust argument_splice and retains AcceptedEdit. No
-host_edits directory is present at the integration pin. The host crate
-still owns the Rust wire types for Record, Answered and Identity. The
-identity Debug spelling excludes enclosing callers, so the adapter uses
-the complete serialized identity for equality. Do not key that comparison
-by Debug bytes.
-
-The production order now includes names.lsrk. The joined native64 and
-wasm32 Lean checks in joined.json use the same source order as the lead.
-The group-local replay function reads committed TSV data relative to
-hosting. It does not require access to Rust or to a browser.
-
-For a joined hosting replay use the default Wasm linker. The archive
-stack setting conflicts with arena loans in the nine-group graph.
-The grouped build includes transport. The released suite.cases function
-has no branch for transport or hosting at this pin. oracle/join.py
---replay uses the existing assembler with the hosting cases only.
-
-The unfiltered linked session ran 427 passed, 16 failed and 76 ignored.
-Stock ran 425 passed, 18 failed and 76 ignored. Only the stock build
-hit the retired notice and handles time limits. All 59 statuses under
-hosts:: were identical. The five owned failures need Bun. Both runs
-passed all 14 exact-session-host-engine cases. The full group check
-leaves a nonzero exit on the baseline failures.
+We now retain SesAcceptedEdit rows and use ses_host_argument. Please expose
+a way to read the private SavedSplice.argument and undid values when
+converting those edits, and a shared payload representation for Record,
+Answered, Completion, Place and Identity. The saved splice reference
+currently selects a single Rust payload. undo::argument_splice checks that
+one element's private argument flag. The Rust provider also handles inverse
+metadata and performs the source edit. The K host provider still lacks a
+wire and Debug representation for the entire graph. The Identity Debug
+form omits enclosing callers, so equality currently uses complete wire data.

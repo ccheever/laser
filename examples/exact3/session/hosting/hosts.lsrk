@@ -32,13 +32,13 @@ pub fn ses_host_publish(prior: SesHostPoint, tag: u32, input: Slice[u8], observe
 		var buf: FixedArray[u8,8]=fixed_new()
 		for i in 0..<8:
 			buf[i]=as_u8(answer>>(8*i))
-		digest=ses_host_digest(seed: digest, data: buf.as_slice())
+		digest=ses_hosting_digest(seed: digest, data: buf.as_slice())
 	var cut=prior.first_secure
 	if tag==SES_HOST_SECURE:
-		digest=ses_host_digest(seed: digest, data: b"SecureType")
+		digest=ses_hosting_digest(seed: digest, data: b"SecureType")
 		if cut==0: cut=n
 	else:
-		digest=ses_host_digest(seed: digest, data: input)
+		digest=ses_hosting_digest(seed: digest, data: input)
 		if tag==SES_HOST_RESET: cut=0
 	var observation=prior.observation
 	if observed: observation=n

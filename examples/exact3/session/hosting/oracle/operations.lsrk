@@ -1,5 +1,5 @@
 fn ses_host_offer_trace(fault: u32, trace: Slice[u8], saved: u32) -> bool:
-	var s=ses_host_offer(session: 12,epoch: 18,carrier: 3,stage: 9)
+	var s=ses_hosting_offer(session: 12,epoch: 18,carrier: 3,stage: 9)
 	var result: u32=3
 	for i in 0..<trace.len:
 		let q=s.request
@@ -59,9 +59,9 @@ pub fn test_ses_host_replay_plan() -> bool:
 	if ses_host_replay_step(tag: 4,verb: 21,kept: true,changed_url: false,has_place: true,argument: false)!=3: return false
 	if ses_host_replay_step(tag: 0,verb: 20,kept: true,changed_url: true,has_place: false,argument: false)!=1: return false
 	if ses_host_replay_step(tag: 0,verb: 3,kept: true,changed_url: true,has_place: false,argument: false)!=0: return false
-	if ses_host_saved(tag: 2,verb: 21)!=1 or ses_host_saved(tag: 4,verb: 20)!=2: return false
-	if ses_host_saved(tag: 3,verb: 20)!=3 or ses_host_saved(tag: 0,verb: 20)!=3: return false
-	if ses_host_saved(tag: 0,verb: 21)!=0: return false
+	if ses_hosting_saved(tag: 2,verb: 21)!=1 or ses_hosting_saved(tag: 4,verb: 20)!=2: return false
+	if ses_hosting_saved(tag: 3,verb: 20)!=3 or ses_hosting_saved(tag: 0,verb: 20)!=3: return false
+	if ses_hosting_saved(tag: 0,verb: 21)!=0: return false
 	var retired: FixedArray[u32,1]=fixed_new()
 	if ses_host_replace(ok: true,live: 1,candidate: 2,edit retired: retired.as_mut_slice())!=2 or retired[0]!=1: return false
 	if ses_host_replace(ok: false,live: 1,candidate: 2,edit retired: retired.as_mut_slice())!=1 or retired[0]!=2: return false

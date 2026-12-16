@@ -14,6 +14,7 @@ pub fn test_ses_host_alias_rows() -> bool:
 	if rows[0].before.ticket!=3 or rows[1].after.generation!=2: return false
 	if ses_host_link(edit rows: rows.as_mut_slice(),count: 2,before: a,after: c,matched: true)!=2: return false
 	if ses_host_translate(rows: rows.as_slice(),c: a,publish: false).generation!=3: return false
+	if ses_host_translate(rows: rows.as_slice(),c: b,publish: false).generation!=2: return false
 	if ses_host_translate(rows: rows.as_slice(),c: b,publish: true).generation!=2: return false
 	if ses_host_translate(rows: rows.as_slice(),c: c,publish: true).generation!=1: return false
 	if ses_host_translate(rows: rows.as_slice(),c: d,publish: false).generation!=2: return false
@@ -73,9 +74,13 @@ pub fn test_ses_host_short_spans() -> bool:
 @export_abi
 pub fn test_ses_host_rewind() -> bool:
 	var points: FixedArray[SesHostPoint,3]=fixed_new()
-	var edits: FixedArray[u64,2]=fixed_new()
-	edits[0]=1
-	edits[1]=2
+	var edits: FixedArray[SesAcceptedEdit,2]=fixed_new()
+	edits[0]=ses_hosting_edit_row(serial: 5,checkpoint: 1,slot: 1,saved: false)
+	edits[1]=ses_hosting_edit_row(serial: 8,checkpoint: 2,slot: 2,saved: true)
+	if edits[0].serial!=5 or edits[1].serial!=8: return false
+	if ses_hosting_splice(rows: edits.as_slice(),index: 0)!=0: return false
+	if ses_hosting_splice(rows: edits.as_slice(),index: 1)!=2: return false
+	if ses_hosting_splice(rows: edits.as_slice(),index: 4294967295)!=0: return false
 	var cut=ses_host_initial(digest: 19,answer: 3,released: 4)
 	cut.first_secure=1
 	points[1]=cut

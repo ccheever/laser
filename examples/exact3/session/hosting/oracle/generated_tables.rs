@@ -11,6 +11,7 @@ mod linked {
 }
 
 fn tables(i:usize,seed:u64,data:&[u8])->bool {
+    edit_model::compare(seed);
     let name=String::from_utf8_lossy(data).into_owned();
     let old=Work{capability:CapabilityInfo{session:seed,owner:1,generation:1,ticket:seed%9,kind:i as u32%4},
                  target:name.clone(),method:"GET".into(),url:"/".into(),headers:vec![(name,"".into())],
@@ -54,4 +55,46 @@ fn tables(i:usize,seed:u64,data:&[u8])->bool {
     map.publish(&mut after);
     assert_eq!(published,after.map(|b|b.capability),"{i} {before:?}");
     matched
+}
+
+mod edit_model {
+    use super::*;
+    type SourceSplice=u32;
+    struct SavedSplice {argument:bool,splice:SourceSplice}
+    enum UndoEdit {Splice(SavedSplice),Barrier}
+    struct AcceptedEdit {point:usize,source:Option<UndoEdit>}
+    struct Held {edits:Vec<AcceptedEdit>,journal:Vec<()>,first_secure_type:Option<usize>}
+    include!("edit_reference.rs");
+
+    pub(super) fn compare(seed:u64) {
+        let mut held=Held{edits:Vec::new(),journal:vec![();8],first_secure_type:((seed%9) as usize).checked_sub(1)};
+        let mut rows=vec![];
+        for i in 0..8 {
+            let code=(seed>>(i*4))&15;
+            if code==0 {continue}
+            let slot=rows.len() as u32+1;
+            let source=match code%4 {
+                0=>None,
+                1=>Some(UndoEdit::Barrier),
+                x=>Some(UndoEdit::Splice(SavedSplice{argument:x==2,splice:slot})),
+            };
+            let saved=matches!(source,Some(UndoEdit::Splice(_)));
+            let serial=seed.rotate_left(i);
+            let row=k::ses_hosting_edit_row(serial,i+1,slot,saved).unwrap();
+            assert_eq!((row.serial,row.checkpoint),(serial,i+1),"{seed}");
+            rows.push(row);
+            held.edits.push(AcceptedEdit{point:i as usize+1,source});
+        }
+        let index=(seed>>32)%10;
+        let slot=k::ses_hosting_splice(&rows,index as u32).unwrap();
+        let actual=slot.checked_sub(1).and_then(|i|argument_splice(std::slice::from_ref(&held.edits[i as usize]),index as usize));
+        assert_eq!(actual,argument_splice(&held.edits,index as usize),"{seed}");
+        let mut points=[k::SesHostPoint::default();9];
+        points[8].first_secure=held.first_secure_type.map_or(0,|i|i as u32+1);
+        let n=(seed>>12)%9;
+        held.truncate_journal(n as usize);
+        let kept=k::ses_host_rewind(&mut points,n as u32,&rows).unwrap();
+        assert_eq!(held.edits.len(),kept as usize,"{seed}");
+        assert_eq!(held.first_secure_type,points[n as usize].first_secure.checked_sub(1).map(|v|v as usize),"{seed}");
+    }
 }

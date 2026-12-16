@@ -56,14 +56,14 @@ fn main() {
         let (root,child)=data.split_at(cut);
         let expected=Path::new(std::ffi::OsStr::from_bytes(root)).join(std::ffi::OsStr::from_bytes(child));
         let mut path=vec![0;data.len()+1];
-        let size=ffi::ses_host_path(root,child,&mut path).unwrap();
+        let size=ffi::ses_hosting_path(root,child,&mut path).unwrap();
         assert_eq!(&path[..size as usize],expected.as_os_str().as_bytes(),"{root:?} {child:?}");
         let sample=if i%3==0 {&data[cut..]} else {fragments[next() as usize%fragments.len()]};
         let found=sample.is_empty()||data.windows(sample.len()).any(|w|w==sample);
         matches+=usize::from(found);
         assert_eq!(ffi::ses_host_audit(&data,sample).unwrap(),!found,"{data:?} {sample:?}");
         let initial=if i%7==0 {0} else {next()};
-        assert_eq!(ffi::ses_host_digest(initial,&data).unwrap(),digest(initial,&data),"{data:?}");
+        assert_eq!(ffi::ses_hosting_digest(initial,&data).unwrap(),digest(initial,&data),"{data:?}");
         let count=next() as u32;
         let turns=match i%4 {0=>count as u64,1=>0,2=>next(),_=>next() as u32 as u64};
         let digest=next();

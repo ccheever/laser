@@ -8,14 +8,14 @@ pub fn test_ses_host_secure_prefix() -> bool:
 	let reset=SesSent(tag: 3, payload: 2)
 	if ses_host_append(edit events: events.as_mut_slice(), edit points: points.as_mut_slice(), n: 0, event: plain, input: b"open", observed: true, answer: 1, released: 2)!=0: return false
 	if events[0].payload!=19 or points[1].observation!=1 or points[1].first_secure!=0: return false
-	let h=ses_host_digest(seed: 0,data: b"\x01\x00\x00\x00\x00\x00\x00\x00")
-	if points[1].checkpoint.digest!=ses_host_digest(seed: h, data: b"open"): return false
+	let h=ses_hosting_digest(seed: 0,data: b"\x01\x00\x00\x00\x00\x00\x00\x00")
+	if points[1].checkpoint.digest!=ses_hosting_digest(seed: h, data: b"open"): return false
 	for i in 1..<3:
 		if ses_host_append(edit events: events.as_mut_slice(), edit points: points.as_mut_slice(), n: i, event: secure, input: b"secret", observed: false, answer: 1, released: 2)!=0: return false
 		if events[i].payload!=0 or events[i].tag!=1: return false
 		let next=points[i+1]
 		if next.observation!=1 or next.first_secure!=2 or next.released!=2: return false
-		if next.checkpoint.digest!=ses_host_digest(seed: points[i].checkpoint.digest, data: b"SecureType"): return false
+		if next.checkpoint.digest!=ses_hosting_digest(seed: points[i].checkpoint.digest, data: b"SecureType"): return false
 	if ses_host_append(edit events: events.as_mut_slice(), edit points: points.as_mut_slice(), n: 3, event: reset, input: b"reopen", observed: true, answer: 1, released: 0)!=0: return false
 	if points[4].first_secure!=0 or points[4].observation!=4: return false
 	if ses_host_append(edit events: events.as_mut_slice(), edit points: points.as_mut_slice(), n: 4, event: secure, input: b"", observed: true, answer: 0, released: 0)!=1: return false
@@ -101,7 +101,8 @@ pub fn test_ses_host_releases() -> bool:
 	var grown: FixedArray[u32,8]=fixed_new()
 	let a=SesCapability(session: 1, generation: 1, owner: 1, kind: 0, ticket: 7)
 	if ses_host_full(count: 4294967293,capacity: 4294967295): return false
-	if not ses_host_full(count: 4294967294,capacity: 4294967295): return false
+	if ses_host_full(count: 4294967294,capacity: 4294967295): return false
+	if not ses_host_full(count: 4294967295,capacity: 4294967295): return false
 	if not ses_host_full(count: 0,capacity: 0): return false
 	if ses_host_reindex(edit rows: rows.as_mut_slice(),edit buckets: buckets.as_mut_slice(),count: 6): return false
 	if ses_host_find(edit rows: rows.as_mut_slice(),buckets: buckets.as_slice(),count: 6,c: a,scoped: true)!=4294967295: return false
@@ -129,6 +130,9 @@ pub fn test_ses_host_releases() -> bool:
 	b.session=2
 	if ses_host_remember(edit rows: rows.as_mut_slice(), edit buckets: buckets.as_mut_slice(), count: 4, c: b, scoped: true)!=5: return false
 	if ses_host_find(edit rows: rows.as_mut_slice(), buckets: buckets.as_slice(), count: 5, c: a, scoped: false)!=1: return false
+	var changed_kind=a
+	changed_kind.kind=1
+	if not ses_host_alias(old: a,live: changed_kind,same_request: true): return false
 	if not ses_host_alias(old: a,live: b,same_request: true): return false
 	if ses_host_alias(old: a,live: b,same_request: false) or ses_host_alias(old: a,live: a,same_request: true): return false
 	if not ses_host_reindex(edit rows: rows.as_mut_slice(),edit buckets: grown.as_mut_slice(),count: 5): return false

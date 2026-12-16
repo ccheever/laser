@@ -63,7 +63,7 @@ pub record SesHostOffer:
 	failure: u32
 
 @export_abi
-pub fn ses_host_offer(session,epoch: u64, carrier, stage: u32) -> SesHostOffer:
+pub fn ses_hosting_offer(session,epoch: u64, carrier, stage: u32) -> SesHostOffer:
 	let request=SesRequest(session:,epoch:,serial: 1,op: 1,resource: carrier,payload: stage,capacity: 0)
 	return SesHostOffer(request:,published: 0,failure: 0)
 
@@ -107,7 +107,7 @@ pub fn ses_host_replay_step(tag, verb: u32, kept, changed_url, has_place, argume
 	return 0
 
 @export_abi
-pub fn ses_host_saved(tag, verb: u32) -> u32:
+pub fn ses_hosting_saved(tag, verb: u32) -> u32:
 	if tag==SES_HOST_STYLED: return 1
 	if tag==SES_HOST_INVERSE: return 2
 	if tag==SES_HOST_RESET or (tag==SES_HOST_RECORD and verb==20): return 3

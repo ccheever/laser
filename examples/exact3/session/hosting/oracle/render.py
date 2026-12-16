@@ -34,11 +34,11 @@ def journal():
             checks.append(f"ses_host_event(tag: 0,verb: {verb},disposition: {d},answer: {answer},verdict: {v},opened: false)=={action}")
         elif kind=="reply":
             d,answer,v,stored=f
-            checks.append(f"ses_host_reply(disposition: {d},answer: {answer},verdict: {v})=={stored}")
+            checks.append(f"ses_hosting_reply(disposition: {d},answer: {answer},verdict: {v})=={stored}")
         elif kind=="digest":
             seed,expected,raw=f
             payload="".join(f"\\x{b:02x}" for b in bytes.fromhex(raw[1:]))
-            checks.append(f'ses_host_digest(seed: {seed},data: b"{payload}")=={expected}')
+            checks.append(f'ses_hosting_digest(seed: {seed},data: b"{payload}")=={expected}')
         else:
             raise ValueError(row)
         src+=f"\n@export_abi\npub fn test_ses_host_{kind}_{i}() -> bool:\n"

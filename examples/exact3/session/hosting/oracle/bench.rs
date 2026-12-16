@@ -16,7 +16,7 @@ fn main() {
         let mut h=0;
         let start=Instant::now();
         for _ in 0..25000 {
-            for bytes in inputs {h=ffi::ses_host_digest(black_box(h),black_box(bytes)).unwrap();}
+            for bytes in inputs {h=ffi::ses_hosting_digest(black_box(h),black_box(bytes)).unwrap();}
         }
         (h,start.elapsed().as_nanos())
     };

@@ -44,7 +44,7 @@ pub fn ses_host_find(edit rows: Slice[SesHostRelease], buckets: Slice[u32], coun
 	return 0
 
 fn ses_host_full(count,capacity: u32) -> bool:
-	return count>=capacity or count>=4294967294
+	return count>=capacity
 
 @export_abi
 pub fn ses_host_remember(edit rows: Slice[SesHostRelease], edit buckets: Slice[u32], count: u32, c: SesCapability, scoped: bool) -> u32:
