@@ -77,6 +77,13 @@ each type plus a no-fail commit over all group, Looks and deadline
 banks. Independent per-bank commits cannot reserve nested release lists
 or carry the actual producer's unwind through all groups.
 
+For src/tests/scope_turns.rs the prepared directory is exercised through all
+five rounds, then at 1,000 and 8,000 declarations. The 20,000
+independent small runs require allocation and build counts per run,
+including an index that was created and later cleared. Directory peak,
+replay and arena length cannot recover those events. Please expose the
+retained allocations for each run and the checkpoint across all groups.
+
 ### Shared Look follow-up
 
 

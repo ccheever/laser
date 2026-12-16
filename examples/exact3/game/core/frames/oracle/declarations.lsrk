@@ -90,6 +90,18 @@ fn gc_frames_decl_work(n: u32, holds: bool) -> bool:
 	for i in 0..<n:
 		let row=rows.at(i)
 		if row.key!=i or row.value!=i+1: return false
+	var directory=gs_banks_new()
+	var bank: Arena[GsMapEdit]=arena_new(0)
+	var ops: Arena[GsMapEdit]=arena_new(0)
+	if not gc_frames_reindex(edit state: directory, edit bank:, edit ops:, rows:, used: state.used, limit: n, scope: 4, look: 42, epoch: 2): return false
+	if gs_banks_commit(edit state: directory, epoch: 1) or directory.held!=0: return false
+	if not gs_banks_commit(edit state: directory, epoch: 2): return false
+	if not gs_banks_settle(edit state: directory, edit cells: bank, pool: b""): return false
+	if directory.held!=n or directory.replayed!=as_u64(n): return false
+	for i in 0..<n:
+		let row=bank.at(3*i+directory.active)
+		if row.key.second!=as_u64(i) or row.value.slot!=as_u64(i): return false
+	// Only the declaration lookup is covered by the original step bound.
 	return (state.steps<=as_u64(n)*32)==holds
 
 pub fn test_gc_frames_decl_wrap() -> bool:
