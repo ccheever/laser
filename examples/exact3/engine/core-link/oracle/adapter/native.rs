@@ -70,7 +70,7 @@ pub fn app_clipboard_writer(plan: &Plan, manifest: &std::path::Path) -> Result<b
                 dst.truncate((reply >> 32) as usize);
                 return Err(String::from_utf8(dst).unwrap());
             }
-            4 => dst.resize(dst.len().checked_mul(2).unwrap(), 0),
+            4 => dst.resize(crate::bridge::larger(dst.len()), 0),
             _ => panic!("bad request"),
         }
     }

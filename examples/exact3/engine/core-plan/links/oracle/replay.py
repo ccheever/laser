@@ -12,6 +12,9 @@ def words(values, start=0):
     return " and ".join(f"buf[{i}]=={x}" for i,x in enumerate(values,start))
 
 def expression(kind,f):
+    if kind=="repeat_trace":
+        tag,mask,fail,expected=f
+        return f"cp_links_trace(kind: {tag}, mask: {mask}, fault: {fail})=={expected}"
     if kind=="source":
         i,ops,page,sched=f
         return f'cp_links_sources(preset: {i}, operations: {blob(map(int,ops))}, edit dst: buf.as_mut_slice())==0 and buf[3]=={page} and buf[10]=={sched}'
@@ -21,6 +24,9 @@ def expression(kind,f):
     if kind in ("state","fixture0","fixture1"):
         data,flags,focus,off,*v=f
         return f'cp_links_state(data: {blob(bytes.fromhex(data))}, flags: {flags}, focusable: {focus}, disabled: {off}, edit dst: buf.as_mut_slice())==0 and '+words(v)
+    if kind=="str_length":
+        data,status=f
+        return f'cp_links_state(data: {blob(bytes.fromhex(data))}, flags: 0, focusable: 1, disabled: 2, edit dst: buf.as_mut_slice())=={status}' + (" and "+words([0,0,0]) if status=="1" else "")
     if kind=="kinds":
         i,rows=f
         return f'cp_links_kinds(first: {i}, expected: {blob(bytes.fromhex(rows))})'
@@ -73,9 +79,9 @@ def expression(kind,f):
 def replay(data, group="all"):
     expressions=defaultdict(list)
     families={"links":{"source","dispatch","mask","route","held","textpair"},
-              "catalogue":{"kinds","line","remove"},
+              "dispatch":{"repeat_trace"},"catalogue":{"kinds","line","remove"},
               "regions":{"forest","selection","shape","border"},
-              "columns":{"integral","publish","state","fixture0","fixture1","needs"}}
+              "columns":{"str_length","integral","publish","state","fixture0","fixture1","needs"}}
     for row in data.splitlines():
         kind,*f=row.split("\t")
         if group=="all" or kind in families[group]:
@@ -86,11 +92,12 @@ def replay(data, group="all"):
     for name in groups:
         body+=Path("oracle",name+".lsrk").read_text()+"\n"
     for kind,lines in expressions.items():
-        for i in range(0,len(lines),8):
+        chunk=1 if kind=="str_length" else 8
+        for i in range(0,len(lines),chunk):
             body+=f'\npub fn test_cp_links_{kind}_{i}() -> bool:\n'
             if any("buf" in s for s in lines):
                 word="u64" if kind in ("held","textpair") else "u32"
                 body+=f'\tvar buf: FixedArray[{word}, 11]=fixed_new()\n'
-            body+=''.join(f'\tif not ({s}): return false\n' for s in lines[i:i+8])
+            body+=''.join(f'\tif not ({s}): return false\n' for s in lines[i:i+chunk])
             body+='\treturn true\n'
     return body

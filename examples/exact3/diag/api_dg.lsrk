@@ -15,7 +15,7 @@ fn dg_dispatch(edit p: DgState, edit t: Slice[u64], edit b: Slice[u8], op: u32, 
 		let n=dg_new(edit p:, edit t:, edit b:, entry:, message: aux, parent: 0)
 		if n==0: return false
 		return dg_json(t:, b:, root: n, edit w:, edit dst:)
-	if op==21: return dg_files(edit p:, edit t:, edit b:, s:, edit w:, edit dst:)
+	if op==21: return dg_files(edit p:, edit t:, s:, source: aux.len!=0, edit w:, edit dst:)
 	if op==41 and w.binary: return dg_labels(edit w:, edit dst:, level: 0)
 	if op>=30: return dg_builder(edit p:, edit t:, edit b:, op:, s:, aux:, edit w:, edit dst:)
 	if op==13: return dg_single(edit p:, edit t:, edit b:, s:, aux:, edit w:, edit dst:)

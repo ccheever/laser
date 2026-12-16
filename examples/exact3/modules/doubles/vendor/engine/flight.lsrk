@@ -1,0 +1,16 @@
+// The scene producer supplies a snapshot header and the result of its
+// acknowledgement call. Never consume a flight on a rejected completion.
+fn ea_flight_request(flight: EaFlight, a: EaAcknowledgement, refuse: bool) -> u32:
+	facets no_gc
+	if a.session!=flight.header.session: return EA_WRONG_SESSION
+	if not flight.taken or a.revision!=flight.header.revision or a.generation!=flight.header.generation: return EA_OUT_OF_ORDER
+	if refuse: return 257
+	return 256
+
+fn ea_finish_flight(edit flight: EaFlight, request: u32, success: bool) -> u32:
+	facets no_gc
+	if request!=256 and request!=257: return request
+	if request==256 and not success: return EA_OUT_OF_ORDER
+	if request==257: flight.dialog=false
+	flight.taken=false
+	return EA_ACCEPTED

@@ -27,3 +27,17 @@ for bits in 0..64u32 {
     let mode=match source{LineSource::Cached(_)=>0,LineSource::Shape(s) if (edges.join_start||edges.join_end)&&!s.edges.join_start&&!s.edges.join_end=>1,_=>2};
     emit(&[3,bits,mode]);
 }
+for mode in 0..10 {
+    let g=Glyph{id:5,advance:1.,x_offset:-0.,y_offset:f32::from_bits(0x7fc00100),cluster:2};
+    let mut other=g;
+    match mode {
+        1=>other.id=0,2=>other.cluster=0,3=>other.advance=0.,4=>other.x_offset=0.,
+        5=>other.y_offset=f32::from_bits(0x7fc00101),_=>{}
+    }
+    let mut a=empty_run(FontId(1));
+    let mut b=empty_run(match mode {6=>FontId(2),7=>FontId(1).at_size(15.),_=>a.font});
+    if mode!=9 {a.glyphs=vec![g,g].into();}
+    if mode<8 {b.glyphs=vec![g,other].into();}
+    emit(&[4,a.glyphs.len()as u32,b.glyphs.len()as u32,b.font.0,b.font.size().to_bits(),other.id,other.cluster,
+        other.advance.to_bits(),other.x_offset.to_bits(),other.y_offset.to_bits(),runs_glyph_equal(&a,&b)as u32]);
+}

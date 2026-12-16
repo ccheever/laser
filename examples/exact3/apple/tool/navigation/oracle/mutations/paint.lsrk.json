@@ -1,0 +1,420 @@
+{
+ "command": [
+  "kmutate",
+  "paint.lsrk",
+  "--root",
+  ".",
+  "--max",
+  "40",
+  "--jobs",
+  "2",
+  "--run",
+  ". \"$LANE_ROOT/lane-env.sh\" && cat paint.lsrk cases.inc > replay.lsrk && \"$LASER\" test replay.lsrk --pilot-fuel 200000000 --json",
+  "--out",
+  "results.tsv"
+ ],
+ "sha256": "3bbe7d84a0367dd2a1d33d6a911102f24c08077f5c2fb4699370a69062eb9f53",
+ "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+ "rows": [
+  {
+   "file": "paint.lsrk",
+   "line": "4",
+   "class": "1",
+   "was": "or",
+   "became": "and",
+   "result": "refused",
+   "seconds": "1",
+   "source": "if r>255 or g>255 or b>255: return 0xffffffff"
+  },
+  {
+   "file": "paint.lsrk",
+   "line": "4",
+   "class": "1",
+   "was": "r>255 or g>255 or b>255",
+   "became": "true",
+   "result": "refused",
+   "seconds": "1",
+   "source": "if r>255 or g>255 or b>255: return 0xffffffff"
+  },
+  {
+   "file": "paint.lsrk",
+   "line": "4",
+   "class": "1",
+   "was": ">",
+   "became": ">=",
+   "result": "refused",
+   "seconds": "1",
+   "source": "if r>255 or g>255 or b>255: return 0xffffffff"
+  },
+  {
+   "file": "paint.lsrk",
+   "line": "4",
+   "class": "1",
+   "was": "r>255 or g>255 or b>255",
+   "became": "false",
+   "result": "refused",
+   "seconds": "1",
+   "source": "if r>255 or g>255 or b>255: return 0xffffffff"
+  },
+  {
+   "file": "paint.lsrk",
+   "line": "4",
+   "class": "1",
+   "was": ">",
+   "became": ">=",
+   "result": "refused",
+   "seconds": "1",
+   "source": "if r>255 or g>255 or b>255: return 0xffffffff"
+  },
+  {
+   "file": "paint.lsrk",
+   "line": "13",
+   "class": "1",
+   "was": ">",
+   "became": ">=",
+   "result": "SURVIVED",
+   "seconds": "1",
+   "source": "if x>y:"
+  },
+  {
+   "file": "paint.lsrk",
+   "line": "13",
+   "class": "1",
+   "was": "x>y",
+   "became": "false",
+   "result": "refused",
+   "seconds": "1",
+   "source": "if x>y:"
+  },
+  {
+   "file": "paint.lsrk",
+   "line": "14",
+   "class": "1",
+   "was": "x-y>limit",
+   "became": "false",
+   "result": "refused",
+   "seconds": "1",
+   "source": "if x-y>limit: return false"
+  },
+  {
+   "file": "paint.lsrk",
+   "line": "14",
+   "class": "1",
+   "was": "x-y>limit",
+   "became": "true",
+   "result": "refused",
+   "seconds": "1",
+   "source": "if x-y>limit: return false"
+  },
+  {
+   "file": "paint.lsrk",
+   "line": "14",
+   "class": "1",
+   "was": "false",
+   "became": "true",
+   "result": "refused",
+   "seconds": "1",
+   "source": "if x-y>limit: return false"
+  },
+  {
+   "file": "paint.lsrk",
+   "line": "15",
+   "class": "1",
+   "was": "y-x>limit",
+   "became": "false",
+   "result": "refused",
+   "seconds": "1",
+   "source": "else if y-x>limit: return false"
+  },
+  {
+   "file": "paint.lsrk",
+   "line": "15",
+   "class": "1",
+   "was": "y-x>limit",
+   "became": "true",
+   "result": "refused",
+   "seconds": "1",
+   "source": "else if y-x>limit: return false"
+  },
+  {
+   "file": "paint.lsrk",
+   "line": "15",
+   "class": "1",
+   "was": ">",
+   "became": ">=",
+   "result": "refused",
+   "seconds": "1",
+   "source": "else if y-x>limit: return false"
+  },
+  {
+   "file": "paint.lsrk",
+   "line": "20",
+   "class": "1",
+   "was": "!=",
+   "became": "==",
+   "result": "refused",
+   "seconds": "1",
+   "source": "if x>=width or y>=height or (channels!=3 and channels!=4): return 0xffffffff"
+  },
+  {
+   "file": "paint.lsrk",
+   "line": "20",
+   "class": "1",
+   "was": ">=",
+   "became": ">",
+   "result": "refused",
+   "seconds": "1",
+   "source": "if x>=width or y>=height or (channels!=3 and channels!=4): return 0xffffffff"
+  },
+  {
+   "file": "paint.lsrk",
+   "line": "20",
+   "class": "1",
+   "was": "x>=width or y>=height or (channels!=3 and channels!=4)",
+   "became": "true",
+   "result": "refused",
+   "seconds": "1",
+   "source": "if x>=width or y>=height or (channels!=3 and channels!=4): return 0xffffffff"
+  },
+  {
+   "file": "paint.lsrk",
+   "line": "21",
+   "class": "1",
+   "was": ">",
+   "became": ">=",
+   "result": "refused",
+   "seconds": "1",
+   "source": "if as_u64(width)*as_u64(height)>as_u64(pixels.len/channels): return 0xffffffff"
+  },
+  {
+   "file": "paint.lsrk",
+   "line": "21",
+   "class": "1",
+   "was": "as_u64(width)*as_u64(height)>as_u64(pixels.len/channels)",
+   "became": "false",
+   "result": "refused",
+   "seconds": "1",
+   "source": "if as_u64(width)*as_u64(height)>as_u64(pixels.len/channels): return 0xffffffff"
+  },
+  {
+   "file": "paint.lsrk",
+   "line": "30",
+   "class": "1",
+   "was": ">=",
+   "became": ">",
+   "result": "SURVIVED",
+   "seconds": "1",
+   "source": "if x0>=width or y0>=height or x1>width or y1>height: return 0xffffffffffffffff"
+  },
+  {
+   "file": "paint.lsrk",
+   "line": "30",
+   "class": "1",
+   "was": "or",
+   "became": "and",
+   "result": "refused",
+   "seconds": "1",
+   "source": "if x0>=width or y0>=height or x1>width or y1>height: return 0xffffffffffffffff"
+  },
+  {
+   "file": "paint.lsrk",
+   "line": "30",
+   "class": "1",
+   "was": ">",
+   "became": ">=",
+   "result": "refused",
+   "seconds": "1",
+   "source": "if x0>=width or y0>=height or x1>width or y1>height: return 0xffffffffffffffff"
+  },
+  {
+   "file": "paint.lsrk",
+   "line": "30",
+   "class": "1",
+   "was": "or",
+   "became": "and",
+   "result": "refused",
+   "seconds": "1",
+   "source": "if x0>=width or y0>=height or x1>width or y1>height: return 0xffffffffffffffff"
+  },
+  {
+   "file": "paint.lsrk",
+   "line": "30",
+   "class": "1",
+   "was": "or",
+   "became": "and",
+   "result": "refused",
+   "seconds": "1",
+   "source": "if x0>=width or y0>=height or x1>width or y1>height: return 0xffffffffffffffff"
+  },
+  {
+   "file": "paint.lsrk",
+   "line": "30",
+   "class": "1",
+   "was": ">",
+   "became": ">=",
+   "result": "refused",
+   "seconds": "1",
+   "source": "if x0>=width or y0>=height or x1>width or y1>height: return 0xffffffffffffffff"
+  },
+  {
+   "file": "paint.lsrk",
+   "line": "32",
+   "class": "1",
+   "was": "and",
+   "became": "or",
+   "result": "refused",
+   "seconds": "1",
+   "source": "if x1>2 and x1-2>x0: x=x1-2"
+  },
+  {
+   "file": "paint.lsrk",
+   "line": "32",
+   "class": "1",
+   "was": ">",
+   "became": ">=",
+   "result": "SURVIVED",
+   "seconds": "1",
+   "source": "if x1>2 and x1-2>x0: x=x1-2"
+  },
+  {
+   "file": "paint.lsrk",
+   "line": "32",
+   "class": "1",
+   "was": "x1>2 and x1-2>x0",
+   "became": "true",
+   "result": "refused",
+   "seconds": "1",
+   "source": "if x1>2 and x1-2>x0: x=x1-2"
+  },
+  {
+   "file": "paint.lsrk",
+   "line": "32",
+   "class": "1",
+   "was": ">",
+   "became": ">=",
+   "result": "SURVIVED",
+   "seconds": "1",
+   "source": "if x1>2 and x1-2>x0: x=x1-2"
+  },
+  {
+   "file": "paint.lsrk",
+   "line": "34",
+   "class": "1",
+   "was": "height-y0>2",
+   "became": "true",
+   "result": "refused",
+   "seconds": "1",
+   "source": "if height-y0>2: y=y0+2"
+  },
+  {
+   "file": "paint.lsrk",
+   "line": "34",
+   "class": "1",
+   "was": "height-y0>2",
+   "became": "false",
+   "result": "refused",
+   "seconds": "1",
+   "source": "if height-y0>2: y=y0+2"
+  },
+  {
+   "file": "paint.lsrk",
+   "line": "34",
+   "class": "1",
+   "was": ">",
+   "became": ">=",
+   "result": "refused",
+   "seconds": "1",
+   "source": "if height-y0>2: y=y0+2"
+  },
+  {
+   "file": "paint.lsrk",
+   "line": "36",
+   "class": "1",
+   "was": "bg==0xffffffff",
+   "became": "true",
+   "result": "refused",
+   "seconds": "1",
+   "source": "if bg==0xffffffff: return 0xffffffffffffffff"
+  },
+  {
+   "file": "paint.lsrk",
+   "line": "38",
+   "class": "1",
+   "was": "<",
+   "became": "<=",
+   "result": "SURVIVED",
+   "seconds": "1",
+   "source": "if shown and x0<x1 and y0<y1:"
+  },
+  {
+   "file": "paint.lsrk",
+   "line": "38",
+   "class": "1",
+   "was": "and",
+   "became": "or",
+   "result": "refused",
+   "seconds": "1",
+   "source": "if shown and x0<x1 and y0<y1:"
+  },
+  {
+   "file": "paint.lsrk",
+   "line": "38",
+   "class": "1",
+   "was": "shown and x0<x1 and y0<y1",
+   "became": "true",
+   "result": "refused",
+   "seconds": "1",
+   "source": "if shown and x0<x1 and y0<y1:"
+  },
+  {
+   "file": "paint.lsrk",
+   "line": "39",
+   "class": "1",
+   "was": "<",
+   "became": "<=",
+   "result": "refused",
+   "seconds": "0",
+   "source": "for j in y0..<y1:"
+  },
+  {
+   "file": "paint.lsrk",
+   "line": "40",
+   "class": "1",
+   "was": "<",
+   "became": "<=",
+   "result": "refused",
+   "seconds": "0",
+   "source": "for i in x0..<x1:"
+  },
+  {
+   "file": "paint.lsrk",
+   "line": "42",
+   "class": "1",
+   "was": "not at_navigation_near(a: rgb,b: bg,limit: 70)",
+   "became": "false",
+   "result": "refused",
+   "seconds": "1",
+   "source": "if not at_navigation_near(a: rgb,b: bg,limit: 70): ink+=1"
+  },
+  {
+   "file": "paint.lsrk",
+   "line": "42",
+   "class": "1",
+   "was": "not",
+   "became": "(removed)",
+   "result": "refused",
+   "seconds": "1",
+   "source": "if not at_navigation_near(a: rgb,b: bg,limit: 70): ink+=1"
+  },
+  {
+   "file": "paint.lsrk",
+   "line": "42",
+   "class": "1",
+   "was": "not at_navigation_near(a: rgb,b: bg,limit: 70)",
+   "became": "true",
+   "result": "refused",
+   "seconds": "1",
+   "source": "if not at_navigation_near(a: rgb,b: bg,limit: 70): ink+=1"
+  }
+ ]
+}

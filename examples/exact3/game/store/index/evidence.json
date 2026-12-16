@@ -27,8 +27,8 @@
   "coverage": {
     "by_rung": {
       "0": {
-        "files": 2,
-        "rust_lines": 368
+        "files": 0,
+        "rust_lines": 0
       },
       "1": {
         "files": 0,
@@ -39,8 +39,8 @@
         "rust_lines": 0
       },
       "3": {
-        "files": 5,
-        "rust_lines": 1223
+        "files": 7,
+        "rust_lines": 1591
       },
       "4": {
         "files": 0,
@@ -49,40 +49,41 @@
     },
     "statuses": {
       "partial": 5,
-      "untouched": 2
+      "replayed": 2
     },
     "ledgers": {
       "index/coverage.csv": 7
     }
   },
   "sources": {
-    "index/bands.lsrk": "c39047d5841e5f4414d452950825becca6850df8a5a188605efea4153a4f5909",
-    "index/indexed.lsrk": "292dd39d2fd47cbcfcf86549c1b277b0e697fcdecb6cf5dc3a67c16707359b6e",
-    "index/oracle/replay.lsrk": "1d62fa461a233f7719402ab3fb620f11fb6bcee28b8ab72eb2f976e90ee02b98",
-    "index/prepared.lsrk": "0e9a6772af97648c2572dd8b0fe34d33bb0b992001a426979b1bb96ee73e332b",
+    "index/bands.lsrk": "77eb81e5da87ec035316cad3c023e6332ba4821425bfcb4e72f381895f79ae4a",
+    "index/edits.lsrk": "5ed944c3bd2951ac1514b26351b6727d7e21167b70052d21bc5d25d78cccbd81",
+    "index/indexed.lsrk": "e34ef4be368383d5e99d7d729ec2a805fee29ecee3254b6fb5179de82e6f376d",
+    "index/oracle/replay.lsrk": "32a4d4cd44761f93ebfd471fa6324972f743bacf37c9ae682027bbc26db00613",
+    "index/prepared.lsrk": "d6630c96ba4c6c32789c1538e6cfe73bc50e0541c53a1656b1dc70dfd0fdb937",
     "index/sparse.lsrk": "c1a363e3c1368ea7569f609ff40b6d264804c85bca9f01da2a090280beae5c45",
     "index/staging.lsrk": "882407aab7d764fee4d12d9488bd90d8ff1070e4ced7ae85542bd104f1c12528"
   },
   "scope": "Only operations named in coverage.csv. Lean and Rust suite totals cover the shared build.",
   "rung1": {
     "native64": {
-      "approved": 460,
-      "residual": 158,
-      "functions": 189
+      "approved": 487,
+      "residual": 162,
+      "functions": 192
     },
     "wasm32": {
-      "approved": 460,
-      "residual": 158,
-      "functions": 189
+      "approved": 487,
+      "residual": 162,
+      "functions": 192
     }
   },
   "joined": {
-    "declarations": 527,
-    "source_sha256": "6112e06dfdcedb1073f424603c22688f4534bd14f8ff78835fee2a0c3de179d5",
+    "declarations": 530,
+    "source_sha256": "a142c076d56c901652192bbf69938a66b84ae470faefd1115f0a10cfc814e7cb",
     "native64": {
-      "approved": 520,
-      "residual": 193,
-      "functions": 221
+      "approved": 547,
+      "residual": 197,
+      "functions": 224
     },
     "imports": [
       "GsSpan",
@@ -223,6 +224,27 @@
         "functions": 4
       }
     },
+    "shared/groups/callbacks.lsrk": {
+      "source_sha256": "f2f833eed9329267d3367a92e3f22bddbf90c29fcb27edd607146e0af5200821",
+      "client_sha256": "48586fbef9591d9846b875b73a9eaa560afd5b9bf148f1af77c0b8b19fd4ea13",
+      "tests": 8,
+      "wasm_tests": 8,
+      "arms": [
+        "native-o3",
+        "native-asan-ubsan",
+        "pilot"
+      ],
+      "native64": {
+        "approved": 96,
+        "residual": 5,
+        "functions": 9
+      },
+      "wasm32": {
+        "approved": 96,
+        "residual": 5,
+        "functions": 9
+      }
+    },
     "shared/groups/operations.lsrk": {
       "source_sha256": "f199c3eb164eb9308b791e76d78c496c9299f1d9a3db31250a41d094be2a9021",
       "client_sha256": "abb2ea575ce65ad07bc0e474682e3189971b819687a97cba45cb191bfbf54829",
@@ -251,7 +273,9 @@
       "idxstage": 91,
       "idxdense": 80,
       "idxslot": 47,
-      "idxmap": 3
+      "idxmap": 3,
+      "idxcontract": 540,
+      "idxedits": 36
     },
     "arms": [
       "native-o3",
@@ -263,14 +287,18 @@
       "idxstage",
       "idxdense",
       "idxslot",
-      "idxmap"
+      "idxmap",
+      "idxcontract",
+      "idxedits"
     ],
     "wasm_exports": [
       "test_gs_idxpage",
       "test_gs_idxstage",
       "test_gs_idxdense",
       "test_gs_idxslot",
-      "test_gs_idxmap"
+      "test_gs_idxmap",
+      "test_gs_idxcontract",
+      "test_gs_idxedits"
     ],
     "rejected": {
       "idxpage": [
@@ -301,6 +329,23 @@
         "epoch_rebuild",
         "epoch_publish",
         "epoch_peak"
+      ],
+      "idxcontract": [
+        "contract_retain",
+        "contract_limit",
+        "contract_threshold",
+        "contract_publish"
+      ],
+      "idxedits": [
+        "edit_epoch",
+        "edit_clear",
+        "edit_add",
+        "edit_remove",
+        "edit_arrivals",
+        "edit_growth",
+        "edit_saturation",
+        "edit_settle",
+        "edit_publish"
       ]
     }
   },
@@ -326,7 +371,9 @@
       "store.gs_sparse_live",
       "store.gs_sparse_path",
       "store.gs_staging_compact",
-      "store.gs_staging_contract"
+      "store.gs_staging_contract",
+      "store.gs_prepared_contract",
+      "store.gs_index_edits"
     ],
     "shared_generated": {
       "seed": 293797955,
@@ -356,6 +403,125 @@
         "accepted": 294837,
         "refused": 705163
       }
+    },
+    "case_replay": {
+      "command": [
+        "cargo",
+        "test",
+        "--locked",
+        "--offline",
+        "-p",
+        "exact-game-store",
+        "--no-run",
+        "--lib"
+      ],
+      "sources": {
+        "src/indexed/bands_test.rs": "be37006ffcdda7588ce223673f9a68c9e7faa285ed705190913acfbadd77fb16",
+        "src/prepared_arrival_tests.rs": "c8bf77021f9698fa9999462737690cc66830a4b68f90a3fa730f822e83478521"
+      },
+      "host_only": [],
+      "plan_sha256": "3533c21aed4e022d083b30a2ea3ec75b0bd8ae47ba012194e5906208c0e6ab2d",
+      "cases": {
+        "lib/indexed::bands_test::an_abandoned_band_never_publishes_and_order_crosses_empty_bands": {
+          "rejected": [
+            "store.gs_index_edits",
+            "store.gs_band_commit",
+            "store.gs_index_slot",
+            "store.gs_prepared",
+            "store.gs_staging_contract"
+          ],
+          "reached": 5
+        },
+        "lib/indexed::bands_test::dense_arrivals_leave_other_bands_in_place": {
+          "rejected": [
+            "store.gs_index_edits",
+            "store.gs_band_commit",
+            "store.gs_index_slot",
+            "store.gs_prepared",
+            "store.gs_staging_contract"
+          ],
+          "reached": 5
+        },
+        "lib/indexed::bands_test::every_banded_commit_matches_individual_ordered_edits": {
+          "rejected": [
+            "store.gs_index_edits",
+            "store.gs_band_commit",
+            "store.gs_index_slot",
+            "store.gs_prepared",
+            "store.gs_staging_contract"
+          ],
+          "reached": 6
+        },
+        "lib/indexed::bands_test::the_ordered_reference_refuses_dropped_and_abandoned_edits": {
+          "rejected": [
+            "store.gs_index_edits",
+            "store.gs_band_commit",
+            "store.gs_index_slot",
+            "store.gs_prepared",
+            "store.gs_staging_contract"
+          ],
+          "reached": 6
+        },
+        "lib/prepared::arrival_tests::abandoning_a_dense_merge_keeps_the_published_index": {
+          "rejected": [
+            "store.gs_prepared",
+            "store.gs_prepared_dense",
+            "store.gs_staging_contract"
+          ],
+          "reached": 3
+        },
+        "lib/prepared::arrival_tests::arrival_storage_follows_the_surviving_keys": {
+          "rejected": [
+            "store.gs_prepared",
+            "store.gs_prepared_dense",
+            "store.gs_staging_contract"
+          ],
+          "reached": 4
+        },
+        "lib/prepared::arrival_tests::contracting_departures_preserves_this_epochs_arrivals": {
+          "rejected": [
+            "store.gs_prepared",
+            "store.gs_prepared_dense",
+            "store.gs_staging_contract"
+          ],
+          "reached": 4
+        },
+        "lib/prepared::arrival_tests::sorted_arrival_agrees_with_per_key_publication": {
+          "rejected": [
+            "store.gs_prepared",
+            "store.gs_prepared_dense",
+            "store.gs_staging_contract"
+          ],
+          "reached": 3,
+          "comparison_counts": [
+            "128 new and 128 retained: 255 comparisons; one repeated key 256; per-key 1796"
+          ]
+        },
+        "lib/prepared::arrival_tests::sorted_arrival_at_eight_thousand": {
+          "rejected": [
+            "store.gs_prepared",
+            "store.gs_prepared_dense",
+            "store.gs_staging_contract"
+          ],
+          "reached": 3,
+          "comparison_counts": [
+            "8000 new and 8000 retained: 15999 comparisons; one repeated key 16000; per-key 207618"
+          ]
+        },
+        "lib/prepared::arrival_tests::sorted_arrival_at_sixty_four_thousand": {
+          "rejected": [
+            "store.gs_prepared",
+            "store.gs_prepared_dense",
+            "store.gs_staging_contract"
+          ],
+          "reached": 3,
+          "comparison_counts": [
+            "64000 new and 64000 retained: 127999 comparisons; one repeated key 128000; per-key 2044930"
+          ]
+        }
+      },
+      "passed": 10,
+      "omissions": 38
     }
   },
   "commands": {
@@ -430,6 +596,7 @@
       "cd $LANE_ROOT/rust/game && cargo build --locked --offline -p exact-game-render-core --message-format=json",
       "rustc --edition=2021 oracle/listed.rs -Ldependency=$LANE_ROOT/scratch/target/debug -Ldependency=$LANE_ROOT/scratch/target/debug/build/exact-game-core/ac0ad97f241cbc8a/out -Ldependency=$LANE_ROOT/scratch/target/debug/build/exact-game-data/98b7cc5ec4d69bf4/out -Ldependency=$LANE_ROOT/scratch/target/debug/build/exact-game-derive/c1145b65aaca71f5/out -Ldependency=$LANE_ROOT/scratch/target/debug/build/exact-game-durable/c81bd9637bc0b2ae/out -Ldependency=$LANE_ROOT/scratch/target/debug/build/exact-game-math/ef7363aedb21ead9/out -Ldependency=$LANE_ROOT/scratch/target/debug/build/exact-game-store/6235fc066400dbc6/out -Ldependency=$LANE_ROOT/scratch/target/debug/build/exact-gpu-device/1dd7af741600e006/out -Ldependency=$LANE_ROOT/scratch/target/debug/build/exact-gpu-manifest/3cf7ae9c89ea5c72/out -Ldependency=$LANE_ROOT/scratch/target/debug/build/libm/100a30c001581d04/out -Ldependency=$LANE_ROOT/scratch/target/debug/build/proc-macro2/4c6f6dd8de532b70/out -Ldependency=$LANE_ROOT/scratch/target/debug/build/quote/5d0491ce451299ca/out -Ldependency=$LANE_ROOT/scratch/target/debug/build/syn/d2a738e1aec60f77/out -Ldependency=$LANE_ROOT/scratch/target/debug/build/unicode-ident/aa04618240b0d214/out --extern exact_game_core=$LANE_ROOT/scratch/target/debug/build/exact-game-core/ac0ad97f241cbc8a/out/libexact_game_core-ac0ad97f241cbc8a.rlib --extern exact_game_render_core=$LANE_ROOT/scratch/target/debug/libexact_game_render_core.rlib -o $LANE_ROOT/scratch/store-joined-check/listed-place",
       "$LANE_ROOT/scratch/store-joined-check/listed-place",
+      "cargo run --quiet --locked --offline --manifest-path oracle/Cargo.toml --bin store-callbacks",
       "$LASER test shared/kind_test.lsrk --json --native-timeout-ms 3600000",
       "$LASER build shared/kind_test.lsrk --target=wasm32 --release --lean -o $LANE_ROOT/scratch/store-joined-check/kind-shared.wasm",
       "node oracle/wasm.js $LANE_ROOT/scratch/store-joined-check/kind-shared.wasm",
@@ -455,6 +622,11 @@
       "node oracle/wasm.js $LANE_ROOT/scratch/store-joined-check/slot-shared.wasm",
       "$LASER verify shared/slot_test.lsrk --target=native64 --lean --json",
       "$LASER verify shared/slot_test.lsrk --target=wasm32 --lean --json",
+      "$LASER test shared/groups/callbacks_test.lsrk --json --native-timeout-ms 3600000",
+      "$LASER build shared/groups/callbacks_test.lsrk --target=wasm32 --release --lean -o $LANE_ROOT/scratch/store-joined-check/callbacks-shared.wasm",
+      "node oracle/wasm.js $LANE_ROOT/scratch/store-joined-check/callbacks-shared.wasm",
+      "$LASER verify shared/groups/callbacks_test.lsrk --target=native64 --lean --json",
+      "$LASER verify shared/groups/callbacks_test.lsrk --target=wasm32 --lean --json",
       "$LASER test shared/groups/operations_test.lsrk --json --native-timeout-ms 3600000",
       "$LASER build shared/groups/operations_test.lsrk --target=wasm32 --release --lean -o $LANE_ROOT/scratch/store-joined-check/operations-shared.wasm",
       "node oracle/wasm.js $LANE_ROOT/scratch/store-joined-check/operations-shared.wasm",
@@ -475,83 +647,14 @@
     "rung2": [
       "$LASER test $LANE_ROOT/scratch/store-joined-check/modules/replay.lsrk --json --native-timeout-ms 3600000"
     ],
-    "controls": [
-      "$LASER test $LANE_ROOT/scratch/store-joined-check/control_address.lsrk --json --native-timeout-ms 3600000",
-      "$LASER test $LANE_ROOT/scratch/store-joined-check/control_advice.lsrk --json --native-timeout-ms 3600000",
-      "$LASER test $LANE_ROOT/scratch/store-joined-check/control_alloc.lsrk --json --native-timeout-ms 3600000",
-      "$LASER test $LANE_ROOT/scratch/store-joined-check/control_backing.lsrk --json --native-timeout-ms 3600000",
-      "$LASER test $LANE_ROOT/scratch/store-joined-check/control_binding.lsrk --json --native-timeout-ms 3600000",
-      "$LASER test $LANE_ROOT/scratch/store-joined-check/control_charges.lsrk --json --native-timeout-ms 3600000",
-      "$LASER test $LANE_ROOT/scratch/store-joined-check/control_columns.lsrk --json --native-timeout-ms 3600000",
-      "$LASER test $LANE_ROOT/scratch/store-joined-check/control_counter.lsrk --json --native-timeout-ms 3600000",
-      "$LASER test $LANE_ROOT/scratch/store-joined-check/control_cursor.lsrk --json --native-timeout-ms 3600000",
-      "$LASER test $LANE_ROOT/scratch/store-joined-check/control_dense.lsrk --json --native-timeout-ms 3600000",
-      "$LASER test $LANE_ROOT/scratch/store-joined-check/control_deriveops.lsrk --json --native-timeout-ms 3600000",
-      "$LASER test $LANE_ROOT/scratch/store-joined-check/control_distance.lsrk --json --native-timeout-ms 3600000",
-      "$LASER test $LANE_ROOT/scratch/store-joined-check/control_entity.lsrk --json --native-timeout-ms 3600000",
-      "$LASER test $LANE_ROOT/scratch/store-joined-check/control_equalstats.lsrk --json --native-timeout-ms 3600000",
-      "$LASER test $LANE_ROOT/scratch/store-joined-check/control_fault.lsrk --json --native-timeout-ms 3600000",
-      "$LASER test $LANE_ROOT/scratch/store-joined-check/control_foreigncap.lsrk --json --native-timeout-ms 3600000",
-      "$LASER test $LANE_ROOT/scratch/store-joined-check/control_generations.lsrk --json --native-timeout-ms 3600000",
-      "$LASER test $LANE_ROOT/scratch/store-joined-check/control_guardops.lsrk --json --native-timeout-ms 3600000",
-      "$LASER test $LANE_ROOT/scratch/store-joined-check/control_identity.lsrk --json --native-timeout-ms 3600000",
-      "$LASER test $LANE_ROOT/scratch/store-joined-check/control_idxdense.lsrk --json --native-timeout-ms 3600000",
-      "$LASER test $LANE_ROOT/scratch/store-joined-check/control_idxmap.lsrk --json --native-timeout-ms 3600000",
-      "$LASER test $LANE_ROOT/scratch/store-joined-check/control_idxpage.lsrk --json --native-timeout-ms 3600000",
-      "$LASER test $LANE_ROOT/scratch/store-joined-check/control_idxslot.lsrk --json --native-timeout-ms 3600000",
-      "$LASER test $LANE_ROOT/scratch/store-joined-check/control_idxstage.lsrk --json --native-timeout-ms 3600000",
-      "$LASER test $LANE_ROOT/scratch/store-joined-check/control_layout.lsrk --json --native-timeout-ms 3600000",
-      "$LASER test $LANE_ROOT/scratch/store-joined-check/control_lendops.lsrk --json --native-timeout-ms 3600000",
-      "$LASER test $LANE_ROOT/scratch/store-joined-check/control_lifecycle.lsrk --json --native-timeout-ms 3600000",
-      "$LASER test $LANE_ROOT/scratch/store-joined-check/control_lifesteps.lsrk --json --native-timeout-ms 3600000",
-      "$LASER test $LANE_ROOT/scratch/store-joined-check/control_list.lsrk --json --native-timeout-ms 3600000",
-      "$LASER test $LANE_ROOT/scratch/store-joined-check/control_marker.lsrk --json --native-timeout-ms 3600000",
-      "$LASER test $LANE_ROOT/scratch/store-joined-check/control_marks.lsrk --json --native-timeout-ms 3600000",
-      "$LASER test $LANE_ROOT/scratch/store-joined-check/control_page_bits.lsrk --json --native-timeout-ms 3600000",
-      "$LASER test $LANE_ROOT/scratch/store-joined-check/control_pagebytes.lsrk --json --native-timeout-ms 3600000",
-      "$LASER test $LANE_ROOT/scratch/store-joined-check/control_paged.lsrk --json --native-timeout-ms 3600000",
-      "$LASER test $LANE_ROOT/scratch/store-joined-check/control_pagetext.lsrk --json --native-timeout-ms 3600000",
-      "$LASER test $LANE_ROOT/scratch/store-joined-check/control_pagewalk.lsrk --json --native-timeout-ms 3600000",
-      "$LASER test $LANE_ROOT/scratch/store-joined-check/control_permute.lsrk --json --native-timeout-ms 3600000",
-      "$LASER test $LANE_ROOT/scratch/store-joined-check/control_planops.lsrk --json --native-timeout-ms 3600000",
-      "$LASER test $LANE_ROOT/scratch/store-joined-check/control_poisoned.lsrk --json --native-timeout-ms 3600000",
-      "$LASER test $LANE_ROOT/scratch/store-joined-check/control_present.lsrk --json --native-timeout-ms 3600000",
-      "$LASER test $LANE_ROOT/scratch/store-joined-check/control_present_tags.lsrk --json --native-timeout-ms 3600000",
-      "$LASER test $LANE_ROOT/scratch/store-joined-check/control_query.lsrk --json --native-timeout-ms 3600000",
-      "$LASER test $LANE_ROOT/scratch/store-joined-check/control_registry.lsrk --json --native-timeout-ms 3600000",
-      "$LASER test $LANE_ROOT/scratch/store-joined-check/control_restore.lsrk --json --native-timeout-ms 3600000",
-      "$LASER test $LANE_ROOT/scratch/store-joined-check/control_roots.lsrk --json --native-timeout-ms 3600000",
-      "$LASER test $LANE_ROOT/scratch/store-joined-check/control_rounded.lsrk --json --native-timeout-ms 3600000",
-      "$LASER test $LANE_ROOT/scratch/store-joined-check/control_schema.lsrk --json --native-timeout-ms 3600000",
-      "$LASER test $LANE_ROOT/scratch/store-joined-check/control_slotdata.lsrk --json --native-timeout-ms 3600000",
-      "$LASER test $LANE_ROOT/scratch/store-joined-check/control_spanruns.lsrk --json --native-timeout-ms 3600000",
-      "$LASER test $LANE_ROOT/scratch/store-joined-check/control_statlabels.lsrk --json --native-timeout-ms 3600000",
-      "$LASER test $LANE_ROOT/scratch/store-joined-check/control_stats.lsrk --json --native-timeout-ms 3600000",
-      "$LASER test $LANE_ROOT/scratch/store-joined-check/control_table.lsrk --json --native-timeout-ms 3600000",
-      "$LASER test $LANE_ROOT/scratch/store-joined-check/control_visible.lsrk --json --native-timeout-ms 3600000",
-      "$LASER test $LANE_ROOT/scratch/store-joined-check/control_walk.lsrk --json --native-timeout-ms 3600000",
-      "$LASER test $LANE_ROOT/scratch/store-joined-check/control_watchops.lsrk --json --native-timeout-ms 3600000",
-      "$LASER test $LANE_ROOT/scratch/store-joined-check/control_wide.lsrk --json --native-timeout-ms 3600000",
-      "$LASER test $LANE_ROOT/scratch/store-joined-check/control_windows.lsrk --json --native-timeout-ms 3600000"
-    ],
+    "controls": [],
+    "mutants": [],
     "wasm32": [
       "$LASER build $LANE_ROOT/scratch/store-joined-check/modules/replay.lsrk --target=wasm32 --release --lean -o $LANE_ROOT/scratch/store-joined-check/replay.wasm",
       "node oracle/wasm.js $LANE_ROOT/scratch/store-joined-check/replay.wasm"
     ],
     "page": [
       "$LASER test $LANE_ROOT/scratch/store-joined-check/page-tests.lsrk --json --native-timeout-ms 3600000",
-      "$LASER test $LANE_ROOT/scratch/store-joined-check/slab_retain.lsrk --json --native-timeout-ms 3600000",
-      "$LASER test $LANE_ROOT/scratch/store-joined-check/slab_release.lsrk --json --native-timeout-ms 3600000",
-      "$LASER test $LANE_ROOT/scratch/store-joined-check/slab_shared.lsrk --json --native-timeout-ms 3600000",
-      "$LASER test $LANE_ROOT/scratch/store-joined-check/slab_reuse.lsrk --json --native-timeout-ms 3600000",
-      "$LASER test $LANE_ROOT/scratch/store-joined-check/slab_limit.lsrk --json --native-timeout-ms 3600000",
-      "$LASER test $LANE_ROOT/scratch/store-joined-check/slab_drain.lsrk --json --native-timeout-ms 3600000",
-      "$LASER test $LANE_ROOT/scratch/store-joined-check/slab_drop_pending.lsrk --json --native-timeout-ms 3600000",
-      "$LASER test $LANE_ROOT/scratch/store-joined-check/slab_reserve.lsrk --json --native-timeout-ms 3600000",
-      "$LASER test $LANE_ROOT/scratch/store-joined-check/slab_capacity.lsrk --json --native-timeout-ms 3600000",
-      "$LASER test $LANE_ROOT/scratch/store-joined-check/slab_snapshot_hole.lsrk --json --native-timeout-ms 3600000",
-      "$LASER test $LANE_ROOT/scratch/store-joined-check/slab_snapshot_undo.lsrk --json --native-timeout-ms 3600000",
-      "$LASER test $LANE_ROOT/scratch/store-joined-check/slab_snapshot_prefix.lsrk --json --native-timeout-ms 3600000",
       "$LASER build $LANE_ROOT/scratch/store-joined-check/slab.lsrk --owner GsSlab --release --lean --emit-abi $LANE_ROOT/scratch/store-joined-check/owner --static-lib $LANE_ROOT/scratch/store-joined-check/libslab.a --json",
       "env STORE_OWNER=$LANE_ROOT/scratch/store-joined-check/owner/slab.rs rustc --edition=2021 oracle/page/session.rs -L $LANE_ROOT/scratch/store-joined-check -l static=slab -o $LANE_ROOT/scratch/store-joined-check/page-session",
       "$LANE_ROOT/scratch/store-joined-check/page-session",
@@ -565,17 +668,6 @@
     ],
     "slots": [
       "$LASER test $LANE_ROOT/scratch/store-joined-check/slots-tests.lsrk --json --native-timeout-ms 3600000",
-      "$LASER test $LANE_ROOT/scratch/store-joined-check/dir_bound.lsrk --json --native-timeout-ms 3600000",
-      "$LASER test $LANE_ROOT/scratch/store-joined-check/dir_shrink.lsrk --json --native-timeout-ms 3600000",
-      "$LASER test $LANE_ROOT/scratch/store-joined-check/dir_undo.lsrk --json --native-timeout-ms 3600000",
-      "$LASER test $LANE_ROOT/scratch/store-joined-check/dir_hole.lsrk --json --native-timeout-ms 3600000",
-      "$LASER test $LANE_ROOT/scratch/store-joined-check/dir_length.lsrk --json --native-timeout-ms 3600000",
-      "$LASER test $LANE_ROOT/scratch/store-joined-check/dir_publish.lsrk --json --native-timeout-ms 3600000",
-      "$LASER test $LANE_ROOT/scratch/store-joined-check/dir_missing.lsrk --json --native-timeout-ms 3600000",
-      "$LASER test $LANE_ROOT/scratch/store-joined-check/dir_count.lsrk --json --native-timeout-ms 3600000",
-      "$LASER test $LANE_ROOT/scratch/store-joined-check/dir_copy.lsrk --json --native-timeout-ms 3600000",
-      "$LASER test $LANE_ROOT/scratch/store-joined-check/dir_fresh.lsrk --json --native-timeout-ms 3600000",
-      "$LASER test $LANE_ROOT/scratch/store-joined-check/dir_load.lsrk --json --native-timeout-ms 3600000",
       "$LASER build $LANE_ROOT/scratch/store-joined-check/directory.lsrk --owner GsSlots --release --lean --emit-abi $LANE_ROOT/scratch/store-joined-check/cells --static-lib $LANE_ROOT/scratch/store-joined-check/libdirectory.a --json",
       "env STORE_OWNER=$LANE_ROOT/scratch/store-joined-check/cells/directory.rs rustc --edition=2021 oracle/slots/session.rs -L $LANE_ROOT/scratch/store-joined-check -l static=directory -o $LANE_ROOT/scratch/store-joined-check/slots-session",
       "$LANE_ROOT/scratch/store-joined-check/slots-session",
@@ -589,17 +681,6 @@
     ],
     "holds": [
       "$LASER test $LANE_ROOT/scratch/store-joined-check/holds-tests.lsrk --json --native-timeout-ms 3600000",
-      "$LASER test $LANE_ROOT/scratch/store-joined-check/hold_conflict.lsrk --json --native-timeout-ms 3600000",
-      "$LASER test $LANE_ROOT/scratch/store-joined-check/hold_reads.lsrk --json --native-timeout-ms 3600000",
-      "$LASER test $LANE_ROOT/scratch/store-joined-check/hold_disjoint.lsrk --json --native-timeout-ms 3600000",
-      "$LASER test $LANE_ROOT/scratch/store-joined-check/hold_term.lsrk --json --native-timeout-ms 3600000",
-      "$LASER test $LANE_ROOT/scratch/store-joined-check/hold_fallback.lsrk --json --native-timeout-ms 3600000",
-      "$LASER test $LANE_ROOT/scratch/store-joined-check/hold_retire.lsrk --json --native-timeout-ms 3600000",
-      "$LASER test $LANE_ROOT/scratch/store-joined-check/hold_writer.lsrk --json --native-timeout-ms 3600000",
-      "$LASER test $LANE_ROOT/scratch/store-joined-check/hold_lending.lsrk --json --native-timeout-ms 3600000",
-      "$LASER test $LANE_ROOT/scratch/store-joined-check/hold_rollback.lsrk --json --native-timeout-ms 3600000",
-      "$LASER test $LANE_ROOT/scratch/store-joined-check/hold_pending.lsrk --json --native-timeout-ms 3600000",
-      "$LASER test $LANE_ROOT/scratch/store-joined-check/hold_restart.lsrk --json --native-timeout-ms 3600000",
       "$LASER build $LANE_ROOT/scratch/store-joined-check/holds.lsrk --owner GsHolds --release --lean --emit-abi $LANE_ROOT/scratch/store-joined-check/loans --static-lib $LANE_ROOT/scratch/store-joined-check/libholds.a --json",
       "env STORE_OWNER=$LANE_ROOT/scratch/store-joined-check/loans/holds.rs rustc --edition=2021 oracle/holds/session.rs -L $LANE_ROOT/scratch/store-joined-check -l static=holds -o $LANE_ROOT/scratch/store-joined-check/holds-session",
       "$LANE_ROOT/scratch/store-joined-check/holds-session",
@@ -613,19 +694,6 @@
     ],
     "ties": [
       "$LASER test $LANE_ROOT/scratch/store-joined-check/ties-tests.lsrk --json --native-timeout-ms 3600000",
-      "$LASER test $LANE_ROOT/scratch/store-joined-check/tie_winner.lsrk --json --native-timeout-ms 3600000",
-      "$LASER test $LANE_ROOT/scratch/store-joined-check/tie_generation.lsrk --json --native-timeout-ms 3600000",
-      "$LASER test $LANE_ROOT/scratch/store-joined-check/tie_location.lsrk --json --native-timeout-ms 3600000",
-      "$LASER test $LANE_ROOT/scratch/store-joined-check/tie_bytes.lsrk --json --native-timeout-ms 3600000",
-      "$LASER test $LANE_ROOT/scratch/store-joined-check/tie_party.lsrk --json --native-timeout-ms 3600000",
-      "$LASER test $LANE_ROOT/scratch/store-joined-check/tie_length.lsrk --json --native-timeout-ms 3600000",
-      "$LASER test $LANE_ROOT/scratch/store-joined-check/tie_limit.lsrk --json --native-timeout-ms 3600000",
-      "$LASER test $LANE_ROOT/scratch/store-joined-check/tie_taken.lsrk --json --native-timeout-ms 3600000",
-      "$LASER test $LANE_ROOT/scratch/store-joined-check/charge_reset.lsrk --json --native-timeout-ms 3600000",
-      "$LASER test $LANE_ROOT/scratch/store-joined-check/charge_snapshot.lsrk --json --native-timeout-ms 3600000",
-      "$LASER test $LANE_ROOT/scratch/store-joined-check/charge_limit.lsrk --json --native-timeout-ms 3600000",
-      "$LASER test $LANE_ROOT/scratch/store-joined-check/charge_slot.lsrk --json --native-timeout-ms 3600000",
-      "$LASER test $LANE_ROOT/scratch/store-joined-check/tie_utf8.lsrk --json --native-timeout-ms 3600000",
       "$LASER build $LANE_ROOT/scratch/store-joined-check/ties.lsrk --owner GsWork --release --lean --emit-abi $LANE_ROOT/scratch/store-joined-check/queue --static-lib $LANE_ROOT/scratch/store-joined-check/libties.a --json",
       "env STORE_OWNER=$LANE_ROOT/scratch/store-joined-check/queue/ties.rs rustc --edition=2021 oracle/ties/session.rs -L $LANE_ROOT/scratch/store-joined-check -l static=ties -o $LANE_ROOT/scratch/store-joined-check/ties-session",
       "$LANE_ROOT/scratch/store-joined-check/ties-session",
@@ -636,257 +704,6 @@
       "$LASER verify $LANE_ROOT/scratch/store-joined-check/bounded_ties.lsrk --target=wasm32 --lean --json",
       "$LASER build $LANE_ROOT/scratch/store-joined-check/bounded_ties.lsrk --target=wasm32 --release --lean -o $LANE_ROOT/scratch/store-joined-check/bounded_ties.wasm",
       "node oracle/wasm.js $LANE_ROOT/scratch/store-joined-check/bounded_ties.wasm"
-    ],
-    "mutants": [
-      "$LASER test $LANE_ROOT/scratch/store-joined-check/address_end.lsrk --json --native-timeout-ms 3600000",
-      "$LASER test $LANE_ROOT/scratch/store-joined-check/address_exact.lsrk --json --native-timeout-ms 3600000",
-      "$LASER test $LANE_ROOT/scratch/store-joined-check/address_offset.lsrk --json --native-timeout-ms 3600000",
-      "$LASER test $LANE_ROOT/scratch/store-joined-check/alloc_absent.lsrk --json --native-timeout-ms 3600000",
-      "$LASER test $LANE_ROOT/scratch/store-joined-check/alloc_fresh.lsrk --json --native-timeout-ms 3600000",
-      "$LASER test $LANE_ROOT/scratch/store-joined-check/alloc_keep.lsrk --json --native-timeout-ms 3600000",
-      "$LASER test $LANE_ROOT/scratch/store-joined-check/alloc_lowest.lsrk --json --native-timeout-ms 3600000",
-      "$LASER test $LANE_ROOT/scratch/store-joined-check/alloc_match.lsrk --json --native-timeout-ms 3600000",
-      "$LASER test $LANE_ROOT/scratch/store-joined-check/alloc_retire.lsrk --json --native-timeout-ms 3600000",
-      "$LASER test $LANE_ROOT/scratch/store-joined-check/alloc_reuse.lsrk --json --native-timeout-ms 3600000",
-      "$LASER test $LANE_ROOT/scratch/store-joined-check/amplification.lsrk --json --native-timeout-ms 3600000",
-      "$LASER test $LANE_ROOT/scratch/store-joined-check/arrival_ceiling.lsrk --json --native-timeout-ms 3600000",
-      "$LASER test $LANE_ROOT/scratch/store-joined-check/arrival_floor.lsrk --json --native-timeout-ms 3600000",
-      "$LASER test $LANE_ROOT/scratch/store-joined-check/arrival_quotient.lsrk --json --native-timeout-ms 3600000",
-      "$LASER test $LANE_ROOT/scratch/store-joined-check/backing_first.lsrk --json --native-timeout-ms 3600000",
-      "$LASER test $LANE_ROOT/scratch/store-joined-check/backing_hole.lsrk --json --native-timeout-ms 3600000",
-      "$LASER test $LANE_ROOT/scratch/store-joined-check/backing_second.lsrk --json --native-timeout-ms 3600000",
-      "$LASER test $LANE_ROOT/scratch/store-joined-check/backing_switch.lsrk --json --native-timeout-ms 3600000",
-      "$LASER test $LANE_ROOT/scratch/store-joined-check/band_count.lsrk --json --native-timeout-ms 3600000",
-      "$LASER test $LANE_ROOT/scratch/store-joined-check/band_limit.lsrk --json --native-timeout-ms 3600000",
-      "$LASER test $LANE_ROOT/scratch/store-joined-check/bind_capture.lsrk --json --native-timeout-ms 3600000",
-      "$LASER test $LANE_ROOT/scratch/store-joined-check/bind_class.lsrk --json --native-timeout-ms 3600000",
-      "$LASER test $LANE_ROOT/scratch/store-joined-check/bind_dst.lsrk --json --native-timeout-ms 3600000",
-      "$LASER test $LANE_ROOT/scratch/store-joined-check/bind_graph.lsrk --json --native-timeout-ms 3600000",
-      "$LASER test $LANE_ROOT/scratch/store-joined-check/bind_identity.lsrk --json --native-timeout-ms 3600000",
-      "$LASER test $LANE_ROOT/scratch/store-joined-check/bind_layout.lsrk --json --native-timeout-ms 3600000",
-      "$LASER test $LANE_ROOT/scratch/store-joined-check/bind_target.lsrk --json --native-timeout-ms 3600000",
-      "$LASER test $LANE_ROOT/scratch/store-joined-check/capture_descriptor.lsrk --json --native-timeout-ms 3600000",
-      "$LASER test $LANE_ROOT/scratch/store-joined-check/capture_edges.lsrk --json --native-timeout-ms 3600000",
-      "$LASER test $LANE_ROOT/scratch/store-joined-check/capture_kind.lsrk --json --native-timeout-ms 3600000",
-      "$LASER test $LANE_ROOT/scratch/store-joined-check/capture_shape.lsrk --json --native-timeout-ms 3600000",
-      "$LASER test $LANE_ROOT/scratch/store-joined-check/change_enter.lsrk --json --native-timeout-ms 3600000",
-      "$LASER test $LANE_ROOT/scratch/store-joined-check/change_forget.lsrk --json --native-timeout-ms 3600000",
-      "$LASER test $LANE_ROOT/scratch/store-joined-check/change_refuse.lsrk --json --native-timeout-ms 3600000",
-      "$LASER test $LANE_ROOT/scratch/store-joined-check/change_return.lsrk --json --native-timeout-ms 3600000",
-      "$LASER test $LANE_ROOT/scratch/store-joined-check/clone_policy.lsrk --json --native-timeout-ms 3600000",
-      "$LASER test $LANE_ROOT/scratch/store-joined-check/clone_predecessor.lsrk --json --native-timeout-ms 3600000",
-      "$LASER test $LANE_ROOT/scratch/store-joined-check/counter_overflow.lsrk --json --native-timeout-ms 3600000",
-      "$LASER test $LANE_ROOT/scratch/store-joined-check/counter_read.lsrk --json --native-timeout-ms 3600000",
-      "$LASER test $LANE_ROOT/scratch/store-joined-check/counter_reset.lsrk --json --native-timeout-ms 3600000",
-      "$LASER test $LANE_ROOT/scratch/store-joined-check/counter_snapshot.lsrk --json --native-timeout-ms 3600000",
-      "$LASER test $LANE_ROOT/scratch/store-joined-check/cursor_end.lsrk --json --native-timeout-ms 3600000",
-      "$LASER test $LANE_ROOT/scratch/store-joined-check/cursor_first.lsrk --json --native-timeout-ms 3600000",
-      "$LASER test $LANE_ROOT/scratch/store-joined-check/cursor_gap.lsrk --json --native-timeout-ms 3600000",
-      "$LASER test $LANE_ROOT/scratch/store-joined-check/dense_merge.lsrk --json --native-timeout-ms 3600000",
-      "$LASER test $LANE_ROOT/scratch/store-joined-check/dense_mixed.lsrk --json --native-timeout-ms 3600000",
-      "$LASER test $LANE_ROOT/scratch/store-joined-check/dense_next_step.lsrk --json --native-timeout-ms 3600000",
-      "$LASER test $LANE_ROOT/scratch/store-joined-check/dense_piece_step.lsrk --json --native-timeout-ms 3600000",
-      "$LASER test $LANE_ROOT/scratch/store-joined-check/dense_primary.lsrk --json --native-timeout-ms 3600000",
-      "$LASER test $LANE_ROOT/scratch/store-joined-check/dense_skip.lsrk --json --native-timeout-ms 3600000",
-      "$LASER test $LANE_ROOT/scratch/store-joined-check/derive_old.lsrk --json --native-timeout-ms 3600000",
-      "$LASER test $LANE_ROOT/scratch/store-joined-check/derive_pick.lsrk --json --native-timeout-ms 3600000",
-      "$LASER test $LANE_ROOT/scratch/store-joined-check/derive_watch.lsrk --json --native-timeout-ms 3600000",
-      "$LASER test $LANE_ROOT/scratch/store-joined-check/distance_axes.lsrk --json --native-timeout-ms 3600000",
-      "$LASER test $LANE_ROOT/scratch/store-joined-check/drop_policy.lsrk --json --native-timeout-ms 3600000",
-      "$LASER test $LANE_ROOT/scratch/store-joined-check/entity_display.lsrk --json --native-timeout-ms 3600000",
-      "$LASER test $LANE_ROOT/scratch/store-joined-check/entity_order.lsrk --json --native-timeout-ms 3600000",
-      "$LASER test $LANE_ROOT/scratch/store-joined-check/entity_shape.lsrk --json --native-timeout-ms 3600000",
-      "$LASER test $LANE_ROOT/scratch/store-joined-check/entity_short.lsrk --json --native-timeout-ms 3600000",
-      "$LASER test $LANE_ROOT/scratch/store-joined-check/epoch_match.lsrk --json --native-timeout-ms 3600000",
-      "$LASER test $LANE_ROOT/scratch/store-joined-check/epoch_peak.lsrk --json --native-timeout-ms 3600000",
-      "$LASER test $LANE_ROOT/scratch/store-joined-check/epoch_publish.lsrk --json --native-timeout-ms 3600000",
-      "$LASER test $LANE_ROOT/scratch/store-joined-check/epoch_rebuild.lsrk --json --native-timeout-ms 3600000",
-      "$LASER test $LANE_ROOT/scratch/store-joined-check/fault_high.lsrk --json --native-timeout-ms 3600000",
-      "$LASER test $LANE_ROOT/scratch/store-joined-check/fault_privilege.lsrk --json --native-timeout-ms 3600000",
-      "$LASER test $LANE_ROOT/scratch/store-joined-check/finite.lsrk --json --native-timeout-ms 3600000",
-      "$LASER test $LANE_ROOT/scratch/store-joined-check/generation_exact.lsrk --json --native-timeout-ms 3600000",
-      "$LASER test $LANE_ROOT/scratch/store-joined-check/generation_short.lsrk --json --native-timeout-ms 3600000",
-      "$LASER test $LANE_ROOT/scratch/store-joined-check/guard_detach.lsrk --json --native-timeout-ms 3600000",
-      "$LASER test $LANE_ROOT/scratch/store-joined-check/guard_query.lsrk --json --native-timeout-ms 3600000",
-      "$LASER test $LANE_ROOT/scratch/store-joined-check/guard_release.lsrk --json --native-timeout-ms 3600000",
-      "$LASER test $LANE_ROOT/scratch/store-joined-check/guard_reuse.lsrk --json --native-timeout-ms 3600000",
-      "$LASER test $LANE_ROOT/scratch/store-joined-check/hash_ceil.lsrk --json --native-timeout-ms 3600000",
-      "$LASER test $LANE_ROOT/scratch/store-joined-check/hash_component.lsrk --json --native-timeout-ms 3600000",
-      "$LASER test $LANE_ROOT/scratch/store-joined-check/hash_empty.lsrk --json --native-timeout-ms 3600000",
-      "$LASER test $LANE_ROOT/scratch/store-joined-check/hash_entity.lsrk --json --native-timeout-ms 3600000",
-      "$LASER test $LANE_ROOT/scratch/store-joined-check/hash_fold.lsrk --json --native-timeout-ms 3600000",
-      "$LASER test $LANE_ROOT/scratch/store-joined-check/hash_page.lsrk --json --native-timeout-ms 3600000",
-      "$LASER test $LANE_ROOT/scratch/store-joined-check/hash_tail.lsrk --json --native-timeout-ms 3600000",
-      "$LASER test $LANE_ROOT/scratch/store-joined-check/identity_default.lsrk --json --native-timeout-ms 3600000",
-      "$LASER test $LANE_ROOT/scratch/store-joined-check/identity_gen.lsrk --json --native-timeout-ms 3600000",
-      "$LASER test $LANE_ROOT/scratch/store-joined-check/identity_hash.lsrk --json --native-timeout-ms 3600000",
-      "$LASER test $LANE_ROOT/scratch/store-joined-check/identity_tie.lsrk --json --native-timeout-ms 3600000",
-      "$LASER test $LANE_ROOT/scratch/store-joined-check/index_limit.lsrk --json --native-timeout-ms 3600000",
-      "$LASER test $LANE_ROOT/scratch/store-joined-check/index_reuse.lsrk --json --native-timeout-ms 3600000",
-      "$LASER test $LANE_ROOT/scratch/store-joined-check/layout_half.lsrk --json --native-timeout-ms 3600000",
-      "$LASER test $LANE_ROOT/scratch/store-joined-check/layout_mask.lsrk --json --native-timeout-ms 3600000",
-      "$LASER test $LANE_ROOT/scratch/store-joined-check/layout_payload.lsrk --json --native-timeout-ms 3600000",
-      "$LASER test $LANE_ROOT/scratch/store-joined-check/layout_rows.lsrk --json --native-timeout-ms 3600000",
-      "$LASER test $LANE_ROOT/scratch/store-joined-check/layout_wide.lsrk --json --native-timeout-ms 3600000",
-      "$LASER test $LANE_ROOT/scratch/store-joined-check/lend_iter.lsrk --json --native-timeout-ms 3600000",
-      "$LASER test $LANE_ROOT/scratch/store-joined-check/lend_iter_refusal.lsrk --json --native-timeout-ms 3600000",
-      "$LASER test $LANE_ROOT/scratch/store-joined-check/lend_refuse.lsrk --json --native-timeout-ms 3600000",
-      "$LASER test $LANE_ROOT/scratch/store-joined-check/lend_stale.lsrk --json --native-timeout-ms 3600000",
-      "$LASER test $LANE_ROOT/scratch/store-joined-check/lend_writer.lsrk --json --native-timeout-ms 3600000",
-      "$LASER test $LANE_ROOT/scratch/store-joined-check/list_lookup.lsrk --json --native-timeout-ms 3600000",
-      "$LASER test $LANE_ROOT/scratch/store-joined-check/list_overflow.lsrk --json --native-timeout-ms 3600000",
-      "$LASER test $LANE_ROOT/scratch/store-joined-check/loan_commit.lsrk --json --native-timeout-ms 3600000",
-      "$LASER test $LANE_ROOT/scratch/store-joined-check/loan_lookup.lsrk --json --native-timeout-ms 3600000",
-      "$LASER test $LANE_ROOT/scratch/store-joined-check/loan_marks.lsrk --json --native-timeout-ms 3600000",
-      "$LASER test $LANE_ROOT/scratch/store-joined-check/loan_prepare.lsrk --json --native-timeout-ms 3600000",
-      "$LASER test $LANE_ROOT/scratch/store-joined-check/mark_before.lsrk --json --native-timeout-ms 3600000",
-      "$LASER test $LANE_ROOT/scratch/store-joined-check/mark_deaths.lsrk --json --native-timeout-ms 3600000",
-      "$LASER test $LANE_ROOT/scratch/store-joined-check/mark_fault.lsrk --json --native-timeout-ms 3600000",
-      "$LASER test $LANE_ROOT/scratch/store-joined-check/mark_floor.lsrk --json --native-timeout-ms 3600000",
-      "$LASER test $LANE_ROOT/scratch/store-joined-check/mark_old.lsrk --json --native-timeout-ms 3600000",
-      "$LASER test $LANE_ROOT/scratch/store-joined-check/mark_order.lsrk --json --native-timeout-ms 3600000",
-      "$LASER test $LANE_ROOT/scratch/store-joined-check/mark_quarter.lsrk --json --native-timeout-ms 3600000",
-      "$LASER test $LANE_ROOT/scratch/store-joined-check/mark_span.lsrk --json --native-timeout-ms 3600000",
-      "$LASER test $LANE_ROOT/scratch/store-joined-check/marker_equal.lsrk --json --native-timeout-ms 3600000",
-      "$LASER test $LANE_ROOT/scratch/store-joined-check/marker_prior.lsrk --json --native-timeout-ms 3600000",
-      "$LASER test $LANE_ROOT/scratch/store-joined-check/marker_slot.lsrk --json --native-timeout-ms 3600000",
-      "$LASER test $LANE_ROOT/scratch/store-joined-check/mask_count.lsrk --json --native-timeout-ms 3600000",
-      "$LASER test $LANE_ROOT/scratch/store-joined-check/mask_lookup.lsrk --json --native-timeout-ms 3600000",
-      "$LASER test $LANE_ROOT/scratch/store-joined-check/mask_publish.lsrk --json --native-timeout-ms 3600000",
-      "$LASER test $LANE_ROOT/scratch/store-joined-check/mask_step.lsrk --json --native-timeout-ms 3600000",
-      "$LASER test $LANE_ROOT/scratch/store-joined-check/mode_copy.lsrk --json --native-timeout-ms 3600000",
-      "$LASER test $LANE_ROOT/scratch/store-joined-check/name_bytes.lsrk --json --native-timeout-ms 3600000",
-      "$LASER test $LANE_ROOT/scratch/store-joined-check/name_length.lsrk --json --native-timeout-ms 3600000",
-      "$LASER test $LANE_ROOT/scratch/store-joined-check/negative_order.lsrk --json --native-timeout-ms 3600000",
-      "$LASER test $LANE_ROOT/scratch/store-joined-check/number_match.lsrk --json --native-timeout-ms 3600000",
-      "$LASER test $LANE_ROOT/scratch/store-joined-check/occupancy.lsrk --json --native-timeout-ms 3600000",
-      "$LASER test $LANE_ROOT/scratch/store-joined-check/paged_byte_length.lsrk --json --native-timeout-ms 3600000",
-      "$LASER test $LANE_ROOT/scratch/store-joined-check/paged_children.lsrk --json --native-timeout-ms 3600000",
-      "$LASER test $LANE_ROOT/scratch/store-joined-check/paged_equal.lsrk --json --native-timeout-ms 3600000",
-      "$LASER test $LANE_ROOT/scratch/store-joined-check/paged_height.lsrk --json --native-timeout-ms 3600000",
-      "$LASER test $LANE_ROOT/scratch/store-joined-check/paged_identity.lsrk --json --native-timeout-ms 3600000",
-      "$LASER test $LANE_ROOT/scratch/store-joined-check/paged_key.lsrk --json --native-timeout-ms 3600000",
-      "$LASER test $LANE_ROOT/scratch/store-joined-check/paged_length.lsrk --json --native-timeout-ms 3600000",
-      "$LASER test $LANE_ROOT/scratch/store-joined-check/paged_limit.lsrk --json --native-timeout-ms 3600000",
-      "$LASER test $LANE_ROOT/scratch/store-joined-check/paged_missing.lsrk --json --native-timeout-ms 3600000",
-      "$LASER test $LANE_ROOT/scratch/store-joined-check/paged_path.lsrk --json --native-timeout-ms 3600000",
-      "$LASER test $LANE_ROOT/scratch/store-joined-check/paged_present.lsrk --json --native-timeout-ms 3600000",
-      "$LASER test $LANE_ROOT/scratch/store-joined-check/paged_sharing.lsrk --json --native-timeout-ms 3600000",
-      "$LASER test $LANE_ROOT/scratch/store-joined-check/paged_tail.lsrk --json --native-timeout-ms 3600000",
-      "$LASER test $LANE_ROOT/scratch/store-joined-check/paged_value.lsrk --json --native-timeout-ms 3600000",
-      "$LASER test $LANE_ROOT/scratch/store-joined-check/permutation.lsrk --json --native-timeout-ms 3600000",
-      "$LASER test $LANE_ROOT/scratch/store-joined-check/plan_capacity.lsrk --json --native-timeout-ms 3600000",
-      "$LASER test $LANE_ROOT/scratch/store-joined-check/plan_exclude.lsrk --json --native-timeout-ms 3600000",
-      "$LASER test $LANE_ROOT/scratch/store-joined-check/plan_filters.lsrk --json --native-timeout-ms 3600000",
-      "$LASER test $LANE_ROOT/scratch/store-joined-check/plan_last_filter.lsrk --json --native-timeout-ms 3600000",
-      "$LASER test $LANE_ROOT/scratch/store-joined-check/plan_offset.lsrk --json --native-timeout-ms 3600000",
-      "$LASER test $LANE_ROOT/scratch/store-joined-check/plan_order.lsrk --json --native-timeout-ms 3600000",
-      "$LASER test $LANE_ROOT/scratch/store-joined-check/plan_required.lsrk --json --native-timeout-ms 3600000",
-      "$LASER test $LANE_ROOT/scratch/store-joined-check/plan_term.lsrk --json --native-timeout-ms 3600000",
-      "$LASER test $LANE_ROOT/scratch/store-joined-check/plan_writes.lsrk --json --native-timeout-ms 3600000",
-      "$LASER test $LANE_ROOT/scratch/store-joined-check/present_default.lsrk --json --native-timeout-ms 3600000",
-      "$LASER test $LANE_ROOT/scratch/store-joined-check/present_equality.lsrk --json --native-timeout-ms 3600000",
-      "$LASER test $LANE_ROOT/scratch/store-joined-check/present_tag.lsrk --json --native-timeout-ms 3600000",
-      "$LASER test $LANE_ROOT/scratch/store-joined-check/projection.lsrk --json --native-timeout-ms 3600000",
-      "$LASER test $LANE_ROOT/scratch/store-joined-check/query_charge.lsrk --json --native-timeout-ms 3600000",
-      "$LASER test $LANE_ROOT/scratch/store-joined-check/query_complement.lsrk --json --native-timeout-ms 3600000",
-      "$LASER test $LANE_ROOT/scratch/store-joined-check/query_covers.lsrk --json --native-timeout-ms 3600000",
-      "$LASER test $LANE_ROOT/scratch/store-joined-check/query_every.lsrk --json --native-timeout-ms 3600000",
-      "$LASER test $LANE_ROOT/scratch/store-joined-check/query_exclude.lsrk --json --native-timeout-ms 3600000",
-      "$LASER test $LANE_ROOT/scratch/store-joined-check/query_fallback.lsrk --json --native-timeout-ms 3600000",
-      "$LASER test $LANE_ROOT/scratch/store-joined-check/query_high.lsrk --json --native-timeout-ms 3600000",
-      "$LASER test $LANE_ROOT/scratch/store-joined-check/query_page.lsrk --json --native-timeout-ms 3600000",
-      "$LASER test $LANE_ROOT/scratch/store-joined-check/query_seed.lsrk --json --native-timeout-ms 3600000",
-      "$LASER test $LANE_ROOT/scratch/store-joined-check/refusal_bytes.lsrk --json --native-timeout-ms 3600000",
-      "$LASER test $LANE_ROOT/scratch/store-joined-check/refusal_capacity.lsrk --json --native-timeout-ms 3600000",
-      "$LASER test $LANE_ROOT/scratch/store-joined-check/refusal_empty.lsrk --json --native-timeout-ms 3600000",
-      "$LASER test $LANE_ROOT/scratch/store-joined-check/refusal_generation.lsrk --json --native-timeout-ms 3600000",
-      "$LASER test $LANE_ROOT/scratch/store-joined-check/refusal_plan.lsrk --json --native-timeout-ms 3600000",
-      "$LASER test $LANE_ROOT/scratch/store-joined-check/refusal_prior.lsrk --json --native-timeout-ms 3600000",
-      "$LASER test $LANE_ROOT/scratch/store-joined-check/refusal_query.lsrk --json --native-timeout-ms 3600000",
-      "$LASER test $LANE_ROOT/scratch/store-joined-check/refusal_row.lsrk --json --native-timeout-ms 3600000",
-      "$LASER test $LANE_ROOT/scratch/store-joined-check/refusal_whole.lsrk --json --native-timeout-ms 3600000",
-      "$LASER test $LANE_ROOT/scratch/store-joined-check/refuse_nan.lsrk --json --native-timeout-ms 3600000",
-      "$LASER test $LANE_ROOT/scratch/store-joined-check/register_class.lsrk --json --native-timeout-ms 3600000",
-      "$LASER test $LANE_ROOT/scratch/store-joined-check/register_clone.lsrk --json --native-timeout-ms 3600000",
-      "$LASER test $LANE_ROOT/scratch/store-joined-check/register_copy.lsrk --json --native-timeout-ms 3600000",
-      "$LASER test $LANE_ROOT/scratch/store-joined-check/register_drops.lsrk --json --native-timeout-ms 3600000",
-      "$LASER test $LANE_ROOT/scratch/store-joined-check/register_id.lsrk --json --native-timeout-ms 3600000",
-      "$LASER test $LANE_ROOT/scratch/store-joined-check/register_layout.lsrk --json --native-timeout-ms 3600000",
-      "$LASER test $LANE_ROOT/scratch/store-joined-check/release_predecessor.lsrk --json --native-timeout-ms 3600000",
-      "$LASER test $LANE_ROOT/scratch/store-joined-check/restore_allocator.lsrk --json --native-timeout-ms 3600000",
-      "$LASER test $LANE_ROOT/scratch/store-joined-check/restore_max.lsrk --json --native-timeout-ms 3600000",
-      "$LASER test $LANE_ROOT/scratch/store-joined-check/rev_limit.lsrk --json --native-timeout-ms 3600000",
-      "$LASER test $LANE_ROOT/scratch/store-joined-check/rev_write.lsrk --json --native-timeout-ms 3600000",
-      "$LASER test $LANE_ROOT/scratch/store-joined-check/round_toward_zero.lsrk --json --native-timeout-ms 3600000",
-      "$LASER test $LANE_ROOT/scratch/store-joined-check/rounding.lsrk --json --native-timeout-ms 3600000",
-      "$LASER test $LANE_ROOT/scratch/store-joined-check/row_progress.lsrk --json --native-timeout-ms 3600000",
-      "$LASER test $LANE_ROOT/scratch/store-joined-check/runner_up.lsrk --json --native-timeout-ms 3600000",
-      "$LASER test $LANE_ROOT/scratch/store-joined-check/saturation.lsrk --json --native-timeout-ms 3600000",
-      "$LASER test $LANE_ROOT/scratch/store-joined-check/schema_codec.lsrk --json --native-timeout-ms 3600000",
-      "$LASER test $LANE_ROOT/scratch/store-joined-check/schema_default.lsrk --json --native-timeout-ms 3600000",
-      "$LASER test $LANE_ROOT/scratch/store-joined-check/schema_name.lsrk --json --native-timeout-ms 3600000",
-      "$LASER test $LANE_ROOT/scratch/store-joined-check/schema_order.lsrk --json --native-timeout-ms 3600000",
-      "$LASER test $LANE_ROOT/scratch/store-joined-check/schema_retired.lsrk --json --native-timeout-ms 3600000",
-      "$LASER test $LANE_ROOT/scratch/store-joined-check/schema_window.lsrk --json --native-timeout-ms 3600000",
-      "$LASER test $LANE_ROOT/scratch/store-joined-check/schema_words.lsrk --json --native-timeout-ms 3600000",
-      "$LASER test $LANE_ROOT/scratch/store-joined-check/slot_occupancy.lsrk --json --native-timeout-ms 3600000",
-      "$LASER test $LANE_ROOT/scratch/store-joined-check/slot_payload.lsrk --json --native-timeout-ms 3600000",
-      "$LASER test $LANE_ROOT/scratch/store-joined-check/slot_removal.lsrk --json --native-timeout-ms 3600000",
-      "$LASER test $LANE_ROOT/scratch/store-joined-check/span_bit.lsrk --json --native-timeout-ms 3600000",
-      "$LASER test $LANE_ROOT/scratch/store-joined-check/span_bytes.lsrk --json --native-timeout-ms 3600000",
-      "$LASER test $LANE_ROOT/scratch/store-joined-check/span_empty.lsrk --json --native-timeout-ms 3600000",
-      "$LASER test $LANE_ROOT/scratch/store-joined-check/span_size.lsrk --json --native-timeout-ms 3600000",
-      "$LASER test $LANE_ROOT/scratch/store-joined-check/span_start.lsrk --json --native-timeout-ms 3600000",
-      "$LASER test $LANE_ROOT/scratch/store-joined-check/sparse_add.lsrk --json --native-timeout-ms 3600000",
-      "$LASER test $LANE_ROOT/scratch/store-joined-check/sparse_root.lsrk --json --native-timeout-ms 3600000",
-      "$LASER test $LANE_ROOT/scratch/store-joined-check/sparse_row.lsrk --json --native-timeout-ms 3600000",
-      "$LASER test $LANE_ROOT/scratch/store-joined-check/sparse_underflow.lsrk --json --native-timeout-ms 3600000",
-      "$LASER test $LANE_ROOT/scratch/store-joined-check/stage_capacity.lsrk --json --native-timeout-ms 3600000",
-      "$LASER test $LANE_ROOT/scratch/store-joined-check/stage_compact.lsrk --json --native-timeout-ms 3600000",
-      "$LASER test $LANE_ROOT/scratch/store-joined-check/stage_contract.lsrk --json --native-timeout-ms 3600000",
-      "$LASER test $LANE_ROOT/scratch/store-joined-check/stage_ratio.lsrk --json --native-timeout-ms 3600000",
-      "$LASER test $LANE_ROOT/scratch/store-joined-check/stats_bytes.lsrk --json --native-timeout-ms 3600000",
-      "$LASER test $LANE_ROOT/scratch/store-joined-check/stats_distinct.lsrk --json --native-timeout-ms 3600000",
-      "$LASER test $LANE_ROOT/scratch/store-joined-check/stats_epoch.lsrk --json --native-timeout-ms 3600000",
-      "$LASER test $LANE_ROOT/scratch/store-joined-check/stats_labels.lsrk --json --native-timeout-ms 3600000",
-      "$LASER test $LANE_ROOT/scratch/store-joined-check/stats_page.lsrk --json --native-timeout-ms 3600000",
-      "$LASER test $LANE_ROOT/scratch/store-joined-check/stats_population.lsrk --json --native-timeout-ms 3600000",
-      "$LASER test $LANE_ROOT/scratch/store-joined-check/stats_snapshot.lsrk --json --native-timeout-ms 3600000",
-      "$LASER test $LANE_ROOT/scratch/store-joined-check/stats_word.lsrk --json --native-timeout-ms 3600000",
-      "$LASER test $LANE_ROOT/scratch/store-joined-check/stats_write.lsrk --json --native-timeout-ms 3600000",
-      "$LASER test $LANE_ROOT/scratch/store-joined-check/table_ceiling.lsrk --json --native-timeout-ms 3600000",
-      "$LASER test $LANE_ROOT/scratch/store-joined-check/table_empty.lsrk --json --native-timeout-ms 3600000",
-      "$LASER test $LANE_ROOT/scratch/store-joined-check/table_generation.lsrk --json --native-timeout-ms 3600000",
-      "$LASER test $LANE_ROOT/scratch/store-joined-check/table_headers.lsrk --json --native-timeout-ms 3600000",
-      "$LASER test $LANE_ROOT/scratch/store-joined-check/table_overlap.lsrk --json --native-timeout-ms 3600000",
-      "$LASER test $LANE_ROOT/scratch/store-joined-check/table_reverse.lsrk --json --native-timeout-ms 3600000",
-      "$LASER test $LANE_ROOT/scratch/store-joined-check/table_rows.lsrk --json --native-timeout-ms 3600000",
-      "$LASER test $LANE_ROOT/scratch/store-joined-check/table_single.lsrk --json --native-timeout-ms 3600000",
-      "$LASER test $LANE_ROOT/scratch/store-joined-check/table_slots.lsrk --json --native-timeout-ms 3600000",
-      "$LASER test $LANE_ROOT/scratch/store-joined-check/tied_winner.lsrk --json --native-timeout-ms 3600000",
-      "$LASER test $LANE_ROOT/scratch/store-joined-check/upcoming_limit.lsrk --json --native-timeout-ms 3600000",
-      "$LASER test $LANE_ROOT/scratch/store-joined-check/upcoming_reuse.lsrk --json --native-timeout-ms 3600000",
-      "$LASER test $LANE_ROOT/scratch/store-joined-check/upcoming_skip.lsrk --json --native-timeout-ms 3600000",
-      "$LASER test $LANE_ROOT/scratch/store-joined-check/watch_empty.lsrk --json --native-timeout-ms 3600000",
-      "$LASER test $LANE_ROOT/scratch/store-joined-check/watch_end.lsrk --json --native-timeout-ms 3600000",
-      "$LASER test $LANE_ROOT/scratch/store-joined-check/watch_first.lsrk --json --native-timeout-ms 3600000",
-      "$LASER test $LANE_ROOT/scratch/store-joined-check/watch_poison.lsrk --json --native-timeout-ms 3600000",
-      "$LASER test $LANE_ROOT/scratch/store-joined-check/watch_repeat.lsrk --json --native-timeout-ms 3600000",
-      "$LASER test $LANE_ROOT/scratch/store-joined-check/wide_live.lsrk --json --native-timeout-ms 3600000",
-      "$LASER test $LANE_ROOT/scratch/store-joined-check/wide_max.lsrk --json --native-timeout-ms 3600000",
-      "$LASER test $LANE_ROOT/scratch/store-joined-check/wide_product.lsrk --json --native-timeout-ms 3600000",
-      "$LASER test $LANE_ROOT/scratch/store-joined-check/wide_rows.lsrk --json --native-timeout-ms 3600000",
-      "$LASER test $LANE_ROOT/scratch/store-joined-check/window_base.lsrk --json --native-timeout-ms 3600000",
-      "$LASER test $LANE_ROOT/scratch/store-joined-check/window_first.lsrk --json --native-timeout-ms 3600000",
-      "$LASER test $LANE_ROOT/scratch/store-joined-check/window_last.lsrk --json --native-timeout-ms 3600000",
-      "$LASER test $LANE_ROOT/scratch/store-joined-check/window_missing.lsrk --json --native-timeout-ms 3600000",
-      "$LASER test $LANE_ROOT/scratch/store-joined-check/window_page.lsrk --json --native-timeout-ms 3600000",
-      "$LASER test $LANE_ROOT/scratch/store-joined-check/window_split.lsrk --json --native-timeout-ms 3600000",
-      "$LASER test $LANE_ROOT/scratch/store-joined-check/window_step.lsrk --json --native-timeout-ms 3600000",
-      "$LASER test $LANE_ROOT/scratch/store-joined-check/window_width.lsrk --json --native-timeout-ms 3600000",
-      "$LASER test $LANE_ROOT/scratch/store-joined-check/window_word.lsrk --json --native-timeout-ms 3600000",
-      "$LASER test $LANE_ROOT/scratch/store-joined-check/winner.lsrk --json --native-timeout-ms 3600000"
     ],
     "rung3": [
       "cargo rustc --manifest-path oracle/Cargo.toml --offline --locked --release --target-dir $LANE_ROOT/scratch/target --bin store-generated -- -L native=$LANE_ROOT/scratch/store-joined-check -l static=gs -l static=directory -l static=slab",
@@ -1064,7 +881,16 @@
       "cd $LANE_ROOT/scratch/store-overlay/game/store && env STORE_TEST_PROBE=store.gs_clone_step $LANE_ROOT/scratch/store-integrated-target/debug/build/exact-game-store/b0d07b2156da867d/out/store-b0d07b2156da867d --test-threads=1 --nocapture --exact rows_that_own_are_cloned_by_a_page_copy_and_dropped_once",
       "cd $LANE_ROOT/scratch/store-overlay/game/store && env STORE_TEST_PROBE=answer:store.gs_clone_step $LANE_ROOT/scratch/store-integrated-target/debug/build/exact-game-store/b0d07b2156da867d/out/store-b0d07b2156da867d --test-threads=1 --nocapture --exact rows_that_own_are_cloned_by_a_page_copy_and_dropped_once",
       "cd $LANE_ROOT/scratch/store-overlay/game/store && env STORE_TEST_PROBE=store.gs_destroy_step $LANE_ROOT/scratch/store-integrated-target/debug/build/exact-game-store/b0d07b2156da867d/out/store-b0d07b2156da867d --test-threads=1 --nocapture --exact rows_that_own_are_cloned_by_a_page_copy_and_dropped_once",
-      "cd $LANE_ROOT/scratch/store-overlay/game/store && env STORE_TEST_PROBE=answer:store.gs_destroy_step $LANE_ROOT/scratch/store-integrated-target/debug/build/exact-game-store/b0d07b2156da867d/out/store-b0d07b2156da867d --test-threads=1 --nocapture --exact rows_that_own_are_cloned_by_a_page_copy_and_dropped_once"
+      "cd $LANE_ROOT/scratch/store-overlay/game/store && env STORE_TEST_PROBE=answer:store.gs_destroy_step $LANE_ROOT/scratch/store-integrated-target/debug/build/exact-game-store/b0d07b2156da867d/out/store-b0d07b2156da867d --test-threads=1 --nocapture --exact rows_that_own_are_cloned_by_a_page_copy_and_dropped_once",
+      "cd $LANE_ROOT/scratch/store-overlay/game/store && env STORE_TEST_PROBE=trace $LANE_ROOT/scratch/store-integrated-target/debug/build/exact-game-store/007ad19f74b43ef2/out/exact_game_store-007ad19f74b43ef2 --test-threads=1 --nocapture --exact prepared::tests::contraction_settles_the_spare_index_without_another_edit",
+      "cd $LANE_ROOT/scratch/store-overlay/game/store && env STORE_TEST_PROBE=store.gs_prepared_contract $LANE_ROOT/scratch/store-integrated-target/debug/build/exact-game-store/007ad19f74b43ef2/out/exact_game_store-007ad19f74b43ef2 --test-threads=1 --nocapture --exact prepared::tests::contraction_settles_the_spare_index_without_another_edit",
+      "cd $LANE_ROOT/scratch/store-overlay/game/store && env STORE_TEST_PROBE=answer:store.gs_prepared_contract $LANE_ROOT/scratch/store-integrated-target/debug/build/exact-game-store/007ad19f74b43ef2/out/exact_game_store-007ad19f74b43ef2 --test-threads=1 --nocapture --exact prepared::tests::contraction_settles_the_spare_index_without_another_edit",
+      "cd $LANE_ROOT/scratch/store-overlay/game/store && env STORE_TEST_PROBE=trace $LANE_ROOT/scratch/store-integrated-target/debug/build/exact-game-store/007ad19f74b43ef2/out/exact_game_store-007ad19f74b43ef2 --test-threads=1 --nocapture --exact indexed::bands_test::an_abandoned_band_never_publishes_and_order_crosses_empty_bands",
+      "cd $LANE_ROOT/scratch/store-overlay/game/store && env STORE_TEST_PROBE=store.gs_index_edits $LANE_ROOT/scratch/store-integrated-target/debug/build/exact-game-store/007ad19f74b43ef2/out/exact_game_store-007ad19f74b43ef2 --test-threads=1 --nocapture --exact indexed::bands_test::an_abandoned_band_never_publishes_and_order_crosses_empty_bands",
+      "cd $LANE_ROOT/scratch/store-overlay/game/store && env STORE_TEST_PROBE=answer:store.gs_index_edits $LANE_ROOT/scratch/store-integrated-target/debug/build/exact-game-store/007ad19f74b43ef2/out/exact_game_store-007ad19f74b43ef2 --test-threads=1 --nocapture --exact indexed::bands_test::an_abandoned_band_never_publishes_and_order_crosses_empty_bands",
+      "cd $LANE_ROOT/scratch/store-overlay/game/store && env STORE_TEST_PROBE=trace $LANE_ROOT/scratch/store-integrated-target/debug/build/exact-game-store/2bfc1d1ed38f0b61/out/paged-2bfc1d1ed38f0b61 --test-threads=1 --nocapture --exact paged_vec_of_zero_width_items_is_refused_in_shape",
+      "cd $LANE_ROOT/scratch/store-overlay/game/store && env STORE_TEST_PROBE=store.gs_paged_schema $LANE_ROOT/scratch/store-integrated-target/debug/build/exact-game-store/2bfc1d1ed38f0b61/out/paged-2bfc1d1ed38f0b61 --test-threads=1 --nocapture --exact paged_vec_of_zero_width_items_is_refused_in_shape",
+      "cd $LANE_ROOT/scratch/store-overlay/game/store && env STORE_TEST_PROBE=answer:store.gs_paged_schema $LANE_ROOT/scratch/store-integrated-target/debug/build/exact-game-store/2bfc1d1ed38f0b61/out/paged-2bfc1d1ed38f0b61 --test-threads=1 --nocapture --exact paged_vec_of_zero_width_items_is_refused_in_shape"
     ]
   }
 }

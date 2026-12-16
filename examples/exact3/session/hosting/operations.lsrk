@@ -57,18 +57,18 @@ pub fn ses_host_edit(unrestored, superseded, token, refused, app, kept, range, d
 // From a carrier's successful token or style response, read position,
 // commit the stage, publish, then accept and optionally reload. Once the
 // file has changed, a failed reload cannot roll back the journal.
-pub record SesHostOffer:
+pub record SesHostingOffer:
 	request: SesRequest
 	published: u32
 	failure: u32
 
 @export_abi
-pub fn ses_hosting_offer(session,epoch: u64, carrier, stage: u32) -> SesHostOffer:
+pub fn ses_hosting_offer(session,epoch: u64, carrier, stage: u32) -> SesHostingOffer:
 	let request=SesRequest(session:,epoch:,serial: 1,op: 1,resource: carrier,payload: stage,capacity: 0)
-	return SesHostOffer(request:,published: 0,failure: 0)
+	return SesHostingOffer(request:,published: 0,failure: 0)
 
 @export_abi
-pub fn ses_host_decide(edit offer: SesHostOffer, done: SesCompletion) -> u32:
+pub fn ses_host_decide(edit offer: SesHostingOffer, done: SesCompletion) -> u32:
 	var q=offer.request
 	if q.session!=done.session or q.epoch!=done.epoch or q.serial!=done.serial or done.count!=0: return 2
 	if q.op==0 or q.op>5: return 2

@@ -276,3 +276,50 @@ Rust-only judge's two negative inputs are in the delivery replay. All
 17 correct-answer controls failed the forwarding check as intended.
 All 38 targeted mutations were rejected. The 47 combined K tests passed
 on each native arm and Wasm. The three source rows remain partial.
+
+## Independent audit follow-up
+
+[Observed] The [audit response](AUDIT-RESPONSE.md) covers the four
+findings against 31a620780c. Replacing the watch call with its Rust answer
+in a scratch module let the old instrumentation report 16 entries. The
+new inventory expects 17 and failed on that same input before compilation.
+A missing call and a call that runs and discards its answer have separate
+controls.
+
+[Observed] The original Rust owner was compiled in debug mode with one
+fixture column present at row 3. The resulting [eight outcomes](oracle/review/lending.json)
+matched K. In both directions the deciding boundary for a mutable query
+with checks disabled is zero terms. The M5 mutation failed two tests per
+representation. The M11 mutation entered an empty arena and failed with
+`arena.get(0) out of bounds (len=0)`. The correct K owner returned the
+sentinel. M11 tests the owner's public boundary, beyond the slots that
+the current adapter issues.
+
+[Observed] A fast pass for each of the five previously archived files
+rejected 191 of 196 mutations without a timeout. Together with the three
+unchanged reports this gives 305 of 316, with 11 explained equivalences.
+All eight current fingerprints verified in a clean export. Corrupting
+each digest independently in memory caused validation to fail. The
+earlier history.json no longer participates in the check.
+
+[Observed] The joined graph after the merge has 555 declarations, 567
+Lean approvals and 217 residual sites. All 63 replay families passed
+on each native arm with no Rust tree or lane variable supplied. The
+11 paired benchmark samples matched checksum 34586624. Median paired
+overhead was 105.70%, with -14.30% change on the stock repeat. Peak RSS
+was 2,129,920 bytes stock and 2,179,072 bytes adapted. Repository checks
+passed in 32.66 seconds with 22 caps tests and 2,475 references.
+
+[Inferred] The host still owns typed roots, component methods and panic
+delivery. Update 7 allows numeric nested rows and named functions. A
+record of such rows cannot retain live Rust references, and user-defined
+trait implementations are an open set. The three compiler reproducers
+again failed with LSR1001, LSR0105 and LSR0102 respectively. The source
+rows stay partial with the host operations listed in the ledger.
+
+[Observed] The full check from the 2a517797d2 export passed. The 370
+store and 887 core passes matched stock, as did the sample and wide
+shape verdicts. All 17 missing-call checks and runtime control sets
+passed. The 53 tests per arm include the six new boundary tests. The
+[response](AUDIT-RESPONSE.md) records the cache use and the one
+Rust-only judge among the 182 assigned tests.

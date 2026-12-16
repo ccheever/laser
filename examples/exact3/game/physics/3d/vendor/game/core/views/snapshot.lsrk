@@ -1,4 +1,5 @@
 from "look_buffer.lsrk" import GcLookPool, GcLookBuffer, gc_buffer_new, gc_buffer_find
+from "proof.lsrk" import GcProofSnapshot, gc_proof_empty, gc_proof_snapshot, gc_proof_retire
 from "boxes.lsrk" import GcLookBox, GcLookLife, gc_box_life, gc_box_empty, gc_box_fill, gc_box_clone, gc_box_clear
 
 // One detached proof. The first claim is the source projection and the
@@ -17,6 +18,53 @@ owner GcViewsSnapshot:
 	armed: bool=false
 	target: u32=0
 	copy: u32=0
+	roots: Arena[GcProofSnapshot]=arena_new(0)
+	rows: Arena[u64]=arena_new(0)
+	bank: Arena[u64]=arena_new(0)
+	pending: Arena[u64]=arena_new(0)
+	cursor: u32=0
+
+	// Publish only after every claim, including a hidden previous value,
+	// has been pinned. No host loan survives this call.
+	fn capture(live, scopes, events: Slice[u64]) -> u32:
+		facets no_gc, fuel
+		if unwinding: return 0
+		if roots.len==0 and not roots.push(gc_proof_empty()): return 0
+		var root=roots.at(0)
+		var pool=gc_buffer_new(4294967295)
+		pool.free=free
+		if not gc_proof_snapshot(edit root:, edit pool:, edit cells: values, live:, scopes:, pending: events, edit rows:, edit bank:, edit breaks: pending): return 0
+		roots[0]=root
+		return 1
+
+	// Lend one or more complete dependency records at a time. A short
+	// destination never consumes a dependency or exposes the breaks.
+	fn resume(edit deps: Slice[u64], edit events: Slice[u64], edit header: Slice[u64], edit words: Slice[u64]) -> u32:
+		facets no_gc, fuel
+		if roots.len==0: return 0
+		let root=roots.at(0)
+		if not root.active or deps.len%4!=0 or deps.len/4>root.entries-cursor: return 0
+		let first=cursor*4
+		let next=cursor+deps.len/4
+		if next==root.entries:
+			if events.len!=root.breaks or header.len<2 or words.len!=root.row_words: return 0
+			header[0]=as_u64(root.settings)
+			header[1]=root.faults
+			for i in 0..<events.len: events[i]=pending.at(i)
+			for i in 0..<(words.len/10):
+				let at=i*10
+				words[at+4]=rows.at(at+4)
+				if words[at+4]==0: continue
+				let current=gc_buffer_find(edit rows: values, token: rows.at(at+7))
+				words[at+7]=current.value
+				words[at+9]=rows.at(at+9)
+				if words[at+9]!=0:
+					let prior=gc_buffer_find(edit rows: values, token: rows.at(at+8))
+					words[at+8]=prior.value
+		for i in 0..<deps.len: deps[i]=bank.at(first+i)
+		cursor=next
+		if cursor==root.entries: return 1
+		return 2
 
 	fn configure(countdown: u32, fail_drop: bool, value, serial: u32) -> bool:
 		if n!=0 or unwinding: return false
@@ -58,6 +106,7 @@ owner GcViewsSnapshot:
 		if row.claims!=2 or row.look!=look: return 3
 		projected[0]=row.value
 		projected[1]=proof.serial
+		if projected.len>=3: projected[2]=proof.token
 		return 1
 
 	fn retire() -> u32:
@@ -65,6 +114,11 @@ owner GcViewsSnapshot:
 		unwinding=true
 		var pool=gc_buffer_new(4294967295)
 		pool.free=free
+		if roots.len!=0:
+			var root=roots.at(0)
+			if root.active:
+				if not gc_proof_retire(edit root:, edit pool:, edit cells: values, edit rows:): return 3
+				roots[0]=root
 		let total=n
 		for i in 0..<total:
 			let at=n-1

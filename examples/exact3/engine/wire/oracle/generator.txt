@@ -4,3 +4,4 @@ name: b"text"): return 6 => name: b"text"): return 7
 if base_validate(s)!=as_u64(s.len): return 0 => if base_validate(s)>as_u64(s.len): return 0
 if mode>2: return 0 => if mode<=2: return 0
 if js: return wire_sample => if not js: return wire_sample
+e[version+8]&65535 => e[version+8]&32767

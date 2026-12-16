@@ -1,0 +1,84 @@
+// Keep paths as OS bytes. The caller displays them only for a text
+// argument. Never publish the linker sections until derq has finished.
+fn at_origin_identifier(id: Slice[u8], probe: bool) -> bool:
+	if id.len==0: return false
+	for i in 0..<id.len:
+		let c=id[i]
+		if c==45 or (c>=97 and c<=122) or (c>=48 and c<=57): continue
+		if not probe and (c==46 or (c>=65 and c<=90)): continue
+		return false
+	return true
+
+// Stage 0 validates, 1 completes the file write, 2 completes derq.
+// Status 1 write, 2 query, 3 publish, 4 invalid, 5 no parent, 6 failed.
+@export_abi
+pub fn at_origin_entitle(stage: u32, id: Slice[u8], parent, failed: bool) -> u32:
+	if stage==0:
+		if not at_origin_identifier(id:, probe: false): return 4
+		if not parent: return 5
+		return 1
+	if failed: return 6
+	if stage==1: return 2
+	if stage==2: return 3
+	return 0
+
+@export_abi
+pub fn at_origin_entitlement(part: u32, id, xml, der: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if base_validate(id)!=as_u64(id.len): return -9223372036854775807
+	var n: u64=0
+	if part==1:
+		if not at_origin_identifier(id:, probe: false): return -9223372036854775806
+		n=ks_append(edit dst:, pos: 0, word: AT_ORIGIN_PLIST0)
+		n=ks_append(edit dst:, pos: n, word: id)
+		n=ks_append(edit dst:, pos: n, word: AT_ORIGIN_PLIST1)
+		n=ks_append(edit dst:, pos: n, word: id)
+		n=ks_append(edit dst:, pos: n, word: AT_ORIGIN_PLIST2)
+	if part==2:
+		n=ks_append(edit dst:, pos: 0, word: b"/usr/bin/derq\x00query\x00-f\x00xml\x00-i\x00")
+		n=ks_append(edit dst:, pos: n, word: xml)
+		n=ks_append(edit dst:, pos: n, word: b"\x00-o\x00")
+		n=ks_append(edit dst:, pos: n, word: der)
+		n=ks_append(edit dst:, pos: n, word: b"\x00--raw")
+	if part==3:
+		n=ks_append(edit dst:, pos: 0, word: b"-Xlinker\x00-sectcreate\x00-Xlinker\x00__TEXT\x00-Xlinker\x00__entitlements\x00-Xlinker\x00")
+		n=ks_append(edit dst:, pos: n, word: xml)
+		n=ks_append(edit dst:, pos: n, word: b"\x00-Xlinker\x00-sectcreate\x00-Xlinker\x00__TEXT\x00-Xlinker\x00__ents_der\x00-Xlinker\x00")
+		n=ks_append(edit dst:, pos: n, word: der)
+	if part==4:
+		n=ks_append(edit dst:, pos: 0, word: b"the bundle identifier ")
+		n=ks_debug_str(edit dst:, pos: n, value: id)
+		n=ks_append(edit dst:, pos: n, word: b" is not letters, digits, `.` and `-`")
+	if part==5: n=ks_append(edit dst:, pos: 0, word: b"the bundle has no product directory")
+	if part==6:
+		n=ks_append(edit dst:, pos: 0, word: xml)
+		n=ks_append(edit dst:, pos: n, word: b": ")
+		n=ks_append(edit dst:, pos: n, word: der)
+	if part==7: n=ks_append(edit dst:, pos: 0, word: b"Keychain.entitlements")
+	if part==8: n=ks_append(edit dst:, pos: 0, word: b"Keychain.entitlements.der")
+	return at_origin_size(n:, cap: dst.len)
+
+// Empty delegates to ordinary auth, which owns both the auth flag and SDK.
+@export_abi
+pub fn at_origin_auth_link(account: bool, edit dst: Slice[u8]) -> i64:
+	if not account: return 0
+	return at_origin_size(n: ks_append(edit dst:, pos: 0, word: b"-framework\x00Security\x00-Xlinker\x00-u\x00-Xlinker\x00_exact_apple_auth_start"), cap: dst.len)
+
+// Entitle, append start, write resource, finish. A failure releases the
+// request without rolling back already published argument bytes.
+@export_abi
+pub fn at_origin_link(stage: u32, account, simulator, failed: bool) -> u32:
+	if failed: return 6
+	if stage==0 and account and simulator: return 1
+	if stage<=1:
+		if account: return 4
+		return 3
+	if stage==3 or stage==4: return 2
+	return 0
+
+@export_abi
+pub fn at_origin_start_arg(account: bool, edit dst: Slice[u8]) -> i64:
+	var n=ks_append(edit dst:, pos: 0, word: b"-Xlinker\x00-u\x00-Xlinker\x00")
+	if account: n=ks_append(edit dst:, pos: n, word: b"_exact_account_origin_begin")
+	else: n=ks_append(edit dst:, pos: n, word: b"_exact_apple_origin_start")
+	return at_origin_size(n:, cap: dst.len)

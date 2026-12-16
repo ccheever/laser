@@ -186,6 +186,24 @@ pub fn test_ms_limit_toml() -> bool:
   var digits: FixedArray[u8,39]=fixed_new()
   if ms_t_wide(v: b"_9223372036854775808", edit digits: digits.as_mut_slice())!=0: return false
   if ms_t_wide(v: b"9_223372036854775808", edit digits: digits.as_mut_slice())!=15: return false
+  if ms_t_wide(v: b"9223372036854775807", edit digits: digits.as_mut_slice())!=0: return false
+  if ms_t_wide(v: b"9223372036854775808", edit digits: digits.as_mut_slice())!=15: return false
+  if ms_t_wide(v: b"18446744073709551615", edit digits: digits.as_mut_slice())!=15: return false
+  if ms_t_wide(v: b"18446744073709551616", edit digits: digits.as_mut_slice())!=16: return false
+  var events: FixedArray[u32,96]=fixed_new()
+  var scratch: FixedArray[u8,96]=fixed_new()
+  var retry: FixedArray[u8,96]=fixed_new()
+  let integer=b"x=18446744073709551615"
+  if ms_t_events(s: integer, edit tape: events.as_mut_slice(), edit work: scratch.as_mut_slice(), edit dst: retry.as_mut_slice().take_mut(integer.len-1))!=bt_full: return false
+  if ms_t_events(s: integer, edit tape: events.as_mut_slice(), edit work: scratch.as_mut_slice(), edit dst: retry.as_mut_slice().take_mut(integer.len))!=32: return false
+  if events[16]!=15 or ms_t_bits(e: events.as_slice(), p: 16)!=18446744073709551615: return false
+  // Do not walk out of a nested table and report the following root
+  // entry's overflow when checking that table's last child.
+  let table=b"a={b={x=1}}\nz=1e400"
+  if ms_t_events(s: table, edit tape: events.as_mut_slice(), edit work: scratch.as_mut_slice(), edit dst: retry.as_mut_slice())!=80: return false
+  if ms_t_pending(e: events.as_slice(), root: 32, stop: 0, direct: 0, missing: false, collect: true)!=0: return false
+  if ms_t_pending(e: events.as_slice(), root: 0, stop: 32, direct: 0, missing: true, collect: false)!=0: return false
+  if ms_t_pending(e: events.as_slice(), root: 0, stop: 0, direct: 0, missing: false, collect: false)!=64: return false
   // Verify the reader's actual span instead of guessing from adjacent bytes.
   var tape: FixedArray[u32,32]=fixed_new()
   var work: FixedArray[u8,16]=fixed_new()
@@ -355,6 +373,24 @@ pub fn test_ms_limit_parse_type() -> bool:
   var n: u32=0
   let status=ms_source_type(s: b"int[01]", owner: b"", result: false, term: 10, edit dst: dst.as_mut_slice(), edit n:)
   return status < -3 and dst.as_slice().eq_at(0,b"a decimal number cannot have leading zeroes")
+
+@export_abi
+pub fn test_ms_limit_parse() -> bool:
+  facets no_gc, fuel
+  var dst: FixedArray[u8,512]=fixed_new()
+  var line: u32=0
+  var n: u32=0
+  // The closing brace belongs to a later type, not to a grouped import.
+  let doc=b"use X from \x22m\x22\ntype Y = {}"
+  return ms_head(s: doc, edit line:, edit dst: dst.as_mut_slice(), edit n:)==as_i64(doc.len) and line==3
+
+@export_abi
+pub fn test_ms_limit_invalid() -> bool:
+  facets no_gc, fuel
+  var dst: FixedArray[u8,64]=fixed_new()
+  var n: u32=0
+  if not ms_json_reason(code: 31, edit dst: dst.as_mut_slice(), edit n:): return false
+  return ms_is_text(a: dst.as_slice().take(n), b: b"lone leading surrogate in hex escape")
 
 @export_abi
 pub fn test_ms_limit_toml_fields() -> bool:

@@ -1,0 +1,5 @@
+file	line	was	became	resolution
+readings.lsrk	29	op==1	true	test_monitor_fields initializes the mode independently
+readings.lsrk	39	&	|	test_monitor_fields reads the cleared low flag
+readings.lsrk	40	op==7	true	test_monitor_fields preserves deadline on push
+readings.lsrk	40	==	!=	test_monitor_fields changes deadline on read

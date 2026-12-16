@@ -1,0 +1,11 @@
+file	line	class	was	became	result	seconds	source
+changes.lsrk	10	1	<	<=	timeout	360	while i<s.len:
+changes.lsrk	15	1	end<start	false	refused	14	if end<start: end=start
+changes.lsrk	21	1	stop<line.len and line[stop]!=35	false	refused	7	while stop<line.len and line[stop]!=35:
+changes.lsrk	25	1	==	!=	refused	6	if s.len==0 or s[0]!=91: return 0
+changes.lsrk	40	1	base_whitespace(as_u32(c))	true	refused	13	if base_whitespace(as_u32(c)): return false
+changes.lsrk	89	1	p.err!=0	false	SURVIVED	21	if p.err!=0: return false
+changes.lsrk	109	1	!=	==	refused	8	while row!=0:
+changes.lsrk	130	1	not	(removed)	refused	5	if not lo_policy_chunks(edit p:, edit t:, edit b:, root:, array:, s:): return 0
+changes.lsrk	142	1	t[z+9]==0 and pt_cmp(b:, a: t[a+1], z: t[z+1])==1 and pt_cmp(b:, a: t[a+2], z: t[z+2])==1	true	refused	8	if t[z+9]==0 and pt_cmp(b:, a: t[a+1], z: t[z+1])==1 and pt_cmp(b:, a: t[a+2], z: t[z+2])==1:
+changes.lsrk	192	1	not lo_policy_pair(edit t:, b:, before:, after:, old:, new:)	false	refused	7	if not lo_policy_pair(edit t:, b:, before:, after:, old:, new:): return LO_POLICY_NONE

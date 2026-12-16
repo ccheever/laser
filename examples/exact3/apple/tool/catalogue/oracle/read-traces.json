@@ -1,0 +1,79 @@
+{
+  "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "compiler_sha256": "a188308cf233977d062e1c5709aab5a4adf593276998e8f1fc262d243f518595",
+  "checker_sha256": "adf4a3a2230b6f9de4113cf46a40d424abd995bad94350214793db3e6830fed2",
+  "graph": "86244c40c0ffd92d6577ebf92b1f6be74a97b67ff04c631c2b2e682416645287",
+  "exact3_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "traces": {
+    "read": 83,
+    "check": 9,
+    "keys": 23,
+    "read_failures": 5,
+    "controls": {
+      "AT_READ_SKIP_read": {
+        "expected": [
+          "watch:2f2e636172676f2f636f6e666967",
+          "read:2f2e636172676f2f636f6e666967",
+          "chain:2f2e636172676f2f636f6e666967",
+          "ok:"
+        ],
+        "observed": [
+          "read:2f2e636172676f2f636f6e666967",
+          "chain:2f2e636172676f2f636f6e666967",
+          "ok:"
+        ]
+      },
+      "AT_READ_DISCARD_read": {
+        "expected": [
+          "watch:2f2e636172676f2f636f6e666967",
+          "read:2f2e636172676f2f636f6e666967",
+          "chain:2f2e636172676f2f636f6e666967",
+          "ok:"
+        ],
+        "observed": [
+          "read:2f2e636172676f2f636f6e666967",
+          "chain:2f2e636172676f2f636f6e666967",
+          "ok:"
+        ]
+      },
+      "AT_READ_SKIP_key": {
+        "expected": [
+          "parent:",
+          "normal:636f6e666967",
+          "error:Cargo read configuration config the resident key did not; retry open ios"
+        ],
+        "observed": [
+          "ok:"
+        ]
+      },
+      "AT_READ_DISCARD_key": {
+        "expected": [
+          "parent:",
+          "normal:636f6e666967",
+          "error:Cargo read configuration config the resident key did not; retry open ios"
+        ],
+        "observed": [
+          "ok:"
+        ]
+      }
+    }
+  },
+  "assembled_bodies": {
+    "original": 61,
+    "forwarded": [
+      "compile_resident",
+      "load",
+      "load_with",
+      "publish",
+      "run_catalogue_tool",
+      "watch",
+      "with_cargo_home"
+    ],
+    "folded": [
+      "recipe_directory"
+    ],
+    "sha256": "6cef9f1f8e789b33763ed2448dec11c2d694a9502604fdcd75e0c136174e7659"
+  },
+  "command": "./check.sh audit",
+  "scope": "Isolated read comparison on the updated graph. Includes the four skip and discard probes."
+}

@@ -1,0 +1,87 @@
+// The same workspace survives every nested expansion. The first half
+// accumulates the append-only declaration columns for cs_in_finish_root.
+// The second holds the ordered tables consumed by cs_in_expansion.
+fn cs_in_stage(edit a: Slice[u64], plan, bodies, excluded: u32) -> u32:
+  let staged=cs_norm_ls0(edit a:)
+  let traversal=cs_norm_ls0(edit a:)
+  for i in 0..<8:
+    cs_norm_push(edit a:, x: staged, value: cs_norm_ls0(edit a:))
+    cs_norm_push(edit a:, x: traversal, value: cs_norm_ls0(edit a:))
+  cs_norm_push(edit a:, x: cs_in_second(a:, x: traversal), value: cs_norm_get(a:, x: plan, i: 5))
+  cs_norm_set(edit a:, x: traversal, i: 6, v: bodies)
+  if excluded!=0: cs_norm_set(edit a:, x: traversal, i: 7, v: excluded)
+  let cache=cs_norm_ls2(edit a:, f0: cs_norm_ls0(edit a:), f1: 0)
+  return cs_norm_ls3(edit a:, f0: staged, f1: traversal, f2: cache)
+
+// Successes live for one expansion. Zero requests a lookup and never
+// caches a failed resolution. An empty successful reply is a live list.
+fn cs_in_cached_derives(edit a: Slice[u64], stage, name, reply: u32) -> u32:
+  let items=cs_in_first(a:, x: cs_norm_get(a:, x: stage, i: 2))
+  let found=cs_norm_find(a:, xs: items, name:, reverse: false)
+  if found!=0: return cs_in_second(a:, x: found)
+  if reply!=0:
+    let pair=cs_norm_ls2(edit a:, f0: name, f1: reply)
+    cs_norm_push(edit a:, x: items, value: pair)
+  return reply
+
+fn cs_in_cached_clock(edit a: Slice[u64], stage, file: u32) -> u32:
+  let cache=cs_norm_get(a:, x: stage, i: 2)
+  let prior=cs_in_second(a:, x: cache)
+  if prior!=0: return prior
+  let readers=cs_in_clock(edit a:, file:)
+  cs_norm_set(edit a:, x: cache, i: 1, v: readers)
+  return readers
+
+// Last assignment wins, preserving BTreeMap iteration order. Numeric
+// region keys use unsigned comparison, all other keys compare UTF-8.
+fn cs_in_assign(edit a: Slice[u64], table, kind, key, value: u32) -> unit:
+  let item=cs_norm_row2(edit a:, k: kind, t: 0, f0: key, f1: value)
+  for i in 0..<cs_norm_len(a:, x: table):
+    let old=cs_in_first(a:, x: cs_norm_get(a:, x: table, i:))
+    var equal=key==old
+    var before=key<old
+    if kind!=176:
+      equal=cs_norm_eq(a:, x: key, y: old)
+      before=cs_norm_less(a:, x: key, y: old)
+    if equal:
+      cs_norm_set(edit a:, x: table, i:, v: item)
+      return
+    if before:
+      cs_norm_insert(edit a:, x: table, pos: i, value: item)
+      return
+  cs_norm_push(edit a:, x: table, value: item)
+  return
+
+// Each event carries the unassociated result of one traversal or peer
+// operation. Pair owners and instance IDs here, before restoring scope.
+fn cs_in_record(edit a: Slice[u64], stage, event: u32) -> u32:
+  let decls=cs_in_first(a:, x: stage)
+  let tables=cs_in_second(a:, x: stage)
+  let instances=cs_in_second(a:, x: tables)
+  let op=cs_norm_tag(a:, x: event)
+  let x=cs_in_first(a:, x: event)
+  let owner=cs_in_second(a:, x: event)
+  let instance=cs_norm_get(a:, x: event, i: 2)
+  if op==0: cs_norm_push(edit a:, x: instances, value: x)
+  else if op==1: cs_in_assign(edit a:, table: cs_norm_get(a:, x: tables, i: 3), kind: 176, key: x, value: owner)
+  else if op==2:
+    let pair=cs_norm_row2(edit a:, k: 205, t: 0, f0: owner, f1: instance)
+    cs_in_assign(edit a:, table: cs_norm_get(a:, x: tables, i: 2), kind: 204, key: x, value: pair)
+  else if op==3:
+    let pair=cs_norm_row2(edit a:, k: 207, t: 0, f0: owner, f1: instance)
+    for i in 0..<cs_norm_len(a:, x: x):
+      cs_in_assign(edit a:, table: cs_norm_get(a:, x: tables, i: 5), kind: 206, key: cs_in_second(a:, x: cs_norm_get(a:, x:, i:)), value: pair)
+  else if op==4: cs_norm_extend(edit a:, x: cs_in_first(a:, x: tables), y: x)
+  else if op==5:
+    cs_norm_push(edit a:, x: cs_norm_get(a:, x: decls, i: 1), value: x)
+    cs_norm_push(edit a:, x: cs_norm_get(a:, x: decls, i: 2), value: owner)
+    cs_norm_push(edit a:, x: cs_norm_get(a:, x: decls, i: 3), value: instance)
+  else if op==6:
+    cs_norm_extend(edit a:, x: cs_norm_get(a:, x: decls, i: 4), y: x)
+    for i in 0..<cs_norm_len(a:, x: x):
+      cs_norm_push(edit a:, x: cs_norm_get(a:, x: decls, i: 5), value: instance)
+  else if op==7:
+    cs_norm_extend(edit a:, x: cs_norm_get(a:, x: decls, i: 6), y: x)
+    cs_norm_extend(edit a:, x: cs_norm_get(a:, x: decls, i: 7), y: owner)
+    cs_norm_extend(edit a:, x: cs_norm_get(a:, x: tables, i: 4), y: instance)
+  return cs_norm_len(a:, x: instances)

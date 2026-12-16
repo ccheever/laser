@@ -7,3 +7,4 @@ digits.lsrk	111	digits==limit	false	A carry past all nines requires the upper in
 decimal.lsrk	97	<	<=	At equality the extra assignment sets e to its existing value.
 decimal.lsrk	98	<	<=	At e zero both branches shift by zero. num_shift returns the original live count and leaves every limb unchanged.
 decimal.lsrk	328	>=	>	Scale -27 takes the exact long division path instead. Both paths round the same rational to nearest even, and the fast path already defers ambiguous midpoints. See AUDIT-RESPONSE.md.
+text.lsrk	61	n==1 and a[0]==0	false	A zero coefficient becomes the single digit 0 in num_to_decimal. With places zero the fractional separator and all frac zeros follow explicitly. Otherwise point is 1-places, so num_decimal_text emits 0. followed by places-1 zeros and the digit 0. The final frac-places zeros give the same bytes and length as num_zero.

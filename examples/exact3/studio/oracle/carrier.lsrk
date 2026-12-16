@@ -1,0 +1,39 @@
+fn carrier_label(tag: u32, want: Slice[u8]) -> bool:
+	facets fuel
+	var dst: FixedArray[u8,32]=fixed_new()
+	let n=studio_verdict(tag:, edit dst: dst.as_mut_slice().take_mut(want.len))
+	if n!=as_i64(want.len) or not host_equal(a: dst.as_slice().take(want.len), b: want): return false
+	return studio_verdict(tag:, edit dst: dst.as_mut_slice().take_mut(want.len-1))== -1
+
+fn carrier_hash(a,b,want: Slice[u8]) -> bool:
+	facets fuel
+	var dst: FixedArray[u8,16]=fixed_new()
+	let start=studio_hash_chunk(seed: 1, first: true, last: false, bytes: b"")
+	let first=studio_hash_chunk(seed: start, first: false, last: true, bytes: a)
+	let h=studio_hash_chunk(seed: first, first: false, last: true, bytes: b)
+	if studio_hash_text(value: h, edit dst: dst.as_mut_slice().take_mut(15)): return false
+	if not studio_hash_text(value: h, edit dst: dst.as_mut_slice()): return false
+	return host_equal(a: dst.as_slice(), b: want)
+
+pub fn test_carrier_boundaries() -> bool:
+	var dst: FixedArray[u8,32]=fixed_new()
+	if studio_verdict(tag: 22, edit dst: dst.as_mut_slice())!= -1: return false
+	if studio_publication(16)!=1 or studio_publication(17)!=2 or studio_publication(26)!=0: return false
+	if studio_key_size(16)!=16 or studio_key_size(15)!=0 or studio_key_size(17)!=0 or studio_key_size(4294967312)!=0: return false
+	if studio_compare_window(left: 1, right: 2, offset: 0, a: b"", b: b"")!= -1: return false
+	if studio_compare_window(left: 0, right: 0, offset: 0, a: b"", b: b"")!=0: return false
+	if studio_compare_window(left: 1, right: 1, offset: 1, a: b"a", b: b"b")!= -1: return false
+	if studio_compare_window(left: 4294967297, right: 4294967297, offset: 0, a: b"", b: b"")!=16777216: return false
+	if studio_compare_window(left: 4294967297, right: 4294967297, offset: 4294967296, a: b"z", b: b"z")!=1: return false
+	if studio_compare_window(left: 16777216, right: 16777216, offset: 0, a: b"", b: b"")!=16777216: return false
+	return studio_compare_window(left: 4294967297, right: 4294967297, offset: 4294967297, a: b"x", b: b"x")==0
+
+pub fn test_carrier_template() -> bool:
+	let s=b"x\x00\x01\x02--\x03\x04"
+	if studio_piece(template: s, at: 0)!=2: return false
+	if studio_piece(template: s, at: 2)!=0x100000003: return false
+	if studio_piece(template: s, at: 3)!=0x200000004: return false
+	if studio_piece(template: s, at: 4)!=6: return false
+	if studio_piece(template: s, at: 6)!=0x300000007: return false
+	if studio_piece(template: s, at: 7)!=8: return false
+	return studio_piece(template: s, at: 8)==8

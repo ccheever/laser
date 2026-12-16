@@ -1,0 +1,41 @@
+// Render parser/validator context (0..3), rejected interface type/kind
+// (4..5) or a zero workgroup dimension (6). Part zero consumes name
+// chunks. A high word of one requests the foreign diagnostic next.
+// Neither string nor the final result has to fit in a single loan.
+@export_abi
+pub fn gb_message(code, part: u32, first, last: bool, src: Slice[u8], fields: Slice[u32], edit dst: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	if fields.len!=3 or code>6 or part>1: return 18446744073709551615
+	if part==1:
+		if code>3: return 18446744073709551615
+		return gb_piece(n: gm_add(edit dst:, at: 0, text: src), more: false)
+	var p: u32=0
+	if code==4 or code==5:
+		if not first or not last or src.len!=0: return 18446744073709551615
+		p=gm_add(edit dst:, at: p, text: b"unsupported stage interface ")
+		if code==4: p=gm_add(edit dst:, at: p, text: b"type")
+		else: p=gm_add(edit dst:, at: p, text: b"kind")
+		p=gm_add(edit dst:, at: p, text: b" at location ")
+		return gb_piece(n: gm_number(edit dst:, at: p, v: fields[0]), more: false)
+	if first and code<4:
+		if code<2: p=gm_add(edit dst:, at: p, text: b"shader `")
+		else: p=gm_add(edit dst:, at: p, text: b"effect `")
+	p=gm_add(edit dst:, at: p, text: src)
+	if not last: return gb_piece(n: p, more: false)
+	if code==6:
+		p=gm_add(edit dst:, at: p, text: b": compute workgroup_size [")
+		for i in 0..<3:
+			if i!=0: p=gm_add(edit dst:, at: p, text: b", ")
+			p=gm_number(edit dst:, at: p, v: fields[i])
+		p=gm_add(edit dst:, at: p, text: b"] has a zero component; fix: supply positive x, y, z")
+		return gb_piece(n: p, more: false)
+	if code==0 or code==2: p=gm_add(edit dst:, at: p, text: b"`, WGSL diagnostic: ")
+	else if code==1: p=gm_add(edit dst:, at: p, text: b"` has an invalid module: ")
+	else: p=gm_add(edit dst:, at: p, text: b"` has an invalid signature or module: ")
+	return gb_piece(n: p, more: true)
+
+fn gb_piece(n: u32, more: bool) -> u64:
+	facets no_gc
+	if n==GM_NONE: return 18446744073709551615
+	if more: return GM_BAD+as_u64(n)
+	return as_u64(n)

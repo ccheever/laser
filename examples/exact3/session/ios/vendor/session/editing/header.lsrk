@@ -1,0 +1,40 @@
+// Look ahead from the beginning, as the token order can contain
+// multiple synthetic tokens at the same point.
+fn ses_edit_trailing(tokens: Slice[u32], count: u32, at: CsSpan) -> bool:
+	facets fuel
+	for i in 0..<count:
+		let next=cs_token_at(tokens:,idx: i)
+		if cs_span_cmp(a: next.span,b: at)>0:
+			return next.kind==CS_T_NEWLINE or next.kind==CS_T_EOF
+	return false
+
+fn ses_edit_header_point(end: CsSpan) -> u64:
+	return (as_u64(end.line)<<32)|as_u64(end.end_col)
+
+// The highest word is the line and the lowest word the byte column.
+// Zero means absent. All ones asks for a larger scratch loan.
+@export_abi
+pub fn ses_edit_header(src: Slice[u8], line, col, end_col, source_id, last_line: u32, edit raw: Slice[u32], edit tokens: Slice[u32], edit errors: Slice[u32], edit text: Slice[u8], edit stack: Slice[u32]) -> u64:
+	facets fuel
+	let lex=cs_tokenize(src:,first_line: 1,edit raw:,edit tokens:,edit errors:,edit text:,edit stack:)
+	if lex.status>=CS_RAW_FULL and lex.status<=CS_TEXT_FULL: return 18446744073709551615
+	if lex.status!=CS_OK or lex.errors!=0: return 0
+	let head=cs_span_at(line:,col:,end_col:,source_id:)
+	var end=head
+	var started=false
+	let count=lex.count
+	for i in 0..<count:
+		let token=cs_token_at(tokens:,idx: i)
+		if not started:
+			if cs_span_cmp(a: token.span,b: head)<0: continue
+			started=true
+		let kind=token.kind
+		if kind==CS_T_NEWLINE:
+			if end.line>=last_line: return ses_edit_header_point(end:)
+			continue
+		if kind==CS_T_INDENT or kind==CS_T_DEDENT or kind==CS_T_EOF: continue
+		if kind==CS_T_PUNCT and token.span.line>=last_line and token.text.end-token.text.start==1:
+			let c=text[token.text.start]
+			if (c==58 or c==123) and ses_edit_trailing(tokens:,count:,at: token.span): return ses_edit_header_point(end:)
+		end=token.span
+	return 0

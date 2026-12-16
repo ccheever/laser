@@ -1,0 +1,184 @@
+// Error sort compares the complete message. Ordering bare IDs would
+// put "a" before "a-" even though ':' sorts after '-'.
+fn lo_dispatch_reason(u:LoCatalogUnit, tier,position:u32, shell:bool)->u32:
+	if lo_catalog_gate(u) and not shell: return 2
+	let daily=(u.flags&8)!=0
+	if not lo_dispatch_runs(tier:,daily:):
+		if daily: return 3
+		return 4
+	if position==LO_DISPATCH_NONE: return 5+lo_catalog_hourly_host(u)
+	return 0
+
+fn lo_dispatch_explain(reason:u32, edit dst:Slice[u8], at:u32)->u32:
+	facets fuel
+	if reason==1: return lo_dispatch_put(edit dst:,at:,s:b": unknown unit")
+	if reason==2: return lo_dispatch_put(edit dst:,at:,s:b": blocking unit (use scripts/gate)")
+	if reason==3: return lo_dispatch_put(edit dst:,at:,s:b": daily unit (use --tier daily or --tier all)")
+	if reason==4: return lo_dispatch_put(edit dst:,at:,s:b": hourly unit (use --tier hourly or --tier all)")
+	if reason==5: return lo_dispatch_put(edit dst:,at:,s:b": assigned to linux")
+	return lo_dispatch_put(edit dst:,at:,s:b": assigned to macos")
+
+fn lo_dispatch_insert(text:Slice[u8], item:LoSpan, edit errors:Arena[LoSpan])->bool:
+	facets fuel
+	var pos=errors.len
+	while pos>0:
+		let cmp=lo_catalog_compare(text:,a:errors.at(pos-1),b:item)
+		if cmp==1: return true
+		if cmp==0: break
+		pos-=1
+	if not errors.push(item): return false
+	var i=errors.len-1
+	while i>pos:
+		errors[i]=errors.at(i-1)
+		i-=1
+	errors[pos]=item
+	return true
+
+fn lo_dispatch_lookup(text:Slice[u8],units:Arena[LoCatalogUnit],shell:Slice[u8],positions:Slice[u32],tier:u32,item:LoSpan)->u64:
+	facets fuel
+	var reason:u32=1
+	var k=units.len
+	while k>0:
+		k-=1
+		let u=units.at(k)
+		if lo_catalog_compare(text:,a:u.id,b:item)!=1: continue
+		if shell[k]>1: return LO_DISPATCH_BAD
+		reason=lo_dispatch_reason(u:,tier:,position:positions[k],shell:shell[k]!=0)
+		break
+	return (as_u64(reason)<<32)|as_u64(k)
+
+fn lo_dispatch_choose(text:Slice[u8],units:Arena[LoCatalogUnit],k,n:u32,edit selected:Slice[u32])->u32:
+	facets fuel
+	let item=units.at(k).id
+	var pos=n
+	var unique=true
+	while pos>0:
+		let previous=selected[pos-1]
+		if previous==k:
+			unique=false
+			break
+		if lo_catalog_compare(text:,a:units.at(previous).id,b:item)==0: break
+		pos-=1
+	if unique:
+		var j=n
+		while j>pos:
+			selected[j]=selected[j-1]
+			j-=1
+		selected[pos]=k
+		return n+1
+	return n
+
+// Input positions index the command list, all ones for an absent row.
+// On success return a count of catalog indices. A nonzero high word
+// instead indexes the refusal string in dst. All ones rejects the loan.
+@export_abi
+pub fn lo_dispatch_select(w:Slice[u64], text:Slice[u8], positions:Slice[u32], shell:Slice[u8], only:Slice[u64], platform,tier:u32, edit selected:Slice[u32], edit dst:Slice[u8])->u64:
+	facets fuel
+	if platform>1 or tier>2 or base_validate(text)!=as_u64(text.len): return LO_DISPATCH_BAD
+	var units:Arena[LoCatalogUnit]=arena_new(0)
+	var packages:Arena[LoCatalogPackage]=arena_new(0)
+	var copies:Arena[LoCatalogCopy]=arena_new(0)
+	var labels:Arena[LoSpan]=arena_new(0)
+	var numbers:Arena[u64]=arena_new(0)
+	if lo_catalog_load(w:,text:,edit units:,edit packages:,edit copies:,edit labels:,edit numbers:)!=0: return LO_DISPATCH_BAD
+	if positions.len!=units.len or shell.len!=units.len or selected.len<units.len: return LO_DISPATCH_BAD
+	var errors:Arena[LoSpan]=arena_new(0)
+	var n:u32=0
+	var at:u32=0
+	for i in 0..<only.len:
+		let span=lo_catalog_span(only[i])
+		if span.start>text.len or span.count>text.len-span.start: return LO_DISPATCH_BAD
+		let end=span.start+span.count
+		var start=span.start
+		while true:
+			var stop=start
+			while stop<end:
+				if text[stop]==44: break
+				stop+=1
+			let item=LoSpan(start:start,count:stop-start)
+			let answer=lo_dispatch_lookup(text:,units:,shell:,positions:,tier:,item:)
+			if answer==LO_DISPATCH_BAD: return LO_DISPATCH_BAD
+			let reason=as_u32(answer>>32)
+			if reason==0:
+				n=lo_dispatch_choose(text:,units:,k:as_u32(answer),n:,edit selected:)
+			else:
+				let base=at
+				at=lo_dispatch_put(edit dst:,at:,s:text.tail(start).take(stop-start))
+				at=lo_dispatch_explain(reason:,edit dst:,at:)
+				if at==LO_DISPATCH_NONE: return LO_DISPATCH_BAD
+				if not lo_dispatch_insert(text:dst,item:LoSpan(start:base,count:at-base),edit errors:): return LO_DISPATCH_BAD
+			if stop==end: break
+			start=stop+1
+	if errors.len==0: return as_u64(n)
+	let offset=at
+	at=lo_dispatch_put(edit dst:,at:,s:b"hourly subset on ")
+	if platform==0:
+		at=lo_dispatch_put(edit dst:,at:,s:b"linux")
+	else:
+		at=lo_dispatch_put(edit dst:,at:,s:b"macos")
+	at=lo_dispatch_put(edit dst:,at:,s:b" cannot select ")
+	for i in 0..<errors.len:
+		if i!=0: at=lo_dispatch_put(edit dst:,at:,s:b", ")
+		let s=errors.at(i)
+		if at>dst.len or s.count>dst.len-at: return LO_DISPATCH_BAD
+		for j in 0..<s.count:
+			dst[at+j]=dst[s.start+j]
+		at+=s.count
+	at=lo_dispatch_put(edit dst:,at:,s:b". Choose hourly units assigned to this host.")
+	if at==LO_DISPATCH_NONE: return LO_DISPATCH_BAD
+	return (as_u64(offset)<<32)|as_u64(at-offset)
+
+// Reproduction flags preserve each original argument including repeated IDs.
+@export_abi
+pub fn lo_dispatch_flags(text:Slice[u8], only:Slice[u64], tier:u32, edit ends:Slice[u32], edit dst:Slice[u8])->u32:
+	facets fuel
+	if tier>2 or only.len>0x7ffffffe or base_validate(text)!=as_u64(text.len): return LO_DISPATCH_NONE
+	if only.len==0: return 0
+	var count=only.len
+	if tier!=0: count+=1
+	if ends.len<count*2: return LO_DISPATCH_NONE
+	var at:u32=0
+	for i in 0..<count:
+		if i<only.len:
+			let span=lo_catalog_span(only[i])
+			if span.start>text.len or span.count>text.len-span.start: return LO_DISPATCH_NONE
+			at=lo_dispatch_put(edit dst:,at:,s:b"--only")
+			ends[i*2]=at
+			at=lo_dispatch_put(edit dst:,at:,s:text.tail(span.start).take(span.count))
+		else:
+			at=lo_dispatch_put(edit dst:,at:,s:b"--tier")
+			ends[i*2]=at
+			at=lo_dispatch_name(tier:,directory:false,edit dst:,at:)
+		if at==LO_DISPATCH_NONE: return LO_DISPATCH_NONE
+		ends[i*2+1]=at
+	return count*2
+
+// The digest is over little-endian length-prefixed names. A flag or
+// publisher added by closure does not contribute to the record name.
+@export_abi
+pub fn lo_dispatch_stem_input(text:Slice[u8], ids:Slice[u64], edit scratch:Slice[u8])->u32:
+	facets fuel
+	if base_validate(text)!=as_u64(text.len): return LO_DISPATCH_NONE
+	var n:u32=0
+	for i in 0..<ids.len:
+		let s=lo_catalog_span(ids[i])
+		if s.start>text.len or s.count>text.len-s.start or scratch.len-n<8: return LO_DISPATCH_NONE
+		for j in 0..<8:
+			scratch[n+j]=as_u8(as_u64(s.count)>>(j*8))
+		n+=8
+		n=lo_dispatch_put(edit dst:scratch,at:n,s:text.tail(s.start).take(s.count))
+		if n==LO_DISPATCH_NONE: return LO_DISPATCH_NONE
+	return n
+
+@export_abi
+pub fn lo_dispatch_stem(revision,hash:Slice[u8], edit dst:Slice[u8])->u32:
+	facets fuel
+	if hash.len!=32 or base_validate(revision)!=as_u64(revision.len): return LO_DISPATCH_NONE
+	let at=lo_dispatch_put(edit dst:,at:0,s:revision)
+	if at>dst.len or dst.len-at<17: return LO_DISPATCH_NONE
+	dst[at]=45
+	let hex=b"0123456789abcdef"
+	for i in 0..<8:
+		dst[at+1+i*2]=hex[as_u32(hash[i])>>4]
+		dst[at+2+i*2]=hex[as_u32(hash[i])&15]
+	return at+17

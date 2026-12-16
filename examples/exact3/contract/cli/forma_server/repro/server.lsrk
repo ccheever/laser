@@ -1,0 +1,3 @@
+// A committed revision needs a fresh verdict on the retained graph.
+from "provider.lsrk" import cli_recheck
+const CLI_FS_RECHECK_DESIGN: Slice[u8]=b"app.forma"

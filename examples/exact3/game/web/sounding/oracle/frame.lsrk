@@ -1,0 +1,36 @@
+pub fn test_gate() -> bool:
+	let top:u64=18446744073709551615
+	if sound_gate(tick:top,panic_at:0,checked:true)!=0: return false
+	if sound_gate(tick:top,panic_at:1,checked:true)!=2: return false
+	if sound_gate(tick:top,panic_at:1,checked:false)!=0: return false
+	if sound_gate(tick:8,panic_at:9,checked:true)!=1: return false
+	return sound_gate(tick:8,panic_at:8,checked:false)==0
+
+pub fn test_placement() -> bool:
+	var rows:FixedArray[SourcePlacement,5]=fixed_new()
+	if sound_setup(rest:false,edit rows:rows.as_mut_slice())!=2: return false
+	if sound_setup(rest:true,edit rows:rows.as_mut_slice())!=0: return false
+	if rows[0].kind!=0 or rows[0].x!=-9.0 or rows[0].y!=-12.0 or rows[0].z!=-1.0: return false
+	if rows[1].kind!=0 or rows[1].x!=6.0 or rows[1].y!=5.0 or rows[1].z!=-1.0: return false
+	if rows[2].kind!=0 or rows[2].x!=-8.0 or rows[2].y!=9.0 or rows[2].z!=-1.0: return false
+	if rows[3].kind!=1 or rows[3].x!=0.0 or rows[3].y!=0.0 or rows[3].z!=0.0: return false
+	return rows[4].kind==2 and rows[4].x==4.0 and rows[4].y==0.0 and rows[4].z==0.0
+
+pub fn test_events() -> bool:
+	var events:FixedArray[SoundEvent,8]=fixed_new()
+	let a=sound_frame(tick:840,gust:true,hum:true,edit events:events.as_mut_slice())
+	if a.count!=3 or a.period!=240 or events[0].op!=3 or events[0].gain!=0.7 or events[1].op!=4 or events[1].gain!=0.6 or events[2].op!=6 or events[2].gain!=1.5: return false
+	let b=sound_frame(tick:60,gust:false,hum:false,edit events:events.as_mut_slice())
+	if b.count!=1 or events[0].op!=5 or events[0].gain!=1.0: return false
+	let c=sound_frame(tick:420,gust:false,hum:true,edit events:events.as_mut_slice())
+	if c.count!=1 or events[0].op!=7 or events[0].gain!=0.0: return false
+	let d=sound_frame(tick:30,gust:false,hum:true,edit events:events.as_mut_slice())
+	if d.count!=1 or events[0].op!=0 or events[0].gain!=0.6: return false
+	let e=sound_frame(tick:300,gust:false,hum:true,edit events:events.as_mut_slice())
+	if e.count!=1 or events[0].op!=1 or events[0].gain!=0.5: return false
+	let f=sound_frame(tick:500,gust:false,hum:true,edit events:events.as_mut_slice())
+	if f.count!=1 or events[0].op!=2 or events[0].gain!=0.3: return false
+	let g=sound_frame(tick:0,gust:false,hum:true,edit events:events.as_mut_slice())
+	if g.count!=1 or g.x!=4.0 or g.z!=0.0: return false
+	let h=sound_frame(tick:1,gust:false,hum:true,edit events:events.as_mut_slice())
+	return h.count==0

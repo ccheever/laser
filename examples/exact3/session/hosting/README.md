@@ -21,12 +21,12 @@ positions count events from zero. A checkpoint names the prefix of that length.
 | Running::admit_wait, holds, Hold::{Met,Pending,Refused} | ses_host_admit_wait, ses_host_holds, SesResult | Waiter owns the frozen revision and observation. Poll borrows only a held host |
 | Running::detach, adopt | ses_host_detach, ses_host_adopt | Transfer ownership to the worker and back. Revoke wake before transfer and close displaced host |
 | Running::close, Drop | ses_host_close | Drain names in key order, invalidate wake keys before disposal |
-| ReplayLaunch::{hosts,carrier,app,scratch}, candidate | SesReplayLaunch, ses_host_candidate, ses_hosting_complete | One attempt owns provisional directory and candidate handles. Transfer both on success. Close a failed relaunch before releasing the directory |
-| Sent::{Record,SecureType,Styled,ReopenedToken,Inverse,Reply,Carrier,Selection}, test-only SeededSecureType | SesSent and test projection | Per-host log owns stable payload references. The secure marker has no input payload |
+| ReplayLaunch::{hosts,carrier,app,scratch}, candidate | SesReplayLaunch, ses_host_candidate, ses_host_launch_complete | One attempt owns provisional directory and candidate handles. Transfer both on success. Close a failed relaunch before releasing the directory |
+| Sent::{Record,SecureType,Styled,ReopenedToken,Inverse,Reply,Carrier,Selection}, test-only SeededSecureType | SesSent and test projection | Each one-event window borrows a relative payload slot. The secure marker has no input payload |
 | Sent::digest_input, is_edit, admits, replayed | ses_hosting_digest, ses_host_is_edit, ses_host_admits, ses_host_replayed | Borrow one event and receipt. Check disposition before reply verdict |
 | Held::ensure_replayable, replay_record, reply, event | ses_host_barrier, ses_host_replay_record, ses_hosting_reply, ses_host_event | Held owns ordered releases, secure cut, points, edits and prior observation references |
 | Held::publish_splice, truncate_journal | ses_host_commit, ses_host_rewind, ses_hosting_edit_row | Keep numeric cursors and edits with their checkpoint prefix. A reset clears prior barriers |
-| RestoredReleases::verified, issued, publish | ses_host_link, ses_host_translate | Sorted alias rows retain the last verified pair for a ticket until the next replay |
+| RestoredReleases::verified, issued, publish | ses_host_alias_insert, ses_host_translate | Sorted alias rows retain the last verified pair for a ticket until the next replay |
 | Held::remember, release_position | ses_host_remember, ses_host_observe, ses_host_find, ses_host_position | Scoped chains and plain ordered release rows live through rewind |
 | Running::check_host_journal | ses_host_audit | Borrow the journal for the check only |
 
@@ -34,7 +34,9 @@ The host performs file operations, random and clock reads, channel sends and
 registered carrier calls. The adapter holds physical handles across suspension.
 See NOTES.md for joining with the session library.
 
-Run `./check.sh` with the lane environment or the variables in PORTING.md.
+Set LASER, LASER_LEAN_CHECK, K_PIN, EXACT3_PIN and RUST_TREE as in
+PORTING.md. Use a writable CARGO_TARGET_DIR and LASER_CACHE_DIR or let
+the check create temporary output. The library mode needs no Rust tree.
 The default check copies the reference tree into scratch, captures stock
 journal answers, builds both K targets and runs the differential tests.
 It builds the CLI and runs exact-session and exact-session-host-engine
@@ -53,6 +55,7 @@ Keep the reference and the output directory separate.
 | `./check.sh bench` | Time alternating digest calls and a control, save bench.json |
 | `./check.sh sweep releases.lsrk` | Sample mutations of an implementation file in scratch |
 | `python3 -B oracle/join.py --replay` | Build and replay on both targets with the lead assembler and the landed groups |
+| `python3 -B oracle/join.py --dependencies --replay` | Join waits, carriers, jobs, editing/lines, host_edits and hosting |
 
 ## Implementation boundaries
 
@@ -67,15 +70,16 @@ journal history, replay cursors and edit descriptors. The caller lends the
 storage and truncates it to K's selected lengths. K writes the disposition
 and verdict errors, joins candidate paths as Unix bytes and decides the
 launch, cleanup and staged offer sequence. The adapter borrows the
-host_edits lookup for a saved splice. That group keeps the private argument
-flag and inverse metadata.
+host_edits lookup for a saved splice. Its Rust provider exposes the
+private argument flag through a single-edit lookup before replay.
 
-Rust retains Record, Answered, Identity, Completion and typed observation
-values, including serde_json and Debug on nested objects. It supplies
-registered carriers, physical files, wake keys and their lifetimes.
-See research.md for the remaining limitations.
+K handles checkpoint positions as u64. The bridge lends one event at a
+time and splits long digest inputs into pages. Each later page extends
+the same digest. Rust retains typed payloads and callback state, polls
+carrier readiness, validates replacement candidates, classifies Answered
+and serializes Identity for comparison. See research.md for limits.
 
-The oracle and benchmark Rust files total 583 lines. The Rust fragments
-under oracle/adapter total 588 lines. The 303-line Python installer also
+The oracle and benchmark Rust files total 634 lines. The Rust fragments
+under oracle/adapter total 641 lines. The 308-line Python installer also
 contains Rust snippets. These totals omit generated bindings, upstream
 tests and copied dependencies. They contribute no coverage credit.

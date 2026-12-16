@@ -1,5 +1,6 @@
 from pathlib import Path
 import re
+from .behavior import inject
 def trace(src,work,owner=False,codec=False,prefix=""):
     # Each test thread records its first successful return from each K
     # entry. Unnamed engine threads have their own trace and earn no
@@ -8,7 +9,7 @@ def trace(src,work,owner=False,codec=False,prefix=""):
     def hit(m):
         name=prefix+m[1]
         names.add(name)
-        return m[0]+f'''
+        return m[0]+inject(name)+f'''
     std::thread_local! {{ static SEEN:std::cell::Cell<bool>=const{{std::cell::Cell::new(false)}}; }}
     if SEEN.with(|s| !s.replace(true)) {{
         if let Some(path)=std::env::var_os("ANDROID_TRACE") {{

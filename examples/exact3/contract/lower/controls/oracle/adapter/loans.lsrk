@@ -1,0 +1,154 @@
+// The private adapter lends one UTF-8 field at a time. For operations
+// 2, 3, 26 and 27 the reply never quotes a field value. Preserve exactly
+// the predicates on long fields with bounded text in the occurrence tree.
+// st[0] counts buffered bytes. st[1] latches invalid input.
+fn cl_controls_loan_menu(op: u32, chunk: Slice[u8], last: bool, edit buf: Slice[u8], edit st: Slice[u64]) -> u32:
+  facets no_gc, fuel
+  var i: u32=0
+  var n=as_u32(st[0])
+  while i<chunk.len or last:
+    var space=true
+    var end=i
+    if i<chunk.len:
+      let cp=base_scalar(s: chunk, at: i)
+      end=as_u32(cp>>32)
+      space=base_whitespace(as_u32(cp))
+    if space:
+      if n>0:
+        if (op==3 and st[2]!=0) or not cl_controls_menu_words(s: buf.take(n), keys: op==3): st[1]=1
+        st[2]=1
+        n=0
+      if i==chunk.len: break
+    else:
+      if n>96 or (op==3 and st[2]!=0):
+        st[1]=1
+        break
+      for j in i..<end:
+        buf[n]=chunk[j]
+        n+=1
+      // An arbitrarily long valid chord can repeat modifiers. Keep
+      // one spelling of each. The ordinary grammar still checks the
+      // identifier, the final key, the Meta bit and host reservations.
+      if op==3 and n>13 and chunk[i]==43 and buf.eq_at(0,b"close-window="):
+        var bit: u64=0
+        let start=13+as_u32(st[3])
+        let word=buf.take(n-1).tail(start)
+        if cl_same(a: word, b: b"Meta"): bit=1
+        if cl_same(a: word, b: b"Control"): bit=2
+        if cl_same(a: word, b: b"Alt"): bit=4
+        if cl_same(a: word, b: b"Shift"): bit=8
+        if bit!=0:
+          if (st[4]&bit)!=0: n=start
+          st[4]=st[4]|bit
+          st[3]=as_u64(n-13)
+    i=end
+  st[0]=as_u64(n)
+  if st[1]!=0:
+    buf[0]=63
+    return 1
+  return 0
+
+// A finite positive decimal near 1, 3 or 4 only needs its leading
+// significant digits. Every binary64 rounding midpoint adjacent to
+// these three levels terminates within 54 fractional decimal places.
+// Keep 64 digits and a sticky digit. Count positions before applying
+// the exponent so an arbitrarily distant decimal point can cancel it.
+fn cl_controls_loan_level(chunk: Slice[u8], last: bool, edit buf: Slice[u8], edit st: Slice[u64]) -> u32:
+  facets no_gc, fuel
+  var i: u32=0
+  while i<chunk.len:
+    let cp=base_scalar(s: chunk, at: i)
+    let c=as_u32(cp)
+    i=as_u32(cp>>32)
+    if base_whitespace(c):
+      if st[2]!=0 and st[3]==0: st[3]=1
+      continue
+    if st[3]!=0 or c>127:
+      st[3]=2
+      st[1]=1
+      break
+    if st[2]<10: buf[100+as_u32(st[2])]=as_u8(c)
+    st[2]+=1
+    if st[2]==1 and (c==43 or c==45):
+      if c==45: st[4]=1
+      continue
+    if st[5]!=0:
+      if st[5]==1 and (c==43 or c==45):
+        if c==45: st[6]=1
+        st[5]=2
+      else if c>=48 and c<=57:
+        st[5]=3
+        if st[7]<922337203685477580 or (st[7]==922337203685477580 and c<=55):
+          st[7]=st[7]*10+as_u64(c-48)
+        else:
+          st[7]=9223372036854775807
+      else:
+        st[1]=1
+      continue
+    if c==69 or c==101:
+      st[5]=1
+    else if c==46 and st[8]==0:
+      st[8]=1
+    else if c>=48 and c<=57:
+      st[9]=1
+      if st[8]==0: st[10]+=1
+      if st[0]==0 and c==48:
+        st[11]+=1
+      else if st[0]<64:
+        buf[as_u32(st[0])+2]=as_u8(c)
+        st[0]+=1
+      else if c!=48:
+        st[12]=1
+    else:
+      st[1]=1
+  if not last: return 0
+  // Preserve special float spellings and let the normal parser decide.
+  if st[2]<=10 and st[3]<=1 and cl_controls_fold(s: buf.tail(100).take(as_u32(st[2])), words: b"nan|inf|infinity|+nan|+inf|+infinity|-nan|-inf|-infinity"):
+    for j in 0..<as_u32(st[2]):
+      buf[j]=buf[j+100]
+    return as_u32(st[2])
+  buf[0]=63
+  if st[1]!=0 or st[9]==0 or st[5]==1 or st[5]==2: return 1
+  buf[0]=48
+  if st[4]!=0 or st[0]==0: return 1
+  var a=st[10]
+  var b=st[11]
+  if st[6]!=0: b+=st[7]
+  else: a+=st[7]
+  if a<b: return 1
+  // 0.999... may round to exactly one. Keep its leading zero.
+  if a==b:
+    buf[1]=46
+    buf[as_u32(st[0])+2]=as_u8(48+st[12])
+    return as_u32(st[0])+3
+  if a-b>1:
+    buf[0]=53
+    return 1
+  buf[0]=buf[2]
+  buf[1]=46
+  for j in 1..<as_u32(st[0]):
+    buf[j+1]=buf[j+2]
+  buf[as_u32(st[0])+1]=as_u8(48+st[12])
+  return as_u32(st[0])+2
+
+@export_abi
+pub fn cl_controls_loan(op: u32, chunk: Slice[u8], last: bool, edit buf: Slice[u8], edit st: Slice[u64]) -> u32:
+  facets no_gc, fuel
+  if st.len<13 or buf.len<128 or not cl_text(chunk): return CL_NONE
+  if op==2 or op==3:
+    if st[1]!=0:
+      buf[0]=63
+      return 1
+    return cl_controls_loan_menu(op:, chunk:, last:, edit buf:, edit st:)
+  if op==27: return cl_controls_loan_level(chunk:, last:, edit buf:, edit st:)
+  // None of the literal tests in field_appearance matches a field
+  // longer than 128 bytes. Preserve short fields byte for byte.
+  if op!=26: return CL_NONE
+  if st[0]>128 or chunk.len>128-as_u32(st[0]):
+    st[0]=129
+    buf[0]=63
+    return 1
+  for i in 0..<chunk.len:
+    buf[as_u32(st[0])+i]=chunk[i]
+  st[0]+=as_u64(chunk.len)
+  return as_u32(st[0])

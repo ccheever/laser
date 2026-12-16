@@ -1,5 +1,6 @@
 include!("generate.rs");
 include!("owner.rs");
+include!("large.rs");
 include!("bounds.rs");
 mod k {
     include!(env!("BINDINGS"));
@@ -10,6 +11,10 @@ fn main() {
         return bench();
     }
     let limit = usize::try_from(u32::MAX).unwrap();
+    assert_eq!(larger_capacity(limit/2), Ok(limit-1));
+    assert_eq!(larger_capacity(limit/2+1), Ok(limit));
+    assert!(larger_capacity(limit).is_err());
+    large_index();
     let max_events = limit / 16;
     assert_eq!(event_capacity(max_events), Ok(max_events * 16));
     assert_eq!(

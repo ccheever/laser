@@ -1,0 +1,115 @@
+{
+  "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "compiler_sha256": "a188308cf233977d062e1c5709aab5a4adf593276998e8f1fc262d243f518595",
+  "checker_sha256": "adf4a3a2230b6f9de4113cf46a40d424abd995bad94350214793db3e6830fed2",
+  "exact3_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "inputs": "4cce6167ff1196867a66e763f1bb68159f09b7e40102bf06d76f811421a794a6",
+  "k": "a55017068a4e9715c27c8f9e77d03ca5ffa7e3ba861b06ffca9cd4a4cf269dd1",
+  "original_requests": 36,
+  "controls": 37,
+  "simulator": "unobserved",
+  "swift": [
+    {
+      "case": 0,
+      "output": "probe-0/search_font",
+      "exit": 0,
+      "bytes": 85576
+    },
+    {
+      "case": 1,
+      "output": "probe-0/search_font",
+      "exit": 0,
+      "bytes": 85576
+    },
+    {
+      "case": 2,
+      "output": "probe-0/search_font",
+      "exit": 0,
+      "bytes": 85576
+    },
+    {
+      "case": 3,
+      "output": "probe-0/search_font",
+      "exit": 0,
+      "bytes": 85576
+    },
+    {
+      "case": 4,
+      "output": "probe-0/search_font",
+      "exit": 0,
+      "bytes": 85576
+    },
+    {
+      "case": 5,
+      "output": "probe-0/search_font",
+      "exit": 0,
+      "bytes": 85576
+    },
+    {
+      "case": 6,
+      "output": "probe-0/search_font",
+      "exit": 0,
+      "bytes": 85576
+    },
+    {
+      "case": 7,
+      "output": "probe-0/search_font",
+      "exit": 0,
+      "bytes": 85576
+    },
+    {
+      "case": 8,
+      "output": "probe-0/search_font",
+      "exit": 0,
+      "bytes": 85144
+    },
+    {
+      "case": 9,
+      "output": "probe-1/native_bar_ids_sim",
+      "exit": 0,
+      "bytes": 611392
+    },
+    {
+      "case": 10,
+      "output": "probe-1/native_bar_ids_seed_back",
+      "exit": 0,
+      "bytes": 620152
+    },
+    {
+      "case": 11,
+      "output": "probe-1/native_bar_ids_seed_tab",
+      "exit": 0,
+      "bytes": 618648
+    },
+    {
+      "case": 12,
+      "output": "probe-1/native_bar_ids_seed_rebuild",
+      "exit": 0,
+      "bytes": 624584
+    },
+    {
+      "case": 13,
+      "output": "probe-1/mutated_back",
+      "exit": 0,
+      "bytes": 602544
+    },
+    {
+      "case": 14,
+      "output": "probe-1/mutated_back",
+      "exit": 0,
+      "bytes": 602544
+    },
+    {
+      "case": 15,
+      "output": "probe-1/mutated_back",
+      "exit": 0,
+      "bytes": 602544
+    },
+    {
+      "case": 16,
+      "output": "probe-2/link_menu",
+      "exit": 0,
+      "bytes": 172936
+    }
+  ]
+}

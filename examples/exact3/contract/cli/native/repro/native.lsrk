@@ -1,0 +1,5 @@
+// native.rs android_write_permissions accepts any caller's uses predicate.
+// The caller can close over text, a grant set or an application data store.
+@export_abi
+pub fn cli_native_uses(name: Slice[u8], uses: fn(Slice[u8]) -> bool) -> bool:
+	return uses(name)

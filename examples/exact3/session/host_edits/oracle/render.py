@@ -2,7 +2,7 @@ from pathlib import Path
 
 
 def replay():
-    return lookup()+private()+vectors()
+    return lookup()+private()+vectors()+"\n"+Path("oracle/parts.lsrk").read_text()
 
 
 def lookup():

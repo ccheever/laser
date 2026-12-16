@@ -138,7 +138,7 @@ fn lo_process_window_run(lossy: u64, bad, cut: u32) -> u32:
 	if lossy==0 and (bad<20000 or cut!=0):
 		if s[11]!=1 or s[15]!=131: return 4
 		return 0
-	if s[11]!=0 or s[15]!=0 or s[12]!=20000 or s[33]!=1: return 5
+	if s[11]!=0 or s[15]!=0 or s[12]!=20000 or s[36]!=1 or s[37]!=0 or s[38]!=0: return 5
 	if cut==0 and bad>=20000 and s[34]!=16383: return 6
 	for i in 0..<20000:
 		if w[i]!=lo_process_window_byte(pos: i, bad:, cut:): return 7
@@ -152,4 +152,138 @@ pub fn test_lo_process_log_window_run() -> u32:
 	if lo_process_window_run(lossy: 0, bad: 20000, cut: 1)!=0: return 4
 	if lo_process_window_run(lossy: 1, bad: 5000, cut: 1)!=0: return 5
 	if lo_process_window_run(lossy: 1, bad: 20000, cut: 0)!=0: return 6
+	return 0
+
+// Rust divides the summed microseconds with div_ceil(1000).
+pub fn test_lo_process_cpu_ms_rounding() -> u32:
+	facets no_gc, fuel
+	var buf: FixedArray[u8,8]=fixed_new()
+	for i in 0..<5:
+		var state: FixedArray[u64,48]=fixed_new()
+		var reply: FixedArray[u64,6]=fixed_new()
+		let s=state.as_mut_slice()
+		let r=reply.as_mut_slice()
+		var micros: u64=0
+		if i==1: micros=1
+		if i==2: micros=999
+		if i==3: micros=1000
+		if i==4: micros=2000
+		s[4]=122
+		r[5]=micros
+		if lo_process_run(edit s:, b: buf.as_slice(), r:)==0: return 10+i
+		var want: u64=micros/1000
+		if micros%1000!=0: want+=1
+		if s[28]!=want: return 20+i
+		if i==3 and s[28]!=1: return 30
+		if i==4 and s[28]!=2: return 31
+	return 0
+
+// A quoted string type error keeps 128 bytes for the rest of the text.
+// With 127 left the caller gets 0 and lends a larger buffer.
+pub fn test_lo_process_holder_error_reserve() -> u32:
+	facets no_gc, fuel
+	var doc: FixedArray[u8,210]=fixed_new()
+	let head=lo_process_put(edit dst: doc.as_mut_slice(), at: 0, src: b"{\"pid\":\"")
+	for i in 0..<200: doc[head+i]=97
+	let tail=lo_process_put(edit dst: doc.as_mut_slice(), at: head+200, src: b"\"}")
+	if tail!=210: return 1
+	var stack: FixedArray[u8,210]=fixed_new()
+	var result: FixedArray[u64,4]=fixed_new()
+	if lo_process_read_holder(src: doc.as_slice(), edit result: result.as_mut_slice(), edit stack: stack.as_mut_slice()): return 2
+	var big: FixedArray[u8,1024]=fixed_new()
+	let n=lo_process_holder_error(src: doc.as_slice(), code: result[2], cursor: result[3], value: result[0], edit dst: big.as_mut_slice())
+	if n!=300 or not big.as_slice().eq_at(0,b"invalid type: string \"aaaa") or not big.as_slice().eq_at(222,b"\", expected u32 at line 1 column 209; remove the corrupt cache entry and retry"): return 3
+	var dst: FixedArray[u8,1024]=fixed_new()
+	let d=dst.as_mut_slice()
+	if lo_process_holder_error(src: doc.as_slice(), code: result[2], cursor: result[3], value: result[0], edit dst: d.take_mut(350))!=0: return 4
+	if lo_process_holder_error(src: doc.as_slice(), code: result[2], cursor: result[3], value: result[0], edit dst: d.take_mut(351))!=n: return 5
+	return 0
+
+// Code 50 is K's own storage refusal. Rust has no such case.
+pub fn test_lo_process_holder_storage_text() -> u32:
+	facets no_gc, fuel
+	var dst: FixedArray[u8,256]=fixed_new()
+	let n=lo_process_holder_error(src: b"{\"x", code: 50, cursor: 3, value: 0, edit dst: dst.as_mut_slice())
+	if n!=75 or not dst.as_slice().eq_at(0,b"invalid Holder at line 1 column 3; remove the corrupt cache entry and retry"): return 1
+	return 0
+
+// String::from_utf8_lossy(b"\xffA") is "\u{FFFD}A": nothing follows the A.
+pub fn test_lo_process_lossy_identity_end() -> u32:
+	facets no_gc, fuel
+	if lo_process_identity(ps: b"\xffA", token: b"A\xef\xbf\xbd", started: b"")!=1: return 1
+	if lo_process_identity(ps: b"\xff", token: b"\xef\xbf\xbd\xef\xbf\xbd", started: b"")!=1: return 2
+	if lo_process_identity(ps: b"\xffA", token: b"\xef\xbf\xbdA", started: b"\xef\xbf\xbd")!=2: return 3
+	return 0
+
+// The timeout text needs 12 bytes a group and 160 more. Grow once, to at
+// most u32::MAX bytes. A second shortfall or a larger need is refused.
+pub fn test_lo_process_reap_timeout_capacity() -> u32:
+	facets no_gc, fuel
+	var small: FixedArray[u8,16]=fixed_new()
+	for i in 0..<4:
+		var state: FixedArray[u64,48]=fixed_new()
+		let s=state.as_mut_slice()
+		s[25]=1
+		if i>=2: s[25]=357913927+as_u64(i-2)
+		let op=lo_process_timeout(edit s:, edit b: small.as_mut_slice())
+		if i==0:
+			if op!=1 or s[4]!=71 or s[6]!=172 or s[15]!=0: return 1
+			if lo_process_timeout(edit s:, edit b: small.as_mut_slice())!=0 or s[15]!=61: return 2
+		if i==1:
+			s[4]=70
+			if lo_process_timeout(edit s:, edit b: small.as_mut_slice())!=1 or s[4]!=71: return 3
+		if i==2 and (op!=1 or s[6]!=4294967284 or s[15]!=0): return 4
+		if i==3 and (op!=0 or s[15]!=61): return 5
+	return 0
+
+// Re-entry: a reply for another operation or an unknown action changes
+// nothing. An idle watch accepts only cancellation, and only at 159. A
+// cancellation stays recorded when its reply is stale.
+pub fn test_lo_process_step_guards() -> u32:
+	facets no_gc, fuel
+	var bytes: FixedArray[u8,64]=fixed_new()
+	let input=b"\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00"
+	var state: FixedArray[u64,48]=fixed_new()
+	var reply: FixedArray[u64,6]=fixed_new()
+	let s=state.as_mut_slice()
+	let r=reply.as_mut_slice()
+	if lo_process_step(action: 0, operation: 1, input:, edit state: s, edit bytes: bytes.as_mut_slice(), reply: r)!=35: return 1
+	r[0]=s[1]
+	r[3]=s[2]
+	r[4]=s[3]
+	if lo_process_step(action: 1, operation: 2, input:, edit state: s, edit bytes: bytes.as_mut_slice(), reply: r)!=0: return 2
+	if s[1]!=1 or s[4]!=100 or s[17]!=0: return 3
+	if lo_process_step(action: 3, operation: 1, input:, edit state: s, edit bytes: bytes.as_mut_slice(), reply: r)!=0: return 4
+	if s[1]!=1 or s[4]!=100 or s[17]!=0: return 5
+	r[0]=s[1]+1
+	if lo_process_step(action: 2, operation: 1, input:, edit state: s, edit bytes: bytes.as_mut_slice(), reply: r)!=0: return 6
+	if s[1]!=1 or s[4]!=100 or s[17]!=1: return 7
+	var watch: FixedArray[u64,48]=fixed_new()
+	let w=watch.as_mut_slice()
+	w[18]=2
+	w[16]=1
+	w[4]=159
+	w[1]=9
+	if lo_process_step(action: 1, operation: 2, input:, edit state: w, edit bytes: bytes.as_mut_slice(), reply: r)!=0: return 8
+	if w[1]!=9 or w[4]!=159 or w[17]!=0: return 9
+	w[4]=158
+	if lo_process_step(action: 2, operation: 2, input:, edit state: w, edit bytes: bytes.as_mut_slice(), reply: r)!=0: return 10
+	if w[1]!=9 or w[4]!=158 or w[17]!=0: return 11
+	w[4]=159
+	let _=lo_process_step(action: 2, operation: 2, input:, edit state: w, edit bytes: bytes.as_mut_slice(), reply: r)
+	if w[17]!=1: return 12
+	return 0
+
+// command_output: only a budget-exceeded error becomes the shared
+// timed-out row (no code, no time, log span 0); six words are needed.
+pub fn test_lo_process_command_output() -> u32:
+	facets no_gc, fuel
+	var words: FixedArray[u64,6]=fixed_new()
+	let w=words.as_mut_slice()
+	w.fill(0,6,as_u64(7))
+	if lo_process_command_output(error: b"budget-exceede", edit w:)!=0 or w[0]!=7 or w[5]!=7: return 1
+	if lo_process_command_output(error: b"interrupted", edit w:)!=0 or w[1]!=7: return 2
+	if lo_process_command_output(error: b"budget-exceeded", edit w: w.take_mut(5))!=0 or w[0]!=7: return 3
+	if lo_process_command_output(error: b"budget-exceeded: no time to start a command", edit w:)!=1: return 4
+	if w[0]!=0 or w[1]!=1 or w[2]!=4294967295 or w[3]!=0 or w[4]!=0 or w[5]!=0: return 5
 	return 0

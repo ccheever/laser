@@ -11,8 +11,8 @@ Rows are relative to `game/physics/3d/src/`. Counts use the pinned Rust file len
 | `game/data` | `Shared` | Retain and release sealed mesh and hull tables and individual handles across frames. | `authored.rs`, `broadphase.rs`, `geometry/mesh.rs`, `geometry/mesh_window.rs`, `geometry/mod.rs`, `geometry/query_shapes.rs`, `mesh_windows.rs` | 3,653 |
 | `game/data` | `Reader, Cursor, Writer` | Expose saved-field order, nested list boundaries, reader positions and canonical output to the K decoders. | `geometry/mesh.rs`, `geometry/mod.rs` | 1,910 |
 | `game/physics/core` | `BodyShape, ShapeSource` | Resolve authored colliders, ShapeRef and part rows using the registered shape table. | `authored.rs`, `geometry/mod.rs`, `geometry/query_shapes.rs` | 1,137 |
-| `game/physics/core` | `Inputs, Indexed` | Read the retained input columns and compare them against marked World rows, including relative poses. | `broadphase.rs`, `source_geometry.rs` | 1,223 |
-| `game/physics/core` | `SavedPairs, Owed` | Capture, settle and refresh the saved roots and carry pending edits on refusal. | `broadphase.rs`, `lib.rs`, `step.rs` | 2,443 |
+| `game/physics/core` | `Inputs, Indexed` | Acquire and retain the marked World columns, including relative poses. Broad now uses the provider equality operations. | `broadphase.rs`, `source_geometry.rs` | 1,223 |
+| `game/physics/core` | `SavedPairs, Owed` | Loan live and prior roots, settle and carry pending edits on refusal. K now checks saved pairs and stages refresh events. | `broadphase.rs`, `lib.rs`, `step.rs` | 2,443 |
 | `game/physics/core` | `ManifoldMetas3D, ManifoldImpulse3D` | Loan sorted readers, update with insert_hinted and release old roots before publishing. | `broadphase.rs`, `commit.rs`, `source_geometry.rs`, `step.rs` | 2,639 |
 | `game/physics/core` | `TouchingSet, Impacts` | Commit observation changes and publish ordered impacts against a live World. | `commit.rs`, `step.rs` | 1,416 |
 | `game/physics/core` | `Joint3D, JointImpulse3D` | Resolve joint rows by key and perform ordered deletes, impulse writes and reseeds. | `broadphase.rs`, `commit.rs`, `step.rs` | 2,508 |

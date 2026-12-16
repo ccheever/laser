@@ -1,0 +1,26 @@
+{
+  "results": {
+    "traits": {
+      "tried": 107,
+      "refused": 107,
+      "equivalent": 0
+    },
+    "utf16": {
+      "tried": 108,
+      "refused": 102,
+      "equivalent": 6
+    },
+    "hints": {
+      "tried": 114,
+      "refused": 112,
+      "equivalent": 2
+    },
+    "reconcile": {
+      "tried": 248,
+      "refused": 248,
+      "equivalent": 0
+    }
+  },
+  "sha256": "b747119dabd458ac3d0bf434407d9bed3a75433f7b0ac4566f616d05cc413faa",
+  "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2"
+}
