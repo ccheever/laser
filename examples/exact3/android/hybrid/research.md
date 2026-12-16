@@ -1633,3 +1633,21 @@ Wasm. Lean approved all 38 sites on each target. All 131 mechanical
 changes to delivery_api.lsrk were refused with no timeout. The
 group adapters still need the live session and VM loans. This test
 does not raise the JNI coverage rows.
+
+## Shared checks on update 7
+
+Every shared API has its own check. An initial run completed the
+tests but the final report lost the records for faces and retained
+when two later counters reused their names. The driver now stores
+each result at build time and checks the keys against every API
+module in shared/. The rerun retained all 37 results, including the
+two face tests and three retained-state tests.
+
+Together with the 39 state-header imports the shared run passed 160
+three-arm tests and 160 Wasm calls. Native comparisons totalled 37
+million. Of 4,366 archived mutation results, 4,250 were refused
+and 116 were reviewed as equivalent. Only the 131 edits in the new
+delivery module were run afresh. Adding that module to a scratch
+copy of jni/join.txt before dispatch.lsrk and strings.lsrk passed
+`laser check` in both the two-module group and eight-module joined
+graph. This checks compatibility before adoption.

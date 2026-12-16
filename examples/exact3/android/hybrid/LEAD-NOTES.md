@@ -1029,8 +1029,18 @@ layouts changed.
 
 ### JNI
 
-Add `../shared/delivery_api.lsrk` once to join.txt. For
-jni/clipboard.rs call `ah_clip_request` and `ah_clip_reply` to replace
+The current JNI fallback selects dispatch.lsrk and strings.lsrk.
+When adopting the requests, create jni/join.txt with one path per
+line in this order.
+
+```
+../shared/delivery_api.lsrk
+dispatch.lsrk
+strings.lsrk
+```
+
+This list passed `laser check` in a scratch copy of both JNI and the
+joined graph on 3214567e. For jni/clipboard.rs call `ah_clip_request` and `ah_clip_reply` to replace
 the length gate, drain loop and stamp, string and cancellation order.
 Use `ah_clip_ack` for the separate finish entry. Lend the Java long as
 bits to the effect owner. For jni/dynamic_colours.rs use
