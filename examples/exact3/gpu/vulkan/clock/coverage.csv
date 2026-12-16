@@ -5,8 +5,8 @@ gpu/vulkan/src/presentation_mode.rs,112,src,partial,1,mode.lsrk registry.lsrk,Vi
 gpu/vulkan/src/ffi/clock.rs,54,src,partial,1,worker.lsrk,K converts raw Windows and Unix samples and refuses a failed read. Host supplies layout and clock call.
 gpu/vulkan/src/ffi/pacing.rs,389,src,partial,1,android.lsrk sink.lsrk worker.lsrk,Scripted loader and looper transitions only. NDK dispatch and native handles require Android.
 gpu/vulkan/tests/support/pacing.rs,1499,test,untouched,0,,Adapter exercises portable cases. Two ignored recovery cases and Linux clock case need a supported platform.
-gpu/vulkan/tests/support/pacing_driver.rs,31,test,untouched,0,,Scripted source driver is tied to the full pacing tests.
+gpu/vulkan/tests/support/pacing_driver.rs,31,test,untouched,0,,All five wrappers require a Vulkan driver.
 gpu/vulkan/tests/support/pacing_regression.rs,97,test,replayed,1,sink.lsrk executor.lsrk source.lsrk,All five original regression cases exercised with the adapter. Native host control only.
 gpu/vulkan/tests/support/pacing_worker.rs,369,test,untouched,0,,Six cases run through the adapter. The 100ms wake bound failed intermittently. Driver-only teardown remains blocked.
-gpu/vulkan/tests/support/timing_script.rs,157,test,untouched,0,,Presentation timeline driver needs live queue integration.
+gpu/vulkan/tests/support/timing_script.rs,157,test,replayed,1,mode.lsrk registry.lsrk,Both reused and interleaved handle traces replayed using the Rust TimingScript and K queues.
 gpu/vulkan/tests/support/surface_timing.rs,1325,test,untouched,0,,Full surface timing tests require Android or Linux WSI.

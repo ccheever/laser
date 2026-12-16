@@ -67,7 +67,7 @@ if __name__=="__main__":
     for name in targets: sweep(name)
 
 def verify():
-    with Path("oracle/equivalent.tsv").open() as h:
+    with Path("oracle/mutation-survivors.tsv").open() as h:
         reasons={(v["file"],v["line"],v["was"],v["became"]) for v in csv.DictReader(h,delimiter="\t") if v["reason"]}
     results={}
     found=set()

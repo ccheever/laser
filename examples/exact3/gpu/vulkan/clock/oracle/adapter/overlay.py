@@ -1,5 +1,5 @@
 from pathlib import Path
-import shutil, json, os, platform, re
+import shutil, platform, re
 import group as g
 
 here=Path("oracle/adapter")
@@ -72,12 +72,7 @@ def run():
     if ws.exists(): shutil.rmtree(ws)
     shutil.copytree(g.rust/"gpu",ws,ignore=shutil.ignore_patterns(".git","target"))
     crate=host(ws)
-    saved=g.S/"stock-results.json"
-    if os.environ.get("RETRY") and saved.exists():
-        stock=json.loads(saved.read_text())
-    else:
-        stock=suite(ws,"stock")
-        saved.write_text(json.dumps(stock))
+    stock=suite(ws,"stock")
     adapt(crate)
     # The test support remains byte-identical. Use its original TimingScript
     # methods in a second module to submit the same two traces to K.
@@ -89,7 +84,7 @@ def run():
     for p in (crate/"tests/support").glob("*.rs"):
         assert p.read_bytes()==(g.rust/"gpu/vulkan/tests/support"/p.name).read_bytes()
     assert sum("pacing::tests::regression" in name for name in result["ok"])==5
-    return dict(stock={k:len(v) for k,v in stock.items()},adapter=result,stock_failures=stock["FAILED"],matched=result==stock,timing_traces=2)
+    return dict(stock={k:len(v) for k,v in stock.items()},adapter=result,stock_failures=stock["FAILED"],matched=result==stock and not stock["FAILED"],timing_traces=2)
 
 def policies(src):
     p=src/"presentation_mode.rs"
