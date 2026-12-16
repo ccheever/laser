@@ -1,2 +1,3 @@
 gm_surfaces.lsrk
 gm_view.lsrk
+gm_surface_slots.lsrk

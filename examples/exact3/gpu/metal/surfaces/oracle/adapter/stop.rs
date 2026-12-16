@@ -29,7 +29,8 @@
         let wait=self.pacing.pacer().is_none_or(|p|p.seed()!=pacing_tests::PacingSeed::Unjoined);
         #[cfg(not(all(test, any(target_os = "macos", target_env = "sim"), debug_assertions)))]
         let wait=true;
-        let start=match self.pacing_tag() { 1=>60, 2=>62, _=>64 };
+        let pacing=gm_surface_slots::GmPaced{kind:self.pacing_tag(),..Default::default()};
+        let start=gm_surface_slots::gm_surfaces_stop_at(pacing).unwrap();
         drive(start,0,wait as u64,|op| {
             match op {
                 60 => {

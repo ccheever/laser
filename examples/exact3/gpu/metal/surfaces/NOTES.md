@@ -15,3 +15,40 @@ pacing writes MetalSurface.source and MetalSurface.pacing directly, and the
 executor holds ExecutorSlot across calls. A migration to K-only storage
 requires their corresponding overlay edits together. In particular, a
 GmSurface.read slot must store a full u64 ID including 0 and u64::MAX.
+
+### surface.rs after the shared handoff
+
+The overlay uses the lead's ordered Layers and GmSurfaceState directly,
+and the resource and native providers for the live directory, texture
+metadata and layer lifetime. GmObject candidates resolve staged first.
+GmExecutorSlot and GmPending select the retained drawable, GmPaced
+selects the stop entry, GmSignal owns one-shot delivery for recorded
+presentations and GmPresentationLog decides when to retire the front.
+GmSnapshotSink supplies enable and publication. The selector rollback
+uses gm_restore_layer. These changes leave the following dependencies.
+
+* The staged input to check_present_texture is a borrowed BTreeMap of
+  descriptors from validation. The shared live Slots keys are private.
+  Supply a staged descriptor directory and a live key loan from those
+  owners for one gm_object_resolve over the original columns. Currently
+  the adapter lends two lookup candidates and retains both descriptors.
+* The GmPending, GmExecutorSlot, GmPaced, GmPacingSlot and GmPacingShared
+  arenas cannot reach a retained update after the lock loan ends. The
+  executor and link need a common take, return and retire API carrying
+  a generation and the native retain. Their current fields are written
+  directly. GmBinding needs to expose that same loan to the executor.
+* GmTransferBatch and GmSnapshotRead need an operation to consume the
+  queued readback ID and move its target and pixels into the sink under
+  its mutex. Transfer currently reads the original fields directly.
+  The public SnapshotSink exposes two writable atomics and the entire
+  replaceable frame. An invocation-local sink arena cannot hide those
+  writes. GmPresentationLog likewise needs the pacing reader and
+  allocator to share its head and entries. The current loan starts at
+  the front of the locked deque.
+* GmDetachedLayer belongs to lib.rs. Its serial release must follow
+  last_present. The ffi owner must apply gm_layer_claim to the actual
+  monitor token, including releases from the orphaned pacing thread.
+  ffi::on_presented chooses between the flag handler and command-buffer
+  completion internally. Native must own tags 0 and 2 and expose their
+  lifetime and completion. The surfaces callback can consume tag 1.
+  A second local claim or completion owner would race those callbacks.

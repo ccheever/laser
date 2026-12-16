@@ -97,8 +97,23 @@ def overlay(tree):
     replace(p,"self.source = match self.pacing {\n            pacing::Paced::Link(_) =>","self.source = match gm_surfaces::gm_surface_submitted(self.pacing_tag()).unwrap() {\n            1 =>")
     replace(p,"if !self.first_picture_presented() {","""let actions=gm_surfaces::gm_surfaces_presenting(self.first_picture_presented(),ticket.is_some(),self.presentations.is_some()).unwrap();
         if actions&1!=0 {""")
-    replace(p,"if ticket.is_some() || self.presentations.is_some() {","if actions&2!=0 {")
-    replace(p,"if log.len() == pacing::INSTRUMENT_FRAMES {","if gm_surfaces::gm_surfaces_evict(log.len() as u64).unwrap() {")
+    section(p,"        if ticket.is_some() || self.presentations.is_some() {","        cmd.presentDrawable",adapter("record"))
+    section(p,"        let desc = created","        // An RGBA8",adapter("resolve"))
+    section(p,"        self.offscreen_probe","    pub fn is_enabled", """
+        let mut sink=gm_surface_slots::GmSnapshotSink::default();
+        let probe=gm_surface_slots::gm_surfaces_enable(&mut sink,offscreen_probe).unwrap();
+        self.offscreen_probe.store(probe!=0,Ordering::Release);
+        self.enabled.store(sink.enabled!=0,Ordering::Release);
+    }""")
+    section(p,"        let tag = match &held", "            0 => None,", """
+        let slot=gm_surface_slots::GmExecutorSlot {pending:held.is_some() as u32, ..Default::default()};
+        let update=gm_surface_slots::GmPending {
+            drawable:held.as_ref().is_some_and(Option::is_some) as u64,..Default::default()
+        };
+        let (source,drawable)=self.drawable_loan();
+        let free=held.is_none() && source==0 && self.pacing.layer_free();
+        match gm_surface_slots::gm_surfaces_pick(slot,&update,source,drawable.is_some(),free).unwrap() {""")
+    p.write_text(p.read_text()+binding("surface_slots"))
     p.write_text(p.read_text()+adapter("drive"))
 
     for path in [p,w]:
@@ -136,7 +151,7 @@ def bypass(tree,cargo,run):
         ("lib.rs","        let capacity = gm_layers::gm_layers_capacity", "        return None;","surface","layer_presents_on_the_frame_command_buffer"),
         ("lib.rs","        let at = gm_layers::gm_layers_edit(&mut self.index, &mut self.keys, id.0, true)", "        return None;","surface","layer_presents_on_the_frame_command_buffer")
     ])+controls(tree,cargo,run,"surface-state",[
-        ("surface.rs","        match gm_surface::gm_surface_drawable","        return None;","surface","layer_presents_on_the_frame_command_buffer"),
+        ("surface.rs","        match gm_surface_slots::gm_surfaces_pick","        return None;","surface","layer_presents_on_the_frame_command_buffer"),
         ("surface.rs","        let hosted=s.layer.hosted();","        return Ok(());","surface","layer_presents_on_the_frame_command_buffer"),
         ("surface.rs","        gm_surface::gm_surface_missing","        return true;","surface","unrelated_writes_and_known_missing_drawables_take_no_snapshot")
     ])+controls(tree,cargo,run,"surfaces",[

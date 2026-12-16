@@ -1,0 +1,66 @@
+from "gm_surface_slots.lsrk" import gm_surfaces_texture, gm_surfaces_pick, gm_surfaces_stop_at, gm_surfaces_enable, gm_surfaces_listen, gm_surfaces_deliver, gm_surfaces_log
+from "shared.lsrk" import GmObject, GmSnapshotSink, GmPending
+from "rows.lsrk" import GmPaced, GmExecutorSlot, GmPresentationLog
+from "gm_callbacks.lsrk" import GmSignal
+
+pub fn test_gm_surfaces_texture_loan() -> bool:
+	facets fuel
+	var row=GmObject(kind: 2,index: 7,native: 8,data: 7)
+	if gm_surfaces_texture(kind: 2,index: 7,staged: true,live: row)!=1: return false
+	if gm_surfaces_texture(kind: 2,index: 7,staged: false,live: row)!=2: return false
+	if gm_surfaces_texture(kind: 1,index: 7,staged: false,live: row)!=0: return false
+	if gm_surfaces_texture(kind: 2,index: 6,staged: false,live: row)!=0: return false
+	row.data=6
+	if gm_surfaces_texture(kind: 2,index: 7,staged: false,live: row)!=0: return false
+	row.data=7
+	row.native=0
+	return gm_surfaces_texture(kind: 2,index: 7,staged: false,live: row)==0
+
+pub fn test_gm_surfaces_pending_loan() -> bool:
+	facets fuel
+	var slot=GmExecutorSlot(pending: 0,lock: 1)
+	var update=GmPending(update: 1,drawable: 0,run: 9)
+	if gm_surfaces_pick(slot:,update:,source: 1,supplied: true,free: false)!=2: return false
+	slot.pending=1
+	if gm_surfaces_pick(slot:,update:,source: 1,supplied: true,free: false)!=1: return false
+	update.drawable=9
+	if gm_surfaces_pick(slot:,update:,source: 1,supplied: true,free: false)!=3: return false
+	var pacing=GmPaced(kind: 0,pacer: 0,reason: 0)
+	if gm_surfaces_stop_at(pacing:)!=64: return false
+	pacing.kind=1
+	if gm_surfaces_stop_at(pacing:)!=60: return false
+	pacing.kind=2
+	if gm_surfaces_stop_at(pacing:)!=62: return false
+	pacing.kind=3
+	return gm_surfaces_stop_at(pacing:)==64
+
+pub fn test_gm_surfaces_snapshot_flags() -> bool:
+	var sink=GmSnapshotSink(offscreen_probe: 0,enabled: 0,latest: 42)
+	if gm_surfaces_enable(edit sink:,probe: true)!=1 or sink.offscreen_probe!=1 or sink.enabled!=1: return false
+	if gm_surfaces_enable(edit sink:,probe: false)!=0: return false
+	return sink.offscreen_probe==0 and sink.latest==42 and sink.enabled==1
+
+pub fn test_gm_surfaces_signal() -> bool:
+	facets fuel
+	var signal=GmSignal(tag: 0,destination: 0,ticket: 0,pending: false)
+	for flags in 0..<8:
+		let mask=flags&3
+		let ok=(flags&4)==0
+		let opened=gm_surfaces_listen(edit signal:,submission: 0xffffffffffffffff,ticket: (mask&1)!=0,logging: (mask&2)!=0)
+		if opened!=(mask!=0): return false
+		if opened:
+			if signal.tag!=1 or signal.destination!=as_u64(mask): return false
+			if gm_surfaces_listen(edit signal:,submission: 0,ticket: true,logging: true): return false
+			if gm_surfaces_deliver(edit signal:,submission: 0,shown: ok)!=0: return false
+			if gm_surfaces_deliver(edit signal:,submission: 0xffffffffffffffff,shown: ok)!=flags: return false
+			if gm_surfaces_deliver(edit signal:,submission: 0xffffffffffffffff,shown: ok)!=0: return false
+	return true
+
+pub fn test_gm_surfaces_front() -> bool:
+	facets fuel
+	var log=GmPresentationLog(lock: 1,entries: 1,head: 0,count: 0)
+	for i in 0..<600:
+		if gm_surfaces_log(edit log:)!=0 or log.count!=i+1 or log.head!=0: return false
+	for i in 0..<600:
+		if gm_surfaces_log(edit log:)!=1 or log.count!=600 or log.head!=(i+1)%600: return false
+	return true

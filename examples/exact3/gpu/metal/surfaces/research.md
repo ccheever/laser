@@ -169,3 +169,19 @@ Both stock and the same joined executable passed all three teardown
 scenarios in isolation with `--ignored --only teardown`. Each ran 200
 cycles per scenario. The failures above remain unresolved for the full
 sequence. No shipping replacement or interactive timing parity is claimed.
+
+## Shared surface loans
+
+After the second integration merge I staged the shared providers directly
+from the lead. The new K module imports GmObject, GmPending, GmPaced,
+GmExecutorSlot, GmPresentationLog, GmSignal and GmSnapshotSink. The native
+overlay holds the completion lock only during gm_surfaces_deliver.
+A duplicate cannot deliver the same ticket twice. An SDK failure delivers
+None to the ticket and still appends the diagnostic when recording.
+The map adapter projects candidate descriptors, using live metadata
+from the resource provider. K resolves the staged key first. Full column
+access and retained objects are still blocked as detailed in NOTES.md.
+
+The first five private slot tests passed all three arms. Rebuilding
+the joined graph and running the unmodified library and surface suites
+passed 135 with one ignored. The separate snapshot probe passed once.

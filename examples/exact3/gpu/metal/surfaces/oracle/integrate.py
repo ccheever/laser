@@ -11,7 +11,7 @@ sys.path.insert(0,str(Path("oracle").resolve()))
 import join, integration, calls
 sys.path.insert(0,str(group.parent))
 from public import probe
-from cases import verify
+from surfaces.oracle.cases import verify
 
 commands=[]
 def run(args,log,expected_failure=False,**kwargs):
