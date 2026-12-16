@@ -1,4 +1,4 @@
-import source, fixtures, native, integrate, wasm, mutations, vendor
+import jni, source, fixtures, native, integrate, wasm, mutations, vendor
 from concurrent.futures import ThreadPoolExecutor
 import json, os, platform, subprocess, sys, re, hashlib
 from pathlib import Path
@@ -51,8 +51,14 @@ def test(code):
     return {k:r[k] for k in ('arms','passed','failed')}
 
 def main():
-    if mode not in ('check','build','bench','harvest','codec','replay'):
-        raise SystemExit('usage: check.sh [build|bench|replay|codec|wasm|harvest]')
+    if mode=='jni-replay': print(test(jni.replay())); return
+    if mode=='jni' and all((out/file).exists() for file in ['libandroid.a','libowned.a','owned.rs','android.rs']):
+        print(jni.build(out,laser,run))
+        print(test(jni.replay()))
+        print(jni.comparison(tree,out,run,rust(),10000))
+        return
+    if mode not in ('check','build','bench','harvest','codec','replay','jni'):
+        raise SystemExit('usage: check.sh [build|bench|replay|codec|wasm|harvest|jni|jni-replay]')
     src=source.portable()
     if mode=='codec': print(test(source.private(src)+source.join('session').split('\n\tfn step(')[0]+suite()+fixtures.replay())); return
     if mode=='replay': print(test(source.checks(source.owner())+suite()+fixtures.replay()+fixtures.sessions())); return
@@ -75,7 +81,14 @@ def main():
         'laser build owned.lsrk --owner TaSession --release --lean --emit-abi . --static-lib libowned.a',
         'laser build android.lsrk --release --lean --target=wasm32 -o android.wasm']
     run(laser,'build',path,'--release','--lean','--target=wasm32','-o',out/'android.wasm')
+    e['rung1']['jni']=jni.build(out,laser,run)
+    e['rung1']['commands']+=['laser build jni_owner.lsrk --owner TaJni --release --lean --emit-abi . --static-lib libjni_owner.a',
+                              'laser verify jni_owner.lsrk --lean --json']
     if mode=='build': return
+    if mode=='jni':
+        print(test(jni.replay()))
+        print(jni.comparison(tree,out,run,rust(),10000))
+        return
     assert mode in ('bench','harvest','check') and 'RUST_TREE' in os.environ
     version=run(laser,'--version').strip()
     e.update(compiler=version,compiler_pin=re.search(r'git=(\w+)',version)[1],
@@ -84,13 +97,14 @@ def main():
     if mode=='bench':
         flags=native.compile_adapter(tree,out,run,rust())
         print(run(native.binary('bench',flags,out,run)),end='')
+        print(jni.bench(tree,out,run,flags),end='')
         return
     e['vendor']=vendor.verify()
     e['sha256']={str(p):hashlib.sha256(p.read_bytes()).hexdigest()
-                 for p in sorted(Path('.').glob('*.lsrk'))}
+                 for p in sorted(Path('.').glob('*.lsrk'))+[Path('jni/bridge.lsrk')]}
     harvest()
     e['harvested']=fixtures.fixtures(tree,out,run,rust(),mode)
-    if mode=='harvest': return
+    if mode=='harvest': jni.harvest(tree,out,run,rust(),True); return
     tests=suite()
     e['rung2']=dict(commands=['cargo build --release --offline --locked -p exact-text-android -p exact-text',
                                 'rustc -O oracle/make.rs && ./make','laser test replay.lsrk --pilot-fuel 200000000 --json'],**test(source.checks(source.owner())+tests+fixtures.replay()+fixtures.sessions()))
@@ -108,7 +122,7 @@ def main():
         e['rung2']['rejected'].append(name)
     e['rung2']['events']=sum(line.startswith('[[') for line in Path('oracle/sessions.txt').read_text().splitlines())
     e['rung2']['vectors']={name:hashlib.sha256(Path('oracle',name).read_bytes()).hexdigest()
-                          for name in ('fixtures.jsonl','clusters.jsonl','sessions.txt')}
+                          for name in ('fixtures.jsonl','clusters.jsonl','sessions.txt','jni.jsonl')}
     e['rung2']['wasm_portable']=json.loads(run('node','oracle/portable.mjs',out/'android.wasm',cwd=Path.cwd()))
     e['rung2']['commands'].append('node oracle/portable.mjs android.wasm')
     e['rung2']['commands']+=['rustc -O oracle/fixtures.rs && ./fixtures','laser test mut.lsrk --json']
@@ -116,6 +130,14 @@ def main():
     e['rung2']['native']=native.generated(tree,out,run,rust())
     e['rung2']['commands']+=['rustc -O oracle/generated.rs && ./generated','rustc -O oracle/fixtures.rs against adapter and bypass builds']
     print(e['rung2']['native'])
+    print('Checking JNI table requests, completions and bypasses')
+    e['rung2']['jni']=dict(**test(jni.replay()),**jni.comparison(tree,out,run,rust(),1000000))
+    e['rung2']['commands']+=['laser test replay.lsrk --pilot-fuel 200000000 --json (JNI traces)',
+        'rustc -O oracle/jni.rs with stock jni.rs and --cfg compare, jni_compare 1000000',
+        'oracle/jni.py mutations (laser test on JNI controls)']
+    print(e['rung2']['jni'])
+    e['rung2']['combined_passed_per_arm']=e['rung2']['passed']+e['rung2']['jni']['passed']
+    e['rung2']['rejected']+=jni.mutations(out,laser)
     n,log=wasm.build(out,laser)
     approved,total=map(int,re.search(r'LEAN (\d+)/(\d+)',log).groups())
     e['rung1']['wasm']={'approved':approved,'residual':total-approved}
@@ -137,9 +159,16 @@ def main():
     with ThreadPoolExecutor(max_workers=2) as workers:
         targeted,first,second=workers.map(witnesses,groups)
     e['rung2']['rejected']+=targeted
-    e['rung2']['kmutate']={'recorded_and_retested':{**first,**second},
+    e['rung2']['kmutate']={'recorded_and_retested':{**first,**second,'jni/bridge':jni.sweep()},
+        'receipts':json.loads(Path('oracle/mutations/pins.json').read_text()),
+        'jni_sampling':"kmutate jni/bridge.lsrk --root . --timeout 45 --jobs 2 --run 'TA_SUFFIX=jm$$ ./check.sh jni-replay' --out jni.tsv",
         'sampling':'kmutate FILE.lsrk --root . --timeout 45 --run ./check.sh <codec for clusters and codec, wasm for other files> --out FILE.tsv',
         'details':'Raw sweep results in oracle/mutations. Rebuild every non-equivalent survivor with added witnesses.'}
+    receipts=e['rung2']['kmutate']['receipts']
+    assert receipts.keys()==e['sha256'].keys()
+    for file,receipt in receipts.items():
+        assert receipt['source']==e['sha256'][file]
+        assert hashlib.sha256(Path(receipt['sample']).read_bytes()).hexdigest()==receipt['sha256']
     e['ok']=True
     print('Portable, native, mutation and integration checks passed')
 

@@ -30,6 +30,7 @@ def integration(tree,out):
         else: assert n==5
         results[package]={'passed':n,'ignored':len(re.findall(r'\.\.\. ignored',log)),'command':'RUSTFLAGS="'+env['RUSTFLAGS']+'" '+' '.join(args)}
         print(package,n,'passed')
+    results['jni_table']=jni_overlay(work,out)
     return results
 
 def adapter(tree,src):
@@ -37,4 +38,19 @@ def adapter(tree,src):
     data=original[original.index('/// Default regular'):original.index('const MAX_FALLBACK')]
     data+=original[original.index('/// A single shaped'):original.index('/// Exact UTF-16')]
     (src/'boundary.rs').write_text(data)
-    shutil.copyfile('oracle/adapter/lib.rs',src/'lib.rs')
+    for module in ['lib.rs','jni.rs']:
+        shutil.copyfile('oracle/adapter/'+module,src/module)
+
+def jni_overlay(work,out):
+    # The stock macOS test binaries never construct an Android JNI bridge.
+    # Run the same table observer as a separate client of the Cargo overlay.
+    examples=work/'text/android/examples'
+    examples.mkdir(exist_ok=True)
+    code=Path('oracle/jni.rs').read_text()
+    (examples/'jni_table.rs').write_text('use exact_text_android::jni as original;\n'+code)
+    args=['cargo','run','--offline','--locked','-p','exact-text-android','--example','jni_table']
+    env=dict(os.environ,TA_ABI=str(out),RUSTFLAGS='--cfg exact_tier2_text --cfg exact_typography')
+    proc=subprocess.run(args,cwd=work,env=env,text=True,capture_output=True)
+    if proc.returncode: print(proc.stderr[-3000:]); proc.check_returncode()
+    assert proc.stdout==Path('oracle/jni.jsonl').read_text()
+    return dict(command='RUSTFLAGS="'+env['RUSTFLAGS']+'" '+' '.join(args),host_sessions=len(proc.stdout.splitlines()))

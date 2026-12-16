@@ -6,8 +6,9 @@
 is `Shaper` plus the public font catalogue, offset maps and wire decoder.
 K owns the algorithms and storage for these APIs. Rust supplies the stock
 test bridges, the caller's argument lifetimes, the public Rust values
-and their conversions. The Android-only JNI file remains untouched under
-the platform rule. Neither ART, the NDK nor Tier2Shaper.kt ran here.
+and their conversions. K owns the JNI protocol and session state.
+The host executes the selected foreign call. Neither ART, the NDK
+nor Tier2Shaper.kt ran here.
 No independent audit or shipping replacement is claimed.
 
 The first differential was the monotone cluster column. The 24 cases
@@ -41,6 +42,51 @@ The reference and K agreed on 410,246 successes and 589,754 refusals,
 including order, face bytes, glyph values and advance bits. The large
 face-count boundary is in the fixed suite. The generator uses small
 inputs. It does not measure exhaustion of a host address space.
+
+## Android JNI follow-up
+
+The earlier port left the whole platform file in Rust. Separating the
+JNI table calls from the behavior around them moved all 370 source lines
+into scope. The [owner](jni/bridge.lsrk) holds each opaque handle as a
+u64. The only changing fields live in this one owner. There is no second
+declaration of its state in the driver and no shared row type needed
+across K files. A named K operation cannot stand in for an arbitrary
+foreign function pointer. The driver executes the exact slot selected
+by the owner and supplies its result to the next turn.
+
+An [instrumented host](oracle/jni.rs) runs the unmodified stock module
+via a path import. VM and environment pointers become symbolic tokens
+only after checking the actual receiver. Other handles retain high bits.
+The observer reads the active member of each Java argument, checks the
+null pointer for an empty NewString and records UTF-16 units, lookup
+strings, exception checks, array sizes, releases and result payloads.
+[Seventy traces](oracle/jni.jsonl) cover null arguments and results,
+failure of each lookup, nonzero ExceptionCheck, unavailable environments,
+signed lengths, short metric arrays and drop. The replay drives K on all
+three builds. A separate Cargo client compares the integrated driver with
+the same stock vectors. The unchanged crate and dependent tests exercise
+the portable boundary and their own host doubles.
+
+The generated comparison runs a million sessions, each constructing a
+bridge, requesting version, shape, metrics and word boundaries, and
+dropping it. Seed 0x9cd43210 generates valid Unicode including surrogate
+pairs, embedded NULs, large indices, raw floats, negative and duplicate
+word offsets, and valid and corrupted runs. Every float comparison uses
+bits, including both zero signs, infinities, subnormals and quiet and
+signaling NaNs. K retains raw Java words, flips the sign bit for the
+ideographic baseline and quiets NaNs with their original payload for the
+fallback multiplication on this host. The stock version string is built
+at construction and cloned. K instead retains the level and formats it
+when queried. This changes allocation timing.
+
+The traces preserve even unusual short circuits. A null class or method
+can bypass the exception check. NewString always checks. A nonnull array
+with an exception is released after the string references. When a global
+cannot be released because GetEnv fails, the original does no further
+work. K follows the same sequence. These results establish the behavior
+with a simulated VM. They give no Android ABI, device lifetime or Kotlin
+shaping guarantee. The trusted driver is synchronous. A caller cannot
+resume a request on another thread or submit an arbitrary slot.
 
 ## State, failure and allocation
 
@@ -93,7 +139,7 @@ The raw K and compiler diagnostics are in the lane BLOCKERS.md.
 [Raw sweeps](oracle/mutations/) used kmutate with seed 1, at most 40
 seeds per implementation file. Use `kmutate FILE.lsrk --root . --run
 './check.sh codec'` for clusters and codec, and `--run './check.sh wasm'`
-for the other files. Each sweep checked an unchanged copy first. The first
+for the remaining portable files. Each sweep checked an unchanged copy first. The first
 codec pass left 14 survivors including the output loan and allocation
 branches. After adding bounded-arena probes and an incomplete second face,
 the codec rerun left two equivalent length changes.
@@ -105,13 +151,28 @@ positions are exercised. The other four changes have [equivalence
 arguments](mutation-survivors.tsv). A separate set exercises specific
 rules such as one-shot reuse, cache eviction, custom weights, surrogate
 width and word-cache reset. Six native adapter bypasses must also fail.
-The sweep is sampled. It is not an exhaustive fault proof.
+The new JNI sweep used `./check.sh jni-replay` and refused all 40 faults.
+[Per-file receipts](oracle/mutations/pins.json) retain the compiler pin
+and source and sample hashes for all eight sweeps. The JNI checks reject
+11 more semantic changes and 11 adapter bypasses. Mutated table requests
+run only against the checked K replay. The sweep is sampled and cannot
+prove absence of faults.
 
 An early mutation runner failed with `AssertionError: surrogate`. Its
 generated source lacked a newline after a comment, giving `K line 329:
 declare fields and private records before methods`. The runner requires
 test failures and refused to count a compilation error. The corrected
 join rejects the surrogate mutation through the replay.
+
+The first full run with the new adapter stopped at
+`android/hybrid/tests/tier2_text.rs:554` with
+`assertion failed: text_jni.contains("FN_CALL_OBJECT_METHOD_A")`.
+The dependent reads the source of the bridge to check its use of the
+instance method ABI. The adapter had matched the literal slot 36.
+The foreign-call switch now uses the named jni.h constants for all 14
+slots. The unchanged tier2_text binary passed all five tests on rerun.
+The simulated host independently checks the selected receiver, slot,
+method handle and argument representation.
 
 ## Baseline
 
@@ -133,3 +194,24 @@ The adapter copies each cluster column to a 1,024-byte buffer. The K
 loop itself uses scalar locals and a borrowed slice. This count excludes
 the input setup and native C allocations. It is not peak memory or an
 end-to-end shaping benchmark. Shipping Rust stays in place.
+
+
+## JNI baseline
+
+The [JNI samples](oracle/jni_bench.txt) time nine alternating pairs of
+1,000 complete sessions and a Rust repeat. Both implementations use the
+same generated cases, table observer and comparison against saved traces.
+Median elapsed times were 3.49 ms for Rust, 4.06 ms through K and 3.47 ms
+for the repeat. The median paired increase was 0.57 ms. The first K sample
+was 10.53 ms. Each Rust batch made 176,709 counted allocations requesting
+14,453,333 bytes. Each K batch made 174,496 requesting 15,759,049 bytes.
+These totals include trace storage and exclude the generated native
+owner's C allocations. The driver currently narrows a u32 output buffer
+to JNI jchar storage and copies the reply into Rust public values. The
+comparison cannot isolate their costs from owner calls or host logging.
+The extra time and requested bytes argue for retaining shipping Rust.
+
+An initial manual invocation outside check.sh inherited release LTO.
+The Apple linker rejected Rust LLVM 23 bitcode with `Not an int attribute`.
+Reusing the gate's existing `CARGO_PROFILE_RELEASE_LTO=false` setting
+resolved that build. The reference source and toolchain stayed unchanged.

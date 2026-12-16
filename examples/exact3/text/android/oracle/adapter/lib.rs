@@ -12,7 +12,6 @@ mod owner {
 }
 use owner::host::Session;
 include!("boundary.rs");
-#[cfg(target_os = "android")]
 pub mod jni;
 
 fn new_session() -> RefCell<Session> {
@@ -66,7 +65,10 @@ pub fn decode_packed_run(bytes: &[u8]) -> Option<HostShapedRun> {
     }
     let mut data = vec![0; n as usize];
     assert_eq!(k::ta_wire(bytes, &mut data).unwrap(), n);
-    Some(HostShapedRun {
+    Some(project_run(bytes, &data))
+}
+fn project_run(bytes: &[u8], data: &[u32]) -> HostShapedRun {
+    HostShapedRun {
         total_advance: f32::from_bits(data[0]),
         glyphs: data[1..]
             .chunks_exact(7)
@@ -82,7 +84,7 @@ pub fn decode_packed_run(bytes: &[u8]) -> Option<HostShapedRun> {
                 }
             })
             .collect(),
-    })
+    }
 }
 
 pub struct AndroidFonts {

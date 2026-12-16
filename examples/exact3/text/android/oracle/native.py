@@ -2,12 +2,13 @@ from pathlib import Path
 import os,subprocess,shutil,re
 import integrate
 
-def compile_adapter(tree,out,run,flags,mutate=False):
+def compile_adapter(tree,out,run,flags,mutate=False,skip=None):
     src=out/'api'
     src.mkdir(exist_ok=True)
     integrate.adapter(tree,src)
     os.environ['TA_ABI']=str(out)
     path=src/'lib.rs'
+    if skip: skip(src/'jni.rs')
     if mutate:
         text=path.read_text()
         # The adapter entry is bypassed before it can reach its K binding.
@@ -22,9 +23,9 @@ def compile_adapter(tree,out,run,flags,mutate=False):
             assert text.count(needle)==1,needle
             text=text.replace(needle,'if std::env::var("TA_SKIP").as_deref()==Ok("'+name+'"){'+body+'}\n        '+needle)
         path.write_text(text)
-    lib=out/('libfault.rlib' if mutate else 'libta_adapter.rlib')
+    lib=out/('libfault.rlib' if mutate or skip else 'libta_adapter.rlib')
     run(*flags,'--crate-name','ta_adapter','--crate-type','rlib',path,'-Awarnings',
-        '-Lnative='+str(out),'-lstatic=android','-lstatic=owned','-o',lib)
+        '-Lnative='+str(out),'-lstatic=android','-lstatic=owned','-lstatic=jni_owner','-o',lib)
     return [*flags,'-Lnative='+str(out),'--extern=ta_adapter='+str(lib)]
 
 def binary(name,flags,out,run):
