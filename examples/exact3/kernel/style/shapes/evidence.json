@@ -3,9 +3,11 @@
   "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
   "setup": {
     "commands": [
-      "git rev-parse --verify '3214567e49a7c269f30b969994aa3e2fde1541a2^{commit}'",
+      "$LASER --version",
       "rustc --version",
       "rustc -O --edition=2021 --crate-name laser_style --crate-type rlib $CARGO_TARGET_DIR/ks-shapes/abi/shapes.rs -Lnative=$CARGO_TARGET_DIR/ks-shapes/abi -lstatic=shapes --out-dir $CARGO_TARGET_DIR/ks-shapes/abi",
+      "rustc -O --edition=2021 shapes/oracle/zero.rs --extern laser_style=$CARGO_TARGET_DIR/ks-shapes/abi/liblaser_style.rlib -Lnative=$CARGO_TARGET_DIR/ks-shapes/abi -o $CARGO_TARGET_DIR/ks-shapes/zero",
+      "$CARGO_TARGET_DIR/ks-shapes/zero",
       "cargo run --release --offline --locked --manifest-path $CARGO_TARGET_DIR/ks-shapes/stock/Cargo.toml --target-dir $CARGO_TARGET_DIR/stock -p exact-kernel-style --example shapes",
       "RUSTFLAGS='-Ldependency=$CARGO_TARGET_DIR/ks-shapes/abi --extern=laser_style=$CARGO_TARGET_DIR/ks-shapes/abi/liblaser_style.rlib' RUSTDOCFLAGS='-Ldependency=$CARGO_TARGET_DIR/ks-shapes/abi --extern=laser_style=$CARGO_TARGET_DIR/ks-shapes/abi/liblaser_style.rlib' cargo run --release --offline --locked --manifest-path $CARGO_TARGET_DIR/ks-shapes/stock/Cargo.toml --target-dir $CARGO_TARGET_DIR/stock -p exact-kernel-style --example shapes_generated"
     ],
@@ -52,15 +54,41 @@
       "kernel/style/src/shape.rs": "07f00c2cf48a3f7b404039baabfa8492f1fdb4879903ed268f84c2ce90e2fed0",
       "kernel/style/src/clip.rs": "007abec81b3a0b36bd0bbcab5d2096bf5a8561958ba1d1cf06a5b941849ded1d"
     },
+    "signed_zero_width_height_min_max": [
+      [
+        0,
+        0,
+        0,
+        0
+      ],
+      [
+        0,
+        2147483648,
+        2147483648,
+        2147483648
+      ],
+      [
+        2147483648,
+        0,
+        0,
+        0
+      ],
+      [
+        2147483648,
+        2147483648,
+        2147483648,
+        2147483648
+      ]
+    ],
     "platform": [
       {
         "powf": {
-          "inputs": 9585,
+          "inputs": 9932,
           "different": 118,
           "max_ulp": 1
         },
         "ceilf": {
-          "inputs": 340,
+          "inputs": 348,
           "different": 0,
           "max_ulp": 0
         }
@@ -98,8 +126,8 @@
         }
       }
     ],
-    "vectors": 1208,
-    "sha256": "550fc0d2d538976975937952ced361f01bcb7af966b74385cc761125ca0c81d9",
+    "vectors": 1270,
+    "sha256": "e4addbb75f4530a950fafe9ffd778fdd61025878bc69944d8da922682df13305",
     "shapes_generated": {
       "per_entry": 1000000,
       "seed": "d2026121515",
@@ -148,7 +176,7 @@
     }
   },
   "rung1": {
-    "sha256": "1969ac51b970b93ca844b0e436c8b9081defeff34bbe345322548b79ecea128d",
+    "sha256": "a703957989123a97ba910adfd8856ca26852d35069c8b8f68ffde23d2472c4b6",
     "compiler_sha256": "186e554daaeb9cffe1b709dc592352acc1be75ccd4596d87d33afccf681a7d35",
     "commands": [
       "$LASER verify $CARGO_TARGET_DIR/ks-shapes/shapes.lsrk --lean --target=native64 --json",
@@ -169,8 +197,12 @@
       "functions": 160,
       "verified": 91
     },
+    "artifacts": {
+      "shapes.wasm": "bd7f9c338cf291f4db41933faf6177aea87be61f1ef01572c159dfc07526967a",
+      "libshapes.a": "a1dad235156b995709551b93dbe259f272f3c0c66b8dd51684084bc55df76746"
+    },
     "style_join": {
-      "sha256": "89710f7fcacdee339ba73266e7e5ff4259aadcd5488962ea45350a5012628832",
+      "sha256": "a709b3f5c0310e85dea549dfbf37293728a0173ce028850ee89886430207f1bb",
       "ok": true
     }
   },
@@ -178,11 +210,81 @@
     "commands": [
       "$LASER test $CARGO_TARGET_DIR/ks-shapes/replay.lsrk --json"
     ],
-    "passed": 62,
+    "passed": 68,
     "arms": [
       "native-o3",
       "native-asan-ubsan",
       "pilot"
+    ],
+    "tests": [
+      "test_ks_shapes_capacity",
+      "test_ks_corner_invalid_prefix",
+      "test_ks_position_length_domain",
+      "test_ks_shape_output_guards",
+      "test_ks_clip_storage_guards",
+      "test_ks_outline_one_collapsed_axis",
+      "test_ks_clip_delimiters",
+      "test_ks_shape_publication",
+      "test_ks_shape_invalid_storage",
+      "test_ks_shape_views",
+      "test_ks_clip_variant_boundaries",
+      "test_ks_outline_float_edges",
+      "test_ks_shapes_refusal_order",
+      "test_ks_clip_retry_limits",
+      "test_ks_shapes_0",
+      "test_ks_shapes_24",
+      "test_ks_shapes_48",
+      "test_ks_shapes_72",
+      "test_ks_shapes_96",
+      "test_ks_shapes_120",
+      "test_ks_shapes_144",
+      "test_ks_shapes_168",
+      "test_ks_shapes_192",
+      "test_ks_shapes_216",
+      "test_ks_shapes_240",
+      "test_ks_shapes_264",
+      "test_ks_shapes_288",
+      "test_ks_shapes_312",
+      "test_ks_shapes_336",
+      "test_ks_shapes_360",
+      "test_ks_shapes_384",
+      "test_ks_shapes_408",
+      "test_ks_shapes_432",
+      "test_ks_shapes_456",
+      "test_ks_shapes_480",
+      "test_ks_shapes_504",
+      "test_ks_shapes_528",
+      "test_ks_shapes_552",
+      "test_ks_shapes_576",
+      "test_ks_shapes_600",
+      "test_ks_shapes_624",
+      "test_ks_shapes_648",
+      "test_ks_shapes_672",
+      "test_ks_shapes_696",
+      "test_ks_shapes_720",
+      "test_ks_shapes_744",
+      "test_ks_shapes_768",
+      "test_ks_shapes_792",
+      "test_ks_shapes_816",
+      "test_ks_shapes_840",
+      "test_ks_shapes_864",
+      "test_ks_shapes_888",
+      "test_ks_shapes_912",
+      "test_ks_shapes_936",
+      "test_ks_shapes_960",
+      "test_ks_shapes_984",
+      "test_ks_shapes_1008",
+      "test_ks_shapes_1032",
+      "test_ks_shapes_1056",
+      "test_ks_shapes_1080",
+      "test_ks_shapes_1104",
+      "test_ks_shapes_1128",
+      "test_ks_shapes_1152",
+      "test_ks_shapes_1176",
+      "test_ks_shapes_1200",
+      "test_ks_shapes_1224",
+      "test_ks_shapes_1248",
+      "test_ks_clip_rule_and_same_url"
     ],
     "refused": [
       "round",
@@ -226,7 +328,7 @@
       "url",
       "clip_equal"
     ],
-    "mutation_cache": "27c716ba6ac08eeae8a57db0db47ab1d41f50504da1c5250f868e4e66b63f8ee",
+    "mutation_cache": "91ddc25dcc493022c94176977a2c87dd9e19a7d022f39f333d706caadf0b0f18",
     "sweep": {
       "seeded": 160,
       "refused": 154,
@@ -243,8 +345,10 @@
           "40",
           "--seed",
           "1",
+          "--fast",
+          "python3 -B shapes/oracle/fast.py",
           "--run",
-          "python3 -B shapes/oracle/fast.py"
+          "python3 -B shapes/oracle/run.py"
         ],
         [
           "kmutate",
@@ -257,8 +361,10 @@
           "40",
           "--seed",
           "1",
+          "--fast",
+          "python3 -B shapes/oracle/fast.py",
           "--run",
-          "python3 -B shapes/oracle/fast.py"
+          "python3 -B shapes/oracle/run.py"
         ],
         [
           "kmutate",
@@ -271,8 +377,10 @@
           "40",
           "--seed",
           "1",
+          "--fast",
+          "python3 -B shapes/oracle/fast.py",
           "--run",
-          "python3 -B shapes/oracle/fast.py"
+          "python3 -B shapes/oracle/run.py"
         ],
         [
           "kmutate",
@@ -285,15 +393,26 @@
           "40",
           "--seed",
           "1",
+          "--fast",
+          "python3 -B shapes/oracle/clip_replay.py --fast",
           "--run",
-          "python3 -B shapes/oracle/fast.py"
+          "python3 -B shapes/oracle/clip_replay.py"
         ]
       ],
       "inputs": {
         "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
-        "joined": "1969ac51b970b93ca844b0e436c8b9081defeff34bbe345322548b79ecea128d",
-        "tests": "b5bc7aa11aa417cae393d6efab5b751fcecb3dd7036515586d799162057b0404",
-        "files": "5af204ee5f27bf07c6671eda0e605922e9440529a91cf1c77e1f93bf8ab38e28"
+        "joined": "a703957989123a97ba910adfd8856ca26852d35069c8b8f68ffde23d2472c4b6",
+        "tests": "dcd579ab7a08185d4f3d6935cc6169e5789d5e3938b8db9e1f096aa738a78894",
+        "files": "80c75b77f7f398a3c1b4715888c65947230cc8c8bec59e0341d1f74ea37f6099",
+        "clip": {
+          "clip_tests.lsrk": "6bb85c2585ba33f55c727922e7e97378b5a9018cb917b33564a582bd7fcbb38b",
+          "clip_replay.py": "a356377986455b114e1fbb6b713b5b40293d08f1908b513070e4af81e74001a0"
+        },
+        "controls": {
+          "compiler.py": "9f6d16813ef66453c91c2e48269f5bddfa06a331574c290a17f3fb84c52da962",
+          "mutations.tsv": "13b3bde9e87506cec8167ed1241e22c840b505ca567f605781ac0f54785b80e3",
+          "sweep.py": "c20a3b8610abdb0891e39b75ef92d9c7ecf135541159e75ca5c547deac12d095"
+        }
       }
     }
   },
@@ -320,11 +439,11 @@
       "cargo test --release --offline --locked --manifest-path $CARGO_TARGET_DIR/ks-shapes/stock/Cargo.toml --target-dir $CARGO_TARGET_DIR/stock -p exact-kernel-style -- --nocapture",
       "cargo test --release --offline --locked --manifest-path $CARGO_TARGET_DIR/ks-shapes/stock/Cargo.toml --target-dir $CARGO_TARGET_DIR/stock -p exact-svg-file -- --nocapture"
     ],
-    "vectors": 1208,
-    "sha256": "550fc0d2d538976975937952ced361f01bcb7af966b74385cc761125ca0c81d9",
+    "vectors": 1270,
+    "sha256": "e4addbb75f4530a950fafe9ffd778fdd61025878bc69944d8da922682df13305",
     "skipped_calls": {
       "ks_clip_capacity": {
-        "exit": -6,
+        "exit": 0,
         "output_changed": true
       },
       "ks_clip_command": {
@@ -459,7 +578,7 @@
     }
   },
   "wasm32": {
-    "module_bytes": 125844,
+    "module_bytes": 125872,
     "commands": [
       "$LASER build $CARGO_TARGET_DIR/ks-shapes/replay.lsrk --release --lean --target=wasm32 -o $CARGO_TARGET_DIR/ks-shapes/replay.wasm --json",
       "node oracle/wasm.mjs $CARGO_TARGET_DIR/ks-shapes/replay.wasm"
@@ -476,6 +595,9 @@
       "laser_test_ks_shape_invalid_storage",
       "laser_test_ks_shape_views",
       "laser_test_ks_clip_variant_boundaries",
+      "laser_test_ks_outline_float_edges",
+      "laser_test_ks_shapes_refusal_order",
+      "laser_test_ks_clip_retry_limits",
       "laser_test_ks_shapes_0",
       "laser_test_ks_shapes_24",
       "laser_test_ks_shapes_48",
@@ -526,11 +648,15 @@
       "laser_test_ks_shapes_1128",
       "laser_test_ks_shapes_1152",
       "laser_test_ks_shapes_1176",
-      "laser_test_ks_shapes_1200"
+      "laser_test_ks_shapes_1200",
+      "laser_test_ks_shapes_1224",
+      "laser_test_ks_shapes_1248",
+      "laser_test_ks_clip_rule_and_same_url"
     ]
   },
   "crate_rung3": false,
   "failures": [],
+  "compiler_version": "laser 0.1.0 git=3214567e49a7c269f30b969994aa3e2fde1541a2 source=d0b691ae2ebf924be1a74f5bcc5bb5fd1ba437c63c4567e3c6c717d66f3be666",
   "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "group_rung3": true

@@ -303,3 +303,24 @@ The two remaining survivors have equivalence arguments.
 The typed half constant matched four declarations after joining
 the providers. The seed now changes the unique diagonal call from
 half to one. The harness still demands exactly one replacement.
+
+[observed] The full check passed in a fresh `git archive HEAD` of
+4aacae0aab on Linux x86-64. The export had no Git metadata. The
+target and compiler cache directories were new. The aggregate SHA-256
+over the paths, contents and modes of 76,867 exported files was
+`5f3ca60ff195c34da03a2c2867279f7de38b249b54706f16d316350f28da759b`
+both before and after the check. The native archive and Wasm module
+matched the separate Rust-free builds byte for byte. The host could
+exercise arm64 zero handling only through synthetic vectors.
+
+[observed] The [archive results](evidence.json) include 68 named
+tests on native O3, sanitizers, Pilot and Node Wasm. Lean approved
+713 sites and retained 412 runtime checks per target. The example
+matched 1,270 vectors on both builds. The three million generated
+comparisons passed. The platform powf differed by one ULP on 118
+of 9,932 calls. All 24 skipped calls and 40 hand-seeded faults were
+detected. The four fast sweeps refused 154 of 160 mutations with
+zero timeouts and six documented equivalents. The stock and overlaid
+suites both passed 153 style and 30 exact-svg-file tests. The
+four assigned paths retain their group rung 3. The outstanding
+shared waiting-list issue still belongs to the lead.
