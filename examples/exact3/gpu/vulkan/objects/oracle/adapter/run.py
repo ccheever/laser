@@ -1,4 +1,5 @@
 """Install forwarding fragments in scratch and compare unmodified suites."""
+import audit
 import hashlib
 import json
 import os
@@ -20,6 +21,10 @@ def run(cmd,name,env=None,allowed=(0,)):
     with log.open("w") as f, log.with_suffix(".err").open("w") as err:
         p = subprocess.run(cmd,stdout=f,stderr=err,env={**os.environ,**(env or {})})
     command = " ".join(map(str,cmd)).replace(str(s),"$S/integration").replace(str(rust),"$RUST_TREE").replace(laser,"$LASER")
+    command=command.replace(os.environ["CARGO_TARGET_DIR"],"$CARGO_TARGET_DIR")
+    if name=="controls-build":
+        command=re.sub(r"(?: -Ldependency=\S+)+"," $CARGO_LINK_PATHS",command)
+        command=re.sub(r"=\S+/(lib(?:ash|exact_gpu_device))-\w+.rlib",r"=$CARGO_ARTIFACTS/\1.rlib",command)
     events.append(dict(command=command,exit=p.returncode))
     print("objects",name,p.returncode,flush=True)
     text = log.read_text()+"\n"+log.with_suffix(".err").read_text()
@@ -28,14 +33,17 @@ def run(cmd,name,env=None,allowed=(0,)):
     return text
 
 
-def install(src):
-    for file, marker, name in [
+ENTRIES = [
         ("ffi/transient","pub(crate) fn select_lazily_allocated_type","lazy"),
         ("legacy","fn evict<","evict"),
         ("resources","impl Hasher for FxHasher","hash"),
         ("resources","pub fn mip_size","mip"),
         ("resources","fn read(whole: FeedbackFlags","feedback"),
-    ]:
+    ]
+
+
+def install(src):
+    for file,marker,name in ENTRIES:
         path = src/(file+".rs")
         body = path.read_text()
         start = body.index(marker)
@@ -49,8 +57,14 @@ def install(src):
         path.write_text(body[:start]+"\n"+(here/(name+".in")).read_text()+body[end:])
 
 
-def main():
-    source = "\n".join(Path(x+".lsrk").read_text() for x in ["objects","hash"])
+def build():
+    parts = [Path(x+".lsrk").read_text() for x in ["objects","hash","trim"]]
+    headers = sorted({line for part in parts for line in part.splitlines() if line.startswith("from ")})
+    for line in headers:
+        dep = line.split('"')[1]
+        path = Path("..")/dep if dep=="shared.lsrk" else Path("../shared")/dep
+        shutil.copyfile(path,s/dep)
+    source = "\n".join(headers+list(re.sub(r"^from .+$","",part,flags=re.M) for part in parts))
     (s/"overlay.lsrk").write_text(source)
     run([laser,"build",s/"overlay.lsrk","--release","--lean","--emit-abi",s/"abi",
          "--static-lib",s/"liboverlay.a"],"overlay-build")
@@ -68,10 +82,16 @@ def main():
     lib = s/"libgv_objects_bridge.rlib"
     run(["rustc","--edition=2024","--crate-type=rlib","--crate-name","gv_objects_bridge",
          s/"bridge.rs","-L",s,"-lstatic=overlay","-o",lib],"overlay-bridge")
+    return source,lib
+
+
+def main():
+    source,lib=build()
     tree = s/"tree"
     if tree.exists(): shutil.rmtree(tree)
     shutil.copytree(rust,tree,ignore=shutil.ignore_patterns(".git","target"))
     install(tree/"gpu/vulkan/src")
+    controls=audit.audit(s,rust/"gpu/vulkan/src",tree/"gpu/vulkan/src",run,ENTRIES)
     env = dict(RUSTC_WRAPPER=str(here/"wrapper.py"),GV_OBJECTS_DIR=str(s),
                GV_OBJECTS_LIB=str(lib),RUSTDOCFLAGS="-Ldependency="+str(s))
     summary = {}
@@ -109,7 +129,7 @@ def main():
     else:
         summary["corpus"] = "stock built, live device traces still required"
     data = json.loads(Path("evidence.json").read_text())
-    data["integration"]=dict(commands=events,results=summary,rung3=False,
+    data["integration"]=dict(commands=events,results=summary,controls=controls,rung3=False,
         source_sha256=hashlib.sha256(source.encode()).hexdigest())
     Path("evidence.json").write_text(json.dumps(data,indent=2)+"\n")
     print(summary,flush=True)

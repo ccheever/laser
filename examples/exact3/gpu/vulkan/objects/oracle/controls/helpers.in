@@ -1,0 +1,23 @@
+
+pub fn digest(seed:u64,s:&[u8],kind:usize)->u64 {
+    let mut hash=FxHasher(seed);
+    match kind {0=>hash.write(s),1=>hash.write_u32(seed as u32),_=>hash.write_u64(seed)}
+    hash.finish()
+}
+pub fn heap()->Option<u32>{
+    let mut props=vk::PhysicalDeviceMemoryProperties::default();
+    props.memory_type_count=2;
+    props.memory_types[1].property_flags=vk::MemoryPropertyFlags::LAZILY_ALLOCATED;
+    select_lazily_allocated_type(&props,3)
+}
+pub fn eviction()->(Vec<usize>,Map){
+    let mut map:Map=(0..35).map(|i|(i,((),i as u64%3))).collect();
+    (evict(&mut map,2),map)
+}
+pub fn dimensions()->Size {
+    View {desc:Desc{size:Size{width:24,height:17}},base_mip:2}.mip_size()
+}
+pub fn flags()->(bool,bool,bool){
+    let f=Feedback::read(FeedbackFlags::from_raw(3),&[FeedbackFlags::from_raw(3)]);
+    (f.reported,f.whole,f.stages)
+}

@@ -1,0 +1,81 @@
+"""Compile the overlay bodies beside their original Rust counterparts."""
+import json
+import os
+import re
+from pathlib import Path
+
+here=Path(__file__).parent
+control=here.parent/"controls"
+
+
+def extract(src):
+    res=(src/"resources.rs").read_text()
+    legacy=(src/"legacy.rs").read_text()
+    tr=(src/"ffi/transient.rs").read_text()
+    def before(s,a,b):
+        at=s.index(a)
+        return s[at:s.index(b,at)]
+    return "".join([
+        "use super::*;\nstruct View {desc:Desc,base_mip:u32}\n",
+        before(res,"#[derive(Default)]\npub(super) struct FxHasher","pub(super) type FxMap"),
+        "impl View {\n",before(res,"    pub fn mip_size","pub(super) struct Sampler"),
+        before(res,"#[derive(Clone, Copy, Default)]\nstruct Feedback","fn reads_constant"),
+        before(tr,"pub(crate) fn select_lazily","struct LazyMemory"),
+        before(legacy,"pub(super) const BOUND","/// A cached object"),
+        before(legacy,"fn evict<","impl Cache {"),
+        (control/"helpers.in").read_text(),
+    ])
+
+
+def audit(work,rust,overlay,run,entries,quick=False):
+    definitions = "mod stock {\n"+extract(rust)+"}\nmod port {\n"+extract(overlay)+"}\n"
+    program=(control/"audit.in").read_text()
+    checks=re.findall(r'check!\("([^"]+)"',program)
+    assert {x.split(".")[0] for x in checks}=={x[2] for x in entries}
+    changes={
+        "hash":"q[0]^=1;",
+        "trim":"q[0]=0;",
+        "feedback":"q[1]^=1;",
+        "mip":"q[3]^=1;",
+        "lazy":"return Ok(32);",
+    }
+    bridges=set(re.findall(r"gv_objects_bridge::gv_objects_(\w+)\(",definitions))
+    assert bridges==set(changes),bridges
+    wrappers=[]
+    for name,change in sorted(changes.items()):
+        wrappers.append(f"""
+    pub fn gv_objects_{name}(q:&mut [u64])->Result<u32,compiled::LaserError>{{
+        let result=compiled::gv_objects_{name}(q)?;
+        TRACE.set(TRACE.get()+1);
+        if DAMAGE.get(){{{change}}}
+        Ok(result)
+    }}
+""")
+    source=program.replace("// definitions",definitions).replace("// wrappers","".join(wrappers))
+    path=work/"controls.rs"
+    path.write_text(source)
+    artifacts=[]
+    for line in (Path(os.environ["S"])/"cargo.log").read_text().splitlines():
+        if line.startswith("{"):
+            row=json.loads(line)
+            if row["reason"]=="compiler-artifact": artifacts.append(row)
+    libs={item["target"]["name"]:Path(p) for item in artifacts for p in item["filenames"] if p.endswith(".rlib")}
+    args=["rustc","--edition=2024","-O",path,"-L",work,"-lstatic=overlay","-o",work/"controls"]
+    for folder in sorted({p.parent for p in libs.values()}):
+        args.append("-Ldependency="+str(folder))
+    for name in ("ash","exact_gpu_device"):
+        args.extend(["--extern",name+"="+str(libs[name])])
+    run(args,"controls-build")
+    count=4096 if quick else 1_000_000
+    log=run([work/"controls","active","all"],"active",{"GV_GENERATED":str(count)})
+    assert re.findall(r"controlled (\S+)",log)==checks
+    totals=list(map(int,re.search(r"hash comparisons (\d+) (\d+) (\d+)",log).groups()))
+    assert totals==[count]*3
+    refused={}
+    for mode,error in [("skip","skipped"),("discard","discarded")]:
+        refused[mode]=[]
+        for entry in checks:
+            output=run([work/"controls",mode,entry],mode+"-"+entry,allowed=(101,))
+            assert error+" K in "+entry in output,output
+            refused[mode].append(entry)
+    return dict(entries=checks,refused=refused,generated=dict(zip(["bytes","u32","u64"],totals)))
