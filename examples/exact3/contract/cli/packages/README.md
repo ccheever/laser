@@ -37,7 +37,7 @@ at the pinned checkout. The named baseline is a batch of JSON type
 queries on identical UTF-8 strings. Compare optimized builds on paired
 wall times, checking the same answer count and recording peak RSS.
 
-The oracle has 3,173 lines of Rust, Python and K test templates.
+The oracle has 3,145 lines of Rust, Python and K test templates.
 The scratch adapter has 784 lines of Rust and Python. Both counts
 exclude vectors, generated bindings, the shell entry and reproducers.
 None of the scaffolding earns coverage.
@@ -50,7 +50,7 @@ None of the scaffolding earns coverage.
 | `./check.sh` | Also compare stock and adapted Contract and exact-agent-mcp suites |
 | `./check.sh bench` | Refresh the five paired predicate samples |
 
-The default command runs integration alongside differential checks
+The default command runs integration after the differential checks
 using the lead's four-slot gate and separate Cargo targets. It fails on
 a changed named outcome, a missing failure, an incomplete integration
 run or missing packages.rs placement coverage. Matched stock failures
