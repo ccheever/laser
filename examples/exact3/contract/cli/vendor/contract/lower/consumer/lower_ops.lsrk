@@ -2078,3 +2078,5 @@ fn cl_expressions_callback(edit state: PlanAsm, edit dst: Arena[u8], edit labels
   if not plan_asm_call(state:, edit dst:, value: 55): return false
   return plan_asm_drop_local(state:, edit dst:)
 
+// @ref LLP 0040#decimal-input — one parse yields either binary32 or
+// binary64 directly. A signed NaN stays integer bits across the call.

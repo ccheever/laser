@@ -1,0 +1,181 @@
+from "types.lsrk" import ClMotionSite
+from "document.lsrk" import CsAstLease, CsAstEntry
+from "syntax_index.lsrk" import ClSyntaxUse, cl_syntax_find
+from "timing_ops.lsrk" import cl_motion_text, cl_motion_is_row
+
+// Retain the source revision, original attribute and literal identities.
+// The caller keeps the timing pair table immutable through publication.
+pub record ClTimingJob:
+  generation: u32
+  revision: u32
+  root: u32
+  builder: u32
+  plan: u32
+  size: u32
+  end: u32
+  edits: u32
+  names: u32
+  sites: u32
+
+pub record ClTimingEdit:
+  occurrence: u32
+  part: u32
+  start: u32
+  end: u32
+
+record ClTimingFrame:
+  id: u32
+  next: u32
+  edge: u32
+  stop: u32
+  first: u32
+  quote: u32
+  glued: bool
+
+pub fn cl_timing_begin(lease: CsAstLease, builder, size: u32) -> ClTimingJob:
+  requires builder<4294967295
+  return ClTimingJob(generation: lease.generation, revision: lease.revision, root: lease.root, builder:, plan: 4294967295, size:, end: 0, edits: 0, names: 0, sites: 0)
+
+// Each pending template keeps the first occurrence of every token in
+// its own text. Holes use a separate suffix and publish before it.
+fn cl_timing_emit(edit pending: Arena[u32], first, span, attr, component: u32, edit names: Arena[u32], edit sites: Arena[ClMotionSite]) -> bool:
+  facets fuel
+  if first==pending.len: return true
+  let site=ClMotionSite(span:, attr:, component:, tokens: names.len)
+  if not names.push(pending.len-first): return false
+  let stop=pending.len
+  for i in first..<stop:
+    if not names.push(pending.at(i)): return false
+  while pending.len>first: pending.pop()
+  return sites.push(site)
+
+fn cl_timing_literal(edit frame: ClTimingFrame, part: u32, literal, tokens: Slice[u8], hole, write: bool, edit offsets: Slice[u32], edit pending: Arena[u32], edit end: u32, edit dst: Slice[u8], edit edits: Arena[ClTimingEdit]) -> bool:
+  facets fuel
+  var flags=frame.quote<<8
+  if frame.glued: flags=flags|1
+  if hole: flags=flags|2
+  frame.glued=false
+  let result=cl_motion_text(text: literal, tokens:, flags:, edit dst: dst.tail_mut(end), edit site: offsets)
+  if result==0xffffffffffffffff: return false
+  frame.quote=offsets[0]
+  if result==0: return true
+  let count=as_u32(result>>32)
+  for i in 0..<count:
+    let token=offsets[i+1]
+    var seen=false
+    let stop=pending.len
+    for j in frame.first..<stop:
+      if pending.at(j)==token: seen=true
+    if not seen and not pending.push(token): return false
+  if write:
+    let start=end
+    end+=as_u32(result)
+    if not edits.push(ClTimingEdit(occurrence: frame.id, part:, start:, end:)): return false
+  return true
+
+// Traverse one selected attribute on a checked syntax lease. Branch
+// subjects are data. Only Add descends into binary operands. A template
+// borrows the quote across its text parts and skips holes inside quotes.
+fn cl_timing_walk(lease: CsAstLease, entries: Arena[CsAstEntry], uses: Arena[ClSyntaxUse], attr, component: u32, cells: Slice[u64], ranges, edges: Slice[u32], text, tokens: Slice[u8], edit offsets: Slice[u32], edit end: u32, edit dst: Slice[u8], edit edits: Arena[ClTimingEdit], edit names: Arena[u32], edit sites: Arena[ClMotionSite]) -> bool:
+  facets fuel
+  let none: u32=4294967295
+  if cl_syntax_find(lease:, uses:, id: attr)==none: return false
+  let a=uses.at(attr)
+  if not a.attr or a.name>=lease.ranges or a.end<=attr+1 or a.end>uses.len: return false
+  let write=component==none
+  if not write and component>=lease.ranges: return false
+  let key=text.take(ranges[a.name*2+1]).tail(ranges[a.name*2])
+  if tokens.len==0 or (write and not cl_motion_is_row(name: key)): return true
+  var pending: Arena[u32]=arena_new(0)
+  var stack: Arena[ClTimingFrame]=arena_new(0)
+  var i=attr+1
+  while i<a.end or stack.len!=0:
+    if stack.len!=0 and stack.at(stack.len-1).next==i:
+      let top=stack.len-1
+      var frame=stack.at(top)
+      let template=uses.at(frame.id)
+      if frame.edge==frame.stop:
+        if i!=template.end or not cl_timing_emit(edit pending:, first: frame.first, span: template.span, attr: a.name, component:, edit names:, edit sites:): return false
+        stack.pop()
+        continue
+      let part=edges[frame.edge]
+      if part>=entries.len: return false
+      let row=entries.at(part)
+      if row.kind!=59 or row.start>=lease.cells: return false
+      frame.edge+=1
+      if row.tag==0:
+        let id=as_u32(cells[row.start])
+        if id>=lease.ranges: return false
+        let literal=text.take(ranges[id*2+1]).tail(ranges[id*2])
+        let hole=frame.edge<frame.stop and entries.at(edges[frame.edge]).tag==1
+        if not cl_timing_literal(edit frame:, part:, literal:, tokens:, hole:, write:, edit offsets:, edit pending:, edit end:, edit dst:, edit edits:): return false
+        stack[top]=frame
+        continue
+      if row.tag!=1 or i>=template.end or cl_syntax_find(lease:, uses:, id: i)==none: return false
+      let child=uses.at(i)
+      if child.parent!=frame.id or child.end<=i or child.end>template.end: return false
+      frame.next=child.end
+      frame.glued=true
+      stack[top]=frame
+      if frame.quote!=0:
+        i=child.end
+        continue
+    if i>=a.end or cl_syntax_find(lease:, uses:, id: i)==none: return false
+    let item=uses.at(i)
+    if item.attr or item.body>=entries.len or item.end<=i or item.end>a.end: return false
+    let body=entries.at(item.body)
+    let tag=body.tag
+    if tag==1:
+      if item.name>=lease.ranges: return false
+      let literal=text.take(ranges[item.name*2+1]).tail(ranges[item.name*2])
+      var leaf=ClTimingFrame(id: i, next: 0, edge: 0, stop: 0, first: pending.len, quote: 0, glued: false)
+      if not cl_timing_literal(edit frame: leaf, part: none, literal:, tokens:, hole: false, write:, edit offsets:, edit pending:, edit end:, edit dst:, edit edits:): return false
+      if not cl_timing_emit(edit pending:, first: leaf.first, span: item.span, attr: a.name, component:, edit names:, edit sites:): return false
+    else if tag==2:
+      let list=as_u32(cells[body.start])
+      if list>=lease.ranges: return false
+      let edge=ranges[list*2]
+      let stop=ranges[list*2+1]
+      if stop<edge or stop>lease.edges: return false
+      if not stack.push(ClTimingFrame(id: i, next: i+1, edge:, stop:, first: pending.len, quote: 0, glued: false)): return false
+      i+=1
+      continue
+    else if tag==14 or tag==15:
+      if i+1>=item.end: return false
+      let subject=uses.at(i+1)
+      if subject.end<=i+1 or subject.end>=item.end: return false
+      i=subject.end
+      continue
+    else if tag==22 or (tag==13 and cells[body.start]==0):
+      i+=1
+      continue
+    i=item.end
+  return true
+
+// Ordinary rows produce syntax replacements. Component arguments use
+// their read-only value after the variable pass and produce only sites.
+// A failed visit rolls back every append. Ignore bytes after job.end.
+pub fn cl_timing_visit(edit job: ClTimingJob, lease: CsAstLease, entries: Arena[CsAstEntry], uses: Arena[ClSyntaxUse], attr, component: u32, cells: Slice[u64], ranges, edges: Slice[u32], text, tokens: Slice[u8], edit offsets: Slice[u32], edit dst: Slice[u8], edit edits: Arena[ClTimingEdit], edit names: Arena[u32], edit sites: Arena[ClMotionSite]) -> bool:
+  facets fuel
+  requires attr<4294967295
+  if job.plan!=4294967295 or job.generation!=lease.generation or job.revision!=lease.revision or job.root!=lease.root: return false
+  if cells.len<lease.cells or ranges.len/2<lease.ranges or edges.len<lease.edges or text.len<lease.bytes: return false
+  if job.size!=tokens.len or job.end>dst.len or job.edits!=edits.len or job.sites!=sites.len or job.names!=names.len: return false
+  var end=job.end
+  if not cl_timing_walk(lease:, entries:, uses:, attr:, component:, cells:, ranges:, edges:, text:, tokens:, edit offsets:, edit end:, edit dst:, edit edits:, edit names:, edit sites:):
+    while edits.len>job.edits: edits.pop()
+    while names.len>job.names: names.pop()
+    while sites.len>job.sites: sites.pop()
+    return false
+  job.end=end
+  job.edits=edits.len
+  job.names=names.len
+  job.sites=sites.len
+  return true
+
+pub fn cl_timing_publish(edit job: ClTimingJob, lease: CsAstLease, builder, plan: u32) -> bool:
+  requires plan<4294967295
+  if job.generation==0 or job.generation!=lease.generation or job.revision!=lease.revision or job.root!=lease.root: return false
+  if builder!=job.builder or job.plan!=4294967295: return false
+  job.plan=plan
+  return true

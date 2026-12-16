@@ -1,0 +1,46 @@
+// Inputs are three independent tables. Keep the opaque occurrence on
+// its original Rust span by returning the group and index together.
+// ClDiagnostic is imported by the joined module from types.lsrk.
+fn cl_entry_eq(a, b: ClDiagnostic, left, right: Slice[u8]) -> bool:
+  facets fuel
+  if a.source_id!=b.source_id or a.line!=b.line or a.col!=b.col: return false
+  let ai=left.take(a.id_end)
+  let bi=right.take(b.id_end)
+  if not cl_same(a: ai.tail(a.id_start), b: bi.tail(b.id_start)): return false
+  let am=left.take(a.message_end)
+  let bm=right.take(b.message_end)
+  return cl_same(a: am.tail(a.message_start), b: bm.tail(b.message_start))
+
+fn cl_entry_group(group: u32, data: Slice[u8], rows: Slice[u32], assets, body: Slice[u8], edit kept: Arena[ClDiagnostic], edit order: Slice[u64]) -> bool:
+  facets fuel
+  if rows.len%9!=0: return false
+  for i in 0..<rows.len/9:
+    if kept.len==CL_MAX_REFUSALS: break
+    let d=cl_diag(rows:, i:)
+    if not cl_valid_diag(data:, d:): return false
+    var fresh=true
+    for j in 0..<kept.len:
+      let prior=kept.at(j)
+      let origin=order[j]>>32
+      if origin==0:
+        fresh=not cl_entry_eq(a: d, b: prior, left: data, right: assets)
+      else if origin==1:
+        fresh=not cl_entry_eq(a: d, b: prior, left: data, right: body)
+      else:
+        fresh=not cl_entry_eq(a: d, b: prior, left: data, right: data)
+      if not fresh: break
+    if fresh:
+      let pos=kept.len
+      if pos>=order.len or not kept.push(d): return false
+      order[pos]=(as_u64(group)<<32)|as_u64(i)
+  return true
+
+@export_abi
+pub fn cl_entry_batches(built: bool, assets: Slice[u8], a: Slice[u32], body: Slice[u8], b: Slice[u32], unnamed: Slice[u8], c: Slice[u32], edit order: Slice[u64]) -> u64:
+  facets fuel
+  var kept: Arena[ClDiagnostic]=arena_new(0)
+  if not cl_entry_group(group: 0, data: assets, rows: a, assets:, body:, edit kept:, edit order:): return 0xffffffffffffffff
+  if not cl_entry_group(group: 1, data: body, rows: b, assets:, body:, edit kept:, edit order:): return 0xffffffffffffffff
+  if not cl_entry_group(group: 2, data: unnamed, rows: c, assets:, body:, edit kept:, edit order:): return 0xffffffffffffffff
+  if built and kept.len==0: return 0
+  return 4294967296|as_u64(kept.len)

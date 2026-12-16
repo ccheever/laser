@@ -406,7 +406,5 @@ pub fn ks_style_control_start(column,kind,appearance,control: u32,role: Slice[u8
 	let state=ks_tree_start(column:,kind:,appearance:,control:,semantic: b"",role:,navigation: false)
 	return ks_tree_initial(slot: state>>8,pos:,weight: 0,hasLeading: false,leading: 0)
 
-// The consumer retains the text pool. A successful link borrows its
-// source through the last CSS or motion read. Offsets count UTF-8 bytes.
 
 // End of style module.

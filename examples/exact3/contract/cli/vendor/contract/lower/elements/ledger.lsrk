@@ -1,0 +1,98 @@
+from "types.lsrk" import ClOrigin, ClPending
+
+pub record ClElementsRow:
+  // Numeric ABI projection of a binding and its origin in the same generation.
+  // The Plan row itself contains a bool, which cannot travel in a row slice.
+  kind: u32
+  id: u32
+  offset: u32
+  length: u32
+  written: u32
+  origin: ClOrigin
+
+// One reply to an attribute request, including a zero-row reply.
+// Choice IDs refer to the caller's borrowed selection payloads.
+pub record ClElementsOffer:
+  first: u32
+  limit: u32
+  folded: u32
+  class_choice: u32
+
+pub record ClElementsLedger:
+  count: u32
+  conflicts: u32
+  pending: u32
+  routes: u32
+
+fn cl_elements_bad_ledger() -> ClElementsLedger:
+  return ClElementsLedger(count: CL_NONE,conflicts: 0,pending: 0,routes: 0)
+
+// All-ones denotes refusal even for a caller with a full-width slice.
+fn cl_elements_count(count,space: u32) -> bool:
+  return count!=CL_NONE and count<=space
+
+// Only attribute-produced styles update the choice map. A plain style
+// erases a previous choice. Prop rows and later derived bindings do not.
+fn cl_elements_pending(edit rows: Slice[ClElementsRow],offers: Slice[ClElementsOffer],edit keys,edit order: Slice[u32],edit pending: Slice[ClPending]) -> u32:
+  facets fuel
+  requires keys.len>=rows.len and order.len>=rows.len
+  var choices: Arena[u32]=arena_new(0)
+  var next: u32=0
+  for i in 0..<offers.len:
+    let offer=offers[i]
+    if offer.first<next or offer.limit<offer.first or offer.limit>rows.len: return CL_NONE
+    next=offer.limit
+    var choice=offer.folded
+    if choice==CL_NONE: choice=offer.class_choice
+    for j in offer.first..<offer.limit:
+      let row=rows[j]
+      if row.kind!=1: continue
+      var key=row.id
+      if choice!=CL_NONE: key+=65536
+      keys[choices.len]=key
+      if not choices.push(choice): return CL_NONE
+  let count=cl_elements_choices(keys: keys.take(choices.len),edit order:)
+  if not cl_elements_count(count:,space: pending.len): return CL_NONE
+  for i in 0..<count:
+    let at=order[i]
+    let style=keys[at]&65535
+    pending[i]=ClPending(key: as_u64(style),choice: choices.at(at),scope: CL_NONE,locals: 0,def: CL_NONE)
+  return count
+
+// The first occurrence reserves its output position. Its final input
+// ordinal can never precede that position. Compact whole rows in place
+// so code, written bit and origin cannot be separated by a later write.
+@export_abi
+pub fn cl_elements_resolve(edit rows: Slice[ClElementsRow],offers: Slice[ClElementsOffer],authored,first,declared,entry: bool,nav_key,nav_back,nav_scroll: u32,edit keys,edit winners,edit flags,edit conflicts: Slice[u32],edit pending: Slice[ClPending]) -> ClElementsLedger:
+  facets fuel
+  if keys.len<rows.len or winners.len<rows.len: return cl_elements_bad_ledger()
+  for i in 0..<rows.len:
+    let row=rows[i]
+    if row.kind>1 or row.id>65535 or row.written>1 or row.origin.tag>4: return cl_elements_bad_ledger()
+  let offered=cl_elements_pending(edit rows:,offers:,edit keys:,edit order: winners,edit pending:)
+  if offered==CL_NONE: return cl_elements_bad_ledger()
+  for i in 0..<rows.len:
+    let row=rows[i]
+    keys[i]=(row.kind<<16)|row.id
+  let count=cl_elements_bindings(keys: keys.take(rows.len),authored:,edit winners:,edit competing: flags)
+  if not cl_elements_count(count:,space: rows.len): return cl_elements_bad_ledger()
+  var n: u32=0
+  for i in 0..<count:
+    if flags[i]!=0: n+=1
+  if n>conflicts.len: return cl_elements_bad_ledger()
+  var key=false
+  var back=false
+  var scroll=false
+  var used: u32=0
+  for i in 0..<count:
+    let row=rows[winners[i]]
+    if flags[i]!=0:
+      conflicts[used]=row.id
+      used+=1
+    if row.kind==0:
+      if row.id==nav_key: key=true
+      if row.id==nav_back: back=true
+      if row.id==nav_scroll: scroll=true
+    rows[i]=row
+  let routes=cl_elements_routes(first:,declared:,entry:,key:,back:,scroll:)
+  return ClElementsLedger(count:,conflicts: used,pending: offered,routes:)
