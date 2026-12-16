@@ -525,3 +525,41 @@ pub fn test_web_windows_view() -> bool:
 	b[1]=1
 	if web_window_view_styles(nodes: n.as_slice(),bindings: b.as_slice(),strs: empty,code: body,text: b"",site: 0,edit rows: style.as_mut_slice())!=3: return false
 	return style[0]==65537 and style[1]==12 and style[2]==1
+
+pub fn test_web_windows_card_view() -> bool:
+	facets fuel
+	var n: FixedArray[u32,16]=fixed_new()
+	var r: FixedArray[u32,10]=fixed_new()
+	var a: FixedArray[u32,1]=fixed_new()
+	var b: FixedArray[u32,5]=fixed_new()
+	var keys: FixedArray[u32,5]=fixed_new()
+	var spans: FixedArray[u32,2]=fixed_new()
+	spans[1]=7
+	var cards: FixedArray[WebWindowsCard,2]=fixed_new()
+	var guards: FixedArray[WebWindowsGuard,1]=fixed_new()
+	var included: FixedArray[u8,2]=fixed_new()
+	var component: FixedArray[u8,1]=fixed_new()
+	var facts: FixedArray[u32,2]=fixed_new()
+	var kinds: FixedArray[u32,3]=fixed_new()
+	var dst: FixedArray[u32,12]=fixed_new()
+	n[1]=0xffffffff
+	n[2]=0xffffffff
+	n[10]=0xffffffff
+	n[13]=1
+	r[2]=0xffffffff
+	r[9]=1
+	included[1]=1
+	b[1]=225
+	b[3]=6
+	keys[0]=225
+	keys[3]=225
+	kinds[2]=2
+	if not web_grouped_view_selected(b.as_slice()): return false
+	if web_grouped_view(nodes: n.as_slice(),regions: r.as_slice(),arms: a.as_slice(),bindings: b.as_slice(),strs: spans.as_slice(),code: b"\x02\x00\x00\x00\x00\x28",text: b"grouped",included: included.as_slice(),keys: keys.as_slice(),edit sites: cards.as_mut_slice(),edit guards: guards.as_mut_slice())!=1: return false
+	if cards[1].owner!=0 or cards[0].card!=1 or cards[1].marked!=1: return false
+	for i in 0..<2:
+		component[0]=as_u8(i)
+		let words=web_grouped_program(nodes: n.as_slice(),regions: r.as_slice(),arms: a.as_slice(),baked: a.as_slice(),component: component.as_slice(),facts: facts.as_slice(),kinds: kinds.as_slice(),card: 0,edit dst: dst.as_mut_slice())
+		if i==0 and (words!=9 or dst[0]!=1 or dst[1]!=6 or dst[3]!=4 or dst[6]!=0 or dst[7]!=1): return false
+		if i==1 and (words!=3 or dst[0]!=0 or dst[1]!=1): return false
+	return true

@@ -437,3 +437,18 @@ with exact_plan::bytecode::is_literal across 65,536 bodies including
 derive aliases and malformed inputs. Routes in the live input set read
 as presses. The 21 focused cases passed with 398 link calls and 45
 handler scans. Kernel StyleProps still resolves text heights.
+
+## Published plan view, grouped.rs
+
+[observed] web_grouped_view reads the shared bindings and strings and
+stores owner, marker, image, hidden binding, card and guard fields
+as K records. K dispatches region and node children in Rust tuple
+order and selects When and Match arms, fixed Each repetitions and
+unknown-length loops. The adapter no longer sorts or recurses. A
+separate observer compiles the unmodified runs function against
+generated node facts. Its first refusal or success matched for all
+4,096 plans including 1,301 refusals. The plan generator uses root
+siblings, tied authored orders, When, Match and Each with two arms.
+The expression provider and projected styles remain Rust. Exact
+Str/Return image bindings are read directly. A nonliteral image
+binding may still lower to a string and needs props::literal.

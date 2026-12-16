@@ -8,6 +8,10 @@ fn main() {
     let binds=[0,37,0,6,1];
     let event=[19,0,0,0];
     let body=[2,3,0,0,0,40];
+    let list=[0,225,0,6,1];
+    assert!(web_grouped_view_selected(&list).unwrap());
+    assert_eq!(web_grouped_view(&site,&[],&[],&list,&[0,7],&[2,0,0,0,0,40],b"grouped",&[1],&[1,2,3,225,4],&mut [Default::default()],&mut []).unwrap(),1);
+    assert_eq!(web_grouped_program(&site,&[],&[],&[],&[],&[],&[0,1,2],x,&mut [0;3]).unwrap(),3);
     let mut links=[WebWindowsLink::default()];
     assert_eq!(web_window_links(&site,&[],&[],&binds,&event,&[0;5],&mut links,&mut [],&mut [0]).unwrap(),1);
     assert_eq!(web_window_view_index(&site,&[],&[],&[],&mut [0;2],&mut [],&mut [0;4]).unwrap(),4);

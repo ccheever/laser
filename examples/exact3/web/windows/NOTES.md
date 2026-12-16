@@ -75,3 +75,11 @@ derive rows defined by plan/code. It also lacks resolved CSS dimensions,
 active item/index access at an expression depth and route pane membership.
 WindowIndex receives component flags, baked arm ordinals and route-input
 ids separately, as in facts. These other owners still prevent completion.
+
+grouped.rs consumes the view's raw ordinals and literal strings. K
+queries containing nodes and separator properties and builds the
+ordered adjacency program. The shared view has no lowered expression
+values. In particular props::literal first lowers an expression, so
+web_view_literal alone cannot replace it for nonliteral image sources.
+The row needs web_expr_constant and web_expr_finite with scope and
+the lowered string result, plus projected style and census facts.

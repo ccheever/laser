@@ -175,6 +175,8 @@ snapshot('height.json',(Path(env['RUST_TREE'])/'web/tests/fixtures/height-drag-o
 cold()
 if mode=='bench': sys.exit()
 runtime()
+from card_program import compare as compare_cards
+compare_cards(run,work,stage)
 body=assemble()+tests()
 replay(body)
 from bypass import check as check_bypass
