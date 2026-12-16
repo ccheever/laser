@@ -1,0 +1,88 @@
+{
+  "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "host": "Darwin arm64",
+  "laser": "laser 0.1.0 git=3214567e49a7c269f30b969994aa3e2fde1541a2 source=d0b691ae2ebf924be1a74f5bcc5bb5fd1ba437c63c4567e3c6c717d66f3be666",
+  "lean": {
+    "approved": 38,
+    "total": 44,
+    "residual": 6
+  },
+  "replay": {
+    "vectors": 85,
+    "tests": 12,
+    "arms": [
+      "native-o3",
+      "native-asan-ubsan",
+      "pilot"
+    ]
+  },
+  "joined": {
+    "approved": 181,
+    "total": 246,
+    "residual": 65
+  },
+  "walk": {
+    "vectors": 437,
+    "tests": 44,
+    "arms": [
+      "native-o3",
+      "native-asan-ubsan",
+      "pilot"
+    ]
+  },
+  "wasm": {
+    "tests": 44,
+    "loans": 48,
+    "controls": "oracle/owner-faults.json",
+    "lean": {
+      "approved": 374,
+      "total": 453,
+      "residual": 79
+    },
+    "refused": {
+      "generation": "laser_test_gv_walk_gate_5_0",
+      "context": "laser_test_gv_walk_gate_5_0",
+      "loss": "laser_test_gv_walk_result_6_0",
+      "native": "laser_test_gv_walk_result_6_24",
+      "surface": "laser_test_gv_walk_install_5_0",
+      "queue_reap": "laser_test_gv_queue_reap_14_0",
+      "queue_faults": "laser_test_gv_queue_faults_6_0",
+      "present": "laser_test_gv_present_queued_5_0",
+      "idle": "laser_test_gv_walk_idle"
+    }
+  },
+  "commands": [
+    {
+      "command": "$LASER --version",
+      "exit": 0
+    },
+    {
+      "command": "$LASER build $S/unit.lsrk --release --lean --static-lib $S/libunit.a",
+      "exit": 0
+    },
+    {
+      "command": "$LASER test $S/replay.lsrk --json",
+      "exit": 0
+    },
+    {
+      "command": "$LASER build $S/unit.lsrk --release --lean --emit-abi $S/abi --static-lib $S/libunit.a",
+      "exit": 0
+    },
+    {
+      "command": "$LASER test $S/replay.lsrk --json",
+      "exit": 0
+    },
+    {
+      "command": "$LASER build $S/fault/clean/probe.lsrk --target=wasm32 --release --lean",
+      "exit": 0
+    },
+    {
+      "command": "node $S/fault/clean/wasm.cjs $S/fault/clean/probe.wasm",
+      "exit": 0
+    },
+    {
+      "command": "node oracle/loans.cjs $S/fault/clean/probe.wasm",
+      "exit": 0
+    }
+  ]
+}

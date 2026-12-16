@@ -1,41 +1,41 @@
 file	line	class	was	became	result	seconds	source
-frame.lsrk	63	1	!=	==	refused	17	if login and a[0]!=1: return false
-frame.lsrk	64	1	a[1]!=b[1]	true	refused	14	if a[1]!=b[1]: return false
-frame.lsrk	64	1	!=	==	refused	15	if a[1]!=b[1]: return false
-frame.lsrk	69	1	false	true	refused	15	if a[i]!=b[i]: return false
-frame.lsrk	69	1	!=	==	refused	16	if a[i]!=b[i]: return false
-frame.lsrk	85	1	y!=0	true	refused	18	if y!=0:
-frame.lsrk	85	1	y!=0	false	refused	14	if y!=0:
-frame.lsrk	86	1	not	(removed)	refused	17	if not oa_save(edit m:,edit d:,k: OA_READ+i,s: w.tail(oa_at(y)).take(oa_len(y))): return OA_Storage
-frame.lsrk	92	1	!=	==	refused	15	if e!=0: return e
-frame.lsrk	92	1	e!=0	true	refused	13	if e!=0: return e
-frame.lsrk	93	1	not oa_match(m:,d:,row: OA_LIVE,login: false)	false	refused	17	if not oa_match(m:,d:,row: OA_LIVE,login: false): return OA_StaleGeneration
-frame.lsrk	109	1	kind==2	false	SURVIVED	15	if kind==2: p=gr_put(edit dst:,p:,s: b"auth.flight.")
-frame.lsrk	109	1	kind==2	true	refused	16	if kind==2: p=gr_put(edit dst:,p:,s: b"auth.flight.")
-frame.lsrk	144	1	now>=deadline	true	refused	15	if now>=deadline: return OA_ExpiredToken
-frame.lsrk	156	1	or	and	SURVIVED	15	if oa_len(x)==0 or oa_len(y)!=64: return false
-frame.lsrk	163	1	oa_len(x)<=65	true	refused	16	if oa_len(x)<=65: return 0
-frame.lsrk	165	1	!=	==	refused	17	if d[p+64]!=10: return 0
-frame.lsrk	168	1	false	true	refused	14	if not oa_hash(a: w.take(n),b: d.tail(p+65).take(oa_len(x)-65),identity: false,edit dst: tag.as_mut_slice()): return 0
-frame.lsrk	174	1	m[at]==0	true	refused	15	if m[at]==0:
-frame.lsrk	191	1	==	!=	refused	17	if m[48]==1:
-frame.lsrk	216	1	i<108 and (i-48)%12<7	false	SURVIVED	12	if i<108 and (i-48)%12<7: continue
-frame.lsrk	216	1	and	or	refused	15	if i<108 and (i-48)%12<7: continue
-frame.lsrk	216	1	<	<=	refused	16	if i<108 and (i-48)%12<7: continue
-frame.lsrk	218	1	==	!=	refused	16	var keep=i<=OA_SCOPE or i==OA_ACCOUNT
-frame.lsrk	219	1	m[9]!=0 and i==OA_STATE	false	refused	16	if m[9]!=0 and i==OA_STATE: keep=true
-frame.lsrk	220	1	==	!=	refused	16	if m[9]==1 and i==OA_VERIFIER: keep=true
-frame.lsrk	221	1	and	or	refused	14	if m[9]==2 and i>=OA_CODE and i<=OA_PROVIDER: keep=true
-frame.lsrk	222	1	op==4 and i==OA_FORM and m[2]==0	true	refused	17	if op==4 and i==OA_FORM and m[2]==0: keep=true
-frame.lsrk	223	1	(op==7 or op==8) and i==OA_HEADER and m[2]==0	false	refused	12	if (op==7 or op==8) and i==OA_HEADER and m[2]==0: keep=true
-frame.lsrk	223	1	==	!=	refused	16	if (op==7 or op==8) and i==OA_HEADER and m[2]==0: keep=true
-frame.lsrk	223	1	==	!=	refused	16	if (op==7 or op==8) and i==OA_HEADER and m[2]==0: keep=true
-frame.lsrk	224	1	==	!=	refused	12	if op==9 and i==OA_FORM: keep=true
-frame.lsrk	224	1	op==9 and i==OA_FORM	true	refused	17	if op==9 and i==OA_FORM: keep=true
-frame.lsrk	225	1	==	!=	refused	16	if (op==9 or op==10) and (i==OA_STORE or i==134): keep=true
-frame.lsrk	225	1	or	and	refused	15	if (op==9 or op==10) and (i==OA_STORE or i==134): keep=true
-frame.lsrk	225	1	or	and	refused	16	if (op==9 or op==10) and (i==OA_STORE or i==134): keep=true
-frame.lsrk	227	1	keep and x!=0	false	refused	17	if keep and x!=0:
-frame.lsrk	227	1	keep and x!=0	true	refused	15	if keep and x!=0:
-frame.lsrk	228	1	not	(removed)	refused	17	if not oa_save(edit m:,edit d: dst,k: i,s: d.tail(oa_at(x)).take(oa_len(x))): return false
-frame.lsrk	247	1	used>(4294967295-extra)/factor	true	refused	17	if used>(4294967295-extra)/factor: return 0
+frame.lsrk	63	1	!=	==	refused	1	if login and a[0]!=1: return false
+frame.lsrk	64	1	a[1]!=b[1]	true	refused	2	if a[1]!=b[1]: return false
+frame.lsrk	64	1	!=	==	refused	1	if a[1]!=b[1]: return false
+frame.lsrk	69	1	false	true	refused	2	if a[i]!=b[i]: return false
+frame.lsrk	69	1	!=	==	refused	2	if a[i]!=b[i]: return false
+frame.lsrk	85	1	y!=0	true	refused	2	if y!=0:
+frame.lsrk	85	1	y!=0	false	refused	2	if y!=0:
+frame.lsrk	86	1	not	(removed)	refused	2	if not oa_save(edit m:,edit d:,k: OA_READ+i,s: w.tail(oa_at(y)).take(oa_len(y))): return OA_Storage
+frame.lsrk	92	1	!=	==	refused	2	if e!=0: return e
+frame.lsrk	92	1	e!=0	true	refused	2	if e!=0: return e
+frame.lsrk	93	1	not oa_match(m:,d:,row: OA_LIVE,login: false)	false	refused	2	if not oa_match(m:,d:,row: OA_LIVE,login: false): return OA_StaleGeneration
+frame.lsrk	109	1	kind==2	false	refused	1	if kind==2: p=gr_put(edit dst:,p:,s: b"auth.flight.")
+frame.lsrk	109	1	kind==2	true	refused	1	if kind==2: p=gr_put(edit dst:,p:,s: b"auth.flight.")
+frame.lsrk	144	1	now>=deadline	true	refused	2	if now>=deadline: return OA_ExpiredToken
+frame.lsrk	156	1	or	and	refused	0	if oa_len(x)==0 or oa_len(y)!=64: return false
+frame.lsrk	163	1	oa_len(x)<=65	true	refused	1	if oa_len(x)<=65: return 0
+frame.lsrk	165	1	!=	==	refused	1	if d[p+64]!=10: return 0
+frame.lsrk	168	1	false	true	refused	1	if not oa_hash(a: w.take(n),b: d.tail(p+65).take(oa_len(x)-65),identity: false,edit dst: tag.as_mut_slice()): return 0
+frame.lsrk	174	1	m[at]==0	true	refused	2	if m[at]==0:
+frame.lsrk	191	1	==	!=	refused	1	if m[48]==1:
+frame.lsrk	216	1	i<108 and (i-48)%12<7	false	refused	0	if i<108 and (i-48)%12<7: continue
+frame.lsrk	216	1	and	or	refused	1	if i<108 and (i-48)%12<7: continue
+frame.lsrk	216	1	<	<=	refused	0	if i<108 and (i-48)%12<7: continue
+frame.lsrk	218	1	==	!=	refused	0	var keep=i<=OA_SCOPE or i==OA_ACCOUNT
+frame.lsrk	219	1	m[9]!=0 and i==OA_STATE	false	refused	1	if m[9]!=0 and i==OA_STATE: keep=true
+frame.lsrk	220	1	==	!=	refused	1	if m[9]==1 and i==OA_VERIFIER: keep=true
+frame.lsrk	221	1	and	or	refused	1	if m[9]==2 and i>=OA_CODE and i<=OA_PROVIDER: keep=true
+frame.lsrk	222	1	op==4 and i==OA_FORM and m[2]==0	true	refused	1	if op==4 and i==OA_FORM and m[2]==0: keep=true
+frame.lsrk	223	1	(op==7 or op==8) and i==OA_HEADER and m[2]==0	false	refused	0	if (op==7 or op==8) and i==OA_HEADER and m[2]==0: keep=true
+frame.lsrk	223	1	==	!=	refused	1	if (op==7 or op==8) and i==OA_HEADER and m[2]==0: keep=true
+frame.lsrk	223	1	==	!=	refused	0	if (op==7 or op==8) and i==OA_HEADER and m[2]==0: keep=true
+frame.lsrk	224	1	==	!=	refused	0	if op==9 and i==OA_FORM: keep=true
+frame.lsrk	224	1	op==9 and i==OA_FORM	true	refused	0	if op==9 and i==OA_FORM: keep=true
+frame.lsrk	225	1	==	!=	refused	1	if (op==9 or op==10) and (i==OA_STORE or i==134): keep=true
+frame.lsrk	225	1	or	and	refused	1	if (op==9 or op==10) and (i==OA_STORE or i==134): keep=true
+frame.lsrk	225	1	or	and	refused	0	if (op==9 or op==10) and (i==OA_STORE or i==134): keep=true
+frame.lsrk	227	1	keep and x!=0	false	refused	1	if keep and x!=0:
+frame.lsrk	227	1	keep and x!=0	true	refused	0	if keep and x!=0:
+frame.lsrk	228	1	not	(removed)	refused	0	if not oa_save(edit m:,edit d: dst,k: i,s: d.tail(oa_at(x)).take(oa_len(x))): return false
+frame.lsrk	247	1	used>(4294967295-extra)/factor	true	refused	0	if used>(4294967295-extra)/factor: return 0

@@ -28,7 +28,19 @@ def required_bindings(root, adapter, work):
                 (work/'probe_kept.rs').write_text('impl Cell {\n'+'\n'.join(methods)+'\n}\n')
                 start=rendered.index('pub fn source_graph(')
                 end=rendered.index('\n    }',start)+6
-                (work/'probe_graph.rs').write_text('impl GraphSession {\n'+rendered[start:end]+'\n}\n')
+                method=rendered[start:end]
+                # Fault C leaves both call sites in the rendered text. Exercise it
+                # after the digest check so only runtime evidence can refuse it.
+                early=method.replace('fn source_graph(', 'fn early_graph(', 1)
+                at=early.index('{')+1
+                early=early[:at]+"""
+        return match self.source_graph_base(path) {
+            Ok(base) => base.tail(),
+            Err(graph) => graph,
+        };
+""" +early[at:]
+                (work/'probe_graph.rs').write_text('impl GraphSession {\n'+method+
+                    '\n#[allow(unreachable_code)]\n'+early+'\n}\n')
             calls.update((name,k) for k in re.findall(r'k::(cli_\w+)\(',rendered))
     finally:
         sys.path.pop(0)
@@ -55,11 +67,19 @@ def probe(root,work,compile_rs,run,report):
     source=(work/'abi/session.rs').read_text()
     for name in names:
         i=source.index('{', source.index('pub fn '+name+'('))+1
+        if name in ('cli_compile_session_source_graph','cli_graph_finish'):
+            mark=1 if name=='cli_compile_session_source_graph' else 2
+            j=source.index('LaserError::from_status(st)?;',i)+len('LaserError::from_status(st)?;')
+            source=source[:j]+f'crate::GRAPH_CALLS.fetch_or({mark},std::sync::atomic::Ordering::SeqCst);'+source[j:]
         guard='if std::env::args().nth(1).as_deref()==Some("'+name+'"){return Ok(Default::default());}'
         source=source[:i]+guard+source[i:]
     (work/'probe_bindings.rs').write_text(source)
     compile_rs('bypass','-L','.','-lstatic=session')
     run(2,'adapter_control',['./bypass'])
+    for path in ('ok','no'):
+        trial=subprocess.run(['./bypass','early_graph',path],cwd=work,capture_output=True,text=True)
+        assert trial.returncode==9 and 'missing graph binding' in trial.stderr,trial
+    report['rungs']['2'].append(dict(name='reject_graph_return',command='./bypass early_graph PATH',refused=2))
     for name in names:
         trial=subprocess.run(['./bypass',name],cwd=work,capture_output=True,text=True)
         assert trial.returncode==9 and 'adapter check failed:' in trial.stderr,(name,trial)

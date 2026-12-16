@@ -7,7 +7,7 @@
 | ParagraphLines::next_line | typeset_next_line, typeset_reply | K requests a poll, renews credit on Pending and publishes at most one line with the current exclusions. |
 | ParagraphLines::rewind | typeset_offer, typeset_rewind, typeset_resolved, typeset_started | K retains preparation, resolves indent under the new offer, then replaces the job or stores a sticky refusal. |
 | Typesetter, Typesetter::paragraph | typeset_paragraph, typeset_prepared | K requests preparation and translates the response to a job request or refusal. |
-| lines | typeset_lines | K requests a paragraph and starts collection. |
+| lines | typeset_lines, typeset_opened | K consumes the open reply and starts reading or discards the collection. |
 | rest | typeset_rest, typeset_receive, typeset_stored, typeset_collect | K controls reading, slot allocation, growth, ordering, publication and discard. |
 | EngineTypesetter<S>(pub Rc<RefCell<S>>), EngineTypesetter::new | typeset_new, typeset_close | The session owns its shaper. Readers borrow it exclusively during requests and surrender their handles on close. |
 | law | typeset_law | K validates UTF-8 and checks flow, line, interval, glyph, cluster and coverage invariants in order. It writes the first diagnostic. |
@@ -102,7 +102,7 @@ EXACT3_PIN and K_PIN are recorded as declarations. LASER_PIN is a fallback.
 
 The native generator compares one million distinct paragraphs, their
 rewinds and edited laws. It checks advance and offset bits on returned
-glyphs. The separate offer probe compares 400 raw outcomes including
+glyphs. NaNs compare by class and all other values by bits, including signed zeros. The separate offer probe compares 400 raw outcomes including
 signed zero, infinities, NaN and subnormals for px and percent. A test
 copy of the bindings traces the K calls. Substituting stock lines returns
 the same objects and must fail the trace. The production bindings and
@@ -112,7 +112,44 @@ The clean base 007 snapshot contributes base_scalar and base_emit to
 the production join. Two standalone base regressions run in a second
 test entry on all four backends.
 
-There are 1,119 lines of Rust oracle code and 361 lines of Rust adapter,
+There are 1,326 lines of Rust oracle code and 366 lines of Rust adapter,
 including the record projection. They earn no source coverage. The
 checks use Clang, a Wasm linker, Node, Python and the offline Cargo cache.
 Darwin uses llvm-ar and the SDK linker.
+
+### Checking the public answers
+
+The probe after integration uses the same adapter source and a separate
+copy of the bindings. It changes successful responses after K returns
+and checks the exact effect on the public result. It then builds a
+control per K-backed path that keeps the calls and substitutes the
+stock answer. Each control must fail its own comparison. These builds
+are separate from the unmodified integration suites.
+
+### Repeating the mutation checks
+
+The default check verifies oracle/sweep.json against the compiler pin
+and SHA-256 hashes of the inputs, and checks the list of equivalent
+edits. It replays the unchanged reference vectors on every run. To
+refresh after changing the K or its vectors, run these commands in
+the crate directory with the same environment and the already prepared
+scratch workspace. Keep output outside the source tree.
+
+```bash
+source oracle/env.sh typeset
+mkdir -p "$d/samples"
+for file in diagnostic flow law paragraph printable types vendor/base/text; do
+    stem=${file##*/}
+    kmutate "$PWD/$file.lsrk" --root "$PWD" --max 40 --jobs 2 \
+      --fast 'bash oracle/probe.sh vectors' --run 'bash oracle/probe.sh' \
+      --out "$d/samples/$stem.tsv" > "$d/samples/$stem.log" 2>&1
+done
+(cd "$d" && python3 "$src/oracle/mutate.py" > retained.log)
+python3 oracle/sweep.py --record "$d/samples" "$d/retained.log"
+```
+
+Use a fresh shell for check.sh. Limit the loop to affected modules
+when other samples are current. Inspect every survivor before recording.
+The receipt writer verifies that each one has an explanation in
+mutation-survivors.tsv. A change to shared inputs invalidates the
+samples that depend on them.

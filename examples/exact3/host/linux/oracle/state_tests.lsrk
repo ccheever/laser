@@ -3,6 +3,8 @@ pub fn test_lx_pass_limit() -> bool:
   if lx_pass(index: 63,calls: false,work: false,commands: false,mail: false,posted: true)!=2: return false
   if lx_pass(index: 62,calls: false,work: false,commands: false,mail: false,posted: true)!=0: return false
   if lx_pass(index: 62,calls: true,work: false,commands: false,mail: false,posted: true)!=4: return false
+  // A busy pass carries posted as it found it.
+  if lx_pass(index: 0,calls: false,work: true,commands: false,mail: false,posted: false)!=0: return false
   return lx_pass(index: 63,calls: false,work: true,commands: false,mail: false,posted: false)==2
 
 pub fn test_lx_once() -> bool:
@@ -517,6 +519,23 @@ pub fn test_lx_pictures() -> bool:
   ends[2]=0
   return lx_sources(bytes:,ends: ends.as_slice(),edit ids: ids.as_mut_slice())==0xffffffff
 
+// Rust sorts the held sources as strings. Names already in order and
+// names in no order both come back sorted; a name that is not UTF-8
+// cannot come from a Rust &str and is refused.
+pub fn test_lx_source_order() -> bool:
+  facets fuel
+  var ends: FixedArray[u32,6]=fixed_new()
+  for i in 0..<6:
+    ends[i]=as_u32(i)
+  var ids: FixedArray[u32,5]=fixed_new()
+  if lx_sources(bytes: b"abcde",ends: ends.as_slice(),edit ids: ids.as_mut_slice())!=5: return false
+  for i in 0..<5:
+    if ids[i]!=as_u32(i): return false
+  if lx_sources(bytes: b"daecb",ends: ends.as_slice(),edit ids: ids.as_mut_slice())!=5: return false
+  if ids[0]!=1 or ids[1]!=4 or ids[2]!=3 or ids[3]!=0 or ids[4]!=2: return false
+  if lx_sources(bytes: b"abcd\xff",ends: ends.as_slice(),edit ids: ids.as_mut_slice())!=0xffffffff: return false
+  return lx_sources(bytes: b"\xffbcde",ends: ends.as_slice(),edit ids: ids.as_mut_slice())==0xffffffff
+
 pub fn test_lx_host_choices() -> bool:
   facets fuel
   var s: FixedArray[u64,13]=fixed_new()
@@ -857,3 +876,31 @@ pub fn test_lx_font_over_4gib() -> bool:
   var table: FixedArray[u32,64]=fixed_new()
   var text: FixedArray[u8,256]=fixed_new()
   return lx_compile_font_within(src: b"ENDCHAR",limit: 0x100000000,edit table: table.as_mut_slice(),edit dst: text.as_mut_slice())==42949672960
+
+pub fn test_lx_calls() -> bool:
+  // Outstanding calls: rows in order, a freed row reused, one more row
+  // asked for when full, the count of rows in use shrinking from the end.
+  facets fuel
+  var t: FixedArray[u64,6]=fixed_new()
+  if lx_call_put(edit table: t.as_mut_slice().take_mut(4),id: 7)!=1: return false
+  if lx_call_put(edit table: t.as_mut_slice().take_mut(4),id: 8)!=2: return false
+  if lx_call_put(edit table: t.as_mut_slice().take_mut(4),id: 9)!=3: return false
+  if lx_call_put(edit table: t.as_mut_slice().take_mut(4),id: 10)!=4294967301: return false
+  if lx_call_count(t.as_slice())!=3: return false
+  if lx_call_take(edit table: t.as_mut_slice(),id: 8)!=4294967298: return false
+  if lx_call_take(edit table: t.as_mut_slice(),id: 8)!=0: return false
+  if lx_call_count(t.as_slice())!=2 or t[0]!=3: return false
+  if lx_call_put(edit table: t.as_mut_slice().take_mut(4),id: 10)!=2: return false
+  if lx_call_take(edit table: t.as_mut_slice(),id: 9)!=4294967299 or t[0]!=2: return false
+  if lx_call_take(edit table: t.as_mut_slice(),id: 10)!=4294967298 or t[0]!=1: return false
+  if lx_call_take(edit table: t.as_mut_slice(),id: 7)!=4294967297 or t[0]!=0: return false
+  if lx_call_count(t.as_slice())!=0: return false
+  // Grown storage takes the next row; ids 0 and a corrupt count refuse.
+  if lx_call_put(edit table: t.as_mut_slice(),id: 11)!=1: return false
+  if lx_call_put(edit table: t.as_mut_slice(),id: 0)!=8589934592: return false
+  if lx_call_take(edit table: t.as_mut_slice(),id: 0)!=0: return false
+  if lx_call_put(edit table: t.as_mut_slice().take_mut(0),id: 1)!=8589934592: return false
+  t[0]=6
+  if lx_call_put(edit table: t.as_mut_slice(),id: 12)!=8589934592: return false
+  if lx_call_take(edit table: t.as_mut_slice(),id: 11)!=0: return false
+  return lx_call_count(t.as_slice())==0

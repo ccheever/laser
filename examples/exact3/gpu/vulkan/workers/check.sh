@@ -3,7 +3,8 @@ set -euo pipefail
 cd "$(dirname "$0")"
 : "${LASER:?}" "${LASER_LEAN_CHECK:?}" "${LASER_CACHE_DIR:?}" "${CARGO_TARGET_DIR:?}"
 if [[ -z ${RUST_TREE:-} && -n ${LANE_ROOT:-} ]]; then export RUST_TREE="$LANE_ROOT/rust"; fi
-export PYTHONDONTWRITEBYTECODE=1
+# The registration and flow probes link Cargo artifacts directly with rustc.
+export CARGO_PROFILE_RELEASE_LTO=false PYTHONDONTWRITEBYTECODE=1
 mkdir -p "$CARGO_TARGET_DIR" "$LASER_CACHE_DIR"
 export S="$(cd "$CARGO_TARGET_DIR" && pwd)/vulkan_workers"
 mkdir -p "$S"

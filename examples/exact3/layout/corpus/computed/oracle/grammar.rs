@@ -123,6 +123,11 @@ pub fn lc_grammar() -> [usize; 9] {
         );
         let ok = agree(&a, &b);
         assert_eq!(ok, adapter::agree(&a, &b), "agree {i} {a:?} {b:?}");
+        assert_eq!(
+            ok,
+            adapter::agree_parts(&a, &b, 13),
+            "paged agree {i} {a:?} {b:?}"
+        );
         stats[ok as usize] += 1;
         let j = next() % ROWS.len();
         let expected = if ok {
@@ -152,6 +157,8 @@ pub fn lc_grammar() -> [usize; 9] {
         let expected = caught(|| expand_repeats(&s));
         let actual = caught(|| adapter::expand(&s));
         assert_eq!(actual, expected, "expand {i} {s:?}");
+        let windowed = caught(|| adapter::expand_parts(&s, 11));
+        assert_eq!(windowed, expected, "paged expand {i} {s:?}");
         stats[2 + expected.is_ok() as usize] += 1;
         let j = if i % 3 == 0 {
             49 + i % 2
@@ -217,11 +224,22 @@ pub fn lc_style_numbers() -> [usize; 4] {
     };
     let mut stats = [0; 4];
     let mut b = BoxStyle::default();
-    let t = TextStyle::default();
+    let mut t = TextStyle::default();
     let mut dst = [0; 256];
     for _ in 0..1_000_000 {
         let w = f32::from_bits(next() as u32);
         let h = f32::from_bits(next() as u32);
+        t.font.size = h;
+        t.properties_mut().line_height_number = Some(w);
+        t.line_height = Some(LayoutUnit::from_raw(-18));
+        let expected = ROWS[60].1(&b, &t);
+        let field = [1, (-18i32) as u32, 1, w.to_bits(), h.to_bits()];
+        let n = crate::lc::lc_computed_field(60, &field, &[], &mut [], &mut dst).unwrap();
+        assert_eq!(
+            expected.as_bytes(),
+            &dst[..usize::try_from(n).unwrap()],
+            "line height {w:?} at {h:?}"
+        );
         let r = AspectRatio::new(w, h);
         let debug = format!("{r:?}");
         b.aspect_ratio = Some(r);
@@ -261,4 +279,36 @@ pub fn lc_style_numbers() -> [usize; 4] {
         stats[2 + original.is_some() as usize] += 1;
     }
     stats
+}
+
+// Compare more than 2^32 output bytes with Rust using one repeated period.
+// The reference is two complete tracks. Only the final track has no space.
+pub fn stream_size() -> u64 {
+    let tracks = "x".repeat(65535);
+    let reference = expand_repeats(&format!("repeat(2, {tracks})"));
+    let period = &reference.as_bytes()[..tracks.len() + 1];
+    let last = &reference.as_bytes()[period.len()..];
+    let count = 65538;
+    let input = format!("repeat({count}, {tracks})");
+    let mut dst = vec![0; period.len()];
+    let mut state = [0; 9];
+    let mut total = 0u64;
+    for i in 0..count {
+        let start = state[0] as usize;
+        let size = crate::lc::lc_computed_expand_part(
+            input.len() as u64,
+            &input.as_bytes()[start..],
+            &mut state,
+            &mut dst,
+        )
+        .unwrap();
+        let data = &dst[..usize::try_from(size).unwrap()];
+        assert!(
+            data == if i + 1 == count { last } else { period },
+            "repeat period {i}"
+        );
+        total += data.len() as u64;
+    }
+    assert!(total > u32::MAX as u64 && state[1] == 3);
+    total
 }

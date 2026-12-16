@@ -1,0 +1,14 @@
+// Grow a row or byte loan by doubling plus the requested increment.
+// Compute in u64 so growth near the limit can still use the final byte.
+pub fn ns_growth(current,increment:u32) -> u32:
+	let n=as_u64(current)*2+as_u64(increment)
+	if n>=4294967296: return 4294967295
+	return as_u32(n)
+
+// A full final loan cannot grow in place. Zero requests a new page.
+// The limit is a loan size, independent of total messages in the FIFO.
+pub fn ns_page(current,limit:u32) -> u32:
+	if current==limit: return 0
+	let n=ns_growth(current:,increment:1)
+	if n>limit: return limit
+	return n

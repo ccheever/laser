@@ -14,38 +14,8 @@ def run(args,cwd=work,environment=env,fail=False):
         raise RuntimeError(p.stdout[-2500:]+p.stderr[-2500:])
     return p.stdout+p.stderr
 
-def source():
-    return re.sub(r'^from .*import .*', "", "\n".join(Path(x).read_text() for x in Path("order").read_text().splitlines()), flags=re.M)+"\n"
-
-def lit(data):
-    if isinstance(data,str): data=data.encode()
-    return 'b"'+''.join(chr(x) if 32<=x<127 and x not in (34,92) else '\\x%02x'%x for x in data)+'"'
-
-def replay(rows):
-    tests=''
-    src=source()
-    for i,(op,args,want,bad) in enumerate(rows):
-        sig=re.search(r'pub fn at_world_'+op+r'\((.*)\) -> i64:',src)[1]
-        params=[part.strip().split(':')[0] for part in sig.split(',')]
-        call=[]
-        body=''
-        for k,v in zip(params,args):
-            arg=str(v).lower() if isinstance(v,int) else lit(v)
-            call.append(k+': '+arg)
-        if op=='assembled':
-            body+=f'\tvar t: FixedArray[u8,{len(args[0])+64*len(args[1])}]=fixed_new()\n'
-            call.append('edit t: t.as_mut_slice()')
-        if 'edit e' in params:
-            size=len(args[0].encode()) if isinstance(args[0],str) else len(args[0])
-            body+=f'\tvar e: FixedArray[u32,{16*(2+size)}]=fixed_new()\n\tvar t: FixedArray[u8,{max(1,size)}]=fixed_new()\n'
-            call.extend(['edit e: e.as_mut_slice()','edit t: t.as_mut_slice()'])
-        call.append('edit d: d.as_mut_slice()')
-        body+=f'\tvar d: FixedArray[u8,{max(1,len(want))}]=fixed_new()\n'
-        body+=f'\tlet r=at_world_{op}('+', '.join(call)+')\n'
-        body+=f'\treturn r=={len(want)+(int(bad)<<32)}'
-        if want: body+=f' and d.as_slice().eq_at(0,{lit(want)})'
-        tests+=f'pub fn test_at_world_{op}_{i}() -> bool:\n\tfacets no_gc, fuel\n{body}\n\n'
-    return tests+Path('oracle/jobs.lsrk').read_text()
+from controls import recorder
+from replay import source, vectors, replay, focused, test
 
 def compile_k(file,*extra):
     args=['build',file,'--release','--lean',*extra]
@@ -54,16 +24,6 @@ def compile_k(file,*extra):
     if not match: raise ValueError(result[:500])
     a,b=[int(x) for x in match.groups() if x]
     return dict(command='laser '+' '.join(args),approved=a,residual=b-a)
-
-def test(program,n,mutant=False):
-    n=program.count('pub fn test_at_world_')
-    (work/'test.lsrk').write_text(program)
-    result=run([laser,'test','test.lsrk'],environment=native,fail=mutant)
-    (work/'results.log').write_text(result)
-    if mutant:
-        if not re.search(r'FAIL|failed|Failure',result): raise ValueError(result[-900:])
-    elif f'{n}/{n} passed' not in result or '3-arm parity' not in result: raise ValueError(result[-900:])
-    print(result[-240:],flush=True)
 
 def rust():
     env["CARGO_PROFILE_RELEASE_PANIC"]="unwind"
@@ -86,12 +46,35 @@ def rust():
     (work/'reference.rs').write_bytes(Path('oracle/reference.rs').read_bytes())
     (work/'harvest.rs').write_bytes(Path('oracle/harvest.rs').read_bytes())
     env['CARGO_MANIFEST_DIR']=str(root/'apple/tool')
+    # Compile the original parsers in the generator. Only the file read and
+    # process output come from the generator instead of an external process.
+    audit=(mod/'world_audit.rs').read_text()
+    functions=[]
+    for name in ('resolve_renderer_policy', 'world_requires_assets'):
+        pos=audit.index('pub(super) fn '+name+'(')
+        functions.append(audit[pos:audit.index('\n}',pos)+2])
+    (work/'metadata.rs').write_text('\n'.join(functions))
+    world=(work/'build/world.rs').read_text()
+    package=next(line for line in world.splitlines() if line.startswith('const TABLE_PACKAGE:'))
+    start=world.index('    let name = TABLE_PACKAGE.replace(')
+    end=world.index('    #[cfg(target_os = "macos")]',start)
+    (work/'artifact.rs').write_text('{\n'+package+'\n'+world[start:end]+'    Ok(archive)\n}')
     (work/'generated.rs').write_bytes(Path('oracle/generated.rs').read_bytes())
     (work/'bench.rs').write_bytes(Path('oracle/bench.rs').read_bytes())
     cmd=['rustc','-L','native=.', '-l','static=world','--edition=2021','-O','--test','reference.rs']
+    cmd.extend(recorder.flags())
     for lib in libs.values(): cmd+=["-L","dependency="+str(lib.parent)]
     for name in ['toml','serde_json','tempfile']:
         cmd+=['-L','dependency='+str(libs[name].parent),'--extern',name+'='+str(libs[name])]
+    if mode in ([],['differential'],['large']):
+        (work/'large.rs').write_bytes(Path('oracle/large.rs').read_bytes())
+        (work/'bridge.rs').write_bytes(Path('oracle/adapter/bridge.rs').read_bytes())
+        (work/'bindings.rs').write_bytes((work/'abi/world.rs').read_bytes())
+        run(['large.rs' if x=='reference.rs' else x for x in cmd])
+        large=run(['./large','--test-threads=1'])
+        print(large,flush=True)
+        (work/'large.log').write_text(large)
+        if mode==['large']: sys.exit()
     run(cmd)
     if mode==['generated']:
         print(run(['./reference','generated::','--nocapture','--test-threads=1']))
@@ -133,6 +116,7 @@ def rust():
     out=run(['./reference','harvest','--nocapture','--test-threads=1'],environment=fixture)
     summary=out[out.rindex('test result:'):]
     print(summary,flush=True)
+    (work/'harvest.log').write_text(summary)
     if '14 passed; 0 failed' not in summary:
         raise ValueError('expected all original audit observations and fixture harvests')
     rows=[x.split('VECTOR',1)[1] for x in out.splitlines() if 'VECTOR' in x]
@@ -141,10 +125,6 @@ def rust():
 def main():
     before=proof_id()
     src=source()
-    path=Path('oracle/vectors.jsonl')
-    if mode==['replay']:
-        rows=list(map(json.loads,path.read_text().splitlines()))
-        return test(src+replay(rows),len(rows))
     for a,b in json.loads(Path('oracle/faults.json').read_text()):
         assert a in src,a
     (work/'world.lsrk').write_text(src)
@@ -162,26 +142,41 @@ def main():
     raw,commands=rust()
     (work/'actual.jsonl').write_text(raw)
     if mode==['harvest']: return
-    if raw!=path.read_text(): raise ValueError('reference differs from committed vectors')
+    if raw!=vectors(): raise ValueError('reference differs from committed vectors')
     generated=run(['./reference','generated::','--nocapture','--test-threads=1'])
-    if 'GENERATED 1000000' not in generated: raise ValueError(generated)
+    iterations=int(re.search(r'GENERATED (\d+)',generated)[1])
+    if iterations<1_000_000: raise ValueError(generated)
+    def passed(name):
+        return int(re.search(r'test result: ok. (\d+) passed;', (work/name).read_text())[1])
+    if passed('large.log')<5: raise ValueError('missing large-input regression')
     print(generated,flush=True)
     subprocess.run([sys.executable,'-B','oracle/controls/pipeline.py'],check=True)
     rows=list(map(json.loads,raw.splitlines()))
     tests=replay(rows)
-    test(src+tests,len(rows))
+    test(src+tests)
     (work/'portable.lsrk').write_text(src+tests.replace('pub fn test_', '@export_abi\npub fn test_'))
     wasm=compile_k('portable.lsrk','--target=wasm32','--wasm-ld-arg=-zstack-size=2097152','-o','world.wasm')
     print(run(['node',Path('oracle/wasm.js').resolve(),'world.wasm',str(tests.count('pub fn test_at_world_'))]))
+    from controls import guards
+    guard_tests=guards.check()
     mutations=json.loads(Path('oracle/faults.json').read_text())
+    rejected=[]
     for a,b in mutations:
         print('Mutating',repr(a),flush=True)
-        test(src.replace(a,b,1)+tests,len(rows),True)
+        name=next(Path(x).stem for x in Path("order").read_text().splitlines() if a in Path(x).read_text())
+        small=focused(name,rows)
+        fast=a in small and test(small.replace(a,b,1),True)
+        if not fast and not test(src.replace(a,b,1)+tests,True):
+            raise ValueError("surviving mutation "+a)
+        failures=re.findall(r'FAIL (test_at_world_\w+)',(work/'results.log').read_text())
+        if len(rejected)<2 and len(failures)<2: raise ValueError("missing audit witnesses")
+        rejected.append(dict(module=name,fast=fast,witnesses=failures))
     if before!=proof_id() or src!=source(): raise ValueError('sources changed during differential checks')
     result=dict(source_sha256=hashlib.sha256(src.encode()).hexdigest(),oracle_sha256=proof_id(),compiler_pin=env['K_PIN'],compiler_sha256=hashlib.sha256(Path(laser).read_bytes()).hexdigest(),
         exact3_pin=env['EXACT3_PIN'],host=platform.platform(),rustc=run(['rustc','--version']).strip(),
         rung1=[build,wasm],rung2=dict(commands=commands+['laser test test.lsrk','node oracle/wasm.js world.wasm','laser test test.lsrk for each mutant'],
-        harvested_tests=14,vectors=len(rows),mutants_rejected=len(mutations),generated_native=dict(command='./reference generated:: --nocapture --test-threads=1',iterations=1000000,checks_per_iteration=8,seed='0x5e1ec7'),private_cases=tests.count("pub fn test_at_world_")-len(rows),passed_per_arm=tests.count("pub fn test_at_world_"),arms=['optimized','sanitized','Pilot','wasm32'],mutations=mutations),rung3=dict(claimed=False))
+        harvested_tests=passed('harvest.log'),vectors=len(rows),mutants_rejected=len(rejected),mutation_results=rejected,guard_tests=guard_tests,
+        recorder_flags=recorder.flags(),adapter_tests=dict(command='./large --test-threads=1',passed=passed('large.log'),input_bytes=268435454),generated_native=dict(command='./reference generated:: --nocapture --test-threads=1',iterations=iterations,checks_per_iteration=11,seed='0x5e1ec7'),private_cases=tests.count("pub fn test_at_world_")-len(rows),passed_per_arm=tests.count("pub fn test_at_world_"),arms=['optimized','sanitized','Pilot','wasm32'],mutations=mutations),rung3=dict(claimed=False))
     (work/'differential.json').write_text(json.dumps(result,indent=2)+'\n')
     if mode==['differential']: return
     import integration
@@ -192,7 +187,8 @@ def proof_id():
     h=hashlib.sha256()
     for file in sorted(Path('oracle').iterdir()):
         if file.is_file(): h.update(file.read_bytes())
-    h.update(Path('oracle/controls/pipeline.py').read_bytes())
+    for name in ('pipeline','gate','guards','sweep_identity','recorder'):
+        h.update(Path('oracle/controls/'+name+'.py').read_bytes())
     return h.hexdigest()
 
 def collect():
@@ -216,24 +212,28 @@ def collect():
     if {p.stem for p in reports}!={Path(f).stem for f in Path('order').read_text().splitlines() if not f.startswith('vendor/')}:
         raise ValueError('missing implementation sweep')
     rows=[row for f in reports for row in csv.DictReader(f.read_text().splitlines(),delimiter='\t')]
+    if any(r['result'] not in ('refused','SURVIVED') for r in rows): raise ValueError('incomplete sweep')
     survivors=[r['file']+'@'+r['line'] for r in rows if r['result']=='SURVIVED']
     reasons=Path('mutation-survivors.tsv').read_text()
-    if any(name not in reasons for name in survivors): raise ValueError('unreviewed mutation survivor')
+    covered={'manifest.lsrk@123':'contacts_allocation','manifest.lsrk@160':'artifact_cursor'}
+    verified=[name for name in survivors if covered.get(name) in result['rung2']['guard_tests']]
+    if any(name not in reasons and name not in verified for name in survivors):
+        raise ValueError('unreviewed mutation survivor')
     from controls.sweep_identity import verify
-    result['sampled_sweep']=dict(compiler_pins=verify([p.stem for p in reports]),command='./check.sh sweep',seed=17,max_per_file=4,files=len(reports),
-        trials=len(rows),refused=sum(r['result']=='refused' for r in rows),survivors=survivors,
+    result['sampled_sweep']=dict(compiler_pins=verify([p.stem for p in reports]),command='./check.sh sweep',seed=17,limits={p.stem:len(p.read_text().splitlines())-1 for p in reports},files=len(reports),
+        trials=len(rows),refused=sum(r['result']=='refused' for r in rows),survivors=survivors,rejected_by_guard_tests=verified,
         provenance='Recorded kmutate samples, see oracle/sweeps and research.md')
     controls=Path('oracle/controls/results.json')
     if controls.exists():
         stock=json.loads(controls.read_text())
         if stock['exact3_pin']!=env['EXACT3_PIN']: raise ValueError('stale reference controls')
         result['reference_control']=dict(command='./check.sh controls',path=str(controls),status=stock['status'],failures=stock['failures'])
+    from controls import gate
+    gate.self_test()
+    evidence['comparison']=gate.verify(evidence['tests'])
+    print('Integration comparison',evidence['comparison'],flush=True)
     Path('evidence.json').write_text(json.dumps(result,indent=2)+'\n')
-    failed=[case for case in evidence['tests'] if case.get('status')]
-    if failed:
-        for case in failed: print(case['command'],case.get('failures'),file=sys.stderr)
-        sys.exit(1)
 
 if mode==['collect']: collect()
-elif mode in ([],['differential'],['build'],['harvest'],['replay'],['generated'],['adapter'],['bench']): main()
+elif mode in ([],['differential'],['large'],['build'],['harvest'],['replay'],['generated'],['adapter'],['bench']): main()
 else: sys.exit('unknown world check mode')

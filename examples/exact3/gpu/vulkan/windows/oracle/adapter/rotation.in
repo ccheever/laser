@@ -1,0 +1,37 @@
+// Narrow ABI adapter for the two pin tests independent of a device.
+mod isolated {
+    use super::{Error,Size,vk};
+    // ROTATION ENUM
+    fn query(t:u32,mask:u32,color:bool,size:Size)->([u64;10],u32){
+        let mut q=[t as u64,mask as u64,color as u64,size.width as u64,size.height as u64,99,99,99,99,99];
+        let status=bridge::gv_windows_rotation(&mut q).unwrap();
+        (q,status)
+    }
+    fn pre_transform(caps:&vk::SurfaceCapabilitiesKHR,color:bool)->Result<vk::SurfaceTransformFlagsKHR,Error>{
+        let t=caps.current_transform;
+        let (_,status)=query(t.as_raw(),caps.supported_transforms.as_raw(),color,Size{width:0,height:0});
+        if status==0{Ok(t)}else{Err(Error::Transform(t))}
+    }
+    impl PresentRotation{
+        fn from_transform(t:vk::SurfaceTransformFlagsKHR)->Option<Self>{
+            let (q,status)=query(t.as_raw(),u32::MAX,true,Size{width:0,height:0});
+            if status!=0{return None}
+            Some([Self::Deg0,Self::Deg90,Self::Deg180,Self::Deg270][q[5] as usize])
+        }
+        fn chain_extent(self,size:Size)->Size{
+            let (q,status)=query([1,2,4,8][self as usize],u32::MAX,true,size);
+            assert_eq!(status,0);
+            Size{width:q[7] as u32,height:q[8] as u32}
+        }
+    }
+    fn shader(stage:u64)->Vec<u32>{
+        let mut q=vec![stage,0,0];
+        assert_eq!(bridge::gv_windows_shader(&mut q).unwrap(),0);
+        q.resize(3+q[2] as usize,0);
+        assert_eq!(bridge::gv_windows_shader(&mut q).unwrap(),0);
+        q[3..].iter().map(|&x|x as u32).collect()
+    }
+    // FIXTURE CONSTANTS
+    // TRANSFORM TEST
+    // ROTATION TEST
+}

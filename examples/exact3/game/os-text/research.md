@@ -8,7 +8,7 @@ The expanded replay compares the raw fields and encoder output, every ASCII code
 
 The host owns mutex acquisition, overlapping scratch loans, OS handles, native imports and returned Rust values. K retains no pointer into those. On a miss it charges once, returns a backend request, validates the completed packet and reserves a span. An insufficient byte store returns the required capacity before the entry becomes visible. Caching the complete packet adds decoding on hits. Retaining high-water storage after eviction trades memory for fewer allocations. Scripted platform replies exercise the Apple logic. Real font shaping, drawing and Metal submission remain untested on Linux.
 
-Chronobounce could not obtain a wgpu device. Its failure at render_end_to_end.rs line 184 occurs before it constructs a glyph engine. The checker preserves that failure. No claim above rung 2.
+Chronobounce could not obtain a wgpu device. Its failure at render_end_to_end.rs line 184 occurs before it constructs a glyph engine. The checker preserves the failure text and requires matching test names and counts. No claim above rung 2.
 
 
 ## Added cases and limits
@@ -26,6 +26,7 @@ export PORT_DIR="$OUT" PORT_ABI="$OUT/abi/port.rs"
 export PKG_CONFIG_PATH="$(dirname "$OUT")/alsa:${PKG_CONFIG_PATH:-}"
 cd "$OUT/copy/game"
 cargo check --offline --locked --target wasm32-unknown-unknown -p exact-game-os-text
+cargo test --offline --locked --no-fail-fast -p exact-game-os-text --lib --test os_glyphs
 cargo test --offline --locked --no-fail-fast -p exact-game-vector-swarm
 ```
 
@@ -39,8 +40,8 @@ The workload is 20,000 alternating letter and badge rasterizations, summing all 
 
 | Engine | Median ms | Range ms | Peak RSS range KiB |
 |---|---:|---:|---:|
-| Rust | 30.62 | 23.66–48.10 | 9984–11520 |
-| K | 34.52 | 31.55–69.42 | 9984–10752 |
+| Rust | 26.30 | 16.06–28.94 | 10752–11520 |
+| K | 33.10 | 32.84–36.55 | 9984–11520 |
 
 ## Recorded checks
 
@@ -59,3 +60,10 @@ The test input replay includes the first CoreText test body verbatim. It also ta
 The first native run differed on input 1,056 with width -0.0. Rust's nonnegative width was +0.0. Selecting the second maximum operand on a tie corrected both width and advance. The stock recording checks both, and checks a -0.0 glyph Y after inversion. Rust and K then matched 1,001,000 shape, face and raster comparisons apiece. The generator includes signed zero, subnormal inputs, NaNs, both infinities and wide indices. It compares all finite results by bits and NaNs by class. A full table still reuses existing names and maps an unknown name to slot zero. Checked padding overflow is a panic on both sides.
 
 The [Apple sample](oracle/kmutate-apple.tsv) on compiler 3214567e refused 38 of 40 changes. The two equivalent changes are explained in [the survivor table](mutation-survivors.tsv). The earlier samples in oracle/kmutate-final.tsv cover unchanged modules.
+
+
+## Adapter result controls
+
+The unmodified tests and generated comparisons run first. An additional scratch binary builds the original Rust body and the adapter together. For each binding, [the control](oracle/answers.py) observes the successful call, changes one scalar or output buffer and requires a different public result or a failed reference assertion. A second run catches the changed operation and returns the original Rust scenario result. The control must reject this fallback even though the completed K call was observed. Each process selects exactly one binding from the same instrumented build.
+
+This proves dependence on the selected output for the exercised inputs. It does not show that every individual output field is consumed. The original workspace checks integer overflow in both development and release. The standalone Rust comparisons also enable overflow checks. Timing results omit the trace and fault hooks.

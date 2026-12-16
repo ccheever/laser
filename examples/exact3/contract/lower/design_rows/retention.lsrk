@@ -178,3 +178,25 @@ pub fn cl_rows_component(target,index,count: u32) -> u32:
   if index>=count: return 0
   if target==4: return 1
   return 2
+
+// Resolve the first class before projecting style declarations or
+// invoking the class pairing service. Each end is a byte offset. Kinds
+// are the same syntax tags as cl_rows_kept. 1 absent, 2 refused,
+// 3 named lookup, 4 paired lookup. Only publish a usable row on success.
+@export_abi
+pub fn cl_rows_font_class(names: Slice[u8],ends: Slice[u32],kinds: Slice[u8],edit selected: Slice[u32]) -> u32:
+  if ends.len!=kinds.len or selected.len==0: return CL_NONE
+  var start: u32=0
+  var choice=CL_NONE
+  for i in 0..<ends.len:
+    let end=ends[i]
+    if end<start or end>names.len: return CL_NONE
+    if choice==CL_NONE and cl_same(a: names.take(end).tail(start),b: b"class"): choice=i
+    start=end
+  if start!=names.len: return CL_NONE
+  if choice==CL_NONE: return 1
+  let kind=kinds[choice]
+  if kind!=8 and kind!=4: return 2
+  selected[0]=choice
+  if kind==8: return 3
+  return 4

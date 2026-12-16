@@ -272,11 +272,132 @@ The graph producer already adds manifests, so graph agreement alone
 does not establish K ownership of manifest collection.
 
 [observed] In the [latest digest batches](oracle/bench.csv) the
-median of nine paired K to equivalent Rust time ratios was 1.429.
-The second and eighth ratios were 1.418 and 1.440. Duplicate Rust
-gave a median of 1.001 and limits of 0.987 and 1.007. Per 256 calls
-the medians in nanoseconds were 287,208 K, 201,792 optimized Rust and
-393,334 shipping Rust. Each K and optimized Rust digest requested
+median of nine paired K to equivalent Rust time ratios was 1.467.
+The second and eighth ratios were 1.444 and 1.479. Duplicate Rust
+gave a median of 1.001 and limits of 0.991 and 1.001. Per 256 calls
+the medians in nanoseconds were 286,084 K, 195,292 optimized Rust and
+412,125 shipping Rust. Each K and optimized Rust digest requested
 64 measured bytes in one allocation. Shipping Rust requested 368 in
 35 allocations. No integrated peak memory or speed parity claim.
 Keep shipping Rust.
+
+## Cost audit
+
+[observed] On Update 7 the [fixed vectors](oracle/costs.lsrk) and
+[isolated guard tests](oracle/cost_guards.lsrk) exercise the two
+parent regressions, pair identity and presence, repeated hash growth,
+a full comparison on collision, sort ties and invalid charges.
+See [the audit response](AUDIT-RESPONSE.md) for the failure controls.
+The code and node reports use separate rules for parent traversal.
+Representing the option as an extra word made this distinction visible
+without reserving any parent ID. The cost is four additional input
+bytes per instance. A short output test needed its own fixed array
+because taking a prefix of a writable slice produced a read-only view.
+A distinct array keeps the borrow obvious. No language change proposed.
+
+[observed] The [17 alternating pairs](oracle/cost-scale.csv) use the
+same shipping method for equivalent and shipping Rust on a projected
+Sites carrier. Each side pays for the output. The adapted path also
+pays to pack slices, allocate the result loan and materialize owned
+Rust strings. Input construction and the equality check occur outside
+the timer. Ratios summarize the individual K/Rust pairs. The fifth and
+thirteenth ordered ratios form a descriptive interval (about 95%
+median coverage for independent pairs). The shared host and adjacent
+pairs limit independence.
+
+| Workload | Rows | Rust median ms | K median ms | Median ratio | Interval |
+|---|---:|---:|---:|---:|---:|
+| Names | 1,000 | 0.0494 | 0.1130 | 2.254 | 2.026–2.504 |
+| Names | 4,000 | 0.1707 | 0.4556 | 2.408 | 2.374–2.872 |
+| Names | 16,000 | 0.8133 | 2.5638 | 2.892 | 2.837–3.287 |
+| Spans | 1,000 | 0.0207 | 0.0097 | 0.466 | 0.461–0.491 |
+| Spans | 4,000 | 0.0850 | 0.0428 | 0.505 | 0.493–0.522 |
+| Spans | 16,000 | 0.3482 | 0.2453 | 0.696 | 0.677–0.721 |
+
+[observed] At 16,000 rows the [five fresh processes per side](evidence.json)
+had median peak RSS of 5,849,088 bytes Rust and 6,078,464 adapted for
+names, 3,506,176 and 3,784,704 for spans. These include startup, input
+and output. They are not incremental allocation measurements.
+The earlier 608 ms audit observation used another host and input
+construction. It cannot establish a paired speedup against these runs.
+
+[inferred] Expected constant-time insertion and merging remove the
+observed quadratic trend. Chosen hash collisions can still produce long
+probes. A caller that already has dense interned name IDs could remove
+copying and duplicate hashing. Test this with the integrated producer
+before proposing a language change. There is no new paired noise control
+for these workloads or timing for a whole compiled application. Names
+lose to Rust and both peak memory comparisons favor Rust. Retain the
+reference. The lane prohibits independent reviews and remote commands.
+The Astra, Fable and Neon seats remain open.
+
+## Omitted design definitions
+
+[observed] The previous Rust adapter supplied lowering data and grouped
+format rows. [The caller](oracle/adapter/omitted.rs) now
+loans output tails to [K](queries/definitions.lsrk). It receives two
+counts and commits exactly those prefixes. A negative return discards
+both tails. Assignment of token and dial IDs and adjustment of byte
+windows belong to the K query. One-word-short destinations for each
+of four columns and both offset limits have [vectors](oracle/definitions.lsrk).
+
+[observed] [The comparison](oracle/forma.rs) checked 500,000 accepted
+and 500,000 refused Forma sources. It compared row order, names,
+values, flags, coordinates, source IDs and rebased windows for accepted
+designs and the printed diagnostic for each refusal. This family varies
+line endings, conditional and duplicate rows, dial kinds, missing
+values, headers and malformed declarations. Coverage of the entire
+grammar and producer ownership remain open.
+
+[inferred] Provisioning both column sets for all rows costs up to
+16 u32 cells of scratch per input row before truncation. The split
+simplifies the lifetime of pending writes but retains excess capacity.
+Separate K-owned stores could help when calls share the same source
+generation. Keep the ABI unchanged until the lowering lease is
+available and integration cost can be measured.
+
+[observed] [The projection baseline](oracle/definition-bench.csv)
+uses 18 triples with the starting order rotated. Each measurement
+performs 256 calls on the same 256 eight-word rows, half tokens, one
+quarter parameters and one quarter dials. Both paths build and drop
+all four output columns. Median totals were 463,750 ns for the
+previous Rust split and 196,229 ns through K. The median paired ratio
+was 0.467 with fifth and fourteenth ordered values 0.422 and 0.567.
+Duplicate Rust gave 0.971 and 0.803 to 1.103. The returned vectors
+reserved 6,144 bytes for Rust and 16,384 through K, excluding headers,
+the allocator and inputs. The extra space trades fewer allocations
+for higher reserved capacity. Shipping Rust queries the syntax tree
+directly, so it has no standalone projection timing. The integrated
+comparison is open. Keep Rust.
+
+[observed] The first repository check on the updated branch passed
+the budget scan but timed out in the caps regression tests. The issue
+and reference checks then had no time left. It reported four failures
+in 60.02 seconds. No timeout was counted as a test success.
+
+[observed] Two more runs passed the seven budget checks, 22 caps
+tests and issue formatting. Both exceeded the 60-second combined
+limit in the reference check (60.01 s, two failures each). Running
+`python3 ref-check` separately checked 337 documents, 2,371 references
+and 66,359 files with zero errors and zero unchecked references.
+The clean source archive at 2ab25c5fbf built without a Rust tree.
+It passed all 169 tests on the three arms.
+
+[observed] After staging the projection benchmark, the final combined
+run passed all seven budget categories and exhausted the 60-second
+limit during caps tests (60.04 s, four failures). The standalone
+commands passed all 22 caps tests, issue formatting and reference
+validation with the same counts as above. The combined gate is red.
+
+[observed] Cargo returned 101 on both trees. The notes instruction
+test used 34,962,732 stock and 34,247,761 adapted against 33,762,858
+allowed. The [named result comparison](evidence.json) matched all
+116 failures and the isolated stack overflow. The zsh wrapper for
+the first differential and integration attempted to assign the
+read-only variable `status` after each command. The final differential
+was rerun with an ordinary variable. The integration log reached
+the last successful assertion and I reran those assertions on the
+recorded outputs. All 40 installed entries rejected a skip and a
+post-call stock substitution. The latter uses a second process and
+a trace of the wrapper returning to its caller. The facade hashes
+guard against later changes outside that wrapper.

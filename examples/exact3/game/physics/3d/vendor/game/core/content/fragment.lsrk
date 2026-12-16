@@ -1,0 +1,45 @@
+// The host lends the resource name (the limit explanation for E0121)
+// and the development sentence, empty in delivery. Keep the receipt
+// after the sentence in storage. Each typed argument also has a pair
+// of tag and bits so a host can construct its enum without a wire reader.
+@export_abi
+pub fn gc_content_fragment(code: u32, id: u64, name: Slice[u8], a, b: u64, text: Slice[u8], edit storage: Slice[u8], edit pairs: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	if pairs.len<8: return 0
+	if code!=121 and (code<490 or code>499): return 0
+	var key: FixedArray[u8, 5]=fixed_new()
+	key[0]=69
+	key[1]=48
+	key[2]=as_u8(48+code/100)
+	key[3]=as_u8(48+(code/10)%10)
+	key[4]=as_u8(48+code%10)
+	var plan: FixedArray[u64, 8]=fixed_new()
+	var n: u32=2
+	plan[0]=1
+	plan[1]=id
+	plan[2]=3
+	if code==121: plan[1]=0
+	if code==498 or code==499:
+		n=1
+		plan[0]=3
+		plan[1]=0
+		if code==499:
+			plan[0]=1
+			plan[1]=a
+	if code>=492 and code<=494:
+		n=3
+		plan[4]=1
+		plan[5]=a
+		if code==494:
+			n=4
+			plan[6]=1
+			plan[7]=b
+	var notes: GdsNotes=gds_notes()
+	var f: GdsFragment=gds_fragment_empty()
+	if gds_fragment_new(edit notes:, edit bytes: storage, edit f:, code: key.as_slice(), text:, site: 0)!=0: return 0
+	for i in 0..<n:
+		let tag=as_u32(plan[i*2])
+		let bits=plan[i*2+1]
+		if gds_fragment_argument(edit notes:, edit bytes: storage, edit f:, tag:, bits:, data: name)!=0: return 0
+	for i in 0..<n*2: pairs[i]=plan[i]
+	return f.arguments

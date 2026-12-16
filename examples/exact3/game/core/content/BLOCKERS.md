@@ -51,6 +51,20 @@
   entry files together and requires both complete in the JSON report.
   Production shares one reader through base/data.join.
 
+* A short retained row loan in the seed test gave LSR0107,
+  `unknown method take for this receiver`, for
+  `rows.as_slice().take(count)` on a FixedArray of GcContentQueued.
+  Passing the same local array as mutable again after borrowing it
+  produced LSR1003. I wanted to pass the live prefix of the compacted
+  array. The test copies those three rows into a fixed three-row array.
+  The live adapter lends the truncated vector directly.
+
+* Calling another owner method directly as `return make(...)` failed
+  with LSR0102, unknown K function make. I wanted to expose separate
+  computed and supplied entry methods that share one private helper.
+  GcLiveSeal now exposes one seal method taking a source flag, wire
+  and digest. The shared maker selects the operation.
+
 ## Partial files
 
 These are inclusive source ranges that still need the host or a provider
@@ -74,6 +88,11 @@ The tool description still needs record and field names, defaults,
 units and hints omitted from that encoding. The bridge restores the
 Ordinary spellings from the compiled metadata. For other games,
 registration and Args shape still require a game-specific binding.
+
+For the explicitly bound Blob and Seen, shared/resourceinfo supplies
+declared shapes and About. The adapter converts K's names, wire and
+field metadata. The other resources and columns still require individual
+bindings and registered metadata.
 
 K handles projected node encoding, interning, tools, keys, eligibility,
 command checks and the export. Rust still calls Game, Authored, shape,
@@ -104,11 +123,12 @@ the deferred operations required by the host.
 
 K asks for a source check, chooses each hook and start, consumes success
 or failure, then requests session preparation or a pending check. The
-closed Blob plan executes in K. GcLiveSeal holds the shared argument
-and payload records across native calls, retaining one allocation for
+closed computed and supplied Blob plans run through shared/maker.
+GcLiveSeal retains the shared arguments and GcSealedSlot across native calls, retaining one allocation for
 the sealed Blob. The Cargo adapter uses K for paired four-byte words
 and detached resource hashing. Neither provider supplies a typed
-borrow from World or a game codec. The open driver still holds Make,
+borrow from World or a game codec. The new seeds.lsrk compacts supplied roots and preserves the
+original resource indices across the loan. The open driver still holds Make,
 AnyResource, Rc and the boxed FnOnce that updates Sim. Rust performs
 the typed Data operations, calls the game's maker and resolver, retains
 typed roots, applies debug effects and constructs and raises host
@@ -129,8 +149,11 @@ The release Wasm game now executes the full scope path through K for
 GlobalOut, Out and ViewTick. K chooses the provider and scope, searches
 the directory, requests the correct span or typed loan and maps failure.
 The game supplies A::bake, its derived description, T::BAKE and its
-Data decoder or Clone implementation. The host writes dependencies
-to the development recorder and raises the requested scope error.
+Data decoder or Clone implementation. The shared recorder owns Look
+routing, fault masking and deduplication. The host lends the existing
+Look entries and publishes newly acquired triples alongside unrelated
+dependency types. The native scope error uses a K Fragment. The host
+still raises it, and delivery uses the Wasm panic bridge.
 
 ### src/look_rows.rs — heterogeneous typed storage
 
@@ -141,6 +164,9 @@ of the retained value table for a game's own Data and Clone implementations.
 The in-module tests stay Rust, including Counted, whose decoder has
 observable effects. Re-decoding the bytes on lookup changes that count.
 
+The closed Style constructor uses shared/held and shared/values.
+It retains a canonical byte pool with one type conversion function.
+K also writes the typed receipts for row and reader errors.
 K owns the packed transport, the cursor into its original bytes,
 ordering, counters and reader selection. Rust supplies the reader closures and Rc<dyn Any> table,
 downcasts, cloning and retention in the simulation. The outer Part and
@@ -195,3 +221,13 @@ The lead's separate provider comparison at aa4e82d684 stops with
 records after GdsFragment. The Content check compares the actual
 vendor/base files to the latest snapshot independently. I made no
 changes to the lead's files or provider contracts.
+
+
+## Integration through 9103dc16d5
+
+The records comparison now passes. The wider provider check currently
+stops at `shared/lerp.lsrk differs from its provider`. This comparison
+is between the lead's copy and game/math. Content's projection does
+not include lerp. The five new direct import consumers use the published
+sibling modules and the lead's generators. The native owner still uses
+the lead's source projection for its executable shared dependencies.

@@ -520,3 +520,138 @@ dependent tests. The 114 traced integration cases matched on
 27,900 probes and 384,000 f32 PCM words. Seven byte readers matched
 on a million generated inputs apiece. The check rejected all 90
 individual bypasses and all 100 targeted mutations.
+
+## Round 4: inputs in parts on compiler 3214567e
+
+The round-4 audit found that the wire and bank codecs panicked through
+K where stock Rust answered, at a batch of 38,347,922 commands, at
+1,744,830,451 bytes to `decode` and at 2^32 bytes to the bank
+decoders. The cause was u32 slice lengths and a decode workspace
+sized from the input. The steer asked for the input to be taken in
+parts. This section records that change and what it cost.
+
+### Design
+
+[observed] The codecs are now resumable K state machines over a
+caller-owned state array: `ga_wire_begin/read/write` with 24 words and
+`ga_bank_begin/step`, `ga_bank_write_begin/write` with 32. Each call
+names the next window by u64 start and length and the rows it wants.
+The host lends exactly that range. K reads an item only when the window
+holds all of it (the longest command is 100 bytes, a sound's fixed
+fields 64) or reaches the end of the input. Offsets, refusals and
+receipts therefore equal a whole decode. That equality is tested for
+every window and row budget from the minimum up
+(`oracle/windows.lsrk`, `oracle/banks.lsrk`). A bank row records its
+samples' offset and length instead of copying them. Names and instance
+keys are hashed in parts (`ga_named_part`, `ga_key_begin/part/end`).
+Registration checks room with u64 lengths (`ga_bank_room`) before the
+host grows its buffers.
+
+[observed] The host still owns the windows, the Vec growth, the copy
+of sample blobs after a bank decode, and the mapping of stage 4 (more
+than 2^32−1 commands) and stage 7 (a bank section over 32 bits) to
+stock Rust's panic text. Row arrays and the mixer's buffers are still
+single slices. `sound.rs` and `mixer.rs` stay partial for that reason
+(see [coverage](coverage.csv)).
+
+### Correctness evidence
+
+All figures are from the final clean `./check.sh` of 2026-12-15
+([evidence.json](evidence.json)) unless noted.
+
+* [observed] 149 K cases passed on optimized native, ASan/UBSan and
+  Pilot, and 149 in Wasm. The Lean gate approved 2,529 of 4,204 sites
+  and verified 323 of 522 functions (2,161 diagnostics, one
+  counterexample, the same private core helper as before).
+* [observed] `oracle/large.sh`: stock and overlay printed the same 36
+  lines with no panic. The lines cover the audit sizes and their
+  neighbours, refusals past 2^32 in a bank, 4 GiB + 2 byte names,
+  sample blobs to 1.5M samples, round trips to 2,000,000 commands and
+  `encode` of 38,347,921 and 38,347,922 commands.
+* [observed] Generated comparisons, one million inputs per entry,
+  equal on stock and overlay: `decode` and `decode_into` 274,773
+  accepted, `decode_seeded` 320,764, `Audio::decode` 41,222,
+  `decode_plain` 34,924, `Audio::decode_seeded` 79,722 and
+  `Commands::from_delivery` 993,292.
+* [observed] Bypass control: 98 of 98 entries rejected when they
+  return early, and 98 of 98 when K's answer is perturbed (96 by
+  flipping, 2 by stepping a size down). The audit's B7 fault, reseeded
+  in a copy, fails with `Adapter answers that ignore K ['ga_ratio']`.
+* [observed] Targeted mutants: 109 of 109 refused on all three arms.
+  The update 7 `kmutate` sweep of the edited files is recorded in
+  [the sweep table](oracle/sweep.tsv), and each survivor is either
+  covered by a new vector or explained in
+  [mutation-survivors.tsv](mutation-survivors.tsv).
+
+### Misses during the change
+
+* [observed] The first answer-fault run found six entries whose
+  perturbed answers passed every test: `ga_crossings`,
+  `ga_impact_defaults`, `ga_offset`, `ga_receipt`, `ga_ring_request`
+  and `ga_queue_room`. The adapter used each answer, but no test
+  checked it exactly. Exact tests and a decrement mode fixed them (see
+  [the audit response](AUDIT-RESPONSE.md#f3-the-bypass-control-now-shows-ks-answer-is-used)).
+* [observed] The update 7 sweep left 6 of 40 wire faults and 9 of 40
+  sound faults alive. Eleven needed vectors: the curve byte refusal,
+  exact buffer sizes, header words on a failed header, the seed-58
+  linear model, the distance mask, master span rows and tight output
+  buffers. Three are equivalent and documented. One lib fault (a part
+  that is not UTF-8) needed a vector.
+* [observed] My first large-input harness gave a noise source 21
+  bytes instead of 20. Both sides refused it alike. The stock-side
+  panic check caught the harness error.
+* [observed] Two targeted mutants (`window_floor`, `long_name`) were
+  first paired with tests that could not see them. Another was refused
+  by a bounds trap where `mutate.py` requires a false return. Each is
+  now paired with a test that returns false.
+
+### Cost
+
+[observed] `oracle/codec_bench.sh` (supplementary, not in the check)
+times four workloads chosen before measuring: W1 `encode` of 2,000,000
+commands, W2 `decode` of those 26,000,032 bytes, W3 `Audio::encode` of
+64 mono sounds of 100,000 samples, and W4 `Audio::decode` of that
+bank. Each run takes the median of 9 repetitions after a warm-up.
+Five stock and overlay runs alternate. Output hashes were equal in
+every run. The machine was shared with a load average near 100, and
+there was no other noise control, so the evidence is weak. The Rust
+rlibs come from the dev profile (optimized, debug assertions on),
+alike for both sides. The K library is built with -O3.
+
+| Workload | Stock ms (5 pairs) | K overlay ms | K/stock median (range) |
+|---|---|---|---|
+| W1 encode | 74.0 75.3 73.1 75.3 73.0 | 133.1 102.3 129.6 117.0 83.3 | 1.55 (1.14–1.80) |
+| W2 decode | 112.6 134.8 84.4 84.3 86.8 | 169.2 158.2 145.0 162.0 111.3 | 1.50 (1.17–1.92) |
+| W3 bank encode | 48.4 46.6 36.4 37.0 36.3 | 16.5 16.7 16.5 17.4 12.2 | 0.36 (0.34–0.47) |
+| W4 bank decode | 6.1 6.1 4.5 6.1 4.8 | 0.6 0.6 0.6 0.8 0.5 | 0.10 (0.10–0.14) |
+
+[inferred] W1 and W2 were slower through K in all five pairs. The
+windowed reader adds a state round trip and a window lend for every 4
+commands in the adapter (`STEP=4`, `WINDOW=100`). The command rows are
+also translated to and from Rust values. W3 and W4 do different work
+on the two sides: the overlay keeps a sound's samples as bytes in the
+bank data and copies blobs, while stock converts each sample to `i16`
+in an `Arc<[i16]>`. That is not a like-for-like comparison and is no
+claim that K is faster. Larger adapter windows are the obvious next
+measurement. Rust stays in place.
+
+[observed] The large-input clients each peaked at 8.4 GB resident on
+both sides, dominated by the test inputs. A single run took 31.3 s on
+stock and 65.1 s on the overlay. The final clean check took 886 s and
+peaked at 8.4 GB resident.
+
+### Language and library observations
+
+* [inferred] A borrowed byte view with a u64 length would let the
+  one-pass decoders stay one pass. The window protocol added about 520
+  net lines of K and adapter (767 added, 251 removed) plus nine
+  tests. A K-side reader over host
+  pages would serve too. Either is a language or library change worth
+  a sub-RFC. I did not draft one, because the brief bars other agents
+  and reviewers and the panel could not be run.
+* [observed] `as_mut_slice().take(n)` yields a shared slice, so narrowing
+  a mutable buffer needs a second fixed array or an offset argument.
+  The lane's BLOCKERS.md lists it under Friction.
+* [observed] A test whose loops break inside a byte-literal loop
+  failed the wasm32 Lean cutpoint check. Moving the body into a helper
+  with explicit bounds passed.

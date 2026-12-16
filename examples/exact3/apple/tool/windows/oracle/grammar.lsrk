@@ -1,0 +1,8 @@
+@export_abi
+pub fn window_expression(word: Slice[u8], route, index: u32, edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	let item=at_windows_detent(word:)
+	if item.kind==0: return 0
+	let n=at_windows_expr(start: 0, item:, route:, index:, emit: false, edit dst:)
+	if n>as_i64(dst.len): return -n
+	return at_windows_expr(start: 0, item:, route:, index:, emit: true, edit dst:)

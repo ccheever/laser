@@ -1,0 +1,5 @@
+file	line	was	became	source	reason
+fingerprint.lsrk	95	>	>=	if lines[a+i]!=lines[b+i]: return lines[a+i]>lines[b+i]	The enclosing condition already proved the compared bytes unequal. Neither slice is writable. Strict and non-strict greater-than agree here.
+session.lsrk	39	item.first!=used	true	if item.first!=used: data.copy(used,item.first,item.size)	Only adds a copy when source and destination are the same live byte range. The private store invariant gives first + size <= head.used <= data.len. An overlapping slice copy onto itself is identity, including for zero bytes. Marks, IDs, counts and return value are unchanged.
+ordering.lsrk	47	start==n	false	if start==n: break	When start equals n both mid and last equal n. The merge body has zero iterations and start stays n. The enclosing loop is bounded by n. Removing this break adds empty iterations without touching any data or changing the returned size or IDs. It can cost more time.
+ordering.lsrk	72	<	<=	if x<y: return x	The branch choice changes only for x == y. Returning either argument gives the same u32 minimum.

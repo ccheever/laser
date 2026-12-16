@@ -1,5 +1,8 @@
-use crate::{transforms::TRANSFORM_TAIL_MAGIC, vectors::VECTOR_TAIL_MAGIC, video::VIDEO_TAIL_MAGIC};
+mod decoded;
 use crate::ah_answers as answer;
+use crate::{
+    transforms::TRANSFORM_TAIL_MAGIC, vectors::VECTOR_TAIL_MAGIC, video::VIDEO_TAIL_MAGIC,
+};
 use std::hint::black_box;
 mod k {
     include!(concat!(env!("AH_ABI"), "/hybrid.rs"));
@@ -142,18 +145,41 @@ fn ah_generated() {
     let mut out = [0u32; 512];
     if mode == "bench" {
         let b = frame(1, 9, &mut seed);
-        let mut data = String::new();
-        for _ in 0..9 {
+        use crate::vectors::{VectorPartOverride, VectorTail, VectorTailRow};
+        fn capacity(t: &VectorTail) -> usize {
+            t.removals.capacity() * 4
+                + t.upserts.capacity() * std::mem::size_of::<VectorTailRow>()
+                + t.upserts
+                    .iter()
+                    .map(|r| r.overrides.capacity())
+                    .sum::<usize>()
+                    * std::mem::size_of::<VectorPartOverride>()
+        }
+        let reference = crate::vectors::orig_decode(&b).unwrap();
+        let actual = decoded::decode_vector_tail(&b).unwrap();
+        assert_eq!(reference, actual);
+        assert!(!reference.upserts.is_empty());
+        let mut data = format!(
+            "exvc-owned pairs=9 iterations=100000 input_bytes={} rust_result_bytes={} k_result_bytes={} k_draft_bytes={}\n",
+            b.len(), capacity(&reference), capacity(&actual), 4 * k::ah_media_reserve(1, b.len() as u32, 0).unwrap()
+        );
+        let run = |decode: fn(&[u8]) -> Option<VectorTail>| {
             let t = std::time::Instant::now();
             for _ in 0..100000 {
-                black_box(crate::vectors::orig_decode(black_box(&b)).unwrap());
+                black_box(decode(black_box(&b)).unwrap());
             }
-            let r = t.elapsed().as_nanos();
-            let t = std::time::Instant::now();
-            for _ in 0..100000 {
-                black_box(k::ah_vectors_decode_vector_tail(black_box(&b), &mut out).unwrap());
-            }
-            data += &format!("{r} {} {}\n", t.elapsed().as_nanos(), b.len());
+            t.elapsed().as_nanos()
+        };
+        let rust = crate::vectors::orig_decode;
+        let laser = decoded::decode_vector_tail;
+        for i in 0..9 {
+            let (r, k) = if i % 2 == 0 {
+                (run(rust), run(laser))
+            } else {
+                let k = run(laser);
+                (run(rust), k)
+            };
+            data += &format!("{i} {r} {k} {}\n", run(rust));
         }
         std::fs::write(path, data).unwrap();
         return;

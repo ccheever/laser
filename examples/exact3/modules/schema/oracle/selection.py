@@ -7,7 +7,8 @@ def select(body,job):
     items={m[1]:body[m.start():starts[i+1].start() if i+1<len(starts) else len(body)]
            for i,m in enumerate(starts)}
     assert len(items)==len(starts)
-    todo={job if job.startswith('test_ms_limit_') else 'ms_'+job}
+    jobs=[job] if isinstance(job,str) else job
+    todo={k if k.startswith('test_ms_limit_') else 'ms_'+k for k in jobs}
     seen=set()
     while todo:
         name=todo.pop()

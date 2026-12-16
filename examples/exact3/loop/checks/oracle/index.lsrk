@@ -1,0 +1,21 @@
+
+pub fn test_lo_checks_index_capacity() -> bool:
+	var rows: FixedArray[u64,4]=fixed_new()
+	var text: FixedArray[u8,1]=fixed_new()
+	let a=lo_checks_insert(edit rows: rows.as_mut_slice(), edit text: text.as_mut_slice(), key: b"AB")
+	if a!=(LO_CHECKS_MORE_TEXT|2) or rows[0]!=0 or rows[1]!=0: return false
+	if lo_checks_insert(edit rows: rows.as_mut_slice(), edit text: text.as_mut_slice(), key: b"A")!=0: return false
+	let b=lo_checks_insert(edit rows: rows.as_mut_slice(), edit text: text.as_mut_slice(), key: b"B")
+	if b!=(LO_CHECKS_MORE_ROWS|6) or rows[0]!=1 or rows[1]!=1: return false
+	if lo_checks_insert(edit rows: rows.as_mut_slice(), edit text: text.as_mut_slice(), key: b"A")!=0: return false
+	if lo_checks_find(rows: rows.as_slice(), text: text.as_slice(), key: b"B")!=0xffffffff: return false
+	rows[2]=2
+	if lo_checks_find(rows: rows.as_slice(), text: text.as_slice(), key: b"A")!=LO_CHECKS_BAD_INDEX: return false
+	rows[2]=1
+	rows[3]=1
+	if lo_checks_find(rows: rows.as_slice(), text: text.as_slice(), key: b"A")!=LO_CHECKS_BAD_INDEX: return false
+	rows[0]=2
+	if lo_checks_insert(edit rows: rows.as_mut_slice(), edit text: text.as_mut_slice(), key: b"A")!=LO_CHECKS_BAD_INDEX: return false
+	rows[0]=0
+	rows[1]=2
+	return lo_checks_find(rows: rows.as_slice(), text: text.as_slice(), key: b"A")==LO_CHECKS_BAD_INDEX

@@ -1,0 +1,147 @@
+from "types.lsrk" import ClProgress, ClElementStep
+
+// Each open list holds a checked region, including empty arms. Entry
+// owns the arenas. Frames borrow their assembler, scope and view IDs
+// for this generation only. Replacement lists are independent roots.
+record ClElementsFrame:
+  root: u32
+  cursor: u32
+  next_arm: u32
+  region: u32
+  parent: u32
+  arm: u32
+  ordinal: u32
+  ancestor: u32
+  depth: u32
+  svg: u32
+
+record ClElementsWalk:
+  generation: u64
+  base: u32
+  pending: u32
+  serial: u64
+  completed: u32
+  charged: u64
+  remaining: u64
+  status: u32
+
+fn cl_elements_begin(generation,credit: u64,base: u32) -> ClElementsWalk:
+  return ClElementsWalk(generation:,base:,pending: CL_NONE,serial: 0,completed: 0,charged: 0,remaining: credit,status: 0)
+
+fn cl_elements_progress(walk: ClElementsWalk,status,value: u32) -> ClProgress:
+  return ClProgress(status:,value:,completed: walk.completed,remaining: walk.remaining,charged: walk.charged)
+
+// Reserve the return slot before entering the checked region.
+fn cl_elements_open(edit stack: Arena[ClElementsFrame], edit state: ClCheckedJob,edit regions: Arena[ClCheckedRegion], scopes: Arena[ClValueScope], views: Arena[ClViewRow], generation: u64, root,assembler,parent,arm,ancestor,depth,svg: u32) -> u32:
+  if root>=views.len or assembler==CL_NONE or state.generation!=generation: return 5
+  let row=views.at(root)
+  if row.kind!=13 or row.limit==0 or row.generation!=generation or row.scope>=scopes.len: return 5
+  if scopes.at(row.scope).generation!=generation or state.job.phase!=1 or state.job.pending!=CL_NONE: return 5
+  let f=ClElementsFrame(root:,cursor: CL_NONE,next_arm: CL_NONE,region: regions.len,parent:,arm:,ordinal: 0,ancestor:,depth:,svg:)
+  if not stack.push(f): return 2
+  if cl_checked_enter(edit state:,edit regions:,frames: scopes,generation:,owner_id: row.source,assembler:,frame: row.scope)==CL_NONE:
+    stack.pop()
+    return 2
+  return 0
+
+fn cl_elements_close(edit stack: Arena[ClElementsFrame],edit state: ClCheckedJob,regions: Arena[ClCheckedRegion],generation: u64) -> bool:
+  if stack.len==0: return false
+  let frame=stack.at(stack.len-1)
+  if not cl_checked_leave(edit state:,regions:,generation:,region: frame.region): return false
+  stack.pop()
+  return true
+
+// Return value is the view row to dispatch. Kinds 0,1,2 select
+// prepare_element, component use and slot. The remaining kinds select
+// their region service. A repeat poll never spends another visit.
+fn cl_nodes(edit walk: ClElementsWalk, edit stack: Arena[ClElementsFrame], edit state: ClCheckedJob, regions: Arena[ClCheckedRegion],views: Arena[ClViewRow]) -> ClProgress:
+  facets fuel
+  let generation=walk.generation
+  if generation!=state.generation or state.job.phase!=1 or stack.len<walk.base: return cl_elements_progress(walk:,status: 5,value: CL_NONE)
+  if walk.status!=0: return cl_elements_progress(walk:,status: walk.status,value: CL_NONE)
+  if walk.pending!=CL_NONE: return cl_elements_progress(walk:,status: 3,value: walk.pending)
+  let available=stack.len-walk.base
+  for level in 0..<available:
+    let at=stack.len-1
+    let frame=stack.at(at)
+    if not cl_checked_active(state:,regions:,generation:,region: frame.region): return cl_elements_progress(walk:,status: 5,value: CL_NONE)
+    if frame.next_arm!=CL_NONE:
+      walk.serial+=1
+      walk.pending=frame.cursor
+      return cl_elements_progress(walk:,status: 3,value: frame.cursor)
+    let id=cl_view_next(rows: views,generation:,root: frame.root,cursor: frame.cursor,descend: false,lists: false)
+    if id==CL_NONE:
+      if not cl_elements_close(edit stack:,edit state:,regions:,generation:): return cl_elements_progress(walk:,status: 5,value: CL_NONE)
+      continue
+    if walk.remaining==0 or walk.completed==CL_NONE: return cl_elements_progress(walk:,status: 2,value: id)
+    walk.serial+=1
+    walk.remaining-=1
+    walk.charged+=1
+    walk.pending=id
+    return cl_elements_progress(walk:,status: 3,value: id)
+  return cl_elements_progress(walk:,status: 0,value: CL_NONE)
+
+// Accept an element, a replacement body, or an ordered list of arms.
+// Branches are opened one at a time by their owner before resumption.
+// ordinal is the service's next sibling order, allowing let/with-style
+// to expand to a variable number of siblings. Commit after open succeeds.
+fn cl_elements_reply(edit walk: ClElementsWalk, edit stack: Arena[ClElementsFrame], edit state: ClCheckedJob, edit regions: Arena[ClCheckedRegion], scopes: Arena[ClValueScope], views: Arena[ClViewRow], generation,serial: u64, id,ordinal,root,assembler,parent,arm,ancestor,depth,svg: u32) -> u32:
+  if walk.status!=0 or id==CL_NONE or walk.pending!=id or walk.generation!=generation or walk.serial!=serial or stack.len<=walk.base: return 5
+  let at=stack.len-1
+  var frame=stack.at(at)
+  if not cl_checked_active(state:,regions:,generation:,region: frame.region) or ordinal<frame.ordinal: return 5
+  if id>=views.len or views.at(id).generation!=generation: return 5
+  // An if, a two-list region or a match dispatches each sealed
+  // arm in source order. Empty arms still get a scope. Only the
+  // first dispatch spends credit, only the last commits the node.
+  let node=views.at(id)
+  if node.arity>1:
+    var expected=frame.next_arm
+    if expected==CL_NONE: expected=id+1
+    if root!=expected or root>=views.len or views.at(root).parent!=id: return 5
+    frame.next_arm=CL_NONE
+    if views.at(root).limit<node.limit: frame.next_arm=views.at(root).limit
+  if root!=CL_NONE:
+    let status=cl_elements_open(edit stack:,edit state:,edit regions:,scopes:,views:,generation:,root:,assembler:,parent:,arm:,ancestor:,depth:,svg:)
+    if status!=0: return status
+  frame.cursor=id
+  frame.ordinal=ordinal
+  stack[at]=frame
+  walk.pending=CL_NONE
+  if frame.next_arm==CL_NONE: walk.completed+=1
+  return 0
+
+fn cl_elements_abort(edit walk: ClElementsWalk,edit stack: Arena[ClElementsFrame],edit state: ClCheckedJob,regions: Arena[ClCheckedRegion],generation: u64,serial: u64,cancel: bool,diagnostic: u32) -> ClProgress:
+  facets fuel
+  if walk.status!=0 or generation!=walk.generation or serial!=walk.serial or state.generation!=generation: return cl_elements_progress(walk:,status: 5,value: CL_NONE)
+  if stack.len<walk.base: return cl_elements_progress(walk:,status: 5,value: CL_NONE)
+  let available=stack.len-walk.base
+  for level in 0..<available:
+    if not cl_elements_close(edit stack:,edit state:,regions:,generation:): return cl_elements_progress(walk:,status: 5,value: CL_NONE)
+  walk.pending=CL_NONE
+  walk.status=1
+  if cancel: walk.status=4
+  return cl_elements_progress(walk:,status: walk.status,value: diagnostic)
+
+// Library refusal precedes the optional part refusal. Only the pending
+// error disappears. The declared part can diagnose the next instance.
+fn cl_elements_button(parts: Arena[ClControlPart],edit pending: Slice[u32],node: u32,native: bool,edit diagnostics: Slice[u32]) -> u32:
+  facets fuel
+  if diagnostics.len<3 or node==CL_NONE: return CL_NONE
+  let result=cl_parts_decide(parts:,edit pending:,node:,native:)
+  if result.remaining==CL_NONE: return CL_NONE
+  diagnostics[0]=result.pending
+  diagnostics[1]=result.part
+  diagnostics[2]=result.conflict
+  return result.remaining
+
+// Consume one published step. The parent frame retains the exact
+// ancestor handle and context while its child frame is active.
+fn cl_elements_step_reply(edit walk: ClElementsWalk,edit stack: Arena[ClElementsFrame],edit state: ClCheckedJob,edit regions: Arena[ClCheckedRegion],scopes: Arena[ClValueScope], views: Arena[ClViewRow], generation,serial: u64,id,assembler,ancestor: u32,step: ClElementStep,column: bool) -> u32:
+  if stack.len<=walk.base or step.id==CL_NONE or step.children==CL_NONE or id>=views.len or views.at(id).kind!=0: return 5
+  let parent=stack.at(stack.len-1)
+  if parent.ordinal==CL_NONE or parent.svg>CL_NONE-as_u32(step.enters): return 5
+  var depth=as_u32(step.rows)
+  if depth==0 and parent.depth!=0:
+    if parent.depth!=2 or column: depth=parent.depth-1
+  return cl_elements_reply(edit walk:,edit stack:,edit state:,edit regions:,scopes:,views:,generation:,serial:,id:,ordinal: parent.ordinal+1,root: step.children,assembler:,parent: step.id,arm: parent.arm,ancestor:,depth:,svg: parent.svg+as_u32(step.enters))

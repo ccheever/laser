@@ -4,15 +4,77 @@
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "compiler": "laser 0.1.0 git=3214567e49a7c269f30b969994aa3e2fde1541a2 source=d0b691ae2ebf924be1a74f5bcc5bb5fd1ba437c63c4567e3c6c717d66f3be666",
   "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "compiler_sha256": "186e554daaeb9cffe1b709dc592352acc1be75ccd4596d87d33afccf681a7d35",
+  "sweeps": {
+    "manifest_sha256": "eabcf8947a79c2cb39f29b9a055385a3d331928f9916b690e762c33224b2e5d8",
+    "binary_matches": true,
+    "recorded_platform": [
+      "Linux",
+      "x86_64"
+    ],
+    "binary_sha256": "186e554daaeb9cffe1b709dc592352acc1be75ccd4596d87d33afccf681a7d35"
+  },
+  "harness_sha256": {
+    "check.sh": "15ff32cbcce1d6322c5c04a7600e73a543d58d3f3b2905132c9b61c218a76484",
+    "environment.sh": "626c9e7a3ef767509cfeef39a4ee58660aaae7161bd2c8a833f3d8d919098996",
+    "oracle/adapter/client.rs": "ffee7a321d1d6a7c73ce167a0fc4b7d6bb866789b4f22f0dd09f4ac4a83fb022",
+    "oracle/adapter/directories.rs": "8ec09780659d388f7d8f0c4cd7e76a182758a5c04c15757053bde61693e3eff3",
+    "oracle/adapter/install.py": "b0a7515322fca035dd73484270ea18cbeabf860eecb364156388b29ffabf783e",
+    "oracle/adapter/probe.py": "497375cb364663cb4b09681cf549464b963dd903b904e05e1a7f796038b8ede9",
+    "oracle/adapter/probe.rs": "32f3fb5019b9e5bae59a5f59799e86d86cc93fcd79ec89aeaa9107160a9ce1d0",
+    "oracle/adapter/send.rs": "fd1bbe0482feb5a3d67d3d735ea6b2eb5127b62d98fc253b47994d9630ce57cf",
+    "oracle/browser.py": "5feffdabfac3c8e17b04a58c3813d2c45bbfe235cc19f961fc3cae543da10821",
+    "oracle/counts.py": "91168273ac2d296982b143d0b43976c1e04f521b7dcf5eb73414a4635a89b1e6",
+    "oracle/generated.rs": "d717e991ae45ace6fa07c939e2fa584e80c969fa5a46f5d7fe270b7886fddd06",
+    "oracle/harvest.py": "2943eb7af155e8ce51c78e8e1a66d7f48b09cde17c5e057cae4b7474830bbfb7",
+    "oracle/harvest.rs": "25ea1a3a04313690f1271f03d664e1fd392533da7b75e732d2d0c1dbb4b52b11",
+    "oracle/integration.py": "fca2c4a56c8198873a7b399d0483f9cadb150ae5b9738a721d3956e711469d5e",
+    "oracle/lines.rs": "656ac568c6a070532e84fa18761837b2abcff8d42a3b88ca6c2cc0d55e521572",
+    "oracle/measure.py": "d89923f31350d5a9d92995a89a3b114493eada22d1cc5a5fb42a50e6e5148a61",
+    "oracle/measure.rs": "6a24667ceac676ae07b5e4539d283f11c8aef231cc19649469b5d8619f3e28a4",
+    "oracle/paths.rs": "d34c8ecfbb5710b292a9d264341aa2d27a165d47551e53494b3584e100544973",
+    "oracle/paths_api.rs": "cff12c6d8cc31afcd804ebac90a360cf74f2a92e4e4bf88449484479c2e554a8",
+    "oracle/paths_host.rs": "9d0e2d08e55a66f386f628c4d306aac4ace827cdfe61b2e86dac0e3e1a73d45e",
+    "oracle/portable.py": "5c4e8fbf398d1ae5ea63ec12264ce4efbc72250185865036abeb5e3ba9559dab",
+    "oracle/registry.py": "e75f1ea137226142aec1b6e9641663d5433236372eb49534d21265158cd565a3",
+    "oracle/render.py": "90509310f4418827a41c2bcef45d6e612e320fc9cad9eaac35b6d1b59be49d7d",
+    "oracle/run.py": "3f5ca03b131c3ad883ae619428d24c991f996d02ffacfc2d21ab691fde53d788",
+    "oracle/state.lsrk": "245b82f1183d9e3db6652d2ae6206a3f5221e0200c211471a686447db7f7c1ac",
+    "oracle/sweep.sh": "5840b2a4f0ecdc17a197b714995513c4f019314805ade50563c6f6c35164c779",
+    "oracle/sweeps.py": "6077d8f2c0f95d494c5fc5121b4f0ac38cd3a50ace875a6daa1368be1e35abab",
+    "oracle/timing.lsrk": "e951dbec372b22ddfba359f4e49a44be74e0f43b7799976bae8eafd025b39ac0",
+    "oracle/typescript.py": "c77f9dd3403f1324bb4812abb701d3d5a3b0c33648d21b50618873e1487394e3",
+    "oracle/walk.rs": "c007702df7489a4746544021827888235d7c5fb3d08ac4805991a71c77fa63c4",
+    "oracle/wasm.js": "ba0b9be811da144140aae2077c4a11fcffabaf829ca115c786fe75c7de19ce47",
+    "oracle/watch.rs": "2c3d859a1c5e03e340520099da476db7b38d526abb758ff503a47fce12d87e58",
+    "oracle/witness.py": "0e6e646f84143c31201c46c7bae82219c079eebf823354b7d7a818af27064087",
+    "oracle/witness.rs": "cfe4558b580b2af8bbb034c4f5cb1132e298926df1de4d0363784cf1ea86414e",
+    "vendor/host/oracle/adapter/integrate.py": "a9965acce693ac254cf9f74e9b1d2fa0d0caafe5d6441df8ee26fb78d6045242",
+    "vendor/host/oracle/adapter/lease.rs": "cb41b7a2dd809ea06294f23a6898a3ee10ea6d26bf9bc956edb24efc7821f051"
+  },
+  "host_vendor": {
+    "vendor/host/build.lsrk": "72b60803a6aa65e482f612dbd50f3b8c0418f175e43fe7d576b9abbf4cc2e4f2",
+    "vendor/host/build_json.lsrk": "88d78dafa9cc33b14f2db13da17313e688a5625f7a4087a4d057ac4f005ee5e6",
+    "vendor/host/edit_timing.lsrk": "0e17db2636b02d56705090c6ab03a0295fce2a4ae2cbcf7710ce73f62b09991c",
+    "vendor/host/identity.lsrk": "2b37903888b307c93afcee0d26435c33fa5a29b66e1db7e9f044cdf63ccc51f8",
+    "vendor/host/launch.lsrk": "5867d920fe7769a37f8a6a543b0c141599801beead9f9731ef0dd015e7ff09bf",
+    "vendor/host/lease.lsrk": "f75d1e6f8b60c564a9ddadba07471110aa03c94122db9741a2abd4479a01e5b3",
+    "vendor/host/lib.lsrk": "b3c9bbd97317d0c7ae586e68160dee9dafba262d1cbaef7ce39b30d2cf0f0e41",
+    "vendor/host/selection.lsrk": "7fc9d5d40a19a22072f06d9d1f996d182595571df12bc14db8240d1e3dadacb6",
+    "vendor/host/stage.lsrk": "e8fd80ec61fe42f41cf6433c06e50b55b5c47ef2fc7180b1e6675e4c17dc9535",
+    "vendor/host/vendor/diag/sha.lsrk": "258b1be6bdfc53028759ddf4d16bab0575a4f0f457ace417d38bf5e5e27d2b12",
+    "vendor/host/vendor/engine/model.lsrk": "e29ea8490cbd743dffde92db4eced4d6bd4a58c6bcb890ed3f662472d19b7c75",
+    "vendor/host/writer.lsrk": "caa6b921be48726c5d08f76282790e455ef23d0fd0708c439aedc0197d342de6"
+  },
   "base": {
-    "number.lsrk": "007",
-    "json.lsrk": "007",
     "radix.lsrk": "007",
-    "pull.lsrk": "007",
+    "fields.lsrk": "007",
+    "json.lsrk": "007",
     "checksum.lsrk": "007",
+    "pull.lsrk": "007",
+    "number.lsrk": "007",
     "text.lsrk": "007",
-    "ignore.lsrk": "007",
-    "fields.lsrk": "007"
+    "ignore.lsrk": "007"
   },
   "rung1": {
     "commands": [
@@ -20,6 +82,8 @@
       "$LASER verify $BUILD/transport.lsrk --lean --target=wasm32 --json",
       "$LASER build $BUILD/transport.lsrk --lean --release --emit-abi $BUILD --static-lib $BUILD/libtransport.a",
       "$LASER build $BUILD/native/line.lsrk --owner SesTransportLine --lean --release --emit-abi $BUILD/native --static-lib $BUILD/libline.a",
+      "$LASER build $BUILD/frame.lsrk --lean --release --emit-abi $BUILD --static-lib $BUILD/libframe.a",
+      "$LASER test $BUILD/timing.lsrk --json",
       "$LASER build $BUILD/transport.lsrk --lean --release --target=wasm32 -o $BUILD/transport.wasm"
     ],
     "native64": {
@@ -29,6 +93,14 @@
     "wasm32": {
       "approved": 114,
       "residual": 63
+    },
+    "host_timing": {
+      "passed": 1,
+      "arms": [
+        "native-o3",
+        "native-asan-ubsan",
+        "pilot"
+      ]
     }
   },
   "rung2": {
@@ -41,8 +113,8 @@
   },
   "bench": {
     "commands": [
-      "rustc --edition=2021 -O --crate-type=rlib --crate-name=ses_bindings $BUILD/transport.rs -o $BUILD/libses_bindings.rlib",
-      "rustc --edition=2021 -O $BUILD/measure.rs --extern ses_bindings=$BUILD/libses_bindings.rlib --extern exact_session=$BUILD/libreference.rlib -Lnative=$BUILD -lstatic=transport -o $BUILD/measure",
+      "rustc --edition=2021 -O --crate-type=rlib --crate-name=ses_bindings $BUILD/measure_bindings.rs -o $BUILD/libses_bindings.rlib",
+      "rustc --edition=2021 -O $BUILD/measure.rs --extern ses_bindings=$BUILD/libses_bindings.rlib --extern exact_session=$BUILD/libreference.rlib -Lnative=$BUILD -lstatic=transport --cfg transport_bench -o $BUILD/measure",
       "/usr/bin/time -v $BUILD/measure rust",
       "/usr/bin/time -v $BUILD/measure k",
       "$BUILD/measure paired"
@@ -54,63 +126,63 @@
       "rust_control_ns"
     ],
     "rust_max_rss_bytes": 1572864,
-    "k_max_rss_bytes": 2359296,
+    "k_max_rss_bytes": 1572864,
     "samples": [
       [
-        70265142,
-        119182357,
-        65380139
+        38670304,
+        46279267,
+        36626216
       ],
       [
-        36653795,
-        35340563,
-        58109785
+        37926578,
+        35961547,
+        40021112
       ],
       [
-        117852461,
-        174212589,
-        181734580
+        39627892,
+        39031998,
+        41285701
       ],
       [
-        120943140,
-        126927905,
-        79646445
+        39918919,
+        37937875,
+        40288494
       ],
       [
-        101133622,
-        79755369,
-        83508273
+        40257097,
+        36375779,
+        37953308
       ],
       [
-        105856522,
-        84455755,
-        73571457
+        35036509,
+        28171263,
+        37481790
       ],
       [
-        47582832,
-        37631403,
-        38178283
+        34040234,
+        32403877,
+        40993382
       ],
       [
-        37847757,
-        36974176,
-        37268978
+        41019041,
+        39625018,
+        39724888
       ],
       [
-        73211255,
-        37514547,
-        38588769
+        36202560,
+        36105935,
+        40718890
       ]
     ],
     "median_ns": [
-      73211255,
-      79755369,
-      65380139
+      38670304,
+      36375779,
+      40021112
     ],
     "paired_percent_quartiles": [
-      -20.913906511491376,
-      -3.582799543676174,
-      4.948412121596979
+      -5.181145000743282,
+      -4.807126178979848,
+      -1.5037236903744478
     ]
   }
 }

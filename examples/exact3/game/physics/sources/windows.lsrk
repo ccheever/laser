@@ -29,19 +29,10 @@ fn ps_flat(b: PsWindow, planar: bool) -> PsWindow:
 	if not planar: return b
 	return PsWindow(lo: GMV3(x: b.lo.x, y: b.lo.y, z: 0.0), hi: GMV3(x: b.hi.x, y: b.hi.y, z: 0.0))
 
-// Match the pinned arm64 Rust min/max policy for mixed zero ties.
-// The shared helpers keep the first operand on equality.
-fn ps_min(a, b: f32) -> f32:
-	if a==b: return f32_from_bits(f32_to_bits(a)|f32_to_bits(b))
-	return gm_min(a:, b:)
-
-fn ps_max(a, b: f32) -> f32:
-	if a==b: return f32_from_bits(f32_to_bits(a)&f32_to_bits(b))
-	return gm_max(a:, b:)
-
+// Shared math handles a single NaN and selects the target's zero tie.
 fn ps_union(a, b: PsWindow) -> PsWindow:
-	let lo=GMV3(x: ps_min(a: a.lo.x, b: b.lo.x), y: ps_min(a: a.lo.y, b: b.lo.y), z: ps_min(a: a.lo.z, b: b.lo.z))
-	let hi=GMV3(x: ps_max(a: a.hi.x, b: b.hi.x), y: ps_max(a: a.hi.y, b: b.hi.y), z: ps_max(a: a.hi.z, b: b.hi.z))
+	let lo=GMV3(x: gm_min(a: a.lo.x, b: b.lo.x), y: gm_min(a: a.lo.y, b: b.lo.y), z: gm_min(a: a.lo.z, b: b.lo.z))
+	let hi=GMV3(x: gm_max(a: a.hi.x, b: b.hi.x), y: gm_max(a: a.hi.y, b: b.hi.y), z: gm_max(a: a.hi.z, b: b.hi.z))
 	return PsWindow(lo:, hi:)
 
 fn ps_corner(b: PsWindow, i: u32) -> GMV3:

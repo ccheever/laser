@@ -91,3 +91,11 @@ pub fn state(words: &[u32]) -> ClipState {
         _ => unreachable!(),
     }
 }
+
+// Keep the last representable u32 loan available when geometric
+// growth would overshoot it. A retry must always make progress.
+pub fn next_words(old: usize, extra: usize) -> usize {
+    let next = old.saturating_mul(2).saturating_add(extra).min(u32::MAX as usize);
+    assert!(next > old, "word loan exhausted");
+    next
+}

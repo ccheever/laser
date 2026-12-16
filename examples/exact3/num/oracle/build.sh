@@ -30,7 +30,7 @@ clang -std=c11 -O3 -ffp-contract=off -fstack-usage -c "$d/direct.c" -o "$d/repla
 llvm-ar rcsD "$d/libreplay.a" "$d/replay.o"
 cd "$RUST_TREE"
 rustc --edition 2024 -O --crate-name k --crate-type rlib "$d/bindings.rs" -Lnative="$d" -lstatic=replay --out-dir "$d"
-rustc --edition 2021 -Clto=thin -Ccodegen-units=1 -Cpanic=abort -O "$d/check.rs" --extern k="$d/libk.rlib" --extern exact_num="$d/stock-target/release/libexact_num.rlib" -o "$d/check"
+rustc --edition 2021 -Clto=thin -Ccodegen-units=1 -Cpanic=abort -O "$d/check.rs" --extern k="$d/libk.rlib" --extern exact_num="$(cat "$d/stock-rlib")" -o "$d/check"
 cd "$d"
 "$d/check"
 node "$NUM_DIR/oracle/replay.mjs"

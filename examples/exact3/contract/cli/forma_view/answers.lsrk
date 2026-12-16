@@ -1,0 +1,91 @@
+// Input starts with the requested name followed by all folded icon names.
+pub fn cli_fv_no_token(s: Slice[u8], edit dst: Slice[u8]) -> i64:
+	let n=cli_fv_size(s)
+	if n==0: return -2
+	var icon=false
+	for i in 0..<n:
+		if cli_fv_start(s:,i:)<2: return -2
+		if i!=0 and cli_fv_same(s:,i: 0,j: i): icon=true
+	var p: i64=0
+	cli_fv_put(edit dst:,edit p:,v: b"{\"message\":\"")
+	if not icon: cli_fv_put(edit dst:,edit p:,v: b"no token ")
+	cli_fv_put(edit dst:,edit p:,v: b"\x60")
+	cli_fv_escape(edit dst:,edit p:,s:,i: 0)
+	cli_fv_put(edit dst:,edit p:,v: b"\x60")
+	if icon: cli_fv_put(edit dst:,edit p:,v: b" is an icon: \x60describe\x60, \x60resolve\x60 and \x60explain\x60 read an icon; \x60uses\x60 takes a token")
+	cli_fv_put(edit dst:,edit p:,v: b"\"}")
+	return p
+
+fn cli_fv_diagnostic(s: Slice[u8], file,i: u32, edit dst: Slice[u8], edit p: i64) -> unit:
+	cli_fv_put(edit dst:,edit p:,v: b"{\"col\":")
+	cli_fv_field(edit dst:,edit p:,s:,i: i+1)
+	cli_fv_put(edit dst:,edit p:,v: b",\"file\":")
+	cli_fv_field(edit dst:,edit p:,s:,i: file)
+	cli_fv_put(edit dst:,edit p:,v: b",\"id\":")
+	cli_fv_field(edit dst:,edit p:,s:,i: i+2)
+	cli_fv_put(edit dst:,edit p:,v: b",\"line\":")
+	cli_fv_field(edit dst:,edit p:,s:,i:)
+	cli_fv_put(edit dst:,edit p:,v: b",\"message\":")
+	cli_fv_field(edit dst:,edit p:,s:,i: i+3)
+	cli_fv_put(edit dst:,edit p:,v: b"}")
+	return
+
+pub fn cli_fv_located(s: Slice[u8], edit dst: Slice[u8]) -> i64:
+	if cli_fv_size(s)!=6: return -2
+	var file: u32=0
+	if cli_fv_start(s:,i: 1)!=1: file=1
+	var p: i64=0
+	cli_fv_diagnostic(s:,file:,i: 2,edit dst:,edit p:)
+	return p
+
+pub fn cli_fv_refused(s: Slice[u8], edit dst: Slice[u8]) -> i64:
+	let n=cli_fv_size(s)
+	if n%4!=1: return -2
+	var p: i64=0
+	cli_fv_put(edit dst:,edit p:,v: b"{\"diagnostics\":[")
+	for i in 0..<n/4:
+		if i!=0: cli_fv_put(edit dst:,edit p:,v: b",")
+		cli_fv_diagnostic(s:,file: 0,i: 1+i*4,edit dst:,edit p:)
+	cli_fv_put(edit dst:,edit p:,v: b"],\"message\":\"the design is refused\"}")
+	return p
+
+// Axes are encoded in declaration order as name, radix and value strings.
+// Reverse division selects the value. Publish in sorted map order and
+// keep the last declaration for repeated keys, as serde_json does.
+pub fn cli_fv_modes_of(s: Slice[u8], tuple: u64, edit dst: Slice[u8]) -> i64:
+	facets fuel
+	let count=cli_fv_size(s)
+	var axes: Arena[u32]=arena_new(0)
+	var at: u32=0
+	while at<count:
+		if count-at<2 or cli_fv_start(s:,i: at)<2: return -2
+		let radix=cli_fv_word(s:,i: at+1)
+		if radix==0 or radix>count-at-2: return -2
+		if not axes.push(at): return -3
+		at+=radix+2
+	var p: i64=0
+	cli_fv_put(edit dst:,edit p:,v: b"{")
+	var prior: u32=count
+	while true:
+		var best=count
+		var choice=count
+		var rest=tuple
+		var j=axes.len
+		while j>0:
+			j-=1
+			let i=axes.at(j)
+			let r=as_u64(cli_fv_word(s:,i: i+1))
+			let slot=as_u32(rest%r)
+			rest=rest/r
+			if prior!=count and cli_fv_cmp(s:,i:,j: prior)<=0: continue
+			if best!=count and cli_fv_cmp(s:,i:,j: best)>=0: continue
+			best=i
+			choice=i+2+slot
+		if best==count: break
+		if prior!=count: cli_fv_put(edit dst:,edit p:,v: b",")
+		cli_fv_field(edit dst:,edit p:,s:,i: best)
+		cli_fv_put(edit dst:,edit p:,v: b":")
+		cli_fv_field(edit dst:,edit p:,s:,i: choice)
+		prior=best
+	cli_fv_put(edit dst:,edit p:,v: b"}")
+	return p

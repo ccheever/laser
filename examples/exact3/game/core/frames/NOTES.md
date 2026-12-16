@@ -26,13 +26,74 @@ The remaining integrated paths need these shared interfaces.
   and reader indexes. The closed graphs use the new bank primitives
   with their fixed projections.
 
+### Frame recorder and publication
+
+For src/tests/present_prepare.rs the detached attempt now stops each
+owner through gc_read_leave and walks the Reads banks in the order of
+the cursor. A caught panic prevents the frame from consuming breaks.
+Outside panic and duplicate refusal are inputs at the call boundary.
+Please provide the actual read_scene callback run with the captured
+World and the Looks judgment, plus the retained capacities for the
+nested allocations. The recorder cannot determine whether a foreign
+closure returned or committed a conflicting declaration.
+
+For src/present.rs Epochs.pending now retains the real shared break
+arenas and returns a one-based ordinal to the World Vec mirror. World
+still owns that Vec and takes it independently. Please expose the same
+live K root to World, checkpoint rollback, proof and presentation so
+take can consume it directly. The style directory retains old and new
+roots, compares the bake first and records changes in both directions.
+The missing interface is an immutable typed directory loan for
+arbitrary codecs with Look callbacks, and the shared pinned Publish
+value and static-name tables for the frame. The word specialization
+cannot carry an erased value or a user callback.
+
+For tests/present_fixes.rs the recorder now distinguishes acquisitions
+before a closure from the branch inside it. The four-frame Outside
+traces cover row, resource, Links, pages and query routing and the
+three fault masks. Please supply the actual World observers for the
+captured guards and iterators, together with the callback environment
+for Panics and Carried and the owner, name and source site of a proof
+mismatch. These values cannot be recovered from recorder triples.
+
+For src/present/scopes.rs the live adapter lends flattened column
+counts, kinds and owner spill to K. Explicit dependencies pass only
+their tag and schema slot. K chooses the counter, applies add or
+removal and visits inline and spilled owner bits. The Rust reverse
+index still needs a stable ordered projection for every dependency and
+a lower-bound range over that index. The recording cursor enumerates
+one bank and cannot seek the readers of an observed change.
+
+For src/present/publish.rs the projection now reserves once, resolves
+full-width slots and retains withdrawals and logged births in emission
+order. A bad second slot discards the private prefix. Please expose the
+live Looks projection with the immutable Publish value table, slot-to-
+value lookup after commit and a common publication point with the typed
+deadline keepers and owner maps. A slot alone gives no access to the
+erased bytes or their lifetime.
+
+For src/present/driver.rs the live adapter now passes abort state, turn
+counts and epoch loans to K. The detached driver accepts only completed
+read steps and preserves the exact cursor on spill or triple refusal.
+Please provide the live World read-only token spanning the game call, a
+shared Recorder in the typed Reads callbacks, and direct access to the
+World pending owner from both Scopes and Looks. The recorder itself
+cannot lend a World or replace the captured callback environment.
+
 ### Joined provider check
 
-At aa4e82d684 the Rust-free Core check stops at shared/records.lsrk.
-The Game Data provider adds GdsSort and further declarations. Please
-refresh records.lsrk, shapes_test.lsrk, values_test.lsrk and
-diagnostics_test.lsrk together from game/data/shared. All four differ
-on this revision. The Store and meter copies match.
+At 9103dc16d5 Core's Rust-free provider gate stops at shared/lerp.lsrk.
+Please refresh that file from game/math/shared and fields.lsrk,
+fields_test.lsrk, sort.lsrk and sort_test.lsrk from game/data/shared.
+The four Game Data files flagged at aa4e82d684 now match.
+The independent Core build script also reports an outdated resourcewire
+sweep for shared/data_codec.lsrk. Please refresh that provider sample.
+
+Both breaks_provider and recording_provider expose GcEntity. Directly
+importing them together reports a shared type conflict. The standalone
+session checks the declarations for identity, gives the slot helper
+and the recorder one GcEntity definition and routes the scratch breaks
+import there. The shared operation bodies remain unchanged.
 
 ### Store and proof follow-up
 

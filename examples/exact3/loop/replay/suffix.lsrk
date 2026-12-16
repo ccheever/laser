@@ -1,0 +1,82 @@
+// Conflict keys include the evidence kind. Ignore malformed lines in
+// this pass: the record parser owns syntax and duration diagnostics.
+// A slot carries the first row ID for comparison, a two-bit branch
+// mask per kind, and two previous output line numbers.
+fn lo_replay_conflict_slot(text: Slice[u8], rows: Slice[u64], id, count: u32, edit slots: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	let name=rows[id*5]
+	let command=text.tail(as_u32(name>>32)).take(as_u32(name))
+	var opt=rows[id*5+1]
+	let present=opt!=LO_REPLAY_ABSENT
+	if not present: opt=0
+	let prepare=text.tail(as_u32(opt>>32)).take(as_u32(opt))
+	let found=lo_replay_search(text:,rows:,slots: slots.take(count*3),command:,prepare:,present:)
+	if (found&0x80000000)!=0:
+		let pos=(found&0x7fffffff)*3
+		var end=count*3
+		while end>pos:
+			end-=1
+			slots[end+3]=slots[end]
+		slots[pos]=as_u64(id)
+		slots[pos+1]=0
+		slots[pos+2]=0
+	return found
+
+fn lo_replay_tail(input: Slice[u8], skip, branch: u32, concurrent: bool, edit bytes: Slice[u8], edit rows: Slice[u64], edit slots: Slice[u64], edit failures: Slice[u64], edit cursor: Slice[u32]) -> bool:
+	facets no_gc, fuel
+	var at: u32=0
+	var line: u32=0
+	var info: FixedArray[u32,2]=fixed_new()
+	while at<input.len:
+		let stop=lo_replay_line(text: input,start: at)
+		let s=input.tail(at).take(stop-at)
+		line+=1
+		at=stop
+		if at<input.len: at+=1
+		if line<=skip: continue
+		let id=cursor[0]
+		if id>=rows.len/5 or cursor[1]>=slots.len/3: return false
+		let status=lo_replay_decode_row(s:,start: cursor[2],edit bytes:,edit row: rows.tail_mut(id*5),edit info: info.as_mut_slice())
+		if status==3: return false
+		if status!=0: continue
+		cursor[0]+=1
+		cursor[2]=info[1]
+		let found=lo_replay_conflict_slot(text: bytes.take(info[1]),rows: rows.take(id*5+5),id:,count: cursor[1],edit slots:)
+		if (found&0x80000000)!=0: cursor[1]+=1
+		let pos=(found&0x7fffffff)*3
+		let kind=as_u32(rows[id*5+4])
+		let mask=slots[pos+1]
+		if branch!=0:
+			slots[pos+1]=mask|(as_u64(branch)<<(2*kind))
+			continue
+		if concurrent and ((mask>>(2*kind))&3)!=3: continue
+		let last=slots[pos+2]
+		let shift=32*kind
+		let prior=as_u32(last>>shift)
+		slots[pos+2]=(last&(~(as_u64(0xffffffff)<<shift)))|(as_u64(line)<<shift)
+		if prior!=0:
+			let n=cursor[3]
+			if n>=failures.len/3: return false
+			failures[n*3]=as_u64(prior)
+			failures[n*3+1]=as_u64(line)
+			failures[n*3+2]=rows[id*5]
+			cursor[3]+=1
+	return true
+
+// Return number of triples (prior, current, command span) or all ones
+// for a short loan. Append checks first compare the base byte prefix.
+@export_abi
+pub fn lo_replay_conflicts(base, main, submitted, output: Slice[u8], concurrent: bool, edit bytes: Slice[u8], edit rows: Slice[u64], edit slots: Slice[u64], edit failures: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	var skip: u32=0
+	var at: u32=0
+	while at<base.len:
+		skip+=1
+		at=lo_replay_line(text: base,start: at)
+		if at<base.len: at+=1
+	var cursor: FixedArray[u32,4]=fixed_new()
+	if concurrent:
+		if not lo_replay_tail(input: main,skip:,branch: 1,concurrent:,edit bytes:,edit rows:,edit slots:,edit failures:,edit cursor: cursor.as_mut_slice()): return LO_REPLAY_NONE
+		if not lo_replay_tail(input: submitted,skip:,branch: 2,concurrent:,edit bytes:,edit rows:,edit slots:,edit failures:,edit cursor: cursor.as_mut_slice()): return LO_REPLAY_NONE
+	if not lo_replay_tail(input: output,skip:,branch: 0,concurrent:,edit bytes:,edit rows:,edit slots:,edit failures:,edit cursor: cursor.as_mut_slice()): return LO_REPLAY_NONE
+	return cursor[3]

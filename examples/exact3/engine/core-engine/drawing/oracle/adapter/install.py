@@ -58,7 +58,6 @@ def install(rust,work,abi):
     tree=work/"integrated"
     os.environ["CE_DRAW_ABI"]=str(abi)
     os.environ["CE_DRAW_TRANSPORT"]=str(here.parents[1]/"vendor/plan/values/transport.rs")
-    os.environ["CE_DRAW_COLUMNS"]=str(here.parents[1]/"vendor/engine/core-plan/bytecode/tables.rs")
     if not tree.exists():
         shutil.copytree(rust,tree,symlinks=True,ignore=shutil.ignore_patterns(".git","target",".lake"))
     for name in ("Cargo.lock","engine/core-engine/Cargo.toml","engine/core-link/Cargo.toml"):

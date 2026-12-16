@@ -1,3 +1,5 @@
+from "cli_transfers.lsrk" import XcliParseFailure
+
 // Adapted from base/toml/projection.lsrk (007).
 fn xcli_catalog_quoted(edit dst: Slice[u8], at: u32, value: Slice[u8]) -> u32:
 	var i=base_toml_write(edit dst:, at:, src: b"\x60")
@@ -102,7 +104,7 @@ fn xcli_catalog_expected(kind: u32, edit d: Slice[u8], edit p: u32) -> unit:
 	else if kind==54: xcli_p_b(edit d:, edit p:, s: b"struct Row")
 	else: xcli_p_b(edit d:, edit p:, s: b"a sequence")
 
-fn xcli_catalog_problem(s: Slice[u8], e: Slice[u32], b, fields: Slice[u8], n, kind: u32, missing: u64, edit d: Slice[u8]) -> u32:
+fn xcli_catalog_problem(s: Slice[u8], e: Slice[u32], b, fields: Slice[u8], n, kind: u32, missing: u64, edit span: u64, edit d: Slice[u8]) -> u32:
 	facets fuel
 	var a=e[n+5]
 	var end=e[n+6]
@@ -110,6 +112,7 @@ fn xcli_catalog_problem(s: Slice[u8], e: Slice[u32], b, fields: Slice[u8], n, ki
 	if kind==0:
 		a=e[n+2]
 		end=e[n+3]
+	span=(as_u64(a)<<32)|as_u64(end)
 	var p=base_toml_context(s:, start: a, width: end-a, edit dst: d)
 	let tag=e[n]
 	if missing!=0:
@@ -159,6 +162,11 @@ fn xcli_catalog_problem(s: Slice[u8], e: Slice[u32], b, fields: Slice[u8], n, ki
 // Only descend after validating each container. The reader owns sibling order.
 fn xcli_catalog_types(s: Slice[u8], e: Slice[u32], b: Slice[u8], edit d: Slice[u8]) -> u32:
 	facets fuel
+	var span: u64=0
+	return xcli_catalog_walk(s:, e:, b:, edit span:, edit d:)
+
+fn xcli_catalog_walk(s: Slice[u8], e: Slice[u32], b: Slice[u8], edit span: u64, edit d: Slice[u8]) -> u32:
+	facets fuel
 	var fields: FixedArray[u8, 256]=fixed_new()
 	var kinds: FixedArray[u32, 6]=fixed_new()
 	var masks: FixedArray[u32, 6]=fixed_new()
@@ -173,7 +181,7 @@ fn xcli_catalog_types(s: Slice[u8], e: Slice[u32], b: Slice[u8], edit d: Slice[u
 		if child==0:
 			if kind<64:
 				let absent=xcli_catalog_field(d: fields.as_slice().take(size), key: b"", seen: masks[depth], missing: true)
-				if absent!=0: return xcli_catalog_problem(s:, e:, b:, fields: fields.as_slice().take(size), n:, kind:, missing: absent, edit d:)
+				if absent!=0: return xcli_catalog_problem(s:, e:, b:, fields: fields.as_slice().take(size), n:, kind:, missing: absent, edit span:, edit d:)
 			if depth==0: break
 			depth-=1
 			child=e[n+11]
@@ -196,7 +204,7 @@ fn xcli_catalog_types(s: Slice[u8], e: Slice[u32], b: Slice[u8], edit d: Slice[u
 		else if want==85: good=tag==7 and e[child+9]<2147483648
 		else if want>0 and want<64: good=tag<=4
 		else if want>0: good=tag==5 or tag==6
-		if not good: return xcli_catalog_problem(s:, e:, b:, fields: fields.as_slice().take(size), n: child, kind: want, missing: 0, edit d:)
+		if not good: return xcli_catalog_problem(s:, e:, b:, fields: fields.as_slice().take(size), n: child, kind: want, missing: 0, edit span:, edit d:)
 		if tag<=6:
 			depth+=1
 			n=child
@@ -206,19 +214,43 @@ fn xcli_catalog_types(s: Slice[u8], e: Slice[u32], b: Slice[u8], edit d: Slice[u
 		else: child=e[child+11]
 	return 0
 
+// Reserve the v1 header and the two text lengths before writing a diagnostic.
+// The source and the failure loan live until the caller publishes the reply.
+fn xcli_catalog_seal(edit loan: Slice[u8], msg, n, first, end: u32) -> XcliParseFailure:
+	let error=XcliParseFailure(subject: 20, message: msg, first:, end:)
+	xcli_p_set(edit dst: loan, i: error.message, x: n)
+	xcli_p_set(edit dst: loan, i: 4, x: error.subject)
+	xcli_p_set(edit dst: loan, i: 8, x: error.message)
+	xcli_p_set(edit dst: loan, i: 12, x: error.first)
+	xcli_p_set(edit dst: loan, i: 16, x: error.end)
+	return error
+
 @export_abi
-pub fn xcli_catalog_error(src: Slice[u8], edit events: Slice[u32], edit bytes: Slice[u8], edit dst: Slice[u8]) -> i64:
+pub fn xcli_build_table(src: Slice[u8], unix: bool, edit events: Slice[u32], edit bytes: Slice[u8], edit failure: Slice[u8], edit dst: Slice[u8]) -> i64:
 	facets fuel
-	let size=base_toml_sorted(s: src, edit events:, edit text: bytes)
-	if size==-4294967297: return -1
-	var p: u32=0
-	xcli_p_b(edit d: dst, edit p:, s: b"error: tables/operations.toml does not parse: ")
-	if p>dst.len: return -1
+	let result=xcli_catalog(src:, unix:, edit events:, edit bytes:, edit dst:)
+	if result>=-1: return result
+	var msg: u32=20
+	xcli_p_s(edit d: failure, edit p: msg, s: b"tables/operations.toml")
+	if failure.len<msg+4: return -1
+	var span: u64=0
 	var n: u32=0
-	if size<0: n=base_toml_diagnostic(s: src, events:, full: true, edit dst: dst.tail_mut(p))
-	else: n=xcli_catalog_types(s: src, e: events, b: bytes, edit d: dst.tail_mut(p))
-	if n==0: return -2
-	if n>=dst.len-p: return -1
-	p+=n
+	if result==-2:
+		span=(as_u64(events[1])<<32)|as_u64(events[1]+events[2])
+		// A raw loan can fail before the Rust read_to_string boundary.
+		// Quoting that line would publish invalid text in the shared loan.
+		if events[0]==0: n=base_toml_write(edit dst: failure, at: msg+4, src: b"invalid UTF-8\n")-msg-4
+		else: n=base_toml_diagnostic(s: src, events:, full: true, edit dst: failure.tail_mut(msg+4))
+	else:
+		n=xcli_catalog_walk(s: src, e: events, b: bytes, edit span:, edit d: failure.tail_mut(msg+4))
+	if n>failure.len-msg-4: return -1
+	let error=xcli_catalog_seal(edit loan: failure, msg:, n:, first: as_u32(span>>32), end: as_u32(span))
+	var p: u32=0
+	xcli_p_u(edit d: dst, edit p:, x: 1)
+	xcli_p_b(edit d: dst, edit p:, s: b"error: ")
+	xcli_p_r(edit d: dst, edit p:, g: failure, ref: error.subject)
+	xcli_p_b(edit d: dst, edit p:, s: b" does not parse: ")
+	xcli_p_r(edit d: dst, edit p:, g: failure, ref: error.message)
 	xcli_p_b(edit d: dst, edit p:, s: b"\n")
+	if p>dst.len: return -1
 	return as_i64(p)

@@ -60,16 +60,16 @@ pub fn open<const DATA: bool, const EDITS: bool, const ROUTES: bool, const SELEC
         platform: Box::new(Fixed),
         column: exact_kernel_style::style::metrics::Column::Web,
     };
-    let next = |s, ok, found| ffi::cp_step(s, SELECT, false, ok, found).unwrap();
-    assert_eq!(next(0, true, false), 1);
+    let mut loan = [0u64; 6];
+    loan[0] = ffi::cp_step(0, SELECT, false, true, false).unwrap().into();
+    assert_eq!(loan[0], 1);
     let mut engine =
         CoreEngine::<DATA, EDITS, ROUTES, SELECT>::product(plan, at(3) as _, host, links).unwrap();
-    let mut step = next(1, true, false);
-    let mut ack = None;
-    let mut node = None;
+    let mut step = ffi::cp_resume(SELECT, true, false, 0, 0, 0, 0, &mut loan).unwrap();
     let mut retirement = None;
     loop {
         let mut ok = true;
+        let mut payload = (0, 0, 0, 0);
         let mut found = false;
         match step {
             2 => {
@@ -79,32 +79,31 @@ pub fn open<const DATA: bool, const EDITS: bool, const ROUTES: bool, const SELEC
             3 => {
                 let rev = engine.take_revision().unwrap().unwrap();
                 let h = rev.header;
-                ack = Some(Acknowledgement::new(h.session, h.revision, h.generation));
+                payload = (h.session, h.revision, h.generation, 0);
                 std::hint::black_box(rev);
             }
-            4 => ok = engine.acknowledge(ack.take().unwrap()) == Verdict::Accepted,
+            4 => {
+                ok = engine.acknowledge(Acknowledgement::new(
+                    loan[1],
+                    loan[2],
+                    loan[3].try_into().unwrap(),
+                )) == Verdict::Accepted
+            }
             5 | 8 | 9 => {
-                let key = text(
-                    index,
-                    match step {
-                        5 => 4,
-                        8 => 5,
-                        _ => 6,
-                    },
-                );
+                let key = text(index, loan[5].try_into().unwrap());
                 match engine.sync(Question::Find {
                     test_id: key.into(),
                 }) {
                     Ok(Answered::Node(value)) => {
                         found = value.is_some();
-                        node = value;
+                        payload.3 = value.unwrap_or_default();
                     }
                     _ => ok = false,
                 }
             }
             6 => {
                 ok = engine.post(Event::Scroll {
-                    node: node.take().unwrap(),
+                    node: loan[4].try_into().unwrap(),
                     motion: ScrollMotion::End,
                     position: None,
                 }) == Verdict::Queued
@@ -119,6 +118,9 @@ pub fn open<const DATA: bool, const EDITS: bool, const ROUTES: bool, const SELEC
             13 => break,
             _ => panic!("frame rejected for {}", text(index, 0)),
         }
-        step = next(step, ok, found);
+        step = ffi::cp_resume(
+            SELECT, ok, found, payload.0, payload.1, payload.2, payload.3, &mut loan,
+        )
+        .unwrap();
     }
 }

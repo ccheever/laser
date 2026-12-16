@@ -1,0 +1,9 @@
+#!/usr/bin/env bash
+set -euo pipefail
+cd "$(dirname "$0")"
+export AT_WORK="${AT_WORK:-${CARGO_TARGET_DIR:?}/forms}"
+source ../oracle/environment.sh
+if [[ ${1:-} == build ]]; then
+    export RUST_TREE="${RUST_TREE:-$AT_WORK/no-rust-inputs}"
+fi
+python3 -B oracle/run.py "$@"

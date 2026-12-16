@@ -1,13 +1,16 @@
 """One isolated kmutate work directory per implementation."""
 import csv
-from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 import shutil
 import hashlib, json, re, subprocess, sys
 
-def fingerprint(stage,module):
+def fingerprint(stage,module,compiler_pin):
     subprocess.run([sys.executable,'audit_run.py',module,'--render'],cwd=stage,check=True)
-    pending=['tests.lsrk',module]
+    # Vendored fragments are joined into tests and hashed in full below.
+    # Their standalone imports are relative to the original provider tree.
+    pending=['tests.lsrk']
+    if '/' not in module:
+        pending.append(module)
     bodies={}
     while pending:
         f=pending.pop()
@@ -17,6 +20,13 @@ def fingerprint(stage,module):
     if module=='payloads.lsrk':
         bodies['payload.js']=(stage/'payload.js').read_bytes()
         bodies['wasm.js']=(stage/'wasm.js').read_bytes().split(b'const table=')[0]
+    # Hash the complete vendored inputs, the actual joined cases (including
+    # their selected vector fields), imported siblings and the replay tools.
+    for name in ('audit_run.py','join.py','replay.py','fast.js','pass_cases.py'):
+        bodies[name]=(stage/name).read_bytes()
+    for path in (stage/'vendor').rglob('*.lsrk'):
+        bodies[path.relative_to(stage).as_posix()]=path.read_bytes()
+    bodies['compiler']=compiler_pin.encode()
     h=hashlib.sha256()
     for f,body in sorted(bodies.items()):
         h.update(f.encode()+b'\0'+hashlib.sha256(body).digest())
@@ -40,6 +50,9 @@ def audit(root,work,run,report,modules,selected=None):
         stage.mkdir(exist_ok=True,parents=True)
         for p in (root/'vendor/base').glob('*.lsrk'):
             shutil.copyfile(p,stage/p.name)
+            (stage/'vendor/base').mkdir(exist_ok=True,parents=True)
+            shutil.copyfile(p,stage/'vendor/base'/p.name)
+        shutil.copyfile(root.parent/'shared/oracle/wasm.js',stage/'fast.js')
         for p in (root/'oracle').glob('*_test.lsrk'):
             shutil.copyfile(p,stage/p.name)
         from join import stage_shared
@@ -51,9 +64,9 @@ def audit(root,work,run,report,modules,selected=None):
             (stage/m).parent.mkdir(exist_ok=True,parents=True)
             shutil.copyfile(root/m,stage/m)
         (stage/'subject').write_text(name)
-        digest=fingerprint(stage,name)
+        digest=fingerprint(stage,name,report['compiler_pin'])
         previous=saved.get(name)
-        if not selected and previous and previous['sha256']==digest:
+        if not selected and previous and previous['compiler_pin']==report['compiler_pin'] and previous['sha256']==digest:
             entry=previous.copy()
             survivors=entry.pop('survivors')
             report['rungs']['2'].append(entry)
@@ -65,7 +78,7 @@ def audit(root,work,run,report,modules,selected=None):
         path.unlink(missing_ok=True)
         step='audit_'+name
         run(2,step,['kmutate',name,'--root','.','--max','40','--seed','1',
-            '--out',path,'--run',cmd],cwd=stage)
+            '--out',path,'--jobs','2','--fast',cmd+' --fast','--run',cmd],cwd=stage)
         entry=next(x for x in report['rungs']['2'] if x['name']==step)
         rows=list(csv.DictReader(path.open(),delimiter='\t')) if path.exists() else []
         entry.update(compiler_pin=report['compiler_pin'],sha256=digest)
@@ -79,7 +92,8 @@ def audit(root,work,run,report,modules,selected=None):
             report['failed_steps'].remove(step)
         print(name,entry['refused_count'],'refused,',len(survivors),'survived',flush=True)
         return {(r['file'],r['line'],r['was'],r['became']) for r in survivors}
-    with ThreadPoolExecutor(max_workers=2) as pool:
-        seen=set().union(*pool.map(one,subjects))
+    seen=set()
+    for subject in subjects:
+        seen.update(one(subject))
     for item in sorted(known^seen):
         report['failed_steps'].append('unmatched mutation '+str(item))

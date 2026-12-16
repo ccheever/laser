@@ -39,6 +39,8 @@ fn colors(f: &mut std::fs::File) {
         ("dumb", "truecolor"),
         ("vt100", ""),
         ("", ""),
+        ("", "1"),
+        ("", "11"),
         ("unknown-terminal", ""),
         ("unknown", "24bit"),
         ("foo", "24bit"),
@@ -62,7 +64,7 @@ fn colors(f: &mut std::fs::File) {
         for disabled in [false, true] {
             std::env::set_var("TERM", term);
             std::env::set_var("COLORTERM", hint);
-            std::env::set_var("NO_COLOR", if disabled { "1" } else { "" });
+            if disabled { std::env::set_var("NO_COLOR", "1"); } else { std::env::remove_var("NO_COLOR"); }
             let value = exact_terminal::ColorDepth::detect() as u8;
             writeln!(f, "env {disabled} _{term} _{hint} {value}").unwrap();
         }
@@ -679,6 +681,18 @@ fn keyboard(f: &mut std::fs::File) {
         (b"\x1b[65534;3u", false, false),
         (b"\x1b[65535;3u", true, false),
         (b"\x1b[65535;3u", false, false),
+        (b"\x1b[32;1u", false, false),
+        (b"\x1b[32;64u", false, false),
+        (b"\x1b[32;65u", false, false),
+        (b"\x1b[32;66u", false, false),
+        (b"\x1b[32;129u", false, false),
+        (b"\x1b[32;193u", false, false),
+        (b"\x1b[32;194u", false, false),
+        (b"\x1b[55295;5u", false, false),
+        (b"\x1b[55296;5u", false, false),
+        (b"\x1b[57342;5u", false, false),
+        (b"\x1b[57343;5u", false, false),
+        (b"\x1b[57344;5u", false, false),
         (b"\x1b[65536;3u", true, false),
         (b"\x1b[65536;3u", false, false),
         (b"\x1b[99999;3u", true, false),

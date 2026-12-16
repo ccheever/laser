@@ -10,7 +10,7 @@
     "$LASER verify siblings/suite.lsrk --lean --target=wasm32 --json",
     "$LASER build siblings/suite.lsrk --target=wasm32 --lean --release -o replay.wasm",
     "node $ENGINE/oracle/wasm.mjs",
-    "$LASER verify joined.lsrk --target=native64 --lean --json",
+    "$LASER verify joined.lsrk --lean --target=native64 --json",
     "$LASER build joined.lsrk --target=native64 --lean --release --emit-abi joined",
     "clang -std=c11 -O3 -ffp-contract=off -c joined/joined.c -o joined.o",
     "$LASER verify joined.lsrk --lean --target=wasm32 --json",
@@ -30,6 +30,7 @@
       "isolates.lsrk": "f697f023ea8075ccd867fc79c1d7f042ef2664378bf25fc73935ee897c6b16ac",
       "item_rows.lsrk": "8cb588fa4d62e22986d7e32a8091e90c78685e0731e1de790655abf8dfcfb461",
       "levels.lsrk": "2b6d36652dc07b0a52f64aa7866436bd0afa35560f39e546e344817b9017734d",
+      "mapped_sources.lsrk": "2b310bbf379f2eca9b935fae0d69f4efe70951579d682eecabfaf2955d4f4341",
       "paint_state.lsrk": "5a7e938d229719a8000d573c0dddaa0c044dc6fb5ead646ae4d1179928bc5be9",
       "piece_map.lsrk": "7f941f7ea90f4868092a055ff523cb4756e783955e345b09439e99ab566ba429",
       "placements.lsrk": "9ded48a3d28d1c54636ec67398e28f43d39b28f20c5a20557987e688e2e3df28",
@@ -54,6 +55,7 @@
       "isolates_test.lsrk": "aa6659e04bf26c21a450b822d4f7f5ea69693745a59a73cf6bd0c417c0d8d19e",
       "item_rows_test.lsrk": "5514166ff65bdbb298d4096be83136c3d9b31f20267413bc766a0c7de03676b8",
       "levels_test.lsrk": "6d0ab39510dace310e9c5356d50cd84013890f126b249525291752bafc14586b",
+      "mapped_sources_test.lsrk": "a8c1345d50c5f1d47a006ee5fb8303b763758c79479e4b9e156b6854c8678572",
       "paint_state_test.lsrk": "7ddfb57296f592a2247723b97e521c8e704a1dfbdaed52924edbba8c46a0deb5",
       "piece_map_test.lsrk": "1967a52e8cc54da2b7c701f37f562a356719475419881341192b67fad8b44540",
       "placements_test.lsrk": "44ea894b94496e7f9c62ec2673d518c2ed71d0140eed3e53cd4fa853f86ac487",
@@ -67,31 +69,45 @@
       "utf8_loan_test.lsrk": "4eac20f429118de174904f37e8bb6f94f7dcdf5b6b4c8646bd9ef33cfa3dc440",
       "visitor_test.lsrk": "1b653d6e6eb6c9f31d0ffefd1793bb0d91b5f1db6cb2df98b1bedfb7d435fcfc"
     },
-    "passed_per_arm": 25,
+    "passed_per_arm": 27,
     "native64": {
-      "approved": 43,
+      "approved": 49,
       "residual": 0
     },
     "wasm32": {
-      "approved": 43,
+      "approved": 49,
       "residual": 0
     },
-    "wasm": 25
+    "wasm": 27
   },
   "joined": {
     "paths": [
+      "core/parts.lsrk",
+      "core/scan.lsrk",
+      "core/owner.lsrk",
+      "core/scan_owner.lsrk",
+      "core/inline.lsrk",
+      "core/edges.lsrk",
       "flow/whitespace.lsrk",
       "flow/items.lsrk",
       "flow/index.lsrk",
+      "flow/access.lsrk",
       "flow/paragraph.lsrk",
       "flow/store.lsrk",
       "flow/publish.lsrk",
       "flow/views.lsrk",
+      "flow/owner.lsrk",
+      "flow/item_owner.lsrk",
       "bidi/bidi.lsrk",
-      "bidi/sequence.lsrk",
       "bidi/css.lsrk",
-      "bidi/visual.lsrk",
+      "bidi/sequence.lsrk",
       "bidi/embedding.lsrk",
+      "bidi/paragraph.lsrk",
+      "bidi/project.lsrk",
+      "bidi/tailor.lsrk",
+      "bidi/visual.lsrk",
+      "bidi/owner.lsrk",
+      "bidi/css_owner.lsrk",
       "itemize/scripts.lsrk",
       "itemize/shaping.lsrk",
       "prepare/prepared.lsrk",
@@ -108,13 +124,13 @@
       "edit/source.lsrk",
       "edit/edit.lsrk"
     ],
-    "symbols": 1419,
-    "sha256": "70a9f2de9738bb6166cfee70d0a763d3a8968187f7ee444d99b530998ea33eea",
-    "approved": 1444,
-    "residual": 934,
+    "symbols": 1507,
+    "sha256": "d389c20cc0366b498558e768856882d4e314e470fb383388c139f81b9f3bacb5",
+    "approved": 2027,
+    "residual": 1125,
     "wasm32": {
-      "approved": 1444,
-      "residual": 934
+      "approved": 2027,
+      "residual": 1125
     }
   }
 }

@@ -148,19 +148,61 @@ impl MotionStore {
     }
 }
 
-// The generated binding needs exclusive access even for scalar reads.
-// No borrowed pointer crosses this call. The result indexes the typed
-// projection held immutably for the lifetime of last_events().
 struct MotionStore(std::cell::RefCell<host::Session>);
-impl MotionStore {
-    fn end(&self, count: u32) -> usize {
-        if count == 0 {
-            return 0;
+// A temporary projection for one call. The owner copies all fields and text.
+// Only the original Rust slice retains its provider loan.
+fn stage_event(owner: &mut host::Session, e: &GestureProgramEvent) -> (u32, u64) {
+    use GestureProgramEvent::*;
+    let mut fields = [0u64; 12];
+    let mut text = Vec::new();
+    let (tag, node) = match e {
+        Lifecycle {
+            program_id,
+            node,
+            property,
+            kind,
+            committed_target,
+            committed,
+            velocity,
+        } => {
+            fields[0] = program_id.0.into();
+            fields[1] = *property as u64;
+            fields[2] = committed_target.is_some() as u64;
+            fields[3] = *committed as u64;
+            if let Some(v) = committed_target {
+                fields[4] = v.oklab as u64;
+                fields[6..10].copy_from_slice(&[v.x, v.y, v.z, v.w].map(f64::to_bits));
+            }
+            fields[10..].copy_from_slice(&velocity.map(f64::to_bits));
+            (*kind as u32, *node)
         }
-        let index = self.0.borrow_mut().loan_id(0, count - 1).unwrap();
-        usize::try_from(index).unwrap().checked_add(1).unwrap()
-    }
+        Present {
+            program_id,
+            node,
+            property,
+            value: v,
+        } => {
+            fields[0] = program_id.0.into();
+            fields[1] = *property as u64;
+            fields[4] = v.oklab as u64;
+            fields[6..10].copy_from_slice(&[v.x, v.y, v.z, v.w].map(f64::to_bits));
+            (4, *node)
+        }
+        Haptic(c) => {
+            fields[5] = c.kind as u64;
+            (5, c.node)
+        }
+        Commit(c) => {
+            let row = CommitStorage::from_motion(c, c.node);
+            fields[5..].copy_from_slice(&row.words);
+            text = row.pool;
+            (6, c.node)
+        }
+    };
+    assert!(owner.stage_event(0, &fields, &text).unwrap());
+    (tag, node)
 }
+
 impl AppleGestureSession {
     fn project_rows(&mut self) -> (Vec<u64>, Vec<u64>, Vec<u64>) {
         let mut cue_rows = vec![0; self.header[3] as usize];

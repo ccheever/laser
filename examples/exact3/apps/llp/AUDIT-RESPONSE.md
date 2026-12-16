@@ -1,14 +1,98 @@
 # Audit response: apps/llp
 
-This answers `AUDIT.md` (round 2, opus, revision `513a16a27`) and
-`AUDIT-2.md` (neon, revision `f871cbfb9`). Every check named here runs from
-`./check.sh` in this directory unless the line says otherwise. STEER named
-compiler `91ed8193`; Update 6 of `COMPILER.md` moved the pin to `335a4d45`
-during this round, and the branch merges `origin/port/exact3` at that pin.
-The final check ran under `335a4d45` with Rust 1.100.1. Its counts are in
-`evidence.json`.
+## Round 3: `AUDIT.md` of 2026-12-16 (opus, revision `03cc742837`)
 
-## AUDIT.md
+The branch merges `origin/port/exact3` at `03cc742837`, which carries
+compiler update 7. Every check below ran under `3214567e` with Rust
+1.100.1. The counts are in `evidence.json`. `STALE-BASE.tsv` lists no
+file of this directory. The unused `vendor/plan` copy is deleted, and
+`verify_vendor.py` refuses it. The vendored base is compared by content
+with snapshot `007`.
+
+### F6. The check could not pass outside the lane's own target directory
+
+- Cause: `page_parts` in `oracle/ref.rs` wrote its corpus under the
+  absolute `current_dir()/pages`. The 25 `llp_refcase` vectors therefore
+  carried the lane's absolute target path and its length.
+- Change: the corpus root is the relative `pages`, so every path in the
+  vectors is relative to the work directory. No vector or script of the
+  four crates names a home, cache, lane or target path. That was checked
+  on the hex-decoded vectors as well.
+- Covered by: `./check.sh` run from a clean clone with its own
+  `CARGO_TARGET_DIR` (lane report, "Clean clone").
+
+### F2, inferred here: a Rust answer for one input of an entry
+
+The probe files are byte-identical in the four crates, and caltrain/data's
+`AUDIT-RESPONSE.md` describes the change. In short:
+- every invocation of every `calls.tsv` entry must see a return from one
+  of its own K functions, or the check fails (`K_MISSING`);
+- each entry is run again with every K return inside it replaced by
+  another answer K gave in the same run that fits the call. How the
+  adapter reacts must equal the entry's row in the committed
+  `oracle/dependence.tsv`. That table is a ratchet: an adapter that calls
+  K and then returns another answer stops reacting, its class changes,
+  and the check fails.
+
+Covered by: `./check.sh` stage "observed ... invocations, each answered by
+K; ... refused N of N entries and branches ..., as oracle/dependence.tsv
+records" (`adapter_calls` in `evidence.json`).
+
+Here: 255 invocations, all answered by K; 1 Rust substitute caught on
+every invocation; and 5 of 5 entries and branches refused, with these
+classes:
+- `swap:answer`, 2: another K answer changed the answers.
+  `corpus.rs::count_ci`, `lib.rs::call`.
+- `swap:panic;one:answer`, 1: every return swapped crashes the adapter;
+  one return swapped alone changed the answers.
+  `corpus.rs::parse_llp_number`.
+- `swap:panic`, 2: the adapter crashes on another answer, and none of
+  the first four returns swapped alone changed the answers.
+  `corpus.rs::discover_default_root`, `corpus.rs::scan_corpus`.
+
+The weak entries are `corpus.rs::discover_default_root`,
+`corpus.rs::scan_corpus`. A crash or an altered byte shows that the
+adapter reads K's answer. It cannot show that the adapter returns it: an
+adapter that decodes K's answer and then returns another one would react
+in the same way. The lane report lists them.
+
+### R12: loans that double
+
+The adapter's retry loans now double only up to `u32::MAX`
+(`limits::grow`). A K refusal of a `u32::MAX` loan is the limit. The
+doubling no longer panics at 2^32 first. `oracle/limits.rs` tests the cap
+and the final refusal.
+
+### O1, not judged: a NUL inside a Markdown table cell splits the cell
+
+Not fixed in this round. The Rust Markdown segment loop joins cells with
+`'\0'`, and `llp_table` splits them on it. That loop is the Rust-owned
+remainder the `lib.rs` row names. The row now names this divergence as
+well.
+
+### Mutation sweep
+
+The vectors changed (relative paths), so all six K files were sampled
+again under `3214567e`, at seed 2. The sample matches the earlier one,
+fault for fault: 886 faults, 856 refused at once, and 30 survivors, each
+with a row in `mutation-survivors.tsv`. `oracle/rechecked.tsv` re-applies
+every survivor to the committed source. `oracle/kmutate/inputs.tsv` names
+each sample's compiler and inputs. The input hashes were renewed after
+`replay.py` gained only a filter for `#` lines; each matched its inputs
+at the previous commit.
+
+### Rows
+
+`corpus.rs` stays `complete` at rung 2. `lib.rs` stays `partial` at rung
+2. Its remainder now names O1.
+
+## Earlier rounds
+
+What follows answered the round-2 `AUDIT.md` (opus, revision
+`513a16a27`) and `AUDIT-2.md` (neon, revision `f871cbfb9`), under compiler
+`335a4d45`.
+
+## Round 2: AUDIT.md
 
 ### F2. A Rust-answer adapter passed the whole check (`count_ci`)
 
@@ -46,7 +130,7 @@ The final check ran under `335a4d45` with Rust 1.100.1. Its counts are in
   `test_header_cutoff_and_rank`, which ranks a filter that matches the
   title exactly once. It is also in `oracle/mutations`.
 
-## AUDIT-2.md
+## Round 2: AUDIT-2.md
 
 - F2: as above.
 - F3 (41 wrong `base_case` scalars in base 003): base 006 is vendored.

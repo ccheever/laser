@@ -1,0 +1,24 @@
+from "types.lsrk" import AtCoreArchivePlan
+
+// The scalar binding numbers Boolean fields in declaration order, starting
+// at development. Index 0 is a real span, even for a present empty store.
+fn at_core_bit(bits, i: u32) -> u8:
+	return as_u8((bits>>i)&1)
+
+fn at_core_plan(bits: u32) -> AtCoreArchivePlan:
+	var store: u32=0xffffffff
+	if at_core_bit(bits:, i: 19)!=0: store=0
+	return AtCoreArchivePlan(target: 0, deployment_target: 0xffffffff, development: at_core_bit(bits:, i: 0), catalogue: 1, piece: 2, images: at_core_bit(bits:, i: 1), worlds: at_core_bit(bits:, i: 2), tier2: at_core_bit(bits:, i: 3), gestures: at_core_bit(bits:, i: 4), tier2_stress_lab: at_core_bit(bits:, i: 5), literal_colours: at_core_bit(bits:, i: 6), debug_info: at_core_bit(bits:, i: 7), appkit_host: at_core_bit(bits:, i: 8), mac_reader: at_core_bit(bits:, i: 9), host_requires_std: at_core_bit(bits:, i: 10), ibex_carrier: at_core_bit(bits:, i: 11), app_modules: at_core_bit(bits:, i: 12), app_module_views: at_core_bit(bits:, i: 13), worker_haptics: at_core_bit(bits:, i: 14), clipboard_writer: at_core_bit(bits:, i: 15), bar_menus: at_core_bit(bits:, i: 16), date_picker: at_core_bit(bits:, i: 17), select_control: at_core_bit(bits:, i: 18), mac_store: store, mac_store_sources: 0)
+
+fn at_core_eq(s, word: Slice[u8]) -> bool:
+	return s.len==word.len and s.eq_at(0,word)
+
+pub fn at_core_minimal(p: AtCoreArchivePlan, catalogue, piece: Slice[u8]) -> bool:
+	if p.development!=0 or p.host_requires_std!=0 or p.images!=0 or p.worlds!=0: return false
+	if p.tier2!=0 or p.gestures!=0 or p.ibex_carrier!=0 or p.app_modules!=0: return false
+	if p.clipboard_writer!=0 or p.mac_store!=0xffffffff: return false
+	return at_core_eq(s: catalogue, word: b"rust") and at_core_eq(s: piece, word: b"session")
+
+@export_abi
+pub fn at_core_no_std(bits: u32, catalogue, piece: Slice[u8]) -> bool:
+	return at_core_minimal(p: at_core_plan(bits), catalogue:, piece:)
