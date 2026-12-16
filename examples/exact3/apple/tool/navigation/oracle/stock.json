@@ -2,8 +2,8 @@
   "command": "cargo test --offline --locked --jobs 1 -p exact-apple-tool --no-fail-fast --test navigation --test navigation_phase --test tab_observation -- --test-threads=1",
   "exit": 0,
   "results": [
-    "test result: ok. 7 passed; 0 failed; 14 ignored; 0 measured; 0 filtered out; finished in 0.19s",
-    "test result: ok. 6 passed; 0 failed; 36 ignored; 0 measured; 0 filtered out; finished in 0.55s",
+    "test result: ok. 7 passed; 0 failed; 14 ignored; 0 measured; 0 filtered out; finished in 0.11s",
+    "test result: ok. 6 passed; 0 failed; 36 ignored; 0 measured; 0 filtered out; finished in 0.31s",
     "test result: ok. 0 passed; 0 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.00s"
   ]
 }

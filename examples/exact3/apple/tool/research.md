@@ -914,3 +914,50 @@ K adapter. These are cumulative requested bytes, not peak residency.
 K had exact output sizes in advance. The reference used ordinary String
 growth. The ABI, byte search and UTF-8 checks are included. The
 comparison does not isolate any of their costs. Keep shipping Rust.
+
+## Navigation fixture lifetimes and paint
+
+The private recorder kept the original create, copy, write, drop and
+Contract compilation operations. It supplied a fixed PID, distinct
+timestamps and two loopback origin strings. The second create at the
+first path failed without removing its owner. The refused app dropped
+the product before its source. K now derives the next request from the
+completion prefix, including the case where copying or writing stopped
+before compilation. All six route variants reached the original compiler.
+The fixture suite rejected 40 of 40 changed programs.
+
+K accepts a rounded reference height in 1/64 points and writes the adjacent
+value without invoking a platform float formatter. It replaces only the
+first header. The original source and four supplied heights yielded twelve
+path and source comparisons. Actual measurements require UIKit.
+
+Six generated PNGs of varying sizes covered RGB and RGBA. A fixed generator
+seed gives reproducible bytes. Rust supplied PNG decoding, label selection
+and the original comparison functions. K clips signed layout coordinates,
+samples the background and counts contrasting pixels. The capture loop
+consumes centre RGB, readiness and elapsed milliseconds. It decides when
+to publish a permit, retry, accept the last image or report a held timeout.
+The logical clock supplies boundary observations without waiting ten
+seconds. These inputs exercise the code in isolation. They do not provide
+the missing UIKit screenshot or a measured readiness result.
+
+Changing a dimension disjunction survived the first paint sweep because
+the malformed shape also had a mismatched byte count. Supplying the exact
+length for each malformed shape exposed that fault. Three equivalent
+bounds changes remain. The final ten ledgers record 385 refusals, seven
+equivalent changes and zero timeouts in 392 seeded trials.
+
+The fresh and source-free runs agree on all 2,206 outcomes per arm. The
+537-source target check used the 98 unchanged native interface receipts
+from the 535-source run, rebuilt the Wasm checks, and rebuilt both joined
+artifacts. Both reported 17,658 approved and 9,727 residual sites. The
+985 Wasm exports include the fixture and paint entry points. Five joined
+smoke calls passed. Independent selection, hook and dependent tests do
+not exercise all those entry points through the Rust crate interface.
+
+A second 21-pair run after joining both files is in
+navigation/oracle/pairs-final.csv. Median totals for 300 calls were
+344,541 ns in Rust and 27,087,916 ns in K. Median paired elapsed time
+increased 7,568 percent. The repeated Rust control fell 4.35 percent.
+Allocation counts and requested bytes matched the earlier baseline.
+The exact-size advantage and scope limits above still apply.

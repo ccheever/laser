@@ -18,7 +18,7 @@
     },
     "drivers": {
       "navigation/oracle/sheet_check.py": "1e72b160924a68f2e40d698509b5b922fa157afce07dea529da96c504c70d37c",
-      "navigation/oracle/sheet.tsv": "02a884f6f4db45907b7890f07fdf751682028e2bb5a02f319eead0a046a93d16",
+      "navigation/oracle/sheet.tsv": "b23859ab85c5a0cbfd582be61d9adae610a31ca34761f9f53b9dec38fb54037a",
       "navigation/oracle/stock.py": "e627ac8920b2f1f887c9e7e7e43b5afcf0277500f2e15020f70f591f9c2051a2",
       "navigation/oracle/sweep.py": "e14cbf55f8763759e6fc660abb51e19c90f85e77f0e667e18ffc9faa4dc5b665",
       "forms/oracle/replay.py": "56cbf9fcababcc9d1a7ec3f6faa1b1520c6bc9352296edecdd7018060a758529",
@@ -35,7 +35,7 @@
       "was": "==",
       "became": "!=",
       "result": "refused",
-      "seconds": "0",
+      "seconds": "1",
       "source": "if slot==2: return at_devices_put(edit d:, p:, s: b\"flat-seed\")"
     },
     {
@@ -45,7 +45,7 @@
       "was": "slot==2",
       "became": "false",
       "result": "refused",
-      "seconds": "0",
+      "seconds": "1",
       "source": "if slot==2: return at_devices_put(edit d:, p:, s: b\"flat-seed\")"
     },
     {
@@ -55,7 +55,7 @@
       "was": "slot==6",
       "became": "false",
       "result": "refused",
-      "seconds": "0",
+      "seconds": "1",
       "source": "if slot==6: return at_devices_put(edit d:, p:, s: b\"layout-seed\")"
     },
     {
@@ -85,7 +85,7 @@
       "was": "slot==10",
       "became": "true",
       "result": "refused",
-      "seconds": "0",
+      "seconds": "1",
       "source": "if slot==10: return at_devices_put(edit d:, p:, s: b\"interactive-seed\")"
     },
     {
@@ -95,7 +95,7 @@
       "was": "slot==11",
       "became": "false",
       "result": "refused",
-      "seconds": "1",
+      "seconds": "0",
       "source": "if slot==11: return at_devices_put(edit d:, p:, s: b\"modal-anim-seed\")"
     },
     {
@@ -105,7 +105,7 @@
       "was": "slot==14",
       "became": "false",
       "result": "refused",
-      "seconds": "0",
+      "seconds": "1",
       "source": "if slot==14: return at_devices_put(edit d:, p:, s: b\"commits-declined\")"
     },
     {
@@ -115,7 +115,7 @@
       "was": "==",
       "became": "!=",
       "result": "refused",
-      "seconds": "0",
+      "seconds": "1",
       "source": "if slot==14: return at_devices_put(edit d:, p:, s: b\"commits-declined\")"
     },
     {
@@ -135,7 +135,7 @@
       "was": "slot==17",
       "became": "false",
       "result": "refused",
-      "seconds": "1",
+      "seconds": "0",
       "source": "if slot==17: return at_devices_put(edit d:, p:, s: b\"chain-loses-fullscreen-window\")"
     },
     {
@@ -175,7 +175,7 @@
       "was": "slot==19",
       "became": "false",
       "result": "refused",
-      "seconds": "0",
+      "seconds": "1",
       "source": "if slot==19: return at_devices_put(edit d:, p:, s: b\"chain-no-reconcile\")"
     },
     {
@@ -205,7 +205,7 @@
       "was": "i==1",
       "became": "false",
       "result": "refused",
-      "seconds": "1",
+      "seconds": "0",
       "source": "else if i==1: p=at_devices_put(edit d:, p:, s: b\"DepartingMethods\")"
     },
     {
@@ -215,7 +215,7 @@
       "was": "==",
       "became": "!=",
       "result": "refused",
-      "seconds": "0",
+      "seconds": "1",
       "source": "else if i==1: p=at_devices_put(edit d:, p:, s: b\"DepartingMethods\")"
     },
     {
@@ -235,7 +235,7 @@
       "was": "i==3",
       "became": "true",
       "result": "refused",
-      "seconds": "0",
+      "seconds": "1",
       "source": "else if i==3:"
     },
     {
@@ -245,7 +245,7 @@
       "was": "slot==11",
       "became": "false",
       "result": "refused",
-      "seconds": "0",
+      "seconds": "1",
       "source": "if slot==11: p=at_devices_put(edit d:, p:, s: b\"ModalAnimSeed\")"
     },
     {
@@ -255,7 +255,7 @@
       "was": "i==4",
       "became": "false",
       "result": "refused",
-      "seconds": "1",
+      "seconds": "0",
       "source": "else if i==4:"
     },
     {
@@ -265,7 +265,7 @@
       "was": "==",
       "became": "!=",
       "result": "refused",
-      "seconds": "0",
+      "seconds": "1",
       "source": "if slot==6: p=at_devices_put(edit d:, p:, s: b\"SceneContentSeed\")"
     },
     {
@@ -305,7 +305,7 @@
       "was": "==",
       "became": "!=",
       "result": "refused",
-      "seconds": "0",
+      "seconds": "1",
       "source": "if slot>=22 or dir.len==0 or root.len==0 or sdk.len==0: return at_devices_bad"
     },
     {
@@ -325,7 +325,7 @@
       "was": "i==0",
       "became": "false",
       "result": "refused",
-      "seconds": "0",
+      "seconds": "1",
       "source": "if i==0:"
     },
     {
@@ -375,7 +375,7 @@
       "was": "n>=19",
       "became": "true",
       "result": "refused",
-      "seconds": "0",
+      "seconds": "1",
       "source": "if n>=19:"
     },
     {
@@ -385,7 +385,7 @@
       "was": "n<5",
       "became": "true",
       "result": "refused",
-      "seconds": "0",
+      "seconds": "1",
       "source": "if n<5: return at_devices_put(edit d:, p:, s: b\"--only=collapse\\x00\")"
     },
     {
@@ -405,7 +405,7 @@
       "was": "n==7",
       "became": "true",
       "result": "refused",
-      "seconds": "0",
+      "seconds": "1",
       "source": "if n==7: return at_devices_put(edit d:, p:, s: b\"--only=sheet_drag\\x00\")"
     },
     {
@@ -415,7 +415,7 @@
       "was": "==",
       "became": "!=",
       "result": "refused",
-      "seconds": "0",
+      "seconds": "1",
       "source": "if n==16: return at_devices_put(edit d:, p:, s: b\"--only=present\\x00\")"
     },
     {
@@ -425,7 +425,7 @@
       "was": "==",
       "became": "!=",
       "result": "refused",
-      "seconds": "0",
+      "seconds": "1",
       "source": "if n==17: return at_devices_put(edit d:, p:, s: b\"--only=detent_layout\\x00\")"
     }
   ],

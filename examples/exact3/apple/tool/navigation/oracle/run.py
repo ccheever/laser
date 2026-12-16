@@ -43,11 +43,17 @@ def totals(log,pattern):
 
 stock=None
 if not build:
+    # Refuse stale adapted sources after an interrupted integration.
+    tree=work/"exact3"
+    if tree.exists():
+        reference=Path(os.environ["RUST_TREE"])
+        for file in (reference/"apple/tool/src").rglob("*.rs"):
+            assert file.read_bytes()==(tree/file.relative_to(reference)).read_bytes(),file
     run("stock")
     stock=json.loads((work/"navigation-stock.json").read_text())
     counts=[tuple(map(int,re.search(r"(\d+) passed; (\d+) failed; (\d+) ignored",line).groups())) for line in stock["results"]]
     assert counts==[(7,0,14),(6,0,36),(0,0,1)]
-for name in ("helper","scroll","phase","plan","sheet","controller"):
+for name in ("helper","scroll","phase","plan","sheet","controller","fixtures","paint"):
     log=run(name+"_check",*(["build"] if build else []))
     result=json.loads((work/("nav-"+name+"-results.json")).read_text())
     assert all(result[k]==v for k,v in pin.items())
@@ -68,6 +74,8 @@ run("scroll_sweep")
 run("probe_sweep")
 run("sheet_sweep")
 run("controller_sweep")
+run("fixtures_sweep")
+run("paint_sweep")
 faults={}
 for file in Path("order").read_text().splitlines():
     row=json.loads((Path("oracle")/(Path(file).stem+"-sweep.json")).read_text())

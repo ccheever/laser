@@ -30,7 +30,7 @@ mod modal_sheet_bounds {
     use super::*;
     pub struct ModalBoundsSim;
     pub fn run_probe_record(_: &mut ModalBoundsSim,product:&str,record:&str,args:&[&str])->Result<Vec<String>>{
-        println!("request\t{product}\t{record}\t{}",args.join("\t"));
+        println!("request\t{product}\t{record}{}",args.iter().map(|arg| format!("\t{arg}")).collect::<String>());
         Ok(vec![])
     }
     fn repo_root()->PathBuf {root()}

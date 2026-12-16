@@ -1,6 +1,6 @@
 # Apple tool port
 
-The lead owns this directory's shared files and catalogue. Each
+The lead owns the shared files, catalogue, dialogs, forms and navigation. Each
 other writer works only in the directory named in [GROUPS.tsv](GROUPS.tsv).
 It owns the implementation, oracle, adapter, coverage, evidence and notes
 for those paths. Keep one coverage row across the whole tree per assigned
