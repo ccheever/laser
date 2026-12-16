@@ -53,6 +53,15 @@ vectors exercise the additional entry points and K admission.
 - `./check.sh bench` prints raw viewport timings. Linux also reports
   process peak resident size. See [research.md](research.md).
 
+The generated checker uses fixed seeds and actual Rust function bodies.
+It instruments the generated native binding immediately after the foreign
+call. For each export it substitutes the correct Rust result once per
+comparison and requires a missing-call diagnostic. These controls cover
+the differential interface. The live adapter reports its own reached
+subset separately. Arithmetic NaNs compare by class and every other
+float compares by bits. The snapshot check compares the shared radix
+file to the newest published contents at run time.
+
 ## Boundaries
 
 The production files take borrowed u64 word spans. Command indexes,
@@ -69,11 +78,11 @@ The render walk receives pipeline and binding metadata. The scopes
 walk receives resolved attachments, sampled reads and per-group
 dependencies. Dispatch the draw trace inside the scopes begin/end
 pair. Compute uses the same event width. The frame planner takes a
-thirteen-word header, ordered picture rows and command rows, each
-twelve words, and emits four-word events. It uses consumed counts
-from the isolated upload and pass walkers. The oracle lends these
-counts from sinks for the corresponding Rust helper calls. This
-checks composition order separately from individual walker behavior.
+thirteen-word header, unsorted picture rows and command rows, each
+twelve words, and emits four-word events. K builds a sorted GvPictureEntry arena
+and retains acquisition ordinals for readback. It scans for matching
+pass ends and consecutive writes. The optional length hint is checked
+when present. A value of u32::MAX skips the hint.
 
 Frame word 2 identifies a failed command. Word 3 is the error token.
 A missing attachment view produces 1 and a nonfilterable borrowed
@@ -121,9 +130,9 @@ The K tests import the lead's slots, device geometry, view and encoder
 leases and the admission pass checks. No new dependency snapshot is
 maintained here. See [NOTES.md](NOTES.md) for missing connections.
 
-There are 1,070 production K lines. Scaffolding consists of 1,564 Rust
-oracle template lines, 37 Rust benchmark lines, 226 adapter lines,
-390 K guard lines, 378 Python lines, 26 shell lines, 20 Rust archive
-replay lines and 24 JavaScript replay lines. These counts
-exclude generated bindings, extracted Rust, vector data, saved reports
-and the parent harness. None of the scaffolding earns coverage.
+There are 1,122 production K lines. Scaffolding includes
+1,568 Rust fixture lines, 95 generator lines, 220 adapter lines,
+96 other Rust lines including the benchmark, 416 K guard lines,
+489 Python lines, 24 JavaScript lines and 26 shell lines.
+These counts exclude generated bindings, extractions, reproducers,
+vectors, saved reports and the parent harness.

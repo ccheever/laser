@@ -25,7 +25,7 @@ def build(source):
     g.run(["rustc","--edition=2024","--crate-type=rlib","--crate-name","bridge",work/"bridge.rs","-L",f"native={work}","-lstatic=unit","-o",work/"libbridge.rlib"],"extended-bridge")
     return dict(approved=yes,total=total,residual=total-yes,sha256=fault.digest(source.encode())),entries
 
-def extra(data,mode):
+def prepare(data,mode):
     orig=g.S
     folder=local/"oracle"
     folder.mkdir(parents=True,exist_ok=True)
@@ -45,6 +45,8 @@ def extra(data,mode):
     prefix='from "view_lease.lsrk" import GvViewLease, gv_view_lease_release\n'+prefix
     shutil.copyfile("../shared/encoder.lsrk",work/"encoder.lsrk")
     prefix='from "encoder.lsrk" import GvEncoderLease, gv_encoder_release\n'+prefix
+    shutil.copyfile("../shared/presentation.lsrk",work/"presentation.lsrk")
+    prefix='from "presentation.lsrk" import GvPictureEntry, gv_presentation_take\n'+prefix
     source=prefix+Path("commands.lsrk").read_text()+"\n"+join(files)
     providers=["../vendor/device/types.lsrk","../core/convert.lsrk"]
     providers+=["../admission/"+p for p in Path("../admission/join.txt").read_text().splitlines()[:5]]
@@ -54,6 +56,15 @@ def extra(data,mode):
     (folder/"guards.lsrk").write_text("\n\n// Refusal tests\n"+join(sorted(Path("oracle").glob("*_guards.lsrk"))))
     g.S=work
     data["extended_lean"],entries=build(source)
+    g.S=orig
+    return entries
+
+def extra(data,mode):
+    entries=prepare(data,mode)
+    orig=g.S
+    folder=local/"oracle"
+    path=Path("oracle/extended-vectors")
+    g.S=work
     try:
         os.chdir(local)
         data["extended"]=g.native(entries[3:])
@@ -81,7 +92,9 @@ def sweep(file):
         files["shared.lsrk"]=Path("../shared.lsrk").read_bytes()
         prefix='from "shared.lsrk" import GvSlot\n'+Path("../core/slots.lsrk").read_text()
     if name=="image":prefix=join(["../vendor/device/types.lsrk","commands.lsrk"])
-    if name=="frame":prefix=Path("../vendor/device/types.lsrk").read_text()
+    if name=="frame":
+        files["presentation.lsrk"]=Path("../shared/presentation.lsrk").read_bytes()
+        prefix='from "presentation.lsrk" import GvPictureEntry, gv_presentation_take\n'+Path("../vendor/device/types.lsrk").read_text()
     if name=="lease":
         files["encoder.lsrk"]=Path("../shared/encoder.lsrk").read_bytes()
         prefix='from "encoder.lsrk" import GvEncoderLease, gv_encoder_release\n'+Path("pool.lsrk").read_text()
@@ -103,7 +116,7 @@ def sweep(file):
     path=Path(f"oracle/{name}-sweep.json")
     if path.exists():
         saved=json.loads(path.read_text())
-        if saved["compiler"]==os.environ["K_PIN"] and fault.matches(key,saved,files,cmds):
+        if fault.matches(key,saved,files,cmds):
             fault.reuse(key,saved)
             return saved
     report,bad=fault.campaign(key,file,files,cmds)

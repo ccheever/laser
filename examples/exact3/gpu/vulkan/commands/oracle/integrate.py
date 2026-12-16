@@ -18,6 +18,9 @@ def install():
         j=s.index(stop,i) if stop else len(s)
         p.write_text(s[:i]+body+"\n"+s[j:])
     replace("encode","impl Work {","#[cfg(test)]\nmod compressed_zero",adapter("encode"))
+    # The private block helper now returns owned bytes for this one write.
+    enc=src/"encode.rs"
+    enc.write_text(enc.read_text().replace(".as_chunks_mut().0.fill(*block)",".as_chunks_mut::<16>().0.fill(block.as_slice().try_into().unwrap())"))
     replace("render","    vk::Viewport {","/// What a draw reads",adapter("viewport"))
     replace("ffi/borrowed","        if image ==", "fn check_presentation",adapter("submit"))
     replace("ffi/borrowed","fn check_presentation","impl Target {",adapter("borrowed"))

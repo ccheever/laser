@@ -209,6 +209,86 @@
       "exit": 0
     },
     {
+      "command": "rustc --edition=2024 --test $S/extended/probes/vulkan/tests/probes.rs -Awarnings -Copt-level=2 -L native=$S/extended -lstatic=unit -o $S/extended/probes/probes --extern ash=$CARGO_TARGET_DIR/release/build/ash/8bd40ff510b05e7c/out/libash-8bd40ff510b05e7c.rlib --extern exact_gpu_device=$CARGO_TARGET_DIR/release/build/exact-gpu-device/2a945542f4b5cbd8/out/libexact_gpu_device-2a945542f4b5cbd8.rlib -Ldependency=$CARGO_TARGET_DIR/release/build/allocator-api2/96e769e9e9adb949/out -Ldependency=$CARGO_TARGET_DIR/release/build/arrayvec/eecf7a58743aa7bb/out -Ldependency=$CARGO_TARGET_DIR/release/build/ash/8bd40ff510b05e7c/out -Ldependency=$CARGO_TARGET_DIR/release/build/autocfg/14f1f26406b2524c/out -Ldependency=$CARGO_TARGET_DIR/release/build/bit-set/454e520e789f7d83/out -Ldependency=$CARGO_TARGET_DIR/release/build/bit-vec/4ea78830ee8bb688/out -Ldependency=$CARGO_TARGET_DIR/release/build/bitflags/66087a3e4b0a4c2e/out -Ldependency=$CARGO_TARGET_DIR/release/build/bytemuck/0aa2bb05773ff066/out -Ldependency=$CARGO_TARGET_DIR/release/build/cfg-if/7655f7b9bcbafe57/out -Ldependency=$CARGO_TARGET_DIR/release/build/cfg_aliases/ee4b1961abc65d0b/out -Ldependency=$CARGO_TARGET_DIR/release/build/codespan-reporting/2d6db36e48df79c0/out -Ldependency=$CARGO_TARGET_DIR/release/build/concurrent-queue/16daab1f4d71430a/out -Ldependency=$CARGO_TARGET_DIR/release/build/crossbeam-utils/ef3b1baaa4c11f86/out -Ldependency=$CARGO_TARGET_DIR/release/build/equivalent/c94b17eb3e81369e/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-gpu-device/2a945542f4b5cbd8/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-gpu-manifest/b1923a98e3e69b35/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-gpu-painter/0598ea5816cc49a6/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-gpu-ring-fixture/5443b7391d27edfc/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/396f2e751dc2569f/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-gpu-web-fixture/b4978befa1e0bb07/out -Ldependency=$CARGO_TARGET_DIR/release/build/exact-gpu-wgpu/979c236b2950131b/out -Ldependency=$CARGO_TARGET_DIR/release/build/foldhash/0407056236d93573/out -Ldependency=$CARGO_TARGET_DIR/release/build/gpu-allocator/a68866e980f4d114/out -Ldependency=$CARGO_TARGET_DIR/release/build/half/dc33440ee88c8542/out -Ldependency=$CARGO_TARGET_DIR/release/build/hashbrown/9259071dcab7021d/out -Ldependency=$CARGO_TARGET_DIR/release/build/hashbrown/f4cd83d712b5ff63/out -Ldependency=$CARGO_TARGET_DIR/release/build/indexmap/118916d049e7f8a7/out -Ldependency=$CARGO_TARGET_DIR/release/build/libc/04822c0ab944ef2a/out -Ldependency=$CARGO_TARGET_DIR/release/build/libloading/5247924729f742b9/out -Ldependency=$CARGO_TARGET_DIR/release/build/libm/355fde6385d3fe62/out -Ldependency=$CARGO_TARGET_DIR/release/build/linux-raw-sys/94d479f8fc0999be/out -Ldependency=$CARGO_TARGET_DIR/release/build/litrs/2e195992063486d7/out -Ldependency=$CARGO_TARGET_DIR/release/build/lock_api/8151872e1f18dff1/out -Ldependency=$CARGO_TARGET_DIR/release/build/log/74bec38a5a294824/out -Ldependency=$CARGO_TARGET_DIR/release/build/macro_rules_attribute/f1db11aec199793d/out -Ldependency=$CARGO_TARGET_DIR/release/build/naga/b7577c7f3888e6f0/out -Ldependency=$CARGO_TARGET_DIR/release/build/naga-types/8b82cc3517458c8b/out -Ldependency=$CARGO_TARGET_DIR/release/build/num-traits/58fdc8ad3360ae16/out -Ldependency=$CARGO_TARGET_DIR/release/build/once_cell/d4f9218a2e743d30/out -Ldependency=$CARGO_TARGET_DIR/release/build/ordered-float/03203791addce3b0/out -Ldependency=$CARGO_TARGET_DIR/release/build/parking_lot/1e83d556b04a262d/out -Ldependency=$CARGO_TARGET_DIR/release/build/parking_lot_core/96b5ffbff3ae1590/out -Ldependency=$CARGO_TARGET_DIR/release/build/pollster/608ec571b58c0b25/out -Ldependency=$CARGO_TARGET_DIR/release/build/presser/8bdb675f8f4106ce/out -Ldependency=$CARGO_TARGET_DIR/release/build/proc-macro2/11161df69b37b026/out -Ldependency=$CARGO_TARGET_DIR/release/build/profiling/005f63c9ed0e9f11/out -Ldependency=$CARGO_TARGET_DIR/release/build/quote/ba8bf150d7386e5e/out -Ldependency=$CARGO_TARGET_DIR/release/build/raw-window-handle/db793554694d4764/out -Ldependency=$CARGO_TARGET_DIR/release/build/renderdoc-sys/ed912bf02dc34359/out -Ldependency=$CARGO_TARGET_DIR/release/build/rustc-hash/a74411a1e08e94e2/out -Ldependency=$CARGO_TARGET_DIR/release/build/rustix/c473aa16021b7196/out -Ldependency=$CARGO_TARGET_DIR/release/build/scopeguard/be23d8ed7270095f/out -Ldependency=$CARGO_TARGET_DIR/release/build/smallvec/9a0419e515845e31/out -Ldependency=$CARGO_TARGET_DIR/release/build/spirv/fb6ed84bd55c81e8/out -Ldependency=$CARGO_TARGET_DIR/release/build/static_assertions/7f52a2cc0f15aa49/out -Ldependency=$CARGO_TARGET_DIR/release/build/syn/2cfab5744cedde55/out -Ldependency=$CARGO_TARGET_DIR/release/build/syn/d8e032a8cb78d072/out -Ldependency=$CARGO_TARGET_DIR/release/build/thiserror/6782f7d118aa6f42/out -Ldependency=$CARGO_TARGET_DIR/release/build/unicode-ident/6893b08d7b05572a/out -Ldependency=$CARGO_TARGET_DIR/release/build/unicode-ident/cceb6299c04331e8/out -Ldependency=$CARGO_TARGET_DIR/release/build/unicode-width/05c8a94d3c6e6920/out -Ldependency=$CARGO_TARGET_DIR/release/build/wgpu/e8c0437e0f3723b7/out -Ldependency=$CARGO_TARGET_DIR/release/build/wgpu-core/5f0bbd823a529dbd/out -Ldependency=$CARGO_TARGET_DIR/release/build/wgpu-core-deps-linux-android-bsd/23d4b2830a9cf301/out -Ldependency=$CARGO_TARGET_DIR/release/build/wgpu-hal/b8044ec75619b86b/out -Ldependency=$CARGO_TARGET_DIR/release/build/wgpu-naga-bridge/054d5a0f0c0bdb38/out -Ldependency=$CARGO_TARGET_DIR/release/build/wgpu-sync/f2a3f400a8c1b0c8/out -Ldependency=$CARGO_TARGET_DIR/release/build/wgpu-types/9b4681a331c0f7d6/out -Ldependency=$CARGO_TARGET_DIR/release/build/zerocopy/aaa4d2f29f0e94e7/out",
+      "exit": 0
+    },
+    {
+      "command": "$S/extended/probes/probes --test-threads=1 --nocapture",
+      "exit": 0
+    },
+    {
+      "command": "GV_RUST_ANSWER=gv_classify $S/extended/probes/probes --test-threads=1 --nocapture --skip generated_",
+      "exit": 101
+    },
+    {
+      "command": "GV_RUST_ANSWER=gv_commands_borrowed $S/extended/probes/probes --test-threads=1 --nocapture --skip generated_",
+      "exit": 101
+    },
+    {
+      "command": "GV_RUST_ANSWER=gv_commands_classify $S/extended/probes/probes --test-threads=1 --nocapture --skip generated_",
+      "exit": 101
+    },
+    {
+      "command": "GV_RUST_ANSWER=gv_commands_compute $S/extended/probes/probes --test-threads=1 --nocapture --skip generated_",
+      "exit": 101
+    },
+    {
+      "command": "GV_RUST_ANSWER=gv_commands_encoder $S/extended/probes/probes --test-threads=1 --nocapture --skip generated_",
+      "exit": 101
+    },
+    {
+      "command": "GV_RUST_ANSWER=gv_commands_frame $S/extended/probes/probes --test-threads=1 --nocapture --skip generated_",
+      "exit": 101
+    },
+    {
+      "command": "GV_RUST_ANSWER=gv_commands_image $S/extended/probes/probes --test-threads=1 --nocapture --skip generated_",
+      "exit": 101
+    },
+    {
+      "command": "GV_RUST_ANSWER=gv_commands_native $S/extended/probes/probes --test-threads=1 --nocapture --skip generated_",
+      "exit": 101
+    },
+    {
+      "command": "GV_RUST_ANSWER=gv_commands_pipeline $S/extended/probes/probes --test-threads=1 --nocapture --skip generated_",
+      "exit": 101
+    },
+    {
+      "command": "GV_RUST_ANSWER=gv_commands_pool $S/extended/probes/probes --test-threads=1 --nocapture --skip generated_",
+      "exit": 101
+    },
+    {
+      "command": "GV_RUST_ANSWER=gv_commands_render $S/extended/probes/probes --test-threads=1 --nocapture --skip generated_",
+      "exit": 101
+    },
+    {
+      "command": "GV_RUST_ANSWER=gv_commands_retire $S/extended/probes/probes --test-threads=1 --nocapture --skip generated_",
+      "exit": 101
+    },
+    {
+      "command": "GV_RUST_ANSWER=gv_commands_scopes $S/extended/probes/probes --test-threads=1 --nocapture --skip generated_",
+      "exit": 101
+    },
+    {
+      "command": "GV_RUST_ANSWER=gv_commands_upload $S/extended/probes/probes --test-threads=1 --nocapture --skip generated_",
+      "exit": 101
+    },
+    {
+      "command": "GV_RUST_ANSWER=gv_commands_viewport $S/extended/probes/probes --test-threads=1 --nocapture --skip generated_",
+      "exit": 101
+    },
+    {
+      "command": "GV_RUST_ANSWER=gv_commands_zero $S/extended/probes/probes --test-threads=1 --nocapture --skip generated_",
+      "exit": 101
+    },
+    {
+      "command": "GV_RUST_ANSWER=gv_preflight_begin $S/extended/probes/probes --test-threads=1 --nocapture --skip generated_",
+      "exit": 101
+    },
+    {
+      "command": "GV_RUST_ANSWER=gv_record_step $S/extended/probes/probes --test-threads=1 --nocapture --skip generated_",
+      "exit": 101
+    },
+    {
       "command": "$S/graph/check.sh build",
       "exit": 0
     },
@@ -231,10 +311,10 @@
   ],
   "laser": "laser 0.1.0 git=3214567e49a7c269f30b969994aa3e2fde1541a2 source=d0b691ae2ebf924be1a74f5bcc5bb5fd1ba437c63c4567e3c6c717d66f3be666",
   "extended_lean": {
-    "approved": 931,
-    "total": 1665,
-    "residual": 734,
-    "sha256": "6df1e39768e0075437696ffc8ffd700618a46c1014647d3c707c2b814703b508"
+    "approved": 948,
+    "total": 1686,
+    "residual": 738,
+    "sha256": "cd0c55cf6b39b5a42790756baf21b9c1d8d7daf1e3a52772afdbf8f13f48aadd"
   },
   "extended": {
     "cases": [
@@ -274,17 +354,17 @@
       "gv_commands_retire",
       "gv_preflight_begin"
     ],
-    "sha256": "38336cc5e62e4669f772ff8f6d67987749f7deee861a6a07b7b595862eea19ba"
+    "sha256": "26f3099ab4adb03b456f3a7aa62a806895ccd9c58636955e6faa2a68eee32cfb"
   },
   "extended_replay": {
     "vectors": 646,
-    "tests": 136,
+    "tests": 137,
     "arms": [
       "native-o3",
       "native-asan-ubsan",
       "pilot"
     ],
-    "wasm": 136
+    "wasm": 137
   },
   "extended_mutations": {
     "pool.lsrk": {
@@ -718,9 +798,10 @@
     "frame.lsrk": {
       "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
       "files": {
-        "frame.lsrk": "9a10c069a26b38861a086eb6a67d2d0c833b50db8d012ca67dbe0093cce5a8c9",
-        "prefix": "62632d916a71db9e26844d9800bea806002c8c3c435199e551d59f8c9fb13eda",
-        "tests": "9f754a41c044e36cbceabec087a011c714e93cf27119f2aafc982b8a07e722c7",
+        "frame.lsrk": "ecea993633e77be8e348885111bbce35fa193d487421cf1da72e7af201c9dd65",
+        "prefix": "5748680a35ffcd969b2ebcec37de9d4d02b26c6e764924eb0bfb4a0a992a62f4",
+        "presentation.lsrk": "1656fff4641ab0fd916901d9eeb68ed726aa94bb5dadf2659ebcbee930c21457",
+        "tests": "ca9dee40f859878986ed9b090f8d76219e75a1d8a987eb324d1a4ad9a0343cca",
         "wasm.cjs": "6968782d1a26df506dcca2d0b7dc243bfe832cd9f531664fe5a1d7a284bd12a3"
       },
       "command": [
@@ -743,12 +824,19 @@
         "--out",
         "../mutants.tsv"
       ],
-      "inputs_sha256": "276323901633115ca374d71983daa80766aceb67ece2348b0391d5ad08e024cd",
+      "inputs_sha256": "348eb0a0e72d03ee0578174b79d19b0e29750ac0cb92b88b5cad6ea48c7681f6",
       "seeded": 40,
-      "refused": 40,
-      "fast_refused": 40,
-      "full_runs": 0,
-      "equivalent": []
+      "refused": 39,
+      "fast_refused": 39,
+      "full_runs": 1,
+      "equivalent": [
+        [
+          "140",
+          ">",
+          ">=",
+          "if pixel>4: align=pixel"
+        ]
+      ]
     },
     "lease.lsrk": {
       "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
@@ -794,17 +882,50 @@
       ]
     }
   },
+  "base_snapshots": {
+    "../vendor/base/006/radix.lsrk": "007"
+  },
+  "generated": {
+    "counts": {
+      "viewport": 1000000,
+      "classify": 1000000,
+      "zero": 1000000,
+      "frame": 1000000,
+      "image": 1000000,
+      "upload": 1000000
+    },
+    "refused": [
+      "gv_classify",
+      "gv_commands_borrowed",
+      "gv_commands_classify",
+      "gv_commands_compute",
+      "gv_commands_encoder",
+      "gv_commands_frame",
+      "gv_commands_image",
+      "gv_commands_native",
+      "gv_commands_pipeline",
+      "gv_commands_pool",
+      "gv_commands_render",
+      "gv_commands_retire",
+      "gv_commands_scopes",
+      "gv_commands_upload",
+      "gv_commands_viewport",
+      "gv_commands_zero",
+      "gv_preflight_begin",
+      "gv_record_step"
+    ]
+  },
   "manifest_graph": {
     "sources": 58,
     "native64": {
-      "approved": 3218,
-      "total": 4821,
-      "residual": 1603
+      "approved": 3233,
+      "total": 4839,
+      "residual": 1606
     },
     "wasm32": {
-      "approved": 3218,
-      "total": 4821,
-      "residual": 1603
+      "approved": 3233,
+      "total": 4839,
+      "residual": 1606
     }
   },
   "integration": {
@@ -852,10 +973,10 @@
   },
   "totals": {
     "vectors": 1032,
-    "tests": 177,
-    "wasm": 177,
+    "tests": 178,
+    "wasm": 178,
     "seeded": 560,
-    "refused": 553,
+    "refused": 552,
     "bypasses_refused": 18
   }
 }

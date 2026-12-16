@@ -22,17 +22,13 @@
     "gv_record_step"
   ],
   "sha256": {
-    "vulkan.lsrk": "16c4cc4993125ffb0144382e40858fa39d856579c3750d84580f8f6d5da51e10",
+    "vulkan.lsrk": "fbbf795462dbfb8f21b35a749cf0c63da8296f30552391916713c64011e1c808",
     "interfaces.lsrk": "ba6cc2d180a285b1c1405b6d0fa7944870301880ee52bfe2e5f60a761011f84c",
     "shared.lsrk": "b3c2d672389077c9d9d20b073587090662dea85ddf25359fd7478bad5322c86b"
   },
   "native64": 1032,
   "wasm32": 1032,
   "commands": [
-    {
-      "command": "$S/graph/check.sh build",
-      "exit": 0
-    },
     {
       "command": "GV_INTERFACE=$CARGO_TARGET_DIR/vulkan_join/abi/vulkan.rs GV_CALLS=$S/linked/calls.rs rustc --edition=2024 -O oracle/linked.rs -L native=$CARGO_TARGET_DIR/vulkan_join -lstatic=vulkan -o $S/linked/native",
       "exit": 0

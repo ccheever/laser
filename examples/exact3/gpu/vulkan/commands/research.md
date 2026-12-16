@@ -175,3 +175,30 @@ ignored borrowed and clear pixel tests, run explicitly on each binary,
 failed on driver creation. The seeded clear panic had the wrong cause.
 The active tests cannot demonstrate submission, driver cleanup, pixels
 or a dependent invoking the replacements. No rung 3 credit is claimed.
+
+## Update 7 follow-up on encode.rs
+
+Before editing, rerunning the whole check at 3214567e reproduced the
+original counts. The previous pin here was already Update 7. The
+frame walker now owns a typed GvPictureEntry arena, orders unordered
+acquisitions by surface, consumes a picture once at the matching
+command, and looks up readback metadata by the acquisition ordinal.
+The K cursor walks consecutive writes and finds pass ends. Legacy
+length hints remain checked when supplied. New vectors with no hints
+come from the original Recording::run, using unsorted input. The
+overlay invokes K for each compressed block and returns its bytes by
+value. It has no format cache. The device stream reader, native
+resource owner and transfer mapping are still outside the frame walker.
+
+The follow-up check ran 1,032 vectors and 178 checks per arm, plus
+one million generated inputs each for frame, image, upload, classify,
+viewport and zero. All 18 correct-answer substitutions and all 18
+early exits failed as required. The first substitution runner checked
+stdout alone and missed the diagnostic on stderr. It now checks both
+the failed suite and that entry's diagnostic. The changed frame sweep
+refused 39 faults, with one equal-alignment survivor. The other units
+kept their original campaigns. A focused test fragment had one fewer
+trailing newline, so the final frame replay was requalified with the
+full harness's exact fragment. The aggregate was 552 of 560 refused.
+Lean approved 948 of 1,686 extended sites and 3,233 of 4,839 joined
+sites. Both stock comparisons retained the same outcomes.
