@@ -191,3 +191,18 @@ diagram	b"diagram has no nodes"	b"diagram has no node"	diagram_5
 diagram	b" -> "	b" <- "	diagram_23
 diagram	b"invalid or duplicate diagram	b"invalid duplicate diagram	diagram_22
 template	if idx==2: return ss_hint	if false: return ss_hint	presetguard_2
+jsonl	i-start>width	i-start<width	workspace_0
+stream	width*8+64	width*8+63	workspace_0
+patch	if id==65535: return 11|(as_u64(i)<<32)	if id==65535: return 11	patchguard_0
+hints	spans[2]=63+as_u64(j)	spans[2]=64+as_u64(j)	patchguard_0
+hints	b: pool.tail(as_u32(best)).take(sw_len(best)))<0	b: pool.tail(as_u32(best)).take(sw_len(best)))>0	patchguard_0
+template	reverse[as_u32(index)]=key	reverse[i]=key	seedguard_0
+template	current[i]=initial[i]	current[i]=0	seedguard_0
+template	current.len-size<4	current.len-size<=4	seedguard_0
+preview	rows.len-pos<5	rows.len-pos<=5	previewguard_0
+preview	row[1]=spans[2]	row[1]=0	previewguard_0
+preview	if status<=1: return pos/5	if status<=1: return 0	previewguard_0
+hints	spans[2]=72+as_u64(field)	spans[2]=72	styleguard_0
+widget	data[0]=key	data[0]=0	exprguard_0
+hints	spans[2]=80	spans[2]=81	exprguard_0
+hints	if field==2: return ss_hint	if field!=2: return ss_hint	styleguard_1

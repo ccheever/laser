@@ -1,0 +1,8 @@
+End of ./check.sh after interrupting the original mutation driver
+exact-static-web retrying 43 on stock
+exact-web-routes-check retrying 5 on stock
+Mutation audit failed. See mutations.log and audit.json.
+
+After the per-file audit completed, python3 -B oracle/gates.py exited 1
+All assigned cases, eleven linked operations, Rust-body control and mutation checks passed.
+Integration failed. See evidence.json and oracle/failures.

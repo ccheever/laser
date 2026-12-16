@@ -1,0 +1,89 @@
+{
+  "compiler_pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+  "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "source_sha256": "13fdfadca832a091c0ff04fc3b9d89063f6ed1808b1c9670b67e9b1b5b0b1f38",
+  "notes": "Follow-up runs, excluded from original Cargo suite totals. Tests used the same network fence. The stock and generated probes ran with Cargo offline and locked. Other replays called the built integration binary directly.",
+  "runs": [
+    {
+      "version": "revised",
+      "target": "mechanism_matrix",
+      "threads": 2,
+      "arguments": "--exact every_mechanism_and_pair_publishes --nocapture",
+      "passed": 1,
+      "failed": 0,
+      "output": "running 1 test\ntest every_mechanism_and_pair_publishes has been running for over 60 seconds\nMATRIX mechanisms=73 pairs=2628 accepted=2694/2701 documents=6486 wall_ms=197454\ntest every_mechanism_and_pair_publishes ... ok\n\ntest result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 9 filtered out; finished in 197.47s\n\n"
+    },
+    {
+      "version": "unchanged",
+      "target": "mechanism_matrix",
+      "threads": 2,
+      "arguments": "--exact every_mechanism_and_pair_publishes --nocapture",
+      "passed": 1,
+      "failed": 0,
+      "output": "running 1 test\ntest every_mechanism_and_pair_publishes has been running for over 60 seconds\nMATRIX mechanisms=73 pairs=2628 accepted=2694/2701 documents=6486 wall_ms=202137\ntest every_mechanism_and_pair_publishes ... ok\n\ntest result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 9 filtered out; finished in 202.20s\n\n"
+    },
+    {
+      "version": "unchanged",
+      "target": "mechanism_matrix",
+      "threads": 2,
+      "arguments": "--nocapture",
+      "passed": 10,
+      "failed": 0,
+      "output": "running 10 tests\ntest an_inert_key_or_holder_does_not_count_as_a_declaration ... ok\ntest repaired_scalar_visit_handlers_match_the_copied_runner ... ok\ntest seeded_an_empty_publication_names_its_case ... ok\nMATRIX_WORK mechanisms=8 publications=36 pairs=28 wall_us=4294\nMATRIX_WORK mechanisms=64 publications=2080 pairs=2016 wall_us=2128\ntest seeded_matrix_coverage_refuses_a_missing_pair_and_repeated_publication ... ok\ntest seeded_matrix_refuses_a_missing_half_and_internal_seam_failure ... ok\ntest seeded_short_repeat_after_an_apostrophe_in_a_comment_is_refused ... ok\ntest seeded_short_repeat_after_the_url_encoder_is_refused ... ok\ntest seeded_short_repeat_in_a_deferred_view_is_refused ... ok\ntest seeded_short_repeat_in_a_holder_document_is_refused ... ok\ntest every_mechanism_and_pair_publishes has been running for over 60 seconds\nMATRIX mechanisms=73 pairs=2628 accepted=2694/2701 documents=6486 wall_ms=259733\ntest every_mechanism_and_pair_publishes ... ok\n\ntest result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 259.78s\n\n"
+    },
+    {
+      "version": "revised",
+      "target": "mechanism_matrix",
+      "threads": 2,
+      "arguments": "--nocapture",
+      "passed": 9,
+      "failed": 1,
+      "output": "running 10 tests\ntest an_inert_key_or_holder_does_not_count_as_a_declaration ... ok\ntest repaired_scalar_visit_handlers_match_the_copied_runner ... ok\ntest seeded_an_empty_publication_names_its_case ... ok\nMATRIX_WORK mechanisms=8 publications=36 pairs=28 wall_us=7394\nMATRIX_WORK mechanisms=64 publications=2080 pairs=2016 wall_us=4588\ntest seeded_matrix_coverage_refuses_a_missing_pair_and_repeated_publication ... ok\ntest seeded_matrix_refuses_a_missing_half_and_internal_seam_failure ... ok\ntest seeded_short_repeat_after_an_apostrophe_in_a_comment_is_refused ... ok\ntest seeded_short_repeat_after_the_url_encoder_is_refused ... ok\ntest seeded_short_repeat_in_a_deferred_view_is_refused ... ok\ntest seeded_short_repeat_in_a_holder_document_is_refused ... ok\ntest every_mechanism_and_pair_publishes has been running for over 60 seconds\nMATRIX mechanisms=73 pairs=2628 accepted=2692/2701 documents=6482 wall_ms=205581\n\nthread 'every_mechanism_and_pair_publishes' (1034411244) panicked at web/tests/mechanism_matrix.rs:208:5:\nassertion `left == right` failed: dynamic-property+design-mode: [Diagnostic { id: \"web.static-required\", class: Finding, severity: Error, message: \"Style(BadColor { style: TextColor })\", range: Some(Range { file: \"app/app.contract\", start: 222, end: 227, line: 10, column: 20 }), lost: Some(\"No site is published.\"), expected: None, actual: Some(\"style `color` (binding:11)\"), related: [], host_fact: Some(HostFact { host: \"web\", fact: \"This emitter supports static elements, declared URL/resource snapshots, document links, scalar action parameters, text input and declared asynchronous list resources.\" }), fixes: [Fix { title: \"Remove the named requirement or add its web lowering\", applicability: None, action: Command { argv: [\"exact\", \"--static-web\", \"build\", \"APP\", \"--out\", \"DIRECTORY\"] } }], doc: \"web/README.md#refusals\", consequences: [] }]\nhead+design-mode: [Diagnostic { id: \"web.static-required\", class: Finding, severity: Error, message: \"Style(BadColor { style: TextColor })\", range: Some(Range { file: \"app/app.contract\", start: 205, end: 210, line: 10, column: 20 }), lost: Some(\"No site is published.\"), expected: None, actual: Some(\"style `color` (binding:7)\"), related: [], host_fact: Some(HostFact { host: \"web\", fact: \"This emitter supports static elements, declared URL/resource snapshots, document links, scalar action parameters, text input and declared asynchronous list resources.\" }), fixes: [Fix { title: \"Remove the named requirement or add its web lowering\", applicability: None, action: Command { argv: [\"exact\", \"--static-web\", \"build\", \"APP\", \"--out\", \"DIRECTORY\"] } }], doc: \"web/README.md#refusals\", consequences: [] }]\n  left: 2699\n right: 2701\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\ntest every_mechanism_and_pair_publishes ... FAILED\n\nfailures:\n\nfailures:\n    every_mechanism_and_pair_publishes\n\ntest result: FAILED. 9 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 205.76s\n\n"
+    },
+    {
+      "version": "revised",
+      "target": "mechanism_matrix",
+      "threads": 1,
+      "arguments": "--nocapture",
+      "passed": 9,
+      "failed": 1,
+      "output": "running 10 tests\ntest an_inert_key_or_holder_does_not_count_as_a_declaration ... ok\ntest every_mechanism_and_pair_publishes ... MATRIX mechanisms=73 pairs=2628 accepted=2692/2701 documents=6482 wall_ms=259370\n\nthread 'every_mechanism_and_pair_publishes' (1034840014) panicked at web/tests/mechanism_matrix.rs:208:5:\nassertion `left == right` failed: dynamic-property+design-mode: [Diagnostic { id: \"web.static-required\", class: Finding, severity: Error, message: \"Style(BadColor { style: TextColor })\", range: Some(Range { file: \"app/app.contract\", start: 222, end: 227, line: 10, column: 20 }), lost: Some(\"No site is published.\"), expected: None, actual: Some(\"style `color` (binding:11)\"), related: [], host_fact: Some(HostFact { host: \"web\", fact: \"This emitter supports static elements, declared URL/resource snapshots, document links, scalar action parameters, text input and declared asynchronous list resources.\" }), fixes: [Fix { title: \"Remove the named requirement or add its web lowering\", applicability: None, action: Command { argv: [\"exact\", \"--static-web\", \"build\", \"APP\", \"--out\", \"DIRECTORY\"] } }], doc: \"web/README.md#refusals\", consequences: [] }]\nhead+design-mode: [Diagnostic { id: \"web.static-required\", class: Finding, severity: Error, message: \"Style(BadColor { style: TextColor })\", range: Some(Range { file: \"app/app.contract\", start: 205, end: 210, line: 10, column: 20 }), lost: Some(\"No site is published.\"), expected: None, actual: Some(\"style `color` (binding:7)\"), related: [], host_fact: Some(HostFact { host: \"web\", fact: \"This emitter supports static elements, declared URL/resource snapshots, document links, scalar action parameters, text input and declared asynchronous list resources.\" }), fixes: [Fix { title: \"Remove the named requirement or add its web lowering\", applicability: None, action: Command { argv: [\"exact\", \"--static-web\", \"build\", \"APP\", \"--out\", \"DIRECTORY\"] } }], doc: \"web/README.md#refusals\", consequences: [] }]\n  left: 2699\n right: 2701\nnote: run with `RUST_BACKTRACE=1` environment variable to display a backtrace\nFAILED\ntest repaired_scalar_visit_handlers_match_the_copied_runner ... ok\ntest seeded_an_empty_publication_names_its_case ... ok\ntest seeded_matrix_coverage_refuses_a_missing_pair_and_repeated_publication ... MATRIX_WORK mechanisms=8 publications=36 pairs=28 wall_us=260\nMATRIX_WORK mechanisms=64 publications=2080 pairs=2016 wall_us=3450\nok\ntest seeded_matrix_refuses_a_missing_half_and_internal_seam_failure ... ok\ntest seeded_short_repeat_after_an_apostrophe_in_a_comment_is_refused ... ok\ntest seeded_short_repeat_after_the_url_encoder_is_refused ... ok\ntest seeded_short_repeat_in_a_deferred_view_is_refused ... ok\ntest seeded_short_repeat_in_a_holder_document_is_refused ... ok\n\nfailures:\n\nfailures:\n    every_mechanism_and_pair_publishes\n\ntest result: FAILED. 9 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 260.92s\n\n"
+    },
+    {
+      "version": "stock",
+      "target": "mechanism_matrix",
+      "threads": 2,
+      "arguments": "--nocapture",
+      "passed": 10,
+      "failed": 0,
+      "output": "running 10 tests\ntest an_inert_key_or_holder_does_not_count_as_a_declaration ... ok\ntest repaired_scalar_visit_handlers_match_the_copied_runner ... ok\ntest seeded_an_empty_publication_names_its_case ... ok\nMATRIX_WORK mechanisms=8 publications=36 pairs=28 wall_us=1653\nMATRIX_WORK mechanisms=64 publications=2080 pairs=2016 wall_us=1818\ntest seeded_matrix_coverage_refuses_a_missing_pair_and_repeated_publication ... ok\ntest seeded_matrix_refuses_a_missing_half_and_internal_seam_failure ... ok\ntest seeded_short_repeat_after_an_apostrophe_in_a_comment_is_refused ... ok\ntest seeded_short_repeat_after_the_url_encoder_is_refused ... ok\ntest seeded_short_repeat_in_a_deferred_view_is_refused ... ok\ntest seeded_short_repeat_in_a_holder_document_is_refused ... ok\ntest every_mechanism_and_pair_publishes has been running for over 60 seconds\nMATRIX mechanisms=73 pairs=2628 accepted=2694/2701 documents=6486 wall_ms=276879\ntest every_mechanism_and_pair_publishes ... ok\n\ntest result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 276.90s\n\n"
+    },
+    {
+      "version": "stock",
+      "target": "active_design_probe",
+      "threads": 2,
+      "arguments": "web_active_repeat_design --nocapture",
+      "passed": 1,
+      "failed": 0,
+      "output": "running 1 test\ncomparisons 384 {}\ntest web_active_repeat_design ... ok\n\ntest result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 26.39s\n\n"
+    },
+    {
+      "version": "revised",
+      "target": "active_design_probe",
+      "threads": 2,
+      "arguments": "web_active_repeat_design --nocapture",
+      "passed": 1,
+      "failed": 0,
+      "output": "running 1 test\ncomparisons 384 {}\ntest web_active_repeat_design ... ok\n\ntest result: ok. 1 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 34.68s\n\n"
+    },
+    {
+      "version": "revised with mode diagnostic",
+      "target": "mechanism_matrix",
+      "threads": 2,
+      "arguments": "--nocapture",
+      "passed": 10,
+      "failed": 0,
+      "output": "running 10 tests\ntest an_inert_key_or_holder_does_not_count_as_a_declaration ... ok\ntest repaired_scalar_visit_handlers_match_the_copied_runner ... ok\ntest seeded_an_empty_publication_names_its_case ... ok\nMATRIX_WORK mechanisms=8 publications=36 pairs=28 wall_us=212\nMATRIX_WORK mechanisms=64 publications=2080 pairs=2016 wall_us=2365\ntest seeded_matrix_coverage_refuses_a_missing_pair_and_repeated_publication ... ok\ntest seeded_matrix_refuses_a_missing_half_and_internal_seam_failure ... ok\ntest seeded_short_repeat_after_an_apostrophe_in_a_comment_is_refused ... ok\ntest seeded_short_repeat_after_the_url_encoder_is_refused ... ok\ntest seeded_short_repeat_in_a_deferred_view_is_refused ... ok\ntest seeded_short_repeat_in_a_holder_document_is_refused ... ok\ntest every_mechanism_and_pair_publishes has been running for over 60 seconds\nMATRIX mechanisms=73 pairs=2628 accepted=2694/2701 documents=6486 wall_ms=217469\ntest every_mechanism_and_pair_publishes ... ok\n\ntest result: ok. 10 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 217.48s\n\n"
+    }
+  ]
+}

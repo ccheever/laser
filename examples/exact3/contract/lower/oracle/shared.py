@@ -1,0 +1,60 @@
+"""Compile each shared service as a sibling of its consumer on both targets."""
+import hashlib
+import re
+import runpy
+import shutil
+from join import import_records, joined, library
+
+
+# Plan's typed tables and constructors are private to its source join.
+PLAN_ROWS=('plan/types','plan/schema/wire','plan/schema/rows','plan/generated/typed')
+
+
+def stage_bindings(src, work):
+    parts=[src/'vendor'/(name+'.lsrk') for name in PLAN_ROWS]
+    parts.append(src/'shared/bindings.lsrk')
+    (work/'bindings.lsrk').write_text('\n'.join(p.read_text().expandtabs(2) for p in parts))
+
+
+def stage_expressions(src, work):
+    """Use exactly the expressions group's recipe for the imported assembler."""
+    group=src/'expressions'
+    prefix=library(extra=(group/'base.txt').read_text().splitlines())+'\n'
+    parts=(group/'sources.txt').read_text().splitlines()
+    body='\n'.join(joined(group/p).expandtabs(2) for p in parts)
+    shutil.copyfile(src/'types.lsrk',work/'types.lsrk')
+    (work/'expressions.lsrk').write_text(import_records(prefix+body))
+
+
+def shared_checks(run, src, work, laser):
+    stage_expressions(src,work)
+    shutil.copyfile(src/'vendor/base/table.lsrk',work/'table.lsrk')
+    shutil.copyfile(src/'vendor/forma/types.lsrk',work/'forma_types.lsrk')
+    folder=src/'shared'
+    for path in folder.glob('*.lsrk'):
+        shutil.copyfile(path,work/path.name)
+    stage_bindings(src,work)
+    params=runpy.run_path(str(src/'params/oracle/join.py'))['library']()
+    (work/'params.lsrk').write_text(import_records(params))
+    results={}
+    for path in sorted(folder.glob('*_test.lsrk')):
+        text=path.read_text()
+        names=re.findall(r'^pub fn (test_cl_\w+)\(',text,re.M)
+        assert names
+        name=path.stem.removesuffix('_test')
+        result=run(laser,'test',path.name,log=name+'_native').stdout
+        assert '3-arm parity' in result and f'{len(names)}/{len(names)} passed' in result
+        print(result.strip(),flush=True)
+        (work/'suite.lsrk').write_text(text)
+        build=run(laser,'build','suite.lsrk','--target=wasm32','--release','--lean',
+                  *[arg for n in names for arg in ('--wasm-export','laser_'+n)],log=name+'_build').stdout
+        approved,total=map(int,re.search(r'LEAN (\d+)/(\d+)',build).groups())
+        output=run('node',src/'styles/oracle/wasm.js',str(len(names)),log=name+'_wasm').stdout
+        print(name,output.strip(),flush=True)
+        faults=run('python3','-B',src/'oracle/service_faults.py',name,log=name+'_faults').stdout.splitlines()[-1]
+        print(faults,flush=True)
+        results[name]=dict(tests=names,faults=faults,wasm_approved=approved,wasm_residual=total-approved,
+                           sha256=hashlib.sha256((folder/(name+'.lsrk')).read_bytes()).hexdigest(),
+                           tests_sha256=hashlib.sha256(text.encode()).hexdigest())
+    assert results
+    return results

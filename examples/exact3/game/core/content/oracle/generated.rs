@@ -240,6 +240,39 @@ fn main() {
             rust, answer,
             "seed={SEED:x} case={i} expected={expected} bytes={v:02x?}"
         );
+        // Replay the open decoder protocol on the same input. The game's
+        // Style type has one u32, so its Data codec consumes four bytes.
+        let mut spans = [0; 12];
+        let mut cursor = k::gc_content_part_unpack(&v, &mut spans).unwrap();
+        let mut code = k::gc_content_part_header(
+            cursor.description,
+            expected,
+            cursor.checksum,
+            k::gc_look_part_digest(&v).unwrap(),
+        )
+        .unwrap();
+        while code == 0 {
+            let req = k::gc_content_part_next(&mut cursor, &spans, &v, &[id]).unwrap();
+            if req.action == 0 {
+                break;
+            }
+            if req.action != 1 || req.reader != 0 || req.count != 4 {
+                code = 753;
+                break;
+            }
+            assert_eq!(
+                v[req.first as usize..][..req.count as usize],
+                x.to_le_bytes()[..4]
+            );
+            let spelling = &v[req.name as usize..][..req.size as usize];
+            assert_eq!(data::fnv1a(spelling), cursor.key);
+        }
+        let open = if code == 0 {
+            Ok(cursor.decoded as u64)
+        } else {
+            Err(format!("E{code:04}"))
+        };
+        assert_eq!(rust, open, "seed={SEED:x} open case={i} bytes={v:02x?}");
         total[1] += 1;
         accepted[1] += usize::from(rust.is_ok());
         let y = draw.next();

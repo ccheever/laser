@@ -1,0 +1,42 @@
+// Fixed size, or the three host text measurements in min, max and
+// offered order. Known dimensions override only the requested size.
+fn cli_layout_px(bits: u32) -> u32:
+	return as_u32(lu_saturating(px: f32_to_f64(f32_from_bits(bits)), mode: LU_NEAREST).raw)
+
+@export_abi
+pub fn cli_layout_measure(s: Slice[u8], edit d: Slice[u8]) -> i64:
+	if s.len!=40: return -2
+	let flags=s.read_u32_le(0)
+	if flags>31: return -2
+	if d.len<44: return -1
+	let text=(flags&1)!=0
+	let width=s.read_u32_le(12)
+	let height=s.read_u32_le(16)
+	var p: u32=0
+	for axis in 0..<2:
+		var natural=cli_layout_px(bits: s.read_u32_le(12+4*axis))
+		if (flags&(2<<axis))!=0: natural=s.read_u32_le(4+4*axis)
+		p=pa_word(edit d:, p:, v: natural)
+	for axis in 0..<2:
+		for side in 0..<2:
+			var offset=12+4*axis
+			if text: offset=20+8*(side^axis)+4*axis
+			p=pa_word(edit d:, p:, v: cli_layout_px(bits: s.read_u32_le(offset)))
+	var baseline=height
+	var present: u32=1
+	if text:
+		baseline=s.read_u32_le(36)
+		if (flags&16)==0:
+			present=0
+			baseline=0
+	p=pa_word(edit d:, p:, v: present)
+	p=pa_word(edit d:, p:, v: cli_layout_px(bits: baseline))
+	let w=f32_to_f64(f32_from_bits(width))
+	let h=f32_to_f64(f32_from_bits(height))
+	if not text and (flags&8)!=0 and w>0.0 and h>0.0:
+		p=pa_word(edit d:, p:, v: 1)
+		p=pa_long(edit d:, p:, v: f64_to_bits(w/h))
+	else:
+		p=pa_word(edit d:, p:, v: 0)
+		p=pa_long(edit d:, p:, v: 0)
+	return as_i64(p)

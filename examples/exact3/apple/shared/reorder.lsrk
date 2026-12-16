@@ -1,0 +1,41 @@
+from "types.lsrk" import AppleReorderRow, AppleSpan
+
+// The visitor lends one row and its complete UTF-8 string. Never retain
+// the caller's pointer. id_len may stop before a group suffix.
+pub record AppleVisited:
+	row: AppleReorderRow
+	text: AppleSpan
+
+pub fn apple_shared_reorder_collect(edit rows: Arena[AppleVisited], edit data: Arena[u8], row: AppleReorderRow, text: Slice[u8]) -> bool:
+	facets fuel
+	let start=data.len
+	for i in 0..<text.len:
+		if not data.push(text[i]):
+			for j in start..<data.len: data.pop()
+			return false
+	let value=AppleVisited(row:, text: AppleSpan(start:, len: text.len))
+	if rows.push(value): return true
+	for j in start..<data.len: data.pop()
+	return false
+
+// Like str::get(..split), a split inside a scalar falls back to the
+// complete string. The caller validates the original UTF-8 loan.
+pub fn apple_shared_reorder_id(item: AppleVisited, data: Arena[u8]) -> AppleSpan:
+	let n=item.row.id_len
+	if n==0: return AppleSpan(start: item.text.start, len: 0)
+	if n>=item.text.len: return item.text
+	if (data.at(item.text.start+n)&192)==128: return item.text
+	return AppleSpan(start: item.text.start, len: n)
+
+pub fn apple_shared_reorder_find(rows: Arena[AppleVisited], node, role: u32) -> u32:
+	facets fuel
+	for i in 0..<rows.len:
+		let value=rows.at(i)
+		if value.row.node==node and value.row.role==role: return i
+	return rows.len
+
+pub fn apple_shared_reorder_clear(edit rows: Arena[AppleVisited], edit data: Arena[u8]) -> bool:
+	facets fuel
+	for i in 0..<rows.len: rows.pop()
+	for j in 0..<data.len: data.pop()
+	return rows.len==0 and data.len==0

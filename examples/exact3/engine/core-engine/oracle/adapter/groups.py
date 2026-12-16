@@ -10,7 +10,7 @@ import tempfile
 from .engine import replace
 
 
-def state(src):
+def state(src, *, shared=False):
     # Use the group's transforms, but exchange real grant numbers with
     # the K ring. Relative carrier positions are independent of slots.
     # The refusal projection needs the dependency error enums outside tests.
@@ -31,6 +31,11 @@ def state(src):
             cwd='state', text=True, input=path.read_text())
         assert 'state_k::' in code
         if file == 'clock_arm':
+            if shared:
+                code = replace(code, 'request:[u64;5],', 'request: ce_bindings::CeClockReader,')
+                start = code.index('    fn state_sample(')
+                stop = code.index('\n    }', start) + 6
+                code = code[:start] + Path('oracle/adapter/clock_sample.rs').read_text() + code[stop:]
             # Clock-floor reads borrow the ring in logical grant order.
             code = code.replace('for item in &self.queue {', 'for item in self.queue.iter() {')
             code = code.replace('use exact_core_plan::MAX_CLOCK;\n', '')
@@ -127,7 +132,9 @@ def install(package):
     for name in ('state', 'windows', 'fields', 'native', 'snapshot', 'viewport'):
         if Path(name).is_dir():
             if name == 'state':
-                state(src)
+                state(src, shared=True)
+                from . import hooks
+                hooks.install(src, replace)
             elif name == 'windows':
                 windows(src, abi)
             else:

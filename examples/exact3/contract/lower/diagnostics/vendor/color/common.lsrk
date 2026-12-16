@@ -1,0 +1,123 @@
+// @ref LLP 0040#color-values — these tags follow Space. A channel is
+// extended binary64 throughout, including signed zeros and HDR values.
+const COLOR_SRGB: u32=0
+const COLOR_LINEAR: u32=1
+const COLOR_P3: u32=2
+const COLOR_P3_LINEAR: u32=3
+const COLOR_A98: u32=4
+const COLOR_PROPHOTO: u32=5
+const COLOR_REC2020: u32=6
+const COLOR_XYZ50: u32=7
+const COLOR_XYZ65: u32=8
+const COLOR_LAB: u32=9
+const COLOR_LCH: u32=10
+const COLOR_OKLAB: u32=11
+const COLOR_OKLCH: u32=12
+const COLOR_PQ: u32=13
+const COLOR_HLG: u32=14
+const COLOR_HDR_LINEAR: u32=15
+const COLOR_HSL: u32=16
+const COLOR_HWB: u32=17
+
+fn color_magnitude(v: f64) -> f64:
+	facets no_gc
+	// NaN bits cannot round-trip through f64_to_bits. Keep the operand
+	// until the final signed transfer, which restores the original sign.
+	if v!=v: return v
+	return f64_from_bits(f64_to_bits(v)&0x7fffffffffffffff)
+
+fn color_sign_of(v: f64) -> u32:
+	facets no_gc
+	return as_u32(f64_to_bits(v)>>63)
+
+fn color_signed_value(v: f64, sign: u32) -> f64:
+	facets no_gc
+	if v!=v: return v
+	return f64_from_bits((f64_to_bits(v)&0x7fffffffffffffff)|(as_u64(sign)<<63))
+
+// Both targets ignore one NaN. The tied zero rule depends on the
+// instruction Rust uses for min and max on the selected target.
+fn color_smaller(a,b: f64) -> f64:
+	facets no_gc
+	if a==b and COLOR_RIGHT_TIE: return b
+	if a==b: return f64_from_bits(f64_to_bits(a)|f64_to_bits(b))
+	if b<a or a!=a: return b
+	return a
+
+fn color_larger(a,b: f64) -> f64:
+	facets no_gc
+	if a==b and COLOR_RIGHT_TIE: return b
+	if a==b: return f64_from_bits(f64_to_bits(a)&f64_to_bits(b))
+	if b>a or a!=a: return b
+	return a
+
+fn color_clamp(v,lo,hi: f64) -> f64:
+	facets no_gc
+	if v<lo: return lo
+	if v>hi: return hi
+	return v
+
+fn color_minimum(t: ColorTriple) -> f64:
+	facets no_gc
+	return color_smaller(a: color_smaller(a: t.x,b: t.y),b: t.z)
+
+fn color_maximum(t: ColorTriple) -> f64:
+	facets no_gc
+	return color_larger(a: color_larger(a: t.x,b: t.y),b: t.z)
+
+// Only positive integral periods 6, 12 and 360 occur. Subtract exact
+// binary multiples to keep huge hues and both signs of zero portable.
+fn color_rem(v,period: f64) -> f64:
+	facets no_gc, fuel
+	if v!=v: return v+v
+	var a=color_magnitude(v:)
+	if a>=f64_from_bits(0x7ff0000000000000): return v-v
+	if a<period: return v
+	var d=period
+	for i in 0..<1024:
+		if d>a/2.0: break
+		d=d*2.0
+	for j in 0..<1024:
+		if d<period: break
+		if a>=d: a=a-d
+		d=d*0.5
+	return color_signed_value(v: a,sign: color_sign_of(v: v))
+
+fn color_wrap(v,period: f64) -> f64:
+	facets no_gc
+	let rem=color_rem(v:,period:)
+	if rem<0.0: return rem+period
+	return rem
+
+fn color_hsl_channel(h,s,l,n: f64) -> f64:
+	facets no_gc
+	let k=color_rem(v: n+h/30.0,period: 12.0)
+	let a=s*color_smaller(a: l,b: 1.0-l)
+	let q=color_clamp(v: color_smaller(a: k-3.0,b: 9.0-k),lo: -1.0,hi: 1.0)
+	if COLOR_RIGHT_TIE and l==l and a!=a and q!=q:
+		// Red and green are packed together. Blue is scalar.
+		if n==4.0: return q
+		return a
+	return l-a*q
+
+fn color_hsl_rgb(hue,s,l: f64) -> ColorTriple:
+	facets no_gc
+	let h=color_wrap(v: hue,period: 360.0)
+	return ColorTriple(x: color_hsl_channel(h:,s:,l:,n: 0.0),y: color_hsl_channel(h:,s:,l:,n: 8.0),z: color_hsl_channel(h:,s:,l:,n: 4.0))
+
+fn color_hwb_rgb(h,w,b: f64) -> ColorTriple:
+	facets no_gc
+	if w+b>=1.0:
+		let g=w/(w+b)
+		return ColorTriple(x: g,y: g,z: g)
+	let t=color_hsl_rgb(hue: h,s: 1.0,l: 0.5)
+	let f=1.0-w-b
+	return ColorTriple(x: t.x*f+w,y: t.y*f+w,z: t.z*f+w)
+
+fn color_byte(v: f64) -> u32:
+	facets no_gc
+	return as_u32(f64_to_i32_sat(f64_round(color_clamp(v:,lo: 0.0,hi: 255.0))))
+
+fn color_pack(t: ColorTriple) -> u32:
+	facets no_gc
+	return (color_byte(v: t.x)<<16)|(color_byte(v: t.y)<<8)|color_byte(v: t.z)

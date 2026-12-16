@@ -1,6 +1,6 @@
 # Component group
 
-Use sources.txt after the foundation prefix. All tables and scratch
+Use sources.txt after foundation, expressions, transforms and styles. All tables and scratch
 belong to one generation. See README.md for the layouts and publication
 rules. The adapter exposes install(lower) where lower is the staged src
 directory. It uses cl_ffi::ffi for the generated bindings.
@@ -14,5 +14,39 @@ and the Plan and site builder for the same generation. Keep declaration
 and body publication private until the builder succeeds. The expression
 group's general checked visitor is still partial. Its postorder code
 path alone cannot lower an arbitrary shared expression. The graphics
-hoist and child-selection pass is also absent. Wire those services to the
-visitor and use cl_styles_fold mode 3 for eligible condition graphs.
+hoist and child-selection pass is also absent. The standalone adapter now calls cl_styles_fold mode 3 through the
+same graph and link projection as styles. It also consumes the transforms
+accessibility walk and cl_expr_overrides. Keep the shared helpers only
+once in a joined build. The caller must retain occurrence IDs through
+the last requested body and discard all staged results on failure.
+For the live declaration swap, entry needs a mapping set tied to the
+reserved component definition, including its scope, slot and action
+names and their borrowed type rows. The Rust adapter still holds that
+set across visits. No K store of the corresponding live builder handles
+is available here.
+
+### Update 6
+
+The compiled directory now imports ClCompiledDef and ClRange from the
+frozen file. Keep the fields as published. The group installer retains
+a read-only component-view iterator for class.rs and the styles overlay.
+A mapping handle is absent during in_declaration. Its payload must stay
+in the same entry generation as the builder. The syntax producer still
+needs to expose the body_instances of each successful selective pass
+and the ordered diagnostics of a failed one. See repro/components.lsrk.
+
+The sharing registry needs the current checked scope and syntax reader
+for each CsThunk.expr, with a Plan frame cut and an expression compiler
+for that owner. Frame checks need a checked CsComponent view walk with
+inline::attribute_values and class and font queries. The frame adapter
+loans type constructors and ordered children. Reuse that projection
+until the checked type service offers structural identity. These three
+requests affect 1,455, 806 and 772 lines respectively, each counted once.
+
+### Parent join on 549c1a092f
+
+oracle/groups.py::assemble rejects groups/vendor/color/common.lsrk
+against warnings_content/vendor/color/common.lsrk. The former has a
+COLOR_RIGHT_TIE branch for NaN inputs at line 97 absent in the latter.
+Please align those vendor snapshots in the owning groups before the
+next aggregate run. The components group imports neither copy.

@@ -14,7 +14,7 @@ work = target / "ks-build"
 laser = shutil.which(os.environ["LASER"])
 assert laser, "LASER must be an executable"
 abi = work / "abi"
-base_text = "vendor/base/snapshot/006/text"
+base_text = "vendor/base/snapshot/007/text"
 oracle = Path("oracle")
 arms = ["native-o3", "native-asan-ubsan", "pilot"]
 report = dict(rust_pin=os.environ.get("EXACT3_PIN"),
@@ -196,6 +196,18 @@ def adapter_replay(env):
                 private_pixel_adapter=report["setup"]["vectors"]["length"])
 
 
+def production(landed):
+    numeric = ["vendor/num/"+f for f in ["records","decimal","writer","lib","digits","text","utf8"]]
+    body = source([base_text,"vendor/base/snapshot/007/libm/integral","vendor/base/snapshot/007/radix","vendor/base/snapshot/007/ignore","vendor/base/snapshot/007/pull"]+numeric+["types","words","position_try","ratio","style_viewport"])
+    for directory in writers.entries():
+        provider=directory/"provider.py"
+        if provider.exists():
+            body+=runpy.run_path(str(provider))["providers"](source)
+    body += source(['shared/records','shared/comparison','shared/color'])
+    body += schema_provider()+source(["build_validate","build_codec","debug_data","debug","build_defaults","build_templates","build_storage","build_sections","build_dynamic","build_driver","generated","error_names","error","error_traits","build_shape","build_value","build_skip","build_input","build_host","masks","transfer","blocks","diff"]+landed+["lib"])
+    return runpy.run_path("shared/vendor.py")["extend"](source,body)
+
+
 def check():
     global stage
     from snapshot import validate
@@ -217,13 +229,12 @@ def check():
     groups_ran = report["groups"] = {}
     landed = prepare(work, groups_ran, not (standalone or bench or scope))
     errors = [name for name,item in groups_ran.items() if item["check"]=="failed"]
-    numeric = ["vendor/num/"+f for f in ["records","decimal","writer","lib","digits","text","utf8"]]
-    body = source([base_text,"vendor/base/snapshot/006/libm/integral","vendor/base/snapshot/006/radix","vendor/base/snapshot/006/ignore","vendor/base/snapshot/006/pull"]+numeric+["types","words","position_try","ratio","style_viewport"])
-    for directory in writers.entries():
-        provider=directory/"provider.py"
-        if provider.exists():
-            body+=runpy.run_path(str(provider))["providers"](source)
-    body += schema_provider()+source(["build_validate","build_codec","debug_data","debug","build_defaults","build_templates","build_storage","build_sections","build_dynamic","build_driver","generated","error_names","error","error_traits","build_shape","build_value","build_skip","build_input","build_host","masks","transfer","blocks","diff"]+landed+["lib"])
+    import shared
+    stage['seams']=shared.waiting()
+    stage['shared_imports']=shared.imports(work,run,laser,arms,not standalone and not bench)
+    body = production(landed)
+    if not standalone and not bench:
+        stage['linked_consumers']=shared.linked(work,run,laser,arms,body)
     stage = report["rung1"]
     src = work/"style.lsrk"
     declared(body)

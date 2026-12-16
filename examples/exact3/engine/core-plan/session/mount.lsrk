@@ -8,19 +8,19 @@ pub fn cp_session_graph(edit msg: Slice[u64]) -> u32:
 	for i in 0..<10:
 		if msg[i]>0xffffffff: return 8
 	if msg[7]>1 or msg[9]>3: return 8
-	let slots=as_u32(msg[0])
+	let slots=msg[0]
 	let derives=msg[1]
 	let select_mask=as_u32(msg[8])
 	var first=msg[0]
-	var pages: u32=0
+	var pages: u64=0
 	var joins: u64=0
 	var schedule: u64=0
 	if msg[7]!=0:
-		if (select_mask&CP_LINKS_PAGINATED)!=0: pages=as_u32(msg[3])
-		first=cd_cell(slots:, resources: as_u32(msg[2]), resource: 0, ordinal: pages, part: 4)+msg[4]
+		if (select_mask&CP_LINKS_PAGINATED)!=0: pages=msg[3]
+		first=cd_cell(slots:, resources: msg[2], resource: 0, ordinal: pages, part: 4)+msg[4]
 		if (msg[9]&1)!=0 and msg[6]>1: joins=1
 		if (msg[9]&2)!=0 and (select_mask&CP_LINKS_SCHEDULED)!=0: schedule=1
-	msg[0]=as_u64(pages)
+	msg[0]=pages
 	msg[1]=first
 	msg[2]=first+derives+msg[5]*2
 	msg[3]=joins

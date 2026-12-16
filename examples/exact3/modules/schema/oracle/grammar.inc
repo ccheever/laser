@@ -24,6 +24,66 @@ struct Compare {
     totals: BTreeMap<&'static str, [usize; 3]>,
 }
 impl Compare {
+    // Derive expected offsets and replacement bytes from Rust's typed
+    // encoder. For a successful publication lend the actual K output.
+    fn leases(&mut self, i: usize, m: &ModuleSchema, published: bool, replacement: &ModuleSchema) {
+        let shape = [27,41,42][i%3];
+        let nested = shape!=27;
+        let start = if nested { 5 } else { 0 };
+        let meta = vec![(&m.package_id,&m.doc)];
+        let defaults = vec![("view",vec![("title",serde_json::to_string(&m.doc).unwrap())])];
+        let frame = |v: &ModuleSchema| if nested { (v,&meta,&defaults).ms_bytes() } else { v.ms_bytes() };
+        let mut src = frame(m);
+        let last = start + m.ms_bytes().len();
+        if published {
+            src[start..last].copy_from_slice(&self.dst[..last-start]);
+        }
+        let bad = match i%11 {
+            0 => { src.pop(); true },
+            1 => { src[start+4]=0; true },
+            2 => { src[start+5..start+9].fill(255); true },
+            _ => false,
+        };
+        let mut lease = schema_k::schema_lease(&src,shape).unwrap();
+        let none = u32::MAX;
+        let fields = [lease.shape,lease.end,lease.schema,lease.schema_end,lease.uses,lease.origins,lease.defaults];
+        let expected = if bad { [0,0,none,none,none,none,none] } else {
+            [shape,src.len() as u32,start as u32,last as u32,
+             if shape==41 {last as u32} else {none}, if shape==42 {last as u32} else {none},
+             if nested {(last+meta.ms_bytes().len()) as u32} else {none}]
+        };
+        assert_eq!(fields,expected,"lease {i}");
+        self.totals.entry("schema_lease").or_default()[bad as usize]+=1;
+        let forged = i%13==0;
+        if forged { lease.schema_end+=1; }
+        let index = (i%17) as u32;
+        let invalid = bad || forged || index>=15;
+        let offset = if invalid { none } else {
+            let mut pos = start+5;
+            for _ in 0..index {
+                pos+=4+u32::from_le_bytes(src[pos..pos+4].try_into().unwrap()) as usize;
+            }
+            pos as u32
+        };
+        assert_eq!(schema_k::schema_lease_field(&src,&lease,index).unwrap(),offset,"field {i}");
+        self.totals.entry("schema_lease_field").or_default()[invalid as usize]+=1;
+        let mut edit = replacement.ms_bytes();
+        let invalid = bad || forged || i%19==0;
+        if i%19==0 { edit.pop(); }
+        let want = frame(replacement);
+        let short = i%7==0;
+        let mut dst=vec![0x55;want.len()-short as usize];
+        let n=schema_k::schema_lease_replace(&src,&lease,&edit,&mut dst).unwrap();
+        if invalid || short {
+            assert_eq!(n,if invalid {-2} else {-1},"replace {i}");
+            assert!(dst.iter().all(|b| *b==0x55));
+        } else {
+            assert_eq!(n,want.len() as i64);
+            assert_eq!(dst,want,"replace {i}");
+        }
+        self.totals.entry("schema_lease_replace").or_default()[(invalid || short) as usize]+=1;
+    }
+
     fn check(
         &mut self,
         job: &'static str,
@@ -231,6 +291,7 @@ fn main() {
         },
     ];
     let mut published = ModuleSchema::from_toml(&audit_float("0.0","1.0")).unwrap();
+    let replacement = published.clone();
     let mut frames = Rng(SEED ^ 0x42);
     for i in 0..iterations {
         let bits = frames.next();
@@ -253,6 +314,7 @@ fn main() {
         if i % 8 != 0 || matches!(tag, 29|32|37|41|42|48) { tag = 27; }
         let frame = publication(tag, &wire);
         c.check("materialize", &frame, (tag == 27).then(|| Ok(row_hex(&published))), (tag,&wire));
+        c.leases(i, &published, tag==27, &replacement);
         let text = toml_case(&mut r, i);
         let encode = |wire: String, m: &ModuleSchema| {
             if matches!(

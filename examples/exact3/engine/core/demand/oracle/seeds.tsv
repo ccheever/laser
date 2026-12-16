@@ -1,0 +1,59 @@
+graph_edges	g[row+CORE_DC_MARK_TURN]==t[CORE_DT_JTURN] and g[row+CORE_DC_MARK_WM]==t[CORE_DT_JWM]: return CORE_OK	g[row+CORE_DC_MARK_TURN]==t[CORE_DT_JTURN]: return CORE_OK
+scripts	if (count==0)==(now==0): return CORE_OK	if (count==0)==(now==9): return CORE_OK
+graph_edges	if count==0xffffffff: return CORE_INVALID_PLAN	if count==0xfffffffe: return CORE_INVALID_PLAN
+scripts	g[at+2]=head	g[at+2]=0
+scripts	g[old+1]=port	g[old+1]=0
+scripts	if g[core_demand_at(id: reader)+CORE_DC_PROVEN]!=0 and index==0: return core_demand_proof	if g[core_demand_at(id: reader)+CORE_DC_PROVEN]!=0 and index==1: return core_demand_proof
+graph_edges	g[p+2]=next	g[p+2]=prev
+graph_edges	g[q+1]=prev	g[q+1]=next
+scripts	core_demand_bump(edit g:, counter: CORE_DG_RETIRED)	core_demand_bump(edit g:, counter: CORE_DG_FRONTIER)
+eval_edges	if g[row+CORE_DC_OP]!=0 and core_demand_unused(g:, row:):	if g[row+CORE_DC_OP]!=0:
+scripts	g[row+CORE_DC_MEMO+k]=0	g[row+CORE_DC_MEMO+k]=g[row+CORE_DC_MEMO+k]
+scripts	return g[row+CORE_DC_HEAD]==0 and not core_demand_rooted(g:, row:)	return g[row+CORE_DC_HEAD]==0
+scripts	if g[row+CORE_DC_ROOTS+k]!=0: return true	if g[row+CORE_DC_ROOTS+k]!=0 and k<4: return true
+scripts	g[row+CORE_DC_MEMO+2]=at	g[row+CORE_DC_MEMO+2]=0
+graph_edges	if cap<old or n>old	if cap<old-1 or n>old
+scripts	g[row+CORE_DC_MARK_TURN]=turn	g[row+CORE_DC_MARK_TURN]=0
+values_b	if b>0xffffffffffffffff-value: return CORE_OUT_OF_BOUNDS	if false and b>0xffffffffffffffff-value: return CORE_OUT_OF_BOUNDS
+values_b	if value==0: res[1]=g[row+CORE_DC_C]	if value==1: res[1]=g[row+CORE_DC_C]
+values	if value==0: res[0]=0	if value==1: res[0]=0
+values	if value!=0: res[0]=0	if value==0: res[0]=0
+eval_edges	if tag!=CORE_DEMAND_INT: return CORE_TYPE_MISMATCH	if tag==9: return CORE_TYPE_MISMATCH
+values	if y>0 and x>as_i64(top)-y	if y>1 and x>as_i64(top)-y
+values	if atag==btag and aval==bval: res[1]=1	if aval==bval: res[1]=1
+scripts	g[m]==tag and g[m+1]==value: return g[m+2]	g[m]==tag: return g[m+2]
+scripts	if g[row+CORE_DC_CAND_INDEX]!=0 and g[row+CORE_DC_CAND_STAMP]==t[CORE_DT_STAMP]: return g[row+CORE_DC_CAND_INDEX]-1	if g[row+CORE_DC_CAND_INDEX]!=0: return g[row+CORE_DC_CAND_INDEX]-1
+scripts	w[c+2+k]=g[row+CORE_DC_MEMO+k]	w[c+2+k]=0
+eval_edges	if w[c+CORE_CAND_ACTIVE]!=0:	if false:
+scripts	if t[CORE_DT_REV]==w[c+1]:	if t[CORE_DT_REV]==w[c+1]+1:
+depth	if cdepth>=CORE_DEMAND_DEPTH:	if cdepth>CORE_DEMAND_DEPTH:
+scripts	if w[c+2]!=0: w[f+CORE_PF_VALID]=1	if w[c+2]!=0: w[f+CORE_PF_VALID]=0
+scripts	if res[0]!=w[c+CORE_DC_READ+j*4+1] or res[1]!=w[c+CORE_DC_READ+j*4+2]:	if res[0]!=w[c+CORE_DC_READ+j*4+1]:
+scripts	if port==0 and core_demand_guarded(	if port==1 and core_demand_guarded(
+scripts	if not demanded: core_demand_bump(	if demanded: core_demand_bump(
+scripts	w[c+1]=t[CORE_DT_REV]	w[c+1]=0
+eval_edges	if ((next-1)&1)==0:	if ((next-1)&1)==1:
+eval_edges	live=second[0]!=0 and second[1]==cell	live=second[0]!=0
+eval_edges	w[top+1]=g[e+2]	w[top+1]=0
+scripts	if g[row+CORE_DC_PROVEN]!=0: return 2	if g[row+CORE_DC_PROVEN]!=0: return 1
+scripts	if g[row+CORE_DC_FRONTIER]!=t[CORE_DT_REV]:	if true:
+eval_edges	if w[at]==0: return CORE_INVALID_PLAN	if w[at]==9: return CORE_INVALID_PLAN
+eval_edges	if old[1]==value: return CORE_OK	if old[1]==value+1: return CORE_OK
+eval_edges	if g[row+CORE_DC_SRC_TAG]!=g[row+CORE_DC_MEMO] or g[row+CORE_DC_SRC_VAL]!=g[row+CORE_DC_MEMO+1]:	if g[row+CORE_DC_SRC_TAG]!=g[row+CORE_DC_MEMO]:
+scripts	if mtag!=0 and mtag==sample[0] and mval==sample[1]:	if mtag!=0 and mtag==sample[0]:
+scripts	if count!=0:	if count>1:
+scripts	if k==1: kind=CORE_ROOT_LAYOUT	if k==1: kind=CORE_ROOT_MOUNTED
+scripts	if changed or g[row+CORE_DC_MOUNT_MARK]==t[CORE_DT_STAMP]:	if changed:
+scripts	if edge!=0 and edge!=w[c+CORE_DC_READ+index*4]:	if edge!=0 and edge==w[c+CORE_DC_READ+index*4]:
+scripts	if read!=0:	if read==0:
+eval_edges	if not core_demand_unused(g:, row:):	if true:
+scripts	g[CORE_DG_NOTIFIED]=g[CORE_DG_NOTIFIED]+count	g[CORE_DG_NOTIFIED]=g[CORE_DG_NOTIFIED]+count+1
+eval_edges	let port=as_u32(kind/CORE_ROOT_INTO_VIEW)	let port=as_u32(kind/CORE_ROOT_LAYOUT)
+orders	work[as_u32(body)]=work[as_u32(body)]+1	work[as_u32(body)]=work[as_u32(body)]+2
+orders	if work[j]==0:	if work[j]==1:
+orders	if i>0: first=as_u32(work[start+i-1])	if i>1: first=as_u32(work[start+i-1])
+orders	work[start+i+1]=work[start+i+1]+work[start+i]	work[start+i+1]=work[start+i+1]+work[start+i+1]
+binding_edges	if as_u64(work.len)<2*n+1+as_u64(e)	if as_u64(work.len)<2*n+as_u64(e)
+binding_edges	if body>=n or source>=n	if body>n or source>=n
+binding_edges	if changed!=staged: plan=plan|2	if changed==staged: plan=plan|2
+binding_edges	if same_held: return 0	if false: return 0

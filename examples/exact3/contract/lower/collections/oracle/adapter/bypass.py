@@ -10,9 +10,10 @@ def entries():
     return names
 
 def discover():
+    import frontend
     return sorted(set(re.findall(r'(?:cl_ffi|k)::(cl_\w+)', '\n'.join(
         (here/name).read_text() for name in (
-            'origin.rs','port.rs','work.rs','flow.rs','install.py','inset.inc','template.inc','check.inc','theme.rs','nested.inc')))))
+            'origin.rs','port.rs','work.rs','flow.rs','install.py','inset.inc','template.inc','check.inc','theme.rs','nested.inc'))))) + frontend.entries()
 
 def instrument(path):
     code=path.read_text().replace('pub mod ffi {','pub mod ffi {\n'+(here/'observe.rs').read_text())

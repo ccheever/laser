@@ -1,0 +1,36 @@
+// Replace the checked pass binding cache. A changed generation or slice invalidates previous validation.
+pub record GvPassBinding:
+	pass_id: u32
+	space: u32
+	slot: u32
+	resource: u32
+	generation: u32
+	offset: u64
+	length: u64
+	whole: u32
+	checked: u32
+
+pub fn gv_pass_bindings_find(rows: Arena[GvPassBinding], pass_id: u32, space: u32, slot: u32) -> u32:
+	facets fuel
+	for i in 0..<rows.len:
+		let row=rows.at(i)
+		if row.pass_id==pass_id and row.space==space and row.slot==slot: return i
+	return rows.len
+
+pub fn gv_pass_bindings_store(edit rows: Arena[GvPassBinding], item: GvPassBinding) -> bool:
+	facets fuel
+	requires item.checked<2
+	let i=gv_pass_bindings_find(rows:, pass_id: item.pass_id, space: item.space, slot: item.slot)
+	if i==rows.len: return rows.push(item)
+	rows[i]=item
+	return true
+
+pub fn gv_pass_bindings_rebind(edit row: GvPassBinding, resource, generation: u32, offset, length: u64, whole: u32) -> bool:
+	if row.resource==resource and row.generation==generation and row.offset==offset and row.length==length and row.whole==whole: return false
+	row.resource=resource
+	row.generation=generation
+	row.offset=offset
+	row.length=length
+	row.whole=whole
+	row.checked=0
+	return true

@@ -1,0 +1,33 @@
+// Replace Worker.stop and close retention. Signal control once, keep the join across timeouts and release after collection.
+pub record GvPacingWorker:
+	run: u64
+	thread: u64
+	control: u32
+	opened: u32
+	stopping: u32
+	collected: u32
+
+pub fn gv_worker_control_find(rows: Arena[GvPacingWorker], run: u64) -> u32:
+	facets fuel
+	for i in 0..<rows.len:
+		let row=rows.at(i)
+		if row.run==run: return i
+	return rows.len
+
+pub fn gv_worker_control_store(edit rows: Arena[GvPacingWorker], item: GvPacingWorker) -> bool:
+	facets fuel
+	requires item.collected<2
+	let i=gv_worker_control_find(rows:, run: item.run)
+	if i==rows.len: return rows.push(item)
+	rows[i]=item
+	return true
+
+pub fn gv_worker_control_stop(edit row: GvPacingWorker) -> bool:
+	if row.stopping!=0 or row.collected!=0: return false
+	row.stopping=1
+	return true
+
+pub fn gv_worker_control_collect(edit row: GvPacingWorker, returned: bool) -> bool:
+	if row.stopping==0 or not returned: return false
+	row.collected=1
+	return true

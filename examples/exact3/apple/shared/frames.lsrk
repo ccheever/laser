@@ -1,0 +1,36 @@
+from "types.lsrk" import AppleFrame, AppleRowInfo, AppleDrawing, AppleDrawCommand
+
+pub record AppleFrameRow:
+	meta: AppleRowInfo
+	first: u32
+	count: u32
+	error: u32
+
+// A frame occupies a contiguous run of rows. The producer stages the
+// next command run in its own arena. A failed row must own no commands.
+pub fn apple_shared_frame_begin(rows: Arena[AppleFrameRow], scene: u64, whole, only: bool) -> AppleFrame:
+	var flag: u8=0
+	if only and not whole: flag=1
+	return AppleFrame(scene:, first: rows.len, count: 0, drawing_only: flag)
+
+pub fn apple_shared_frame_append(edit frame: AppleFrame, edit rows: Arena[AppleFrameRow], commands: Arena[AppleDrawCommand], meta: AppleRowInfo, first, error: u32) -> bool:
+	if frame.first>rows.len or frame.count!=rows.len-frame.first: return false
+	if first>commands.len: return false
+	let count=commands.len-first
+	if error!=0 and count!=0: return false
+	if not rows.push(AppleFrameRow(meta:, first:, count:, error:)): return false
+	frame.count+=1
+	return true
+
+pub fn apple_shared_frame_find(frame: AppleFrame, rows: Arena[AppleFrameRow], node, generation: u32) -> u32:
+	facets fuel
+	if frame.first>rows.len or frame.count>rows.len-frame.first: return rows.len
+	for i in 0..<frame.count:
+		let item=rows.at(frame.first+i)
+		if item.meta.node==node and item.meta.generation==generation: return frame.first+i
+	return rows.len
+
+pub fn apple_shared_frame_settle(edit owner: AppleDrawing, token: u64) -> bool:
+	if token==0 or owner.pending_ack!=token: return false
+	owner.pending_ack=0
+	return true

@@ -1,0 +1,55 @@
+pub fn test_ce_data_header_rows() -> bool:
+	var cuts: FixedArray[u32,20]=fixed_new()
+	var marks: FixedArray[u64,2]=fixed_new()
+	cuts[0]=4
+	cuts[1]=7
+	cuts[2]=11
+	cuts[3]=12
+	cuts[4]=25
+	cuts[5]=25
+	cuts[6]=38
+	cuts[7]=46
+	for i in 8..<16:
+		cuts[i]=46
+	cuts[16]=59
+	cuts[17]=60
+	cuts[18]=64
+	cuts[19]=68
+	let s=b"ETag xyVary*If-None-MatchCache-Controlno-storeLast-ModifiedaETaglate"
+	if s.len!=68: return false
+	if ce_data_headers(raw: s,ends: cuts.as_slice(),edit spans: marks.as_mut_slice())!=3: return false
+	if marks[0]!=21474836487 or marks[1]!=253403070524: return false
+	if ce_data_headers(raw: s.take(46),ends: cuts.as_slice().take(16),edit spans: marks.as_mut_slice())!=3: return false
+	if marks[0]!=21474836487 or marks[1]!=0: return false
+	if ce_data_headers(raw: s.take(12),ends: cuts.as_slice().take(4),edit spans: marks.as_mut_slice())!=1: return false
+	if ce_data_headers(raw: b"",ends: cuts.as_slice().take(0),edit spans: marks.as_mut_slice())!=0: return false
+	if marks[0]!=0 or marks[1]!=0: return false
+	cuts[0]=13
+	cuts[1]=13
+	return ce_data_headers(raw: b"If-None-Match",ends: cuts.as_slice().take(2),edit spans: marks.as_mut_slice())==2
+
+pub fn test_ce_data_header_bad() -> bool:
+	var cuts: FixedArray[u32,2]=fixed_new()
+	var marks: FixedArray[u64,2]=fixed_new()
+	marks[0]=9
+	if ce_data_headers(raw: b"",ends: cuts.as_slice(),edit spans: marks.as_mut_slice().take_mut(1))!=0xffffffff: return false
+	if ce_data_headers(raw: b"",ends: cuts.as_slice().take(1),edit spans: marks.as_mut_slice())!=0xffffffff: return false
+	if ce_data_headers(raw: b"x",ends: cuts.as_slice(),edit spans: marks.as_mut_slice())!=0xffffffff: return false
+	cuts[0]=1
+	if ce_data_headers(raw: b"x",ends: cuts.as_slice(),edit spans: marks.as_mut_slice())!=0xffffffff: return false
+	cuts[1]=2
+	if ce_data_headers(raw: b"x",ends: cuts.as_slice(),edit spans: marks.as_mut_slice())!=0xffffffff: return false
+	if ce_data_headers(raw: b"x\xff",ends: cuts.as_slice(),edit spans: marks.as_mut_slice())!=0xffffffff: return false
+	if marks[0]!=9: return false
+	var rows: FixedArray[CeSpan,2]=fixed_new()
+	return ce_data_header_spans(raw: b"",rows: rows.as_slice(),n: 2,edit saved: marks.as_mut_slice().take_mut(1))==0xffffffff
+
+pub fn test_ce_data_eighth_header() -> bool:
+	var cuts: FixedArray[u32,18]=fixed_new()
+	var spans: FixedArray[u64,2]=fixed_new()
+	cuts[14]=4
+	cuts[15]=5
+	cuts[16]=9
+	cuts[17]=10
+	if ce_data_headers(raw: b"etagaetagb",ends: cuts.as_slice(),edit spans: spans.as_mut_slice())!=0: return false
+	return spans[0]==17179869189 and spans[1]==0

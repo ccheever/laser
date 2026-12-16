@@ -1,0 +1,7 @@
+// A web capture needs an actual driver, a context and a plan paired
+// with its sites. Import the named public producer from the CLI join.
+from "driver.lsrk" import cli_compile_path_source_mapped
+from "shared.lsrk" import CliCompileCx
+
+pub fn cli_loc_observed_paths(cx: CliCompileCx) -> u32:
+	return cx.observed_paths

@@ -13,3 +13,5 @@ tree.lsrk	20	>	>=	At high equal to n the extra assignment writes its existing va
 lint.lsrk	20	>	>=	When p equals b.len the second disjunct rejects zero remaining bytes.
 lint.lsrk	191	<	<=	A four-byte output holds the index alone. The mandatory nonempty error prefix then forces the same -1 short result. Failed outputs are not published.
 slot.lsrk	8	-	+	Every admitted length is 4 + 12n. Its largest u32 value is 4294967284. Adding 4 stays in range and integer division discards the extra 8, giving n either way.
+fragments.lsrk	21	<	<=	A four-byte binding count with no rows is rejected by either the count bound or the missing-root check.
+fragments.lsrk	23	>	>=	At equality fewer than twelve bytes remain. A nonempty fragment table requires at least 28, so the next check refuses the same input.

@@ -1,0 +1,37 @@
+// One selection for the lifetime of a carrier. App, operation and
+// result are registry references. A missing source never invokes it.
+pub record SesCarrying:
+	kind: u32
+	operation: u32
+	app: u32
+	state: u32
+	result: u32
+
+sum SesBuilder:
+	Built
+	Registered
+
+fn ses_builder(kind: u32) -> SesBuilder:
+	if kind==0: return SesBuilder.Built
+	return SesBuilder.Registered
+
+pub fn ses_carry_new(operation: u32) -> SesCarrying:
+	var kind: u32=0
+	if operation!=0: kind=1
+	return SesCarrying(kind:,operation:,app: 0,state: 0,result: 0)
+
+pub fn ses_carry_begin(edit c: SesCarrying, app: u32, has_source: bool) -> u32:
+	requires c.kind<=1
+	if c.state!=0 or not has_source or app==0: return 0
+	c.app=app
+	c.state=1
+	match ses_builder(c.kind):
+		SesBuilder.Built: return 1
+		SesBuilder.Registered: return 2
+
+pub fn ses_carry_done(edit c: SesCarrying, app, result: u32, ok: bool) -> bool:
+	if c.state!=1 or c.app!=app or result==0: return false
+	c.result=result
+	c.state=3
+	if ok: c.state=2
+	return true

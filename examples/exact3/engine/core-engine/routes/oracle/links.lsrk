@@ -1,0 +1,6 @@
+// Inputs of the two product-link tests that stop before a session opens.
+// Use the lead's tab admission and the debug-only publication assertion.
+fn ce_routes_probe_links(selected, properties, bit, tabs, bar, key, chrome, scroll: u32) -> u32:
+	if ce_product_tabs(routes: true, selected:, properties:, bit:, scanned: true, tabs:)==2: return 1
+	if bar!=0 and (selected&bar)==0 and (key|chrome|scroll)!=0: return 2
+	return 0

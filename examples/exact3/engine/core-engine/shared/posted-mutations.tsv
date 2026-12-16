@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+shared/posted.lsrk	17	1	>=	>	refused	2	if offset>=ring.count: return 0
+shared/posted.lsrk	17	1	offset>=ring.count	true	refused	2	if offset>=ring.count: return 0
+shared/posted.lsrk	21	1	ring.count==16	true	refused	2	if ring.count==16: return 0
+shared/posted.lsrk	26	1	<=	<	refused	2	requires ring.head<16 and ring.count<=16
+shared/posted.lsrk	26	1	<	<=	refused	3	requires ring.head<16 and ring.count<=16
+shared/posted.lsrk	31	1	<=	<	refused	2	requires ring.head<16 and ring.count<=16
+shared/posted.lsrk	31	1	<	<=	refused	5	requires ring.head<16 and ring.count<=16
+shared/posted.lsrk	36	1	<	<=	refused	3	requires ring.head<16 and ring.count<=16 and rows.len>=16
+shared/posted.lsrk	36	1	and	or	refused	3	requires ring.head<16 and ring.count<=16 and rows.len>=16
+shared/posted.lsrk	36	1	<=	<	refused	3	requires ring.head<16 and ring.count<=16 and rows.len>=16
+shared/posted.lsrk	36	1	and	or	refused	4	requires ring.head<16 and ring.count<=16 and rows.len>=16
+shared/posted.lsrk	38	1	slot==0	true	refused	3	if slot==0: return ce_ring_empty_row()
+shared/posted.lsrk	38	1	slot==0	false	refused	4	if slot==0: return ce_ring_empty_row()
+shared/posted.lsrk	45	1	>=	>	refused	2	requires ring.head<16 and ring.count<=16 and rows.len>=16
+shared/posted.lsrk	45	1	<=	<	refused	2	requires ring.head<16 and ring.count<=16 and rows.len>=16
+shared/posted.lsrk	45	1	and	or	refused	4	requires ring.head<16 and ring.count<=16 and rows.len>=16
+shared/posted.lsrk	45	1	and	or	refused	5	requires ring.head<16 and ring.count<=16 and rows.len>=16
+shared/posted.lsrk	47	1	slot==0 or item.event==0 or item.order>3	true	refused	3	if slot==0 or item.event==0 or item.order>3: return 0
+shared/posted.lsrk	47	1	==	!=	refused	2	if slot==0 or item.event==0 or item.order>3: return 0
+shared/posted.lsrk	47	1	==	!=	refused	2	if slot==0 or item.event==0 or item.order>3: return 0
+shared/posted.lsrk	47	1	or	and	refused	4	if slot==0 or item.event==0 or item.order>3: return 0
+shared/posted.lsrk	54	1	<	<=	refused	4	requires ring.head<16 and ring.count<=16 and rows.len>=16
+shared/posted.lsrk	54	1	>=	>	refused	3	requires ring.head<16 and ring.count<=16 and rows.len>=16
+shared/posted.lsrk	55	1	==	!=	refused	2	if ring.count==0: return ce_ring_empty_row()
+shared/posted.lsrk	55	1	ring.count==0	false	refused	3	if ring.count==0: return ce_ring_empty_row()
+shared/posted.lsrk	55	1	ring.count==0	true	refused	3	if ring.count==0: return ce_ring_empty_row()
+shared/posted.lsrk	66	1	<	<=	refused	3	requires ring.head<16 and ring.count<=16
+shared/posted.lsrk	66	1	and	or	refused	3	requires ring.head<16 and ring.count<=16
+shared/posted.lsrk	68	1	slot==0 or item.event==0 or item.order>3	false	refused	2	if slot==0 or item.event==0 or item.order>3: return 0
+shared/posted.lsrk	68	1	==	!=	refused	2	if slot==0 or item.event==0 or item.order>3: return 0
+shared/posted.lsrk	68	1	>	>=	refused	2	if slot==0 or item.event==0 or item.order>3: return 0
+shared/posted.lsrk	68	1	or	and	refused	3	if slot==0 or item.event==0 or item.order>3: return 0
+shared/posted.lsrk	69	1	slot>rows.len	true	refused	2	if slot>rows.len:
+shared/posted.lsrk	71	1	not rows.push(item)	false	refused	2	if not rows.push(item): return 0
+shared/posted.lsrk	71	1	not	(removed)	refused	2	if not rows.push(item): return 0
+shared/posted.lsrk	71	1	not rows.push(item)	true	refused	2	if not rows.push(item): return 0
+shared/posted.lsrk	77	1	and	or	refused	2	requires ring.head<16 and ring.count<=16
+shared/posted.lsrk	78	1	ring.count==0 or ring.head>=rows.len	true	refused	2	if ring.count==0 or ring.head>=rows.len: return ce_ring_empty_row()
+shared/posted.lsrk	78	1	or	and	refused	2	if ring.count==0 or ring.head>=rows.len: return ce_ring_empty_row()
+shared/posted.lsrk	78	1	==	!=	refused	3	if ring.count==0 or ring.head>=rows.len: return ce_ring_empty_row()

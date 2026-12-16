@@ -305,4 +305,77 @@ pub fn cases(mut add: impl FnMut(&str, exact_plan::Plan)) {
             }),
         );
     }
+    // A Map whose callback leaves nothing on its stack yields the empty
+    // value (Other) as its item. A second Map joins that item with a
+    // number at a branch: Other and a number have no common kind, so the
+    // joined value is Unknown and Includes counts it as a list.
+    add(
+        "map_empty_body_item",
+        action(|a, b| {
+            use exact_plan::generated::TypeKind;
+            b.primitive(TypeKind::Number);
+            let needle = b.str("x");
+            let first = a.label();
+            let second = a.label();
+            let other = a.label();
+            let end = a.label();
+            a.number(3.0)
+                .call(Stdlib::Range)
+                .each_item(Opcode::Map, first)
+                .place(first)
+                .each_item(Opcode::Map, second)
+                .bool(true)
+                .jump_if_false(other)
+                .load_local(0)
+                .jump(end)
+                .place(other)
+                .number(5.0)
+                .place(end)
+                .str(needle)
+                .call(Stdlib::Includes)
+                .place(second);
+        }),
+    );
+    // Warnings name the host locale and format slots, and count a late
+    // slot as state when they offer a bounded list type.
+    for (name, kind) in [("locale_range", 0), ("format_range", 1), ("late_range", 2)] {
+        add(
+            name,
+            action(|a, b| {
+                use exact_plan::generated::TypeKind;
+                let string = b.primitive(TypeKind::String);
+                let mut init = Asm::new();
+                init.str(b.str("en"));
+                let code = b.code(init);
+                let slot = b.slot("lang", string, code);
+                match kind {
+                    0 => {
+                        b.locale("en", false, "", &[]);
+                        b.set_locale(slot);
+                    }
+                    1 => {
+                        b.locale("en", false, "en", &[]);
+                        let code = b.code(Asm::new());
+                        let locale = b.slot("locale", string, code);
+                        b.set_locale(locale);
+                        b.set_format(slot);
+                    }
+                    _ => {
+                        // A late list read by Includes: the list remedy
+                        // offers a bounded type on the state slot.
+                        let strings = b.list(string);
+                        let mut init = Asm::new();
+                        init.list(0);
+                        let code = b.code(init);
+                        let late = b.slot("seen", strings, code);
+                        b.set_slot_late(late);
+                        let needle = b.str("x");
+                        a.load_slot(late).str(needle).call(Stdlib::Includes);
+                        return;
+                    }
+                }
+                a.load_slot(slot).call(Stdlib::Length).call(Stdlib::Range);
+            }),
+        );
+    }
 }

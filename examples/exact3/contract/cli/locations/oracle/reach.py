@@ -57,17 +57,20 @@ for file in ('hello','notes','forma-starter','duo-lab'):
     commands[probe]=work/'corpus-adapted'
     observations[probe]=check(commands[probe],probe)
 
+commands['corpus::conditional']=work/'corpus-adapted'
+observations['corpus::conditional']=check(work/'corpus-adapted','corpus::conditional')
 def needed(name):
+    if name=='corpus::conditional':return {'cli_token_links','cli_loc_selections'}
     if name.startswith('source_locations::'):return set()
     if name.startswith('map::'):
         if name.endswith('portable_paths_refuse_absolute_parent_and_platform_paths'):
             return {'cli_public_path'}
-        return {'cli_source_map_read_development_table'}
+        return {'cli_loc_table'}
     if name.startswith('source_map::'):
         if 'measured_bake_refusal' in name:return {'cli_loc_bake','cli_loc_related_note'}
         if 'development_compile_inside' in name:return {'cli_source_map_caller_record_count'}
-        if 'compiled_instances_keep' in name:return {'cli_source_map_read_development_table'}
-        return {'cli_loc_copies'}
+        if 'compiled_instances_keep' in name:return {'cli_loc_table'}
+        return {'cli_source_map_json'}
     return set()
 missing={name:sorted(needed(name)-set(calls)) for name,calls in observations.items() if not needed(name)<=set(calls)}
 print('Missing calls',missing,flush=True)

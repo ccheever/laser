@@ -1,0 +1,21 @@
+from "shared.lsrk" import LcProperty, LcSpan
+from "keys.lsrk" import lc_key_get, lc_key_see
+
+pub fn lc_declaration_find(edit slots: Slice[u64], data: Slice[u8], name_value: LcSpan) -> u32:
+	facets fuel
+	let item=lc_key_get(edit slots:, data:, key: name_value)
+	if (item>>32)==1: return as_u32(item)
+	return 4294967295
+
+// Start with zeroed slots and an empty arena. The declaration table is
+// separate from the kind-sorted list on each node.
+pub fn lc_declaration_set(edit rows: Arena[LcProperty], edit slots: Slice[u64], data: Slice[u8], name_value: LcSpan, value: LcProperty) -> bool:
+	facets fuel
+	let item=lc_key_get(edit slots:, data:, key: name_value)
+	if item==0:
+		let id=rows.len
+		if id>=slots.len/2 or not rows.push(value): return false
+		return lc_key_see(edit slots:, data:, key: name_value, id:)==2
+	if (item>>32)!=1 or as_u32(item)>=rows.len: return false
+	rows[as_u32(item)]=value
+	return true

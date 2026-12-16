@@ -160,16 +160,10 @@ fn gd_replay_messages(v: Slice[u8]) -> bool:
 	facets no_gc, fuel
 	var dst: FixedArray[u8, 256]=fixed_new()
 	let id=v.read_u32_le(0)
-	var a: u64=42
-	var b: u64=0
-	if id==10:
-		a=0x3f800000
-		b=0xbf800000
-	if id==11:
-		a=0x7ff8000000000000
-		b=0x3ff0000000000000
+	let a=v.read_u64_le(4)
+	let b=v.read_u64_le(12)
 	let n=gd_message(id:, a:, b:, text: b"\xc3\xa9", edit dst: dst.as_mut_slice())
-	return n==v.read_u32_le(4) and gd_match(src: dst.as_slice(), pat: v.tail(8), at: 0)
+	return n==v.read_u32_le(20) and gd_match(src: dst.as_slice(), pat: v.tail(24), at: 0)
 
 fn gd_test_cmp(v: Slice[u8], s: GDOrder) -> u32:
 	let a=v.read_u64_le(5+s.left*12)

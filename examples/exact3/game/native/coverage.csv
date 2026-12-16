@@ -2,18 +2,18 @@ rust_path,rust_lines,kind,status,rung,k_paths,notes
 game/native/examples/atlas/preview.rs,95,example,partial,1,atlas.lsrk,"K plans retire, replacement and exhaustion. Rust owns simulation and render objects."
 game/native/examples/atlas/scene.rs,115,example,partial,1,atlas.lsrk,"K generates sheets, animation phase and light offset. Rust registers game and renderer."
 game/native/examples/atlas/window.rs,267,example,partial,1,atlas.lsrk,"K selects timeout, verification and sprite ink. Rust owns editor and event loop."
-game/native/examples/drift-metal.rs,31,example,partial,1,gates.lsrk,K selects the native screen or emits the platform refusal. Host links the requested entry.
-game/native/examples/drift-vulkan.rs,24,example,partial,1,gates.lsrk,K selects the native screen or emits the platform refusal. Host links the requested entry.
-game/native/examples/drift.rs,21,example,partial,1,launch.lsrk,"K selects fixture values, title, registrations, binding and launch requests. Host forwards typed calls."
-game/native/examples/lantern-field.rs,25,example,partial,1,launch.lsrk,"K selects fixture values, title, registrations, binding and launch requests. Host forwards typed calls."
-game/native/examples/live-atlas.rs,26,example,partial,1,gates.lsrk,"K requests the editor bundle, reads flags and selects the window action. Host supplies OS arguments and window operations."
-game/native/examples/support/bundle.rs,26,example,partial,1,bundle.lsrk,K requests path and read operations and emits errors. The host holds OS paths and byte handles. Rechecking integration.
-game/native/examples/support/drift_baked.rs,27,example,partial,1,launch.lsrk,"K selects fixture values, title, registrations, binding and launch requests. Host forwards typed calls. K orders bundle lookup, attachment and failure."
-game/native/examples/support/wharf_baked.rs,28,example,partial,1,launch.lsrk,"K selects fixture values, title, registrations, binding and launch requests. Host forwards typed calls. K orders bundle lookup, attachment and failure."
-game/native/examples/support/wharf_keys.rs,26,example,partial,1,wharf.lsrk,K emits all player action and key bytes and the picture size. The host forwards to Bindings. Rechecking integration.
-game/native/examples/wharf-metal.rs,85,example,partial,1,gates.lsrk examples.lsrk,K chooses the screen and verifies the shader pin. Rust decodes ShaderKeys and constructs the refusal.
-game/native/examples/wharf-vulkan.rs,40,example,partial,1,gates.lsrk,K chooses the screen and emits the platform refusal. Vulkan registration and the manifest handle stay with the Linux device.
-game/native/examples/wharf.rs,20,example,partial,1,launch.lsrk,"K selects fixture values, title, registrations, binding and launch requests. Host forwards typed calls."
+game/native/examples/drift-metal.rs,31,example,complete,3,gates.lsrk,K selects the native screen or emits the platform refusal. Host links the requested entry.
+game/native/examples/drift-vulkan.rs,24,example,complete,3,gates.lsrk,K selects the screen or reports the platform refusal. macOS exercised the refusal. The Linux executor was not run.
+game/native/examples/drift.rs,21,example,complete,3,launch.lsrk,"K selects fixture values, title, registrations, binding and launch requests. Host forwards typed calls."
+game/native/examples/lantern-field.rs,25,example,complete,3,launch.lsrk,"K selects fixture values, title, registrations, binding and launch requests. Host forwards typed calls."
+game/native/examples/live-atlas.rs,26,example,complete,3,gates.lsrk,"K drives bundle, flag and editor startup requests. Runtime reached the missing-bundle refusal. Interactive drawing was not exercised."
+game/native/examples/support/bundle.rs,26,example,complete,3,bundle.lsrk,K requests path and read operations and emits errors. The host holds OS paths and byte handles.
+game/native/examples/support/drift_baked.rs,27,example,complete,3,launch.lsrk,"K selects fixture values, title, registrations, binding and launch requests. Host forwards typed calls. K orders bundle lookup, attachment and failure."
+game/native/examples/support/wharf_baked.rs,28,example,complete,3,launch.lsrk,"K selects fixture values, title, registrations, binding and launch requests. Host forwards typed calls. K orders bundle lookup, attachment and failure."
+game/native/examples/support/wharf_keys.rs,26,example,complete,3,wharf.lsrk,K emits all player action and key bytes and the picture size. The host forwards to Bindings.
+game/native/examples/wharf-metal.rs,85,example,partial,3,gates.lsrk examples.lsrk,K selects the screen and checks the pin. Rust decodes ShaderKeys and constructs admission refusals. The launcher reached K on the missing pin.
+game/native/examples/wharf-vulkan.rs,40,example,partial,3,gates.lsrk,K chooses the screen and emits the platform refusal. Vulkan registration and the manifest handle stay with the Linux device.
+game/native/examples/wharf.rs,20,example,complete,3,launch.lsrk,"K selects fixture values, title, registrations, binding and launch requests. Host forwards typed calls."
 game/native/src/chosen.rs,288,src,partial,3,display.lsrk,K owns bundle and fallback choice. Rust performs construction.
 game/native/src/chosen/tests.rs,964,test,untouched,0,,Includes Linux device selection cases outside this build.
 game/native/src/display.rs,640,src,partial,3,display.lsrk,"K compares textures, gates polling and retries recovery. Rust owns GPU commands."
@@ -30,7 +30,7 @@ game/native/src/vulkan.rs,271,src,partial,1,screen.lsrk,K checks the measured de
 game/native/src/vulkan/screen.rs,300,src,partial,1,display.lsrk,K decides surface renewal backoff. Rust owns Vulkan platform calls.
 game/native/src/window.rs,918,src,partial,3,pacing.lsrk pointer.lsrk events.lsrk,"K owns button transitions, stop classification and monitor period. Rust owns winit dispatch."
 game/native/src/window/both.rs,169,src,partial,1,display.lsrk,K selects event destination. Rust owns event loop and applications.
-game/native/src/window/pointer.rs,576,src,partial,3,pointer.lsrk,K owns lock and visibility requests and cursor recovery. Rust holds window handles.
+game/native/src/window/pointer.rs,576,src,complete,3,pointer.lsrk,"K controls capture, fallback, restoration on drop, motion and wheel values. Rust holds the live cursor and forwards window and side operations."
 game/native/src/world.rs,1131,src,partial,3,pacing.lsrk types.lsrk turn.lsrk events.lsrk,"K owns deadline, acquisition, event and turn decisions. Rust holds payloads, session, wakeups and threads."
 game/native/tests/acquire.rs,350,test,replayed,3,events.lsrk turn.lsrk pacing.lsrk,"Panel acquisition, waits and turn transitions. All 11 cases entered K through the mixed host."
 game/native/tests/arrival.rs,116,test,replayed,3,turn.lsrk,Loss streak while uploading. The case entered K through the mixed host.

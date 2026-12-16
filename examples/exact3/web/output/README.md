@@ -13,15 +13,15 @@ Only the caller may publish a successful prefix.
 | append_scheme, document_sheet, open_document | web_append_scheme, web_document_sheet, web_open_document | Output composes escaped page pieces into caller storage |
 | folded, check_document_assets | web_output_folded, web_check_document_assets | K owns canonical keys and first conflicting name, images owns fingerprints |
 | published path map and names | web_output_inventory | K arena merges file and fingerprint handles, chooses the final fingerprint and marks each path |
-| publish, publish_with_measure (tests), publish_recorded | web_output_write | K owns the sorted publication index, effects and cleanup. Rust retains file data, fingerprints, receipt handles, diagnostics and outcome |
+| publish, publish_with_measure (tests), publish_recorded | web_output_write | K owns the sorted publication index, effects and cleanup. K writes outcome bytes and IO diagnostics via web_output_result, web_output_summary and web_output_error. Rust converts the bytes to Value and keeps file, fingerprint and receipt resources |
 | output_measure::Measure::{ExactBrotli,RawOnly} | WebMeasure.tag 0, 1 | Immutable policy held by publication |
-| measure_brotli_parallel, brotli_bytes | web_measure_brotli_parallel, web_brotli_bytes | K chooses unique work, order, worker cap and codec settings. Rust runs workers and collects brotlic results |
+| measure_brotli_parallel, brotli_bytes | web_measure_brotli_parallel, web_brotli_bytes | K chooses unique work, order, worker cap and codec settings. K claims and retires worker jobs and expands results with web_output_step and web_output_collect. Rust supplies threads, a lock and the brotlic stream |
 | agent_manifest::SIDECAR_PATH | WEB_OUTPUT_SIDECAR | Immutable path |
 | build_with_agent_manifest, build_recorded_with_agent_manifest | web_build_with_agent_manifest, web_build_recorded_with_agent_manifest | K chooses options. Rust initializes census, borrows recording and invokes build_for |
-| agent_manifest::attach | web_output_agent_attach | Check files then assets before transferring public JSON |
+| agent_manifest::attach | web_output_agent_attach, web_output_agent_packet | K checks files then assets and returns the sidecar or the full refusal with repair |
 | delivery::prepare_for_build, prepare | web_delivery_prepare_for_build, web_delivery_prepare | K frames the configuration digest and skips fragments. Rust performs reads, typed decode and URL validation |
 | DeliveryBootstrap canonical JSON | web_output_config | Borrow six strings, ordered grant and capability rows, numeric fields and presence flags. K writes escaped UTF-8 |
-| delivery::attach_prepared | web_delivery_attach_prepared | K owns module and HTML insertion. Prepared files own accepted replacements |
+| delivery::attach_prepared | web_delivery_attach_prepared | K merges keys, replaces both reserved entries and writes HTML via web_output_delivery_order and web_output_delivery_entry. Rust converts the ordered rows to the caller’s map |
 | local_delivery::check | web_local_delivery_check | K owns token stream, lexical scopes and first omitted helper diagnostic |
 
 Run ./check.sh with RUST_TREE pointing to the reference checkout and LASER,
@@ -54,11 +54,11 @@ checks the emitted document. It supplies no bytes to the result.
 
 ## Scaffolding and ownership
 
-The 863 top-level K lines include two generated Unicode table lines and
+The 1,116 top-level K lines include two generated Unicode table lines and
 the browser module literal. They exclude the shared types, base snapshot
-006 and adapter dependencies. The oracle sources total 1,241 lines of
+007 and adapter dependencies. The oracle sources total 1,538 lines of
 Python, Rust, JavaScript and K, plus 14 in check.sh. The adapter adds
-489 lines of Python and Rust, plus 1,547 lines of unchanged vendored
+575 lines of Python and Rust, plus 1,547 lines of unchanged vendored
 Python and Rust. These counts exclude generated bindings, data and logs.
 None of the harness, adapters or dependency sources counts toward the
 2,370 Rust lines assigned to this group.
@@ -74,3 +74,11 @@ workspace and MIXED at the installed adapter workspace. With TMPDIR in the
 scratch tree run `python3 -B oracle/publication_bench.py "$STOCK" "$MIXED"`.
 It builds both library test binaries and writes publication-baseline.json.
 The full check measures correctness. Timing samples are separate.
+
+The sweep preserves the earlier compiler pin and per-file results under
+oracle/update6-before. It checks source hashes and the generated text of
+every earlier test. If a hash changes it sweeps the affected file. It
+always sweeps the five changed or new implementations. The two data-only
+files are checked against their source bytes. The small examples in repro
+isolate the six remaining partial files and stay outside the production
+join. Some intentionally fail compilation, as explained in BLOCKERS.md.

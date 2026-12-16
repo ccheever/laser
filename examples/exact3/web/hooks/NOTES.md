@@ -1,20 +1,25 @@
 ## For the lead
 
-No change to shared records. Follow order, with events and controls
-ahead of hooks. The control flags table holds the 44 declaration flags
-and three transport bits described in hooks.lsrk. Keep gesture field
-IDs sorted by site. The page owner shifts the view only after receiving
-a nonzero successful web_hooks_activate result. A result of 2 includes
-a second activation using adopting=false.
+The shared records are unchanged. Join hooks after events and controls.
+Order includes the base 007 text implementation and the unmodified plan
+reader and bytecode decoder. Coalesce these with identical declarations
+from the other groups. WebHooksSite and WebHooksRow stay private.
 
-## Remaining integration
+Supply the full authored view, including excluded sites, and the
+lowered listener facts. Pass the plan code, string bytes, string offsets
+and binding triples to web_hooks_project. The reducer owns its arena.
+Keep the 44 declaration flags and three transport bits in the table
+indexed by WebHooks.flags. The owner of the plan provides increasing
+gesture field IDs. See README.md for the descriptor layouts.
 
-The page owner must supply the included view, property flags, handler
-ordinals, dataset string operands and reachability under the same plan
-generation. The adapter still traverses the Rust plan for these facts
-and applies shifts to the Rust page. The control group supplies admission
-and the reader join. No new dependency implementation is required here.
+Call web_hooks_patch once per draft with all page view and edit endpoints.
+On retry keep the original endpoints. On success install the returned
+ranges without adding another shift. The final descriptor splits the
+page from any continuing edit. Call web_hooks_row_batch to get all row
+fields in a single draft. The host retains published strings and edits.
+
+## Integration limits
 
 The stock standalone form is 9,664 bytes against a limit of 8,909.
-The offline runner also cannot collect native control traces. Keep the
-Rust implementation until both integration and performance have evidence.
+The offline runner cannot collect native browser observations. Keep
+shipping Rust until correctness and paired integrated costs are resolved.

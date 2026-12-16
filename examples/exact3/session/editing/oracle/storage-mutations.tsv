@@ -1,0 +1,13 @@
+file	line	class	was	became	result	seconds	source
+editing/storage.lsrk	12	1	not	(removed)	refused	8	if not ses_staged_store(edit image:,path:,before:,after:,edit pool:): return ses_staged_new()
+editing/storage.lsrk	12	1	not ses_staged_store(edit image:,path:,before:,after:,edit pool:)	false	refused	0	if not ses_staged_store(edit image:,path:,before:,after:,edit pool:): return ses_staged_new()
+editing/storage.lsrk	12	1	not ses_staged_store(edit image:,path:,before:,after:,edit pool:)	true	refused	0	if not ses_staged_store(edit image:,path:,before:,after:,edit pool:): return ses_staged_new()
+editing/storage.lsrk	17	1	dst.len<8	false	refused	6	if dst.len<8: return -1
+editing/storage.lsrk	17	1	<	<=	refused	7	if dst.len<8: return -1
+editing/storage.lsrk	18	1	false	true	SURVIVED	7	let n=base_digits(bits: as_u64(pid),is_signed: false,edit dst: dst.tail_mut(7))
+editing/storage.lsrk	19	1	n<0	true	refused	6	if n<0: return -1
+editing/storage.lsrk	19	1	<	<=	SURVIVED	6	if n<0: return -1
+editing/storage.lsrk	25	1	dst.len<5 or canonical.len>dst.len-5	false	refused	6	if dst.len<5 or canonical.len>dst.len-5: return -1
+editing/storage.lsrk	25	1	dst.len<5 or canonical.len>dst.len-5	true	refused	7	if dst.len<5 or canonical.len>dst.len-5: return -1
+editing/storage.lsrk	25	1	>	>=	refused	6	if dst.len<5 or canonical.len>dst.len-5: return -1
+editing/storage.lsrk	25	1	or	and	refused	6	if dst.len<5 or canonical.len>dst.len-5: return -1

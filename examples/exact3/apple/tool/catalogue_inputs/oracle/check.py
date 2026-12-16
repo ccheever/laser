@@ -21,6 +21,11 @@ def source():
     return join.join(body)
 
 def tests():
+    yield Path("oracle/command.lsrk").read_text()
+    yield Path("oracle/publish.lsrk").read_text()
+    yield Path("oracle/graph.lsrk").read_text()
+    yield Path("oracle/watch.lsrk").read_text()
+    yield Path("oracle/schedule_bounds.lsrk").read_text()
     yield from schedule.queues()
     yield from replay.streams()
     yield Path("oracle/loader.lsrk").read_text()

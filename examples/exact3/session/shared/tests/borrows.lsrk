@@ -1,0 +1,21 @@
+pub fn test_ses_borrow() -> bool:
+	var cell=ses_borrow_empty()
+	var prev=cell.entry
+	var entry=SesAbandoned(capability: 1,requested: 9,sequence: 2)
+	if ses_borrow_retire(edit cell:,generation: 0): return false
+	if not ses_borrow_replace(edit cell:,entry:,edit displaced: prev): return false
+	if prev.requested!=0 or ses_borrow_lookup(cell:,generation: 1)!=9: return false
+	entry.requested=8
+	if not ses_borrow_replace(edit cell:,entry:,edit displaced: prev): return false
+	if prev.requested!=9 or prev.capability!=1 or prev.sequence!=2: return false
+	if ses_borrow_lookup(cell:,generation: 1)!=0 or ses_borrow_retire(edit cell:,generation: 1): return false
+	entry.requested=0
+	if ses_borrow_replace(edit cell:,entry:,edit displaced: prev): return false
+	entry.requested=3
+	entry.capability=0
+	if ses_borrow_replace(edit cell:,entry:,edit displaced: prev): return false
+	if ses_borrow_lookup(cell:,generation: 2)!=8 or not ses_borrow_retire(edit cell:,generation: 2): return false
+	if ses_borrow_lookup(cell:,generation: 2)!=0 or ses_borrow_retire(edit cell:,generation: 2): return false
+	cell.generation=18446744073709551615
+	entry.capability=1
+	return not ses_borrow_replace(edit cell:,entry:,edit displaced: prev) and prev.requested==9

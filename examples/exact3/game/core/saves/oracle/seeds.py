@@ -9,6 +9,10 @@ import subprocess
 
 text=Path('replay.lsrk').read_text()
 seeds=[
+    ('description','nodes[pos+3]=as_u64(row.tag)','nodes[pos+3]=0'),
+    ('orderpart','entries[3*i]=row.id','entries[3*i]=row.digest'),
+    ('binding','if not known: return i','if false: return i'),
+    ('computed','rows[i].supplied==0','rows[i].supplied!=0'),
     ('omitbyte',r'src: b"\x00", text: false)',r'src: b"\x01", text: false)'),
     ('overflow','if index==4294967295: return GcSavesRestore','if false: return GcSavesRestore'),
     ('wrapping','if index==4294967295: return GcSavesRestore(action: 10, index: index)\n\t\tnext=action\n\t\ti=index+1','next=action\n\t\ti=index+%1'),
@@ -42,7 +46,7 @@ seeds=[
     ('rate','return saved==current\n','return saved!=current\n'),
 ]
 # Select one or more tests known to exercise each decision.
-cases=dict(omitbyte=['omitted_resource'],overflow=['restore_limit'],wrapping=['restore_limit'],head=['head_50'],storage=['case_0'],order=['case_0','case_19','case_20'],
+cases=dict(description=['description'],orderpart=['arrange'],binding=['bind'],computed=['initialisers'],omitbyte=['omitted_resource'],overflow=['restore_limit'],wrapping=['restore_limit'],head=['head_50'],storage=['case_0'],order=['case_0','case_19','case_20'],
            content=['case_30','case_31','case_32'],pending=['case_0'],route=['route_0'],
            refusal=['refusal_102'],outcome=['outcome_counters'],writer=['write_0'],
            hash=['digest_0'],plan=['plan_steps'],classes=['resource_classes'],legacy=['legacy_input'],

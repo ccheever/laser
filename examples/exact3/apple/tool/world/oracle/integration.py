@@ -1,9 +1,17 @@
-import os, shutil, subprocess, re, json
+import os, shutil, subprocess, re, json, hashlib
 from pathlib import Path
 
 root=Path(os.environ['RUST_TREE']).resolve()
 work=Path(os.environ['TMPDIR']).resolve()
-tree=work.parents[1]/'tree' if work.parent.name=='target' and (work.parents[1]/'tree/apple/tool').exists() else work/'tree'
+tree=work/'tree'
+def signature():
+    h=hashlib.sha256()
+    for p in [work/'world.lsrk', *sorted(Path('oracle/adapter').glob('*.rs'))]:
+        h.update(p.read_bytes())
+    h.update(os.environ['K_PIN'].encode())
+    h.update(os.environ['EXACT3_PIN'].encode())
+    return h.hexdigest()
+
 def prepare():
     if tree==root or root in tree.parents: raise ValueError('scratch tree required')
     if not tree.exists():
@@ -26,19 +34,44 @@ def prepare():
     for file in ['world_tests.rs','world_audit_tests.rs','../../tests/plant_life_world.rs']:
         assert (original/file).read_bytes()==(src/file).read_bytes()
 
-def run(name, args):
-    cmd=['cargo','test','--offline','--locked',*args,'--','--test-threads=1']
+def run(name, args, options=()):
+    cmd=['cargo','test','--offline','--locked',*args,'--','--test-threads=1',*options]
     env=dict(os.environ, WORLD_LIB=str(work),CARGO_PROFILE_DEV_DEBUG='0',CARGO_NET_OFFLINE='true')
-    env.pop('CARGO_MANIFEST_DIR',None)
+    for key in ('CARGO_MANIFEST_DIR','CARGO_PROFILE_RELEASE_PANIC','CARGO_PROFILE_RELEASE_LTO'):
+        env.pop(key,None)
     log=work/(name+'.log')
     with log.open('w') as f:
         p=subprocess.run(cmd,cwd=tree,env=env,stdout=f,stderr=subprocess.STDOUT)
-    data=log.read_text()
-    counts=re.findall(r'test result: (?:ok|FAILED)\. (\d+) passed; (\d+) failed; (\d+) ignored;',data)
-    result=dict(command=' '.join(cmd),exit=p.returncode,passed=sum(int(x[0]) for x in counts),failed=sum(int(x[1]) for x in counts),ignored=sum(int(x[2]) for x in counts))
-    if p.returncode: result['output']=data[-2400:].replace(str(tree),'$TREE').replace(str(work),'$WORK')
+    data=log.read_text(errors='replace')
+    # Nested fixture Cargo commands and isolated test subprocesses emit
+    # their own reports. Only the last summary of each outer binary counts.
+    pattern=r'^     Running (?:unittests |tests/)[^\n]*?\('+re.escape(str(work.parent))+r'/debug/|^   Doc-tests '
+    chunks=re.split(pattern,data,flags=re.M)[1:]
+    summaries=[re.findall(r'^test result: (?:ok|FAILED)\. (\d+) passed; (\d+) failed; (\d+) ignored;',chunk,re.M) for chunk in chunks]
+    counts=[x[-1] for x in summaries if x]
+    result=dict(command=' '.join(cmd),status=p.returncode,suites=len(counts),passed=sum(int(x[0]) for x in counts),failed=sum(int(x[1]) for x in counts),ignored=sum(int(x[2]) for x in counts),nested_reports=sum(len(x)-1 for x in summaries if x))
+    if p.returncode:
+        excerpts=re.findall(r'^---- [^\n]* stdout ----.*?(?=\n---- |\nfailures:|\Z)',data,re.M|re.S)
+        details=[line for line in data.splitlines() if line.startswith('error: Bun ')]
+        result['refusal']='\n'.join(details+[x[:2000] for x in excerpts]+[data[-900:]]).replace(str(tree),'$TREE').replace(str(work),'$WORK').replace(str(work.parent),'$TARGET')
+        result['failures']=sorted(set(re.findall(r'^---- (\S+) stdout ----',data,re.M)))
+    if not counts and not p.returncode: raise ValueError('No top-level suites in '+str(log))
+    (work/(name+'.json')).write_text(json.dumps(result,indent=2)+'\n')
     print(result,flush=True)
     return result
-if __name__=='__main__':
+def check(full):
     prepare()
-    run('world-tests',['-p','exact-apple-tool','--lib','build::world::'])
+    results={}
+    results['world']=run('world-tests',['-p','exact-apple-tool','--lib','build::world::'])
+    if os.uname().sysname=='Darwin':
+        results['plant']=run('plant',['-p','exact-apple-tool','--test','plant_life_world'],['--ignored'])
+    else: results['plant']=dict(skipped='Requires Xcode and iOS Simulator SDK')
+    results['macos']=run('macos',['-p','exact-macos','--no-fail-fast'])
+    if full: results['apple']=run('apple',['-p','exact-apple-tool','--no-fail-fast'])
+    report=dict(signature=signature(),tests=list(results.values()),claimed=False)
+    (work/'integration.json').write_text(json.dumps(report,indent=2)+'\n')
+    return results
+if __name__=='__main__':
+    import sys
+    result=check('full' in sys.argv)
+    if any(x.get('status',0) for x in result.values()): sys.exit(1)

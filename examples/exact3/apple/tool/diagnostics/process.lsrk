@@ -72,23 +72,6 @@ fn at_run_swift(b: Slice[u8], t: Slice[u32], a,cache: u32, edit d: Slice[u8]) ->
 	p=op_emit(edit dst: d, p:, b:, t:, a: cache)
 	return op_write(edit dst: d, p:, s: b"]")
 
-fn at_diagnostics_trim(b: Slice[u8], t: Slice[u32], a: u32, edit d: Slice[u8]) -> u32:
-	facets fuel
-	var j=t[a]+1
-	var start=j
-	var end=j
-	while j<t[a+1]-1:
-		let i=j
-		var pair=base_scalar(s: b, at: i)
-		if b[i]==92: pair=op_key_byte(b:, i:)
-		j=as_u32(pair>>32)
-		if base_whitespace(as_u32(pair)): continue
-		if start==end: start=i
-		end=j
-	var p=op_write(edit dst: d, p: 0, s: b"[0,\"")
-	p=op_copy(edit dst: d, p:, s: b, lo: start, hi: end)
-	return op_write(edit dst: d, p:, s: b"\"]")
-
 fn at_terminate(b: Slice[u8], t: Slice[u32], pid: u32, edit d: Slice[u8]) -> u32:
 	var p=op_write(edit dst: d, p: 0, s: b"[\"/bin/kill\",[\"-TERM\",\"")
 	p=op_emit(edit dst: d, p:, b:, t:, a: pid)

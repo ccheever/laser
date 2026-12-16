@@ -1,0 +1,30 @@
+from "shared.lsrk" import LcReading, LcSeeds, LcFrame
+
+// A fragment count refers to one authored node. Other payloads are
+// ranges of frame words (0) or UTF-8 bytes (2 refusal, 3 trap).
+pub fn lc_reading_add(edit rows: Arena[LcReading], tag, first, count, limit: u32) -> bool:
+	if tag>3: return false
+	if tag==1:
+		if first>=limit: return false
+		return rows.push(LcReading(tag:, node: first, count:, first: 0, length: 0))
+	if first>limit or count>limit-first: return false
+	return rows.push(LcReading(tag:, node: 0, count: 0, first:, length: count))
+
+pub fn lc_reading_first(edit rows: Arena[LcReading], tag: u32) -> u32:
+	facets fuel
+	for i in 0..<rows.len:
+		let r=rows.at(i)
+		if r.tag==tag: return i
+	return rows.len
+
+pub fn lc_seed_default() -> LcSeeds:
+	return LcSeeds(flags: 0, glyph_id: 4294967295, metrics: 0, slices: 4096, shift_x: 0, shift_y: 0, extra_fragment: 4294967295, line_node: 4294967295, line_index: 4294967295, line_shift: 0, overflow_bias: 0, math_argument: 4294967295, omitted: 4294967295)
+
+pub fn lc_seed_origin(edit f: LcFrame, seed: LcSeeds) -> bool:
+	if (f.flags&1)==0: return false
+	let x=as_i64(f.x)+as_i64(seed.shift_x)
+	let y=as_i64(f.y)+as_i64(seed.shift_y)
+	if x< -2147483648 or x>2147483647 or y< -2147483648 or y>2147483647: return false
+	f.x=as_i32(x)
+	f.y=as_i32(y)
+	return true

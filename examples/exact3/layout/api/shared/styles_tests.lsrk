@@ -1,0 +1,107 @@
+from "tree.lsrk" import LaTreeSlot, la_slot_key
+from "styles.lsrk" import LaStyleHold, la_style_empty, la_style_capture, la_style_exchange, la_style_retire
+
+fn la_style_fixture(edit m: Slice[u64], edit h: Slice[u64]) -> LaTreeSlot:
+	m[0]=42
+	m[1]=1
+	m[4]=7
+	m[24]=2
+	m[25]=1
+	m[29]=4
+	m[30]=219
+	m[31]=248
+	m[32]=9
+	m[33]=0x100000001
+	m[34]=3
+	h[0]=250
+	h[2]=213
+	h[3]=1
+	h[217]=27
+	h[218]=1
+	h[246]=2
+	h[247]=1
+	return la_slot_key(identity: 7, turn: 42, index: 0, generation: 2)
+
+pub fn test_la_style_restore() -> bool:
+	var m: FixedArray[u64, 80]=fixed_new()
+	var h: FixedArray[u64, 250]=fixed_new()
+	let key=la_style_fixture(edit m: m.as_mut_slice(), edit h: h.as_mut_slice())
+	var saved: LaStyleHold=la_style_empty()
+	if not la_style_capture(m: m.as_slice(), edit h: h.as_mut_slice(), key:, edit held: saved): return false
+	if saved.box_id!=4 or saved.text_id!=219 or saved.bytes!=248 or saved.length!=9: return false
+	if saved.version!=0x100000001 or saved.class!=3 or saved.retiring!=0: return false
+	if la_style_capture(m: m.as_slice(), edit h: h.as_mut_slice(), key:, edit held: saved): return false
+	if h[3]!=2 or h[218]!=2 or h[247]!=2: return false
+	for i in 30..<35:
+		m[i]=0
+	h[218]=1
+	h[247]=1
+	m[24]=3
+	if la_style_exchange(edit m: m.as_mut_slice(), h: h.as_slice(), edit saved:): return false
+	m[24]=2
+	if not la_style_exchange(edit m: m.as_mut_slice(), h: h.as_slice(), edit saved:): return false
+	if m[29]!=4 or m[30]!=219 or m[31]!=248 or m[32]!=9 or m[33]!=0x100000001 or m[34]!=3: return false
+	if saved.box_id!=4 or saved.bytes!=0 or saved.text_id!=0 or saved.version!=0 or saved.length!=0 or saved.class!=0: return false
+	if not la_style_exchange(edit m: m.as_mut_slice(), h: h.as_slice(), edit saved:): return false
+	if la_style_retire(edit saved:, identity: 8)!=0: return false
+	if la_style_retire(edit saved:, identity: 7)!=248: return false
+	if saved.length!=0 or saved.bytes!=0 or saved.class!=0 or saved.version!=0: return false
+	if la_style_exchange(edit m: m.as_mut_slice(), h: h.as_slice(), edit saved:): return false
+	if la_style_retire(edit saved:, identity: 7)!=219: return false
+	if la_style_retire(edit saved:, identity: 7)!=4: return false
+	if la_style_retire(edit saved:, identity: 7)!=0: return false
+	return saved.box_id==0 and saved.retiring==0 and saved.key.identity==0
+
+pub fn test_la_style_refusals() -> bool:
+	var m: FixedArray[u64, 80]=fixed_new()
+	var h: FixedArray[u64, 250]=fixed_new()
+	var saved=la_style_empty()
+	for i in 0..<26:
+		let key=la_style_fixture(edit m: m.as_mut_slice(), edit h: h.as_mut_slice())
+		if i<3: m[29+i]=m[29+i]+0x100000000
+		if i==3: m[32]=0x100000009
+		if i==4: m[34]=4
+		if i==5: m[31]=250
+		if i==6: h[2]=212
+		if i==7: h[217]=26
+		if i==8: h[246]=1
+		if i==9: h[246]=3
+		if i==10: h[247]=0xffffffffffffffff
+		if i==11: h[218]=0
+		if i==12: m[29]=2
+		if i==13: m[30]=4
+		if i==14: m[31]=4
+		if i==15: m[31]=219
+		if i==16: m[33]=0
+		if i==17: m[34]=0
+		if i==18: m[32]=0
+		if i==19 or i==20:
+			m[32]=0
+			m[31]=0
+			if i==20: m[33]=0
+		if i==21: m[24]=3
+		if i==22: m[29]=0
+		if i==23: h[3]=0
+		if i==24: m[32]=17
+		if i==25: m[0]=41
+		if la_style_capture(m: m.as_slice(), edit h: h.as_mut_slice(), key:, edit held: saved): return false
+		if saved.box_id!=0 or (i!=23 and h[3]!=1) or (i!=11 and h[218]!=1) or (i!=10 and h[247]!=1): return false
+	return true
+
+pub fn la_style_guard(edit m: Slice[u64], op: u32) -> bool:
+	var h: FixedArray[u64, 1]=fixed_new()
+	var saved=la_style_empty()
+	let key=saved.key
+	if op==0: return la_style_capture(m:, edit h: h.as_mut_slice(), key:, edit held: saved)
+	return la_style_exchange(edit m:, h: h.as_slice(), edit saved:)
+
+pub fn test_la_style_plain() -> bool:
+	var m: FixedArray[u64, 80]=fixed_new()
+	var h: FixedArray[u64, 250]=fixed_new()
+	let key=la_style_fixture(edit m: m.as_mut_slice(), edit h: h.as_mut_slice())
+	for i in 30..<35:
+		m[i]=0
+	var held=la_style_empty()
+	if not la_style_capture(m: m.as_slice(), edit h: h.as_mut_slice(), key:, edit held:): return false
+	if held.text_id!=0 or held.bytes!=0 or held.box_id!=4 or held.version!=0: return false
+	return h[3]==2 and h[218]==1 and h[247]==1
