@@ -82,9 +82,9 @@ and linear>=zero	and linear>zero	coeff_test
 and restitution<=one	and restitution<one	coeff_test
 rows[0]=as_u64(PC_ROW_MATERIAL)	rows[0]=as_u64(PC_ROW_SHAPEREF)	list_test
 d=as_u64(group-1)	d=as_u64(group)	list_test
-if low<a.lo: high+=1	if low<a.lo: high+=0	profile_test
+if low<a.lo: high=high+%1	if low<a.lo: high=high+%0	profile_test
 if a>b: at=b*5+a	if a>b: at=a*5+b	profile_test
-data[110+supporting]+=1	data[110+supporting]+=2	profile_test
+at: 110+as_u32(supporting)	at: 109+as_u32(supporting)	profile_test
 if not solve: return true	if solve: return true	profile_test
 if order==2: break	if order==0: break	profile_test
 if r.quota==0: r.action=4	if r.quota==1: r.action=4	cold_test

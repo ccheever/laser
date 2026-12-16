@@ -388,16 +388,16 @@ fn pc_profile_test(low, high: u64, solve: bool, normal, count_error, points_erro
 	var profile=pc_profile_new(edit data: data.as_mut_slice())
 	for i in 0..<4:
 		let sub=3-i
-		if not pc_profile_record(edit profile:, edit data: data.as_mut_slice(), edit text: text.as_mut_slice(), name: b"velocity", sub:, iter: 0, ns: PcTime(lo: low, hi: high), work: 11): return false
+		if not pc_profile_record(checked: true, edit profile:, edit data: data.as_mut_slice(), edit text: text.as_mut_slice(), name: b"velocity", sub:, iter: 0, ns: PcTime(lo: low, hi: high), work: 11): return false
 		var refreshed: u64=11
 		if not solve and low==51: refreshed=10
-		if not pc_profile_relax(edit profile:, edit data: data.as_mut_slice(), edit text: text.as_mut_slice(), elapsed: PcTime(lo: 72, hi: 0), refresh: PcTime(lo: 33, hi: 0), sub:, refreshed:, relaxed: 11, solve:): return false
+		if not pc_profile_relax(checked: true, edit profile:, edit data: data.as_mut_slice(), edit text: text.as_mut_slice(), elapsed: PcTime(lo: 72, hi: 0), refresh: PcTime(lo: 33, hi: 0), sub:, refreshed:, relaxed: 11, solve:): return false
 	for i in 0..<2:
-		if not pc_profile_record(edit profile:, edit data: data.as_mut_slice(), edit text: text.as_mut_slice(), name: b"a", sub: 1, iter: 3, ns: PcTime(lo: 100+as_u64(i)*%4, hi: 0), work: 2+as_u64(i)): return false
-	if not pc_profile_narrow(edit data: data.as_mut_slice(), a: 4, b: 2, count: 3, ns: PcTime(lo: 19, hi: 0)): return false
-	if not pc_profile_narrow(edit data: data.as_mut_slice(), a: 2, b: 4, count: 2, ns: PcTime(lo: 29, hi: 0)): return false
-	if not pc_profile_contact(edit data: data.as_mut_slice(), points: 2, supporting: 1): return false
-	if not pc_profile_contact(edit data: data.as_mut_slice(), points: 1, supporting: 1): return false
+		if not pc_profile_record(checked: true, edit profile:, edit data: data.as_mut_slice(), edit text: text.as_mut_slice(), name: b"a", sub: 1, iter: 3, ns: PcTime(lo: 100+as_u64(i)*%4, hi: 0), work: 2+as_u64(i)): return false
+	if not pc_profile_narrow(checked: true, edit data: data.as_mut_slice(), a: 4, b: 2, count: 3, ns: PcTime(lo: 19, hi: 0)): return false
+	if not pc_profile_narrow(checked: true, edit data: data.as_mut_slice(), a: 2, b: 4, count: 2, ns: PcTime(lo: 29, hi: 0)): return false
+	if not pc_profile_contact(checked: true, edit data: data.as_mut_slice(), points: 2, supporting: 1): return false
+	if not pc_profile_contact(checked: true, edit data: data.as_mut_slice(), points: 1, supporting: 1): return false
 	if pc_check_pile(profile:, data: data.as_slice(), text: text.as_slice(), manifolds: 2, points: 3, coordinates: 11)!=normal: return false
 	if pc_check_pile(profile:, data: data.as_slice(), text: text.as_slice(), manifolds: 1, points: 4, coordinates: 2)!=count_error: return false
 	if pc_check_pile(profile:, data: data.as_slice(), text: text.as_slice(), manifolds: 2, points: 4, coordinates: 2)!=points_error: return false

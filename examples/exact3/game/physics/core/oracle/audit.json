@@ -8745,12 +8745,12 @@
       "vendor": "b1fca8564c5a9062fe9994fd12a0c29aa50f83606e2af535500e906cae38ceb4",
       "scripts": "9953ea38fa2c9fe299fd2172ff05d18e5a7730b87efece64dc838581f6406d5f",
       "laser": "3214567e49a7c269f30b969994aa3e2fde1541a2",
-      "implementation": "119411867211962419977b5a3e4e0d30a553b496e479e2a1ae747d6d5ef6f833",
+      "implementation": "9b459ce923a0a70b034347bb2e79c74e592617357ff505bf74453a6f7b57af8f",
       "trials": [
-        "4ffd9823e73f619e5f9d30eb342162c289fb1f465350104bbc03b799e224202e"
+        "ac8831e747b76fa551532c47d702fe7857a2e451b082df935bc16761a7879446"
       ]
     },
-    "inputs_sha256": "b566de06624c5415f4bf9f787e0189502dfac42e8960711d640fc9026f339dba",
+    "inputs_sha256": "92aecdfbcee45248a2c9c7e691c52b5137983e50d6d39ec6256e661696e72e7e",
     "command": [
       "kmutate",
       "profile.lsrk",
@@ -8772,44 +8772,94 @@
       "$S/mutation-audit/profile.tsv"
     ],
     "exit": 1,
-    "output": "kmutate: profile.lsrk: 481 possible faults, trying 40; unchanged copy passed in 1 s\nkmutate: profile.lsrk: 40 seeded, 39 refused, 0 timed out, 1 SURVIVED\nkmutate: profile.lsrk: the fast command refused 39; the whole command ran on the other 1\n  SURVIVED profile.lsrk:80  `>` -> `>=`   if a>b: at=b*5+a\n",
+    "output": "kmutate: profile.lsrk: 580 possible faults, trying 40; unchanged copy passed in 1 s\nkmutate: profile.lsrk: 40 seeded, 39 refused, 0 timed out, 1 SURVIVED\nkmutate: profile.lsrk: the fast command refused 39; the whole command ran on the other 1\n  SURVIVED profile.lsrk:84  `>` -> `>=`   if a>b: at=b*5+a\n",
     "rows": [
       {
         "file": "profile.lsrk",
-        "line": "6",
-        "class": "1",
-        "was": "data.len<115",
-        "became": "true",
-        "result": "refused",
-        "seconds": "0",
-        "source": "if data.len<115: return PcProfile(stages: 0xffffffff, bytes: 0)"
-      },
-      {
-        "file": "profile.lsrk",
-        "line": "13",
+        "line": "7",
         "class": "1",
         "was": "<",
         "became": "<=",
         "result": "refused",
         "seconds": "0",
-        "source": "if low<a.lo: high+=1"
+        "source": "for i in 0..<115: data[i]=0"
       },
       {
         "file": "profile.lsrk",
-        "line": "28",
+        "line": "18",
         "class": "1",
-        "was": ">=",
-        "became": ">",
+        "was": "false",
+        "became": "true",
         "result": "refused",
-        "seconds": "2",
-        "source": "if i>=name.len: return 2"
+        "seconds": "1",
+        "source": "if checked and (total.hi<data[at+%1] or (total.hi==data[at+%1] and total.lo<data[at])): return false"
+      },
+      {
+        "file": "profile.lsrk",
+        "line": "22",
+        "class": "1",
+        "was": "<",
+        "became": "<=",
+        "result": "refused",
+        "seconds": "0",
+        "source": "if checked and next<data[at+%2]: return false"
+      },
+      {
+        "file": "profile.lsrk",
+        "line": "24",
+        "class": "1",
+        "was": "checked and data[at+%3]==0xffffffffffffffff",
+        "became": "true",
+        "result": "refused",
+        "seconds": "0",
+        "source": "if checked and data[at+%3]==0xffffffffffffffff: return false"
       },
       {
         "file": "profile.lsrk",
         "line": "31",
         "class": "1",
-        "was": ">",
-        "became": ">=",
+        "was": "<",
+        "became": "<=",
+        "result": "refused",
+        "seconds": "0",
+        "source": "for i in 0..<len:"
+      },
+      {
+        "file": "profile.lsrk",
+        "line": "32",
+        "class": "1",
+        "was": "i>=name.len",
+        "became": "true",
+        "result": "refused",
+        "seconds": "0",
+        "source": "if i>=name.len: return 2"
+      },
+      {
+        "file": "profile.lsrk",
+        "line": "34",
+        "class": "1",
+        "was": "<",
+        "became": "<=",
+        "result": "refused",
+        "seconds": "0",
+        "source": "if c<name[i]: return 0"
+      },
+      {
+        "file": "profile.lsrk",
+        "line": "34",
+        "class": "1",
+        "was": "c<name[i]",
+        "became": "true",
+        "result": "refused",
+        "seconds": "0",
+        "source": "if c<name[i]: return 0"
+      },
+      {
+        "file": "profile.lsrk",
+        "line": "35",
+        "class": "1",
+        "was": "c>name[i]",
+        "became": "false",
         "result": "refused",
         "seconds": "0",
         "source": "if c>name[i]: return 2"
@@ -8818,45 +8868,65 @@
         "file": "profile.lsrk",
         "line": "36",
         "class": "1",
-        "was": "data[at+%3]>as_u64(iter)",
-        "became": "true",
+        "was": "<",
+        "became": "<=",
         "result": "refused",
-        "seconds": "1",
-        "source": "if data[at+%3]>as_u64(iter): return 2"
+        "seconds": "0",
+        "source": "if len<name.len: return 0"
       },
       {
         "file": "profile.lsrk",
-        "line": "44",
+        "line": "38",
         "class": "1",
-        "was": "n==0xffffffff or end>data.len",
-        "became": "true",
+        "was": ">",
+        "became": ">=",
         "result": "refused",
-        "seconds": "1",
-        "source": "if n==0xffffffff or end>data.len: return false"
+        "seconds": "0",
+        "source": "if data[at+%2]>as_u64(sub): return 2"
       },
       {
         "file": "profile.lsrk",
-        "line": "44",
+        "line": "39",
         "class": "1",
-        "was": "false",
+        "was": "<",
+        "became": "<=",
+        "result": "refused",
+        "seconds": "0",
+        "source": "if data[at+%3]<as_u64(iter): return 0"
+      },
+      {
+        "file": "profile.lsrk",
+        "line": "39",
+        "class": "1",
+        "was": "data[at+%3]<as_u64(iter)",
         "became": "true",
+        "result": "refused",
+        "seconds": "0",
+        "source": "if data[at+%3]<as_u64(iter): return 0"
+      },
+      {
+        "file": "profile.lsrk",
+        "line": "48",
+        "class": "1",
+        "was": "or",
+        "became": "and",
         "result": "refused",
         "seconds": "0",
         "source": "if n==0xffffffff or end>data.len: return false"
       },
       {
         "file": "profile.lsrk",
-        "line": "47",
+        "line": "54",
         "class": "1",
-        "was": "order==1",
+        "was": "data.len-end<8 or name.len>text.len-profile.bytes",
         "became": "false",
         "result": "refused",
-        "seconds": "1",
-        "source": "if order==1: return pc_reading(edit data:, at: row+%4, ns:, work:)"
+        "seconds": "0",
+        "source": "if data.len-end<8 or name.len>text.len-profile.bytes: return false"
       },
       {
         "file": "profile.lsrk",
-        "line": "50",
+        "line": "54",
         "class": "1",
         "was": "data.len-end<8 or name.len>text.len-profile.bytes",
         "became": "true",
@@ -8866,228 +8936,188 @@
       },
       {
         "file": "profile.lsrk",
-        "line": "50",
-        "class": "1",
-        "was": "false",
-        "became": "true",
-        "result": "refused",
-        "seconds": "0",
-        "source": "if data.len-end<8 or name.len>text.len-profile.bytes: return false"
-      },
-      {
-        "file": "profile.lsrk",
-        "line": "67",
+        "line": "56",
         "class": "1",
         "was": "<",
         "became": "<=",
         "result": "refused",
         "seconds": "0",
-        "source": "if as_u64(data.len)<131+%8*%as_u64(profile.stages) or as_u64(text.len)<12+as_u64(profile.bytes): return false"
-      },
-      {
-        "file": "profile.lsrk",
-        "line": "67",
-        "class": "1",
-        "was": "as_u64(data.len)<131+%8*%as_u64(profile.stages) or as_u64(text.len)<12+as_u64(profile.bytes)",
-        "became": "true",
-        "result": "refused",
-        "seconds": "0",
-        "source": "if as_u64(data.len)<131+%8*%as_u64(profile.stages) or as_u64(text.len)<12+as_u64(profile.bytes): return false"
-      },
-      {
-        "file": "profile.lsrk",
-        "line": "67",
-        "class": "1",
-        "was": "as_u64(data.len)<131+%8*%as_u64(profile.stages) or as_u64(text.len)<12+as_u64(profile.bytes)",
-        "became": "false",
-        "result": "refused",
-        "seconds": "1",
-        "source": "if as_u64(data.len)<131+%8*%as_u64(profile.stages) or as_u64(text.len)<12+as_u64(profile.bytes): return false"
-      },
-      {
-        "file": "profile.lsrk",
-        "line": "68",
-        "class": "1",
-        "was": "not",
-        "became": "(removed)",
-        "result": "refused",
-        "seconds": "0",
-        "source": "if not pc_profile_record(edit profile:, edit data:, edit text:, name: b\"refresh\", sub:, iter: 0, ns: refresh, work: refreshed): return false"
-      },
-      {
-        "file": "profile.lsrk",
-        "line": "69",
-        "class": "1",
-        "was": "not solve",
-        "became": "true",
-        "result": "refused",
-        "seconds": "0",
-        "source": "if not solve: return true"
-      },
-      {
-        "file": "profile.lsrk",
-        "line": "69",
-        "class": "1",
-        "was": "not",
-        "became": "(removed)",
-        "result": "refused",
-        "seconds": "1",
-        "source": "if not solve: return true"
+        "source": "for i in 0..<shift: data[end+%7-%i]=data[end-%1-%i]"
       },
       {
         "file": "profile.lsrk",
         "line": "71",
         "class": "1",
-        "was": "<",
-        "became": "<=",
+        "was": "as_u64(data.len)<131+%8*%as_u64(profile.stages) or as_u64(text.len)<12+as_u64(profile.bytes)",
+        "became": "true",
         "result": "refused",
         "seconds": "0",
-        "source": "if elapsed.hi<refresh.hi or (elapsed.hi==refresh.hi and elapsed.lo<refresh.lo): return false"
+        "source": "if as_u64(data.len)<131+%8*%as_u64(profile.stages) or as_u64(text.len)<12+as_u64(profile.bytes): return false"
       },
       {
         "file": "profile.lsrk",
-        "line": "73",
+        "line": "72",
         "class": "1",
-        "was": "<",
-        "became": "<=",
+        "was": "not pc_profile_record(checked:, edit profile:, edit data:, edit text:, name: b\"refresh\", sub:, iter: 0, ns: refresh, work: refreshed)",
+        "became": "true",
         "result": "refused",
         "seconds": "0",
-        "source": "if elapsed.lo<refresh.lo: high-=1"
+        "source": "if not pc_profile_record(checked:, edit profile:, edit data:, edit text:, name: b\"refresh\", sub:, iter: 0, ns: refresh, work: refreshed): return false"
       },
       {
         "file": "profile.lsrk",
-        "line": "73",
+        "line": "77",
         "class": "1",
         "was": "elapsed.lo<refresh.lo",
         "became": "false",
         "result": "refused",
-        "seconds": "2",
-        "source": "if elapsed.lo<refresh.lo: high-=1"
-      },
-      {
-        "file": "profile.lsrk",
-        "line": "78",
-        "class": "1",
-        "was": "or",
-        "became": "and",
-        "result": "refused",
-        "seconds": "1",
-        "source": "if a>=5 or b>=5 or count>=5 or data.len<115: return false"
-      },
-      {
-        "file": "profile.lsrk",
-        "line": "78",
-        "class": "1",
-        "was": ">=",
-        "became": ">",
-        "result": "refused",
         "seconds": "0",
-        "source": "if a>=5 or b>=5 or count>=5 or data.len<115: return false"
+        "source": "if elapsed.lo<refresh.lo: high=high-%1"
       },
       {
         "file": "profile.lsrk",
-        "line": "78",
+        "line": "82",
         "class": "1",
-        "was": "<",
-        "became": "<=",
-        "result": "refused",
-        "seconds": "0",
-        "source": "if a>=5 or b>=5 or count>=5 or data.len<115: return false"
-      },
-      {
-        "file": "profile.lsrk",
-        "line": "80",
-        "class": "1",
-        "was": "a>b",
+        "was": "a>=5 or b>=5 or data.len<115",
         "became": "false",
         "result": "refused",
-        "seconds": "1",
-        "source": "if a>b: at=b*5+a"
+        "seconds": "0",
+        "source": "if a>=5 or b>=5 or data.len<115: return false"
       },
       {
         "file": "profile.lsrk",
-        "line": "80",
+        "line": "82",
+        "class": "1",
+        "was": "a>=5 or b>=5 or data.len<115",
+        "became": "true",
+        "result": "refused",
+        "seconds": "0",
+        "source": "if a>=5 or b>=5 or data.len<115: return false"
+      },
+      {
+        "file": "profile.lsrk",
+        "line": "84",
         "class": "1",
         "was": ">",
         "became": ">=",
         "result": "SURVIVED",
-        "seconds": "2",
+        "seconds": "1",
         "source": "if a>b: at=b*5+a",
         "equivalence": "When a equals b both pair indices are 5*a+a."
       },
       {
         "file": "profile.lsrk",
-        "line": "85",
+        "line": "88",
         "class": "1",
-        "was": "<",
-        "became": "<=",
+        "was": "or",
+        "became": "and",
         "result": "refused",
         "seconds": "0",
-        "source": "if points>=5 or supporting>=5 or data.len<115: return false"
+        "source": "if checked and (total.hi<data[i+1] or (total.hi==data[i+1] and total.lo<data[i])): return false"
       },
       {
         "file": "profile.lsrk",
-        "line": "88",
+        "line": "95",
         "class": "1",
-        "was": "true",
+        "was": "count>=5",
         "became": "false",
         "result": "refused",
         "seconds": "0",
-        "source": "return true"
+        "source": "if count>=5: return false"
       },
       {
         "file": "profile.lsrk",
         "line": "99",
         "class": "1",
-        "was": "count!=manifolds",
+        "was": "checked and data[at]==0xffffffffffffffff",
+        "became": "false",
+        "result": "refused",
+        "seconds": "0",
+        "source": "if checked and data[at]==0xffffffffffffffff: return false"
+      },
+      {
+        "file": "profile.lsrk",
+        "line": "99",
+        "class": "1",
+        "was": "checked and data[at]==0xffffffffffffffff",
         "became": "true",
         "result": "refused",
         "seconds": "0",
-        "source": "if count!=manifolds: return 1"
+        "source": "if checked and data[at]==0xffffffffffffffff: return false"
       },
       {
         "file": "profile.lsrk",
-        "line": "100",
+        "line": "104",
         "class": "1",
-        "was": "!=",
-        "became": "==",
+        "was": "points>=5 or data.len<115",
+        "became": "false",
         "result": "refused",
         "seconds": "0",
-        "source": "if total!=points: return 2"
+        "source": "if points>=5 or data.len<115: return false"
       },
       {
         "file": "profile.lsrk",
-        "line": "100",
+        "line": "105",
+        "class": "1",
+        "was": "false",
+        "became": "true",
+        "result": "refused",
+        "seconds": "0",
+        "source": "if not pc_increment(checked:, edit data:, at: 105+as_u32(points)): return false"
+      },
+      {
+        "file": "profile.lsrk",
+        "line": "119",
         "class": "1",
         "was": "total!=points",
-        "became": "true",
+        "became": "false",
         "result": "refused",
         "seconds": "0",
         "source": "if total!=points: return 2"
       },
       {
         "file": "profile.lsrk",
-        "line": "106",
+        "line": "127",
         "class": "1",
-        "was": "<",
-        "became": "<=",
+        "was": "and",
+        "became": "or",
         "result": "refused",
         "seconds": "0",
-        "source": "for i in 0..<n:"
+        "source": "if data[row+%2]==as_u64(sub) and data[row+%3]==0 and data[row+%7]==1 and data[row+%6]==coordinates:"
       },
       {
         "file": "profile.lsrk",
-        "line": "109",
+        "line": "127",
         "class": "1",
-        "was": "pc_phase_cmp(data:, at: row, text:, name: b\"velocity\", sub:, iter: 0)==1",
-        "became": "true",
+        "was": "and",
+        "became": "or",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if data[row+%2]==as_u64(sub) and data[row+%3]==0 and data[row+%7]==1 and data[row+%6]==coordinates:"
+      },
+      {
+        "file": "profile.lsrk",
+        "line": "128",
+        "class": "1",
+        "was": "==",
+        "became": "!=",
         "result": "refused",
         "seconds": "0",
         "source": "if pc_phase_cmp(data:, at: row, text:, name: b\"velocity\", sub:, iter: 0)==1: velocity=true"
       },
       {
         "file": "profile.lsrk",
-        "line": "110",
+        "line": "128",
+        "class": "1",
+        "was": "true",
+        "became": "false",
+        "result": "refused",
+        "seconds": "0",
+        "source": "if pc_phase_cmp(data:, at: row, text:, name: b\"velocity\", sub:, iter: 0)==1: velocity=true"
+      },
+      {
+        "file": "profile.lsrk",
+        "line": "129",
         "class": "1",
         "was": "==",
         "became": "!=",
@@ -9097,7 +9127,7 @@
       },
       {
         "file": "profile.lsrk",
-        "line": "111",
+        "line": "130",
         "class": "1",
         "was": "==",
         "became": "!=",
@@ -9107,73 +9137,43 @@
       },
       {
         "file": "profile.lsrk",
-        "line": "111",
+        "line": "132",
         "class": "1",
-        "was": "pc_phase_cmp(data:, at: row, text:, name: b\"relax\", sub:, iter: 0)==1",
+        "was": "not refresh",
         "became": "true",
         "result": "refused",
         "seconds": "0",
-        "source": "if pc_phase_cmp(data:, at: row, text:, name: b\"relax\", sub:, iter: 0)==1: relax=true"
+        "source": "if not refresh: return 4+3*sub"
       },
       {
         "file": "profile.lsrk",
-        "line": "111",
+        "line": "156",
         "class": "1",
-        "was": "pc_phase_cmp(data:, at: row, text:, name: b\"relax\", sub:, iter: 0)==1",
-        "became": "false",
+        "was": "!=",
+        "became": "==",
         "result": "refused",
-        "seconds": "1",
-        "source": "if pc_phase_cmp(data:, at: row, text:, name: b\"relax\", sub:, iter: 0)==1: relax=true"
+        "seconds": "0",
+        "source": "return PcProfileRequest(sample: op!=0, words:, bytes:)"
       },
       {
         "file": "profile.lsrk",
-        "line": "114",
-        "class": "1",
-        "was": "not relax",
-        "became": "true",
-        "result": "refused",
-        "seconds": "1",
-        "source": "if not relax: return 5+3*sub"
-      },
-      {
-        "file": "profile.lsrk",
-        "line": "120",
+        "line": "162",
         "class": "1",
         "was": "<",
         "became": "<=",
         "result": "refused",
         "seconds": "0",
-        "source": "for i in 0..<n:"
+        "source": "if cursor<p.stages:"
       },
       {
         "file": "profile.lsrk",
-        "line": "134",
+        "line": "168",
         "class": "1",
-        "was": "op==2",
-        "became": "true",
-        "result": "refused",
-        "seconds": "1",
-        "source": "if op==2:"
-      },
-      {
-        "file": "profile.lsrk",
-        "line": "149",
-        "class": "1",
-        "was": "k>=i and data[k*4+3]!=0",
-        "became": "false",
+        "was": "!=",
+        "became": "==",
         "result": "refused",
         "seconds": "0",
         "source": "if k>=i and data[k*4+3]!=0:"
-      },
-      {
-        "file": "profile.lsrk",
-        "line": "151",
-        "class": "1",
-        "was": "i<=25",
-        "became": "false",
-        "result": "refused",
-        "seconds": "0",
-        "source": "if i<=25: return PcPrint(tag: 3, next: p.stages+26, at: 100, a: 105, b: 110)"
       }
     ]
   },

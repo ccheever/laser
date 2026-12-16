@@ -91,6 +91,8 @@ os.environ["RUSTFLAGS"]="-Ldependency="+str(s)+" --extern pc_bridge="+str(s/"lib
 os.environ["RUSTDOCFLAGS"]=os.environ["RUSTFLAGS"]
 os.environ["CARGO_TARGET_DIR"]=str(s/"integrated-target")
 counts={}
+from profile_limits import compare_limits
+limits=compare_limits(s,execute)
 execute("rustc","--edition=2021","--test",Path(__file__).parent/"profile_check.rs","-Ldependency="+str(s),
         "--extern","pc_bridge="+str(s/"libpc_bridge.rlib"),"-o",s/"profile_check")
 commands.append([str(s/"profile_check")])
@@ -122,4 +124,4 @@ for tier in stock:
     for i,(a,b) in enumerate(zip(stock[tier]["hashes"],live[tier]["hashes"])):
         assert a==b,(tier,i,a,b)
     commands.append(live[tier]["command"])
-print(json.dumps(dict(passed=counts,saved_comparison=saved,ignored=ignored,commands=commands,steps={k:len(v["hashes"]) for k,v in live.items()})))
+print(json.dumps(dict(passed=counts,profile_limits=limits,saved_comparison=saved,ignored=ignored,commands=commands,steps={k:len(v["hashes"]) for k,v in live.items()})))

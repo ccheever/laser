@@ -1,6 +1,6 @@
 M1	math.lsrk	<=f32_from_bits(0x35000000)	<f32_from_bits(0x35000000)
 M3b	query/request.lsrk	p.x>q.x or p.y>q.y or p.z>q.z	p.x>q.x or p.y>q.y
-M4b	profile.lsrk	if elapsed.hi<refresh.hi or (elapsed.hi==refresh.hi and elapsed.lo<refresh.lo): return false	if false: return false
+M4b	profile.lsrk	if checked and (elapsed.hi<refresh.hi or (elapsed.hi==refresh.hi and elapsed.lo<refresh.lo)): return false	if false: return false
 M5	query/geometry.lsrk	if len<3 or len>topology.len-%cursor	if len<2 or len>topology.len-%cursor
 M6	query/request.lsrk	*1.0000000000000009	*1.0
 X6	tier_inputs.lsrk	not gm_finite3(raw.t) or not gm_finite3(raw.s)	not gm_finite3(raw.t)

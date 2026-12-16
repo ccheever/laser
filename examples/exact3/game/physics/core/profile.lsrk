@@ -9,16 +9,20 @@ pub fn pc_profile_new(edit data: Slice[u64]) -> PcProfile:
 
 fn pc_time_add(a, b: PcTime) -> PcTime:
 	let low=a.lo+%b.lo
-	var high=a.hi+b.hi
-	if low<a.lo: high+=1
+	var high=a.hi+%b.hi
+	if low<a.lo: high=high+%1
 	return PcTime(lo: low, hi: high)
 
-fn pc_reading(edit data: Slice[u64], at: u32, ns: PcTime, work: u64) -> bool:
+fn pc_reading(checked: bool, edit data: Slice[u64], at: u32, ns: PcTime, work: u64) -> bool:
 	let total=pc_time_add(a: PcTime(lo: data[at], hi: data[at+%1]), b: ns)
+	if checked and (total.hi<data[at+%1] or (total.hi==data[at+%1] and total.lo<data[at])): return false
 	data[at]=total.lo
 	data[at+%1]=total.hi
-	data[at+%2]+=work
-	data[at+%3]+=1
+	let next=data[at+%2]+%work
+	if checked and next<data[at+%2]: return false
+	data[at+%2]=next
+	if checked and data[at+%3]==0xffffffffffffffff: return false
+	data[at+%3]=data[at+%3]+%1
 	return true
 
 fn pc_phase_cmp(data: Slice[u64], at: u32, text, name: Slice[u8], sub, iter: u32) -> u32:
@@ -36,7 +40,7 @@ fn pc_phase_cmp(data: Slice[u64], at: u32, text, name: Slice[u8], sub, iter: u32
 	if data[at+%3]>as_u64(iter): return 2
 	return 1
 
-pub fn pc_profile_record(edit profile: PcProfile, edit data: Slice[u64], edit text: Slice[u8], name: Slice[u8], sub, iter: u32, ns: PcTime, work: u64) -> bool:
+pub fn pc_profile_record(checked: bool, edit profile: PcProfile, edit data: Slice[u64], edit text: Slice[u8], name: Slice[u8], sub, iter: u32, ns: PcTime, work: u64) -> bool:
 	facets no_gc, fuel
 	var row: u32=115
 	let n=profile.stages
@@ -44,7 +48,7 @@ pub fn pc_profile_record(edit profile: PcProfile, edit data: Slice[u64], edit te
 	if n==0xffffffff or end>data.len: return false
 	for i in 0..<n:
 		let order=pc_phase_cmp(data:, at: row, text:, name:, sub:, iter:)
-		if order==1: return pc_reading(edit data:, at: row+%4, ns:, work:)
+		if order==1: return pc_reading(checked:, edit data:, at: row+%4, ns:, work:)
 		if order==2: break
 		row=row+%8
 	if data.len-end<8 or name.len>text.len-profile.bytes: return false
@@ -58,34 +62,49 @@ pub fn pc_profile_record(edit profile: PcProfile, edit data: Slice[u64], edit te
 	for i in 0..<4: data[row+%4+%i]=0
 	profile.stages+=1
 	profile.bytes+=name.len
-	return pc_reading(edit data:, at: row+%4, ns:, work:)
+	return pc_reading(checked:, edit data:, at: row+%4, ns:, work:)
 
 // Reserve room for both records before calling, so no partially recorded
 // phase can survive a retry after an allocation failure.
-pub fn pc_profile_relax(edit profile: PcProfile, edit data: Slice[u64], edit text: Slice[u8], elapsed, refresh: PcTime, sub: u32, refreshed, relaxed: u64, solve: bool) -> bool:
+pub fn pc_profile_relax(checked: bool, edit profile: PcProfile, edit data: Slice[u64], edit text: Slice[u8], elapsed, refresh: PcTime, sub: u32, refreshed, relaxed: u64, solve: bool) -> bool:
 	facets fuel, no_gc
 	if as_u64(data.len)<131+%8*%as_u64(profile.stages) or as_u64(text.len)<12+as_u64(profile.bytes): return false
-	if not pc_profile_record(edit profile:, edit data:, edit text:, name: b"refresh", sub:, iter: 0, ns: refresh, work: refreshed): return false
+	if not pc_profile_record(checked:, edit profile:, edit data:, edit text:, name: b"refresh", sub:, iter: 0, ns: refresh, work: refreshed): return false
 	if not solve: return true
 	// Refresh has been recorded even if the subsequent duration is invalid.
-	if elapsed.hi<refresh.hi or (elapsed.hi==refresh.hi and elapsed.lo<refresh.lo): return false
+	if checked and (elapsed.hi<refresh.hi or (elapsed.hi==refresh.hi and elapsed.lo<refresh.lo)): return false
 	var high=elapsed.hi-%refresh.hi
-	if elapsed.lo<refresh.lo: high-=1
+	if elapsed.lo<refresh.lo: high=high-%1
 	let ns=PcTime(lo: elapsed.lo-%refresh.lo, hi: high)
-	return pc_profile_record(edit profile:, edit data:, edit text:, name: b"relax", sub:, iter: 0, ns:, work: relaxed)
+	return pc_profile_record(checked:, edit profile:, edit data:, edit text:, name: b"relax", sub:, iter: 0, ns:, work: relaxed)
 
-pub fn pc_profile_narrow(edit data: Slice[u64], a, b, count: u32, ns: PcTime) -> bool:
-	if a>=5 or b>=5 or count>=5 or data.len<115: return false
+pub fn pc_profile_narrow(checked: bool, edit data: Slice[u64], a, b, count: u64, ns: PcTime) -> bool:
+	if a>=5 or b>=5 or data.len<115: return false
 	var at=a*5+b
 	if a>b: at=b*5+a
-	data[100+count]+=1
-	return pc_reading(edit data:, at: at*4, ns:, work: as_u64(count))
+	// Rust updates the pair before indexing patches, even on a bad count.
+	let i=as_u32(at)*4
+	let total=pc_time_add(a: PcTime(lo: data[i], hi: data[i+1]), b: ns)
+	if checked and (total.hi<data[i+1] or (total.hi==data[i+1] and total.lo<data[i])): return false
+	data[i]=total.lo
+	data[i+1]=total.hi
+	if not pc_increment(checked:, edit data:, at: i+3): return false
+	let next=data[i+2]+%count
+	if checked and next<data[i+2]: return false
+	data[i+2]=next
+	if count>=5: return false
+	return pc_increment(checked:, edit data:, at: 100+as_u32(count))
 
-pub fn pc_profile_contact(edit data: Slice[u64], points, supporting: u32) -> bool:
-	if points>=5 or supporting>=5 or data.len<115: return false
-	data[105+points]+=1
-	data[110+supporting]+=1
+fn pc_increment(checked: bool, edit data: Slice[u64], at: u32) -> bool:
+	if checked and data[at]==0xffffffffffffffff: return false
+	data[at]=data[at]+%1
 	return true
+
+pub fn pc_profile_contact(checked: bool, edit data: Slice[u64], points, supporting: u64) -> bool:
+	if points>=5 or data.len<115: return false
+	if not pc_increment(checked:, edit data:, at: 105+as_u32(points)): return false
+	if supporting>=5: return false
+	return pc_increment(checked:, edit data:, at: 110+as_u32(supporting))
 
 // Status 1 and 2 report the solved totals. From 3 on, preserve Rust's
 // substep-major order and its velocity, refresh, relax diagnostic order.
