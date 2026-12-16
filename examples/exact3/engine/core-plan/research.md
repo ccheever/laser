@@ -2208,3 +2208,18 @@ compare equal. It also exercises absent geometry and absent hinge
 fields backed by nonzero words. The public Rust projection always
 zeros these words. The two remaining equivalent changes are listed
 in mutation-survivors.tsv.
+
+## Host book updates
+
+A page exchange can return None even when its new value has
+been installed. A surface or facts exchange returns None when
+there was no change. K distinguishes these outcomes. A facts
+exchange that changes no data can still update the live clock.
+On a refused settlement the original data image must be restored
+before restoring the clock. The observer retains the exact order
+of book calls, demand ids, staged time and post-turn state.
+Its first page fixture changed bit 2, which did not change the
+declared focus field. Flipping bit 16 exercises both insertion
+and withdrawal. The existing public page suite retains the
+unsubscribed changes. The first private test named a variable
+`fail`, which is reserved. The corrected test uses `refused`.

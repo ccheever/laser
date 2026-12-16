@@ -433,6 +433,88 @@ pub fn test_cp_resize_limits() -> bool:
 	if cp_session_resize_edit(whole: true, env: true, roots: 0x100000001, position: 0x100000002)!=5: return false
 	return cp_session_resize_edit(whole: false, env: false, roots: 0x100000001, position: 0x100000004)==0
 
+// Record each actual Book exchange, the rows and clock loan visible
+// during settlement, and the final values after publication or refusal.
+fn cp_host_change_trace(edit msg: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	let kind=as_u32(msg[0])
+	let bits=msg[1]
+	let data=msg[2]!=0
+	let book=(bits&3)==3
+	let linked=(bits&7)==7
+	let live=(bits&9)==9
+	let fresh=(bits&16)!=0
+	let refused=(bits&32)!=0
+	var epoch: u64=0
+	var current: u64=0
+	var page: u64=0
+	if linked:
+		epoch=1
+		if (bits&64)!=0: page=1
+	if live: current=1
+	let old=page
+	var seq: u64=0
+	var staged: u64=0
+	var mask: u64=0
+	var status: u64=0
+	var log: u64=0
+	var op: u32=0
+	var yes=false
+	for i in 0..<9:
+		op=cp_session_host_change(kind:, data:, book:, live:, request: op, yes:)
+		yes=true
+		if op==0: return 8
+		if op==1 or op==2:
+			log=log*16+as_u64(op)
+			yes=linked and fresh
+			if yes:
+				if op==1: seq=1
+				else: epoch=2
+		else if op==3:
+			log=log*16+3
+			page=2
+		else if op==4: current=2
+		else if op==5:
+			log=log*16+5
+			if live and fresh:
+				if refused: status=2
+				else:
+					status=1
+					current=2
+			break
+		else if op==6: yes=linked and fresh
+		else if op==7: yes=fresh
+		else if op>=8 and op<=10:
+			log=log*16+4
+			yes=not refused and (bits&1)!=0
+			if (bits&1)!=0:
+				if kind==0 or kind==3: mask=2
+				else: mask=1
+				staged=current
+		else if op==11:
+			log=log*16+1
+			seq=0
+		else if op==12:
+			log=log*16+2
+			epoch=1
+		else if op==13:
+			log=log*16+3
+			page=old
+		else if op==14: current=1
+		else:
+			if op==16 or (op==18 and linked): status=1
+			if op==17: status=2
+			break
+	msg[0]=status
+	msg[1]=log
+	msg[2]=mask
+	msg[3]=staged
+	msg[4]=current
+	msg[5]=seq
+	msg[6]=epoch
+	msg[7]=page
+	return 0
+
 pub fn test_cp_resize_masks() -> bool:
 	facets no_gc, fuel
 	if cp_session_resize_path(staged: false, sampled: false, failed: false)!=1: return false
@@ -451,3 +533,15 @@ pub fn test_cp_resize_masks() -> bool:
 	words[1]=4
 	if cp_session_resize_geometry(width: 640, router: true, mounted: true, whole: false, edit words: words.as_mut_slice())!=1: return false
 	return words[0]==0x800000010000000a and words[1]==0
+
+pub fn test_cp_host_invalid() -> bool:
+	facets no_gc, fuel
+	if cp_session_host_change(kind: 5, data: true, book: true, live: true, request: 0, yes: false)!=0: return false
+	for i in 0..<5:
+		if cp_session_host_change(kind: i, data: true, book: true, live: true, request: 0, yes: true)!=0: return false
+		for j in 15..<19:
+			if cp_session_host_change(kind: i, data: true, book: true, live: false, request: j, yes: false)!=0: return false
+	if cp_session_host_change(kind: 1, data: true, book: true, live: false, request: 4, yes: true)!=0: return false
+	if cp_session_host_change(kind: 2, data: false, book: true, live: false, request: 3, yes: false)!=0: return false
+	if cp_session_host_change(kind: 0, data: true, book: true, live: false, request: 11, yes: false)!=0: return false
+	return cp_session_host_change(kind: 3, data: true, book: false, live: false, request: 6, yes: true)==0

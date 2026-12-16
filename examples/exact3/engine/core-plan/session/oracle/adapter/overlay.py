@@ -687,14 +687,26 @@ def install_canvas(hooks):
 
 
 def install_window(directory):
-    replace(directory / "turns.rs", "        if current == page {", "        if demands.is_empty()", """        let demands: alloc::collections::BTreeMap<usize, Demand> = self.port
-            .window_rows(&self.plan, data.host_fact_rows(), current.bits(), page.bits())
-            .into_iter().map(|i| (i, Demand::Refresh)).collect();
-""")
-    replace(directory / "turns.rs", "        if !DATA {\n            return Ok(false);\n        }\n        let refresh:", "        if refresh.is_empty()", """        let refresh: alloc::collections::BTreeMap<usize, Demand> = self.plan.resources.iter()
-            .enumerate().filter(|(_, row)| self.port.refresh(self.plan.str(row.source), DATA, sources))
-            .map(|(i, _)| (i, Demand::Refresh)).collect();
-""")
+    turns = directory / "turns.rs"
+    shutil.copyfile(Path(__file__).with_name("host_bridge.rs"), directory / "host_bridge.rs")
+    text = turns.read_text()
+    for name, body in (
+        ("update_terminal_surface", "self.host_change(0, Some(next), None, None, &[])"),
+        ("update_host_facts", "self.host_change(1, None, Some(next), None, &[])"),
+        ("set_window_page", "self.host_change(2, None, None, Some(page), &[])"),
+        ("refresh_terminal_sources", "self.host_change(3, None, None, None, sources)"),
+        ("host_facts", """let data = self.state.as_ref().and_then(|s| s.data.as_ref());
+        match super::port::native::ffi::cp_session_host_change(4, DATA, data.is_some(), false, 0, false).unwrap() {
+            15 => None,
+            18 => data.unwrap().host_facts(),
+            request => panic!("host facts {request}"),
+        }"""),
+    ):
+        pos = text.index("    pub fn " + name + "(")
+        start = text.index(" {\n", pos) + 3
+        end = text.index("\n    }", start)
+        text = text[:start] + "        " + body + text[end:]
+    turns.write_text(text + '\ninclude!("host_bridge.rs");\n')
 
 
 def install_value_checks(path):

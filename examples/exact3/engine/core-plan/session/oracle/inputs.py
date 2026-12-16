@@ -640,6 +640,14 @@ use exact_core_plan::AdmissionSite;
                      .replace("exact_core::CoreFault", "Fault"))
     (work/"resize_original.rs").write_text("impl<const DATA:bool> Session<DATA> {\n"+"\n".join(edits)+"\n}")
     shutil.copy(Path(__file__).with_name("resize_cases.rs"),work/"resize_cases.rs")
+    methods=[]
+    for name in ("update_terminal_surface", "refresh_terminal_sources", "host_facts",
+                 "set_window_page", "update_host_facts"):
+        pos=turns.index("    pub fn "+name+"(")
+        methods.append(turns[pos:turns.index("\n    }",pos)+6].replace(
+            "crate::live_time::TimeContext::from_host_facts(&next)", "next.epoch_at_zero"))
+    (work/"original_host.rs").write_text("impl<const DATA:bool> Session<'_,DATA> {\n"+"\n".join(methods)+"\n}")
+    shutil.copy(Path(__file__).with_name("host_changes.rs"),work/"host_changes.rs")
     (work / "viewport_reference.rs").write_text("""
 fn original(inputs:&SessionInputs,space:Constraints,ios:bool,body:f32) -> ([f32;2],Sample,u32) {
 """ + body + width + """

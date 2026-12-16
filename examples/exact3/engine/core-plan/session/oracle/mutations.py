@@ -1064,3 +1064,16 @@ EDITS.update({
     "resize_save": ("if path==7: path=path|8", "if path==7: path=path|0"),
     "resize_sample": ("if sampled: path=path|16", "if sampled: path=path|0"),
 })
+
+EDITS.update({
+    "host_surface": ("if kind==0 and data and book: return 1", "if kind==0 and book: return 1"),
+    "host_clock": ("if not yes: return 5", "if not yes: return 15"),
+    "host_stage": ("if live: return 4\n\t\t\treturn 9", "if live: return 9\n\t\t\treturn 9"),
+    "host_read": ("kind==4 and data and book", "kind==4 and book"),
+    "host_window": ("if kind==2 and book: return 6", "if kind==2 and data and book: return 6"),
+    "host_refresh": ("if kind==3 and data: return 7", "if kind==3: return 7"),
+    "host_restore_surface": ("if yes: return 16\n\t\t\treturn 11", "if yes: return 16\n\t\t\treturn 17"),
+    "host_restore_facts": ("if yes: return 16\n\t\t\treturn 12", "if yes: return 16\n\t\t\treturn 17"),
+    "host_restore_window": ("if kind==2: return 13", "if kind==2: return 17"),
+    "host_restore_clock": ("if live: return 14", "if live: return 17"),
+})

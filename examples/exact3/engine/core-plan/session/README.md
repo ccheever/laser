@@ -1360,3 +1360,28 @@ writer and its style transaction. After the call, bits 4, 8 and
 16 request restoring the geometry, saved styles and old viewport
 respectively. The turn, style application and root font providers
 still carry their original typed values.
+
+## Host data changes
+
+`cp_session_host_change` sequences the data book and live clock.
+Kind zero is a terminal surface, one a complete host facts image,
+two a window page, three a list of source names and four a read
+of the current facts. Keep the data, book and live flags stable.
+Enter with request zero and a false reply. The result names the
+next request.
+
+* 1 and 2 exchange a surface or facts image. Reply true for a
+  previous image. Request 3 exchanges a page, including an
+  absent previous value. Request 4 exchanges the clock context.
+  Acknowledge both exchanges. Request 5 returns the result of a
+  presentation-only clock update directly.
+* 6 and 7 select window and source rows. Reply true for nonempty
+  selections. Requests 8 through 10 settle the surface rows, host
+  fact rows or selected rows respectively. Reply with acceptance.
+* 11 through 14 restore the surface, facts, page or clock. Return
+  true after each restoration. Requests 15 and 16 finish unchanged
+  and changed. Request 17 propagates the saved settlement error.
+  Request 18 lends the current host image. Zero rejects the request.
+
+Trace 183 uses the five original methods and providers that can
+refuse settlement. The public probes also call the real data book.

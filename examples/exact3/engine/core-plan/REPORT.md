@@ -11,7 +11,7 @@ join. A mutable arena loan across ordinary modules now works. See BLOCKERS.md.
 ## Coverage
 
 All 115 paths remain in their original groups. The lead keeps session
-with 4,622 production K lines. The index handoff preserves 1,770
+with 4,672 production K lines. The index handoff preserves 1,770
 production K lines in place. All 21 other groups are open and every
 group is ready. Shared modules contain 2,585 production lines.
 Eighteen collaborator directories have landed through aa4e82d684. The
@@ -2072,3 +2072,26 @@ On wasm32 the revised control passed 11/11. Rerunning each of
 the sixteen surviving changes rejected fourteen. The remaining
 two have identical results for every input and are documented
 in mutation-survivors.tsv.
+
+## Whole library through the resize transaction
+
+The frozen join at 2009442b5b passed 126/126 commands including
+86 shared tests and a whole-archive link across eight owners.
+LEAN certified 11,177 of 19,300 sites. This joined-evidence.json
+snapshot includes custom provider dispatch and resize staging.
+
+## Host book requests
+
+K controls surface, host, page and explicit resource changes and
+clock fallback or rollback. The first private test used the
+reserved binding fail and reported LSR0002. Its corrected replay
+initially reported 4701 on the page probe. The requested page
+bit did not change a subscribed field. Selecting the focus bit
+produced both successful and refused exchanges. The new harvest
+has 30,585 ordinary observations plus 90 AppKit. A separate public
+probe exercised the real host book on change, repetition and
+restoration. Six focused tests rejected all ten seeded changes.
+Native three-arm and wasm32 passed 632/632 including the new
+protocol refusal cases. LEAN certified 9,165/12,716 sites.
+The metadata build passed with 16 warnings initially and 15 after
+dropping the unused Demand import. No coverage row promoted.

@@ -982,7 +982,7 @@
       "step": "step_eval_tests_wasm",
       "command": "$LASER build step_eval_tests.lsrk --release --lean --target=wasm32 -o step_eval_tests.wasm",
       "exit": 0,
-      "lean_approved": 2527,
+      "lean_approved": 2528,
       "lean_residual": 1573
     },
     {
@@ -1004,7 +1004,7 @@
       "step": "steps_tests_wasm",
       "command": "$LASER build steps_tests.lsrk --release --lean --target=wasm32 -o steps_tests.wasm",
       "exit": 0,
-      "lean_approved": 38,
+      "lean_approved": 39,
       "lean_residual": 13
     },
     {
@@ -1138,16 +1138,16 @@
         "session_cases",
         "region_cases"
       ],
-      "sha256": "a09b51db0196fa480767d66a60b7619a5e7425125194852e8945c9914f102d9e",
-      "lean_approved": 11109,
-      "lean_residual": 8042
+      "sha256": "197c125be1f427d5368209e20e16ec56d1c53e305dfb2f29fa3c4cebea52fd2e",
+      "lean_approved": 11177,
+      "lean_residual": 8123
     },
     {
       "step": "library",
       "command": "$LASER build joined.lsrk --release --lean --emit-abi lib --static-lib lib/libplan.a",
       "exit": 0,
-      "lean_approved": 11109,
-      "lean_residual": 8042
+      "lean_approved": 11177,
+      "lean_residual": 8123
     },
     {
       "step": "regions",

@@ -49,6 +49,7 @@ viewport.lsrk
 resize.lsrk
 mount.lsrk
 window.lsrk
+host_changes.lsrk
 url.lsrk
 effects.lsrk
 agenda.lsrk

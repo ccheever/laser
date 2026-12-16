@@ -1,6 +1,27 @@
+mod host_changes;
 include!("window.rs");
 
 fn window_pages() {
+    host_changes::cases();
+    // Real data-book exchanges stay in addition to the fault-injecting
+    // providers used by the reference for rollback.
+    let p=contract::compile(r#"type Page = { hasFocus: bool }
+component App:
+  resource page = exactPage() as shape Page
+  view:
+    text "host"
+"#).unwrap();
+    let mut session=exact_core_plan::boot_selected(&p,1,Default::default(),"/",0.,
+        exact_core_link::dynamic(StyleColumn::Web)).unwrap();
+    let old=session.host_facts().unwrap().clone();
+    let mut next=old.clone();
+    next.epoch_at_zero+=1000.;
+    assert!(session.update_host_facts(next.clone()).unwrap());
+    assert_eq!(session.host_facts(),Some(&next));
+    assert!(!session.update_host_facts(next).unwrap());
+    assert!(session.update_host_facts(old.clone()).unwrap());
+    assert_eq!(session.host_facts(),Some(&old));
+    assert!(!session.update_terminal_surface(Default::default()).unwrap());
     use exact_core_data::host_facts::{is_host_resource, reads_window};
     use exact_plan::page::Page;
     for (trace, fields) in [

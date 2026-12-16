@@ -193,8 +193,8 @@ continues to supply the remaining plan and session behavior.
 
 Scaffolding counts exclude TSV vectors and generated bindings. The
 root oracle has 5,128 lines and the index Rust adapter has 624. The
-session oracle has 14,591 lines and its adapter has 4,157 lines of Rust
-and 2,080 lines of Python. The unchanged regions fixture adds 134 lines
+session oracle has 14,851 lines and its adapter has 4,229 lines of Rust
+and 2,087 lines of Python. The unchanged regions fixture adds 134 lines
 of Rust and 10 lines of Python. The unchanged route table adapter adds
 171 Rust lines. Shell launchers are separate. These counts
 earn no source coverage.
@@ -1237,11 +1237,11 @@ earn no source coverage.
 | `Session::resize_sample` | `cp_session_resize_geometry`, `cp_session_resize_edit`, `cp_session_resize` and `cp_session_resize_path` | session |
 | `Session::resize_sample_using` | `cp_session_resize_geometry`, `cp_session_resize_edit`, `cp_session_resize` and `cp_session_resize_path` | session |
 | `Session::resize_env_sample` | `cp_session_resize_geometry`, `cp_session_resize_edit`, `cp_session_resize` and `cp_session_resize_path` | session |
-| `Session::update_terminal_surface` | `cp_session_update_terminal_surface` | session |
-| `Session::refresh_terminal_sources` | `cp_session_refresh_terminal_sources` | session |
-| `Session::host_facts` | `cp_session_host_facts` | session |
-| `Session::set_window_page` | `cp_session_set_window_page` | session |
-| `Session::update_host_facts` | `cp_session_update_host_facts` | session |
+| `Session::update_terminal_surface` | `cp_session_host_change` | session |
+| `Session::refresh_terminal_sources` | `cp_session_host_change` | session |
+| `Session::host_facts` | `cp_session_host_change` | session |
+| `Session::set_window_page` | `cp_session_host_change` | session |
+| `Session::update_host_facts` | `cp_session_host_change` | session |
 | `Session::set_time_context` | `cp_session_set_time_context` | session |
 | `Session::taken` | `cp_session_taken` | session |
 | `Session::settle_receipt` | `cp_session_settle_receipt` | session |
