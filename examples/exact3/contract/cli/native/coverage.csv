@@ -1,6 +1,6 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
 contract/cli/src/native.rs,769,src,partial,2,platform.lsrk words.lsrk,Manifest rosters and hatch masks. Rust retains Value transport and plan checks and generation.
 contract/cli/src/native/packages.rs,372,src,untouched,0,,native
-contract/cli/src/native/slot.rs,156,src,untouched,0,,native
+contract/cli/src/native/slot.rs,156,src,partial,2,slot.lsrk,Native JSON and class checks plus watch lifecycle. Package discovery and OS errors remain Rust.
 contract/cli/tests/it/window_commands.rs,81,test,untouched,0,,native
 contract/cli/tests/it/windows_shortcuts.rs,145,test,untouched,0,,native

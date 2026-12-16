@@ -61,3 +61,19 @@ platform. The other three equivalences are recorded in mutation-survivors.tsv.
 The generated Rust comparison exercised five million calls. The cost of
 copying through this boundary and integrated parity remain open. No new
 syntax needed. Keep the existing K record and slice rules.
+
+## Slot
+
+[observed] A fixed 16-byte state keeps phase, sequence, chosen path ID and
+watch count across calls. The caller loans four bytes per watch and the
+declaration tape. Sequence overflow is refused before cancellation, stale
+calls leave the prefix alone, and a full output accepts retry. A first
+mutation sweep missed sequence exhaustion. The second includes the max-u32
+case. The declaration oracle reads real installed dependencies, compares
+file and class, parser error text or refusal category, and checks Rust
+watch order. K's state tests cover order separately. Host discovery and
+formatting full path diagnostics remain outside the comparison.
+
+[inferred] The compiler requires an explicit edit marker on each mutable
+slice. That helps expose a second loan. Keep this spelling. Timings for a
+complete native bake and the cost of the extra tape are unresolved.
