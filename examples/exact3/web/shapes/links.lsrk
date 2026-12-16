@@ -1,3 +1,34 @@
+fn web_shapes_trim(t: Slice[u8]) -> WebSpan:
+	facets fuel
+	var start=t.len
+	var end: u32=0
+	var i: u32=0
+	while i<t.len:
+		let point=base_scalar(s: t, at: i)
+		let next=as_u32(point>>32)
+		if not base_whitespace(x: as_u32(point&0xffffffff)):
+			if i<start: start=i
+			end=next
+		i=next
+	if end==0: return WebSpan(start: 0, count: 0)
+	return WebSpan(start:, count: end-start)
+
+fn web_shapes_scheme(scheme: Slice[u8]) -> bool:
+	facets fuel
+	let web=(scheme.len==4 and scheme.eq_at(0,b"http")) or (scheme.len==5 and scheme.eq_at(0,b"https"))
+	let contact=(scheme.len==6 and scheme.eq_at(0,b"mailto")) or (scheme.len==3 and scheme.eq_at(0,b"tel"))
+	return web or contact
+
+fn web_shapes_local(t: Slice[u8]) -> bool:
+	facets fuel
+	var local=t.len>0
+	if t.len>=2 and t.eq_at(0,b"//"): local=false
+	for i in 0..<t.len:
+		if t[i]<=32 or t[i]==92 or t[i]==58:
+			local=false
+			break
+	return local
+
 // Admit only links. Resolve a nonempty trimmed reference with the URL
 // service. Its completion supplies the scheme, never an admission decision.
 fn web_shapes_link(a, e: Slice[u32], t: Slice[u8], edit d: Slice[u8]) -> i64:
@@ -7,27 +38,16 @@ fn web_shapes_link(a, e: Slice[u32], t: Slice[u8], edit d: Slice[u8]) -> i64:
 	if a[0]!=0:
 		web_shapes_put(edit p:, edit d:, s: b"Emarkup atoms need their own reader activation")
 		return p
-	var start=e[1]
-	var end: u32=0
-	var i: u32=0
-	while i<e[1]:
-		let point=base_scalar(s: t, at: i)
-		let next=as_u32(point>>32)
-		if not base_whitespace(x: as_u32(point&0xffffffff)):
-			if i<start: start=i
-			end=next
-		i=next
-	if a[1]==0 or end==0:
+	let span=web_shapes_trim(t: t.take(e[1]))
+	if a[1]==0 or span.count==0:
 		web_shapes_put(edit p:, edit d:, s: b"S")
 		return p
 	if a[2]==0:
 		web_shapes_put(edit p:, edit d:, s: b"Q")
-		web_shapes_put(edit p:, edit d:, s: t.take(end).tail(start))
+		web_shapes_put(edit p:, edit d:, s: t.tail(span.start).take(span.count))
 		return p
 	let scheme=t.tail(e[1])
-	let web=(scheme.len==4 and scheme.eq_at(0,b"http")) or (scheme.len==5 and scheme.eq_at(0,b"https"))
-	let contact=(scheme.len==6 and scheme.eq_at(0,b"mailto")) or (scheme.len==3 and scheme.eq_at(0,b"tel"))
-	if a[2]==2 and (web or contact):
+	if a[2]==2 and web_shapes_scheme(scheme):
 		web_shapes_put(edit p:, edit d:, s: b"A")
 	else:
 		web_shapes_put(edit p:, edit d:, s: b"S")
@@ -40,14 +60,60 @@ fn web_shapes_relative(e: Slice[u32], t: Slice[u8], edit d: Slice[u8]) -> i64:
 	facets fuel
 	if e.len!=2: return -3
 	var p: i64=0
-	var local=t.len>0
-	if t.len>=2 and t.eq_at(0,b"//"): local=false
-	for i in 0..<t.len:
-		if t[i]<=32 or t[i]==92 or t[i]==58:
-			local=false
-			break
-	if local:
+	if web_shapes_local(t):
 		web_shapes_put(edit p:, edit d:, s: b"A")
 	else:
 		web_shapes_put(edit p:, edit d:, s: b"Q")
+	return p
+
+// A contact URL without an authority has an opaque or absolute path.
+// The policy has already refused controls. Leave authorities to url::Url.
+fn web_shapes_contact_path(s: Slice[u8]) -> bool:
+	facets fuel
+	var at: u32=0
+	if s.len>=7 and s.eq_at(0,b"mailto:"):
+		at=7
+	else if s.len>=4 and s.eq_at(0,b"tel:"):
+		at=4
+	else:
+		return false
+	return s.len-at<2 or not s.eq_at(at,b"//")
+
+// One piece, including the link service continuation. P asks the sanitizer
+// about the original bytes. Q asks for the scheme of a resolved address.
+// Completed replies contain flags, two CSS values and the trimmed href.
+fn web_shapes_piece(a, e: Slice[u32], t: Slice[u8], edit d: Slice[u8]) -> i64:
+	facets fuel
+	if a.len!=9 or e.len!=3 or a[1]>3 or a[8]>3: return -3
+	for i in 2..<6:
+		if a[i]>1: return -3
+	var p: i64=0
+	if a[0]!=0:
+		web_shapes_put(edit p:, edit d:, s: b"Emarkup atoms need their own reader activation")
+		return p
+	let span=web_shapes_trim(t: t.take(e[1]))
+	let href=t.tail(span.start).take(span.count)
+	var flags=a[2]+2*a[3]+4*a[4]+32*a[5]
+	if a[1]==2 or a[1]==3: flags+=16
+	if a[1]==1 and href.len>0:
+		if a[8]==0:
+			web_shapes_put(edit p:, edit d:, s: b"P")
+			return p
+		if a[8]==1:
+			if not web_shapes_local(href) and not web_shapes_contact_path(href):
+				web_shapes_put(edit p:, edit d:, s: b"Q")
+				web_shapes_put(edit p:, edit d:, s: href)
+				return p
+			flags+=8
+		else if a[8]==3 and web_shapes_scheme(t.tail(e[1])):
+			flags+=8
+	web_shapes_put(edit p:, edit d:, s: b"R")
+	web_shapes_num(edit p:, edit d:, n: flags)
+	web_shapes_put(edit p:, edit d:, s: b";")
+	if p<0: return p
+	let size=web_shapes_metrics(a: a.tail(6).take(2), e: e.take(1), edit d: d.tail_mut(as_u32(p)))
+	if size<0: return size
+	p+=size
+	web_shapes_put(edit p:, edit d:, s: b";")
+	web_shapes_put(edit p:, edit d:, s: href)
 	return p

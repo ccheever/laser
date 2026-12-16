@@ -1,0 +1,56 @@
+// One batch for the four precompiled modules. The track constant is a
+// view of the contiguous mix and sampling texts. The temporary is bounded
+// by the pinned token inputs. The fixed-vector gate checks every range.
+record GMSection:
+	start: u32
+	end: u32
+
+record GMShaderSet:
+	mix: GMSection
+	sampling: GMSection
+	pose: GMSection
+	ramp: GMSection
+	track: GMSection
+
+pub fn gm_shader_set(edit dst: Slice[u8]) -> GMShaderSet:
+	requires dst.len>=4096
+	var bytes: FixedArray[u8, 4096]=fixed_new()
+	let a=gm_mix_text(edit dst: bytes.as_mut_slice())
+	let first=gm_copy(edit dst:, pos: 0, s: bytes.as_slice().take(as_u32(a.size)))
+	let b=gm_sampling_text(edit dst: bytes.as_mut_slice())
+	let second=gm_copy(edit dst:, pos: first, s: bytes.as_slice().take(as_u32(b.size)))
+	let c=gm_pose_text(edit dst: bytes.as_mut_slice())
+	let third=gm_copy(edit dst:, pos: second, s: bytes.as_slice().take(as_u32(c.size)))
+	let d=gm_ramp_text(edit dst: bytes.as_mut_slice())
+	let last=gm_copy(edit dst:, pos: third, s: bytes.as_slice().take(as_u32(d.size)))
+	return GMShaderSet(mix: GMSection(start: 0, end: first), sampling: GMSection(start: first, end: second), pose: GMSection(start: second, end: third), ramp: GMSection(start: third, end: last), track: GMSection(start: 0, end: second))
+
+// The input is the next prefix of a Rust str, including one lookahead
+// byte if it exceeds the window. K chooses a UTF-8 boundary and reports
+// both the source advance and the new checked 64-bit output cursor.
+pub fn gm_part(total: u64, src: Slice[u8], write: bool, edit dst: Slice[u8]) -> GMText:
+	var n=src.len
+	if n>4096:
+		n=4096
+		while n>0:
+			if (as_u32(src[n])&192)!=128: break
+			n=n-%1
+		if n==0: return GMText(status: 1, size: total, at: 0)
+	var spans: FixedArray[u32, 2]=fixed_new()
+	spans[1]=n
+	let next=total+as_u64(n)
+	var result=GMText(status: 0, size: 0, at: 0)
+	if write:
+		result=gm_joined(pool: src, spans: spans.as_slice(), edit dst:)
+	else:
+		result=gm_length(pool: src, spans: spans.as_slice())
+	if result.status!=0: return GMText(status: result.status, size: total, at: 0)
+	return GMText(status: 0, size: next, at: n)
+
+record GMStream:
+	cursor: GMWindow
+	total: u64
+
+pub fn gm_stream(state: GMStream, text: Slice[u8], last, write: bool, edit dst: Slice[u8]) -> GMStream:
+	let cursor=gm_window(state: state.cursor, text:, last:, write:, edit dst:)
+	return GMStream(cursor:, total: state.total+as_u64(cursor.used))

@@ -1,0 +1,50 @@
+from "document.lsrk" import CsAstLease, CsAstEntry, CsAstEdge, CsFileView, cs_ast_open, cs_file_publish, cs_file_read, cs_file_declaration, cs_ast_field, cs_ast_text, cs_ast_child
+from "syntax_index.lsrk" import ClSyntaxUse, cl_syntax_index, cl_syntax_find
+
+// A style-only File projection retains authored spans, parameters,
+// reduced-motion rows and full expressions. A use range starts at the
+// attribute and includes its value subtree. Only field 3 is pre-bind
+// style content. Return triples of name end, span, attribute end and
+// pairs of original Attr and Expr handles for the caller's borrow.
+@export_abi
+pub fn cl_rows_document(rows: Slice[u32], cells: Slice[u64], ranges: Slice[u32], kinds: Slice[u8], edges: Slice[u32], text: Slice[u8], edit names: Slice[u8], edit decl, edit dst: Slice[u32]) -> u32:
+  if rows.len<4 or decl.len%3!=0: return CL_NONE
+  var entries: Arena[CsAstEntry]=arena_new(0)
+  var links: Arena[CsAstEdge]=arena_new(0)
+  var lease=cs_ast_open(generation: 1, edit entries:, edit links:, rows:, cells:, ranges:, kinds:, edges:, text:)
+  let root=rows.len/4-1
+  if not cs_file_publish(edit lease:, edit entries:, edit links:, cells:, root:, diagnostics: rows.take(0)): return CL_NONE
+  let file=cs_file_read(lease:, edit entries:, edit links:)
+  if file.root!=root: return CL_NONE
+  var uses: Arena[ClSyntaxUse]=arena_new(0)
+  if not cl_syntax_index(lease:,edit entries:,edit links:,cells:,edit uses:,generation: 1,root: file.root): return CL_NONE
+  var cursor: u32=0
+  var count: u32=0
+  var end: u32=0
+  for i in 0..<decl.len/3:
+    let style=cs_file_declaration(lease:, edit entries:, edit links:, field: 7, index: i)
+    if style==CL_NONE: return CL_NONE
+    let name=as_u32(cs_ast_field(lease:,edit entries:,cells:,node: style,field: 0))
+    let size=cs_ast_text(lease:,id: name,ranges:,kinds:,text:,edit dst: names.tail_mut(end))
+    if size==CL_NONE: return CL_NONE
+    end+=size
+    var ordinal: u32=0
+    while true:
+      let attr=cs_ast_child(lease:,edit entries:,edit links:,node: style,field: 3,index: ordinal)
+      if attr==CL_NONE: break
+      while cursor<uses.len and uses.at(cursor).node!=attr: cursor+=1
+      if cl_syntax_find(lease:,uses:,id: cursor)==CL_NONE: return CL_NONE
+      let item=uses.at(cursor)
+      if not item.attr or cursor+1>=item.end or count>=dst.len/2: return CL_NONE
+      let value=uses.at(cursor+1)
+      if value.attr or value.node!=item.value or value.parent!=cursor: return CL_NONE
+      dst[count*2]=item.node
+      dst[count*2+1]=value.node
+      count+=1
+      cursor=item.end
+      ordinal+=1
+    decl[i*3]=end
+    decl[i*3+1]=entries.at(style).site
+    decl[i*3+2]=count
+  if cs_file_declaration(lease:, edit entries:, edit links:, field: 7, index: decl.len/3)!=CL_NONE: return CL_NONE
+  return count+1

@@ -240,46 +240,80 @@ writer assumes compact serialized input, preserves field order and quoted
 punctuation, and is not a general JSON validator. The CLI still uses serde
 to turn the scenario file into typed inputs and typed replies into bytes.
 
-## Current evidence
+## Audit rerun on compiler 3214567e
 
-* Standalone verification on each target approved 1,745 sites and left
-  843 residual. The ten-group provider check approved 5,129 and left
-  3,128 on each target. Both ran 198 inspection cases on native release,
-  ASan and UBSan, Pilot and Wasm. The larger production assembly at
-  aa4e82d684 stops at origin/policy.lsrk line 44 where the new transport
-  root scan needs a mutable state. The renderer and full assembly are
-  separate checks.
-* The native differential used 92 position observations, 119 linked
-  observations and 16 schema names. It compared a million generated
-  cases for each address parser, each of two development-table queries,
-  property admission, trace rendering and ordered JSON formatting,
-  plus 1,000,010 target queries. The two table queries share each input.
-  The join oracle extracts the pinned Rust body with a projection of the
-  plan and map. It also calls Contract's actual Rust table reader.
-* Seven fixed K faults and seven missing generated bindings were caught.
-  The five edited implementation files had 27 refusals and three
-  equivalent changes out of 30 samples. See mutation-survivors.tsv.
-  The first sweep missed a change to the optional revision check and
-  another to a quoted JSON delimiter. New cases caught both. The
-  other two files retain their historical six samples each. Their input
-  hashes differ after the vendor change and they are excluded from
-  the current sample count.
-* On the refreshed nine pairs of 460,000 position calls the median
-  was 10,409,750 ns for Rust and 21,531,167 ns for K. Both peaked at
-  1,703,936 RSS bytes. The machines are shared and the timings describe
-  only this boundary.
+Standalone verification approved 1,778 sites and left 858 residual on
+each target. All 212 tests ran on optimized native, ASan and UBSan,
+Pilot and Wasm. A separate archive of the committed group, session
+types and base inputs passed the K-only check with no Rust tree. It
+also passed all 212 tests at the default 5,000,000 Pilot fuel limit.
+The initial loop over short property buffers exhausted that default.
+The native checker now tries every short capacity on all frozen names.
+The portable probes retain the first and second suggestion boundaries.
 
-The entry-control builder takes the staged adapter's own Rust functions,
-compiles a variant with the stock body and a variant that calls the K
-adapter then discards its result for each one. Helpers behind text
-and studio are covered through those callers. The digest comparison
-detects unreviewed body changes even for an identical Rust answer.
-It does not prove every conditional branch ran through the live CLI.
-The separate generated binding omissions are executable runtime checks.
+The native differential used 92 position observations, 119 linked
+observations and 16 schema names. It compared a million generated cases
+for each address parser, each of two development-table queries, property
+admission, trace rendering and ordered JSON formatting, plus 1,000,010
+target queries. The two table queries share each input. The join oracle
+extracts the pinned Rust body with projections of the plan and map and
+calls Contract's Rust table reader.
+
+The generated trace corpus includes 1,098,591 links, 999,559 Omitted
+origins and 427,721 Default origins. Of the million answers, 146,741
+rejected ranges and 131,368 rejected missing names. Exactly 317,340
+successful results contained conditional text. The native check compares
+the entire Rust result twice, once directly and once through K field
+references with seven-byte transfers. A single on-disk source provides
+spans at distinct byte offsets without a file creation per case.
+The JSON check compares both the single-loan and cursor writers with
+serde_json::to_string_pretty, including terminal newline behavior.
+
+A malformed losing candidate cannot be produced by the typed projection.
+Testing only the final refusal misses the point at which the K reader
+stops. A cursor assertion and a whole-trace loan caught the reviewer's
+wrapping-add replacement. Seven other fixed faults and seven missing
+generated bindings also failed. The current sweeps rejected 276 of 280
+mutations. The four equivalent changes are recorded individually. The
+check rejects a stale sweep or an unaccounted survivor.
+
+The caller lock covers the Rust bodies and their projection helpers.
+The negative variants restore the stock implementation or call K and
+discard its answer. They are compiled for type checking. An additional
+build changes two live K answers. The unchanged shared-declaration test
+must then fail on its lookup assertion, and the CLI must expose the
+altered selection message. These checks leave other branches dependent
+on the reviewed caller bodies.
+
+A focused control used the same Cargo target and codegen profile as an
+early full run. Cargo reused that earlier test executable even though
+the staging path differed. The failure message exposed the old path.
+The control now uses a separate profile, clears its compile marker,
+requires the current wrapper to recreate it, verifies four K symbols
+in the binary and checks the test source path before crediting a
+failure. The report records the digest of the deliberately changed K.
+
+A style row's metadata still fits in one u32 slice. Variable text no
+longer shares its capacity. A K field reference selects one external
+byte string, and K emits that text in bounded pieces. The host handles
+the backing allocation and does not reparse inserted bytes. A JSON page
+updates its cursor only on success. The output grows independently of
+the maximum slice length. Tests cross multiple 64 KiB pages with Unicode
+and embedded NUL characters. An actual 4 GiB allocation was not tested.
+
+The refreshed nine pairs of 460,000 position calls had medians of
+8,102,542 ns for Rust and 27,038,375 ns for K. Peak RSS was 1,703,936
+bytes for each executable. The shared machine and the small workload
+make this a parser baseline only.
 
 ## ABI limits probe
 
-The supplementary repro/limits.rs test passed 100,000 nested token
+The supplementary repro/limits.rs test streamed one JSON string of
+4,294,967,298 bytes through the K cursor. The probe compared every
+byte with the input, counted the result in a u64 and checked the final
+quote and escape state. Two 64 KiB buffers suffice. It also injected
+a binding BoundsTrap after a partial write and verified that the text
+formatter returned the diagnostic. It passed 100,000 nested token
 bindings with an exact and a short buffer, checked all 256 origin
 discriminants, and parsed a 1,048,576-byte file name with two u32::MAX
 coordinates. It also rejected a truncated trace and a column over the
@@ -291,3 +325,30 @@ export INSPECT_BUILD="$CARGO_TARGET_DIR/inspect_all"
 rustc --edition=2021 -O repro/limits.rs -L "$INSPECT_BUILD" -lstatic=inspect -o "$INSPECT_BUILD/limits"
 "$INSPECT_BUILD/limits"
 ```
+
+
+## Joined module at 31a620780c
+
+The original joined command failed the Checks byte comparison for
+Contract's test_steps.lsrk. The refreshed mode stages that provider,
+three Forma files, the prefix of wide.lsrk carrying the new wide
+diagnostic helpers, and identical shared declarations in scratch.
+The 10-group provider module approved 7,549 sites with 4,960 residual
+per target. Its 212 cases passed on native release, ASan and UBSan,
+Pilot and Wasm. The separate 17-group verification still failed.
+Hosting expects a splice API with a different row type and Origin
+expects a paged root check. The upstream signatures in this checkout
+are incompatible. See joined.json and NOTES.md. The failed check earns
+no coverage.
+
+## Final paired results
+
+All 11 suite comparisons matched by counts and failing test names.
+Stock and linked package totals were 427 passed, 16 failed and 76
+ignored. The dependent passed 14 tests in each build. Both runs of
+the same-length edit and all 16 ordinary live observations matched.
+The fresh perturbation produced the expected single failure at the
+lookup assertion in the current staged source. The static substitutions
+covered 23 callers with 40 distinct K bindings. The separate CLI suite
+runs and their ignored cases yielded 52 passes and eight failures per
+build. These totals overlap the package runs.

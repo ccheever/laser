@@ -22,6 +22,7 @@ retry the entire call on capacity failure. No references escape the call.
 | stream::StreamingHeadConfig | WebStreamingHeadConfig | Caller lends import triples, source, optional CSS and origins |
 | stream::StreamingHeadOutput | WebStreamingHeadOutput | K commits head, policy, map hash and SRI together |
 | stream::emit_streaming_document_head | web_emit_streaming_document_head | K orders imports and integrity, escapes, hashes and admits CSP |
+| (fields beyond one packed slice) | web_surfaces_head_start, web_surfaces_head_step, web_surfaces_head_finished, web_surfaces_head_part | K names each window it reads and carries phase, counters, SHA-256 block and escape state in caller loans |
 | stream::emit_deferred_slot_template | web_emit_deferred_slot_template, web_surfaces_error | K checks ID and body before emitting a template |
 | publish::plan_uses_sdui | web_plan_uses_sdui | Facts lends fetch headers and semantic literals |
 | publish::push_surface_attr | web_push_surface_attr | Projection appends K's selected attribute |
@@ -58,6 +59,18 @@ to the three static strings required by the Rust return type.
   (specifier, URL, digest) triples and frame origins. CSS presence is a
   separate flag. Reserve at least two scratch words per script hash,
   style hash and origin. Four cumulative ends partition the output.
+* When the fields or the output would pass u32::MAX, the adapter switches
+  to head.lsrk. web_surfaces_head_start takes the import and origin counts
+  and the CSS flag and zeroes a 32-word state. Each web_surfaces_head_step
+  receives the windows of the two fields named in state words 1 to 4
+  (field index and u64 offset, all ones for none), with bit 0 and bit 1 of
+  ends marking a window that reaches its field's end. A window that does
+  not end its field holds at least web_surfaces_head_part bytes. K returns
+  the bytes written for output state[5] (head, policy, map hash, SRI in
+  that order) and refuses frame origins before writing anything. It sorts
+  integrity URLs by windowed comparison, streams JSON through sanitize's
+  part escaper and its own buffered SHA-256, and splices the origins into
+  the chunks policy at frame-src. The host keeps the fields and appends.
   Only a nonnegative length commits those fields.
 * web_surfaces_attach takes a byte store, spans for each path and binary
   body, the number of files, then document paths in strictly increasing
@@ -137,18 +150,25 @@ See [evidence.json](evidence.json) for the current result and
 [AUDIT-RESPONSE.md](AUDIT-RESPONSE.md) for the changed vectors and
 mutation results. Reports are copied into the repository explicitly.
 [audit-ownership.json](audit-ownership.json) covers the three window and
-request files at the preceding revision. [audit-payload.json](audit-payload.json)
-covers the final payload change. The check verifies the latter hash before
-running the default suites. The original campaigns remain in [audit.json](audit.json) and
+request files at the preceding revision, against a hash of the whole test
+graph. Later sweeps (audit-payload.json, audit-assets.json and
+audit-stream.json) record a hash per swept file: the compiler and Rust
+pins, the file's own text, check.sh, the vendored and linked K and the
+lead's shared inputs. The default check verifies every such record before
+running the suites, so an unchanged file keeps its sweep across edits to
+other files. The tests and vectors are not in that hash. They only grow,
+and each check replays all of them and records the counts. The original
+campaigns remain in [audit.json](audit.json) and
 [mutations.json](mutations.json). Pass file names after `audit` to limit
 a repeat to changed files.
 
 Nine vendored modules match snapshot 007 byte for byte. Each join checks
 against the newest snapshot. Workspace growth saturates at u32::MAX.
-Module, digest, deferred template and CSSOM calls can span many slices.
-The mutable publication draft and packed head still use a single store
-per slice. The reference can answer on larger inputs. This limits both
-coverage rows. See [NOTES.md](NOTES.md) for the paging request.
+Module, digest, deferred template, CSSOM and streaming head calls can
+span many slices. The mutable publication draft still uses a single store
+per slice, as does the shared file map it would publish into. The
+reference can answer on larger inputs, so publish.rs stays partial. See
+[NOTES.md](NOTES.md) for the paging request.
 
 ### Reproductions
 
@@ -161,6 +181,9 @@ trials reuse the native archive from the default check and require a
   maximum-length test that refuses the module line 82 survivor.
 * `python3 -B repro/packed.py` compares publication of a 4 GiB opaque file
   and refusal of a 4 GiB frame origin against Rust.
+* `python3 -B repro/head_large.py` compares a head with a 2^32 + 1 byte
+  style against Rust through the windowed path, by output lengths and
+  digests. It needs about 16 GB.
 * `"$LASER" test repro/packed.lsrk --json` deliberately overflows one
   packed length. It isolates the descriptor limit.
 * `"$LASER" check repro/p2.lsrk` requests a settled build. Its provisional

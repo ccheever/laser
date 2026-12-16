@@ -285,10 +285,7 @@
           "reason": "Only start == data.len differs. Positive size already fails the remaining length check. At size zero the original loop executes zero times and returns zero without writing ops, as does the early return."
         }
       ]
-    }
-  },
-  "archive_revision": "03a0945821",
-  "samples": {
+    },
     "documents.lsrk": {
       "signature": "1bc63f554cc0cb672a9b829c72b26b897d3e55b9389fc25ea9b1172d596c0b9d",
       "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
@@ -502,7 +499,8 @@
       "fast_refused": 40,
       "full_attempted": 0,
       "baseline_full_replay": "141049c25bfce86e1bbfb9f82de4b79b77700be5b12c6a83566b97049ee767b5",
-      "fast_staged": "135e22aac5a2802716e64d271f4e85146263205fa8d992974212c1b1b6c86ef0"
+      "fast_staged": "135e22aac5a2802716e64d271f4e85146263205fa8d992974212c1b1b6c86ef0",
+      "manifest_key": "356539eccc65c3e663cbf41000246327b010b22e3c0b6fecdbd1e545ded6c52e"
     },
     "arms.lsrk": {
       "signature": "fcb438302abe58c6702d3329f4eafff56761488112b3754c58c57165e18ebea0",
@@ -718,6 +716,226 @@
           "change": "b==226 to b!=226",
           "reason": "The opening JSON quote is byte 34, so the mutant always runs the escape pass. It can only change bytes on <, --> or a Unicode line separator, all of which already trigger that pass. Otherwise the copy has the same size, bytes and capacity status. The mutant does unnecessary work."
         }
+      ],
+      "manifest_key": "356539eccc65c3e663cbf41000246327b010b22e3c0b6fecdbd1e545ded6c52e"
+    }
+  },
+  "archive_revision": "03a0945821",
+  "samples": {
+    "bindings.lsrk": {
+      "signature": "5ef47a8e628393ed9abbec8b50b2397f91e1e632764dded4f4ee89aa18508833",
+      "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+      "inputs": {
+        "implementation": "325d19c31b53dc8eea06f06e7d8501479491c9b4ce3bdf610f9b409c4e697e04",
+        "tests": "3d7a7f146ca43e8e0a40a9b0e0009e394004017b6842cdcb7f45354d0ae031de"
+      },
+      "results": [
+        [
+          10,
+          "a.at!=b.at",
+          "false"
+        ],
+        [
+          10,
+          "a.at!=b.at",
+          "true"
+        ],
+        [
+          31,
+          "<",
+          "<="
+        ],
+        [
+          33,
+          "<",
+          "<="
+        ],
+        [
+          43,
+          "stmts[s]>=stmts[s+1] or (s>0 and stmts[s]<stmts[s-6])",
+          "true"
+        ],
+        [
+          43,
+          "stmts[s]>=stmts[s+1] or (s>0 and stmts[s]<stmts[s-6])",
+          "false"
+        ],
+        [
+          43,
+          "and",
+          "or"
+        ],
+        [
+          45,
+          "p<size",
+          "false"
+        ],
+        [
+          47,
+          "u.at>=stmts[s+1]",
+          "true"
+        ],
+        [
+          47,
+          "u.at>=stmts[s+1]",
+          "false"
+        ],
+        [
+          47,
+          ">=",
+          ">"
+        ],
+        [
+          49,
+          "u.at<stmts[s]",
+          "false"
+        ],
+        [
+          68,
+          "rows[k+2]!=17 and rows[k+2]!=16",
+          "true"
+        ],
+        [
+          68,
+          "and",
+          "or"
+        ],
+        [
+          68,
+          "rows[k+2]!=17 and rows[k+2]!=16",
+          "false"
+        ],
+        [
+          68,
+          "!=",
+          "=="
+        ],
+        [
+          69,
+          "not web_split_span(store:, start: rows[k], count: rows[k+1])",
+          "true"
+        ],
+        [
+          71,
+          "==",
+          "!="
+        ],
+        [
+          71,
+          "==",
+          "!="
+        ],
+        [
+          72,
+          "base_compare(a: key, b: b\"$v\")==0 or base_compare(a: key, b: b\"$l\")==0",
+          "true"
+        ],
+        [
+          72,
+          "==",
+          "!="
+        ],
+        [
+          72,
+          "==",
+          "!="
+        ],
+        [
+          81,
+          "!=",
+          "=="
+        ],
+        [
+          81,
+          "or",
+          "and"
+        ],
+        [
+          81,
+          "or",
+          "and"
+        ],
+        [
+          83,
+          "<",
+          "<="
+        ],
+        [
+          83,
+          "<",
+          "<="
+        ],
+        [
+          85,
+          "<",
+          "<="
+        ],
+        [
+          86,
+          "not web_split_span(store:, start: rows[4*i], count: rows[4*i+1])",
+          "true"
+        ],
+        [
+          102,
+          "<",
+          "<="
+        ],
+        [
+          104,
+          ">",
+          ">="
+        ],
+        [
+          106,
+          "role<=16",
+          "false"
+        ],
+        [
+          106,
+          "<=",
+          "<"
+        ],
+        [
+          107,
+          "not",
+          "(removed)"
+        ],
+        [
+          108,
+          "role==17 or role==16",
+          "true"
+        ],
+        [
+          109,
+          "s>=symbols.len",
+          "false"
+        ],
+        [
+          112,
+          "role==18",
+          "true"
+        ],
+        [
+          113,
+          ">=",
+          ">"
+        ],
+        [
+          125,
+          "result<0",
+          "true"
+        ]
+      ],
+      "equivalent": [
+        {
+          "file": "bindings.lsrk",
+          "line": "11",
+          "was": "<",
+          "became": "<=",
+          "sha256": "325d19c31b53dc8eea06f06e7d8501479491c9b4ce3bdf610f9b409c4e697e04",
+          "change": "return a.id<b.id to return a.id<=b.id",
+          "reason": "The branch requires unequal binding ids. Equality cannot change its result. Equal ids take the flags comparison instead."
+        }
       ]
     }
   },
@@ -759,6 +977,7 @@
     },
     "implementation": {
       "arms.lsrk": "f21055513b3f43648ec70c823edd494d9b391c0346fa75f59b930083793aac63",
+      "bindings.lsrk": "325d19c31b53dc8eea06f06e7d8501479491c9b4ce3bdf610f9b409c4e697e04",
       "census.lsrk": "ab3852dd475289a156f69dd61890f5c98e1ec9c669a0bad05239844fb369aa40",
       "documents.lsrk": "106d9672ee556de0cba815ec4a5a6ec7d936ac9298301d3be83fade27d06a160",
       "files.lsrk": "c86d9ad0961b8d7f216da6df83ab8c23569ea9751f0bb1d8b707ccc8e62fc6e0",
@@ -768,6 +987,57 @@
       "runtime.lsrk": "ba512a162908a35b3558467f2c40e85c1d5303a1ab7533b944eff0881a846eb9",
       "selector.lsrk": "7f1987ea98d1dc5dc63bc9caf4f8ad7d5f069f6f8b44e7dd04a85116b647d723"
     },
-    "full_replay": "d682a230614f1ab0619c62be476926add1eb904f8471a4b4864113b6e3648bae"
+    "full_replay": "f2e44df5eec7195f1d31e64d4ed1375ad860cddc9c84a30e60582a3ae082f5d6"
+  },
+  "prior_manifests": {
+    "356539eccc65c3e663cbf41000246327b010b22e3c0b6fecdbd1e545ded6c52e": {
+      "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+      "peers": {
+        "chunk_policy.lsrk": "df3b3e2ba027ac2c2284e318e5c3825cfda03f08ee74d671e1e7e70470727414",
+        "cold.lsrk": "651ede8f3cafd181c937ac0730ee04e82f91d5b15acfef775907e1bf95741f62",
+        "file_map.lsrk": "29a402122278bd9cd84927ffc6b79b9aa07034ff8c88b1f209328b782b9a518b",
+        "plan_decode.lsrk": "bac8dbc6de9b1a8a6647972503200808ea0e11be6c6eaeaa2a01dcc6d9ecfd2c",
+        "plan_view.lsrk": "ef9a8b5585188a58706e42d5c356bcf254a8efe5367cc969e36453fa05732176",
+        "routing_bytes.lsrk": "57e6236854f8df6ac2534f3a75f2cab5fec010fcd1264f040c879c251e0489a9",
+        "sanitize.lsrk": "863d0f526988697d6c01fc673adec3f0809b5eeaa83a79d1f16d6fd01511cf16",
+        "shared.lsrk": "8e94807c58c8192811cf95c046b166eae329db2149f2319bad72dc5d7ff6051a",
+        "static_pages.lsrk": "d4f8648c5e3f5adf4bfc77aa2b9c1df8a758c5632edd04a94103739cd160e6ad",
+        "surface.lsrk": "1c509b1be96650585cf1b0a4a5f2f7d17d42630925168cbe599efb1d9a0ab27f",
+        "url.lsrk": "dd7f8c9f272795073397d82fbbf8701dac6d2a235b5e09b35c5d2c952e2cb256",
+        "types.lsrk": "9a04c7ce109911a38dc346fd2d405b75c6acd4b427181819bc86745c92c344fa"
+      },
+      "vendor": {
+        "vendor/base/007/ascii.lsrk": "b3c8c1fc295fdc45df15a74e0f756f2efa09279d63547c49d411dedd2ca1261f",
+        "vendor/base/007/codec.lsrk": "db2f0b76531ebe7c51660f2c84f2b0fe93a50cc98879df019fcfa2a93f7d0d2f",
+        "vendor/base/007/digest.lsrk": "686bfe412fec42ca0b68242ac6e19506d4f87f3c2df9b020ab2e8d630670c3aa",
+        "vendor/base/007/fields.lsrk": "05063c8d6ec91a38418759f5bcba48064cafaa9627c9fd4c8435560f88aba581",
+        "vendor/base/007/json.lsrk": "9e301fafa6b636eecddda9186b4b2f912d17d5177a0bd1bab36d8f616c13e4d2",
+        "vendor/base/007/number.lsrk": "19fd12c61a34c726c50edc41fd13807c99934d4a04789f03fcfea35446cfbbee",
+        "vendor/base/007/pull.lsrk": "cdf7a49d5501f960ca102ca7f014a4857ff51080046159afc4c6776985875595",
+        "vendor/base/007/radix.lsrk": "51ee41282c02c0a3dd071fbb325107000222a7f1e57ded1d041cedb8ce88e76a",
+        "vendor/base/007/text.lsrk": "dc0a4d870ca6474b0e65019bef5210c809c309cb76709fe9351e403344cee866"
+      },
+      "scripts": {
+        "check.sh": "c4a943e88da56061c17f361ae1c743138ca1a8dc0624df844bbdc446ec34a15f",
+        "oracle/mutant.sh": "efad414fd7622d99923fbc1b9a2d1f44ab70b3238563f9c1100343d02e02d1e6",
+        "oracle/audit.sh": "18d18aae8a5ac8e3b0e6d6474d6cb161fa415117596d02a716e00513ba468ec1",
+        "oracle/check.py": "ca0019b9404f9aed564f6e758389205f2dfcff334f8ef875042f2d67a5241f2e",
+        "oracle/siblings.py": "13b77ad65f2ad39a85048ff4f68d86c146b671b8a33e1bdcf92a0b99603c2027",
+        "oracle/replay.py": "c81956cdd98188b936125b9c43d634e3eb6799fbe026e434437201345b5f2cd2",
+        "oracle/entries.py": "1fcec9cf995f4c62917e3478dd8644da91267cb994a88f6e64b9aead5921d297"
+      },
+      "implementation": {
+        "arms.lsrk": "f21055513b3f43648ec70c823edd494d9b391c0346fa75f59b930083793aac63",
+        "census.lsrk": "ab3852dd475289a156f69dd61890f5c98e1ec9c669a0bad05239844fb369aa40",
+        "documents.lsrk": "106d9672ee556de0cba815ec4a5a6ec7d936ac9298301d3be83fade27d06a160",
+        "files.lsrk": "c86d9ad0961b8d7f216da6df83ab8c23569ea9751f0bb1d8b707ccc8e62fc6e0",
+        "initializer.lsrk": "b0628449d6099f41d34074c85b0b85611610be35ce4178c59735e2ebe4280201",
+        "library.lsrk": "d808656ab3ee42a5f316b9e01fe85c5ac71354f52d8e7fa8701be0fe52e3288e",
+        "publication.lsrk": "d0284fe8b2e785c648601f699b526460755b1eb43943c6522f05a9feb5a1eae2",
+        "runtime.lsrk": "ba512a162908a35b3558467f2c40e85c1d5303a1ab7533b944eff0881a846eb9",
+        "selector.lsrk": "7f1987ea98d1dc5dc63bc9caf4f8ad7d5f069f6f8b44e7dd04a85116b647d723"
+      },
+      "full_replay": "d682a230614f1ab0619c62be476926add1eb904f8471a4b4864113b6e3648bae"
+    }
   }
 }

@@ -1,7 +1,7 @@
 """Join a whole mutation target, its dependencies and its committed examples."""
 from pathlib import Path
 import re
-import parts
+import parts, hybrid
 
 def declarations(paths):
     for path in paths:
@@ -25,6 +25,7 @@ def program(group,literal):
     tests=[body for _,body,_ in declarations([Path('oracle/state.lsrk')]) if re.search(r'\btest_at_(?!capacity)',body)]
     tests+=[body for name,body,_ in declarations(helpers) if name.startswith('test_')]
     tests.extend(parts.replay(literal))
+    tests.extend(hybrid.replay(literal))
     if group=='world_table':
         for i,row in enumerate(Path('oracle/world.vec').read_text().splitlines()):
             value,status=row.split(' ')

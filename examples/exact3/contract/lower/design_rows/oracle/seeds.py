@@ -11,6 +11,7 @@ own_rows="""    for j in node[2]..<node[3]:
 # Private callees on the path from an exported replay to the seeded line.
 element=['cl_dr_element','cl_dr_walk']
 paths={
+    'retained_collision': ['cl_dr_same_key'],
     573: ['cl_dr_values','cl_dr_control']+element,
     577: ['cl_dr_control']+element,
     586: ['sc_ws_width','cl_dr_given','cl_dr_extend','cl_control_roles_rows'],
@@ -26,6 +27,8 @@ paths={
 }
 # The selector is the Rust case ordinal or a private K probe name.
 seeds=[
+    ('retained_collision','rows_grouped','if i==4 and keys[a+3]!=0','if i==4 or keys[a+3]!=0'),
+    ('literal_stack','rows_literal_ty','if stack.len==0','if false'),
     (573,'control_roles','if slot==0 and expr[q]==0: return 0','if false: return 0'),
     (577,'control_roles','if cl_dr_written(attrs:,expr:,id: h[5]): return 256\n    if cl_dr_written(attrs:,expr:,id: h[6]): return 524288',
                          'if cl_dr_written(attrs:,expr:,id: h[6]): return 524288\n    if cl_dr_written(attrs:,expr:,id: h[5]): return 256'),

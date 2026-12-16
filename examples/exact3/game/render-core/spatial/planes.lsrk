@@ -53,7 +53,7 @@ pub fn rc_outside(planes: Slice[u64], b: RcBox3) -> bool:
 			if normal>=0.0: value=y
 			best=best+normal*value
 			var scale=rc_abs64(x)
-			if rc_abs64(y)>scale: scale=rc_abs64(y)
+			if rc_abs64(y)>scale or scale!=scale: scale=rc_abs64(y)
 			mag=mag+f64_from_bits(planes[p+5+c])*scale
 		let error=8.0*(f32_to_f64(f32_from_bits(0x34000000))*mag+f32_to_f64(f32_from_bits(0x00800000)))
 		if mag<f32_to_f64(f32_from_bits(0x7f7fffff)) and best< -error: return true

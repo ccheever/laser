@@ -18,7 +18,7 @@ impl TypeCheck {
         loop {
             let frames = if extra.is_empty() { &mut stack[..] } else { &mut extra[..] };
             let status = native::ffi::cp_session_candidate(
-                kind, ty.0, &table.rows, &table.fields, &table.names, &mut v.to_bytes(), frames,
+                kind, ty.0, &table.rows, &table.fields, &table.names, &mut live_bytes(v), frames,
             ).unwrap();
             if status != u32::MAX - 7 {
                 assert!(matches!((kind, status), (1, 0..=3) | (2, 0..=2) | (3, 0 | 4)));

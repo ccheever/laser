@@ -19,8 +19,11 @@ and lets K manage the streaming verdict table. The caller pins the script
 storage. Contract compilation, whole publications and payload ownership
 remain open. Keep Rust installed.
 
-For the lead's assembler, vendor/forma holds .lsrk.src archives whose
-contents are byte-identical to the upstream files. Treat only the
+For the lead's assembler, vendor/forma holds the original .lsrk.src
+archive. The extended link replaces four edit modules and adds wide
+from oracle/forma-edit. Its JOIN.txt and every selected source must
+match the current Forma group byte for byte. The standalone mutation
+sweep uses neither Forma archive. Treat only the
 top-level .lsrk files as design production inputs. The design
 check.sh joined run with embed, edits and publication resolved the
 design exports on native64 and wasm32.
@@ -54,7 +57,8 @@ The supplied Value reader consumes document bytes and limits nesting
 to 127. A census site is already a typed Value. A decimal round trip
 can change a finite f64 (observed for -3.1137467911207397e-162), and
 a valid typed tree can exceed that depth. The public conversion retains
-these leaves and restores them in order at K null events. To retire the
+floats other than exact quarter steps in [−1, 1], nulls and subtrees at
+depth 120. It restores the borrowed leaves in order at K null events. To retire the
 last host Value loans, please expose a typed, nonrecursive event sink
 with exact f64 bits and a growable depth stack for already typed trees.
 A callback tied to a borrow would also let us consume sites without
@@ -63,3 +67,16 @@ packing their strings. No change is requested to JSON text parsing.
 For tokens.rs the other blockers remain contract-session, host-io,
 publication asset and paint ownership and the lifetime of borrowed paths
 and sources. The K owner ABI still rejects a slice result on 3214567e.
+
+
+### Host loan boundaries
+
+Keep each generated native owner loan within its signed length guard.
+The adapter splits large script fields on UTF-8 boundaries and keeps a
+host directory of independent K tables. Large style and import fields
+also pass through K in pieces. Rust compares and assembles results
+across pages, keeps stable Path and str backing and aggregates script
+work. Portable edit tables are budgeted before packing. The oversize
+path fills a K envelope from separately decoded fields and typed sites.
+A shared segmented arena with 64-bit aggregate lengths and borrowed
+immutable chunks could move the host directories and reductions into K.

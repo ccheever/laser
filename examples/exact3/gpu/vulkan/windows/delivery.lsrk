@@ -1,0 +1,101 @@
+from "display_update.lsrk" import GvDisplaySlot, gv_display_update_find, gv_display_update_store, gv_display_update_publish
+from "swapchain.lsrk" import GvChainAcquisition, gv_swapchain_find, gv_swapchain_store, gv_swapchain_hold, gv_swapchain_submitted
+
+// Phase is modulo one second. Splitting elapsed before multiplying
+// preserves the Rust u128 result even for u64 timestamps and u32 rates.
+// A whole second already crosses the minimum slot at any nonzero rate.
+fn gv_windows_phase(row: GvDisplaySlot, target, rate, phase: u64) -> u64:
+	let second: u64=1000000000
+	if row.taken==0 or rate==0: return 0
+	if target<=row.last_taken: return second
+	let elapsed=target-row.last_taken
+	let progress=(elapsed%second)*rate+phase
+	var rounding=2*rate
+	if rounding>250000000: rounding=250000000
+	if elapsed<second and progress+rounding<second: return second
+	let rest=progress%second
+	if rest<=rounding or second-rest<=rounding: return 0
+	return rest
+
+// One active source per frame thread. A stale callback has no effect.
+// An admissible replacement changes pending without a second wake.
+// An expired take still rearms a source that exhausted its four requests.
+@export_abi
+pub fn gv_windows_delivery(edit q: Slice[u64]) -> u32:
+	facets fuel
+	if q.len<23: return 3
+	if q[0]>4294967295 or q[3]>1 or q[7]>1 or q[8]>4: return 4
+	if q[10]>4294967295 or q[11]>=1000000000 or q[13]>1 or q[14]>1 or q[15]>2: return 4
+	var slots: Arena[GvDisplaySlot]=arena_new(0)
+	let source=as_u32(q[0])
+	let saved=GvDisplaySlot(source:, run: q[1], last_taken: q[2], taken: as_u32(q[3]), at: q[4], target: q[5], period: q[6], pending: as_u32(q[7]))
+	if not gv_display_update_store(edit rows: slots, item: saved): return 3
+	var row=slots.at(gv_display_update_find(rows: slots, source:))
+	q[20]=0
+	q[21]=0
+	q[22]=0
+	if q[13]==0: return 0
+	if q[15]==2:
+		if row.pending==0: return 0
+		let next=gv_windows_phase(row:, target: row.target, rate: q[10], phase: q[11])
+		if row.target>q[17] and next==1000000000: return 4
+		if q[8]==4:
+			if row.run==18446744073709551615: return 4
+			row.run=row.run+1
+			q[12]=q[17]
+			q[21]=1
+		q[8]=0
+		row.pending=0
+		if row.target>q[17]:
+			q[11]=next
+			row.last_taken=row.target
+			row.taken=1
+			q[22]=1
+	else:
+		if q[14]!=0 or q[8]==4 or q[16]!=row.run: return 0
+		if q[17]>q[9]: q[9]=q[17]
+		if q[15]==0:
+			let prior=row
+			let wake=gv_display_update_publish(edit row:, run: q[16], at: q[17], target: q[18], period: q[19])
+			if wake or row.target!=prior.target:
+				if gv_windows_phase(row: prior, target: row.target, rate: q[10], phase: q[11])==1000000000: return 0
+			if wake: q[20]=1
+		q[8]=q[8]+1
+		if q[8]==4 and row.pending==0: q[20]=1
+	q[1]=row.run
+	q[2]=row.last_taken
+	q[3]=as_u64(row.taken)
+	q[4]=row.at
+	q[5]=row.target
+	q[6]=row.period
+	q[7]=as_u64(row.pending)
+	return 0
+
+// Distinguish acquire failure, recording abort and a present error
+// *after* submission. Only submission consumes the held image.
+@export_abi
+pub fn gv_windows_chain_event(edit q: Slice[u64]) -> u32:
+	facets fuel
+	if q.len<41: return 3
+	if q[32]>4294967295 or q[33]>4294967295 or q[34]>4294967295 or q[36]>1 or q[37]>2: return 4
+	if q[38]>4294967295 or q[39]>4294967295: return 4
+	var chains: Arena[GvChainAcquisition]=arena_new(0)
+	let item=GvChainAcquisition(chain: q[31], images: as_u32(q[32]), slots: 3, slot: as_u32(q[33]), image: as_u32(q[34]), last: q[35], pending: as_u32(q[36]))
+	if item.pending!=0 and (item.slot>=3 or item.image>=item.images): return 4
+	if not gv_swapchain_store(edit rows: chains, item:): return 3
+	var row=chains.at(gv_swapchain_find(rows: chains, chain: q[31]))
+	if q[37]==0:
+		if row.pending!=0: return 0
+		if q[14]==0:
+			if not gv_swapchain_hold(edit row:, slot: as_u32(q[38]), image: as_u32(q[39])): return 4
+	else if q[37]==2:
+		if not gv_swapchain_submitted(edit row:, serial: q[40]): return 4
+	if q[14]!=0:
+		let status=gv_windows_outcome(edit q:)
+		if status!=0: return status
+	q[33]=as_u64(row.slot)
+	q[34]=as_u64(row.image)
+	q[35]=row.last
+	q[36]=as_u64(row.pending)
+	if q[14]!=0: return 2
+	return 0

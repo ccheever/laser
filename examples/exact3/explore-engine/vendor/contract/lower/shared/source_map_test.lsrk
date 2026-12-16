@@ -1,0 +1,66 @@
+from "types.lsrk" import ClThemeOrigin
+from "source_map.lsrk" import ClSourceMap, cl_source_map_open, cl_source_map_line, cl_source_map_span
+from "origin_ops.lsrk" import cl_package_unband
+
+pub fn test_cl_source_map_bands() -> bool:
+  facets fuel
+  let none: u32=4294967295
+  let map=cl_source_map_open(generation: 2, tag: 0, payload: 8, packages: 256, defaults: 0, lines: 0)
+  for i in 0..<256:
+    let base=268435456+i*1048576
+    if cl_source_map_line(map:, generation: 2, package: i, line: 0)!=base: return false
+    if cl_source_map_line(map:, generation: 2, package: i, line: 1048575)!=base+1048575: return false
+    if cl_source_map_line(map:, generation: 2, package: i, line: 1048576)!=none: return false
+  if cl_source_map_line(map:, generation: 3, package: 0, line: 3)!=none: return false
+  if cl_source_map_line(map:, generation: 2, package: 256, line: 1)!=none: return false
+  var text: FixedArray[u8,48]=fixed_new()
+  let n=cl_package_unband(message: b"line 268435458 and line 269484039", edit dst: text.as_mut_slice())
+  return n==17 and text.as_slice().eq_at(0,b"line 2 and line 7")
+
+pub fn test_cl_source_map_file() -> bool:
+  facets fuel
+  let map=cl_source_map_open(generation: 3, tag: 0, payload: 8, packages: 2, defaults: 1, lines: 0)
+  var sources: FixedArray[u32,2]=fixed_new()
+  var defaults: FixedArray[u32,6]=fixed_new()
+  var output: FixedArray[u32,5]=fixed_new()
+  sources[0]=10
+  sources[1]=12
+  for i in 0..<6: defaults[i]=28+i
+  for i in 0..<5:
+    var line: u32=5
+    if i==1: line=269484039
+    if i==2: line=270532615
+    if i==3: line=536870912
+    if i==4: line=536870913
+    let r=cl_source_map_span(map:, generation: 3, sources: sources.as_slice(), defaults: defaults.as_slice(), lines: sources.as_slice().take(0), line:, col: 11, edit dst: output.as_mut_slice())
+    if i==3:
+      if r!=0x20000001c: return false
+      for j in 0..<5:
+        if output[j]!=29+j: return false
+    else:
+      if r!=0x1ffffffff or output[2]!=11 or output[3]!=11 or output[4]!=4294967295: return false
+      if i==1:
+        if output[0]!=12 or output[1]!=7: return false
+      else if output[0]!=8 or output[1]!=line: return false
+  return true
+
+pub fn test_cl_source_map_inline() -> bool:
+  facets fuel
+  let map=cl_source_map_open(generation: 2, tag: 1, payload: 75, packages: 0, defaults: 0, lines: 2)
+  var words: FixedArray[u32,12]=fixed_new()
+  var output: FixedArray[u32,5]=fixed_new()
+  for i in 0..<12: words[i]=9+i
+  for i in 0..<5:
+    var line=i
+    if i==4: line=1073741824
+    let r=cl_source_map_span(map:, generation: 2, sources: words.as_slice().take(0), defaults: words.as_slice().take(0), lines: words.as_slice(), line:, col: 12, edit dst: output.as_mut_slice())
+    if i>=3:
+      if r!=0xffffffff or output[4]!=4294967295: return false
+      for j in 0..<4:
+        if output[j]!=0: return false
+    else:
+      let start=i/2*6
+      if r!=0x300000009+as_u64(start): return false
+      for j in 0..<5:
+        if output[j]!=start+10+j: return false
+  return map.origin.payload==75

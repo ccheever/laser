@@ -150,13 +150,14 @@ No install or toolchain download is part of this check.
   neither RUST_TREE nor EXACT3_BASE and does not invoke rustc. `./check.sh isolated` also
   regenerates the private and portable Rust oracles and runs mutations.
 - `./check.sh bench` prints paired samples for one hundred 256 by 128
-  images per batch. The [latest samples](oracle/bench_audit.csv)
+  images per batch. The [latest samples](oracle/bench_refresh.csv)
   follow output equality checks. The [update 5 samples](oracle/bench_update5.csv)
   and [update 4 samples](oracle/bench.csv) remain available.
 - `./oracle/mutate.sh FILE_STEM` samples additional faults. FAULTS controls
   the count per file. The [pin ledger](oracle/mutation-pins.tsv) attributes each sample.
   Overlapping rollouts are marked explicitly. The check never credits a
-  cached sweep as a fresh run. To reproduce a sample key, run
+  cached sweep as a fresh run. To reproduce an audit preparation key, use the archive of
+  fdcbffccfa and run
   `python3 -B oracle/sample_keys.py metrics`. The hash covers the
   compiler, implementation, vectors, replay program, driver and
   every vendored K file.

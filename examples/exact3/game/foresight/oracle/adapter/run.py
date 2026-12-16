@@ -64,6 +64,14 @@ finally:
 env['PORT_ENTRY_LOG']=str(s/'entries.log')
 for package in ['exact-game-'+name,dependent]:
     cmd=['cargo','test','--offline','--locked','-p',package]
+    # chronobounce links exact-gpu-metal on macOS. Keep the reference,
+    # overlay, consumer, and entry checks active on a host without Metal.
+    if package==dependent and os.uname().sysname=='Darwin':
+        probe=subprocess.run(['xcrun','--find','metal'],capture_output=True,text=True)
+        if probe.returncode:
+            stats[package]=dict(command=' '.join(cmd),skipped='xcrun --find metal failed',exit=probe.returncode)
+            print(package,'not run:',probe.stderr.strip(),flush=True)
+            continue
     result=subprocess.run(cmd,cwd=game,env=env,capture_output=True,text=True)
     log=result.stdout+result.stderr
     (s/(package+'.log')).write_text(log)

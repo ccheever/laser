@@ -1,0 +1,61 @@
+{
+  "inputs": {
+    "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+    "files": {
+      "oracle/test_report.py": "b95d2794e129dbe3ed168248ecde68ba93530ee05427f4f303fe1ccee2f1d6c9",
+      "oracle/seeded.py": "add943a189837bd16ecdea7f56a47f0abe3e89c701bcb1a1785e5cf52bf4640c",
+      "surfaces/check.sh": "f0699614d700d28dafd526e2a8b0d2d6d91c341c40af2db66f262f6f88347763",
+      "oracle/group.py": "e96e32f3689604f3692906afebb165b1d2c26e2d39ce8b14fa119429d7985936",
+      "surfaces/oracle/spec.py": "4919e2275032e0c2626aefcf1928647035e70066b823fd19e77ec87e68375579",
+      "surfaces/oracle/vectors": "4b068b78b540e394f42d83c79e45fe21e15965e8d16135e3c7cb6f9f352ceb04",
+      "surfaces/oracle/replay.lsrk": "91da34a556ccc92e20efb23b9df9c94f3c41bca36edd8602f76a6059af586aa6"
+    },
+    "staged": {
+      "cases.lsrk": "db92fb90ebbe26e6e646bb91f74de0d5302a6ba7ac4d29911b5d615f1ef503da",
+      "gm_surfaces.lsrk": "dd12c2158e60957779a691dd2da6d4c43309116dc09cd94ba29d25d107be7361",
+      "gm_callbacks.lsrk": "1a380b0db910d33beb7338899b69d4d0377ee133f10a2da078fbad1034c6fc14",
+      "native_present.lsrk": "f8c75d3e97adfeb2a457b7bbb2df54387bf1c138e59d3b656e77731d5b4d0a22",
+      "native_host.lsrk": "1296f23e88776790d49fa941443f97225b56450dbbf6c8a426fb0629932e806e",
+      "shared.lsrk": "5070707f3ed5734825a2fd2d97bd985b833090ef31d2173e4e6a314fdebd7b47"
+    },
+    "edits": "33b3dbf7cdd198bb0563856a5abd0175d55c716289e78452bf5f6d1366ad5619"
+  },
+  "refused": {
+    "width<=maximum -> width<maximum": 6,
+    "enabled and w!=0 -> enabled or w!=0": 3,
+    "source==0 -> source==1": 6,
+    "misses[0]>4 -> misses[0]>=4": 1,
+    "if not console -> if console": 4,
+    "host and main -> host or main": 2,
+    "if host: state[1]=1 -> if host: state[1]=2": 1,
+    "session and not exclusive -> session or not exclusive": 4,
+    "return main -> return not main": 1,
+    "device!=other_device -> device==other_device": 3,
+    "if exists: return 1 -> if exists: return 2": 4,
+    "tag!=6 -> tag!=7": 8,
+    "return layer==other -> return layer!=other": 1,
+    "if width==0 or height==0: return 0 -> if width==0 and height==0: return 0": 1,
+    "source==1 and supplied -> source==1 or supplied": 1,
+    "return pacing==0 -> return pacing!=0": 1,
+    "observed!=expected -> observed==expected": 1,
+    "if pacing==1: return 1 -> if pacing==1: return 0": 1,
+    "if not orphaned: return 2 -> if not orphaned: return 0": 1,
+    "if result==1: return 2 -> if result==1: return 1": 1,
+    "ticket or log -> ticket and log": 1,
+    "count==600 -> count==599": 1,
+    "enabled and probe -> enabled or probe": 3,
+    "generation=generation+1 -> generation=generation+0": 2,
+    "request.ticket!=reply.ticket -> request.ticket==reply.ticket": 29,
+    "op==11 and not ok -> op==11 and ok": 2,
+    "op==23 and not ok -> op==23 and ok": 2,
+    "if value==1: return 0 -> if value==0: return 0": 1,
+    "op==41 and not ok -> op==41 and ok": 2,
+    "if first!=1: return 0 -> if first==1: return 0": 3,
+    "if (second&1)!=0 -> if (second&1)==0": 7,
+    "if second!=0: return 63 -> if second!=0: return 64": 2,
+    "restore_ok: ok -> restore_ok: true": 1,
+    "hosted and source==2 -> hosted or source==2": 1
+  },
+  "sha256": "1c806789068d9a48c5385e79e218cc990f95761856d68e0efb34c312e058f301"
+}

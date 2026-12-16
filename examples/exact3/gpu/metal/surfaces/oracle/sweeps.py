@@ -6,20 +6,20 @@ from actions import sources
 
 common=["gm_surfaces.lsrk","../shared.lsrk","../shared/gm_callbacks.lsrk",
         "../native/native_host.lsrk","../native/native_present.lsrk"]
-inputs={"surface_actions":sources+["oracle/actions.py","oracle/actions.rs","oracle/host_probe.rs",
-            "oracle/slots.py","../oracle/test_report.py","check.sh"],
-        "surfaces":common+["oracle/replay.lsrk","oracle/vectors","../oracle/group.py"],
+runner=["check.sh","oracle/fast.py","../oracle/test_report.py"]
+inputs={"surface_actions":sources+runner+["oracle/actions.py","oracle/actions.rs","oracle/host_probe.rs",
+            "oracle/slots.py"],
+        "surfaces":common+runner+["oracle/replay.lsrk","oracle/vectors","oracle/spec.py",
+            "../oracle/group.py","../vendor/base/007/digest.lsrk","../reports/duration.lsrk"],
         "view":common+["gm_view.lsrk","oracle/view.lsrk","oracle/view.py","oracle/selectors"],
-        "surface_slots":providers+["oracle/slots.lsrk","oracle/slots.py","../oracle/test_report.py"]}
+        "surface_slots":providers+runner+["oracle/slots.lsrk","oracle/slots.py","oracle/slot_bounds.rs",
+            "oracle/slot_controls.py","mutation-survivors.tsv"]}
 
-def key(files,prior=None):
+def key(files):
     h=hashlib.sha256(os.environ["K_PIN"].encode())
     for file in files:
         h.update(file.encode())
-        if file=="../oracle/group.py" and prior:
-            h.update(bytes.fromhex(prior["sha256"]))
-        else:
-            h.update(hashlib.sha256(Path(file).read_bytes()).digest())
+        h.update(hashlib.sha256(Path(file).read_bytes()).digest())
     return h.hexdigest()
 
 def inspect(controls):
@@ -32,13 +32,9 @@ def inspect(controls):
         digest=key(files)
         if sys.argv[1:]==["record",k]:
             old[k]=digest
-        prior=None
-        if old.get(k)!=digest and k=="surfaces" and "prior_driver" in old:
-            prior=old["prior_driver"]
-            digest=key(files,prior)
         if old.get(k)!=digest:
-            report[k]={"skipped":"different inputs or compiler, run a new sweep"}
-            continue
+            if sys.argv[1:2]==["record"]: continue
+            raise RuntimeError(f"{k}: sweep input or compiler changed, regenerate the sample")
         rows=list(csv.DictReader(Path(tsv).read_text().splitlines(),delimiter="\t"))
         assert len(rows)==40
         assert all(r["file"]==f"surfaces/gm_{k}.lsrk" and r["result"] in {"refused","SURVIVED"} for r in rows)
@@ -51,8 +47,6 @@ def inspect(controls):
             assert refused+len(controls["refused"])+len(controls["equivalent"])==len(rows)
         else:
             assert refused==len(rows)
-        if prior:
-            report[k]["historical_driver"]=prior
     if sys.argv[1:2]==["record"]:
         assert len(sys.argv)==3 and sys.argv[2] in inputs
         hashes.write_text(json.dumps(old,indent=2)+"\n")

@@ -1,0 +1,38 @@
+from "expressions.lsrk" import ct_expr_type, ct_expr_text
+
+pub fn test_ct_expr_types() -> bool:
+	let basic=b"\x03\x04\x04\x05\x07\x08\x07\x00\x00\x00\x00\x21\x00\x00\x24\x25\x00\x00\x00\x0c\x22\x23\x00\x00"
+	let template=b"\x04\x20\x1f\x04\x04\x04\x1f\x1f\x1f\x1f\x1f\x1f\x1f"
+	for tag in 0..<24:
+		for child in 0..<13:
+			for maxima in 0..<2:
+				var expected=as_u32(basic[tag])
+				if tag==2: expected=as_u32(template[child])
+				if tag==5 and maxima==1: expected=9
+				if tag==14 and child==5: expected=5
+				if tag==15 and child==7: expected=14
+				if tag==20 and child==12: expected=5
+				if ct_expr_type(tag:,child:,maxima:)!=expected: return false
+	if ct_expr_type(tag: 0,child: 13,maxima: 1)!=0: return false
+	return ct_expr_type(tag: 1,child: 12,maxima: 2)==0
+
+fn ct_expr_bytes(code:u32, expected:Slice[u8]) -> bool:
+	var dst: FixedArray[u8,256]=fixed_new()
+	for n in 0..<expected.len:
+		if ct_expr_text(code:,a: b"x",b: b"y",edit dst: dst.as_mut_slice().take_mut(n))!=4294967295: return false
+		if dst[0]!=0: return false
+	if ct_expr_text(code:,a: b"x",b: b"y",edit dst: dst.as_mut_slice().take_mut(expected.len))!=expected.len: return false
+	return dst.as_slice().eq_at(0,expected) and dst[expected.len]==0
+
+pub fn test_ct_expr_diagnostics() -> bool:
+	if not ct_expr_bytes(code: 31,expected: b"a template part must be a number, string, or bool, not `x`"): return false
+	if not ct_expr_bytes(code: 32,expected: b"a template part must be a number, string, or bool, not `x`: format an opaque `Id<T>` explicitly with `formatId(...)`"): return false
+	if not ct_expr_bytes(code: 33,expected: b"named arguments go to a component use, a shape's call (`Row(title=\xe2\x80\xa6)`), `empty(\xe2\x80\xa6)`, `t(\xe2\x80\xa6)`, a canvas `surface=` binding and `share`, `scrollIntoView`; another call's arguments are positional"): return false
+	if not ct_expr_bytes(code: 34,expected: b"`is Ok|Pending|Failed|Idle` requires an unshadowed `resource` or `mutation`, given `x`"): return false
+	if not ct_expr_bytes(code: 35,expected: b"an arrow function is only the callback of `map`, `filter` or `sortBy`: `xs.map((item, index) => \xe2\x80\xa6)`, `sortBy(xs, item => key)`"): return false
+	if not ct_expr_bytes(code: 36,expected: b"a condition must be a bool, given `x`"): return false
+	if not ct_expr_bytes(code: 37,expected: b"`match` needs an option, given `x`"): return false
+	if not ct_expr_bytes(code: 38,expected: b"branches disagree: `x` and `y`"): return false
+	if not ct_expr_bytes(code: 39,expected: b"`match` arms disagree: `x` and `y`"): return false
+	var dst: FixedArray[u8,1]=fixed_new()
+	return ct_expr_text(code: 40,a: b"",b: b"",edit dst: dst.as_mut_slice())==0

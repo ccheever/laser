@@ -1,0 +1,54 @@
+from "table.lsrk" import base_map_bytes
+
+// Unix Path equality compares components. Retain a leading relative dot,
+// parent components and the root. Other dots and empty components vanish.
+// Compact only within this key's range. The next raw key stays untouched.
+fn cli_fe_path_key(edit data: Slice[u8], start,end: u32) -> u32:
+	facets fuel
+	requires start<=end and end<=data.len
+	var written=start
+	var first=true
+	for i in start..<end:
+		let c=data[i]
+		if c==47:
+			if i==start: written+=1
+			first=true
+			continue
+		if first:
+			if i!=start and c==46 and (i+1==end or data[i+1]==47): continue
+			if written>start and data[written-1]!=47:
+				data[written]=47
+				written+=1
+			first=false
+		data[written]=c
+		written+=1
+	return written-start
+
+// Each input triple holds an exclusive byte range and an opaque value.
+// Insert the prefix, then answer the suffix without adding misses. Session
+// IDs keep the first spelling. Snapshot replacement keeps the last value.
+// No uninitialized bucket or entry from an earlier borrow may be observed.
+@export_abi
+pub fn cli_fe_keys(edit data: Slice[u8], rows: Slice[u32], insert: u32, paths,last: bool, edit slots: Slice[u64], edit dst: Slice[u32]) -> i64:
+	facets fuel
+	let count=rows.len/3
+	if rows.len%3!=0 or insert>count: return -2
+	if dst.len<count or slots.len%2!=0 or slots.len/2<insert: return -1
+	for j in 0..<slots.len: slots[j]=0
+	var previous: u32=0
+	for i in 0..<count:
+		let start=rows[3*i]
+		let end=rows[3*i+1]
+		let value=rows[3*i+2]
+		if start<previous or end<start or end>data.len: return -2
+		previous=end
+		var n=end-start
+		if paths: n=cli_fe_path_key(edit data:,start:,end:)
+		let prior=base_map_bytes(edit slots:,data:,at: start,n:,op: 0,value: 0)
+		var answer: u32=4294967295
+		if prior!=0: answer=as_u32(prior)
+		if i<insert and (last or prior==0):
+			let _=base_map_bytes(edit slots:,data:,at: start,n:,op: 1,value:)
+			answer=value
+		dst[i]=answer
+	return 1+as_i64(count)

@@ -1,0 +1,44 @@
+// include schema
+// include providers
+// include clip.lsrk
+pub fn test_rc_clip_arithmetic() -> bool:
+	facets no_gc, fuel
+	var table: FixedArray[u32,385]=fixed_new()
+	var short: FixedArray[u32,384]=fixed_new()
+	var r=RcTile(x: 0,y: 0,width: 0xffffffff,height: 0xffffffff)
+	if rc_clip_arithmetic(table: table.as_slice(),slot: 1,bounds: r,scale: 0)!=0: return false
+	table[0]=1
+	table[2]=0xc0000000
+	table[3]=0xc0000000
+	table[4]=0x3f800000
+	table[5]=0x3f800000
+	if rc_clip_arithmetic(table: table.as_slice(),slot: 1,bounds: r,scale: 0xbf800000)!=2: return false
+	table[4]=0
+	if rc_clip_arithmetic(table: table.as_slice(),slot: 1,bounds: r,scale: 0xbf800000)!=2: return false
+	table[5]=0
+	if rc_clip_arithmetic(table: table.as_slice(),slot: 1,bounds: r,scale: 0xbf800000)!=0: return false
+	table[4]=0x3f800000
+	if rc_clip_arithmetic(table: table.as_slice(),slot: 1,bounds: r,scale: 0xbf800000)!=2: return false
+	if rc_clip_arithmetic(table: table.as_slice(),slot: 1,bounds: r,scale: 0x3f800000)!=0: return false
+	r.x=1
+	if rc_clip_arithmetic(table: table.as_slice(),slot: 1,bounds: r,scale: 0)!=1: return false
+	r.x=0
+	r.y=1
+	if rc_clip_arithmetic(table: table.as_slice(),slot: 1,bounds: r,scale: 0)!=1: return false
+	if rc_clip_arithmetic(table: table.as_slice(),slot: 0,bounds: r,scale: 0)!=0: return false
+	if rc_clip_arithmetic(table: table.as_slice(),slot: 65,bounds: r,scale: 0)!=0: return false
+	table[378]=1
+	if rc_clip_arithmetic(table: table.as_slice(),slot: 64,bounds: r,scale: 0)!=1: return false
+	short[0]=1
+	return rc_clip_arithmetic(table: short.as_slice(),slot: 1,bounds: r,scale: 0)==0
+
+pub fn test_rc_inactive_arithmetic() -> bool:
+	facets no_gc, fuel
+	var table: FixedArray[u32,385]=fixed_new()
+	var r=RcTile(x: 1,y: 0,width: 0xffffffff,height: 0xffffffff)
+	if rc_clip_arithmetic(table: table.as_slice(),slot: 1,bounds: r,scale: 0)!=0: return false
+	r.x=0
+	table[0]=1
+	table[2]=0xc0000000
+	table[4]=0x3f800000
+	return rc_clip_arithmetic(table: table.as_slice(),slot: 1,bounds: r,scale: 0xbf800000)==2

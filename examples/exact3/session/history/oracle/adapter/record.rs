@@ -38,19 +38,18 @@ fn label_text(kind: u32, value: u64, a: &str) -> String {
     message(kind, value, 0, a, "", "")
 }
 
-fn ix(n: usize) -> u32 {
-    n.try_into().expect("history loan exceeds u32")
-}
-
+// RECORD LOANS
+const PAGE: usize = 256;
+const TEXT_PAGE: usize = 65536;
 impl<E: crate::Carries + Resolved + Provenance> State<E> {
-    fn between_rows(&self) -> Vec<k::SesBetween> {
-        let mut rows = vec![k::SesBetween::default(); self.between.len()];
-        for (i, (at, entry)) in self.between.iter().enumerate() {
-            entry.capture(*at, ix(i), &mut rows);
+    fn between_rows(&self, start: usize, end: usize) -> Vec<k::SesBetween> {
+        let page = &self.between[start..end];
+        let mut rows = vec![k::SesBetween::default(); page.len()];
+        for (i, (at, entry)) in page.iter().enumerate() {
+            entry.capture(*at, i as u32, &mut rows);
         }
         rows
     }
-
     pub(super) fn record(&self, range: &Range) -> Result<Vec<Recorded>, Refused> {
         let (tag, n, cursor) = match range {
             Range::Last => (0, self.journal.len(), self.between.len()),
@@ -60,76 +59,111 @@ impl<E: crate::Carries + Resolved + Provenance> State<E> {
                 (if matches!(range, Range::At(_)) { 1 } else { 2 }, n, k)
             }
         };
-        let entries = self.between_rows();
-        let mut rows = vec![
-            k::SesHistoryRow::default();
-            if tag == 2 {
-                self.journal.len() - n + entries.len()
-            } else {
-                1
-            }
-        ];
-        let count = k::ses_record(
-            tag,
-            ix(n),
-            ix(cursor),
-            ix(self.journal.len()),
-            ix(entries.len()),
-            &entries,
-            &mut rows,
-        )
-        .unwrap();
         let start = n.saturating_sub(1);
         let turns = self.engine.turns(start as u64);
-        Ok(rows[..usize::try_from(count).unwrap()]
-            .iter()
-            .map(|row| {
-                let (i, c) = (row.rank as usize, row.cursor as usize);
-                if row.kind == 11 {
-                    return self.recorded(i, &turns[i - start], c);
+        let mut records = Vec::new();
+        let mut project = |i: usize, c: usize, kind: u32| {
+            if kind == 11 {
+                if let Some(t) = turns.get(i - start) {
+                    records.push(self.recorded(i, t, c));
                 }
-                let op = self.between[c - 1].1.call().unwrap();
-                let input = match (row.kind, op) {
-                    (0, Op::Studio { op, .. }) => Input::Studio(op.clone()),
-                    (8, Op::Sync(Question::SetToken { name, .. })) => Input::Edit {
-                        token: name.clone(),
+                return;
+            }
+            let op = self.between[c - 1].1.call().unwrap();
+            let input = match (kind, op) {
+                (0, Op::Studio { op, .. }) => Input::Studio(op.clone()),
+                (8, Op::Sync(Question::SetToken { name, .. })) => Input::Edit {
+                    token: name.clone(),
+                },
+                (
+                    9,
+                    Op::SetStyle {
+                        test_id,
+                        property,
+                        value,
                     },
-                    (
-                        9,
-                        Op::SetStyle {
-                            test_id,
-                            property,
-                            value,
-                        },
-                    ) => Input::Style {
-                        target: test_id.clone(),
-                        property: property.clone(),
-                        value: value.clone(),
-                    },
-                    _ => unreachable!(),
-                };
-                let prior = i.checked_sub(start + 1).and_then(|j| turns.get(j));
-                Recorded {
-                    turn: i as u64,
-                    checkpoint: self.checkpoint_at(i, c),
-                    input,
-                    arrival: None,
-                    handler: Handler::Absent,
-                    writes: vec![],
-                    issued: vec![],
-                    cancelled: vec![],
-                    completed: None,
-                    commit: Commit::Accepted,
-                    url: prior.map(|p| p.url.clone()).unwrap_or_default(),
-                    revisions: prior
-                        .and_then(|p| self.revisions.get(p.index as usize))
-                        .copied()
-                        .unwrap_or_default(),
-                    mounted: vec![],
-                    unmounted: vec![],
+                ) => Input::Style {
+                    target: test_id.clone(),
+                    property: property.clone(),
+                    value: value.clone(),
+                },
+                _ => unreachable!(),
+            };
+            let prior = i.checked_sub(start + 1).and_then(|j| turns.get(j));
+            records.push(Recorded {
+                turn: i as u64,
+                checkpoint: self.checkpoint_at(i, c),
+                input,
+                arrival: None,
+                handler: Handler::Absent,
+                writes: vec![],
+                issued: vec![],
+                cancelled: vec![],
+                completed: None,
+                commit: Commit::Accepted,
+                url: prior.map(|p| p.url.clone()).unwrap_or_default(),
+                revisions: prior
+                    .and_then(|p| self.revisions.get(p.index as usize))
+                    .copied()
+                    .unwrap_or_default(),
+                mounted: vec![],
+                unmounted: vec![],
+            });
+        };
+        let length = self.journal.len();
+        let count = self.between.len();
+        if length <= PAGE && count <= PAGE && turns.len() <= length - start {
+            let entries = self.between_rows(0, count);
+            let mut rows =
+                vec![k::SesHistoryRow::default(); if tag == 2 { length - n + count } else { 1 }];
+            let used = k::ses_record(
+                tag,
+                n as u32,
+                cursor as u32,
+                length as u32,
+                count as u32,
+                &entries,
+                &mut rows,
+            )
+            .unwrap();
+            for row in &rows[..usize::try_from(used).unwrap()] {
+                project(row.rank as usize, row.cursor as usize, row.kind);
+            }
+        } else {
+            // Rust visits an inclusive final journal position if the engine
+            // has an extra turn. Missing turns never hide intervening edits.
+            let limit = length
+                .saturating_add(1)
+                .min(start.saturating_add(turns.len()));
+            let mut scan = k::SesHistoryScan {
+                tag,
+                rank: n as u64,
+                cursor: cursor as u64,
+                limit: limit as u64,
+                ..Default::default()
+            };
+            let mut rows = vec![k::SesHistoryWideRow::default(); PAGE];
+            let mut base = 0;
+            loop {
+                let end = (base + PAGE).min(count);
+                let page = self.between_rows(base, end);
+                loop {
+                    let used = k::ses_history_window(&mut scan, &page, end == count, &mut rows)
+                        .unwrap() as usize;
+                    for r in &rows[..used] {
+                        project(r.rank as usize, r.cursor as usize, r.kind);
+                    }
+                    if used < rows.len() {
+                        break;
+                    }
                 }
-            })
-            .collect())
+                if end == count {
+                    break;
+                }
+                base = end;
+            }
+        }
+        Ok(records)
     }
 
     fn recorded(&self, i: usize, t: &Turn, c: usize) -> Recorded {
@@ -322,20 +356,77 @@ impl<E: crate::Carries + Resolved + Provenance> State<E> {
         suffix: &[Turn],
         checkpoint: &str,
     ) -> Vec<Abandoned> {
-        let entries = self.between_rows();
-        let (released, ranks): (Vec<_>, Vec<_>) = suffix
-            .iter()
-            .enumerate()
-            .flat_map(|(j, t)| t.released.iter().map(move |ticket| (*ticket, ix(j))))
-            .unzip();
-        let held: Vec<_> = self.books.held.keys().copied().collect();
-        let kept: Vec<_> = retained.held.keys().copied().collect();
-        let mut rows = vec![k::SesHistoryOrigin::default(); held.len()];
-        let count = k::ses_history_restore(
-            &held, &kept, &released, &ranks, n as u64, &entries, &mut rows,
-        )
-        .unwrap();
-        rows[..usize::try_from(count).unwrap()]
+        // Omitted keys are merged in bounded, disjoint ticket intervals.
+        // Each retained key participates in at most one such interval.
+        let mut keys = self.books.held.keys().copied();
+        let mut omitted = Vec::new();
+        loop {
+            let mut held: Vec<_> = keys.by_ref().take(PAGE).collect();
+            let mut rows = vec![k::SesHistoryOrigin::default(); held.len()];
+            let mut kept = retained
+                .held
+                .range(held.first().copied().unwrap_or(0)..=held.last().copied().unwrap_or(0))
+                .map(|(&ticket, _)| ticket);
+            let mut count;
+            loop {
+                let window: Vec<_> = kept.by_ref().take(PAGE).collect();
+                count = k::ses_history_restore(&held, &window, &[], &[], 0, &[], &mut rows).unwrap()
+                    as usize;
+                if count == 0 || window.len() < PAGE {
+                    break;
+                }
+                held.clear();
+                held.extend(rows[..count].iter().map(|r| r.ticket));
+            }
+            omitted.extend(rows[..count].iter().map(|r| k::SesHistoryDropped {
+                ticket: r.ticket,
+                ..Default::default()
+            }));
+            if rows.len() < PAGE {
+                break;
+            }
+        }
+        // Consecutive turns use a monotone boundary in the committed calls.
+        // Borrow only the current page. Never flatten release pairs.
+        let mut base = 0;
+        let mut end = self.between.len().min(PAGE);
+        let mut page = self.between_rows(base, end);
+
+        for (j, turn) in suffix.iter().enumerate() {
+            let cursor = loop {
+                let used = k::ses_history_boundary(&page, page.len() as u32, (n + j) as u64, true)
+                    .unwrap() as usize;
+
+                if used < page.len() || end == self.between.len() {
+                    break base + used;
+                }
+                base = end;
+                end = (base + PAGE).min(self.between.len());
+                page = self.between_rows(base, end);
+            };
+            for &ticket in &turn.released {
+                let mut lo = 0;
+                let mut hi = omitted.len().div_ceil(PAGE);
+                while lo < hi {
+                    let mid = lo + (hi - lo) / 2;
+                    let start = mid * PAGE;
+                    let stop = (start + PAGE).min(omitted.len());
+                    match k::ses_history_release(
+                        &mut omitted[start..stop],
+                        ticket,
+                        j as u64 + 1,
+                        cursor as u64,
+                    )
+                    .unwrap()
+                    {
+                        -1 => hi = mid,
+                        1 => lo = mid + 1,
+                        _ => break,
+                    }
+                }
+            }
+        }
+        omitted
             .iter()
             .map(|row| {
                 let ticket = row.ticket;
@@ -572,14 +663,70 @@ impl<E: crate::Carries + Resolved + Provenance> State<E> {
 
     fn state(&self, all: &[Recorded], path: &str) -> Result<Why, String> {
         let declared = self.engine.declared(Declaration::Slot, path);
+        let wide = path.len() > TEXT_PAGE
+            || all.len() > PAGE
+            || all.iter().map(|r| r.writes.len()).sum::<usize>() > PAGE
+            || all
+                .iter()
+                .flat_map(|r| &r.writes)
+                .map(|w| w.path.len())
+                .sum::<usize>()
+                > TEXT_PAGE;
+        if wide {
+            // Preserve forward order within a turn. A path can span several
+            // loans, so a match must hold on every byte segment.
+            let mut state = Stated {
+                path: path.into(),
+                written: None,
+                launched: None,
+                earlier: vec![],
+                declared,
+            };
+            for r in all.iter().rev() {
+                for w in &r.writes {
+                    if path.len() != w.path.len() {
+                        continue;
+                    }
+                    let mut offset = 0;
+                    let action = loop {
+                        let end = (offset + TEXT_PAGE).min(path.len());
+                        let code = k::ses_history_write(
+                            &path.as_bytes()[offset..end],
+                            &w.path.as_bytes()[offset..end],
+                            w.old.is_some(),
+                            state.written.is_some().into(),
+                        )
+                        .unwrap();
+                        if code == 0 || end == path.len() {
+                            break code;
+                        }
+                        offset = end;
+                    };
+                    match action {
+                        0 => (),
+                        1 => state.written = Some((Cited::of(r), w.clone())),
+                        2 => {
+                            state.launched = Some(label_text(13, r.turn, &w.new));
+                            return Ok(Why::State(state));
+                        }
+                        3 => state.earlier.push(Cited::of(r)),
+                        _ => unreachable!(),
+                    }
+                }
+            }
+            if state.written.is_none() && state.declared.is_none() {
+                return Err(label_text(20, 0, path));
+            }
+            return Ok(Why::State(state));
+        }
         let (mut writes, mut text) = (vec![], vec![]);
         for (rank, r) in all.iter().enumerate() {
             for (index, w) in r.writes.iter().enumerate() {
                 writes.push(k::SesHistoryWrite {
-                    rank: ix(rank),
-                    index: ix(index),
-                    first: ix(text.len()),
-                    count: ix(w.path.len()),
+                    rank: rank as u32,
+                    index: index as u32,
+                    first: text.len() as u32,
+                    count: w.path.len() as u32,
                     old: w.old.is_some().into(),
                 });
                 text.extend_from_slice(w.path.as_bytes());
@@ -624,36 +771,98 @@ impl<E: crate::Carries + Resolved + Provenance> State<E> {
     }
 
     fn request(&self, all: &[Recorded], ticket: u64) -> Option<Why> {
-        let (mut facts, mut bytes) = (vec![], vec![]);
-        for (i, r) in all.iter().enumerate() {
-            let mut push = |tag, id, text: &str| {
-                facts.push(k::SesHistoryFact {
-                    tag,
-                    rank: ix(i),
-                    id,
-                    first: ix(bytes.len()),
-                    count: ix(text.len()),
-                });
-                bytes.extend_from_slice(text.as_bytes());
+        let wide = all.len() > PAGE
+            || all
+                .iter()
+                .map(|r| 2 + r.issued.len() + r.cancelled.len())
+                .sum::<usize>()
+                > PAGE
+            || all
+                .iter()
+                .map(|r| r.url.len() + r.issued.iter().map(|v| v.target.len()).sum::<usize>())
+                .sum::<usize>()
+                > TEXT_PAGE;
+        let mut q = k::SesHistoryQuery::default();
+        let bytes;
+        let (first, target) = if wide {
+            let same = |a: &str, b: &str| {
+                a.len() == b.len()
+                    && a.as_bytes()
+                        .chunks(TEXT_PAGE)
+                        .zip(b.as_bytes().chunks(TEXT_PAGE))
+                        .all(|(a, b)| k::ses_history_shown(true, true, a, b).unwrap())
             };
-            push(0, commit_tag(&r.commit), &r.url);
-            for w in &r.issued {
-                push(1, w.ticket, &w.target)
+            for (i, r) in all.iter().enumerate() {
+                let rank = i as u64 + 1;
+                for (j, x) in r.issued.iter().enumerate() {
+                    let equal = q.issue != 0
+                        && same(
+                            &all[q.issue as usize - 1].issued[q.item as usize - 1].target,
+                            &x.target,
+                        );
+                    k::ses_history_event(&mut q, ticket, rank, j as u64 + 1, 1, x.ticket, equal)
+                        .unwrap();
+                }
+                for &id in &r.cancelled {
+                    k::ses_history_event(&mut q, ticket, rank, 0, 2, id, false).unwrap();
+                }
+                if let Input::Deliver { ticket: id, .. } = r.input {
+                    k::ses_history_event(&mut q, ticket, rank, 0, 3, id, false).unwrap();
+                }
+                if k::ses_history_event(
+                    &mut q,
+                    ticket,
+                    rank,
+                    0,
+                    0,
+                    commit_tag(&r.commit),
+                    i > 0 && same(&all[i - 1].url, &r.url),
+                )
+                .unwrap()
+                {
+                    break;
+                }
             }
-            for &t in &r.cancelled {
-                push(2, t, "")
+            let first = &all[q.issue.checked_sub(1)? as usize];
+            (first, first.issued[q.item as usize - 1].target.as_str())
+        } else {
+            let mut facts = vec![];
+            let mut pool = vec![];
+            for (i, r) in all.iter().enumerate() {
+                let mut push = |tag, id, text: &str| {
+                    facts.push(k::SesHistoryFact {
+                        tag,
+                        rank: i as u32,
+                        id,
+                        first: pool.len() as u32,
+                        count: text.len() as u32,
+                    });
+                    pool.extend_from_slice(text.as_bytes());
+                };
+                push(0, commit_tag(&r.commit), &r.url);
+                for w in &r.issued {
+                    push(1, w.ticket, &w.target)
+                }
+                for &t in &r.cancelled {
+                    push(2, t, "")
+                }
+                if let Input::Deliver { ticket, .. } = r.input {
+                    push(3, ticket, "")
+                }
             }
-            if let Input::Deliver { ticket, .. } = r.input {
-                push(3, ticket, "")
-            }
-        }
-        let d = k::ses_history_request(ticket, &facts, &bytes).unwrap();
-        let origin = facts.get(d.issue.checked_sub(1)? as usize)?;
-        let target = std::str::from_utf8(
-            &bytes[origin.first as usize..(origin.first + origin.count) as usize],
-        )
-        .unwrap();
-        let first = &all[origin.rank as usize];
+            bytes = pool;
+            let d = k::ses_history_request(ticket, &facts, &bytes).unwrap();
+            let origin = facts.get(d.issue.checked_sub(1)? as usize)?;
+            let target = std::str::from_utf8(
+                &bytes[origin.first as usize..(origin.first + origin.count) as usize],
+            )
+            .unwrap();
+            q.settled = d.settled as u64;
+            q.reason = d.reason;
+            q.next = d.next;
+            (&all[origin.rank as usize], target)
+        };
+        let d = q;
         let settled = d.settled.checked_sub(1).map(|i| {
             let r = &all[i as usize];
             let (how, because) = match d.reason {

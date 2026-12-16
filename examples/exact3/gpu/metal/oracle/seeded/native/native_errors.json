@@ -1,0 +1,26 @@
+{
+  "inputs": {
+    "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+    "files": {
+      "oracle/test_report.py": "b95d2794e129dbe3ed168248ecde68ba93530ee05427f4f303fe1ccee2f1d6c9",
+      "oracle/seeded.py": "add943a189837bd16ecdea7f56a47f0abe3e89c701bcb1a1785e5cf52bf4640c",
+      "native/check.sh": "b3f1eb6965e5128b10d3b34695cf551595ddd41fa817740e0be9fd4e060f9d8c",
+      "native/oracle/check.py": "d90c67fa9bb632bb4f1ae21f023972897f8bf404e5f3347062fd9bd1b80485c4",
+      "native/oracle/errors.tsv": "82ee0d59a9da2c5af3602d84ddb08a2729b042d1219f1e7cdec2c66dafa9d3bf",
+      "native/oracle/errors_test.lsrk": "ea614ecc3cc722d7cfd58bdcfe04323a95dd490fbca6f5273c64110170e0dfb5"
+    },
+    "staged": {
+      "native_test.lsrk": "58dd0ebd7dc0fccda30e03c5901c7fce3d3504aaedebc5ca2259b5840caaaf06",
+      "native_errors.lsrk": "6be259fa7615b074109d0e8f7554fb67608627b85429ad880590b834b08b0e03"
+    },
+    "edits": "785ccc890dc7e93616e4e71486df88525ad84248b4178faddf008d4902b68faf"
+  },
+  "refused": {
+    "errors: answer>=512 -> answer>512": 1,
+    "errors: depth==8 -> depth==7": 4,
+    "errors: stack[depth+1]=7 -> stack[depth+1]=6": 20
+  },
+  "source": "128eec5767c1e1925d213b8731925a0cf0a7f376",
+  "sha256": "e56a50334b3501ffe71f91734d3635d551953bb50ff39a145634d9541f11c707"
+}

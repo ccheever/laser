@@ -163,6 +163,40 @@ fn audit_image_entries() {
         }
     }
 
+    // Engine input pending before dispatch precedes anything the
+    // callback posts. Observe the payload after the actual restoration.
+    {
+        fn dispatch(
+            _: &ImageScene,
+            engine: &mut CoreEngine,
+            _: ShownIdentity,
+            _: Target,
+            _: Event,
+            _: bool,
+        ) -> Verdict {
+            assert_eq!(engine.posted_len(), 0);
+            engine.restore_posted_events(vec![Event::Back]);
+            Verdict::Accepted
+        }
+        let (mut s, _, t, shown) = field(SOURCE);
+        s.pending.push_back(Pending::Shown(
+            shown,
+            t,
+            Event::Press { node: t.node },
+            false,
+        ));
+        s.base.engine().unwrap().engine.restore_posted_events(vec![
+            Event::Text {
+                node: t.node,
+                text: "needle-parked😀".into(),
+            },
+            Event::Press { node: t.node },
+        ]);
+        let turn = s.run_next::<0>(Some(dispatch));
+        let events = s.base.engine().unwrap().engine.take_posted_events();
+        println!("OBS parked {turn:?} {events:?}");
+    }
+
     for actual in [None, Some(2), Some(3), Some(4), Some(5)] {
         println!("OBS live {actual:?} {}", audit_live(actual, 3));
     }
@@ -250,6 +284,22 @@ fn audit_image_entries() {
                 _ => selected::exact_images_take_accessible_paired(raw),
             };
             assert!(!rev.is_null());
+            if n == 0 {
+                // Compare within each process. The address of an empty
+                // array is still part of the borrowed row contract.
+                let frame = &*rev.cast::<Revision>();
+                let header = std::ptr::eq(revision::exact_revision_header(rev), &frame.header);
+                let mut matches = 0usize;
+                let mut total = 0usize;
+                for ordinal in (0..=Array::Replaces as u32 + 1).chain([u32::MAX]) {
+                    let mut count = usize::MAX;
+                    let rows = revision::exact_revision_rows(rev, ordinal, &mut count);
+                    let want = Array::of(ordinal).map_or((ptr::null(), 0), |a| frame.array(a));
+                    matches += usize::from((rows.cast::<u8>(), count) == want);
+                    total += 1;
+                }
+                println!("OBS revision {header} {matches} {total}");
+            }
             let h = (*rev.cast::<Revision>()).header;
             let ack = Acknowledgement::new(h.session, h.revision, h.generation);
             let consumer = snapshot::exact_snapshot_create();

@@ -21,10 +21,10 @@ fn forma_edit_hash(s: Slice[u8]) -> u32:
 		h=(h^as_u32(s[i]))*%16777619
 	return h
 
-fn forma_edit_number(edit dst: Slice[u8], pos, value: u32) -> u32:
+fn forma_edit_number(edit dst: Slice[u8], pos: u32, value: u64) -> u32:
 	facets no_gc, fuel
 	var digits: FixedArray[u8,20]=fixed_new()
-	let n=as_u32(base_digits(bits: as_u64(value), is_signed: false, edit dst: digits.as_mut_slice()))
+	let n=as_u32(base_digits(bits: value, is_signed: false, edit dst: digits.as_mut_slice()))
 	return forma_add(edit dst:, pos:, s: digits.as_slice().take(n))
 
 // Share grammar's bounded diagnostic envelope. Tags 106..108 extend
@@ -49,7 +49,7 @@ fn forma_edit_bound(edit err: Slice[u8], tag: u32, what: Slice[u8], size: u32) -
 		n=forma_add(edit dst: err, pos: n, s: b" is at most 4096 bytes; this one is ")
 	else:
 		n=forma_add(edit dst: err, pos: n, s: b" nests at most 32 functions deep; this one nests ")
-	n=forma_edit_number(edit dst: err, pos: n, value: size)
+	n=forma_edit_number(edit dst: err, pos: n, value: as_u64(size))
 	let end=forma_write(edit dst: err, pos: 0, v: n)
 	return n
 

@@ -1,0 +1,46 @@
+// The probe fault exposes every mover in insertion order. Keep a reusable
+// prefix and hide it again at the next read, even if a view was omitted.
+fn rc_motion_push(edit rows: Arena[u32], edit used: u32, slot: u32) -> bool:
+	facets no_gc, fuel
+	requires used<=rows.len
+	if used==rows.len:
+		if not rows.push(slot): return false
+	else:
+		rows[used]=slot
+	used+=1
+	return true
+
+owner RcMotion:
+	rows: Arena[u32]=arena_new(0)
+	used: u32=0
+	all: bool=false
+
+	fn begin(probe: bool) -> bool:
+		used=0
+		all=probe
+		return true
+
+	fn record_mover(slot: u32) -> bool:
+		facets no_gc, fuel
+		if not all: return true
+		return rc_motion_push(edit rows:,edit used:,slot:)
+
+	fn probe(index: u32) -> u64:
+		if index>=used: return 4294967296
+		return as_u64(rows.at(index))
+
+	// Rust Pose derives PartialEq on its ten floats. A break can emit an
+	// equal-pose notice. Preserve NaNs and the two signs of zero in storage.
+	fn compare(before,after: Slice[u32], broken: bool) -> u32:
+		facets no_gc, fuel
+		if before.len!=10 or after.len!=10: return 3
+		for i in 0..<10:
+			if f32_from_bits(before[i])!=f32_from_bits(after[i]): return 1
+		if broken: return 2
+		return 0
+
+	// 0 keep removed, 1 replace by identity, 2 write the current Place.
+	fn place(present,gone,keep: bool) -> u32:
+		if present and not gone: return 2
+		if keep: return 0
+		return 1

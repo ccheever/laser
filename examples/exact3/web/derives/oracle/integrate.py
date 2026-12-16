@@ -35,7 +35,9 @@ def install():
             b=body.index('/// Cache only',a)
             body=body[:a]+'use crate::derive::BodyChecks;\n'+body[b:]
         (src/(kname+'.rs')).write_text(body)
-    shutil.copyfile('oracle/reference.rs',src/'derives_reference.rs')
+    reference=(original/'visit_writes.rs').read_text()
+    auto=reference[reference.index('fn autofill('):reference.index("fn credential<'p>(")]
+    (src/'derives_reference.rs').write_text(Path('oracle/reference.rs').read_text()+'\n'+auto)
     with (src/'lib.rs').open('a') as f:
         for m in ['reference_leaf','reference_derive','derives_reference']:
             f.write('#[cfg(test)] #[allow(dead_code)] mod '+m+';\n')
@@ -76,9 +78,9 @@ pub(crate) fn numeric(plan: &Plan, id: exact_plan::TypesId) -> bool {
     hooks=leaf[leaf.index('const HOOKS'):leaf.index('pub(crate) fn turn')]
     hooks+='#[cfg(test)]\n'+leaf[leaf.index('const WORK'):leaf.index('fn instrument')]
     (src/'leaf_updates.rs').write_text(leaf[:leaf.index('pub(crate) fn flat_controls')]+
-        (adapter/'leaf.rs').read_text()+'\n#[cfg(test)]\n'+hooks+leaf[leaf.index('#[cfg(test)]'):])
+        (adapter/'leaf.rs').read_text()+(adapter/'emit.rs').read_text()+'\n#[cfg(test)]\n'+hooks+leaf[leaf.index('#[cfg(test)]'):])
     visit=(original/'visit_writes.rs').read_text()
-    visit=visit[:visit.index('fn sensitive(')]+(adapter/'visit.rs').read_text()+visit[visit.index("fn credential<'p>"):]
+    visit=visit[:visit.index('fn sensitive(')]+(adapter/'field.rs').read_text()+(adapter/'visit.rs').read_text()+visit[visit.index("fn credential<'p>"):]
     visit=visit.replace('value.eq_ignore_ascii_case("password")','password(value)')
     visit=visit[:visit.index('    Ok(reached')]+'''    let mask=slots.iter().map(|&b|b as u8).collect::<Vec<_>>();
     let mut dst=vec![0;reached.len()];
@@ -119,6 +121,7 @@ pub(crate) fn numeric(plan: &Plan, id: exact_plan::TypesId) -> bool {
 '''+visit[visit.index('// A vertex names'):]
     import view_adapter
     visit=view_adapter.install(visit)
+    visit=visit.replace('fn autofill(', 'pub(crate) fn autofill(')
     (src/'visit_writes.rs').write_text(visit.replace('RegionKind, Stdlib, StrId','RegionKind, StrId'))
     derive=(original/'derive.rs').read_text()
     runtime=ast.literal_eval(next(l.split('=',1)[1] for l in Path('runtime.lsrk').read_text().splitlines() if l.startswith('const WEB_DERIVES_RUNTIME:')))
@@ -143,14 +146,14 @@ pub(crate) fn numeric(plan: &Plan, id: exact_plan::TypesId) -> bool {
         if kind=='test': assert (root/path).read_bytes()==(tree/path).read_bytes()
 
 def run(name,package,*args,stock=False):
-    home=root if stock else tree
+    home=work/'stock' if stock else tree
     cmd=['cargo','test','--offline','--locked','--no-fail-fast','-p',package,*args]
     print(name,*cmd,flush=True)
     run_env = dict(env)
     if name in ['focused','fixtures','dependent']:
         run_env['DERIVES_TRACE']='1'
         if name!='dependent':run_env['RUST_TEST_THREADS']='1'
-    if name=='stock-routes':
+    if name=='stock-routes' or stock:
         run_env['CARGO_TARGET_DIR']=str(Path(env['CARGO_TARGET_DIR'])/'control')
     with (work/(name+'.log')).open('w') as f:
         r=subprocess.run(cmd,cwd=home,stdout=f,stderr=subprocess.STDOUT,env=run_env)
@@ -201,24 +204,27 @@ def control():
         tree=linked
 
 
-def full_web():
+def full_web(stock=False):
+    home=work/'stock' if stock else tree
+    prefix='stock-' if stock else ''
+    report=work/(prefix+'full.json')
     # Group targets so the largest transient is a handful of binaries.
-    manifest=tree/'Cargo.toml'
+    manifest=home/'Cargo.toml'
     info=json.loads(subprocess.check_output(['cargo','metadata','--offline','--locked',
         '--no-deps','--format-version=1','--manifest-path',manifest]))
     web=next(p for p in info['packages'] if p['name']=='exact-static-web')
     targets=sorted(t['name'] for t in web['targets'] if 'test' in t['kind'] and t['test'])
     results={}
     for at in range(0,len(targets),6):
-        name=f'web{at:02d}'
+        name=prefix+f'web{at:02d}'
         args=[a for target in targets[at:at+6] for a in ('--test',target)]
-        results[name]=run(name,'exact-static-web',*args)
-        (work/'full.json').write_text(json.dumps(results,indent=2)+'\n')
+        results[name]=run(name,'exact-static-web',*args,stock=stock)
+        report.write_text(json.dumps(results,indent=2)+'\n')
         log=(work/(name+'.log')).read_text()
         for match in re.finditer(r'(?m)^ +Running tests/[^\n]+\.rs \(([^\n]+)\)$',log):
-            exe=(tree/match[1]).resolve()
+            exe=(home/match[1]).resolve()
             if exe.is_relative_to(Path(env['CARGO_TARGET_DIR']).resolve()) and 'exact-static-web' in exe.parts and exe.is_file() and os.access(exe,os.X_OK):
                 exe.unlink()
-    results['doc']=run('doc','exact-static-web','--doc')
-    (work/'full.json').write_text(json.dumps(results,indent=2)+'\n')
+    results[prefix+'doc']=run(prefix+'doc','exact-static-web','--doc',stock=stock)
+    report.write_text(json.dumps(results,indent=2)+'\n')
     return results

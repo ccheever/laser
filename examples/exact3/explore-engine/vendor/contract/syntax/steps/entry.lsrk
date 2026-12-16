@@ -49,6 +49,15 @@ pub fn cs_steps_parse(op, pos, occurrences: u32, tokens: Slice[u32], text, src, 
   if state.len<8: return CsResult(status: CS_STACK_FULL, value: pos)
   if tokens.len%11!=0 or pos>=tokens.len/11 or tokens[tokens.len-11]!=CS_T_EOF: return CsResult(status: CS_TOKEN_FULL, value: pos)
   if cs_invalid_utf8(text)!=CS_NONE or cs_invalid_utf8(src)!=CS_NONE or cs_invalid_utf8(context)!=CS_NONE: return CsResult(status: CS_UTF8, value: pos)
+  return cs_steps_parse_utf8(op:, pos:, occurrences:, tokens:, text:, src:, context:, edit state:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, edit buf:, edit side:, edit msg:, edit stack:, edit lines:)
+
+// For a document whose three byte slices are already known to be UTF-8.
+// The Rust parser lends immutable str data and a concatenation of token
+// strings. Rechecking the entire document per production is quadratic.
+@export_abi
+pub fn cs_steps_parse_utf8(op, pos, occurrences: u32, tokens: Slice[u32], text, src, context: Slice[u8], edit state, edit rows: Slice[u32], edit cells: Slice[u64], edit ranges: Slice[u32], edit kinds: Slice[u8], edit edges: Slice[u32], edit buf: Slice[u8], edit side: Slice[u32], edit msg: Slice[u8], edit stack, edit lines: Slice[u32]) -> CsResult:
+  if state.len<8: return CsResult(status: CS_STACK_FULL, value: pos)
+  if tokens.len%11!=0 or pos>=tokens.len/11 or tokens[tokens.len-11]!=CS_T_EOF: return CsResult(status: CS_TOKEN_FULL, value: pos)
   var p=cs_p_init(tokens.len/11)
   p.pos=pos
   p.expression_ranges=occurrences

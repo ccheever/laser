@@ -1,0 +1,70 @@
+fn compare_manifest(s: Slice[u8], expected: u32, message: Slice[u8]) -> bool:
+	facets fuel
+	var scratch: FixedArray[u8,2048]=fixed_new()
+	let code=at_publication_launch_link(s:, edit scratch: scratch.as_mut_slice())
+	if code!=expected: return false
+	if code==2: return at_publication_eq(s: message, word: b"apple must be an object; use {\"launchLink\": false} to opt out")
+	if code==3: return at_publication_eq(s: message, word: b"apple.launchLink must be true or false; use false to opt out")
+	return message.len==0
+
+fn compare_worlds(s: Slice[u8], expected: i32, data: Slice[u8]) -> bool:
+	facets fuel
+	var scratch: FixedArray[u8,2048]=fixed_new()
+	var dst: FixedArray[u8,2048]=fixed_new()
+	var size: FixedArray[u32,1]=fixed_new()
+	let code=at_publication_worlds(s:, edit scratch: scratch.as_mut_slice(), edit size: size.as_mut_slice(), edit dst: dst.as_mut_slice())
+	if code!=expected or size[0]!=data.len: return false
+	if not dst.as_slice().eq_at(0,data): return false
+	if data.len==0: return true
+	size[0]=0
+	dst[0]=253
+	let short=at_publication_worlds(s:, edit scratch: scratch.as_mut_slice(), edit size: size.as_mut_slice(), edit dst: dst.as_mut_slice().take_mut(data.len-1))
+	return short== -2 and size[0]==data.len and dst[0]==253
+
+fn compare_plist(id, manifest: Slice[u8], images, refresh, multiple: bool, expected: Slice[u8]) -> bool:
+	facets fuel
+	var scratch: FixedArray[u8,2048]=fixed_new()
+	var dst: FixedArray[u8,8192]=fixed_new()
+	let n=at_publication_plist(id:, name: b"Hello", manifest:, fonts: b"", images:, refresh:, multiple:, edit scratch: scratch.as_mut_slice(), edit dst: dst.as_mut_slice())
+	if n!=as_i64(expected.len) or not dst.as_slice().eq_at(0,expected): return false
+	return at_publication_plist(id:, name: b"Hello", manifest:, fonts: b"", images:, refresh:, multiple:, edit scratch: scratch.as_mut_slice(), edit dst: dst.as_mut_slice().take_mut(1))== -n
+
+pub fn test_document_invalid() -> bool:
+	facets fuel
+	var scratch: FixedArray[u8,32]=fixed_new()
+	if at_publication_launch_link(s: b"{}0", edit scratch: scratch.as_mut_slice())!=4: return false
+	if at_publication_launch_link(s: b"{\"apple\":{}}", edit scratch: scratch.as_mut_slice().take_mut(1))!=4: return false
+	return at_publication_launch_link(s: b"{\"apple\":{\"launchLink\":false}}", edit scratch: scratch.as_mut_slice())==0
+
+pub fn test_manifest_credit() -> bool:
+	facets fuel
+	var tiny: Arena[u8]=arena_new(1)
+	if at_publication_put(edit buf: tiny, s: b"xx"): return false
+	var pool: FixedArray[u8,128]=fixed_new()
+	var size: FixedArray[u32,1]=fixed_new()
+	var dst: FixedArray[u8,4096]=fixed_new()
+	if at_publication_worlds(s: b"{}", edit scratch: pool.as_mut_slice(), edit size: size.as_mut_slice().take_mut(0), edit dst: dst.as_mut_slice())!= -3: return false
+	if at_publication_worlds(s: b"", edit scratch: pool.as_mut_slice(), edit size: size.as_mut_slice(), edit dst: dst.as_mut_slice())!= -3: return false
+	if at_publication_plist(id: b"\xff", name: b"Hello", manifest: b"{}", fonts: b"", images: false, refresh: false, multiple: false, edit scratch: pool.as_mut_slice(), edit dst: dst.as_mut_slice())!=0: return false
+	if at_publication_plist(id: b"foo", name: b"Hello", manifest: b"{}", fonts: b"", images: false, refresh: false, multiple: false, edit scratch: pool.as_mut_slice().take_mut(0), edit dst: dst.as_mut_slice())!=0: return false
+	if at_publication_plist(id: b"foo", name: b"Hello", manifest: b"{}", fonts: b"\x01\x00\x00\x00", images: false, refresh: false, multiple: false, edit scratch: pool.as_mut_slice(), edit dst: dst.as_mut_slice())!=0: return false
+	if at_publication_plist(id: b"foo", name: b"Hello", manifest: b"{}", fonts: b"\x01", images: false, refresh: false, multiple: false, edit scratch: pool.as_mut_slice(), edit dst: dst.as_mut_slice())!=0: return false
+	if at_publication_plist(id: b"foo", name: b"Hello", manifest: b"{}", fonts: b"\x05\x00\x00\x00a.ttf", images: false, refresh: false, multiple: false, edit scratch: pool.as_mut_slice(), edit dst: dst.as_mut_slice())<=0: return false
+	for i in 0..<4000:
+		if dst.as_slice().eq_at(i,b"<string>a.ttf</string>"): return true
+	return false
+
+pub fn test_eof_array_refuses_before_append() -> bool:
+	facets fuel
+	var scratch: FixedArray[u8,1]=fixed_new()
+	var rows: Arena[AtPublicationNode]=arena_new(0)
+	var pool: Arena[u8]=arena_new(0)
+	if at_publication_document(s: b"[", edit scratch: scratch.as_mut_slice(), edit rows:, edit pool:): return false
+	return rows.len==1
+
+pub fn test_scheme_case_fold_boundary() -> bool:
+	facets fuel
+	var fields: Arena[u8]=arena_new(0)
+	if not at_publication_field(edit buf: fields, tag: 12, text: b"Az"): return false
+	if not at_publication_has_scheme(data: fields, name: b"aZ"): return false
+	return not at_publication_has_scheme(data: fields, name: b"a[")

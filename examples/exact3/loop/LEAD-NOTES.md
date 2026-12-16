@@ -22,6 +22,65 @@ prefix. Inform the lead of additional imports, staging or host needs so
 the common build can include them. Keep oracle drivers and vendored tests
 out of the shipping source order.
 
+### All sixteen groups joined, merge of 2026-12-16 09:55 CET
+
+The merge of origin/port/exact3 at 2eb275736a brought every group.
+`./check.sh build` joins all sixteen at 23636d1540: 11,706 approved and
+9,911 residual Lean sites on native and on wasm32. A clean clone takes
+34 s. Two driver changes made it pass:
+
+* Process joins byte-identical copies of json, pull, radix and ignore
+  into process.lsrk. Other groups import those files by name. The
+  driver now reads such imports from process.lsrk, as trace (item 2)
+  and artifacts proposed, so each name is declared once (it was
+  LSR0203). A vendored file no group joins is staged once, after the
+  driver checks that every group's copy has the same bytes. Its base
+  imports are read from base.lsrk.
+* digest.lsrk is staged once from process/vendor/base. Trace's item 1
+  and replay's and checks' requests need nothing more.
+
+Decisions on the requests in your NOTES.md:
+
+* **Placeholders (all groups).** Done at c41c7a63ce. The root
+  coverage.csv keeps only schedule's three rows. No root row claimed
+  more than your own ledger does.
+* **types.lsrk.** No group asked for a change. It stays frozen.
+* **Gate: `LoReceipt {key, completed_tests}`.** Not added to
+  types.lsrk. Only gate reads and writes a receipt, so keep the record
+  private in gate. Inventory's cache IO carries bytes. The typed JSON
+  reader and writer are the read_json/write_json seam in SEAMS.tsv.
+* **Dispatch: LoSubset IDs.** Adopted as you return them now. `units`
+  indexes a table of u32 positions into the unit catalog in sorted
+  order. `flags` indexes a table of cumulative u32 ends into one flag
+  byte text, keeping order and repetition. CLI and the record writer
+  read the same tables.
+* **Dispatch: catalogs past 65,535 units or 1,048,575 labels.**
+  Declined. shared/unit_catalog.lsrk refuses them with the first
+  refused word and changes nothing, so the refusal is explicit. A
+  larger catalog would need a new record, because published shapes are
+  fixed. The limit is listed in EXPORTS.md and BLOCKERS.md.
+* **Dispatch and defects: the run allowance.** `lo_defects_allowance`
+  is pure, so it gets no query number. Dispatch imports it with
+  `from "defects.lsrk" import lo_defects_allowance`. Cross-group imports
+  by group module name work in the joined build, and dispatch already
+  needs defects.
+* **Replay operation 2 for dispatch.** Replay publishes the layout as
+  LoDispatch rows with its timing table. Under PLAN.md, acquiring the
+  result transfers those tables to dispatch until dispatch releases
+  them, so dispatch keeps them through execution.
+* **Dispatch: publishing LoHourlyRecord, and receipts' and gate's JSON
+  envelopes.** These wait on the typed JSON writer that inventory owns
+  (write_json). SEAMS.tsv lists it as "JSON record serialization", open.
+  Until the lead publishes it, keep the Rust serializer as a declared
+  host effect.
+* **Trace: Guard entry and dispatch's selected units.** These are
+  operations of artifacts (guard) and dispatch (subset), not shared
+  types. Artifacts and dispatch: please export them, using the names in
+  trace's repro/guard.lsrk and the LoSubset convention above.
+* **Queue and gate: gate operation 4 tables.** These are gate's to
+  publish. LoGateReport, LoBudgetMiss and LoCost are already frozen
+  rows, and gate owns their tables per PLAN.md.
+
 ### Joined build and requests, merge of 2026-12-16 06:48 CET
 
 `./check.sh build` from the crate root is the joined measure. It joins
@@ -224,6 +283,26 @@ documentation run is `timed: false`. Append the header and the run's
 log to the total's log in Rust, as now. A 2 is a refused row or a time
 past u64, where the Rust test build panics on `+=`.
 
+### Seam: shell steps (published)
+
+`evidence::steps` and the shlex split under it are published as
+shared/shell_steps.lsrk (contract in EXPORTS.md). Import
+`from "shell_steps.lsrk" import lo_steps, lo_shlex_split`. The shared
+check holds its replay model to a Rust build of your evidence.rs
+`steps`, copied unchanged from the pinned tree and linked against the
+locked shlex 2.0.1, line for line on 20,000 lines. Replacements:
+
+| Rust | K |
+|---|---|
+| `steps(line)` in evidence.rs | `lo_steps`; `TOP` is `None`; walk the records for `joined`, `assignments` and `words` |
+| `chained_bun_steps`, the evidence readers at evidence.rs 515 and 538 | the same records |
+| `shlex::split(text)?` in artifacts.rs `parse` | `lo_shlex_split`; `TOP\|n` is `None` |
+| tool_paths_tests.rs 127 | `lo_shlex_split` |
+
+`Step` keeps its fields: joined is the header's low byte, the
+assignments are inherited first, as `splice(0..0, ..)` puts them.
+`try_quote` is not part of this seam.
+
 ## Inventory
 
 Relayed from process (NOTES.md, For the lead): expose read_json's path,
@@ -262,6 +341,28 @@ Two original scheduler tests exercise hourly.rs without reaching admission.
 Please expose the worker_count failure and the absent browser_limit
 record default for rerunning the lead overlay once the dispatch group lands.
 
+### Seam: processor query (published)
+
+`hourly::worker_settings` is published as shared/hourly_workers.lsrk
+(contract in EXPORTS.md). It covers the three `setting` reads, their
+refusal messages, `worker_count` and the order of the closures. Import
+`from "hourly_workers.lsrk" import lo_workers`. In hourly.rs:
+
+| Rust | K |
+|---|---|
+| `worker_settings()` | read the three variables (`std::env::var`) into slots 0 to 2; call `lo_workers`; on 1, call `available_parallelism()` into slot 3 and call again; on 0 return `(counts[0], counts[1])`; on `TOP\|n` return `message[..n]` as the `Err` |
+| `setting(name, default)` for these names | slots 0 to 2: `NotPresent` is kind 0, `Ok(value)` is kind 1, `NotUnicode` is kind 2 with `e.to_string()` |
+| `worker_count(Err(e))` | slot 3 kind 2 with `e.to_string()` |
+
+K asks for the processor count at most once and reuses it for both
+counts. The Rust may query twice when no variable is set; both queries
+read the same host value. schedule_tests.rs
+`missing_processor_queries_are_refused` calls
+`worker_count(Err(..))` directly. Once this group routes worker_count
+through slot 3, add a bypass that answers a fixed count: that test must
+fail under it (R9/R10). The lead's scheduler rows then need only the
+old browser record for full-file replay.
+
 ## Units
 
 The lead owns this group. See units/README.md for the nine queries,
@@ -281,6 +382,16 @@ classifies undeclared paths and drives selection. Rust still reads
 the files, interns the catalog and computes artifact keys.
 The two stock failures in units/oracle/stock-failures.log are present
 before K. They are separate from group integration failures.
+
+### Seam: shell steps (published, for the lead's own rows)
+
+game_scope.rs `selects` and `Scope::command`, and table_checks.rs
+`bun_files`, read `crate::hourly::artifacts::steps`. They take
+`lo_steps` from shared/shell_steps.lsrk directly, so these rows no
+longer wait on the artifacts group. units.rs 844 iterates
+`shlex::Shlex::new(command)`; `lo_shlex_split` writes the same words,
+including the words before a refused tail, which units/timing_words.lsrk
+scans by hand today.
 
 ### Seam: unit catalog (adopted by units)
 
@@ -458,6 +569,13 @@ With the published controls, pass the controls words from receipts
 to the units select entry unchanged. `None` behaves exactly like an
 empty map in Units::select (every lookup misses), so pass a projection
 with zero rows for it.
+
+### Seam: shell steps (published)
+
+`prepare_part_only_builds` (gate.rs 1132) reads `shlex::split(part)`.
+Use `lo_shlex_split` from shared/shell_steps.lsrk: `TOP|n` is the
+`None` that returns false, and the n words it wrote are not used. The
+words are spans into the text the call writes (EXPORTS.md).
 
 ## Compiler update 4
 

@@ -51,91 +51,78 @@ a test without rebuilding the sibling paths.
 
 ## Remaining dependencies on 3214567e
 
-Each row names the first missing capability on a path required for
-completion. The kernel and CLI interface documents reserve these
-names. There is no matching K function in the merged provider trees.
-The [probe](repro/check.py) checks for definitions before invoking
-`laser check` on each minimal caller. The arguments stand for row IDs,
-pending an actual provider signature. These are missing dependencies,
-so compiler support for shared records alone does not resolve them.
+[The provider probe](repro/check.py) reads the driver, theme, computed
+style and solver interfaces. It tests the remaining missing root font
+setter only after looking for a definition in the kernel tree.
 
-| File | Capability and direct use | Rust lines retained in the adapted checkout |
+| File | Work that still depends on Rust | Retained lines |
 |---|---|---:|
-| bake/mod.rs | [Install the root font size for relative style resolution](repro/mod.lsrk) in project, lines 901–918 | 802 of 1,421 |
-| bake/layout.rs | [Resolve an inherited property](repro/layout.lsrk) for direction and font size, lines 210 and 374 | 472 of 631 |
-| bake/tree.rs | [Bind and restore a theme](repro/tree.lsrk) across recursive emission, lines 279–380 | 208 of 419 |
-| tests/it/refreshes.rs | [Compile a source into a plan](repro/compile.lsrk) before runner boot or diagnostics, lines 157, 263–270 and 341 | 368 of 368 |
-| tests/it/midi.rs | [Compile MIDI commands and events](repro/compile.lsrk) in the driver, including lines 17, 26, 44 and 54–57 | 219 of 219 |
-| tests/it/baked_release.rs | [Compile a source into a plan](repro/compile.lsrk) before bake and adoption, lines 116, 172 and 201 | 208 of 208 |
+| bake/mod.rs | Typed Steps, VM traps, Values and provider replies. Set the root font on the published tree in project, lines 901–918. | 802 of 1,421 |
+| bake/layout.rs | Lower remaining BoxStyle fields, register display solvers and run LayoutJob from the SimpleTree starting at line 543. | 462 of 631 |
+| bake/tree.rs | Evaluate bindings and install the plan theme in typed setters during emission, lines 279–380. | 208 of 419 |
+| tests/it/refreshes.rs | Compile the source and execute overlay, reply and replacement histories through core_runner, including lines 157 and 263–270. | 368 of 368 |
+| tests/it/midi.rs | Produce checked plans and warnings from source and paths, parse steps and run filesystem grant cases at lines 17–202. | 219 of 219 |
+| tests/it/baked_release.rs | Produce the plan and run adoption and release history, lines 116, 172 and 201. | 208 of 208 |
 
-The source counts subtract deleted original lines reported by
-`git diff --no-index --numstat` between each pinned source and the
-adapted scratch copy. They include imports, comments and tests. The
-middle column identifies the directly blocked spans. Other retained
-lines include independent work such as value evaluation and layout
-job submission. All test files must remain unchanged. The counts
-there measure the files awaiting end-to-end K replay.
+Retained lines are original file sizes minus deleted lines in
+`git diff --no-index --numstat` against the installed copy. They
+include comments, imports and tests. The original tests stay intact.
 
-### Remaining Rust ownership
+### Session and evaluator
 
-* **mod.rs** still runs the bytecode interpreter and lends the actual
-  Value objects to VM and resource calls. The adapter converts cached
-  Values to and from the trusted VM encoding. K owns their payload pool,
-  resource columns, compact catalog, settings, fact request order,
-  derive table, live scope, graph application and publication. Rust calls
-  DataSource and Store. It also materializes the typed StyleTree through
-  apply and sets its rem basis. The failed projection retains the old
-  roots, sites, frames and journal.
-* **layout.rs** still obtains direction and font size by walking style
-  ancestry, lowers the remaining style fields and drives LayoutJob.
-  K now measures text using ks_pt_measure, resolves key generations
-  and computes and retains absolute frames in the shared K table.
-  A font size read from only the current node would miss inheritance.
-* **tree.rs** now uses shared view allocation, sites, roots and frame
-  bindings along with the K child, list and slot index. Rust supplies
-  expression values, typed scope payloads, journals and property or
-  patch loans. K owns the operation arena and its checked prefix.
-  Theme binding in emit_node changes the environment seen by setters.
-  Storing a tuple alone cannot install that environment.
-* **midi.rs** also needs [path compilation with warnings](repro/compile_path.lsrk)
-  for lines 94–202 and the [test step parser](repro/parse_steps.lsrk)
-  for lines 61–93. The projection group's cli_tests_json requires a
-  typed list from that parser. Rust owns the test fixtures' filesystem
-  calls and compiles source strings. K validates the sent shapes.
-* **refreshes.rs** and **baked_release.rs** also require the runner in
-  tests/support/core_runner.rs, assigned to runtime_cases, for overlay,
-  reply, adoption and release histories. Their original assertions
-  fail at the Rust pin before K is installed.
+K owns the memo value pool, resource columns, catalog, settings, fact
+request order, derive table, live scope, graph application and
+publication. The plan loans and data dispatch interfaces do not yet
+execute Steps against BakeScope or carry a DataSource reply through
+the same mutable Store. The Rust host retains actual Values and trap
+details. Relative style resolution also needs the document font
+update, cache invalidation and recalculation done by the typed tree.
 
-### Minimal caller output
+The [root font caller](repro/mod.lsrk) still fails on this compiler.
 
 ```text
-check layout.lsrk: FAILED (0.31 ms, 1 diags, 0/0 checks deleted)
-  [LSR0102] Error line 3:2 (122..175): unknown K function `ks_style_node_ref_computed_row`
-    hint: Declare the function or import it from its defining module.
-check mod.lsrk: FAILED (0.27 ms, 1 diags, 0/0 checks deleted)
+check mod.lsrk: FAILED (0.28 ms, 1 diags, 0/0 checks deleted)
   [LSR0102] Error line 3:2 (121..175): unknown K function `ks_style_tree_set_root_font_size`
     hint: Declare the function or import it from its defining module.
-check tree.lsrk: FAILED (0.25 ms, 1 diags, 0/0 checks deleted)
-  [LSR0102] Error line 3:2 (114..149): unknown K function `ks_style_theme_bind`
-    hint: Declare the function or import it from its defining module.
-check compile.lsrk: FAILED (0.30 ms, 1 diags, 0/0 checks deleted)
-  [LSR0102] Error line 4:2 (187..213): unknown K function `cli_compile`
-    hint: Declare the function or import it from its defining module.
-check compile_path.lsrk: FAILED (0.29 ms, 1 diags, 0/0 checks deleted)
-  [LSR0102] Error line 3:2 (117..164): unknown K function `cli_compile_path_all_warned`
-    hint: Declare the function or import it from its defining module.
-check parse_steps.lsrk: FAILED (0.32 ms, 1 diags, 0/0 checks deleted)
-  [LSR0102] Error line 3:2 (126..150): unknown K function `cli_tests`
-    hint: Declare the function or import it from its defining module.
 ```
+
+### Layout
+
+K now selects both inherited style rows using the kernel's computed
+style module. The adapter exposes the private provider inputs with
+read-only accessors in the scratch copy. The Rust solver registry
+still supplies block, flex and grid jobs. The shared layout API needs
+a LaSolverReply and continuation for each display turn. The registered
+Rust LayoutJob exposes final layout and shaping batches. The missing
+link is a producer taking the lowered tree, constraints and callbacks
+through those turns. The public frame map remains a Rust API boundary.
+
+### Tree emission
+
+The style kernel's ks_theme_bind and ks_theme_restore maintain a
+per-emitter table ID. The property setters used by emit_node resolve
+colour and dimension names through the current thread's typed
+Arc of theme entries. They need a consumer of that K context and
+a lease on the underlying entries through both success and failure.
+The adapter still binds the Rust table. It also executes bindings,
+lends typed property and patch values and materializes the StyleTree.
+
+### Test producers
+
+cli_compile and cli_compile_path_all_warned now start CliCompileCall
+requests. They need generation-matched parser, analysis, lowering and
+plan replies, including phase 13 and warning rows. cli_tests selects
+and orders supplied step rows. The MIDI cases need a syntax producer
+for those rows. The other two modules require the live histories in
+tests/support/core_runner.rs, assigned to runtime_cases. Exercising
+individual plan and bake operations cannot establish whole-test replay.
 
 ## Integrated gate
 
 Stock and adapted contract each passed 2,275 tests, failed the same
 116 and ignored four. The 10 ms Forma budget at
 tests/it/forma_rows_check.rs line 478 failed in both runs. The breaking
-write took 11.990540 ms stock and 12.154238 ms adapted. The dependent
+write took 11.288848 ms stock and 10.873554 ms adapted. The dependent
 exact-agent-mcp passed all 19 tests both times.
 
 Both runs reproduce the same six scoped failures. The release test at

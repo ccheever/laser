@@ -1,0 +1,43 @@
+from "types.lsrk" import KsStyleValue, KsError, KsGrammar
+from "api.lsrk" import ks_space_parsers, ks_backdrop_parse, KsEffectParse, ks_effects_picker
+
+// Keep the full schema ID through refusal. A borrowed StyleValue
+// needs no interning or persistent row owner.
+@export_abi
+fn ks_fx_scalar(id: u32,value: KsStyleValue,text: Slice[u8],ready: bool,edit error: KsError) -> u64:
+	facets fuel
+	var row: u32=0
+	if id==62: row=1
+	else if id==158: row=2
+	else if id==159: row=3
+	else if id==164: row=4
+	else if id==154: row=5
+	else if id==216: row=6
+	else: return 0
+	var tag: u32=0
+	if value.tag==0: tag=1
+	if value.tag==2: tag=2
+	if value.tag==1: tag=3
+	let result=ks_fx_value(row:,tag:,x: f64_from_bits(value.bits),s: text,rotateReady: ready)
+	if result==0x200000000:
+		error=KsError(domain: 3,tag: 0,row: id,detail: row,needed: 0,available: 0)
+	return result
+
+@export_abi
+fn ks_fx_transform(flags: u32,web: bool,kind: u32,s: Slice[u8],edit dst: Slice[u32]) -> bool:
+	facets fuel
+	if kind==2 or kind==3:
+		return ks_space_parsers(state: KsGrammar(flags: as_u64(flags)),web:,axis: kind==3,css: s,edit dst:)
+	return ks_fx_space(kind:,s:,edit dst:)
+
+@export_abi
+fn ks_fx_filter(flags: u32,s: Slice[u8],edit dst: Slice[u32]) -> u32:
+	facets fuel
+	return ks_backdrop_parse(state: KsGrammar(flags: as_u64(flags)),css: s,edit dst:)
+
+// Both known selectors share the same session flag. The open Rust
+// callback type has no kind ordinal outside this pair.
+@export_abi
+fn ks_fx_select(flags: u32,web: bool,kind: u32,s: Slice[u8],edit shape: Slice[u64],edit rows: Slice[u32],edit commands: Slice[u32]) -> KsEffectParse:
+	facets fuel
+	return ks_effects_picker(state: KsGrammar(flags: as_u64(flags)),web:,kind:,css: s,edit shape:,edit rows:,edit commands:)

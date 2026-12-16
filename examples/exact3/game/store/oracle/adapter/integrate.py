@@ -2,6 +2,7 @@ import os
 import re
 
 from .overlay import install
+from .lookup import compare_modes
 from .decoders import compare
 from . import bypass
 from shared import check_columns
@@ -20,6 +21,9 @@ def integrated(lane, work, run):
     os.environ['HOLD_BINDINGS'] = str(work/'loans/holds.rs')
     game = install(lane, work)
     generated = compare(lane, work, game, run)
+    from component_audit import check as component_audit
+    generated['direct_lookup'] = compare_modes(lane, game, work, run)
+    generated['component_audit'] = component_audit()
     print('Generated', generated, flush=True)
     release = run('cargo', 'check', '--locked', '--offline', '--release',
                   '-p', 'exact-game-store', '-p', 'exact-game-core', cwd=game)

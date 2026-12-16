@@ -1,0 +1,144 @@
+{
+  "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "compiler_sha256": "a188308cf233977d062e1c5709aab5a4adf593276998e8f1fc262d243f518595",
+  "checker_sha256": "adf4a3a2230b6f9de4113cf46a40d424abd995bad94350214793db3e6830fed2",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "exact3_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "host": "macOS-27.2.1-arm64-arm-64bit",
+  "invocation": "./check.sh build",
+  "commands": [
+    {
+      "command": "python3 -B oracle/bar_check.py build",
+      "exit": 0,
+      "seconds": 2.634
+    },
+    {
+      "command": "python3 -B oracle/journey_check.py build",
+      "exit": 0,
+      "seconds": 4.179
+    },
+    {
+      "command": "python3 -B oracle/field_check.py build",
+      "exit": 0,
+      "seconds": 5.555
+    },
+    {
+      "command": "python3 -B oracle/plans.py build",
+      "exit": 0,
+      "seconds": 2.238
+    },
+    {
+      "command": "python3 -B oracle/sweep.py",
+      "exit": 0,
+      "seconds": 0.218
+    }
+  ],
+  "fresh_oracle": false,
+  "original_compile_and_rotation_tests": 0,
+  "suites": {
+    "bar": {
+      "exact3_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+      "inputs": "4cce6167ff1196867a66e763f1bb68159f09b7e40102bf06d76f811421a794a6",
+      "k": "2ee2ad57b9dbde6e54af5c139f91e00f17966f2f890b6a92f6b8ca3a3c2b3e6a",
+      "original_requests": 36,
+      "controls": 37,
+      "simulator": "unobserved",
+      "per_arm": 73,
+      "wasm": {
+        "approved": 601,
+        "residual": 55
+      },
+      "library": {
+        "approved": 270,
+        "residual": 55
+      }
+    },
+    "journey": {
+      "exact3_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+      "inputs": "ab8c7165d0ea8db6cef5d98080ee7cbaf5737aa8a164b8f158ae849bfce191c3",
+      "k": "2ee2ad57b9dbde6e54af5c139f91e00f17966f2f890b6a92f6b8ca3a3c2b3e6a",
+      "requests": 180,
+      "controls": 83,
+      "simulator": "unobserved",
+      "per_arm": 263,
+      "wasm": {
+        "approved": 1716,
+        "residual": 55
+      },
+      "library": {
+        "approved": 270,
+        "residual": 55
+      }
+    },
+    "field": {
+      "exact3_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+      "inputs": "ba3d42d27d017014b17f2d3df207bfc16aae45a600e2c5e26df32ee605af49b2",
+      "k": "2ee2ad57b9dbde6e54af5c139f91e00f17966f2f890b6a92f6b8ca3a3c2b3e6a",
+      "requests": 657,
+      "distinct": 415,
+      "controls": 27,
+      "simulator": "unobserved",
+      "per_arm": 442,
+      "wasm": {
+        "approved": 3239,
+        "residual": 55
+      },
+      "library": {
+        "approved": 270,
+        "residual": 55
+      }
+    },
+    "plan": {
+      "provider": "005e76f557fa830d0696d5caa334093ed86f6ff7f9cd6499e60d1855e93b9584",
+      "plans": 11,
+      "comparisons": 55,
+      "per_arm": 11,
+      "wasm": {
+        "approved": 253,
+        "residual": 118
+      }
+    }
+  },
+  "arms": [
+    "native-o3",
+    "native-asan-ubsan",
+    "pilot",
+    "wasm32"
+  ],
+  "passed_per_arm": 789,
+  "mutations": {
+    "bars.lsrk": {
+      "seeded": 40,
+      "refused": 40,
+      "equivalent": 0
+    },
+    "products.lsrk": {
+      "seeded": 40,
+      "refused": 40,
+      "equivalent": 0
+    },
+    "profiles.lsrk": {
+      "seeded": 40,
+      "refused": 40,
+      "equivalent": 0
+    },
+    "journey.lsrk": {
+      "seeded": 40,
+      "refused": 38,
+      "equivalent": 2
+    },
+    "replace.lsrk": {
+      "seeded": 40,
+      "refused": 38,
+      "equivalent": 2
+    },
+    "walk.lsrk": {
+      "seeded": 40,
+      "refused": 37,
+      "equivalent": 3
+    }
+  },
+  "rung": 2,
+  "rung3": false,
+  "simulator": "unobserved"
+}

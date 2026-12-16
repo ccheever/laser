@@ -1,0 +1,93 @@
+from "types.lsrk" import ClRequest, ClCompletion
+from "asset_ops.lsrk" import cl_assets_file_begin, cl_assets_request, cl_icons_read_confined
+
+// A read generation owns the assets group's ten private work words,
+// the page ledger and one request. The provider pins each successful
+// page until the ledger is published or discarded after close.
+pub record ClAssetPage:
+  offset: u64
+  length: u32
+  data: u32
+
+pub record ClAssetRead:
+  request: ClRequest
+  path: u32
+  root: u32
+  real: u32
+  pages: u32
+  status: u32
+  reason: u32
+
+fn cl_asset_dispatch(edit state: ClAssetRead, job: Slice[u64]) -> u32:
+  facets fuel
+  var words: FixedArray[u64,8]=fixed_new()
+  if cl_assets_request(job:, edit request: words.as_mut_slice())!=3: return 5
+  var path=state.path
+  if words[4]==1: path=state.root
+  if words[4]==2: path=state.real
+  var length: u32=0
+  if words[2]==3: length=as_u32(words[7])
+  state.request=ClRequest(generation: words[0], serial: words[1], op: as_u32(words[2]), handle: as_u32(words[3]), path:, flags: as_u32(words[5]), offset: words[6], length:)
+  state.status=3
+  return 3
+
+// Use a unique nonzero generation per read. An absent package root
+// selects plain open/read/close for an already admitted app path.
+pub fn cl_asset_read_begin(edit job: Slice[u64], generation: u64, path, root: u32) -> ClAssetRead:
+  facets fuel
+  requires path<4294967295
+  let none: u32=4294967295
+  let request=ClRequest(generation:, serial: 0, op: 0, handle: 0, path:, flags: 0, offset: 0, length: 0)
+  var s=ClAssetRead(request:, path:, root:, real: none, pages: 0, status: 5, reason: 0)
+  if cl_assets_file_begin(generation:, edit job:)!=3: return s
+  if root==none: job[2]=2
+  s.status=cl_asset_dispatch(edit state: s, job:)
+  return s
+
+// error is the assets error class (missing, interrupted, other). The
+// canonical path ID from command 5 selects the final metadata request.
+// The two borrowed path spellings are needed only on the root reply.
+pub fn cl_asset_read_reply(edit state: ClAssetRead, edit job: Slice[u64], edit pages: Arena[ClAssetPage], reply: ClCompletion, first, second: u64, real, base: Slice[u8], cancel: bool) -> u32:
+  facets fuel
+  let q=state.request
+  if state.status!=3 or job.len<10 or job[0]!=q.generation or job[1]!=q.serial or state.pages!=pages.len: return 5
+  if reply.generation!=q.generation or reply.serial!=q.serial or reply.error<0 or reply.error>3: return 5
+  if reply.count>q.length or (reply.error!=0 and reply.count!=0): return 5
+  if q.op!=1 or reply.error!=0:
+    if reply.handle!=q.handle: return 5
+  let none: u32=4294967295
+  let phase=job[2]
+  var error=as_u64(reply.error)
+  var count=as_u64(reply.count)
+  if not cancel and error==0:
+    if phase==4:
+      if reply.data==none: return 5
+      state.real=reply.data
+    if phase==7 and count!=0:
+      if reply.data==none: return 5
+      let page=ClAssetPage(offset: q.offset, length: reply.count, data: reply.data)
+      if count>0xffffffffffffffff-q.offset or not pages.push(page):
+        error=3
+        count=0
+      else:
+        state.pages=pages.len
+  let result=cl_icons_read_confined(edit job:, generation: q.generation, serial: q.serial, handle: as_u64(reply.handle), error:, count:, first:, second:, real:, root: base, cancel:)
+  if result==5: return 5
+  if result==3:
+    if state.root==none and job[2]==3:
+      job[2]=7
+      job[8]=8192
+    return cl_asset_dispatch(edit state:, job:)
+  state.reason=as_u32(job[7])
+  if state.root==none and state.reason==2: state.reason=3
+  state.status=result
+  return result
+
+// Transfer only after EOF and descriptor cleanup. Until then all pages
+// remain private, including on failure. A successful empty file is valid.
+pub fn cl_asset_publish(edit state: ClAssetRead, generation: u64, pages: Arena[ClAssetPage], edit length: Slice[u64]) -> bool:
+  facets fuel
+  if state.status!=0 or generation!=state.request.generation or state.pages!=pages.len or length.len==0: return false
+  length[0]=state.request.offset
+  state.status=2
+  return true

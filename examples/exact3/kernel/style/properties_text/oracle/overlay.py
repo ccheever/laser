@@ -18,12 +18,16 @@ def apply(dest):
             end=s.index('\n'+indent+'}',j)
             s=s[:j]+'\n'+indent+'    '+body+s[end:]
         p.write_text(s)
+    props=style/'props.rs'
+    raw=props.read_text().replace('entries: Vec<(PropId, PropValue)>','entries: crate::pt::Properties')
+    raw=raw.replace('entries: Vec::new()', 'entries: crate::pt::Properties::new()')
+    raw=raw.replace('self.entries[i].1','self.entries.at(i).1')
+    props.write_text(raw[:raw.index('impl PropValue {')]+
+                     (here/'values.inc').read_text()+raw[raw.index("/// One node's props"):])
     forward('props',[
         ('PropList','set(','crate::pt::update(&mut self.entries,id,Some(value))'),
         ('PropList','remove(','crate::pt::update(&mut self.entries,id,None)'),
-        ('PropList','position(','''let mut keys=[0;PropId::ALL.len()];
-        for (key,(prop,_)) in keys.iter_mut().zip(&self.entries){*key=*prop as u32;}
-        crate::pt::position(&keys[..self.entries.len()],id as u32)'''),
+        ('PropList','position(','self.entries.position(id)'),
         ('PropList','link(','''self.str(PropId::Href).filter(|href|laser_style::ks_pt_link(href.as_bytes()).unwrap())'''),
         ('PropList','heading(','''let level=self.get(PropId::AccessibilityHeadingLevel).and_then(PropValue::as_int).unwrap_or(0);
         let n=laser_style::ks_pt_heading(crate::pt::field(self,PropId::AccessibilityRole),level).unwrap();
@@ -38,18 +42,13 @@ def apply(dest):
     forward('control',[
         ('','control_kind(','''use ControlKind::*;
     let kinds=[Checkbox,Switch,Radio,File,Select,Range,Date,Time,DateTimeLocal,Button,Progress,ProgressBar];
-    let tag=laser_style::ks_pt_control(node_type as u32,crate::pt::field(props,PropId::Type),
-        crate::pt::field(props,PropId::AccessibilityRole),props.get(PropId::Value).is_some()||props.get(PropId::Start).is_some()).unwrap();
+    let tag=laser_style::ks_control_control_kind(node_type as u32,crate::pt::field(props,PropId::Type),
+        crate::pt::field(props,PropId::AccessibilityRole),props.get(PropId::Value).is_some(),props.get(PropId::Start).is_some()).unwrap();
     kinds.get(tag as usize).copied()'''),
-        ('','default_control_size(','''use crate::generated::metric;
-    let result=laser_style::ks_pt_size(kind as u32).unwrap();
-    let resolve=|word:u32|{
-        let index=match word{0xffc00001=>metric::MARK_SIZE,0xffc00002=>metric::SWITCH_WIDTH,
-            0xffc00003=>metric::SWITCH_HEIGHT,0xffc00004=>metric::RANGE_HEIGHT,_=>return f32::from_bits(word)};
-        crate::style::metrics::length(index,em,em).unwrap_or(0.)
-    };
-    (resolve(result as u32),resolve((result>>32) as u32))'''),
-        ('','is_option_node(','laser_style::ks_pt_option(node_type==NodeType::Text,crate::pt::field(props,PropId::SemanticTag)).unwrap()'),
+        ('','default_control_size(','''let column=crate::style::metrics::column() as u32;
+    let v=laser_style::ks_control_default_control_size(kind as u32,column,em).unwrap();
+    (f32::from_bits(v as u32),f32::from_bits((v>>32) as u32))'''),
+        ('','is_option_node(','laser_style::ks_control_is_option_node(node_type as u32,crate::pt::field(props,PropId::SemanticTag)).unwrap()'),
         ('','option_label(','crate::pt::label(text)'),
         ('Range','of(','crate::pt::range(props)'),
         ('Range','sanitize(','crate::pt::sanitize(self,value,None)'),
@@ -59,7 +58,17 @@ def apply(dest):
         ('','text_maxlength(','crate::pt::maxlength(props)'),
         ('','limit_text<','crate::pt::limit(props,text)')
     ])
-    forward('mono_text',[('Monospace','measure(','crate::pt::measure(self,runs,paragraph,width)')])
+    controls=style/'control.rs'
+    text=controls.read_text()
+    old='#[derive(Debug, Clone, PartialEq, Eq)]\npub struct Choice'
+    assert text.count(old)==1
+    controls.write_text(text.replace(old,old.replace('Clone, ',''))+(here/'choice.inc').read_text())
+    mono=style/'mono_text.rs'
+    original=mono.read_text()
+    mono.write_text(original[:original.index('#[derive(Clone, Copy)]')]+
+                    original[original.index('/// Deterministic monospace'):original.index('impl Default for Monospace')]+
+                    (here/'fields.inc').read_text().replace('exact_kernel_style::','crate::')+
+                    (here/'projection.inc').read_text())
     forward('schema/enums',[
         (name,'from_css(',f'Self::ALL.get(laser_style::ks_pt_enum({i},text.as_bytes()).unwrap() as usize).copied()')
         for i,name in enumerate(('TextDecorationLine','ScrollSnapType','ScrollSnapAlign'))]+[
@@ -108,7 +117,10 @@ def apply(dest):
         read=f'''let mut words=[0;32];
         let n=laser_style::ks_pt_font(css.as_bytes(),{tag},&mut words).unwrap();
         '''
+        view=f'laser_style::ks_pt_font_view({tag},self.len as u32).unwrap()'
         entries=[
+            (owner,field+'(',f'&self.{field}[..{view} as u32 as usize]'),
+            (owner,'is_empty(',view+'>>32!=0'),
             (owner,'css(',pack+'''let mut dst=alloc::vec![0;128];
         loop{
             let n=laser_style::ks_pt_font_text(&data,'''+tag+''',&mut dst).unwrap();
@@ -127,13 +139,34 @@ def apply(dest):
         '''+load+'result')
             ]
         else:
-            entries.append((owner,'check(',read+'''if n>Self::MAX as u32{return Err(match n{
+            entries.append((owner,'check(',read+'''if n>Self::MAX as u32{let mut error=[0u8;128];
+            let size=laser_style::ks_pt_font_error(n,&mut error).unwrap();
+            let message=match n{
             17=>SHAPE,
             18=>"a feature's tag is exactly four printable ASCII characters, as `\\\"tnum\\\"`",
             19=>"a feature's tag is a string on one line",
             20=>"a feature's value is a non-negative integer, `on` or `off`",
             21=>"at most 16 distinct features in one font-feature-settings",
             _=>unreachable!()
-        })}
+            };
+            assert_eq!(message.as_bytes(),&error[..size as usize]);
+            return Err(message)
+        }
         '''+load+'Ok(result)'))
         forward(unit,entries)
+        path=schema/'src'/(unit.split('/')[-1]+'.rs')
+        payload='f32::from_bits((v>>32) as u32)' if axes else '(v>>32) as u32'
+        with path.open('a') as f:
+            f.write(f"""
+impl {owner} {{
+    #[doc(hidden)]
+    pub fn pt_rows(words: &[u64]) -> Self {{
+        let mut result=Self::DEFAULT;
+        result.len=words.len() as u8;
+        for (i,&v) in words.iter().enumerate() {{
+            result.{field}[i]=(v as u32,{payload});
+        }}
+        result
+    }}
+}}
+""")

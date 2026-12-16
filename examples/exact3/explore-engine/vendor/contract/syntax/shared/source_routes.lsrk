@@ -1,0 +1,211 @@
+// The declaration parser stores normalized paths and numeric defaults
+// as one byte per word. Copy the completed spelling into the text pool.
+fn cs_source_route_text(a: Slice[u32], id: u32, edit msg: Slice[u8], edit x: CsEx, edit ranges: Slice[u32], edit kinds: Slice[u8], edit edges: Slice[u32], edit buf: Slice[u8]) -> u32:
+  if id==CS_NONE: return cs_ex_text(edit x:, edit ranges:, edit kinds:, edit edges:, edit buf:, value: b"")
+  let start=a[id+3]
+  let n=a[id+4]-start
+  if n>msg.len: return cs_ex_full(edit x:)
+  for i in 0..<n: msg[i]=as_u8(a[start+i])
+  return cs_ex_text(edit x:, edit ranges:, edit kinds:, edit edges:, edit buf:, value: msg.take(n))
+
+fn cs_source_route_params(tokens: Slice[u32], text: Slice[u8], edit x: CsEx, edit rows: Slice[u32], edit cells: Slice[u64], edit ranges: Slice[u32], edit kinds: Slice[u8], edit edges: Slice[u32], edit buf: Slice[u8], edit stack: Slice[u32], edit msg: Slice[u8], a: Slice[u32], last: u32) -> u32:
+  let mark=x.top
+  var i=last
+  while i!=CS_NONE:
+    i=a[i+2]
+    let path=a[i]==101
+    let tag=a[i+1]
+    var payload: u32=0
+    var n: u32=0
+    if tag==4:
+      n=1
+      if path:
+        payload=cs_ex_text(edit x:, edit ranges:, edit kinds:, edit edges:, edit buf:, value: text.tail(a[i+5]).take(a[i+6]-a[i+5]))
+      else:
+        payload=cs_ex_name(tokens:, text:, edit x:, edit ranges:, edit kinds:, edit edges:, edit buf:, i: a[i+4])
+    let kind=cs_ex_row(edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, kind: 100, tag:, n:, a: payload, b: 0, c: 0, d: 0, e: 0, g: 0)
+    let span=cs_ex_pos(edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, span: cs_ex_token_span(tokens:, i: a[i+7]))
+    var id=CS_NONE
+    if path:
+      let name=cs_ex_text(edit x:, edit ranges:, edit kinds:, edit edges:, edit buf:, value: text.tail(a[i+3]).take(a[i+4]-a[i+3]))
+      id=cs_ex_row(edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, kind: 101, tag: 0, n: 3, a: name, b: kind, c: span, d: 0, e: 0, g: 0)
+    else:
+      let name=cs_ex_name(tokens:, text:, edit x:, edit ranges:, edit kinds:, edit edges:, edit buf:, i: a[i+3])
+      let src=a[i+5]
+      var value=CS_NONE
+      if src!=CS_NONE:
+        if a[src+4]==CS_NONE:
+          value=cs_ex_name(tokens:, text:, edit x:, edit ranges:, edit kinds:, edit edges:, edit buf:, i: a[src+3])
+        else:
+          value=cs_source_route_text(a:, id: src, edit msg:, edit x:, edit ranges:, edit kinds:, edit edges:, edit buf:)
+      id=cs_ex_row(edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, kind: 102, tag: 0, n: 5, a: name, b: kind, c: value, d: a[i+6], e: span, g: 0)
+    if not cs_ex_push(edit x:, edit stk: stack, id:): return CS_NONE
+    if i==last: break
+  return cs_ex_list(edit x:, edit ranges:, edit kinds:, edit edges:, edit stk: stack, mark:)
+
+fn cs_source_route_fields(edit x: CsEx, edit ranges: Slice[u32], edit kinds: Slice[u8], edit edges: Slice[u32], edit stack: Slice[u32], a: Slice[u32], last: u32) -> u32:
+  let mark=x.top
+  var i=last
+  while i!=CS_NONE:
+    i=a[i+2]
+    if not cs_ex_push(edit x:, edit stk: stack, id: a[i+4]): return CS_NONE
+    if i==last: break
+  return cs_ex_list(edit x:, edit ranges:, edit kinds:, edit edges:, edit stk: stack, mark:)
+
+fn cs_source_route(tokens: Slice[u32], text: Slice[u8], edit x: CsEx, edit rows: Slice[u32], edit cells: Slice[u64], edit ranges: Slice[u32], edit kinds: Slice[u8], edit edges: Slice[u32], edit buf: Slice[u8], edit stack: Slice[u32], edit msg: Slice[u8], a: Slice[u32], i: u32) -> u32:
+  let redirect=a[i]==103
+  var pattern=a[i+4]
+  if redirect: pattern=a[i+3]
+  var last=CS_NONE
+  if pattern!=CS_NONE: last=a[pattern+5]
+  let path=cs_source_route_text(a:, id: pattern, edit msg:, edit x:, edit ranges:, edit kinds:, edit edges:, edit buf:)
+  let params=cs_source_route_params(tokens:, text:, edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, edit buf:, edit stack:, edit msg:, a:, last:)
+  if redirect:
+    let to=cs_ex_name(tokens:, text:, edit x:, edit ranges:, edit kinds:, edit edges:, edit buf:, i: a[i+5])
+    let span=cs_ex_pos(edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, span: cs_ex_token_span(tokens:, i: a[i+7]))
+    return cs_ex_row(edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, kind: 103, tag: 0, n: 5, a: path, b: params, c: to, d: a[i+6], e: span, g: 0)
+  var fields: FixedArray[u64,13]=fixed_new()
+  fields[0]=as_u64(cs_ex_name(tokens:, text:, edit x:, edit ranges:, edit kinds:, edit edges:, edit buf:, i: a[i+3]))
+  fields[1]=as_u64(path)
+  fields[2]=4294967295
+  if a[i+5]!=CS_NONE:
+    fields[2]=as_u64(cs_ex_row(edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, kind: 180, tag: 0, n: 1, a: a[i+5], b: 0, c: 0, d: 0, e: 0, g: 0))
+  for j in 3..<6: fields[j]=as_u64(a[i+3+j])
+  for j in 6..<8:
+    fields[j]=4294967295
+    if a[i+3+j]!=CS_NONE:
+      fields[j]=as_u64(cs_ex_name(tokens:, text:, edit x:, edit ranges:, edit kinds:, edit edges:, edit buf:, i: a[i+3+j]))
+  if a[i+11]==1: fields[6]=as_u64(cs_ex_text(edit x:, edit ranges:, edit kinds:, edit edges:, edit buf:, value: b"modal-on-compact"))
+  fields[8]=as_u64(params)
+  fields[9]=as_u64(cs_source_route_params(tokens:, text:, edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, edit buf:, edit stack:, edit msg:, a:, last: a[i+12]))
+  fields[10]=4294967295
+  let guard=a[i+13]
+  if guard!=CS_NONE:
+    let target=cs_ex_name(tokens:, text:, edit x:, edit ranges:, edit kinds:, edit edges:, edit buf:, i: a[guard+4])
+    let at=cs_ex_pos(edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, span: cs_ex_token_span(tokens:, i: a[guard+5]))
+    fields[10]=as_u64(cs_ex_row(edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, kind: 104, tag: 0, n: 3, a: a[guard+3], b: target, c: at, d: 0, e: 0, g: 0))
+  fields[11]=as_u64(cs_source_route_fields(edit x:, edit ranges:, edit kinds:, edit edges:, edit stack:, a:, last: a[i+14]))
+  fields[12]=as_u64(cs_ex_pos(edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, span: cs_ex_token_span(tokens:, i: a[i+15])))
+  if x.status!=0: return CS_NONE
+  var t=x.tree
+  let result=cs_tree_put(edit t:, edit rows:, edit cells:, ranges:, edges:, kinds:, kind: 106, tag: 0, payload: fields.as_slice())
+  if result==CS_NONE: return cs_ex_full(edit x:)
+  x.tree=t
+  return result
+
+fn cs_source_publish_routes(tokens: Slice[u32], text: Slice[u8], edit x: CsEx, edit rows: Slice[u32], edit cells: Slice[u64], edit ranges: Slice[u32], edit kinds: Slice[u8], edit edges: Slice[u32], edit buf: Slice[u8], edit stack: Slice[u32], edit msg: Slice[u8], a: Slice[u32], edit side: Slice[u32], root: u32) -> u32:
+  var link=a[11]
+  while link!=CS_NONE:
+    link=a[link+2]
+    if not cs_ex_log(edit x:, edit side:, kind: 2, a: a[link+3], b: a[link+4], c: 0): return CS_NONE
+    if link==a[11]: break
+  let name=cs_ex_name(tokens:, text:, edit x:, edit ranges:, edit kinds:, edit edges:, edit buf:, i: a[root+3])
+  let fields=cs_source_route_fields(edit x:, edit ranges:, edit kinds:, edit edges:, edit stack:, a:, last: a[root+4])
+  let span=cs_ex_pos(edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, span: cs_ex_token_span(tokens:, i: a[root+7]))
+  var lists: FixedArray[u32,2]=fixed_new()
+  for j in 0..<2:
+    let mark=x.top
+    let last=a[root+5+j]
+    var i=last
+    while i!=CS_NONE:
+      i=a[i+2]
+      let id=cs_source_route(tokens:, text:, edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, edit buf:, edit stack:, edit msg:, a:, i:)
+      if not cs_ex_push(edit x:, edit stk: stack, id:): return CS_NONE
+      if i==last: break
+    lists[j]=cs_ex_list(edit x:, edit ranges:, edit kinds:, edit edges:, edit stk: stack, mark:)
+  return cs_ex_row(edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, kind: 105, tag: 0, n: 5, a: name, b: fields, c: lists[0], d: lists[1], e: span, g: 0)
+
+// Reply to an attribute-line request with document-local Attr IDs.
+// The declaration parser also needs the number bits for redirect status.
+fn cs_source_route_attrs(edit p: CsParser, tokens: Slice[u32], text: Slice[u8], edit x: CsEx, edit rows: Slice[u32], edit cells: Slice[u64], edit ranges: Slice[u32], edit kinds: Slice[u8], edit edges: Slice[u32], edit buf: Slice[u8], edit stack, edit side, edit events: Slice[u32], edit msg: Slice[u8], edit q: Slice[u32], start: u32) -> u32:
+  var next=start+1
+  if q.len-start<2: return cs_ex_full(edit x:)
+  q[start]=0
+  while cs_p_peek_kind(p:, tokens:)==CS_T_IDENT and cs_decl_second(p:, tokens:, text:, word: b"="):
+    if q.len-next<6: return cs_ex_full(edit x:)
+    let at=p.pos
+    let name=cs_ex_name(tokens:, text:, edit x:, edit ranges:, edit kinds:, edit edges:, edit buf:, i: at)
+    let span=cs_ex_pos(edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, span: cs_ex_token_span(tokens:, i: at))
+    var k=start+1
+    while k<next:
+      if cs_decl_same(tokens:, text:, x: q[k], y: at): return CS_NONE
+      k+=5
+    p.pos=p.pos+2
+    let expr=cs_source_value(edit p:, tokens:, text:, edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, edit buf:, edit stack:, edit side:, edit events:, edit msg:)
+    if expr==CS_NONE: return CS_NONE
+    if not cs_ex_log(edit x:, edit side:, kind: 1, a: at, b: p.pos-1, c: 0): return CS_NONE
+    let id=cs_ex_row(edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, kind: 55, tag: 0, n: 4, a: name, b: expr, c: span, d: 1, e: 0, g: 0)
+    if id==CS_NONE: return CS_NONE
+    q[next]=at
+    q[next+1]=id
+    q[next+2]=0
+    q[next+3]=0
+    q[next+4]=0
+    if cs_ex_tag(rows:, id: expr)==0:
+      let bits=cells[rows[4*expr+2]]
+      q[next+2]=1
+      q[next+3]=as_u32(bits&4294967295)
+      q[next+4]=as_u32(bits>>32)
+    q[start]=q[start]+1
+    next+=5
+  q[next]=0
+  return next+1
+
+fn cs_source_decl_failure(tokens: Slice[u32], text: Slice[u8], edit x: CsEx, a: Slice[u32], r: CsResult, edit msg: Slice[u8]) -> u32:
+  if r.status==CS_STACK_FULL: return cs_ex_full(edit x:)
+  if r.status!=CS_DECL_ERROR and r.status!=CS_P_NEWLINE and r.status!=CS_P_RESERVED and r.status!=CS_P_EXPECTED_NAME: return CS_NONE
+  let size=cs_decl_message(tokens:, text:, a:, r:, edit dst: msg)
+  if size==CS_NONE: return cs_ex_full(edit x:)
+  x.error=cs_ex_token_span(tokens:, i: r.value)
+  x.size=size
+  x.status=400
+  return CS_NONE
+
+// Checkpoint the declaration cursor at each child request. Completed
+// expressions live in the document and are never evaluated on replay.
+fn cs_source_routes(edit p: CsParser, tokens: Slice[u32], text: Slice[u8], edit x: CsEx, edit rows: Slice[u32], edit cells: Slice[u64], edit ranges: Slice[u32], edit kinds: Slice[u8], edit edges: Slice[u32], edit buf: Slice[u8], edit stack, edit side, edit events: Slice[u32], edit msg: Slice[u8], edit a, edit q: Slice[u32]) -> u32:
+  if a.len<12: return cs_ex_full(edit x:)
+  let begin=p.pos
+  var state: FixedArray[u32,32]=fixed_new()
+  var count: u32=0
+  while true:
+    p.pos=begin
+    var r=CsResult(status: 0, value: 0)
+    if state[0]==0:
+      a[0]=12
+      for i in 1..<7: a[i]=0
+      for i in 7..<12: a[i]=CS_NONE
+      r=cs_p_routes_decl(edit p:, tokens:, text:, edit a:, replies: q.take(count), edit state: state.as_mut_slice())
+    else:
+      let restored=cs_decl_restore(edit p:, edit a:, state: state.as_slice())
+      let root=state[0]
+      let first=state[1]
+      let parent=state[2]
+      r=cs_decl_more_routes(edit p:, tokens:, text:, edit a:, replies: q.take(count), edit state: state.as_mut_slice(), root:, begin: first, from_parent: parent)
+    if r.status==0:
+      let last=a[7]
+      var link=last
+      while link!=CS_NONE:
+        link=a[link+2]
+        if a[link+1]==8: return CS_NONE
+        if link==last: break
+      return cs_source_publish_routes(tokens:, text:, edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, edit buf:, edit stack:, edit msg:, a:, edit side:, root: r.value)
+    if r.status!=CS_DECL_REQUEST: return cs_source_decl_failure(tokens:, text:, edit x:, a:, r:, edit msg:)
+    if q.len-count<4: return cs_ex_full(edit x:)
+    let start=count
+    let op=a[4]
+    q[start]=op
+    q[start+1]=p.pos
+    count+=4
+    var value: u32=0
+    if op==9:
+      count=cs_source_route_attrs(edit p:, tokens:, text:, edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, edit buf:, edit stack:, edit side:, edit events:, edit msg:, edit q:, start: count)
+      if count==CS_NONE: return CS_NONE
+    else if op==1:
+      value=cs_source_value(edit p:, tokens:, text:, edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, edit buf:, edit stack:, edit side:, edit events:, edit msg:)
+      if value==CS_NONE: return CS_NONE
+    else:
+      return CS_NONE
+    q[start+2]=p.pos
+    q[start+3]=value
+  return CS_NONE

@@ -19,5 +19,8 @@ print('Referenced integer records', len(imports['used']),flush=True)
 for name,args in [('imported',['--target=native64']),('all',['--target=native64'])]:
     subprocess.run([os.environ['LASER'],'build',name+'.lsrk',*args,'--lean','--release',
                     '--emit-abi',name+'abi','--static-lib','lib'+name+'.a'],cwd=work,check=True)
-subprocess.run([os.environ['LASER'],'build','all.lsrk','--target=wasm32','--lean','--release',
-                '-o','all.wasm'],cwd=work,check=True)
+# The shared records import on both targets; the join of everything else
+# (constants, sums, group-private records and functions) is all.lsrk.
+for name in ['imported','all']:
+    subprocess.run([os.environ['LASER'],'build',name+'.lsrk','--target=wasm32','--lean','--release',
+                    '-o',name+'.wasm'],cwd=work,check=True)

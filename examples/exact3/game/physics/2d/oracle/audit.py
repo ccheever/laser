@@ -6,10 +6,10 @@ from replay import signature,result_types,equal_result
 class Slice(c.Structure):
     _fields_=[('ptr',c.POINTER(c.c_uint32)),('len',c.c_uint32)]
 
-def compare(code,rows,directory,bypass=False):
+def compare(code,rows,directory,bypass=False,header_name='p2.h',first_failure=False):
     outputs=result_types(code)
     rejected=set()
-    header=(directory/'abi/p2.h').read_text()
+    header=(directory/'abi'/header_name).read_text()
     library=c.CDLL(str(directory/'audit.so'))
     types={k:signature(','.join(v.strip().splitlines()).replace('\t',''))
            for k,v in re.findall(r'(?m)^record (\w+):\n((?:\t.+\n)+)',code)}
@@ -70,6 +70,7 @@ def compare(code,rows,directory,bypass=False):
                 continue
             print(i,name,status,args,want,actual)
             failures+=1
+            if first_failure:raise SystemExit(1)
     if bypass:
         assert rejected==set(api),('bypassed entries accepted',set(api)-rejected)
         return sorted(rejected)

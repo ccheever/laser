@@ -1,0 +1,433 @@
+{
+  "inputs": {
+    "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "compiler_sha256": "b1a3a4272cdc253a449be480cda977f6b569c0f5eb329915cf444e73744014ca",
+    "checker_sha256": "adf4a3a2230b6f9de4113cf46a40d424abd995bad94350214793db3e6830fed2",
+    "vectors": 398,
+    "seed": 1,
+    "limit": 40,
+    "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+    "files": {
+      "native_report.py": "932a33c5c857ba1586a2f5156ac0b393b78ff549aacd8c1bf7787f53925be979",
+      "once.py": "131da28d5f05e83f620087bf8109328aea40725de7dc7929beaaf562e9f47f21",
+      "order": "881a55a87c822a6eaa19c5ec5f0ed6661ca1a173c4ada3da295abe206099397a",
+      "paint.lsrk": "14faff0435933a9f4604f4fc3ac8138d95ce71c860d120611cceea6a01f26abc",
+      "providers": "dcf84d2fdb684064b6481dfa6ab2c0ebeda61b297978f53c0fece9e63d5ddbbb",
+      "tests": "13f7d6cf4e0a426595627db15fc3b86f4af282fe4b32e7b90687bef3a4077d1c",
+      "wasm.js": "bde407d73cd2e9b5d4228c1b9ff6d35072ea14d2bba11f3c7fbefcdef041aee0"
+    },
+    "drivers": {
+      "navigation/oracle/paint_check.py": "6c7acc683cc470fad5c5ed5cc4e0f03de934423289b64e1054b9395662818601",
+      "navigation/oracle/paint.jsonl": "4a43ea1365dfa701dd468554f26086487671b8407f3442ee3031b3c580e26b92",
+      "navigation/oracle/stock.py": "e627ac8920b2f1f887c9e7e7e43b5afcf0277500f2e15020f70f591f9c2051a2",
+      "navigation/oracle/sweep.py": "e14cbf55f8763759e6fc660abb51e19c90f85e77f0e667e18ffc9faa4dc5b665",
+      "forms/oracle/replay.py": "56cbf9fcababcc9d1a7ec3f6faa1b1520c6bc9352296edecdd7018060a758529",
+      "oracle/projections.py": "65a7f7d1a7b182d17dff6704afa726502ad201f42bf6bb7e2e334aa8016497ee",
+      "oracle/compiler_guard.py": "abe776b116bf266f487d67fa815afaa4df090d6b07765ec33fa3e5df94791163",
+      "oracle/environment.sh": "f3a5b20dfdb898be2a16df086b69264660f275cf8dcc3e430d555115deaaaf14"
+    }
+  },
+  "rows": [
+    {
+      "file": "paint.lsrk",
+      "line": "4",
+      "class": "1",
+      "was": "raw<=0",
+      "became": "false",
+      "result": "refused",
+      "seconds": "2",
+      "source": "if raw<=0: return 0"
+    },
+    {
+      "file": "paint.lsrk",
+      "line": "9",
+      "class": "1",
+      "was": ">=",
+      "became": ">",
+      "result": "SURVIVED",
+      "seconds": "6",
+      "source": "if n/64>=as_i64(bound): return bound"
+    },
+    {
+      "file": "paint.lsrk",
+      "line": "9",
+      "class": "1",
+      "was": "n/64>=as_i64(bound)",
+      "became": "true",
+      "result": "refused",
+      "seconds": "1",
+      "source": "if n/64>=as_i64(bound): return bound"
+    },
+    {
+      "file": "paint.lsrk",
+      "line": "13",
+      "class": "1",
+      "was": "a>b",
+      "became": "true",
+      "result": "refused",
+      "seconds": "2",
+      "source": "if a>b: return as_u32(a)-as_u32(b)"
+    },
+    {
+      "file": "paint.lsrk",
+      "line": "18",
+      "class": "1",
+      "was": "!=",
+      "became": "==",
+      "result": "refused",
+      "seconds": "2",
+      "source": "if actual.len!=3 or wanted.len!=3: return at_devices_bad"
+    },
+    {
+      "file": "paint.lsrk",
+      "line": "18",
+      "class": "1",
+      "was": "actual.len!=3 or wanted.len!=3",
+      "became": "false",
+      "result": "refused",
+      "seconds": "2",
+      "source": "if actual.len!=3 or wanted.len!=3: return at_devices_bad"
+    },
+    {
+      "file": "paint.lsrk",
+      "line": "19",
+      "class": "1",
+      "was": "<",
+      "became": "<=",
+      "result": "refused",
+      "seconds": "0",
+      "source": "for i in 0..<3:"
+    },
+    {
+      "file": "paint.lsrk",
+      "line": "20",
+      "class": "1",
+      "was": "at_navigation_diff(a: actual[i], b: wanted[i])>20",
+      "became": "true",
+      "result": "refused",
+      "seconds": "2",
+      "source": "if at_navigation_diff(a: actual[i], b: wanted[i])>20: return at_devices_put(edit d:, p: 0, s: b\"no\\x00\")"
+    },
+    {
+      "file": "paint.lsrk",
+      "line": "20",
+      "class": "1",
+      "was": "at_navigation_diff(a: actual[i], b: wanted[i])>20",
+      "became": "false",
+      "result": "refused",
+      "seconds": "1",
+      "source": "if at_navigation_diff(a: actual[i], b: wanted[i])>20: return at_devices_put(edit d:, p: 0, s: b\"no\\x00\")"
+    },
+    {
+      "file": "paint.lsrk",
+      "line": "26",
+      "class": "1",
+      "was": "!=",
+      "became": "==",
+      "result": "refused",
+      "seconds": "2",
+      "source": "if width==0 or height==0 or (channels!=3 and channels!=4): return at_devices_bad"
+    },
+    {
+      "file": "paint.lsrk",
+      "line": "26",
+      "class": "1",
+      "was": "and",
+      "became": "or",
+      "result": "refused",
+      "seconds": "1",
+      "source": "if width==0 or height==0 or (channels!=3 and channels!=4): return at_devices_bad"
+    },
+    {
+      "file": "paint.lsrk",
+      "line": "26",
+      "class": "1",
+      "was": "or",
+      "became": "and",
+      "result": "refused",
+      "seconds": "1",
+      "source": "if width==0 or height==0 or (channels!=3 and channels!=4): return at_devices_bad"
+    },
+    {
+      "file": "paint.lsrk",
+      "line": "27",
+      "class": "1",
+      "was": "or",
+      "became": "and",
+      "result": "refused",
+      "seconds": "2",
+      "source": "if scale==0 or scale>4 or as_u64(width)*as_u64(height)!=as_u64(pixels.len/channels) or pixels.len%channels!=0: return at_devices_bad"
+    },
+    {
+      "file": "paint.lsrk",
+      "line": "27",
+      "class": "1",
+      "was": "scale==0 or scale>4 or as_u64(width)*as_u64(height)!=as_u64(pixels.len/channels) or pixels.len%channels!=0",
+      "became": "false",
+      "result": "refused",
+      "seconds": "2",
+      "source": "if scale==0 or scale>4 or as_u64(width)*as_u64(height)!=as_u64(pixels.len/channels) or pixels.len%channels!=0: return at_devices_bad"
+    },
+    {
+      "file": "paint.lsrk",
+      "line": "27",
+      "class": "1",
+      "was": "or",
+      "became": "and",
+      "result": "refused",
+      "seconds": "2",
+      "source": "if scale==0 or scale>4 or as_u64(width)*as_u64(height)!=as_u64(pixels.len/channels) or pixels.len%channels!=0: return at_devices_bad"
+    },
+    {
+      "file": "paint.lsrk",
+      "line": "29",
+      "class": "1",
+      "was": "false",
+      "became": "true",
+      "result": "refused",
+      "seconds": "2",
+      "source": "let x0=at_navigation_clip(raw: as_i64(x)*factor, limit: width, high: false)"
+    },
+    {
+      "file": "paint.lsrk",
+      "line": "30",
+      "class": "1",
+      "was": "false",
+      "became": "true",
+      "result": "refused",
+      "seconds": "2",
+      "source": "let y0=at_navigation_clip(raw: as_i64(y)*factor, limit: height, high: false)"
+    },
+    {
+      "file": "paint.lsrk",
+      "line": "32",
+      "class": "1",
+      "was": "true",
+      "became": "false",
+      "result": "refused",
+      "seconds": "2",
+      "source": "let y1=at_navigation_clip(raw: (as_i64(y)+as_i64(h))*factor, limit: height, high: true)"
+    },
+    {
+      "file": "paint.lsrk",
+      "line": "34",
+      "class": "1",
+      "was": ">",
+      "became": ">=",
+      "result": "SURVIVED",
+      "seconds": "6",
+      "source": "if x1>x0+2: col=x1-2"
+    },
+    {
+      "file": "paint.lsrk",
+      "line": "36",
+      "class": "1",
+      "was": "row>=height",
+      "became": "true",
+      "result": "refused",
+      "seconds": "1",
+      "source": "if row>=height: row=height-1"
+    },
+    {
+      "file": "paint.lsrk",
+      "line": "39",
+      "class": "1",
+      "was": "<",
+      "became": "<=",
+      "result": "SURVIVED",
+      "seconds": "6",
+      "source": "if shown and x0<x1 and y0<y1:"
+    },
+    {
+      "file": "paint.lsrk",
+      "line": "39",
+      "class": "1",
+      "was": "shown and x0<x1 and y0<y1",
+      "became": "true",
+      "result": "refused",
+      "seconds": "1",
+      "source": "if shown and x0<x1 and y0<y1:"
+    },
+    {
+      "file": "paint.lsrk",
+      "line": "41",
+      "class": "1",
+      "was": "<",
+      "became": "<=",
+      "result": "refused",
+      "seconds": "0",
+      "source": "for i in x0..<x1:"
+    },
+    {
+      "file": "paint.lsrk",
+      "line": "43",
+      "class": "1",
+      "was": "<",
+      "became": "<=",
+      "result": "refused",
+      "seconds": "0",
+      "source": "for c in 0..<3:"
+    },
+    {
+      "file": "paint.lsrk",
+      "line": "44",
+      "class": "1",
+      "was": "at_navigation_diff(a: pixels[pos+c], b: pixels[bg+c])>70",
+      "became": "false",
+      "result": "refused",
+      "seconds": "1",
+      "source": "if at_navigation_diff(a: pixels[pos+c], b: pixels[bg+c])>70:"
+    },
+    {
+      "file": "paint.lsrk",
+      "line": "48",
+      "class": "1",
+      "was": "<",
+      "became": "<=",
+      "result": "refused",
+      "seconds": "0",
+      "source": "for i in 0..<3:"
+    },
+    {
+      "file": "paint.lsrk",
+      "line": "52",
+      "class": "1",
+      "was": "shown",
+      "became": "false",
+      "result": "refused",
+      "seconds": "1",
+      "source": "if shown: return at_devices_put(edit d:, p:, s: b\"\\x00yes\\x00\")"
+    },
+    {
+      "file": "paint.lsrk",
+      "line": "60",
+      "class": "1",
+      "was": "or",
+      "became": "and",
+      "result": "refused",
+      "seconds": "2",
+      "source": "if not at_devices_arg(checkpoint) or checkpoint.len==0 or frames.len%8!=0: return at_devices_bad"
+    },
+    {
+      "file": "paint.lsrk",
+      "line": "60",
+      "class": "1",
+      "was": "or",
+      "became": "and",
+      "result": "refused",
+      "seconds": "1",
+      "source": "if not at_devices_arg(checkpoint) or checkpoint.len==0 or frames.len%8!=0: return at_devices_bad"
+    },
+    {
+      "file": "paint.lsrk",
+      "line": "66",
+      "class": "1",
+      "was": "==",
+      "became": "!=",
+      "result": "refused",
+      "seconds": "2",
+      "source": "let ready=frames[j+3]==1"
+    },
+    {
+      "file": "paint.lsrk",
+      "line": "67",
+      "class": "1",
+      "was": "==",
+      "became": "!=",
+      "result": "refused",
+      "seconds": "1",
+      "source": "if held and frames[j]==255 and frames[j+1]==0 and frames[j+2]==255:"
+    },
+    {
+      "file": "paint.lsrk",
+      "line": "67",
+      "class": "1",
+      "was": "and",
+      "became": "or",
+      "result": "refused",
+      "seconds": "2",
+      "source": "if held and frames[j]==255 and frames[j+1]==0 and frames[j+2]==255:"
+    },
+    {
+      "file": "paint.lsrk",
+      "line": "67",
+      "class": "1",
+      "was": "and",
+      "became": "or",
+      "result": "refused",
+      "seconds": "1",
+      "source": "if held and frames[j]==255 and frames[j+1]==0 and frames[j+2]==255:"
+    },
+    {
+      "file": "paint.lsrk",
+      "line": "67",
+      "class": "1",
+      "was": "and",
+      "became": "or",
+      "result": "refused",
+      "seconds": "1",
+      "source": "if held and frames[j]==255 and frames[j+1]==0 and frames[j+2]==255:"
+    },
+    {
+      "file": "paint.lsrk",
+      "line": "67",
+      "class": "1",
+      "was": "held and frames[j]==255 and frames[j+1]==0 and frames[j+2]==255",
+      "became": "false",
+      "result": "refused",
+      "seconds": "1",
+      "source": "if held and frames[j]==255 and frames[j+1]==0 and frames[j+2]==255:"
+    },
+    {
+      "file": "paint.lsrk",
+      "line": "72",
+      "class": "1",
+      "was": "not held and ready",
+      "became": "false",
+      "result": "refused",
+      "seconds": "1",
+      "source": "else if not held and ready: return at_devices_put(edit d:, p:, s: b\"last\\x00\")"
+    },
+    {
+      "file": "paint.lsrk",
+      "line": "72",
+      "class": "1",
+      "was": "and",
+      "became": "or",
+      "result": "refused",
+      "seconds": "1",
+      "source": "else if not held and ready: return at_devices_put(edit d:, p:, s: b\"last\\x00\")"
+    },
+    {
+      "file": "paint.lsrk",
+      "line": "74",
+      "class": "1",
+      "was": "elapsed>=10000",
+      "became": "false",
+      "result": "refused",
+      "seconds": "2",
+      "source": "if elapsed>=10000:"
+    },
+    {
+      "file": "paint.lsrk",
+      "line": "74",
+      "class": "1",
+      "was": "elapsed>=10000",
+      "became": "true",
+      "result": "refused",
+      "seconds": "1",
+      "source": "if elapsed>=10000:"
+    },
+    {
+      "file": "paint.lsrk",
+      "line": "75",
+      "class": "1",
+      "was": "held",
+      "became": "false",
+      "result": "refused",
+      "seconds": "2",
+      "source": "if held:"
+    }
+  ],
+  "refused": 37
+}

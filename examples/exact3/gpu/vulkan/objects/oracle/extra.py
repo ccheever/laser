@@ -60,6 +60,8 @@ def unit(name):
         if symbol:
             pos = re.search(r"^(?:pub )?fn "+symbol+r"\(",code,re.M).start()
             code = code[pos:code.index("\n\n",pos)]
+        if name=="live" and filename=="cache.lsrk":
+            code=re.sub(r"^from .+\n","",code,flags=re.M)
         prefix += code.replace("@export_abi\n","")+"\n"
     for dep in re.findall(r'^from "(.+?)" import',source,re.M):
         path = root.parent/"shared"/dep
@@ -76,6 +78,8 @@ def unit(name):
     body = assembled(source)
     fixture = root/"oracle"/(name+".in")
     template=fixture.read_text()
+    if name=="minimums":
+        template=template.replace("// minimums inputs",(root/"oracle/controls/minimums.in").read_text())
     if "// allocation fixture" in template:
         setup=(root/"oracle/memory.in").read_text().split("#[test]\nfn allocation_traces")[0]
         template=template.replace("// allocation fixture",setup)

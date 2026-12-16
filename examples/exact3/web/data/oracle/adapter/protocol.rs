@@ -17,7 +17,7 @@
                     };
                     return Err(Refusal{id:string(0),detail:string(2),source:(fields[4]!=u32::MAX).then(||string(4))})
                 }
-                2=>return Err(serde_json::from_slice(line).map_err(protocol)?),
+                2=>return Err(protocol(serde_json::from_slice::<Refusal>(line).unwrap_err())),
                 _=>unreachable!("a decoded string cannot exceed the input line")
             }
         },

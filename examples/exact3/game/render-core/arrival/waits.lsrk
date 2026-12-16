@@ -13,20 +13,40 @@ pub fn rc_wait_action(ready,own,last,retain: bool) -> u32:
 	if retain: return 3
 	return 2
 
-// One independent queue per scope. Insert before the first callback and
-// publish in key order. A callback can enqueue waits only for a later drain.
-@export_abi
-pub fn rc_wait_drain(edit owners: Slice[u32], edit nodes: Slice[u64]) -> u32:
+// A heap in the wake prefix uses one u32 per wait. The parent bound
+// keeps both child calculations in range even at the ABI length limit.
+fn rc_arrival_sift(edit owners: Slice[u32], start,end: u32) -> unit:
 	facets no_gc, fuel
-	if owners.len>nodes.len/6: return 0xffffffff
-	var tree=gd_tree(nodes.len/6)
-	var cell: FixedArray[u64,1]=fixed_new()
-	for i in 0..<owners.len:
-		tree=gd_op(tree:,edit nodes:,edit result: cell.as_mut_slice(),op: 0,key: as_u64(owners[i]),value: 0)
-		if tree.code!=0: return 0xffffffff
-	var p=gd_first(nodes:,root: tree.root)
-	let n=tree.len
-	for i in 0..<n:
-		owners[i]=as_u32(nodes[p])
-		p=gd_next(nodes:,at: p)
-	return n
+	var at=start
+	while at<end/2:
+		var child=2*at+1
+		if child+1<end and owners[child]<owners[child+1]: child+=1
+		if owners[at]>=owners[child]: break
+		let old=owners[at]
+		owners[at]=owners[child]
+		owners[child]=old
+		at=child
+
+// The caller can reuse the same backing for all scopes. Never read
+// stale owners past count. The error sentinel exceeds every valid count.
+@export_abi
+pub fn rc_wait_drain(edit owners: Slice[u32], count: u32) -> u64:
+	facets no_gc, fuel
+	if count>owners.len: return 0x100000000
+	var i=count/2
+	while i!=0:
+		i-=1
+		rc_arrival_sift(edit owners:,start: i,end: count)
+	var end=count
+	while end>1:
+		end-=1
+		let old=owners[end]
+		owners[end]=owners[0]
+		owners[0]=old
+		rc_arrival_sift(edit owners:,start: 0,end:)
+	var n: u32=0
+	for j in 0..<count:
+		if n==0 or owners[n-1]!=owners[j]:
+			owners[n]=owners[j]
+			n+=1
+	return as_u64(n)

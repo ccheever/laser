@@ -1,0 +1,73 @@
+file	line	class	was	became	result	seconds	source
+lib.lsrk	1	3	8192	8193	refused	27	const TRUST_ROOT_LIMIT: u32=8192
+lib.lsrk	1	3	8192	8191	refused	25	const TRUST_ROOT_LIMIT: u32=8192
+lib.lsrk	2	3	16384	16385	refused	26	const TRUST_TARGETS_LIMIT: u32=16384
+lib.lsrk	2	3	16384	16383	refused	28	const TRUST_TARGETS_LIMIT: u32=16384
+lib.lsrk	3	3	2048	2049	refused	26	const TRUST_TIMESTAMP_LIMIT: u32=2048
+lib.lsrk	3	3	2048	2047	refused	27	const TRUST_TIMESTAMP_LIMIT: u32=2048
+lib.lsrk	4	3	8	9	SURVIVED	23	const TRUST_MAX_ROLE_KEYS: u32=8
+lib.lsrk	4	3	8	7	SURVIVED	24	const TRUST_MAX_ROLE_KEYS: u32=8
+lib.lsrk	5	3	16	17	refused	23	const TRUST_MAX_SIGS_PER_ROLE: u32=16
+lib.lsrk	5	3	16	15	refused	22	const TRUST_MAX_SIGS_PER_ROLE: u32=16
+lib.lsrk	6	3	16	17	refused	22	const TRUST_MAX_ROOT_STEPS: u32=16
+lib.lsrk	6	3	16	15	SURVIVED	22	const TRUST_MAX_ROOT_STEPS: u32=16
+lib.lsrk	7	3	300	301	refused	21	const TRUST_CLOCK_SKEW_SECS: u64=300
+lib.lsrk	7	3	300	299	refused	21	const TRUST_CLOCK_SKEW_SECS: u64=300
+lib.lsrk	8	3	86400	86401	refused	19	const TRUST_DEFAULT_AUTOMATED_MAX_AGE: u64=86400
+lib.lsrk	8	3	86400	86399	refused	19	const TRUST_DEFAULT_AUTOMATED_MAX_AGE: u64=86400
+lib.lsrk	9	3	2592000	2592001	SURVIVED	19	const TRUST_DEFAULT_SIGNED_HEAD_MAX_AGE: u64=2592000
+lib.lsrk	9	3	2592000	2591999	SURVIVED	19	const TRUST_DEFAULT_SIGNED_HEAD_MAX_AGE: u64=2592000
+lib.lsrk	10	3	7776000	7776001	refused	18	const TRUST_MAX_SIGNED_HEAD_AGE: u64=7776000
+lib.lsrk	10	3	7776000	7775999	refused	17	const TRUST_MAX_SIGNED_HEAD_AGE: u64=7776000
+lib.lsrk	14	1	<=	<	refused	17	if b>=48 and b<=57: return b-48
+lib.lsrk	14	1	and	or	refused	18	if b>=48 and b<=57: return b-48
+lib.lsrk	14	1	b>=48 and b<=57	true	refused	19	if b>=48 and b<=57: return b-48
+lib.lsrk	14	3	48	47	refused	19	if b>=48 and b<=57: return b-48
+lib.lsrk	14	3	57	58	refused	19	if b>=48 and b<=57: return b-48
+lib.lsrk	14	3	57	56	refused	18	if b>=48 and b<=57: return b-48
+lib.lsrk	15	1	<=	<	refused	16	if b>=97 and b<=102: return b-87
+lib.lsrk	15	1	>=	>	refused	17	if b>=97 and b<=102: return b-87
+lib.lsrk	15	1	and	or	refused	21	if b>=97 and b<=102: return b-87
+lib.lsrk	15	2	-	+	refused	17	if b>=97 and b<=102: return b-87
+lib.lsrk	15	1	b>=97 and b<=102	true	refused	23	if b>=97 and b<=102: return b-87
+lib.lsrk	15	1	b>=97 and b<=102	false	refused	20	if b>=97 and b<=102: return b-87
+lib.lsrk	15	3	97	98	refused	18	if b>=97 and b<=102: return b-87
+lib.lsrk	15	3	97	96	refused	21	if b>=97 and b<=102: return b-87
+lib.lsrk	15	3	102	103	refused	21	if b>=97 and b<=102: return b-87
+lib.lsrk	15	3	102	101	refused	19	if b>=97 and b<=102: return b-87
+lib.lsrk	15	3	87	88	refused	19	if b>=97 and b<=102: return b-87
+lib.lsrk	15	3	87	86	refused	19	if b>=97 and b<=102: return b-87
+lib.lsrk	16	3	255	254	refused	22	return 255
+lib.lsrk	20	1	>	>=	refused	19	if at>s.len or n>s.len-at: return false
+lib.lsrk	20	1	>	>=	refused	21	if at>s.len or n>s.len-at: return false
+lib.lsrk	20	1	or	and	refused	21	if at>s.len or n>s.len-at: return false
+lib.lsrk	20	1	false	true	refused	20	if at>s.len or n>s.len-at: return false
+lib.lsrk	20	2	-	+	refused	20	if at>s.len or n>s.len-at: return false
+lib.lsrk	20	1	at>s.len or n>s.len-at	false	refused	26	if at>s.len or n>s.len-at: return false
+lib.lsrk	22	1	false	true	refused	20	if trust_nibble(b: s[at+i])==255: return false
+lib.lsrk	22	1	trust_nibble(b: s[at+i])==255	false	refused	25	if trust_nibble(b: s[at+i])==255: return false
+lib.lsrk	22	3	255	254	refused	22	if trust_nibble(b: s[at+i])==255: return false
+lib.lsrk	28	1	>	>=	SURVIVED	21	if dst.len>2147483647 or not trust_hex_valid(s:,at:,n: dst.len*2): return false
+lib.lsrk	28	1	or	and	refused	20	if dst.len>2147483647 or not trust_hex_valid(s:,at:,n: dst.len*2): return false
+lib.lsrk	28	1	false	true	refused	19	if dst.len>2147483647 or not trust_hex_valid(s:,at:,n: dst.len*2): return false
+lib.lsrk	28	1	dst.len>2147483647 or not trust_hex_valid(s:,at:,n: dst.len*2)	false	refused	28	if dst.len>2147483647 or not trust_hex_valid(s:,at:,n: dst.len*2): return false
+lib.lsrk	28	3	2147483647	2147483648	SURVIVED	22	if dst.len>2147483647 or not trust_hex_valid(s:,at:,n: dst.len*2): return false
+lib.lsrk	28	3	2147483647	2147483646	SURVIVED	23	if dst.len>2147483647 or not trust_hex_valid(s:,at:,n: dst.len*2): return false
+lib.lsrk	28	3	2	1	refused	22	if dst.len>2147483647 or not trust_hex_valid(s:,at:,n: dst.len*2): return false
+lib.lsrk	30	3	2	1	refused	20	let j=at+i*2
+lib.lsrk	31	2	<<	>>	refused	18	dst[i]=(trust_nibble(b: s[j])<<4)|trust_nibble(b: s[j+1])
+lib.lsrk	31	2	|	&	refused	20	dst[i]=(trust_nibble(b: s[j])<<4)|trust_nibble(b: s[j+1])
+lib.lsrk	31	3	4	5	refused	19	dst[i]=(trust_nibble(b: s[j])<<4)|trust_nibble(b: s[j+1])
+lib.lsrk	31	3	4	3	refused	21	dst[i]=(trust_nibble(b: s[j])<<4)|trust_nibble(b: s[j+1])
+lib.lsrk	31	3	1	0	refused	21	dst[i]=(trust_nibble(b: s[j])<<4)|trust_nibble(b: s[j+1])
+lib.lsrk	37	1	bytes.len>dst.len/2	false	refused	27	if bytes.len>dst.len/2: return 0
+lib.lsrk	37	3	2	1	refused	24	if bytes.len>dst.len/2: return 0
+lib.lsrk	37	3	0	1	refused	25	if bytes.len>dst.len/2: return 0
+lib.lsrk	47	1	dst.len<32	false	refused	26	if dst.len<32: return 0
+lib.lsrk	47	3	32	31	refused	25	if dst.len<32: return 0
+lib.lsrk	47	3	0	1	refused	25	if dst.len<32: return 0
+lib.lsrk	62	1	key.len!=32	false	refused	27	if key.len!=32: return 0
+lib.lsrk	62	3	0	1	refused	25	if key.len!=32: return 0
+lib.lsrk	67	3	63	62	refused	23	if state.len!=8 or (before&63)!=0: return false
+lib.lsrk	81	3	63	62	refused	22	if (data.len&63)!=0: return false
+lib.lsrk	88	3	0	1	refused	21	if not trust_sha256_run(edit state:,data:,before:,last: true): return 0

@@ -52,6 +52,10 @@ def apply(dest):
     s=body(s,'pub fn has_percent(', '        self.tree(|n|n.flags&1!=0).unwrap_or(false)')
     a=s.index('        self.tree(|t| {',s.index('pub fn reads('))
     s=s[:a]+'        self.tree(|t|t.flags&(4096<<edge as u32)!=0)\n'+s[s.index('        .unwrap_or_else',a):]
+    s=s.replace("text.contains(env::KEYBOARD_BOTTOM) || env::reads_local_region(text)",
+                "laser_style::ks_calc_live(text.as_bytes()).unwrap()")
+    s=s.replace("resolved.contains(env::KEYBOARD_BOTTOM) || env::reads_local_region(&resolved)",
+                "laser_style::ks_calc_live(resolved.as_bytes()).unwrap()")
     a=s.index("                let value = match parse::is_keyword")
     b=s.index("\n            }",a)
     s=s[:a]+"                bridge::convert(row,text)"+s[b:]

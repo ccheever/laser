@@ -9,8 +9,7 @@ env = os.environ
 laser = env['LASER']
 work = Path(tempfile.mkdtemp(dir=env['TMPDIR']))
 mode = (sys.argv[1:] or ['check'])[0]
-modules = ['platform','vendor/base/roots','clock','view','post','input','lifecycle','events','boundary','worker','coordination','deferred','handlers','queue','windows','publication','crossing','moves','contacts','planning','activity','storage','session','packets','returns','notices','releases','world','surfaces','history','shutdown','retries','inbox','descriptor','rectangles','targets']
-vectors = [Path('oracle/vectors.txt'),Path('oracle/state-vectors.txt')]
+from replay import modules, vectors, assemble, without_schema, selected, report, wasm_test
 records = []
 
 def run(*args, cwd=None, native=False):
@@ -26,61 +25,8 @@ def run(*args, cwd=None, native=False):
     result.check_returncode()
     return result.stdout
 
-def without_schema(text):
-    return re.sub(r'(?m)^from "schema.lsrk" import .+\n','',text)
-
 def join(replay=False):
-    for name in ['fields.lsrk','number.lsrk']:
-        (work/name).write_bytes((Path('vendor/base')/name).read_bytes())
-    (work/'schema.lsrk').write_bytes(Path('schema.lsrk').read_bytes())
-    files = [Path(m+'.lsrk') for m in modules]
-    if replay:
-        files.extend([*vectors, Path('oracle/requests.lsrk'),Path('oracle/loans.lsrk')])
-    path = work / ('replay.lsrk' if replay else 'shell.lsrk')
-    joined='\n'.join(f.read_text() for f in files)
-    imports=sorted(set(re.findall(r'(?m)^from "schema.lsrk" import (.+)$',joined)))
-    joined=without_schema(joined)
-    shared=sorted({name.strip() for group in imports for name in group.split(',')})
-    joined='from "schema.lsrk" import '+', '.join(shared)+'\n'+joined
-    names=re.findall(r'(?m)^(?:pub )?(?:fn|const|record|sum|owner) +(\w+)',joined)
-    assert len(names)==len(set(names)), 'duplicate declaration'
-    path.write_text(joined)
-    return path
-
-def selected(program,module):
-    # Scope fault runs to the module's own replay groups. The baseline
-    # always runs every test, including the wasm replay.
-    if module not in ('platform','notices','descriptor'):
-        program=program.splitlines()[0]+'\n'+program[program.index('// rust-lang/libm 0.2.16 hypot.rs'):]
-    groups = dict(targets='targets',rectangles='rectangles',descriptor='descriptor',inbox='inbox',retries='retries',shutdown='shutdown',history='motion_reply',surfaces='surfaces',world='world',releases='releases',notices='notices',returns='returns',packets='packets',session='session',activity='activity host_calls',storage='storage contacts_state move_rows',worker='worker',coordination='coordination',deferred='deferred latch',handlers='created report',queue='settled',publication='writer offer exchange',planning='planning',contacts='contacts tokens capacity',platform='message diagnostic thermal backoff',moves='links pointer_cases tail',windows='windows stage handoff',crossing='deadlines exchange frame',clock='clock requests', view='view view_loans density', post='post post_misuse haptic inbox_io post_growth',
-        input='distance pad input_limits input_private pad_exact_loan', lifecycle='focus lifecycle lifecycle_private seed_loss history history_limits',
-        events='events motion_requests moments', boundary='boundary routes registration extents motion_requests')
-    wanted = set(groups[module].split())
-    # Compile only the transitive callees of these replay groups for
-    # each mutation. Keep definitions byte-identical and in source order.
-    decl = re.compile(r'(?m)^(?:@export_abi\n)?(?:pub )?fn (\w+)\(.*\n(?:\t.*\n|\n)*')
-    bodies = {m[1]:m[0] for m in decl.finditer(program)}
-    needed = {'test_ash_'+name for name in wanted}
-    assert needed <= bodies.keys(), needed-bodies.keys()
-    todo = list(needed)
-    while todo:
-        for name in re.findall(r'\b(\w+)\b',bodies[todo.pop()]):
-            if name in bodies and name not in needed:
-                needed.add(name)
-                todo.append(name)
-    trimmed=decl.sub(lambda m: m[0] if m[1] in needed else '',program)
-    header,body=trimmed.split('\n',1)
-    names=[n for n in header.split(' import ')[1].split(', ') if re.search(r'\b'+n+r'\b',body)]
-    return ('from "schema.lsrk" import '+', '.join(names)+'\n' if names else '')+body
-
-def report(data,program):
-    assert data['test_report_version']==2 and data['entry_errors']==0, data
-    entry,=data['entries']
-    assert Path(entry['path']).resolve()==program.resolve() and entry['status']=='complete',entry
-    assert len(entry['tests'])==data['passed']+data['failed']>0
-    assert all(t['status'] in ('passed','failed') for t in entry['tests'])
-    assert {t['name'] for t in entry['tests']}==set(re.findall(r'(?m)^(?:pub )?fn (test_\w+)\(',program.read_text()))
-    return data
+    return assemble(work,replay)
 
 def test():
     program = join(True)
@@ -127,6 +73,11 @@ def faults():
         mutated=selected(source.replace(fragment,fragment.replace(before, after)),module)
         assert mutated!=selected(source,module), 'fault missing from replay: '+row
         program.write_text(mutated)
+        result=wasm_test(program,work)
+        if result.returncode==1 and result.stderr.startswith('Failed vector laser_test_ash_'):
+            tested+=1
+            continue
+        # A native comparison also handles arithmetic traps and target differences.
         try:
             run(laser,'test',program,'--json',native=True)
         except subprocess.CalledProcessError as exc:
@@ -141,7 +92,7 @@ def replay_all():
     wasm = json.loads(run(laser,'build',join(True),'--target=wasm32','--release','--lean',
                           '-o',work/'shell.wasm','--json'))
     assert wasm['ok']
-    count = int(run('node','oracle/wasm.js',work/'shell.wasm'))
+    count = int(run('node','oracle/wasm.js',work/'shell.wasm',work/'replay.lsrk'))
     assert count == result['passed']
     return result, count
 
@@ -174,29 +125,52 @@ def verify_coverage():
 def metal_toolchain():
     if sys.platform != 'darwin':
         return 'not a Darwin build'
+    # Match the two tool invocations and explicit override in gpu/metal/build.rs.
+    # --find can return a launcher even when its compiler is missing.
+    errors=[]
     def available():
-        return subprocess.run(['xcrun','--find','metal'],stdout=subprocess.DEVNULL,
-                              stderr=subprocess.DEVNULL).returncode==0
+        settings=env.copy()
+        tools=env.get('EXACT_METAL_TOOLCHAIN')
+        if tools:
+            settings['SDKROOT']=env['EXACT_METAL_SDK_MACOSX']
+        with tempfile.TemporaryDirectory(dir=work) as tmp:
+            src=Path(tmp)/'probe.metal'
+            src.write_text('kernel void probe() {}\n')
+            for tool,source,target in [('metal',src,src.with_suffix('.air')),
+                                       ('metallib',src.with_suffix('.air'),src.with_suffix('.metallib'))]:
+                cmd=[str(Path(tools)/tool)] if tools else ['xcrun','--sdk','macosx',tool]
+                args=cmd+(['-c'] if tool=='metal' else [])+[str(source),'-o',str(target)]
+                try:
+                    r=subprocess.run(args,capture_output=True,text=True,env=settings,timeout=60)
+                except (OSError,subprocess.TimeoutExpired) as e:
+                    errors.append(str(e))
+                    return False
+                if r.returncode or not target.is_file() or not target.stat().st_size:
+                    errors.append(tool+' failed: '+(r.stderr or r.stdout or 'no output').strip())
+                    return False
+        return True
     if available():
-        return 'selected developer tools'
-    # Command Line Tools alone cannot build the game dependent. Preserve
-    # any explicit selection and never change the machine's xcode-select.
-    if not env.get('DEVELOPER_DIR'):
+        return 'compiled and linked via '+('EXACT_METAL_TOOLCHAIN' if env.get('EXACT_METAL_TOOLCHAIN') else 'selected developer tools')
+    if not env.get('DEVELOPER_DIR') and not env.get('EXACT_METAL_TOOLCHAIN'):
         apps=subprocess.run(['mdfind',"kMDItemCFBundleIdentifier == 'com.apple.dt.Xcode'"],
                             stdout=subprocess.PIPE,text=True)
         for app in sorted(apps.stdout.splitlines()):
             env['DEVELOPER_DIR']=str(Path(app)/'Contents/Developer')
             if available():
-                return 'Xcode discovered for this process'
-    raise RuntimeError('Set DEVELOPER_DIR to Xcode with a working xcrun --find metal')
+                return 'compiled and linked via discovered Xcode'
+        env.pop('DEVELOPER_DIR',None)
+    raise RuntimeError('A working Metal toolchain is required for exact-game-android. '+' | '.join(errors))
 
 def main():
     if mode=='replay':
         print(test())
         return
     if mode=='sample':
-        print(sampled(modules,work,run,False,join(True).read_text(),selected))
+        print(sampled(work))
         return
+    if mode in ('check','audit','integrate'):
+        metal=metal_toolchain()
+        print('Metal preflight',metal,flush=True)
     snapshots = verify_base()
     lean = build()
     if mode=='k':
@@ -211,7 +185,6 @@ def main():
         if mode=='public':
             return
     if mode in ('check','audit','integrate'):
-        metal=metal_toolchain()
         audio=configure(work)
     if mode=='integrate':
         print(integrate(work,run))
@@ -277,7 +250,7 @@ def main():
         return
     refused = faults()
     print('Directed faults refused',refused,flush=True)
-    sample = sampled(modules,work,run,True,join(True).read_text(),selected)
+    sample = sampled(work)
     mixed = integrate(work,run)
     evidence = dict(metal=metal,audio_link=audio,public_contract=probes,generated=generated,kmutate_sample=sample,crate_rung3=False,vector_groups=answer.count('pub fn test_ash_'),hypot=(work/'abi/math.txt').read_text(),mixed_integration=mixed,mutations_refused=refused,exact3=env['EXACT3_PIN'], compiler=env.get('K_PIN') or env['LASER_PIN'], host=platform.platform(),
                     rustc=run('rustc','--version').strip(), rung1=lean, rung2=result, wasm=count,

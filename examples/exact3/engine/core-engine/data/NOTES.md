@@ -3,12 +3,16 @@
 Use the state prerequisite selection for the EA verdicts and clock
 constants. No shared layout change requested. CeEngine.module_samples
 names an exclusive paged loan, empty on open and reset on close.
-The Rust storage is Vec<[u64;192]>. K uses 64 sparse triples per page.
+The backing storage is Vec<[u64;67]>. The first three words hold the
+group and child links. The rest store 32 ticket and sequence pairs.
+Use the installer for the cursor and zeroed spare page protocol.
 Both Ibex completion and subscription input now accept full u64 values.
 Regenerate the bindings with the installed data sources. The constructor
 for Ibex stays in the external JS crate. Remove any ce_open_ibex_carrier
 requirement. The four min/max clock calls accept a target tie flag.
 The data installer probes both operations on signed-zero constants.
+ce_clock_due and ce_data_seek return bool and edit the f64 result.
+ce_data_page_request selects early return, session or plan.
 Replay uses ce_data_replay_times before geometry sync and passes the
 unfiltered due head into ce_data_replay_clock. The two call counters
 share a two-word grant. ce_data_call_visits reports overflow per store.
@@ -39,7 +43,7 @@ journal calls need the core-plan data provider. The two message loans
 in the scratch window replace the previous Rust free list and string
 pool.
 
-### Shared interfaces at 03cc742837
+### Shared interfaces at 31a620780c
 
 The data adapter uses the shared conditional map for both image
 constructors. Keep the two Default::default() initializations. The K
@@ -53,26 +57,14 @@ Clock and replay calls use the state ce_record conversion and the shared
 journal store. The suffix starts after the previously retained turns.
 The engine owner still needs a persistent CeTurnStore, matching handle
 loan and typed API Turn store shared by all writers, including forget
-and contiguous borrowing. A slice-based append and take for conditional
-rows would also avoid copying the live prefix into a local arena.
-
-The data installer now provides host request, completion and publication.
-The combined installer in oracle/adapter/landed.py independently replaces
-the tail of update_host_facts. Remove that replacement when adopting the
-data installer. Until then the installer keeps the original insertion
-point for that driver. The independent data check exercises the data
-implementation. Both paths use the shared CeFactsUpdate protocol.
+and contiguous borrowing. The conditional map uses the shared loans.lsrk
+operations directly. Both ABI wrappers retain the original result codes.
+The group installer now supplies the whole update_host_facts exchange.
+The lead already removed the second replacement. CeSnapshotMount also
+allows the unmodified lead assembler to check the full graph.
 
 Still required from core-plan are typed HostFacts candidate loans, the
 session update result, due head and transaction, answer delivery, the
 kept image and key operations, plan values and codecs. The closure
 environment and external clock remain with the host. A general callback
 ABI is no longer required to select the host request.
-
-The full lead assembler currently reports CeProjection in both
-types.lsrk (record) and snapshot/mount.lsrk (owner). Please give the
-snapshot owner its own name or stage its separate owner artifact. The
-unmodified data and state dependency graph assembles and checks.
-The data check now stages the full graph with the private owner renamed
-CeSnapshotProjection in scratch. The lead can use the same local rename
-or ask the snapshot group to change its private owner at the source.

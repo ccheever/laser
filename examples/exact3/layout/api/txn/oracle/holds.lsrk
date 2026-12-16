@@ -139,26 +139,38 @@ pub fn test_la_txn_index_keys() -> bool:
 pub fn test_la_txn_saved_directory() -> bool:
 	facets fuel
 	var log: FixedArray[u64, 4096]=fixed_new()
+	return la_txn_saved_directory_body(edit log: log.as_mut_slice())
+
+// The wasm32 driver lends linear memory in place of the local arrays.
+fn la_txn_saved_directory_lent(edit a: Slice[u64], edit b: Slice[u64]) -> bool:
+	facets fuel
+	if a.len<4096: return false
+	for i in 0..<4096: a[i]=0
+	return la_txn_saved_directory_body(edit log: a.take_mut(4096))
+
+fn la_txn_saved_directory_body(edit log: Slice[u64]) -> bool:
+	facets fuel
+	if log.len!=4096: return false
 	var m: FixedArray[u64, 2]=fixed_new()
 	m[1]=300
 	var t=la_layout_job_begin_txn(m: m.as_slice(), calculations: 0)
 	for i in 0..<254:
 		let key=LaNodeKey(index: i, generation: 7)
-		if la_txn_saved(t:, log: log.as_slice(), tag: LA_TXN_OBS, key: la_tree_pack(key)): return false
+		if la_txn_saved(t:, log:, tag: LA_TXN_OBS, key: la_tree_pack(key)): return false
 		var draft=t
-		let _=la_txn_push(edit t: draft, edit log: log.as_mut_slice(), tag: LA_TXN_OBS, key:, parent: la_tree_none(), epoch: 0)
+		let _=la_txn_push(edit t: draft, edit log:, tag: LA_TXN_OBS, key:, parent: la_tree_none(), epoch: 0)
 		// Simulate the lead's cursor-only publication.
 		t.undo=draft.undo
 	for j in 0..<254:
 		let key=LaNodeKey(index: j, generation: 7)
-		if not la_txn_saved(t:, log: log.as_slice(), tag: LA_TXN_OBS, key: la_tree_pack(key)): return false
-		if la_txn_new_node(t:, log: log.as_slice(), key:): return false
+		if not la_txn_saved(t:, log:, tag: LA_TXN_OBS, key: la_tree_pack(key)): return false
+		if la_txn_new_node(t:, log:, key:): return false
 	let same=LaNodeKey(index: 44, generation: 7)
-	let _=la_txn_push(edit t:, edit log: log.as_mut_slice(), tag: LA_TXN_INSERT, key: same, parent: la_tree_none(), epoch: 0)
-	let _=la_txn_push(edit t:, edit log: log.as_mut_slice(), tag: LA_TXN_ROOT, key: same, parent: la_tree_none(), epoch: 0)
-	if not la_txn_new_node(t:, log: log.as_slice(), key: same): return false
-	if not la_txn_saved(t:, log: log.as_slice(), tag: LA_TXN_ROOT, key: la_tree_pack(same)): return false
-	return not la_txn_new_node(t:, log: log.as_slice(), key: LaNodeKey(index: 44, generation: 8))
+	let _=la_txn_push(edit t:, edit log:, tag: LA_TXN_INSERT, key: same, parent: la_tree_none(), epoch: 0)
+	let _=la_txn_push(edit t:, edit log:, tag: LA_TXN_ROOT, key: same, parent: la_tree_none(), epoch: 0)
+	if not la_txn_new_node(t:, log:, key: same): return false
+	if not la_txn_saved(t:, log:, tag: LA_TXN_ROOT, key: la_tree_pack(same)): return false
+	return not la_txn_new_node(t:, log:, key: LaNodeKey(index: 44, generation: 8))
 
 pub fn test_la_txn_patch_counts() -> bool:
 	facets fuel

@@ -1,0 +1,16 @@
+view.rs	gc_anchorkey_next	1
+view.rs	gc_anchorkey_same	1
+view.rs	gc_rigslot_install	1
+view.rs	gc_rigslot_edit	1
+view.rs	gc_rigslot_cut	1
+view.rs	gc_rigslot_release	1
+view.rs	gc_rigslot_copy	1
+view.rs	gc_rigslot_shot	1
+looks.rs	gc_pieces_begin	1
+looks.rs	gc_pieces_write	1
+looks.rs	gc_pieces_seal	1
+looks.rs	gc_pieces_order	1
+looks.rs	gc_pieces_compare	1
+looks.rs	gc_pieces_read	1
+looks.rs	gc_pieces_share	1
+looks.rs	gc_pieces_drop	1

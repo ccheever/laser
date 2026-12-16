@@ -1,0 +1,12 @@
+M01	1000000000-fraction	999999999-fraction
+M02	for i in 0..<bytes.len:	for i in 1..<bytes.len:
+M03	join:left.refused!=0 or left.unconfirmed!=0	join:left.refused!=0
+M04	if not closed_ok:	if false:
+M05	left.refused>left.unsaved	left.refused>=left.unsaved
+M06	rows[n-1]=SesLaunchStream(id:0,slot:)	rows[n-1]=SesLaunchStream(id:0,slot:0)
+M07	frame.depth==4294967295	frame.depth==4294967294
+M08	if dst.len<9:	if dst.len<10:
+M09	*%0x100000001b3	*0x100000001b3
+M10	if id.len==21	if id.len>=21
+M11	if within>86400000	if within>=86400000
+M12	if q.serial==18446744073709551615:	if false:

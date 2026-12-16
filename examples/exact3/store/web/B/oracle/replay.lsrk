@@ -56,19 +56,28 @@ fn sw_test_merge(edit src: Slice[u32], data, want: Slice[u8], max_key: u32, puts
 	var left: u32=0
 	var right: u32=0
 	var op: u32=1
+	// At most 96 edits, seven passes plus discovery. Allow one loan
+	// per comparison, every directory growth and each swap.
+	var calls: u32=0
 	while op!=0:
+		if calls>=1024: return false
+		calls+=1
+		// An odd final run has no next boundary. Lend the exact directory
+		// requested by the previous step so one extra read cannot see padding.
+		let need=s[2]
+		if need>runs.len: return false
 		if flip:
 			let a_range=sw_test_key(rows: dst.as_slice(), i: left, stride: 6)
 			let a=data.tail(a_range.start).take(a_range.count)
 			let b_range=sw_test_key(rows: dst.as_slice(), i: right, stride: 6)
 			let b=data.tail(b_range.start).take(b_range.count)
-			op=sw_rows_merge(edit s: s.as_mut_slice(), src: dst.as_slice().take(src.len), edit dst: src, edit runs: runs.as_mut_slice(), a:, b:, stale: false)
+			op=sw_rows_merge(edit s: s.as_mut_slice(), src: dst.as_slice().take(src.len), edit dst: src, edit runs: runs.as_mut_slice().take_mut(need), a:, b:, stale: false)
 		else:
 			let a_range=sw_test_key(rows: src, i: left, stride: 6)
 			let a=data.tail(a_range.start).take(a_range.count)
 			let b_range=sw_test_key(rows: src, i: right, stride: 6)
 			let b=data.tail(b_range.start).take(b_range.count)
-			op=sw_rows_merge(edit s: s.as_mut_slice(), src:, edit dst: dst.as_mut_slice(), edit runs: runs.as_mut_slice(), a:, b:, stale: false)
+			op=sw_rows_merge(edit s: s.as_mut_slice(), src:, edit dst: dst.as_mut_slice(), edit runs: runs.as_mut_slice().take_mut(need), a:, b:, stale: false)
 		if op==3: flip=not flip
 		if op==4:
 			left=s[8]
@@ -127,3 +136,68 @@ fn sw_b_probes(n: u32, expected: Slice[u8]) -> bool:
 		if at!=SW_NONE: hit=sw_rows_get(key: query.as_slice(), found: data.as_slice().tail(at).take(1))
 		if c[5]!=as_u32(expected[2*q]) or hit!=(expected[2*q+1]!=0): return false
 	return true
+
+// Both histories have one physical page before the final order. The
+// previous directory survives even if the new batch has no handles.
+fn sw_b_existing(repeat: bool, data, want: Slice[u8], puts: u64, max_key: u32, compares, moves: u64) -> bool:
+	facets no_gc, fuel
+	var h: FixedArray[u32, 2048]=fixed_new()
+	var l: FixedArray[u32, 4]=fixed_new()
+	var stats: FixedArray[u64, 3]=fixed_new()
+	var lengths: FixedArray[u32, 2]=fixed_new()
+	var src: FixedArray[u32, 12]=fixed_new()
+	var dst: FixedArray[u32, 12]=fixed_new()
+	var runs: FixedArray[u32, 3]=fixed_new()
+	var s: FixedArray[u32, 16]=fixed_new()
+	var p: FixedArray[u32, 6]=fixed_new()
+	var ends: FixedArray[u32, 4]=fixed_new()
+	var cmps: u64=0
+	var work: u64=0
+	var pending: u32=1
+	src[2]=1
+	src[3]=1
+	if repeat:
+		src[4]=as_u32(data[0])<<24
+		src[7]=2
+		src[8]=1
+		src[9]=SW_NONE
+		src[10]=as_u32(data[2])<<24
+		for i in 0..<3:
+			if sw_rows_merge(edit s: s.as_mut_slice(), src: src.as_slice(), edit dst: dst.as_mut_slice(), edit runs: runs.as_mut_slice(), a: b"", b: b"", stale: false)!=i+1: return false
+		if not sw_rows_order(src: dst.as_slice(), edit handles: h.as_mut_slice().take_mut(1024), edit leaves: l.as_mut_slice().take_mut(2), edit stats: stats.as_mut_slice()): return false
+		if sw_rows_histogram(src: dst.as_slice(), edit counts: lengths.as_mut_slice())!=2: return false
+		cmps=sw_rows_work(s: s.as_slice(), moves: false)
+		work=2+sw_rows_work(s: s.as_slice(), moves: true)+stats[2]
+		pending=0
+	else:
+		if sw_rows_plan(edit p: p.as_mut_slice(), leaves: l.as_slice().take(0), leaf: 0, place: 0, same: false)!=1: return false
+		if not sw_rows_link(edit p: p.as_mut_slice(), edit leaves: l.as_mut_slice().take_mut(2), edit handles: h.as_mut_slice().take_mut(1024), row: src.as_slice(), same: false, lose: false): return false
+		stats[0]=sw_rows_put_bytes(before: 0, key: 1, prior: SW_NONE, value: 1)
+		stats[1]=as_u64(sw_rows_puts(edit counts: lengths.as_mut_slice(), key: 1, prior: SW_NONE, value: 1))
+		work=1+as_u64(p[5])
+		src[1]=2
+	stats[2]=1
+	let n=1+sw_rows_leaf_count(pending)
+	if not sw_rows_order(src: src.as_slice().take(6*pending), edit handles: h.as_mut_slice().take_mut(1024*n), edit leaves: l.as_mut_slice().take_mut(2*n), edit stats: stats.as_mut_slice()): return false
+	if stats[0]!=puts or work+stats[2]!=moves or stats[1]!=2: return false
+	let size=sw_rows_histogram(src: src.as_slice().take(6*pending), edit counts: lengths.as_mut_slice())
+	if sw_rows_max_key(size)!=max_key or lengths[1]!=1+pending: return false
+	ends[2]=n
+	for i in 0..<2:
+		let at=sw_rows_next(edit ends: ends.as_mut_slice(), leaves: l.as_slice().take(2*n), reverse: false)
+		if at==SW_NONE: return false
+		let pos=h[4*at+1]
+		if h[4*at+2]!=1 or data[pos]!=want[2*i]: return false
+		if h[4*at+3]==SW_NONE:
+			if want[2*i+1]!=0: return false
+		else:
+			if h[4*at+3]!=1 or data[pos+1]!=want[2*i+1]: return false
+	if sw_rows_next(edit ends: ends.as_mut_slice(), leaves: l.as_slice().take(2*n), reverse: false)!=SW_NONE: return false
+	for i in 0..<2:
+		if repeat and i==1: break
+		let key=data.tail(2*i).take(1)
+		let at=sw_test_seek(leaves: l.as_slice().take(2*n), rows: h.as_slice(), data:, key:, after: false, edit c: p.as_mut_slice())
+		cmps+=as_u64(p[5])
+		if repeat:
+			if at==SW_NONE or h[4*at+1]!=0 or h[4*at+3]!=1: return false
+	return cmps==compares

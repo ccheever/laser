@@ -71,7 +71,7 @@ fn values(map: &contract::SourceMap) {
     }
 }
 
-fn mapped() {
+fn mapped_records() {
     let root = tempfile::tempdir().unwrap();
     let entry = root.path().join("app.contract");
     let source = fixture(3);

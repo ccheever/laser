@@ -6,15 +6,46 @@ from pathlib import Path
 # the route from its ABI arguments, independently of the adapter source.
 ROUTES = {
     'ast_impact': ('scope', ['root','app','platform','ios']),
-    'ast_io': ('write', ['read','write']),
-    'ast_walk': ('copy', ['size','copy']),
+    'ast_io': ('(2 * write as usize + (state != 0) as usize)', ['read/start','read/next','write/start','write/next']),
+    'ast_walk': ('(2 * copy as usize + (state != 0) as usize)', ['size/start','size/next','copy/start','copy/next']),
     'ast_event': ('done', ['start','done']),
     'ast_publication': ('(state >= 3)', ['stage','publish']),
-    'ast_choose': ('(!selected.is_empty())', ['count','select']),
+    'ast_fonts': ('discovered', ['declared','discovered']),
+    'ast_step': ('(if state == 0 {0} else if state == 10 {1} else {2})', ['start','cleanup','complete']),
+    'ast_refusal': ('(!dst.is_empty())', ['size','write']),
+}
+
+# Some calls have identical ABI arguments and different jobs. Give each
+# caller its own Rust binding to the *same* K symbol. Only the foreign
+# return below records a hit. The inventory is independent of this list.
+SITES = {
+    'ast_impact_index': ('encode','decode'),
+    'ast_choose': ('count','select'),
+    'ast_matches': ('core','optional'),
+    'ast_sort': ('entries','resources'),
 }
 
 def entries():
     return set(Path(__file__).with_name('runtime.txt').read_text().split())
+
+def audit_callers(src):
+    """Require deliberate handling of every repeated binding in the overlay."""
+    from collections import Counter
+    calls=Counter(name for path in src.rglob('*.rs')
+                  for name in re.findall(r'\bast::(ast_\w+)',path.read_text()))
+    # IO and walk split both the operation and first/subsequent requests.
+    # The four lookup scopes are multiplexed by a single helper.
+    expected=Counter({route.split('/')[0]:1 for route in entries()})
+    for symbol,(_,labels) in ROUTES.items():
+        expected[symbol]=len(labels)
+    expected['ast_impact']=1
+    expected['ast_io']=expected['ast_walk']=2
+    for symbol,sites in SITES.items():
+        del expected[symbol]
+        for site in sites:
+            expected[symbol+'_for_'+site]=1
+    assert expected==calls,('review K call sites',expected-calls,calls-expected)
+    return dict(bindings=len(calls),sites=sum(calls.values()),routes=len(entries()))
 
 def require(observed, required):
     missing=required-set(observed)
@@ -23,11 +54,18 @@ def require(observed, required):
         raise AssertionError(f'missing K routes {sorted(missing)}, unexpected {sorted(extra)}')
 
 def instrument(src):
+    aliases={}
+    for symbol,sites in SITES.items():
+        binding,=re.findall(r'^pub fn '+symbol+r'\(.*?^\}',src,re.M|re.S)
+        for site in sites:
+            alias=symbol+'_for_'+site
+            aliases[alias]=symbol+'/'+site
+            src+='\n'+binding.replace('pub fn '+symbol+'(', 'pub fn '+alias+'(')+'\n'
     calls=[]
     def intercept(match):
         name=match[1]
         calls.append(name)
-        route=f'"{name}"'
+        route='"'+aliases.get(name,name)+'"'
         if name in ROUTES:
             index,labels=ROUTES[name]
             values=','.join(f'"{name}/{label}"' for label in labels)
@@ -79,58 +117,40 @@ def withhold(work,exe,observed):
 
 def rust_fallbacks(work, args, more):
     """Compile the audit substitutions separately, keeping every sibling intact."""
-    import shutil
-    original=Path(os.environ['RUST_TREE'])/'apple/stamp/src'
-    target=work/'fallback'
-    if target.exists():
-        shutil.rmtree(target)
-    shutil.copytree(work/'overlay/apple/stamp/src',target)
-    cases=[
-        ('fs_confined.rs','pub fn dir_bytes','ast_sort_paths'),
-        ('gesture.rs','pub fn needs_gesture_bridge','ast_bridge'),
-        ('manifest_impact.rs','pub fn top_level','ast_impact/root'),
-    ]
+    from controls import variants
+    target,cases=variants(work)
+    lib=work/'libfallback.rlib'
+    subprocess.run([*args,*more,target/'lib.rs','--crate-name','fallback','--crate-type=rlib','-o',lib],check=True)
+    link=[f'exact_apple_stamp={lib}' if s.startswith('exact_apple_stamp=') else s for s in args]
+    exe=work/'fallback-test'
+    subprocess.run([*link,'-Aunused_imports','oracle/harvest.rs','-o',exe],check=True)
     results=[]
-    for filename,start,missing in cases:
-        path=target/filename
-        before=path.read_text()
-        source=(original/filename).read_text()
-        if filename=='fs_confined.rs':
-            # The reviewer's replacement still uses K for the directory
-            # walk, raw entry order, slash conversion and total.
-            body=before[before.index(start):].split('    let rows = ordered_with(')[0]
-            sort=source[source.index('    files.sort_by('):source.index('    Ok((files.iter()')]
-            body+='    let mut files = walk(dir, None, false)?;\n'+sort+'    let rows = files;\n'
-            body+=before[before.index('    Ok((',before.index(start)):].rstrip()
-        elif filename=='gesture.rs':
-            body='use exact_plan::{BindingKind,EventKind};\n'+source[source.index(start):source.index('/// Gesture nodes')]
-        else:
-            # Avoid a name clash with the shared K lookup used by app and host.
-            body=source[source.index('fn lookup('):source.index('pub fn app_key')].replace('lookup(', 'rust_lookup(')
-        a=before.index(start)
-        b=before.index('\n}',a)+2
-        path.write_text(before[:a]+body+before[b:])
-        lib=work/'libfallback.rlib'
-        subprocess.run([*args,*more,target/'lib.rs','--crate-name','fallback','--crate-type=rlib','-o',lib],check=True)
-        link=[f'exact_apple_stamp={lib}' if s.startswith('exact_apple_stamp=') else s for s in args]
-        exe=work/'fallback-test'
-        subprocess.run([*link,'-Aunused_imports','oracle/harvest.rs','-o',exe],check=True)
+    for filename,key,missing in cases:
         watch=work/'fallback-observed.txt'
         trace=work/'fallback.jsonl'
         for p in [watch,trace]:
             p.unlink(missing_ok=True)
-        output=subprocess.check_output([exe],text=True,env=dict(os.environ,AST_WATCH=str(watch),AST_TRACE=str(trace)))
+        env=dict(os.environ,AST_WATCH=str(watch),AST_TRACE=str(trace),AST_REPLACE=key)
+        output=subprocess.check_output([exe],text=True,env=env)
         vectors=''.join(line[2:] for line in output.splitlines(keepends=True) if line.startswith('V\t'))
-        assert vectors==(work/'vectors.tsv').read_text()
-        assert trace.read_bytes()==(work/'trace.jsonl').read_bytes()
+        indices=''.join(line for line in output.splitlines(keepends=True) if line.startswith('INDEX\t'))
+        assert vectors==(work/'vectors.tsv').read_text(),key
+        assert trace.read_bytes()==(work/'trace.jsonl').read_bytes(),key
+        assert indices==(work/'indices.txt').read_text(),key
         calls=witnesses(watch)
-        require(calls,entries()-{missing})
+        required=entries()
+        absent=required-set(calls)
+        assert missing in absent and not set(calls)-required,(key,missing,absent)
+        # The reviewer's isolated faults must preserve every sibling.
+        if key.split('::')[1] in ('visit_u64','visit_bytes','relative_order','needs_gesture_bridge','top_level'):
+            require(calls,required-{missing})
         try:
-            require(calls,entries())
+            require(calls,required)
         except AssertionError as error:
             assert missing in str(error)
-            results.append(dict(adapter=filename,refused=str(error)))
+            results.append(dict(adapter=filename,entry=key,refused=str(error)))
+            print('refused',key,sorted(absent),flush=True)
         else:
-            raise AssertionError(f'accepted Rust fallback for {missing}')
-        path.write_text(before)
+            raise AssertionError(f'accepted Rust fallback for {key}')
+    assert len(results)==len(cases)
     return results

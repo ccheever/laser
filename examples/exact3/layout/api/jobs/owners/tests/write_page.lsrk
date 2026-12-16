@@ -1,0 +1,40 @@
+pub fn test_la_jobs_write_page() -> bool:
+	facets fuel
+	var p: LaJobWritePage=LaJobWritePage()
+	var token: FixedArray[u64, 3]=fixed_new()
+	var short: FixedArray[u64, 2]=fixed_new()
+	if p.la_jobs_store_transfer(slot: 0, token: token.as_slice())!=0: return false
+	token[0]=0x100000001
+	token[1]=0x200000002
+	token[2]=0xffffffffffffffff
+	if p.la_jobs_store_transfer(slot: 0, token: short.as_slice())!=0: return false
+	if p.la_jobs_store_transfer(slot: 1, token: token.as_slice())!=0: return false
+	if p.la_jobs_load_transfer(slot: 0, take: true, edit token: token.as_mut_slice())!=0: return false
+	for i in 0..<4096:
+		token[2]=0xffffffffffffffff-as_u64(i)
+		if p.la_jobs_store_transfer(slot: i, token: token.as_slice())!=1: return false
+	if p.la_jobs_store_transfer(slot: 4096, token: token.as_slice())!=0: return false
+	if p.la_jobs_store_transfer(slot: 0, token: token.as_slice())!=0: return false
+	if p.la_jobs_load_transfer(slot: 0, take: true, edit token: short.as_mut_slice())!=0: return false
+	for i in 0..<4096:
+		let index=4095-i
+		if p.la_jobs_load_transfer(slot: index, take: false, edit token: token.as_mut_slice())!=1: return false
+		if token[0]!=0x100000001 or token[1]!=0x200000002 or token[2]!=0xffffffffffffffff-as_u64(index): return false
+		if p.la_jobs_load_transfer(slot: index, take: true, edit token: token.as_mut_slice())!=1: return false
+		if p.la_jobs_load_transfer(slot: index, take: true, edit token: token.as_mut_slice())!=0: return false
+	token[2]=1
+	if p.la_jobs_store_transfer(slot: 0, token: token.as_slice())!=1: return false
+	token[2]=3
+	return p.la_jobs_load_transfer(slot: 0, take: true, edit token: token.as_mut_slice())==1 and token[2]==1
+
+pub fn test_la_jobs_spare_capture() -> bool:
+	var p: LaJobWritePage=LaJobWritePage()
+	var token: FixedArray[u64, 3]=fixed_new()
+	token[0]=0x100000007
+	token[2]=1
+	if p.la_jobs_store_transfer(slot: 0, token: token.as_slice())!=1: return false
+	token[0]=0
+	token[1]=3
+	token[2]=0
+	if p.la_jobs_load_transfer(slot: 0, take: true, edit token: token.as_mut_slice())!=1: return false
+	return token[0]==0x100000007 and token[1]==0 and token[2]==1

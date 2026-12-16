@@ -1,0 +1,13 @@
+file	line	class	was	became	result	seconds	source
+stream.lsrk	16	1	relation==2 and not web_regions_put(edit dst:, edit pos:, s: b":")	false	refused	5	if relation==2 and not web_regions_put(edit dst:, edit pos:, s: b":"): return -1
+stream.lsrk	17	1	or	and	refused	6	if tag==3 or tag==11:
+stream.lsrk	21	1	tag==11 and not web_regions_put(edit dst:, edit pos:, s: b"const regionContinuation=")	false	refused	4	if tag==11 and not web_regions_put(edit dst:, edit pos:, s: b"const regionContinuation="): return -1
+stream.lsrk	24	1	not web_regions_pad(edit buf: temp, size:, available: dst.len)	false	refused	4	if not web_regions_pad(edit buf: temp, size:, available: dst.len): return -1
+stream.lsrk	75	1	==	!=	refused	4	else if id==2:
+stream.lsrk	84	1	rc<0	true	refused	6	if rc<0: return -as_i64(id)
+stream.lsrk	89	1	and	or	refused	4	if (id==1 and redirects and present) or (id==3 and not redirects and present): next=2
+stream.lsrk	136	1	phase==2 and web_regions_begins(s: rest, prefix: close)	true	refused	5	else if phase==2 and web_regions_begins(s: rest, prefix: close):
+stream.lsrk	145	1	last and phase!=0	false	refused	4	if last and phase!=0: return -3
+stream.lsrk	153	1	state.len<2 or state[0]>2 or width>s.len or flags>31	false	refused	4	if state.len<2 or state[0]>2 or width>s.len or flags>31: return -3
+stream.lsrk	153	1	>	>=	refused	3	if state.len<2 or state[0]>2 or width>s.len or flags>31: return -3
+stream.lsrk	157	1	pass==3	false	refused	5	if pass==3: return web_regions_option(s:, open: b"/*single{*/", close: b"/*}single*/", yes: (flags&4)!=0, width:, last:, edit state:, edit dst:)

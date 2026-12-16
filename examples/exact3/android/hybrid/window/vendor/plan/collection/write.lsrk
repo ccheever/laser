@@ -1,0 +1,72 @@
+// The digest chooses both the declaration layout and the linked reader.
+// Backpatch the block length after emitting all its fields. The caller
+// keeps the mark private until the complete body has been appended.
+fn plan_collection_emit(source: Slice[u8], d: PlanDeclaration, sites: Arena[PlanWriteSite], edit work: Arena[u64], parts: Arena[PlanServedPart], texts: Arena[PlanText], body: Slice[u8], edit dst: Arena[u8]) -> bool:
+	facets no_gc, fuel
+	let digest=plan_collection_digest(d:, parts:, data: source)
+	if not plan_writer_bytes(edit dst:, b: b"EXCL"): return false
+	if not plan_writer_u64(edit dst:, v: digest): return false
+	let at=dst.len
+	if not plan_writer_u32(edit dst:, v: 0): return false
+	let first=dst.len
+	if not dst.push(1) or not plan_env_write_text(edit dst:, data: source, text: d.name): return false
+	let rows=plan_write_sites_access(sites: d.sites, edit work:)
+	if rows.start==PLAN_NONE: return false
+	if not plan_env_write_declaration(edit dst:, data: source, sites:, texts:, item: d): return false
+	if d.served!=PLAN_NONE:
+		let extended=digest==PLAN_COLLECTION_EXTENDED_DIGEST
+		if not plan_env_write_served(edit dst:, data: source, texts:, item: parts.at(d.served), extended:): return false
+	let n=dst.len-first
+	for i in 0..<4: dst[at+i]=as_u8(n>>(8*i))
+	if not plan_writer_u32(edit dst:, v: body.len): return false
+	return plan_writer_bytes(edit dst:, b: body)
+
+// A declaration slice is observed only at its length and its first
+// element. Supply the empty placeholder when count is zero.
+fn plan_collection_preflight(header: PlanHeader, text, source: Slice[u8], count: u32, d: PlanDeclaration, edit work: Arena[u64], parts: Arena[PlanServedPart], texts: Arena[PlanText]) -> PlanCollectionError:
+	facets no_gc, fuel
+	if count==0: return plan_collection_format(plan_error(tag: PLAN_BAD_COUNT, x: 0, y: 0))
+	if count!=1: return plan_collection_status(name: d.name, reason: PLAN_REFUSE_COUNT)
+	if not plan_write_sites_charge_encode(sites: d.sites, edit work:): return plan_collection_format(plan_error(tag: PLAN_INVALID, x: 0, y: 0))
+	let reason=plan_collection_validate_declaration(d:, parts:, texts:, data: source, projected: true)
+	if reason!=0: return plan_collection_status(name: d.name, reason:)
+	if header.snapshot_entry.len!=0: return plan_collection_format(plan_error(tag: PLAN_WRONG_ENTRY, x: 0, y: 0))
+	let s=header.surface
+	if plan_collection_text(data: text, name: s, want: b"terminal"):
+		return plan_collection_format(plan_error(tag: PLAN_WRONG_SURFACE, x: as_u64(s.offset)|(as_u64(s.len)<<32), y: 0))
+	return plan_collection_status(name: d.name, reason: 0)
+
+fn plan_collection_plan_encode(header: PlanHeader, tables: Arena[PlanTable], cells: Arena[u64], data: Slice[u8], spans: Arena[PlanText], text, bytes, code, source: Slice[u8], count: u32, d: PlanDeclaration, sites: Arena[PlanWriteSite], edit work: Arena[u64], parts: Arena[PlanServedPart], texts: Arena[PlanText], edit body: Slice[u8], edit scratch: Slice[u32], edit map: Slice[u64], edit dst: Arena[u8]) -> PlanCollectionError:
+	facets no_gc, fuel
+	let first=plan_collection_preflight(header:, text:, source:, count:, d:, edit work:, parts:, texts:)
+	if first.tag!=0: return first
+	var ordinary: Arena[u8]=arena_new(0)
+	if not plan_encode(header:, tables:, cells:, data:, spans:, text:, bytes:, code:, edit dst: ordinary):
+		return plan_collection_format(plan_error(tag: PLAN_CAPACITY, x: 0, y: 0))
+	if not plan_codec_loan(src: ordinary, edit dst: body): return plan_collection_room(which: 0, need: as_u64(ordinary.len), have: body.len)
+	let space=plan_collection_body_space(d)
+	if map.len<space: return plan_collection_room(which: 2, need: as_u64(space), have: map.len)
+	var at=PLAN_NONE
+	let guard=plan_collection_body_check(data: body.take(ordinary.len), source:, d:, sites:, edit work:, parts:, texts:, extended: true, projected: true, expected: PLAN_COLLECTION_ORDINARY_EACH, edit scratch: map, edit at:)
+	if guard.tag!=0: return guard
+	let e=plan_validate_admitted(header:, tables:, cells:, data:, spans:, text:, bytes:, code:, admitted: plan_schema_all_mask(), edit scratch:)
+	if e.tag==PLAN_CAPACITY: return plan_collection_room(which: 1, need: e.x, have: scratch.len)
+	if e.tag!=PLAN_OK: return plan_collection_format(e)
+	let pages=scratch.take(tables.at(PLAN_TABLE_RESOURCE_PAGES).rows)
+	var visits: u32=0
+	var instructions: u32=0
+	let checked=plan_collection_check_decoded(tables:, cells:, data:, spans:, text:, code:, source:, d:, sites:, edit work:, parts:, texts:, extended: true, pages:, edit map:, edit visits:, edit instructions:)
+	if checked.refusal.error.tag==PLAN_CAPACITY: return plan_collection_room(which: 2, need: checked.refusal.error.x, have: map.len)
+	if checked.tag!=0: return checked
+	body[at]=PLAN_COLLECTION_EACH
+	let mark=dst.len
+	if not plan_collection_emit(source:, d:, sites:, edit work:, parts:, texts:, body: body.take(ordinary.len), edit dst:):
+		let _=plan_writer_rollback(edit dst:, mark:)
+		return plan_collection_format(plan_error(tag: PLAN_CAPACITY, x: 0, y: 0))
+	return checked
+
+fn plan_collection_plan_from_plan(header: PlanHeader, tables: Arena[PlanTable], cells: Arena[u64], data: Slice[u8], spans: Arena[PlanText], text, bytes, code, source: Slice[u8], d: PlanDeclaration, sites: Arena[PlanWriteSite], edit work: Arena[u64], parts: Arena[PlanServedPart], texts: Arena[PlanText], edit body: Slice[u8], edit scratch: Slice[u32], edit map: Slice[u64], edit dst: Arena[u8], edit opened: PlanCollectionPlan) -> PlanCollectionError:
+	facets no_gc, fuel
+	let e=plan_collection_plan_encode(header:, tables:, cells:, data:, spans:, text:, bytes:, code:, source:, count: 1, d:, sites:, edit work:, parts:, texts:, edit body:, edit scratch:, edit map:, edit dst:)
+	if e.tag==0: let _=plan_collection_open(d:, source:, edit opened:)
+	return e

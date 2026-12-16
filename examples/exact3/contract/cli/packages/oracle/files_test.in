@@ -1,29 +1,29 @@
 from "files.lsrk" import cli_capture_begin, cli_capture_read, cli_capture_read_at, cli_capture_canonical, cli_capture_complete, cli_capture_refusal
 
-fn cli_pkg_turn(key, reply: Slice[u8], ok: bool, opens, id: u32, expected: Slice[u8], edit rows: Slice[u32], edit bytes: Slice[u8]) -> bool:
+fn cli_pkg_turn(key, reply: Slice[u8], ok: bool, opens: u64, id: u32, expected: Slice[u8], edit rows: Slice[u32], edit bytes: Slice[u8]) -> bool:
 	facets fuel
 	var status=cli_capture_read(key:, edit rows:, edit bytes:)
 	if status==4:
-		status=cli_capture_complete(attempt: rows[2], ok:, text: reply, edit rows:, edit bytes:)
-	if opens!=rows[2] or rows[3]!=0: return false
+		status=cli_capture_complete(attempt: as_u64(rows[2])|(as_u64(rows[5])<<32), ok:, text: reply, edit rows:, edit bytes:)
+	if opens!=(as_u64(rows[2])|(as_u64(rows[5])<<32)) or rows[3]!=0: return false
 	if id==4294967295: return status==1
 	if status!=0 or rows[4]!=id: return false
-	let at=5+4*id
+	let at=6+4*id
 	return expected.len==rows[at+3] and bytes.eq_at(rows[at+2],expected)
 
 pub fn test_cli_capture_short() -> bool:
 	facets fuel
-	var r: FixedArray[u32,9]=fixed_new()
+	var r: FixedArray[u32,10]=fixed_new()
 	var b: FixedArray[u8,5]=fixed_new()
 	let rows=r.as_mut_slice()
 	let bytes=b.as_mut_slice()
-	if cli_capture_begin(edit rows: rows.take_mut(4))!=2: return false
-	if cli_capture_read_at(edit rows: rows.take_mut(4))!=2: return false
-	if cli_capture_read(key: b"", edit rows: rows.take_mut(4), edit bytes:)!=2: return false
+	if cli_capture_begin(edit rows: rows.take_mut(5))!=2: return false
+	if cli_capture_read_at(edit rows: rows.take_mut(5))!=2: return false
+	if cli_capture_read(key: b"", edit rows: rows.take_mut(5), edit bytes:)!=2: return false
 	if cli_capture_begin(edit rows:)!=0: return false
-	if cli_capture_read_at(edit rows: rows.take_mut(5))!=4: return false
-	if cli_capture_canonical(root: b"/", key: b"/", ok: true, edit rows: rows.take_mut(5), edit bytes:)!=2: return false
-	if cli_capture_canonical(root: b"/", key: b"/", ok: false, edit rows: rows.take_mut(5), edit bytes:)!=1: return false
+	if cli_capture_read_at(edit rows: rows.take_mut(6))!=4: return false
+	if cli_capture_canonical(root: b"/", key: b"/", ok: true, edit rows: rows.take_mut(6), edit bytes:)!=2: return false
+	if cli_capture_canonical(root: b"/", key: b"/", ok: false, edit rows: rows.take_mut(6), edit bytes:)!=1: return false
 	if cli_capture_read_at(edit rows:)!=4: return false
 	if cli_capture_read_at(edit rows:)!=6: return false
 	if cli_capture_read(key: b"x", edit rows:, edit bytes:)!=6: return false
@@ -44,9 +44,32 @@ pub fn test_cli_capture_short() -> bool:
 	if cli_capture_read(key: b"\xff", edit rows:, edit bytes:)!=4: return false
 	if cli_capture_complete(attempt: 1, ok: true, text: b"\xc0", edit rows:, edit bytes:)!=3: return false
 	rows[2]=4294967295
+	rows[5]=4294967295
 	if cli_capture_read(key: b"a", edit rows:, edit bytes:)!=7: return false
 	if cli_capture_refusal(edit dst: bytes)!= -1: return false
 	return rows[0]==0 and rows[1]==0 and rows[3]==0
+
+pub fn test_cli_capture_carry() -> bool:
+	facets fuel
+	var r: FixedArray[u32,16]=fixed_new()
+	var b: FixedArray[u8,5]=fixed_new()
+	let rows=r.as_mut_slice()
+	let bytes=b.as_mut_slice()
+	rows[5]=99
+	if cli_capture_begin(edit rows:)!=0 or rows[5]!=0: return false
+	rows[2]=4294967295
+	if cli_capture_read(key: b"x", edit rows: rows.take_mut(9), edit bytes:)!=2: return false
+	if rows[2]!=4294967295 or rows[5]!=0: return false
+	if cli_capture_read(key: b"x", edit rows:, edit bytes:)!=4: return false
+	if cli_capture_complete(attempt: 0, ok: true, text: b"x", edit rows:, edit bytes:)!=6: return false
+	if cli_capture_complete(attempt: 4294967296, ok: true, text: b"x", edit rows:, edit bytes:)!=0: return false
+	rows[2]=4294967294
+	rows[5]=4294967295
+	if cli_capture_read(key: b"a", edit rows: rows.take_mut(15), edit bytes:)!=2: return false
+	if cli_capture_read(key: b"a", edit rows:, edit bytes:)!=4: return false
+	if cli_capture_complete(attempt: 18446744073709551615, ok: true, text: b"a", edit rows:, edit bytes:)!=0: return false
+	if cli_capture_read(key: b"x", edit rows:, edit bytes:)!=0 or rows[4]!=0: return false
+	return cli_capture_read(key: b"b", edit rows:, edit bytes:)==7
 
 pub fn test_cli_capture_trace() -> bool:
 	facets fuel

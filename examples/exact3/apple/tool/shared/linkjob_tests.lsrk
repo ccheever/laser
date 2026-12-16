@@ -1,0 +1,50 @@
+from "types.lsrk" import AtBuildAction, AtSpan
+from "link_job.lsrk" import AtLinkJob, at_link_begin, at_link_submit, at_link_complete, at_link_release
+
+fn link_fixture(tag,inputs,lock: u32) -> AtLinkJob:
+	return at_link_begin(generation: 9, inputs:, action: AtBuildAction(tag:, payload: 88), sources: AtSpan(start: 2, length: 3), lock:)
+
+@export_abi
+pub fn test_at_link_whole() -> bool:
+	var j=link_fixture(tag: 11, inputs: 3, lock: 42)
+	if j.phase!=0 or j.product!=0xffffffff or j.failure!=0xffffffff or j.action.payload!=88: return false
+	if at_link_complete(edit job: j, generation: 9, product: 1, failure: 0xffffffff): return false
+	if at_link_submit(edit job: j, generation: 8, source_count: 5, testing: false): return false
+	if at_link_submit(edit job: j, generation: 9, source_count: 1, testing: false): return false
+	if at_link_submit(edit job: j, generation: 9, source_count: 4, testing: false): return false
+	if not at_link_submit(edit job: j, generation: 9, source_count: 5, testing: false): return false
+	if at_link_submit(edit job: j, generation: 9, source_count: 5, testing: false): return false
+	if at_link_release(edit job: j, generation: 9)!=0xffffffff or j.phase!=1: return false
+	if at_link_complete(edit job: j, generation: 8, product: 0, failure: 0xffffffff): return false
+	if at_link_complete(edit job: j, generation: 9, product: 1, failure: 2): return false
+	if not at_link_complete(edit job: j, generation: 9, product: 0, failure: 0xffffffff): return false
+	if j.product!=0 or j.failure!=0xffffffff or j.phase!=2: return false
+	if at_link_complete(edit job: j, generation: 9, product: 1, failure: 0xffffffff): return false
+	if at_link_release(edit job: j, generation: 8)!=0xffffffff: return false
+	if at_link_release(edit job: j, generation: 9)!=42 or j.phase!=3: return false
+	return at_link_release(edit job: j, generation: 9)==0xffffffff
+
+@export_abi
+pub fn test_at_link_options() -> bool:
+	facets fuel
+	for tag in 0..<13:
+		var j=link_fixture(tag:, inputs: 0, lock: 0)
+		let valid=at_link_submit(edit job: j, generation: 9, source_count: 6, testing: false)
+		if valid!=(tag!=7 and tag<12): return false
+		if tag==7:
+			if not at_link_submit(edit job: j, generation: 9, source_count: 6, testing: true): return false
+		if tag<12:
+			if not at_link_complete(edit job: j, generation: 9, product: 0xffffffff, failure: 17): return false
+			if j.product!=0xffffffff or j.failure!=17: return false
+		if at_link_release(edit job: j, generation: 9)!=0: return false
+	var missing=link_fixture(tag: 1, inputs: 0xffffffff, lock: 0)
+	var absent=link_fixture(tag: 1, inputs: 1, lock: 0xffffffff)
+	if at_link_submit(edit job: missing, generation: 9, source_count: 5, testing: true): return false
+	return not at_link_submit(edit job: absent, generation: 9, source_count: 5, testing: true)
+
+@export_abi
+pub fn test_at_link_empty_sources() -> bool:
+	var j=link_fixture(tag: 0, inputs: 1, lock: 0)
+	j.sources=AtSpan(start: 2, length: 0)
+	if not at_link_submit(edit job: j, generation: 9, source_count: 2, testing: false): return false
+	return at_link_complete(edit job: j, generation: 9, product: 0xffffffff, failure: 0xffffffff)

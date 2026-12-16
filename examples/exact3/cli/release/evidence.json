@@ -12,7 +12,7 @@
       "exit": 0
     },
     {
-      "cmd": "$LASER build manual.lsrk --release --lean --target=wasm32 --wasm-ld-arg -z --wasm-ld-arg stack-size=2097152 --wasm-export laser_xcli_record_append --wasm-export laser_xcli_lookup --wasm-export laser_xcli_catalog_append --wasm-export laser_xcli_session_step --wasm-export laser_xcli_archive_advance --wasm-export laser_xcli_archive_site --wasm-export laser_xcli_update_success --wasm-export laser_xcli_macos --wasm-export laser_xcli_ios --wasm-export laser_xcli_replay --wasm-export laser_xcli_verify --wasm-export laser_xcli_wait --wasm-export laser_xcli_update --wasm-export laser_xcli_android_stderr --wasm-export laser_xcli_android_begin --wasm-export laser_xcli_android_packet --wasm-export laser_xcli_android_reply --wasm-export laser_xcli_sign_choice --wasm-export laser_xcli_sign_action --wasm-export laser_xcli_step_line --wasm-export laser_xcli_step_finish --wasm-export laser_xcli_revision --wasm-export laser_xcli_why --wasm-export laser_xcli_why_result --wasm-export laser_xcli_setup --wasm-export laser_xcli_host_pack --wasm-export laser_xcli_build --wasm-export laser_xcli_web_measure --wasm-export laser_xcli_build_sdk --wasm-export laser_xcli_setup_probe --wasm-export laser_xcli_signing_unavailable --wasm-export laser_xcli_push_receipt --wasm-export laser_xcli_push_pair --wasm-export laser_xcli_push --wasm-export laser_xcli_symbolicate --wasm-export laser_xcli_files_begin --wasm-export laser_xcli_files_push --wasm-export laser_xcli_files_select --wasm-export laser_xcli_symbols --wasm-export laser_xcli_migrate --json",
+      "cmd": "$LASER build manual.lsrk --release --lean --target=wasm32 --wasm-ld-arg -z --wasm-ld-arg stack-size=2097152 --wasm-export laser_xcli_record_append --wasm-export laser_xcli_lookup --wasm-export laser_xcli_catalog_append --wasm-export laser_xcli_session_step --wasm-export laser_xcli_archive_advance --wasm-export laser_xcli_archive_site --wasm-export laser_xcli_update_success --wasm-export laser_xcli_macos --wasm-export laser_xcli_ios --wasm-export laser_xcli_replay --wasm-export laser_xcli_verify --wasm-export laser_xcli_wait --wasm-export laser_xcli_update --wasm-export laser_xcli_android_stderr --wasm-export laser_xcli_android_begin --wasm-export laser_xcli_android_packet --wasm-export laser_xcli_android_reply --wasm-export laser_xcli_sign_choice --wasm-export laser_xcli_sign_action --wasm-export laser_xcli_step_line --wasm-export laser_xcli_step_finish --wasm-export laser_xcli_revision --wasm-export laser_xcli_why --wasm-export laser_xcli_why_result --wasm-export laser_xcli_setup --wasm-export laser_xcli_host_pack --wasm-export laser_xcli_build --wasm-export laser_xcli_web_measure --wasm-export laser_xcli_build_sdk --wasm-export laser_xcli_setup_probe --wasm-export laser_xcli_signing_unavailable --wasm-export laser_xcli_push_receipt --wasm-export laser_xcli_push_pair --wasm-export laser_xcli_push --wasm-export laser_xcli_symbolicate --wasm-export laser_xcli_migration_open --wasm-export laser_xcli_files_begin --wasm-export laser_xcli_files_push --wasm-export laser_xcli_files_select --wasm-export laser_xcli_symbols --wasm-export laser_xcli_migrate --json",
       "exit": 0
     },
     {
@@ -69,6 +69,18 @@
     },
     {
       "cmd": "$WORK/mac_cases",
+      "exit": 0
+    },
+    {
+      "cmd": "rustc $WORK/presentation_cases.rs @flags -L . -lstatic=manual -o presentation_cases",
+      "exit": 0
+    },
+    {
+      "cmd": "rustc $WORK/stock_control_presentation_cases.rs @flags -L . -lstatic=manual -o probe_presentation_cases",
+      "exit": 0
+    },
+    {
+      "cmd": "$WORK/presentation_cases",
       "exit": 0
     },
     {
@@ -559,19 +571,19 @@
     "vendor/base/pull.lsrk": "../base/snapshot/007/pull.lsrk",
     "vendor/base/radix.lsrk": "../base/snapshot/007/radix.lsrk",
     "vendor/base/text.lsrk": "../base/snapshot/007/text.lsrk",
-    "catalog/vendor/base/dg_reader.lsrk": "../base/snapshot/007/toml/reader.lsrk",
-    "catalog/vendor/base/diagnostic.lsrk": "../base/toml/diagnostic.lsrk",
     "catalog/vendor/base/digest.lsrk": "../base/snapshot/007/digest.lsrk",
-    "catalog/vendor/base/position.lsrk": "../base/snapshot/007/toml/position.lsrk"
+    "catalog/vendor/toml/diagnostic.lsrk": "../base/toml/diagnostic.lsrk",
+    "catalog/vendor/toml/position.lsrk": "../base/snapshot/007/toml/position.lsrk",
+    "catalog/vendor/toml/reader.lsrk": "../base/snapshot/007/toml/reader.lsrk"
   },
   "lean": {
-    "approved": 7072,
-    "residual": 3797,
-    "modules": 28
+    "approved": 8449,
+    "residual": 4611,
+    "modules": 33
   },
   "tests": {
     "ok": true,
-    "passed": 3274,
+    "passed": 3275,
     "failed": 0,
     "pilot_fuel": 200000000,
     "fuel_exhausted": 0,
@@ -581,14 +593,14 @@
       "pilot"
     ],
     "failures": [],
-    "elapsed_ms": 52051.379,
+    "elapsed_ms": 25515.502,
     "test_report_version": 2,
     "entry_errors": 0
   },
   "wasm32": {
-    "approved": 7072,
-    "residual": 3797,
-    "calls": 23064
+    "approved": 8449,
+    "residual": 4611,
+    "calls": 23070
   },
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "entry_controls": {
@@ -616,6 +628,41 @@
       "driver": "mac_cases",
       "skip": "rejected",
       "replace": "rejected",
+      "bypass_refused": true
+    },
+    "xcli_admit_display": {
+      "driver": "presentation_cases",
+      "skip": "rejected",
+      "replace": "rejected",
+      "stock_returns": 5,
+      "bypass_refused": true
+    },
+    "xcli_admit_requests": {
+      "driver": "presentation_cases",
+      "skip": "rejected",
+      "replace": "rejected",
+      "stock_returns": 5,
+      "bypass_refused": true
+    },
+    "xcli_admit_locale": {
+      "driver": "presentation_cases",
+      "skip": "rejected",
+      "replace": "rejected",
+      "stock_returns": 1,
+      "bypass_refused": true
+    },
+    "xcli_admit_ranges": {
+      "driver": "presentation_cases",
+      "skip": "rejected",
+      "replace": "rejected",
+      "stock_returns": 5,
+      "bypass_refused": true
+    },
+    "xcli_admit_finding": {
+      "driver": "presentation_cases",
+      "skip": "rejected",
+      "replace": "rejected",
+      "stock_returns": 5,
       "bypass_refused": true
     },
     "xcli_update_success": {
@@ -839,6 +886,13 @@
       "stock_returns": 6,
       "bypass_refused": true
     },
+    "xcli_migration_open": {
+      "driver": "migration_cases",
+      "skip": "rejected",
+      "replace": "rejected",
+      "stock_returns": 9,
+      "bypass_refused": true
+    },
     "xcli_files_select": {
       "driver": "migration_cases",
       "skip": "rejected",
@@ -855,6 +909,11 @@
   "macos": {
     "cases": 65,
     "steps": 116
+  },
+  "macos_refusals": {
+    "plans": 5,
+    "refusals": 261,
+    "ranged": 234
   },
   "update_success": 21,
   "catalog_results": 6,
@@ -2749,6 +2808,15 @@
     "refused": 40,
     "equivalent": []
   },
+  "migration_session_mutations": {
+    "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "sha256": "e6e6c1f26464e123960470584be9c529d7ba9b8bd09c1bf7f60cf9adee605e4d",
+    "fast": "if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; head -1 migration_session.lsrk > check.lsrk && cat prefix >> check.lsrk && tail -n +2 migration_session.lsrk >> check.lsrk && cat fast >> check.lsrk && \"$LASER\" test check.lsrk --pilot-fuel 200000000 --native-timeout-ms 3600000 --json",
+    "command": "if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; head -1 migration_session.lsrk > check.lsrk && cat prefix >> check.lsrk && tail -n +2 migration_session.lsrk >> check.lsrk && cat vectors >> check.lsrk && \"$LASER\" test check.lsrk --pilot-fuel 200000000 --native-timeout-ms 3600000 --json",
+    "table": "44879512baa33bc969b0dc358b5b54a3d726e402f9afd67f39ac766a040143b6",
+    "refused": 25,
+    "equivalent": []
+  },
   "sweeps": {
     "ios": {
       "sha256": "99eb9752de079509d10d2e62890b5d89293501849eaf5f81af90491ccdd49f4a",
@@ -2779,7 +2847,8 @@
           "cmd": "$LASER test replay.lsrk --pilot-fuel 200000000 --native-timeout-ms 3600000 --json",
           "exit": 1
         }
-      ]
+      ],
+      "closure": "5ebf8e2cef884c7ab8c8e9aa49110eb2f1f0d5a431f33e2dfafc2ac0217483f3"
     },
     "verify": {
       "sha256": "3f7cc64e3968565500aae3807c0bc4b6df77d9f56ef10614efdf3f4e6ac7ce53",
@@ -2834,7 +2903,8 @@
           "cmd": "$LASER test replay.lsrk --pilot-fuel 200000000 --native-timeout-ms 3600000 --json",
           "exit": 1
         }
-      ]
+      ],
+      "closure": "c3c2bb9da93198cfeb0938844751719deead9ba158e4d0357a96117b54dc553b"
     },
     "update": {
       "sha256": "94637e6b5c095e9d1b39988092a540d6eb25086c5723179c823f7c81d671954a",
@@ -2889,7 +2959,8 @@
           "cmd": "$LASER test replay.lsrk --pilot-fuel 200000000 --native-timeout-ms 3600000 --json",
           "exit": 1
         }
-      ]
+      ],
+      "closure": "fdd0c88c5df0aa416c7ddcbf808298dd5aeeaabd6242a85a500773e93751decd"
     },
     "why": {
       "sha256": "643b2b49ce62744e0b1227a468799d65df11e1b3472c845f1f6b723ff6ad36b8",
@@ -2932,7 +3003,8 @@
           "cmd": "$LASER test replay.lsrk --pilot-fuel 200000000 --native-timeout-ms 3600000 --json",
           "exit": 1
         }
-      ]
+      ],
+      "closure": "2dc7b1cd567d7522ede62181ada9217a8ebee481bc0b4d8ef841f7f7ebd70a64"
     },
     "setup": {
       "sha256": "0f74e2f55213a7643a6e16eff475670eaa3d54a6dbf9fb578d40a624d411ee5a",
@@ -2987,7 +3059,8 @@
           "cmd": "$LASER test replay.lsrk --pilot-fuel 200000000 --native-timeout-ms 3600000 --json",
           "exit": 1
         }
-      ]
+      ],
+      "closure": "8ee3abfac1351703c287f453196ba037319af269ff64c110853a20a605c05035"
     },
     "push": {
       "sha256": "181b05c96c1e7b949c891dd00791a0cebd5a8f9de6dbdb41a2adfdee7371a446",
@@ -3039,7 +3112,8 @@
           "cmd": "$LASER test replay.lsrk --pilot-fuel 200000000 --native-timeout-ms 3600000 --json",
           "exit": 1
         }
-      ]
+      ],
+      "closure": "e07a14ed3651d8cf840457f9c02f015e774b3a877a49ffd45070f79a2e525b94"
     },
     "symbols": {
       "sha256": "b18b179176df77b2b0b7414b8ff4f03b386176e80eb353a1ac5a77d1305e7ce9",
@@ -3094,7 +3168,8 @@
           "cmd": "$LASER test replay.lsrk --pilot-fuel 200000000 --native-timeout-ms 3600000 --json",
           "exit": 1
         }
-      ]
+      ],
+      "closure": "8cbad3b2ae21df14a53f68dd86dca8af782219dc6b2d1e55fb41590585fc9c5f"
     },
     "migrate": {
       "sha256": "6aa5f476a954f24a1b5a9d6b4dc9301a8900c3b2fad0bddf26dc50ab35095df7",
@@ -3146,7 +3221,8 @@
           "cmd": "$LASER test replay.lsrk --pilot-fuel 200000000 --native-timeout-ms 3600000 --json",
           "exit": 1
         }
-      ]
+      ],
+      "closure": "f7d471ba1b83bc45d5cf129d81d62ca11cf8544bec67ce03770613fbf414a07c"
     }
   },
   "mutations": [

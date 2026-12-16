@@ -1,0 +1,45 @@
+// include schema
+// include providers
+// include clip.lsrk
+fn rc_plan_fresh() -> RcClipPlan:
+	return RcClipPlan(span: 0,at: 0,used: 0,clipped: 0,status: 0)
+
+pub fn test_rc_clip_plan() -> bool:
+	facets no_gc, fuel
+	var spans: FixedArray[u64,3]=fixed_new()
+	spans[0]=0x100000001
+	spans[1]=0x100000004
+	spans[2]=0x200000003
+	var order: FixedArray[u8,16]=fixed_new()
+	order[0]=1
+	order[8]=1
+	var rows: FixedArray[u8,40]=fixed_new()
+	rows[36]=64
+	var scratch: FixedArray[RcClipRun,2]=fixed_new()
+	let p=rc_clip_plan(active: true,spans: spans.as_slice(),order: order.as_slice(),rows: rows.as_slice(),cursor: rc_plan_fresh(),edit output: scratch.as_mut_slice())
+	if p.used!=2 or p.status!=2 or p.at!=3 or p.span!=1 or p.clipped!=1: return false
+	if scratch[0].start!=1 or scratch[0].end!=2 or scratch[0].slot!=0: return false
+	if scratch[1].start!=2 or scratch[1].end!=3 or scratch[1].slot!=64: return false
+	let next=rc_clip_plan(active: true,spans: spans.as_slice(),order: order.as_slice(),rows: rows.as_slice(),cursor: p,edit output: scratch.as_mut_slice())
+	if next.status!=1 or next.used!=2 or next.span!=3 or next.at!=0: return false
+	if scratch[0].start!=3 or scratch[0].end!=4 or scratch[0].slot!=0: return false
+	if scratch[1].start!=2 or scratch[1].end!=3 or scratch[1].slot!=64: return false
+	let inactive=rc_clip_plan(active: false,spans: spans.as_slice(),order: order.as_slice(),rows: rows.as_slice(),cursor: p,edit output: scratch.as_mut_slice())
+	if inactive.status!=0 or inactive.used!=0: return false
+	let bad=rc_clip_plan(active: true,spans: spans.as_slice(),order: b"",rows: b"",cursor: rc_plan_fresh(),edit output: scratch.as_mut_slice())
+	if bad.status!=3 or bad.used!=0: return false
+	rows[36]=0
+	let plain=rc_clip_plan(active: true,spans: spans.as_slice(),order: order.as_slice(),rows: rows.as_slice(),cursor: rc_plan_fresh(),edit output: scratch.as_mut_slice())
+	return plain.status==0 and plain.used==2 and plain.clipped==0
+
+pub fn test_rc_clip_plan_last_plain() -> bool:
+	facets no_gc, fuel
+	var spans: FixedArray[u64,1]=fixed_new()
+	spans[0]=2
+	var order: FixedArray[u8,8]=fixed_new()
+	order[0]=1
+	var rows: FixedArray[u8,40]=fixed_new()
+	rows[36]=8
+	var scratch: FixedArray[RcClipRun,2]=fixed_new()
+	let p=rc_clip_plan(active: true,spans: spans.as_slice(),order: order.as_slice(),rows: rows.as_slice(),cursor: rc_plan_fresh(),edit output: scratch.as_mut_slice())
+	return p.status==1 and p.used==2 and scratch[1].slot==0

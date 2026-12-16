@@ -17,13 +17,13 @@ slower on the median. The Rust projected comparator and K use the
 same fixed exact fields. The optimizer can see these constants in
 Rust. Peak memory is for the combined process. Keep shipping Rust.
 
-The second run in oracle/baseline.json loans all five projected fields
-from each of the 45 rows at runtime. Nine alternating pairs measure
-184,320 calls per process after warmup. Both checksums are 7,585,792.
-Median times were 1,317,875 ns for optimized Rust and 1,011,750 ns
-for K through its ABI. Both median process peaks were 1,966,080 bytes.
-The changed measurement reversed the ordering. This comparison excludes
-JSON projection, native rendering and socket costs on a shared machine.
+The audit run in oracle/baseline.json loans all five fields of 47 rows,
+including floating and integer zero cases. Nine alternating pairs made
+192,512 calls per process after warmup with checksum 7,847,936. Median
+times were 1,444,333 ns for optimized Rust and 2,399,042 ns for K.
+Both median process peaks were 1,949,696 bytes. The previous 45-row
+measurement had favored K. The samples vary under machine load and
+exclude JSON projection, native rendering and socket costs.
 
 ## Staged fixtures
 
@@ -64,12 +64,14 @@ The scratch overlay uses the lead's selection adapter. The assigned
 Rust modules and text_styles.rs are byte-identical to the pin. The
 test binary observed 23 returns from at_selection_style_rows. The
 dependent reached at_selection_typography 359 times on each linked
-run. The scroll case failed in all three linked runs at
+run. The scroll case failed in the first three linked runs at
 navigation_insets.rs:60 with “only the resting offset is due”. The
 stock suite passed. Running only that same case then failed on both
 binaries with zero traced calls. ScrollInsets.swift:1469–1470 waits
 0.2 seconds before the assertion. These results do not establish a
-cause. They do rule out a clean integrated pass.
+cause. Both full suites and both isolated cases passed in the first
+audit rerun. See oracle/scroll-history.json for the earlier failures. The production overlay reaches the sibling
+selector. A dependent has no access to our private geometry helper.
 
 ## Quantized sizes
 
@@ -95,14 +97,16 @@ Putting it after one size caught the fault. The final survey refused
 in mutation-survivors.tsv. The survey is sampled and may include build
 refusals. It does not establish exhaustive branch coverage.
 
-Of 511 replay cases, 499 come from the differential corpora and 12
+Of 517 replay cases, 501 come from the differential corpora and 16
 exercise K boundaries. The four schedules represent 1,596 positions.
 None of these are observations of a live label. The plan check uses
 the sibling typography selector on projected plan tables. The original
 frontend owns parsing and admission. The geometry adapter compares
-serialized bytes for typed value pairs. This does not implement general
-JSON equality, including floating-point signed zero. The support trace
-checks ordering and error codes with host doubles. It cannot attest to
+serialized bytes for projected values. The old projection distinguished
+signed floating zeros incorrectly. Rust now normalizes floating zero in
+nested values before serialization and keeps the integer variant. Two
+new vectors compare negative floating zero to floating and integer zero.
+The support trace checks ordering and error codes with host doubles. It cannot attest to
 lease isolation, socket contents or the generated readback file.
 
 ## Authoring
@@ -112,7 +116,7 @@ u32_to_f64 form works. An early Rust extraction included a fallible
 call delimiter in the synthetic callback and produced E0277 on the
 unit result. The extraction now ends at the call boundary. The shared
 record imports need no changes. The lead's combined native build used
-508 files from 15 groups, with 16,774 approved and 9,570 residual sites.
+508 files from 15 groups, with 16,780 approved and 9,576 residual sites.
 
 ## Device control
 
@@ -121,3 +125,60 @@ scratch checkout without a simulator. Selection returned once. The
 product build then failed while listing Rust libraries for the absent
 aarch64-apple-ios target. The installed aarch64-apple-ios-sim target
 cannot supply those libraries. No executable or bundle size was claimed.
+
+## Audit rerun
+
+The environment, compiler executable and latest update all selected
+3214567e. No f32 arithmetic or silent finding applied to this group.
+The new check uses the configured SDK, reads dependency paths from
+Cargo artifact messages and writes only to scratch. The record features
+in updates 6 and 7 leave the current storage design intact. K already
+owns the job transitions and comparison state. Rust callbacks in the
+harness supply the independent reference and scripted host results.
+
+The seeded native run compares nine byte-reading entry points with Rust
+on one million inputs each. Geometry, paragraph, ink and tracking use
+the original assertion logic. Probe markers and flags come from the
+Rust harvest. Edit and substring results use Rust string operations.
+The size stream compares against Rust set insertion. Inputs include
+nested values, controls, malformed UTF-8, signed zeros, arbitrary number
+payloads, repeated anchors and outputs just below, at and above capacity.
+The corpus exercises host projections. It gives no evidence of product
+creation, native layout, general JSON decoding or live socket traffic.
+
+The Swift argument writer previously published a prefix before a later
+short write. K now preflights the whole loan with a wide sum. Ink
+refuses invalid tag bytes. The Rust schedule converts seed and case
+ordinals with checked casts. The adapter test now poisons a successful
+K return. The unmodified test fails when the adapter forwards that
+result. A skipped call and a wrapper discarding the result are both
+detected. The calibration and both negative controls are recorded.
+
+The new survey retained the four unchanged file samples with their
+original pin and survey hashes. It reseeded geometry, readback and
+probes. The first pass missed replacing `first` with false in the size
+pass of at_typography_edit. The old destination could hold both edits.
+The new three-byte destination fits just one. Repeating only that file
+refused all 40 changes. The final sample retains the one equivalent
+reference assignment.
+
+## Verification from an archive
+
+The audited source commit is a2c3989b4d. Extract the repository at the
+root with `git archive HEAD | tar -x -C "$archive"`. In the extracted
+typography directory, keep the tool variables from the environment.
+Unset LANE_ROOT, EXACT3_BASE and RUST_TREE for `./check.sh build` and
+`./check.sh replay`. Then supply the pinned tree as RUST_TREE for
+`./check.sh` and `./check.sh full`. The default check used initially
+empty Cargo and Laser build directories. The full run used the lane's
+scratch target and a short AT_TEST_TMPDIR for the host tests. The host
+was macOS arm64. Linux was unavailable to this lane.
+
+Both archive runs produced the same evidence outside the supplemental
+host section. The full archive command returned 1 on the isolated
+scroll comparison. The linked binary passed and the stock binary
+failed at the same Swift assertion. Two more paired runs passed with
+the same binary hashes. None of the isolated runs traced selection.
+Both complete linked suites and the stock dependent passed their 128
+enabled tests. Stock and linked device controls failed on the missing
+iOS libraries. The check reports the matching failed case by name.

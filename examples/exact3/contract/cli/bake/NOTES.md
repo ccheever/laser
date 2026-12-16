@@ -1,6 +1,6 @@
 ## For the lead
 
-The latest eight seams and the prior seven are in use. All three source rows
+The inherited style reader and all fifteen earlier interfaces are in use. All three source rows
 are still partial. The ten assigned files have 3,916 physical lines
 at fa6a2bcc. The original estimate counted a final empty segment.
 
@@ -16,7 +16,10 @@ at fa6a2bcc. The original estimate counted a final empty segment.
   clears the old frames only on success. Session frames stay in
   K's table. The two public testing helpers copy the returned boxes
   into the map supplied by the Rust caller.
-  Monospace measurement already calls ks_pt_measure.
+  The computed style loan uses ks_style_node_ref_set, lend and
+  computed_row for direction and font size. The adapter exposes raw
+  provider candidates through read-only scratch accessors. K selects
+  each supplying ancestor. Monospace measurement uses ks_pt_measure.
 * **tree.rs** uses the K frame stack, bindings, cut and component
   lookups. The builder begins in K. cli_view_site_add allocates each
   view and writes its site before evaluation. The style kernel applies
@@ -62,7 +65,9 @@ at fa6a2bcc. The original estimate counted a final empty segment.
    property values and patches. Provide the owning rows, journal
    string operations and a typed tree view after commit. Graph
    application is available. The caller still needs root font
-   installation, inherited computed rows and theme binding.
+   installation and a consumer for bound theme tables inside
+   typed setters. The K theme stack handles restoration by token.
+   Rust setters still resolve names from a thread-local Table.
 3. **Provider callbacks.** The new data interface dispatches tickets
    and accepts encoded answers. Rust DataSource::answer needs a
    mutable concrete Store. A typed callback must route the driver's
@@ -82,12 +87,12 @@ Run `python3 join.py` and stage the siblings with
 vendor/base/text.lsrk beside the entry. This uses the lead's current
 shared.lsrk and ten modules unchanged. The lead’s stage_bake.py
 writes bake_wire.lsrk from this group. The staged style_tree.lsrk
-is the kernel provider's tree export. Keep one copy of selected plan,
-layout-unit and numeric declarations. Of the 32 exports, the text and
-batch writers also need typed scratch as shown in oracle/adapter/bind.py.
+uses the kernel provider's tree and computed exports. Keep one copy of selected plan,
+layout-unit and numeric declarations. Of the 33 exports, the text, batch and computed
+writers also need typed scratch as shown in oracle/adapter/bind.py.
 The older memo, slot and scope byte APIs retain regression coverage.
 The live adapter uses the shared dispatch and evaluator instead.
 
-[Six minimal callers](repro/check.py) track the outstanding style
-and CLI providers. See [the report](REPORT.md) for stock and adapted
+[The provider probe](repro/check.py) tracks driver and style signatures
+and checks the remaining root font caller. See [the report](REPORT.md) for stock and adapted
 results and [the ledger](coverage.csv) for file status.

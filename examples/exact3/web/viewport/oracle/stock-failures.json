@@ -1,8 +1,12 @@
 {
-  "passed": 1041,
-  "failed": 43,
+  "passed": 1037,
+  "failed": 47,
   "ignored": 250,
   "failed_tests": [
+    "app_data::esm::local_ts_calls_bind_per_root_and_keep_import_aliases",
+    "modules::local_tests::local_views_and_calls_pin_only_the_reached_packages_and_their_dependencies",
+    "modules::local_tests::value_snapshot_and_stream_are_both_carried_by_the_session",
+    "regions::data_split::tests::shop_splits_into_authenticated_modules_and_stays_compact",
     "snapshot_constant_data_preserves_delivery",
     "counter_closure_ratchet",
     "seeded_active_browser_steps",
@@ -37,8 +41,8 @@
     "refused_reply_and_failure_settle_their_work",
     "refused_turns_hostless_product",
     "release_refuses_navigation_with_a_windowed_row_without_a_site",
-    "seeded_short_resource_recovery_leaves_the_reply_pending",
     "seeded_carrier_without_the_startup_script_refuses_the_routed_case",
+    "seeded_short_resource_recovery_leaves_the_reply_pending",
     "words_beside_live_fixture_reports_resource_reason_and_keeps_bytes",
     "publish_route_requests",
     "cold_and_prunes_only_route_invariant_guards",
@@ -49,7 +53,7 @@
   ],
   "output": "oracle/failures/stock-web.txt",
   "errors": [],
-  "targets_failed": 23,
+  "targets_failed": 24,
   "command": "cargo test --offline --locked --no-fail-fast -p exact-static-web",
   "exit": 101
 }

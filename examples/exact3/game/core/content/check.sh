@@ -23,6 +23,7 @@ while IFS= read -r path; do cat "$path"; done < join >> "$w/content.lsrk"
 cd "$TMPDIR"
 . "$GROUP/oracle/imports.sh"
 . "$GROUP/oracle/bindings.sh"
+. "$GROUP/oracle/published.sh"
 pin() {
     if [[ -n ${K_PIN:-${LASER_PIN:-}} ]]; then echo "${K_PIN:-$LASER_PIN}";
     elif [[ -f ${KPORT:-.}/compiler-pin ]]; then cat "$KPORT/compiler-pin";

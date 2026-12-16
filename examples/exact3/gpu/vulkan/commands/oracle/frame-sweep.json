@@ -1,9 +1,10 @@
 {
   "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
   "files": {
-    "frame.lsrk": "9a10c069a26b38861a086eb6a67d2d0c833b50db8d012ca67dbe0093cce5a8c9",
-    "prefix": "62632d916a71db9e26844d9800bea806002c8c3c435199e551d59f8c9fb13eda",
-    "tests": "9f754a41c044e36cbceabec087a011c714e93cf27119f2aafc982b8a07e722c7",
+    "frame.lsrk": "ecea993633e77be8e348885111bbce35fa193d487421cf1da72e7af201c9dd65",
+    "prefix": "5748680a35ffcd969b2ebcec37de9d4d02b26c6e764924eb0bfb4a0a992a62f4",
+    "presentation.lsrk": "1656fff4641ab0fd916901d9eeb68ed726aa94bb5dadf2659ebcbee930c21457",
+    "tests": "ca9dee40f859878986ed9b090f8d76219e75a1d8a987eb324d1a4ad9a0343cca",
     "wasm.cjs": "6968782d1a26df506dcca2d0b7dc243bfe832cd9f531664fe5a1d7a284bd12a3"
   },
   "command": [
@@ -26,10 +27,17 @@
     "--out",
     "../mutants.tsv"
   ],
-  "inputs_sha256": "276323901633115ca374d71983daa80766aceb67ece2348b0391d5ad08e024cd",
+  "inputs_sha256": "348eb0a0e72d03ee0578174b79d19b0e29750ac0cb92b88b5cad6ea48c7681f6",
   "seeded": 40,
-  "refused": 40,
-  "fast_refused": 40,
-  "full_runs": 0,
-  "equivalent": []
+  "refused": 39,
+  "fast_refused": 39,
+  "full_runs": 1,
+  "equivalent": [
+    [
+      "140",
+      ">",
+      ">=",
+      "if pixel>4: align=pixel"
+    ]
+  ]
 }

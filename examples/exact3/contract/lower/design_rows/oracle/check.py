@@ -70,6 +70,19 @@ def snapshot():
     return dict(snapshot=newest.name,files=files)
 
 
+def control_schema():
+    # The K masks address these exact rows, including host fidelity and
+    # diagnostic reasons. A reorder also invalidates the equivalence proofs.
+    rows=json.loads((tree/'kernel/tables/schema.json').read_text())['controls']
+    disabled=sum(1 << (i-1) for i,row in enumerate(rows) if row[0].endswith(':disabled'))
+    fields=[i for i,row in enumerate(rows) if row[1]!='accent-color'
+            and any(s.startswith('none:') for h,s in enumerate(row[2:]) if h!=5)]
+    sha=digest(json.dumps(rows,separators=(',',':')))
+    if (len(rows),fields,disabled,sha)!=(19,[13],2133,'7c06b096d9bd4207eb99c8f5ad206becbeef738c8e0fdcc34d995b64ee4298be'):
+        raise ValueError('controls schema changed: review row masks, parameters and host fidelity')
+    return dict(rows=len(rows),disabled=disabled,fields=fields,sha256=sha)
+
+
 def main():
     version=run(laser,'--version').strip()
     commit=re.search(r'git=([a-f0-9]{40})',version)[1]
@@ -89,7 +102,12 @@ def main():
         print(result,flush=True)
         require_unchanged(initial,'design rows K only')
         return
+    schema=control_schema()
     committed=here/'vectors.jsonl'
+    from samples import sample
+    rerun=sys.argv[1:]==['sweep']
+    if not rerun and sys.argv[1:]!=['harvest']:
+        sample(root,work,False,k,committed.read_text())
     data=oracle()
     (work/'vectors.jsonl').write_text(data)
     if sys.argv[1:]==['harvest']: print('Fresh Rust records in',work/'vectors.jsonl')
@@ -112,10 +130,17 @@ def main():
     good,total=map(int,re.search(r'(\d+)/(\d+) sites Lean-certified',verified).groups())
     print('Lean',good,total,flush=True)
     run(laser,'build','rows.lsrk','--release','--lean','--static-lib','librows.a','--emit-abi','abi')
-    parity=run(laser,'test','suite.lsrk','--pilot-fuel','200000000')
-    print(parity,flush=True)
-    all_tests=count+len(re.findall(r'^(?:pub )?fn test_',k,re.M))
-    assert f'{all_tests}/{all_tests} passed' in parity and '3-arm parity' in parity and count
+    parity=json.loads(run(laser,'test','suite.lsrk','--pilot-fuel','200000000',
+                          '--native-timeout-ms','3600000','--json'))
+    assert parity['ok'] and parity['test_report_version']==2 and parity['entry_errors']==0
+    assert parity['arms']==['native-o3','native-asan-ubsan','pilot']
+    entry,=parity['entries']
+    assert entry['path']=='suite.lsrk' and entry['status']=='complete'
+    names=re.findall(r'^(?:pub )?fn (test_\w+)\(',k+tests,re.M)
+    assert sorted(t['name'] for t in entry['tests'] if t['status']=='passed')==sorted(names)
+    all_tests=parity['passed']
+    assert all_tests==len(names)==len(entry['tests']) and count
+    print('3-arm parity',all_tests,'passed',flush=True)
     from seeds import exercise
     mutations=exercise(work,laser,k,tests)
     commands.append('$LASER test faults.lsrk --pilot-fuel 200000000')
@@ -133,13 +158,12 @@ def main():
     print(run('node','wasm.js',count))
     from overlay import integrated
     counts=integrated(run,work,target,tree)
-    from samples import sample
-    sweep=sample(root,work,sys.argv[1:]==['sweep'],k,data)
-    report=dict(initial,laser_version=version,base=base,rung3=counts,host=platform.platform(),rustc=run('rustc','--version').strip(),
+    sweep=sample(root,work,rerun,k,data)
+    report=dict(initial,laser_version=version,base=base,controls=schema,rung3=counts,host=platform.platform(),rustc=run('rustc','--version').strip(),
         rung1=dict(approved=good,residual=total-good,sha256=digest(k)),
         rung2=dict(oracle_tests=harvested,embedded_tests=live_tests,
                    refused=mutations,kmutate=sweep,suite_sha256=digest(k+tests),
-                   vectors=len(data.splitlines()),sha256=digest(data),three_arm=all_tests,wasm=count,wasm_suite_sha256=digest(wasm+tests)),
+                   vectors=len(data.removesuffix('\n').split('\n')),sha256=digest(data),three_arm=all_tests,wasm=count,wasm_suite_sha256=digest(wasm+tests)),
         commands=commands)
     require_unchanged(initial,'design rows')
     assert source()==k and (work/'rows.lsrk').read_text()==k, 'join changed during check'

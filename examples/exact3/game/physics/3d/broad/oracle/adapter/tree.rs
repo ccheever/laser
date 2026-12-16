@@ -108,13 +108,18 @@ impl Tree{
         self.sync();
     }
     #[cfg(test)]
+    fn allocations(&self)->[u64;3]{
+        let mut values=[0;3];
+        assert!(self.session.borrow_mut().allocations(0,&mut values).unwrap());
+        values
+    }
+    #[cfg(test)]
     pub(crate) fn held(&self)->(usize,usize,bool){
-        let words=self.snapshot();
-        ((words[11]*17) as usize,words[10] as usize,self.listed)
+        let [pairs,moves,_]=self.allocations();
+        (pairs as usize,moves as usize,self.listed)
     }
     #[cfg(test)]
     pub(crate) fn held_bytes(&self)->usize{
-        let words=self.snapshot();
-        (136*(words[9]+words[11])+4*words[10]) as usize
+        self.allocations()[2] as usize
     }
 }

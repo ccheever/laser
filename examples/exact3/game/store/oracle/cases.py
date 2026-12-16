@@ -21,7 +21,8 @@ def joined_call(call):
     # Follow the new runtime entry of each original group operation.
     # gs_next and gs_guard_action remain K helpers in the owner and guard.
     prefix, sep, name = call.rpartition(':')
-    names = {'store.gs_guard_action': 'store.gs_guard_new',
+    names = {'store.gs_bind': 'schema.gs_schema_bind',
+             'store.gs_guard_action': 'store.gs_guard_new',
              'holds.gs_next': 'holds.gs_probe',
              'store.gs_through_text': 'store.gs_notice'}
     return prefix + sep + names.get(name, name)

@@ -127,7 +127,8 @@
       "$WORK/limits/scale",
       "/usr/bin/python3 -B oracle/recheck.py",
       "rustc --edition=2021 -O --crate-type=rlib --crate-name census_native -L native=$WORK -l static=webcensus $WORK/oracle_bindings.rs -o $WORK/libcensus_native.rlib",
-      "/usr/bin/python3 -B $WEB/oracle/offline.py cargo test --offline --locked -p exact-static-web --lib census::census_oracle::harvest_web_census -- --exact --nocapture"
+      "/usr/bin/python3 -B $WEB/oracle/offline.py cargo test --offline --locked -p exact-static-web --lib census::census_oracle::harvest_web_census -- --exact --nocapture",
+      "/usr/bin/python3 -B oracle/audit.py"
     ],
     "debug_table_sha256": "05ec50d082776064753c899e128b519eb1286c96019228f5ef447b22460573cd",
     "passed": 450,
@@ -201,37 +202,37 @@
         "keys": 20000,
         "descending": false,
         "bytes": 200022,
-        "finish_ns": 2289437
+        "finish_ns": 1260180
       },
       {
         "keys": 20000,
         "descending": true,
         "bytes": 200022,
-        "finish_ns": 5586168
+        "finish_ns": 2722161
       },
       {
         "keys": 60000,
         "descending": true,
         "bytes": 600022,
-        "finish_ns": 18212189
+        "finish_ns": 8758115
       },
       {
         "keys": 200000,
         "descending": false,
         "bytes": 2000022,
-        "finish_ns": 23375812
+        "finish_ns": 13463095
       },
       {
         "keys": 1000000,
         "descending": false,
         "bytes": 10000022,
-        "finish_ns": 119647361
+        "finish_ns": 85475599
       },
       {
         "keys": 1000000,
         "descending": true,
         "bytes": 10000022,
-        "finish_ns": 346506440
+        "finish_ns": 188093745
       }
     ],
     "rechecked": [
@@ -467,83 +468,15 @@
       "heads": 1000000
     },
     "kmutate": {
-      "census.lsrk": {
-        "refused": 328,
-        "SURVIVED": 7,
-        "sha256": "299cf8e3d31a4c887b4d20fb9e17ad826dbfe1bc09eea068dc6319bd986d31a5",
-        "inputs_sha256": "ac028d19a7a4a788fe8009787acaf8c1a16d643b14c1978c156901610fa1708c",
-        "tests": 162,
-        "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
-        "possible": 335,
-        "command": "kmutate $WORK/audit/inputs/census.lsrk --root $WORK/audit/inputs --run 'if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; python3 -B \"$WEB_MUTATE\"' --max 10000 --jobs 2 --seed 7 --timeout 600 --out $WORK/audit/census.lsrk.tsv"
-      },
-      "diagnostics.lsrk": {
-        "refused": 44,
-        "SURVIVED": 1,
-        "sha256": "c53fc82fee27bb65d4d345182742978d6d26adcd45aba45e72aff4680b753d73",
-        "inputs_sha256": "b6f56a024914a8aeb2b62a0ab06bd56ad7ea1fbf64f09dd523736bb869770cc8",
-        "tests": 13,
-        "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
-        "possible": 110,
-        "command": "kmutate $WORK/audit/inputs/diagnostics.lsrk --root $WORK/audit/inputs --run 'if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; python3 -B \"$WEB_MUTATE\"' --max 45 --jobs 2 --seed 7 --timeout 600 --out $WORK/audit/diagnostics.lsrk.tsv"
-      },
-      "refusals.lsrk": {
+      "quote.lsrk": {
         "refused": 45,
-        "sha256": "7780d483b945a92ac4932dbde3006d2ceadc1d4903d443b9094f7bb3ef65aa77",
-        "inputs_sha256": "5040bd279fce4c1458112be49651102ea4a5a0ce1c6cc3db983eeb7c886aca1a",
-        "tests": 122,
-        "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
-        "possible": 165,
-        "command": "kmutate $WORK/audit/inputs/refusals.lsrk --root $WORK/audit/inputs --run 'if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; python3 -B \"$WEB_MUTATE\"' --max 45 --jobs 2 --seed 7 --timeout 600 --out $WORK/audit/refusals.lsrk.tsv"
-      },
-      "entries.lsrk": {
-        "refused": 43,
-        "SURVIVED": 2,
-        "sha256": "a2d766dd4aa0ba0d5e9f672e8e119bae5bf7e9f87a4ca462be8ca045f9a5afff",
-        "inputs_sha256": "5040bd279fce4c1458112be49651102ea4a5a0ce1c6cc3db983eeb7c886aca1a",
-        "tests": 122,
-        "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
-        "possible": 297,
-        "command": "kmutate $WORK/audit/inputs/entries.lsrk --root $WORK/audit/inputs --run 'if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; python3 -B \"$WEB_MUTATE\"' --max 45 --jobs 2 --seed 7 --timeout 600 --out $WORK/audit/entries.lsrk.tsv"
-      },
-      "deltas.lsrk": {
-        "refused": 45,
-        "sha256": "67f3c36ff016d53f0194d80222e246e97a1a03e6d269a2aa702025e1978cb8b5",
-        "inputs_sha256": "f41ba31aef92c2cf596988dc7c996ccf6761f621df267923d39dcefc6c1ad84a",
+        "sha256": "9ee0c4b125e25fefc59dd7c9d1eafd5c27b907e5b7932ff64a392aae4a4c95ab",
+        "inputs_sha256": "8099b61237b30087151ccb189a5ffcd5c337377c78e3dae843c4fc49e547c770",
         "tests": 2,
         "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
-        "possible": 147,
-        "command": "kmutate $WORK/audit/inputs/deltas.lsrk --root $WORK/audit/inputs --run 'if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; python3 -B \"$WEB_MUTATE\"' --max 45 --jobs 2 --seed 7 --timeout 600 --out $WORK/audit/deltas.lsrk.tsv"
-      }
-    },
-    "prior_kmutate": {
-      "admission.lsrk": {
-        "refused": 464,
-        "SURVIVED": 7,
-        "sha256": "f15ff766cc888c2b5f997b2f484a64c4af096a62f2e5f12b29ef8657584b1194",
-        "inputs_sha256": "c7dd28dc35b0c934c3035253a989c42c32af98e67c2c8aa87b8c7fc223d1854e",
-        "tests": 46,
-        "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
-        "possible": 471,
-        "command": "kmutate $WORK/audit/inputs/admission.lsrk --root $WORK/audit/inputs --run 'if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; python3 -B \"$WEB_MUTATE\"' --max 10000 --jobs 2 --seed 7 --timeout 600 --out $WORK/audit/admission.lsrk.tsv"
-      },
-      "admit_issue.lsrk": {
-        "refused": 16,
-        "sha256": "10c42cc60002b101207750e85f1283d3a2674aff1de0fb8f0ab836038f46bee1",
-        "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
-        "possible": 33,
-        "command": "kmutate $WORK/audit/inputs/admit_issue.lsrk --root $WORK/audit/inputs --run 'if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; python3 -B \"$WEB_MUTATE\"' --max 16 --jobs 1 --seed 41 --timeout 600 --out $WORK/audit/admit_issue.lsrk.tsv",
-        "inputs_sha256": "e7e01d91ce13371cff9a4b470e5ed694560993b4667233fc804969312c9c5497",
-        "tests": 4
-      },
-      "claims.lsrk": {
-        "refused": 45,
-        "sha256": "ba9f6cbbcd2f9d3a875b03341dcb8173acd4988e2e285a1c619ac3a9e6e8c10a",
-        "inputs_sha256": "d4ced99166f0b149245e913344b276aa8d28435a6053534acdb5af195f30f85b",
-        "tests": 3,
-        "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
-        "possible": 54,
-        "command": "kmutate $WORK/audit/inputs/claims.lsrk --root $WORK/audit/inputs --run 'if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; python3 -B \"$WEB_MUTATE\"' --max 45 --jobs 2 --seed 7 --timeout 600 --out $WORK/audit/claims.lsrk.tsv"
+        "possible": 45,
+        "command": "kmutate $WORK/audit/inputs/quote.lsrk --root $WORK/audit/inputs --run 'if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; python3 -B \"$WEB_MUTATE\"' --max 10000 --jobs 1 --seed 7 --timeout 600 --out $WORK/audit/quote.lsrk.tsv",
+        "retained": true
       },
       "common.lsrk": {
         "refused": 18,
@@ -553,7 +486,30 @@
         "tests": 281,
         "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
         "possible": 20,
-        "command": "kmutate $WORK/audit/inputs/common.lsrk --root $WORK/audit/inputs --run 'if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; python3 -B \"$WEB_MUTATE\"' --max 10000 --jobs 1 --seed 7 --timeout 600 --out $WORK/audit/common.lsrk.tsv"
+        "command": "kmutate $WORK/audit/inputs/common.lsrk --root $WORK/audit/inputs --run 'if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; python3 -B \"$WEB_MUTATE\"' --max 10000 --jobs 1 --seed 7 --timeout 600 --out $WORK/audit/common.lsrk.tsv",
+        "retained": true
+      },
+      "census.lsrk": {
+        "refused": 328,
+        "SURVIVED": 7,
+        "sha256": "299cf8e3d31a4c887b4d20fb9e17ad826dbfe1bc09eea068dc6319bd986d31a5",
+        "inputs_sha256": "ac028d19a7a4a788fe8009787acaf8c1a16d643b14c1978c156901610fa1708c",
+        "tests": 162,
+        "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "possible": 335,
+        "command": "kmutate $WORK/audit/inputs/census.lsrk --root $WORK/audit/inputs --run 'if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; python3 -B \"$WEB_MUTATE\"' --max 10000 --jobs 2 --seed 7 --timeout 600 --out $WORK/audit/census.lsrk.tsv",
+        "retained": true
+      },
+      "admission.lsrk": {
+        "refused": 464,
+        "SURVIVED": 7,
+        "sha256": "f15ff766cc888c2b5f997b2f484a64c4af096a62f2e5f12b29ef8657584b1194",
+        "inputs_sha256": "c7dd28dc35b0c934c3035253a989c42c32af98e67c2c8aa87b8c7fc223d1854e",
+        "tests": 46,
+        "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "possible": 471,
+        "command": "kmutate $WORK/audit/inputs/admission.lsrk --root $WORK/audit/inputs --run 'if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; python3 -B \"$WEB_MUTATE\"' --max 10000 --jobs 2 --seed 7 --timeout 600 --out $WORK/audit/admission.lsrk.tsv",
+        "retained": true
       },
       "data.lsrk": {
         "refused": 44,
@@ -563,16 +519,80 @@
         "tests": 209,
         "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
         "possible": 92,
-        "command": "kmutate $WORK/audit/inputs/data.lsrk --root $WORK/audit/inputs --run 'if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; python3 -B \"$WEB_MUTATE\"' --max 45 --jobs 2 --seed 7 --timeout 600 --out $WORK/audit/data.lsrk.tsv"
+        "command": "kmutate $WORK/audit/inputs/data.lsrk --root $WORK/audit/inputs --run 'if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; python3 -B \"$WEB_MUTATE\"' --max 45 --jobs 2 --seed 7 --timeout 600 --out $WORK/audit/data.lsrk.tsv",
+        "retained": true
       },
-      "groups.lsrk": {
-        "refused": 65,
-        "sha256": "7e7b559298351e2f39f15029d3dbd4777a9df5b0ebe71557405870a7d3a1bfb4",
-        "inputs_sha256": "4bd57beec530d11c4a0240089b28b896b6ad397953cbac40e6a4d3098fb45a19",
-        "tests": 1,
+      "diagnostics.lsrk": {
+        "refused": 44,
+        "SURVIVED": 1,
+        "sha256": "c53fc82fee27bb65d4d345182742978d6d26adcd45aba45e72aff4680b753d73",
+        "inputs_sha256": "b6f56a024914a8aeb2b62a0ab06bd56ad7ea1fbf64f09dd523736bb869770cc8",
+        "tests": 13,
         "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
-        "possible": 65,
-        "command": "kmutate $WORK/audit/inputs/groups.lsrk --root $WORK/audit/inputs --run 'if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; python3 -B \"$WEB_MUTATE\"' --max 10000 --jobs 1 --seed 7 --timeout 600 --out $WORK/audit/groups.lsrk.tsv"
+        "possible": 110,
+        "command": "kmutate $WORK/audit/inputs/diagnostics.lsrk --root $WORK/audit/inputs --run 'if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; python3 -B \"$WEB_MUTATE\"' --max 45 --jobs 2 --seed 7 --timeout 600 --out $WORK/audit/diagnostics.lsrk.tsv",
+        "retained": true
+      },
+      "refusals.lsrk": {
+        "refused": 45,
+        "sha256": "7780d483b945a92ac4932dbde3006d2ceadc1d4903d443b9094f7bb3ef65aa77",
+        "inputs_sha256": "5040bd279fce4c1458112be49651102ea4a5a0ce1c6cc3db983eeb7c886aca1a",
+        "tests": 122,
+        "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "possible": 165,
+        "command": "kmutate $WORK/audit/inputs/refusals.lsrk --root $WORK/audit/inputs --run 'if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; python3 -B \"$WEB_MUTATE\"' --max 45 --jobs 2 --seed 7 --timeout 600 --out $WORK/audit/refusals.lsrk.tsv",
+        "retained": true
+      },
+      "entries.lsrk": {
+        "refused": 43,
+        "SURVIVED": 2,
+        "sha256": "a2d766dd4aa0ba0d5e9f672e8e119bae5bf7e9f87a4ca462be8ca045f9a5afff",
+        "inputs_sha256": "5040bd279fce4c1458112be49651102ea4a5a0ce1c6cc3db983eeb7c886aca1a",
+        "tests": 122,
+        "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "possible": 297,
+        "command": "kmutate $WORK/audit/inputs/entries.lsrk --root $WORK/audit/inputs --run 'if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; python3 -B \"$WEB_MUTATE\"' --max 45 --jobs 2 --seed 7 --timeout 600 --out $WORK/audit/entries.lsrk.tsv",
+        "retained": true
+      },
+      "sites.lsrk": {
+        "refused": 45,
+        "sha256": "031576509bfa48f9059a919b290e4fbc4b8a16ad681217d7ea7c4576a7f4eab3",
+        "inputs_sha256": "2cc54ae9897c444b9095dd9c3eb693c6e125eee64d444da76d5a35188c38ae80",
+        "tests": 4,
+        "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "possible": 141,
+        "command": "kmutate $WORK/audit/inputs/sites.lsrk --root $WORK/audit/inputs --run 'if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; python3 -B \"$WEB_MUTATE\"' --max 45 --jobs 2 --seed 7 --timeout 600 --out $WORK/audit/sites.lsrk.tsv",
+        "retained": true
+      },
+      "claims.lsrk": {
+        "refused": 45,
+        "sha256": "ba9f6cbbcd2f9d3a875b03341dcb8173acd4988e2e285a1c619ac3a9e6e8c10a",
+        "inputs_sha256": "d4ced99166f0b149245e913344b276aa8d28435a6053534acdb5af195f30f85b",
+        "tests": 3,
+        "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "possible": 54,
+        "command": "kmutate $WORK/audit/inputs/claims.lsrk --root $WORK/audit/inputs --run 'if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; python3 -B \"$WEB_MUTATE\"' --max 45 --jobs 2 --seed 7 --timeout 600 --out $WORK/audit/claims.lsrk.tsv",
+        "retained": true
+      },
+      "deltas.lsrk": {
+        "refused": 45,
+        "sha256": "67f3c36ff016d53f0194d80222e246e97a1a03e6d269a2aa702025e1978cb8b5",
+        "inputs_sha256": "f41ba31aef92c2cf596988dc7c996ccf6761f621df267923d39dcefc6c1ad84a",
+        "tests": 2,
+        "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "possible": 147,
+        "command": "kmutate $WORK/audit/inputs/deltas.lsrk --root $WORK/audit/inputs --run 'if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; python3 -B \"$WEB_MUTATE\"' --max 45 --jobs 2 --seed 7 --timeout 600 --out $WORK/audit/deltas.lsrk.tsv",
+        "retained": true
+      },
+      "session.lsrk": {
+        "refused": 45,
+        "sha256": "b244a15e75a7ee030fb9f00eea3ddfb605dee95e9e23ea24afad67aa30f254ba",
+        "inputs_sha256": "72b3bc3369351f6ffb6ad9c5aa825516f49d21e0740388725b51da0a8c9ec0fc",
+        "tests": 4,
+        "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "possible": 255,
+        "command": "kmutate $WORK/audit/inputs/session.lsrk --root $WORK/audit/inputs --run 'if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; python3 -B \"$WEB_MUTATE\"' --max 45 --jobs 2 --seed 7 --timeout 600 --out $WORK/audit/session.lsrk.tsv",
+        "retained": true
       },
       "issue.lsrk": {
         "refused": 15,
@@ -582,34 +602,28 @@
         "command": "kmutate $WORK/audit/inputs/issue.lsrk --root $WORK/audit/inputs --run 'if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; python3 -B \"$WEB_MUTATE\"' --max 16 --jobs 1 --seed 41 --timeout 600 --out $WORK/audit/issue.lsrk.tsv",
         "SURVIVED": 1,
         "inputs_sha256": "fdfc7ce459fcbe056544fc0b7bb2882daf64dbf2bb065886c77ca7d988865b94",
-        "tests": 4
-      },
-      "quote.lsrk": {
-        "refused": 45,
-        "sha256": "9ee0c4b125e25fefc59dd7c9d1eafd5c27b907e5b7932ff64a392aae4a4c95ab",
-        "inputs_sha256": "8099b61237b30087151ccb189a5ffcd5c337377c78e3dae843c4fc49e547c770",
-        "tests": 2,
-        "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
-        "possible": 45,
-        "command": "kmutate $WORK/audit/inputs/quote.lsrk --root $WORK/audit/inputs --run 'if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; python3 -B \"$WEB_MUTATE\"' --max 10000 --jobs 1 --seed 7 --timeout 600 --out $WORK/audit/quote.lsrk.tsv"
-      },
-      "session.lsrk": {
-        "refused": 45,
-        "sha256": "b244a15e75a7ee030fb9f00eea3ddfb605dee95e9e23ea24afad67aa30f254ba",
-        "inputs_sha256": "72b3bc3369351f6ffb6ad9c5aa825516f49d21e0740388725b51da0a8c9ec0fc",
         "tests": 4,
-        "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
-        "possible": 255,
-        "command": "kmutate $WORK/audit/inputs/session.lsrk --root $WORK/audit/inputs --run 'if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; python3 -B \"$WEB_MUTATE\"' --max 45 --jobs 2 --seed 7 --timeout 600 --out $WORK/audit/session.lsrk.tsv"
+        "retained": true
       },
-      "sites.lsrk": {
-        "refused": 45,
-        "sha256": "031576509bfa48f9059a919b290e4fbc4b8a16ad681217d7ea7c4576a7f4eab3",
-        "inputs_sha256": "2cc54ae9897c444b9095dd9c3eb693c6e125eee64d444da76d5a35188c38ae80",
-        "tests": 4,
+      "admit_issue.lsrk": {
+        "refused": 16,
+        "sha256": "10c42cc60002b101207750e85f1283d3a2674aff1de0fb8f0ab836038f46bee1",
         "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
-        "possible": 141,
-        "command": "kmutate $WORK/audit/inputs/sites.lsrk --root $WORK/audit/inputs --run 'if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; python3 -B \"$WEB_MUTATE\"' --max 45 --jobs 2 --seed 7 --timeout 600 --out $WORK/audit/sites.lsrk.tsv"
+        "possible": 33,
+        "command": "kmutate $WORK/audit/inputs/admit_issue.lsrk --root $WORK/audit/inputs --run 'if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; python3 -B \"$WEB_MUTATE\"' --max 16 --jobs 1 --seed 41 --timeout 600 --out $WORK/audit/admit_issue.lsrk.tsv",
+        "inputs_sha256": "e7e01d91ce13371cff9a4b470e5ed694560993b4667233fc804969312c9c5497",
+        "tests": 4,
+        "retained": true
+      },
+      "groups.lsrk": {
+        "refused": 65,
+        "sha256": "7e7b559298351e2f39f15029d3dbd4777a9df5b0ebe71557405870a7d3a1bfb4",
+        "inputs_sha256": "4bd57beec530d11c4a0240089b28b896b6ad397953cbac40e6a4d3098fb45a19",
+        "tests": 1,
+        "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "possible": 65,
+        "command": "kmutate $WORK/audit/inputs/groups.lsrk --root $WORK/audit/inputs --run 'if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; python3 -B \"$WEB_MUTATE\"' --max 10000 --jobs 1 --seed 7 --timeout 600 --out $WORK/audit/groups.lsrk.tsv",
+        "retained": true
       }
     }
   },
@@ -636,7 +650,8 @@
       "EXACT_WEB_BAKE=$CARGO_TARGET_DIR/debug/exact-web-bake env -u CARGO_PROFILE_RELEASE_LTO /usr/bin/python3 -B $WEB/oracle/offline.py $WORK/hourly/tests/duo_lab_publication-2444afe9ddff1be1 --ignored duo_lab_publication_matches_its_awaited_refusals --exact",
       "/usr/bin/python3 -B $WEB/oracle/offline.py cargo test --offline --locked --no-fail-fast -p exact-static-web --test census_editor_conformance",
       "/usr/bin/python3 -B $WEB/oracle/offline.py cargo test --offline --locked --no-fail-fast -p exact-static-web --test census_editor_conformance",
-      "/usr/bin/python3 -B $WEB/oracle/offline.py cargo test --offline --locked --no-fail-fast -p exact-static-web --test authored_data -- --exact every_browser_fixture_script_parses_without_a_browser"
+      "/usr/bin/python3 -B $WEB/oracle/offline.py cargo test --offline --locked --no-fail-fast -p exact-static-web --test authored_data -- --exact every_browser_fixture_script_parses_without_a_browser",
+      "/usr/bin/python3 -B $WEB/oracle/offline.py cargo test --offline --locked --no-fail-fast -p exact-static-web --test caltrain-home -- --exact drawing_regressions::a_deep_drawer_record_refuses_at_its_first_nested_field"
     ],
     "missing_inputs": {
       "ok": true,
@@ -650,7 +665,7 @@
         "pilot"
       ],
       "failures": [],
-      "elapsed_ms": 19610.299,
+      "elapsed_ms": 17355.816,
       "test_report_version": 2,
       "entry_errors": 0,
       "entries": [
@@ -674,8 +689,8 @@
       ]
     },
     "exact-static-web": {
-      "passed": 1033,
-      "failed": 51,
+      "passed": 1032,
+      "failed": 52,
       "ignored": 250,
       "targets": {
         "Running unittests src/lib.rs": [
@@ -729,8 +744,8 @@
           1
         ],
         "Running tests/caltrain-home.rs": [
-          35,
-          0,
+          34,
+          1,
           17
         ],
         "Running tests/clock.rs": [
@@ -1177,13 +1192,6 @@
         "docs": 0
       },
       "failure_output": "oracle/failures/exact-static-web.txt",
-      "incomplete": [
-        "Running tests/routed_items.rs",
-        "Running tests/source_state.rs",
-        "Running tests/sources-requests.rs",
-        "Running tests/state_inputs.rs",
-        "Running tests/wprops.rs"
-      ],
       "bindings_seen": 44,
       "stock_comparison": {
         "lead": [
@@ -1251,6 +1259,7 @@
           "counter_closure_ratchet",
           "covered_members_fixture_publishes",
           "draft_is_emitted_before_publication",
+          "drawing_regressions::a_deep_drawer_record_refuses_at_its_first_nested_field",
           "events_unchanged_pages_keep_all_main_artifacts",
           "every_browser_fixture_script_parses_without_a_browser",
           "feed_closure_and_handwritten_bytes",
@@ -1293,6 +1302,7 @@
         ],
         "only_lead": [],
         "only_mixed": [
+          "drawing_regressions::a_deep_drawer_record_refuses_at_its_first_nested_field",
           "every_browser_fixture_script_parses_without_a_browser"
         ],
         "local": [
@@ -1306,10 +1316,21 @@
               "every_browser_fixture_script_parses_without_a_browser"
             ],
             "output": "oracle/failures/stock-exact-static-web-0.txt"
+          },
+          {
+            "target": "tests/caltrain-home.rs",
+            "cases": [
+              "drawing_regressions::a_deep_drawer_record_refuses_at_its_first_nested_field"
+            ],
+            "exit": 0,
+            "failed": [],
+            "output": "oracle/failures/stock-exact-static-web-1.txt"
           }
         ],
         "changed_sites": [],
-        "unmatched": []
+        "unmatched": [
+          "drawing_regressions::a_deep_drawer_record_refuses_at_its_first_nested_field"
+        ]
       },
       "missing_bindings": []
     },

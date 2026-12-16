@@ -1,0 +1,73 @@
+from "types.lsrk" import ClTermSite, ClDiagnostic
+from "messages.lsrk" import ClMessage, cl_messages_add
+from "term_emit_ops.lsrk" import cl_termination_warning_id
+
+// A finding owns an ordinary frozen site and an index into the shared
+// message arena. Its payload is one cell, or node and handler for tag 3.
+pub record ClTermFinding:
+  site: ClTermSite
+  message: u32
+
+// The term group's result uses 0 or 1 for the fallback span, then
+// four words per span after its 41-word header. Keep one original
+// handle and five diagnostic coordinates per entry, starting at root.
+fn cl_emit_span(offset: u64, spans: Slice[u32]) -> u32:
+  if spans.len%6!=0: return 4294967295
+  if offset<=1: return 0
+  if offset<41 or offset>4294967295 or (offset-41)%4!=0: return 4294967295
+  let i=1+(as_u32(offset)-41)/4
+  if i>=spans.len/6: return 4294967295
+  return i*6
+
+fn cl_emit_one(m: Slice[u64], bytes: Slice[u8], spans: Slice[u32], generation: u64, row, end: u32, edit findings: Arena[ClTermFinding], edit cells: Arena[u64], edit messages: Arena[ClMessage], edit data: Arena[u8]) -> bool:
+  facets fuel
+  if row<160 or row>end or end-row<7: return false
+  let site_ref=m[row+1]
+  if site_ref<160 or site_ref>as_u64(end) or as_u64(end)-site_ref<4: return false
+  let site=as_u32(site_ref)
+  if m[site+1]>8 or m[site+2]>4294967295 or m[row+2]>1: return false
+  let tag=as_u32(m[site+1])
+  let start=as_u32(m[row+4]>>32)
+  let length=as_u32(m[row+4])
+  if start>bytes.len or length>bytes.len-start: return false
+  let span=cl_emit_span(offset: m[row+3], spans:)
+  if span==4294967295 or spans[span]==4294967295: return false
+  var id: FixedArray[u8,32]=fixed_new()
+  let n=cl_termination_warning_id(kind: as_u32(m[row+2]), edit dst: id.as_mut_slice())
+  if n>id.len: return false
+  let payload=cells.len
+  if not cells.push(m[site+2]): return false
+  if tag==3 and (m[site+3]>4294967295 or not cells.push(m[site+3])): return false
+  let message=cl_messages_add(edit rows: messages, edit data:, generation:, origin: spans[span], span: spans.tail(span+1).take(5), id: id.as_slice().take(n), message: bytes.tail(start).take(length))
+  if message==4294967295: return false
+  let term=ClTermSite(tag:, payload:)
+  return findings.push(ClTermFinding(site: term, message:))
+
+// Consume the ordered linked list after cl_termination_check_warnings.
+// The group already deduplicates selected sites. Append every surviving
+// occurrence, rolling back all four output owners on a malformed batch.
+pub fn cl_emit_warnings(generation: u64, m: Slice[u64], bytes: Slice[u8], spans: Slice[u32], edit findings: Arena[ClTermFinding], edit cells: Arena[u64], edit messages: Arena[ClMessage], edit data: Arena[u8]) -> bool:
+  facets fuel
+  requires spans.len>=6
+  if m.len<160 or m[21]!=0 or m[20]<160 or m[20]>as_u64(m.len): return false
+  let end=as_u32(m[20])
+  if m[55]>as_u64((end-160)/7): return false
+  if messages.len!=0 and messages.at(0).generation!=generation: return false
+  let first=findings.len
+  let payload=cells.len
+  let count=messages.len
+  let start=data.len
+  var at=m[53]
+  var last: u64=0
+  for i in 0..<as_u32(m[55]):
+    if at<=last or at>4294967295: break
+    let row=as_u32(at)
+    if not cl_emit_one(m:, bytes:, spans:, generation:, row:, end:, edit findings:, edit cells:, edit messages:, edit data:): break
+    last=at
+    at=m[row]
+  if at==0 and last==m[54] and findings.len-first==as_u32(m[55]): return true
+  while findings.len>first: findings.pop()
+  while cells.len>payload: cells.pop()
+  while messages.len>count: messages.pop()
+  while data.len>start: data.pop()
+  return false

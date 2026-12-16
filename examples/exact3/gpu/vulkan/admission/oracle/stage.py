@@ -38,6 +38,7 @@ def stage(crate):
         cases+=[astc[start:astc.index("dev.submit",start)],f"replay_frame(&{name},&d);"]
     body=original+Path("oracle/adapter/pipeline.in").read_text()+Path("oracle/frames.in").read_text()+Path("oracle/maps.in").read_text()+Path("oracle/buffer.in").read_text()+Path("oracle/draw.in").read_text()
     body+=Path("oracle/adapter/dispatch.in").read_text()+Path("oracle/selection.in").read_text()+Path("oracle/names.in").read_text()
+    body+=Path("oracle/view.in").read_text()
     body+="#[test] fn astc_frames(){ let d=fixture_queue();"+"".join(cases)+"}"
     (crate/"src/gv_queue.rs").write_text(body)
     return text

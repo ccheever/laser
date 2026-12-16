@@ -1,0 +1,208 @@
+from "types.lsrk" import KsCalcState
+
+// The top-level scan skips whole blocks, as Parser::next does.
+fn ks_calc_candidate(s: Slice[u8]) -> u32:
+	facets fuel
+	if ks_calc_top(s)!=0: return 0
+	var p: u32=0
+	var depth: u32=0
+	var found=false
+	while p<s.len:
+		let t=ks_calc_next_token(s:,at: p)
+		p=t.end
+		if depth==0:
+			let f=ks_calc_function(s:,t:)
+			if t.kind==40 or (f!=0 and f<9): return 13
+			if t.kind==259:
+				let u=ks_calc_unit_code(s:,t:)
+				if u>=13 and u<=18: found=true
+		if t.kind==257 or t.kind==40 or t.kind==91 or t.kind==123: depth+=1
+		else if depth!=0 and (t.kind==41 or t.kind==93 or t.kind==125): depth-=1
+	if found: return 0
+	return 64
+
+// A block reserves its list header, then one sum header per argument
+// and one product header per summand. Singleton lists disappear in
+// simplification. Type codes are 1 number and 2 length.
+record KsCalcFrame:
+	op: u32
+	list: u32
+	args: u32
+	mask: u32
+	expected: u32
+	sum: u32
+	terms: u32
+	ty: u32
+	product: u32
+	factors: u32
+	productTy: u32
+	divide: u32
+
+fn ks_calc_frame(op,list: u32) -> KsCalcFrame:
+	return KsCalcFrame(op:,list:,args: 0,mask: 0,expected: 0,sum: 0,terms: 0,ty: 0,product: 0,factors: 0,productTy: 0,divide: 0)
+
+// The high half is the number of published raw nodes. A zero high
+// half returns the refusal ordinal, 64 for no candidate or all ones
+// for a scratch retry. Mode 5 is the public candidate scan.
+@export_abi
+fn ks_calc_parse(s: Slice[u8],mode: u32,limited,linked: bool,edit tree: Slice[u64]) -> u64:
+	facets fuel
+	if mode>6 or not num_utf8(s): return 12
+	var limit: u32=2112
+	var levels: u32=66
+	var state=KsCalcState(values: 0,limited: 0,mode:,ownerRead: 0,comparisons: 0)
+	if limited: state.limited=1
+	if state.limited==1:
+		limit=32
+		levels=32
+	if mode==5:
+		let refusal=ks_calc_candidate(s)
+		if refusal!=0: return as_u64(refusal)
+		state.mode=0
+	if mode==2 or mode==6:
+		state.mode=2
+		let top=ks_calc_top(s)
+		if top==0 or top>=9: return 4
+	var frames: FixedArray[KsCalcFrame,67]=fixed_new()
+	frames[0]=ks_calc_frame(op: 0,list: 0)
+	var depth: u32=0
+	var used: u32=0
+	var phase: u32=2
+	var ty: u32=0
+	var t=ks_calc_next_token(s:,at: 0)
+	while true:
+		if tree.len-used<8: return 0xffffffff
+		var frame=frames[depth]
+		let end=t.kind==0 or (depth>0 and t.kind==41)
+		if phase==0:
+			if frame.op>=6 and end and frame.args==0:
+				if frame.op==8: return 8
+				return 9
+			if frame.op>=6 and t.kind==256 and ks_calc_word(s:,t:,word: b"none"):
+				if frame.op!=8 or frame.args==1: return 7
+				frame.args+=1
+				frames[depth]=frame
+				t=ks_calc_next_token(s:,at: t.end)
+				phase=5
+				continue
+			frame.sum=used
+			frame.terms=0
+			frame.ty=0
+			tree[used+1]=0
+			used+=2
+			phase=1
+		if phase==1:
+			frame.product=used
+			frame.productTy=0
+			frame.factors=0
+			frame.divide=0
+			tree[used+1]=0
+			used+=2
+			phase=2
+		if phase==2:
+			if end: return 12
+			let op=ks_calc_function(s:,t:)
+			if t.kind==40 or (op!=0 and op<9):
+				if depth>=levels: return 14
+				frames[depth]=frame
+				depth+=1
+				frames[depth]=ks_calc_frame(op:,list: used)
+				if op>=6:
+					state.comparisons+=1
+					tree[used+1]=0
+					used+=2
+				t=ks_calc_next_token(s:,at: t.end)
+				phase=0
+				continue
+			if t.kind==257 and (op==0 or mode==1): return 4
+			if t.kind!=256 and t.kind!=257 and (t.kind<258 or t.kind>260): return 3
+			if state.values==limit: return 15
+			state.values+=1
+			var p=t.end
+			if op>=9:
+				var result: u64=0
+				if op==10: result=ks_calc_var(s:,start: p,edit state:)
+				else: result=ks_calc_env_head(s:,start: p,linked:)
+				let code=as_u32(result>>32)
+				if (code&255)>=128:
+					if state.comparisons>0 and code>=161 and code<165: return as_u64(code-112)
+					return as_u64(code-128)
+				p=as_u32(result)
+				if op==9 and p<s.len:
+					if s[p]==44:
+						let invalid=ks_calc_declarations(s: s.tail(p+1),linked:,inside: true,base: depth)
+						if invalid!=0: return as_u64(invalid)
+						return 16
+					p+=1
+				tree[used]=as_u64(code)
+				tree[used+1]=0
+			else:
+				let err=ks_calc_leaf(s:,t:,mode: state.mode,edit tree:,at: used)
+				if err!=0: return as_u64(err)
+			ty=2
+			if tree[used]==0: ty=1
+			used+=2
+			t=ks_calc_next_token(s:,at: p)
+			phase=3
+		if phase==3:
+			if depth==0:
+				if t.kind==43 or t.kind==45 or t.kind==42 or t.kind==47: return 13
+				if t.kind!=0: return 12
+				if ty!=2: return 2
+				if state.mode>=3 and state.ownerRead==0: return 5
+				if state.mode==2 and not ks_calc_font_allowed(tree: tree.take(used),line: mode==6,wire: false): return 20
+				return as_u64(used/2)<<32
+			if ty==2 and (frame.productTy==2 or frame.divide==1): return 11
+			if ty>frame.productTy: frame.productTy=ty
+			frame.factors+=1
+			if t.kind==42 or t.kind==47:
+				frame.divide=0
+				if t.kind==47:
+					frame.divide=1
+					tree[used]=5
+					tree[used+1]=0
+					used+=2
+				frames[depth]=frame
+				t=ks_calc_next_token(s:,at: t.end)
+				phase=2
+				continue
+			tree[frame.product]=as_u64(3+(frame.factors<<8))
+			if frame.ty!=0 and frame.ty!=frame.productTy: return 2
+			frame.ty=frame.productTy
+			frame.terms+=1
+			if t.kind==43 or t.kind==45:
+				if t.spaced!=1: return 10
+				if t.kind==45:
+					tree[used]=4
+					tree[used+1]=0
+					used+=2
+				t=ks_calc_next_token(s:,at: t.end)
+				if t.spaced==0: return 10
+				frames[depth]=frame
+				phase=1
+				continue
+			if t.kind>=258 and t.kind<=260 and (s[t.start]==43 or s[t.start]==45): return 10
+			tree[frame.sum]=as_u64(2+(frame.terms<<8))
+			if frame.expected!=0 and frame.expected!=frame.ty: return 2
+			frame.expected=frame.ty
+			if frame.args<3: frame.mask=frame.mask|(1<<frame.args)
+			frame.args+=1
+			phase=5
+		if phase==5:
+			if t.kind==44 and frame.op>=6:
+				frames[depth]=frame
+				t=ks_calc_next_token(s:,at: t.end)
+				phase=0
+				continue
+			if t.kind!=0 and t.kind!=41: return 12
+			if frame.op==8 and frame.args!=3: return 8
+			if frame.op>=6:
+				state.comparisons-=1
+				var arg=frame.args
+				if frame.op==8: arg=frame.mask
+				tree[frame.list]=as_u64(frame.op+(arg<<8))
+			ty=frame.expected
+			depth-=1
+			t=ks_calc_next_token(s:,at: t.end)
+			phase=3
+	return 12

@@ -1,13 +1,49 @@
 # Metal group handoff
 
-Reports is done at rung 3. The other ten groups are ready for
-assignment in [GROUPS.tsv](GROUPS.tsv). Their existing directories contain
-partial implementations. Preserve these and run the group check before
-using the combined driver. The original inventory in [SEAMS.tsv](SEAMS.tsv)
+Reports is done at rung 3. The lead took resources at f1b2fa18e0
+and pacing at 0846c3ee3f after the two group lanes retired. The lead
+also holds native and took archive in 8f16184cce and validation in
+62a953493d after checking the merged directories and lane list.
+The lead took passes in f624712953 after verifying the lane list.
+Four groups are open and can start
+against the published interfaces. All directories have landed. The pacing,
+resources and surfaces decisions below answer their NOTES.md at
+9103dc16d5. Use their current group implementations, vectors and
+controls. The earlier lead pacing prototype is superseded.
+The original inventory in [SEAMS.tsv](SEAMS.tsv)
 comes from the blocker log and the eleven coverage tables.
 Line counts overlap. The order covers the original waiting population,
 including rows since freed. The window consumer was added to the two
 layer entries after the first resource-map inventory.
+
+## New device imports at aa4e82d684
+
+Stage the three files from vendor/device/shared beside each other.
+Use direct imports. No declarations in shared.lsrk have changed.
+
+* Queue, resources, validation, passes and transfers can use GdHandle
+  and gd_handle_check from handle.lsrk for typed generation checks.
+  Preserve the generation until the device table has validated it.
+  The Metal map then addresses a resource by kind and index.
+* Archive, queue, validation and resources can consume GdShaderKey and
+  gd_shader_key_from from shader_key.lsrk. Keep the shader bytes in
+  device order for gm_library_key and gm_variant_find.
+* Resources, passes, transfers, surfaces, native and validation can
+  import descriptor and binding rows from command.lsrk. Its command
+  functions write a frame. An existing frame still needs a reader and
+  a live transaction from the device owner. See [NEEDS.md](NEEDS.md).
+
+The shared device test checks a baked-shader command with high index
+and generation bits, an exact Metal layout hit and a layout miss.
+
+## Mutation checks
+
+The common check verifies each saved fixed-vector refusal before it
+can appear in evidence. Run `./check.sh verify-seeds` inside your group.
+When K or vectors change, see the seed and kmutate instructions in
+[README.md](README.md). Group overrides belong under your own oracle/seeded.
+The joined report distinguishes the fresh scratch evidence digest from
+the evidence the group published in its checkout.
 
 ## Linking
 
@@ -68,6 +104,36 @@ native tuple. The shared GmSample storage interface remains published.
 
 ## resources
 
+The registry width changes from f4dbe0db71 are integrated. The group
+now writes its report to metal_resources/evidence.json under its own
+Cargo target. The parent removes any old copy, reads that fresh output
+and copies it to the disposable group directory for the combined digest.
+The historical replay lock now points to the new registry sweep. Its
+original general resource program still has SHA-256 prefix 003d7e57b9a2.
+
+Accept the generation-scoped registry. Queue owns publication and
+retirement. GmPrepared.stages and GmPipeline.stages identify the same
+immutable stage span. GmComputeState.slots selects its binding span.
+Keep a separate byte column for names and use offsets. Pin the library
+token, workgroup shape, size fields and vertex slots through the last
+accepted pipeline. Abort drops the unpublished loan. Replacement and
+device loss close admission before draining existing loans. Continue
+using gm_resources_choose and gm_resources_probe with the existing
+Rust backing until manifest supplies persistent variants and device
+supplies descriptor and reflection loans in [NEEDS.md](NEEDS.md).
+Keep the indirect windows and u32 request counts unchanged.
+
+Resolved the failure at resources/oracle/sweeps.py line 80,
+`AssertionError: stale mutation vendor_sha256`. Before the takeover,
+the merged inventory listed 49 vendor files against the original 46.
+The lead's generator had an additional archive-only branch. The old
+and new programs for all 1,055 resource expressions were byte-identical.
+The [replay lock](resources/oracle/replay-lock.json) pins the historical
+sweep, current inventory, generator and emitted program separately.
+The standalone check passed all 147 tests per arm and all 47 binding
+controls after that change. [Resource research](resources/research.md)
+gives the comparisons and stale-input tests.
+
 | Rust rows | Rust owner | Import from shared/ | Replacement |
 |---|---|---|---|
 | resources.rs, indirect.rs | resources::Map | gm_directory.lsrk | Use gm_directory_find for one live key or gm_directory_next to walk occupied slots. |
@@ -92,7 +158,7 @@ native tuple. The shared GmSample storage interface remains published.
 | resources.rs | Libraries | gm_order.lsrk | gm_order_find and gm_order_edit replace the ordered map. Use gm_library_key in gm_keys.lsrk to concatenate all 64 bytes. |
 | resources.rs | validate::BindingSizes | gm_order.lsrk | gm_order_find and gm_order_edit replace the ordered map. Use gm_order_pair on group and binding and store the entire size. |
 | resources.rs | archive::Collection | gm_order.lsrk | gm_order_find and gm_order_edit replace the ordered map. Build the full seal and descriptor span with gm_collection_key in gm_keys.lsrk. |
-| resources.rs | ffi::PipelineResult delivery | gm_callbacks.lsrk | Use gm_signal_open with tag 4. gm_signal_finish sends the state, delivers the error or returns the unclaimed retain for release. |
+| resources.rs | ffi::PipelineResult delivery | gm_callbacks.lsrk | Native uses gm_signal_open with tag 4. gm_signal_finish hands off the state or error once. Keep the receiver in the resource batch. |
 
 In resources.rs import gm_object_resolve from gm_objects.lsrk to replace
 staged.get().unwrap_or_else(live). Use gm_object_write and
@@ -123,6 +189,14 @@ that directory. Pipeline objects and native command issuance remain.
 | validate.rs | validate::BindingSizes | gm_order.lsrk | gm_order_find and gm_order_edit replace the ordered map. Use gm_order_pair on group and binding and store the entire size. |
 | validate.rs | Checks.variants | gm_visitors.lsrk | gm_variant_find replaces the exact layout or first matching shader range lookup. The variant loan belongs to manifest. |
 
+The registration and preflight adapters now use gm_library_key from
+gm_keys.lsrk and gm_variant_find from gm_visitors.lsrk. Supply the
+catalogue in ascending shader and layout order. An empty layout slice
+requests the first matching shader. A 32-byte digest requests exactly
+that layout, including an all-zero digest. Only the compute caller
+explicitly retries a missing layout with an empty slice. Never retain
+an ordinal across a changed window or a catalogue edit.
+
 Validate.rs must pass the live loan to gm_object_read in gm_objects.lsrk
 and check both kind and index. The full device view remains in NEEDS.md.
 
@@ -131,6 +205,13 @@ and pipeline keys in validate.rs. The Rust Map::get bridge already
 does this. The typed validation view is still requested in NEEDS.md.
 
 ## passes
+
+The compute, vertex and fragment visitors now retain distinct length
+rows. A pipeline change clears the validity word while preserving the
+31 lengths. K decides when to upload again. Keep each loan local to
+the pass. The resource owner must still expose live binding metadata
+and retain the native resources through dispatch. The manifest supplies
+field order for the SDK sizes buffer. See [the pass contract](passes/README.md).
 
 | Rust rows | Rust owner | Import from shared/ | Replacement |
 |---|---|---|---|
@@ -183,7 +264,7 @@ encoder boundary. Bind-group payloads still need a separate owner.
 | transfer.rs | resources::ViewData | arena_ops.lsrk | GmView with gm_view_append, gm_view_get and gm_view_exchange |
 | transfer.rs | indirect::PassIndirect | arena_ops.lsrk | GmIndirect with gm_indirect_append, gm_indirect_get and gm_indirect_exchange |
 | transfer.rs | transfer::Blit | arena_ops.lsrk | GmBlit with gm_blit_append, gm_blit_get and gm_blit_exchange |
-| transfer.rs | ffi::TextureCopy | arena_ops.lsrk | GmTextureCopy with gm_texture_copy_append, gm_texture_copy_get and gm_texture_copy_exchange |
+| transfer.rs | ffi::TextureCopy | gm_copy.lsrk | Pass the GmTextureCopy row and its borrowed device GdRect slice to gm_texture_request. It orders both upload and readback arguments. |
 | transfer.rs | render::PassContext | arena_ops.lsrk | GmPassContext with gm_pass_context_append, gm_pass_context_get and gm_pass_context_exchange |
 | transfer.rs | transfer::Bucket | arena_ops.lsrk | GmBeltBucket with gm_bucket_append, gm_bucket_get and gm_bucket_exchange |
 | transfer.rs | transfer::Chunk | arena_ops.lsrk | GmUploadChunk with gm_chunk_append, gm_chunk_get and gm_chunk_exchange |
@@ -242,6 +323,11 @@ gm_layers.lsrk. It still borrows a surface for drawable acquisition.
 | lib.rs | ffi::CommandBufferFailure classifier | gm_callbacks.lsrk | gm_completion_failure classifies the SDK domain and full error code after the native read. |
 | lib.rs | Checks.variants | gm_visitors.lsrk | gm_variant_find replaces the exact layout or first matching shader range lookup. The variant loan belongs to manifest. |
 
+In lib.rs use validate::selected_variant for the registration reflection
+and the Checks callback. Its K imports are listed under validation.
+The returned reference borrows the current catalogue. Keep staged
+registrations private until verification and native loading succeed.
+
 Use gm_object_write in gm_objects.lsrk before publishing a live payload
 in lib.rs. Release the old retain after taking the old row.
 
@@ -261,6 +347,47 @@ the live prefix for device loss. The remaining retirement queue owns
 the retained layers after detach.
 
 ## surfaces
+
+The combined check passes, but the surface_slots and surface_actions
+mutation samples in surfaces/oracle/sweeps.json are historical. Both
+report `different inputs or compiler, run a new sweep`. The provider
+resources/gm_resources.lsrk changed after c62e1d8d8c. The other inputs
+match that revision. Keep the saved digests until the next authorized
+sweep of those modules or the fleet freeze. The 44 targeted refusals
+and current three-build replay are independent of those samples.
+
+The [shared presentation history](EXPORTS.md#presentation-history)
+now covers both requests. The lead installs the reader and callback
+writer together after both group overlays. Keep the same registration,
+capacity and mutex. Remove the old deque projection only in this shared
+step. Keep error strings, including empty ones, until eviction.
+
+Keep the full u64 read ID. Presence is separate from its bits, including
+zero and u64::MAX. Queue owns GmDetachedLayer retirement after last_present.
+Validation owns staged descriptor columns and resources owns live keys.
+Lend both to gm_object_resolve with staged precedence. Keep the two
+candidate loans until their owners can lend the complete columns.
+Transfer must consume the GmSnapshotRead ID and move the target and
+pixels under the sink lock in the same change as the reader. Preserve
+the public atomics and replaceable frame.
+
+The joined adapter now uses GmPacingCell and gm_pacing_exchange from
+pacing/gm_pacing_store.lsrk for both ExecutorSlot and NextDrawable::Paced.
+The surface borrows the held drawable under the executor mutex. On a
+resize, return the update to the link only after that mutex is free.
+See [the transfer contract](EXPORTS.md#pending-display-updates). Native owns
+signal tags 0 and 2, plus the tag 1 SDK registration. The recording
+callback owns publication to its ticket and the single history shared
+with pacing. A queue snapshot must preserve the newest 600 entries
+in arrival order, including owned error bytes.
+
+Keep the GmSurfacesWindow installer bit separate from hosted. For an
+asynchronous resize the host must own a cancellable weak ticket, layer
+retain and error bytes through dispatch. A dead target cancels publication.
+GmWindowSize carries the completion only. Keep the three identity words
+and installed view behind the host retain, pending the device identity
+loan. Recovery must read the same GmDeviceThread.host projection before
+the duplicate flag can be removed. No frozen layout changes.
 
 | Rust rows | Rust owner | Import from shared/ | Replacement |
 |---|---|---|---|
@@ -284,7 +411,7 @@ the retained layers after detach.
 | host.rs, surface.rs | host::HostLayer | arena_ops.lsrk | GmLayer with gm_host_layer_append, gm_host_layer_get and gm_host_layer_exchange |
 | surface.rs | MetalDevice.detached_layers | arena_ops.lsrk | GmDetachedLayer with gm_detached_append, gm_detached_get and gm_detached_exchange |
 | surface.rs | frame_executor::MetalFrameBinding | arena_ops.lsrk | GmBinding with gm_binding_append, gm_binding_get and gm_binding_exchange |
-| surface.rs | surface::Presentations | arena_ops.lsrk | GmPresentationLog with gm_presentations_append, gm_presentations_get and gm_presentations_exchange |
+| surface.rs | surface::Presentations | gm_history.lsrk | Use gm_history_target and gm_history_push under the recording lock. The latter calls gm_surfaces_log once. |
 | host.rs | host::DeviceThread | arena_ops.lsrk | GmDeviceThread with gm_device_thread_append, gm_device_thread_get and gm_device_thread_exchange |
 | window.rs, surface.rs | window::WindowSize | arena_ops.lsrk | GmWindowSize with gm_window_size_append, gm_window_size_get and gm_window_size_exchange |
 | window.rs | window::Session | arena_ops.lsrk | GmSession with gm_session_append, gm_session_get and gm_session_exchange |
@@ -323,7 +450,7 @@ loan. Window size, display ownership and drawable lifetimes remain.
 | ffi/encode.rs | indirect::PassIndirect | arena_ops.lsrk | GmIndirect with gm_indirect_append, gm_indirect_get and gm_indirect_exchange |
 | ffi.rs | transfer::Blit | arena_ops.lsrk | GmBlit with gm_blit_append, gm_blit_get and gm_blit_exchange |
 | ffi.rs | resources::PreparedPipeline | arena_ops.lsrk | GmPrepared with gm_prepared_append, gm_prepared_get and gm_prepared_exchange |
-| ffi/encode.rs | ffi::TextureCopy | arena_ops.lsrk | GmTextureCopy with gm_texture_copy_append, gm_texture_copy_get and gm_texture_copy_exchange |
+| ffi/encode.rs | ffi::TextureCopy | gm_copy.lsrk | Pass the GmTextureCopy row and its borrowed device GdRect slice to gm_texture_request. It orders both upload and readback arguments. |
 | ffi.rs | resources::PipelineBatch | arena_ops.lsrk | GmPipelineWork with gm_pipeline_work_append, gm_pipeline_work_get and gm_pipeline_work_exchange |
 | ffi/compute.rs | PassContext.sample | arena_ops.lsrk | GmSample with gm_sample_append, gm_sample_get and gm_sample_exchange |
 | ffi/present.rs | window::Session | arena_ops.lsrk | GmSession with gm_session_append, gm_session_get and gm_session_exchange |
@@ -331,7 +458,30 @@ loan. Window size, display ownership and drawable lifetimes remain.
 | ffi/present.rs | ffi::PresentedHandler | gm_callbacks.lsrk | gm_signal_open and gm_signal_finish route first-picture and recorded presentation tickets through tags 0 and 1. |
 | ffi/present.rs | ffi::CompletedHandler | gm_callbacks.lsrk | gm_signal_open and gm_signal_finish handle first-picture completion or report delivery with tags 2 and 3. |
 | ffi/present.rs | ffi::on_main | gm_callbacks.lsrk | gm_on_main selects immediate execution or posting an owned operation on the main queue. |
-| ffi.rs | ffi::PipelineResult delivery | gm_callbacks.lsrk | Use gm_signal_open with tag 4. gm_signal_finish sends the state, delivers the error or returns the unclaimed retain for release. |
+| ffi.rs | ffi::PipelineResult delivery | gm_callbacks.lsrk | Native uses gm_signal_open with tag 4. gm_signal_finish hands off the state or error once. Keep the receiver in the resource batch. |
+
+Claim and release now go through gm_layer_claim in gm_owners. Read
+the live SDK association under the layer monitor every time. A clone
+of a Layer does not hold a current claim. Release the expected token
+before requesting its replacement in the same local GmLayer. Publish
+the new association once after both operations succeed. Surface and
+pacing owners can continue handing off the opaque retained Claim.
+
+The native overlay now imports gm_callbacks for both presented and
+completed SDK blocks, main-thread dispatch and command-buffer error
+classification. Keep signal storage local to its registered block.
+Release its guard before delivering to pacing, surfaces or transfers.
+The classifier requests a code read only after a Metal domain match.
+Window owners supply the real main-thread marker and execute the
+selected queue operation. The pipeline block now consumes its own
+tag 4 ticket. The channel send releases an undeliverable retain. The
+resource batch still drains the receivers and picks the first refusal.
+
+Use a zero-based rectangle index in GmTextureCopy. The native overlay
+borrows one GdRect from command.lsrk per encode. Slots 1 and 2 are the
+live buffer and texture for just that call. Transfer staging, retention
+through completion and the device validation transaction stay outside
+this loan. See [the selector arguments](EXPORTS.md#texture-copy-requests).
 
 Ffi/encode.rs indirect draw lookup already reaches gm_directory_find
 in gm_directory.lsrk through Resources::buffer. The SDK receives the
@@ -352,11 +502,64 @@ retained buffer in the returned slot. The encoder lifetime remains native.
 | archive.rs | archive::discard_after | gm_callbacks.lsrk | gm_discard_checked selects the hook and then removal only under the lock for the same file identity. |
 | archive.rs | archive::open_cached | gm_callbacks.lsrk | gm_open_cached accepts the staged handle only on successful completion. |
 
+The archive overlay now consumes gm_open_cached and gm_serialized.
+Pass one loan token for the current open attempt. Only a returned 1
+authorizes moving the retain. A trapped SDK call and a returned error
+are separate statuses. Keep the error text, probe the stage once on
+a serializer error, and inspect the error chain only on probe success.
+A disposition of 1 allows the missing-payload check. The existing
+gm_archive_io continuation still owns the lock and file identity test.
+Do not send a second removal request through gm_discard_checked.
+
 Archive.rs still owns its ordered seal and pipeline descriptor collection.
 It must distinguish the complete digest and target payload from the
 resource directory's two-word key.
 
 ## pacing
+
+At 2eb275736a, gm_link_slot is the only production caller of
+gm_link_begin. It handles u64 MAX before calling the shared helper.
+Use gm_link_slot_profile at the Rust boundary. It supplies both the
+unchecked rollover and the writes visible before a checked overflow.
+No other group calls gm_link_begin directly. Keep its present checked
+increment and use the profile for new consumers. The display cell,
+deferred release and executor handoff remain in the combined overlay.
+
+The [shared presentation history](EXPORTS.md#presentation-history)
+now covers both requests. The lead installs the reader and callback
+writer together after both group overlays. Keep the same registration,
+capacity and mutex. Remove the old deque projection only in this shared
+step. Keep error strings, including empty ones, until eviction.
+
+Use the five modules in [join.txt](pacing/join.txt). In place of the
+old detach helpers use gm_link_slot, gm_link_take, gm_link_retire,
+gm_pacing_state and gm_pacing_start from gm_pacing_owner. Keep the
+join result and failed detach until the claim is resolved.
+
+* Accepted the one-cell representation. Occupancy belongs to
+  GmPacingSlot.pending. Token 1 denotes the native retain and index 0
+  denotes the sole update. A tick with no drawable still occupies the
+  slot. Surfaces and executor must use gm_pacing_exchange in
+  gm_pacing_store under the same lock. Keep the generation, retain,
+  timestamp bits and fault intact on a rejected exchange.
+* Keep the stable GmPaced and reason in the run owner through join.
+  GmPacingShared.slot, GmBinding, GmPacedSource and GmExecutorSlot
+  must address that run. The host upgrades the weak link, lends the
+  locked slot for one decision and drops displaced retains after unlock.
+  The shared adapter at b055591f52 moves the update through the same
+  K exchange at both ends. The existing Arc keeps that surface slot
+  alive until the last binding drops. A new callback can arrive while
+  the old frame still holds a different update. Keep those cells distinct.
+* Keep GmLinkControl.jobs, the run loop and GmLinkThread.thread in
+  the same host run. Use gm_link_post and gm_link_step for the ticket
+  and operation. The host wakes that loop, delivers the matching reply,
+  closes the channel and consumes the join handle once. Do not recycle
+  this run's tickets into a new receiver. The weak native reference
+  and thread-affine release still need the retained-object provider.
+* Native now applies gm_layer_claim under the SDK monitor. Pass the
+  orphan token returned by gm_link_detached to the same release path
+  on success. Preserve it on failure. No second association table.
+  The presentation history is shared with surfaces as described above.
 
 | Rust rows | Rust owner | Import from shared/ | Replacement |
 |---|---|---|---|
@@ -372,7 +575,7 @@ resource directory's two-word key.
 | pacing.rs | surface::ExecutorSlot | arena_ops.lsrk | GmExecutorSlot with gm_executor_slot_append, gm_executor_slot_get and gm_executor_slot_exchange |
 | ffi/link.rs, pacing.rs | ffi::LinkControl | arena_ops.lsrk | GmLinkControl with gm_control_append, gm_control_get and gm_control_exchange |
 | pacing.rs | frame_executor::PacedSource | arena_ops.lsrk | GmPacedSource with gm_paced_source_append, gm_paced_source_get and gm_paced_source_exchange |
-| pacing.rs | surface::Presentations | arena_ops.lsrk | GmPresentationLog with gm_presentations_append, gm_presentations_get and gm_presentations_exchange |
+| pacing.rs | surface::Presentations | gm_history.lsrk | Allocate gm_pacing_capacity slots and read oldest first with gm_history_snapshot under the original mutex. |
 | ffi/link.rs, pacing.rs | ffi::Job | arena_ops.lsrk | GmLinkJob with gm_job_append, gm_job_get and gm_job_exchange |
 | ffi/link.rs, pacing.rs | ffi::LinkConfig | arena_ops.lsrk | GmLinkConfig with gm_link_config_append, gm_link_config_get and gm_link_config_exchange |
 | ffi/link.rs, pacing.rs | ffi::LinkThread | arena_ops.lsrk | GmLinkThread with gm_link_thread_append, gm_link_thread_get and gm_link_thread_exchange |
@@ -407,9 +610,12 @@ display delegate cannot retain a borrowed K slice across a callback.
 | frame_executor.rs | frame_executor::MetalFrameExecutor | arena_ops.lsrk | GmExecutor with gm_executor_append, gm_executor_get and gm_executor_exchange |
 | frame_executor.rs | ffi::CommandBufferFailure classifier | gm_callbacks.lsrk | gm_completion_failure classifies the SDK domain and full error code after the native read. |
 
-For frame_executor.rs project the held update under its existing mutex.
-gm_surface_fits in gm_surface.lsrk selects its measured extent or the
-stored configuration. Never retain the loan across an executor wait.
+For frame_executor.rs use the existing ExecutorSlot alias for both
+PacedSource and MetalFrameBinding. The lead installs hold_update in
+the joined workspace. Both storage paths use gm_pacing_exchange from
+pacing/gm_pacing_store.lsrk. gm_surface_fits in gm_surface.lsrk selects
+the measured extent or the stored configuration. Never keep a lock
+across a wait. Rust still owns the binding's atomic guard and wake handle.
 
 Frame_executor.rs resolves the binding's slot via gm_layers_find from
 gm_layers.lsrk. The stable key survives index movement. Reborrow on edit. The

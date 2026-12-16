@@ -35,7 +35,7 @@ def install(tree, work, rust):
     (src/'plan.rs').write_text(read('plan').replace(field,'OnceCell<crate::list_window::WindowRows>'))
     (src/'list_window.rs').write_text(s)
     s=read('list_window_lazy')
-    s=s[:s.index('pub(super) struct LazyParts')]+(adapter/'lazy.rs').read_text()+s[s.index('#[cfg(test)]'):]
+    s=s[:s.index('pub(super) struct LazyParts')]+(adapter/'pages.rs').read_text()+(adapter/'lazy.rs').read_text()+s[s.index('#[cfg(test)]'):]
     (src/'list_window_lazy.rs').write_text(s)
     s=read('grouped')
     s=(s[:s.index('const LOOK_PAST')]+s[s.index('pub(crate) fn neutral'):s.index('// Walk backwards')]
@@ -107,6 +107,10 @@ def install(tree, work, rust):
             seen.append(&transition);""")
     s+=(adapter/'choices.rs').read_text()
     (src/'height_drag.rs').write_text(s)
+    library(work)
+
+def library(work):
+    adapter=Path(__file__).resolve().parent
     os.environ.update(WINDOWS_LIB=str(work),BINDINGS=str(work/'windows.rs'))
     subprocess.run(['rustc','--edition=2021','--crate-type=rlib','--crate-name','windows_k','-O',
         '-L','native='+str(work),'-lstatic=windows',adapter/'lib.rs','-o',work/'libwindows_k.rlib'],check=True)

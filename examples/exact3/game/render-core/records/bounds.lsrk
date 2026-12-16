@@ -1,0 +1,22 @@
+from "types.lsrk" import RcTile
+
+// Rust's then_some constructs the rectangle even on a rejected span.
+// Report addition and subtraction separately for the host overflow mode.
+// A wrapped viewport end clamps both endpoints to the same coordinate.
+@export_abi
+pub fn rc_clip_arithmetic(table: Slice[u32], slot: u32, bounds: RcTile, scale: u32) -> u32:
+	if table.len<385 or slot==0 or slot>64: return 0
+	let p=(slot-1)*6
+	if table[p]==0: return 0
+	if bounds.width>0xffffffff-bounds.x or bounds.height>0xffffffff-bounds.y: return 1
+	let x=f32_from_bits(table[p+2])
+	let y=f32_from_bits(table[p+3])
+	let s=f32_from_bits(scale)
+	let x0=rc_edge(point: x,scale: s,start: bounds.x,n: bounds.width)
+	let width=f32_from_bits(table[p+4])
+	let x1=rc_edge(point: x+width,scale: s,start: bounds.x,n: bounds.width)
+	let y0=rc_edge(point: y,scale: s,start: bounds.y,n: bounds.height)
+	let height=f32_from_bits(table[p+5])
+	let y1=rc_edge(point: y+height,scale: s,start: bounds.y,n: bounds.height)
+	if x1<x0 or y1<y0: return 2
+	return 0

@@ -1,0 +1,77 @@
+from "types.lsrk" import AtSpan
+from "signed_bootstrap.lsrk" import AtSignedBootstrap, at_signed_begin, at_signed_reply, at_signed_release
+
+@export_abi
+pub fn test_at_signed_accept() -> bool:
+	facets fuel
+	var cuts: FixedArray[u32,8]=fixed_new()
+	var n: FixedArray[u64,9]=fixed_new()
+	let d=AtSpan(start: 0, length: 0)
+	for i in 0..<8: cuts[i]=i+1
+	for i in 0..<6: n[i]=as_u64(i)+1
+	n[6]=4294967296
+	n[7]=1
+	n[8]=1
+	var j=at_signed_begin(generation: 7, clock: 9, validation: 12)
+	if j.clock!=9 or j.validation!=12 or j.phase!=0 or at_signed_release(edit job: j, generation: 7): return false
+	if not at_signed_reply(edit job: j, generation: 7, success: true, diagnostic: d, bytes: b"abcdefgh", cuts: cuts.as_slice(), nums: n.as_slice()): return false
+	if j.root_version!=1 or j.sequence_floor!=2 or j.time_floor!=3 or j.runtime_abi!=4 or j.plan_format!=5 or j.schema_version!=6: return false
+	if j.minimum_schema!=4294967296 or j.bundle_present!=1 or j.phase!=1: return false
+	if j.grants.start!=6 or j.grants.length!=1 or j.capabilities.start!=7 or j.capabilities.length!=1: return false
+	if at_signed_reply(edit job: j, generation: 7, success: true, diagnostic: d, bytes: b"abcdefgh", cuts: cuts.as_slice(), nums: n.as_slice()): return false
+	if at_signed_release(edit job: j, generation: 8) or not at_signed_release(edit job: j, generation: 7): return false
+	return j.phase==3 and not at_signed_release(edit job: j, generation: 7)
+
+@export_abi
+pub fn test_at_signed_limits() -> bool:
+	facets fuel
+	for i in 0..<16:
+		var j=at_signed_begin(generation: 3, clock: 4, validation: 5)
+		var c: FixedArray[u32,7]=fixed_new()
+		var n: FixedArray[u64,9]=fixed_new()
+		let d=AtSpan(start: 2, length: 1)
+		c[4]=2
+		c[5]=2
+		c[6]=3
+		n[8]=1
+		if i==0: n[6]=4294967297
+		if i==1: n[7]=2
+		if i==2: n[8]=2
+		if i>=3 and i<=5: n[i]=4294967296
+		if i==6: c[3]=3
+		if i==7: c[6]=4
+		if i==8: c[6]=2
+		if i==9: c[5]=3
+		var gen: u64=3
+		if i==10: gen=4
+		var fields: u32=7
+		if i==11: fields=5
+		var size: u32=9
+		if i==12: size=8
+		if i==13:
+			fields=6
+			n[8]=0
+			c[4]=3
+			c[5]=3
+		if i==14: n[7]=1
+		if i==15: n[5]=4294967295
+		let ok=at_signed_reply(edit job: j, generation: gen, success: true, diagnostic: d, bytes: b"abc", cuts: c.as_slice().take(fields), nums: n.as_slice().take(size))
+		if ok!=(i>=13): return false
+		if ok and (j.bundle_present!=as_u8(n[7]) or j.minimum_schema!=0): return false
+		if not ok and j.phase!=0: return false
+	return true
+
+@export_abi
+pub fn test_at_signed_error() -> bool:
+	facets fuel
+	var j=at_signed_begin(generation: 5, clock: 1, validation: 2)
+	var c: FixedArray[u32,1]=fixed_new()
+	var n: FixedArray[u64,1]=fixed_new()
+	for i in 0..<3:
+		var d=AtSpan(start: 1, length: 2)
+		if i==0: d=AtSpan(start: 4, length: 0)
+		if i==1: d=AtSpan(start: 1, length: 3)
+		let ok=at_signed_reply(edit job: j, generation: 5, success: false, diagnostic: d, bytes: b"abc", cuts: c.as_slice(), nums: n.as_slice())
+		if ok!=(i==2): return false
+	if j.diagnostic.start!=1 or j.diagnostic.length!=2 or j.phase!=2: return false
+	return at_signed_release(edit job: j, generation: 5)

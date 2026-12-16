@@ -98,3 +98,78 @@ pub fn test_web_css_publish_ranges() -> bool:
 	if web_css_test_map(flat:, names: b"a", g: g.as_slice().take(12), room: 32, edit mapped: mapped.as_mut_slice(), edit dst: dst.as_mut_slice())!=as_i64(want.len): return false
 	g[5]=0xffffffff
 	return web_css_test_map(flat:, names: b"aa", g: g.as_slice(), room: 32, edit mapped: mapped.as_mut_slice(), edit dst: dst.as_mut_slice())== -3
+
+pub fn test_web_css_guard_publication() -> bool:
+	facets fuel
+	var g: FixedArray[u32, 10]=fixed_new()
+	var mapped: FixedArray[u32, 10]=fixed_new()
+	var dst: FixedArray[u8, 16]=fixed_new()
+	let slot=b"\x01\x00\x00\x00a\x03\x00\x00\x00\x1dS\x1d"
+	let empty=b"\x01\x00\x00\x00a\x00\x00\x00\x00"
+	g[4]=1
+	g[5]=4
+	g[6]=1
+	if web_css_test_map(flat: slot, names: b"aa", g: g.as_slice(), room: 16, edit mapped: mapped.as_mut_slice(), edit dst: dst.as_mut_slice())!= -3: return false
+	g[6]=3
+	if web_css_test_map(flat: slot, names: b"z", g: g.as_slice(), room: 16, edit mapped: mapped.as_mut_slice(), edit dst: dst.as_mut_slice())!= -3: return false
+	g[6]=1
+	g[8]=3
+	g[9]=3
+	if web_css_test_map(flat: slot, names: b"a", g: g.as_slice(), room: empty.len, edit mapped: mapped.as_mut_slice(), edit dst: dst.as_mut_slice())!=as_i64(empty.len): return false
+	return dst.as_slice().eq_at(0,empty) and mapped[8]==0 and mapped[9]==0
+
+pub fn test_web_css_guard_normalize() -> bool:
+	facets fuel
+	var dst: FixedArray[u8, 12]=fixed_new()
+	if web_css_put(edit dst: dst.as_mut_slice(), pos: -2, s: b"x")!= -2: return false
+	if web_css_normalize(prefix: b"long", body: b"a:b;", excluded: 0, edit dst: dst.as_mut_slice().take_mut(3))!= -1: return false
+	return web_css_normalize(prefix: b"", body: b"b:x;a:y;", excluded: 0, edit dst: dst.as_mut_slice())==8
+
+pub fn test_web_css_guard_javascript() -> bool:
+	facets fuel
+	var s: FixedArray[u32, 11]=fixed_new()
+	var pool: FixedArray[u8, 8]=fixed_new()
+	var used: FixedArray[u32, 1]=fixed_new()
+	var ends: FixedArray[u32, 2]=fixed_new()
+	var dst: FixedArray[u8, 8]=fixed_new()
+	if web_css_init(blockers: 0, strings: b"", edit s: s.as_mut_slice())!=0: return false
+	ends[0]=6
+	ends[1]=10
+	let short=web_css_js(edit s: s.as_mut_slice(), edit data: pool.as_mut_slice(), text: b"\"x:1;\"live", ends: ends.as_slice(), prefix: 0, live: 1, excluded: 0, hoist: 2, development: false, link: false, edit used: used.as_mut_slice(), edit dst: dst.as_mut_slice().take_mut(1))
+	if short!= -1 or s[3]!=0: return false
+	let n=web_css_js(edit s: s.as_mut_slice(), edit data: pool.as_mut_slice(), text: b"\"x:1;\"live", ends: ends.as_slice(), prefix: 0, live: 1, excluded: 0, hoist: 2, development: false, link: false, edit used: used.as_mut_slice(), edit dst: dst.as_mut_slice())
+	return n==8 and s[3]==1 and dst.as_slice().eq_at(0,b"\x1dQ0\x1dlive")
+
+pub fn test_web_css_gesture_provider() -> bool:
+	facets fuel
+	var s: FixedArray[u32, 2]=fixed_new()
+	s[1]=13
+	let code=b"\xff\x28\x02\x00\x00\x00\x00"
+	if web_events_view_declares(strs: s.as_slice(), text: b"exact-gesture", code:, off: 0, size: 7): return false
+	if web_events_view_declares(strs: s.as_slice(), text: b"exact-gesturE", code:, off: 1, size: 6): return false
+	return web_events_view_declares(strs: s.as_slice(), text: b"exact-gesture", code:, off: 1, size: 6)
+
+pub fn test_web_css_guard_state() -> bool:
+	facets fuel
+	var s: FixedArray[u32, 17]=fixed_new()
+	var data: FixedArray[u8, 32]=fixed_new()
+	var delta: FixedArray[u32, 2]=fixed_new()
+	s[0]=2
+	if web_css_valid(s: s.as_slice(), data: data.as_slice()): return false
+	if web_css_init(blockers: 0, strings: b"", edit s: s.as_mut_slice())!=0: return false
+	if not web_css_test_insert(edit s: s.as_mut_slice(), edit data: data.as_mut_slice(), css: b"color:red;"): return false
+	if web_css_valid(s: s.as_slice(), data: data.as_slice().take(9)): return false
+	delta[1]=1
+	s[0]=0
+	if not web_css_replay(edit s: s.as_mut_slice(), deltas: delta.as_slice()) or s[7]!=5: return false
+	s[0]=1
+	s[1]=1
+	if not web_css_replay(edit s: s.as_mut_slice(), deltas: delta.as_slice()) or s[7]!=5: return false
+	s[1]=0
+	delta[0]=1
+	if not web_css_replay(edit s: s.as_mut_slice(), deltas: delta.as_slice()) or s[7]!=5 or s[13]!=0: return false
+	delta[0]=0
+	if not web_css_replay(edit s: s.as_mut_slice(), deltas: delta.as_slice()) or s[7]!=6: return false
+	if not web_css_test_insert(edit s: s.as_mut_slice(), edit data: data.as_mut_slice(), css: b"color:blu;"): return false
+	let total=web_css_finalize(edit s: s.as_mut_slice(), data: data.as_slice())
+	return total==2 and s[1]==1

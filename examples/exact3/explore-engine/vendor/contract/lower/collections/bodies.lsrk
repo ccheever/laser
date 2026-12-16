@@ -1,42 +1,94 @@
+from "types.lsrk" import ClJob, ClTyping
 from "occurrences.lsrk" import ClOccurrence, cl_occ_add, cl_occ_find, cl_occ_resolve
-from "typed.lsrk" import ClTypedBody, cl_typed_emit, cl_typed_find, cl_typed_commit
+from "typed.lsrk" import ClTypedBody, cl_typed_find
+from "locals.lsrk" import ClValueScope, ClLocalName, cl_locals_push
+from "checked_job.lsrk" import ClCheckedJob, ClCheckedRegion, cl_checked_open, cl_checked_enter, cl_checked_leave, cl_checked_emit
+from "admission.lsrk" import cl_admit_pending
+from "records.lsrk" import PlanText, PlanCode
 
-// The producer lends checked postorder rows. A complete body crosses
-// the builder boundary with its occurrence, scope, type and byte length.
-@export_abi
-pub fn cl_col_body(rows, edges: Slice[u32], scope, locals, ty: u32, edit dst: Slice[u8], edit receipt: Slice[u32]) -> u32:
+// One borrowed checked file, builder and site table per lowering
+// generation. Zero indexes the sole loan in each of those directories.
+fn cl_col_region(edit state: ClCheckedJob, edit regions: Arena[ClCheckedRegion], scope, locals: u32) -> u32:
   facets fuel
-  if scope==CL_NONE or ty==CL_NONE or locals>65535 or receipt.len<4: return CL_NONE
+  requires scope<CL_NONE and locals<=65535
+  var frames: Arena[ClValueScope]=arena_new(0)
+  var names: Arena[ClLocalName]=arena_new(0)
+  var empty: FixedArray[u32,1]=fixed_new()
+  let generation=state.generation
+  let frame=cl_locals_push(edit frames:, edit names:, generation:, parent: CL_NONE, scope:, base: locals, mode: 0, motion: false, pairs: empty.as_slice().take(0))
+  return cl_checked_enter(edit state:, edit regions:, frames:, generation:, owner_id: 0, assembler: 0, frame:)
+
+// Serialize the pending body and its active region across the synchronous
+// builder call. No builder handle is inferred from the emitted length.
+@export_abi
+pub fn cl_col_body(rows, edges: Slice[u32], generation, scope, locals, ty: u32, edit dst: Slice[u8], edit receipt: Slice[u32]) -> u32:
+  facets fuel
+  if generation==0 or generation==CL_NONE or scope==CL_NONE or ty==CL_NONE or locals>65535 or receipt.len!=8: return CL_NONE
   if rows.len==0 or rows.len%5!=0: return CL_NONE
+  let g=as_u64(generation)
+  var state=cl_checked_open(generation: g, checked: 0, syntax: 0, shapes: 0, lowerer: 0, builder: 0, sites: 0, options: CL_NONE)
+  var regions: Arena[ClCheckedRegion]=arena_new(0)
+  let region=cl_col_region(edit state:, edit regions:, scope:, locals:)
   var visits: Arena[ClOccurrence]=arena_new(0)
   var bodies: Arena[ClTypedBody]=arena_new(0)
   var bytes: Arena[u8]=arena_new(0)
   let root=rows.len/5-1
-  let id=cl_occ_add(edit rows: visits, generation: 1, node: root, parent: CL_NONE, scope:)
-  if id==CL_NONE: return CL_NONE
+  let id=cl_occ_add(edit rows: visits, generation: g, node: root, parent: CL_NONE, scope:)
   let p=root*5
   if rows[p]==7:
     if rows[p+3]==CL_NONE or rows[p+4]==CL_NONE: return CL_NONE
-    if not cl_occ_resolve(edit rows: visits, generation: 1, scope:, id:, kind: rows[p+4], target: rows[p+3], type_id: ty): return CL_NONE
-  let body=cl_typed_emit(visits:, generation: 1, scope:, id:, type_id: ty, locals:, fragment: false, rows:, edges:, edit scratch: dst, edit bodies:, edit bytes:)
-  let found=cl_typed_find(bodies:, generation: 1, scope:, id:, body:)
+    if not cl_occ_resolve(edit rows: visits, generation: g, scope:, id:, kind: rows[p+4], target: rows[p+3], type_id: ty): return CL_NONE
+  let body=cl_checked_emit(edit state:, regions:, visits:, generation: g, region:, visit: id, type_id: ty, rows:, edges:, edit scratch: dst, edit bodies:, edit bytes:)
+  let found=cl_typed_find(bodies:, generation: g, scope:, id:, body:)
   if found==CL_NONE: return CL_NONE
   let result=bodies.at(found)
   receipt[0]=result.scope
   receipt[1]=result.occurrence
   receipt[2]=result.type_id
   receipt[3]=result.length
+  receipt[4]=generation
+  receipt[5]=state.job.work
+  receipt[6]=state.job.pending
+  receipt[7]=locals
   return result.length
 
-// Resume the private body after the Plan builder has interned the bytes.
-// Offsets are handles into the builder's deduplicated byte pool.
 @export_abi
-pub fn cl_col_commit(receipt: Slice[u32], scope, offset, length: u32) -> u32:
+pub fn cl_col_commit(edit receipt: Slice[u32], generation, scope: u32, input, pool: Slice[u8], parts: Slice[u32]) -> u32:
   facets fuel
-  if receipt.len!=4 or offset==CL_NONE or scope==CL_NONE: return CL_NONE
-  if receipt[2]==CL_NONE or receipt[1]!=0 or receipt[3]!=length or length==0: return CL_NONE
+  if receipt.len!=8 or scope==CL_NONE: return CL_NONE
+  if receipt[4]!=generation or generation==0 or generation==CL_NONE: return CL_NONE
+  if parts.len%2!=0: return CL_NONE
+  if receipt[3]!=input.len or input.len==0 or receipt[7]>65535: return CL_NONE
+  if receipt[2]==CL_NONE: return CL_NONE
+  let g=as_u64(generation)
+  var state=cl_checked_open(generation: g, checked: 0, syntax: 0, shapes: 0, lowerer: 0, builder: 0, sites: 0, options: CL_NONE)
+  var regions: Arena[ClCheckedRegion]=arena_new(0)
+  let region=cl_col_region(edit state:, edit regions:, scope:, locals: receipt[7])
+  if region!=receipt[5]: return CL_NONE
+  var job=state.job
+  job.pending=receipt[6]
+  state.job=job
   var bodies: Arena[ClTypedBody]=arena_new(0)
-  let row=ClTypedBody(generation: 1, scope: receipt[0], occurrence: receipt[1], type_id: receipt[2], start: 0, length: receipt[3], fragment: 0, code_id: CL_NONE)
+  let row=ClTypedBody(generation: g, scope: receipt[0], occurrence: receipt[1], type_id: receipt[2], start: 0, length: receipt[3], fragment: 0, code_id: CL_NONE)
   if not bodies.push(row): return CL_NONE
-  if not cl_typed_commit(edit bodies:, generation: 1, scope:, id: 0, body: 0, code_id: offset): return CL_NONE
+  // A resumed pool may contain bytes absent from the live interner.
+  // Rebuild its links from exactly the spans the builder lent us.
+  var bytes: Arena[u8]=arena_new(0)
+  var code: Arena[u8]=arena_new(0)
+  var index: Arena[PlanText]=arena_new(0)
+  var links: Arena[u32]=arena_new(0)
+  for i in 0..<input.len:
+    if not bytes.push(input[i]): return CL_NONE
+  for i in 0..<pool.len:
+    if not code.push(pool[i]): return CL_NONE
+  for i in 0..<parts.len/2:
+    let at=parts[i*2]
+    let size=parts[i*2+1]
+    if at>pool.len or size==0 or size>pool.len-at: return CL_NONE
+    if not index.push(PlanText(offset: at, len: size, lent: false)): return CL_NONE
+  let admitted=cl_admit_pending(edit state:, regions:, edit bodies:, bytes:, generation: g, builder: 0, region:, visit: 0, body: 0, edit code:, edit index:, edit links:)
+  if admitted.offset==CL_NONE: return CL_NONE
+  if not cl_checked_leave(edit state:, regions:, generation: g, region:): return CL_NONE
+  receipt[5]=admitted.offset
+  receipt[6]=state.job.pending
   return bodies.at(0).type_id

@@ -58,7 +58,7 @@ and `dg_range` gives `Range::in_text`. web builds them through
 `diagnostic::refusal` (16 calls in admission.rs, 7 in static_pages.rs)
 and `Diagnostic::new`. census.rs also attaches `Fix::command`.
 
-Rows waiting: web/src/admission.rs, web/src/census.rs, web/src/app_data_rust.rs, web/src/app_data_types.rs, web/src/witness.rs, web/src/visit_writes.rs, web/src/chunk_closure.rs, web/src/static_pages.rs. Lines: 2694.
+Rows waiting: web/src/admission.rs, web/src/census.rs, web/src/app_data_rust.rs, web/src/app_data_types.rs, web/src/static_pages.rs. Lines: 1605. (witness.rs, visit_writes.rs and chunk_closure.rs left this seam on 2026-12-16: they return plain String errors or Oxc's diagnostics and build no Diagnostic.)
 
 ## contract: `SourceMap`, `CompileSession`, checker facts
 
@@ -99,3 +99,15 @@ serde_json values, Oxc, Brotli and wasmparser (SEAMS.tsv `json-value`,
 `js-ast`, `brotli`, `wasm-parse`) have no Exact3 owner. Per the brief K
 owns that work: web uses examples/exact3/base where a port exists (JSON)
 and otherwise ports the part it uses locally.
+
+## exact-plan `PlanBytes` (plan owner), 2026-12-16
+
+The plan owner's reader `examples/exact3/plan/types.lsrk` (vendored
+unchanged by twelve web groups as `vendor/plan/types.lsrk`, sha256
+56c6fa00...) declares a private `record PlanBytes` (offset, len: u32).
+`examples/exact3/plan/shared/records.lsrk` declares
+`pub record PlanBytes` with the same fields. A unit that imports the
+shared record and joins the reader holds two declarations of one name.
+Needed from the owner: types.lsrk imports PlanBytes (and any other
+record shared/records.lsrk now declares) from shared/records.lsrk instead
+of declaring its own. shapes (markup-row.rs) waits on it.

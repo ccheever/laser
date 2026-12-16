@@ -1,17 +1,17 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-markdown/src/atoms.rs,556,src,complete,3,atoms.lsrk;json.lsrk,Face table and gating including signed Unicode escapes
+markdown/src/atoms.rs,556,src,complete,3,atoms.lsrk;json.lsrk;paged/runtime.lsrk,Face table and gating including signed Unicode escapes. K encodes configuration fields
 markdown/src/atoms_tests.rs,353,test,replayed,3,atoms.lsrk;json.lsrk,All 91 in Pilot plus mutation and integration
 markdown/src/block.rs,427,src,complete,3,block.lsrk;segment.lsrk;style.lsrk,Block iteration and fence endings including lone CR
 markdown/src/edit.rs,868,src,complete,3,edit.lsrk;newline.lsrk;wide/mw.lsrk;wide/mx.lsrk,Wide workspace for editing and UTF-16 projection after replacements
 markdown/src/inline.rs,1171,src,complete,3,inline.lsrk;dest.lsrk;url.lsrk;unicode.lsrk,Logical continuations and escaped destinations plus reader stress
-markdown/src/lib.rs,88,src,partial,3,base.lsrk;entry.lsrk;stream.lsrk;wide/mw.lsrk;wide/mx.lsrk;wide/mp.lsrk;fields.lsrk,The adapter stages large fields in K. Exhausting 128 dense workspace banks still returns a host default
+markdown/src/lib.rs,88,src,complete,3,base.lsrk;entry.lsrk;stream.lsrk;wide/mw.lsrk;wide/mx.lsrk;wide/mp.lsrk;fields.lsrk;paged/runtime.lsrk;paged/program.lsrk,K sizes loans and owns page selection and parser continuation. Rust lends zeroed Vec storage through the host allocator and converts ABI values
 markdown/src/offsets.rs,57,src,complete,3,offsets.lsrk;base.lsrk;vendor/base/text.lsrk,UTF-16 table and Unicode boundaries with snapshot 007 validation
-markdown/src/pieces.rs,497,src,complete,3,pieces.lsrk;values.lsrk;wide/mw.lsrk;wide/mx.lsrk,Wide piece rows and serialized output with absolute u64 offsets
+markdown/src/pieces.rs,497,src,complete,3,pieces.lsrk;values.lsrk;wide/mw.lsrk;wide/mx.lsrk,Wide piece rows with absolute u64 offsets. Both f32 outputs compared by bits
 markdown/src/reply.rs,123,src,complete,3,reply.lsrk,Replies and limits
-markdown/src/segment.rs,546,src,complete,3,segment.lsrk;style.lsrk;video.lsrk;entry.lsrk;wide/mw.lsrk;wide/mx.lsrk;wide/mp.lsrk;fields.lsrk,Windowed plain with whole-document fallback and wide segment parsing
+markdown/src/segment.rs,546,src,complete,3,segment.lsrk;style.lsrk;video.lsrk;entry.lsrk;wide/mw.lsrk;wide/mx.lsrk;wide/mp.lsrk;fields.lsrk,Windowed plain and wide segments. K selects provider literals on every call
 markdown/src/selection.rs,158,src,complete,3,selection.lsrk;wide/mw.lsrk;wide/mx.lsrk,Full inline and block selection on wide documents
 markdown/src/style.rs,518,src,complete,3,style.lsrk;inline.lsrk;wide/mw.lsrk;wide/mx.lsrk,Complete paragraphs and spans across bank boundaries
-markdown/src/wire.rs,193,src,complete,3,wire.lsrk;values.lsrk;selection.lsrk;edit.lsrk;wide/mw.lsrk;wide/mx.lsrk;wide/mp.lsrk;fields.lsrk,Chunked commands and JSON match stock at 4 GiB. Dense requests share the lib.rs workspace limit
+markdown/src/wire.rs,193,src,complete,3,wire.lsrk;values.lsrk;selection.lsrk;edit.lsrk;wide/mw.lsrk;wide/mx.lsrk;wide/mp.lsrk;fields.lsrk;paged/runtime.lsrk,Chunked commands and JSON match stock at 4 GiB. Dense calls can resume across page loans
 markdown/tests/autolinks/mod.rs,1025,test,replayed,3,inline.lsrk;url.lsrk,All 374 including 39 smaller Pilot stress inputs
 markdown/tests/code_spans/mod.rs,123,test,replayed,3,inline.lsrk;edit.lsrk,All 59 in Pilot plus mutation and integration
 markdown/tests/commands/mod.rs,332,test,replayed,3,edit.lsrk;newline.lsrk,All 175 in Pilot plus mutation and integration

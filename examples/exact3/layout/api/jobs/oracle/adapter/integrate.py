@@ -7,6 +7,21 @@ sys.path.insert(0,str(api/"oracle"))
 from workspace import mirror, method, suite, RUST
 out=Path(os.environ["CARGO_TARGET_DIR"]).resolve()/"layout-jobs"
 
+def configured(adapter):
+    # The stock files stay untouched. Replay the closed fixture again in a
+    # library probe so its private factory can pass its captures explicitly.
+    src=(RUST/"layout/api/tests/frame_stack.rs").read_text()
+    setup=src.split("use exact_layout::*;",1)[1].split("fn setup()",1)[0]
+    case=src[src.index("#[test]\nfn cache_hits_require_"):src.index('#[path = "support/pair.rs"]')]
+    if adapter:
+        begin=case.index("    struct Probe {")
+        end=case.index("    for kind in [",begin)
+        case=case[:begin]+(here/"configured.rs").read_text()+case[end:]
+        init=case[case.index("Probe {",case.index("    for kind in [")):case.index(") as Box<dyn SolverFrame>")]
+        assert "kind: kind.clone()" in init and "stage: 0" in init and "child," in init
+        case=case.replace(init,"Probe::capture(child, &kind)")
+    return "\n#[cfg(test)] mod configured_jobs_audit { use crate::*;\n"+setup+case+"\n}\n"
+
 def prepare():
     work=mirror("jobs_adapter")
     src=work/"layout/api/src"
@@ -41,7 +56,7 @@ def prepare():
     import cold
     cold.views(src)
     path=src/"job/cold.rs"
-    path.write_text(cold.install(path.read_text()))
+    path.write_text(cold.install(path.read_text())+configured(True))
     import pages
     pages.install(src,api)
     import shape
@@ -53,6 +68,14 @@ def prepare():
     # Mark a call only after the generated wrapper checked the K result.
     # Keep the executable and real test name for isolated replay.
     source=(out/"jobs.rs").read_text()
+    links=["-lstatic=jobs"]
+    archives=[out/"libjobs.a"]
+    for file in sorted((here.parents[1]/"owners").glob("*.lsrk")):
+        name=file.stem
+        folder=out/name
+        source+="\npub mod "+name+" {\n"+(folder/(name+".rs")).read_text()+"\n}\n"
+        links.extend([f"-Lnative={folder}",f"-lstatic={name}"])
+        archives.append(folder/("lib"+name+".a"))
     from witness import instrument, entries
     source=instrument(source,entries(src))
     # Only fault runs set this selector. Each rerun must fail a named
@@ -82,20 +105,26 @@ def prepare():
         seed(name,"    Ok(out_ret)", "discard-"+label,"0")
     traced=out/"jobs_traced.rs"
     traced.write_text(source)
-    digest=hashlib.sha256((out/"libjobs.a").read_bytes()+traced.read_bytes()).hexdigest()
+    digest=hashlib.sha256(b"".join(p.read_bytes() for p in archives)+traced.read_bytes()).hexdigest()
     lib=out/("libjobs_k-"+digest[:16]+".rlib")
     subprocess.run(["rustc","--edition=2024","--crate-type=rlib","--crate-name=jobs_k","-O",
-                    traced,f"-Lnative={out}","-lstatic=jobs","-o",lib],check=True)
+                    traced,f"-Lnative={out}",*links,"-o",lib],check=True)
     flags=f"-Ldependency={out} --extern=jobs_k={lib}"
     return work,dict(RUSTFLAGS=flags,RUSTDOCFLAGS=flags)
 
 def witnesses(hits,label):
     import json
-    found={p.name:sorted(set(p.read_text().splitlines())) for p in Path(hits).iterdir()}
+    sites={p.name:sorted(set(p.read_text().splitlines())) for p in Path(hits).iterdir()}
+    (out/(label+"-sites.json")).write_text(json.dumps(sites,indent=2))
+    found={name:sorted({row.rsplit("\t",2)[0] for row in rows}) for name,rows in sites.items()}
     (out/(label+".json")).write_text(json.dumps(found,indent=2))
     return sorted(found)
 
 def integrated():
+    from retained import check_owners
+    from font_check import check as check_font
+    font=check_font("check")
+    owners=check_owners(out,"check")
     work,env=prepare()
     reports=[]
     for package in ("exact-layout","exact-layout-columns"):
@@ -105,6 +134,10 @@ def integrated():
             assert {"la_jobs_open","la_jobs_enter","la_jobs_action","la_jobs_poll_release"}<=set(report["runtime_calls"])
             reports.append(report)
     reports.append(fixtures(work,env))
+    reports[-1]['owners']=owners
+    font_cases=int((out/"font_cases.txt").read_text())
+    assert font_cases==1000000
+    reports[-1]['font_abi']=dict(sweep=font,native=2,wasm=2,generated=font_cases)
     extra=probes(work,env)
     from challenges import verify
     from witness import entries
@@ -158,7 +191,10 @@ def probes(work,env):
         path=target/"layout/api/src/job/cold.rs"
         with path.open("a") as f:
             source=(here/"probes.rs").read_text()
+            if role=="control": source+=configured(False)
             if role=="adapter":
+                source=source.replace("sink.records.drain(..)", "sink.records.drain(..).map(cold_observation)")
+                source=source.replace("sink.bookmarks.drain(..)", "sink.bookmarks.drain(..).map(|[n,f,s]| (cold_node(n),FragmentId(f as u32),s))")
                 source=source.replace("*counts.get_or_insert_with(n, || 0) += 1;", "counts.add(n);")
                 source=source.replace("// CHECK_RELEASE_SIZE","assert_eq!(owner.jobs_storage(),(2,6));")
                 source=source.replace("// CHECK_TICKET_SIZE","""let t=j.state.shaping.as_ref().unwrap().tables();

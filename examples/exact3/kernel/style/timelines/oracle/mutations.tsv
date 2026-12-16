@@ -1,4 +1,4 @@
-parseUnlinked	if not linked or mode>6	if linked or mode>6
+parseUnlinked	if (not linked and mode!=6) or mode>6	if linked or mode>6
 rangeName	b"entry-crossing"): return 5	b"entry-crossing"): return 6
 rangeOffset	end>=2 and s.eq_at(end-2,b"px")	end>=2 and s.eq_at(end-2,b"PX")
 rangeZero	if v[1]==0 and v[2]==0 and ks_time_equal	if v[1]!=0 and v[2]==0 and ks_time_equal
@@ -23,3 +23,8 @@ callback	(present&(1<<i))!=0	(present&(1<<i))==0
 max	if a!=a or b>a: return b	if a!=a or b<a: return b
 endAtStart	let d=start+size-first	let d=start+size+first
 offsets	x=lo	x=hi
+linkWord	if not ks_timeline_link(edit state:): return ks_grammar_new()	if ks_timeline_link(edit state:): return ks_grammar_new()
+staticName	first: 35,count: 13	first: 35,count: 12
+edgeTag	name: key-1,offset: i	name: key,offset: i
+invalidCss	mode<=3 and not num_utf8(text)	mode<=3 and num_utf8(text)
+unlinkedGetter	not linked and mode!=6	not linked and mode!=5

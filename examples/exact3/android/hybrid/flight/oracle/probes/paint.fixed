@@ -1,0 +1,44 @@
+@export_abi
+pub fn test_ah_paint_headers() -> bool:
+	facets fuel
+	var r: FixedArray[i32,4]=fixed_new()
+	r[2]=1
+	r[3]=1
+	var s: FixedArray[u64,11]=fixed_new()
+	let raw=b"\x01\x00\x00\x00\x01\x00\x00\x00....\xb4\x50\x50\xff"
+	if ah_flight_paint(raw:,rect:r.as_slice(),strip:false,hidden:true,edit sample:s.as_mut_slice())!=0: return false
+	if s[0]!=1 or s[1]!=1 or s[2]!=0 or s[3]!=0 or s[4]!=0 or s[9]!=1 or s[10]!=1: return false
+	if ah_flight_paint(raw:raw.take(15),rect:r.as_slice(),strip:false,hidden:true,edit sample:s.as_mut_slice())!=1: return false
+	if ah_flight_paint(raw:b"\x02\x00\x00\x00\x01\x00\x00\x00........",rect:r.as_slice(),strip:false,hidden:true,edit sample:s.as_mut_slice())!=2: return false
+	if ah_flight_paint(raw:b"\x01\x00\x00\x00\x01\x00\x00\x00.........",rect:r.as_slice(),strip:false,hidden:true,edit sample:s.as_mut_slice())!=3: return false
+	if ah_flight_paint(raw:,rect:r.as_slice().take(3),strip:false,hidden:true,edit sample:s.as_mut_slice())!=5: return false
+	if ah_flight_paint(raw:,rect:r.as_slice(),strip:false,hidden:true,edit sample:s.as_mut_slice().take_mut(10))!=5: return false
+	r[0]=1
+	return ah_flight_paint(raw:,rect:r.as_slice(),strip:false,hidden:true,edit sample:s.as_mut_slice())==4
+
+@export_abi
+pub fn test_ah_paint_colors() -> bool:
+	facets fuel
+	var r: FixedArray[i32,4]=fixed_new()
+	r[2]=1
+	r[3]=1
+	var s: FixedArray[u64,11]=fixed_new()
+	let both=b"\x01\x00\x00\x00\x01\x00\x00\x00........\x3c\x6e\xaa\xff"
+	if ah_flight_paint(raw:both,rect:r.as_slice(),strip:true,hidden:true,edit sample:s.as_mut_slice())!=0: return false
+	if s[0]!=1 or s[1]!=0 or s[2]!=1 or s[3]!=1 or s[4]!=0 or s[9]!=6 or s[10]!=2: return false
+	let bg=b"\x01\x00\x00\x00\x01\x00\x00\x00........\xe6\xe6\xe6\x00"
+	if ah_flight_paint(raw:bg,rect:r.as_slice(),strip:false,hidden:false,edit sample:s.as_mut_slice())!=0: return false
+	if s[4]!=1 or s[9]!=0 or s[10]!=3: return false
+	s[0]=100
+	s[1]=1
+	s[2]=25
+	s[3]=25
+	s[4]=85
+	ah_paint_verdict(edit sample:s.as_mut_slice(),hidden:true)
+	if s[9]!=0 or s[10]!=0: return false
+	s[1]=65
+	ah_paint_verdict(edit sample:s.as_mut_slice(),hidden:true)
+	if s[9]!=0 or s[10]!=1: return false
+	for i in 0..<5: s[i]=0
+	ah_paint_verdict(edit sample:s.as_mut_slice(),hidden:true)
+	return s[5]==0 and s[8]==0 and s[9]==0 and s[10]==2

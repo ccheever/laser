@@ -69,152 +69,158 @@ api.lsrk	23	1	>=	>	SURVIVED
 api.lsrk	23	1	status>=100	true	refused
 api.lsrk	23	1	status>=100	false	refused
 api.lsrk	23	3	100	99	SURVIVED
-api.lsrk	24	3	0	1	refused
-api.lsrk	25	1	<=	<	refused
-api.lsrk	25	1	>=	>	refused
-api.lsrk	25	1	status>=150 and status<=154	false	refused
-api.lsrk	25	1	and	or	refused
-api.lsrk	25	1	status>=150 and status<=154	true	refused
-api.lsrk	25	3	150	149	SURVIVED
-api.lsrk	25	3	154	153	refused
-api.lsrk	27	1	==	!=	refused
-api.lsrk	27	1	op==5	true	refused
-api.lsrk	27	1	op==5	false	refused
-api.lsrk	27	3	5	6	refused
-api.lsrk	27	3	5	4	refused
-api.lsrk	28	3	2	3	refused
-api.lsrk	29	1	==	!=	refused
-api.lsrk	29	1	status==152	false	refused
-api.lsrk	29	1	status==152	true	refused
-api.lsrk	29	3	2	3	refused
-api.lsrk	29	3	2	1	refused
-api.lsrk	30	1	status==153	false	refused
-api.lsrk	30	1	==	!=	refused
-api.lsrk	30	1	status==153	true	refused
-api.lsrk	30	3	153	152	refused
-api.lsrk	30	3	2	3	refused
-api.lsrk	31	1	status==154	true	refused
-api.lsrk	31	1	status==154	false	refused
-api.lsrk	31	1	==	!=	refused
-api.lsrk	31	3	2	3	refused
-api.lsrk	33	1	<	<=	refused
-api.lsrk	33	1	status<10 or status==19 or op>=5	true	refused
-api.lsrk	33	1	or	and	refused
-api.lsrk	33	1	>=	>	SURVIVED
-api.lsrk	33	1	==	!=	refused
-api.lsrk	33	1	status<10 or status==19 or op>=5	false	refused
-api.lsrk	33	1	or	and	refused
-api.lsrk	33	3	10	9	SURVIVED
-api.lsrk	33	3	0	1	refused
-api.lsrk	33	3	19	20	refused
-api.lsrk	33	3	10	11	refused
-api.lsrk	33	3	5	6	SURVIVED
-api.lsrk	33	3	19	18	refused
-api.lsrk	33	3	5	4	refused
-blend.lsrk	4	1	s.phase==0	true	refused
+api.lsrk	28	1	==	!=	refused
+api.lsrk	28	1	op==5	false	refused
+api.lsrk	28	1	op==5	true	refused
+api.lsrk	28	3	5	6	refused
+api.lsrk	29	3	0	1	refused
+api.lsrk	33	1	<=	<	refused
+api.lsrk	33	1	>=	>	refused
+api.lsrk	33	1	status>=150 and status<=154	true	refused
+api.lsrk	33	1	and	or	refused
+api.lsrk	33	1	status>=150 and status<=154	false	refused
+api.lsrk	33	3	150	149	SURVIVED
+api.lsrk	33	3	154	155	SURVIVED
+api.lsrk	33	3	154	153	refused
+api.lsrk	33	3	150	151	refused
+api.lsrk	35	1	==	!=	refused
+api.lsrk	35	1	status==152	false	refused
+api.lsrk	35	1	status==152	true	refused
+api.lsrk	35	3	152	151	refused
+api.lsrk	35	3	2	3	refused
+api.lsrk	36	1	status==153	false	refused
+api.lsrk	36	1	==	!=	refused
+api.lsrk	36	1	status==153	true	refused
+api.lsrk	36	3	153	152	refused
+api.lsrk	36	3	153	154	refused
+api.lsrk	36	3	2	3	refused
+api.lsrk	37	1	status==154	true	refused
+api.lsrk	37	1	status==154	false	refused
+api.lsrk	37	1	==	!=	refused
+api.lsrk	37	3	154	155	refused
+api.lsrk	37	3	2	1	refused
+api.lsrk	39	1	<	<=	refused
+api.lsrk	39	1	status<10 or status==19 or op>=5	true	refused
+api.lsrk	39	1	or	and	refused
+api.lsrk	39	1	>=	>	SURVIVED
+api.lsrk	39	1	==	!=	refused
+api.lsrk	39	1	status<10 or status==19 or op>=5	false	refused
+api.lsrk	39	1	or	and	refused
+api.lsrk	39	3	0	1	refused
+api.lsrk	39	3	19	20	refused
+api.lsrk	39	3	5	4	refused
+api.lsrk	39	3	5	6	SURVIVED
+api.lsrk	39	3	19	18	refused
 blend.lsrk	4	1	s.phase==0	false	refused
 blend.lsrk	4	1	==	!=	refused
-blend.lsrk	4	3	0	1	refused
-blend.lsrk	5	1	op==1	false	refused
-blend.lsrk	5	1	==	!=	refused
+blend.lsrk	4	1	s.phase==0	true	refused
 blend.lsrk	5	1	op==1	true	refused
+blend.lsrk	5	1	==	!=	refused
+blend.lsrk	5	1	op==1	false	refused
 blend.lsrk	5	3	1	2	refused
+blend.lsrk	5	3	0	1	refused
 blend.lsrk	5	3	16	15	refused
-blend.lsrk	6	1	not	(removed)	refused
-blend.lsrk	6	1	and	or	refused
-blend.lsrk	6	1	s.pending and not s.has	false	refused
+blend.lsrk	5	3	16	17	refused
 blend.lsrk	6	1	s.pending and not s.has	true	refused
+blend.lsrk	6	1	s.pending and not s.has	false	refused
+blend.lsrk	6	1	and	or	refused
+blend.lsrk	6	1	not	(removed)	refused
 blend.lsrk	6	3	1	0	refused
 blend.lsrk	6	3	1	2	refused
-blend.lsrk	7	1	and	or	refused
 blend.lsrk	7	1	==	!=	refused
-blend.lsrk	7	1	s.mixing and s.elapsed==0	true	refused
 blend.lsrk	7	1	s.mixing and s.elapsed==0	false	refused
-blend.lsrk	8	3	1	2	refused
+blend.lsrk	7	1	and	or	refused
+blend.lsrk	7	1	s.mixing and s.elapsed==0	true	refused
 blend.lsrk	8	3	17	18	refused
-blend.lsrk	8	3	3	4	refused
 blend.lsrk	8	3	17	16	refused
-blend.lsrk	8	3	3	2	refused
-blend.lsrk	8	3	1	0	refused
-blend.lsrk	9	3	17	16	refused
-blend.lsrk	9	3	17	18	refused
 blend.lsrk	9	3	1	0	refused
+blend.lsrk	9	3	17	16	refused
 blend.lsrk	9	3	1	2	refused
 blend.lsrk	10	1	==	!=	refused
-blend.lsrk	10	1	s.phase==3 and a[15]==0	false	refused
-blend.lsrk	10	1	s.phase==3 and a[15]==0	true	refused
-blend.lsrk	10	1	and	or	refused
 blend.lsrk	10	1	==	!=	refused
-blend.lsrk	10	3	0	1	refused
+blend.lsrk	10	1	and	or	refused
+blend.lsrk	10	1	s.phase==3 and a[15]==0	true	refused
+blend.lsrk	10	1	s.phase==3 and a[15]==0	false	refused
 blend.lsrk	10	3	15	16	refused
+blend.lsrk	10	3	0	1	refused
+blend.lsrk	11	3	4	3	refused
 blend.lsrk	11	3	4	5	refused
 blend.lsrk	11	3	0	1	refused
 blend.lsrk	12	1	==	!=	refused
-blend.lsrk	12	1	a[15]==0	true	refused
 blend.lsrk	12	1	a[15]==0	false	refused
-blend.lsrk	12	3	0	1	refused
-blend.lsrk	14	1	s.phase==3 or s.phase==4	false	refused
+blend.lsrk	12	1	a[15]==0	true	refused
+blend.lsrk	12	3	1	0	refused
+blend.lsrk	12	3	1	2	refused
 blend.lsrk	14	1	or	and	refused
+blend.lsrk	14	1	s.phase==3 or s.phase==4	false	refused
+blend.lsrk	14	1	==	!=	refused
+blend.lsrk	14	1	==	!=	refused
 blend.lsrk	14	1	s.phase==3 or s.phase==4	true	refused
-blend.lsrk	14	1	==	!=	refused
-blend.lsrk	14	1	==	!=	refused
 blend.lsrk	14	3	4	3	refused
-blend.lsrk	14	3	3	4	refused
-blend.lsrk	15	1	or	and	refused
-blend.lsrk	15	1	not	(removed)	refused
+blend.lsrk	14	3	3	2	refused
 blend.lsrk	15	1	!=	==	refused
-blend.lsrk	15	3	34	35	refused
+blend.lsrk	15	1	not	(removed)	refused
+blend.lsrk	15	1	or	and	refused
+blend.lsrk	15	3	34	33	refused
+blend.lsrk	15	3	0	1	refused
 blend.lsrk	16	1	true	false	refused
-blend.lsrk	17	1	==	!=	refused
-blend.lsrk	17	1	s.phase==1	false	refused
 blend.lsrk	17	1	s.phase==1	true	refused
-blend.lsrk	17	3	1	0	refused
+blend.lsrk	17	1	s.phase==1	false	refused
+blend.lsrk	17	1	==	!=	refused
+blend.lsrk	17	3	1	2	refused
 blend.lsrk	18	1	not	(removed)	refused
-blend.lsrk	18	1	not s.mixing	true	refused
 blend.lsrk	18	1	true	false	refused
 blend.lsrk	18	1	not s.mixing	false	refused
-blend.lsrk	20	1	!=	==	refused
-blend.lsrk	20	1	op!=1	true	refused
-blend.lsrk	20	1	op!=1	false	refused
-blend.lsrk	20	3	2	3	refused
-blend.lsrk	20	3	17	18	refused
-blend.lsrk	21	1	s.fault!=14	false	refused
-blend.lsrk	21	1	!=	==	refused
-blend.lsrk	21	1	s.fault!=14	true	refused
-blend.lsrk	21	3	16	17	refused
-blend.lsrk	21	3	14	13	refused
-blend.lsrk	21	3	14	15	refused
-blend.lsrk	21	3	1	2	refused
-blend.lsrk	21	3	2	1	refused
+blend.lsrk	18	1	not s.mixing	true	refused
+blend.lsrk	22	1	and	or	refused
 blend.lsrk	22	1	==	!=	refused
-blend.lsrk	22	1	op==1	true	refused
-blend.lsrk	22	1	op==1	false	refused
-blend.lsrk	22	3	1	2	refused
-blend.lsrk	23	1	not cam_advance(edit s:)	true	refused
-blend.lsrk	23	1	not	(removed)	refused
-blend.lsrk	23	1	not cam_advance(edit s:)	false	refused
-blend.lsrk	25	1	true	false	refused
-blend.lsrk	26	1	ok!=0	true	refused
-blend.lsrk	26	1	ok!=0	false	SURVIVED
+blend.lsrk	22	1	op==1 and s.pending	true	refused
+blend.lsrk	22	1	op==1 and s.pending	false	refused
+blend.lsrk	23	1	true	false	refused
+blend.lsrk	24	1	false	true	refused
+blend.lsrk	26	1	op!=1	false	refused
+blend.lsrk	26	1	op!=1	true	refused
 blend.lsrk	26	1	!=	==	refused
-blend.lsrk	27	3	19	20	refused
-blend.lsrk	27	3	19	18	refused
-blend.lsrk	28	1	!=	==	refused
-blend.lsrk	30	1	status!=0	true	refused
-blend.lsrk	30	1	status!=0	false	refused
-blend.lsrk	30	1	!=	==	refused
-blend.lsrk	30	3	0	1	refused
-blend.lsrk	31	1	==	!=	refused
-blend.lsrk	31	1	not	(removed)	refused
-blend.lsrk	31	1	or	and	refused
-blend.lsrk	31	1	or	and	refused
-blend.lsrk	31	1	!=	==	refused
-blend.lsrk	31	3	1	0	SURVIVED
-blend.lsrk	31	3	0	1	refused
-blend.lsrk	31	3	34	35	refused
-blend.lsrk	31	3	34	33	refused
-blend.lsrk	31	3	1	2	SURVIVED
-blend.lsrk	32	1	true	false	refused
+blend.lsrk	26	3	17	18	refused
+blend.lsrk	26	3	1	2	refused
+blend.lsrk	26	3	17	16	refused
+blend.lsrk	26	3	1	0	refused
+blend.lsrk	26	3	1	2	refused
+blend.lsrk	27	1	!=	==	refused
+blend.lsrk	27	1	s.fault!=14	false	refused
+blend.lsrk	27	1	s.fault!=14	true	refused
+blend.lsrk	27	3	2	3	refused
+blend.lsrk	27	3	16	15	refused
+blend.lsrk	27	3	16	17	refused
+blend.lsrk	27	3	2	1	refused
+blend.lsrk	28	1	==	!=	refused
+blend.lsrk	28	1	op==1	true	refused
+blend.lsrk	28	1	op==1	false	refused
+blend.lsrk	28	3	1	2	refused
+blend.lsrk	29	1	not cam_advance(edit s:)	true	refused
+blend.lsrk	29	1	not	(removed)	refused
+blend.lsrk	29	1	not cam_advance(edit s:)	false	refused
+blend.lsrk	31	1	true	false	refused
+blend.lsrk	32	1	ok!=0	false	SURVIVED
+blend.lsrk	32	1	ok!=0	true	refused
+blend.lsrk	32	1	!=	==	refused
+blend.lsrk	32	3	0	1	refused
+blend.lsrk	33	3	19	20	refused
+blend.lsrk	33	3	19	18	refused
+blend.lsrk	34	1	!=	==	refused
+blend.lsrk	34	3	13	12	refused
+blend.lsrk	36	1	status!=0	true	refused
+blend.lsrk	36	1	status!=0	false	refused
+blend.lsrk	36	1	!=	==	refused
+blend.lsrk	37	1	!=	==	refused
+blend.lsrk	37	1	or	and	refused
+blend.lsrk	37	1	or	and	refused
+blend.lsrk	37	1	==	!=	refused
+blend.lsrk	37	1	not	(removed)	refused
+blend.lsrk	37	3	34	35	refused
+blend.lsrk	37	3	0	1	refused
+blend.lsrk	37	3	1	2	SURVIVED
+blend.lsrk	38	1	true	false	refused
 codec.lsrk	2	2	|	&	refused
 codec.lsrk	2	2	<<	>>	refused
 codec.lsrk	5	1	x	false	refused
@@ -230,69 +236,69 @@ codec.lsrk	17	3	2	3	refused
 codec.lsrk	19	1	!=	==	refused
 codec.lsrk	20	1	!=	==	refused
 codec.lsrk	20	1	!=	==	refused
-codec.lsrk	20	3	15	16	refused
-codec.lsrk	20	3	12	11	refused
 codec.lsrk	21	1	!=	==	refused
 codec.lsrk	22	1	!=	==	refused
-codec.lsrk	23	3	28	27	refused
 codec.lsrk	29	1	!=	==	refused
+codec.lsrk	30	3	40	41	refused
 codec.lsrk	37	1	!=	==	refused
-codec.lsrk	43	3	60	59	refused
 codec.lsrk	43	3	61	60	refused
 codec.lsrk	45	1	!=	==	refused
 codec.lsrk	50	1	!=	==	refused
-codec.lsrk	52	3	76	75	refused
 codec.lsrk	54	1	!=	==	refused
 codec.lsrk	58	1	!=	==	refused
-codec.lsrk	61	3	93	94	refused
+codec.lsrk	59	3	88	87	refused
+codec.lsrk	61	3	93	92	refused
 codec.lsrk	67	1	!=	==	refused
 codec.lsrk	67	3	0	1	refused
-codec.lsrk	68	3	102	103	refused
+codec.lsrk	70	3	106	107	refused
 codec.lsrk	74	1	!=	==	refused
 codec.lsrk	76	1	!=	==	refused
 codec.lsrk	77	1	!=	==	SURVIVED
 codec.lsrk	77	1	!=	==	SURVIVED
-codec.lsrk	77	3	127	128	refused
-codec.lsrk	78	3	132	131	refused
-codec.lsrk	79	3	135	134	refused
+codec.lsrk	77	3	130	131	SURVIVED
+codec.lsrk	77	3	127	126	refused
+codec.lsrk	80	3	136	137	refused
+codec.lsrk	81	3	137	138	refused
 codec.lsrk	83	1	!=	==	refused
+codec.lsrk	84	3	140	141	refused
 codec.lsrk	87	1	!=	==	refused
 codec.lsrk	87	1	!=	==	refused
-codec.lsrk	87	3	155	156	refused
+codec.lsrk	87	3	149	148	refused
 codec.lsrk	88	1	!=	==	refused
 codec.lsrk	88	1	!=	==	refused
-codec.lsrk	88	3	165	164	refused
-codec.lsrk	90	3	181	180	refused
+codec.lsrk	88	3	175	176	refused
+codec.lsrk	88	3	168	167	refused
+codec.lsrk	90	3	180	179	refused
 codec.lsrk	92	1	!=	==	refused
 codec.lsrk	92	1	!=	==	refused
-codec.lsrk	92	3	199	200	refused
-codec.lsrk	103	3	6	7	refused
-codec.lsrk	108	3	11	12	refused
-codec.lsrk	118	3	21	22	refused
-codec.lsrk	119	3	22	21	refused
-codec.lsrk	127	3	30	29	refused
-codec.lsrk	129	3	32	31	refused
-codec.lsrk	136	3	39	38	refused
-codec.lsrk	141	3	44	45	refused
-codec.lsrk	151	2	>>	<<	SURVIVED
-codec.lsrk	154	2	>>	<<	refused
+codec.lsrk	92	3	191	192	SURVIVED
+codec.lsrk	92	3	184	183	SURVIVED
+codec.lsrk	92	3	186	187	SURVIVED
+codec.lsrk	97	3	183	182	refused
+codec.lsrk	97	3	183	184	refused
+codec.lsrk	102	3	3	2	refused
+codec.lsrk	113	3	14	15	refused
+codec.lsrk	121	3	22	23	refused
+codec.lsrk	125	3	26	25	refused
+codec.lsrk	138	3	39	40	refused
+codec.lsrk	152	3	53	52	refused
+codec.lsrk	153	2	>>	<<	SURVIVED
 codec.lsrk	156	2	>>	<<	refused
-codec.lsrk	163	3	66	65	refused
-codec.lsrk	165	2	>>	<<	SURVIVED
-codec.lsrk	174	3	77	78	refused
-codec.lsrk	185	2	>>	<<	refused
+codec.lsrk	158	2	>>	<<	refused
+codec.lsrk	158	3	59	58	refused
+codec.lsrk	167	2	>>	<<	SURVIVED
+codec.lsrk	180	3	81	80	refused
 codec.lsrk	187	2	>>	<<	refused
-codec.lsrk	196	3	99	98	refused
-codec.lsrk	203	3	106	107	refused
-codec.lsrk	232	3	135	136	refused
-codec.lsrk	235	3	138	139	refused
-codec.lsrk	240	3	143	144	refused
-codec.lsrk	259	3	162	163	refused
-codec.lsrk	270	3	173	174	refused
-codec.lsrk	274	3	177	178	refused
-codec.lsrk	277	3	180	181	refused
-codec.lsrk	278	3	181	180	refused
-codec.lsrk	297	1	true	false	SURVIVED
+codec.lsrk	189	2	>>	<<	refused
+codec.lsrk	193	3	94	95	refused
+codec.lsrk	201	3	102	103	refused
+codec.lsrk	203	3	104	103	refused
+codec.lsrk	228	3	129	128	refused
+codec.lsrk	260	3	161	160	refused
+codec.lsrk	264	3	165	166	refused
+codec.lsrk	275	3	176	175	refused
+codec.lsrk	295	3	196	195	refused
+codec.lsrk	299	1	true	false	SURVIVED
 config.lsrk	4	2	+	-	refused
 config.lsrk	4	2	+	-	refused
 config.lsrk	12	1	<=	<	refused
@@ -623,306 +629,334 @@ config.lsrk	212	1	false	true	SURVIVED
 config.lsrk	213	1	true	false	SURVIVED
 config.lsrk	216	3	255	256	refused
 director.lsrk	8	1	false	true	refused
-director.lsrk	13	1	not	(removed)	refused
-director.lsrk	13	1	not s.ready	true	refused
 director.lsrk	13	1	not s.ready	false	refused
+director.lsrk	13	1	not s.ready	true	refused
+director.lsrk	13	1	not	(removed)	refused
 director.lsrk	14	1	true	false	refused
 director.lsrk	16	1	false	true	refused
 director.lsrk	17	1	choice==s.live	false	refused
-director.lsrk	17	1	false	true	refused
 director.lsrk	17	1	choice==s.live	true	refused
 director.lsrk	17	1	==	!=	refused
+director.lsrk	17	1	false	true	refused
 director.lsrk	20	1	s.duration==0	false	refused
-director.lsrk	20	1	==	!=	refused
 director.lsrk	20	1	s.duration==0	true	refused
+director.lsrk	20	1	==	!=	refused
 director.lsrk	21	1	false	true	SURVIVED
-director.lsrk	23	1	true	false	refused
-director.lsrk	23	1	==	!=	refused
-director.lsrk	23	1	s.fault==21	true	refused
 director.lsrk	23	1	s.fault==21	false	refused
-director.lsrk	23	3	21	20	refused
-director.lsrk	23	3	21	22	refused
+director.lsrk	23	1	s.fault==21	true	refused
+director.lsrk	23	1	==	!=	refused
+director.lsrk	23	1	true	false	refused
 director.lsrk	24	1	true	false	refused
 director.lsrk	25	1	!=	==	refused
 director.lsrk	25	1	and	or	refused
-director.lsrk	25	3	23	24	refused
-director.lsrk	25	3	23	22	refused
-director.lsrk	26	1	s.fixed	true	SURVIVED
 director.lsrk	26	1	s.fixed	false	refused
-director.lsrk	29	1	s.mixing and s.fault==22	true	refused
+director.lsrk	26	1	s.fixed	true	SURVIVED
 director.lsrk	29	1	and	or	refused
 director.lsrk	29	1	s.mixing and s.fault==22	false	refused
+director.lsrk	29	1	s.mixing and s.fault==22	true	refused
 director.lsrk	29	1	==	!=	refused
 director.lsrk	29	2	+	-	refused
 director.lsrk	29	3	22	23	refused
 director.lsrk	29	3	1	0	refused
 director.lsrk	29	3	1	2	refused
 director.lsrk	30	3	1	2	refused
-director.lsrk	30	3	1	0	refused
 director.lsrk	31	1	true	false	refused
+director.lsrk	32	3	0	1	refused
 director.lsrk	35	1	false	true	refused
-director.lsrk	40	1	s.phase==0	true	refused
-director.lsrk	40	1	==	!=	refused
-director.lsrk	40	1	s.phase==0	false	refused
-director.lsrk	40	3	0	1	refused
-director.lsrk	41	1	==	!=	refused
-director.lsrk	41	1	not	(removed)	refused
-director.lsrk	41	1	or	and	refused
-director.lsrk	41	1	op==1 or not s.ready	false	refused
-director.lsrk	41	1	op==1 or not s.ready	true	refused
+director.lsrk	41	1	s.ready and s.choice!=s.live and s.duration!=0	true	refused
+director.lsrk	41	1	!=	==	refused
+director.lsrk	41	1	!=	==	refused
+director.lsrk	41	1	and	or	refused
+director.lsrk	41	1	s.ready and s.choice!=s.live and s.duration!=0	false	refused
+director.lsrk	41	1	and	or	refused
 director.lsrk	41	3	0	1	SURVIVED
-director.lsrk	41	3	1	0	refused
-director.lsrk	41	3	1	0	refused
-director.lsrk	41	3	15	14	refused
-director.lsrk	41	3	15	16	refused
-director.lsrk	43	1	==	!=	refused
-director.lsrk	43	1	s.phase==1	false	refused
-director.lsrk	43	1	s.phase==1	true	refused
-director.lsrk	44	1	a[16]>=s.count or a[17]!=0	true	refused
-director.lsrk	44	1	!=	==	refused
-director.lsrk	44	1	>=	>	refused
-director.lsrk	44	1	or	and	refused
-director.lsrk	44	1	a[16]>=s.count or a[17]!=0	false	refused
-director.lsrk	44	3	371	372	refused
-director.lsrk	44	3	17	18	refused
-director.lsrk	44	3	16	15	refused
-director.lsrk	44	3	0	1	refused
-director.lsrk	46	1	op==1	true	refused
-director.lsrk	46	1	==	!=	refused
-director.lsrk	46	1	op==1	false	refused
-director.lsrk	46	3	1	0	refused
-director.lsrk	47	1	s.phase==1	false	refused
-director.lsrk	47	1	s.phase==1	true	refused
-director.lsrk	47	1	==	!=	refused
-director.lsrk	49	3	16	17	refused
-director.lsrk	50	1	s.ready	true	refused
-director.lsrk	50	1	s.ready	false	refused
-director.lsrk	52	3	16	15	refused
+director.lsrk	42	1	s.mixing and s.fault!=23	true	refused
+director.lsrk	42	1	!=	==	refused
+director.lsrk	42	1	s.mixing and s.fault!=23	false	SURVIVED
+director.lsrk	42	1	and	or	refused
+director.lsrk	42	3	23	24	refused
+director.lsrk	44	1	s.mixing and not s.fixed	false	refused
+director.lsrk	44	1	and	or	SURVIVED
+director.lsrk	44	1	not	(removed)	refused
+director.lsrk	44	1	s.mixing and not s.fixed	true	SURVIVED
+director.lsrk	50	1	==	!=	refused
+director.lsrk	50	1	s.phase==0	false	refused
+director.lsrk	50	1	s.phase==0	true	refused
+director.lsrk	51	1	op==1 or not s.ready	false	refused
+director.lsrk	51	1	not	(removed)	refused
+director.lsrk	51	1	==	!=	refused
+director.lsrk	51	1	op==1 or not s.ready	true	refused
+director.lsrk	51	1	or	and	refused
+director.lsrk	51	3	1	2	refused
+director.lsrk	51	3	15	14	refused
+director.lsrk	51	3	1	0	refused
+director.lsrk	51	3	0	1	SURVIVED
+director.lsrk	51	3	1	0	refused
+director.lsrk	51	3	15	16	refused
+director.lsrk	53	1	==	!=	refused
+director.lsrk	53	1	s.phase==1	false	refused
+director.lsrk	53	1	s.phase==1	true	refused
+director.lsrk	53	3	1	2	refused
+director.lsrk	54	1	or	and	refused
+director.lsrk	54	1	a[16]>=s.count or a[17]!=0	true	refused
+director.lsrk	54	1	!=	==	refused
+director.lsrk	54	1	>=	>	refused
+director.lsrk	54	1	a[16]>=s.count or a[17]!=0	false	refused
+director.lsrk	54	3	371	370	refused
+director.lsrk	54	3	0	1	refused
+director.lsrk	54	3	16	17	refused
+director.lsrk	54	3	371	372	refused
+director.lsrk	54	3	16	15	refused
+director.lsrk	55	3	16	17	refused
+director.lsrk	55	3	16	15	refused
+director.lsrk	56	1	op==1	true	refused
 director.lsrk	56	1	==	!=	refused
-director.lsrk	56	1	s.slot==s.live	true	refused
-director.lsrk	56	1	s.slot==s.live	false	refused
-director.lsrk	57	1	s.slot==s.source	false	refused
-director.lsrk	57	1	==	!=	refused
-director.lsrk	57	1	s.slot==s.source	true	refused
-director.lsrk	58	1	s.cursor<s.count	false	refused
-director.lsrk	58	1	<	<=	refused
-director.lsrk	60	2	+	-	refused
-director.lsrk	60	3	1	2	refused
-director.lsrk	60	3	1	0	refused
-director.lsrk	61	1	or	and	refused
-director.lsrk	61	1	s.fault!=20 or i==s.choice or i==s.live or not s.has	false	refused
-director.lsrk	61	1	!=	==	refused
+director.lsrk	56	1	op==1	false	refused
+director.lsrk	56	3	1	0	refused
 director.lsrk	61	1	==	!=	refused
-director.lsrk	61	1	s.fault!=20 or i==s.choice or i==s.live or not s.has	true	refused
-director.lsrk	61	1	not	(removed)	refused
-director.lsrk	61	1	or	and	refused
-director.lsrk	61	1	==	!=	refused
-director.lsrk	61	1	or	and	refused
-director.lsrk	61	3	20	21	refused
-director.lsrk	62	3	16	17	refused
-director.lsrk	64	1	i==s.source	false	refused
-director.lsrk	64	1	==	!=	refused
-director.lsrk	64	1	i==s.source	true	refused
-director.lsrk	66	1	false	true	refused
-director.lsrk	67	1	false	true	SURVIVED
-director.lsrk	69	1	s.mixing	true	SURVIVED
-director.lsrk	69	1	s.mixing	false	refused
-director.lsrk	71	1	not s.mixing	false	refused
-director.lsrk	71	1	not s.mixing	true	refused
+director.lsrk	61	1	s.phase==1	true	refused
+director.lsrk	61	1	s.phase==1	false	refused
+director.lsrk	61	3	1	0	refused
+director.lsrk	62	3	0	1	refused
+director.lsrk	63	3	16	15	refused
+director.lsrk	66	1	==	!=	refused
+director.lsrk	66	1	s.slot==s.choice	false	refused
+director.lsrk	66	1	s.slot==s.choice	true	refused
+director.lsrk	67	1	==	!=	refused
+director.lsrk	67	1	s.slot==s.outside	true	refused
+director.lsrk	67	1	s.slot==s.outside	false	refused
+director.lsrk	68	1	s.cursor<s.count	false	refused
+director.lsrk	68	1	<	<=	refused
+director.lsrk	70	2	+	-	refused
+director.lsrk	71	1	or	and	refused
+director.lsrk	71	1	==	!=	refused
 director.lsrk	71	1	not	(removed)	refused
-director.lsrk	73	1	==	!=	refused
-director.lsrk	73	1	s.phase==0 or s.phase==1	false	refused
-director.lsrk	73	1	or	and	refused
-director.lsrk	73	1	s.phase==0 or s.phase==1	true	refused
-director.lsrk	73	1	==	!=	refused
-director.lsrk	73	3	0	1	refused
-director.lsrk	73	3	1	2	refused
-director.lsrk	75	1	not	(removed)	refused
-director.lsrk	75	1	s.mixing and not s.fixed	false	refused
-director.lsrk	75	1	and	or	refused
-director.lsrk	75	1	s.mixing and not s.fixed	true	refused
-director.lsrk	77	3	17	16	refused
-director.lsrk	78	3	4	5	SURVIVED
-director.lsrk	78	3	17	16	refused
-director.lsrk	78	3	17	18	refused
-director.lsrk	79	1	==	!=	refused
-director.lsrk	79	1	a[15]==0	true	refused
-director.lsrk	79	1	a[15]==0	false	refused
-director.lsrk	79	3	15	14	refused
-director.lsrk	79	3	1	2	refused
-director.lsrk	79	3	0	1	refused
-director.lsrk	80	1	s.phase==3	true	refused
-director.lsrk	80	1	s.phase==3	false	refused
-director.lsrk	80	1	==	!=	refused
-director.lsrk	80	3	3	2	refused
-director.lsrk	83	3	4	3	refused
-director.lsrk	85	1	true	false	refused
-director.lsrk	87	1	s.mixing	true	refused
-director.lsrk	87	1	s.mixing	false	refused
-director.lsrk	89	1	s.fixed	true	refused
-director.lsrk	89	1	s.fixed	false	refused
-director.lsrk	92	1	fixed_status!=0	true	refused
-director.lsrk	92	1	!=	==	refused
-director.lsrk	92	1	fixed_status!=0	false	SURVIVED
+director.lsrk	71	1	!=	==	refused
+director.lsrk	71	1	or	and	refused
+director.lsrk	71	1	and	or	refused
+director.lsrk	71	1	or	and	refused
+director.lsrk	71	1	s.fault!=20 or i==s.choice or (s.ready and i==s.live) or not s.has	false	refused
+director.lsrk	71	1	s.fault!=20 or i==s.choice or (s.ready and i==s.live) or not s.has	true	refused
+director.lsrk	71	1	==	!=	refused
+director.lsrk	72	3	2	1	refused
+director.lsrk	72	3	16	17	refused
+director.lsrk	74	1	i==s.outside	true	refused
+director.lsrk	74	1	i==s.outside	false	refused
+director.lsrk	74	1	==	!=	refused
+director.lsrk	76	1	false	true	refused
+director.lsrk	77	1	false	true	SURVIVED
+director.lsrk	82	1	s.mixing	false	refused
+director.lsrk	82	1	s.mixing	true	SURVIVED
+director.lsrk	84	1	not s.mixing	true	refused
+director.lsrk	84	1	not s.mixing	false	refused
+director.lsrk	84	1	not	(removed)	refused
+director.lsrk	84	3	0	1	refused
+director.lsrk	86	1	==	!=	refused
+director.lsrk	86	1	or	and	refused
+director.lsrk	86	1	==	!=	refused
+director.lsrk	86	1	s.phase==0 or s.phase==1	true	refused
+director.lsrk	86	1	s.phase==0 or s.phase==1	false	refused
+director.lsrk	90	1	s.mixing and s.fixed	false	refused
+director.lsrk	90	1	s.mixing and s.fixed	true	refused
+director.lsrk	90	1	and	or	refused
+director.lsrk	93	1	early!=0	false	refused
 director.lsrk	93	1	!=	==	refused
-director.lsrk	93	3	13	12	refused
-director.lsrk	95	1	!=	==	refused
-director.lsrk	95	1	status!=0	true	refused
-director.lsrk	95	1	status!=0	false	refused
-director.lsrk	95	3	0	1	refused
-director.lsrk	96	1	op==1	false	refused
-director.lsrk	96	1	op==1	true	refused
-director.lsrk	96	1	==	!=	refused
-director.lsrk	96	3	1	2	refused
-director.lsrk	97	1	or	and	refused
-director.lsrk	97	1	or	and	refused
-director.lsrk	100	1	true	false	refused
+director.lsrk	93	1	early!=0	true	refused
+director.lsrk	93	3	0	1	refused
+director.lsrk	94	1	and	or	refused
+director.lsrk	94	1	s.mixing and not s.fixed	true	refused
+director.lsrk	94	1	not	(removed)	refused
+director.lsrk	94	1	s.mixing and not s.fixed	false	refused
+director.lsrk	97	3	4	5	SURVIVED
+director.lsrk	98	1	a[15]==0	true	refused
+director.lsrk	98	1	a[15]==0	false	refused
+director.lsrk	98	1	==	!=	refused
+director.lsrk	98	3	15	16	refused
+director.lsrk	98	3	1	2	refused
+director.lsrk	98	3	0	1	refused
+director.lsrk	99	1	==	!=	refused
+director.lsrk	99	1	s.phase==3	false	refused
+director.lsrk	99	1	s.phase==3	true	refused
+director.lsrk	99	3	3	4	refused
+director.lsrk	99	3	3	2	refused
+director.lsrk	102	3	4	3	refused
+director.lsrk	102	3	17	16	refused
+director.lsrk	105	1	s.mixing	true	refused
+director.lsrk	105	1	s.mixing	false	refused
+director.lsrk	107	1	s.fixed	true	refused
+director.lsrk	107	1	s.fixed	false	refused
+director.lsrk	110	1	fixed_status!=0	false	SURVIVED
+director.lsrk	110	1	!=	==	refused
+director.lsrk	110	1	fixed_status!=0	true	refused
+director.lsrk	110	3	0	1	refused
+director.lsrk	111	1	!=	==	refused
+director.lsrk	111	3	13	14	refused
+director.lsrk	113	1	status!=0	false	refused
+director.lsrk	113	1	status!=0	true	refused
+director.lsrk	113	1	!=	==	refused
+director.lsrk	113	3	0	1	refused
+director.lsrk	114	1	op==1	true	refused
+director.lsrk	114	1	==	!=	refused
+director.lsrk	114	1	op==1	false	refused
+director.lsrk	115	1	or	and	refused
+director.lsrk	115	1	or	and	refused
+director.lsrk	119	1	true	false	refused
+director.lsrk	121	1	true	false	refused
 follow.lsrk	5	1	s.fault==2	true	refused
-follow.lsrk	5	1	s.fault==2	false	refused
 follow.lsrk	5	1	==	!=	refused
+follow.lsrk	5	1	s.fault==2	false	refused
 follow.lsrk	5	3	2	1	refused
 follow.lsrk	5	3	2	3	refused
 follow.lsrk	8	2	+	-	refused
 follow.lsrk	9	2	+	-	refused
-follow.lsrk	10	1	s.fault==3	false	refused
 follow.lsrk	10	1	s.fault==3	true	refused
 follow.lsrk	10	1	==	!=	refused
+follow.lsrk	10	1	s.fault==3	false	refused
 follow.lsrk	10	3	3	4	refused
 follow.lsrk	10	3	3	2	refused
-follow.lsrk	17	1	<=	<	refused
 follow.lsrk	17	1	hi-lo<=two*e	true	refused
 follow.lsrk	17	1	false	true	refused
 follow.lsrk	17	1	hi-lo<=two*e	false	refused
+follow.lsrk	17	1	<=	<	refused
 follow.lsrk	17	2	-	+	refused
-follow.lsrk	18	1	not	(removed)	refused
 follow.lsrk	18	1	<=	<	refused
+follow.lsrk	18	1	not	(removed)	refused
 follow.lsrk	18	2	-	+	SURVIVED
 follow.lsrk	18	2	+	-	SURVIVED
+follow.lsrk	22	1	hi-lo<=two*e	false	refused
 follow.lsrk	22	1	hi-lo<=two*e	true	refused
 follow.lsrk	22	1	<=	<	refused
-follow.lsrk	22	1	hi-lo<=two*e	false	refused
 follow.lsrk	22	2	-	+	refused
 follow.lsrk	23	2	-	+	refused
 follow.lsrk	23	2	+	-	refused
+follow.lsrk	26	1	not	(removed)	refused
 follow.lsrk	26	1	not s.bounded	true	refused
 follow.lsrk	26	1	not s.bounded	false	refused
-follow.lsrk	26	1	not	(removed)	refused
-follow.lsrk	42	1	false	true	refused
 follow.lsrk	42	1	s.fault==1 or gm_v2_eq(a: s.zone, b: gm_v2_zero())	false	refused
 follow.lsrk	42	1	or	and	refused
-follow.lsrk	42	1	==	!=	refused
 follow.lsrk	42	1	s.fault==1 or gm_v2_eq(a: s.zone, b: gm_v2_zero())	true	refused
+follow.lsrk	42	1	false	true	refused
+follow.lsrk	42	1	==	!=	refused
 follow.lsrk	42	3	1	0	refused
 follow.lsrk	42	3	1	2	refused
 follow.lsrk	44	1	false	true	refused
-follow.lsrk	44	1	not	(removed)	refused
 follow.lsrk	44	1	not ndc.ok	true	refused
+follow.lsrk	44	1	not	(removed)	refused
 follow.lsrk	44	1	not ndc.ok	false	refused
 follow.lsrk	48	1	<=	<	refused
-follow.lsrk	48	1	<=	<	refused
 follow.lsrk	48	1	and	or	refused
+follow.lsrk	48	1	<=	<	refused
 follow.lsrk	48	2	-	+	refused
 follow.lsrk	48	2	-	+	refused
 follow.lsrk	48	2	-	+	refused
 follow.lsrk	48	2	-	+	refused
 follow.lsrk	51	1	==	!=	refused
-follow.lsrk	51	1	or	and	refused
-follow.lsrk	51	1	not	(removed)	refused
-follow.lsrk	51	1	s.phase==0 and (op==1 or not s.ready)	true	refused
 follow.lsrk	51	1	and	or	refused
+follow.lsrk	51	1	or	and	refused
+follow.lsrk	51	1	s.phase==0 and (op==1 or not s.ready)	true	refused
 follow.lsrk	51	1	s.phase==0 and (op==1 or not s.ready)	false	refused
 follow.lsrk	51	1	==	!=	refused
+follow.lsrk	51	1	not	(removed)	refused
 follow.lsrk	51	3	1	2	refused
-follow.lsrk	51	3	0	1	refused
 follow.lsrk	51	3	1	0	refused
-follow.lsrk	52	3	10	9	refused
+follow.lsrk	51	3	0	1	refused
 follow.lsrk	52	3	1	0	refused
 follow.lsrk	52	3	1	2	SURVIVED
 follow.lsrk	52	3	0	1	SURVIVED
+follow.lsrk	52	3	10	9	refused
 follow.lsrk	52	3	10	11	refused
-follow.lsrk	54	1	s.bounded	false	refused
-follow.lsrk	54	1	s.bounded	true	refused
-follow.lsrk	57	1	status!=0	true	refused
-follow.lsrk	57	1	!=	==	refused
-follow.lsrk	57	1	status!=0	false	refused
-follow.lsrk	57	3	0	1	refused
-follow.lsrk	59	1	or	and	refused
-follow.lsrk	59	1	cam_bad_axis(lo: b.lo.x, hi: b.hi.x, e: e.x) or cam_bad_axis(lo: b.lo.y, hi: b.hi.y, e: e.y)	false	refused
-follow.lsrk	59	1	cam_bad_axis(lo: b.lo.x, hi: b.hi.x, e: e.x) or cam_bad_axis(lo: b.lo.y, hi: b.hi.y, e: e.y)	true	refused
-follow.lsrk	59	3	119	120	refused
-follow.lsrk	59	3	119	118	refused
-follow.lsrk	60	3	16	17	refused
-follow.lsrk	60	3	16	15	refused
-follow.lsrk	62	1	op!=1 or a[15]==0	false	refused
-follow.lsrk	62	1	==	!=	refused
-follow.lsrk	62	1	or	and	refused
-follow.lsrk	62	1	!=	==	refused
-follow.lsrk	62	1	op!=1 or a[15]==0	true	refused
-follow.lsrk	62	3	15	14	refused
-follow.lsrk	62	3	0	1	refused
-follow.lsrk	62	3	1	0	refused
-follow.lsrk	62	3	1	2	refused
-follow.lsrk	62	3	15	16	refused
-follow.lsrk	64	1	s.has	false	refused
-follow.lsrk	64	1	s.has	true	refused
-follow.lsrk	65	1	!=	==	refused
-follow.lsrk	65	1	op!=1	false	refused
-follow.lsrk	65	1	op!=1	true	refused
-follow.lsrk	65	3	1	0	refused
-follow.lsrk	65	3	1	2	refused
-follow.lsrk	66	1	s.ready	false	refused
-follow.lsrk	66	1	s.ready	true	refused
-follow.lsrk	67	1	!=	==	refused
-follow.lsrk	67	1	a[15]!=0	true	refused
-follow.lsrk	67	1	a[15]!=0	false	refused
-follow.lsrk	67	3	15	16	refused
-follow.lsrk	67	3	0	1	refused
-follow.lsrk	67	3	15	14	refused
-follow.lsrk	69	1	false	true	refused
-follow.lsrk	69	1	false	true	refused
-follow.lsrk	70	1	false	true	refused
+follow.lsrk	55	1	false	true	SURVIVED
+follow.lsrk	56	1	==	!=	refused
+follow.lsrk	56	1	op==1	true	refused
+follow.lsrk	56	1	op==1	false	refused
+follow.lsrk	56	3	1	2	refused
+follow.lsrk	56	3	1	0	refused
+follow.lsrk	58	1	false	true	refused
+follow.lsrk	63	1	status!=0	false	refused
+follow.lsrk	63	1	!=	==	refused
+follow.lsrk	63	1	status!=0	true	refused
+follow.lsrk	63	3	0	1	refused
+follow.lsrk	64	1	s.bounded	true	refused
+follow.lsrk	64	1	s.bounded	false	refused
+follow.lsrk	66	1	cam_bad_axis(lo: b.lo.x, hi: b.hi.x, e: e.x) or cam_bad_axis(lo: b.lo.y, hi: b.hi.y, e: e.y)	true	refused
+follow.lsrk	66	1	cam_bad_axis(lo: b.lo.x, hi: b.hi.x, e: e.x) or cam_bad_axis(lo: b.lo.y, hi: b.hi.y, e: e.y)	false	refused
+follow.lsrk	66	1	or	and	refused
+follow.lsrk	66	3	119	118	refused
+follow.lsrk	66	3	119	120	refused
+follow.lsrk	67	3	16	15	refused
+follow.lsrk	67	3	16	17	refused
+follow.lsrk	69	1	!=	==	refused
+follow.lsrk	69	1	op!=1 or a[15]==0	false	refused
+follow.lsrk	69	1	==	!=	refused
+follow.lsrk	69	1	op!=1 or a[15]==0	true	refused
+follow.lsrk	69	1	or	and	refused
+follow.lsrk	69	3	0	1	refused
+follow.lsrk	69	3	15	14	refused
+follow.lsrk	69	3	15	16	refused
+follow.lsrk	69	3	1	2	refused
+follow.lsrk	69	3	1	0	refused
+follow.lsrk	71	1	s.has	false	refused
+follow.lsrk	71	1	s.has	true	refused
+follow.lsrk	72	1	!=	==	refused
+follow.lsrk	72	1	op!=1	true	refused
+follow.lsrk	72	1	op!=1	false	refused
+follow.lsrk	72	3	1	2	refused
+follow.lsrk	72	3	1	0	refused
 follow.lsrk	73	1	s.ready	true	refused
 follow.lsrk	73	1	s.ready	false	refused
-follow.lsrk	77	1	not gm_v3_eq(a: raw, b: clamped)	true	refused
-follow.lsrk	77	1	not	(removed)	refused
-follow.lsrk	77	1	not gm_v3_eq(a: raw, b: clamped)	false	refused
-follow.lsrk	79	1	false	true	refused
-follow.lsrk	81	1	not s.tracking	false	refused
-follow.lsrk	81	1	not s.tracking	true	refused
-follow.lsrk	81	1	not	(removed)	refused
-follow.lsrk	83	1	cam_dead(s:, c:, p:, t:)	false	refused
-follow.lsrk	83	1	cam_dead(s:, c:, p:, t:)	true	refused
-follow.lsrk	85	1	false	true	refused
-follow.lsrk	85	1	false	true	refused
-follow.lsrk	86	1	true	false	refused
-follow.lsrk	90	1	==	!=	refused
-follow.lsrk	90	3	26	27	refused
-follow.lsrk	90	3	26	25	refused
-follow.lsrk	91	1	>	>=	refused
-follow.lsrk	91	1	and	or	refused
-follow.lsrk	91	1	not	(removed)	refused
-follow.lsrk	93	1	and	or	refused
-follow.lsrk	93	1	settled and not active	false	refused
-follow.lsrk	93	1	settled and not active	true	refused
-follow.lsrk	93	1	not	(removed)	refused
-follow.lsrk	93	1	false	true	refused
-follow.lsrk	94	1	not	(removed)	refused
-follow.lsrk	94	1	and	or	refused
-follow.lsrk	94	1	not	(removed)	refused
-follow.lsrk	94	1	or	and	refused
-follow.lsrk	97	1	true	false	refused
-follow.lsrk	99	1	true	false	refused
+follow.lsrk	74	1	a[15]!=0	false	refused
+follow.lsrk	74	1	!=	==	refused
+follow.lsrk	74	1	a[15]!=0	true	refused
+follow.lsrk	74	3	0	1	refused
+follow.lsrk	74	3	15	16	refused
+follow.lsrk	74	3	15	14	refused
+follow.lsrk	77	1	false	true	refused
+follow.lsrk	77	1	false	true	refused
+follow.lsrk	78	1	false	true	refused
+follow.lsrk	81	1	s.ready	true	refused
+follow.lsrk	81	1	s.ready	false	refused
+follow.lsrk	85	1	not gm_v3_eq(a: raw, b: clamped)	true	refused
+follow.lsrk	85	1	not	(removed)	refused
+follow.lsrk	85	1	not gm_v3_eq(a: raw, b: clamped)	false	refused
+follow.lsrk	87	1	false	true	refused
+follow.lsrk	89	1	not s.tracking	false	refused
+follow.lsrk	89	1	not	(removed)	refused
+follow.lsrk	89	1	not s.tracking	true	refused
+follow.lsrk	93	1	built!=0	true	refused
+follow.lsrk	93	1	built!=0	false	SURVIVED
+follow.lsrk	93	1	!=	==	refused
+follow.lsrk	93	3	0	1	refused
+follow.lsrk	95	1	cam_dead(s:, c:, p:, t:)	true	refused
+follow.lsrk	95	1	cam_dead(s:, c:, p:, t:)	false	refused
+follow.lsrk	97	1	false	true	refused
+follow.lsrk	97	1	false	true	refused
+follow.lsrk	98	1	true	false	refused
+follow.lsrk	102	1	==	!=	refused
+follow.lsrk	102	3	26	25	refused
+follow.lsrk	102	3	26	27	refused
+follow.lsrk	103	1	and	or	refused
+follow.lsrk	103	1	>	>=	refused
+follow.lsrk	103	1	not	(removed)	refused
+follow.lsrk	105	1	false	true	refused
+follow.lsrk	105	1	not	(removed)	refused
+follow.lsrk	105	1	settled and not active	false	refused
+follow.lsrk	105	1	and	or	refused
+follow.lsrk	105	1	settled and not active	true	refused
+follow.lsrk	106	1	not	(removed)	refused
+follow.lsrk	106	1	not	(removed)	refused
+follow.lsrk	106	1	and	or	refused
+follow.lsrk	106	1	or	and	refused
+follow.lsrk	109	1	true	false	refused
+follow.lsrk	112	1	true	false	refused
 frame.lsrk	16	1	!=	==	refused
-frame.lsrk	16	3	0	1	refused
-frame.lsrk	21	1	perspective	true	SURVIVED
 frame.lsrk	21	1	perspective	false	refused
+frame.lsrk	21	1	perspective	true	SURVIVED
 frame.lsrk	24	2	-	+	refused
 frame.lsrk	25	2	-	+	refused
 frame.lsrk	26	2	-	+	refused
 frame.lsrk	27	2	-	+	refused
-frame.lsrk	35	3	3	2	refused
+frame.lsrk	28	3	0x7f800000	0x7f800001	SURVIVED
 frame.lsrk	36	1	<	<=	refused
-frame.lsrk	37	3	3	2	refused
 frame.lsrk	37	3	3	4	refused
 frame.lsrk	43	1	perspective	true	SURVIVED
 frame.lsrk	43	1	perspective	false	refused
@@ -930,13 +964,13 @@ frame.lsrk	44	2	+	-	refused
 frame.lsrk	45	2	+	-	refused
 frame.lsrk	46	2	+	-	refused
 frame.lsrk	47	2	+	-	refused
-frame.lsrk	54	1	not perspective	false	refused
 frame.lsrk	54	1	not perspective	true	refused
+frame.lsrk	54	1	not perspective	false	refused
 frame.lsrk	54	1	not	(removed)	refused
 frame.lsrk	55	2	-	+	refused
 frame.lsrk	56	2	-	+	refused
-frame.lsrk	57	2	+	-	refused
 frame.lsrk	57	2	-	+	refused
+frame.lsrk	57	2	+	-	refused
 frame.lsrk	57	2	-	+	refused
 frame.lsrk	60	1	>=	>	refused
 frame.lsrk	61	2	+	-	refused
@@ -945,13 +979,12 @@ frame.lsrk	62	2	-	+	refused
 frame.lsrk	62	2	-	+	refused
 frame.lsrk	62	2	-	+	refused
 frame.lsrk	63	2	-	+	refused
-frame.lsrk	64	2	-	+	refused
 frame.lsrk	64	2	+	-	refused
+frame.lsrk	64	2	-	+	refused
 frame.lsrk	65	2	+	-	refused
+frame.lsrk	66	1	s.fault==7	true	refused
 frame.lsrk	66	1	s.fault==7	false	refused
 frame.lsrk	66	1	==	!=	refused
-frame.lsrk	66	1	s.fault==7	true	refused
-frame.lsrk	66	3	7	8	refused
 frame.lsrk	67	2	-	+	refused
 frame.lsrk	67	2	-	+	refused
 frame.lsrk	68	2	-	+	refused
@@ -959,165 +992,183 @@ frame.lsrk	68	2	-	+	refused
 frame.lsrk	70	1	>	>=	refused
 frame.lsrk	76	3	3	2	refused
 frame.lsrk	77	1	<	<=	refused
-frame.lsrk	78	3	3	4	refused
-frame.lsrk	79	1	not	(removed)	refused
 frame.lsrk	79	1	or	and	refused
-frame.lsrk	79	1	or	and	refused
-frame.lsrk	79	1	not q.ok or q.xy.x<b.x0-eps or q.xy.x>b.x1+eps or q.xy.y<b.y0-eps or q.xy.y>b.y1+eps	true	refused
-frame.lsrk	79	1	>	>=	refused
-frame.lsrk	79	1	or	and	refused
-frame.lsrk	79	1	or	and	refused
-frame.lsrk	79	1	<	<=	refused
-frame.lsrk	79	1	<	<=	refused
 frame.lsrk	79	1	not q.ok or q.xy.x<b.x0-eps or q.xy.x>b.x1+eps or q.xy.y<b.y0-eps or q.xy.y>b.y1+eps	false	refused
+frame.lsrk	79	1	<	<=	refused
+frame.lsrk	79	1	or	and	refused
+frame.lsrk	79	1	<	<=	refused
+frame.lsrk	79	1	or	and	refused
+frame.lsrk	79	1	or	and	refused
 frame.lsrk	79	1	>	>=	refused
+frame.lsrk	79	1	>	>=	refused
+frame.lsrk	79	1	not q.ok or q.xy.x<b.x0-eps or q.xy.x>b.x1+eps or q.xy.y<b.y0-eps or q.xy.y>b.y1+eps	true	refused
+frame.lsrk	79	1	not	(removed)	refused
 frame.lsrk	79	2	+	-	refused
 frame.lsrk	79	2	-	+	refused
-frame.lsrk	79	2	-	+	refused
 frame.lsrk	79	2	+	-	refused
+frame.lsrk	79	2	-	+	refused
 frame.lsrk	80	2	+	-	refused
+frame.lsrk	80	3	1	2	refused
 frame.lsrk	80	3	1	0	refused
 frame.lsrk	85	1	s.phase==0	true	refused
-frame.lsrk	85	1	==	!=	refused
 frame.lsrk	85	1	s.phase==0	false	refused
-frame.lsrk	85	3	0	1	refused
+frame.lsrk	85	1	==	!=	refused
 frame.lsrk	86	1	and	or	refused
 frame.lsrk	86	1	op==1 and s.fault==9 and s.has	false	refused
-frame.lsrk	86	1	op==1 and s.fault==9 and s.has	true	refused
 frame.lsrk	86	1	and	or	refused
+frame.lsrk	86	1	op==1 and s.fault==9 and s.has	true	refused
 frame.lsrk	86	1	==	!=	refused
 frame.lsrk	86	1	==	!=	refused
 frame.lsrk	86	3	1	2	refused
-frame.lsrk	86	3	1	0	refused
 frame.lsrk	86	3	9	10	refused
-frame.lsrk	88	1	false	true	refused
 frame.lsrk	88	1	true	false	SURVIVED
+frame.lsrk	88	1	false	true	refused
 frame.lsrk	89	1	!=	==	refused
-frame.lsrk	89	1	a[14]!=0	true	refused
 frame.lsrk	89	1	a[14]!=0	false	refused
-frame.lsrk	89	3	14	13	refused
-frame.lsrk	90	1	not	(removed)	refused
+frame.lsrk	89	1	a[14]!=0	true	refused
+frame.lsrk	89	3	29	28	refused
+frame.lsrk	89	3	0	1	refused
+frame.lsrk	89	3	14	15	refused
 frame.lsrk	90	1	not cam_matches(s:, t:, tick: t.world_tick)	true	refused
+frame.lsrk	90	1	not	(removed)	refused
 frame.lsrk	90	1	not cam_matches(s:, t:, tick: t.world_tick)	false	refused
 frame.lsrk	91	3	13	12	refused
-frame.lsrk	91	3	13	14	refused
-frame.lsrk	92	1	points.len%3!=0	false	refused
 frame.lsrk	92	1	points.len%3!=0	true	refused
 frame.lsrk	92	1	!=	==	refused
+frame.lsrk	92	1	points.len%3!=0	false	refused
+frame.lsrk	92	3	255	256	refused
+frame.lsrk	92	3	3	4	refused
+frame.lsrk	93	1	!=	==	refused
 frame.lsrk	93	1	s.phase!=0	false	refused
 frame.lsrk	93	1	s.phase!=0	true	refused
-frame.lsrk	93	1	!=	==	refused
 frame.lsrk	93	2	+	-	refused
-frame.lsrk	93	3	3	2	refused
-frame.lsrk	93	3	0	1	refused
-frame.lsrk	94	1	==	!=	refused
-frame.lsrk	94	1	and	or	refused
 frame.lsrk	94	1	==	!=	refused
 frame.lsrk	94	1	!=	==	refused
-frame.lsrk	94	1	s.phase!=2 and op==1 and s.fault==8	true	refused
 frame.lsrk	94	1	and	or	refused
+frame.lsrk	94	1	==	!=	refused
 frame.lsrk	94	1	s.phase!=2 and op==1 and s.fault==8	false	refused
+frame.lsrk	94	1	and	or	refused
+frame.lsrk	94	1	s.phase!=2 and op==1 and s.fault==8	true	refused
+frame.lsrk	94	3	8	7	refused
+frame.lsrk	94	3	2	1	refused
 frame.lsrk	94	3	1	0	refused
+frame.lsrk	95	3	2	1	refused
 frame.lsrk	95	3	13	14	refused
-frame.lsrk	96	1	!=	==	refused
-frame.lsrk	96	1	s.phase!=0	false	refused
-frame.lsrk	96	1	s.phase!=0	true	SURVIVED
-frame.lsrk	96	3	0	1	refused
-frame.lsrk	98	1	points.len==0	false	refused
 frame.lsrk	98	1	==	!=	refused
-frame.lsrk	98	1	points.len==0	true	refused
-frame.lsrk	98	3	0	1	refused
-frame.lsrk	99	1	op==2	true	refused
-frame.lsrk	99	1	op==2	false	refused
-frame.lsrk	99	1	==	!=	refused
-frame.lsrk	99	3	1	2	refused
-frame.lsrk	100	1	op==3	true	refused
+frame.lsrk	98	1	and	or	refused
+frame.lsrk	98	1	!=	==	refused
+frame.lsrk	98	1	s.phase!=0 and op==1	false	refused
+frame.lsrk	98	1	s.phase!=0 and op==1	true	refused
+frame.lsrk	98	3	1	0	refused
+frame.lsrk	98	3	1	2	refused
+frame.lsrk	100	1	points.len==0	true	refused
+frame.lsrk	100	1	points.len==0	false	refused
 frame.lsrk	100	1	==	!=	refused
-frame.lsrk	100	1	op==3	false	refused
-frame.lsrk	100	3	3	4	refused
-frame.lsrk	102	1	false	true	refused
-frame.lsrk	102	1	false	true	refused
-frame.lsrk	105	1	s.has	false	refused
-frame.lsrk	105	1	s.has	true	refused
-frame.lsrk	107	1	false	true	refused
-frame.lsrk	108	1	false	true	refused
-frame.lsrk	108	1	false	true	refused
-frame.lsrk	110	1	==	!=	refused
-frame.lsrk	110	1	s.fault==6	false	refused
-frame.lsrk	110	1	s.fault==6	true	refused
-frame.lsrk	113	1	not	(removed)	refused
-frame.lsrk	113	1	not gm_finite3(fit.focus)	false	refused
-frame.lsrk	113	1	not gm_finite3(fit.focus)	true	refused
-frame.lsrk	116	1	s.ready	false	refused
-frame.lsrk	116	1	s.ready	true	refused
-frame.lsrk	117	1	op==1	false	refused
-frame.lsrk	117	1	==	!=	refused
-frame.lsrk	117	1	op==1	true	refused
-frame.lsrk	117	3	1	0	refused
-frame.lsrk	118	1	false	true	refused
-frame.lsrk	122	1	==	!=	refused
-frame.lsrk	122	1	s.lens.mode==0	false	refused
-frame.lsrk	122	1	s.lens.mode==0	true	refused
-frame.lsrk	122	2	-	+	refused
-frame.lsrk	122	2	+	-	refused
-frame.lsrk	124	1	l.mode==0	false	refused
-frame.lsrk	124	1	l.mode==0	true	refused
-frame.lsrk	124	1	==	!=	refused
-frame.lsrk	127	1	!=	==	refused
-frame.lsrk	127	1	or	and	refused
-frame.lsrk	127	1	not	(removed)	refused
-frame.lsrk	128	1	op==1	true	refused
-frame.lsrk	128	1	op==1	false	refused
+frame.lsrk	101	1	==	!=	refused
+frame.lsrk	101	1	op==2	false	refused
+frame.lsrk	101	1	op==2	true	refused
+frame.lsrk	101	3	1	2	refused
+frame.lsrk	102	1	op==3	true	refused
+frame.lsrk	102	1	==	!=	refused
+frame.lsrk	102	1	op==3	false	refused
+frame.lsrk	102	3	3	4	refused
+frame.lsrk	104	1	false	true	refused
+frame.lsrk	104	1	false	true	refused
+frame.lsrk	105	3	0	1	refused
+frame.lsrk	107	1	s.has	false	refused
+frame.lsrk	107	1	s.has	true	refused
+frame.lsrk	109	1	false	true	refused
+frame.lsrk	110	1	false	true	refused
+frame.lsrk	110	1	false	true	refused
+frame.lsrk	111	1	false	true	refused
+frame.lsrk	112	1	op==1	true	refused
+frame.lsrk	112	1	==	!=	refused
+frame.lsrk	112	1	op==1	false	refused
+frame.lsrk	112	3	1	0	refused
+frame.lsrk	114	1	false	true	refused
+frame.lsrk	116	1	s.fault==6	true	refused
+frame.lsrk	116	1	s.fault==6	false	refused
+frame.lsrk	116	1	==	!=	refused
+frame.lsrk	116	3	6	7	refused
+frame.lsrk	119	1	not gm_finite3(fit.focus)	true	refused
+frame.lsrk	119	1	not	(removed)	refused
+frame.lsrk	119	1	not gm_finite3(fit.focus)	false	refused
+frame.lsrk	122	1	s.ready	false	refused
+frame.lsrk	122	1	s.ready	true	refused
+frame.lsrk	123	1	op==1	true	refused
+frame.lsrk	123	1	==	!=	refused
+frame.lsrk	123	1	op==1	false	refused
+frame.lsrk	124	1	false	true	refused
+frame.lsrk	128	1	s.lens.mode==0	true	refused
 frame.lsrk	128	1	==	!=	refused
-frame.lsrk	129	3	0	1	refused
-frame.lsrk	130	1	moving or not fit.fits	false	refused
-frame.lsrk	130	1	or	and	refused
-frame.lsrk	130	1	not	(removed)	refused
-frame.lsrk	130	1	moving or not fit.fits	true	SURVIVED
-frame.lsrk	131	1	true	false	refused
-frame.lsrk	137	1	true	false	refused
-frame.lsrk	142	1	true	false	refused
-frame.lsrk	150	1	and	or	refused
-frame.lsrk	150	1	!=	==	refused
-frame.lsrk	150	1	>	>=	refused
-frame.lsrk	150	1	!=	==	refused
-frame.lsrk	150	1	used>dst.len or (row.len!=3 and row.len!=1)	true	refused
-frame.lsrk	150	1	used>dst.len or (row.len!=3 and row.len!=1)	false	refused
-frame.lsrk	150	1	or	and	refused
-frame.lsrk	150	3	1	0	refused
-frame.lsrk	150	3	0xffffffffffffffff	0x10000000000000000	refused
-frame.lsrk	150	3	1	2	refused
-frame.lsrk	151	2	+	-	refused
-frame.lsrk	152	1	end>0xffffffff	false	SURVIVED
-frame.lsrk	152	1	end>0xffffffff	true	refused
-frame.lsrk	152	1	>	>=	SURVIVED
-frame.lsrk	152	3	0xffffffff	0xfffffffe	SURVIVED
-frame.lsrk	152	3	0xffffffffffffffff	0x10000000000000000	refused
-frame.lsrk	153	1	end>as_u64(dst.len)	false	refused
-frame.lsrk	153	1	>	>=	refused
-frame.lsrk	153	1	end>as_u64(dst.len)	true	refused
-frame.lsrk	154	3	24	25	refused
-frame.lsrk	155	1	<	<=	refused
-frame.lsrk	155	1	capacity<end	false	refused
-frame.lsrk	155	3	2	3	refused
-frame.lsrk	155	3	2	1	refused
-frame.lsrk	156	1	capacity>0xffffffff	true	refused
-frame.lsrk	156	1	>	>=	SURVIVED
-frame.lsrk	156	1	capacity>0xffffffff	false	SURVIVED
-frame.lsrk	156	3	0xffffffff	0xfffffffe	SURVIVED
-frame.lsrk	156	3	0xffffffff	0xfffffffe	SURVIVED
-frame.lsrk	157	2	<<	>>	refused
-frame.lsrk	157	2	|	&	refused
-frame.lsrk	158	3	0	1	refused
-frame.lsrk	159	1	row.len==3	false	refused
-frame.lsrk	159	1	==	!=	refused
-frame.lsrk	159	1	row.len==3	true	refused
-frame.lsrk	159	3	3	4	refused
-frame.lsrk	160	2	+	-	refused
-frame.lsrk	160	3	1	0	refused
-frame.lsrk	160	3	1	2	refused
-frame.lsrk	161	2	+	-	refused
-frame.lsrk	161	3	2	1	refused
+frame.lsrk	128	1	s.lens.mode==0	false	refused
+frame.lsrk	128	2	+	-	refused
+frame.lsrk	128	2	-	+	refused
+frame.lsrk	130	1	==	!=	refused
+frame.lsrk	130	1	l.mode==0	false	refused
+frame.lsrk	130	1	l.mode==0	true	refused
+frame.lsrk	135	1	!=	==	refused
+frame.lsrk	135	1	built!=0	true	refused
+frame.lsrk	135	1	built!=0	false	refused
+frame.lsrk	136	1	op!=1 and s.phase!=0	true	SURVIVED
+frame.lsrk	136	1	!=	==	refused
+frame.lsrk	136	1	and	or	SURVIVED
+frame.lsrk	136	1	!=	==	refused
+frame.lsrk	136	1	op!=1 and s.phase!=0	false	refused
+frame.lsrk	136	3	1	2	refused
+frame.lsrk	136	3	0	1	refused
+frame.lsrk	139	1	!=	==	refused
+frame.lsrk	139	1	not	(removed)	refused
+frame.lsrk	139	1	or	and	refused
+frame.lsrk	140	1	op==1	false	refused
+frame.lsrk	140	1	op==1	true	refused
+frame.lsrk	140	1	==	!=	refused
+frame.lsrk	140	3	1	0	refused
+frame.lsrk	142	1	moving or not fit.fits	false	refused
+frame.lsrk	142	1	moving or not fit.fits	true	SURVIVED
+frame.lsrk	142	1	not	(removed)	refused
+frame.lsrk	142	1	or	and	refused
+frame.lsrk	143	1	true	false	refused
+frame.lsrk	149	1	true	false	refused
+frame.lsrk	154	1	true	false	refused
+frame.lsrk	162	1	or	and	refused
+frame.lsrk	162	1	used>dst.len or (row.len!=3 and row.len!=1)	true	refused
+frame.lsrk	162	1	>	>=	refused
+frame.lsrk	162	1	used>dst.len or (row.len!=3 and row.len!=1)	false	refused
+frame.lsrk	162	1	!=	==	refused
+frame.lsrk	162	1	!=	==	refused
+frame.lsrk	162	1	and	or	refused
+frame.lsrk	162	3	3	2	refused
+frame.lsrk	162	3	0xffffffffffffffff	0x10000000000000000	refused
+frame.lsrk	163	2	+	-	refused
+frame.lsrk	164	1	>	>=	SURVIVED
+frame.lsrk	164	1	end>0xffffffff	true	refused
+frame.lsrk	164	1	end>0xffffffff	false	SURVIVED
+frame.lsrk	164	3	0xffffffff	0x100000000	SURVIVED
+frame.lsrk	165	1	end>as_u64(dst.len)	true	refused
+frame.lsrk	165	1	>	>=	refused
+frame.lsrk	165	1	end>as_u64(dst.len)	false	refused
+frame.lsrk	166	3	24	25	refused
+frame.lsrk	166	3	24	23	refused
+frame.lsrk	167	1	capacity<end	false	refused
+frame.lsrk	167	1	<	<=	refused
+frame.lsrk	167	3	2	3	refused
+frame.lsrk	168	1	>	>=	SURVIVED
+frame.lsrk	168	1	capacity>0xffffffff	true	refused
+frame.lsrk	168	1	capacity>0xffffffff	false	SURVIVED
+frame.lsrk	168	3	0xffffffff	0xfffffffe	SURVIVED
+frame.lsrk	169	2	<<	>>	refused
+frame.lsrk	169	2	|	&	refused
+frame.lsrk	169	3	32	33	refused
+frame.lsrk	170	3	0	1	refused
+frame.lsrk	171	1	row.len==3	true	refused
+frame.lsrk	171	1	row.len==3	false	refused
+frame.lsrk	171	1	==	!=	refused
+frame.lsrk	172	2	+	-	refused
+frame.lsrk	172	3	1	0	refused
+frame.lsrk	173	2	+	-	refused
+frame.lsrk	173	3	2	3	refused
+frame.lsrk	173	3	2	1	refused
 math.lsrk	2	1	>=	>	refused
 math.lsrk	2	1	and	or	refused
 math.lsrk	5	3	0	1	refused
@@ -1133,278 +1184,278 @@ math.lsrk	7	1	and	or	refused
 math.lsrk	7	1	and	or	refused
 math.lsrk	7	1	not (cam_nonnegative(i.top) and cam_nonnegative(i.right) and cam_nonnegative(i.bottom) and cam_nonnegative(i.left))	true	refused
 math.lsrk	7	3	2	3	refused
-math.lsrk	8	2	-	+	refused
-math.lsrk	8	2	-	+	refused
-math.lsrk	9	2	-	+	refused
-math.lsrk	9	2	-	+	refused
-math.lsrk	14	1	words.len<6	false	refused
-math.lsrk	14	1	<	<=	refused
-math.lsrk	14	1	words.len<6	true	refused
-math.lsrk	15	3	1	0	refused
-math.lsrk	16	3	4	5	refused
-math.lsrk	16	3	5	4	refused
-math.lsrk	16	3	3	4	refused
-math.lsrk	18	1	!=	==	refused
-math.lsrk	18	1	r.status!=0	true	refused
-math.lsrk	18	1	r.status!=0	false	refused
-math.lsrk	20	3	1	2	refused
-math.lsrk	20	3	1	0	refused
-math.lsrk	23	3	0	1	refused
-math.lsrk	26	1	and	or	refused
-math.lsrk	26	1	>	>=	refused
-math.lsrk	29	1	<	<=	SURVIVED
-math.lsrk	29	1	x<lo	true	refused
-math.lsrk	29	1	x<lo	false	refused
-math.lsrk	30	1	x>hi	false	refused
-math.lsrk	30	1	x>hi	true	refused
-math.lsrk	30	1	>	>=	SURVIVED
-math.lsrk	35	2	+	-	refused
-math.lsrk	36	1	gm_finite(total)	false	refused
-math.lsrk	36	1	gm_finite(total)	true	refused
+math.lsrk	10	2	-	+	refused
+math.lsrk	10	2	-	+	refused
+math.lsrk	11	2	-	+	refused
+math.lsrk	11	2	-	+	refused
+math.lsrk	16	1	words.len<6	false	refused
+math.lsrk	16	1	<	<=	refused
+math.lsrk	16	1	words.len<6	true	refused
+math.lsrk	17	3	1	0	refused
+math.lsrk	18	3	4	5	refused
+math.lsrk	18	3	5	4	refused
+math.lsrk	18	3	3	4	refused
+math.lsrk	20	1	!=	==	refused
+math.lsrk	20	1	r.status!=0	true	refused
+math.lsrk	20	1	r.status!=0	false	refused
+math.lsrk	22	3	1	2	refused
+math.lsrk	22	3	1	0	refused
+math.lsrk	25	3	0	1	refused
+math.lsrk	28	1	and	or	refused
+math.lsrk	28	1	>	>=	refused
+math.lsrk	31	1	<	<=	SURVIVED
+math.lsrk	31	1	x<lo	true	refused
+math.lsrk	31	1	x<lo	false	refused
+math.lsrk	32	1	x>hi	false	refused
+math.lsrk	32	1	x>hi	true	refused
+math.lsrk	32	1	>	>=	SURVIVED
 math.lsrk	37	2	+	-	refused
-math.lsrk	40	1	not (cam_nonnegative(t.size.width) and cam_nonnegative(t.size.height))	false	refused
-math.lsrk	40	1	not	(removed)	refused
-math.lsrk	40	1	and	or	refused
-math.lsrk	40	1	not (cam_nonnegative(t.size.width) and cam_nonnegative(t.size.height))	true	refused
-math.lsrk	40	3	101	102	refused
-math.lsrk	41	1	and	or	refused
-math.lsrk	41	1	not (gm_finite(t.safe.x) and gm_finite(t.safe.y))	false	refused
-math.lsrk	41	1	not	(removed)	refused
-math.lsrk	41	1	not (gm_finite(t.safe.x) and gm_finite(t.safe.y))	true	refused
+math.lsrk	38	1	gm_finite(total)	false	refused
+math.lsrk	38	1	gm_finite(total)	true	refused
+math.lsrk	39	2	+	-	refused
+math.lsrk	42	1	not (cam_nonnegative(t.size.width) and cam_nonnegative(t.size.height))	false	refused
 math.lsrk	42	1	not	(removed)	refused
 math.lsrk	42	1	and	or	refused
-math.lsrk	42	1	not (cam_nonnegative(t.safe.width) and cam_nonnegative(t.safe.height))	false	refused
-math.lsrk	42	1	not (cam_nonnegative(t.safe.width) and cam_nonnegative(t.safe.height))	true	refused
-math.lsrk	42	3	104	105	refused
-math.lsrk	43	1	or	and	refused
-math.lsrk	43	1	==	!=	refused
-math.lsrk	43	1	==	!=	refused
-math.lsrk	43	1	t.size.width==0.0 or t.size.height==0.0 or t.safe.width==0.0 or t.safe.height==0.0	false	refused
-math.lsrk	43	1	t.size.width==0.0 or t.size.height==0.0 or t.safe.width==0.0 or t.safe.height==0.0	true	refused
-math.lsrk	43	1	or	and	refused
-math.lsrk	43	1	or	and	refused
-math.lsrk	43	1	==	!=	refused
-math.lsrk	43	1	==	!=	refused
-math.lsrk	49	1	>=	>	refused
-math.lsrk	49	1	or	and	refused
-math.lsrk	49	1	==	!=	refused
-math.lsrk	49	1	m==0.0 or (gm_finite(square) and square>=f32_from_bits(0x00800000))	true	refused
-math.lsrk	49	1	m==0.0 or (gm_finite(square) and square>=f32_from_bits(0x00800000))	false	refused
-math.lsrk	49	1	and	or	refused
-math.lsrk	49	3	0x00800000	0x7fffff	refused
-math.lsrk	53	1	not (gm_finite3(d) and gm_finite3(up))	false	refused
-math.lsrk	53	1	not (gm_finite3(d) and gm_finite3(up))	true	refused
-math.lsrk	53	1	and	or	refused
-math.lsrk	53	1	not	(removed)	refused
-math.lsrk	53	3	105	106	refused
-math.lsrk	55	1	gm_v3_length_squared(back)<=0.0	true	refused
-math.lsrk	55	1	<=	<	refused
-math.lsrk	55	1	gm_v3_length_squared(back)<=0.0	false	refused
+math.lsrk	42	1	not (cam_nonnegative(t.size.width) and cam_nonnegative(t.size.height))	true	refused
+math.lsrk	42	3	101	102	refused
+math.lsrk	43	1	and	or	refused
+math.lsrk	43	1	not (gm_finite(t.safe.x) and gm_finite(t.safe.y))	false	refused
+math.lsrk	43	1	not	(removed)	refused
+math.lsrk	43	1	not (gm_finite(t.safe.x) and gm_finite(t.safe.y))	true	refused
+math.lsrk	44	1	not	(removed)	refused
+math.lsrk	44	1	and	or	refused
+math.lsrk	44	1	not (cam_nonnegative(t.safe.width) and cam_nonnegative(t.safe.height))	false	refused
+math.lsrk	44	1	not (cam_nonnegative(t.safe.width) and cam_nonnegative(t.safe.height))	true	refused
+math.lsrk	44	3	104	105	refused
+math.lsrk	45	1	or	and	refused
+math.lsrk	45	1	==	!=	refused
+math.lsrk	45	1	==	!=	refused
+math.lsrk	45	1	t.size.width==0.0 or t.size.height==0.0 or t.safe.width==0.0 or t.safe.height==0.0	false	refused
+math.lsrk	45	1	t.size.width==0.0 or t.size.height==0.0 or t.safe.width==0.0 or t.safe.height==0.0	true	refused
+math.lsrk	45	1	or	and	refused
+math.lsrk	45	1	or	and	refused
+math.lsrk	45	1	==	!=	refused
+math.lsrk	45	1	==	!=	refused
+math.lsrk	51	1	>=	>	refused
+math.lsrk	51	1	or	and	refused
+math.lsrk	51	1	==	!=	refused
+math.lsrk	51	1	m==0.0 or (gm_finite(square) and square>=f32_from_bits(0x00800000))	true	refused
+math.lsrk	51	1	m==0.0 or (gm_finite(square) and square>=f32_from_bits(0x00800000))	false	refused
+math.lsrk	51	1	and	or	refused
+math.lsrk	51	3	0x00800000	0x7fffff	refused
+math.lsrk	55	1	not (gm_finite3(d) and gm_finite3(up))	false	refused
+math.lsrk	55	1	not (gm_finite3(d) and gm_finite3(up))	true	refused
+math.lsrk	55	1	and	or	refused
+math.lsrk	55	1	not	(removed)	refused
+math.lsrk	55	3	105	106	refused
+math.lsrk	57	1	gm_v3_length_squared(back)<=0.0	true	refused
 math.lsrk	57	1	<=	<	refused
-math.lsrk	57	1	gm_v3_length_squared(right)<=0.0	false	refused
-math.lsrk	57	1	gm_v3_length_squared(right)<=0.0	true	refused
-math.lsrk	59	3	0	1	refused
-math.lsrk	62	1	and	or	refused
-math.lsrk	62	1	not (gm_finite(q.x) and gm_finite(q.y) and gm_finite(q.z) and gm_finite(q.w))	false	refused
-math.lsrk	62	1	not	(removed)	refused
-math.lsrk	62	1	and	or	refused
-math.lsrk	62	1	not (gm_finite(q.x) and gm_finite(q.y) and gm_finite(q.z) and gm_finite(q.w))	true	refused
-math.lsrk	62	1	and	or	refused
-math.lsrk	65	1	m==0.0	true	refused
-math.lsrk	65	1	m==0.0	false	refused
-math.lsrk	65	1	==	!=	refused
-math.lsrk	65	3	363	362	refused
-math.lsrk	67	1	not gm_finite(square) or square<f32_from_bits(0x00800000)	false	refused
-math.lsrk	67	1	<	<=	refused
-math.lsrk	67	1	not	(removed)	refused
-math.lsrk	67	1	or	and	refused
-math.lsrk	67	1	not gm_finite(square) or square<f32_from_bits(0x00800000)	true	refused
-math.lsrk	67	3	0x00800000	0x7fffff	refused
-math.lsrk	81	2	-	+	refused
-math.lsrk	81	2	+	-	refused
-math.lsrk	82	2	+	-	refused
-math.lsrk	82	2	-	+	refused
-math.lsrk	82	2	-	+	refused
-math.lsrk	83	2	-	+	refused
+math.lsrk	57	1	gm_v3_length_squared(back)<=0.0	false	refused
+math.lsrk	59	1	<=	<	refused
+math.lsrk	59	1	gm_v3_length_squared(right)<=0.0	false	refused
+math.lsrk	59	1	gm_v3_length_squared(right)<=0.0	true	refused
+math.lsrk	61	3	0	1	refused
+math.lsrk	64	1	and	or	refused
+math.lsrk	64	1	not (gm_finite(q.x) and gm_finite(q.y) and gm_finite(q.z) and gm_finite(q.w))	false	refused
+math.lsrk	64	1	not	(removed)	refused
+math.lsrk	64	1	and	or	refused
+math.lsrk	64	1	not (gm_finite(q.x) and gm_finite(q.y) and gm_finite(q.z) and gm_finite(q.w))	true	refused
+math.lsrk	64	1	and	or	refused
+math.lsrk	67	1	m==0.0	true	refused
+math.lsrk	67	1	m==0.0	false	refused
+math.lsrk	67	1	==	!=	refused
+math.lsrk	67	3	363	362	refused
+math.lsrk	69	1	not gm_finite(square) or square<f32_from_bits(0x00800000)	false	refused
+math.lsrk	69	1	<	<=	refused
+math.lsrk	69	1	not	(removed)	refused
+math.lsrk	69	1	or	and	refused
+math.lsrk	69	1	not gm_finite(square) or square<f32_from_bits(0x00800000)	true	refused
+math.lsrk	69	3	0x00800000	0x7fffff	refused
 math.lsrk	83	2	-	+	refused
 math.lsrk	83	2	+	-	refused
 math.lsrk	84	2	+	-	refused
 math.lsrk	84	2	-	+	refused
-math.lsrk	89	2	+	-	refused
-math.lsrk	89	2	+	-	refused
-math.lsrk	100	1	false	true	refused
-math.lsrk	100	1	false	true	refused
-math.lsrk	111	1	c.lens.mode==0	true	refused
-math.lsrk	111	1	==	!=	refused
-math.lsrk	111	1	c.lens.mode==0	false	refused
-math.lsrk	112	1	true	false	refused
-math.lsrk	112	2	+	-	refused
-math.lsrk	112	2	+	-	refused
-math.lsrk	114	1	depth<=c.lens.near	false	refused
-math.lsrk	114	1	false	true	refused
-math.lsrk	114	1	depth<=c.lens.near	true	refused
-math.lsrk	114	1	<=	<	refused
-math.lsrk	117	1	true	false	refused
-math.lsrk	117	2	+	-	refused
-math.lsrk	117	2	+	-	refused
-math.lsrk	124	1	hl<=64.0	false	refused
-math.lsrk	124	1	hl<=64.0	true	refused
-math.lsrk	124	1	<=	<	refused
-math.lsrk	124	2	-	+	refused
+math.lsrk	84	2	-	+	refused
+math.lsrk	85	2	-	+	refused
+math.lsrk	85	2	-	+	refused
+math.lsrk	85	2	+	-	refused
+math.lsrk	86	2	+	-	refused
+math.lsrk	86	2	-	+	refused
+math.lsrk	91	2	+	-	refused
+math.lsrk	91	2	+	-	refused
+math.lsrk	102	1	false	true	refused
+math.lsrk	102	1	false	true	refused
+math.lsrk	113	1	c.lens.mode==0	true	refused
+math.lsrk	113	1	==	!=	refused
+math.lsrk	113	1	c.lens.mode==0	false	refused
+math.lsrk	114	1	true	false	refused
+math.lsrk	114	2	+	-	refused
+math.lsrk	114	2	+	-	refused
+math.lsrk	116	1	depth<=c.lens.near	false	refused
+math.lsrk	116	1	false	true	refused
+math.lsrk	116	1	depth<=c.lens.near	true	refused
+math.lsrk	116	1	<=	<	refused
+math.lsrk	119	1	true	false	refused
+math.lsrk	119	2	+	-	refused
+math.lsrk	119	2	+	-	refused
+math.lsrk	126	1	hl<=64.0	false	refused
+math.lsrk	126	1	hl<=64.0	true	refused
+math.lsrk	126	1	<=	<	refused
 math.lsrk	126	2	-	+	refused
-math.lsrk	126	2	-	+	refused
-math.lsrk	126	2	-	+	refused
-math.lsrk	130	1	x==0.0	true	refused
-math.lsrk	130	1	x==0.0	false	refused
-math.lsrk	130	1	==	!=	refused
-math.lsrk	131	1	up	false	refused
-math.lsrk	131	1	up	true	refused
-math.lsrk	131	3	1	2	refused
-math.lsrk	131	3	1	0	refused
-math.lsrk	132	3	0x80000001	0x80000002	refused
-math.lsrk	132	3	0x80000001	0x80000000	refused
-math.lsrk	133	1	!=	==	refused
-math.lsrk	133	1	not	(removed)	refused
-math.lsrk	133	1	>	>=	SURVIVED
-math.lsrk	133	1	and	or	refused
-math.lsrk	133	1	or	and	SURVIVED
-math.lsrk	133	1	x!=x or (not gm_finite(x) and (x>0.0)==up)	true	refused
-math.lsrk	133	1	==	!=	SURVIVED
-math.lsrk	133	1	x!=x or (not gm_finite(x) and (x>0.0)==up)	false	SURVIVED
-math.lsrk	134	1	==	!=	refused
-math.lsrk	134	1	(x>0.0)==up	false	refused
-math.lsrk	134	1	(x>0.0)==up	true	refused
-math.lsrk	134	1	>	>=	SURVIVED
-math.lsrk	134	2	+%	-%	refused
-math.lsrk	135	2	-%	+%	refused
-math.lsrk	138	1	y>x	false	refused
-math.lsrk	138	1	y>x	true	refused
-math.lsrk	138	1	true	false	refused
-math.lsrk	138	1	>	>=	refused
-math.lsrk	139	1	y<x	true	refused
-math.lsrk	139	1	<	<=	refused
-math.lsrk	139	1	false	true	refused
-math.lsrk	139	1	y<x	false	refused
-math.lsrk	143	1	gm_v3_eq(a:, b:) or hl<=0.0	true	refused
-math.lsrk	143	1	or	and	refused
-math.lsrk	143	1	gm_v3_eq(a:, b:) or hl<=0.0	false	refused
-math.lsrk	143	1	<=	<	refused
-math.lsrk	148	1	or	and	refused
-math.lsrk	148	1	<=	<	SURVIVED
-math.lsrk	148	1	<=	<	refused
-math.lsrk	148	1	gm_v3_length_squared(delta)<=e*e or gm_v3_length_squared(gm_v3_sub(a: b, b: next))<=e*e	true	refused
-math.lsrk	148	1	gm_v3_length_squared(delta)<=e*e or gm_v3_length_squared(gm_v3_sub(a: b, b: next))<=e*e	false	refused
-math.lsrk	149	1	not gm_v3_eq(a:, b: next)	false	refused
-math.lsrk	149	1	not	(removed)	refused
-math.lsrk	149	1	not gm_v3_eq(a:, b: next)	true	refused
-math.lsrk	150	1	broken	false	refused
-math.lsrk	150	1	broken	true	refused
-math.lsrk	154	1	false	true	refused
-math.lsrk	158	3	0x40490fdb	0x40490fda	refused
-math.lsrk	158	3	0x40490fdb	0x40490fdc	refused
-math.lsrk	159	3	0x40c90fdb	0x40c90fdc	refused
-math.lsrk	160	2	-	+	refused
-math.lsrk	160	2	+	-	refused
-math.lsrk	161	1	r<=-pi	false	refused
-math.lsrk	161	1	r<=-pi	true	refused
-math.lsrk	161	1	<=	<	refused
-math.lsrk	161	2	+	-	refused
-math.lsrk	163	2	+	-	SURVIVED
-math.lsrk	166	1	a==b or hl<=0.0	true	refused
-math.lsrk	166	1	==	!=	refused
-math.lsrk	166	1	a==b or hl<=0.0	false	SURVIVED
-math.lsrk	166	1	or	and	SURVIVED
-math.lsrk	166	1	<=	<	SURVIVED
-math.lsrk	168	2	-	+	refused
-math.lsrk	169	2	+	-	refused
-math.lsrk	170	1	<=	<	SURVIVED
-math.lsrk	170	1	gm_abs(d)<=snap or gm_abs(cam_wrap(b-next))<=snap	true	refused
-math.lsrk	170	1	<=	<	refused
-math.lsrk	170	1	or	and	refused
-math.lsrk	170	1	gm_abs(d)<=snap or gm_abs(cam_wrap(b-next))<=snap	false	refused
+math.lsrk	128	2	-	+	refused
+math.lsrk	128	2	-	+	refused
+math.lsrk	128	2	-	+	refused
+math.lsrk	132	1	x==0.0	true	refused
+math.lsrk	132	1	x==0.0	false	refused
+math.lsrk	132	1	==	!=	refused
+math.lsrk	133	1	up	false	refused
+math.lsrk	133	1	up	true	refused
+math.lsrk	133	3	1	2	refused
+math.lsrk	133	3	1	0	refused
+math.lsrk	134	3	0x80000001	0x80000002	refused
+math.lsrk	134	3	0x80000001	0x80000000	refused
+math.lsrk	135	1	!=	==	refused
+math.lsrk	135	1	not	(removed)	refused
+math.lsrk	135	1	>	>=	SURVIVED
+math.lsrk	135	1	and	or	refused
+math.lsrk	135	1	or	and	SURVIVED
+math.lsrk	135	1	x!=x or (not gm_finite(x) and (x>0.0)==up)	true	refused
+math.lsrk	135	1	==	!=	SURVIVED
+math.lsrk	135	1	x!=x or (not gm_finite(x) and (x>0.0)==up)	false	SURVIVED
+math.lsrk	136	1	==	!=	refused
+math.lsrk	136	1	(x>0.0)==up	false	refused
+math.lsrk	136	1	(x>0.0)==up	true	refused
+math.lsrk	136	1	>	>=	SURVIVED
+math.lsrk	136	2	+%	-%	refused
+math.lsrk	137	2	-%	+%	refused
+math.lsrk	140	1	y>x	false	refused
+math.lsrk	140	1	y>x	true	refused
+math.lsrk	140	1	true	false	refused
+math.lsrk	140	1	>	>=	refused
+math.lsrk	141	1	y<x	true	refused
+math.lsrk	141	1	<	<=	refused
+math.lsrk	141	1	false	true	refused
+math.lsrk	141	1	y<x	false	refused
+math.lsrk	145	1	gm_v3_eq(a:, b:) or hl<=0.0	true	refused
+math.lsrk	145	1	or	and	refused
+math.lsrk	145	1	gm_v3_eq(a:, b:) or hl<=0.0	false	refused
+math.lsrk	145	1	<=	<	refused
+math.lsrk	150	1	or	and	refused
+math.lsrk	150	1	<=	<	refused
+math.lsrk	150	1	<=	<	SURVIVED
+math.lsrk	150	1	gm_v3_length_squared(delta)<=e*e or gm_v3_length_squared(gm_v3_sub(a: b, b: next))<=e*e	true	refused
+math.lsrk	150	1	gm_v3_length_squared(delta)<=e*e or gm_v3_length_squared(gm_v3_sub(a: b, b: next))<=e*e	false	refused
+math.lsrk	151	1	not gm_v3_eq(a:, b: next)	false	refused
+math.lsrk	151	1	not	(removed)	refused
+math.lsrk	151	1	not gm_v3_eq(a:, b: next)	true	refused
+math.lsrk	152	1	broken	false	refused
+math.lsrk	152	1	broken	true	refused
+math.lsrk	156	1	false	true	refused
+math.lsrk	160	3	0x40490fdb	0x40490fda	refused
+math.lsrk	160	3	0x40490fdb	0x40490fdc	refused
+math.lsrk	161	3	0x40c90fdb	0x40c90fdc	refused
+math.lsrk	162	2	-	+	refused
+math.lsrk	162	2	+	-	refused
+math.lsrk	163	1	r<=-pi	false	refused
+math.lsrk	163	1	r<=-pi	true	refused
+math.lsrk	163	1	<=	<	refused
+math.lsrk	163	2	+	-	refused
+math.lsrk	165	2	+	-	SURVIVED
+math.lsrk	168	1	a==b or hl<=0.0	true	refused
+math.lsrk	168	1	==	!=	refused
+math.lsrk	168	1	a==b or hl<=0.0	false	SURVIVED
+math.lsrk	168	1	or	and	SURVIVED
+math.lsrk	168	1	<=	<	SURVIVED
 math.lsrk	170	2	-	+	refused
-math.lsrk	171	1	next==a	false	refused
-math.lsrk	171	1	==	!=	refused
-math.lsrk	171	1	>	>=	SURVIVED
-math.lsrk	171	1	next==a	true	refused
+math.lsrk	171	2	+	-	refused
+math.lsrk	172	1	<=	<	SURVIVED
+math.lsrk	172	1	gm_abs(d)<=snap or gm_abs(cam_wrap(b-next))<=snap	true	refused
+math.lsrk	172	1	<=	<	refused
+math.lsrk	172	1	or	and	refused
+math.lsrk	172	1	gm_abs(d)<=snap or gm_abs(cam_wrap(b-next))<=snap	false	refused
 math.lsrk	172	2	-	+	refused
-math.lsrk	173	1	!=	==	refused
-math.lsrk	173	1	<=	<	SURVIVED
-math.lsrk	173	1	or	and	refused
+math.lsrk	173	1	next==a	false	refused
+math.lsrk	173	1	==	!=	refused
 math.lsrk	173	1	>	>=	SURVIVED
-math.lsrk	173	1	and	or	refused
-math.lsrk	173	1	not	(removed)	refused
-math.lsrk	173	1	not past and (gm_abs(left)<=snap or (left>0.0)!=(d>0.0))	false	refused
-math.lsrk	173	1	not past and (gm_abs(left)<=snap or (left>0.0)!=(d>0.0))	true	refused
-math.lsrk	173	1	>	>=	SURVIVED
-math.lsrk	180	1	==	!=	refused
-math.lsrk	180	1	curve==1	false	refused
-math.lsrk	180	1	curve==1	true	refused
-math.lsrk	180	3	1	2	refused
-math.lsrk	181	1	==	!=	refused
-math.lsrk	181	1	curve==2	true	refused
-math.lsrk	181	1	curve==2	false	refused
-math.lsrk	181	2	-	+	refused
+math.lsrk	173	1	next==a	true	refused
+math.lsrk	174	2	-	+	refused
+math.lsrk	175	1	!=	==	refused
+math.lsrk	175	1	<=	<	SURVIVED
+math.lsrk	175	1	or	and	refused
+math.lsrk	175	1	>	>=	SURVIVED
+math.lsrk	175	1	and	or	refused
+math.lsrk	175	1	not	(removed)	refused
+math.lsrk	175	1	not past and (gm_abs(left)<=snap or (left>0.0)!=(d>0.0))	false	refused
+math.lsrk	175	1	not past and (gm_abs(left)<=snap or (left>0.0)!=(d>0.0))	true	refused
+math.lsrk	175	1	>	>=	SURVIVED
 math.lsrk	182	1	==	!=	refused
-math.lsrk	182	1	curve==3	true	refused
-math.lsrk	182	1	curve==3	false	refused
-math.lsrk	182	2	-	+	refused
-math.lsrk	182	3	3	2	refused
+math.lsrk	182	1	curve==1	false	refused
+math.lsrk	182	1	curve==1	true	refused
+math.lsrk	182	3	1	2	refused
 math.lsrk	183	1	==	!=	refused
-math.lsrk	183	1	curve==4	true	refused
-math.lsrk	183	1	curve==4	false	refused
-math.lsrk	184	1	>=	>	refused
-math.lsrk	184	1	elapsed>=duration	false	refused
-math.lsrk	184	1	elapsed>=duration	true	refused
-math.lsrk	192	1	nearer and dot<0.0	true	refused
-math.lsrk	192	1	<	<=	refused
-math.lsrk	192	1	nearer and dot<0.0	false	refused
-math.lsrk	192	1	and	or	refused
-math.lsrk	199	1	or	and	refused
-math.lsrk	199	1	>	>=	refused
-math.lsrk	199	1	dot>almost or gm_abs(st)<=eps	true	refused
-math.lsrk	199	1	dot>almost or gm_abs(st)<=eps	false	refused
-math.lsrk	199	1	<=	<	SURVIVED
-math.lsrk	201	2	-	+	refused
-math.lsrk	203	2	+	-	refused
-math.lsrk	203	2	+	-	refused
-math.lsrk	203	2	+	-	refused
-math.lsrk	203	2	+	-	refused
-math.lsrk	208	1	!=	==	refused
-math.lsrk	208	1	cam_validate(a.lens)!=0	true	refused
-math.lsrk	208	1	cam_validate(a.lens)!=0	false	refused
-math.lsrk	208	3	0	1	refused
-math.lsrk	209	1	cam_validate(b.lens)!=0	true	refused
-math.lsrk	209	1	!=	==	refused
-math.lsrk	209	1	cam_validate(b.lens)!=0	false	refused
-math.lsrk	214	1	a.lens.mode==b.lens.mode	false	refused
-math.lsrk	214	1	a.lens.mode==b.lens.mode	true	refused
-math.lsrk	214	1	==	!=	refused
-math.lsrk	218	1	w>=0.5	false	refused
-math.lsrk	218	1	>=	>	refused
-math.lsrk	218	1	w>=0.5	true	refused
-math.lsrk	219	1	true	false	refused
-math.lsrk	219	1	or	and	refused
-math.lsrk	224	1	or	and	refused
-math.lsrk	224	1	or	and	refused
-math.lsrk	224	1	<	<=	refused
-math.lsrk	224	1	pose_words.len<10 or p.len<3 or q.len<4	false	refused
-math.lsrk	224	1	<	<=	refused
-math.lsrk	224	1	<	<=	refused
-math.lsrk	224	1	pose_words.len<10 or p.len<3 or q.len<4	true	refused
-math.lsrk	224	3	4	3	refused
-math.lsrk	224	3	4	5	refused
-math.lsrk	224	3	3	2	refused
-math.lsrk	224	3	3	4	refused
-math.lsrk	225	3	3	4	refused
-math.lsrk	225	3	2	1	refused
-math.lsrk	225	3	0	1	refused
+math.lsrk	183	1	curve==2	true	refused
+math.lsrk	183	1	curve==2	false	refused
+math.lsrk	183	2	-	+	refused
+math.lsrk	184	1	==	!=	refused
+math.lsrk	184	1	curve==3	true	refused
+math.lsrk	184	1	curve==3	false	refused
+math.lsrk	184	2	-	+	refused
+math.lsrk	184	3	3	2	refused
+math.lsrk	185	1	==	!=	refused
+math.lsrk	185	1	curve==4	true	refused
+math.lsrk	185	1	curve==4	false	refused
+math.lsrk	186	1	>=	>	refused
+math.lsrk	186	1	elapsed>=duration	false	refused
+math.lsrk	186	1	elapsed>=duration	true	refused
+math.lsrk	194	1	nearer and dot<0.0	true	refused
+math.lsrk	194	1	<	<=	refused
+math.lsrk	194	1	nearer and dot<0.0	false	refused
+math.lsrk	194	1	and	or	refused
+math.lsrk	201	1	or	and	refused
+math.lsrk	201	1	>	>=	refused
+math.lsrk	201	1	dot>almost or gm_abs(st)<=eps	true	refused
+math.lsrk	201	1	dot>almost or gm_abs(st)<=eps	false	refused
+math.lsrk	201	1	<=	<	SURVIVED
+math.lsrk	203	2	-	+	refused
+math.lsrk	205	2	+	-	refused
+math.lsrk	205	2	+	-	refused
+math.lsrk	205	2	+	-	refused
+math.lsrk	205	2	+	-	refused
+math.lsrk	210	1	!=	==	refused
+math.lsrk	210	1	cam_validate(a.lens)!=0	true	refused
+math.lsrk	210	1	cam_validate(a.lens)!=0	false	refused
+math.lsrk	210	3	0	1	refused
+math.lsrk	211	1	cam_validate(b.lens)!=0	true	refused
+math.lsrk	211	1	!=	==	refused
+math.lsrk	211	1	cam_validate(b.lens)!=0	false	refused
+math.lsrk	216	1	a.lens.mode==b.lens.mode	false	refused
+math.lsrk	216	1	a.lens.mode==b.lens.mode	true	refused
+math.lsrk	216	1	==	!=	refused
+math.lsrk	220	1	w>=0.5	false	refused
+math.lsrk	220	1	>=	>	refused
+math.lsrk	220	1	w>=0.5	true	refused
+math.lsrk	221	1	true	false	refused
+math.lsrk	221	1	or	and	refused
+math.lsrk	226	1	or	and	refused
+math.lsrk	226	1	or	and	refused
+math.lsrk	226	1	<	<=	refused
+math.lsrk	226	1	pose_words.len<10 or p.len<3 or q.len<4	false	refused
+math.lsrk	226	1	<	<=	refused
+math.lsrk	226	1	<	<=	refused
+math.lsrk	226	1	pose_words.len<10 or p.len<3 or q.len<4	true	refused
+math.lsrk	226	3	4	3	refused
+math.lsrk	226	3	4	5	refused
+math.lsrk	226	3	3	2	refused
+math.lsrk	226	3	3	4	refused
+math.lsrk	227	3	3	4	refused
+math.lsrk	227	3	2	1	refused
 math.lsrk	227	3	0	1	refused
-math.lsrk	228	3	1	2	refused
-math.lsrk	230	3	3	4	refused
-math.lsrk	232	3	5	4	refused
-math.lsrk	234	3	7	8	refused
-math.lsrk	235	3	8	7	refused
+math.lsrk	229	3	0	1	refused
+math.lsrk	230	3	1	2	refused
+math.lsrk	232	3	3	4	refused
+math.lsrk	234	3	5	4	refused
+math.lsrk	236	3	7	8	refused
+math.lsrk	237	3	8	7	refused
 message.lsrk	10	1	at>=dst.len	false	refused
 message.lsrk	10	1	>=	>	refused
 message.lsrk	10	1	at>=dst.len	true	refused
@@ -1744,156 +1795,176 @@ message.lsrk	230	2	+	-	refused
 orbit.lsrk	11	1	s.fault==5	false	refused
 orbit.lsrk	11	1	==	!=	refused
 orbit.lsrk	11	1	s.fault==5	true	refused
-orbit.lsrk	12	3	12	13	refused
-orbit.lsrk	12	3	12	11	refused
-orbit.lsrk	12	3	0	1	SURVIVED
-orbit.lsrk	17	1	s.phase==0	false	refused
-orbit.lsrk	17	1	==	!=	refused
-orbit.lsrk	17	1	s.phase==0	true	refused
-orbit.lsrk	17	3	10	9	refused
-orbit.lsrk	17	3	1	2	refused
-orbit.lsrk	17	3	10	11	refused
 orbit.lsrk	17	3	0	1	refused
-orbit.lsrk	18	1	s.phase==1	true	refused
-orbit.lsrk	18	1	==	!=	refused
-orbit.lsrk	18	1	s.phase==1	false	refused
-orbit.lsrk	18	3	1	0	refused
-orbit.lsrk	19	1	a[15]==0	true	refused
-orbit.lsrk	19	1	==	!=	refused
-orbit.lsrk	19	1	a[15]==0	false	refused
-orbit.lsrk	19	3	15	16	refused
-orbit.lsrk	19	3	0	1	refused
-orbit.lsrk	21	1	s.has	false	refused
-orbit.lsrk	21	1	s.has	true	refused
-orbit.lsrk	22	1	!=	==	refused
-orbit.lsrk	22	1	op!=1	false	refused
-orbit.lsrk	22	1	op!=1	true	refused
-orbit.lsrk	22	3	1	0	refused
-orbit.lsrk	23	1	not s.has	false	refused
-orbit.lsrk	23	1	not	(removed)	refused
-orbit.lsrk	23	1	not s.has	true	refused
-orbit.lsrk	23	3	1	2	refused
+orbit.lsrk	21	1	s.phase==0	false	refused
+orbit.lsrk	21	1	s.phase==0	true	refused
+orbit.lsrk	21	1	==	!=	refused
+orbit.lsrk	21	3	0	1	refused
+orbit.lsrk	23	1	!=	==	refused
+orbit.lsrk	23	1	op!=1	false	refused
+orbit.lsrk	23	1	op!=1	true	refused
 orbit.lsrk	23	3	1	0	refused
-orbit.lsrk	25	1	false	true	refused
-orbit.lsrk	25	1	true	false	refused
-orbit.lsrk	27	1	false	true	refused
-orbit.lsrk	28	1	false	true	refused
-orbit.lsrk	28	1	false	true	refused
-orbit.lsrk	29	3	16	17	refused
-orbit.lsrk	30	3	2	1	refused
-orbit.lsrk	30	3	0	1	SURVIVED
-orbit.lsrk	31	1	==	!=	refused
-orbit.lsrk	31	1	s.phase==2	false	refused
-orbit.lsrk	31	1	s.phase==2	true	refused
-orbit.lsrk	31	3	2	3	refused
-orbit.lsrk	31	3	2	1	refused
-orbit.lsrk	32	1	a[14]!=0	true	refused
-orbit.lsrk	32	1	a[14]!=0	false	refused
-orbit.lsrk	32	1	!=	==	refused
-orbit.lsrk	32	3	28	29	SURVIVED
-orbit.lsrk	32	3	28	27	refused
-orbit.lsrk	32	3	14	13	refused
-orbit.lsrk	35	1	a[15]!=0	false	refused
-orbit.lsrk	35	1	!=	==	refused
-orbit.lsrk	35	1	a[15]!=0	true	refused
-orbit.lsrk	35	3	0	1	refused
-orbit.lsrk	38	1	and	or	refused
-orbit.lsrk	38	1	not (gm_finite(y) and gm_finite(p))	false	refused
-orbit.lsrk	38	1	not	(removed)	refused
-orbit.lsrk	38	1	not (gm_finite(y) and gm_finite(p))	true	refused
-orbit.lsrk	38	3	120	119	refused
-orbit.lsrk	38	3	120	121	refused
-orbit.lsrk	41	1	==	!=	refused
-orbit.lsrk	41	1	op==1	false	refused
-orbit.lsrk	41	1	op==1	true	refused
-orbit.lsrk	41	3	1	2	refused
-orbit.lsrk	43	1	s.ready	true	refused
-orbit.lsrk	43	1	s.ready	false	refused
-orbit.lsrk	44	1	==	!=	refused
-orbit.lsrk	45	1	==	!=	SURVIVED
-orbit.lsrk	45	3	27	28	SURVIVED
-orbit.lsrk	45	3	27	26	SURVIVED
-orbit.lsrk	46	1	or	and	refused
-orbit.lsrk	46	1	s.ready or op==1	false	refused
-orbit.lsrk	46	1	s.ready or op==1	true	refused
-orbit.lsrk	46	1	==	!=	refused
-orbit.lsrk	52	1	s.ready	false	refused
-orbit.lsrk	52	1	s.ready	true	refused
-orbit.lsrk	54	1	op!=1	true	refused
-orbit.lsrk	54	1	op!=1	false	refused
-orbit.lsrk	54	1	!=	==	refused
-orbit.lsrk	56	1	==	!=	refused
-orbit.lsrk	56	1	and	or	refused
-orbit.lsrk	56	1	and	or	refused
-orbit.lsrk	56	1	and	or	refused
-orbit.lsrk	57	1	op!=1 and same	false	refused
-orbit.lsrk	57	1	!=	==	refused
-orbit.lsrk	57	1	and	or	refused
-orbit.lsrk	57	1	op!=1 and same	true	refused
-orbit.lsrk	57	3	1	2	refused
-orbit.lsrk	58	3	5	6	refused
-orbit.lsrk	61	1	s.sampled	false	refused
-orbit.lsrk	61	1	s.sampled	true	refused
+orbit.lsrk	25	1	!=	==	refused
+orbit.lsrk	25	1	early!=0	false	refused
+orbit.lsrk	25	1	early!=0	true	refused
+orbit.lsrk	26	3	10	9	refused
+orbit.lsrk	26	3	10	11	refused
+orbit.lsrk	26	3	0	1	SURVIVED
+orbit.lsrk	27	1	s.phase==1	true	refused
+orbit.lsrk	27	1	s.phase==1	false	refused
+orbit.lsrk	27	1	==	!=	refused
+orbit.lsrk	28	1	a[15]==0	false	refused
+orbit.lsrk	28	1	a[15]==0	true	refused
+orbit.lsrk	28	1	==	!=	refused
+orbit.lsrk	28	3	0	1	refused
+orbit.lsrk	30	1	s.has	false	refused
+orbit.lsrk	30	1	s.has	true	refused
+orbit.lsrk	31	1	!=	==	refused
+orbit.lsrk	31	1	op!=1	true	refused
+orbit.lsrk	31	1	op!=1	false	refused
+orbit.lsrk	31	3	1	0	refused
+orbit.lsrk	32	1	not s.has	true	refused
+orbit.lsrk	32	1	not s.has	false	refused
+orbit.lsrk	32	1	not	(removed)	refused
+orbit.lsrk	34	1	true	false	refused
+orbit.lsrk	34	1	false	true	refused
+orbit.lsrk	36	1	false	true	refused
+orbit.lsrk	37	1	false	true	refused
+orbit.lsrk	37	1	false	true	refused
+orbit.lsrk	42	1	==	!=	refused
+orbit.lsrk	42	1	op==1 and s.pending	false	refused
+orbit.lsrk	42	1	and	or	refused
+orbit.lsrk	42	1	op==1 and s.pending	true	refused
+orbit.lsrk	42	3	1	2	refused
+orbit.lsrk	43	1	false	true	refused
+orbit.lsrk	44	3	1	0	refused
+orbit.lsrk	44	3	1	2	refused
+orbit.lsrk	45	3	16	17	refused
+orbit.lsrk	46	3	11	10	refused
+orbit.lsrk	47	1	==	!=	refused
+orbit.lsrk	47	1	s.phase==2	false	refused
+orbit.lsrk	47	1	s.phase==2	true	refused
+orbit.lsrk	47	3	2	1	refused
+orbit.lsrk	48	1	!=	==	refused
+orbit.lsrk	48	1	a[14]!=0	false	refused
+orbit.lsrk	48	1	a[14]!=0	true	refused
+orbit.lsrk	48	3	28	29	SURVIVED
+orbit.lsrk	48	3	14	13	refused
+orbit.lsrk	48	3	14	15	refused
+orbit.lsrk	51	1	a[15]!=0	false	refused
+orbit.lsrk	51	1	!=	==	refused
+orbit.lsrk	51	1	a[15]!=0	true	refused
+orbit.lsrk	51	3	15	14	refused
+orbit.lsrk	53	3	17	18	refused
+orbit.lsrk	53	3	17	16	refused
+orbit.lsrk	54	1	not (gm_finite(y) and gm_finite(p))	true	refused
+orbit.lsrk	54	1	and	or	refused
+orbit.lsrk	54	1	not	(removed)	refused
+orbit.lsrk	54	1	not (gm_finite(y) and gm_finite(p))	false	refused
+orbit.lsrk	54	3	120	121	refused
+orbit.lsrk	54	3	120	119	refused
+orbit.lsrk	57	1	op==1	true	refused
+orbit.lsrk	57	1	==	!=	refused
+orbit.lsrk	57	1	op==1	false	refused
+orbit.lsrk	59	1	s.ready	true	refused
+orbit.lsrk	59	1	s.ready	false	refused
+orbit.lsrk	60	1	==	!=	refused
+orbit.lsrk	60	3	27	26	refused
+orbit.lsrk	61	1	==	!=	SURVIVED
+orbit.lsrk	61	3	27	26	SURVIVED
 orbit.lsrk	62	1	==	!=	refused
-orbit.lsrk	62	1	op==1 and s.sample_tick<t.tick	true	refused
-orbit.lsrk	62	1	and	or	refused
-orbit.lsrk	62	1	op==1 and s.sample_tick<t.tick	false	refused
-orbit.lsrk	62	1	<	<=	refused
-orbit.lsrk	62	3	1	2	refused
-orbit.lsrk	63	1	op!=1 and s.sample_tick==t.tick	false	refused
-orbit.lsrk	63	1	op!=1 and s.sample_tick==t.tick	true	refused
-orbit.lsrk	63	1	!=	==	refused
-orbit.lsrk	63	1	==	!=	refused
-orbit.lsrk	63	1	and	or	refused
-orbit.lsrk	63	3	1	2	refused
-orbit.lsrk	68	1	and	or	refused
-orbit.lsrk	68	1	!=	==	refused
-orbit.lsrk	68	1	s.clearance and s.fault!=4	false	refused
-orbit.lsrk	68	1	s.clearance and s.fault!=4	true	refused
-orbit.lsrk	68	3	4	3	refused
-orbit.lsrk	68	3	3	2	refused
+orbit.lsrk	62	1	s.ready or op==1	false	refused
+orbit.lsrk	62	1	s.ready or op==1	true	refused
+orbit.lsrk	62	1	or	and	refused
+orbit.lsrk	68	1	s.ready	true	refused
+orbit.lsrk	68	1	s.ready	false	refused
 orbit.lsrk	70	1	!=	==	refused
-orbit.lsrk	70	1	s.phase!=5	false	refused
-orbit.lsrk	70	1	s.phase!=5	true	refused
-orbit.lsrk	72	1	or	and	refused
-orbit.lsrk	72	1	s.phase==3 or s.phase==4	true	refused
-orbit.lsrk	72	1	s.phase==3 or s.phase==4	false	refused
+orbit.lsrk	70	1	op!=1	true	refused
+orbit.lsrk	70	1	op!=1	false	refused
+orbit.lsrk	70	3	1	2	refused
+orbit.lsrk	70	3	1	0	refused
+orbit.lsrk	72	1	and	or	refused
+orbit.lsrk	72	1	and	or	refused
 orbit.lsrk	72	1	==	!=	refused
-orbit.lsrk	72	1	==	!=	refused
-orbit.lsrk	72	3	3	4	refused
-orbit.lsrk	73	3	16	15	refused
-orbit.lsrk	73	3	16	17	refused
-orbit.lsrk	74	1	not gm_finite(f)	true	refused
-orbit.lsrk	74	1	not	(removed)	refused
-orbit.lsrk	74	1	not gm_finite(f)	false	refused
-orbit.lsrk	77	1	==	!=	refused
-orbit.lsrk	77	1	op==1	true	refused
-orbit.lsrk	77	1	op==1	false	refused
-orbit.lsrk	77	3	1	2	refused
-orbit.lsrk	79	1	s.ready	true	refused
-orbit.lsrk	79	1	s.ready	false	refused
-orbit.lsrk	81	1	s.goal<s.limit	true	refused
-orbit.lsrk	81	1	<	<=	SURVIVED
-orbit.lsrk	81	1	s.goal<s.limit	false	refused
-orbit.lsrk	84	1	true	false	refused
-orbit.lsrk	85	1	!=	==	refused
-orbit.lsrk	85	1	s.phase!=4	true	refused
-orbit.lsrk	85	1	s.phase!=4	false	refused
-orbit.lsrk	85	3	4	5	refused
-orbit.lsrk	87	1	s.height!=s.requested and s.phase==3	false	refused
-orbit.lsrk	87	1	and	or	refused
-orbit.lsrk	87	1	s.height!=s.requested and s.phase==3	true	refused
-orbit.lsrk	87	1	!=	==	refused
-orbit.lsrk	87	1	==	!=	refused
-orbit.lsrk	87	3	3	4	refused
-orbit.lsrk	89	3	4	3	refused
-orbit.lsrk	93	1	or	and	refused
-orbit.lsrk	93	1	!=	==	refused
-orbit.lsrk	93	1	and	or	refused
-orbit.lsrk	93	1	!=	==	refused
-orbit.lsrk	94	1	or	and	refused
-orbit.lsrk	94	1	!=	==	refused
-orbit.lsrk	95	1	true	false	refused
+orbit.lsrk	72	1	and	or	refused
+orbit.lsrk	73	1	op!=1 and same	true	refused
+orbit.lsrk	73	1	op!=1 and same	false	refused
+orbit.lsrk	73	1	!=	==	refused
+orbit.lsrk	73	1	and	or	refused
+orbit.lsrk	74	3	5	6	refused
+orbit.lsrk	77	1	s.sampled	true	refused
+orbit.lsrk	77	1	s.sampled	false	refused
+orbit.lsrk	78	1	op==1 and s.sample_tick<t.tick	false	refused
+orbit.lsrk	78	1	and	or	refused
+orbit.lsrk	78	1	<	<=	refused
+orbit.lsrk	78	1	==	!=	refused
+orbit.lsrk	78	1	op==1 and s.sample_tick<t.tick	true	refused
+orbit.lsrk	78	3	1	0	refused
+orbit.lsrk	78	3	1	2	refused
+orbit.lsrk	79	1	op!=1 and s.sample_tick==t.tick	true	refused
+orbit.lsrk	79	1	op!=1 and s.sample_tick==t.tick	false	refused
+orbit.lsrk	79	1	and	or	refused
+orbit.lsrk	79	1	==	!=	refused
+orbit.lsrk	79	1	!=	==	refused
+orbit.lsrk	84	1	s.clearance and s.fault!=4	true	refused
+orbit.lsrk	84	1	s.clearance and s.fault!=4	false	refused
+orbit.lsrk	84	1	and	or	refused
+orbit.lsrk	84	1	!=	==	refused
+orbit.lsrk	84	3	3	4	refused
+orbit.lsrk	86	1	s.phase!=5	true	refused
+orbit.lsrk	86	1	!=	==	refused
+orbit.lsrk	86	1	s.phase!=5	false	refused
+orbit.lsrk	86	3	5	6	refused
+orbit.lsrk	88	1	s.phase==3 or s.phase==4	false	refused
+orbit.lsrk	88	1	==	!=	refused
+orbit.lsrk	88	1	or	and	refused
+orbit.lsrk	88	1	==	!=	refused
+orbit.lsrk	88	1	s.phase==3 or s.phase==4	true	refused
+orbit.lsrk	89	3	16	15	refused
+orbit.lsrk	90	1	not gm_finite(f)	true	refused
+orbit.lsrk	90	1	not gm_finite(f)	false	refused
+orbit.lsrk	90	1	not	(removed)	refused
+orbit.lsrk	90	3	121	120	refused
+orbit.lsrk	93	1	op==1	false	refused
+orbit.lsrk	93	1	==	!=	refused
+orbit.lsrk	93	1	op==1	true	refused
+orbit.lsrk	95	1	s.ready	false	refused
+orbit.lsrk	95	1	s.ready	true	refused
+orbit.lsrk	97	1	<	<=	SURVIVED
+orbit.lsrk	97	1	s.goal<s.limit	true	refused
+orbit.lsrk	97	1	s.goal<s.limit	false	refused
+orbit.lsrk	99	1	true	false	refused
+orbit.lsrk	102	1	built!=0	true	refused
+orbit.lsrk	102	1	!=	==	refused
+orbit.lsrk	102	1	built!=0	false	refused
+orbit.lsrk	102	3	0	1	refused
+orbit.lsrk	104	1	s.phase!=4	false	refused
+orbit.lsrk	104	1	s.phase!=4	true	refused
+orbit.lsrk	104	1	!=	==	refused
+orbit.lsrk	104	3	4	3	refused
+orbit.lsrk	104	3	4	5	refused
+orbit.lsrk	106	1	s.height!=s.requested and s.phase==3	false	refused
+orbit.lsrk	106	1	!=	==	refused
+orbit.lsrk	106	1	and	or	refused
+orbit.lsrk	106	1	s.height!=s.requested and s.phase==3	true	refused
+orbit.lsrk	106	1	==	!=	refused
+orbit.lsrk	108	3	4	5	refused
+orbit.lsrk	112	1	==	!=	refused
+orbit.lsrk	112	1	==	!=	refused
+orbit.lsrk	112	1	op==1 and s.outside==1	true	refused
+orbit.lsrk	112	1	and	or	refused
+orbit.lsrk	112	1	op==1 and s.outside==1	false	refused
+orbit.lsrk	112	3	1	0	refused
+orbit.lsrk	112	3	1	2	refused
+orbit.lsrk	113	1	true	false	refused
+orbit.lsrk	114	3	0	1	refused
+orbit.lsrk	115	1	!=	==	refused
+orbit.lsrk	115	1	!=	==	refused
+orbit.lsrk	115	1	or	and	refused
+orbit.lsrk	115	1	and	or	refused
+orbit.lsrk	116	1	or	and	refused
+orbit.lsrk	116	1	!=	==	refused
+orbit.lsrk	117	1	true	false	refused
 refusal.lsrk	5	1	<	<=	refused
 refusal.lsrk	5	1	fields.len<7 or a.len<50 or state.len<CAM_WORDS	false	refused
 refusal.lsrk	5	1	or	and	refused
@@ -2020,303 +2091,301 @@ refusal.lsrk	48	1	==	!=	refused
 refusal.lsrk	48	3	0	1	refused
 refusal.lsrk	50	3	3	2	refused
 refusal.lsrk	50	3	3	4	refused
-rig.lsrk	10	1	!=	==	refused
-rig.lsrk	10	1	and	or	refused
 rig.lsrk	10	1	or	and	refused
+rig.lsrk	10	1	and	or	refused
 rig.lsrk	10	1	not	(removed)	refused
+rig.lsrk	10	1	!=	==	refused
 rig.lsrk	10	3	24	25	refused
+rig.lsrk	11	1	!=	==	refused
 rig.lsrk	11	1	and	or	refused
 rig.lsrk	11	1	or	and	refused
-rig.lsrk	11	1	!=	==	refused
 rig.lsrk	11	1	not	(removed)	refused
 rig.lsrk	22	1	true	false	SURVIVED
 rig.lsrk	25	1	false	true	SURVIVED
 rig.lsrk	25	1	false	true	SURVIVED
-rig.lsrk	30	1	s.kind<=3	false	refused
-rig.lsrk	30	1	<=	<	refused
-rig.lsrk	30	1	s.kind<=3	true	refused
-rig.lsrk	32	1	status!=0	false	refused
-rig.lsrk	32	1	status!=0	true	refused
-rig.lsrk	32	1	!=	==	refused
-rig.lsrk	32	3	0	1	refused
-rig.lsrk	36	1	s.kind==3 and op!=1	true	refused
-rig.lsrk	36	1	!=	==	refused
-rig.lsrk	36	1	and	or	refused
-rig.lsrk	36	1	s.kind==3 and op!=1	false	refused
-rig.lsrk	36	1	==	!=	refused
-rig.lsrk	36	3	3	2	refused
-rig.lsrk	38	1	s.kind==6 and op!=1	true	refused
-rig.lsrk	38	1	s.kind==6 and op!=1	false	refused
-rig.lsrk	38	1	!=	==	refused
-rig.lsrk	38	1	==	!=	refused
-rig.lsrk	38	1	and	or	refused
-rig.lsrk	41	1	true	false	refused
-rig.lsrk	44	1	or	and	refused
-rig.lsrk	46	1	op==1	true	refused
-rig.lsrk	46	1	==	!=	refused
-rig.lsrk	46	1	op==1	false	refused
-rig.lsrk	47	1	false	true	refused
-rig.lsrk	49	1	!=	==	refused
-rig.lsrk	50	1	s.kind==1	false	refused
-rig.lsrk	50	1	s.kind==1	true	refused
-rig.lsrk	50	1	==	!=	refused
-rig.lsrk	50	3	1	0	refused
-rig.lsrk	51	1	!=	==	refused
-rig.lsrk	52	1	false	true	refused
-rig.lsrk	56	1	false	true	refused
-rig.lsrk	57	1	true	false	refused
-rig.lsrk	58	1	false	true	refused
+rig.lsrk	33	1	and	or	refused
+rig.lsrk	33	1	s.kind==3 and op!=1	false	refused
+rig.lsrk	33	1	s.kind==3 and op!=1	true	refused
+rig.lsrk	33	1	!=	==	refused
+rig.lsrk	33	1	==	!=	refused
+rig.lsrk	33	3	1	2	refused
+rig.lsrk	35	1	s.kind==6 and op!=1	true	refused
+rig.lsrk	35	1	s.kind==6 and op!=1	false	refused
+rig.lsrk	35	1	==	!=	refused
+rig.lsrk	35	1	!=	==	refused
+rig.lsrk	35	1	and	or	refused
+rig.lsrk	35	3	6	7	refused
+rig.lsrk	41	1	false	true	refused
+rig.lsrk	42	1	true	false	refused
+rig.lsrk	45	1	or	and	refused
+rig.lsrk	47	1	op==1	true	refused
+rig.lsrk	47	1	==	!=	refused
+rig.lsrk	47	1	op==1	false	refused
+rig.lsrk	48	1	false	true	refused
+rig.lsrk	50	1	!=	==	refused
+rig.lsrk	51	1	s.kind==1	true	refused
+rig.lsrk	51	1	==	!=	refused
+rig.lsrk	51	1	s.kind==1	false	refused
+rig.lsrk	52	1	!=	==	refused
+rig.lsrk	52	3	0	1	refused
+rig.lsrk	53	1	false	true	refused
+rig.lsrk	57	1	false	true	refused
+rig.lsrk	58	1	true	false	refused
 rig.lsrk	59	1	false	true	refused
 rig.lsrk	60	1	false	true	refused
-rig.lsrk	62	1	s.kind==2	false	refused
-rig.lsrk	62	1	s.kind==2	true	refused
-rig.lsrk	62	1	==	!=	refused
-rig.lsrk	62	1	false	true	refused
-rig.lsrk	66	1	false	true	refused
-rig.lsrk	68	1	false	true	refused
-rig.lsrk	72	1	false	true	refused
-rig.lsrk	73	1	true	false	SURVIVED
-rig.lsrk	76	1	s.kind<=3	true	refused
-rig.lsrk	76	1	s.kind<=3	false	refused
-rig.lsrk	76	1	<=	<	refused
-rig.lsrk	77	1	s.kind!=1	true	SURVIVED
-rig.lsrk	77	1	s.kind!=1	false	refused
-rig.lsrk	77	1	!=	==	refused
-rig.lsrk	77	1	false	true	refused
-rig.lsrk	77	3	1	0	refused
+rig.lsrk	61	1	false	true	refused
+rig.lsrk	63	1	s.kind==2	true	refused
+rig.lsrk	63	1	==	!=	refused
+rig.lsrk	63	1	s.kind==2	false	refused
+rig.lsrk	63	1	false	true	refused
+rig.lsrk	67	1	false	true	refused
+rig.lsrk	69	1	false	true	refused
+rig.lsrk	73	1	false	true	refused
+rig.lsrk	74	1	true	false	SURVIVED
+rig.lsrk	77	1	s.kind<=3	true	refused
+rig.lsrk	77	1	s.kind<=3	false	refused
+rig.lsrk	77	1	<=	<	refused
+rig.lsrk	78	1	!=	==	refused
+rig.lsrk	78	1	s.kind!=1	true	SURVIVED
+rig.lsrk	78	1	s.kind!=1	false	refused
 rig.lsrk	78	1	false	true	refused
-rig.lsrk	79	1	s.fault!=17	false	refused
-rig.lsrk	79	1	s.fault!=17	true	refused
-rig.lsrk	79	1	!=	==	refused
-rig.lsrk	81	1	!=	==	refused
-rig.lsrk	81	1	false	true	refused
-rig.lsrk	81	1	s.kind!=1	false	refused
-rig.lsrk	81	1	s.kind!=1	true	refused
-rig.lsrk	81	3	1	2	refused
-rig.lsrk	82	1	true	false	refused
-rig.lsrk	84	1	s.kind==4 or s.kind==5	false	refused
-rig.lsrk	84	1	s.kind==4 or s.kind==5	true	refused
-rig.lsrk	84	1	or	and	refused
-rig.lsrk	84	1	==	!=	refused
-rig.lsrk	84	1	==	!=	refused
-rig.lsrk	84	3	5	4	refused
-rig.lsrk	85	1	s.phase!=0	true	refused
-rig.lsrk	85	1	s.phase!=0	false	refused
-rig.lsrk	85	1	!=	==	refused
-rig.lsrk	86	1	true	false	refused
-rig.lsrk	87	1	false	true	refused
-rig.lsrk	88	1	false	true	SURVIVED
-rig.lsrk	88	1	s.kind==4	true	SURVIVED
-rig.lsrk	88	1	s.kind==4	false	SURVIVED
-rig.lsrk	88	1	==	!=	refused
-rig.lsrk	88	3	4	5	refused
-rig.lsrk	89	1	==	!=	refused
-rig.lsrk	89	1	s.kind==5	true	SURVIVED
-rig.lsrk	89	1	s.kind==5	false	refused
-rig.lsrk	90	1	false	true	refused
-rig.lsrk	94	3	18	17	refused
-rig.lsrk	95	1	s.phase==0	true	refused
-rig.lsrk	95	1	s.phase==0	false	refused
-rig.lsrk	95	1	==	!=	refused
-rig.lsrk	95	3	0	1	refused
-rig.lsrk	97	3	0	1	refused
-rig.lsrk	98	1	s.cursor>=s.count	false	refused
-rig.lsrk	98	1	>=	>	refused
-rig.lsrk	98	1	s.cursor>=s.count	true	refused
-rig.lsrk	100	2	+	-	refused
-rig.lsrk	100	3	1	2	refused
-rig.lsrk	100	3	1	0	refused
-rig.lsrk	101	3	18	17	refused
-rig.lsrk	104	1	s.kind==1	true	refused
-rig.lsrk	104	1	==	!=	refused
-rig.lsrk	104	1	s.kind==1	false	refused
-rig.lsrk	105	1	s.kind==2	true	refused
-rig.lsrk	105	1	s.kind==2	false	refused
+rig.lsrk	79	1	false	true	refused
+rig.lsrk	80	1	s.fault!=17	true	refused
+rig.lsrk	80	1	!=	==	refused
+rig.lsrk	80	1	s.fault!=17	false	refused
+rig.lsrk	82	1	s.kind!=1	true	refused
+rig.lsrk	82	1	false	true	refused
+rig.lsrk	82	1	s.kind!=1	false	refused
+rig.lsrk	82	1	!=	==	refused
+rig.lsrk	82	3	1	2	refused
+rig.lsrk	83	1	true	false	refused
+rig.lsrk	85	1	or	and	refused
+rig.lsrk	85	1	s.kind==4 or s.kind==5	false	refused
+rig.lsrk	85	1	s.kind==4 or s.kind==5	true	refused
+rig.lsrk	85	1	==	!=	refused
+rig.lsrk	85	1	==	!=	refused
+rig.lsrk	85	3	4	5	refused
+rig.lsrk	86	1	s.phase!=0	false	refused
+rig.lsrk	86	1	!=	==	refused
+rig.lsrk	86	1	s.phase!=0	true	refused
+rig.lsrk	87	1	true	false	refused
+rig.lsrk	88	1	false	true	refused
+rig.lsrk	89	1	false	true	SURVIVED
+rig.lsrk	89	1	s.kind==4	true	SURVIVED
+rig.lsrk	89	1	s.kind==4	false	SURVIVED
+rig.lsrk	89	1	==	!=	SURVIVED
+rig.lsrk	89	3	4	5	SURVIVED
+rig.lsrk	90	1	s.kind==5	true	refused
+rig.lsrk	90	1	==	!=	refused
+rig.lsrk	90	1	s.kind==5	false	refused
+rig.lsrk	90	3	5	4	refused
+rig.lsrk	91	1	false	true	refused
+rig.lsrk	96	1	s.phase==0	true	refused
+rig.lsrk	96	1	==	!=	refused
+rig.lsrk	96	1	s.phase==0	false	refused
+rig.lsrk	99	1	>=	>	refused
+rig.lsrk	99	1	s.cursor>=s.count	true	refused
+rig.lsrk	99	1	s.cursor>=s.count	false	refused
+rig.lsrk	99	3	0	1	SURVIVED
+rig.lsrk	101	2	+	-	refused
+rig.lsrk	101	3	1	2	refused
+rig.lsrk	101	3	1	0	refused
+rig.lsrk	102	3	1	0	refused
+rig.lsrk	102	3	18	19	refused
+rig.lsrk	105	1	s.kind==1	false	refused
+rig.lsrk	105	1	s.kind==1	true	refused
 rig.lsrk	105	1	==	!=	refused
-rig.lsrk	107	1	==	!=	refused
-rig.lsrk	107	1	lens.mode==0	false	refused
-rig.lsrk	107	1	lens.mode==0	true	refused
-rig.lsrk	113	1	true	false	refused
-rig.lsrk	114	1	==	!=	refused
-rig.lsrk	114	1	s.phase==0 and s.kind>=4 and (not s.has or (s.kind==4 and s.fault==11))	true	refused
-rig.lsrk	114	1	or	and	refused
-rig.lsrk	114	1	==	!=	refused
-rig.lsrk	114	1	and	or	refused
-rig.lsrk	114	1	>=	>	refused
-rig.lsrk	114	1	s.phase==0 and s.kind>=4 and (not s.has or (s.kind==4 and s.fault==11))	false	refused
-rig.lsrk	114	1	==	!=	refused
-rig.lsrk	114	1	and	or	refused
-rig.lsrk	114	1	and	or	refused
-rig.lsrk	114	1	not	(removed)	refused
-rig.lsrk	114	3	4	3	refused
-rig.lsrk	114	3	4	5	refused
-rig.lsrk	114	3	4	5	refused
-rig.lsrk	114	3	4	3	refused
-rig.lsrk	117	1	not s.has	false	refused
-rig.lsrk	117	1	not s.has	true	refused
-rig.lsrk	117	1	not	(removed)	refused
-rig.lsrk	118	1	<=	<	refused
-rig.lsrk	118	1	s.kind<=3	false	refused
-rig.lsrk	118	1	s.kind<=3	true	refused
-rig.lsrk	118	3	3	2	refused
-rig.lsrk	120	1	!=	==	refused
-rig.lsrk	120	1	s.kind!=4 or s.fault!=11	true	refused
-rig.lsrk	120	1	s.kind!=4 or s.fault!=11	false	refused
-rig.lsrk	120	1	or	and	refused
-rig.lsrk	120	1	!=	==	refused
-rig.lsrk	122	1	true	false	refused
-rig.lsrk	123	1	false	true	refused
-rig.lsrk	123	1	false	true	refused
-rig.lsrk	123	1	false	true	refused
-rig.lsrk	127	1	op==4	true	refused
-rig.lsrk	127	1	==	!=	refused
-rig.lsrk	127	1	op==4	false	refused
+rig.lsrk	106	1	s.kind==2	false	refused
+rig.lsrk	106	1	==	!=	refused
+rig.lsrk	106	1	s.kind==2	true	refused
+rig.lsrk	106	3	2	3	refused
+rig.lsrk	108	1	lens.mode==0	false	refused
+rig.lsrk	108	1	==	!=	refused
+rig.lsrk	108	1	lens.mode==0	true	refused
+rig.lsrk	108	3	0	1	refused
+rig.lsrk	114	1	true	false	refused
+rig.lsrk	115	1	==	!=	refused
+rig.lsrk	115	1	s.phase==0 and s.kind>=4 and (not s.has or (s.kind==4 and s.fault==11))	true	refused
+rig.lsrk	115	1	s.phase==0 and s.kind>=4 and (not s.has or (s.kind==4 and s.fault==11))	false	refused
+rig.lsrk	115	1	==	!=	refused
+rig.lsrk	115	1	==	!=	refused
+rig.lsrk	115	1	and	or	refused
+rig.lsrk	115	1	not	(removed)	refused
+rig.lsrk	115	1	and	or	refused
+rig.lsrk	115	1	and	or	refused
+rig.lsrk	115	1	or	and	refused
+rig.lsrk	115	1	>=	>	refused
+rig.lsrk	115	3	11	12	refused
+rig.lsrk	115	3	4	5	refused
+rig.lsrk	115	3	11	10	refused
+rig.lsrk	118	1	not s.has	false	refused
+rig.lsrk	118	1	not s.has	true	refused
+rig.lsrk	118	1	not	(removed)	refused
+rig.lsrk	119	1	s.kind<=3	false	refused
+rig.lsrk	119	1	s.kind<=3	true	refused
+rig.lsrk	119	1	<=	<	refused
+rig.lsrk	121	1	!=	==	refused
+rig.lsrk	121	1	or	and	refused
+rig.lsrk	121	1	s.kind!=4 or s.fault!=11	true	refused
+rig.lsrk	121	1	s.kind!=4 or s.fault!=11	false	refused
+rig.lsrk	121	1	!=	==	refused
+rig.lsrk	121	3	11	12	refused
+rig.lsrk	121	3	4	3	refused
+rig.lsrk	123	1	true	false	refused
+rig.lsrk	124	1	false	true	refused
+rig.lsrk	124	1	false	true	refused
+rig.lsrk	124	1	false	true	refused
+rig.lsrk	128	1	op==4	true	refused
+rig.lsrk	128	1	op==4	false	refused
 rig.lsrk	128	1	==	!=	refused
-rig.lsrk	128	1	==	!=	refused
-rig.lsrk	128	1	and	or	refused
-rig.lsrk	128	1	and	or	refused
-rig.lsrk	128	1	op==1 and s.phase==0 and s.projected	false	refused
-rig.lsrk	128	1	op==1 and s.phase==0 and s.projected	true	refused
-rig.lsrk	128	3	1	0	refused
 rig.lsrk	129	1	==	!=	refused
-rig.lsrk	129	1	s.kind==3	true	refused
-rig.lsrk	129	1	s.kind==3	false	refused
-rig.lsrk	130	1	true	false	refused
-rig.lsrk	136	1	true	false	refused
-rig.lsrk	137	1	s.kind==6	true	refused
-rig.lsrk	137	1	==	!=	refused
-rig.lsrk	137	1	s.kind==6	false	refused
-rig.lsrk	139	1	true	false	refused
-rig.lsrk	141	1	false	true	refused
-rig.lsrk	143	1	room!=0	false	refused
-rig.lsrk	143	1	room!=0	true	refused
-rig.lsrk	143	1	!=	==	refused
-rig.lsrk	144	1	or	and	refused
+rig.lsrk	129	1	==	!=	refused
+rig.lsrk	129	1	op==1 and s.phase==0 and s.projected	false	refused
+rig.lsrk	129	1	and	or	refused
+rig.lsrk	129	1	op==1 and s.phase==0 and s.projected	true	refused
+rig.lsrk	129	1	and	or	refused
+rig.lsrk	130	1	==	!=	refused
+rig.lsrk	130	1	s.kind==3	true	refused
+rig.lsrk	130	1	s.kind==3	false	refused
+rig.lsrk	131	1	true	false	refused
+rig.lsrk	137	1	true	false	refused
+rig.lsrk	138	1	==	!=	refused
+rig.lsrk	138	1	s.kind==6	false	refused
+rig.lsrk	138	1	s.kind==6	true	refused
+rig.lsrk	140	1	true	false	refused
+rig.lsrk	142	1	false	true	refused
+rig.lsrk	144	1	room!=0	false	refused
+rig.lsrk	144	1	room!=0	true	refused
 rig.lsrk	144	1	!=	==	refused
-rig.lsrk	144	1	room!=1 or op!=1	true	refused
-rig.lsrk	144	1	!=	==	refused
-rig.lsrk	144	1	room!=1 or op!=1	false	refused
-rig.lsrk	144	3	1	2	refused
-rig.lsrk	144	3	1	0	refused
-rig.lsrk	146	1	op==1 and (s.empty or s.phase==91)	false	refused
-rig.lsrk	146	1	or	and	refused
-rig.lsrk	146	1	==	!=	refused
-rig.lsrk	146	1	op==1 and (s.empty or s.phase==91)	true	refused
-rig.lsrk	146	1	==	!=	refused
-rig.lsrk	146	1	and	or	refused
-rig.lsrk	147	1	s.kind<=3	false	SURVIVED
-rig.lsrk	147	1	<=	<	SURVIVED
-rig.lsrk	147	1	s.kind<=3	true	refused
-rig.lsrk	149	1	s.kind==4 or s.kind==5	false	refused
-rig.lsrk	149	1	==	!=	refused
-rig.lsrk	149	1	s.kind==4 or s.kind==5	true	refused
-rig.lsrk	149	1	or	and	refused
-rig.lsrk	149	1	==	!=	refused
-rig.lsrk	150	1	false	true	refused
-rig.lsrk	151	1	false	true	SURVIVED
-rig.lsrk	152	1	true	false	refused
-rig.lsrk	153	1	false	true	refused
-rig.lsrk	156	1	s.kind==5	true	refused
-rig.lsrk	156	1	==	!=	refused
-rig.lsrk	156	1	s.kind==5	false	refused
-rig.lsrk	156	3	5	4	refused
-rig.lsrk	157	1	s.kind!=4 or s.fault!=12	false	refused
-rig.lsrk	157	1	!=	==	refused
-rig.lsrk	157	1	s.kind!=4 or s.fault!=12	true	refused
-rig.lsrk	157	1	or	and	refused
-rig.lsrk	157	1	!=	==	refused
-rig.lsrk	158	3	18	19	refused
-rig.lsrk	158	3	0	1	refused
-rig.lsrk	160	1	s.phase==0	false	refused
-rig.lsrk	160	1	==	!=	refused
-rig.lsrk	160	1	s.phase==0	true	refused
-rig.lsrk	163	1	<	<=	refused
-rig.lsrk	163	1	s.cursor<s.count	false	refused
-rig.lsrk	163	1	s.cursor<s.count	true	refused
-rig.lsrk	165	2	+	-	refused
-rig.lsrk	165	3	1	2	refused
-rig.lsrk	168	1	s.phase==92	true	refused
-rig.lsrk	168	1	s.phase==92	false	refused
-rig.lsrk	168	1	==	!=	refused
-rig.lsrk	169	3	9	8	refused
-rig.lsrk	172	1	and	or	refused
-rig.lsrk	172	1	==	!=	refused
-rig.lsrk	172	1	and	or	refused
-rig.lsrk	172	1	and	or	refused
-rig.lsrk	172	1	==	!=	refused
-rig.lsrk	175	1	true	false	refused
-rig.lsrk	179	1	true	false	refused
-rig.lsrk	182	1	s.elapsed!=0xffffffff	false	refused
-rig.lsrk	182	1	s.elapsed!=0xffffffff	true	refused
-rig.lsrk	182	1	!=	==	refused
-rig.lsrk	182	2	+	-	refused
-rig.lsrk	183	1	s.elapsed>=s.span	false	refused
-rig.lsrk	183	1	>=	>	refused
-rig.lsrk	183	1	s.elapsed>=s.span	true	refused
-rig.lsrk	184	1	false	true	refused
+rig.lsrk	145	1	!=	==	refused
+rig.lsrk	145	1	or	and	refused
+rig.lsrk	145	1	room!=1 or op!=1	true	refused
+rig.lsrk	145	1	!=	==	refused
+rig.lsrk	145	1	room!=1 or op!=1	false	refused
+rig.lsrk	147	1	and	or	refused
+rig.lsrk	147	1	op==1 and (s.empty or s.phase==91)	false	refused
+rig.lsrk	147	1	or	and	refused
+rig.lsrk	147	1	==	!=	refused
+rig.lsrk	147	1	==	!=	refused
+rig.lsrk	147	1	op==1 and (s.empty or s.phase==91)	true	refused
+rig.lsrk	147	3	1	2	refused
+rig.lsrk	147	3	1	0	refused
+rig.lsrk	148	1	<=	<	SURVIVED
+rig.lsrk	148	1	s.kind<=3	true	refused
+rig.lsrk	148	1	s.kind<=3	false	SURVIVED
+rig.lsrk	150	1	s.kind==4 or s.kind==5	false	refused
+rig.lsrk	150	1	or	and	refused
+rig.lsrk	150	1	==	!=	refused
+rig.lsrk	150	1	s.kind==4 or s.kind==5	true	refused
+rig.lsrk	150	1	==	!=	refused
+rig.lsrk	151	1	false	true	refused
+rig.lsrk	152	1	false	true	refused
+rig.lsrk	153	1	true	false	refused
+rig.lsrk	154	1	false	true	refused
+rig.lsrk	155	3	0	1	refused
+rig.lsrk	157	1	s.kind==5	true	refused
+rig.lsrk	157	1	s.kind==5	false	SURVIVED
+rig.lsrk	157	1	==	!=	refused
+rig.lsrk	157	3	31	32	refused
+rig.lsrk	158	1	!=	==	refused
+rig.lsrk	158	1	s.kind!=4 or s.fault!=12	true	refused
+rig.lsrk	158	1	s.kind!=4 or s.fault!=12	false	refused
+rig.lsrk	158	1	or	and	refused
+rig.lsrk	158	1	!=	==	refused
+rig.lsrk	159	3	18	17	refused
+rig.lsrk	161	1	s.phase==0	true	refused
+rig.lsrk	161	1	==	!=	refused
+rig.lsrk	161	1	s.phase==0	false	refused
+rig.lsrk	161	3	0	1	SURVIVED
+rig.lsrk	164	1	<	<=	refused
+rig.lsrk	164	1	s.cursor<s.count	true	refused
+rig.lsrk	164	1	s.cursor<s.count	false	refused
+rig.lsrk	166	2	+	-	refused
+rig.lsrk	169	1	s.phase==92	false	refused
+rig.lsrk	169	1	==	!=	refused
+rig.lsrk	169	1	s.phase==92	true	refused
+rig.lsrk	170	3	9	8	refused
+rig.lsrk	173	1	==	!=	refused
+rig.lsrk	173	1	and	or	refused
+rig.lsrk	173	1	and	or	refused
+rig.lsrk	173	1	==	!=	refused
+rig.lsrk	173	1	and	or	refused
+rig.lsrk	176	1	true	false	refused
+rig.lsrk	180	1	true	false	SURVIVED
+rig.lsrk	183	1	s.elapsed!=0xffffffff	true	refused
+rig.lsrk	183	1	!=	==	refused
+rig.lsrk	183	1	s.elapsed!=0xffffffff	false	refused
+rig.lsrk	183	2	+	-	refused
+rig.lsrk	184	1	s.elapsed>=s.span	true	refused
+rig.lsrk	184	1	s.elapsed>=s.span	false	refused
+rig.lsrk	184	1	>=	>	refused
 rig.lsrk	185	1	false	true	refused
-rig.lsrk	186	1	true	false	refused
-rig.lsrk	191	1	s.phase==0	false	refused
-rig.lsrk	191	1	s.phase==0	true	refused
-rig.lsrk	191	1	==	!=	refused
+rig.lsrk	186	1	false	true	refused
+rig.lsrk	187	1	true	false	refused
+rig.lsrk	192	1	s.phase==0	false	refused
+rig.lsrk	192	1	s.phase==0	true	refused
 rig.lsrk	192	1	==	!=	refused
-rig.lsrk	192	1	op==4	false	refused
-rig.lsrk	192	1	op==4	true	refused
-rig.lsrk	192	3	33	32	refused
-rig.lsrk	193	1	op==1	false	refused
 rig.lsrk	193	1	==	!=	refused
-rig.lsrk	193	1	op==1	true	refused
-rig.lsrk	193	3	32	31	refused
-rig.lsrk	193	3	1	0	refused
-rig.lsrk	193	3	1	2	refused
-rig.lsrk	194	1	not s.has	true	refused
-rig.lsrk	194	1	not	(removed)	refused
-rig.lsrk	194	1	not s.has	false	refused
-rig.lsrk	194	3	2	1	refused
-rig.lsrk	194	3	0	1	refused
-rig.lsrk	195	3	1	0	refused
-rig.lsrk	196	1	op==4	true	refused
-rig.lsrk	196	1	==	!=	refused
-rig.lsrk	196	1	op==4	false	refused
-rig.lsrk	197	1	false	true	refused
-rig.lsrk	199	1	a[15]==0	true	refused
-rig.lsrk	199	1	a[15]==0	false	refused
-rig.lsrk	199	1	==	!=	refused
+rig.lsrk	193	1	op==4	false	refused
+rig.lsrk	193	1	op==4	true	refused
+rig.lsrk	193	3	1	2	SURVIVED
+rig.lsrk	193	3	0	1	SURVIVED
+rig.lsrk	194	1	==	!=	refused
+rig.lsrk	194	1	op==1	true	refused
+rig.lsrk	194	1	op==1	false	refused
+rig.lsrk	194	3	1	2	refused
+rig.lsrk	194	3	32	33	refused
+rig.lsrk	195	1	not s.has	false	refused
+rig.lsrk	195	1	not	(removed)	refused
+rig.lsrk	195	1	not s.has	true	refused
+rig.lsrk	195	3	2	3	refused
+rig.lsrk	195	3	0	1	SURVIVED
+rig.lsrk	196	3	0	1	SURVIVED
+rig.lsrk	197	1	op==4	true	refused
+rig.lsrk	197	1	op==4	false	refused
+rig.lsrk	197	1	==	!=	refused
+rig.lsrk	198	1	false	true	refused
+rig.lsrk	200	1	a[15]==0	true	refused
+rig.lsrk	200	1	a[15]==0	false	refused
+rig.lsrk	200	1	==	!=	refused
+rig.lsrk	200	3	1	0	refused
+rig.lsrk	202	1	s.phase==2	true	refused
 rig.lsrk	202	1	s.phase==2	false	refused
 rig.lsrk	202	1	==	!=	refused
-rig.lsrk	202	1	s.phase==2	true	refused
-rig.lsrk	202	3	0	1	refused
-rig.lsrk	203	1	true	false	refused
-rig.lsrk	205	1	==	!=	refused
-rig.lsrk	205	1	op==1	true	refused
-rig.lsrk	205	1	op==1	false	refused
-rig.lsrk	205	3	1	0	refused
-rig.lsrk	205	3	0	1	refused
-rig.lsrk	216	1	s.kind==1 or s.kind==3	false	refused
-rig.lsrk	216	1	==	!=	refused
-rig.lsrk	216	1	==	!=	refused
-rig.lsrk	216	1	s.kind==1 or s.kind==3	true	SURVIVED
-rig.lsrk	216	1	or	and	refused
-rig.lsrk	219	1	==	!=	refused
-rig.lsrk	219	1	s.kind==1	true	refused
-rig.lsrk	219	1	s.kind==1	false	refused
-rig.lsrk	222	1	==	!=	refused
-rig.lsrk	222	1	s.kind==2	false	refused
-rig.lsrk	222	1	s.kind==2	true	refused
-rig.lsrk	222	3	2	1	refused
-rig.lsrk	234	1	s.kind==3	true	SURVIVED
-rig.lsrk	234	1	==	!=	refused
-rig.lsrk	234	1	s.kind==3	false	refused
-rig.lsrk	238	1	or	and	refused
-rig.lsrk	238	1	==	!=	refused
-rig.lsrk	238	1	==	!=	refused
-rig.lsrk	238	1	s.kind==5 or s.kind==6	false	refused
-rig.lsrk	238	1	s.kind==5 or s.kind==6	true	refused
-rig.lsrk	238	3	6	5	refused
-rig.lsrk	238	3	5	4	refused
-rig.lsrk	242	1	s.kind==6	true	refused
-rig.lsrk	242	1	s.kind==6	false	refused
-rig.lsrk	242	1	==	!=	refused
+rig.lsrk	205	3	1	2	refused
+rig.lsrk	207	1	op!=1	true	refused
+rig.lsrk	207	1	op!=1	false	refused
+rig.lsrk	207	1	!=	==	refused
+rig.lsrk	209	1	!=	==	refused
+rig.lsrk	209	1	status!=0	true	refused
+rig.lsrk	209	1	status!=0	false	refused
+rig.lsrk	209	3	0	1	refused
+rig.lsrk	211	1	true	false	refused
+rig.lsrk	223	1	==	!=	refused
+rig.lsrk	223	1	s.kind==1 or s.kind==3	false	refused
+rig.lsrk	223	1	==	!=	refused
+rig.lsrk	223	1	s.kind==1 or s.kind==3	true	SURVIVED
+rig.lsrk	223	1	or	and	refused
+rig.lsrk	226	1	==	!=	refused
+rig.lsrk	226	1	s.kind==1	true	refused
+rig.lsrk	226	1	s.kind==1	false	refused
+rig.lsrk	229	1	s.kind==2	false	refused
+rig.lsrk	229	1	==	!=	refused
+rig.lsrk	229	1	s.kind==2	true	refused
+rig.lsrk	241	1	==	!=	refused
+rig.lsrk	241	1	s.kind==3	true	SURVIVED
+rig.lsrk	241	1	s.kind==3	false	refused
+rig.lsrk	241	3	3	4	refused
+rig.lsrk	245	1	s.kind==5 or s.kind==6	false	refused
+rig.lsrk	245	1	==	!=	refused
+rig.lsrk	245	1	==	!=	refused
+rig.lsrk	245	1	or	and	refused
+rig.lsrk	245	1	s.kind==5 or s.kind==6	true	refused
+rig.lsrk	245	3	6	7	refused
+rig.lsrk	245	3	5	4	refused
+rig.lsrk	249	1	s.kind==6	false	refused
+rig.lsrk	249	1	s.kind==6	true	refused
+rig.lsrk	249	1	==	!=	refused
 script.lsrk	7	2	+	-	refused
 script.lsrk	8	1	<	<=	refused
 script.lsrk	8	1	t<30	true	refused
@@ -2503,102 +2572,118 @@ script.lsrk	240	3	16	17	SURVIVED
 script.lsrk	242	1	<	<=	refused
 script.lsrk	242	2	+	-	refused
 shake.lsrk	2	2	+%	-%	refused
-shake.lsrk	2	3	0x9e3779b97f4a7c15	0x9e3779b97f4a7c16	refused
 shake.lsrk	2	3	0x9e3779b97f4a7c15	0x9e3779b97f4a7c14	refused
 shake.lsrk	3	2	>>	<<	refused
-shake.lsrk	3	3	30	29	refused
-shake.lsrk	3	3	30	31	refused
+shake.lsrk	3	3	0xbf58476d1ce4e5b9	0xbf58476d1ce4e5b8	refused
+shake.lsrk	3	3	0xbf58476d1ce4e5b9	0xbf58476d1ce4e5ba	refused
 shake.lsrk	4	2	>>	<<	refused
 shake.lsrk	4	3	0x94d049bb133111eb	0x94d049bb133111ea	refused
-shake.lsrk	4	3	0x94d049bb133111eb	0x94d049bb133111ec	refused
 shake.lsrk	4	3	27	26	refused
+shake.lsrk	4	3	27	28	refused
+shake.lsrk	4	3	0x94d049bb133111eb	0x94d049bb133111ec	refused
 shake.lsrk	5	2	>>	<<	refused
 shake.lsrk	8	2	+%	-%	refused
-shake.lsrk	8	3	0x517cc1b727220a95	0x517cc1b727220a94	refused
-shake.lsrk	8	3	0x517cc1b727220a95	0x517cc1b727220a96	refused
 shake.lsrk	11	2	-	+	refused
 shake.lsrk	11	2	>>	<<	refused
 shake.lsrk	11	3	40	39	refused
-shake.lsrk	11	3	40	41	refused
 shake.lsrk	14	2	>>	<<	refused
 shake.lsrk	14	3	16	17	refused
 shake.lsrk	14	3	16	15	refused
 shake.lsrk	16	2	&	|	refused
 shake.lsrk	16	3	65535	65536	refused
-shake.lsrk	16	3	65535	65534	refused
-shake.lsrk	20	2	-	+	refused
 shake.lsrk	20	2	+	-	refused
+shake.lsrk	20	2	-	+	refused
 shake.lsrk	21	2	+%	-%	refused
 shake.lsrk	21	3	1	0	refused
-shake.lsrk	21	3	1	2	refused
 shake.lsrk	25	2	+%	-%	refused
-shake.lsrk	25	3	1	2	refused
+shake.lsrk	25	3	1	0	refused
 shake.lsrk	26	2	+%	-%	refused
+shake.lsrk	26	3	2	3	refused
+shake.lsrk	32	3	0	1	refused
+shake.lsrk	33	3	3	2	refused
 shake.lsrk	33	3	3	4	refused
 shake.lsrk	42	1	true	false	refused
-shake.lsrk	46	1	s.phase==0	false	refused
 shake.lsrk	46	1	==	!=	refused
 shake.lsrk	46	1	s.phase==0	true	refused
+shake.lsrk	46	1	s.phase==0	false	refused
 shake.lsrk	46	3	0	1	refused
 shake.lsrk	47	1	op==1	true	refused
-shake.lsrk	47	1	op==1	false	refused
 shake.lsrk	47	1	==	!=	refused
-shake.lsrk	47	3	0	1	refused
-shake.lsrk	47	3	1	2	refused
-shake.lsrk	48	3	0	1	refused
-shake.lsrk	48	3	17	16	refused
-shake.lsrk	48	3	1	2	refused
+shake.lsrk	47	1	op==1	false	refused
+shake.lsrk	47	3	1	0	refused
+shake.lsrk	48	3	1	0	refused
 shake.lsrk	48	3	17	18	refused
 shake.lsrk	49	1	==	!=	refused
-shake.lsrk	49	1	s.phase==1	true	refused
 shake.lsrk	49	1	s.phase==1	false	refused
-shake.lsrk	50	1	a[15]==0	true	refused
-shake.lsrk	50	1	a[15]==0	false	refused
+shake.lsrk	49	1	s.phase==1	true	refused
+shake.lsrk	49	3	1	0	refused
+shake.lsrk	49	3	1	2	refused
 shake.lsrk	50	1	==	!=	refused
+shake.lsrk	50	1	a[15]==0	false	refused
+shake.lsrk	50	1	a[15]==0	true	refused
+shake.lsrk	50	3	15	16	refused
 shake.lsrk	50	3	1	0	refused
-shake.lsrk	50	3	15	14	refused
-shake.lsrk	50	3	0	1	refused
+shake.lsrk	51	1	!=	==	refused
 shake.lsrk	51	1	a[14]!=0	true	refused
 shake.lsrk	51	1	a[14]!=0	false	refused
-shake.lsrk	51	1	!=	==	refused
-shake.lsrk	51	3	28	27	refused
-shake.lsrk	51	3	28	29	refused
 shake.lsrk	53	1	op==1	true	refused
 shake.lsrk	53	1	op==1	false	refused
 shake.lsrk	53	1	==	!=	refused
-shake.lsrk	53	2	+%	-%	refused
 shake.lsrk	53	3	1	0	refused
-shake.lsrk	53	3	1	0	refused
-shake.lsrk	54	1	op==1 or not cam_matches(s:, t:, tick: t.tick)	false	refused
-shake.lsrk	54	1	==	!=	refused
-shake.lsrk	54	1	not	(removed)	refused
-shake.lsrk	54	1	or	and	refused
-shake.lsrk	54	1	op==1 or not cam_matches(s:, t:, tick: t.tick)	true	refused
-shake.lsrk	54	3	1	0	refused
-shake.lsrk	58	1	s.maximum	false	refused
-shake.lsrk	58	1	s.maximum	true	refused
-shake.lsrk	59	1	<	<=	refused
-shake.lsrk	61	1	gm_finite(v)	true	refused
-shake.lsrk	61	1	gm_finite(v)	false	refused
-shake.lsrk	62	1	!=	==	refused
-shake.lsrk	62	1	a[15]!=0	true	refused
-shake.lsrk	62	1	a[15]!=0	false	refused
-shake.lsrk	62	3	15	16	refused
-shake.lsrk	62	3	16	15	refused
-shake.lsrk	62	3	0	1	refused
-shake.lsrk	66	1	and	or	refused
-shake.lsrk	66	1	op==1 and s.fault==10	false	refused
-shake.lsrk	66	1	op==1 and s.fault==10	true	refused
-shake.lsrk	66	1	==	!=	refused
-shake.lsrk	66	1	==	!=	refused
-shake.lsrk	66	3	1	2	refused
-shake.lsrk	66	3	1	0	refused
-shake.lsrk	66	3	10	9	refused
-shake.lsrk	68	1	not t.reduced and cam_pos(s.trauma)	false	refused
-shake.lsrk	68	1	not t.reduced and cam_pos(s.trauma)	true	refused
-shake.lsrk	68	1	and	or	refused
-shake.lsrk	68	1	not	(removed)	refused
-shake.lsrk	71	1	!=	==	refused
-shake.lsrk	71	1	status!=0	false	refused
-shake.lsrk	71	1	status!=0	true	refused
-shake.lsrk	72	1	true	false	refused
+shake.lsrk	56	1	s.pending	false	refused
+shake.lsrk	56	1	s.pending	true	refused
+shake.lsrk	58	1	true	false	refused
+shake.lsrk	60	1	false	true	refused
+shake.lsrk	61	2	+%	-%	refused
+shake.lsrk	61	3	1	0	refused
+shake.lsrk	62	1	op==1 or not cam_matches(s:, t:, tick: t.tick)	false	refused
+shake.lsrk	62	1	==	!=	refused
+shake.lsrk	62	1	or	and	refused
+shake.lsrk	62	1	not	(removed)	refused
+shake.lsrk	62	1	op==1 or not cam_matches(s:, t:, tick: t.tick)	true	refused
+shake.lsrk	62	3	1	0	refused
+shake.lsrk	63	3	14	15	refused
+shake.lsrk	63	3	2	3	SURVIVED
+shake.lsrk	63	3	14	13	refused
+shake.lsrk	65	1	false	true	SURVIVED
+shake.lsrk	66	1	s.phase!=1	false	refused
+shake.lsrk	66	1	!=	==	refused
+shake.lsrk	66	1	s.phase!=1	true	refused
+shake.lsrk	68	1	s.maximum	false	refused
+shake.lsrk	68	1	s.maximum	true	refused
+shake.lsrk	69	1	<	<=	refused
+shake.lsrk	71	1	gm_finite(v)	true	refused
+shake.lsrk	71	1	gm_finite(v)	false	refused
+shake.lsrk	72	1	!=	==	refused
+shake.lsrk	72	1	a[15]!=0	true	refused
+shake.lsrk	72	1	a[15]!=0	false	refused
+shake.lsrk	72	3	15	14	refused
+shake.lsrk	72	3	0	1	refused
+shake.lsrk	74	1	true	false	refused
+shake.lsrk	77	1	!=	==	SURVIVED
+shake.lsrk	77	1	op!=1	false	SURVIVED
+shake.lsrk	77	1	op!=1	true	SURVIVED
+shake.lsrk	77	3	1	2	SURVIVED
+shake.lsrk	81	1	and	or	refused
+shake.lsrk	81	1	op==1 and s.fault==10	true	refused
+shake.lsrk	81	1	==	!=	refused
+shake.lsrk	81	1	==	!=	refused
+shake.lsrk	81	1	op==1 and s.fault==10	false	refused
+shake.lsrk	81	3	1	0	refused
+shake.lsrk	81	3	1	2	refused
+shake.lsrk	81	3	10	9	refused
+shake.lsrk	83	1	not t.reduced and cam_pos(level)	true	refused
+shake.lsrk	83	1	not	(removed)	refused
+shake.lsrk	83	1	not t.reduced and cam_pos(level)	false	refused
+shake.lsrk	83	1	and	or	refused
+shake.lsrk	86	1	status!=0	true	refused
+shake.lsrk	86	1	status!=0	false	refused
+shake.lsrk	86	1	!=	==	refused
+shake.lsrk	86	3	0	1	refused
+shake.lsrk	87	1	fresh and op==1	false	refused
+shake.lsrk	87	1	fresh and op==1	true	SURVIVED
+shake.lsrk	87	1	and	or	SURVIVED
+shake.lsrk	87	1	==	!=	refused
+shake.lsrk	87	3	1	0	refused
+shake.lsrk	87	3	1	2	refused
+shake.lsrk	90	1	true	false	refused

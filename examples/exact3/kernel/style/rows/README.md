@@ -37,3 +37,24 @@ zero. The CSS writer deliberately canonicalizes negative zero
 in small integers. LineHeight instead uses the shortest f32
 spelling even for negative zero. Text entry points take UTF-8.
 Invalid bytes are counted at the Rust string boundary.
+
+## Interface for the remaining calls
+
+The following names describe the implementation plan. The ledger records
+which calls have evidence. The Rust API retains its public reexports.
+The shared records in types.lsrk and the owner's tables carry the data.
+
+| Rust interface | K counterpart and owner |
+|---|---|
+| IntrinsicSize, Dimension, LineHeight, Color, Vec2 | KsDimension, KsLineHeight, packed RGBA and KsVec2. The caller owns these values. The comparison pool retains comparison trees. |
+| StyleValue, RowValue and ColorValue | KsStyleValue, KsRowValue and KsPackedColor. The property snapshot borrows typed payloads. The session owns registry entries. |
+| Color::rgba, r, g, b, a and color constants | ks_rows_rgba and ks_rows_channel, with constant values supplied by K. |
+| ColorValue::moving, moving_linear, resolve, is_scheme_aware, default and From | ks_rows_moving, ks_rows_linear, ks_rows_resolve_color, ks_rows_aware and ks_color_pack. A lookup borrows the session for one request. |
+| ColorValue::parse_pair, parse_light_dark and top_level_comma | ks_rows_pair, ks_rows_paint and ks_rows_comma. The parser borrows the input through the last callback. |
+| StyleValue::text, css_text, vec2, f32, color, color_value and keyword_color | ks_rows_text, ks_rows_vec, ks_rows_float, ks_rows_color and ks_rows_keyword. K decides admission and returns a value or a request for the typed parser. |
+| StyleValue::dimension and Dimension::parse_env, parse_calc, resolve, undefined_segment | ks_rows_length, ks_rows_resolve and ks_rows_undefined. The environment and calc groups own lookup, parsing and interned handles. |
+| StyleProps::unpadded, env_resolved, has_undefined_segment and with_initial_segments | ks_rows_padding, ks_rows_initial and the property snapshot traversal. Storage owns the resulting copy. |
+| set_grid_dynamic, decode_grid_rows, encode_grid_rows and MAX_GRID_TRACKS | Forward to grid and wire. Grid retains tracks, wire owns the cursor. |
+| link_backdrop_filter, link_effects, link_shadows, link_rotate, link_text_stroke, link_symbol_palette | Effects owns the link switches and payloads. |
+| link_gradients, link_corners, link_grid, link_segments, link_wide_colors and link_animations | Gradients, shapes, grid, environment, motion color and motion animation own their grammar and switches. |
+| BackdropFilter, BackdropOp, inset_color, shadows, Grid types, Comparison, Env types, uses_env, ViewportUnit, FontFeatures, FontVariations, Animations and Transitions | Reexports of the effects, grid, calc, environment, storage, text and motion providers. No duplicate state in rows. |

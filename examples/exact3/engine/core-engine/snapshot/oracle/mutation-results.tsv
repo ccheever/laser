@@ -1,84 +1,4 @@
 file	line	class	was	became	result	source
-index.lsrk	11	1	or	and	refused	if tag>4 or parent>nodes or arm>arms: return 4294967295
-index.lsrk	11	1	tag>4 or parent>nodes or arm>arms	false	refused	if tag>4 or parent>nodes or arm>arms: return 4294967295
-index.lsrk	11	1	>	>=	refused	if tag>4 or parent>nodes or arm>arms: return 4294967295
-index.lsrk	11	1	or	and	refused	if tag>4 or parent>nodes or arm>arms: return 4294967295
-index.lsrk	12	1	tag==4	true	refused	if tag==4:
-index.lsrk	13	1	arm==0 or (flags&1)==0	true	refused	if arm==0 or (flags&1)==0: return 4294967294
-index.lsrk	15	1	!=	==	refused	if tag==1 and (flags&1)!=0: return 4294967294
-index.lsrk	15	1	tag==1 and (flags&1)!=0	false	refused	if tag==1 and (flags&1)!=0: return 4294967294
-index.lsrk	16	1	!=	==	refused	if parent!=0: return parent
-index.lsrk	30	1	<	<=	refused	while i<size/2:
-index.lsrk	32	1	<	<=	refused	if child+1<size and ce_snapshot_order(rows:, id: ids[lo+child+1])>ce_snapshot_order(rows:, id: ids[lo+child]): child=child+1
-index.lsrk	34	1	ce_snapshot_order(rows:, id: next)<=key	true	refused	if ce_snapshot_order(rows:, id: next)<=key: break
-index.lsrk	46	1	end>1	false	refused	while end>1:
-index.lsrk	56	1	rows.len%6!=0	true	refused	if rows.len%6!=0: return 2
-index.lsrk	57	1	as_u64(nodes)+as_u64(arms)*2+2>4294967294	false	refused	if as_u64(nodes)+as_u64(arms)*2+2>4294967294: return 2
-index.lsrk	57	1	>	>=	refused	if as_u64(nodes)+as_u64(arms)*2+2>4294967294: return 2
-index.lsrk	60	1	offsets.len<=end or each.len<nodes or ids.len<count	false	refused	if offsets.len<=end or each.len<nodes or ids.len<count: return 1
-index.lsrk	60	1	<=	<	refused	if offsets.len<=end or each.len<nodes or ids.len<count: return 1
-index.lsrk	60	1	<	<=	refused	if offsets.len<=end or each.len<nodes or ids.len<count: return 1
-index.lsrk	60	1	or	and	refused	if offsets.len<=end or each.len<nodes or ids.len<count: return 1
-index.lsrk	61	1	<	<=	refused	for i in 0..<offsets.len: offsets[i]=0
-index.lsrk	62	1	<	<=	refused	for i in 0..<nodes: each[i]=0
-index.lsrk	63	1	<	<=	refused	for i in 0..<count:
-index.lsrk	66	1	==	!=	refused	if b==4294967295: return 2
-index.lsrk	66	1	b==4294967295	false	refused	if b==4294967295: return 2
-index.lsrk	66	1	b==4294967295	true	refused	if b==4294967295: return 2
-index.lsrk	67	1	==	!=	refused	if b==4294967294: continue
-index.lsrk	67	1	b==4294967294	false	refused	if b==4294967294: continue
-index.lsrk	70	1	and	or	refused	if rows[at]==1 and parent!=0 and (rows[at+5]&2)!=0:
-index.lsrk	70	1	rows[at]==1 and parent!=0 and (rows[at+5]&2)!=0	false	refused	if rows[at]==1 and parent!=0 and (rows[at+5]&2)!=0:
-index.lsrk	72	1	id==4294967295	true	refused	if id==4294967295: return 2
-index.lsrk	72	1	==	!=	refused	if id==4294967295: return 2
-index.lsrk	78	1	>	>=	refused	while left>0:
-index.lsrk	78	1	left>0	false	refused	while left>0:
-index.lsrk	91	1	>	>=	SURVIVED	if hi-lo>16:
-index.lsrk	91	1	hi-lo>16	true	SURVIVED	if hi-lo>16:
-index.lsrk	91	1	hi-lo>16	false	SURVIVED	if hi-lo>16:
-index.lsrk	98	1	j>lo	false	refused	while j>lo:
-index.lsrk	98	1	>	>=	refused	while j>lo:
-index.lsrk	100	1	rows[prev*6+4]<=order	false	refused	if rows[prev*6+4]<=order: break
-code.lsrk	6	1	==	!=	refused	return op==33 and operand==0
-code.lsrk	26	1	!=	==	refused	if flags[root]!=0: continue
-code.lsrk	31	1	true	false	refused	while true:
-code.lsrk	42	1	op!=7	false	refused	if op!=7: continue
-code.lsrk	64	1	and	or	refused	return pc<=raw.len and raw.len-pc>=6 and raw[pc]==38 and raw.read_u16_le(pc+1)==0 and raw[pc+3]==12
-code.lsrk	76	1	target<18 or target>raw.len	true	refused	if target<18 or target>raw.len: return 5
-code.lsrk	78	1	!=	==	refused	if suffix!=2 and suffix!=3: return 5
-code.lsrk	78	1	suffix!=2 and suffix!=3	true	refused	if suffix!=2 and suffix!=3: return 5
-code.lsrk	80	1	suffix==3 and raw[target+2]!=40	false	refused	if suffix==3 and raw[target+2]!=40: return 5
-code.lsrk	83	1	raw[eq]!=21 or eq<=16	false	refused	if raw[eq]!=21 or eq<=16: return 5
-code.lsrk	101	1	(op>=29 and op<=31) or (op>=37 and op<=40) or op==48 or op==49	true	refused	if (op>=29 and op<=31) or (op>=37 and op<=40) or op==48 or op==49: return 5
-code.lsrk	101	1	<=	<	refused	if (op>=29 and op<=31) or (op>=37 and op<=40) or op==48 or op==49: return 5
-code.lsrk	107	1	>=	>	refused	if count>=steps.len/2: return 1
-code.lsrk	126	1	<	<=	refused	for i in 0..<keys.len:
-code.lsrk	144	1	<	<=	refused	for step in 0..<table.len:
-code.lsrk	147	1	keys[id-1]==key	false	refused	if keys[id-1]==key: return id
-code.lsrk	147	1	==	!=	refused	if keys[id-1]==key: return id
-code.lsrk	162	1	or	and	refused	if count>capacity or used>steps.len/2: return -2
-code.lsrk	173	1	>	>=	refused	if handle>count: return -2
-code.lsrk	180	1	as_u32(result>>32)==CE_SNAPSHOT_SPACE	true	refused	if as_u32(result>>32)==CE_SNAPSHOT_SPACE: return -1
-code.lsrk	201	1	==	!=	refused	if n==0: return 0
-code.lsrk	201	1	n==0	false	refused	if n==0: return 0
-code.lsrk	213	1	handle==0	true	refused	if handle==0: return 2
-code.lsrk	218	1	==	!=	refused	if entries[p+2]==0 or (entries[p]==left and entries[p+1]==right):
-code.lsrk	218	1	==	!=	refused	if entries[p+2]==0 or (entries[p]==left and entries[p+1]==right):
-code.lsrk	242	1	>	>=	refused	if parent>nodes: return 4294967295
-code.lsrk	243	1	parent!=0	false	refused	if parent!=0: return parent
-code.lsrk	244	1	arm==0	true	refused	if arm==0: return 0
-code.lsrk	245	1	arm>arms or arm>=4294967295-nodes	false	refused	if arm>arms or arm>=4294967295-nodes: return 4294967295
-code.lsrk	257	1	kind==2	true	refused	"if kind==2: return ce_snapshot_message(text: b""invalid roster operand"", edit output:)"
-code.lsrk	263	1	CE_SNAPSHOT_ROSTER[i]!=0	true	refused	if CE_SNAPSHOT_ROSTER[i]!=0: continue
-code.lsrk	272	1	kind==1	true	refused	"if kind==1: at=ce_snapshot_message(text: b""Malformed { pc: "", edit output:)"
-code.lsrk	282	1	==	!=	refused	if kind==1:
-code.lsrk	303	1	at>bytes.len or key.len>bytes.len-at	true	refused	if at>bytes.len or key.len>bytes.len-at: return false
-code.lsrk	318	1	or	and	refused	if fields.len%2!=0 or table.len<=count or keys.len<count: return 1
-code.lsrk	343	1	table.len==0	false	refused	if table.len==0: return 0
-code.lsrk	347	1	id==0 or id>fields.len/2	false	refused	if id==0 or id>fields.len/2: return 0
-code.lsrk	347	1	>	>=	refused	if id==0 or id>fields.len/2: return 0
-code.lsrk	362	1	row.len<7	false	refused	if row.len<7: return 1
-code.lsrk	363	1	tag>5	false	refused	if tag>5: return 2
 helpers.lsrk	7	1	or	and	refused	if s[at]<48 or s[at]>57: break
 helpers.lsrk	13	1	>	>=	refused	if s.len>0 and s[0]==100:
 helpers.lsrk	13	1	s.len>0 and s[0]==100	false	refused	if s.len>0 and s[0]==100:
@@ -319,3 +239,83 @@ mount.lsrk	387	1	tracking	false	refused	if tracking:
 mount.lsrk	401	1	==	!=	refused	if level==0 or (value!=0 and error!=0): return 0
 mount.lsrk	403	1	==	!=	refused	if job.action>6 or (job.action>=4 and value==0 and error==0): return 0
 mount.lsrk	409	1	level==0 or dst.len<9	true	refused	if level==0 or dst.len<9: return false
+index.lsrk	11	1	or	and	refused	if tag>4 or parent>nodes or arm>arms: return 4294967295
+index.lsrk	11	1	tag>4 or parent>nodes or arm>arms	false	refused	if tag>4 or parent>nodes or arm>arms: return 4294967295
+index.lsrk	11	1	>	>=	refused	if tag>4 or parent>nodes or arm>arms: return 4294967295
+index.lsrk	11	1	or	and	refused	if tag>4 or parent>nodes or arm>arms: return 4294967295
+index.lsrk	12	1	tag==4	true	refused	if tag==4:
+index.lsrk	13	1	arm==0 or (flags&1)==0	true	refused	if arm==0 or (flags&1)==0: return 4294967294
+index.lsrk	15	1	!=	==	refused	if tag==1 and (flags&1)!=0: return 4294967294
+index.lsrk	15	1	tag==1 and (flags&1)!=0	false	refused	if tag==1 and (flags&1)!=0: return 4294967294
+index.lsrk	16	1	!=	==	refused	if parent!=0: return parent
+index.lsrk	30	1	<	<=	refused	while i<size/2:
+index.lsrk	32	1	<	<=	refused	if child+1<size and ce_snapshot_order(rows:, id: ids[lo+child+1])>ce_snapshot_order(rows:, id: ids[lo+child]): child=child+1
+index.lsrk	34	1	ce_snapshot_order(rows:, id: next)<=key	true	refused	if ce_snapshot_order(rows:, id: next)<=key: break
+index.lsrk	46	1	end>1	false	refused	while end>1:
+index.lsrk	56	1	rows.len%6!=0	true	refused	if rows.len%6!=0: return 2
+index.lsrk	57	1	as_u64(nodes)+as_u64(arms)*2+2>4294967294	false	refused	if as_u64(nodes)+as_u64(arms)*2+2>4294967294: return 2
+index.lsrk	57	1	>	>=	refused	if as_u64(nodes)+as_u64(arms)*2+2>4294967294: return 2
+index.lsrk	60	1	offsets.len<=end or each.len<nodes or ids.len<count	false	refused	if offsets.len<=end or each.len<nodes or ids.len<count: return 1
+index.lsrk	60	1	<=	<	refused	if offsets.len<=end or each.len<nodes or ids.len<count: return 1
+index.lsrk	60	1	<	<=	refused	if offsets.len<=end or each.len<nodes or ids.len<count: return 1
+index.lsrk	60	1	or	and	refused	if offsets.len<=end or each.len<nodes or ids.len<count: return 1
+index.lsrk	61	1	<	<=	refused	for i in 0..<offsets.len: offsets[i]=0
+index.lsrk	62	1	<	<=	refused	for i in 0..<nodes: each[i]=0
+index.lsrk	63	1	<	<=	refused	for i in 0..<count:
+index.lsrk	66	1	==	!=	refused	if b==4294967295: return 2
+index.lsrk	66	1	b==4294967295	false	refused	if b==4294967295: return 2
+index.lsrk	66	1	b==4294967295	true	refused	if b==4294967295: return 2
+index.lsrk	67	1	==	!=	refused	if b==4294967294: continue
+index.lsrk	67	1	b==4294967294	false	refused	if b==4294967294: continue
+index.lsrk	70	1	and	or	refused	if rows[at]==1 and parent!=0 and (rows[at+5]&2)!=0:
+index.lsrk	70	1	rows[at]==1 and parent!=0 and (rows[at+5]&2)!=0	false	refused	if rows[at]==1 and parent!=0 and (rows[at+5]&2)!=0:
+index.lsrk	72	1	id==4294967295	true	refused	if id==4294967295: return 2
+index.lsrk	72	1	==	!=	refused	if id==4294967295: return 2
+index.lsrk	78	1	>	>=	refused	while left>0:
+index.lsrk	78	1	left>0	false	refused	while left>0:
+index.lsrk	91	1	>	>=	SURVIVED	if hi-lo>16:
+index.lsrk	91	1	hi-lo>16	true	SURVIVED	if hi-lo>16:
+index.lsrk	91	1	hi-lo>16	false	SURVIVED	if hi-lo>16:
+index.lsrk	98	1	j>lo	false	refused	while j>lo:
+index.lsrk	98	1	>	>=	refused	while j>lo:
+index.lsrk	100	1	rows[prev*6+4]<=order	false	refused	if rows[prev*6+4]<=order: break
+code.lsrk	6	1	==	!=	refused	return op==33 and operand==0
+code.lsrk	26	1	!=	==	refused	if flags[root]!=0: continue
+code.lsrk	31	1	true	false	refused	while true:
+code.lsrk	42	1	op!=7	false	refused	if op!=7: continue
+code.lsrk	64	1	and	or	refused	return pc<=raw.len and raw.len-pc>=6 and raw[pc]==38 and raw.read_u16_le(pc+1)==0 and raw[pc+3]==12
+code.lsrk	76	1	target<18 or target>raw.len	true	refused	if target<18 or target>raw.len: return 5
+code.lsrk	78	1	!=	==	refused	if suffix!=2 and suffix!=3: return 5
+code.lsrk	78	1	suffix!=2 and suffix!=3	true	refused	if suffix!=2 and suffix!=3: return 5
+code.lsrk	80	1	suffix==3 and raw[target+2]!=40	false	refused	if suffix==3 and raw[target+2]!=40: return 5
+code.lsrk	83	1	raw[eq]!=21 or eq<=16	false	refused	if raw[eq]!=21 or eq<=16: return 5
+code.lsrk	101	1	(op>=29 and op<=31) or (op>=37 and op<=40) or op==48 or op==49	true	refused	if (op>=29 and op<=31) or (op>=37 and op<=40) or op==48 or op==49: return 5
+code.lsrk	101	1	<=	<	refused	if (op>=29 and op<=31) or (op>=37 and op<=40) or op==48 or op==49: return 5
+code.lsrk	107	1	>=	>	refused	if count>=steps.len/2: return 1
+code.lsrk	126	1	<	<=	refused	for i in 0..<keys.len:
+code.lsrk	144	1	<	<=	refused	for step in 0..<table.len:
+code.lsrk	147	1	keys[id-1]==key	false	refused	if keys[id-1]==key: return id
+code.lsrk	147	1	==	!=	refused	if keys[id-1]==key: return id
+code.lsrk	162	1	or	and	refused	if count>capacity or used>steps.len/2: return -2
+code.lsrk	173	1	>	>=	refused	if handle>count: return -2
+code.lsrk	180	1	as_u32(result>>32)==CE_SNAPSHOT_SPACE	true	refused	if as_u32(result>>32)==CE_SNAPSHOT_SPACE: return -1
+code.lsrk	201	1	==	!=	refused	if n==0: return 0
+code.lsrk	201	1	n==0	false	refused	if n==0: return 0
+code.lsrk	213	1	handle==0	true	refused	if handle==0: return 2
+code.lsrk	218	1	==	!=	refused	if entries[p+2]==0 or (entries[p]==left and entries[p+1]==right):
+code.lsrk	218	1	==	!=	refused	if entries[p+2]==0 or (entries[p]==left and entries[p+1]==right):
+code.lsrk	242	1	>	>=	refused	if parent>nodes: return 4294967295
+code.lsrk	243	1	parent!=0	false	refused	if parent!=0: return parent
+code.lsrk	244	1	arm==0	true	refused	if arm==0: return 0
+code.lsrk	245	1	arm>arms or arm>=4294967295-nodes	false	refused	if arm>arms or arm>=4294967295-nodes: return 4294967295
+code.lsrk	257	1	kind==2	true	refused	"if kind==2: return ce_snapshot_message(text: b""invalid roster operand"", edit output:)"
+code.lsrk	263	1	CE_SNAPSHOT_ROSTER[i]!=0	true	refused	if CE_SNAPSHOT_ROSTER[i]!=0: continue
+code.lsrk	272	1	kind==1	true	refused	"if kind==1: at=ce_snapshot_message(text: b""Malformed { pc: "", edit output:)"
+code.lsrk	282	1	==	!=	refused	if kind==1:
+code.lsrk	303	1	at>bytes.len or key.len>bytes.len-at	true	refused	if at>bytes.len or key.len>bytes.len-at: return false
+code.lsrk	318	1	or	and	refused	if fields.len%2!=0 or table.len<=count or keys.len<count: return 1
+code.lsrk	343	1	table.len==0	false	refused	if table.len==0: return 0
+code.lsrk	347	1	id==0 or id>fields.len/2	false	refused	if id==0 or id>fields.len/2: return 0
+code.lsrk	347	1	>	>=	refused	if id==0 or id>fields.len/2: return 0
+code.lsrk	362	1	row.len<7	false	refused	if row.len<7: return 1
+code.lsrk	363	1	tag>5	false	refused	if tag>5: return 2

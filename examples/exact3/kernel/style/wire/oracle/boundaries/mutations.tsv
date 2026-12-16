@@ -1,0 +1,6 @@
+oneByte	if n>=5:	if true:
+badOp	values.len<4 or (op!=10 and op!=11)	values.len<4 and (op!=10 and op!=11)
+intrinsicEnd	if tag==1 and kind<3: return 26+kind	if tag==1 and kind<=3: return 26+kind
+lastRow	if row>36:	if row>=36:
+missingNight	if night>(values.len-dark)/6: return 0	if false: return 0
+extraTiming	if n!=1: return 0	if false: return 0

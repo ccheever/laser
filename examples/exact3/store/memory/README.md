@@ -57,7 +57,12 @@ table visible. The limit is 4,294,967,295 bytes across all directories,
 including 24 bytes per directory plus path bytes and six bytes per row
 plus its key and value. A conservative reservation can refuse earlier.
 Lookup scans sorted rows. A merge copies the directory and can move
-later directories. A full reverse visit is quadratic.
+later directories. A full reverse visit is quadratic. Opening n distinct
+directories in a growing registry also costs O(n²) in total because each
+new path scans all previous identities. In one loaded Linux audit run,
+100,000 open_next calls took 21.2 s in K and 0.60 s in Rust. At 640,000
+calls they took 530.5 s and 6.39 s respectively. Every answer matched.
+These timings describe that workload and host only.
 
 The native implementation also builds **store/api/native/backing.lsrk**
 from the Exact3 examples root with --owner SapiBacking. K owns the arenas,
@@ -65,6 +70,13 @@ growth and cleanup. The C shim allocates the generated owner slot and
 reborrows its arena buffers because the compiler cannot turn an Arena
 into a Slice. This relies on the pinned compiler's generated field order.
 Rust marshals inputs and copies public results. Wasm uses disjoint loans.
+
+The native adapter lends at most 256 keys per request, so even a
+reply containing a maximum-size value per key fits a u32 loan.
+It forwards overlong keys to K with a bounded prefix and reports
+their original byte count. `check.sh bench` compares 4,180,000
+references to one 1,024-byte key against Rust, then repeats with a
+bad final key. Packing the first list at once takes 4,297,040,000 bytes.
 
 ## Reproduce
 
@@ -77,8 +89,12 @@ wasm-ld records the skipped link and replay explicitly. Set SDKROOT on
 macOS if the default SDK is incompatible with lld.
 
 `./check.sh k` tests and builds the committed K with no Rust tree.
-Each seeded mutation has a 60-second deadline. A timeout fails the
-check. Direct Laser calls have 180 seconds and each reference or integration
+Each seeded mutation command has a 60-second deadline. A timeout fails
+the check. The full run verifies the recorded seeds against the compiler
+pin and hashes of joined tests, vectors, mutation table, owner where used
+and scripts. On a miss it runs the fixed-vector comparison first and
+requires a failing three-arm test for each remaining edit.
+Direct Laser calls have 180 seconds and each reference or integration
 stage has 600 seconds, including its child processes.
 The full check also reharvests Rust, compares both frozen vectors and
 their K encoding, rejects mutations, compares native and Wasm outputs
@@ -94,15 +110,17 @@ non-UTF-8 bytes. Reopen epochs and destruction results expose identity.
 
 The full check also compiles the staged adapter beside the original
 crate. Each probe requires the expected K entry counter to advance
-and the answer to match Rust. The generated comparisons and negative
-controls run in this separate binary. The join uses C locale ordering.
+and the answer to match Rust. In a second pass the audit archive changes
+one K reply per process. The public answer must change without a trap.
+The generated comparisons and negative controls use this separate binary.
+The join uses C locale ordering.
 After all stages run, a stale compiler or Rust pin, source hash, Lean
 total or required comparison count fails the check. Inspect the new
 report in the build directory before updating the committed copy.
 
-The differential harness has 576 local lines and 596 shared lines
+The differential harness has 607 local lines and 749 shared lines
 in store/api/oracle. These include the generated-input tests and call
-counter harness. The adapter has 342 local lines and 211
+counter harness. The adapter has 335 local lines and 250
 shared lines. Counts exclude the entry script, mutation data, generated
 vectors and bindings, and original Rust declarations and tests copied
 during the run. None count as ported source.

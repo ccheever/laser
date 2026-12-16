@@ -18,7 +18,7 @@ def inputs(source,tests):
     paths.update(Path("vendor").rglob("*.lsrk"))
     paths.update(Path("../shared").glob("*.lsrk"))
     paths.update(Path(name) for name in ("sources.order","../types.lsrk","../oracle/replay_result.py",
-        "oracle/seeds.tsv","oracle/vectors.jsonl","oracle/replay.lsrk","oracle/restore.lsrk"))
+        "oracle/seeds.tsv","oracle/witness.tsv","oracle/vectors.jsonl","oracle/replay.lsrk","oracle/restore.lsrk"))
     paths.update(Path("oracle").glob("*.py"))
     return dict(compiler_pin=os.environ["K_PIN"],source=digest(source.encode()),tests=digest(tests.encode()),
                 files={str(p):digest(p.read_bytes()) for p in sorted(paths)})
@@ -54,6 +54,13 @@ def check(dest,source,tests,report):
         name=next(k for k,v in items.items() if old in v)
         assert old in owned and old!=new,seed
         groups.setdefault(name,[]).append((i,seed,old,new))
+    # A previous failing test can locate a smaller control. A name is
+    # only a hint. Run the current, unchanged body on both programs.
+    witnesses={}
+    for line in Path("oracle/witness.tsv").read_text().splitlines():
+        seed,case=line.rsplit("\t",1)
+        assert seed in seeds and seed not in witnesses and case.startswith("test_")
+        witnesses[seed]=case
     def run(path,program):
         path.write_text(program)
         result=subprocess.run([os.environ["LASER"],"test",path.name,"--json"],cwd=dest,text=True,capture_output=True)
@@ -65,7 +72,11 @@ def check(dest,source,tests,report):
     def sweep(entry):
         name,group=entry
         reached=impacted(items,name)
-        selected="".join(v for k,v in items.items() if k.startswith("test_") and reached.intersection(WORD.findall(v)))
+        cases={k:v for k,v in items.items() if k.startswith("test_") and reached.intersection(WORD.findall(v))}
+        preferred={witnesses.get(seed) for _,seed,_,_ in group}
+        if preferred<=cases.keys():
+            cases={k:v for k,v in cases.items() if k in preferred}
+        selected="".join(cases.values())
         helpers="".join(v for k,v in declarations(tests).items() if not k.startswith("test_"))
         small=None
         if selected:
@@ -95,6 +106,7 @@ def check(dest,source,tests,report):
             assert len(failed)==answer["failed"]
             print("refused",i+1,name,failed[0],flush=True)
             results[i]=dict(seed=seed,subject=name,fast=fast,failed=failed,
+                            control=list(cases) if fast else "full",
                             command=f"$LASER test {path.name} --json")
     results=[None]*len(seeds)
     with ThreadPoolExecutor(max_workers=2) as pool:

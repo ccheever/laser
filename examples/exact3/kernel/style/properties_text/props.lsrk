@@ -1,3 +1,4 @@
+from "types.lsrk" import KsPropList, KsPropEntry
 // Only keys cross the search boundary. Equal ids reuse the existing
 // value slot. A miss returns the insertion point under the found flag.
 @export_abi
@@ -53,3 +54,31 @@ fn ks_pt_update(edit keys: Slice[u32],edit values: Slice[u32],count,id,value: u3
 		values[at]=value
 		n+=1
 	return (as_u64(n)<<32)|as_u64(old)
+
+// After the sorted prefix, slots up to the pool high-water mark form
+// the free stack. Removal pushes the displaced slot. Replacement keeps
+// its slot. A new key reuses the most recently released slot first.
+@export_abi
+pub fn ks_pt_pool_write(edit keys: Slice[u32],edit slots: Slice[u32],count,allocated,id: u32,put: bool) -> u64:
+	facets fuel
+	if count>allocated or allocated>slots.len or count>keys.len: return ~as_u64(0)
+	var slot=SC_NONE
+	if put:
+		let found=ks_pt_position(keys: keys.take(count),id:)
+		if (found>>32)!=0: slot=slots[as_u32(found)]
+		else if count<allocated: slot=slots[count]
+		else: slot=count
+	let r=ks_pt_update(edit keys:,edit values: slots,count:,id:,value: slot)
+	if r== ~as_u64(0): return r
+	let next=as_u32(r>>32)
+	if not put:
+		slot=as_u32(r)
+		if next<count: slots[next]=slot
+	return (as_u64(next)<<32)|as_u64(slot)
+
+@export_abi
+pub fn ks_pt_entry(keys,slots: Slice[u32],count,index: u32) -> KsPropEntry:
+	let list=KsPropList(first: 0,count:)
+	let at=ks_prop_list_iter(list:,index:)
+	if at>=keys.len or at>=slots.len: return KsPropEntry(id: SC_NONE,value: SC_NONE)
+	return KsPropEntry(id: keys[at],value: slots[at])

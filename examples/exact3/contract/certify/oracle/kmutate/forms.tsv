@@ -1,41 +1,41 @@
 file	line	class	was	became	result	seconds	source
-forms.lsrk	7	1	!=	==	refused	5	if h[2]!=0: return 0
+forms.lsrk	7	1	!=	==	refused	8	if h[2]!=0: return 0
 forms.lsrk	16	1	!=	==	refused	5	while it!=0:
-forms.lsrk	43	1	!=	==	refused	7	if a!=0 and cc_eq(h:, a: h[h[a]], b: h[item]): a=h[a+1]
-forms.lsrk	43	1	a!=0 and cc_eq(h:, a: h[h[a]], b: h[item])	false	refused	5	if a!=0 and cc_eq(h:, a: h[h[a]], b: h[item]): a=h[a+1]
-forms.lsrk	45	1	and	or	refused	5	while prev!=0 and h[2]==0:
-forms.lsrk	64	1	!=	==	refused	5	while p!=0:
-forms.lsrk	68	1	or	and	refused	8	if d==0 or h[d+2]==0: return cc_named(edit h:, left: b"`", a: key, right: b"` lacks integrality")
-forms.lsrk	82	1	xs==4294967295	true	refused	8	if xs==4294967295: return cc_error(edit h:, t: b"overflow")
-forms.lsrk	88	1	form==0	true	refused	6	if form==0: return 0
-forms.lsrk	90	1	x.hi==cv_SIGN and x.lo==0	true	refused	6	if x.hi==cv_SIGN and x.lo==0: return cc_error(edit h:, t: b"overflow")
-forms.lsrk	92	1	strict	false	refused	9	if strict: rhs=cv_add(l: rhs, r: cv_neg(cv_small(1)))
-forms.lsrk	104	1	==	!=	refused	8	if mag.lo%d.lo==0: return cv_neg(q)
-forms.lsrk	104	1	mag.lo%d.lo==0	false	refused	6	if mag.lo%d.lo==0: return cv_neg(q)
-forms.lsrk	110	1	==	!=	refused	6	return x.hi==cv_SIGN and x.lo==0
+forms.lsrk	40	1	not	(removed)	refused	4	if not cc_less(h:, a: key, b: h[item]): break
+forms.lsrk	43	1	!=	==	refused	4	if a!=0 and cc_eq(h:, a: h[h[a]], b: h[item]): a=h[a+1]
+forms.lsrk	64	1	p!=0	false	refused	6	while p!=0:
+forms.lsrk	88	1	form==0	false	refused	7	if form==0: return 0
+forms.lsrk	92	1	strict	false	refused	6	if strict: rhs=cv_add(l: rhs, r: cv_neg(cv_small(1)))
+forms.lsrk	104	1	==	!=	refused	5	if mag.lo%d.lo==0: return cv_neg(q)
+forms.lsrk	110	1	==	!=	refused	7	return x.hi==cv_SIGN and x.lo==0
 forms.lsrk	110	1	==	!=	refused	5	return x.hi==cv_SIGN and x.lo==0
-forms.lsrk	117	1	>=	>	refused	9	let over=((l.hi^r.hi)&(l.hi^x.hi))>=cv_SIGN
-forms.lsrk	144	1	c.hi>=cv_SIGN	false	refused	7	if c.hi>=cv_SIGN:
-forms.lsrk	144	1	c.hi>=cv_SIGN	true	refused	5	if c.hi>=cv_SIGN:
-forms.lsrk	146	1	cc_min(rhs)	true	refused	8	if cc_min(rhs): fault=2
-forms.lsrk	148	1	t.bad	false	refused	6	if t.bad: fault=3
-forms.lsrk	151	1	false	true	refused	7	else: lo=cc_tighter(edit h:, at: lo, b: cc_floor(x: cv_add(l: t, r: cv_neg(cv_small(1))), d: cv_neg(c)), upper: false)
-forms.lsrk	156	1	d==0	false	SURVIVED	11	if d==0: return 0
-forms.lsrk	157	1	h[d+3]!=0	false	refused	5	if h[d+3]!=0:
-forms.lsrk	157	1	h[d+3]!=0	true	refused	6	if h[d+3]!=0:
-forms.lsrk	164	1	a.bad or b.bad	true	refused	7	if a.bad or b.bad: return 0
-forms.lsrk	164	1	or	and	SURVIVED	11	if a.bad or b.bad: return 0
-forms.lsrk	172	1	==	!=	refused	6	while p!=0 and h[2]==0:
-forms.lsrk	174	1	==	!=	refused	6	if iv==0 or h[iv]==0 or h[iv+1]==0: return 0
-forms.lsrk	179	1	a.bad or b.bad	false	SURVIVED	11	if a.bad or b.bad: return 0
-forms.lsrk	192	1	p==0	false	SURVIVED	14	if p==0: return false
-forms.lsrk	192	1	p==0	true	refused	5	if p==0: return false
-forms.lsrk	193	1	<	<=	refused	0	for i in 0..<2:
-forms.lsrk	196	1	true	false	refused	5	return true
-forms.lsrk	200	1	or	and	refused	8	if h[x]!=1 or h[y]!=1: return cc_error(edit h:, t: b"non-int")
-forms.lsrk	200	1	h[x]!=1 or h[y]!=1	true	refused	5	if h[x]!=1 or h[y]!=1: return cc_error(edit h:, t: b"non-int")
-forms.lsrk	226	1	==	!=	refused	8	if op==2:
-forms.lsrk	234	1	and	or	refused	8	if lv==0 and h[st]!=0: lv=h[h[h[st]]]
-forms.lsrk	248	1	==	!=	refused	6	if op==0: return cc_scaled(edit h:, a:, b:, factor: cv_small(1))
-forms.lsrk	249	1	==	!=	refused	6	if op==1: return cc_scaled(edit h:, a:, b:, factor: cv_neg(cv_small(1)))
-forms.lsrk	249	1	op==1	true	refused	6	if op==1: return cc_scaled(edit h:, a:, b:, factor: cv_neg(cv_small(1)))
+forms.lsrk	118	1	or	and	SURVIVED	30	return cv_Wide(hi: x.hi, lo: x.lo, bad: over or l.bad or r.bad)
+forms.lsrk	149	1	not cc_min(c)	true	refused	10	if not cc_min(c): b=cc_floor(x: cv_Wide(hi: t.hi, lo: t.lo, bad: false), d: cv_neg(c))
+forms.lsrk	149	1	not cc_min(c)	false	refused	7	if not cc_min(c): b=cc_floor(x: cv_Wide(hi: t.hi, lo: t.lo, bad: false), d: cv_neg(c))
+forms.lsrk	150	1	>=	>	refused	8	else if t.hi>=cv_SIGN: b=cv_small(1)
+forms.lsrk	151	1	false	true	refused	8	lo=cc_tighter(edit h:, at: lo, b:, upper: false)
+forms.lsrk	152	1	c.hi>=cv_SIGN	true	refused	7	else if c.hi>=cv_SIGN:
+forms.lsrk	156	1	t.bad	false	refused	9	if t.bad: fault=3
+forms.lsrk	160	1	true	false	refused	5	else: hi=cc_tighter(edit h:, at: hi, b: cc_floor(x: rhs, d: c), upper: true)
+forms.lsrk	162	1	fault!=0	true	refused	7	if fault!=0: return cc_panic(edit h:, code: fault)
+forms.lsrk	164	1	d==0	true	refused	4	if d==0: return 0
+forms.lsrk	166	1	false	true	SURVIVED	23	lo=cc_tighter(edit h:, at: lo, b: cc_w(h:, a: h[h[d+3]]), upper: false)
+forms.lsrk	172	1	or	and	SURVIVED	24	if a.bad or b.bad: return 0
+forms.lsrk	180	1	==	!=	refused	4	while p!=0 and h[2]==0:
+forms.lsrk	182	1	==	!=	refused	4	if iv==0 or h[iv]==0 or h[iv+1]==0: return 0
+forms.lsrk	187	1	or	and	SURVIVED	18	if a.bad or b.bad: return 0
+forms.lsrk	188	1	cv_less(l: a, r: b)	true	refused	9	if cv_less(l: a, r: b):
+forms.lsrk	194	1	or	and	SURVIVED	24	if lo.bad or hi.bad: return 0
+forms.lsrk	203	1	>	>=	refused	6	if x.hi!=0 or x.lo>cv_MAX: return false
+forms.lsrk	203	1	x.hi!=0 or x.lo>cv_MAX	true	refused	5	if x.hi!=0 or x.lo>cv_MAX: return false
+forms.lsrk	209	1	cc_fi(edit h:, st:, v: x)==0 or cc_fi(edit h:, st:, v: y)==0	false	refused	19	if cc_fi(edit h:, st:, v: x)==0 or cc_fi(edit h:, st:, v: y)==0: return 0
+forms.lsrk	221	1	and	or	refused	5	if op==2 and h[y+2]!=0:
+forms.lsrk	221	1	op==2 and h[y+2]!=0	true	refused	8	if op==2 and h[y+2]!=0:
+forms.lsrk	221	1	==	!=	refused	9	if op==2 and h[y+2]!=0:
+forms.lsrk	234	1	==	!=	refused	5	if op==2:
+forms.lsrk	238	1	cv_less(l: u, r: v)	true	SURVIVED	19	if cv_less(l: u, r: v): result_iv=cc_range(edit h:, a: u, b: v)
+forms.lsrk	238	1	cv_less(l: u, r: v)	false	refused	5	if cv_less(l: u, r: v): result_iv=cc_range(edit h:, a: u, b: v)
+forms.lsrk	244	1	cc_find(h:, rows: h[st], name: lv)==0	true	refused	8	if cc_find(h:, rows: h[st], name: lv)==0:
+forms.lsrk	256	1	==	!=	refused	6	if op==0: return cc_scaled(edit h:, a:, b:, factor: cv_small(1))
+forms.lsrk	257	1	==	!=	refused	9	if op==1: return cc_scaled(edit h:, a:, b:, factor: cv_neg(cv_small(1)))
+forms.lsrk	257	1	op==1	false	refused	6	if op==1: return cc_scaled(edit h:, a:, b:, factor: cv_neg(cv_small(1)))

@@ -1,5 +1,26 @@
 ## For the lead
 
+### Published diagnostics at 2eb275736a
+
+reports.lsrk imports ClCollectionArgs and the two operations from
+shared/collection_args.lsrk. Pass the original packed result for main
+and flow checks (kind 0). K maps the later template, nested and inset
+results (kinds 1, 2 and 3) and selects the authored occurrence.
+The return is the selected syntax handle plus one. Zero publishes
+nothing. Supply nine output words, message scratch and 32 more bytes
+than scratch for the combined ID and text. The parent already stages
+both writers through groups.production_source. The isolated join
+uses stage_collection_args and qualifies its overlapping exports.
+
+The diagnostic seam is sufficient for all 34 codes. To remove the
+remaining Rust conversions in collection.rs, provide the inferred
+key display along with the checked scope, expanded class and fold
+results for the same occurrence generation. Dynamic margins need
+length and mixed or relative dimension resolution under the active
+host and theme mode. The color and role operations alone cannot
+supply this. The remaining margin and reveal errors still need their
+own rendered arguments and source spans.
+
 Use `sources.txt` in order after the frozen records, foundation and
 locales. Include the number module in `base.txt` once. The equivalent
 standalone join is `python3 -B collections/oracle/join.py`. With
@@ -34,8 +55,7 @@ It does not use a private copy of ClStore or change the shared schema.
 * cl_check_collection reads four words per attribute in authored order.
   cl_col_attr, cl_col_string and cl_col_points supply the ordinals and
   numeric flags. The result packs the attribute ordinal above the
-  refusal code. See oracle/adapter/check.inc for code-to-diagnostic
-  mapping. Supply class rows after inline for flow and before inline for
+  refusal code. Pass it intact to cl_col_report for the diagnostic. Supply class rows after inline for flow and before inline for
   nested bounds. Use cl_col_mode once per mode and reset first per host.
 * cl_col_finalize owns three u64 words for phase, generation and serial.
   On status 3 entry should issue op 7 exactly once, retain the unpublished
@@ -78,7 +98,7 @@ It does not use a private copy of ClStore or change the shared schema.
   a substituted expression must fail before ks_scale_evaluate can
   look it up again.
 * In the parent, run
-  `runpy.run_path(str(src/'collections/oracle/linked.py'))['parent'](source,work)`
+  `runpy.run_path(str(src/'collections/oracle/parent.py'))['parent'](source,work)`
   on the result of groups.assemble before import_records and use the
   returned source. The current flat join removes imports and selects
   only the builder roots from shared/admission. The helper adds the
@@ -86,6 +106,10 @@ It does not use a private copy of ClStore or change the shared schema.
   shared declarations. It stages the style API beside the root, keeping
   its other exports private and separating colliding record names.
   It checks the common KsStyleValue layout before using the import.
+  The params bundle already defines ks_scale_column and
+  ks_scale_evaluate. The helper checks both bodies against the style
+  API after removing the private params prefix and omits the duplicate
+  imports only on a match. Using linked.py alone now shadows both.
   The original bundle under vendor/kernel/style comes from
   `shared/vendor.py DEST value resolve scale shadows` in kernel/style.
 * cl_col_body opens a checked region, calls cl_checked_emit and lends
@@ -184,15 +208,33 @@ It does not use a private copy of ClStore or change the shared schema.
 
 ### Parent integration
 
-Use all seventeen entries from sources.txt. The parent installer can
-invoke install.py through runpy. The scratch overlay exposes the raw
-lexical frames in contract-types, adds the lowering generation to
-Lowerer and exposes the Asm append operation and Plan byte interner.
-The generated Rust syntax conversions use the frozen K declaration
-order in vendor/contract/syntax/shared.lsrk. No Rust file participates
-in the production join.
+Use the nineteen entries from sources.txt. The lead still needs to
+call the parent.py hook above. To reproduce the combined build from
+the collections directory, give the script a fresh directory.
 
-The earlier vendor comparison for color/common.lsrk passed at
-03cc742837. The parent assembler included all seventeen entries in
-its 557-file manifest.
-The combined native build certified 31,841 of 50,112 sites with Lean.
+```sh
+work=$(mktemp -d)
+python3 -B oracle/parent.py "$work"
+(cd "$work" && "$LASER" build combined.lsrk --release --lean --static-lib libcombined.a --emit-abi abi)
+```
+
+At 31a620780c the helper took 636 source files, including all 19 from
+collections. Lean approved 38,730 of 61,502 sites. This verifies the
+combined library build. The integrated tests use the group overlay.
+
+The scratch installer exposes the raw lexical frames in contract-types,
+adds the lowering generation to Lowerer and exposes the Asm append
+operation and Plan byte interner. Syntax conversions use the frozen K
+declaration order in vendor/contract/syntax/shared.lsrk. The document
+bridge now queues children and writes parents in postorder. Preserve
+that traversal when projecting deep expressions. The margin bridge
+sends the outcome of every style lookup to cl_col_margin, including
+fallbacks, signed zero, hairlines and codec failures.
+
+The hosted test driver links a second library under the clf_ prefix.
+It supplies the statement cursor, same-component action expansion,
+printer and served refresh and read checks for cases that finish
+before lowering. The copies under oracle/vendor come from the syntax
+and types ports. Keep these out of the parent production manifest.
+The parent still needs a bound theme and the typed Plan job described
+above. See repro/README.md for the two outstanding requests.

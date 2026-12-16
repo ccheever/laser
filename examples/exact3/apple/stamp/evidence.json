@@ -61,13 +61,13 @@
     {
       "rung": 1,
       "command": "laser verify ast.lsrk --target=native64 --lean --json",
-      "approved": 1966,
+      "approved": 1967,
       "residual": 1316
     },
     {
       "rung": 1,
       "command": "laser verify ast.lsrk --target=wasm32 --lean --json",
-      "approved": 1966,
+      "approved": 1967,
       "residual": 1316
     },
     {
@@ -210,6 +210,28 @@
       ]
     }
   ],
+  "mutation_history": {
+    "samples": 520,
+    "modules": 13,
+    "pins": {
+      "fs_confined": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+      "gesture": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+      "build": "91ed8193ec878057442a32463ff2c33e4a7b57be",
+      "classify": "91ed8193ec878057442a32463ff2c33e4a7b57be",
+      "host_manifest": "91ed8193ec878057442a32463ff2c33e4a7b57be",
+      "info": "91ed8193ec878057442a32463ff2c33e4a7b57be",
+      "lib": "91ed8193ec878057442a32463ff2c33e4a7b57be",
+      "manifest_impact": "91ed8193ec878057442a32463ff2c33e4a7b57be",
+      "plist": "91ed8193ec878057442a32463ff2c33e4a7b57be",
+      "privacy": "91ed8193ec878057442a32463ff2c33e4a7b57be",
+      "publication": "91ed8193ec878057442a32463ff2c33e4a7b57be",
+      "stamp": "91ed8193ec878057442a32463ff2c33e4a7b57be",
+      "vectors": "91ed8193ec878057442a32463ff2c33e4a7b57be"
+    },
+    "current_compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "manifest_sha256": "1c6f26afef18fc79ce7c177ebd1544ea8303ecc36c315cad57825b3d5b55f706",
+    "scope": "Historical sweeps. No current sweep claimed for changed peers or compiler."
+  },
   "base": {
     "snapshot": "007",
     "files": [
@@ -247,6 +269,19 @@
     ]
   },
   "raw_names": "passed",
+  "impact_indices": [
+    "INDEX\t0\tOk(StampPlist)",
+    "INDEX\t1\tOk(StampEntitlements)",
+    "INDEX\t2\tOk(StampPayload)",
+    "INDEX\t3\tOk(NativeBinary)",
+    "INDEX\t4\tOk(MetadataOnly)",
+    "INDEX\t5\tOk(Scoped)",
+    "INDEX\t6\tErr(Error(\"invalid value: integer `6`, expected variant index 0 <= i < 6\"))",
+    "INDEX\t7\tErr(Error(\"invalid value: integer `7`, expected variant index 0 <= i < 6\"))",
+    "INDEX\t4294967295\tErr(Error(\"invalid value: integer `4294967295`, expected variant index 0 <= i < 6\"))",
+    "INDEX\t4294967296\tErr(Error(\"invalid value: integer `4294967296`, expected variant index 0 <= i < 6\"))",
+    "INDEX\t18446744073709551615\tErr(Error(\"invalid value: integer `18446744073709551615`, expected variant index 0 <= i < 6\"))"
+  ],
   "harvest": {
     "case": 21,
     "classify": 89,
@@ -285,6 +320,11 @@
         "ignored": 7
       }
     ],
+    "inventory": {
+      "bindings": 78,
+      "sites": 86,
+      "routes": 93
+    },
     "witnesses": {
       "ast_host_text": "seeded_unknown_manifest_key_fails_closed_at_every_scope",
       "ast_contract": "seeded_unknown_manifest_key_fails_closed_at_every_scope",
@@ -296,7 +336,7 @@
       "ast_surface": "seeded_unknown_manifest_key_fails_closed_at_every_scope",
       "ast_key": "seeded_unknown_manifest_key_fails_closed_at_every_scope",
       "ast_reason": "seeded_unknown_manifest_key_fails_closed_at_every_scope",
-      "ast_sort": "seeded_unknown_manifest_key_fails_closed_at_every_scope",
+      "ast_sort/entries": "seeded_unknown_manifest_key_fails_closed_at_every_scope",
       "ast_ignore": "seeded_unknown_manifest_key_fails_closed_at_every_scope",
       "ast_scan": "seeded_unknown_manifest_key_fails_closed_at_every_scope",
       "ast_dataset": "seeded_unknown_manifest_key_fails_closed_at_every_scope",
@@ -321,25 +361,30 @@
       "ast_row_default": "seeded_gesture_feedback_needs_a_per_app_host",
       "ast_heading": "seeded_gesture_feedback_needs_a_per_app_host",
       "ast_carried": "seeded_gesture_feedback_needs_a_per_app_host",
-      "ast_step": "seeded_gesture_feedback_needs_a_per_app_host",
+      "ast_step/start": "seeded_gesture_feedback_needs_a_per_app_host",
       "ast_event/start": "seeded_gesture_feedback_needs_a_per_app_host",
       "ast_verify_host": "seeded_gesture_feedback_needs_a_per_app_host",
       "ast_clean": "seeded_gesture_feedback_needs_a_per_app_host",
-      "ast_io/read": "seeded_gesture_feedback_needs_a_per_app_host",
+      "ast_io/read/start": "seeded_gesture_feedback_needs_a_per_app_host",
+      "ast_io/read/next": "seeded_gesture_feedback_needs_a_per_app_host",
       "ast_validate": "seeded_gesture_feedback_needs_a_per_app_host",
       "ast_template": "seeded_gesture_feedback_needs_a_per_app_host",
       "ast_event/done": "seeded_gesture_feedback_needs_a_per_app_host",
-      "ast_matches": "seeded_gesture_feedback_needs_a_per_app_host",
+      "ast_step/complete": "seeded_gesture_feedback_needs_a_per_app_host",
+      "ast_matches/core": "seeded_gesture_feedback_needs_a_per_app_host",
       "ast_admit": "seeded_gesture_feedback_needs_a_per_app_host",
       "ast_vector_mode": "seeded_gesture_feedback_needs_a_per_app_host",
       "ast_publication/stage": "seeded_gesture_feedback_needs_a_per_app_host",
       "ast_stem": "seeded_gesture_feedback_needs_a_per_app_host",
-      "ast_walk/copy": "seeded_gesture_feedback_needs_a_per_app_host",
-      "ast_io/write": "seeded_gesture_feedback_needs_a_per_app_host",
+      "ast_walk/copy/start": "seeded_gesture_feedback_needs_a_per_app_host",
+      "ast_walk/copy/next": "seeded_gesture_feedback_needs_a_per_app_host",
+      "ast_io/write/start": "seeded_gesture_feedback_needs_a_per_app_host",
+      "ast_io/write/next": "seeded_gesture_feedback_needs_a_per_app_host",
       "ast_info": "seeded_gesture_feedback_needs_a_per_app_host",
       "ast_stacks": "seeded_gesture_feedback_needs_a_per_app_host",
       "ast_bundle": "seeded_gesture_feedback_needs_a_per_app_host",
-      "ast_walk/size": "seeded_gesture_feedback_needs_a_per_app_host",
+      "ast_walk/size/start": "seeded_gesture_feedback_needs_a_per_app_host",
+      "ast_walk/size/next": "seeded_gesture_feedback_needs_a_per_app_host",
       "ast_slashes": "seeded_gesture_feedback_needs_a_per_app_host",
       "ast_sort_paths": "seeded_gesture_feedback_needs_a_per_app_host",
       "ast_sizes": "seeded_gesture_feedback_needs_a_per_app_host",
@@ -348,20 +393,26 @@
       "ast_publication/publish": "seeded_gesture_feedback_needs_a_per_app_host",
       "ast_io_kind": "seeded_host_abi_digest_and_commit_mismatches_are_refused",
       "ast_io_message": "seeded_host_abi_digest_and_commit_mismatches_are_refused",
+      "ast_step/cleanup": "seeded_host_abi_digest_and_commit_mismatches_are_refused",
+      "ast_matches/optional": "seeded_host_abi_digest_and_commit_mismatches_are_refused",
       "ast_xml": "seeded_xml_escaping_and_bundle_identity_validation",
-      "ast_refusal": "seeded_xml_escaping_and_bundle_identity_validation",
+      "ast_refusal/size": "seeded_xml_escaping_and_bundle_identity_validation",
+      "ast_refusal/write": "seeded_xml_escaping_and_bundle_identity_validation",
       "ast_family": "checkout_free_unsigned_stamp_emits_bundle_receipts_and_live_step_events",
       "ast_category": "checkout_free_unsigned_stamp_emits_bundle_receipts_and_live_step_events",
       "ast_credit": "empirical_q1_corpus_count_across_workspace_apps",
       "ast_drawings": "empirical_q1_corpus_count_across_workspace_apps",
+      "ast_choose/select": "empirical_q1_corpus_count_across_workspace_apps",
       "ast_product": "empirical_q1_corpus_count_across_workspace_apps",
-      "ast_fonts": "collect_bundled_fonts_enforces_component_symlink_confinement",
+      "ast_fonts/discovered": "collect_bundled_fonts_enforces_component_symlink_confinement",
+      "ast_fonts/declared": "collect_bundled_fonts_enforces_component_symlink_confinement",
       "ast_png": "branches",
+      "ast_sort/resources": "branches",
       "ast_descendant": "branches",
-      "ast_choose/select": "apple_template_keeps_its_name_and_is_baked_once",
       "ast_sdk": "extra",
       "ast_error": "extra",
-      "ast_impact_index": "extra",
+      "ast_impact_index/decode": "extra",
+      "ast_impact_index/encode": "extra",
       "ast_impact_encode": "extra",
       "ast_annotation": "extra",
       "ast_impact/root": "extra",
@@ -393,7 +444,8 @@
       "ast_event/done",
       "ast_event/start",
       "ast_family",
-      "ast_fonts",
+      "ast_fonts/declared",
+      "ast_fonts/discovered",
       "ast_grants",
       "ast_heading",
       "ast_hex",
@@ -405,14 +457,18 @@
       "ast_impact/platform",
       "ast_impact/root",
       "ast_impact_encode",
-      "ast_impact_index",
+      "ast_impact_index/decode",
+      "ast_impact_index/encode",
       "ast_info",
-      "ast_io/read",
-      "ast_io/write",
+      "ast_io/read/next",
+      "ast_io/read/start",
+      "ast_io/write/next",
+      "ast_io/write/start",
       "ast_io_kind",
       "ast_io_message",
       "ast_key",
-      "ast_matches",
+      "ast_matches/core",
+      "ast_matches/optional",
       "ast_minimum",
       "ast_needed",
       "ast_options",
@@ -425,7 +481,8 @@
       "ast_publication/publish",
       "ast_publication/stage",
       "ast_reason",
-      "ast_refusal",
+      "ast_refusal/size",
+      "ast_refusal/write",
       "ast_resource",
       "ast_row_default",
       "ast_scan",
@@ -435,11 +492,14 @@
       "ast_sites",
       "ast_sizes",
       "ast_slashes",
-      "ast_sort",
+      "ast_sort/entries",
+      "ast_sort/resources",
       "ast_sort_paths",
       "ast_stacks",
       "ast_stem",
-      "ast_step",
+      "ast_step/cleanup",
+      "ast_step/complete",
+      "ast_step/start",
       "ast_style",
       "ast_surface",
       "ast_target",
@@ -449,8 +509,10 @@
       "ast_vector_mode",
       "ast_verify_host",
       "ast_version",
-      "ast_walk/copy",
-      "ast_walk/size",
+      "ast_walk/copy/next",
+      "ast_walk/copy/start",
+      "ast_walk/size/next",
+      "ast_walk/size/start",
       "ast_xml"
     ],
     "differential_commands": [
@@ -475,18 +537,102 @@
   },
   "generated": {
     "command": "rustc -O oracle/generate.rs && generated 1000000",
+    "stock_entries": 19,
     "rust_fallbacks": [
       {
         "adapter": "fs_confined.rs",
+        "entry": "fs_confined::clean_relative",
+        "refused": "missing K routes ['ast_clean'], unexpected []"
+      },
+      {
+        "adapter": "fs_confined.rs",
+        "entry": "fs_confined::join_confined",
+        "refused": "missing K routes ['ast_prefix'], unexpected []"
+      },
+      {
+        "adapter": "fs_confined.rs",
+        "entry": "fs_confined::read_no_follow",
+        "refused": "missing K routes ['ast_io/read/next', 'ast_io/read/start'], unexpected []"
+      },
+      {
+        "adapter": "fs_confined.rs",
+        "entry": "fs_confined::write_file_mode",
+        "refused": "missing K routes ['ast_io/write/next', 'ast_io/write/start'], unexpected []"
+      },
+      {
+        "adapter": "fs_confined.rs",
+        "entry": "fs_confined::copy_dir_confined",
+        "refused": "missing K routes ['ast_walk/copy/next', 'ast_walk/copy/start'], unexpected []"
+      },
+      {
+        "adapter": "fs_confined.rs",
+        "entry": "fs_confined::dir_bytes",
+        "refused": "missing K routes ['ast_sizes', 'ast_slashes', 'ast_sort_paths', 'ast_walk/size/next', 'ast_walk/size/start'], unexpected []"
+      },
+      {
+        "adapter": "fs_confined.rs",
+        "entry": "fs_confined::sorted_entries",
+        "refused": "missing K routes ['ast_sort/entries'], unexpected []"
+      },
+      {
+        "adapter": "fs_confined.rs",
+        "entry": "fs_confined::relative_order",
         "refused": "missing K routes ['ast_sort_paths'], unexpected []"
       },
       {
         "adapter": "gesture.rs",
+        "entry": "gesture::has_gesture",
+        "refused": "missing K routes ['ast_dataset'], unexpected []"
+      },
+      {
+        "adapter": "gesture.rs",
+        "entry": "gesture::presentation_style",
+        "refused": "missing K routes ['ast_presentation'], unexpected []"
+      },
+      {
+        "adapter": "gesture.rs",
+        "entry": "gesture::needs_gesture_bridge",
         "refused": "missing K routes ['ast_bridge'], unexpected []"
       },
       {
         "adapter": "manifest_impact.rs",
+        "entry": "manifest_impact::top_level",
         "refused": "missing K routes ['ast_impact/root'], unexpected []"
+      },
+      {
+        "adapter": "manifest_impact.rs",
+        "entry": "manifest_impact::app_key",
+        "refused": "missing K routes ['ast_impact/app'], unexpected []"
+      },
+      {
+        "adapter": "manifest_impact.rs",
+        "entry": "manifest_impact::host_platform",
+        "refused": "missing K routes ['ast_impact/platform'], unexpected []"
+      },
+      {
+        "adapter": "manifest_impact.rs",
+        "entry": "manifest_impact::host_ios_key",
+        "refused": "missing K routes ['ast_impact/ios'], unexpected []"
+      },
+      {
+        "adapter": "manifest_impact.rs",
+        "entry": "manifest_impact::serialize",
+        "refused": "missing K routes ['ast_impact_encode', 'ast_impact_index/encode'], unexpected []"
+      },
+      {
+        "adapter": "manifest_impact.rs",
+        "entry": "manifest_impact::visit_u64",
+        "refused": "missing K routes ['ast_impact_index/decode'], unexpected []"
+      },
+      {
+        "adapter": "manifest_impact.rs",
+        "entry": "manifest_impact::visit_bytes",
+        "refused": "missing K routes ['ast_annotation'], unexpected []"
+      },
+      {
+        "adapter": "manifest_impact.rs",
+        "entry": "manifest_impact::deserialize",
+        "refused": "missing K routes ['ast_annotation', 'ast_impact_index/decode'], unexpected []"
       }
     ],
     "build_panics": 16,
@@ -503,6 +649,7 @@
       "host_ios_key": 1000000,
       "host_platform": 1000000,
       "id": 1000000,
+      "impact_index": 1000000,
       "impact_json": 1000000,
       "impact_serde": 1000000,
       "manifest_reason": 1000000,
@@ -524,34 +671,34 @@
     "depth_cases": 24,
     "privacy": [
       {
-        "adapted_ns": 259769,
+        "adapted_ns": 348175,
         "bytes": 42991,
         "categories": 200,
-        "rust_ns": 63941
+        "rust_ns": 92444
       },
       {
-        "adapted_ns": 563480,
+        "adapted_ns": 771952,
         "bytes": 85591,
         "categories": 400,
-        "rust_ns": 110217
+        "rust_ns": 152597
       },
       {
-        "adapted_ns": 1273986,
+        "adapted_ns": 1670431,
         "bytes": 170791,
         "categories": 800,
-        "rust_ns": 250902
+        "rust_ns": 407967
       },
       {
-        "adapted_ns": 2606022,
+        "adapted_ns": 3451852,
         "bytes": 341191,
         "categories": 1600,
-        "rust_ns": 735965
+        "rust_ns": 1279887
       },
       {
-        "adapted_ns": 5560239,
+        "adapted_ns": 7774482,
         "bytes": 681991,
         "categories": 3200,
-        "rust_ns": 1711639
+        "rust_ns": 4441143
       }
     ],
     "seed": "0xbef0125a14ef3ed1",

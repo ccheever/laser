@@ -152,3 +152,28 @@ A separate kmutate sweep on 3214567e exercised all 27 generated edits
 in shared/refusal.lsrk against the joined tests and frozen Rust vectors.
 All 27 were refused and none timed out. The current full module has
 169/327 sites approved on each target.
+
+## Round 4
+
+F1 exposed a blind spot in the entry counters. Calling K and returning
+a separately computed answer advanced the counter. The full check now
+runs 12 clean probes over 8 entries, then replays each probe in a fresh
+process against a separately instrumented archive. It changes one
+logical status or output after the K function succeeds. Each invocation
+must observe the injected reply and produce a different public answer.
+A crash, a missing call or the original answer fails this control.
+A scratch validate_key that called K and ignored its answer failed with
+`adapter ignored laser_sapi_check`.
+
+Removed the second append of refusal_tests.lsrk from run.sh. The three
+imported tests appear once in the file actually tested and left on disk.
+The three error strings that carry host text now stream a UTF-8 tail
+after the K-formatted first part. The check compares a multibyte reason
+crossing the 64 KiB boundary. Key lists use the same bounded transport
+as Memory, with the first error and original key length preserved.
+
+The joined K, tests and vectors are unchanged. The earlier per-file
+kmutate sweeps retain their recorded pins. The separate seeded checks
+on 3214567e rejected 9 edits in the frozen replay and 16 in the three-arm
+suite. The full check verifies their input hashes and compiler pin in
+evidence.json. A change invalidates reuse and reruns the seeds.

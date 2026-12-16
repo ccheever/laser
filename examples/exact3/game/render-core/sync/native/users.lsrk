@@ -1,0 +1,88 @@
+// Extra users are linked in insertion order. Zero is the end of a chain.
+// Scope zero denotes the world, otherwise one plus the ViewId.
+record RcSyncUser:
+	producer: u32
+	scope: u64
+	owner: GcRenderOwner
+	kind: u32
+	item: u32
+	refs: u32
+	link: u32
+
+fn rc_sync_release(edit pool: GcPayloadPool, edit cells: Arena[GcPayloadCell], edit bytes: Arena[u8], key: GcRenderOwner) -> bool:
+	facets no_gc, fuel
+	requires pool.used<=bytes.len
+	var owned=key
+	return gc_owner_release(edit pool:,edit cells:,edit bytes:,edit owner: owned)
+
+fn rc_sync_link(edit rows: Arena[RcSyncPose], edit users: Arena[RcSyncUser], index,prev,link: u32) -> bool:
+	if prev==0:
+		rows[index].head=link
+	else:
+		let at=prev-1
+		users[at].link=link
+	return true
+
+// Return 1 for a count update, 2 for a new edge, 3 for retirement,
+// 4 for an absent removal, 0 for invalid input or missing storage.
+// Resolve the whole key, including entity generation or instance bytes.
+fn rc_sync_change(edit rows: Arena[RcSyncPose], edit users: Arena[RcSyncUser], edit counts: RcSyncCounts, edit pool: GcPayloadPool, edit cells: Arena[GcPayloadCell], edit bytes: Arena[u8], index,producer: u32, scope: u64, instance: bool, hi,lo: u32, key: Slice[u8], kind,item: u32, add: bool) -> u32:
+	facets no_gc, fuel
+	requires pool.used<=pool.limit
+	requires pool.used<=bytes.len
+	if index>=rows.len or kind>3 or scope>4294967296: return 0
+	var who=gc_owner_entity(index: hi,generation: lo)
+	if instance:
+		who=gc_owner_empty()
+		if not gc_owner_instance(edit pool:,edit cells:,edit bytes:,edit dst: who,namespace: hi,index: lo,value: key): return 0
+	var prev: u32=0
+	var link=rows.at(index).head
+	while link!=0:
+		var user=users.at(link-1)
+		if user.producer==producer and user.scope==scope and user.kind==kind and user.item==item and gc_owner_equal(edit cells:,left: user.owner,right: who):
+			if not rc_sync_release(edit pool:,edit cells:,edit bytes:,key: who): return 0
+			if add:
+				if user.refs==0xffffffff: return 0
+				user.refs+=1
+			else:
+				user.refs-=1
+			if user.refs!=0:
+				users[link-1]=user
+				return 1
+			if not rc_sync_release(edit pool:,edit cells:,edit bytes:,key: user.owner): return 0
+			let detached=rc_sync_link(edit rows:,edit users:,index:,prev:,link: user.link)
+			user.owner=gc_owner_empty()
+			user.link=counts.free
+			users[link-1]=user
+			counts.free=link
+			counts.total-=1
+			return 3
+		prev=link
+		link=user.link
+	if not add:
+		let dropped=rc_sync_release(edit pool:,edit cells:,edit bytes:,key: who)
+		return 4
+	var incoming=RcSyncUser(producer:,scope:,owner: who,kind:,item:,refs: 1,link: 0)
+	link=counts.free
+	if link==0:
+		if not users.push(incoming):
+			let dropped=rc_sync_release(edit pool:,edit cells:,edit bytes:,key: who)
+			return 0
+		link=users.len
+	else:
+		counts.free=users.at(link-1).link
+		users[link-1]=incoming
+	let attached=rc_sync_link(edit rows:,edit users:,index:,prev:,link:)
+	counts.total+=1
+	return 2
+
+fn rc_sync_user(users: Arena[RcSyncUser], link: u32, edit dst: Slice[u64]) -> bool:
+	if dst.len!=5 or link==0 or link>users.len: return false
+	let user=users.at(link-1)
+	if user.refs==0: return false
+	dst[0]=as_u64(user.producer)
+	dst[1]=user.scope
+	dst[2]=as_u64(user.kind)
+	dst[3]=as_u64(user.item)
+	dst[4]=as_u64(user.link)
+	return true

@@ -1,0 +1,48 @@
+// A direct batch carries pairs of (kind << 32 | id, payload).
+// Kind 5 gives a byte count. Primitive rows carry raw bits.
+// Return one view operation per accepted value in submission order.
+// A new pending slot appends a view. Replacements invalidate only
+// the previous view at the same ordinal.
+fn cp_session_direct_batch(mounted: bool, edit roots: Arena[CpSessionNumber], edit slots: Arena[PlanValuesSlot], edit cells: Arena[PlanValue], data: Slice[u8], pairs: Slice[u64], edit msg: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	if msg.len==0: return 8
+	msg[0]=0
+	if not mounted: return 0
+	if pairs.len%2!=0: return 8
+	let count=pairs.len/2
+	if count>=msg.len: return 6
+	var expected: u64=0
+	for i in 0..<count:
+		let tag=pairs[i*2]>>32
+		let word=pairs[i*2+1]
+		if tag==0 or tag>5: return 8
+		if tag==2 and word>1: return 8
+		if (tag==3 or tag==4) and word!=0: return 8
+		if tag==5:
+			if word>as_u64(data.len)-expected: return 8
+			expected+=word
+	if expected!=as_u64(data.len): return 8
+	var call: FixedArray[u64,10]=fixed_new()
+	var pos: u32=0
+	for i in 0..<count:
+		let id=pairs[i*2]&0xffffffff
+		let tag=pairs[i*2]>>32
+		let word=pairs[i*2+1]
+		let at=cp_session_payload_at(roots:, id:)
+		let append=at==roots.len or not roots.at(at).has_pending
+		call[0]=id
+		call[1]=word
+		call[2]=tag
+		var code: u32=116
+		var size: u32=0
+		if tag==5:
+			code=228
+			size=as_u32(word)
+		let status=cp_session_set_payload(edit roots:, edit slots:, edit cells:, op: code, key: data.tail(pos).take(size), edit msg: call.as_mut_slice())
+		if status!=0: return status
+		pos+=size
+		var update=call[0]
+		if append: update=update|0x100000000
+		msg[i+1]=update
+		msg[0]+=1
+	return 0

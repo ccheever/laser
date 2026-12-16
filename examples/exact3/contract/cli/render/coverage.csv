@@ -1,5 +1,5 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-contract/cli/src/diff.rs,160,src,complete,2,diff.lsrk,K indexes lines and three-line anchors. Retry word and UTF-8 output loans.
-contract/cli/src/excerpt.rs,135,src,complete,2,excerpt.lsrk cap.lsrk,K selects indexes and requests CompileSession::contract_overlay and std::fs::read. Rust lends bytes and moves selected diagnostics.
+contract/cli/src/diff.rs,160,src,complete,2,diff.lsrk wide.lsrk,K indexes lines and three-line anchors. Beyond one u32 loan the group adapter pages inputs and scratch and streams output using u64 offsets.
+contract/cli/src/excerpt.rs,135,src,complete,2,excerpt.lsrk cap.lsrk wide.lsrk,K requests CompileSession::contract_overlay and std::fs::read. Group adapter pages text and keys beyond one u32 loan. Rust moves K-selected diagnostics.
 contract/cli/tests/it/fmt.rs,446,test,replayed,2,oracle/format.lsrk diff.lsrk,All eight direct cases. K checks 176 source/printer diffs and 14 CLI results. Rust supplies printer and plans.
 contract/cli/tests/it/unsaved.rs,214,test,replayed,2,oracle/editor.lsrk excerpt.lsrk,Both direct cases. K checks 28 invocations including overlay choice and ordered excerpts. Rust supplies compiler and symbols.

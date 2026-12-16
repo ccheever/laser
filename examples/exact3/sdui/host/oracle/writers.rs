@@ -350,7 +350,55 @@ mod writers {
         };
     }
 
+    fn audit_charts() {
+        let probe = include_str!(concat!(env!("SH_ABI"), "/../zeros.txt"));
+        let mut pairs = 0;
+        for line in probe.lines() {
+            let fields: Vec<_> = line.split_whitespace()
+                .map(|s| f64::from_bits(s.parse().unwrap())).collect();
+            let points = [fields[0], fields[1]].map(|v| SeriesPoint { x: v, y: v });
+            let got = chart_adapter::lower_chart(ChartMark::Line, 0, "revenue", &points, NumFmt::Usd, 300., 150.).unwrap();
+            let expected = [fields[2],fields[3]].map(|v| (v as f32).to_bits());
+            assert_eq!([got.x_min.to_bits(),got.x_max.to_bits()], expected);
+            assert_eq!([got.y_min.to_bits(),got.y_max.to_bits()], expected);
+            pairs += 1;
+        }
+        assert_eq!(pairs,4);
+        use ChartMark::*;
+        let cases: [(ChartMark, &[(f64, f64)]); 14] = [
+            (Line, &[(-0.,1.), (0.,2.)]),
+            (Line, &[(0.,1.), (-0.,2.)]),
+            (Bar, &[(1.,-0.)]),
+            (Area, &[(-0.,-0.)]),
+            (Area, &[(1.,0.), (2.,-0.)]),
+            (Scatter, &[(0.,0.), (-0.,-0.)]),
+            (Sparkline, &[(-0.,5.), (0.,5.)]),
+            (Line, &[(-0.,-0.), (-0.,-0.)]),
+            (Scatter, &[(-f64::MAX,1.), (f64::MAX,2.)]),
+            (Line, &[(0.,1.), (5e-13,2.)]),
+            (Bar, &[(1.,-1e300), (2.,1e300)]),
+            (Pie, &[(1.,0.), (2.,-0.)]),
+            (Pie, &[(1.,f64::MIN_POSITIVE), (2.,f64::from_bits(1))]),
+            (Sparkline, &[(0.,-0.)]),
+        ];
+        for (i,(mark,coords)) in cases.into_iter().enumerate() {
+            let pts:Vec<_>=coords.iter().map(|&(x,y)|SeriesPoint{x,y}).collect();
+            let stock=lower_chart(mark,0,"revenue",&pts,NumFmt::Usd,300.,150.);
+            let got=chart_adapter::lower_chart(mark,0,"revenue",&pts,NumFmt::Usd,300.,150.);
+            assert!(same_chart!(&got,&stock), "A{} Rust {stock:?}, K {got:?}", i+1);
+            if i==8 { assert_eq!(got.unwrap_err(),"runtime vector rejected: non-finite float"); }
+            else { assert!(got.is_ok()); }
+        }
+        let targets:Vec<_>=[-0.,0.,0.,f32::MAX].into_iter().enumerate()
+            .map(|(i,x)|ChartHitTarget{x,y:0.,series_idx:0,point_idx:i as _,raw_x:0.,raw_y:0.,label:String::new()}).collect();
+        for pointer in [-0.,0.,f32::MIN_POSITIVE,-f32::from_bits(1),f32::MAX,f32::NEG_INFINITY,1e38,3.4e38] {
+            assert_eq!(chart_adapter::scrub_nearest(&targets,pointer),scrub_nearest(&targets,pointer));
+        }
+        println!("rustc -O zero pairs {pairs}, stock charts A1-A14, scrub S1-S8");
+    }
+
     fn charts() {
+        audit_charts();
         let mut seed = 0xc1c2c5;
         let mut accepted = [0usize; 6];
         let mut refused = [0usize; 6];

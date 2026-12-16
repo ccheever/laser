@@ -43,7 +43,7 @@ impl DomainInputs {
             }
             data.slots.extend([slot.init.offset, slot.init.len]);
         }
-        for (path, (_, source)) in files {
+        for (path, (_, source)) in files.iter() {
             let key = data.append(path_bytes(path));
             for component in source.components.iter().chain(&source.members) {
                 for state in &component.states {

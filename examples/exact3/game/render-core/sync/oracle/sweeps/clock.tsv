@@ -1,0 +1,38 @@
+file	line	class	was	became	result	seconds	source
+mutant.lsrk	12	3	0	1	refused	1	return RcSyncClock(revision: 0,serial: 0,tick: 0,epoch: 0,uploaded: 0)
+mutant.lsrk	12	3	0	1	refused	1	return RcSyncClock(revision: 0,serial: 0,tick: 0,epoch: 0,uploaded: 0)
+mutant.lsrk	12	3	0	1	refused	1	return RcSyncClock(revision: 0,serial: 0,tick: 0,epoch: 0,uploaded: 0)
+mutant.lsrk	12	3	0	1	refused	1	return RcSyncClock(revision: 0,serial: 0,tick: 0,epoch: 0,uploaded: 0)
+mutant.lsrk	12	3	0	1	refused	1	return RcSyncClock(revision: 0,serial: 0,tick: 0,epoch: 0,uploaded: 0)
+mutant.lsrk	17	1	not same	false	refused	1	if not same:
+mutant.lsrk	17	1	not	(removed)	refused	1	if not same:
+mutant.lsrk	17	1	not same	true	refused	1	if not same:
+mutant.lsrk	18	3	0	1	refused	1	clock.revision=0
+mutant.lsrk	19	3	7	8	refused	1	return 7
+mutant.lsrk	19	3	7	6	refused	1	return 7
+mutant.lsrk	20	1	restart	false	refused	1	if restart: return 3
+mutant.lsrk	20	1	restart	true	refused	1	if restart: return 3
+mutant.lsrk	20	3	3	4	refused	0	if restart: return 3
+mutant.lsrk	20	3	3	2	refused	1	if restart: return 3
+mutant.lsrk	21	1	!=	==	refused	1	if tick!=clock.tick or count_presents: return 1
+mutant.lsrk	21	1	tick!=clock.tick or count_presents	false	refused	1	if tick!=clock.tick or count_presents: return 1
+mutant.lsrk	21	1	tick!=clock.tick or count_presents	true	refused	1	if tick!=clock.tick or count_presents: return 1
+mutant.lsrk	21	1	or	and	refused	1	if tick!=clock.tick or count_presents: return 1
+mutant.lsrk	21	3	1	2	refused	1	if tick!=clock.tick or count_presents: return 1
+mutant.lsrk	21	3	1	0	refused	1	if tick!=clock.tick or count_presents: return 1
+mutant.lsrk	22	3	0	1	refused	1	return 0
+mutant.lsrk	35	1	after<before	false	refused	1	if after<before: return false
+mutant.lsrk	35	1	false	true	refused	1	if after<before: return false
+mutant.lsrk	35	1	after<before	true	refused	1	if after<before: return false
+mutant.lsrk	35	1	<	<=	refused	1	if after<before: return false
+mutant.lsrk	36	2	-	+	refused	1	clock.uploaded=after-before
+mutant.lsrk	38	1	world or cleanup	false	refused	1	if world or cleanup: clock.epoch=epoch+1
+mutant.lsrk	38	1	world or cleanup	true	refused	1	if world or cleanup: clock.epoch=epoch+1
+mutant.lsrk	38	1	or	and	refused	1	if world or cleanup: clock.epoch=epoch+1
+mutant.lsrk	38	2	+	-	refused	1	if world or cleanup: clock.epoch=epoch+1
+mutant.lsrk	38	3	1	2	refused	1	if world or cleanup: clock.epoch=epoch+1
+mutant.lsrk	38	3	1	0	refused	1	if world or cleanup: clock.epoch=epoch+1
+mutant.lsrk	39	1	true	false	refused	1	return true
+mutant.lsrk	43	1	or	and	refused	1	return tick==last or not once
+mutant.lsrk	43	1	==	!=	refused	1	return tick==last or not once
+mutant.lsrk	43	1	not	(removed)	refused	1	return tick==last or not once

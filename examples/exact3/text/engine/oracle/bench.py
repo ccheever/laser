@@ -13,7 +13,7 @@ from assemble import scratch, here, assemble, integrated
 
 
 # Bit order is checked by the two metered executables after their workloads.
-owners = ("parts", "scan", "paragraph", "store", "te_direction", "te_css")
+owners = ("parts", "scan", "paragraph", "store", "te_direction", "te_css", "buffer")
 
 
 def layout_bindings(run):
@@ -21,6 +21,11 @@ def layout_bindings(run):
     # crates independent of their C archives until the final link, so that
     # both the item store and the paragraph can use the heap meter.
     dest = stage("bench_integrated")
+    glyph = dest/"itemize_owner/lib.rs"
+    directive = '#[link(name="itemize_buffer",kind="static")] extern "C" {}'
+    wrapper = glyph.read_text()
+    assert wrapper.count(directive) == 1
+    glyph.write_text(wrapper.replace(directive, ""))
     paragraph = scratch/"paragraph/paragraph.rs"
     directive = '#[link(name="store",kind="static")] extern "C" {}'
     source = paragraph.read_text()
@@ -46,8 +51,9 @@ def meter_owners(run):
     objects = []
     for index, name in enumerate(owners):
         obj = "measured_"+name+".o"
+        folder = "glyph_owner" if name=="buffer" else name
         run("clang", "-std=c11", "-O3", "-ffp-contract=off", "-DTE_OWNER="+str(1 << index),
-            "-include", here/"oracle/meter.h", "-c", name+"/"+name+".c", "-o", obj)
+            "-include", here/"oracle/meter.h", "-c", folder+"/"+name+".c", "-o", obj)
         objects.append(obj)
     (scratch/"libmeasured.a").unlink(missing_ok=True)
     run("llvm-ar", "rcsD", "libmeasured.a", *objects)

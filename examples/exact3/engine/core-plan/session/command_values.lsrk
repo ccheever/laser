@@ -20,7 +20,7 @@ fn cp_session_release_queue(edit queue: Arena[u64], edit slots: Arena[PlanValues
 	while queue.len>0: queue.pop()
 	return true
 
-fn cp_session_stage_queue(edit stage: Arena[u64], edit slots: Arena[PlanValuesSlot], edit cells: Arena[PlanValue], data: Slice[u8], sizes: Slice[u64], edit msg: Slice[u64], first: u64) -> u32:
+fn cp_session_stage_queue(edit stage: Arena[u64], edit slots: Arena[PlanValuesSlot], edit cells: Arena[PlanValue], data: Slice[u8], sizes: Slice[u64], edit msg: Slice[u64], first: u64, live: bool) -> u32:
 	facets no_gc, fuel
 	var fields: FixedArray[u64,3]=fixed_new()
 	var pos: u32=0
@@ -36,6 +36,7 @@ fn cp_session_stage_queue(edit stage: Arena[u64], edit slots: Arena[PlanValuesSl
 		let length=as_u32(sizes[i*2+1])
 		let text=as_u32(sizes[i*2+1]>>32)
 		if length>data.len-pos: return 8
+		if live and (text!=0 or length==0): return 8
 		if text!=0:
 			if length!=0 or arity==0 or text-1>data.len-pos: return 8
 			pos+=text-1
@@ -45,10 +46,13 @@ fn cp_session_stage_queue(edit stage: Arena[u64], edit slots: Arena[PlanValuesSl
 		if length!=0:
 			if length<5 or data[pos]!=6 or data.read_u32_le(pos+1)!=arity: return 8
 			var r=plan_reader_new()
-			let list=plan_value_from_bytes(edit slots:, edit cells:, edit r:, data: data.tail(pos).take(length))
+			let wire=data.tail(pos).take(length)
+			var list=plan_value_unit()
+			if live: list=cp_runtime_decode(edit slots:, edit cells:, data: wire, edit r:)
+			else: list=plan_value_from_bytes(edit slots:, edit cells:, edit r:, data: wire)
 			if plan_value_tag(list)==255:
 				if r.error.tag==PLAN_CAPACITY: return 6
-				if r.error.tag!=PLAN_NON_FINITE_VALUE: return 8
+				if live or r.error.tag!=PLAN_NON_FINITE_VALUE: return 8
 			else:
 				if plan_value_tag(list)!=6 or plan_items_as_slice(slots:, v: list).len!=arity:
 					let discarded=plan_value_release(edit slots:, cells:, v: list)
@@ -73,12 +77,18 @@ fn cp_session_stage_queue(edit stage: Arena[u64], edit slots: Arena[PlanValuesSl
 // before every list, name and argument count has been accepted.
 fn cp_session_queue_values(edit s: CpSessionMeta, edit rows: Arena[u64], edit slots: Arena[PlanValuesSlot], edit cells: Arena[PlanValue], data: Slice[u8], sizes: Slice[u64], edit msg: Slice[u64]) -> u32:
 	facets no_gc, fuel
+	return cp_session_submit_queue(edit s:, edit rows:, edit slots:, edit cells:, data:, sizes:, edit msg:, live: false)
+
+// Only persistence clients can declare an external loan. Live
+// commands keep a complete argument list through delivery.
+fn cp_session_submit_queue(edit s: CpSessionMeta, edit rows: Arena[u64], edit slots: Arena[PlanValuesSlot], edit cells: Arena[PlanValue], data: Slice[u8], sizes: Slice[u64], edit msg: Slice[u64], live: bool) -> u32:
+	facets no_gc, fuel
 	if sizes.len%2!=0 or msg.len<=sizes.len/2 or msg[0]>1: return 8
 	if not s.pooled and rows.len!=s.modal_end: return 8
 	var at=s.modal_end
 	let commit=msg[0]!=0
 	var stage: Arena[u64]=arena_new(0)
-	var status=cp_session_stage_queue(edit stage:, edit slots:, edit cells:, data:, sizes:, edit msg:, first: s.command_loan)
+	var status=cp_session_stage_queue(edit stage:, edit slots:, edit cells:, data:, sizes:, edit msg:, first: s.command_loan, live:)
 	let width=stage.len
 	if status==0 and commit:
 		status=cp_session_commit_queue(edit s:, edit rows:, data:, sizes:, width:)

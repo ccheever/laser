@@ -68,3 +68,43 @@ pub(super) fn literal(value:&Value)->Option<String> {
     };
     k::write(|d|k::web_expr_literal(tag,wrapped,bits,s.as_bytes(),d).unwrap())
 }
+
+fn policy(op:Opcode,id:u32,checked:bool)->u8 {
+    let mut dst=[0;512];
+    let n=k::web_expr_policy(op as u32,id,checked,&mut dst).unwrap();
+    if n == -3 {return 0;}
+    assert!(n>0);
+    dst[0]
+}
+pub(super) fn optional_result(f:Stdlib)->bool {
+    policy(Opcode::Call,f as u32,false)&16!=0
+}
+pub(super) fn joins_strings(i:&Instruction)->bool {
+    policy(i.op,i.args[0] as u32,false)&2!=0
+}
+fn instruction_policy(plan:&Plan,i:&Instruction)->u8 {
+    let id=i.args[0] as u32;
+    let checked=i.op==Opcode::LoadDerive && crate::derive::read_may_refuse(plan,id);
+    policy(i.op,id,checked)
+}
+pub(super) fn ordered_instruction(plan:&Plan,i:&Instruction)->bool {
+    instruction_policy(plan,i)&4!=0
+}
+pub(super) fn can_refuse(plan:&Plan,i:&Instruction)->bool {
+    instruction_policy(plan,i)&8!=0
+}
+
+fn page_list_call(plan:&Plan,f:Stdlib,args:&[Entry])->Checked<Entry> {
+    let mut data=Vec::new();
+    for arg in args {
+        data.extend_from_slice(&u32::try_from(arg.js.len()).unwrap().to_le_bytes());
+        data.extend_from_slice(arg.js.as_bytes());
+    }
+    let js=k::write(|dst|k::web_expr_page_call(f as u32,&data,dst).unwrap()).unwrap();
+    match f {
+        Stdlib::Range=>Helper::Range.require(plan),
+        Stdlib::Join=>Helper::CheckedJoin.require(plan),
+        _=>{}
+    }
+    Ok(entry(js,matches!(f,Stdlib::Join|Stdlib::Sum|Stdlib::Includes|Stdlib::IndexOf)))
+}

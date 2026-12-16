@@ -1,47 +1,41 @@
 file	line	class	was	became	result	seconds	source
 session/input.lsrk	6	1	or	and	refused	2	if x.len<9 or rows.len<16: return false
-session/input.lsrk	7	1	x[5]!=0	false	refused	1	if x[5]!=0:
-session/input.lsrk	7	1	x[5]!=0	true	refused	1	if x[5]!=0:
-session/input.lsrk	8	1	false	true	refused	1	if x[6]==0: return false
-session/input.lsrk	8	1	x[6]==0	true	refused	1	if x[6]==0: return false
-session/input.lsrk	10	1	or	and	refused	1	if x[3]==0 or x[4]!=0: return false
-session/input.lsrk	10	1	==	!=	refused	1	if x[3]==0 or x[4]!=0: return false
-session/input.lsrk	18	1	x[1]!=0 or x[2]!=0	true	refused	2	if x[1]!=0 or x[2]!=0: bits=bits|2
-session/input.lsrk	18	1	!=	==	refused	2	if x[1]!=0 or x[2]!=0: bits=bits|2
-session/input.lsrk	18	1	or	and	refused	2	if x[1]!=0 or x[2]!=0: bits=bits|2
+session/input.lsrk	7	1	x[5]!=0	false	refused	3	if x[5]!=0:
+session/input.lsrk	8	1	false	true	refused	5	if x[6]==0: return false
+session/input.lsrk	8	1	x[6]==0	true	refused	4	if x[6]==0: return false
+session/input.lsrk	10	1	or	and	refused	3	if x[3]==0 or x[4]!=0: return false
+session/input.lsrk	10	1	==	!=	refused	5	if x[3]==0 or x[4]!=0: return false
+session/input.lsrk	18	1	x[1]!=0 or x[2]!=0	true	refused	4	if x[1]!=0 or x[2]!=0: bits=bits|2
+session/input.lsrk	18	1	!=	==	refused	3	if x[1]!=0 or x[2]!=0: bits=bits|2
+session/input.lsrk	18	1	or	and	refused	4	if x[1]!=0 or x[2]!=0: bits=bits|2
 session/input.lsrk	27	1	local!=0 and (kind==1 or kind==3)	false	refused	2	if local!=0 and (kind==1 or kind==3): pump=4
-session/input.lsrk	27	1	local!=0 and (kind==1 or kind==3)	true	refused	1	if local!=0 and (kind==1 or kind==3): pump=4
-session/input.lsrk	27	1	or	and	refused	1	if local!=0 and (kind==1 or kind==3): pump=4
+session/input.lsrk	27	1	local!=0 and (kind==1 or kind==3)	true	refused	5	if local!=0 and (kind==1 or kind==3): pump=4
 session/input.lsrk	28	1	v==0	false	refused	2	if v==0: return pump|1
 session/input.lsrk	29	1	v==2 and (kind==1 or kind==2 or kind==4 or kind==5)	true	refused	3	if v==2 and (kind==1 or kind==2 or kind==4 or kind==5): return pump|1
-session/input.lsrk	29	1	==	!=	refused	1	if v==2 and (kind==1 or kind==2 or kind==4 or kind==5): return pump|1
-session/input.lsrk	29	1	==	!=	refused	1	if v==2 and (kind==1 or kind==2 or kind==4 or kind==5): return pump|1
-session/input.lsrk	29	1	or	and	refused	1	if v==2 and (kind==1 or kind==2 or kind==4 or kind==5): return pump|1
-session/input.lsrk	31	1	v==1 and kind==9	false	refused	1	if v==1 and kind==9: return pump|1
-session/input.lsrk	36	1	x.len<5	false	refused	1	if x.len<5: return 0
-session/input.lsrk	36	1	x.len<5	true	refused	1	if x.len<5: return 0
-session/input.lsrk	37	1	==	!=	refused	1	if op==1: return ah_lib_set_dark(x:)
-session/input.lsrk	38	1	==	!=	refused	1	if op==2:
-session/input.lsrk	41	1	==	!=	refused	1	if op==3: return as_u64(x[0]==0 and x[1]==0 and x[2]==0)
-session/input.lsrk	42	1	!=	==	refused	1	if op==4: return as_u64(x[0]!=0 and (x[1]==0 or (x[2]!=0 and x[3]==x[4])))
-session/input.lsrk	42	1	op==4	true	refused	1	if op==4: return as_u64(x[0]!=0 and (x[1]==0 or (x[2]!=0 and x[3]==x[4])))
-session/input.lsrk	43	1	==	!=	refused	1	if op==5:
-session/input.lsrk	44	1	x[1]!=1	false	refused	1	if x[1]!=1: return 0
-session/input.lsrk	47	1	op==6	false	refused	2	if op==6: return ah_se_complete(kind:x[0],v:x[1],local:x[2])
-session/input.lsrk	47	1	op==6	true	refused	1	if op==6: return ah_se_complete(kind:x[0],v:x[1],local:x[2])
-session/input.lsrk	48	1	op==7	true	refused	2	if op==7: return as_u64(x[0]!=0 and x[1]!=0)
-session/input.lsrk	48	1	op==7	false	refused	1	if op==7: return as_u64(x[0]!=0 and x[1]!=0)
-session/input.lsrk	49	1	op==8	true	refused	1	if op==8:
+session/input.lsrk	29	1	==	!=	refused	3	if v==2 and (kind==1 or kind==2 or kind==4 or kind==5): return pump|1
+session/input.lsrk	29	1	==	!=	refused	4	if v==2 and (kind==1 or kind==2 or kind==4 or kind==5): return pump|1
+session/input.lsrk	36	1	x.len<5	false	refused	3	if x.len<5: return 0
+session/input.lsrk	36	1	x.len<5	true	refused	6	if x.len<5: return 0
+session/input.lsrk	37	1	==	!=	refused	4	if op==1: return ah_lib_set_dark(x:)
+session/input.lsrk	38	1	==	!=	refused	3	if op==2:
+session/input.lsrk	41	1	==	!=	refused	3	if op==3: return as_u64(x[0]==0 and x[1]==0 and x[2]==0)
+session/input.lsrk	42	1	!=	==	refused	4	if op==4: return as_u64(x[0]!=0 and (x[1]==0 or (x[2]!=0 and x[3]==x[4])))
+session/input.lsrk	43	1	==	!=	refused	5	if op==5:
+session/input.lsrk	47	1	op==6	false	refused	3	if op==6: return ah_se_complete(kind:x[0],v:x[1],local:x[2])
+session/input.lsrk	47	1	op==6	true	refused	4	if op==6: return ah_se_complete(kind:x[0],v:x[1],local:x[2])
+session/input.lsrk	48	1	op==7	true	refused	3	if op==7: return as_u64(x[0]!=0 and x[1]!=0)
+session/input.lsrk	48	1	op==7	false	refused	4	if op==7: return as_u64(x[0]!=0 and x[1]!=0)
+session/input.lsrk	49	1	op==8	true	refused	8	if op==8:
 session/input.lsrk	51	1	!=	==	refused	2	if x[0]!=0 and x[1]!=0: action=1
-session/input.lsrk	51	1	and	or	refused	3	if x[0]!=0 and x[1]!=0: action=1
-session/input.lsrk	51	1	x[0]!=0 and x[1]!=0	true	refused	1	if x[0]!=0 and x[1]!=0: action=1
-session/input.lsrk	51	1	x[0]!=0 and x[1]!=0	false	refused	1	if x[0]!=0 and x[1]!=0: action=1
+session/input.lsrk	51	1	and	or	refused	4	if x[0]!=0 and x[1]!=0: action=1
+session/input.lsrk	51	1	x[0]!=0 and x[1]!=0	true	refused	3	if x[0]!=0 and x[1]!=0: action=1
+session/input.lsrk	51	1	x[0]!=0 and x[1]!=0	false	refused	4	if x[0]!=0 and x[1]!=0: action=1
 session/input.lsrk	52	1	x[2]!=0 and x[3]!=0	false	refused	2	if x[2]!=0 and x[3]!=0: action=action|2
-session/input.lsrk	52	1	!=	==	refused	1	if x[2]!=0 and x[3]!=0: action=action|2
-session/input.lsrk	54	1	op==9	true	refused	1	if op==9:
-session/input.lsrk	55	1	>	>=	SURVIVED	1	if x[1]>x[0]: return x[1]
-session/input.lsrk	57	1	==	!=	refused	3	if op==10:
+session/input.lsrk	52	1	!=	==	refused	4	if x[2]!=0 and x[3]!=0: action=action|2
+session/input.lsrk	54	1	op==9	true	refused	5	if op==9:
+session/input.lsrk	55	1	>	>=	SURVIVED	3	if x[1]>x[0]: return x[1]
+session/input.lsrk	57	1	==	!=	refused	4	if op==10:
 session/input.lsrk	59	1	x[0]!=0	false	refused	2	if x[0]!=0: installs=installs|4
-session/input.lsrk	60	1	!=	==	refused	1	if x[1]!=0: installs=installs|8
-session/input.lsrk	60	1	x[1]!=0	false	refused	1	if x[1]!=0: installs=installs|8
-session/input.lsrk	61	1	x[2]!=0	false	refused	1	if x[2]!=0: installs=installs|16
+session/input.lsrk	60	1	!=	==	refused	4	if x[1]!=0: installs=installs|8
+session/input.lsrk	60	1	x[1]!=0	false	refused	5	if x[1]!=0: installs=installs|8
+session/input.lsrk	61	1	x[2]!=0	false	refused	3	if x[2]!=0: installs=installs|16

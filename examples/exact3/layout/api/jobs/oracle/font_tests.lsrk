@@ -1,0 +1,31 @@
+pub fn test_la_jobs_metrics_bits() -> bool:
+	var m: FixedArray[u64, 7]=fixed_new()
+	la_jobs_font_metrics(em: 0x41200000, index: 1, size: 0, edit row: m.as_mut_slice())
+	if m[0]!=0x41000000 or m[1]!=0x40000000 or m[2]!=0 or m[3]!=0x41000000 or m[4]!=0 or m[5]!=0xc0000000 or m[6]!=0x41000000: return false
+	la_jobs_font_metrics(em: 0x80000000, index: 0, size: 0, edit row: m.as_mut_slice())
+	if m[0]!=0x80000000 or m[1]!=0x80000000 or m[5]!=0: return false
+	la_jobs_font_metrics(em: 0xff800000, index: 0, size: 0, edit row: m.as_mut_slice())
+	if m[1]!=0xff800000 or m[5]!=0x7f800000: return false
+	la_jobs_font_metrics(em: 0x7f800000, index: 0, size: 0, edit row: m.as_mut_slice())
+	if m[1]!=0x7f800000 or m[5]!=0xff800000: return false
+	la_jobs_font_metrics(em: 0xff800001, index: 0, size: 0, edit row: m.as_mut_slice())
+	if m[0]!=0xffc00001 or m[5]!=0xffc00001: return false
+	la_jobs_font_metrics(em: 0x7fc00abc, index: 0, size: 0, edit row: m.as_mut_slice())
+	if m[1]!=0x7fc00abc: return false
+	la_jobs_font_metrics(em: 1, index: 0, size: 0, edit row: m.as_mut_slice())
+	return m[0]==1 and m[1]==0 and m[5]==0x80000000
+
+pub fn test_la_jobs_font_range() -> bool:
+	var r: FixedArray[u64, 5]=fixed_new()
+	if la_jobs_font_capabilities()!=7: return false
+	for n in 0..<4:
+		var bytes: u64=0
+		if n==1: bytes=3
+		if n==2: bytes=0xffffffff
+		if n==3: bytes=0x100000000
+		la_jobs_font_fallback(bytes:, index: 8, original: 9, size: 0xff800001, weight: 2, features: 3, lang: 4, edit row: r.as_mut_slice())
+		if n==0:
+			if r[0]!=0: return false
+		else:
+			if r[0]!=1 or r[1]!=0 or r[2]!=bytes or r[3]!=8 or r[4]!=0xff800001: return false
+	return true

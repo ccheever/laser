@@ -9,7 +9,7 @@
     "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)"
   },
   "entry": "bash check.sh",
-  "math_source_sha256": "f69310bbe5b3578f2a0f396b66cab2e467b557d871bbaa180fe6e5cb9395f494",
+  "math_source_sha256": "136ea5048f9ef478e000c9b9e01a716b85ee5da5640837c43afb7f64e92f1ea9",
   "rungs": {
     "1": {
       "commands": [
@@ -24,33 +24,33 @@
       ],
       "joined_library": {
         "native64": {
-          "functions": 227,
-          "approved": 501,
-          "sites": 591,
-          "residual": 90,
+          "functions": 230,
+          "approved": 513,
+          "sites": 610,
+          "residual": 97,
           "counterexamples": 2
         },
         "wasm32": {
-          "functions": 227,
-          "approved": 501,
-          "sites": 591,
-          "residual": 90,
+          "functions": 230,
+          "approved": 513,
+          "sites": 610,
+          "residual": 97,
           "counterexamples": 2
         }
       },
       "joined_library_with_packet_probe": {
         "native64": {
-          "functions": 233,
-          "approved": 602,
-          "sites": 748,
-          "residual": 146,
+          "functions": 236,
+          "approved": 614,
+          "sites": 767,
+          "residual": 153,
           "counterexamples": 2
         },
         "wasm32": {
-          "functions": 233,
-          "approved": 602,
-          "sites": 748,
-          "residual": 146,
+          "functions": 236,
+          "approved": 614,
+          "sites": 767,
+          "residual": 153,
           "counterexamples": 2
         }
       }
@@ -63,7 +63,9 @@
         "python3 oracle/replay.py ($LASER test each shard --target=native64 --json)",
         "$LASER test legacy.lsrk --target=native64 --json",
         "$LASER test guards.lsrk --target=native64 --json",
-        "python3 oracle/mutate.py (build each edit --target=wasm32 --lean --release, node oracle/replay-wasm.mjs, three-arm fixtures for invalidated certificates)",
+        "./edges and compare the Rust shader bytes with oracle/assembly-bytes.lsrk",
+        "bash oracle/assembly.sh fast and native (Wasm and three-arm fixed vectors)",
+        "python3 oracle/sweeps.py (verify hashes or run kmutate and oracle/mutate.py)",
         "./diff",
         "./generated",
         "bash oracle/ties.sh",
@@ -103,6 +105,37 @@
           183830
         ]
       },
+      "float_edges": {
+        "triples": 1000,
+        "native_packets": 2000
+      },
+      "shader_assembly": {
+        "bytes": 3971,
+        "three_arm": 5,
+        "wasm": {
+          "tests": 5,
+          "short": 1
+        }
+      },
+      "assembly_mutations": {
+        "seeded": 40,
+        "refused": 38,
+        "equivalent": [
+          [
+            "shaders/assembly.lsrk",
+            "17",
+            "4096",
+            "4097"
+          ],
+          [
+            "shaders/assembly.lsrk",
+            "17",
+            "4096",
+            "4095"
+          ]
+        ]
+      },
+      "sweep_record_sha256": "0efe357ade8ae543a2dadf626054e5edbb58343ed8e1647925544bf97a6021d5",
       "shared_lerp": {
         "sha256": "c4f19247d3654ad49d3cccf82c5c94a1e892eb08187077c0efe09e44748985c9",
         "three_arm_checks": 3,
@@ -193,13 +226,13 @@
           "failed": "gm_exact_colour_channel",
           "status": 0
         },
-        "M8": {
-          "failed": "three-arm fixtures",
-          "count": 7
-        },
         "M9": {
           "failed": "test_gm_fixture_audit",
           "status": 0
+        },
+        "M8": {
+          "failed": "three-arm fixtures",
+          "count": 7
         },
         "M13": {
           "failed": "gm_replay_cases",
@@ -313,12 +346,12 @@
           "failed": "gm_replay_cases",
           "status": 0
         },
-        "gm_v3_add": {
-          "failed": "test_gm_fixture_small",
-          "status": 0
-        },
         "gm_v3_sub": {
           "failed": "gm_replay_cases",
+          "status": 0
+        },
+        "gm_v3_add": {
+          "failed": "test_gm_fixture_small",
           "status": 0
         },
         "gm_v3_mul": {
@@ -353,19 +386,19 @@
           "failed": "test_gm_quarter_turn",
           "status": 0
         },
-        "gm_v3_length_squared": {
-          "failed": "gm_replay_cases",
-          "status": 0
-        },
         "gm_v2_rotate": {
           "failed": "gm_replay_cases",
           "status": 0
         },
-        "gm_cross": {
-          "failed": "test_gm_fixture_small",
+        "gm_v3_length_squared": {
+          "failed": "gm_replay_cases",
           "status": 0
         },
         "gm_axis": {
+          "failed": "test_gm_fixture_small",
+          "status": 0
+        },
+        "gm_cross": {
           "failed": "test_gm_fixture_small",
           "status": 0
         },
@@ -385,12 +418,12 @@
           "failed": "gm_replay_cases",
           "status": 0
         },
-        "gm_q_lerp": {
-          "failed": "gm_replay_cases",
-          "status": 0
-        },
         "gm_q_dot": {
           "failed": "test_gm_fixture_audit",
+          "status": 0
+        },
+        "gm_q_lerp": {
+          "failed": "gm_replay_cases",
           "status": 0
         },
         "gm_q_length": {
@@ -409,12 +442,12 @@
           "failed": "gm_replay_cases",
           "status": 0
         },
-        "gm_pose_lerp": {
-          "failed": "gm_replay_cases",
-          "status": 0
-        },
         "gm_between": {
           "failed": "test_gm_fixture_audit",
+          "status": 0
+        },
+        "gm_pose_lerp": {
+          "failed": "gm_replay_cases",
           "status": 0
         },
         "gm_between_unsigned": {
@@ -425,11 +458,11 @@
           "failed": "test_gm_fixture_audit",
           "status": 0
         },
-        "gm_keeps_bits": {
+        "gm_weight": {
           "failed": "test_gm_fixture_audit",
           "status": 0
         },
-        "gm_weight": {
+        "gm_keeps_bits": {
           "failed": "test_gm_fixture_audit",
           "status": 0
         },
@@ -449,11 +482,11 @@
           "failed": "test_gm_fixture_audit",
           "status": 0
         },
-        "gm_u32": {
+        "gm_select": {
           "failed": "test_gm_fixture_audit",
           "status": 0
         },
-        "gm_select": {
+        "gm_u32": {
           "failed": "test_gm_fixture_audit",
           "status": 0
         },
@@ -574,9 +607,9 @@
       "additional_adapter_tests_each_profile": 6,
       "additional_reference_tests": 6,
       "adapter_controls": {
-        "entries": 134,
-        "refused": 134,
-        "bindings": 114,
+        "entries": 137,
+        "refused": 137,
+        "bindings": 109,
         "x1": [
           "mix::exact_lerp",
           "sin",
@@ -696,6 +729,9 @@
           "Pose.about",
           "Pose.encode",
           "Pose.decode",
+          "Pose.child.0",
+          "Pose.child.1",
+          "Pose.child.2",
           "Pose.default_bytes.1",
           "Pose.default_bytes.2",
           "v2_rotate",

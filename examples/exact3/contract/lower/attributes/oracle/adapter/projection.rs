@@ -53,6 +53,11 @@ pub fn children_stream(children: &[Node]) -> Stream {
 }
 type List<'a> = (&'a [Node], Vec<usize>, Vec<Vec<usize>>);
 pub fn tree(nodes: &[Node]) -> (Vec<u8>, Vec<List<'_>>) {
+    let (data, lists, _) = page_tree(nodes, usize::MAX);
+    (data, lists)
+}
+pub fn page_tree(nodes: &[Node], limit: usize) -> (Vec<u8>, Vec<List<'_>>, Vec<u8>) {
+    let mut kinds = Vec::new();
     let mut data = Vec::new();
     let mut lists: Vec<List> = vec![(nodes, vec![], vec![])];
     let mut stack = vec![(0, 0, None::<usize>)];
@@ -71,11 +76,16 @@ pub fn tree(nodes: &[Node]) -> (Vec<u8>, Vec<List<'_>>) {
             Node::Match { .. } | Node::When { .. } | Node::Each { .. } => 2,
             _ => 3,
         };
-        data.push(k);
-        data.extend(u32::try_from(id).unwrap().to_le_bytes());
-        data.extend(0u32.to_le_bytes());
         stack.push((id, i + 1, None));
-        stack.push((id, i, Some(at)));
+        lists[id].1.push(kinds.len());
+        kinds.push(k);
+        if kinds.len() <= limit && id <= u32::MAX as usize {
+            data.push(k);
+            data.extend((id as u32).to_le_bytes());
+            data.extend(0u32.to_le_bytes());
+            stack.push((id, i, Some(at)));
+        }
+
         let mut subs = Vec::new();
         if k >= 2 {
             for sub in n.child_lists() {
@@ -86,10 +96,10 @@ pub fn tree(nodes: &[Node]) -> (Vec<u8>, Vec<List<'_>>) {
                 stack.push((s, 0, None))
             }
         }
-        lists[id].1.push(at / 9);
+
         lists[id].2.push(subs);
     }
-    (data, lists)
+    (data, lists, kinds)
 }
 pub fn policy_stream(fields: &[Attr]) -> Stream {
     let mut result = Stream::new();
@@ -120,7 +130,10 @@ pub fn leaves(value: &Expr) -> Vec<u8> {
 }
 
 pub fn tab_input(children: &[Node]) -> (Vec<u32>, Stream, Vec<&Expr>) {
-    enum Event<'a> { List(&'a [Node]), Item(&'a Node) }
+    enum Event<'a> {
+        List(&'a [Node]),
+        Item(&'a Node),
+    }
     let mut tree = Vec::new();
     let mut fields = Stream::new();
     let mut values = Vec::new();
@@ -160,13 +173,21 @@ pub fn tab_input(children: &[Node]) -> (Vec<u32>, Stream, Vec<&Expr>) {
                     Node::Children { .. } | Node::Empty(_) | Node::Hole(_) | Node::Slot { .. } => 0,
                     _ => 1,
                 };
-                let mark=stack.len();
-                stack.extend(n.scoped_child_lists().take(lists).map(|(list,_)| Event::List(list)));
+                let mark = stack.len();
+                stack.extend(
+                    n.scoped_child_lists()
+                        .take(lists)
+                        .map(|(list, _)| Event::List(list)),
+                );
                 stack[mark..].reverse();
                 (tag, lists)
             }
         };
-        tree.extend([kind, u32::try_from(width).unwrap(), u32::try_from(fields.data.len()-start).unwrap()]);
+        tree.extend([
+            kind,
+            u32::try_from(width).unwrap(),
+            u32::try_from(fields.data.len() - start).unwrap(),
+        ]);
     }
     (tree, fields, values)
 }

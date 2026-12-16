@@ -1,0 +1,37 @@
+// The block test uses str::split('\n'), including CR bytes and a
+// trailing empty line. It must not use the lexer's normalized lines.
+@export_abi
+pub fn forma_export_lines(s: Slice[u8],edit starts: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	if starts.len==0: return FORMA_SHORT
+	starts[0]=0
+	var n: u32=1
+	for i in 0..<s.len:
+		if s[i]!=10: continue
+		if n==starts.len: return FORMA_SHORT
+		starts[n]=i+1
+		n+=1
+	return n
+
+fn forma_ex_block(s: Slice[u8],starts: Slice[u32],first,last: u32) -> u64:
+	if first==0 or last<first or last>starts.len: return 0xffffffffffffffff
+	let at=starts[first-1]
+	var end=s.len
+	if last<starts.len: end=starts[last]-1
+	return (as_u64(at)<<32)|as_u64(end-at)
+
+@export_abi
+pub fn forma_export_unchanged(a,b: Slice[u8],left,right: Slice[u32],first,last,from_line,to_line: u32) -> bool:
+	let x=forma_ex_block(s: a,starts: left,first:,last:)
+	let y=forma_ex_block(s: b,starts: right,first: from_line,last: to_line)
+	if as_u32(x)==FORMA_SHORT or as_u32(y)==FORMA_SHORT: return x==y
+	return as_u32(x)==as_u32(y) and a.eq_at(as_u32(x>>32),b.tail(as_u32(y>>32)).take(as_u32(y)))
+
+@export_abi
+pub fn forma_export_refused(id,message: Slice[u8],edit dst: Slice[u8]) -> u32:
+	var p=forma_add(edit dst:,pos: 0,s: b"the design would refuse it (")
+	if id.len!=0:
+		p=forma_add(edit dst:,pos: p,s: id)
+		p=forma_add(edit dst:,pos: p,s: b": ")
+		p=forma_add(edit dst:,pos: p,s: message)
+	return forma_add(edit dst:,pos: p,s: b")")

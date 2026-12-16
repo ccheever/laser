@@ -1,10 +1,10 @@
 file	line	class	was	became	result	seconds	source
-links.lsrk	5	1	index<3	true	refused	3	if index<3: return index+1
-links.lsrk	5	1	index<3	false	refused	3	if index<3: return index+1
-links.lsrk	5	1	<	<=	refused	4	if index<3: return index+1
-links.lsrk	5	2	+	-	refused	3	if index<3: return index+1
+links.lsrk	5	1	index<3	true	refused	2	if index<3: return index+1
+links.lsrk	5	1	index<3	false	refused	2	if index<3: return index+1
+links.lsrk	5	1	<	<=	refused	2	if index<3: return index+1
+links.lsrk	5	2	+	-	refused	2	if index<3: return index+1
 links.lsrk	5	3	1	0	refused	2	if index<3: return index+1
-links.lsrk	5	3	3	2	refused	3	if index<3: return index+1
-links.lsrk	5	3	3	4	refused	3	if index<3: return index+1
-links.lsrk	5	3	1	2	refused	2	if index<3: return index+1
-links.lsrk	6	3	0	1	refused	3	return 0
+links.lsrk	5	3	3	2	refused	2	if index<3: return index+1
+links.lsrk	5	3	3	4	refused	2	if index<3: return index+1
+links.lsrk	5	3	1	2	refused	1	if index<3: return index+1
+links.lsrk	6	3	0	1	refused	2	return 0

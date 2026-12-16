@@ -120,6 +120,7 @@ fn main() {
     errors();
     nested_errors();
     tokens();
+    text_edges(&old);
     lines(&cases::valid());
     lines(&Capsule::decode(&old).unwrap());
     bad_lines();

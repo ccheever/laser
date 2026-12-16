@@ -3,19 +3,19 @@
   "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "host": "Darwin arm64",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
-  "source_sha256": "4bf8af38ec7e43570c2a94bd1d334c88a938856da88527aebdfafa78add6dbc2",
+  "source_sha256": "203bc1cad06676345e85766bf97a3f341bb1ebc8d35b7639b60dbafccbe2c8fc",
   "groups": {
     "access": {
-      "tests_reaching_k": 24,
+      "tests_reaching_k": 25,
       "rust_controls": 1,
-      "native_calls": 1254,
-      "replayed_rows": 1254
+      "native_calls": 1292,
+      "replayed_rows": 1292
     },
     "admission": {
-      "tests_reaching_k": 25,
+      "tests_reaching_k": 32,
       "rust_controls": 9,
-      "native_calls": 3482,
-      "replayed_rows": 3482
+      "native_calls": 4077,
+      "replayed_rows": 4077
     },
     "adapter": {
       "tests_reaching_k": 5,
@@ -30,10 +30,10 @@
       "replayed_rows": 256
     },
     "commands": {
-      "tests_reaching_k": 3,
+      "tests_reaching_k": 4,
       "rust_controls": 0,
-      "native_calls": 382,
-      "replayed_rows": 382
+      "native_calls": 386,
+      "replayed_rows": 386
     },
     "windows": {
       "tests_reaching_k": 2,
@@ -87,6 +87,65 @@
     "bootstrap": 558,
     "dispatch": 117
   },
+  "expanded_replay": {
+    "rows_per_target": {
+      "commands": 646,
+      "windows": 1621,
+      "objects": 478
+    },
+    "entries": [
+      "gv_chain_step",
+      "gv_classify",
+      "gv_commands_borrowed",
+      "gv_commands_compute",
+      "gv_commands_encoder",
+      "gv_commands_frame",
+      "gv_commands_image",
+      "gv_commands_native",
+      "gv_commands_pipeline",
+      "gv_commands_pool",
+      "gv_commands_render",
+      "gv_commands_retire",
+      "gv_commands_scopes",
+      "gv_commands_upload",
+      "gv_objects_binding",
+      "gv_objects_hash",
+      "gv_objects_pass",
+      "gv_objects_pipeline",
+      "gv_objects_refusal",
+      "gv_objects_render_pass",
+      "gv_objects_sampler",
+      "gv_objects_texture",
+      "gv_objects_trim",
+      "gv_objects_view",
+      "gv_preflight_begin",
+      "gv_record_step",
+      "gv_window_step",
+      "gv_windows_answer",
+      "gv_windows_arm",
+      "gv_windows_config",
+      "gv_windows_context",
+      "gv_windows_creation",
+      "gv_windows_draw",
+      "gv_windows_flight",
+      "gv_windows_front",
+      "gv_windows_host",
+      "gv_windows_live",
+      "gv_windows_parts",
+      "gv_windows_past",
+      "gv_windows_pixels",
+      "gv_windows_release",
+      "gv_windows_rotation",
+      "gv_windows_select",
+      "gv_windows_sets",
+      "gv_windows_shader",
+      "gv_windows_status",
+      "gv_windows_wait",
+      "gv_windows_x_owner",
+      "gv_windows_xlib"
+    ],
+    "rows_sha256": "9821e78922bab4a3faaa60c40ed7761f368093f77ee1cb802b0f8d784129cd9e"
+  },
   "commands": [
     {
       "command": "rustc --edition=2024 --crate-type=rlib --crate-name bridge $CARGO_TARGET_DIR/vulkan_join/abi/vulkan.rs -L native=$CARGO_TARGET_DIR/vulkan_join -lstatic=vulkan -o $CARGO_TARGET_DIR/vulkan_linked/libbridge.rlib",
@@ -105,11 +164,23 @@
       "exit": 0
     },
     {
+      "command": "rustc --edition=2024 -O commands/oracle/linked.rs -L native=$CARGO_TARGET_DIR/vulkan_join -lstatic=vulkan -o $CARGO_TARGET_DIR/vulkan_linked/expanded-native",
+      "exit": 0
+    },
+    {
+      "command": "$CARGO_TARGET_DIR/vulkan_linked/expanded-native $CARGO_TARGET_DIR/vulkan_linked/expanded.rows",
+      "exit": 0
+    },
+    {
+      "command": "node commands/oracle/linked.cjs $CARGO_TARGET_DIR/vulkan_join/vulkan.wasm $CARGO_TARGET_DIR/vulkan_linked/expanded.rows",
+      "exit": 0
+    },
+    {
       "command": "cargo rustc --offline --locked --release --manifest-path $CARGO_TARGET_DIR/vulkan_linked/gpu/Cargo.toml -p exact-gpu-vulkan --test gv_linked_access --message-format=json -- --extern bridge=$CARGO_TARGET_DIR/vulkan_linked/libbridge.rlib",
       "exit": 0
     },
     {
-      "command": "$CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/8c41662c92236921/out/gv_linked_access-8c41662c92236921 --test-threads=1",
+      "command": "$CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/a72244472eebe569/out/gv_linked_access-a72244472eebe569 --test-threads=1",
       "exit": 0
     },
     {

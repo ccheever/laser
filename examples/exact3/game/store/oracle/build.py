@@ -48,11 +48,13 @@ def production():
 def fragment(path, modules):
     text = joined_fragment(path)
 
-    # Store owners and separately vendorable modules use shared providers.
-    # Resolve every import against its public declaration before joining.
+    # Owners may reuse another file from their own group. Resolve a sibling
+    # first, then a shared module. Never borrow a same-named file from another group.
     def resolve(match):
         provider, symbol = match.groups()
-        if symbol not in modules.get(provider, ()):
+        local = path.parent / provider
+        module = local if local in modules else Path('shared') / provider
+        if Path(provider).name != provider or symbol not in modules.get(module, ()):
             raise ValueError(f'{path}: unresolved {provider} import {symbol}')
         return ''
 
@@ -96,11 +98,11 @@ def compile_target(source, target):
 def build():
     verify_snapshots()
     paths = production()
-    modules = {p.name: set(re.findall(r'^pub (?:record|fn) (\w+)', p.read_text(), re.M))
-               for p in paths if 'shared' in p.parts}
+    modules = {p: set(re.findall(r'^pub (?:record|fn) (\w+)', p.read_text(), re.M))
+               for p in paths}
     text = '\n'.join(fragment(p, modules) for p in paths)
     owners = re.findall(r'^owner (\w+):', text, re.M)
-    required = {'GsSlab', 'GsSlots', 'GsHolds', 'GsWork', 'GsSchema', 'GsByteColumn'}
+    required = {'GsSlab', 'GsSlots', 'GsHolds', 'GsWork', 'GsSchema', 'GsByteColumn', 'GsHistory'}
     missing = required.difference(owners)
     if missing:
         raise ValueError(f'Missing store owners: {sorted(missing)}')

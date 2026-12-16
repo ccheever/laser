@@ -1,0 +1,19 @@
+fn cs_request_reads(edit a: Slice[u64], r: u32) -> u32:
+  let names=cs_norm_ls0(edit a:)
+  var bound=cs_norm_ls0(edit a:)
+  cs_collect_expr_idents(edit a:, expr: cs_norm_get(a:, x: r, i: 10), bound:, names:)
+  let each=cs_norm_get(a:, x: r, i: 6)
+  let pages=cs_norm_get(a:, x: r, i: 7)
+  if each!=0:
+    cs_collect_expr_idents(edit a:, expr: cs_in_second(a:, x: each), bound:, names:)
+    cs_norm_push(edit a:, x: bound, value: cs_in_first(a:, x: each))
+    cs_collect_expr_idents(edit a:, expr: cs_norm_get(a:, x: each, i: 2), bound:, names:)
+  else if pages!=0:
+    cs_norm_push(edit a:, x: bound, value: cs_norm_get(a:, x: pages, i: 2))
+    if cs_norm_get(a:, x: pages, i: 4)!=0: cs_norm_push(edit a:, x: bound, value: cs_norm_get(a:, x: pages, i: 4))
+    cs_collect_expr_idents(edit a:, expr: cs_norm_get(a:, x: pages, i: 5), bound:, names:)
+    bound=cs_norm_ls1(edit a:, f0: cs_in_first(a:, x: pages))
+  let args=cs_norm_get(a:, x: r, i: 2)
+  for i in 0..<cs_norm_len(a:, x: args):
+    cs_collect_expr_idents(edit a:, expr: cs_norm_get(a:, x: args, i:), bound:, names:)
+  return names

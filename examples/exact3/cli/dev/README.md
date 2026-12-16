@@ -125,7 +125,7 @@ Selection. xcli_sim_pick validates prompt input and cancellation.
 ## Platform runners
 
 One simulator runner owns nine u64 words. The pending request and
-task identify the next completion. xcli_ios distinguishes the attempted
+task identify the next completion. xcli_dev_ios distinguishes the attempted
 generation from the published one. It releases the previous generation
 only after launch, tracks the active simulator, and orders log stop,
 wait and restart. Zero denotes no PID. A present PID is encoded as

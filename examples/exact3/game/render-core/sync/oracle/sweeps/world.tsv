@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+mutant.lsrk	4	1	false	true	refused	1	if single: return false
+mutant.lsrk	4	1	single	true	refused	1	if single: return false
+mutant.lsrk	4	1	single	false	refused	0	if single: return false
+mutant.lsrk	5	1	whole	true	refused	1	if whole: return true
+mutant.lsrk	5	1	true	false	refused	0	if whole: return true
+mutant.lsrk	5	1	whole	false	refused	0	if whole: return true
+mutant.lsrk	7	1	<	<=	refused	0	for i in 0..<words.len:
+mutant.lsrk	9	1	!=	==	refused	1	while b!=0:
+mutant.lsrk	9	1	b!=0	false	refused	1	while b!=0:
+mutant.lsrk	11	1	count>=16	false	refused	1	if count>=16: return true
+mutant.lsrk	11	1	true	false	refused	1	if count>=16: return true
+mutant.lsrk	11	1	>=	>	refused	0	if count>=16: return true
+mutant.lsrk	11	1	count>=16	true	refused	0	if count>=16: return true
+mutant.lsrk	13	1	false	true	refused	0	return false
+mutant.lsrk	20	1	>	>=	refused	1	if words.len>8 or dst.len<words.len*32: return 0xffffffff
+mutant.lsrk	20	1	or	and	refused	0	if words.len>8 or dst.len<words.len*32: return 0xffffffff
+mutant.lsrk	20	1	words.len>8 or dst.len<words.len*32	true	refused	0	if words.len>8 or dst.len<words.len*32: return 0xffffffff
+mutant.lsrk	20	1	words.len>8 or dst.len<words.len*32	false	refused	1	if words.len>8 or dst.len<words.len*32: return 0xffffffff
+mutant.lsrk	22	1	<	<=	refused	0	for w in 0..<words.len:
+mutant.lsrk	24	1	b!=0	false	refused	0	while b!=0:
+mutant.lsrk	24	1	!=	==	refused	1	while b!=0:
+mutant.lsrk	28	1	rest!=0	false	refused	0	if rest!=0: len=as_u32(ctz64(rest))
+mutant.lsrk	28	1	rest!=0	true	SURVIVED	0	if rest!=0: len=as_u32(ctz64(rest))
+mutant.lsrk	31	1	and	or	refused	1	if n!=0 and (dst[n-1]>>16)==start:
+mutant.lsrk	31	1	!=	==	refused	1	if n!=0 and (dst[n-1]>>16)==start:
+mutant.lsrk	31	1	n!=0 and (dst[n-1]>>16)==start	true	refused	0	if n!=0 and (dst[n-1]>>16)==start:
+mutant.lsrk	31	1	==	!=	refused	0	if n!=0 and (dst[n-1]>>16)==start:
+mutant.lsrk	36	1	==	!=	refused	1	if bit+len==64: break
+mutant.lsrk	36	1	bit+len==64	false	refused	1	if bit+len==64: break
+mutant.lsrk	36	1	bit+len==64	true	refused	0	if bit+len==64: break
+mutant.lsrk	42	1	reset or whole	false	refused	1	if reset or whole: return 2
+mutant.lsrk	42	1	reset or whole	true	refused	1	if reset or whole: return 2
+mutant.lsrk	42	1	or	and	refused	0	if reset or whole: return 2
+mutant.lsrk	43	1	or	and	refused	1	if not same or moved: return 1
+mutant.lsrk	43	1	not	(removed)	refused	1	if not same or moved: return 1
+mutant.lsrk	43	1	not same or moved	false	refused	0	if not same or moved: return 1
+mutant.lsrk	43	1	not same or moved	true	refused	0	if not same or moved: return 1
+mutant.lsrk	48	1	or	and	refused	1	return camera or (counters and (changed or moved))
+mutant.lsrk	48	1	and	or	refused	0	return camera or (counters and (changed or moved))
+mutant.lsrk	48	1	or	and	refused	0	return camera or (counters and (changed or moved))

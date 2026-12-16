@@ -22,7 +22,7 @@ def group(delivery):
         source=bridge()+Path("oracle/delivery_tests.lsrk").read_text()
     else:
         source = portable() + "\n".join(Path("oracle", f"{name}.lsrk").read_text()
-                                  for name in ("replay", "records", "audit", "contracts"))
+                                  for name in ("replay", "records", "audit", "contracts", "span_tests", "paged_tests"))
     pattern = r"(?m)^(?:pub )?fn (\w+)\(.*(?:\n\t.*)*"
     functions = {m[1]: m[0] for m in re.finditer(pattern, source)}
     with open("oracle/witnesses.tsv") as cases:

@@ -1,7 +1,7 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
 js/test262/src/bin/test262-ibex3-es2024.rs,4,src,adapter,1,main.lsrk,Rust process startup forwards to K ES2024 selector. Host supplies std::env::args
 js/test262/src/bin/test262-ibex3.rs,4,src,adapter,1,main.lsrk,Rust process startup forwards to K ibex3 selector. Host supplies std::env::args
-js/test262/src/cli.rs,397,src,partial,2,cli.lsrk main.lsrk order.lsrk shared.lsrk bytes.lsrk unicode.lsrk,K worker protocol and feature grouping and top reports. Rust drives std::process Child and threads and deadlines and report I/O
+js/test262/src/cli.rs,397,src,partial,2,cli.lsrk workers.lsrk main.lsrk order.lsrk shared.lsrk bytes.lsrk unicode.lsrk ibex3.lsrk,K job claims and reply decoding and result publication and feature ranking. Rust owns std::process Child and pipes and threads and locks and clocks and byte loans and outer reporting
 js/test262/src/ibex3.rs,856,src,partial,2,ibex3.lsrk index.lsrk shared.lsrk,K graph index and profile literals and thrown text. Rust calls Oxc and ibex_compile and keeps ibex_vm roots and promise lifetimes
 js/test262/src/lib.rs,130,src,partial,2,lib.lsrk meta.lsrk,Profile global lookup on original refused_call vectors plus K engine transitions and image comparison. Rust Engine associated types and open callbacks
 js/test262/src/meta.rs,115,src,complete,2,bytes.lsrk meta.lsrk stream.lsrk unicode.lsrk,K parse and strict and flag lookup including paged text and diagnostics. Rust lends storage and projects public Meta values

@@ -42,7 +42,7 @@ window.holds_drawable gm_surfaces_holds
 host.new surface::drive
 host.release gm_surfaces_release_view
 host.reservation gm_surfaces_reservation
-host.claim Self::reservation
+host.claim Self::reservation gm_surfaces_claim_error
 host.drop Self::reservation
 host.attach_host_layer gm_surfaces_host
 host.attach_view gm_surfaces_host gm_surfaces_wrong_device surface::view_config

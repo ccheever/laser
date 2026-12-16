@@ -1,6 +1,6 @@
 # Animation timelines
 
-## For the lead
+## Value storage
 
 The value interface takes five u64 words and caller-owned text.
 The input lives for the duration of a call. Keep the result bytes
@@ -10,8 +10,8 @@ the landed shapes group and decimal conversion from num.
 
 ## Interface
 
-Use ks_timeline_parse with the link bit for the six text declarations.
-For the stored getter, pass true even before linking. A return of -1
+Use ks_time_read with the published KsGrammar for the six text declarations.
+Mode 6 also works before linking. A return of -1
 rejects the input. A result of -2 minus the required byte count
 requests a larger output and a retry. A nonnegative result gives
 the exact CSS length. Publish the words and bytes only on success.
@@ -56,3 +56,36 @@ min(-0,+0) in that order. The next two describe max in that order.
 K applies this property only to opposite zeros. Use 3 for IEEE
 minimumNumber and maximumNumber. The adapter probes the host
 without a target-dependent build.
+
+## For the lead
+
+The storage/coverage.csv at 2eb275736a has only a header. The
+twelve assigned storage rows are present in the root coverage.csv.
+The root check reports `AssertionError: storage` in oracle/groups.py.
+Please restore those twelve rows in storage/coverage.csv. The group
+check projects them from the aggregate only in its disposable copy.
+It still runs the lead's manifest, ownership and declaration checks.
+
+The timeline paths have 480, 287 and 213 lines at the pin. The
+published grammar takes one Slice[u8] for CSS and one for output.
+For the remaining text limit, we need an interface taking successive
+windows, an absolute u64 offset, a final-window flag and an opaque
+parser state. A name, decimal token or UTF-8 character may cross a
+window. Retained text needs u64 extents and a way to resume output
+after a partial write. The current shared records work unchanged
+for a declaration within one window.
+
+The added records.lsrk reads the five words of a successful call.
+ks_drag_timeline, ks_animation_timeline, ks_timeline_scope and
+ks_timeline_name expose local text slot 0 when present. Use the
+drag name length in word 2, otherwise the full CSS prefix. ks_anonymous
+uses tag 0 for scroll and 1 for view, with inset slot 0 on a view.
+ks_view_timeline_inset and ks_animation_range expose local slots 0 and
+1. Read a range slot with ks_range_edge and an offset with ks_time_side.
+Absent references are 0xffffffff. Range name ordinals in records start
+at zero. The packed parser reserves zero for absence.
+
+ks_time_publish returns a linked KsGrammar from the shared animation
+module. The adapter publishes the intact record once with OnceLock.
+ks_time_read selects the public grammar for kinds 0 through 5. Mode 6
+reads a stored anonymous value even before link.

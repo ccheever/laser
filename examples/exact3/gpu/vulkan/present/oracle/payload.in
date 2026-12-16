@@ -1,0 +1,107 @@
+fn payload_words(text:&str)->Vec<u64> {
+    text.as_bytes().chunks(8).map(|s|{
+        let mut bytes=[0u8;8];
+        bytes[..s.len()].copy_from_slice(s);
+        u64::from_le_bytes(bytes)
+    }).collect()
+}
+
+fn payload_compare(q:&mut Vec<u64>,batch:&Presentation,replace:bool) {
+    let (command,text)=batch.faults.last().unwrap();
+    let prior=q[4];
+    q[..3].copy_from_slice(&[replace as u64,*command as u64,text.len() as u64]);
+    q.extend([0,0]);
+    q.extend(payload_words(text));
+    let mut expected=q.clone();
+    expected[3]=batch.faults.len() as u64;
+    expected[5]=*command as u64;
+    expected[6]=if replace {0}else{prior};
+    expected.truncate(8);
+    for (cmd,s) in &batch.faults {
+        expected.extend([*cmd as u64,s.len() as u64]);
+        expected.extend(payload_words(s));
+    }
+    expected[4]=(expected.len()-8) as u64;
+    expected[7]=expected[4];
+    expected.resize(q.len(),0);
+    *q=compare!(gv_present_payload,q.clone(),expected,0).1;
+    q.truncate(8+q[4] as usize);
+    let mut cursor=0;
+    for (cmd,s) in &batch.faults {
+        q[0]=2;q[1]=0;q[2]=0;q[6]=cursor;q[7]=0;
+        let mut expected=q.clone();
+        expected[1]=*cmd as u64;
+        expected[2]=s.len() as u64;
+        cursor+=2+s.len().div_ceil(8) as u64;
+        expected[7]=cursor;
+        *q=compare!(gv_present_payload,q.clone(),expected,0).1;
+    }
+    assert_eq!(q[4],cursor);
+}
+
+#[test]
+fn retained_fault_payloads() {
+    for result in [R::ERROR_SURFACE_LOST_KHR,R::ERROR_OUT_OF_HOST_MEMORY,R::ERROR_DEVICE_LOST,R::ERROR_UNKNOWN] {
+        let mut d=VulkanDevice::new();
+        on(&mut d,7);
+        let mut b=d.acquire_surfaces(&Frame{commands:vec![request(7,1)],bytes:vec![]}).unwrap();
+        let mut packed=vec![0u64;8];
+        for (command,s) in [(0,""),(u32::MAX,"12345678"),(3,"abc\0界é"),(4,"x")] {
+            b.faults.push((command,s.to_owned()));
+            payload_compare(&mut packed,&b,false);
+        }
+        d.cx.ledger.borrow_mut().armed=Some((ffi::Point::Present,result));
+        d.serial=1;
+        d.present(&mut b);
+        assert_eq!(b.faults.len(),if b.loss.is_some(){1}else{5});
+        payload_compare(&mut packed,&b,b.loss.is_some());
+        d.answer_presents(SubmissionId(1),b);
+    }
+}
+
+#[test]
+fn generated_fault_payloads() {
+    let count=std::env::var("GV_LOADER_COUNT").unwrap().parse::<usize>().unwrap();
+    let mut d=VulkanDevice::new();
+    let mut seed=0xa501cc3u32;
+    let mut done=0;
+    for case in 0..count {
+        seed=seed.wrapping_mul(1664525).wrapping_add(1013904223);
+        let n=(seed>>25) as usize;
+        let mut q=[0u64;30];
+        q[..10].copy_from_slice(&[(case&1) as u64,seed as u64,n as u64,1,3,5,0,3,5,1]);
+        q[10]=88;
+        for (i,w) in q[13..13+n.div_ceil(8)].iter_mut().enumerate(){
+            *w=(seed as u64).wrapping_mul(0xfda00210344577).rotate_left(i as u32);
+        }
+        let before=q;
+        let status=bridge::gv_present_payload(&mut q).unwrap();
+        let token=if case&1==0 {3}else{0};
+        let end=token+2+n.div_ceil(8);
+        assert!(status==0 && q[3]==2-(case&1) as u64 && q[4]==end as u64 &&
+            q[5]==seed as u64 && q[6]==token as u64 && q[7]==end as u64 &&
+            q[8+token..10+token]==[seed as u64,n as u64] &&
+            q[10+token..8+end]==before[13..13+n.div_ceil(8)] &&
+            q[8+end..].iter().all(|&w|w==0),"case {case}: {before:?} got {q:?}");
+        // The original queue supplies the actual reply and its payload.
+        let mut b=Presentation::default();
+        let text:String=(0..n).map(|j|((seed.wrapping_add(j as u32)&127) as u8) as char).collect();
+        let mut loan=vec![0,seed as u64,n as u64,0,0,0,0,0,0,0];
+        loan.extend(payload_words(&text));
+        b.faults.push((seed,text));
+        d.answer_presents(SubmissionId(case as u64),b);
+        let reply=d.replies.pop().unwrap();
+        assert_eq!(reply.submission,SubmissionId(case as u64));
+        let ReplyBody::Fault{command_index,reason}=reply.body else{panic!("expected a queued fault")};
+        assert_eq!(bridge::gv_present_payload(&mut loan).unwrap(),0,"case {case} seed {seed}");
+        loan[0]=2;
+        loan[1]=0;
+        loan[2]=0;
+        assert_eq!(bridge::gv_present_payload(&mut loan).unwrap(),0,"case {case} seed {seed}");
+        assert_eq!(loan[1],command_index.unwrap() as u64,"case {case} seed {seed}");
+        assert_eq!(loan[2],reason.len() as u64,"case {case} seed {seed}");
+        assert_eq!(&loan[10..],payload_words(&reason),"case {case} seed {seed}");
+        done+=1;
+    }
+    std::fs::write(std::env::var("GV_PAYLOAD_TOTAL").unwrap(),done.to_string()).unwrap();
+}

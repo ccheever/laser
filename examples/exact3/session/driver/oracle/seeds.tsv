@@ -136,3 +136,17 @@ sources	ses_driver_source	tags[i]==11	tags[i]==10
 fields	ses_driver_parts	ch>5	ch>2
 fields	ses_driver_parts	count: i-start	count: i-start+1
 stopped	ses_driver_next	cursor.phase>=3	cursor.phase>3
+empty_lists	ses_driver_empty	return 37	return 32
+empty_lists	ses_driver_empty	count!=0	count>1
+picking	ses_driver_pick	limit=2	limit=1
+picking	ses_driver_pick	chars/3	chars/4
+rows	ses_driver_row	cost=old+1	cost=old
+rows	ses_driver_row	if first:	if not first:
+order	ses_driver_order	if fold:	if not fold:
+order	ses_driver_scalars	chars+=1	chars+=2
+clock_loans	ses_driver_decimal	if d.dot==0:	if d.dot!=0:
+clock_tail	ses_driver_decimal	else if c!=48: d.sticky=1	else if c!=48: d.sticky=0
+clock_rejects	ses_driver_decimal	if c!=43: return 0	if c==43: return 0
+loan_schedule	ses_driver_window	cursor.requests=1	cursor.requests=0
+loan_schedule	ses_driver_window	w.index=w.location	w.index=w.base
+wide_counts	ses_driver_publish	unmet+errors	unmet+errors+1

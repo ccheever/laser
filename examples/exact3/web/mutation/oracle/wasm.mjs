@@ -47,4 +47,28 @@ for (const [op,flags,strings,answer] of rows) {
   assert.equal(Number(mem.readBigInt64LE(result)),want.length,op)
   assert.ok(mem.subarray(out,out+want.length).equals(want),op)
 }
+// ABI boundary probes bypass the slack given to the fixture replay.
+const memory=Buffer.from(k.memory.buffer)
+function descriptor(index,offset,length){
+  const address=base+index*8
+  memory.writeUInt32LE(base+offset,address)
+  memory.writeUInt32LE(length,address+4)
+  return address
+}
+const src=Buffer.from("let changed;do{changed=false;}while(changed);")
+const expected=Buffer.from("let changed,passes=0;do{changed=false;if(changed&&++passes>resources.length)throw Error('resource gate cycle');}while(changed);")
+src.copy(memory,base+128)
+for(const capacity of [126,127,128]){
+  const status=k.laser_web_mutation_guard_gates(descriptor(0,128,src.length),1,0,0,descriptor(1,256,capacity),result)
+  assert.equal(status,0)
+  assert.equal(memory.readBigInt64LE(result),capacity<expected.length?-1n:127n)
+  if(capacity>=expected.length) assert.ok(memory.subarray(base+256,base+256+127).equals(expected))
+}
+memory.fill(0,base+128,base+168)
+memory.writeUInt32LE(7,base+148)
+for(let n=0;n<10;n++){
+  const args=Array.from({length:7},(_,i)=>descriptor(i,128,i===1?n:0))
+  assert.equal(k.laser_web_mutation_actions(...args,descriptor(7,256,64),result),0)
+  assert.equal(memory.readBigInt64LE(result),n%5===0?0n:-3n)
+}
 console.log(rows.length)

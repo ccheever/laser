@@ -1,0 +1,28 @@
+pub fn test_gv_commands_view_retire_order() -> bool:
+	var a: FixedArray[u64,2]=fixed_new()
+	if gv_commands_view_retire(edit q:a.as_mut_slice())!=3: return false
+	var short: FixedArray[u64,16]=fixed_new()
+	short[0]=1
+	short[10]=1
+	if gv_commands_view_retire(edit q:short.as_mut_slice())!=3: return false
+	var q: FixedArray[u64,31]=fixed_new()
+	q[0]=3
+	if gv_commands_view_retire(edit q:q.as_mut_slice())!=3: return false
+	q[0]=2
+	q[1]=10
+	q[3]=11
+	q[17]=12
+	if gv_commands_view_retire(edit q:q.as_mut_slice())!=4: return false
+	q[10]=1
+	q[24]=1
+	q[17]=11
+	if gv_commands_view_retire(edit q:q.as_mut_slice())!=4: return false
+	q[17]=10
+	if gv_commands_view_retire(edit q:q.as_mut_slice())!=4: return false
+	q[17]=12
+	q[24]=2
+	if gv_commands_view_retire(edit q:q.as_mut_slice())!=4: return false
+	q[24]=1
+	q[1]=11
+	if gv_commands_view_retire(edit q:q.as_mut_slice())!=0 or q[2]!=1: return false
+	return gv_commands_view_retire(edit q:q.as_mut_slice())==4 and q[24]==1

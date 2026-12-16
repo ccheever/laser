@@ -16,9 +16,19 @@ chunks = [bytearray()]
 small = "--small" in sys.argv
 committed = '--committed' in sys.argv
 source = Path('oracle/vectors/stock.txt') if committed else scratch / 'answers'
+focus = sys.argv[sys.argv.index('--focus')+1] if '--focus' in sys.argv else None
+# The full stage replays all families. The first stage only needs direct
+# vectors for this file. Shared dependencies can affect every family.
+families = {
+    'images.lsrk':'batch image image_read draw_wire',
+    'collections.lsrk':'collection reason origin collection_id',
+    'viewport.lsrk':'view defaults',
+    'bindings.lsrk':'view scroll collection_id shown issue draw defaults',
+}
 selected = []
 for row in source.read_text().splitlines():
     op, *fields = row.split()
+    if focus in families and op not in families[focus].split(): continue
     if small and op == "request":
         methods[fields[0]] += 1
         if methods[fields[0]] > 2: continue

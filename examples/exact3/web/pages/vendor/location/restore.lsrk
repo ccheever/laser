@@ -86,8 +86,9 @@ fn loc_serialize(edit a: Slice[u32], nodes: u32) -> u32:
 fn loc_read_dest(edit a: Slice[u32], s: u32) -> u32:
   facets no_gc, fuel
   a[13]=a[13]+1
-  if a[13]>LOC_NODES and a[29]!=0: return loc_limit(edit a: a)
-  if a[13]>LOC_NODES: return loc_error(edit a: a, code: 11, detail: b"stored destinations", fix: b"store at most 64 destinations")
+  // A typed value is read whole. Its limits are checked in preorder by
+  // loc_validate, after the errors of the nodes before them.
+  if a[13]>LOC_NODES and a[29]==0: return loc_error(edit a: a, code: 11, detail: b"stored destinations", fix: b"store at most 64 destinations")
   let name=loc_read_text(edit a: a, s: s)
   var row=loc_row(a: a, name: name)
   if row==0:
@@ -119,8 +120,7 @@ fn loc_read_dest(edit a: Slice[u32], s: u32) -> u32:
 
 fn loc_read_node(edit a: Slice[u32], s: u32, parent: u32, edge: u32, depth: u32) -> u32:
   facets no_gc, fuel
-  if depth>=LOC_DEPTH and a[29]!=0: return loc_limit(edit a: a)
-  if depth>=LOC_DEPTH: return loc_error(edit a: a, code: 11, detail: b"stored nesting", fix: b"store fewer than 8 nested levels")
+  if depth>=LOC_DEPTH and a[29]==0: return loc_error(edit a: a, code: 11, detail: b"stored nesting", fix: b"store fewer than 8 nested levels")
   let v=loc_read_dest(edit a: a, s: s)
   if loc_failed(a): return 0
   let present=loc_octet(edit a: a, s: s)
@@ -136,10 +136,12 @@ fn loc_read_node(edit a: Slice[u32], s: u32, parent: u32, edge: u32, depth: u32)
 // Rewalk sorted outlets after reading. Stored order need not be canonical.
 fn loc_flatten(edit a: Slice[u32], root: u32) -> u32:
   facets no_gc, fuel
-  let nodes=loc_buf(edit a: a, n: LOC_NODES)
+  var cap=LOC_NODES
+  if a[13]>cap: cap=a[13]
+  let nodes=loc_buf(edit a: a, n: cap)
   var v=root
   while v!=0 and not loc_failed(a):
-    if loc_len(a: a, s: nodes)>=LOC_NODES: return loc_limit(edit a: a)
+    if loc_len(a: a, s: nodes)>=cap: return loc_limit(edit a: a)
     let _=loc_add(edit a: a, s: nodes, c: v)
     var link=loc_head(a: a, xs: loc_outlets(a: a, v: v))
     while link==0 and v!=0:

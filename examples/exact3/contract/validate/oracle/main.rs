@@ -8,7 +8,24 @@ fn text(d: &mut Vec<u8>, s: &str) {
     word(d, s.len());
     d.extend(s.as_bytes());
 }
-fn record(t: Vec<u8>, d: Vec<u8>) {
+// Overflow checks follow the build. `harvest wrap`, built with the `wrap`
+// profile (overflow-checks off), appends the overflow cases again with
+// request cell 78 set, where Rust wraps; the default build panics there.
+static WRAP: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+fn wrap_mode() -> bool {
+    if std::env::args().nth(1).as_deref() != Some("wrap") {
+        return false;
+    }
+    let wraps = std::panic::catch_unwind(|| std::hint::black_box(u32::MAX) + std::hint::black_box(1)).is_ok();
+    assert!(wraps, "`harvest wrap` needs a build without overflow checks");
+    WRAP.store(true, std::sync::atomic::Ordering::Relaxed);
+    table_vectors();
+    created_vectors(true);
+    created_vectors(false);
+    true
+}
+fn record(mut t: Vec<u8>, d: Vec<u8>) {
+    t[312] = WRAP.load(std::sync::atomic::Ordering::Relaxed) as u8;
     for b in t {
         print!("{b:02x}");
     }
@@ -54,6 +71,9 @@ fn vector(
     r
 }
 fn main() {
+    if wrap_mode() {
+        return;
+    }
     arena_edges();
     pool_vectors();
     compiled_vectors();
@@ -681,32 +701,7 @@ fn arena_edges() {
             }
             r.finish();
         }
-        // created is a public usize. Shared: += 1, which overflows at the
-        // top. Unshared: saturating, then capped at ten million.
-        for created in [
-            0,
-            9_999_999,
-            10_000_000,
-            10_000_001,
-            u32::MAX as usize,
-            far,
-            far + 1,
-            usize::MAX - 1,
-            usize::MAX,
-        ] {
-            let mut r = Arena::with_created(sharing, created);
-            r.mk(Unit);
-            if !r.done {
-                r.mk(Unit);
-            }
-            if !r.done {
-                r.mk(Slot(1));
-            }
-            if !r.done {
-                r.mk(List(vec![NodeId(0), NodeId(0)]));
-            }
-            r.finish();
-        }
+        created_vectors(sharing);
         // Weights near both caps.
         let mut r = Arena::with_created(sharing, 9_999_990);
         let mut previous = r.mk(Unit);
@@ -911,6 +906,16 @@ fn table_vectors() {
         }),
         Box::new(|p| p.actions[0].body.offset = u32::MAX),
         Box::new(|p| p.actions[0].body.len = u32::MAX),
+        // An end that wraps below a start inside the code: the debug build
+        // panics on the add, a wrapping build names both indices.
+        Box::new(|p| {
+            p.derives[0].body.offset = 1;
+            p.derives[0].body.len = u32::MAX;
+        }),
+        Box::new(|p| {
+            p.actions[0].body.offset = 2;
+            p.actions[0].body.len = u32::MAX - 1;
+        }),
     ];
     for edit in &edits {
         let mut p = base.clone();
@@ -967,5 +972,36 @@ fn compiled_vectors() {
         for sharing in [true, false] {
             vector(&f, &e, &p, sharing);
         }
+    }
+}
+
+// created is a public usize. Shared: += 1, which overflows at the top.
+// Unshared: saturating, then capped at ten million.
+fn created_vectors(sharing: bool) {
+    use DagNode::*;
+    let far = 1usize << 32;
+    for created in [
+        0,
+        9_999_999,
+        10_000_000,
+        10_000_001,
+        u32::MAX as usize,
+        far,
+        far + 1,
+        usize::MAX - 1,
+        usize::MAX,
+    ] {
+        let mut r = Arena::with_created(sharing, created);
+        r.mk(Unit);
+        if !r.done {
+            r.mk(Unit);
+        }
+        if !r.done {
+            r.mk(Slot(1));
+        }
+        if !r.done {
+            r.mk(List(vec![NodeId(0), NodeId(0)]));
+        }
+        r.finish();
     }
 }

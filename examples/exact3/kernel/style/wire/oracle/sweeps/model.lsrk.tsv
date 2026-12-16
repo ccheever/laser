@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+model.lsrk	12	1	code==0	false	refused	6	if code==0: return v
+model.lsrk	13	1	code<=2	true	refused	6	if code<=2: v.tag=code+1
+model.lsrk	14	1	code<=6	true	refused	5	else if code<=6:
+model.lsrk	14	1	<=	<	refused	6	else if code<=6:
+model.lsrk	17	1	code==7	false	refused	7	else if code==7:
+model.lsrk	20	1	code<=13	true	refused	6	else if code<=13:
+model.lsrk	20	1	<=	<	refused	6	else if code<=13:
+model.lsrk	20	1	code<=13	false	refused	7	else if code<=13:
+model.lsrk	25	1	code<=23	true	refused	6	else if code<=23:
+model.lsrk	31	1	code==25	false	refused	6	else if code==25:
+model.lsrk	58	1	==	!=	refused	6	if view.key==0: return 0
+model.lsrk	58	1	view.key==0	false	SURVIVED	7	if view.key==0: return 0
+model.lsrk	63	1	r.limit>s.len or r.pos>r.limit or d.len<7	true	refused	6	if r.limit>s.len or r.pos>r.limit or d.len<7: return 12
+model.lsrk	63	1	r.limit>s.len or r.pos>r.limit or d.len<7	false	refused	7	if r.limit>s.len or r.pos>r.limit or d.len<7: return 12
+model.lsrk	63	1	<	<=	refused	6	if r.limit>s.len or r.pos>r.limit or d.len<7: return 12
+model.lsrk	63	1	>	>=	refused	6	if r.limit>s.len or r.pos>r.limit or d.len<7: return 12
+model.lsrk	63	1	or	and	refused	5	if r.limit>s.len or r.pos>r.limit or d.len<7: return 12
+model.lsrk	65	1	<	<=	refused	0	for i in 0..<7: d[i]=0
+model.lsrk	68	1	or	and	refused	6	if step.status==5 or step.status==6:
+model.lsrk	68	1	==	!=	refused	7	if step.status==5 or step.status==6:
+model.lsrk	76	1	not	(removed)	refused	6	if not num_utf8(text): return 0
+model.lsrk	78	1	not	(removed)	refused	6	if not ks_writer_string(edit w:,edit dst:,text:): return w.needed
+model.lsrk	85	1	placement	true	SURVIVED	6	if placement: id=39
+model.lsrk	87	1	step.status==1	false	refused	7	if step.status==1: return as_u64(step.value)
+model.lsrk	91	1	step.status!=0	false	SURVIVED	6	if step.status!=0: return 0
+model.lsrk	91	1	step.status!=0	true	refused	6	if step.status!=0: return 0
+model.lsrk	97	1	parsed	true	refused	6	if parsed: valid=1
+model.lsrk	98	1	not	(removed)	refused	6	if not placement:
+model.lsrk	98	1	not placement	false	refused	7	if not placement:
+model.lsrk	101	1	not	(removed)	refused	7	if strict and (not left or not right): valid=0
+model.lsrk	111	1	==	!=	refused	6	if answer.status==5: return 8
+model.lsrk	111	1	answer.status==5	true	refused	6	if answer.status==5: return 8
+model.lsrk	112	1	answer.status!=0	false	refused	7	if answer.status!=0: return 0
+model.lsrk	119	1	not ks_color_set(edit table: t,edit tags: tags.as_mut_slice(),edit payloads: bits.as_mut_slice(),at: 0,value: v)	true	refused	7	if not ks_color_set(edit table: t,edit tags: tags.as_mut_slice(),edit payloads: bits.as_mut_slice(),at: 0,value: v): return KsPackedColor(tag: 7,bits: 0)
+model.lsrk	128	1	!=	==	refused	7	if color.tag!=3 and color.tag!=4 and color.tag!=6: return 0
+model.lsrk	128	1	color.tag!=3 and color.tag!=4 and color.tag!=6	false	refused	6	if color.tag!=3 and color.tag!=4 and color.tag!=6: return 0
+model.lsrk	128	1	and	or	refused	6	if color.tag!=3 and color.tag!=4 and color.tag!=6: return 0
+model.lsrk	131	1	==	!=	refused	6	if tag==3:
+model.lsrk	131	1	tag==3	false	refused	7	if tag==3:
+model.lsrk	134	1	item.first>text.len	false	refused	7	if item.first>text.len: return 0

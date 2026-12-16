@@ -5,6 +5,7 @@
   "host": "macOS-27.2.1-arm64-arm-64bit",
   "commands": {
     "1": [
+      "./oracle/mutate.sh",
       "$LASER build $BUILD/store.lsrk --owner AimStore --release --lean --emit-abi $BUILD/storeabi --static-lib $BUILD/libstore.a",
       "rustc --edition=2021 -O oracle/owner.rs -L $BUILD -lstatic=store -o $BUILD/owner_test",
       "$BUILD/owner_test",
@@ -110,7 +111,9 @@
       "AIM_CASE=exact_images_take_paired AIM_CHANGE=aim_publication $BUILD/dependency/{stock,mixed}/test audit_image_entries --nocapture --test-threads=1",
       "AIM_CASE=exact_images_text AIM_CHANGE=aim_input_step $BUILD/dependency/{stock,mixed}/test audit_entry_paths --nocapture --test-threads=1",
       "AIM_CASE=exact_images_wake AIM_CHANGE=aim_flush $BUILD/dependency/{stock,mixed}/test wake_keeps_its_order_after_companion_input --nocapture --test-threads=1",
+      "AIM_CASE=exact_revision_header AIM_CHANGE=apple_revision_header $BUILD/dependency/{stock,mixed}/test audit_image_entries --nocapture --test-threads=1",
       "AIM_CASE=exact_revision_release AIM_CHANGE=apple_revision_release $BUILD/dependency/{stock,mixed}/test audit_image_entries --nocapture --test-threads=1",
+      "AIM_CASE=exact_revision_rows AIM_CHANGE=apple_revision_rows $BUILD/dependency/{stock,mixed}/test audit_image_entries --nocapture --test-threads=1",
       "AIM_CASE=exact_snapshot_visit_reorders AIM_CHANGE=aim_reorder $BUILD/dependency/{stock,mixed}/test image_snapshot_reorder_sync_cross_crate_abi_empty_and_populated --nocapture --test-threads=1",
       "AIM_CASE=exports AIM_CHANGE=aim_exports $BUILD/dependency/{stock,mixed}/generate",
       "AIM_CASE=main AIM_CHANGE=aim_build_step $BUILD/dependency/{stock,mixed}/generate",
@@ -154,6 +157,7 @@
       "OMIT_field_search=1 $BUILD/entry_mixed/entries audit_image_entries --nocapture --test-threads=1",
       "OMIT_dialog=1 $BUILD/entry_mixed/entries audit_image_entries --nocapture --test-threads=1",
       "OMIT_source=1 $BUILD/entry_mixed/entries audit_image_entries --nocapture --test-threads=1",
+      "AIM_REPLY=apple_revision_loan $BUILD/entry_mixed/entries audit_image_entries --nocapture --test-threads=1",
       "AIM_REPLY=store.load $BUILD/entry_mixed/entries audit_image_entries --nocapture --test-threads=1",
       "AIM_REPLY=store.header $BUILD/entry_mixed/entries audit_image_entries --nocapture --test-threads=1",
       "AIM_REPLY=aim_read $BUILD/entry_mixed/entries audit_image_entries --nocapture --test-threads=1",
@@ -204,12 +208,12 @@
   "counts": {
     "1": {
       "verified_fns": 102,
-      "total_fns": 153,
-      "lean_approved_sites": 485,
-      "lean_total_sites": 826,
+      "total_fns": 154,
+      "lean_approved_sites": 491,
+      "lean_total_sites": 836,
       "budget_smoke": 1,
       "owner_smoke": 1,
-      "residual": 341
+      "residual": 345
     },
     "2": {
       "overflow_vectors": {
@@ -259,11 +263,11 @@
       "archived_mutations": {
         "attempted": {
           "admission.lsrk": 40,
-          "build.lsrk": 50,
+          "build.lsrk": 40,
           "entries.lsrk": 40,
           "entry_flow.lsrk": 40,
           "events.lsrk": 40,
-          "export.lsrk": 185,
+          "export.lsrk": 40,
           "owner.lsrk": 40,
           "scene_bridge.lsrk": 40,
           "session.lsrk": 40,
@@ -272,11 +276,11 @@
         },
         "refused": {
           "admission.lsrk": 40,
-          "build.lsrk": 50,
+          "build.lsrk": 40,
           "entries.lsrk": 40,
           "entry_flow.lsrk": 40,
           "events.lsrk": 40,
-          "export.lsrk": 185,
+          "export.lsrk": 40,
           "owner.lsrk": 40,
           "scene_bridge.lsrk": 40,
           "session.lsrk": 40,
@@ -285,24 +289,55 @@
         },
         "equivalent": 2,
         "matching_inputs": [
+          "admission.lsrk",
+          "build.lsrk",
+          "entries.lsrk",
+          "entry_flow.lsrk",
+          "events.lsrk",
+          "export.lsrk",
           "owner.lsrk",
-          "storage.lsrk"
+          "scene_bridge.lsrk",
+          "session.lsrk",
+          "storage.lsrk",
+          "wide.lsrk"
         ],
-        "historical_attempts": 515,
         "compilers": {
-          "admission.lsrk": "91ed8193ec878057442a32463ff2c33e4a7b57be",
-          "build.lsrk": "91ed8193ec878057442a32463ff2c33e4a7b57be",
-          "entries.lsrk": "91ed8193ec878057442a32463ff2c33e4a7b57be",
-          "entry_flow.lsrk": "91ed8193ec878057442a32463ff2c33e4a7b57be",
-          "events.lsrk": "91ed8193ec878057442a32463ff2c33e4a7b57be",
-          "export.lsrk": "91ed8193ec878057442a32463ff2c33e4a7b57be",
+          "admission.lsrk": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+          "build.lsrk": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+          "entries.lsrk": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+          "entry_flow.lsrk": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+          "events.lsrk": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+          "export.lsrk": "3214567e49a7c269f30b969994aa3e2fde1541a2",
           "owner.lsrk": "3214567e49a7c269f30b969994aa3e2fde1541a2",
-          "scene_bridge.lsrk": "91ed8193ec878057442a32463ff2c33e4a7b57be",
-          "session.lsrk": "91ed8193ec878057442a32463ff2c33e4a7b57be",
+          "scene_bridge.lsrk": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+          "session.lsrk": "3214567e49a7c269f30b969994aa3e2fde1541a2",
           "storage.lsrk": "3214567e49a7c269f30b969994aa3e2fde1541a2",
-          "wide.lsrk": "91ed8193ec878057442a32463ff2c33e4a7b57be"
+          "wide.lsrk": "3214567e49a7c269f30b969994aa3e2fde1541a2"
         }
-      }
+      },
+      "archive_refusals": [
+        "compiler/admission.lsrk",
+        "compiler/build.lsrk",
+        "compiler/entries.lsrk",
+        "compiler/entry_flow.lsrk",
+        "compiler/events.lsrk",
+        "compiler/export.lsrk",
+        "compiler/owner.lsrk",
+        "compiler/scene_bridge.lsrk",
+        "compiler/session.lsrk",
+        "compiler/storage.lsrk",
+        "compiler/wide.lsrk",
+        "vendor/scene/producer.lsrk",
+        "vendor/apple/revision.lsrk",
+        "vendor/engine/api/types.lsrk",
+        "oracle/private.lsrk",
+        "oracle/budget.rs",
+        "oracle/exports.tsv",
+        "oracle/runtime.tsv",
+        "oracle/fast.py",
+        "owner.lsrk",
+        "oracle/admission.lsrk.tsv"
+      ]
     },
     "3": {
       "coverage": {
@@ -324,9 +359,9 @@
         }
       },
       "entry_controls": {
-        "entries": 53,
-        "rust_returns_refused": 53,
-        "changed_answers": 13,
+        "entries": 55,
+        "rust_returns_refused": 55,
+        "changed_answers": 15,
         "rejected_protocol": 40
       },
       "default": {
@@ -351,9 +386,17 @@
         }
       },
       "entry_probe": {
-        "records": 123,
-        "windowed": 123,
+        "records": 125,
+        "windowed": 125,
         "part_width": 3,
+        "privacy_lookups": [
+          0,
+          1,
+          0,
+          0,
+          0
+        ],
+        "revision_rows": 68,
         "calls": [
           "aim_batch",
           "aim_capture",
@@ -393,7 +436,10 @@
           "aim_tint",
           "aim_transfer",
           "aim_turn",
+          "apple_revision_header",
+          "apple_revision_loan",
           "apple_revision_release",
+          "apple_revision_rows",
           "scene_for_image",
           "store.enqueue",
           "store.flight_step",
@@ -418,7 +464,8 @@
           "source"
         ],
         "changed_results": {
-          "store.load": 1,
+          "apple_revision_loan": 1,
+          "store.load": 2,
           "store.header": 1,
           "aim_read": 3,
           "aim_live": 1,

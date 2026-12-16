@@ -30,8 +30,20 @@ def compare(tmp,rust,run,report):
     run('rustc','--edition=2021','-O','compare.rs','-L','.','-lstatic=data','-o','compare')
     report['generated']=json.loads(run('./compare'))
     assert min(report['generated'][k] for k in ('headers','messages','haptics','keys'))>=1000000
-    assert report['generated']['clock_inputs']>=1000 and report['generated']['visits']>=812
+    assert report['generated']['clock_inputs']>=5832 and report['generated']['visits']>=812
     assert report['generated']['invalid_utf8']>0
+    page=(rust/'plan/src/page.rs').read_text()
+    page=page[page.index('#[derive',page.index('/// What the host last said')):]
+    page=page[:page.index('\n    }',page.index('pub fn from_bits('))+6]+'\n}'
+    facts=Path('oracle/adapter/facts.rs').read_text()
+    code=Path('oracle/pages.rs').read_text().replace('// PAGE',page)
+    code=code.replace('// ORIGINAL',data[data.index('    pub fn set_window_focus(&mut self, focused:'):data.index('    /// Transactionally update host-owned facts')])
+    code=code.replace('// INSTALLED',facts[:facts.index('    pub fn update_host_facts')])
+    code=code.replace('// COMPLETION',facts[facts.index('fn ce_completion'):])
+    (tmp/'pages.rs').write_text(code)
+    run('rustc','--edition=2021','-O','pages.rs','-L','.','-lstatic=data','-o','pages')
+    report['generated']['page_updates']=int(run('./pages'))
+    assert report['generated']['page_updates']==65536*5*3
     sparse(tmp,run,report)
     metrics(data,tmp,run,report)
     state=(root/'core-engine/src/state.rs').read_text()
@@ -52,12 +64,20 @@ def sparse(tmp,run,report):
     start=mock.index('pub struct CoreEngine')
     ctor=mock.index('fn engine<')
     engine=mock[start:mock.index('#[path')]+mock[ctor:]
-    engine=engine.replace('BTreeMap<usize, (u64, u64)>','Vec<[u64;192]>').replace('BTreeMap::new()', 'Vec::new()')
+    engine=engine.replace('BTreeMap<usize, (u64, u64)>','Vec<[u64;67]>').replace('BTreeMap::new()', 'Vec::new()')
     for item in ('fn engine<','module_samples:', 'session:', 'view:'):
         engine=engine.replace('    '+item,'    pub(super) '+item,1) if item!='fn engine<' else engine.replace(item,'pub(super) '+item)
     program=mock+Path('oracle/sparse.rs').read_text().replace('// ENGINE',engine)
     (tmp/'sparse.rs').write_text(program)
-    (tmp/'adapter.rs').write_bytes(Path('oracle/adapter/subscriptions.rs').read_bytes())
+    adapter=Path('oracle/adapter/subscriptions.rs').read_text()
+    assert adapter.count('let code = ce_publish_module_value(')==1
+    adapter=adapter.replace('let mut completion = 0;', 'let mut completion = 0; let mut calls=0;')
+    adapter=adapter.replace('let code = ce_publish_module_value(', """
+        calls+=1;
+        assert!(calls<=61);
+        crate::PEAK.with(|m|m.set(m.get().max(calls)));
+        let code = ce_publish_module_value(""")
+    (tmp/'adapter.rs').write_text(adapter)
     run('rustc','--edition=2021','-O','sparse.rs','-L','.','-lstatic=data','-o','sparse')
     report['sparse']=json.loads(run('./sparse'))
 

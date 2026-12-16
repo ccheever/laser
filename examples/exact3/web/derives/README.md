@@ -36,7 +36,7 @@ crate-visible Rust item, including the items still waiting for an owner.
 | Rust in visit_writes.rs | K entry | Responsibility |
 |---|---|---|
 | Excluded, indices | web_derives_seeds, web_derives_excluded_indices | Rust caches exclusions including failure. K seeds the graph from handler parameters and writes and selects reached positions |
-| first_sensitive_field | web_derives_field, web_derives_first_sensitive | K classifies input tokens. The linked adapter feeds K a typed row for each alternative during Rust's finite walk. Rust resolves the site and property and stops on the first match |
+| first_sensitive_field | web_derives_field, web_derives_field_part, web_derives_first_sensitive | K classifies input tokens. The linked adapter feeds K a typed row for each alternative during Rust's finite walk. K resolves property rows through the shared view. Rust supplies the site and stops on the first match |
 | addresses | web_visit_writes, web_derives_sinks | K owns the operand stack, callback and branch joins, value edges, graph closure and per-site sink ordering and deduplication. K selects address seeds and emits attachment requests. K assigns action frames. Rust retains capture identities, resolves requests and supplies ordered sites |
 
 All calls are synchronous. K borrows immutable facts and exclusive output
@@ -54,35 +54,31 @@ modules. The guard checks in [linked.mjs](oracle/linked.mjs) skip and
 replace each of the six new answers in turn. [Shared trials](oracle/shared.rs)
 compare five table operations against independent Rust expectations,
 one million trials per entry. The [new mutation records](oracle/sweeps/shared.json)
-list every file hash and count. To repeat one from the group directory,
-run the following with TMPDIR set to a writable scratch directory.
+list the hashes and counts for the three unchanged linked sources.
 
-```sh
-export DERIVES_ROOT="$PWD"
-cd linked
-kmutate children.lsrk --root . --seed 11 --max 100000 \
-  --run 'python3 -B "$DERIVES_ROOT/oracle/peer.py" children' --out "$TMPDIR/children.tsv"
-```
+## Mutation receipts
 
-The [audit response](AUDIT-RESPONSE.md) describes the regression tests.
-The routine mutation pass runs both original seed 1 and the audit seed 11.
-It tests each copied program on wasm first. Surviving changes face the
-[refusal tests](oracle/refusal.py), all three native and interpreter
-test arms and the Rust generators. Only [explained equivalents](mutation-survivors.tsv)
-are accepted. Negative controls that edit the implementation a second
-time run on the original checkout only.
+`./check.sh mutate` needs K and the committed fixtures. It verifies
+the [receipts](oracle/receipts.py) used in the full check and runs a
+small [loop progress test](oracle/progress.py). It never starts a sweep.
+Each changed file has its own result, pin, command and hashes of the
+inputs to both commands. These include all shared and vendored K read
+by the commands, the wasm driver, vectors, private tests and refusal
+instrumentation. A stale hash fails the check. The seed driver hash is
+recorded separately from the two commands run in the mutation copy.
+The [previous full enumeration](mutation-sweep.json) belongs to
+63eab31dde. It is historical evidence for the original program. The
+[archive](oracle/sweeps/archive.json) pins that ledger separately.
 
-To check every offered edit of a core file against the current, stronger
-command, run this from the group with a writable scratch TMPDIR. An exit
-of one can mean surviving changes. Compare exact edits with the
-[equivalence table](mutation-survivors.tsv). The [audit response](AUDIT-RESPONSE.md)
-distinguishes this command from the historical development wasm sweep.
-
-```sh
-export DERIVES_ROOT="$PWD"
-kmutate graph.lsrk --root . --seed 11 --max 100000 --timeout 900 \
-  --run 'python3 -B oracle/mutate.py' --out "$TMPDIR/graph.tsv"
-```
+For this revision only inputs and visit changed. To refresh one after
+an edit, set TMPDIR to a writable scratch directory, then run e.g.
+`python3 -B oracle/mutate.py inputs`. The driver calls kmutate with
+seed 11, at most 40 edits, two jobs and a 90-second limit per stage.
+The fast stage builds a small development wasm module and runs the
+affected committed vectors and boundary cases. Survivors face the full
+standalone wasm replay and the failure image. Review [surviving
+edits](mutation-survivors.tsv) before accepting new receipts. See the
+[audit response](AUDIT-RESPONSE.md) for the observed timeout.
 
 ## Reproduction
 
@@ -90,14 +86,14 @@ Set the environment in [PORTING.md](../../PORTING.md), including RUST_TREE,
 the compiler and Rust pins, and the cache and Cargo directories. Run from
 this directory. The script uses disposable copies under CARGO_TARGET_DIR.
 
-* `./check.sh` builds, harvests and compares, exercises mutations, joins
+* `./check.sh` builds, harvests and compares, checks mutation receipts, joins
   expressions, active and facts and runs Cargo. It writes [evidence](evidence.json) before
-  exiting nonzero for the outstanding web and routes failures. See
+  exiting nonzero for unmatched failure sets or incomplete runs. See
   `oracle/*-failure.txt` and the per-test call traces.
 * `./check.sh k` needs no Rust checkout. It uses committed vectors and
   records [the isolated replay](oracle/k-replay.json).
   `./check.sh replay` also rebuilds the extracted Rust oracles and runs
-  kmutate and the expression join. This rewrites evidence for these stages
+  the receipt check and the expression join. This rewrites evidence for these stages
   only. The full check adds the crate and publisher results.
 * `./check.sh bench` writes baseline.csv and baseline.json.
   `./check.sh publication` builds both publishers and runs the paired
@@ -106,7 +102,7 @@ this directory. The script uses disposable copies under CARGO_TARGET_DIR.
 The stock oracle appends test-only accessors and a test to scratch
 copies. Original production and test bodies remain intact. It gets four
 runtime, 59 turn, wire and instrumentation, and 44 autofill answers from
-the real crate without reading expected answers. The other 577 vectors
+the real crate without reading expected answers. The other 580 vectors
 use extracted private Rust bodies or related fixtures. The linked
 publisher comparison uses a separate stock tree with no additions.
 [Generated writer comparisons](oracle/writers.json) cover calls, definitions
@@ -122,16 +118,32 @@ passed the integrated gate.
 The implementation includes nine core K sources and three linked files. Test generators, adapter code, vendored helpers,
 the test-only refusal image and linked peers are excluded.
 
+## Boundary behavior
+
+The input table uses insertion for at most 32 entries and a stable merge
+above that. Both retain the earliest index on duplicates. The leaf host
+retries short output, including hook diagnostics, and caps growth at
+the largest u32 length. The field host lends pieces no larger than one
+MiB at UTF-8 boundaries. The K token state stores 21 bytes and a count,
+enough to distinguish the longest exact spelling from longer tokens
+while retaining the cc- prefix. The standalone ABI still uses u32
+lengths for single slices. Arbitrary multi-gigabyte plan tables and
+publication output are outside the demonstrated scope. Floating
+classification compares NaNs by class and preserves signed zero bits.
+
 ## Measurement protocol
 
-Run `./check.sh bench` for three matched workloads. Each of nine rounds
+Run `./check.sh bench` for four matched workloads. Each of nine rounds
 alternates first position and adds a second Rust measurement as a noise
 control. The primary statistic is the median paired K/Rust elapsed-time
 ratio. Report the whole observed range. Check results before sampling.
 Include output allocation, ABI crossings and result conversion. Exclude
 input generation and compilation. The workloads are 10,000 runtime
 emissions across the four configurations, 256 leaf helper emissions
-across 64 flag settings and 10,000 closures of a two-store slot chain.
+across 64 flag settings, 10,000 closures of a two-store slot chain
+and one descending table of 40,000 distinct five-byte names. The
+descending comparison starts with borrowed names in Rust and packed
+byte spans in K. Both return the ordered distinct borrowed names.
 Keep both implementations experimental pending integrated publication
 timings and memory evidence. An interval crossing one is inconclusive.
 

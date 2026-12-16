@@ -1,0 +1,67 @@
+// The two tables live for the whole sequence. No Vulkan-specific preflight
+// is supplied here. That is a separate step after each shared device check.
+fn next_capacity(n: usize) -> Option<usize> {
+    let size = n.saturating_mul(2).min(u32::MAX as usize);
+    (size > n).then_some(size)
+}
+
+fn check_frame(frame: &Frame, table: &mut ResourceTable, w: &mut Vec<u32>, capture: bool) -> bool {
+    let count = u32::try_from(frame.commands.len()).expect("command count exceeds K slice limit");
+    let bytes = encode(frame);
+    let mark = w[0];
+    let code = loop {
+        let status = bridge::gd_validate(w, &bytes, true, true, false).unwrap();
+        if !matches!(status, 112 | 1010) {
+            break status;
+        }
+        assert_eq!(w[0], mark);
+        let size = next_capacity(w.len()).expect("fixture exceeds the device word arena");
+        w.resize(size, 0);
+    };
+    let expected = validate_native(frame, table, |_, _| Ok(()));
+    if capture && let Some(path) = std::env::var_os("GV_DEVICE") {
+        use std::io::Write;
+        // Exact3's trailing checksum covers the command stream and byte arena.
+        let stamp = u64::from_le_bytes(bytes[bytes.len() - 8..].try_into().unwrap());
+        let row = format!(
+            "{} {stamp:016x} {} {} {:?}\n",
+            table.capabilities.0,
+            bytes.len(),
+            frame.commands.len(),
+            expected.as_ref().err()
+        );
+        std::fs::OpenOptions::new()
+            .create(true)
+            .append(true)
+            .open(path)
+            .unwrap()
+            .write_all(row.as_bytes())
+            .unwrap();
+    }
+    match expected {
+        Ok(changes) => {
+            assert_eq!(
+                (code, w[45], w[16]),
+                (0, 2, count),
+                "differential gd_validate"
+            );
+            assert!(bridge::gd_commit(w).unwrap(), "differential gd_commit");
+            assert_eq!(w[45], 0);
+            table.commit(changes);
+            true
+        }
+        Err(refusal) => {
+            assert_ne!(code, 0, "differential gd_validate");
+            assert_eq!(
+                (w[0], w[45], w[16]),
+                (mark, 0, refusal.command_index),
+                "differential gd_validate"
+            );
+            let mut text = vec![0; refusal.reason.len()];
+            let size = bridge::gd_reason(w, &mut text, code).unwrap();
+            assert_eq!(size as usize, text.len(), "differential gd_reason");
+            assert_eq!(text, refusal.reason.as_bytes(), "differential gd_reason");
+            false
+        }
+    }
+}

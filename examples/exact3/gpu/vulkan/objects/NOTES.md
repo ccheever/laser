@@ -134,35 +134,82 @@ the selected native path and the subpass count.
 
 ## Verified modules
 
-Lend verified names and code to gv_objects_register. The private
-GvObjectsModule uses GvSpan for both byte names and u32 code. K retains
-the spans in separate arenas and appends a NUL outside each name's count.
-GvShaderEntry.reflection is the first module index. Its stages field is
-the row count. The words and word_count fields cover all code in the
-registration. A failed registration restores all four lengths and leaves
-the native handles with the caller. Use gv_objects_entry with the interned
-key, generation, stage and exact name bytes. Its output selects the first
-matching row. Keep the arenas alive for the device generation.
+Lend verified names and code to gv_objects_register. Each GvObjectsModule
+has a GvEntryView, code span and native handle. K appends a NUL outside
+the retained name count. GvShaderEntry.reflection selects a GvReflectionView
+whose entries span indexes the module arena. The words and word_count fields
+cover all code in the registration. A failed registration restores all five
+lengths and leaves the handles with the caller. Use gv_objects_entry with
+the interned key, generation, stage and exact name bytes. Its output selects
+the first matching module. Keep these arenas alive for the device generation.
+
+## Pipeline publication and device holdings
+
+gv_objects_minimum_span takes a generation and the selected reflected
+bindings. It appends a sorted GvMinimum span to the generation's sizes and
+stores its GvDescriptorView index in GvObjectEntry.payload. Keep descriptor
+indices aligned with node indices when using gv_objects_stage. The standalone
+gv_objects_minimums call packs the same rows into a count and triples of
+group, binding and bytes. A zero size adds no requirement. A duplicate
+keeps the largest size. The overlay converts those ordered rows for both
+pipeline types, pending jobs and waiting results. Its two scratch preflight
+readers borrow the rows as iterators. Preflight still owns its staged maps.
+
+A single batch owns the job and turn arenas and an initially false first_back.
+Retry a waiting completion after the first returns. Preserve generation and
+idle state in the context. Give each outstanding ticket its own outcome
+arena since the shared lookup key is the injection point. A timeout loses a
+batch. Only native device loss changes the context loss bit.
+
+The typed helpers accept format query replies and binding views from
+preflight. A view lease copies a framebuffer handle at its current rank.
+Release the lease on abort or after its serial. Poll transient release
+until zero, dispatching each handle before asking again.
+
+## Live pass cache
+
+gv_objects_live borrows seven header words, key words, the previous state
+and enough room for a new row or commit positions. The first five words
+carry operation, kind, argument, key length and state length. The return
+loan has the new state at word seven. Keep that state opaque. Query with
+operation 0 and publish a missing handle with 1. Stage on a copy of the
+current state. Operation 2 commits uses at the supplied serial and lists
+where to insert the staged owners. Discarding the staged loan aborts it.
+Operations 3 and 4 remove one completed victim or view user. Repeat until
+word five is zero. Word six gives the owner position. Operation 5 returns
+the counts. For native holds the adapter uses the same canonical order.
+
+The encoder table borrows a validated TextureView object and context.
+Only a matching generation and a completed serial can release a held
+buffer. A pending idle wait retains it. Creation failures keep Point 7
+for framebuffer and Point 15 for render pass.
 
 ## For the lead
 
 In SEAMS.tsv add gpu/vulkan/src/ffi/resources.rs to the context row in
 sorted order and raise its lines waiting from 8738 to 9074. This missing
 path breaks the partial-path subset assertion in oracle/seams.py.
-The render pass now borrows the native device through the ash adapter.
-No field change is needed.
 
-The combined runner also reports four undeclared workers files
-(compiler, compiler_owner, handoff and warm_queue) and a manifest
-comparison finds five under admission (image, maps, property, select
-and stream). Please reconcile those manifests with their owners.
-All objects production files are in join.txt. The declared graph can
-be built separately in scratch. That is a diagnostic only.
+The descriptor, entry and minimum spans are available here. Please supply
+the gpu/device immutable finished-frame cursor with command index, typed
+descriptor changes, borrowed payloads and original per-read errors. The
+validation generation must also lend the reflected binding spans and the
+verified modules. The published GvEntryView indexes those stores but
+does not provide them. Wire generation-scoped jobs and turns to worker
+submission and queue publication. GvNativeOutcome has no ticket field.
+Keep outstanding operations separate or add the ticket to the lookup key.
+Live preflight and present_draw own the format queries, checked pass
+and descriptor pool respectively. They must lend their rows for use here.
 
-Please publish the immutable finished-frame reader and descriptor changes
-in NEEDS.md. It must yield command index, kind, typed descriptor and byte
-spans. Feed verification results and binding minimums to staging. The
-registry can now retain names and module words after that call.
-The queue must publish once on acceptance and drive retirement
-on completion. The native boundary needs a context lease, allocation
-tokens and typed dispatch for opcodes 1536 through 1551.
+
+The live cache no longer needs a Rust key map. The borrowed ffi::Encoder
+exposes only cx to legacy.rs. Please provide the command buffer, pool
+identity, generation and accepted serial from the commands and queue
+owners for gv_objects_recording and gv_objects_return_encoder. GvEncoderLease
+contains the fields, but OwnedEncoder and completion live outside this row.
+
+The default combined runner looks for four workers files outside owner/,
+reads access/owner/order.txt after access/join.txt already lists those
+sources and expects surface_entry.lsrk from windows/live.lsrk. The published
+file is shared/surface.lsrk. Resolving those paths in scratch permits a
+build of all declared sources. No shared source or manifest was changed.

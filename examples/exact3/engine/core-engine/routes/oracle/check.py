@@ -187,9 +187,10 @@ def refuse(stage):
         assert p.returncode and data['failed'] and not data['ok'] and not data['fuel_exhausted'],p.stdout[-800:]
         test_entry(data,trial.name)
         stage['refused'][file]=dict(command=name,failed=data['failed'])
-        if file=='audit_m6.lsrk' and 'entries' in data:
+        if file in ('audit_m1.lsrk','audit_m6.lsrk'):
+            case='test_ce_routes_group_saturation' if file=='audit_m1.lsrk' else 'test_ce_routes_detail_is_outlet'
             failed=[t['name'] for t in data['entries'][0]['tests'] if t['status']=='failed']
-            assert 'test_ce_routes_detail_is_outlet' in failed,failed
+            assert case in failed,failed
             stage['refused'][file]['tests']=failed
 
 def provider_tests():

@@ -1,0 +1,50 @@
+from "types.lsrk" import AtSpan
+
+// All object handles belong to one compilation session. The ordered
+// handler tags are an immutable subrange of that session's byte table.
+// Target 0 is Standalone. Targets 1 and 2 are Resident and Core.
+pub record AtCompiledOrigin:
+	generation: u64
+	plan: u32
+	source_map: u32
+	declaration: u32
+	envelope: u32
+	auth: u32
+	kept_grants: u32
+	handlers: AtSpan
+	target: u32
+	app_directory: u32
+	compile_only: u8
+	failure: u32
+	phase: u32
+
+pub fn at_compiled_origin(generation: u64, plan, source_map, declaration, envelope, auth, kept_grants: u32, handlers: AtSpan, target, app_directory: u32, compile_only: u8) -> AtCompiledOrigin:
+	return AtCompiledOrigin(generation:, plan:, source_map:, declaration:, envelope:, auth:, kept_grants:, handlers:, target:, app_directory:, compile_only:, failure: 0xffffffff, phase: 0)
+
+// Commit the first failure in Rust order. Only phase 1 may offer the
+// product request. Keep the handles through link and cleanup in phase 2.
+pub fn at_compiled_admit(edit row: AtCompiledOrigin, generation: u64, tags: Slice[u8], account_error, declaration_error: u32) -> bool:
+	if generation!=row.generation or row.phase!=0: return false
+	if row.target>2 or row.compile_only>1: return false
+	if row.target==0 and row.app_directory==0xffffffff: return false
+	if row.target!=0 and row.compile_only!=0: return false
+	if row.handlers.start>tags.len or row.handlers.length>tags.len-row.handlers.start: return false
+	if row.plan==0xffffffff or row.source_map==0xffffffff: return false
+	row.failure=account_error
+	if row.failure==0xffffffff: row.failure=declaration_error
+	if row.failure!=0xffffffff:
+		row.phase=2
+		return false
+	row.phase=1
+	return true
+
+pub fn at_compiled_finish(edit row: AtCompiledOrigin, generation: u64, failure: u32) -> bool:
+	if generation!=row.generation or row.phase!=1: return false
+	row.failure=failure
+	row.phase=2
+	return true
+
+pub fn at_compiled_release(edit row: AtCompiledOrigin, generation: u64) -> bool:
+	if generation!=row.generation or row.phase!=2: return false
+	row.phase=3
+	return true

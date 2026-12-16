@@ -1,0 +1,65 @@
+// State words are Slate mode, retained error count and the projection flag.
+// The first reply can require a second parse even when it has other errors.
+// Only failures in the corrected parse and paint pass traverse both maps.
+const CS_MG_PARSE: u32=1
+const CS_MG_SLATE: u32=2
+const CS_MG_REPAIR: u32=3
+const CS_MG_CHECK: u32=4
+const CS_MG_PRESS: u32=5
+const CS_MG_SHORTEN: u32=6
+const CS_MG_FORMAT: u32=7
+const CS_MG_VALIDATE: u32=8
+const CS_MG_RESTORE: u32=9
+const CS_MG_AUTHORED: u32=10
+const CS_MG_ERROR: u32=11
+const CS_MG_DONE: u32=12
+
+@export_abi
+pub fn cs_migrate(reply: u32, ids: Slice[u8], ends: Slice[u32], src, corrected: Slice[u8], edit state: Slice[u32], edit keep: Slice[u32]) -> u32:
+  if state.len<3: return CS_NONE
+  if reply==0:
+    if cs_invalid_utf8(src)!=CS_NONE: return CS_NONE
+    state[0]=0
+    state[1]=0
+    state[2]=0
+    return CS_MG_PARSE
+  if reply==CS_MG_SLATE: return CS_MG_PARSE
+  if reply==CS_MG_PARSE:
+    var p: u32=0
+    var n: u32=0
+    for i in 0..<ends.len:
+      let end=ends[i]
+      if end<p or end>ids.len: return CS_NONE
+      let id=ids.tail(p).take(end-p)
+      if state[0]==0 and cs_is_slate_legacy(id):
+        state[0]=1
+        return CS_MG_SLATE
+      if not cs_is_retired(id):
+        if n>=keep.len: return CS_NONE
+        keep[n]=i
+        n+=1
+      p=end
+    state[1]=n
+    if n==0: return CS_MG_REPAIR
+    if state[0]!=0: return CS_MG_AUTHORED
+    return CS_MG_ERROR
+  if reply==CS_MG_REPAIR:
+    if src.len!=corrected.len or not src.eq_at(0,corrected): state[2]=1
+    return CS_MG_CHECK
+  if reply==CS_MG_CHECK or reply==CS_MG_PRESS:
+    if ends.len!=0:
+      if state[2]!=0: return CS_MG_RESTORE
+      if state[0]!=0: return CS_MG_AUTHORED
+      return CS_MG_ERROR
+    if reply==CS_MG_CHECK: return CS_MG_PRESS
+    if state[0]!=0: return CS_MG_SHORTEN
+    return CS_MG_VALIDATE
+  if reply==CS_MG_RESTORE:
+    if state[0]!=0: return CS_MG_AUTHORED
+    return CS_MG_ERROR
+  if reply==CS_MG_AUTHORED: return CS_MG_ERROR
+  if reply==CS_MG_SHORTEN: return CS_MG_FORMAT
+  if reply==CS_MG_FORMAT or reply==CS_MG_VALIDATE:
+    if ends.len!=0: return CS_MG_ERROR
+    return CS_MG_DONE
+  return CS_NONE

@@ -6,7 +6,7 @@ import fifo, focus, seeds
 def sha(data):
     return hashlib.sha256(data.encode()).hexdigest()
 
-def inputs(source,replay):
+def focused_hashes(source,replay):
     src=source()
     result={}
     for file in sorted(Path('.').glob('*.lsrk')):
@@ -27,6 +27,15 @@ def inputs(source,replay):
         result[file.name]=sha('\0'.join(parts))
     return result
 
+def inputs(source,replay):
+    # A sweep is reusable only for this compiler, runner and provider tree.
+    paths=[Path('check.sh'),*(Path('oracle')/n for n in (
+        'mutate.sh','check.py','wasm.js','providers.py','focus.py','fifo.py','replay.py'))]
+    paths+=sorted(p for p in Path('vendor').rglob('*') if p.is_file())
+    common=sha('\0'.join(str(p)+'\0'+hashlib.sha256(p.read_bytes()).hexdigest() for p in paths))
+    return {name:sha('\0'.join((os.environ['K_PIN'],common,digest)))
+            for name,digest in focused_hashes(source,replay).items()}
+
 def rows(table):
     header,*lines=table.read_text().splitlines(keepends=True)
     result={}
@@ -43,7 +52,8 @@ def refresh(source,replay,work,root,run):
     for name,item in previous.items():
         assert sha(records[name])==item['rows'],name
     current=inputs(source,replay)
-    changed=[name for name,digest in current.items() if previous.get(name,{}).get('inputs')!=digest]
+    changed=[name for name,digest in current.items() if previous.get(name,{}).get('inputs')!=digest
+             or previous[name]['compiler']!=os.environ['K_PIN']]
     tmp=work/'sweep.tsv'
     if changed:
         run([root/'oracle/mutate.sh',tmp,*[Path(name).stem for name in changed]],root,rung=2)

@@ -1,0 +1,81 @@
+from "frame_types.lsrk" import LaFramePayload
+
+// The job borrows a frame for one solver call. The page owns its
+// continuation through nested calls, suspension and unwind.
+record LaJobSavedStep:
+	token: u64
+	step: u64
+	node: u64
+	first: u64
+	end: u64
+	context: u64
+	font: u64
+	revision: u64
+	width: u64
+	height: u64
+	estimate: u64
+	proof: u64
+
+fn la_job_save_step(token: u64, x: Slice[u64]) -> LaJobSavedStep:
+	requires x.len==11
+	return LaJobSavedStep(token:, step: x[0], node: x[1], first: x[2], end: x[3], context: x[4], font: x[5], revision: x[6], width: x[7], height: x[8], estimate: x[9], proof: x[10])
+
+owner LaJobFramePage:
+	frames: Arena[LaFramePayload]=arena_new(0)
+	steps: Arena[LaJobSavedStep]=arena_new(0)
+
+	fn la_jobs_save_frame(row: Slice[u64]) -> u32:
+		if row.len!=15: return 0
+		let token=row[2]
+		if token==0 or ((token-1)&4095)!=as_u64(frames.len): return 0
+		if frames.len!=0 and steps.at(frames.len-1).token!=token-1: return 0
+		let f=LaFramePayload(node: row[0], solver: as_u32(row[1]), continuation: frames.len, kind: as_u32(row[3]), space: as_u32(row[4]), epoch: row[5], intrinsic: 0, run: row[6], caller: row[11], caller_solver: as_u32(row[12]), caller_epoch: row[13], caller_run: row[14], has_caller: as_u32(row[10]), shaping: row[9], has_revision: as_u32(row[7]), revision: row[8])
+		var empty: FixedArray[u64, 11]=fixed_new()
+		if not frames.push(f): return 0
+		if not steps.push(la_job_save_step(token:, x: empty.as_slice())):
+			let _=frames.pop()
+			return 0
+		return 1
+
+	fn la_jobs_read_frame(token: u64, pop: bool, edit row: Slice[u64], edit state: Slice[u64]) -> u32:
+		if frames.len==0 or row.len!=15 or state.len!=11: return 0
+		let f=frames.at(frames.len-1)
+		let s=steps.at(f.continuation)
+		if s.token!=token: return 0
+		row[0]=f.node
+		row[1]=as_u64(f.solver)
+		row[2]=s.token
+		row[3]=as_u64(f.kind)
+		row[4]=as_u64(f.space)
+		row[5]=f.epoch
+		row[6]=f.run
+		row[7]=as_u64(f.has_revision)
+		row[8]=f.revision
+		row[9]=f.shaping
+		row[10]=as_u64(f.has_caller)
+		row[11]=f.caller
+		row[12]=as_u64(f.caller_solver)
+		row[13]=f.caller_epoch
+		row[14]=f.caller_run
+		state[0]=s.step
+		state[1]=s.node
+		state[2]=s.first
+		state[3]=s.end
+		state[4]=s.context
+		state[5]=s.font
+		state[6]=s.revision
+		state[7]=s.width
+		state[8]=s.height
+		state[9]=s.estimate
+		state[10]=s.proof
+		if pop:
+			let _=steps.pop()
+			let _=frames.pop()
+		return 1
+
+	fn la_jobs_save_step(token: u64, state: Slice[u64]) -> u32:
+		if steps.len==0 or state.len!=11: return 0
+		let top=steps.len-1
+		if steps.at(top).token!=token: return 0
+		steps[top]=la_job_save_step(token:, x: state)
+		return 1

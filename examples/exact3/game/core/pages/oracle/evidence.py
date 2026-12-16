@@ -40,6 +40,17 @@ receipt = dict(host=platform.platform(), compiler=compiler, rustc=rustc,
                           tests=int(a), test_sha256=hashlib.sha256(Path("tests.lsrk").read_bytes()).hexdigest(),
                           declarations=Path("registration.txt").read_text().splitlines(),
                           mutations=Path("mutations.log").read_text().splitlines(), index_steps=int(Path("wasm.log").read_text().split()[0])))
+from adapter.shared import append
+receipt['rung1']['commands']=['python3 oracle/adapter/shared.py','laser verify TARGET/pages.lsrk --lean --target=TARGET --json','laser build TARGET/pages.lsrk --release --lean --target=TARGET','python3 oracle/adapter/arena.py','cc -std=c11 -O2 -c abi/bridge.c -o bridge.o','ar rcs libpages.a bridge.o']
+for target in ('native64','wasm32'):
+    full=Path(target,'pages.lsrk').read_text()
+    assert full==Path('pages.lsrk').read_text()+append(target=='native64')
+    receipt['rung1'][target]['source']=hashlib.sha256(full.encode()).hexdigest()
+receipt['rung2']['commands'].append('python3 oracle/adapter/seams.py')
+shared=json.loads(Path('seams.test.json').read_text())
+checked=[t['name'] for t in shared['entries'][0]['tests']]
+assert shared['ok'] and len(checked)>=10 and checked==re.findall(r'^wasm32 (test_\w+)$',Path('seams.log').read_text(),re.M)
+receipt['rung2']['shared']=dict(tests=checked,arms=shared['arms']+['wasm32'],sha256=hashlib.sha256(Path('seams.lsrk').read_bytes()).hexdigest())
 assert receipt["binary"]==Path("compiler.sha256").read_text().strip()
 assert re.fullmatch("[a-f0-9]{40}",receipt["exact3"])
 receipt["release_lto"]=os.environ["CARGO_PROFILE_RELEASE_LTO"]
@@ -131,10 +142,12 @@ commands=['python3 oracle/adapter/trace.py WORK','rustc --edition 2021 -Lnative=
 commands+=['PAGES_TRACE=once cargo test --offline --locked -p exact-game-core --lib --test suite paged -- --show-output']
 profiles={}
 baseline={}
-for op in ['sorted','hint']:
+challenges=['sorted','hint','read','put','take','memo']
+for op in challenges:
     log=Path('challenge-'+op+'.log').read_text()
     assert 'PAGES_CHANGED '+op+' ' in log and '0 passed; 1 failed;' in log
-    commands.append('PAGES_TRACE=challenge PAGES_ACTIVE='+op+' cargo test --offline --locked -p exact-game-core --test suite paged_range::streaming_updates_revalidate_relocated_and_reused_rows -- --exact')
+    case={'memo':'paged::paged_resources_save_hash_restore_diff_and_do_not_warn','take':'paged_bulk::due_prefix_matches_the_ordered_entries_and_keeps_the_snapshot'}.get(op,'paged_range::streaming_updates_revalidate_relocated_and_reused_rows')
+    commands.append('PAGES_TRACE=challenge PAGES_ACTIVE='+op+' cargo test --offline --locked -p exact-game-core --test suite '+case+' -- --exact')
 for profile in ['debug','release']:
     profiles[profile]={}
     baseline[profile]={}
@@ -169,7 +182,7 @@ matched=all(p['matched'] for p in comparison.values())
 assert matched==(not Path('integration.failed').exists())
 receipt['rung3']=dict(commands=commands,profiles=profiles,dispatch=dispatch,probe=results('probe'),
                       stock_profiles=baseline,comparison=comparison,matched_stock=matched,
-                      challenge=causal,original_stream_challenges=['sorted','hint'],
+                      challenge=causal,original_stream_challenges=['sorted','hint'],original_challenges=challenges,
                       challenged_entries=len(causal),ignored_returns_refused=sum(x['ignored_stock_refused'] for x in causal.values()),
                       full_check_passed=matched and not any(r['failed'] for by_pkg in profiles.values() for r in by_pkg.values()),
                       paged_tests=sorted(linked),

@@ -1,0 +1,276 @@
+file	line	class	was	became	result	seconds	source
+space.lsrk	6	1	x.a==s.len	true	refused	5	if x.a==s.len: return false
+space.lsrk	6	1	x.a==s.len	false	SURVIVED	11	if x.a==s.len: return false
+space.lsrk	14	1	!=	==	refused	4	if z.a==s.len or sc_skip(s:,pos: z.b)!=s.len: return false
+space.lsrk	15	1	true	false	refused	5	a[0]=sc_float(s: s.take(x.b).tail(x.a),css: true)
+space.lsrk	16	1	true	false	refused	5	a[1]=sc_float(s: s.take(y.b).tail(y.a),css: true)
+space.lsrk	26	1	n.status==0 and f32_from_bits(v)>=0.0	false	refused	5	if n.status==0 and f32_from_bits(v)>=0.0: return v
+space.lsrk	26	1	and	or	refused	5	if n.status==0 and f32_from_bits(v)>=0.0: return v
+space.lsrk	32	1	"ks_svg_word(s:,word: b""normal"")"	true	refused	4	"if ks_svg_word(s:,word: b""normal""): return f32_to_bits(100.0)"
+space.lsrk	42	1	dst.len<5 or not num_utf8(s)	false	refused	11	if dst.len<5 or not num_utf8(s): return false
+space.lsrk	57	1	not sc_rotation(s:,edit dst: a.as_mut_slice())	false	refused	5	if not sc_rotation(s:,edit dst: a.as_mut_slice()): return false
+space.lsrk	59	1	not ks_fx_axis(s:,edit a: a.as_mut_slice())	true	refused	5	if not ks_fx_axis(s:,edit a: a.as_mut_slice()): return false
+space.lsrk	59	1	not ks_fx_axis(s:,edit a: a.as_mut_slice())	false	refused	5	if not ks_fx_axis(s:,edit a: a.as_mut_slice()): return false
+space.lsrk	60	1	and	or	refused	4	if a[0]==0.0 and a[1]==0.0:
+space.lsrk	65	1	<	<=	refused	0	for i in 0..<4: dst[i]=f32_to_bits(a[i])
+space.lsrk	71	1	w.a==s.len	true	refused	5	if w.a==s.len: return i!=0
+space.lsrk	76	1	==	!=	refused	5	if i<2 and t[t.len-1]==37:
+space.lsrk	76	1	i<2 and t[t.len-1]==37	false	refused	4	if i<2 and t[t.len-1]==37:
+space.lsrk	80	1	i==2	true	refused	4	if i==2: j=4
+space.lsrk	82	1	==	!=	refused	5	if v==0xffffffff: return false
+space.lsrk	82	1	false	true	refused	5	if v==0xffffffff: return false
+space.lsrk	84	1	==	!=	refused	4	return sc_skip(s:,pos: at)==s.len
+space.lsrk	88	1	"ks_svg_word(s: t,word: b""none"")"	false	refused	4	"if ks_svg_word(s: t,word: b""none""): return true"
+space.lsrk	91	1	and	or	refused	4	return n!=0xffffffff and f32_from_bits(n)>=0.0
+space.lsrk	92	1	kind!=6	false	refused	11	if kind!=6: return false
+space.lsrk	100	1	and	or	refused	4	if x==0.0 and y==1.0 and z==0.0: return num_byte(edit dst:,pos: 0,c: 121)
+space.lsrk	100	1	x==0.0 and y==1.0 and z==0.0	false	refused	4	if x==0.0 and y==1.0 and z==0.0: return num_byte(edit dst:,pos: 0,c: 121)
+space.lsrk	101	1	x==0.0 and y==0.0 and z==1.0	false	refused	5	if x==0.0 and y==0.0 and z==1.0: return num_byte(edit dst:,pos: 0,c: 122)
+space.lsrk	101	1	==	!=	refused	4	if x==0.0 and y==0.0 and z==1.0: return num_byte(edit dst:,pos: 0,c: 122)
+space.lsrk	123	1	tag==1 and svg_valid(f) and x>=0.0	false	refused	4	if tag==1 and svg_valid(f) and x>=0.0: return bits
+space.lsrk	127	1	row==2 and tag==2 and (f64_to_bits(x)&0x7ff0000000000000)!=0x7ff0000000000000	true	refused	5	if row==2 and tag==2 and (f64_to_bits(x)&0x7ff0000000000000)!=0x7ff0000000000000: return zero
+space.lsrk	127	1	==	!=	refused	6	if row==2 and tag==2 and (f64_to_bits(x)&0x7ff0000000000000)!=0x7ff0000000000000: return zero
+space.lsrk	127	1	and	or	refused	4	if row==2 and tag==2 and (f64_to_bits(x)&0x7ff0000000000000)!=0x7ff0000000000000: return zero
+space.lsrk	128	1	row==3 and tag==1 and not (x>=0.0)	true	refused	4	if row==3 and tag==1 and not (x>=0.0): return wrong
+space.lsrk	128	1	not	(removed)	refused	5	if row==3 and tag==1 and not (x>=0.0): return wrong
+space.lsrk	128	1	==	!=	refused	5	if row==3 and tag==1 and not (x>=0.0): return wrong
+space.lsrk	128	1	row==3 and tag==1 and not (x>=0.0)	false	refused	5	if row==3 and tag==1 and not (x>=0.0): return wrong
+space.lsrk	129	1	==	!=	refused	5	if row==6:
+space.lsrk	134	1	row==1	true	refused	4	if row==1:
+space.lsrk	141	1	not ks_fx_space(kind:,s:,edit dst: v.as_mut_slice())	false	refused	5	if not ks_fx_space(kind:,s:,edit dst: v.as_mut_slice()): return wrong
+space.lsrk	144	1	and	or	refused	5	if f32_from_bits(v[0])==0.0 and f32_from_bits(v[1])==0.0 and f32_from_bits(v[2])<0.0:
+backdrop.lsrk	6	1	not	(removed)	refused	3	if dst.len<4 or not num_utf8(s): return 3
+backdrop.lsrk	6	1	dst.len<4 or not num_utf8(s)	false	refused	17	if dst.len<4 or not num_utf8(s): return 3
+backdrop.lsrk	8	1	t.lo==t.hi	true	refused	3	if t.lo==t.hi: return 3
+backdrop.lsrk	8	1	t.lo==t.hi	false	refused	6	if t.lo==t.hi: return 3
+backdrop.lsrk	9	1	"ks_word(text: s,first: t.lo,end: t.hi,pattern: b""none"")"	true	refused	6	"if ks_word(text: s,first: t.lo,end: t.hi,pattern: b""none""): return 0"
+backdrop.lsrk	16	1	open>=t.hi	true	refused	3	if open>=t.hi: return 3
+backdrop.lsrk	16	1	>=	>	SURVIVED	14	if open>=t.hi: return 3
+backdrop.lsrk	18	1	close>=t.hi	true	refused	4	if close>=t.hi: return 3
+backdrop.lsrk	23	1	op==2	false	refused	4	if op==2:
+backdrop.lsrk	26	1	arg.len!=0	false	refused	6	if arg.len!=0:
+backdrop.lsrk	28	1	bits==0xffffffff	false	refused	5	if bits==0xffffffff: return 5
+backdrop.lsrk	28	1	bits==0xffffffff	true	refused	5	if bits==0xffffffff: return 5
+backdrop.lsrk	29	1	<	<=	refused	6	if f32_from_bits(bits)<0.0: return 6
+backdrop.lsrk	29	1	f32_from_bits(bits)<0.0	true	refused	6	if f32_from_bits(bits)<0.0: return 6
+backdrop.lsrk	31	1	saturate	false	refused	3	if saturate: return 7
+backdrop.lsrk	32	1	true	false	refused	4	saturate=true
+backdrop.lsrk	34	1	arg.len!=0	false	refused	6	if arg.len!=0:
+backdrop.lsrk	34	1	!=	==	refused	7	if arg.len!=0:
+backdrop.lsrk	37	1	==	!=	refused	3	if arg[end-1]==37:
+backdrop.lsrk	41	1	parsed.status!=0	true	refused	4	if parsed.status!=0: return 8
+backdrop.lsrk	41	1	!=	==	refused	6	if parsed.status!=0: return 8
+backdrop.lsrk	41	1	parsed.status!=0	false	refused	5	if parsed.status!=0: return 8
+backdrop.lsrk	44	1	or	and	refused	6	if not svg_valid(f) or v<0.0: return 9
+backdrop.lsrk	47	1	==	!=	refused	6	if op==0: return 3
+backdrop.lsrk	47	1	op==0	false	refused	6	if op==0: return 3
+backdrop.lsrk	49	1	n>=2	false	SURVIVED	15	if n>=2: return 3
+backdrop.lsrk	58	1	==	!=	refused	4	"if data.len==0: return num_bytes(edit dst:,pos: 0,s: b""none"")"
+backdrop.lsrk	61	1	i>0	false	refused	6	if i>0: p=num_byte(edit dst:,pos: p,c: 32)
+backdrop.lsrk	61	1	>	>=	refused	6	if i>0: p=num_byte(edit dst:,pos: p,c: 32)
+backdrop.lsrk	62	1	==	!=	refused	6	let blur=data[2*i]==2
+backdrop.lsrk	63	1	blur	true	refused	5	"if blur: p=num_bytes(edit dst:,pos: p,s: b""blur("")"
+backdrop.lsrk	66	1	blur	true	refused	6	"if blur: p=num_bytes(edit dst:,pos: p,s: b""px"")"
+backdrop.lsrk	72	1	<	<=	refused	0	for i in 0..<data.len/2:
+backdrop.lsrk	74	1	<	<=	refused	3	if not svg_valid(v) or v<0.0: return false
+backdrop.lsrk	74	1	not svg_valid(v) or v<0.0	true	refused	6	if not svg_valid(v) or v<0.0: return false
+backdrop.lsrk	74	1	not svg_valid(v) or v<0.0	false	refused	7	if not svg_valid(v) or v<0.0: return false
+backdrop.lsrk	81	1	not web	false	refused	14	if not web: return 1
+backdrop.lsrk	81	1	not web	true	refused	16	if not web: return 1
+backdrop.lsrk	82	1	linked	false	refused	10	if linked: return 2
+backdrop.lsrk	82	1	linked	true	refused	15	if linked: return 2
+paint.lsrk	8	1	!=	==	refused	6	else if s[i]==41 and depth!=0: depth-=1
+paint.lsrk	9	1	s[i]==44 and depth==0	true	refused	6	else if s[i]==44 and depth==0: return i
+paint.lsrk	16	1	!=	==	refused	5	else if s[i]==41 and depth!=0: depth-=1
+paint.lsrk	35	1	>	>=	refused	6	if n<1 or n>3: return 19
+paint.lsrk	37	1	kind==3	false	refused	6	if kind==3:
+paint.lsrk	37	1	==	!=	refused	6	if kind==3:
+paint.lsrk	38	1	n==0	false	refused	6	if n==0: return 17
+paint.lsrk	38	1	==	!=	refused	6	if n==0: return 17
+paint.lsrk	41	1	kind==1	true	refused	6	if kind==1:
+paint.lsrk	42	1	or	and	refused	6	if n<2 or n>4: return 8
+paint.lsrk	42	1	<	<=	refused	5	if n<2 or n>4: return 8
+paint.lsrk	44	1	==	!=	refused	5	if n==4: return 12
+paint.lsrk	47	1	==	!=	refused	6	if kind==1 and v[5]==0: return 10
+paint.lsrk	47	1	==	!=	refused	6	if kind==1 and v[5]==0: return 10
+paint.lsrk	57	1	or	and	refused	5	if v.len<14 or kind<1 or kind>4: return 19
+paint.lsrk	67	1	kind<=2	false	refused	6	if kind<=2:
+paint.lsrk	76	1	==	!=	refused	6	else if event==2:
+paint.lsrk	77	1	==	!=	refused	6	if kind==3: return 16
+paint.lsrk	77	1	kind==3	true	refused	6	if kind==3: return 16
+paint.lsrk	78	1	kind==4	true	refused	6	if kind==4: return 19
+paint.lsrk	83	1	or	and	refused	6	if kind!=1 or sep>=end: return 0
+paint.lsrk	83	1	!=	==	refused	6	if kind!=1 or sep>=end: return 0
+paint.lsrk	86	1	event!=1	false	refused	6	else if event!=1: return 19
+paint.lsrk	86	1	event!=1	true	refused	7	else if event!=1: return 19
+paint.lsrk	87	1	v[2]>s.len	true	refused	6	if v[2]>s.len: return 19
+paint.lsrk	87	1	v[2]>s.len	false	refused	6	if v[2]>s.len: return 19
+paint.lsrk	94	1	kind==4	true	refused	6	if kind==4:
+paint.lsrk	103	1	n!=0	false	refused	6	if n!=0: v[4]=1
+paint.lsrk	107	1	kind==3 and n!=0	true	refused	6	if kind==3 and n!=0: return 14
+paint.lsrk	107	1	and	or	refused	6	if kind==3 and n!=0: return 14
+paint.lsrk	108	1	v[4]!=0	true	refused	6	if v[4]!=0:
+paint.lsrk	115	1	kind==3	true	refused	6	if kind==3: return 15
+paint.lsrk	119	1	"kind==1 or not ks_svg_word(s: w,word: b""currentcolor"")"	false	refused	6	"if kind==1 or not ks_svg_word(s: w,word: b""currentcolor""):"
+paint.lsrk	119	1	not	(removed)	refused	6	"if kind==1 or not ks_svg_word(s: w,word: b""currentcolor""):"
+paint.lsrk	131	1	more	true	refused	7	if more:
+paint.lsrk	134	1	==	!=	refused	6	if kind==1 or kind==2:
+paint.lsrk	134	1	==	!=	refused	6	if kind==1 or kind==2:
+paint.lsrk	136	1	==	!=	refused	5	if kind==1: n=4
+paint.lsrk	138	1	and	or	refused	6	"if kind==1 and data[0]!=0: p=num_bytes(edit dst:,pos: p,s: b""inset "")"
+paint.lsrk	142	1	==	!=	refused	6	"if kind==2 and color.len==0: return num_bytes(edit dst:,pos: p,s: b""currentcolor"")"
+border.lsrk	6	1	style<2 or not (width>0.0)	true	refused	5	if style<2 or not (width>0.0): width=0.0
+border.lsrk	6	1	>	>=	refused	6	if style<2 or not (width>0.0): width=0.0
+border.lsrk	6	1	or	and	refused	5	if style<2 or not (width>0.0): width=0.0
+border.lsrk	7	1	cells	false	refused	5	if cells: return ks_style_cells_border(width: f32_to_bits(width),side:)
+border.lsrk	7	1	cells	true	refused	6	if cells: return ks_style_cells_border(width: f32_to_bits(width),side:)
+border.lsrk	8	1	not scaled	false	refused	5	if not scaled: return f32_to_bits(width)
+border.lsrk	12	1	not (n>=1.0)	true	refused	5	if not (n>=1.0): n=1.0
+border.lsrk	12	1	not (n>=1.0)	false	refused	5	if not (n>=1.0): n=1.0
+border.lsrk	19	1	v<=0.04045	true	refused	6	if v<=0.04045: return v/12.92
+border.lsrk	19	1	<=	<	SURVIVED	16	if v<=0.04045: return v/12.92
+border.lsrk	24	1	>=	>	SURVIVED	14	if n>=255.0: return 255
+border.lsrk	33	1	b>peak	false	refused	5	if b>peak: peak=b
+border.lsrk	33	1	b>peak	true	refused	5	if b>peak: peak=b
+border.lsrk	39	1	top>1.0	true	refused	6	if top>1.0: top=1.0
+border.lsrk	39	1	>	>=	SURVIVED	11	if top>1.0: top=1.0
+border.lsrk	40	1	top<0.0	true	refused	6	if top<0.0: top=0.0
+border.lsrk	52	1	lum<=0.014443844	false	refused	6	if lum<=0.014443844:
+border.lsrk	52	1	<=	<	refused	6	if lum<=0.014443844:
+border.lsrk	55	1	true	false	refused	5	return ks_fx_adjust(c: one,light: true)
+border.lsrk	56	1	false	true	refused	7	if shadowed: return ks_fx_adjust(c:,light: false)
+border.lsrk	57	1	>	>=	SURVIVED	15	if lum>0.83077: return c
+border.lsrk	57	1	lum>0.83077	true	refused	6	if lum>0.83077: return c
+border.lsrk	57	1	lum>0.83077	false	refused	5	if lum>0.83077: return c
+border.lsrk	65	1	rgb[i]>peak	false	refused	5	if rgb[i]>peak: peak=rgb[i]
+border.lsrk	66	1	light and peak==0.0	true	refused	5	if light and peak==0.0:
+border.lsrk	66	1	and	or	refused	6	if light and peak==0.0:
+border.lsrk	70	1	light	false	refused	5	if light:
+border.lsrk	72	1	peak>ceiling	true	refused	6	if peak>ceiling: ceiling=peak
+border.lsrk	74	1	top>ceiling	true	refused	6	if top>ceiling: top=ceiling
+border.lsrk	74	1	>	>=	SURVIVED	12	if top>ceiling: top=ceiling
+border.lsrk	76	1	>=	>	SURVIVED	12	else if not (k>=0.0): k=0.0
+border.lsrk	76	1	not	(removed)	refused	5	else if not (k>=0.0): k=0.0
+border.lsrk	81	1	rgb.len!=3	true	refused	6	if rgb.len!=3: return false
+border.lsrk	85	1	true	false	refused	6	if not shadowed: ks_fx_wide_step(edit rgb:,light: true)
+border.lsrk	85	1	not shadowed	true	refused	5	if not shadowed: ks_fx_wide_step(edit rgb:,light: true)
+border.lsrk	85	1	not	(removed)	refused	6	if not shadowed: ks_fx_wide_step(edit rgb:,light: true)
+border.lsrk	86	1	shadowed	true	refused	5	else if shadowed: ks_fx_wide_step(edit rgb:,light: false)
+border.lsrk	87	1	lum<=0.83077	false	refused	6	else if lum<=0.83077: ks_fx_wide_step(edit rgb:,light: true)
+border.lsrk	87	1	true	false	refused	5	else if lum<=0.83077: ks_fx_wide_step(edit rgb:,light: true)
+border.lsrk	88	1	true	false	refused	6	return true
+links.lsrk	7	1	==	!=	refused	5	if slot>5 or state.len==0: return 0
+links.lsrk	7	1	>	>=	refused	5	if slot>5 or state.len==0: return 0
+links.lsrk	7	1	or	and	refused	5	if slot>5 or state.len==0: return 0
+links.lsrk	7	1	slot>5 or state.len==0	true	refused	7	if slot>5 or state.len==0: return 0
+links.lsrk	7	1	slot>5 or state.len==0	false	refused	11	if slot>5 or state.len==0: return 0
+links.lsrk	7	3	0	1	refused	9	if slot>5 or state.len==0: return 0
+links.lsrk	7	3	5	4	refused	8	if slot>5 or state.len==0: return 0
+links.lsrk	7	3	0	1	refused	9	if slot>5 or state.len==0: return 0
+links.lsrk	7	3	5	6	refused	7	if slot>5 or state.len==0: return 0
+links.lsrk	8	2	<<	>>	refused	9	let bit: u32=1<<slot
+links.lsrk	8	3	1	0	refused	7	let bit: u32=1<<slot
+links.lsrk	8	3	1	2	refused	7	let bit: u32=1<<slot
+links.lsrk	9	1	==	!=	refused	9	let gated=web or slot==0
+links.lsrk	9	1	or	and	refused	10	let gated=web or slot==0
+links.lsrk	9	3	0	1	refused	10	let gated=web or slot==0
+links.lsrk	10	1	publish and gated	false	refused	6	if publish and gated: state[0]=state[0]|bit
+links.lsrk	10	1	publish and gated	true	refused	5	if publish and gated: state[0]=state[0]|bit
+links.lsrk	10	1	and	or	refused	6	if publish and gated: state[0]=state[0]|bit
+links.lsrk	10	2	|	&	refused	8	if publish and gated: state[0]=state[0]|bit
+links.lsrk	10	3	0	1	refused	10	if publish and gated: state[0]=state[0]|bit
+links.lsrk	10	3	0	1	refused	8	if publish and gated: state[0]=state[0]|bit
+links.lsrk	11	1	!=	==	refused	6	return ks_fx_route(web: gated,linked: (state[0]&bit)!=0)
+links.lsrk	11	2	&	|	refused	9	return ks_fx_route(web: gated,linked: (state[0]&bit)!=0)
+links.lsrk	11	3	0	1	refused	9	return ks_fx_route(web: gated,linked: (state[0]&bit)!=0)
+links.lsrk	11	3	0	1	refused	9	return ks_fx_route(web: gated,linked: (state[0]&bit)!=0)
+links.lsrk	15	3	0	1	SURVIVED	15	let filter=KsBackdropFilter(first: 0,count:)
+links.lsrk	16	1	==	!=	refused	8	return filter.count==0
+links.lsrk	16	3	0	1	refused	11	return filter.count==0
+links.lsrk	20	3	0x3f800000	0x3f7fffff	refused	10	return KsRotateAxis(xBits: 0,yBits: 0,zBits: 0x3f800000)
+links.lsrk	20	3	0x3f800000	0x3f800001	refused	8	return KsRotateAxis(xBits: 0,yBits: 0,zBits: 0x3f800000)
+links.lsrk	20	3	0	1	refused	8	return KsRotateAxis(xBits: 0,yBits: 0,zBits: 0x3f800000)
+links.lsrk	20	3	0	1	refused	7	return KsRotateAxis(xBits: 0,yBits: 0,zBits: 0x3f800000)
+links.lsrk	24	1	or	and	refused	6	return x!=0.0 or y!=0.0
+links.lsrk	24	1	!=	==	refused	5	return x!=0.0 or y!=0.0
+links.lsrk	24	1	!=	==	refused	9	return x!=0.0 or y!=0.0
+layers.lsrk	17	1	kind==2	false	refused	12	if kind==2:
+layers.lsrk	17	1	kind==2	true	refused	12	if kind==2:
+layers.lsrk	19	1	n!=0	true	refused	12	if n!=0: glyph=0
+layers.lsrk	29	1	>=	>	refused	3	if n>=rows.len/10: return false
+layers.lsrk	31	1	<	<=	refused	0	for j in 0..<5: rows[at+j]=state[6+j]
+layers.lsrk	35	1	state[16]!=KS_FX_ABSENT	false	refused	3	if state[16]!=KS_FX_ABSENT:
+layers.lsrk	35	1	state[16]!=KS_FX_ABSENT	true	refused	11	if state[16]!=KS_FX_ABSENT:
+layers.lsrk	38	1	color.tag==7	false	refused	2	if color.tag==7: return false
+layers.lsrk	38	1	false	true	refused	2	if color.tag==7: return false
+layers.lsrk	47	1	<	<=	refused	2	if state.len<18 or tags.len!=bits.len: return ks_fx_pending(21)
+layers.lsrk	48	1	or	and	refused	3	if kind<1 or kind>4: return ks_fx_pending(19)
+layers.lsrk	50	1	start	true	refused	3	if start:
+layers.lsrk	56	1	==	!=	refused	3	if state[15]==0 or state[17]>tags.len: return ks_fx_pending(22)
+layers.lsrk	56	1	state[15]==0 or state[17]>tags.len	true	refused	3	if state[15]==0 or state[17]>tags.len: return ks_fx_pending(22)
+layers.lsrk	56	1	>	>=	refused	2	if state[15]==0 or state[17]>tags.len: return ks_fx_pending(22)
+layers.lsrk	56	1	or	and	refused	3	if state[15]==0 or state[17]>tags.len: return ks_fx_pending(22)
+layers.lsrk	57	1	==	!=	refused	2	if reply.tag==7:
+layers.lsrk	57	1	reply.tag==7	true	refused	2	if reply.tag==7:
+layers.lsrk	65	1	or	and	refused	3	if kind!=4 or state[3]<=3:
+layers.lsrk	65	1	kind!=4 or state[3]<=3	true	refused	3	if kind!=4 or state[3]<=3:
+layers.lsrk	68	1	not ks_color_valid(reply)	true	refused	3	if not ks_color_valid(reply): return ks_fx_pending(22)
+layers.lsrk	69	1	not ks_color_set(edit table:,edit tags:,edit payloads: bits,at: index,value: reply)	false	refused	3	if not ks_color_set(edit table:,edit tags:,edit payloads: bits,at: index,value: reply): return ks_fx_pending(21)
+layers.lsrk	73	1	not ks_fx_append(state:,edit rows:,tags:,bits:)	true	refused	3	if not ks_fx_append(state:,edit rows:,tags:,bits:): return ks_fx_pending(21)
+layers.lsrk	73	1	not	(removed)	refused	3	if not ks_fx_append(state:,edit rows:,tags:,bits:): return ks_fx_pending(21)
+layers.lsrk	77	1	true	false	refused	2	while true:
+layers.lsrk	77	1	true	false	refused	2	while true:
+layers.lsrk	79	1	code==0	false	refused	3	if code==0: return ks_fx_publish(kind:,n: state[14])
+layers.lsrk	80	1	==	!=	refused	2	if code==1:
+layers.lsrk	80	1	code==1	true	refused	3	if code==1:
+layers.lsrk	83	1	!=	==	refused	2	if code!=2: return ks_fx_pending(code)
+layers.lsrk	84	1	>=	>	refused	3	if state[14]>=KS_FX_MAX_SHADOWS: return ks_fx_pending(21)
+layers.lsrk	85	1	not ks_fx_append(state:,edit rows:,tags:,bits:)	false	refused	2	if not ks_fx_append(state:,edit rows:,tags:,bits:): return ks_fx_pending(21)
+layers.lsrk	96	1	or	and	refused	3	if dst.len<5 or value.bits>8: return bad
+layers.lsrk	96	1	>	>=	refused	3	if dst.len<5 or value.bits>8: return bad
+layers.lsrk	97	1	!=	==	refused	3	if value.tag!=19 and value.tag!=21 and value.tag!=27 and value.tag!=29: return bad
+layers.lsrk	97	1	and	or	refused	2	if value.tag!=19 and value.tag!=21 and value.tag!=27 and value.tag!=29: return bad
+layers.lsrk	99	1	value.tag==21	true	SURVIVED	11	if value.tag==21: kind=2
+layers.lsrk	99	1	==	!=	SURVIVED	11	if value.tag==21: kind=2
+layers.lsrk	99	1	value.tag==21	false	SURVIVED	11	if value.tag==21: kind=2
+layers.lsrk	102	1	p==KS_FX_ABSENT	false	refused	12	if p==KS_FX_ABSENT: return bad
+sides.lsrk	7	1	style>5 or side>3	true	refused	4	if style>5 or side>3: return bad
+sides.lsrk	7	1	>	>=	refused	5	if style>5 or side>3: return bad
+sides.lsrk	7	1	style>5 or side>3	false	refused	4	if style>5 or side>3: return bad
+sides.lsrk	7	1	>	>=	refused	4	if style>5 or side>3: return bad
+sides.lsrk	8	1	and	or	refused	3	if authored.tag!=7 and not ks_color_valid(authored): return bad
+sides.lsrk	8	1	!=	==	refused	3	if authored.tag!=7 and not ks_color_valid(authored): return bad
+sides.lsrk	8	1	authored.tag!=7 and not ks_color_valid(authored)	true	refused	5	if authored.tag!=7 and not ks_color_valid(authored): return bad
+sides.lsrk	8	1	not	(removed)	refused	4	if authored.tag!=7 and not ks_color_valid(authored): return bad
+sides.lsrk	10	1	authored.tag!=7	true	refused	3	if authored.tag!=7: return authored
+sides.lsrk	10	1	authored.tag!=7	false	refused	3	if authored.tag!=7: return authored
+sides.lsrk	11	1	not ks_color_valid(current)	true	refused	5	if not ks_color_valid(current): return bad
+sides.lsrk	11	1	not	(removed)	refused	4	if not ks_color_valid(current): return bad
+sides.lsrk	13	1	or	and	refused	3	let shadowed=side==0 or side==3
+sides.lsrk	15	1	base.tag==7	false	refused	5	if base.tag==7:
+sides.lsrk	16	1	false	true	refused	5	return KsPackedColor(tag: 0,bits: as_u64(ks_fx_shade(rgba: 0,present: false,shadowed:)))
+sides.lsrk	18	1	==	!=	refused	2	if base.tag==4:
+sides.lsrk	18	1	base.tag==4	true	refused	4	if base.tag==4:
+sides.lsrk	19	1	event==0	true	refused	3	if event==0: return KsPackedColor(tag: 8,bits: base.bits)
+sides.lsrk	19	1	==	!=	refused	6	if event==0: return KsPackedColor(tag: 8,bits: base.bits)
+sides.lsrk	20	1	event==2	false	refused	6	if event==2:
+sides.lsrk	21	1	reply.tag==7	true	refused	4	if reply.tag==7: return base
+sides.lsrk	21	1	reply.tag==7	false	refused	4	if reply.tag==7: return base
+sides.lsrk	22	1	not	(removed)	refused	3	if not ks_color_valid(reply): return bad
+sides.lsrk	24	1	event==3	false	refused	5	if event==3: return KsPackedColor(tag: 7,bits: 0)
+sides.lsrk	26	1	==	!=	refused	3	if event==0: return KsPackedColor(tag: 7,bits: 0)
+sides.lsrk	26	1	event==0	true	refused	4	if event==0: return KsPackedColor(tag: 7,bits: 0)
+sides.lsrk	27	1	event!=1 or not ks_color_valid(reply)	true	refused	4	if event!=1 or not ks_color_valid(reply): return bad
+sides.lsrk	27	1	!=	==	refused	4	if event!=1 or not ks_color_valid(reply): return bad
+sides.lsrk	29	1	base.tag>1	false	refused	3	if base.tag>1: return base
+sides.lsrk	30	1	true	false	refused	4	let light=ks_fx_shade(rgba: as_u32(base.bits),present: true,shadowed:)
+sides.lsrk	32	1	==	!=	refused	3	if base.tag==1:
+sides.lsrk	32	1	base.tag==1	false	refused	4	if base.tag==1:
+sides.lsrk	38	1	!=	==	refused	6	if side>3 or (wide.len!=5 and wide.len!=10): return 0
+sides.lsrk	41	1	<	<=	refused	0	for i in 0..<wide.len/5:
+sides.lsrk	43	1	wide[at+4]>17	false	refused	4	if wide[at+4]>17: return 0
+sides.lsrk	50	1	or	and	refused	4	if not ks_fx_wide(shadowed: side==0 or side==3,edit rgb: rgb.as_mut_slice()): return 0
+sides.lsrk	54	1	n==0	false	SURVIVED	16	if n==0: return 0
+sides.lsrk	55	1	i!=0	false	refused	5	"if i!=0: p=num_bytes(edit dst:,pos: p,s: b"", "")"
+sides.lsrk	55	1	i!=0	true	refused	4	"if i!=0: p=num_bytes(edit dst:,pos: p,s: b"", "")"
+sides.lsrk	57	1	wide.len==10	false	refused	4	if wide.len==10: p=num_byte(edit dst:,pos: p,c: 41)

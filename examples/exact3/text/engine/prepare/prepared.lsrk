@@ -30,3 +30,15 @@ pub fn te_end_place(cp, trailing: u32, first, place, bare: bool) -> u32:
 	if place or bare or (cp==32 and trailing==0): return 0
 	if cp==32 or cp==9: return 2
 	return 1
+
+// An out-of-domain byte fails before the wrapper constructs a BreakPoint.
+@export_abi
+pub fn te_prepare_byte(byte: u64) -> u64:
+	if byte>0xffffffff: return 0x100000000
+	return byte
+
+@export_abi
+pub fn te_prepare_width(width: i32, filter: u32) -> i32:
+	if filter==1: return 2147483647
+	if filter==2: return 0
+	return width

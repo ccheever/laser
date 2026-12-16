@@ -1,0 +1,4 @@
+file	line	was	became	result	reason
+frame/report.lsrk	12	axis>1	false	SURVIVED	axis is i modulo 2 so the guard is always false.
+frame/report.lsrk	12	false	true	SURVIVED	axis is i modulo 2 so the guarded return is unreachable.
+frame/globals.lsrk	9	64	65	SURVIVED	Only length 65 crosses this boundary. It fails the adjacent multiple-of-16 check before any write.

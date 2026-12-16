@@ -17,6 +17,7 @@
             char::from(plan.is_component_region(exact_plan::RegionsId(i as u32)) as u8)
         }).collect::<String>();
         let requests = crate::shapes_bridge::emit(66, &data, &[&flags]);
+        let (mut ancestry, names) = list_facts(plan, &tables.nodes, &tables.regions, &tables.arms);
         for request in requests.split_terminator(';') {
             let mut words = request.split(',').map(|n| n.parse::<u32>().unwrap());
             let [id, button, text, action, first, count] = std::array::from_fn(|_| words.next().unwrap());
@@ -24,8 +25,13 @@
             if !crate::regions::included(plan, n.parent, n.arm) { continue; }
             let nodes = [id as usize, button as usize, text as usize];
             if let Some(row) = column(plan, census, nodes, exact_plan::ActionsId(action), first, count) {
+                ancestry[0]=n.parent.map_or(u32::MAX,|p|p.0);
+                ancestry[1]=n.arm.map_or(u32::MAX,|a|a.0);
+                let listed=match crate::shapes_bridge::observed_emit(74,&ancestry,&names).as_bytes() {
+                    b"0"=>0, b"1"=>1, b"E"=>panic!("invalid Each bytecode"), _=>unreachable!()
+                };
                 args.extend([n.parent.map_or(0,|p|p.0+1),n.arm.map_or(0,|a|a.0+1),n.order as u32,
-                    in_list(plan,n.parent,n.arm) as u32,row.key.stringify as u32,row.key.action.0,row.key.fast as u32]);
+                    listed,row.key.stringify as u32,row.key.action.0,row.key.fast as u32]);
                 candidates.push(row);
             }
         }

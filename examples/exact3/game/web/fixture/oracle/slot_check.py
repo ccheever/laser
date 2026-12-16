@@ -15,10 +15,17 @@ r=json.loads(run(laser,"test",src,"--json","--native-timeout-ms","3600000"))
 assert r["ok"] and not r["entry_errors"] and r["passed"]>0
 assert len(r["entries"])==1 and r["entries"][0]["status"]=="complete"
 assert P(r["entries"][0]["path"]).resolve()==src.resolve()
-run(laser,"build",src,"--release","--lean","--target=wasm32","-o",work/"slots.wasm")
-n=int(run("node","../store/oracle/replay.mjs",work/"slots.wasm"))
+from slot_replay import replay
+registry=P("registry.lsrk").read_text()
+n=replay(work,registry,commands)
 assert n==r["passed"]
-data=dict(commands=commands,laser_test=n,wasm=n,arms=r["arms"],sha256=hashlib.sha256(src.read_bytes()+P("registry.lsrk").read_bytes()).hexdigest())
+faults=[("a.len<b.len","a.len<=b.len"),("cursor>low","cursor>low+1"),("n==slots.len or ","")]
+fault_dir=work/"slot_faults"
+fault_dir.mkdir(exist_ok=True)
+for old,new in faults:
+    assert registry.count(old)==1
+    replay(fault_dir,registry.replace(old,new),commands,True)
+data=dict(refused_mutations=len(faults),commands=commands,laser_test=n,wasm=n,arms=r["arms"],sha256=hashlib.sha256(src.read_bytes()+P("registry.lsrk").read_bytes()).hexdigest())
 p=work/"evidence.json"
 e=json.loads(p.read_text())
 assert e["laser_pin"]==os.environ["K_PIN"]

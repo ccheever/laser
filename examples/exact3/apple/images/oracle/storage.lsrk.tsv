@@ -1,41 +1,41 @@
 file	line	class	was	became	result	seconds	source
 storage.lsrk	7	1	not slots.push(cap)	true	refused	1	if not slots.push(cap): return 4294967295
-storage.lsrk	8	1	head!=0	true	refused	1	if head!=0:
-storage.lsrk	8	1	head!=0	false	refused	1	if head!=0:
-storage.lsrk	10	1	>	>=	SURVIVED	10	while j>head:
-storage.lsrk	16	1	at>=as_u64(slots.len)	true	refused	1	if at>=as_u64(slots.len): at-=as_u64(slots.len)
+storage.lsrk	8	1	head!=0	true	refused	2	if head!=0:
+storage.lsrk	8	1	head!=0	false	refused	2	if head!=0:
+storage.lsrk	10	1	>	>=	SURVIVED	16	while j>head:
+storage.lsrk	16	1	at>=as_u64(slots.len)	true	refused	2	if at>=as_u64(slots.len): at-=as_u64(slots.len)
 storage.lsrk	21	1	index>=count	false	refused	1	if index>=count: return 4294967295
 storage.lsrk	21	1	>=	>	refused	1	if index>=count: return 4294967295
-storage.lsrk	29	1	head==slots.len	true	refused	1	if head==slots.len: head=0
+storage.lsrk	29	1	head==slots.len	true	refused	2	if head==slots.len: head=0
 storage.lsrk	29	1	head==slots.len	false	refused	1	if head==slots.len: head=0
 storage.lsrk	42	1	==	!=	refused	1	if row.node==node: return pos
 storage.lsrk	48	1	==	!=	refused	1	if slots.len==0: return rows.len
 storage.lsrk	48	1	slots.len==0	true	refused	1	if slots.len==0: return rows.len
 storage.lsrk	50	1	pos==slots.len	true	refused	1	if pos==slots.len: return rows.len
-storage.lsrk	52	1	==	!=	refused	1	if id==0: return rows.len
-storage.lsrk	56	1	old==0	true	refused	1	if old==0: return 8
-storage.lsrk	56	1	old==0	false	refused	1	if old==0: return 8
+storage.lsrk	52	1	==	!=	refused	2	if id==0: return rows.len
+storage.lsrk	56	1	old==0	true	refused	2	if old==0: return 8
+storage.lsrk	56	1	old==0	false	refused	2	if old==0: return 8
 storage.lsrk	57	1	old>2147483647	false	refused	1	if old>2147483647: return 0xffffffff
 storage.lsrk	57	1	>	>=	refused	1	if old>2147483647: return 0xffffffff
 storage.lsrk	67	1	<	<=	refused	0	for j in old..<used: slots.pop()
-storage.lsrk	68	1	false	true	refused	1	return false
+storage.lsrk	68	1	false	true	refused	2	return false
 storage.lsrk	69	1	<	<=	refused	1	for i in 0..<old: slots[i]=0
 storage.lsrk	70	1	<	<=	refused	1	for i in 0..<rows.len:
-storage.lsrk	80	1	index!=end	true	SURVIVED	11	if index!=end:
-storage.lsrk	90	1	slots.at(p)==0	false	refused	1	if slots.at(p)==0: break
-storage.lsrk	90	1	slots.at(p)==0	true	refused	1	if slots.at(p)==0: break
+storage.lsrk	80	1	index!=end	true	SURVIVED	12	if index!=end:
+storage.lsrk	90	1	slots.at(p)==0	false	refused	2	if slots.at(p)==0: break
+storage.lsrk	90	1	slots.at(p)==0	true	refused	2	if slots.at(p)==0: break
 storage.lsrk	90	1	==	!=	refused	1	if slots.at(p)==0: break
 storage.lsrk	103	1	<	<=	refused	1	if index<rows.len:
 storage.lsrk	104	1	clear	false	refused	1	if clear:
-storage.lsrk	110	1	==	!=	refused	1	if slots.len!=0xffffffff and rows.len==slots.len/2:
+storage.lsrk	110	1	==	!=	refused	2	if slots.len!=0xffffffff and rows.len==slots.len/2:
 storage.lsrk	110	1	slots.len!=0xffffffff and rows.len==slots.len/2	true	refused	1	if slots.len!=0xffffffff and rows.len==slots.len/2:
-storage.lsrk	111	1	false	true	refused	1	if not aim_grow(rows:,edit slots:): return false
+storage.lsrk	111	1	false	true	refused	2	if not aim_grow(rows:,edit slots:): return false
 storage.lsrk	111	1	not aim_grow(rows:,edit slots:)	false	refused	1	if not aim_grow(rows:,edit slots:): return false
-storage.lsrk	113	1	pos==slots.len	false	refused	1	if pos==slots.len: return false
+storage.lsrk	113	1	pos==slots.len	false	refused	7	if pos==slots.len: return false
 storage.lsrk	113	1	false	true	refused	1	if pos==slots.len: return false
-storage.lsrk	113	1	pos==slots.len	true	refused	1	if pos==slots.len: return false
+storage.lsrk	113	1	pos==slots.len	true	refused	2	if pos==slots.len: return false
 storage.lsrk	113	1	==	!=	refused	1	if pos==slots.len: return false
 storage.lsrk	114	1	not	(removed)	refused	1	if not rows.push(value): return false
-storage.lsrk	114	1	not rows.push(value)	false	refused	1	if not rows.push(value): return false
+storage.lsrk	114	1	not rows.push(value)	false	refused	2	if not rows.push(value): return false
 storage.lsrk	114	1	false	true	refused	1	if not rows.push(value): return false
 storage.lsrk	114	1	not rows.push(value)	true	refused	1	if not rows.push(value): return false

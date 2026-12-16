@@ -62,6 +62,10 @@
   "derives_reference::cache_template": {
     "web_derive_emit": 5
   },
+  "derives_reference::long_field": {
+    "web_derives_field": 2,
+    "web_derives_field_part": 20
+  },
   "derives_reference::modal_plan": {
     "web_active_walk": 8,
     "web_derives_call": 2,
@@ -86,20 +90,26 @@
     "web_derives_resources": 1154,
     "web_derives_shape_code": 1082
   },
+  "derives_reference::projection_edges": {
+    "web_derives_bounded": 1,
+    "web_derives_disjoint": 1,
+    "web_derives_excluded_indices": 1,
+    "web_derives_writes": 1
+  },
   "leaf_updates::tests::leaf_updates_require_direct_leaf_reads_and_refuse_every_missing_hook": {
     "web_active_walk": 258,
     "web_derives_children": 3,
     "web_derives_enabled": 33,
-    "web_derives_hook_error": 24,
+    "web_derives_hook_error": 26,
     "web_derives_leaf_reads": 3,
     "web_derives_leaves": 3,
     "web_derives_resources": 258,
     "web_derives_shape_code": 231,
-    "web_leaf_updates_emit": 30
+    "web_leaf_updates_emit": 57
   },
   "leaf_updates::tests::leaf_work_counts_every_iteration_and_refuses_missing_hooks": {
     "web_derives_hook_error": 32,
-    "web_leaf_updates_emit": 33
+    "web_leaf_updates_emit": 64
   },
   "leaf_updates::tests::nonrepeated_scalar_readers_select_no_leaf_runtime": {
     "web_active_walk": 143,

@@ -1,6 +1,20 @@
 mod wire {
     use super::State;
     include!("adapter/cli.rs");
+    include!("adapter/results.rs");
+
+    pub fn completion(path: &str, line: &str) -> Result<State, State> {
+        let mut rows = [T262Answer::default()];
+        let mut payload = Vec::new();
+        let action = accept(&mut rows, 0, 0, path, line, &mut payload);
+        assert!(crate::ffi::t262_finished(&rows).unwrap());
+        let state = project(rows[0], payload);
+        match action {
+            0 => Ok(state),
+            1 => Err(state),
+            _ => panic!("bad action {action}"),
+        }
+    }
     pub fn without_path(s: &State) -> String {
         encode(s)
     }
@@ -17,6 +31,11 @@ fn check_wire(s: &str, i: usize) {
     };
     assert_eq!(
         wire::read_reply(path, &line),
+        read_reply(path, &line),
+        "{line:?}"
+    );
+    assert_eq!(
+        wire::completion(path, &line),
         read_reply(path, &line),
         "{line:?}"
     );
@@ -104,5 +123,40 @@ fn feature_groups() {
         let len = ffi::t262_features(&data, &rows, &mut vec![0; rows.len()], &mut dst).unwrap();
         assert_eq!(len as usize, expected.len());
         assert_eq!(dst, expected.as_bytes(), "{n} feature groups");
+    }
+}
+
+fn worker_vectors() {
+    use exact_js_test262::cli::read_reply;
+    for (i, line) in [
+        "x\tpassed",
+        "x\tpassed-strict",
+        "x\tfailed\tm",
+        "x\trefused\twhy\tdetail\tmore",
+        "x\ttrapped\tboom",
+        "x\ttimed-out",
+        "x\tunsupported\tf",
+        "x\tbad",
+        "y\tpassed",
+        "x\trefused",
+        "x\trefused\tX",
+        "x\tfailed\t💡",
+        "x\tpassed\tignored",
+        "x\ttimed-out\tignored",
+        "x\tfailed\tm\tignored",
+    ]
+    .iter()
+    .enumerate()
+    {
+        let original = read_reply("x", line);
+        let action = u32::from(original.is_err());
+        let state = original.unwrap_or_else(|s| s);
+        let (a, b) = match &state {
+            State::Refused(a, b) => (a.as_str(), b.as_str()),
+            State::Trapped(s) | State::Failed(s) | State::Unsupported(s) => (s.as_str(), ""),
+            _ => ("", ""),
+        };
+        println!("pub fn test_jobs_answer_{i}() -> bool:\n\tvar r: FixedArray[T262Answer,1]=fixed_new()\n\tvar d: FixedArray[u8,128]=fixed_new()\n\tlet action=t262_accept(edit rows:r.as_mut_slice(),index:0,event:0,path:b\"x\",line:{},edit dst:d.as_mut_slice())",bytes(line));
+        println!("\tif action!={action} or r[0].state!={} or r[0].split!={} or r[0].used!={}: return false\n\treturn t262_finished(r.as_slice()) and d.as_slice().eq_at(0,{})",state.index()+1,a.len(),a.len()+b.len(),bytes(&format!("{a}{b}")));
     }
 }

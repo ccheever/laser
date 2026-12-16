@@ -11,6 +11,7 @@ Work / checkpoint	callback	text/engine/src/work.rs,text/engine/src/linebreak.rs,
 Line / PlacedGlyph / PlacedInline	payload	text/engine/src/lines/paint.rs,text/engine/src/lines/paint/fast.rs,text/engine/src/lines.rs,text/engine/src/lines/balance.rs,text/engine/src/edit.rs,text/engine/tests/inline_edits.rs	4257	published
 Items / ItemKind / AtomicCell	payload	text/engine/src/items.rs,text/engine/src/whitespace.rs,text/engine/src/itemize.rs,text/engine/src/lines/prepare.rs,text/engine/src/edit/source.rs,text/engine/src/edit.rs,text/engine/tests/inline_edits.rs	3963	published
 PaintJob / Ends	object	text/engine/src/lines/paint.rs,text/engine/src/lines/paint/ends.rs,text/engine/src/lines.rs,text/engine/src/lines/balance.rs,text/engine/src/lines/walk.rs	3787	published
+BalancePolicy / PlaceRule / paragraph runs	payload	layout/corpus/src/engine.rs,layout/corpus/src/lines.rs,layout/corpus/src/controls/paragraph_edges.rs,layout/corpus/src/controls/paragraph_runs.rs,layout/corpus/src/controls/text_properties.rs,layout/corpus/src/controls/drawn.rs	2538	published
 Parts<T> / retirement queue	storage	text/engine/src/work.rs,text/engine/src/items.rs,text/engine/src/whitespace.rs,text/engine/src/lines/prepare.rs,text/engine/src/lines/scheduling_tests.rs	2404	published
 SpacedHyphen / Following	payload	text/engine/src/lines/hyphen.rs,text/engine/src/lines/prepare.rs,text/engine/src/lines/paint.rs	2338	published
 BalanceSelector / BalanceSearch	callback	text/engine/src/lines/balance.rs,text/engine/src/lines.rs,text/engine/src/edit.rs	2025	published

@@ -8,6 +8,27 @@ fn row(name: &str, v: Vec<u32>) {
     println!()
 }
 fn main() {
+    use exact_game_render_core::Placed;
+    let mut seed = 0xba51_5eedu32;
+    for layer in [i32::MIN, -1, 0, 1, i32::MAX] {
+        for first in [0, 0x80000000, 0x7f800001, 0x7fc0abcd, u32::MAX] {
+            let mut next = || {
+                seed = seed.wrapping_mul(1664525).wrapping_add(1013904223);
+                seed
+            };
+            let rect = [first, next(), next(), next()];
+            let depth = next();
+            let tint = next();
+            let p = Placed::new(rect.map(f32::from_bits), f32::from_bits(depth));
+            let mut data = rect.to_vec();
+            data.extend([depth, layer as u32, tint]);
+            for value in [p, p.layer(layer), p.tint(tint.to_le_bytes()).layer(layer)] {
+                data.extend(value.rect.map(f32::to_bits));
+                data.extend([value.depth.to_bits(), value.layer as u32, u32::from_le_bytes(value.tint)]);
+            }
+            row("placed", data);
+        }
+    }
     for n in 0..243u32 {
         let flags: [u32; 5] = std::array::from_fn(|i| (n / 3u32.pow(i as u32)) % 3);
         for j in 0..4 {
@@ -61,6 +82,10 @@ fn main() {
             row("share", data)
         }
     }
+    colour::exercise();
+    walks();
+    admission::exercise();
+    uniforms();
     std::panic::set_hook(hook);
     for i in 0..1024u32 {
         let bit = |n: u32| i & (1 << n) != 0;
@@ -135,5 +160,25 @@ fn main() {
         data.extend([range.offset, range.length]);
         data.extend(writer.bytes.into_iter().map(u32::from));
         row("report", data)
+    }
+}
+
+fn uniforms() {
+    // All four read slots, the development fault and dimensions that
+    // round on conversion to f32. NaN payloads remain raw in both matrices.
+    for i in 0..20u32 {
+        let n = (i % 5) as usize;
+        let size = [u32::MAX - i, (1 << 24) + i];
+        let phase = if i < 10 { 0.5f32 } else { -0.0 };
+        let base = i | 0xfe001200;
+        let matrix = std::array::from_fn(|j| f32::from_bits(0x7f800001 + j as u32));
+        let mats: [[f32;16];4] = std::array::from_fn(|m| std::array::from_fn(|j|
+            f32::from_bits((16*m+j+1) as u32 * 0x01234567)));
+        let bytes = pack(matrix, size, phase, base, i % 2 == 0, &mats[..n]);
+        let mut v = vec![n as u32, i % 2, size[0], size[1], phase.to_bits(), base];
+        v.extend(matrix.map(f32::to_bits));
+        for matrix in mats { v.extend(matrix.map(f32::to_bits)); }
+        v.extend(bytes.chunks_exact(4).map(|w|u32::from_le_bytes(w.try_into().unwrap())));
+        row("uniforms", v);
     }
 }

@@ -53,9 +53,8 @@ fn display(
     recorded: u64,
     msg: &str,
 ) -> fmt::Result {
-    if msg.len() > u32::MAX as usize - 128 {
-        return Err(fmt::Error);
-    }
+    // K writes the prefix once. Continue with the verbatim UTF-8 payload.
+    let (msg, tail) = msg.split_at(msg.floor_char_boundary(65536));
     let mut bytes = vec![0; 128 + msg.len()];
     let mut n = 0;
     assert_eq!(
@@ -71,7 +70,11 @@ fn display(
         },
         0
     );
-    f.write_str(std::str::from_utf8(&bytes[..n as usize]).unwrap())
+    f.write_str(std::str::from_utf8(&bytes[..n as usize]).unwrap())?;
+    if !tail.is_empty() {
+        f.write_str(tail)?;
+    }
+    Ok(())
 }
 impl fmt::Display for StoreKind {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
@@ -103,11 +106,8 @@ impl fmt::Display for Refusal {
     }
 }
 pub fn validate_key(key: &[u8]) -> Result<(), Refusal> {
-    if key.len() > u32::MAX as usize {
-        return Err(Refusal::KeyOutOfBounds { bytes: key.len() });
-    }
     let mut s = 0;
-    assert_eq!(unsafe { laser_sapi_check(input(key), &mut s) }, 0);
+    assert_eq!(unsafe { laser_sapi_check(input(key_loan(key)), &mut s) }, 0);
     check(s, key.len() as u64)
 }
 #[derive(Clone, Default, Eq, PartialEq)]
@@ -201,10 +201,6 @@ impl Range<'_> {
     fn inspect(self, empty: bool) -> Result<bool, Refusal> {
         let (a, x) = endpoint(self.lo);
         let (b, y) = endpoint(self.hi);
-        if x.len() > u32::MAX as usize || y.len() > u32::MAX as usize {
-            validate_key(x)?;
-            validate_key(y)?;
-        }
         let mut meta = [0];
         let mut status = 0;
         assert_eq!(
@@ -213,8 +209,8 @@ impl Range<'_> {
                     a,
                     b,
                     self.limit.try_into().unwrap_or(u32::MAX),
-                    input(x),
-                    input(y),
+                    input(key_loan(x)),
+                    input(key_loan(y)),
                     empty,
                     loan(&mut meta),
                     &mut status,
@@ -222,7 +218,7 @@ impl Range<'_> {
             },
             0
         );
-        check(status, meta[0])?;
+        check(status, meta[0]).map_err(|e| key_error(e, &[x, y]))?;
         Ok(meta[0] != 0)
     }
     pub fn has_entries(self) -> Result<bool, Refusal> {
@@ -234,30 +230,23 @@ impl StoreRead for EmptyStore {
         self.read_many(&[key]).map(|mut r| r.pop().unwrap())
     }
     fn read_many(&self, keys: &[&[u8]]) -> Result<Vec<Option<Value>>, Refusal> {
-        let mut bytes = Vec::new();
-        for k in keys {
-            if bytes.len() as u64 + 4 + k.len() as u64 > u32::MAX as u64 {
-                validate_key(k)?;
-                return Err(Refusal::Full);
-            }
-            bytes.extend((k.len() as u32).to_le_bytes());
-            bytes.extend(*k);
-        }
-        let mut dst = vec![0; 4 * keys.len()];
-        let mut meta = [0];
-        let mut s = 0;
-        assert_eq!(
-            unsafe { laser_sapi_empty(input(&bytes), loan(&mut dst), loan(&mut meta), &mut s) },
-            0
-        );
-        check(s, meta[0])?;
-        Ok(dst
-            .chunks_exact(4)
-            .map(|b| {
-                assert_eq!(b, [255; 4]);
-                None
-            })
-            .collect())
+        read_windows(keys, |bytes, count| {
+            let mut dst = vec![0; 4 * count];
+            let mut meta = [0];
+            let mut s = 0;
+            assert_eq!(
+                unsafe { laser_sapi_empty(input(bytes), loan(&mut dst), loan(&mut meta), &mut s) },
+                0
+            );
+            check(s, meta[0])?;
+            Ok(dst
+                .chunks_exact(4)
+                .map(|b| {
+                    assert_eq!(b, [255; 4]);
+                    None
+                })
+                .collect())
+        })
     }
     fn visit(&self, r: Range<'_>, _: &mut dyn FnMut(&[u8], &[u8]) -> bool) -> Result<(), Refusal> {
         r.inspect(true).map(|_| ())

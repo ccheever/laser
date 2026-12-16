@@ -14,3 +14,43 @@ pub fn cc_row_count(present: bool, value: Slice[u8], edit dst: Slice[u64]) -> bo
 		dst[0]=3
 		return true
 	return base_integer(s: value, is_signed: false, edit dst:)==0
+
+// env::var supplies a valid str. For long counts consume chunks without
+// losing a leading plus, significant zeros or overflow across a boundary.
+// state[1] is 0 at the start, 1 after the sign and 2 after any digit.
+@export_abi
+pub fn cc_digits(value: Slice[u8], last: bool, edit state: Slice[u64]) -> bool:
+	facets fuel
+	if state.len!=2: return false
+	for i in 0..<value.len:
+		let ch=value[i]
+		if state[1]==0 and ch==43:
+			state[1]=1
+		else:
+			if ch<48 or ch>57: return false
+			let digit=as_u64(ch)-48
+			if state[0]>(0xffffffffffffffff-digit)/10: return false
+			state[0]=10*state[0]+digit
+			state[1]=2
+	return not last or state[1]==2
+
+// A list can exceed the ABI length even when its row count fits in
+// u32. Emit a bounded run with global ids and only the outer brackets.
+@export_abi
+pub fn cc_list_part(start, total: u64, count: u32, changed: bool, edit dst: Slice[u8]) -> u32:
+	facets fuel
+	if start>total or as_u64(count)>total-start: return EC_SHORT
+	var pos: u32=0
+	if start==0: pos=ec_put(edit dst:, pos:, s: b"[")
+	for i in 0..<count:
+		let id=start+as_u64(i)+1
+		if id!=1: pos=ec_put(edit dst:, pos:, s: b",")
+		pos=ec_put(edit dst:, pos:, s: b"{\x22id\x22:")
+		pos=ec_uint(edit dst:, pos:, x: id)
+		pos=ec_put(edit dst:, pos:, s: b",\x22title\x22:\x22Note ")
+		pos=ec_uint(edit dst:, pos:, x: id)
+		if changed and id==1: pos=ec_put(edit dst:, pos:, s: b"x")
+		pos=ec_put(edit dst:, pos:, s: b"\x22}")
+		if pos==EC_SHORT: return EC_SHORT
+	if start+as_u64(count)==total: pos=ec_put(edit dst:, pos:, s: b"]")
+	return pos

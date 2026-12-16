@@ -18,8 +18,13 @@ def command():
 def suite(root,work,kind):
     cmd=command()
     log=work/(kind+'.log')
+    environment=dict(os.environ,CARGO_TARGET_DIR=str(work/kind))
+    if kind=='adapted':
+        marker=work/'reached.tsv'
+        marker.write_text('')
+        environment['ART_REACHED']=str(marker)
     with log.open('w') as f:
-        p=subprocess.run(cmd,cwd=root,stdout=f,stderr=subprocess.STDOUT,env=dict(os.environ,CARGO_TARGET_DIR=str(work/kind)))
+        p=subprocess.run(cmd,cwd=root,stdout=f,stderr=subprocess.STDOUT,env=environment)
     s=log.read_text()
     cases=dict(re.findall(r'^test (\S+) \.\.\. (ok|FAILED)$',s,re.M))
     assert len(cases)==51 and 'test result:' in s,s[-2000:]

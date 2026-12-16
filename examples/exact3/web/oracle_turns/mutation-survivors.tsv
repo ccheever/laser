@@ -1,0 +1,16 @@
+file	line	class	was	became	reason
+support.lsrk	11	1	>	>=	Unreachable: at==s.len passes the original only with an empty want; both callers pass a non-empty one (web_turns_find returns before for an empty want, web_turns_port passes a literal).
+support.lsrk	17	1	>	>=	Equivalent: from==s.len with a non-empty want fails the next condition (want.len>0) and returns NONE as well.
+support.lsrk	56	1	or	and	Equivalent: at==NONE implies at>dst.len (a slice is shorter than 4 GiB - 1), so the first two terms agree; put and close never return a value past dst.len.
+support.lsrk	56	1	>	>=	Equivalent in result: only the name can be empty, and when it ends exactly at dst.len the ": " that follows fails either way, so the call returns -1 in both.
+support.lsrk	84	1	>	>=	Unreachable: at-start==4 would be a message of no text; every message holds at least ": ".
+support.lsrk	156	1	>	>=	Unreachable: web_turns_same_path's b is always one of the four constant relative paths in web_turns_unpublished, so rb and cb are false whatever this condition says.
+support.lsrk	160	1	or	and	Unreachable: web_turns_same_path's b is always one of the four constant relative paths in web_turns_unpublished, so rb and cb are false whatever this condition says.
+support.lsrk	160	1	not	(removed)	Unreachable: web_turns_same_path's b is always one of the four constant relative paths in web_turns_unpublished, so rb and cb are false whatever this condition says.
+support.lsrk	167	1	cb	false	Unreachable: web_turns_same_path's b is always one of the four constant relative paths in web_turns_unpublished, so rb and cb are false whatever this condition says.
+sensitive.lsrk	51	1	>	>=	Equivalent: with value.len==start the tail is empty, and no autofill token is empty.
+kept.lsrk	26	1	>	>=	Equivalent: off==code.len leaves no room, so len>code.len-off refuses every want (each pattern is 7 to 9 bytes).
+kept.lsrk	39	1	r>=regions.len/10	false	Unreachable: callers pass the stack region, already checked against the region count, and a tab frame web_turns_frame_at found in the chain.
+kept.lsrk	119	1	>=	>	Equivalent: at tab_at==frames web_turns_frame_at runs off the chain and returns NONE, which is never the second Each frame.
+kept.lsrk	119	1	tab_at>=frames	false	Equivalent: past the chain web_turns_frame_at returns NONE, which is never the second Each frame; the guard mirrors Rust frames.get(..)?.
+fixture_text.lsrk	160	1	and	or	Equivalent: a weaker requires clause changes what Lean may assume, not what the function does; every caller passes a one-word span and at<s.len.

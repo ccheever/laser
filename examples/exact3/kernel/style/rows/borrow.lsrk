@@ -1,0 +1,61 @@
+from "types.lsrk" import KsDimension, KsEnv, KsStyleValue
+from "api.lsrk" import ks_dimension_new, ks_dimension_set, ks_dimension_read, ks_env_region_substitution, ks_calc_substitution, ks_style_value_store, ks_style_value_read
+
+// An inset is borrowed from the environment snapshot. Decode the wire
+// discriminant here. Regions carry a second edge ordinal.
+@export_abi
+fn ks_rows_environment(tag,plus,region,edge: u32,e: KsEnv,words: Slice[u32]) -> KsDimension:
+	var d=ks_dimension_new()
+	d.aBits=plus
+	if tag>=3 and tag<=6:
+		d.tag=5
+		d.edge=tag-3
+	else if tag==25 and region<5 and edge<4:
+		d.tag=6
+		d.kind=region
+		d.edge=edge
+	else:
+		d.tag=10
+		return d
+	return ks_env_region_substitution(e:,words:,d:)
+
+// The registration is local to this one immutable borrow. Slot 1 is
+// the only nonzero comparison identity. The caller supplies word space
+// for the registration and separate work buffers for evaluation.
+// Result 1 is a value in stack[0]. 2 and 3 distinguish absent and
+// present percentage leaves. Result 0 requests the owner's text path
+// or reports that no point result exists for the current basis.
+@export_abi
+fn ks_rows_tree(mode: u32,tree,ctx: Slice[u64],fields: Slice[u32],edit storage: Slice[u64],edit work: Slice[u64],edit stack: Slice[u64]) -> u32:
+	facets fuel
+	var pool=ks_comparison_new()
+	let n=ks_comparison_insert(edit pool:,edit data: storage,key: 1,tree:)
+	if n==0 or n>as_u64(storage.len): return 0
+	let span=ks_comparison_find(pool:,data: storage,key: 1)
+	if span.key==0: return 0
+	let pairs=storage.tail(span.first).take(span.words)
+	if mode==0: return 2+(ks_comparison_inputs(pairs)&1)
+	if ctx.len<5 or work.len<tree.len or stack.len<tree.len/2: return 0
+	var d=ks_dimension_new()
+	d.tag=9
+	d.comparison=1
+	var slots: FixedArray[u64,3]=fixed_new()
+	if not ks_dimension_set(edit data: slots.as_mut_slice(),at: 0,v: d): return 0
+	let held=ks_dimension_read(data: slots.as_slice(),at: 0)
+	if mode==1:
+		let status=ks_calc_substitution(value: held,key: as_u64(held.comparison),pool:,data: storage,ctx:,fields:,edit projection: work,edit stack:)
+		if status==1: return 1
+		return 0
+	if mode==2 and ks_calc_execute(tree: pairs,ctx:,fields:,edit projection: work,edit stack:): return 1
+	return 0
+
+// Each default is staged in a separate StyleValue slot. It can be
+// published only after the requested ID matches the pending write.
+@export_abi
+fn ks_rows_defaults(id: u32,value: KsStyleValue,edit slots: Slice[u64]) -> KsStyleValue:
+	if slots.len>=768 and id<256:
+		if ks_style_value_store(edit data: slots,at: id,value:):
+			return ks_style_value_read(data: slots,at: id)
+	var bad=ks_style_value_new()
+	bad.tag=5
+	return bad

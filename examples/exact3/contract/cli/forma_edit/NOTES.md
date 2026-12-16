@@ -7,7 +7,7 @@ for each shared boundary follow below. The brief and wc -l count 5,077 lines, te
 GROUPS.tsv which includes the final empty segment of each file.
 
 The group uses the confirmed cli_history_compare entry point to
-avoid the comparator in agent/values.lsrk. Stage sources.txt in order
+avoid the comparator in agent/values.lsrk. Use oracle/lookup.py to join lookup.lsrk and sources.txt in order
 with the shared modules named in oracle/shared.txt and text, digest,
 cursor and fields from base 007. oracle/vendor.py selects fe_lower.lsrk
 from unchanged lowerer files and fe_syntax.lsrk from the unmodified
@@ -30,8 +30,10 @@ separate missing dependency.
 
 The published retention operations now decide the offer, save, path,
 verification, refusal, return and publication transitions in the linked
-library. The session and context imports handle alias lookup and overlay
-publication. The remaining loan needs actual cleared File and Strings
+library. cli_fe_keys now interns raw and canonical Unix paths by
+component equality before the session and context imports resolve
+aliases and publish overlays. The resulting path IDs survive only for
+that loan. The remaining loan needs actual cleared File and Strings
 identity, checked Types and Expanded, DesignScan, LowerCapture and cache
 payloads. Please publish the retained lowering callback and a compiler
 that accepts the session cache and the overlay table. The Rust resolver
@@ -40,7 +42,9 @@ the returned context and cannot invoke a path compiler or carry its
 result across the ABI. The CPU budget case constructs 102 lowerer rows directly
 and calls exact_forma::check_design and contract_lower::rows::check.
 It has no session or retained build to intercept. Please publish the
-checked row evaluator and folded design for that input. The
+checked row evaluator and folded design for that input.
+The lowerer’s cl_rows_request asks for the verdicts that cl_rows_check
+takes as inputs. repro/rows.lsrk exercises the 102-row request. The
 supplied-source path now uses the
 same session entry as the other fixtures. Its argument still goes
 to the Rust compiler.
@@ -174,3 +178,18 @@ declarations used for lookup expose no serialized default or kind, so
 the lookup uses absent IDs for those fields. The remaining requirement
 is a syntax entry accepting source bytes and yielding component and
 parameter names, spans and parse errors for this same revision.
+
+### Lowerer snapshot and current producer requests
+
+The group imports the CLI snapshot's cli_params and cli_rows modules
+with types, params_ops, rows_ops and table. The K-only replay runs the
+two provider test files separately. cl_cli_row_controls is exercised by
+the provider control-role test. It belongs to the whole control check
+and is not a new check on a local row edit.
+
+The lead's lower_snapshot.py --check currently aborts while unpacking
+a missing provider. Please publish the modules required by the new
+lowerer join or pin the snapshot checker to the corresponding inventory.
+The CLI snapshot lacks lower/shared/cli_result.lsrk and cli_sites.lsrk.
+The producer's inline/outlets.lsrk also requests an unresolved
+cs_norm_row7 in the Contract syntax join. See repro/providers.json.

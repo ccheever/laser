@@ -1,0 +1,48 @@
+// Regression for the exact-capacity settlement mutation. Also allow
+// an empty drain into a full queue without appending a second copy.
+pub fn test_rc_full_settle() -> bool:
+	facets no_gc, fuel
+	var ids: FixedArray[u32,2]=fixed_new()
+	var pending: FixedArray[u32,2]=fixed_new()
+	var due: FixedArray[u32,2]=fixed_new()
+	pending[0]=2
+	pending[1]=2
+	due[0]=1
+	if rc_spatial_settle(edit pending: pending.as_mut_slice(),due: due.as_slice(),now: 0,edit changed: ids.as_mut_slice(),used: 0)!=0x100000002: return false
+	if ids[0]!=1 or ids[1]!=0 or pending[0]!=1 or pending[1]!=1: return false
+	return rc_spatial_settle(edit pending: pending.as_mut_slice(),due: due.as_slice().take(0),now: 1,edit changed: ids.as_mut_slice(),used: 2)==0x100000002
+
+pub fn test_rc_spatial_last_band() -> bool:
+	facets no_gc, fuel
+	var s: FixedArray[u32,7]=fixed_new()
+	// A stale band list can end before the requested offset.
+	if rc_spatial_plan(edit s: s.as_mut_slice(),a: 4,b: 5,offset: 4,bands: 2,end: 0)!=1: return false
+	if rc_spatial_plan(edit s: s.as_mut_slice(),a: 4,b: 5,offset: 4,bands: 2,end: 2)!=1: return false
+	if rc_spatial_plan(edit s: s.as_mut_slice(),a: 4,b: 5,offset: 4,bands: 2,end: 4)!=0: return false
+	s[0]=0
+	if rc_spatial_plan(edit s: s.as_mut_slice(),a: 0,b: 2,offset: 0,bands: 2,end: 0)!=2: return false
+	if rc_spatial_plan(edit s: s.as_mut_slice(),a: 0,b: 2,offset: 0,bands: 2,end: 3)!=3 or s[6]!=2: return false
+	s[4]=2
+	if rc_spatial_plan(edit s: s.as_mut_slice(),a: 0,b: 2,offset: 0,bands: 2,end: 2)!=0: return false
+	s[4]=1
+	s[1]=1
+	return rc_spatial_plan(edit s: s.as_mut_slice(),a: 0,b: 2,offset: 0,bands: 2,end: 1)==0
+
+pub fn test_rc_empty_dirty_list() -> bool:
+	facets no_gc, fuel
+	var s: FixedArray[u64,7]=fixed_new()
+	var ids: FixedArray[u32,1]=fixed_new()
+	if rc_spatial_sync(edit s: s.as_mut_slice(),rows: ids.as_slice().take(0),live: false,old: 17,result: 0)!=4: return false
+	if rc_spatial_sync(edit s: s.as_mut_slice(),rows: ids.as_slice().take(0),live: false,old: 0,result: 0)!=0: return false
+	return s[3]==17 and s[4]==0 and s[5]==0
+
+pub fn test_rc_keep_epoch() -> bool:
+	facets no_gc, fuel
+	var pair: FixedArray[u64,2]=fixed_new()
+	var short: FixedArray[u64,1]=fixed_new()
+	pair[0]=11
+	pair[1]=0xffffffffffffffff
+	if rc_spatial_keep(old: true,enabled: true,edit counters: pair.as_mut_slice()): return false
+	if rc_spatial_keep(old: true,enabled: false,edit counters: short.as_mut_slice()): return false
+	if not rc_spatial_keep(old: true,enabled: false,edit counters: pair.as_mut_slice()): return false
+	return pair[0]==12 and pair[1]==0

@@ -93,3 +93,18 @@ pub fn test_web_mutation_decode_error_capacity() -> bool:
 	for i in 0..<21:
 		if web_mutation_actions(code: b"\xff", actions: row.as_slice(), writes: writes.as_slice(), strs: nil, text: b"", names: b"", ends: nil, edit error: buf.as_mut_slice().take_mut(i))!= -1: return false
 	return web_mutation_actions(code: b"\xff", actions: row.as_slice(), writes: writes.as_slice(), strs: nil, text: b"", names: b"", ends: nil, edit error: buf.as_mut_slice().take_mut(21))== -121
+
+pub fn test_web_mutation_action_width() -> bool:
+	facets fuel
+	var words: FixedArray[u32, 9]=fixed_new()
+	var writes: FixedArray[WebMutationWrite, 1]=fixed_new()
+	var error: FixedArray[u8, 64]=fixed_new()
+	words[5]=7
+	let rows=words.as_slice()
+	let empty=rows.take(0)
+	for n in 0..<10:
+		let status=web_mutation_actions(code: b"", actions: rows.take(n), writes: writes.as_slice(), strs: empty, text: b"", names: b"", ends: empty, edit error: error.as_mut_slice())
+		if n==0 or n==5:
+			if status!=0: return false
+		else if status!= -3: return false
+	return true
