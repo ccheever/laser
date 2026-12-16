@@ -1,5 +1,5 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-contract/cli/src/manifest.rs,929,src,partial,1,tree.lsrk manifest.lsrk policy.lsrk inspect.lsrk streams.lsrk query.lsrk,Workspace operations use Rust. Event streams and file selection under final audit.
+contract/cli/src/manifest.rs,929,src,partial,2,tree.lsrk manifest.lsrk policy.lsrk inspect.lsrk streams.lsrk query.lsrk,Selection and streams replayed. Workspace policy and some read and error wrappers remain Rust.
 contract/cli/src/manifest/activities.rs,69,src,complete,2,tree.lsrk activities.lsrk query.lsrk,Declarations and ordered errors replayed. Contract suite retains stock failures.
 contract/cli/src/manifest/auth.rs,386,src,partial,2,grant_text.lsrk auth.lsrk context.lsrk,Auth reader and grants replayed. Compiler inputs use captured rows.
 contract/cli/src/manifest/schema.rs,643,src,partial,2,schema.lsrk schema_data.lsrk patterns.lsrk,Pinned schema only. No arbitrary regex compiler or lazy schema API.
