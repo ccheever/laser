@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+mutant.lsrk	6	1	dst.len<64	false	refused	1	if dst.len<64: return 65
+mutant.lsrk	6	1	dst.len<64	true	refused	1	if dst.len<64: return 65
+mutant.lsrk	6	1	<	<=	refused	1	if dst.len<64: return 65
+mutant.lsrk	6	3	65	66	refused	1	if dst.len<64: return 65
+mutant.lsrk	8	1	dense	true	refused	1	if dense: bits=word&(presence^0xffffffffffffffff)
+mutant.lsrk	8	1	dense	false	refused	1	if dense: bits=word&(presence^0xffffffffffffffff)
+mutant.lsrk	8	2	&	|	refused	1	if dense: bits=word&(presence^0xffffffffffffffff)
+mutant.lsrk	8	3	0xffffffffffffffff	0xfffffffffffffffe	refused	1	if dense: bits=word&(presence^0xffffffffffffffff)
+mutant.lsrk	10	1	!=	==	refused	1	while bits!=0:
+mutant.lsrk	10	1	bits!=0	false	refused	1	while bits!=0:
+mutant.lsrk	12	2	<<	>>	refused	1	dst[n]=as_u32(bit)|as_u32(((presence>>bit)&1)<<6)
+mutant.lsrk	12	2	>>	<<	refused	1	dst[n]=as_u32(bit)|as_u32(((presence>>bit)&1)<<6)
+mutant.lsrk	12	2	&	|	refused	1	dst[n]=as_u32(bit)|as_u32(((presence>>bit)&1)<<6)
+mutant.lsrk	12	2	|	&	refused	1	dst[n]=as_u32(bit)|as_u32(((presence>>bit)&1)<<6)
+mutant.lsrk	12	3	1	2	refused	0	dst[n]=as_u32(bit)|as_u32(((presence>>bit)&1)<<6)
+mutant.lsrk	12	3	1	0	refused	1	dst[n]=as_u32(bit)|as_u32(((presence>>bit)&1)<<6)
+mutant.lsrk	13	3	1	2	refused	1	n+=1
+mutant.lsrk	14	2	-	+	refused	1	bits=bits&(bits-1)
+mutant.lsrk	14	2	&	|	refused	1	bits=bits&(bits-1)
+mutant.lsrk	28	1	or	and	refused	1	if first>=end or cursor>breaks.len: return result
+mutant.lsrk	28	1	first>=end or cursor>breaks.len	true	refused	1	if first>=end or cursor>breaks.len: return result
+mutant.lsrk	28	1	>	>=	refused	1	if first>=end or cursor>breaks.len: return result
+mutant.lsrk	28	1	>=	>	refused	1	if first>=end or cursor>breaks.len: return result
+mutant.lsrk	28	1	first>=end or cursor>breaks.len	false	refused	1	if first>=end or cursor>breaks.len: return result
+mutant.lsrk	30	1	<	<=	refused	1	while at<breaks.len and breaks[at]<first:
+mutant.lsrk	30	1	at<breaks.len and breaks[at]<first	false	refused	1	while at<breaks.len and breaks[at]<first:
+mutant.lsrk	30	1	and	or	refused	1	while at<breaks.len and breaks[at]<first:
+mutant.lsrk	30	1	<	<=	refused	1	while at<breaks.len and breaks[at]<first:
+mutant.lsrk	34	1	restart	false	refused	1	if restart:
+mutant.lsrk	34	1	restart	true	refused	1	if restart:
+mutant.lsrk	37	1	at<breaks.len and breaks[at]<end	false	refused	0	if at<breaks.len and breaks[at]<end:
+mutant.lsrk	37	1	and	or	refused	1	if at<breaks.len and breaks[at]<end:
+mutant.lsrk	37	1	at<breaks.len and breaks[at]<end	true	refused	1	if at<breaks.len and breaks[at]<end:
+mutant.lsrk	37	1	<	<=	SURVIVED	1	if at<breaks.len and breaks[at]<end:
+mutant.lsrk	37	1	<	<=	refused	1	if at<breaks.len and breaks[at]<end:
+mutant.lsrk	39	1	result.end==first	true	refused	0	if result.end==first:
+mutant.lsrk	39	1	result.end==first	false	refused	1	if result.end==first:
+mutant.lsrk	39	1	==	!=	refused	1	if result.end==first:
+mutant.lsrk	41	2	+	-	refused	1	result.end=first+1
+mutant.lsrk	41	3	1	0	refused	1	result.end=first+1

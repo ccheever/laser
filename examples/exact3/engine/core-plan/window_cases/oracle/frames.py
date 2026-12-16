@@ -1,6 +1,7 @@
 """Lossless packing for private geometry fixtures, with a call index per test."""
 import collections
 import struct
+import zlib
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
@@ -84,6 +85,24 @@ def batches(cases):
             old = runs
         blocks.append(bytes(block))
     return blocks
+
+
+def keyed():
+    data = zlib.decompress((HERE / 'keyed.z').read_bytes())
+    pos = 0
+    while pos < len(data):
+        size, = struct.unpack_from('<I', data, pos)
+        pos += 4
+        block = data[pos:pos+size]
+        assert len(block) == size
+        tag, estimate, gap, n = struct.unpack_from('<IQQI', block)
+        assert tag == 0 and n <= 8
+        header = 24 + n * 4
+        key_size = struct.unpack_from('<I', block, header - 4)[0] if n else 0
+        calls, = struct.unpack_from('<I', block, header + key_size)
+        yield block, gap, calls
+        pos += size
+    assert pos == len(data)
 
 
 def suite(blocks):

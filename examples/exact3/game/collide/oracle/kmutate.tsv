@@ -79,86 +79,6 @@ lib.lsrk	78	1	false	true	refused	3	if delta>0xffffffffffffffff-work[field]: retu
 lib.lsrk	78	1	delta>0xffffffffffffffff-work[field]	false	refused	3	if delta>0xffffffffffffffff-work[field]: return false	initial replay
 lib.lsrk	78	1	delta>0xffffffffffffffff-work[field]	true	refused	2	if delta>0xffffffffffffffff-work[field]: return false	initial replay
 lib.lsrk	80	1	true	false	refused	2	return true	initial replay
-near.lsrk	20	1	and	or	refused	3	return u>=0.0 and u<=1.0 and v>=0.0 and v<=1.0	initial replay
-near.lsrk	20	1	<=	<	refused	4	return u>=0.0 and u<=1.0 and v>=0.0 and v<=1.0	initial replay
-near.lsrk	20	1	>=	>	refused	3	return u>=0.0 and u<=1.0 and v>=0.0 and v<=1.0	initial replay
-near.lsrk	37	1	a>0.0 and ee>0.0 and denom>0.0	false	refused	3	if a>0.0 and ee>0.0 and denom>0.0:	initial replay
-near.lsrk	49	1	co_on_both(u:,v:)	false	refused	5	if co_on_both(u:,v:):	initial replay
-near.lsrk	78	1	t>0.0 and t<1.0	true	refused	3	if t>0.0 and t<1.0: return t	initial replay
-near.lsrk	78	1	t>0.0 and t<1.0	false	refused	3	if t>0.0 and t<1.0: return t	initial replay
-near.lsrk	93	1	<	<=	refused	1	for i in 0..<3:	initial replay
-near.lsrk	103	1	>	>=	SURVIVED	3	while k>0 and ts[k-1]>t:	equivalent (mutation-survivors.tsv)
-near.lsrk	103	1	k>0 and ts[k-1]>t	false	refused	3	while k>0 and ts[k-1]>t:	initial replay
-near.lsrk	120	1	co_exterior(m:,h:)	true	refused	3	if co_exterior(m:,h:):	initial replay
-near.lsrk	122	1	m< -h	true	refused	3	if m< -h: k=x+h	initial replay
-near.lsrk	122	1	<	<=	SURVIVED	3	if m< -h: k=x+h	equivalent (mutation-survivors.tsv)
-near.lsrk	138	1	(n&2)==0	true	refused	3	if (n&2)==0: hj= -hj	initial replay
-near.lsrk	161	1	d3>=0.0 and d4<=d3	false	refused	3	if d3>=0.0 and d4<=d3: return t.q	initial replay
-near.lsrk	162	1	d6>=0.0 and d5<=d6	true	refused	3	if d6>=0.0 and d5<=d6: return t.r	initial replay
-near.lsrk	168	1	va<=0.0 and d4>=d3 and d5>=d6	false	refused	4	if va<=0.0 and d4>=d3 and d5>=d6: return co_step(a: t.q,b: co_sub(a: t.r,b: t.q),k: (d4-d3)/((d4-d3)+(d5-d6)))	initial replay
-near.lsrk	168	1	va<=0.0 and d4>=d3 and d5>=d6	true	refused	4	if va<=0.0 and d4>=d3 and d5>=d6: return co_step(a: t.q,b: co_sub(a: t.r,b: t.q),k: (d4-d3)/((d4-d3)+(d5-d6)))	initial replay
-near.lsrk	182	1	dp*dq<=0.0 and dp!=dq	true	refused	4	if dp*dq<=0.0 and dp!=dq:	initial replay
-near.lsrk	182	1	dp*dq<=0.0 and dp!=dq	false	refused	3	if dp*dq<=0.0 and dp!=dq:	initial replay
-near.lsrk	185	1	<	<=	refused	1	for i in 0..<3:	initial replay
-near.lsrk	189	1	inside	true	refused	4	if inside: return co_of(a: x,b: x)	initial replay
-near.lsrk	199	1	b.kind==0	false	refused	3	if b.kind==0: return co_of(a: a.p,b: b.p)	initial replay
-near.lsrk	201	1	b.kind==2	false	refused	3	if b.kind==2: return co_of(a: a.p,b: co_on_box(p: a.p,c: b))	initial replay
-near.lsrk	205	1	==	!=	refused	3	if b.kind==2: return co_segment_box(p: a.p,q: a.q,c: b)	initial replay
-near.lsrk	205	1	b.kind==2	false	refused	5	if b.kind==2: return co_segment_box(p: a.p,q: a.q,c: b)	initial replay
-near.lsrk	214	1	b.kind==2	false	refused	4	if b.kind==2:	initial replay
-near.lsrk	214	1	==	!=	refused	3	if b.kind==2:	initial replay
-near.lsrk	230	1	c.kind==0	false	refused	3	if c.kind==0: return CoDepth(d: 0.0,n: c.p)	initial replay
-near.lsrk	230	1	==	!=	refused	4	if c.kind==0: return CoDepth(d: 0.0,n: c.p)	initial replay
-near.lsrk	231	1	==	!=	refused	3	if c.kind==1: return CoDepth(d: co_len(co_sub(a: c.q,b: c.p))*0.5,n: co_mul(v: co_add(a: c.p,b: c.q),k: 0.5))	initial replay
-near.lsrk	257	1	and	or	refused	3	if c.kind==1 and i>0: return co_zero()	initial replay
-near.lsrk	269	1	<	<=	refused	4	if i<6:	initial replay
-near.lsrk	272	1	c.kind==2	false	refused	4	if c.kind==2: axis=co_axis(c:,i: i%3)	initial replay
-near.lsrk	272	1	c.kind==2	true	refused	4	if c.kind==2: axis=co_axis(c:,i: i%3)	initial replay
-near.lsrk	273	1	c.kind==3 and i%3==0	true	refused	3	if c.kind==3 and i%3==0: axis=co_unit(co_tri_normal(c))	initial replay
-near.lsrk	273	1	and	or	refused	3	if c.kind==3 and i%3==0: axis=co_unit(co_tri_normal(c))	initial replay
-near.lsrk	285	1	co_most(axis)>0.0	false	refused	4	if co_most(axis)>0.0:	initial replay
-near.lsrk	303	1	==	!=	refused	4	return a==3 and b==3	initial replay
-near.lsrk	308	1	<	<=	refused	3	if dst.len<name.len: return 0	initial replay
-pair.lsrk	4	1	or	and	refused	3	if c.kind==1 or c.kind==3: moved.q=co_add(a: c.q,b: v)	initial replay
-pair.lsrk	5	1	c.kind==3	true	SURVIVED	3	if c.kind==3: moved.r=co_add(a: c.r,b: v)	equivalent (mutation-survivors.tsv)
-pair.lsrk	25	1	co_within_contact(d: n.d,radius:,tol:)	true	refused	3	if co_within_contact(d: n.d,radius:,tol:):	initial replay
-pair.lsrk	33	1	deep<=tol and co_dot(a: dir,b: normal)>=0.0	false	refused	3	if deep<=tol and co_dot(a: dir,b: normal)>=0.0: return miss	initial replay
-pair.lsrk	36	1	(seeds&128)==0	true	refused	3	if (seeds&128)==0:	initial replay
-pair.lsrk	40	1	>	>=	refused	3	if outside.d>0.0: toward=co_normal(outside)	initial replay
-pair.lsrk	43	1	==	!=	refused	3	if length==0.0: return miss	initial replay
-pair.lsrk	45	1	<	<=	refused	1	for i in 0..<steps:	initial replay
-pair.lsrk	53	1	co_within_contact(d: n.d,radius:,tol:)	true	refused	3	if co_within_contact(d: n.d,radius:,tol:):	initial replay
-pair.lsrk	53	1	co_within_contact(d: n.d,radius:,tol:)	false	refused	3	if co_within_contact(d: n.d,radius:,tol:):	initial replay
-pair.lsrk	57	1	(seeds&64)!=0	true	refused	3	if (seeds&64)!=0: return miss	initial replay
-pair.lsrk	60	1	!=	==	refused	3	if (seeds&8192)!=0: state=3	initial replay
-pair.lsrk	72	1	a.len!=17 or b.len!=17 or dst.len!=8	false	refused	4	if a.len!=17 or b.len!=17 or dst.len!=8: return 319	initial replay
-pair.lsrk	72	1	or	and	refused	3	if a.len!=17 or b.len!=17 or dst.len!=8: return 319	initial replay
-pair.lsrk	72	1	!=	==	refused	3	if a.len!=17 or b.len!=17 or dst.len!=8: return 319	initial replay
-pair.lsrk	72	1	!=	==	refused	3	if a.len!=17 or b.len!=17 or dst.len!=8: return 319	initial replay
-pair.lsrk	72	1	or	and	refused	3	if a.len!=17 or b.len!=17 or dst.len!=8: return 319	initial replay
-pair.lsrk	73	1	and	or	refused	3	if (op==2 and m.len!=4) or (op!=2 and m.len!=3): return 319	initial replay
-pair.lsrk	73	1	!=	==	refused	3	if (op==2 and m.len!=4) or (op!=2 and m.len!=3): return 319	initial replay
-pair.lsrk	73	1	!=	==	refused	3	if (op==2 and m.len!=4) or (op!=2 and m.len!=3): return 319	initial replay
-pair.lsrk	74	1	==	!=	refused	3	if a[0]==3 and b[0]==3: return 318	initial replay
-pair.lsrk	74	1	a[0]==3 and b[0]==3	false	refused	3	if a[0]==3 and b[0]==3: return 318	initial replay
-pair.lsrk	74	1	==	!=	refused	4	if a[0]==3 and b[0]==3: return 318	initial replay
-pair.lsrk	77	1	op==0	true	refused	3	if op==0:	initial replay
-pair.lsrk	77	1	==	!=	refused	3	if op==0:	initial replay
-pair.lsrk	77	1	op==0	false	refused	3	if op==0:	initial replay
-pair.lsrk	79	1	n.d<=x.radius+y.radius	false	refused	3	if n.d<=x.radius+y.radius: return 1	initial replay
-pair.lsrk	82	1	op==2	true	refused	3	if op==2: motion=co_mul(v: motion,k: f64_from_bits(m[3]))	initial replay
-pair.lsrk	82	1	==	!=	refused	3	if op==2: motion=co_mul(v: motion,k: f64_from_bits(m[3]))	initial replay
-pair.lsrk	84	1	h.state==0	false	refused	3	if h.state==0: return 0	initial replay
-pair.lsrk	84	1	==	!=	refused	3	if h.state==0: return 0	initial replay
-pair.lsrk	85	1	op==2	false	refused	3	if op==2:	initial replay
-pair.lsrk	85	1	op==2	true	refused	5	if op==2:	initial replay
-pair.lsrk	87	1	<=	<	refused	4	if h.t==0.0 and co_near(a: x.core,b: y.core,seeds:).d<=x.radius+y.radius:	initial replay
-pair.lsrk	99	1	xyz.len!=3	true	refused	3	if xyz.len!=3: return false	initial replay
-pair.lsrk	104	1	==	!=	refused	4	if co_most(n)==0.0: return false	initial replay
-pair.lsrk	121	1	<	<=	refused	1	for i in 2..<8: dst[i]=f32_to_bits(f64_to_f32(f64_from_bits(hit[i])))	initial replay
-pair.lsrk	126	1	not co_finite(f32_from_bits(x)) or not co_finite(f32_from_bits(y)) or not co_finite(f32_from_bits(z))	false	refused	3	if not co_finite(f32_from_bits(x)) or not co_finite(f32_from_bits(y)) or not co_finite(f32_from_bits(z)): return 306	initial replay
-pair.lsrk	126	1	not	(removed)	refused	4	if not co_finite(f32_from_bits(x)) or not co_finite(f32_from_bits(y)) or not co_finite(f32_from_bits(z)): return 306	initial replay
-pair.lsrk	138	1	n.d>tol*(1.0/256.0)	true	refused	3	if n.d>tol*(1.0/256.0): return co_normal(n)	initial replay
 placed.lsrk	2	1	!=	==	refused	3	return (f32_to_bits(x)&0x7f800000)!=0x7f800000	initial replay
 placed.lsrk	11	1	or	and	refused	3	if a.len!=17 or dst.len!=17 or a[0]>2: return 5	initial replay
 placed.lsrk	15	1	<	<=	refused	1	for i in 1..<end:	initial replay
@@ -319,46 +239,6 @@ terrain.lsrk	110	1	same	false	refused	3	if same: return 2	initial replay
 terrain.lsrk	111	1	seen and (seeds&0x800000)!=0	false	refused	3	if seen and (seeds&0x800000)!=0: return 1	initial replay
 terrain.lsrk	111	1	seen and (seeds&0x800000)!=0	true	refused	2	if seen and (seeds&0x800000)!=0: return 1	initial replay
 terrain.lsrk	111	1	!=	==	refused	3	if seen and (seeds&0x800000)!=0: return 1	initial replay
-wide.lsrk	5	1	i==0	false	refused	5	if i==0: return CoW(x: 1.0,y: 0.0,z: 0.0)	initial replay
-wide.lsrk	6	1	==	!=	refused	4	if i==1: return CoW(x: 0.0,y: 1.0,z: 0.0)	initial replay
-wide.lsrk	6	1	i==1	true	refused	4	if i==1: return CoW(x: 0.0,y: 1.0,z: 0.0)	initial replay
-wide.lsrk	10	1	i==0	true	refused	4	if i==0: return v.x	initial replay
-wide.lsrk	46	1	f64_to_bits(a)==f64_to_bits(b)	false	refused	4	if f64_to_bits(a)==f64_to_bits(b): return a	initial replay
-wide.lsrk	51	1	>	>=	refused	5	if a!=a or b>a: return b	initial replay
-wide.lsrk	52	1	a==0.0 and b==0.0	true	refused	4	if a==0.0 and b==0.0: return co_tie(a:,b:,base: 0,mask: CO_TIES)	initial replay
-wide.lsrk	56	1	<	<=	refused	6	if a!=a or b<a: return b	initial replay
-wide.lsrk	56	1	a!=a or b<a	false	refused	5	if a!=a or b<a: return b	initial replay
-wide.lsrk	57	1	==	!=	refused	4	if a==0.0 and b==0.0: return co_tie(a:,b:,base: 2,mask: CO_TIES)	initial replay
-wide.lsrk	70	1	==	!=	refused	4	if big!=big or big==0.0 or big>1.7976931348623157e308: return co_zero()	initial replay
-wide.lsrk	79	1	co_most(n)==0.0	false	refused	6	if co_most(n)==0.0: return co_basis(1)	initial replay
-wide.lsrk	79	1	co_most(n)==0.0	true	refused	5	if co_most(n)==0.0: return co_basis(1)	initial replay
-wide.lsrk	88	1	up and rounded<x	false	refused	5	if up and rounded<x:	initial replay
-wide.lsrk	88	1	<	<=	refused	4	if up and rounded<x:	initial replay
-wide.lsrk	90	1	rounded<0.0	true	refused	4	if rounded<0.0: return raw-1	initial replay
-wide.lsrk	92	1	and	or	refused	4	if not up and rounded>x:	initial replay
-wide.lsrk	92	1	not up and rounded>x	true	refused	4	if not up and rounded>x:	initial replay
-wide.lsrk	93	1	rounded==0.0	true	refused	5	if rounded==0.0: return 0x80000001	initial replay
-wide.lsrk	94	1	<	<=	SURVIVED	4	if rounded<0.0: return raw+1	equivalent (mutation-survivors.tsv)
-wide.lsrk	112	1	src.len!=6 or dst.len!=3	false	refused	4	if src.len!=6 or dst.len!=3: return false	initial replay
-wide.lsrk	112	1	src.len!=6 or dst.len!=3	true	refused	5	if src.len!=6 or dst.len!=3: return false	initial replay
-wide.lsrk	112	1	!=	==	refused	3	if src.len!=6 or dst.len!=3: return false	initial replay
-wide.lsrk	116	1	>=	>	refused	5	if index>=3: return false	initial replay
-wide.lsrk	116	1	false	true	refused	4	if index>=3: return false	initial replay
-wide.lsrk	121	1	op==3	false	refused	4	if op==3: dst[0]=f64_to_bits(co_most(a))	initial replay
-wide.lsrk	124	1	op==5	true	refused	5	if op==5: return co_write(edit dst:,at: 0,v: co_abs3(a))	initial replay
-wide.lsrk	124	1	==	!=	refused	4	if op==5: return co_write(edit dst:,at: 0,v: co_abs3(a))	initial replay
-wide.lsrk	125	1	==	!=	refused	5	if op==6: return co_write(edit dst:,at: 0,v: co_high(a:,b:))	initial replay
-wide.lsrk	126	1	op==7	true	refused	4	if op==7: return co_write(edit dst:,at: 0,v: co_low(a:,b:))	initial replay
-wide.lsrk	127	1	op==8	true	refused	3	if op==8:	initial replay
-wide.lsrk	129	1	false	true	refused	5	if m!=m or m==0.0 or m>1.7976931348623157e308: return false	initial replay
-wide.lsrk	129	1	>	>=	refused	5	if m!=m or m==0.0 or m>1.7976931348623157e308: return false	initial replay
-wide.lsrk	134	1	op==12	false	refused	5	if op==12: return co_write(edit dst:,at: 0,v: co_neg(a))	initial replay
-wide.lsrk	135	1	op==13	false	refused	4	if op==13: return co_write(edit dst:,at: 0,v: co_mul(v: a,k: b.x))	initial replay
-wide.lsrk	135	1	==	!=	refused	3	if op==13: return co_write(edit dst:,at: 0,v: co_mul(v: a,k: b.x))	initial replay
-wide.lsrk	136	1	op==14	false	refused	4	if op==14:	initial replay
-wide.lsrk	138	1	true	false	refused	4	return true	initial replay
-wide.lsrk	139	1	op==15	true	refused	4	if op==15:	initial replay
-wide.lsrk	142	1	false	true	refused	4	return false	initial replay
 world.lsrk	3	1	excluded	false	refused	3	if excluded: return false	initial replay
 world.lsrk	4	1	and	or	refused	4	let layered=unlayered or (mask&layers)!=0 or ((seeds&32)!=0 and layers!=0)	initial replay
 world.lsrk	4	1	!=	==	refused	3	let layered=unlayered or (mask&layers)!=0 or ((seeds&32)!=0 and layers!=0)	initial replay
@@ -439,3 +319,123 @@ state.lsrk	173	1	not by_phase	true	refused	7	if not by_phase:	initial replay
 state.lsrk	193	1	>=	>	refused	6	if not sort and row.low>=row.high: return rank+1	initial replay
 state.lsrk	196	1	==	!=	refused	7	if prev.low==row.low and prev.high==row.high and prev.phase==row.phase: return rank+1	initial replay
 state.lsrk	197	1	not sort and co_after_row(a: prev,b: row,phase: false)	true	refused	7	if not sort and co_after_row(a: prev,b: row,phase: false): return rank+1	initial replay
+pair.lsrk	4	1	or	and	refused	3	if c.kind==1 or c.kind==3: moved.q=co_add(a: c.q,b: v)	fast or full replay
+pair.lsrk	5	1	c.kind==3	true	SURVIVED	14	if c.kind==3: moved.r=co_add(a: c.r,b: v)	equivalent (mutation-survivors.tsv)
+pair.lsrk	25	1	co_within_contact(d: n.d,radius:,tol:)	true	refused	3	if co_within_contact(d: n.d,radius:,tol:):	fast or full replay
+pair.lsrk	33	1	deep<=tol and co_dot(a: dir,b: normal)>=0.0	false	refused	4	if deep<=tol and co_dot(a: dir,b: normal)>=0.0: return miss	fast or full replay
+pair.lsrk	36	1	(seeds&128)==0	true	refused	3	if (seeds&128)==0:	fast or full replay
+pair.lsrk	40	1	>	>=	refused	3	if outside.d>0.0: toward=co_normal(outside)	fast or full replay
+pair.lsrk	43	1	==	!=	refused	3	if length==0.0: return miss	fast or full replay
+pair.lsrk	45	1	<	<=	refused	2	for i in 0..<steps:	fast or full replay
+pair.lsrk	53	1	co_within_contact(d: n.d,radius:,tol:)	true	refused	3	if co_within_contact(d: n.d,radius:,tol:):	fast or full replay
+pair.lsrk	53	1	co_within_contact(d: n.d,radius:,tol:)	false	refused	3	if co_within_contact(d: n.d,radius:,tol:):	fast or full replay
+pair.lsrk	57	1	(seeds&64)!=0	true	refused	3	if (seeds&64)!=0: return miss	fast or full replay
+pair.lsrk	60	1	!=	==	refused	3	if (seeds&8192)!=0: state=3	fast or full replay
+pair.lsrk	72	1	a.len!=17 or b.len!=17 or dst.len!=8	false	refused	3	if a.len!=17 or b.len!=17 or dst.len!=8: return 319	fast or full replay
+pair.lsrk	72	1	or	and	refused	7	if a.len!=17 or b.len!=17 or dst.len!=8: return 319	fast or full replay
+pair.lsrk	72	1	!=	==	refused	3	if a.len!=17 or b.len!=17 or dst.len!=8: return 319	fast or full replay
+pair.lsrk	72	1	!=	==	refused	3	if a.len!=17 or b.len!=17 or dst.len!=8: return 319	fast or full replay
+pair.lsrk	72	1	or	and	refused	3	if a.len!=17 or b.len!=17 or dst.len!=8: return 319	fast or full replay
+pair.lsrk	73	1	and	or	refused	3	if (op==2 and m.len!=4) or (op!=2 and m.len!=3): return 319	fast or full replay
+pair.lsrk	73	1	!=	==	refused	3	if (op==2 and m.len!=4) or (op!=2 and m.len!=3): return 319	fast or full replay
+pair.lsrk	73	1	!=	==	refused	3	if (op==2 and m.len!=4) or (op!=2 and m.len!=3): return 319	fast or full replay
+pair.lsrk	74	1	==	!=	refused	4	if a[0]==3 and b[0]==3: return 318	fast or full replay
+pair.lsrk	74	1	a[0]==3 and b[0]==3	false	refused	3	if a[0]==3 and b[0]==3: return 318	fast or full replay
+pair.lsrk	74	1	==	!=	refused	4	if a[0]==3 and b[0]==3: return 318	fast or full replay
+pair.lsrk	77	1	op==0	true	refused	7	if op==0:	fast or full replay
+pair.lsrk	77	1	==	!=	refused	3	if op==0:	fast or full replay
+pair.lsrk	77	1	op==0	false	refused	4	if op==0:	fast or full replay
+pair.lsrk	79	1	n.d<=x.radius+y.radius	false	refused	3	if n.d<=x.radius+y.radius: return 1	fast or full replay
+pair.lsrk	82	1	op==2	true	refused	3	if op==2: motion=co_mul(v: motion,k: f64_from_bits(m[3]))	fast or full replay
+pair.lsrk	82	1	==	!=	refused	3	if op==2: motion=co_mul(v: motion,k: f64_from_bits(m[3]))	fast or full replay
+pair.lsrk	84	1	h.state==0	false	refused	3	if h.state==0: return 0	fast or full replay
+pair.lsrk	84	1	==	!=	refused	4	if h.state==0: return 0	fast or full replay
+pair.lsrk	85	1	op==2	false	refused	3	if op==2:	fast or full replay
+pair.lsrk	85	1	op==2	true	refused	3	if op==2:	fast or full replay
+pair.lsrk	87	1	<=	<	refused	3	if h.t==0.0 and co_near(a: x.core,b: y.core,seeds:).d<=x.radius+y.radius:	fast or full replay
+pair.lsrk	99	1	xyz.len!=3	true	refused	4	if xyz.len!=3: return false	fast or full replay
+pair.lsrk	104	1	==	!=	refused	3	if co_most(n)==0.0: return false	fast or full replay
+pair.lsrk	121	1	<	<=	refused	2	for i in 2..<8: dst[i]=f32_to_bits(f64_to_f32(f64_from_bits(hit[i])))	fast or full replay
+pair.lsrk	126	1	not co_finite(f32_from_bits(x)) or not co_finite(f32_from_bits(y)) or not co_finite(f32_from_bits(z))	false	refused	4	if not co_finite(f32_from_bits(x)) or not co_finite(f32_from_bits(y)) or not co_finite(f32_from_bits(z)): return 306	fast or full replay
+pair.lsrk	126	1	not	(removed)	refused	3	if not co_finite(f32_from_bits(x)) or not co_finite(f32_from_bits(y)) or not co_finite(f32_from_bits(z)): return 306	fast or full replay
+pair.lsrk	138	1	n.d>tol*(1.0/256.0)	true	refused	3	if n.d>tol*(1.0/256.0): return co_normal(n)	fast or full replay
+near.lsrk	20	1	and	or	refused	7	return u>=0.0 and u<=1.0 and v>=0.0 and v<=1.0	fast or full replay
+near.lsrk	20	1	<=	<	refused	9	return u>=0.0 and u<=1.0 and v>=0.0 and v<=1.0	fast or full replay
+near.lsrk	20	1	>=	>	refused	2	return u>=0.0 and u<=1.0 and v>=0.0 and v<=1.0	fast or full replay
+near.lsrk	37	1	a>0.0 and ee>0.0 and denom>0.0	false	refused	2	if a>0.0 and ee>0.0 and denom>0.0:	fast or full replay
+near.lsrk	49	1	co_on_both(u:,v:)	false	refused	7	if co_on_both(u:,v:):	fast or full replay
+near.lsrk	78	1	t>0.0 and t<1.0	true	refused	10	if t>0.0 and t<1.0: return t	fast or full replay
+near.lsrk	78	1	t>0.0 and t<1.0	false	refused	2	if t>0.0 and t<1.0: return t	fast or full replay
+near.lsrk	93	1	<	<=	refused	2	for i in 0..<3:	fast or full replay
+near.lsrk	103	1	>	>=	SURVIVED	16	while k>0 and ts[k-1]>t:	equivalent (mutation-survivors.tsv)
+near.lsrk	103	1	k>0 and ts[k-1]>t	false	refused	2	while k>0 and ts[k-1]>t:	fast or full replay
+near.lsrk	120	1	co_exterior(m:,h:)	true	refused	6	if co_exterior(m:,h:):	fast or full replay
+near.lsrk	122	1	m< -h	true	refused	5	if m< -h: k=x+h	fast or full replay
+near.lsrk	122	1	<	<=	SURVIVED	11	if m< -h: k=x+h	equivalent (mutation-survivors.tsv)
+near.lsrk	138	1	(n&2)==0	true	refused	2	if (n&2)==0: hj= -hj	fast or full replay
+near.lsrk	161	1	d3>=0.0 and d4<=d3	false	refused	5	if d3>=0.0 and d4<=d3: return t.q	fast or full replay
+near.lsrk	162	1	d6>=0.0 and d5<=d6	true	refused	2	if d6>=0.0 and d5<=d6: return t.r	fast or full replay
+near.lsrk	168	1	va<=0.0 and d4>=d3 and d5>=d6	false	refused	6	if va<=0.0 and d4>=d3 and d5>=d6: return co_step(a: t.q,b: co_sub(a: t.r,b: t.q),k: (d4-d3)/((d4-d3)+(d5-d6)))	fast or full replay
+near.lsrk	168	1	va<=0.0 and d4>=d3 and d5>=d6	true	refused	6	if va<=0.0 and d4>=d3 and d5>=d6: return co_step(a: t.q,b: co_sub(a: t.r,b: t.q),k: (d4-d3)/((d4-d3)+(d5-d6)))	fast or full replay
+near.lsrk	182	1	dp*dq<=0.0 and dp!=dq	true	refused	8	if dp*dq<=0.0 and dp!=dq:	fast or full replay
+near.lsrk	182	1	dp*dq<=0.0 and dp!=dq	false	refused	2	if dp*dq<=0.0 and dp!=dq:	fast or full replay
+near.lsrk	185	1	<	<=	refused	1	for i in 0..<3:	fast or full replay
+near.lsrk	189	1	inside	true	refused	2	if inside: return co_of(a: x,b: x)	fast or full replay
+near.lsrk	199	1	b.kind==0	false	refused	6	if b.kind==0: return co_of(a: a.p,b: b.p)	fast or full replay
+near.lsrk	201	1	b.kind==2	false	refused	6	if b.kind==2: return co_of(a: a.p,b: co_on_box(p: a.p,c: b))	fast or full replay
+near.lsrk	205	1	==	!=	refused	5	if b.kind==2: return co_segment_box(p: a.p,q: a.q,c: b)	fast or full replay
+near.lsrk	205	1	b.kind==2	false	refused	2	if b.kind==2: return co_segment_box(p: a.p,q: a.q,c: b)	fast or full replay
+near.lsrk	214	1	b.kind==2	false	refused	6	if b.kind==2:	fast or full replay
+near.lsrk	214	1	==	!=	refused	5	if b.kind==2:	fast or full replay
+near.lsrk	230	1	c.kind==0	false	refused	5	if c.kind==0: return CoDepth(d: 0.0,n: c.p)	fast or full replay
+near.lsrk	230	1	==	!=	refused	7	if c.kind==0: return CoDepth(d: 0.0,n: c.p)	fast or full replay
+near.lsrk	231	1	==	!=	refused	5	if c.kind==1: return CoDepth(d: co_len(co_sub(a: c.q,b: c.p))*0.5,n: co_mul(v: co_add(a: c.p,b: c.q),k: 0.5))	fast or full replay
+near.lsrk	257	1	and	or	refused	3	if c.kind==1 and i>0: return co_zero()	fast or full replay
+near.lsrk	269	1	<	<=	refused	2	if i<6:	fast or full replay
+near.lsrk	272	1	c.kind==2	false	refused	7	if c.kind==2: axis=co_axis(c:,i: i%3)	fast or full replay
+near.lsrk	272	1	c.kind==2	true	refused	6	if c.kind==2: axis=co_axis(c:,i: i%3)	fast or full replay
+near.lsrk	273	1	c.kind==3 and i%3==0	true	refused	6	if c.kind==3 and i%3==0: axis=co_unit(co_tri_normal(c))	fast or full replay
+near.lsrk	273	1	and	or	refused	6	if c.kind==3 and i%3==0: axis=co_unit(co_tri_normal(c))	fast or full replay
+near.lsrk	285	1	co_most(axis)>0.0	false	refused	4	if co_most(axis)>0.0:	fast or full replay
+near.lsrk	303	1	==	!=	refused	6	return a==3 and b==3	fast or full replay
+near.lsrk	308	1	<	<=	refused	2	if dst.len<name.len: return 0	fast or full replay
+wide.lsrk	5	1	i==0	false	refused	4	if i==0: return CoW(x: 1.0,y: 0.0,z: 0.0)	fast or full replay
+wide.lsrk	6	1	==	!=	refused	4	if i==1: return CoW(x: 0.0,y: 1.0,z: 0.0)	fast or full replay
+wide.lsrk	6	1	i==1	true	refused	3	if i==1: return CoW(x: 0.0,y: 1.0,z: 0.0)	fast or full replay
+wide.lsrk	10	1	i==0	true	refused	3	if i==0: return v.x	fast or full replay
+wide.lsrk	46	1	f64_to_bits(a)==f64_to_bits(b)	false	refused	4	if f64_to_bits(a)==f64_to_bits(b): return a	fast or full replay
+wide.lsrk	51	1	>	>=	refused	4	if a!=a or b>a: return b	fast or full replay
+wide.lsrk	52	1	a==0.0 and b==0.0	true	refused	4	if a==0.0 and b==0.0: return co_tie(a:,b:,base: 0,mask: CO_TIES)	fast or full replay
+wide.lsrk	56	1	<	<=	refused	5	if a!=a or b<a: return b	fast or full replay
+wide.lsrk	56	1	a!=a or b<a	false	refused	3	if a!=a or b<a: return b	fast or full replay
+wide.lsrk	57	1	==	!=	refused	3	if a==0.0 and b==0.0: return co_tie(a:,b:,base: 2,mask: CO_TIES)	fast or full replay
+wide.lsrk	70	1	==	!=	refused	5	if big!=big or big==0.0 or big>1.7976931348623157e308: return co_zero()	fast or full replay
+wide.lsrk	79	1	co_most(n)==0.0	false	refused	4	if co_most(n)==0.0: return co_basis(1)	fast or full replay
+wide.lsrk	79	1	co_most(n)==0.0	true	refused	3	if co_most(n)==0.0: return co_basis(1)	fast or full replay
+wide.lsrk	88	1	up and rounded<x	false	refused	3	if up and rounded<x:	fast or full replay
+wide.lsrk	88	1	<	<=	refused	3	if up and rounded<x:	fast or full replay
+wide.lsrk	90	1	rounded<0.0	true	refused	4	if rounded<0.0: return raw-1	fast or full replay
+wide.lsrk	92	1	and	or	refused	3	if not up and rounded>x:	fast or full replay
+wide.lsrk	92	1	not up and rounded>x	true	refused	3	if not up and rounded>x:	fast or full replay
+wide.lsrk	93	1	rounded==0.0	true	refused	5	if rounded==0.0: return 0x80000001	fast or full replay
+wide.lsrk	94	1	<	<=	SURVIVED	15	if rounded<0.0: return raw+1	equivalent (mutation-survivors.tsv)
+wide.lsrk	112	1	src.len!=6 or dst.len!=3	false	refused	4	if src.len!=6 or dst.len!=3: return false	fast or full replay
+wide.lsrk	112	1	src.len!=6 or dst.len!=3	true	refused	3	if src.len!=6 or dst.len!=3: return false	fast or full replay
+wide.lsrk	112	1	!=	==	refused	3	if src.len!=6 or dst.len!=3: return false	fast or full replay
+wide.lsrk	116	1	>=	>	refused	3	if index>=3: return false	fast or full replay
+wide.lsrk	116	1	false	true	refused	4	if index>=3: return false	fast or full replay
+wide.lsrk	121	1	op==3	false	refused	4	if op==3: dst[0]=f64_to_bits(co_most(a))	fast or full replay
+wide.lsrk	124	1	op==5	true	refused	4	if op==5: return co_write(edit dst:,at: 0,v: co_abs3(a))	fast or full replay
+wide.lsrk	124	1	==	!=	refused	4	if op==5: return co_write(edit dst:,at: 0,v: co_abs3(a))	fast or full replay
+wide.lsrk	125	1	==	!=	refused	3	if op==6: return co_write(edit dst:,at: 0,v: co_high(a:,b:))	fast or full replay
+wide.lsrk	126	1	op==7	true	refused	3	if op==7: return co_write(edit dst:,at: 0,v: co_low(a:,b:))	fast or full replay
+wide.lsrk	127	1	op==8	true	refused	4	if op==8:	fast or full replay
+wide.lsrk	129	1	false	true	refused	3	if m!=m or m==0.0 or m>1.7976931348623157e308: return false	fast or full replay
+wide.lsrk	129	1	>	>=	refused	4	if m!=m or m==0.0 or m>1.7976931348623157e308: return false	fast or full replay
+wide.lsrk	134	1	op==12	false	refused	3	if op==12: return co_write(edit dst:,at: 0,v: co_neg(a))	fast or full replay
+wide.lsrk	135	1	op==13	false	refused	3	if op==13: return co_write(edit dst:,at: 0,v: co_mul(v: a,k: b.x))	fast or full replay
+wide.lsrk	135	1	==	!=	refused	4	if op==13: return co_write(edit dst:,at: 0,v: co_mul(v: a,k: b.x))	fast or full replay
+wide.lsrk	136	1	op==14	false	refused	3	if op==14:	fast or full replay
+wide.lsrk	138	1	true	false	refused	3	return true	fast or full replay
+wide.lsrk	139	1	op==15	true	refused	3	if op==15:	fast or full replay
+wide.lsrk	142	1	false	true	refused	3	return false	fast or full replay

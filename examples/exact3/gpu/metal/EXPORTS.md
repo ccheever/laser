@@ -5,6 +5,31 @@ does. Layouts are frozen. A changed layout gets a new name. Only the
 K functions below mutate the supplied storage. Returns and buffer loans
 are synchronous. No retained Objective-C pointer is part of a K record.
 
+## Presentation history
+
+[gm_history.lsrk](shared/gm_history.lsrk) imports GmPresentationLog
+from rows.lsrk, GmPresented from shared.lsrk and gm_surfaces_log from
+the surface group. The overlay installs the allocator, writer and
+snapshot reader together. Keep the existing mutex for each operation.
+
+1. Allocate the row and error slots once using gm_pacing_capacity.
+   Start the header at zero. Keep the lock and entries tokens opaque.
+2. Ask gm_history_target for a physical slot. Values 0 through 599
+   name rows. A result of 600 rejects an invalid header.
+3. Lend that row and a new error buffer of exactly the input length to
+   gm_history_push. Use a nonzero input error for failure, including
+   an empty message. A successful push stores slot plus one for a
+   failure, zero for a success, and advances the same header through
+   gm_surfaces_log. Publish the new byte slot only on success. A stale
+   slot or length mismatch leaves the row, header and bytes intact.
+4. Lend at least count u32s to gm_history_snapshot. Clone the rows
+   and error bytes in the returned order before unlocking. Reading is
+   non-destructive. A full log retires its oldest entry on the next push.
+
+All operations use the current host lock. The order buffer and error
+slices have call scope. The byte column has one owned allocation per
+nonempty error and retains embedded zeros. Timestamps keep all 64 bits.
+
 ## Resource directory
 
 [gm_directory.lsrk](shared/gm_directory.lsrk) imports gm_resources_word
@@ -59,6 +84,39 @@ words in its live prefix. A lookup borrows its result until the next edit.
 
 The memory visitor reads the live prefix in this order. There is no
 ordering dependency on the resource hash table.
+
+## Pending display updates
+
+[GmPacingCell and gm_pacing_exchange](pacing/gm_pacing_store.lsrk)
+use GmPending and GmUpdate from [shared.lsrk](shared.lsrk). The link,
+the executor's surface slot and the direct paced source each own a cell.
+Use [PendingLoan](pacing/oracle/adapter/cell.rs) to keep the generated
+row beside its one optional native retain. A Rust Pending carries a
+single transfer between cells. Keeping distinct cells lets the link
+receive a newer update while a previous frame still owns its drawable.
+
+| Operation | Effect under the owner's lock or exclusive borrow |
+|---|---|
+| 0 | Take the old update and empty the cell. |
+| 1 | Move an update into the cell with its existing serial. Return the displaced update. |
+| 2 | Publish the callback update with the serial assigned by gm_link_deliver. |
+
+Return 0 means the old cell was empty, 1 means an update without a
+drawable and 2 means an update with a retained drawable. Any other
+operation returns 3 without changing either row. The singleton uses
+run 1 for occupied and 0 for empty. It never stores a native address.
+The callback generation stays in GmPacingSlot. The timestamp fields
+keep their raw bits. Neither a zero serial nor a missing drawable can
+stand in for absence.
+
+The executor and its binding hold the same surface slot, created on
+first use. A texture read borrows that slot. A drawable acquisition
+clones the retain before unlocking. Submission and binding drop take
+the cell once. A return after a resize passes the saved serial back to
+gm_link_slot, which rejects a stale update. Drop displaced retains
+after unlocking. The direct source carries its own cell and releases
+an abandoned handoff before the next wait. The host still owns Arc,
+OnceLock, the mutex, the binding's live flag and the SDK retain.
 
 ## Surface state and drawable ownership
 
@@ -253,12 +311,28 @@ write, send, release or SDK read after returning from K.
 | gm_discard_checked | Compare device and inode under the path lock. Run the checked hook before removal. |
 | gm_open_cached | Return a usable staged native handle or the absent token. |
 
+The [archive adapter](archive/oracle/adapter/callbacks.rs) uses open
+statuses 0 for an available retain, 1 for an SDK error and 2 for an
+exception. The sole candidate has token 1 during the call. K returns
+0 for a cache miss. The serializer returns 0 for success, 1 for a
+recognized refusal in a writable stage and 2 for a failed save.
+The host retains the diagnostic and checks whether the staged payload
+is gone before asking gm_archive_io for a locked discard.
+
 [gm_visitors.lsrk](shared/gm_visitors.lsrk) imports GmPacingSlot from
 rows.lsrk and gm_pacing_step from the pacing group. gm_variant_find
 uses a sorted loan of complete 64-byte library keys, a 32-byte shader
 and either a 32-byte layout or an empty slice for any layout. It returns
 the matching ordinal, row count for a miss or u32 MAX for malformed
 input. Named predicates implement the two lookup modes.
+
+The [live selector](validation/oracle/adapter/variant.rs) lends at most
+64 sorted keys at once. gm_library_key assembles each row. Pass only
+the occupied prefix to gm_variant_find and advance on a row-count
+miss. A shorter final window cannot expose the preceding window's
+tail. A returned ordinal indexes the current loan only. Registration
+uses first-match mode. A render pipeline requests its exact digest.
+Compute explicitly retries with any layout after an exact miss.
 
 gm_link_begin returns the generation to capture before SDK reads.
 gm_link_deliver updates the slot under its lock and returns the existing
@@ -273,3 +347,24 @@ failure. Complete release on the pacing thread before waking waiters.
 build. It exercises the shared providers with disposable storage and
 returns a Boolean for the check. Consumers should import the individual
 operations above.
+
+## Texture copy requests
+
+Import gm_texture_request from shared/gm_copy.lsrk, GmTextureCopy
+from shared/rows.lsrk and GdRect from the unchanged device command.lsrk.
+Place handle.lsrk and shader_key.lsrk alongside command.lsrk. The
+rectangle index is zero-based. The request reads a slice of validated
+device rectangles and borrows two nonzero object tokens for this
+invocation. An absent token, bad rectangle index or fewer than 13
+output words returns 0 with all words intact.
+
+| Result | Selector | Thirteen u64 arguments in order |
+|---|---|---|
+| 1 | Texture to buffer | texture, layer, level, x, y, z, width, height, depth, buffer, offset, pitch, bytes per image |
+| 2 | Buffer to texture | buffer, offset, pitch, bytes per image, width, height, depth, texture, layer, level, x, y, z |
+
+For a 2D copy the origin z and bytes per image are zero and depth is one.
+Native code resolves the tokens against the same borrows and issues one
+message. Device validation and staging guarantee the subresource and
+buffer range before calling. The request is synchronous and holds no
+pointers or retained objects.

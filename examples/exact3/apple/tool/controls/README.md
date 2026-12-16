@@ -32,8 +32,10 @@ Include the generated binding cost. This measures a single operation.
 
 ## Run
 
-Source the lane environment and supply RUST_TREE pointing to the pinned
-Exact3 checkout. Run these commands from this directory.
+Use the pinned environment with LASER, LASER_LEAN_CHECK, K_PIN,
+LASER_CACHE_DIR and CARGO_TARGET_DIR. The full run uses EXACT3_PIN,
+RUSTUP_TOOLCHAIN and RUST_TREE pointing to the pinned Exact3 checkout.
+Run these commands from this directory.
 
 * `./check.sh build` builds the native library and replays committed
   vectors in native optimized, native sanitizer, Pilot and Wasm. This
@@ -50,9 +52,11 @@ CARGO_TARGET_DIR/controls-standalone. The lead supplies the frozen
 types, vendor tree, Rust example, replay generator and runtime bridge.
 The group adds fixtures and tests in [oracle](oracle). The automatic
 sweep reuses [mutations.json](mutations.json) only when the compiler,
-checker and the complete sweep inputs match. Delete that file to rerun
-the survey. The nine directed
-hook faults have a separate cache in oracle/hook_seeds.json. Its key
+checker and all sweep inputs match, including the dispatcher, source
+order, vector generator and Wasm runner. Each file gets at most 40
+faults and one job. The fast stage compiles the same committed replay
+to Wasm. Any surviving fault runs on all three native test arms.
+The nine directed hook faults have a separate cache in oracle/hook_seeds.json. Its key
 covers the compiled inputs, imports, toolchain and test runner. Every
 full check still tests for a missing or discarded K answer at all six
 production adapter entries.
@@ -73,20 +77,36 @@ The shared Rust oracle has 169 lines for reference, app inputs and
 generated comparisons, plus 69 for the benchmark. Local Rust scaffolding
 adds 44 lines for gesture fixtures, 18 for platform output and 42 for
 the negative adapter probe. The S2 and gesture harnesses add 341 and
-265 Rust lines. Local Python orchestration totals 952 lines. The two
+265 Rust lines. Local Python orchestration and regression tests total 1,167 lines. The two
 test-only K drivers and their boundary tests total 461 lines.
 These counts exclude generated bindings. None of this scaffolding
 counts toward ported Rust lines.
 
 ### Integration limits
 
-The stock Swift line-count failure is an explicit comparison control.
-A successful group gate requires an exact match on that diagnostic and
-failure name, or success on both sides. The other selected suites must
-pass. The unrelated library test that calls terminate(1) is excluded.
-The ignored gesture XCTest requires simulator state outside the lane,
-and the standalone S2 test can adopt an existing booted device. Only scripted replays count for those two files. See [research](research.md) for the
-supplemental Swift checks and the limits of their evidence.
+The full gate runs the stock and joined tool library suites on the
+same host. Each excludes the test that calls terminate(1). Both runs
+must report one complete suite, matching commands, totals, exit status
+and identical failure names. When the Swift source ratchet fails, its
+diagnostic must match byte for byte. An empty or aborted suite fails.
+All other selected checks must pass. See [AUDIT-RESPONSE.md](AUDIT-RESPONSE.md)
+for the platform checks and the coverage handoff.
+
+The S2 and date-picker Rust suites declare a macOS target guard.
+The gate checks the guard in each original file and reads target_os
+from rustc. On other targets it records both suite names and skip
+reasons. The portable S2 replay and archive still run. The SDK builds
+need macOS. No live UIKit or XCTest result is claimed on either host.
+
+To run the target and comparison regression tests from this directory,
+set RUST_TREE as above and use a disposable output directory.
+
+```sh
+cd ..
+export AT_WORK="${CARGO_TARGET_DIR:?}/controls-regressions"
+mkdir -p "$AT_WORK"
+python3 -B controls/oracle/test_gate.py -v
+```
 
 ### S2 harness replay
 

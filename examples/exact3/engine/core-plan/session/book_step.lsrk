@@ -1,0 +1,47 @@
+// Named arguments, raw value, settled value, account seal and enable.
+// Request one borrows a name. The next requests borrow failed,
+// pending, asked arguments, value, visibility, seal or enabled seal.
+// A raw value can come from the graph without an installed book.
+pub fn cp_session_book_step(mode: u32, data, mounted, book: bool, reply: u32, edit cursor: Slice[u64]) -> u32:
+	facets no_gc
+	if mode>4 or cursor.len!=2 or reply>3: return 10
+	let phase=cursor[0]
+	if phase>8 or (phase==0)!=(reply==0): return 10
+	if reply==3 and phase!=2 and phase!=3: return 10
+	var next: u64=0
+	if phase==0:
+		cursor[1]=0
+		if data and (mode==1 or (mounted and book)):
+			next=1
+			if mode==3: next=7
+			if mode==4: next=8
+	else if phase==1:
+		if mode>2: return 10
+		if reply==2:
+			if mode==0: next=4
+			if mode==1: next=5
+			if mode==2: next=2
+	else if phase==2:
+		if mode!=2: return 10
+		if reply!=3: next=3
+		else:
+			cursor[1]=2
+			next=6
+	else if phase==3:
+		if mode!=2: return 10
+		cursor[1]=as_u64(reply==3)
+		next=5
+	else if phase==5:
+		if mode!=1 and mode!=2: return 10
+		if reply==2:
+			next=9
+			if mode==2: next=6
+	else:
+		if phase==4 and mode!=0: return 10
+		if phase==6 and mode!=2: return 10
+		if phase==7 and mode!=3: return 10
+		if phase==8 and (mode!=4 or reply!=2): return 10
+		if reply==2: next=9
+	cursor[0]=next
+	if next==0: cursor[0]=11
+	return as_u32(next)

@@ -43,8 +43,8 @@
     },
     "scripts": {
       "oracle/test_report.py": "758463e3eab33304d8725cafbf1d5edd93cf7828691a0f8b8ba5d3b9004f64b2",
-      "oracle/run.py": "afdcc8bb31a26f6d13562e8ff0ac9d1b5f29b36b2c9f36fc50b5a505f98372a3",
-      "flow/oracle/check.py": "9a99e75c5446bc14a81e1e710278c5fb72449ec6e41396f4e8cdae7bbf066990",
+      "oracle/run.py": "d9a6d80514dcbf299f13dda9999ab6bb107d108f8ef8aa71c216456d73567bc4",
+      "flow/oracle/check.py": "e028d636f51ad8fc0318406f1aa883967a294dbc44e00d4cfeacc65c17aa8480",
       "flow/oracle/receipts.py": "f7cdd603290d2fdc89928758750545a620fb06b2792107f0cb74813eaed5951f"
     }
   },
@@ -178,51 +178,59 @@
       "failed": 14
     },
     "store_byte": {
-      "joined": "480856381aff96d3dca3932c1815ab79527545377a903cf23a36e6cc34295375",
+      "joined": "df5b945894a4f0fd5c85eb4b2dc2877e9976f66c59d226703f2dbd87759a2c35",
       "failed": 18
     },
     "store_span": {
-      "joined": "3a251d4482b9e693c3c2ab3b7da9811cb00633e235cf0b915f23df02300b2314",
-      "failed": 17
+      "joined": "52ea69168fc70d55908ad32db7ed7d1308342377f70b111f6442e288c81cbf9a",
+      "failed": 18
     },
     "store_offset": {
-      "joined": "bd951beee12937efc8132b0144bc4fba2faedbb680c8375649f8882ef849b47d",
+      "joined": "90a05f78b446cbdbf175d79089c87087da4d1ac95f3ca1a4acafe3fb28f7317a",
       "failed": 17
     },
     "store_match": {
-      "joined": "8d94584939bb436bd0d92de30f5d3af26a6ddcbfeb758948db22f6a0838d18bf",
+      "joined": "0ce1a3eff759df59ef100b0e88ea9a741ded79f8dadf7c7d83e993c6e149d1b3",
       "failed": 4
     },
     "store_empty": {
-      "joined": "6a3650a63c19a8647bd8cde9c37c9a4b995c732475cbe8982baa0aa81a4cc4c6",
+      "joined": "e234b9689848c19a02cbd0c317d77aa7fd3d67649de89d26f547ab073d8c6f86",
       "failed": 1
     },
     "store_room": {
-      "joined": "6df2d950a1f9661c0fa7aa41467196c1cd6e7d0d6e9a2b952152cd97fb18de61",
+      "joined": "b3c8580770ae3ec725b882021466fb4eaa9eb502777ec178f878b750a49894da",
       "failed": 18
     },
     "store_fail": {
-      "joined": "aa9a5114dd93127e7dca08c62403a9f7b1ce0b87eb357963dbe820543b84b8e9",
+      "joined": "8f9a8c638423acc77d1d40d54f0a7a67b155ccf0ad8807dd80439968251b7b60",
       "failed": 2
     },
     "store_full": {
-      "joined": "1d178f9e59456bc58d8f7e1908a0dcfbc56bc1da603e2f49f32f95b48122d2b0",
+      "joined": "ee13cda9760a313e288dafbc0a809c9cdb3a5c8403652d3860b7d56c32f5ef35",
       "failed": 1
     },
     "store_page_failure": {
-      "joined": "a9069a2475a4ef1b4cc10a091c272e2c75bbf82408dbe98430be96c7b4152260",
+      "joined": "b6871c32a80e6d2aaa8ad93fb1c5f985eb35cca21e07faa80e06815cd8ae3f8c",
       "failed": 1
     },
     "store_atomic": {
-      "joined": "23b57c03f4fb82ef0e5ab79069a5097bf2fa5adeaa6020ca0ae66d9e2ce4afdd",
+      "joined": "799d9dcf6be8f3aaa9a178724e5f0a1e942df76b7d71702a31d3813a4ce0a3cf",
       "failed": 1
     },
     "store_room_empty": {
-      "joined": "797321a6ba7cf0e3b2b4d43541f3b9ba41d59086156aeae9d3e1a23f0eb62da7",
+      "joined": "d6755f926c50d1406c3a250a587832a8d39a19f5d8f1f7d07418a7a7dbb201f6",
       "failed": 1
     },
     "store_wrong_id": {
-      "joined": "fac47e2e6aacb399d4166eda9efb1e54c4f2ff1e21543336e1a869ff777e2917",
+      "joined": "a40dd6194097fba4d4f2262f08fbcc495004e34fbbcf545fa0b241b21f5da42b",
+      "failed": 1
+    },
+    "mapped_source_limit": {
+      "joined": "b0e19b40d0df349f61540ecc4e960faae1a3b3661b1ae04206ee1e42757dbb0f",
+      "failed": 1
+    },
+    "mapped_byte_exact": {
+      "joined": "4d014bafc9bf59edbcd96afce283fdec4510a5128e18963f6e3f0cf2ba1c5afa",
       "failed": 1
     },
     "access_kind": {
@@ -258,11 +266,15 @@
       "failed": 1
     },
     "seal_oom": {
-      "joined": "b2a1a04cb002ef8672d174745fd8e93d95a3e448b4587ae85e95de51f6b87d76",
-      "failed": 1
+      "joined": "c03ff06bab7762a800a7f09c79deef6b5acc1015317eb72bf50fdeb20be15d41",
+      "failed": 2
     },
     "seal_reversed": {
-      "joined": "226315420459c3d9132e6583378fff02ef974fec71ef5669a30629ec8892512a",
+      "joined": "e4af331839200b1968fcf4b6aa4a0a2af7dd99e860b6b442a09a57474e2fba5b",
+      "failed": 1
+    },
+    "seal_unchecked": {
+      "joined": "0fa384bb5a8ec551b5bc1e3f580958ca2cf0297cab3f18bf3ead1e9a8037b56b",
       "failed": 1
     },
     "view_publish": {

@@ -22,6 +22,7 @@ case "$mode" in
     check|record|seam|prefixes) python3 -E -B oracle/seams.py ;;
 esac
 case "$mode" in
+    outbound-bench) exec python3 -E -B oracle/serve_bench.py ;;
     credit-bench) exec python3 -E -B oracle/credit_bench.py ;;
     payload-bench) exec python3 -E -B oracle/payload_bench.py ;;
     prefixes) exec python3 -E -B oracle/prefixes.py ;;
@@ -30,7 +31,7 @@ case "$mode" in
     mutate) shift; exec python3 -E -B oracle/mutate.py "$@" ;;
     k|replay) ;;
     check|record|bench|surface-bench) : "${RUST_TREE:?point RUST_TREE at the Exact3 checkout}" ;;
-    *) echo "usage: ./check.sh [check|build|k|replay|record|mutate|bench|surface-bench|seam|prefixes|payload-bench|credit-bench|units]" >&2; exit 2 ;;
+    *) echo "usage: ./check.sh [check|build|k|replay|record|mutate|bench|surface-bench|seam|prefixes|payload-bench|credit-bench|outbound-bench|units]" >&2; exit 2 ;;
 esac
 # The runtime probes link a smaller archive and run Wasm with fixtures.
 # Exercise the exact production command before starting the Rust oracle.

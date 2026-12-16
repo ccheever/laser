@@ -62,6 +62,11 @@ def generate(work, focus=''):
     for p in [*Path('shared').glob('gm_*.lsrk'), Path('shared.lsrk'),Path('shared/arena_ops.lsrk'),Path('shared/rows.lsrk'),Path('native/native_encoding.lsrk'),Path('native/native_host.lsrk'),Path('native/native_present.lsrk'),Path('pacing/gm_pacing.lsrk'),Path('resources/gm_resources.lsrk'),Path('surfaces/gm_surfaces.lsrk'),Path('reports/memory.lsrk')]:
         shutil.copyfile(p,work/p.name)
     parts=[]
+    if focus in ('','device','copy'):
+        for path in Path('vendor/device/shared').glob('*.lsrk'):
+            shutil.copyfile(path,work/path.name)
+    if focus in ('','device'):
+        parts.append(Path('shared/device_tests.lsrk').read_text())
     if focus in ('','visitors'):
         parts.append(Path('shared/visitor_tests.lsrk').read_text())
     if focus in ('','callbacks'):
@@ -108,6 +113,17 @@ def generate(work, focus=''):
     if focus in ('','surface'):
         parts.append(Path('shared/surface_tests.lsrk').read_text())
     counts={}
+    if focus in ('','copy'):
+        parts.append(Path('shared/copy_tests.lsrk').read_text())
+        copies=Path('shared/copy.tsv').read_text().splitlines()
+        assert copies
+        for i in range(0,len(copies),8):
+            parts.append(f'pub fn test_shared_copy_{i}() -> bool:\n\tfacets fuel')
+            for line in copies[i:i+8]:
+                row=struct.pack('<23Q',*map(int,line.split()))
+                parts.append(f'\tif not gm_copy_case({pack(row)}): return false')
+            parts.append('\treturn true')
+        counts['texture_requests']=len(copies)
     if focus in ('','order'):
         parts.append(Path('shared/order_tests.lsrk').read_text())
         traces=Path('shared/order.tsv').read_text().strip().split('\n\n')
@@ -156,6 +172,9 @@ def generate(work, focus=''):
 
 
 def harvest(work,run,record=False):
+    sys.path.insert(0,str(Path("shared").resolve()))
+    import blits
+    blits.harvest(work,run,record)
     run(['rustc','--edition=2024','-O','shared/layers.rs','-o',work/'layers'],'layers-build.log')
     layer_data=run([work/'layers'],'layers-reference.log').strip()+'\n'
     layers=Path('shared/layers.tsv')
@@ -196,11 +215,12 @@ if __name__=='__main__':
         return subprocess.check_output(args,text=True)
     if sys.argv[1:] == ['record']:
         harvest(work,run,True)
-    if sys.argv[1:] == ['replay']:
+    if sys.argv[1:] in (['replay'],['fast']):
         generate(work,os.getenv('FOCUS',''))
         tests=json.loads(run([os.environ['LASER'],'test',work/'seams.lsrk','--json'],''))
         completed(tests,work/'seams.lsrk')
         print(tests['passed'])
+        if sys.argv[1:]==['fast']: sys.exit(0)
         run([os.environ['LASER'],'build',work/'seams.lsrk','--target=wasm32','--release','--lean','-o',work/'seams.wasm'],'')
         print(run(['node','shared/portable.mjs',work/'seams.wasm'],''))
     else:

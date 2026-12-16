@@ -95,11 +95,11 @@ browser_quote	if c==34 or c==39: return ks_env_css_quoted	if c==34: return ks_en
 browser_number	if i==at: return start	if i!=at: return start
 browser_depth	if depth>=stack.len: return 0xfffffffffffffffe	if depth>=stack.len-1: return 0xfffffffffffffffe
 browser_eof	while depth>0:	while depth>1:
-reader_env	row.handle>=5	row.handle>5
+reader_env	row.payload>=5	row.payload>5
 reader_grid	id==37 or id==38	id==37 or id==39
-reader_rem	row.handle==9: return (row.bits&2)	row.handle==9: return (row.bits&1)
-reader_mask	if ((mask[id>>6]>>(id&63))&1)==0: continue	if ((mask[id>>6]>>(id&63))&1)!=0: continue
-reader_capacity	if mask.len!=4 or rows.len!=256	if mask.len!=4 or rows.len==256
+reader_rem	row.payload==9: return (row.bits&2)	row.payload==9: return (row.bits&1)
+reader_mask	if ((mask[i>>6]>>(i&63))&1)==0: continue	if ((mask[i>>6]>>(i&63))&1)!=0: continue
+reader_capacity	if mask.len!=4 or rows.len!=256 or dst.len<4	if mask.len!=4 or rows.len==256 or dst.len<4
 measure_link	if not linked: return 1	if linked: return 1
 measure_slot	let i=e.segments+4*selected	let i=e.segments+3*selected
 measure_missing	if selected==KS_ENV_MISSING: return 1	if selected==KS_ENV_MISSING: return 2
@@ -153,3 +153,16 @@ snap_offer_width	f32_from_bits(v[0])>=zero	f32_from_bits(v[0])>zero
 snap_screen_width	f32_from_bits(words[e.screen])<zero	f32_from_bits(words[e.screen])<=zero
 snap_title_limit	words.len-i<4 or v>=4	words.len-i<=4 or v>=4
 snap_quad_limit	words.len-at<=edge	words.len-at<edge
+reader_projection	let row=ks_style_props_row_projection(table:,data:,id:)	let row=ks_style_props_row_projection(table:,data:,id: 0)
+reader_press	return ks_env_root_font_readers(mask:,rows: view.as_slice(),edit dst:)	return 0
+reader_offset	if row.bits>=0xffffffff: return 2	if row.bits>0xffffffff: return 2
+reader_track	var row=rows[id]	var row=rows[0]
+callback_install	return ks_env_hooks(state)	return state
+callback_decode	return ks_env_hook_decode(state:,kind:,plus:,x:,y:)	return ks_env_hook_decode(state: 0,kind:,plus:,x:,y:)
+callback_emit	return ks_env_hook_css(state:,d:,edit dst:)	return 0
+callback_regions	return ks_env_region_css(text:,edit stack:,edit dst:)	return 0
+callback_inset	return ks_env_region_substitution(e:,words:,d:)	return d
+callback_calc	let status=ks_calc_substitution(value: d,key: 0	let status=ks_calc_substitution(value: ks_dimension_new(),key: 0
+callback_lookup	let status=ks_calc_environment_lookup(tree:,fields:,edit projection:)	let status: u32=1
+callback_local	notices=notices|(256<<i)	notices=notices|(128<<i)
+callback_nan_notice	if value>0x1ffffffff: return 0	if value>=0x1ffffffff: return 0

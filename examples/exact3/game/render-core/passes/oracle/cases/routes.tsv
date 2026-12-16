@@ -1,0 +1,41 @@
+file	line	was	became	result
+routes.lsrk	11	rc_phase_fit(headers:,renderer:,slot:)	false	refused
+routes.lsrk	18	!=	==	refused
+routes.lsrk	18	!=	==	refused
+routes.lsrk	18	!=	==	refused
+routes.lsrk	23	<	<=	refused
+routes.lsrk	24	(pairs[i]>>32)==as_u64(id)	true	refused
+routes.lsrk	24	(pairs[i]>>32)==as_u64(id)	false	refused
+routes.lsrk	24	==	!=	refused
+routes.lsrk	31	>=	>	refused
+routes.lsrk	31	<=	<	refused
+routes.lsrk	37	ends.len!=rows.len	true	refused
+routes.lsrk	37	false	true	refused
+routes.lsrk	37	!=	==	refused
+routes.lsrk	39	<	<=	refused
+routes.lsrk	40	>	>=	refused
+routes.lsrk	40	<	<=	refused
+routes.lsrk	40	ends[i]<start or ends[i]>bytes.len	false	refused
+routes.lsrk	40	false	true	refused
+routes.lsrk	40	ends[i]<start or ends[i]>bytes.len	true	refused
+routes.lsrk	41	!=	==	refused
+routes.lsrk	41	or	and	refused
+routes.lsrk	41	>	>=	refused
+routes.lsrk	41	and	or	refused
+routes.lsrk	41	false	true	refused
+routes.lsrk	41	rows[i].tag>3 or (rows[i].tag==0 and ends[i]!=start)	true	refused
+routes.lsrk	41	==	!=	refused
+routes.lsrk	41	rows[i].tag>3 or (rows[i].tag==0 and ends[i]!=start)	false	refused
+routes.lsrk	43	false	true	refused
+routes.lsrk	43	start!=bytes.len	true	refused
+routes.lsrk	43	start!=bytes.len	false	refused
+routes.lsrk	43	!=	==	refused
+routes.lsrk	45	<	<=	refused
+routes.lsrk	46	rows[i].tag==0	false	refused
+routes.lsrk	46	==	!=	refused
+routes.lsrk	53	<	<=	refused
+routes.lsrk	54	rows[j].tag!=0 and ends[j]-prior==size and bytes.eq_at(prior,name)	false	refused
+routes.lsrk	54	rows[j].tag!=0 and ends[j]-prior==size and bytes.eq_at(prior,name)	true	refused
+routes.lsrk	54	and	or	refused
+routes.lsrk	54	==	!=	refused
+routes.lsrk	54	and	or	refused

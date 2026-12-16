@@ -1,0 +1,2 @@
+record RegisteredPage:
+	compare: fn(u64, u64) -> bool

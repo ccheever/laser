@@ -14,3 +14,104 @@ pub fn te_balance_kind(kind: u32, allowed, greedy: bool) -> u32:
 	if not allowed or (kind==2 and not greedy): return 0
 	if kind==1: return 2
 	return 1
+
+// The provider owns its opaque search handle. This cursor selects every
+// request, retaining the same output index and pair through suspension.
+pub record TeSelectionBalance:
+	phase: u32
+	greedy: u32
+	read: u32
+	limit: u32
+	output: u32
+	start: u32
+	block: i32
+	left: u32
+	right: u32
+	pending: u32
+
+// Phases 0 greedy, 1 fallback, 2 scan, 3 search, 4 output, 5 cancelled.
+// Events 0 poll, 1 greedy line, 2 exhausted, 3 charge, 4 choice, 5 paint,
+// 6 cancel. A zero action refuses the event without consuming it.
+@export_abi
+pub fn te_balanced_lines_next(edit s: TeSelectionBalance, event, maximum, breaks, end: u32, height: i32) -> u32:
+	if s.phase>=5: return 0
+	if event==6:
+		s.pending=0
+		s.phase=5
+		return 10
+	if s.phase==0:
+		if event==0: return 1
+		if event==1:
+			if s.greedy==0xffffffff: return 0
+			s.greedy+=1
+			if s.greedy<=maximum: return 1
+		else if event==2:
+			if s.greedy>=2:
+				s.phase=2
+				return 4
+		else: return 0
+		s.phase=1
+		return 2
+	if s.phase==1:
+		if event!=0: return 0
+		if s.output==s.greedy: return 3
+		s.output+=1
+		return 11
+	if s.phase==2:
+		if event==3 and s.limit<breaks:
+			s.read=s.limit
+			if breaks-s.limit>128: s.limit+=128
+			else: s.limit=breaks
+			return 5
+		if event!=0: return 0
+		if s.limit<breaks: return 4
+		s.phase=3
+		return 6
+	if s.phase==3:
+		if event==0: return 6
+		if event!=4 or s.pending!=0: return 0
+		s.phase=4
+		return 7
+	if s.output==s.greedy:
+		if event==0: return 8
+		return 0
+	if event==0: return 7
+	if event!=5 or end<=s.start: return 0
+	s.block=lu_add(a: s.block, b: height)
+	s.start=end
+	s.output+=1
+	return 9
+
+// A forced edge inside the open interval has infinite cost. The final
+// endpoint may itself be forced. The pending pair must survive a yield.
+@export_abi
+pub fn te_selection_pair(edit s: TeSelectionBalance, left, right, before, after: u32, ready: bool) -> u32:
+	if s.phase!=3 or left>=right or before>after: return 0
+	if s.pending!=0:
+		if left!=s.left or right!=s.right or before!=after: return 0
+		if ready: s.pending=0
+		return 1
+	if ready: return 0
+	if before!=after: return 2
+	s.pending=1
+	s.left=left
+	s.right=right
+	return 1
+
+@export_abi
+pub fn te_selection_indent(start: u32, indent: i32) -> f64:
+	if start!=0: return 0.0
+	return lu_pixels(indent)
+
+// One-based candidate numbers reserve zero for paragraph start.
+@export_abi
+pub fn te_selection_lookup(ends: Slice[u32], byte: u32) -> u32:
+	facets no_gc, fuel
+	var lo: u32=0
+	var hi=ends.len
+	while lo<hi:
+		let mid=lo+(hi-lo)/2
+		if ends[mid]<byte: lo=mid+1
+		else: hi=mid
+	if lo==ends.len or ends[lo]!=byte: return 0
+	return lo+1

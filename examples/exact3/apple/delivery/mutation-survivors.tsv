@@ -1,0 +1,3 @@
+file	line	change	reason
+document.lsrk	10	> to >=	At exactly 65536 both the constant return and the cast of the remaining length yield 65536.
+document.lsrk	10	threshold 65536 to 65535	Only a remaining length of 65536 takes a different path. That path returns 65536 as before.

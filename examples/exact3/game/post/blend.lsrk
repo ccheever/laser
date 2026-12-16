@@ -1,0 +1,22 @@
+// K arithmetic canonicalizes NaNs. Post reports expose the original bits.
+// The stock arm64 report propagates before, then now, then phase.
+// A stepped field bypasses all arithmetic, including quieting.
+fn gp_nan(bits: u32) -> bool:
+	return (bits&0x7fffffff)>0x7f800000
+
+@export_abi
+pub fn gp_blend(phase: u32, steps, src: Slice[u8], edit dst: Slice[u32]) -> bool:
+	if steps.len>8: return false
+	if not rc_snippet_blend(slots: 8,phase:,steps:,src:,edit dst:): return false
+	for i in 0..<steps.len*4:
+		if steps[i/4]!=0 or not gp_nan(dst[i]): continue
+		let a=src.read_u32_le(i*4)
+		let b=src.read_u32_le(128+i*4)
+		if gp_nan(a):
+			dst[i]=a|0x00400000
+		else:
+			if gp_nan(phase) and ((phase&0x00400000)==0 or not gp_nan(b)):
+				dst[i]=phase|0x00400000
+			else:
+				if gp_nan(b): dst[i]=b|0x00400000
+	return true

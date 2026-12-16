@@ -1,0 +1,60 @@
+// Per-bar classification. Absence precedes validation, as in held().
+record GmPair:
+	present: u32
+	native: f64
+	control: f64
+
+record GmFinding:
+	status: u32
+	limit: f64
+
+record GmSpan:
+	p: u32
+	n: u32
+
+record GmIssue:
+	code: u32
+	a: u64
+	b: u64
+	c: u64
+	e: u64
+	part: GmSpan
+	head: GmSpan
+	tab: u32
+
+record GmCount:
+	valid: u32
+	x: u64
+
+record GmCycle:
+	whole: u64
+	half: u32
+	least: u64
+	most: u64
+
+record GmSet:
+	bad: GmIssue
+	held: u32
+	core: u64
+	why: GmSpan
+	free: u32
+	counted: u32
+	none: GmSpan
+	blocks: u64
+	frames: u64
+	ours: GmCycle
+	theirs: GmCycle
+
+record GmProcess:
+	bad: GmIssue
+	cores: GmSpan
+	counters: u32
+	why: GmSpan
+	done: u32
+
+record GmWork:
+	ours: u64
+	theirs: u64
+	half: u32
+	other: u32
+	core: u64

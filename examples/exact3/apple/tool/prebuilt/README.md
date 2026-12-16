@@ -10,7 +10,7 @@ The all-ones u32 is absent. A borrowed byte window expires on return.
 | --- | --- | --- |
 | prebuilt::links, registry | at_prebuilt_links, at_prebuilt_registry | K emits adjacent list rows, router and publisher into a private split frame. Selection lends the grid or handles the ordinary image. |
 | digest | at_prebuilt_digest | K SHA-256 state and lowercase output |
-| key, input_key, Identity, Identity.key | at_prebuilt_key, AtIdentity | K orders files and hashes borrowed frames. Rust still discovers the dependency closure, configuration files and SDK and builds the Identity. |
+| key, input_key, Identity, Identity.key | at_prebuilt_metadata, at_prebuilt_environment, at_prebuilt_key, AtIdentity | K walks Cargo metadata, sorts the closure and environment, orders files and hashes borrowed frames. Rust discovers configuration files and the SDK and builds the Identity. |
 | TRIPLE | AT_PREBUILT_TRIPLE | immutable deployment bytes |
 | authored_inert | at_prebuilt_inert | K scans borrowed binding rows |
 | status_observation | at_prebuilt_observation | K returns a selection tag. Rust expands the actual arguments and source paths. |
@@ -19,10 +19,11 @@ The all-ones u32 is absent. A borrowed byte window expires on return.
 | Recipe, Recipe::new, archive, rust_flags, swift_defines, ordinary_swift_flags | AtRecipe, at_prebuilt_recipe, at_prebuilt_archive, at_prebuilt_rust_flags, at_prebuilt_defines, at_prebuilt_ordinary | K chooses ordered bytes per kind. The consumer owns the published argument list. |
 | swift_flag_selection | at_prebuilt_swift | K selects overlapping argument pairs |
 | Building, Building.0, Drop | AtBuilding, at_prebuilt_release | one guard per private workspace, best effort removal once |
+| BuilderIdentity, claim_host_build_with, commit_inputs | at_prebuilt_decode_holder, at_prebuilt_holder, at_prebuilt_lease, at_prebuilt_commit_inputs | K validates the holder and orders verification. The host lends file, lock and process results. |
 | prepare, prepare_for (Unix and fallback), Prepared, Prepared.host | at_prebuilt_prepare, AtPrepared | K drives the lease and workspace claims. Its preparation job models the input lock through verification. Rust runs preparation and builds Prepared. The platform fallback remains in Rust. |
 | stamp, stamp_with, stamp_with_session | at_prebuilt_stamp | The isolated K job orders checks, compilation, assembly and signing. Rust runs the live stamping and publication. |
 | compile_clock_object | at_prebuilt_clock | K selects compile or reuse and the link argument. Rust executes the tool. |
-| dev_host::pack_dev_sim, pack_dev_device | at_pack_dev_sim, at_pack_dev_device, at_prebuilt_ledger, at_prebuilt_manifest | K pack job borrows the prepared or built host, strips placeholders, publishes ledger before manifest and leaves earlier writes visible on failure |
+| dev_host::pack_dev_sim, pack_dev_device | at_pack_dev_sim, at_pack_dev_device, at_prebuilt_ledger, at_prebuilt_manifest, at_prebuilt_commit_error | K pack job borrows the prepared or built host, strips placeholders, publishes ledger before manifest and leaves earlier writes visible on failure |
 | resident/stages::warm_failures (test only) | at_prebuilt_warm | Rust keeps the assertions and failure list oracle |
 
 ## Execution and ownership
@@ -31,15 +32,14 @@ The Rust overlay in oracle/adapter changes only the disposable copy.
 The packers use K at run time to choose the next request, normalize the
 commit, select paths, classify link-map rows through symbols and emit both
 JSON files. Rust lends buffers, performs file and process operations,
-formats the invalid commit diagnostic and calls the existing product and
-copy providers. A failed later request can leave the ledger on disk.
+and calls the existing product and copy providers. A failed later request can leave the ledger on disk.
 
 In the resident path the overlay replaces list output, binding tests,
 kind and flag decisions, file filtering and ordering, streaming hash,
-builder locking policy, holder emission, workspace creation order,
-publication order and cache validation. The Rust holder reader, Cargo
-metadata walk, configuration discovery, preparation and stamp bodies
-still run. The integrated plan call asks Rust selection for its count.
+builder locking policy, holder I/O format, workspace creation order,
+publication order and cache validation. K decodes Cargo metadata from
+the raw command output and schedules the checks before publication.
+Rust still owns configuration discovery, preparation and live stamping. The integrated plan call asks Rust selection for its count.
 The joined K graph separately uses selection's wire reader. A successful
 Cargo test is evidence only for the calls it reached.
 
@@ -49,8 +49,9 @@ With the pinned environment loaded and RUST_TREE pointing at the Rust
 checkout, run ./check.sh. It uses LASER, LASER_LEAN_CHECK, LASER_CACHE_DIR,
 CARGO_TARGET_DIR and EXACT3_PIN. The lane environment also supplies K_PIN.
 The full run compares the Rust vectors, tests native and Wasm builds,
-joins the lead graph, samples mutations and runs the linked suites. The
-Swift ceiling currently makes it exit nonzero after writing evidence.json.
+joins the lead graph, verifies mutation inputs and runs the linked suites.
+The complete stock and linked tool runs must have the same failing
+test names and totals. Incomplete logs or build errors fail the check.
 Test names, counts, the explicit PID exclusion and failure output stay in
 that file. On macOS the additional host builds use a scratch home and a
 private source tree. The two live simulator launches remain excluded.
@@ -62,6 +63,18 @@ paired timings of commit normalization. An empty final field in commit.tsv
 and rows.tsv is encoded as a single dot. The harness decodes that field
 before byte comparison with the Rust output.
 
-The oracle and check runner have 1,396 lines of code, excluding vector
-data. The overlay has 345 lines, including its installer. Neither
-count contributes to coverage. Shipping Rust remains in place.
+The generated suites run at least a million cases per listed entry.
+The pack and selection reference harnesses extract the original private
+functions and supply controlled process responses. The adapter build
+script pins all three installed sources. oracle/controls.py builds it
+and checks skip and result-discard substitutions before Rust compilation.
+The source pins are a review boundary. Updating the pins can accept a
+new adapter, so a source check alone does not establish ownership.
+
+oracle/mutation-pins.json binds the per-file samples in oracle/mutations.tsv
+to the tested sources, vectors, providers, scripts and compiler. The
+earlier results are also recorded in oracle/baseline.json. Refresh only
+the affected sample using kmutate with its fixed-vector fast stage and
+at most two jobs. Run python3 -B oracle/costs.py after the full check to
+repeat the paired graph and holder measurements. The test harness and
+overlay are excluded from Rust coverage. Shipping Rust stays in place.

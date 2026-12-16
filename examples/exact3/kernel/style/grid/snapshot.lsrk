@@ -1,0 +1,132 @@
+from "types.lsrk" import KsGridTracks
+
+// References are local to the tape. Each points to a decoded name
+// or canonical math bytes. Flags for math are length-percentage and
+// rem in the low two bits, taken from the held comparison.
+fn ks_grid_tracks_is_finite(events: Slice[u64],flags: Slice[u32]) -> bool:
+	for i in 0..<events.len:
+		let t=events[i]
+		let tag=as_u32(t)
+		let value=as_u32(t>>32)
+		if tag==0 or tag>13: return false
+		if tag==7:
+			if value>=flags.len or (flags[value]&1)==0: return false
+		else if tag<=3 or tag==8 or tag==9:
+			if (value&0x7fffffff)>=0x7f800000: return false
+	return true
+
+fn ks_grid_tracks_is_valid(events: Slice[u64],finite: bool) -> bool:
+	facets fuel
+	if not finite: return false
+	return events.len==0 or ks_grid_allowed(events)
+
+fn ks_grid_tracks_reads_rem(events: Slice[u64],flags: Slice[u32]) -> bool:
+	for i in 0..<events.len:
+		if as_u32(events[i])==7:
+			let key=as_u32(events[i]>>32)
+			if key<flags.len and (flags[key]&2)!=0: return true
+	return false
+
+// Count stored components, nested items and individual names. Neither
+// closing delimiters nor the breadths inside minmax allocate a row.
+fn ks_grid_tracks_storage_len(events: Slice[u64]) -> u32:
+	facets fuel
+	var i: u32=0
+	var used: u32=0
+	while i<events.len:
+		let tag=as_u32(events[i])
+		i+=1
+		if tag==12: continue
+		if tag==10:
+			if events.len-i<2: return 0xffffffff
+			i+=2
+		used+=1
+	return used
+
+fn ks_grid_snapshot(events: Slice[u64],flags: Slice[u32]) -> KsGridTracks:
+	facets fuel
+	var state=KsGridTracks(components: 0,lineNames: 0,css: 0,finite: 0,valid: 0)
+	let finite=ks_grid_tracks_is_finite(events:,flags:)
+	if finite: state.finite=1
+	if ks_grid_tracks_is_valid(events:,finite:): state.valid=1
+	return state
+
+@export_abi
+fn ks_grid_tracks_from_tracks(events: Slice[u64],flags: Slice[u32]) -> u64:
+	facets fuel
+	let state=ks_grid_snapshot(events:,flags:)
+	var bits=state.finite|(state.valid<<1)
+	if ks_grid_tracks_reads_rem(events:,flags:): bits=bits|4
+	return (as_u64(ks_grid_tracks_storage_len(events))<<32)|as_u64(bits)
+
+// The convenience constructor caps its input before allocating a list.
+@export_abi
+fn ks_grid_tracks_equal(count: u64,edit events: Slice[u64]) -> u32:
+	var n: u32=10000
+	if count<10000: n=as_u32(count)
+	if n>events.len: return n
+	for i in 0..<n:
+		events[i]=0x3f80000000000003
+	return n
+
+fn ks_grid_numeric(tag,bits: u32,pos: u64,edit dst: Slice[u8]) -> u64:
+	var p=pos
+	if tag==8 or tag==9: p=num_bytes(edit dst:,pos: p,s: b"fit-content(")
+	p=num_float(edit dst:,pos: p,bits: as_u64(bits),mode: 1,frac: 0)
+	if tag==1 or tag==8: p=num_bytes(edit dst:,pos: p,s: b"px")
+	else if tag==3: p=num_bytes(edit dst:,pos: p,s: b"fr")
+	else: p=num_byte(edit dst:,pos: p,c: 37)
+	if tag==8 or tag==9: p=num_byte(edit dst:,pos: p,c: 41)
+	return p
+
+fn ks_grid_opener(count: u32,pos: u64,edit dst: Slice[u8]) -> u64:
+	var p=num_bytes(edit dst:,pos:,s: b"repeat(")
+	if count==65536: p=num_bytes(edit dst:,pos: p,s: b"auto-fill")
+	else if count==65537: p=num_bytes(edit dst:,pos: p,s: b"auto-fit")
+	else: p=num_unsigned(edit dst:,pos: p,v: as_u64(count))
+	return num_bytes(edit dst:,pos: p,s: b", ")
+
+// Accept the event tape of a checked parse or a typed constructor.
+// Never publish a short output. A zero size rejects malformed references.
+@export_abi
+fn ks_grid_tracks_css(events: Slice[u64],spans: Slice[u64],data: Slice[u8],edit dst: Slice[u8]) -> u64:
+	facets fuel
+	if events.len==0: return num_bytes(edit dst:,pos: 0,s: b"none")
+	var p: u64=0
+	var prev: u32=0
+	var pair: u32=0
+	for i in 0..<events.len:
+		let tag=as_u32(events[i])
+		let value=as_u32(events[i]>>32)
+		if tag==0 or tag>13: return 0
+		if prev==13 and tag!=13: p=num_byte(edit dst:,pos: p,c: 93)
+		if pair==1: p=num_bytes(edit dst:,pos: p,s: b", ")
+		else if prev!=0 and prev!=11 and prev!=10 and tag!=12: p=num_byte(edit dst:,pos: p,c: 32)
+		if tag==13 or tag==7:
+			if value>=spans.len: return 0
+			let start=as_u32(spans[value])
+			let width=as_u32(spans[value]>>32)
+			if start>data.len or width>data.len-start: return 0
+			let text=data.tail(start).take(width)
+			if tag==13:
+				if prev!=13: p=num_byte(edit dst:,pos: p,c: 91)
+				if not ks_grid_ident(text): return 0
+				p=ks_grid_encoded(name: text,pos: p,edit dst:)
+			else:
+				if not num_utf8(text): return 0
+				p=num_bytes(edit dst:,pos: p,s: text)
+		else if tag==11: p=ks_grid_opener(count: value,pos: p,edit dst:)
+		else if tag==12: p=num_byte(edit dst:,pos: p,c: 41)
+		else if tag==10: p=num_bytes(edit dst:,pos: p,s: b"minmax(")
+		else if tag==4: p=num_bytes(edit dst:,pos: p,s: b"auto")
+		else if tag==5: p=num_bytes(edit dst:,pos: p,s: b"min-content")
+		else if tag==6: p=num_bytes(edit dst:,pos: p,s: b"max-content")
+		else: p=ks_grid_numeric(tag:,bits: value,pos: p,edit dst:)
+		if pair!=0:
+			pair-=1
+			if pair==0: p=num_byte(edit dst:,pos: p,c: 41)
+		if tag==10: pair=2
+		prev=tag
+	if pair!=0: return 0
+	if prev==13: p=num_byte(edit dst:,pos: p,c: 93)
+	return p

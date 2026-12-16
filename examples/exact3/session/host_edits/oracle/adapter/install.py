@@ -15,7 +15,7 @@ def replace(s,a,b,new):
 def undo(s):
     s=replace(s,"    pub(super) fn undo_head","    fn undo(","")
     s=replace(s,"    undid: Option<usize>,","trait InverseInputs","    link: k::SesHostLink,\n}\n\n"+part("undo")+"\n")
-    s=s.replace("inverse.undid = Some(index);","inverse.link = k::ses_host_link(index as u64+1,false).unwrap();")
+    s=s.replace("inverse.undid = Some(index);","inverse.link = k::ses_host_saved_link(index as u64+1,false).unwrap();")
     s=s.replace("        let Some(UndoEdit::Splice(saved)) = &self.source else {",
         """        assert!(k::ses_host_saved(matches!(self.source,Some(UndoEdit::Splice(_))),false,false).unwrap());
         let Some(UndoEdit::Splice(saved)) = &self.source else {""")

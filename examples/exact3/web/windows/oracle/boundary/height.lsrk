@@ -1,0 +1,42 @@
+pub fn test_web_windows_boundary_height_diagnostics() -> bool:
+	facets fuel
+	var dst: FixedArray[u8,256]=fixed_new()
+	if web_height_message(code: 12,detail: b"",edit dst: dst.as_mut_slice())<=0 or not dst.as_slice().eq_at(0,b"heightrelease needs a live document."): return false
+	if web_height_message(code: 13,detail: b"",edit dst: dst.as_mut_slice())!= -3: return false
+	if web_height_parse_error(code: 1,text: b"",edit dst: dst.as_mut_slice())!=18 or not dst.as_slice().eq_at(0,b"the value is empty"): return false
+	if web_height_parse_error(code: 11,text: b"a",edit dst: dst.as_mut_slice())<=0 or not dst.as_slice().eq_at(0,b"`a`: `steps()` takes a whole number"): return false
+	if web_height_parse_error(code: 10,text: b"a",edit dst: dst.as_mut_slice().tail_mut(255))!= -1: return false
+	if web_height_parse_error(code: 12,text: b"\xff",edit dst: dst.as_mut_slice())!= -2: return false
+	return web_height_parse_error(code: 0,text: b"x",edit dst: dst.as_mut_slice())==1 and dst[0]==120
+
+pub fn test_web_windows_boundary_height_limits() -> bool:
+	facets fuel
+	var info: FixedArray[u64,2]=fixed_new()
+	var dst: FixedArray[u8,4]=fixed_new()
+	let c=MotionSpringConfig(stiffness: 8.0*(0.49/400.0),damping: 0.0,mass: 1.0)
+	if web_windows_segments(c:,duration: 8192.0)!=8192 or web_windows_segments(c:,duration: 8192.25)!=8193: return false
+	if web_windows_segments(c:,duration: 1.25)!=2 or web_windows_segments(c:,duration: 0.0)!=1: return false
+	if web_height_spring(k: 100.0,d: 40.0,m: 1.0,edit info: info.as_mut_slice(),edit dst: dst.as_mut_slice())!= -1: return false
+	if web_height_spring(k: 1000000.0,d: 1.0,m: 1.0,edit info: info.as_mut_slice(),edit dst: dst.as_mut_slice())!= -3: return false
+	var row: FixedArray[u64,6]=fixed_new()
+	if web_height_validate(written: true,numeric: false,rows: row.as_slice())!=9: return false
+	return web_height_validate(written: false,numeric: true,rows: row.as_slice())==9
+
+pub fn test_web_windows_boundary_height_owner() -> bool:
+	facets fuel
+	if web_height_releases(b"\x0d\x0f") or not web_height_releases(b"\x0d\x0e"): return false
+	var nodes: FixedArray[u32,18]=fixed_new()
+	var table: FixedArray[u32,6]=fixed_new()
+	nodes[1]=1
+	nodes[3]=16
+	nodes[6]=1
+	nodes[7]=1
+	nodes[12]=2
+	nodes[14]=1
+	nodes[15]=5
+	if web_height_drag_read(nodes: nodes.as_slice(),snapshot: false,edit table: table.as_mut_slice())!=8589934597: return false
+	nodes[7]=2
+	nodes[8]=1
+	nodes[9]=5
+	if web_height_drag_read(nodes: nodes.as_slice(),snapshot: false,edit table: table.as_mut_slice())!=1: return false
+	return table[0]==1 and table[3]==1 and table[5]==1

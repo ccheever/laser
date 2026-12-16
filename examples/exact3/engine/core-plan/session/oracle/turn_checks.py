@@ -35,6 +35,34 @@ CASES = {
     210: ("split_store", ("split_store_invalid",)),
     215: ("layout_step", ("layout_step_invalid",)),
     216: ("event_step", ("event_step_invalid",)),
+    217: ("region_position", ("region_position_invalid",)),
+    218: ("pane_props", ("pane_props_invalid",)),
+    219: ("snapshot_step", ("snapshot_step_invalid",)),
+    220: ("failure_step", ("failure_step_invalid",)),
+    221: ("book_step", ("book_step_invalid",)),
+    222: ("read_step", ("read_step_invalid",)),
+    223: ("observer_step", ("observer_step_invalid",)),
+    224: ("encode_step", ("encode_step_invalid",)),
+    225: ("hook_step", ("hook_step_invalid",)),
+    226: ("design_scan", ("design_scan_invalid",)),
+    227: ("direct_step", ("direct_step_invalid",)),
+    228: ("runtime_step", ("runtime_step_invalid", "runtime_step_depth")),
+    229: ("batch_step", ("batch_step_invalid",)),
+    230: ("cmdpool_step", ("cmdpool_step_invalid",)),
+    231: ("codec_step", ("codec_step_invalid",)),
+    232: ("header_step", ("header_step_invalid",)),
+    233: ("wide_step", ("wide_step_invalid",)),
+    234: ("init_step", ("init_step_invalid",)),
+    235: ("program_step", ("program_step_invalid",)),
+    236: ("regboot_step", ("regboot_step_invalid",)),
+    237: ("fieldboot_step", ("fieldboot_step_invalid",)),
+    238: ("publish_step", ("publish_step_invalid",)),
+    239: ("attach_step", ("attach_step_invalid",)),
+    240: ("bootfinish_step", ("bootfinish_step_invalid",)),
+    241: ("router_step", ("router_step_invalid",)),
+    242: ("sourcegate_step", ("sourcegate_step_invalid",)),
+    243: ("seed_step", ("seed_step_invalid",)),
+    244: ("modal_step", ("modal_step_invalid",)),
 }
 
 
@@ -45,7 +73,7 @@ def unit(source, rows, op, private):
     replay = replay[:replay.index("\n\n")]
     start = replay.index("\t\tvar answer:")
     end = replay.index("\t\tif answer!=status:")
-    if op in (198, 203, 210):
+    if op in (198, 203, 210, 217, 225):
         # Keep one persistent bank across all messages of each trace.
         setup = "\tvar meta=cp_session_empty()\n\tvar walk: Arena[u64]=arena_new(0)\n"
         dispatch = """		var answer: u32=0
@@ -55,6 +83,16 @@ def unit(source, rows, op, private):
 			msg[1]=as_u64(meta.mounted)
 		else: answer=cp_table_panes(edit s: meta, edit walk:, op:, args: args.as_slice().take(n), edit msg: msg.as_mut_slice())
 """
+        if op == 225:
+            setup = "\tvar meta=cp_session_empty()\n"
+            dispatch = dispatch[:dispatch.index("\t\telse:")] + (
+                "\t\telse if op==225: answer=cp_session_hook_step(edit s: meta, edit msg: msg.as_mut_slice())\n"
+                "\t\telse: return 98\n")
+        if op == 217:
+            setup = "\tvar meta=cp_session_empty()\n\tvar region=cp_mounted_empty()\n"
+            dispatch = dispatch[:dispatch.index("\t\telse:")] + (
+                "\t\telse if op==140: answer=cp_session_region_loan(edit region:, op:, edit msg: msg.as_mut_slice())\n"
+                "\t\telse: answer=cp_session_region_position(edit region:, edit s: meta, op:, edit msg: msg.as_mut_slice())\n")
         if op in (203, 210):
             setup = "\tvar meta=cp_session_empty()\n"
             dispatch = dispatch[:dispatch.index("\t\telse:")] + (
@@ -97,7 +135,7 @@ def check(run, laser, work, evidence):
     shutil.copyfile("../oracle/wasm.js", work / "wasm.js")
     for op, (stem, private) in CASES.items():
         rows = [line for line in data.decode().splitlines() if line.split("\t", 2)[1] == str(op)]
-        if op in (198, 203, 210):
+        if op in (198, 203, 210, 217, 225):
             rows = [line for line in data.decode().splitlines() if line.startswith(stem + "_")]
         code, count = unit(source, rows, op, private)
         path = work / (stem + ".lsrk")
@@ -105,7 +143,7 @@ def check(run, laser, work, evidence):
         run(2, laser, "test", path.name, operation=op, observations=len(rows))
         if evidence["rungs"]["2"][-1]["passed"] != count:
             raise ValueError(f"{stem} missing tests")
-        run(1, laser, "build", path.name, "--release", "--lean", "--target=wasm32", "-o", stem+".wasm")
+        run(1, laser, "build", path.name, "--release", "--lean", "--target=wasm32", "--wasm-ld-arg=-zstack-size=262144", "-o", stem+".wasm")
         run(2, "node", "wasm.js", stem+".wasm", "--suite", path.name, str(count), target="wasm32")
         for seed, (before, after) in EDITS.items():
             if not seed.startswith(stem + "_"):

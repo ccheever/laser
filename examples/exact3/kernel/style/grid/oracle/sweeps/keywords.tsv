@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+grid/keywords.lsrk	3	1	ks_grid_eq(s:,word: b"row")	false	refused	3	if ks_grid_eq(s:,word: b"row"): return 1
+grid/keywords.lsrk	9	1	ks_grid_eq(s:,word: b"normal")	true	refused	3	if ks_grid_eq(s:,word: b"normal"): return 1
+grid/keywords.lsrk	12	1	ks_grid_eq(s:,word: b"baseline") or ks_grid_eq(s:,word: b"first baseline")	false	refused	3	if ks_grid_eq(s:,word: b"baseline") or ks_grid_eq(s:,word: b"first baseline"): return 12
+grid/keywords.lsrk	12	1	or	and	refused	3	if ks_grid_eq(s:,word: b"baseline") or ks_grid_eq(s:,word: b"first baseline"): return 12
+grid/keywords.lsrk	12	1	ks_grid_eq(s:,word: b"baseline") or ks_grid_eq(s:,word: b"first baseline")	true	refused	3	if ks_grid_eq(s:,word: b"baseline") or ks_grid_eq(s:,word: b"first baseline"): return 12
+grid/keywords.lsrk	15	1	ks_word(text: s,first: 0,end: 5,pattern: b"safe ")	true	refused	3	if ks_word(text: s,first: 0,end: 5,pattern: b"safe "):
+grid/keywords.lsrk	15	1	ks_word(text: s,first: 0,end: 5,pattern: b"safe ")	false	refused	3	if ks_word(text: s,first: 0,end: 5,pattern: b"safe "):
+grid/keywords.lsrk	23	1	ks_grid_eq(s: align,word: b"end")	false	refused	3	if ks_grid_eq(s: align,word: b"end"): return add+5
+grid/keywords.lsrk	24	1	ks_grid_eq(s: align,word: b"self-start")	false	refused	3	if ks_grid_eq(s: align,word: b"self-start"): return add+6
+grid/keywords.lsrk	26	1	ks_grid_eq(s: align,word: b"flex-start")	false	refused	3	if ks_grid_eq(s: align,word: b"flex-start"): return add+8
+grid/keywords.lsrk	26	1	ks_grid_eq(s: align,word: b"flex-start")	true	refused	3	if ks_grid_eq(s: align,word: b"flex-start"): return add+8
+grid/keywords.lsrk	27	1	ks_grid_eq(s: align,word: b"flex-end")	true	refused	2	if ks_grid_eq(s: align,word: b"flex-end"): return add+9
+grid/keywords.lsrk	27	1	ks_grid_eq(s: align,word: b"flex-end")	false	refused	3	if ks_grid_eq(s: align,word: b"flex-end"): return add+9
+grid/keywords.lsrk	28	1	add!=0	true	refused	2	if add!=0:
+grid/keywords.lsrk	31	1	ks_grid_eq(s: align,word: b"left")	false	refused	3	if ks_grid_eq(s: align,word: b"left"): return add+10
+grid/keywords.lsrk	31	1	ks_grid_eq(s: align,word: b"left")	true	refused	3	if ks_grid_eq(s: align,word: b"left"): return add+10
+grid/keywords.lsrk	38	1	not	(removed)	refused	2	if not num_utf8(s): return 0
+grid/keywords.lsrk	43	1	mode==2	false	refused	3	if mode==2:
+grid/keywords.lsrk	44	1	next==s.len and ks_grid_eq(s: tmp.take(p),word: b"none")	false	refused	3	if next==s.len and ks_grid_eq(s: tmp.take(p),word: b"none"): return 1
+grid/keywords.lsrk	44	1	==	!=	refused	2	if next==s.len and ks_grid_eq(s: tmp.take(p),word: b"none"): return 1
+grid/keywords.lsrk	44	1	and	or	refused	3	if next==s.len and ks_grid_eq(s: tmp.take(p),word: b"none"): return 1
+grid/keywords.lsrk	46	1	next==s.len	false	refused	3	if next==s.len:
+grid/keywords.lsrk	46	1	next==s.len	true	refused	2	if next==s.len:
+grid/keywords.lsrk	47	1	==	!=	refused	3	if mode==0: return ks_grid_flow_word(tmp.take(p))
+grid/keywords.lsrk	47	1	mode==0	false	refused	3	if mode==0: return ks_grid_flow_word(tmp.take(p))
+grid/keywords.lsrk	49	1	p>=tmp.len	true	refused	3	if p>=tmp.len: return 0
+grid/keywords.lsrk	52	1	or	and	refused	3	if second==0 or ks_grid_space(s:,start: as_u32(second>>32))!=s.len: return 0
+grid/keywords.lsrk	52	1	==	!=	refused	2	if second==0 or ks_grid_space(s:,start: as_u32(second>>32))!=s.len: return 0
+grid/keywords.lsrk	54	1	mode==1	true	refused	3	if mode==1: return ks_grid_justify(pair)
+grid/keywords.lsrk	54	1	mode==1	false	refused	2	if mode==1: return ks_grid_justify(pair)
+grid/keywords.lsrk	54	1	==	!=	refused	3	if mode==1: return ks_grid_justify(pair)
+grid/keywords.lsrk	57	1	a==3 and (b==1 or b==2)	true	refused	3	if a==3 and (b==1 or b==2): return b+3
+grid/keywords.lsrk	57	1	a==3 and (b==1 or b==2)	false	refused	3	if a==3 and (b==1 or b==2): return b+3
+grid/keywords.lsrk	57	1	==	!=	refused	3	if a==3 and (b==1 or b==2): return b+3
+grid/keywords.lsrk	57	1	or	and	refused	3	if a==3 and (b==1 or b==2): return b+3
+grid/keywords.lsrk	57	1	==	!=	refused	3	if a==3 and (b==1 or b==2): return b+3
+grid/keywords.lsrk	58	1	==	!=	refused	3	if b==3 and (a==1 or a==2): return a+3
+grid/keywords.lsrk	58	1	b==3 and (a==1 or a==2)	false	refused	3	if b==3 and (a==1 or a==2): return a+3
+grid/keywords.lsrk	58	1	==	!=	refused	3	if b==3 and (a==1 or a==2): return a+3
+grid/keywords.lsrk	58	1	and	or	refused	3	if b==3 and (a==1 or a==2): return a+3

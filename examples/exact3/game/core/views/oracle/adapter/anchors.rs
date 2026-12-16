@@ -1,3 +1,8 @@
+        static ISSUER: std::sync::Mutex<crate::kv::GcViewsIssuer> =
+            std::sync::Mutex::new(crate::kv::GcViewsIssuer {last: 0});
+        let mut revision=self.anchor_revision;
+        let issued=crate::kv::gc_anchorkey_next(&mut ISSUER.lock().unwrap(), &mut revision).unwrap();
+        assert!(issued, "anchor revision exhausted");
         let rect=crate::kv::GcRect{x:rect.x,y:rect.y,width:rect.width,height:rect.height};
         let split=name.len()>ANCHOR_BYTES;
         let mut rest=name;
@@ -22,5 +27,5 @@
             if tail.is_empty() { break; }
             rest=tail;
         }
-        self.anchor_revision=Some(AnchorRevision(std::sync::Arc::new(())));
+        self.anchor_revision=revision;
         self

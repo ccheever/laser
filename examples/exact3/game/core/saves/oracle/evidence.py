@@ -53,7 +53,7 @@ for line in Path('generated.log').read_text().splitlines():
     assert int(total)>=1000000 and int(total)==int(ok)+int(err)
     assert int(ok)>0 and (name in ('write','arrange','description') or int(err)>0)
     generated[name]=dict(inputs=int(total),accepted=int(ok),refused=int(err))
-assert set(generated)=={'head','parse','inspect','inspect_capsule','input','write','digest','bindings','content_digest','arrange','description','words','queue','value','unpack','registered','scalar','scalar_bytes','members','events','hooks','loaded','observe','column','wire','typed','convert','fragment','resource','materialize','root','anchors','catalog','select','candidate'}
+assert set(generated)=={'head','parse','inspect','inspect_capsule','input','write','digest','bindings','content_digest','arrange','description','words','queue','value','unpack','registered','scalar','scalar_bytes','members','events','hooks','loaded','observe','column','wire','typed','convert','fragment','resource','materialize','root','anchors','catalog','select','candidate','stream','emit','arguments','claim','content'}
 standalone=tests('standalone.log')
 assert Path('standalone-wasm.log').read_text().strip()==f'standalone Wasm passed {standalone} imported tests'
 providers={}
@@ -124,7 +124,7 @@ wide=(integration/'wide_stock.tsv').read_text().splitlines()
 assert wide
 result_faults=json.loads((integration/'result-faults.json').read_text())
 assert len(result_faults)==len(set(result_faults))
-assert set(result_faults)==set(bypass)-{'gc_saves_head'}
+assert set(result_faults)==set(bypass)-{'gc_saves_identify'}
 assert digest(integration/'published_stock.tsv')==digest(integration/'published_integrated.tsv')==digest(here/'oracle/published.tsv')
 assert digest(integration/'decisions_stock.tsv')==digest(integration/'decisions_integrated.tsv')
 decisions=json.loads((integration/'decision-results.json').read_text())

@@ -142,7 +142,9 @@ if __name__=='__main__':
     control=run(('control',0,'',''))[1]
     assert control==dict(passed=23,overflow=4,streams=5)
     with ThreadPoolExecutor(2) as pool:
-        results=dict(pool.map(run,edits))
+        results={}
+        for at in range(0,len(edits),40):
+            results.update(pool.map(run,edits[at:at+40]))
     assert len(results)==len(edits)
     survivors=[name for name,res in results.items() if 'failed' not in res]
     assert not survivors, survivors

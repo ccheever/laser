@@ -17,7 +17,6 @@ arrival.lsrk	31	0	1	2	Zero denotes absence and 1 cannot encode a finite reading.
 drawing.lsrk	115	<	<=	1	A successful field emits a nonempty number or null. Failure is negative and zero is impossible.
 scene.lsrk	21	701	702	1	Two fields of at most 350 bytes plus a separator fit 701. The extra byte never contributes to the output slice.
 collections.lsrk	144	reply	true	1	The operation and reply helpers both return the same tag for 0 through 4 and u32::MAX otherwise. Neither reads the payload.
-images.lsrk	135	false	true	1	The u32 generation widens to u64 with bit 63 clear. Signed and unsigned base_digits take identical paths.
 vendor/location/store.lsrk	63	<=	<	1	When end equals i the following allocation has length zero and the copy loop has no iterations.
 dependencies.lsrk	10	arena[1]!=0	false	1	loc_lit can only latch the capacity flag in slot 1. After failure all allocations stay disabled and the following check returns -1 before writing output.
 dependencies.lsrk	10	1	2	1	loc_lit can only latch the capacity flag in slot 1. After failure all allocations stay disabled and the following check returns -1 before writing output.
@@ -34,3 +33,6 @@ oracle/fixtures.lsrk	30	false	true	1	The unsigned byte is at most 255. Its u64 s
 oracle/fixtures.lsrk	31	<	<=	1	The fixed response prefix has nine bytes. Copying it returns nine or minus one.
 oracle/fixtures.lsrk	32	false	true	1	Zero extension from u8 always clears bit 63. The signed mode only changes output when this bit is set.
 oracle/fixtures.lsrk	33	<	<=	1	Decimal formatting returns at least one byte for every u8, including zero, or minus one when short.
+viewport.lsrk	262	>	>=	1	The preceding op==4 branch always returns. The two comparisons therefore agree on every reachable op.
+viewport.lsrk	263	false	true	1	The default sample and empty layout differ only in width and height. The next loop overwrites both and font from w before returning.
+images.lsrk	161	<	<=	1	The copied suffix includes the closing brace. Its length is m+1, so ea_copy returns a positive length or -1 and cannot return zero.

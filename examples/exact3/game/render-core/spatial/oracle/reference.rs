@@ -82,6 +82,8 @@ fn clip(m: [f32; 16], b: Box3) {
     row("clip", v)
 }
 fn main() {
+    requests::cases();
+    queues();
     let kept = cell::Placement::kept();
     row(
         "kept",
@@ -228,6 +230,7 @@ fn main() {
     let m = [
         1., 0., 0., 0., 0., 1., 0., 0., 0., 0., 1., 0., 0., 0., 0., 1.,
     ];
+    bands(m);
     for axis in [Vec3::X, Vec3::Y, Vec3::Z] {
         for x in [-5., -1., 0., 1., 5., f32::MAX] {
             let p = axis * x;
@@ -302,3 +305,78 @@ fn main() {
         }
     }
 }
+
+fn queues() {
+    for now in [0, 1] {
+        for mask in 0..=255 {
+            let mut table = Spatial::default();
+            let mut words = vec![now as u32];
+            for i in 0..4 {
+                let queued = mask & (1 << i) != 0;
+                let due = mask & (16 << i) != 0;
+                let mut settle = [true, true];
+                settle[now] = due;
+                table.pending.push(Pending { queued: false, settle });
+                if queued {
+                    table.queue(i);
+                    table.queue(i);
+                }
+                if due {
+                    table.settle[now].insert(0, i);
+                }
+                words.push((queued as u32) | (settle[0] as u32) << 1 | (settle[1] as u32) << 2);
+            }
+            table.settled(now);
+            for p in table.pending {
+                words.push((p.queued as u32) | (p.settle[0] as u32) << 1 | (p.settle[1] as u32) << 2);
+            }
+            words.push(table.changed.len() as u32);
+            words.extend(table.changed);
+            row("settle", words);
+        }
+    }
+}
+
+fn bands(m: [f32; 16]) {
+    let planes = Planes::new(&m);
+    let mut seed = 30403u32;
+    for n in [1,2,3,4,5,7,8,13,16,31,32] {
+        for kind in 0..4 {
+            let mut boxes = Boxes::default();
+            boxes.touch(0, None);
+            boxes.touch(0, Some(1));
+            assert_eq!(boxes.drain(), [0]);
+            assert_eq!(boxes.clean(0), Some(1));
+            let mut input = Vec::new();
+            let mut entries = Vec::new();
+            for i in 0..n {
+                seed = seed.wrapping_mul(1664525).wrapping_add(1013904223);
+                let (key, point) = match kind {
+                    0 => (i, i%2),
+                    1 => (i/3, u32::from(i%4!=0)),
+                    2 => (i/2, (seed>>16)%3),
+                    _ => (0, 1),
+                };
+                input.extend([key, point]);
+                entries.push(Entry((u64::from(key)<<31,), i));
+            }
+            boxes.refit(0, &entries, |i| {
+                let value = input[i as usize*2+1];
+                let p = Vec3::new(value as f32*4., 0., 0.5);
+                (value!=2).then_some(Box3{lo:p,hi:p})
+            });
+            for i in 0..n {
+                let (start, end) = (i, if i%3==0 { n } else { i+1 });
+                let mut spans = vec![(start, end)];
+                boxes.filter(&mut spans, &planes);
+                let [reads, copies, scans] = boxes.filter_work.replace([0;3]);
+                assert_eq!(scans, 0);
+                let mut v = vec![n,start,end,reads as u32,copies as u32];
+                v.extend(&input);
+                for (a,b) in spans { v.extend([a,b]); }
+                row("bands", v);
+            }
+        }
+    }
+}
+include!(concat!(env!("OUT_DIR"), "/requests.rs"));

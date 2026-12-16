@@ -1,9 +1,41 @@
 file	line	class	was	became	result	seconds	source
-inherit.lsrk	7	1	==	!=	refused	16	if flags[i]==1:
-inherit.lsrk	27	1	<	<=	refused	11	if work.len<3 or dials.len%3!=0 or not cl_text(name): return 5
-inherit.lsrk	36	1	not	(removed)	refused	9	if not cl_text(token): return 5
-inherit.lsrk	40	1	==	!=	refused	12	if work[1]==18446744073709551615: return 5
-inherit.lsrk	44	1	work[2]==18446744073709551615	true	refused	17	if work[2]==18446744073709551615: return 5
-inherit.lsrk	56	1	dials.len==0 and mode==0	false	SURVIVED	15	if dials.len==0 and mode==0: return 3
-inherit.lsrk	70	1	or	and	refused	16	if start>data.len or len>data.len-start or r>styles.len or m>styles.len-r: return 5
-inherit.lsrk	74	1	scanning	false	refused	13	if scanning:
+inherit.lsrk	6	1	>	>=	refused	3	if flags[i]>1: return CL_NONE
+inherit.lsrk	7	1	==	!=	refused	6	if flags[i]==1:
+inherit.lsrk	7	1	flags[i]==1	true	refused	3	if flags[i]==1:
+inherit.lsrk	8	1	n>=dst.len	false	refused	3	if n>=dst.len: return CL_NONE
+inherit.lsrk	8	1	>=	>	refused	3	if n>=dst.len: return CL_NONE
+inherit.lsrk	8	1	n>=dst.len	true	refused	3	if n>=dst.len: return CL_NONE
+inherit.lsrk	16	1	or	and	refused	3	if rows.len==0 or kind==5 or kind==6 or kind>8: return false
+inherit.lsrk	16	1	or	and	refused	3	if rows.len==0 or kind==5 or kind==6 or kind>8: return false
+inherit.lsrk	16	1	rows.len==0 or kind==5 or kind==6 or kind>8	true	refused	3	if rows.len==0 or kind==5 or kind==6 or kind>8: return false
+inherit.lsrk	18	1	kind>=7	true	refused	3	if kind>=7: k=kind-2
+inherit.lsrk	18	1	kind>=7	false	refused	4	if kind>=7: k=kind-2
+inherit.lsrk	20	1	not	(removed)	refused	4	if not ks_len_admits(kind: k,id: as_u32(rows[i])): return false
+inherit.lsrk	27	1	<	<=	refused	4	if work.len<3 or dials.len%3!=0 or not cl_text(name): return 5
+inherit.lsrk	27	1	or	and	refused	3	if work.len<3 or dials.len%3!=0 or not cl_text(name): return 5
+inherit.lsrk	34	1	>	>=	refused	3	if at>data.len or size>data.len-at or dials[j+2]>8: return 5
+inherit.lsrk	36	1	not	(removed)	refused	4	if not cl_text(token): return 5
+inherit.lsrk	37	1	work[0]==18446744073709551615	true	refused	3	if work[0]==18446744073709551615: return 5
+inherit.lsrk	39	1	cl_same(a: token,b: name)	true	refused	3	if cl_same(a: token,b: name):
+inherit.lsrk	40	1	==	!=	refused	5	if work[1]==18446744073709551615: return 5
+inherit.lsrk	42	1	cl_theme_inherit_kind(kind: dials[j+2],rows:)	false	refused	3	if cl_theme_inherit_kind(kind: dials[j+2],rows:): return 1
+inherit.lsrk	44	1	work[2]==18446744073709551615	true	refused	6	if work[2]==18446744073709551615: return 5
+inherit.lsrk	53	1	or	and	refused	4	if mode>2 or attrs.len%4!=0 or dials.len%3!=0 or work.len<5: return 5
+inherit.lsrk	53	1	!=	==	refused	3	if mode>2 or attrs.len%4!=0 or dials.len%3!=0 or work.len<5: return 5
+inherit.lsrk	53	1	or	and	refused	4	if mode>2 or attrs.len%4!=0 or dials.len%3!=0 or work.len<5: return 5
+inherit.lsrk	53	1	mode>2 or attrs.len%4!=0 or dials.len%3!=0 or work.len<5	false	refused	4	if mode>2 or attrs.len%4!=0 or dials.len%3!=0 or work.len<5: return 5
+inherit.lsrk	56	1	dials.len==0 and mode==0	false	SURVIVED	19	if dials.len==0 and mode==0: return 3
+inherit.lsrk	58	1	==	!=	refused	3	var scanning=mode==0
+inherit.lsrk	63	1	false	true	refused	3	var drop=false
+inherit.lsrk	70	1	or	and	refused	7	if start>data.len or len>data.len-start or r>styles.len or m>styles.len-r: return 5
+inherit.lsrk	70	1	>	>=	refused	3	if start>data.len or len>data.len-start or r>styles.len or m>styles.len-r: return 5
+inherit.lsrk	70	1	or	and	refused	3	if start>data.len or len>data.len-start or r>styles.len or m>styles.len-r: return 5
+inherit.lsrk	71	1	true	false	refused	3	let action=cl_theme_inherit(data:,dials:,literal: true,name: data.tail(start).take(len),rows: styles.tail(r).take(m),edit work:)
+inherit.lsrk	72	1	action>1	false	refused	3	if action>1: return 5
+inherit.lsrk	72	1	>	>=	refused	3	if action>1: return 5
+inherit.lsrk	74	1	scanning	false	refused	5	if scanning:
+inherit.lsrk	75	1	drop	true	refused	5	if drop:
+inherit.lsrk	75	1	drop	false	refused	3	if drop:
+inherit.lsrk	76	1	false	true	refused	13	scanning=false
+inherit.lsrk	79	1	not drop	false	refused	3	else if not drop:
+inherit.lsrk	83	1	mode==2	false	refused	4	else if mode==2:

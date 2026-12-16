@@ -99,3 +99,18 @@ presentation. A slot needs to retain that text through consumption, as
 well as the submitted ID and timestamp bits. A second queue would leave
 the other reader observing a different history. The other requests above
 for staged descriptors, weak tickets and readback ownership still apply.
+
+### After the independent audit
+
+The group now exercises the existing shared gm_surface_resize and
+gm_surface_fits contracts directly. Keep returning the pending match
+when a held update exists, even when it differs from the stored extent.
+The surfaces overlay consumes the pacing provider's Pending::matches.
+The private held-update fixture uses the actual crate and a retained
+drawable on both builds.
+
+No group-local arena is needed for the two single-row projections.
+gm_object_resolve still selects a staged or live key. A resolved live
+row lends its data field directly, and the lock loan lends the pending
+drawable flag directly. The retained objects and the jointly owned
+queues described above still need the cross-group operations.

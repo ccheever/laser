@@ -1,0 +1,162 @@
+# kmutate --max 40 --jobs 2 --seed 1, compiler 3214567e; --fast laser test FILE_tests.lsrk; --run adds its wasm32 build and node ../shared/oracle/wasm.mjs. sensitive.lsrk and kept.lsrk ran staged beside shared/plan_view.lsrk; kept.lsrk rows are the rerun after its new tests (36 of 40 refused, up from 33); fixture_text.lsrk rows are the rerun after its new tests (39 of 40, up from 37).
+file	line	class	was	became	result	seconds	source
+support.lsrk	11	1	>	>=	SURVIVED	3	if at>s.len or want.len>s.len-at: return false
+support.lsrk	11	1	or	and	refused	1	if at>s.len or want.len>s.len-at: return false
+support.lsrk	11	1	>	>=	refused	2	if at>s.len or want.len>s.len-at: return false
+support.lsrk	17	1	>	>=	SURVIVED	6	if want.len==0 or from>s.len or want.len>s.len-from: return WEB_TURNS_NONE
+support.lsrk	44	1	stop>close+1	true	refused	1	if stop>close+1:
+support.lsrk	45	1	or	and	refused	2	if dst.len<2 or n>dst.len/2-1: return -1
+support.lsrk	45	1	dst.len<2 or n>dst.len/2-1	true	refused	1	if dst.len<2 or n>dst.len/2-1: return -1
+support.lsrk	45	1	>	>=	refused	2	if dst.len<2 or n>dst.len/2-1: return -1
+support.lsrk	50	1	end==html.len	false	refused	1	if end==html.len: at=WEB_TURNS_NONE
+support.lsrk	56	1	or	and	SURVIVED	6	if at==WEB_TURNS_NONE or at>dst.len or text.len>dst.len-at: return WEB_TURNS_NONE
+support.lsrk	56	1	>	>=	SURVIVED	6	if at==WEB_TURNS_NONE or at>dst.len or text.len>dst.len-at: return WEB_TURNS_NONE
+support.lsrk	71	1	v==0	true	refused	3	if v==0: return web_turns_put(edit dst:, at:, text: digits.as_slice().tail(20-n))
+support.lsrk	84	1	>	>=	SURVIVED	5	if at==WEB_TURNS_NONE or start>at or 4>at-start or at>dst.len: return WEB_TURNS_NONE
+support.lsrk	84	1	at==WEB_TURNS_NONE or start>at or 4>at-start or at>dst.len	true	refused	2	if at==WEB_TURNS_NONE or start>at or 4>at-start or at>dst.len: return WEB_TURNS_NONE
+support.lsrk	84	1	at==WEB_TURNS_NONE or start>at or 4>at-start or at>dst.len	false	refused	3	if at==WEB_TURNS_NONE or start>at or 4>at-start or at>dst.len: return WEB_TURNS_NONE
+support.lsrk	107	1	==	!=	refused	1	if at==WEB_TURNS_NONE: return -1
+support.lsrk	107	1	at==WEB_TURNS_NONE	true	refused	2	if at==WEB_TURNS_NONE: return -1
+support.lsrk	111	1	sizes[i]>ceilings[i]	false	refused	2	if sizes[i]>ceilings[i]:
+support.lsrk	122	1	==	!=	refused	3	if at==WEB_TURNS_NONE: return -1
+support.lsrk	134	1	<	<=	refused	0	for step in 0..<bound:
+support.lsrk	135	1	i>=p.len	false	refused	1	if i>=p.len: return WEB_TURNS_NONE
+support.lsrk	140	1	<	<=	refused	0	for k in i..<p.len:
+support.lsrk	141	1	p[j]==47	true	refused	3	if p[j]==47: break
+support.lsrk	143	1	==	!=	refused	3	if j-i==1 and p[i]==46:
+support.lsrk	143	1	j-i==1 and p[i]==46	true	refused	2	if j-i==1 and p[i]==46:
+support.lsrk	156	1	>	>=	SURVIVED	6	let rb=b.len>0 and b[0]==47
+support.lsrk	157	1	!=	==	refused	2	if ra!=rb: return false
+support.lsrk	159	1	==	!=	refused	2	let ca=not ra and a.len>0 and a[0]==46 and (a.len==1 or a[1]==47)
+support.lsrk	159	1	==	!=	refused	2	let ca=not ra and a.len>0 and a[0]==46 and (a.len==1 or a[1]==47)
+support.lsrk	160	1	or	and	SURVIVED	4	let cb=not rb and b.len>0 and b[0]==46 and (b.len==1 or b[1]==47)
+support.lsrk	160	1	not	(removed)	SURVIVED	5	let cb=not rb and b.len>0 and b[0]==46 and (b.len==1 or b[1]==47)
+support.lsrk	161	1	ca!=cb	true	refused	1	if ca!=cb: return false
+support.lsrk	167	1	cb	true	refused	2	if cb: ib=1
+support.lsrk	167	1	cb	false	SURVIVED	6	if cb: ib=1
+support.lsrk	174	1	false	true	refused	2	if la!=sb[1]-sb[0]: return false
+support.lsrk	175	1	not a.tail(sa[0]).take(la).eq_at(0, b.tail(sb[0]).take(la))	true	refused	1	if not a.tail(sa[0]).take(la).eq_at(0, b.tail(sb[0]).take(la)): return false
+support.lsrk	175	1	not	(removed)	refused	2	if not a.tail(sa[0]).take(la).eq_at(0, b.tail(sb[0]).take(la)): return false
+support.lsrk	187	1	not hit	true	refused	2	if not hit: hit=web_turns_same_path(a: source, b: b"contract/corpus/origin-collection.contract")
+support.lsrk	190	1	at==WEB_TURNS_NONE	false	refused	1	if at==WEB_TURNS_NONE: return -1
+support.lsrk	199	1	id.len!=want.len or not id.eq_at(0, want)	false	refused	3	if id.len!=want.len or not id.eq_at(0, want): return false
+sensitive.lsrk	19	1	==	!=	refused	2	return c==32 or c==9 or c==10 or c==12 or c==13
+sensitive.lsrk	19	1	or	and	refused	2	return c==32 or c==9 or c==10 or c==12 or c==13
+sensitive.lsrk	24	1	!=	==	refused	2	if s.len!=want.len: return false
+sensitive.lsrk	24	1	false	true	refused	2	if s.len!=want.len: return false
+sensitive.lsrk	24	1	s.len!=want.len	true	refused	2	if s.len!=want.len: return false
+sensitive.lsrk	25	1	<	<=	refused	0	for i in 0..<s.len:
+sensitive.lsrk	27	1	c>=65 and c<=90	false	refused	2	if c>=65 and c<=90: c+=32
+sensitive.lsrk	28	1	false	true	refused	2	if c!=want[i]: return false
+sensitive.lsrk	28	1	c!=want[i]	true	refused	2	if c!=want[i]: return false
+sensitive.lsrk	29	1	true	false	refused	2	return true
+sensitive.lsrk	35	1	t.len>=3 and web_turns_caseless(s: t.take(3), want: b"cc-")	true	refused	2	if t.len>=3 and web_turns_caseless(s: t.take(3), want: b"cc-"): return true
+sensitive.lsrk	35	1	true	false	refused	2	if t.len>=3 and web_turns_caseless(s: t.take(3), want: b"cc-"): return true
+sensitive.lsrk	35	1	>=	>	refused	2	if t.len>=3 and web_turns_caseless(s: t.take(3), want: b"cc-"): return true
+sensitive.lsrk	36	1	true	false	refused	2	if web_turns_caseless(s: t, want: b"off"): return true
+sensitive.lsrk	36	1	web_turns_caseless(s: t, want: b"off")	false	refused	2	if web_turns_caseless(s: t, want: b"off"): return true
+sensitive.lsrk	37	1	true	false	refused	2	if web_turns_caseless(s: t, want: b"one-time-code"): return true
+sensitive.lsrk	40	1	true	false	refused	2	if web_turns_caseless(s: t, want: b"transaction-currency"): return true
+sensitive.lsrk	40	1	web_turns_caseless(s: t, want: b"transaction-currency")	false	refused	2	if web_turns_caseless(s: t, want: b"transaction-currency"): return true
+sensitive.lsrk	47	1	<	<=	refused	0	for i in 0..<value.len:
+sensitive.lsrk	49	1	i>start and web_turns_autofill_token(t: value.tail(start).take(i-start))	true	refused	2	if i>start and web_turns_autofill_token(t: value.tail(start).take(i-start)): return true
+sensitive.lsrk	49	1	i>start and web_turns_autofill_token(t: value.tail(start).take(i-start))	false	refused	2	if i>start and web_turns_autofill_token(t: value.tail(start).take(i-start)): return true
+sensitive.lsrk	51	1	>	>=	SURVIVED	5	return value.len>start and web_turns_autofill_token(t: value.tail(start))
+sensitive.lsrk	61	1	==	!=	refused	2	if b==web_view_none(): return 0
+sensitive.lsrk	63	1	s==web_view_none()	true	refused	2	if s==web_view_none(): return 1
+sensitive.lsrk	64	1	s>=strs.len/2	true	refused	2	if s>=strs.len/2: return -2
+sensitive.lsrk	64	1	s>=strs.len/2	false	refused	2	if s>=strs.len/2: return -2
+sensitive.lsrk	67	1	off>text.len or len>text.len-off	true	refused	2	if off>text.len or len>text.len-off: return -2
+sensitive.lsrk	67	1	>	>=	refused	2	if off>text.len or len>text.len-off: return -2
+sensitive.lsrk	67	1	>	>=	refused	2	if off>text.len or len>text.len-off: return -2
+sensitive.lsrk	70	1	test==0	true	refused	2	if test==0:
+sensitive.lsrk	70	1	==	!=	refused	2	if test==0:
+sensitive.lsrk	74	1	hit	true	refused	2	if hit: return 1
+sensitive.lsrk	74	1	hit	false	refused	2	if hit: return 1
+sensitive.lsrk	88	1	input	true	refused	2	if input:
+sensitive.lsrk	90	1	typed!=0	false	refused	2	if typed!=0: return typed
+sensitive.lsrk	91	1	==	!=	refused	2	if input or kind==WEB_TURNS_CONTROL:
+sensitive.lsrk	91	1	input or kind==WEB_TURNS_CONTROL	false	refused	2	if input or kind==WEB_TURNS_CONTROL:
+sensitive.lsrk	91	1	input or kind==WEB_TURNS_CONTROL	true	refused	2	if input or kind==WEB_TURNS_CONTROL:
+sensitive.lsrk	101	1	<	<=	refused	0	for n in 0..<nodes.len/8:
+sensitive.lsrk	103	1	s!=0	false	refused	2	if s!=0: return s
+kept.lsrk	26	1	>	>=	SURVIVED	6	if len!=want.len or off>code.len or len>code.len-off: return false
+kept.lsrk	39	1	r>=regions.len/10	false	SURVIVED	8	if r>=regions.len/10: return false
+kept.lsrk	39	1	r>=regions.len/10	true	refused	2	if r>=regions.len/10: return false
+kept.lsrk	73	1	==	!=	refused	2	if step==index: return id
+kept.lsrk	88	1	router==WEB_TURNS_ABSENT	false	refused	3	if router==WEB_TURNS_ABSENT: return -1
+kept.lsrk	97	1	<	<=	refused	0	for step in 0..<arms.len+1:
+kept.lsrk	98	1	arm!=WEB_TURNS_ABSENT	false	refused	2	if arm!=WEB_TURNS_ABSENT:
+kept.lsrk	99	1	arm>=arms.len	true	refused	2	if arm>=arms.len: return -2
+kept.lsrk	101	1	id>=regions.len/10	false	refused	2	if id>=regions.len/10: return -2
+kept.lsrk	102	1	regions[id*10]==WEB_TURNS_EACH	false	refused	4	if regions[id*10]==WEB_TURNS_EACH:
+kept.lsrk	110	1	arm!=WEB_TURNS_ABSENT	false	refused	3	if arm!=WEB_TURNS_ABSENT: return -2
+kept.lsrk	110	1	!=	==	refused	3	if arm!=WEB_TURNS_ABSENT: return -2
+kept.lsrk	111	1	eaches==0 or not web_turns_keyed(regions:, code:, r: stack)	true	refused	3	if eaches==0 or not web_turns_keyed(regions:, code:, r: stack): return -1
+kept.lsrk	111	1	not	(removed)	refused	2	if eaches==0 or not web_turns_keyed(regions:, code:, r: stack): return -1
+kept.lsrk	111	1	eaches==0 or not web_turns_keyed(regions:, code:, r: stack)	false	refused	2	if eaches==0 or not web_turns_keyed(regions:, code:, r: stack): return -1
+kept.lsrk	113	1	eaches==1	true	refused	2	if eaches==1: return as_i64(stack)
+kept.lsrk	116	1	!=	==	refused	2	if regions[stack*10+5]!=7 or off>code.len or 7>code.len-off: return -1
+kept.lsrk	117	1	or	and	refused	3	if code[off]!=10 or code[off+3]!=12 or code[off+4]!=1 or code[off+5]!=0 or code[off+6]!=40: return -1
+kept.lsrk	117	1	or	and	refused	3	if code[off]!=10 or code[off+3]!=12 or code[off+4]!=1 or code[off+5]!=0 or code[off+6]!=40: return -1
+kept.lsrk	119	1	>=	>	SURVIVED	6	if tab_at>=frames: return -1
+kept.lsrk	119	1	tab_at>=frames	false	SURVIVED	5	if tab_at>=frames: return -1
+kept.lsrk	122	1	not	(removed)	refused	4	if not web_turns_router_subject(regions:, code:, r: tab, router:, op: 12, arg: 1): return -1
+kept.lsrk	130	1	first>handlers.len/4 or count>handlers.len/4-first	true	refused	3	if first>handlers.len/4 or count>handlers.len/4-first: return false
+kept.lsrk	130	1	or	and	refused	2	if first>handlers.len/4 or count>handlers.len/4-first: return false
+kept.lsrk	132	1	handlers[(first+h)*4]==WEB_TURNS_INPUT_EVENT	false	refused	2	if handlers[(first+h)*4]==WEB_TURNS_INPUT_EVENT: return true
+kept.lsrk	144	1	<	<=	refused	0	for s in 0..<owners.len:
+kept.lsrk	145	1	true	false	refused	2	if owners[s]!=WEB_TURNS_ABSENT: owned=true
+kept.lsrk	145	1	owners[s]!=WEB_TURNS_ABSENT	true	refused	2	if owners[s]!=WEB_TURNS_ABSENT: owned=true
+kept.lsrk	145	1	!=	==	refused	3	if owners[s]!=WEB_TURNS_ABSENT: owned=true
+kept.lsrk	146	1	not owned	true	refused	2	if not owned: return 0
+kept.lsrk	148	1	==	!=	refused	3	if guard==-2: return -2
+kept.lsrk	149	1	guard==1	true	refused	2	if guard==1: return 0
+kept.lsrk	149	1	==	!=	refused	2	if guard==1: return 0
+kept.lsrk	156	1	bindings[b*5+3]==6 and off<=code.len and 6<=code.len-off and code[off]==6 and code[off+5]==40	false	refused	4	if bindings[b*5+3]==6 and off<=code.len and 6<=code.len-off and code[off]==6 and code[off+5]==40:
+kept.lsrk	156	1	and	or	refused	2	if bindings[b*5+3]==6 and off<=code.len and 6<=code.len-off and code[off]==6 and code[off+5]==40:
+kept.lsrk	156	1	and	or	refused	2	if bindings[b*5+3]==6 and off<=code.len and 6<=code.len-off and code[off]==6 and code[off+5]==40:
+kept.lsrk	159	1	f==-2	true	refused	2	if f==-2: return -2
+kept.lsrk	159	1	f==-2	false	refused	2	if f==-2: return -2
+kept.lsrk	160	1	>=	>	refused	3	if f>=0:
+kept.lsrk	160	1	f>=0	false	refused	2	if f>=0:
+fixture_text.lsrk	17	1	>	>=	refused	2	if at==WEB_TURNS_FULL or at>dst.len or text.len>dst.len-at: return WEB_TURNS_FULL
+fixture_text.lsrk	17	1	at==WEB_TURNS_FULL or at>dst.len or text.len>dst.len-at	false	refused	2	if at==WEB_TURNS_FULL or at>dst.len or text.len>dst.len-at: return WEB_TURNS_FULL
+fixture_text.lsrk	55	1	<	<=	refused	0	for step in 0..<s.len+1:
+fixture_text.lsrk	81	1	arms>1	true	refused	2	if arms>1:
+fixture_text.lsrk	81	1	>	>=	refused	2	if arms>1:
+fixture_text.lsrk	86	1	arms>1	true	refused	2	if arms>1: children=arms-1
+fixture_text.lsrk	94	1	distinct	true	refused	2	if distinct:
+fixture_text.lsrk	100	1	distinct	false	refused	2	if distinct:
+fixture_text.lsrk	101	1	<	<=	refused	0	for k in 0..<children:
+fixture_text.lsrk	110	1	<	<=	refused	0	for k in 0..<children:
+fixture_text.lsrk	126	1	<	<=	refused	0	for k in 0..<children+1:
+fixture_text.lsrk	128	1	<	<=	refused	2	if k<children: arm=k+1
+fixture_text.lsrk	144	1	from.len==0	true	refused	2	if from.len==0:
+fixture_text.lsrk	160	1	and	or	SURVIVED	5	requires span.len==1 and at<s.len
+fixture_text.lsrk	166	1	and	or	refused	2	if nl>at and s[nl-1]==13: end=nl-1
+fixture_text.lsrk	177	1	web_turns_text_count(s: source, want: tabs)!=1	true	refused	2	if web_turns_text_count(s: source, want: tabs)!=1: return -2
+fixture_text.lsrk	177	1	web_turns_text_count(s: source, want: tabs)!=1	false	refused	2	if web_turns_text_count(s: source, want: tabs)!=1: return -2
+fixture_text.lsrk	184	1	<	<=	refused	0	for step in 0..<views.len:
+fixture_text.lsrk	185	1	at<views.len	false	refused	2	if at<views.len:
+fixture_text.lsrk	195	1	cut<views.len and web_turns_text_inside(c: views[cut])	false	refused	2	if cut<views.len and web_turns_text_inside(c: views[cut]): return -2
+fixture_text.lsrk	195	1	<	<=	refused	2	if cut<views.len and web_turns_text_inside(c: views[cut]): return -2
+fixture_text.lsrk	201	1	true	false	refused	2	var first=true
+fixture_text.lsrk	203	1	v<visits.len	false	refused	2	if v<visits.len:
+fixture_text.lsrk	206	1	len<2	true	refused	2	if len<2: return -2
+fixture_text.lsrk	219	1	n<0	true	refused	2	if n<0: return n
+fixture_text.lsrk	230	1	a<0	false	refused	2	if a<0: return a
+fixture_text.lsrk	232	1	b<0	true	refused	2	if b<0: return b
+fixture_text.lsrk	241	1	a<0	true	refused	2	if a<0: return a
+fixture_text.lsrk	241	1	a<0	false	refused	2	if a<0: return a
+fixture_text.lsrk	286	1	==	!=	refused	2	if after<reader.len and (reader[after]==44 or reader[after]==93): return true
+fixture_text.lsrk	286	1	and	or	refused	2	if after<reader.len and (reader[after]==44 or reader[after]==93): return true
+fixture_text.lsrk	286	1	==	!=	refused	2	if after<reader.len and (reader[after]==44 or reader[after]==93): return true
+fixture_text.lsrk	295	1	not	(removed)	refused	2	if not web_turns_text_gate(reader:, arm: 0, gate: 1): return false
+fixture_text.lsrk	298	1	not web_turns_text_gate(reader:, arm: k, gate: k+1)	true	refused	2	if not web_turns_text_gate(reader:, arm: k, gate: k+1): return false
+fixture_text.lsrk	310	1	<	<=	refused	2	if i<reader.len:
+fixture_text.lsrk	312	1	<=	<	refused	2	word=(c>=48 and c<=57) or (c>=65 and c<=90) or (c>=97 and c<=122)
+fixture_text.lsrk	314	1	==	!=	refused	2	if i>start+1 and reader[start]==115:
+fixture_text.lsrk	324	1	ok	true	refused	2	if ok: v=v*10+d
+fixture_text.lsrk	325	1	and	or	refused	2	if ok and v!=0: n+=1
+fixture_text.lsrk	325	1	!=	==	refused	2	if ok and v!=0: n+=1

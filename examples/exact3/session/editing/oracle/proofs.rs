@@ -3,6 +3,7 @@ use crate::ses_bindings as k;
 use contract_syntax::{Attr, File, Node, Span, VisitSpans};
 use std::ops::Range;
 include!("elements.rs");
+include!("syntax_image.rs");
 include!("removal_input.rs");
 #[cfg(not(adapted))]
 include!("old_removal.rs");
@@ -38,7 +39,21 @@ fn sample(before: &str, after: &str, cut: Range<usize>, literal: Option<&str>) {
             item.names = Default::default();
             item.visit_spans(&mut |span| *span = Span::default());
         }
-        file == *next
+        let left = edit_structure::Image::read(&file);
+        let right = edit_structure::Image::read(next);
+        let equal = file == *next;
+        println!(
+            "{}",
+            serde_json::json!([
+                "structure",
+                left.words,
+                left.bytes,
+                right.words,
+                right.bytes,
+                equal
+            ])
+        );
+        equal
     });
     println!(
         "{}",
@@ -120,6 +135,7 @@ fn removal_cases() {
 }
 
 pub fn cases() {
+    equal_cases();
     removal_cases();
     let a = "component App\n  view\n    h1 testId=\"target\" opacity=1\n      text \"Child\"\n";
     let b="component App\n  view\n    h1 testId=\"target\" opacity=0.5\n      text \"Child\" opacity=0.5\n";
@@ -149,4 +165,43 @@ pub fn cases() {
     sample(&absent, &absent, at..at, None);
     sample(&absent, &expected, at..at, Some("0.5"));
     sample(&absent, &expected, at..at, Some("0.50"));
+}
+
+fn equal_cases() {
+    fn normalized(text: &str) -> File {
+        let mut file = contract_syntax::parse(text).unwrap();
+        file.names = Default::default();
+        file.visit_spans(&mut |span| *span = Span::default());
+        file
+    }
+    let source="component App\n  state chosen = true\n  view\n    column\n      text \"A\" testId=\"x\" opacity=1\n      text \"B\" opacity=0.25\n";
+    for candidate in [
+        source.replace("\"A\"", "\"Z\""),
+        source.replace("true", "false"),
+        source.replace("0.25", "0.75"),
+        source.replace("0.25", "0.2500"),
+        source
+            .replace("\"A\"", "\"B\"")
+            .replace("\"B\" opacity", "\"A\" opacity"),
+        source.replace("column", "row"),
+        source.replace("chosen", "picked"),
+        source.replace("opacity=1", "opacity=-1"),
+        source.replace('\n', "\r\n"),
+    ] {
+        let a = normalized(source);
+        let b = normalized(&candidate);
+        let left = edit_structure::Image::read(&a);
+        let right = edit_structure::Image::read(&b);
+        println!(
+            "{}",
+            serde_json::json!([
+                "compare",
+                left.words,
+                left.bytes,
+                right.words,
+                right.bytes,
+                a == b
+            ])
+        );
+    }
 }

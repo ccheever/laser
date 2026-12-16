@@ -1,0 +1,41 @@
+pub fn test_rc_route_window() -> bool:
+	facets no_gc, fuel
+	var map: RcRoutes=RcRoutes()
+	var dst: FixedArray[u64,2]=fixed_new()
+	if map.window(look: 1,edit dst: dst.as_mut_slice().take_mut(1))!=0xffffffffffffffff: return false
+	if map.window(look: 9,edit dst: dst.as_mut_slice())!=0: return false
+	if map.insert(at: 1,look: 1,producer: 1): return false
+	if not map.insert(at: 0,look: 9,producer: 1): return false
+	if not map.insert(at: 0,look: 1,producer: 0): return false
+	if not map.insert(at: 1,look: 5,producer: 7): return false
+	if map.insert(at: 2,look: 5,producer: 4): return false
+	if map.insert(at: 1,look: 5,producer: 4): return false
+	if map.insert(at: 0,look: 8,producer: 4): return false
+	if map.insert(at: 3,look: 2,producer: 4): return false
+	if map.window(look: 10,edit dst: dst.as_mut_slice())!=3: return false
+	for i in 0..<10:
+		let at=as_u64((i+2)/4)
+		if map.window(look: as_u64(i),edit dst: dst.as_mut_slice())!=4294967296+at: return false
+		if dst[0]!=1+at*4: return false
+		if at==0 and dst[1]!=0: return false
+		if at==1 and dst[1]!=7: return false
+		if at==2 and dst[1]!=1: return false
+	return true
+
+pub fn test_rc_route_capacity() -> bool:
+	facets no_gc, fuel
+	var rows: Arena[RcSlotRoute]=arena_new(16)
+	if not rc_route_insert(edit rows:,at: 0,look: 9,producer: 7): return false
+	if rc_route_insert(edit rows:,at: 0,look: 4,producer: 6): return false
+	return rows.len==1 and rows.at(0).look==9 and rows.at(0).owner==7
+
+pub fn test_rc_route_shift() -> bool:
+	facets no_gc, fuel
+	var map: RcRoutes=RcRoutes()
+	var dst: FixedArray[u64,2]=fixed_new()
+	for i in 0..<32:
+		if not map.insert(at: 0,look: as_u64(31-i),producer: i): return false
+	for j in 0..<32:
+		if map.window(look: as_u64(j),edit dst: dst.as_mut_slice())!=4294967296+as_u64(j): return false
+		if dst[0]!=as_u64(j) or dst[1]!=as_u64(31-j): return false
+	return true

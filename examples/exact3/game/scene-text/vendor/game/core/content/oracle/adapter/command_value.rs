@@ -4,6 +4,12 @@ use crate::content_k as k;
 mod pack;
 use pack::Packed;
 
+fn grow(text: &mut Vec<u8>) {
+    let n = text.len().saturating_mul(2).min(u32::MAX as usize);
+    assert!(n > text.len(), "diagnostic exceeds the K slice limit");
+    text.resize(n, 0);
+}
+
 impl Description {
     pub fn numeric_kind(&self, node: u32) -> Option<u8> {
         let p = Packed::from_description(self);
@@ -23,8 +29,8 @@ impl Description {
                 text.truncate(n as usize);
                 return Err(String::from_utf8(text).unwrap());
             }
-            assert!(r.code < 8 && text.len() < (1 << 31));
-            text.resize(text.len() * 2, 0);
+            assert!(r.code < 8);
+            grow(&mut text);
         }
     }
     pub fn check_command_value(&self, node: u32, bytes: &[u8]) -> Result<(), String> {
@@ -81,8 +87,7 @@ impl Description {
                     text.truncate(n as usize);
                     return Err(String::from_utf8(text).unwrap());
                 }
-                assert!(text.len() < (1 << 31));
-                text.resize(text.len() * 2, 0);
+                grow(&mut text);
             }
         }
     }

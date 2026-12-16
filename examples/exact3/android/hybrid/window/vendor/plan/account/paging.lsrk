@@ -1,0 +1,391 @@
+// Paging (collection/paging.rs): the next-page settings a served paged
+// envelope carries. The generated constants (SERVED_PAGED_DIGEST, the
+// block order [0, 1], PAGED_BODY_CURSOR and PAGED_LINK) are those
+// envelopes/collection.lsrk writes for build/collection.rs.
+const PLAN_SERVED_PAGED_DIGEST: u64=17774879671691173132
+const PLAN_PAGED_BODY_CURSOR: u8=1
+const PLAN_PAGED_LINK: u8=0
+
+// Paging::new. has_cursor false is Rust's None: pointer and query are
+// then empty. Texts index the caller's text.
+fn plan_paging_new(max_pages: u32, has_cursor: bool, pointer, query: PlanText) -> PlanPaging:
+	facets no_gc
+	if has_cursor: return PlanPaging(next_kind: PLAN_PAGED_BODY_CURSOR, cursor_pointer: pointer, query_param: query, max_pages:)
+	let empty=PlanText(offset: 0, len: 0, lent: true)
+	return PlanPaging(next_kind: PLAN_PAGED_LINK, cursor_pointer: empty, query_param: empty, max_pages:)
+
+// Paging::body_cursor is Some exactly when this holds; the pair is then
+// (cursor_pointer, query_param).
+fn plan_paging_body_cursor(p: PlanPaging) -> bool:
+	facets no_gc
+	return p.next_kind==PLAN_PAGED_BODY_CURSOR
+
+// A paging text clamped to its backing text: empty when outside it.
+fn plan_paging_span(text: Slice[u8], t: PlanText) -> PlanText:
+	facets no_gc
+	if t.offset>text.len or t.len>text.len-t.offset: return PlanText(offset: 0, len: 0, lent: true)
+	return t
+
+// The length of the valid UTF-8 sequence at i, or 16 plus the length of
+// the maximal invalid prefix there (what from_utf8_lossy replaces with
+// one U+FFFD).
+fn plan_paging_utf8_at(s: Slice[u8], i: u32) -> u32:
+	facets no_gc, fuel
+	if i>=s.len: return 16
+	let b=s[i]
+	if b<128: return 1
+	var need: u32=0
+	var lo: u8=128
+	var hi: u8=191
+	if b>=194 and b<=223:
+		need=1
+	else if b==224:
+		need=2
+		lo=160
+	else if (b>=225 and b<=236) or b==238 or b==239:
+		need=2
+	else if b==237:
+		need=2
+		hi=159
+	else if b==240:
+		need=3
+		lo=144
+	else if b>=241 and b<=243:
+		need=3
+	else if b==244:
+		need=3
+		hi=143
+	else:
+		return 17
+	let end=need+1
+	for k in 1..<end:
+		if i+k>=s.len: return 16+k
+		let c=s[i+k]
+		if k==1 and (c<lo or c>hi): return 16+k
+		if k>1 and (c<128 or c>191): return 16+k
+	return end
+
+// The scalar of a valid sequence of width w at i.
+fn plan_paging_scalar(s: Slice[u8], i, w: u32) -> u32:
+	facets no_gc
+	let b=as_u32(s[i])
+	if w==1: return b
+	if w==2: return ((b&31)<<6)|(as_u32(s[i+1])&63)
+	if w==3: return ((b&15)<<12)|((as_u32(s[i+1])&63)<<6)|(as_u32(s[i+2])&63)
+	return ((b&7)<<18)|((as_u32(s[i+1])&63)<<12)|((as_u32(s[i+2])&63)<<6)|(as_u32(s[i+3])&63)
+
+// char::is_whitespace (White_Space) or char::is_control (Cc), or one of
+// the query delimiters ?&=#.
+fn plan_paging_refused_char(c: u32) -> bool:
+	facets no_gc
+	if c<=32 or (c>=127 and c<=160): return true
+	if c==63 or c==38 or c==61 or c==35: return true
+	if c==5760 or (c>=8192 and c<=8202): return true
+	return c==8232 or c==8233 or c==8239 or c==8287 or c==12288
+
+// paging_query_param_ok: 1 to 256 bytes, none of them in a refused char.
+// The name is a str in Rust; K refuses invalid UTF-8 as well.
+fn plan_paging_query_param_ok(name: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if name.len==0 or name.len>256: return false
+	var i: u32=0
+	let n=name.len
+	for _ in 0..<n:
+		if i>=n: return true
+		let w=plan_paging_utf8_at(s: name, i:)
+		if w>=16: return false
+		if plan_paging_refused_char(plan_paging_scalar(s: name, i:, w:)): return false
+		i+=w
+	return true
+
+fn plan_paging_hex(c: u8) -> u32:
+	facets no_gc
+	if c>=48 and c<=57: return as_u32(c)-48
+	if c>=65 and c<=70: return as_u32(c)-55
+	if c>=97 and c<=102: return as_u32(c)-87
+	return 16
+
+// application/x-www-form-urlencoded byte decoding: + is a space and %XX
+// a byte. A % without two hex digits stays.
+fn plan_paging_form_decode(s: Slice[u8], edit dst: Arena[u8]) -> bool:
+	facets no_gc, fuel
+	var i: u32=0
+	let n=s.len
+	for _ in 0..<n:
+		if i>=n: return true
+		let c=s[i]
+		var byte=c
+		var step: u32=1
+		if c==43:
+			byte=32
+		else if c==37 and n-i>=3:
+			let h=plan_paging_hex(s[i+1])
+			let l=plan_paging_hex(s[i+2])
+			if h<16 and l<16:
+				byte=as_u8(h*16+l)
+				step=3
+		if not dst.push(byte): return false
+		i+=step
+	return true
+
+// String::from_utf8_lossy: each maximal invalid prefix becomes U+FFFD.
+fn plan_paging_lossy(s: Slice[u8], edit dst: Arena[u8]) -> bool:
+	facets no_gc, fuel
+	var i: u32=0
+	let n=s.len
+	for _ in 0..<n:
+		if i>=n: return true
+		let w=plan_paging_utf8_at(s:, i:)
+		if w>=16:
+			if not dst.push(239) or not dst.push(191) or not dst.push(189): return false
+			i+=w-16
+		else:
+			if not plan_writer_bytes(edit dst:, b: s.tail(i).take(w)): return false
+			i+=w
+	return true
+
+// The index of the first c in s, or s.len.
+fn plan_paging_find(s: Slice[u8], c: u8) -> u32:
+	facets no_gc, fuel
+	let n=s.len
+	for i in 0..<n:
+		if s[i]==c: return i
+	return n
+
+// Whether one form field's decoded name is name. 2 for capacity.
+fn plan_paging_field_named(field, name: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	let key=field.take(plan_paging_find(s: field, c: 61))
+	var bytes: Arena[u8]=arena_new(0)
+	var lossy: Arena[u8]=arena_new(0)
+	if not plan_paging_form_decode(s: key, edit dst: bytes): return 2
+	if not plan_paging_lossy(s: bytes.as_slice(), edit dst: lossy): return 2
+	if plan_account_same(a: lossy.as_slice(), b: name): return 1
+	return 0
+
+// paging_query_collision: whether the URL's query, before any fragment,
+// names a form field name after form decoding. url::form_urlencoded
+// splits on & and skips empty fields.
+fn plan_paging_query_collision(url, name: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	let head=url.take(plan_paging_find(s: url, c: 35))
+	let q=plan_paging_find(s: head, c: 63)
+	if q>=head.len: return false
+	let query=head.tail(q+1)
+	var start: u32=0
+	let n=query.len
+	let end=n+1
+	for i in 0..<end:
+		if i==n or query[i]==38:
+			if i>start and plan_paging_field_named(field: query.tail(start).take(i-start), name:)!=0: return true
+			start=i+1
+	return false
+
+// Whether some Send in some code unit names source. An undecodable unit
+// counts as sending, as Rust's is_none_or does.
+fn plan_paging_unit_sends(unit, data: Slice[u8], spans: Arena[PlanText], source: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var r=plan_reader_new()
+	let n=unit.len
+	for _ in 0..<n:
+		if plan_reader_is_empty(r:, data: unit): return false
+		let ins=plan_bytecode_decode(edit r:, data: unit)
+		if plan_sticky_failed(r): return true
+		if ins.op==PLAN_ACCOUNT_OP_SEND:
+			let at=plan_account_span(spans:, id: as_u32(ins.arg1))
+			if plan_account_same(a: data.tail(at.offset).take(at.len), b: source): return true
+	return false
+
+fn plan_paging_sends_from(tables: Arena[PlanTable], cells: Arena[u64], data: Slice[u8], spans: Arena[PlanText], code, source: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	var units: Arena[PlanCode]=arena_new(0)
+	if not plan_each_code(tables:, cells:, data:, edit dst: units): return 2
+	let n=units.len
+	for i in 0..<n:
+		let c=plan_account_unit(code:, c: units.at(i))
+		if plan_paging_unit_sends(unit: code.tail(c.offset).take(c.len), data:, spans:, source:): return 1
+	return 0
+
+// Whether a resource asks source by name.
+fn plan_paging_asked(tables: Arena[PlanTable], cells: Arena[u64], data: Slice[u8], spans: Arena[PlanText], source: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	let resources=tables.at(PLAN_TABLE_RESOURCES)
+	let n=resources.rows
+	for i in 0..<n:
+		let at=plan_account_span(spans:, id: plan_resources_read(t: resources, cells:, data:, id: i).source.index)
+		if plan_account_same(a: data.tail(at.offset).take(at.len), b: source): return true
+	return false
+
+// Whether two tokens of owned hold the same bytes.
+fn plan_paging_same_token(owned: Arena[u8], x, y: PlanText) -> bool:
+	facets no_gc, fuel
+	if x.len!=y.len: return false
+	if x.offset>owned.len or x.len>owned.len-x.offset or y.offset>owned.len or y.len>owned.len-y.offset: return false
+	let n=x.len
+	for i in 0..<n:
+		if owned.at(x.offset+i)!=owned.at(y.offset+i): return false
+	return true
+
+// Whether one token list starts with another (slice starts_with).
+fn plan_paging_prefix(tokens: Arena[PlanText], owned: Arena[u8], a, b: u32, end: u32) -> bool:
+	facets no_gc, fuel
+	let la=b-a
+	let lb=end-b
+	if lb>la: return false
+	for i in 0..<lb:
+		let x=tokens.at(a+i)
+		let y=tokens.at(b+i)
+		if not plan_paging_same_token(owned:, x:, y:): return false
+	return true
+
+// The body cursor's checks: both pointers parse, neither path prefixes
+// the other, and the query name is sendable and new to the URL.
+fn plan_paging_cursor_ok(p: PlanPaging, text, items, url: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var tokens: Arena[PlanText]=arena_new(0)
+	var owned: Arena[u8]=arena_new(0)
+	let a=plan_collection_parse_field_pointer(p: items, edit spans: tokens, edit owned:)
+	if a==PLAN_NONE: return false
+	let pointer=plan_paging_span(text:, t: p.cursor_pointer)
+	let b=plan_collection_parse_field_pointer(p: text.tail(pointer.offset).take(pointer.len), edit spans: tokens, edit owned:)
+	if b==PLAN_NONE: return false
+	let end=tokens.len
+	// items is tokens a..b and cursor is b..end.
+	if plan_paging_prefix(tokens:, owned:, a:, b:, end:): return false
+	if plan_paging_prefix_rev(tokens:, owned:, a:, b:, end:): return false
+	let q=plan_paging_span(text:, t: p.query_param)
+	let query=text.tail(q.offset).take(q.len)
+	if not plan_paging_query_param_ok(query): return false
+	return not plan_paging_query_collision(url:, name: query)
+
+// cursor.starts_with(items): cursor is b..end and items a..b.
+fn plan_paging_prefix_rev(tokens: Arena[PlanText], owned: Arena[u8], a, b: u32, end: u32) -> bool:
+	facets no_gc, fuel
+	let la=b-a
+	let lb=end-b
+	if la>lb: return false
+	for i in 0..<la:
+		let x=tokens.at(b+i)
+		let y=tokens.at(a+i)
+		if not plan_paging_same_token(owned:, x:, y:): return false
+	return true
+
+// Paging::validate. text backs the paging's texts; the plan is read
+// through its tables, data and spans; d is its declaration and parts
+// the served parts.
+fn plan_paging_validate(p: PlanPaging, text: Slice[u8], tables: Arena[PlanTable], cells: Arena[u64], data: Slice[u8], spans: Arena[PlanText], code: Slice[u8], d: PlanDeclaration, parts: Arena[PlanServedPart]) -> PlanCollectionError:
+	facets no_gc, fuel
+	let bad=plan_collection_status(name: d.name, reason: PLAN_REFUSE_SOURCE)
+	if d.served==PLAN_NONE or d.served>=parts.len: return bad
+	let fetches=tables.at(PLAN_TABLE_FETCHES)
+	let id=parts.at(d.served).source
+	if id>=fetches.rows: return bad
+	let fetch=plan_fetches_read(t: fetches, cells:, data:, id:)
+	let sources=tables.at(PLAN_TABLE_SOURCES)
+	if fetch.source>=sources.rows: return bad
+	let at=plan_account_span(spans:, id: plan_sources_read(t: sources, cells:, data:, id: fetch.source).name.index)
+	let name=data.tail(at.offset).take(at.len)
+	if p.max_pages<1 or p.max_pages>1000: return bad
+	let method=plan_account_span(spans:, id: fetch.method.index)
+	if not plan_account_same(a: data.tail(method.offset).take(method.len), b: b"GET"): return bad
+	if plan_account_span(spans:, id: fetch.body.index).len!=0: return bad
+	if plan_paging_asked(tables:, cells:, data:, spans:, source: name): return bad
+	let sends=plan_paging_sends_from(tables:, cells:, data:, spans:, code:, source: name)
+	if sends==2: return plan_collection_format(plan_error(tag: PLAN_CAPACITY, x: 0, y: 0))
+	if sends==1: return bad
+	if plan_paging_body_cursor(p):
+		let pointer=plan_account_span(spans:, id: fetch.pointer.index)
+		let url=plan_account_span(spans:, id: fetch.url.index)
+		if not plan_paging_cursor_ok(p:, text:, items: data.tail(pointer.offset).take(pointer.len), url: data.tail(url.offset).take(url.len)): return bad
+	else if p.next_kind!=PLAN_PAGED_LINK or p.cursor_pointer.len!=0 or p.query_param.len!=0:
+		return bad
+	return plan_collection_status(name: d.name, reason: 0)
+
+// CollectionPlan::from_plan_paged. The paging's texts index text. On
+// success dst holds the paged frame and opened.paging indexes the
+// paging pushed onto pagings.
+fn plan_collection_plan_from_plan_paged(header: PlanHeader, tables: Arena[PlanTable], cells: Arena[u64], data: Slice[u8], spans: Arena[PlanText], text, bytes, code, source: Slice[u8], d: PlanDeclaration, sites: Arena[PlanWriteSite], edit work: Arena[u64], parts: Arena[PlanServedPart], texts: Arena[PlanText], paging: PlanPaging, paging_text: Slice[u8], edit body: Slice[u8], edit scratch: Slice[u32], edit map: Slice[u64], edit served: Arena[u8], edit dst: Arena[u8], edit pagings: Arena[PlanPaging], edit opened: PlanCollectionPlan) -> PlanCollectionError:
+	facets no_gc, fuel
+	served.clear()
+	var candidate=opened
+	let e=plan_collection_plan_from_plan(header:, tables:, cells:, data:, spans:, text:, bytes:, code:, source:, d:, sites:, edit work:, parts:, texts:, edit body:, edit scratch:, edit map:, edit dst: served, edit opened: candidate)
+	if e.tag!=0: return e
+	let refused=plan_paging_validate(p: paging, text: paging_text, tables:, cells:, data:, spans:, code:, d:, parts:)
+	if refused.tag!=0: return refused
+	let full=plan_collection_format(plan_error(tag: PLAN_CAPACITY, x: 0, y: 0))
+	var settings: Arena[u8]=arena_new(0)
+	if not plan_env_write_paging(edit dst: settings, data: paging_text, item: paging): return full
+	if not plan_account_frame_write(digest: PLAN_SERVED_PAGED_DIGEST, settings: settings.as_slice(), inner: served, edit dst:): return full
+	if not pagings.push(paging):
+		dst.clear()
+		return full
+	candidate.paging=pagings.len-1
+	opened=candidate
+	return e
+
+// The two blocks of a paged frame, both read before the settings are.
+fn plan_paging_blocks(data: Slice[u8], edit settings, edit served: PlanBytes) -> PlanCollectionError:
+	facets no_gc, fuel
+	var r=plan_sticky_new(plan_reader_new())
+	let magic=plan_reader_bytes(edit r:, data:, n: 4)
+	if plan_sticky_failed(r): return plan_collection_format(r.error)
+	if base_compare(a: data.tail(magic.offset).take(magic.len), b: b"EXCL")!=0: return plan_collection_format(plan_error(tag: PLAN_BAD_MAGIC, x: 0, y: 0))
+	let digest=plan_reader_u64(edit r:, data:)
+	if plan_sticky_failed(r): return plan_collection_format(r.error)
+	if digest!=PLAN_SERVED_PAGED_DIGEST: return plan_collection_format(plan_error(tag: PLAN_FORMAT_DIGEST_MISMATCH, x: PLAN_SERVED_PAGED_DIGEST, y: digest))
+	let a=plan_reader_u32(edit r:, data:)
+	let first=plan_reader_bytes(edit r:, data:, n: as_u64(a))
+	let b=plan_reader_u32(edit r:, data:)
+	let second=plan_reader_bytes(edit r:, data:, n: as_u64(b))
+	if plan_sticky_failed(r): return plan_collection_format(r.error)
+	let rest=plan_reader_remaining(r:, data:)
+	settings=first
+	served=second
+	return plan_collection_format(plan_error(tag: PLAN_OK, x: as_u64(rest), y: 0))
+
+// CollectionPlan::decode_paged. The paging's texts index source. Once
+// the frame is read, served receives the served block's range; the
+// declaration's texts and a refusal's name index that block.
+// The served block is read by decode_served_extended.
+fn plan_collection_plan_decode_paged(source: Slice[u8], admission: u32, charged: bool, edit normalized: Slice[u8], edit scratch: Slice[u32], edit map: Slice[u64], edit opened: PlanCollectionPlan, edit view: PlanCodecView, edit spans: Arena[PlanText], edit tables: Arena[PlanTable], edit cells: Arena[u64], edit sites: Arena[PlanWriteSite], edit work: Arena[u64], edit parts: Arena[PlanServedPart], edit texts: Arena[PlanText], edit visits, edit instructions: u32, edit pagings: Arena[PlanPaging], edit served: PlanBytes) -> PlanCollectionError:
+	facets no_gc, fuel
+	var first=PlanBytes(offset: 0, len: 0)
+	var second=PlanBytes(offset: 0, len: 0)
+	let framed=plan_paging_blocks(data: source, edit settings: first, edit served: second)
+	if framed.tag!=0: return framed
+	let rest=as_u32(framed.refusal.error.x)
+	var r=plan_sticky_new(plan_reader_new())
+	r.pos=first.offset
+	let block=source.take(first.offset+first.len)
+	let paging=plan_env_read_paging(edit r:, data: block)
+	if plan_sticky_failed(r): return plan_collection_format(r.error)
+	let left=plan_reader_remaining(r:, data: block)
+	if left!=0: return plan_collection_format(plan_error(tag: PLAN_TRAILING_BYTES, x: as_u64(left), y: 0))
+	if rest!=0: return plan_collection_format(plan_error(tag: PLAN_TRAILING_BYTES, x: as_u64(rest), y: 0))
+	served=second
+	let inner=source.tail(second.offset).take(second.len)
+	let mark=work.len
+	var candidate=opened
+	var staged=view
+	let e=plan_collection_plan_decode_served_extended(source: inner, admission:, charged:, edit normalized:, edit scratch:, edit map:, edit opened: candidate, edit view: staged, edit spans:, edit tables:, edit cells:, edit sites:, edit work:, edit parts:, edit texts:, edit visits:, edit instructions:)
+	if e.tag!=0: return e
+	let data=normalized.take(normalized.len)
+	let code=data.tail(staged.code.offset).take(staged.code.len)
+	var refused=plan_paging_validate(p: paging, text: source, tables:, cells:, data:, spans:, code:, d: candidate.declaration, parts:)
+	if refused.tag==0 and not pagings.push(paging): refused=plan_collection_format(plan_error(tag: PLAN_CAPACITY, x: 0, y: 0))
+	if refused.tag!=0:
+		let _=plan_account_release(mark:, edit work:, edit spans:, edit tables:, edit cells:, edit sites:, edit parts:, edit texts:)
+		return refused
+	candidate.paging=pagings.len-1
+	opened=candidate
+	view=staged
+	return e
+
+// CollectionPlan::decode_with_paging: a paged frame by decode_paged, any
+// other envelope by the reader (see plan_collection_plan_read).
+fn plan_collection_plan_decode_with_paging(source: Slice[u8], admission, reader: u32, charged: bool, edit normalized: Slice[u8], edit scratch: Slice[u32], edit map: Slice[u64], edit opened: PlanCollectionPlan, edit view: PlanCodecView, edit spans: Arena[PlanText], edit tables: Arena[PlanTable], edit cells: Arena[u64], edit sites: Arena[PlanWriteSite], edit work: Arena[u64], edit parts: Arena[PlanServedPart], edit texts: Arena[PlanText], edit visits, edit instructions: u32, edit pagings: Arena[PlanPaging], edit served: PlanBytes) -> PlanCollectionError:
+	facets no_gc, fuel
+	if plan_account_digest_is(source:, digest: PLAN_SERVED_PAGED_DIGEST):
+		return plan_collection_plan_decode_paged(source:, admission:, charged:, edit normalized:, edit scratch:, edit map:, edit opened:, edit view:, edit spans:, edit tables:, edit cells:, edit sites:, edit work:, edit parts:, edit texts:, edit visits:, edit instructions:, edit pagings:, edit served:)
+	served=PlanBytes(offset: 0, len: source.len)
+	return plan_collection_plan_read(reader:, source:, admission:, charged:, edit normalized:, edit scratch:, edit map:, edit opened:, edit view:, edit spans:, edit tables:, edit cells:, edit sites:, edit work:, edit parts:, edit texts:, edit visits:, edit instructions:)

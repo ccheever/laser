@@ -13,8 +13,12 @@ def bindings(work):
         assert body.count("LaserError::from_status(st)?;")==1
         return head+'''
     static ONCE: std::sync::Once = std::sync::Once::new();
+    static SKIPPED: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
     if crate::graphics_skip() == "NAME" {
-        ONCE.call_once(||eprintln!("BYPASS NAME"));
+        // Every call is bypassed, not only the first. Report the running
+        // count at each power of two so the check sees later calls skipped.
+        let n = SKIPPED.fetch_add(1, std::sync::atomic::Ordering::Relaxed) + 1;
+        if n.is_power_of_two() { eprintln!("BYPASS NAME {n}"); }
         return Ok(Default::default());
     }
 '''.replace('NAME',name)+body+'''
@@ -65,18 +69,24 @@ def inspect(work,lower,names,expected,run):
     assert binary.is_file(),binary
     os.environ.pop('GRAPHICS_TRACE')
     failures=[]
+    bypassed={}
     for name in sorted(used):
         p=subprocess.run([binary,'graphics_','--nocapture','--test-threads=1'],
             cwd=lower.parent,env={**os.environ,'GRAPHICS_SKIP':name},text=True,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,timeout=90)
-        assert 'BYPASS '+name in p.stdout,name
+        skipped=max(map(int,re.findall('BYPASS '+name+r' (\d+)\n',p.stdout)))
+        bypassed[name]=skipped
         if not p.returncode and re.findall('VECTOR ([^\n]+)',p.stdout)==expected:
             failures.append(name)
     print('ABI bypass survivors',failures,flush=True)
     assert not failures,failures
+    # Most entries run many times in the capture. Each later call is
+    # bypassed too, so an adapter cannot ignore K after its first call.
+    print('ABI bypassed calls (lower bound)',bypassed,flush=True)
+    assert all(n>=1 for n in bypassed.values()) and any(n>1 for n in bypassed.values()),bypassed
     os.environ['GRAPHICS_GENERATE']='1000000'
     log=run('generated',binary,'graphics_inputs::fixtures::constant_svg_conditions_keep_state_owners_in_every_arm',
             '--nocapture','--test-threads=1',cwd=lower.parent)
     del os.environ['GRAPHICS_GENERATE']
     count=int(re.search('GENERATED (\\d+)',log)[1])
     assert count>=1000000
-    return dict(bypass_rejected=sorted(used),generated_per_parser=count,seed=1254)
+    return dict(bypass_rejected=sorted(used),bypassed_calls=bypassed,generated_per_parser=count,seed=1254)

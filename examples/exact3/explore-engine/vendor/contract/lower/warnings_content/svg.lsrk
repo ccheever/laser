@@ -7,74 +7,102 @@ record ClWcUse:
   href:u32
   site:u32
 
-fn cl_wc_svg_context(t:Slice[u8],p:u32) -> u32:
-  facets no_gc, fuel
-  var i=p
-  var found=false
-  var conditional=false
-  var blocked=false
-  while i!=0:
-    if t[i+20]!=1: conditional=true
-    if not found and t[i+20]==1:
-      if cl_wc_is(t:,p:i,name:b"svg") and not blocked: found=true
-      if i!=p and cl_wc_is(t:,p:i,name:b"foreignObject"): blocked=true
-    i=t.read_u32_le(i+4)
-  if not found: return 0
-  if conditional: return 1
-  return 2
+record ClWcSvgFrame:
+  node:u32
+  svg:bool
+  conditional:bool
+  foreign:bool
+  contains:bool
 
-fn cl_wc_foreign(t:Slice[u8],p:u32) -> bool:
+// Open addressing at less than half load. The spelling is authoritative
+// even when hashes collide. Each id keeps its first source site.
+fn cl_wc_target(t:Slice[u8],targets:Arena[ClWcTarget],slots:Arena[u32],id:Slice[u8]) -> u32:
   facets no_gc, fuel
-  var i=p
-  while i<t.read_u32_le(p):
-    if t[i+20]==1 and cl_wc_is(t:,p:i,name:b"foreignObject") and cl_wc_svg_context(t:,p:i)!=0: return true
-    i=cl_wc_body(t:,p:i)
-  return false
+  var hash:u32=2166136261
+  for i in 0..<id.len: hash=(hash^as_u32(id[i]))*%16777619
+  var slot=hash%slots.len
+  while slots.at(slot)!=0:
+    let candidate=targets.at(slots.at(slot)-1)
+    if cl_wc_is(t:,p:candidate.id,name:id): break
+    slot=(slot+1)%slots.len
+  return slot
 
-fn cl_wc_target(t:Slice[u8],targets:Arena[ClWcTarget],id:Slice[u8]) -> bool:
+fn cl_wc_svg_index(t:Slice[u8],edit targets:Arena[ClWcTarget],edit slots:Arena[u32]) -> bool:
   facets no_gc, fuel
-  var site:u32=0
+  for i in 0..<targets.len*2+1:
+    if not slots.push(0): return false
   for i in 0..<targets.len:
-    let candidate=targets.at(i)
-    let candidate_id=candidate.id
-    if not cl_wc_is(t:,p:candidate_id,name:id): continue
-    let q=candidate.site
-    if not candidate.valid or (site!=0 and t.read_u32_le(site+8)!=t.read_u32_le(q+8)): return false
-    site=q
-  return site!=0
+    let target=targets.at(i)
+    let id=t.tail(target.id+21).take(t.read_u32_le(target.id+12))
+    let slot=cl_wc_target(t:,targets:,slots:,id:)
+    if slots.at(slot)==0:
+      slots[slot]=i+1
+    else:
+      let first=slots.at(slot)-1
+      let candidate=targets.at(first)
+      let site=candidate.site
+      let q=target.site
+      if not target.valid or t.read_u32_le(site+8)!=t.read_u32_le(q+8):
+        targets[first]=ClWcTarget(id:candidate.id,site:,valid:false)
+  return true
 
 pub fn cl_warnings_svg(t:Slice[u8],edit dst:Slice[u8]) -> u32:
   facets no_gc, fuel
   if not cl_wc_valid(t): return CL_WC_BAD
   var targets:Arena[ClWcTarget]=arena_new(0)
   var uses:Arena[ClWcUse]=arena_new(0)
+  var stack:Arena[ClWcSvgFrame]=arena_new(0)
   var i=cl_wc_body(t:,p:0)
   while i<t.len:
-    var p=i
-    while cl_wc_body(t:,p:p)<t.read_u32_le(p): p=cl_wc_body(t:,p:p)
-    i=t.read_u32_le(p)
-    while p!=0 and t.read_u32_le(p)==i:
-      if t[p+20]==1:
-        let a=cl_wc_attr(t:,p:p,name:b"id")
-        let context=cl_wc_svg_context(t:,p:)
-        if a!=0:
-          let id=cl_wc_literal(t:,p:a)
-          if id==0: return 0
-          let valid=context==2 and cl_wc_foreign(t:,p:)
-          if not targets.push(ClWcTarget(id:,site:p,valid:)): return CL_WC_FULL
-        if context!=0 and cl_wc_is(t:,p:p,name:b"use"):
-          let h=cl_wc_attr(t:,p:p,name:b"href")
-          let href=cl_wc_literal(t:,p:h)
-          if href!=0 and t.read_u32_le(href+12)>0 and t[href+21]==35:
-            if not uses.push(ClWcUse(href:,site:p)): return CL_WC_FULL
-      p=t.read_u32_le(p+4)
+    let element=t[i+20]==1
+    var svg=false
+    var conditional=not element
+    if stack.len!=0:
+      let parent=stack.at(stack.len-1)
+      svg=parent.svg and not parent.foreign
+      conditional=conditional or parent.conditional
+    if element and cl_wc_is(t:,p:i,name:b"svg"): svg=true
+    let foreign=svg and element and cl_wc_is(t:,p:i,name:b"foreignObject")
+    if not stack.push(ClWcSvgFrame(node:i,svg:,conditional:,foreign:,contains:foreign)): return CL_WC_BAD
+    i=cl_wc_body(t:,p:i)
+    while stack.len!=0 and t.read_u32_le(stack.at(stack.len-1).node)==i:
+      let frame=stack.at(stack.len-1)
+      stack.pop()
+      let p=frame.node
+      if frame.contains and stack.len!=0:
+        let parent=stack.at(stack.len-1)
+        stack[stack.len-1]=ClWcSvgFrame(node:parent.node,svg:parent.svg,conditional:parent.conditional,foreign:parent.foreign,contains:true)
+      if t[p+20]!=1: continue
+      let a=cl_wc_attr(t:,p:,name:b"id")
+      if a!=0:
+        let id=cl_wc_literal(t:,p:a)
+        if id==0: return 0
+        let valid=frame.svg and not frame.conditional and frame.contains
+        if not targets.push(ClWcTarget(id:,site:p,valid:)): return CL_WC_BAD
+      if frame.svg and cl_wc_is(t:,p:p,name:b"use"):
+        let h=cl_wc_attr(t:,p:p,name:b"href")
+        let href=cl_wc_literal(t:,p:h)
+        if href!=0 and t.read_u32_le(href+12)>0 and t[href+21]==35:
+          if not uses.push(ClWcUse(href:,site:p)): return CL_WC_BAD
+  if uses.len==0 or targets.len==0: return 0
+  var slots:Arena[u32]=arena_new(0)
+  if not cl_wc_svg_index(t:,edit targets:,edit slots:): return CL_WC_BAD
+  var seen:Arena[u32]=arena_new(0)
+  for j in 0..<uses.len*2+1:
+    if not seen.push(0): return CL_WC_BAD
   var n:u32=0
   for j in 0..<uses.len:
     let use_row=uses.at(j)
     let site=use_row.site
     let h=use_row.href
     let id=t.tail(h+21).take(t.read_u32_le(h+12)).tail(1)
-    if cl_wc_target(t:,targets:,id:) and not cl_wc_seen(t:,dst:,n:,p:site):
+    let found=slots.at(cl_wc_target(t:,targets:,slots:,id:))
+    if found==0 or not targets.at(found-1).valid: continue
+    let key=t.read_u32_le(site+8)
+    var slot=key%seen.len
+    while seen.at(slot)!=0 and t.read_u32_le(seen.at(slot)+8)!=key: slot=(slot+1)%seen.len
+    if seen.at(slot)==0:
+      seen[slot]=site
       let start=cl_wc_begin(edit dst:,edit n:,p:site,code:2)
       cl_wc_put(edit dst:,edit n:,s:b"the `foreignObject` in `#")
       cl_wc_put(edit dst:,edit n:,s:id)

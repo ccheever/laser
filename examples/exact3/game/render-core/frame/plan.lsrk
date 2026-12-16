@@ -39,10 +39,3 @@ pub fn rc_plan_read(depth,own,colour,same_depth,bound: bool) -> u32:
 	if (not depth and own) or (not colour and same_depth): return 1
 	if not bound: return 2
 	return 0
-
-@export_abi
-pub fn rc_plan_target(depth_role,depth_target,positive,prior,identical,alias: bool) -> u32:
-	if depth_role!=depth_target: return 1
-	if not positive: return 2
-	if prior and not identical and not alias: return 3
-	return 0

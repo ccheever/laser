@@ -1,3 +1,6 @@
+from "types.lsrk" import KsTypeParts, KsStyleValue
+from "api.lsrk" import ks_typeface_key, ks_typeface_stack_lookup, ks_typeface_entry, ks_style_value_new, ks_style_value_store
+
 fn ks_len_uint(s: Slice[u8]) -> u32:
 	var first: u32=0
 	if s.len>0 and s[0]==43: first=1
@@ -102,3 +105,101 @@ fn ks_len_key(s: Slice[u8],family,comma: bool,edit dst: Slice[u8]) -> u64:
 	for i in 0..<s.len: n=num_byte(edit dst:,pos: n,c: as_u32(sc_lower(s[i])))
 	if family: n=num_byte(edit dst:,pos: n,c: 34)
 	return n
+
+// A projection is absent, a number, or a byte span in the original
+// value. Empty leading is an authored text value, unlike absent leading.
+@export_abi
+fn ks_len_project(kind,id: u32,s: Slice[u8],edit data: Slice[u64]) -> u32:
+	facets fuel
+	if data.len<2 or kind>6 or not num_utf8(s): return 0
+	var first: u32=0
+	var end=s.len
+	if kind==5:
+		var pair: FixedArray[u32,10]=fixed_new()
+		if not ks_len_parts(s:,edit dst: pair.as_mut_slice()): return 0
+		let fields=KsTypeParts(style: 0,weight: 2,size: 4,leading: 6,family: 8)
+		var field=fields.style
+		if id==65: field=fields.weight
+		else if id==64: field=fields.size
+		else if id==69: field=fields.leading
+		else if id==67: field=fields.family
+		else if id!=66: return 0
+		first=pair[field]
+		if first==SC_NONE: return 0
+		end=pair[field+1]
+	else if kind==2:
+		let trim=sc_trim(s)
+		first=trim.a
+		end=trim.b
+	let word=s.take(end).tail(first)
+	if kind==6 or (kind==5 and id==67):
+		let family=ks_len_family(word)
+		if family==SC_NONE: return 0
+		data[0]=f64_to_bits(i64_to_f64(as_i64(family)))
+		return 1
+	if kind==2 or (kind==5 and (id==65 or id==69)):
+		let v=num_parse_f64(word)
+		if v.status==0:
+			data[0]=v.bits
+			return 1
+		if kind==2 or id==65: return 0
+	data[0]=as_u64(first)
+	data[1]=as_u64(end)
+	return 2
+
+// All ones signals refusal. All ones minus one asks for a stack id.
+// Only the host calls the supplied closure. Retrying with its reply
+// never requests a second lookup, even for an undersized byte buffer.
+@export_abi
+fn ks_len_entry(kind: u32,s: Slice[u8],reply: u32,edit request: Slice[u32],edit dst: Slice[u8]) -> u64:
+	facets fuel
+	if kind>6 or request.len<2 or not num_utf8(s): return ~as_u64(0)
+	if kind<5: return num_bytes(edit dst:,pos: 0,s:)
+	let trim=sc_trim(s)
+	var at=trim.a
+	if kind==5:
+		var parts: FixedArray[u32,10]=fixed_new()
+		if not ks_len_parts(s:,edit dst: parts.as_mut_slice()): return ~as_u64(0)
+		at=parts[8]
+		if at==SC_NONE: return num_bytes(edit dst:,pos: 0,s: s.take(trim.b).tail(trim.a))
+	if reply==SC_NONE:
+		request[0]=at
+		request[1]=trim.b
+		if at==trim.b:
+			request[0]=0
+			request[1]=0
+		return 0xfffffffffffffffe
+	if reply>65535: return ~as_u64(0)
+	let prefix=num_bytes(edit dst:,pos: 0,s: s.take(at).tail(trim.a))
+	let start=num_byte(edit dst:,pos: prefix,c: 35)
+	return num_unsigned(edit dst:,pos: start,v: as_u64(reply))
+
+@export_abi
+fn ks_len_member_text(kind: u32,s: Slice[u8],edit dst: Slice[u8]) -> u64:
+	if kind==2: return num_bytes(edit dst:,pos: 0,s: b"system-ui")
+	if kind==1: return ks_len_key(s:,family: false,comma: false,edit dst:)
+	return num_bytes(edit dst:,pos: 0,s:)
+
+@export_abi
+fn ks_len_family_key(s: Slice[u8],edit dst: Slice[u8]) -> u64:
+	facets fuel
+	return ks_typeface_key(text: s,edit dst:)
+
+// Return the exclusive text endpoint beside the shared StyleValue.
+// The input owns its bytes until the public longhand has been copied.
+@export_abi
+fn ks_len_longhand(kind,id: u32,s: Slice[u8],edit values: Slice[u64]) -> u32:
+	facets fuel
+	if values.len<3: return SC_NONE
+	var part: FixedArray[u64,2]=fixed_new()
+	let code=ks_len_project(kind:,id:,s:,edit data: part.as_mut_slice())
+	if code==0: return SC_NONE
+	var value=ks_style_value_new()
+	if code==1:
+		value.tag=0
+		value.bits=part[0]
+	else:
+		value.tag=1
+		value.text=as_u32(part[0])
+	if not ks_style_value_store(edit data: values,at: 0,value:): return SC_NONE
+	return as_u32(part[1])

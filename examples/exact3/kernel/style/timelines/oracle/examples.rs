@@ -2,17 +2,27 @@ include!("timelines_reference.inc");
 use std::cell::Cell;
 fn emit(mode: u32, status: u32, s: &str, t: &str, v: [u64; 14]) {
     print!("timelines ");
-    for b in [mode, status, s.len() as u32, t.len() as u32]
-        .into_iter()
-        .flat_map(u32::to_le_bytes)
-        .chain(v.into_iter().flat_map(u64::to_le_bytes))
-        .chain(s.bytes())
-        .chain(t.bytes())
+    for b in [
+        mode,
+        status,
+        u32::try_from(s.len()).unwrap(),
+        u32::try_from(t.len()).unwrap(),
+    ]
+    .into_iter()
+    .flat_map(u32::to_le_bytes)
+    .chain(v.into_iter().flat_map(u64::to_le_bytes))
+    .chain(s.bytes())
+    .chain(t.bytes())
     {
         print!("{b:02x}")
     }
     println!();
 }
+fn parse_unlinked_anonymous(text: &str) -> ([u64; 5], String) {
+    let stored = AnimationTimeline(Some(text.to_owned()));
+    (anon(stored.anonymous().unwrap()), stored.css())
+}
+
 fn main() {
     for (mode, s) in ["--a", "auto", "all", "none", "normal", "auto"]
         .into_iter()
@@ -21,9 +31,17 @@ fn main() {
         assert_eq!(parse(mode as u32, s), None);
         emit(mode as u32, 2, s, "", [0; 14]);
     }
+    assert!(!is_linked());
+    let (v, css) = parse_unlinked_anonymous("scroll(root x)");
+    let mut data = [0; 14];
+    data[..5].copy_from_slice(&v);
+    emit(6, 3, "scroll(root x)", &css, data);
     link();
     link();
     assert!(is_linked());
+    // The default and a stored literal can print identically.
+    assert_eq!(AnimationTimeline::parse("auto"), Some(AnimationTimeline(None)));
+    assert_eq!(TimelineName::parse("none"), Some(TimelineName(None)));
     for s in include_str!("timelines_cases.inc").lines().chain([
         " --a,--b ",
         " -exact-clock( Pending ) ",
@@ -111,6 +129,29 @@ fn main() {
         v[0] = axis as u64;
         emit(9, reads_x(axis) as u32, "", "", v)
     }
+    emit(13, 1, CLOCK_FUNCTION.0, CLOCK_FUNCTION.1, [0; 14]);
+    for text in [
+        "normal",
+        "10% 50px",
+        "exit",
+        "10px 10px",
+        "exit -100% exit 0%",
+        "contain 50%",
+        "50px 10%",
+        "exit entry",
+        "80% 20%",
+    ] {
+        let r = AnimationRange::parse(text).unwrap();
+        let result = r.place([100., 300.], |key| match key {
+            RangeName::Exit => Some([250., 300.]),
+            RangeName::Entry => Some([100., 150.]),
+            _ => None,
+        });
+        let mut v = [0; 14];
+        v[..5].copy_from_slice(&range(r));
+        v[5..7].copy_from_slice(&result.map(f64::to_bits));
+        emit(12, 1, text, "", v);
+    }
     for x in [
         f32::INFINITY,
         f32::NEG_INFINITY,
@@ -126,12 +167,12 @@ fn main() {
                 i.0[side] = Some(other);
                 let mut v = [0; 14];
                 v[3..5].copy_from_slice(&inset(i));
-                emit(10, i.is_finite() as u32, "", "", v);
+                emit(10, i.is_finite() as u32, "", &i.css(), v);
                 let mut e = [RangeEdge::START, RangeEdge::END];
                 e[side].offset = other;
                 let r = AnimationRange(Some(e));
                 v[..5].copy_from_slice(&range(r));
-                emit(10, r.is_finite() as u32, "", "", v);
+                emit(11, r.is_finite() as u32, "", &r.css(), v);
             }
         }
     }

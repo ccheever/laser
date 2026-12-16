@@ -8,3 +8,8 @@ border.lsrk	39	> becomes >=	At equality the assignment only replaces one with on
 border.lsrk	74	> becomes >=	At equality both finite values equal the same positive ceiling. Infinity is also unchanged.
 border.lsrk	76	>= becomes >	A zero ratio occurs only at peak 0.33. The subtraction yields positive zero, the same bit pattern assigned by the clamp.
 border.lsrk	57	> becomes >=	No byte RGB triple has weighted linear luminance exactly 0.83077f32. The generator enumerates all triples with libm and the same operation order.
+links.lsrk	15	first: 0 becomes first: 1	An empty predicate reads only the length of a local range. The first index never escapes and does not affect the count.
+layers.lsrk	99	value.tag==21 becomes true	ks_shadow_find uses only status, count and the backing length. The local descriptor is discarded at the return.
+layers.lsrk	99	== becomes !=	Both kinds use ten words per layer. The only reader of this temporary descriptor is ks_shadow_find which ignores kind.
+layers.lsrk	99	value.tag==21 becomes false	The private list is only used for index validation. The tag is absent from both the bounds calculation and the returned color.
+sides.lsrk	54	n==0 becomes false	color_css always receives COLOR_LINEAR and 160 bytes. Its valid name and four numbers of at most 32 bytes each fit with the punctuation, so it cannot return zero.

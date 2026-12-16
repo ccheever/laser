@@ -4,8 +4,8 @@ fn ea_error(code:u32)->Result<(),&'static str> {
     // the bytes on every call, including a repeated error in the same slot.
     let mut buf=[0;128];
     let n=usize::try_from(ea_k::ea_view_message(code,&mut buf).unwrap()).unwrap();
-    let text=EA_MESSAGES[(code-1) as usize];
-    assert_eq!(text.as_bytes(),&buf[..n]);
+    let text=EA_MESSAGES.iter().copied().find(|s|s.as_bytes()==&buf[..n])
+        .expect("K returned a message without static storage");
     Err(text)
 }
 

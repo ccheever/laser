@@ -18,10 +18,16 @@ and the type tape from its algebra oracle. The adapter now calls
 ct_ag_display through cl_attrs_type_text for unsupported subjects,
 attribute errors and handler signatures.
 
-The integration adapter uses the scope projection from the live Rust visitor.
-Retain the distinction between absent and failed lookups. The match
-service needs a mutation's inner option type or a resource's inferred
-type, gate, offset, variant and field handles. Supply one assembler
+cl_attributes_scope now loads the borrowed declarations and region
+frames into the shared component directory, interns their types and
+names and uses ct_infer_occurrence. One short-lived file per query
+keeps occurrence zero local. Failed checks and absent names are
+distinct. Mutation payloads use the returned child type. A computed
+miss still requires a scoped checker. The published lookup reads
+checked rows but cannot produce the check or its diagnostic. Supply
+the live CtFileLease, shapes, checker and the original occurrence and
+scope IDs to share a cache across visits. Retain gate, offset, variant
+and field handles. Supply one assembler
 for the whole body. Allocate fresh labels per request, and keep source
 and string IDs live through resolution. K provides the pattern and
 binding instruction sequence. See pattern_adapter.rs for opcode replay.
@@ -55,23 +61,20 @@ A live K caller should retain the ClRoutePiece arena across calls.
 
 cl_routes_guards drives ClRouteGuards over the entire file. The adapter
 acknowledges each route_guard_full only after the builder returns. The
-open Route guard root resources service must expose cs_guard_root_resources
-on the original file and condition in the same generation. Return all
-root names reached through derives for the current phase 2 request.
-The function in contract/syntax/inline is private and the 636-file
-join lacks it. Native File and Expr references provide no CsAstLease
-handles. Supply the original and expanded visits, CtFileLease, scope,
-inference and compilation replies for that same job. The current join
-also lacks plan_builder_route_guard_full and the navigation frame's
-declaration, parameter and policy writers. Select them and lend the live
-builder, including resource and string indices. Keep ClLowerer.b and
+guard name seam is in use. The syntax owner's normalization adapter
+encodes the borrowed File, retaining the condition's postorder ID by
+identity. cl_routes_guard_names opens and publishes the original
+document and sends cl_guard_names bytes directly into phase 2.
+The parent now selects the Plan route writers. What is missing here
+is the live job's Plan storage, resource and string indices, typed
+predicate and path expression compiler, and entry's navigation
+frames. Keep ClLowerer.b and
 ClLowerer.types tied to that generation. See repro/route_path.lsrk.
 
 The tab projection supplies raw
 node and list widths. ClViewRow now owns all parents and limits.
 K walks the sealed tree, builds tab links and selects panels. For each scheduled
-guard, return the actual interned predicate range and the resource names
-from guard_root_resources. K collects unique resource IDs in Plan order
+guard, return the actual interned predicate range and the authored condition ID. K collects unique resource IDs in Plan order
 and returns the pending field location and hold slot index.
 
 The match visitor iterates K's ordered region schedule. For each
@@ -83,7 +86,7 @@ lowerer discards the failed private Plan. No later arm is requested.
 The adapter appends branch-free K leaf bytes through the active Asm.
 Keep labels, patches and callbacks in one body. The parent flat join
 selects plan_builder_code and plan_builder_bindings plus the CLI
-finalization helpers. Please include plan_builder_region and lend its
+finalization helpers. The parent now selects plan_builder_region. Lend its
 tables, cells, capacity, site store and index mapping for the live job.
 SVG and thunk schedules belong to components, outside match_view. The let
 scan now uses ClValueScope to hold the queried capture, ClScopeWalk
@@ -106,23 +109,27 @@ single builder for each region and its arm sites. Variant declaration
 order and counts travel with the checked scope. See repro/match_scope.lsrk.
 The pair ClMatchSubject and ClArmBindingSource comes from types.lsrk.
 
-For attrs K now calls cl_tags_attr_valued on projected expressions.
+For attrs cl_attrs_select now enters the shared element frame and
+calls cl_target_select. The reply determines early dispatch, reset,
+unknown attribute or catalogue ordinal. cl_target_placeholder uses
+the active control ID, including the distinction between absent
+and explicitly empty. cl_attrs and cl_attrs_target stay callable
+in K as the element provider's primitives.
 It stages ordinary style and property bindings and transfer prefixes
 via ClBindingBatch. Each submitted prefix uses cl_admit_bindings once.
 The adapter supplies the actual code pool. K rebases to the smallest
 window covering this batch and returns the original offsets after
 reading the admitted PlanRange. This standalone projection initializes
 only the bindings descriptor at PLAN_TABLE_BINDINGS. Other descriptor
-slots are inaccessible. The parent selector in oracle/shared.py takes
-its builder roots from shared/admission.lsrk and shared/cli_result.lsrk.
-It omits plan_builder_new.
-Please expose that constructor and lend the live tables, cells, capacity
+slots are inaccessible. The parent now selects plan_builder_new.
+Lend the live tables, cells, capacity
 and code arena through element callbacks so the range can attach once
 without a host vector. Drag Map owns its local label. K patches it at
 the active body position before returning the unterminated fragment.
-The missing reply is the active element's control,
-surface instance and font environment alongside the admitted range
-for typed_value and check_style. The current batch ends at each ABI
+The adapter projects the current tag, control, surface instance,
+font handle and binding count, with local typing and builder IDs.
+The missing handoff is an element owner retaining the same frame
+and admitted range through typed_value and check_style. The current batch ends at each ABI
 return. The parent must lend one builder and one batch across nested
 shorthand, media and style callbacks to attach their ranges in order.
 There is no authored CsAstLease or expanded instance mapping in this
@@ -152,12 +159,13 @@ and lifted pairs in ascending action order. The loader owns the
 checked component and signature handles for the duration of a call.
 K now stages PlanArgsRow entries and a PlanHandlersRow for zero or
 more completed arguments. cl_bind_push only stores property or style
-bindings. The handler needs plan_builder_node with typed event and
-argument arenas plus the element's admitted binding range. Expose a
-node operation accepting that range without appending the same
-bindings again. The current flat join omits plan_builder_node.
-Please also supply the active sharing and inline budget decisions and
-the typed event name lookup. Use distinct Cargo targets for stock
+bindings. Select plan_builder_node_attached from the published
+vendor/plan/shared/builder.lsrk along with its transitive dependencies.
+It accepts typed event and argument arenas plus the element's admitted
+binding range and avoids appending the same bindings twice. The current
+flat join omits this function. cl_handlers_kind now resolves the wire ID
+from the declared event name. The active sharing and inline budget
+decisions still belong to the enclosing visitor. Use distinct Cargo targets for stock
 and joined Plan. The adapter reuses expressions_append when installed.
 
 The shared typed service accepts a checked occurrence with its

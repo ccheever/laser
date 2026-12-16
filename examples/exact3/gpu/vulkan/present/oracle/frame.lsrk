@@ -1,0 +1,102 @@
+pub fn test_gv_frame_guards() -> bool:
+	var small: FixedArray[u64,5]=fixed_new()
+	var empty: FixedArray[u64,6]=fixed_new()
+	var receipt: FixedArray[u64,7]=fixed_new()
+	var short: FixedArray[u64,29]=fixed_new()
+	var q: FixedArray[u64,30]=fixed_new()
+	if gv_acquire(edit q: small.as_mut_slice())!=3: return false
+	if gv_acquire(edit q: empty.as_mut_slice())!=0: return false
+	empty[1]=1
+	if gv_acquire(edit q: empty.as_mut_slice())!=3: return false
+	if gv_present_receipt(edit q: receipt.as_mut_slice())!=3: return false
+	if gv_present_step(edit q: short.as_mut_slice())!=3: return false
+	return gv_present_step(edit q: q.as_mut_slice())==4
+
+pub fn test_gv_frame_stopped_prefix() -> bool:
+	var q: FixedArray[u64,39]=fixed_new()
+	q[0]=1
+	q[1]=3
+	q[6]=18446744073709551615
+	q[8]=4
+	q[17]=4
+	q[19]=4
+	q[28]=3
+	q[30]=2
+	q[31]=2
+	if gv_acquire(edit q: q.as_mut_slice())!=2: return false
+	return q[2]==0 and q[3]==0 and q[4]==0 and q[5]==2 and q[13]==4
+
+pub fn test_gv_frame_unfenced() -> bool:
+	var q: FixedArray[u64,30]=fixed_new()
+	q[13]=1
+	q[26]=1
+	q[27]=1
+	if gv_present_step(edit q: q.as_mut_slice())!=2 or q[21]!=1: return false
+	q[19]=1
+	if gv_present_step(edit q: q.as_mut_slice())!=0: return false
+	if q[14]!=0 or q[15]!=1: return false
+	if gv_present_step(edit q: q.as_mut_slice())!=4: return false
+	q[0]=1
+	q[1]=0
+	q[2]=0
+	q[3]=1
+	q[4]=1
+	q[5]=1
+	return gv_present_receipt(edit q: q.as_mut_slice())==0
+
+pub fn test_gv_notice_capacity() -> bool:
+	var short: FixedArray[u64,9]=fixed_new()
+	if gv_present_notice(edit q: short.as_mut_slice())!=3: return false
+	var q: FixedArray[u64,11]=fixed_new()
+	q[0]=3
+	if gv_present_notice(edit q: q.as_mut_slice())!=4: return false
+	q[0]=2
+	q[8]=4294967296
+	if gv_present_notice(edit q: q.as_mut_slice())!=4: return false
+	q[8]=4294967295
+	if gv_present_notice(edit q: q.as_mut_slice())!=0: return false
+	q[8]=0
+	if gv_present_notice(edit q: q.as_mut_slice())!=3 or q[10]!=4294967295: return false
+	q[9]=2
+	return gv_present_notice(edit q: q.as_mut_slice())==3
+
+pub fn test_gv_notice_unpaced() -> bool:
+	var q: FixedArray[u64,10]=fixed_new()
+	q[0]=1
+	q[3]=1
+	q[4]=2
+	q[5]=2
+	q[8]=4294967295
+	if gv_present_notice(edit q: q.as_mut_slice())!=0: return false
+	if q[6]!=0 or q[7]!=0: return false
+	q[2]=1
+	if gv_present_notice(edit q: q.as_mut_slice())!=5: return false
+	q[4]=1
+	if gv_present_notice(edit q: q.as_mut_slice())!=6: return false
+	q[5]=1
+	return gv_present_notice(edit q: q.as_mut_slice())==2 and q[6]==1 and q[7]==1
+
+pub fn test_gv_frame_bad_variant() -> bool:
+	var q: FixedArray[u64,17]=fixed_new()
+	q[0]=1
+	q[1]=1
+	q[8]=5
+	return gv_acquire(edit q: q.as_mut_slice())==4
+
+pub fn test_gv_frame_resume() -> bool:
+	var q: FixedArray[u64,30]=fixed_new()
+	q[0]=10
+	q[13]=1
+	q[20]=1
+	q[26]=1
+	if gv_present_step(edit q: q.as_mut_slice())!=1: return false
+	q[12]=9
+	if gv_present_step(edit q: q.as_mut_slice())!=4: return false
+	q[12]=10
+	q[13]=1
+	if gv_present_step(edit q: q.as_mut_slice())!=4: return false
+	q[13]=0
+	q[2]=1
+	q[3]=4294967292
+	if gv_present_step(edit q: q.as_mut_slice())!=0: return false
+	return q[20]==1 and q[28]==2 and q[21]==2

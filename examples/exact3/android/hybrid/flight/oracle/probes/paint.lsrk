@@ -1,0 +1,78 @@
+// Portable half of the Android paint witness. adb supplies a raw
+// screencap and UIAutomator supplies signed screen coordinates.
+fn ah_paint_word(raw: Slice[u8],i: u32) -> u32:
+	return as_u32(raw[i])|(as_u32(raw[i+1])<<8)|(as_u32(raw[i+2])<<16)|(as_u32(raw[i+3])<<24)
+
+fn ah_paint_edge(x: i32,limit: u32) -> u32:
+	if x<=0: return 0
+	if as_u32(x)>limit: return limit
+	return as_u32(x)
+
+fn ah_paint_ratio(n,total: u64) -> f64:
+	if total==0: return 0.0
+	return i64_to_f64(as_i64(n))/i64_to_f64(as_i64(total))
+
+// Words 0..4 carry sample and color counts. Words 5..8 are raw f64
+// ratios. Word 9 reports the three wait predicates and word 10 gives
+// the first active-route failure (red, background, exposed tree).
+fn ah_paint_verdict(edit sample: Slice[u64],hidden: bool) -> unit:
+	requires sample.len>=11
+	let red=ah_paint_ratio(n:sample[1],total:sample[0])
+	let blue=ah_paint_ratio(n:sample[2],total:sample[0])
+	let teal=ah_paint_ratio(n:sample[3],total:sample[0])
+	let clean=ah_paint_ratio(n:sample[4],total:sample[0])
+	sample[5]=f64_to_bits(red)
+	sample[6]=f64_to_bits(blue)
+	sample[7]=f64_to_bits(teal)
+	sample[8]=f64_to_bits(clean)
+	sample[9]=as_u64(red>0.65)+2*as_u64(blue>0.25)+4*as_u64(teal>0.25)
+	sample[10]=0
+	if red>0.01: sample[10]=1
+	else if clean<0.85: sample[10]=2
+	else if not hidden: sample[10]=3
+
+// 0 success, 1 short header, 2 truncated, 3 unsupported header,
+// 4 empty region, 5 short argument. The optional lower strip is
+// the final 80 rows of the detail banner in both APK variants.
+@export_abi
+pub fn ah_flight_paint(raw: Slice[u8],rect: Slice[i32],strip,hidden: bool,edit sample: Slice[u64]) -> u32:
+	facets fuel
+	if rect.len<4 or sample.len<11: return 5
+	if raw.len<16: return 1
+	let w=ah_paint_word(raw:,i:0)
+	let h=ah_paint_word(raw:,i:4)
+	let area=as_u64(w)*as_u64(h)
+	if area>as_u64((raw.len-12)/4): return 2
+	let base=raw.len-4*as_u32(area)
+	if base!=12 and base!=16: return 3
+	var top=rect[1]
+	if strip: top=rect[3]-%80
+	var inset: i32=12
+	let dx=(rect[2]-%rect[0])/4
+	let dy=(rect[3]-%top)/4
+	if dx<inset: inset=dx
+	if dy<inset: inset=dy
+	if inset<0: inset=0
+	let l=ah_paint_edge(x:rect[0]+%inset,limit:w)
+	let t=ah_paint_edge(x:top+%inset,limit:h)
+	let r=ah_paint_edge(x:rect[2]-%inset,limit:w)
+	let b=ah_paint_edge(x:rect[3]-%inset,limit:h)
+	if r<=l or b<=t: return 4
+	for i in 0..<5: sample[i]=0
+	var y=t
+	while y<b:
+		var x=l
+		while x<r:
+			let p=base+4*(w*y+x)
+			let red=raw[p]
+			let green=raw[p+1]
+			let blue=raw[p+2]
+			sample[0]+=1
+			if red>=180 and green<=80 and blue<=80: sample[1]+=1
+			if red<=80 and green<=130 and blue>=170: sample[2]+=1
+			if red<=60 and green>=110 and blue>=100: sample[3]+=1
+			if red>=230 and green>=230 and blue>=230: sample[4]+=1
+			x=x+4
+		y=y+4
+	ah_paint_verdict(edit sample:,hidden:)
+	return 0

@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+jni/notices.lsrk	4	1	>	>=	refused	0	if start>dst.len or src.len>dst.len-start: return 0xffffffff
+jni/notices.lsrk	4	1	>	>=	refused	0	if start>dst.len or src.len>dst.len-start: return 0xffffffff
+jni/notices.lsrk	12	1	>=	>	refused	0	while rest>=10:
+jni/notices.lsrk	12	1	rest>=10	false	refused	0	while rest>=10:
+jni/notices.lsrk	15	1	or	and	refused	0	if start>dst.len or n>dst.len-start: return 0xffffffff
+jni/notices.lsrk	15	1	>	>=	SURVIVED	1	if start>dst.len or n>dst.len-start: return 0xffffffff
+jni/notices.lsrk	15	1	start>dst.len or n>dst.len-start	false	refused	0	if start>dst.len or n>dst.len-start: return 0xffffffff
+jni/notices.lsrk	15	1	start>dst.len or n>dst.len-start	true	refused	0	if start>dst.len or n>dst.len-start: return 0xffffffff
+jni/notices.lsrk	15	1	>	>=	refused	0	if start>dst.len or n>dst.len-start: return 0xffffffff
+jni/notices.lsrk	17	1	<	<=	refused	0	for i in 0..<n:
+jni/notices.lsrk	25	1	or	and	refused	0	if tag==0 or tag>5: return 0xffffffff
+jni/notices.lsrk	25	1	tag==0 or tag>5	true	refused	0	if tag==0 or tag>5: return 0xffffffff
+jni/notices.lsrk	25	1	>	>=	refused	0	if tag==0 or tag>5: return 0xffffffff
+jni/notices.lsrk	25	1	==	!=	refused	0	if tag==0 or tag>5: return 0xffffffff
+jni/notices.lsrk	27	1	tag==1	true	refused	0	if tag==1: at=ah_notice_bytes(edit dst:,start:0,src:b"jni.string-overflow: ")
+jni/notices.lsrk	28	1	<=	<	refused	0	else if tag<=3: at=ah_notice_bytes(edit dst:,start:0,src:b"jni.array-overflow: ")
+jni/notices.lsrk	28	1	tag<=3	false	refused	0	else if tag<=3: at=ah_notice_bytes(edit dst:,start:0,src:b"jni.array-overflow: ")
+jni/notices.lsrk	28	1	tag<=3	true	refused	0	else if tag<=3: at=ah_notice_bytes(edit dst:,start:0,src:b"jni.array-overflow: ")
+jni/notices.lsrk	31	1	tag==4	false	refused	0	if tag==4: at=ah_notice_bytes(edit dst:,start:at,src:b".null: expected ")
+jni/notices.lsrk	31	1	==	!=	refused	0	if tag==4: at=ah_notice_bytes(edit dst:,start:at,src:b".null: expected ")
+jni/notices.lsrk	34	1	tag==1	false	refused	0	if tag==1: return ah_notice_bytes(edit dst:,start:at,src:b" utf16 units")
+jni/notices.lsrk	34	1	==	!=	refused	0	if tag==1: return ah_notice_bytes(edit dst:,start:at,src:b" utf16 units")
+jni/notices.lsrk	34	1	tag==1	true	refused	0	if tag==1: return ah_notice_bytes(edit dst:,start:at,src:b" utf16 units")
+jni/notices.lsrk	35	1	tag==2	false	refused	0	if tag==2: return ah_notice_bytes(edit dst:,start:at,src:b" items")
+jni/notices.lsrk	35	1	tag==2	true	refused	0	if tag==2: return ah_notice_bytes(edit dst:,start:at,src:b" items")
+jni/notices.lsrk	36	1	==	!=	refused	0	if tag==3: return ah_notice_bytes(edit dst:,start:at,src:b" bytes")
+jni/notices.lsrk	37	1	tag==4	true	refused	0	if tag==4: return ah_notice_bytes(edit dst:,start:at,src:b" words")
+jni/notices.lsrk	37	1	tag==4	false	refused	0	if tag==4: return ah_notice_bytes(edit dst:,start:at,src:b" words")
+jni/notices.lsrk	39	1	<	<=	refused	0	if got<0:
+jni/notices.lsrk	47	1	and	or	refused	0	if op==1 and not yes: return 2
+jni/notices.lsrk	47	1	op==1 and not yes	true	refused	0	if op==1 and not yes: return 2
+jni/notices.lsrk	48	1	op==2 and yes	true	refused	0	if op==2 and yes: return 3
+jni/notices.lsrk	48	1	and	or	refused	0	if op==2 and yes: return 3
+jni/notices.lsrk	49	1	op==3	true	refused	0	if op==3: return 4
+jni/notices.lsrk	49	1	==	!=	refused	0	if op==3: return 4
+jni/notices.lsrk	49	1	op==3	false	refused	0	if op==3: return 4
+jni/notices.lsrk	54	1	dst.len!=src.len	false	refused	0	if dst.len!=src.len: return false
+jni/notices.lsrk	54	1	!=	==	refused	0	if dst.len!=src.len: return false
+jni/notices.lsrk	54	1	false	true	refused	0	if dst.len!=src.len: return false
+jni/notices.lsrk	54	1	dst.len!=src.len	true	refused	0	if dst.len!=src.len: return false

@@ -1,6 +1,6 @@
-from "records.lsrk" import GdsGraph, GdsStatus, GdsShape, GdsAbout
+from "records.lsrk" import GdsGraph, GdsStatus, GdsShape
 from "shapes.lsrk" import gds_graph, gds_shape_read, gds_shape_decode, gds_shape_declare, gds_shape_find, gds_shape_copy, gds_shape_set_id, gds_shape_equal, gds_shape_encode, gds_shape_least
-from "shapes.lsrk" import gds_shape_evolved, gds_shape_order, gds_shape_plan, gds_shape_evolve, gds_shape_convert, gds_shape_path, gds_about
+from "shapes.lsrk" import gds_shape_path
 
 // Record 99 with fields 7: U16 and 4: U8, then 4: U8, 7: U16, 9: Bool.
 const GDT_OLD: Slice[u8]=b"\x0f\x63\x00\x00\x00\x00\x00\x00\x00\x02\x00\x00\x00\x07\x00\x00\x00\x02\x04\x00\x00\x00\x01"
@@ -10,6 +10,9 @@ const GDT_OLD_TYPES: Slice[u8]=b"\x04\x00\x00\x00Unit\x00\x00\x00\x00\x00\x00\x0
 const GDT_NOW_DEFAULTS: Slice[u8]=b"\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\xff\x01\x00\x00\x00\x01"
 const GDT_NONE: u32=4294967295
 const GDT_HEAD: u32=12
+// Record 99 { 1: Option(U8) } and enum 7 { 0: (1: U8) }.
+const GDT_OPT: Slice[u8]=b"\x0f\x63\x00\x00\x00\x00\x00\x00\x00\x01\x00\x00\x00\x01\x00\x00\x00\x0e\x01"
+const GDT_ENUM: Slice[u8]=b"\x10\x07\x00\x00\x00\x00\x00\x00\x00\x01\x00\x00\x00\x00\x00\x00\x00\x01\x00\x00\x00\x01\x00\x00\x00\x01"
 
 fn gdt_same(a, b: Slice[u8]) -> bool:
 	if a.len!=b.len: return false
@@ -35,11 +38,12 @@ pub fn test_gds_shape_decode_round_trip() -> bool:
 @export_abi
 pub fn test_gds_shape_room() -> bool:
 	var list0: FixedArray[u32, 1]=fixed_new()
-	var small: FixedArray[u64, 40]=fixed_new()
+	// One word short of a header and three nodes.
+	var small: FixedArray[u64, 35]=fixed_new()
 	var bytes: FixedArray[u8, 8]=fixed_new()
 	var graph=gds_graph()
 	let s=gds_shape_declare(edit graph:, edit words: small.as_mut_slice(), edit bytes: bytes.as_mut_slice(), wire: GDT_OLD, names: GDT_OLD_NAMES, types: b"", defaults: b"", retired: list0.as_slice().take(0), marks: list0.as_slice().take(0))
-	if s.code!=8 or s.words!=12+8*GDT_OLD.len or s.bytes!=GDT_OLD_NAMES.len: return false
+	if s.code!=8 or s.words!=36 or s.bytes!=GDT_OLD_NAMES.len: return false
 	if graph.shapes!=0 or graph.words!=0 or graph.bytes!=0: return false
 	var words: FixedArray[u64, 512]=fixed_new()
 	var room: FixedArray[u8, 64]=fixed_new()
@@ -107,40 +111,6 @@ pub fn test_gds_shape_declare_refusals() -> bool:
 	return graph.shapes==1 and graph.words==12+24 and graph.bytes==0
 
 @export_abi
-pub fn test_gds_shape_migrate() -> bool:
-	var list0: FixedArray[u32, 1]=fixed_new()
-	var words: FixedArray[u64, 1024]=fixed_new()
-	var bytes: FixedArray[u8, 256]=fixed_new()
-	var graph=gds_graph()
-	let old=gds_shape_decode(edit graph:, edit words: words.as_mut_slice(), src: GDT_OLD).shape
-	let now=gds_shape_declare(edit graph:, edit words: words.as_mut_slice(), edit bytes: bytes.as_mut_slice(), wire: GDT_NOW, names: b"", types: b"", defaults: GDT_NOW_DEFAULTS, retired: list0.as_slice().take(0), marks: list0.as_slice().take(0)).shape
-	if old==GDT_NONE or now==GDT_NONE: return false
-	var mapping: FixedArray[u32, 8]=fixed_new()
-	let e=gds_shape_evolved(graph:, words: words.as_slice(), old:, now:, ty: 99, edit mapping: mapping.as_mut_slice())
-	if e.code!=0 or mapping[0]!=0 or mapping[1]!=16 or mapping[2]!=8: return false
-	var order: FixedArray[u32, 8]=fixed_new()
-	if gds_shape_order(graph:, words: words.as_slice(), old:, limit: 24, edit order: order.as_mut_slice())!=1 or order[0]!=0: return false
-	var entries: FixedArray[u32, 8]=fixed_new()
-	let plan=gds_shape_plan(graph:, words: words.as_slice(), old:, now:, mapping: mapping.as_slice(), p: 0, edit entries: entries.as_mut_slice())
-	if plan.code!=0 or plan.written!=1 or plan.read!=2 or entries[0]!=7 or entries[2]!=4: return false
-	var dst: FixedArray[u8, 16]=fixed_new()
-	var offsets: FixedArray[u32, 8]=fixed_new()
-	let v=gds_shape_evolve(graph:, words: words.as_slice(), bytes: bytes.as_slice(), old:, now:, src: b"\x05\x01\x03", edit dst: dst.as_mut_slice(), edit offsets: offsets.as_mut_slice(), fault: 0, read_limit: GDT_NONE)
-	if v.code!=0 or v.read!=3: return false
-	var conv: FixedArray[u8, 16]=fixed_new()
-	var placed: FixedArray[u32, 64]=fixed_new()
-	var work: FixedArray[u32, 64]=fixed_new()
-	let c=gds_shape_convert(graph:, words: words.as_slice(), bytes: bytes.as_slice(), old:, now:, src: b"\x05\x01\x03", holes: list0.as_slice().take(0), steps: list0.as_slice().take(0), edit dst: conv.as_mut_slice(), edit placed: placed.as_mut_slice(), edit work: work.as_mut_slice(), mode: 0, fault: 0)
-	if c.code!=0 or c.written!=4 or not gdt_same(a: conv.as_slice().take(4), b: b"\x03\x05\x01\x01"): return false
-	let back=gds_shape_evolved(graph:, words: words.as_slice(), old: now, now: old, ty: 99, edit mapping: mapping.as_mut_slice())
-	if back.code!=3 or back.ty!=99 or back.tag!=9: return false
-	return gds_about(kind: 2, name: 1, cap: 9, child: 3, count: 4, hint: 5).cap==9
-
-// Record 99 { 1: Option(U8) } and enum 7 { 0: (1: U8) }.
-const GDT_OPT: Slice[u8]=b"\x0f\x63\x00\x00\x00\x00\x00\x00\x00\x01\x00\x00\x00\x01\x00\x00\x00\x0e\x01"
-const GDT_ENUM: Slice[u8]=b"\x10\x07\x00\x00\x00\x00\x00\x00\x00\x01\x00\x00\x00\x00\x00\x00\x00\x01\x00\x00\x00\x01\x00\x00\x00\x01"
-
-@export_abi
 pub fn test_gds_shape_guards() -> bool:
 	var none: FixedArray[u32, 4]=fixed_new()
 	var words: FixedArray[u64, 1024]=fixed_new()
@@ -183,7 +153,7 @@ pub fn test_gds_shape_guards() -> bool:
 	if s.code!=8 or s.words!=1024 or s.bytes!=GDT_OLD_NAMES.len: return false
 	var small: FixedArray[u64, 16]=fixed_new()
 	let t=gds_shape_declare(edit graph: other, edit words: small.as_mut_slice(), edit bytes: bytes.as_mut_slice(), wire: GDT_OLD, names: GDT_OLD_NAMES, types: b"", defaults: b"", retired: e.take(0), marks: e.take(0))
-	if t.code!=8 or t.words!=12+8*GDT_OLD.len or t.bytes!=256: return false
+	if t.code!=8 or t.words!=36 or t.bytes!=256: return false
 	// Copying into exactly the used words asks for the copy's size.
 	let c=gds_shape_copy(edit graph:, edit words: words.as_mut_slice().take_mut(end), shape: a)
 	if c.code!=8 or c.words!=end+36 or graph.shapes!=2: return false
@@ -205,6 +175,9 @@ pub fn test_gds_shape_declare_streams() -> bool:
 	marks[0]=GDT_NONE
 	marks[1]=GDT_NONE
 	if gds_shape_declare(edit graph:, edit words: words.as_mut_slice(), edit bytes: bytes.as_mut_slice(), wire: GDT_OLD, names: b"", types: b"", defaults: b"", retired: e.take(0), marks: marks.as_slice().take(2)).why!=6: return false
+	// A Str<1> default "x" with one byte after it. Rust's or_default
+	// refuses it as Invalid(5) when read; the declaration refuses it here.
+	if gds_shape_declare(edit graph:, edit words: words.as_mut_slice(), edit bytes: bytes.as_mut_slice(), wire: b"\x0f\x1f\x00\x00\x00\x00\x00\x00\x00\x01\x00\x00\x00\x0a\x00\x00\x00\x0b", names: b"", types: b"", defaults: b"\xff\xff\xff\xff\x06\x00\x00\x00\x01\x00\x00\x00\x78\x00", retired: e.take(0), marks: e.take(0)).why!=4: return false
 	if graph.shapes!=0: return false
 	// A variant's field may have a default.
 	let v=gds_shape_declare(edit graph:, edit words: words.as_mut_slice(), edit bytes: bytes.as_mut_slice(), wire: GDT_ENUM, names: b"", types: b"", defaults: b"\xff\xff\xff\xff\xff\xff\xff\xff\x01\x00\x00\x00\x07", retired: e.take(0), marks: e.take(0))
@@ -215,34 +188,43 @@ pub fn test_gds_shape_declare_streams() -> bool:
 	if not gds_shape_set_id(graph:, edit words: words.as_mut_slice(), shape: v.shape, id: 4): return false
 	return gds_shape_find(graph:, words: words.as_slice(), id: 4)==v.shape and words[v.shape+GDT_HEAD+9]==4
 
+// E06: U8 [42] evolved with no offset slots asks for one slot; with the
+// slot and no output it asks for one byte; with both it writes 42.
+// E27 in small: a Bool shape at the front of 4,096 zero bytes reads one
+// byte into a header and one node, however long the rest is. A record
+// of one U8 field asks for exactly its two nodes.
 @export_abi
-pub fn test_gds_shape_migration_guards() -> bool:
-	var none: FixedArray[u32, 4]=fixed_new()
-	var words: FixedArray[u64, 1024]=fixed_new()
-	var bytes: FixedArray[u8, 256]=fixed_new()
+pub fn test_gds_shape_decode_front() -> bool:
+	var zeros: FixedArray[u8, 4096]=fixed_new()
+	var words: FixedArray[u64, 64]=fixed_new()
 	var graph=gds_graph()
-	let e=none.as_slice()
-	let old=gds_shape_decode(edit graph:, edit words: words.as_mut_slice(), src: GDT_OLD).shape
-	let now=gds_shape_declare(edit graph:, edit words: words.as_mut_slice(), edit bytes: bytes.as_mut_slice(), wire: GDT_NOW, names: b"", types: b"", defaults: GDT_NOW_DEFAULTS, retired: e.take(0), marks: e.take(0)).shape
-	var mapping: FixedArray[u32, 8]=fixed_new()
-	if gds_shape_evolved(graph:, words: words.as_slice(), old: 5, now:, ty: 99, edit mapping: mapping.as_mut_slice()).why!=1: return false
-	if gds_shape_evolved(graph:, words: words.as_slice(), old:, now: 5, ty: 99, edit mapping: mapping.as_mut_slice()).why!=1: return false
-	if gds_shape_evolved(graph:, words: words.as_slice(), old:, now:, ty: 99, edit mapping: mapping.as_mut_slice()).code!=0: return false
-	var entries: FixedArray[u32, 8]=fixed_new()
-	if gds_shape_plan(graph:, words: words.as_slice(), old:, now:, mapping: mapping.as_slice(), p: 24, edit entries: entries.as_mut_slice()).why!=7: return false
-	if gds_shape_plan(graph:, words: words.as_slice(), old:, now:, mapping: mapping.as_slice(), p: 16, edit entries: entries.as_mut_slice()).code!=0: return false
-	var dst: FixedArray[u8, 16]=fixed_new()
-	var offsets: FixedArray[u32, 8]=fixed_new()
-	if gds_shape_evolve(graph:, words: words.as_slice(), bytes: bytes.as_slice(), old: 5, now:, src: b"\x05\x01\x03", edit dst: dst.as_mut_slice(), edit offsets: offsets.as_mut_slice(), fault: 0, read_limit: GDT_NONE).why!=1: return false
-	if gds_shape_evolve(graph:, words: words.as_slice(), bytes: bytes.as_slice().take(graph.bytes-1), old:, now:, src: b"\x05\x01\x03", edit dst: dst.as_mut_slice(), edit offsets: offsets.as_mut_slice(), fault: 0, read_limit: GDT_NONE).why!=1: return false
-	let v=gds_shape_evolve(graph:, words: words.as_slice(), bytes: bytes.as_slice().take(graph.bytes), old:, now:, src: b"\x05\x01\x03", edit dst: dst.as_mut_slice(), edit offsets: offsets.as_mut_slice(), fault: 0, read_limit: GDT_NONE)
-	if v.code!=0 or v.written!=4 or not gdt_same(a: dst.as_slice().take(4), b: b"\x03\x05\x01\x01"): return false
-	// Conversion refuses an invalid handle and bytes short of the graph's.
-	var list0: FixedArray[u32, 1]=fixed_new()
-	var conv: FixedArray[u8, 16]=fixed_new()
-	var placed: FixedArray[u32, 64]=fixed_new()
-	var work: FixedArray[u32, 64]=fixed_new()
-	if gds_shape_convert(graph:, words: words.as_slice(), bytes: bytes.as_slice(), old: 5, now:, src: b"\x05\x01\x03", holes: list0.as_slice().take(0), steps: list0.as_slice().take(0), edit dst: conv.as_mut_slice(), edit placed: placed.as_mut_slice(), edit work: work.as_mut_slice(), mode: 0, fault: 0).why!=1: return false
-	if gds_shape_convert(graph:, words: words.as_slice(), bytes: bytes.as_slice().take(graph.bytes-1), old:, now:, src: b"\x05\x01\x03", holes: list0.as_slice().take(0), steps: list0.as_slice().take(0), edit dst: conv.as_mut_slice(), edit placed: placed.as_mut_slice(), edit work: work.as_mut_slice(), mode: 0, fault: 0).why!=1: return false
-	let c=gds_shape_convert(graph:, words: words.as_slice(), bytes: bytes.as_slice().take(graph.bytes), old:, now:, src: b"\x05\x01\x03", holes: list0.as_slice().take(0), steps: list0.as_slice().take(0), edit dst: conv.as_mut_slice(), edit placed: placed.as_mut_slice(), edit work: work.as_mut_slice(), mode: 0, fault: 0)
-	return c.code==0 and c.written==4 and gdt_same(a: conv.as_slice().take(4), b: b"\x03\x05\x01\x01")
+	let one=gds_shape_decode(edit graph:, edit words: words.as_mut_slice().take_mut(GDT_HEAD+8), src: zeros.as_slice())
+	if one.code!=0 or one.read!=1 or one.shape!=0 or graph.words!=GDT_HEAD+8: return false
+	var rec: FixedArray[u8, 4096]=fixed_new()
+	let wire: Slice[u8]=b"\x0f\x63\x00\x00\x00\x00\x00\x00\x00\x01\x00\x00\x00\x01\x00\x00\x00\x01"
+	for i in 0..<wire.len:
+		rec[i]=wire[i]
+	let short=gds_shape_decode(edit graph:, edit words: words.as_mut_slice().take_mut(2*GDT_HEAD+8), src: rec.as_slice())
+	if short.code!=8 or short.words!=2*GDT_HEAD+24: return false
+	let two=gds_shape_decode(edit graph:, edit words: words.as_mut_slice().take_mut(2*GDT_HEAD+24), src: rec.as_slice())
+	return two.code==0 and two.read==wire.len and graph.shapes==2
+
+// F11: enum 23 with one empty variant, tag 5. A variant's planned flag
+// is 0 or 1 (Rust's Planned holds a bool); 2, 3 and MAX are refused.
+@export_abi
+pub fn test_gds_shape_planned_marks() -> bool:
+	var words: FixedArray[u64, 512]=fixed_new()
+	var bytes: FixedArray[u8, 16]=fixed_new()
+	var marks: FixedArray[u32, 2]=fixed_new()
+	var none: FixedArray[u32, 1]=fixed_new()
+	var graph=gds_graph()
+	let wire: Slice[u8]=b"\x10\x17\x00\x00\x00\x00\x00\x00\x00\x01\x00\x00\x00\x05\x00\x00\x00\x00\x00\x00\x00"
+	marks[0]=GDT_NONE
+	for flag in 0..<4:
+		marks[1]=flag
+		let s=gds_shape_declare(edit graph:, edit words: words.as_mut_slice(), edit bytes: bytes.as_mut_slice(), wire:, names: b"", types: b"", defaults: b"", retired: none.as_slice().take(0), marks: marks.as_slice())
+		if flag<2 and s.code!=0: return false
+		if flag>=2 and (s.code!=9 or s.why!=6 or s.read!=0 or s.written!=0): return false
+	marks[1]=GDT_NONE
+	let t=gds_shape_declare(edit graph:, edit words: words.as_mut_slice(), edit bytes: bytes.as_mut_slice(), wire:, names: b"", types: b"", defaults: b"", retired: none.as_slice().take(0), marks: marks.as_slice())
+	return t.code==9 and t.why==6 and graph.shapes==2

@@ -69,34 +69,52 @@ its Rust body must defeat this test of dependency on K. A marker
 confirms the selected replacement executed. Only the test build
 contains these alternatives.
 
-## Replaying the evidence
+## Third audit
 
-The full command checks the compiler identity and the path, completion
-status, test names and counts in the version 2 report. A timeout or
-entry error cannot count as a rejected mutant. Each adapter caps
-estimates and geometric growth at u32::MAX before borrowing storage.
-The public bridge still needs each packed loan to fit a u32 length.
+### A-1. Missing Wasm linker
 
-oracle/sweep-inputs.json records two historical inputs. Each key is the
-compiler revision. The replay digest is SHA-256 over the compact JSON
-array of the revision and the path-to-SHA-256 map, with sorted keys.
-The map covers the implementations, vendors, vectors, tests and replay
-code. The other map gives the SHA-256 of each raw sample. The earlier
-inputs are in commit cdea6a9d7c. The new samples used the K and replay
-inputs in 22c45d9e45. Later tests of remaining changes are identified
-in oracle/rechecks.tsv. The check never uses cached samples to skip
-its own mutation list.
+The driver builds the final Wasm suite after generation, integration
+and mutation verification. The final link remains mandatory. The
+evidence writer runs on failure too. A deliberately failed link in the
+Slice driver exited 1 with 1,000,013 comparisons, four stock bypass
+refusals and all 42 named fault witnesses still in the report. All
+three ordinary checks completed the link and executed every Wasm case.
 
-## Results
+### A-3. Differential and integration evidence
 
-The isolated rerun passed 365 cases on all three arms and Wasm, rejected
-110 listed mutations including HM2, and matched 9,000,000 generated
-inputs. The web file matched all 131,829 K bytes for 1,139 rows.
-Suppressing start or finish eliminated the trace. All eight early
-returns and all eight stock substitutions were detected.
+All nine generators matched stock Rust on one million cases each.
+These include host_timing_json and host_work. The splice generator
+also compares the streamed range and positions to Rust on every pair.
+The two crate and 14 host-engine tests passed. Stock and overlay
+token_edit_publications matched on 1,139 rows and all 131,776 K output
+bytes reached the file. Skipping either timing call removed the trace.
+All eight early returns and eight stock substitutions were detected.
+The six public source boundaries listed in coverage.csv remain partial.
+K now emits the lease error wrapper around the flattened serde diagnostic.
 
-An earlier run sharing a Cargo target directory with a different
-workspace failed in the host-engine doctest step with E0463 for
-exact_session. With isolated output, both host tests, all 14 host-engine
-tests and the doctest step passed. The host check includes those steps
-without a retry or an exclusion.
+### Large fields
+
+The overlay uses handles for timing stages and work keys and values,
+and for strings written to Stage and Stored. The K base_quote function
+escapes each piece. K still chooses JSON layout and field order.
+host_match accumulates a u64 offset across aligned windows, and
+host_position continues the byte column across windows. Packed container
+shapes, whole JSON parser inputs and unrelated host APIs still have u32
+limits. The public serde interfaces remain partial.
+
+oracle/loans.rs checks split scalars, escapes and literal handle-shaped
+data. oracle/large.rs exercised 4,294,967,309 input bytes. The complete
+payload matched, with the output size and peak RSS in oracle/large.json.
+A whole structural frame still has to fit the K ABI.
+
+### Replay and mutation evidence
+
+The full check passed 315 Rust vectors and 55 additional cases on
+each of the three arms and all 370 in Wasm. The runtime probe entered
+all 103 local implementation functions. The named list refused
+110 changes at the current pin. The compiler, joined suite, tests,
+scripts and individual refusal witnesses are in oracle/faults.json.
+The separate sampled runs retain their original pins and hashes in
+oracle/sweep-inputs.json. Only the edited implementations were sampled
+again, with a fixed-vector fast stage, two jobs and at most 40 faults.
+oracle/rechecks.tsv lists follow-up tests and equivalent changes.

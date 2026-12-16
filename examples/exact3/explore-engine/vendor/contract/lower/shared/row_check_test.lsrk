@@ -1,0 +1,143 @@
+from "types.lsrk" import ClRow, ClTyping, ClBroken
+from "row_check.lsrk" import ClRowCheck, cl_row_check_begin, cl_row_check_next, cl_row_check_reply, cl_row_check_publish
+
+fn cl_review_sample(fonts, computed, target, ancestors, physical: u32, inherited: bool) -> ClRowCheck:
+  let row=ClRow(attr: 12, places: 8, fonts:, computed:, within: 3)
+  let typing=ClTyping(scope: 4, shapes: 5)
+  return cl_row_check_begin(generation: 7, context: 11, ordinal: 1, row:, typing:, target:, inherited:, ancestors:, physical:)
+
+pub fn test_cl_row_check_fonts() -> bool:
+  facets fuel
+  let none: u32=4294967295
+  var within: FixedArray[u32,2]=fixed_new()
+  within[0]=6
+  within[1]=7
+  for i in 0..<4:
+    var s=cl_review_sample(fonts: 8, computed: none, target: 0, ancestors: 2, physical: 1, inherited: false)
+    for j in 0..<3:
+      var op: u32=8
+      if j==2: op=9
+      if cl_row_check_next(edit state: s, generation: 7, name: b"font", within: within.as_slice(), styles: b"0")!=op: return false
+      if s.input!=6+j or s.uses!=none: return false
+      if cl_row_check_reply(edit state: s, generation: 7, serial: as_u64(j)+1, op:, value: 42, error: none, span: 0): return false
+      var error=none
+      if i==j: error=13
+      if not cl_row_check_reply(edit state: s, generation: 7, serial: as_u64(j), op:, value: 42, error:, span: 0): return false
+      if i==j: break
+    if i<3:
+      if s.phase!=3 or s.verdict!=none-2 or s.error!=none or s.uses!=none: return false
+      if cl_row_check_next(edit state: s, generation: 7, name: b"font", within: within.as_slice(), styles: b"0")!=none: return false
+    else:
+      if cl_row_check_next(edit state: s, generation: 7, name: b"font", within: within.as_slice(), styles: b"0")!=2: return false
+      if s.input!=12 or s.uses!=42 or s.completed!=3: return false
+      if cl_row_check_reply(edit state: s, generation: 7, serial: 3, op: 2, value: 2, error: none, span: 0): return false
+      if not cl_row_check_reply(edit state: s, generation: 7, serial: 3, op: 2, value: 0, error: none, span: 0): return false
+      if s.verdict!=none-2 or s.phase!=3: return false
+  return true
+
+pub fn test_cl_row_check_family() -> bool:
+  facets fuel
+  let none: u32=4294967295
+  var within: FixedArray[u32,1]=fixed_new()
+  var s=cl_review_sample(fonts: 0, computed: none, target: 0, ancestors: 0, physical: 0, inherited: false)
+  let empty=within.as_slice().take(0)
+  if cl_row_check_next(edit state: s, generation: 7, name: b"font-family", within: empty, styles: b"")!=9: return false
+  if cl_row_check_reply(edit state: s, generation: 7, serial: 0, op: 9, value: none, error: none, span: 0): return false
+  if not cl_row_check_reply(edit state: s, generation: 7, serial: 0, op: 9, value: 3, error: none, span: 0): return false
+  if s.uses!=3: return false
+  if cl_row_check_next(edit state: s, generation: 7, name: b"font-family", within: empty, styles: b"")!=3: return false
+  if s.uses!=none or not cl_row_check_reply(edit state: s, generation: 7, serial: 1, op: 3, value: 1, error: none, span: 0): return false
+  return s.phase==2 and s.verdict==none-1
+
+fn cl_review_component(i: u32) -> bool:
+  facets fuel
+  let none: u32=4294967295
+  var within: FixedArray[u32,1]=fixed_new()
+  let empty=within.as_slice().take(0)
+  let ids=b"\x1c\x1d\x1e"
+  var s=cl_review_sample(fonts: none, computed: none, target: 5, ancestors: 0, physical: 3, inherited: false)
+  var broken: Arena[ClBroken]=arena_new(0)
+  var verdicts: FixedArray[u32,2]=fixed_new()
+  verdicts[1]=none
+  if cl_row_check_publish(edit state: s, generation: 7, edit verdicts: verdicts.as_mut_slice(), edit broken:): return false
+  for j in 0..<3:
+    if cl_row_check_next(edit state: s, generation: 7, name: b"padding", within: empty, styles: ids)!=4: return false
+    if s.part!=j or s.input!=28+j or s.serial!=as_u64(j): return false
+    if cl_row_check_reply(edit state: s, generation: 7, serial: as_u64(j), op: 4, value: 0, error: 77, span: none-2): return false
+    var err=none
+    if i==j: err=77
+    if not cl_row_check_reply(edit state: s, generation: 7, serial: as_u64(j), op: 4, value: 0, error: err, span: j): return false
+    if i==j: break
+  let last=s.serial
+  if cl_row_check_reply(edit state: s, generation: 7, serial: last, op: 4, value: 0, error: 91, span: 4): return false
+  if cl_row_check_publish(edit state: s, generation: 6, edit verdicts: verdicts.as_mut_slice(), edit broken:): return false
+  if not cl_row_check_publish(edit state: s, generation: 7, edit verdicts: verdicts.as_mut_slice(), edit broken:): return false
+  if s.phase!=5 or verdicts[0]!=0: return false
+  if i==3:
+    if verdicts[1]!=none-1 or broken.len!=0: return false
+  else if verdicts[1]!=i or broken.len!=1 or broken.at(0).row!=1 or broken.at(0).error!=77:
+    return false
+  return true
+
+pub fn test_cl_row_check_components() -> bool:
+  facets fuel
+  for i in 0..<4:
+    if not cl_review_component(i:): return false
+  return true
+
+pub fn test_cl_row_check_values() -> bool:
+  facets fuel
+  let none: u32=4294967295
+  var within: FixedArray[u32,1]=fixed_new()
+  let empty=within.as_slice().take(0)
+  for i in 0..<3:
+    var computed=none
+    if i==2: computed=9
+    var s=cl_review_sample(fonts: none, computed:, target: 0, ancestors: 0, physical: 1, inherited: false)
+    var op=cl_row_check_next(edit state: s, generation: 7, name: b"gap", within: empty, styles: b"Z")
+    if i<2:
+      if op!=10 or s.input!=12: return false
+      if cl_row_check_reply(edit state: s, generation: 7, serial: 0, op:, value: 2, error: none, span: 0): return false
+      if cl_row_check_reply(edit state: s, generation: 7, serial: 0, op:, value: 0, error: 0, span: 0): return false
+      if not cl_row_check_reply(edit state: s, generation: 7, serial: 0, op:, value: i, error: none, span: 0): return false
+      op=cl_row_check_next(edit state: s, generation: 7, name: b"gap", within: empty, styles: b"Z")
+    if op!=7-i or s.input!=12 or s.row.computed!=computed or s.typing.scope!=4 or s.typing.shapes!=5: return false
+    let serial=s.serial
+    if not cl_row_check_reply(edit state: s, generation: 7, serial:, op:, value: 0, error: none, span: 0): return false
+    if s.phase!=2 or s.verdict!=none-1: return false
+  return true
+
+pub fn test_cl_row_check_boundaries() -> bool:
+  facets fuel
+  let none: u32=4294967295
+  var within: FixedArray[u32,1]=fixed_new()
+  within[0]=none
+  let empty=within.as_slice().take(0)
+  var s=cl_review_sample(fonts: 1, computed: none, target: 5, ancestors: 1, physical: 1, inherited: true)
+  if cl_row_check_next(edit state: s, generation: 6, name: b"padding", within: within.as_slice(), styles: b"x")!=none: return false
+  if cl_row_check_next(edit state: s, generation: 7, name: b"padding", within: empty, styles: b"x")!=none: return false
+  if cl_row_check_next(edit state: s, generation: 7, name: b"padding", within: within.as_slice(), styles: b"")!=none: return false
+  if cl_row_check_next(edit state: s, generation: 7, name: b"padding", within: within.as_slice(), styles: b"x")!=0 or s.phase!=2 or s.verdict!=none-1: return false
+  s=cl_review_sample(fonts: none, computed: none, target: 5, ancestors: 0, physical: 0, inherited: false)
+  if cl_row_check_next(edit state: s, generation: 7, name: b"padding", within: empty, styles: b"")!=0 or s.phase!=2: return false
+  s=cl_review_sample(fonts: none, computed: none, target: 5, ancestors: 1, physical: 0, inherited: false)
+  if cl_row_check_next(edit state: s, generation: 7, name: b"padding", within: within.as_slice(), styles: b"")!=none: return false
+  var valid: FixedArray[u32,1]=fixed_new()
+  valid[0]=4
+  if cl_row_check_next(edit state: s, generation: 7, name: b"padding", within: valid.as_slice(), styles: b"")!=8: return false
+  if cl_row_check_reply(edit state: s, generation: 6, serial: 0, op: 8, value: 0, error: none, span: 0): return false
+  if cl_row_check_reply(edit state: s, generation: 7, serial: 0, op: 9, value: 0, error: none, span: 0): return false
+  return s.phase==1 and s.serial==0 and s.completed==0
+
+pub fn test_cl_row_check_invalid_progress() -> bool:
+  facets fuel
+  let none: u32=4294967295
+  var within: FixedArray[u32,1]=fixed_new()
+  let empty=within.as_slice().take(0)
+  var s=cl_review_sample(fonts: none, computed: none, target: 5, ancestors: 0, physical: 1, inherited: false)
+  s.completed=1
+  if cl_row_check_next(edit state: s, generation: 7, name: b"padding", within: empty, styles: b"x")!=none: return false
+  s.completed=0
+  s.part=2
+  if cl_row_check_next(edit state: s, generation: 7, name: b"padding", within: empty, styles: b"x")!=none: return false
+  return s.phase==0 and s.serial==0

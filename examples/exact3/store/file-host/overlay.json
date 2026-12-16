@@ -166,6 +166,21 @@
       "passed": 63,
       "ignored": 52
     },
+    "directory_trace": {
+      "native::account_tests::staged_ancestor_reports_iteration_errors_at_either_entry": [
+        "false [] 1",
+        "false [2] 4",
+        "false [] 1",
+        "false [1] 2",
+        "false [1, 2] 4"
+      ],
+      "native::account_tests::missing_ancestors_refuse_staging_names_before_publication": [
+        "true [65, 99, 99, 111, 117, 110, 116, 46, 115, 116, 97, 103, 101] 2"
+      ],
+      "native::opens_tests::next_tests::next_writer_refuses_an_unnamed_partition_before_waiting_on_its_parent": [
+        "false [] 1"
+      ]
+    },
     "ledger_hits": [
       "wh_debt-1",
       "wh_debt-2",
@@ -180,7 +195,7 @@
       "fh_native_version": 6,
       "fh_numbered_reserved": 53,
       "fh_marker": 25,
-      "fh_foreign_entries": 3,
+      "fh_foreign_entries": 4,
       "fh_short_stage": 442,
       "fh_prepare_parent": 7,
       "fh_publish_ancestor": 27,
@@ -252,7 +267,7 @@
       "fh_load_epoch_check": 248,
       "fh_partition_segment": 6,
       "fh_partition_name": 19,
-      "fh_partition_forbidden": 531,
+      "fh_partition_forbidden": 532,
       "fh_partition_publish": 402,
       "fh_partition_clear": 401,
       "fh_partition_judge": 14,
@@ -333,7 +348,7 @@
       "store/held.lsrk",
       "probes/probes.lsrk"
     ],
-    "sha256": "f4ef331e2b7ec322606842cd80c88ef561bcd11f3d50377bcdafff3351dd42e7",
+    "sha256": "9bc6864d857fa87c6a0e6d73ec045843cc55a37842134cd9a9ba6b59f6e44b14",
     "modules": [
       "types.lsrk",
       "shared/header_accept.lsrk",
@@ -343,8 +358,8 @@
       "shared/sw_length.lsrk",
       "shared/wh_rate.lsrk"
     ],
-    "approved": 410,
-    "residual": 309,
+    "approved": 413,
+    "residual": 310,
     "order": [
       "core",
       "identity",

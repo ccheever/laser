@@ -1,31 +1,278 @@
+pub record TePaintPair:
+	cluster: u32
+	advance: u32
+
 // Keep the exact addition order inside each cluster, even when the
 // clusters themselves must be visited in reverse order.
 @export_abi
-pub fn te_logical_pen(data: Slice[u32], origin: f64, rtl: bool) -> f64:
+pub fn te_logical_pen(data: Slice[TePaintPair], origin: f64, rtl: bool) -> f64:
 	facets no_gc, fuel
+	return te_paint_pen_prefix(data:, count: data.len, origin:, rtl:)
+
+fn te_paint_pen_prefix(data: Slice[TePaintPair], count: u32, origin: f64, rtl: bool) -> f64:
+	facets no_gc, fuel
+	requires count<=data.len
 	var pen=origin
-	var end=data.len/2
+	var end=count
 	if rtl:
 		while end>0:
 			var first=end-1
-			let key=data[first*2]
-			while first>0 and data[first*2-2]==key:
+			let key=data[first].cluster
+			while first>0 and data[first-1].cluster==key:
 				first-=1
 			var i=first
 			var delta: f64=0.0
 			while i<end:
-				delta=delta+f32_to_f64(f32_from_bits(data[i*2+1]))
+				delta=delta+f32_to_f64(f32_from_bits(data[i].advance))
 				i+=1
 			pen=pen+delta
 			end=first
 	else:
 		var i: u32=0
 		while i<end:
-			let key=data[i*2]
-			var delta=f32_to_f64(f32_from_bits(data[i*2+1]))
+			let key=data[i].cluster
+			var delta=f32_to_f64(f32_from_bits(data[i].advance))
 			i+=1
-			while i<end and data[i*2]==key:
-				delta=delta+f32_to_f64(f32_from_bits(data[i*2+1]))
+			while i<end and data[i].cluster==key:
+				delta=delta+f32_to_f64(f32_from_bits(data[i].advance))
 				i+=1
 			pen=pen+delta
 	return pen
+
+// The high bit of each inventory fact is irrelevant. Any present
+// unsupported feature excludes the entire line before projecting cells.
+const TE_PAINT_STEPS: u32=128
+
+pub record TePaintCell:
+	byte: u32
+	packed: u32
+	source_start: u32
+	source_end: u32
+	level: u32
+
+@export_abi
+pub fn te_simple_admit(length: u32, sync: bool, styles, base, features, mode, align, kind: u32, letter, word: i32) -> bool:
+	if not sync and length>TE_PAINT_STEPS: return false
+	if styles!=1 or base>1 or features!=0 or mode==5 or letter!=0 or word!=0: return false
+	return align!=5 or (kind!=0 and kind!=2)
+
+// Indices in this projection are local to the offered line.
+@export_abi
+pub fn te_check_simple_ltr(cells: Slice[TePaintCell], first, fit, base, mode: u32, terminal, newline: bool) -> bool:
+	facets no_gc, fuel
+	if first>=fit or fit>cells.len or base>1: return false
+	if not terminal and (cells[cells.len-1].packed&0x1fffff)==0xad: return false
+	for i in 0..<cells.len:
+		let c=cells[i]
+		let tag=c.packed>>24
+		if i>=first and i<fit:
+			if tag!=0 or (base==1 and c.level!=1): return false
+		else:
+			if tag!=0 and tag!=1: return false
+			if tag==1 and newline and c.source_start!=c.source_end: return false
+			if i>=fit and tag!=1 and te_phase_two(mode)==1: return false
+	return true
+
+pub record TePaintSegment:
+	start: u32
+	end: u32
+	edges: u32
+	valid: u32
+
+// A clipped edge can only be interior at the left or right crop.
+// The flow supplies neighbours outside the loan for that case.
+fn te_paint_join(left, right: u32) -> bool:
+	facets no_gc, fuel
+	return left!=0xad and not base_whitespace(left) and not base_whitespace(right)
+
+@export_abi
+pub fn te_paint_edges(start, end, lo, hi, previous, first, last, following: u32, joining, hyphen: bool) -> u32:
+	facets no_gc, fuel
+	var edges: u32=0
+	if joining and start>lo and start<hi and te_paint_join(left: previous, right: first): edges=1
+	if joining and end>lo and end<hi and te_paint_join(left: last, right: following): edges+=2
+	if hyphen: edges+=4
+	return edges
+
+@export_abi
+pub fn te_simple_segment(lo, hi, covered, first, last, base, level, previous, head, tail, following: u32, joining: bool) -> TePaintSegment:
+	facets no_gc, fuel
+	var a=lo
+	var b=hi
+	if a<first: a=first
+	if b>last: b=last
+	if level!=base or a!=covered or a>=b: return TePaintSegment(start: a, end: b, edges: 0, valid: 0)
+	let edges=te_paint_edges(start: a, end: b, lo:, hi:, previous:, first: head, last: tail, following:, joining:, hyphen: false)
+	return TePaintSegment(start: a, end: b, edges:, valid: 1)
+
+pub record TePaintSpan:
+	run: u32
+	first: u32
+	end: u32
+	lo: u32
+	hi: u32
+
+pub record TePaintCache:
+	head: TePaintSpan
+	covered: u32
+	last: u32
+	count: u32
+	ascent: f64
+	descent: f64
+	glyphs: u32
+	pen: f64
+
+@export_abi
+pub fn te_simple_accept(arm: bool, edit cache: TePaintCache, edit spans: Slice[TePaintSpan], run, first, end: u32, seg: TePaintSegment, above, below: f64) -> bool:
+	if seg.valid==0 or seg.start!=cache.covered or seg.end<=seg.start or seg.end>cache.last: return false
+	if end<first or end-first>0xffffffff-cache.glyphs or cache.count>spans.len or cache.count==0xffffffff: return false
+	let span=TePaintSpan(run:, first:, end:, lo: seg.start, hi: seg.end)
+	if cache.count==0: cache.head=span
+	else: spans[cache.count-1]=span
+	cache.count+=1
+	cache.covered=seg.end
+	cache.glyphs+=end-first
+	cache.ascent=te_paint_max(a: cache.ascent, b: above, arm:)
+	cache.descent=te_paint_max(a: cache.descent, b: below, arm:)
+	return true
+
+@export_abi
+pub fn te_simple_seal(cache: TePaintCache, fit, base: u32) -> TeSimpleLtrSlice:
+	var count=cache.count
+	if cache.covered!=cache.last: count=0
+	return TeSimpleLtrSlice(ink_end: fit, base: as_u8(base), runs: count)
+
+fn te_paint_used(width, available: f64) -> i32:
+	var typed=te_paint_unit(px: width, mode: LU_CEIL)
+	if lu_fits(used: width, offer: available):
+		var cap=te_paint_unit(px: available, mode: LU_TRUNC)
+		if cap<0: cap=0
+		if typed>cap: typed=cap
+	return typed
+
+pub record TePaintLineMetrics:
+	used: f64
+	aligned: f64
+	width: i32
+	available: i32
+	origin: i32
+	height: i32
+	baseline: i32
+	scroll: i32
+	empty: u32
+
+@export_abi
+pub fn te_paint_metrics(ascent, descent, used, origin, available, excess, edge: f64, snapped, empty: bool) -> TePaintLineMetrics:
+	let typed=te_paint_used(width: used, available:)
+	var scroll=typed
+	if snapped: scroll=te_paint_unit(px: edge-origin, mode: LU_TRUNC)
+	var zero: u32=0
+	var baseline: i32=0
+	var height: i32=0
+	if empty: zero=1
+	else:
+		baseline=te_paint_unit(px: ascent, mode: LU_TRUNC)
+		height=te_paint_unit(px: ascent+descent, mode: LU_CEIL)
+	return TePaintLineMetrics(used: used-excess, aligned: origin, width: typed, available: te_paint_unit(px: available, mode: LU_NEAREST), origin: te_paint_unit(px: origin, mode: LU_TRUNC), height:, baseline:, scroll:, empty: zero)
+
+@export_abi
+pub fn te_simple_range(cache: TePaintCache, origin, available: f64, align, base: u32) -> TePaintLineMetrics:
+	let used=cache.pen-origin
+	var spare=available-used
+	if spare< -0.015625: spare=0.0
+	var x=origin
+	if base==1 or align==4 or align==3 or align==1: x=te_paint_origin(origin:, spare:, base:, align:, justified: false)
+	return te_paint_metrics(ascent: cache.ascent, descent: cache.descent, used:, origin: x, available:, excess: 0.0, edge: 0.0, snapped: false, empty: false)
+
+pub record TePaintGlyph:
+	source_start: u32
+	source_end: u32
+	inline_pos: i32
+
+pub record TePaintPen:
+	cell: u32
+	x: f64
+
+// Run boundaries and glyphs arrive in visual order. Within a cluster,
+// each glyph advances its own inline origin. The next cluster starts at
+// pen + sum(advances), which can differ in the last bit.
+@export_abi
+pub fn te_simple_emit(edit pen: TePaintPen, cells: Slice[TePaintCell], data: Slice[TePaintPair], span: TePaintSpan, rtl: bool, edit dst: Slice[TePaintGlyph]) -> bool:
+	facets no_gc, fuel
+	if pen.cell>cells.len or dst.len!=data.len: return false
+	var limit=pen.cell
+	if rtl:
+		while limit>0 and cells[limit-1].byte>=span.lo: limit-=1
+	else:
+		while limit<cells.len and cells[limit].byte<span.hi: limit+=1
+	var ci=pen.cell
+	var tail=ci
+	var x=pen.x
+	var i: u32=0
+	while i<dst.len:
+		let cl=data[i].cluster
+		var end=i+1
+		while end<dst.len and data[end].cluster==cl: end+=1
+		if rtl:
+			while ci>limit and cells[ci-1].byte>=cl: ci-=1
+		else:
+			while ci<limit and cells[ci].byte<cl: ci+=1
+			tail=limit
+			if end<dst.len:
+				tail=ci+1
+				while tail<limit and cells[tail].byte<data[end].cluster: tail+=1
+		if ci>=tail or tail>cells.len: return false
+		let start=cells[ci].source_start
+		let stop=cells[tail-1].source_end
+		var delta: f64=0.0
+		var at=x
+		while i<end:
+			dst[i]=TePaintGlyph(source_start: start, source_end: stop, inline_pos: te_paint_unit(px: at, mode: LU_TRUNC))
+			let advance=f32_to_f64(f32_from_bits(data[i].advance))
+			at=at+advance
+			delta=delta+advance
+			i+=1
+		x=x+delta
+		tail=ci
+	pen.cell=limit
+	pen.x=x
+	return true
+
+pub record TePaintSearch:
+	lo: u32
+	hi: u32
+	at: u32
+
+@export_abi
+pub fn te_paint_search(count: u32) -> TePaintSearch:
+	return TePaintSearch(lo: 0, hi: count, at: count/2)
+
+@export_abi
+pub fn te_paint_probe(edit q: TePaintSearch, end, byte: u32) -> bool:
+	if q.lo>=q.hi or q.at<q.lo or q.at>=q.hi: return false
+	if end<=byte: q.lo=q.at+1
+	else: q.hi=q.at
+	q.at=q.lo+(q.hi-q.lo)/2
+	return true
+
+@export_abi
+pub fn te_simple_order(i, n, base: u32) -> u32:
+	requires i<n
+	if base==1: return n-1-i
+	return i
+
+@export_abi
+pub fn te_simple_span(cache: TePaintCache, tail: Slice[TePaintSpan], index: u32) -> TePaintSpan:
+	requires index<cache.count and index<=tail.len
+	if index==0: return cache.head
+	return tail[index-1]
+
+// Logical cluster keys are ascending. Physical glyph keys descend on RTL
+// runs, where the first glyph strictly below the boundary begins the span.
+@export_abi
+pub fn te_cluster_probe(edit q: TePaintSearch, key, byte: u32, descending: bool) -> bool:
+	if q.lo>=q.hi or q.at<q.lo or q.at>=q.hi: return false
+	if (key<byte)!=descending: q.lo=q.at+1
+	else: q.hi=q.at
+	q.at=q.lo+(q.hi-q.lo)/2
+	return true

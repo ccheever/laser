@@ -1,8 +1,10 @@
+from "banks.lsrk" import GsMapKey, GsMapValue, GsMapEdit, GsPreparedBanks, gs_banks_blank, gs_banks_new, gs_banks_reserve, gs_banks_batch, gs_banks_commit
+from "depusers.lsrk" import gc_dep_key
 from "effective.lsrk" import GsMarkWindow, GsMarkVisits, gs_visits_new, gs_window_empty, gs_marks_page
 from "meter.lsrk" import GsWorkBank, GsPresentWork, gs_meter_open, gs_meter_pass, gs_meter_present, gs_meter_add, gs_meter_reset
 from "versions.lsrk" import GsColumnPage, GsColumnValue, gs_column_allocate, gs_column_write, gs_column_zero
 from "fetch.lsrk" import GsFetchTerm, gs_fetch_term
-from "readers.lsrk" import GcFramesReader, GcFramesWalk, gc_frames_subscribe, gc_frames_users, gc_frames_report, gc_frames_marks, gc_frames_span
+from "readers.lsrk" import GcFramesReader, GcFramesWalk, gc_frames_subscribe, gc_frames_resources, gc_frames_users, gc_frames_report, gc_frames_marks, gc_frames_span
 
 fn gc_frames_range_law(n: u32, scan, expected, high: bool) -> bool:
 	facets fuel
@@ -11,7 +13,7 @@ fn gc_frames_range_law(n: u32, scan, expected, high: bool) -> bool:
 	for i in 0..<n:
 		if not rows.push(GcFramesReader(dependency: 1, scope: i+1)): return false
 	if not gc_frames_subscribe(edit rows:, reader: GcFramesReader(dependency: 2, scope: 0)): return false
-	let walk=gc_frames_users(rows:, dep: 2, scan:, edit targets:)
+	let walk=gc_frames_resources(rows:, dep: 2, scan:, edit targets:)
 	if not walk.complete or walk.appended!=1 or targets.len!=1 or targets.at(0)!=0: return false
 	var bound: u64=4
 	var width=n+1
@@ -23,7 +25,7 @@ fn gc_frames_range_law(n: u32, scan, expected, high: bool) -> bool:
 	rows.clear()
 	targets.clear()
 	if not gc_frames_subscribe(edit rows:, reader: GcFramesReader(dependency: 3, scope: n-1)): return false
-	let lookup=gc_frames_users(rows:, dep: 3, scan: false, edit targets:)
+	let lookup=gc_frames_resources(rows:, dep: 3, scan: false, edit targets:)
 	if not lookup.complete or lookup.appended!=1 or targets.at(0)!=n-1: return false
 	var dense: Arena[u32]=arena_new(0)
 	if scan:
@@ -36,7 +38,7 @@ pub fn test_gc_frames_reader_edges() -> bool:
 	facets fuel
 	var rows: Arena[GcFramesReader]=arena_new(0)
 	var targets: Arena[u32]=arena_new(8)
-	let none=gc_frames_users(rows:, dep: 0, scan: false, edit targets:)
+	let none=gc_frames_resources(rows:, dep: 0, scan: false, edit targets:)
 	if not none.complete or none.probes!=0 or none.appended!=0: return false
 	for i in 0..<4:
 		if i==1 and gc_frames_subscribe(edit rows:, reader: GcFramesReader(dependency: 5, scope: 0)): return false
@@ -45,14 +47,14 @@ pub fn test_gc_frames_reader_edges() -> bool:
 	if gc_frames_subscribe(edit rows:, reader: GcFramesReader(dependency: 5, scope: 2)): return false
 	if gc_frames_subscribe(edit rows:, reader: GcFramesReader(dependency: 4, scope: 7)): return false
 	if not gc_frames_subscribe(edit rows:, reader: GcFramesReader(dependency: 18446744073709551615, scope: 0)): return false
-	let low=gc_frames_users(rows:, dep: 4, scan: false, edit targets:)
-	let gap=gc_frames_users(rows:, dep: 6, scan: false, edit targets:)
-	if low.probes!=4 or not low.complete or not gap.complete or targets.len!=0: return false
-	let full=gc_frames_users(rows:, dep: 5, scan: false, edit targets:)
+	let low=gc_frames_resources(rows:, dep: 4, scan: false, edit targets:)
+	let gap=gc_frames_resources(rows:, dep: 6, scan: false, edit targets:)
+	if low.probes!=3 or not low.complete or not gap.complete or targets.len!=0: return false
+	let full=gc_frames_resources(rows:, dep: 5, scan: false, edit targets:)
 	if full.complete or full.appended!=2 or targets.len!=2: return false
 	if targets.at(0)!=0 or targets.at(1)!=1: return false
 	targets.clear()
-	let top=gc_frames_users(rows:, dep: 18446744073709551615, scan: false, edit targets:)
+	let top=gc_frames_resources(rows:, dep: 18446744073709551615, scan: false, edit targets:)
 	return top.complete and top.appended==1 and targets.len==1 and targets.at(0)==0
 
 pub fn test_gc_frames_report_order() -> bool:
@@ -224,4 +226,34 @@ pub fn test_gc_frames_effective_edges() -> bool:
 		if mode==0 and (count!=3 or dst[0]!=4294967232 or dst[1]!=4294967233 or dst[2]!=4294967295): return false
 		if mode==1 and (count!=2 or dst[0]!=4294967232 or dst[1]!=4294967295): return false
 		if mode==2 and count!=0: return false
+	return true
+
+// A positioned Look range compares both full words before the scope.
+// Before visits the first row beyond the deadline as well.
+pub fn test_gc_frames_positioned() -> bool:
+	facets fuel
+	var cells: Arena[GsMapEdit]=arena_new(0)
+	var batch: Arena[GsMapEdit]=arena_new(0)
+	var state=gs_banks_new()
+	var ids: Arena[u32]=arena_new(0)
+	if not gs_banks_reserve(edit cells:, count: 8, limit: 8): return false
+	for i in 0..<8:
+		var entry=gs_banks_blank()
+		if i<4: entry.key=gc_dep_key(tag: 3, a: 4294967296, b: as_u64(i/2), scope: i)
+		else: entry.key=gc_dep_key(tag: 10, a: as_u64(i), b: 0, scope: i)
+		if not batch.push(entry): return false
+	if not gs_banks_batch(edit state:, edit cells:, pool: b"", epoch: 1, edit batch:): return false
+	if not gs_banks_commit(edit state:, epoch: 1): return false
+	let bad=gc_dep_key(tag: 2, a: 9, b: 1, scope: 0)
+	if gc_frames_users(state:, edit cells:, key: bad, before: false, now: 0, scan: false, edit targets: ids).complete: return false
+	for pass in 0..<2:
+		ids.clear()
+		let key=gc_dep_key(tag: 3, a: 4294967296, b: 1, scope: 3)
+		let one=gc_frames_users(state:, edit cells:, key:, before: false, now: 0, scan: pass==1, edit targets: ids)
+		if not one.complete or one.appended!=1 or ids.len!=1 or ids.at(0)!=3: return false
+		let first=gc_dep_key(tag: 10, a: 4, b: 0, scope: 0)
+		let due=gc_frames_users(state:, edit cells:, key: first, before: true, now: 6, scan: pass==1, edit targets: ids)
+		if not due.complete or due.appended!=2 or ids.len!=3 or ids.at(1)!=5 or ids.at(2)!=6: return false
+		if pass==0 and (one.probes!=4 or due.probes!=6): return false
+		if pass==1 and (one.probes!=8 or due.probes!=8): return false
 	return true

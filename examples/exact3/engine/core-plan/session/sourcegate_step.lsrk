@@ -1,0 +1,18 @@
+// Feed admission count keys, then view package names. Counts themselves
+// have no bearing on whether an opcode or property was admitted.
+// Low bits select the work book, failure readers, live time and root font.
+pub fn cp_session_sourcegate_step(data: bool, selection, resources, fetches, phase, flags: u32, text: Slice[u8]) -> u32:
+	facets no_gc
+	if phase>2 or flags>15: return 16
+	if phase==0:
+		if flags!=0 or text.len!=0: return 16
+		if data and cp_needs_data(resources:, fetches:): return 1
+		return 0
+	var result=flags
+	if phase==1:
+		if data and cp_uses_data(resources: 0, fetches: 0, key: text, package: b""): result=result|1
+		if data and text.len==22 and text.eq_at(0,b"opcode.FailureResource"): result=result|2
+		if text.len==13 and text.eq_at(0,b"prop.datetime"): result=result|4
+		if (selection&CP_LINKS_ROOT_FONT)!=0 and cp_sets_root_font(key: text): result=result|8
+	else if data and cp_uses_data(resources: 0, fetches: 0, key: b"", package: text): result=result|1
+	return result

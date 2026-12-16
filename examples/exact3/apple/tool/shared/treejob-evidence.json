@@ -1,0 +1,443 @@
+{
+  "inputs": {
+    "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "compiler_sha256": "b1a3a4272cdc253a449be480cda977f6b569c0f5eb329915cf444e73744014ca",
+    "checker_sha256": "adf4a3a2230b6f9de4113cf46a40d424abd995bad94350214793db3e6830fed2",
+    "seed": 1,
+    "limit": 40,
+    "files": {
+      "native_report.py": "932a33c5c857ba1586a2f5156ac0b393b78ff549aacd8c1bf7787f53925be979",
+      "resident_tree.lsrk": "ac8b9290e7630ae301af22808e7318a260b524e0671f7743448e0ec8fd4347a8",
+      "seam_once.py": "e7a7876a509defe1abdb87265bbc4cb5b885049affa4f411f8f9f9487a811c09",
+      "treejob_tests.lsrk": "1bc0a040dfb334e69b31fa205fa176d1afe1ad713b86901fba54a383100c8498",
+      "types.lsrk": "fd66dad91ea222aba74a268de0f6be704ebb642e9779f2c43ee2dd9ca090baa4",
+      "wasm.js": "bde407d73cd2e9b5d4228c1b9ff6d35072ea14d2bba11f3c7fbefcdef041aee0"
+    },
+    "scripts": {
+      "environment.sh": "f3a5b20dfdb898be2a16df086b69264660f275cf8dcc3e430d555115deaaaf14",
+      "compiler_guard.py": "abe776b116bf266f487d67fa815afaa4df090d6b07765ec33fa3e5df94791163"
+    }
+  },
+  "rows": [
+    {
+      "file": "shared/resident_tree.lsrk",
+      "line": "17",
+      "class": "1",
+      "was": "source.len>resolved.len or not resolved.eq_at(0,source)",
+      "became": "true",
+      "result": "refused",
+      "seconds": "0",
+      "source": "if source.len>resolved.len or not resolved.eq_at(0,source): return false"
+    },
+    {
+      "file": "shared/resident_tree.lsrk",
+      "line": "17",
+      "class": "1",
+      "was": "source.len>resolved.len or not resolved.eq_at(0,source)",
+      "became": "false",
+      "result": "refused",
+      "seconds": "0",
+      "source": "if source.len>resolved.len or not resolved.eq_at(0,source): return false"
+    },
+    {
+      "file": "shared/resident_tree.lsrk",
+      "line": "17",
+      "class": "1",
+      "was": "or",
+      "became": "and",
+      "result": "refused",
+      "seconds": "0",
+      "source": "if source.len>resolved.len or not resolved.eq_at(0,source): return false"
+    },
+    {
+      "file": "shared/resident_tree.lsrk",
+      "line": "17",
+      "class": "1",
+      "was": "false",
+      "became": "true",
+      "result": "refused",
+      "seconds": "0",
+      "source": "if source.len>resolved.len or not resolved.eq_at(0,source): return false"
+    },
+    {
+      "file": "shared/resident_tree.lsrk",
+      "line": "18",
+      "class": "1",
+      "was": "resolved.len==source.len",
+      "became": "false",
+      "result": "refused",
+      "seconds": "0",
+      "source": "if resolved.len==source.len: return true"
+    },
+    {
+      "file": "shared/resident_tree.lsrk",
+      "line": "18",
+      "class": "1",
+      "was": "==",
+      "became": "!=",
+      "result": "refused",
+      "seconds": "0",
+      "source": "if resolved.len==source.len: return true"
+    },
+    {
+      "file": "shared/resident_tree.lsrk",
+      "line": "20",
+      "class": "1",
+      "was": "!=",
+      "became": "==",
+      "result": "refused",
+      "seconds": "0",
+      "source": "if start!=1:"
+    },
+    {
+      "file": "shared/resident_tree.lsrk",
+      "line": "20",
+      "class": "1",
+      "was": "start!=1",
+      "became": "false",
+      "result": "refused",
+      "seconds": "0",
+      "source": "if start!=1:"
+    },
+    {
+      "file": "shared/resident_tree.lsrk",
+      "line": "20",
+      "class": "1",
+      "was": "start!=1",
+      "became": "true",
+      "result": "refused",
+      "seconds": "0",
+      "source": "if start!=1:"
+    },
+    {
+      "file": "shared/resident_tree.lsrk",
+      "line": "21",
+      "class": "1",
+      "was": "resolved[start]!=47",
+      "became": "false",
+      "result": "refused",
+      "seconds": "0",
+      "source": "if resolved[start]!=47: return false"
+    },
+    {
+      "file": "shared/resident_tree.lsrk",
+      "line": "23",
+      "class": "1",
+      "was": "or",
+      "became": "and",
+      "result": "refused",
+      "seconds": "0",
+      "source": "if skip_exact==0 or resolved.len-start<6 or not resolved.eq_at(start,b\".exact\"): return true"
+    },
+    {
+      "file": "shared/resident_tree.lsrk",
+      "line": "23",
+      "class": "1",
+      "was": "not",
+      "became": "(removed)",
+      "result": "refused",
+      "seconds": "0",
+      "source": "if skip_exact==0 or resolved.len-start<6 or not resolved.eq_at(start,b\".exact\"): return true"
+    },
+    {
+      "file": "shared/resident_tree.lsrk",
+      "line": "23",
+      "class": "1",
+      "was": "skip_exact==0 or resolved.len-start<6 or not resolved.eq_at(start,b\".exact\")",
+      "became": "true",
+      "result": "refused",
+      "seconds": "0",
+      "source": "if skip_exact==0 or resolved.len-start<6 or not resolved.eq_at(start,b\".exact\"): return true"
+    },
+    {
+      "file": "shared/resident_tree.lsrk",
+      "line": "23",
+      "class": "1",
+      "was": "or",
+      "became": "and",
+      "result": "refused",
+      "seconds": "0",
+      "source": "if skip_exact==0 or resolved.len-start<6 or not resolved.eq_at(start,b\".exact\"): return true"
+    },
+    {
+      "file": "shared/resident_tree.lsrk",
+      "line": "25",
+      "class": "1",
+      "was": "and",
+      "became": "or",
+      "result": "refused",
+      "seconds": "0",
+      "source": "return end<resolved.len and resolved[end]!=47"
+    },
+    {
+      "file": "shared/resident_tree.lsrk",
+      "line": "25",
+      "class": "1",
+      "was": "<",
+      "became": "<=",
+      "result": "refused",
+      "seconds": "0",
+      "source": "return end<resolved.len and resolved[end]!=47"
+    },
+    {
+      "file": "shared/resident_tree.lsrk",
+      "line": "29",
+      "class": "1",
+      "was": "or",
+      "became": "and",
+      "result": "refused",
+      "seconds": "0",
+      "source": "if generation!=job.generation or job.op!=op or op<1 or op>3: return false"
+    },
+    {
+      "file": "shared/resident_tree.lsrk",
+      "line": "29",
+      "class": "1",
+      "was": "!=",
+      "became": "==",
+      "result": "refused",
+      "seconds": "0",
+      "source": "if generation!=job.generation or job.op!=op or op<1 or op>3: return false"
+    },
+    {
+      "file": "shared/resident_tree.lsrk",
+      "line": "29",
+      "class": "1",
+      "was": "or",
+      "became": "and",
+      "result": "refused",
+      "seconds": "0",
+      "source": "if generation!=job.generation or job.op!=op or op<1 or op>3: return false"
+    },
+    {
+      "file": "shared/resident_tree.lsrk",
+      "line": "29",
+      "class": "1",
+      "was": "<",
+      "became": "<=",
+      "result": "refused",
+      "seconds": "0",
+      "source": "if generation!=job.generation or job.op!=op or op<1 or op>3: return false"
+    },
+    {
+      "file": "shared/resident_tree.lsrk",
+      "line": "29",
+      "class": "1",
+      "was": "false",
+      "became": "true",
+      "result": "refused",
+      "seconds": "0",
+      "source": "if generation!=job.generation or job.op!=op or op<1 or op>3: return false"
+    },
+    {
+      "file": "shared/resident_tree.lsrk",
+      "line": "29",
+      "class": "1",
+      "was": ">",
+      "became": ">=",
+      "result": "refused",
+      "seconds": "0",
+      "source": "if generation!=job.generation or job.op!=op or op<1 or op>3: return false"
+    },
+    {
+      "file": "shared/resident_tree.lsrk",
+      "line": "29",
+      "class": "1",
+      "was": "generation!=job.generation or job.op!=op or op<1 or op>3",
+      "became": "true",
+      "result": "refused",
+      "seconds": "0",
+      "source": "if generation!=job.generation or job.op!=op or op<1 or op>3: return false"
+    },
+    {
+      "file": "shared/resident_tree.lsrk",
+      "line": "30",
+      "class": "1",
+      "was": "!=",
+      "became": "==",
+      "result": "refused",
+      "seconds": "0",
+      "source": "if failure!=0xffffffff:"
+    },
+    {
+      "file": "shared/resident_tree.lsrk",
+      "line": "30",
+      "class": "1",
+      "was": "failure!=0xffffffff",
+      "became": "false",
+      "result": "refused",
+      "seconds": "0",
+      "source": "if failure!=0xffffffff:"
+    },
+    {
+      "file": "shared/resident_tree.lsrk",
+      "line": "33",
+      "class": "1",
+      "was": "true",
+      "became": "false",
+      "result": "refused",
+      "seconds": "0",
+      "source": "return true"
+    },
+    {
+      "file": "shared/resident_tree.lsrk",
+      "line": "34",
+      "class": "1",
+      "was": "==",
+      "became": "!=",
+      "result": "refused",
+      "seconds": "0",
+      "source": "if op==2:"
+    },
+    {
+      "file": "shared/resident_tree.lsrk",
+      "line": "34",
+      "class": "1",
+      "was": "op==2",
+      "became": "true",
+      "result": "refused",
+      "seconds": "0",
+      "source": "if op==2:"
+    },
+    {
+      "file": "shared/resident_tree.lsrk",
+      "line": "35",
+      "class": "1",
+      "was": "or",
+      "became": "and",
+      "result": "refused",
+      "seconds": "0",
+      "source": "if canonical.len==0 or resolved.len==0 or canonical[0]!=47 or resolved[0]!=47: return false"
+    },
+    {
+      "file": "shared/resident_tree.lsrk",
+      "line": "35",
+      "class": "1",
+      "was": "==",
+      "became": "!=",
+      "result": "refused",
+      "seconds": "0",
+      "source": "if canonical.len==0 or resolved.len==0 or canonical[0]!=47 or resolved[0]!=47: return false"
+    },
+    {
+      "file": "shared/resident_tree.lsrk",
+      "line": "35",
+      "class": "1",
+      "was": "!=",
+      "became": "==",
+      "result": "refused",
+      "seconds": "0",
+      "source": "if canonical.len==0 or resolved.len==0 or canonical[0]!=47 or resolved[0]!=47: return false"
+    },
+    {
+      "file": "shared/resident_tree.lsrk",
+      "line": "35",
+      "class": "1",
+      "was": "canonical.len==0 or resolved.len==0 or canonical[0]!=47 or resolved[0]!=47",
+      "became": "true",
+      "result": "refused",
+      "seconds": "0",
+      "source": "if canonical.len==0 or resolved.len==0 or canonical[0]!=47 or resolved[0]!=47: return false"
+    },
+    {
+      "file": "shared/resident_tree.lsrk",
+      "line": "35",
+      "class": "1",
+      "was": "or",
+      "became": "and",
+      "result": "refused",
+      "seconds": "0",
+      "source": "if canonical.len==0 or resolved.len==0 or canonical[0]!=47 or resolved[0]!=47: return false"
+    },
+    {
+      "file": "shared/resident_tree.lsrk",
+      "line": "35",
+      "class": "1",
+      "was": "!=",
+      "became": "==",
+      "result": "refused",
+      "seconds": "0",
+      "source": "if canonical.len==0 or resolved.len==0 or canonical[0]!=47 or resolved[0]!=47: return false"
+    },
+    {
+      "file": "shared/resident_tree.lsrk",
+      "line": "35",
+      "class": "1",
+      "was": "false",
+      "became": "true",
+      "result": "refused",
+      "seconds": "0",
+      "source": "if canonical.len==0 or resolved.len==0 or canonical[0]!=47 or resolved[0]!=47: return false"
+    },
+    {
+      "file": "shared/resident_tree.lsrk",
+      "line": "35",
+      "class": "1",
+      "was": "or",
+      "became": "and",
+      "result": "refused",
+      "seconds": "0",
+      "source": "if canonical.len==0 or resolved.len==0 or canonical[0]!=47 or resolved[0]!=47: return false"
+    },
+    {
+      "file": "shared/resident_tree.lsrk",
+      "line": "36",
+      "class": "1",
+      "was": "at_tree_inside(source: canonical, resolved:, skip_exact: job.skip_exact)",
+      "became": "false",
+      "result": "refused",
+      "seconds": "0",
+      "source": "if at_tree_inside(source: canonical, resolved:, skip_exact: job.skip_exact):"
+    },
+    {
+      "file": "shared/resident_tree.lsrk",
+      "line": "36",
+      "class": "1",
+      "was": "at_tree_inside(source: canonical, resolved:, skip_exact: job.skip_exact)",
+      "became": "true",
+      "result": "refused",
+      "seconds": "0",
+      "source": "if at_tree_inside(source: canonical, resolved:, skip_exact: job.skip_exact):"
+    },
+    {
+      "file": "shared/resident_tree.lsrk",
+      "line": "38",
+      "class": "1",
+      "was": "true",
+      "became": "false",
+      "result": "refused",
+      "seconds": "0",
+      "source": "return true"
+    },
+    {
+      "file": "shared/resident_tree.lsrk",
+      "line": "40",
+      "class": "1",
+      "was": "true",
+      "became": "false",
+      "result": "refused",
+      "seconds": "0",
+      "source": "return true"
+    }
+  ],
+  "kmutate": {
+    "seeded": 40,
+    "refused": 40,
+    "equivalent": 0
+  },
+  "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "compiler_sha256": "b1a3a4272cdc253a449be480cda977f6b569c0f5eb329915cf444e73744014ca",
+  "checker_sha256": "adf4a3a2230b6f9de4113cf46a40d424abd995bad94350214793db3e6830fed2",
+  "files": {
+    "types.lsrk": "fd66dad91ea222aba74a268de0f6be704ebb642e9779f2c43ee2dd9ca090baa4",
+    "shared/resident_tree.lsrk": "ac8b9290e7630ae301af22808e7318a260b524e0671f7743448e0ec8fd4347a8",
+    "shared/treejob_tests.lsrk": "1bc0a040dfb334e69b31fa205fa176d1afe1ad713b86901fba54a383100c8498"
+  },
+  "native": 2,
+  "wasm": 2,
+  "wasm_lean": {
+    "approved": 20,
+    "residual": 6
+  },
+  "launcher": "783d94fbf01cebc6a3c8b4faf8c85c587e046ad2bbbea78c43d7fe821dcb3f4f"
+}

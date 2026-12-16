@@ -1,0 +1,15 @@
+{
+ "command": "cd .. && kmutate shared/shell_steps.lsrk --root . --max 40 --jobs 2 --timeout 120 --fast 'bash shared/check.sh quick steps' --run 'bash shared/check.sh fault steps'",
+ "possible": 612,
+ "seeded": 40,
+ "refused_by_fast": 39,
+ "survived": 1,
+ "date": "2026-12-16",
+ "laser": "laser 0.1.0 git=3214567e49a7c269f30b969994aa3e2fde1541a2 source=d0b691ae2ebf924be1a74f5bcc5bb5fd1ba437c63c4567e3c6c717d66f3be666",
+ "inputs": {
+  "shell_steps.lsrk": "373d35ce96e79d242a36a66f2fcd97b4e723191767aca55b5db3d14e46cb414f",
+  "shell_steps_test.lsrk": "30d8a59b4e9bfa21e992180011479a41cc29281bce4d062ae87c0405207d2ec8",
+  "oracle/steps.js": "f2590fcdec700c04f68415c8fde0e66d426924c4a8f6211f98b9eaf594b5e818",
+  "../types.lsrk": "0b609fc363afd21f38b5adfaefd706a6aaa7314d6a95223b3d9673d91ee7fa90"
+ }
+}

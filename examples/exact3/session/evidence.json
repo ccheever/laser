@@ -3,18 +3,17 @@
   "lines": 46576,
   "groups": {
     "checks": {
-      "state": "lead",
+      "state": "open",
       "files": 3,
-      "lines": 732,
-      "exit": 1
+      "lines": 732
     },
     "archive": {
       "state": "open",
       "files": 1,
       "lines": 980,
-      "exit": 1,
       "evidence": {
         "path": "archive/evidence.json",
+        "sha256": "db005e3f7821b2f03daf0b42b82a2f9389eafe1ce9eb58b3ef3553dea95ae671",
         "command": "./archive/check.sh",
         "rungs": {
           "2": 1
@@ -26,15 +25,17 @@
           "2": 980
         },
         "lean": {
-          "approved": 1203,
-          "residual": 824
+          "approved": 1248,
+          "residual": 849
         },
-        "passed": 120,
-        "seeds_rejected": 33,
-        "wasm": 120,
+        "passed": 137,
+        "seeds_rejected": 65,
+        "wasm": 137,
         "generated": {
           "encoded": 1000000,
           "segments": 1000000,
+          "windows": 1000000,
+          "prefixes": 1000000,
           "valid": 502818,
           "invalid": 497182
         },
@@ -60,33 +61,31 @@
             "only_with_k": [],
             "only_in_stock": []
           }
-        },
-        "reproduced_sha256": "101b714de2ed83a26374dbfa17f9bdc1feaf982993afc2f2005140c571b811a3",
-        "reproduced_path": "oracle/runs/archive.json",
-        "sha256": "ae44d8d80f8c711ea9b8e9ed7bb0274312796b2e9f33e75691c5030abb8991b7"
+        }
       }
     },
     "sources": {
-      "state": "lead",
+      "state": "open",
       "files": 5,
       "lines": 1127,
-      "exit": 0,
       "evidence": {
         "path": "sources/evidence.json",
-        "sha256": "4b0e5028ec27b422a3c532ba04cce39a3e22289f57795cb7fb2afbc05c90a202",
+        "sha256": "f9c1e4069f198f67d020fdf2b01b45ea6c03b018134305e6451512e5a794901e",
         "command": "./sources/check.sh",
         "rungs": {
           "2": 3,
-          "0": 2
+          "1": 1,
+          "0": 1
         },
         "status": {
           "partial": 2,
-          "replayed": 1,
-          "untouched": 2
+          "replayed": 2,
+          "untouched": 1
         },
         "rust_lines_by_rung": {
           "2": 810,
-          "0": 317
+          "1": 137,
+          "0": 180
         },
         "rung1": {
           "commands": [
@@ -96,62 +95,239 @@
             "$LASER build $BUILD/sources.lsrk --lean --release --target=wasm32 -o $BUILD/sources.wasm"
           ],
           "native64": {
-            "approved": 195,
-            "residual": 157
+            "approved": 312,
+            "residual": 229
           },
           "wasm32": {
-            "approved": 195,
-            "residual": 157
+            "approved": 312,
+            "residual": 229
           }
         },
         "rung2": {
+          "path_operations": 10000,
+          "range_overflow": [
+            {
+              "overflow_checks": "yes",
+              "debug_assertions": "no",
+              "cases": 1029,
+              "panics": 527
+            },
+            {
+              "overflow_checks": "no",
+              "debug_assertions": "yes",
+              "cases": 1029,
+              "panics": 0
+            }
+          ],
+          "aliases": 1000000,
+          "caller_paths": 1000000,
+          "chains": 1000000,
+          "imports": 1000000,
           "invalid_utf8": 499968,
           "iterations": 1000000,
+          "labels": 1000000,
           "named_manifests": 484911,
+          "positions": 1000000,
+          "queries": 1000000,
+          "shift_graphs": 1000000,
+          "slices": 1000000,
           "stale": 521721,
           "adapter_skips_rejected": [
+            "ses_sources_path_rank",
             "ses_shift_range",
-            "ses_shift_new",
-            "ses_shift_advance",
-            "ses_shift_apply",
             "ses_sources_find",
-            "ses_sources_accept",
-            "ses_sources_revision",
             "ses_sources_verify",
             "ses_sources_contract",
             "ses_sources_read",
             "ses_sources_check",
             "ses_sources_resolve",
-            "ses_provenance_request",
-            "ses_provenance_callers",
             "ses_sources_file",
             "ses_sources_mounted",
             "ses_sources_unique",
             "ses_sources_anchor",
             "ses_sources_manifest",
             "ses_sources_parent",
-            "ses_sources_name"
+            "ses_sources_name",
+            "ses_sources_capture",
+            "ses_sources_attach",
+            "ses_sources_advance",
+            "ses_sources_move",
+            "ses_sources_hold",
+            "ses_sources_result",
+            "ses_sources_position",
+            "ses_sources_publish",
+            "ses_sources_slice",
+            "ses_sources_open",
+            "ses_sources_alias",
+            "ses_sources_seal",
+            "ses_sources_redirect",
+            "ses_sources_store",
+            "ses_sources_imports",
+            "ses_sources_problem",
+            "ses_sources_begin",
+            "ses_sources_caller"
           ],
-          "passed": 250,
+          "adapter_replacements_rejected": [
+            "ses_sources_path_rank",
+            "ses_shift_range",
+            "ses_sources_find",
+            "ses_sources_verify",
+            "ses_sources_contract",
+            "ses_sources_read",
+            "ses_sources_check",
+            "ses_sources_resolve",
+            "ses_sources_file",
+            "ses_sources_mounted",
+            "ses_sources_unique",
+            "ses_sources_anchor",
+            "ses_sources_manifest",
+            "ses_sources_parent",
+            "ses_sources_name",
+            "ses_sources_capture",
+            "ses_sources_attach",
+            "ses_sources_advance",
+            "ses_sources_move",
+            "ses_sources_hold",
+            "ses_sources_result",
+            "ses_sources_position",
+            "ses_sources_publish",
+            "ses_sources_slice",
+            "ses_sources_open",
+            "ses_sources_alias",
+            "ses_sources_seal",
+            "ses_sources_redirect",
+            "ses_sources_store",
+            "ses_sources_imports",
+            "ses_sources_problem",
+            "ses_sources_begin",
+            "ses_sources_caller"
+          ],
+          "stock_fallbacks_rejected": [
+            "ses_sources_imports",
+            "ses_sources_caller"
+          ],
+          "stock_fallback_commands": [
+            "$CARGO_TARGET_DIR/release/examples/ses_compare --substitute ses_sources_imports",
+            "$CARGO_TARGET_DIR/release/examples/ses_compare --substitute ses_sources_caller"
+          ],
+          "passed": 275,
           "arms": [
             "native-o3",
             "native-asan-ubsan",
             "pilot"
           ],
-          "wasm": 250,
-          "vectors": 245,
-          "sha256": "588cf9cddcaf77313707bedaaec3f789fa75d3e519dbb51882e31f6bd5cab548"
+          "wasm": 275,
+          "vectors": 256,
+          "sha256": "812ab1398e615d4a77ec8ae834bb5cd6b0b3e1029038cd696c2d36820e7f09f9",
+          "unit_sweeps": [
+            {
+              "file": "catalog.lsrk",
+              "snapshot": "oracle/catalog.lsrk.json",
+              "seeded": 8,
+              "refused": 8
+            },
+            {
+              "file": "chain.lsrk",
+              "snapshot": "oracle/chain.lsrk.json",
+              "seeded": 8,
+              "refused": 8
+            }
+          ],
+          "sweep": {
+            "command": "./check.sh sweep",
+            "snapshot": "oracle/sweep.json",
+            "seeded": 25,
+            "refused": 24,
+            "survivors": [
+              {
+                "file": "sources/query.lsrk",
+                "line": "24",
+                "class": "1",
+                "was": "false",
+                "became": "true",
+                "result": "SURVIVED",
+                "seconds": "3",
+                "source": "return ses_reader_ask(edit r: reader,method:,argument:,column_present: false)"
+              }
+            ]
+          },
+          "witnesses": [
+            "laser_test_ses_sources_empty_filename",
+            "laser_test_ses_shift_62",
+            "laser_test_ses_shift_62",
+            "laser_test_ses_shift_68",
+            "laser_test_ses_shift_78",
+            "laser_test_ses_shift_67",
+            "laser_test_ses_use_identity",
+            "laser_test_ses_use_identity",
+            "laser_test_ses_sources_empty_filename",
+            "laser_test_ses_sources_sealed_digests",
+            "laser_test_ses_pinned_graph",
+            "laser_test_ses_snapshot_io",
+            "laser_test_ses_snapshot_io",
+            "laser_test_ses_pinned_graph",
+            "laser_test_ses_sources_retry",
+            "laser_test_ses_sources_retry",
+            "laser_test_ses_provenance_loans",
+            "laser_test_ses_provenance_loans",
+            "laser_test_ses_anchor_resolution",
+            "laser_test_ses_anchor_resolution",
+            "laser_test_ses_anchor_resolution",
+            "laser_test_ses_snapshot_io",
+            "laser_test_ses_compact",
+            "laser_test_ses_compact",
+            "laser_test_ses_compact",
+            "laser_test_ses_provenance_loans",
+            "laser_test_ses_provenance_loans",
+            "laser_test_ses_use_identity",
+            "laser_test_ses_use_identity",
+            "laser_test_ses_anchor_candidate",
+            "laser_test_ses_anchor_candidate",
+            "laser_test_ses_manifest_retry",
+            "laser_test_ses_manifest_retry",
+            "laser_test_ses_manifest_27",
+            "laser_test_ses_parent_stops",
+            "laser_test_ses_parent_stops",
+            "laser_test_ses_manifest_retry",
+            "laser_test_ses_manifest_15",
+            "laser_test_ses_manifest_16",
+            "laser_test_ses_identity_188",
+            "laser_test_ses_identity_217",
+            "laser_test_ses_identity_212",
+            "laser_test_ses_identity_215",
+            "laser_test_ses_identity_216",
+            "laser_test_ses_truncated_header",
+            "laser_test_ses_sources_capture_retry",
+            "laser_test_ses_sources_capture_retry",
+            "laser_test_ses_sources_capture_retry",
+            "laser_test_ses_sources_read_ticket",
+            "laser_test_ses_sources_read_ticket",
+            "laser_test_ses_position_0",
+            "laser_test_ses_sources_publish_invalid",
+            "laser_test_ses_pinned_graph",
+            "laser_test_ses_sources_slice_boundary",
+            "laser_test_ses_sources_meta",
+            "laser_test_ses_sources_meta",
+            "laser_test_ses_sources_meta",
+            "laser_test_ses_shift_first_fault",
+            "laser_test_ses_shift_first_fault"
+          ],
+          "recorded_seeds": {
+            "file": "oracle/manual.json",
+            "sha256": "e78a40fb159c2f328400fbf81fda5c31ea3011c63d23070ace7b7ef9703f377f",
+            "commit": "53bf1287eb"
+          }
         },
-        "seeds_rejected": 45
+        "seeds_rejected": 59
       }
     },
     "waits": {
       "state": "open",
       "files": 5,
       "lines": 809,
-      "exit": 1,
       "evidence": {
         "path": "waits/evidence.json",
+        "sha256": "3e4028e1c95c36a7d4208ad577b7ffb401b1b1c36af79e0f87cb7ded71909e97",
         "command": "./waits/check.sh",
         "rungs": {
           "2": 4,
@@ -167,8 +343,8 @@
           "0": 238
         },
         "lean": {
-          "approved": 3762,
-          "residual": 935
+          "approved": 3871,
+          "residual": 971
         },
         "tests": {
           "arms": [
@@ -176,31 +352,44 @@
             "native-asan-ubsan",
             "pilot"
           ],
-          "passed": 143,
+          "passed": 152,
           "failed": 0,
           "fuel_exhausted": 0,
-          "wasm32": 143
+          "test_report_version": 2,
+          "entry_errors": 0,
+          "wasm32": 152,
+          "entry": {
+            "path": "suite.lsrk",
+            "status": "complete",
+            "tests": 152
+          },
+          "ios_argv_checks": 4
         },
         "mutations": {
           "compile.lsrk": {
             "seeded": 40,
-            "refused": 40
+            "refused": 40,
+            "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2"
           },
           "condition.lsrk": {
             "seeded": 40,
-            "refused": 40
+            "refused": 40,
+            "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2"
           },
           "observed.lsrk": {
-            "seeded": 96,
-            "refused": 95
+            "seeded": 40,
+            "refused": 39,
+            "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2"
           },
           "schedule.lsrk": {
-            "seeded": 77,
-            "refused": 76
+            "seeded": 40,
+            "refused": 39,
+            "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2"
           },
           "snapshot.lsrk": {
             "seeded": 40,
-            "refused": 40
+            "refused": 40,
+            "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2"
           }
         },
         "vectors": {
@@ -218,19 +407,16 @@
           "ignored": 73,
           "new_failures": [],
           "missing_stock_failures": []
-        },
-        "reproduced_sha256": "1dfc986855f78513708d21c571ee1d630ec117f881144428b6ae8bd517ab76cc",
-        "reproduced_path": "oracle/runs/waits.json",
-        "sha256": "68b3527769bbfa7727d24aca1b3ef4c80804bad9320fe2e97c61717910900246"
+        }
       }
     },
     "carriers": {
       "state": "open",
       "files": 5,
       "lines": 2107,
-      "exit": 1,
       "evidence": {
         "path": "carriers/evidence.json",
+        "sha256": "3920a41aa7a9437773778e15b78ed4015357f17f4ba04add7a74a004a04f8e72",
         "command": "./carriers/check.sh",
         "rungs": {
           "0": 3,
@@ -238,7 +424,8 @@
         },
         "status": {
           "untouched": 3,
-          "partial": 2
+          "partial": 1,
+          "replayed": 1
         },
         "rust_lines_by_rung": {
           "0": 1115,
@@ -246,17 +433,17 @@
         },
         "lean": {
           "native64": {
-            "approved": 99,
-            "residual": 104
+            "approved": 158,
+            "residual": 144
           },
           "wasm32": {
-            "approved": 99,
-            "residual": 104
+            "approved": 158,
+            "residual": 144
           }
         },
-        "passed": 24,
-        "seeds_rejected": 14,
-        "wasm": 24,
+        "passed": 31,
+        "seeds_rejected": 29,
+        "wasm": 31,
         "generated": {
           "valid": 534673,
           "invalid": 465327
@@ -269,56 +456,478 @@
           },
           "exact-session": {
             "exit": 101,
-            "only_in_stock": [],
+            "only_in_stock": [
+              "carried::tests::repeated_and_unsolicited_carrier_answers_take_no_queue_space_or_turns",
+              "close_tests::a_client_that_aborts_its_accepted_close_releases_the_wait",
+              "close_tests::a_close_client_that_never_reads_cannot_keep_the_resident_open",
+              "close_tests::seeded_overlong_close_wait_keeps_the_resident_open"
+            ],
             "only_with_k": []
           },
           "exact-engine-js-carrier": {
             "exit": 101,
-            "only_in_stock": [],
+            "only_in_stock": [
+              "carrier_work_is_one_invocation_per_ask",
+              "panicking_answer_callback_reports_worker_loss_before_another_ask",
+              "seeded_stalled_checker_fails_with_a_bundle_deadline_and_bounds_close",
+              "seeded_worker_repeats_a_call"
+            ],
             "only_with_k": []
           },
           "caltrain": {
-            "exit": 101
+            "exit": 101,
+            "only_in_stock": [],
+            "only_with_k": []
           },
           "hourly": {
-            "exit": 101
+            "exit": 101,
+            "only_in_stock": [],
+            "only_with_k": []
           }
-        },
-        "reproduced_sha256": "b7716f928529dea7db2ed087df61f5f677887b1ddc1ba08e837a170da12811cd",
-        "reproduced_path": "oracle/runs/carriers.json",
-        "sha256": "a12675894e50ee18c4d043aab7d57fba2f4910b05e9008910086f238a7bb8a96"
+        }
       }
     },
     "transport": {
       "state": "open",
       "files": 7,
-      "lines": 1953
+      "lines": 1953,
+      "evidence": {
+        "path": "transport/evidence.json",
+        "sha256": "84658f0972d17c26264f9eff0cb339490184da24aa996db261d7cc31f8dc33c8",
+        "command": "./transport/check.sh",
+        "rungs": {
+          "2": 7
+        },
+        "status": {
+          "partial": 1,
+          "complete": 1,
+          "replayed": 5
+        },
+        "rust_lines_by_rung": {
+          "2": 1953
+        },
+        "lean": {
+          "native64": {
+            "approved": 114,
+            "residual": 63
+          },
+          "wasm32": {
+            "approved": 114,
+            "residual": 63
+          }
+        },
+        "passed": 113,
+        "wasm": 113,
+        "calls": 443,
+        "captured": {
+          "passed": 556,
+          "wasm": 556,
+          "arms": [
+            "native-o3",
+            "native-asan-ubsan",
+            "pilot"
+          ]
+        },
+        "seeds_rejected": 64,
+        "binding_faults": 74,
+        "rung3": {
+          "exact-session": {
+            "passed": 432,
+            "failed": 11,
+            "ignored": 73,
+            "exit": 101,
+            "only_with_k": [],
+            "only_in_stock": []
+          },
+          "exact-session-host-engine": {
+            "passed": 14,
+            "failed": 0,
+            "ignored": 0,
+            "exit": 0,
+            "only_with_k": [],
+            "only_in_stock": []
+          },
+          "transport": {
+            "passed": 35,
+            "failed": 0,
+            "ignored": 1,
+            "exit": 0,
+            "only_with_k": [],
+            "only_in_stock": []
+          },
+          "leases_ignored": {
+            "passed": 1,
+            "failed": 0,
+            "ignored": 0,
+            "exit": 0,
+            "only_with_k": [],
+            "only_in_stock": []
+          },
+          "registry": {
+            "passed": 4,
+            "failed": 0,
+            "ignored": 0,
+            "exit": 0
+          }
+        }
+      }
     },
     "jobs": {
       "state": "open",
       "files": 5,
-      "lines": 1554
-    },
-    "editing": {
-      "state": "lead",
-      "files": 4,
-      "lines": 3111,
-      "exit": 0,
+      "lines": 1554,
       "evidence": {
-        "path": "editing/evidence.json",
-        "sha256": "0556ae9755823f5fda60cfe2ae8b127efa473147e3356f283d2ebf0480e99a17",
-        "command": "./editing/check.sh",
+        "path": "jobs/evidence.json",
+        "sha256": "68e889d4e300397528d720aa90ca4ee9dc38c982922d18b56294a9170c3ed18b",
+        "command": "./jobs/check.sh",
         "rungs": {
-          "2": 3,
+          "2": 4,
           "0": 1
         },
         "status": {
-          "partial": 3,
+          "partial": 2,
+          "replayed": 2,
           "untouched": 1
         },
         "rust_lines_by_rung": {
-          "2": 2092,
-          "0": 1019
+          "2": 1368,
+          "0": 186
+        },
+        "rung1": {
+          "commands": [
+            "$LASER verify $BUILD/jobs.lsrk --lean --target=native64 --json",
+            "$LASER verify $BUILD/jobs.lsrk --lean --target=wasm32 --json",
+            "$LASER build $BUILD/jobs.lsrk --lean --release --emit-abi $BUILD --static-lib $BUILD/libjobs.a",
+            "$LASER build $BUILD/jobs.lsrk --lean --release --target=wasm32 -o $BUILD/jobs.wasm"
+          ],
+          "native64": {
+            "approved": 196,
+            "residual": 140
+          },
+          "wasm32": {
+            "approved": 196,
+            "residual": 140
+          }
+        },
+        "rung2": {
+          "records": {
+            "style": 119987,
+            "token": 105822,
+            "refused": 774191,
+            "seed": "0x70b5"
+          },
+          "manifest": {
+            "found": 755373,
+            "missing": 244627,
+            "role_bytes": 750,
+            "seed": "0x70b5"
+          },
+          "forma": {
+            "resolutions": 1000000,
+            "refused_designs": 33310,
+            "hits": 500078,
+            "seed": "0x70b5"
+          },
+          "stock_vectors": 68,
+          "generated": 2000000,
+          "payloads": 1000000,
+          "seed": "0x70b5",
+          "skipped_bindings_rejected": [
+            "ses_paint_publish",
+            "ses_paint_offer",
+            "ses_paint_record",
+            "ses_paint_barrier",
+            "ses_handle_valid",
+            "ses_handle_key",
+            "ses_handle_start",
+            "ses_handle_info",
+            "ses_handle_blocked",
+            "ses_handle_finish",
+            "ses_handle_elapsed",
+            "ses_handle_wait",
+            "ses_handle_deadline",
+            "ses_handle_wake",
+            "ses_handle_message",
+            "ses_jobs_open",
+            "ses_jobs_opened",
+            "ses_jobs_verify",
+            "ses_jobs_verified",
+            "ses_jobs_bounds",
+            "ses_jobs_join",
+            "ses_jobs_admit",
+            "ses_jobs_complete",
+            "ses_jobs_result",
+            "ses_jobs_sender",
+            "ses_jobs_take",
+            "ses_jobs_permit",
+            "ses_jobs_claim",
+            "ses_jobs_path",
+            "ses_jobs_design",
+            "ses_jobs_cache",
+            "ses_jobs_lines",
+            "ses_jobs_parse",
+            "ses_jobs_index",
+            "ses_jobs_resolve",
+            "ses_jobs_attach",
+            "ses_jobs_store",
+            "ses_jobs_directory",
+            "ses_jobs_field",
+            "ses_jobs_edit",
+            "ses_jobs_roles",
+            "ses_jobs_manifest"
+          ],
+          "replaced_bindings_rejected": [
+            "ses_paint_publish",
+            "ses_paint_offer",
+            "ses_paint_record",
+            "ses_paint_barrier",
+            "ses_handle_valid",
+            "ses_handle_key",
+            "ses_handle_start",
+            "ses_handle_info",
+            "ses_handle_blocked",
+            "ses_handle_finish",
+            "ses_handle_elapsed",
+            "ses_handle_wait",
+            "ses_handle_deadline",
+            "ses_handle_wake",
+            "ses_handle_message",
+            "ses_jobs_open",
+            "ses_jobs_opened",
+            "ses_jobs_verify",
+            "ses_jobs_verified",
+            "ses_jobs_bounds",
+            "ses_jobs_join",
+            "ses_jobs_admit",
+            "ses_jobs_complete",
+            "ses_jobs_result",
+            "ses_jobs_sender",
+            "ses_jobs_take",
+            "ses_jobs_permit",
+            "ses_jobs_claim",
+            "ses_jobs_path",
+            "ses_jobs_design",
+            "ses_jobs_cache",
+            "ses_jobs_lines",
+            "ses_jobs_parse",
+            "ses_jobs_index",
+            "ses_jobs_resolve",
+            "ses_jobs_attach",
+            "ses_jobs_store",
+            "ses_jobs_directory",
+            "ses_jobs_field",
+            "ses_jobs_edit",
+            "ses_jobs_roles",
+            "ses_jobs_manifest"
+          ],
+          "passed": 89,
+          "arms": [
+            "native-o3",
+            "native-asan-ubsan",
+            "pilot"
+          ],
+          "wasm": 89,
+          "vectors": 68,
+          "sha256": "6a7d4e1680fe0755e3cdd435615e7d1fc648873f184089b34352d5f775b1b5e3",
+          "sweeps": {
+            "workers": {
+              "inputs": "6f80c4f14632dd9c37cce487c67cace13c93b4549844d660bcad5d60cf162dab",
+              "results": "f6c5b01d4b51f0d0f3de32aba217d32f3d3ca5ed37274ab2f90c5e025c61e8fe",
+              "command": [
+                "kmutate",
+                "workers.lsrk",
+                "--root",
+                ".",
+                "--run",
+                "if [ -f \"$LANE_ROOT/lane-env.sh\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi\npython3 join.py && \"$LASER\" build entry.lsrk --lean --release --target=wasm32 -o entry.wasm && node wasm.js entry.wasm",
+                "--jobs",
+                "2",
+                "--max",
+                "40",
+                "--out",
+                "oracle/workers-sweep.tsv"
+              ],
+              "refused": 38,
+              "equivalent": 2
+            },
+            "registry": {
+              "inputs": "74cdd9f4c41a354eb32ca81a4b1381d7e18abaf7d6104b0c3b3bdbbcf81974a5",
+              "results": "96f7c86dd9934d99a284965f300cc959a0bb2652ee1414ce6d326f1f5318be78",
+              "command": [
+                "kmutate",
+                "registry.lsrk",
+                "--root",
+                ".",
+                "--run",
+                "if [ -f \"$LANE_ROOT/lane-env.sh\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi\npython3 join.py && \"$LASER\" build entry.lsrk --lean --release --target=wasm32 -o entry.wasm && node wasm.js entry.wasm",
+                "--jobs",
+                "2",
+                "--max",
+                "40",
+                "--out",
+                "oracle/registry-sweep.tsv"
+              ],
+              "refused": 40,
+              "equivalent": 0
+            },
+            "ingress": {
+              "inputs": "3b6e7c5982ac74f26bc7207c956a50a8982410db01daf47a9857c0c0d632c252",
+              "results": "43944449b5b3663658df19ced24ebb11e5dc40f90d9b97ee7a3f6a1e971160e4",
+              "command": [
+                "kmutate",
+                "ingress.lsrk",
+                "--root",
+                ".",
+                "--run",
+                "if [ -f \"$LANE_ROOT/lane-env.sh\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi\npython3 join.py && \"$LASER\" build entry.lsrk --lean --release --target=wasm32 -o entry.wasm && node wasm.js entry.wasm",
+                "--jobs",
+                "2",
+                "--max",
+                "40",
+                "--out",
+                "oracle/ingress-sweep.tsv"
+              ],
+              "refused": 40,
+              "equivalent": 0
+            },
+            "declarations": {
+              "inputs": "95d4e1fdccd4e610369cfac98358195aa586415ba16ef40e23dec619797f1334",
+              "results": "1b21ec7d414ac7d1f6aee56d0c50c6585cbedec74d36dbbc626571260899461f",
+              "command": [
+                "kmutate",
+                "declarations.lsrk",
+                "--root",
+                ".",
+                "--run",
+                "if [ -f \"$LANE_ROOT/lane-env.sh\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi\npython3 join.py && \"$LASER\" build entry.lsrk --lean --release --target=wasm32 -o entry.wasm && node wasm.js entry.wasm",
+                "--jobs",
+                "2",
+                "--max",
+                "40",
+                "--out",
+                "oracle/declarations-sweep.tsv"
+              ],
+              "refused": 35,
+              "equivalent": 5
+            },
+            "payloads": {
+              "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+              "inputs": "96e5a12e8fcd4ac9ca25730d3ddb4efd1bdd0c704d7da321353ec57f4712cb0e",
+              "results": "243422c8d9551302cda98d498d5f6bf2ab2508934c974f88cd97387d7738c375",
+              "command": [
+                "kmutate",
+                "payloads.lsrk",
+                "--root",
+                ".",
+                "--fast",
+                "if [ -f \"$LANE_ROOT/lane-env.sh\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi\npython3 join.py && \"$LASER\" build entry.lsrk --lean --release --target=wasm32 -o entry.wasm && node wasm.js entry.wasm",
+                "--run",
+                "if [ -f \"$LANE_ROOT/lane-env.sh\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi\npython3 join.py && \"$LASER\" build entry.lsrk --lean --release --target=wasm32 -o entry.wasm && node wasm.js entry.wasm && \"$LASER\" test entry.lsrk --json",
+                "--jobs",
+                "2",
+                "--max",
+                "40",
+                "--out",
+                "oracle/payloads-sweep.tsv"
+              ],
+              "refused": 38,
+              "equivalent": 2
+            },
+            "records": {
+              "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+              "inputs": "71e65f4a4cd237104c9b6c1ebbf6b82b49587f8a6fe97ca722a20e05541bc872",
+              "results": "78ff80ec14be55d697fb53c5249c47ad3e5c022747a147438eaed3dbf614e411",
+              "command": [
+                "kmutate",
+                "records.lsrk",
+                "--root",
+                ".",
+                "--fast",
+                "if [ -f \"$LANE_ROOT/lane-env.sh\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi\npython3 join.py && \"$LASER\" build entry.lsrk --lean --release --target=wasm32 -o entry.wasm && node wasm.js entry.wasm",
+                "--run",
+                "if [ -f \"$LANE_ROOT/lane-env.sh\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi\npython3 join.py && \"$LASER\" build entry.lsrk --lean --release --target=wasm32 -o entry.wasm && node wasm.js entry.wasm && \"$LASER\" test entry.lsrk --json",
+                "--jobs",
+                "2",
+                "--max",
+                "40",
+                "--out",
+                "oracle/records-sweep.tsv"
+              ],
+              "refused": 40,
+              "equivalent": 0
+            },
+            "manifest": {
+              "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+              "inputs": "d3afd3b76e52badc058b86a035d99f0bdf610a87f09eadf1eb7ed5bcaa25a4e7",
+              "results": "66b57c0c85d3c983af7f63a3b6c3e6a093efb3faca3de531553e6bb2ed02cdc6",
+              "command": [
+                "kmutate",
+                "manifest.lsrk",
+                "--root",
+                ".",
+                "--fast",
+                "if [ -f \"$LANE_ROOT/lane-env.sh\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi\npython3 join.py && \"$LASER\" build entry.lsrk --lean --release --target=wasm32 -o entry.wasm && node wasm.js entry.wasm",
+                "--run",
+                "if [ -f \"$LANE_ROOT/lane-env.sh\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi\npython3 join.py && \"$LASER\" build entry.lsrk --lean --release --target=wasm32 -o entry.wasm && node wasm.js entry.wasm && \"$LASER\" test entry.lsrk --json",
+                "--jobs",
+                "2",
+                "--max",
+                "40",
+                "--out",
+                "oracle/manifest-sweep.tsv"
+              ],
+              "refused": 38,
+              "equivalent": 2
+            },
+            "schema": {
+              "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+              "inputs": "00184c12ba267b0b0587be4ecf0de18fdffd13368b2b31d405c3f79ca473ecf7",
+              "results": "5d4ebcd86ef44e288497858d76ac79a3154c6bd16347961fd685a16d305b4e79",
+              "command": [
+                "kmutate",
+                "schema.lsrk",
+                "--root",
+                ".",
+                "--fast",
+                "if [ -f \"$LANE_ROOT/lane-env.sh\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi\npython3 join.py && \"$LASER\" build entry.lsrk --lean --release --target=wasm32 -o entry.wasm && node wasm.js entry.wasm",
+                "--run",
+                "if [ -f \"$LANE_ROOT/lane-env.sh\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi\npython3 join.py && \"$LASER\" build entry.lsrk --lean --release --target=wasm32 -o entry.wasm && node wasm.js entry.wasm && \"$LASER\" test entry.lsrk --json",
+                "--jobs",
+                "2",
+                "--max",
+                "40",
+                "--out",
+                "oracle/schema-sweep.tsv"
+              ],
+              "refused": 27,
+              "equivalent": 4
+            }
+          },
+          "seeded": {
+            "inputs": "d4b65f997a3f014a3f01d3336aad865ac633f8fe778728c34620e66bab21c794",
+            "command": "laser build fixed.lsrk --lean --target=wasm32 --release -o test.wasm && node wasm.js test.wasm"
+          }
+        },
+        "seeds_rejected": 28
+      }
+    },
+    "editing": {
+      "state": "done",
+      "files": 4,
+      "lines": 3111,
+      "evidence": {
+        "path": "editing/evidence.json",
+        "sha256": "a09b5bb697e25c744e619e0ab4b065c98d0eade3e06b56ca445dd413401304d6",
+        "command": "./editing/check.sh",
+        "rungs": {
+          "2": 4
+        },
+        "status": {
+          "complete": 3,
+          "replayed": 1
+        },
+        "rust_lines_by_rung": {
+          "2": 3111
         },
         "rung1": {
           "commands": [
@@ -328,97 +937,1428 @@
             "$LASER build $BUILD/editing.lsrk --lean --release --target=wasm32 -o $BUILD/editing.wasm"
           ],
           "native64": {
-            "approved": 133,
-            "residual": 70
+            "approved": 3830,
+            "residual": 2731
           },
           "wasm32": {
-            "approved": 133,
-            "residual": 70
+            "approved": 3830,
+            "residual": 2731
           }
         },
         "rung2": {
+          "attributes": {
+            "passed": 3,
+            "arms": [
+              "native-o3",
+              "native-asan-ubsan",
+              "pilot"
+            ],
+            "refused": [
+              "test_bad_attr_rank",
+              "test_bad_attr_buffer"
+            ],
+            "inputs": {
+              "vendor/contract/syntax/shared/document.lsrk": "00f9375012ef1a83c41e407cf6505fc6f161a21d39be2c83d1653f663cfdf7e4",
+              "../shared/source_files.lsrk": "6a435d1a99fe5fd351bebca125ed3ee7bd0c326d78d74e8dd7c4745f0c201fbd",
+              "attribute.lsrk": "a3fae76a383a7a915ae641d84f3d6f93d6a604a68d10b6bb16f05cf02afe089a",
+              "oracle/attribute_bad.lsrk": "9428df2deac357e16a389fdcbd1487a91142c3f71e554510108ee2cea88ec32a",
+              "oracle/attribute_test.lsrk": "16ac40b6fc7aab9a0ebcb88ea387aded0f9299121584dc6800409aaf4938644e"
+            },
+            "commands": [
+              "$LASER test attribute_test.lsrk --json",
+              "$LASER test attribute_bad.lsrk --json"
+            ],
+            "native64": {
+              "approved": 58,
+              "residual": 13
+            },
+            "wasm32": {
+              "approved": 58,
+              "residual": 13
+            },
+            "wasm": 3
+          },
+          "declarations": {
+            "passed": 3,
+            "arms": [
+              "native-o3",
+              "native-asan-ubsan",
+              "pilot"
+            ],
+            "refused": [
+              "test_ses_edit_place_zero_rank"
+            ],
+            "inputs": {
+              "vendor/contract/syntax/shared/document.lsrk": "00f9375012ef1a83c41e407cf6505fc6f161a21d39be2c83d1653f663cfdf7e4",
+              "../shared/source_files.lsrk": "6a435d1a99fe5fd351bebca125ed3ee7bd0c326d78d74e8dd7c4745f0c201fbd",
+              "declaration.lsrk": "c164982d407a80bdd5dbfafb930ed83df5e6f84125aa8d8a8db6dd6652576f1e",
+              "oracle/declaration_bad.lsrk": "8aa0c400143099f9d2f5c2fffeb98eeb0cfdb25ebde6b1fa15bdb70d199c6aa6",
+              "oracle/declaration_fixture.py": "542c80ee64fd786ea2a6e8499a8a32c2f0a57edb3d2d64d3ffaae50b768d66a5",
+              "oracle/declaration_test.lsrk.in": "53901743737cc326f122776f4bb5c450c407f2f26042214580a29377c545aa93"
+            },
+            "commands": [
+              "$LASER test declaration_test.lsrk --json",
+              "$LASER test declaration_bad.lsrk --json"
+            ],
+            "native64": {
+              "approved": 26,
+              "residual": 7
+            },
+            "wasm32": {
+              "approved": 26,
+              "residual": 7
+            },
+            "wasm": 3
+          },
+          "compiler_diagnostics": 1000000,
+          "headers": 1000000,
+          "input_diagnostics": 1000000,
+          "instructions": 1000000,
+          "invalid_instructions": 991109,
           "invalid_utf8": 499968,
           "iterations": 1000000,
-          "adapter_vectors": 63,
+          "names": 1000000,
+          "publication": 1000000,
+          "ranks": 1000000,
+          "spellings": 1000000,
+          "style_reads": 1000000,
+          "values": 1000000,
+          "adapter_vectors": 1330,
           "adapter_skips_rejected": [
             "ses_edit_stage",
             "ses_edit_commit",
             "ses_edit_reply",
             "ses_edit_file_error",
+            "ses_edit_capacity",
+            "ses_edit_image",
+            "ses_edit_writer",
+            "ses_edit_resource",
             "ses_edit_offset",
             "ses_edit_line_start",
             "ses_edit_removal",
             "ses_edit_splice",
             "ses_edit_changed_lines",
-            "ses_edit_calls",
-            "ses_edit_get"
+            "ses_edit_get",
+            "ses_edit_single",
+            "ses_edit_numeric",
+            "ses_edit_capture",
+            "ses_edit_header",
+            "ses_edit_input_refusal",
+            "ses_edit_compile_refusal",
+            "ses_edit_may_name",
+            "ses_edit_pick",
+            "ses_edit_explain",
+            "ses_edit_value",
+            "ses_edit_nodes",
+            "ses_edit_domains",
+            "ses_edit_id_excludes",
+            "ses_edit_proof",
+            "ses_edit_relative",
+            "ses_edit_entry_only",
+            "ses_edit_place",
+            "ses_edit_compile",
+            "ses_edit_excludes",
+            "ses_edit_reads_style",
+            "ses_edit_literal",
+            "ses_edit_candidates",
+            "ses_edit_component_target",
+            "ses_edit_argument_view",
+            "ses_edit_argument_attribute",
+            "ses_edit_argument_error",
+            "ses_edit_argument_prepare",
+            "ses_edit_argument_finish",
+            "ses_edit_expectation",
+            "ses_edit_styles",
+            "ses_edit_offer",
+            "ses_edit_format",
+            "ses_edit_element",
+            "ses_edit_property",
+            "ses_edit_apply_cut",
+            "ses_edit_apply_text",
+            "ses_edit_static_id",
+            "ses_edit_held",
+            "ses_edit_diagnostic",
+            "ses_edit_site_step",
+            "ses_edit_site_text",
+            "ses_edit_site_refs",
+            "ses_edit_recorded",
+            "ses_edit_authored_node",
+            "ses_edit_recorded_failure",
+            "ses_edit_remove",
+            "ses_edit_read_file",
+            "ses_edit_mapped_site",
+            "ses_edit_admit",
+            "ses_edit_locate",
+            "ses_edit_location_text",
+            "ses_edit_retain",
+            "ses_edit_css",
+            "ses_edit_restore",
+            "ses_edit_compile_range",
+            "ses_edit_dispatch",
+            "ses_edit_preflight",
+            "ses_edit_mounted_site",
+            "ses_edit_argument_range",
+            "ses_edit_walk",
+            "ses_edit_rank",
+            "ses_edit_open",
+            "ses_edit_publish",
+            "ses_edit_structure",
+            "ses_edit_timing",
+            "ses_edit_before",
+            "ses_edit_files"
           ],
-          "passed": 69,
+          "adapter_replacements_rejected": [
+            "ses_edit_stage",
+            "ses_edit_commit",
+            "ses_edit_reply",
+            "ses_edit_file_error",
+            "ses_edit_capacity",
+            "ses_edit_image",
+            "ses_edit_writer",
+            "ses_edit_resource",
+            "ses_edit_offset",
+            "ses_edit_line_start",
+            "ses_edit_removal",
+            "ses_edit_splice",
+            "ses_edit_changed_lines",
+            "ses_edit_get",
+            "ses_edit_single",
+            "ses_edit_numeric",
+            "ses_edit_capture",
+            "ses_edit_header",
+            "ses_edit_input_refusal",
+            "ses_edit_compile_refusal",
+            "ses_edit_may_name",
+            "ses_edit_pick",
+            "ses_edit_explain",
+            "ses_edit_value",
+            "ses_edit_nodes",
+            "ses_edit_domains",
+            "ses_edit_id_excludes",
+            "ses_edit_proof",
+            "ses_edit_relative",
+            "ses_edit_entry_only",
+            "ses_edit_place",
+            "ses_edit_compile",
+            "ses_edit_excludes",
+            "ses_edit_reads_style",
+            "ses_edit_literal",
+            "ses_edit_candidates",
+            "ses_edit_component_target",
+            "ses_edit_argument_view",
+            "ses_edit_argument_attribute",
+            "ses_edit_argument_error",
+            "ses_edit_argument_prepare",
+            "ses_edit_argument_finish",
+            "ses_edit_expectation",
+            "ses_edit_styles",
+            "ses_edit_offer",
+            "ses_edit_format",
+            "ses_edit_element",
+            "ses_edit_property",
+            "ses_edit_apply_cut",
+            "ses_edit_apply_text",
+            "ses_edit_static_id",
+            "ses_edit_held",
+            "ses_edit_diagnostic",
+            "ses_edit_site_step",
+            "ses_edit_site_text",
+            "ses_edit_site_refs",
+            "ses_edit_recorded",
+            "ses_edit_authored_node",
+            "ses_edit_recorded_failure",
+            "ses_edit_remove",
+            "ses_edit_read_file",
+            "ses_edit_mapped_site",
+            "ses_edit_admit",
+            "ses_edit_locate",
+            "ses_edit_location_text",
+            "ses_edit_retain",
+            "ses_edit_css",
+            "ses_edit_restore",
+            "ses_edit_compile_range",
+            "ses_edit_dispatch",
+            "ses_edit_preflight",
+            "ses_edit_mounted_site",
+            "ses_edit_argument_range",
+            "ses_edit_walk",
+            "ses_edit_rank",
+            "ses_edit_open",
+            "ses_edit_publish",
+            "ses_edit_structure",
+            "ses_edit_timing",
+            "ses_edit_before",
+            "ses_edit_files"
+          ],
+          "original_edit_tests": {
+            "surface": {
+              "modules": {
+                "edit.rs": {
+                  "stock": 56,
+                  "forwarders": [
+                    "byte_range",
+                    "check",
+                    "check_in_capture",
+                    "commit",
+                    "from",
+                    "locate_at",
+                    "locate_at_with_design",
+                    "locate_in",
+                    "locate_in_capture",
+                    "locate_in_capture_with_design",
+                    "locate_in_with_design",
+                    "mapped",
+                    "mapped_source"
+                  ],
+                  "calls": [
+                    "ses_edit_admit",
+                    "ses_edit_apply_cut",
+                    "ses_edit_apply_text",
+                    "ses_edit_argument_error",
+                    "ses_edit_authored_node",
+                    "ses_edit_before",
+                    "ses_edit_changed_lines",
+                    "ses_edit_compile",
+                    "ses_edit_compile_range",
+                    "ses_edit_compile_refusal",
+                    "ses_edit_css",
+                    "ses_edit_diagnostic",
+                    "ses_edit_dispatch",
+                    "ses_edit_element",
+                    "ses_edit_entry_only",
+                    "ses_edit_expectation",
+                    "ses_edit_explain",
+                    "ses_edit_files",
+                    "ses_edit_format",
+                    "ses_edit_header",
+                    "ses_edit_held",
+                    "ses_edit_input_refusal",
+                    "ses_edit_line_start",
+                    "ses_edit_locate",
+                    "ses_edit_location_text",
+                    "ses_edit_mapped_site",
+                    "ses_edit_may_name",
+                    "ses_edit_offer",
+                    "ses_edit_offset",
+                    "ses_edit_open",
+                    "ses_edit_pick",
+                    "ses_edit_place",
+                    "ses_edit_preflight",
+                    "ses_edit_proof",
+                    "ses_edit_property",
+                    "ses_edit_publish",
+                    "ses_edit_rank",
+                    "ses_edit_read_file",
+                    "ses_edit_recorded",
+                    "ses_edit_recorded_failure",
+                    "ses_edit_relative",
+                    "ses_edit_removal",
+                    "ses_edit_remove",
+                    "ses_edit_restore",
+                    "ses_edit_retain",
+                    "ses_edit_site_refs",
+                    "ses_edit_site_step",
+                    "ses_edit_site_text",
+                    "ses_edit_splice",
+                    "ses_edit_structure",
+                    "ses_edit_styles",
+                    "ses_edit_timing",
+                    "ses_edit_walk"
+                  ]
+                },
+                "edit_stage.rs": {
+                  "stock": 9,
+                  "forwarders": [
+                    "from",
+                    "stage"
+                  ],
+                  "calls": [
+                    "ses_edit_capacity",
+                    "ses_edit_commit",
+                    "ses_edit_file_error",
+                    "ses_edit_image",
+                    "ses_edit_reply",
+                    "ses_edit_resource",
+                    "ses_edit_stage",
+                    "ses_edit_writer"
+                  ]
+                },
+                "edit_component.rs": {
+                  "stock": 14,
+                  "forwarders": [],
+                  "calls": [
+                    "ses_edit_argument_attribute",
+                    "ses_edit_argument_error",
+                    "ses_edit_argument_finish",
+                    "ses_edit_argument_prepare",
+                    "ses_edit_argument_range",
+                    "ses_edit_argument_view",
+                    "ses_edit_candidates",
+                    "ses_edit_capture",
+                    "ses_edit_component_target",
+                    "ses_edit_domains",
+                    "ses_edit_excludes",
+                    "ses_edit_get",
+                    "ses_edit_id_excludes",
+                    "ses_edit_literal",
+                    "ses_edit_mounted_site",
+                    "ses_edit_nodes",
+                    "ses_edit_numeric",
+                    "ses_edit_rank",
+                    "ses_edit_reads_style",
+                    "ses_edit_single",
+                    "ses_edit_static_id",
+                    "ses_edit_value"
+                  ]
+                }
+              },
+              "bindings": 81
+            },
+            "passed": 31,
+            "edit_tests": 30,
+            "hits": {
+              "edit::component::tests::resolving_the_last_call_indexes_each_authored_call_once": [
+                "ses_edit_files",
+                "ses_edit_walk",
+                "ses_edit_capture",
+                "ses_edit_rank",
+                "ses_edit_candidates",
+                "ses_edit_get",
+                "ses_edit_static_id",
+                "ses_edit_component_target",
+                "ses_edit_pick",
+                "ses_edit_argument_view",
+                "ses_edit_mounted_site",
+                "ses_edit_argument_attribute",
+                "ses_edit_styles",
+                "ses_edit_format",
+                "ses_edit_offset",
+                "ses_edit_argument_prepare",
+                "ses_edit_proof",
+                "ses_edit_remove",
+                "ses_edit_structure",
+                "ses_edit_argument_finish"
+              ],
+              "edit::tests::a_computed_component_id_names_its_argument_and_the_whole_call": [
+                "ses_edit_preflight",
+                "ses_edit_open",
+                "ses_edit_locate",
+                "ses_edit_read_file",
+                "ses_edit_may_name",
+                "ses_edit_files",
+                "ses_edit_before",
+                "ses_edit_domains",
+                "ses_edit_nodes",
+                "ses_edit_excludes",
+                "ses_edit_retain",
+                "ses_edit_walk",
+                "ses_edit_capture",
+                "ses_edit_rank",
+                "ses_edit_candidates",
+                "ses_edit_get",
+                "ses_edit_static_id",
+                "ses_edit_component_target",
+                "ses_edit_offset",
+                "ses_edit_location_text",
+                "ses_edit_diagnostic"
+              ],
+              "edit::tests::a_linked_package_edit_refusal_names_the_public_call_site": [
+                "ses_edit_preflight",
+                "ses_edit_open",
+                "ses_edit_locate",
+                "ses_edit_read_file",
+                "ses_edit_may_name",
+                "ses_edit_files",
+                "ses_edit_before",
+                "ses_edit_domains",
+                "ses_edit_nodes",
+                "ses_edit_excludes",
+                "ses_edit_retain",
+                "ses_edit_walk",
+                "ses_edit_capture",
+                "ses_edit_rank",
+                "ses_edit_candidates",
+                "ses_edit_get",
+                "ses_edit_static_id",
+                "ses_edit_component_target",
+                "ses_edit_offset",
+                "ses_edit_location_text",
+                "ses_edit_diagnostic"
+              ],
+              "edit::tests::a_live_stage_names_its_owner_and_is_reclaimed_when_the_process_exits": [
+                "ses_edit_stage",
+                "ses_edit_capacity",
+                "ses_edit_image",
+                "ses_edit_writer",
+                "ses_edit_reply",
+                "ses_edit_resource",
+                "ses_edit_file_error",
+                "ses_edit_commit"
+              ],
+              "edit::tests::a_shared_literal_edit_uses_the_imported_declarations_local_span": [
+                "ses_edit_open",
+                "ses_edit_locate",
+                "ses_edit_read_file",
+                "ses_edit_may_name",
+                "ses_edit_files",
+                "ses_edit_before",
+                "ses_edit_domains",
+                "ses_edit_nodes",
+                "ses_edit_excludes",
+                "ses_edit_retain",
+                "ses_edit_walk",
+                "ses_edit_capture",
+                "ses_edit_rank",
+                "ses_edit_candidates",
+                "ses_edit_get",
+                "ses_edit_static_id",
+                "ses_edit_component_target",
+                "ses_edit_pick",
+                "ses_edit_argument_view",
+                "ses_edit_mounted_site",
+                "ses_edit_argument_attribute",
+                "ses_edit_authored_node",
+                "ses_edit_admit",
+                "ses_edit_styles",
+                "ses_edit_format",
+                "ses_edit_element",
+                "ses_edit_property",
+                "ses_edit_apply_cut",
+                "ses_edit_literal",
+                "ses_edit_apply_text",
+                "ses_edit_splice",
+                "ses_edit_proof",
+                "ses_edit_remove",
+                "ses_edit_offset",
+                "ses_edit_structure",
+                "ses_edit_changed_lines",
+                "ses_edit_publish",
+                "ses_edit_timing",
+                "ses_edit_compile",
+                "ses_edit_dispatch",
+                "ses_edit_stage",
+                "ses_edit_capacity",
+                "ses_edit_image",
+                "ses_edit_writer",
+                "ses_edit_reply",
+                "ses_edit_resource",
+                "ses_edit_commit"
+              ],
+              "edit::tests::an_attribute_free_header_ends_before_its_children": [
+                "ses_edit_header"
+              ],
+              "edit::tests::an_outer_prop_refuses_at_the_inner_use_even_when_its_plan_argument_is_constant": [
+                "ses_edit_preflight",
+                "ses_edit_open",
+                "ses_edit_locate",
+                "ses_edit_read_file",
+                "ses_edit_may_name",
+                "ses_edit_files",
+                "ses_edit_before",
+                "ses_edit_domains",
+                "ses_edit_nodes",
+                "ses_edit_excludes",
+                "ses_edit_retain",
+                "ses_edit_walk",
+                "ses_edit_capture",
+                "ses_edit_rank",
+                "ses_edit_candidates",
+                "ses_edit_get",
+                "ses_edit_static_id",
+                "ses_edit_component_target",
+                "ses_edit_pick",
+                "ses_edit_argument_view",
+                "ses_edit_mounted_site",
+                "ses_edit_argument_attribute",
+                "ses_edit_styles",
+                "ses_edit_format",
+                "ses_edit_offset",
+                "ses_edit_argument_prepare",
+                "ses_edit_argument_error",
+                "ses_edit_argument_range",
+                "ses_edit_diagnostic",
+                "ses_edit_explain"
+              ],
+              "edit::tests::argument_replacement_in_an_imported_caller_proves_the_matched_span": [
+                "ses_edit_open",
+                "ses_edit_locate",
+                "ses_edit_read_file",
+                "ses_edit_may_name",
+                "ses_edit_files",
+                "ses_edit_before",
+                "ses_edit_domains",
+                "ses_edit_nodes",
+                "ses_edit_excludes",
+                "ses_edit_retain",
+                "ses_edit_walk",
+                "ses_edit_capture",
+                "ses_edit_rank",
+                "ses_edit_candidates",
+                "ses_edit_get",
+                "ses_edit_static_id",
+                "ses_edit_component_target",
+                "ses_edit_pick",
+                "ses_edit_argument_view",
+                "ses_edit_mounted_site",
+                "ses_edit_argument_attribute",
+                "ses_edit_styles",
+                "ses_edit_format",
+                "ses_edit_offset",
+                "ses_edit_argument_prepare",
+                "ses_edit_proof",
+                "ses_edit_remove",
+                "ses_edit_structure",
+                "ses_edit_argument_finish",
+                "ses_edit_publish"
+              ],
+              "edit::tests::compile_refusal_keeps_the_compilers_repair": [
+                "ses_edit_compile_refusal",
+                "ses_edit_preflight",
+                "ses_edit_open",
+                "ses_edit_locate",
+                "ses_edit_read_file",
+                "ses_edit_may_name",
+                "ses_edit_files",
+                "ses_edit_pick",
+                "ses_edit_rank",
+                "ses_edit_admit",
+                "ses_edit_before",
+                "ses_edit_styles",
+                "ses_edit_walk",
+                "ses_edit_element",
+                "ses_edit_property",
+                "ses_edit_apply_cut",
+                "ses_edit_nodes",
+                "ses_edit_literal",
+                "ses_edit_apply_text",
+                "ses_edit_splice",
+                "ses_edit_proof",
+                "ses_edit_remove",
+                "ses_edit_structure",
+                "ses_edit_changed_lines",
+                "ses_edit_publish",
+                "ses_edit_entry_only",
+                "ses_edit_timing",
+                "ses_edit_compile"
+              ],
+              "edit::tests::compile_refusal_names_the_missing_import_not_its_importer": [
+                "ses_edit_compile_refusal"
+              ],
+              "edit::tests::compile_refusal_names_the_unreadable_source_and_its_repair": [
+                "ses_edit_compile_refusal"
+              ],
+              "edit::tests::compiled_prop_edits_only_rewrite_the_addressed_use": [
+                "ses_edit_preflight",
+                "ses_edit_open",
+                "ses_edit_locate",
+                "ses_edit_read_file",
+                "ses_edit_may_name",
+                "ses_edit_files",
+                "ses_edit_before",
+                "ses_edit_domains",
+                "ses_edit_nodes",
+                "ses_edit_excludes",
+                "ses_edit_retain",
+                "ses_edit_walk",
+                "ses_edit_capture",
+                "ses_edit_rank",
+                "ses_edit_candidates",
+                "ses_edit_get",
+                "ses_edit_static_id",
+                "ses_edit_component_target",
+                "ses_edit_pick",
+                "ses_edit_argument_view",
+                "ses_edit_mounted_site",
+                "ses_edit_argument_attribute",
+                "ses_edit_styles",
+                "ses_edit_format",
+                "ses_edit_offset",
+                "ses_edit_argument_prepare",
+                "ses_edit_proof",
+                "ses_edit_remove",
+                "ses_edit_structure",
+                "ses_edit_argument_finish",
+                "ses_edit_publish",
+                "ses_edit_entry_only",
+                "ses_edit_timing",
+                "ses_edit_compile"
+              ],
+              "edit::tests::compiled_scale_and_dial_readers_survive_refused_edits": [
+                "ses_edit_preflight",
+                "ses_edit_open",
+                "ses_edit_locate",
+                "ses_edit_read_file",
+                "ses_edit_may_name",
+                "ses_edit_files",
+                "ses_edit_pick",
+                "ses_edit_rank",
+                "ses_edit_admit",
+                "ses_edit_before",
+                "ses_edit_styles",
+                "ses_edit_format",
+                "ses_edit_walk",
+                "ses_edit_element",
+                "ses_edit_property",
+                "ses_edit_apply_cut",
+                "ses_edit_nodes",
+                "ses_edit_literal",
+                "ses_edit_apply_text",
+                "ses_edit_css"
+              ],
+              "edit::tests::compiler_refuses_css_spelled_design_names_before_the_writer": [
+                "ses_edit_preflight",
+                "ses_edit_open",
+                "ses_edit_locate",
+                "ses_edit_read_file",
+                "ses_edit_may_name",
+                "ses_edit_files",
+                "ses_edit_pick",
+                "ses_edit_rank",
+                "ses_edit_admit",
+                "ses_edit_before",
+                "ses_edit_compile_refusal"
+              ],
+              "edit::tests::computed_component_arguments_refuse_at_their_use": [
+                "ses_edit_preflight",
+                "ses_edit_open",
+                "ses_edit_locate",
+                "ses_edit_read_file",
+                "ses_edit_may_name",
+                "ses_edit_files",
+                "ses_edit_before",
+                "ses_edit_domains",
+                "ses_edit_nodes",
+                "ses_edit_excludes",
+                "ses_edit_retain",
+                "ses_edit_walk",
+                "ses_edit_capture",
+                "ses_edit_rank",
+                "ses_edit_candidates",
+                "ses_edit_get",
+                "ses_edit_static_id",
+                "ses_edit_component_target",
+                "ses_edit_pick",
+                "ses_edit_argument_view",
+                "ses_edit_mounted_site",
+                "ses_edit_argument_attribute",
+                "ses_edit_styles",
+                "ses_edit_format",
+                "ses_edit_offset",
+                "ses_edit_argument_prepare",
+                "ses_edit_argument_error",
+                "ses_edit_argument_range",
+                "ses_edit_diagnostic"
+              ],
+              "edit::tests::derived_component_ids_do_not_shadow_an_unrelated_literal": [
+                "ses_edit_preflight",
+                "ses_edit_open",
+                "ses_edit_locate",
+                "ses_edit_read_file",
+                "ses_edit_may_name",
+                "ses_edit_files",
+                "ses_edit_before",
+                "ses_edit_domains",
+                "ses_edit_nodes",
+                "ses_edit_excludes",
+                "ses_edit_retain",
+                "ses_edit_walk",
+                "ses_edit_capture",
+                "ses_edit_rank",
+                "ses_edit_candidates",
+                "ses_edit_get",
+                "ses_edit_static_id",
+                "ses_edit_component_target",
+                "ses_edit_pick",
+                "ses_edit_admit",
+                "ses_edit_styles",
+                "ses_edit_format",
+                "ses_edit_element",
+                "ses_edit_property",
+                "ses_edit_apply_cut",
+                "ses_edit_literal",
+                "ses_edit_apply_text",
+                "ses_edit_splice",
+                "ses_edit_proof",
+                "ses_edit_remove",
+                "ses_edit_offset",
+                "ses_edit_structure",
+                "ses_edit_changed_lines",
+                "ses_edit_publish",
+                "ses_edit_entry_only",
+                "ses_edit_timing",
+                "ses_edit_compile",
+                "ses_edit_argument_view",
+                "ses_edit_mounted_site",
+                "ses_edit_argument_attribute",
+                "ses_edit_argument_prepare",
+                "ses_edit_argument_finish"
+              ],
+              "edit::tests::dynamic_ids_with_a_disjoint_prefix_allow_the_literal_target": [
+                "ses_edit_open",
+                "ses_edit_locate",
+                "ses_edit_read_file",
+                "ses_edit_may_name",
+                "ses_edit_files",
+                "ses_edit_before",
+                "ses_edit_domains",
+                "ses_edit_nodes",
+                "ses_edit_excludes",
+                "ses_edit_static_id",
+                "ses_edit_retain",
+                "ses_edit_walk",
+                "ses_edit_capture",
+                "ses_edit_rank",
+                "ses_edit_candidates",
+                "ses_edit_pick",
+                "ses_edit_admit",
+                "ses_edit_styles",
+                "ses_edit_format",
+                "ses_edit_element",
+                "ses_edit_property",
+                "ses_edit_apply_cut",
+                "ses_edit_literal",
+                "ses_edit_apply_text",
+                "ses_edit_splice",
+                "ses_edit_proof",
+                "ses_edit_remove",
+                "ses_edit_offset",
+                "ses_edit_structure",
+                "ses_edit_changed_lines",
+                "ses_edit_publish",
+                "ses_edit_get",
+                "ses_edit_component_target",
+                "ses_edit_location_text"
+              ],
+              "edit::tests::insertion_and_replacement_preserve_the_authored_header": [
+                "ses_edit_may_name",
+                "ses_edit_recorded",
+                "ses_edit_styles",
+                "ses_edit_format",
+                "ses_edit_css",
+                "ses_edit_walk",
+                "ses_edit_element",
+                "ses_edit_property",
+                "ses_edit_header",
+                "ses_edit_apply_cut",
+                "ses_edit_apply_text",
+                "ses_edit_splice",
+                "ses_edit_proof",
+                "ses_edit_remove",
+                "ses_edit_offset",
+                "ses_edit_structure",
+                "ses_edit_changed_lines"
+              ],
+              "edit::tests::ordinary_elements_replace_the_full_parenthesized_literal": [
+                "ses_edit_preflight",
+                "ses_edit_open",
+                "ses_edit_locate",
+                "ses_edit_read_file",
+                "ses_edit_may_name",
+                "ses_edit_files",
+                "ses_edit_pick",
+                "ses_edit_rank",
+                "ses_edit_admit",
+                "ses_edit_before",
+                "ses_edit_styles",
+                "ses_edit_format",
+                "ses_edit_walk",
+                "ses_edit_element",
+                "ses_edit_property",
+                "ses_edit_apply_cut",
+                "ses_edit_nodes",
+                "ses_edit_literal",
+                "ses_edit_expectation",
+                "ses_edit_apply_text",
+                "ses_edit_splice",
+                "ses_edit_proof",
+                "ses_edit_remove",
+                "ses_edit_offset",
+                "ses_edit_structure",
+                "ses_edit_changed_lines",
+                "ses_edit_publish",
+                "ses_edit_entry_only",
+                "ses_edit_timing",
+                "ses_edit_compile",
+                "ses_edit_place"
+              ],
+              "edit::tests::removing_a_computed_style_names_that_it_reads_no_single_argument": [
+                "ses_edit_preflight",
+                "ses_edit_open",
+                "ses_edit_locate",
+                "ses_edit_read_file",
+                "ses_edit_may_name",
+                "ses_edit_files",
+                "ses_edit_before",
+                "ses_edit_domains",
+                "ses_edit_nodes",
+                "ses_edit_excludes",
+                "ses_edit_retain",
+                "ses_edit_walk",
+                "ses_edit_capture",
+                "ses_edit_rank",
+                "ses_edit_candidates",
+                "ses_edit_get",
+                "ses_edit_static_id",
+                "ses_edit_component_target",
+                "ses_edit_pick",
+                "ses_edit_argument_view",
+                "ses_edit_mounted_site",
+                "ses_edit_argument_attribute",
+                "ses_edit_styles",
+                "ses_edit_offset",
+                "ses_edit_argument_prepare",
+                "ses_edit_argument_error",
+                "ses_edit_argument_range"
+              ],
+              "edit::tests::seeded_candidate_with_the_right_property_on_the_wrong_node_refuses": [
+                "ses_edit_proof",
+                "ses_edit_remove",
+                "ses_edit_offset",
+                "ses_edit_structure"
+              ],
+              "edit::tests::seeded_compiler_readers_cannot_be_replaced_as_literals": [
+                "ses_edit_preflight",
+                "ses_edit_open",
+                "ses_edit_locate",
+                "ses_edit_read_file",
+                "ses_edit_may_name",
+                "ses_edit_files",
+                "ses_edit_pick",
+                "ses_edit_rank",
+                "ses_edit_admit",
+                "ses_edit_before",
+                "ses_edit_styles",
+                "ses_edit_format",
+                "ses_edit_css",
+                "ses_edit_walk",
+                "ses_edit_element",
+                "ses_edit_property",
+                "ses_edit_apply_cut",
+                "ses_edit_nodes",
+                "ses_edit_literal",
+                "ses_edit_apply_text",
+                "ses_edit_splice",
+                "ses_edit_proof",
+                "ses_edit_remove",
+                "ses_edit_offset",
+                "ses_edit_structure",
+                "ses_edit_changed_lines",
+                "ses_edit_publish",
+                "ses_edit_entry_only",
+                "ses_edit_timing",
+                "ses_edit_compile"
+              ],
+              "edit::tests::seeded_computed_test_ids_refuse_only_possible_collisions": [
+                "ses_edit_preflight",
+                "ses_edit_open",
+                "ses_edit_locate",
+                "ses_edit_read_file",
+                "ses_edit_may_name",
+                "ses_edit_files",
+                "ses_edit_before",
+                "ses_edit_domains",
+                "ses_edit_nodes",
+                "ses_edit_excludes",
+                "ses_edit_static_id",
+                "ses_edit_retain",
+                "ses_edit_walk",
+                "ses_edit_capture",
+                "ses_edit_rank",
+                "ses_edit_candidates",
+                "ses_edit_pick",
+                "ses_edit_admit",
+                "ses_edit_styles",
+                "ses_edit_format",
+                "ses_edit_element",
+                "ses_edit_property",
+                "ses_edit_header",
+                "ses_edit_apply_cut",
+                "ses_edit_apply_text",
+                "ses_edit_splice",
+                "ses_edit_proof",
+                "ses_edit_remove",
+                "ses_edit_offset",
+                "ses_edit_structure",
+                "ses_edit_changed_lines",
+                "ses_edit_publish",
+                "ses_edit_entry_only",
+                "ses_edit_timing",
+                "ses_edit_compile",
+                "ses_edit_recorded",
+                "ses_edit_explain",
+                "ses_edit_get",
+                "ses_edit_component_target"
+              ],
+              "edit::tests::seeded_css_keyword_can_name_a_length_token": [
+                "ses_edit_preflight",
+                "ses_edit_open",
+                "ses_edit_locate",
+                "ses_edit_read_file",
+                "ses_edit_may_name",
+                "ses_edit_files",
+                "ses_edit_pick",
+                "ses_edit_rank",
+                "ses_edit_admit",
+                "ses_edit_before",
+                "ses_edit_styles",
+                "ses_edit_format",
+                "ses_edit_walk",
+                "ses_edit_element",
+                "ses_edit_property",
+                "ses_edit_apply_cut",
+                "ses_edit_nodes",
+                "ses_edit_literal",
+                "ses_edit_apply_text"
+              ],
+              "edit::tests::seeded_duplicate_literal_test_id_is_ambiguous": [
+                "ses_edit_may_name",
+                "ses_edit_recorded",
+                "ses_edit_explain"
+              ],
+              "edit::tests::seeded_edits_cannot_change_comments_or_whitespace_outside_the_attribute": [
+                "ses_edit_proof",
+                "ses_edit_remove",
+                "ses_edit_offset",
+                "ses_edit_structure"
+              ],
+              "edit::tests::seeded_insertions_stay_on_the_authored_element": [
+                "ses_edit_may_name",
+                "ses_edit_recorded",
+                "ses_edit_styles",
+                "ses_edit_format",
+                "ses_edit_walk",
+                "ses_edit_element",
+                "ses_edit_property",
+                "ses_edit_header",
+                "ses_edit_apply_cut",
+                "ses_edit_apply_text",
+                "ses_edit_splice",
+                "ses_edit_proof",
+                "ses_edit_remove",
+                "ses_edit_offset",
+                "ses_edit_structure",
+                "ses_edit_changed_lines"
+              ],
+              "edit::tests::seeded_style_lookup_resolves_the_source_graph": [
+                "ses_edit_open",
+                "ses_edit_locate",
+                "ses_edit_read_file",
+                "ses_edit_may_name",
+                "ses_edit_files",
+                "ses_edit_pick",
+                "ses_edit_rank",
+                "ses_edit_admit",
+                "ses_edit_styles",
+                "ses_edit_format",
+                "ses_edit_walk",
+                "ses_edit_element",
+                "ses_edit_property",
+                "ses_edit_header",
+                "ses_edit_apply_cut",
+                "ses_edit_apply_text",
+                "ses_edit_splice",
+                "ses_edit_proof",
+                "ses_edit_remove",
+                "ses_edit_offset",
+                "ses_edit_structure",
+                "ses_edit_changed_lines",
+                "ses_edit_publish",
+                "ses_edit_timing",
+                "ses_edit_compile",
+                "ses_edit_dispatch",
+                "ses_edit_stage",
+                "ses_edit_capacity",
+                "ses_edit_image",
+                "ses_edit_writer",
+                "ses_edit_reply",
+                "ses_edit_resource",
+                "ses_edit_commit",
+                "ses_edit_preflight",
+                "ses_edit_explain",
+                "ses_edit_before",
+                "ses_edit_domains",
+                "ses_edit_nodes",
+                "ses_edit_excludes",
+                "ses_edit_static_id",
+                "ses_edit_retain",
+                "ses_edit_capture",
+                "ses_edit_candidates"
+              ],
+              "edit::tests::seeded_two_literal_inverses_restore_each_saved_preimage": [
+                "ses_edit_may_name",
+                "ses_edit_recorded",
+                "ses_edit_styles",
+                "ses_edit_format",
+                "ses_edit_walk",
+                "ses_edit_element",
+                "ses_edit_property",
+                "ses_edit_apply_cut",
+                "ses_edit_apply_text",
+                "ses_edit_splice",
+                "ses_edit_proof",
+                "ses_edit_remove",
+                "ses_edit_offset",
+                "ses_edit_structure",
+                "ses_edit_changed_lines"
+              ],
+              "edit::tests::signed_component_argument_is_replaced_and_proved_whole": [
+                "ses_edit_preflight",
+                "ses_edit_open",
+                "ses_edit_locate",
+                "ses_edit_read_file",
+                "ses_edit_may_name",
+                "ses_edit_files",
+                "ses_edit_before",
+                "ses_edit_domains",
+                "ses_edit_nodes",
+                "ses_edit_excludes",
+                "ses_edit_retain",
+                "ses_edit_walk",
+                "ses_edit_capture",
+                "ses_edit_rank",
+                "ses_edit_candidates",
+                "ses_edit_get",
+                "ses_edit_static_id",
+                "ses_edit_component_target",
+                "ses_edit_pick",
+                "ses_edit_argument_view",
+                "ses_edit_mounted_site",
+                "ses_edit_argument_attribute",
+                "ses_edit_styles",
+                "ses_edit_format",
+                "ses_edit_offset",
+                "ses_edit_argument_prepare",
+                "ses_edit_proof",
+                "ses_edit_remove",
+                "ses_edit_structure",
+                "ses_edit_argument_finish",
+                "ses_edit_publish",
+                "ses_edit_entry_only",
+                "ses_edit_timing",
+                "ses_edit_compile",
+                "ses_edit_place"
+              ],
+              "edit::tests::typed_values_refuse_wrong_kinds": [
+                "ses_edit_may_name",
+                "ses_edit_recorded",
+                "ses_edit_styles",
+                "ses_edit_format",
+                "ses_edit_css"
+              ]
+            },
+            "without_calls": []
+          },
+          "passed": 1426,
           "arms": [
             "native-o3",
             "native-asan-ubsan",
             "pilot"
           ],
-          "wasm": 69,
-          "vectors": 63,
-          "sha256": "cb446b282352b78959000a61afc38a0c64fe2c37b0e37c32e08a21025d7f5c8e"
+          "wasm": 1426,
+          "vectors": 1330,
+          "sha256": "b5cbd3ebc1f41a95743d4a4e764c8a47068da769911835624ed81328b7fc3e61",
+          "samples": {},
+          "seeded_sha256": "e9d9efb2d84f181c573bd9c498fc7553b005cfec0a2a5d47d8456b5cdbe364f8"
         },
-        "seeds_rejected": 35
+        "seeds_rejected": 234
       }
     },
     "selection": {
       "state": "open",
       "files": 7,
-      "lines": 3196
+      "lines": 3196,
+      "evidence": {
+        "path": "selection/evidence.json",
+        "sha256": "cf1f1037ef8a9a383f5e664b7c539a1095948daf4839b483bc8b99669c2bba63",
+        "command": "./selection/check.sh",
+        "rungs": {
+          "2": 3,
+          "0": 3,
+          "1": 1
+        },
+        "status": {
+          "partial": 3,
+          "replayed": 2,
+          "untouched": 2
+        },
+        "rust_lines_by_rung": {
+          "2": 841,
+          "0": 2201,
+          "1": 154
+        }
+      }
     },
     "history": {
       "state": "open",
       "files": 10,
-      "lines": 2201
+      "lines": 2201,
+      "evidence": {
+        "path": "history/evidence.json",
+        "sha256": "b99a82149b0402e9ae98e571eff7f7356dec92e4764bfa44f8901c55abcf2d0b",
+        "command": "./history/check.sh",
+        "rungs": {
+          "2": 8,
+          "0": 2
+        },
+        "status": {
+          "partial": 4,
+          "replayed": 4,
+          "untouched": 2
+        },
+        "rust_lines_by_rung": {
+          "2": 1588,
+          "0": 613
+        }
+      }
     },
     "resident": {
       "state": "open",
       "files": 5,
-      "lines": 3698
+      "lines": 3698,
+      "evidence": {
+        "path": "resident/evidence.json",
+        "sha256": "05a6753935247dfcffc57509da6a2e75216984c5312aff91482930211e2e8ada",
+        "command": "./resident/check.sh",
+        "rungs": {
+          "1": 1,
+          "2": 3,
+          "0": 1
+        },
+        "status": {
+          "partial": 1,
+          "replayed": 3,
+          "untouched": 1
+        },
+        "rust_lines_by_rung": {
+          "1": 1492,
+          "2": 1760,
+          "0": 446
+        }
+      }
     },
     "host_edits": {
       "state": "open",
       "files": 4,
-      "lines": 2716
+      "lines": 2716,
+      "evidence": {
+        "path": "host_edits/evidence.json",
+        "sha256": "857762ea20d044e58f4e7baf94efa9de8fefc8fef72a7772ebd4d41b6c5bd3f1",
+        "command": "./host_edits/check.sh",
+        "rungs": {
+          "2": 2,
+          "1": 1,
+          "0": 1
+        },
+        "status": {
+          "partial": 2,
+          "replayed": 1,
+          "untouched": 1
+        },
+        "rust_lines_by_rung": {
+          "2": 1657,
+          "1": 343,
+          "0": 716
+        }
+      }
     },
     "hosting": {
       "state": "open",
       "files": 6,
-      "lines": 4169
+      "lines": 4169,
+      "evidence": {
+        "path": "hosting/evidence.json",
+        "sha256": "3cfcb6838e8869382eedf59aacc758ef422decb613b588c31e225b7fb0a3f8a7",
+        "command": "./hosting/check.sh",
+        "rungs": {
+          "2": 4,
+          "0": 2
+        },
+        "status": {
+          "partial": 5,
+          "replayed": 1
+        },
+        "rust_lines_by_rung": {
+          "2": 2656,
+          "0": 1513
+        }
+      }
     },
     "origin": {
       "state": "open",
       "files": 18,
-      "lines": 4844
+      "lines": 4844,
+      "evidence": {
+        "path": "origin/evidence.json",
+        "sha256": "3d86546c1bcd477a9b7551ae7932538e4cdc65ea7711c28f0f598c45f32739fe",
+        "command": "./origin/check.sh",
+        "rungs": {
+          "2": 2,
+          "1": 16
+        },
+        "status": {
+          "partial": 2,
+          "replayed": 16
+        },
+        "rust_lines_by_rung": {
+          "2": 1130,
+          "1": 3714
+        }
+      }
     },
     "launch": {
       "state": "open",
       "files": 8,
-      "lines": 4359
+      "lines": 4359,
+      "evidence": {
+        "path": "launch/evidence.json",
+        "sha256": "632dcedc98e07b3ad31ee3da301e8f99ca71c70d9ac0f4ef137b3fe9cecc6f21",
+        "command": "./launch/check.sh",
+        "rungs": {
+          "2": 7,
+          "0": 1
+        },
+        "status": {
+          "replayed": 5,
+          "partial": 2,
+          "untouched": 1
+        },
+        "rust_lines_by_rung": {
+          "2": 3556,
+          "0": 803
+        }
+      }
     },
     "driver": {
       "state": "open",
       "files": 2,
-      "lines": 1595
+      "lines": 1595,
+      "evidence": {
+        "path": "driver/evidence.json",
+        "sha256": "a24a4f736fb1d2879fadcf8766954f4725c28ca3945757d5073b58c866e5d2f7",
+        "command": "./driver/check.sh",
+        "rungs": {
+          "2": 2
+        },
+        "status": {
+          "partial": 1,
+          "replayed": 1
+        },
+        "rust_lines_by_rung": {
+          "2": 1595
+        }
+      }
     },
     "inspect": {
       "state": "open",
       "files": 8,
-      "lines": 3546
+      "lines": 3546,
+      "evidence": {
+        "path": "inspect/evidence.json",
+        "sha256": "36f50ef6009e055e7d5e5a0b536ff48d903434b32add0890888acced745c55e6",
+        "command": "./inspect/check.sh",
+        "rungs": {
+          "2": 4,
+          "0": 4
+        },
+        "status": {
+          "partial": 4,
+          "untouched": 4
+        },
+        "rust_lines_by_rung": {
+          "2": 1082,
+          "0": 2464
+        }
+      }
     },
     "commands": {
       "state": "open",
       "files": 6,
-      "lines": 3879
+      "lines": 3879,
+      "evidence": {
+        "path": "commands/evidence.json",
+        "sha256": "686dce780ac7fbd7431b87b4ab47f7b04081f27417940b613e45f22bc10decc0",
+        "command": "./commands/check.sh",
+        "rungs": {
+          "2": 3,
+          "0": 3
+        },
+        "status": {
+          "partial": 1,
+          "replayed": 2,
+          "untouched": 3
+        },
+        "rust_lines_by_rung": {
+          "2": 2044,
+          "0": 1835
+        },
+        "rung1": {
+          "native64": {
+            "approved": 158,
+            "residual": 19
+          },
+          "wasm32": {
+            "approved": 158,
+            "residual": 19
+          }
+        },
+        "rung2": {
+          "passed": 760,
+          "arms": [
+            "native-o3",
+            "native-asan-ubsan",
+            "pilot"
+          ],
+          "wasm": 760
+        },
+        "vectors": 648,
+        "controls": {
+          "entries": [
+            "answer",
+            "authored_test",
+            "begin",
+            "clock",
+            "clock_time",
+            "close",
+            "error",
+            "handles",
+            "input",
+            "inspect",
+            "leases",
+            "next",
+            "not_saved",
+            "open",
+            "open_host",
+            "ready",
+            "refused",
+            "released",
+            "reopen",
+            "reply",
+            "requests",
+            "scroll",
+            "set_style",
+            "set_token",
+            "settle",
+            "settled",
+            "show",
+            "ticket",
+            "turns_recorded",
+            "undo",
+            "verify",
+            "wait",
+            "wait_result"
+          ],
+          "early_returns_refused": 33,
+          "substitutions_refused": 33
+        },
+        "seeds_rejected": 94,
+        "seeds_sampled": 94,
+        "package_parity": true,
+        "rung3_passed": false
+      }
     }
   },
   "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
-  "compiler_pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+  "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
   "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "joined": {
@@ -428,9 +2368,21 @@
       "sources",
       "waits",
       "carriers",
-      "editing"
+      "transport",
+      "jobs",
+      "editing",
+      "selection",
+      "history",
+      "resident",
+      "host_edits",
+      "hosting",
+      "origin",
+      "launch",
+      "driver",
+      "inspect",
+      "commands"
     ],
-    "compiler_pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+    "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
     "ok": true,
     "shared": {
       "records": [
@@ -494,40 +2446,68 @@
       "rust_abi": 49,
       "borrowed": 27
     },
-    "sha256": "fd7ea31a13e65aa1bebdbd4819d9dc0bd0529da81093284b443deb4af0f9195e",
+    "sha256": "e0660943d687a744e56c810e42076c196629fb594b9377b1feee73f2984b2799",
     "native64": {
-      "approved": 3166,
-      "residual": 2104
+      "approved": 9855,
+      "residual": 5729
     },
     "wasm32": {
-      "approved": 3166,
-      "residual": 2104
+      "approved": 9855,
+      "residual": 5729
+    },
+    "line_owner": {
+      "source": "31ac513e7353085c42ce3a63d12a945ab7d9f2c95e54c0f31e3236ae55a64f0e",
+      "send": "fd1bbe0482feb5a3d67d3d735ea6b2eb5127b62d98fc253b47994d9630ce57cf",
+      "archive": [
+        "create libjoined.a",
+        "addlib libsession.a",
+        "addlib libline.a",
+        "save",
+        "end"
+      ]
     },
     "artifacts": {
-      "libsession.a": 432492,
-      "session.wasm": 366693
+      "libsession.a": 2360220,
+      "session.wasm": 1953961
     }
   },
   "joined_suite": {
     "cases": {
-      "checks": 287,
-      "archive": 120,
-      "sources": 250,
-      "waits": 143,
-      "carriers": 24,
-      "editing": 69
+      "shared": 55,
+      "checks": 295,
+      "archive": 137,
+      "sources": 275,
+      "waits": 152,
+      "carriers": 31,
+      "transport": 556,
+      "jobs": 89,
+      "editing": 1426,
+      "selection": 37,
+      "history": 281,
+      "resident": 184,
+      "host_edits": 132,
+      "hosting": 298,
+      "origin": 95,
+      "launch": 121,
+      "driver": 264,
+      "inspect": 198,
+      "commands": 1097
     },
-    "passed": 893,
+    "passed": 5723,
     "arms": [
       "native-o3",
       "native-asan-ubsan",
       "pilot"
     ],
-    "wasm": 893
+    "wasm": 5723,
+    "group_wasm": 5668,
+    "group_passed": 5668,
+    "shared": "5a974ae9121871e50ceebb3c5ad4b747b4ab48aa296f7d7dcd3daea7a603da7c",
+    "replay_sha256": "60939e859a6114865ce3132e04299c1c06420e570be6d8b87c9813b551161d93"
   },
   "lead": {
     "path": "checks/evidence.json",
-    "sha256": "1cd314b134f10c7e7c9973ead758d1a15aba1f90b7f7195141760934d90566a6",
+    "sha256": "d83c91bf19e47f0736a04f8cd62822682006914c8de6198a94609b67bbfd8e22",
     "command": "./checks/check.sh",
     "rungs": {
       "2": 3
@@ -547,12 +2527,12 @@
         "$LASER build $BUILD/session.lsrk --lean --release --target=wasm32 -o $BUILD/session.wasm"
       ],
       "native64": {
-        "approved": 284,
-        "residual": 323
+        "approved": 408,
+        "residual": 379
       },
       "wasm32": {
-        "approved": 284,
-        "residual": 323
+        "approved": 408,
+        "residual": 379
       }
     },
     "rung2": {
@@ -573,47 +2553,245 @@
         "ses_failure_step",
         "ses_fault_arm",
         "ses_fault_lookup",
-        "ses_fault_select",
-        "ses_fault_finish",
-        "ses_fault_drain",
-        "ses_fault_next",
-        "ses_fault_error",
-        "ses_fault_word",
-        "ses_fault_slot",
-        "ses_fault_order",
-        "ses_fault_save",
         "ses_fault_header",
         "ses_fault_view",
-        "ses_fault_release",
         "ses_body_parse",
         "ses_parse_expected",
         "ses_body_equal",
         "ses_matches_request",
         "ses_body_storage",
-        "ses_float_key"
+        "ses_checks_node",
+        "ses_checks_error",
+        "ses_checks_grow",
+        "ses_checks_asks",
+        "ses_checks_total",
+        "ses_checks_count",
+        "ses_checks_take",
+        "ses_checks_next",
+        "ses_checks_read",
+        "ses_checks_retire",
+        "ses_checks_unmet",
+        "ses_checks_begin",
+        "ses_checks_end",
+        "ses_checks_save",
+        "ses_checks_field",
+        "ses_checks_chunk"
       ],
-      "wasm": 287,
-      "passed": 287,
+      "adapter_answers_rejected": [
+        "ses_failure_reply",
+        "ses_failure_step",
+        "ses_fault_arm",
+        "ses_fault_lookup",
+        "ses_fault_header",
+        "ses_fault_view",
+        "ses_body_parse",
+        "ses_parse_expected",
+        "ses_body_equal",
+        "ses_matches_request",
+        "ses_body_storage",
+        "ses_checks_node",
+        "ses_checks_error",
+        "ses_checks_grow",
+        "ses_checks_asks",
+        "ses_checks_total",
+        "ses_checks_count",
+        "ses_checks_take",
+        "ses_checks_next",
+        "ses_checks_read",
+        "ses_checks_retire",
+        "ses_checks_unmet",
+        "ses_checks_begin",
+        "ses_checks_end",
+        "ses_checks_save",
+        "ses_checks_field",
+        "ses_checks_chunk"
+      ],
+      "adapter_stock_rejected": [
+        "ses_failure_reply",
+        "ses_failure_step",
+        "ses_fault_arm",
+        "ses_fault_lookup",
+        "ses_fault_header",
+        "ses_fault_view",
+        "ses_body_parse",
+        "ses_parse_expected",
+        "ses_body_equal",
+        "ses_matches_request",
+        "ses_body_storage",
+        "ses_checks_node",
+        "ses_checks_error",
+        "ses_checks_grow",
+        "ses_checks_asks",
+        "ses_checks_total",
+        "ses_checks_count",
+        "ses_checks_take",
+        "ses_checks_next",
+        "ses_checks_read",
+        "ses_checks_retire",
+        "ses_checks_unmet",
+        "ses_checks_begin",
+        "ses_checks_end",
+        "ses_checks_save",
+        "ses_checks_field",
+        "ses_checks_chunk"
+      ],
+      "generated_faults": {
+        "tables": 1000000,
+        "miss": 799108,
+        "refused": 400892,
+        "admitted": 800000,
+        "reused": 32259
+      },
+      "binary64": {
+        "raw": 1000000,
+        "finite": 999510,
+        "nonfinite": 490
+      },
+      "wasm": 300,
+      "passed": 300,
       "arms": [
         "native-o3",
         "native-asan-ubsan",
         "pilot"
       ],
       "vectors": 276,
-      "sha256": "2cde00551e6fb9889fff4b89f95be1edc250ba1ccfd75c561cab6f2b46575e12"
+      "sha256": "2cde00551e6fb9889fff4b89f95be1edc250ba1ccfd75c561cab6f2b46575e12",
+      "kmutate": {
+        "debug.lsrk": {
+          "sample": 4,
+          "digest": "14708eadf51652ef04b1a6b3fe38cfbcc420d6f3bda29ee7ae8a94ce19eee996",
+          "survived": 0
+        },
+        "failure.lsrk": {
+          "sample": 4,
+          "digest": "64ab8f656b0ba81f1f169c671df38bbccac80ed33af04339df5406d45300e963",
+          "survived": 0
+        },
+        "faults.lsrk": {
+          "sample": 4,
+          "digest": "c136b6d8aefd27764a733248276bdc623e71a9ca335f7421ee967e2a89c3dbd5",
+          "survived": 1
+        },
+        "payload.lsrk": {
+          "sample": 12,
+          "digest": "cc8985d32154074611b654d0c7053bdb7b376d2e9d9511a4c2e3532c1b0df1a2",
+          "survived": 0
+        },
+        "body.lsrk": {
+          "sample": 4,
+          "digest": "9b2bd508dfa3a908dee87baa8b3558a886948cc7b13502d8b9311a4f7aa5042c",
+          "survived": 0
+        },
+        "wire.lsrk": {
+          "sample": 4,
+          "digest": "af4e363b3c71d05a5cfc78b3371dc9847ce95bb05db81576d26afdc79e943fab",
+          "survived": 0
+        },
+        "projection.lsrk": {
+          "sample": 8,
+          "digest": "ce267a01de8998156b8205b84dab4a5b291c3bb5733f018fef5539cc91211003",
+          "survived": 1
+        },
+        "delivery.lsrk": {
+          "sample": 8,
+          "digest": "d61f9fe8ec925d7c87a5484f0ae673ebb389e9f3bf39d1ebccc482eb57460727",
+          "survived": 2
+        },
+        "outputs.lsrk": {
+          "sample": 8,
+          "digest": "eaf6c253b788e6f1821c1137d081c565755360c9b8a02d554fb08782903e1a9f",
+          "survived": 0
+        },
+        "handoff.lsrk": {
+          "sample": 12,
+          "digest": "1263fa75fbb26189dc106dc27efaeff43182c3211e2274abe2db5298b25e846d",
+          "survived": 0
+        },
+        "encoding.lsrk": {
+          "sample": 12,
+          "digest": "e3938f12b32eb5c7fd3f79243148830f8a2b7419b749bc84e65515682e11e064",
+          "survived": 1
+        }
+      },
+      "rejection_cases": [
+        "reply_219",
+        "reply_124",
+        "reply_200",
+        "request_18",
+        "unknown_failure",
+        "payload_0",
+        "table_11",
+        "table_12",
+        "table_3",
+        "request_49",
+        "request_95",
+        "request_78",
+        "request_85",
+        "request_77",
+        "request_48",
+        "request_16",
+        "request_16",
+        "request_109",
+        "request_22",
+        "request_121",
+        "fault_order_bounds",
+        "payload_0",
+        "float_key",
+        "table_12",
+        "payload_0",
+        "payload_0",
+        "payload_0",
+        "payload_limits",
+        "payload_limits",
+        "payload_limits",
+        "checks_projection",
+        "checks_error_prefix",
+        "checks_error_prefix",
+        "checks_growth",
+        "checks_door",
+        "checks_door",
+        "checks_carrier",
+        "checks_carrier",
+        "checks_take",
+        "checks_take",
+        "checks_hits",
+        "checks_hits",
+        "checks_errors",
+        "checks_errors"
+      ],
+      "targeted_sha256": "2b70014b602dc1d2891fa2229dd6200d8f41d2873ff6853e94e51a535a668fc3",
+      "targeted_rerun": 0,
+      "targeted_retained": 44,
+      "prior_sha256": "0594317ecf10c1f3515033e0eb21695941d2b67c0ba30924a01a851a2791361a",
+      "selection": {
+        "test": "test_ses_stale_selection",
+        "arms": [
+          "native-o3",
+          "native-asan-ubsan",
+          "pilot"
+        ],
+        "wasm": 1,
+        "rejected": [
+          [
+            "or",
+            "and"
+          ],
+          [
+            "t.len<SES_FIRST or t[4]!=door.rule or door.rule==0",
+            "false"
+          ]
+        ]
+      }
     },
-    "seeds_rejected": 30,
+    "seeds_rejected": 44,
     "adapter_groups": [
-      "checks",
-      "archive",
-      "sources",
-      "editing"
+      "checks"
     ],
     "stock": {
       "exact-session": {
-        "passed": 432,
-        "failed": 11,
-        "ignored": 73,
+        "passed": 427,
+        "failed": 16,
+        "ignored": 76,
         "exit": 101,
         "pinned_cases": [
           "a_checkout_pin_is_outside_the_session_authored_sources"
@@ -625,13 +2803,20 @@
         "ignored": 16,
         "exit": 101,
         "pinned_cases": []
+      },
+      "exact-session-host-engine": {
+        "passed": 14,
+        "failed": 0,
+        "ignored": 0,
+        "exit": 0,
+        "pinned_cases": []
       }
     },
     "rung3": {
       "exact-session": {
-        "passed": 432,
-        "failed": 11,
-        "ignored": 73,
+        "passed": 427,
+        "failed": 16,
+        "ignored": 76,
         "exit": 101,
         "pinned_cases": [
           "a_checkout_pin_is_outside_the_session_authored_sources"
@@ -647,18 +2832,27 @@
         "pinned_cases": [],
         "only_with_k": [],
         "only_in_stock": []
+      },
+      "exact-session-host-engine": {
+        "passed": 14,
+        "failed": 0,
+        "ignored": 0,
+        "exit": 0,
+        "pinned_cases": [],
+        "only_with_k": [],
+        "only_in_stock": []
       }
     }
   },
   "rungs": {
-    "2": 14,
-    "0": 93,
-    "1": 2
+    "2": 64,
+    "1": 22,
+    "0": 23
   },
   "rust_lines_by_rung": {
-    "2": 5185,
-    "0": 40399,
-    "1": 992
+    "2": 27434,
+    "1": 6832,
+    "0": 12310
   },
   "crate_rung3": false
 }

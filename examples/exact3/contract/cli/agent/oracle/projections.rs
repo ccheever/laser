@@ -130,6 +130,12 @@ fn fixture(case: u32) -> AgentManifest {
             m.app_id.clear();
             t.name.clear();
         }
+        21 | 22 => {
+            t.name = "é".repeat(if case == 21 { 128 } else { 129 });
+            t.description = if case == 21 { "\u{200b}" } else { "\u{205f}" }.into();
+            t.input_schema = json!({"digest":{},"nested":{"digest":[]}});
+            t.doors.push("web".into());
+        }
         14..=20 => {
             t.input_schema = match case {
                 14 => json!({"title":"A","tide":"object"}),
@@ -189,6 +195,31 @@ fn boundaries() {
     for (from, expected) in growth {
         assert_eq!(grow(from), expected);
     }
+    let mut m = fixture(1);
+    m.tools[0].input_schema = json!({"💎clé": ["", "α😺α", {"": "📔"}], "title": "ü".repeat(11)});
+    let mut paged = 0;
+    for (mode, input, want) in [
+        (5, manifest(&m), m.to_json()),
+        (6, route(&m.routes[0]), m.routes[0].to_json()),
+        (7, shape(&m.shapes[0]), m.shapes[0].to_json()),
+        (8, annotations(&m.tools[0].annotations), m.tools[0].annotations.to_json()),
+        (9, tool(&m.tools[0]), m.tools[0].to_json()),
+    ] {
+        for limit in [4, 5, 7, 16, 65] {
+            let got = agent_transport::record_pages(&input, limit, |page| {
+                assert!(page.1.len() <= limit);
+                convert_table(mode, page)
+            });
+            assert_eq!(got, want);
+            paged += 1;
+        }
+    }
+    let large = ShapeEntry {
+        name: "wide".into(),
+        schema: json!({"key": "💎".repeat((2 << 20) + 1)}),
+    };
+    let large_bytes = large.schema["key"].as_str().unwrap().len();
+    assert_eq!(json_result(7, shape(&large)), large.to_json());
     let values = [
         -0.0, 0.0, f64::from_bits(1), -f64::from_bits(1), f64::MAX,
         f64::INFINITY, f64::NEG_INFINITY, f64::from_bits(0x7ff8_0000_0000_0042),
@@ -208,7 +239,7 @@ fn boundaries() {
             assert!(got["schema"].is_null());
         }
     }
-    println!("capacity {} finite_bits {finite} nonfinite_null {}", hints.len() + growth.len(), values.len() - finite);
+    println!("capacity {} finite_bits {finite} nonfinite_null {} paged {paged} large_bytes {large_bytes}", hints.len() + growth.len(), values.len() - finite);
 }
 fn main() {
     if std::env::args().nth(1).as_deref() == Some("boundaries") {
@@ -224,7 +255,7 @@ fn main() {
         Value::Null,
         &Value::Array(reference::mcp_progressive_tools()),
     );
-    for case in 0..21 {
+    for case in 0..23 {
         let m = fixture(case);
         let v = manifest(&m);
         row(0, v.clone(), &Value::Array(reference::project_webmcp(&m)));
@@ -238,7 +269,7 @@ fn main() {
             v.clone(),
             &Value::Array(reference::project_android_appfunctions(&m)),
         );
-        if case < 2 {
+        if case < 2 || case >= 21 {
             row(4, v.clone(), &reference::project_mcp_progressive(&m));
         }
         row(5, v.clone(), &m.to_json());

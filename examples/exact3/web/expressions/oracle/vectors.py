@@ -1,5 +1,5 @@
 from pathlib import Path
-import struct,collections
+import struct,collections,json
 
 def lit(data):
     return 'b"'+''.join('\\x%02x'%b for b in data)+'"'
@@ -24,6 +24,26 @@ def tests(two,only=None):
         a=list(items(raw))
         expected=bytes.fromhex(answer)
         head=f'pub fn test_web_expressions_{kind}_{i}() -> bool:\n\tfacets fuel\n'
+        if kind=='outer':
+            regions=list(map(int,a))
+            edges=json.loads(expected)
+            body=head+f'\tvar r: FixedArray[u32,{len(regions)}]=fixed_new()\n\tvar edges: FixedArray[u32,{max(2,len(edges))}]=fixed_new()\n'
+            body+=''.join(f'\tr[{j}]={v}\n' for j,v in enumerate(regions))
+            body+=f'\tlet n=web_expr_outer_reads(regions: r.as_slice(), shift: {tag%256}, depth: {(tag>>8)%256}, flat: {str(bool(tag>>16)).lower()}, edit edges: edges.as_mut_slice())\n'
+            yield body+f'\treturn n=={len(edges)//2}'+''.join(f' and edges[{j}]=={v}' for j,v in enumerate(edges))+'\n'
+            continue
+        if kind=='reads':
+            yield head+f'\treturn web_dataset_reads({lit(bytes.fromhex(a[0].decode()))})=={int(expected)}\n'
+            continue
+        if kind=='invalid_policy':
+            yield head+f'\tvar dst: FixedArray[u8,256]=fixed_new()\n\treturn web_expr_policy(op: {tag%256}, id: {tag>>8}, checked: false, edit dst: dst.as_mut_slice())==-3\n'
+            continue
+        if kind=='insert':
+            args=', '.join(f'{name}: {lit(v)}' for name,v in zip(['script','head','helpers','encoder'],a))
+            n=len(expected) if status=='0' else {b'boundary':-2,b'short':-3}[expected]
+            body=head+f'\tvar dst: FixedArray[u8,{max(64,n)}]=fixed_new()\n\treturn web_expr_script({args}, edit dst: dst.as_mut_slice())=={n}'
+            yield body+(f' and dst.as_slice().eq_at(0,{lit(expected)})' if n>=0 else '')+'\n'
+            continue
         if kind=='merge':
             yield head+f'\treturn web_expressions_test_merge(yes: {lit(a[1])}, no: {lit(a[2])}, tag: {tag}, expected: {lit(expected)})\n'
             continue

@@ -77,6 +77,16 @@ fn differential() {
         }
         stock.imported = rows.iter().cloned().collect();
         let mut map: Imports = rows.iter().map(|(p, t)| (p, t)).collect();
+        let mut paged = (turn < 1024).then(|| {
+            let mut other = Imports {
+                limit: 4 + turn % 13,
+                ..Imports::default()
+            };
+            for (p, value) in &rows {
+                assert!(other.put(None, p, value) >= 0);
+            }
+            other
+        });
         let before = map.clone();
         let expected = stock.source_overlays();
         let observed = overlays(app, &stock.source, &map);
@@ -94,6 +104,25 @@ fn differential() {
             let update = stock.replace(&k, text);
             let status = map.put(Some(&entry), &k, text);
             assert_eq!(status.min(0), update, "{turn} {k:?} {rows:?}");
+            if let Some(other) = &mut paged {
+                assert_eq!(other.put(Some(&entry), &k, text).min(0), update);
+                for query in [p, &k] {
+                    assert_eq!(
+                        other.source(&entry, &stock.source, query),
+                        stock.source_at(query)
+                    );
+                }
+                let actual = overlays(app, &stock.source, other);
+                let want = stock.source_overlays();
+                assert_eq!(actual.len(), want.len());
+                for ((p, s), (q, t)) in actual.iter().zip(&want) {
+                    assert_eq!(
+                        (p.as_os_str(), s),
+                        (q.as_os_str(), t),
+                        "page {turn} {rows:?}"
+                    );
+                }
+            }
             for query in [p, &k] {
                 assert_eq!(
                     map.source(&entry, &stock.source, query),

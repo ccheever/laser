@@ -1,0 +1,72 @@
+from "shared.lsrk" import TePreparedCore, TePrepared, TeEditState, TeBreakPoint
+from "prepared_refs.lsrk" import TeCoreLease
+from "breaks.lsrk" import TeBreakEntry
+from "checkpoints.lsrk" import TeSchedule, te_charge_poll, te_resume_poll
+
+// K sessions own a compact break table. Editing adds a separate pair
+// of state IDs per row. The reader needs neither lookahead nor restart.
+record TePrepareRestart:
+	before: u32
+	after: u32
+
+// Return 1 for a checkpoint, 2 for a short arena and 3 for invalid
+// input. The pending bit persists if the charged store has to retry.
+fn te_prepare_breaks(source: Arena[TeBreakEntry], editable: bool, edit work: TeSchedule, edit points: Arena[TeBreakPoint], edit states: Arena[TePrepareRestart]) -> u32:
+	facets no_gc, fuel
+	if editable and states.len!=points.len: return 3
+	if not editable and states.len!=0: return 3
+	if points.len>source.len: return 3
+	while points.len<source.len:
+		let b=source.at(points.len)
+		if b.kind>3: return 3
+		var next=work
+		if next.pending!=0:
+			if not te_resume_poll(edit work: next): return 3
+		else if not te_charge_poll(edit work: next, n: 1):
+			work=next
+			return 1
+		if not points.push(TeBreakPoint(byte: b.byte, kind: b.kind)): return 2
+		if editable:
+			if not states.push(TePrepareRestart(before: b.restart, after: b.lookahead)):
+				points.pop()
+				return 2
+		work=next
+	return 0
+
+// Each byte of policies carries the preceding style's anywhere and
+// break-word bits. Layout and maximum width need no style projection.
+fn te_prepare_next_filtered(points: Arena[TeBreakPoint], policies: Slice[u8], index, filter: u32) -> u32:
+	facets no_gc, fuel
+	if filter==0: return index
+	var i=index
+	while i<points.len:
+		let p=points.at(i)
+		var policy: u8=0
+		if filter==2 and p.kind==2:
+			if i>=policies.len: return 0xffffffff
+			policy=policies[i]
+		if te_filter_break(kind: p.kind, filter:, anywhere: (policy&1)!=0, break_word: (policy&2)!=0)!=4: return i
+		i+=1
+	return i
+
+// The caller transfers immutable child table IDs on success. Reserve
+// the core slot first and roll it back if the initial hold cannot fit.
+fn te_prepare_commit(edit cores: Arena[TePreparedCore], edit leases: Arena[TeCoreLease], edit edits: Arena[TeEditState], staged: TePreparedCore, settings: u32, editable: bool, restart: TeEditState) -> TePrepared:
+	let none=TePrepared(core: 0xffffffff, settings: 0xffffffff, filter: 0)
+	var core=staged
+	core.edit_state=0xffffffff
+	if editable:
+		core.edit_state=edits.len
+		if not edits.push(restart): return none
+	let id=cores.len
+	if cores.push(core):
+		let view=te_prepare_publish(edit leases:, core: id, settings:)
+		if view.core!=0xffffffff: return view
+		cores.pop()
+	if editable: edits.pop()
+	return none
+
+fn te_prepare_metrics(core: TePreparedCore, metrics: Slice[u32], run: u32) -> u32:
+	if metrics.len==0: return core.strut
+	if run>=metrics.len: return 0xffffffff
+	return metrics[run]

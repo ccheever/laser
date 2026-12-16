@@ -10,11 +10,17 @@ index	13	or	and	28	refused
 index	23	dst.len<2 and start<text.len	false	4	refused
 index	51	as_u32(d)==0xffffffff	false	5	refused
 whitespace	61	needs<0	false	4	refused
-store	36	>=	>	7	refused
-store	59	!=	==	15	refused
-store	80	bytes.len>limit or count>limit-bytes.len	false	4	refused
-store	88	state.state!=1 or item.len!=8	false	4	refused
-store	144	or	and	19	refused
-store	144	or	and	34	refused
-store	161	cp<2048	false	4	refused
 items	44	>	>=	64	refused
+store	51	not	(removed)	4	refused
+store	136	>	>=	24	refused
+store	136	>	>=	45	refused
+item_owner	93	not te_store_pages(edit pages:, edit state:, count: rows.len)	false	5	refused
+item_owner	145	>	>=	18	refused
+item_owner	145	>	>=	53	refused
+item_owner	147	and	or	14	refused
+item_owner	166	>	>=	7	refused
+item_owner	166	>	>=	24	refused
+item_owner	166	>	>=	44	refused
+item_owner	166	lo>0xffffffff or hi>0xffffffff or style>0xffffffff	true	5	refused
+item_owner	277	or	and	25	refused
+item_owner	277	or	and	47	refused

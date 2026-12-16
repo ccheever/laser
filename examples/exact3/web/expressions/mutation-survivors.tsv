@@ -9,3 +9,4 @@ number_rows.lsrk	27	manual	at+=anchor.len	at+=1	The two fixed hook strings have 
 plan_inputs.lsrk	57	1	<	<=	web_active_handler_codes always writes the body before arguments. Success has at least one word and every failure is negative.
 expr.lsrk	236	1	<	<=	plan_bytecode_js_number_literal returns a negative error or a nonempty finite number. Even zero contributes a digit.
 expr.lsrk	375	1	<=	<	web_expr_disposition writes a tag before its text. A valid length is at least one and every error is negative.
+dataset_map.lsrk	123	1	<	<=	The object starts with two bytes, then emits a quoted key, colon and value. A successful cursor cannot equal zero and every failed write stays negative.

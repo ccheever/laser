@@ -1,0 +1,13 @@
+pub fn test_web_mutation_bucket_limit() -> bool:
+	facets fuel
+	if web_mutation_bucket_count(0)!=0 or web_mutation_bucket_count(1)!=2: return false
+	if web_mutation_bucket_count(0x7fffffff)!=0xfffffffe: return false
+	if web_mutation_bucket_count(0x80000000)!=0xffffffff: return false
+	if web_mutation_bucket_count(0xffffffff)!=0xffffffff: return false
+	var buckets: Arena[WebMutationBucket]=arena_new(0)
+	var writes: FixedArray[WebMutationWrite, 1]=fixed_new()
+	if web_mutation_write_index(writes: writes.as_slice(), count: 2, edit buckets:): return false
+	if not buckets.push(WebMutationBucket(key: 1, position: 1)): return false
+	if web_mutation_write_index(writes: writes.as_slice(), count: 1, edit buckets:): return false
+	if web_mutation_write_position(buckets:, key: 1)!=1: return false
+	return web_mutation_write_position(buckets:, key: 2)==0

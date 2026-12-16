@@ -1,0 +1,25 @@
+file	line	class	was	became	result	seconds	source
+storage.lsrk	6	1	<	<=	SURVIVED	5	while bytes.len<size:
+storage.lsrk	6	1	bytes.len<size	false	refused	9	while bytes.len<size:
+storage.lsrk	7	1	not bytes.push(0)	true	refused	5	if not bytes.push(0):
+storage.lsrk	7	1	not	(removed)	refused	8	if not bytes.push(0):
+storage.lsrk	7	1	not bytes.push(0)	false	refused	18	if not bytes.push(0):
+storage.lsrk	7	3	0	1	SURVIVED	6	if not bytes.push(0):
+storage.lsrk	8	1	>	>=	refused	5	while bytes.len>n:
+storage.lsrk	8	1	bytes.len>n	false	refused	8	while bytes.len>n:
+storage.lsrk	10	1	false	true	refused	7	return false
+storage.lsrk	11	1	true	false	refused	5	return true
+storage.lsrk	15	1	not te_edit_room(edit bytes:, size: text.len)	true	refused	5	if not te_edit_room(edit bytes:, size: text.len): return false
+storage.lsrk	15	1	not	(removed)	refused	5	if not te_edit_room(edit bytes:, size: text.len): return false
+storage.lsrk	15	1	false	true	refused	7	if not te_edit_room(edit bytes:, size: text.len): return false
+storage.lsrk	15	1	not te_edit_room(edit bytes:, size: text.len)	false	refused	7	if not te_edit_room(edit bytes:, size: text.len): return false
+storage.lsrk	16	1	>	>=	refused	5	while bytes.len>text.len:
+storage.lsrk	16	1	bytes.len>text.len	false	refused	9	while bytes.len>text.len:
+storage.lsrk	18	1	<	<=	refused	0	for i in 0..<text.len:
+storage.lsrk	20	1	true	false	refused	6	return true
+storage.lsrk	24	1	false	true	refused	5	if bytes.len!=dst.len: return false
+storage.lsrk	24	1	bytes.len!=dst.len	false	refused	5	if bytes.len!=dst.len: return false
+storage.lsrk	24	1	!=	==	refused	7	if bytes.len!=dst.len: return false
+storage.lsrk	24	1	bytes.len!=dst.len	true	refused	9	if bytes.len!=dst.len: return false
+storage.lsrk	25	1	<	<=	refused	0	for i in 0..<dst.len:
+storage.lsrk	27	1	true	false	refused	5	return true

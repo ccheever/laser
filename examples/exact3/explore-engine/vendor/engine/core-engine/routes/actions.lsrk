@@ -1,3 +1,5 @@
+from "types.lsrk" import CeRouteFence
+from "../shared/visit_store.lsrk" import ce_fence_store, ce_fence_read
 from "navigation.lsrk" import ce_replace, ce_routes_back, ce_dismiss_modal, ce_fence_last_queued_for_dialog, ce_routes_pop
 // Low byte is the exact-route operation. Other bits request redirect
 // resolution, identity keys, a tab name, a root visit, or presentations.
@@ -39,10 +41,9 @@ pub fn ce_routes_fences(push: bool, sequence: u64, queued: u32, expected: bool, 
 	if push:
 		var seq: FixedArray[u64,1]=fixed_new()
 		if ce_fence_last_queued_for_dialog(sequence:, count: queued, edit dst: seq.as_mut_slice()):
-			words[3*n]=seq[0]
-			words[3*n+1]=0
-			if expected: words[3*n+1]=1
-			words[3*n+2]=visit
+			var row=CeRouteFence(sequence:seq[0],present:0,visit:)
+			if expected: row.present=1
+			if not ce_fence_store(edit words:,index:n,row:): return false
 			reply[1]+=1
 		return true
 	for i in 0..<n: scratch[i]=words[3*i]
@@ -52,8 +53,10 @@ pub fn ce_routes_fences(push: bool, sequence: u64, queued: u32, expected: bool, 
 	reply[0]=position[0]
 	reply[1]=as_u64(n-drop)
 	if matched:
+		var row=CeRouteFence(sequence:0,present:0,visit:0)
+		if not ce_fence_read(words:,index:drop-1,edit row:): return false
 		reply[2]=1
-		reply[3]=words[3*drop-2]
-		reply[4]=words[3*drop-1]
+		reply[3]=row.present
+		reply[4]=row.visit
 	if drop>0: words.copy(0,3*drop,3*(n-drop))
 	return true

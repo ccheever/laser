@@ -51,17 +51,18 @@ K state is a u32 stage. At this boundary Rust still holds the plan,
 registry, closures, link function pointers and the actual store handle.
 K now reads the seven live flags into the shared AppleRegistry type.
 A single edit updates the four writable switches and requests callback
-installation. A second entry integrates the plan scan and the decision
-to request account classification. Resuming with the classification
-does not rescan the plan. The Rust carrier still packs the plan into
-three temporary vectors, an
-allocation regression relative to Rust's direct scan. Recording a stage
-is cheap, but each transition crosses the ABI. The timer comparison below includes this launch path.
+installation. K folds plan loans into two bits, then decides whether to
+request account classification. Resuming uses the reply without rescanning.
+The adapter previously packed three vectors. It now uses a 256-byte
+array of node kinds, a single u32 end and direct loans of validated plan
+names. This removes three growing buffers and the u32 limit on their
+aggregate length. It adds a call per name and one per 256 nodes. The
+timer comparison below includes this launch path.
 
 ## Attempt and directory
 
 [observed] The K poll has a four-byte frame. C-string publication uses
-two passes and an exact-length host loan, with a private invalid UTF-8
+two passes per UTF-8 window and an exact-length host loan, with a private invalid UTF-8
 status and no short writes. Waiting cancellation, sticky refusal and live
 session transfer returned their signal context once in the host probe.
 The real directory tests exercise admission with an empty store, committed
@@ -119,7 +120,7 @@ ao_dialog for the two forwarded dialog actions. Replace these projections
 when those providers expose matching entry points. ao_path handles
 from_utf8_lossy using base_scalar. ao_message counts and replaces embedded
 NULs and adds the C terminator. ao_remaining narrows duration nanoseconds
-with wrapping arithmetic. AoQueue uses two arenas in place of VecDeque.
+with wrapping arithmetic. AoQueue uses two arenas for the FIFO and one for errors.
 ao_bracket retains the best span and elapsed reading. For libc the only
 operation is a Unix localtime_r call. K gates the time_t conversion on
 this 64-bit host and computes minutes. The shim lends SystemTime and reports a null result to ao_time. No transcendentals occur in this slice.
@@ -145,17 +146,22 @@ The f32 conversions in the provider use typed inputs. The audit found
 no affected f32 literal arithmetic. The pinned compiler resolved calls.
 Clean builds without a Rust tree succeeded for all three K archives.
 
-The portable suite combines 219 observations from Rust and 35 private
-boundary tests. All 254 passed on optimized native, ASan/UBSan, Pilot
-and Node Wasm. Lean approved 570 sites with 311 residual for the main
+The portable suite combines 219 observations from Rust and 38 private
+boundary tests. All 257 passed on optimized native, ASan/UBSan, Pilot
+and Node Wasm. Lean approved 572 sites with 311 residual for the main
 library, 20 with 24 residual for the owner and 211 with 86 residual for
-the provider. These builds overlap. Residual checks stay enabled. A NaN
+the provider. These builds overlap. With the old ao_image alone restored,
+the main archive returned to 573 approved and 312 residual. Replacing
+the tail and take operations with a single source loan removed two sites.
+Residual checks stay enabled. A NaN
 midpoint exercises class comparison. Finite clock values and signed zero
 use exact bits. An invalid launch is a refusal, including the public text.
 
 One million generated inputs per entry checked scheme selection and
 location output, both partition halves, C message encoding, lossy paths,
-UTF-8 positions and image source bounds. They included 472,406 rewritten
+UTF-8 positions and image source bounds. The image entry uses a u64
+arena length and a single source loan. Synthetic lengths exercise both
+sides of 2^32. The generated inputs use real buffers of ordinary size. They included 472,406 rewritten
 locations and 520,270 invalid strings. Each invalid string also checked
 the diagnostic bytes. The test uses the original session and file-host
 dependencies and standard Rust text conversions. These are native tests.
@@ -169,13 +175,14 @@ the engine scroll provider and the Rust arithmetic of the other entries.
 The escaped refusal comparison covered 1,112,064 scalars. All four registry
 updates matched FixedRegistry on each of 128 input masks.
 
-The 59 named changes yielded 157 test failures. The
+The 60 named changes yielded 160 test failures. The
 [kmutate sweep](mutation-sweep.tsv) refused 431 of 432 sampled changes
 across 11 files. The one [equivalent change](mutation-survivors.tsv)
 requests signed rendering of a shifted nonnegative quantity. The
-[pin ledger](mutation-pins.json) preserves 272 samples from seven
-unchanged inputs on 9d7587d8. The owner, queue, diagnostics and registry
-account for 160 fresh samples on 3214567e. Two initially surviving
+[pin ledger](mutation-pins.json) now identifies 3214567e for all files.
+I reran the seven files pinned to 9d7587d8. The plan and image changes
+triggered two further focused sweeps. Each refused all 40 faults.
+The current table takes only the last sweep for each file. Two initially surviving
 changes now fail on a clock refusal before the first saved arrival and
 on the disabled preferences installer.
 Sampling at most 40 changes per file leaves other faults possible.
@@ -186,13 +193,13 @@ failed directly after the correction.
 
 The [trace](oracle/cases.tsv) records 126 original unit runs on each side
 across five feature selections. Every original test thread completed a K
-call. Five stock doctests and one adapter doctest passed. Thirteen extra
+call. Five stock doctests and one adapter doctest passed. Fourteen extra
 adapter probes matched all 219 observations. An additional native-images
 probe checked valid and invalid event tags and image source loans.
 The adapter must observe the attempt methods during the probes and a
 specified set of operations during the original tests. A skipped boot
 failed the unmodified launch-range test. Early success with a default
-value failed separately at 50 generated local entries and 12 owner
+value failed separately at 52 generated local entries and 12 owner
 methods. Those controls check boundary sensitivity and add no Rust
 vectors. No UIKit application ran. The reverse dependency search listed
 only exact-apple-origin. No file qualifies for rung 3.
@@ -207,12 +214,13 @@ The gate independently faults multiplication and addition. See the
 [audit response](AUDIT-RESPONSE.md) for the control design and cold run.
 
 [observed] The installed adapter now receives a changed answer from
-one successful K binding per child. Twenty-one changes altered an
-observation and 42 were rejected by the consumer. The checks cover every
+one successful K binding per child. Of 75 changes, 22 altered an
+observation and 53 were rejected by the consumer. The checks cover every
 binding observed in the five original selections and the probes. The
-separate dialog fixture covers the two forwarded and three ignored
-actions. Each witness proves sensitivity at one use site. It cannot
-exclude an independent calculation elsewhere in the same entry.
+ten clock challenges target the individual uses of ao_live, ao_offset
+and ao_open, including both requests in open_wall. The other controls
+establish sensitivity at one use per binding. The dialog fixture covers
+two forwarded and three ignored actions.
 
 [observed] The selected, flat and projected products now share the K
 mask for typed reader and writer binding. K assembles the native event,
@@ -262,27 +270,26 @@ The minimal syntax failures are under [repro](repro).
 
 ## Results and decision
 
-[observed] On update 7 the [boot samples](bench.json) took a median
-481,000 ns for Rust and 697,708 ns through K per 500,000 calls.
-Paired overhead was 44.88% [44.25%, 45.58%]. The Rust control was
-+0.04% [+0.01%, +1.22%]. The main archive occupied 79,728 bytes,
-the owner 7,584 and the startup provider 20,672. Neither valid scalar
-path allocates on the heap by inspection.
+[observed] In 21 paired [boot samples](bench.json) of 500,000 calls,
+median batch times were 481,083 ns for Rust and 707,208 ns through K.
+The paired change was +46.85% [+44.93%, +47.14%]. The repeat Rust control was
++0.02% [-0.03%, +0.13%]. Both versions agreed on all 500,000 input pairs before timing.
+Neither valid path allocates on the heap by inspection. Archive sizes
+were 80,072 bytes for the library, 7,584 for the queue owner and 20,672
+for the startup provider.
 
-[observed] The [timer samples](integrated.json) gave a paired change
-of +40.69% [−1.73%, +46.56%]. The Rust control changed by +22.15%
-[−19.40%, +53.23%]. Median peak RSS was 47,988,736 bytes for stock,
-48,103,424 for mixed and 48,005,120 for the control. The 114,688-byte
-difference covers the whole process. The runner shared the machine
-with other builds, including the integration checks. The mixed test
-build also exposes a private error copy to the fixture. The earlier
-audit follow-up measured +47.01% boot overhead and a +3.80% timer
-median. The wide control interval prevents attributing the timer
-difference to the new implementation.
+[observed] Across nine [timer pairs](integrated.json) the process took
+a median 252.91 ms for Rust and 301.46 ms through the adapter.
+The paired change was +17.74% [+1.36%, +79.74%]. The repeat Rust control was
+-12.61% [-21.77%, +180.44%]. Median peak RSS in bytes was 48,005,120 for stock,
+48,267,264 for mixed and 47,988,736 for the control. The +262,144 byte
+difference covers the whole process, including fixtures. Both test
+crates used rustc -O with shared debug dependencies on a busy Mac.
+The earlier run at db5c2eb735 gave +44.88% on boot and +16.93% on the timer.
+These measurements do not isolate the effect of borrowing plan rows.
 
-[inferred] Keep shipping Rust. The scalar path regressed and an optimized
-shipping application comparison is still missing. In a separate integrated
-profile, first measure batching clock requests and removing the temporary
-name vectors and payload copies. Compare allocation counts and repeat the
-same paired cases with equivalent optimized dependencies and the shipping
-archive before any adoption decision.
+[inferred] Keep shipping Rust. Boot regressed and the timer comparison
+cannot establish parity. No optimized shipping application ran. Profile
+clock calls, per-name admission traffic and event copies together, then
+repeat both comparisons with equivalent optimized dependencies and the
+shipping archive before any adoption decision.

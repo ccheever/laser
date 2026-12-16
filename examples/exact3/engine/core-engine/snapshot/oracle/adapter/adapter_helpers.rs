@@ -32,7 +32,7 @@ pub(super) fn static_resources(plan: &Plan) -> (Vec<Option<Value>>, Vec<bool>) {
     let plan_data = snapshot_types(plan);
     let viewport = viewport_bytes(Viewport::default());
     let mut bytes = vec![0; 256];
-    let mut stack = vec![0; plan.types.len() * 2 + 2];
+    let mut stack = vec![0; super::loan_capacity(plan.types.len(), 2)];
     for r in &plan.resources {
         let (kind, names, kinds) = fields_for(plan, r.ty);
         let mut row = [
@@ -58,7 +58,7 @@ pub(super) fn static_resources(plan: &Plan) -> (Vec<Option<Value>>, Vec<bool>) {
             )
             .unwrap();
             match result as u32 {
-                u32::MAX => bytes.resize(bytes.len() * 2, 0),
+                u32::MAX => bytes.resize(super::grow_loan(bytes.len(), 0), 0),
                 len => {
                     if len != 0 {
                         pool.push(Value::from_bytes(&bytes[..len as usize]).unwrap());
@@ -104,7 +104,7 @@ pub(super) fn row_keys_for(core: &exact_core::CoreSession, id: exact_core::SlotI
         )
         .unwrap()
         {
-            -1 => bytes.resize((bytes.len() * 2).max(8), 0),
+            -1 => bytes.resize(super::grow_loan(bytes.len(), 0), 0),
             count => {
                 let mut start = 0;
                 return ends[..count as usize]

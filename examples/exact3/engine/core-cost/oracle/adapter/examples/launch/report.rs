@@ -9,7 +9,16 @@ pub fn launch() {
             .as_ref()
             .map(|(_, c)| (c.instructions, c.ns))
             .unwrap_or_default();
-        match cc_launch_core(arg.as_bytes(), true, instructions, ns, &mut state, &mut dst).unwrap()
+        // The only distinguished argument is eight bytes long.
+        match cc_launch_core(
+            &arg.as_bytes()[..arg.len().min(9)],
+            true,
+            instructions,
+            ns,
+            &mut state,
+            &mut dst,
+        )
+        .unwrap()
         {
             0 => return,
             1 => arg = std::env::args().nth(1).unwrap_or_default(),

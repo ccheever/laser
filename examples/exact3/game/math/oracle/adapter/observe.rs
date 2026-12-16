@@ -58,3 +58,9 @@ fn generated(name: &str) -> Vec<u8> {
     });
     value.unwrap()
 }
+
+fn child_of<T: Data>(tag: usize) -> (String, bool) {
+    let About::Record(_, fields) = T::about() else { panic!() };
+    let About::Record(name, child) = (fields.fields[tag].about)() else { panic!() };
+    (name.into(), child.form == Form::Named)
+}

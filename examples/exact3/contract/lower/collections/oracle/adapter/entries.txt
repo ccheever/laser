@@ -52,6 +52,7 @@ cl_col_reach
 cl_col_read_index
 cl_col_record
 cl_col_refusal
+cl_col_report
 cl_col_rescan
 cl_col_row_field
 cl_col_scale

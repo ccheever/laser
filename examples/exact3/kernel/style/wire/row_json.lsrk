@@ -1,3 +1,7 @@
+from "types.lsrk" import KsRowValue, KsDimension, KsLineHeight, KsGridTracks
+from "props.lsrk" import KsPropertySnapshot, KsStoredProperty, ks_props_new, ks_props_set
+from "api.lsrk" import ks_style_props_row_projection, ks_color_reference_css, KsPaintRow
+from "color.lsrk" import KsPackedColor, ks_color_pack, ks_color_valid
 // Return the full byte count even with an undersized destination.
 // Bytes above ASCII are copied from a validated UTF-8 input.
 fn ks_wire_hex(v: u32) -> u32:
@@ -8,8 +12,9 @@ fn ks_wire_pair(edit dst: Slice[u8],pos: u64,b: u32) -> u64:
 	let p=num_byte(edit dst:,pos:,c: ks_wire_hex((b>>4)&15))
 	return num_byte(edit dst:,pos: p,c: ks_wire_hex(b&15))
 
-fn ks_wire_quote(text: Slice[u8],edit dst: Slice[u8]) -> u64:
-	var p=num_byte(edit dst:,pos: 0,c: 34)
+fn ks_wire_quote_chunk(first,last: bool,text: Slice[u8],edit dst: Slice[u8]) -> u64:
+	var p: u64=0
+	if first: p=num_byte(edit dst:,pos: 0,c: 34)
 	for i in 0..<text.len:
 		let c=as_u32(text[i])
 		if c==34 or c==92:
@@ -22,7 +27,11 @@ fn ks_wire_quote(text: Slice[u8],edit dst: Slice[u8]) -> u64:
 			p=num_bytes(edit dst:,pos: p,s: b"\\u00")
 			p=ks_wire_pair(edit dst:,pos: p,b: c)
 		else: p=num_byte(edit dst:,pos: p,c:)
-	return num_byte(edit dst:,pos: p,c: 34)
+	if last: p=num_byte(edit dst:,pos: p,c: 34)
+	return p
+
+fn ks_wire_quote(text: Slice[u8],edit dst: Slice[u8]) -> u64:
+	return ks_wire_quote_chunk(first: true,last: true,text:,edit dst:)
 
 fn ks_wire_rgba(edit dst: Slice[u8],pos: u64,v: u32) -> u64:
 	var p=num_byte(edit dst:,pos:,c: 35)
@@ -123,3 +132,99 @@ fn ks_wire_json(id,tag: u32,a,b,c: u64,text: Slice[u8],edit dst: Slice[u8]) -> u
 	else if tag==38: n=num_bytes(edit dst:,pos: n,s: b"(grid)")
 	else: return 0
 	return num_byte(edit dst:,pos: n,c: 34)
+
+// Convert the shared Dimension discriminant to the compact wire tag.
+// The low three fields of a comparison are inactive. The owner keeps
+// its comparison key alive while it supplies the CSS bytes.
+fn ks_wire_dimension_tag(tag,kind: u32) -> u32:
+	if tag==0: return 0
+	if tag==1 and kind<3: return 26+kind
+	if tag==2 or tag==3: return tag-1
+	if tag==4: return 7
+	if tag==5 and kind<4: return 3+kind
+	if tag==6 and kind<5: return 25
+	if tag==7 and kind<6: return 8+kind
+	if tag==8 and kind<10: return 14+kind
+	if tag==9: return 24
+	return 255
+
+fn ks_wire_json_dimension(id,tag,kind: u32,a,b,c: u64,text: Slice[u8],edit dst: Slice[u8]) -> u64:
+	let code=ks_wire_dimension_tag(tag:,kind:)
+	if code==255: return 0
+	var name: FixedArray[u8,48]=fixed_new()
+	var n: u32=0
+	if 6==tag:
+		n=as_u32(ks_region_prefix(i: kind,edit dst: name.as_mut_slice()))
+		return ks_wire_json(id:,tag: code,a:,b: as_u64(kind),c:,text: name.as_slice().take(n),edit dst:)
+	if tag==7: n=as_u32(ks_segment_var_name(i: kind,edit dst: name.as_mut_slice()))
+	else if tag==8:
+		let word=ks_viewport_unit_name(kind)
+		for i in 0..<4:
+			let byte=as_u8(word>>(i*8))
+			if byte==0: break
+			name[n]=byte
+			n+=1
+	else: return ks_wire_json(id:,tag: code,a:,b:,c:,text:,edit dst:)
+	return ks_wire_json(id:,tag: code,a:,b:,c:,text: name.as_slice().take(n),edit dst:)
+
+fn ks_wire_json_color(color: KsPackedColor,found: bool,text: Slice[u8],edit dst: Slice[u8]) -> u64:
+	if color.tag<2:
+		return ks_wire_json(id: 0,tag: 34+color.tag,a: color.bits,b: color.bits>>32,c: 0,text: b"",edit dst:)
+	if color.tag==5:
+		var resources: FixedArray[KsPaintRow,1]=fixed_new()
+		var css: FixedArray[u8,160]=fixed_new()
+		let n=ks_color_reference_css(v: color,rows: resources.as_slice(),pool: b"",neutral: false,live: false,edit dst: css.as_mut_slice())
+		if n>160: return 0
+		return ks_wire_quote(text: css.as_slice().take(as_u32(n)),edit dst:)
+	if color.tag==2:
+		let entry=sc_child(p: sc_group(b"colors"),i: as_u32(color.bits))
+		if entry!=0:
+			let name=sc_child(p: entry,i: 0)
+			return ks_wire_quote(text: SC_ROM.tail(name+5).take(sc_len(name)),edit dst:)
+	else if found: return ks_wire_quote(text:,edit dst:)
+	return ks_wire_quote(text: b"transparent",edit dst:)
+
+// RowValue declaration order. The component owner lends its CSS
+// spelling for registry payloads. A missing registry
+// entry differs from an existing value whose spelling is empty.
+@export_abi
+fn ks_row_json_row_json(id,row,sub,kind: u32,a,b,c: u64,found: bool,text: Slice[u8],edit dst: Slice[u8]) -> u64:
+	facets fuel
+	if not num_utf8(text): return 0
+	// Long CSS and enum strings arrive in UTF-8 windows. Bits 8
+	// and 9 mark a preceding and a following window respectively.
+	if row>36:
+		let base=row&255
+		if row>1023 or base>36 or text.len==0: return 0
+		let css=(base>0 and base<28) or base==32 or base==36
+		let named=base==30 and sub>=3 and sub<=6 and found
+		if not css and not named and not (base==28 and sub==9): return 0
+		return ks_wire_quote_chunk(first: (row&256)==0,last: (row&512)==0,text:,edit dst:)
+	// A RowValue is already borrowed, so this window contains just
+	// one live row. StyleId remains the global spelling context.
+	var words: FixedArray[u64,10]=fixed_new()
+	var table=ks_props_new(width: 1,edit data: words.as_mut_slice())
+	let item=KsStoredProperty(tag: row,handle: sub,bits: a,flags: 1)
+	if not ks_props_set(edit table:,edit data: words.as_mut_slice(),id: 0,value: item): return 0
+	let value=ks_style_props_row_projection(table:,data: words.as_slice(),id: 0)
+	return ks_wire_row_value(id:,value:,kind:,b:,c:,found:,text:,edit dst:)
+
+fn ks_wire_row_value(id: u32,value: KsRowValue,kind: u32,b,c: u64,found: bool,text: Slice[u8],edit dst: Slice[u8]) -> u64:
+	let row=value.tag
+	let sub=value.payload
+	let a=value.bits
+	if row==28: return ks_wire_json_dimension(id:,tag: sub,kind:,a:,b:,c:,text:,edit dst:)
+	if row==30:
+		let color=ks_wire_slot(ks_color_pack(tag: sub,a: as_u32(a),b: as_u32(b),c: as_u32(c),d: kind))
+		if not ks_color_valid(color): return 0
+		return ks_wire_json_color(color:,found:,text:,edit dst:)
+	var tag: u32=36
+	if row==0:
+		let height=KsLineHeight(tag: sub,valueBits: as_u32(a))
+		if height.tag>2: return 0
+		return ks_wire_json(id:,tag: 29+height.tag,a: as_u64(height.valueBits),b:,c:,text:,edit dst:)
+	else if row==29: tag=32
+	else if row==31: tag=33
+	else if row==33 or row==34: tag=38
+	else if row==35: tag=37
+	return ks_wire_json(id:,tag:,a:,b:,c:,text:,edit dst:)

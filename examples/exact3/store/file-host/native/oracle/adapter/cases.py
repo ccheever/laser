@@ -80,8 +80,46 @@ generator='''let mut data=match i%7 {
     let leaf=&data[..];'''
 case('fh_partition_name',f,extract(f,'    s == "selector"','\n}'),'s.as_bytes()',[(n,) for n in names],
      before='let s=std::str::from_utf8(leaf).unwrap_or_default();',generated=generator)
-case('fh_partition_forbidden',f,'name.as_encoded_bytes().ends_with(b".stage")','name.as_encoded_bytes()',[(n,) for n in names],
-     answer='leaf.ends_with(b".stage")',generated=generator)
+directory=extract(f,'fn partition_directory_name(', '/// The partition')
+window='''fn partition_directory_name(path: &Path) -> Result<&std::ffi::OsStr, Refusal> {
+    let name = path.file_name();
+    let bytes = name.map_or(&[][..], std::ffi::OsStr::as_encoded_bytes);
+    let window = &bytes[bytes.len().saturating_sub(256)..];
+    match CALL {
+        0 => Ok(name.unwrap()),
+        1 => Err(damage("a partition directory needs a name")),
+        2 => Err(damage("a partition directory name ends in .stage")),
+        _ => unreachable!(),
+    }
+}
+'''
+args='name.is_some(),window'
+support.append('''mod directory {
+    use std::{ffi::OsStr,os::unix::ffi::OsStrExt,path::Path};
+    type Refusal = &'static str;
+    fn damage(s: Refusal)->Refusal {s}
+    mod reference {
+        use super::*;
+''' + directory.replace('fn partition_directory_name(', 'pub(super) fn partition_directory_name(') + '''
+    }
+''' + window.replace('CALL','crate::fh_calls::fh_partition_forbidden('+args+')') + '''
+    pub fn check(bytes:&[u8]) {
+        let path=Path::new(OsStr::from_bytes(bytes));
+        assert_eq!(partition_directory_name(path),reference::partition_directory_name(path),
+                   "partition directory {path:?}");
+    }
+}''')
+case('fh_partition_forbidden',f,directory,args,[(False,b'')]+[(True,n) for n in names],
+     answer='if !present {1} else if leaf.ends_with(b".stage") {2} else {0}',replace=window,
+     generated=generator+'''
+     let present=i%9!=0;
+     let path=match i%12 {
+         0=>vec![],1=>b".".to_vec(),2=>b"/".to_vec(),3=>b"a/..".to_vec(),
+         4=>[&data[..],b"/./"].concat(),5=>[&data[..],b".stage/"].concat(),
+         6 if i<100=>[&vec![255;65536][..],b".stage"].concat(),
+         _=>data.clone(),
+     };
+     directory::check(&path);''')
 case('fh_partition_publish',f,'!fresh && !self.seeded("ParentSyncOnly")','fresh,self.seeded("ParentSyncOnly")',
      p(b,b),answer='!fresh && !parent_only')
 case('fh_partition_clear',f,'fresh || republish','fresh,republish',p(b,b),answer='fresh || republished')

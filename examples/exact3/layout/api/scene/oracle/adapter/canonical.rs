@@ -9,14 +9,23 @@ pub fn canonicalize_fragment_tree(arena: &FragmentArena, root: FragmentId) -> Ca
         data.extend(payload);
         at
     };
-    for (id, (f, _)) in arena.store.borrow().fragments.iter() {
-        let id = u32::try_from(id).unwrap();
-        let p = w::words((id as usize).checked_add(1).unwrap(), 7) - 7;
-        if refs.len() < p + 7 {
-            refs.resize(p + 7, 0)
-        }
+    // Only the root's tree, renumbered densely in arena order. A root that
+    // is not live keeps an empty slot, which K reports as unknown.
+    let ids = w::reach(arena, &[root.0], false);
+    let local = |id: u32| ids.binary_search(&id).map_or(u64::from(w::NONE), |i| i as u64);
+    refs.resize(w::words(ids.len(), 7), 0);
+    let store = arena.store.borrow();
+    for (i, &id) in ids.iter().enumerate() {
+        let Some((f, _)) = store.fragments.get(&FragmentId(id)) else {
+            continue;
+        };
+        let p = i * 7;
         let s = arena.space(f.key.0);
-        refs[p] = add(id, w::fragment(f));
+        let mut payload = w::fragment(f);
+        for k in 0..f.children.len() {
+            payload[26 + 2 * k] = local(payload[26 + 2 * k] as u32);
+        }
+        refs[p] = add(id, payload);
         refs[p + 1] = add(f.key.0 .0, w::space(&s).to_vec());
         for (off, ex, token) in [
             (2, s.exclusions, s.incoming_break),
@@ -36,11 +45,12 @@ pub fn canonicalize_fragment_tree(arena: &FragmentArena, root: FragmentId) -> Ca
             refs[p + 6] = add(l.0, w::lines(&arena.lines(l)))
         }
     }
+    drop(store);
     let n = refs.len() / 7;
     let mut table = vec![0; w::words(6usize.checked_add(w::words(n, 10)).unwrap(), 1)];
     assert!(
         scene_k::la_canonicalize_fragment_tree(
-            root.0,
+            local(root.0) as u32,
             &refs,
             &mut data,
             &mut vec![0; n],

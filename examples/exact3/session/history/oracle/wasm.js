@@ -23,4 +23,18 @@ if (k.laser_ses_history_joined_archive) {
     if (status !== 0 || result[0] !== 1) throw Error("archive loan status "+status+" value "+result[0])
     ++n
 }
+// Invalid output pages must fail the public precondition (LaserError 4).
+// The adjacent valid sizes are exercised in the portable K tests.
+if (k.laser_ses_history_window) {
+    const base = k.memory.grow(1) * 65536
+    const view = new DataView(k.memory.buffer, base, 512)
+    view.setUint32(96, base + 256, true)
+    view.setUint32(104, base + 320, true)
+    view.setUint32(108, 1, true)
+    const window = k.laser_ses_history_window(base, base+96, 1, base+104, base+128)
+    if (window !== 4) throw Error("single output row status "+window)
+    view.setUint32(108, 0, true)
+    const release = k.laser_ses_history_release(base+104, 1n, 2n, 3n, base+128)
+    if (release !== 4) throw Error("empty release page status "+release)
+}
 console.log(n)

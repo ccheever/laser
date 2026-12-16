@@ -92,6 +92,19 @@ fn measured() -> usize {
     ] {
         fixed.push(doc(raw, file, &format!("{file}#{name}"), [0, 0, 0, 0, 0]));
     }
+    // Rust retains the last value's suffix, including spaces before a comma.
+    for raw in [
+        "u = {}\n",
+        "u = { }\n",
+        "u={x=1}\n",
+        "u={x=1,}\n",
+        "u={budget_ms = 1} # hi\n",
+        "u = { check = 'true' }\n",
+        "u={measured_ms=1, budget_ms=2}\n",
+        "u={x=[1,2], measured_ms=1  }\n",
+    ] {
+        doc(raw, "m", "m#u", [0, 0, 0, 0, 9]);
+    }
     let mut drifts = vec![];
     for raw in [
         "",
@@ -142,7 +155,7 @@ fn measured() -> usize {
         (seed >> 32) as usize % n
     };
     let mut n = 0;
-    for _ in 0..1_000_000 {
+    for _ in 0..trials() {
         let mut raw = String::new();
         for _ in 0..pick(6) {
             raw.push_str(

@@ -1,0 +1,135 @@
+// Visit inputs are [component, use, frame, route visit, gate count,
+// previously lifted states, owners]. A parent's visit remains usable
+// only at the depth of its own outlet arm.
+fn cs_in_visit_id(edit a: Slice[u64], name,sp: u32) -> u32:
+  return cs_in_member(edit a:, base: cs_norm_row2(edit a:, k: 58, t: 7, f0: name, f1: sp), key: b"id", sp:)
+
+fn cs_in_visit_header(edit a: Slice[u64], prepared,input,plan: u32) -> unit:
+  let c=cs_in_first(a:, x: input)
+  let sp=cs_norm_last(a:, x: cs_in_second(a:, x: input))
+  let file=cs_norm_get(a:, x: cs_norm_get(a:, x: input, i: 2), i: 9)
+  let visit=cs_norm_get(a:, x: input, i: 3)
+  let n=cs_in_first(a:, x: cs_norm_get(a:, x: prepared, i: 6))
+  let entry=cs_in_second(a:, x: visit)
+  let capture=cs_in_message(edit a:, fmt: b"@capture:\x01:visit", first: cs_norm_number(edit a:, value: n), second: 0, third: 0)
+  let visits=cs_in_route_visits(edit a:, file:, routes: cs_in_second(a:, x: file), name: cs_in_first(a:, x: visit), sp:)
+  cs_norm_set(edit a:, x: plan, i: 6, v: cs_norm_ls3(edit a:, f0: visits, f1: capture, f2: entry))
+  let ty=cs_norm_row2(edit a:, k: 38, t: 2, f0: cs_norm_text(edit a:, s: b"number"), f1: sp)
+  cs_norm_push(edit a:, x: cs_norm_get(a:, x: prepared, i: 3), value: cs_norm_ls3(edit a:, f0: cs_norm_row3(edit a:, k: 48, t: 0, f0: capture, f1: ty, f2: sp), f1: cs_in_visit_id(edit a:, name: entry, sp:), f2: cs_norm_text(edit a:, s: b"")))
+  cs_in_bind_actions(edit a:, c:, values: cs_in_first(a:, x: prepared), names: cs_in_second(a:, x: prepared), captures: cs_norm_get(a:, x: prepared, i: 3), sp:)
+  return
+
+// Plan columns are owned names, resource names, action lookups,
+// routed, tasks, substitutions in visit scope, header and local names.
+fn cs_in_visit_start(edit a: Slice[u64], prepared,input: u32) -> u32:
+  let c=cs_in_first(a:, x: input)
+  let sp=cs_norm_last(a:, x: cs_in_second(a:, x: input))
+  let visit=cs_norm_get(a:, x: input, i: 3)
+  let routes=cs_in_second(a:, x: cs_norm_get(a:, x: cs_norm_get(a:, x: input, i: 2), i: 9))
+  let routed=visit!=0 and cs_norm_get(a:, x: visit, i: 3)==cs_norm_get(a:, x: input, i: 4) and cs_norm_find(a:, xs: cs_norm_get(a:, x: routes, i: 2), name: cs_in_first(a:, x: visit), reverse: false)!=0
+  let plan=cs_norm_new(edit a:, kind: 0, tag: 0, n: 8)
+  for i in 0..<8: cs_norm_set(edit a:, x: plan, i:, v: cs_norm_ls0(edit a:))
+  cs_norm_set(edit a:, x: plan, i: 3, v: cs_in_bool(routed))
+  let n=cs_in_first(a:, x: cs_norm_get(a:, x: prepared, i: 6))
+  let all=cs_in_request_names(edit a:, c:, n:)
+  let values=cs_in_first(a:, x: prepared)
+  for i in 0..<cs_norm_len(a:, x: all):
+    let pair=cs_norm_get(a:, x: all, i:)
+    let key=cs_in_first(a:, x: pair)
+    let mutation=cs_norm_find(a:, xs: cs_norm_get(a:, x: c, i: 9), name: key, reverse: false)!=0
+    if routed and not mutation: continue
+    cs_norm_push(edit a:, x: cs_in_first(a:, x: plan), value: pair)
+    cs_in_put_map(edit a:, map: values, key:, value: cs_norm_row2(edit a:, k: 58, t: 7, f0: cs_in_second(a:, x: pair), f1: sp))
+    var target=cs_in_second(a:, x: plan)
+    if mutation: target=cs_in_second(a:, x: prepared)
+    cs_in_put_map(edit a:, map: target, key:, value: cs_in_second(a:, x: pair))
+  if not routed: return plan
+  let tasks=cs_norm_get(a:, x: plan, i: 4)
+  let local=cs_norm_get(a:, x: plan, i: 7)
+  let resources=cs_norm_get(a:, x: c, i: 8)
+  for i in 0..<cs_norm_len(a:, x: resources):
+    let r=cs_norm_get(a:, x: resources, i:)
+    if cs_reads_device(a:, r:): continue
+    let name=cs_in_lifted(edit a:, name: cs_in_first(a:, x: r), n:)
+    cs_norm_push(edit a:, x: local, value: name)
+    cs_norm_push(edit a:, x: tasks, value: cs_norm_row5(edit a:, k: 0, t: 0, f0: r, f1: name, f2: 0, f3: 0, f4: 0))
+  if cs_norm_len(a:, x: tasks)==0: return plan
+  let states=cs_norm_get(a:, x: c, i: 5)
+  for i in 0..<cs_norm_len(a:, x: states): cs_norm_push(edit a:, x: local, value: cs_in_lifted(edit a:, name: cs_in_first(a:, x: cs_norm_get(a:, x: states, i:)), n:))
+  let allowed=cs_in_value_names(edit a:, c:)
+  let scope=cs_norm_get(a:, x: plan, i: 5)
+  for i in 0..<cs_norm_len(a:, x: values):
+    let pair=cs_norm_get(a:, x: values, i:)
+    if cs_norm_has(a:, xs: allowed, name: cs_in_first(a:, x: pair)): cs_norm_push(edit a:, x: scope, value: cs_norm_copy(edit a:, x: pair))
+  cs_in_visit_header(edit a:, prepared:, input:, plan:)
+  return plan
+
+// Populate the visit's resource reads after the substitute peer has
+// rebound the incoming expressions to the row variable.
+fn cs_in_visit_names(edit a: Slice[u64], prepared,plan: u32) -> u32:
+  let scope=cs_norm_get(a:, x: plan, i: 5)
+  let tasks=cs_norm_get(a:, x: plan, i: 4)
+  for i in 0..<cs_norm_len(a:, x: tasks):
+    let job=cs_norm_get(a:, x: tasks, i:)
+    let decl=cs_in_first(a:, x: job)
+    cs_in_put_map(edit a:, map: scope, key: cs_in_first(a:, x: decl), value: cs_norm_row2(edit a:, k: 58, t: 7, f0: cs_in_second(a:, x: job), f1: cs_norm_last(a:, x: decl)))
+  return scope
+
+fn cs_in_visit_reject(edit a: Slice[u64], item,task,input,local: u32) -> bool:
+  let errors=cs_norm_get(a:, x: cs_norm_get(a:, x: input, i: 2), i: 3)
+  let sp=cs_norm_last(a:, x: item)
+  if cs_norm_get(a:, x: item, i: 7)!=0:
+    let msg=cs_norm_text(edit a:, s: b"route screens and their subsections own one request per visit. Declare the paginated resource in the root and pass its pages and actions as props")
+    cs_in_refuse(edit a:, errors:, code: b"syntax-resource-pages-for", message: msg, span: sp, by_span: false)
+    return true
+  if cs_norm_get(a:, x: item, i: 9)!=0 or cs_norm_get(a:, x: item, i: 6)!=0:
+    let msg=cs_in_message(edit a:, fmt: b"route resource `\x01` owns one request per visit: declare it without `keep` or a second `for`", first: cs_in_first(a:, x: item), second: 0, third: 0)
+    cs_in_refuse(edit a:, errors:, code: b"syntax-child-request-place", message: msg, span: sp, by_span: false)
+    return true
+  let reads=cs_norm_get(a:, x: task, i: 4)
+  let states=cs_norm_get(a:, x: input, i: 5)
+  for j in 0..<cs_norm_len(a:, x: reads):
+    let name=cs_norm_get(a:, x: reads, i: j)
+    let authored=cs_in_shown(edit a:, name:)
+    var invalid=cs_norm_has(a:, xs: local, name:)
+    if not invalid and cs_norm_len(a:, x: authored)!=cs_norm_len(a:, x: name):
+      for k in 0..<cs_norm_len(a:, x: states):
+        if cs_norm_tag(a:, x: cs_norm_get(a:, x: cs_norm_get(a:, x: input, i: 6), i: k))==2 and cs_norm_eq(a:, x: cs_in_first(a:, x: cs_norm_get(a:, x: states, i: k)), y: name): invalid=true
+    if invalid:
+      let msg=cs_in_message(edit a:, fmt: b"route resource `\x01` reads visit-local `\x02`: pass a route parameter or a value available at the root", first: cs_in_first(a:, x: item), second: authored, third: 0)
+      cs_in_refuse(edit a:, errors:, code: b"syntax-child-request-state", message: msg, span: sp, by_span: false)
+      return true
+  return false
+
+fn cs_in_visit_row(edit a: Slice[u64], prepared,input,plan,task: u32) -> u32:
+  let r=cs_in_first(a:, x: task)
+  if cs_in_visit_reject(edit a:, item: r, task:, input:, local: cs_norm_get(a:, x: plan, i: 7)): return 0
+  let sp=cs_norm_last(a:, x: r)
+  let key=cs_in_first(a:, x: r)
+  let name=cs_in_second(a:, x: task)
+  let row=cs_norm_copy(edit a:, x: r)
+  let header=cs_norm_get(a:, x: plan, i: 6)
+  let visits=cs_in_first(a:, x: header)
+  let var_name=cs_norm_text(edit a:, s: b"@rv")
+  cs_norm_set(edit a:, x: row, i: 0, v: name)
+  cs_norm_set(edit a:, x: row, i: 2, v: cs_norm_get(a:, x: task, i: 2))
+  cs_norm_set(edit a:, x: row, i: 5, v: 0)
+  cs_norm_set(edit a:, x: row, i: 6, v: cs_norm_row4(edit a:, k: 44, t: 0, f0: var_name, f1: visits, f2: cs_in_visit_id(edit a:, name: var_name, sp:), f3: sp))
+  cs_norm_set(edit a:, x: row, i: 10, v: cs_norm_get(a:, x: task, i: 3))
+  let zero=cs_in_zero(edit a:, ty: cs_norm_get(a:, x: r, i: 4), placeholder: cs_norm_get(a:, x: r, i: 5), file: cs_norm_get(a:, x: cs_norm_get(a:, x: input, i: 2), i: 9), sp:)
+  let view=cs_in_lookup(edit a:, visits:, lifted: name, visit: cs_in_visit_id(edit a:, name: cs_norm_get(a:, x: header, i: 2), sp:), fallback: zero, sp:)
+  let action=cs_in_lookup(edit a:, visits:, lifted: name, visit: cs_norm_row2(edit a:, k: 58, t: 7, f0: cs_in_second(a:, x: header), f1: sp), fallback: zero, sp:)
+  let info=cs_norm_get(a:, x: prepared, i: 6)
+  cs_norm_push(edit a:, x: cs_norm_get(a:, x: prepared, i: 2), value: cs_norm_row5(edit a:, k: 117, t: 0, f0: cs_norm_join(edit a:, x: cs_norm_text(edit a:, s: b"@route_res:"), y: name), f1: view, f2: cs_in_second(a:, x: info), f3: cs_norm_get(a:, x: info, i: 2), f4: sp))
+  cs_in_put_map(edit a:, map: cs_in_second(a:, x: plan), key:, value: name)
+  cs_in_put_map(edit a:, map: cs_in_first(a:, x: prepared), key:, value: view)
+  cs_norm_push(edit a:, x: cs_norm_get(a:, x: plan, i: 2), value: cs_norm_ls2(edit a:, f0: key, f1: action))
+  return row
+
+fn cs_in_visit_finish(edit a: Slice[u64], prepared,input,plan: u32) -> u32:
+  let tasks=cs_norm_get(a:, x: plan, i: 4)
+  let rows=cs_norm_ls0(edit a:)
+  for i in 0..<cs_norm_len(a:, x: tasks):
+    let row=cs_in_visit_row(edit a:, prepared:, input:, plan:, task: cs_norm_get(a:, x: tasks, i:))
+    if row!=0: cs_norm_push(edit a:, x: rows, value: row)
+  return rows

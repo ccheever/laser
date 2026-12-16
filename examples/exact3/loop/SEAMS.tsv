@@ -1,4 +1,5 @@
 seam	kind	rows waiting	lines waiting	state
+JSON record serialization: read_json/write_json (lib.rs) for receipts, qualifications, check reports, queue landings and hourly records	payload	loop/src/gate.rs,loop/src/checks.rs,loop/src/checks/declared.rs,loop/src/checks/file_cache.rs,loop/src/queue.rs,loop/src/hourly/logs.rs	3511	open
 Units catalog: Vec<Unit> rows, packages and dependency closures	storage	loop/src/units.rs,loop/src/units/census_tests.rs,loop/src/units/legacy_tests.rs,loop/src/units/reader_tests.rs,loop/src/table_tests.rs	3163	adopted
 Named timing controls: BTreeMap<String, Vec<bool>> passed to select and pricing	map	loop/src/units.rs,loop/src/receipt.rs	1728	published
 Unit table load: directory listing and file reads driven by Rust load_with	callback	loop/src/units.rs,loop/src/units/reader_tests.rs	1396	adopted
@@ -7,8 +8,8 @@ Process Output and LoOutput table (shared result rows still pending)	payload	loo
 Artifact keys: sha2 digest over unit inputs	payload	loop/src/units.rs	1122	published
 Child group guards and BlockingEnvironment tool setup held by the host	object	loop/src/process.rs,loop/tests/support/mod.rs	972	open
 Interrupts: signal registrations, tokens and cleanup held by Rust	object	loop/src/process.rs	850	open
-Processor query failure from dispatch hourly.rs	callback	loop/src/hourly/schedule_tests.rs	453	open
-Shell steps parser (shlex) supplying parsed steps	object	loop/src/units/game_scope.rs,loop/src/units/table_checks.rs	452	open
+Processor query failure from dispatch hourly.rs	callback	loop/src/hourly/schedule_tests.rs	453	published
+Shell steps parser (shlex) supplying parsed steps	object	loop/src/units/game_scope.rs,loop/src/units/table_checks.rs	452	published
 game_scope::Scope acquisition and gathered blocking rows	object	loop/src/units/table_checks.rs,loop/src/units/game_scope.rs	452	open
 Old browser limit record decode from dispatch hourly.rs	payload	loop/src/hourly/pool_tests.rs	268	open
 receipt::partial and receipt reads passed as callbacks	callback	loop/src/units/table_checks.rs	259	open

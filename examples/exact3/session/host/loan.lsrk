@@ -1,0 +1,45 @@
+// Match a pair of scalar-aligned windows. A mismatch in the middle of a
+// scalar belongs to the splice. Counts accumulate in u64 across windows.
+pub fn host_match(a, b: Slice[u8], reverse: bool, edit count: Slice[u64]) -> bool:
+	facets no_gc, fuel
+	if count.len==0: return false
+	if base_validate(a)!=as_u64(a.len) or base_validate(b)!=as_u64(b.len): return false
+	var n: u32=0
+	while n<a.len and n<b.len:
+		if reverse:
+			if a[a.len-1-n]!=b[b.len-1-n]: break
+		else:
+			if a[n]!=b[n]: break
+		n+=1
+	let more=n!=0 and (n==a.len or n==b.len)
+	if reverse:
+		while not host_boundary(s: a, p: a.len-n): n-=1
+	else:
+		while not host_boundary(s: a, p: n): n-=1
+	count[0]+=as_u64(n)
+	return more
+
+pub fn host_position(s: Slice[u8], edit pos: Slice[u32]) -> bool:
+	facets no_gc, fuel
+	if pos.len<2: return false
+	for i in 0..<s.len:
+		if s[i]==10:
+			pos[0]+=1
+			pos[1]=1
+		else:
+			pos[1]+=1
+	return true
+
+// serde owns the diagnostic for the flattened visitor. K adds the
+// containing path and the repair instruction required by Registry.
+pub fn host_repair(path, error: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	var w=HostWriter(at: 0, failed: false)
+	let a=host_write(edit w:, edit dst:, s: path)
+	let b=host_write(edit w:, edit dst:, s: b": ")
+	let c=host_write(edit w:, edit dst:, s: error)
+	let d=host_write(edit w:, edit dst:, s: b"; repair this lease")
+	return host_result(w)
+
+pub fn host_edit_exists(old, new, prefix: u64) -> bool:
+	return prefix!=old or prefix!=new

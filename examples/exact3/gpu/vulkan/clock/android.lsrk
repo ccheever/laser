@@ -1,0 +1,82 @@
+from "shared.lsrk" import GvRequest
+
+// Local opcodes 16..23 request dlopen, dlsym, prepare, instance, ready,
+// dlclose, set rate and window acquire. 24 attaches a transferred reference.
+// 25 releases the original reference. 26 posts, 27 polls, 28 unpublishes.
+// One exclusive loan per operation or looper thread. A library survives
+// through the final poll. Pending callbacks retain the sink's own run.
+fn gv_clock_ndk_issue(edit q: Slice[u64], op: u32, first: u64) -> u32:
+	if q[2]==18446744073709551615: return 7
+	let request=GvRequest(generation: as_u32(q[1]), ticket: q[2]+1, operation: 2304+op, target: q[7], first:, second: q[8], start: 0, count: 0)
+	q[2]=request.ticket
+	q[3]=as_u64(request.operation)
+	q[13]=request.first
+	return request.operation
+
+fn gv_clock_unload(edit q: Slice[u64], error: u64) -> u32:
+	q[10]=error
+	return gv_clock_ndk_issue(edit q:, op: 21, first: 0)
+
+@export_abi
+pub fn gv_clock_android(edit q: Slice[u64]) -> u32:
+	if q.len<15: return 3
+	let mode=q[0]
+	let cmd=q[3]
+	if cmd==0:
+		if q[4]!=0 or q[5]!=0: return 4
+		if mode==2:
+			if q[8]!=4: return 2
+			return gv_clock_ndk_issue(edit q:, op: 23, first: 0)
+		if mode==3:
+			if q[7]==0: return 4
+			return gv_clock_ndk_issue(edit q:, op: 25, first: 0)
+		if mode>1: return 4
+		if mode==1 and q[8]==0: return 2
+		q[9]=0
+		q[10]=0
+		var flags: u64=2
+		if q[14]==32: flags=0
+		return gv_clock_ndk_issue(edit q:, op: 16, first: flags)
+	if q[1]!=q[4] or q[2]!=q[5]: return 4
+	q[3]=0
+	let failed=q[6]!=0
+	if cmd==2320:
+		if failed: return 5
+		return gv_clock_ndk_issue(edit q:, op: 17, first: 0)
+	if cmd==2321:
+		if failed: return gv_clock_unload(edit q:, error: 6)
+		if mode==1: return gv_clock_ndk_issue(edit q:, op: 22, first: 0)
+		q[9]+=1
+		if q[9]<5:
+			let index=q[9]
+			return gv_clock_ndk_issue(edit q:, op: 17, first: index)
+		return gv_clock_ndk_issue(edit q:, op: 18, first: 0)
+	if cmd==2322:
+		if failed: return gv_clock_unload(edit q:, error: 8)
+		return gv_clock_ndk_issue(edit q:, op: 19, first: 0)
+	if cmd==2323:
+		if failed: return gv_clock_unload(edit q:, error: 9)
+		return gv_clock_ndk_issue(edit q:, op: 20, first: 0)
+	if cmd==2324 or cmd==2331:
+		if cmd==2331 and q[6]==4294967292:
+			q[10]=11
+			return gv_clock_ndk_issue(edit q:, op: 28, first: 0)
+		if (cmd==2324 and failed) or q[11]!=0: return gv_clock_ndk_issue(edit q:, op: 28, first: 0)
+		if q[12]!=0: return gv_clock_ndk_issue(edit q:, op: 26, first: 0)
+		return gv_clock_ndk_issue(edit q:, op: 27, first: 4294967295)
+	if cmd==2330: return gv_clock_ndk_issue(edit q:, op: 27, first: 4294967295)
+	if cmd==2332:
+		let code=q[10]
+		return gv_clock_unload(edit q:, error: code)
+	if cmd==2325: return as_u32(q[10])
+	if cmd==2326:
+		if failed: return gv_clock_unload(edit q:, error: 10)
+		return gv_clock_unload(edit q:, error: 0)
+	if cmd==2327: return gv_clock_ndk_issue(edit q:, op: 24, first: 0)
+	if cmd==2328:
+		if failed: return 12
+		return 0
+	if cmd==2329:
+		q[7]=0
+		return 0
+	return 4

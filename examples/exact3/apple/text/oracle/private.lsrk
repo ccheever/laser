@@ -74,3 +74,49 @@ fn apple_text_short_words(edit req: AppleMeasure, edit spans: Arena[AppleSpan], 
 	if w.len!=0 or data.len!=0 or spans.len!=0 or req.count!=0: return false
 	var first: Arena[u32]=arena_new(1)
 	return not apple_text_css(edit data:, edit words: first, pairs: s.take(0), axes: true)
+
+@export_abi
+pub fn test_apple_style_pair_limits() -> bool:
+	facets fuel
+	var spans: Arena[AppleSpan]=arena_new(0)
+	var data: Arena[u8]=arena_new(0)
+	var words: Arena[u32]=arena_new(0)
+	var s: FixedArray[u32, 48]=fixed_new()
+	var req=AppleMeasure(callback: 1, runs: 0, count: 0, width_kind: 1, width: 0, height_kind: 2, height: 0, paragraph: 0)
+	for i in 0..<17:
+		s[14+2*i]=0x61616161+i
+		s[15+2*i]=1
+	s[13]=16
+	if not apple_measure(edit request: req, edit spans:, edit data:, edit words:, text: b"x", row: s.as_slice().take(46), strut: false): return false
+	let n=data.len
+	s[13]=17
+	// The CSS writer rejects 17 too. Check the inner guard before the
+	// outer transaction can roll back a speculative append.
+	if apple_text_row(edit request: req, edit spans:, edit data:, edit words:, text: b"x", row: s.as_slice(), strut: false): return false
+	if data.len!=n or req.count!=1 or spans.len!=1 or words.len!=18: return false
+	if apple_measure(edit request: req, edit spans:, edit data:, edit words:, text: b"x", row: s.as_slice(), strut: false): return false
+	if data.len!=n or req.count!=1 or spans.len!=1 or words.len!=18: return false
+	s[13]=0
+	s[12]=9
+	if apple_text_row(edit request: req, edit spans:, edit data:, edit words:, text: b"x", row: s.as_slice().take(32), strut: false): return false
+	if data.len!=n or req.count!=1 or spans.len!=1 or words.len!=18: return false
+	if apple_measure(edit request: req, edit spans:, edit data:, edit words:, text: b"x", row: s.as_slice().take(32), strut: false): return false
+	s[12]=8
+	return apple_measure(edit request: req, edit spans:, edit data:, edit words:, text: b"x", row: s.as_slice().take(30), strut: false)
+
+@export_abi
+pub fn test_apple_key_shape_limits() -> bool:
+	facets fuel
+	var key: FixedArray[u32, 76]=fixed_new()
+	key[12]=8
+	key[13]=16
+	if not apple_text_key_shape(key.as_slice().take(74)): return false
+	key[12]=9
+	if apple_text_key_shape(key.as_slice()): return false
+	key[12]=8
+	key[13]=17
+	if apple_text_key_shape(key.as_slice()): return false
+	key[12]=0
+	key[13]=0
+	if apple_text_key_shape(key.as_slice().take(25)): return false
+	return apple_text_key_shape(key.as_slice().take(26))

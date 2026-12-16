@@ -1,7 +1,28 @@
 """Verify actual adapter dispatch with a disabled binding at each call site."""
-import json, os, re, subprocess
+import csv, json, os, re, subprocess
 from pathlib import Path
 from integration import adapter, patch, shared_module
+
+
+def inventory():
+    with Path('oracle/entries.tsv').open() as f:
+        claims=list(csv.DictReader(f,delimiter='\t'))
+    coverage={r['rust_path']:r for r in csv.DictReader(Path('coverage.csv').open()) if r['kind']=='src'}
+    assert set(coverage)=={r['rust_path'] for r in claims}
+    names=sorted(r['binding'] for r in claims)
+    assert len(names)==len(set(names))
+    assert len(set(names)-{'web_lower_concat_chunk'})==30
+    assert set(names)==set(re.findall(r'require_call!\((\w+),',Path('oracle/dispatch.rs').read_text()))
+    for row in claims:
+        owner=row['k_path']
+        assert owner in coverage[row['rust_path']]['k_paths'].split(),row
+        assert 'pub fn '+row['binding']+'(' in Path(owner).read_text(),row
+    for file in adapter.glob('*.rs'):
+        expected={r['binding'] for r in claims if r['adapter']==file.name}
+        found=set(re.findall(r'lower_abi::(\w+)',file.read_text()))
+        assert found==expected,(file,'missing',expected-found,'extra',found-expected)
+    assert all((adapter/r['adapter']).is_file() for r in claims)
+    return names
 
 
 def probe(work,rust):
@@ -14,11 +35,15 @@ def probe(work,rust):
                              for name in ['calls','helpers']))
     bindings=tree/'observed.rs'
     data=(work/'weblower.rs').read_text()
-    names=sorted({name for file in adapter.glob('*.rs')
-                  for name in re.findall(r'lower_abi::(\w+)',file.read_text())})
-    assert names
+    names=inventory()
+    original=tree/'original_concat.rs'
+    h=(rust/'web/src/expr_helpers.rs').read_text()
+    original.write_text(h[h.index('pub(crate) fn concat_fits'):])
+    paths.write_text(paths.read_text()+''.join(f'#[path={json.dumps(str(path))}] mod {name};\n'
+        for name,path in [('original_calls',rust/'web/src/expr_calls.rs'),('original_concat',original)]))
     for name in sorted(names):
         fault=f'if std::env::var("SKIP_LOWER").as_deref()==Ok("{name}") {{ eprintln!("skipped {name}"); return Err(LaserError::OverflowTrap); }}'
+        fault+=f'\n    crate::observed("{name}");'
         data,n=re.subn(r'(?m)^pub fn '+name+r'\([^\n]+ \{$',lambda m:m[0]+'\n    '+fault,data)
         assert n==1,name
     # Corrupt the first byte after a successful K write. These checks
@@ -54,7 +79,10 @@ def probe(work,rust):
     for name in names:
         p=subprocess.run([binary],cwd=tree,env=dict(env,SKIP_LOWER='replace-'+name),capture_output=True,text=True)
         assert p.returncode==91 and f'replaced {name}' in p.stderr,name
-    result={'refused_replacements':names,'command':'./check.sh probe','compiler_pin':os.environ['K_PIN'],
+    for name in names:
+        p=subprocess.run([binary],cwd=tree,env=dict(env,RUST_ANSWER=name),capture_output=True,text=True)
+        assert p.returncode==92 and f'missing K call {name} with correct result' in p.stderr,(name,p.stderr)
+    result={'refused_rust_answers':names,'refused_replacements':names,'command':'./check.sh probe','compiler_pin':os.environ['K_PIN'],
             'vectors':checked,'refused_skips':sorted(names)}
     Path('oracle/probe.json').write_text(json.dumps(result,indent=2)+'\n')
     return result

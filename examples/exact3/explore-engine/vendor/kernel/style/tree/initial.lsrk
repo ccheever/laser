@@ -1,0 +1,76 @@
+// Platform rows at the pinned schema. Payload is a StyleId bit.
+// Tags are end, mask only, role, points, raw float, enum, font weight,
+// normal line height and numeric line height. A template has no written
+// rows and no relative units. The caller retains each complete snapshot.
+fn ks_initial_row(id,tag,bits: u32) -> KsRowValue:
+	return KsRowValue(tag:,payload: id,bits: as_u64(bits))
+
+fn ks_initial_end() -> KsRowValue:
+	return KsRowValue(tag: 0,payload: 0,bits: 0)
+
+// Neutral header metrics in schema order. Roles 20, 12 and 17 are
+// background, label and separator. These constant cells are verified
+// against all fields of the Rust tree's computed header.
+fn ks_initial_header(pos: u32) -> KsRowValue:
+	if pos==0: return ks_initial_row(id: 47,tag: 2,bits: 20)
+	if pos==1: return ks_initial_row(id: 75,tag: 2,bits: 12)
+	if pos==2: return ks_initial_row(id: 55,tag: 2,bits: 17)
+	if pos==3: return ks_initial_row(id: 45,tag: 4,bits: f32_to_bits(1.0))
+	if pos==4: return ks_initial_row(id: 90,tag: 5,bits: 2)
+	if pos==5: return ks_initial_row(id: 3,tag: 3,bits: f32_to_bits(32.0))
+	if pos==6 or pos==8: return ks_initial_row(id: pos,tag: 3,bits: f32_to_bits(6.0))
+	if pos==7 or pos==9: return ks_initial_row(id: pos,tag: 3,bits: f32_to_bits(16.0))
+	if pos==10: return ks_initial_row(id: 23,tag: 5,bits: 3)
+	if pos==11: return ks_initial_row(id: 24,tag: 3,bits: 0)
+	return ks_initial_end()
+
+fn ks_initial_tab_bar(pos: u32) -> KsRowValue:
+	if pos==0: return ks_initial_row(id: 47,tag: 2,bits: 20)
+	if pos==1: return ks_initial_row(id: 43,tag: 4,bits: f32_to_bits(1.0))
+	if pos==2: return ks_initial_row(id: 88,tag: 5,bits: 2)
+	if pos==3: return ks_initial_row(id: 53,tag: 2,bits: 17)
+	return ks_initial_end()
+
+fn ks_initial_segmented(pos: u32) -> KsRowValue:
+	if pos==0: return ks_initial_row(id: 47,tag: 2,bits: 28)
+	if pos<=4: return ks_initial_row(id: pos+5,tag: 3,bits: f32_to_bits(3.0))
+	if pos<=8: return ks_initial_row(id: pos+44,tag: 3,bits: f32_to_bits(8.0))
+	return ks_initial_end()
+
+fn ks_initial_control(slot,pos: u32) -> KsRowValue:
+	let field=slot==5 or slot==8
+	let projected=slot==7 or slot==10
+	if pos==0:
+		if field: return ks_initial_row(id: 68,tag: 1,bits: 0)
+		return ks_initial_row(id: 68,tag: 5,bits: 1)
+	if pos==1: return ks_initial_row(id: 177,tag: 1,bits: 0)
+	if pos==2: return ks_initial_row(id: 151,tag: 1,bits: 0)
+	if not projected and pos==3: return ks_initial_row(id: 140,tag: 1,bits: 0)
+	if not field:
+		if (projected and pos==3) or (not projected and pos==4): return ks_initial_row(id: 77,tag: 5,bits: 0)
+	if slot==8:
+		if pos==4: return ks_initial_row(id: 69,tag: 8,bits: f32_to_bits(1.25))
+		if pos==5: return ks_initial_row(id: 75,tag: 2,bits: 9)
+	if slot==9 or slot==10:
+		var start: u32=5
+		if projected: start=4
+		if pos==start: return ks_initial_row(id: 69,tag: 7,bits: 0)
+		if pos==start+1: return ks_initial_row(id: 224,tag: 1,bits: 0)
+		if pos==start+2: return ks_initial_row(id: 72,tag: 1,bits: 0)
+		if pos==start+3: return ks_initial_row(id: 65,tag: 6,bits: 500)
+	return ks_initial_end()
+
+// Named text styles take their column's external weight and optional
+// leading. The iOS leading is sampled again after a root font change.
+@export_abi
+fn ks_tree_initial(slot,pos,weight: u32,hasLeading: bool,leading: u32) -> KsRowValue:
+	if slot==1: return ks_initial_header(pos)
+	if slot==2: return ks_initial_tab_bar(pos)
+	if slot==3: return ks_initial_segmented(pos)
+	if slot==4:
+		if pos==0: return ks_initial_row(id: 65,tag: 6,bits: weight)
+		if pos==1:
+			if hasLeading: return ks_initial_row(id: 69,tag: 8,bits: leading)
+			return ks_initial_row(id: 69,tag: 7,bits: 0)
+	if slot>=5 and slot<=10: return ks_initial_control(slot:,pos:)
+	return ks_initial_end()

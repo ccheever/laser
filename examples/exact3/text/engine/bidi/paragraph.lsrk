@@ -5,11 +5,16 @@ from "isolates.lsrk" import TeIsolateLink, te_isolate_enter, te_isolate_close
 
 record TeBidiCell:
 	cp: u32
-	end: u32
+	end: u64
 	first: u32
 	link: u32
 	run: u32
 	explicit: u32
+
+// The shared checkpoint stores the offset within a 4 GiB page.
+record TeBidiPoint:
+	page: u32
+	value: TeCheckpoint
 
 record TeBidiRun:
 	start: u32
@@ -18,7 +23,8 @@ record TeBidiRun:
 
 record TeBidiJob:
 	phase: u32
-	size: u32
+	size: u64
+	offset: u64
 	base: u32
 	restart: u32
 	emit: u32
@@ -44,7 +50,7 @@ fn te_resolve(text: Slice[u8], requested, restart: u32, want, compact: bool) -> 
 		if text[i]>=128:
 			ascii=0
 			break
-	return TeBidiJob(phase:, size: text.len, base: requested, restart:, emit: as_u32(emit), ascii:, pure: as_u32(pure), pos: 0, outer: TE_ABSENT, first: 255, chunks: 0, root: 0, run: 0, count: 0)
+	return TeBidiJob(phase:, size: as_u64(text.len), offset: 0, base: requested, restart:, emit: as_u32(emit), ascii:, pure: as_u32(pure), pos: 0, outer: TE_ABSENT, first: 255, chunks: 0, root: 0, run: 0, count: 0)
 
 fn te_resume(text: Slice[u8], seed: TeCheckpoint, want, compact: bool) -> TeBidiJob:
 	facets no_gc, fuel
@@ -100,9 +106,11 @@ fn te_bidi_edge(level, other: u32) -> u32:
 
 // The phase cursor advances only after the charged operation. Counts for
 // the original page fills survive even where the column was built earlier.
-fn te_bidi_poll(text: Slice[u8], edit j: TeBidiJob, edit w: TeSchedule, edit cells: Arena[TeBidiCell], edit rows: Arena[TeLevelRow], edit links: Arena[TeIsolateLink], edit stack: Arena[TeBidiStatus], edit emb: Slice[u32], edit active: Arena[u32], edit runs: Arena[TeBidiRun], edit seq: Arena[TeSeqRow], edit q: Slice[u32], edit marks: Arena[u32], edit points: Arena[TeCheckpoint]) -> i32:
+fn te_bidi_poll(text: Slice[u8], edit j: TeBidiJob, edit w: TeSchedule, edit cells: Arena[TeBidiCell], edit rows: Arena[TeLevelRow], edit links: Arena[TeIsolateLink], edit stack: Arena[TeBidiStatus], edit emb: Slice[u32], edit active: Arena[u32], edit runs: Arena[TeBidiRun], edit seq: Arena[TeSeqRow], edit q: Slice[u32], edit marks: Arena[u32], edit points: Arena[TeBidiPoint]) -> i32:
 	facets no_gc, fuel
-	if j.size!=text.len or j.phase==0 or j.phase>=18: return -3
+	if j.phase==0 or j.phase>=18 or j.offset>j.size: return -3
+	let remaining=j.size-j.offset
+	if as_u64(text.len)>remaining or (text.len==0 and remaining!=0): return -3
 	while true:
 		if j.chunks>0:
 			if not te_bidi_charge(edit w:, amount: 1): return 1
@@ -113,6 +121,10 @@ fn te_bidi_poll(text: Slice[u8], edit j: TeBidiJob, edit w: TeSchedule, edit cel
 		let n=cells.len
 		if phase==1 or phase==2:
 			if i==text.len:
+				if as_u64(i)<remaining:
+					j.offset+=as_u64(i)
+					j.pos=0
+					return 2
 				if phase==1 or j.pure!=0:
 					j.base=0
 					if phase==1: break
@@ -137,11 +149,14 @@ fn te_bidi_poll(text: Slice[u8], edit j: TeBidiJob, edit w: TeSchedule, edit cel
 				j.pos=as_u32(scalar>>32)
 				if not te_bidi_ltr(c) and (phase==2 or c!=TT_BC_NSM): j.pure=0
 				if phase==2:
-					if not cells.push(TeBidiCell(cp:, end: j.pos, first: 255, link: TE_ABSENT, run: 0, explicit: 0)): return -2
+					if not cells.push(TeBidiCell(cp:, end: j.offset+as_u64(j.pos), first: 255, link: TE_ABSENT, run: 0, explicit: 0)): return -2
 					if not te_level_add(edit rows:, original: c, resolved: TT_BC_L, level: 0): return -2
 			if phase==1 and j.pure==0:
 				let _=te_bidi_next(edit j:, phase: 2, chunks: 0)
 				j.pure=1
+				if j.offset!=0:
+					j.offset=0
+					return 3
 			continue
 		if phase==17:
 			if i==n:
@@ -171,7 +186,7 @@ fn te_bidi_poll(text: Slice[u8], edit j: TeBidiJob, edit w: TeSchedule, edit cel
 					if not te_level_resolve(edit rows:, index: k, resolved: (word>>8)&255, level: cell.explicit): return -2
 				if (word&65536)!=0:
 					if phase==3:
-						if not points.push(TeCheckpoint(byte: cell.end, base: 0, strong: TT_BC_L, level: 0, resolved: TT_BC_L)): return -2
+						if not points.push(TeBidiPoint(page: as_u32(cell.end>>32), value: TeCheckpoint(byte: as_u32(cell.end), base: 0, strong: TT_BC_L, level: 0, resolved: TT_BC_L))): return -2
 					else if not marks.push(k): return -2
 			j.pos=i+amount
 			continue
@@ -286,7 +301,7 @@ fn te_bidi_poll(text: Slice[u8], edit j: TeBidiJob, edit w: TeSchedule, edit cel
 			if not te_bidi_charge(edit w:, amount: 1): return 1
 			let id=marks.at(i)
 			let row=rows.at(id)
-			if not points.push(TeCheckpoint(byte: cells.at(id).end, base: as_u8(j.base), strong: row.original, level: as_u8(row.level), resolved: row.resolved)): return -2
+			if not points.push(TeBidiPoint(page: as_u32(cells.at(id).end>>32), value: TeCheckpoint(byte: as_u32(cells.at(id).end), base: as_u8(j.base), strong: row.original, level: as_u8(row.level), resolved: row.resolved))): return -2
 			j.pos=i+1
 			continue
 		if phase==15:
@@ -299,5 +314,94 @@ fn te_bidi_poll(text: Slice[u8], edit j: TeBidiJob, edit w: TeSchedule, edit cel
 			continue
 		if phase!=16: return -3
 		break
+	j.phase=18
+	return 0
+
+// A proven pure LTR page can be published before its successor. Only
+// bracket history and the global work counters cross the page boundary.
+record TeBidiPages:
+	scanned: u64
+	eligible: u32
+	count: u32
+	marked: u32
+	total: u64
+	charges: u64
+
+fn te_bidi_scan(edit pages: TeBidiPages, edit j: TeBidiJob, text: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if text.len==0 or as_u64(text.len)>j.size-pages.scanned: return false
+	var pos: u32=0
+	while pos<text.len:
+		if text[pos]>=128: j.ascii=0
+		if pages.eligible==0:
+			if j.ascii==0: break
+			pos+=1
+			continue
+		let raw=base_scalar(s: text, at: pos)
+		if as_u32(raw)==TE_ABSENT: return false
+		if not te_bidi_ltr(tt_bidi_class(as_u32(raw))): pages.eligible=0
+		pos=as_u32(raw>>32)
+	pages.scanned+=as_u64(text.len)
+	if pages.scanned==j.size:
+		if pages.eligible!=0:
+			j.phase=22
+			j.base=0
+		pages.scanned=0
+	return true
+
+fn te_bidi_page(text: Slice[u8], edit pages: TeBidiPages, edit j: TeBidiJob, edit w: TeSchedule, edit rows: Arena[TeLevelRow], edit stack: Arena[TeBidiStatus], edit emb: Slice[u32], edit points: Arena[TeBidiPoint]) -> i32:
+	facets no_gc, fuel
+	if j.phase==23:
+		j.phase=22
+		j.pos=0
+		pages.count=0
+		pages.marked=0
+	if j.phase==22:
+		if text.len==0 or as_u64(text.len)>j.size-j.offset: return -3
+		while j.pos<text.len:
+			var part: u32=1
+			if j.ascii!=0: part=te_bidi_part(text.len-j.pos)
+			if not te_bidi_charge(edit w:, amount: part): return 1
+			for i in 0..<part:
+				let raw=base_scalar(s: text, at: j.pos)
+				let cp=as_u32(raw)
+				let cls=tt_bidi_class(cp)
+				if not te_bidi_ltr(cls): return -1
+				j.pos=as_u32(raw>>32)
+				if pages.count==rows.len:
+					if not te_level_add(edit rows:, original: cls, resolved: TT_BC_L, level: 0): return -2
+				else:
+					rows[pages.count]=TeLevelRow(original: cls, resolved: TT_BC_L, level: 0)
+				pages.count+=1
+				if j.emit!=0:
+					let word=te_embed(edit q: emb, edit stack:, base: 0, cp:, first: 255, checkpoints: true)
+					if word==TE_ABSENT: return -2
+					if (word&65536)!=0:
+						let byte=j.offset+as_u64(j.pos)
+						let entry=TeBidiPoint(page: as_u32(byte>>32), value: TeCheckpoint(byte: as_u32(byte), base: 0, strong: TT_BC_L, level: 0, resolved: TT_BC_L))
+						if pages.marked==points.len:
+							if not points.push(entry): return -2
+						else: points[pages.marked]=entry
+						pages.marked+=1
+		j.offset+=as_u64(j.pos)
+		pages.total+=as_u64(pages.count)
+		if j.offset<j.size:
+			j.phase=23
+			return 4
+		if j.emit!=0: pages.charges=pages.total
+		j.phase=24
+	if j.phase==24:
+		while pages.charges!=0:
+			var part: u32=1
+			if j.ascii!=0:
+				part=256
+				if pages.charges<256: part=as_u32(pages.charges)
+			if not te_bidi_charge(edit w:, amount: part): return 1
+			pages.charges-=as_u64(part)
+		pages.charges=2*((pages.total+255)/256)
+		j.phase=25
+	while pages.charges!=0:
+		if not te_bidi_charge(edit w:, amount: 1): return 1
+		pages.charges-=1
 	j.phase=18
 	return 0

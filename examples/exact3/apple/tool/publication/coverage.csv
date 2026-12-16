@@ -1,0 +1,11 @@
+rust_path,rust_lines,kind,status,rung,k_paths,notes
+apple/tool/src/build/publication.rs,488,src,partial,2,scheme.lsrk resident.lsrk publication.lsrk manifest.lsrk stamp_projection.lsrk vendor/stamp/info.lsrk record.lsrk,K owns schemes and manifest preferences and product bytes and lock and bundle phases. Rust lends live objects and typed defaults and calls external providers.
+apple/tool/src/build/resident.rs,476,src,partial,2,resident.lsrk jobs.lsrk,K owns traversal and launch and fault order. Host retains streams and error objects and provider actions. Prebuilt remains Rust.
+apple/tool/src/suspension_image_carrier_tests.rs,79,test,replayed,1,oracle/peers.py oracle/vendor/images/owner.lsrk,Both companion cases use the linked K image store. Lifecycle and clock stay native.
+apple/tool/src/suspension_publication_tests.rs,96,test,replayed,1,oracle/peers.py oracle/vendor/images/owner.lsrk,The suspended revision case uses the linked K image store. Lifecycle stays native.
+apple/tool/tests/build_record.rs,461,test,replayed,1,jobs.lsrk resident.lsrk publication.lsrk record.lsrk oracle/adapter/publication.rs,The ignored cold and warm SDK case passed explicitly through K. Live SDK and prebuilt providers remain Rust.
+apple/tool/tests/carrier.rs,725,test,untouched,0,,Two symbol map inputs linked separately. URLSession and socket cases require prohibited loopback.
+apple/tool/tests/carrier/launch.rs,1186,test,untouched,0,,The statistics case exercises a test helper. Simulator and delayed loopback cases remain blocked.
+apple/tool/tests/carrier/launch_link.rs,227,test,untouched,0,,Device and simulator product linking is ignored by default. Awaiting SDK run.
+apple/tool/tests/carrier/schedules.rs,230,test,untouched,0,,Helper schedules are driven by simulator and loopback cases.
+apple/tool/tests/carrier/server.rs,152,test,untouched,0,,The server fixture binds a loopback socket. No network available under lane rules.

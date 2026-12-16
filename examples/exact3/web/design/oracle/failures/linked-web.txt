@@ -48,12 +48,12 @@ web/tests/browser.test.mjs:
    Compiling exact-delivery v0.1.0 ($TMPDIR/workspace/delivery)
    Compiling exact-static-web v0.1.0 ($TMPDIR/workspace/web)
 killed 1 dangling process
-(fail) (unnamed) [60002.11ms]
+(fail) (unnamed) [60011.04ms]
   ^ a beforeEach/afterEach hook timed out for this test.
 
  0 pass
  1 fail
-Ran 1 test across 1 file. [60.15s]
+Ran 1 test across 1 file. [60.17s]
 
   left: false
  right: true
@@ -337,6 +337,15 @@ selection-literal-true: 38174 bytes, digest 6578e3b54757b9b41b138a723c7fab1f6840
 selection-mixed-false: 6497 bytes, digest 45843d4c82cbfdc61dcaf842cb2a0d82e55a29b678ad359672a000729f8cc1e4, expected dcc77031865093a6a5667667ec1accc04593deee2fa918bc8d736d76e9c6e8b3
 
 
+---- repairs::total_pin_publications stdout ----
+
+thread 'repairs::total_pin_publications' panicked at web/tests/mode-pins/repairs.rs:108:5:
+total-equal-false: 6269 bytes, digest a83a65d39486cb3e97192b98fe5cf58929fe2a8b6b2b253001a604b6f9131695, expected bd5829b3dac129f8d3f6e1c12ca2f989542e94bffe47d0e64a888287513ca510
+total-equal-true: 46788 bytes, digest 847a43836663c19225ef9b409b2ad478fb80c6ccc9d802c3aa8de045f08e8f73, expected d119158814942ad2d021a5e0b06329c0ea932f79b6a17ba3b47303063b2f3b0f
+total-greater-false: 6267 bytes, digest c2b3d99054d6905f067f7971839f0b079dd7d1042ac16ce208f485794423e011, expected fbb8ced1574a6257e5eb069b3459e756a18c034358890919ca5e7a00b0cb602e
+total-greater-true: 46785 bytes, digest 8b16211084c62a2673c21d2a574f915b364971d17d1b8d0f2b27ad454b413fb1, expected 12c8361ecf2f9129f1034f60330535831b6a9d585d3a087608583f70039d3677
+
+
 ---- seeded_static_mode_pin_ignored_by_the_emitter_fails_its_css_check stdout ----
 
 thread 'seeded_static_mode_pin_ignored_by_the_emitter_fails_its_css_check' panicked at web/tests/mode_pins.rs:111:40:
@@ -347,15 +356,6 @@ called `Result::unwrap()` on an `Err` value: "reader needs row-gap:4px; in  clas
 
 thread 'static_mode_pins_fold_to_the_engines_css_without_release_script' panicked at web/tests/mode_pins.rs:90:40:
 called `Result::unwrap()` on an `Err` value: "reader needs row-gap:8px; in  style=\"flex-direction:column;gap:8px;display:flex;\""
-
-
----- repairs::total_pin_publications stdout ----
-
-thread 'repairs::total_pin_publications' panicked at web/tests/mode-pins/repairs.rs:108:5:
-total-equal-false: 6269 bytes, digest a83a65d39486cb3e97192b98fe5cf58929fe2a8b6b2b253001a604b6f9131695, expected bd5829b3dac129f8d3f6e1c12ca2f989542e94bffe47d0e64a888287513ca510
-total-equal-true: 46788 bytes, digest 847a43836663c19225ef9b409b2ad478fb80c6ccc9d802c3aa8de045f08e8f73, expected d119158814942ad2d021a5e0b06329c0ea932f79b6a17ba3b47303063b2f3b0f
-total-greater-false: 6267 bytes, digest c2b3d99054d6905f067f7971839f0b079dd7d1042ac16ce208f485794423e011, expected fbb8ced1574a6257e5eb069b3459e756a18c034358890919ca5e7a00b0cb602e
-total-greater-true: 46785 bytes, digest 8b16211084c62a2673c21d2a574f915b364971d17d1b8d0f2b27ad454b413fb1, expected 12c8361ecf2f9129f1034f60330535831b6a9d585d3a087608583f70039d3677
 
 
 ---- window::window_mode_script_bytes stdout ----
@@ -419,14 +419,14 @@ products.brotli = 300
 ---- refused_reply_and_failure_settle_their_work stdout ----
 
 thread 'refused_reply_and_failure_settle_their_work' panicked at web/tests/support/refusals.rs:799:85:
-resource-both-refused: CompileError { pass: "syntax", id: "syntax-legacy-boolean-op", message: "`or` was retired in Contract Slate v1 (LLP 1248): write `||`", span: Span { line: 15, col: 35, end_col: 37, source_id: 0 }, file: Some("$TMPDIR/.tmplcuxnX/resource-both-refused/app.contract"), related: [] }
+resource-both-refused: CompileError { pass: "syntax", id: "syntax-legacy-boolean-op", message: "`or` was retired in Contract Slate v1 (LLP 1248): write `||`", span: Span { line: 15, col: 35, end_col: 37, source_id: 0 }, file: Some("$TMPDIR/.tmpvJ7GVk/resource-both-refused/app.contract"), related: [] }
 note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
 
 
 ---- refused_turns_hostless_product stdout ----
 
 thread 'refused_turns_hostless_product' panicked at web/tests/support/refusals.rs:799:85:
-resource-both-refused: CompileError { pass: "syntax", id: "syntax-legacy-boolean-op", message: "`or` was retired in Contract Slate v1 (LLP 1248): write `||`", span: Span { line: 15, col: 35, end_col: 37, source_id: 0 }, file: Some("$TMPDIR/.tmpDbqmkT/resource-both-refused/app.contract"), related: [] }
+resource-both-refused: CompileError { pass: "syntax", id: "syntax-legacy-boolean-op", message: "`or` was retired in Contract Slate v1 (LLP 1248): write `||`", span: Span { line: 15, col: 35, end_col: 37, source_id: 0 }, file: Some("$TMPDIR/.tmpDETQiL/resource-both-refused/app.contract"), related: [] }
 
 
 ---- release_refuses_navigation_with_a_windowed_row_without_a_site stdout ----
@@ -444,7 +444,7 @@ assertion failed: differences(&refusals::hostless(&payloads)).is_empty()
 ---- seeded_short_resource_recovery_leaves_the_reply_pending stdout ----
 
 thread 'seeded_short_resource_recovery_leaves_the_reply_pending' panicked at web/tests/support/refusals.rs:799:85:
-resource-both-refused: CompileError { pass: "syntax", id: "syntax-legacy-boolean-op", message: "`or` was retired in Contract Slate v1 (LLP 1248): write `||`", span: Span { line: 15, col: 35, end_col: 37, source_id: 0 }, file: Some("$TMPDIR/.tmp5FfS8U/resource-both-refused/app.contract"), related: [] }
+resource-both-refused: CompileError { pass: "syntax", id: "syntax-legacy-boolean-op", message: "`or` was retired in Contract Slate v1 (LLP 1248): write `||`", span: Span { line: 15, col: 35, end_col: 37, source_id: 0 }, file: Some("$TMPDIR/.tmp4pD7FW/resource-both-refused/app.contract"), related: [] }
 
 
 
@@ -459,16 +459,16 @@ note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
 ---- publish_route_requests stdout ----
 
 thread 'publish_route_requests' panicked at web/tests/route_requests.rs:292:5:
-$TMPDIR/.tmpNfIV2X/site/control/development index.html raw: 52523 exceeds 51231
-$TMPDIR/.tmpNfIV2X/site/control/development index.html brotli: 15065 exceeds 14659
-$TMPDIR/.tmpNfIV2X/site/control/development protected/index.html raw: 52238 exceeds 50946
-$TMPDIR/.tmpNfIV2X/site/control/development protected/index.html brotli: 15003 exceeds 14627
-$TMPDIR/.tmpNfIV2X/site/control/development routes/1.html raw: 52456 exceeds 51164
-$TMPDIR/.tmpNfIV2X/site/control/development routes/1.html brotli: 15073 exceeds 14661
-$TMPDIR/.tmpNfIV2X/site/shared16/development index.html raw: 64060 exceeds 63509
-$TMPDIR/.tmpNfIV2X/site/shared16/development routes/1.html raw: 64641 exceeds 64090
-$TMPDIR/.tmpNfIV2X/site/controls/development routes/1.html raw: 70980 exceeds 70920
-$TMPDIR/.tmpNfIV2X/site/controls/development routes/1.html brotli: 19011 exceeds 18969
+$TMPDIR/.tmp6OfcF1/site/control/development index.html raw: 52523 exceeds 51231
+$TMPDIR/.tmp6OfcF1/site/control/development index.html brotli: 15065 exceeds 14659
+$TMPDIR/.tmp6OfcF1/site/control/development protected/index.html raw: 52238 exceeds 50946
+$TMPDIR/.tmp6OfcF1/site/control/development protected/index.html brotli: 15003 exceeds 14627
+$TMPDIR/.tmp6OfcF1/site/control/development routes/1.html raw: 52456 exceeds 51164
+$TMPDIR/.tmp6OfcF1/site/control/development routes/1.html brotli: 15073 exceeds 14661
+$TMPDIR/.tmp6OfcF1/site/shared16/development index.html raw: 64060 exceeds 63509
+$TMPDIR/.tmp6OfcF1/site/shared16/development routes/1.html raw: 64641 exceeds 64090
+$TMPDIR/.tmp6OfcF1/site/controls/development routes/1.html raw: 70980 exceeds 70920
+$TMPDIR/.tmp6OfcF1/site/controls/development routes/1.html brotli: 19011 exceeds 18969
 note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
 
 

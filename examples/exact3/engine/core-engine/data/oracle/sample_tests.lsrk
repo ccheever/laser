@@ -1,37 +1,72 @@
-pub fn test_ce_data_sample_capacity() -> bool:
-	var a: FixedArray[u64,2]=fixed_new()
-	var b: FixedArray[u64,3]=fixed_new()
-	if ce_publish_module_value(edit rows: a.as_mut_slice(), data: true, admission: 0, session: true, resource: true, index: 1, ticket: 1, sequence: 1, completion: 0)!=32: return false
-	if ce_publish_module_value(edit rows: a.as_mut_slice(), data: true, admission: 0, session: true, resource: true, index: 1, ticket: 1, sequence: 2, completion: 0)!=4: return false
-	if ce_publish_module_value(edit rows: b.as_mut_slice(), data: true, admission: 0, session: true, resource: true, index: 0, ticket: 1, sequence: 1, completion: 0)!=33: return false
-	b[2]=0xffffffffffffffff
-	if ce_publish_module_value(edit rows: b.as_mut_slice(), data: true, admission: 0, session: true, resource: true, index: 0, ticket: 0, sequence: 0, completion: 0)!=4: return false
-	return b[0]==0 and b[2]==0xffffffffffffffff
-
 fn ce_data_replay_sample(edit rows: Slice[u64], i: u64, t, s: u64, ok: bool, mode, verdict: u32, ticket, seq, changed: u64) -> bool:
+	var walk: FixedArray[u64,2]=fixed_new()
+	var spare: FixedArray[u64,5]=fixed_new()
 	var admission: u32=0
 	if mode==1: admission=14
-	var action=ce_publish_module_value(edit rows:, data: mode!=4, admission:, session: mode!=2, resource: mode!=3, index: i, ticket: t, sequence: s, completion: 0)
+	var action=ce_publish_module_value(edit rows:, edit walk: walk.as_mut_slice(), edit spare: spare.as_mut_slice(), pages: 1, data: mode!=4, admission:, session: mode!=2, resource: mode!=3, index: i, ticket: t, sequence: s, completion: 0)
 	if action==33:
 		var completion: u32=2
 		if ok: completion=1
-		action=ce_publish_module_value(edit rows:, data: mode!=4, admission:, session: mode!=2, resource: mode!=3, index: i, ticket: t, sequence: s, completion:)
+		action=ce_publish_module_value(edit rows:, edit walk: walk.as_mut_slice(), edit spare: spare.as_mut_slice(), pages: 1, data: mode!=4, admission:, session: mode!=2, resource: mode!=3, index: i, ticket: t, sequence: s, completion:)
 		if action==34:
 			rows[9]+=1
 			action=0
-	if action!=verdict or rows[9]!=changed: return false
-	for j in 0..<3:
-		if rows[j*3+2]!=0 and rows[j*3]==i:
-			return rows[j*3+1]==ticket and rows[j*3+2]==seq
-	return ticket==0 and seq==0
+	let slot=3+as_u32(i)*2
+	return action==verdict and rows[9]==changed and rows[slot]==ticket and rows[slot+1]==seq
+
+fn ce_sample_step(edit a: Slice[u64], edit w: Slice[u64], edit b: Slice[u64], n, i, t, s: u64, c: u32) -> u32:
+	return ce_publish_module_value(edit rows: a, edit walk: w, edit spare: b, pages: n, data: true, admission: 0, session: true, resource: true, index: i, ticket: t, sequence: s, completion: c)
+
+pub fn test_ce_data_sample_capacity() -> bool:
+	var a: FixedArray[u64,5]=fixed_new()
+	var w: FixedArray[u64,2]=fixed_new()
+	var b: FixedArray[u64,5]=fixed_new()
+	var short: FixedArray[u64,4]=fixed_new()
+	var bad: FixedArray[u64,1]=fixed_new()
+	if ce_sample_step(edit a: a.as_mut_slice(), edit w: bad.as_mut_slice(), edit b: b.as_mut_slice(), n: 1, i: 0, t: 1, s: 1, c: 0)!=16: return false
+	if ce_sample_step(edit a: short.as_mut_slice(), edit w: w.as_mut_slice(), edit b: b.as_mut_slice(), n: 1, i: 0, t: 1, s: 1, c: 0)!=16: return false
+	if ce_sample_step(edit a: a.as_mut_slice(), edit w: w.as_mut_slice(), edit b: short.as_mut_slice(), n: 0, i: 0, t: 1, s: 1, c: 0)!=16: return false
+	if ce_sample_step(edit a: a.as_mut_slice(), edit w: w.as_mut_slice(), edit b: b.as_mut_slice(), n: 1, i: 0, t: 1, s: 1, c: 0)!=33: return false
+	if ce_sample_step(edit a: a.as_mut_slice(), edit w: w.as_mut_slice(), edit b: b.as_mut_slice(), n: 0, i: 0, t: 1, s: 1, c: 0)!=32: return false
+	w[0]=1
+	if ce_sample_step(edit a: a.as_mut_slice(), edit w: w.as_mut_slice(), edit b: b.as_mut_slice(), n: 1, i: 0, t: 1, s: 1, c: 0)!=16: return false
+	w[0]=0
+	a[4]=0xffffffffffffffff
+	if ce_sample_step(edit a: a.as_mut_slice(), edit w: w.as_mut_slice(), edit b: b.as_mut_slice(), n: 1, i: 0, t: 0, s: 0, c: 0)!=4: return false
+	if ce_sample_step(edit a: a.as_mut_slice(), edit w: w.as_mut_slice(), edit b: b.as_mut_slice(), n: 1, i: 0, t: 1, s: 1, c: 0)!=33: return false
+	return a[0]==0 and a[4]==0xffffffffffffffff
 
 pub fn test_ce_sparse_resource() -> bool:
-	var a: FixedArray[u64,3]=fixed_new()
-	return ce_publish_module_value(edit rows: a.as_mut_slice(), data: true, admission: 0, session: true, resource: true, index: 3000000, ticket: 1, sequence: 1, completion: 0)==33
+	var a: FixedArray[u64,67]=fixed_new()
+	var w: FixedArray[u64,2]=fixed_new()
+	var b: FixedArray[u64,67]=fixed_new()
+	a[0]=42
+	if ce_sample_step(edit a: a.as_mut_slice(), edit w: w.as_mut_slice(), edit b: b.as_mut_slice(), n: 0, i: 3000000, t: 71, s: 2, c: 0)!=4: return false
+	if ce_sample_step(edit a: a.as_mut_slice(), edit w: w.as_mut_slice(), edit b: b.as_mut_slice(), n: 0, i: 3000000, t: 71, s: 1, c: 0)!=32: return false
+	if ce_sample_step(edit a: a.as_mut_slice(), edit w: w.as_mut_slice(), edit b: b.as_mut_slice(), n: 0, i: 3000000, t: 71, s: 1, c: 2)!=15: return false
+	if b[0]!=0 or b[3]!=0 or b[4]!=0: return false
+	if ce_sample_step(edit a: a.as_mut_slice(), edit w: w.as_mut_slice(), edit b: b.as_mut_slice(), n: 0, i: 3000000, t: 71, s: 1, c: 1)!=36: return false
+	if b[0]!=93750 or b[3]!=71 or b[4]!=1 or a[0]!=42: return false
+	if ce_sample_step(edit a: b.as_mut_slice(), edit w: w.as_mut_slice(), edit b: a.as_mut_slice(), n: 2, i: 0xffffffffffffffff, t: 0, s: 1, c: 0)!=32: return false
+	if ce_sample_step(edit a: b.as_mut_slice(), edit w: w.as_mut_slice(), edit b: a.as_mut_slice(), n: 2, i: 0xffffffffffffffff, t: 0, s: 1, c: 2)!=15: return false
+	if b[2]!=0 or a[0]!=42 or a[66]!=0: return false
+	if ce_sample_step(edit a: b.as_mut_slice(), edit w: w.as_mut_slice(), edit b: a.as_mut_slice(), n: 2, i: 0xffffffffffffffff, t: 0, s: 1, c: 1)!=36: return false
+	if ce_sample_step(edit a: a.as_mut_slice(), edit w: w.as_mut_slice(), edit b: b.as_mut_slice(), n: 3, i: 0xffffffffffffffff, t: 0, s: 2, c: 1)!=34: return false
+	return b[2]==2 and a[0]==0x7ffffffffffffff and a[65]==0 and a[66]==2
 
 pub fn test_ce_sample_page() -> bool:
-	var a: FixedArray[u64,3]=fixed_new()
-	if ce_publish_module_value(edit rows: a.as_mut_slice(), data: true, admission: 0, session: true, resource: true, index: 0xffffffffffffffff, ticket: 0, sequence: 1, completion: 1)!=34: return false
-	if ce_publish_module_value(edit rows: a.as_mut_slice(), data: true, admission: 0, session: true, resource: true, index: 4294967296, ticket: 0, sequence: 1, completion: 0)!=35: return false
-	if ce_publish_module_value(edit rows: a.as_mut_slice(), data: true, admission: 0, session: true, resource: true, index: 0xffffffffffffffff, ticket: 0, sequence: 2, completion: 1)!=34: return false
-	return a[0]==0xffffffffffffffff and a[1]==0 and a[2]==2
+	var a: FixedArray[u64,67]=fixed_new()
+	var w: FixedArray[u64,2]=fixed_new()
+	var b: FixedArray[u64,67]=fixed_new()
+	a[1]=7
+	a[2]=6
+	if ce_sample_step(edit a: a.as_mut_slice(), edit w: w.as_mut_slice(), edit b: b.as_mut_slice(), n: 7, i: 64, t: 1, s: 1, c: 0)!=16: return false
+	if ce_sample_step(edit a: a.as_mut_slice(), edit w: w.as_mut_slice(), edit b: b.as_mut_slice(), n: 8, i: 64, t: 1, s: 1, c: 0)!=35: return false
+	if w[0]!=7 or w[1]!=1: return false
+	if ce_sample_step(edit a: a.as_mut_slice(), edit w: w.as_mut_slice(), edit b: b.as_mut_slice(), n: 8, i: 64, t: 1, s: 1, c: 0)!=35: return false
+	if w[0]!=6 or w[1]!=2: return false
+	w[1]=59
+	if ce_sample_step(edit a: a.as_mut_slice(), edit w: w.as_mut_slice(), edit b: b.as_mut_slice(), n: 8, i: 32, t: 1, s: 1, c: 0)!=16: return false
+	w[1]=58
+	if ce_sample_step(edit a: a.as_mut_slice(), edit w: w.as_mut_slice(), edit b: b.as_mut_slice(), n: 8, i: 0x8000000000000000, t: 1, s: 1, c: 0)!=35: return false
+	return w[0]==6 and w[1]==59

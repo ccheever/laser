@@ -9,7 +9,9 @@ def files():
     # Record-only siblings are included with the implementation under test.
     return sorted(p for p in root.glob('*.lsrk') if 'fn ' in p.read_text())
 
+earlier={'errors','imports','policy','retained','session','sources','styles','verdict'}
 def fingerprint(p,pin):
+
     oracle=root/'oracle'
     tests=[t for t in (root/'vendor').rglob('*') if t.is_file()]
     tests.extend([oracle/'replay.py',oracle/'stage.py',root/'design_rows.lsrk'])
@@ -21,6 +23,11 @@ def fingerprint(p,pin):
         tests.append(oracle/('audit_'+p.name))
     if p.stem=='scripts': tests.append(oracle/'index_limit.py')
     if p.stem=='storage': tests.append(oracle/'capacity.py')
+    if p.stem in earlier:
+        tests.extend([oracle/'focused.py',oracle/'mutate.py'])
+        if p.stem in ('errors','policy','verdict'): tests.append(root/'retained.lsrk')
+        extra=oracle/('audit_'+p.name)
+        if extra.exists(): tests.append(extra)
     if p.name=='errors.lsrk':
         tests.extend([oracle/'errors.lsrk',oracle/'vectors.tsv',oracle/'shape.tsv'])
     elif p.name in ('imports.lsrk','styles.lsrk'):
@@ -55,16 +62,20 @@ def sample(paths):
     for p in paths:
         dest=work/(p.stem+'.tsv')
         prev=info.get(p.name)
-        if prev and (out/dest.name).exists() and prev==receipt(p,prev['pin'],'fast_sha256' in prev):
+        if prev and prev['pin']==os.environ['K_PIN'] and (out/dest.name).exists() and prev==receipt(p,prev['pin'],'fast_sha256' in prev):
             print('retained',p.name,prev['pin'],flush=True)
             continue
         dest.unlink(missing_ok=True)
         command=['kmutate',p.name,'--root','.','--max','40','--run','./check.sh replay','--out']
         if p.stem=='storage': command[-2]='python3 -B oracle/capacity.py && ./check.sh replay'
         fast=p.stem in ('storage','scripts','lookup','range','payload')
+        if p.stem in earlier:
+            command[2:2]=['--fast','python3 -B oracle/focused.py '+p.stem]
         if fast:
             first='python3 -B oracle/index_limit.py && ' if p.stem=='scripts' else ''
             command[2:2]=['--fast',first+'python3 -B oracle/fast.py '+p.stem]
+        command[-2]='export CARGO_TARGET_DIR="$PWD/target" TMPDIR="$PWD"; '+command[-2]
+        command[2:2]=['--jobs','2']
         proc=subprocess.run([*command,dest],cwd=root,env=env)
         assert proc.returncode in [0,1] and dest.exists()
         rows=list(csv.DictReader(dest.open(),delimiter='\t'))

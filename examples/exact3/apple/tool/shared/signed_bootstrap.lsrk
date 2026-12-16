@@ -1,0 +1,63 @@
+from "types.lsrk" import AtSpan
+
+// The Delivery owner holds immutable cuts, bytes, numbers and the clock
+// until release. The six leading cuts delimit domain, channel, origin,
+// root text, target, and optional bundle ID. Grants precede capabilities.
+pub record AtSignedBootstrap:
+	generation: u64
+	clock: u32
+	validation: u32
+	diagnostic: AtSpan
+	root_version: u64
+	sequence_floor: u64
+	time_floor: u64
+	runtime_abi: u32
+	plan_format: u32
+	schema_version: u32
+	minimum_schema: u64
+	bundle_present: u8
+	grants: AtSpan
+	capabilities: AtSpan
+	phase: u32
+
+pub fn at_signed_begin(generation: u64, clock, validation: u32) -> AtSignedBootstrap:
+	let empty=AtSpan(start: 0, length: 0)
+	return AtSignedBootstrap(generation:, clock:, validation:, diagnostic: empty, root_version: 0, sequence_floor: 0, time_floor: 0, runtime_abi: 0, plan_format: 0, schema_version: 0, minimum_schema: 4294967296, bundle_present: 0, grants: empty, capabilities: empty, phase: 0)
+
+// Phase 1 publishes a validated payload. Phase 2 publishes only the
+// provider's exact failure. Structural refusal leaves the ticket pending.
+pub fn at_signed_reply(edit job: AtSignedBootstrap, generation: u64, success: bool, diagnostic: AtSpan, bytes: Slice[u8], cuts: Slice[u32], nums: Slice[u64]) -> bool:
+	facets fuel
+	if generation!=job.generation or job.phase!=0: return false
+	if not success:
+		if diagnostic.start>bytes.len or diagnostic.length>bytes.len-diagnostic.start: return false
+		job.diagnostic=diagnostic
+		job.phase=2
+		return true
+	if nums.len!=9 or cuts.len<6: return false
+	if nums[8]>as_u64(cuts.len-6) or nums[7]>1 or nums[6]>4294967296: return false
+	for i in 3..<6:
+		if nums[i]>4294967295: return false
+	var previous: u32=0
+	for i in 0..<cuts.len:
+		if cuts[i]<previous or cuts[i]>bytes.len: return false
+		previous=cuts[i]
+	if previous!=bytes.len or (nums[7]==0 and cuts[5]!=cuts[4]): return false
+	let split=6+as_u32(nums[8])
+	job.root_version=nums[0]
+	job.sequence_floor=nums[1]
+	job.time_floor=nums[2]
+	job.runtime_abi=as_u32(nums[3])
+	job.plan_format=as_u32(nums[4])
+	job.schema_version=as_u32(nums[5])
+	job.minimum_schema=nums[6]
+	job.bundle_present=as_u8(nums[7])
+	job.grants=AtSpan(start: 6, length: split-6)
+	job.capabilities=AtSpan(start: split, length: cuts.len-split)
+	job.phase=1
+	return true
+
+pub fn at_signed_release(edit job: AtSignedBootstrap, generation: u64) -> bool:
+	if generation!=job.generation or (job.phase!=1 and job.phase!=2): return false
+	job.phase=3
+	return true

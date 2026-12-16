@@ -3,7 +3,7 @@
   "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "host": "macOS-27.0.1-arm64-arm-64bit",
-  "source_sha256": "06c848edb229669db8765f02ffc07343705990302a4bb8a8339dd1b0fca07896",
+  "source_sha256": "7d252b998950786b78c7f309a746c98cc9dce0f88b04aac408ff882ffe4ce793",
   "commands": [
     {
       "command": "$LASER verify unit.lsrk --lean --json --target=native64",
@@ -366,6 +366,22 @@
       "exit": 1
     },
     {
+      "command": "$LASER build tests.lsrk --release --lean --target=wasm32 -o tests.wasm",
+      "exit": 0
+    },
+    {
+      "command": "node $root/oracle/schedule/wasm.js",
+      "exit": 1
+    },
+    {
+      "command": "$LASER build tests.lsrk --release --lean --target=wasm32 -o tests.wasm",
+      "exit": 0
+    },
+    {
+      "command": "node $root/oracle/schedule/wasm.js",
+      "exit": 1
+    },
+    {
       "command": "rustc --version",
       "exit": 0
     }
@@ -374,23 +390,23 @@
     "1": {
       "native64": {
         "verified_fns": 44,
-        "lean_total_sites": 599,
-        "lean_approved_sites": 358,
-        "residual_sites": 241
+        "lean_total_sites": 606,
+        "lean_approved_sites": 363,
+        "residual_sites": 243
       },
       "wasm32": {
         "verified_fns": 44,
-        "lean_total_sites": 599,
-        "lean_approved_sites": 358,
-        "residual_sites": 241
+        "lean_total_sites": 606,
+        "lean_approved_sites": 363,
+        "residual_sites": 243
       }
     },
     "2": {
       "cases": {
-        "token": 189,
+        "token": 204,
         "builder": 7,
         "prepare": 8,
-        "diagnostic": 13,
+        "diagnostic": 21,
         "layout": 16,
         "shader": 14,
         "lineno": 7,
@@ -402,8 +418,8 @@
         "scope": 50
       },
       "native_arms": 3,
-      "tests": 25,
-      "wasm": 25,
+      "tests": 26,
+      "wasm": 26,
       "refused": [
         "digest",
         "translator",
@@ -445,9 +461,12 @@
         "decode_root",
         "slot_snapshot",
         "slot_time",
-        "word_start"
+        "word_start",
+        "undeclared_text",
+        "unrecorded_text"
       ],
       "generated": {
+        "assembly_parts": 22,
         "snippets": 1000000,
         "nan_lanes": 46621,
         "registrations": 1000000,
@@ -460,6 +479,11 @@
         "assembly": 1000000,
         "hashes": 1000000
       },
+      "nested_opener": {
+        "command": "python3 keys/oracle/mutate.py $replay tokens.lsrk",
+        "baseline": "passed",
+        "T3": "refused"
+      },
       "edge_cases": {
         "command": "python3 oracle/edges.py",
         "three_arm": 2,
@@ -468,6 +492,7 @@
       }
     },
     "3": {
+      "bun": "1.4.5",
       "commands": [
         {
           "command": "cargo build --offline --locked --message-format=json -p exact-game-render-core",
@@ -475,7 +500,7 @@
           "fault": null
         },
         {
-          "command": "rustc --edition=2021 $CARGO_TARGET_DIR/audit.ds_za7xi/render-core/keys/oracle/facade.rs -Ldependency=$CARGO_TARGET_DIR/debug -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-game-core/ac0ad97f241cbc8a/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-game-data/98b7cc5ec4d69bf4/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-game-derive/c1145b65aaca71f5/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-game-durable/c81bd9637bc0b2ae/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-game-math/ef7363aedb21ead9/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-game-store/6235fc066400dbc6/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-gpu-device/0104e58b469468a8/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-gpu-manifest/d2062f4c707f4c32/out -Ldependency=$CARGO_TARGET_DIR/debug/build/libm/100a30c001581d04/out -Ldependency=$CARGO_TARGET_DIR/debug/build/proc-macro2/4c6f6dd8de532b70/out -Ldependency=$CARGO_TARGET_DIR/debug/build/quote/5d0491ce451299ca/out -Ldependency=$CARGO_TARGET_DIR/debug/build/syn/d2a738e1aec60f77/out -Ldependency=$CARGO_TARGET_DIR/debug/build/unicode-ident/aa04618240b0d214/out --extern exact_game_render_core=$CARGO_TARGET_DIR/debug/libexact_game_render_core.rlib --extern exact_game_core=$CARGO_TARGET_DIR/debug/build/exact-game-core/ac0ad97f241cbc8a/out/libexact_game_core-ac0ad97f241cbc8a.rlib -o $work/facade-original",
+          "command": "rustc --edition=2021 $CARGO_TARGET_DIR/audit.8mp05t0r/render-core/keys/oracle/facade.rs -Ldependency=$CARGO_TARGET_DIR/debug -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-game-core/ac0ad97f241cbc8a/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-game-data/98b7cc5ec4d69bf4/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-game-derive/c1145b65aaca71f5/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-game-durable/c81bd9637bc0b2ae/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-game-math/ef7363aedb21ead9/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-game-store/6235fc066400dbc6/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-gpu-device/0104e58b469468a8/out -Ldependency=$CARGO_TARGET_DIR/debug/build/exact-gpu-manifest/d2062f4c707f4c32/out -Ldependency=$CARGO_TARGET_DIR/debug/build/libm/100a30c001581d04/out -Ldependency=$CARGO_TARGET_DIR/debug/build/proc-macro2/4c6f6dd8de532b70/out -Ldependency=$CARGO_TARGET_DIR/debug/build/quote/5d0491ce451299ca/out -Ldependency=$CARGO_TARGET_DIR/debug/build/syn/d2a738e1aec60f77/out -Ldependency=$CARGO_TARGET_DIR/debug/build/unicode-ident/aa04618240b0d214/out --extern exact_game_render_core=$CARGO_TARGET_DIR/debug/libexact_game_render_core.rlib --extern exact_game_core=$CARGO_TARGET_DIR/debug/build/exact-game-core/ac0ad97f241cbc8a/out/libexact_game_core-ac0ad97f241cbc8a.rlib -o $work/facade-original",
           "exit": 0,
           "fault": null
         },
@@ -485,12 +510,12 @@
           "fault": null
         },
         {
-          "command": "rustc --edition=2021 -O --crate-type=rlib --crate-name rc_ffi_e3f6e1df517d0766 $work/witness.rs -Lnative=$work -lstatic=joined -o $CARGO_TARGET_DIR/rc-ffi/librc_ffi_e3f6e1df517d0766.rlib",
+          "command": "rustc --edition=2021 -O --crate-type=rlib --crate-name rc_ffi_8355b9c3dc4e114b $work/witness.rs -Lnative=$work -lstatic=joined -o $CARGO_TARGET_DIR/rc-ffi/librc_ffi_8355b9c3dc4e114b.rlib",
           "exit": 0,
           "fault": null
         },
         {
-          "command": "rustc --edition=2021 --extern k=$CARGO_TARGET_DIR/rc-ffi/librc_ffi_e3f6e1df517d0766.rlib $work/constant.rs -o $work/constant",
+          "command": "rustc --edition=2021 --extern k=$CARGO_TARGET_DIR/rc-ffi/librc_ffi_8355b9c3dc4e114b.rlib $work/constant.rs -o $work/constant",
           "exit": 0,
           "fault": null
         },
@@ -505,12 +530,17 @@
           "fault": null
         },
         {
-          "command": "$CARGO_TARGET_DIR/keys-integration/debug/build/exact-game-render-core/5f6b62def9a13ec7/out/suite-5f6b62def9a13ec7 keys:: key_refusals:: track_text:: hostless:: pixel:: passes::attachments::pixel_clear_ --test-threads=1 --show-output",
+          "command": "bun --version",
           "exit": 0,
           "fault": null
         },
         {
-          "command": "$CARGO_TARGET_DIR/keys-integration/debug/build/exact-game-2d/c0f9bf52226939f1/out/screen_hud-c0f9bf52226939f1 --test-threads=1 --show-output",
+          "command": "$CARGO_TARGET_DIR/keys-integration/debug/build/exact-game-render-core/4200c7fdd24e9205/out/suite-4200c7fdd24e9205 keys:: key_refusals:: track_text:: hostless:: pixel:: passes::attachments::pixel_clear_ --test-threads=1 --show-output",
+          "exit": 0,
+          "fault": null
+        },
+        {
+          "command": "$CARGO_TARGET_DIR/keys-integration/debug/build/exact-game-2d/c5b78efc1e804bec/out/screen_hud-c5b78efc1e804bec --test-threads=1 --show-output",
           "exit": 0,
           "fault": null
         },
@@ -520,7 +550,7 @@
           "fault": null
         },
         {
-          "command": "rustc --edition=2021 $CARGO_TARGET_DIR/audit.ds_za7xi/render-core/keys/oracle/facade.rs -Ldependency=$CARGO_TARGET_DIR/keys-integration/debug -Ldependency=$CARGO_TARGET_DIR/keys-integration/debug/build/exact-game-core/83ceb1f634fd66bd/out -Ldependency=$CARGO_TARGET_DIR/keys-integration/debug/build/exact-game-data/48e40517f2042fbc/out -Ldependency=$CARGO_TARGET_DIR/keys-integration/debug/build/exact-game-derive/fda6e889818442f8/out -Ldependency=$CARGO_TARGET_DIR/keys-integration/debug/build/exact-game-durable/3033ada7e1b1d184/out -Ldependency=$CARGO_TARGET_DIR/keys-integration/debug/build/exact-game-math/18552686137eb474/out -Ldependency=$CARGO_TARGET_DIR/keys-integration/debug/build/exact-game-store/5371c2acddde6360/out -Ldependency=$CARGO_TARGET_DIR/keys-integration/debug/build/exact-gpu-device/8445dc2cc3db6491/out -Ldependency=$CARGO_TARGET_DIR/keys-integration/debug/build/exact-gpu-manifest/a56f6480fe6a259e/out -Ldependency=$CARGO_TARGET_DIR/keys-integration/debug/build/libm/da79243b6589c3a0/out -Ldependency=$CARGO_TARGET_DIR/keys-integration/debug/build/proc-macro2/9cba26e5dcee48d5/out -Ldependency=$CARGO_TARGET_DIR/keys-integration/debug/build/quote/77e0ec420ba04f5e/out -Ldependency=$CARGO_TARGET_DIR/keys-integration/debug/build/syn/21002b2a7ee18971/out -Ldependency=$CARGO_TARGET_DIR/keys-integration/debug/build/unicode-ident/59bbb5b2b128d722/out --extern exact_game_render_core=$CARGO_TARGET_DIR/keys-integration/debug/libexact_game_render_core.rlib --extern exact_game_core=$CARGO_TARGET_DIR/keys-integration/debug/build/exact-game-core/83ceb1f634fd66bd/out/libexact_game_core-83ceb1f634fd66bd.rlib -L$CARGO_TARGET_DIR/rc-ffi -o $work/facade-joined",
+          "command": "rustc --edition=2021 $CARGO_TARGET_DIR/audit.8mp05t0r/render-core/keys/oracle/facade.rs -Ldependency=$CARGO_TARGET_DIR/keys-integration/debug -Ldependency=$CARGO_TARGET_DIR/keys-integration/debug/build/exact-game-core/83ceb1f634fd66bd/out -Ldependency=$CARGO_TARGET_DIR/keys-integration/debug/build/exact-game-data/48e40517f2042fbc/out -Ldependency=$CARGO_TARGET_DIR/keys-integration/debug/build/exact-game-derive/fda6e889818442f8/out -Ldependency=$CARGO_TARGET_DIR/keys-integration/debug/build/exact-game-durable/3033ada7e1b1d184/out -Ldependency=$CARGO_TARGET_DIR/keys-integration/debug/build/exact-game-math/18552686137eb474/out -Ldependency=$CARGO_TARGET_DIR/keys-integration/debug/build/exact-game-store/5371c2acddde6360/out -Ldependency=$CARGO_TARGET_DIR/keys-integration/debug/build/exact-gpu-device/b1b4bfdf1e2f95fe/out -Ldependency=$CARGO_TARGET_DIR/keys-integration/debug/build/exact-gpu-manifest/19a72b4971e96542/out -Ldependency=$CARGO_TARGET_DIR/keys-integration/debug/build/libm/da79243b6589c3a0/out -Ldependency=$CARGO_TARGET_DIR/keys-integration/debug/build/proc-macro2/9cba26e5dcee48d5/out -Ldependency=$CARGO_TARGET_DIR/keys-integration/debug/build/quote/77e0ec420ba04f5e/out -Ldependency=$CARGO_TARGET_DIR/keys-integration/debug/build/syn/21002b2a7ee18971/out -Ldependency=$CARGO_TARGET_DIR/keys-integration/debug/build/unicode-ident/59bbb5b2b128d722/out --extern exact_game_render_core=$CARGO_TARGET_DIR/keys-integration/debug/libexact_game_render_core.rlib --extern exact_game_core=$CARGO_TARGET_DIR/keys-integration/debug/build/exact-game-core/83ceb1f634fd66bd/out/libexact_game_core-83ceb1f634fd66bd.rlib -L$CARGO_TARGET_DIR/rc-ffi -o $work/facade-joined",
           "exit": 0,
           "fault": null
         },
@@ -535,102 +565,102 @@
           "fault": null
         },
         {
-          "command": "$CARGO_TARGET_DIR/keys-integration/debug/build/exact-game-render-core/5f6b62def9a13ec7/out/suite-5f6b62def9a13ec7 --exact hostless::a_camera_is_drawn_between_its_last_two_ticks_through_a_perspective_lens --test-threads=1",
+          "command": "$CARGO_TARGET_DIR/keys-integration/debug/build/exact-game-render-core/4200c7fdd24e9205/out/suite-4200c7fdd24e9205 --exact hostless::a_camera_is_drawn_between_its_last_two_ticks_through_a_perspective_lens --test-threads=1",
           "exit": 101,
           "fault": "rc_assemble"
         },
         {
-          "command": "$CARGO_TARGET_DIR/keys-integration/debug/build/exact-game-render-core/5f6b62def9a13ec7/out/suite-5f6b62def9a13ec7 --exact key_refusals::a_late_install_changes_nothing --test-threads=1",
+          "command": "$CARGO_TARGET_DIR/keys-integration/debug/build/exact-game-render-core/4200c7fdd24e9205/out/suite-4200c7fdd24e9205 --exact key_refusals::a_late_install_changes_nothing --test-threads=1",
           "exit": 101,
           "fault": "rc_bundle_append"
         },
         {
-          "command": "$CARGO_TARGET_DIR/keys-integration/debug/build/exact-game-render-core/5f6b62def9a13ec7/out/suite-5f6b62def9a13ec7 --exact key_refusals::a_late_install_changes_nothing --test-threads=1",
+          "command": "$CARGO_TARGET_DIR/keys-integration/debug/build/exact-game-render-core/4200c7fdd24e9205/out/suite-4200c7fdd24e9205 --exact key_refusals::a_late_install_changes_nothing --test-threads=1",
           "exit": 101,
           "fault": "rc_bundle_begin"
         },
         {
-          "command": "$CARGO_TARGET_DIR/keys-integration/debug/build/exact-game-render-core/5f6b62def9a13ec7/out/suite-5f6b62def9a13ec7 --exact key_refusals::a_late_install_changes_nothing --test-threads=1",
+          "command": "$CARGO_TARGET_DIR/keys-integration/debug/build/exact-game-render-core/4200c7fdd24e9205/out/suite-4200c7fdd24e9205 --exact key_refusals::a_late_install_changes_nothing --test-threads=1",
           "exit": 101,
           "fault": "rc_bundle_end"
         },
         {
-          "command": "$CARGO_TARGET_DIR/keys-integration/debug/build/exact-game-render-core/5f6b62def9a13ec7/out/suite-5f6b62def9a13ec7 --exact key_refusals::a_late_install_changes_nothing --test-threads=1",
+          "command": "$CARGO_TARGET_DIR/keys-integration/debug/build/exact-game-render-core/4200c7fdd24e9205/out/suite-4200c7fdd24e9205 --exact key_refusals::a_late_install_changes_nothing --test-threads=1",
           "exit": 101,
           "fault": "rc_bundle_row"
         },
         {
-          "command": "$CARGO_TARGET_DIR/keys-integration/debug/build/exact-game-render-core/5f6b62def9a13ec7/out/suite-5f6b62def9a13ec7 --exact key_refusals::a_late_install_changes_nothing --test-threads=1",
+          "command": "$CARGO_TARGET_DIR/keys-integration/debug/build/exact-game-render-core/4200c7fdd24e9205/out/suite-4200c7fdd24e9205 --exact key_refusals::a_late_install_changes_nothing --test-threads=1",
           "exit": 101,
           "fault": "rc_key_check"
         },
         {
-          "command": "$CARGO_TARGET_DIR/keys-integration/debug/build/exact-game-render-core/5f6b62def9a13ec7/out/suite-5f6b62def9a13ec7 --exact key_refusals::a_late_install_changes_nothing --test-threads=1",
+          "command": "$CARGO_TARGET_DIR/keys-integration/debug/build/exact-game-render-core/4200c7fdd24e9205/out/suite-4200c7fdd24e9205 --exact key_refusals::a_late_install_changes_nothing --test-threads=1",
           "exit": 101,
           "fault": "rc_key_commit"
         },
         {
-          "command": "$CARGO_TARGET_DIR/keys-integration/debug/build/exact-game-render-core/5f6b62def9a13ec7/out/suite-5f6b62def9a13ec7 --exact key_refusals::a_late_install_changes_nothing --test-threads=1",
+          "command": "$CARGO_TARGET_DIR/keys-integration/debug/build/exact-game-render-core/4200c7fdd24e9205/out/suite-4200c7fdd24e9205 --exact key_refusals::a_late_install_changes_nothing --test-threads=1",
           "exit": 101,
           "fault": "rc_key_registration"
         },
         {
-          "command": "$CARGO_TARGET_DIR/keys-integration/debug/build/exact-game-render-core/5f6b62def9a13ec7/out/suite-5f6b62def9a13ec7 --exact key_refusals::a_row_keyed_for_another_text_is_refused_in_every_build --test-threads=1",
+          "command": "$CARGO_TARGET_DIR/keys-integration/debug/build/exact-game-render-core/4200c7fdd24e9205/out/suite-4200c7fdd24e9205 --exact key_refusals::a_row_keyed_for_another_text_is_refused_in_every_build --test-threads=1",
           "exit": 101,
           "fault": "rc_keys_diagnostic"
         },
         {
-          "command": "$CARGO_TARGET_DIR/keys-integration/debug/build/exact-game-render-core/5f6b62def9a13ec7/out/suite-5f6b62def9a13ec7 --exact key_refusals::a_late_install_changes_nothing --test-threads=1",
+          "command": "$CARGO_TARGET_DIR/keys-integration/debug/build/exact-game-render-core/4200c7fdd24e9205/out/suite-4200c7fdd24e9205 --exact key_refusals::a_late_install_changes_nothing --test-threads=1",
           "exit": 101,
           "fault": "rc_keys_snapshot"
         },
         {
-          "command": "$CARGO_TARGET_DIR/keys-integration/debug/build/exact-game-render-core/5f6b62def9a13ec7/out/suite-5f6b62def9a13ec7 --exact passes::attachments::pixel_clear_encoded_pass_uses_the_prepass_resolved_depth --test-threads=1",
+          "command": "$CARGO_TARGET_DIR/keys-integration/debug/build/exact-game-render-core/4200c7fdd24e9205/out/suite-4200c7fdd24e9205 --exact passes::attachments::pixel_clear_encoded_pass_uses_the_prepass_resolved_depth --test-threads=1",
           "exit": 101,
           "fault": "rc_next_token"
         },
         {
-          "command": "$CARGO_TARGET_DIR/keys-integration/debug/build/exact-game-render-core/5f6b62def9a13ec7/out/suite-5f6b62def9a13ec7 --exact key_refusals::a_late_install_changes_nothing --test-threads=1",
+          "command": "$CARGO_TARGET_DIR/keys-integration/debug/build/exact-game-render-core/4200c7fdd24e9205/out/suite-4200c7fdd24e9205 --exact key_refusals::a_late_install_changes_nothing --test-threads=1",
           "exit": 101,
           "fault": "rc_prepare_keys"
         },
         {
-          "command": "$CARGO_TARGET_DIR/keys-integration/debug/build/exact-game-render-core/5f6b62def9a13ec7/out/suite-5f6b62def9a13ec7 --exact key_refusals::a_late_install_changes_nothing --test-threads=1",
+          "command": "$CARGO_TARGET_DIR/keys-integration/debug/build/exact-game-render-core/4200c7fdd24e9205/out/suite-4200c7fdd24e9205 --exact key_refusals::a_late_install_changes_nothing --test-threads=1",
           "exit": 101,
           "fault": "rc_record_selections"
         },
         {
-          "command": "$CARGO_TARGET_DIR/keys-integration/debug/build/exact-game-render-core/5f6b62def9a13ec7/out/suite-5f6b62def9a13ec7 --exact hostless::a_camera_is_drawn_between_its_last_two_ticks_through_a_perspective_lens --test-threads=1",
+          "command": "$CARGO_TARGET_DIR/keys-integration/debug/build/exact-game-render-core/4200c7fdd24e9205/out/suite-4200c7fdd24e9205 --exact hostless::a_camera_is_drawn_between_its_last_two_ticks_through_a_perspective_lens --test-threads=1",
           "exit": 101,
           "fault": "rc_registration_has"
         },
         {
-          "command": "$CARGO_TARGET_DIR/keys-integration/debug/build/exact-game-render-core/5f6b62def9a13ec7/out/suite-5f6b62def9a13ec7 --exact key_refusals::a_late_install_changes_nothing --test-threads=1",
+          "command": "$CARGO_TARGET_DIR/keys-integration/debug/build/exact-game-render-core/4200c7fdd24e9205/out/suite-4200c7fdd24e9205 --exact key_refusals::a_late_install_changes_nothing --test-threads=1",
           "exit": 101,
           "fault": "rc_renderer_commit_shader_keys"
         },
         {
-          "command": "$CARGO_TARGET_DIR/keys-integration/debug/build/exact-game-render-core/5f6b62def9a13ec7/out/suite-5f6b62def9a13ec7 --exact key_refusals::a_late_install_changes_nothing --test-threads=1",
+          "command": "$CARGO_TARGET_DIR/keys-integration/debug/build/exact-game-render-core/4200c7fdd24e9205/out/suite-4200c7fdd24e9205 --exact key_refusals::a_late_install_changes_nothing --test-threads=1",
           "exit": 101,
           "fault": "rc_renderer_prepare_shader_keys"
         },
         {
-          "command": "$CARGO_TARGET_DIR/keys-integration/debug/build/exact-game-2d/c0f9bf52226939f1/out/screen_hud-c0f9bf52226939f1 --exact live_gpu_screen_hud_end_to_end_and_seeded_faults --test-threads=1",
+          "command": "$CARGO_TARGET_DIR/keys-integration/debug/build/exact-game-2d/c5b78efc1e804bec/out/screen_hud-c5b78efc1e804bec --exact live_gpu_screen_hud_end_to_end_and_seeded_faults --test-threads=1",
           "exit": 101,
           "fault": "rc_scope"
         },
         {
-          "command": "$CARGO_TARGET_DIR/keys-integration/debug/build/exact-game-render-core/5f6b62def9a13ec7/out/suite-5f6b62def9a13ec7 --exact key_refusals::a_late_install_changes_nothing --test-threads=1",
+          "command": "$CARGO_TARGET_DIR/keys-integration/debug/build/exact-game-render-core/4200c7fdd24e9205/out/suite-4200c7fdd24e9205 --exact key_refusals::a_late_install_changes_nothing --test-threads=1",
           "exit": 101,
           "fault": "rc_selected_words"
         },
         {
-          "command": "$CARGO_TARGET_DIR/keys-integration/debug/build/exact-game-render-core/5f6b62def9a13ec7/out/suite-5f6b62def9a13ec7 --exact key_refusals::a_late_install_changes_nothing --test-threads=1",
+          "command": "$CARGO_TARGET_DIR/keys-integration/debug/build/exact-game-render-core/4200c7fdd24e9205/out/suite-4200c7fdd24e9205 --exact key_refusals::a_late_install_changes_nothing --test-threads=1",
           "exit": 101,
           "fault": "rc_shader_keys_key"
         },
         {
-          "command": "$CARGO_TARGET_DIR/keys-integration/debug/build/exact-game-render-core/5f6b62def9a13ec7/out/suite-5f6b62def9a13ec7 --exact hostless::seeded_a_shader_with_an_error_is_refused_by_name_and_line --test-threads=1",
+          "command": "$CARGO_TARGET_DIR/keys-integration/debug/build/exact-game-render-core/4200c7fdd24e9205/out/suite-4200c7fdd24e9205 --exact hostless::seeded_a_shader_with_an_error_is_refused_by_name_and_line --test-threads=1",
           "exit": 101,
           "fault": "rc_shader_line"
         },
@@ -640,132 +670,132 @@
           "fault": "rc_shader_origin"
         },
         {
-          "command": "$CARGO_TARGET_DIR/keys-integration/debug/build/exact-game-2d/c0f9bf52226939f1/out/screen_hud-c0f9bf52226939f1 --exact live_gpu_screen_hud_end_to_end_and_seeded_faults --test-threads=1",
+          "command": "$CARGO_TARGET_DIR/keys-integration/debug/build/exact-game-2d/c5b78efc1e804bec/out/screen_hud-c5b78efc1e804bec --exact live_gpu_screen_hud_end_to_end_and_seeded_faults --test-threads=1",
           "exit": 101,
           "fault": "rc_shader_snippet_module"
         },
         {
-          "command": "$CARGO_TARGET_DIR/keys-integration/debug/build/exact-game-2d/c0f9bf52226939f1/out/screen_hud-c0f9bf52226939f1 --exact live_gpu_screen_hud_end_to_end_and_seeded_faults --test-threads=1",
+          "command": "$CARGO_TARGET_DIR/keys-integration/debug/build/exact-game-2d/c5b78efc1e804bec/out/screen_hud-c5b78efc1e804bec --exact live_gpu_screen_hud_end_to_end_and_seeded_faults --test-threads=1",
           "exit": 101,
           "fault": "rc_snippet_blend"
         },
         {
-          "command": "$CARGO_TARGET_DIR/keys-integration/debug/build/exact-game-2d/c0f9bf52226939f1/out/screen_hud-c0f9bf52226939f1 --exact live_gpu_screen_hud_end_to_end_and_seeded_faults --test-threads=1",
+          "command": "$CARGO_TARGET_DIR/keys-integration/debug/build/exact-game-2d/c5b78efc1e804bec/out/screen_hud-c5b78efc1e804bec --exact live_gpu_screen_hud_end_to_end_and_seeded_faults --test-threads=1",
           "exit": 101,
           "fault": "rc_snippet_pack"
         },
         {
-          "command": "$CARGO_TARGET_DIR/keys-integration/debug/build/exact-game-render-core/5f6b62def9a13ec7/out/suite-5f6b62def9a13ec7 --exact key_refusals::a_late_install_changes_nothing --test-threads=1",
+          "command": "$CARGO_TARGET_DIR/keys-integration/debug/build/exact-game-render-core/4200c7fdd24e9205/out/suite-4200c7fdd24e9205 --exact key_refusals::a_late_install_changes_nothing --test-threads=1",
           "exit": 101,
           "fault": "rc_table_builder_merge"
         },
         {
-          "command": "$CARGO_TARGET_DIR/keys-integration/debug/build/exact-game-render-core/5f6b62def9a13ec7/out/suite-5f6b62def9a13ec7 --exact key_refusals::a_late_install_changes_nothing --test-threads=1",
+          "command": "$CARGO_TARGET_DIR/keys-integration/debug/build/exact-game-render-core/4200c7fdd24e9205/out/suite-4200c7fdd24e9205 --exact key_refusals::a_late_install_changes_nothing --test-threads=1",
           "exit": 101,
           "fault": "rc_text_digest"
         },
         {
-          "command": "$CARGO_TARGET_DIR/keys-integration/debug/build/exact-game-render-core/5f6b62def9a13ec7/out/suite-5f6b62def9a13ec7 --exact key_refusals::a_late_install_changes_nothing --test-threads=1",
+          "command": "$CARGO_TARGET_DIR/keys-integration/debug/build/exact-game-render-core/4200c7fdd24e9205/out/suite-4200c7fdd24e9205 --exact key_refusals::a_late_install_changes_nothing --test-threads=1",
           "exit": 101,
           "fault": "rc_text_key"
         },
         {
-          "command": "$CARGO_TARGET_DIR/keys-integration/debug/build/exact-game-render-core/5f6b62def9a13ec7/out/suite-5f6b62def9a13ec7 --exact hostless::a_camera_is_drawn_between_its_last_two_ticks_through_a_perspective_lens --test-threads=1",
+          "command": "$CARGO_TARGET_DIR/keys-integration/debug/build/exact-game-render-core/4200c7fdd24e9205/out/suite-4200c7fdd24e9205 --exact hostless::a_camera_is_drawn_between_its_last_two_ticks_through_a_perspective_lens --test-threads=1",
           "exit": 101,
           "fault": "replace_rc_assemble"
         },
         {
-          "command": "$CARGO_TARGET_DIR/keys-integration/debug/build/exact-game-render-core/5f6b62def9a13ec7/out/suite-5f6b62def9a13ec7 --exact key_refusals::a_late_install_changes_nothing --test-threads=1",
+          "command": "$CARGO_TARGET_DIR/keys-integration/debug/build/exact-game-render-core/4200c7fdd24e9205/out/suite-4200c7fdd24e9205 --exact key_refusals::a_late_install_changes_nothing --test-threads=1",
           "exit": 101,
           "fault": "replace_rc_bundle_append"
         },
         {
-          "command": "$CARGO_TARGET_DIR/keys-integration/debug/build/exact-game-render-core/5f6b62def9a13ec7/out/suite-5f6b62def9a13ec7 --exact key_refusals::a_late_install_changes_nothing --test-threads=1",
+          "command": "$CARGO_TARGET_DIR/keys-integration/debug/build/exact-game-render-core/4200c7fdd24e9205/out/suite-4200c7fdd24e9205 --exact key_refusals::a_late_install_changes_nothing --test-threads=1",
           "exit": 101,
           "fault": "replace_rc_bundle_begin"
         },
         {
-          "command": "$CARGO_TARGET_DIR/keys-integration/debug/build/exact-game-render-core/5f6b62def9a13ec7/out/suite-5f6b62def9a13ec7 --exact key_refusals::a_late_install_changes_nothing --test-threads=1",
+          "command": "$CARGO_TARGET_DIR/keys-integration/debug/build/exact-game-render-core/4200c7fdd24e9205/out/suite-4200c7fdd24e9205 --exact key_refusals::a_late_install_changes_nothing --test-threads=1",
           "exit": 101,
           "fault": "replace_rc_bundle_end"
         },
         {
-          "command": "$CARGO_TARGET_DIR/keys-integration/debug/build/exact-game-render-core/5f6b62def9a13ec7/out/suite-5f6b62def9a13ec7 --exact key_refusals::a_late_install_changes_nothing --test-threads=1",
+          "command": "$CARGO_TARGET_DIR/keys-integration/debug/build/exact-game-render-core/4200c7fdd24e9205/out/suite-4200c7fdd24e9205 --exact key_refusals::a_late_install_changes_nothing --test-threads=1",
           "exit": 101,
           "fault": "replace_rc_bundle_row"
         },
         {
-          "command": "$CARGO_TARGET_DIR/keys-integration/debug/build/exact-game-render-core/5f6b62def9a13ec7/out/suite-5f6b62def9a13ec7 --exact key_refusals::a_late_install_changes_nothing --test-threads=1",
+          "command": "$CARGO_TARGET_DIR/keys-integration/debug/build/exact-game-render-core/4200c7fdd24e9205/out/suite-4200c7fdd24e9205 --exact key_refusals::a_late_install_changes_nothing --test-threads=1",
           "exit": 101,
           "fault": "replace_rc_key_check"
         },
         {
-          "command": "$CARGO_TARGET_DIR/keys-integration/debug/build/exact-game-render-core/5f6b62def9a13ec7/out/suite-5f6b62def9a13ec7 --exact key_refusals::a_late_install_changes_nothing --test-threads=1",
+          "command": "$CARGO_TARGET_DIR/keys-integration/debug/build/exact-game-render-core/4200c7fdd24e9205/out/suite-4200c7fdd24e9205 --exact key_refusals::a_late_install_changes_nothing --test-threads=1",
           "exit": 101,
           "fault": "replace_rc_key_commit"
         },
         {
-          "command": "$CARGO_TARGET_DIR/keys-integration/debug/build/exact-game-render-core/5f6b62def9a13ec7/out/suite-5f6b62def9a13ec7 --exact key_refusals::a_late_install_changes_nothing --test-threads=1",
+          "command": "$CARGO_TARGET_DIR/keys-integration/debug/build/exact-game-render-core/4200c7fdd24e9205/out/suite-4200c7fdd24e9205 --exact key_refusals::a_late_install_changes_nothing --test-threads=1",
           "exit": 101,
           "fault": "replace_rc_key_registration"
         },
         {
-          "command": "$CARGO_TARGET_DIR/keys-integration/debug/build/exact-game-render-core/5f6b62def9a13ec7/out/suite-5f6b62def9a13ec7 --exact key_refusals::a_row_keyed_for_another_text_is_refused_in_every_build --test-threads=1",
+          "command": "$CARGO_TARGET_DIR/keys-integration/debug/build/exact-game-render-core/4200c7fdd24e9205/out/suite-4200c7fdd24e9205 --exact key_refusals::a_row_keyed_for_another_text_is_refused_in_every_build --test-threads=1",
           "exit": 101,
           "fault": "replace_rc_keys_diagnostic"
         },
         {
-          "command": "$CARGO_TARGET_DIR/keys-integration/debug/build/exact-game-render-core/5f6b62def9a13ec7/out/suite-5f6b62def9a13ec7 --exact key_refusals::a_late_install_changes_nothing --test-threads=1",
+          "command": "$CARGO_TARGET_DIR/keys-integration/debug/build/exact-game-render-core/4200c7fdd24e9205/out/suite-4200c7fdd24e9205 --exact key_refusals::a_late_install_changes_nothing --test-threads=1",
           "exit": 101,
           "fault": "replace_rc_keys_snapshot"
         },
         {
-          "command": "$CARGO_TARGET_DIR/keys-integration/debug/build/exact-game-render-core/5f6b62def9a13ec7/out/suite-5f6b62def9a13ec7 --exact passes::attachments::pixel_clear_encoded_pass_uses_the_prepass_resolved_depth --test-threads=1",
+          "command": "$CARGO_TARGET_DIR/keys-integration/debug/build/exact-game-render-core/4200c7fdd24e9205/out/suite-4200c7fdd24e9205 --exact passes::attachments::pixel_clear_encoded_pass_uses_the_prepass_resolved_depth --test-threads=1",
           "exit": 101,
           "fault": "replace_rc_next_token"
         },
         {
-          "command": "$CARGO_TARGET_DIR/keys-integration/debug/build/exact-game-render-core/5f6b62def9a13ec7/out/suite-5f6b62def9a13ec7 --exact key_refusals::a_late_install_changes_nothing --test-threads=1",
+          "command": "$CARGO_TARGET_DIR/keys-integration/debug/build/exact-game-render-core/4200c7fdd24e9205/out/suite-4200c7fdd24e9205 --exact key_refusals::a_late_install_changes_nothing --test-threads=1",
           "exit": 101,
           "fault": "replace_rc_prepare_keys"
         },
         {
-          "command": "$CARGO_TARGET_DIR/keys-integration/debug/build/exact-game-render-core/5f6b62def9a13ec7/out/suite-5f6b62def9a13ec7 --exact key_refusals::a_late_install_changes_nothing --test-threads=1",
+          "command": "$CARGO_TARGET_DIR/keys-integration/debug/build/exact-game-render-core/4200c7fdd24e9205/out/suite-4200c7fdd24e9205 --exact key_refusals::a_late_install_changes_nothing --test-threads=1",
           "exit": 101,
           "fault": "replace_rc_record_selections"
         },
         {
-          "command": "$CARGO_TARGET_DIR/keys-integration/debug/build/exact-game-render-core/5f6b62def9a13ec7/out/suite-5f6b62def9a13ec7 --exact key_refusals::a_table_refuses_one_selection_with_two_keys --test-threads=1",
+          "command": "$CARGO_TARGET_DIR/keys-integration/debug/build/exact-game-render-core/4200c7fdd24e9205/out/suite-4200c7fdd24e9205 --exact key_refusals::a_table_refuses_one_selection_with_two_keys --test-threads=1",
           "exit": 101,
           "fault": "replace_rc_registration_has"
         },
         {
-          "command": "$CARGO_TARGET_DIR/keys-integration/debug/build/exact-game-render-core/5f6b62def9a13ec7/out/suite-5f6b62def9a13ec7 --exact key_refusals::a_late_install_changes_nothing --test-threads=1",
+          "command": "$CARGO_TARGET_DIR/keys-integration/debug/build/exact-game-render-core/4200c7fdd24e9205/out/suite-4200c7fdd24e9205 --exact key_refusals::a_late_install_changes_nothing --test-threads=1",
           "exit": 101,
           "fault": "replace_rc_renderer_commit_shader_keys"
         },
         {
-          "command": "$CARGO_TARGET_DIR/keys-integration/debug/build/exact-game-render-core/5f6b62def9a13ec7/out/suite-5f6b62def9a13ec7 --exact key_refusals::a_late_install_changes_nothing --test-threads=1",
+          "command": "$CARGO_TARGET_DIR/keys-integration/debug/build/exact-game-render-core/4200c7fdd24e9205/out/suite-4200c7fdd24e9205 --exact key_refusals::a_late_install_changes_nothing --test-threads=1",
           "exit": 101,
           "fault": "replace_rc_renderer_prepare_shader_keys"
         },
         {
-          "command": "$CARGO_TARGET_DIR/keys-integration/debug/build/exact-game-2d/c0f9bf52226939f1/out/screen_hud-c0f9bf52226939f1 --exact live_gpu_screen_hud_end_to_end_and_seeded_faults --test-threads=1",
+          "command": "$CARGO_TARGET_DIR/keys-integration/debug/build/exact-game-2d/c5b78efc1e804bec/out/screen_hud-c5b78efc1e804bec --exact live_gpu_screen_hud_end_to_end_and_seeded_faults --test-threads=1",
           "exit": 101,
           "fault": "replace_rc_scope"
         },
         {
-          "command": "$CARGO_TARGET_DIR/keys-integration/debug/build/exact-game-render-core/5f6b62def9a13ec7/out/suite-5f6b62def9a13ec7 --exact key_refusals::a_table_refuses_one_selection_with_two_keys --test-threads=1",
+          "command": "$CARGO_TARGET_DIR/keys-integration/debug/build/exact-game-render-core/4200c7fdd24e9205/out/suite-4200c7fdd24e9205 --exact key_refusals::a_table_refuses_one_selection_with_two_keys --test-threads=1",
           "exit": 101,
           "fault": "replace_rc_selected_words"
         },
         {
-          "command": "$CARGO_TARGET_DIR/keys-integration/debug/build/exact-game-render-core/5f6b62def9a13ec7/out/suite-5f6b62def9a13ec7 --exact key_refusals::a_late_install_changes_nothing --test-threads=1",
+          "command": "$CARGO_TARGET_DIR/keys-integration/debug/build/exact-game-render-core/4200c7fdd24e9205/out/suite-4200c7fdd24e9205 --exact key_refusals::a_late_install_changes_nothing --test-threads=1",
           "exit": 101,
           "fault": "replace_rc_shader_keys_key"
         },
         {
-          "command": "$CARGO_TARGET_DIR/keys-integration/debug/build/exact-game-render-core/5f6b62def9a13ec7/out/suite-5f6b62def9a13ec7 --exact hostless::seeded_a_shader_with_an_error_is_refused_by_name_and_line --test-threads=1",
+          "command": "$CARGO_TARGET_DIR/keys-integration/debug/build/exact-game-render-core/4200c7fdd24e9205/out/suite-4200c7fdd24e9205 --exact hostless::seeded_a_shader_with_an_error_is_refused_by_name_and_line --test-threads=1",
           "exit": 101,
           "fault": "replace_rc_shader_line"
         },
@@ -775,32 +805,32 @@
           "fault": "replace_rc_shader_origin"
         },
         {
-          "command": "$CARGO_TARGET_DIR/keys-integration/debug/build/exact-game-2d/c0f9bf52226939f1/out/screen_hud-c0f9bf52226939f1 --exact live_gpu_screen_hud_end_to_end_and_seeded_faults --test-threads=1",
+          "command": "$CARGO_TARGET_DIR/keys-integration/debug/build/exact-game-2d/c5b78efc1e804bec/out/screen_hud-c5b78efc1e804bec --exact live_gpu_screen_hud_end_to_end_and_seeded_faults --test-threads=1",
           "exit": 101,
           "fault": "replace_rc_shader_snippet_module"
         },
         {
-          "command": "$CARGO_TARGET_DIR/keys-integration/debug/build/exact-game-2d/c0f9bf52226939f1/out/screen_hud-c0f9bf52226939f1 --exact live_gpu_screen_hud_end_to_end_and_seeded_faults --test-threads=1",
+          "command": "$CARGO_TARGET_DIR/keys-integration/debug/build/exact-game-2d/c5b78efc1e804bec/out/screen_hud-c5b78efc1e804bec --exact live_gpu_screen_hud_end_to_end_and_seeded_faults --test-threads=1",
           "exit": 101,
           "fault": "replace_rc_snippet_blend"
         },
         {
-          "command": "$CARGO_TARGET_DIR/keys-integration/debug/build/exact-game-2d/c0f9bf52226939f1/out/screen_hud-c0f9bf52226939f1 --exact live_gpu_screen_hud_end_to_end_and_seeded_faults --test-threads=1",
+          "command": "$CARGO_TARGET_DIR/keys-integration/debug/build/exact-game-2d/c5b78efc1e804bec/out/screen_hud-c5b78efc1e804bec --exact live_gpu_screen_hud_end_to_end_and_seeded_faults --test-threads=1",
           "exit": 101,
           "fault": "replace_rc_snippet_pack"
         },
         {
-          "command": "$CARGO_TARGET_DIR/keys-integration/debug/build/exact-game-render-core/5f6b62def9a13ec7/out/suite-5f6b62def9a13ec7 --exact key_refusals::a_late_install_changes_nothing --test-threads=1",
+          "command": "$CARGO_TARGET_DIR/keys-integration/debug/build/exact-game-render-core/4200c7fdd24e9205/out/suite-4200c7fdd24e9205 --exact key_refusals::a_late_install_changes_nothing --test-threads=1",
           "exit": 101,
           "fault": "replace_rc_table_builder_merge"
         },
         {
-          "command": "$CARGO_TARGET_DIR/keys-integration/debug/build/exact-game-render-core/5f6b62def9a13ec7/out/suite-5f6b62def9a13ec7 --exact key_refusals::a_late_install_changes_nothing --test-threads=1",
+          "command": "$CARGO_TARGET_DIR/keys-integration/debug/build/exact-game-render-core/4200c7fdd24e9205/out/suite-4200c7fdd24e9205 --exact key_refusals::a_late_install_changes_nothing --test-threads=1",
           "exit": 101,
           "fault": "replace_rc_text_digest"
         },
         {
-          "command": "$CARGO_TARGET_DIR/keys-integration/debug/build/exact-game-render-core/5f6b62def9a13ec7/out/suite-5f6b62def9a13ec7 --exact key_refusals::a_late_install_changes_nothing --test-threads=1",
+          "command": "$CARGO_TARGET_DIR/keys-integration/debug/build/exact-game-render-core/4200c7fdd24e9205/out/suite-4200c7fdd24e9205 --exact key_refusals::a_late_install_changes_nothing --test-threads=1",
           "exit": 101,
           "fault": "replace_rc_text_key"
         },
@@ -810,18 +840,18 @@
           "fault": null
         },
         {
-          "command": "rustc --edition=2021 -O --crate-type=rlib --crate-name rc_ffi_e3f6e1df517d0766 $work/baked-abi/baked.rs -Lnative=$work -lstatic=baked -o $work/baked-deps/librc_ffi_e3f6e1df517d0766.rlib",
+          "command": "rustc --edition=2021 -O --crate-type=rlib --crate-name rc_ffi_8355b9c3dc4e114b $work/baked-abi/baked.rs -Lnative=$work -lstatic=baked -o $work/baked-deps/librc_ffi_8355b9c3dc4e114b.rlib",
           "exit": 0,
           "fault": null
         },
         {
-          "command": "$CARGO_TARGET_DIR/keys-integration/debug/build/exact-game-render-core/ff4d622de82a659c/out/baked_warnings-ff4d622de82a659c --ignored --exact baked_shaders_compile_clean_and_probe_links_zero_wgsl_or_naga --test-threads=1",
+          "command": "$CARGO_TARGET_DIR/keys-integration/debug/build/exact-game-render-core/618e90e7c455c2b4/out/baked_warnings-618e90e7c455c2b4 --ignored --exact baked_shaders_compile_clean_and_probe_links_zero_wgsl_or_naga --test-threads=1",
           "exit": 0,
           "fault": null
         }
       ],
-      "archive_sha256": "6c830e113533b5366578f45c2558b32b32c3ae298bc115608f0b613c13a14745",
-      "source_sha256": "c640b41e37029559b03e74c2d8b199b91868e297e55265014d1e57349955cc22",
+      "archive_sha256": "a5fa7e99b59a2765780da2a7dae44d21e30880def7fc3ee19b1c734c31844849",
+      "source_sha256": "b6f24da2cc9e841279a84d89255a643fda02c902d2e5c93649fe18c005738f38",
       "packages": [
         "exact-game-render-core",
         "exact-game-2d"
@@ -836,8 +866,8 @@
           "a_stale_row_is_refused_by_name",
           "a_table_reads_back_as_written_and_refuses_disorder",
           "keys_are_installed_before_the_first_frame",
-          "seeded_text_for_keys_is_refused",
           "text_with_no_selection_is_refused_with_how_to_declare_it",
+          "seeded_text_for_keys_is_refused",
           "the_pixel_clear_is_keyed_and_refused_by_name"
         ],
         "key_refusals": [
@@ -920,12 +950,30 @@
       },
       "lean": {
         "native64": {
-          "verified_fns": 374,
-          "lean_approved_sites": 1943,
-          "lean_total_sites": 2546,
-          "residual_sites": 603,
+          "verified_fns": 382,
+          "lean_approved_sites": 2241,
+          "lean_total_sites": 3005,
+          "residual_sites": 764,
           "residuals_by_function": {
+            "base_decimal_fast": 1,
+            "base_decimal_slow": 8,
+            "base_digits": 3,
+            "base_display": 1,
+            "base_exact": 19,
+            "base_halve": 2,
+            "base_integer": 5,
+            "base_magnitude": 1,
+            "base_medium": 17,
+            "base_multiply": 4,
+            "base_read_decimal": 15,
+            "base_render": 18,
             "base_scalar": 4,
+            "base_scale10": 1,
+            "base_shift": 10,
+            "base_shortest": 25,
+            "base_special": 1,
+            "base_subtract": 3,
+            "base_upper": 6,
             "gd_balance": 8,
             "gd_copy": 3,
             "gd_first": 2,
@@ -985,7 +1033,7 @@
             "rc_keys_compare": 16,
             "rc_keys_conflict": 2,
             "rc_keys_decimal": 1,
-            "rc_keys_diagnostic": 4,
+            "rc_keys_diagnostic": 6,
             "rc_keys_named": 8,
             "rc_keys_patch": 2,
             "rc_keys_pixel": 8,
@@ -994,6 +1042,7 @@
             "rc_layer_plan": 10,
             "rc_layer_widest": 2,
             "rc_layers_write": 23,
+            "rc_layout": 3,
             "rc_lit_message": 9,
             "rc_max_levels": 1,
             "rc_mip_offset": 2,
@@ -1009,7 +1058,10 @@
             "rc_pixel_grid": 4,
             "rc_place_cell": 7,
             "rc_planes": 12,
+            "rc_receipt_part": 1,
             "rc_record_encode": 7,
+            "rc_refusal": 5,
+            "rc_refusal_span": 6,
             "rc_register_array": 2,
             "rc_renderer_commit_shader_keys": 3,
             "rc_renderer_prepare_shader_keys": 5,
@@ -1036,6 +1088,7 @@
             "rc_table_builder_table": 4,
             "rc_token_is": 1,
             "rc_unpack": 3,
+            "rc_values_hex": 4,
             "rc_view_build": 16,
             "rc_wait_drain": 2,
             "rc_within": 1,
@@ -1043,12 +1096,30 @@
           }
         },
         "wasm32": {
-          "verified_fns": 374,
-          "lean_approved_sites": 1943,
-          "lean_total_sites": 2546,
-          "residual_sites": 603,
+          "verified_fns": 382,
+          "lean_approved_sites": 2241,
+          "lean_total_sites": 3005,
+          "residual_sites": 764,
           "residuals_by_function": {
+            "base_decimal_fast": 1,
+            "base_decimal_slow": 8,
+            "base_digits": 3,
+            "base_display": 1,
+            "base_exact": 19,
+            "base_halve": 2,
+            "base_integer": 5,
+            "base_magnitude": 1,
+            "base_medium": 17,
+            "base_multiply": 4,
+            "base_read_decimal": 15,
+            "base_render": 18,
             "base_scalar": 4,
+            "base_scale10": 1,
+            "base_shift": 10,
+            "base_shortest": 25,
+            "base_special": 1,
+            "base_subtract": 3,
+            "base_upper": 6,
             "gd_balance": 8,
             "gd_copy": 3,
             "gd_first": 2,
@@ -1108,7 +1179,7 @@
             "rc_keys_compare": 16,
             "rc_keys_conflict": 2,
             "rc_keys_decimal": 1,
-            "rc_keys_diagnostic": 4,
+            "rc_keys_diagnostic": 6,
             "rc_keys_named": 8,
             "rc_keys_patch": 2,
             "rc_keys_pixel": 8,
@@ -1117,6 +1188,7 @@
             "rc_layer_plan": 10,
             "rc_layer_widest": 2,
             "rc_layers_write": 23,
+            "rc_layout": 3,
             "rc_lit_message": 9,
             "rc_max_levels": 1,
             "rc_mip_offset": 2,
@@ -1132,7 +1204,10 @@
             "rc_pixel_grid": 4,
             "rc_place_cell": 7,
             "rc_planes": 12,
+            "rc_receipt_part": 1,
             "rc_record_encode": 7,
+            "rc_refusal": 5,
+            "rc_refusal_span": 6,
             "rc_register_array": 2,
             "rc_renderer_commit_shader_keys": 3,
             "rc_renderer_prepare_shader_keys": 5,
@@ -1159,6 +1234,7 @@
             "rc_table_builder_table": 4,
             "rc_token_is": 1,
             "rc_unpack": 3,
+            "rc_values_hex": 4,
             "rc_view_build": 16,
             "rc_wait_drain": 2,
             "rc_within": 1,
@@ -1172,10 +1248,11 @@
   "mutations": {
     "faults": 460,
     "refused": 453,
-    "receipt_sha256": "e2aed99bf9622829cf1b910787d4bbbf3fc8869022363c981c303e84604e3345",
+    "receipt_sha256": "2ab42e31623adaff5ac60faa31321ad5fd316d4e8d07969bba1093ee21fc0d7b",
     "pins": {
       "29d9d50908": "3214567e49a7c269f30b969994aa3e2fde1541a2",
-      "b158c11e93": "3214567e49a7c269f30b969994aa3e2fde1541a2"
+      "b158c11e93": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+      "996bc09d83": "3214567e49a7c269f30b969994aa3e2fde1541a2"
     }
   }
 }

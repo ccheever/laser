@@ -1,0 +1,4 @@
+// The harness leases the machine's device directly, outside build_at.
+pub fn at_products_parked_wait(case_body: Slice[u8]) -> bool:
+	facets fuel
+	return base_find(s: case_body, needle: b"\"simctl\", \"spawn\"", start: 0)>=0 and base_find(s: case_body, needle: b"\"simctl\", \"shutdown\"", start: 0)>=0

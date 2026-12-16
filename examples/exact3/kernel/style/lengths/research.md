@@ -142,3 +142,65 @@ and distinguished all 244 skipped binding calls.
 The stock and integrated builds each passed 153 style tests
 and 30 SVG tests. Native had 5,439 approved and 2,445 residual
 sites. Wasm had 5,439 approved and 2,445 residual sites.
+
+## Typeface projection on 3214567e
+
+[observed] Stock Rust reproduced all 3,478 inherited records. The
+first focused replay passed 151 tests. The new comparison adds 817
+records for projections and stack callbacks. The first run failed
+test_ks_lengths_2784 on all three builds. For a family of one space,
+Rust passes the empty slice at offset zero. The schema trim function
+returns a span at the end. K now reports the former callback range.
+A concurrent edit to vectors.txt during the initial timing preparation
+caused an integrated comparison failure at record 2768 (mode 10 vs 20).
+The fresh run compared all 4,295 records before timing.
+
+[observed] The timing harness uses the environment group's Cargo and
+time wrapper, with the typeface workload specified in README.md.
+The first complete nine samples all reported 1,572,864 bytes peak
+process RSS for each binary. This coarse reading cannot determine
+per-call allocations. Each input and the accumulated checksum matched.
+The overlay was slower on every pair. Keep the Rust implementation.
+
+## Metric selection
+
+[observed] The first sample of 40 typeface mutations found four
+survivors (bounds and type tests on lines 111, 126 and 136). Stock
+theme::measured now supplies numeric and length spellings of the same
+digits, outer whitespace, inherited and varying cases. Private probes
+supply invalid UTF-8 and kind 7. The metric comparison exercises
+every row in each of the six columns, including non-style rows.
+The resulting 5,770 records passed the Wasm replay. The static borrow
+in metrics::text still requires the schema's Rust lifetime. K selects
+the index and decides whether that borrow exists.
+
+## Scale values and arithmetic
+
+[observed] The 54 cells expose a distinction between arithmetic zero
+and the CSS spelling 0ch on the terminal. The scalar projection restores
+the authored unit after ks_scale_lookup. ScaleSource formatting takes
+the two original strings, including the stretch explanation. The new
+fold path calls the calc group's K builder in mode 5 and reads the
+canonical dimension, preserving refusal for a remaining percentage
+or a saturated point value. These 77 additional records passed Wasm.
+The operation depends on the calc group's parser and schema provider.
+The group overlay now installs that provider for comparison and font
+wire operations too. No extra copy enters the joined manifest.
+
+## Wire progress and theme recordings
+
+[observed] The 5,847-record overlay with the calc provider matched
+stock. The expanded Wasm replay passes 6,092 records, including the
+byte prefixes of multi-row patches. K decides when to read, request
+a font tree, publish or stop. The provider decodes and interns a
+comparison before acknowledging the pending row. The focused
+overlay retains the lead's relative copy and set_resolved calls.
+The host supplies the original row codec and owns each borrowed
+Rust comparison reference.
+
+[observed] The first repeated typeface sweep refused 40 of 40 faults.
+The metric sweep missed a comparison at sample zero on the external
+font path. A private test now supplies negative zero to require the
+positive-zero default. A K recording uses a pair of writable slices
+with explicit retry. The callback still runs in Rust, which also
+holds the boxed public return values and thread-local bindings.

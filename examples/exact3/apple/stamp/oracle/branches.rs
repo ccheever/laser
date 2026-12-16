@@ -7,9 +7,15 @@ fn additional_branches() {
         app.path(),
         serde_json::json!({
             "app":{"id":"com.example.icons","name":"Icons"},
+            "host":{"ios":{"resources":[
+                {"from":"z.txt","to":"shared.txt"},
+                {"from":"a.txt","to":"shared.txt"}
+            ]}},
             "icons":[{"src":"badge.PNG"},{"src":"skip.svg"}]
         }),
     );
+    fs::write(app.path().join("a.txt"), b"a").unwrap();
+    fs::write(app.path().join("z.txt"), b"z").unwrap();
     fs::write(app.path().join("badge.PNG"), b"png").unwrap();
     build_host_pack(pack.path(), SdkTarget::Device, COMMIT_A, "core");
     let req = StampRequest {
@@ -32,6 +38,7 @@ fn additional_branches() {
         b"png"
     );
     assert!(!out.path().join("Icons.app/AppIcon1.png").exists());
+    assert_eq!(fs::read(out.path().join("Icons.app/Resources/shared.txt")).unwrap(), b"z");
     let source = r##"component Example:
   state show: bool = true
   view:

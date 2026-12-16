@@ -19,3 +19,17 @@ depth	if w>0.0: bits	if w<0.0: bits
 translation	ends[i+3]	ends[i+2]
 holds	tick and phase	tick or phase
 merge	ordinary==count and fitted==0	ordinary==count or fitted==0
+blend_order	base_merge(keys:,order: 0	base_merge(keys:,order: 1
+atlas	n==first or clear_every	n==first and clear_every
+empty_atlas	steps[n]=i+524	steps[n]=i+520
+read_suffix	if choice==3: start=0	if choice==2: start=0
+batch_keys	row.keys_end=b	row.keys_end=a
+batch_equal	a.has_range==1 and (a.first!=b.first or a.count!=b.count)	a.has_range==1 and (a.first!=b.first or a.count==b.count)
+read_names	declared.eq_at(0,requested)	true
+plan_issuer	producer!=plan.producer	producer==plan.producer
+pixel_remove	keys[at]=0x200000000	keys[at]=0
+pixel_grow	used>=cap/2	used>cap/2
+pixel_clear	j*8))	j*7))
+pixel_bars	if not clear or earlier	if not clear and earlier
+schedule_identity	a.width==b.width	a.width!=b.width
+post_present	same_owner and same_look	same_owner or same_look

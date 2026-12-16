@@ -39,8 +39,20 @@ fn rc_half(a: GMV3) -> GMV3:
 fn rc_middle(a,b: GMV3) -> GMV3:
 	return rc_vec_add(a: rc_half(a),b: rc_half(b))
 
+// Rust f32 extrema choose opposite signs on an arm64 zero tie.
+// Other hosts retain the first operand. Compare all four pairs at the ABI.
+fn rc_spatial_min(a,b: u32) -> u32:
+	if ((a|b)&0x7fffffff)==0: return a|b
+	return f32_to_bits(gm_min(a: f32_from_bits(a),b: f32_from_bits(b)))
+
+fn rc_spatial_max(a,b: u32) -> u32:
+	if ((a|b)&0x7fffffff)==0: return a&b
+	return f32_to_bits(gm_max(a: f32_from_bits(a),b: f32_from_bits(b)))
+
 @export_abi
-pub fn rc_box_union(a,b: RcBox3) -> RcBox3:
+pub fn rc_box_union(a,b: RcBox3, ordered_zero: bool) -> RcBox3:
+	if ordered_zero:
+		return RcBox3(lo_x: rc_spatial_min(a: a.lo_x,b: b.lo_x),lo_y: rc_spatial_min(a: a.lo_y,b: b.lo_y),lo_z: rc_spatial_min(a: a.lo_z,b: b.lo_z),hi_x: rc_spatial_max(a: a.hi_x,b: b.hi_x),hi_y: rc_spatial_max(a: a.hi_y,b: b.hi_y),hi_z: rc_spatial_max(a: a.hi_z,b: b.hi_z))
 	return rc_box(lo: rc_vmin(a: rc_low(a),b: rc_low(b)),hi: rc_vmax(a: rc_high(a),b: rc_high(b)))
 
 @export_abi

@@ -1,0 +1,56 @@
+from "types.lsrk" import CeEngine, CeDevStyleSnapshot, CeSpan
+from "../shared/projection_store.lsrk" import CeDevBuilder, CeSnapshotOwner, CeSnapshotPair, ce_builder_new, ce_builder_publish, ce_snapshot_pair, ce_snapshot_view
+
+// A completed style reader lends a single applied tree. Each nonzero
+// handle selects the sole loan in its own snapshot-local table. A failed
+// projection cannot publish partial token or region tables.
+fn ce_inspect_publish(engine: CeEngine, applied: bool, pairs, tokens, regions: u32, edit snapshots: Arena[CeSnapshotOwner]) -> u32:
+	if engine.session==0 or engine.plan==0 or not applied: return 0
+	var builder=ce_builder_new(plan:engine.plan,index:0,eval:0,ops:0,views:0,frames:0,tokens:,collections:0,regions:,journal:0,keyframes:0)
+	var ops: Arena[u32]=arena_new(0)
+	return ce_builder_publish(edit builder:,edit snapshots:,edit ops:,tree:1,roots:0,pairs:,reads:0,applied:)
+
+pub record CeInspectToken:
+	view: u32
+	name: CeSpan
+	value: CeSpan
+
+fn ce_inspect_utf8(pool: Slice[u8], span: CeSpan) -> bool:
+	if span.first>pool.len or span.count>pool.len-span.first: return false
+	return base_validate(pool.tail(span.first).take(span.count))==as_u64(span.count)
+
+fn ce_inspect_token_order(pool: Slice[u8], a,b: CeInspectToken) -> i32:
+	let order=ce_inspect_order(a:pool.tail(a.name.first).take(a.name.count),b:pool.tail(b.name.first).take(b.name.count))
+	if order!=0: return order
+	return ce_inspect_order(a:pool.tail(a.value.first).take(a.value.count),b:pool.tail(b.value.first).take(b.value.count))
+
+// A pair handle is one based. The external ViewId is a raw u32 and
+// may be zero. Select the corresponding view before ordering its rows.
+@export_abi
+pub fn ce_inspect_tokens(engine: CeEngine, applied: bool, node: u32, pairs: Slice[CeSnapshotPair], tokens: Slice[CeInspectToken], pool: Slice[u8], edit order: Slice[u32]) -> i64:
+	var snapshots: Arena[CeSnapshotOwner]=arena_new(0)
+	let handle=ce_inspect_publish(engine:,applied:,pairs:1,tokens:1,regions:0,edit snapshots:)
+	if handle==0: return 0
+	let owner=snapshots.at(handle-1)
+	if owner.pairs==0 or owner.image.tokens==0: return 0
+	var map: Arena[CeSnapshotPair]=arena_new(0)
+	for i in 0..<pairs.len:
+		if not ce_snapshot_pair(edit pairs:map,node:pairs[i].node,view:i+1): return -1
+	let found=ce_snapshot_view(edit pairs:map,node:)
+	if found==0: return 0
+	let view=pairs[found-1].view
+	var n: u32=0
+	for i in 0..<tokens.len:
+		let token=tokens[i]
+		if token.view!=view: continue
+		if n==order.len: return -1
+		if not ce_inspect_utf8(pool:,span:token.name) or not ce_inspect_utf8(pool:,span:token.value): return -2
+		var j=n
+		while j>0:
+			let before=order[j-1]
+			if ce_inspect_token_order(pool:,a:tokens[before],b:token)<=0: break
+			order[j]=before
+			j-=1
+		order[j]=i
+		n+=1
+	return as_i64(n)

@@ -7,9 +7,11 @@ fn cp_session_send_registered(edit s: CpSessionMeta, edit settings: CpRootSettin
 
 fn cp_session_send(edit s: CpSessionMeta, edit rows: Arena[u64], edit roots: Arena[CpSessionNumber], edit walk: Arena[u64], edit value_slots: Arena[PlanValuesSlot], edit value_cells: Arena[PlanValue], op: u32, key: Slice[u8], args: Slice[u64], edit msg: Slice[u64]) -> u32:
 	facets no_gc, fuel
-	if op>=120 and op<=122:
+	if (op>=120 and op<=122) or op==230:
 		if not s.mounted: return 8
 		if not s.pooled and (rows.len!=s.modal_end or s.drain_end!=0): return 8
+		if op==230:
+			return cp_session_submit_queue(edit s:, edit rows:, edit slots: value_slots, edit cells: value_cells, data: key, sizes: args, edit msg:, live: true)
 		if op==120:
 			return cp_session_queue_values(edit s:, edit rows:, edit slots: value_slots, edit cells: value_cells, data: key, sizes: args, edit msg:)
 		if op==122:
@@ -150,11 +152,11 @@ fn cp_session_send(edit s: CpSessionMeta, edit rows: Arena[u64], edit roots: Are
 			row.last_pc=0xffffffffffffffff
 			roots[i]=row
 		return 0
-	if (op>=30 and op<=32) or (op>=39 and op<=41) or op==116 or op==118:
+	if (op>=30 and op<=32) or (op>=39 and op<=41) or op==116 or op==118 or op==228:
 		if not s.mounted:
 			msg[0]=0
 			return 0
-		if op==30 or op==32 or op==116 or op==118:
+		if op==30 or op==32 or op==116 or op==118 or op==228:
 			return cp_session_set_payload(edit roots:, edit slots: value_slots, edit cells: value_cells, op:, key:, edit msg:)
 		return cp_session_direct(edit roots:, op:, edit msg:)
 	if op>=20 and op<=25 and roots.len>0 and roots.at(0).sparse: return 8

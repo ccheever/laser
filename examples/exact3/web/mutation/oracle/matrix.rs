@@ -91,6 +91,18 @@ fn check(input:&str, want:Checked<String>, n:i64, dst:&[u8]) {
 fn main(){
     if std::env::args().nth(1).unwrap()=="cases"{return cases()}
     let mut d=vec![0;65536];
+    let row=[0,0,0,0,0,7,0,0,0];
+    for n in 0..=row.len() {
+        let status=k::web_mutation_actions(&[], &row[..n], &[], &[], &[], &[], &[], &mut d).unwrap();
+        assert_eq!(status, if n%5==0 {0} else {-3}, "action width {n}");
+    }
+    let src="let changed;do{changed=false;}while(changed);";
+    let want=stock::guard_gates(&plan(16),src.into(),false).unwrap();
+    assert_eq!(want.len(),127);
+    for size in 126..=128 {
+        let n=k::web_mutation_guard_gates(src.as_bytes(),1,0,0,&mut d[..size]).unwrap();
+        if size<want.len(){assert_eq!(n,-1)}else{check(src,Ok(want.clone()),n,&d);}
+    }
     for flags in 0..4096 {
         let n=k::web_mutation_host_emit(flags,&mut d).unwrap();
         check(&flags.to_string(),host(flags),n,&d);

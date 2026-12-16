@@ -1,4 +1,4 @@
-"""Rebuild in scratch. Prior evidence is never read by the checks."""
+"""Rebuild in scratch and verify the identities of archived mutation witnesses."""
 from pathlib import Path
 from inventory import audit
 from tool_identity import identity, require_unchanged
@@ -203,12 +203,8 @@ mutations = [
     ('local','as_u64(count)+1','as_u64(count)+2'),
     ('local','0xffffffff00000000|as_u64(count)','0xffffffff00000000|0'),
 ]
-for i,(tag,old,new) in enumerate(mutations):
-    assert source.count(old)==1,old
-    p = parity(source.replace(old,new)+replay([tag]),'mut'+str(i),False)
-    if not p.returncode or 'FAIL test_cl_' not in p.stdout:
-        sys.exit(f'mutation {old} not refused by replay: {p.stdout[:700]}')
-print(len(mutations),'mutations refused')
+from foundation_faults import check_faults
+faults = check_faults(work,initial,source,mutations,parity)
 run(laser,'build','lower.lsrk','--release','--lean','--target=wasm32',
     '--wasm-export','laser_cl_compiler_identity','--wasm-export','laser_cl_next_local',log='wasm')
 suite=(work/'parity.lsrk').read_text().replace('pub fn test_cl_', '@export_abi\npub fn test_cl_')
@@ -230,9 +226,9 @@ ev = dict(**initial, inventory=inventory, host=platform.platform(), rust=run('ru
                      'laser build suite.lsrk --target=wasm32 --release --lean --wasm-export laser_test_cl_* (one flag per test)',
                      'node oracle/wasm.js '+str(total)], approved=approved, residual=sites-approved, wasm_calls=3),
           rung2=dict(commands=[' '.join(cargo),'rustc -O vectors.rs (see oracle/check.py)',
-                               './vectors','laser test parity.lsrk','laser test mutN.lsrk'],
+                               './vectors','laser test parity.lsrk','verify foundation-refusals.json or laser test mutN.lsrk'],
                      generated=generated, tests=passed, vectors={t:len(v) for t,v in cases.items()},
-                     mutations_refused=len(mutations),
+                     mutations_refused=len(mutations), mutation_replay=faults,
                      wasm_tests=total,wasm_approved=wa,wasm_residual=wt-wa))
 if only_foundation:
     ev['scope']='Foundation only. Group drivers, joined library and adapter excluded.'

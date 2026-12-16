@@ -23,6 +23,7 @@ fn main() {
         println!("co_diagnostic(slot: {slot},arity: {arity})=={code}");
     }
     geometry();
+    sweep_edges();
     rays();
     rounding();
     queries();
@@ -42,13 +43,34 @@ fn main() {
         println!("co_part_as_index(co_part_index({i}))=={}",p.as_index());
     }
 }
+// At separation one, split the radius into two binary32 values so that
+// the first advance lands exactly on half a unit. A second fixture has
+// a one-ulp gap near one, where a quarter tolerance survives narrowing.
+fn sweep_edges(){
+    use exact_game_collide::{sweep_traced,Placed,Shape};
+    use exact_game_math::{Pose,Vec3};
+    let sphere=|radius,x| Placed::new(&Shape::Sphere{radius},Vec3::ZERO,
+        &Pose{translation:Vec3::new(x,0.,0.),..Pose::IDENTITY}).unwrap();
+    let r=f32::from_bits(0x3effffff);
+    let s=f32::from_bits(0x32fdffff);
+    for (x,a,b,len) in [(1.,r,s,0x3effffff),(1.,r,s,0x3f000000),(1.,r,s,0x3f000001),
+                         (f32::from_bits(0x3f800001),0.5,0.5,0x3f800000)] {
+        let length=f32::from_bits(len);
+        let (hit,exhaust)=sweep_traced(&sphere(a,x),Vec3::new(-length,0.,0.),&sphere(b,0.),64);
+        assert!(!exhaust);
+        let distance=hit.map(|t|{assert!(t.exact); t.distance.to_bits()}).unwrap_or(u32::MAX);
+        if len==0x3f000000 {assert_eq!(distance,len);}
+        println!("co_advance(x: {},a: {},b: {},len: {len},want: {distance})",x.to_bits(),a.to_bits(),b.to_bits());
+    }
+}
 fn geometry(){
     use exact_game_collide::{overlaps,sweep_traced,Placed,Shape};
     use exact_game_math::{Vec3,Pose};
     let cases=[Shape::Sphere{radius:0.5},Shape::Capsule{radius:0.5,half_height:1.},Shape::Box{half:Vec3::ONE}];
     for (i,a) in cases.iter().enumerate(){
         for (j,b) in cases.iter().enumerate(){
-            for (x,m,steps) in [(3.,0.,64),(1.5,0.,64),(0.25,1.,64),(3.,-5.,64),(3.,-5.,0)]{
+            for (x,m,steps) in [(3.,0.,64),(1.5,0.,64),(0.25,1.,64),(3.,-5.,64),(3.,-5.,0),(0.,0.,64)]{
+                if x==0. && (i,j)!=(0,1) {continue;} // Sphere centered on a vertical capsule.
                 let first=Placed::new(a,Vec3::ZERO,&Pose{translation:Vec3::new(x,0.,0.),..Pose::IDENTITY}).unwrap();
                 let second=Placed::new(b,Vec3::ZERO,&Pose::IDENTITY).unwrap();
                 let (hit,exhaust)=sweep_traced(&first,Vec3::new(m,0.,0.),&second,steps);
@@ -243,6 +265,13 @@ mod receipt {
 mod wide_oracle {
     include!(concat!(env!("S"),"/wide_cases.rs"));
     pub fn cases(){
+        for (x,y,z) in [(0.,1.,0.),(1.,1.,1.),(1.,-1.,1.),(-2.,3.,2.),(0.,-7.,-0.),(5.,9.,-5.),
+                        (1.,2.,f64::from_bits(1f64.to_bits()-1)),(1.,2.,f64::from_bits(1f64.to_bits()+1))] {
+            let v=W::new(x,y,z).across();
+            let bytes=[x,y,z,0.,0.,0.,v.x,v.y,v.z].into_iter().flat_map(f64::to_le_bytes)
+                .map(|x|format!("\\x{x:02x}")).collect::<String>();
+            println!("co_wide_case(op: 9,words: b\"{bytes}\",ok: true)");
+        }
         for a in [W::new(-3.,4.,-2.),W::ZERO,W::new(-0.,0.,1.),W::new(f64::NAN,-4.,2.),W::new(f64::NAN,f64::NAN,f64::NAN),W::new(f64::INFINITY,0.,0.)] {
             let b=if a.x.to_bits()==(-0.0f64).to_bits(){W::new(0.,-0.,-1.)}else{W::new(2.,-2.,7.)};
             let scalar=|x|W::new(x,0.,0.);

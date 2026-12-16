@@ -1,0 +1,21 @@
+file	line	class	was	became	result	seconds	source
+editing/walk.lsrk	9	1	>	>=	refused	2	if edges.len%2!=0 or members>roots or roots>count: return -1
+editing/walk.lsrk	9	1	edges.len%2!=0 or members>roots or roots>count	true	refused	2	if edges.len%2!=0 or members>roots or roots>count: return -1
+editing/walk.lsrk	9	1	!=	==	refused	2	if edges.len%2!=0 or members>roots or roots>count: return -1
+editing/walk.lsrk	9	1	>	>=	refused	1	if edges.len%2!=0 or members>roots or roots>count: return -1
+editing/walk.lsrk	9	1	edges.len%2!=0 or members>roots or roots>count	false	refused	1	if edges.len%2!=0 or members>roots or roots>count: return -1
+editing/walk.lsrk	9	1	or	and	refused	1	if edges.len%2!=0 or members>roots or roots>count: return -1
+editing/walk.lsrk	10	1	stack.len<count or order.len<count	false	refused	2	if stack.len<count or order.len<count: return -2
+editing/walk.lsrk	10	1	<	<=	refused	2	if stack.len<count or order.len<count: return -2
+editing/walk.lsrk	10	1	or	and	refused	2	if stack.len<count or order.len<count: return -2
+editing/walk.lsrk	10	1	stack.len<count or order.len<count	true	refused	1	if stack.len<count or order.len<count: return -2
+editing/walk.lsrk	10	1	<	<=	refused	2	if stack.len<count or order.len<count: return -2
+editing/walk.lsrk	12	1	<	<=	refused	1	for node in 0..<count:
+editing/walk.lsrk	14	1	node>=end or edges[node*2]!=end or size>count-end	true	refused	2	if node>=end or edges[node*2]!=end or size>count-end: return -1
+editing/walk.lsrk	14	1	!=	==	refused	2	if node>=end or edges[node*2]!=end or size>count-end: return -1
+editing/walk.lsrk	14	1	>	>=	refused	2	if node>=end or edges[node*2]!=end or size>count-end: return -1
+editing/walk.lsrk	14	1	or	and	refused	2	if node>=end or edges[node*2]!=end or size>count-end: return -1
+editing/walk.lsrk	16	1	end!=count	false	SURVIVED	52	if end!=count: return -1
+editing/walk.lsrk	19	1	<	<=	refused	1	for i in members..<roots: stack[i]=roots-1-(i-members)
+editing/walk.lsrk	22	1	top!=0	false	refused	2	while top!=0:
+editing/walk.lsrk	29	1	<	<=	refused	1	for i in 0..<size: stack[top+i]=first+(size-1-i)

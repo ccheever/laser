@@ -67,9 +67,10 @@ impl Rows {
             {
                 1 => return,
                 0 => {
-                    self.index.resize(self.index.len() * 2, 0);
+                    self.index
+                        .resize(crate::capacity::grow(self.index.len()), 0);
                     for buf in [&mut self.bytes, &mut self.a, &mut self.b] {
-                        buf.resize(buf.len() * 2, 0);
+                        buf.resize(crate::capacity::grow(buf.len()), 0);
                     }
                 }
                 _ => unreachable!("invalid comparison channel"),

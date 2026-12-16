@@ -1,0 +1,63 @@
+from "parser.lsrk" import CsParser, CsResult, cs_p_block_open, cs_p_block_next, cs_p_block_resume, cs_p_block_close, cs_p_discard_begin
+
+// Only one suspended request per frame. The cursor and event log
+// advance on a refused child. Disabled side effects never escape.
+pub record CsChildBlock:
+  mark: u32
+  count: u32
+  phase: u32
+  disabled: u32
+  start: u32
+  pending: u32
+
+fn cs_child_load(s: CsChildBlock, edit frame: Slice[u32]) -> bool:
+  requires frame.len>=5
+  if s.phase>2: return false
+  frame[0]=s.mark
+  frame[1]=s.count
+  frame[2]=s.phase
+  frame[3]=s.disabled
+  frame[4]=s.start
+  return true
+
+fn cs_child_frame(frame: Slice[u32], pending: u32) -> CsChildBlock:
+  return CsChildBlock(mark: frame[0], count: frame[1], phase: frame[2], disabled: frame[3], start: frame[4], pending:)
+
+fn cs_child_valid(p: CsParser, tokens: Slice[u32]) -> bool:
+  return p.pos<p.tokens and p.tokens<=tokens.len/11
+
+pub fn cs_child_block(edit p: CsParser, tokens: Slice[u32], text: Slice[u8]) -> CsChildBlock:
+  var frame: FixedArray[u32,5]=fixed_new()
+  var code: u32=4294967295
+  if cs_child_valid(p:, tokens:):
+    code=cs_p_block_open(edit p:, tokens:, text:, edit frame: frame.as_mut_slice())
+  return cs_child_frame(frame: frame.as_slice(), pending: code)
+
+// Return 0 for close, 1 for a live item and 2 for an isolated item.
+// Errors make this block terminal. Keep saved alive across the call.
+pub fn cs_child_next(edit block: CsChildBlock, edit p, edit saved: CsParser, tokens: Slice[u32], text: Slice[u8]) -> u32:
+  if block.pending!=0 or not cs_child_valid(p:, tokens:): return 4294967295
+  var frame: FixedArray[u32,5]=fixed_new()
+  if not cs_child_load(s: block, edit frame: frame.as_mut_slice()): return 4294967295
+  let phase=cs_p_block_next(edit p:, tokens:, text:, edit frame: frame.as_mut_slice())
+  saved=p
+  if phase==2: saved=cs_p_discard_begin(edit p:)
+  block=cs_child_frame(frame: frame.as_slice(), pending: phase)
+  return phase
+
+pub fn cs_child_resume(edit block: CsChildBlock, edit p: CsParser, saved: CsParser, tokens: Slice[u32], item: CsResult, edit events, edit items: Slice[u32]) -> u32:
+  if block.pending!=1 and block.pending!=2: return 4294967295
+  if saved.pos!=block.start or saved.tokens!=p.tokens or not cs_child_valid(p:, tokens:): return 4294967295
+  var frame: FixedArray[u32,5]=fixed_new()
+  if not cs_child_load(s: block, edit frame: frame.as_mut_slice()): return 4294967295
+  let status=cs_p_block_resume(edit p:, tokens:, saved:, item:, edit frame: frame.as_mut_slice(), edit events:, edit items:)
+  block=cs_child_frame(frame: frame.as_slice(), pending: 0)
+  if status!=0: block.pending=4294967295
+  return status
+
+pub fn cs_child_close(edit block: CsChildBlock, edit p: CsParser, tokens: Slice[u32], required: bool, edit events: Slice[u32]) -> CsResult:
+  if block.pending!=0 or block.phase!=0 or not cs_child_valid(p:, tokens:): return CsResult(status: 4294967295, value: 0)
+  var frame: FixedArray[u32,5]=fixed_new()
+  if not cs_child_load(s: block, edit frame: frame.as_mut_slice()): return CsResult(status: 4294967295, value: 0)
+  block.pending=4294967295
+  return cs_p_block_close(edit p:, tokens:, frame: frame.as_slice(), required:, edit events:)

@@ -1,6 +1,6 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-gpu/metal/src/compute.rs,162,src,partial,3,gm_passes.lsrk,K checks thread counts and owns cache decisions. Rust retains objects and length arrays and dispatches.
-gpu/metal/src/render.rs,283,src,partial,3,gm_passes.lsrk,K caches pipelines and bind groups and tracks vertex spans and dirty masks. Rust retains bindings and issues encoder operations.
-gpu/metal/tests/compute_parity.rs,955,test,untouched,0,,Original Rust fixture or implementation.
-gpu/metal/tests/parity.rs,835,test,untouched,0,,Original Rust fixture or implementation.
-gpu/metal/tests/support/mod.rs,152,test,untouched,0,,Original Rust fixture or implementation.
+gpu/metal/src/compute.rs,162,src,partial,3,gm_passes.lsrk,"K checks thread counts and owns cache decisions, tracked lengths and size upload requests. Rust retains objects, finds bindings, packs size fields and dispatches."
+gpu/metal/src/render.rs,283,src,partial,3,gm_passes.lsrk,"K caches pipelines and groups, tracks vertex spans and dirty masks, and decides independent stage size uploads. Rust finds bindings, packs size fields and issues encoder operations."
+gpu/metal/tests/compute_parity.rs,955,test,replayed,3,gm_passes.lsrk ../validation/gm_validation.lsrk,All four unchanged cases call K thread admission. Three also run the pass cache and stage lengths. The refusal case checks preflight.
+gpu/metal/tests/parity.rs,835,test,replayed,3,gm_passes.lsrk ../transfers/gm_transfers.lsrk ../shared/gm_copy.lsrk ../shared/gm_owners.lsrk,All 27 cases defined here run in isolation. Twenty-two exercise the pass cache and stage lengths. Five exercise texture transfers.
+gpu/metal/tests/support/mod.rs,152,test,untouched,0,,Rust helpers for baking and comparing unmodified frames. No independent test case.

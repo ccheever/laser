@@ -10,3 +10,17 @@ pub fn test_ses_inspect_reply() -> bool:
 	if ses_inspect_pretty(src: b"[]", newline: true, edit dst: buf.as_mut_slice().take_mut(2))!=-1: return false
 	if ses_inspect_pretty(src: b"[1,2]", newline: true, edit dst: buf.as_mut_slice())!=13: return false
 	return buf.as_slice().eq_at(0,b"[\n  1,\n  2\n]\n")
+
+pub fn test_ses_inspect_json_pages() -> bool:
+	var s=SesInspectJson(depth: 0, quoted: false, escape: false, previous: 0)
+	var dst: FixedArray[u8, 32]=fixed_new()
+	if ses_inspect_pretty_page(src: b"[", following: 93, last: false, newline: true, edit state: s, edit dst: dst.as_mut_slice())!=1: return false
+	if s.depth!=1 or s.previous!=91: return false
+	if ses_inspect_pretty_page(src: b"]", following: 0, last: true, newline: true, edit state: s, edit dst: dst.as_mut_slice().take_mut(1))!=-1: return false
+	if s.depth!=1 or s.previous!=91: return false
+	if ses_inspect_pretty_page(src: b"]", following: 0, last: true, newline: true, edit state: s, edit dst: dst.as_mut_slice())!=2: return false
+	if s.depth!=0 or not dst.as_slice().eq_at(0,b"]\n"): return false
+	if ses_inspect_pretty_page(src: b"\x22a\x5c", following: 34, last: false, newline: false, edit state: s, edit dst: dst.as_mut_slice())!=3: return false
+	if not s.quoted or not s.escape: return false
+	if ses_inspect_pretty_page(src: b"\x22,:\x22", following: 0, last: true, newline: false, edit state: s, edit dst: dst.as_mut_slice())!=4: return false
+	return not s.quoted and not s.escape

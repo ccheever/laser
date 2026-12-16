@@ -1,6 +1,7 @@
 pub fn test_gv_objects_registration() -> bool:
 	facets fuel
 	var registry: Arena[GvShaderEntry]=arena_new(0)
+	var directories: Arena[GvReflectionView]=arena_new(0)
 	var modules: Arena[GvObjectsModule]=arena_new(0)
 	var names: Arena[u8]=arena_new(0)
 	var words: Arena[u32]=arena_new(0)
@@ -9,20 +10,27 @@ pub fn test_gv_objects_registration() -> bool:
 	code[0]=17
 	code[1]=19
 	entries[0]=gv_objects_fixture_module(stage: 3, start: 0, count: 1, ordinal: 0)
-	for i in 0..<9:
+	for i in 0..<11:
 		var row=gv_objects_fixture_module(stage: 1, start: 1, count: 2, ordinal: 1)
 		if i==0: row.native=0
-		if i==1: row.stage=2
-		if i==2: row.stage=4
-		if i==3: row.name=GvSpan(start: 5, count: 0)
-		if i==4: row.name=GvSpan(start: 3, count: 2)
+		var entry=row.entry
+		if i==1: entry.stage=2
+		if i==2: entry.stage=4
+		if i==3: entry.name=5
+		if i==4: entry.name=3
 		if i==5: row.code=GvSpan(start: 2, count: 1)
-		if i==6: row.name=GvSpan(start: 2, count: 2)
+		if i==6: entry.name=2
+		if i==7: entry.generation=4
+		if i==8: entry.error=18
+		row.entry=entry
 		entries[1]=row
-		let status=gv_objects_register(edit registry:, edit modules:, edit names:, edit words:, key: 1, generation: 3, capabilities: 9, entries: entries.as_slice(), text: b"abc\x00", code: code.as_slice())
-		if i<7:
-			if status!=2 or registry.len+modules.len+names.len+words.len!=0: return false
-		else if i==7:
+		let status=gv_objects_register(edit registry:, edit directories:, edit modules:, edit names:, edit words:, key: 1, generation: 3, capabilities: 9, entries: entries.as_slice(), text: b"abc\x00", code: code.as_slice())
+		if i<9:
+			var want: u32=2
+			if i==7: want=4
+			if i==8: want=18
+			if status!=want or registry.len+directories.len+modules.len+names.len+words.len!=0: return false
+		else if i==9:
 			if status!=0: return false
 		else if status!=4: return false
 	if registry.len!=1 or modules.len!=2 or words.len!=2 or names.len!=5: return false
@@ -30,15 +38,16 @@ pub fn test_gv_objects_registration() -> bool:
 	if shader.word_count!=2 or shader.capabilities!=9 or shader.published!=1: return false
 	if names.at(1)!=0 or names.at(4)!=0 or words.at(1)!=19: return false
 	let item=modules.at(0)
-	if item.x!=8 or item.y!=4 or item.z!=2: return false
+	if item.entry.local_x!=8 or item.entry.local_y!=4 or item.entry.local_z!=2: return false
 	var selected: u32=17
 	let span=GvSpan(start: 0, count: 1)
-	if gv_objects_entry(registry:, modules:, names:, key: 1, generation: 4, stage: 3, frame: b"a", request: span, edit selected:)!=4: return false
+	if gv_objects_entry(registry:, directories:, modules:, names:, key: 1, generation: 4, stage: 3, frame: b"a", request: span, edit selected:)!=4: return false
 	return selected==17
 
 pub fn test_gv_objects_registration_first_error() -> bool:
 	facets fuel
 	var registry: Arena[GvShaderEntry]=arena_new(0)
+	var directories: Arena[GvReflectionView]=arena_new(0)
 	var modules: Arena[GvObjectsModule]=arena_new(0)
 	var names: Arena[u8]=arena_new(0)
 	var words: Arena[u32]=arena_new(0)
@@ -46,10 +55,46 @@ pub fn test_gv_objects_registration_first_error() -> bool:
 	var code: FixedArray[u32, 2]=fixed_new()
 	entries[0]=gv_objects_fixture_module(stage: 2, start: 0, count: 1, ordinal: 0)
 	entries[1]=gv_objects_fixture_module(stage: 3, start: 0, count: 1, ordinal: 1)
-	let status=gv_objects_register(edit registry:, edit modules:, edit names:, edit words:, key: 1, generation: 3, capabilities: 0, entries: entries.as_slice(), text: b"a", code: code.as_slice())
-	if status!=2 or registry.len+modules.len+names.len+words.len!=0: return false
+	let status=gv_objects_register(edit registry:, edit directories:, edit modules:, edit names:, edit words:, key: 1, generation: 3, capabilities: 0, entries: entries.as_slice(), text: b"a", code: code.as_slice())
+	if status!=2 or registry.len+directories.len+modules.len+names.len+words.len!=0: return false
 	let pending=GvShaderEntry(key: 1, generation: 3, capabilities: 0, stages: 0, words: 0, word_count: 0, reflection: 0, published: 0)
 	if not registry.push(pending): return false
 	var selected: u32=3
 	let span=GvSpan(start: 0, count: 1)
-	return gv_objects_entry(registry:, modules:, names:, key: 1, generation: 3, stage: 3, frame: b"a", request: span, edit selected:)==4 and selected==3
+	return gv_objects_entry(registry:, directories:, modules:, names:, key: 1, generation: 3, stage: 3, frame: b"a", request: span, edit selected:)==4 and selected==3
+
+pub fn test_gv_objects_reflection_directory() -> bool:
+	facets fuel
+	var registry: Arena[GvShaderEntry]=arena_new(0)
+	var short: Arena[GvShaderEntry]=arena_new(1)
+	var directories: Arena[GvReflectionView]=arena_new(0)
+	var modules: Arena[GvObjectsModule]=arena_new(0)
+	var names: Arena[u8]=arena_new(0)
+	var words: Arena[u32]=arena_new(0)
+	var entries: FixedArray[GvObjectsModule,2]=fixed_new()
+	var code: FixedArray[u32,2]=fixed_new()
+	for i in 0..<2:
+		entries[i]=gv_objects_fixture_module(stage: i, start: 0, count: 1, ordinal: i)
+	if gv_objects_register(edit registry: short, edit directories:, edit modules:, edit names:, edit words:, key: 1, generation: 3, capabilities: 0, entries: entries.as_slice(), text: b"a", code: code.as_slice())!=3: return false
+	if directories.len+modules.len+words.len+names.len!=0: return false
+	for i in 0..<2:
+		if gv_objects_register(edit registry:, edit directories:, edit modules:, edit names:, edit words:, key: i, generation: 3, capabilities: 0, entries: entries.as_slice(), text: b"a", code: code.as_slice())!=0: return false
+	let shader=registry.at(1)
+	if shader.reflection!=1 or shader.words!=2: return false
+	let original=directories.at(1)
+	if original.entries!=2 or original.entry_count!=2: return false
+	for i in 0..<5:
+		var view=original
+		var selected: u32=99
+		if i==1: view.generation=4
+		if i==2: view.error=25
+		if i==3: view.entry_count=3
+		if i==4: directories.pop()
+		else: directories[1]=view
+		let status=gv_objects_entry(registry:, directories:, modules:, names:, key: 1, generation: 3, stage: 1, frame: b"a", request: GvSpan(start: 0, count: 1), edit selected:)
+		if i==0:
+			if status!=0 or selected!=3: return false
+		else if i==2:
+			if status!=25: return false
+		else if status!=4 or selected!=99: return false
+	return true

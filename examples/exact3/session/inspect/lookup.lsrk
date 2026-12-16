@@ -111,6 +111,14 @@ fn ses_inspect_node(src: Slice[u8], edit r: HostReader, edit w: HostWriter, edit
 	let labeled=host_byte(src:, edit r:)
 	if labeled==1:
 		let id=identity_string(src:, edit r:, edit w:, edit dst:)
+	else if labeled==3:
+		// Indirect IDs were escaped by ses_inspect_debug_page. A slot
+		// always occupies nine bytes and cannot be mistaken for text.
+		if src.len-r.pos<9: return false
+		let slot=src.tail(r.pos).take(9)
+		if ses_inspect_next(slot)>-2: return false
+		ses_inspect_put(edit w:, edit dst:, s: slot)
+		r.pos+=9
 	else if labeled==0: ses_inspect_put(edit w:, edit dst:, s: b"absent")
 	else: return false
 	return not r.bad
@@ -133,4 +141,22 @@ pub fn ses_inspect_located(file: Slice[u8], line, col, end_line, end_col: u32, n
 	while r.pos<nodes.len:
 		if not ses_inspect_node(src: nodes, edit r:, edit w:, edit dst:): return -2
 	ses_inspect_line(edit w:, edit dst:)
+	return host_result(w)
+
+// ID pages end on scalar boundaries. Exactly one pair of quotes encloses
+// all pages, including an empty ID. Escaping uses the host's Debug table.
+@export_abi
+pub fn ses_inspect_debug_page(src: Slice[u8], first, last: bool, edit dst: Slice[u8]) -> i64:
+	facets fuel
+	var w=HostWriter(at: 0, failed: false)
+	if first:
+		let ok=identity_byte(edit w:, edit dst:, x: 34)
+	var at: u32=0
+	while at<src.len:
+		let unit_value=base_scalar(s: src, at:)
+		if as_u32(unit_value)==4294967295: return -2
+		let emitted=identity_scalar(edit w:, edit dst:, cp: as_u32(unit_value))
+		at=as_u32(unit_value>>32)
+	if last:
+		let ok=identity_byte(edit w:, edit dst:, x: 34)
 	return host_result(w)

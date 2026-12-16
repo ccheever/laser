@@ -341,3 +341,66 @@ additional filtered child failures. No failure names changed from
 the pre-edit baseline. The 18 skipped, 18 corrupt-return and 18
 Rust-substitution controls were all refused. The comparison exited
 zero with matches_stock true and passed false in the rung 3 record.
+
+## December 16 follow-up
+
+[observed] The interrupted session had left paged text exports in
+parts.lsrk and their adapter in oracle/adapter/parts.rs. Inputs above
+1 MiB now reach K in loans of at most 1 MiB with u64 positions. This
+covers the design cut scan, signed diff writing, file windows and a
+streaming SHA-256 whose compression function is a checked copy of base
+007's. The generator compares both the direct and paged paths with the
+pinned Rust functions. It also checks that an impossible UTF-8 cut
+panics on both sides. Each of seven readers took 1,000,000 inputs on
+both paths, with 499,968 malformed UTF-8 cases. The parts sweep
+rejected 39 of 40. The survivor is the unreachable `off <= 60`
+guard, explained in mutation-survivors.tsv.
+
+[observed] Hosting adopted ses_host_argument over the shared
+SesAcceptedEdit rows before this group changed it to SesHostVisit
+batches. The joined build therefore rejected hosting/tables.lsrk.
+ses_host_argument has its old signature again and the batch search is
+now ses_host_visit. The generated link constructor was renamed
+ses_host_saved_link because hosting exports a different ses_host_link.
+The shared-row search replays the same 50 Rust lookup answers through
+new test_ses_host_shared_lookup cases, plus u32 boundary rows. The
+lookup sweep rejected 40 of 40 after the change. The standalone replay
+now has 137 cases on native-o3, ASan/UBSan, Pilot and wasm32. Lean
+approves 247 sites with 99 residual on each target.
+
+[observed] The joined build still fails for four reasons outside this
+group, listed in NOTES.md: duplicate CliRange (inspect and editing),
+a doubly inlined host writer (selection and hosting), stale forma and
+contract vendors (editing and checks), and origin's six-argument
+ses_under_root. oracle/joined.json records the failing build. No
+joined replay count is claimed this round.
+
+[observed] The pinned playwright-core 1.65.2 is now in the local Bun
+cache, and the lead's browser.py links it into the scratch tree. All
+nine unchanged browser cases in undo_tests.rs passed on both the stock
+and linked builds. The faults pass reruns each one with --ignored and
+SES_TRACE. Every case returned from ses_host_undo, ses_host_inverse,
+ses_host_splice, ses_host_head and the offer exports. The seeded
+journal case alone made 76 completions and 11 inverses. undo_tests.rs
+is now `replayed` at rung 2. The two enabled cases never call
+hosts::undo, and nothing in them could be sent to K.
+
+[observed] All 22 bindings refused each of SES_SKIP, SES_REPLACE and
+SES_ORIGINAL, plus the source_moved site control. Stock and linked
+matched exactly: 16 assigned, 9 browser and 14 dependent tests passed
+on each. The unfiltered package returned 101 on both, with the same
+195 failures, 248 passes and 76 ignored. The failure names match the
+earlier sandbox baseline. Rung 3 is still not claimed. The package is
+not clean on either side, and Rust still owns Held, the checked
+carrier and the typed values.
+
+[observed] Lookup benchmark, 100,000 searches over 64 rows, 11 paired
+samples at load average 43 to 64. Medians: Rust 935,333 ns, K
+2,302,917 ns, Rust control 898,500 ns. The median K to Rust ratio was
+2.46 and the median control to Rust ratio was 1.00. K remains slower.
+Machine load makes the absolute values noisy, so the earlier quieter
+run in git history is the better absolute baseline.
+
+[inferred] The rename churn suggests a shared registry of exported
+names in the joined library would help. A lead-side check could reject
+a group that changes a signature another group imports.

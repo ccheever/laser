@@ -50,7 +50,8 @@ def store_source():
     import retire
     unit = retire.source() + "\n" + "\n".join(fragment(here / p) for p in (
         "vendor/base/007/text.lsrk", "shared.lsrk", "flow/whitespace.lsrk",
-        "shared/flow.lsrk", "shared/item_rows.lsrk", "shared/retirement.lsrk", "flow/items.lsrk", "flow/store.lsrk"))
+        "shared/flow.lsrk", "shared/columns.lsrk", "shared/item_rows.lsrk",
+        "shared/mapped_sources.lsrk", "shared/retirement.lsrk", "flow/items.lsrk", "flow/store.lsrk"))
     return re.sub("^@export_abi\n", "", unit, flags=re.M).replace("pub fn ", "fn ")
 
 

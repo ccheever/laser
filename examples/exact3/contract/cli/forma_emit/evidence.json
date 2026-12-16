@@ -8,14 +8,14 @@
       {
         "command": "$LASER build emit.lsrk --release --lean --emit-abi abi --static-lib libemit.a",
         "exit": 0,
-        "approved": 1724,
-        "residual": 1043
+        "approved": 1767,
+        "residual": 1047
       },
       {
         "command": "$LASER build emit.lsrk --target=wasm32 --release --lean",
         "exit": 0,
-        "approved": 1724,
-        "residual": 1043
+        "approved": 1767,
+        "residual": 1047
       },
       {
         "command": "$LASER build bindings.lsrk --release --lean --static-lib libbindings.a",
@@ -57,6 +57,10 @@
       },
       {
         "command": "./sweep seam-sweep",
+        "exit": 0
+      },
+      {
+        "command": "./sweep parts",
         "exit": 0
       },
       {
@@ -363,16 +367,76 @@
       {
         "command": "$LASER test guards.lsrk --json --native-timeout-ms 3600000",
         "exit": 0,
-        "passed": 2,
-        "total": 2,
+        "passed": 10,
+        "total": 10,
         "entry": "complete",
         "test_report_version": 2
       },
       {
         "command": "$LASER test guards.lsrk --json --native-timeout-ms 3600000",
         "exit": 1,
-        "passed": 1,
-        "total": 2,
+        "passed": 9,
+        "total": 10,
+        "entry": "complete",
+        "test_report_version": 2,
+        "refused": true,
+        "file": "sort",
+        "fault": [
+          "missing>1",
+          "missing>2"
+        ],
+        "case": "missing_flag"
+      },
+      {
+        "command": "$LASER test guards.lsrk --json --native-timeout-ms 3600000",
+        "exit": 1,
+        "passed": 9,
+        "total": 10,
+        "entry": "complete",
+        "test_report_version": 2,
+        "refused": true,
+        "file": "sort",
+        "fault": [
+          "for i in 0..<2:",
+          "for i in 0..<1:"
+        ],
+        "case": "text_order"
+      },
+      {
+        "command": "$LASER test guards.lsrk --json --native-timeout-ms 3600000",
+        "exit": 1,
+        "passed": 9,
+        "total": 10,
+        "entry": "complete",
+        "test_report_version": 2,
+        "refused": true,
+        "file": "export",
+        "fault": [
+          "if bytes>left or left>0x7fffffffffffffff: return -1\n\treturn as_i64(left-bytes)",
+          "if left>0x7fffffffffffffff: return -1\n\treturn as_i64(left-%bytes)"
+        ],
+        "case": "charge_overrun"
+      },
+      {
+        "command": "$LASER test guards.lsrk --json --native-timeout-ms 3600000",
+        "exit": 1,
+        "passed": 8,
+        "total": 10,
+        "entry": "complete",
+        "test_report_version": 2,
+        "refused": true,
+        "file": "sort",
+        "fault": [
+          "if missing==1:",
+          "if false:"
+        ],
+        "case": "missing_name"
+      },
+      {
+        "command": "$LASER test guards.lsrk --json --native-timeout-ms 3600000",
+        "exit": 1,
+        "passed": 9,
+        "total": 10,
         "entry": "complete",
         "test_report_version": 2,
         "refused": true,
@@ -386,8 +450,8 @@
       {
         "command": "$LASER test guards.lsrk --json --native-timeout-ms 3600000",
         "exit": 1,
-        "passed": 1,
-        "total": 2,
+        "passed": 9,
+        "total": 10,
         "entry": "complete",
         "test_report_version": 2,
         "refused": true,
@@ -412,6 +476,7 @@
           "forma_export::route_fe_commit",
           "forma_export::route_fe_evict",
           "forma_export::route_fe_limit",
+          "forma_export::route_fe_prune",
           "forma_export::route_fe_retained",
           "forma_export::route_forma_export_run",
           "forma_export::route_kept",
@@ -420,6 +485,8 @@
           "forma_gen::route_fe_selected",
           "forma_gen::route_forma_gen_run",
           "forma_gen::route_screaming",
+          "forma_import::route_fe_order",
+          "forma_import::route_fe_part",
           "forma_import::route_fe_prefix",
           "forma_import::route_fe_sources",
           "forma_import::route_fe_walk",
@@ -443,6 +510,7 @@
           "forma_export::route_fe_commit",
           "forma_export::route_fe_evict",
           "forma_export::route_fe_limit",
+          "forma_export::route_fe_prune",
           "forma_export::route_fe_retained",
           "forma_export::route_forma_export_run",
           "forma_export::route_kept",
@@ -451,6 +519,8 @@
           "forma_gen::route_fe_selected",
           "forma_gen::route_forma_gen_run",
           "forma_gen::route_screaming",
+          "forma_import::route_fe_order",
+          "forma_import::route_fe_part",
           "forma_import::route_fe_prefix",
           "forma_import::route_fe_sources",
           "forma_import::route_fe_walk",
@@ -629,7 +699,7 @@
           "when::waking_asks_again_and_is_not_current_until_it_answers"
         ],
         "aborts": [
-          "thread '<unknown>' (1052016074) has overflowed its stack",
+          "thread '<unknown>' (1071084164) has overflowed its stack",
           "fatal runtime error: stack overflow, aborting",
           "  process didn't exit successfully: `$SCRATCH/emit-tree/target/debug/build/contract/166e12b600f7c823/out/it-166e12b600f7c823 --test-threads=2` (signal: 6, SIGABRT: process abort signal)"
         ],
@@ -1418,6 +1488,47 @@
           "command": "target/debug/build/contract/166e12b600f7c823/out/it-166e12b600f7c823 forma_icons::a_grouped_row_carries_an_svg_only_icon --exact --nocapture",
           "exit": 101
         },
+        "cost_probe": {
+          "command": "target/debug/build/contract/3dba7a75d3cdd228/out/compile_cost-3dba7a75d3cdd228 compile_cost --exact --nocapture",
+          "samples": [
+            {
+              "exit": 101,
+              "readings": [
+                35701792,
+                35401513,
+                35168481,
+                34673730,
+                34512729
+              ],
+              "minimum": 34512729,
+              "ceiling": 33762858
+            },
+            {
+              "exit": 0,
+              "readings": [
+                34398202,
+                34400899,
+                33708043,
+                33446384,
+                33682078
+              ],
+              "minimum": 33446384,
+              "ceiling": 33762858
+            },
+            {
+              "exit": 0,
+              "readings": [
+                34720148,
+                34655334,
+                33843789,
+                33723135,
+                33726309
+              ],
+              "minimum": 33723135,
+              "ceiling": 33762858
+            }
+          ]
+        },
         "dependent": {
           "ok": 19,
           "FAILED": 0,
@@ -1589,7 +1700,7 @@
           "when::waking_asks_again_and_is_not_current_until_it_answers"
         ],
         "aborts": [
-          "thread '<unknown>' (1052709287) has overflowed its stack",
+          "thread '<unknown>' (1072616158) has overflowed its stack",
           "fatal runtime error: stack overflow, aborting",
           "  process didn't exit successfully: `$SCRATCH/emit-tree/target/debug/build/contract/0fcc3c77f6fb1330/out/it-0fcc3c77f6fb1330 --test-threads=2` (signal: 6, SIGABRT: process abort signal)"
         ],
@@ -2378,6 +2489,47 @@
           "command": "target/debug/build/contract/0fcc3c77f6fb1330/out/it-0fcc3c77f6fb1330 forma_icons::a_grouped_row_carries_an_svg_only_icon --exact --nocapture",
           "exit": 101
         },
+        "cost_probe": {
+          "command": "target/debug/build/contract/2d43d5003e77cd55/out/compile_cost-2d43d5003e77cd55 compile_cost --exact --nocapture",
+          "samples": [
+            {
+              "exit": 101,
+              "readings": [
+                36046799,
+                35527081,
+                35141999,
+                35489277,
+                35008209
+              ],
+              "minimum": 35008209,
+              "ceiling": 33762858
+            },
+            {
+              "exit": 101,
+              "readings": [
+                35314405,
+                35345575,
+                35316577,
+                35547837,
+                34327159
+              ],
+              "minimum": 34327159,
+              "ceiling": 33762858
+            },
+            {
+              "exit": 101,
+              "readings": [
+                35497846,
+                35737868,
+                35288399,
+                34503392,
+                34043510
+              ],
+              "minimum": 34043510,
+              "ceiling": 33762858
+            }
+          ]
+        },
         "dependent": {
           "ok": 19,
           "FAILED": 0,
@@ -2390,11 +2542,16 @@
     ]
   },
   "base_snapshot": "007",
+  "failed_steps": [
+    "stock",
+    "adapted"
+  ],
   "sweep": "1112064 inputs per mapping",
   "seam_sweep": "1000000 app parameter and design choices\n1000000 metadata requests, 1000000 CSS selection and 1000000 retry comparisons, 1000000 stale replies refused",
+  "parts_sweep": "4294967297 bytes streamed in bounded loans\n1000000 orders, retention decisions and UTF-8 windows including offsets crossing 2^32",
   "walk_sweep": "1000000 single or directory walks and the 9999/10000/10001 file boundary",
   "parser_sweep": "1000000 differential cases each for CSS read, source pairs, directory actions and generation admission\n1000000 inputs per argument parser, baseline path, CSS importance, value and scope",
-  "wasm": "1095 wasm comparisons",
+  "wasm": "1102 wasm comparisons",
   "names": 87,
   "generate": {
     "fe_selected": 75,
@@ -2439,12 +2596,8 @@
     "fe_gen_design": 64,
     "fe_css_turn": 196
   },
-  "bypassed_entries": 36,
+  "bypassed_entries": 39,
   "rejected_cases": 861,
-  "failed_steps": [
-    "stock",
-    "adapted"
-  ],
   "regressions": [],
   "integrated": false,
   "additional_failures": [],

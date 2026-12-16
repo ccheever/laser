@@ -1,0 +1,148 @@
+from "rows.lsrk" import AtLinkField, AtLinkPath
+
+// Rust's Path::components skips trailing separators and interior ".".
+// ParentDir is a component in its own right. No UTF-8 conversion here.
+fn at_link_back(s: Slice[u8], end: u32) -> AtLinkField:
+	facets fuel
+	var p=end
+	while p!=0:
+		if s[p-1]==47:
+			p-=1
+			continue
+		let last=p
+		while p!=0 and s[p-1]!=47: p-=1
+		if last-p!=1 or s[p]!=46: return AtLinkField(start: p, end: last)
+	return AtLinkField(start: 0, end: 0)
+
+fn at_link_is(s: Slice[u8], part: AtLinkField, value: Slice[u8]) -> bool:
+	return part.end-part.start==value.len and s.eq_at(part.start,value)
+
+fn at_link_components(s: Slice[u8], edit rows: Slice[AtLinkPath], slot: u32) -> unit:
+	requires slot<rows.len
+	facets fuel
+	let file=at_link_back(s:, end: s.len)
+	let parent=at_link_back(s:, end: file.start)
+	let ancestor=at_link_back(s:, end: parent.start)
+	rows[slot]=AtLinkPath(file:, parent:, ancestor:)
+	return
+
+fn at_link_classify(s: Slice[u8], row: AtLinkPath) -> u32:
+	let file=row.file
+	let parent=row.parent
+	let ancestor=row.ancestor
+	if at_link_is(s:, part: file, value: b"TransportHost.swift"): return 3
+	if at_link_is(s:, part: file, value: b"IbexCarrier.swift") and at_link_is(s:, part: parent, value: b"swift") and at_link_is(s:, part: ancestor, value: b"apple"): return 4
+	let n=file.end-file.start
+	if n>6 and s.eq_at(file.end-6,b".swift"): return 2
+	if n>2 and s.eq_at(file.end-2,b".a"): return 0
+	return 1
+
+// Selection is stable. Modes: all, compile-only, separate, replace Ibex.
+// The two counts and transport bit publish only after every span is valid.
+@export_abi
+pub fn at_link_sources(mode: u32, sizes: Slice[u32], data: Slice[u8], edit ids: Slice[u32], edit info: Slice[u32]) -> bool:
+	facets fuel
+	if mode>3 or ids.len<sizes.len or info.len<3: return false
+	var parts: FixedArray[AtLinkPath,1]=fixed_new()
+	var classes: Arena[u8]=arena_new(0)
+	var cursor: u32=0
+	var transport: u32=0
+	for i in 0..<sizes.len:
+		if sizes[i]>data.len-cursor: return false
+		let path=data.tail(cursor).take(sizes[i])
+		at_link_components(s: path, edit rows: parts.as_mut_slice(), slot: 0)
+		let kind=at_link_classify(s: path, row: parts[0])
+		if kind==3: transport=1
+		if not classes.push(as_u8(kind)): return false
+		cursor+=sizes[i]
+	if cursor!=data.len: return false
+	var n: u32=0
+	for i in 0..<sizes.len:
+		let kind=classes.at(i)
+		if mode==1 and kind==0: continue
+		if mode==2 and kind<2: continue
+		if mode==3 and kind==4: continue
+		ids[n]=i
+		n+=1
+	let first=n
+	if mode==2:
+		for i in 0..<sizes.len:
+			if classes.at(i)>=2: continue
+			ids[n]=i
+			n+=1
+	info[0]=first
+	info[1]=n
+	info[2]=transport
+	return true
+
+fn at_link_cmp(data: Slice[u8], a,b: AtLinkField) -> i32:
+	facets fuel
+	return base_compare(a: data.take(a.end).tail(a.start), b: data.take(b.end).tail(b.start))
+
+// Merge the original and package usage-description maps in key order.
+// Equal keys take the later provider's value. IDs refer to whole pairs.
+fn at_link_overlay(data: Slice[u8], rows: Arena[AtLinkField], split: u32, edit dst: Slice[u32]) -> u32:
+	facets fuel
+	var left: u32=0
+	var right=split
+	var n: u32=0
+	while left<split or right<rows.len:
+		var cmp: i32=1
+		if right==rows.len:
+			cmp=-1
+		else if left<split:
+			cmp=at_link_cmp(data:, a: rows.at(left), b: rows.at(right))
+		if cmp<0:
+			dst[n]=left
+		else:
+			dst[n]=right
+		if cmp<=0: left+=1
+		if cmp>=0: right+=1
+		n+=1
+	return n
+
+// Keep pre-existing duplicate schemes. Append each new byte string once,
+// preserving the order in which the package provider supplied its rows.
+fn at_link_unique(data: Slice[u8], rows: Arena[AtLinkField], split: u32, edit dst: Slice[u32]) -> i64:
+	facets fuel
+	var heads: Arena[u32]=arena_new(0)
+	var links: Arena[u32]=arena_new(0)
+	for i in 0..<rows.len:
+		if not heads.push(0): return -1
+	var n: u32=0
+	for i in 0..<rows.len:
+		let row=rows.at(i)
+		var h: u32=2166136261
+		for j in row.start..<row.end:
+			h=(h^as_u32(data[j]))*%16777619
+		let bucket=h%rows.len
+		let head=heads.at(bucket)
+		var pos=head
+		while pos!=0:
+			if at_link_cmp(data:, a: row, b: rows.at(pos-1))==0: break
+			pos=links.at(pos-1)
+		if not links.push(head): return -1
+		if pos==0: heads[bucket]=i+1
+		if pos!=0 and i>=split: continue
+		dst[n]=i
+		n+=1
+	return as_i64(n)
+
+// Return an index projection. On malformed lengths or text write nothing.
+@export_abi
+pub fn at_link_plist(usage: bool, split: u32, sizes: Slice[u32], data: Slice[u8], edit ids: Slice[u32]) -> i64:
+	facets fuel
+	if split>sizes.len or ids.len<sizes.len: return -1
+	var rows: Arena[AtLinkField]=arena_new(0)
+	var cursor: u32=0
+	for i in 0..<sizes.len:
+		if sizes[i]>data.len-cursor: return -1
+		let next=cursor+sizes[i]
+		if not at_link_text_ok(s: data.tail(cursor).take(sizes[i])): return -1
+		let row=AtLinkField(start: cursor, end: next)
+		if usage and i!=0 and i!=split and at_link_cmp(data:, a: rows.at(i-1), b: row)>=0: return -1
+		if not rows.push(row): return -1
+		cursor=next
+	if cursor!=data.len: return -1
+	if usage: return as_i64(at_link_overlay(data:, rows:, split:, edit dst: ids))
+	return at_link_unique(data:, rows:, split:, edit dst: ids)

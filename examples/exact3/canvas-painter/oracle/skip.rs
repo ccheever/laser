@@ -51,16 +51,28 @@ macro_rules! probe {
                     .translate(&[])
                     .map(|p| p.0.len())
             ),
-            "sample_gradient" => {
+            "sample_gradient" | "sample_image" => {
                 use exact_gpu_painter::{Ink, PainterCommand};
                 let mut w = Writer::new();
-                w.op(Op::LinearGradient, &[1., 0., 0., 1., 0.]);
-                w.op(Op::FillGradient, &[1.]);
-                w.op(Op::FillRect, &[0., 0., 4., 2.]);
-                let list = Context::new([4, 2])
-                    .unwrap()
-                    .translate(&[&w.finish()])
+                let mut ctx = Context::new([4, 2]).unwrap();
+                if $which == "sample_gradient" {
+                    w.op(Op::LinearGradient, &[1., 0., 0., 1., 0.]);
+                    w.op(Op::FillGradient, &[1.]);
+                    w.op(Op::FillRect, &[0., 0., 4., 2.]);
+                } else {
+                    ctx.add_image(
+                        "a",
+                        Image {
+                            width: 1,
+                            height: 1,
+                            pixels: vec![[0; 4]],
+                        },
+                    )
                     .unwrap();
+                    w.op(Op::Image, &[1., 97.]);
+                    w.op(Op::DrawImage, &[1., 0., 0., 1., 1., 0., 0., 4., 2.]);
+                }
+                let list = ctx.translate(&[&w.finish()]).unwrap();
                 let sample = list
                     .0
                     .iter()
@@ -71,7 +83,7 @@ macro_rules! probe {
                         } => Some(shade.sample(0, 0).map(f32::to_bits)),
                         _ => None,
                     })
-                    .expect("expected a gradient");
+                    .expect("expected a shaded command");
                 format!("{sample:?}")
             }
             "translate" => format!(
@@ -138,13 +150,20 @@ fn compaction() {
             "FAIL loan grew after warmup"
         );
         assert_eq!(
-            port::COLLECT_CALLS.load(Ordering::Relaxed),
+            port::CALLS.load(Ordering::Relaxed),
             completed,
             "FAIL compactor bypass at {i}"
         );
     }
     let (live, _, words) = b.store_probe();
-    let calls = port::COLLECT_CALLS.load(Ordering::Relaxed);
+    let calls = port::CALLS.load(Ordering::Relaxed);
+    port::CHANGE.store(true, Ordering::Relaxed);
+    b.translate(&[]).unwrap();
+    assert_ne!(
+        b.store_probe().0,
+        initial,
+        "FAIL ignored K result for collect"
+    );
     println!("{completed} {calls} {initial} {live} {words}");
 }
 
@@ -155,29 +174,14 @@ fn main() {
     }
     let expected = probe!(stock, which.as_str());
     let got = probe!(port, which.as_str());
-    if which == "publish" {
-        assert_eq!(
-            port::PUBLISH_CALLS.load(std::sync::atomic::Ordering::Relaxed),
-            1,
-            "FAIL publication bypass"
-        );
-    }
-    if which == "sample_gradient" {
-        assert_eq!(
-            port::SAMPLE_GRADIENT_CALLS.load(std::sync::atomic::Ordering::Relaxed),
-            1,
-            "FAIL gradient bypass"
-        );
-    }
-    if which == "size" {
-        assert_eq!(
-            port::SIZE_CALLS.load(std::sync::atomic::Ordering::Relaxed),
-            1,
-            "FAIL size bypass"
-        );
-    }
-    if got != expected {
-        eprintln!("FAIL {which} {got:?} instead of {expected:?}");
-        std::process::exit(1)
-    }
+    assert_eq!(got, expected, "FAIL {which}");
+    use std::sync::atomic::Ordering;
+    assert_eq!(
+        port::CALLS.load(Ordering::Relaxed),
+        1,
+        "FAIL skipped {which}"
+    );
+    port::CHANGE.store(true, Ordering::Relaxed);
+    let changed = probe!(port, which.as_str());
+    assert_ne!(changed, expected, "FAIL ignored K result for {which}");
 }

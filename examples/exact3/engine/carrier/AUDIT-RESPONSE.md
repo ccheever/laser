@@ -59,3 +59,29 @@ child process and pipes stay in the process adapter. Staging, the lock
 and the Cargo run stay in the build adapter. serde still decodes non-Called
 Reply variants. A manifest that K refuses reports "invalid Cargo manifest",
 not toml's parse error text.
+
+## Third pass, 2026-12-15
+
+This pass answers the third audit (opus, revision 03cc742837, verdict
+VERIFIED WITH GAPS, kept in the lane directory as AUDIT.md). It moved to
+compiler 3214567e (Update 7) and merged origin/port/exact3 at 9103dc16
+before the final run. Every count below comes from the committed
+[evidence](evidence.json) of one full `MUTATION_JOBS=2 ./check.sh` run
+under 3214567e, which ended at 23:23.
+
+| Finding | Change | Check |
+| --- | --- | --- |
+| F1, check fails from a clean clone (R13, reader older than 007) | vendor/toml/reader.lsrk is now a byte copy of snapshot 007. The 16-word event layout (AVL index in words 13 to 15, child count and index root in words 8 and 9 of a container) needed ec_cargo and ec_patch_rows rewritten against it. The reader's separate short-storage status (-4294967297) is now STYLE_BAD-6, and the adapter grows events on it, up to u32::MAX. | R13 prints `toml/reader.lsrk: 007`. All 10 base copies and toml/position.lsrk equal 007. A `git archive` of the branch with LANE_ROOT, LANE and RUST_TREE unset passed `./check.sh build` for both crates, and the 245-file SHA-256 inventory was unchanged (at 4d9e115df8). test_ec_patch_retry covers events at 79 words (STYLE_BAD-6) and at 80. |
+| Declared difference: refusal text | ec_cargo_error renders toml's own parse error with base/toml/diagnostic.lsrk, vendored byte-equal to base/toml because no snapshot publishes it yet. For a joined path that is not UTF-8 it writes Cargo's lossy text through ec_lossy, a port of String::from_utf8_lossy. The adapter no longer says "invalid Cargo manifest" where Rust gives toml's text. | 13 Rust-recorded refusal vectors, 14 test_ec_lossy vectors, and test_ec_cargo_error_room for every short-buffer status. The generator adds 1,000,000 edited manifests (1 to 3 random edits each), comparing `patches()` and `manifest_path_deps` texts. 165,260 of them were written by both, and there were no differences. |
+| F2, R9 per adapter path | As in the style crate. Every `ffi::` call outside `#[test]` in the installed adapter (52 sites) is zeroed, then flipped, alone. A run that reached the site must then fail. Every adapter function must reach K or be listed in [oracle/rust-paths.tsv](oracle/rust-paths.tsv) (3 listed). | The first full run under this rule **failed**. Six sites changed no run: ec_config@build.rs:505, ec_post@drawing.rs:174, ec_queue@drawing.rs:78 and :145, ec_stream@process.rs:73 and ec_surface@lib.rs:230. [oracle/edges.rs](oracle/edges.rs) adds five public-API tests: an unreadable config path, a carrier that closes its input, a full queue with one `freed`, a send to a dead worker that returns its credit, and the worker roster against serde_json. All five pass against the original Rust crate (two runs in a scratch copy). Final result: 52 sites, 52 refused. 9 were refused by output alone and 1 (base_extent@lib.rs:7, in the vector example) by a 600 s timeout. 45 of 45 entries were refused when skipped. Per-site outcomes are in `adapter_site_probes.by_site`. |
+| F3 (style only) | Not applicable to the carrier. | |
+| F4, lone f32 literal | vendor/num/text.lsrk writes the two thresholds as `f32_from_bits(0x38d1b717)` and `f32_from_bits(0x5a0e1bca)`, which are bit-identical to 0.0001f32 and 1e16f32. | It is the one vendored copy that differs from its source. [oracle/vendor-sources.tsv](oracle/vendor-sources.tsv) records the hashes of both files and the reason. The check fails if either changes (watched with an edited copy and an edited source). |
+| M9, equivalent survivor | Recorded in [mutation-survivors.tsv](mutation-survivors.tsv) with the auditor's reason: bt_calendar writes nanoseconds only with seconds. | |
+| Vendored copies by content | Every vendored copy outside base and TOML (30 files) must equal the live source named in vendor-sources.tsv. After the merge, style_api/json.lsrk and num/records.lsrk were refreshed. The new JSON reader refuses `\u+041`, as serde_json does, where the old copy read it as `A`. | Four reply-kind vectors were added first. On the old copy 3 fail, and on the refreshed copy all 218 tests pass. The call and answer generator now draws a `\u+041` text. |
+| kmutate (STEER 2, Update 7) | cargo.lsrk and manifest.lsrk, the implementation files edited in this pass, were swept under 3214567e with seed 2 and 60 edits each. The inputs are hashed in [oracle/km/second-audit/sweep5/inputs.sha256](oracle/km/second-audit/sweep5/inputs.sha256). The other seven files did not change, and their 335a4d45 sweeps stand with that pin. | 120 seeded, 113 refused, 7 survived. Five survivors got a test or vector (test_ec_cargo_error_room, test_ec_hex_upper_room, the U+001F patch vector and the lossy vectors), each confirmed by a directed edit. Two are equivalent rows (cargo 75, manifest 405). Directed edits went from 146 to 166. |
+| Compiler 3214567e | The whole check was rerun, the Rust comparison included. | Lean 3,417 approved and 1,640 residual on native64 and on wasm32. Replay 218/218 on native-o3, native-asan-ubsan and pilot. Wasm 218. 166/166 directed edits refused on native and Wasm. Suite 31 passed and 2 ignored; cold 2, draw_adapter 3, drawing 3 and edges 5 passed; 152 linked vectors matched. Generated, with no differences: answer, call, listing, manifest_name, patches, paths and edited documents 1,000,000 each; 1,000,000 written patch documents out of 1,063,922 generated. |
+
+Remaining Rust work is named in [coverage.csv](coverage.csv). It is
+unchanged except for build.rs, where the refusal texts are now K. A
+manifest of 4 GiB or more cannot be passed to K as one u32-indexed
+slice.

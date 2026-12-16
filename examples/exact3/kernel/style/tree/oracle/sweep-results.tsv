@@ -1,0 +1,97 @@
+file	line	class	was	became	result	seconds	source
+tree/compose.lsrk	8	1	<	<=	refused	12	if origin>=rows.len or rows.len>nodes.len/2 or document.len!=4 or data.len<520: return invalid
+tree/compose.lsrk	8	1	origin>=rows.len or rows.len>nodes.len/2 or document.len!=4 or data.len<520	true	refused	15	if origin>=rows.len or rows.len>nodes.len/2 or document.len!=4 or data.len<520: return invalid
+tree/compose.lsrk	8	1	or	and	refused	10	if origin>=rows.len or rows.len>nodes.len/2 or document.len!=4 or data.len<520: return invalid
+tree/compose.lsrk	8	1	origin>=rows.len or rows.len>nodes.len/2 or document.len!=4 or data.len<520	false	refused	11	if origin>=rows.len or rows.len>nodes.len/2 or document.len!=4 or data.len<520: return invalid
+tree/compose.lsrk	8	1	>	>=	refused	9	if origin>=rows.len or rows.len>nodes.len/2 or document.len!=4 or data.len<520: return invalid
+tree/compose.lsrk	8	1	or	and	refused	8	if origin>=rows.len or rows.len>nodes.len/2 or document.len!=4 or data.len<520: return invalid
+tree/compose.lsrk	8	1	>=	>	refused	7	if origin>=rows.len or rows.len>nodes.len/2 or document.len!=4 or data.len<520: return invalid
+tree/compose.lsrk	8	1	or	and	refused	9	if origin>=rows.len or rows.len>nodes.len/2 or document.len!=4 or data.len<520: return invalid
+tree/compose.lsrk	8	1	!=	==	refused	8	if origin>=rows.len or rows.len>nodes.len/2 or document.len!=4 or data.len<520: return invalid
+tree/compose.lsrk	11	1	count>256	true	refused	14	if count>256: return invalid
+tree/compose.lsrk	11	1	>	>=	refused	12	if count>256: return invalid
+tree/compose.lsrk	11	1	count>256	false	refused	8	if count>256: return invalid
+tree/compose.lsrk	14	1	<	<=	refused	3	for i in 0..<count:
+tree/compose.lsrk	17	2	<<	>>	refused	10	let bit=as_u64(1)<<(id&63)
+tree/compose.lsrk	18	1	!=	==	refused	13	let doc=(document[word]&bit)!=0
+tree/compose.lsrk	19	1	true	false	refused	8	let source=ks_tree_resolve(origin:,id:,mode: 1,column:,inherited: true,document: doc,rows:,nodes:,index:,edges:)
+tree/compose.lsrk	20	2	>>	<<	refused	8	let tag=as_u32(source>>32)
+tree/compose.lsrk	22	1	tag==6	true	refused	14	if tag==6: return invalid
+tree/compose.lsrk	22	1	tag==6	false	refused	10	if tag==6: return invalid
+tree/compose.lsrk	22	1	==	!=	refused	8	if tag==6: return invalid
+tree/compose.lsrk	23	1	==	!=	refused	12	if tag==1:
+tree/compose.lsrk	23	1	tag==1	false	refused	14	if tag==1:
+tree/compose.lsrk	23	1	tag==1	true	refused	8	if tag==1:
+tree/compose.lsrk	25	1	false	true	refused	13	let local=ks_tree_mask_word(row: rows[handle],word:,written: false)
+tree/compose.lsrk	26	1	==	!=	refused	11	if (local&bit)==0: continue
+tree/compose.lsrk	26	1	(local&bit)==0	true	refused	9	if (local&bit)==0: continue
+tree/compose.lsrk	26	1	(local&bit)==0	false	refused	7	if (local&bit)==0: continue
+tree/compose.lsrk	28	1	not ks_props_set(edit table: plan,edit data: staged.as_mut_slice(),id:,value:)	false	refused	13	if not ks_props_set(edit table: plan,edit data: staged.as_mut_slice(),id:,value:): return invalid
+tree/compose.lsrk	28	1	not	(removed)	refused	7	if not ks_props_set(edit table: plan,edit data: staged.as_mut_slice(),id:,value:): return invalid
+tree/compose.lsrk	28	1	not ks_props_set(edit table: plan,edit data: staged.as_mut_slice(),id:,value:)	true	refused	11	if not ks_props_set(edit table: plan,edit data: staged.as_mut_slice(),id:,value:): return invalid
+tree/compose.lsrk	35	1	plan.width!=256 or data.len<520 or first>=256	true	refused	13	if plan.width!=256 or data.len<520 or first>=256: return ks_initial_end()
+tree/compose.lsrk	35	1	plan.width!=256 or data.len<520 or first>=256	false	refused	9	if plan.width!=256 or data.len<520 or first>=256: return ks_initial_end()
+tree/compose.lsrk	35	1	or	and	refused	11	if plan.width!=256 or data.len<520 or first>=256: return ks_initial_end()
+tree/compose.lsrk	35	1	<	<=	refused	14	if plan.width!=256 or data.len<520 or first>=256: return ks_initial_end()
+tree/compose.lsrk	35	1	or	and	refused	9	if plan.width!=256 or data.len<520 or first>=256: return ks_initial_end()
+tree/compose.lsrk	35	1	!=	==	refused	8	if plan.width!=256 or data.len<520 or first>=256: return ks_initial_end()
+tree/compose.lsrk	35	1	>=	>	SURVIVED	7	if plan.width!=256 or data.len<520 or first>=256: return ks_initial_end()
+tree/compose.lsrk	37	1	id==256	false	refused	12	if id==256: return ks_initial_end()
+tree/compose.lsrk	37	1	==	!=	refused	11	if id==256: return ks_initial_end()
+tree/compose.lsrk	37	1	id==256	true	refused	9	if id==256: return ks_initial_end()
+tree/attributes.lsrk	5	1	>=	>	refused	6	if keys[i].id>=id: return i
+tree/attributes.lsrk	5	1	keys[i].id>=id	true	refused	8	if keys[i].id>=id: return i
+tree/attributes.lsrk	5	1	keys[i].id>=id	false	refused	7	if keys[i].id>=id: return i
+tree/attributes.lsrk	12	1	or	and	refused	6	if list.first!=0 or n>keys.len or n>values.len or value.tag>3: return 0
+tree/attributes.lsrk	12	1	>	>=	refused	7	if list.first!=0 or n>keys.len or n>values.len or value.tag>3: return 0
+tree/attributes.lsrk	12	1	>	>=	refused	6	if list.first!=0 or n>keys.len or n>values.len or value.tag>3: return 0
+tree/attributes.lsrk	12	1	or	and	refused	10	if list.first!=0 or n>keys.len or n>values.len or value.tag>3: return 0
+tree/attributes.lsrk	12	1	list.first!=0 or n>keys.len or n>values.len or value.tag>3	true	refused	8	if list.first!=0 or n>keys.len or n>values.len or value.tag>3: return 0
+tree/attributes.lsrk	12	1	>	>=	refused	7	if list.first!=0 or n>keys.len or n>values.len or value.tag>3: return 0
+tree/attributes.lsrk	12	1	or	and	refused	6	if list.first!=0 or n>keys.len or n>values.len or value.tag>3: return 0
+tree/attributes.lsrk	13	1	value.tag==1 and value.bits>1	false	refused	6	if value.tag==1 and value.bits>1: return 0
+tree/attributes.lsrk	13	1	value.tag==1 and value.bits>1	true	refused	9	if value.tag==1 and value.bits>1: return 0
+tree/attributes.lsrk	13	1	and	or	refused	12	if value.tag==1 and value.bits>1: return 0
+tree/attributes.lsrk	13	1	>	>=	refused	9	if value.tag==1 and value.bits>1: return 0
+tree/attributes.lsrk	13	1	==	!=	refused	6	if value.tag==1 and value.bits>1: return 0
+tree/attributes.lsrk	15	1	<	<=	refused	1	for j in 0..<n:
+tree/attributes.lsrk	16	1	keys[j].id>=id	true	refused	10	if keys[j].id>=id:
+tree/attributes.lsrk	16	1	>=	>	refused	7	if keys[j].id>=id:
+tree/attributes.lsrk	16	1	keys[j].id>=id	false	refused	6	if keys[j].id>=id:
+tree/attributes.lsrk	20	1	<	<=	refused	8	if pos<n and keys[pos].id==id:
+tree/attributes.lsrk	20	1	pos<n and keys[pos].id==id	false	refused	8	if pos<n and keys[pos].id==id:
+tree/attributes.lsrk	20	1	==	!=	refused	7	if pos<n and keys[pos].id==id:
+tree/attributes.lsrk	22	1	>=	>	refused	8	if slot>=n: return 0
+tree/attributes.lsrk	22	1	slot>=n	true	refused	11	if slot>=n: return 0
+tree/attributes.lsrk	22	1	slot>=n	false	refused	9	if slot>=n: return 0
+tree/attributes.lsrk	24	1	==	!=	refused	7	if n==keys.len or n==values.len: return 0
+tree/attributes.lsrk	24	1	==	!=	refused	11	if n==keys.len or n==values.len: return 0
+tree/attributes.lsrk	24	1	n==keys.len or n==values.len	true	refused	7	if n==keys.len or n==values.len: return 0
+tree/attributes.lsrk	24	1	n==keys.len or n==values.len	false	refused	6	if n==keys.len or n==values.len: return 0
+tree/attributes.lsrk	37	1	or	and	refused	8	if list.first!=0 or n>keys.len or n>values.len: return absent
+tree/attributes.lsrk	37	1	>	>=	refused	9	if list.first!=0 or n>keys.len or n>values.len: return absent
+tree/attributes.lsrk	37	1	list.first!=0 or n>keys.len or n>values.len	true	refused	14	if list.first!=0 or n>keys.len or n>values.len: return absent
+tree/attributes.lsrk	37	1	>	>=	refused	13	if list.first!=0 or n>keys.len or n>values.len: return absent
+tree/attributes.lsrk	39	1	i==n or keys[i].id!=id or keys[i].value>=n	true	refused	6	if i==n or keys[i].id!=id or keys[i].value>=n: return absent
+tree/attributes.lsrk	39	1	or	and	refused	12	if i==n or keys[i].id!=id or keys[i].value>=n: return absent
+tree/attributes.lsrk	39	1	i==n or keys[i].id!=id or keys[i].value>=n	false	refused	10	if i==n or keys[i].id!=id or keys[i].value>=n: return absent
+tree/attributes.lsrk	39	1	>=	>	refused	9	if i==n or keys[i].id!=id or keys[i].value>=n: return absent
+tree/attributes.lsrk	47	1	==	!=	refused	10	if flags==0: return KsChoice(view: 0,value: 0,label: 0xffffffff,disabled: 0)
+tree/attributes.lsrk	47	1	flags==0	false	refused	10	if flags==0: return KsChoice(view: 0,value: 0,label: 0xffffffff,disabled: 0)
+tree/attributes.lsrk	47	1	flags==0	true	refused	9	if flags==0: return KsChoice(view: 0,value: 0,label: 0xffffffff,disabled: 0)
+tree/measure.lsrk	6	1	entry.unit>=order.len	false	refused	8	if entry.unit>=order.len: return 0
+tree/measure.lsrk	6	1	>=	>	refused	7	if entry.unit>=order.len: return 0
+tree/measure.lsrk	6	1	entry.unit>=order.len	true	refused	8	if entry.unit>=order.len: return 0
+tree/measure.lsrk	6	3	0	1	refused	6	if entry.unit>=order.len: return 0
+tree/measure.lsrk	17	3	1	0	refused	2	var leading: FixedArray[f32,1]=fixed_new()
+tree/measure.lsrk	17	3	1	2	SURVIVED	8	var leading: FixedArray[f32,1]=fixed_new()
+tree/measure.lsrk	19	2	>>	<<	refused	8	let root=f32_from_bits(as_u32(request.key>>32))
+tree/measure.lsrk	19	3	32	31	refused	7	let root=f32_from_bits(as_u32(request.key>>32))
+tree/measure.lsrk	19	3	32	33	refused	7	let root=f32_from_bits(as_u32(request.key>>32))
+tree/measure.lsrk	20	3	0	1	refused	9	var height=KsLineHeight(tag: 0,valueBits: 0)
+tree/measure.lsrk	20	3	0	1	refused	6	var height=KsLineHeight(tag: 0,valueBits: 0)
+tree/measure.lsrk	21	1	ks_len_leading(id: request.first,column:,root:,edit dst: leading.as_mut_slice())	true	refused	8	if ks_len_leading(id: request.first,column:,root:,edit dst: leading.as_mut_slice()):
+tree/measure.lsrk	21	1	ks_len_leading(id: request.first,column:,root:,edit dst: leading.as_mut_slice())	false	refused	8	if ks_len_leading(id: request.first,column:,root:,edit dst: leading.as_mut_slice()):
+tree/measure.lsrk	22	3	1	0	refused	8	height=KsLineHeight(tag: 1,valueBits: f32_to_bits(leading[0]))
+tree/measure.lsrk	22	3	0	1	refused	6	height=KsLineHeight(tag: 1,valueBits: f32_to_bits(leading[0]))
+tree/measure.lsrk	22	3	1	2	refused	9	height=KsLineHeight(tag: 1,valueBits: f32_to_bits(leading[0]))

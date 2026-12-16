@@ -1,0 +1,160 @@
+fn ast_eq(a, b: Slice[u8]) -> bool:
+	return a.len==b.len and base_compare(a:,b:)==0
+
+@export_abi
+pub fn ast_sdk(s: Slice[u8]) -> u32:
+	facets fuel
+	if base_ascii_eq(a: s,b: b"device") or base_ascii_eq(a: s,b: b"iphoneos") or base_ascii_eq(a: s,b: b"ios"): return 1
+	if base_ascii_eq(a: s,b: b"simulator") or base_ascii_eq(a: s,b: b"sim") or base_ascii_eq(a: s,b: b"iphonesimulator"): return 2
+	return 0
+
+// Static byte strings cross the const interface at build time only.
+fn ast_copy_text(s: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if s.len>dst.len: return -1
+	for i in 0..<s.len: dst[i]=s[i]
+	return as_i64(s.len)
+
+@export_abi
+pub fn ast_label(id: u32, edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if id==0: return ast_copy_text(s: b"device", edit dst:)
+	if id==1: return ast_copy_text(s: b"simulator", edit dst:)
+	if id==2: return ast_copy_text(s: b"ios-dev-host", edit dst:)
+	if id==3: return ast_copy_text(s: b"ios-sim-host", edit dst:)
+	if id==4: return ast_copy_text(s: b"aarch64-apple-ios", edit dst:)
+	if id==5: return ast_copy_text(s: b"aarch64-apple-ios-sim", edit dst:)
+	if id==6: return ast_copy_text(s: b"development", edit dst:)
+	if id==7: return ast_copy_text(s: b"release", edit dst:)
+	if id==8: return ast_copy_text(s: b"build.step", edit dst:)
+	return -2
+
+@export_abi
+pub fn ast_event(done: bool) -> u32:
+	// phase, status present and elapsed present
+	if done: return 7
+	return 0
+
+@export_abi
+pub fn ast_error(code,message: Slice[u8],edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if base_validate(code)!=as_u64(code.len) or base_validate(message)!=as_u64(message.len): return -1
+	var w=AstWriter(n: 0)
+	let _=ast_put(edit w:,edit dst:,s: code)
+	let _=ast_put(edit w:,edit dst:,s: b": ")
+	let _=ast_put(edit w:,edit dst:,s: message)
+	return as_i64(w.n)
+
+fn ast_escaped(x: u32) -> bool:
+	facets fuel
+	var lo: u32=0
+	var hi=AST_ESCAPED.len/8
+	while lo<hi:
+		let m=(lo+hi)/2
+		if x<AST_ESCAPED.read_u32_le(m*8): hi=m
+		else:
+			if x<AST_ESCAPED.read_u32_le(m*8+4): return true
+			lo=m+1
+	return false
+
+fn ast_debug(s: Slice[u8], fold: bool, edit w: AstWriter, edit dst: Slice[u8]) -> bool:
+	facets fuel
+	let _=ast_put(edit w:,edit dst:,s: b"\"")
+	var at: u32=0
+	var buf: FixedArray[u8,8]=fixed_new()
+	while at<s.len:
+		let r=base_scalar(s:,at:)
+		let x=as_u32(r)
+		if x==4294967295: return false
+		let start=at
+		at=as_u32(r>>32)
+		if x==0: let _=ast_put(edit w:,edit dst:,s: b"\\0")
+		else if x==9: let _=ast_put(edit w:,edit dst:,s: b"\\t")
+		else if x==10: let _=ast_put(edit w:,edit dst:,s: b"\\n")
+		else if x==13: let _=ast_put(edit w:,edit dst:,s: b"\\r")
+		else if x==34: let _=ast_put(edit w:,edit dst:,s: b"\\\"")
+		else if x==92: let _=ast_put(edit w:,edit dst:,s: b"\\\\")
+		else if fold and x>=65 and x<=90:
+			buf[0]=as_u8(x+32)
+			let _=ast_put(edit w:,edit dst:,s: buf.as_slice().take(1))
+		else if (x<32 or x>=127) and ast_escaped(x):
+			let _=ast_put(edit w:,edit dst:,s: b"\\u{")
+			let n=base_padded(x: as_u64(x),hex: true,upper: false,width: 1,at: 0,edit dst: buf.as_mut_slice())
+			let _=ast_put(edit w:,edit dst:,s: buf.as_slice().take(as_u32(n)))
+			let _=ast_put(edit w:,edit dst:,s: b"}")
+		else:
+			let _=ast_put(edit w:,edit dst:,s: s.tail(start).take(at-start))
+	let _=ast_put(edit w:,edit dst:,s: b"\"")
+	return true
+
+@export_abi
+pub fn ast_refusal(code: u32, s,extra: Slice[u8],edit dst: Slice[u8]) -> i64:
+	facets fuel
+	var w=AstWriter(n: 0)
+	if code==1: let _=ast_put(edit w:,edit dst:,s: b"unknown iOS sdk ")
+	if code==2: let _=ast_put(edit w:,edit dst:,s: b"unknown host style_column ")
+	if code==3: let _=ast_put(edit w:,edit dst:,s: b"invalid CFBundleIdentifier ")
+	if code==4:
+		let _=ast_put(edit w:,edit dst:,s: b"invalid ")
+		let _=ast_put(edit w:,edit dst:,s: extra)
+		let _=ast_put(edit w:,edit dst:,s: b" ")
+	if code==5: let _=ast_put(edit w:,edit dst:,s: b"invalid admitted_tables_mask ")
+	if code==6: let _=ast_put(edit w:,edit dst:,s: b"host.ios.minimumOS ")
+	if code==36: let _=ast_put(edit w:,edit dst:,s: b"two template shapes use ")
+	if code==37: let _=ast_put(edit w:,edit dst:,s: b"icon ")
+	if code==38:
+		let _=ast_put(edit w:,edit dst:,s: b"icon exceeds the catalogue limit")
+		return as_i64(w.n)
+	if not ast_debug(s:,fold: code==1 or code==2,edit w:,edit dst:): return -1
+	if code==1: let _=ast_put(edit w:,edit dst:,s: b"; use \x60device\x60 or \x60simulator\x60")
+	if code==3: let _=ast_put(edit w:,edit dst:,s: b"; use reverse-DNS ASCII labels")
+	if code==4: let _=ast_put(edit w:,edit dst:,s: b"; expected 1 to 3 dot-separated numeric components")
+	if code==6:
+		let _=ast_put(edit w:,edit dst:,s: b" < host minimum ")
+		let _=ast_put(edit w:,edit dst:,s: extra)
+	if code==36: let _=ast_put(edit w:,edit dst:,s: b", give the assets distinct paths")
+	if code==37:
+		let _=ast_put(edit w:,edit dst:,s: b": ")
+		let _=ast_put(edit w:,edit dst:,s: extra)
+	return as_i64(w.n)
+
+// The adapter lends an already decoded Value as JSON. Visit only direct
+// members. Nested containers need a depth counter, never a parser stack.
+// For a manifest, descend into the top-level grants array only.
+fn ast_value_has(s: Slice[u8], manifest: bool) -> bool:
+	facets fuel
+	var depth: u32=0
+	var i: u32=0
+	var grants=false
+	while i<s.len:
+		let c=s[i]
+		if c==34:
+			let end=base_skip_string(s:,start: i)
+			if end==0: return false
+			if not manifest and depth==1 and cl_json_word(s:,lo: i,hi: end,word: b"sqlite"): return true
+			if manifest:
+				if depth==1 and s[0]==123:
+					let colon=base_skip_ws(s:,at: end)
+					if colon<s.len and s[colon]==58:
+						let v=base_skip_ws(s:,at: colon+1)
+						grants=v<s.len and s[v]==91 and cl_json_word(s:,lo: i,hi: end,word: b"grants")
+				if grants and depth==2 and cl_json_word(s:,lo: i,hi: end,word: b"clipboard.write"): return true
+			i=end
+			continue
+		if c==91 or c==123: depth+=1
+		if c==93 or c==125:
+			if depth==0: return false
+			depth-=1
+		i+=1
+	return false
+
+@export_abi
+pub fn ast_clipboard(required: bool, counts: Slice[u32], manifest: Slice[u8]) -> u32:
+	facets fuel
+	let answer=cl_clipboard_writer(required:,arities: counts,manifest:)
+	if answer!=4: return answer
+	// Only the shared JSON reader's depth refusal can arise here for
+	// a serialized Value. Retain all other malformed-input diagnostics.
+	if as_u32(cl_read_grant(manifest))!=35: return 4
+	if ast_value_has(s: manifest,manifest: true): return 1
+	return 3

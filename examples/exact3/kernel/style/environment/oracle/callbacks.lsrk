@@ -1,0 +1,115 @@
+@export_abi
+fn test_ks_env_imports() -> bool:
+	var w: FixedArray[u32,21]=fixed_new()
+	var e=ks_env_new(top: 0x3f800000,right: 0x40000000,bottom: 0x40400000,left: 0x40800000)
+	var d=ks_dimension_new()
+	d.aBits=0x3f800000
+	d.tag=5
+	d.edge=3
+	let v=ks_env_substitute(e:,words: w.as_slice(),d:)
+	if v.tag!=2 or v.aBits!=0x40a00000: return false
+	d.edge=4
+	if ks_env_substitute(e:,words: w.as_slice(),d:).tag!=10: return false
+	d.edge=1
+	d.tag=6
+	d.kind=4
+	e.regions=1
+	w[18]=0x41000000
+	let r=ks_env_substitute(e:,words: w.as_slice(),d:)
+	if r.tag!=2 or r.aBits!=0x41100000: return false
+	d.tag=4
+	if ks_env_substitute(e:,words: w.as_slice(),d:).tag!=4: return false
+	if ks_env_install(14)!=15 or ks_env_install(1)!=1: return false
+	let segment=ks_env_wire_segment(state: 1,kind: 8,plus: 1,x: 2,y: 3)
+	if segment.tag!=7 or segment.aBits!=1 or segment.x!=2 or segment.y!=3: return false
+	var dst: FixedArray[u8,256]=fixed_new()
+	if ks_env_emit_segment(state: 0,d: segment,edit dst: dst.as_mut_slice())!=0: return false
+	let short=ks_env_emit_segment(state: 1,d: segment,edit dst: dst.as_mut_slice().take_mut(100))
+	if short>= -102: return false
+	if ks_env_emit_segment(state: 1,d: segment,edit dst: dst.as_mut_slice())!= -2-short: return false
+	var stack: FixedArray[u8,2]=fixed_new()
+	return ks_env_emit_regions(text: b"env(-exact-layout-margins-inset-top)",edit stack: stack.as_mut_slice(),edit dst: dst.as_mut_slice())==24
+
+@export_abi
+fn test_ks_env_calc_fields() -> bool:
+	var w: FixedArray[u32,24]=fixed_new()
+	var grid: FixedArray[KsRect,2]=fixed_new()
+	var fields: FixedArray[u32,44]=fixed_new()
+	var tree: FixedArray[u64,24]=fixed_new()
+	var dst: FixedArray[u64,24]=fixed_new()
+	var e=ks_env_new(top: 0x3f800000,right: 0x40000000,bottom: 0x40400000,left: 0x40800000)
+	e.cols=2
+	e.rows=1
+	e.regions=0
+	e.titlebarArea=20
+	grid[1]=ks_rect_new(x: 0x40000000,y: 0x40400000,w: 0x40800000,h: 0x41000000)
+	w[19]=0x41000000
+	w[20]=0x40800000
+	for i in 0..<4:
+		tree[2*i]=1+(as_u64(i)<<8)
+		tree[8+2*i]=1025+(as_u64(i)<<8)
+	tree[16]=8961
+	tree[18]=9217
+	tree[20]=68865
+	tree[22]=68609
+	let result=ks_env_cell_tree(e:,words: w.as_slice(),grid: grid.as_slice(),tree: tree.as_slice(),edit fields: fields.as_mut_slice(),edit projection: dst.as_mut_slice())
+	if result!=3841: return false
+	for i in 0..<4:
+		if dst[2*i+1]!=ks_env_widen(ks_env_inset(e:,edge: i)): return false
+		if dst[2*i+9]!=dst[2*i+1]: return false
+	if dst[17]!=0x4020000000000000 or dst[19]!=0x4010000000000000: return false
+	if dst[21]!=0x4018000000000000 or dst[23]!=0x4026000000000000: return false
+	if fields[4]!=2 or fields[5]!=1 or fields[6]!=1 or fields[7]!=1: return false
+	if fields[12]!=w[0] or fields[31]!=w[19] or fields[35]!=w[23]: return false
+	e.titlebarArea=0xffffffff
+	e.regions=0xffffffff
+	e.local=16
+	if ks_env_cell_tree(e:,words: w.as_slice(),grid: grid.as_slice(),tree: tree.as_slice(),edit fields: fields.as_mut_slice(),edit projection: dst.as_mut_slice())!=2: return false
+	if dst[15]!=0x4020000000000000 or dst[17]!=0x4010000000000000 or dst[18]!=0x100002401: return false
+	if fields[6]!=0 or fields[7]!=0: return false
+	return tree[18]==9217 and tree[21]==0
+
+@export_abi
+fn test_ks_env_calc_limits() -> bool:
+	var w: FixedArray[u32,21]=fixed_new()
+	var g: FixedArray[KsRect,1]=fixed_new()
+	var f: FixedArray[u32,44]=fixed_new()
+	var t: FixedArray[u64,2]=fixed_new()
+	var d: FixedArray[u64,2]=fixed_new()
+	var e=ks_env_new(top: 0,right: 0,bottom: 0,left: 0)
+	t[0]=1025
+	for i in 0..<45:
+		let status=ks_env_cell_tree(e:,words: w.as_slice(),grid: g.as_slice(),tree: t.as_slice(),edit fields: f.as_mut_slice().take_mut(i),edit projection: d.as_mut_slice())
+		if i==40:
+			if status!=257: return false
+		else if status!=0: return false
+	for i in 0..<2:
+		if ks_env_cell_tree(e:,words: w.as_slice(),grid: g.as_slice(),tree: t.as_slice().take(i),edit fields: f.as_mut_slice().take_mut(40),edit projection: d.as_mut_slice())!=0: return false
+		if ks_env_cell_tree(e:,words: w.as_slice(),grid: g.as_slice(),tree: t.as_slice(),edit fields: f.as_mut_slice().take_mut(40),edit projection: d.as_mut_slice().take_mut(i))!=0: return false
+	for i in 0..<23:
+		e.local=i
+		e.titlebarArea=i
+		let status=ks_env_cell_tree(e:,words: w.as_slice(),grid: g.as_slice(),tree: t.as_slice(),edit fields: f.as_mut_slice().take_mut(40),edit projection: d.as_mut_slice())
+		if (status==1)!=(i<=17): return false
+		e.titlebarArea=0xffffffff
+		e.local=0xffffffff
+		e.regions=i
+		let region=ks_env_cell_tree(e:,words: w.as_slice(),grid: g.as_slice(),tree: t.as_slice(),edit fields: f.as_mut_slice().take_mut(40),edit projection: d.as_mut_slice())
+		if (region==257)!=(i<=1): return false
+		e.regions=0xffffffff
+	e.local=0xfffffffe
+	return ks_env_cell_tree(e:,words: w.as_slice(),grid: g.as_slice(),tree: t.as_slice(),edit fields: f.as_mut_slice().take_mut(40),edit projection: d.as_mut_slice())==0
+
+// A missing local with an all-ones fallback is a NaN and a diagnostic.
+// Only the full 64-bit error marker denotes a bad quad.
+@export_abi
+fn test_ks_env_local_nan_notice() -> bool:
+	var w: FixedArray[u32,1]=fixed_new()
+	var grid: FixedArray[KsRect,1]=fixed_new()
+	var fields: FixedArray[u32,40]=fixed_new()
+	var tree: FixedArray[u64,2]=fixed_new()
+	var dst: FixedArray[u64,2]=fixed_new()
+	tree[0]=1025
+	let e=ks_env_new(top: 0xffffffff,right: 0,bottom: 0,left: 0)
+	let result=ks_env_cell_tree(e:,words: w.as_slice(),grid: grid.as_slice(),tree: tree.as_slice(),edit fields: fields.as_mut_slice(),edit projection: dst.as_mut_slice())
+	return result==257 and fields[8]==0xffffffff and (dst[1]&0x7fffffffffffffff)>0x7ff0000000000000

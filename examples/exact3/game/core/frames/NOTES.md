@@ -26,6 +26,44 @@ The remaining integrated paths need these shared interfaces.
   and reader indexes. The closed graphs use the new bank primitives
   with their fixed projections.
 
+### Published frame operations at 2eb275736a
+
+For src/present.rs the native GcFrameRun session calls gc_run_prepare,
+gc_run_declare and gc_run_drop with the shared owner and payload
+directory. The adapter supplies the typed buffer for the returned
+slot. The index clears the birth cookie when the key changes. The
+private forced-index fault allocates its OrderedMap for the original
+capacity test. The tests see the initialized K links, excluding unused
+arena capacity. Please provide actual retained capacity and release
+observations for the row, link and payload arenas. The immutable
+instance byte loans can be compared through gc_pieces_compare. Run
+still takes a contiguous GcInstanceKey with a u32 pool offset. Please
+add GcKeyHead to gc_owner_instance, gc_owner_clone, gc_owner_order
+and gc_owner_release so the same serial spans staging, log and proof.
+The typed sum and ordered fold are exercised directly. The generic
+Read::shared_fold still needs a registered body and typed result slot
+to run an arbitrary game's operation. A function pointer has neither
+a Source or Element tag nor a representation of borrowed Copy fields.
+
+For tests/gather.rs the range now seeks by full dependency and scope
+with gc_dep_lower and gc_dep_next. The first nonmatching exact entry
+is free. The first out-of-range Before entry costs one step. The
+Disjoint word walk feeds both stamp windows into gc_marks_append,
+then filters the effective marks by membership. Please expose the
+raw primary and fallback windows including presence, their immutable
+read epoch, allocator generations and sparse page ranges from World.
+The live Store iterator exposes the merged result only. Reconstructing
+stamp windows from that iterator would lose probe counts and defeats
+the sparse member path.
+
+For tests/present_fixes.rs both directories now resolve their own
+slot and compare the complete writer key, including its length word.
+The linked mixed Look test reached the page comparison. The shared
+sum and ordered fold cover only two registered bodies. Neither can
+capture the Outside iterator, its branch in the producer, the cell
+in Carried or the panic payload. Please lend the captured callback
+and the actual producer name and site for the proof failure.
+
 ### Frame recorder and publication
 
 For src/tests/present_prepare.rs the detached attempt now stops each

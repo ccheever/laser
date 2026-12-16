@@ -1,0 +1,104 @@
+// Condition lists use the ordered [axis, value] pairs from the decoded
+// context map. Matching is by membership, ties compare the ordered list.
+fn forma_ex_count(s: Slice[u8],at: u32) -> u32:
+	facets no_gc, fuel
+	var n: u32=0
+	var p=at+8
+	while p<forma_ex_end(s:,at:):
+		n+=1
+		p=forma_ex_end(s:,at: p)
+	return n
+
+fn forma_ex_contains(s: Slice[u8],modes,pair: u32) -> bool:
+	facets no_gc, fuel
+	var p=modes+8
+	while p<forma_ex_end(s:,at: modes):
+		if forma_ex_subtree(s:,a: p,b: pair): return true
+		p=forma_ex_end(s:,at: p)
+	return false
+
+fn forma_ex_holds(s: Slice[u8],modes,conds: u32) -> bool:
+	facets no_gc, fuel
+	var p=conds+8
+	while p<forma_ex_end(s:,at: conds):
+		if not forma_ex_contains(s:,modes:,pair: p): return false
+		p=forma_ex_end(s:,at: p)
+	return true
+
+fn forma_ex_tied(s: Slice[u8],modes,list: u32,axes,pick: Slice[u32]) -> bool:
+	facets no_gc, fuel
+	var w=list+8
+	while w<forma_ex_end(s:,at: list):
+		if forma_ex_count(s:,at: w)==pick.len and forma_ex_holds(s:,modes:,conds: w):
+			var pair=w+8
+			for i in 0..<pick.len:
+				if not forma_ex_subtree(s:,a: pair,b: axes[pick[i]]): return true
+				pair=forma_ex_end(s:,at: pair)
+		w=forma_ex_end(s:,at: w)
+	return false
+
+fn forma_ex_disjoint(s: Slice[u8],whens,queued,rows,target: u32,axes,pick: Slice[u32]) -> bool:
+	facets no_gc, fuel
+	var row=rows+8
+	while row<forma_ex_end(s:,at: rows):
+		let modes=row+8
+		var holds=true
+		for i in 0..<pick.len:
+			if not forma_ex_contains(s:,modes:,pair: axes[pick[i]]):
+				holds=false
+				break
+		if holds:
+			if row!=target:
+				for k in 2..<4:
+					let a=forma_ex_next(s:,at: row,n: k)
+					let b=forma_ex_next(s:,at: target,n: k)
+					if s.read_u32_le(a)!=6 or s.read_u32_le(b)!=6 or not forma_ex_matches(a: s,b: s,x: a,y: b): return false
+			if forma_ex_tied(s:,modes:,list: whens,axes:,pick:) or forma_ex_tied(s:,modes:,list: queued,axes:,pick:): return false
+		row=forma_ex_end(s:,at: row)
+	return true
+
+// The sole empty subset consumes one attempt and one charge. Stop at
+// the first untied distinguishing subset. Zero means use the full tuple.
+// axes, pick and selected must hold the original number of axes so no
+// short attempt can occur after spending credit.
+@export_abi
+pub fn forma_export_narrow(s: Slice[u8],index: u32,edit axes: Slice[u32],edit pick: Slice[u32],edit selected: Slice[u32],edit work: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	let under: u32=12
+	let whens=forma_ex_end(s:,at: under)
+	let queued=forma_ex_end(s:,at: whens)
+	let rows=forma_ex_end(s:,at: queued)
+	let count=forma_ex_count(s:,at: rows)
+	if index>=count or work.len!=4: return FORMA_SHORT
+	let target=forma_ex_next(s:,at: rows,n: index)
+	let modes=target+8
+	let light=s.read_u32_le(forma_ex_end(s:,at: modes))==8
+	let total=forma_ex_count(s:,at: modes)
+	if axes.len<total or pick.len<total or selected.len<total: return FORMA_SHORT
+	var n: u32=0
+	var pair=modes+8
+	for i in 0..<total:
+		if not light or not forma_ex_has(s:,list: under,key: pair+8):
+			axes[n]=pair
+			n+=1
+		pair=forma_ex_end(s:,at: pair)
+	let cost=as_u64(count)*as_u64(1+forma_ex_count(s:,at: whens)+forma_ex_count(s:,at: queued))
+	var tried: u32=0
+	for size in 0..<n+1:
+		var first=true
+		while forma_subset(n:,size:,first:,edit pick:)==1:
+			first=false
+			if tried==FORMA_SELECTORS: return 0
+			tried+=1
+			if forma_spend(edit state: work,amount: cost)!=0: return 0
+			if size==0: continue
+			if not forma_ex_disjoint(s:,whens:,queued:,rows:,target:,axes: axes.take(n),pick: pick.take(size)): continue
+			pair=modes+8
+			var k: u32=0
+			for i in 0..<total:
+				if pair==axes[pick[k]]:
+					selected[k]=i
+					k+=1
+					if k==size: return size
+				pair=forma_ex_end(s:,at: pair)
+	return 0

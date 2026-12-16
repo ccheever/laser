@@ -1,0 +1,36 @@
+// Physical pages never exceed u32. Their checked logical extent is u64.
+// Each owner keeps its page handles live until all readers release them.
+pub record AtBytePage:
+	start: u64
+	length: u32
+	handle: u32
+
+pub fn at_page_add(edit pages: Arena[AtBytePage], start: u64, length, handle: u32) -> bool:
+	facets fuel
+	if handle==0xffffffff or length==0 or start>0xffffffffffffffff-as_u64(length): return false
+	if pages.len==0:
+		if start!=0: return false
+	else:
+		let prev=pages.at(pages.len-1)
+		if prev.start>start or as_u64(prev.length)!=start-prev.start: return false
+	return pages.push(AtBytePage(start:, length:, handle:))
+
+// Return a page index, or the absence sentinel outside the published extent.
+pub fn at_page_find(pages: Arena[AtBytePage], offset: u64) -> u32:
+	facets no_gc, fuel
+	var low: u32=0
+	var high=pages.len
+	while low<high:
+		let mid=low+(high-low)/2
+		let row=pages.at(mid)
+		if offset<row.start: high=mid
+		else if offset-row.start>=as_u64(row.length): low=mid+1
+		else: return mid
+	return 0xffffffff
+
+// A partial read advances by this many bytes and borrows the next page.
+pub fn at_page_take(page: AtBytePage, offset, remaining: u64) -> u32:
+	if offset<page.start or offset-page.start>=as_u64(page.length): return 0
+	let available=page.length-as_u32(offset-page.start)
+	if remaining<as_u64(available): return as_u32(remaining)
+	return available

@@ -44,9 +44,13 @@ We also need typed loans with clone and release for Strings, Types
 (including the Debug projection), Expanded and DesignScan, a Forma
 parse completion and LowerCapture fields for publication. CliKept
 offers IDs alone. Rust still owns those objects and comparisons.
-At cursor 4294967294 we need a documented generation renewal after
-all outstanding loans retire. The current K path refuses further
-saves instead of wrapping into a live ID.
+At cursor 4294967294 cli_next_check now renews to 1, or to 2 when the
+session cursor or the offered loan is 1. Each check releases its
+private header before it returns, so only those two generations can be
+live at the next transfer (ownership.lsrk tests both orders). This
+assumes no other holder keeps an older generation alive. Please confirm
+that the shared checked owner never retains a header across a save, or
+supply a retirement count so the renewal can be proved.
 
 For cache.rs the 2048-slot table must pair its upper 1024 slots with
 the active FileLoad on every call. Two loads can overlap, keep different
@@ -58,6 +62,24 @@ a separate per-load spill arena, plus retain, clone, remap and release
 hooks for File, FileRefSummary, Design and Arc<str>. The numeric handles
 in CliCacheValue cannot yet own these objects. On this boundary reserving
 the arena for every transfer adds work even on hits.
+
+For cx.rs, the exact change that would retire the Rust BTreeMap is as
+follows. The session already keeps its overlays in K as sorted pairs of
+CliRange rows over one byte loan, described by a CliStore (all three
+types are in shared.lsrk). session/overlays.lsrk exports
+cli_overlay_get(s, rows, bytes, raw, key) -> CliRange,
+cli_overlay_put(edit s, edit rows, edit bytes, raw, key, text) and
+cli_overlay_snapshot(s, rows, bytes, edit dst, edit buf) -> CliStore.
+(1) Give paths/overlay_lookup.lsrk a second entry,
+cli_overlay_lookup_store(s: CliStore, rows: Slice[CliRange], bytes:
+Slice[u8], candidate, root: Slice[u8], bounded: bool) -> i64. It walks
+the even rows of the store instead of rebuilding an arena from
+(ends, keys). The paths adapter then lends the session's store, rows
+and bytes in place of `&BTreeMap`. (2) In edits.rs replace the insert
+at 691–695 with cli_overlay_put, and the restore at 850–858 with a
+cli_overlay_snapshot taken before the insert. (3) Then CompileCx can
+hold the store and views.rs::pairs() and keys conversion disappear.
+Until (1) and (2) land, cx.rs stays partial on those 20 lines.
 
 For cx.rs the shared empty context, replay, design lookup, verification,
 bulk replacement and overlay lookup now operate on borrowed values.

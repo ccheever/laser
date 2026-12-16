@@ -1,0 +1,25 @@
+pub fn test_web_lower_concat_chunks() -> bool:
+	facets fuel
+	var buf: FixedArray[u8,16]=fixed_new()
+	if web_lower_concat_chunk(data: b"", checked: true, right: false, first: true, last: false, edit dst: buf.as_mut_slice().take_mut(8))!=8: return false
+	if not buf.as_slice().eq_at(0,b"$concat("): return false
+	if web_lower_concat_chunk(data: b"a", checked: false, right: false, first: false, last: true, edit dst: buf.as_mut_slice())!=1 or buf[0]!=97: return false
+	if web_lower_concat_chunk(data: b"b", checked: false, right: true, first: true, last: false, edit dst: buf.as_mut_slice())!=2 or not buf.as_slice().eq_at(0,b",b"): return false
+	if web_lower_concat_chunk(data: b"c", checked: true, right: true, first: false, last: true, edit dst: buf.as_mut_slice().take_mut(10))!=-1: return false
+	if web_lower_concat_chunk(data: b"c", checked: true, right: true, first: false, last: true, edit dst: buf.as_mut_slice().take_mut(11))!=11 or not buf.as_slice().eq_at(0,b"c,67108864)"): return false
+	return web_lower_concat_chunk(data: b"\xff", checked: false, right: true, first: true, last: true, edit dst: buf.as_mut_slice().take_mut(0))==-2
+
+pub fn test_web_lower_concat_invalid_operands() -> bool:
+	facets fuel
+	var dst: FixedArray[u8,1]=fixed_new()
+	if web_concat_fits(a: b"\xff", b: b"", edit dst: dst.as_mut_slice())!=-2: return false
+	if web_checked_concat(a: b"", b: b"\xc0", edit dst: dst.as_mut_slice())!=-2: return false
+	return web_lower_helper_source(helper: 18, edit dst: dst.as_mut_slice())==-3
+
+pub fn test_web_lower_concat_propagates_failure() -> bool:
+	facets fuel
+	var dst: FixedArray[u8,4]=fixed_new()
+	if web_lower_put(edit dst: dst.as_mut_slice(), pos: -3, s: b"")!=-3: return false
+	if web_lower_put(edit dst: dst.as_mut_slice(), pos: -1, s: b"x")!=-1: return false
+	if web_concat_fits(a: b"x", b: b"", edit dst: dst.as_mut_slice())!=-1: return false
+	return web_checked_concat(a: b"", b: b"x", edit dst: dst.as_mut_slice())==-1

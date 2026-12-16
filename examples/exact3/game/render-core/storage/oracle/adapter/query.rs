@@ -13,15 +13,15 @@
             let (mut id,mut count,mut first,mut last,mut key)=(0,0,0,0,0);
             match code {
                 0=>return None,
-                1=>last=self.chunk(s[1] as usize).entries.last().unwrap().0.0,
+                1=>last=self.key(s[1] as usize,self.width(s[1] as usize) as usize-1),
                 2=>{
                     let c=&self.chunk(s[1] as usize);
                     id=c.id;
-                    count=c.entries.len() as u32;
-                    first=c.entries[0].0.0;
-                    last=c.entries.last().unwrap().0.0;
+                    count=self.width(s[1] as usize);
+                    first=self.key(s[1] as usize,0);
+                    last=self.key(s[1] as usize,count as usize-1);
                 },
-                3|5=>key=self.chunk(s[1] as usize).entries[s[2] as usize].0.0,
+                3|5=>key=self.key(s[1] as usize,s[2] as usize),
                 4|6=>output=Some((s[18] as u32,s[19] as u32)),
                 _=>unreachable!("invalid order query"),
             }

@@ -2,3 +2,9 @@ vendor/scene/read.lsrk
 vendor/engine/core-link/predicates.lsrk
 boot.lsrk
 input.lsrk
+pump.lsrk
+../shared/rows_store.lsrk
+../shared/rows_api.lsrk
+../shared/retained_api.lsrk
+../shared/visits.lsrk
+../shared/visits_api.lsrk

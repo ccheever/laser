@@ -1,4 +1,4 @@
-    Finished `test` profile [unoptimized + debuginfo] target(s) in 6.53s
+    Finished `test` profile [unoptimized + debuginfo] target(s) in 1.18s
      Running tests/route_requests.rs ($CARGO_TARGET_DIR/debug/build/exact-static-web/4237f2d25a8dfc2c/out/route_requests-4237f2d25a8dfc2c)
 
 running 1 test
@@ -8,7 +8,7 @@ failures:
 
 ---- publish_route_requests stdout ----
 
-thread 'publish_route_requests' (1048368275) panicked at web/tests/route_requests.rs:292:5:
+thread 'publish_route_requests' (1072703332) panicked at web/tests/route_requests.rs:292:5:
 $TMPDIR/stock-site/control/development index.html raw: 52523 exceeds 51231
 $TMPDIR/stock-site/control/development index.html brotli: 15065 exceeds 14659
 $TMPDIR/stock-site/control/development protected/index.html raw: 52238 exceeds 50946
@@ -25,6 +25,6 @@ note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
 failures:
     publish_route_requests
 
-test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 4 filtered out; finished in 14.47s
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 4 filtered out; finished in 10.50s
 
 error: test failed, to rerun pass `-p exact-static-web --test route_requests`

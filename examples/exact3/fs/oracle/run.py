@@ -135,6 +135,27 @@ def bypass():
     print("Bypass rejected",count,case,flush=True)
 
 
+def check_names(label, actual, expected):
+    if actual != expected:
+        raise AssertionError(f"{label}: missing {sorted(expected-actual)}, unexpected {sorted(actual-expected)}")
+
+
+def binding_contract():
+    # Keep both sides independent of the adapter being tested. A deleted
+    # call must be visible even when the replacement returns the right value.
+    def pinned(name):
+        names = Path("oracle",name).read_text().splitlines()
+        assert names and names==sorted(set(names)), name
+        return set(names)
+    required = pinned("adapter-bindings")
+    internal = pinned("k-only-bindings")
+    assert required.isdisjoint(internal)
+    calls = {name for path in Path("oracle/adapter").glob("*.rs")
+             for name in re.findall(r"\b(efs_\w+)\(",path.read_text())}
+    check_names("adapter call sites", calls, required)
+    return required, internal
+
+
 def individual(real):
     # Replay only the first call of one chosen binding as a failed FFI
     # completion. Later calls, including cleanup in Drop, run normally.
@@ -258,11 +279,14 @@ def individual(real):
             cached=replay("",cached=name,answer=answers[name])
             assert cached.returncode and "missing K call "+name in cached.stderr, (name,tag,cached.stderr[-700:])
             phase["replayed_binding_bypass"][name]=tag
-    calls = {name for path in Path("oracle/adapter").glob("*.rs")
-             for name in re.findall(r"\b(efs_\w+)\(",path.read_text())}
-    assert refused.keys() == calls, (calls-refused.keys(), refused.keys()-calls)
+    required, internal = binding_contract()
+    check_names("traced bindings", refused.keys(), required)
+    check_names("replayed bindings", phase["replayed_binding_bypass"].keys(), required)
+    unused = set(re.findall(pattern,src))-refused.keys()
+    check_names("bindings without direct callers", unused, internal)
     phase["native_entry_bypass"] = refused
-    phase["bypass"]["no_direct_adapter_call"] = sorted(set(re.findall(pattern,src))-refused.keys())
+    phase["bypass"]["no_direct_adapter_call"] = sorted(unused)
+    phase["bypass"]["required_direct"] = sorted(required)
     print("Individually refused native binding errors",len(refused),flush=True)
 
 
@@ -285,7 +309,9 @@ def generated():
     print(result,flush=True)
     seed,count=map(int,result.splitlines()[-1].split()[1::2])
     phase["growth"]= [dict(zip(("entries","insert_ns","take_ns","drain_ns","guard_ns","height"),map(int,row.split()[1:]))) for row in result.splitlines() if row.startswith("growth ")]
-    assert phase["growth"]
+    phase["descending_heights"] = [dict(zip(("entries","height"),map(int,row.split()[1:])))
+                                   for row in result.splitlines() if row.startswith("descending ")]
+    assert phase["growth"] and len(phase["descending_heights"])==len(phase["growth"])
     assert count>=1_000_000
     phase["generated"]={"seed":seed,"cases_per_entry":count}
 
@@ -404,6 +430,8 @@ def focused(program, roots):
 
 def check():
     global phase, libs
+    if sys.argv[1:] != ["k"]:
+        binding_contract()
     snapshots = sorted(Path("../base/snapshot").glob("[0-9][0-9][0-9]"))
     report["base"] = {}
     for path in sorted(Path("vendor/base").rglob("*.lsrk")):

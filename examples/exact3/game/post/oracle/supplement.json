@@ -1,0 +1,35 @@
+{
+  "blend.lsrk": {
+    "sha256": {
+      "oracle/sweep-blend.lsrk.json": "7880e831821b8c702510ee7d86094e2ac000b4f9c20f4b54caba5679a6ccd151",
+      "oracle/refine.py": "13b97c445b4c05712d51204fcf1fd61aaa88a330fb37b3617052825b8f4c1583",
+      "oracle/blend_edge.lsrk": "4891195b9437b7a32f74cc6d74824de9cb9d776925b0630a8eb7585072af85ac"
+    },
+    "passed": 2,
+    "recheck": {
+      "9: steps.len>8 -> false": [
+        "test_gp_excess_steps"
+      ],
+      "21: gp_nan(b) -> true": [
+        "test_gp_invalid_operation"
+      ]
+    }
+  },
+  "owner.lsrk": {
+    "sha256": {
+      "oracle/sweep-owner.lsrk.json": "c456f26b53b41e1c0ccd6d80cdb81ef43cbbd81eba00cab976d4825e4a142e4a",
+      "oracle/refine.py": "13b97c445b4c05712d51204fcf1fd61aaa88a330fb37b3617052825b8f4c1583",
+      "oracle/owner_edge.lsrk": "b95694abc2324c161268f7cebb7e649dbd5ae9a317520c39d988ac87568f994c"
+    },
+    "passed": 1,
+    "recheck": {
+      "89: true -> false": [
+        "test_gp_scene_before_sync"
+      ],
+      "307: at==leases.len -> true": [
+        "test_gp_scene_before_sync"
+      ]
+    },
+    "equivalent": "The following return checks both keys again. Scanning later rows cannot introduce a match."
+  }
+}

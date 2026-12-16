@@ -92,6 +92,18 @@ for vend in sorted((root/'vendor/base').rglob('*.lsrk')):
     report['base'][vend.name] = matches
 assert report['base']
 
+# Retain older per-file results as history. The post-retest input
+# manifest binds this round's three source files to the final replay.
+record = json.loads((oracle/'sweep-inputs.json').read_text())
+matches = all(hashlib.sha256(Path(path).read_bytes()).hexdigest()==digest
+              for path,digest in record['inputs'].items())
+pin = os.environ.get('K_PIN') or os.environ.get('LASER_PIN')
+report['sweep'] = dict(record_sha256=sha((oracle/'sweep-inputs.json').read_text()),
+                       inputs_match=matches,compiler_match=record['compiler_pin']==pin)
+print('Recorded sweep inputs',report['sweep'],flush=True)
+if mode==['full'] and record['compiler_pin']==pin:
+    assert matches, 'mutation record has stale inputs'
+
 src = d/'port.lsrk'
 body = join()
 src.write_text(body)
@@ -128,7 +140,7 @@ if not bench:
     count = vectors.count('pub fn test_')
     assert count>0
     report['source_sha256'] = sha(body)
-    two = report['rung2'] = dict(vectors=(oracle/'vectors.txt').read_text().count('pub fn test_'),sha256=sha(vectors),commands=[],refused=[])
+    two = report['rung2'] = dict(vectors=(oracle/'vectors.txt').read_text().count('pub fn test_'),sha256=sha(vectors),commands=[],refused=[],refused_sha256=[],failed_tests=[])
     two['supplemental'] = count - two['vectors']
     commands = two['commands']
     test = d/'replay.lsrk'
@@ -144,8 +156,11 @@ if not bench:
             assert old in body,old
             m=d/'mutant.lsrk'
             m.write_text(body.replace(old,new,1)+'\n'+vectors)
-            run(laser,'test',m,'--json',mutant=True)
+            result=json.loads(run(laser,'test',m,'--json',mutant=True))
             two['refused'].append(line)
+            two['refused_sha256'].append(hashlib.sha256(m.read_bytes()).hexdigest())
+            two['failed_tests'].append([t['name'] for t in result['entries'][0]['tests']
+                                        if t['status']=='failed'])
         assert two['refused']
     one = report['rung1'] = dict(commands=[])
     commands = one['commands']
@@ -167,16 +182,60 @@ def differential():
     mod = dest/'audit_port'
     mod.mkdir()
     adapter = (oracle/'adapter/lib.rs').read_text().replace('mod k;', 'pub(super) mod k;')
-    (mod/'mod.rs').write_text(adapter.replace('fn from_bytes(', 'pub(super) fn from_bytes('))
-    shutil.copyfile(d/'port.rs',mod/'k.rs')
+    for method in ['from_bytes','from_parts','from_pages']:
+        adapter = adapter.replace('fn '+method+'(', 'pub(super) fn '+method+'(')
+    (mod/'mod.rs').write_text(adapter)
+    instrumented = watch((d/'port.rs').read_text(), sampled=True)
+    (mod/'k.rs').write_text(instrumented)
+    shutil.copyfile(oracle/'sample.rs',dest/'sample.rs')
     src = oracle/'differential.rs'
     shutil.copyfile(src,dest/(stem+'.rs'))
-    cargo('rustc','--release','-p',pkg,'--example',stem,'--','-Lnative='+str(d),'-lstatic=port')
-    out = run(target/'release/examples'/stem,'7315309')
+    compile_args = ('rustc','--release','-p',pkg,'--example',stem,'--','-Lnative='+str(d),'-lstatic=port')
+    exe = target/'release/examples'/stem
+    # Negative control in a temporary adapter. Require the named missed
+    # call, never a build failure, wrong ordinary answer or unrelated panic.
+    path = mod/'mod.rs'
+    clean = path.read_text()
+    start = clean.index('{', clean.index('pub fn validate_android_saf_uri')) + 1
+    fault = clean[:start] + """
+    if uri.len() > 8 {
+        return exact_documents_parity::validate_android_saf_uri(uri)
+            .map_err(|_| DocumentsError::InvalidSafUri(uri.into()));
+    }""" + clean[start:]
+    try:
+        path.write_text(fault)
+        cargo(*compile_args)
+        commands.append('$CARGO_TARGET_DIR/release/examples/'+stem+' 7315309 (partial Rust fallback)')
+        result = subprocess.run([exe,'7315309'],cwd=d,capture_output=True,text=True)
+        reason = 'missing K call doc_saf in saf'
+        assert result.returncode != 0 and reason in result.stderr, result.stderr[-2000:]
+        print('Refused generated fallback:',reason,flush=True)
+    finally:
+        path.write_text(clean)
+    rollover = []
+    for checked, debug in [('true','false'), ('false','true')]:
+        profile = 'profile.dev.package.'+pkg+'.'
+        cargo('rustc', '--config',profile+'overflow-checks='+checked,
+              '--config',profile+'debug-assertions='+debug,*compile_args[2:])
+        observed = run(target/'debug/examples'/stem,'rollover='+checked).strip()
+        assert observed == f'overflow_checks={checked} debug_assertions={debug}', observed
+        rollover.append(observed)
+    cargo(*compile_args)
+    out = run(exe,'7315309')
     print(out,flush=True)
-    counts = {label:int(n) for label,n in map(str.split,out.splitlines())}
+    counts, sampled = {}, {}
+    for line in out.splitlines():
+        label, n = line.removeprefix('watch ').split()
+        table = sampled if line.startswith('watch ') else counts
+        assert label not in table
+        table[label] = int(n)
+    assert 'manifest_pages' in sampled and sampled['manifest_pages']==sampled['manifest']
+    assert set(sampled)==set(counts)|{'manifest_pages'} and min(sampled.values())>0
     assert set(counts)==set('saf multipart manifest policy protection identity entry'.split()) and min(counts.values())>=1_000_000
-    return dict(seed=7315309,counts=counts,sha256=sha(src.read_text()))
+    return dict(seed=7315309,counts=counts,sha256=sha(src.read_text()),
+                rollover=rollover,generated_dependencies=sampled, sample_sha256=sha((oracle/'sample.rs').read_text()),
+                fallback_refused=dict(reason=reason,sha256=sha(fault)),
+                bindings_sha256=binding_digest(instrumented))
 
 
 # Only the test build changes a successful ABI return. The public
@@ -194,25 +253,46 @@ changes = {
     'doc_open': 'out_ret = 2;',
     'doc_count': 'out_ret += 1;',
     'doc_get': 'out_ret = 0;',
-    'doc_keep': 'out_ret = 3 << 32;',
+    'doc_keep_mode': 'out_ret = 3 << 32;',
     'doc_boundary': 'out_ret = false;',
     'doc_header': 'out_ret = 0;',
     'doc_read': 'out_ret = 0;',
 }
 
 
-def watch(bindings):
+sample_changes = {
+    'doc_hash_end': 'out_ret = false;',
+    # A generated map can begin with an ignored extension. Force a
+    # different request for that key too (the first field expects u64).
+    'doc_key': 'out_ret = if out_ret == u32::MAX { 0 } else { u32::MAX };',
+    'doc_protection_tag': 'out_ret = (out_ret + 1) % 4;',
+    'doc_saf': 'out_ret = if out_ret == 2 { 1 } else { 2 };',
+    'doc_open': 'out_ret = 2;',
+    'doc_boundary': 'out_ret = !out_ret;',
+}
+
+
+def binding_digest(text):
+    # The generator records the absolute path in its command comment.
+    return sha(text.replace(str(src), '$SOURCE'))
+
+
+def watch(bindings, sampled=False):
+    edits = sample_changes if sampled else changes
     result=[]
     patched=set()
     for line in bindings.splitlines(True):
         if line.startswith('pub fn '):
             entry=line.split('(')[0].split()[-1]
         result.append(line)
-        if line.strip()=='LaserError::from_status(st)?;' and entry in changes:
+        if line.strip()=='LaserError::from_status(st)?;' and entry in edits:
             patched.add(entry)
+            if sampled:
+                result.append(f'    if crate::sample::hit("{entry}") {{ {edits[entry]} }}\n')
+                continue
             result.append(f'    #[cfg(test)] if crate::calls::hit("{entry}") '
                           f'{{ {changes[entry]} }}\n')
-    assert patched==set(changes)
+    assert patched==set(edits)
     return ''.join(result)
 
 
@@ -297,7 +377,8 @@ def integrate():
         assert failed==passed, result
         print('Rust bypasses refused and changed K answers observed',len(passed),flush=True)
         info['result_dependencies']=passed
-        info['instrumented_sha256']=sha(k.read_text())
+        info['instrumented_raw_sha256']=sha(k.read_text())
+        info['instrumented_sha256']=binding_digest(k.read_text())
         info['k_calls']=passed
     finally:
         (source/'calls.rs').unlink(missing_ok=True)

@@ -1,0 +1,163 @@
+{
+  "assembly.rs": {
+    "calls": [
+      "centroid",
+      "compound",
+      "path",
+      "path"
+    ],
+    "sha256": "da272c77ea4c543c786c1db3b7552145d2ebc6810743f126494849195b85e643"
+  },
+  "authored.rs": {
+    "calls": [
+      "inertia",
+      "integrate",
+      "mass_scale",
+      "validate_mass",
+      "velocity",
+      "velocity"
+    ],
+    "sha256": "d893d079a7119b854b2f774fb147a7f62f640ad440a52a9d8e7552c0f2bbd7d2"
+  },
+  "body.rs": {
+    "calls": [
+      "accelerate",
+      "awake",
+      "basis",
+      "canonical",
+      "drift",
+      "moving",
+      "planar",
+      "read",
+      "sweep_motion",
+      "sync"
+    ],
+    "sha256": "5c9fa3da2920f7fa3520e281157e50c3b0e42094b13476355d6d0d54dd31c17d"
+  },
+  "broadphase.rs": {
+    "calls": [
+      "allows",
+      "bounds",
+      "predict"
+    ],
+    "sha256": "bba35c65af561925a1eb39097c34248aa94069c033ffacfb5df6eb122a71edc5"
+  },
+  "ccd/search.rs": {
+    "calls": [
+      "bracket",
+      "clear_path",
+      "clearance",
+      "search_step"
+    ],
+    "sha256": "5a450f65631bf3f981dcf5de9fcfbdbe35b460e2310ff04fb5254e008602d9bf"
+  },
+  "ccd.rs": {
+    "calls": [
+      "carrier",
+      "displacement"
+    ],
+    "sha256": "69f247decafa2c4864630a7485f7e5b75630d726605f984f05510ab410a4ced8"
+  },
+  "commit.rs": {
+    "calls": [
+      "cardinality",
+      "cardinality",
+      "observation"
+    ],
+    "sha256": "5f420bd386e18f086658b637653299acab3d30c81d177c58abb56ba0be30fef2"
+  },
+  "geometry.rs": {
+    "calls": [
+      "closest",
+      "cover",
+      "moment",
+      "obstacle",
+      "part",
+      "parts",
+      "patch",
+      "place",
+      "place",
+      "place",
+      "separating_axis",
+      "support",
+      "sweep_patch",
+      "turn",
+      "turn",
+      "validate"
+    ],
+    "sha256": "25d279ddc8afb1bb544e6b7f61e6d307e21e9b519d3ae6c8bd3b7763cd759244"
+  },
+  "k.rs": {
+    "calls": [
+      "mass"
+    ],
+    "sha256": "ab5126a176f6fefcd1ba6bc628a1fabcdb39ecc8d3d1143f2fdae7b0ff274047"
+  },
+  "lib.rs": {
+    "calls": [
+      "cross",
+      "rotate",
+      "unrotate"
+    ],
+    "sha256": "bc67384d259910ff07962934aeca56522a04bbf07fe5b22a6996704cb80884b3"
+  },
+  "query_shapes.rs": {
+    "calls": [
+      "query_allowed",
+      "query_allowed",
+      "query_finite",
+      "query_vertex"
+    ],
+    "sha256": "207b1df6623f33ef35dd2494f99f43943c48daf83dcf3e5dbe638a7e115c9898"
+  },
+  "solver/lanes.rs": {
+    "calls": [
+      "lane"
+    ],
+    "sha256": "5b295a4bcb1425e25aa58e7a15c164aac669c938d3b6fd9b48d4ead05e396691"
+  },
+  "solver/row.rs": {
+    "calls": [
+      "axis",
+      "bears_load",
+      "bounce",
+      "capture",
+      "normal",
+      "product",
+      "refresh",
+      "speed",
+      "targets",
+      "width",
+      "window"
+    ],
+    "sha256": "ab7fd33fb6591a6d59eb251e49b9bfcae2407b344441799be3c542a41588a193"
+  },
+  "solver.rs": {
+    "calls": [
+      "arrange",
+      "batch",
+      "pass",
+      "resist",
+      "sleep",
+      "wide_bytes"
+    ],
+    "sha256": "01dca644087ac80c30c709adf20fd99d6f9a807e6a73c150b5f24073df3ad7d5"
+  },
+  "source_geometry.rs": {
+    "calls": [
+      "extremes",
+      "feature",
+      "merge_choice"
+    ],
+    "sha256": "6940656c984e62a8d686c7a16349cf3b9205d60a8a05085bba86f3ce32c8b00c"
+  },
+  "step.rs": {
+    "calls": [
+      "anchor",
+      "charge",
+      "pair_flags",
+      "seed"
+    ],
+    "sha256": "fd1d0960ef18553aee33d03a132296536a6904a9c618a49cb621aa8eb9d7afb6"
+  }
+}

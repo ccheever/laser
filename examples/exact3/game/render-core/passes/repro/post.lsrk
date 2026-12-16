@@ -1,0 +1,2 @@
+pub fn rc_schedule(view: u32, schedule: fn(u32) -> u32) -> u32:
+	return schedule(view)

@@ -13,8 +13,8 @@ table describes the design. The [report](REPORT.md) and coverage tables
 identify the implemented parts and [blockers](BLOCKERS.md).
 
 [SEAMS.tsv](SEAMS.tsv) ranks the Rust data and callbacks by the line
-counts of their original consumers. Those counts overlap. Twenty of
-the 63 interfaces have live K consumers. The other 43 are published
+counts of their original consumers. Those counts overlap. Twenty-one of
+the 63 interfaces have live K consumers. The other 42 are published
 for adoption. [EXPORTS.md](EXPORTS.md) lists the API and lifetime
 rules. [LEAD-NOTES.md](LEAD-NOTES.md) maps operations to consumers.
 [NEEDS.md](NEEDS.md) lists types owned by other crates.
@@ -29,7 +29,7 @@ rules. [LEAD-NOTES.md](LEAD-NOTES.md) maps operations to consumers.
 | [controllers](controllers/README.md) · surface_js.rs | complete, rung 2 | K controls API installation, native commands, typed frames, staging, wake decisions, listener delivery, reentry and disposal. Rust performs the requested VM and terminal operations. |
 | src/lib.rs | complete, rung 2 | K selects visibility, module names and reexports for all eight feature configurations. Rust renders declarations from the manifest. |
 | [serve](serve/README.md) · serve_js/helpers.rs | complete, rung 2 | K owns policy entries, matching, conversion choices, VM request order and cleanup. Rust supplies argument conversion, heap access and requested VM effects. |
-| [serve](serve/README.md) · serve_js.rs, net_rt.rs | partial, rung 2 | K drives default installation, net admission, credit, latest-frame replacement and generation teardown. Rust retains net method registration, live maps, HTTP, WebSockets and scheduling. |
+| [serve](serve/README.md) · serve_js.rs, net_rt.rs | partial, rung 2 | K drives default installation, net admission, credit, latest-frame replacement, WebSocket sends, close codes and generation teardown. Rust retains net method registration, live maps, HTTP, WebSocket transport and scheduling. |
 | [kernel](kernel/README.md) · kernel_override.rs | partial, rung 2 | K evaluates numeric intrinsics and selects buffer reuse and fault transitions. Rust retains the live actor, heap, GC and raster calls. |
 | [build](build/README.md) · ipc.rs, supervisor.rs, bin/exact_tui_build.rs | partial, rung 2 | K validates frame boundaries, splits plan and bytecode into owned ranges, filters names, splits embed specs and checks option conflicts. Rust retains WireHeader and WireDiag serde, compiler, watcher, process and socket operations. |
 | [worker](worker/README.md) · worker.rs | partial, rung 2 | K advances refresh cells and selects scheduling, wake and timeout actions. Rust owns maps, channels, thread, Promise roots and VM execution. |
@@ -48,23 +48,27 @@ inspection. No rung 3 or Rust test-file replay is claimed here.
 
 ### Size
 
-The following pre-merge baseline at 6f86a4f461 excludes generated bindings.
-The Rust and Python adapter counts include the files that install
-the adapter into a private checkout.
+Line counts include blanks and comments in tracked source files,
+including both surface adapters. Generated ABI bindings are excluded.
+The adapter and test rows are scaffolding. Installation includes
+the adapter directories, integrate.py, reload_port.py and facade.py.
+The K provider count includes the overlapping numeric files checked
+during staging.
 
 | Files | Lines |
 | --- | ---: |
-| reload and surface K | 1,721 |
-| serve, kernel, build, worker and driver K | 727 |
-| shared K implementations | 2,197 |
+| Reload and both surface implementations | 2,453 |
+| Serve, kernel, build, worker and driver K | 753 |
+| Shared K implementations | 2,197 |
 | types.lsrk | 179 |
-| Unchanged vendor K | 4,394 |
-| Rust adapters | 3,311 |
-| Python adapter installation | 359 |
-| Rust probes and benchmark | 3,785 |
-| K replay helpers | 3,747 |
-| Other Python, JavaScript and shell harness | 2,525 |
-| Generated oracle/vectors.txt files | 3,233 |
+| Vendor K | 5,259 |
+| Rust adapters | 4,612 |
+| Python adapter installation | 669 |
+| Rust probes and benchmarks | 4,506 |
+| K replay helpers and tests | 4,221 |
+| K reproducers | 4 |
+| Other Python, JavaScript and shell harness | 3,480 |
+| Generated oracle/vectors.txt files | 3,618 |
 
 ## Public interface
 
@@ -100,7 +104,7 @@ OS descriptor or VM root while live.
 | InteractiveDriver::wants_sigusr2, extra_fd, on_extra_fd, on_tick, intercept_key, on_sigusr2, next_deadline, overlay | driver_key and driver_deadline. Terminal supplies ticks, keys and completions, borrows deadline and overlay |
 | kernel_override::VmRasterKernelOverride, stage_from_ibc, generation, is_tripped, has_pending_fault, take_pending_fault, debug_root_counts, Drop | kernel_numeric and kernel_finish. Actor owns generation, roots, streak, fault and termination |
 | PixelRasterOverride::rasterize | kernel_buffer and kernel_finish. Actor owns input and output buffers until a completed reply |
-| serve_js::install_serve_tui_api, drain_serve_events, set_serve_reload_state, dispose_serve_for_gen, clear_serve_tui_api | serve_stub and serve_stub_text select the inert methods. serve_admit and serve_name cover admission. serve_credit directs atomic byte charges. serve_retire selects server, socket and pending request cleanup. The net host retains maps, roots and the event loop |
+| serve_js::install_serve_tui_api, drain_serve_events, set_serve_reload_state, dispose_serve_for_gen, clear_serve_tui_api | serve_stub and serve_stub_text select the inert methods. serve_admit and serve_name cover admission. serve_credit directs atomic byte charges. serve_outbound selects text, binary, close or drop. serve_retire selects server, socket and pending request cleanup. The net host retains maps, roots and the event loop |
 | supervisor::DevSupervisorOpts, run_dev_supervisor | TuiSupervisor and build_watch. Supervisor owns child, timers, watched files and compile queue |
 | format_tui_dts, emit_dts_atomic, extract_ts_exports, missing_exports_for_plan, compile_ibx_kernel | dts, emit_dts, exports, missing_exports, compile_kernel. Builder owns temporary bytes, module closure and diagnostics |
 | DigestCache, default, hashes_computed, digest, collect_ts_import_files, scan_contract_digests, scan_ts_digests | digest, imports, scan. Supervisor owns path, mtime, length, hash and count |
@@ -155,12 +159,14 @@ package under CARGO_TARGET_DIR, leaving the source tree unchanged.
   `./check.sh replay` runs the combined reload and surface vectors without a Rust build.
 * `./check.sh record` refreshes vectors from the unmodified crate before
   running the same checks. Review the diff before accepting new answers.
-* `./serve/check.sh controllers` verifies the credit, inert and lifecycle
-  samples. Pass one name to focus on a changed file. Controller commands
+* `./serve/check.sh controllers` verifies the credit, inert, lifecycle
+  and outbound samples. Pass one name to focus on a changed file. Controller commands
   skip matching samples. All kmutate commands use fixed K vectors first
   with at most 40 faults and two jobs. Run only on changed K or tests.
 * `./check.sh credit-bench` compares queue traces with the stock listener
   in nine triples and writes serve/bench.csv. It opens no sockets.
+* `./check.sh outbound-bench` compares 30,000 in-memory send and close
+  calls per child. It writes serve/outbound-bench.csv.
 * `./check.sh units` runs kmutate on the additional reload controllers
   and facade. An optional module name limits the run. The TSV files
   under reload keep the results and account for equivalent edits.

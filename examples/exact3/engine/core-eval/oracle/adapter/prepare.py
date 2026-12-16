@@ -88,7 +88,10 @@ with (root/'eval/lib.rs').open('a') as out:
     out.write('#[cfg(test)] mod linked_literals {use crate as exact_core_eval;\n')
     out.write('const _: &[&[crate::Step]]=&[\n'+',\n'.join(bodies)+'];}\n')
 (root/'literal_count').write_text(str(len(bodies)))
-(root/'eval/tests').mkdir(exist_ok=True)
+# Cargo discovers every file in tests/, so start from an empty directory:
+# a file left by an earlier run must not join the facade's suites.
+shutil.rmtree(root/'eval/tests',ignore_errors=True)
+(root/'eval/tests').mkdir()
 shutil.copy(home/'abi.rs',root/'eval/tests/zz_abi.rs')
 
 # Execute the same observed workload in a second process through the

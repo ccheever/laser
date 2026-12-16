@@ -1,0 +1,3 @@
+file	line	was	became	reason	source
+wide.lsrk	187	q[4]==0	false	Omitting the message from the bucket hash changes probe cost only. Equal keys still hash together. Every occupied slot is checked against the entire ID and message and normalized path plus span before suppressing an entry. There are at most i occupied slots before candidate i.	kmutate
+excerpt.lsrk	125	text[end-1]==13	text[end-1]==10	When the CR before LF is retained the Unicode trim still removes it. Both columns clamp to the same trimmed extent and the visible bytes and carets are identical.	independent-m9

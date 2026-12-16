@@ -1,0 +1,17 @@
+from "native_sdk.lsrk" import gm_native_sdk
+
+fn gm_sdk_test(vendor, os, abi, env, expected: Slice[u8]) -> bool:
+	facets fuel
+	var buf: FixedArray[u8,128]=fixed_new()
+	let n=gm_native_sdk(vendor:, os:, abi:, env:, edit packet: buf.as_mut_slice())
+	if n!=expected.len: return false
+	if n<=1: return buf[0]==0
+	for i in 0..<n:
+		if buf[i]!=expected[i]: return false
+	buf[0]=0
+	if gm_native_sdk(vendor:, os:, abi:, env:, edit packet: buf.as_mut_slice().take_mut(n-1))!=n: return false
+	if buf[0]!=0: return false
+	if gm_native_sdk(vendor:, os:, abi:, env:, edit packet: buf.as_mut_slice().take_mut(n))!=n: return false
+	for i in 0..<n:
+		if buf[i]!=expected[i]: return false
+	return true

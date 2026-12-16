@@ -155,6 +155,7 @@ fn main() {
             ])
         );
     }
+    audit_edges();
 }
 
 fn redirects() {
@@ -512,4 +513,37 @@ fn register(
     };
     let res = host.register_sync(acct, reg).map(|()| true).map_err(err);
     log.push(json!([["schedule",[acct,"registerSync",{"taskId":id,"minIntervalMs":ms,"charging":false,"unmetered":false,"discretionary":d}]],res]));
+}
+
+// Deliberately separate traces. Both near-saturation costs must be
+// independently observable, even if the first comparison fails.
+fn audit_edges() {
+    use native::{HeadlessWakeBudget, NativeBackgroundHost};
+    let finite = u64::MAX - 1;
+    for limit in [finite, u64::MAX] {
+        for cost in [u64::MAX, finite / 2] {
+            let budget = HeadlessWakeBudget {
+                max_duration_ms: limit,
+                max_items: 10,
+            };
+            let mut host = NativeBackgroundHost::new(5, 1, budget);
+            let mut log = vec![json!([["new", 5, 1, [limit, 10]], null])];
+            register(&mut log, &mut host, "acct", "t", 30000, false);
+            let result = host.run_headless_wake("t", 3, cost, None).map_err(err);
+            log.push(json!([["wake", "t", 3, cost, null], result]));
+            log.push(json!([["history"], host.wake_history()]));
+            println!("{}", json!(["host", log]));
+        }
+    }
+    // Direct wire cases reach text that ModuleDoor normally filters out.
+    for (code, message) in [("", "x"), ("x", ""), ("e\u{301}", "a\u{301}"), ("x", "y")] {
+        let err = exact_module_door::DoorError::Custom {
+            code: code.into(),
+            message: message.into(),
+        };
+        println!(
+            "{}",
+            json!(["settled_reply", {"Err":err}, {"Err":format!("{err:?}")}])
+        );
+    }
 }

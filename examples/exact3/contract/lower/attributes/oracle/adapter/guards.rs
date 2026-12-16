@@ -43,9 +43,7 @@
                         },
                         _=>(0,"")
                     };
-                    for name in contract_syntax::inline::routes::guard_root_resources(file,&guard.condition) {
-                        requested.push(&name,&opaque);
-                    }
+                    requested.data=attribute_guard_names(file,&guard.condition);
                     label.resize(1+name.len(),0);
                     fields=crate::attribute_projection::policy_stream(&routes.rows[row as usize].fields);
                 }

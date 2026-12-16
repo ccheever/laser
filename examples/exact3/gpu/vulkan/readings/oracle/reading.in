@@ -7,7 +7,7 @@ fn stock(stat:Stat,uid:u32)->Result<(),String>{
     Ok(())
 }
 fn check_mode(owner:u32,uid:u32,mode:u32)->u32{
-    let answer=stock(Stat{st_uid:owner,st_mode:mode as _},uid);
+    let answer=stock(Stat{st_uid:owner,st_mode:mode.try_into().unwrap()},uid);
     let q=[owner as u64,uid as u64,mode as u64];
     let expected=match answer.as_ref().err().map(String::as_str){
         None=>0,Some("belongs to another user")=>1,Some("is open to others")=>2,_=>unreachable!()

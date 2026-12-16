@@ -1,0 +1,33 @@
+
+pub fn test_gc_schema_whole_capture() -> bool:
+	facets no_gc, fuel
+	var old: FixedArray[u8, 4]=fixed_new()
+	var now: FixedArray[u8, 3]=fixed_new()
+	for i in 0..<8:
+		var schema: u64=8
+		var n: u32=4
+		var m: u32=3
+		var digest: u64=79
+		if i==3: digest=0
+		if i==4: schema=0
+		if i==5: n=3
+		if i==6: m=0
+		if i==7:
+			n=0
+			m=0
+		let before: Slice[u8]=b"old!"
+		let after: Slice[u8]=b"new"
+		var a: u32=4
+		var b: u32=3
+		if i==7:
+			a=0
+			b=0
+		let r=gc_schema_capture(schema:, id: 33, revision: 42, content: i!=0, hashed: i!=1, digest:, old: before.take(a), current: after.take(b), edit restored: old.as_mut_slice().take_mut(n), edit displaced: now.as_mut_slice().take_mut(m))
+		if i>=4 and i<=6:
+			if r.ok or r.hashed or r.digest!=0 or r.revision!=0: return false
+		else:
+			if not r.ok or r.revision!=42 or r.hashed!=(i>=2): return false
+			if i>=2 and r.digest!=digest: return false
+			if i<2 and r.digest!=0: return false
+			if not old.as_slice().eq_at(0,before.take(a)) or not now.as_slice().eq_at(0,after.take(b)): return false
+	return true
