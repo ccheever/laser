@@ -21,7 +21,7 @@ fn replay_tracks() -> usize {
         for (first, end) in tokens(text) {
             assert_eq!(k::rc_next_token(text.as_bytes(), at).unwrap(),
                 ((first as u64) << 32) | end as u64);
-            at = end as u32;
+            at = u32::try_from(end).unwrap();
         }
         assert_eq!(k::rc_next_token(text.as_bytes(), at).unwrap(), 0);
     }
@@ -35,7 +35,126 @@ fn next(seed:&mut u64)->usize {
     *seed=seed.wrapping_mul(6364136223846793005).wrapping_add(1442695040888963407);
     (*seed>>32) as usize
 }
+// One timed registration must never change a plain registration's words.
+// Use real Registrar and Renderer calls for the expected selection lists.
+struct SelectionProbe(u32, bool);
+impl Producer for SelectionProbe {
+    fn register(&mut self, r: &mut Registrar<'_>) {
+        r.name("probe");
+        r.shader("@vertex fn v() -> @builtin(position) vec4f { return vec4f(0.0); } @fragment fn f() -> @location(0) vec4f { return vec4f(1.0); }");
+        r.shader_part(7, &[self.0]);
+        if self.1 { r.displayed_tick(); }
+        r.pipeline(Pipeline::new(Role::Color, "v", &[]).procedural().fragment("f"));
+    }
+    fn sync(&mut self, _: &Changes<'_>, _: &mut Records<'_>) {}
+    fn draw(&self, _: Role, _: &mut Pass<'_>) {}
+    fn report(&self, _: &ViewMath, _: &mut Reported<'_>) {}
+}
+
+fn registration_cases() -> usize {
+    let mut seed=8129453u64;
+    let mut corpus=Vec::new();
+    for mask in 0..256 {
+        let mut renderer=Renderer::new(Default::default(),1,mask+1);
+        renderer.record_selections().unwrap();
+        let mut inputs=Vec::new();
+        for j in 0..8 {
+            let word=u32::try_from(next(&mut seed)).unwrap();
+            renderer.add(SelectionProbe(word, mask & (1<<j)!=0));
+            inputs.push(word);
+        }
+        corpus.push((inputs,renderer.selections()));
+    }
+    let mut passes=0;
+    for i in 0..N {
+        let mask=next(&mut seed)%corpus.len();
+        let (inputs,expected)=&corpus[mask];
+        let id=seed;
+        let mut uniform=k::rc_uniform_new().unwrap();
+        let mut rows=[k::RcRegistrationState::default();8];
+        for (j,row) in rows.iter_mut().enumerate() {
+            *row=k::rc_registration_new(id,u32::try_from(j).unwrap()).unwrap();
+            assert!(k::rc_registration_set(row,0,mask&(1<<j)!=0).unwrap());
+            k::rc_uniform_publish(&mut uniform,*row,32).unwrap();
+        }
+        let mut snapshot=k::RcSlotTable::default();
+        assert!(k::rc_keys_snapshot(id,u32::try_from(expected.len()).unwrap(),uniform,&rows,&mut snapshot).unwrap(),
+                "seed {seed} mask {mask} case {i}");
+        assert_eq!((snapshot.renderer,snapshot.slots),(id,expected.len() as u64));
+        let j=next(&mut seed)%rows.len();
+        let arena=[seed as u32,7,1,inputs[j],u32::try_from(i).unwrap()];
+        let range=k::RcSelection{name:1, words:1, count:3};
+        let mut actual=[0;5];
+        let timed=k::rc_registration_has(rows[j],0).unwrap();
+        let n=k::rc_selected_words(range,&arena,timed,&mut actual).unwrap() as usize;
+        assert_eq!(&actual[..n],expected[j].as_ref().unwrap().words,"seed {seed} mask {mask} index {j}");
+        passes+=1;
+    }
+    passes
+}
+
+#[derive(Clone, Copy, Data)]
+struct Params { x: f32, y: f32 }
+const FIELDS: &[SnippetField] = &[
+    SnippetField { name: "x", blend: FieldBlend::Blend },
+    SnippetField { name: "y", blend: FieldBlend::Step },
+];
+
+fn snippet_cases() -> (usize, usize) {
+    // Collide each refusal with all lower-priority failures. No failed
+    // pack may touch its output, including a slot product past u32::MAX.
+    for (expected, slots, a, b) in [
+        (1, 32, 131, 132), (1, 32, 132, 131), (2, 32, 132, 132),
+        (3, 33, 132, 132), (3, u32::MAX, 132, 132),
+    ] {
+        let mut buf = [0xaa; 64];
+        assert_eq!(k::rc_snippet_pack(slots, &[1; 33], &[0; 132][..a], &[0; 132][..b],
+                                      &mut buf).unwrap(), expected);
+        assert_eq!(buf, [0xaa; 64]);
+    }
+    assert_eq!(k::rc_snippet_pack(u32::MAX, &[], &[], &[], &mut []).unwrap(), 4);
+    assert!(!k::rc_snippet_blend(u32::MAX, 0, &[0], &[0; 32], &mut [0; 4]).unwrap());
+    for (shape, code) in [(0, 1), (1, 2), (2, 3), (3, 3)] {
+        assert_eq!(k::rc_shader_snippet_module(shape, b"", b"x", &[2], &[255], false, 0,
+                                                &mut Default::default()).unwrap(), code);
+    }
+    let module = ShaderSnippet::new::<Params>("f", "fn effect(){}", FIELDS);
+    let mut seed = 7324093;
+    let special = [0, 0x80000000, 1, 0x807fffff, 0x7f800000, 0xff800000,
+                   0x7fc00023, 0xff800013, 0x3f7fffff, 0x3f800000, 0x3f800001];
+    let mut nans = 0;
+    for i in 0..N {
+        let mut sample = |j: usize| if i < special.len() { special[(i+j)%special.len()] }
+                                    else { u32::try_from(next(&mut seed)).unwrap() };
+        let phase = sample(0);
+        let a: [u32; 8] = std::array::from_fn(|j| sample(j+1));
+        let b: [u32; 8] = std::array::from_fn(|j| sample(j+2));
+        let values = |bits: [u32; 8]| -> [[f32; 4]; 2] {
+            std::array::from_fn(|r| std::array::from_fn(|c| f32::from_bits(bits[4*r+c])))
+        };
+        let expected = module.pack::<3>(&values(a), &values(b));
+        let mut bytes = [0xaa; 100];
+        assert_eq!(k::rc_snippet_pack(3, &[0,1], &a, &b, &mut bytes).unwrap(), 0);
+        assert_eq!(bytes.as_slice(), expected, "pack seed {seed}");
+        let mut out = [0; 8];
+        assert!(k::rc_snippet_blend(3, phase, &[0,1], &bytes, &mut out).unwrap());
+        let answer = module.blend::<3>(&expected, f32::from_bits(phase));
+        for (j, value) in answer.iter().flat_map(|v| v.value).enumerate() {
+            if j < 4 && value.is_nan() {
+                assert!(f32::from_bits(out[j]).is_nan(), "NaN seed {seed} lane {j}");
+                nans += 1;
+            } else {
+                assert_eq!(out[j], value.to_bits(), "blend seed {seed} lane {j}");
+            }
+        }
+    }
+    assert!(nans > 0);
+    (N, nans)
+}
+
 fn main(){
+    let (snippets,nans)=snippet_cases();
+    let registrations=registration_cases();
     let tracks = replay_tracks();
     let mut seed=849153312u64;
     let mut ok=0;
@@ -45,9 +164,9 @@ fn main(){
     let mut cases=0;
     let mut hashes=0;
     let mut prefix=0;
-    let mut tokens_seen=Vec::new();
+
     let mut scratch=vec![0;8192];
-    let mut mask=vec![0;8192];
+
     let mut key=[0;32];
     let mut baseline=ShaderKeys::default();
     let spaces=[" ","\t","\n","\r\n","\u{b}","\u{c}","\u{85}","\u{200e}","\u{200f}","\u{2028}","\u{2029}","/* /* */ */","//x\n"];
@@ -72,20 +191,12 @@ fn main(){
         for (a,b) in tokens(&generated){
             let pair=k::rc_next_token(src,at).unwrap();
             assert_eq!(pair,((a as u64)<<32)|b as u64,"seed {seed} input {generated:?} pos {at}");
-            at=b as u32;
+            at=u32::try_from(b).unwrap();
         }
         assert_eq!(k::rc_next_token(src,at).unwrap(),0,"seed {seed} input {generated:?}");
         token_count+=1;
-        let mut cursor=0;
-        tokens_seen.clear();
-        loop{
-            let span=k::rc_next_token(source.as_bytes(),cursor).unwrap();
-            if span==0 {break}
-            tokens_seen.push(span);
-            cursor=span as u32;
-        }
         let expected=snippet.assemble(&ns);
-        let n=k::rc_scope(source.as_bytes(),ns.as_bytes(),&tokens_seen,false,&mut mask,&mut scratch).unwrap();
+        let n=k::rc_scope(source.as_bytes(),ns.as_bytes(),false,&mut [0],&mut scratch).unwrap();
         assert_eq!(n,expected.len() as u64,"seed {seed} scope {source:?} {ns}");
         assert_eq!(&scratch[..n as usize],expected.as_bytes(),"seed {seed} scope {source:?} {ns}");
         scopes+=1;
@@ -94,6 +205,12 @@ fn main(){
         let n=k::rc_assemble(src,timed,&mut scratch).unwrap() as usize;
         assert_eq!(n,text.text.len(),"seed {seed} prelude {generated:?}");
         assert!(&scratch[..n]==text.text.as_bytes(),"seed {seed} prelude {generated:?}");
+        let whole = if i < 512 { i } else { usize::MAX - i };
+        assert_eq!(k::rc_shader_line(whole.try_into().unwrap()).unwrap(),
+                   u64::try_from(text.line(whole)).unwrap());
+        let module = text.text.as_bytes();
+        let lines = module[..module.len()-src.len()].iter().filter(|&&c| c == 10).count();
+        assert_eq!(k::rc_shader_origin(module,module,src).unwrap(), i64::try_from(lines).unwrap());
         prefix+=1;
         let digest=text_digest(&generated);
         assert_eq!(k::rc_text_digest(src).unwrap(),digest,"seed {seed} digest {generated:?}");
@@ -104,13 +221,17 @@ fn main(){
         let count=next(&mut seed)%5;
         for j in 0..count{
             let title=match next(&mut seed)%5{0=>"".into(),1=>"λ".into(),2=>"\0\n".into(),3=>ns.clone(),_=>format!("producer{j}")};
-            let words=(0..next(&mut seed)%7).map(|_|next(&mut seed) as u32).collect();
+            let words=(0..next(&mut seed)%7).map(|_|u32::try_from(next(&mut seed)).unwrap()).collect();
             baseline.0.insert(Selection{name:title,words},Row{key:ShaderKey(key),text:digest});
         }
         let mut data=baseline.encode();
-        let mut p=k::rc_bundle_begin(baseline.0.len() as u32,&mut scratch).unwrap() as usize;
+        let mut p=k::rc_bundle_begin(u32::try_from(baseline.0.len()).unwrap(),&mut scratch).unwrap() as usize;
         for (s,r) in &baseline.0{
-            p+=k::rc_bundle_append(s.name.as_bytes(),&s.words,&r.key.0,r.text,&mut scratch[p..]).unwrap() as usize;
+            let range=k::RcSelection{name:1,words:1,count:s.words.len().try_into().unwrap()};
+            let mut pool=vec![u32::try_from(i).unwrap()];
+            pool.extend_from_slice(&s.words);
+            pool.push(seed as u32);
+            p+=k::rc_bundle_append(range,s.name.as_bytes(),&pool,&r.key.0,r.text,&mut scratch[p..]).unwrap() as usize;
         }
         assert_eq!(&scratch[..p],data.as_slice(),"seed {seed} encode {baseline:?}");
         let len=data.len();
@@ -134,8 +255,8 @@ fn main(){
                 assert_eq!(end,data.len()-tail.len(),"seed {seed} decode {data:?}");
                 let mut pos=12;
                 for (sel,row) in &table.0{
-                    let pair=k::rc_bundle_row(&data,pos as u32).unwrap();
-                    let a=pair as u32 as usize;
+                    let pair=k::rc_bundle_row(&data,u32::try_from(pos).unwrap()).unwrap();
+                    let a=usize::try_from(pair & u64::from(u32::MAX)).unwrap();
                     let b=(pair>>32) as usize;
                     assert_eq!(&data[pos+4..a-4],sel.name.as_bytes(),"seed {seed} {data:?}");
                     let words=data[a..b].chunks_exact(4).map(|b|u32::from_le_bytes(b.try_into().unwrap()));
@@ -154,5 +275,5 @@ fn main(){
         }
         cases+=1;
     }
-    println!("{{\"track_inputs\":{tracks},\"tables\":{cases},\"accepted\":{ok},\"refused\":{bad},\"tokens\":{token_count},\"namespaces\":{scopes},\"assembly\":{prefix},\"hashes\":{hashes}}}");
+    println!("{{\"snippets\":{snippets},\"nan_lanes\":{nans},\"registrations\":{registrations},\"track_inputs\":{tracks},\"tables\":{cases},\"accepted\":{ok},\"refused\":{bad},\"tokens\":{token_count},\"namespaces\":{scopes},\"assembly\":{prefix},\"hashes\":{hashes}}}");
 }
