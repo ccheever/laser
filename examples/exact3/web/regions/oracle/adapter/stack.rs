@@ -12,7 +12,7 @@
             }
         }
     } else if let Some(stack)=runner.and_then(|r|crate::routes::split::selected_stack(plan,r)).filter(|s|!s.is_empty()) {
-        exact_data_seam::encoding::value_json(&exact_plan::Value::List(stack.clone()), &mut visits);
+        visits=super::region_settled(&exact_plan::Value::List(stack.clone()))?;
     }
     let suffix=super::write_k(|dst|regions_k::web_regions_attach_stack(&store,&rows,index.try_into().unwrap(),
         visits.as_bytes(),dynamic,literal,dst)).map_err(|_|"Missing cold route settlement")?;

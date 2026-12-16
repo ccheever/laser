@@ -54,6 +54,24 @@ def install():
     replace('history','state_edits',(ad/'history_rows.rs').read_text()+(ad/'compare.rs').read_text())
     p=src/'forma_history.rs'
     s=p.read_text()
+    s=s[:s.index('struct Read {')]+"""struct SyntaxLoan {
+    rows: Vec<(Key, Lit, bool)>,
+    rest: String,
+}
+"""+s[s.index("/// A line's parentheses"):]
+    s=s.replace('Result<Read, String>', 'Result<SyntaxLoan, String>').replace('Ok(Read {','Ok(SyntaxLoan {')
+    s=s.replace('            spread: Vec::new(),','').replace('    let mut spread = Vec::new();','')
+    start=s.index('            rows.push((')
+    stop=s.index('            // The row',start)
+    row=s[start:stop].replace('Lit::of(&a.value, &line),','Lit::of(&a.value, &line), end > at,')
+    s=s[:start]+"            let end=history_end(&lines,at);\n"+row+s[s.index('            for l in &mut lines[at..=end]'):]
+    s=s.replace('rows, rest, spread','rows, rest')
+    s=s[:s.index('            let edits: Vec<Value> = state_edits')]+"""            let (changed,stream)=state_edits(&a,&b);
+            let edits: Vec<Value> = stream.map(|edit|edit.json()).collect();
+"""+s[s.index('            let mut out = json!({"file": file, "edits": edits})'):]
+    s=s.replace('let edits = state_edits(&a.rows, &b.rows);','let (changed,edits)=state_edits(&a,&b);')
+    s=s.replace('if a.rest != b.rest {','if changed {').replace('if edits.is_empty() {','if edits.bytes.is_empty() {')
+    assert s.count('if changed {')==2 and 'spread.contains' in s
     p.write_text(s[:s.index('        let now = today')]+(ad/'revert.rs').read_text()+s[s.index('    // The unsets together'):])
     replace('rows','plain','')
     replace('rows','attr_at',(ad/'attributes.rs').read_text())

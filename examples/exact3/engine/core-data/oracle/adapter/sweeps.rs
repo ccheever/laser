@@ -24,6 +24,14 @@ pub(super) fn order<'a, const S: bool, const C: bool, const M: bool, const P: bo
         .collect();
     let failures: Vec<_> = data.failure_readers.iter().copied().map(word).collect();
     let mut ids: Vec<_> = edits.iter().map(|(i, _)| word(*i)).collect();
+    let directory=|keys:&[u32]| {
+        let mut d=crate::Directory::default();
+        assert!(d.0.get_mut().bind_plan(0,keys,&[],&[],false).unwrap());
+        d
+    };
+    let resources=directory(&bindings);
+    let drafts=directory(&ids);
+    let mut current=ids.clone();
     let mut table = vec![];
     let mut cells = vec![];
     for (binding, row) in (0..).map_while(roots).enumerate() {
@@ -43,14 +51,11 @@ pub(super) fn order<'a, const S: bool, const C: bool, const M: bool, const P: bo
             u32::MAX,
             u32::MAX,
         ];
-        if let Some(id) = bindings.iter().position(|&b| b == word(binding)) {
+        if let Some(id) = resources.signature(word(binding)) {
             entry[0] = 1;
             entry[1] = word(id);
             if let Some(f) = data.resources[id].family() {
-                let live = edits
-                    .iter()
-                    .find(|(i, _)| *i == id)
-                    .map_or(&f.live, |(_, e)| &e.live);
+                let live = drafts.signature(word(id)).map_or(&f.live, |n| &edits[n].1.live);
                 cells.extend(live.join_reads.iter().copied().map(word));
                 entry[6] = word(cells.len()) - join;
                 entry[8] = word(live.by_id.len());
@@ -70,8 +75,8 @@ pub(super) fn order<'a, const S: bool, const C: bool, const M: bool, const P: bo
         &mut ids
     )
     .unwrap());
-    for (i, index) in ids.into_iter().enumerate() {
-        let from = edits.iter().position(|e| word(e.0) == index).unwrap();
-        edits.swap(i, from);
+    assert!(crate::k::cd_sweep_swaps(&mut current,&mut ids).unwrap());
+    for (i, from) in ids.into_iter().enumerate() {
+        edits.swap(i,from as usize);
     }
 }

@@ -1,0 +1,68 @@
+from "types.lsrk" import XtcIdentity
+
+pub fn xtc_identity_make(volume: u64, number: u64) -> XtcIdentity:
+	return XtcIdentity(volume:,number:)
+
+pub record XtcRecorded:
+	identity: u32
+	mode: u32
+	bytes: u64
+	sha256: u32
+
+pub fn xtc_recorded_make(identity: u32, mode: u32, bytes: u64, sha256: u32) -> XtcRecorded:
+	requires identity>=1 and sha256>=1
+	return XtcRecorded(identity:,mode:,bytes:,sha256:)
+
+pub record XtcAppCheckpoint:
+	exact: u32
+	state: u32
+
+pub fn xtc_app_checkpoint_make(exact: u32, state: u32) -> XtcAppCheckpoint:
+	requires exact>=1 and state>=1
+	return XtcAppCheckpoint(exact:,state:)
+
+pub record XtcAppPending:
+	stage: u32
+	stamp: u32
+	original: u32
+	checkpoint: u32
+
+pub fn xtc_app_pending_make(stage: u32, stamp: u32, original: u32, checkpoint: u32) -> XtcAppPending:
+	requires stage>=1 and stamp>=1 and original>=1
+	return XtcAppPending(stage:,stamp:,original:,checkpoint:)
+
+pub record XtcTrustUpdate:
+	timestamp: u32
+	targets: u32
+	outcome: u32
+
+pub fn xtc_trust_update_make(timestamp: u32, targets: u32, outcome: u32) -> XtcTrustUpdate:
+	requires targets>=1 and outcome>=1
+	return XtcTrustUpdate(timestamp:,targets:,outcome:)
+
+pub record XtcEnrollmentClock:
+	state: u32
+	now: u64
+
+pub fn xtc_enrollment_clock_make(state: u32, now: u64) -> XtcEnrollmentClock:
+	requires state<=2
+	return XtcEnrollmentClock(state:,now:)
+
+pub fn xtc_identity_equal(a,b: XtcIdentity) -> bool:
+	return a.volume==b.volume and a.number==b.number
+
+// IDs refer to identity and digest rows. Compare actual values across
+// different owners. Check the name again after reading the file.
+pub fn xtc_recorded_matches(row: XtcRecorded,expected,held,named: XtcIdentity,mode: u32,size,read: u64,digest,actual: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if not xtc_identity_equal(a: expected,b: held) or row.mode!=mode or row.bytes!=size or read!=size: return false
+	if actual.len!=32 or digest.len!=32 or not digest.eq_at(0,actual): return false
+	return xtc_identity_equal(a: expected,b: named)
+
+pub fn xtc_clock_complete(edit row: XtcEnrollmentClock,ok: bool,now: u64) -> bool:
+	if row.state!=0: return false
+	row.state=2
+	if ok:
+		row.state=1
+		row.now=now
+	return true

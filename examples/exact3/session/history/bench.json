@@ -1,0 +1,178 @@
+{
+  "host": "macOS-27.0.1-arm64-arm-64bit",
+  "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "compiler": "laser 0.1.0 git=3214567e49a7c269f30b969994aa3e2fde1541a2 source=d0b691ae2ebf924be1a74f5bcc5bb5fd1ba437c63c4567e3c6c717d66f3be666",
+  "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "rung1": {
+    "commands": [
+      "$LASER verify $BUILD/session.lsrk --target=native64 --lean --json",
+      "$LASER verify $BUILD/session.lsrk --target=wasm32 --lean --json",
+      "$LASER build $BUILD/session.lsrk --lean --release --emit-abi $BUILD/abi --static-lib $BUILD/abi/libsession.a",
+      "$LASER build $BUILD/session.lsrk --lean --release --target=wasm32 -o $BUILD/session.wasm"
+    ],
+    "native64": {
+      "approved": 56,
+      "residual": 36
+    },
+    "wasm32": {
+      "approved": 56,
+      "residual": 36
+    }
+  },
+  "bench": {
+    "commands": [
+      "cargo rustc --offline --locked -p exact-session --example history_bench -- -Copt-level=3 -L $BUILD/abi -lstatic=session",
+      "python3 -c 'import resource,subprocess,sys\nprint(subprocess.check_output(sys.argv[1:],text=True).strip())\nprint(resource.getrusage(resource.RUSAGE_CHILDREN).ru_maxrss*(1 if sys.platform==\"darwin\" else 1024))\n' $CARGO_TARGET_DIR/debug/examples/history_bench rust",
+      "python3 -c 'import resource,subprocess,sys\nprint(subprocess.check_output(sys.argv[1:],text=True).strip())\nprint(resource.getrusage(resource.RUSAGE_CHILDREN).ru_maxrss*(1 if sys.platform==\"darwin\" else 1024))\n' $CARGO_TARGET_DIR/debug/examples/history_bench k",
+      "python3 -c 'import resource,subprocess,sys\nprint(subprocess.check_output(sys.argv[1:],text=True).strip())\nprint(resource.getrusage(resource.RUSAGE_CHILDREN).ru_maxrss*(1 if sys.platform==\"darwin\" else 1024))\n' $CARGO_TARGET_DIR/debug/examples/history_bench k",
+      "python3 -c 'import resource,subprocess,sys\nprint(subprocess.check_output(sys.argv[1:],text=True).strip())\nprint(resource.getrusage(resource.RUSAGE_CHILDREN).ru_maxrss*(1 if sys.platform==\"darwin\" else 1024))\n' $CARGO_TARGET_DIR/debug/examples/history_bench rust",
+      "python3 -c 'import resource,subprocess,sys\nprint(subprocess.check_output(sys.argv[1:],text=True).strip())\nprint(resource.getrusage(resource.RUSAGE_CHILDREN).ru_maxrss*(1 if sys.platform==\"darwin\" else 1024))\n' $CARGO_TARGET_DIR/debug/examples/history_bench rust",
+      "python3 -c 'import resource,subprocess,sys\nprint(subprocess.check_output(sys.argv[1:],text=True).strip())\nprint(resource.getrusage(resource.RUSAGE_CHILDREN).ru_maxrss*(1 if sys.platform==\"darwin\" else 1024))\n' $CARGO_TARGET_DIR/debug/examples/history_bench k",
+      "python3 -c 'import resource,subprocess,sys\nprint(subprocess.check_output(sys.argv[1:],text=True).strip())\nprint(resource.getrusage(resource.RUSAGE_CHILDREN).ru_maxrss*(1 if sys.platform==\"darwin\" else 1024))\n' $CARGO_TARGET_DIR/debug/examples/history_bench k",
+      "python3 -c 'import resource,subprocess,sys\nprint(subprocess.check_output(sys.argv[1:],text=True).strip())\nprint(resource.getrusage(resource.RUSAGE_CHILDREN).ru_maxrss*(1 if sys.platform==\"darwin\" else 1024))\n' $CARGO_TARGET_DIR/debug/examples/history_bench rust",
+      "python3 -c 'import resource,subprocess,sys\nprint(subprocess.check_output(sys.argv[1:],text=True).strip())\nprint(resource.getrusage(resource.RUSAGE_CHILDREN).ru_maxrss*(1 if sys.platform==\"darwin\" else 1024))\n' $CARGO_TARGET_DIR/debug/examples/history_bench rust",
+      "python3 -c 'import resource,subprocess,sys\nprint(subprocess.check_output(sys.argv[1:],text=True).strip())\nprint(resource.getrusage(resource.RUSAGE_CHILDREN).ru_maxrss*(1 if sys.platform==\"darwin\" else 1024))\n' $CARGO_TARGET_DIR/debug/examples/history_bench k",
+      "python3 -c 'import resource,subprocess,sys\nprint(subprocess.check_output(sys.argv[1:],text=True).strip())\nprint(resource.getrusage(resource.RUSAGE_CHILDREN).ru_maxrss*(1 if sys.platform==\"darwin\" else 1024))\n' $CARGO_TARGET_DIR/debug/examples/history_bench k",
+      "python3 -c 'import resource,subprocess,sys\nprint(subprocess.check_output(sys.argv[1:],text=True).strip())\nprint(resource.getrusage(resource.RUSAGE_CHILDREN).ru_maxrss*(1 if sys.platform==\"darwin\" else 1024))\n' $CARGO_TARGET_DIR/debug/examples/history_bench rust",
+      "python3 -c 'import resource,subprocess,sys\nprint(subprocess.check_output(sys.argv[1:],text=True).strip())\nprint(resource.getrusage(resource.RUSAGE_CHILDREN).ru_maxrss*(1 if sys.platform==\"darwin\" else 1024))\n' $CARGO_TARGET_DIR/debug/examples/history_bench rust",
+      "python3 -c 'import resource,subprocess,sys\nprint(subprocess.check_output(sys.argv[1:],text=True).strip())\nprint(resource.getrusage(resource.RUSAGE_CHILDREN).ru_maxrss*(1 if sys.platform==\"darwin\" else 1024))\n' $CARGO_TARGET_DIR/debug/examples/history_bench k",
+      "python3 -c 'import resource,subprocess,sys\nprint(subprocess.check_output(sys.argv[1:],text=True).strip())\nprint(resource.getrusage(resource.RUSAGE_CHILDREN).ru_maxrss*(1 if sys.platform==\"darwin\" else 1024))\n' $CARGO_TARGET_DIR/debug/examples/history_bench k",
+      "python3 -c 'import resource,subprocess,sys\nprint(subprocess.check_output(sys.argv[1:],text=True).strip())\nprint(resource.getrusage(resource.RUSAGE_CHILDREN).ru_maxrss*(1 if sys.platform==\"darwin\" else 1024))\n' $CARGO_TARGET_DIR/debug/examples/history_bench rust",
+      "python3 -c 'import resource,subprocess,sys\nprint(subprocess.check_output(sys.argv[1:],text=True).strip())\nprint(resource.getrusage(resource.RUSAGE_CHILDREN).ru_maxrss*(1 if sys.platform==\"darwin\" else 1024))\n' $CARGO_TARGET_DIR/debug/examples/history_bench rust",
+      "python3 -c 'import resource,subprocess,sys\nprint(subprocess.check_output(sys.argv[1:],text=True).strip())\nprint(resource.getrusage(resource.RUSAGE_CHILDREN).ru_maxrss*(1 if sys.platform==\"darwin\" else 1024))\n' $CARGO_TARGET_DIR/debug/examples/history_bench k",
+      "python3 -c 'import resource,subprocess,sys\nprint(subprocess.check_output(sys.argv[1:],text=True).strip())\nprint(resource.getrusage(resource.RUSAGE_CHILDREN).ru_maxrss*(1 if sys.platform==\"darwin\" else 1024))\n' $CARGO_TARGET_DIR/debug/examples/history_bench k",
+      "python3 -c 'import resource,subprocess,sys\nprint(subprocess.check_output(sys.argv[1:],text=True).strip())\nprint(resource.getrusage(resource.RUSAGE_CHILDREN).ru_maxrss*(1 if sys.platform==\"darwin\" else 1024))\n' $CARGO_TARGET_DIR/debug/examples/history_bench rust"
+    ],
+    "workload": "Between::call presence, four prebuilt rows",
+    "calls": 1000000,
+    "samples": [
+      {
+        "k": {
+          "ns": 3643333,
+          "checksum": 750000,
+          "row_bytes": 128,
+          "peak_rss_bytes": 2097152
+        },
+        "rust": {
+          "ns": 438625,
+          "checksum": 750000,
+          "row_bytes": 1056,
+          "peak_rss_bytes": 2097152
+        }
+      },
+      {
+        "rust": {
+          "ns": 910041,
+          "checksum": 750000,
+          "row_bytes": 1056,
+          "peak_rss_bytes": 2097152
+        },
+        "k": {
+          "ns": 1370584,
+          "checksum": 750000,
+          "row_bytes": 128,
+          "peak_rss_bytes": 2097152
+        }
+      },
+      {
+        "k": {
+          "ns": 6491167,
+          "checksum": 750000,
+          "row_bytes": 128,
+          "peak_rss_bytes": 2097152
+        },
+        "rust": {
+          "ns": 1750000,
+          "checksum": 750000,
+          "row_bytes": 1056,
+          "peak_rss_bytes": 2097152
+        }
+      },
+      {
+        "rust": {
+          "ns": 4051416,
+          "checksum": 750000,
+          "row_bytes": 1056,
+          "peak_rss_bytes": 2097152
+        },
+        "k": {
+          "ns": 1979292,
+          "checksum": 750000,
+          "row_bytes": 128,
+          "peak_rss_bytes": 2097152
+        }
+      },
+      {
+        "k": {
+          "ns": 1716250,
+          "checksum": 750000,
+          "row_bytes": 128,
+          "peak_rss_bytes": 2097152
+        },
+        "rust": {
+          "ns": 468667,
+          "checksum": 750000,
+          "row_bytes": 1056,
+          "peak_rss_bytes": 2097152
+        }
+      },
+      {
+        "rust": {
+          "ns": 909625,
+          "checksum": 750000,
+          "row_bytes": 1056,
+          "peak_rss_bytes": 2097152
+        },
+        "k": {
+          "ns": 903791,
+          "checksum": 750000,
+          "row_bytes": 128,
+          "peak_rss_bytes": 2097152
+        }
+      },
+      {
+        "k": {
+          "ns": 870958,
+          "checksum": 750000,
+          "row_bytes": 128,
+          "peak_rss_bytes": 2097152
+        },
+        "rust": {
+          "ns": 1459833,
+          "checksum": 750000,
+          "row_bytes": 1056,
+          "peak_rss_bytes": 2097152
+        }
+      },
+      {
+        "rust": {
+          "ns": 1591792,
+          "checksum": 750000,
+          "row_bytes": 1056,
+          "peak_rss_bytes": 2097152
+        },
+        "k": {
+          "ns": 1406209,
+          "checksum": 750000,
+          "row_bytes": 128,
+          "peak_rss_bytes": 2097152
+        }
+      },
+      {
+        "k": {
+          "ns": 4803458,
+          "checksum": 750000,
+          "row_bytes": 128,
+          "peak_rss_bytes": 2097152
+        },
+        "rust": {
+          "ns": 980750,
+          "checksum": 750000,
+          "row_bytes": 1056,
+          "peak_rss_bytes": 2097152
+        }
+      }
+    ]
+  }
+}

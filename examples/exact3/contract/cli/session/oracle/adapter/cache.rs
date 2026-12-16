@@ -15,6 +15,8 @@ type Slots<V> = Vec<Option<V>>;
 pub(crate) struct FileLoad {
     state: k::CliFileLoad,
     spill: Slots<CachedFileUnit>,
+    saved: Vec<u64>,
+    names: Vec<u8>,
 }
 
 impl Default for FileLoad {
@@ -22,6 +24,8 @@ impl Default for FileLoad {
         Self {
             state: k::cli_cache_start(&[0; 7]).unwrap(),
             spill: Vec::new(),
+            saved: Vec::new(),
+            names: Vec::new(),
         }
     }
 }
@@ -50,8 +54,9 @@ const MISS: u32 = u32::MAX;
 impl<V> Loan<V> {
     fn reserve(&mut self, files: bool) {
         if self.words.is_empty() {
-            self.words
-                .resize(9 + 6 * CAP * if files { 2 } else { 1 }, 0);
+            let capacity = k::cli_lease_reserve(files).unwrap() as usize;
+            assert!(capacity >= CAP);
+            self.words.resize(9 + 6 * capacity, 0);
         }
     }
     fn acquire(
@@ -95,42 +100,70 @@ impl<V> Loan<V> {
 
     fn clear(&mut self) {
         if !self.words.is_empty() {
+            let files = self.words.len() > 9 + 6 * CAP;
+            assert_eq!(
+                k::cli_lease_clear(files).unwrap() as usize,
+                (self.words.len() - 9) / 6
+            );
             assert!(k::cli_session_cache_clear(&mut self.words).unwrap());
         }
         self.values.clear();
         self.ends.clear();
         self.names.clear();
     }
-    fn apply(&mut self, action: k::CliResult, spill: &mut Slots<V>, fresh: Option<V>) -> &V {
+    fn apply(
+        &mut self,
+        owner: &mut k::CliSessionCache,
+        tick: u64,
+        action: k::CliResult,
+        spill: &mut Slots<V>,
+        fresh: Option<V>,
+    ) -> &V {
+        let files = self.words.len() > 9 + 6 * CAP;
+        let choice = k::cli_lease_apply(owner, action, files, fresh.is_some(), tick).unwrap();
+        assert_eq!(choice.status, action.status);
         let slot = action.value as usize;
         assert!(slot < CAP);
         if slot == self.values.len() {
             self.values.push(None)
         }
-        if action.status != 0 {
-            let index = action.remaining as usize;
+        let index = action.remaining as usize;
+        let other = if choice.status == 0 {
+            None
+        } else {
             if index == spill.len() {
                 spill.push(None)
             }
-            std::mem::swap(&mut self.values[slot], &mut spill[index]);
-            if action.status == 2 {
-                spill[index] = None
-            }
-        }
-        if fresh.is_some() {
-            self.values[slot] = fresh
+            spill[index].take()
+        };
+        let mut values = [self.values[slot].take(), other, fresh];
+        self.values[slot] = values[choice.value as usize].take();
+        if choice.status != 0 && choice.remaining != MISS {
+            spill[index] = values[choice.remaining as usize].take();
         }
         self.values[slot].as_ref().unwrap()
     }
 }
 
 /// Session tables with Rust artifact leases.
-#[derive(Default)]
 pub struct SessionCache {
+    pub(crate) owner: k::CliSessionCache,
     stats: [u64; 7],
     files: Loan<CachedFileUnit>,
     designs: Loan<Arc<forma::Design>>,
     data: Loan<Arc<str>>,
+}
+
+impl Default for SessionCache {
+    fn default() -> Self {
+        Self {
+            owner: k::cli_owner_new().unwrap(),
+            stats: [0; 7],
+            files: Default::default(),
+            designs: Default::default(),
+            data: Default::default(),
+        }
+    }
 }
 
 impl SessionCache {
@@ -158,8 +191,14 @@ impl SessionCache {
     }
     pub(crate) fn file_load(&self) -> FileLoad {
         FileLoad {
-            state: k::cli_cache_start(&self.stats).unwrap(),
+            state: {
+                assert_eq!(self.owner.tick, self.stats[6]);
+                assert_ne!(self.owner.stats, 0);
+                k::cli_cache_start(&self.stats).unwrap()
+            },
             spill: Vec::new(),
+            saved: Vec::new(),
+            names: Vec::new(),
         }
     }
     pub(crate) fn parse_unit(
@@ -169,15 +208,56 @@ impl SessionCache {
         src: &str,
         source_id: u32,
     ) -> Result<(File, Arc<FileRefSummary>), contract_syntax::Partial> {
-        let mut action =
-            self.files
-                .acquire(&mut self.stats, &mut load.state, path, src.as_bytes(), true);
+        self.files.reserve(true);
+        let raw = path.as_os_str().as_encoded_bytes();
+        let files = &mut self.files;
+        if files.ends.is_empty() {
+            files.ends.resize(2 + 2 * CAP, 0);
+        }
+        if load.saved.is_empty() {
+            load.saved.resize(2 + 6 * CAP, 0);
+        }
+        let mut action = loop {
+            let need = (load.saved[1] as usize)
+                .checked_add(files.names.len())
+                .unwrap();
+            if load.names.len() < need {
+                load.names.resize(need, 0);
+            }
+            let answer = k::cli_file_probe(
+                &mut self.stats,
+                &mut files.words,
+                &mut load.state,
+                &mut files.names,
+                &mut files.ends,
+                &mut load.saved,
+                &mut load.names,
+                raw,
+                src.as_bytes(),
+            )
+            .unwrap();
+            if answer != MISS - 4 {
+                break answer;
+            }
+            let len = files
+                .names
+                .len()
+                .checked_add(raw.len())
+                .unwrap()
+                .max(512)
+                .max(files.names.len().saturating_mul(2));
+            files.names.resize(u32::try_from(len).unwrap() as usize, 0);
+        };
         let mut fresh = None;
         if action == MISS {
             let result = contract_syntax::parse_source_partial_raw(src, 0);
-            action = k::cli_session_cache_complete(
+            action = k::cli_file_complete(
                 &mut self.stats,
-                &mut self.files.words,
+                &mut files.words,
+                &files.names,
+                &files.ends,
+                &mut load.saved,
+                &mut load.names,
                 result.is_ok(),
             )
             .unwrap();
@@ -199,6 +279,8 @@ impl SessionCache {
             });
         }
         let value = self.files.apply(
+            &mut self.owner,
+            self.stats[6],
             k::cli_cache_transfer(action).unwrap(),
             &mut load.spill,
             fresh,
@@ -235,6 +317,8 @@ impl SessionCache {
         Ok(self
             .designs
             .apply(
+                &mut self.owner,
+                self.stats[6],
                 k::cli_cache_transfer(action).unwrap(),
                 &mut Vec::new(),
                 fresh,
@@ -262,6 +346,15 @@ impl SessionCache {
         } else {
             None
         };
-        Ok(self.data.apply(transfer, &mut Vec::new(), fresh).clone())
+        Ok(self
+            .data
+            .apply(
+                &mut self.owner,
+                self.stats[6],
+                transfer,
+                &mut Vec::new(),
+                fresh,
+            )
+            .clone())
     }
 }

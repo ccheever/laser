@@ -1,0 +1,37 @@
+from "types.lsrk" import FhExtent, FhCounters
+from "read_trace.lsrk" import AdviceCall, advice_record, trace_read, io_empty, io_take
+
+@export_abi
+pub fn test_fh_read_trace() -> bool:
+	facets fuel
+	var rows: Arena[FhExtent]=arena_new(0)
+	var calls: Arena[AdviceCall]=arena_new(0)
+	var offered: FixedArray[u64, 2]=fixed_new()
+	offered[0]=11
+	offered[1]=14
+	if not advice_record(edit calls:,offered: offered.as_slice()): return false
+	let a=calls.at(0)
+	if a.count!=2 or a.total!=25: return false
+	var c=io_empty(descriptors: 4)
+	if not trace_read(edit rows:,edit counters: c,recording: true,advisory: true,file: 3,at: 12,bytes: 11): return false
+	if not trace_read(edit rows:,edit counters: c,recording: true,advisory: false,file: 9,at: 5,bytes: 2): return false
+	if not trace_read(edit rows:,edit counters: c,recording: false,advisory: false,file: 8,at: 1,bytes: 4): return false
+	let x=rows.at(0)
+	let y=rows.at(1)
+	if rows.len!=2 or x.values!=1 or x.file!=3 or x.at!=12 or x.bytes!=11 or y.values!=0 or y.file!=9: return false
+	let snap=io_take(edit counters: c,descriptors: 3,slices: 7)
+	if snap.most_descriptors!=4 or snap.maintenance_slices!=7 or snap.advised!=1 or snap.read_calls!=2 or snap.read_bytes!=6: return false
+	if c.read_calls!=0 or c.read_bytes!=0 or c.advised!=0 or c.write_calls!=0 or c.write_bytes!=0 or c.idle_log_bytes!=0 or c.fill_log_bytes!=0: return false
+	if c.run_allocations!=0 or c.run_allocated_bytes!=0 or c.sync_calls!=0 or c.renames!=0 or c.directory_syncs!=0 or c.unlinks!=0: return false
+	return c.maintenance_slices==0 and c.run_opens==0 and c.reopens==0 and c.closes==0 and c.call_closes==0 and c.most_call_files==0 and c.most_descriptors==3
+
+@export_abi
+pub fn test_fh_read_trace_capacity() -> bool:
+	facets fuel
+	var calls: Arena[AdviceCall]=arena_new(1)
+	var rows: Arena[FhExtent]=arena_new(1)
+	var c=io_empty(descriptors: 1)
+	var offered: FixedArray[u64, 1]=fixed_new()
+	if advice_record(edit calls:,offered: offered.as_slice()): return false
+	if trace_read(edit rows:,edit counters: c,recording: true,advisory: false,file: 1,at: 0,bytes: 2): return false
+	return rows.len==0 and calls.len==0 and c.read_calls==0 and c.read_bytes==0

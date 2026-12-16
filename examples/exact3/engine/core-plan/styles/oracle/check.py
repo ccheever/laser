@@ -1,0 +1,170 @@
+"""Run from the group root. The replay and production builds need no Rust tree."""
+import json
+import os
+from pathlib import Path
+import platform
+import re
+import shlex
+import shutil
+import subprocess
+import sys
+import tempfile
+
+root = Path.cwd()
+target = Path(os.environ["CARGO_TARGET_DIR"]).resolve()
+target.mkdir(parents=True, exist_ok=True)
+work = Path(tempfile.mkdtemp(prefix="cp_styles_", dir=target))
+os.environ["TMPDIR"] = str(work)
+laser = os.environ["LASER"]
+rust = Path(os.environ.get("RUST_TREE", ".")).resolve()
+mode = sys.argv[1] if len(sys.argv)>1 else "check"
+report = dict(host=platform.platform(), rungs={"1":[], "2":[], "3":[]})
+
+
+def clean(s):
+    for p, label in [(work,"BUILD"),(root,"GROUP"),(laser,"LASER"),(target,"CARGO_TARGET_DIR"),(rust,"RUST_TREE")]:
+        s=s.replace(str(p),"$"+label)
+    return s
+
+
+def run(rung, *args, cwd=work, reject=False):
+    cmd=list(map(str,args))
+    env=os.environ.copy()
+    if cmd[:2]==[laser,"test"] and platform.system()=="Darwin":
+        env["CCC_OVERRIDE_OPTIONS"]="x-fuse-ld=lld"
+    result=subprocess.run(cmd,cwd=cwd,env=env,capture_output=True,text=True)
+    label=clean(shlex.join(cmd))
+    if cmd[0]=="rustc" and "--extern" in cmd:
+        label="rustc --edition=2024 -O -Cpanic=abort $EXTERNS $SEARCH "+clean(shlex.join(cmd[cmd.index("-o")-1:]))
+    entry=dict(command=label,exit=result.returncode)
+    if rung: report["rungs"][str(rung)].append(entry)
+    log=result.stdout+result.stderr
+    if result.returncode!=int(reject):
+        raise RuntimeError(label+"\n"+clean(log[-2200:]))
+    lean=re.search(r"(\d+)/(\d+) (?:sites Lean-certified|CheckIr sites approved by Lean)|LEAN (\d+)/(\d+)",log)
+    if lean:
+        a,b=[int(x) for x in lean.groups() if x]
+        entry.update(approved=a,residual=b-a)
+    if cmd[:2]==[laser,"test"]:
+        data=json.loads(result.stdout)
+        assert data["ok"]== (not reject) and not data["entry_errors"],data
+        assert [(e["path"],e["status"]) for e in data["entries"]]==[("suite.lsrk","complete")], data
+        assert data["passed"]+data["failed"]>0 and bool(data["failed"])==reject,data
+        entry.update(passed=data["passed"],failed=data["failed"])
+    if rung: print(entry,flush=True)
+    return result.stdout
+
+
+def implementation():
+    src=Path("vendor/base/text.lsrk").read_text()
+    text=src[src.index("pub fn base_scalar("):src.index("// Case data")]
+    text+="".join(l+"\n" for l in src.splitlines() if l.startswith(("const BASE_FLAGS:", "const BASE_PAGES:")))
+    text+=src[src.index("fn base_flags("):src.index("@export_abi\npub fn base_alphabetic(")]
+    text+=src[src.index("@export_abi\npub fn base_whitespace("):src.index("@export_abi\npub fn base_control(")]
+    for file in Path("join.txt").read_text().splitlines():
+        text+="\n"+Path(file).read_text()+"\n"
+    return text
+
+
+def rustc():
+    build=run(2,"cargo","build","--locked","--offline","--release","-p","exact-core-plan","--message-format=json",cwd=rust)
+    libs=[Path(f) for l in build.splitlines() for f in json.loads(l).get("filenames",[]) if json.loads(l)["profile"]["opt_level"]!="0" if f.endswith((".rlib",".so",".dylib"))]
+    search=[Path(f).parent for l in build.splitlines() for f in json.loads(l).get("filenames",[])]
+    args=["rustc","--edition=2024","-O","-Cpanic=abort"]
+    for name in ["exact_plan","exact_core_plan","exact_core","exact_num","exact_schema"]:
+        lib,=[p for p in libs if p.name.startswith(f"lib{name}-") or p.name==f"lib{name}.rlib"]
+        args+=["--extern",f"{name}={lib}"]
+    return args+sorted({f"-Ldependency={p}" for p in search})
+
+
+def literal(b):
+    return 'b"'+''.join('\\x%02x'%i for i in b)+'"'
+
+
+def replay(data):
+    tests=[]
+    for i,line in enumerate(data.splitlines()):
+        tag,value,kind,name,answer=line.split("\t")
+        assert tag=="colour"
+        raw=bytes.fromhex(value)
+        end=len(raw)+4
+        want=0xffffffff if answer=="-" else end<<32|4
+        assert answer=="-" or value==answer
+        tests.append(f"""
+@export_abi
+pub fn test_cp_styles_{i}() -> bool:
+    var rows:FixedArray[u32,8]=fixed_new()
+    rows[1]=4
+    rows[2]=4
+    rows[3]={end}
+    rows[6]={kind}
+    return cp_colour(pool:{literal(b'none'+raw)},rows:rows.as_slice(),name:b"{name}")=={want}
+""")
+    return "".join(tests).replace("    ","\t")+Path("oracle/refusals.lsrk").read_text()
+
+
+def suite(src,tests,seed=None):
+    if seed:
+        old,new=seed
+        assert src.count(old)==1,old
+        src=src.replace(old,new)
+    (work/"suite.lsrk").write_text(src+tests)
+    run(2,laser,"test","suite.lsrk","--json",reject=bool(seed))
+    if seed: report["rungs"]["2"][-1]["mutation"]=seed
+
+
+def main():
+    src=implementation()
+    vectors=Path("oracle/vectors.tsv")
+    if mode=="replay":
+        return suite(src,replay(vectors.read_text()))
+    base=Path(os.environ.get("CP_BASE_DIR","../../../base"))/"snapshot"
+    newest=max(p for p in base.iterdir() if p.is_dir() and p.name.isdigit())
+    for file in Path("vendor/base").glob("*.lsrk"):
+        assert file.read_bytes()==(newest/file.name).read_bytes(),file
+        print(file,newest.name)
+    report["base"]=newest.name
+    version=run(0,laser,"--version")
+    report["compiler"]=re.search("git=([0-9a-f]+)",version)[1]
+    assert report["compiler"]==os.environ["K_PIN"]
+    (work/"styles.lsrk").write_text(src)
+    run(1,laser,"build","styles.lsrk","--release","--lean","--emit-abi","abi","--static-lib","abi/libstyles.a")
+    if mode=="build": return
+    report.update(rustc=run(0,"rustc","--version").strip(),exact3=os.environ["EXACT3_PIN"])
+    assert report["rustc"].split()[1]=="1.100.1"
+    args=rustc()
+    os.environ["CP_ABI"]=str(work/"abi")
+    if mode!="harvest":
+        run(2,*args,"-Lnative=abi","-lstatic=styles",root/"oracle/compare.rs","-o","compare")
+    if mode=="bench":
+        from bench import bench
+        return bench(work, report)
+    run(2,*args,root/"oracle/oracle.rs","-o","reference")
+    data=run(2,"./reference")
+    if mode=="harvest":
+        vectors.write_text(data)
+        return
+    cases,hits=map(int,run(2,"./compare","compare").split())
+    assert cases>=1000000 and 0<hits<cases
+    report["generated"]=dict(colour=cases,accepted=hits)
+    assert data==vectors.read_text(),"Rust answers changed"
+    report["vectors"]=len(data.splitlines())
+    tests=replay(data)
+    suite(src,tests)
+    run(1,laser,"build","suite.lsrk","--release","--lean","--target=wasm32","-o","suite.wasm")
+    report["wasm"]=int(run(2,"node",root/"oracle/wasm.js"))
+    assert report["wasm"]==report["rungs"]["2"][-2]["passed"]
+    for seed in Path("oracle/seeds.tsv").read_text().splitlines():
+        suite(src,tests,seed.split("\t"))
+
+try:
+    main()
+except Exception as exc:
+    report["failure"]=clean(str(exc))[-1800:]
+    print(work,flush=True)
+    raise
+else:
+    if mode=="replay": shutil.rmtree(work)
+finally:
+    if mode=="check":
+        Path("evidence.json").write_text(json.dumps(report,indent=2)+"\n")

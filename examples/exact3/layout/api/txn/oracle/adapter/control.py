@@ -15,6 +15,7 @@ impl AuthoredPercentage {
 """)
     with (src/"incremental/children.rs").open("a") as f:
         f.write("""
+impl OverlayIndex {fn is_empty(&self)->bool {self.count==0}}
 impl Bookmarks {
     pub(super) fn txn_unmark(&mut self,arena:&FragmentArena,node:&NodeKey) {
         let Some(mark)=self.get(node) else {return;};
@@ -100,7 +101,14 @@ impl Bookmark {
     s=method(s,"release",start=s.index("impl TxnUndo"),body="""
         let (tag,observed,root,frag)=match self {
             TxnUndo::Observed{old,..}=>(6,old,None,None),
-            TxnUndo::Remove{observed,accepted_root,..}=>(5,observed,accepted_root,None),
+            TxnUndo::Remove{removed,observed,accepted_root}=>{
+                removed.txn_discard();
+                (5,observed,accepted_root,None)
+            }
+            TxnUndo::Fields{snapshot,..}=>{
+                snapshot.txn_discard();
+                (2,None,None,None)
+            }
             TxnUndo::AcceptedRoot{old,..}=>(8,None,old,None),
             TxnUndo::PatchedLive{old,..}=>(9,None,None,old.map(|x|x.0)),
             TxnUndo::AcceptedLegacy(id)=>(11,None,None,id),

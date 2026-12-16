@@ -3,7 +3,8 @@ use std::hint::black_box;
 use std::time::Instant;
 include!("attach.rs");
 #[path="output.rs"] mod k;
-use k as web_output_k;
+include!("host_map.rs");
+mod web_output_k { pub use super::k::*; pub(crate) use super::file_map; }
 mod output {
     use super::k;
     include!("bench_adapter.rs");

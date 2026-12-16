@@ -8,10 +8,11 @@ enum TreeView {
 #[derive(Default)]
 struct TreeHeap {
     words:Vec<u64>,
+    reasons:Vec<LayoutRefusal>,
     views:alloc::collections::BTreeMap<u32,TreeView>,
 }
 type TreeHeapOwner=alloc::rc::Rc<core::cell::RefCell<TreeHeap>>;
-struct HeldFields { owner:TreeHeapOwner, wire:[u64;9] }
+struct HeldFields { owner:TreeHeapOwner, wire:[u64;16] }
 impl Drop for HeldFields {
     fn drop(&mut self){
         let mut heap=self.owner.borrow_mut();
@@ -26,35 +27,55 @@ impl SimpleTree {
         let n=self.slots[k.index as usize].1.as_ref().unwrap();
         let s=&n.style;
         let t=&n.text_style;
+        let mut heap=self.heap.borrow_mut();
+        // Nonzero refusal handles map back to immutable Rust enum views.
+        let reason=n.refusal.as_deref().map_or(0,|r| {
+            let i=heap.reasons.iter().position(|v|v==r).unwrap_or_else(|| {
+                heap.reasons.push(*r);
+                heap.reasons.len()-1
+            });
+            tree_count(i+1)
+        });
+        let member=self.leaves.as_ref().map_or(0,|table|match table.get(k) {
+            None=>0,Some(None)=>1,Some(Some(_))=>2,
+        });
         let data=[s.display as u32,s.writing.mode as u32,s.writing.direction as u32,
             s.overflow[0] as u32,s.overflow[1] as u32,s.flex_grow.to_bits(),s.flex_shrink.to_bits(),
-            t.white_space as u32,t.line_break as u32,t.word_break as u32];
+            t.white_space as u32,t.line_break as u32,t.word_break as u32,
+            n.paragraph_limit.map_or(0,|p|p.get()),reason,member,n.unsupported_boxes];
         let text=n.text().as_bytes();
         // LaStyleHold has a u32 span. Keep an oversized typed view intact
         // and lend its first page for the nonempty block handle.
         let bytes=if text.len()>u32::MAX as usize {&text[..16384]} else {text};
         let version=n.text.as_ref().map_or(0,|t|t.version.0);
-        let mut heap=self.heap.borrow_mut();
         let h=&mut heap.words;
         let need=h.first().copied().unwrap_or(0) as usize+256+bytes.len().div_ceil(8);
         if h.len()<need {h.resize(need,0)}
         assert!(tree_k::la_tree_prepare_fields(&mut self.directory,h,k.index,k.generation,
-            &data,bytes,version).unwrap());
+            &data,bytes,version,n.epoch.0,n.style_epoch.0).unwrap());
     }
     fn capture_fields(&mut self,k:NodeKey)->HeldFields {
         self.prepare_fields(k);
-        let mut wire=[0;9];
+        let mut wire=[0;16];
         assert!(tree_k::la_tree_capture_hold(&self.directory,&mut self.heap.borrow_mut().words,
             k.index,k.generation,&mut wire).unwrap());
         HeldFields{owner:self.heap.clone(),wire}
     }
-    fn exchange_fields(&mut self,k:NodeKey,mut held:HeldFields){
+    fn exchange_fields(&mut self,k:NodeKey,held:&mut HeldFields){
         self.prepare_fields(k);
         let mut heap=self.heap.borrow_mut();
         let mut views=[0;3];
-        assert!(tree_k::la_tree_exchange_hold(&mut self.directory,&heap.words,k.index,k.generation,
+        assert!(tree_k::la_tree_restore_ticket(&mut self.directory,&heap.words,k.index,k.generation,
             &mut held.wire,&mut views).unwrap());
         let n=self.slots[k.index as usize].1.as_mut().unwrap();
+        let row=&self.directory[24+56*k.index as usize..];
+        n.epoch=Epoch(row[3]);
+        n.style_epoch=Epoch(row[4]);
+        n.paragraph_limit=core::num::NonZeroU32::new(row[11] as u32);
+        n.has_leaf=row[12]!=0;
+        n.refusal=(row[15]!=0).then(||Box::new(heap.reasons[row[15] as usize-1]));
+        n.unsupported_boxes=row[16] as u32;
+        n.anonymous=core::cell::OnceCell::new();
         for v in views {
             match v {
                 0=>(),

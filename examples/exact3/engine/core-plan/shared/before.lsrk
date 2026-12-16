@@ -1,0 +1,59 @@
+from "before_types.lsrk" import CpBefore
+
+// The caller stages writes, readers, work and cancellations before
+// issuing this request. A callback gets exclusive access to the
+// turn and a read loan on the state, including for empty batches.
+pub fn cp_before_issue(turn, state: u32, count: u64) -> CpBefore:
+	facets no_gc
+	var phase: u32=1
+	if turn==0 or state==0: phase=0
+	return CpBefore(turn:, state:, count:, next: 0, phase:, fault: 0)
+
+// Only the first answer from the original pair of loans is accepted.
+// A nonzero fault refers to the caller's exact CoreFault.
+pub fn cp_before_answer(edit call: CpBefore, turn, state, fault: u32) -> bool:
+	facets no_gc
+	if call.phase!=1 or turn!=call.turn or state!=call.state: return false
+	call.fault=fault
+	if fault!=0: call.phase=4
+	else if call.count==0: call.phase=3
+	else: call.phase=2
+	return true
+
+// Each dialog check receives one command in submission order.
+// A refusal skips all remaining commands and pane work.
+pub fn cp_before_dialog(edit call: CpBefore, turn, state: u32, at: u64, fault: u32) -> bool:
+	facets no_gc
+	if call.phase!=2 or turn!=call.turn or state!=call.state: return false
+	if call.next!=at or at>=call.count: return false
+	call.next+=1
+	call.fault=fault
+	if fault!=0: call.phase=4
+	else if call.next==call.count: call.phase=3
+	return true
+
+// Native clients hold a four-word cursor for one synchronous turn.
+// Word zero packs turn and state. The remaining words hold count,
+// next command and phase. A fault code is meaningful only on 4.
+pub fn cp_before_step(turn, state: u32, count, at: u64, fault: u32, edit cursor: Slice[u64]) -> u32:
+	facets no_gc
+	if cursor.len!=4: return 0
+	let pair=(as_u64(turn)<<32)|as_u64(state)
+	var call=cp_before_issue(turn:, state:, count:)
+	if call.phase==0: return 0
+	if cursor[3]==0:
+		if fault!=0 or at!=0: return 0
+	else:
+		if cursor[0]!=pair or cursor[1]!=count: return 0
+		if cursor[3]==1:
+			if at!=0 or not cp_before_answer(edit call:, turn:, state:, fault:): return 0
+		else if cursor[3]==2:
+			call.phase=2
+			call.next=cursor[2]
+			if not cp_before_dialog(edit call:, turn:, state:, at:, fault:): return 0
+		else: return 0
+	cursor[0]=pair
+	cursor[1]=count
+	cursor[2]=call.next
+	cursor[3]=as_u64(call.phase)
+	return call.phase

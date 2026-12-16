@@ -53,15 +53,3 @@ fn transport_with_headers(template:&str,shared:bool,normalized:bool,startup:bool
         _=>panic!("malformed transport alternative")
     })
 }
-
-fn own_params(table:&exact_route::Table,route:usize)->Vec<u16> {
-    let mut text=String::new();
-    let mut ends=Vec::new();
-    for item in &table.routes {
-        if !item.notfound {text.push_str(&item.pattern);}
-        ends.push(text.len() as u32);
-    }
-    let mut rows=vec![0;3*text.len()];
-    let n=k::web_routing_names(text.as_bytes(),&ends,route as u32,&mut rows,&mut [0]).unwrap();
-    rows[..3*usize::try_from(n).unwrap()].chunks_exact(3).map(|r|r[2] as u16).collect()
-}

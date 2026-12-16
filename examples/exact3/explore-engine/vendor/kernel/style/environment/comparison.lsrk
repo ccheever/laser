@@ -1,0 +1,40 @@
+// The high word distinguishes points (0), keep original (1), request
+// Dimension::resolve (2) and borrow the resolved comparison (3).
+// Resolve is requested even when spacing is off, as in the Rust tuple.
+@export_abi
+fn ks_cells_request(enabled: bool,cell: u32,value: KsDimension,resolved: bool) -> u64:
+	if not resolved and value.tag>=5: return 8589934592
+	if enabled and value.tag==9: return 12884901888
+	return ks_dimension_spaced(enabled:,cell:,tag: value.tag,a: value.aBits,b: value.bBits,mask: 0)
+
+fn ks_cells_sample(tree,ctx: Slice[u64],basis: f64,edit stack: Slice[u64]) -> u64:
+	var env: FixedArray[u64,5]=fixed_new()
+	env[0]=ctx[0]|1
+	env[1]=f64_to_bits(basis)
+	env[2]=ctx[2]
+	env[3]=ctx[3]
+	env[4]=ctx[4]
+	if not ks_calc_value(tree:,ctx: env.as_slice(),edit stack:): return 4294967296
+	return as_u64(ks_style_calc_narrow(stack[0]))
+
+// A spacing read uses one environment snapshot. Borrow the same
+// expression at both bases. An absent sample preserves the author.
+// Status 4 reports an invalid expression or short backing.
+@export_abi
+fn ks_cells_comparison(key: u64,cell: u32,tree,ctx: Slice[u64],edit data: Slice[u64],edit stack: Slice[u64]) -> u64:
+	facets fuel
+	let invalid: u64=17179869184
+	if ctx.len!=5 or stack.len<tree.len/2: return invalid
+	var pool=ks_comparison_new()
+	let need=ks_comparison_insert(edit pool:,edit data:,key:,tree:)
+	if need==0 or need>as_u64(data.len): return invalid
+	let view=ks_comparison_find(pool:,data:,key:)
+	if view.key==0: return invalid
+	let words=data.tail(view.first).take(view.words)
+	let a=ks_cells_sample(tree: words,ctx:,basis: 0.0,edit stack:)
+	if a>0xffffffff: return 4294967296
+	var b=a
+	if (ks_comparison_inputs(words)&1)!=0:
+		b=ks_cells_sample(tree: words,ctx:,basis: 10000.0,edit stack:)
+	if b>0xffffffff: return 4294967296
+	return ks_dimension_spaced(enabled: true,cell:,tag: 9,a: as_u32(a),b: as_u32(b),mask: 3)

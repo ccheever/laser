@@ -9,6 +9,7 @@ for (const name of names) {
     throw Error(name + " failed, status " + status)
 }
 console.log(names.length)
+if (process.argv[3] === '--holders') process.exit(0)
 const spaces = new Set(fs.readFileSync(process.argv[3], 'utf8').trim().split(/\s+/).map(Number))
 let scalars = 0
 for (let i = 0; i <= 0x10ffff; i++) {

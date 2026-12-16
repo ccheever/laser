@@ -1,0 +1,132 @@
+// Offsets into the inspected image stream. Keep dependencies in order.
+// A refusal is a terminal instruction after all earlier admitted copies.
+pub record AtPackagesImage:
+	path: u32
+	name: u32
+	version: u32
+	arch: u32
+	fat: u8
+	id: u32
+	deps: u32
+
+fn at_packages_images(s: Slice[u8], p: u32, edit rows: Arena[AtPackagesImage]) -> bool:
+	facets fuel
+	var i=p
+	while i<s.len:
+		let name=ms_text(s:, p: i)
+		if name==0 or name-i==4: return false
+		let version=ms_text(s:, p: name)
+		if version==0 or version-name==4: return false
+		let arch=ms_text(s:, p: version)
+		if arch==0: return false
+		let flag=ms_text(s:, p: arch)
+		if flag==0 or flag==s.len or s[flag]>1: return false
+		let id=flag+1
+		let deps=ms_text(s:, p: id)
+		if deps==0: return false
+		let end=ms_end(s:, p: deps)
+		if end==0: return false
+		let required=s.tail(deps+4).take(end-deps-4)
+		if at_packages_fields(s: required, start: 0)==MS_NONE: return false
+		if not rows.push(AtPackagesImage(path: i, name:, version:, arch:, fat: s[flag], id:, deps:)): return false
+		i=end
+	return true
+
+fn at_packages_image_missing(s, ids: Slice[u8], row: AtPackagesImage) -> u32:
+	facets fuel
+	var p=row.deps+4
+	let required=s.tail(p).take(s.read_u32_le(row.deps))
+	let missing=at_packages_embed(ids:, required:)
+	if missing==0: return MS_NONE
+	for i in 1..<as_u32(missing):
+		p=ms_end(s:, p:)
+	return p
+
+fn at_packages_image_path(root, leaf, version, suffix: Slice[u8], edit dst: Slice[u8], edit n: u64) -> bool:
+	facets fuel
+	let start=n
+	n+=4
+	let _=at_packages_append(edit dst:, edit n:, v: root)
+	if root.len>0 and root[root.len-1]!=47:
+		let _=at_packages_append(edit dst:, edit n:, v: b"/")
+	let _=at_packages_append(edit dst:, edit n:, v: leaf)
+	if version.len!=0:
+		let _=at_packages_append(edit dst:, edit n:, v: b"/Versions/")
+		let _=at_packages_append(edit dst:, edit n:, v: version)
+	if suffix.len!=0:
+		let _=at_packages_append(edit dst:, edit n:, v: b"/")
+		let _=at_packages_append(edit dst:, edit n:, v: suffix)
+	if n>as_u64(dst.len): return true
+	return at_packages_close_field(pos: as_u32(start), n: as_u32(n), edit dst:)
+
+fn at_packages_alias(root, leaf, member: Slice[u8], edit dst: Slice[u8], edit n: u64) -> bool:
+	facets fuel
+	let _=at_packages_append(edit dst:, edit n:, v: b"\x02")
+	let _=at_packages_arg(a: b"Versions/Current/", b: member, edit dst:, edit n:)
+	return at_packages_image_path(root:, leaf:, version: b"", suffix: member, edit dst:, edit n:)
+
+fn at_packages_image_actions(s, ids, root: Slice[u8], rows: Arena[AtPackagesImage], edit dst: Slice[u8], edit n: u64) -> bool:
+	facets fuel
+	for i in 0..<rows.len:
+		let r=rows[i]
+		let path=s.tail(r.path+4).take(s.read_u32_le(r.path))
+		let missing=at_packages_image_missing(s:, ids:, row: r)
+		if missing!=MS_NONE:
+			let _=at_packages_append(edit dst:, edit n:, v: b"\x00")
+			let _=at_packages_append(edit dst:, edit n:, v: path)
+			let _=at_packages_append(edit dst:, edit n:, v: b" requires ")
+			let _=at_packages_field(s:, p: missing, edit dst:, edit n:)
+			return at_packages_append(edit dst:, edit n:, v: b". Supply the selected platform framework next to it.")
+		let leaf=path.tail(at_packages_leaf(s: path, end: path.len))
+		let name=s.tail(r.name+4).take(s.read_u32_le(r.name))
+		let version=s.tail(r.version+4).take(s.read_u32_le(r.version))
+		let _=at_packages_append(edit dst:, edit n:, v: b"\x01")
+		let _=at_packages_piece(edit dst:, edit n:, v: path)
+		let _=at_packages_image_path(root:, leaf:, version: b"", suffix: b"", edit dst:, edit n:)
+		if version.len>0:
+			let _=at_packages_append(edit dst:, edit n:, v: b"\x02")
+			let _=at_packages_piece(edit dst:, edit n:, v: version)
+			let _=at_packages_image_path(root:, leaf:, version: b"", suffix: b"Versions/Current", edit dst:, edit n:)
+			let _=at_packages_alias(root:, leaf:, member: name, edit dst:, edit n:)
+			let _=at_packages_alias(root:, leaf:, member: b"Resources", edit dst:, edit n:)
+		for j in 0..<4:
+			let _=at_packages_append(edit dst:, edit n:, v: b"\x03")
+			if j==0:
+				let _=at_packages_image_path(root:, leaf:, version:, suffix: b"Headers", edit dst:, edit n:)
+			else if j==1:
+				let _=at_packages_image_path(root:, leaf:, version:, suffix: b"PrivateHeaders", edit dst:, edit n:)
+			else if j==2:
+				let _=at_packages_image_path(root:, leaf:, version:, suffix: b"Modules", edit dst:, edit n:)
+			else:
+				let _=at_packages_image_path(root:, leaf:, version:, suffix: b"_CodeSignature", edit dst:, edit n:)
+		if r.fat==1:
+			let _=at_packages_append(edit dst:, edit n:, v: b"\x04")
+			let _=at_packages_piece(edit dst:, edit n:, v: b"lipo")
+			let _=at_packages_target(dir: path, prefix: b"", name:, suffix: b"", edit dst:, edit n:)
+			let _=at_packages_piece(edit dst:, edit n:, v: b"-thin")
+			let _=at_packages_piece(edit dst:, edit n:, v: s.tail(r.arch+4).take(s.read_u32_le(r.arch)))
+			let _=at_packages_piece(edit dst:, edit n:, v: b"-output")
+			let _=at_packages_image_path(root:, leaf:, version:, suffix: name, edit dst:, edit n:)
+	return true
+
+@export_abi
+pub fn at_packages_stage(mode: u8, s: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if mode==1: return at_packages_parts(a: b"framework destination already exists: ", b: s, c: b"", edit dst:)
+	if mode==2: return at_packages_parts(a: b"unexpected embedded code ", b: s, c: b"", edit dst:)
+	if mode!=0: return AT_PACKAGES_INVALID
+	let p=ms_end(s:, p: 0)
+	if p==0: return AT_PACKAGES_INVALID
+	var rows: Arena[AtPackagesImage]=arena_new(0)
+	if not at_packages_images(s:, p:, edit rows:): return AT_PACKAGES_INVALID
+	var ids: Arena[u8]=arena_new(0)
+	for i in 0..<rows.len:
+		for j in rows[i].id..<rows[i].deps:
+			if not ids.push(s[j]): return AT_PACKAGES_INVALID
+	let root=s.tail(4).take(p-4)
+	var size: u64=0
+	let _=at_packages_image_actions(s:, ids: ids.as_slice(), root:, rows:, edit dst: dst.take_mut(0), edit n: size)
+	if size>as_u64(dst.len): return -as_i64(size)
+	var n: u64=0
+	let _=at_packages_image_actions(s:, ids: ids.as_slice(), root:, rows:, edit dst:, edit n:)
+	return as_i64(n)

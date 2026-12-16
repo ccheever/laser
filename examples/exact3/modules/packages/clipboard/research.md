@@ -403,7 +403,6 @@ Seven complete implementation files cover 1,867 physical Rust lines.
 Three replayed test files cover 1,404 lines. All ten rows reach rung 3.
 The subsequent independent review confirmed all ten rows.
 
-
 ## Follow-up audit on Update 7
 
 The reviewer found two edits that escaped the fixed replays. I repeated
@@ -435,3 +434,49 @@ owner probe still reports the portable ABI restriction described above.
 The package uses slices. All 13 vendor files match the merged sources.
 The three renewed Door and Doubles files describe adjacent modules and
 do not participate in the joined library.
+
+### Integrated result on Update 7
+
+The [recorded run](evidence.json) used K 3214567e, Exact3 fa6a2bcc
+and rustc 1.100.1. The joined program still has 151 distinct names.
+One more check was proved by Lean than on Update 5.
+
+Lean approved 645 sites and kept 399 runtime checks. All 334 stock
+vectors and 27 private tests passed on native O3, ASan/UBSan, Pilot
+and wasm32. The adapter returned the same 334 rows byte for byte.
+All 52 named mutations caused test failures.
+
+The six generated comparisons each matched Rust on a million inputs.
+PNG accepted 280,885 and refused 719,115. The public byte, C and
+VM dispatch tests repeated the HTML, PNG and malformed UTF-8 comparisons.
+Serial writes matched for one million valid and one million malformed
+inputs. The tracker trace matched on 8,192 mixed steps. For 3,000
+descending paths the median was 0.345 ms in Rust and 0.997 ms through K.
+
+Stock, adapted and JNI-enabled package runs passed 33 tests each.
+Both registry runs passed 42 and ignored 23. All three test file hashes
+matched. Of the original tests, 32 called K directly. The markup
+detector supplied 4 strings to the replay. The audit ran 42 extra probes.
+Skipping each of 47 entries made a test fail with exit 101. All
+31 isolated CRC inputs also failed individually when K was skipped.
+
+The independent sample spans all 17 local files. CRC, PNG and tracker
+had new vectors and their 82 sampled edits ran on 3214567e. The
+14 unchanged files keep 420 outcomes from 91ed8193. Across both pins,
+494 of 502 edits were refused. The 8 survivors have equivalence
+arguments in mutation-survivors.tsv. There were no timeouts. The sample
+can count a build failure as a refusal. The named mutations require
+test failures.
+
+A second run of the sample selector in an archive with both Rust tree
+variables unset reused all 17 records and produced byte-identical results.
+
+### Timing and memory
+
+Seven alternating CRC-32 pairs, each processing 8,192 × 4 KiB, gave
+identical checksums. Median time was 85.79 ms for Rust and 109.71 ms for K.
+Median process RSS was 2,064 KiB for Rust and 2,064 KiB for K. This
+shared-host measurement covers only CRC and its ABI overhead.
+See [the paired measurements](oracle/baseline.json). The median K time
+was higher for both CRC and the 3,000-path trace on this run. All coverage
+rows remain at rung 3. No shipping change follows from the measurements.

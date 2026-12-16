@@ -44,7 +44,7 @@ def cargo(run,tree,work,harvest):
         assert 'wc_reach::wc_live_entries ... ok' in probe
         more=Counter(extra.read_text().splitlines())
         required={'op'+str(n) for n in [*range(1,12),*range(16,20),21]}
-        required.update('cl_warnings_'+n for n in ['sound_fits','count_plan','applied','names_may_match',
+        required.update('cl_warnings_'+n for n in ['sound_fits','count_plan','count_type','count_sites','count_walk','applied','names_may_match',
             'split_light_dark','same_light_dark','dark_accent_fill','style_insert','style_find','style_store','style_value'])
         missing=required-set(calls)-set(more)
         assert not missing,missing

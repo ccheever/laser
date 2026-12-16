@@ -1,0 +1,81 @@
+pub record XtcCommand:
+	command: u32
+	units: u32
+	status: u32
+	has_exit: u32
+	exit_code: i32
+	execution: u32
+	artifact_sha256: u32
+	capability_scope: u32
+
+pub fn xtc_command_make(command: u32, units: u32, status: u32, has_exit: u32, exit_code: i32, execution: u32, artifact_sha256: u32, capability_scope: u32) -> XtcCommand:
+	requires command>=1 and units>=1 and status>=1 and has_exit<=1 and execution>=1 and execution<=5 and capability_scope>=1
+	return XtcCommand(command:,units:,status:,has_exit:,exit_code:,execution:,artifact_sha256:,capability_scope:)
+
+pub record XtcEvidence:
+	kind: u32
+	hourly: u32
+
+pub fn xtc_evidence_make(kind: u32, hourly: u32) -> XtcEvidence:
+	requires kind>=1 and kind<=2
+	return XtcEvidence(kind:,hourly:)
+
+pub record XtcHourly:
+	schema: u32
+	revision: u32
+	tree: u32
+	host_os: u32
+	host_arch: u32
+	status: u32
+	not_started: u32
+	passed: u32
+	passed_count: u64
+	failed_count: u64
+	skipped_count: u64
+	awaited_count: u64
+	refused_count: u64
+	commands: u32
+	record_sha256: u32
+
+pub fn xtc_hourly_make(schema: u32, revision: u32, tree: u32, host_os: u32, host_arch: u32, status: u32, not_started: u32, passed: u32, passed_count: u64, failed_count: u64, skipped_count: u64, awaited_count: u64, refused_count: u64, commands: u32, record_sha256: u32) -> XtcHourly:
+	requires revision>=1 and tree>=1 and host_os>=1 and host_arch>=1 and status>=1 and not_started>=1 and passed<=1 and commands>=1
+	return XtcHourly(schema:,revision:,tree:,host_os:,host_arch:,status:,not_started:,passed:,passed_count:,failed_count:,skipped_count:,awaited_count:,refused_count:,commands:,record_sha256:)
+
+pub record XtcRequiredLeg:
+	unit: u32
+	host_os: u32
+	host_arch: u32
+	capability_scope: u32
+
+pub fn xtc_required_leg_make(unit: u32, host_os: u32, host_arch: u32, capability_scope: u32) -> XtcRequiredLeg:
+	requires unit>=1 and host_os>=1 and host_arch>=1 and capability_scope>=1
+	return XtcRequiredLeg(unit:,host_os:,host_arch:,capability_scope:)
+
+pub record XtcRequiredQualification:
+	required: u32
+	extra_records: u32
+
+pub fn xtc_required_qualification_make(required: u32, extra_records: u32) -> XtcRequiredQualification:
+	requires required>=1 and extra_records>=1
+	return XtcRequiredQualification(required:,extra_records:)
+
+pub record XtcQualification:
+	tree: u32
+	record_sha256: u32
+
+pub fn xtc_qualification_make(tree: u32, record_sha256: u32) -> XtcQualification:
+	requires tree>=1 and record_sha256>=1
+	return XtcQualification(tree:,record_sha256:)
+
+// All strings must be interned in the same job, including empty scope.
+pub fn xtc_leg_matches(a,b: XtcRequiredLeg) -> bool:
+	return a.unit==b.unit and a.host_os==b.host_os and a.host_arch==b.host_arch and a.capability_scope==b.capability_scope
+
+pub fn xtc_command_execution(row: XtcCommand,digest_valid: bool) -> bool:
+	if row.artifact_sha256!=0 and not digest_valid: return false
+	if row.execution==1: return row.has_exit==0 and row.artifact_sha256!=0
+	return row.has_exit==1 and row.exit_code==0
+
+pub fn xtc_evidence_hourly(row: XtcEvidence) -> u32:
+	if row.kind==2: return row.hourly
+	return 0
