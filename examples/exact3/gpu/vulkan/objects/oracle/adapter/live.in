@@ -1,0 +1,180 @@
+use ash::vk::Handle;
+
+// Foreign owners cannot cross the ABI. K supplies their insert, adoption
+// and release positions. The loan is opaque between calls.
+#[allow(dead_code)]
+enum Holding {
+    Pass(ffi::Owned<vk::RenderPass>),
+    Framebuffer(ffi::Owned<vk::Framebuffer>),
+}
+#[derive(Default)]
+pub(super) struct Cache {
+    loan: Vec<u64>,
+    native: Vec<Holding>,
+    #[cfg(test)]
+    pub unbounded: bool,
+}
+
+impl Drop for Cache {
+    fn drop(&mut self) {
+        // K orders passes before framebuffers. Release the framebuffer
+        // owners first when the generation or a pending frame is dropped.
+        while self.native.pop().is_some() {}
+    }
+}
+
+impl Cache {
+    fn request(&self, op: u64, kind: u64, arg: u64, key: &[u64]) -> Vec<u64> {
+        let mut q = vec![
+            op,
+            kind,
+            arg,
+            key.len() as u64,
+            self.loan.len() as u64,
+            0,
+            0,
+        ];
+        q.extend_from_slice(key);
+        q.extend_from_slice(&self.loan);
+        q.resize(q.len() + 6 + self.native.len(), 0);
+        assert_eq!(gv_objects_bridge::gv_objects_live(&mut q).unwrap(), 0);
+        q
+    }
+    fn save(&mut self, q: &[u64]) {
+        self.loan.clear();
+        self.loan.extend_from_slice(&q[7..7 + q[4] as usize]);
+    }
+    #[cfg(all(test, feature = "corpus"))]
+    pub fn counts(&self) -> (usize, usize) {
+        let q = self.request(5, 0, 0, &[]);
+        (q[5] as usize, q[6] as usize)
+    }
+    pub fn commit(&mut self, mut pending: Self, serial: u64) {
+        if pending.loan.is_empty() {
+            pending.loan.clone_from(&self.loan);
+        }
+        let q = pending.request(2, 0, serial, &[]);
+        self.save(&q);
+        assert_eq!(q[5] as usize, pending.native.len());
+        let positions = &q[7 + self.loan.len()..];
+        for (h, &slot) in pending.native.drain(..).zip(positions) {
+            self.native.insert(slot as usize, h);
+        }
+    }
+    fn drain(&mut self, op: u64, kind: u64, arg: u64) {
+        loop {
+            let q = self.request(op, kind, arg, &[]);
+            if q[5] == 0 {
+                break;
+            }
+            self.save(&q);
+            self.native.remove(q[6] as usize);
+        }
+    }
+    pub fn evict(&mut self, completed: u64) {
+        #[cfg(test)]
+        if self.unbounded {
+            return;
+        }
+        self.drain(3, 0, completed);
+        self.drain(3, 1, completed);
+    }
+    pub fn retire(&mut self, view: ViewId) {
+        self.drain(4, 1, view);
+    }
+}
+
+pub(super) struct Passes<'a> {
+    pub live: &'a Cache,
+    pub pending: &'a mut Cache,
+}
+
+impl Passes<'_> {
+    fn lookup(&mut self, kind: u64, key: &[u64]) -> u64 {
+        if self.pending.loan.is_empty() {
+            self.pending.loan.clone_from(&self.live.loan);
+        }
+        let q = self.pending.request(0, kind, 0, key);
+        self.pending.save(&q);
+        q[5]
+    }
+    fn publish(&mut self, kind: u64, key: &[u64], handle: u64, owner: Holding) {
+        let q = self.pending.request(1, kind, handle, key);
+        self.pending.save(&q);
+        self.pending.native.insert(q[6] as usize, owner);
+    }
+    pub fn pass(
+        &mut self,
+        cx: &Rc<ffi::Context>,
+        key: PassKey,
+        count: &mut Counters,
+    ) -> ffi::Result<vk::RenderPass> {
+        fn attachment(words: &mut Vec<u64>, a: Attachment) {
+            words.extend([
+                a.format.as_raw() as u32 as u64,
+                a.samples.as_raw() as u64,
+                a.layout.as_raw() as u32 as u64,
+                a.load.as_raw() as u32 as u64,
+                a.store.as_raw() as u32 as u64,
+            ]);
+        }
+        let mut words = Vec::new();
+        for &(a, resolve) in &key.colors {
+            words.push(1);
+            attachment(&mut words, a);
+            words.push(resolve.is_some() as u64);
+            if let Some(r) = resolve {
+                attachment(&mut words, r);
+            }
+        }
+        words.extend([0, key.depth.is_some() as u64]);
+        if let Some(d) = key.depth {
+            attachment(&mut words, d);
+        }
+        let h = self.lookup(0, &words);
+        if h != 0 {
+            return Ok(vk::RenderPass::from_raw(h));
+        }
+        let pass = key.make(cx)?;
+        let raw = pass.raw;
+        self.publish(0, &words, raw.as_raw(), Holding::Pass(pass));
+        count.render_passes(1);
+        Ok(raw)
+    }
+
+    // borrowed begin
+
+    fn framebuffer(
+        &mut self,
+        cx: &Rc<ffi::Context>,
+        (key, attachments): (Views, Vec<vk::ImageView>),
+        render_pass: vk::RenderPass,
+        extent: vk::Extent2D,
+        count: &mut Counters,
+    ) -> ffi::Result<vk::Framebuffer> {
+        let words: Vec<_> = key
+            .iter()
+            .flat_map(|v| [v.is_some() as u64, v.unwrap_or(0)])
+            .collect();
+        let h = self.lookup(1, &words);
+        let info = vk::FramebufferCreateInfo::default()
+            .render_pass(render_pass)
+            .width(extent.width)
+            .height(extent.height)
+            .layers(1)
+            .attachments(&attachments);
+        if h != 0 {
+            #[cfg(test)]
+            if cx.trace.borrow().seed == crate::trace::Seed::ObjectPerPass {
+                drop(cx.framebuffer(&info)?);
+                count.framebuffers(1);
+            }
+            return Ok(vk::Framebuffer::from_raw(h));
+        }
+        let fb = cx.framebuffer(&info)?;
+        let raw = fb.raw;
+        self.publish(1, &words, raw.as_raw(), Holding::Framebuffer(fb));
+        count.framebuffers(1);
+        Ok(raw)
+    }
+}
