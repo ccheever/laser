@@ -1,6 +1,8 @@
 """Install the private ABI adapter in the disposable Cargo overlay only."""
 from pathlib import Path
-import hashlib
+import hashlib,re
+
+entries={'prepare_element':'cl_element_step'}
 
 def install(crate):
     p=crate/'src/nodes.rs'
@@ -110,17 +112,34 @@ def install(crate):
             }
         }''')
     replace(1109,1140,'''
-        let keys=bindings.iter().map(|b|((b.kind as u32)<<16)|u32::from(b.id)).collect::<Vec<_>>();
-        let mut winners=vec![0;keys.len()];
-        let mut flags=vec![0;keys.len()];
-        let count=cl_elements_bindings(&keys,self.authored_choices.is_some(),&mut winners,&mut flags).unwrap();
-        assert_ne!(count,ABSENT);
-        let selected=&winners[..count as usize];
-        bindings=selected.iter().map(|&i|bindings[i as usize].clone()).collect();
-        if let Some(rows)=&mut origins{*rows=selected.iter().map(|&i|rows[i as usize].clone()).collect();}
-        let competing=bindings.iter().zip(flags).filter_map(|(b,c)|(c!=0).then_some(b.id)).collect();''')
+        let mut projected=bindings.iter().enumerate().map(|(i,b)|ClElementsRow{
+            kind:b.kind as u32,id:b.id.into(),offset:b.expr.offset,length:b.expr.len,written:b.written.into(),
+            origin:ClOrigin{tag:match origins.as_ref().map(|v|&v[i]){
+                Some(Origin::Class(..))=>1,Some(Origin::Tag)=>2,Some(Origin::State{..})=>3,
+                Some(Origin::Folded{..})=>4,_=>0},payload:word(i)}
+        }).collect::<Vec<_>>();
+        let len=projected.len();
+        let mut conflicts=vec![0;len];
+        let mut pending=vec![ClPending::default();len];
+        let ledger=cl_elements_resolve(&mut projected,&offers,self.authored_choices.is_some(),
+            first,self.declared_routes.is_some(),self.route_entry_var.is_some(),PropId::NavigationKey as u32,
+            PropId::NavigationBack as u32,PropId::NavigationScroll as u32,&mut vec![0;len],
+            &mut vec![0;len],&mut vec![0;len],&mut conflicts,&mut pending).unwrap();
+        assert_ne!(ledger.count,ABSENT);
+        pending.truncate(ledger.pending as usize);
+        projected.truncate(ledger.count as usize);
+        bindings=projected.iter().map(|b|BindingsRow{
+            kind:if b.kind==0{BindingKind::Prop}else{BindingKind::Style},id:b.id as u16,
+            expr:Code{offset:b.offset,len:b.length},written:b.written!=0}).collect();
+        if let Some(rows)=&mut origins{
+            *rows=projected.iter().map(|b|rows[b.origin.payload as usize].clone()).collect();
+        }
+        let competing=conflicts[..ledger.conflicts as usize].iter().map(|&id|id as u16).collect();''')
     replace(1145,1205,'''
         let ids=attr_ids(expanded);
+        let mut layout=vec![0;ids.len()];
+        let fixed=t.fixed_styles.iter().any(|(id,v)|*id==StyleId::PositionType && *v!="static");
+        let text_rows=cl_elements_style_rows(&ids,&attr_ids(attrs),parent_tag.is_none(),fixed,&mut layout).unwrap();
         let column=cl_elements_find(&ids,18).unwrap();
         let tree=if t.node_type.is_text_leaf(){view(children)}else{vec![13,word(children.len()),0]};
         let problem=cl_elements_children(t.node_type as u32,tag.as_bytes(),named(parent_tag),!positional.is_empty(),
@@ -131,11 +150,10 @@ def install(crate):
             code=>return Err(message(code,tag,"",children[(problem>>32) as usize].span()))
         }''')
     replace(1210,1233,'''
-                font:expanded.iter().rev().find(|a|cl_elements_text_role(attr_id(a)).unwrap()==1).cloned(),
-                layout:expanded.iter().filter(|a|cl_elements_text_role(attr_id(a)).unwrap()==2).cloned().collect(),''')
+                font:expanded.get(text_rows.font as usize).cloned(),
+                layout:layout[..text_rows.layout as usize].iter().map(|&i|expanded[i as usize].clone()).collect(),''')
     replace(1313,1373,'''
-        let has=|p:PropId|bindings.iter().any(|b|b.kind==BindingKind::Prop && b.id==p as u16);
-        let nav=cl_elements_routes(first,self.declared_routes.is_some(),self.route_entry_var.is_some(),has(PropId::NavigationKey),has(PropId::NavigationBack),has(PropId::NavigationScroll)).unwrap();
+        let nav=ledger.routes;
         if nav!=0 {
             let meta=self.declared_routes.clone().unwrap();
             if nav&1!=0{
@@ -160,13 +178,11 @@ def install(crate):
             None=>std::borrow::Cow::Borrowed(authored_children.as_slice())
         };''')
     replace(1461,1498,'''
-        let positions=ids.iter().filter_map(|i|match i{24=>Some(0),25=>Some(1),_=>None}).collect::<Vec<_>>();
-        let fixed=t.fixed_styles.iter().any(|(id,v)|*id==StyleId::PositionType && *v!="static");
-        let positioned=cl_elements_position(parent_tag.is_none(),fixed,&positions).unwrap();
+        let positioned=text_rows.positioned!=0;
         let s=cl_element_step(id.0,picked,0,tag.as_bytes(),positioned,button_context.map_or(ABSENT,|_|0),menu_parent.as_ref().map_or(ABSENT,|_|0),
             scroll_bounds::bounded_column(tag,expanded,self.parent_bounded_column),scroll_bounds::stacks(tag,t.fixed_styles,expanded),
-            cl_elements_find(&attr_ids(attrs),23).unwrap()!=ABSENT,opt(warnings::horizontal_flex(t.fixed_styles,expanded)),0,grouped_list,cells,
-            self.row_depth.into(),cl_elements_find(&ids,26).unwrap()!=ABSENT).unwrap();
+            text_rows.conditional!=0,opt(warnings::horizontal_flex(t.fixed_styles,expanded)),0,grouped_list,cells,
+            self.row_depth.into(),text_rows.swipe!=0).unwrap();
         Ok(ElementStep{id:NodesId(s.id),children,tag,enters:s.enters!=0,positioned:s.positioned!=0,
             button_context,menu_parent,bounded:s.bounded!=0,stacks:s.stacks!=0,
             horizontal_flex:(s.horizontal_flex!=ABSENT).then_some(s.horizontal_flex!=0),nav_place,rows:s.rows})
@@ -176,4 +192,8 @@ def install(crate):
     assembly(replace,src)
     from .services import services
     services(replace,src)
-    p.write_text(''.join(src)+(Path(__file__).parent/'projection.rs').read_text())
+    here=Path(__file__).parent
+    code=''.join(src)+(here/'projection.rs').read_text()
+    assert sorted(re.findall(r'\b(cl_\w+)\(',code))==(here/'operations.txt').read_text().split()
+    assert all(f'fn {entry}<' in code or f'fn {entry}(' in code for entry in entries)
+    p.write_text(code)

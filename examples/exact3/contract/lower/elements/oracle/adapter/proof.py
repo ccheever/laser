@@ -1,21 +1,28 @@
-"""Instrument the generated ABI result on request in the test build."""
+"""Instrument successful ABI calls and check consumption at the live entry."""
 from pathlib import Path
-import os,re,subprocess
-
-entries={'prepare_element':'cl_element_step'}
+import os,re
+from .install import entries
 
 def instrument(work):
     text=(work/'abi/elements.rs').read_text()
-    for entry,fn in entries.items():
+    for fn in re.findall(r'pub fn (cl_\w+)\(',text):
         start=text.index('pub fn '+fn+'(')
-        pos=text.index('    Ok(out_ret)',start)
+        pos=text.index('    Ok(',start)
         assert pos<text.index('\n}',start)
-        text=text[:pos]+f'''
-    if let Some(path)=std::env::var_os("ELEMENT_TRACE"){{
-        if !std::path::Path::new(&path).exists(){{std::fs::write(path,b"{fn}").unwrap();}}
-    }}
-    if std::env::var("ELEMENT_FLIP").as_deref()==Ok("{entry}"){{out_ret.positioned ^= 1;}}
-''' +text[pos:]
+        trace=f'''
+    static TRACED:std::sync::Once=std::sync::Once::new();
+    TRACED.call_once(||{{
+        if let Some(path)=std::env::var_os("ELEMENT_TRACE"){{
+            use std::io::Write;
+            std::fs::OpenOptions::new().create(true).append(true).open(path).unwrap()
+                .write_all(b"{fn}\\n").unwrap();
+        }}
+    }});
+'''
+        for entry,operation in entries.items():
+            if operation==fn:
+                trace+=f'    if std::env::var("ELEMENT_FLIP").as_deref()==Ok("{entry}"){{out_ret.positioned ^= 1;}}\n'
+        text=text[:pos]+trace+text[pos:]
     (work/'instrumented.rs').write_text(text)
 
 def compare(mode,work,crate,run):
@@ -24,16 +31,17 @@ def compare(mode,work,crate,run):
     old=os.environ.copy()
     controls={}
     try:
-        for entry in entries:
+        for entry,operation in entries.items():
             rows=[]
             for altered in (False,True):
                 label=f'{mode}-{entry}-{int(altered)}'
                 path=work/(label+'.tsv')
-                path.unlink(missing_ok=True)
-                os.environ.update(ELEMENT_CAPTURE=str(path),ELEMENT_FLIP=entry if altered else '')
-                # Keep the original assertion in the test. The changed
-                # field must be seen by the caller even on the first step.
-                run(label,binary,'--exact','a_lists_projection_is_its_list_style',cwd=crate)
+                trace=work/(label+'.trace')
+                for file in (path,trace): file.unlink(missing_ok=True)
+                os.environ.update(ELEMENT_CAPTURE=str(path),ELEMENT_FLIP=entry if altered else '',
+                                  ELEMENT_BYPASS=entry if mode=='stock' else '',ELEMENT_TRACE=str(trace))
+                log=run(label,binary,'--exact','a_lists_projection_is_its_list_style',cwd=crate)
+                assert '1 passed' in log and operation in trace.read_text().splitlines()
                 rows.append(path.read_text().splitlines())
             assert rows[0] and rows[1]
             first=next(i for i,r in enumerate(rows[0]) if '\tok\t' in r)

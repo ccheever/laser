@@ -361,5 +361,6 @@
       "result": "refused",
       "source": "if cl_same(a: tag,b: b\"text\"): return 30"
     }
-  ]
+  ],
+  "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2"
 }

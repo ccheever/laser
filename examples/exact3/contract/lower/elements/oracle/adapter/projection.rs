@@ -5,15 +5,24 @@ fn opt(b:Option<bool>)->u32 {b.map_or(ABSENT,u32::from)}
 fn named(s:Option<&str>)->&[u8]{s.unwrap_or_default().as_bytes()}
 fn percent(e:&Expr)->bool {
     let mut rows=Vec::new();
-    let mut bytes=Vec::new();
+    // Express each string by the result of the same K leaf query. A
+    // scalar never straddles the boundary between two borrowed pages.
+    let bytes=b"%";
     let mut stack=vec![];
     for e in e.walk().collect::<Vec<_>>().into_iter().rev() {
         let edges:Vec<_>=e.operands().map(|_|stack.pop().unwrap()).collect();
         let data=match e {
             Expr::Str(s,_)=>{
-                let at=word(bytes.len());
-                bytes.extend(s.as_bytes());
-                [1,at,word(s.len())]
+                let mut rest=s.as_str();
+                let mut found=0;
+                while !rest.is_empty() && found==0 {
+                    let end=rest.floor_char_boundary(ABSENT as usize);
+                    let (part,next)=rest.split_at(end);
+                    found=cl_elements_percent(&[1,0,word(part.len())],part.as_bytes()).unwrap();
+                    assert!(found<=1);
+                    rest=next;
+                }
+                [1,0,found]
             }
             Expr::Ternary(..)=>[2,edges[1],edges[2]],
             Expr::Match{..}=>[3,edges[1],edges[2]],
@@ -23,7 +32,7 @@ fn percent(e:&Expr)->bool {
         stack.push(word(rows.len()/3));
         rows.extend(data);
     }
-    match cl_elements_percent(&rows,&bytes).unwrap(){0=>false,1=>true,_=>panic!("invalid expression")}
+    match cl_elements_percent(&rows,bytes).unwrap(){0=>false,1=>true,_=>panic!("invalid expression")}
 }
 fn attr_id(a:&Attr)->u32 {
     let (kind,value)=match &a.value {
@@ -44,7 +53,8 @@ fn message(code:u32,tag:&str,name:&str,span:Span)->LowerError{
         20|21=>"lower-transform-drag-handlers",22..=30=>"lower-gesture-handler",
         _=>panic!("invalid element diagnostic {code}")
     };
-    let mut buf=vec![0;512+2*tag.len()+name.len()];
+    let size=512usize.saturating_add(tag.len().saturating_mul(2)).saturating_add(name.len());
+    let mut buf=vec![0;size.min(ABSENT as usize)];
     let n=cl_elements_message(code,tag.as_bytes(),name.as_bytes(),&mut buf).unwrap();
     assert_ne!(n,ABSENT);
     buf.truncate(n as usize);

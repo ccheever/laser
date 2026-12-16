@@ -361,5 +361,6 @@
       "result": "refused",
       "source": "if code==30: return cl_put(edit dst:,pos: 0,part: b\"pan\")"
     }
-  ]
+  ],
+  "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2"
 }

@@ -16,7 +16,8 @@ def suite(dest,work,run,label,package):
     counts=re.findall(r'test result: ok\. (\d+) passed; (\d+) failed; (\d+) ignored',log)
     passed,failed,ignored=[sum(map(int,x)) for x in zip(*counts)]
     assert passed and not failed
-    return dict(passed=passed,ignored=ignored,ran_k=marker.is_file())
+    seen=sorted(set(marker.read_text().splitlines())) if marker.exists() else []
+    return dict(passed=passed,ignored=ignored,ran_k=all(f in seen for f in proof.entries.values()),operations=seen)
 
 def observe(src,root):
     path=src/'src/lib.rs'
@@ -85,6 +86,10 @@ def paired(root,work,tree,run,stage,record=False):
             path=work/'visits.tsv'
             path.write_text('\n'.join(rows)+'\n')
             reports['visits_sha256']=hashlib.sha256(path.read_bytes()).hexdigest()
+    expected=set((root/'oracle/adapter/operations.txt').read_text().split())
+    seen=set().union(*(reports['adapter-'+p]['operations'] for p in ('contract-lower','exact-core-eval')))
+    reports['unvisited_operations']=sorted(expected-seen)
+    assert {'cl_elements_resolve','cl_elements_attach','cl_elements_style_rows'}<=seen
     reports['entries']=len(proof.entries)
     reports['bypasses_refused']=sum(not v for v in reports['stock_consumes_result'].values())
     reports['visits']=len(rows)

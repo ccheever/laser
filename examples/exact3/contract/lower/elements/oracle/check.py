@@ -96,6 +96,10 @@ if 'observe' in sys.argv:
     sys.exit()
 import bind
 bind.binding_source(tree,work,root)
+if 'generate' in sys.argv:
+    import element_inputs as generate
+    print(generate.compare(tree,root,work,run,2000))
+    sys.exit()
 if 'bench' in sys.argv:
     run('bench_build','rustc','--edition=2021','-O','--cfg','bench','bind.rs','-L','.','-lstatic=elements')
     print(run('bench',shutil.which('time'),*(['-l'] if sys.platform=='darwin' else ['-f','peak_kib=%M']),'./bind'))
@@ -111,15 +115,18 @@ if 'capture' in sys.argv: sys.exit()
 assert raw == vectors.read_text()
 gestures=(root/'oracle/gesture.jsonl').read_text()
 if not {'quick','mutate'}.intersection(sys.argv): assert gestures==(work/'gesture.jsonl').read_text()
-tests = predicates.cases()+private.replay(gestures,private.literals(tree))+replay(raw)+bind.binding_tests(bound)+''.join((root/'oracle'/p).read_text() for p in ['frames.lsrk','cases.lsrk'])
+tests = predicates.cases()+private.replay(gestures,private.literals(tree))+replay(raw)+bind.binding_tests(bound)+''.join((root/'oracle'/p).read_text() for p in ['frames.lsrk','cases.lsrk','typed.lsrk'])
 if 'mutate' in sys.argv:
-    import mutate
-    mutate.sweep(root,work,sys.argv[2:] or parts,tests,body,run)
+    import campaign
+    campaign.sweep(root,work,sys.argv[2:] or parts,tests,body,run)
     sys.exit()
 names = re.findall(r'pub fn (test_cl_\w+)',tests)
 (work/'suite.lsrk').write_text(body+tests)
 print(parity_report(run('parity',laser,'test','suite.lsrk','--json'),'suite.lsrk',names))
 if 'quick' in sys.argv: sys.exit()
+import boundaries
+ev['base']=boundaries.snapshot(lower)
+ev['overflow_checks']=boundaries.probes(root,work,laser,run)
 flags = [v for name in names for v in ['--wasm-export','laser_'+name]]
 wasm_log=run('wasm',laser,'build','suite.lsrk','--target=wasm32','--release','--lean',*flags)
 assert int(run('wasm_test','node',root/'oracle/wasm.js',*names))==len(names)
@@ -130,7 +137,9 @@ run('drop_p',laser,'test','fault.lsrk','--json',fault=True)
 (work/'fault.lsrk').write_text(body.replace('winners[slots.at(bucket)]=i','winners[slots.at(bucket)]=0')+tests)
 run('lose_last',laser,'test','fault.lsrk','--json',fault=True)
 wa,wn=map(int,re.search(r'LEAN (\d+)/(\d+)',wasm_log).groups())
-ev['rung2']=dict(wasm_approved=wa,wasm_residual=wn-wa,commands=commands[:],vectors=len(raw.splitlines())+len(bound.splitlines())+len(gestures.splitlines()),
+import element_inputs as generate
+generated=generate.compare(tree,root,work,run,1000000)
+ev['rung2']=dict(generated=generated,wasm_approved=wa,wasm_residual=wn-wa,commands=commands[:],vectors=len(raw.splitlines())+len(bound.splitlines())+len(gestures.splitlines()),
                  inline=len(raw.splitlines()),bindings=len(bound.splitlines()),gestures=len(gestures.splitlines()),
                  suite_sha256=sha(work/'suite.lsrk'),tests=len(names),wasm=len(names),rejected=2,
                  arms=json.loads((work/'parity.log').read_text())['arms'])

@@ -21,7 +21,9 @@ def source(root,join,parts):
             m=re.match(r'(?:pub )?(?:record|const|fn) (\w+)',key)
             if m:
                 items[m[1]]=re.sub(r'(?m)^@export_abi\s*','',key).replace('pub fn ','fn ')
-    code='\n'.join(join.joined(root/f) for f in parts)
+    # Keep one separator before imported record declarations. Otherwise a
+    # new leading blank becomes part of the preceding fixed replay.
+    code='\n'.join(re.sub(r'^\n(?=pub record )','',join.joined(root/f)) for f in parts)
     used=set()
     todo=[code,'cl_checked_open cl_locals_push cl_checked_finish']
     while todo:

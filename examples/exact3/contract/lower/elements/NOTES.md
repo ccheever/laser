@@ -52,3 +52,27 @@ ks_scale_lookup at two calls, ks_style_value_new, ks_style_value_set and
 ks_style_validate in collections/session.lsrk and collections/metrics.lsrk.
 Please stage those collection dependencies in the aggregate or use the
 collection group's separate linked build. No elements symbol was missing.
+
+For the live job, pass the checked occurrence for each expanded attribute
+at nodes.rs 719 to the scope and inference owner. The reply must provide
+its resolved target and type, followed by code and handler ranges in
+that same job or the original diagnostic. The two visits in
+`repro/occurrence.lsrk` share a syntax node and a scope. Resolving the
+first leaves the second unresolved. The occurrence table records a
+reply, and cannot derive it from either index. See the scope and
+inference request in ../NEEDS.md. No OS or foreign call intervenes.
+
+On compiler 3214567e49a7c269f30b969994aa3e2fde1541a2 the local ABI
+uses ClElementsRow because a bool in PlanBindingsRow prevents a portable
+record slice. It embeds the shared ClOrigin and keeps offset, length and
+written together. Feed cl_elements_resolve ordered ClElementsOffer
+ranges from attribute responses. Omit derived rows from those ranges.
+Use the returned prefix lengths only on success. Its private scratch
+and pending outputs can change on refusal. Supply the actual node ID
+and live scope to cl_elements_attach before publishing pending choices.
+The overlay reserves scope index 0 for the one borrowed active scope.
+The output key covers all 16 bits of the style ID.
+
+The new groups.assemble() source inventory contains 647 paths including
+all 11 elements files once. This is a source inventory only. The earlier
+combined verification failure above remains open.

@@ -83,10 +83,8 @@ def services(replace,src):
     def original(start,last):
         return ''.join(src[start-1:last])
     node=original(1374,1382).replace('let id = self.b.node(', 'id=Some(self.b.node(').replace(');','));')
-    site=original(1402,1432).replace('                button,','                button.take(),').replace('                look_sites,','                std::mem::take(&mut look_sites),')
-    site=site.replace('                omitted_readers\n','                std::mem::take(&mut omitted_readers)\n').replace('                look_omissions\n','                std::mem::take(&mut look_omissions)\n')
-    site=site.replace('look_omissions.extend(omitted_readers);','look_omissions.append(&mut omitted_readers);')
-    choices=original(1433,1441).replace('in row_choices','in std::mem::take(&mut row_choices)').replace('((id.0 as u64) << 32) | row as u64','cl_elements_site_key(id.0,row.into()).unwrap()')
+    site=original(1402,1432)
+    choices=original(1433,1441)
     replace(1374,1442,'''
         let mut jobs=[0;6];
         let count=cl_elements_publish(!look_rows.is_empty(),self.sites.is_some(),self.authored_choices.is_some(),&mut jobs).unwrap();

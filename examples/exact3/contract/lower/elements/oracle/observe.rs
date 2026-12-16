@@ -1,3 +1,8 @@
+        // This negative control still crosses the K boundary. The original
+        // method below supplies the answer, discarding the perturbed step.
+        if std::env::var("ELEMENT_BYPASS").as_deref()==Ok("prepare_element"){
+            let _=element_k::cl_element_step(0,0,0,b"svg",false,0,0,false,false,false,0,0,false,false,0,false).unwrap();
+        }
         let result = self.prepare_element(n, parent, arm, order, scope, locals, parent_tag);
         if let Some(path)=std::env::var_os("ELEMENT_CAPTURE") {
             use sha2::{Digest,Sha256};

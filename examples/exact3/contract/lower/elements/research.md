@@ -63,8 +63,11 @@ The remaining visits must match exactly, with all duplicate records.
 
 The result-use control changes the generated ABI's positioned bit at
 runtime. The first accepted result observed in attr_cuts must change
-only for the adapter build. The stock body is the one-entry bypass.
-Each suite must also reach the generated wrapper. This checks consumption
+only for the adapter build. During its negative control the stock build calls K, discards the
+result, then invokes the original method. Both probes must reach the
+generated wrapper. The check enumerates the private entry in install.py,
+checks the overlay against a list of its 45 call sites and records the
+operations invoked by each original suite. This checks consumption
 of a real result. It cannot demonstrate independent use of every field
 or eliminate Rust from the remainder of the function.
 
@@ -132,7 +135,7 @@ and 12.52 ms, with a combined peak RSS of 1536 KiB. Timing changed
 substantially between early and late samples. Treat both runs as local
 baselines only.
 
-## Checked scope
+## Before the Update 7 edits
 
 The full command passed 17 three-arm tests and 17 Wasm exports.
 Two seeded faults removed the paragraph parent or lost the winning
@@ -145,3 +148,87 @@ with the ported projections in place. The three ignored lower tests
 remain ignored. All 44,189 ordinary visits, including 121 fatal results,
 and 13 visits per seeded sequence matched. The row reaches rung 3
 only for the behavior routed to K. Complete rows remain zero.
+
+## Whole rows in the Update 7 build
+
+The full pre-edit run on 3214567e49a7c269f30b969994aa3e2fde1541a2
+reproduced the counts above. Native Lean accepted 388/575 sites and
+Wasm 1,439/1,686. The new build accepts 435/623 and 1,579/1,837.
+All 19 K files under the lead's vendor/base match snapshot 007 by
+content. The subset selected here uses fields, text, checksum, radix
+and cursor. The check discovers the most recent snapshot at runtime.
+
+The first version projected keys and asked Rust to move whole rows.
+Now ledger.lsrk keeps code offsets and lengths, written flags and the
+origin references together. A winner's input ordinal is at least its
+output ordinal. Left-to-right compaction therefore cannot overwrite
+an unread winner. Attribute offers are disjoint ordered ranges. A
+private arena holds handles into the borrowed selection pool. Folded
+selections take precedence. An ordinary style deletes a previous
+selection. Later derived rows participate in binding selection only.
+The conflicts still cross the boundary as the set accepted by Rust's
+authored.record. Rust owns the live class map used by rows_mapped and
+fold_states, plus the choice expression and recursive origin objects.
+
+Publication uses the node ID after admission. The K helper edits
+ClPending and returns ClNodeSite metadata. The parent fallback and
+the first matching part and library coordinates travel in this
+result. A named predicate filters text layout rows in source order.
+The adapter passes a borrowed span or expression through an ordinal
+and reattaches Rust payloads once K has chosen the ordinals.
+
+## Limits and checks
+
+* In the site instance sum, K returns the low word and a carry.
+  The adapter consumes the carry with ordinary Rust addition before
+  committing the private draft. Five pairs with overflow checks on
+  and debug assertions off caught two panics. The reverse settings
+  wrapped both sums with zero panics. The probe compares the
+  published prefix too. It does not unwind an entire lowering job.
+* Class coordinates are loaned in pages of at most floor(u32::MAX/4)
+  spans. String leaves are checked in UTF-8 aligned pages before
+  reduction. The original visitor's branch selection is still in K.
+  The ABI retains u32 counts on assembled expression and view words,
+  IDs, and diagnostics. The check cannot establish parity for arbitrary
+  multi-gigabyte jobs or exhausted process memory. No float parameter
+  enters these projections. Position and font selection use tag IDs.
+* The generator uses seed 0x5eed1234. One million cases each check
+  resolution, site attachment, text context, inline tags, arbitrary
+  string bytes and nested percentage expressions. There were 595,293
+  invalid UTF-8 strings. The pinned binding and choice loops, inline
+  and layout patterns, and local percent function are compiled into
+  the driver. The other expected fields use explicit reference
+  calculations. These are projection comparisons. The original tests
+  separately exercise the integrated method on real syntax.
+* The expanded suite passed 21/21 on each native arm and Wasm.
+  The occurrence example passes separately on all three native arms.
+  The first two deliberate miscompilations each failed two tests.
+  The nine earlier campaigns retain their original replay hashes and
+  compiler pin. Fresh focused campaigns on ledger and publication
+  refused 80/80. Across the 11 files this gives 437 refusals in 440
+  seeded changes, with the three prior equivalences unchanged.
+* Early tests missed a prop in a selection range, short outputs and
+  route or overflow boundaries. Add distinct rows and validate
+  bad node and local handles before mutation. Let cl_elements_bindings
+  check short flag storage so its refusal propagates through the real
+  caller. A record slice prefix in the fixture produced
+  `[LSR0107] unknown method as_mut_slice for this receiver`. A separate
+  one-row array exercises that path. The first adapter call passed a
+  site by value (E0308). Borrow the draft in the generated ABI.
+  The isolated overflow probe initially lacked ABSENT (E0425). It
+  now declares the same u32 sentinel. A preliminary ledger campaign
+  shared a template with a cache probe, so its counts were discarded.
+  The final run used an isolated template and the short-output vector.
+
+## Integrated result
+
+Each build passed 205 lower tests with three upstream ignores and all
+25 exact-core-eval tests. All 44,189 ordinary observations matched,
+including 121 fatal refusals. The seeded portion again matched all four
+13-visit sequences across 129 runs per build. Of 37 distinct ABI
+operations in the overlay, the original suites reached 35. They did
+not exercise cl_elements_recover or cl_elements_style. Those branches
+have direct K tests in oracle/cases.lsrk. The output perturbation
+detected the bypass at the one private method. This gives rung 3
+evidence for the exercised projections only. The unresolved occurrence
+example in repro/ and the request in NOTES.md explain the partial row.
