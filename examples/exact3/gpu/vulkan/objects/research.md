@@ -90,3 +90,62 @@ loss with the original stage_made. The 70 batches include a missing result,
 a later device loss, timeout, empty batches and the test probe beyond eight.
 The fixture lends already compiled handles. This leaves real pipeline records,
 module lookup and worker invocation outside the measured path.
+
+## Passes and bindings
+
+The 72 assembly cases call the original PassKey and Passes methods.
+They compare raw attachments in creation order, partial resolves,
+unused references, the depth slot, view identities and the clear prefix.
+The 40 binding cases inspect layout support, per-type pool counts and
+the writes observed at update_descriptor_sets, together with the group's
+buffer and texture access records. They exercise all 13 binding kinds.
+No native allocation occurs in these fixtures. On the first pass sweep
+the short loans were too short to detect a one-word change in the minimum
+header. Adding exact lengths separated capacity refusal from a trap.
+
+## Native lifetime
+
+The original create macro, layout and set methods, render pass method,
+Owned constructor and Drop run against a recording device. The device
+answers before Rust drops the owner. The 28 cases compare injection,
+support queries, native failures, update ordering, handles and teardown.
+K checks cancellation, stale completions and exhausted ticket space
+separately. Context retention is a caller obligation. The effects still
+need a generation-aware dispatch loop before they can replace live calls.
+
+## Graphics records
+
+The with_record callback reads Rust's borrowed VkGraphicsPipelineCreateInfo
+before any scratch is released. The 48 descriptors cover vertex
+slots and rates, attribute formats, target lists, constant factors,
+depth tests and writes, negative and rounded integer bias, signed zero
+slopes, sample masks, render passes, dynamic rendering and feedback chains.
+The K record is a projection. Shader names, layout resolution, module
+lifetime and worker execution require the other owners. Two initial
+mutations removed early size checks while later checks still rejected
+small malformed inputs. Inputs near u64 overflow exercise both checks.
+
+## Dependencies and friction
+
+The group imports the published Vulkan schema and shared modules from
+the parent. This avoids separate definitions of GvRequest, GvRetired,
+GvObject, GvError, GvObjectEntry, GvTransientAllocation, GvPreparedJob
+and GvPassCacheRow. Per-feature builds stage those imports unchanged and
+take conversion and clamping functions from core. The combined build
+takes one copy of each provider. No new vendor snapshot is needed here.
+Device labels and low-level Vulkan bits cross as wire numbers. The local
+hash update, ordered key store, reference counts and compact slot storage
+replace Rust library operations. Grouping and sorting use bounded scans.
+Texture and descriptor tests do not establish device admission.
+
+The monolithic pass writer failed the Lean cutpoint check with four loops.
+Extracting the resolve scan and clear suffix allowed certification with
+residual checks. Mutating a pop loop also exposed a nonprogress case.
+The counted form bounds rollback. See the lane blockers for diagnostics.
+Lean counts include imported providers and some test drivers. Summing
+across graphs would count providers more than once.
+
+The [second run](oracle/keys-repeat.csv) after separating the hash module
+gave medians of 40.33 ms Rust and 45.34 ms K. Both reached 10.5 MiB peak
+RSS. Every pair yielded 4181407864735984971. This variable result on
+the shared host reinforces the need for a coordinated timing run.

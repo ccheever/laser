@@ -103,6 +103,7 @@ def unit(name):
     wasm = work/"mutated.wasm"
     group.run([group.laser,"build",check,"--target=wasm32","--dev","--lean","-o",wasm],"wasm")
     assert int(group.run(["node",Path("../oracle/wasm.cjs"),wasm],"wasm-tests")) == replay["tests"]
+    replay['wasm'] = replay['tests']
     data = dict(lean=lean,native=native,replay=replay,commands=group.commands.copy())
     if mode=="test": return data
     key = "objects/"+name
@@ -123,14 +124,41 @@ def unit(name):
 
 
 def main():
-    data = json.loads(original.read_text())
+    data = {} if mode=="test" else json.loads(original.read_text())
+    group.commands.clear()
+    base = scratch/"base.lsrk"
+    base.write_bytes((scratch/"unit.lsrk").read_bytes()+b"\n"+faults.test_exports((scratch/"tests").read_bytes()))
+    wasm = scratch/"base.wasm"
+    group.run([group.laser,"build",base,"--target=wasm32","--dev","--lean","-o",wasm],"base-wasm")
+    observed = int(group.run(["node",Path("../oracle/wasm.cjs"),wasm],"base-wasm-tests"))
+    assert observed == (scratch/"tests").read_text().count("pub fn test_")
+    if mode=="test":
+        for filename in (root/"join.txt").read_text().splitlines()[1:]:
+            unit(Path(filename).stem)
+        return
+    assert observed == data["replay"]["tests"]
+    data["replay"]["wasm"] = observed
+    data["commands"].extend(group.commands)
     data["units"] = {}
     for filename in (root/"join.txt").read_text().splitlines()[1:]:
         name = Path(filename).stem
         print("Checking", name,flush=True)
         data["units"][name] = unit(name)
-    if mode!="test":
-        original.write_text(json.dumps(data,indent=2)+"\n")
+    reports = [data, *data["units"].values()]
+    data["totals"] = totals = {
+        "vectors": sum(r["replay"]["vectors"] for r in reports),
+        "tests_per_arm": sum(r["replay"]["tests"] for r in reports),
+        "wasm": sum(r["replay"]["wasm"] for r in reports),
+        "rust_cases": sum(len(r["native"]["cases"]) for r in reports),
+        "bypasses_refused": sum(len(r["native"]["bypasses_refused"]) for r in reports),
+    }
+    sweeps = [r["mutations"] for r in reports]
+    totals.update(seeded=sum(r.get("seeded",r.get("total")) for r in sweeps),
+                  refused=sum(r["refused"] for r in sweeps),
+                  equivalent=sum(len(r["equivalent"]) for r in sweeps))
+    assert totals["seeded"] == totals["refused"] + totals["equivalent"]
+    print("Objects results", totals, flush=True)
+    original.write_text(json.dumps(data,indent=2)+"\n")
 
 
 if __name__=="__main__":

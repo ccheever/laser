@@ -29,4 +29,7 @@ def stage(crate):
     source = source.replace("// native descriptors",native)
     source = source.replace("// creation methods",mem[mem.index("macro_rules! create"):mem.index("pub(crate) enum Descriptor")])
     source = source.replace("// owned implementation",mem[mem.index("pub(crate) struct Owned"):mem.index("pub(super) struct Memory {")])
+    record = res[res.index("    fn with_record<T>"):res.index("/// A pipeline or the failure")]
+    record += res[res.index("struct Feedback {"):res.index("impl<M: Mode> GraphicsQueue")]
+    source = source.replace("// pipeline record","impl Prepared {\n"+record)
     return source

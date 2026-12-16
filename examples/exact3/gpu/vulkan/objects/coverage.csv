@@ -1,8 +1,8 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-gpu/vulkan/src/resources.rs,1204,src,partial,2,objects.lsrk hash.lsrk table.lsrk texture.lsrk batch.lsrk binding.lsrk,"K owns staging, publication, retained links and retirement plus batch failure ordering, texture, view, sampler and group descriptors. Command decoding and pipeline construction remain."
+gpu/vulkan/src/resources.rs,1204,src,partial,2,objects.lsrk hash.lsrk table.lsrk texture.lsrk batch.lsrk binding.lsrk pipeline.lsrk,"K owns staging, publication, retained links and retirement plus batch failure ordering, texture, view, sampler and group descriptors. K assembles graphics state. Command decoding, entry reflection and worker dispatch remain."
 gpu/vulkan/src/legacy.rs,377,src,partial,2,objects.lsrk cache.lsrk pass.lsrk,"K owns cache keys, hit tracking, pending publication, eviction and view invalidation. K assembles attachments, resolves and clears. Native dispatch remains."
 gpu/vulkan/src/ffi/resources.rs,336,src,partial,2,memory.lsrk binding.lsrk create.lsrk,"K requests buffer and image creation, requirements, pool selection, coherent checks, binding and ordered cleanup. K assembles descriptor writes, manages creation and releases handles. The allocator and native calls remain host effects."
 gpu/vulkan/src/ffi/transient.rs,143,src,partial,2,objects.lsrk memory.lsrk,"K chooses the lazy heap and owns allocation, bind, rollback and retirement requests. Host dispatch and adapter wiring remain."
 gpu/vulkan/src/ffi/render_pass.rs,76,src,partial,2,render_pass.lsrk create.lsrk,"K chooses legacy, core or extension dispatch and converts attachment flags and requests creation and destruction. Host still marshals ash pointers and invokes the constructor."
-gpu/vulkan/tests/support/repair_tests.rs,244,test,untouched,0,,Repair tests require injected errors during live preparation and submission.
+gpu/vulkan/tests/support/repair_tests.rs,244,test,untouched,0,,Repair cases need the pinned shader corpus, live views, cache counters and readback.
 gpu/vulkan/tests/support/lifetimes.rs,337,test,untouched,0,,Lifetime tests require driver-backed allocations and observable completion.
