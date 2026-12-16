@@ -190,3 +190,23 @@ The five dependency examples were rerun separately after updating the
 two examples that now call those producers. Both graph requests require
 an authored file walk. The two driver calls require parsing or analysis.
 Neither has a plan for boot yet.
+
+## Paired result after the move
+
+[observed] On 3214567e the differential run returned zero. This exposed
+a reporting regression. Matching stock failures had stopped triggering
+the final Cargo error. Restoring the original rejection and replaying
+the final gate over the same reports produced the expected failure.
+Lean approved
+985 sites and retained 625 runtime checks. Adding the new modules
+increased the approved count by 158 and the residual count by 65.
+The 803 Rust vectors and private test passed on every native arm.
+All 803 passed on Wasm. The 15 separately built control programs
+rejected all 30 skipped or replaced responses. The full generator
+completed a million comparisons for each of the 15 writers. Seven of
+441 mutations remain equivalent at the exercised export boundaries.
+
+[observed] Each paired Cargo command returned 101. All 2,413 named
+outcomes agreed, including 116 failures, two ignored cases and all 19
+passing dependent tests. This is differential evidence. It leaves
+the driver and typed traversal in Rust. Keep the experiment at rung 2.

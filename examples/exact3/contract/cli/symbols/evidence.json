@@ -15,7 +15,7 @@
         "exit": 0
       },
       {
-        "command": "$LASER build symbols.lsrk --target=wasm32 --lean --release --wasm-export laser_cli_symbol_elements --wasm-export laser_cli_symbol_aliases --wasm-export laser_cli_symbol_signature --wasm-export laser_cli_symbols_json --wasm-export laser_cli_editor_symbols_json --wasm-export laser_cli_symbol_hint --wasm-export laser_cli_symbol_hides --wasm-export laser_cli_symbol_shadows --wasm-export laser_cli_symbol_declared --wasm-export laser_cli_symbol_file_by_file -o symbols.wasm",
+        "command": "$LASER build symbols.lsrk --target=wasm32 --lean --release --wasm-export laser_cli_symbol_elements --wasm-export laser_cli_symbol_aliases --wasm-export laser_cli_symbol_signature --wasm-export laser_cli_symbols_json --wasm-export laser_cli_editor_symbols_json --wasm-export laser_cli_symbol_hint --wasm-export laser_cli_symbol_hides --wasm-export laser_cli_symbol_shadows --wasm-export laser_cli_symbol_declared --wasm-export laser_cli_symbol_file_by_file --wasm-export laser_cli_symbol_arguments --wasm-export laser_cli_symbol_lookup --wasm-export laser_cli_symbol_message --wasm-export laser_cli_symbol_shape_index --wasm-export laser_cli_symbol_retry -o symbols.wasm",
         "exit": 0
       }
     ],
@@ -41,6 +41,14 @@
         "exit": 0
       },
       {
+        "command": "rustc @libs.args -Awarnings -L native=. -lstatic=symbols extended.rs -o extended",
+        "exit": 0
+      },
+      {
+        "command": "./extended",
+        "exit": 0
+      },
+      {
         "command": "$LASER test replay.lsrk --json --pilot-fuel 20000000",
         "exit": 0
       },
@@ -57,8 +65,160 @@
         "exit": 0
       },
       {
-        "command": "./native ENTRY skip|replace",
-        "refused": 20
+        "command": "rustc --edition=2021 -Awarnings -L native=. -lstatic=symbols control.rs -o control",
+        "builds": 15,
+        "refused": [
+          [
+            "symbol_elements",
+            "skip",
+            41
+          ],
+          [
+            "symbol_elements",
+            "replace",
+            41
+          ],
+          [
+            "symbol_aliases",
+            "skip",
+            41
+          ],
+          [
+            "symbol_aliases",
+            "replace",
+            41
+          ],
+          [
+            "symbol_signature",
+            "skip",
+            41
+          ],
+          [
+            "symbol_signature",
+            "replace",
+            41
+          ],
+          [
+            "symbols_json",
+            "skip",
+            41
+          ],
+          [
+            "symbols_json",
+            "replace",
+            41
+          ],
+          [
+            "editor_symbols_json",
+            "skip",
+            41
+          ],
+          [
+            "editor_symbols_json",
+            "replace",
+            41
+          ],
+          [
+            "symbol_hint",
+            "skip",
+            41
+          ],
+          [
+            "symbol_hint",
+            "replace",
+            41
+          ],
+          [
+            "symbol_hides",
+            "skip",
+            41
+          ],
+          [
+            "symbol_hides",
+            "replace",
+            41
+          ],
+          [
+            "symbol_shadows",
+            "skip",
+            41
+          ],
+          [
+            "symbol_shadows",
+            "replace",
+            41
+          ],
+          [
+            "symbol_declared",
+            "skip",
+            41
+          ],
+          [
+            "symbol_declared",
+            "replace",
+            41
+          ],
+          [
+            "symbol_file_by_file",
+            "skip",
+            41
+          ],
+          [
+            "symbol_file_by_file",
+            "replace",
+            41
+          ],
+          [
+            "symbol_arguments",
+            "skip",
+            41
+          ],
+          [
+            "symbol_arguments",
+            "replace",
+            41
+          ],
+          [
+            "symbol_lookup",
+            "skip",
+            41
+          ],
+          [
+            "symbol_lookup",
+            "replace",
+            41
+          ],
+          [
+            "symbol_message",
+            "skip",
+            41
+          ],
+          [
+            "symbol_message",
+            "replace",
+            41
+          ],
+          [
+            "symbol_shape_index",
+            "skip",
+            41
+          ],
+          [
+            "symbol_shape_index",
+            "replace",
+            41
+          ],
+          [
+            "symbol_retry",
+            "skip",
+            41
+          ],
+          [
+            "symbol_retry",
+            "replace",
+            41
+          ]
+        ]
       },
       {
         "command": "rustc @libs.args -Awarnings -L native=. -lstatic=symbols generated.rs -o generated",
@@ -71,36 +231,42 @@
       {
         "command": "kmutate writer.lsrk --root . --max 40 --jobs 2 --run python3 fault.py --out results.tsv",
         "digest": "13e4e760bca86347595d4a241d241ef154606ad3232d4849ffc04c574e9832a1",
+        "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
         "results": 40,
         "survivors": 11
       },
       {
         "command": "kmutate elements.lsrk --root . --max 40 --jobs 2 --run python3 fault.py --out results.tsv",
         "digest": "13e4e760bca86347595d4a241d241ef154606ad3232d4849ffc04c574e9832a1",
+        "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
         "results": 40,
         "survivors": 8
       },
       {
         "command": "kmutate types.lsrk --root . --max 40 --jobs 2 --run python3 fault.py --out results.tsv",
         "digest": "13e4e760bca86347595d4a241d241ef154606ad3232d4849ffc04c574e9832a1",
+        "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
         "results": 40,
         "survivors": 7
       },
       {
         "command": "kmutate graph.lsrk --root . --max 40 --jobs 2 --run python3 fault.py --out results.tsv",
         "digest": "13e4e760bca86347595d4a241d241ef154606ad3232d4849ffc04c574e9832a1",
+        "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
         "results": 40,
         "survivors": 9
       },
       {
         "command": "kmutate hints.lsrk --root . --max 40 --jobs 2 --run python3 fault.py --out results.tsv",
         "digest": "13e4e760bca86347595d4a241d241ef154606ad3232d4849ffc04c574e9832a1",
+        "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
         "results": 40,
         "survivors": 11
       },
       {
         "command": "kmutate partial.lsrk --root . --max 40 --jobs 2 --run python3 fault.py --out results.tsv",
         "digest": "13e4e760bca86347595d4a241d241ef154606ad3232d4849ffc04c574e9832a1",
+        "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
         "results": 40,
         "survivors": 13
       },
@@ -136,6 +302,94 @@
         ]
       },
       {
+        "command": "kmutate arguments.lsrk --root . --max 40 --jobs 2 --fast python3 fault.py --run node limits.js --out results.tsv",
+        "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "results": 40,
+        "survivors": 1,
+        "hashes": "oracle/mutations/extended/arguments.lsrk.json"
+      },
+      {
+        "command": "kmutate lookup.lsrk --root . --max 40 --jobs 2 --fast python3 fault.py --run node limits.js --out results.tsv",
+        "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "results": 40,
+        "survivors": 1,
+        "hashes": "oracle/mutations/extended/lookup.lsrk.json"
+      },
+      {
+        "scope": "a56c6ffe04530f61b0d426edde8bb07b0030220e5cb85b4b90f62a3f59decc63",
+        "command": "python3 fault.py then node extra.js",
+        "file": "message.lsrk",
+        "extra_sha256": "1fd4334a96655eb45e9f37024015b454daeae53f53301a83a6aa02caaf07ca30",
+        "tested": [
+          [
+            "message.lsrk",
+            "6",
+            "<",
+            "<="
+          ],
+          [
+            "message.lsrk",
+            "27",
+            ">=",
+            ">"
+          ],
+          [
+            "message.lsrk",
+            "40",
+            "extra==CLI_SYM_NONE",
+            "false"
+          ]
+        ],
+        "remaining": []
+      },
+      {
+        "command": "kmutate message.lsrk --root . --max 40 --jobs 2 --fast python3 fault.py --run node limits.js --out results.tsv",
+        "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "results": 40,
+        "survivors": 0,
+        "hashes": "oracle/mutations/extended/message.lsrk.json"
+      },
+      {
+        "command": "kmutate shape_index.lsrk --root . --max 40 --jobs 2 --fast python3 fault.py --run node limits.js --out results.tsv",
+        "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "results": 40,
+        "survivors": 0,
+        "hashes": "oracle/mutations/extended/shape_index.lsrk.json"
+      },
+      {
+        "scope": "bf7c56200eadad5d7440aa4adbcd09381d65d067fbf071cab0cc3c388069a2e0",
+        "command": "python3 fault.py then node extra.js",
+        "file": "retry.lsrk",
+        "extra_sha256": "3abe283ef9d7a4be5e94f82685b851c323fa67e1f86350371ee3b0c9bf4437ff",
+        "tested": [
+          [
+            "retry.lsrk",
+            "15",
+            "<",
+            "<="
+          ]
+        ],
+        "remaining": []
+      },
+      {
+        "command": "kmutate retry.lsrk --root . --max 40 --jobs 2 --fast python3 fault.py --run node limits.js --out results.tsv",
+        "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "results": 40,
+        "survivors": 0,
+        "hashes": "oracle/mutations/extended/retry.lsrk.json"
+      },
+      {
+        "command": "kmutate namespace_rows.lsrk --root . --max 40 --jobs 2 --fast python3 fault.py --run node limits.js --out results.tsv",
+        "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "results": 1,
+        "survivors": 1,
+        "hashes": "oracle/mutations/extended/namespace_rows.lsrk.json"
+      },
+      {
+        "command": "$LASER test need_hints.lsrk need_partial.lsrk need_symbols.lsrk need_types.lsrk need_visible_fields.lsrk --json",
+        "exit": 0
+      },
+      {
         "command": "cargo test --offline --locked -p contract --test it -- symbols:: visible_fields:: action_hints --test-threads=1",
         "exit": 101,
         "failures": [
@@ -153,6 +407,7 @@
     "3": [
       {
         "command": "cargo test --offline --locked --config profile.test.package.contract.opt-level=1 --config profile.test.package.contract-syntax.opt-level=1 --config profile.test.package.contract-analyze.opt-level=1 --config profile.test.package.contract-lower.opt-level=1 --no-fail-fast -p contract -p exact-agent-mcp -- --test-threads=2",
+        "outcomes": "a2ddab2e98094906fe7117e58009bf09f65924cad4d8bdcd747f878e31d1f761",
         "log": "oracle/stock.log.gz",
         "exit": 101,
         "passed": 2295,
@@ -285,6 +540,7 @@
       },
       {
         "command": "cargo test --offline --locked -p contract --test it -- symbols:: visible_fields:: --test-threads=1",
+        "outcomes": "aff8924d1375ecdfefe69cf1ca2a76171787534d52ecdb1feb95b97459f1d9a0",
         "log": "oracle/focused.log.gz",
         "exit": 101,
         "passed": 56,
@@ -303,6 +559,7 @@
       },
       {
         "command": "cargo test --offline --locked --config profile.test.package.contract.opt-level=1 --config profile.test.package.contract-syntax.opt-level=1 --config profile.test.package.contract-analyze.opt-level=1 --config profile.test.package.contract-lower.opt-level=1 --no-fail-fast -p contract -p exact-agent-mcp -- --test-threads=2",
+        "outcomes": "a2ddab2e98094906fe7117e58009bf09f65924cad4d8bdcd747f878e31d1f761",
         "log": "oracle/adapter.log.gz",
         "exit": 101,
         "passed": 2295,
@@ -435,11 +692,18 @@
       }
     ]
   },
-  "source_sha256": "6bdead27f2ed72df025da27003520428841bdf26161d82f1d62f1e2b27273850",
-  "approved": 827,
-  "residual": 560,
-  "tests": 509,
-  "vectors": 508,
+  "source_sha256": "7868abfa8255e245f58974a6864240498c4628be31b2ebccac844f35d9847329",
+  "approved": 985,
+  "residual": 625,
+  "extended_generated": {
+    "symbol_arguments": 1000000,
+    "symbol_lookup": 1000000,
+    "symbol_message": 1000000,
+    "symbol_shape_index": 1000000,
+    "symbol_retry": 1000000
+  },
+  "tests": 804,
+  "vectors": 803,
   "arms": [
     "native-o3",
     "native-asan-ubsan",
@@ -455,11 +719,16 @@
     "symbol_hint": 65,
     "symbol_shadows": 5,
     "symbol_signature": 17,
-    "symbols_json": 62
+    "symbols_json": 62,
+    "symbol_arguments": 51,
+    "symbol_lookup": 120,
+    "symbol_message": 24,
+    "symbol_shape_index": 60,
+    "symbol_retry": 40
   },
-  "wasm": 508,
-  "projection_calls": 508,
-  "control_checks": 20,
+  "wasm": 803,
+  "projection_calls": 803,
+  "control_checks": 30,
   "entry_points": [
     "symbol_elements",
     "symbol_aliases",
@@ -470,16 +739,29 @@
     "symbol_hides",
     "symbol_shadows",
     "symbol_declared",
-    "symbol_file_by_file"
+    "symbol_file_by_file",
+    "symbol_arguments",
+    "symbol_lookup",
+    "symbol_message",
+    "symbol_shape_index",
+    "symbol_retry"
   ],
   "generated_per_entry": 1000000,
   "mutations": {
-    "seeded": 240,
-    "initial_survivors": 59,
-    "refused": 236,
-    "equivalent": 4
+    "seeded": 441,
+    "refused": 434,
+    "equivalent": 7,
+    "original_six_initial_survivors": 59
+  },
+  "dependency_witnesses": 5,
+  "named_replays": {
+    "cases": 42,
+    "calls": 225,
+    "commands": 32
   },
   "only_adapter": [],
   "only_stock": [],
+  "stock_matched": true,
+  "rung_3_passed": false,
   "failure": "rung 3 blocked by Cargo failures, see oracle/*.log.gz"
 }

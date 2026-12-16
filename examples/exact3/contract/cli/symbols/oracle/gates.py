@@ -29,7 +29,7 @@ def audit(work,src,cases,run,report):
     ledger=list(csv.reader(Path('mutation-survivors.tsv').open(),delimiter='\t'))[1:]
     reasons=[[f,int(i),a,b] for f,i,a,b,reason in ledger if reason and f in files]
     assert sorted(reasons)==sorted(remaining)
-    report['mutations']=dict(seeded=len(rows),initial_survivors=len(initial),refused=len(rows)-len(remaining),equivalent=len(remaining))
+    report['mutations']=dict(seeded=len(rows),original_six_initial_survivors=len(initial),refused=len(rows)-len(remaining),equivalent=len(remaining))
 
 def captured(work,rust,data,meta,report):
     for name in ['capture','fields']:
@@ -68,6 +68,8 @@ def require_pass(report):
     assert focused['failures']==stock['missing']
     report['stock_matched']=True
     report['rung_3_passed']=False
+    if any(item['exit'] or item['missing'] or item['failed'] for item in (stock,focused,adapter)):
+        raise RuntimeError('rung 3 blocked by Cargo failures, see oracle/*.log.gz')
 
 def witnesses(work,run,report):
     import shutil

@@ -48,9 +48,9 @@ of Contract. It runs the stock suite, records private inputs and Rust
 answers in a separate capture build, replaces the projected bodies with
 the live adapter, and runs the focused and full suites. The full command
 includes exact-agent-mcp. The gate compares process exits and the full set of
-named test outcomes against stock. A matching failure set can pass
-that comparison. Every failed assertion remains in the logs, and the
-partial adapter cannot earn rung 3. The test executables come from an
+named test outcomes against stock. Matching failures pass the comparison
+but still fail the full command. Every failed assertion remains in the
+logs, and the partial adapter cannot earn rung 3. The test executables come from an
 indexed scratch copy. Reuse requires the same pinned tree plus clean
 tracked sources after restoring the files the adapter changed.
 
