@@ -200,3 +200,5 @@ reports	choice==3: return pt_report_text	choice==4: return pt_report_text
 reports	tag==18: return pt_report_text	tag==19: return pt_report_text
 decisions	code==3: requested=nodes	code==2: requested=nodes
 decisions	part: 128),facts:	part: 32),facts:
+queue	head=head+12+storage.read_u32_le(head)	head=head+11+storage.read_u32_le(head)
+queue	start: p+12,end: next	start: p+11,end: next

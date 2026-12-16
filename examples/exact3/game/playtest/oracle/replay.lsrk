@@ -1391,3 +1391,61 @@ pub fn test_pt_request_optional_fields() -> bool:
 	if pt_request_line(v: b"{\"kind\":\"pointer\",\"phase\":\"down\",\"x\":1}",edit dst: args.as_mut_slice())!=0 or args[0]!=2570: return false
 	if pt_request_line(v: b"{\"kind\":\"longpress\",\"entity\":[1,2]}",edit dst: args.as_mut_slice())!=14: return false
 	return pt_request_line(v: b"{\"kind\":\"longpress\"}",edit dst: args.as_mut_slice())==0 and args[0]==5898
+
+@export_abi
+pub fn test_pt_queue_0() -> bool:
+	var state: FixedArray[u64,4]=fixed_new()
+	var storage: FixedArray[u8,64]=fixed_new()
+	var rows: FixedArray[PtEvent,2]=fixed_new()
+	var small: FixedArray[PtEvent,1]=fixed_new()
+	if pt_drain(s: b"",edit state: state.as_mut_slice(),edit rows: rows.as_mut_slice())!=0: return false
+	if pt_enqueue(tick: 15,name: b"x",used: 0,edit state: state.as_mut_slice(),edit storage: storage.as_mut_slice().tail_mut(48))!=-1 or state[2]!=0: return false
+	if pt_enqueue(tick: 0x100000002,name: b"x",used: 0,edit state: state.as_mut_slice(),edit storage: storage.as_mut_slice().tail_mut(47))!=17: return false
+	let _=pt_session(edit state: state.as_mut_slice(),op: 0,saved: 1)
+	if pt_enqueue(tick: 0x100000002,name: b"x",used: 0,edit state: state.as_mut_slice(),edit storage: storage.as_mut_slice())!=17: return false
+	if pt_enqueue(tick: 19,name: b"yz",used: 17,edit state: state.as_mut_slice(),edit storage: storage.as_mut_slice())!=31: return false
+	if pt_drain(s: storage.as_slice().take(31),edit state: state.as_mut_slice(),edit rows: small.as_mut_slice())!=-1 or state[2]!=2: return false
+	if pt_drain(s: storage.as_slice().take(31),edit state: state.as_mut_slice(),edit rows: rows.as_mut_slice())!=2: return false
+	if rows[0].tick!=0x100000002 or rows[0].start!=16 or rows[0].end!=17 or storage[16]!=120: return false
+	if rows[1].tick!=19 or rows[1].start!=29 or rows[1].end!=31 or storage[29]!=121 or storage[30]!=122: return false
+	return state[2]==0 and state[3]==0
+
+// Seed the eviction boundary with a small live suffix. Exercise the
+// equal-size compaction threshold separately from the full Rust run.
+@export_abi
+pub fn test_pt_queue_compact() -> bool:
+	var state: FixedArray[u64,4]=fixed_new()
+	var storage: FixedArray[u8,96]=fixed_new()
+	state[2]=511
+	if pt_enqueue(tick: 1,name: b"a",used: 0,edit state: state.as_mut_slice(),edit storage: storage.as_mut_slice())!=17: return false
+	storage[17]=2
+	storage[29]=120
+	storage[30]=121
+	if pt_enqueue(tick: 2,name: b"b",used: 31,edit state: state.as_mut_slice(),edit storage: storage.as_mut_slice())!=44: return false
+	if storage[0]!=17 or state[3]!=1 or state[2]!=512: return false
+	if pt_enqueue(tick: 3,name: b"c",used: 44,edit state: state.as_mut_slice(),edit storage: storage.as_mut_slice())!=30: return false
+	if storage[0]!=4 or storage[16]!=98 or storage[29]!=99 or state[3]!=2: return false
+	if pt_enqueue(tick: 4,name: b"d",used: 30,edit state: state.as_mut_slice(),edit storage: storage.as_mut_slice())!=30: return false
+	return storage[0]==4 and storage[16]==99 and storage[29]==100 and state[3]==3
+
+@export_abi
+pub fn test_pt_queue_wrap() -> bool:
+	var state: FixedArray[u64,4]=fixed_new()
+	var storage: FixedArray[u8,16384]=fixed_new()
+	var used: u32=0
+	let names=b"xyz"
+	for i in 0..<1031:
+		let n=pt_enqueue(tick: as_u64(i),name: names.take(i%4),used:,edit state: state.as_mut_slice(),edit storage: storage.as_mut_slice())
+		if n<0: return false
+		used=as_u32(n)
+		if i<512 and state[2]!=as_u64(i+1): return false
+		if i>=512 and (state[2]!=512 or state[3]!=as_u64(i-511)): return false
+	let s=storage.as_slice()
+	var p=s.read_u32_le(0)
+	for i in 519..<1031:
+		let size=i%4
+		if s.read_u32_le(p)!=size or s.read_u64_le(p+4)!=as_u64(i): return false
+		let field=s.tail(p+12)
+		if not pt_equal(a: field.take(size),b: names.take(size)): return false
+		p+=12+size
+	return p==used

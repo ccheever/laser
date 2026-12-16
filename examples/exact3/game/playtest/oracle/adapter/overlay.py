@@ -70,13 +70,13 @@ def overlay(src):
     code=splice(session.read_text(),'    pub fn step(', '    fn admit_event(', (here/'advance.rs').read_text())
     code=code.replace('use observe::{eval_level_stop, eval_post_tick_stop};','')
     code=code.replace('pub(crate) total_ticks_run: u64,','clock:[u64;4],')
-    code=code.replace('events_ring: Vec<(Tick, String)>,','events_ring: Vec<Vec<u8>>,')
-    code=code.replace('    dropped_events: u64,','')
+    code=code.replace('events_ring: Vec<(Tick, String)>,','events_ring: Vec<u8>,')
+    code=code.replace('    dropped_events: u64,','').replace('MAX_CHECKPOINTS, MAX_EVENTS_RETAINED,','MAX_CHECKPOINTS,')
     code=splice(code,'            total_ticks_run: 0,','            last_observed_facts:', '''            clock:[0;4],
-            events_ring:vec![Vec::new(); MAX_EVENTS_RETAINED],''')
+            events_ring:Vec::new(),''')
     code=code.replace('total_ticks_run: self.total_ticks_run','total_ticks_run: self.clock[0]')
     code=code.replace('self.total_ticks_run = slot.total_ticks_run;', 'pt::pt_session(&mut self.clock,0,info[1]).unwrap();')
-    code=code.replace('self.events_ring.clear();','self.events_ring.fill(Vec::new());').replace('self.dropped_events = 0;','')
+    code=code.replace('self.dropped_events = 0;','')
     code=code.replace('if limit == 0 {','if !pt::pt_limit(limit as u64).unwrap() {')
     code=splice(code,'        if self.sim.is_paused() {','\n    }\n}',(here/'export.rs').read_text())
     code=code.replace('RecordedDrive, RecordedInput, RecordedPin,','RecordedInput,')
@@ -94,12 +94,13 @@ def overlay(src):
     code=code.replace('total_ticks_run: self.total_ticks_run','total_ticks_run: self.clock[0]')
     code=splice(code,'        let (events, dropped_events)', '        let looks =', '''        let dropped_events=self.clock[3];
         let events=if mask.contains(ObserveMask::EVENTS){
-            let mut result=Vec::new();
-            loop{
-                let i=pt::pt_session(&mut self.clock,3,0).unwrap();
-                if i==u32::MAX{break;}
-                result.push(self.events_ring[i as usize].take().unwrap());
-            }
+            let mut rows=vec![pt::PtEvent::default();crate::MAX_EVENTS_RETAINED];
+            let n=pt::pt_drain(&self.events_ring,&mut self.clock,&mut rows).unwrap();
+            let result=rows[..n as usize].iter().map(|r|{
+                let name=&self.events_ring[r.start as usize..r.end as usize];
+                (Tick(r.tick),String::from_utf8(name.to_vec()).unwrap())
+            }).collect();
+            self.events_ring.clear();
             Some(result)
         }else{None};''')
     f.write_text(code)
@@ -286,8 +287,6 @@ def overlay(src):
     session.write_text(code)
     f=src/'session/observe.rs'
     code=splice(f.read_text(),'            let delta = compute_facts_delta', '            Some(delta)', '            let delta=compute_facts_delta(&mut self.last_observed_facts,tick,&facts_map);')
-    code=code.replace('result.push(self.events_ring[i as usize].take().unwrap());','''let bytes=std::mem::take(&mut self.events_ring[i as usize]);
-                result.push((Tick(u64::from_le_bytes(bytes[..8].try_into().unwrap())),String::from_utf8(bytes[8..].to_vec()).unwrap()));''')
     for ch,field in [('EVENTS','events'),('LOOKS','looks'),('AUDIO','audio'),
                      ('SCREENSHOT','capture'),('FACTS','facts'),('FACTS_DELTA','delta')]:
         code=code.replace('mask.contains(ObserveMask::'+ch+')','plan.'+field+'!=0')

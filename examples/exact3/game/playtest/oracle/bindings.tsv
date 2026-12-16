@@ -37,12 +37,11 @@ session.rs	pt_advance
 session.rs	pt_budget
 session.rs	pt_drive
 session.rs	pt_elapsed
+session.rs	pt_enqueue
 session.rs	pt_limit
 session.rs	pt_limit
 session.rs	pt_open
-session.rs	pt_retain
 session.rs	pt_save
-session.rs	pt_session
 session.rs	pt_session
 session.rs	pt_session
 session.rs	pt_sync
@@ -59,11 +58,11 @@ session/input.rs	pt_lease
 session/input.rs	pt_pointer_commit
 session/input.rs	pt_schedule
 session/input.rs	pt_submit
+session/observe.rs	pt_drain
 session/observe.rs	pt_filter
 session/observe.rs	pt_names
 session/observe.rs	pt_observe
 session/observe.rs	pt_plan_channels
-session/observe.rs	pt_session
 session/observe.rs	pt_sync
 session/observe.rs	pt_sync
 session/observe.rs	pt_sync

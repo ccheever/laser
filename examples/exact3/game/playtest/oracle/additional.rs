@@ -38,6 +38,24 @@ fn supplemental_wire_cases() {
     let mask = ObserveMask::FACTS.union(ObserveMask::EVENTS);
     assert!(mask.contains(ObserveMask::FACTS) && mask.is_destructive());
     let _ = s.set_args(&TestArgs::default());
+    let mut q = new_session();
+    q.save_checkpoint("empty").unwrap();
+    q.step(1031).unwrap();
+    let pending = q.observe(ObserveMask::STATE, &LookFilter::default(), ViewId(0));
+    assert!(pending.events.is_none());
+    assert_eq!(pending.dropped_events, 519);
+    let full = q.observe(ObserveMask::EVENTS, &LookFilter::default(), ViewId(0));
+    assert_eq!(full.dropped_events, 519);
+    let events = full.events.unwrap();
+    assert_eq!(events.len(), 512);
+    for (i,(tick,name)) in events.into_iter().enumerate() {
+        assert_eq!((tick.0,name.as_str()), (520+i as u64, "ping"));
+    }
+    q.step(3).unwrap();
+    q.restore_checkpoint("empty").unwrap();
+    let empty = q.observe(ObserveMask::EVENTS, &LookFilter::default(), ViewId(0));
+    assert_eq!(empty.dropped_events, 0);
+    assert!(empty.events.unwrap().is_empty());
 }
 
 #[test]
