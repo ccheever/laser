@@ -11,7 +11,9 @@ passed 24, failed the two Notes cases and ignored seven. See the
 failures below. The six publisher tests and seven Studio tests
 passed unchanged with the K watcher and K command path respectively.
 Both test files have replay credit. This snapshot still used the
-original server and dev.rs. Rung 3 requires passing suites.
+original server and dev.rs. The combined archive has 10,508 Lean
+approvals and 5,497 residual checks. All 25 directed faults were
+rejected. Rung 3 requires passing suites.
 
 ## December 15, 22:05 Pacific
 
