@@ -86,6 +86,8 @@ def cases(src,work,rust,mode,run,rungs):
     assert run(2,'./linked')==data
     rungs['2'][-1].update(node_cases=sum(line.startswith('1\t') for line in data.splitlines()))
 
+    return libs(cargo.stdout)
+
 def suite(bands):
     import struct
     data=bytearray()

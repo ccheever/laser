@@ -111,11 +111,13 @@ def main():
     harvest.zeroes(src,work,mode,run,rungs)
     harvest.scroll(src,work,mode,run,rungs)
     bypass.audit(work,rungs['2'])
-    harvest.cases(src,work,rust,mode,run,rungs)
+    libs=harvest.cases(src,work,rust,mode,run,rungs)
     shutil.copy('oracle/probe.rs',work)
     run(2,'rustc','--edition=2021','probe.rs','-L','abi','-lstatic=mount')
     run(2,'./probe')
     tests=replay(oracle())+harvest.suite(False)+Path('oracle/private.lsrk').read_text()
+    from adapter.controls import audit
+    audit(work,libs,rungs['2'])
     bands=index_source()
     geometry=harvest.suite(True)
     for name,content in [('suite',source+tests),('bands',bands+geometry),('zero_suite',zero+harvest.zero_suite()),('scroll_suite',source+harvest.scroll_suite())]:
@@ -131,7 +133,7 @@ def main():
     if mode=='harvest': return
     for before,after in [
         ('if op==3: value=1','if op==3: value=2'),('roots[0]=saved','roots[0]=current'),
-        ('distance>height','distance<height'), ('and first==0','and first!=0'),
+        ('let fast=distance>height','let fast=distance<height'), ('and first==0','and first!=0'),
         ('if payload==0','if payload!=0'),
         ('candidate==0','candidate==1'),('children.len-1-i','i'),('tag==0 and','tag==1 and'),
         ('if bytes>limit','if bytes>=limit'),('i<prefix','i<=prefix'),
@@ -145,7 +147,7 @@ def main():
         ('if needed<=slots: return 0\n\tvar compact','if needed<=slots: return 6\n\tvar compact')]:
         if before in ('if op==3: value=1','roots[0]=saved'):
             body,suite=zero,harvest.zero_suite()
-        elif before.startswith(('distance','and first')):
+        elif before.startswith(('let fast','and first')):
             body,suite=source,harvest.scroll_suite()
         elif before.startswith(('if needed','if payload')):
             body,suite=bands,geometry
@@ -162,4 +164,6 @@ def main():
 if __name__=='__main__':
     try: main()
     finally:
-        if mode in ('all','replay'): Path('evidence.json').write_text(json.dumps(evidence,indent=2)+'\n')
+        if mode in ('all','replay'):
+            out=Path('evidence.json') if mode=='all' else work/'replay.json'
+            out.write_text(json.dumps(evidence,indent=2)+'\n')

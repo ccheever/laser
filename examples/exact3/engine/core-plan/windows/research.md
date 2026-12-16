@@ -57,3 +57,78 @@ carried-kind catalogue. Both are projected from the existing sources,
 without a second declaration in the production join. Style and column
 IDs are pinned to the exact-core and schema interfaces. Host layout
 and Value storage remain with their providers.
+
+## Additional differential evidence
+
+The four Rust captures total 959 records. Source inputs include the
+inline retirement seed, row charge limits and the measured-gap loop.
+The other rows are constructed fixtures and seeded inputs. They cover
+only the listed paths. The complete integration run exercises additional
+cases without converting their inputs into standalone vectors.
+
+| File | Records | Observations |
+|---|---:|---|
+| vectors.txt | 53 | Generation after each pop, live map lookup and walk order |
+| cases.tsv | 366 | 5 node encodings, 13 staged positions, 4 charges, 75 budgets, 88 windows, 12 edge reports, 6 descendant queries, 5 slot keys, 64 style unions, 64 enclosing cases and 30 dirty subsets |
+| zero.txt | 28 | Ordered UTF-8 keys, membership, duplicate updates, take and rollback |
+| scroll.txt | 512 | Both directional leads as f64 bits and prefix requests in order |
+
+The scroll fixture runs the original appkit_scroll_lead on an index
+with 200 equal five-unit heights. It supplies a fixed sequence of
+clip movements, densities, old leads and wrapper extents using seed
+0xadec1248. The same request may need both prefixes. Retries start
+with the same lead pair. Returning early after changing a single lead
+would corrupt the retry. The private K test checks both words before
+supplying the requested prefix.
+
+The zero-height set uses the rows group's UTF-8 trie. A held root
+costs one retain. A change can copy a search path. Clearing while
+armed preserves the old root for rejection. Reading all keys uses
+a rank walk twice per key and allocates a Rust destination string.
+This is a candidate for a streaming traversal if take is a hot path.
+The owned table is K. The callers still coordinate the zero set and
+SizeIndex via IndexTurn in Rust.
+
+## Mutations and controls
+
+The normal check injects 21 specific faults into generated test modules
+in scratch. It requires complete test reports and actual failing cases.
+A separate deterministic sweep across 13 files samples 82 faults.
+Its raw rows are the per-file TSVs under oracle. Sampling gives no
+guarantee for unsampled branches.
+
+The first sweep missed the style capacity equality, signed zero on
+clamp, lead buffer size and mode, a short mounted loan, mixed argument
+kinds, index read counts and an inconsistent initial free list. Added
+tests for those cases and reran affected files. The style limit is
+tested through the same capacity check without allocating four billion
+entries. The fast path for a fitting band has identical output after
+an extra index query. It differs in its entries counter. The final
+sweep refused 81 and retained the one equivalent comparison described
+in [mutation-survivors.tsv](mutation-survivors.tsv). Replacing each
+comparison on that line independently confirmed that relaxing the
+edge count traps on an empty viewport and relaxing length has no effect.
+
+The native controls skip one generated binding per invocation. All
+37 windows and owner exports have a nontrivial observation. The four
+wrapper fixtures also compare real conversions against their Rust
+answers with 11 individual bindings skipped. These cover the entire
+two complete files and the zero and scroll operations. Other partial
+paths have direct ABI checks. This does not demonstrate an independent
+bypass control for every host-side decision in the partial adapters.
+
+## Cost and limitations
+
+Median time for a million generation steps was 2,140,542 ns for Rust
+and 3,905,417 ns for K through the native call boundary. Rust ranged
+from 428,375 to 11,705,750 ns, K from 827,833 to 13,229,959 ns. Both
+had the same recorded peak resident size. Machine load and boundary
+cost dominate interpretation. No aggregate session speed claim.
+
+The implementation relies on ordinary arithmetic, binary64 comparisons
+and explicit bit transfers. There are no new platform math calls or
+external crates. The joined graph uses the parent vendor and sibling
+implementations. No private fork of an external provider is shipped.
+Tests use host-native builds and Node's wasm32 runtime. A second CPU
+architecture, no_std host linkage, allocator exhaustion throughout
+the session and full callback cancellation remain unverified.
