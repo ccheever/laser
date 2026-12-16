@@ -1,0 +1,360 @@
+record SapiSpace:
+	disk: u64
+	reclaimable: u64
+	limited: bool
+	allowance: u64
+
+record SapiResult:
+	status: u32
+	detail: u64
+	recorded: u64
+
+record SapiRange:
+	lo: u32
+	hi: u32
+	limit: u32
+	reverse: bool
+
+record SapiBatch:
+	used: u32
+	remaining: u64
+	status: u32
+	detail: u64
+
+record SapiRow:
+	start: u32
+	key: u32
+	value: u32
+	next: u32
+	deleted: bool
+// Internal byte loans have u32 cursors. Count and preflight before editing.
+fn sapi_copy(edit dst: Slice[u8], pos: u32, src: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	for i in 0..<src.len:
+		dst[pos+i]=src[i]
+	return pos+src.len
+
+fn sapi_word(edit dst: Slice[u8], pos, n: u32) -> u32:
+	facets no_gc, fuel
+	for i in 0..<4:
+		dst[pos+i]=as_u8(n>>(i*8))
+	return pos+4
+
+fn sapi_decimal(edit dst: Slice[u8], pos: u32, n: u64) -> u32:
+	facets no_gc, fuel
+	var digits: FixedArray[u8, 20]=fixed_new()
+	var v=n
+	var count: u32=0
+	for i in 0..<20:
+		digits[i]=as_u8(v%10)+48
+		count+=1
+		v=v/10
+		if v==0: break
+	for i in 0..<count:
+		dst[pos+i]=digits.at(count-1-i)
+	return pos+count
+
+fn sapi_compare(a, b: Slice[u8]) -> i32:
+	facets no_gc, fuel
+	for i in 0..<a.len:
+		if i>=b.len: return 1
+		if a[i]<b[i]: return -1
+		if a[i]>b[i]: return 1
+	if a.len<b.len: return -1
+	return 0
+
+// Only the store constructs rows. A row carries its successor offset,
+// so an empty value is distinguishable from absence.
+fn sapi_entry(data: Slice[u8], pos: u32) -> SapiRow:
+	let value=pos+6+data.read_u16_le(pos)
+	let n=data.read_u32_le(pos+2)
+	if n==4294967295: return SapiRow(start: pos, key: pos+6, value:, next: value, deleted: true)
+	return SapiRow(start: pos, key: pos+6, value:, next: value+n, deleted: false)
+
+fn sapi_find(data: Slice[u8], used: u32, key: Slice[u8]) -> SapiRow:
+	facets no_gc, fuel
+	var pos: u32=0
+	while pos<used:
+		let row=sapi_entry(data:, pos:)
+		let tail=data.tail(row.key)
+		let order=sapi_compare(a: tail.take(row.value-row.key), b: key)
+		if order==0: return row
+		if order>0: break
+		pos=row.next
+	return SapiRow(start: pos, key: pos, value: pos, next: pos, deleted: true)
+
+// Move the suffix in overlap-safe order, then fill the gap.
+fn sapi_resize(edit data: Slice[u8], used, start, end, size: u32) -> u32:
+	facets no_gc, fuel
+	let after=start+size
+	let count=used-end
+	if after>end:
+		for i in 0..<count:
+			data[after+count-1-i]=data[used-1-i]
+	if after<end:
+		for i in 0..<count:
+			data[after+i]=data[end+i]
+	return after+count
+
+fn sapi_replace(edit data: Slice[u8], used: u32, key, bytes: Slice[u8], deleted: bool) -> u32:
+	facets no_gc, fuel
+	let row=sapi_find(data:, used:, key:)
+	let keep=used-(row.next-row.start)
+	let need=as_u64(key.len)+6+as_u64(bytes.len)
+	if need>as_u64(data.len-keep): return 0
+	let pos=row.start
+	let n=sapi_resize(edit data:, used:, start: pos, end: row.next, size: as_u32(need))
+	data[pos]=as_u8(key.len)
+	data[pos+1]=as_u8(key.len>>8)
+	var len=bytes.len
+	if deleted: len=4294967295
+	let k=sapi_word(edit dst: data, pos: pos+2, n: len)
+	let v=sapi_copy(edit dst: data, pos: k, src: key)
+	let last=sapi_copy(edit dst: data, pos: v, src: bytes)
+	return n
+const SAPI_MAX_KEY_BYTES: u64=1024
+const SAPI_ENTRY_HEADER_BYTES: u64=6
+const SAPI_MAX_BATCH_BYTES: u64=4194304
+const SAPI_RESERVED_PREFIX: Slice[u8]=b"\x00exact-store\x00"
+const SAPI_STRICT: u32=0
+const SAPI_RELAXED: u32=1
+const SAPI_REJECT: u32=0
+const SAPI_ACCEPT: u32=1
+const SAPI_COMMIT: u32=2
+const SAPI_KEY: u32=1
+const SAPI_RESERVED: u32=2
+const SAPI_BATCH: u32=3
+const SAPI_SUPERSEDED: u32=4
+const SAPI_BUSY: u32=5
+const SAPI_FULL: u32=6
+const SAPI_HOST: u32=7
+const SAPI_DENIED: u32=8
+const SAPI_NOT_STORE: u32=9
+const SAPI_FORMAT: u32=10
+const SAPI_KIND: u32=11
+const SAPI_PARTITION: u32=12
+const SAPI_RECOVERY: u32=13
+
+fn sapi_space() -> SapiSpace:
+	return SapiSpace(disk: 0, reclaimable: 0, limited: false, allowance: 0)
+
+fn sapi_opened_durable() -> bool:
+	return false
+
+fn sapi_result(status: u32) -> SapiResult:
+	return SapiResult(status:, detail: 0, recorded: 0)
+
+fn sapi_validate_key(key: Slice[u8]) -> SapiResult:
+	facets no_gc, fuel
+	if key.len==0 or as_u64(key.len)>SAPI_MAX_KEY_BYTES:
+		return SapiResult(status: SAPI_KEY, detail: as_u64(key.len), recorded: 0)
+	if key.len>=13:
+		if sapi_compare(a: key.take(13), b: SAPI_RESERVED_PREFIX)==0: return sapi_result(SAPI_RESERVED)
+	return sapi_result(0)
+
+fn sapi_kind(edit dst: Slice[u8], pos, kind: u32) -> u32:
+	facets no_gc, fuel
+	if pos>dst.len: return 0
+	if dst.len-pos<40: return 0
+	if kind==0: return sapi_copy(edit dst:, pos:, src: b"numbered files of format 1")
+	if kind==1: return sapi_copy(edit dst:, pos:, src: b"the native file directory of format 2")
+	if kind==2: return sapi_copy(edit dst:, pos:, src: b"a SQLite store")
+	return 0
+
+fn sapi_display(edit dst: Slice[u8], r: SapiResult, reason: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if as_u64(dst.len)<as_u64(reason.len)+128 or not sapi_utf8(reason): return 0
+	let status=r.status
+	if status==SAPI_KEY:
+		let a=sapi_copy(edit dst:, pos: 0, src: b"key has ")
+		let b=sapi_decimal(edit dst:, pos: a, n: r.detail)
+		return sapi_copy(edit dst:, pos: b, src: b" bytes; use 1 to 1024 bytes")
+	if status==SAPI_RESERVED: return sapi_copy(edit dst:, pos: 0, src: b"key has the store metadata prefix; use another key")
+	if status==SAPI_BATCH: return sapi_copy(edit dst:, pos: 0, src: b"batch exceeds 4194304 bytes; reduce the batch")
+	if status==SAPI_SUPERSEDED:
+		let a=sapi_copy(edit dst:, pos: 0, src: b"epoch ")
+		let b=sapi_decimal(edit dst:, pos: a, n: r.detail)
+		let c=sapi_copy(edit dst:, pos: b, src: b" was superseded by ")
+		let d=sapi_decimal(edit dst:, pos: c, n: r.recorded)
+		return sapi_copy(edit dst:, pos: d, src: b"; open as the current writer")
+	if status==SAPI_BUSY: return sapi_copy(edit dst:, pos: 0, src: b"store is busy; retry")
+	if status==SAPI_FULL: return sapi_copy(edit dst:, pos: 0, src: b"store is full; make space before retrying")
+	if status==SAPI_HOST or status==SAPI_DENIED or status==SAPI_RECOVERY:
+		var p: u32=0
+		if status==SAPI_RECOVERY:
+			p=sapi_copy(edit dst:, pos: 0, src: b"store cannot recover: ")
+		else:
+			p=sapi_copy(edit dst:, pos: 0, src: b"store I/O failed: ")
+		return sapi_copy(edit dst:, pos: p, src: reason)
+	if status==SAPI_NOT_STORE: return sapi_copy(edit dst:, pos: 0, src: b"file is not a byte store; use another directory")
+	if status==SAPI_FORMAT:
+		let a=sapi_copy(edit dst:, pos: 0, src: b"store format ")
+		let b=sapi_decimal(edit dst:, pos: a, n: r.detail)
+		return sapi_copy(edit dst:, pos: b, src: b" is unsupported; use a compatible build")
+	if status==SAPI_KIND:
+		if r.detail>2: return 0
+		let a=sapi_copy(edit dst:, pos: 0, src: b"Directory holds ")
+		let b=sapi_kind(edit dst:, pos: a, kind: as_u32(r.detail))
+		return sapi_copy(edit dst:, pos: b, src: b". Open it with that kind of store.")
+	if status==SAPI_PARTITION: return sapi_copy(edit dst:, pos: 0, src: b"the directory holds another partition")
+	return 0
+
+// On success detail is the boolean result. Both keys precede the limit check.
+fn sapi_has_entries(r: SapiRange, lo, hi: Slice[u8]) -> SapiResult:
+	facets no_gc, fuel
+	if r.lo!=0:
+		let low=sapi_validate_key(lo)
+		if low.status!=0: return low
+	if r.hi!=0:
+		let high=sapi_validate_key(hi)
+		if high.status!=0: return high
+	if r.limit==0: return sapi_result(0)
+	if r.lo!=0 and r.hi!=0:
+		let order=sapi_compare(a: lo, b: hi)
+		if order>0 or (order==0 and (r.lo!=1 or r.hi!=1)): return sapi_result(0)
+	return SapiResult(status: 0, detail: 1, recorded: 0)
+
+fn sapi_empty_read(key: Slice[u8]) -> SapiResult:
+	facets no_gc, fuel
+	return sapi_validate_key(key)
+
+// Requests are u32 length-prefixed keys. Validate every key before
+// publishing any results. One u32 length per answer, all ones for None.
+fn sapi_keys(keys: Slice[u8]) -> SapiResult:
+	facets no_gc, fuel
+	var pos: u32=0
+	var count: u64=0
+	while pos<keys.len:
+		if keys.len-pos<4: return sapi_result(SAPI_BATCH)
+		let n=keys.read_u32_le(pos)
+		let t=keys.tail(pos+4)
+		if n>t.len: return sapi_result(SAPI_BATCH)
+		let r=sapi_empty_read(t.take(n))
+		if r.status!=0: return r
+		pos+=4+n
+		count+=1
+	return SapiResult(status: 0, detail: count, recorded: 0)
+
+fn sapi_empty_many(keys: Slice[u8], edit dst: Slice[u8]) -> SapiResult:
+	facets no_gc, fuel
+	let r=sapi_keys(keys)
+	if r.status!=0: return r
+	if r.detail*4>as_u64(dst.len): return sapi_result(SAPI_FULL)
+	let count=as_u32(r.detail)
+	for i in 0..<count:
+		let end=sapi_word(edit dst:, pos: i*4, n: 4294967295)
+	return r
+
+fn sapi_empty_visit(r: SapiRange, lo, hi: Slice[u8]) -> SapiResult:
+	facets no_gc, fuel
+	let check=sapi_has_entries(r:, lo:, hi:)
+	if check.status!=0: return check
+	return sapi_result(0)
+fn sapi_batch() -> SapiBatch:
+	return SapiBatch(used: 0, remaining: SAPI_MAX_BATCH_BYTES, status: 0, detail: 0)
+
+fn sapi_charge(remaining: u64, key: Slice[u8], bytes: u64) -> SapiResult:
+	facets no_gc, fuel
+	let check=sapi_validate_key(key)
+	if check.status!=0: return check
+	let overhead=SAPI_ENTRY_HEADER_BYTES+as_u64(key.len)
+	if overhead>remaining: return sapi_result(SAPI_BATCH)
+	let left=remaining-overhead
+	if bytes>left: return sapi_result(SAPI_BATCH)
+	return SapiResult(status: 0, detail: left-bytes, recorded: 0)
+
+// A failed constructor discards the entire prefix. Reuse the loan only
+// with a fresh batch. Duplicate entries still spend full input credit.
+fn sapi_submit(edit batch: SapiBatch, edit data: Slice[u8], key, value: Slice[u8], deleted: bool) -> u32:
+	facets no_gc, fuel
+	if batch.status!=0: return batch.status
+	var bytes=as_u64(value.len)
+	if deleted: bytes=0
+	let cost=sapi_charge(remaining: batch.remaining, key:, bytes:)
+	if cost.status!=0:
+		batch.status=cost.status
+		batch.detail=cost.detail
+		batch.used=0
+		return cost.status
+	let used=sapi_replace(edit data:, used: batch.used, key:, bytes: value.take(as_u32(bytes)), deleted:)
+	if used==0:
+		batch.status=SAPI_FULL
+		batch.used=0
+		return SAPI_FULL
+	batch.used=used
+	batch.remaining=cost.detail
+	return 0
+// Reject overlong encodings, surrogate values and scalars above U+10FFFF.
+fn sapi_utf8(text: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var left: u32=0
+	var low: u8=128
+	var high: u8=191
+	for i in 0..<text.len:
+		let c=text[i]
+		if left!=0:
+			if c<low or c>high: return false
+			low=128
+			high=191
+			left=left-1
+			continue
+		if c<128: continue
+		if c<194 or c>244: return false
+		left=1
+		if c>=224: left=2
+		if c>=240: left=3
+		if c==224: low=160
+		if c==237: high=159
+		if c==240: low=144
+		if c==244: high=143
+	return left==0
+
+// Plan the storage of a new batch row before converting to slice lengths.
+// Keep validation order in sapi_submit for representable inputs.
+@export_abi
+fn sapi_plan(meta: Slice[u64], op: u32, x, y: u64, edit sizes: Slice[u32]) -> u32:
+	if x==0 or x>SAPI_MAX_KEY_BYTES: return SAPI_KEY
+	if y>4294967295: return SAPI_BATCH
+	let bytes=meta[0]+SAPI_ENTRY_HEADER_BYTES+x+y
+	var cap=bytes
+	if cap>SAPI_MAX_BATCH_BYTES: cap=SAPI_MAX_BATCH_BYTES
+	sizes[0]=as_u32(cap)
+	return 0
+
+// Synchronous store protocol. A provider consumes a command, seven
+// in/out words and separate byte slices. No implementation pointer or
+// provider-private handle type crosses the boundary.
+const SAPI_OPEN: u32=1
+const SAPI_NEXT_WRITER: u32=2
+const SAPI_BEGIN: u32=3
+const SAPI_DESTROY: u32=4
+const SAPI_CLOSE: u32=5
+const SAPI_FINISH: u32=6
+const SAPI_WRITE: u32=7
+const SAPI_GET: u32=8
+const SAPI_MANY: u32=9
+const SAPI_VISIT: u32=10
+const SAPI_ADVANCE: u32=11
+const SAPI_END: u32=12
+const SAPI_INFO: u32=13
+
+record SapiRequest:
+	op: u32
+	token: u64
+	argument: u64
+
+fn sapi_request(op: u32, words: Slice[u64]) -> SapiRequest:
+	return SapiRequest(op:, token: words[0], argument: words[1])
+
+// StoreRead is a restricted projection. A Store receives the very same
+// get, get_many and visitor commands, including cursor advancement.
+fn sapi_reader(req: SapiRequest) -> bool:
+	return req.op>=SAPI_GET and req.op<=SAPI_END
+
+// Phase 1 admits against EmptyStore. Phase 2 owns a provisional lease.
+// The provider consumes a validated batch beside the words for Commit.
+fn sapi_admit(edit words: Slice[u64], decision: u32) -> bool:
+	if words[3]!=1 and words[3]!=2: return false
+	if decision>SAPI_COMMIT: return false
+	words[4]=as_u64(decision)
+	return true
