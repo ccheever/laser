@@ -94,3 +94,47 @@ in K. The host owns the producer implementation at the returned index.
 Lend next and current to rc_gpu_handle in device/gpu.lsrk.
 The actual handle representation, the format enum and the command
 executor belong to gpu/device.
+
+## Published modules for group consumers
+
+Run `./shared/check.sh` to stage these files as siblings. Copy the
+[original declarations](types.lsrk) unchanged beside modules that
+import types.lsrk. They are the single source of the 98 common
+layouts including RcWriter, RcSeat, RcPipeline, RcRegistrar,
+RcGeometry, RcPlan, RcCheckedBatch and RcSelection. Keep provider
+payload.lsrk separate from the render payload lease module. The
+new modules below export K operations for group consumers.
+Publication alone confers no integrated ownership credit.
+
+### shared/contracts/instance_rows.lsrk
+
+Use instance.lsrk and payload.lsrk from vendor/game/core/shared.
+RcInstanceLook retains one GcInstanceKey and a u64 look id.
+rc_instance_vacant creates an empty destination. rc_instance_hold
+retains an existing live key in a vacant row. rc_instance_compare
+uses provider order then the look id, returning 0 stale, 1 less,
+2 equal or 3 greater. rc_instance_release consumes a valid claim
+and clears the row. All calls use the same pool and two arenas.
+A copied key is only a borrow. The entity branch remains in NEEDS.md.
+
+### shared/contracts/writer.lsrk
+
+rc_writer_new initializes the RcWriter entry for two storage ids.
+rc_writer_append reserves size bytes and optionally a command and
+an upload charge. rc_writer_buffer handles zero-length buffer writes
+as no-ops. Both return a u64 byte offset or 2^32 if either prefix
+would exceed capacity or the u64 charge would overflow. The existing
+prefix must fit. Make capacity available first and publish to the
+device only after the stores are filled. The writer does not own
+the device's Command enum.
+
+### shared/contracts/seats.lsrk
+
+RcSeatSlot nests RcSeat and keeps phase, serial and a sync bit.
+rc_seat_vacant initializes a slot. rc_seat_take reserves a new view
+or borrows an existing one exclusively. rc_seat_publish consumes
+the generation and rc_seat_finish action. An empty first read can
+be discarded, a completed one is published, and unwinding forces a
+reread. rc_seat_visible validates view, generation, state and serial.
+rc_seat_forget retires a published view without resetting its
+generation. Exhaustion refuses reuse. Keep the slot index stable.

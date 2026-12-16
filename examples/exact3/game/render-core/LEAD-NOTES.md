@@ -316,3 +316,36 @@ For frame.rs, time.rs, layers.rs, phases.rs, pixel.rs and post.rs
 borrow the admitted epoch via Gpu. This does not make the renderer
 the owner of an external handle, a Command or the callback payload.
 No additional whole file can leave partial with the epoch alone.
+
+## Shared group contracts at 03cc742837
+
+The directories in this section are relative to shared/contracts.
+Run ./shared/check.sh at the crate root. Its scratch contracts folder
+contains the unchanged schema and the exact provider copies. Import
+each named record from its declaration module. See EXPORTS.md for
+preconditions. Add the use to your own group ledger on integration.
+
+### storage, records, producer, sync, spatial and frame
+
+Use RcInstanceLook and the four rc_instance_ operations in
+instance_rows.lsrk for retained (instance, look) pairs. Use the
+provider comparator before comparing the look id. The scope and
+canonical bytes determine ordering. Do not sort by token or borrow
+a compacted byte offset. Keep separate storage for entity owners.
+
+### frame, assets, passes, producer and device
+
+In frame.rs, layers.rs, phases.rs, pixel.rs, post.rs and device
+commands, use writer.lsrk and RcWriter for the byte and command
+prefixes. Shader source costs arena space without an upload charge.
+Use rc_writer_buffer for WriteBuffer and rc_writer_append for other
+reservations. Discard the unpublished frame on a failed fill.
+
+### sync, frame, assets, passes and device
+
+For renderer.rs and renderer/sync.rs use seats.lsrk to take and
+publish RcSeatSlot with the action from sync/read.lsrk. Keep the
+presentation guard alive through unwind. For frames, geometry
+consumers, buffers and passes, validate rc_seat_visible before
+looking up view-specific resources. No view receives a restored
+seat before the next successful read.

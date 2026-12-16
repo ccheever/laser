@@ -17,7 +17,7 @@ The [ranked list](SEAMS.tsv) covers all 43 source rows that were
 partial at the start of Update 6. The five highest-weight changes
 published registration, producer subscriptions, payload leases,
 producer lookup and device generations. Four narrower dependencies
-now use their K implementations throughout. The 108 entries comprise
+now use their K implementations throughout. At that join the 108 entries comprised
 six published, four adopted and 98 open dependencies. Weights count
 overlapping consumers. Only [time.rs](producer/coverage.csv) moved
 from partial to complete, removing 53 lines from the partial total.
@@ -67,8 +67,8 @@ zero unchecked references.
 
 Commit 239b30c937 opened eleven ready groups. Schedule is done and
 the lead retains device. Every open group has a source directory,
-test harness and coverage ledger. The next shared owners by weight
-are frame::Writer and renderer::Seat. External types stay with their
+test harness and coverage ledger. The first new handoffs cover
+frame::Writer and renderer::Seat. External types stay with their
 owning crates.
 
 ## Coverage at the Exact3 pin
@@ -725,3 +725,13 @@ unchanged units.
 | Store and payloads | 361 | 1,814 / 2,309 | 495 | 7 | 276 | 14 | 12 | 2,603 / 2,698 |
 | Slot lookup | 363 | 1,825 / 2,330 | 505 | 8 | 280 | 19 | 13 | 2,641 / 2,738 |
 | Device epoch | 366 | 1,826 / 2,330 | 504 | 11 | 283 | 19 | 14 | 2,662 / 2,760 |
+
+## Group contract checks
+
+At 03cc742837 the provider published canonical instance keys. The
+[contract suite](shared/contracts/results.json) passed four cases
+on each native arm and Wasm. All 119 sampled edits were refused
+after adding an expired-key check. The writer and seat publications
+cover 5,580 and 5,427 overlapping baseline lines. The common Owner
+stays open pending entity and live pool support. This handoff leaves
+the integrated coverage totals unchanged.

@@ -934,3 +934,20 @@ comparison above does not justify adding a special production build.
 For registration, a [short read of the editable table](readonly.rfc.md)
 could remove a second search implementation. The proposal has no
 bearing on persistent owner lifetimes.
+
+## Instance references and frame publication
+
+[observed] New tests exercise the real provider's compacting arena.
+An early release guard checked the token and the provider repeated
+the lookup. One edit to the unreachable failure return survived.
+Checking only absence in the caller, then trying to release a stale
+claim in the test, removed the redundant lookup. The revised suite
+rejected 40 of 40 edits. Prefix accounting refused 39 of 39 and seat
+publication refused 40 of 40. The three Wasm builds approved 16/51,
+0/6 and 1/2 sites respectively. A capacity check against a mutable
+record still leaves checked arithmetic in the writer.
+
+[inferred] Keep the K claim local to its pool. Compare capacity and
+failure paths against the real caller before claiming a performance
+result. The contracts do not yet replace an integrated renderer path.
+No use of an instance token can remove the need for a live pool.
