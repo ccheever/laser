@@ -1,0 +1,44 @@
+from "rows_store.lsrk" import AhNodeRows, AhNodeRange, ah_rows_create, ah_rows_find, ah_rows_edit, ah_rows_need, ah_rows_fits
+
+fn ah_rows_valid(dir: Slice[u32]) -> bool:
+	if dir.len==0: return false
+	let need=ah_rows_need(count:dir[0],remaining:0,n:0)
+	return ah_rows_fits(lengths:need,directory:dir.len,words:0)
+
+fn ah_rows_load(dir: Slice[u32]) -> AhNodeRows:
+	requires dir.len>0
+	let count=dir[0]
+	return AhNodeRows(count:,used:dir[2*count])
+
+@export_abi
+pub fn ah_index_reset(edit dir: Slice[u32]) -> bool:
+	if dir.len==0: return false
+	let _=ah_rows_create(edit dir:)
+	return true
+
+@export_abi
+pub fn ah_index_count(dir: Slice[u32]) -> u32:
+	if not ah_rows_valid(dir:): return 0xffffffff
+	return dir[0]
+
+@export_abi
+pub fn ah_index_key(dir: Slice[u32],rank: u32) -> u64:
+	if not ah_rows_valid(dir:) or rank>=dir[0]: return 0xffffffffffffffff
+	return as_u64(dir[1+2*rank])
+
+@export_abi
+pub fn ah_index_get(dir: Slice[u32],space,id: u32) -> u64:
+	facets fuel
+	if not ah_rows_valid(dir:): return 0xffffffffffffffff
+	let s=ah_rows_load(dir:)
+	let r: AhNodeRange=ah_rows_find(s:,dir:,id:)
+	if not r.found or r.first>r.after or r.after>space: return 0xffffffffffffffff
+	return (as_u64(r.first)<<32)|as_u64(r.after-r.first)
+
+@export_abi
+pub fn ah_index_set(edit dir: Slice[u32],edit data: Slice[u32],id: u32,src: Slice[u32],erase: bool) -> u64:
+	facets fuel
+	if not ah_rows_valid(dir:): return 0xffffffffffffffff
+	var s=ah_rows_load(dir:)
+	if s.used>data.len: return 0xffffffffffffffff
+	return ah_rows_edit(edit s:,edit dir:,edit data:,id:,src:,erase:)

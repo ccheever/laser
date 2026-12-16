@@ -18,7 +18,7 @@ def integrated(work,run,rust):
               '--message-format=json',cwd=rust)
     files=[P(f) for line in build.splitlines() if line.startswith('{')
            for f in json.loads(line).get('filenames',[]) if f.endswith(('.rlib','.so','.dylib'))]
-    scene=next(f for f in files if f.name.startswith('libexact_scene-'))
+    scene=next(f for f in files if f.name.startswith('libexact_scene'))
     flags=['-Ldependency='+str(p) for p in sorted({f.parent for f in files})]
     original=(rust/package/'src/publisher.rs').read_text()
     (work/'reference.rs').write_text(original)
@@ -27,7 +27,7 @@ def integrated(work,run,rust):
     cycle=P('oracle/cycle.rs').read_text()
     (work/'cycles.rs').write_text(''.join(cycle.replace('NAME',name).replace('MODULE',module)
         for name,module in [('rust_cycle','reference'),('k_cycle','subject')]))
-    common=['rustc','--edition=2021','-O','-Awarnings']
+    common=['rustc','--edition=2021','-O','-Cpanic=abort','-Awarnings']
     run(*common,'--crate-type=rlib','--crate-name=publish_k',work/'abi/publish.rs',
         '-L',work/'abi','-lstatic=publish','-o',work/'libpublish_k.rlib')
     run(*common,work/'measured.rs',*flags,'--extern','exact_scene='+str(scene),

@@ -1,0 +1,50 @@
+from "bound_types.lsrk" import CpStyleCall
+from "bound.lsrk" import cp_style_start
+from "bound.lsrk" import cp_style_answer
+from "bound.lsrk" import cp_style_publish
+from "bound.lsrk" import cp_style_replay
+
+pub fn test_cp_style_lifecycle() -> bool:
+	facets no_gc, fuel
+	for i in 0..<2:
+		let kind=i+1
+		var c=cp_style_start(binding: 42, kind:, enabled: true, literal: false, linked: true)
+		if c.request!=kind or c.kind!=kind or c.binding!=42: return false
+		if cp_style_publish(call: c, binding: 42, enabled: true, present: true)!=10: return false
+		if cp_style_answer(edit call: c, request: 3-kind, prepared: true): return false
+		if not cp_style_answer(edit call: c, request: kind, prepared: true): return false
+		if cp_style_answer(edit call: c, request: 3, prepared: true): return false
+		if cp_style_publish(call: c, binding: 41, enabled: true, present: true)!=10: return false
+		if cp_style_publish(call: c, binding: 42, enabled: false, present: false)!=10: return false
+		if cp_style_publish(call: c, binding: 42, enabled: true, present: false)!=11: return false
+		if cp_style_publish(call: c, binding: 42, enabled: true, present: true)!=kind+3: return false
+		var reject=cp_style_start(binding: 0, kind:, enabled: true, literal: false, linked: true)
+		if not cp_style_answer(edit call: reject, request: kind, prepared: false): return false
+		if reject.request!=9 or cp_style_answer(edit call: reject, request: 9, prepared: true): return false
+	return true
+
+pub fn test_cp_style_skip() -> bool:
+	facets no_gc, fuel
+	var c=cp_style_start(binding: 0, kind: 0, enabled: true, literal: false, linked: true)
+	if c.request!=0 or cp_style_answer(edit call: c, request: 0, prepared: true): return false
+	c.request=3
+	if cp_style_publish(call: c, binding: 0, enabled: true, present: true)!=10: return false
+	let unlinked=cp_style_start(binding: 0, kind: 2, enabled: true, literal: false, linked: false)
+	if unlinked.request!=8: return false
+	let off=cp_style_start(binding: 0, kind: 1, enabled: false, literal: false, linked: false)
+	if off.request!=0: return false
+	let fixed=cp_style_start(binding: 0, kind: 2, enabled: true, literal: true, linked: true)
+	if fixed.request!=0: return false
+	for i in 0..<64:
+		let action=cp_style_replay(literal: (i&1)!=0, display: (i&2)!=0, grid: (i&4)!=0, field: (i&8)!=0, evaluator: (i&16)!=0, state: (i&32)!=0)
+		if (i&1)!=0:
+			if action!=1: return false
+		else if i==56:
+			if action!=2: return false
+		else if action!=0: return false
+	return true
+
+pub fn cp_style_contract(kind: u32) -> u32:
+	facets no_gc
+	let call=cp_style_start(binding: 8, kind:, enabled: true, literal: false, linked: true)
+	return call.request

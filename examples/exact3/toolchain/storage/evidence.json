@@ -1,8 +1,19 @@
 {
+  "modules": {
+    "digest.lsrk": "686bfe412fec42ca0b68242ac6e19506d4f87f3c2df9b020ab2e8d630670c3aa",
+    "ignore.lsrk": "12e2a103a2788b9775a96ce3ff567df1c2ff0dbe981da52d278c6602750e73ba",
+    "json.lsrk": "9e301fafa6b636eecddda9186b4b2f912d17d5177a0bd1bab36d8f616c13e4d2",
+    "number.lsrk": "19fd12c61a34c726c50edc41fd13807c99934d4a04789f03fcfea35446cfbbee",
+    "pull.lsrk": "cdf7a49d5501f960ca102ca7f014a4857ff51080046159afc4c6776985875595",
+    "radix.lsrk": "51ee41282c02c0a3dd071fbb325107000222a7f1e57ded1d041cedb8ce88e76a",
+    "text.lsrk": "dc0a4d870ca6474b0e65019bef5210c809c309cb76709fe9351e403344cee866",
+    "types.lsrk": "0cff4257244216019660fb3ee9b1ca1f90f4122d4e640c8b0f0dd3315179b225",
+    "xtc_places.lsrk": "7e38387a754f65af6e37388cf2c3f219840dd2b1bb3242e9a1d0a82550ecbca9"
+  },
   "host": "macOS-27.2.1-arm64-arm-64bit",
-  "compiler": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+  "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
   "rust": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-  "source_sha256": "aad7e2b7865c553bd16d536abf1ba8b43b8e07d5f4fca58cab9315b34a648b92",
+  "source_sha256": "2a6275445a7e01d6fd7a0de3623eef75c4812f718702301a0f007053a365587d",
   "rungs": {
     "1": {
       "commands": [
@@ -384,11 +395,15 @@
           "seed": 72
         }
       ],
-      "approved": 1614,
-      "residual": 797
+      "approved": 1638,
+      "residual": 816
     },
     "2": {
       "commands": [
+        {
+          "command": "$CRATE/shared/places/check.sh",
+          "exit": 0
+        },
         {
           "command": "rustc --version",
           "exit": 0
@@ -888,6 +903,12 @@
       "install_pairs": 75,
       "generated": [
         {
+          "entry": "locations",
+          "ok": 1000000,
+          "refused": 0,
+          "seed": 7311701074819178868
+        },
+        {
           "entry": "components",
           "ok": 1000000,
           "refused": 0,
@@ -943,6 +964,7 @@
       "status": "see the combined overlay"
     }
   },
+  "places_sha256": "721290648b93cb9ed7a6ca7a3578ae04dfae68ce3d4c851adfe3baafd8e7e066",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "passed": true
 }

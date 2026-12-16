@@ -35,6 +35,35 @@ wrong_answers={
     'ls_unavailable.reason': ('wake::unsupported_pair_reports_reason', 'true', 'out_ret = 0'),
 }
 
+# A5. Change only a refusal. Returning a different status avoids ever
+# asking the C shim to dereference an invalid pointer.
+for case,condition in {
+    'null_handle': '!live',
+    'null_record': 'live && !record_ok',
+    'host_low': 'host < 0',
+    'host_high': 'host > 255',
+    'port_low': 'port < 0',
+    'port_high': 'port > 65535',
+    'host_code': 'host == 3',
+    'jni_code': 'host == 255',
+}.items():
+    wrong_answers['ls_ffi.'+case]=('ffi::bind_refusals', 'op == 1 && '+condition, 'out_ret = 4')
+
+# A6. Exercise each transition on the successful TCP path, including a
+# mismatched peer and its retry. Phase 8 must finish instead of reaccepting.
+tcp_retry='wake::tcp_retries_foreign_peer'
+for phase in (0,2,3,4,5,6,7,8,10):
+    condition=f'tcp && !failed && phase == {phase}'
+    if phase==6:
+        condition+=' && same'
+    wrong_answers[f'ls_pair.tcp_{phase}']=(tcp_retry,condition,'out_ret = 6' if phase==8 else 'out_ret = 0')
+wrong_answers['ls_pair.foreign']=(tcp_retry,'tcp && phase == 6 && !failed && !same','out_ret = 7')
+wrong_answers['ls_pair.bind_error']=('wake::tcp_propagates_bind_error','tcp && phase == 2 && failed','out_ret = 2')
+
+# A7. A ready wake descriptor bounds the retry after an injected EINTR.
+for case,condition in [('eintr','interrupted'),('error','!interrupted')]:
+    wrong_answers['ls_poll.'+case]=('wake::poll_retries_only_interruption','failed && '+condition,'out_ret = 1')
+
 def control_source(traced):
     # Keep these probes out of the positive original suites. One process
     # gets exactly one fault selector, with the same binary for its baseline.
@@ -80,6 +109,7 @@ def result_controls(base,dest):
             source=source.replace('.accept().map(','.audit_accept().map(',1)
             source=source.replace('TcpListener::bind((', 'audit_bind((',1)
             source=source.replace('libc::poll(', 'audit_poll(',1)
+            source=source.replace('io::Error::last_os_error()', 'audit_last_error()',1)
         file.write_text(source+'\n'+(root/f'oracle/{module}_controls.rs').read_text())
 
     build=run('cargo','test','--offline','--locked','-p',pkg,'--lib','--no-run',

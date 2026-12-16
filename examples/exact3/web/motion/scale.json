@@ -1,0 +1,41 @@
+[
+  {
+    "nodes": 1000,
+    "rust": {
+      "insert_ns": 2578483,
+      "through_lower_ns": 5403988,
+      "peak_rss_bytes": 3407872
+    },
+    "k": {
+      "insert_ns": 39983904,
+      "through_lower_ns": 51449527,
+      "peak_rss_bytes": 8511488
+    }
+  },
+  {
+    "nodes": 4000,
+    "rust": {
+      "insert_ns": 15751732,
+      "through_lower_ns": 28530308,
+      "peak_rss_bytes": 5505024
+    },
+    "k": {
+      "insert_ns": 129158942,
+      "through_lower_ns": 163480159,
+      "peak_rss_bytes": 26193920
+    }
+  },
+  {
+    "nodes": 16000,
+    "rust": {
+      "insert_ns": 133347223,
+      "through_lower_ns": 261336128,
+      "peak_rss_bytes": 16715776
+    },
+    "k": {
+      "insert_ns": 268202723,
+      "through_lower_ns": 316230369,
+      "peak_rss_bytes": 97017856
+    }
+  }
+]

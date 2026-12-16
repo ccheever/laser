@@ -10,7 +10,7 @@ mod reader {
     include!(concat!(env!("EXACT_ORACLE"), "/adapter/reader.rs"));
 }
 use exact_session_host::{read_reply, splice_range, stage::Stage};
-use serde_json::{json, Value};
+use serde_json::{Value, json};
 // Oracle only. Stored is private and flattens the public Lease.
 #[derive(serde::Serialize, serde::Deserialize)]
 struct Stored {
@@ -21,6 +21,18 @@ struct Stored {
 fn main() {
     let mut x = 0x9337abcd73152465u64;
     let mut dst = vec![0; 16384];
+    let mut timing = vec![0; 32768];
+    let limits = [
+        f64::MAX,
+        f64::MIN,
+        f64::MIN_POSITIVE,
+        f64::from_bits(1),
+        -0.0,
+        1.8e305,
+        f64::INFINITY,
+        f64::NEG_INFINITY,
+        f64::NAN,
+    ];
     let mut count = 0;
     for i in 0..1_000_000u32 {
         x = x.wrapping_mul(6364136223846793005).wrapping_add(1);
@@ -151,7 +163,15 @@ fn main() {
         let ra = read_reply(&mut bufs[0], &mut lines[0]).unwrap();
         let rb = reader::read_reply(&mut bufs[1], &mut lines[1]).unwrap();
         assert_eq!((ra, &lines[0], bufs[0]), (rb, &lines[1], bufs[1]), "{i}");
-        let work = json!({(name.clone()):[false,true,null,{"s":x,"v":x as i64,"f":f64::from_bits(x)}]});
+        let value = |bits: u64| {
+            limits
+                .get((bits % 32) as usize)
+                .copied()
+                .unwrap_or_else(|| f64::from_bits(bits))
+        };
+        let elapsed = value(x);
+        let epoch = value(x.rotate_left(29));
+        let work = json!({(name.clone()):[false,true,null,{"s":x,"v":x as i64,"f":value(x.rotate_right(17)), "raw": f64::from_bits(x)}]});
         let mut bytes = vec![];
         value::pack(&mut bytes, &work);
         let l = k::host_work(&bytes, &mut dst).unwrap();
@@ -159,6 +179,21 @@ fn main() {
             &dst[..l as usize],
             serde_json::to_vec(&work).unwrap(),
             "{i} {work:?}"
+        );
+        let row = json!({"stage":name,"work":work,"ms":elapsed*1000.,"end":epoch*1000.});
+        let len = k::host_timing_json(
+            name.as_bytes(),
+            &dst[..l as usize],
+            elapsed,
+            epoch,
+            &mut timing,
+        )
+        .unwrap();
+        assert!(len >= 0, "timing refusal {i} {x}");
+        assert_eq!(
+            &timing[..len as usize],
+            format!("{row}\n").as_bytes(),
+            "timing {i} {x}"
         );
         let lease = exact_session_host::lease::Lease {
             resource: name.clone(),
@@ -253,6 +288,7 @@ fn main() {
         "splice",
         "read_reply",
         "work",
+        "timing_json",
     ] {
         println!("{key} {count}")
     }

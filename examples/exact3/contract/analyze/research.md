@@ -52,16 +52,46 @@ probes, setup.py copies the original gates, arity, sends and later_read
 code into the stock driver only. It builds a separate forwarding module
 in the K integration. No reference library or test is edited in place.
 
+## Checked wrapper export
+
+[EXPORTS.md](EXPORTS.md) fixes the layout, call contract and failure
+codes for the CLI. The K record is an envelope for an empty Rust
+Analysis or diagnostics. It retains no pointer. The consumer keeps
+the checked wrapper for lowering. K can compact diagnostic bytes in
+place, matching the CLI's primary-message order while skipping related
+notes. The consumer test imports the actual published pair. Its Wasm
+checks include out-of-range lengths, truncated records, zero bytes,
+retry, malformed input and width refusal.
+
+The stock and integrated oracles compile the pinned CLI synthesis
+routine in scratch. The harness typechecks each generated wrapper
+with the contract-lower style callback. One succeeds, one has a stale
+read and the third has multiple errors. Early drafts with invalid
+handler calls were rejected before analysis by the type checker and
+were replaced with well-typed fixtures. The integrated side checks
+the analyzer bytes against the stock run. This does not run the CLI
+application or modify its checkout.
+
+The 1,586 prior vectors are unchanged. Seven field expressions add
+fourteen comparisons across check and check_all. Before the fix case
+1586 returned a generic type instead of number. The adapter now appends
+all declared shapes and their field types. K pairs an identifier with
+its component type and follows member names through the declarations
+in order, including nested shapes. Vectors 1600–1602 cover wrapper
+synthesis. Round 4 added field lookup on declared function results and
+checked ternaries, plus view aliases. More complex receivers and local
+expressions still need general inference.
+
 ## Dependencies and limits
 
-The base fields, number and text files match snapshot 006. The generated
+The base fields, number, radix and text files match snapshot 007. The generated
 escape ranges in data/escapes.lsrk come from the pinned Rust Unicode
 tables. The full run compares the ranges and alphabetic predicates for
 every scalar. No host libm operation is used by this port.
 
 The vendored contract-types URL normalizer, syntax lexer helpers and
-shared declarations remain frozen copies. The join drops imports and
-adapts one older signed argument label to is_signed in scratch. The
+shared declarations are unmodified copies. The latest syntax lexer uses
+is_signed directly. The join only removes imports and expands tabs. The
 syntax walk group reports rung 3 for walk.rs at 513a16a27. Its
 binds and walk files are vendored unchanged. They operate on Cs rows,
 cells, edges and ranges. The caller here still supplies the analyzer
@@ -69,6 +99,15 @@ preorder document. The joined analyzer does not link the packed walk
 routines. The adapter still projects the scoped syntax inputs.
 The local walkers, payload metadata, control classification and partial
 handler type rules bridge those gaps.
+
+The contract-types event roster, payload and message files and their
+algebra dependencies are copied unchanged into vendor/types. Run
+`python3 -B oracle/roster.py` for the separate three-arm compatibility
+test. It compares the entire roster and queries ct_ev_handler for
+each entry. The test checks the copies against the upstream files
+when present. The provider expects its own parameter rows and display
+pool. The analyzer still receives the preorder tree. This probe gives
+no integration credit for the public Rust forwards or the local rules.
 
 The signed-literal handle reserves the high bit, limiting input to
 0x7fffffff bytes. The word and byte slice limits are 0xffffffff and
@@ -135,6 +174,53 @@ A scratch summary command used a doubled directory prefix after each
 worker finished. I read the result files directly and verified the
 36 file counts against the discovery sets.
 
+### Round 4 on 3214567e
+
+[The ledger](oracle/round4-sweep.tsv) covers advice, entry, frame,
+members and windows, the five K implementation files edited after
+the wrapper export. The unchanged files keep their earlier campaigns.
+I ran kmutate on each file with the digest-selected Wasm replay described
+above. The five 40-edit samples gave 199 distinct sources. Two edits
+on members line 33 both changed the same while condition to false.
+There were 172 vector mismatches, 13 private failures, one capacity
+failure, ten timeouts and four survivors. The runner imposed a 12-second
+limit inside each replay. For every timeout I located the active vector
+and reran it alone with fresh control and edited instances. Each control
+passed and each mutant exceeded one second on that vector.
+
+The first batch used 1,695 vectors and 135 private checks.
+Four equal-size locality cases and a literal versus function test
+bring the final replay to 1,699 and 136. Two survivors now fail. The
+remaining initial type value and bare list boundary are equivalent as
+explained in [mutation-survivors.tsv](mutation-survivors.tsv).
+
+The scale driver builds reverse-order allowlists. Each checked frame
+must return all keys and the visit count. Locality must identify the
+only matching component. The separate tracing build counts ca_before
+and ca_same calls around each operation. Frame has a bound of twice
+the bit length of the write count per allowed key. Locality has a
+bound of two comparisons per slot on these equal sets. The ordinary
+stock and integrated logs record elapsed microseconds separately for
+both operations. Timing varies with other jobs on the machine.
+
+### Wrapper and declared field changes on 335a4d45
+
+[The new sweep](oracle/wrapper-sweep.tsv) covers only changed and new
+implementation files. The prior 36-file sweep used 91ed8193. The
+member and advice batch ran 1,603 comparisons and 130 private probes.
+Of 70 edits, 62 were refused initially. I replayed the eight survivors
+with five more probes. Seven now fail and the remaining loop boundary
+has the same return value on either branch. The new provider uses an
+individual rebuild for each edit with this command.
+
+    kmutate shared/analysis.lsrk --root . --run 'python3 -B oracle/replay_wrapper.py'
+
+The unchanged provider passed. All 40 sampled edits were refused.
+The generator for the permanent fault suite now excludes trailing
+module constants when cloning functions. It checks that mutations
+leave those constants unchanged. An additional required fault replaces
+the field lookup key with the shape name.
+
 ### Earlier campaign
 
 The first sweep used 997 committed vectors and accepted 349 edits out
@@ -161,7 +247,7 @@ that every simulated state arises from an authored Contract.
 * A scratch archive with number.lsrk from 005 failed the new vendor
   check with AssertionError for number.lsrk. In a repository checkout,
   the check additionally requires the latest published snapshot and
-  compares the bytes of all three files directly.
+  compares the bytes of all four current files directly.
 
 * An earlier prefilter failed the original later_read assertion. Encoding
   the initial written-name set fixed the result. A small destination
@@ -189,7 +275,9 @@ that every simulated state arises from an authored Contract.
 
 ## Page-clock baseline
 
-[Raw paired samples](oracle/page-clock.txt) come from check.sh bench.
+[Raw paired samples](oracle/page-clock.txt) are the earlier 91ed8193
+baseline from check.sh bench. Round 4 measures frame and locality
+separately in the full run.
 Nine pairs alternate the launch order in separate processes. Each
 process performs 5,000 optimized check_all calls with prepared Checked
 input or the corresponding 1,288-byte document. Output allocation and

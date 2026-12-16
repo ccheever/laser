@@ -1,0 +1,6 @@
+file	line	was	became
+staging.lsrk	20	>	>=
+staging.lsrk	38	or	and
+staging.lsrk	68	or	and
+staging.lsrk	46	gc_buffer_stage(edit pool:, edit rows:, current:, look:, value: bits)	as_u64(0)
+staging.lsrk	46	gc_buffer_stage(edit pool:, edit rows:, current:, look:, value: bits)	current

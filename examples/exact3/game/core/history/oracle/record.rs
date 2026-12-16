@@ -15,6 +15,7 @@ fn main() {
     std::panic::set_hook(Box::new(|_| {}));
     transactions();
     poison::record_interruptions();
+    poison::record_retries();
     std::panic::set_hook(hook);
     let mut x = 0x8db1f771_u32;
     for ticks in [0, 1, 2, 4, 5, 12, 50, 300, 600, 65536].into_iter().chain((0..16).map(|_| {

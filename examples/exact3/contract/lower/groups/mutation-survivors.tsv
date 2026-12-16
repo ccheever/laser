@@ -1,3 +1,4 @@
 file	line	was	became	reason
 lines.lsrk	29	<	<=	The minimum changes which operand it returns only when the two u32 values are equal.
 column.lsrk	131	pos==CL_NONE	false	Append failure poisons the cursor. Both append helpers return CL_NONE for that input and never write another byte. Fallthrough returns the same failure with the same unpublished prefix. The mutant can do extra traversal after exhaustion.
+grouped.lsrk	248	>	>=	Audit M10 only adds the empty sf/ suffix. An empty SF name resolves to no role, so both paths return the empty suffix.

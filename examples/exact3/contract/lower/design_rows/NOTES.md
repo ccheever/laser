@@ -9,27 +9,45 @@ It copies the test blocks verbatim and adds the private dr_view module.
 Call it before a replacement of either original theme file. The
 standalone library aliases dr_ffi instead.
 
-Please add theme/rows.rs (1,211 lines) to the inventory of consumers of
-the retained ClDesignScan generation. This group uses the landed
-cl_theme_scan_words and cl_theme_leaves directly. The reuse decision,
-synthetic survivor compaction and CSS tuples in design do not yet
-produce a bound ClLowerCx. We need the following loans under one
-ClLowerCapture generation, with IDs valid until the last preview.
+The four published interfaces are now used for theme/rows.rs.
+The production join reads shared/occurrences.lsrk, shared/design.lsrk,
+shared/classes.lsrk and shared/theme.lsrk from the parent. It also
+uses styles/class_store.lsrk and the params fold selector. No frozen
+record needs to change. The following producer operations are missing.
 
-* Supply ClDesignSaid.attr and ClFonts.attrs as indices into the same
-  Attr and Expr tables used by class expansion, values and styles.
-  Preserve source spans, the declared font and file tables, enclosing
-  font lists and the identity of each scope and shapes pair in ClTyping.
-* On profile, fold and bind, return the bound context, dial entries,
-  synthetic names and parameter mapping for that generation. Provide
-  the matching scope lookup, let push, member and unify operations,
-  font reads, tokens_named and check_style_value on those IDs. Return
-  the diagnostic span and shown error under the same context. A before
-  request must be able to obtain its own binding lazily.
+* Give ClLowerCapture a job that owns ClDesignScan, ClDesignState,
+  ClThemeStore, the class sources and the visit table from scan through
+  the last preview. Keep the prior design separate and lazy. A change
+  in generation must invalidate all associated handles together.
+  cl_design_cached supplies a names handle. Please expose the actual
+  table behind it with each owner, direct names and bases in fold
+  order. The current consumer receives only a checked Folding, so it
+  admits those names once per query and cannot reuse the producer job.
+* For each ClDesignSaid.attr and every class part 1 handle, supply an
+  Attr, its Expr, source and literal spans and the ClTyping scope and
+  shapes for that visit. The end of a capture must release these after
+  the last read. A ClOccurrence distinguishes visits but carries no
+  expression body. A ClClassSource supplies IDs but cannot itself
+  perform class::rows pairing and shorthand synthesis for a choice.
+* In the scan integration, pass one ClDesignDeclared handle to each
+  ClFonts record. The backing data must contain the font declarations
+  including faces and weights, and each auto file's authored path,
+  resolved path, u64 length and optional modification time. The
+  design group can consume cl_rows_capture's row and place prefixes,
+  cl_rows_snapshot's first font ordinal and cl_rows_font_step's
+  request stream. To lend these through ClDesignScan.declared, we
+  still need a font producer and an owner for file observations
+  beyond the invocation. The host currently supplies the snapshot.
+* Bind the profile, synthetic names and parameters into one LowerCx
+  for each selected fold. Expose scope lookup, let push, member and
+  unify, font_use, tokens_named and check_style_value on these IDs,
+  with the original error span and shown diagnostic. cl_theme_value
+  supplies text IDs. It cannot bind the kernel or provide the quiet
+  refusal sink. Keep that context live until all replies complete.
 
-The existing records in types.lsrk suffice for handles. No second
-declaration is needed here. Until that producer exists, the scratch
-overlay lends the live Rust payloads and an isolated Quiet sink.
+The standalone overlay projects the Rust objects for these operations.
+The check exercises the shared stores within their K invocations.
+It does not establish a persistent K generation across host calls.
 
 ## Calling convention
 
@@ -55,6 +73,23 @@ Discard tentative outputs after any failed call.
   formatted numeric identity. Strings include byte lengths. The result
   is the first matching ordinal. cl_rows_capture resolves the name,
   font context, type and expression ordinals before grouping.
+* cl_rows_folded takes touched names followed by groups containing one
+  owner and its names and bases, then literal spellings. Pass exclusive
+  string ends for each group. K admits the table, builds the reverse
+  edges and visits all candidates in the same invocation. Supply two
+  edge words per reference. The other work sizes match cl_rows_select.
+* cl_rows_class takes concatenated declaration names and triples of
+  name end, span ID and attribute end. Give it three index words per
+  declaration plus three, and four pool bytes per name plus the name
+  bytes. CL_NONE as the source requests current lookup. A span selects
+  the first original declaration. Zero means missing, one plus the
+  attribute count means found, CL_NONE means invalid or short. The File
+  view includes parameterized styles because Fonts::of searches all
+  declarations. It uses no inherited omissions.
+* cl_rows_theme reads inherited, name, optional role, default, kind,
+  span and tuple end. It returns one inherited byte and one text ID
+  per row. The Quiet sink requests the default with mode CL_NONE.
+  Other modes use the selected tuple or fall back to the default.
 * cl_rows_select takes touched names, reference and owner pairs, then
   literal spellings in one byte slice. Give each string an exclusive
   byte end. Each row has flags, style end and text ordinal end. Reserve
@@ -102,12 +137,8 @@ Discard tentative outputs after any failed call.
 
 ## Aggregate observations for the lead
 
-At 549c1a092f the shared inventory stops at bundled.rs. GROUPS.tsv
-marks assets done and its ledger lists bundled.rs as partial. The
-design_rows projection covers all three paths and counts 2,340 newline
-segments, or 2,337 physical lines.
-
-The joined parent rejects different copies of vendor/color/common.lsrk
-under groups and warnings_content during assembly. See joined.json.
-The scratch installer still accommodates the two empty map spellings
-in the expressions template when assembly reaches that stage.
+At e8e8008207 the parent inventory passes for all 186 files. This
+group contributes 2,340 newline segments or 2,337 physical lines.
+Parent assembly stops with an unreviewed difference between
+controls/vendor/color/common.lsrk and vendor/color/common.lsrk.
+See joined.json for the failed command and pin.
