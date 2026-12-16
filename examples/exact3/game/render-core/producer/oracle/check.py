@@ -107,6 +107,11 @@ def replay():
         shutil.copyfile(staged/'producer/oracle/vectors.txt', group/'oracle/vectors.txt')
 
 def integration():
+    # The shared writer is used only by the joined GPU consumer.
+    path='contracts/writer.lsrk'
+    if path not in order.read_text().splitlines():
+        with order.open('a') as f:
+            f.write(path+'\n')
     join.work = work
     groups = [row['group'] for row in csv.DictReader((staged/'GROUPS.tsv').open(),delimiter=chr(9))]
     linked = join.join(groups)

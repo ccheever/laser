@@ -10,13 +10,14 @@ K owns the Adding lease and issued slot check, time uniform and splice,
 stable look partition, declaration and step descriptors, post and mip
 selection, restart observation, token and draw checks, subscription
 state, sorted scene pairs, image and pixel declarations and the flat
-route log. Host ownership
-persists in four source paths.
+route log. K now issues geometry ids, stores element counts, resolves
+leases and computes reference totals. The pass tags stay in K until
+dispatch and RcWriter charges uniform uploads. Four paths remain partial.
 
 | Path under game/render-core/src | Blocked remainder |
 |---|---|
 | producer.rs | External Producer dispatch, names, mutable pipeline facade and renderer resources |
-| producer/registrar.rs | User pose order and uniform writers, resource bytes and geometry |
+| producer/registrar.rs | User pose order and uniform writers, borrowed buffers and measured reach cache |
 | producer/sync.rs | Typed look and pose references, mutable store loans and the public Draw fields |
 | rows.rs | Lifetime-bound LookChange and Owner values and their groups lent to renderer/world |
 
@@ -29,12 +30,12 @@ validates the 12 local claims and reads the lead's GROUPS.tsv order.
 
 ## Tests
 
-The producer verification covers 81 functions, 104 of 195 approved sites,
-91 residual sites each for native64 and wasm32. All 38 test functions
+The producer verification covers 87 functions, 119 of 218 approved sites,
+99 residual sites each for native64 and wasm32. All 40 test functions
 passed on native O3, ASan/UBSan, Pilot and Wasm. The differential compared
-2,180 vectors, 4,096 phase and bias inputs and 1,000,000 generated
-splice cases. All 47 named faults
-were refused. The 431 sampled kmutate changes produced 426 refusals.
+2,276 vectors, 4,096 phase and bias inputs and 1,000,000 generated
+splice cases. All 50 named faults
+were refused. The 452 sampled kmutate changes produced 447 refusals.
 Five equivalent results are recorded in mutation-survivors.tsv. One
 scene-search edit can spend extra steps on a miss.
 The first sweep driver stopped on the two registrar equivalences because
@@ -69,11 +70,11 @@ and overlay outcomes across 38 test programs. Both Cargo runs exited
 | exact-game-2d | 236 | 0 | 2 |
 
 The additional exact-game-post cinematic case passed. The production
-join verified 2,258 of 3,057 sites on each target and kept 799 checks.
-Across the join, 321 early returns, 14 substituted answers and 40 direct
-binding bypasses were refused. All ten new successful direct calls also
-rejected corrupted outputs. The direct and suite witnesses overlap
-and cover all 334 referenced entries. Four passing host-only checks
+join verified 2,328 of 3,145 sites on each target and kept 817 checks.
+Across the join, 337 early returns, 14 substituted answers and 53 direct
+binding bypasses were refused. All 24 producer substitutions failed in the
+direct probe. The original tests also rejected 23 of these substitutions. The direct and suite witnesses overlap
+and cover all 350 referenced entries. Four passing host-only checks
 in the traced render-core binaries are listed in evidence.json.
 
 Next, merge the providers and probes listed in NOTES.md and reconcile
@@ -111,3 +112,23 @@ reproducers and blocked physical line counts are in BLOCKERS.md.
 The other two sources remain complete and all six test files replayed.
 The full checks reused a Cargo dependency target after the baseline.
 Each join had a fresh overlay, rebuilt local crates and its own binding.
+
+## Shared contract follow-up
+
+No row changed status. The two complete sources remain adding.rs
+and time.rs. The outstanding interfaces for the four partial sources
+are in NOTES.md. The lead's assets cache also needs bounded insertion
+work and the test counters described in BLOCKERS.md.
+
+The sync and geometry additions covered 64 and 32 new Rust inputs
+respectively. The first geometry sweep missed five initial fields.
+Checking them before issuance rejected all seven sampled changes.
+The replay's changed final newline also triggered a redundant sweep
+of unchanged variants.lsrk. Its outcomes matched the earlier run.
+
+The source checks cover 58 binding names in 76 caller combinations.
+A scratch check refused 152 altered callers. These checks are distinct
+from compiling a Rust fallback for each entry. The direct program
+covers rc_adding_capabilities against the Rust vectors. The traced
+renderer programs have no positive call to that entry. The remaining
+23 producer controls are pinned in oracle/suite-replacements.tsv.

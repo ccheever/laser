@@ -3,7 +3,7 @@
   "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "host": "macOS-27.3-arm64-arm-64bit",
-  "source_sha256": "0aa997e7a225bb3306efbf3e8070517ddf93d3b12949e9686f2cdcb4baeaabf9",
+  "source_sha256": "7fea2dddc2771c760921130d6bc09b6c90d233c9026ac88485d56081f5d6bc04",
   "commands": [
     {
       "command": "$LASER verify unit.lsrk --lean --json --target=native64",
@@ -430,6 +430,14 @@
       "exit": 1
     },
     {
+      "command": "$LASER build tests.lsrk --release --lean --target=wasm32 -o tests.wasm",
+      "exit": 0
+    },
+    {
+      "command": "node $root/oracle/schedule/wasm.js",
+      "exit": 1
+    },
+    {
       "command": "rustc --version",
       "exit": 0
     }
@@ -437,13 +445,13 @@
   "rungs": {
     "1": {
       "native64": {
-        "verified_fns": 85,
+        "verified_fns": 87,
         "lean_total_sites": 218,
         "lean_approved_sites": 119,
         "residual_sites": 99
       },
       "wasm32": {
-        "verified_fns": 85,
+        "verified_fns": 87,
         "lean_total_sites": 218,
         "lean_approved_sites": 119,
         "residual_sites": 99
@@ -472,11 +480,12 @@
         "variants": 64,
         "uploads": 64,
         "loans": 33,
-        "access": 64
+        "access": 64,
+        "issue": 32
       },
       "native_arms": 3,
-      "tests": 39,
-      "wasm": 39,
+      "tests": 40,
+      "wasm": 40,
       "refused": [
         "owner",
         "wrong_epoch",
@@ -526,7 +535,8 @@
         "route-log",
         "shrink",
         "loan-users",
-        "geo-owner"
+        "geo-owner",
+        "issue-owner"
       ],
       "generated": {
         "phase_and_bias": 4096,
@@ -579,6 +589,11 @@
           "survived": 0,
           "hash": "a394666ef43f7983faf4f5ed73bd7a184fd4923dacc699431d418eb058f40035"
         },
+        "issue.lsrk": {
+          "tried": 7,
+          "survived": 0,
+          "hash": "95ed78bda175672f6a95dceac39d0f188ceeb8892b7522d5dd21deb52e6330e5"
+        },
         "access.lsrk": {
           "tried": 14,
           "survived": 0,
@@ -597,7 +612,7 @@
         "variants.lsrk": {
           "tried": 40,
           "survived": 2,
-          "hash": "067f7cd87c046b8ff7f40bae8516f2bf7a5cf19918e50c6970b783295171c48f"
+          "hash": "064a09c38ae28a5bfbc23df19498fc0ab05698f0a8a4fa2002cc8e6b5619c00a"
         },
         "subscriptions.lsrk": {
           "tried": 9,
@@ -623,6 +638,7 @@
         "rc_draw_part",
         "rc_draw_subscribe",
         "rc_draw_words",
+        "rc_geometry_issue",
         "rc_hook_install",
         "rc_layer_install",
         "rc_loan_push",
@@ -640,6 +656,7 @@
         "rc_pipeline_stage",
         "rc_pipeline_target",
         "rc_pose_source",
+        "rc_post_actions",
         "rc_post_install",
         "rc_post_multi",
         "rc_producer_draws",
@@ -668,24 +685,24 @@
         "rc_vertices_range",
         "rc_writes_depth"
       ],
-      "caller_entries": 73
+      "caller_entries": 76
     },
     "stock_and_adapter_failures": [
       "every_test_file_is_registered"
     ],
     "diagnostic": "run the registration check with the workspace's Bun: Os { code: 2, kind: NotFound, message: \"No such file or directory\" }",
-    "archive_sha256": "e5af117bde1c421a88ee6bd5a945cc481465f511676c97e416a9dc4e4b61b707",
+    "archive_sha256": "d8f4e30c44cd6b6e5b1e6a61c64efb4637286417ff8d3a2a9f001ea29399335c",
     "commands": [
       {
         "command": "cargo test --offline --locked --no-fail-fast -p exact-game-render-core -p exact-game-2d -- --test-threads=2",
         "exit": 101
       },
       {
-        "command": "rustc --edition=2021 -O --crate-type=rlib --crate-name rc_ffi_ee71f7effd848947 $work/witness.rs -Lnative=$work -lstatic=joined -o $target/rc-ffi/librc_ffi_ee71f7effd848947.rlib",
+        "command": "rustc --edition=2021 -O --crate-type=rlib --crate-name rc_ffi_3a0d1a2f2d385789 $work/witness.rs -Lnative=$work -lstatic=joined -o $target/rc-ffi/librc_ffi_3a0d1a2f2d385789.rlib",
         "exit": 0
       },
       {
-        "command": "rustc --edition=2021 --extern k=$target/rc-ffi/librc_ffi_ee71f7effd848947.rlib $work/constant.rs -o $work/constant",
+        "command": "rustc --edition=2021 --extern k=$target/rc-ffi/librc_ffi_3a0d1a2f2d385789.rlib $work/constant.rs -o $work/constant",
         "exit": 0
       },
       {
@@ -737,8 +754,8 @@
         "removed_owner_reads_current_when_its_record_returns",
         "restored_page_counts_each_absence",
         "seeded_generation_bypass_is_refused",
-        "seeded_unconditional_cache_read_is_refused",
         "seeded_missing_work_is_refused",
+        "seeded_unconditional_cache_read_is_refused",
         "uncached_owner_reads_count_pending_membership",
         "unsubscribed_owner_reads_pending_settlement"
       ],
@@ -782,7 +799,7 @@
         "a_view_with_no_camera_is_refused"
       ]
     },
-    "joined": "e17b26a0bdff9b76ec5eae3541b20a8e594d7b164408cbd6fdfd94ec5370e6c1",
+    "joined": "80674f2337ee0b4bb723ca1b6f7a671995f336030fe695588db61406b7432873",
     "trace": {
       "unit": {
         "passed": 51,
@@ -805,7 +822,9 @@
     "direct": {
       "command": "rustc --edition=2021 -O oracle/adapter/direct.rs -Lnative=$work -lstatic=joined",
       "refused": [
+        "rc_adding_add",
         "rc_adding_capabilities",
+        "rc_adding_new",
         "rc_array_measure",
         "rc_arrived",
         "rc_changes_of",
@@ -814,8 +833,11 @@
         "rc_deadline_link",
         "rc_draw_subscribe",
         "rc_fitted_push_tile",
+        "rc_geometry_issue",
+        "rc_geometry_shape",
         "rc_hook_install",
         "rc_layer_bound",
+        "rc_layer_install",
         "rc_layout",
         "rc_lit_message",
         "rc_loan_group",
@@ -826,6 +848,7 @@
         "rc_pass_hooks",
         "rc_pipeline_bias",
         "rc_pipeline_new",
+        "rc_post_actions",
         "rc_post_install",
         "rc_post_multi",
         "rc_producer_pixel",
@@ -835,6 +858,8 @@
         "rc_records_release",
         "rc_refusal_name",
         "rc_registration_new",
+        "rc_row_extent",
+        "rc_rows_push",
         "rc_scene_append",
         "rc_scene_linear",
         "rc_schedule",
@@ -847,10 +872,23 @@
         "rc_sync_geometry",
         "rc_sync_payload",
         "rc_sync_users",
-        "rc_validate_tile_rect"
+        "rc_validate_tile_rect",
+        "rc_writer_buffer",
+        "rc_writer_new"
       ],
-      "referenced": 345,
+      "referenced": 350,
       "refused_replacements": [
+        "rc_writer_new",
+        "rc_writer_buffer",
+        "rc_adding_new",
+        "rc_adding_add",
+        "rc_adding_capabilities",
+        "rc_row_extent",
+        "rc_rows_push",
+        "rc_geometry_issue",
+        "rc_geometry_shape",
+        "rc_post_actions",
+        "rc_layer_install",
         "rc_sync_payload",
         "rc_sync_users",
         "rc_sync_geometry",
@@ -938,7 +976,9 @@
       "rc_frame_no_depth": "arena::a_steady_frame_does_not_reallocate_its_arena",
       "rc_frame_stamp": "arena::a_steady_frame_does_not_reallocate_its_arena",
       "rc_frame_wants": "cinematic_post::depth_steps_and_bloom_coexist_with_time_and_validate_in_naga",
+      "rc_geometry_issue": "arena::a_steady_frame_does_not_reallocate_its_arena",
       "rc_geometry_reach": "arena::a_steady_frame_does_not_reallocate_its_arena",
+      "rc_geometry_shape": "arena::a_steady_frame_does_not_reallocate_its_arena",
       "rc_geometry_write": "arena::a_steady_frame_does_not_reallocate_its_arena",
       "rc_gpu_fits": "gpu::seeded_mip_chain_overflow_is_refused_without_allocating_the_pixels",
       "rc_gpu_handle": "arena::a_steady_frame_does_not_reallocate_its_arena",
@@ -1079,6 +1119,7 @@
       "rc_poses_finish": "arena::a_steady_frame_does_not_reallocate_its_arena",
       "rc_poses_set": "arena::a_steady_frame_does_not_reallocate_its_arena",
       "rc_poses_turn": "arena::a_steady_frame_does_not_reallocate_its_arena",
+      "rc_post_actions": "arena::a_steady_frame_does_not_reallocate_its_arena",
       "rc_post_inspect": "cinematic_post::depth_steps_and_bloom_coexist_with_time_and_validate_in_naga",
       "rc_post_install": "cinematic_post::depth_steps_and_bloom_coexist_with_time_and_validate_in_naga",
       "rc_post_retire": "cinematic_post::depth_steps_and_bloom_coexist_with_time_and_validate_in_naga",
@@ -1195,6 +1236,8 @@
       "rc_wait_matches": "arrival::tests::cancellation_keeps_the_other_shelf",
       "rc_width": "records::spatial_store::work_tests::camera_and_edits_visit_only_their_chunks",
       "rc_world_box": "spatial::geometry::tests::swept_box_contains_the_mesh_at_each_phase",
+      "rc_writer_buffer": "arena::a_steady_frame_does_not_reallocate_its_arena",
+      "rc_writer_new": "arena::a_steady_frame_does_not_reallocate_its_arena",
       "rc_writes_depth": "arena::a_steady_frame_does_not_reallocate_its_arena",
       "rc_zero_capacity": "zero_base::zero_base_rewrites_nonzero_instance_spans_with_256_byte_alignment",
       "rc_zero_offset": "zero_base::zero_base_rewrites_nonzero_instance_spans_with_256_byte_alignment",

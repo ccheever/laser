@@ -241,3 +241,64 @@ time for K against the Rust method (95% bootstrap interval 25.41% to
 in memory-update7.csv reached 1,687,552 bytes peak RSS. The earlier
 samples used the same mip code and had substantially different timings.
 These process measurements do not estimate the integrated frame cost.
+
+## Published contracts and producer state
+
+The sync path now lends the selected lease to rc_sync_payload. The
+provider's rc_payload_named compares generation and length. Summing
+the count slice in rc_sync_users currently costs a temporary vector
+at the Rust boundary. The vector contains one integer per occupied
+scope. Its allocation and the effect of the new pass dispatch on the
+integrated frame have not been benchmarked. rc_sync_geometry validates
+the handle before indexing the registered resource.
+
+The first combined check of this path compared 2,244 vectors and
+39 tests per arm, rejected 49 named faults and 332 early returns,
+and reproduced the Bun failure. The joined production source approved
+2,328 of 3,139 sites on both targets. The later path removes the post
+and layer pointers from Registered. The caller consumes RcPassHooks
+until the point where an external implementation must be called.
+
+Geometry registration uses the issuer in RcPipelineBook, a dense index
+and RcGeometry. The element count excludes packed padding. Arrival can
+replace it for a streamed asset. The reference extracts the original
+count and tuple expressions. The 32 vectors cover both kinds of draw
+and a nonzero high renderer word. The first mutation check missed
+five initial zero-to-one edits. Registration overwrote those fields
+before they were checked. Reading the unregistered shape as well
+rejected all seven changes. The published sorted reach cache has a
+quadratic descending-insert bound and no game-core work counters.
+The assets provider's measured cache stays in the overlay.
+
+The two edited K implementations were access.lsrk and issue.lsrk.
+The sweep driver also repeated variants.lsrk when the new replay
+changed the extracted trailing newline of the preceding test. The K
+file and its 40 outcomes were unchanged. Counts include each file
+once. The final check validates the cached executable inputs and
+the five previously recorded equivalences.
+
+Rows and Adding use the lead's slot provider. Joined direct controls
+exercise an empty subscription, interleaved look ids, stale leases and
+rejection after sync. The time path borrows only the tail of the frame
+being appended. The writer receives the prior upload total and room
+for a single command. Reserving a 352-byte upload with 351 bytes free
+must leave both prefixes and the total unchanged. This preserves the
+foreign frame arena's limit on the starting offset of the last range.
+
+The final adapter contains 58 distinct K calls in 76 caller and
+entry combinations across the six assigned paths. A separate scratch
+copy rejected all 152 source changes deleting a call name or inserting
+an argument. The first scratch edit put the closing brace on a
+different line and tripped the extractor's completeness assertion.
+The rerun preserved function boundaries. These are source checks.
+They do not establish a separate compiled Rust fallback per entry.
+
+The additional producer substitutions in oracle/suite-replacements.tsv
+are cases in the original render-core, 2d and post tests. After the full
+check, I added this list to compare.trace and reran that step and the
+direct substitutions against the same binaries. The rerun rejected
+23 producer substitutions in original tests, reproduced all 337
+bypass witnesses and 14 shared replacements and reconfirmed the 24
+direct substitutions. rc_adding_capabilities is exercised only by the
+direct Rust vectors. The suite case list records the extra evidence
+separately from the shared replacement count in evidence.json.

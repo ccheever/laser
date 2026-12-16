@@ -89,3 +89,19 @@ suggests storing offsets and borrowing the original storage again.
 That works for owned data. Game core keeps LookChange's store and
 slot private, and a new Rust producer can supply any implementation
 of Look. No list of known operation targets can represent this open set.
+
+## Shared contracts
+
+The shared payload lease covers generation and length. The borrowed
+scope users, retained record data and canonical owner references are
+still external. The shared slot directory can route ids without
+exposing a LookChange's private store. The producer callback record
+covers pending and deadline events. It lacks a general call taking a
+borrowed layer or dispatching user draw, uniform and pose-order code.
+
+The geometry descriptor and id are live. The separate asset cache
+needs a data structure meeting the unchanged descending-insert test
+in tests/unit/reaches.rs. Inserting 8,192 distinct ranges in descending
+order shifts 8,192 × 8,191 / 2 rows with rc_reach_add. The maximum is
+2 × 8,192 × 13. The assets provider still holds the measured KeyMap.
+The producer group cannot change that contract or the asset tests.

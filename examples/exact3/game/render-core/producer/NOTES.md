@@ -1,7 +1,7 @@
 ## For the lead
 
-Add `contracts/declarations.lsrk` and `contracts/passes.lsrk` once to
-shared/sources.order after epoch.lsrk. The producer needs RcPipelineBook,
+Add `contracts/declarations.lsrk`, `contracts/passes.lsrk` and
+`contracts/writer.lsrk` once to shared/sources.order after epoch.lsrk. The producer needs RcPipelineBook,
 rc_pipeline_book, rc_pipeline_new, rc_pipeline_bias, rc_pipeline_faces,
 rc_pipeline_sample, rc_pipeline_register and the RcPassHooks operations.
 Use a scratch staging directory for this addition until the lead merges it.
@@ -92,3 +92,14 @@ exercises a stale lease after a second slot commit, the post-sync
 refusal and capability bits. The build and 22 wrong-result controls
 passed. Remains complete. Producer::into_boxed transports the user's
 implementation across the boundary as directed by the lead.
+
+### time.rs
+
+Use shared/contracts/writer.lsrk in the production join. The device
+adapter already supplies RcDeviceEpoch. The uniform upload lends one
+command and its byte tail to RcWriter. rc_writer_buffer chooses
+whether to emit and updates the running upload total. Writer::arena
+retains the frame offset and calls rc_frame_copy on the loan. The
+foreign device handle and command remain in the GPU provider.
+The focused probe rejected 24 replacements including a bad initial
+command count and a lost upload total. The time row remains complete.

@@ -66,6 +66,19 @@ def trace(work, tree, log, post, failures, bypass):
         p=probe(exe,cwd,'replace_'+name,['--exact',case])
         (work/('replace-'+name+'.log')).write_text(p.stdout)
         assert p.returncode and 'REPLACED '+name in p.stdout and 'test result: FAILED' in p.stdout,name
+    # The direct probe covers every producer substitution. Require a
+    # second rejection in an original test wherever the workload calls it.
+    import producer_audit
+    pairs=Path(__file__).with_name('suite-replacements.tsv').read_text().splitlines()
+    cases=dict(line.split('\t') for line in pairs)
+    assert len(cases)==len(pairs)
+    assert set(cases)==set(producer_audit.FAULTS)-{'rc_adding_capabilities'}
+    for name,case in cases.items():
+        _,_,exe,cwd=next(t for t in trials[name] if t[1]==case)
+        p=probe(exe,cwd,'replace_'+name,['--exact',case])
+        (work/('suite-replace-'+name+'.log')).write_text(p.stdout)
+        assert p.returncode and 'REPLACED '+name in p.stdout and 'test result: FAILED' in p.stdout,name
+    print('Producer suite substitutions refused',len(cases),flush=True)
     print('Refused',len(witnesses),'early returns and',len(bypass.replacements),'wrong results',flush=True)
     return witnesses
 

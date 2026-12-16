@@ -111,4 +111,16 @@
     assert!(k::rc_slot_commit(&mut table,header).unwrap());
     assert_eq!(k::rc_adding_add(lease,table.renderer,table.slots,false).unwrap(),1<<32);
 }
+{
+    let mut tail=k::rc_writer_new(0,0).unwrap();
+    assert_eq!((tail.count,tail.length,tail.written),(0,0,0));
+    tail.written=31;
+    assert_eq!(k::rc_writer_buffer(&mut tail,1,352,0).unwrap(),0);
+    assert_eq!(k::rc_writer_buffer(&mut tail,1,351,352).unwrap(),1<<32);
+    assert_eq!((tail.count,tail.length,tail.written),(0,0,31));
+    assert_eq!(k::rc_writer_buffer(&mut tail,1,352,352).unwrap(),0);
+    assert_eq!((tail.count,tail.length,tail.written),(1,352,383));
+    assert_eq!(k::rc_writer_buffer(&mut tail,1,704,336).unwrap(),1<<32);
+    assert_eq!((tail.count,tail.length,tail.written),(1,352,383));
+}
 }

@@ -44,6 +44,10 @@ def check(src,group,original):
     assert 'self.header.slots.try_into()' in renderer
     adding=(src/'adding.rs').read_text()
     assert adding.count('.producer_of.next()')==3 and '.slots.len()' not in adding
+    gpu=(src/'gpu.rs').read_text()
+    assert 'epoch: crate::rc_native::RcDeviceEpoch' in gpu
+    assert '::rc_writer_buffer(&mut tail,1,n,n)' in gpu
+    assert 'w.written=tail.written;' in gpu
     expected=(group/'oracle/callers.tsv').read_text()
     if review(src,group)!=expected:
         raise ValueError('producer caller differs from reviewed adapter')
@@ -69,6 +73,8 @@ def check(src,group,original):
 
 # Corrupt only successful results or output rows in the test binding.
 FAULTS={
+    'rc_writer_new':'out_ret.count=1;',
+    'rc_writer_buffer':'writer.written=0;',
     'rc_adding_new':'out_ret.session=0;',
     'rc_adding_add':'out_ret=0;',
     'rc_adding_capabilities':'out_ret=0;',

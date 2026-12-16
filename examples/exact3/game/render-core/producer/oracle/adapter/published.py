@@ -95,3 +95,15 @@ impl Registered {
         let id=k::rc_geometry_issue(&mut geometry.shape,r.book.owner,r.geometry.len().try_into().unwrap()).unwrap();
         r.geometry.push(geometry);
         GeometryId(id.index,id.owner,id.renderer)''')
+    # Only the current uniform command and its tail are on loan. Keep
+    # Writer::arena's offset limit, including a last write across 4 GiB.
+    edit(src,'gpu','w.write(globals, 0, bytes);','''use crate::rc_native as k;
+        let mut tail=k::rc_writer_new(0,0).unwrap();
+        tail.written=w.written;
+        let n=u32::try_from(bytes.len()).unwrap();
+        let at=k::rc_writer_buffer(&mut tail,1,n,n).unwrap();
+        assert_eq!(at,0,"uniform reservation");
+        if tail.count==0 {return;}
+        let range=w.arena(&bytes[..tail.length as usize]);
+        w.written=tail.written;
+        w.push(Command::WriteBuffer{buffer:globals,offset:0,bytes:range});''')
