@@ -34,17 +34,37 @@ Rust files. The names here omit the web_ prefix too.
 | File | What runs in K | What remains outside K |
 |---|---|---|
 | activation_cache | activation_cache_eligible, transaction_cache and transaction_merge_flags own sorted keys, lookup and publication, hit and miss accounting, activation and shape bytes, and flag union. | Rust lends storage across calls, obtains provider output, retains the remaining opaque objects and captures and replays collection deltas. |
-| region_tx | transaction_region_gate, transaction_region_plan, transaction_region_actions, transaction_guarded_split and transaction_active own eligibility and closure. transaction_constant_candidates, transaction_literal and transaction_folded select and render settled values. transaction_shapes, transaction_session_probe, transaction_session and transaction_bound select the session. region_tx_emit builds the patched HTML. transaction_region_errors writes the extraction and duplicate marker diagnostics. | Rust invokes projection, route and engine settlement services, passes Oxc results, closes the templates and publishes split documents. |
+| region_tx | transaction_region_gate, transaction_region_plan, transaction_region_actions, transaction_guarded_split and transaction_active own eligibility and closure. transaction_constant_candidates, transaction_literal and transaction_folded select and render settled values. transaction_shapes, transaction_session_probe, transaction_session and transaction_bound select the session. region_tx_emit builds the patched HTML. transaction_region_errors writes the extraction and duplicate marker diagnostics. transaction_files_nav, transaction_files_read, transaction_files_modules and transaction_files_publish own document lookup, paths, replacement and import-map placement. | Rust invokes projection, route and engine settlement services, passes Oxc results, closes the templates, supplies import-map markup and collects the ranges and census records. |
 | tx_lazy | transaction_timers_off visits timers, active bodies, gates and slot initializers. transaction_lazy_eligible checks plan facts. transaction_documents merges keys. transaction_single and transaction_lazy_batch own the payloads, wrapping and ordered pending files. | Rust supplies projected provider facts, asks exact_plan for frozen plan bytes for kept resources, lends file contents and transfers accepted files. |
 | tx_opt | transaction_mutation_closure resolves sends and continuations. transaction_prune follows nonfolded derives and renders smaller records. transaction_url_map orders and quotes URLs. transaction_nav_rows selects roots and escapes their names for inline scripts. transaction_navigation_errors formats the failures. transaction_body_ops, transaction_route_name and transaction_expr_pure_static check code. tx_opt, transaction_mutation_row, transaction_emit_cold_boot and the navigation writers emit bytes. | Rust still selects static keeps, assembles source tables, initial navigation, hoists and sibling registrations and returns the static apply_write string. Plan::route_static_pages decodes page arguments. The static_pages provider expands dynamic patterns. Control hooks finish adoption. |
 | tx_patch | transaction_wire_cold_patch, transaction_patch_anchor and transaction_patch_error own ordered edits and error bytes. | The caller lends distinct scratch, retries capacity refusal and takes the returned string. |
-| tx_wake | transaction_maybe_defer_boot and transaction_boot_url select the boot, rewrite both artifacts, compute both paths and integrity, and return lengths. | The caller marshals the DeferredBoot fields, inserts the file and takes the returned HTML and integrity entry. |
+| tx_wake | transaction_maybe_defer_boot and transaction_boot_url select the boot, rewrite both artifacts, compute both paths and integrity, and return lengths. | transaction_files_publish inserts the boot file in K. The caller marshals DeferredBoot and takes the returned HTML and integrity entry. |
 
 WEB_TRANSACTION_BOOT, WEB_TRANSACTION_VALUE and WEB_TRANSACTION_NAV
 hold the corresponding marker bytes. The full nav handler remains in Rust.
 The frozen WebTxDoc and WebActivationCache declarations are imported from
 the lead. The full key and return values travel as scalar and slice
 arguments. There is no separate shared DeferredBoot declaration.
+
+## Publication files
+
+The [web map](../shared/file_map.lsrk) defines WebFile. The group
+imports it once in the joined transaction source via 00_imports.lsrk.
+The isolated build hard-links the same module into its temporary
+directory. The Rust boundary imports [flat and unflat](../shared/adapter/file_map.rs)
+through the private workspace. Both crossings preserve binary bodies.
+Each K operation loads its own path index and byte arena. Only a
+successful store replaces the flat result. A short output retries
+with a larger loan. A missing file and an empty file are distinct.
+
+A split converts the map once on entry and once on return, even for a
+later error. K tests navigation markers, reads current document bytes,
+computes module paths in navigation-first order and inserts the module
+set. Both the wake helper and the cold publisher use the same K write
+operation. The latter also finds the last head closer, falls back to
+the last inline opener and splices the import-map markup. The caller
+records K's returned range with the provider's digest. A missing anchor
+leaves the last successful version in place, including any boot module.
 
 ## Ownership and failure
 

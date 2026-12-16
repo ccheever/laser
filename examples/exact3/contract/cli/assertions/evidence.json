@@ -1,6 +1,6 @@
 {
   "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
-  "compiler_pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+  "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
   "exact3_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "rungs": {
     "1": [
@@ -15,31 +15,39 @@
         "command": "$LASER verify assertions.lsrk --lean",
         "cwd": "$WORK",
         "exit": 0,
-        "approved": 1437,
-        "residual": 643
+        "approved": 1542,
+        "residual": 717
       },
       {
         "name": "build",
         "command": "$LASER build assertions.lsrk --release --lean --emit-abi abi --static-lib libassertions.a",
         "cwd": "$WORK",
         "exit": 0,
-        "approved": 1904,
-        "residual": 1009
+        "approved": 2132,
+        "residual": 1164
       },
       {
         "name": "wasm",
-        "command": "$LASER build assertions.lsrk --target=wasm32 --release --lean --wasm-export laser_cli_validate_segment --wasm-export laser_cli_page_credit --wasm-export laser_cli_validate_typed_param --wasm-export laser_cli_page_begin --wasm-export laser_cli_eval_route_pages --wasm-export laser_cl_compile_route_pages_plan --wasm-export laser_cli_format_value --wasm-export laser_cli_assert_compare --wasm-export laser_cli_eval_asserts --wasm-export laser_cli_assert_slot --wasm-export laser_cli_assert_derive --wasm-export laser_cli_value_is_finite --wasm-export laser_cli_assert_refinement --wasm-export laser_cli_scenario_begin --wasm-export laser_cli_scenario_store --wasm-export laser_cli_scenario_read --wasm-export laser_cli_scenario_resume --wasm-export laser_cli_eval_scenarios --wasm-export laser_cli_assert_lifted --wasm-export laser_cli_assert_effect --wasm-export laser_cli_previews_json --wasm-export laser_cli_why_blast --wasm-export laser_cli_format_snapshot --wasm-export laser_cli_page_error --wasm-export laser_cli_pages_step --wasm-export laser_cli_pages_diagnostic --wasm-export laser_cli_assert_cache --wasm-export laser_cli_assert_step --wasm-export laser_cli_why_step --wasm-export laser_cli_turn_step --wasm-export laser_cli_turn_binding --wasm-export laser_cli_turn_error --wasm-export laser_cli_why_select --wasm-export laser_cli_why_refs --wasm-export laser_cli_payload_put --wasm-export laser_cli_payload_get --wasm-export laser_cli_payload_snapshot --wasm-export laser_cli_derive_order --wasm-export laser_cli_payload_init --wasm-export laser_cli_link_index --wasm-export laser_cli_link_query --wasm-export laser_cli_page_list --wasm-export laser_cli_page_lease -o assertions.wasm",
+        "command": "$LASER build assertions.lsrk --target=wasm32 --release --lean --wasm-export laser_cli_validate_segment --wasm-export laser_cli_page_credit --wasm-export laser_cli_validate_typed_param --wasm-export laser_cli_page_begin --wasm-export laser_cli_eval_route_pages --wasm-export laser_cl_compile_route_pages_plan --wasm-export laser_cli_format_value --wasm-export laser_cli_assert_compare --wasm-export laser_cli_eval_asserts --wasm-export laser_cli_assert_slot --wasm-export laser_cli_assert_derive --wasm-export laser_cli_value_is_finite --wasm-export laser_cli_assert_refinement --wasm-export laser_cli_scenario_begin --wasm-export laser_cli_scenario_store --wasm-export laser_cli_scenario_read --wasm-export laser_cli_scenario_resume --wasm-export laser_cli_eval_scenarios --wasm-export laser_cli_assert_lifted --wasm-export laser_cli_assert_effect --wasm-export laser_cli_previews_json --wasm-export laser_cli_why_blast --wasm-export laser_cli_format_snapshot --wasm-export laser_cli_page_error --wasm-export laser_cli_pages_step --wasm-export laser_cli_pages_diagnostic --wasm-export laser_cli_assert_cache --wasm-export laser_cli_assert_step --wasm-export laser_cli_why_step --wasm-export laser_cli_turn_step --wasm-export laser_cli_turn_binding --wasm-export laser_cli_turn_error --wasm-export laser_cli_why_select --wasm-export laser_cli_why_refs --wasm-export laser_cli_payload_put --wasm-export laser_cli_payload_get --wasm-export laser_cli_payload_snapshot --wasm-export laser_cli_derive_order --wasm-export laser_cli_payload_init --wasm-export laser_cli_link_index --wasm-export laser_cli_link_query --wasm-export laser_cli_page_list --wasm-export laser_cli_page_lease --wasm-export laser_cli_machine --wasm-export laser_cli_report --wasm-export laser_cli_constant --wasm-export laser_cli_query_overlay --wasm-export laser_cli_query_sources --wasm-export laser_cli_span_label --wasm-export laser_cli_component_links -o assertions.wasm",
         "cwd": "$WORK",
         "exit": 0,
-        "approved": 1904,
-        "residual": 1009
+        "approved": 2132,
+        "residual": 1164
+      },
+      {
+        "name": "shared_wasm",
+        "command": "$LASER build shared_checks.lsrk --target=wasm32 --release --lean --wasm-export laser_test_cli_transaction_cells --wasm-export laser_test_cli_report_capacity --wasm-export laser_test_cli_constant_memo --wasm-export laser_test_cli_overlay_lease --wasm-export laser_test_cli_query_resolve --wasm-export laser_test_cli_route_batch --wasm-export laser_test_cli_bad_report --wasm-export laser_test_cli_bad_constant --wasm-export laser_test_cli_bad_query_overlay --wasm-export laser_test_cli_bad_query_sources --wasm-export laser_test_cli_bad_machine --wasm-export laser_test_cli_resolver_capacity --wasm-export laser_test_cli_loan_limits --wasm-export laser_test_cli_span_members --wasm-export laser_test_cli_component_tables --wasm-export laser_test_cli_broken_chains -o shared_checks.wasm",
+        "cwd": "$WORK",
+        "exit": 0,
+        "approved": 565,
+        "residual": 225
       },
       {
         "name": "repository_gate",
         "command": "npm run check",
         "cwd": "$REPO",
         "exit": 0,
-        "output": "xceeds it\nok    llp/reviews are not counted as design docs\nok    vendored source is not held to the line cap\nok    an oversize skill fails\nok    a skill within cap passes\nok    an oversize Codex skill fails\nok    an oversize Claude skill fails\nok    oversize Laser source fails\nok    a missing skill budget fails closed\nok    a clean repository passes\n\n22/22 passed\n\nChecking issues\nIssue format passed.\n\nChecking LLP references and metadata\nref-check: ok \u2014 328 LLP docs, 2169 refs in 49104 files, 0 errors, 0 unchecked\n\nAll checks passed in 15.74s.\n"
+        "output": "xceeds it\nok    llp/reviews are not counted as design docs\nok    vendored source is not held to the line cap\nok    an oversize skill fails\nok    a skill within cap passes\nok    an oversize Codex skill fails\nok    an oversize Claude skill fails\nok    oversize Laser source fails\nok    a missing skill budget fails closed\nok    a clean repository passes\n\n22/22 passed\n\nChecking issues\nIssue format passed.\n\nChecking LLP references and metadata\nref-check: ok \u2014 337 LLP docs, 2305 refs in 60866 files, 0 errors, 0 unchecked\n\nAll checks passed in 37.11s.\n"
       }
     ],
     "2": [
@@ -84,8 +92,8 @@
         "command": "python3 replay.py",
         "cwd": "$WORK",
         "exit": 0,
-        "passed": 1058,
-        "total": 1058
+        "passed": 1074,
+        "total": 1074
       },
       {
         "name": "generated",
@@ -398,11 +406,138 @@
         "refused": true
       },
       {
+        "name": "skip_cli_machine",
+        "command": "./harvest generated 128 44",
+        "cwd": "$WORK",
+        "exit": -6,
+        "refused": true
+      },
+      {
+        "name": "skip_cli_report",
+        "command": "./harvest generated 128 45",
+        "cwd": "$WORK",
+        "exit": -6,
+        "refused": true
+      },
+      {
+        "name": "skip_cli_constant",
+        "command": "./harvest generated 128 46",
+        "cwd": "$WORK",
+        "exit": -6,
+        "refused": true
+      },
+      {
+        "name": "skip_cli_query_overlay",
+        "command": "./harvest generated 128 47",
+        "cwd": "$WORK",
+        "exit": -6,
+        "refused": true
+      },
+      {
+        "name": "skip_cli_query_sources",
+        "command": "./harvest generated 128 48",
+        "cwd": "$WORK",
+        "exit": -6,
+        "refused": true
+      },
+      {
+        "name": "skip_cli_span_label",
+        "command": "./harvest generated 128 49",
+        "cwd": "$WORK",
+        "exit": -6,
+        "refused": true
+      },
+      {
+        "name": "skip_cli_component_links",
+        "command": "./harvest generated 128 50",
+        "cwd": "$WORK",
+        "exit": -6,
+        "refused": true
+      },
+      {
+        "name": "replace_cli_machine",
+        "command": "./harvest generated 128 1001",
+        "cwd": "$WORK",
+        "exit": -6,
+        "refused": true
+      },
+      {
+        "name": "replace_cli_constant",
+        "command": "./harvest generated 128 1002",
+        "cwd": "$WORK",
+        "exit": -6,
+        "refused": true
+      },
+      {
+        "name": "replace_cli_query_sources",
+        "command": "./harvest generated 128 1003",
+        "cwd": "$WORK",
+        "exit": -6,
+        "refused": true
+      },
+      {
+        "name": "replace_cli_query_overlay",
+        "command": "./harvest generated 128 1004",
+        "cwd": "$WORK",
+        "exit": -6,
+        "refused": true
+      },
+      {
+        "name": "replace_cli_span_label",
+        "command": "./harvest generated 128 1005",
+        "cwd": "$WORK",
+        "exit": -6,
+        "refused": true
+      },
+      {
+        "name": "replace_cli_component_links",
+        "command": "./harvest generated 128 1006",
+        "cwd": "$WORK",
+        "exit": -6,
+        "refused": true
+      },
+      {
+        "name": "replace_cli_report",
+        "command": "./harvest generated 128 1007",
+        "cwd": "$WORK",
+        "exit": -6,
+        "refused": true
+      },
+      {
+        "name": "replace_cli_eval_route_pages",
+        "command": "./harvest generated 128 1008",
+        "cwd": "$WORK",
+        "exit": -6,
+        "refused": true
+      },
+      {
+        "name": "replace_cli_page_list",
+        "command": "./harvest generated 128 1009",
+        "cwd": "$WORK",
+        "exit": -6,
+        "refused": true
+      },
+      {
+        "name": "replace_cli_page_lease",
+        "command": "./harvest generated 128 1010",
+        "cwd": "$WORK",
+        "exit": -6,
+        "refused": true
+      },
+      {
         "name": "wasm_cases",
         "command": "node wasm.js",
         "cwd": "$WORK",
         "exit": 0,
         "passed": 1046
+      },
+      {
+        "name": "shared_cases",
+        "command": "node $REPO/examples/exact3/contract/cli/shared/oracle/wasm.js shared_checks.wasm test_cli_transaction_cells test_cli_report_capacity test_cli_constant_memo test_cli_overlay_lease test_cli_query_resolve test_cli_route_batch test_cli_bad_report test_cli_bad_constant test_cli_bad_query_overlay test_cli_bad_query_sources test_cli_bad_machine test_cli_resolver_capacity test_cli_loan_limits test_cli_span_members test_cli_component_tables test_cli_broken_chains",
+        "cwd": "$WORK",
+        "exit": 0,
+        "passed": 16,
+        "total": 16
       },
       {
         "name": "mutant_format",
@@ -810,6 +945,105 @@
         "refused": true
       },
       {
+        "name": "mutant_scenario_dispatch",
+        "command": "python3 audit_run.py seams.lsrk",
+        "cwd": "$WORK",
+        "exit": 1,
+        "passed": 12,
+        "total": 13,
+        "refused": true
+      },
+      {
+        "name": "mutant_scenario_id",
+        "command": "python3 audit_run.py seams.lsrk",
+        "cwd": "$WORK",
+        "exit": 1,
+        "passed": 12,
+        "total": 13,
+        "refused": true
+      },
+      {
+        "name": "mutant_pure_failure",
+        "command": "python3 audit_run.py seams.lsrk",
+        "cwd": "$WORK",
+        "exit": 1,
+        "passed": 12,
+        "total": 13,
+        "refused": true
+      },
+      {
+        "name": "mutant_overlay_held",
+        "command": "python3 audit_run.py seams.lsrk",
+        "cwd": "$WORK",
+        "exit": 1,
+        "passed": 12,
+        "total": 13,
+        "refused": true
+      },
+      {
+        "name": "mutant_related_path",
+        "command": "python3 audit_run.py seams.lsrk",
+        "cwd": "$WORK",
+        "exit": 1,
+        "passed": 12,
+        "total": 13,
+        "refused": true
+      },
+      {
+        "name": "mutant_route_report",
+        "command": "python3 audit_run.py seams.lsrk",
+        "cwd": "$WORK",
+        "exit": 1,
+        "passed": 12,
+        "total": 13,
+        "refused": true
+      },
+      {
+        "name": "mutant_span_column",
+        "command": "python3 audit_run.py provenance_pass.lsrk",
+        "cwd": "$WORK",
+        "exit": 1,
+        "passed": 2,
+        "total": 3,
+        "refused": true
+      },
+      {
+        "name": "mutant_span_source",
+        "command": "python3 audit_run.py provenance_pass.lsrk",
+        "cwd": "$WORK",
+        "exit": 1,
+        "passed": 2,
+        "total": 3,
+        "refused": true
+      },
+      {
+        "name": "mutant_provided_by",
+        "command": "python3 audit_run.py provenance_pass.lsrk",
+        "cwd": "$WORK",
+        "exit": 1,
+        "passed": 2,
+        "total": 3,
+        "refused": true
+      },
+      {
+        "name": "mutant_injected_by",
+        "command": "python3 audit_run.py provenance_pass.lsrk",
+        "cwd": "$WORK",
+        "exit": 1,
+        "passed": 2,
+        "total": 3,
+        "refused": true
+      },
+      {
+        "name": "mutant_injector_edge",
+        "command": "python3 audit_run.py provenance_pass.lsrk",
+        "cwd": "$WORK",
+        "exit": 1,
+        "passed": 2,
+        "total": 3,
+        "refused": true
+      },
+      {
         "name": "audit_route_pages.lsrk",
         "command": "kmutate route_pages.lsrk --root . --max 40 --seed 1 --out $WORK/route_pages.lsrk.tsv --run 'if [ -n \"${LANE_ROOT:-}\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; exec python3 audit_run.py'",
         "cwd": "$WORK/mutation/route_pages",
@@ -834,19 +1068,6 @@
         "sha256": "97363bee936c453440461fbe245350b54945f125e0807ea56b1b6450719690b1"
       },
       {
-        "name": "audit_assert_scenarios.lsrk",
-        "command": "kmutate assert_scenarios.lsrk --root . --max 40 --seed 1 --out $WORK/assert_scenarios.lsrk.tsv --run 'if [ -n \"${LANE_ROOT:-}\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; exec python3 audit_run.py'",
-        "cwd": "$WORK/mutation/assert_scenarios",
-        "exit": 1,
-        "output": "kmutate: assert_scenarios.lsrk: 388 possible faults, trying 40; unchanged copy passed in 141 s\nkmutate: assert_scenarios.lsrk: 40 seeded, 39 refused, 0 timed out, 1 SURVIVED\n  SURVIVED assert_scenarios.lsrk:66  `>` -> `>=`   if state[1]>3: return CLI_SC_MISSING\n",
-        "seeded": 40,
-        "refused_count": 39,
-        "survived": 1,
-        "compiler_pin": "91ed8193ec878057442a32463ff2c33e4a7b57be",
-        "retained": true,
-        "sha256": "41c7479a87da9c8243f29235eff9100adc56b12fe41a2ed57aa4a3859a37dc71"
-      },
-      {
         "name": "audit_vnext.lsrk",
         "command": "kmutate vnext.lsrk --root . --max 40 --seed 1 --out $WORK/vnext.lsrk.tsv --run 'if [ -n \"${LANE_ROOT:-}\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; exec python3 audit_run.py'",
         "cwd": "$WORK/mutation/vnext",
@@ -859,16 +1080,17 @@
         "sha256": "bcdff0124f248df911ebbb4910ef0abffd0fa6b0906e80b9de9b7609f7688ba6"
       },
       {
-        "name": "audit_why.lsrk",
-        "command": "kmutate why.lsrk --root . --max 40 --seed 1 --out $WORK/why.lsrk.tsv --run 'if [ -n \"${LANE_ROOT:-}\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; exec python3 audit_run.py'",
-        "cwd": "$WORK/mutation/why",
-        "exit": 0,
+        "name": "audit_assert_scenarios.lsrk",
+        "command": "kmutate assert_scenarios.lsrk --root . --max 40 --seed 1 --out $WORK/assert_scenarios.lsrk.tsv --run 'if [ -n \"${LANE_ROOT:-}\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; exec python3 audit_run.py'",
+        "cwd": "$WORK/mutation/assert_scenarios",
+        "exit": 1,
+        "output": "kmutate: assert_scenarios.lsrk: 388 possible faults, trying 40; unchanged copy passed in 141 s\nkmutate: assert_scenarios.lsrk: 40 seeded, 39 refused, 0 timed out, 1 SURVIVED\n  SURVIVED assert_scenarios.lsrk:66  `>` -> `>=`   if state[1]>3: return CLI_SC_MISSING\n",
         "seeded": 40,
-        "refused_count": 40,
-        "survived": 0,
+        "refused_count": 39,
+        "survived": 1,
         "compiler_pin": "91ed8193ec878057442a32463ff2c33e4a7b57be",
         "retained": true,
-        "sha256": "39c7445830025837b5a0250793a20834fe9512da0eec3e12fe03f6b8b31b4c9e"
+        "sha256": "41c7479a87da9c8243f29235eff9100adc56b12fe41a2ed57aa4a3859a37dc71"
       },
       {
         "name": "audit_previews.lsrk",
@@ -883,16 +1105,16 @@
         "sha256": "668128186d2a3a7b925a83ecd734bd04fabf7e160d8cbd454f902ceb2e7e2c1f"
       },
       {
-        "name": "audit_page_errors.lsrk",
-        "command": "kmutate page_errors.lsrk --root . --max 40 --seed 1 --out $WORK/page_errors.lsrk.tsv --run 'if [ -n \"${LANE_ROOT:-}\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; exec python3 audit_run.py'",
-        "cwd": "$WORK/mutation/page_errors",
+        "name": "audit_why.lsrk",
+        "command": "kmutate why.lsrk --root . --max 40 --seed 1 --out $WORK/why.lsrk.tsv --run 'if [ -n \"${LANE_ROOT:-}\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; exec python3 audit_run.py'",
+        "cwd": "$WORK/mutation/why",
         "exit": 0,
         "seeded": 40,
         "refused_count": 40,
         "survived": 0,
         "compiler_pin": "91ed8193ec878057442a32463ff2c33e4a7b57be",
         "retained": true,
-        "sha256": "7178101434e6d093655b06adeda00e0a09880c472c4a5a0453d894227d206a34"
+        "sha256": "39c7445830025837b5a0250793a20834fe9512da0eec3e12fe03f6b8b31b4c9e"
       },
       {
         "name": "audit_snapshots.lsrk",
@@ -906,6 +1128,18 @@
         "compiler_pin": "91ed8193ec878057442a32463ff2c33e4a7b57be",
         "retained": true,
         "sha256": "8a4b10b07111de6602d1cab086ae0b4bfa4aa7fe5ccb20c0e7227882b530e486"
+      },
+      {
+        "name": "audit_page_errors.lsrk",
+        "command": "kmutate page_errors.lsrk --root . --max 40 --seed 1 --out $WORK/page_errors.lsrk.tsv --run 'if [ -n \"${LANE_ROOT:-}\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; exec python3 audit_run.py'",
+        "cwd": "$WORK/mutation/page_errors",
+        "exit": 0,
+        "seeded": 40,
+        "refused_count": 40,
+        "survived": 0,
+        "compiler_pin": "91ed8193ec878057442a32463ff2c33e4a7b57be",
+        "retained": true,
+        "sha256": "7178101434e6d093655b06adeda00e0a09880c472c4a5a0453d894227d206a34"
       },
       {
         "name": "audit_assert_flow.lsrk",
@@ -932,6 +1166,18 @@
         "sha256": "bb61b70d5ab5fd51277ede78088baf6d572a9cff59c73777dcc46fed5bfcebe0"
       },
       {
+        "name": "audit_matches.lsrk",
+        "command": "kmutate matches.lsrk --root . --max 40 --seed 1 --out $WORK/matches.lsrk.tsv --run 'if [ -n \"${LANE_ROOT:-}\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; exec python3 audit_run.py'",
+        "cwd": "$WORK/mutation/matches",
+        "exit": 0,
+        "seeded": 40,
+        "refused_count": 40,
+        "survived": 0,
+        "compiler_pin": "91ed8193ec878057442a32463ff2c33e4a7b57be",
+        "retained": true,
+        "sha256": "846d9e4684cf27c8fa5f89222c3f43d71f3f1f9551d00f26755e9eeb2886af25"
+      },
+      {
         "name": "audit_turns.lsrk",
         "command": "kmutate turns.lsrk --root . --max 40 --seed 1 --out $WORK/turns.lsrk.tsv --run 'if [ -n \"${LANE_ROOT:-}\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; exec python3 audit_run.py'",
         "cwd": "$WORK/mutation/turns",
@@ -944,16 +1190,16 @@
         "sha256": "6a62632f0847f588ecd99cbe3427ffbb063b4d6c445b4cb574ca4fd28a84af8a"
       },
       {
-        "name": "audit_matches.lsrk",
-        "command": "kmutate matches.lsrk --root . --max 40 --seed 1 --out $WORK/matches.lsrk.tsv --run 'if [ -n \"${LANE_ROOT:-}\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; exec python3 audit_run.py'",
-        "cwd": "$WORK/mutation/matches",
+        "name": "audit_links.lsrk",
+        "command": "kmutate links.lsrk --root . --max 40 --seed 1 --out $WORK/links.lsrk.tsv --run 'if [ -n \"${LANE_ROOT:-}\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; exec python3 audit_run.py'",
+        "cwd": "$WORK/mutation/links",
         "exit": 0,
+        "compiler_pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+        "sha256": "e4f7180889a83fe6e945e4a3008a07ff880983d4c98855d66d6cfe1dc20b13d5",
         "seeded": 40,
         "refused_count": 40,
         "survived": 0,
-        "compiler_pin": "91ed8193ec878057442a32463ff2c33e4a7b57be",
-        "retained": true,
-        "sha256": "846d9e4684cf27c8fa5f89222c3f43d71f3f1f9551d00f26755e9eeb2886af25"
+        "retained": true
       },
       {
         "name": "audit_payloads.lsrk",
@@ -969,18 +1215,6 @@
         "retained": true
       },
       {
-        "name": "audit_links.lsrk",
-        "command": "kmutate links.lsrk --root . --max 40 --seed 1 --out $WORK/links.lsrk.tsv --run 'if [ -n \"${LANE_ROOT:-}\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; exec python3 audit_run.py'",
-        "cwd": "$WORK/mutation/links",
-        "exit": 0,
-        "compiler_pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
-        "sha256": "e4f7180889a83fe6e945e4a3008a07ff880983d4c98855d66d6cfe1dc20b13d5",
-        "seeded": 40,
-        "refused_count": 40,
-        "survived": 0,
-        "retained": true
-      },
-      {
         "name": "audit_leases.lsrk",
         "command": "kmutate leases.lsrk --root . --max 40 --seed 1 --out $WORK/leases.lsrk.tsv --run 'if [ -n \"${LANE_ROOT:-}\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; exec python3 audit_run.py'",
         "cwd": "$WORK/mutation/leases",
@@ -988,6 +1222,32 @@
         "output": "kmutate: leases.lsrk: 92 possible faults, trying 40; unchanged copy passed in 4 s\nkmutate: leases.lsrk: 40 seeded, 39 refused, 0 timed out, 1 SURVIVED\n  SURVIVED leases.lsrk:29  `<` -> `<=`   if state.len<16 or state[0]!=8 or state[10]!=0: return 0xffffffff\n",
         "compiler_pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
         "sha256": "0f72e3b8db92ecd484ae4b1e8c84fc3f107aa86ed9c1ee75198e8bf96786bbc3",
+        "seeded": 40,
+        "refused_count": 39,
+        "survived": 1,
+        "retained": true
+      },
+      {
+        "name": "audit_provenance_pass.lsrk",
+        "command": "kmutate provenance_pass.lsrk --root . --max 40 --seed 1 --out $WORK/provenance_pass.lsrk.tsv --run 'if [ -n \"${LANE_ROOT:-}\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; exec python3 audit_run.py'",
+        "cwd": "$WORK/mutation/provenance_pass",
+        "exit": 1,
+        "output": "kmutate: provenance_pass.lsrk: 174 possible faults, trying 40; unchanged copy passed in 8 s\nkmutate: provenance_pass.lsrk: 40 seeded, 38 refused, 0 timed out, 2 SURVIVED\n  SURVIVED provenance_pass.lsrk:65  `mode==0` -> `true`   if mode==0:\n  SURVIVED provenance_pass.lsrk:65  `mode==0` -> `false`   if mode==0:\n",
+        "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "sha256": "dbc565f34770e53ab151e217da308c90809a23e060502eb2041467c72d3be38e",
+        "seeded": 40,
+        "refused_count": 38,
+        "survived": 2,
+        "retained": true
+      },
+      {
+        "name": "audit_seams.lsrk",
+        "command": "kmutate seams.lsrk --root . --max 40 --seed 1 --out $WORK/seams.lsrk.tsv --run 'if [ -n \"${LANE_ROOT:-}\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; exec python3 audit_run.py'",
+        "cwd": "$WORK/mutation/seams",
+        "exit": 1,
+        "output": "kmutate: seams.lsrk: 719 possible faults, trying 40; unchanged copy passed in 11 s\nkmutate: seams.lsrk: 40 seeded, 39 refused, 0 timed out, 1 SURVIVED\n  SURVIVED seams.lsrk:77  `false` -> `true`   var row=CliScenarioCell(name: 0,owner: 0,code: 0,value: 0,staged: 0,allowed: false)\n",
+        "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "sha256": "c2fd7401858866a21135621f6408985a02f03985cee58e3cb86afd5e02571c56",
         "seeded": 40,
         "refused_count": 39,
         "survived": 1,
@@ -1006,7 +1266,7 @@
         "command": "cargo test --offline --locked --no-fail-fast -p contract -p exact-agent-mcp -- --test-threads=2",
         "cwd": "$WORK/tree",
         "exit": 101,
-        "output": "0 filtered out; finished in 0.25s\n\n     Running tests/hardening_and_reads.rs (target/debug/build/exact-agent-mcp/28bc7c2cf9d6959e/out/hardening_and_reads-28bc7c2cf9d6959e)\n\nrunning 6 tests\ntest seeded_approval_request_carries_verified_diffs ... ok\ntest seeded_context_resource_validates_p10_route ... ok\ntest seeded_drift_reports_actionable_context_without_replacement_receipt ... ok\ntest seeded_query_enforces_policy_and_byte_bounds ... ok\ntest seeded_redacted_fields_never_leak_to_agent ... ok\ntest seeded_commit_audit_isolation_session_budgets_and_unbounded_replay ... ok\n\ntest result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.08s\n\n     Running tests/mcp.rs (target/debug/build/exact-agent-mcp/31723a62854991e2/out/mcp-31723a62854991e2)\n\nrunning 4 tests\ntest seeded_constant_tool_surface_and_bounded_describe ... ok\ntest seeded_invoke_refuses_drifted_receipt_and_preserves_store ... ok\ntest seeded_handoff_url_and_bounded_audit_ring ... ok\ntest seeded_malformed_and_oversized_frames_fail_closed ... ok\n\ntest result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s\n\n   Doc-tests contract\n\nrunning 0 tests\n\ntest result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s\n\n   Doc-tests exact_agent_mcp\n\nrunning 0 tests\n\ntest result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s\n\nerror: 5 targets failed:\n    `-p contract --test it`\n    `-p contract --test llp1248_wave1`\n    `-p contract --test pages`\n    `-p contract --test ported`\n    `-p contract --test vnext`\n",
+        "output": "0 filtered out; finished in 0.55s\n\n     Running tests/hardening_and_reads.rs (target/debug/build/exact-agent-mcp/28bc7c2cf9d6959e/out/hardening_and_reads-28bc7c2cf9d6959e)\n\nrunning 6 tests\ntest seeded_approval_request_carries_verified_diffs ... ok\ntest seeded_context_resource_validates_p10_route ... ok\ntest seeded_drift_reports_actionable_context_without_replacement_receipt ... ok\ntest seeded_query_enforces_policy_and_byte_bounds ... ok\ntest seeded_redacted_fields_never_leak_to_agent ... ok\ntest seeded_commit_audit_isolation_session_budgets_and_unbounded_replay ... ok\n\ntest result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.22s\n\n     Running tests/mcp.rs (target/debug/build/exact-agent-mcp/31723a62854991e2/out/mcp-31723a62854991e2)\n\nrunning 4 tests\ntest seeded_constant_tool_surface_and_bounded_describe ... ok\ntest seeded_invoke_refuses_drifted_receipt_and_preserves_store ... ok\ntest seeded_malformed_and_oversized_frames_fail_closed ... ok\ntest seeded_handoff_url_and_bounded_audit_ring ... ok\n\ntest result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.10s\n\n   Doc-tests contract\n\nrunning 0 tests\n\ntest result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s\n\n   Doc-tests exact_agent_mcp\n\nrunning 0 tests\n\ntest result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s\n\nerror: 5 targets failed:\n    `-p contract --test it`\n    `-p contract --test llp1248_wave1`\n    `-p contract --test pages`\n    `-p contract --test ported`\n    `-p contract --test vnext`\n",
         "contract": {
           "passed": 2275,
           "failed": 116,
@@ -1030,13 +1290,13 @@
           "child_state_lifetime::a_refused_commit_rolls_back_a_write_to_an_arms_child_state",
           "child_state_lifetime::an_initializer_reads_a_resource_that_has_not_answered_as_its_placeholder",
           "child_state_lifetime::each_children_is_its_own_instance_twice_or_once_per_row",
+          "button_migration::every_app_and_corpus_compiles_and_the_button_migration_is_complete",
           "color_scheme::a_bound_normal_follows_the_surrounding_scheme",
           "compose::a_view_when_and_a_state_as_name_the_contract_form",
           "current::a_failure_for_new_arguments_is_not_current_and_a_failed_refresh_is",
-          "current::a_refresh_and_a_with_value_leave_it_current",
           "current::new_arguments_are_not_current_until_their_answer_lands",
+          "current::a_refresh_and_a_with_value_leave_it_current",
           "current::the_placeholder_is_not_current_and_the_answer_is",
-          "button_migration::every_app_and_corpus_compiles_and_the_button_migration_is_complete",
           "diagnostics::authored::authored_refusals_name_the_fix",
           "diagnostics::path_guidance_keeps_missing_table_literal_name_and_segment_errors_distinct",
           "diagnostics::the_plans_allowlist_is_every_slot_the_body_writes_or_sends_in_slot_order",
@@ -1063,20 +1323,20 @@
           "live_time::a_formatted_live_time_is_as_wide_without_its_fallback",
           "live_time::a_runtime_inverted_interval_has_no_range_and_can_recover",
           "live_time::duration_reservations_keep_the_initial_fields_and_grow_at_hour_digits",
-          "live_time::live_time_advances_without_evaluating_the_app",
           "live_time::relative_zero_is_now_at_the_instant_and_thirty_seconds_afterward",
+          "live_time::live_time_advances_without_evaluating_the_app",
           "miswiring::a_template_location_names_its_path",
           "motion_feel::a_preference_is_a_bool_and_the_boot_fact_is_the_first_answer",
           "motion_feel::reduced_motion_is_read_by_the_app_and_reanswered_in_one_commit",
           "named_windows::a_rooted_router_survives_a_reload",
-          "named_windows::the_pages_name_is_the_windows_from_the_first_settle",
           "named_windows::a_window_opened_at_a_route_is_rooted_there",
+          "named_windows::the_pages_name_is_the_windows_from_the_first_settle",
           "packages::exact_content_draws_a_hero_bars_an_empty_state_and_rows",
           "packages::row_text_puts_its_value_under_its_title_when_both_do_not_fit",
           "packages::row_text_straight_in_a_section_is_the_row_with_its_value_trailing",
+          "packages::exact_content_draws_round_buttons_and_answer_tiles",
           "page_transition::a_return_from_being_put_away_runs_its_task_once_and_a_minimize_none",
           "page_transition::frozen_bakes_false_and_unknown_page_fields_refuse",
-          "packages::exact_content_draws_round_buttons_and_answer_tiles",
           "popover_surface::a_class_choices_active_arm_decides_whether_the_surface_is_authored",
           "refreshes::a_forced_re_ask_or_a_different_request_is_never_kept",
           "refreshes::a_mutation_answered_at_once_forces_its_network_resource_in_that_commit",
@@ -1124,12 +1384,12 @@
           "when::a_refresh_while_idle_asks_nothing",
           "when::a_store_write_settles_while_a_store_reader_sleeps",
           "when::closing_lets_go_of_the_request_and_keeps_the_value",
-          "when::opening_asks_and_its_answer_is_current",
           "when::waking_asks_again_and_is_not_current_until_it_answers",
+          "when::opening_asks_and_its_answer_is_current",
           "llp1248_wave1_bit_identical_plans_across_flagship_apps",
           "plain_plans_keep_their_wire_image",
-          "a_ported_entry_that_keeps_no_omissions_is_refused",
           "every_app_compiles_to_the_same_plan_through_the_ported_entry",
+          "a_ported_entry_that_keeps_no_omissions_is_refused",
           "llp1223_001::llp1223_first_class_typed_ast",
           "llp1223_001::llp1223_zero_silent_drop_styles_and_media",
           "llp1223_003::llp1223_real_app_vnext_dogfooding",
@@ -1149,11 +1409,11 @@
           "assert_scenarios::tests::pure_scenario_act_reads_pre_action_snapshot_not_pending_writes"
         ],
         "failure_summaries": [
-          "test result: FAILED. 1820 passed; 108 failed; 1 ignored; 0 measured; 0 filtered out; finished in 93.65s",
-          "test result: FAILED. 1 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.36s",
-          "test result: FAILED. 11 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s",
-          "test result: FAILED. 7 passed; 2 failed; 0 ignored; 0 measured; 0 filtered out; finished in 6.87s",
-          "test result: FAILED. 17 passed; 4 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.19s"
+          "test result: FAILED. 1820 passed; 108 failed; 1 ignored; 0 measured; 0 filtered out; finished in 157.57s",
+          "test result: FAILED. 1 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.98s",
+          "test result: FAILED. 11 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.09s",
+          "test result: FAILED. 7 passed; 2 failed; 0 ignored; 0 measured; 0 filtered out; finished in 9.41s",
+          "test result: FAILED. 17 passed; 4 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.27s"
         ],
         "product_picker": true,
         "unused": [],
@@ -1170,7 +1430,7 @@
         "command": "cargo test --offline --locked --no-fail-fast -p contract -p exact-agent-mcp -- --test-threads=2",
         "cwd": "$WORK/tree",
         "exit": 101,
-        "output": "0 filtered out; finished in 0.21s\n\n     Running tests/hardening_and_reads.rs (target/debug/build/exact-agent-mcp/28bc7c2cf9d6959e/out/hardening_and_reads-28bc7c2cf9d6959e)\n\nrunning 6 tests\ntest seeded_approval_request_carries_verified_diffs ... ok\ntest seeded_context_resource_validates_p10_route ... ok\ntest seeded_drift_reports_actionable_context_without_replacement_receipt ... ok\ntest seeded_query_enforces_policy_and_byte_bounds ... ok\ntest seeded_redacted_fields_never_leak_to_agent ... ok\ntest seeded_commit_audit_isolation_session_budgets_and_unbounded_replay ... ok\n\ntest result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.08s\n\n     Running tests/mcp.rs (target/debug/build/exact-agent-mcp/31723a62854991e2/out/mcp-31723a62854991e2)\n\nrunning 4 tests\ntest seeded_constant_tool_surface_and_bounded_describe ... ok\ntest seeded_invoke_refuses_drifted_receipt_and_preserves_store ... ok\ntest seeded_malformed_and_oversized_frames_fail_closed ... ok\ntest seeded_handoff_url_and_bounded_audit_ring ... ok\n\ntest result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s\n\n   Doc-tests contract\n\nrunning 0 tests\n\ntest result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s\n\n   Doc-tests exact_agent_mcp\n\nrunning 0 tests\n\ntest result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s\n\nerror: 5 targets failed:\n    `-p contract --test it`\n    `-p contract --test llp1248_wave1`\n    `-p contract --test pages`\n    `-p contract --test ported`\n    `-p contract --test vnext`\n",
+        "output": "0 filtered out; finished in 0.32s\n\n     Running tests/hardening_and_reads.rs (target/debug/build/exact-agent-mcp/28bc7c2cf9d6959e/out/hardening_and_reads-28bc7c2cf9d6959e)\n\nrunning 6 tests\ntest seeded_approval_request_carries_verified_diffs ... ok\ntest seeded_context_resource_validates_p10_route ... ok\ntest seeded_drift_reports_actionable_context_without_replacement_receipt ... ok\ntest seeded_query_enforces_policy_and_byte_bounds ... ok\ntest seeded_redacted_fields_never_leak_to_agent ... ok\ntest seeded_commit_audit_isolation_session_budgets_and_unbounded_replay ... ok\n\ntest result: ok. 6 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.15s\n\n     Running tests/mcp.rs (target/debug/build/exact-agent-mcp/31723a62854991e2/out/mcp-31723a62854991e2)\n\nrunning 4 tests\ntest seeded_constant_tool_surface_and_bounded_describe ... ok\ntest seeded_invoke_refuses_drifted_receipt_and_preserves_store ... ok\ntest seeded_malformed_and_oversized_frames_fail_closed ... ok\ntest seeded_handoff_url_and_bounded_audit_ring ... ok\n\ntest result: ok. 4 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.06s\n\n   Doc-tests contract\n\nrunning 0 tests\n\ntest result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s\n\n   Doc-tests exact_agent_mcp\n\nrunning 0 tests\n\ntest result: ok. 0 passed; 0 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s\n\nerror: 5 targets failed:\n    `-p contract --test it`\n    `-p contract --test llp1248_wave1`\n    `-p contract --test pages`\n    `-p contract --test ported`\n    `-p contract --test vnext`\n",
         "contract": {
           "passed": 2275,
           "failed": 116,
@@ -1190,13 +1450,13 @@
           "borders::an_empty_font_family_keeps_its_written_bit",
           "borders::two_value_shorthands_split_into_their_rows",
           "branch::a_key_action_may_take_the_keyboard_event_with_its_modifiers",
+          "button_migration::every_app_and_corpus_compiles_and_the_button_migration_is_complete",
           "child_state_lifetime::a_child_state_initializes_from_a_resource_a_derive_and_a_binding_everywhere",
-          "child_state_lifetime::a_refused_commit_rolls_back_a_write_to_an_arms_child_state",
           "child_state_lifetime::an_initializer_reads_a_resource_that_has_not_answered_as_its_placeholder",
           "child_state_lifetime::each_children_is_its_own_instance_twice_or_once_per_row",
+          "child_state_lifetime::a_refused_commit_rolls_back_a_write_to_an_arms_child_state",
           "color_scheme::a_bound_normal_follows_the_surrounding_scheme",
           "compose::a_view_when_and_a_state_as_name_the_contract_form",
-          "button_migration::every_app_and_corpus_compiles_and_the_button_migration_is_complete",
           "current::a_failure_for_new_arguments_is_not_current_and_a_failed_refresh_is",
           "current::new_arguments_are_not_current_until_their_answer_lands",
           "current::a_refresh_and_a_with_value_leave_it_current",
@@ -1222,8 +1482,8 @@
           "lint::a_refused_member_does_not_hide_the_other_passes_refusals",
           "lint::the_element_lint_finds_nothing_in_any_app",
           "lists::callback_runs_are_bounded_per_evaluation_and_the_trap_is_named",
-          "lists::concat_slice_and_includes_take_list_steps_and_build_bounded_lists",
           "lists::index_of_and_split_take_list_steps",
+          "lists::concat_slice_and_includes_take_list_steps_and_build_bounded_lists",
           "live_time::a_formatted_live_time_is_as_wide_without_its_fallback",
           "live_time::a_runtime_inverted_interval_has_no_range_and_can_recover",
           "live_time::duration_reservations_keep_the_initial_fields_and_grow_at_hour_digits",
@@ -1237,10 +1497,10 @@
           "named_windows::the_pages_name_is_the_windows_from_the_first_settle",
           "packages::exact_content_draws_a_hero_bars_an_empty_state_and_rows",
           "packages::row_text_puts_its_value_under_its_title_when_both_do_not_fit",
-          "packages::exact_content_draws_round_buttons_and_answer_tiles",
           "packages::row_text_straight_in_a_section_is_the_row_with_its_value_trailing",
           "page_transition::a_return_from_being_put_away_runs_its_task_once_and_a_minimize_none",
           "page_transition::frozen_bakes_false_and_unknown_page_fields_refuse",
+          "packages::exact_content_draws_round_buttons_and_answer_tiles",
           "popover_surface::a_class_choices_active_arm_decides_whether_the_surface_is_authored",
           "refreshes::a_forced_re_ask_or_a_different_request_is_never_kept",
           "refreshes::a_mutation_answered_at_once_forces_its_network_resource_in_that_commit",
@@ -1313,11 +1573,11 @@
           "assert_scenarios::tests::pure_scenario_act_reads_pre_action_snapshot_not_pending_writes"
         ],
         "failure_summaries": [
-          "test result: FAILED. 1820 passed; 108 failed; 1 ignored; 0 measured; 0 filtered out; finished in 95.28s",
-          "test result: FAILED. 1 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.47s",
-          "test result: FAILED. 11 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.03s",
-          "test result: FAILED. 7 passed; 2 failed; 0 ignored; 0 measured; 0 filtered out; finished in 7.29s",
-          "test result: FAILED. 17 passed; 4 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.80s"
+          "test result: FAILED. 1820 passed; 108 failed; 1 ignored; 0 measured; 0 filtered out; finished in 189.94s",
+          "test result: FAILED. 1 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 1.15s",
+          "test result: FAILED. 11 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.07s",
+          "test result: FAILED. 7 passed; 2 failed; 0 ignored; 0 measured; 0 filtered out; finished in 19.35s",
+          "test result: FAILED. 17 passed; 4 failed; 0 ignored; 0 measured; 0 filtered out; finished in 2.19s"
         ],
         "product_picker": true,
         "unused": [
@@ -1326,14 +1586,15 @@
         "panic_names": 116,
         "returned_from_k": [
           "cl_compile_route_pages_plan",
-          "cli_assert_cache",
           "cli_assert_effect",
           "cli_assert_lifted",
           "cli_assert_step",
-          "cli_derive_order",
+          "cli_component_links",
+          "cli_constant",
           "cli_format_snapshot",
           "cli_link_index",
           "cli_link_query",
+          "cli_machine",
           "cli_page_lease",
           "cli_page_list",
           "cli_pages_diagnostic",
@@ -1343,10 +1604,10 @@
           "cli_payload_put",
           "cli_payload_snapshot",
           "cli_previews_json",
-          "cli_scenario_begin",
-          "cli_scenario_read",
-          "cli_scenario_resume",
-          "cli_scenario_store",
+          "cli_query_overlay",
+          "cli_query_sources",
+          "cli_report",
+          "cli_span_label",
           "cli_turn_binding",
           "cli_turn_error",
           "cli_turn_step",
@@ -1365,20 +1626,38 @@
         "returned_from_k": [
           "cl_compile_route_pages_plan",
           "cli_assert_step",
+          "cli_constant",
           "cli_page_lease",
           "cli_page_list",
           "cli_pages_diagnostic",
           "cli_pages_step",
           "cli_payload_get",
-          "cli_payload_put"
+          "cli_payload_put",
+          "cli_report"
         ],
         "required": [
           "cl_compile_route_pages_plan",
           "cli_pages_step",
           "cli_pages_diagnostic",
+          "cli_report",
+          "cli_constant",
           "cli_page_list",
           "cli_page_lease"
         ]
+      },
+      {
+        "name": "change_route_owner",
+        "command": "$WORK/tree/target/debug/build/contract/8dcc5623334b3247/out/it-8dcc5623334b3247 static_data_pages::seeded_pure_pages_validation_refuses_impure_invalid_duplicate_collision_and_type_mismatch --exact --nocapture --test-threads=1",
+        "cwd": "$WORK/tree/contract/cli",
+        "exit": 101,
+        "refused": true
+      },
+      {
+        "name": "change_id_pages",
+        "command": "$WORK/tree/target/debug/build/contract/8dcc5623334b3247/out/it-8dcc5623334b3247 static_data_pages::seeded_pure_pages_validation_refuses_impure_invalid_duplicate_collision_and_type_mismatch --exact --nocapture --test-threads=1",
+        "cwd": "$WORK/tree/contract/cli",
+        "exit": 101,
+        "refused": true
       },
       {
         "name": "observe_cache",
@@ -1387,20 +1666,21 @@
         "exit": 0,
         "returned_from_k": [
           "cl_compile_route_pages_plan",
-          "cli_assert_cache",
           "cli_assert_step",
+          "cli_constant",
           "cli_link_index",
           "cli_page_lease",
           "cli_page_list",
           "cli_pages_step",
           "cli_payload_get",
           "cli_payload_put",
+          "cli_span_label",
           "cli_why_refs",
           "cli_why_select",
           "cli_why_step"
         ],
         "required": [
-          "cli_assert_cache",
+          "cli_constant",
           "cli_pages_step",
           "cli_why_step"
         ]
@@ -1411,26 +1691,18 @@
         "cwd": "$WORK/tree/contract/cli",
         "exit": 0,
         "returned_from_k": [
-          "cli_derive_order",
+          "cli_machine",
           "cli_payload_get",
           "cli_payload_init",
           "cli_payload_put",
-          "cli_payload_snapshot",
-          "cli_scenario_begin",
-          "cli_scenario_read",
-          "cli_scenario_resume",
-          "cli_scenario_store"
+          "cli_payload_snapshot"
         ],
         "required": [
-          "cli_scenario_begin",
-          "cli_scenario_read",
-          "cli_scenario_store",
-          "cli_scenario_resume",
+          "cli_machine",
           "cli_payload_init",
           "cli_payload_put",
           "cli_payload_get",
-          "cli_payload_snapshot",
-          "cli_derive_order"
+          "cli_payload_snapshot"
         ]
       },
       {
@@ -1443,17 +1715,14 @@
           "cli_assert_effect",
           "cli_assert_lifted",
           "cli_assert_step",
-          "cli_derive_order",
           "cli_format_snapshot",
+          "cli_machine",
           "cli_pages_step",
           "cli_payload_get",
           "cli_payload_init",
           "cli_payload_put",
           "cli_payload_snapshot",
-          "cli_scenario_begin",
-          "cli_scenario_read",
-          "cli_scenario_resume",
-          "cli_scenario_store",
+          "cli_report",
           "cli_turn_binding",
           "cli_turn_error",
           "cli_turn_step",
@@ -1463,8 +1732,16 @@
           "cli_turn_step",
           "cli_turn_error",
           "cli_turn_binding",
-          "cli_format_snapshot"
+          "cli_format_snapshot",
+          "cli_report"
         ]
+      },
+      {
+        "name": "change_id_turns",
+        "command": "$WORK/tree/target/debug/build/contract/3e47db162ed15bbf/out/vnext-3e47db162ed15bbf llp1223_002::llp1223_pure_component_state_asserts --exact --nocapture --test-threads=1",
+        "cwd": "$WORK/tree/contract/cli",
+        "exit": 101,
+        "refused": true
       },
       {
         "name": "observe_assertions",
@@ -1474,11 +1751,22 @@
         "returned_from_k": [
           "cl_compile_route_pages_plan",
           "cli_assert_step",
-          "cli_pages_step"
+          "cli_constant",
+          "cli_pages_step",
+          "cli_report"
         ],
         "required": [
-          "cli_assert_step"
+          "cli_assert_step",
+          "cli_constant",
+          "cli_report"
         ]
+      },
+      {
+        "name": "change_id_assertions",
+        "command": "$WORK/tree/target/debug/build/contract/3e47db162ed15bbf/out/vnext-3e47db162ed15bbf llp1223_002::llp1223_canonical_core_eval_asserts --exact --nocapture --test-threads=1",
+        "cwd": "$WORK/tree/contract/cli",
+        "exit": 101,
+        "refused": true
       },
       {
         "name": "observe_preview",
@@ -1488,9 +1776,12 @@
         "returned_from_k": [
           "cl_compile_route_pages_plan",
           "cli_assert_step",
+          "cli_constant",
           "cli_link_index",
           "cli_pages_step",
           "cli_previews_json",
+          "cli_report",
+          "cli_span_label",
           "cli_why_blast",
           "cli_why_refs",
           "cli_why_select"
@@ -1510,9 +1801,13 @@
         "returned_from_k": [
           "cl_compile_route_pages_plan",
           "cli_assert_step",
+          "cli_component_links",
           "cli_link_index",
           "cli_link_query",
           "cli_pages_step",
+          "cli_query_overlay",
+          "cli_query_sources",
+          "cli_span_label",
           "cli_why_blast",
           "cli_why_refs",
           "cli_why_select",
@@ -1520,9 +1815,27 @@
         ],
         "required": [
           "cli_why_step",
+          "cli_query_overlay",
+          "cli_query_sources",
           "cli_link_index",
-          "cli_link_query"
+          "cli_link_query",
+          "cli_component_links",
+          "cli_span_label"
         ]
+      },
+      {
+        "name": "change_query_file",
+        "command": "$WORK/tree/target/debug/build/contract/3e47db162ed15bbf/out/vnext-3e47db162ed15bbf llp1223_003::llp1223_multifile_why_and_verified_previews --exact --nocapture --test-threads=1",
+        "cwd": "$WORK/tree/contract/cli",
+        "exit": 101,
+        "refused": true
+      },
+      {
+        "name": "change_query_providers",
+        "command": "$WORK/tree/target/debug/build/contract/3e47db162ed15bbf/out/vnext-3e47db162ed15bbf llp1223_003::llp1223_multifile_why_and_verified_previews --exact --nocapture --test-threads=1",
+        "cwd": "$WORK/tree/contract/cli",
+        "exit": 101,
+        "refused": true
       },
       {
         "name": "observe_assigned_seeded_static_data_validation_errors_report_exact_json_pointers",
@@ -1547,13 +1860,13 @@
         "exit": 0,
         "returned_from_k": [
           "cl_compile_route_pages_plan",
-          "cli_assert_cache",
           "cli_assert_step",
+          "cli_constant",
           "cli_pages_step",
           "cli_payload_put"
         ],
         "required": [
-          "cli_assert_cache",
+          "cli_constant",
           "cli_payload_put"
         ]
       },
@@ -1587,6 +1900,7 @@
         "returned_from_k": [
           "cl_compile_route_pages_plan",
           "cli_assert_step",
+          "cli_constant",
           "cli_page_lease",
           "cli_page_list",
           "cli_pages_step",
@@ -1594,8 +1908,17 @@
           "cli_payload_put"
         ],
         "required": [
-          "cli_pages_step"
+          "cli_pages_step",
+          "cli_page_list",
+          "cli_page_lease"
         ]
+      },
+      {
+        "name": "change_route_slug",
+        "command": "$WORK/tree/target/debug/build/contract/8dcc5623334b3247/out/it-8dcc5623334b3247 static_data_pages::seeded_pure_pages_non_empty_closed_domain_parity_in_runner_and_core_route --exact --nocapture --test-threads=1",
+        "cwd": "$WORK/tree/contract/cli",
+        "exit": 101,
+        "refused": true
       },
       {
         "name": "observe_assigned_seeded_static_data_and_pages_symbols_editor_types_and_partial_recovery",
@@ -1613,6 +1936,7 @@
         "returned_from_k": [
           "cl_compile_route_pages_plan",
           "cli_assert_step",
+          "cli_constant",
           "cli_page_lease",
           "cli_page_list",
           "cli_pages_step",
@@ -1630,14 +1954,6 @@
         "exit": 101,
         "refused": true,
         "omitted": "cl_compile_route_pages_plan"
-      },
-      {
-        "name": "omit_cli_assert_cache",
-        "command": "$WORK/tree/target/debug/build/contract/8dcc5623334b3247/out/it-8dcc5623334b3247 static_data_pages::seeded_static_data_respects_workspace_policy_and_answers_contract_why --exact --nocapture --test-threads=1",
-        "cwd": "$WORK/tree/contract/cli",
-        "exit": 101,
-        "refused": true,
-        "omitted": "cli_assert_cache"
       },
       {
         "name": "omit_cli_assert_effect",
@@ -1664,12 +1980,20 @@
         "omitted": "cli_assert_step"
       },
       {
-        "name": "omit_cli_derive_order",
-        "command": "$WORK/tree/target/debug/build/contract/f92124e50dc05fb5/out/contract-f92124e50dc05fb5 assert_scenarios::tests::pure_scenario_act_reads_pre_action_snapshot_not_pending_writes --exact --nocapture --test-threads=1",
+        "name": "omit_cli_component_links",
+        "command": "$WORK/tree/target/debug/build/contract/3e47db162ed15bbf/out/vnext-3e47db162ed15bbf llp1223_003::llp1223_multifile_why_and_verified_previews --exact --nocapture --test-threads=1",
         "cwd": "$WORK/tree/contract/cli",
         "exit": 101,
         "refused": true,
-        "omitted": "cli_derive_order"
+        "omitted": "cli_component_links"
+      },
+      {
+        "name": "omit_cli_constant",
+        "command": "$WORK/tree/target/debug/build/contract/8dcc5623334b3247/out/it-8dcc5623334b3247 static_data_pages::seeded_pure_pages_validation_refuses_impure_invalid_duplicate_collision_and_type_mismatch --exact --nocapture --test-threads=1",
+        "cwd": "$WORK/tree/contract/cli",
+        "exit": 101,
+        "refused": true,
+        "omitted": "cli_constant"
       },
       {
         "name": "omit_cli_format_snapshot",
@@ -1694,6 +2018,14 @@
         "exit": 101,
         "refused": true,
         "omitted": "cli_link_query"
+      },
+      {
+        "name": "omit_cli_machine",
+        "command": "$WORK/tree/target/debug/build/contract/f92124e50dc05fb5/out/contract-f92124e50dc05fb5 assert_scenarios::tests::pure_scenario_act_reads_pre_action_snapshot_not_pending_writes --exact --nocapture --test-threads=1",
+        "cwd": "$WORK/tree/contract/cli",
+        "exit": 101,
+        "refused": true,
+        "omitted": "cli_machine"
       },
       {
         "name": "omit_cli_page_lease",
@@ -1768,36 +2100,36 @@
         "omitted": "cli_previews_json"
       },
       {
-        "name": "omit_cli_scenario_begin",
-        "command": "$WORK/tree/target/debug/build/contract/f92124e50dc05fb5/out/contract-f92124e50dc05fb5 assert_scenarios::tests::pure_scenario_act_reads_pre_action_snapshot_not_pending_writes --exact --nocapture --test-threads=1",
+        "name": "omit_cli_query_overlay",
+        "command": "$WORK/tree/target/debug/build/contract/3e47db162ed15bbf/out/vnext-3e47db162ed15bbf llp1223_003::llp1223_multifile_why_and_verified_previews --exact --nocapture --test-threads=1",
         "cwd": "$WORK/tree/contract/cli",
         "exit": 101,
         "refused": true,
-        "omitted": "cli_scenario_begin"
+        "omitted": "cli_query_overlay"
       },
       {
-        "name": "omit_cli_scenario_read",
-        "command": "$WORK/tree/target/debug/build/contract/f92124e50dc05fb5/out/contract-f92124e50dc05fb5 assert_scenarios::tests::pure_scenario_act_reads_pre_action_snapshot_not_pending_writes --exact --nocapture --test-threads=1",
+        "name": "omit_cli_query_sources",
+        "command": "$WORK/tree/target/debug/build/contract/3e47db162ed15bbf/out/vnext-3e47db162ed15bbf llp1223_003::llp1223_multifile_why_and_verified_previews --exact --nocapture --test-threads=1",
         "cwd": "$WORK/tree/contract/cli",
         "exit": 101,
         "refused": true,
-        "omitted": "cli_scenario_read"
+        "omitted": "cli_query_sources"
       },
       {
-        "name": "omit_cli_scenario_resume",
-        "command": "$WORK/tree/target/debug/build/contract/f92124e50dc05fb5/out/contract-f92124e50dc05fb5 assert_scenarios::tests::pure_scenario_act_reads_pre_action_snapshot_not_pending_writes --exact --nocapture --test-threads=1",
+        "name": "omit_cli_report",
+        "command": "$WORK/tree/target/debug/build/contract/8dcc5623334b3247/out/it-8dcc5623334b3247 static_data_pages::seeded_pure_pages_validation_refuses_impure_invalid_duplicate_collision_and_type_mismatch --exact --nocapture --test-threads=1",
         "cwd": "$WORK/tree/contract/cli",
         "exit": 101,
         "refused": true,
-        "omitted": "cli_scenario_resume"
+        "omitted": "cli_report"
       },
       {
-        "name": "omit_cli_scenario_store",
-        "command": "$WORK/tree/target/debug/build/contract/f92124e50dc05fb5/out/contract-f92124e50dc05fb5 assert_scenarios::tests::pure_scenario_act_reads_pre_action_snapshot_not_pending_writes --exact --nocapture --test-threads=1",
+        "name": "omit_cli_span_label",
+        "command": "$WORK/tree/target/debug/build/contract/8dcc5623334b3247/out/it-8dcc5623334b3247 static_data_pages::seeded_static_data_respects_workspace_policy_and_answers_contract_why --exact --nocapture --test-threads=1",
         "cwd": "$WORK/tree/contract/cli",
         "exit": 101,
         "refused": true,
-        "omitted": "cli_scenario_store"
+        "omitted": "cli_span_label"
       },
       {
         "name": "omit_cli_turn_binding",
@@ -1870,8 +2202,8 @@
     "adapted"
   ],
   "rustc_version": "rustc 1.100.1 (20ddd0171 2026-11-25)",
-  "base_snapshot": "006",
-  "declarations": 206,
+  "base_snapshot": "007",
+  "declarations": 223,
   "bindings": [
     "cli_validate_segment",
     "cli_page_credit",
@@ -1915,7 +2247,14 @@
     "cli_link_index",
     "cli_link_query",
     "cli_page_list",
-    "cli_page_lease"
+    "cli_page_lease",
+    "cli_machine",
+    "cli_report",
+    "cli_constant",
+    "cli_query_overlay",
+    "cli_query_sources",
+    "cli_span_label",
+    "cli_component_links"
   ],
   "vectors": 1046,
   "integration_delta": {
@@ -1937,6 +2276,11 @@
     }
   },
   "suite_control_counts": {
+    "changed_ids": [
+      "assertions",
+      "pages",
+      "turns"
+    ],
     "assigned": 10,
     "assigned_with_k": 6,
     "assigned_without_k": [
@@ -1945,8 +2289,8 @@
       "static_data_pages::seeded_static_data_path_security_and_text_types",
       "static_data_pages::seeded_static_data_validation_errors_report_exact_json_pointers"
     ],
-    "observed": 30,
-    "omissions": 30,
+    "observed": 31,
+    "omissions": 31,
     "outside_focused_tests": []
   },
   "repository_gate": {
@@ -1954,6 +2298,6 @@
     "command": "npm run check",
     "cwd": "$REPO",
     "exit": 0,
-    "output": "xceeds it\nok    llp/reviews are not counted as design docs\nok    vendored source is not held to the line cap\nok    an oversize skill fails\nok    a skill within cap passes\nok    an oversize Codex skill fails\nok    an oversize Claude skill fails\nok    oversize Laser source fails\nok    a missing skill budget fails closed\nok    a clean repository passes\n\n22/22 passed\n\nChecking issues\nIssue format passed.\n\nChecking LLP references and metadata\nref-check: ok \u2014 328 LLP docs, 2169 refs in 49104 files, 0 errors, 0 unchecked\n\nAll checks passed in 15.74s.\n"
+    "output": "xceeds it\nok    llp/reviews are not counted as design docs\nok    vendored source is not held to the line cap\nok    an oversize skill fails\nok    a skill within cap passes\nok    an oversize Codex skill fails\nok    an oversize Claude skill fails\nok    oversize Laser source fails\nok    a missing skill budget fails closed\nok    a clean repository passes\n\n22/22 passed\n\nChecking issues\nIssue format passed.\n\nChecking LLP references and metadata\nref-check: ok \u2014 337 LLP docs, 2305 refs in 60866 files, 0 errors, 0 unchecked\n\nAll checks passed in 37.11s.\n"
   }
 }

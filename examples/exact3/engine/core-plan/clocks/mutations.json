@@ -1,21 +1,35 @@
 {
-  "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-  "compiler": "91ed8193ec878057442a32463ff2c33e4a7b57be",
-  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
-  "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
-  "compiler_sha256": "8cd2ab3cc29b2f92a451ce10646678d9d86bda20b761eb9f36d6448e878ed4aa",
-  "seed": 41,
-  "command": "oracle/mutate.sh",
   "results": {
     "timers": {
+      "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+      "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+      "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+      "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
+      "compiler_sha256": "186e554daaeb9cffe1b709dc592352acc1be75ccd4596d87d33afccf681a7d35",
+      "seed": 41,
+      "command": "oracle/mutate.sh timers",
       "seeded": 40,
       "refused": 40
     },
     "format": {
       "seeded": 40,
-      "refused": 40
+      "refused": 40,
+      "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+      "compiler": "91ed8193ec878057442a32463ff2c33e4a7b57be",
+      "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+      "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
+      "compiler_sha256": "8cd2ab3cc29b2f92a451ce10646678d9d86bda20b761eb9f36d6448e878ed4aa",
+      "seed": 41,
+      "command": "oracle/mutate.sh"
     },
     "live_time": {
+      "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+      "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+      "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+      "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
+      "compiler_sha256": "186e554daaeb9cffe1b709dc592352acc1be75ccd4596d87d33afccf681a7d35",
+      "seed": 41,
+      "command": "oracle/mutate.sh live_time",
       "seeded": 40,
       "refused": 40
     }

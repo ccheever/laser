@@ -1,7 +1,18 @@
+        let before=self.view.epoch.active(self.view.generation);
         let (loan,bytes,slots) = self.projection_loan(scene_session,scene_revision,scene_generation,sizes,check_primary_snapshot);
         let mut update = vec![0;8+2*sizes.len()];
-        let send = if check_primary_snapshot {ce_bindings::ce_image_sizes} else {ce_bindings::ce_image_sizes_for_scene};
-        let answer = send(&loan,&bytes,&mut update).unwrap();
+        let mut ranges=Vec::new();
+        if let Some(last)=&self.view.last {
+            for slot in slots.iter().flatten() {
+                if let Some(index)=last.rows.index(*slot) {
+                    ranges.extend([self.view.epoch.span(before,index as u32),
+                        last.tables.items[index].children.len() as u64]);
+                }
+            }
+        }
+        let after=self.view.epoch.active(self.view.generation);
+        let answer=ce_bindings::ce_projection_media_batch(self.view.last.is_some(),
+            before,after,&ranges,&loan,&bytes,&mut update).unwrap();
         if answer != 0 {return Verdict::ALL[answer as usize];}
         let n=update[0] as usize;
         let changes=update[8..8+2*n].chunks_exact(2).map(|pair| {

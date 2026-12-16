@@ -6,3 +6,4 @@ walk.lsrk	96	>	>=	At p equal to the buffer length the remaining length is zero. 
 walk.lsrk	104	>	>=	At p equal to the buffer length the remaining length is zero. The second comparison already rejects fewer than eight bytes.
 walk.lsrk	77	<	<=	The first comparison guards the end of the loan. At i equal to s.len the second comparison must be false since the parent ends no later. The adjacent-sibling test separately rejects widening the second comparison.
 share.lsrk	20	h[5]!=0	false	An allocation failure latches h[5] and rtCanonical returns the null URL. Its zero length precludes the trailing slash exit. rtParts cannot clear the latch, so line 24 returns the same capacity status.
+share.lsrk	66	end>1	end>0	Only a refused root path with optional query or fragment adds a retry. The empty prefix canonicalizes to /, has the same zero segments and needs no more scratch than the completed first match. The retry also misses, so the published diagnostic is identical.

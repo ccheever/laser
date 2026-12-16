@@ -192,8 +192,12 @@ The [isolated sort comparison](oracle/order-round4.csv) gave a paired
 median of −0.75% relative to optimized Rust with a 95% interval of
 −1.26% to +0.75%. The Rust repeat measured −0.17% [−0.45%, +0.04%].
 The [research notes](research.md) give the workload, memory costs,
-uncertainty, prior regressions and decision rule. The integrated
-frame comparison is in progress. Keep shipping Rust.
+uncertainty, prior regressions and decision rule. The [integrated
+frame comparison](oracle/frames-round4.csv) matched every packet.
+The mixed median changes were −3.56% on empty frames, −7.04% for
+16,384 particles, −4.38% at lantern tick 50 and +3.50% at tick 80.
+Every mixed 95% interval crossed zero. Peak RSS increased by 32 to
+144 KiB. Parity is unresolved. Keep shipping Rust.
 
 ## Failed attempts retained
 

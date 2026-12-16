@@ -86,6 +86,16 @@ to the lane scratch directory when configured. The checks also need Python 3, No
 | ./check.sh integrate | Adds the broader controls-overlay Apple tool library run, with the PID 1 test excluded. On macOS it also runs date_picker, exact-session-ios library tests and the full default exact-macos suite. Writes integration.json and exits nonzero on a failing suite. |
 | ./check.sh bench | Prints raw alternating pairs and summary statistics for the gesture predicate. |
 
+For a local incremental `./check.sh targets`, set `AT_PREVIOUS_TARGETS` to
+the previous successful targets run’s separate `AT_WORK` directory. A
+matching standalone native test report is checked again for its digest,
+file, three arms, count and outcomes. Changing the compiler, checker,
+driver, platform, relevant build settings, K sources or tests requires a
+fresh run. Each interface result records `native_reused`. All Wasm tests,
+record checks, vector probes and both joined builds always run again.
+Omit the variable for a fresh targets check. Other modes and mutation
+sweeps ignore it.
+
 Only the constant C header comes from a build-time call to K. The
 runtime Rust adapter copies the event column of a borrowed plan and
 lends a temporary output buffer, then appends the exact UTF-8 result

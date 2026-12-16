@@ -1,3 +1,4 @@
+from "fields.lsrk" import EeEffect
 // Shown controls are indexed by name. The two sender buttons are the only
 // exceptions to the numbered naming scheme.
 @export_abi
@@ -262,3 +263,40 @@ pub fn ee_delivery_request(clock: Slice[u64], timer, current, held: bool, done, 
 		if verdict==1: return 8
 		return 0
 	return 255
+
+// A turn accumulates rendered writes in their own order while the report
+// groups all slots by name. No slot is emitted until its effect is stored.
+@export_abi
+pub fn ee_write_effect(edit rows: Slice[EeEffect], edit data: Slice[u8], name, value: Slice[u8], edit pairs: Slice[u64]) -> u32:
+	requires rows.len>0
+	facets no_gc, fuel
+	if pairs.len==0 or pairs[0]>=as_u64((pairs.len-1)/2): return 0
+	let result=ee_effect(edit rows:, edit data:, write: true, key: name, value:, args: b"")
+	if result!=1: return result
+	let p=1+as_u32(pairs[0])*2
+	if ee_slot(name:, text: value, edit pair: pairs.tail_mut(p)): pairs[0]+=1
+	return 1
+
+// Compute the revision from the very same rows used for the next turn.
+@export_abi
+pub fn ee_apply_turn(old, pairs: Slice[u64], verdict: u32, edit fresh: Slice[u64], edit revision: Slice[u64]) -> u32:
+	requires revision.len>0
+	facets no_gc, fuel
+	if pairs.len==0 or pairs[0]>as_u64((pairs.len-1)/2): return 4294967295
+	let end=as_u32(pairs[0])*2
+	let n=ee_turn(old:, writes: pairs.tail(1).take(end), verdict:, edit fresh:)
+	if n==4294967295: return n
+	revision[0]=ee_revision(previous: revision[0], turns: 0, old:, fresh: fresh.take(n))
+	return n
+
+@export_abi
+pub fn ee_initial_slots(text: Slice[u8], edit dst: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	if text.len==0: return 0
+	var values: FixedArray[u64, 3]=fixed_new()
+	if dst.len<6 or not ee_state(s: text, edit values: values.as_mut_slice()): return 4294967295
+	for i in 0..<3:
+		dst[i*2]=as_u64(i)
+		dst[i*2+1]=values[i]
+	return 6
+

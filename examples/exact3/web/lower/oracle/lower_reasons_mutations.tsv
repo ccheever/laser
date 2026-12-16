@@ -1,0 +1,9 @@
+file	line	class	was	became	result	seconds	source
+lower_reasons.lsrk	34	1	status==-12	false	refused	14	if status==-12: return web_lower_put(edit dst:, pos: 0, s: b"StoreSlot lowering (write inside a conditional arm)")
+lower_reasons.lsrk	48	1	==	!=	refused	22	if status==-135: return web_lower_put(edit dst:, pos: 0, s: b"Command lowering")
+lower_reasons.lsrk	49	1	==	!=	refused	16	if status==-136: return web_lower_put(edit dst:, pos: 0, s: b"Pop lowering")
+lower_reasons.lsrk	65	1	status==-155	false	refused	23	if status==-155: return web_lower_put(edit dst:, pos: 0, s: b"RetryResource lowering")
+lower_reasons.lsrk	74	1	status==-205	true	refused	10	if status==-205: return web_lower_put(edit dst:, pos: 0, s: b"Call lowering (Floor)")
+lower_reasons.lsrk	105	1	==	!=	refused	11	if status==-239: return web_lower_put(edit dst:, pos: 0, s: b"Call lowering (Concat)")
+lower_reasons.lsrk	192	1	<	<=	SURVIVED	14	if n<0: return n
+lower_reasons.lsrk	199	1	>	>=	refused	16	if op>60: return -3
