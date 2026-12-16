@@ -438,3 +438,83 @@ row_sessions.lsrk	61	not	(removed)	refused
 row_sessions.lsrk	61	false	true	refused
 row_sessions.lsrk	63	true	false	refused
 row_sessions.lsrk	67	true	false	refused
+frame_hooks.lsrk	8	not	(removed)	refused
+frame_hooks.lsrk	8	and	or	refused
+frame_hooks.lsrk	8	upload and not writing	true	refused
+frame_hooks.lsrk	10	installed	false	refused
+frame_hooks.lsrk	11	upload	true	refused
+frame_hooks.lsrk	23	<	<=	refused
+frame_hooks.lsrk	25	at>=3	false	refused
+frame_hooks.lsrk	25	at>=3	true	refused
+frame_hooks.lsrk	27	and	or	refused
+frame_hooks.lsrk	27	!=	==	refused
+frame_hooks.lsrk	27	at==0 and hooks.first!=0	false	refused
+frame_hooks.lsrk	28	!=	==	refused
+frame_hooks.lsrk	28	at==1 and hooks.second!=0	true	refused
+frame_hooks.lsrk	28	at==1 and hooks.second!=0	false	refused
+frame_hooks.lsrk	29	==	!=	refused
+frame_hooks.lsrk	29	and	or	refused
+frame_hooks.lsrk	29	at==2 and hooks.third!=0	false	refused
+frame_hooks.lsrk	42	or	and	refused
+frame_hooks.lsrk	42	==	!=	refused
+frame_hooks.lsrk	42	phase.taken or phase.draw==0	false	refused
+frame_hooks.lsrk	47	not	(removed)	refused
+frame_hooks.lsrk	47	not phase.taken or phase.draw!=draw	true	refused
+frame_hooks.lsrk	48	false	true	refused
+frame_hooks.lsrk	55	<	<=	refused
+frame_hooks.lsrk	57	>=	>	refused
+frame_hooks.lsrk	57	true	false	refused
+frame_hooks.lsrk	57	p>=high.len	true	refused
+frame_hooks.lsrk	57	p>=high.len	false	refused
+frame_hooks.lsrk	59	<	<=	refused
+frame_hooks.lsrk	59	p<revisions.len	false	refused
+frame_hooks.lsrk	60	now<high[p]	true	refused
+frame_hooks.lsrk	61	false	true	refused
+frame_hooks.lsrk	64	false	true	refused
+frame_hooks.lsrk	67	<	<=	refused
+frame_hooks.lsrk	67	i<revisions.len	true	refused
+frame_hooks.lsrk	68	now<high[i]	false	refused
+frame_hooks.lsrk	68	now<high[i]	true	refused
+frame_hooks.lsrk	68	<	<=	refused
+frame_hooks.lsrk	74	walk and visited>removed	true	refused
+frame_hooks.lsrk	74	and	or	refused
+observer.lsrk	6	left.sort<right.sort	true	refused
+observer.lsrk	6	<	<=	refused
+observer.lsrk	7	left.sort>right.sort	false	refused
+observer.lsrk	7	>	>=	refused
+observer.lsrk	8	owners!=2	true	refused
+observer.lsrk	8	owners!=2	false	refused
+observer.lsrk	9	left.part<right.part	true	refused
+observer.lsrk	10	left.part>right.part	false	refused
+observer.lsrk	10	>	>=	refused
+observer.lsrk	10	left.part>right.part	true	refused
+observer.lsrk	23	!=	==	refused
+observer.lsrk	23	and	or	refused
+observer.lsrk	23	!=	==	refused
+observer.lsrk	23	and	or	refused
+observer.lsrk	23	and	or	refused
+observer.lsrk	23	and	or	refused
+observer.lsrk	23	!=	==	refused
+observer.lsrk	26	or	and	refused
+observer.lsrk	26	used==0 or used>entries.len	true	refused
+observer.lsrk	26	used==0 or used>entries.len	false	refused
+observer.lsrk	26	==	!=	refused
+observer.lsrk	31	or	and	refused
+observer.lsrk	31	>	>=	refused
+observer.lsrk	31	index>count or index==0xffffffff	false	refused
+observer.lsrk	31	==	!=	refused
+observer.lsrk	33	==	!=	refused
+observer.lsrk	33	index==count	true	refused
+observer.lsrk	33	index==count	false	refused
+observer.lsrk	34	fresh	true	refused
+observer.lsrk	34	fresh	false	refused
+observer.lsrk	38	==	!=	refused
+observer.lsrk	38	index==0xffffffff	true	refused
+observer.lsrk	39	not	(removed)	refused
+observer.lsrk	39	not	(removed)	refused
+observer.lsrk	45	after==0xffffffffffffffff	true	refused
+observer.lsrk	45	after==0xffffffffffffffff	false	refused
+observer.lsrk	46	or	and	refused
+observer.lsrk	46	==	!=	refused
+observer.lsrk	46	eager or before==after	false	refused
+observer.lsrk	46	eager or before==after	true	refused

@@ -429,3 +429,14 @@ Acquire only after a miss in this view. During release read the
 token before compaction. A depth leak seed removes the acquisition
 without decrementing the reference. A size retirement may invalidate
 an old mark. Never match the index without the generation.
+
+## Frame, phases, order and spatial
+
+Frame and layers share rc_frame_hook. Producer and renderer use a
+fresh RcAdmit cursor per registration. The renderer owns RcBlendPhase
+and its revision high watermarks. Finish every rc_blend_expired
+query before updating any watermark. Spatial owns RcSpatialHooks.
+Order passes the first occupied slot of a touched chunk. Keep owner
+comparison in the provider's order even if the slot number changes.
+Records validates pose-order output before the eager check returns.
+See [the interfaces](EXPORTS.md#frame-dispatch-and-ordering).

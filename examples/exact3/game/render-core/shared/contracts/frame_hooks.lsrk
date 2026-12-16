@@ -1,0 +1,75 @@
+// Tags address immutable dispatch rows, never function addresses.
+// The post row supplies both frame and prepare-upload when installed.
+pub record RcPlainFrame:
+	draw: u32
+	upload: u32
+
+pub fn rc_frame_hook(plain,post: RcPlainFrame, installed,upload,writing: bool) -> u32:
+	if upload and not writing: return 0
+	var selected=plain
+	if installed: selected=post
+	if upload: return selected.upload
+	return selected.draw
+
+// Walk the three optional Registered::admit slots before pixel init.
+// A cursor belongs to this one registration attempt. Zero ends dispatch.
+pub record RcAdmit:
+	first: u32
+	second: u32
+	third: u32
+	next: u32
+
+pub fn rc_admit_next(edit hooks: RcAdmit) -> u32:
+	for i in 0..<3:
+		let at=hooks.next
+		if at>=3: return 0
+		hooks.next+=1
+		if at==0 and hooks.first!=0: return hooks.first
+		if at==1 and hooks.second!=0: return hooks.second
+		if at==2 and hooks.third!=0: return hooks.third
+	return 0
+
+// One renderer owns a blended cache. Take its dispatch loan while
+// drawing and restore it before another phase or a view retirement.
+pub record RcBlendPhase:
+	draw: u32
+	count: u32
+	forget: u32
+	work: u32
+	taken: bool
+
+pub fn rc_blend_take(edit phase: RcBlendPhase) -> u32:
+	if phase.taken or phase.draw==0: return 0
+	phase.taken=true
+	return phase.draw
+
+pub fn rc_blend_restore(edit phase: RcBlendPhase, draw: u32) -> bool:
+	if not phase.taken or phase.draw!=draw: return false
+	phase.taken=false
+	return true
+
+// Borrow both arrays before updating any watermark. Missing slots
+// have revision zero. Each retained order borrows the producer ids of
+// its deferred batches and expires if any of their revisions wrapped.
+pub fn rc_blend_expired(high,revisions: Slice[u64], producers: Slice[u32]) -> bool:
+	for i in 0..<producers.len:
+		let p=producers[i]
+		if p>=high.len: return true
+		var now: u64=0
+		if p<revisions.len: now=revisions[p]
+		if now<high[p]: return true
+	return false
+
+pub fn rc_blend_rebase(edit high: Slice[u64], revisions: Slice[u64]) -> bool:
+	var changed=false
+	for i in 0..<high.len:
+		var now: u64=0
+		if i<revisions.len: now=revisions[i]
+		if now<high[i]:
+			high[i]=now
+			changed=true
+	return changed
+
+pub fn rc_blend_forget(removed,visited: u64, walk: bool) -> u64:
+	if walk and visited>removed: return visited
+	return removed

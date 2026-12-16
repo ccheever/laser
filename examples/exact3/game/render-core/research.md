@@ -1216,3 +1216,23 @@ Test whether one call per view reduces the overhead before adding new
 syntax. A separate profile should drive both active paths. No review
 was convened under the lane restriction. Astra 6.3, Fable and Neon
 remain open.
+
+## Frame and order handoff
+
+The renderer takes the blended draw callback for a single draw and
+must restore that same id. A second take is refused. A wrapped
+revision can affect orders in every view, so check expiry across
+the retained set before lowering high watermarks. The tests cover
+equal revisions, a lower revision, a missing slot and a foreign
+producer id. The order comparator accepts provider owner order
+separately from interned owner identity. A slot move preserves the
+comparison key. None of these standalone tests earns integration
+credit before the consumers switch over.
+
+### Read-only record prefix proposal
+
+Support the checked read-only prefix of a record slice, including
+zero length. Preserve the original owner and end the derived loan
+before a mutable edit. Reject an oversized prefix before accessing
+any element. Compare with the explicit used count in observer.lsrk
+and a Rust slice on equal lengths and the same unsuccessful requests.

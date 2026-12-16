@@ -761,3 +761,12 @@ witness used a local mode value that shadowed the generated mutable
 parameter of the same name. A scalar-to-pointer cast then compiled
 and crashed with SIGSEGV. The harness now reserves its internal names
 and rejects a collision before compiling. This was a harness defect.
+
+### Spatial observer prefix on 3214567e
+
+A record array's read loan rejected `rows.as_slice().take(0)` with
+LSR0107. An empty fixed array returned LSR0102 because the length
+must be positive. The observer takes (entries, used) and checks
+used against the backing length, including the empty case. A
+read-only prefix operation for record rows, with the same lifetime
+as the backing slice, would avoid carrying an extra live count.

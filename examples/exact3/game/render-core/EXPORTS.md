@@ -370,3 +370,32 @@ rc_msaa_compact implement targeted retirement, stale marks and the
 seeded faults. Issue a release on bit zero. A last reference returns
 the retired view and texture just after the new live prefix. Destroy
 in that order. Rebuild with the selected sample mode and empty roots.
+
+### Frame dispatch and ordering
+
+Import frame_hooks.lsrk from shared/contracts. RcPlainFrame holds
+nonzero table indices for drawing and upload preparation. Supply the
+plain and post tables to rc_frame_hook. Select post only when installed.
+An idle upload returns zero. Zero on a draw or active upload reports
+missing registration. RcAdmit holds the three registration slots.
+Start next at zero. Call rc_admit_next until zero, dispatching each
+returned hook before pixel initialization.
+
+RcBlendPhase holds draw, count, forget and work callbacks. Pair each
+successful rc_blend_take with rc_blend_restore of that exact draw id.
+Run rc_blend_expired on each deferred order before rc_blend_rebase
+lowers any high watermark. Missing producers have revision zero.
+The rebase result reports whether any high watermark fell. Pass
+the removed and visited counts to rc_blend_forget with the walk seed.
+
+Import observer.lsrk beside types.lsrk. Pass the provider's owner
+comparison into rc_entry_order. The RcOrderEntry slot never breaks
+a tie. RcSpatialHooks installs write_run, plan, report, sort and sync
+as a set. A false rc_observer_install result leaves the unit observer
+in place. Lend only the used prefix to rc_observer_touch. An empty
+or invalid prefix gives the absent row sentinel. rc_observer_changed
+requests queueing on bit zero, extension of all four columns on bit
+one and an id reset on bit two. rc_observer_moved requests queueing
+only for a tracked row outside its fitted cell. Pass the registered
+pose rule's result to rc_pose_result. Zero refuses the reserved key,
+one keeps the order, two asks the list to rekey the surviving record.

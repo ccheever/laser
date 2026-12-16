@@ -17,16 +17,16 @@ The 13 complete sources cover 2,581 lines and the 40 partial
 sources cover 15,669. Rung 3 includes all 53 sources and 74
 test files, totaling 41,397 lines. The 19-line Cargo and Bun registration
 test remains at rung zero. No files are at rungs 1, 2 or 4.
-[SEAMS.tsv](SEAMS.tsv) has 36 published interfaces, 7 in use
-throughout their consumers and 65 still open. Those counts include
+[SEAMS.tsv](SEAMS.tsv) has 43 published interfaces, 7 in use
+throughout their consumers and 58 still open. Those counts include
 external dependencies and overlap in source lines.
 
 The [joined run](evidence.json) verified 376 functions on each target.
 Lean approved 1,841 of 2,363 sites with 522 runtime checks.
 The 98 import probes covered 484 fields. All 251 differential tests
 (14,350 rows) and 11 shared tests passed on native O3, native ASan
-and UBSan, Pilot and Wasm. Standalone handoffs passed 19 tests per
-target and rejected 439 sampled edits. All 491 directed faults were
+and UBSan, Pilot and Wasm. Standalone handoffs passed 26 tests per
+target and rejected 519 sampled edits. All 491 directed faults were
 refused. The cumulative sample rejected 2,742 of 2,840 changes.
 See the [survivors](mutation-survivors.tsv) for the 98 exceptions.
 
@@ -834,3 +834,16 @@ The buffer bridge now uses fully qualified calls throughout.
 Two attempts to reuse the scratch directory stopped at
 `FileExistsError` for overlay and baked-deps. I moved those prior
 build products aside and restarted the schedule and integration checks.
+
+The first blended revision test rejected a misindented block. The
+spatial observer replay hit LSR0107 on a record prefix and LSR0102
+on a zero-length array. Passing the used count explicitly fixed the
+empty-prefix test. All seven additional callback and order tests
+passed on four configurations and refused all 80 sampled changes.
+The seven interfaces are published for adoption.
+
+The mid-run audit stopped at `buffers.rs, device/view_buffers.lsrk`.
+The emitter archive predates this new source. Auditing the same
+published contracts on their recorded 2ecfcde0ae production baseline
+passed with 43 published, seven adopted and 58 open interfaces.
+The newer device code needs its own completed run before promotion.

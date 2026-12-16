@@ -5,11 +5,15 @@
     "attachments_test.lsrk": "9041088baae9f7dbaf6afa0ab274364d0ee90bbd5dca9a843e6bfbbcfb685ba5",
     "declarations.lsrk": "d2f3b2a1f9441313211b3b4047fd6b7e86949401eaf94fa28f7d7256a5940965",
     "declarations_test.lsrk": "15b6b555dc8accc5f1ee29a8db4048bd1659ae1c4b12e58524c3a0b46720e9c5",
+    "frame_hooks.lsrk": "2754bde8ed8094757b0c75697aeb43e2a905085f7461c0845086995d59baaf56",
+    "frame_hooks_test.lsrk": "3c595e8ce69e4edfb254f7403114e444542286567b4d15f14677314a816e2177",
     "instance.lsrk": "3407c613cbf6936c1aa61831eb0e0a538b1b0b9c499d1abadeb73cbcee09aa23",
     "instance_rows.lsrk": "07f7225154a1cd734933334d0dd2f2c8178883241f1344608139a3aae9e10464",
     "instance_rows_test.lsrk": "95519b505953543957fc8e88fbc021fe41efa3d90d0189707d96607057e9d6bb",
     "instance_slots.lsrk": "b9c789429e862b002c6b4035634c1c7a2a1d0ba05dfc716b1de18a85d045f7f3",
     "instance_slots_test.lsrk": "49550cb1a10c49dcddaff2745bd77f2c85a3d4e3e422f65e9d6796fe7991ae50",
+    "observer.lsrk": "cf53ec5ca6e5b2531d0842b95a5931cd6473e9ab53fde611f36718a716955e7d",
+    "observer_test.lsrk": "e601a1e7bab71a100f54c820b3b344e0b8008422ee44ad904c729902397e64dc",
     "passes.lsrk": "d0543805a29f68070aa10f37ae9bdc832f84e6e7ad557d6ee26888dafd1d0aab",
     "passes_test.lsrk": "db7f12708f1debdf70392bfc91bc6a344f79179512867b1556812ed4929f3e91",
     "payload.lsrk": "1ef58638be35e798a3a48a2960d994a198fae78427f61943268d1fa69a63ee90",
@@ -27,7 +31,7 @@
     "writer.lsrk": "a90e54f4d50c37d38b5c45d8c683367a0d24259c2f1e3cc696399762333e2932",
     "writer_test.lsrk": "6ea6f4bcc60a33f34dff3d8c67df55a008fab33d07c550819611e43f8359ed1a"
   },
-  "sampled": 439,
+  "sampled": 519,
   "tests": {
     "attachments_test.lsrk": {
       "native": 2,
@@ -43,6 +47,13 @@
       "wasm_approved": 11,
       "wasm_total": 16
     },
+    "frame_hooks_test.lsrk": {
+      "native": 4,
+      "wasm": 4,
+      "native_arms": 3,
+      "wasm_approved": 24,
+      "wasm_total": 27
+    },
     "instance_rows_test.lsrk": {
       "native": 1,
       "wasm": 1,
@@ -56,6 +67,13 @@
       "native_arms": 3,
       "wasm_approved": 2,
       "wasm_total": 4
+    },
+    "observer_test.lsrk": {
+      "native": 3,
+      "wasm": 3,
+      "native_arms": 3,
+      "wasm_approved": 6,
+      "wasm_total": 6
     },
     "passes_test.lsrk": {
       "native": 2,
