@@ -1,0 +1,16 @@
+pub fn test_mime_encoding() -> bool:
+	var dst: FixedArray[u8,64]=fixed_new()
+	dst[0]=31
+	if ph_mime(s: b"\xff", size: 1, limit: 1, images: true, videos: true, edit dst: dst.as_mut_slice())!=(as_u64(6)<<32): return false
+	if dst[0]!=31: return false
+	let good=ph_mime(s: b"\xc3\xbf", size: 1, limit: 1, images: true, videos: true, edit dst: dst.as_mut_slice())
+	return (good>>32)==3 and dst.as_slice().eq_at(6,b"\xc3\xbf")
+
+pub fn test_mime_exact() -> bool:
+	var dst: FixedArray[u8,56]=fixed_new()
+	let short=ph_mime(s: b"Z", size: 1, limit: 1, images: true, videos: true, edit dst: dst.as_mut_slice().tail_mut(2))
+	if short!=(as_u64(5)<<32): return false
+	let exact=ph_mime(s: b"Z", size: 1, limit: 1, images: true, videos: true, edit dst: dst.as_mut_slice().tail_mut(1))
+	if exact!=(as_u64(3)<<32)+55 or dst[55]!=116: return false
+	let spare=ph_mime(s: b"Z", size: 1, limit: 1, images: true, videos: true, edit dst: dst.as_mut_slice())
+	return spare==exact and dst[54]==116

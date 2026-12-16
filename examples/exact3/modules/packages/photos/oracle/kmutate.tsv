@@ -1,206 +1,206 @@
 file	line	class	was	became	result	seconds	source
-lib.lsrk	6	1	i<uri.len	false	refused	4	while i<uri.len:
-lib.lsrk	6	1	<	<=	refused	7	while i<uri.len:
-lib.lsrk	7	1	or	and	refused	7	if uri[i]<48 or uri[i]>57: break
-lib.lsrk	7	1	uri[i]<48 or uri[i]>57	true	refused	7	if uri[i]<48 or uri[i]>57: break
+lib.lsrk	6	1	i<uri.len	false	refused	1	while i<uri.len:
+lib.lsrk	6	1	<	<=	refused	4	while i<uri.len:
+lib.lsrk	7	1	or	and	refused	3	if uri[i]<48 or uri[i]>57: break
+lib.lsrk	7	1	uri[i]<48 or uri[i]>57	true	refused	5	if uri[i]<48 or uri[i]>57: break
 lib.lsrk	7	1	uri[i]<48 or uri[i]>57	false	refused	2	if uri[i]<48 or uri[i]>57: break
-lib.lsrk	16	1	uri.len>=38 and uri.eq_at(0,b"content://media/external/images/media/")	false	refused	3	if uri.len>=38 and uri.eq_at(0,b"content://media/external/images/media/"):
-lib.lsrk	16	1	and	or	refused	5	if uri.len>=38 and uri.eq_at(0,b"content://media/external/images/media/"):
-lib.lsrk	18	1	>=	>	SURVIVED	3	else if uri.len>=37 and uri.eq_at(0,b"content://media/external/video/media/"):
-lib.lsrk	18	1	and	or	refused	8	else if uri.len>=37 and uri.eq_at(0,b"content://media/external/video/media/"):
-lib.lsrk	21	1	and	or	refused	4	else if uri.len>=23 and uri.eq_at(0,b"content://media/picker/"):
-lib.lsrk	21	1	uri.len>=23 and uri.eq_at(0,b"content://media/picker/")	true	refused	10	else if uri.len>=23 and uri.eq_at(0,b"content://media/picker/"):
-lib.lsrk	21	1	uri.len>=23 and uri.eq_at(0,b"content://media/picker/")	false	refused	8	else if uri.len>=23 and uri.eq_at(0,b"content://media/picker/"):
-lib.lsrk	21	1	>=	>	SURVIVED	4	else if uri.len>=23 and uri.eq_at(0,b"content://media/picker/"):
-lib.lsrk	23	1	or	and	refused	9	if end==23 or uri.len-end<47: return 0
-lib.lsrk	23	1	end==23 or uri.len-end<47	false	refused	7	if end==23 or uri.len-end<47: return 0
-lib.lsrk	23	1	end==23 or uri.len-end<47	true	refused	5	if end==23 or uri.len-end<47: return 0
-lib.lsrk	23	1	<	<=	SURVIVED	5	if end==23 or uri.len-end<47: return 0
-lib.lsrk	23	1	==	!=	refused	4	if end==23 or uri.len-end<47: return 0
-lib.lsrk	24	1	not uri.eq_at(end,b"/com.android.providers.media.photopicker/media/")	false	refused	7	if not uri.eq_at(end,b"/com.android.providers.media.photopicker/media/"): return 0
-lib.lsrk	28	1	start>=uri.len or ph_digits(uri:, start:)!=uri.len	true	refused	4	if start>=uri.len or ph_digits(uri:, start:)!=uri.len: return 0
-lib.lsrk	28	1	>=	>	refused	5	if start>=uri.len or ph_digits(uri:, start:)!=uri.len: return 0
-lib.lsrk	28	1	or	and	refused	2	if start>=uri.len or ph_digits(uri:, start:)!=uri.len: return 0
-lib.lsrk	28	1	start>=uri.len or ph_digits(uri:, start:)!=uri.len	false	refused	3	if start>=uri.len or ph_digits(uri:, start:)!=uri.len: return 0
-lib.lsrk	36	1	<	<=	refused	9	if q.len<2: return 4
-lib.lsrk	36	1	q.len<2	true	refused	4	if q.len<2: return 4
-lib.lsrk	37	1	op==4	false	refused	6	if op==4: q[0]=1
-lib.lsrk	37	1	op==4	true	refused	2	if op==4: q[0]=1
-lib.lsrk	37	1	==	!=	refused	5	if op==4: q[0]=1
-lib.lsrk	38	1	==	!=	refused	2	if op==1:
-lib.lsrk	38	1	op==1	true	refused	6	if op==1:
-lib.lsrk	38	1	op==1	false	refused	2	if op==1:
-lib.lsrk	39	1	q[0]!=0	false	refused	5	if q[0]!=0: return 2
-lib.lsrk	39	1	q[0]!=0	true	refused	6	if q[0]!=0: return 2
+lib.lsrk	16	1	uri.len>=38 and uri.eq_at(0,b"content://media/external/images/media/")	false	refused	7	if uri.len>=38 and uri.eq_at(0,b"content://media/external/images/media/"):
+lib.lsrk	16	1	and	or	refused	1	if uri.len>=38 and uri.eq_at(0,b"content://media/external/images/media/"):
+lib.lsrk	18	1	>=	>	SURVIVED	6	else if uri.len>=37 and uri.eq_at(0,b"content://media/external/video/media/"):
+lib.lsrk	18	1	and	or	refused	2	else if uri.len>=37 and uri.eq_at(0,b"content://media/external/video/media/"):
+lib.lsrk	21	1	and	or	refused	1	else if uri.len>=23 and uri.eq_at(0,b"content://media/picker/"):
+lib.lsrk	21	1	uri.len>=23 and uri.eq_at(0,b"content://media/picker/")	true	refused	1	else if uri.len>=23 and uri.eq_at(0,b"content://media/picker/"):
+lib.lsrk	21	1	uri.len>=23 and uri.eq_at(0,b"content://media/picker/")	false	refused	3	else if uri.len>=23 and uri.eq_at(0,b"content://media/picker/"):
+lib.lsrk	21	1	>=	>	SURVIVED	3	else if uri.len>=23 and uri.eq_at(0,b"content://media/picker/"):
+lib.lsrk	23	1	or	and	refused	3	if end==23 or uri.len-end<47: return 0
+lib.lsrk	23	1	end==23 or uri.len-end<47	false	refused	3	if end==23 or uri.len-end<47: return 0
+lib.lsrk	23	1	end==23 or uri.len-end<47	true	refused	1	if end==23 or uri.len-end<47: return 0
+lib.lsrk	23	1	<	<=	SURVIVED	3	if end==23 or uri.len-end<47: return 0
+lib.lsrk	23	1	==	!=	refused	1	if end==23 or uri.len-end<47: return 0
+lib.lsrk	24	1	not uri.eq_at(end,b"/com.android.providers.media.photopicker/media/")	false	refused	1	if not uri.eq_at(end,b"/com.android.providers.media.photopicker/media/"): return 0
+lib.lsrk	28	1	start>=uri.len or ph_digits(uri:, start:)!=uri.len	true	refused	1	if start>=uri.len or ph_digits(uri:, start:)!=uri.len: return 0
+lib.lsrk	28	1	>=	>	refused	1	if start>=uri.len or ph_digits(uri:, start:)!=uri.len: return 0
+lib.lsrk	28	1	or	and	refused	3	if start>=uri.len or ph_digits(uri:, start:)!=uri.len: return 0
+lib.lsrk	28	1	start>=uri.len or ph_digits(uri:, start:)!=uri.len	false	refused	2	if start>=uri.len or ph_digits(uri:, start:)!=uri.len: return 0
+lib.lsrk	36	1	<	<=	refused	5	if q.len<2: return 4
+lib.lsrk	36	1	q.len<2	true	refused	1	if q.len<2: return 4
+lib.lsrk	37	1	op==4	false	refused	2	if op==4: q[0]=1
+lib.lsrk	37	1	op==4	true	refused	1	if op==4: q[0]=1
+lib.lsrk	37	1	==	!=	refused	1	if op==4: q[0]=1
+lib.lsrk	38	1	==	!=	refused	1	if op==1:
+lib.lsrk	38	1	op==1	true	refused	1	if op==1:
+lib.lsrk	38	1	op==1	false	refused	1	if op==1:
+lib.lsrk	39	1	q[0]!=0	false	refused	1	if q[0]!=0: return 2
+lib.lsrk	39	1	q[0]!=0	true	refused	1	if q[0]!=0: return 2
 lib.lsrk	40	1	given and ph_validate_android_media_uri(uri)==0	false	refused	5	if given and ph_validate_android_media_uri(uri)==0: return 3
 lib.lsrk	40	1	==	!=	refused	4	if given and ph_validate_android_media_uri(uri)==0: return 3
-lib.lsrk	40	1	and	or	refused	3	if given and ph_validate_android_media_uri(uri)==0: return 3
-lib.lsrk	42	1	v==18446744073709551615	true	refused	3	if v==18446744073709551615: return 4
-lib.lsrk	43	1	==	!=	refused	5	if op==1: return 0
-lib.lsrk	43	1	op==1	false	refused	4	if op==1: return 0
+lib.lsrk	40	1	and	or	refused	7	if given and ph_validate_android_media_uri(uri)==0: return 3
+lib.lsrk	42	1	v==18446744073709551615	true	refused	1	if v==18446744073709551615: return 4
+lib.lsrk	43	1	==	!=	refused	3	if op==1: return 0
+lib.lsrk	43	1	op==1	false	refused	2	if op==1: return 0
 lib.lsrk	43	1	op==1	true	refused	5	if op==1: return 0
-native.lsrk	8	1	and	or	refused	6	if c>=65 and c<=90: c+=32
-native.lsrk	14	1	or	and	refused	1	if ph_mime_eq(s:, word: b"image/jpeg") or ph_mime_eq(s:, word: b"image/png"): return 1
-native.lsrk	31	1	not base_whitespace(as_u32(part))	true	refused	4	if not base_whitespace(as_u32(part)):
+native.lsrk	6	1	<	<=	refused	0	for i in 0..<s.len:
+native.lsrk	14	1	ph_mime_eq(s:, word: b"image/jpeg") or ph_mime_eq(s:, word: b"image/png")	false	refused	4	if ph_mime_eq(s:, word: b"image/jpeg") or ph_mime_eq(s:, word: b"image/png"): return 1
+native.lsrk	17	1	ph_mime_eq(s:, word: b"video/mp4") or ph_mime_eq(s:, word: b"video/quicktime") or ph_mime_eq(s:, word: b"video/webm")	false	refused	2	if ph_mime_eq(s:, word: b"video/mp4") or ph_mime_eq(s:, word: b"video/quicktime") or ph_mime_eq(s:, word: b"video/webm"): return 2
+native.lsrk	30	1	as_u32(part)==4294967295	false	SURVIVED	8	if as_u32(part)==4294967295: return as_u64(6)<<32
+native.lsrk	32	1	start==s.len	false	refused	3	if start==s.len: start=i
+native.lsrk	32	1	start==s.len	true	refused	1	if start==s.len: start=i
 native.lsrk	41	1	kind==2 and not videos	false	refused	6	if kind==2 and not videos: n=ph_put(edit dst:, at: n, v: b"video MIME `")
-native.lsrk	42	1	!=	==	refused	5	let error=n!=0
-native.lsrk	43	1	n>dst.len or norm.len>dst.len-n	true	refused	5	if n>dst.len or norm.len>dst.len-n: return as_u64(5)<<32
-native.lsrk	59	1	id.len==0 or id.len>256	true	refused	5	if id.len==0 or id.len>256: return false
-native.lsrk	59	1	id.len==0 or id.len>256	false	refused	2	if id.len==0 or id.len>256: return false
-native.lsrk	61	1	<	<=	refused	2	for i in 0..<id.len:
-native.lsrk	63	1	and	or	SURVIVED	3	if c==46 and dot: return false
-native.lsrk	65	1	<=	<	SURVIVED	4	if (c>=48 and c<=57) or (c>=65 and c<=90) or (c>=97 and c<=122): continue
-native.lsrk	65	1	and	or	refused	4	if (c>=48 and c<=57) or (c>=65 and c<=90) or (c>=97 and c<=122): continue
-native.lsrk	67	1	true	false	refused	3	return true
-native.lsrk	77	1	s[2]<1	false	refused	5	if s[2]<1: s[2]=1
-native.lsrk	88	1	==	!=	refused	4	if op==1:
-native.lsrk	91	1	op==2	true	refused	5	if op==2:
-native.lsrk	92	1	not	(removed)	refused	4	if ph_validate_android_media_uri(uri)!=kind and not (uri.len>=23 and uri.eq_at(0,b"content://media/picker/")): return 4
-native.lsrk	99	1	n<=dst.len	false	refused	4	if n<=dst.len: s[4]=next
-native.lsrk	101	1	op==4	false	refused	2	if op==4: s[3]+=1
-native.lsrk	101	1	==	!=	refused	2	if op==4: s[3]+=1
-native.lsrk	107	1	destroyed	true	refused	1	if destroyed: return 4
-native.lsrk	108	1	==	!=	refused	4	if base_compare(a: name, b: b"pickMedia")==0: return 1
-native.lsrk	109	1	==	!=	refused	7	if base_compare(a: name, b: b"queryLibrary")==0: return 2
-native.lsrk	118	1	kind==1	false	SURVIVED	5	if kind==1: return ph_put(edit dst:, at: n, v: b"\",\"kind\":\"image\"}")
-native.lsrk	118	1	kind==1	true	SURVIVED	6	if kind==1: return ph_put(edit dst:, at: n, v: b"\",\"kind\":\"image\"}")
-native.lsrk	118	1	==	!=	SURVIVED	3	if kind==1: return ph_put(edit dst:, at: n, v: b"\",\"kind\":\"image\"}")
-native.lsrk	123	1	<	<=	refused	3	if policy.len<4: return 1
+native.lsrk	43	1	n>dst.len or norm.len>dst.len-n	true	refused	2	if n>dst.len or norm.len>dst.len-n: return as_u64(5)<<32
+native.lsrk	46	1	<=	<	refused	4	if c>=65 and c<=90: c+=32
+native.lsrk	50	1	==	!=	refused	3	if kind==0: n=ph_put(edit dst:, at: n, v: b"` is not an allowed raster image or video format")
+native.lsrk	52	1	>	>=	SURVIVED	8	if n>dst.len: return as_u64(5)<<32
+native.lsrk	52	1	n>dst.len	true	refused	4	if n>dst.len: return as_u64(5)<<32
+native.lsrk	59	1	>	>=	refused	5	if id.len==0 or id.len>256: return false
+native.lsrk	63	1	and	or	refused	1	if c==46 and dot: return false
+native.lsrk	65	1	and	or	refused	2	if (c>=48 and c<=57) or (c>=65 and c<=90) or (c>=97 and c<=122): continue
+native.lsrk	66	1	false	true	refused	1	if c!=45 and c!=95 and c!=46: return false
+native.lsrk	90	1	s[3]>=s[2]	false	refused	2	if s[3]>=s[2]: return 3
+native.lsrk	109	1	base_compare(a: name, b: b"queryLibrary")==0	true	refused	3	if base_compare(a: name, b: b"queryLibrary")==0: return 2
 native.lsrk	134	1	==	!=	refused	1	if completed==5:
-native.lsrk	135	1	failed	false	refused	3	if failed: return 7
-native.lsrk	145	1	tag==0	false	SURVIVED	6	if tag==0: return ph_put(edit dst:, at: 0, v: b"Android MediaStore URI kind does not match MIME type")
-native.lsrk	148	1	tag==3	true	SURVIVED	3	if tag==3: return ph_put(edit dst:, at: 0, v: b"UnknownOperation")
-native.lsrk	162	1	take	true	SURVIVED	10	if take: count[0]=0
-native.lsrk	168	1	not	(removed)	refused	6	return not owned and holds
-native.lsrk	185	1	result==2	false	SURVIVED	4	if result==2: next=9
-native.lsrk	186	1	result==1	true	SURVIVED	3	else if result==1:
-native.lsrk	190	1	pushed==18446744073709551615	true	refused	4	if pushed==18446744073709551615: return 10
-native.lsrk	198	1	previous==4	false	SURVIVED	3	else if previous==4:
-native.lsrk	201	1	previous==5	true	SURVIVED	3	else if previous==5: next=6
-native.lsrk	211	1	<	<=	refused	3	if frame.len<3 or state.len<6: return 0
-native.lsrk	226	1	==	!=	refused	8	if previous==2 or previous==3:
-queue.lsrk	7	1	or	and	refused	8	if q.len<1 or q[0]>as_u64((q.len-1)/2): return 18446744073709551615
-queue.lsrk	7	1	q.len<1 or q[0]>as_u64((q.len-1)/2)	true	refused	14	if q.len<1 or q[0]>as_u64((q.len-1)/2): return 18446744073709551615
-queue.lsrk	10	1	op==4	true	refused	5	if op==4:
-queue.lsrk	10	1	op==4	false	refused	3	if op==4:
-queue.lsrk	13	1	==	!=	refused	7	if op==3:
-queue.lsrk	13	1	op==3	true	refused	4	if op==3:
-queue.lsrk	13	1	op==3	false	refused	5	if op==3:
-queue.lsrk	14	1	==	!=	refused	7	if end==1: return 0
-queue.lsrk	17	1	i<end	false	refused	3	while i<end:
-queue.lsrk	18	1	q[i]>=id	true	refused	5	if q[i]>=id: break
-queue.lsrk	18	1	>=	>	refused	3	if q[i]>=id: break
-queue.lsrk	20	1	==	!=	refused	7	if i<end and q[i]==id:
-queue.lsrk	20	1	<	<=	refused	8	if i<end and q[i]==id:
-queue.lsrk	20	1	i<end and q[i]==id	false	refused	6	if i<end and q[i]==id:
-queue.lsrk	20	1	i<end and q[i]==id	true	refused	10	if i<end and q[i]==id:
-queue.lsrk	22	1	==	!=	refused	4	if op==1:
-queue.lsrk	22	1	op==1	false	refused	5	if op==1:
+native.lsrk	146	1	tag==1	true	refused	3	if tag==1: return ph_put(edit dst:, at: 0, v: b"OutOfBeta")
+native.lsrk	148	1	tag==3	true	refused	3	if tag==3: return ph_put(edit dst:, at: 0, v: b"UnknownOperation")
+native.lsrk	148	1	==	!=	refused	4	if tag==3: return ph_put(edit dst:, at: 0, v: b"UnknownOperation")
+native.lsrk	162	1	take	true	refused	1	if take: count[0]=0
+native.lsrk	179	1	previous==0	true	refused	1	if previous==0:
+native.lsrk	184	1	==	!=	refused	3	else if previous==1:
+native.lsrk	185	1	==	!=	refused	2	if result==2: next=9
+native.lsrk	197	1	previous==3	true	refused	3	else if previous==3: next=4
+native.lsrk	197	1	==	!=	refused	2	else if previous==3: next=4
+native.lsrk	198	1	==	!=	refused	3	else if previous==4:
+native.lsrk	198	1	previous==4	false	refused	4	else if previous==4:
+native.lsrk	214	1	through and q.len>0 and q[0]>0	true	refused	4	if through and q.len>0 and q[0]>0:
+native.lsrk	226	1	previous==2 or previous==3	false	refused	1	if previous==2 or previous==3:
+native.lsrk	227	1	previous==3	true	refused	4	if previous==3: frame[1]+=1
+native.lsrk	228	1	<	<=	refused	3	if frame[1]<frame[2]:
+native.lsrk	241	1	or	and	refused	1	if span.len<2 or offset>18446744073709551615-as_u64(part.len): return false
+native.lsrk	246	1	not base_whitespace(as_u32(scalar))	false	refused	1	if not base_whitespace(as_u32(scalar)):
+native.lsrk	246	1	not	(removed)	refused	3	if not base_whitespace(as_u32(scalar)):
+native.lsrk	259	1	used>dst.len	false	refused	2	if used>dst.len: return 4294967295
+native.lsrk	259	1	used>dst.len	true	refused	2	if used>dst.len: return 4294967295
+native.lsrk	266	1	n==dst.len	true	refused	3	if n==dst.len: return 4294967295
+queue.lsrk	7	1	or	and	refused	4	if q.len<1 or q[0]>as_u64((q.len-1)/2): return 18446744073709551615
+queue.lsrk	7	1	q.len<1 or q[0]>as_u64((q.len-1)/2)	true	refused	1	if q.len<1 or q[0]>as_u64((q.len-1)/2): return 18446744073709551615
+queue.lsrk	10	1	op==4	true	refused	1	if op==4:
+queue.lsrk	10	1	op==4	false	refused	4	if op==4:
+queue.lsrk	13	1	==	!=	refused	1	if op==3:
+queue.lsrk	13	1	op==3	true	refused	1	if op==3:
+queue.lsrk	13	1	op==3	false	refused	1	if op==3:
+queue.lsrk	14	1	==	!=	refused	1	if end==1: return 0
+queue.lsrk	17	1	i<end	false	refused	7	while i<end:
+queue.lsrk	18	1	q[i]>=id	true	refused	2	if q[i]>=id: break
+queue.lsrk	18	1	>=	>	refused	1	if q[i]>=id: break
+queue.lsrk	20	1	==	!=	refused	1	if i<end and q[i]==id:
+queue.lsrk	20	1	<	<=	refused	2	if i<end and q[i]==id:
+queue.lsrk	20	1	i<end and q[i]==id	false	refused	2	if i<end and q[i]==id:
+queue.lsrk	20	1	i<end and q[i]==id	true	refused	2	if i<end and q[i]==id:
+queue.lsrk	22	1	==	!=	refused	1	if op==1:
+queue.lsrk	22	1	op==1	false	refused	1	if op==1:
 queue.lsrk	25	1	op==2	true	refused	3	if op==2:
-queue.lsrk	25	1	op==2	false	refused	5	if op==2:
-queue.lsrk	26	1	<	<=	refused	6	while i+2<end:
-queue.lsrk	32	1	!=	==	refused	6	if op!=1: return 0
-queue.lsrk	32	1	op!=1	true	refused	4	if op!=1: return 0
-queue.lsrk	33	1	q.len-end<2	false	refused	10	if q.len-end<2: return 18446744073709551615
+queue.lsrk	25	1	op==2	false	refused	4	if op==2:
+queue.lsrk	26	1	<	<=	refused	2	while i+2<end:
+queue.lsrk	32	1	!=	==	refused	1	if op!=1: return 0
+queue.lsrk	32	1	op!=1	true	refused	2	if op!=1: return 0
+queue.lsrk	33	1	q.len-end<2	false	refused	1	if q.len-end<2: return 18446744073709551615
 queue.lsrk	33	1	q.len-end<2	true	refused	4	if q.len-end<2: return 18446744073709551615
-queue.lsrk	35	1	>	>=	refused	4	while j>i:
+queue.lsrk	35	1	>	>=	refused	1	while j>i:
 queue.lsrk	51	1	or	and	refused	4	if q.len<4 or q[0]>q[1] or q[1]>as_u64((q.len-2)/2): return 1
-queue.lsrk	51	1	<	<=	refused	5	if q.len<4 or q[0]>q[1] or q[1]>as_u64((q.len-2)/2): return 1
-queue.lsrk	51	1	>	>=	refused	10	if q.len<4 or q[0]>q[1] or q[1]>as_u64((q.len-2)/2): return 1
-queue.lsrk	51	1	>	>=	refused	2	if q.len<4 or q[0]>q[1] or q[1]>as_u64((q.len-2)/2): return 1
-queue.lsrk	51	1	q.len<4 or q[0]>q[1] or q[1]>as_u64((q.len-2)/2)	true	refused	1	if q.len<4 or q[0]>q[1] or q[1]>as_u64((q.len-2)/2): return 1
-queue.lsrk	51	1	q.len<4 or q[0]>q[1] or q[1]>as_u64((q.len-2)/2)	false	refused	6	if q.len<4 or q[0]>q[1] or q[1]>as_u64((q.len-2)/2): return 1
-queue.lsrk	54	1	not push	false	refused	10	if not push:
-queue.lsrk	55	1	head==end	true	refused	3	if head==end: return 0
-queue.lsrk	57	1	q[0]==q[1]	true	refused	3	if q[0]==q[1]:
-queue.lsrk	61	1	==	!=	refused	11	if end==(q.len-2)/2:
+queue.lsrk	51	1	<	<=	refused	1	if q.len<4 or q[0]>q[1] or q[1]>as_u64((q.len-2)/2): return 1
+queue.lsrk	51	1	>	>=	refused	1	if q.len<4 or q[0]>q[1] or q[1]>as_u64((q.len-2)/2): return 1
+queue.lsrk	51	1	>	>=	refused	3	if q.len<4 or q[0]>q[1] or q[1]>as_u64((q.len-2)/2): return 1
+queue.lsrk	51	1	q.len<4 or q[0]>q[1] or q[1]>as_u64((q.len-2)/2)	true	refused	2	if q.len<4 or q[0]>q[1] or q[1]>as_u64((q.len-2)/2): return 1
+queue.lsrk	51	1	q.len<4 or q[0]>q[1] or q[1]>as_u64((q.len-2)/2)	false	refused	2	if q.len<4 or q[0]>q[1] or q[1]>as_u64((q.len-2)/2): return 1
+queue.lsrk	54	1	not push	false	refused	1	if not push:
+queue.lsrk	55	1	head==end	true	refused	1	if head==end: return 0
+queue.lsrk	57	1	q[0]==q[1]	true	refused	2	if q[0]==q[1]:
+queue.lsrk	61	1	==	!=	refused	1	if end==(q.len-2)/2:
 queue.lsrk	61	1	end==(q.len-2)/2	false	refused	3	if end==(q.len-2)/2:
 queue.lsrk	61	1	end==(q.len-2)/2	true	refused	1	if end==(q.len-2)/2:
-queue.lsrk	62	1	head==0	true	refused	4	if head==0: return 1
-queue.lsrk	62	1	==	!=	refused	3	if head==0: return 1
+queue.lsrk	62	1	head==0	true	refused	1	if head==0: return 1
+queue.lsrk	62	1	==	!=	refused	1	if head==0: return 1
 queue.lsrk	64	1	<	<=	refused	1	for i in 0..<live:
-reducer.lsrk	4	3	0	1	refused	9	return ph_put(edit dst:, at: 0, v: b"{\"session\":{},\"durable\":{\"assets\":[{\"id\":\"asset-1\",\"kind\":\"image\"}]}}")
-reducer.lsrk	11	1	base_validate(name)!=as_u64(name.len)	false	refused	8	if base_validate(name)!=as_u64(name.len): return 4294967294
-reducer.lsrk	11	1	base_validate(name)!=as_u64(name.len)	true	refused	7	if base_validate(name)!=as_u64(name.len): return 4294967294
-reducer.lsrk	11	1	!=	==	refused	9	if base_validate(name)!=as_u64(name.len): return 4294967294
-reducer.lsrk	11	3	4294967294	4294967293	refused	6	if base_validate(name)!=as_u64(name.len): return 4294967294
-reducer.lsrk	11	3	4294967294	4294967295	refused	7	if base_validate(name)!=as_u64(name.len): return 4294967294
-reducer.lsrk	12	1	or	and	refused	4	if not ph_valid(session) or not ph_valid(durable): return 4294967294
-reducer.lsrk	12	1	not	(removed)	refused	6	if not ph_valid(session) or not ph_valid(durable): return 4294967294
-reducer.lsrk	12	1	not ph_valid(session) or not ph_valid(durable)	true	refused	7	if not ph_valid(session) or not ph_valid(durable): return 4294967294
-reducer.lsrk	12	1	not ph_valid(session) or not ph_valid(durable)	false	refused	5	if not ph_valid(session) or not ph_valid(durable): return 4294967294
-reducer.lsrk	12	1	not	(removed)	refused	6	if not ph_valid(session) or not ph_valid(durable): return 4294967294
-reducer.lsrk	12	3	4294967294	4294967293	refused	7	if not ph_valid(session) or not ph_valid(durable): return 4294967294
-reducer.lsrk	12	3	4294967294	4294967295	refused	3	if not ph_valid(session) or not ph_valid(durable): return 4294967294
-reducer.lsrk	13	1	not ph_valid(payload) or base_validate(target)!=as_u64(target.len)	false	refused	8	if not ph_valid(payload) or base_validate(target)!=as_u64(target.len): return 4294967294
-reducer.lsrk	13	1	not	(removed)	refused	17	if not ph_valid(payload) or base_validate(target)!=as_u64(target.len): return 4294967294
-reducer.lsrk	13	1	or	and	refused	7	if not ph_valid(payload) or base_validate(target)!=as_u64(target.len): return 4294967294
-reducer.lsrk	13	1	not ph_valid(payload) or base_validate(target)!=as_u64(target.len)	true	refused	7	if not ph_valid(payload) or base_validate(target)!=as_u64(target.len): return 4294967294
-reducer.lsrk	13	1	!=	==	refused	6	if not ph_valid(payload) or base_validate(target)!=as_u64(target.len): return 4294967294
-reducer.lsrk	13	3	4294967294	4294967293	refused	12	if not ph_valid(payload) or base_validate(target)!=as_u64(target.len): return 4294967294
-reducer.lsrk	13	3	4294967294	4294967295	refused	28	if not ph_valid(payload) or base_validate(target)!=as_u64(target.len): return 4294967294
-reducer.lsrk	14	3	0	1	refused	5	var n=ph_put(edit dst:, at: 0, v: b"[")
-reducer.lsrk	17	1	==	!=	refused	14	if tag==1:
-reducer.lsrk	17	1	tag==1	false	refused	5	if tag==1:
-reducer.lsrk	17	1	tag==1	true	refused	9	if tag==1:
-reducer.lsrk	17	3	1	0	refused	10	if tag==1:
-reducer.lsrk	17	3	1	2	refused	7	if tag==1:
-reducer.lsrk	18	1	base_compare(a: name, b: b"pickMedia")==0	true	refused	4	if base_compare(a: name, b: b"pickMedia")==0:
-reducer.lsrk	18	1	base_compare(a: name, b: b"pickMedia")==0	false	refused	16	if base_compare(a: name, b: b"pickMedia")==0:
-reducer.lsrk	18	1	==	!=	refused	7	if base_compare(a: name, b: b"pickMedia")==0:
-reducer.lsrk	18	3	0	1	refused	11	if base_compare(a: name, b: b"pickMedia")==0:
-reducer.lsrk	19	1	false	true	refused	12	n=ph_reply(edit dst:, at: n, id:, err: false)
-reducer.lsrk	20	3	0	1	refused	6	n=ph_copy(edit dst:, at: n, s: durable, pos: ph_field(s: durable, start: 0, key: b"assets"))
-reducer.lsrk	22	1	base_compare(a: name, b: b"queryLibrary")==0	false	refused	18	if base_compare(a: name, b: b"queryLibrary")==0:
-reducer.lsrk	22	1	base_compare(a: name, b: b"queryLibrary")==0	true	refused	11	if base_compare(a: name, b: b"queryLibrary")==0:
-reducer.lsrk	22	1	==	!=	refused	12	if base_compare(a: name, b: b"queryLibrary")==0:
-reducer.lsrk	22	3	0	1	refused	8	if base_compare(a: name, b: b"queryLibrary")==0:
-reducer.lsrk	23	1	false	true	refused	8	n=ph_reply(edit dst:, at: n, id:, err: false)
-reducer.lsrk	24	3	0	1	refused	5	n=ph_copy(edit dst:, at: n, s: durable, pos: ph_field(s: durable, start: 0, key: b"assets"))
-schema.lsrk	7	3	0	1	refused	8	var n: u32=0
-schema.lsrk	8	1	not ms_put(edit dst:, edit n:, v: ph_declaration)	true	refused	11	if not ms_put(edit dst:, edit n:, v: ph_declaration): return -1
-schema.lsrk	8	1	not ms_put(edit dst:, edit n:, v: ph_declaration)	false	refused	7	if not ms_put(edit dst:, edit n:, v: ph_declaration): return -1
-schema.lsrk	8	1	not	(removed)	refused	16	if not ms_put(edit dst:, edit n:, v: ph_declaration): return -1
-schema.lsrk	8	2	-	+	refused	3	if not ms_put(edit dst:, edit n:, v: ph_declaration): return -1
-schema.lsrk	8	3	1	0	refused	4	if not ms_put(edit dst:, edit n:, v: ph_declaration): return -1
-schema.lsrk	8	3	1	2	refused	8	if not ms_put(edit dst:, edit n:, v: ph_declaration): return -1
-wire.lsrk	7	1	false	true	refused	7	var escape=false
-wire.lsrk	12	1	escape	false	refused	9	if escape: escape=false
-wire.lsrk	13	1	c==92	true	refused	6	else if c==92: escape=true
-wire.lsrk	14	1	c==34	true	refused	11	else if c==34:
-wire.lsrk	15	1	false	true	refused	8	quoted=false
-wire.lsrk	17	1	c==34	false	refused	7	else if c==34: quoted=true
-wire.lsrk	18	1	==	!=	refused	7	else if c==91 or c==123: depth+=1
-wire.lsrk	18	1	or	and	refused	2	else if c==91 or c==123: depth+=1
-wire.lsrk	18	1	c==91 or c==123	false	refused	5	else if c==91 or c==123: depth+=1
-wire.lsrk	18	1	==	!=	refused	6	else if c==91 or c==123: depth+=1
-wire.lsrk	19	1	c==93 or c==125	false	refused	4	else if c==93 or c==125:
-wire.lsrk	22	1	==	!=	refused	6	if depth==0: return i+1
-wire.lsrk	22	1	depth==0	false	refused	4	if depth==0: return i+1
-wire.lsrk	23	1	==	!=	refused	6	else if depth==0 and c==44: return i
-wire.lsrk	23	1	and	or	refused	11	else if depth==0 and c==44: return i
-wire.lsrk	23	1	depth==0 and c==44	false	refused	8	else if depth==0 and c==44: return i
-wire.lsrk	31	1	i<s.len and s[i]==34	false	refused	25	while i<s.len and s[i]==34:
-wire.lsrk	31	1	and	or	refused	9	while i<s.len and s[i]==34:
-wire.lsrk	33	1	or	and	refused	3	if end>=s.len or s[end]!=58: return s.len
-wire.lsrk	33	1	>=	>	refused	4	if end>=s.len or s[end]!=58: return s.len
-wire.lsrk	35	1	>=	>	refused	7	if end>=i+2 and base_compare(a: t.take(end-i-2), b: key)==0: return end+1
-wire.lsrk	35	1	end>=i+2 and base_compare(a: t.take(end-i-2), b: key)==0	true	refused	8	if end>=i+2 and base_compare(a: t.take(end-i-2), b: key)==0: return end+1
-wire.lsrk	37	1	i>=s.len or s[i]!=44	true	refused	3	if i>=s.len or s[i]!=44: break
-wire.lsrk	37	1	>=	>	SURVIVED	8	if i>=s.len or s[i]!=44: break
-wire.lsrk	37	1	or	and	refused	7	if i>=s.len or s[i]!=44: break
-wire.lsrk	45	1	not	(removed)	refused	7	if not ms_put(edit dst:, edit n:, v:): return 4294967295
-wire.lsrk	45	1	not ms_put(edit dst:, edit n:, v:)	true	refused	7	if not ms_put(edit dst:, edit n:, v:): return 4294967295
-wire.lsrk	45	1	not ms_put(edit dst:, edit n:, v:)	false	refused	11	if not ms_put(edit dst:, edit n:, v:): return 4294967295
-wire.lsrk	54	1	>=	>	refused	7	if pos>=s.len: return ph_put(edit dst:, at:, v: b"null")
-wire.lsrk	74	1	true	false	refused	9	while true:
-wire.lsrk	76	1	event==0	false	timeout	600	if event==0: return true
-wire.lsrk	78	1	!=	==	refused	6	if base_validate(s)!=as_u64(s.len): return false
-wire.lsrk	78	1	false	true	refused	4	if base_validate(s)!=as_u64(s.len): return false
-wire.lsrk	81	1	not	(removed)	refused	6	if not frames.push(0): return false
-wire.lsrk	81	1	not frames.push(0)	true	refused	7	if not frames.push(0): return false
-wire.lsrk	81	1	false	true	SURVIVED	5	if not frames.push(0): return false
-wire.lsrk	81	1	not frames.push(0)	false	refused	7	if not frames.push(0): return false
-wire.lsrk	83	1	==	!=	refused	4	return end==as_i64(s.len)
-wire.lsrk	84	1	false	true	refused	4	if event>=16: return false
+reducer.lsrk	4	3	0	1	refused	1	return ph_put(edit dst:, at: 0, v: b"{\"session\":{},\"durable\":{\"assets\":[{\"id\":\"asset-1\",\"kind\":\"image\"}]}}")
+reducer.lsrk	11	1	base_validate(name)!=as_u64(name.len)	false	refused	2	if base_validate(name)!=as_u64(name.len): return 4294967294
+reducer.lsrk	11	1	base_validate(name)!=as_u64(name.len)	true	refused	1	if base_validate(name)!=as_u64(name.len): return 4294967294
+reducer.lsrk	11	1	!=	==	refused	1	if base_validate(name)!=as_u64(name.len): return 4294967294
+reducer.lsrk	11	3	4294967294	4294967293	refused	1	if base_validate(name)!=as_u64(name.len): return 4294967294
+reducer.lsrk	11	3	4294967294	4294967295	refused	1	if base_validate(name)!=as_u64(name.len): return 4294967294
+reducer.lsrk	12	1	or	and	refused	1	if not ph_valid(session) or not ph_valid(durable): return 4294967294
+reducer.lsrk	12	1	not	(removed)	refused	1	if not ph_valid(session) or not ph_valid(durable): return 4294967294
+reducer.lsrk	12	1	not ph_valid(session) or not ph_valid(durable)	true	refused	2	if not ph_valid(session) or not ph_valid(durable): return 4294967294
+reducer.lsrk	12	1	not ph_valid(session) or not ph_valid(durable)	false	refused	2	if not ph_valid(session) or not ph_valid(durable): return 4294967294
+reducer.lsrk	12	1	not	(removed)	refused	1	if not ph_valid(session) or not ph_valid(durable): return 4294967294
+reducer.lsrk	12	3	4294967294	4294967293	refused	1	if not ph_valid(session) or not ph_valid(durable): return 4294967294
+reducer.lsrk	12	3	4294967294	4294967295	refused	1	if not ph_valid(session) or not ph_valid(durable): return 4294967294
+reducer.lsrk	13	1	not ph_valid(payload) or base_validate(target)!=as_u64(target.len)	false	refused	2	if not ph_valid(payload) or base_validate(target)!=as_u64(target.len): return 4294967294
+reducer.lsrk	13	1	not	(removed)	refused	1	if not ph_valid(payload) or base_validate(target)!=as_u64(target.len): return 4294967294
+reducer.lsrk	13	1	or	and	refused	1	if not ph_valid(payload) or base_validate(target)!=as_u64(target.len): return 4294967294
+reducer.lsrk	13	1	not ph_valid(payload) or base_validate(target)!=as_u64(target.len)	true	refused	1	if not ph_valid(payload) or base_validate(target)!=as_u64(target.len): return 4294967294
+reducer.lsrk	13	1	!=	==	refused	1	if not ph_valid(payload) or base_validate(target)!=as_u64(target.len): return 4294967294
+reducer.lsrk	13	3	4294967294	4294967293	refused	1	if not ph_valid(payload) or base_validate(target)!=as_u64(target.len): return 4294967294
+reducer.lsrk	13	3	4294967294	4294967295	refused	1	if not ph_valid(payload) or base_validate(target)!=as_u64(target.len): return 4294967294
+reducer.lsrk	14	3	0	1	refused	1	var n=ph_put(edit dst:, at: 0, v: b"[")
+reducer.lsrk	17	1	==	!=	refused	1	if tag==1:
+reducer.lsrk	17	1	tag==1	false	refused	2	if tag==1:
+reducer.lsrk	17	1	tag==1	true	refused	1	if tag==1:
+reducer.lsrk	17	3	1	0	refused	1	if tag==1:
+reducer.lsrk	17	3	1	2	refused	1	if tag==1:
+reducer.lsrk	18	1	base_compare(a: name, b: b"pickMedia")==0	true	refused	2	if base_compare(a: name, b: b"pickMedia")==0:
+reducer.lsrk	18	1	base_compare(a: name, b: b"pickMedia")==0	false	refused	1	if base_compare(a: name, b: b"pickMedia")==0:
+reducer.lsrk	18	1	==	!=	refused	1	if base_compare(a: name, b: b"pickMedia")==0:
+reducer.lsrk	18	3	0	1	refused	1	if base_compare(a: name, b: b"pickMedia")==0:
+reducer.lsrk	19	1	false	true	refused	1	n=ph_reply(edit dst:, at: n, id:, err: false)
+reducer.lsrk	20	3	0	1	refused	1	n=ph_copy(edit dst:, at: n, s: durable, pos: ph_field(s: durable, start: 0, key: b"assets"))
+reducer.lsrk	22	1	base_compare(a: name, b: b"queryLibrary")==0	false	refused	2	if base_compare(a: name, b: b"queryLibrary")==0:
+reducer.lsrk	22	1	base_compare(a: name, b: b"queryLibrary")==0	true	refused	2	if base_compare(a: name, b: b"queryLibrary")==0:
+reducer.lsrk	22	1	==	!=	refused	2	if base_compare(a: name, b: b"queryLibrary")==0:
+reducer.lsrk	22	3	0	1	refused	1	if base_compare(a: name, b: b"queryLibrary")==0:
+reducer.lsrk	23	1	false	true	refused	2	n=ph_reply(edit dst:, at: n, id:, err: false)
+reducer.lsrk	24	3	0	1	refused	1	n=ph_copy(edit dst:, at: n, s: durable, pos: ph_field(s: durable, start: 0, key: b"assets"))
+schema.lsrk	7	3	0	1	refused	1	var n: u32=0
+schema.lsrk	8	1	not ms_put(edit dst:, edit n:, v: ph_declaration)	true	refused	1	if not ms_put(edit dst:, edit n:, v: ph_declaration): return -1
+schema.lsrk	8	1	not ms_put(edit dst:, edit n:, v: ph_declaration)	false	refused	1	if not ms_put(edit dst:, edit n:, v: ph_declaration): return -1
+schema.lsrk	8	1	not	(removed)	refused	1	if not ms_put(edit dst:, edit n:, v: ph_declaration): return -1
+schema.lsrk	8	2	-	+	refused	0	if not ms_put(edit dst:, edit n:, v: ph_declaration): return -1
+schema.lsrk	8	3	1	0	refused	1	if not ms_put(edit dst:, edit n:, v: ph_declaration): return -1
+schema.lsrk	8	3	1	2	refused	1	if not ms_put(edit dst:, edit n:, v: ph_declaration): return -1
+wire.lsrk	7	1	false	true	refused	1	var escape=false
+wire.lsrk	12	1	escape	false	refused	2	if escape: escape=false
+wire.lsrk	13	1	c==92	true	refused	3	else if c==92: escape=true
+wire.lsrk	14	1	c==34	true	refused	2	else if c==34:
+wire.lsrk	15	1	false	true	refused	2	quoted=false
+wire.lsrk	17	1	c==34	false	refused	3	else if c==34: quoted=true
+wire.lsrk	18	1	==	!=	refused	3	else if c==91 or c==123: depth+=1
+wire.lsrk	18	1	or	and	refused	3	else if c==91 or c==123: depth+=1
+wire.lsrk	18	1	c==91 or c==123	false	refused	3	else if c==91 or c==123: depth+=1
+wire.lsrk	18	1	==	!=	refused	1	else if c==91 or c==123: depth+=1
+wire.lsrk	19	1	c==93 or c==125	false	refused	1	else if c==93 or c==125:
+wire.lsrk	22	1	==	!=	refused	2	if depth==0: return i+1
+wire.lsrk	22	1	depth==0	false	refused	5	if depth==0: return i+1
+wire.lsrk	23	1	==	!=	refused	2	else if depth==0 and c==44: return i
+wire.lsrk	23	1	and	or	refused	3	else if depth==0 and c==44: return i
+wire.lsrk	23	1	depth==0 and c==44	false	refused	3	else if depth==0 and c==44: return i
+wire.lsrk	31	1	i<s.len and s[i]==34	false	refused	1	while i<s.len and s[i]==34:
+wire.lsrk	31	1	and	or	refused	4	while i<s.len and s[i]==34:
+wire.lsrk	33	1	or	and	refused	1	if end>=s.len or s[end]!=58: return s.len
+wire.lsrk	33	1	>=	>	refused	3	if end>=s.len or s[end]!=58: return s.len
+wire.lsrk	35	1	>=	>	refused	4	if end>=i+2 and base_compare(a: t.take(end-i-2), b: key)==0: return end+1
+wire.lsrk	35	1	end>=i+2 and base_compare(a: t.take(end-i-2), b: key)==0	true	refused	4	if end>=i+2 and base_compare(a: t.take(end-i-2), b: key)==0: return end+1
+wire.lsrk	37	1	i>=s.len or s[i]!=44	true	refused	5	if i>=s.len or s[i]!=44: break
+wire.lsrk	37	1	>=	>	refused	4	if i>=s.len or s[i]!=44: break
+wire.lsrk	37	1	or	and	refused	4	if i>=s.len or s[i]!=44: break
+wire.lsrk	45	1	not	(removed)	refused	6	if not ms_put(edit dst:, edit n:, v:): return 4294967295
+wire.lsrk	45	1	not ms_put(edit dst:, edit n:, v:)	true	refused	2	if not ms_put(edit dst:, edit n:, v:): return 4294967295
+wire.lsrk	45	1	not ms_put(edit dst:, edit n:, v:)	false	refused	4	if not ms_put(edit dst:, edit n:, v:): return 4294967295
+wire.lsrk	54	1	>=	>	refused	6	if pos>=s.len: return ph_put(edit dst:, at:, v: b"null")
+wire.lsrk	74	1	true	false	refused	3	while true:
+wire.lsrk	76	1	event==0	false	refused	64	if event==0: return true
+wire.lsrk	78	1	!=	==	refused	4	if base_validate(s)!=as_u64(s.len): return false
+wire.lsrk	78	1	false	true	refused	2	if base_validate(s)!=as_u64(s.len): return false
+wire.lsrk	81	1	not	(removed)	refused	4	if not frames.push(0): return false
+wire.lsrk	81	1	not frames.push(0)	true	refused	2	if not frames.push(0): return false
+wire.lsrk	81	1	false	true	SURVIVED	8	if not frames.push(0): return false
+wire.lsrk	81	1	not frames.push(0)	false	refused	3	if not frames.push(0): return false
+wire.lsrk	83	1	==	!=	refused	5	return end==as_i64(s.len)
+wire.lsrk	84	1	false	true	refused	2	if event>=16: return false
 wire.lsrk	84	1	event>=16	false	refused	63	if event>=16: return false
