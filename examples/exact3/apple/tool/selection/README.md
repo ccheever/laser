@@ -135,10 +135,39 @@ keeps them alive through the return. Byte offsets are little endian.
 | spans, text | A pair of little-endian u32 offset and length per string, backed by concatenated UTF-8 bytes |
 | body | A borrowed expression in the instruction pool. A literal query returns a string index or the absent value 0xffffffff |
 
-Run ./check.sh build for native and Wasm checks, or ./check.sh for a
-fresh Rust harvest, three-arm and Wasm replays and mutation sweeps.
-The root checker links the control and selection forwarding functions
-against one archive and runs the unmodified Rust tests.
+## Reproduction
+
+Source the lane environment and use this directory. The parent
+environment script selects the local SDK for native K tests and sets
+the offline Cargo target. Set RUST_TREE to the pinned Exact3 checkout
+when running outside a lane. Use a separate AT_WORK for concurrent
+runs. The harvest replaces the disposable Exact3 tree there.
+
+* `./check.sh build` needs no Rust source. It runs the release Lean
+  build, every test on the three native arms and the Wasm exports.
+* `./check.sh verify` adds a fresh bytewise Rust harvest, generated
+  comparisons, buffer and retry tests, the full drawing audit, nine
+  focused query faults, and one kmutate trial per implementation file.
+  It then runs the isolated integration comparison below. This is the
+  scope of the current receipt. The sample is not an exhaustive sweep.
+* `./check.sh` also runs the original nine whole-library mutations
+  and the full split-archive sweep. It keeps the shorter receipt until
+  the entire sweep finishes. See Mutation builds below.
+* `./check.sh bench` prints and saves the raw alternating samples for
+  20,000 image_roots calls. See research.md for allocation boundaries.
+
+The standalone integration check copies the lead's selection rewrite
+into the scratch build. It runs the selection filter, explicit ignored
+suspension case, clock test binary, exact-macos and Apple tool library
+on stock Rust and again with only selection replaced. The last suite
+excludes the test that signals PID 1. The untouched Rust tests are
+checked by SHA-256. A separate probe observes actual ABI calls, then
+suppresses each in turn and requires a different answer. The root
+checker links additional groups against a combined archive.
+
+A matched stock failure is still a failure of the underlying test.
+The receipt records both sides and leaves rung 3 unclaimed. An outcome
+difference causes the check to fail after recording the comparison.
 
 ## Native properties and events
 
@@ -484,7 +513,9 @@ state or event. Take state[1] bytes of output for each request.
 | 9 | Prefix the parser diagnostic with the returned bytes. |
 
 Reply 1 for success and 2 for failure with the error bytes. A subprocess
-that ran but failed uses 3 with raw stderr. Retain stdout through the
+that ran but failed uses 3 with raw stderr. K counts exactly the
+UTF-8 bytes after replacement before publishing any of them. Retry
+a short loan with the same stderr and unchanged state. Retain stdout through the
 parse and all buffer retries. On operation 9 pass the bytes to at_selection_drawer_error
 as the prefix. The worker and subprocess handles never enter K.
 

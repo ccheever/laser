@@ -56,6 +56,28 @@ def run_trial(name):
     return trial.returncode
 
 
+def glyph_seed():
+    # The sampled range operator is refused by the parser. Require
+    # another, well-formed change to be rejected by the actual vectors.
+    name = "glyph.lsrk"
+    original = Path(name).read_text()
+    changed = original.replace("if display[p]==7:", "if display[p]==8:", 1)
+    if changed == original:
+        raise RuntimeError("glyph root selector missing")
+    cwd = Path.cwd()
+    try:
+        with tempfile.TemporaryDirectory(dir=folder) as tmp:
+            os.chdir(tmp)
+            Path(name).write_text(changed)
+            status = run_trial(name)
+    finally:
+        os.chdir(cwd)
+    log = folder/name/sha256(changed.encode()).hexdigest()
+    if status != 1 or log.read_text() != "exit 1\n":
+        raise RuntimeError("expected a value rejection in glyph.lsrk")
+    return dict(was="display[p]==7", became="display[p]==8", outcome="exit 1")
+
+
 def run():
     import partition
     import replay
@@ -105,6 +127,8 @@ def run():
             results[name]["diagnostic"] = (path/token).read_text().splitlines()[1][:300]
         print(name, row["result"], status, flush=True)
         (folder/"results.json").write_text(json.dumps(results,indent=2)+"\n")
+    results["glyph.lsrk"]["additional"] = glyph_seed()
+    (folder/"results.json").write_text(json.dumps(results,indent=2)+"\n")
     return results
 
 

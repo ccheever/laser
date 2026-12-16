@@ -1433,3 +1433,35 @@ the tests at eight and eleven. Check exactly nine and its canary too.
 Deleting the rectangle width write in svg_geometry.lsrk still admitted
 the root because a missing dimension legally omits a shape. The C
 matrix now checks the actual tape of a 2 by 3 rectangle.
+
+## Standalone verification on compiler 3214567e
+
+The same ordered K programs use the lead's base projection, plan,
+origin, core-plan, vector and package helpers. The ten base inputs
+matched snapshot 007 byte for byte. No private copy of a shared
+layout is needed. The build accepted 6,187 sites with 3,983 residual
+checks. The Wasm replay accepted 93,907 with 28,417 residual checks.
+All 4,988 harvested rows matched byte for byte. The six additional
+private checks bring both the version 2 native report and the Wasm
+execution to 4,994. The native report contains one complete entry
+with no errors on native-o3, native-asan-ubsan and Pilot.
+
+The generated comparisons included a million typed plans, a million
+link plans, a million registry calls and a million role cases in
+addition to the Canvas inputs, 4,608 row combinations and six SVG
+limits. These use optimized Rust over the same pinned Cargo graph.
+The nine focused mutations of queries and fields all failed named
+tests from the 392 applicable rows. The old whole-library seed path
+and full matrix are still available. The new evidence distinguishes
+the single-fault sample across the 50 local files from those audits.
+
+The first detailed drawing run was invalid. It rejected the parser
+diagnostic “expected exclusive upper bound '..<'” as a harness error
+and a mutated loop timed out after ten seconds. It also missed a
+change from < to <= in the offset loop. An extra pass over the empty
+suffix produces the same length but violates the progress bound.
+A test-only copy counts passes. A valid run consumes at least one
+byte per pass or finishes on the final incomplete suffix. It can
+never need more passes than the byte count. Compare this count-bounded
+copy with every recorded stderr length before exercising the original
+mutant. A timeout still fails the audit.
