@@ -83,3 +83,8 @@ and misses. Compare outputs, warm 1,000 rounds and time 10,000 rounds.
 Rotate release Rust, integrated K and the same Rust binary as a noise
 control for nine samples. Record median elapsed ns and process peak
 RSS. This measures the ABI too. The lead measures fallback lists.
+
+The first 80,000-call comparison measured median 2,230,375 ns Rust,
+2,178,000 ns control and 14,796,250 ns integrated. Median peak RSS
+was 1,654,784 and 1,785,856 bytes respectively. The ROM lookup plus
+ABI was slower. No claim of replacement parity.
