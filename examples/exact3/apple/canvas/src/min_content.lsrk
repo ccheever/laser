@@ -134,8 +134,7 @@ pub fn apple_canvas_finish(jobs: Slice[AppleCanvasShape], limit: u32, answers: S
 	if at!=answers.len: return 0x7fc00000
 	return f32_to_bits(maximum)
 
-@export_abi
-pub fn apple_canvas_shape_begin(edit pending: AppleRequest, session, generation, ticket: u64, job: AppleCanvasShape, capacity: u32) -> bool:
+fn apple_canvas_shape_begin(edit pending: AppleRequest, session, generation, ticket: u64, job: AppleCanvasShape, capacity: u32) -> bool:
 	if job.count==0: return false
 	let request=AppleRequest(operation: apple_shared_hook_styled_measure(), session:, generation:, ticket:, handle: 0, start: job.first, len: job.count, flags: job.kind)
 	return apple_shared_hook_begin(edit pending:, request:, capacity:)
@@ -151,3 +150,17 @@ pub fn apple_canvas_hyphen(bytes: Slice[u8], edit extended: Slice[u8]) -> bool:
 	for i in 0..<bytes.len: extended[i]=bytes[i]
 	extended[bytes.len]=45
 	return true
+
+// Ticket zero starts a measurement. A successful completion leaves the
+// last ticket in the shared request. Silent hyphen-only jobs still take
+// part in the final fold, but never borrow an empty styled run.
+@export_abi
+pub fn apple_canvas_next(edit pending: AppleRequest, jobs: Slice[AppleCanvasShape], capacity: u32) -> i32:
+	facets fuel
+	if pending.operation!=0 or pending.ticket>as_u64(jobs.len): return -1
+	for i in as_u32(pending.ticket)..<jobs.len:
+		let job=jobs[i]
+		if job.count==0: continue
+		if not apple_canvas_shape_begin(edit pending:, session: 1, generation: 1, ticket: as_u64(i)+1, job:, capacity:): return -1
+		return 1
+	return 0

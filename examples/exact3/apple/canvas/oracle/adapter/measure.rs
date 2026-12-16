@@ -21,7 +21,7 @@ pub(super) fn width(request:&Measurement<'_>,runs:&[MeasureRun],bytes:&[u8],
     let anywhere=request.paragraph.overflow_wrap==OverflowWrap::Anywhere;
     // PlatformStyledMeasure places the original strings in this same slab.
     let spans:Vec<_>=runs.iter().take(request.runs.len()).map(|r|k::AppleSpan{start:r.text_offset,len:r.text_count}).collect();
-    let cap=bytes.len()+1;
+    let cap=bytes.len().saturating_add(1).min(u32::MAX as usize);
     let mut bounds=vec![0;cap];
     let mut jobs=vec![k::AppleCanvasShape::default();cap];
     let mut parts=vec![k::AppleCanvasPart::default();cap];
@@ -31,9 +31,10 @@ pub(super) fn width(request:&Measurement<'_>,runs:&[MeasureRun],bytes:&[u8],
     let mut answers=Vec::new();
     let mut pending=k::AppleRequest::default();
     let mut projected=Vec::new();
-    for (i,&job) in jobs[..n as usize].iter().enumerate() {
-        if job.count==0 {continue}
-        assert!(k::apple_canvas_shape_begin(&mut pending,1,1,i as u64,job,parts.len() as u32).unwrap());
+    loop {
+        let next=k::apple_canvas_next(&mut pending,&jobs[..n as usize],parts.len() as u32).unwrap();
+        if next==0 {break}
+        assert_eq!(next,1);
         projected.clear();
         for p in &parts[pending.start as usize..][..pending.len as usize] {
             projected.push(MeasureRun{text_offset:p.offset,text_count:p.count,..runs[p.style as usize]});
@@ -45,7 +46,7 @@ pub(super) fn width(request:&Measurement<'_>,runs:&[MeasureRun],bytes:&[u8],
             &extended[..]
         } else {bytes};
         let width=shape(&projected,slab);
-        let reply=k::AppleCompletion{operation:pending.operation,session:1,generation:1,ticket:i as u64,..Default::default()};
+        let reply=k::AppleCompletion{operation:pending.operation,session:pending.session,generation:pending.generation,ticket:pending.ticket,..Default::default()};
         assert!(k::apple_canvas_shape_end(&mut pending,&reply).unwrap());
         answers.push(width.to_bits());
     }

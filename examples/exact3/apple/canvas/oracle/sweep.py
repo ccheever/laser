@@ -16,13 +16,16 @@ def sweep(names):
     for name in names:
         path=Path('src')/(name+'.lsrk')
         text=path.read_text()
-        main=text.split('// Width')[-1].split('// The host')[-1]
+        prefix={'min_content':'// Width','session':'// The host'}.get(name)
+        start=text.index(prefix)+len(prefix) if prefix else 0
+        main=text[start:]
+        assert all(line.startswith(('from ', '//')) or not line.strip() for line in text[:start].splitlines())
         assert code.count(main)==1,name
         (root/path.name).write_text(text)
         (root/'source.inc').write_text(code.replace(main,'INSERT_HERE'))
         (root/'test.py').write_text(f'''from pathlib import Path
 import subprocess,os
-body=Path("{path.name}").read_text().split("// Width")[-1].split("// The host")[-1]
+body=Path("{path.name}").read_text()[{start}:]
 Path("test.lsrk").write_text(Path("source.inc").read_text().replace("INSERT_HERE",body)+"\\n"+Path("tests.inc").read_text())
 subprocess.run([os.environ["LASER"],"build","test.lsrk","--target=wasm32","--release","--lean","-o","test.wasm"],check=True)
 subprocess.run(["node","wasm.js","test.wasm"],check=True)

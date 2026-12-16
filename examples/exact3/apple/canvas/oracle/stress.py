@@ -1,12 +1,39 @@
 from pathlib import Path
-import json, re
+import json, re, shutil
 
 def compare(run,tree,work,names):
-    prefix='#![allow(dead_code,unused_imports)]\n'
-    prefix+=f'#[path="{work}/abi/unit.rs"] mod k_canvas;\n'
+    # Instrument a private test binding only. The Cargo adapters and
+    # million-case replays still link the original two K archives.
+    entries=[]
+    def control(m):
+        header,name,body=m.groups()
+        entries.append(name)
+        number=len(entries)
+        return (header+f'\n    if crate::fault()=={number} {{return Ok(Default::default());}}'+body+
+                f'    if crate::fault()==-{number} {{return Ok(Default::default());}}\n    Ok(out_ret)')
+    binding=re.sub(r'(pub fn apple_canvas_(\w+)\([^\n]*\{)(.*?)    Ok\(out_ret\)',
+                   control,(work/'abi/unit.rs').read_text(),flags=re.S)
+    assert entries
+    probe=tree/'apple/examples/probe'
+    probe.mkdir(exist_ok=True)
+    (probe/'unit.rs').write_text(binding)
+    for f in ['measure.rs','commands.rs']:shutil.copy(Path('oracle/adapter')/f,probe/f)
+    prefix='''#![allow(dead_code,unused_imports)]
+#[path="probe/unit.rs"] mod k_canvas;
+use std::sync::atomic::{AtomicI32,Ordering};
+static FAULT:AtomicI32=AtomicI32::new(0);
+fn fault()->i32{ FAULT.load(Ordering::Relaxed) }
+'''
     entry=tree/'apple/examples/canvas_stress.rs'
-    entry.write_text(prefix+'\n'.join(Path('oracle/'+name+'.rs').read_text() for name in names)+
-                     '\nfn main(){\n'+'\n'.join('println!("'+n+' {}",'+n+'());' for n in names)+'\n}\n')
+    entry.write_text(prefix+Path('oracle/entries.rs').read_text()+'\n'.join(Path('oracle/'+name+'.rs').read_text() for name in names)+
+                     '''\nfn main(){
+    if let Some(arg)=std::env::args().nth(1) {
+        FAULT.store(arg.parse().unwrap(),Ordering::Relaxed);
+        entry_checks();
+        return;
+    }
+    entry_checks();
+'''+ '\n'.join('println!("'+n+' {}",'+n+'());' for n in names)+'\n}\n')
     stream=run(['cargo','rustc','--offline','--locked','-p','exact-apple-session','--features','canvas-draw',
                 '--example','canvas_stress','--message-format=json-render-diagnostics','--',
                 '-Copt-level=3','-Lnative='+str(work),'-lstatic=apple_canvas'],tree,log='stress-build.log')
@@ -16,4 +43,7 @@ def compare(run,tree,work,names):
         name,count=row.split()
         results[name]=int(count)
     assert set(results)==set(names) and min(results.values())>=1000000
-    return results
+    for i,name in enumerate(entries,1):
+        for code in [i,-i]:
+            run([program,str(code)],fail=True)
+    return results,dict(entries=entries,skipped=len(entries),replaced=len(entries))

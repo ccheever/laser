@@ -6,8 +6,12 @@ from join import take
 here=Path.cwd()
 work=Path(os.environ['TMPDIR'])
 def stage():
+    latest=max(Path('../../base/snapshot').glob('[0-9][0-9][0-9]'))
     for p in Path('vendor').rglob('*.lsrk'):
-        assert p.read_bytes()==(Path('../..')/p.relative_to('vendor')).read_bytes(),p
+        source=Path('../..')/p.relative_to('vendor')
+        if p.is_relative_to('vendor/base/snapshot'):source=latest/p.name
+        assert p.read_bytes()==source.read_bytes(),(p,source)
+    print('Verified vendored files including base snapshot',latest.name,flush=True)
     shutil.copy('../types.lsrk',work)
     for name in ("hooks","labels","frames","wakes","sessions","revisions"):shutil.copy("../shared/"+name+".lsrk",work)
     return '\n'.join([
