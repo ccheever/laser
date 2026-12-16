@@ -4,10 +4,15 @@ from pathlib import Path
 from prepare import root,work,view_import
 
 def measure(ev):
-    pkg=work/'selector-package'
-    shutil.copytree(root,pkg,symlinks=True,dirs_exist_ok=True,ignore=shutil.ignore_patterns('.git','target'))
+    pkg=work/('selector-'+ev['rust_pin'][:12])
+    if not pkg.exists():
+        import tempfile
+        with tempfile.TemporaryDirectory(dir=work) as temp:
+            fresh=Path(temp)/'package'
+            shutil.copytree(root,fresh,symlinks=True,ignore=shutil.ignore_patterns('.git','target'))
+            fresh.rename(pkg)
     source=pkg/'web/src/regions/data_arms.rs'
-    text=source.read_text()
+    text=(root/'web/src/regions/data_arms.rs').read_text()
     start=text.index('pub(crate) fn route_test')
     signature=text[start:text.index('{',start)].replace('fn route_test','fn converted_route_test')
     adapter=Path('oracle/adapter')

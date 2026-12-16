@@ -6,7 +6,7 @@
         for v in frameworks.values() {
             super::bridge::field(&mut paths,&v.display().to_string());
         }
-        let result=super::bridge::write(|dst|super::bridge::ffi::at_packages_link(&paths,dst));
+        let result=super::bridge::write(|dst|super::bridge::ffi::at_packages_link(&paths,dst))?;
         args.extend(super::bridge::strings(&result));
         let base=bundle.as_os_str().as_encoded_bytes();
         let mut request=u32::try_from(base.len()).unwrap().to_le_bytes().to_vec();

@@ -28,6 +28,44 @@ fn sample(k_path: bool) -> (u128, u64) {
     (now.elapsed().as_nanos(), digest)
 }
 
+// Single timed calls on preallocated loans. Test a new table and a
+// second access over the same dense set before removing the entire image.
+fn scales() {
+    println!("rows init_ns revisit_ns remove_ns ascending_reads_ns");
+    for layers in [128, 512, 2048] {
+        let n = 12 * layers;
+        let mut table = vec![0; 21 + 33 * n];
+        table[..16].copy_from_slice(&[
+            1, 1, 7, 0, 12, 0, layers as u64, 0, 4096, 4096, 0, 0, 0, 7, 1, n as u64,
+        ]);
+        let mut times = Vec::new();
+        for op in [1, 0, 5] {
+            table[0] = op;
+            table[17] = 0;
+            if op == 0 {
+                table[7..10].copy_from_slice(&[5, 136, 1 << 32]);
+            }
+            let start = Instant::now();
+            let status = k::gv_access_table(&mut table).unwrap();
+            times.push(start.elapsed().as_nanos());
+            assert_eq!(status, 0);
+            assert_eq!(table[16], if op == 5 { 0 } else { n as u64 });
+        }
+        let mut reads = vec![0; 2 + 2 * n];
+        reads[0] = n as u64;
+        for i in 0..n {
+            reads[i + 2] = i as u64;
+        }
+        let start = Instant::now();
+        let status = k::gv_transfer_reads(&mut reads).unwrap();
+        let elapsed = start.elapsed().as_nanos();
+        assert_eq!(status, 0);
+        assert_eq!(reads[1], n as u64);
+        assert_eq!(reads[2..2 + n], reads[2 + n..]);
+        println!("{n} {} {} {} {elapsed}", times[0], times[1], times[2]);
+    }
+}
+
 fn main() {
     if let Some(arm) = std::env::args().nth(1) {
         let digest = match arm.as_str() {
@@ -52,4 +90,5 @@ fn main() {
         let (r, k) = if i % 2 == 0 { (a, b) } else { (b, a) };
         println!("{} {} {}", r.0, k.0, r.1);
     }
+    scales();
 }

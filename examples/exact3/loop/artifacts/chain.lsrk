@@ -1,0 +1,98 @@
+// shlex 2 chooses the longest prefix that can use one quoting style.
+// Prefer bare, then single, then escaped double quotes within that prefix.
+fn lo_artifacts_quote(s: Slice[u8],edit dst: Slice[u8],start: u32) -> u32:
+	facets no_gc, fuel
+	var n=start
+	if s.len==0:
+		if dst.len-n<2: return LO_ARTIFACTS_NONE
+		dst[n]=39
+		dst[n+1]=39
+		return n+2
+	if lo_artifacts_find(s:,pat: b"\x00")<s.len:
+		if s.len>dst.len-n: return LO_ARTIFACTS_NONE
+		for i in 0..<s.len: dst[n+i]=s[i]
+		return n+s.len
+	var at: u32=0
+	while at<s.len:
+		var mask: u32=7
+		var i=at
+		if s[i]==94:
+			mask=2
+			i+=1
+		while i<s.len:
+			let c=s[i]
+			var next=mask
+			if not lo_artifacts_id(c) and c!=43 and c!=45 and c!=46 and c!=47 and c!=58 and c!=64 and c!=93: next=next&6
+			if c==39 or c==94 or c==92: next=next&5
+			if c==96 or c==36 or c==33 or c==94: next=next&3
+			if next==0: break
+			mask=next
+			i+=1
+		var q: u8=0
+		if (mask&1)==0:
+			q=34
+			if (mask&2)!=0: q=39
+			if n>=dst.len: return LO_ARTIFACTS_NONE
+			dst[n]=q
+			n+=1
+		for j in at..<i:
+			let c=s[j]
+			if q==34 and (c==34 or c==92):
+				if n>=dst.len: return LO_ARTIFACTS_NONE
+				dst[n]=92
+				n+=1
+			if n>=dst.len: return LO_ARTIFACTS_NONE
+			dst[n]=c
+			n+=1
+		if q!=0:
+			if n>=dst.len: return LO_ARTIFACTS_NONE
+			dst[n]=q
+			n+=1
+		at=i
+	return n
+
+fn lo_artifacts_serialize(data: Slice[u8],rows: Slice[u64],edit dst: Slice[u8],edit ends: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	var i: u32=0
+	var n: u32=0
+	var count: u32=0
+	var bun: u32=0
+	while i<rows.len:
+		if i>0 and not lo_artifacts_is(data:,span: rows[i],word: b"&&"): return 0
+		let at=i+3
+		let start=at+as_u32(rows[i+1])
+		let words=rows.tail(start).take(as_u32(rows[i+2]))
+		if words.len==0: return 0
+		let w=words[0]
+		if lo_artifacts_in(s: data.tail(as_u32(w>>32)).take(as_u32(w)),list: b"cd export set unset . source"): return 0
+		let pair=lo_artifacts_pair(data:,words:)
+		if pair<words.len and lo_artifacts_is(data:,span: words[pair],word: b"bun"): bun+=1
+		i=start+words.len
+		for j in at..<i:
+			if j!=at:
+				if n>=dst.len: return LO_ARTIFACTS_NONE
+				dst[n]=32
+				n+=1
+			let t=rows[j]
+			let s=data.tail(as_u32(t>>32)).take(as_u32(t))
+			var from_at: u32=0
+			if j<start:
+				from_at=lo_artifacts_find(s:,pat: b"=")+1
+				if from_at>dst.len-n: return LO_ARTIFACTS_NONE
+				for k in 0..<from_at: dst[n+k]=s[k]
+				n+=from_at
+			n=lo_artifacts_quote(s: s.tail(from_at),edit dst:,start: n)
+			if n==LO_ARTIFACTS_NONE: return n
+		if count>=ends.len: return LO_ARTIFACTS_NONE
+		ends[count]=n
+		count+=1
+	if bun<2: return 0
+	return count
+
+@export_abi
+pub fn lo_artifacts_chain(line: Slice[u8],edit data: Slice[u8],edit rows: Slice[u64],edit dst: Slice[u8],edit ends: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	let size=lo_artifacts_steps(line:,edit data:,edit rows:)
+	if size==LO_ARTIFACTS_GROW: return LO_ARTIFACTS_NONE
+	if size==LO_ARTIFACTS_ABSENT: return 0
+	return lo_artifacts_serialize(data: data.take(as_u32(size)),rows: rows.take(as_u32(size>>32)),edit dst:,edit ends:)

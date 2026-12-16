@@ -1,0 +1,42 @@
+from "shape_spans.lsrk" import P3ShapeSpan, p3_shape_span, p3_shape_append
+from "mesh_view.lsrk" import P3MeshView, p3_mesh_open, p3_mesh_bind
+from "sizes.lsrk" import p3_hull_words, p3_mesh_words
+
+// A private construction loan. Rows are visible to readers only after
+// the caller publishes the complete prefix.
+pub fn p3_bank_index(s: Slice[u32], edit rows: Arena[P3ShapeSpan], edit meshes: Arena[P3MeshView]) -> bool:
+	facets fuel
+	if s.len<3: return false
+	let total=s[2]
+	if total<3 or total>s.len: return false
+	var start: u32=3
+	for list in 0..<2:
+		let count=s[list]
+		for ordinal in 0..<count:
+			if total-start<3: return false
+			let n=s[start]
+			let faces=s[start+1]
+			var width=p3_hull_words(n:, f: faces, corners: s[start+2])
+			if list==1: width=p3_mesh_words(n:, t: faces)
+			if width>as_u64(total-start): return false
+			let length=as_u32(width)
+			let span=p3_shape_span(kind: list+1, ordinal:, start:, length:)
+			if not p3_shape_append(edit rows:, row: span, total:): return false
+			if list==1:
+				let view=p3_mesh_open(words: s, ordinal:, start:, length:)
+				if view.length==0: return false
+				if not p3_mesh_bind(edit meshes:, view:): return false
+			start=start+length
+	return start==total
+
+// Saturate each loan independently. A larger stride cannot wrap the
+// capacity back to zero or force an early failure on the last doubling.
+pub fn p3_bank_scale(n, stride: u32) -> u32:
+	requires stride>0
+	if n>0xffffffff/stride: return 0xffffffff
+	return n*stride
+
+pub fn p3_bank_grow(n, least: u32) -> u32:
+	let next=p3_bank_scale(n:, stride: 2)
+	if next<least: return least
+	return next

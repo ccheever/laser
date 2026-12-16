@@ -23,13 +23,25 @@ for fn, op in ops.items():
     if let Some((status,bytes)) = super::reply({op}) {{
         let _ = (&bytes,status);
         {effect}
-    }}"""
+    }}
+    {"" if fn == "dg_in_text" else "if matches!(op,26|27|41) && out_ret <= dst.len() as u64 { super::remember(op, &dst[..out_ret as usize]); }"}"""
     text, n = re.subn(pattern, lambda m: m[0] + insert, text)
     assert n == 1, fn
 dst.write_text(text + """
+thread_local! { static REPLACED: std::cell::Cell<u64> = const { std::cell::Cell::new(0) }; }
+pub fn replaced() -> u64 { REPLACED.with(|bits| bits.get()) }
 thread_local! { static CALLS: std::cell::Cell<u64> = const { std::cell::Cell::new(0) }; }
 thread_local! {
     static REPLIES: std::cell::RefCell<Vec<(u32,u64,Vec<u8>)>> = const { std::cell::RefCell::new(Vec::new()) };
+}
+thread_local! {
+    static OUTPUTS: std::cell::RefCell<std::collections::BTreeMap<u32,Vec<u8>>> = Default::default();
+}
+fn remember(op:u32, data:&[u8]) {
+    OUTPUTS.with(|m| m.borrow_mut().insert(op, data.to_vec()));
+}
+pub fn matches_output(op:u32, data:&[u8])->bool {
+    OUTPUTS.with(|m| m.borrow().get(&op).map(Vec::as_slice)==Some(data))
 }
 pub fn substitute(op:u32, status:u64, bytes:&[u8]) {
     REPLIES.with(|queue| queue.borrow_mut().push((op,status,bytes.to_vec())));
@@ -39,6 +51,7 @@ fn reply(op:u32) -> Option<(u64,Vec<u8>)> {
         let mut q = queue.borrow_mut();
         let index = q.iter().position(|item| item.0 == op)?;
         let (_,status,bytes) = q.remove(index);
+        REPLACED.with(|bits| bits.set(bits.get() | (1u64 << op)));
         Some((status,bytes))
     })
 }

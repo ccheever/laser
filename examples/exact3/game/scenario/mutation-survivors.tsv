@@ -10,7 +10,8 @@ start.lsrk	86	not gd_utf8(name)	false	Every stored name is validated by sc_end. 
 report.lsrk	15	>=	>	At equality pos + src.len is exactly the refusal sentinel. Both return SC_NONE and no refused buffer is published.
 report.lsrk	66	<	<=	With exactly nine bytes only the tag and position fit. The two length words are missing so sc_end fails and the row is refused either way.
 report.lsrk	237	>=	>	At equality the following bound for text.len is zero and text.len >= 0 always rejects before a write.
-sweep.lsrk	21	>	>=	Equal tick operands subtract to zero in either order. No underflow is possible at equality.
 run/observe.lsrk	23	>	>=	When current equals span the difference is zero, which is already the initial start offset.
-sweep.lsrk	156	<	<=	Only the first comparison can differ at left == n with run end beyond n. No right run then exists. Consuming the final left item sets destination == n, so the pass ends at line 144 before this comparison.
 feedback.lsrk	66	<	<=	When the child heights coincide, a + 1 and b + 1 give the same stored height and return value.
+runtime.lsrk	23	>=	>	At first equal to the length the loop has zero iterations and returns the same length.
+authored.lsrk	6	and	or	The only caller already rejected a missing slot and a source length other than one before calling the private installer.
+authored.lsrk	6	<	<=	The exported wrapper rejects at equal to capacity before entering the private installer.

@@ -16,7 +16,7 @@ stage = report['rung1'] = dict(commands=[])
 
 def run(*args, reject=False, **kw):
     cmd = list(map(str,args))
-    stage['commands'].append(' '.join(cmd).replace(laser,'$LASER').replace(str(work),'$TMPDIR'))
+    stage['commands'].append(' '.join(cmd).replace(laser,'$LASER').replace(str(work),'$TMPDIR').replace(env['CARGO_TARGET_DIR'],'$CARGO_TARGET_DIR'))
     print(stage['commands'][-1], flush=True)
     result = subprocess.run(cmd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, **kw)
     if bool(result.returncode) != reject:
@@ -152,11 +152,11 @@ try:
     cases=links()
     if mode!='bench':
         import tables, plan
-        stage['plan']=plan.check(work,Path(env['RUST_TREE']),run)
-        print(stage['plan'],flush=True)
         data=tables.capture(Path(env['RUST_TREE']),work,run,mode)
         cases+=tables.pack(data,literal,stage)
         replay(source,cases)
+        stage['plan']=plan.check(work,Path(env['RUST_TREE']),run)
+        print(stage['plan'],flush=True)
     if mode in ('full','stock'):
         import early
         stage=report['early']=dict(commands=[])

@@ -1,0 +1,168 @@
+// Drawer header follows the generation/ticket protocol in effects.lsrk.
+// 15 action, 16 path, 17..21 base objects, 22 private pool, 23 set,
+// 24 pass, 25 pipeline, 26 source view, 27 framebuffer, 28 command,
+// 29 source, 30 source format, 31 destination, 32 destination format,
+// 33..35 destination dimensions and rotation, 36 cleanup cursor,
+// 37 lent destination view, 38 cache count, 39 pool count.
+// Cache triples grow from 40 upwards. Pools grow down from the end.
+fn gv_windows_emit(edit q: Slice[u64], op: u32) -> u32:
+	var target=q[28]
+	var a: u64=0
+	var b: u64=0
+	var first: u32=0
+	var count: u32=0
+	if op<49: target=0
+	if op==40: count=480
+	if op==41: count=195
+	if op==42:
+		a=1
+		b=2
+	if op==43: count=2
+	if op==44: a=q[20]
+	if op==45: count=16
+	if op==46:
+		target=q[22]
+		a=q[20]
+		count=16
+	if op==47: a=q[32]
+	if op==48:
+		target=q[21]
+		a=q[24]
+		b=q[32]
+	if op==49:
+		target=q[29]
+		a=q[30]
+	if op==51:
+		target=q[23]
+		a=q[26]
+		b=q[19]
+		count=2
+	if op==52 or op==53:
+		a=q[24]
+		b=q[27]
+		if op==52:
+			target=q[24]
+			a=q[31]
+	if op==54 or op==55: a=q[31]
+	if (op>=52 and op<=55) or op==57 or op==58:
+		first=as_u32(q[33])
+		count=as_u32(q[34])
+	if op==56: a=q[25]
+	if op==59:
+		a=q[21]
+		b=q[23]
+	if op==60:
+		a=1
+		first=as_u32(q[35])*3
+		count=3
+	if op==65: target=q[23]
+	return gv_windows_request(edit q:, op:, target:, a:, b:, start: first, count:)
+
+fn gv_windows_dispose(edit q: Slice[u64], slot, kind: u32) -> u32:
+	q[36]=as_u64(slot)
+	return gv_windows_request(edit q:, op: 64, target: q[slot], a: as_u64(kind), b: 0, start: 0, count: 0)
+
+// Failed creation drops unpublished locals. Successfully cached pipelines
+// survive a later view, checkout or framebuffer failure.
+fn gv_windows_cleanup(edit q: Slice[u64]) -> u32:
+	let action=q[15]
+	if q[22]!=0: return gv_windows_dispose(edit q:, slot: 22, kind: 45)
+	if action==2 or action==3:
+		if q[25]==0 and q[24]!=0: return gv_windows_dispose(edit q:, slot: 24, kind: 47)
+		if action==2 and q[23]!=0: return gv_windows_emit(edit q:, op: 65)
+		if q[26]!=0: return gv_windows_dispose(edit q:, slot: 26, kind: 49)
+		if q[27]!=0: return gv_windows_dispose(edit q:, slot: 27, kind: 52)
+		if q[37]!=0: return gv_windows_dispose(edit q:, slot: 37, kind: 49)
+		if q[23]!=0: return gv_windows_emit(edit q:, op: 65)
+	if action==1 or action==4:
+		for j in 0..<5:
+			var p=17+j
+			if action==1: p=21-j
+			if q[p]!=0: return gv_windows_dispose(edit q:, slot: p, kind: 40+(p-17))
+		if q[39]!=0:
+			let p=q.len-as_u32(q[39])
+			return gv_windows_dispose(edit q:, slot: p, kind: 45)
+		if q[38]!=0:
+			let p=40+(as_u32(q[38])-1)*3
+			if q[p+1]!=0: return gv_windows_dispose(edit q:, slot: p+1, kind: 47)
+			return gv_windows_dispose(edit q:, slot: p+2, kind: 48)
+	if q[14]!=0: return 2
+	return 0
+
+@export_abi
+pub fn gv_windows_draw(edit q: Slice[u64]) -> u32:
+	facets fuel
+	if q.len<40: return 3
+	if not gv_windows_ready(q): return 4
+	let action=q[15]
+	if action==0 or action>5 or q[16]>2: return 4
+	if q[39]>as_u64(q.len-40): return 4
+	let room=(q.len-40)-as_u32(q[39])
+	if q[38]>as_u64(room/3): return 4
+	let n=as_u32(q[38])
+	let free=room-n*3
+	if q[2]==0:
+		// Reserve ticket headroom before publishing a call, including
+		// every possible unwind and the whole retained cache on close.
+		if q[1]>18446744073709551583-as_u64(q.len): return 3
+		q[14]=0
+		if action==3 or action==4: return gv_windows_cleanup(edit q:)
+		if action==1 or action==5:
+			if free==0: return 3
+			if action==1:
+				if q[17]!=0: return 4
+				return gv_windows_emit(edit q:, op: 40)
+			return gv_windows_emit(edit q:, op: 45)
+		if q[35]>3 or q[23]!=0 or q[26]!=0 or q[27]!=0: return 4
+		for i in 0..<n:
+			let p=40+i*3
+			if q[p]==q[32]:
+				q[24]=q[p+1]
+				q[25]=q[p+2]
+				return gv_windows_emit(edit q:, op: 49)
+		if free<3: return 3
+		q[24]=0
+		q[25]=0
+		if q[16]==0: return gv_windows_emit(edit q:, op: 47)
+		return gv_windows_emit(edit q:, op: 48)
+	if q[2]<2088 or q[2]>2113: return 4
+	let op=as_u32(q[2]-2048)
+	let c=gv_windows_completion(q)
+	q[2]=0
+	if op==64:
+		let p=as_u32(q[36])
+		q[p]=0
+		if p>=40 and q[10]==45: q[39]-=1
+		if p>=40 and q[10]==48: q[38]-=1
+		return gv_windows_cleanup(edit q:)
+	if op==65:
+		q[23]=0
+		return gv_windows_cleanup(edit q:)
+	if c.native!=0:
+		q[14]=q[5]
+		return gv_windows_cleanup(edit q:)
+	if op<=45: q[17+(op-40)]=c.value
+	if op==47: q[24]=c.value
+	if op==48:
+		let p=40+n*3
+		q[25]=c.value
+		q[p]=q[32]
+		q[p+1]=q[24]
+		q[p+2]=q[25]
+		q[38]+=1
+	if op==49: q[26]=c.value
+	if op==50: q[23]=c.value
+	if op==52: q[27]=c.value
+	if c.status==1:
+		q[14]=14
+		return gv_windows_cleanup(edit q:)
+	if op==46:
+		q[q.len-1-as_u32(q[39])]=q[22]
+		q[39]+=1
+		q[22]=0
+		return 0
+	if op==51 and q[16]!=0: return gv_windows_emit(edit q:, op: 53+as_u32(q[16]))
+	if op>=53 and op<=55: return gv_windows_emit(edit q:, op: 56)
+	if op==60: return gv_windows_emit(edit q:, op: 61+as_u32(q[16]))
+	if op>=61: return 0
+	return gv_windows_emit(edit q:, op: op+1)

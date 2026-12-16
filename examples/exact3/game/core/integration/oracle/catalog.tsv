@@ -1,0 +1,56 @@
+game 0 60 5
+exact-game-core::exact_game_core::pose 3125018470540532184 5 0 0 0
+exact-game-drift::exact_game_drift 17531684123786310521 3 2 1 1
+exact-game-2d::exact_game_2d 14642120002112780763 0 4 0 0
+exact-game-mesh::exact_game_mesh 8268272034725195933 0 2 0 0
+exact-game-render-core::exact_game_render_core::looks 18429448159535676729 0 1 0 0
+game 1 60 5
+exact-game-core::exact_game_core::pose 3125018470540532184 5 0 0 0
+exact-game-drift::exact_game_drift 17531684123786310521 3 2 1 1
+exact-game-2d::exact_game_2d 14642120002112780763 0 4 0 0
+exact-game-mesh::exact_game_mesh 8268272034725195933 0 2 0 0
+exact-game-render-core::exact_game_render_core::looks 18429448159535676729 0 1 0 0
+game 2 60 5
+exact-game-core::exact_game_core::pose 3125018470540532184 5 0 0 0
+exact-game-drift::exact_game_drift 17531684123786310521 3 2 1 1
+exact-game-2d::exact_game_2d 14642120002112780763 0 4 0 0
+exact-game-mesh::exact_game_mesh 8268272034725195933 0 2 0 0
+exact-game-render-core::exact_game_render_core::looks 18429448159535676729 0 1 0 0
+game 3 60 5
+exact-game-core::exact_game_core::pose 3125018470540532184 5 0 0 0
+exact-game-drift::exact_game_drift 17531684123786310521 3 2 1 1
+exact-game-2d::exact_game_2d 14642120002112780763 0 4 0 0
+exact-game-mesh::exact_game_mesh 8268272034725195933 0 2 0 0
+exact-game-render-core::exact_game_render_core::looks 18429448159535676729 0 1 0 0
+game 4 60 5
+exact-game-core::exact_game_core::pose 3125018470540532184 5 0 0 0
+exact-game-drift::exact_game_drift 17531684123786310521 3 2 1 1
+exact-game-2d::exact_game_2d 14642120002112780763 0 4 0 0
+exact-game-mesh::exact_game_mesh 8268272034725195933 0 2 0 0
+exact-game-render-core::exact_game_render_core::looks 18429448159535676729 0 1 0 0
+game 5 60 2
+exact-game-core::exact_game_core::pose 3125018470540532184 5 0 0 0
+exact-game-core::suite::games::first 14900461368310144974 1 0 0 0
+game 6 60 2
+exact-game-core::exact_game_core::pose 3125018470540532184 5 0 0 0
+exact-game-core::suite::games::second 16267811101403474908 1 0 0 0
+game 7 60 2
+exact-game-core::exact_game_core::pose 3125018470540532184 5 0 0 0
+exact-game-core::suite::games::strict 17807329603952470677 1 0 0 0
+game 8 60 2
+exact-game-core::exact_game_core::pose 3125018470540532184 5 0 0 0
+exact-game-core::suite::games::other 13650034875890123922 1 0 0 0
+game 9 60 5
+exact-game-core::exact_game_core::pose 3125018470540532184 5 0 0 0
+exact-game-drift::exact_game_drift 17531684123786310521 3 2 1 1
+exact-game-2d::exact_game_2d 14642120002112780763 0 4 0 0
+exact-game-mesh::exact_game_mesh 8268272034725195933 0 2 0 0
+exact-game-render-core::exact_game_render_core::looks 18429448159535676729 0 1 0 0
+game 10 60 5
+exact-game-core::exact_game_core::pose 3125018470540532184 5 0 0 0
+exact-game-drift::exact_game_drift 17531684123786310521 3 2 1 1
+exact-game-2d::exact_game_2d 14642120002112780763 0 4 0 0
+exact-game-mesh::exact_game_mesh 8268272034725195933 0 2 0 0
+exact-game-render-core::exact_game_render_core::looks 18429448159535676729 0 1 0 0
+game 11 60 1
+exact-game-core::exact_game_core::pose 3125018470540532184 5 0 0 0

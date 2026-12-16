@@ -1,0 +1,5 @@
+// A preview's integrated gate can report both a skipped unit and a
+// failed command. The same projection without a failure has code 72.
+from "queue.lsrk" import lo_queue_verify
+pub fn test_lo_queue_preview_failure() -> bool:
+	return lo_queue_verify(passed: false, checks: true, unchecked: false, skipped: true, failures: true, interruption: b"", worktree: b"x", index: b"", tree: b"x")==73 and lo_queue_verify(passed: false, checks: true, unchecked: false, skipped: true, failures: false, interruption: b"", worktree: b"x", index: b"", tree: b"x")==72

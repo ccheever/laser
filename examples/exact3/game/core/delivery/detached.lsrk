@@ -1,0 +1,75 @@
+from "mail_ops.lsrk" import GcTick, GcEntity, GcSpan, GcCueKey, GcMessage, GcCue
+from "mail.lsrk" import GcOutboxImage, GcMailReader, GcMailLoan, GcMailCut, gc_mail_empty, gc_mail_capture, gc_mail_borrow, gc_mail_return, gc_mail_clear, gc_mail_cut, gc_mail_read
+
+// A single detached image and at most one private loan. The five
+// backing arenas stay together across captures, including restores.
+owner GcDetached:
+	image: Arena[GcOutboxImage]=arena_new(0)
+	mail_messages: Arena[GcMessage]=arena_new(0)
+	mail_cues: Arena[GcCue]=arena_new(0)
+	mail_topics: Arena[u8]=arena_new(0)
+	mail_effects: Arena[u8]=arena_new(0)
+	tickets: Arena[GcMailReader]=arena_new(0)
+	loans: Arena[GcMailLoan]=arena_new(0)
+	cuts: Arena[GcMailCut]=arena_new(0)
+
+	fn mail_start(history: u64) -> bool:
+		if image.len!=0: return false
+		return image.push(gc_mail_empty(history:))
+
+	// A full checkpoint has an empty prefix. In particular it includes
+	// tick u64::MAX, which no confirmation tick could take.
+	fn capture(history, digest: u64, m, c: Slice[u8], mr, cr: Slice[u32], split: bool, confirmed: u64) -> bool:
+		facets fuel
+		if image.len==0: return false
+		var state=image.at(0)
+		if not gc_mail_capture(edit state:, edit messages: mail_messages, edit cues: mail_cues, edit topics: mail_topics, edit effects: mail_effects, history:, digest:, m:, c:, mr:, cr:): return false
+		let loan=gc_mail_borrow(edit state:, edit tickets:, history:)
+		if not loan.active: return false
+		var part=GcMailCut(ready: true, messages: 0, cues: 0)
+		if split:
+			part=gc_mail_cut(state:, edit tickets:, loan:, edit messages: mail_messages, edit cues: mail_cues, confirmed:)
+			if not part.ready: return false
+		if loans.len==0:
+			if not loans.push(loan): return false
+		else: loans[0]=loan
+		if cuts.len==0:
+			if not cuts.push(part): return false
+		else: cuts[0]=part
+		image[0]=state
+		return true
+
+	// Return the exact used extents. On refusal neither buffer is
+	// published. The caller can retry on the same loan.
+	fn mail_read(cue, prefix: bool, edit dst: Slice[u8], edit rows: Slice[u32], edit info: Slice[u64]) -> bool:
+		facets fuel
+		if image.len==0 or info.len!=3: return false
+		let state=image.at(0)
+		if not state.ready: return false
+		let part=cuts.at(0)
+		var first=part.messages
+		var total=state.messages
+		if cue:
+			first=part.cues
+			total=state.cues
+		var count=total-first
+		if prefix:
+			count=first
+			first=0
+		let n=gc_mail_read(state:, edit tickets:, loan: loans.at(0), edit messages: mail_messages, edit cues: mail_cues, edit topics: mail_topics, edit effects: mail_effects, cue:, first:, count:, edit dst:, edit offsets: rows)
+		if n==18446744073709551615: return false
+		info[0]=state.digest
+		info[1]=as_u64(count)
+		info[2]=n
+		return true
+
+	fn finish(history: u64) -> bool:
+		if image.len==0: return false
+		var state=image.at(0)
+		if not state.ready or state.history!=history: return false
+		var loan=loans.at(0)
+		if not gc_mail_return(edit state:, edit tickets:, edit loan:): return false
+		if not gc_mail_clear(edit state:, history:): return false
+		image[0]=state
+		loans[0]=loan
+		return true

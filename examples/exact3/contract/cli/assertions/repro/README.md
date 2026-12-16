@@ -47,3 +47,16 @@ The compiler reports LSR1003 for CliScenarioCell.allowed. A full
 numeric loan restores the shared arenas across calls, so the limitation
 holds back zero production lines. The adapter still needs actual code
 and value leases from the plan and evaluator.
+
+## Joint plan import
+
+The probe stages the new lower and plan providers unchanged from
+the CLI lead. It checks a single root importing both. On 3214567e
+the shared names PlanArg and PlanLabel conflict between lower_ops
+and records. Each provider also runs separately. The wrapper probe
+checks that the job reaching phase 13 cannot publish a plan until
+the builder completes. Another test gets a route ordinal and initial
+expression requests. The value probe round-trips the bits of negative
+zero. These are provider checks only. The production selector still
+uses the original K lowerer code and the host supplies the checked
+expressions, VM results and public map.

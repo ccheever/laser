@@ -179,8 +179,67 @@ fn retained_query() {
     let extra = grouped(input);
     let family_query = first_failing(&extra, &["body"], &design, &folded, &[], &[]);
     let expanded = first_failing(&extra, &["gap"], &design, &folded, &[], &[]);
+    // Two aliases, distinct stack identities and a repeated ancestor.
+    // The first folded declaration is the only one with a 400 ceiling.
+    let declared = std::sync::Arc::new(Declared::new(
+        [("Face", 400u16), ("face", 900u16)]
+            .into_iter()
+            .enumerate()
+            .map(|(i, (key, weight))| {
+                (
+                    key.to_string(),
+                    crate::DeclaredFont {
+                        stack: exact_plan::StacksId(i as _),
+                        faces: vec![(weight, false)],
+                    },
+                )
+            })
+            .collect(),
+        vec![],
+    ));
+    let family = |value| {
+        Fonts::of(
+            &Default::default(),
+            &[attr("font-family", value, s)],
+            false,
+            &declared,
+        )
+        .unwrap()
+    };
+    let own = family(string("fACE", 78));
+    let dynamic = family(Expr::Number(12., s));
+    let unreadable = family(string(r"Bad\Family", 78));
+    let mut font_results = vec![];
+    for (i, parents) in [
+        vec![],
+        vec![own.clone(), own.clone()],
+        vec![own.clone(), dynamic],
+        vec![own.clone(), unreadable],
+    ]
+    .into_iter()
+    .enumerate()
+    {
+        let captured = grouped(vec![Said {
+            within: Some(std::sync::Arc::new(parents)),
+            fonts: Some(own.clone()),
+            ..offers("font-weight", 80 + i as u32, string("gap", 79))
+        }]);
+        font_results.push(check(
+            &captured,
+            &["gap"],
+            &design,
+            &folded,
+            || exact_forma::parse("forma t\n\ntheme\n  gap = 400\n").ok(),
+            &[],
+            &[],
+        ));
+    }
+    assert_eq!(
+        font_results.iter().map(Vec::len).collect::<Vec<_>>(),
+        [1, 1, 1, 0]
+    );
     let result = format!(
-        "{retried:?} {refused:?} {family_query:?} {paired:?} {doubled:?} {first:?}\n{all:?}\n{extra:?}\n{expanded:?}"
+        "{font_results:?} {retried:?} {refused:?} {family_query:?} {paired:?} {doubled:?} {first:?}\n{all:?}\n{extra:?}\n{expanded:?}"
     );
     std::fs::write(std::env::var("DR_REPLY").unwrap(), result).unwrap();
 }

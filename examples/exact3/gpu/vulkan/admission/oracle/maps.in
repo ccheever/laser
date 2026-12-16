@@ -6,12 +6,12 @@ fn frame_tables(){
     let d=fixture_queue();
     for space in [0,3,4,14,15,25,34] {
         let mut p=Preflight::new(&d,&frame);
-        let mut q=[0u64;27];
+        let mut q=[0u64;39];
         q[0]=space;
         let mut keys=vec![];
         for (id,x,g,offset,len) in [(0,2,1,0,8),(0,2,1,0,8),(0,2,2,0,8),
                 (8,1,1,0,8),(0,3,2,0,8),(0,3,2,u64::MAX,8),
-                (u32::MAX,4,9,0,u64::MAX),(0,3,2,u64::MAX,4)] {
+                (u32::MAX,4,9,0,u64::MAX),(0,3,2,u64::MAX,4),(5,7,3,0,9),(1,3,4,0,10)] {
             let b=Bound{buffer:x,size:len,offset,whole:offset==0};
             let mut args=[id as u64,x as u64,g as u64,offset,len,b.whole as u64];
             let changed=match space {
@@ -28,7 +28,13 @@ fn frame_tables(){
             q[1]=1;
             q[3..9].copy_from_slice(&args);
             let mut after=q;
-            if !keys.contains(&id){keys.push(id);}
+            let page=[space,4,0,id as u64,0,0,0,0,0];
+            compare!(gv_admission_table,page,page,id>>24);
+            if !keys.contains(&id){
+                let at=keys.partition_point(|&x|x<id);
+                after.copy_within(9+6*at..9+6*keys.len(),15+6*at);
+                keys.insert(at,id);
+            }
             let pos=keys.iter().position(|k|*k==id).unwrap();
             after[2]=keys.len() as u64;
             if changed {after[9+6*pos..15+6*pos].copy_from_slice(&args);}

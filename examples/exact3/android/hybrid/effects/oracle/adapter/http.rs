@@ -122,7 +122,7 @@ impl QueueTransport {
         ids
     }
     pub(crate) fn retire(&mut self, value: u64, abort: bool) -> Option<Exchange> {
-        let mut out = [0; 4];
+        let mut out = [0; 5];
         loop {
             match k::ah_http_retire(&mut self.state, value, abort, &mut out, &mut self.aborted)
                 .unwrap()
@@ -133,7 +133,7 @@ impl QueueTransport {
                     self.aborted.resize(out[0] as usize, 0);
                 }
                 1 => {
-                    if out[3] != u64::MAX {
+                    for _ in 0..out[4] {
                         self.pending.retire(out[0]);
                     }
                     return Some(self.loans.remove(out[0]).expect("live exchange"));
@@ -145,11 +145,10 @@ impl QueueTransport {
 }
 impl Transport for QueueTransport {
     fn start(&mut self, exchange: Exchange, request: &Request) {
-        let size = k::ah_exchange_size(self.state[1]).unwrap();
-        assert_ne!(size, u64::MAX);
-        self.state.resize(size as usize, 0);
-        let id = k::ah_http_start(&mut self.state, exchange.info().ticket).unwrap();
-        assert_ne!(id, 0);
+        let (id, replace) = assign(&mut self.state, exchange.info().ticket);
+        if replace {
+            self.loans.remove(id).expect("replaced exchange");
+        }
         self.pending.start(id, request);
         self.loans.insert(id, exchange);
     }
@@ -159,7 +158,11 @@ impl Transport for QueueTransport {
 }
 
 fn framed((meta, data): (Vec<u64>, Vec<u8>), req: bool) -> Result<Vec<u8>, String> {
-    let mut dst = vec![0; 8 * meta.len() + data.len()];
+    let capacity = meta.len().saturating_mul(8).saturating_add(data.len());
+    if capacity > 65536 {
+        return pieces(&meta, &data, req);
+    }
+    let mut dst = vec![0; capacity];
     let mut err = [0; 128];
     let n = if req {
         k::ah_http_encode_http_requests(&meta, &data, &mut dst, &mut err)
@@ -228,24 +231,34 @@ pub fn launch_urls(b: &[u8], url: &str) -> Vec<String> {
     let Some((_, rows)) = crate::ah_launch::collect(b, url, true) else {
         return Vec::new();
     };
-    let (mut previous, mut ends, mut out) = (Vec::new(), Vec::new(), Vec::new());
-    for r in rows {
-        let (meta, data) = pairs(&r.headers);
-        if k::ah_http_launch_urls(
-            r.method.as_bytes(),
-            &meta[1..],
-            &data,
-            r.body.len() as u64,
-            r.url.as_bytes(),
-            &previous,
-            &ends,
-        )
-        .unwrap()
-        {
-            previous.extend_from_slice(r.url.as_bytes());
-            ends.push(u32::try_from(previous.len()).unwrap());
-            out.push(r.url);
+    let mut directory = [0; 3];
+    let mut bank = Vec::new();
+    let mut ends = vec![0; rows.len()];
+    let mut result = Vec::new();
+    for row in rows {
+        let (meta, data) = pairs(&row.headers);
+        loop {
+            match k::ah_http_offer_url(
+                row.method.as_bytes(),
+                &meta[1..],
+                &data,
+                row.body.len() as u64,
+                row.url.as_bytes(),
+                &mut directory,
+                &mut bank,
+                &mut ends,
+            )
+            .unwrap()
+            {
+                -1 => bank.resize(directory[2] as usize, 0),
+                0 => break,
+                1 => {
+                    result.push(row.url);
+                    break;
+                }
+                _ => panic!("invalid URL storage"),
+            }
         }
     }
-    out
+    result
 }

@@ -26,7 +26,7 @@ pub record CeOutcome:
 // 23 SlotValue, 24 MissingCapability, 26 checked wire overflow). pc is
 // the full byte offset; op the opcode; detail the variant's second field
 // (slot, index, depth, target, expected arity, argument, non_finite).
-// refused is Trap::refused().
+// refused is Trap::refused(). A field the Rust variant does not have is 0.
 pub record CeTrapInfo:
 	code: u32
 	pc: u64

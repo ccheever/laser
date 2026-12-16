@@ -1,0 +1,31 @@
+        // Observe the two failure points whose inputs carry no present
+        // status. The judge determines which trace is rejected.
+        impl Boundary{
+            fn check_releases(&self)->Result<(),String>{
+                let answer=self.stock_check_releases();
+                self.replay_history(&answer);
+                let none=u32::MAX as u64;
+                if let [Event::Retire(c),Event::AcquireFence(a,_,_)]=self.events.as_slice(){
+                    let q=[2,c.as_raw(),none,c.as_raw(),0,none];
+                    let e=[2,none,c.as_raw(),c.as_raw(),0,none];
+                    compare!(gv_windows_live,q,e,0);
+                    let q=[4,none,c.as_raw(),a.as_raw(),0,none];
+                    compare!(gv_windows_live,q,q,if answer.is_err(){2}else{0});
+                }
+                if let [Event::NewChain(a,_,None),Event::Retire(c),Event::QueueIdle(_),tail @ ..]=self.events.as_slice(){
+                    if let Some(Event::NewChain(b,_,None))=tail.last(){
+                        let mut q=[2,a.as_raw(),none,c.as_raw(),0,none];
+                        let mut e=[2,none,a.as_raw(),c.as_raw(),0,none];
+                        compare!(gv_windows_live,q,e,0);
+                        if let Some(Event::Release(r,_))=tail.first(){
+                            q=e;q[0]=3;q[3]=r.as_raw();e=q;e[2]=none;
+                            compare!(gv_windows_live,q,e,0);
+                        }
+                        q=e;q[0]=1;q[3]=b.as_raw();e=q;
+                        if answer.is_ok(){e[1]=b.as_raw()}
+                        compare!(gv_windows_live,q,e,if answer.is_err(){2}else{0});
+                    }
+                }
+                answer
+            }
+        }

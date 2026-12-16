@@ -1,41 +1,41 @@
 file	line	class	was	became	result	seconds	source
-edits.lsrk	8	1	!=	==	refused	7	if base_validate(src)!=as_u64(src.len) or base_validate(hook)!=as_u64(hook.len) or base_validate(value)!=as_u64(value.len): return -2
 edits.lsrk	8	1	!=	==	refused	1	if base_validate(src)!=as_u64(src.len) or base_validate(hook)!=as_u64(hook.len) or base_validate(value)!=as_u64(value.len): return -2
+edits.lsrk	8	1	!=	==	refused	2	if base_validate(src)!=as_u64(src.len) or base_validate(hook)!=as_u64(hook.len) or base_validate(value)!=as_u64(value.len): return -2
 edits.lsrk	16	1	>=	>	SURVIVED	4	if base_find(s: src, needle: hook, start: end)>=0: return -4
-edits.lsrk	16	1	base_find(s: src, needle: hook, start: end)>=0	false	refused	8	if base_find(s: src, needle: hook, start: end)>=0: return -4
-edits.lsrk	28	1	or	and	refused	7	if step==0 or step==3:
-edits.lsrk	34	1	==	!=	refused	4	if blur!=0 and ((step==2)==(dialog!=0)):
-edits.lsrk	34	1	and	or	refused	4	if blur!=0 and ((step==2)==(dialog!=0)):
-edits.lsrk	36	1	step==1 and hover!=0	false	refused	4	if step==1 and hover!=0:
-edits.lsrk	36	1	==	!=	refused	4	if step==1 and hover!=0:
-edits.lsrk	43	1	base_validate(helper)!=as_u64(helper.len) or base_validate(src)!=as_u64(src.len)	true	refused	3	if base_validate(helper)!=as_u64(helper.len) or base_validate(src)!=as_u64(src.len): return -2
-edits.lsrk	43	1	or	and	refused	4	if base_validate(helper)!=as_u64(helper.len) or base_validate(src)!=as_u64(src.len): return -2
-edits.lsrk	44	1	==	!=	refused	3	if helper.len==0: return web_events_copy(s: src, edit dst:)
+edits.lsrk	16	1	base_find(s: src, needle: hook, start: end)>=0	false	refused	1	if base_find(s: src, needle: hook, start: end)>=0: return -4
+edits.lsrk	28	1	or	and	refused	3	if step==0 or step==3:
+edits.lsrk	34	1	==	!=	refused	3	if blur!=0 and ((step==2)==(dialog!=0)):
+edits.lsrk	34	1	and	or	refused	2	if blur!=0 and ((step==2)==(dialog!=0)):
+edits.lsrk	36	1	step==1 and hover!=0	false	refused	1	if step==1 and hover!=0:
+edits.lsrk	36	1	==	!=	refused	1	if step==1 and hover!=0:
+edits.lsrk	43	1	base_validate(helper)!=as_u64(helper.len) or base_validate(src)!=as_u64(src.len)	true	refused	2	if base_validate(helper)!=as_u64(helper.len) or base_validate(src)!=as_u64(src.len): return -2
+edits.lsrk	43	1	or	and	refused	2	if base_validate(helper)!=as_u64(helper.len) or base_validate(src)!=as_u64(src.len): return -2
+edits.lsrk	44	1	==	!=	refused	1	if helper.len==0: return web_events_copy(s: src, edit dst:)
 edits.lsrk	45	1	web_events_copy(s: helper, edit dst:)<0	false	refused	2	if web_events_copy(s: helper, edit dst:)<0: return -1
-edits.lsrk	45	1	web_events_copy(s: helper, edit dst:)<0	true	refused	4	if web_events_copy(s: helper, edit dst:)<0: return -1
-edits.lsrk	47	1	<	<=	refused	5	if n<0: return n
-edits.lsrk	62	1	mode==0	true	refused	3	if mode==0:
-edits.lsrk	62	1	==	!=	refused	3	if mode==0:
-edits.lsrk	63	1	step==0	true	refused	4	if step==0: return web_events_copy(s: b"/*events.begin*/", edit dst:)
-edits.lsrk	63	1	step==0	false	refused	3	if step==0: return web_events_copy(s: b"/*events.begin*/", edit dst:)
-edits.lsrk	64	1	==	!=	refused	3	if step==1: return web_events_copy(s: b"/*events.commit*/", edit dst:)
-edits.lsrk	64	1	step==1	true	refused	4	if step==1: return web_events_copy(s: b"/*events.commit*/", edit dst:)
-edits.lsrk	65	1	==	!=	refused	3	if step==2: return web_events_copy(s: b"/*events.after-dialog*/", edit dst:)
-edits.lsrk	67	1	mode==1	false	refused	6	if mode==1:
-edits.lsrk	69	1	==	!=	refused	4	if step==1: return web_events_copy(s: b"/*turn.command-begin*/", edit dst:)
-edits.lsrk	69	1	step==1	true	refused	4	if step==1: return web_events_copy(s: b"/*turn.command-begin*/", edit dst:)
-edits.lsrk	71	1	==	!=	refused	3	if step==3: return web_events_copy(s: b"/*turn.effects*/", edit dst:)
-edits.lsrk	71	1	step==3	false	refused	3	if step==3: return web_events_copy(s: b"/*turn.effects*/", edit dst:)
+edits.lsrk	45	1	web_events_copy(s: helper, edit dst:)<0	true	refused	2	if web_events_copy(s: helper, edit dst:)<0: return -1
+edits.lsrk	47	1	<	<=	refused	2	if n<0: return n
+edits.lsrk	62	1	mode==0	true	refused	2	if mode==0:
+edits.lsrk	62	1	==	!=	refused	2	if mode==0:
+edits.lsrk	63	1	step==0	true	refused	2	if step==0: return web_events_copy(s: b"/*events.begin*/", edit dst:)
+edits.lsrk	63	1	step==0	false	refused	2	if step==0: return web_events_copy(s: b"/*events.begin*/", edit dst:)
+edits.lsrk	64	1	==	!=	refused	2	if step==1: return web_events_copy(s: b"/*events.commit*/", edit dst:)
+edits.lsrk	64	1	step==1	true	refused	1	if step==1: return web_events_copy(s: b"/*events.commit*/", edit dst:)
+edits.lsrk	65	1	==	!=	refused	2	if step==2: return web_events_copy(s: b"/*events.after-dialog*/", edit dst:)
+edits.lsrk	67	1	mode==1	false	refused	2	if mode==1:
+edits.lsrk	69	1	==	!=	refused	2	if step==1: return web_events_copy(s: b"/*turn.command-begin*/", edit dst:)
+edits.lsrk	69	1	step==1	true	refused	2	if step==1: return web_events_copy(s: b"/*turn.command-begin*/", edit dst:)
+edits.lsrk	71	1	==	!=	refused	2	if step==3: return web_events_copy(s: b"/*turn.effects*/", edit dst:)
+edits.lsrk	71	1	step==3	false	refused	2	if step==3: return web_events_copy(s: b"/*turn.effects*/", edit dst:)
 edits.lsrk	73	1	step==5	false	refused	2	if step==5: return web_events_copy(s: b"/*turn.rollback*/", edit dst:)
-edits.lsrk	83	1	>	>=	refused	4	if mode>1: return -3
-edits.lsrk	86	1	n<0	false	refused	8	if n<0: return n
+edits.lsrk	83	1	>	>=	refused	2	if mode>1: return -3
+edits.lsrk	86	1	n<0	false	refused	2	if n<0: return n
 edits.lsrk	88	1	<	<=	refused	1	for i in 0..<limit:
-edits.lsrk	90	1	<	<=	SURVIVED	2	if len<0: return len
+edits.lsrk	90	1	<	<=	SURVIVED	5	if len<0: return len
 edits.lsrk	92	1	==	!=	refused	2	if mode==0:
 edits.lsrk	92	1	mode==0	true	refused	2	if mode==0:
-edits.lsrk	98	1	==	!=	refused	3	if n==-4: return -10-as_i64(i)
-edits.lsrk	99	1	<	<=	refused	3	if n<0: return n
+edits.lsrk	98	1	==	!=	refused	2	if n==-4: return -10-as_i64(i)
+edits.lsrk	99	1	<	<=	refused	2	if n<0: return n
 edits.lsrk	99	1	n<0	true	refused	2	if n<0: return n
-edits.lsrk	100	1	i+1<limit	true	refused	4	if i+1<limit:
-edits.lsrk	102	1	n<0	false	refused	4	if n<0: return n
-edits.lsrk	102	1	<	<=	refused	4	if n<0: return n
+edits.lsrk	100	1	i+1<limit	true	refused	2	if i+1<limit:
+edits.lsrk	102	1	n<0	false	refused	2	if n<0: return n
+edits.lsrk	102	1	<	<=	refused	2	if n<0: return n

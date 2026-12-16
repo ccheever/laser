@@ -20,7 +20,7 @@ the platform input file untouched.
 ## Reproduction
 
 Run the [full check](check.sh) as documented in [README.md](README.md).
-It compares base and TOML copies with snapshot 006. It tests directed
+It compares base and TOML copies with the newest published snapshot. It tests directed
 faults on native and Wasm, where the fault must build and fail an
 actual replay test. The separate discovery command is
 

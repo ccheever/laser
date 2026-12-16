@@ -24,7 +24,7 @@ fn register_plan_stacks<B: AndroidShaperBridge>(
                 members.push(String::from_utf8(dst).unwrap());
             }
         }
-        if !members.is_empty() {
+        if crate::ah_k::ah_tier_register(members.len() as u32).unwrap() {
             shaper.fonts.register_custom_stack(idx as u16, members);
         }
     }

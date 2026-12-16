@@ -52,6 +52,16 @@ line counts together.
 | `QueueTransport exchanges` | effects, session | [`../shared/exchanges_api.lsrk`](exchanges_api.lsrk) |
 | `Tier2SessionOps` | jni, text | [`../shared/shaper_api.lsrk`](shaper_api.lsrk) |
 
+## Segmented queue extensions
+
+For local calls and started HTTP packets, see [the segmented
+operations](../EXPORTS.md#segmented-effects-queues). The two paths
+share [byte transfers](chunks_api.lsrk). Local calls use
+[reservation and publication](issue_api.lsrk) and a [two-pass
+cursor](dispatch_api.lsrk). HTTP uses [packet ranges](outbound_api.lsrk)
+and [checked or wrapping IDs](rollover_api.lsrk). Existing callers
+can keep the contiguous representations.
+
 ## Verification
 
 Run `./shared/check.sh` from the hybrid root with the pinned environment.
@@ -63,7 +73,15 @@ to its explanation. Add `audit` for fresh mechanical edits. The report
 is under `$CARGO_TARGET_DIR/android_hybrid/shared/check/evidence.json`.
 The crate check also includes it under `combined.seams`.
 
-The shared implementation uses 2,442 K lines. The test and adapter
-scaffolding includes 2,030 K, 2,182 Rust, 399 Python,
-153 JavaScript and 53 shell lines. These counts exclude
+The shared implementation uses 2,760 K lines. The test and adapter
+scaffolding includes 2,447 K, 2,709 Rust, 491 Python,
+153 JavaScript and 68 shell lines. These counts exclude
 vectors, mutation receipts, generated bindings and vendored sources.
+
+When the effects release is present, the same command appends the
+five additional APIs to a disposable copy of its manifest and builds
+both targets. The native test sends 10,240 local-call batches through
+the contiguous and segmented stores, then compares the output after
+a continuation release. It also checks 64 segmented HTTP batches
+against the existing unpacker, including retirement after rollover.
+Use `python3 shared/oracle/effects_join.py` to run this step alone.

@@ -1,0 +1,36 @@
+{
+  "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "files": {
+    "pass_cache.lsrk": "45dbc465962e342c2837552baeeedaeb8c5244841029112584b416fad9bf32b0",
+    "prefix": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    "tests": "66504a0f6d27f2f578e87aba3254c18ec9ef0844ddbd25c7c8dc0796afc55dd6",
+    "trim.lsrk": "e22701cf9d72183922f2ebf6cc9a9fc4812f8624104a1887055d58eedaa73e4d",
+    "wasm.cjs": "6968782d1a26df506dcca2d0b7dc243bfe832cd9f531664fe5a1d7a284bd12a3"
+  },
+  "command": [
+    "kmutate",
+    "trim.lsrk",
+    "--root",
+    ".",
+    "--jobs",
+    "2",
+    "--max",
+    "40",
+    "--seed",
+    "1",
+    "--timeout",
+    "60",
+    "--fast",
+    "if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\" || exit 1; fi; sed -n '/^from /p' trim.lsrk > mutated.lsrk && cat prefix >> mutated.lsrk && sed '/^from /d' trim.lsrk >> mutated.lsrk && cat tests >> mutated.lsrk && \"$LASER\" build mutated.lsrk --target=wasm32 --dev --lean && node wasm.cjs mutated.wasm",
+    "--run",
+    "if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\" || exit 1; fi; sed -n '/^from /p' trim.lsrk > mutated.lsrk && cat prefix >> mutated.lsrk && sed '/^from /d' trim.lsrk >> mutated.lsrk && cat tests >> mutated.lsrk && \"$LASER\" test mutated.lsrk --json",
+    "--out",
+    "../mutants.tsv"
+  ],
+  "inputs_sha256": "a34818a7c393a2acad76f85f322a78a27bdf2f534b583f613829e4301f2615f2",
+  "seeded": 36,
+  "refused": 36,
+  "fast_refused": 36,
+  "full_runs": 0,
+  "equivalent": []
+}

@@ -3,7 +3,7 @@ import {readFileSync} from 'node:fs'
 const {instance:{exports:k}}=await WebAssembly.instantiate(readFileSync(process.argv[2]))
 const heap=Number(k.__heap_base.value)
 let count=0
-const lines=['vectors','refusals'].flatMap(name=>readFileSync('oracle/'+name+'.tsv','utf8').split('\n').filter(Boolean))
+const lines=['vectors','refusals','checked'].flatMap(name=>readFileSync('oracle/'+name+'.tsv','utf8').split('\n').filter(Boolean))
 // Reserve the entire host slice region before any K arena grows beyond it.
 const max=lines.reduce((n,row)=>Math.max(n,heap+128+4*row.length),0)
 if(max>k.memory.buffer.byteLength)k.memory.grow(Math.ceil((max-k.memory.buffer.byteLength)/65536))

@@ -20,21 +20,23 @@
         let triples:Vec<_>=thunks.iter().enumerate().flat_map(|(i,t)|[t.instance,spans[i],names[i]]).collect();
         let mut prior=vec![0;thunks.len()];
         let mut slots=vec![0;4*thunks.len()];
-        assert_eq!(cl_ffi::ffi::cl_sharing_thunks(0,&triples,&[],&mut slots,&mut prior).unwrap(),0);
-        // Syntax owns structural equality. Only compare candidates
-        // requested by the owner's instance and span chain.
-        let mut classes=Vec::with_capacity(thunks.len());
-        for (i,t) in thunks.iter().enumerate(){
-            let mut link=prior[i];
-            let mut class=i as u32;
-            while link!=0 {
-                let j=(link-1) as usize;
-                if t.expr==thunks[j].expr { class=classes[j]; break; }
-                link=prior[j];
+        // One immutable native expansion per call. These local lease
+        // IDs stay fixed until K publishes the insertion links.
+        let mut classes=vec![0;thunks.len()];
+        let mut state=[0;7];
+        let (mut left,mut right,mut equal)=(u32::MAX,u32::MAX,false);
+        loop {
+            match cl_ffi::ffi::cl_sharing_equality(1,0,1,left,right,equal,
+                &triples,&mut slots,&mut state,&mut prior,&mut classes).unwrap() {
+                1=>{
+                    left=state[4] as u32;
+                    right=state[5] as u32;
+                    equal=thunks[left as usize].expr==thunks[right as usize].expr;
+                }
+                3=>break,
+                other=>panic!("invalid equality job {other}"),
             }
-            classes.push(class);
         }
-        assert_eq!(cl_ffi::ffi::cl_sharing_thunks(0,&triples,&classes,&mut slots,&mut prior).unwrap(),0);
         for (i,&link) in prior.iter().enumerate(){
             if link==u32::MAX {continue}
             assert_eq!(cl_ffi::ffi::cl_sharing_new(&keys,&mut table,&mut links,i as u32,link).unwrap(),0);

@@ -8,8 +8,8 @@
     "output",
     "publication"
   ],
-  "sources": 64,
-  "modules": 12,
-  "joined_sha256": "a7d1b217726da15f2b445c51ef8f7aa7e0109f16066f460914530c61c4a9bc35",
+  "sources": 72,
+  "modules": 13,
+  "joined_sha256": "012ce786f570405aa0ddefe0cc3587444a1c1a08604882d0d6d4fa09c89b4a21",
   "ok": true
 }

@@ -1,41 +1,41 @@
 file	line	class	was	became	result	seconds	source
-input.lsrk	16	1	==	!=	refused	3	if kind==17 and not reorder: return 16
-input.lsrk	23	1	!=	==	refused	12	if s.len!=word.len: return false
-input.lsrk	23	1	s.len!=word.len	false	refused	9	if s.len!=word.len: return false
-input.lsrk	39	1	<	<=	refused	4	if dst.len<mask.len: return 0
-input.lsrk	42	1	or	and	refused	3	if tag==0 or tag==2: return 2
-input.lsrk	66	1	or	and	refused	4	if tag==3 or tag==4:
-input.lsrk	88	1	not handler	false	refused	4	if not handler: return 0
-input.lsrk	90	1	second	false	refused	4	if second: return 2
-input.lsrk	90	1	second	true	refused	3	if second: return 2
-input.lsrk	97	1	request!=0	true	refused	3	if request!=0: return 16
-input.lsrk	101	1	==	!=	refused	3	if kind==32 or kind==36: return 49
-input.lsrk	109	1	or	and	refused	4	if (kind==6 and not key) or ((kind==7 or kind==8) and not hover): return 16
-input.lsrk	109	1	not	(removed)	refused	5	if (kind==6 and not key) or ((kind==7 or kind==8) and not hover): return 16
-input.lsrk	111	1	==	!=	refused	3	if kind==7 or kind==8:
-input.lsrk	112	1	not handler	false	refused	3	if not handler: return 4
-input.lsrk	118	1	not	(removed)	refused	4	if not handler: return 0
-input.lsrk	121	1	not	(removed)	refused	4	if kind==23 and not native: return 4
-input.lsrk	126	1	==	!=	refused	3	if kind==23: return 38
-input.lsrk	147	1	attached	false	refused	4	if attached: return app
-input.lsrk	157	1	not selected	false	refused	5	if not selected: return 0
-input.lsrk	164	1	and	or	refused	4	return mounted and resolved and observed
-input.lsrk	168	1	not scroll or handler	false	refused	4	if not scroll or handler: return 0
-input.lsrk	202	1	dst.len<3	false	refused	4	if dst.len<3: return false
-input.lsrk	219	1	not	(removed)	refused	4	if not image or (present and (not ce_input_dimension(w) or not ce_input_dimension(h))): return 16
-input.lsrk	219	1	not	(removed)	refused	4	if not image or (present and (not ce_input_dimension(w) or not ce_input_dimension(h))): return 16
-input.lsrk	229	1	failed	false	refused	5	if failed: return 15
-input.lsrk	232	1	or	and	refused	4	if i>slots.len or phase>9: return 16
-input.lsrk	232	1	i>slots.len or phase>9	true	refused	3	if i>slots.len or phase>9: return 16
-input.lsrk	234	1	i<slots.len	true	refused	5	if i<slots.len:
-input.lsrk	241	1	phase==1	true	refused	3	if phase==1:
-input.lsrk	259	1	==	!=	refused	4	if cursor[1]==6:
-input.lsrk	274	1	reset and guards	true	refused	3	if reset and guards: flags=flags|2
-input.lsrk	281	1	and	or	refused	4	if appkit and named and url.len>0 and url[0]==47 and (url.len==1 or url[1]!=47): return 1
-input.lsrk	281	1	appkit and named and url.len>0 and url[0]==47 and (url.len==1 or url[1]!=47)	true	refused	4	if appkit and named and url.len>0 and url[0]==47 and (url.len==1 or url[1]!=47): return 1
-input.lsrk	294	1	specified	true	refused	3	if specified: return value
-input.lsrk	300	1	true	false	refused	4	return true
-input.lsrk	303	1	!=	==	refused	4	return op!=35 and op!=37 and op!=38 and op!=40
-input.lsrk	311	1	false	true	refused	4	let op=ce_input_delivery(failed:false,slots:,router:,root:,host:,debug:,edit cursor:cursor.as_mut_slice())
-input.lsrk	318	1	not effects.push(CeInputEffect(op:,arg:))	false	refused	5	if not effects.push(CeInputEffect(op:,arg:)): return 4294967295
-input.lsrk	355	1	and	or	refused	4	return arity==7 and name.len==14 and name.eq_at(0,b"scrollIntoView")
+input.lsrk	13	1	not	(removed)	refused	1	if not ce_key_payload_bound(kind:,bytes:): return 16
+input.lsrk	16	1	==	!=	refused	1	if kind==17 and not reorder: return 16
+input.lsrk	17	1	and	or	refused	1	if kind==28 and (request!=0 or bytes!=0): return 16
+input.lsrk	17	1	!=	==	refused	1	if kind==28 and (request!=0 or bytes!=0): return 16
+input.lsrk	26	1	true	false	refused	3	return true
+input.lsrk	47	1	or	and	refused	1	if not mounted or recovering or not accepted: return 0
+input.lsrk	53	1	revision==0 or revision>held or not present or expected!=actual	false	refused	1	if revision==0 or revision>held or not present or expected!=actual: return false
+input.lsrk	53	1	or	and	refused	1	if revision==0 or revision>held or not present or expected!=actual: return false
+input.lsrk	53	1	false	true	refused	1	if revision==0 or revision>held or not present or expected!=actual: return false
+input.lsrk	54	1	true	false	refused	1	if kind==31 or kind==35: return true
+input.lsrk	67	1	not router	false	refused	1	if not router: return 0
+input.lsrk	71	1	generation!=reported	true	refused	1	if generation!=reported: return 6
+input.lsrk	83	1	and	or	refused	1	if not has_input and change: return 1
+input.lsrk	98	1	retry	false	refused	1	if retry:
+input.lsrk	101	1	or	and	refused	1	if kind==32 or kind==36: return 49
+input.lsrk	101	1	==	!=	refused	1	if kind==32 or kind==36: return 49
+input.lsrk	101	1	kind==32 or kind==36	true	refused	1	if kind==32 or kind==36: return 49
+input.lsrk	110	1	not live	false	refused	1	if not live: return 4
+input.lsrk	111	1	==	!=	refused	1	if kind==7 or kind==8:
+input.lsrk	115	1	not	(removed)	refused	1	if not handler: return 0
+input.lsrk	118	1	not handler	true	refused	1	if not handler: return 0
+input.lsrk	122	1	field	true	refused	1	if field: return 4
+input.lsrk	126	1	kind==23	false	refused	1	if kind==23: return 38
+input.lsrk	126	1	==	!=	refused	2	if kind==23: return 38
+input.lsrk	134	1	not	(removed)	refused	1	var allow=not added
+input.lsrk	157	1	not	(removed)	refused	1	if not selected: return 0
+input.lsrk	157	1	not selected	true	refused	1	if not selected: return 0
+input.lsrk	217	1	not mounted	true	refused	1	if not mounted: return 17
+input.lsrk	242	1	i>=slots.len	true	refused	2	if i>=slots.len: return 16
+input.lsrk	250	1	==	!=	refused	1	if cursor[1]==3:
+input.lsrk	259	1	==	!=	refused	1	if cursor[1]==6:
+input.lsrk	262	1	cursor[1]==7	false	refused	1	if cursor[1]==7:
+input.lsrk	283	1	target.len==12 and target.eq_at(0,b"_exact_reuse")	false	refused	1	if target.len==12 and target.eq_at(0,b"_exact_reuse"): return 4
+input.lsrk	286	1	!=	==	refused	1	if target.len!=6 or target[0]!=95: return 0
+input.lsrk	309	1	true	false	refused	1	while true:
+input.lsrk	314	1	accept(op)	false	refused	0	if accept(op):
+input.lsrk	318	1	==	!=	refused	1	if op==39: arg=cursor[2]
+input.lsrk	319	1	not	(removed)	refused	1	if not effects.push(CeInputEffect(op:,arg:)): return 4294967295
+input.lsrk	350	1	>=	>	refused	1	if rows.len>=capacity or not rows.push(revisions[i]): return true
+input.lsrk	359	1	==	!=	refused	1	return arity==7 and name.len==14 and name.eq_at(0,b"scrollIntoView")

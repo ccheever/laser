@@ -10,8 +10,16 @@ const assert = require("node:assert/strict");
 const api = new WebAssembly.Instance(new WebAssembly.Module(fs.readFileSync(process.argv[2]))).exports;
 const start = api.memory.buffer.byteLength;
 api.memory.grow(160);
-const raw = new Uint8Array(api.memory.buffer);
-const mem = new DataView(raw.buffer);
+let raw = new Uint8Array(api.memory.buffer);
+let mem = new DataView(raw.buffer);
+// cl_emit_warnings allocates arenas, which can grow memory and detach
+// the views. Take fresh ones after any call that may allocate.
+function views() {
+    if (raw.buffer !== api.memory.buffer) {
+        raw = new Uint8Array(api.memory.buffer);
+        mem = new DataView(raw.buffer);
+    }
+}
 let cursor;
 function slice(data, width) {
     const at = cursor;
@@ -148,6 +156,33 @@ for (const line of lines) {
         }
         return pos;
     }
+    // The adapter's delivery: the shared cl_emit_warnings over one row
+    // per span (root first) must repeat the list it reads, in order.
+    function emitted(map) {
+        const n=u(55), coords=[[map.readUInt32LE(4),map.readUInt32LE(8),map.readUInt32LE(12),map.readUInt32LE(16)]];
+        for(let at=164;at<map.length;at+=16) coords.push([0,4,8,12].map(k=>map.readUInt32LE(at+k)));
+        const r=Buffer.alloc(24*coords.length);
+        coords.forEach((c,k)=>[k,...c,0].forEach((x,j)=>r.writeUInt32LE(x,24*k+4*j)));
+        const rs=slice(r,4), ss=slice(Buffer.alloc(4+16*n),4), ws=slice(Buffer.alloc(36*n),4), ts=slice(Buffer.alloc(mem.getUint32(b+4,true)+64*n),1);
+        assert.equal(api.laser_cl_termination_emit(m,b,rs,ss,ws,ts,start),0);
+        views();
+        assert.equal(mem.getUint32(start,true),0,name+" emit");
+        const at32=(s,i)=>mem.getUint32(mem.getUint32(s,true)+4*i,true);
+        assert.equal(at32(ss,0),n,name);
+        let i=0;
+        for(let at=u(53);at;at=u(at),i++){
+            const site=u(at+1), tag=u(site+1);
+            assert.deepEqual([0,1,2].map(k=>at32(ss,1+4*i+k)),[tag,u(site+2),tag===3?u(site+3):0],name);
+            const off=u(at+3), h=off<=1?0:1+(off-41)/4;
+            assert.equal(at32(ss,4+4*i),h,name);
+            assert.deepEqual([4,5,6,7].map(k=>at32(ws,9*i+k)),coords[h],name);
+            const tb=mem.getUint32(ts,true), txt=k=>Buffer.from(raw.subarray(tb+at32(ws,9*i+2*k),tb+at32(ws,9*i+2*k+1)));
+            assert.equal(txt(0).toString("utf8"),warningId(u(at+2)),name);
+            const range=cell(at+4), begin=b+8+Number(range>>32n);
+            assert.equal(Buffer.compare(txt(1),raw.subarray(begin,begin+Number(range&0xffffffffn))),0,name);
+        }
+        assert.equal(i,n,name);
+    }
     // Rust's first list is plan_warnings_mapped with a source map, else
     // plan_warnings; append_warnings on an admitted plan gives the same.
     const mapped = spans.length!==0;
@@ -169,6 +204,7 @@ for (const line of lines) {
         clear();
         entry(api.laser_cl_termination_append_warnings,b,p,t,c,cs,1);
         assert.equal(rows(0,checked,compiled),compiled.length,name+" compiled warnings");
+        emitted(checked);
     }
     // The second list is Check::warnings, with render rows when mapped.
     check(p,t,c,Number(mode),0);

@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+shared/linked/insets.lsrk	11	1	d.kind==0xffffffff	true	refused	3	if d.kind==0xffffffff:
+shared/linked/insets.lsrk	11	1	==	!=	refused	3	if d.kind==0xffffffff:
+shared/linked/insets.lsrk	11	1	d.kind==0xffffffff	false	refused	4	if d.kind==0xffffffff:
+shared/linked/insets.lsrk	22	1	d.tag!=7	true	refused	4	if d.tag!=7: return -1
+shared/linked/insets.lsrk	22	1	!=	==	refused	5	if d.tag!=7: return -1
+shared/linked/insets.lsrk	22	1	d.tag!=7	false	refused	4	if d.tag!=7: return -1
+shared/linked/insets.lsrk	28	1	==	!=	refused	4	if not ks_style_env_linked(state) or d.tag!=7 or d.kind>=6 or sample.len==0: return false
+shared/linked/insets.lsrk	28	1	not ks_style_env_linked(state) or d.tag!=7 or d.kind>=6 or sample.len==0	true	refused	4	if not ks_style_env_linked(state) or d.tag!=7 or d.kind>=6 or sample.len==0: return false
+shared/linked/insets.lsrk	28	1	not	(removed)	refused	4	if not ks_style_env_linked(state) or d.tag!=7 or d.kind>=6 or sample.len==0: return false
+shared/linked/insets.lsrk	28	1	or	and	refused	4	if not ks_style_env_linked(state) or d.tag!=7 or d.kind>=6 or sample.len==0: return false
+shared/linked/insets.lsrk	28	1	or	and	refused	4	if not ks_style_env_linked(state) or d.tag!=7 or d.kind>=6 or sample.len==0: return false
+shared/linked/insets.lsrk	28	1	false	true	refused	4	if not ks_style_env_linked(state) or d.tag!=7 or d.kind>=6 or sample.len==0: return false
+shared/linked/insets.lsrk	28	1	>=	>	refused	4	if not ks_style_env_linked(state) or d.tag!=7 or d.kind>=6 or sample.len==0: return false
+shared/linked/insets.lsrk	28	1	!=	==	refused	4	if not ks_style_env_linked(state) or d.tag!=7 or d.kind>=6 or sample.len==0: return false
+shared/linked/insets.lsrk	28	1	not ks_style_env_linked(state) or d.tag!=7 or d.kind>=6 or sample.len==0	false	refused	4	if not ks_style_env_linked(state) or d.tag!=7 or d.kind>=6 or sample.len==0: return false
+shared/linked/insets.lsrk	28	1	or	and	refused	4	if not ks_style_env_linked(state) or d.tag!=7 or d.kind>=6 or sample.len==0: return false
+shared/linked/insets.lsrk	30	1	==	!=	refused	5	if index==0xffffffff: return false
+shared/linked/insets.lsrk	30	1	index==0xffffffff	true	refused	5	if index==0xffffffff: return false
+shared/linked/insets.lsrk	30	1	false	true	refused	5	if index==0xffffffff: return false
+shared/linked/insets.lsrk	30	1	index==0xffffffff	false	refused	4	if index==0xffffffff: return false
+shared/linked/insets.lsrk	32	1	true	false	refused	4	return true
+shared/linked/insets.lsrk	37	1	d.tag!=5 and d.tag!=6	false	refused	4	if d.tag!=5 and d.tag!=6: return d
+shared/linked/insets.lsrk	37	1	and	or	refused	4	if d.tag!=5 and d.tag!=6: return d
+shared/linked/insets.lsrk	37	1	d.tag!=5 and d.tag!=6	true	refused	5	if d.tag!=5 and d.tag!=6: return d
+shared/linked/insets.lsrk	37	1	!=	==	refused	5	if d.tag!=5 and d.tag!=6: return d
+shared/linked/insets.lsrk	40	1	!=	==	refused	5	if ks_env_measure(e:,words:,d:,linked: false,wide: false,edit dst: sample.as_mut_slice())!=0:
+shared/linked/insets.lsrk	40	1	false	true	SURVIVED	6	if ks_env_measure(e:,words:,d:,linked: false,wide: false,edit dst: sample.as_mut_slice())!=0:
+shared/linked/insets.lsrk	40	1	false	true	refused	4	if ks_env_measure(e:,words:,d:,linked: false,wide: false,edit dst: sample.as_mut_slice())!=0:
+shared/linked/insets.lsrk	40	1	ks_env_measure(e:,words:,d:,linked: false,wide: false,edit dst: sample.as_mut_slice())!=0	false	refused	5	if ks_env_measure(e:,words:,d:,linked: false,wide: false,edit dst: sample.as_mut_slice())!=0:
+shared/linked/insets.lsrk	40	1	ks_env_measure(e:,words:,d:,linked: false,wide: false,edit dst: sample.as_mut_slice())!=0	true	refused	4	if ks_env_measure(e:,words:,d:,linked: false,wide: false,edit dst: sample.as_mut_slice())!=0:
+shared/linked/insets.lsrk	63	1	==	!=	refused	4	if choice==1:
+shared/linked/insets.lsrk	63	1	choice==1	true	refused	4	if choice==1:
+shared/linked/insets.lsrk	65	1	!=	==	refused	4	if ks_paint_override(rows:,id: ks_role(role)).tag!=7: return num_bytes(edit dst:,pos: 0,s: role)
+shared/linked/insets.lsrk	65	1	ks_paint_override(rows:,id: ks_role(role)).tag!=7	false	refused	4	if ks_paint_override(rows:,id: ks_role(role)).tag!=7: return num_bytes(edit dst:,pos: 0,s: role)
+shared/linked/insets.lsrk	65	1	ks_paint_override(rows:,id: ks_role(role)).tag!=7	true	refused	3	if ks_paint_override(rows:,id: ks_role(role)).tag!=7: return num_bytes(edit dst:,pos: 0,s: role)
+shared/linked/insets.lsrk	66	1	choice==2	false	refused	4	if choice==2:
+shared/linked/insets.lsrk	66	1	choice==2	true	refused	4	if choice==2:
+shared/linked/insets.lsrk	68	1	!=	==	refused	4	if ks_paint_override(rows:,id: ks_role(role)).tag!=7: return num_bytes(edit dst:,pos: 0,s: role)
+shared/linked/insets.lsrk	68	1	ks_paint_override(rows:,id: ks_role(role)).tag!=7	false	refused	3	if ks_paint_override(rows:,id: ks_role(role)).tag!=7: return num_bytes(edit dst:,pos: 0,s: role)
+shared/linked/insets.lsrk	68	1	ks_paint_override(rows:,id: ks_role(role)).tag!=7	true	refused	3	if ks_paint_override(rows:,id: ks_role(role)).tag!=7: return num_bytes(edit dst:,pos: 0,s: role)

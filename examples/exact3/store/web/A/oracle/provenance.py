@@ -22,17 +22,25 @@ def program(read=Path.read_text):
     return "\n".join(read(Path(p+".lsrk")) for p in prefix+files)
 
 
-def key(name, compiler, vendor, vectors, read=Path.read_text):
+def key(name, compiler, vendor, vectors, previous_launcher=None):
+    read=Path.read_text
     tests=cases(vectors,suites[name].split()+["edges_"+name])
     assert tests
     # The subsetter includes the next function's leading comment. Exclude
     # comment lines from the dependency closure, retain each file verbatim.
     closure="\n".join(line for line in subset(program(read),tests).splitlines()
                        if not line.lstrip().startswith("//"))
-    drivers=["oracle/fault.py","oracle/sweep.sh","../oracle/wasm.js"]
+    drivers={p:digest(read(Path(p)).encode()) for p in
+             ("oracle/fault.py","oracle/sweep.sh","../oracle/wasm.js")}
+    if previous_launcher:
+        # Keep the original key for unchanged suites surveyed before --fast.
+        # The K closure, vectors, runner and Wasm oracle still have to match.
+        drivers["oracle/sweep.sh"]=previous_launcher
+    else:
+        drivers["oracle/full_replay.py"]=digest(Path("oracle/full_replay.py").read_bytes())
     material=dict(pin=compiler,vendor=vendor,types=digest(Path("../types.lsrk").read_bytes()),
                   source=digest(read(Path(name+".lsrk")).encode()),vectors=digest(tests.encode()),
-                  closure=digest(closure.encode()),drivers={p:digest(read(Path(p)).encode()) for p in drivers})
+                  closure=digest(closure.encode()),drivers=drivers)
     return digest(json.dumps(material,sort_keys=True).encode())
 
 
@@ -47,7 +55,7 @@ def check(compiler):
     for name in sorted(suites):
         row=data["files"][name]
         report=Path("oracle/sweep",name+".tsv")
-        assert row["key"]==key(name,row["pin"],vendor,vectors),name+" needs a new sweep"
+        assert row["key"]==key(name,row["pin"],vendor,vectors,row.get("previous_launcher")),name+" needs a new sweep"
         assert digest(report.read_bytes())==row["report"],report
         n= audit(report)
         result[name]=dict(**row,refused=n,compiler_matches=row["pin"]==compiler)

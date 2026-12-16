@@ -1,11 +1,7 @@
 file	line	change	reason
-frames.lsrk	4	> to >=	Both signs of zero reach the saturating integer conversion and return zero.
-frames.lsrk	5	>= to >	The only affected input is exactly 4294967295. That value is representable by i64 and converts to the same 0xffffffff.
-frames.lsrk	6	n>=18446744073709551616.0 to false	At or above 2^64 the high-half branch subtracts 2^63, saturates to i64::MAX and sets bit 63. This also produces u64::MAX for positive infinity.
 registry.lsrk	190	>= to >	The root frame is created at token equal to the old depth. A nonempty stack always finds its last token at depth minus one.
 registry.lsrk	190	index>=roots.len to false	Only pin appends and only release pops. The nonempty check guarantees the search succeeds at the last slot.
 registry.lsrk	217	>= to >	Successful lookup returns zero with length one. Absent lookup returns u32::MAX with length zero. Equality cannot occur.
 registry.lsrk	222	format==0 to false	Stride is metadata on the private handoff descriptor. The validated frame already fixes the length. Transfer consumes exactly that length and clears the descriptor before any further read.
 registry.lsrk	222	== to !=	No observer reads stride after the handoff descriptor is edited. Frame validation already checked the required byte count.
 registry.lsrk	223	false to true	The method edits the row it just found. It preserves both identity fields and the slot. The edit cannot fail.
-messages.lsrk	21	plan_values_wire_tag(v)>=5 to true	plan_items_as_slice returns an empty span for scalars and absent options. Iterating such a span appends no children.

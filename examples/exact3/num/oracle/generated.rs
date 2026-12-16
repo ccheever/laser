@@ -5,7 +5,7 @@ use pin::Piece;
 fn number(s: &str) {
     let empty = pin::parse_f64("").unwrap_err();
     let error = |e| if e == empty { (1, 0) } else { (2, 0) };
-    for (got, expected) in [
+    for (single, (got, expected)) in [
         (
             k::num_parse_f64(s.as_bytes()),
             pin::parse_f64(s).map_or_else(error, |f| (0, f.to_bits())),
@@ -14,9 +14,23 @@ fn number(s: &str) {
             k::num_parse_f32(s.as_bytes()),
             pin::parse_f32(s).map_or_else(error, |f| (0, u64::from(f.to_bits()))),
         ),
-    ] {
+    ]
+    .into_iter()
+    .enumerate()
+    {
         let got = got.unwrap_or_else(|e| panic!("{s:?}: {e:?}"));
-        assert_eq!((got.status, got.bits), expected, "{s:?}");
+        assert_eq!(got.status, expected.0, "{s:?}");
+        let nan = |bits: u64| {
+            if single == 1 {
+                bits <= u32::MAX as u64 && f32::from_bits(bits as u32).is_nan()
+            } else {
+                f64::from_bits(bits).is_nan()
+            }
+        };
+        assert!(
+            got.bits == expected.1 || (nan(got.bits) && nan(expected.1)),
+            "{s:?}: {got:?} vs {expected:?}"
+        );
     }
     css(s);
 }
@@ -234,6 +248,115 @@ pub fn run() {
         assert_eq!(got.status, if tag < 7 { 0 } else { 2 }, "tag {tag}");
         tags += 1;
     }
+    let debug_fields = debug_fields();
     let float_writes = float_pieces();
-    println!("generated float_writes={float_writes} decimals={decimals} templates={templates} malformed={invalid} tags={tags}");
+    println!("generated debug_fields={debug_fields} float_writes={float_writes} decimals={decimals} templates={templates} malformed={invalid} tags={tags}");
+}
+
+// Compare the actual field flags and both halves of the width/precision
+// boundary, including the shortest-to-fixed change at explicit precision 0.
+pub fn debug_fields() -> usize {
+    let mut n = 0;
+    let mut state = 0xc802a5fe4017f5u64;
+    for i in 0..1024 {
+        state = state.wrapping_mul(6364136223846793005).wrapping_add(1);
+        let (d, f) = match i {
+            0 => (-0.0, -0.0),
+            1 => (f64::INFINITY, f32::INFINITY),
+            2 => (f64::NEG_INFINITY, f32::NEG_INFINITY),
+            3 => (f64::NAN, f32::NAN),
+            4 => (f64::from_bits(1), f32::from_bits(1)),
+            5 => (f64::MAX, f32::MAX),
+            _ => (f64::from_bits(state), f32::from_bits(state as u32)),
+        };
+        let w = (state % 35) as usize;
+        let p = [0, 1, 2, 3, 17, 32, 1073, 1074, 1075, 1100][i % 10];
+        let count = state as usize;
+        let wide = d.to_bits();
+        let narrow = f.to_bits() as u64;
+        let mut buf = [0; 2048];
+        for (mode, bits, flags, width, prec, align, fill, want) in [
+            (
+                0,
+                wide,
+                1,
+                w,
+                p as u32,
+                2,
+                '🎯',
+                format!("{:🎯^+w$.p$?}", pin::Shortest(d)),
+            ),
+            (
+                1,
+                narrow,
+                9,
+                w,
+                p as u32,
+                1,
+                ' ',
+                format!("{:+0w$.p$?}", pin::Shortest32(f)),
+            ),
+            (
+                2,
+                wide,
+                4,
+                w,
+                p as u32,
+                0,
+                'λ',
+                format!("{:λ<#w$.p$?}", pin::Exponent(d)),
+            ),
+            (
+                3,
+                wide,
+                45,
+                w,
+                u32::MAX,
+                1,
+                ' ',
+                format!("{:+#0w$X?}", pin::Fixed(d, count)),
+            ),
+            (
+                3,
+                wide,
+                16,
+                w,
+                p as u32,
+                2,
+                '-',
+                format!("{:-^w$.p$x?}", pin::Fixed(d, count)),
+            ),
+            (
+                4,
+                wide,
+                1,
+                w,
+                p as u32,
+                1,
+                ' ',
+                format!("{:+w$.p$?}", pin::ShortestDebug(d)),
+            ),
+        ] {
+            let got = k::num_debug(
+                &mut buf,
+                bits,
+                mode,
+                count as u64,
+                flags,
+                width as u32,
+                prec,
+                align,
+                fill as u32,
+            )
+            .unwrap();
+            assert_eq!(got.status, 0, "{mode} {bits:x} {flags} {width} {prec}");
+            assert_eq!(
+                std::str::from_utf8(&buf[..got.end as usize]).unwrap(),
+                want,
+                "{mode} {bits:x} {flags} {width} {prec}"
+            );
+            n += 1;
+        }
+    }
+    n
 }

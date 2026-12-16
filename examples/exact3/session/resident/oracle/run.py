@@ -42,17 +42,18 @@ def run(*args, cwd=None, check=True, **kw):
 def stage():
     shared = Path(os.environ.get("RESIDENT_SESSION", "..")).resolve()
     shutil.copyfile(shared / "types.lsrk", dest / "types.lsrk")
+    shutil.copyfile(shared / "shared/engine_registry.lsrk", dest / "engine_registry.lsrk")
     imports = {}
-    snapshot = shared.parent / "base/snapshot/007"
+    snapshot = max((shared.parent/"base/snapshot").glob("[0-9][0-9][0-9]"))
     for f in Path("vendor/base").glob("*.lsrk"):
         assert f.read_bytes() == (snapshot/f.name).read_bytes(), f
-        print(f.name, "matches base 007", flush=True)
+        print(f.name, "matches base", snapshot.name, flush=True)
         shutil.copyfile(f, dest/f.name)
     condition = Path("vendor/waits/condition.lsrk").read_bytes()
     assert condition == (shared / "waits/condition.lsrk").read_bytes()
     (dest/"waits.lsrk").write_bytes(b'from "text.lsrk" import base_validate\n' + condition)
     body = []
-    for path in Path("sources.order").read_text().split():
+    for path in [shared/"registry_join.lsrk", *Path("sources.order").read_text().split()]:
         for line in Path(path).read_text().splitlines():
             if line.startswith("from "):
                 provider, names = line.split(" import ")
@@ -93,6 +94,8 @@ def test(source, tests):
 def main():
     global phase
     source = stage()
+    from integrity import verify_sweeps
+    report["sweeps"] = verify_sweeps(compiler)
     if mode == "replay":
         test(source, replay())
         return
@@ -124,24 +127,17 @@ def main():
     report[phase]["generated"] = generated(run, dest, 2048 if mode=="sample" else 1_000_000)
     if mode=="sample":
         return
-    rejected = []
-    for pair in Path("oracle/seeds.tsv").read_text().splitlines():
-        old, new = pair.split("\t")
-        assert old in source
-        (dest/"mutant.lsrk").write_text(source.replace(old, new, 1) + tests)
-        run(laser, "build", "mutant.lsrk", "--lean", "--release", "--target=wasm32", "-o", "mutant.wasm")
-        fail = run("node", Path("oracle/wasm.js").resolve(), "mutant.wasm", check=False, timeout=10)
-        if not fail.returncode or "laser_test_ses_" not in fail.stderr:
-            raise AssertionError((pair, fail.stdout, fail.stderr))
-        print("Rejected", old, flush=True)
-        rejected.append(pair)
-    report[phase]["rejected"] = rejected
-    print("Rejected", len(rejected), "mutations", flush=True)
+    from seeded import compile_cases
+    cases = compile_cases(source, tests, dest, laser, run)
+    report[phase]["rejected"] = Path("oracle/seeds.tsv").read_text().splitlines()
+    report[phase]["seed_cases"] = cases
+    print("Rejected",len(cases),"seeded faults including J",flush=True)
     from adapter.install import overlay
     from adapter.probe import probe
-    from adapter.witness import entries
+    from adapter.witness import entries, verify_fallbacks
     mapped = overlay((tree/"session/src/state.rs").read_text())
     bindings = entries(mapped)
+    report[phase]["fallbacks_refused"] = verify_fallbacks(mapped)
     report[phase]["skips_rejected"] = probe(dest, bindings, run)
     (dest/"proof.json").write_text(json.dumps(report, indent=2)+"\n")
     if mode == "proof":
@@ -152,10 +148,13 @@ def main():
     for phase in ("stock", "rung3"):
         suite(tree, dest, run, report.setdefault(phase, {}), phase=="stock")
     expected = set(bindings) | {"tickets."+name for name in report["rung2"]["owner_skips_rejected"]}
-    hits = {p.name for p in (dest/"hits").iterdir()}
-    report[phase]["reached_in_cargo"] = sorted(hits & expected)
-    report[phase]["unreached_in_cargo"] = sorted(expected - hits)
-    assert hits and hits <= expected, hits - expected
+    from adapter.cargo_controls import controls
+    from adapter.replay_cases import replay_cases
+    replay_cases(tree, dest, run, report[phase])
+    controls(tree, dest, run, report[phase], expected, cases)
+    # The independent function probes must never supply a missing integration hit.
+    hits = set(report[phase]["reached_in_cargo"])
+    assert hits == expected, (hits-expected,expected-hits)
     finalize(dest, report)
 
 

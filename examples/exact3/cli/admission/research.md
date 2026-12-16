@@ -635,7 +635,7 @@ The shared site map replaces the private collector. The callback replay compares
 
 [observed] The focused [native comparison](seams-comparison.json)
 used the published providers through the lead's normal join. Lean
-approved 5,470 checks and left 3,343 at runtime across 18 modules.
+approved 5,470 checks and left 3,344 at runtime across 18 modules after adding the capacity helper.
 The first focused run stopped at a Python class binding error after
 the text comparisons. Assigning the report to the probe instance
 fixed the failure. The rerun passed.
@@ -676,10 +676,10 @@ The [small site workload](oracle/projected-timing.json) measures
 24,576 insertions per sample, including enumeration and conversion
 to sorted Rust rows. The existing balanced triple protocol gave
 18 paired samples with numeric ID wrappers. Median Rust time was
-37.42 ms and K time was 51.07 ms. The paired median change of +31.0%
-had a 95% interval from −32.6% to +196.1%. The Rust control changed
-−25.7% with an interval from −68.7% to +49.8%. Both maximum resident
-sets were 2,179,072 bytes. This loaded host cannot establish parity.
+69.29 ms and K time was 89.34 ms. The paired median change of +59.9%
+had a 95% interval from −37.5% to +206.2%. The Rust control changed
+−45.8% with an interval from −70.6% to +121.2%. Maximum resident
+sets were 2,146,304 bytes for Rust and 2,162,688 bytes for K. This loaded host cannot establish parity.
 Rust retains the compiler, plan assembly, platform refusals, diagnostics
 and report accumulation identified in NOTES.md.
 
@@ -688,3 +688,92 @@ error length for every rejected manifest. A valid JSON document that
 the manifest reader cannot represent would yield zero from the second
 reader. Keep the previous Rust error conversion until those cases are
 separated and the error text has been compared.
+
+## Capacity and limits
+
+The K policy takes the current u32 extent and the required u64 count.
+It keeps a sufficient loan, doubles a short one or takes a larger
+requirement directly. It caps doubling at the ABI limit. The adapter
+supplies initialized storage and cannot carry a larger map across
+multiple calls yet. This is an outstanding R12 limit.
+
+The [sweep](capacity-mutations.tsv) refused 18 of 21 faults. The first
+driver rejected the three survivors. The rerun checked exactly the
+[three equivalent changes](mutation-survivors.tsv), with no timeouts.
+An independent capacity test passed in all three native test arms
+including Pilot. Six wasm32 calls agreed, with one residual Lean check
+on the standalone module. The focused joined comparison detected both
+additional faults through the requested capacity, 8 instead of 14.
+All eight controls test the site adapter. Context, path and finding
+functions are separate entry points.
+
+The original full run and Cargo control used bindings built before
+the capacity export. I interrupted them during native compilation and
+the stock Rust build, respectively. Those attempts yielded no test
+verdict. Both commands were restarted against the updated join.
+
+## Joined Wasm replay
+
+The [joined run](sample-comparison.json) completed 19,696 calls on
+wasm32 with 5,520 approved and 3,349 residual sites. The focused
+three-arm replay passed the growth boundary, shared client and
+17-event stream tests. The latter keeps the original ordered
+triple projection and uses the shared K map after every event.
+This establishes neither a full Cargo result nor a rung 3 row.
+
+## Joint K verification
+
+The default group check completed the full replay with 3,578 tests on
+native O3, forced checks with ASan and UBSan, and Pilot. It repeated
+the 19,696 Wasm calls. The counts agree with the focused runs for
+both Lean builds. These are the results through the Wasm stage.
+The Cargo differential, remaining seeded checks and joint stock
+and adapter suites are separate gates. No outcome from them is
+inferred from the K results.
+
+## Shared transfer consumers
+
+The four changed handlers use the declarations in shared/cli_transfers.lsrk
+and the existing Contract request and completion calls. The staged Rust
+client packs string lengths, offsets, row lists and provider handles. In
+particular, an absent string has offset zero and present empty text has a
+real four-byte length. Fixed-width edit rows preserve byte offsets above
+4 GiB. The containing loan still has the u32 length limit.
+
+Run `./check.sh transfers` for the nine boundary tests on the optimized,
+sanitized and Pilot arms. Run `./check.sh transfer-native` for the Rust
+comparisons and `./check.sh transfer-sample` for the Wasm corpus. The latter
+two select the admission functions and their transitive dependencies from
+the lead's joined source. The regular check keeps the full join. The
+focused build excludes the unrelated TOML diagnostic module that fails
+the full native and Wasm certification at integration commit 31a620780c.
+
+The native run used the release serde and serde_json artifacts named in
+this lane's Cargo JSON log. The edit and adapter controls reused the same
+compiled static library and ABI. See transfer-native.json for commands.
+The generated buffer sets and manifests each cover 1,000,000 cases. The
+manifest comparison includes 171,596 syntax errors and checks the original
+message, line and column. The edit comparison uses the original to_diag_fix
+and rel_display bodies and 1,000,000 generated fixes. The formatter checks
+1,000,000 typed completions with a projected provider. This measures phase
+and span transfer only. It does not run Contract's formatter. Six pairs of
+controls change the observable result when a call is omitted or replaced.
+The results do not cover every adapter entry or the unmodified CLI suites.
+
+The first check_transfer.lsrk kmutate run rejected 34 of 40 faults with no
+timeouts. Its six surviving changes exposed missing tests for an exact fit,
+reversed intervals and report guards. Keep check-transfer-mutations.tsv as
+the original result. The updated tests exercise those cases. The focused
+Wasm sweep replays the survivors, expanding indistinguishable operator
+columns on the same line. Eight of the ten variants returned a different
+answer and two raised overflow traps. The module, formatter and buffer
+sweeps each rejected ten changes. A single Wasm compilation gives each
+variant its own function names. Each process runs one variant and the
+unchanged variant must pass. See the four transfer-sweep JSON files for
+source hashes and each substitution. `XCLI_SWEEP=1 ./check.sh transfers`
+verifies them. `XCLI_SWEEP=kmutate ./check.sh transfers check` runs the full
+40-fault check sweep again.
+
+The full and focused builds have different sets of functions. Compare
+Lean totals only for identical scopes. No source status or test replay
+status changes from these measurements.
