@@ -1,5 +1,14 @@
 ## For the lead
 
+* regions.rs now imports plan_view and file_map for arm visibility,
+  route-input handler events and chunk insertion. The shared view has no
+  component-use, curried-action, timer gate/key or tracked-read rows.
+  Please expose use parent, arm and argument spans, optional frame
+  target and curry spans, and per-timer gate, key and action codes with
+  the VM read trace. Navigation also needs expr::navigation_hints.
+  Files still cross the sibling split and local-delivery APIs in host form.
+
+
 Keep WebDocument, WebDraft, WebRegionEdit and WebColdRegion as declared.
 Use the lexical order of top-level K files. The regions directory is the
 only writer for its 13 paths. Routing and pages now participate in the combined build.

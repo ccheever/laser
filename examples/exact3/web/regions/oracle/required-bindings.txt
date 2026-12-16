@@ -4,6 +4,7 @@ web_regions_addressed
 web_regions_admit_stack
 web_regions_alias
 web_regions_alternatives
+web_regions_ancestry
 web_regions_attach_stack
 web_regions_can_defer
 web_regions_capture
@@ -13,12 +14,15 @@ web_regions_continuation
 web_regions_cover
 web_regions_declaration
 web_regions_direct
+web_regions_events
+web_regions_files
 web_regions_fragment
 web_regions_frames
 web_regions_guard_step
 web_regions_guard_test
 web_regions_guards
 web_regions_handlers
+web_regions_included
 web_regions_install
 web_regions_literal
 web_regions_literal_action

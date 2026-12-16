@@ -97,6 +97,9 @@ def install(d):
         path.write_text(s[:i+1]+"\n"+body+s[j:])
     patch("regions/loader.rs","    crate::sanitize::escape_inline_script", "\n}",(adapter/"values.rs").read_text())
     with (tree/"web/src/regions.rs").open("a") as f:
+        for module in ("plan_view","file_map"):
+            path=Path("../shared/adapter",module+".rs").resolve()
+            f.write(f'\n#[path = "{path}"] mod {module};\n')
         f.write("\n"+(adapter/"bridge.rs").read_text())
     patch("regions/name_guards.rs","#[derive(Default)]","pub(super) fn direct_name_guard",(adapter/"guards.rs").read_text())
     patch("region_cold.rs","    let body = page","    Ok((\n        script,",'''

@@ -1,0 +1,82 @@
+from "plan_view.lsrk" import web_view_none, web_view_nodes, web_view_regions, web_view_handlers, web_view_event, web_view_baked_arm
+from "file_map.lsrk" import WebFile, web_files_none, web_files_load, web_files_store, web_files_stored_len, web_files_insert, web_files_find, web_files_content_len, web_files_splice
+
+// Convert a shared view to the graph's compact parent links. An arm
+// must pass both the baked choice and the release-specific route choice.
+fn web_regions_handle(id: u32) -> u32:
+	if id==web_view_none(): return 0
+	return id+1
+
+@export_abi
+pub fn web_regions_ancestry(nodes, regions, arms, baked, selected: Slice[u32], guards: Slice[u8], guarded: bool, edit parents: Slice[u32], edit edges: Slice[u32]) -> i64:
+	facets no_gc, fuel
+	let nr=web_view_regions(regions)
+	if nodes.len%8!=0 or regions.len%10!=0 or baked.len!=nr: return -3
+	if guarded:
+		if guards.len!=nr: return -3
+	else if selected.len!=nr: return -3
+	if parents.len/2<web_view_nodes(nodes) or edges.len/3<arms.len: return -1
+	for i in 0..<web_view_nodes(nodes):
+		parents[i*2]=web_regions_handle(nodes[i*8+1])
+		parents[i*2+1]=web_regions_handle(nodes[i*8+2])
+	for a in 0..<arms.len:
+		let r=arms[a]
+		if r>=nr: return -3
+		edges[a*3]=web_regions_handle(regions[r*10+2])
+		edges[a*3+1]=0
+		edges[a*3+2]=0
+		if web_view_baked_arm(regions:, arms:, baked:, arm: a): edges[a*3+1]=1
+		if guarded:
+			if not web_regions_guard_test(tags: guards, id: r, request: 2): edges[a*3+2]=1
+		else if web_view_baked_arm(regions:, arms:, baked: selected, arm: a): edges[a*3+2]=1
+	return as_i64(web_view_nodes(nodes))+as_i64(arms.len)
+
+// A node's handler range belongs to the shared view. Route inputs are
+// presses even if the underlying plan event was Navigate.
+@export_abi
+pub fn web_regions_events(nodes, handlers, inputs, parents, edges: Slice[u32], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if nodes.len%8!=0 or handlers.len%4!=0 or parents.len!=web_view_nodes(nodes)*2: return -3
+	var n: u32=0
+	for i in 0..<web_view_nodes(nodes):
+		let included=web_regions_included(nodes: parents, arms: edges, parent: parents[i*2], arm: parents[i*2+1])
+		if included<0: return -3
+		if included==0: continue
+		let first=nodes[i*8+6]
+		let count=nodes[i*8+7]
+		if first>web_view_handlers(handlers) or count>web_view_handlers(handlers)-first: return -3
+		if count>dst.len-n: return -1
+		for j in 0..<count:
+			let event=web_view_event(handlers:, inputs:, h: first+j)
+			if event>255: return -3
+			dst[n]=as_u8(event)
+			n+=1
+	return as_i64(n)
+
+// Operation 0 replaces or inserts a file. 1 appends another map, 2
+// replaces a present document, 3 reads a present document. Byte content
+// is opaque and can include NULs. Never publish a partially stored map.
+@export_abi
+pub fn web_regions_files(flat, path, content: Slice[u8], op: u32, edit dst: Slice[u8]) -> i64:
+	facets fuel
+	var index: Arena[WebFile]=arena_new()
+	var bytes: Arena[u8]=arena_new()
+	if not web_files_load(edit index:, edit bytes:, flat:): return -3
+	if op==0:
+		if not web_regions_valid(path): return -2
+		if web_files_insert(edit index:, edit bytes:, path:, content:)==web_files_none(): return -1
+	else if op==1:
+		if not web_files_load(edit index:, edit bytes:, flat: content): return -3
+	else if op==2 or op==3:
+		let r=web_files_find(index:, bytes:, path:)
+		if r==web_files_none(): return -4
+		let size=web_files_content_len(index:, r:)
+		if op==3:
+			if size>dst.len: return -1
+			let row=index.at(r)
+			for i in 0..<size: dst[i]=bytes.at(row.body+i)
+			return as_i64(size)
+		if not web_files_splice(edit index:, edit bytes:, r:, at: 0, remove: size, insert: content): return -3
+	else: return -3
+	if web_files_stored_len(index:)>as_u64(dst.len): return -1
+	return web_files_store(index:, bytes:, edit dst:)

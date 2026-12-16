@@ -100,15 +100,22 @@ super::write_k(|dst|regions_k::web_regions_rows(paths.as_bytes(),&store,&rows,ds
 if !crate::routes::input(plan) {return false;}
 let ops=active::walk(plan,codes_for(plan,true,&stack_views(plan)));
 regions_k::web_regions_can_defer(true,router_id(plan),&wire(&ops)).unwrap()
+// regions.rs included
+let (nodes,arms)=region_ancestry(plan,false);
+regions_k::web_regions_included(&nodes,&arms,parent.map_or(0,|x|x.0+1),arm.map_or(0,|x|x.0+1)).unwrap()==1
 // regions.rs handlers
-let events=plan.nodes.iter().filter(|n|included(plan,n.parent,n.arm)).flat_map(|n|n.handlers.iter())
-    .map(|h|plan.handler(h).event as u8).collect::<Vec<_>>();
+let view=plan_view::view(plan);
+let (nodes,arms)=region_links(plan,&view,false);
+let inputs=plan.facts.route_inputs.iter().map(|&id|id as u32).collect::<Vec<_>>();
+let mut events=vec![0;plan.handlers.len()];
+let count=regions_k::web_regions_events(&view.nodes,&view.handlers,&inputs,&nodes,&arms,&mut events).unwrap();
+events.truncate(count.try_into().unwrap());
 let mut dst=vec![0;events.len()];
 let n=regions_k::web_regions_handlers(&events,plan.facts.cold_region.is_some(),&mut dst).unwrap();
 dst[..usize::try_from(n).unwrap()].iter().map(|&e|exact_plan::EventKind::from_wire(e).unwrap()).collect()
 // regions.rs chunk
 let path=write_k(|dst|regions_k::web_regions_chunk(source.as_bytes(),dst)).unwrap();
-files.insert(path.clone(),source.as_bytes().to_vec());
+file_edit(files,&path,source.as_bytes(),0);
 path
 // regions/name_guards.rs template_selection
 let cache=name_guards(plan);

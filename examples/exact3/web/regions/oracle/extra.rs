@@ -3,6 +3,9 @@
 fn web_regions_extra() {
     use serde_json::json;
     let mut cases = vec![];
+    let mut published=Files::new();
+    let path=chunk(&mut published,"a()\n");
+    cases.push(json!(["file",path,published]));
     let source = include_str!("../tests/form.rs")
         .split("fn a_literal_form_entry_defers_other_route_views").nth(1).unwrap()
         .split("const SOURCE: &str = r#\"").nth(1).unwrap()
@@ -29,6 +32,8 @@ fn web_regions_extra() {
         let docs = vec![("/".into(),"index.html".into()),("/form".into(),"form/index.html".into()),
                         ("/missing".into(),"404.html".into())];
         let tabs = crate::tab_keys::select(&plan);
+        cases.push(json!(["plan",included(&plan,None,None),
+            handlers(&plan).iter().map(|e|*e as u8).collect::<Vec<_>>() ]));
         let cover = drafts::cover_cases(&plan,&Census::default());
         cases.push(json!(["cover",cover]));
         cases.push(json!(["literal", literal::admitted(&plan,&docs,&Census::default(),&tabs),

@@ -71,6 +71,9 @@ def tests():
 
 def stage(d):
     shutil.copyfile(env.get("WEB_TYPES","../types.lsrk"),d/"types.lsrk")
+    peers=Path(env.get("REGIONS_PEERS",".."))
+    for name in ("plan_view","file_map"):
+        shutil.copy(peers/"shared"/(name+".lsrk"),d)
     for f in Path("vendor").glob("*/*.lsrk"):
         shutil.copy(f,d/'routing_bytes.lsrk' if f.parent.name=='routing' else d)
     policy=(d/"chunk_policy.lsrk").read_text()
@@ -80,6 +83,8 @@ def stage(d):
              'from "codec.lsrk" import base_decode64, base_encode64\n')
     (d/"chunk_policy.lsrk").write_text(imports+policy)
     src="\n".join(p.read_text() for p in sorted(Path(".").glob("*.lsrk")))
+    headers=re.findall(r"^from .*$",src,re.M)
+    src="\n".join(headers)+"\n"+re.sub(r"^from .*\n","",src,flags=re.M)
     # Duplicate declarations used to silently shadow earlier definitions.
     names=re.findall(r"^(?:pub )?(?:fn|record|sum|const) (\w+)",src,re.M)
     assert len(set(names))==len(names),[x for x in names if names.count(x)>1]

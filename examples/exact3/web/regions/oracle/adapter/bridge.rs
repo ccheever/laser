@@ -49,18 +49,40 @@ fn string_pairs<K:AsRef<str>,V:AsRef<str>>(pairs:impl IntoIterator<Item=(K,V)>)-
     (store,rows)
 }
 
-fn region_ancestry(plan:&Plan,guarded:bool)->(Vec<u32>,Vec<u32>){
-    let nodes=plan.nodes.iter().flat_map(|n|[n.parent.map_or(0,|p|p.0+1),n.arm.map_or(0,|a|a.0+1)]).collect();
-    let mut arms=vec![];
-    for (i,a) in plan.arms.iter().enumerate(){
-        let id=exact_plan::ArmsId(i as u32);
-        let region=plan.region(a.region);
-        let matches=if guarded {
-            !regions_k::web_regions_guard_test(&name_guards(plan).tags,a.region.0,2).unwrap()
-        } else {
-            plan.route_arm(a.region.0).is_none_or(|index|region.arms.iter().nth(index)==Some(id))
-        };
-        arms.extend([region.arm.map_or(0,|s|s.0+1),plan.baked_arm(id) as u32,matches as u32]);
-    }
+
+fn baked_columns(plan:&Plan)->Vec<u32>{
+    plan_view::baked(plan.regions.len(),plan.baked_arms().iter().map(|(i,n)|(i.0 as usize,*n)))
+}
+
+fn region_links(plan:&Plan,view:&plan_view::View,guarded:bool)->(Vec<u32>,Vec<u32>){
+    let mut nodes=vec![0;2*plan.nodes.len()];
+    let mut arms=vec![0;3*view.arms.len()];
+    let mut selected=vec![];
+    let tags=if guarded {
+        name_guards(plan).tags.as_slice()
+    } else {
+        selected=(0..plan.regions.len()).map(|id|plan.route_arm(id as u32)
+            .map_or(plan_view::NONE,|n|n.try_into().unwrap())).collect();
+        &[]
+    };
+    let n=regions_k::web_regions_ancestry(&view.nodes,&view.regions,&view.arms,&baked_columns(plan),
+        &selected,tags,guarded,&mut nodes,&mut arms).unwrap();
+    assert_eq!(n,(plan.nodes.len()+view.arms.len()) as i64);
     (nodes,arms)
+}
+
+fn region_ancestry(plan:&Plan,guarded:bool)->(Vec<u32>,Vec<u32>){
+    region_links(plan,&plan_view::view(plan),guarded)
+}
+
+fn file_bytes(files:&Files,path:&str,content:&[u8],op:u32)->Option<Vec<u8>>{
+    let flat=file_map::flat(files);
+    let mut dst=vec![0;flat.len()+8+path.len()+content.len()];
+    let n=regions_k::web_regions_files(&flat,path.as_bytes(),content,op,&mut dst).unwrap();
+    if n== -4 {return None}
+    dst.truncate(usize::try_from(n).expect("invalid publication data"));
+    Some(dst)
+}
+fn file_edit(files:&mut Files,path:&str,content:&[u8],op:u32){
+    *files=file_map::unflat(&file_bytes(files,path,content,op).expect("missing file"));
 }

@@ -759,3 +759,39 @@ pub fn test_web_regions_scalar_restricted_ops() -> bool:
 		let rc=web_regions_scalar_admit(role: 0, router: 1, event: 0, args: 0, navigation: false, unique: true, prop: false, text: false, href: false, url_read: false, local_write: false, ops: ops.as_slice())
 		if rc<0 or (rc==1)!=(i==4): return false
 	return true
+
+pub fn test_web_regions_plan_events() -> bool:
+	var nodes: FixedArray[u32,8]=fixed_new()
+	var regions: FixedArray[u32,10]=fixed_new()
+	var arms: FixedArray[u32,1]=fixed_new()
+	var handlers: FixedArray[u32,4]=fixed_new()
+	var parents: FixedArray[u32,2]=fixed_new()
+	var edges: FixedArray[u32,3]=fixed_new()
+	var events: FixedArray[u8,1]=fixed_new()
+	var chosen: FixedArray[u32,1]=fixed_new()
+	nodes[1]=web_view_none()
+	nodes[7]=1
+	regions[2]=web_view_none()
+	regions[9]=1
+	handlers[0]=13
+	for i in 0..<3:
+		chosen[0]=i
+		let n=web_regions_ancestry(nodes: nodes.as_slice(), regions: regions.as_slice(), arms: arms.as_slice(), baked: arms.as_slice(), selected: chosen.as_slice(), guards: b"\x01", guarded: i==2, edit parents: parents.as_mut_slice(), edit edges: edges.as_mut_slice())
+		if n!=2 or edges[1]!=1 or (edges[2]==1)!=(i==0): return false
+		let size=web_regions_events(nodes: nodes.as_slice(), handlers: handlers.as_slice(), inputs: arms.as_slice(), parents: parents.as_slice(), edges: edges.as_slice(), edit dst: events.as_mut_slice())
+		if i==0 and (size!=1 or events[0]!=0): return false
+		if i!=0 and size!=0: return false
+	return true
+
+pub fn test_web_regions_publication() -> bool:
+	var dst: FixedArray[u8,20]=fixed_new()
+	let one=b"\x01\x00\x00\x00x\x01\x00\x00\x00a"
+	let two=b"\x01\x00\x00\x00x\x01\x00\x00\x00b"
+	if web_regions_files(flat: b"", path: b"x", content: b"a", op: 0, edit dst: dst.as_mut_slice())!=10 or not dst.as_slice().eq_at(0,one): return false
+	if web_regions_files(flat: one, path: b"", content: two, op: 1, edit dst: dst.as_mut_slice())!=10 or not dst.as_slice().eq_at(0,two): return false
+	if web_regions_files(flat: two, path: b"x", content: b"a", op: 2, edit dst: dst.as_mut_slice())!=10 or not dst.as_slice().eq_at(0,one): return false
+	if web_regions_files(flat: one, path: b"x", content: b"", op: 3, edit dst: dst.as_mut_slice())!=1 or dst[0]!=97: return false
+	if web_regions_files(flat: one, path: b"y", content: b"", op: 3, edit dst: dst.as_mut_slice())!=-4: return false
+	if web_regions_files(flat: one, path: b"x", content: b"a", op: 0, edit dst: dst.as_mut_slice().take_mut(9))!=-1: return false
+	if web_regions_files(flat: b"", path: b"\xff", content: b"", op: 0, edit dst: dst.as_mut_slice())!=-2: return false
+	return web_regions_files(flat: b"\x01", path: b"", content: b"", op: 0, edit dst: dst.as_mut_slice())==-3
