@@ -1,4 +1,26 @@
 {
+  "paths.lsrk": {
+    "sha256": "2346dc57d5fbaf2e282e9843e0f6c49df198f1e8d260dcbe2ec1781862ea5d20",
+    "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "rows": [
+      "file\tline\tclass\twas\tbecame\tresult\tseconds\tsource",
+      "paths.lsrk\t22\t1\tn<=0 or not at_link_add(edit b:, s: target.as_slice().take(as_u32(n)))\tfalse\trefused\t4\tif n<=0 or not at_link_add(edit b:, s: target.as_slice().take(as_u32(n))): return 0",
+      "paths.lsrk\t30\t1\tfalse\ttrue\trefused\t4\tif not at_link_add(edit b:, s: path) or not at_link_add(edit b:, s: suffix): return false",
+      "paths.lsrk\t57\t1\tstep==0\tfalse\trefused\t4\tif step==0: return at_ordering_publish(s: b\"data/page-1.json\", edit dst:)",
+      "paths.lsrk\t86\t1\tnot at_link_fixture(edit b:, body: e, index: 3, edit scratch:)\tfalse\trefused\t4\tif not at_link_fixture(edit b:, body: e, index: 3, edit scratch:): return 0"
+    ]
+  },
+  "sdk.lsrk": {
+    "sha256": "ef3009a88375d2b9e951b550295c18d0561787678a355786b566965eab39faed",
+    "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "rows": [
+      "file\tline\tclass\twas\tbecame\tresult\tseconds\tsource",
+      "sdk.lsrk\t30\t1\t>\t>=\trefused\t4\tif a>27 or (a==27 and minor>=1): return 2",
+      "sdk.lsrk\t74\t1\tcode==16\tfalse\trefused\t3\tif code==16: return at_link_add(edit b:, s: b\"EOF while parsing a list\")",
+      "sdk.lsrk\t90\t1\tcode==33\tfalse\trefused\t4\tif code==33: return at_link_add(edit b:, s: b\"trailing characters\")",
+      "sdk.lsrk\t90\t1\t==\t!=\trefused\t4\tif code==33: return at_link_add(edit b:, s: b\"trailing characters\")"
+    ]
+  },
   "entitle.lsrk": {
     "sha256": "419130b91865cefad15055fca5a4f83016c7c8456ef103b7e8a35d6d4288473a",
     "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",

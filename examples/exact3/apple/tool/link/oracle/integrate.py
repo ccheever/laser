@@ -40,7 +40,8 @@ def install():
     original="if simulator && native_views && !has_account_origin {"
     assert text.count(original)==1
     text=text.replace(original,"if k::at_link_entitle(simulator, native_views, has_account_origin).unwrap() {")
-    src.write_text(text+'\nmod k { include!(concat!(env!("LINK_LIB"), "/abi/link.rs")); }\n')
+    src.write_text(text+'\npub(super) mod k { include!(concat!(env!("LINK_LIB"), "/abi/link.rs")); }\n')
+    shutil.copyfile("oracle/adapter/paths.rs",tool/"src/build/paths.rs")
     shutil.copyfile("oracle/adapter/build.rs",tool/"build.rs")
 
 def restore():
@@ -55,7 +56,7 @@ def integrated():
         install()
         for path in ["src/build/guard_selection_tests.rs","src/build/swift_link_tests.rs","tests/product_paths.rs"]:
             assert (tool/path).read_bytes()==(source/path).read_bytes()
-        tests["assigned"]=suite("assigned",pkg,["--lib"],["swift_link::tests::","guard_selection_tests::","fold_source_matches_the_selected_sdk"])
+        tests["assigned"]=suite("assigned",pkg,["--lib"],["swift_link::tests::","guard_selection::","fold_source_matches_the_selected_sdk"])
         tests["paths"]=suite("products",pkg,["--test","product_paths"],[])
         tests["library"]=suite("library",pkg,["--lib"],["--skip",skip])
         if sys.platform=="darwin": tests["dependent"]=suite("mac","exact-macos",["--no-fail-fast"],[])

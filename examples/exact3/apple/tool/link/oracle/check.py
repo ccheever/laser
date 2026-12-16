@@ -18,7 +18,8 @@ def run(*cmd, cwd=work, env=None, expect=0):
     p=subprocess.run(args,cwd=cwd,env=env,text=True,capture_output=True)
     commands.append(dict(command=label,status=p.returncode))
     if p.returncode!=expect:
-        raise RuntimeError(p.stdout[-2000:]+p.stderr[-2600:])
+        (work/"error.log").write_text(p.stdout+p.stderr)
+        raise RuntimeError(p.stdout[:900]+p.stderr[-1300:])
     return p.stdout
 
 def harvest():
@@ -37,7 +38,7 @@ def harvest():
     run("git","init","-q",cwd=tree)
     collect()
 
-def collect():
+def collect(overlay=False):
     source=tree/"apple/tool/src/build/swift_link.rs"
     before=source.read_bytes()
     try:
@@ -45,18 +46,14 @@ def collect():
             f.write("\n#[cfg(test)] mod link_oracle {\n"+Path("oracle/harvest.rs").read_text()+"\n}\n")
         output=work/"actual.json"
         output.unlink(missing_ok=True)
-        log=run("cargo","test","--offline","--locked","-p","exact-apple-tool","--lib","link_oracle::harvest_link",cwd=tree,env={"LINK_VECTORS":str(output)})
+        log=run("cargo","test","--offline","--locked","-p","exact-apple-tool","--lib","link_oracle::harvest_link",cwd=tree,env={"LINK_VECTORS":str(output),"EXACT_HOURLY_PREBUILT":"cache:apple-device cache:apple-simulator","EXACT_HOURLY_PRODUCTS":str(work/"fixtures/run/products")})
         assert "1 passed; 0 failed" in log
-        if mode==["capture"]: shutil.copyfile(output,"oracle/vectors.json")
+        if mode==["capture"] and not overlay: shutil.copyfile(output,"oracle/vectors.json")
         assert output.read_bytes()==Path("oracle/vectors.json").read_bytes(), "Rust answers changed"
     finally:
         source.write_bytes(before)
 
-def test_cases():
-    for i,(kind,*values) in enumerate(json.loads(Path("oracle/vectors.json").read_text())):
-        args=[str(x).lower() for x in values]
-        s,n,a,want=args
-        yield f"pub fn test_link_{kind}_{i}() -> bool:\n\treturn at_link_entitle(simulator: {s}, native_views: {n}, has_account_origin: {a})=={want}\n"
+from replay import test_cases
 
 def replay(body, name="replay", bad=False):
     path=name+".lsrk"
@@ -71,8 +68,11 @@ def replay(body, name="replay", bad=False):
 
 def main():
     if mode==["capture"]: return harvest()
-    body="\n".join(Path(p).read_text() for p in Path("order").read_text().splitlines())+"\n"
-    tests="\n".join(test_cases())
+    body="\n".join(re.sub(r'^from .*$',"",Path(p).read_text(),flags=re.M) for p in Path("order").read_text().splitlines())+"\n"
+    body=re.sub(r"^(?:  )+",lambda m:"\t"*(len(m[0])//2),body,flags=re.M)
+    (work/"link.lsrk").write_text(body)
+    if mode==["syntax"]: return print(run(laser,"check","link.lsrk"))
+    tests="\n".join(test_cases())+Path("oracle/private.lsrk").read_text()
     (work/"link.lsrk").write_text(body)
     build=run(laser,"build","link.lsrk","--release","--lean","--static-lib","liblink.a","--emit-abi","abi")
     print(build[:280])
@@ -81,13 +81,30 @@ def main():
         from timing import measure
         return measure(work,run)
     count=replay(body+tests)
+    (work/"cases.lsrk").write_text(body+tests.replace("pub fn test_link_", "@export_abi\npub fn test_link_"))
+    run(laser,"build","cases.lsrk","--release","--lean","--target=wasm32","-o","cases.wasm")
+    assert int(run("node",root/"oracle/wasm.js",count))==count
     if mode==["build"]: return
+    if mode==["adapter"]:
+        from integrate import install,restore
+        try:
+            install()
+            collect(True)
+        finally: restore()
+        return
     harvest()
     rejected=replay(body.replace("not has_account_origin","has_account_origin")+tests,"fault",True)
     pin=re.search("git=([0-9a-f]+)",run(laser,"--version"))[1]
+    from survey import sweep
+    units={}
+    for file in ("paths.lsrk","sdk.lsrk","entitle.lsrk"):
+        first,last=body.split(Path(file).read_text(),1)
+        if file=="entitle.lsrk": units[file]=("", "\n"+"\n".join(test_cases(["entitle"])))
+        else: units[file]=(first,last+tests)
+    results=sweep(work,pin,units)
     evidence=dict(host=platform.platform(),compiler_pin=pin,exact3_pin=os.environ["EXACT3_PIN"],
         rustc=run("rustc","--version").strip(),source_sha256=hashlib.sha256(body.encode()).hexdigest(),
-        rung1=dict(approved=ok,residual=total-ok),rung2=dict(passed_per_arm=count,mutation_failures=rejected),
+        rung1=dict(approved=ok,residual=total-ok),rung2=dict(passed_per_arm=count,wasm=count,mutation_failures=rejected,sweep={k:len(v["rows"])-1 for k,v in results.items()}),
         rung3=dict(claimed=False),commands=commands)
     Path("evidence.json").write_text(json.dumps(evidence,indent=2)+"\n")
 

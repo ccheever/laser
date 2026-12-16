@@ -34,3 +34,30 @@ call. This measures a different boundary from a joined K caller.
 [inferred] Keep the check inside the K link job when measuring end to
 end. No evidence that spelling the Boolean expression differently
 would help. No compiler change requested.
+
+## Path owners
+
+[observed] The native and Wasm jobs join snapshot 007 for UTF-8, radix,
+typed JSON events, unknown-field skips and string escaping. The ordering
+writer lends its private append, error quoting and publish functions.
+catalogue_inputs supplies the target. The oracle creates a temporary
+private catalogue handoff solely to exercise archive paths, never for
+a real product. Rust's own tests and stock bodies stay in the reference
+tree. Scratch adds a test-only caller to reach private items.
+
+[observed] First path run failed test_link_fold_22 (87 passed, 1 failed).
+The second array element is reported at column 9. Corrected the K offset
+and kept the case. The first sweep accepted a failed append, a removed
+page 1 request and the wrong list EOF message. Added a bounded arena,
+six request checks, and a truncated list. The first Rust overlay failed
+E0716 at paths.rs:46 on a temporary array slice. Iterating by value
+lifetime through the loop fixed compilation.
+
+[observed] The first matched output experiment (baseline.json) used
+10,000 mappings per batch. K plus conversion back to 14 owned strings
+took 1.412 times optimized Rust (1.261 to 1.784). Combined RSS was
+2,981,888 bytes. Rust builds its final strings directly. K adds a
+private arena and copies its prefix into 512 bytes of borrowed storage.
+[inferred] A joined consumer can read spans without decoding owned
+strings at every append. Test that separately in the integrated pass.
+No language change indicated.

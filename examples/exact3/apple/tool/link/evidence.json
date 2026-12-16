@@ -3,14 +3,20 @@
   "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
   "exact3_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
-  "source_sha256": "664c49d06d1d684acd3eae54443d9f754b014155d20f5045f8ed4fb06720957c",
+  "source_sha256": "f54ad21527319e5f60983ebc255ef6a2b47f808a862fd11baabd10355656b525",
   "rung1": {
-    "approved": 0,
-    "residual": 0
+    "approved": 816,
+    "residual": 477
   },
   "rung2": {
-    "passed_per_arm": 8,
-    "mutation_failures": 2
+    "passed_per_arm": 94,
+    "wasm": 94,
+    "mutation_failures": 2,
+    "sweep": {
+      "paths.lsrk": 4,
+      "sdk.lsrk": 4,
+      "entitle.lsrk": 3
+    }
   },
   "rung3": {
     "claimed": false
@@ -22,6 +28,14 @@
     },
     {
       "command": "laser test replay.lsrk --json --pilot-fuel 50000000",
+      "status": 0
+    },
+    {
+      "command": "laser build cases.lsrk --release --lean --target=wasm32 -o cases.wasm",
+      "status": 0
+    },
+    {
+      "command": "node ./oracle/wasm.js 94",
       "status": 0
     },
     {
