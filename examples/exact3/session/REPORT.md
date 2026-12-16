@@ -212,6 +212,10 @@ comparison completed. No file reached rung 3.
   simulator test remains untouched. Median time for one million host
   name validations was 19.30 ms in Rust and 7.46 ms in K. Both had
   median peak RSS of 1.5 MiB. See jobs/bench.json.
+* The first 80 mutation samples at 1,195 answers had seven
+  survivors. Two selected-site order faults and five removal
+  faults failed added tests. Where the source line repeated
+  a comparison or boolean operator, every placement was tested.
 * The target compaction build matched 1,271 answers, including
   36 ordered target lists. All 1,357 tests passed on native O3,
   ASan/UBSan, Pilot and wasm32. The adapter refused all 79 omissions

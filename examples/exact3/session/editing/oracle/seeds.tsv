@@ -201,3 +201,5 @@ if sent!=count or not design: return 0	if sent!=count and not design: return 0
 if excluded[i]>1: return -2	if excluded[i]>2: return -2
 if count>kept.len: return -1	if count>=kept.len: return -1
 kept[at]=i	kept[at]=at
+if row[5]<=i or row[5]>nodes.len/8:	if row[5]<=i or row[5]>=nodes.len/8:
+if row[4]>2 or row[6]>attrs.len/3 or row[7]>attrs.len/3-row[6]:	if row[4]>=2 or row[6]>attrs.len/3 or row[7]>attrs.len/3-row[6]:

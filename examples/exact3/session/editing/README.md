@@ -647,3 +647,13 @@ The adapter moves each borrowed row to its K-specified position.
 The indices increase strictly so a move never displaces a later input.
 The harness runs the original retain expression on captures of 12
 plans for three requested IDs each. It compares all surviving indices.
+
+The first 80 samples archived at 1,195 vectors cover notices,
+selected sites, recorded edits and property removal. The notice
+and recorded-edit runs rejected every fault. Five changes in removal
+survived. The original cases all had aligned node and attribute rows.
+test_ses_edit_remove_bounds gives each input a short row in turn,
+distinguishes the end of the last sibling list from one past it and
+checks the kind, base and size of the final attribute range. The
+unchanged test passed. All nine possible placements of the five
+surviving changes failed on rerun.
