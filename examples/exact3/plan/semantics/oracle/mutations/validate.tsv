@@ -1,41 +1,41 @@
 file	line	class	was	became	result	seconds	source
-semantics/validate.lsrk	4	1	status==PLAN_INVALID	false	refused	2	if status==PLAN_INVALID: return plan_semantics_issue(tag: PLAN_INVALID, row: i, x: 0, y: 0)
-semantics/validate.lsrk	4	1	status==PLAN_INVALID	true	refused	2	if status==PLAN_INVALID: return plan_semantics_issue(tag: PLAN_INVALID, row: i, x: 0, y: 0)
-semantics/validate.lsrk	5	1	status==PLAN_CAPACITY	false	refused	2	if status==PLAN_CAPACITY: return plan_semantics_full()
-semantics/validate.lsrk	7	1	status==2	true	refused	2	if status==2: return plan_semantics_bad(table: PLAN_TABLE_RESOURCE_PAGES, row: i, field: 6)
-semantics/validate.lsrk	7	1	status==2	false	refused	2	if status==2: return plan_semantics_bad(table: PLAN_TABLE_RESOURCE_PAGES, row: i, field: 6)
-semantics/validate.lsrk	8	1	status!=0	false	refused	2	if status!=0: return plan_semantics_bad(table: PLAN_TABLE_RESOURCE_PAGES, row: i, field: 3)
-semantics/validate.lsrk	8	1	!=	==	refused	2	if status!=0: return plan_semantics_bad(table: PLAN_TABLE_RESOURCE_PAGES, row: i, field: 3)
-semantics/validate.lsrk	9	1	not	(removed)	refused	2	if not plan_asm_simple(state: plan_asm_new(), edit dst:, op: 40): return plan_semantics_full()
-semantics/validate.lsrk	11	1	not plan_code_fit(span:, limit: code.len)	true	refused	2	if not plan_code_fit(span:, limit: code.len): return plan_semantics_issue(tag: PLAN_INVALID, row: i, x: 0, y: 0)
-semantics/validate.lsrk	14	1	!=	==	refused	2	if dst.at(j)!=code[span.offset+j]: return plan_semantics_bad(table: PLAN_TABLE_RESOURCE_PAGES, row: i, field: 2)
-semantics/validate.lsrk	27	1	<	<=	refused	0	for i in 0..<pages:
-semantics/validate.lsrk	31	1	!=	==	refused	2	if (i!=0 and previous>=page.resource) or plan_host_owned_source(text.tail(name.offset).take(name.len)) or r.each.len!=0 or r.context!=0 or r.keep or r.placeholder!=PLAN_NONE or r.placeholder_value.len!=0 or r.initial.len!=0:
-semantics/validate.lsrk	31	1	!=	==	refused	2	if (i!=0 and previous>=page.resource) or plan_host_owned_source(text.tail(name.offset).take(name.len)) or r.each.len!=0 or r.context!=0 or r.keep or r.placeholder!=PLAN_NONE or r.placeholder_value.len!=0 or r.initial.len!=0:
+semantics/validate.lsrk	4	1	status==PLAN_INVALID	false	refused	4	if status==PLAN_INVALID: return plan_semantics_issue(tag: PLAN_INVALID, row: i, x: 0, y: 0)
+semantics/validate.lsrk	4	1	status==PLAN_INVALID	true	refused	3	if status==PLAN_INVALID: return plan_semantics_issue(tag: PLAN_INVALID, row: i, x: 0, y: 0)
+semantics/validate.lsrk	5	1	status==PLAN_CAPACITY	false	refused	3	if status==PLAN_CAPACITY: return plan_semantics_full()
+semantics/validate.lsrk	7	1	status==2	true	refused	4	if status==2: return plan_semantics_bad(table: PLAN_TABLE_RESOURCE_PAGES, row: i, field: 6)
+semantics/validate.lsrk	7	1	status==2	false	refused	5	if status==2: return plan_semantics_bad(table: PLAN_TABLE_RESOURCE_PAGES, row: i, field: 6)
+semantics/validate.lsrk	8	1	status!=0	false	refused	3	if status!=0: return plan_semantics_bad(table: PLAN_TABLE_RESOURCE_PAGES, row: i, field: 3)
+semantics/validate.lsrk	8	1	!=	==	refused	5	if status!=0: return plan_semantics_bad(table: PLAN_TABLE_RESOURCE_PAGES, row: i, field: 3)
+semantics/validate.lsrk	9	1	not	(removed)	refused	3	if not plan_asm_simple(state: plan_asm_new(), edit dst:, op: 40): return plan_semantics_full()
+semantics/validate.lsrk	11	1	not plan_code_fit(span:, limit: code.len)	true	refused	4	if not plan_code_fit(span:, limit: code.len): return plan_semantics_issue(tag: PLAN_INVALID, row: i, x: 0, y: 0)
+semantics/validate.lsrk	14	1	!=	==	refused	3	if dst.at(j)!=code[span.offset+j]: return plan_semantics_bad(table: PLAN_TABLE_RESOURCE_PAGES, row: i, field: 2)
+semantics/validate.lsrk	27	1	<	<=	refused	1	for i in 0..<pages:
+semantics/validate.lsrk	31	1	!=	==	refused	3	if (i!=0 and previous>=page.resource) or plan_host_owned_source(text.tail(name.offset).take(name.len)) or r.each.len!=0 or r.context!=0 or r.keep or r.placeholder!=PLAN_NONE or r.placeholder_value.len!=0 or r.initial.len!=0:
+semantics/validate.lsrk	31	1	!=	==	refused	3	if (i!=0 and previous>=page.resource) or plan_host_owned_source(text.tail(name.offset).take(name.len)) or r.each.len!=0 or r.context!=0 or r.keep or r.placeholder!=PLAN_NONE or r.placeholder_value.len!=0 or r.initial.len!=0:
 semantics/validate.lsrk	31	1	or	and	refused	3	if (i!=0 and previous>=page.resource) or plan_host_owned_source(text.tail(name.offset).take(name.len)) or r.each.len!=0 or r.context!=0 or r.keep or r.placeholder!=PLAN_NONE or r.placeholder_value.len!=0 or r.initial.len!=0:
-semantics/validate.lsrk	31	1	or	and	refused	2	if (i!=0 and previous>=page.resource) or plan_host_owned_source(text.tail(name.offset).take(name.len)) or r.each.len!=0 or r.context!=0 or r.keep or r.placeholder!=PLAN_NONE or r.placeholder_value.len!=0 or r.initial.len!=0:
+semantics/validate.lsrk	31	1	or	and	refused	4	if (i!=0 and previous>=page.resource) or plan_host_owned_source(text.tail(name.offset).take(name.len)) or r.each.len!=0 or r.context!=0 or r.keep or r.placeholder!=PLAN_NONE or r.placeholder_value.len!=0 or r.initial.len!=0:
+semantics/validate.lsrk	31	1	or	and	refused	4	if (i!=0 and previous>=page.resource) or plan_host_owned_source(text.tail(name.offset).take(name.len)) or r.each.len!=0 or r.context!=0 or r.keep or r.placeholder!=PLAN_NONE or r.placeholder_value.len!=0 or r.initial.len!=0:
 semantics/validate.lsrk	31	1	or	and	refused	3	if (i!=0 and previous>=page.resource) or plan_host_owned_source(text.tail(name.offset).take(name.len)) or r.each.len!=0 or r.context!=0 or r.keep or r.placeholder!=PLAN_NONE or r.placeholder_value.len!=0 or r.initial.len!=0:
-semantics/validate.lsrk	31	1	or	and	refused	2	if (i!=0 and previous>=page.resource) or plan_host_owned_source(text.tail(name.offset).take(name.len)) or r.each.len!=0 or r.context!=0 or r.keep or r.placeholder!=PLAN_NONE or r.placeholder_value.len!=0 or r.initial.len!=0:
-semantics/validate.lsrk	35	1	cursor.kind.wire>2 and cursor.kind.wire!=6	true	refused	2	if cursor.kind.wire>2 and cursor.kind.wire!=6: return plan_semantics_bad(table: PLAN_TABLE_RESOURCE_PAGES, row: i, field: 1)
-semantics/validate.lsrk	37	1	error.tag!=0	false	refused	2	if error.tag!=0: return error
-semantics/validate.lsrk	39	1	==	!=	refused	2	if maximum==0 or maximum!=page.max_pages: return plan_semantics_bad(table: PLAN_TABLE_RESOURCE_PAGES, row: i, field: 4)
+semantics/validate.lsrk	35	1	cursor.kind.wire>2 and cursor.kind.wire!=6	true	refused	3	if cursor.kind.wire>2 and cursor.kind.wire!=6: return plan_semantics_bad(table: PLAN_TABLE_RESOURCE_PAGES, row: i, field: 1)
+semantics/validate.lsrk	37	1	error.tag!=0	false	refused	3	if error.tag!=0: return error
+semantics/validate.lsrk	39	1	==	!=	refused	3	if maximum==0 or maximum!=page.max_pages: return plan_semantics_bad(table: PLAN_TABLE_RESOURCE_PAGES, row: i, field: 4)
 semantics/validate.lsrk	39	1	maximum==0 or maximum!=page.max_pages	true	refused	3	if maximum==0 or maximum!=page.max_pages: return plan_semantics_bad(table: PLAN_TABLE_RESOURCE_PAGES, row: i, field: 4)
-semantics/validate.lsrk	39	1	!=	==	refused	2	if maximum==0 or maximum!=page.max_pages: return plan_semantics_bad(table: PLAN_TABLE_RESOURCE_PAGES, row: i, field: 4)
-semantics/validate.lsrk	45	1	e.tag!=0	false	refused	2	if e.tag!=0: return e
-semantics/validate.lsrk	47	1	e.tag!=0	false	refused	2	if e.tag!=0: return e
-semantics/validate.lsrk	49	1	e.tag!=0	false	refused	2	if e.tag!=0: return e
-semantics/validate.lsrk	49	1	e.tag!=0	true	refused	2	if e.tag!=0: return e
-semantics/validate.lsrk	49	1	!=	==	refused	2	if e.tag!=0: return e
-semantics/validate.lsrk	51	1	!=	==	refused	2	if e.tag!=0: return e
-semantics/validate.lsrk	51	1	e.tag!=0	false	refused	2	if e.tag!=0: return e
-semantics/validate.lsrk	53	1	e.tag!=0	false	refused	2	if e.tag!=0: return e
-semantics/validate.lsrk	53	1	!=	==	refused	2	if e.tag!=0: return e
-semantics/validate.lsrk	55	1	e.tag!=0	true	refused	2	if e.tag!=0: return e
-semantics/validate.lsrk	57	1	!=	==	refused	2	if e.tag!=0: return e
-semantics/validate.lsrk	59	1	!=	==	refused	2	if e.tag!=0: return e
-semantics/validate.lsrk	59	1	e.tag!=0	true	refused	2	if e.tag!=0: return e
-semantics/validate.lsrk	61	1	!=	==	refused	2	if e.tag!=0: return e
-semantics/validate.lsrk	61	1	e.tag!=0	false	refused	2	if e.tag!=0: return e
-semantics/validate.lsrk	63	1	e.tag!=0	false	refused	2	if e.tag!=0: return e
-semantics/validate.lsrk	63	1	e.tag!=0	true	refused	2	if e.tag!=0: return e
-semantics/validate.lsrk	65	1	e.tag!=0	false	refused	2	if e.tag!=0: return e
+semantics/validate.lsrk	39	1	!=	==	refused	4	if maximum==0 or maximum!=page.max_pages: return plan_semantics_bad(table: PLAN_TABLE_RESOURCE_PAGES, row: i, field: 4)
+semantics/validate.lsrk	45	1	e.tag!=0	false	refused	11	if e.tag!=0: return e
+semantics/validate.lsrk	47	1	e.tag!=0	false	refused	3	if e.tag!=0: return e
+semantics/validate.lsrk	49	1	e.tag!=0	false	refused	3	if e.tag!=0: return e
+semantics/validate.lsrk	49	1	e.tag!=0	true	refused	4	if e.tag!=0: return e
+semantics/validate.lsrk	49	1	!=	==	refused	4	if e.tag!=0: return e
+semantics/validate.lsrk	51	1	!=	==	refused	3	if e.tag!=0: return e
+semantics/validate.lsrk	51	1	e.tag!=0	false	refused	4	if e.tag!=0: return e
+semantics/validate.lsrk	53	1	e.tag!=0	false	refused	4	if e.tag!=0: return e
+semantics/validate.lsrk	53	1	!=	==	refused	3	if e.tag!=0: return e
+semantics/validate.lsrk	55	1	e.tag!=0	true	refused	3	if e.tag!=0: return e
+semantics/validate.lsrk	57	1	!=	==	refused	3	if e.tag!=0: return e
+semantics/validate.lsrk	59	1	!=	==	refused	3	if e.tag!=0: return e
+semantics/validate.lsrk	59	1	e.tag!=0	true	refused	4	if e.tag!=0: return e
+semantics/validate.lsrk	61	1	!=	==	refused	4	if e.tag!=0: return e
+semantics/validate.lsrk	61	1	e.tag!=0	false	refused	4	if e.tag!=0: return e
+semantics/validate.lsrk	63	1	e.tag!=0	false	refused	4	if e.tag!=0: return e
+semantics/validate.lsrk	63	1	e.tag!=0	true	refused	4	if e.tag!=0: return e
+semantics/validate.lsrk	65	1	e.tag!=0	false	refused	4	if e.tag!=0: return e

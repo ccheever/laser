@@ -42,7 +42,8 @@ def sweep(work):
     stage(work)
     path=work.parent/'plan_ops.tsv'
     cmd=[os.environ.get('KMUTATE','kmutate'),entry.name,'--root','.','--jobs','2','--max','40',
-         '--seed','1','--timeout','300','--out',str(path),'--run','python3 plan_driver.py']
+         '--seed','1','--timeout','300','--out',str(path),'--fast','python3 plan_driver.py',
+         '--run','python3 plan_driver.py && "$LASER" test check.lsrk --json']
     proc=subprocess.run(cmd,cwd=work)
     assert proc.returncode in (0,1) and path.exists()
     return path
