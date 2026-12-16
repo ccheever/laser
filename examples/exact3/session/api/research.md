@@ -10,12 +10,12 @@ performs stream calls and maps error values to and from io::Error.
 
 ## Typed data and display
 
-The join uses base snapshot 006 for UTF-8, numeric conversion, JSON,
+The join uses base snapshot 007 for UTF-8, numeric conversion, JSON,
 escaping and Value order. The other joined dependencies are unchanged
-copies from e1c90be60. We strip imports from the temporary join
-only. Private records with mutable views, record arguments and Wasm
-compilation still need the join. Importing integer-only fields by name
-would leave those dependencies. The directory and layout graph examples
+copies from 03cc742837. We strip imports from the temporary join
+only. The shared private schema and display helpers use the same
+compilation unit. Public numeric records and editable loans can now
+cross K files. The directory and layout graph examples
 informed the publication rules. No code from them was necessary.
 
 A typed record has a schema ID and canonical bytes. The base key
@@ -40,14 +40,14 @@ more output or temporary space.
 The record module uses the same schema visitor. For a clock reading it
 decodes the compact or paired representation using the engine codec.
 For a Studio operation it projects the upstream st_member table into
-temporary field rows. The published Studio codec calls the base 003
-version of base_string with a write flag, incompatible with this unit.
-Using its field table avoids duplicating the variants. Selection uses
+temporary field rows. Using the Studio field table directly avoids duplicating the
+variants and lets the session schema resume after the nested value. Selection uses
 the sorted Value codec after checking string values. Publication, steps,
 file ranges and mounts are typed records. K packs the rows used by
 host_mount and host_build_text. The K projection owns Cited::of and
 the text paths include Change and Stated::lines. The display caller
-loans a canonical record and copies the completed text to Formatter.
+loans serialized bytes. K creates the canonical record in an arena
+and the caller copies the completed text to Formatter.
 The Rust adapter retains public type declarations and generated trait
 implementations for Rust callers. It has no original formatter bodies.
 
@@ -69,7 +69,7 @@ on every possible noncanonical input, error string or allocation failure.
 
 The runner reharvests 254 answers from the pinned Rust implementation.
 The generated source must match oracle/vectors.lsrk before replay.
-Twenty-nine private K checks exercise behavior invisible at the Rust interface.
+Thirty-eight private K checks exercise behavior invisible at the Rust interface.
 The installed adapter reproduced all 254 answers and passed the original
 reply-limit test and the 14 engine tests. The engine is an actual
 consumer through the exact-session re-export. The K build has no Rust
@@ -77,16 +77,17 @@ source dependency. See evidence.json for the commands and counts.
 
 ## Typed conversions and audit checks
 
-All three source rows are partial. Rust runs Serde derives for
-WorkHandle and OpenVerdict, the 13 public types in lib.rs and the 18
-in record.rs. Their names are in coverage.csv. In particular a public
-consumer can deserialize those types without calling the K library.
+All three source rows are partial. WorkHandle and OpenVerdict plus
+seven structs in lib.rs and eight in record.rs now call a K visitor.
+The six remaining Serde derives in lib.rs and ten in record.rs are
+listed in coverage.csv. Those 16 types can still use Rust's own
+serialization and deserialization without entering the K library.
 The K checks and canonical result are exercised through the installed
 send and receive functions. Rust retains generic visitor dispatch,
 error details and decoding outside the K schema. For objects rejected
 by the Value parser, sa_validate_record asks the root schema which
-keys are unknown. Only their values use base_skip_field and the caller's
-scratch loan. Known fields retain the strict reader. The adapter can
+keys are unknown. Only their values use base_skip_field and the
+scratch stack. Known fields retain the strict reader. The adapter can
 still invoke Rust for foreign or nested cases that both readers reject.
 The installed probe compares a 500-level skipped field, missing and
 duplicate members, bad syntax and wrong field types. It compares
@@ -112,8 +113,8 @@ is no arbitrary-input equivalence claim for those two internal functions.
 The generator compares each result and reports the first divergence.
 These paths do no platform transcendental math.
 
-The installed suites and probes must enter all 12 session bindings in
-oracle/required.txt. The thirteenth export, sa_next, is a differential
+The installed suites and probes must enter all 15 session bindings in
+oracle/required.txt. Another export, sa_next, is a differential
 helper used by the frame oracle and generated comparison. The actual
 stream path calls sa_fill. The runner disables each required call in
 a separate process and checks the negative result. An otherwise
@@ -171,10 +172,10 @@ The original benchmark workload allocates a returned string for each of 100,000
 checkpoint pairs. The Rust comparator is the pinned function compiled at
 opt-level 3. The K arm includes the generated slice call, a 37-byte
 vector and UTF-8 conversion. Each of nine pairs checks the sum of all
-output bytes and alternates execution order. On compiler 91ed8193 the median took
-14.727 ms in Rust and 8.653 ms in K. The median paired change was
--40.8%, ranging from -51.1% to -25.2%.
-Peak RSS was 1,536 KiB in Rust and 1,536 KiB in K. These process high-water marks
+output bytes and alternates execution order. On compiler 3214567e the median took
+36.579 ms in Rust and 23.741 ms in K. The median paired change was
+-43.6%, ranging from -52.0% to +5.2%.
+Peak RSS was 1,536 KiB in Rust and 2,304 KiB in K. These process high-water marks
 include runtime and executable pages. See oracle/bench.csv for raw samples.
 Measurements on this shared machine varied across runs.
 Neither this noisy microbenchmark nor the correctness runs establish
@@ -250,3 +251,86 @@ million receives, in addition to the prior delivery error sweep.
 All 62 directed changes failed tests. The new reader check verifies
 that an altered K record changes the actual returned value. Both
 foreign visitor fallbacks remain listed in AUDIT-RESPONSE.md.
+
+## Fourth audit and compiler update 7
+
+The fourth review found matching public answers but a missed substitution.
+Successful results now pass eight independent challenges covering
+formatting, both numbers, the parse decision and refusal construction.
+The operator can inspect the resulting labels in evidence.json.
+Three scratch installations that recomputed the answer in Rust
+were each refused. See AUDIT-RESPONSE.md for exact inputs and outputs.
+
+K accepts an empty row loan and builds a temporary Arena[u8] for
+Recorded and Why. It lends initialized bytes to the existing renderer.
+No arena survives the call. A short nonempty row remains a caller
+capacity error. An empty set of three codec loans selects K-owned
+256-element arrays. Larger requests still use Rust allocations.
+Arena[u32] and Arena[u64] do not expose the mutable slice method
+required by base_index and the diagnostic codec. A private named
+function parameter cannot invoke a foreign implementation of a public
+Serde trait or capture its state.
+
+The generated observation layer checks for successful original-frame
+recovery. Foreign deserialization errors still come from the original
+bytes when the normalized bytes fail. This preserves the public error
+position. The Rust path remains possible for inputs outside the corpus.
+
+The fourth audit join had 1,880 Lean approvals and 771 residual checks.
+Seed 701 sampled three changes per file in checkpoint, frame, record
+and wire on 3214567e49a7c269f30b969994aa3e2fde1541a2. All twelve
+were refused with no timeouts. See oracle/review701.tsv. The unedited
+build, handles, json, nested and schema files retain the seed 593
+sample from 91ed8193ec878057442a32463ff2c33e4a7b57be. The committed
+Rust vectors did not change. The new private tests concern only
+the four resampled modules.
+
+## Ownership pass on compiler update 7
+
+SaPlan holds the schema ID, output capacity and scratch capacity.
+sa_plan accepts a Rust type name and the previous operation status.
+Rust passes its type name and changes the size of its temporary loans.
+K selects among 33 local types, sets the output flag and checks growth.
+sa_format normalizes a typed value into a K arena and immediately
+renders it, so Rust no longer selects a mode or handles the temporary
+record. The standalone rendering and canonicalization tests still run.
+
+The two handle rows and 15 other ordinary struct rows each have one
+field table in K. sa_visit and sa_struct use sa_select to implement
+the public field cursor. The same row defines the wire visitor. Rust
+passes serializer and deserializer callbacks to the foreign Serde API.
+It supplies typed storage and matches a K ordinal to a Rust field.
+The direct visitor receives decoded keys, including byte and integer
+identifiers. The wire reader still owns validation of raw tokens.
+The K mask selects the next field, finds duplicates and reports missing
+required fields. Positional sequences require a slot for nullable
+members. Only maps can omit those members.
+
+The generator compares a million combinations of reordered, missing,
+duplicate and unknown handle members with the unmodified derives.
+It also compares Revisions order and EditRefused acceptance, the
+schema plan for each positional value and the combined turn formatter.
+Four direct probes change individual field decisions after successful
+K calls. Other probes change the selected schema, framing statuses,
+omission flag, display bytes and citation. The report records the
+separate skip counts and observed return changes.
+
+Seed 827 sampled six faults in each of format, routing, handles and
+schema on 3214567e49a7c269f30b969994aa3e2fde1541a2. All 24 were
+refused without timeouts in the final samples. See oracle/review827.tsv.
+An earlier handle mutant skipped the container branch and stalled
+when the scalar cursor reached a delimiter. I interrupted that trial.
+The decoder now rejects a scalar that consumes no bytes. The exact
+skipped branch is a directed mutation and fails six tests. The sampler
+chose a different set of lines after the fix. The untouched checkpoint,
+frame, record and wire samples use seed 701 on the same compiler.
+Build, json and nested retain seed 593 on
+91ed8193ec878057442a32463ff2c33e4a7b57be.
+
+The final Lean verification approved 1,956 sites and retained 786
+checks. All 292 cases passed on the three test arms and Wasm.
+The 86 directed edits each produced a complete report with at least
+one failed test. The installed probes caught 15 skipped bindings,
+51 isolated early returns and all 20 successful-result changes. The
+four normalized reads and four writer byte comparisons also passed.
+Only deliberate corruption triggered the original-frame recovery marker.

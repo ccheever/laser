@@ -189,3 +189,9 @@ pub fn ct_bound_step(flags: Slice[u8], ids: Slice[u32], cached: bool) -> u64:
 		if v!=0: return as_u64(v)
 	if n>flags.len: return (as_u64(n)<<32)|3
 	return 3
+
+// The host can lend at most UINT32_MAX bytes per OpenType table.
+// Check the full native lengths before constructing any borrowed slice.
+@export_abi
+pub fn ct_table_lengths(cmap, kern, gpos, gsub: u64) -> bool:
+	return cmap<=0xffffffff and kern<=0xffffffff and gpos<=0xffffffff and gsub<=0xffffffff

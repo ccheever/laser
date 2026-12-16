@@ -1,0 +1,76 @@
+fn ch_payload_is(state: Slice[u64], bank, expected: Slice[u8], status: u32, lease: u64) -> bool:
+	var fields: FixedArray[u64,3]=fixed_new()
+	if ch_payload_result(state:, bank:, base: 100, edit fields: fields.as_mut_slice())!=status: return false
+	if fields[1]!=as_u64(expected.len) or fields[2]!=lease: return false
+	if expected.len==0: return fields[0]==0
+	let start=as_u32(fields[0]-100)
+	for i in 0..<expected.len:
+		if bank[start+i]!=expected[i]: return false
+	return true
+
+fn ch_buffered(edit state: Slice[u64], edit bank: Slice[u8], op: u32, data: Slice[u8]) -> u32:
+	return ch_payload_finish(edit state:, edit bank:, op:, action: CH_ANSWER, error: 0, served: 0, prior: 0, lease: 0, data:)
+
+pub fn test_ch_retained() -> bool:
+	var state: FixedArray[u64,24]=fixed_new()
+	var bank: FixedArray[u8,8]=fixed_new()
+	var fields: FixedArray[u64,3]=fixed_new()
+	if ch_payload_result(state: state.as_slice(), bank: bank.as_slice(), base: 0, edit fields: fields.as_mut_slice())!=7: return false
+	if ch_buffered(edit state: state.as_mut_slice(), edit bank: bank.as_mut_slice(), op: 1, data: b"abc")!=0: return false
+	if ch_step(edit state: state.as_mut_slice(), step: 3, ticket: 5)!=2: return false
+	if ch_buffered(edit state: state.as_mut_slice(), edit bank: bank.as_mut_slice(), op: CH_TAKE, data: b"de")!=0: return false
+	if ch_buffered(edit state: state.as_mut_slice(), edit bank: bank.as_mut_slice().take_mut(7), op: 1, data: b"XYZ")!=63: return false
+	if ch_buffered(edit state: state.as_mut_slice(), edit bank: bank.as_mut_slice(), op: 1, data: b"XYZ")!=0: return false
+	if not ch_payload_is(state: state.as_slice(), bank: bank.as_slice(), expected: b"abc", status: 0, lease: 0): return false
+	if ch_step(edit state: state.as_mut_slice(), step: 3, ticket: 6)!=2: return false
+	if ch_payload_result(state: state.as_slice(), bank: bank.as_slice().take(7), base: 0, edit fields: fields.as_mut_slice())!=14: return false
+	if ch_buffered(edit state: state.as_mut_slice(), edit bank: bank.as_mut_slice(), op: 1, data: b"!")!=0: return false
+	if not ch_payload_is(state: state.as_slice(), bank: bank.as_slice(), expected: b"XYZ", status: 0, lease: 0): return false
+	if not ch_receipt(edit state: state.as_mut_slice()): return false
+	if not ch_payload_is(state: state.as_slice(), bank: bank.as_slice(), expected: b"de", status: 0, lease: 0): return false
+	if ch_buffered(edit state: state.as_mut_slice(), edit bank: bank.as_mut_slice(), op: CH_TAKE, data: b"12345")!=0: return false
+	if ch_payload_finish(edit state: state.as_mut_slice(), edit bank: bank.as_mut_slice(), op: 2, action: 17, error: 0, served: 0, prior: 0, lease: 0, data: b"unpublished")!=2: return false
+	if ch_step(edit state: state.as_mut_slice(), step: 11, ticket: 7)!=4: return false
+	if not ch_payload_is(state: state.as_slice(), bank: bank.as_slice(), expected: b"!", status: 0, lease: 0): return false
+	if not ch_receipt(edit state: state.as_mut_slice()): return false
+	if not ch_payload_is(state: state.as_slice(), bank: bank.as_slice(), expected: b"12345", status: 0, lease: 0): return false
+	if ch_buffered(edit state: state.as_mut_slice(), edit bank: bank.as_mut_slice(), op: CH_TAKE, data: b"old")!=0: return false
+	if ch_buffered(edit state: state.as_mut_slice(), edit bank: bank.as_mut_slice(), op: CH_TAKE, data: b"")!=0: return false
+	return not ch_receipt(edit state: state.as_mut_slice())
+
+pub fn test_ch_bad_payload() -> bool:
+	var state: FixedArray[u64,24]=fixed_new()
+	var bank: FixedArray[u8,3]=fixed_new()
+	var fields: FixedArray[u64,3]=fixed_new()
+	state[12]=1
+	state[13]=4294967297
+	state[14]=1
+	if ch_payload_result(state: state.as_slice(), bank: bank.as_slice(), base: 0, edit fields: fields.as_mut_slice())!=14: return false
+	if ch_buffered(edit state: state.as_mut_slice(), edit bank: bank.as_mut_slice(), op: 1, data: b"x")!=63: return false
+	state[13]=1
+	state[14]=4
+	if ch_buffered(edit state: state.as_mut_slice(), edit bank: bank.as_mut_slice(), op: 1, data: b"x")!=63: return false
+	state[14]=2
+	state[16]=1
+	state[17]=2
+	state[18]=1
+	if ch_buffered(edit state: state.as_mut_slice(), edit bank: bank.as_mut_slice(), op: 1, data: b"x")!=63: return false
+	return state[13]==1 and state[17]==2 and bank[0]==0
+
+fn ch_opened_case(edit state: Slice[u64], edit bank: Slice[u8], edit port: Slice[u64], frame: Slice[u8], outcome: u32, body: Slice[u8], step, ticket, result: u32, expected: Slice[u8], lease: u64, prep, receipt: u32) -> bool:
+	var h: FixedArray[u64,768]=fixed_new()
+	var tmp: FixedArray[u8,128]=fixed_new()
+	let command=ch_route(effect: 20, port:, data: frame, edit h: h.as_mut_slice())
+	let op=as_u32(frame[0])
+	let prior=port[1]
+	if expected.len!=0:
+		if ch_complete_view(edit state:, edit bank:, edit port:, op:, command: 63, outcome:, body:, edit tmp: tmp.as_mut_slice(), edit h: h.as_mut_slice())!=63: return false
+		if ch_complete_view(edit state:, edit bank:, edit port:, op:, command:, outcome:, body:, edit tmp: tmp.as_mut_slice().take_mut(expected.len-1), edit h: h.as_mut_slice())!=63: return false
+		if port[1]!=prior: return false
+		if ch_complete_view(edit state:, edit bank: bank.take_mut(expected.len-1), edit port:, op:, command:, outcome:, body:, edit tmp: tmp.as_mut_slice(), edit h: h.as_mut_slice())!=63: return false
+		if port[1]!=prior: return false
+	if ch_complete_view(edit state:, edit bank:, edit port:, op:, command:, outcome:, body:, edit tmp: tmp.as_mut_slice(), edit h: h.as_mut_slice())!=0: return false
+	if ch_step(edit state:, step: 3, ticket:)!=step or ch_ticket(state)!=ticket: return false
+	if not ch_payload_is(state:, bank:, expected:, status: result, lease:): return false
+	if ch_preparation(edit state:)!=prep: return false
+	return as_u32(ch_receipt(edit state:))==receipt

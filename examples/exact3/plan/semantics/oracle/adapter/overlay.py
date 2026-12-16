@@ -16,9 +16,9 @@ def prepare(work,rust):
     ffi=tree/'plan-semantics-k'
     ffi.mkdir()
     (ffi/'Cargo.toml').write_text('[package]\nname="plan-semantics-k"\nversion="0.0.1"\nedition="2021"\n[lib]\npath="lib.rs"\n')
-    shutil.copy(work/'semabi/sem.rs',ffi/'lib.rs')
+    shutil.copy(work/'directabi/direct.rs',ffi/'lib.rs')
     os.environ['SEM_LIB']=str(work)
-    (ffi/'build.rs').write_text('fn main(){println!("cargo:rustc-link-search=native={}",env!("SEM_LIB"));println!("cargo:rustc-link-lib=static=sem");}\n')
+    (ffi/'build.rs').write_text('fn main(){println!("cargo:rustc-link-search=native={}",env!("SEM_LIB"));println!("cargo:rustc-link-lib=static=direct");}\n')
     path=plan/'Cargo.toml'
     path.write_text(path.read_text().replace('[dependencies]','[dependencies]\nplan-semantics-k = { path = "../plan-semantics-k" }'))
     path=tree/'Cargo.lock'
@@ -53,7 +53,7 @@ def prepare(work,rust):
     s=s.replace('mod validation;', 'mod validation;\nmod edits;\nmod codec_k;')
     for name,body in {
         'redecode':'codec_k::redecode(self)',
-        'with_design':'edits::design(self,next)',
+        'with_design':'codec_k::design(self,next)',
         'without_compiled_values':'let mut candidate=self.clone(); edits::data(&mut candidate,&[],true); candidate',
         'clear_account_initials':'edits::data(self,sources,false)',
         'add_hatch':'let r=edits::edit(self,1,platforms as u64,word,("",""),&[],""); self.hatches.push(HatchesRow{word:StrId(r[0]),platforms:r[1] as u16});',

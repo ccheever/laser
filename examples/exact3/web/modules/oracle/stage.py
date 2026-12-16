@@ -5,6 +5,16 @@ def stage(tmp, group=P.cwd()):
     for file in P('vendor/contract').glob('*.lsrk'):
         shutil.copy(file,tmp/file.name)
     shutil.copy(group.parent/"sanitize/sanitize.lsrk",tmp)
+    shared=group.parent/'shared/file_map.lsrk'
+    target=tmp/shared.name
+    # The K loader rejects symbolic links. Stage the shared import beside
+    # the generated entry, without maintaining a local source definition.
+    target.unlink(missing_ok=True)
+    import os, errno
+    try: os.link(shared,target)
+    except OSError as e:
+        if e.errno!=errno.EXDEV: raise
+        shutil.copyfile(shared,target)
     imports={}
     lines=[]
     for p in sorted(P('.').glob('*.lsrk')):

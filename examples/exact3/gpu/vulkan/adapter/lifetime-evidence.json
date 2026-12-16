@@ -1,0 +1,217 @@
+{
+  "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "host": [
+    "Darwin",
+    "arm64"
+  ],
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "lean": [
+    30,
+    43
+  ],
+  "replay": {
+    "tests": 33,
+    "arms": [
+      "native-o3",
+      "native-asan-ubsan",
+      "pilot"
+    ],
+    "wasm": 33,
+    "wasm_lean": [
+      302,
+      329
+    ],
+    "traces": 256,
+    "requests": 1590
+  },
+  "controls": {
+    "skipped": [
+      11,
+      12,
+      13,
+      14,
+      15,
+      16,
+      18,
+      20,
+      22,
+      27,
+      29
+    ],
+    "replaced": [
+      11,
+      12,
+      13,
+      14,
+      15,
+      16,
+      18,
+      20,
+      22,
+      27,
+      29
+    ]
+  },
+  "sha256": "7980ff4f7212d5a22c2f7319b0392a375d35e792beb4bc6e1d6b5bb092d3d31a",
+  "commands": [
+    {
+      "command": "$LASER build unit.lsrk --release --lean --emit-abi abi --static-lib libdriver.a",
+      "exit": 0
+    },
+    {
+      "command": "rustc --edition=2024 --crate-type=rlib --crate-name runtime_bridge bridge.rs -L native=. -lstatic=driver -o $FLOW/libdriver_real.rlib",
+      "exit": 0
+    },
+    {
+      "command": "cargo rustc --manifest-path $FLOW/gpu/Cargo.toml --offline --locked --release -p exact-gpu-vulkan --features surface-tests --test gv_lifetime --message-format=json-render-diagnostics -- --extern runtime_bridge=$FLOW/libdriver_real.rlib",
+      "exit": 0
+    },
+    {
+      "command": "$CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/aaf5f295e62c0c4d/out/gv_lifetime-aaf5f295e62c0c4d --test-threads=1",
+      "exit": 0
+    },
+    {
+      "command": "rustc --edition=2024 --crate-type=rlib --crate-name runtime_bridge bridge.rs -L native=. -lstatic=driver -o $FLOW/libdriver_skip.rlib",
+      "exit": 0
+    },
+    {
+      "command": "cargo rustc --manifest-path $FLOW/gpu/Cargo.toml --offline --locked --release -p exact-gpu-vulkan --features surface-tests --test gv_lifetime --message-format=json-render-diagnostics -- --extern runtime_bridge=$FLOW/libdriver_skip.rlib",
+      "exit": 0
+    },
+    {
+      "command": "$CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/321ece9422dad58b/out/gv_lifetime-321ece9422dad58b --test-threads=1",
+      "exit": 101,
+      "fault_at": 11
+    },
+    {
+      "command": "$CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/321ece9422dad58b/out/gv_lifetime-321ece9422dad58b --test-threads=1",
+      "exit": 101,
+      "fault_at": 12
+    },
+    {
+      "command": "$CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/321ece9422dad58b/out/gv_lifetime-321ece9422dad58b --test-threads=1",
+      "exit": 101,
+      "fault_at": 13
+    },
+    {
+      "command": "$CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/321ece9422dad58b/out/gv_lifetime-321ece9422dad58b --test-threads=1",
+      "exit": 101,
+      "fault_at": 14
+    },
+    {
+      "command": "$CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/321ece9422dad58b/out/gv_lifetime-321ece9422dad58b --test-threads=1",
+      "exit": 101,
+      "fault_at": 15
+    },
+    {
+      "command": "$CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/321ece9422dad58b/out/gv_lifetime-321ece9422dad58b --test-threads=1",
+      "exit": 101,
+      "fault_at": 16
+    },
+    {
+      "command": "$CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/321ece9422dad58b/out/gv_lifetime-321ece9422dad58b --test-threads=1",
+      "exit": 101,
+      "fault_at": 18
+    },
+    {
+      "command": "$CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/321ece9422dad58b/out/gv_lifetime-321ece9422dad58b --test-threads=1",
+      "exit": 101,
+      "fault_at": 20
+    },
+    {
+      "command": "$CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/321ece9422dad58b/out/gv_lifetime-321ece9422dad58b --test-threads=1",
+      "exit": 101,
+      "fault_at": 22
+    },
+    {
+      "command": "$CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/321ece9422dad58b/out/gv_lifetime-321ece9422dad58b --test-threads=1",
+      "exit": 101,
+      "fault_at": 27
+    },
+    {
+      "command": "$CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/321ece9422dad58b/out/gv_lifetime-321ece9422dad58b --test-threads=1",
+      "exit": 101,
+      "fault_at": 29
+    },
+    {
+      "command": "rustc --edition=2024 --crate-type=rlib --crate-name runtime_bridge bridge.rs -L native=. -lstatic=driver -o $FLOW/libdriver_replace.rlib",
+      "exit": 0
+    },
+    {
+      "command": "cargo rustc --manifest-path $FLOW/gpu/Cargo.toml --offline --locked --release -p exact-gpu-vulkan --features surface-tests --test gv_lifetime --message-format=json-render-diagnostics -- --extern runtime_bridge=$FLOW/libdriver_replace.rlib",
+      "exit": 0
+    },
+    {
+      "command": "$CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/a551da95ff0ab78c/out/gv_lifetime-a551da95ff0ab78c --test-threads=1",
+      "exit": 101,
+      "fault_at": 11
+    },
+    {
+      "command": "$CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/a551da95ff0ab78c/out/gv_lifetime-a551da95ff0ab78c --test-threads=1",
+      "exit": 101,
+      "fault_at": 12
+    },
+    {
+      "command": "$CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/a551da95ff0ab78c/out/gv_lifetime-a551da95ff0ab78c --test-threads=1",
+      "exit": 101,
+      "fault_at": 13
+    },
+    {
+      "command": "$CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/a551da95ff0ab78c/out/gv_lifetime-a551da95ff0ab78c --test-threads=1",
+      "exit": 101,
+      "fault_at": 14
+    },
+    {
+      "command": "$CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/a551da95ff0ab78c/out/gv_lifetime-a551da95ff0ab78c --test-threads=1",
+      "exit": 101,
+      "fault_at": 15
+    },
+    {
+      "command": "$CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/a551da95ff0ab78c/out/gv_lifetime-a551da95ff0ab78c --test-threads=1",
+      "exit": 101,
+      "fault_at": 16
+    },
+    {
+      "command": "$CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/a551da95ff0ab78c/out/gv_lifetime-a551da95ff0ab78c --test-threads=1",
+      "exit": 101,
+      "fault_at": 18
+    },
+    {
+      "command": "$CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/a551da95ff0ab78c/out/gv_lifetime-a551da95ff0ab78c --test-threads=1",
+      "exit": 101,
+      "fault_at": 20
+    },
+    {
+      "command": "$CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/a551da95ff0ab78c/out/gv_lifetime-a551da95ff0ab78c --test-threads=1",
+      "exit": 101,
+      "fault_at": 22
+    },
+    {
+      "command": "$CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/a551da95ff0ab78c/out/gv_lifetime-a551da95ff0ab78c --test-threads=1",
+      "exit": 101,
+      "fault_at": 27
+    },
+    {
+      "command": "$CARGO_TARGET_DIR/release/build/exact-gpu-vulkan/a551da95ff0ab78c/out/gv_lifetime-a551da95ff0ab78c --test-threads=1",
+      "exit": 101,
+      "fault_at": 29
+    },
+    {
+      "command": "$LASER test replay.lsrk --json",
+      "exit": 0
+    },
+    {
+      "command": "$LASER build replay.lsrk --release --target=wasm32 --lean",
+      "exit": 0
+    },
+    {
+      "command": "node wasm.cjs replay.wasm",
+      "exit": 0
+    },
+    {
+      "command": "rustc --version",
+      "exit": 0
+    }
+  ]
+}

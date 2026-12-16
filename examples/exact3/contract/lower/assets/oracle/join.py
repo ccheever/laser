@@ -8,11 +8,18 @@ vendors = ['plan/types','plan/semantics/paths','num/records','num/decimal',
 shared = ['../vendor/base/'+x+'.lsrk' for x in base]
 shared += ['../vendor/'+x+'.lsrk' for x in vendors]
 shared += ['../types.lsrk','../foundation/bytes.lsrk','../shared/occurrences.lsrk',
-           '../vendor/forma/types.lsrk','../shared/theme.lsrk']
+           '../vendor/forma/types.lsrk','../shared/theme.lsrk',
+           '../shared/font_store.lsrk','../vendor/contract/syntax/shared/document.lsrk',
+           '../shared/syntax_index.lsrk']
 
 def read(p):
-    return ''.join(line.expandtabs(2) for line in (src/p).read_text().splitlines(True)
+    body=''.join(line.expandtabs(2) for line in (src/p).read_text().splitlines(True)
                    if not line.startswith('from '))
+
+    # The aggregate also internalizes services that borrow arenas.
+    if p.endswith('/shared/document.lsrk'): return body.replace('pub fn cs_', 'fn cs_')
+    if p.startswith('../shared/'): return body.replace('pub fn cl_', 'fn cl_')
+    return body
 
 def check_base():
     import hashlib, sys

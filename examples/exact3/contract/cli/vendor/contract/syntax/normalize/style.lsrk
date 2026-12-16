@@ -1,0 +1,184 @@
+const CS_NORM_WITH_STYLE_ALLOWED: Slice[u8]=b"color, font-size, font-weight, font-family, font-style, line-height, letter-spacing, text-align, color-scheme, direction, accent-color"
+
+fn cs_norm_allowed(a: Slice[u64], name: u32) -> bool:
+  let s=CS_NORM_WITH_STYLE_ALLOWED
+  var start: u32=0
+  for i in 0..<s.len+1:
+    if i==s.len or s[i]==44:
+      let tail=s.tail(start)
+      if cs_norm_word(a:, x: name, s: tail.take(i-start)): return true
+      start=i+2
+  return false
+
+// Expr equality includes source coordinates but ignores occurrence IDs.
+// Number fields have IEEE equality, including the two encodings of zero.
+fn cs_norm_same(edit a: Slice[u64], left, right: u32) -> bool:
+  facets fuel
+  if left==0 or right==0: return left==right
+  let stack=cs_norm_ls2(edit a:, f0: left, f1: right)
+  while cs_norm_len(a:, x: stack)>0 and a[0]!=0:
+    let y=cs_norm_pop(edit a:, x: stack)
+    let x=cs_norm_pop(edit a:, x: stack)
+    let k=cs_norm_kind(a:, x:)
+    if k!=cs_norm_kind(a:, x: y) or cs_norm_len(a:, x:)!=cs_norm_len(a:, x: y): return false
+    if k==0: continue
+    if k==7:
+      if not cs_norm_eq(a:, x:, y:): return false
+      continue
+    if k!=1 and cs_norm_tag(a:, x:)!=cs_norm_tag(a:, x: y): return false
+    let n=cs_norm_len(a:, x:)
+    for i in 0..<n:
+      if k==2 and i==4: continue
+      if cs_norm_ref(a:, x:, i:):
+        cs_norm_push(edit a:, x: stack, value: cs_norm_get(a:, x:, i:))
+        cs_norm_push(edit a:, x: stack, value: cs_norm_get(a:, x: y, i:))
+        continue
+      let l=a[cs_norm_data(a:, x:)+i]
+      let r=a[cs_norm_data(a:, x: y)+i]
+      if k==58 and cs_norm_tag(a:, x:)==0 and i==0:
+        let mask: u64=9223372036854775807
+        if (l&mask)>9218868437227405312: return false
+        if (l&mask)==0 and (r&mask)==0: continue
+      if l!=r: return false
+  return true
+
+fn cs_norm_style_leaf(edit a: Slice[u64], styles, expr: u32) -> u32:
+  let t=cs_norm_tag(a:, x: expr)
+  if t==4: return cs_norm_ls0(edit a:)
+  if t!=7 and t!=10:
+    return cs_norm_error(edit a:, span: cs_norm_token(edit a:, expr:), id: b"syntax-style-item", message: cs_norm_text(edit a:, s: b"expected a style name, `style(args...)`, `cond ? a : b`, or `none` inside `style=[...]`"))
+  let name=cs_norm_get(a:, x: expr, i: 0)
+  let sp=cs_norm_last(a:, x: expr)
+  let decl=cs_norm_find(a:, xs: styles, name:, reverse: true)
+  let params=cs_norm_get(a:, x: decl, i: 2)
+  let n=cs_norm_len(a:, x: params)
+  if t==7:
+    if decl==0: return cs_norm_error(edit a:, span: sp, id: b"syntax-unknown-style", message: cs_norm_join(edit a:, x: cs_norm_join(edit a:, x: cs_norm_text(edit a:, s: b"unknown style `"), y: name), y: cs_norm_text(edit a:, s: b"`")))
+    if n!=0: return cs_norm_error(edit a:, span: sp, id: b"syntax-style-args", message: cs_norm_join(edit a:, x: cs_norm_join(edit a:, x: cs_norm_join(edit a:, x: cs_norm_join(edit a:, x: cs_norm_text(edit a:, s: b"parameterized style `"), y: name), y: cs_norm_text(edit a:, s: b"` requires arguments: `")), y: name), y: cs_norm_text(edit a:, s: b"(...)`")))
+    return cs_norm_get(a:, x: decl, i: 3)
+  if decl==0: return cs_norm_error(edit a:, span: sp, id: b"syntax-unknown-style", message: cs_norm_join(edit a:, x: cs_norm_join(edit a:, x: cs_norm_text(edit a:, s: b"unknown parameterized style `"), y: name), y: cs_norm_text(edit a:, s: b"`")))
+  if n==0: return cs_norm_error(edit a:, span: sp, id: b"syntax-style-args", message: cs_norm_join(edit a:, x: cs_norm_join(edit a:, x: cs_norm_join(edit a:, x: cs_norm_join(edit a:, x: cs_norm_text(edit a:, s: b"style `"), y: name), y: cs_norm_text(edit a:, s: b"` takes no parameters: write `")), y: name), y: cs_norm_text(edit a:, s: b"` without `()`")))
+  let args=cs_norm_get(a:, x: expr, i: 1)
+  if n!=cs_norm_len(a:, x: args): return cs_norm_error(edit a:, span: sp, id: b"syntax-style-args", message: cs_norm_join(edit a:, x: cs_norm_join(edit a:, x: cs_norm_join(edit a:, x: cs_norm_join(edit a:, x: cs_norm_join(edit a:, x: cs_norm_text(edit a:, s: b"style `"), y: name), y: cs_norm_text(edit a:, s: b"` expects ")), y: cs_norm_number(edit a:, value: n)), y: cs_norm_text(edit a:, s: b" argument(s), found ")), y: cs_norm_number(edit a:, value: cs_norm_len(a:, x: args))))
+  let attrs=cs_norm_copy(edit a:, x: cs_norm_get(a:, x: decl, i: 3))
+  let m=cs_norm_len(a:, x: attrs)
+  for i in 0..<n:
+    let j=n-1-i
+    let param=cs_norm_get(a:, x: params, i: j)
+    let key=cs_norm_get(a:, x: param, i: 0)
+    var arg=cs_norm_get(a:, x: args, i: j)
+    if cs_norm_get(a:, x: param, i: 1)!=0: arg=cs_norm_row3(edit a:, k: 58, t: 23, f0: arg, f1: cs_norm_get(a:, x: param, i: 1), f2: sp)
+    for k in 0..<m:
+      let attr=cs_norm_get(a:, x: attrs, i: k)
+      if cs_norm_mentions(edit a:, expr: cs_norm_get(a:, x: attr, i: 1), target: key):
+        let updated=cs_norm_copy(edit a:, x: attr)
+        cs_norm_set(edit a:, x: updated, i: 1, v: cs_norm_row4(edit a:, k: 58, t: 22, f0: key, f1: arg, f2: cs_norm_get(a:, x: attr, i: 1), f3: cs_norm_get(a:, x: param, i: 2)))
+        cs_norm_set(edit a:, x: attrs, i: k, v: updated)
+  return attrs
+
+fn cs_norm_branch(edit a: Slice[u64], prior, expr, yes, no: u32) -> u32:
+  let names=cs_norm_ls0(edit a:)
+  let both=cs_norm_ls2(edit a:, f0: yes, f1: no)
+  let sp=cs_norm_get(a:, x: expr, i: 3)
+  for i in 0..<2:
+    let attrs=cs_norm_get(a:, x: both, i:)
+    let n=cs_norm_len(a:, x: attrs)
+    for j in 0..<n: cs_norm_putname(edit a:, xs: names, name: cs_norm_get(a:, x: cs_norm_get(a:, x: attrs, i: j), i: 0))
+  let result=cs_norm_ls0(edit a:)
+  let count=cs_norm_len(a:, x: names)
+  // Compare effective host looks in BTreeMap chain order (yes keys
+  // before keys found only on the no side).
+  for side in 0..<2:
+    for i in 0..<count:
+      let key=cs_norm_get(a:, x: names, i:)
+      if not cs_norm_host(a:, name: key): continue
+      let prev=cs_norm_find(a:, xs: prior, name: key, reverse: true)
+      var lhs=cs_norm_find(a:, xs: yes, name: key, reverse: true)
+      var rhs=cs_norm_find(a:, xs: no, name: key, reverse: true)
+      if lhs==0: lhs=prev
+      if rhs==0: rhs=prev
+      if side==0 and lhs==0: continue
+      if not cs_norm_same(edit a:, left: cs_norm_get(a:, x: lhs, i: 1), right: cs_norm_get(a:, x: rhs, i: 1)):
+        return cs_norm_error(edit a:, span: sp, id: b"lower-style-conditional-look", message: cs_norm_join(edit a:, x: cs_norm_join(edit a:, x: cs_norm_text(edit a:, s: b"conditional `style=[...]` branches differ on host-literal look `"), y: key), y: cs_norm_text(edit a:, s: b"`: `:hover` and `:focus-visible` rows must match across both branches")))
+  for i in 0..<count:
+    let key=cs_norm_get(a:, x: names, i:)
+    let l=cs_norm_find(a:, xs: yes, name: key, reverse: true)
+    let r=cs_norm_find(a:, xs: no, name: key, reverse: true)
+    var first=l
+    if first==0: first=r
+    if cs_norm_host(a:, name: key):
+      cs_norm_push(edit a:, x: result, value: first)
+      continue
+    let fallback=cs_norm_get(a:, x: cs_norm_find(a:, xs: prior, name: key, reverse: true), i: 1)
+    var lv=cs_norm_get(a:, x: l, i: 1)
+    var rv=cs_norm_get(a:, x: r, i: 1)
+    if l==0: lv=fallback
+    if r==0: rv=fallback
+    var value=cs_norm_get(a:, x: first, i: 1)
+    var site=cs_norm_get(a:, x: first, i: 2)
+    if not cs_norm_same(edit a:, left: lv, right: rv):
+      if lv==0: lv=cs_norm_row1(edit a:, k: 58, t: 4, f0: sp)
+      if rv==0: rv=cs_norm_row1(edit a:, k: 58, t: 4, f0: sp)
+      if l!=0 and r!=0: site=sp
+      value=cs_norm_row4(edit a:, k: 58, t: 14, f0: cs_norm_get(a:, x: expr, i: 0), f1: lv, f2: rv, f3: sp)
+    cs_norm_push(edit a:, x: result, value: cs_norm_row4(edit a:, k: 55, t: 0, f0: key, f1: value, f2: site, f3: 1))
+  return result
+
+fn cs_norm_resolve(edit a: Slice[u64], expr, prior, styles: u32) -> u32:
+  facets fuel
+  let jobs=cs_norm_ls1(edit a:, f0: expr)
+  let results=cs_norm_ls0(edit a:)
+  while cs_norm_len(a:, x: jobs)!=0 and not cs_norm_failed(a:):
+    let x=cs_norm_pop(edit a:, x: jobs)
+    if x==0:
+      let ternary=cs_norm_pop(edit a:, x: jobs)
+      let no=cs_norm_pop(edit a:, x: results)
+      let yes=cs_norm_pop(edit a:, x: results)
+      cs_norm_push(edit a:, x: results, value: cs_norm_branch(edit a:, prior:, expr: ternary, yes:, no:))
+    else if cs_norm_tag(a:, x:)==14:
+      cs_norm_push(edit a:, x: jobs, value: x)
+      cs_norm_push(edit a:, x: jobs, value: 0)
+      cs_norm_push(edit a:, x: jobs, value: cs_norm_get(a:, x:, i: 2))
+      cs_norm_push(edit a:, x: jobs, value: cs_norm_get(a:, x:, i: 1))
+    else: cs_norm_push(edit a:, x: results, value: cs_norm_style_leaf(edit a:, styles:, expr: x))
+  return cs_norm_last(a:, x: results)
+
+fn cs_norm_styles(edit a: Slice[u64], attrs, styles: u32) -> u32:
+  let attr=cs_norm_named(a:, xs: attrs, name: CS_STYLE_LIST_ATTR)
+  if attr==0: return attrs
+  let explicit=cs_norm_ls0(edit a:)
+  let count=cs_norm_len(a:, x: attrs)
+  var removed=false
+  for i in 0..<count:
+    let item=cs_norm_get(a:, x: attrs, i:)
+    if not removed and item==attr: removed=true
+    else: cs_norm_push(edit a:, x: explicit, value: item)
+  let value=cs_norm_get(a:, x: attr, i: 1)
+  var items=cs_norm_ls1(edit a:, f0: value)
+  if cs_norm_tag(a:, x: value)==5: items=cs_norm_get(a:, x: value, i: 0)
+  let first=cs_norm_get(a:, x: items, i: 0)
+  var cls: u32=0
+  var prior=cs_norm_ls0(edit a:)
+  var start: u32=0
+  if cs_norm_named(a:, xs: explicit, name: b"class")==0 and cs_norm_tag(a:, x: first)==7:
+    let decl=cs_norm_find(a:, xs: styles, name: cs_norm_get(a:, x: first, i: 0), reverse: true)
+    if decl!=0 and cs_norm_len(a:, x: cs_norm_get(a:, x: decl, i: 2))==0:
+      cls=cs_norm_row4(edit a:, k: 55, t: 0, f0: cs_norm_text(edit a:, s: b"class"), f1: first, f2: cs_norm_get(a:, x: attr, i: 2), f3: 1)
+      prior=cs_norm_get(a:, x: decl, i: 3)
+      start=1
+  let n=cs_norm_len(a:, x: items)
+  var overrides=cs_norm_ls0(edit a:)
+  for i in start..<n:
+    let resolved=cs_norm_resolve(edit a:, expr: cs_norm_get(a:, x: items, i:), prior:, styles:)
+    if cs_norm_failed(a:): return 0
+    if cls!=0:
+      let m=cs_norm_len(a:, x: resolved)
+      for j in 0..<m:
+        let item=cs_norm_get(a:, x: resolved, i: j)
+        let old=cs_norm_find(a:, xs: prior, name: cs_norm_get(a:, x: item, i: 0), reverse: true)
+        if old==0 or not cs_norm_same(edit a:, left: cs_norm_get(a:, x: old, i: 1), right: cs_norm_get(a:, x: item, i: 1)): overrides=cs_norm_merge(edit a:, base: overrides, overrides: cs_norm_ls1(edit a:, f0: item))
+    prior=cs_norm_merge(edit a:, base: prior, overrides: resolved)
+    if cls==0: overrides=prior
+  let result=cs_norm_merge(edit a:, base: overrides, overrides: explicit)
+  if cls!=0: cs_norm_insert(edit a:, x: result, pos: 0, value: cls)
+  return result

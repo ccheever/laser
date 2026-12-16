@@ -592,21 +592,26 @@ pub fn test_web_mutation_save_refusal() -> bool:
 
 pub fn test_web_mutation_action_spans() -> bool:
 	facets fuel
-	var rows: FixedArray[WebMutationCode, 2]=fixed_new()
+	var rows: FixedArray[u32, 10]=fixed_new()
 	var writes: FixedArray[WebMutationWrite, 1]=fixed_new()
-	var ends: FixedArray[u32, 2]=fixed_new()
+	var strs: FixedArray[u32, 2]=fixed_new()
+	var ends: FixedArray[u32, 1]=fixed_new()
 	var error: FixedArray[u8, 64]=fixed_new()
 	let code=b"\x22\x00\x00\x00\x00\x29\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\xff"
 	ends[0]=1
-	ends[1]=2
-	rows[0]=WebMutationCode(kind: 0, id: 0, offset: 5, length: 11)
-	rows[1]=WebMutationCode(kind: 0, id: 0, offset: 0, length: 5)
-	if web_mutation_actions(code:, actions: rows.as_slice(), writes: writes.as_slice(), names: b"aa", ends: ends.as_slice(), strings: 1, edit error: error.as_mut_slice())!=3: return false
-	if web_mutation_actions(code:, actions: rows.as_slice(), writes: writes.as_slice(), names: b"ab", ends: ends.as_slice(), strings: 1, edit error: error.as_mut_slice())!=1: return false
-	rows[0]=WebMutationCode(kind: 0, id: 0, offset: 0, length: 16)
-	if web_mutation_actions(code:, actions: rows.as_slice(), writes: writes.as_slice(), names: b"ab", ends: ends.as_slice(), strings: 1, edit error: error.as_mut_slice())!= -33: return false
-	rows[0]=WebMutationCode(kind: 0, id: 0, offset: 0, length: 17)
-	if web_mutation_actions(code:, actions: rows.as_slice(), writes: writes.as_slice(), names: b"ab", ends: ends.as_slice(), strings: 1, edit error: error.as_mut_slice())!= -122: return false
+	strs[1]=1
+	rows[3]=5
+	rows[4]=11
+	rows[8]=0
+	rows[9]=5
+	if web_mutation_actions(code:, actions: rows.as_slice(), writes: writes.as_slice(), strs: strs.as_slice(), text: b"a", names: b"a", ends: ends.as_slice(), edit error: error.as_mut_slice())!=3: return false
+	if web_mutation_actions(code:, actions: rows.as_slice(), writes: writes.as_slice(), strs: strs.as_slice(), text: b"a", names: b"b", ends: ends.as_slice(), edit error: error.as_mut_slice())!=1: return false
+	rows[3]=0
+	rows[4]=16
+	if web_mutation_actions(code:, actions: rows.as_slice(), writes: writes.as_slice(), strs: strs.as_slice(), text: b"a", names: b"b", ends: ends.as_slice(), edit error: error.as_mut_slice())!= -33: return false
+	rows[3]=0
+	rows[4]=17
+	if web_mutation_actions(code:, actions: rows.as_slice(), writes: writes.as_slice(), strs: strs.as_slice(), text: b"a", names: b"b", ends: ends.as_slice(), edit error: error.as_mut_slice())!= -122: return false
 	return error.as_slice().eq_at(0,b"DecodeError { pc: 16 }")
 
 pub fn test_web_mutation_pending_roots() -> bool:

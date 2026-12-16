@@ -1,0 +1,47 @@
+from "types.lsrk" import AtRequest, AtCompletion
+from "snapshot_rows.lsrk" import AtWatchedInput
+from "file_state.lsrk" import AtFileState, at_file_state_new
+from "watch_call.lsrk" import AtWatchCall, at_watch_begin, at_watch_complete
+
+@export_abi
+pub fn test_at_watch_ticket() -> bool:
+	facets fuel
+	var files: Arena[AtWatchedInput]=arena_new(0)
+	var states: Arena[AtFileState]=arena_new(0)
+	let last: u32=4294967294
+	let row=at_file_state_new(dev: 0, ino: 91, changed: 3, changed_ns: 4, modified: 6, modified_ns: 7, size: 0, link_dev: 5, link_ino: 7, link_changed: 1, link_changed_ns: 2)
+	var call=at_watch_begin(files:, generation: 3, sequence: 4, path: last)
+	let req=call.request
+	if req.op!=4 or req.handle!=last or req.argument!=0 or req.offset!=0 or req.count!=0 or req.flags!=0: return false
+	if call.phase!=0 or call.error!=0: return false
+	let done=AtCompletion(generation: 3, sequence: 4, op: 4, handle: last, result: 0, error: 0, data: 0, count: 0)
+	var wrong=done
+	wrong.op=8
+	if at_watch_complete(edit call:, edit files:, edit states:, done: wrong, row:): return false
+	wrong=done
+	wrong.handle=1
+	if at_watch_complete(edit call:, edit files:, edit states:, done: wrong, row:): return false
+	wrong=done
+	wrong.generation=2
+	if at_watch_complete(edit call:, edit files:, edit states:, done: wrong, row:): return false
+	wrong=done
+	wrong.sequence=5
+	if at_watch_complete(edit call:, edit files:, edit states:, done: wrong, row:): return false
+	if files.len!=0 or call.request.op!=4: return false
+	if not at_watch_complete(edit call:, edit files:, edit states:, done:, row:): return false
+	if call.phase!=1 or call.request.op!=0 or states.len!=1 or states.at(0).ino!=91 or files.at(0).path!=last: return false
+	if at_watch_complete(edit call:, edit files:, edit states:, done:, row:): return false
+	var absent=at_watch_begin(files:, generation: 3, sequence: 5, path: 0)
+	var gone=done
+	gone.sequence=5
+	gone.handle=0
+	gone.error=2
+	if not at_watch_complete(edit call: absent, edit files:, edit states:, done: gone, row:): return false
+	if files.len!=2 or states.len!=1 or files.at(1).state!=4294967295 or absent.phase!=1 or absent.error!=0: return false
+	let seen=at_watch_begin(files:, generation: 5, sequence: 6, path: 0)
+	if seen.request.op!=0 or seen.phase!=1: return false
+	var denied=at_watch_begin(files:, generation: 3, sequence: 5, path: 7)
+	gone.handle=7
+	gone.error=13
+	if not at_watch_complete(edit call: denied, edit files:, edit states:, done: gone, row:): return false
+	return denied.phase==2 and denied.error==13 and denied.request.op==0 and files.len==2

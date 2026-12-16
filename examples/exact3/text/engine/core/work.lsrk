@@ -19,3 +19,42 @@ pub fn te_work_charge(steps: u8, scheduled: u8, n: u32) -> u32:
 	let due=te_work_due_chunk(edit work:, n:)
 	if due: return 256+as_u32(work.steps)
 	return as_u32(work.steps)
+
+// The usize argument to Work::due_chunk is independent of a single loan.
+// Keep the residue separately so adding the incoming credit cannot overflow.
+@export_abi
+pub fn te_work_due_wide(edit work: TeWork, n: u64) -> bool:
+	facets no_gc
+	let crossed=te_work_due_chunk(edit work:, n: as_u32(n&255))
+	return crossed or (work.scheduled!=0 and n>=256)
+
+// The host can move a typed page only after every charge for it has
+// completed. A pending final charge resumes with a transfer, even for
+// the empty last page of gather. Discard leaves that tail to normal drop.
+pub record TePageVisit:
+	left: u64
+	cost: u32
+	paid: u32
+
+@export_abi
+pub fn te_visit_open(full, cost: u32, gather: bool) -> TePageVisit:
+	var left=as_u64(full)
+	if gather: left+=1
+	return TePageVisit(left:, cost:, paid: 0)
+
+@export_abi
+pub fn te_visit_next(edit visit: TePageVisit, edit work: TeWork) -> i32:
+	facets no_gc, fuel
+	if visit.cost==0 or visit.paid>visit.cost: return -1
+	if visit.left==0: return 0
+	if work.scheduled!=0:
+		let remain=visit.cost-visit.paid
+		let until=256-as_u32(work.steps)
+		if remain>=until:
+			visit.paid+=until
+			let due=te_work_due_chunk(edit work:, n: until)
+			return 1
+		let ready=te_work_due_chunk(edit work:, n: remain)
+	visit.left-=1
+	visit.paid=0
+	return 2

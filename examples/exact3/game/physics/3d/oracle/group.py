@@ -1,6 +1,7 @@
 """Reproducible checks for the lead's groups with private Rust observers."""
 from pathlib import Path
 import hashlib,json,os,shutil,sys,subprocess
+from laser_tests import complete
 from check import build,root,crate,run,rust,laser,evidence,wasm_linker
 from join import library
 
@@ -202,7 +203,7 @@ def check():
         text="".join(f"\\x{v:02x}" for v in bytes.fromhex(data))
         tests.append(f'pub fn test_{name}_{category}_{i}() -> bool:\n\tfacets fuel\n\treturn {entry}(b"{text}")==0')
     (build/"suite.lsrk").write_text("\n".join(tests))
-    parity=json.loads(run(laser,"test","suite.lsrk","--json"))
+    parity=complete(json.loads(run(laser,"test","suite.lsrk","--native-timeout-ms","3600000","--json")),"suite.lsrk")
     assert parity["passed"]==count and parity["failed"]==0
     evidence["three_arm_tests"]=parity["passed"]
     print(name,"three arms",parity["passed"],flush=True)

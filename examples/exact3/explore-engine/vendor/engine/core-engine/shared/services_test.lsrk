@@ -1,0 +1,130 @@
+from "types.lsrk" import CeEngine, CePublicationState, CeReceiver, CeRowPairConfig
+from "shell.lsrk" import ce_shell_new
+from "services.lsrk" import CeEngineServices, CeComposition, ce_services_new, ce_services_bind, ce_services_get, ce_services_update, ce_register_pairs, ce_request_pairs, ce_request_data, ce_composition_find, ce_composition_enter, ce_composition_end, ce_receiver_refused
+
+fn ce_service_shell() -> CeEngine:
+	return ce_shell_new(id:1,plan:1,links:2,admitted:3,queue:1,fences:0,receiver:0,epoch:1,window:1,host:1,log:1,timing:1,view:0,calls:1,modules:0,inspection:1)
+
+fn ce_example_services(data, select: u32) -> CeEngineServices:
+	return ce_services_new(scene:1,generation:0,sites:3,epoch:4,refused:5,composing:6,data:,select:)
+
+@export_abi
+fn test_ce_services_transfer() -> bool:
+	var rows: Arena[CeEngineServices]=arena_new(0)
+	var first=ce_service_shell()
+	var second=ce_service_shell()
+	let item=ce_example_services(data:1,select:0)
+	if not ce_services_bind(edit engine:first,edit rows:,item:,submit:true): return false
+	if first.view!=1 or first.receiver!=1: return false
+	if not ce_services_bind(edit engine:second,edit rows:,item:,submit:false): return false
+	if second.view!=2 or second.receiver!=0: return false
+	let services=ce_services_get(engine:first,edit rows:)
+	var view=services.view
+	var receiver=services.receiver
+	if view.generation!=0 or view.scene!=1 or view.sites!=3 or view.last!=0 or view.row_pairs!=0: return false
+	if receiver.epoch!=4 or receiver.refused!=5 or receiver.composing!=6 or receiver.held_text!=0 or receiver.captured!=0: return false
+	if ce_request_pairs(view:,indexed:true)!=0: return false
+	if ce_register_pairs(edit view:,config:CeRowPairConfig(collect:1))!=0: return false
+	if ce_request_pairs(view:,indexed:true)!=2 or ce_request_pairs(view:,indexed:false)!=1: return false
+	if ce_register_pairs(edit view:,config:CeRowPairConfig(collect:2))!=1: return false
+	if ce_request_pairs(view:,indexed:false)!=3: return false
+	receiver.held_text=1
+	ce_services_update(engine:first,edit rows:,view:,receiver:)
+	ce_services_update(engine:second,edit rows:,view:,receiver:)
+	let a=ce_services_get(engine:first,edit rows:)
+	let b=ce_services_get(engine:second,edit rows:)
+	return a.receiver.held_text==1 and b.receiver.held_text==0 and a.view.row_pairs==2 and b.view.row_pairs==2
+
+@export_abi
+fn test_ce_services_data() -> bool:
+	let enabled=ce_example_services(data:1,select:0)
+	let timers=ce_example_services(data:0,select:262144)
+	let carried=ce_example_services(data:0,select:1)
+	let empty=ce_example_services(data:0,select:2)
+	for op in 0..<12:
+		if ce_request_data(item:enabled,op:,same:false)!=1: return false
+		var expect: u32=6
+		if op<4: expect=2
+		else if op<8: expect=5
+		if op==6: expect=4
+		if ce_request_data(item:empty,op:,same:true)!=expect: return false
+		if op==2: expect=3
+		if ce_request_data(item:empty,op:,same:false)!=expect: return false
+		if op>=4 and op<=7: expect=1
+		if ce_request_data(item:timers,op:,same:false)!=expect: return false
+		if ce_request_data(item:carried,op:,same:false)!=expect: return false
+	return true
+
+@export_abi
+fn test_ce_services_receiver() -> bool:
+	var rows: Arena[CeComposition]=arena_new(0)
+	var count: u32=0
+	var item=CeComposition(node:0,generation:0,interaction:0,text:1)
+	var old=item
+	if ce_composition_end(edit rows:,edit count:,node:0,edit removed:old): return false
+	if not ce_composition_enter(edit rows:,edit count:,item:): return false
+	item.text=2
+	if not ce_composition_enter(edit rows:,edit count:,item:): return false
+	item.interaction=1
+	if ce_composition_enter(edit rows:,edit count:,item:): return false
+	item.interaction=0
+	item.generation=1
+	if ce_composition_enter(edit rows:,edit count:,item:): return false
+	item.node=1
+	if not ce_composition_enter(edit rows:,edit count:,item:): return false
+	if ce_composition_find(edit rows:,count:,node:1)!=2: return false
+	if not ce_composition_end(edit rows:,edit count:,node:0,edit removed:old) or old.text!=1: return false
+	if ce_composition_find(edit rows:,count:,node:1)!=1: return false
+	item.node=2
+	if not ce_composition_enter(edit rows:,edit count:,item:): return false
+	if count!=2 or rows.len!=2: return false
+	if not ce_composition_end(edit rows:,edit count:,node:2,edit removed:old) or old.node!=2: return false
+	var refused: Arena[u64]=arena_new(0)
+	if ce_receiver_refused(edit rows:refused,revision:0): return false
+	if not refused.push(0) or not refused.push(9) or not refused.push(4294967296): return false
+	if ce_receiver_refused(edit rows:refused,revision:8) or ce_receiver_refused(edit rows:refused,revision:4294967297): return false
+	return ce_receiver_refused(edit rows:refused,revision:0) and ce_receiver_refused(edit rows:refused,revision:9) and ce_receiver_refused(edit rows:refused,revision:4294967296)
+
+@export_abi
+fn ce_probe_services_contract(op: u32) -> u32:
+	var rows: Arena[CeEngineServices]=arena_new(0)
+	var engine=ce_service_shell()
+	if op==0:
+		let bad=ce_example_services(data:2,select:0)
+		return bad.data
+	let item=ce_example_services(data:0,select:1)
+	if op==1 or op==2:
+		if op==1: engine.view=1
+		else: engine.receiver=1
+		if ce_services_bind(edit engine:,edit rows:,item:,submit:true): return 1
+		return 0
+	if op==3 or op==4:
+		if op==4: engine.view=1
+		let bad=ce_services_get(engine:,edit rows:)
+		return bad.data
+	if op==5 or op==6:
+		if op==6: engine.view=1
+		ce_services_update(engine:,edit rows:,view:item.view,receiver:item.receiver)
+		return 0
+	if op==7: return ce_request_data(item:,op:12,same:true)
+	var composing: Arena[CeComposition]=arena_new(0)
+	return ce_composition_find(edit rows:composing,count:1,node:0)
+
+// In the low-memory Wasm instance this must hit the allocation error
+// before the loop bound, with count and all prior entries unchanged.
+@export_abi
+fn ce_probe_composition_limit() -> u32:
+	facets fuel
+	var rows: Arena[CeComposition]=arena_new(0)
+	var count: u32=0
+	for i in 0..<65536:
+		let item=CeComposition(node:i,generation:0,interaction:0,text:i)
+		let accepted=ce_composition_enter(edit rows:,edit count:,item:)
+		if not accepted:
+			if count!=i or rows.len!=i: return 0
+			for j in 0..<count:
+				let old=rows.at(j)
+				if old.node!=j or old.text!=j: return 0
+			return 1
+		if count!=i+1: return 0
+	return 0

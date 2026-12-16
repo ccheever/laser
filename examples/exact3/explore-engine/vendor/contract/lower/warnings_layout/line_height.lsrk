@@ -1,0 +1,41 @@
+const CL_WL_IMPLAUSIBLE: f64=4.0
+
+fn cl_warnings_line_height(d: Slice[u8], edit o: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  var p: u32=0
+  let n=cl_wl_end(d:, i: 0)
+  var a: u32=1
+  while a<n:
+    let stop=cl_wl_end(d:, i: a)
+    if cl_wl_kind(d:, i: a)==20 and cl_wl_is(d:, i: a, s: b"line-height"):
+      var i=a+1
+      while i<stop:
+        let kind=cl_wl_kind(d:, i:)
+        // Both result arms belong to the value. Skip the condition or subject.
+        if (kind==34 or kind==35) and i+1<cl_wl_end(d:, i:):
+          i=cl_wl_end(d:, i: i+1)
+          continue
+        if kind==30:
+          let bits=cl_wl_bits(d:, i:)
+          if f64_from_bits(bits)>=CL_WL_IMPLAUSIBLE and bits<0x7ff0000000000000:
+            var buf: FixedArray[u8, 320]=fixed_new()
+            let number=num_format(edit dst: buf.as_mut_slice(), bits:, mode: 0, frac: 0)
+            if number.status!=0: return CL_NONE
+            let all=buf.as_slice()
+            let digits=all.take(number.end)
+            let at=p
+            p=cl_wl_begin(d:, i:, code: 1, edit o:, p:)
+            p=cl_wl_put(edit o:, p:, s: b"`line-height=")
+            p=cl_wl_put(edit o:, p:, s: digits)
+            p=cl_wl_put(edit o:, p:, s: b"` is ")
+            p=cl_wl_put(edit o:, p:, s: digits)
+            p=cl_wl_put(edit o:, p:, s: b" times the font size: a unitless line-height is a multiplier, as in CSS; for ")
+            p=cl_wl_put(edit o:, p:, s: digits)
+            p=cl_wl_put(edit o:, p:, s: b" points write `line-height=\x22")
+            p=cl_wl_put(edit o:, p:, s: digits)
+            p=cl_wl_put(edit o:, p:, s: b"px\x22`")
+            p=cl_wl_finish(edit o:, at:, p:)
+            if p==CL_NONE: return p
+        i=cl_wl_end(d:, i:)
+    a=stop
+  return p

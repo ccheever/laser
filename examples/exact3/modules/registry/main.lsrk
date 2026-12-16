@@ -1,0 +1,19 @@
+// -1 requests the declaration transaction. Positive lengths select exit 1.
+// Zero selects success, -2 requests a larger stderr loan.
+const MR_USAGE: Slice[u8]=b"Usage: export-declarations (writes the registry declarations directory)\n"
+
+@export_abi
+pub fn mr_main(argc: u32, finished: bool, errors: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if argc!=1:
+		if dst.len<MR_USAGE.len: return -2
+		for i in 0..<MR_USAGE.len:
+			dst[i]=MR_USAGE[i]
+		return as_i64(MR_USAGE.len)
+	if not finished: return -1
+	if errors.len==0: return 0
+	if dst.len<=errors.len: return -2
+	for i in 0..<errors.len:
+		dst[i]=errors[i]
+	dst[errors.len]=10
+	return as_i64(errors.len)+1

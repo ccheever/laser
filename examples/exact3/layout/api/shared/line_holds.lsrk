@@ -1,0 +1,81 @@
+// Include after the text owner's lines, index and intern operations.
+// A hold owns one graph reference. A view keeps its original block
+// alive, independently of the index. Move each token to one owner.
+pub record LaLineHold:
+	arena: u64
+	id: u32
+	block: u32
+
+pub record LaLineView:
+	arena: u64
+	block: u32
+	at: u32
+	remaining: u32
+
+fn la_line_no_hold() -> LaLineHold:
+	return LaLineHold(arena: 0, id: 0, block: 0)
+
+fn la_line_no_view() -> LaLineView:
+	return LaLineView(arena: 0, block: 0, at: 0, remaining: 0)
+
+fn la_line_block_current(store: Slice[u32], block: u32) -> bool:
+	if block==0 or block>=store.len or store.len-block<LA_LINE_META: return false
+	return store[0]<=store.len and store[0]>=block and store[block]>=LA_LINE_META and store[block]<=store[0]-block
+
+// On status 1 or 2 the reference returned by poll moves to dst.
+// The duplicate offer on 2 still belongs to the lookup job.
+fn la_line_hold_poll(edit dst: LaLineHold, arena: u64, edit tree: Slice[u32], edit store: Slice[u32], edit job: LaLineIntern, edit budget: LaBudget) -> u32:
+	facets fuel
+	if dst.block!=0: return 4
+	let result=la_interned_lines_poll(edit tree:, edit store:, edit job:, arena:, edit budget:)
+	if result.status==1 or result.status==2:
+		let at=la_line_find(tree:, id: result.id)
+		dst=LaLineHold(arena:, id: result.id, block: tree[at+4])
+	return result.status
+
+fn la_line_hold_current(hold: LaLineHold, arena: u64, tree,store: Slice[u32]) -> bool:
+	if hold.arena!=arena or not la_line_block_current(store:, block: hold.block): return false
+	let leaf=la_line_find(tree:, id: hold.id)
+	return leaf!=0 and tree[leaf+4]==hold.block and store[hold.block+1]==LA_LINE_LIVE
+
+fn la_line_hold_share(hold: LaLineHold, arena: u64, tree: Slice[u32], edit store: Slice[u32], edit dst: LaLineHold) -> bool:
+	facets fuel
+	if dst.block!=0 or not la_line_hold_current(hold:, arena:, tree:, store:): return false
+	if not la_interned_lines_retain(tree:, edit store:, id: hold.id): return false
+	dst=hold
+	return true
+
+// LA_LINE_NONE refuses. A nonzero success transfers the exact Items
+// cursor to the existing release queue. Reserve that edge beforehand.
+fn la_line_hold_release(edit hold: LaLineHold, arena: u64, edit tree: Slice[u32], edit store: Slice[u32], reserved: bool) -> u32:
+	facets fuel
+	if not la_line_hold_current(hold:, arena:, tree:, store:): return LA_LINE_NONE
+	let p=hold.block
+	if not reserved and store[p+2]>8 and store[p+3]==1 and store[p+4]==0 and store[p+5]==0: return LA_LINE_NONE
+	let step=la_interned_lines_release(edit tree:, edit store:, id: hold.id)
+	if step!=LA_LINE_NONE: hold=la_line_no_hold()
+	return step
+
+fn la_line_view_begin(edit view: LaLineView, hold: LaLineHold, arena: u64, tree: Slice[u32], edit store: Slice[u32]) -> bool:
+	facets fuel
+	if view.block!=0 or not la_line_hold_current(hold:, arena:, tree:, store:): return false
+	let block=la_interned_lines_read(tree:, edit store:, id: hold.id)
+	if block==0: return false
+	view=LaLineView(arena:, block:, at: block+LA_LINE_META, remaining: store[block+2])
+	return true
+
+// A nonzero result is the absolute offset for la_line_record_read
+// and la_line_native_index. Every returned span expires at view_end.
+fn la_line_view_next(edit view: LaLineView, arena: u64, store: Slice[u32]) -> u32:
+	if view.arena!=arena or view.remaining==0 or not la_line_block_current(store:, block: view.block): return 0
+	if store[view.block+5]==0: return 0
+	let at=view.at
+	view.at=la_line_end(data: store, at:)
+	view.remaining-=1
+	return at
+
+fn la_line_view_end(edit view: LaLineView, arena: u64, edit store: Slice[u32]) -> bool:
+	if view.arena!=arena or not la_line_block_current(store:, block: view.block): return false
+	if not la_interned_lines_end_read(edit store:, p: view.block): return false
+	view=la_line_no_view()
+	return true
