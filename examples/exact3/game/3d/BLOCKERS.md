@@ -209,7 +209,7 @@ join. The vendor quaternion and vector records are private, so the library
 still stages them with the provider. The preceding writable-output
 example still reports LSR0203, LSR0102 and LSR0202 on 9d7587d8.
 
-### Private provider names on 335a4d45
+### Private provider names on 335a4d45 and 3214567e
 
 Rust can use a crate-private vector or helper from another module.
 The K math provider keeps GMV3 private, and the data provider keeps

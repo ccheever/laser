@@ -48,7 +48,7 @@
       "exit": 0
     },
     {
-      "command": "$LASER test faults_0.lsrk --json",
+      "command": "verify cached fault report faults_0.lsrk",
       "exit": 0,
       "mutations": [
         {
@@ -194,10 +194,26 @@
         "native-o3",
         "native-asan-ubsan",
         "pilot"
-      ]
+      ],
+      "cached": true,
+      "inputs": {
+        "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+        "host": "macOS-27.2.1-arm64-arm-64bit-Mach-O",
+        "scripts": "895cf43d47c745d1f0e211ceb89f8e93246a8992e06a1993c0d8cf3b8397d3bc",
+        "vendor": "b1e4030bc50542dd529abdec7c8241bd1e6abc6ef3fe0bd33731f484f959c351",
+        "suite": "69a705c02ecd4c7ab167e71c2e5dd5293192b62bc2e1461063b06395c6ffd398",
+        "batch": "874f08b05e769a9266ccbe2106980e97df2fe165e8a076a86fa86d5af67d32aa",
+        "args": [
+          "test",
+          "faults_0.lsrk",
+          "--json"
+        ]
+      },
+      "report_sha256": "3b3953a8de63615ce5c795e50fae90dcf96fe1ad76d37069c0958366d7780ad5"
     },
     {
-      "command": "$LASER test faults_10.lsrk --json",
+      "command": "verify cached fault report faults_10.lsrk",
       "exit": 0,
       "mutations": [
         {
@@ -356,10 +372,26 @@
         "native-o3",
         "native-asan-ubsan",
         "pilot"
-      ]
+      ],
+      "cached": true,
+      "inputs": {
+        "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+        "host": "macOS-27.2.1-arm64-arm-64bit-Mach-O",
+        "scripts": "895cf43d47c745d1f0e211ceb89f8e93246a8992e06a1993c0d8cf3b8397d3bc",
+        "vendor": "b1e4030bc50542dd529abdec7c8241bd1e6abc6ef3fe0bd33731f484f959c351",
+        "suite": "69a705c02ecd4c7ab167e71c2e5dd5293192b62bc2e1461063b06395c6ffd398",
+        "batch": "f1c56921c79713e7d0e8275ecf759fa699aa2151633870758c1ad35e2fca0b74",
+        "args": [
+          "test",
+          "faults_10.lsrk",
+          "--json"
+        ]
+      },
+      "report_sha256": "943d06f06a286413646ffdffd936336a8a6eab3ed4238be323de3fb39333a9a7"
     },
     {
-      "command": "$LASER test faults_20.lsrk --json",
+      "command": "verify cached fault report faults_20.lsrk",
       "exit": 0,
       "mutations": [
         {
@@ -486,10 +518,26 @@
         "native-o3",
         "native-asan-ubsan",
         "pilot"
-      ]
+      ],
+      "cached": true,
+      "inputs": {
+        "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+        "host": "macOS-27.2.1-arm64-arm-64bit-Mach-O",
+        "scripts": "895cf43d47c745d1f0e211ceb89f8e93246a8992e06a1993c0d8cf3b8397d3bc",
+        "vendor": "b1e4030bc50542dd529abdec7c8241bd1e6abc6ef3fe0bd33731f484f959c351",
+        "suite": "69a705c02ecd4c7ab167e71c2e5dd5293192b62bc2e1461063b06395c6ffd398",
+        "batch": "1d328dc8f471e2bc5e55cc14874d0ec8c7fa70cb97240e7892fe8b1b40239097",
+        "args": [
+          "test",
+          "faults_20.lsrk",
+          "--json"
+        ]
+      },
+      "report_sha256": "3ff8ffbd13f0bda8b12b80b9d312d397ddb66f4ec9b2bde1807b637cf0b13373"
     },
     {
-      "command": "$LASER test faults_30.lsrk --json",
+      "command": "verify cached fault report faults_30.lsrk",
       "exit": 0,
       "mutations": [
         {
@@ -623,10 +671,26 @@
         "native-o3",
         "native-asan-ubsan",
         "pilot"
-      ]
+      ],
+      "cached": true,
+      "inputs": {
+        "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+        "host": "macOS-27.2.1-arm64-arm-64bit-Mach-O",
+        "scripts": "895cf43d47c745d1f0e211ceb89f8e93246a8992e06a1993c0d8cf3b8397d3bc",
+        "vendor": "b1e4030bc50542dd529abdec7c8241bd1e6abc6ef3fe0bd33731f484f959c351",
+        "suite": "69a705c02ecd4c7ab167e71c2e5dd5293192b62bc2e1461063b06395c6ffd398",
+        "batch": "e53067153a09dc44e816ec7b8d80dcff6b4d863c12c46d0fc94d5383422a25d9",
+        "args": [
+          "test",
+          "faults_30.lsrk",
+          "--json"
+        ]
+      },
+      "report_sha256": "1a11158a4610b5093f5e95ecc54ef922c995951d8bf591c161c88fd63da1bc34"
     },
     {
-      "command": "$LASER test faults_40.lsrk --json",
+      "command": "verify cached fault report faults_40.lsrk",
       "exit": 0,
       "mutations": [
         {
@@ -780,10 +844,26 @@
         "native-o3",
         "native-asan-ubsan",
         "pilot"
-      ]
+      ],
+      "cached": true,
+      "inputs": {
+        "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+        "host": "macOS-27.2.1-arm64-arm-64bit-Mach-O",
+        "scripts": "895cf43d47c745d1f0e211ceb89f8e93246a8992e06a1993c0d8cf3b8397d3bc",
+        "vendor": "b1e4030bc50542dd529abdec7c8241bd1e6abc6ef3fe0bd33731f484f959c351",
+        "suite": "69a705c02ecd4c7ab167e71c2e5dd5293192b62bc2e1461063b06395c6ffd398",
+        "batch": "d026c8edd06d63dbb7637484ea4252a20623aeda7eded73c1a89172080d205ee",
+        "args": [
+          "test",
+          "faults_40.lsrk",
+          "--json"
+        ]
+      },
+      "report_sha256": "7f5bc7135001599acb11c68835cc195e850d4ecce09a64c78ec21367404c1401"
     },
     {
-      "command": "$LASER test faults_50.lsrk --json",
+      "command": "verify cached fault report faults_50.lsrk",
       "exit": 0,
       "mutations": [
         {
@@ -922,10 +1002,26 @@
         "native-o3",
         "native-asan-ubsan",
         "pilot"
-      ]
+      ],
+      "cached": true,
+      "inputs": {
+        "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+        "host": "macOS-27.2.1-arm64-arm-64bit-Mach-O",
+        "scripts": "895cf43d47c745d1f0e211ceb89f8e93246a8992e06a1993c0d8cf3b8397d3bc",
+        "vendor": "b1e4030bc50542dd529abdec7c8241bd1e6abc6ef3fe0bd33731f484f959c351",
+        "suite": "69a705c02ecd4c7ab167e71c2e5dd5293192b62bc2e1461063b06395c6ffd398",
+        "batch": "d273e09dfee4b3cfdc5fc2400d656b4315852b2c70293830e275762a17dc0df3",
+        "args": [
+          "test",
+          "faults_50.lsrk",
+          "--json"
+        ]
+      },
+      "report_sha256": "1b856f76fb2e5e81c4c2380c185266ffbb51e08fb68e4af97996d7368a5331b2"
     },
     {
-      "command": "$LASER test faults_60.lsrk --json",
+      "command": "verify cached fault report faults_60.lsrk",
       "exit": 0,
       "mutations": [
         {
@@ -1050,10 +1146,26 @@
         "native-o3",
         "native-asan-ubsan",
         "pilot"
-      ]
+      ],
+      "cached": true,
+      "inputs": {
+        "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+        "host": "macOS-27.2.1-arm64-arm-64bit-Mach-O",
+        "scripts": "895cf43d47c745d1f0e211ceb89f8e93246a8992e06a1993c0d8cf3b8397d3bc",
+        "vendor": "b1e4030bc50542dd529abdec7c8241bd1e6abc6ef3fe0bd33731f484f959c351",
+        "suite": "69a705c02ecd4c7ab167e71c2e5dd5293192b62bc2e1461063b06395c6ffd398",
+        "batch": "9b990348f5eb3112ead70b5cbacde6a56e3f975332b43d9c55e5daefbc07b4e7",
+        "args": [
+          "test",
+          "faults_60.lsrk",
+          "--json"
+        ]
+      },
+      "report_sha256": "fce5070052571c776d8f38b4ee5fb168c40ea246d8915590c09d693355ed91df"
     },
     {
-      "command": "$LASER test faults_70.lsrk --json",
+      "command": "verify cached fault report faults_70.lsrk",
       "exit": 0,
       "mutations": [
         {
@@ -1186,10 +1298,26 @@
         "native-o3",
         "native-asan-ubsan",
         "pilot"
-      ]
+      ],
+      "cached": true,
+      "inputs": {
+        "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+        "host": "macOS-27.2.1-arm64-arm-64bit-Mach-O",
+        "scripts": "895cf43d47c745d1f0e211ceb89f8e93246a8992e06a1993c0d8cf3b8397d3bc",
+        "vendor": "b1e4030bc50542dd529abdec7c8241bd1e6abc6ef3fe0bd33731f484f959c351",
+        "suite": "69a705c02ecd4c7ab167e71c2e5dd5293192b62bc2e1461063b06395c6ffd398",
+        "batch": "48e9b9ba7dd7cabb43c5b6d3d4443a99bc1fa85a47888fa1d85dfdcf9680ac6b",
+        "args": [
+          "test",
+          "faults_70.lsrk",
+          "--json"
+        ]
+      },
+      "report_sha256": "08002a217c711876354a3a8c1ccf1e396ede1b9a40ed406899dd2e779f356ec1"
     },
     {
-      "command": "$LASER test faults_80.lsrk --json",
+      "command": "verify cached fault report faults_80.lsrk",
       "exit": 0,
       "mutations": [
         {
@@ -1328,10 +1456,26 @@
         "native-o3",
         "native-asan-ubsan",
         "pilot"
-      ]
+      ],
+      "cached": true,
+      "inputs": {
+        "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+        "host": "macOS-27.2.1-arm64-arm-64bit-Mach-O",
+        "scripts": "895cf43d47c745d1f0e211ceb89f8e93246a8992e06a1993c0d8cf3b8397d3bc",
+        "vendor": "b1e4030bc50542dd529abdec7c8241bd1e6abc6ef3fe0bd33731f484f959c351",
+        "suite": "69a705c02ecd4c7ab167e71c2e5dd5293192b62bc2e1461063b06395c6ffd398",
+        "batch": "4f3c2cf9a90ba32bf0baf5e9b112ffe36992823182c5ec3562add9306b3ae340",
+        "args": [
+          "test",
+          "faults_80.lsrk",
+          "--json"
+        ]
+      },
+      "report_sha256": "f39501456fcf0bc9a9167f948fc2ec72250a65f2c5866b49209261981fdf00de"
     },
     {
-      "command": "$LASER test faults_90.lsrk --json",
+      "command": "verify cached fault report faults_90.lsrk",
       "exit": 0,
       "mutations": [
         {
@@ -1470,10 +1614,26 @@
         "native-o3",
         "native-asan-ubsan",
         "pilot"
-      ]
+      ],
+      "cached": true,
+      "inputs": {
+        "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+        "host": "macOS-27.2.1-arm64-arm-64bit-Mach-O",
+        "scripts": "895cf43d47c745d1f0e211ceb89f8e93246a8992e06a1993c0d8cf3b8397d3bc",
+        "vendor": "b1e4030bc50542dd529abdec7c8241bd1e6abc6ef3fe0bd33731f484f959c351",
+        "suite": "69a705c02ecd4c7ab167e71c2e5dd5293192b62bc2e1461063b06395c6ffd398",
+        "batch": "8b6fc6ed166496308703182842599aef3e7e5bec8f863a9dd07aa8bb105919d6",
+        "args": [
+          "test",
+          "faults_90.lsrk",
+          "--json"
+        ]
+      },
+      "report_sha256": "d95b876f6e70004c0a24e96e2d28d6edb42a4fe05fcffc185aaa92b4c81f7521"
     },
     {
-      "command": "$LASER test faults_100.lsrk --json",
+      "command": "verify cached fault report faults_100.lsrk",
       "exit": 0,
       "mutations": [
         {
@@ -1560,7 +1720,23 @@
         "native-o3",
         "native-asan-ubsan",
         "pilot"
-      ]
+      ],
+      "cached": true,
+      "inputs": {
+        "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+        "host": "macOS-27.2.1-arm64-arm-64bit-Mach-O",
+        "scripts": "895cf43d47c745d1f0e211ceb89f8e93246a8992e06a1993c0d8cf3b8397d3bc",
+        "vendor": "b1e4030bc50542dd529abdec7c8241bd1e6abc6ef3fe0bd33731f484f959c351",
+        "suite": "69a705c02ecd4c7ab167e71c2e5dd5293192b62bc2e1461063b06395c6ffd398",
+        "batch": "581a08c95ac49ecde8b70ea12a5ad22737d91e3922e7e3070f5bb69ce65b91b6",
+        "args": [
+          "test",
+          "faults_100.lsrk",
+          "--json"
+        ]
+      },
+      "report_sha256": "257fac442b06cef11a32ccb92eede6e633352cfd2c9fc078f5b6fad4560b32c6"
     }
   ],
   "rungs": {

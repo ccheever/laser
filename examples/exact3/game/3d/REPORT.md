@@ -16,15 +16,21 @@ Each Rust path has exactly one writer and one coverage row.
 
 ## Current result
 
-At 19:17 Pacific on 15 December all 13 groups completed the joined
-check on compiler 3214567e. This pin includes Update 4 (9d7587d8).
-Every assignment was already done when the latest steering arrived.
-The published rows stayed unchanged.
+The [build-only check](oracle/wasm-build.json) now links the native
+archive and freestanding Wasm module with Lean in a clean checkout
+of aa4e82d684f plus the three-file fix. It passed in 54 seconds with
+Clang 20.1.8 targeting the Wasm MVP plus bulk memory. The full lane
+checkout passed in 60 seconds with Apple Clang 21. Both produced
+zero Wasm imports and all 449 expected ABI exports.
+
+All 13 groups are done on compiler 3214567e. No open group or
+unanswered type request appeared at the 19:43 or 19:59 merges.
 The [combined receipt](evidence.json) records the commands and
-hashes of all twelve child receipts. The final run passed 374 replay
-batches on optimized native, checked native, Pilot and Wasm. It caught
-1,544 directed edits, 449 native early returns and nine substitutions
-in the original Rust test programs. Lean approved 4,852 sites and
+hashes of all twelve child receipts. The 20:03 run passed 374 replay
+batches on optimized native, checked native, Pilot and Wasm. It
+revalidated the original refusals of 1,544 directed edits and caught
+449 native early returns and nine substitutions in the original Rust
+test programs. Lean approved 4,852 sites and
 retained 3,766 runtime checks on each target.
 
 The gate also required 82 named tests and clients to reach 371
@@ -2086,3 +2092,58 @@ The standalone `python3 ref-check` passed. The unchanged
 `npm run check` then passed in 54.07 seconds with 22 of 22
 self-tests and 2,376 references in 337 LLP documents. No errors or
 unchecked references remained.
+
+## Clean freestanding build after integration feedback
+
+The integration report at aa4e82d684f gave a 319-second failure
+in `./check.sh build`.
+
+```text
+wasm-ld: undefined symbol: memmove
+```
+
+The earlier successful comparison used a Clang that already lowered
+the copies. In the first local control, `-mno-bulk-memory` still
+produced `memory.copy` because bulk-memory optimization remained on.
+The expected-failure check therefore returned 1. With Clang 20.1.8
+and `-mcpu=mvp`, both the original K from request 59 and the full
+library failed with the reported undefined symbol. With the wrapper's
+`-mbulk-memory`, both linked. The fleet's Clang 18.1.3 was unavailable
+locally. The [reproducer](BLOCKERS.md#friction) uses the MVP target.
+
+The [receipt](oracle/wasm-build.json) compares three clean builds from
+empty caches, each with an absent Rust tree. The integration checkout
+contained only the changes to check.sh, oracle/check.py and
+oracle/wasm-cc.py on top of the reported revision. The 68-second
+compiler override and 54-second MVP builds passed there. A separate
+clone of the full lane passed in 60 seconds. Each ran exactly two
+Lean verifications and two production builds, left the checkout clean
+and emitted the same native archive as the previous Rust comparison.
+A scratch copy missing the producer directory stopped before verification
+with `missing groups in joined build: {'producer'}`.
+
+The post-build checks instantiated the three Wasm outputs with zero
+imports, checked the 449 ABI exports and exercised the model work and
+shadow defaults. The request 59 result preserved both identical copies
+and the intervening flag for 256 inputs. The verification of private
+record and function imports again gave LSR0203 for both on 3214567e.
+All 91 original public 3D records retain their frozen layout.
+
+The full `./check.sh` ran from 19:48:59 to 20:03:52 Pacific and
+exited zero. All 13 groups passed. The native archive, Wasm module
+and generated production source matched the clean lane build byte for
+byte. The two reference failures reproduced with the same diagnostics.
+
+No K implementation or vector changed. Before the run I regenerated
+each complete faulty unit, compared its bytes with the previous
+compilation, and verified the 161 original version 2 reports from the
+run recorded in 3819ee1ede. Only matching inputs entered the local
+cache. The new receipts label each reuse and store its input and
+report hashes. A second audit compared every reused report with the
+original raw log and checked all 1,544 edits. The other 18 Laser test
+entries ran live. The audit matched all 12 child digests, 501 vendor
+digests and all 142 unique coverage paths to the Rust inventory.
+
+The repository gate passed in 33.21 seconds. It passed 22 self-tests
+and checked 2,376 references across 337 LLP documents with zero
+errors and zero unchecked references.

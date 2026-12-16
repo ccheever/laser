@@ -45,7 +45,7 @@ translucency, pattern scale, pattern strength and emission. CutOut uses
 alpha tag 1 and cutoff. Other modes ignore cutoff. Rigid and animated
 modes are 0 and 1. Development seeds have no release effect.
 
-With 335a4d45, import the shared records directly from types.lsrk in
+With 335a4d45 and 3214567e, import the shared records directly from types.lsrk in
 each consumer. A sibling can edit a record and an output slice in the
 same call. The gate exercises all 502 fields in all 91 records with
 both a returned copy and a mutable loan. Stage the material and override
