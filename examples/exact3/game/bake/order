@@ -1,0 +1,8 @@
+vendor/base/text.lsrk
+vendor/manifest/bytes.lsrk
+vendor/manifest/hash.lsrk
+vendor/device/schema.lsrk
+report.lsrk
+capture.lsrk
+verify.lsrk
+private.lsrk
