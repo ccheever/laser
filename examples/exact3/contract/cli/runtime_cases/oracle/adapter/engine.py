@@ -15,13 +15,11 @@ def install(root):
     path=src/'style_snapshot/harness.rs'
     source=path.read_text()
     template=Path('../../../engine/core-engine/snapshot/oracle/adapter/dispatch.rs').read_text()
-    for name,resolve,diagnostic in [
-        ('dispatch_node_event','self.view.numbers.resolve(&session.reader(), node)','"unknown node {node}"'),
-        ('dispatch_test_id_event','session.target(test_id)','"unknown testId `{test_id}`"')]:
-        new=(template.replace('RESOLVE',resolve).replace('DIAGNOSTIC',diagnostic)
-             .replace('FUNCTION','ce_'+name).replace('snapshot_abi::harness::','runtime_engine::'))
-        i=source.index('        let slot = {',source.index('pub fn '+name+'('))
-        source=source[:i]+new.rstrip()+source[source.index('\n    }',i):]
+    new=(template.replace('RESOLVE','self.view.numbers.resolve(&session.reader(), node)')
+         .replace('DIAGNOSTIC','"unknown node {node}"')
+         .replace('FUNCTION','ce_dispatch_node_event').replace('snapshot_abi::harness::','runtime_engine::'))
+    i=source.index('        let slot = {',source.index('pub fn dispatch_node_event('))
+    source=source[:i]+new.rstrip()+source[source.index('\n    }',i):]
     i=source.index('        self.session',source.index('pub fn drain_session_commands('))
     source=source[:i]+'''        match runtime_engine::ce_drain_session_commands(self.session.is_some()).unwrap() {
             1 => self.session.as_mut().unwrap().drain_commands(),

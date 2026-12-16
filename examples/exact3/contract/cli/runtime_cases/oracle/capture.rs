@@ -26,18 +26,18 @@ pub fn compile(src: &str) -> Result<Plan, CompileError> {
     if std::thread::current().name().unwrap().starts_with("function_graph::") {
         let file=contract_syntax::parse(src).unwrap();
         let mut names=String::new();
-        let mut words=vec![0,file.fns.len() as u32];
+        let mut words=vec![0,u32::try_from(file.fns.len()).unwrap()];
         words.resize(2+file.fns.len()*4,0);
         for (i,f) in file.fns.iter().enumerate(){
             let start=words.len();
             for e in f.body.walk(){
                 if let contract_syntax::Expr::Call(name,..)=e{
-                    words.extend([1,names.len() as u32,name.len() as u32,0,0,0]);
+                    words.extend([1,u32::try_from(names.len()).unwrap(),u32::try_from(name.len()).unwrap(),0,0,0]);
                     names.push_str(name);
                 }else{words.extend([0;6]);}
             }
             let end=words.len();
-            words[2+4*i..6+4*i].copy_from_slice(&[names.len() as u32,f.name.len() as u32,start as u32,end as u32]);
+            words[2+4*i..6+4*i].copy_from_slice(&[u32::try_from(names.len()).unwrap(),u32::try_from(f.name.len()).unwrap(),u32::try_from(start).unwrap(),u32::try_from(end).unwrap()]);
             names.push_str(&f.name);
         }
         let (site,message)=match &answer {

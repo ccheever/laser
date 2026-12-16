@@ -1,7 +1,7 @@
 import json, os, platform, re, shutil, subprocess, sys
 from pathlib import Path
-from adapter import install,workspace
-import integration, audit, collections
+from adapter import install,workspace,challenge
+import integration, receipts, collections
 import linker, stage, providers, replay as vectors_k
 
 here = Path.cwd()
@@ -9,7 +9,7 @@ env = os.environ
 laser = env["LASER"]
 work = Path(env["CARGO_TARGET_DIR"]).resolve() / "runtime-cases"
 work.mkdir(exist_ok=True, parents=True)
-cli = Path(env["RUST_TREE"]).resolve() / "contract/cli"
+cli = Path(env.get("RUST_TREE",work/"no-rust")).resolve() / "contract/cli"
 mode = sys.argv[1] if len(sys.argv) > 1 else "check"
 report = {"host": platform.platform(), "machine": platform.machine(), "commands": []}
 
@@ -118,7 +118,7 @@ def verified(label,file,args):
 
 def build():
     providers.local(work)
-    for name in ('driver','scene','lookup'):
+    for name in ('driver','scene','lookup','preorder'):
         verified('native_'+name,name+'.lsrk',['--target=native64','--emit-abi','abi','--static-lib','lib'+name+'.a'])
 
 def generated():
@@ -128,6 +128,13 @@ def generated():
     print('Generated lookup results',totals,flush=True)
     assert len(totals)==3 and all(totals) and sum(totals)>=1_000_000
     report["generated_lookup"]=dict(seed="0xc1057e57",matched=totals[0],short=totals[1],invalid=totals[2])
+
+    shutil.copy("oracle/forests.rs",work)
+    run("build_forests",["rustc","-O","--edition=2024","forests.rs","-Lnative=.","-lstatic=preorder"])
+    ok,short,depth=map(int,run("forests",["./forests"]).split())
+    assert ok+short>=1_000_000 and ok and short and depth>=100_000
+    report["generated_preorder"]=dict(seed="0x24129a17",matched=ok,short=short,chain=depth,roots=depth)
+    print('Generated forest results',report["generated_preorder"],flush=True)
 
 def bench():
     data=next(json.loads(line)[1][1:] for line in Path("oracle/vectors.jsonl").read_text().splitlines()
@@ -161,7 +168,22 @@ def save():
     # Keep each argv together so that command details do not bury the results.
     commands='[\n    '+',\n    '.join(map(json.dumps,report['commands']))+'\n  ]'
     result=json.dumps(dict(report,commands=None),indent=2)
-    Path("evidence.json").write_text(result.replace('"commands": null','"commands": '+commands,1)+"\n")
+    (work/"evidence.json").write_text(result.replace('"commands": null','"commands": '+commands,1)+"\n")
+
+def inventory():
+    import csv
+    rows=list(csv.DictReader(Path('coverage.csv').open()))
+    counts=collections.Counter(
+        row['rust_path'] for path in Path('../../..').rglob('coverage.csv')
+        for row in csv.DictReader(path.open()) if 'rust_path' in row)
+    for row in rows:
+        path=row['rust_path']
+        assert counts[path]==1,(path,counts[path])
+        data=(cli.parents[1]/path).read_bytes()
+        assert int(row['rust_lines'])==data.count(b'\n'),path
+        assert row['kind']=='test' and row['status']=='replayed' and row['rung']=='2',path
+        assert all(Path(name).is_file() for name in row['k_paths'].split()),path
+    report['inventory']={row['rust_path']:int(row['rust_lines']) for row in rows}
 
 def integrated():
     env['EXACT_ROOT']=str(work/'tree')
@@ -182,15 +204,22 @@ def integrated():
     out['adapted']=integration.suite(work,'adapted',opts)
     integration.compare(out)
     save()
+    entries=challenge.inject(work)
+    _,control=integration.focused(work,opts,run,report['test_names'])
+    assert focus['bindings']==control['bindings']
+    out['stock_substitutions_refused']=challenge.verify(work,opts,control,entries)
+    save()
+    print('Evidence',work/'evidence.json',flush=True)
     if out['only_adapted'] or out['extra_targets'] or out['adapted']['aborts']!=out['stock']['aborts']:
         raise SystemExit("see integration differences in evidence.json")
 
 def differential():
     vectors=Path("oracle/vectors.jsonl")
     report.update(exact3=env["EXACT3_PIN"],rustc=run("rustc",["rustc","--version"]).strip())
+    inventory()
     trace=rust()
     if mode=="capture":
-        vectors.write_text(trace)
+        (work/"vectors.jsonl").write_text(trace)
         sys.exit()
     assert trace==vectors.read_text(),"Rust observations changed, inspect $WORK/trace"
     report["observations"]=dict(collections.Counter(json.loads(x)[1][0] for x in trace.splitlines()))
@@ -208,7 +237,7 @@ def differential():
     verified('native_loc','locations/loc.lsrk',['--target=native64','--static-lib','locations/libloc.a'])
     generated()
     replay(trace)
-    report['mutations']=audit.audit(work,['driver','scene','lookup'])
+    report['mutations']=receipts.verify(work,['driver','scene','lookup','preorder'])
     import csv
     with open('mutation-survivors.tsv') as handle:
         allowed={(r['file'],r['line'],r['was'],r['became']) for r in csv.DictReader(handle,delimiter='\t') if r['reason']}
@@ -221,14 +250,13 @@ if __name__ == "__main__":
     report["compiler"] = run("compiler",[laser,"--version"]).strip()
     assert env["K_PIN"] in report["compiler"]
     if mode == "audit":
-        import audit
-        groups=sys.argv[2:] or ["driver","lookup","scene"]
+        groups=sys.argv[2:] or ["driver","lookup","scene","preorder"]
         replay(Path("oracle/vectors.jsonl").read_text(),groups)
-        audit.audit(work,groups)
+        receipts.verify(work,groups)
         sys.exit()
     if mode == "bench":
         build()
-        Path("oracle/bench.csv").write_text(bench())
+        (work/"bench.csv").write_text(bench())
         sys.exit()
     if mode == "local":
         build()

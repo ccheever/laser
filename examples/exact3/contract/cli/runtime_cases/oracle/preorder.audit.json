@@ -1,0 +1,424 @@
+{
+  "digest": "6d37fa0cf2718dc67ccce13248e931f14c03626c5de43391f4865f2f7be46647",
+  "command": [
+    "kmutate",
+    "body.lsrk",
+    "--root",
+    ".",
+    "--fast",
+    "python3 fault.py",
+    "--run",
+    "python3 fault.py full",
+    "--max",
+    "40",
+    "--jobs",
+    "2",
+    "--seed",
+    "1",
+    "--out",
+    "../preorder.tsv"
+  ],
+  "rows": [
+    {
+      "file": "body.lsrk",
+      "line": "6",
+      "class": "1",
+      "was": "links.len%2!=0",
+      "became": "true",
+      "result": "refused",
+      "seconds": "0",
+      "source": "if links.len%2!=0: return -2"
+    },
+    {
+      "file": "body.lsrk",
+      "line": "6",
+      "class": "1",
+      "was": "links.len%2!=0",
+      "became": "false",
+      "result": "refused",
+      "seconds": "0",
+      "source": "if links.len%2!=0: return -2"
+    },
+    {
+      "file": "body.lsrk",
+      "line": "6",
+      "class": "1",
+      "was": "!=",
+      "became": "==",
+      "result": "refused",
+      "seconds": "0",
+      "source": "if links.len%2!=0: return -2"
+    },
+    {
+      "file": "body.lsrk",
+      "line": "6",
+      "class": "2",
+      "was": "-",
+      "became": "+",
+      "result": "refused",
+      "seconds": "0",
+      "source": "if links.len%2!=0: return -2"
+    },
+    {
+      "file": "body.lsrk",
+      "line": "9",
+      "class": "1",
+      "was": "<",
+      "became": "<=",
+      "result": "refused",
+      "seconds": "0",
+      "source": "for i in 0..<roots.len:"
+    },
+    {
+      "file": "body.lsrk",
+      "line": "10",
+      "class": "1",
+      "was": "not stack.push(roots[roots.len-1-i])",
+      "became": "true",
+      "result": "refused",
+      "seconds": "0",
+      "source": "if not stack.push(roots[roots.len-1-i]): return -3"
+    },
+    {
+      "file": "body.lsrk",
+      "line": "10",
+      "class": "1",
+      "was": "not stack.push(roots[roots.len-1-i])",
+      "became": "false",
+      "result": "refused",
+      "seconds": "0",
+      "source": "if not stack.push(roots[roots.len-1-i]): return -3"
+    },
+    {
+      "file": "body.lsrk",
+      "line": "10",
+      "class": "1",
+      "was": "not",
+      "became": "(removed)",
+      "result": "refused",
+      "seconds": "0",
+      "source": "if not stack.push(roots[roots.len-1-i]): return -3"
+    },
+    {
+      "file": "body.lsrk",
+      "line": "10",
+      "class": "2",
+      "was": "-",
+      "became": "+",
+      "result": "refused",
+      "seconds": "0",
+      "source": "if not stack.push(roots[roots.len-1-i]): return -3"
+    },
+    {
+      "file": "body.lsrk",
+      "line": "10",
+      "class": "2",
+      "was": "-",
+      "became": "+",
+      "result": "refused",
+      "seconds": "0",
+      "source": "if not stack.push(roots[roots.len-1-i]): return -3"
+    },
+    {
+      "file": "body.lsrk",
+      "line": "10",
+      "class": "2",
+      "was": "-",
+      "became": "+",
+      "result": "refused",
+      "seconds": "0",
+      "source": "if not stack.push(roots[roots.len-1-i]): return -3"
+    },
+    {
+      "file": "body.lsrk",
+      "line": "12",
+      "class": "1",
+      "was": "stack.len!=0",
+      "became": "false",
+      "result": "refused",
+      "seconds": "0",
+      "source": "while stack.len!=0:"
+    },
+    {
+      "file": "body.lsrk",
+      "line": "12",
+      "class": "1",
+      "was": "!=",
+      "became": "==",
+      "result": "refused",
+      "seconds": "0",
+      "source": "while stack.len!=0:"
+    },
+    {
+      "file": "body.lsrk",
+      "line": "13",
+      "class": "2",
+      "was": "-",
+      "became": "+",
+      "result": "refused",
+      "seconds": "0",
+      "source": "let node=stack.at(stack.len-1)"
+    },
+    {
+      "file": "body.lsrk",
+      "line": "15",
+      "class": "1",
+      "was": "node==4294967295",
+      "became": "false",
+      "result": "refused",
+      "seconds": "0",
+      "source": "if node==4294967295: continue"
+    },
+    {
+      "file": "body.lsrk",
+      "line": "15",
+      "class": "1",
+      "was": "==",
+      "became": "!=",
+      "result": "refused",
+      "seconds": "0",
+      "source": "if node==4294967295: continue"
+    },
+    {
+      "file": "body.lsrk",
+      "line": "15",
+      "class": "1",
+      "was": "node==4294967295",
+      "became": "true",
+      "result": "refused",
+      "seconds": "0",
+      "source": "if node==4294967295: continue"
+    },
+    {
+      "file": "body.lsrk",
+      "line": "16",
+      "class": "1",
+      "was": "or",
+      "became": "and",
+      "result": "refused",
+      "seconds": "0",
+      "source": "if node>=count or used==count: return -2"
+    },
+    {
+      "file": "body.lsrk",
+      "line": "16",
+      "class": "1",
+      "was": "==",
+      "became": "!=",
+      "result": "refused",
+      "seconds": "0",
+      "source": "if node>=count or used==count: return -2"
+    },
+    {
+      "file": "body.lsrk",
+      "line": "16",
+      "class": "1",
+      "was": ">=",
+      "became": ">",
+      "result": "refused",
+      "seconds": "0",
+      "source": "if node>=count or used==count: return -2"
+    },
+    {
+      "file": "body.lsrk",
+      "line": "16",
+      "class": "1",
+      "was": "node>=count or used==count",
+      "became": "false",
+      "result": "refused",
+      "seconds": "0",
+      "source": "if node>=count or used==count: return -2"
+    },
+    {
+      "file": "body.lsrk",
+      "line": "16",
+      "class": "1",
+      "was": "node>=count or used==count",
+      "became": "true",
+      "result": "refused",
+      "seconds": "0",
+      "source": "if node>=count or used==count: return -2"
+    },
+    {
+      "file": "body.lsrk",
+      "line": "16",
+      "class": "2",
+      "was": "-",
+      "became": "+",
+      "result": "refused",
+      "seconds": "0",
+      "source": "if node>=count or used==count: return -2"
+    },
+    {
+      "file": "body.lsrk",
+      "line": "19",
+      "class": "1",
+      "was": "or",
+      "became": "and",
+      "result": "refused",
+      "seconds": "0",
+      "source": "if at>edges.len or n>edges.len-at: return -2"
+    },
+    {
+      "file": "body.lsrk",
+      "line": "19",
+      "class": "1",
+      "was": "at>edges.len or n>edges.len-at",
+      "became": "true",
+      "result": "refused",
+      "seconds": "0",
+      "source": "if at>edges.len or n>edges.len-at: return -2"
+    },
+    {
+      "file": "body.lsrk",
+      "line": "19",
+      "class": "1",
+      "was": ">",
+      "became": ">=",
+      "result": "refused",
+      "seconds": "0",
+      "source": "if at>edges.len or n>edges.len-at: return -2"
+    },
+    {
+      "file": "body.lsrk",
+      "line": "19",
+      "class": "1",
+      "was": ">",
+      "became": ">=",
+      "result": "refused",
+      "seconds": "0",
+      "source": "if at>edges.len or n>edges.len-at: return -2"
+    },
+    {
+      "file": "body.lsrk",
+      "line": "19",
+      "class": "1",
+      "was": "at>edges.len or n>edges.len-at",
+      "became": "false",
+      "result": "refused",
+      "seconds": "0",
+      "source": "if at>edges.len or n>edges.len-at: return -2"
+    },
+    {
+      "file": "body.lsrk",
+      "line": "19",
+      "class": "2",
+      "was": "-",
+      "became": "+",
+      "result": "refused",
+      "seconds": "0",
+      "source": "if at>edges.len or n>edges.len-at: return -2"
+    },
+    {
+      "file": "body.lsrk",
+      "line": "19",
+      "class": "2",
+      "was": "-",
+      "became": "+",
+      "result": "refused",
+      "seconds": "0",
+      "source": "if at>edges.len or n>edges.len-at: return -2"
+    },
+    {
+      "file": "body.lsrk",
+      "line": "20",
+      "class": "1",
+      "was": "used==order.len",
+      "became": "false",
+      "result": "refused",
+      "seconds": "0",
+      "source": "if used==order.len: return -1"
+    },
+    {
+      "file": "body.lsrk",
+      "line": "20",
+      "class": "1",
+      "was": "==",
+      "became": "!=",
+      "result": "refused",
+      "seconds": "0",
+      "source": "if used==order.len: return -1"
+    },
+    {
+      "file": "body.lsrk",
+      "line": "20",
+      "class": "1",
+      "was": "used==order.len",
+      "became": "true",
+      "result": "refused",
+      "seconds": "0",
+      "source": "if used==order.len: return -1"
+    },
+    {
+      "file": "body.lsrk",
+      "line": "23",
+      "class": "1",
+      "was": "<",
+      "became": "<=",
+      "result": "refused",
+      "seconds": "0",
+      "source": "for j in 0..<n:"
+    },
+    {
+      "file": "body.lsrk",
+      "line": "24",
+      "class": "1",
+      "was": "not stack.push(edges[at+n-1-j])",
+      "became": "false",
+      "result": "refused",
+      "seconds": "0",
+      "source": "if not stack.push(edges[at+n-1-j]): return -3"
+    },
+    {
+      "file": "body.lsrk",
+      "line": "24",
+      "class": "1",
+      "was": "not stack.push(edges[at+n-1-j])",
+      "became": "true",
+      "result": "refused",
+      "seconds": "0",
+      "source": "if not stack.push(edges[at+n-1-j]): return -3"
+    },
+    {
+      "file": "body.lsrk",
+      "line": "24",
+      "class": "1",
+      "was": "not",
+      "became": "(removed)",
+      "result": "refused",
+      "seconds": "0",
+      "source": "if not stack.push(edges[at+n-1-j]): return -3"
+    },
+    {
+      "file": "body.lsrk",
+      "line": "24",
+      "class": "2",
+      "was": "-",
+      "became": "+",
+      "result": "refused",
+      "seconds": "0",
+      "source": "if not stack.push(edges[at+n-1-j]): return -3"
+    },
+    {
+      "file": "body.lsrk",
+      "line": "24",
+      "class": "2",
+      "was": "+",
+      "became": "-",
+      "result": "refused",
+      "seconds": "0",
+      "source": "if not stack.push(edges[at+n-1-j]): return -3"
+    },
+    {
+      "file": "body.lsrk",
+      "line": "24",
+      "class": "2",
+      "was": "-",
+      "became": "+",
+      "result": "refused",
+      "seconds": "0",
+      "source": "if not stack.push(edges[at+n-1-j]): return -3"
+    }
+  ],
+  "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2"
+}

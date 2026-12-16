@@ -70,6 +70,7 @@ def local(work):
     shutil.copy('../shared/compile_call.lsrk',work)
     shutil.copy('driver.lsrk',work)
     shutil.copy('scene.lsrk',work)
+    shutil.copy('preorder.lsrk',work)
     shutil.copy('vendor/base/text.lsrk',work)
     (work/'lookup.lsrk').write_text('from "text.lsrk" import base_validate\n'+Path('lookup.lsrk').read_text())
 

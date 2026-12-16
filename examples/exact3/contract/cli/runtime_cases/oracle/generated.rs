@@ -41,9 +41,9 @@ fn main() {
             }
             let len = pool.len()-pos;
             let matches = !missing && pool[pos..] == key;
-            let text = pool.len() as u32;
+            let text = u32::try_from(pool.len()).unwrap();
             pool.extend([j as u8,b'\n']);
-            rows.extend([id, if missing {ABSENT} else {pos as u32}, len as u32, text, 2]);
+            rows.extend([id, if missing {ABSENT} else {u32::try_from(pos).unwrap()}, u32::try_from(len).unwrap(), text, 2]);
             if matches {
                 if want.len()==2 { want[..2].copy_from_slice(&[text,2]); }
                 want.push(id);
@@ -52,7 +52,7 @@ fn main() {
         let mut dst = [0;16];
         let space = (next()%17) as usize;
         let expected = if std::str::from_utf8(&key).is_err() { -2 }
-            else if space < want.len() { -1 } else { want.len() as i64 };
+            else if space < want.len() { -1 } else { i64::try_from(want.len()).unwrap() };
         let got = lookup::cli_runtime_lookup(&rows,&pool,&key,&mut dst[..space]).unwrap();
         assert!(got==expected && (got<0 || dst[..want.len()]==want),
             "case {i} key {key:?} pool {pool:?} rows {rows:?} space {space} expected {expected} {want:?}, got {got} {dst:?}");

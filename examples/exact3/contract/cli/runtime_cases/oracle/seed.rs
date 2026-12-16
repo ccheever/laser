@@ -31,7 +31,7 @@ fn main() {
         let n = next() % 8 + 1;
         for i in 0..n {
             let count = next() % 4;
-            nodes.extend([10 + i, children.len() as u32, count, next(), next(), next()]);
+            nodes.extend([10 + i, u32::try_from(children.len()).unwrap(), count, next(), next(), next()]);
             children.extend((0..count).map(|_| 10 + next() % (n + 1)));
         }
         let result = nodes.chunks_exact(6).find(|r| r[2] == 2).and_then(|list| {

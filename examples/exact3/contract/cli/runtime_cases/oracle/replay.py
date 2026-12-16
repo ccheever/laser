@@ -13,7 +13,19 @@ def pack(words,width='I'):
 def test(name,body):
     return f'\n@export_abi\npub fn test_cli_runtime_cases_{name}() -> bool:\n\t'+'\n\t'.join(body)+'\n'
 
-def lookup(key,nodes,answer,want):
+def preorder(roots,tree):
+    # Reverse the storage order to force the walk to follow child links.
+    ix={node:i for i,(node,_) in enumerate(reversed(tree))}
+    def index(node): return ix.get(node,4294967295)
+    links=[]
+    edges=[]
+    for _,children in reversed(tree):
+        links.extend([len(edges),len(children)])
+        edges.extend(map(index,children))
+    expected=[ix[node] for node,_ in tree]
+    return [f'return cli_runtime_walk(r: {pack(list(map(index,roots)))}, l: {pack(links)}, e: {pack(edges)}, want: {pack(expected)})']
+
+def lookup(key,nodes,answer,want,*topology):
     pool=bytearray()
     rows=[]
     for node,tid,value in nodes:
@@ -65,11 +77,13 @@ def dispatch(view,node,kind,payload,error,pairs):
     return [f'return cli_runtime_dispatch(raw: {pack(pairs)}, view: {view}, node: {node})']
 
 def cases(trace,scene,groups):
-    tests={'scene':'','lookup':'','cycles':'','projection':'','selection':'','engine':''}
+    tests={'preorder':'','scene':'','lookup':'','cycles':'','projection':'','selection':'','engine':''}
     engine={'act':act,'dispatch':dispatch,'boot':boot,'viewport':sample,'slot':named,'derive':named,'drain':drain}
     handlers=dict(scene=scene,lookup=lookup,graph=graph,device=device,table=table,**engine)
     for i,line in enumerate(trace.splitlines()):
         name,(kind,*args)=json.loads(line)
+        if kind=='lookup' and len(args)==6 and (not groups or 'preorder' in groups):
+            tests['preorder']+=test(f'walk_{i}',preorder(*args[4:]))
         if kind not in handlers:continue
         fn=handlers[kind]
         group='engine' if kind in engine else dict(graph='cycles',device='projection',table='selection').get(kind,kind)
@@ -120,7 +134,7 @@ fn main(){
     }
 }
 fn push_to(f:&mut impl Write,b:&[u8]){
-    f.write_all(&(b.len() as u32).to_le_bytes()).unwrap();
+    f.write_all(&(u32::try_from(b.len()).unwrap()).to_le_bytes()).unwrap();
     f.write_all(b).unwrap();
 }
 """
@@ -128,6 +142,6 @@ fn push_to(f:&mut impl Write,b:&[u8]){
     run('link_lex',['rustc','--edition=2024','lex.rs','-Ldependency=deps','--extern',
          'contract_syntax=deps/'+lib['contract_syntax'].name,'--extern','serde_json=deps/'+lib['serde_json'].name])
     run('harvest_lex',['./lex'])
-    out=Path('oracle/lex.zlib')
+    out=work/'lex.zlib' if mode=='capture' else Path('oracle/lex.zlib')
     if mode=='capture': out.write_bytes(zlib.compress((work/'lex.bin').read_bytes(),9))
     assert zlib.decompress(out.read_bytes())==(work/'lex.bin').read_bytes()

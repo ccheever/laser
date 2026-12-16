@@ -25,13 +25,17 @@ def observe(text):
             '    LaserError::from_status(st)?;', '    LaserError::from_status(st)?;'+after)
     return re.sub(r'(?ms)^pub fn (\w+)\([^\n]*\) -> Result<[^\n]* \{\n.*?^\}',hook,text)
 
+def write_store(dest):
+    store=Path('../projection/oracle/adapter/store.rs').read_text()
+    (dest/'store.rs').write_text(store.replace('id as u32','u32::try_from(id).unwrap()'))
+
 def install(work,run):
     tree=Path(os.environ['RUST_TREE']).resolve()
     root=work/'tree'
     prepare(tree,root)
     src=root/'contract/cli/src'
     # Use the same aliases as the published syntax and CLI adapters.
-    for lib, name in [('engine','runtime_engine'),('lookup','runtime_lookup'),('driver','runtime_driver'),('syntax','syntax_ffi'),('cycles','cycles'),('projection','projection'),('proof','cli_proof_k')]:
+    for lib, name in [('preorder','runtime_preorder'),('engine','runtime_engine'),('lookup','runtime_lookup'),('driver','runtime_driver'),('syntax','syntax_ffi'),('cycles','cycles'),('projection','projection'),('proof','cli_proof_k')]:
         f=work/'abi'/(lib+'.rs')
         source=observe(f.read_text())
         flags=['-lstatic='+lib]
@@ -69,6 +73,7 @@ def install(work,run):
     s=p.read_text()
     graph=(Path('../../types/checks/oracle/graph_input.rs').read_text().split('    pub fn shapes(')[0]
            .replace('Shapes, Ty, ','').replace('Span, TypeExpr','Span')+'}\n')
+    graph=re.sub(r'([a-z]+(?:\.len\(\))?) as u32',r'u32::try_from(\1).unwrap()',graph)
     p.write_text(s[:s.index('/// Reject recursive functions')]+
                  'mod runtime_graph {\n'+graph+'}\n'+Path('oracle/adapter/cycles.rs').read_text()+
                  s[s.index('pub(super) use super::enums::accepts_expr;'):])
@@ -81,7 +86,7 @@ def install(work,run):
                  '\nfn runtime_check_use(file: &File) -> Result<(),CompileError> {\n'+
                  s[start:end]+'    Ok(())'+s[end+len('    compile_file(file, None)'):])
     proj=Path('../projection/oracle/adapter')
-    shutil.copy(proj/'store.rs',src)
+    write_store(src)
     (src/'tests_json.rs').write_text((proj/'tests_json.rs').read_text().replace('crate::resolved_use::ffi','projection::ffi'))
     proof=Path('../proof/oracle/adapter')
     shutil.copy(proof/'lean.rs',src)
@@ -97,4 +102,4 @@ def options(work):
     for lib in ['runtime_driver','projection','cli_proof_k','cli_k']:
         flags.extend(['--extern',lib+'='+str(work/('lib'+lib+'.rlib'))])
     return dict(os.environ,RUSTC_WRAPPER=str(Path('oracle/adapter/compiler.py').resolve()),
-                RUNTIME_WORK=str(work), RUSTDOCFLAGS=' '.join(flags))
+                RUNTIME_WORK=str(work), CARGO_ENCODED_RUSTDOCFLAGS='\x1f'.join(flags))

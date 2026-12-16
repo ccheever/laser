@@ -299,5 +299,6 @@
       "seconds": "0",
       "source": "if not cli_compile_resume(edit turn: call,stage: failed,value: 4294967295,map: 4294967295,errors:): return 2"
     }
-  ]
+  ],
+  "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2"
 }

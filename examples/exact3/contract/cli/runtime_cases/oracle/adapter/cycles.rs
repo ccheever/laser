@@ -15,7 +15,7 @@ pub(super) fn check_function_cycles(file: &File) -> Result<(), TypeError> {
         if result == 0 {
             return Ok(());
         }
-        bytes.truncate(result as u32 as usize);
+        bytes.truncate(usize::try_from(result & u64::from(u32::MAX)).unwrap());
         return Err(TypeError {
             id: "type-fn-recursive",
             message: String::from_utf8(bytes).unwrap(),

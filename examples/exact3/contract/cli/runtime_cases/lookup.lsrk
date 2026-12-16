@@ -19,8 +19,13 @@ pub fn cli_runtime_lookup(rows: Slice[u32], pool, key: Slice[u8], edit dst: Slic
 		if size!=key.len or not pool.eq_at(start,key): continue
 		if n==dst.len: return -1
 		if n==2:
-			dst[0]=rows[at+3]
-			dst[1]=rows[at+4]
+			let text=rows[at+3]
+			let length=rows[at+4]
+			if text==4294967295:
+				if length!=0: return -2
+			else if text>pool.len or length>pool.len-text: return -2
+			dst[0]=text
+			dst[1]=length
 		dst[n]=rows[at]
 		n+=1
 	return as_i64(n)

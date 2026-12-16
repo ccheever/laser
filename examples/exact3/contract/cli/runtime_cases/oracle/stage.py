@@ -3,7 +3,8 @@ import re,shutil
 
 def stage(work,cli):
     tests=cli/"tests"
-    shutil.copy("../projection/oracle/adapter/store.rs",work)
+    from adapter.install import write_store
+    write_store(work)
     shutil.copy("oracle/capture.rs",work)
     for folder in ("support","calls"):
         path=work/folder
