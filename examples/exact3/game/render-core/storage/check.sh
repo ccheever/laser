@@ -11,7 +11,6 @@ export CARGO_NET_OFFLINE=true PYTHONDONTWRITEBYTECODE=1
 mkdir -p "$LASER_CACHE_DIR" "$CARGO_TARGET_DIR"
 export TMPDIR="$(mktemp -d "$CARGO_TARGET_DIR/rcstorage.XXXXXXXX")"
 export PATH="$HOME/.bun-1.4.5/bin:$PATH"
-export CARGO_PROFILE_TEST_DEBUG="${CARGO_PROFILE_TEST_DEBUG:-0}"
 # Honor an explicit driver or a configured system ICD. On headless Linux
 # use an existing Playwright SwiftShader installation for real readbacks.
 if [[ $(uname -s) == Linux && -z "${VK_DRIVER_FILES:-}${VK_ICD_FILENAMES:-}" && ! -d /usr/share/vulkan/icd.d ]]; then

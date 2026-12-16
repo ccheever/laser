@@ -590,6 +590,11 @@ pub fn test_rc_claim_refusals() -> bool:
 	if rc_owner_retire(edit book: b,edit rows: rows.as_mut_slice(),id: 1,result: 7)!=0: return false
 	if rc_owner_drain(edit book: b,edit rows: rows.as_mut_slice())!=0x100000001: return false
 	if b.free!=1 or b.pending!=0 or rows[0].slot!=0: return false
+	for link in 1..<3:
+		rows[0]=RcStorageClaim(slot: 0,users: 0,link:,queued: 0)
+		if rc_owner_bind(edit book: b,edit rows: rows.as_mut_slice(),slot: 3)!=0: return false
+	rows[0]=RcStorageClaim(slot: 0,users: 0,link: 0,queued: 1)
+	if rc_owner_bind(edit book: b,edit rows: rows.as_mut_slice(),slot: 3)!=0: return false
 	var ids: FixedArray[u32,2]=fixed_new()
 	if rc_owner_links(edit ids: ids.as_mut_slice(),at: 0,id: 2,insert: true)!=0xffffffff: return false
 	if rc_owner_links(edit ids: ids.as_mut_slice(),at: 1,id: 0,insert: true)!=0xffffffff: return false
