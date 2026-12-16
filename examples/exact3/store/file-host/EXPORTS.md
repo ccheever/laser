@@ -118,3 +118,9 @@ Use segment_find and segment_install for the segment map. Use segment_number for
 [`shared/work_counts.lsrk`](shared/work_counts.lsrk) exports `work_empty`, `work_start`, `work_put`, `work_take`.
 
 Use work_start to initialize the eight Work.by rows. Save an fh_tally result with work_put and consume it with work_take.
+
+### Handles.open
+
+[`shared/use_order.lsrk`](shared/use_order.lsrk) exports `FileUse`, `use_forget`, `use_place`, `use_victim`.
+
+Use use_place and use_forget for Handles.open in increasing use order. Pass the call boundary to use_victim during each close pass.
