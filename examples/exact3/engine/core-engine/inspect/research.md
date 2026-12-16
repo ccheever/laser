@@ -100,8 +100,8 @@ of JSON quoting in the production graph.
 ## Faults and weak evidence
 
 The seven [raw sweeps](oracle/mutations/) contain 277 seeded changes.
-269 were refused, including compiler refusals and an error-loop mutant
-terminated by the replay time limit. There are eight equivalent changes
+267 were refused, including compiler refusals and an error-loop mutant
+terminated by the replay time limit. There are ten equivalent changes
 in [mutation-survivors.tsv](mutation-survivors.tsv). Each sweep builds
 a small affected WebAssembly suite. The targeted checks in check.sh
 separately require test failures under laser test. No negative result
@@ -122,3 +122,9 @@ use binary search followed by a shift for each new string. The operation
 can be quadratic, unlike the reference balanced tree. Retained callback
 and component-map lifetimes still require the provider work in NOTES.
 No platform math function is substituted. Float fields travel as bits.
+
+One intermediate development sweep reported 40 refusals, including
+some runs much shorter than a successful build. Repeating in a fresh
+scratch directory with just the affected providers and tests showed
+38 refusals. The two additional survivors are recorded in the ledger.
+The last complete sweep supplies the counts above.
