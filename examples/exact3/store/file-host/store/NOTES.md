@@ -34,11 +34,11 @@ scope of each claim. The other groups retain their Rust implementations
 during this check.
 
 * Lean approved 73 sites and retained 74 checks with zero counterexamples.
-* Native O3, ASan/UBSan and Pilot each passed 172 tests. They replayed
-  911 fixed scalar examples, 512 fixed ledger snapshots and 208 distinct
+* Native O3, ASan/UBSan and Pilot each passed 173 tests. They replayed
+  911 fixed scalar examples, 528 fixed ledger snapshots and 208 distinct
   scalar observations. The generated comparison covered 1,000,000
-  scalar inputs and 1,000,000 transitions in 62,500 histories.
-* The check rejected 54 targeted changes. Skipping each of ten
+  scalar inputs and 1,000,016 transitions in 62,501 histories.
+* The check rejected 56 targeted changes. Skipping each of ten
   scalar and four ledger bindings caused a discrepancy. Corrupting
   each returned value or edited word also failed the comparison.
 * File-host passed 1,007 tests and SQLite passed 56.
@@ -46,6 +46,12 @@ during this check.
   observe enabled reached the charge bound. The trace recorded
   open, charge, read, pay and both queries. The comparison driver
   supplies the evidence for refusal, entry accumulation and pricing.
+
+The independent ledger sweep initially missed a change to payments
+ahead of a charge. The last fixed history earns 2048 units on a
+maintenance call, then spends them. The same change now fails. The
+four provider test seeds that still survive are documented in
+[the equivalence table](mutation-survivors.tsv).
 
 ## For the lead
 

@@ -89,8 +89,8 @@ def overlay():
         }}
     }}
 '''+text[insert:]
-    # Ordinary numbered stores call the rate arm. The bound arm is
-    # compiled under observe. Require a successful dispatch in the
+    # Numbered stores now call wh_rate through wh_debt. The separate
+    # fh_browser_charge bound is compiled under observe. Require a successful dispatch in the
     # actual pacing workload as well as the generated differential.
     pos=text.index('pub fn fh_browser_charge(')
     insert=text.index('    Ok(out_ret)',pos)

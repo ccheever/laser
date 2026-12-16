@@ -1393,9 +1393,9 @@ ledger and owed and state at zero, 4096 and 4097 bytes. The original
 and replacement use separate state. The generator includes a key
 overwritten in the batch, a delete, zero and maximum bounds, changes
 in file size and payment at the unit boundary. It includes refused
-work, Busy and file failure. It compares one million transitions
-across 62,500 batches. The first 32 histories supply 512 fixed
-snapshots. Each of four direct bindings is suppressed and separately
+work, Busy and file failure. It compares 1,000,016 transitions
+across 62,501 batches. The first 32 histories and the last supply
+528 fixed snapshots. Each of four direct bindings is suppressed and separately
 given a wrong result or edited word. The check requires the ordinary
 Rust comparison to identify the discrepancy.
 
@@ -1405,3 +1405,24 @@ expose them. Histories model monotone commit and maintenance counts
 with bounded per-call increments. They do not establish equivalence
 for arbitrary invented counters or overflows outside that domain.
 The earlier admission microbenchmark does not measure this path.
+
+### Credit earned before a charge
+
+The first independent store sweep raised an assertion on five changes
+to vendor/web-host/debt.lsrk. Four disabled provider fault modes with
+nonzero seeds. The fifth disabled the branch at line 91 that banks
+half of free maintenance. The 512 fixed snapshots did not distinguish
+that change. The final history now opens an empty ledger, starts
+work with a range, writes 4097 bytes with more work outstanding, then
+charges 4096 units at rate 11. The reference recorded 2048 units
+ahead and then zero, with 43008 owed. The 16 new observations leave
+all the previous histories intact. Two targeted edits disable
+credit or increase it on spending. The first repeats the surviving
+change exactly. See store/oracle/mutations.tsv.
+
+An early import of mutate in the sweep helper resolved to
+oracle/mutate.py, replaying the core boundary vectors and then
+failing with `AttributeError: module 'mutate' has no attribute
+'consumer_files'`. That temporary replay briefly overlapped the four
+scheduled runs. The helper now resolves checks/mutate.py first
+and acquires one of the two sweep locks.

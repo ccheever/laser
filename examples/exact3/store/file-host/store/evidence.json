@@ -96,13 +96,15 @@
       "cd $CARGO_TARGET_DIR/fh && $LASER test $CARGO_TARGET_DIR/fh/reject_recorded_held.lsrk --json --native-timeout-ms 3600000",
       "cd $CARGO_TARGET_DIR/fh && $LASER test $CARGO_TARGET_DIR/fh/reject_query_light.lsrk --json --native-timeout-ms 3600000",
       "cd $CARGO_TARGET_DIR/fh && $LASER test $CARGO_TARGET_DIR/fh/reject_query_flight.lsrk --json --native-timeout-ms 3600000",
+      "cd $CARGO_TARGET_DIR/fh && $LASER test $CARGO_TARGET_DIR/fh/reject_ahead_credit.lsrk --json --native-timeout-ms 3600000",
+      "cd $CARGO_TARGET_DIR/fh && $LASER test $CARGO_TARGET_DIR/fh/reject_ahead_spent.lsrk --json --native-timeout-ms 3600000",
       "cd $CARGO_TARGET_DIR/fh && $LASER test $CARGO_TARGET_DIR/fh/replay.lsrk --json --native-timeout-ms 3600000"
     ],
     "ledger": {
-      "steps": 1000000,
-      "batches": 62500,
-      "snapshots": 512,
-      "sha256": "9f1f633dd8198fdb0e05dbcb2714875270c58f2d0f49f7f0794e517364dac520",
+      "steps": 1000016,
+      "batches": 62501,
+      "snapshots": 528,
+      "sha256": "a10756db5c852dc3da2bf94a1ef19d65ff8a392b304ab323a8f0096863264ac9",
       "rejected": [
         "skip-wh_debt",
         "spoil-wh_debt",
@@ -117,7 +119,7 @@
     "generated": {
       "fh_browser_charge": 1000000
     },
-    "vectors": 1423,
+    "vectors": 1439,
     "omission_rejected": [
       "fh_debt_held",
       "fh_bulk_held",
@@ -142,7 +144,7 @@
       "fh_reply_room",
       "fh_browser_charge"
     ],
-    "tests": 172,
+    "tests": 173,
     "arms": [
       "native-o3",
       "native-asan-ubsan",
@@ -150,10 +152,10 @@
     ],
     "mutation_inputs": {
       "source_sha256": "8cc594b083d94b0d5519aff3b9704556fe1c00fde0018e29c946f2e333187958",
-      "files_sha256": "3387089dbc44b740c77c37f2b179124ca28c092e2e3d336129b005ca4b85d198",
+      "files_sha256": "034fd8a1ecabb47358865c3e9b0e70f3273e2983a5b14844c1fe95652dbb50a1",
       "files": 187,
       "tests": {
-        "store/oracle/mutations.tsv": "51ca843c3639becce9af34d41e81db1b02fa0c3be454b122ac1ff2c936697a01"
+        "store/oracle/mutations.tsv": "871955818902ffc6b48dce73f358a0c4c280050215e879adf4193fe32b362c84"
       },
       "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
       "compiler_sha256": "5911b51695c3560d11dcb6f11c8d3907d87afd785ae9dd6d5294c773ed2ef901",
@@ -200,24 +202,26 @@
       "calls": 20,
       "saturation": 4,
       "price": 20,
-      "share_bound": 10,
-      "share_max": 31,
+      "share_bound": 11,
+      "share_max": 32,
       "entry_header": 17,
-      "entry_count": 12,
+      "entry_count": 13,
       "near_limit": 12,
-      "charge_bytes": 32,
-      "float_cap": 29,
-      "charged_wait": 32,
-      "refusal_charge": 32,
-      "read_flight": 18,
+      "charge_bytes": 33,
+      "float_cap": 30,
+      "charged_wait": 33,
+      "refusal_charge": 33,
+      "read_flight": 19,
       "pay_floor": 9,
-      "stopped": 30,
+      "stopped": 31,
       "resting": 24,
-      "recorded_held": 32,
-      "query_light": 32,
-      "query_flight": 31
+      "recorded_held": 33,
+      "query_light": 33,
+      "query_flight": 32,
+      "ahead_credit": 1,
+      "ahead_spent": 1
     },
-    "mutation_sha256": "a20792fcaa502ad3b81396217cc6c095662ff9eca5576dbd4adbfe501ae291d4",
+    "mutation_sha256": "a8a405a1f63c8b6d82e0f17dca93e4ee14e4c5bed889d13e1a6d16afef44738d",
     "observed_vectors": 208
   },
   "rung3": {
