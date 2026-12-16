@@ -1,5 +1,108 @@
 # Independent audit response
 
+## Follow-up to the audit of 31a620780c
+
+The latest audit concerns two TOML readers and the fixed Contract replay.
+The original reviewer's generator and scratch file were unavailable in this
+checkout. The inputs below reproduce the reported failures, including
+the offending token at line 41, column 7. The new randomized comparison
+is an independent population. Earlier audit responses below describe
+their own revisions.
+
+### F6. Type errors in both TOML readers
+
+Commit c538892415 captured 228 additional answers from pinned Rust
+before the K fix. The old K disagreed on 27 module and 54 protocol
+answers. This includes the reported NUL in an integer minimum, ESC,
+a private-use scalar, BOM and U+001F. The test matrix in
+oracle/vectors_toml.inc also puts each string in list, element and
+predicate slots. In fae7e6ac02, ms_t_message calls ms_debug with the
+decoded string. It now uses the same pinned Unicode data as the other
+Debug diagnostics. This leaves the JSON writer unchanged. The committed
+NUL case ends in `invalid type: string "\0", expected i64`.
+
+### F7. Error order and direct predicate fields
+
+The reconstructed 50-line conflict has an invalid activation kind and a
+later unknown predicate property containing the reported negative i128.
+The protocol reader now reports the activation variant at 1:1. An ignored
+field inside a directly visited predicate can hold an i128 or u128. It
+does not pass through the intermediate serde Content representation
+used for the flattened schema. The earlier scan could even reject valid
+protocols when that property was the only unusual input.
+
+ms_t_pending now distinguishes those two paths and restores buffering on
+return to the next root field. The local scan of a tagged value still
+buffers it, and the TOML reader can still reject a number outside its
+own domain. The vectors include nested ignored data, a typed operand,
+a later bad predicate, a following root table, and both sides of the
+u128 limit. The fixed replay compares exact locations and whole messages.
+The extra seed 8888 comparison in oracle/review.inc generates 500,000
+documents for both readers, varying the order, wide numbers, escaped
+strings and newlines. It checks accepted records after materialization.
+
+### F8. Surviving edits
+
+- N4 now fails the option boolean default test. The refusal is
+  `line 3: default has wrong type for x`. False and null are also covered.
+- N5 changes the recursion diagnostic. Nested defaults at depths 126,
+  127, 128, 129 and 1,000 check the transition and the full message.
+- With both changes applied separately to copies, oracle/fault.py
+  reported one failure in 359 parse tests for N4 and three in 518
+  affected tests for N5. The unchanged copy passed. Both edits are
+  also named in oracle/mutations, alongside F6 and F7.
+- N3 preserves the answer. The decimal magnitude has already passed the
+  u64 bound, so ten times each prefix fits as well. The precise site and
+  proof are in mutation-survivors.tsv.
+
+A seed-1 sample of eight edits each in toml, toml_decode, interface,
+parse and invalid found five more test gaps. New tests in
+oracle/boundaries.lsrk check the i64 and u64 cutoffs, exact retry
+capacity, leaving a nested table, a plain import before a type and
+the lone-leading-surrogate diagnostic. Repeating the three affected
+samples left 37 failing tests across the five files, two equivalent
+edits and one invalid range token. A syntax error earns no test credit.
+The other equivalent edit at toml.lsrk:74 cannot observe zero because
+the first successful allocation is the document root.
+
+### Scope and limits
+
+The runtime control demonstrates dependence on K for exercised inputs.
+Pilot remains important for detecting bad fixed-array stores. All ten
+vendored base files were compared byte for byte with snapshot 007.
+The adapter can lend long Pascal slugs in pieces across UTF-8 boundaries.
+One overlapping scalar supplies context and K computes its output width.
+The structured row and TOML tape formats still require u32 offsets.
+There is no general continuation protocol for arbitrarily large framed
+documents or results. The adapter can still fail at that limit. No
+multi-gigabyte run or claim of unrestricted size parity is made.
+
+### Clean verification at be46aa0792
+
+The full unmodified ./check.sh exited zero from an archive of the crate,
+the snapshot and the Apple package writers. All 153 files retained
+their original SHA-256 hashes. The compiler was 3214567e and Rust was
+1.100.1 at Exact3 fa6a2bcc on Darwin arm64. The standalone K-only check
+also passed with no Rust source tree required.
+
+| Check | Observed result |
+| --- | --- |
+| Fixed replay | 2,330 freshly reproduced rows and 23 boundary tests passed on native O3, ASan/UBSan, Pilot and Wasm |
+| Function trace and linked replay | All 448 functions entered and 2,330 calls across all 75 entries |
+| Generated inputs | 15 million grammar, 3 million historical review and 1 million additional diagnostic comparisons matched |
+| New diagnostic population | Module accepted 130,729 and refused 369,271. Protocol accepted 59,446 and refused 440,554 |
+| Character data | All 1,112,064 Unicode scalars matched |
+| Rust integration | 68 output lines matched. All 34 schema and 6 receipts tests passed |
+| Runtime controls | 75 changed answers observed and 75 substitutions refused. Removing 49, 44 and 4 individual markers was detected in the respective suites |
+| Faults | 236 named faults freshly refused. The separate five-file sample yielded 37 test refusals, 2 equivalent edits and 1 syntax rejection |
+| Retained samples | 64 test refusals from 50 unchanged core files including the constant table with no candidates. The original pins remain in the ledger |
+| Apple | All 37 bindings verified. 6 consumer, 100 build and 2 Apple writer tests passed on four arms. 14 named and 2 sampled provider results retained |
+| Lean | On each target, 6,454 approved and 3,184 residual core sites. The provider join had 6,801 approved and 3,281 residual |
+
+See evidence.json and provider-evidence.json. The three partial rows
+describe the remaining host work in local.rs, local/apple.rs and
+local/release.rs. No product build or rung 4 is claimed.
+
 ## Follow-up to the audit of 03cc742837
 
 The findings describe the reviewed revision. The following are lane

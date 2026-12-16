@@ -19,6 +19,10 @@ def prepare(pkg, oracle):
     transport(pkg,oracle)
     timers(pkg,oracle)
     local(pkg,oracle)
+    import os
+    from pathlib import Path
+    fragments=oracle/"adapter/fragments.rs"
+    (Path(os.environ["TMPDIR"])/"pieces.rs").write_text(fragments.read_text())
     extra(pkg,oracle,capture=True)
     return ["--lib","--test","apps","--test","deadlines","--test","http_transport","--test","native_views","--test","ibex_carrier","--test","ah_promises"]
 
@@ -104,7 +108,7 @@ def install(pkg, oracle):
     content=p.read_text()
     for unused in ("exact_plan::launch_set::LaunchSet","exact_plan::Plan","std::collections::BTreeMap"):
         content=content.replace("use "+unused+";\n","")
-    p.write_text(content[:content.index("pub(crate) struct QueueTransport")]+adapter("http"))
+    p.write_text(content[:content.index("pub(crate) struct QueueTransport")]+adapter("http")+adapter("assign")+adapter("fragments"))
     (src/"ah_marshal.rs").write_text((oracle/"marshal.rs").read_text())
     p=src/"lib.rs"
     p.write_text(p.read_text().replace("std::mem::take(&mut self.transport.started)","self.transport.take()")
@@ -141,8 +145,8 @@ for name,default,case in [
     ("encode_http_headers","0","android_http_headers_aborts"),
     ("decode_http_headers","0","android_http_headers_aborts"),
     ("launch_requests","0","android_http_headers_aborts"),
-    ("launch_urls","true","a_launch_get_with_its_own_headers"),
-    ("start","0","android_http_headers_aborts"),
+    ("offer_url","1","a_launch_get_with_its_own_headers"),
+    ("begin","0","android_http_headers_aborts"),
     ("unpack","0","android_http_headers_aborts"),
     ("take_aborts","0","back_retires_the_old_request"),
     ("dispatch","0","android_http_headers_aborts"),
@@ -165,7 +169,7 @@ FAULTS["ah_http_failure_kind_from_wire"]=("0","ah_probes","ah_pause_at_due_time"
 FAULTS["ah_deadlines_set_clock_paused"]=("false","ah_probes","ah_pause_at_due_time")
 for entry,answer in [("ah_alarm_post","false"),("ah_clock_sample","false"),("ah_clock_verdict","5")]:
     FAULTS[entry]=(answer,"deadlines","repeating_every_timer_ticks")
-for entry,answer in [("ah_exchange_size","0"),("ah_exchange_pending","0"),("ah_packet_start","u64::MAX"),("ah_packet_read","false"),("ah_packet_retire","false")]:
+for entry,answer in [("ah_exchange_pending","0"),("ah_packet_start","u64::MAX"),("ah_packet_read","false"),("ah_packet_retire","false")]:
     FAULTS[entry]=(answer,"apps","android_http_headers_aborts")
 CHANGES=[
     ("let fraction=i64_to_f64(as_i64(sample.nanos))/1000000000.0", "let fraction=0.0"),
@@ -202,6 +206,11 @@ fn ah_local_script_serial() {
     assert_eq!((calls.next(), calls.next()), (1, 2));
 }
 """)
+    large=(oracle/"large.rs").read_text()
+    if capture:
+        large=large.replace("encode_http_", "rust_encode_http_")
+    with (pkg/"src/http.rs").open("a") as out:
+        out.write(large)
     deadlines = pkg/"tests/deadlines.rs"
     if not capture:
         # Bring the value decoder under the same generated-binding bypass
@@ -219,6 +228,8 @@ fn ah_local_script_serial() {
         with (pkg/"src/local_calls.rs").open("a") as out:
             out.write((oracle/"slots.rs").read_text() + (oracle/"samples.rs").read_text())
     if capture:
+        with (pkg/"src/local_calls.rs").open("a") as out:
+            out.write((oracle/"stock_slots.rs").read_text())
         with deadlines.open("a") as out:
             out.write("\n"+(oracle/"extra.rs").read_text())
     else:
@@ -226,8 +237,8 @@ fn ah_local_script_serial() {
         (pkg/"tests/ah_probes.rs").write_text(preamble+(oracle/"extra.rs").read_text())
 
 for name,default in [
-    ("named","-1"),("activate","false"),("route","0"),("issue","0"),("drain","false"),
-    ("calls_take_local_calls","0"),("calls_publish_local_sample","false"),
+    ("lookup","-1"),("activate","false"),("route","0"),("issue","0"),("drain","false"),
+    ("calls_take_local_calls","0"),("sample","0"),
 ]:
     FAULTS["ah_local_"+name]=(default,"native_views","local_stream_preserves")
 FAULTS["ah_local_calls_complete_local_call"]=("0","native_views","local_presentation_activation")
@@ -237,10 +248,11 @@ FAULTS["ah_local_next"]=("0","exact_android","ah_local_script_serial")
 
 FAULTS["ah_local_result"]=("0","native_views","local_presentation_activation")
 FAULTS["ah_local_failure"]=("0","exact_android","ah_carrier_loans")
-for entry in ("ah_call_reserve","ah_call_output","ah_sample_next"):
+for entry in ("ah_call_reserve","ah_call_output"):
     FAULTS[entry]=("0","native_views","local_stream_preserves")
-for entry in ("ah_slot_find","ah_slot_change","ah_local_resume"):
+for entry in ("ah_slot_find","ah_slot_change","ah_local_finish"):
     FAULTS[entry]=("0","ah_promises","ah_simultaneous_requests")
+FAULTS["ah_http_piece"]=("0","exact_android","ah_large_frames")
 FAULTS["plan_values_decode_abi"]=("0","native_views","local_stream_preserves")
 FAULTS["ah_script_prune"]=("0","exact_android","ah_carrier_loans")
 FAULTS["ah_local_batch"]=("6","native_views","local_stream_preserves")

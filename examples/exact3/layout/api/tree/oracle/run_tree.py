@@ -101,7 +101,9 @@ def sources():
             files.append(path)
             evidence.setdefault("includes",{})[name]=hashlib.sha256(path.read_bytes()).hexdigest()
     stage(out)
-    items=[implementation_file(f) for f in files+[here/p for p in production()]]
+    files.extend(here/p for p in production())
+    sources.inputs=files
+    items=[implementation_file(f) for f in files]
     # Import directives must precede all joined private declarations.
     body="\n".join(items)
     import re
@@ -133,7 +135,9 @@ def compare_private():
         shutil.copyfile(source,out/Path(source).name)
     run("rustc",*flags(),out/"refusals.rs",f"-Lnative={out}","-lstatic=tree","-o",out/"refusals",cwd=rust)
     evidence["rung2"]["refusals"]=int(run("./refusals"))
-    counts=list(map(int,run("./bitmap").split()))
+    *counts,edges,appends,polls=map(int,run("./bitmap").split())
+    assert len(counts)==3 and edges>=24 and appends>0 and polls>=sum(counts)+edges+appends
+    evidence["rung2"]["bitmap_state"]=dict(edges=edges,appends=appends,polls=polls,seed="0x9b709385")
     assert sum(counts)>=200000 and min(counts)>0
     evidence["rung2"]["bitmap_ops"]=counts
     evidence["rung2"]["case_mappings"],evidence["rung2"]["debug_scalars"]=map(int,run("./unicode").split())
@@ -299,6 +303,9 @@ def check():
                   ("bit=la_tree_next(m:, h:, r:, start: bit+1)", "bit=LA_TREE_NONE"),
                   ("if refusal!=0: return refusal","if refusal!=0: return 0")])
     extra={
+        "m[r+37]!=0: return 2":("m[r+37]!=0: return 0","nan_subtree"),
+        "g.count<128:":("g.count<127:","insert_limit"),
+        "as_u64(i)==m[r+18] or":("false or","bitmap_append"),
         "m[16]=m[16]+%1":("m[16]=m[16]+%2","dimension_reads"),
         "m[10]=m[10]+1":("m[10]=m[10]+2","vertical_path"),
         "if t.properties.present: hints.unproven_natural_height":("if false: hints.unproven_natural_height","restyle"),

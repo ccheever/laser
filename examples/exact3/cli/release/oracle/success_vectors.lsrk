@@ -1,0 +1,35 @@
+fn xcli_success_case(step,status: u32,previous,tool,commit: Slice[u8],sequence,age,ahead: u64,warn: bool,expected: Slice[u8]) -> bool:
+	facets fuel
+	var d: FixedArray[u8,1024]=fixed_new()
+	var reply=XcliProviderSuccess(step: 0,result: 0,text: 0,head_age_warning: 0)
+	let n=xcli_update_success(step:,status:,previous:,tool:,commit:,sequence:,age:,ahead:,warn:,edit d: d.as_mut_slice(),edit reply:)
+	if n!=as_i64(expected.len)+4 or not d.as_slice().eq_at(4,expected): return false
+	if reply.text!=8+expected.read_u32_le(0) or reply.result!=4 or reply.step!=step: return false
+	if (reply.head_age_warning!=0)!=warn: return false
+	let edge=reply.text+4+320+previous.len+tool.len
+	for cap in 0..<edge:
+		if cap!=0 and cap!=reply.text+3 and cap!=reply.text+4 and cap!=edge-1: continue
+		reply.result=0
+		let m=xcli_update_success(step:,status:,previous:,tool:,commit:,sequence:,age:,ahead:,warn:,edit d: d.as_mut_slice().take_mut(cap),edit reply:)
+		if m != -1 or reply.result!=0: return false
+	return true
+
+pub fn test_xcli_success_invalid() -> bool:
+	facets fuel
+	var d: FixedArray[u8,512]=fixed_new()
+	var reply=XcliProviderSuccess(step: 0,result: 0,text: 0,head_age_warning: 0)
+	for i in 0..<6:
+		var step: u32=5
+		var status: u32=0
+		if i==0: step=4
+		if i==1: step=7
+		if i==2: status=3
+		let bad=b"\xff"
+		var a: u32=0
+		var b: u32=0
+		var c: u32=0
+		if i==3: a=1
+		if i==4: b=1
+		if i==5: c=1
+		if xcli_update_success(step:,status:,previous: bad.take(a),tool: bad.take(b),commit: bad.take(c),sequence: 0,age: 0,ahead: 0,warn: false,edit d: d.as_mut_slice(),edit reply:) != -2: return false
+	return reply.result==0

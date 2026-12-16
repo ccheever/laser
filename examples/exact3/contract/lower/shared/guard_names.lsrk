@@ -1,0 +1,52 @@
+from "document.lsrk" import CsAstLease, CsAstEntry, CsAstEdge, cs_ast_open
+from "guard_ops.lsrk" import cs_norm_read, cs_norm_get, cs_norm_len, cs_guard_root_resources
+
+// Input is the original postorder document and one authored Expr ID.
+// Recheck the ranges and child order before translating IDs into offsets.
+// The syntax normalizer places its row-to-offset list at the initial bump.
+// Only the byte prefix for cl_routes_guard_row.requested escapes the call.
+pub fn cl_guard_names(lease: CsAstLease, generation, revision, cond: u32, rows: Slice[u32], cells: Slice[u64], ranges: Slice[u32], kinds: Slice[u8], edges: Slice[u32], text: Slice[u8], edit work: Slice[u64], edit dst: Slice[u8]) -> u32:
+  facets fuel
+  requires generation>0 and cond<4294967295
+  let invalid: u32=4294967295
+  let short: u32=4294967294
+  if lease.generation!=generation or lease.revision!=revision or lease.errors!=0: return invalid
+  if lease.root>=lease.rows or cond>=lease.root: return invalid
+  if rows.len/4!=lease.rows or cells.len!=lease.cells or kinds.len!=lease.ranges: return invalid
+  if edges.len!=lease.edges or text.len!=lease.bytes: return invalid
+  if rows[4*cond]!=58 or rows[4*lease.root]!=20: return invalid
+  var entries: Arena[CsAstEntry]=arena_new(0)
+  var links: Arena[CsAstEdge]=arena_new(0)
+  let checked=cs_ast_open(generation:, edit entries:, edit links:, rows:, cells:, ranges:, kinds:, edges:, text:)
+  if checked.generation!=generation: return invalid
+  if work.len<2: return short
+  let ids: u32=2
+  work[0]=as_u64(ids)
+  work[1]=0
+  let file=cs_norm_read(edit a: work, root: lease.root, rows:, cells:, ranges:, edges:, buf: text)
+  if file==0 or work[0]==0: return short
+  let expr=cs_norm_get(a: work, x: ids, i: cond)
+  if expr==0: return invalid
+  let found=cs_guard_root_resources(edit a: work, file:, cond: expr)
+  if work[0]==0 or found==0: return short
+  let count=cs_norm_len(a: work, x: found)
+  var size: u32=0
+  for i in 0..<count:
+    let name=cs_norm_get(a: work, x: found, i:)
+    let n=cs_norm_len(a: work, x: name)
+    if dst.len-size<9 or n>dst.len-size-9: return short
+    size+=9+n
+  if size>=short: return short
+  var p: u32=0
+  for i in 0..<count:
+    let name=cs_norm_get(a: work, x: found, i:)
+    let n=cs_norm_len(a: work, x: name)
+    dst[p]=0
+    for j in 0..<4:
+      dst[p+1+j]=as_u8(n>>(8*j))
+      dst[p+5+j]=0
+    p+=9
+    for j in 0..<n:
+      dst[p+j]=as_u8(cs_norm_get(a: work, x: name, i: j))
+    p+=n
+  return p

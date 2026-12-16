@@ -1,0 +1,108 @@
+// Host-native values arrive in declaration order. No keys, quoting,
+// field-name mapping or JSON recursion are required at the boundary.
+// Tag 1 is framed UTF-8, 2 is u64 LE, 3 and 4 carry a child count,
+// 5 is None and 6..16 are the public enum variants.
+fn dg_wire_variant(edit p: DgState, edit b: Slice[u8], tag: u8) -> u64:
+	facets no_gc, fuel
+	if tag==6: return dg_copy(edit p:, edit b:, v: b"finding")
+	if tag==7: return dg_copy(edit p:, edit b:, v: b"usage")
+	if tag==8: return dg_copy(edit p:, edit b:, v: b"environment")
+	if tag==9: return dg_copy(edit p:, edit b:, v: b"internal")
+	if tag==10: return dg_copy(edit p:, edit b:, v: b"error")
+	if tag==11: return dg_copy(edit p:, edit b:, v: b"warning")
+	if tag==12: return dg_copy(edit p:, edit b:, v: b"machine-applicable")
+	if tag==13: return dg_copy(edit p:, edit b:, v: b"possibly-wrong")
+	if tag==14: return dg_copy(edit p:, edit b:, v: b"none")
+	if tag==15: return dg_copy(edit p:, edit b:, v: b"edit")
+	return dg_copy(edit p:, edit b:, v: b"command")
+
+// Slot 14 tracks children yet to arrive, then the positional field
+// cursor. Parent links serve as the stack even for deep consequences.
+fn dg_read_values(edit p: DgState, edit t: Slice[u64], edit b: Slice[u8], s: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var r=dg_reader()
+	var parent: u32=0
+	while r.i<s.len:
+		let tag=s[r.i]
+		r.i+=1
+		var kind=as_u64(tag)
+		var value: u64=0
+		var count: u32=0
+		if tag==1:
+			let span=dg_part(s:, edit r:)
+			if r.bad: return false
+			let v=s.tail(as_u32(span)).take(dg_len(span))
+			if not dg_utf(v): return false
+			value=dg_copy(edit p:, edit b:, v:)
+		else if tag==2:
+			if s.len-r.i<8: return false
+			value=as_u64(s.read_u32_le(r.i))|(as_u64(s.read_u32_le(r.i+4))<<32)
+			r.i+=8
+		else if tag==3 or tag==4:
+			if s.len-r.i<4: return false
+			count=s.read_u32_le(r.i)
+			r.i+=4
+		else if tag>=6 and tag<=16:
+			kind=1
+			value=dg_wire_variant(edit p:, edit b:, tag:)
+		else if tag!=5: return false
+		if p.err!=0: return false
+		let n=dg_add(edit p:, edit t:, parent:, key: 0, kind:, val: value)
+		if n==0: return false
+		if tag==4: t[n+15]=1
+		if parent!=0: t[parent+14]=t[parent+14]-1
+		t[n+14]=as_u64(count)
+		if count!=0: parent=n
+		while parent!=0 and t[parent+14]==0:
+			parent=as_u32(t[parent+6])
+		if parent==0: return r.i==s.len
+	return false
+
+fn dg_value_tag(t: Slice[u64], b: Slice[u8], n: u32) -> u8:
+	facets no_gc, fuel
+	let key=t[n+1]
+	let v=t[n+2]
+	if dg_eq(b:, a: key, v: b"class"): return as_u8(5+dg_class(b:, a: v))
+	if dg_eq(b:, a: key, v: b"severity"): return as_u8(9+dg_severity(b:, a: v))
+	if dg_eq(b:, a: key, v: b"applicability"): return as_u8(11+dg_level(b:, a: v))
+	if dg_eq(b:, a: key, v: b"kind"):
+		if dg_eq(b:, a: v, v: b"edit"): return 15
+		return 16
+	return 1
+
+fn dg_write_values(t: Slice[u64], b: Slice[u8], root: u32, edit w: DgWriter, edit dst: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var n=root
+	while not w.full:
+		var tag=as_u8(t[n])
+		if tag==1: tag=dg_value_tag(t:, b:, n:)
+		let _=dg_byte(edit w:, edit dst:, x: tag)
+		if tag==1:
+			let _=dg_frame(edit w:, edit dst:, b:, a: t[n+2])
+		else if tag==2:
+			let _=dg_size(edit w:, edit dst:, n: as_u32(t[n+2]))
+			let _=dg_size(edit w:, edit dst:, n: as_u32(t[n+2]>>32))
+		else if tag==3 or tag==4:
+			let _=dg_size(edit w:, edit dst:, n: dg_count(t:, n:))
+			if t[n+3]!=0:
+				n=dg_first(t:, n:)
+				continue
+		while n!=root and t[n+5]==0:
+			n=as_u32(t[n+6])
+		if n==root: return not w.full
+		n=dg_next(t:, n:)
+	return false
+
+// Build all immutable bytes once. Runtime K selects a borrowed range
+// for describe without interning an owned String in the host.
+fn dg_labels(edit w: DgWriter, edit dst: Slice[u8], level: u32) -> bool:
+	facets no_gc, fuel
+	for i in 1..<4:
+		let start=w.pos
+		if not dg_describe(edit w:, edit dst:, level: i): return false
+		if i==level:
+			let end=w.pos
+			w.pos=0
+			let _=dg_size(edit w:, edit dst:, n: start)
+			return dg_size(edit w:, edit dst:, n: end)
+	return true

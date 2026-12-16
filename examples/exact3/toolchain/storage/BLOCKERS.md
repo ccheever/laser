@@ -38,6 +38,15 @@ cache.lsrk:   [LSR0101] Error line 5:1 (185..234): unknown type `XtcManifest`
 
 ## Friction
 
+A kind-2 exact-fit read asks for one extra byte to detect EOF.
+I wanted `var buf: FixedArray[u8,1048577]=fixed_new()` for this test.
+The compiler reported `[LSR0102] FixedArray[T, N] requires positive
+integer length N <= 1048576`. The replay lends 1,048,576 bytes and
+calls xtc_storage_read for the final capacity-only request after checking
+its offset and size. The native test exercises the real grow and read
+with both file sizes. The isolated Wasm test links with a 2 MiB stack.
+Production sources are unchanged.
+
 The first joint edit signature for the chain used
 `edit row, ids: Slice[u64]`. The compiler reported
 

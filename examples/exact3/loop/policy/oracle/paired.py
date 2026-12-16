@@ -37,6 +37,11 @@ def prepare():
 
 # Redirect just a binding argument, never the adapter argument. A healthy
 # adapter must return the new K answer even when stock would return the old one.
+extensions={
+ 'page':('lo_policy_page','head','b"leaf"','Err(crate::original().row(&"z".repeat(65537)).unwrap_err())'),
+ 'borrowed':('lo_policy_borrowed_error','files','&[]','crate::stock_read_error("read failed")'),
+}
+owners_of_probe={'page':'row','borrowed':'observe'}
 controls={
  'parse':('lo_policy_parse','s','b"owner=[]"','match crate::stock_owners::Owners::parse(text) { Err(msg)=>Err(msg), Ok(_)=>k_result }'),
  'row':('lo_policy_view','path','b"leaf"','Err(crate::original().row(path).unwrap_err())'),
@@ -54,7 +59,7 @@ controls={
 def compile_pair(cmd, fault=None, optimized=False):
     binding=(work/'abi/policy.rs').read_text()
     if not optimized:
-        for key,(fn,arg,value,_) in controls.items():
+        for key,(fn,arg,value,_) in (controls|extensions).items():
             pos=binding.index('{',binding.index('pub fn '+fn+'('))+1
             binding=binding[:pos]+f'\nlet {arg}=if crate::shift("{key}") {{ {value} }} else {{ {arg} }};'+binding[pos:]
     (work/'paired_abi.rs').write_text(binding)
@@ -62,21 +67,22 @@ def compile_pair(cmd, fault=None, optimized=False):
     for name in ['pieces','owners']:
         s=(here/'adapter'/f'{name}.rs').read_text().replace('/abi/policy.rs','/paired_abi.rs')
         entries+=re.findall(r'entered\("([^"]+)"\)',s)
-        if fault and f'entered("{fault}")' in s:
+        entry=owners_of_probe.get(fault,fault)
+        if fault and f'entered("{entry}")' in s:
             # Put the genuine stock answer after the call, including after any early return.
-            pos=s.index(f'entered("{fault}")')
+            pos=s.index(f'entered("{entry}")')
             start=s.rindex('pub',0,pos)
             indent=s[s.rindex('\n',0,start)+1:start]
             a=s.index('{',start)+1
             b=s.index('\n'+indent+'}',pos)
-            s=s[:a]+'\nlet k_result=(||{'+s[a:b]+'\n})();\nif std::hint::black_box(false){return k_result;}\n'+controls[fault][-1]+s[b:]
+            s=s[:a]+'\nlet k_result=(||{'+s[a:b]+'\n})();\nif std::hint::black_box(false){return k_result;}\n'+(controls|extensions)[fault][-1]+s[b:]
         (work/f'pair_{name}.rs').write_text(s)
     assert sorted(entries)==sorted(controls),entries
     subprocess.run(cmd+(['-O'] if optimized else []),cwd=work,check=True)
     return sorted(entries)
 
 def probe(cmd):
-    entries=compile_pair(cmd)
+    entries=compile_pair(cmd)+sorted(extensions)
     for key in entries:
         subprocess.run(['./pair','probe',key],cwd=work,check=True)
     refused=[]
@@ -91,8 +97,11 @@ def check(mode):
     cmd=prepare()
     if mode=='controls': return probe(cmd)
     compile_pair(cmd,optimized=True)
+    review=subprocess.check_output(['./pair','review'],cwd=work)
+    assert review==(here/'review.jsonl').read_bytes(), 'review inputs differ from stock'
     count=2000 if mode=='quick' else 1_000_000
     result=json.loads(subprocess.check_output(['./pair',str(count)],cwd=work))
     assert min(result['inputs'].values())>=count
+    result['review_vectors']=len(review.splitlines())
     if mode!='quick': result['controls']=probe(cmd)
     return result

@@ -1,0 +1,81 @@
+// Two ancestors, the element, then either a shorthand walk or a
+// provider request. Inject a single reply or identity fault per run.
+fn cl_dr_ask_test(mode: u32) -> bool:
+  var within: FixedArray[u32,2]=fixed_new()
+  within[1]=1
+  var cursor: FixedArray[u64,12]=fixed_new()
+  var verdicts: FixedArray[u32,2]=fixed_new()
+  var passed: FixedArray[u8,2]=fixed_new()
+  var reply: FixedArray[u64,5]=fixed_new()
+  verdicts[0]=91
+  verdicts[1]=CL_NONE
+  var count: u32=0
+  var target: u32=5
+  if mode==5 or mode==6: target=0
+  var who: u32=3
+  var generation: u64=4
+  var width: u32=12
+  var limit: u32=2
+  if mode==7: width=11
+  if mode==8: limit=1
+  if mode==9: verdicts[1]=8
+  if mode==10: generation=0
+  if mode==11: who=CL_NONE
+  for i in 0..<7:
+    let op=cl_rows_ask(generation:,context: who,ordinal: 1,target:,inherited: mode==4,fonts: true,computed: mode==3,name: b"padding",within: within.as_slice(),styles: b"ab",reply: reply.as_slice().take(count),edit cursor: cursor.as_mut_slice().take_mut(width),edit verdicts: verdicts.as_mut_slice(),edit passed: passed.as_mut_slice().take_mut(limit))
+    if mode>=7 and mode<=11: return op==CL_NONE
+    if mode>=12 and i==1: return op==CL_NONE and verdicts[1]==CL_NONE
+    if verdicts[0]!=91 or cursor[0]!=4: return false
+    if op==11:
+      if cursor[8]!=11: return false
+      if mode==1: return i==2 and verdicts[1]==CL_NONE-2 and passed[1]==0 and cursor[10]==4294967295
+      if mode==2: return i==4 and verdicts[1]==12 and passed[1]==0 and cursor[10]==1 and cursor[11]==7
+      if verdicts[1]!=CL_NONE-1 or passed[1]!=1 or cursor[10]!=4294967295 or cursor[11]!=4294967295: return false
+      if mode==4: return i==0
+      if mode==3: return i==4
+      return i==5
+    if cursor[1]!=3 or cursor[2]!=1 or cursor[3]!=as_u64(i) or cursor[8]!=as_u64(op): return false
+    if i<3:
+      if cursor[4]!=as_u64(i) or cursor[9]!=as_u64(i) or cursor[5]!=4294967295: return false
+      if i<2 and op!=8: return false
+      if i==2 and op!=9: return false
+    else:
+      if cursor[5]!=42 or cursor[4]!=3: return false
+      if mode==3:
+        if op!=5: return false
+      else if mode==5 or mode==6:
+        if i==3 and op!=10: return false
+        if i==4 and (op!=mode+1 or cursor[6]!=as_u64(7-mode)): return false
+      else if op!=4 or cursor[7]!=as_u64(i-3) or cursor[9]!=as_u64(94+i): return false
+    count=5
+    reply[0]=as_u64(op)
+    reply[1]=cursor[3]
+    reply[2]=42
+    reply[3]=4294967295
+    reply[4]=12
+    if mode==1 and i==1: reply[3]=7
+    if mode==2 and i==3: reply[3]=7
+    if op==10: reply[2]=as_u64(6-mode)
+    if mode==12: generation=5
+    if mode==13: who=2
+    if mode==14: count=4
+    if mode==15: reply[0]=9
+    if mode==16: reply[1]=1
+    if mode==17: reply[2]=4294967296
+    if mode==18: reply[3]=4294967296
+    if mode==19: reply[4]=4294967296
+    if mode==20: cursor[2]=0
+    if mode==21: cursor[4]=4
+    if mode==22: cursor[5]=4294967296
+    if mode==23: cursor[6]=3
+    if mode==24: cursor[7]=3
+    if mode==25: cursor[9]=1
+    if mode==26: cursor[4]=1
+    if mode==27: count=0
+  return false
+
+@export_abi
+pub fn test_cl_design_rows_ask() -> bool:
+  for i in 0..<28:
+    if not cl_dr_ask_test(mode: i): return false
+  return true

@@ -1,41 +1,41 @@
 file	line	class	was	became	result	seconds	source
 selection.lsrk	5	1	base_validate(name)!=as_u64(name.len)	true	refused	5	if base_validate(name)!=as_u64(name.len): return 0xffffffff
-selection.lsrk	9	1	==	!=	refused	3	if name.len==11 and name.eq_at(0,b"postMessage"): return 4
-selection.lsrk	10	1	name.len==15 and name.eq_at(0,b"sendGameMessage")	false	refused	5	if name.len==15 and name.eq_at(0,b"sendGameMessage"): return 5
+selection.lsrk	9	1	==	!=	refused	4	if name.len==11 and name.eq_at(0,b"postMessage"): return 4
+selection.lsrk	10	1	name.len==15 and name.eq_at(0,b"sendGameMessage")	false	refused	4	if name.len==15 and name.eq_at(0,b"sendGameMessage"): return 5
 selection.lsrk	11	1	and	or	refused	5	if name.len==9 and name.eq_at(0,b"showModal"): return 6
-selection.lsrk	13	1	name.len==5 and name.eq_at(0,b"focus")	true	refused	5	if name.len==5 and name.eq_at(0,b"focus"): return 8
-selection.lsrk	18	1	and	or	refused	5	if name.len==14 and name.eq_at(0,b"preventDefault"): return 13
-selection.lsrk	19	1	name.len==15 and name.eq_at(0,b"stopPropagation")	true	refused	7	if name.len==15 and name.eq_at(0,b"stopPropagation"): return 14
+selection.lsrk	13	1	name.len==5 and name.eq_at(0,b"focus")	true	refused	6	if name.len==5 and name.eq_at(0,b"focus"): return 8
+selection.lsrk	18	1	and	or	refused	4	if name.len==14 and name.eq_at(0,b"preventDefault"): return 13
+selection.lsrk	19	1	name.len==15 and name.eq_at(0,b"stopPropagation")	true	refused	4	if name.len==15 and name.eq_at(0,b"stopPropagation"): return 14
 selection.lsrk	29	1	==	!=	refused	4	return not (tag==1 or tag==2 or tag==12 or tag==6 or tag==7 or tag==11 or tag==10)
 selection.lsrk	46	1	module_cmd!=0	true	refused	3	if module_cmd!=0: return 1025
-selection.lsrk	49	1	==	!=	refused	3	if tag==8: return 17
-selection.lsrk	52	1	tag==11	false	refused	4	if tag==11: return 257
-selection.lsrk	53	1	tag==12	true	refused	2	if tag==12: return 4097
-selection.lsrk	55	1	==	!=	refused	4	if tag==16: return 145
-selection.lsrk	60	1	and	or	refused	3	if close!=0 or (shows!=0 and stores!=0): return 8
-selection.lsrk	72	1	==	!=	refused	2	if props[i]==45: return true
-selection.lsrk	82	1	not	(removed)	refused	2	if not web_commands_browser(bits): return 0
-selection.lsrk	102	1	argc!=2	true	refused	3	if argc!=2: return 21
+selection.lsrk	49	1	==	!=	refused	5	if tag==8: return 17
+selection.lsrk	52	1	tag==11	false	refused	5	if tag==11: return 257
+selection.lsrk	53	1	tag==12	true	refused	5	if tag==12: return 4097
+selection.lsrk	55	1	==	!=	refused	7	if tag==16: return 145
+selection.lsrk	60	1	and	or	refused	4	if close!=0 or (shows!=0 and stores!=0): return 8
+selection.lsrk	72	1	==	!=	refused	5	if props[i]==45: return true
+selection.lsrk	82	1	not	(removed)	refused	4	if not web_commands_browser(bits): return 0
+selection.lsrk	102	1	argc!=2	true	refused	5	if argc!=2: return 21
 selection.lsrk	107	1	tag==5	true	refused	4	if tag==5: return tag
 selection.lsrk	114	1	==	!=	refused	5	if (tag==13 or tag==14) and argc==0:
-selection.lsrk	114	1	(tag==13 or tag==14) and argc==0	false	refused	3	if (tag==13 or tag==14) and argc==0:
-selection.lsrk	115	1	web_events_keyboard(event) or event==9	true	refused	4	if web_events_keyboard(event) or event==9: return tag
-selection.lsrk	116	1	tag==13 and (event==48 or event==38)	false	refused	4	if tag==13 and (event==48 or event==38): return tag
-selection.lsrk	118	1	==	!=	refused	3	if tag==8 or tag==9:
-selection.lsrk	121	1	tag==12 and argc==1	true	refused	5	if tag==12 and argc==1: return tag
-selection.lsrk	121	1	and	or	refused	3	if tag==12 and argc==1: return tag
-selection.lsrk	123	1	argc>1	true	refused	5	if argc>1: return 26
-selection.lsrk	126	1	argc!=1	true	refused	3	if argc!=1: return 28
-selection.lsrk	147	1	i!=arg.len	true	refused	3	if i!=arg.len: return -2
-selection.lsrk	151	1	==	!=	refused	4	return c==32 or c==10 or c==13 or c==9
+selection.lsrk	114	1	(tag==13 or tag==14) and argc==0	false	refused	5	if (tag==13 or tag==14) and argc==0:
+selection.lsrk	115	1	web_events_keyboard(event) or event==9	true	refused	5	if web_events_keyboard(event) or event==9: return tag
+selection.lsrk	116	1	tag==13 and (event==48 or event==38)	false	refused	5	if tag==13 and (event==48 or event==38): return tag
+selection.lsrk	118	1	==	!=	refused	4	if tag==8 or tag==9:
+selection.lsrk	121	1	tag==12 and argc==1	true	refused	4	if tag==12 and argc==1: return tag
+selection.lsrk	121	1	and	or	refused	5	if tag==12 and argc==1: return tag
+selection.lsrk	123	1	argc>1	true	refused	4	if argc>1: return 26
+selection.lsrk	126	1	argc!=1	true	refused	5	if argc!=1: return 28
+selection.lsrk	147	1	i!=arg.len	true	refused	5	if i!=arg.len: return -2
+selection.lsrk	151	1	==	!=	refused	5	return c==32 or c==10 or c==13 or c==9
 selection.lsrk	165	1	argc==2	true	refused	4	if argc==2:
-selection.lsrk	165	1	argc==2	false	refused	3	if argc==2:
-selection.lsrk	169	1	==	!=	refused	3	else if op==4:
+selection.lsrk	165	1	argc==2	false	refused	5	if argc==2:
+selection.lsrk	169	1	==	!=	refused	5	else if op==4:
 selection.lsrk	205	1	argc!=0	true	refused	4	if argc!=0:
-selection.lsrk	210	1	scoped==0 and ordered==0	false	refused	6	if scoped==0 and ordered==0:
-selection.lsrk	233	1	accept(tags[i])	false	refused	1	if accept(tags[i]): return true
-selection.lsrk	261	1	==	!=	refused	6	if op==33 and (arg==31 or arg==32):
+selection.lsrk	210	1	scoped==0 and ordered==0	false	refused	5	if scoped==0 and ordered==0:
+selection.lsrk	233	1	accept(tags[i])	false	refused	0	if accept(tags[i]): return true
+selection.lsrk	261	1	==	!=	refused	4	if op==33 and (arg==31 or arg==32):
 selection.lsrk	261	1	or	and	refused	4	if op==33 and (arg==31 or arg==32):
-selection.lsrk	277	1	code==22	false	refused	3	if code==22: return web_events_copy(s: b"openWindow needs a url and optional reuse flag", edit dst:)
-selection.lsrk	287	1	code==27	false	refused	7	else if code==27:
-selection.lsrk	287	1	code==27	true	refused	3	else if code==27:
+selection.lsrk	277	1	code==22	false	refused	4	if code==22: return web_events_copy(s: b"openWindow needs a url and optional reuse flag", edit dst:)
+selection.lsrk	287	1	code==27	false	refused	5	else if code==27:
+selection.lsrk	287	1	code==27	true	refused	6	else if code==27:

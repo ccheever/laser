@@ -1,0 +1,198 @@
+from "api.lsrk" import KsGrammar, ks_grammar_new, ks_timeline_is_linked, ks_timeline_link, ks_timeline_grammar
+
+fn ks_tc_parse(input: Slice[u8]) -> bool:
+	facets fuel
+	let kind=as_u32(input[0])
+	let n=as_u32(input[2])
+	let css=input.tail(3).take(n)
+	let want=input.tail(3+n)
+	var words: FixedArray[u64,5]=fixed_new()
+	var text: FixedArray[u8,64]=fixed_new()
+	var state=ks_grammar_new()
+	if ks_timeline_grammar(state:,kind:,css:,edit values: words.as_mut_slice(),edit dst: text.as_mut_slice())!= -1: return false
+	if not ks_timeline_link(edit state:) or ks_timeline_link(edit state:): return false
+	let result=ks_timeline_grammar(state:,kind:,css:,edit values: words.as_mut_slice(),edit dst: text.as_mut_slice())
+	if input[1]==0: return result== -1
+	if result!=as_i64(want.len) or not text.as_slice().eq_at(0,want): return false
+	let size=ks_timeline_grammar(state:,kind:,css:,edit values: words.as_mut_slice(),edit dst: text.as_mut_slice().take_mut(0))
+	return size== -2-result
+
+@export_abi
+pub fn test_clock_link() -> bool:
+	facets fuel
+	var state=ks_grammar_new()
+	if state.flags!=0 or ks_timeline_is_linked(state): return false
+	state.flags=0x8000000000000002
+	if ks_timeline_is_linked(state) or not ks_timeline_link(edit state:): return false
+	if state.flags!=0x8000000000000003 or not ks_timeline_is_linked(state): return false
+	if ks_timeline_link(edit state:) or state.flags!=0x8000000000000003: return false
+	var words: FixedArray[u64,5]=fixed_new()
+	var text: FixedArray[u8,16]=fixed_new()
+	words[0]=47
+	if ks_timeline_grammar(state:,kind: 6,css: b"view()",edit values: words.as_mut_slice(),edit dst: text.as_mut_slice())!= -1 or words[0]!=47: return false
+	if ks_timeline_grammar(state:,kind: 1,css: b"--a\xff",edit values: words.as_mut_slice(),edit dst: text.as_mut_slice())!= -1 or words[0]!=47: return false
+	if ks_timeline_grammar(state:,kind: 1,css: b"auto",edit values: words.as_mut_slice().take_mut(4),edit dst: text.as_mut_slice())!= -1: return false
+	return words[0]==47 and not ks_timeline_is_linked(ks_grammar_new())
+
+@export_abi
+pub fn test_separate_animation_sessions() -> bool:
+	facets fuel
+	var a=ks_grammar_new()
+	var b=ks_grammar_new()
+	var words: FixedArray[u64,5]=fixed_new()
+	var text: FixedArray[u8,6]=fixed_new()
+	if not ks_timeline_link(edit state: a): return false
+	if ks_timeline_grammar(state: a,kind: 1,css: b"view()",edit values: words.as_mut_slice(),edit dst: text.as_mut_slice())!=6: return false
+	if ks_timeline_grammar(state: b,kind: 1,css: b"view()",edit values: words.as_mut_slice(),edit dst: text.as_mut_slice())!= -1: return false
+	if not ks_timeline_link(edit state: b): return false
+	return ks_timeline_grammar(state: b,kind: 1,css: b"view()",edit values: words.as_mut_slice(),edit dst: text.as_mut_slice())==6
+
+@export_abi
+pub fn test_animation_0() -> bool:
+	facets fuel
+	return ks_tc_parse(b"\x00\x01\x03\x2d\x2d\x78\x2d\x2d\x78\x20\x79")
+
+@export_abi
+pub fn test_animation_1() -> bool:
+	facets fuel
+	return ks_tc_parse(b"\x00\x01\x07\x2d\x2d\x70\x61\x6e\x20\x78\x2d\x2d\x70\x61\x6e\x20\x78")
+
+@export_abi
+pub fn test_animation_2() -> bool:
+	facets fuel
+	return ks_tc_parse(b"\x00\x01\x04\x6e\x6f\x6e\x65\x6e\x6f\x6e\x65")
+
+@export_abi
+pub fn test_animation_3() -> bool:
+	facets fuel
+	return ks_tc_parse(b"\x00\x00\x03\x62\x61\x64")
+
+@export_abi
+pub fn test_animation_4() -> bool:
+	facets fuel
+	return ks_tc_parse(b"\x00\x00\x05\x2d\x2d\x78\x20\x7a")
+
+@export_abi
+pub fn test_animation_5() -> bool:
+	facets fuel
+	return ks_tc_parse(b"\x01\x01\x04\x61\x75\x74\x6f\x61\x75\x74\x6f")
+
+@export_abi
+pub fn test_animation_6() -> bool:
+	facets fuel
+	return ks_tc_parse(b"\x01\x01\x06\x76\x69\x65\x77\x28\x29\x76\x69\x65\x77\x28\x29")
+
+@export_abi
+pub fn test_animation_7() -> bool:
+	facets fuel
+	return ks_tc_parse(b"\x01\x01\x1c\x2d\x65\x78\x61\x63\x74\x2d\x63\x6c\x6f\x63\x6b\x28\x20\x50\x65\x6e\x64\x69\x6e\x67\x2d\x57\x6f\x72\x6b\x20\x29\x2d\x65\x78\x61\x63\x74\x2d\x63\x6c\x6f\x63\x6b\x28\x50\x65\x6e\x64\x69\x6e\x67\x2d\x57\x6f\x72\x6b\x29")
+
+@export_abi
+pub fn test_animation_8() -> bool:
+	facets fuel
+	return ks_tc_parse(b"\x01\x01\x03\x2d\x2d\x61\x2d\x2d\x61")
+
+@export_abi
+pub fn test_animation_9() -> bool:
+	facets fuel
+	return ks_tc_parse(b"\x01\x00\x07\x63\x6c\x6f\x63\x6b\x28\x29")
+
+@export_abi
+pub fn test_animation_10() -> bool:
+	facets fuel
+	return ks_tc_parse(b"\x02\x01\x04\x6e\x6f\x6e\x65\x6e\x6f\x6e\x65")
+
+@export_abi
+pub fn test_animation_11() -> bool:
+	facets fuel
+	return ks_tc_parse(b"\x02\x01\x03\x61\x6c\x6c\x61\x6c\x6c")
+
+@export_abi
+pub fn test_animation_12() -> bool:
+	facets fuel
+	return ks_tc_parse(b"\x02\x01\x07\x2d\x2d\x61\x2c\x2d\x2d\x62\x2d\x2d\x61\x2c\x20\x2d\x2d\x62")
+
+@export_abi
+pub fn test_animation_13() -> bool:
+	facets fuel
+	return ks_tc_parse(b"\x02\x01\x0d\x2d\x2d\x61\x2c\x20\x2d\x2d\x62\x2c\x20\x2d\x2d\x63\x2d\x2d\x61\x2c\x20\x2d\x2d\x62\x2c\x20\x2d\x2d\x63")
+
+@export_abi
+pub fn test_animation_14() -> bool:
+	facets fuel
+	return ks_tc_parse(b"\x02\x00\x07\x75\x6e\x62\x6f\x75\x6e\x64")
+
+@export_abi
+pub fn test_animation_15() -> bool:
+	facets fuel
+	return ks_tc_parse(b"\x03\x01\x04\x6e\x6f\x6e\x65\x6e\x6f\x6e\x65")
+
+@export_abi
+pub fn test_animation_16() -> bool:
+	facets fuel
+	return ks_tc_parse(b"\x03\x01\x05\x2d\x2d\x6f\x6e\x65\x2d\x2d\x6f\x6e\x65")
+
+@export_abi
+pub fn test_animation_17() -> bool:
+	facets fuel
+	return ks_tc_parse(b"\x03\x01\x05\x2d\x2d\x61\x2d\x62\x2d\x2d\x61\x2d\x62")
+
+@export_abi
+pub fn test_animation_18() -> bool:
+	facets fuel
+	return ks_tc_parse(b"\x03\x00\x08\x73\x63\x72\x6f\x6c\x6c\x28\x29")
+
+@export_abi
+pub fn test_animation_19() -> bool:
+	facets fuel
+	return ks_tc_parse(b"\x03\x00\x02\x2d\x2d")
+
+@export_abi
+pub fn test_animation_20() -> bool:
+	facets fuel
+	return ks_tc_parse(b"\x04\x01\x06\x6e\x6f\x72\x6d\x61\x6c\x6e\x6f\x72\x6d\x61\x6c")
+
+@export_abi
+pub fn test_animation_21() -> bool:
+	facets fuel
+	return ks_tc_parse(b"\x04\x01\x12\x65\x6e\x74\x72\x79\x20\x30\x25\x20\x65\x78\x69\x74\x20\x31\x30\x30\x25\x65\x6e\x74\x72\x79\x20\x30\x25\x20\x65\x78\x69\x74\x20\x31\x30\x30\x25")
+
+@export_abi
+pub fn test_animation_22() -> bool:
+	facets fuel
+	return ks_tc_parse(b"\x04\x01\x08\x34\x30\x70\x78\x20\x30\x70\x78\x34\x30\x70\x78\x20\x30\x70\x78")
+
+@export_abi
+pub fn test_animation_23() -> bool:
+	facets fuel
+	return ks_tc_parse(b"\x04\x01\x05\x31\x30\x20\x31\x32\x31\x30\x70\x78\x20\x31\x32\x70\x78")
+
+@export_abi
+pub fn test_animation_24() -> bool:
+	facets fuel
+	return ks_tc_parse(b"\x04\x00\x02\x6e\x6f")
+
+@export_abi
+pub fn test_animation_25() -> bool:
+	facets fuel
+	return ks_tc_parse(b"\x05\x01\x04\x61\x75\x74\x6f\x61\x75\x74\x6f")
+
+@export_abi
+pub fn test_animation_26() -> bool:
+	facets fuel
+	return ks_tc_parse(b"\x05\x01\x06\x32\x70\x78\x20\x34\x25\x32\x70\x78\x20\x34\x25")
+
+@export_abi
+pub fn test_animation_27() -> bool:
+	facets fuel
+	return ks_tc_parse(b"\x05\x01\x07\x35\x70\x78\x20\x35\x70\x78\x35\x70\x78")
+
+@export_abi
+pub fn test_animation_28() -> bool:
+	facets fuel
+	return ks_tc_parse(b"\x05\x01\x04\x2d\x31\x30\x25\x2d\x31\x30\x25")
+
+@export_abi
+pub fn test_animation_29() -> bool:
+	facets fuel
+	return ks_tc_parse(b"\x05\x00\x07\x6f\x6e\x65\x20\x74\x77\x6f")

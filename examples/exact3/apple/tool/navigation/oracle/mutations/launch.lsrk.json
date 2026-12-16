@@ -1,0 +1,420 @@
+{
+ "command": [
+  "kmutate",
+  "launch.lsrk",
+  "--root",
+  ".",
+  "--max",
+  "40",
+  "--jobs",
+  "2",
+  "--run",
+  ". \"$LANE_ROOT/lane-env.sh\" && cat launch.lsrk cases.inc > replay.lsrk && \"$LASER\" test replay.lsrk --pilot-fuel 200000000 --json",
+  "--out",
+  "results.tsv"
+ ],
+ "sha256": "c5126d0a40bacf8c20283beeba7c30afde7b6a12fbd14ffd5d876d5a37b7d416",
+ "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+ "rows": [
+  {
+   "file": "launch.lsrk",
+   "line": "9",
+   "class": "1",
+   "was": ">",
+   "became": ">=",
+   "result": "refused",
+   "seconds": "1",
+   "source": "if kind>2 or base_validate(extra)!=as_u64(extra.len): return 0xffffffff"
+  },
+  {
+   "file": "launch.lsrk",
+   "line": "9",
+   "class": "1",
+   "was": "kind>2 or base_validate(extra)!=as_u64(extra.len)",
+   "became": "false",
+   "result": "refused",
+   "seconds": "1",
+   "source": "if kind>2 or base_validate(extra)!=as_u64(extra.len): return 0xffffffff"
+  },
+  {
+   "file": "launch.lsrk",
+   "line": "9",
+   "class": "1",
+   "was": "or",
+   "became": "and",
+   "result": "refused",
+   "seconds": "1",
+   "source": "if kind>2 or base_validate(extra)!=as_u64(extra.len): return 0xffffffff"
+  },
+  {
+   "file": "launch.lsrk",
+   "line": "10",
+   "class": "1",
+   "was": "!=",
+   "became": "==",
+   "result": "refused",
+   "seconds": "1",
+   "source": "if extra.len!=0 and extra[extra.len-1]!=0: return 0xffffffff"
+  },
+  {
+   "file": "launch.lsrk",
+   "line": "10",
+   "class": "1",
+   "was": "and",
+   "became": "or",
+   "result": "refused",
+   "seconds": "1",
+   "source": "if extra.len!=0 and extra[extra.len-1]!=0: return 0xffffffff"
+  },
+  {
+   "file": "launch.lsrk",
+   "line": "10",
+   "class": "1",
+   "was": "extra.len!=0 and extra[extra.len-1]!=0",
+   "became": "true",
+   "result": "refused",
+   "seconds": "1",
+   "source": "if extra.len!=0 and extra[extra.len-1]!=0: return 0xffffffff"
+  },
+  {
+   "file": "launch.lsrk",
+   "line": "10",
+   "class": "1",
+   "was": "extra.len!=0 and extra[extra.len-1]!=0",
+   "became": "false",
+   "result": "refused",
+   "seconds": "1",
+   "source": "if extra.len!=0 and extra[extra.len-1]!=0: return 0xffffffff"
+  },
+  {
+   "file": "launch.lsrk",
+   "line": "10",
+   "class": "1",
+   "was": "!=",
+   "became": "==",
+   "result": "refused",
+   "seconds": "1",
+   "source": "if extra.len!=0 and extra[extra.len-1]!=0: return 0xffffffff"
+  },
+  {
+   "file": "launch.lsrk",
+   "line": "11",
+   "class": "1",
+   "was": "and",
+   "became": "or",
+   "result": "refused",
+   "seconds": "2",
+   "source": "if kind!=0 and (not at_devices_arg(a) or not at_devices_arg(b)): return 0xffffffff"
+  },
+  {
+   "file": "launch.lsrk",
+   "line": "11",
+   "class": "1",
+   "was": "kind!=0 and (not at_devices_arg(a) or not at_devices_arg(b))",
+   "became": "true",
+   "result": "refused",
+   "seconds": "2",
+   "source": "if kind!=0 and (not at_devices_arg(a) or not at_devices_arg(b)): return 0xffffffff"
+  },
+  {
+   "file": "launch.lsrk",
+   "line": "11",
+   "class": "1",
+   "was": "kind!=0 and (not at_devices_arg(a) or not at_devices_arg(b))",
+   "became": "false",
+   "result": "refused",
+   "seconds": "1",
+   "source": "if kind!=0 and (not at_devices_arg(a) or not at_devices_arg(b)): return 0xffffffff"
+  },
+  {
+   "file": "launch.lsrk",
+   "line": "11",
+   "class": "1",
+   "was": "not",
+   "became": "(removed)",
+   "result": "refused",
+   "seconds": "1",
+   "source": "if kind!=0 and (not at_devices_arg(a) or not at_devices_arg(b)): return 0xffffffff"
+  },
+  {
+   "file": "launch.lsrk",
+   "line": "11",
+   "class": "1",
+   "was": "not",
+   "became": "(removed)",
+   "result": "refused",
+   "seconds": "2",
+   "source": "if kind!=0 and (not at_devices_arg(a) or not at_devices_arg(b)): return 0xffffffff"
+  },
+  {
+   "file": "launch.lsrk",
+   "line": "11",
+   "class": "1",
+   "was": "or",
+   "became": "and",
+   "result": "refused",
+   "seconds": "1",
+   "source": "if kind!=0 and (not at_devices_arg(a) or not at_devices_arg(b)): return 0xffffffff"
+  },
+  {
+   "file": "launch.lsrk",
+   "line": "11",
+   "class": "1",
+   "was": "!=",
+   "became": "==",
+   "result": "refused",
+   "seconds": "2",
+   "source": "if kind!=0 and (not at_devices_arg(a) or not at_devices_arg(b)): return 0xffffffff"
+  },
+  {
+   "file": "launch.lsrk",
+   "line": "12",
+   "class": "1",
+   "was": "==",
+   "became": "!=",
+   "result": "refused",
+   "seconds": "2",
+   "source": "var n=at_simulator_launch(id:,identifier:,tree:,request_tree: kind==1,edit d: dst)"
+  },
+  {
+   "file": "launch.lsrk",
+   "line": "13",
+   "class": "1",
+   "was": "n==0xffffffff",
+   "became": "false",
+   "result": "refused",
+   "seconds": "1",
+   "source": "if n==0xffffffff: return n"
+  },
+  {
+   "file": "launch.lsrk",
+   "line": "13",
+   "class": "1",
+   "was": "n==0xffffffff",
+   "became": "true",
+   "result": "refused",
+   "seconds": "2",
+   "source": "if n==0xffffffff: return n"
+  },
+  {
+   "file": "launch.lsrk",
+   "line": "13",
+   "class": "1",
+   "was": "==",
+   "became": "!=",
+   "result": "refused",
+   "seconds": "1",
+   "source": "if n==0xffffffff: return n"
+  },
+  {
+   "file": "launch.lsrk",
+   "line": "14",
+   "class": "1",
+   "was": "kind!=0",
+   "became": "false",
+   "result": "refused",
+   "seconds": "1",
+   "source": "if kind!=0:"
+  },
+  {
+   "file": "launch.lsrk",
+   "line": "14",
+   "class": "1",
+   "was": "kind!=0",
+   "became": "true",
+   "result": "refused",
+   "seconds": "1",
+   "source": "if kind!=0:"
+  },
+  {
+   "file": "launch.lsrk",
+   "line": "16",
+   "class": "1",
+   "was": "==",
+   "became": "!=",
+   "result": "refused",
+   "seconds": "2",
+   "source": "if kind==1:"
+  },
+  {
+   "file": "launch.lsrk",
+   "line": "16",
+   "class": "1",
+   "was": "kind==1",
+   "became": "false",
+   "result": "refused",
+   "seconds": "2",
+   "source": "if kind==1:"
+  },
+  {
+   "file": "launch.lsrk",
+   "line": "16",
+   "class": "1",
+   "was": "kind==1",
+   "became": "true",
+   "result": "refused",
+   "seconds": "1",
+   "source": "if kind==1:"
+  },
+  {
+   "file": "launch.lsrk",
+   "line": "20",
+   "class": "1",
+   "was": "size==0xffffffff",
+   "became": "false",
+   "result": "refused",
+   "seconds": "2",
+   "source": "if size==0xffffffff: return size"
+  },
+  {
+   "file": "launch.lsrk",
+   "line": "20",
+   "class": "1",
+   "was": "==",
+   "became": "!=",
+   "result": "refused",
+   "seconds": "1",
+   "source": "if size==0xffffffff: return size"
+  },
+  {
+   "file": "launch.lsrk",
+   "line": "20",
+   "class": "1",
+   "was": "size==0xffffffff",
+   "became": "true",
+   "result": "refused",
+   "seconds": "1",
+   "source": "if size==0xffffffff: return size"
+  },
+  {
+   "file": "launch.lsrk",
+   "line": "29",
+   "class": "1",
+   "was": "held",
+   "became": "true",
+   "result": "refused",
+   "seconds": "1",
+   "source": "if held:"
+  },
+  {
+   "file": "launch.lsrk",
+   "line": "29",
+   "class": "1",
+   "was": "held",
+   "became": "false",
+   "result": "refused",
+   "seconds": "2",
+   "source": "if held:"
+  },
+  {
+   "file": "launch.lsrk",
+   "line": "30",
+   "class": "1",
+   "was": "magenta",
+   "became": "true",
+   "result": "refused",
+   "seconds": "2",
+   "source": "if magenta:"
+  },
+  {
+   "file": "launch.lsrk",
+   "line": "30",
+   "class": "1",
+   "was": "magenta",
+   "became": "false",
+   "result": "refused",
+   "seconds": "1",
+   "source": "if magenta:"
+  },
+  {
+   "file": "launch.lsrk",
+   "line": "31",
+   "class": "1",
+   "was": "ready",
+   "became": "false",
+   "result": "refused",
+   "seconds": "2",
+   "source": "if ready: return 5"
+  },
+  {
+   "file": "launch.lsrk",
+   "line": "31",
+   "class": "1",
+   "was": "ready",
+   "became": "true",
+   "result": "refused",
+   "seconds": "1",
+   "source": "if ready: return 5"
+  },
+  {
+   "file": "launch.lsrk",
+   "line": "32",
+   "class": "1",
+   "was": "expired",
+   "became": "false",
+   "result": "refused",
+   "seconds": "1",
+   "source": "if expired: return 6"
+  },
+  {
+   "file": "launch.lsrk",
+   "line": "34",
+   "class": "1",
+   "was": "expired",
+   "became": "false",
+   "result": "refused",
+   "seconds": "1",
+   "source": "if expired: return 4"
+  },
+  {
+   "file": "launch.lsrk",
+   "line": "34",
+   "class": "1",
+   "was": "expired",
+   "became": "true",
+   "result": "refused",
+   "seconds": "1",
+   "source": "if expired: return 4"
+  },
+  {
+   "file": "launch.lsrk",
+   "line": "36",
+   "class": "1",
+   "was": "ready",
+   "became": "false",
+   "result": "refused",
+   "seconds": "2",
+   "source": "if ready: return 2"
+  },
+  {
+   "file": "launch.lsrk",
+   "line": "36",
+   "class": "1",
+   "was": "ready",
+   "became": "true",
+   "result": "refused",
+   "seconds": "1",
+   "source": "if ready: return 2"
+  },
+  {
+   "file": "launch.lsrk",
+   "line": "37",
+   "class": "1",
+   "was": "expired",
+   "became": "true",
+   "result": "refused",
+   "seconds": "2",
+   "source": "if expired: return 3"
+  },
+  {
+   "file": "launch.lsrk",
+   "line": "37",
+   "class": "1",
+   "was": "expired",
+   "became": "false",
+   "result": "refused",
+   "seconds": "2",
+   "source": "if expired: return 3"
+  }
+ ]
+}

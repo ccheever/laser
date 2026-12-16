@@ -1,4 +1,4 @@
-"""Preserve upstream failures as failures, including the stock census."""
+"""Keep both Cargo results and gate on differential parity."""
 from pathlib import Path
 import collections,hashlib,re,shlex,sys
 sys.path.insert(0,str(Path(__file__).parent/'adapter'))
@@ -36,9 +36,19 @@ def check(work,rust,entries):
         row,cases=report(work/'logs',mode)
         entries.append(row)
         outcomes.append(cases)
-    same=outcomes[0]==outcomes[1] and bool(outcomes[0])
-    work=work/'logs'
-    tables=all((work/(m+'.tsv')).exists() for m in ['stock','adapter']) and (work/'stock.tsv').read_bytes()==(work/'adapter.tsv').read_bytes()
-    entries.append(dict(command='compare every test outcome and census bytes',exit=int(not(same and tables)),same_tests=same,same_census=tables,tests=len(outcomes[0])))
-    print(entries[-1],flush=True)
-    if any(row['exit'] for row in entries):raise SystemExit(1)
+    result=compare(work/'logs',outcomes,entries)
+    entries.append(result)
+    print(result,flush=True)
+    if result['exit']:raise SystemExit(1)
+
+def compare(logs,outcomes,entries):
+    stock,adapted=outcomes
+    packages={p for p,_,_,status in stock if status=='ok'}
+    same=(stock==adapted and packages=={'exact-core-plan','exact-engine-origin'})
+    # A missing executable or build failure must not look like parity.
+    complete=all(row['exit']==(101 if row['failures'] else 0) for row in entries)
+    a,b=(logs/(m+'.tsv') for m in ['stock','adapter'])
+    tables=(a.is_file() and b.is_file() and a.stat().st_size>0 and a.read_bytes()==b.read_bytes())
+    return dict(command='compare every test outcome and census bytes',
+                exit=int(not(same and tables and complete)),same_tests=same,same_census=tables,
+                cargo_completed=complete,tests=len(stock))

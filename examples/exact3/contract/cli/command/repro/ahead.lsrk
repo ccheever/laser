@@ -1,0 +1,5 @@
+from "driver.lsrk" import CliCompileCall, cli_compile_path_all, cli_compile_path_source_all
+pub fn test_cli_needs_both_compiles() -> bool:
+	let disk=cli_compile_path_all(path:0,mapped:false)
+	let overlay=cli_compile_path_source_all(path:0,source:1,mapped:false)
+	return disk.stage==10 and overlay.stage==11 and disk.plan==4294967295 and overlay.plan==4294967295

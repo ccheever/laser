@@ -116,9 +116,28 @@ fn cp_index_query(edit s: CpIndexState, nodes: Arena[CpIndexNode], bytes: Arena[
 		return 0
 	return 8
 
+// Reject wide positions before narrowing. In particular, a malformed
+// measurement must never modify a live row with the same low bits.
+fn cp_index_valid_words(op: u32, msg: Slice[u64]) -> bool:
+	facets no_gc
+	let max=as_u64(CP_MISS)
+	if op==15 or op==25: return msg[0]<=max and msg[1]<=max
+	if op==12 or op==13 or op==18 or op==20 or op==34 or op==35 or op==48 or op==49: return msg[0]<=max
+	if op==30: return msg[2]<=1
+	if op==33: return msg[4]<=max and msg[5]<=max
+	if op==4 or op==31 or op==32:
+		if msg[0]>max or msg[3]>1: return false
+		if op==31: return msg[6]<=max
+		if op==32: return msg[7]<=max
+	return true
+
 fn cp_index_step(edit s: CpIndexState, edit saved: CpIndexState, edit nodes: Arena[CpIndexNode], edit bytes: Arena[u8], edit undo: Arena[CpIndexUndo], edit ranges: Arena[u64], op: u32, key: Slice[u8], ends: Slice[u32], edit msg: Slice[u64]) -> u32:
 	facets no_gc, fuel
-	if op==0: return cp_size_index_new(edit s:, edit nodes:, estimate: msg[0])
+	if op==0:
+		let status=cp_size_index_new(edit s:, edit nodes:, estimate: msg[0])
+		// SumTree::new checks the empty root once after a successful fill.
+		if status==0: s.entries+=1
+		return status
 	if s.base==0: return 8
 	if op==1: return cp_index_arm(edit s:, edit saved:)
 	if op==2: return cp_index_disarm(edit s:, edit nodes:, edit bytes:, edit undo:)
@@ -173,6 +192,8 @@ fn cp_index_message(edit s: CpIndexState, edit saved: CpIndexState, edit nodes: 
 	if msg.len!=10: return 8
 	s.entries=0
 	s.visits=0
+	msg[9]=0
+	if not cp_index_valid_words(op:, msg:): return 8
 	let status=cp_index_step(edit s:, edit saved:, edit nodes:, edit bytes:, edit undo:, edit ranges:, op:, key:, ends:, edit msg:)
 	if op==13 or op==15 or op==16 or op==33: msg[8]=s.visits
 	msg[9]=s.entries

@@ -1,0 +1,171 @@
+from "api.lsrk" import KsClipPath, KsEffectParse, KsGrammar, ks_grammar_new, ks_timeline_link, ks_timeline_is_linked, ks_effects_grammar_link, ks_effects_picker
+
+fn ks_el_stock(data: Slice[u8]) -> bool:
+	facets fuel
+	let kind=as_u32(data[0])
+	let tag=as_u32(data[1])
+	let n=as_u32(data[2])
+	let css=data.tail(3)
+	var shape: FixedArray[u64,130]=fixed_new()
+	var rows: FixedArray[u32,84]=fixed_new()
+	var commands: FixedArray[u32,128]=fixed_new()
+	var state=ks_grammar_new()
+	rows[0]=99
+	shape[0]=98
+	commands[0]=97
+	if ks_effects_grammar_link(web: false,edit state:) or state.flags!=0: return false
+	if not ks_timeline_link(edit state:): return false
+	let missing=ks_effects_picker(state:,web: true,kind:,css:,edit shape: shape.as_mut_slice(),edit rows: rows.as_mut_slice(),edit commands: commands.as_mut_slice())
+	if missing.status!=1 or missing.route!=0 or missing.clip.tag!=4 or missing.count!=0: return false
+	if rows[0]!=99 or shape[0]!=98 or commands[0]!=97: return false
+	for i in 0..<3:
+		if i==1:
+			if not ks_effects_grammar_link(web: true,edit state:) or ks_effects_grammar_link(web: true,edit state:): return false
+			if not ks_timeline_is_linked(state) or state.flags!=3: return false
+		let result=ks_effects_picker(state:,web: i==1,kind:,css:,edit shape: shape.as_mut_slice(),edit rows: rows.as_mut_slice(),edit commands: commands.as_mut_slice())
+		if i==1:
+			if result.route!=2: return false
+		else if result.route!=1: return false
+		if tag==255:
+			if result.status!=2: return false
+		else:
+			if result.status!=0: return false
+			if kind==0:
+				if result.count!=n: return false
+			else if result.clip.tag!=tag or result.clip.commands!=n: return false
+	return true
+
+@export_abi
+pub fn test_effect_request() -> bool:
+	facets fuel
+	var shape: FixedArray[u64,130]=fixed_new()
+	var rows: FixedArray[u32,1]=fixed_new()
+	var commands: FixedArray[u32,1]=fixed_new()
+	var state=ks_grammar_new()
+	if not ks_effects_grammar_link(web: true,edit state:) or state.flags!=2 or ks_timeline_is_linked(state): return false
+	let filter=ks_effects_picker(state:,web: true,kind: 0,css: b"blur(2px)",edit shape: shape.as_mut_slice(),edit rows: rows.as_mut_slice(),edit commands: commands.as_mut_slice())
+	if filter.status!=3: return false
+	let clip=ks_effects_picker(state:,web: true,kind: 1,css: b"path('M0 0L10 10Z')",edit shape: shape.as_mut_slice(),edit rows: rows.as_mut_slice(),edit commands: commands.as_mut_slice())
+	if clip.status!=3: return false
+	let unknown=ks_effects_picker(state:,web: true,kind: 2,css: b"none",edit shape: shape.as_mut_slice(),edit rows: rows.as_mut_slice(),edit commands: commands.as_mut_slice())
+	return unknown.status==2 and unknown.count==0 and unknown.clip.tag==4
+
+@export_abi
+pub fn test_effect_link_0() -> bool:
+	facets fuel
+	return ks_el_stock(b"\x00\x00\x00\x6e\x6f\x6e\x65")
+
+@export_abi
+pub fn test_effect_link_1() -> bool:
+	facets fuel
+	return ks_el_stock(b"\x00\x00\x01\x62\x6c\x75\x72\x28\x34\x70\x78\x29")
+
+@export_abi
+pub fn test_effect_link_2() -> bool:
+	facets fuel
+	return ks_el_stock(b"\x00\x00\x02\x73\x61\x74\x75\x72\x61\x74\x65\x28\x32\x29\x20\x62\x72\x69\x67\x68\x74\x6e\x65\x73\x73\x28\x30\x2e\x35\x29")
+
+@export_abi
+pub fn test_effect_link_3() -> bool:
+	facets fuel
+	return ks_el_stock(b"\x00\x00\x01\x64\x72\x6f\x70\x2d\x73\x68\x61\x64\x6f\x77\x28\x31\x70\x78\x20\x32\x70\x78\x20\x33\x70\x78\x20\x72\x65\x64\x29")
+
+@export_abi
+pub fn test_effect_link_4() -> bool:
+	facets fuel
+	return ks_el_stock(b"\x00\x00\x01\x75\x72\x6c\x28\x23\x6f\x75\x74\x6c\x69\x6e\x65\x29")
+
+@export_abi
+pub fn test_effect_link_5() -> bool:
+	facets fuel
+	return ks_el_stock(b"\x00\x00\x01\x48\x75\x65\x2d\x52\x6f\x74\x61\x74\x65\x28\x33\x72\x61\x64\x29")
+
+@export_abi
+pub fn test_effect_link_6() -> bool:
+	facets fuel
+	return ks_el_stock(b"\x00\x00\x01\x67\x72\x61\x79\x73\x63\x61\x6c\x65\x28\x34\x30\x25\x29")
+
+@export_abi
+pub fn test_effect_link_7() -> bool:
+	facets fuel
+	return ks_el_stock(b"\x00\xff\x00\x62\x6c\x75\x72\x28\x2d\x35\x70\x78\x29")
+
+@export_abi
+pub fn test_effect_link_8() -> bool:
+	facets fuel
+	return ks_el_stock(b"\x00\xff\x00\x67\x61\x72\x62\x61\x67\x65")
+
+@export_abi
+pub fn test_effect_link_9() -> bool:
+	facets fuel
+	return ks_el_stock(b"\x00\xff\x00\x75\x72\x6c\x28\x68\x74\x74\x70\x3a\x2f\x2f\x65\x78\x61\x6d\x70\x6c\x65\x2e\x63\x6f\x6d\x29")
+
+@export_abi
+pub fn test_effect_link_10() -> bool:
+	facets fuel
+	return ks_el_stock(b"\x00\x00\x02\x62\x6c\x75\x72\x28\x31\x70\x78\x29\x20\x69\x6e\x76\x65\x72\x74\x28\x32\x30\x25\x29")
+
+@export_abi
+pub fn test_effect_link_11() -> bool:
+	facets fuel
+	return ks_el_stock(b"\x00\x00\x01\x63\x6f\x6e\x74\x72\x61\x73\x74\x28\x29")
+
+@export_abi
+pub fn test_effect_link_12() -> bool:
+	facets fuel
+	return ks_el_stock(b"\x01\x00\x00\x6e\x6f\x6e\x65")
+
+@export_abi
+pub fn test_effect_link_13() -> bool:
+	facets fuel
+	return ks_el_stock(b"\x01\x01\x06\x75\x72\x6c\x28\x23\x68\x65\x61\x64\x65\x72\x29")
+
+@export_abi
+pub fn test_effect_link_14() -> bool:
+	facets fuel
+	return ks_el_stock(b"\x01\x01\x01\x75\x72\x6c\x28\x27\x23\x61\x27\x29")
+
+@export_abi
+pub fn test_effect_link_15() -> bool:
+	facets fuel
+	return ks_el_stock(b"\x01\x02\x03\x70\x61\x74\x68\x28\x27\x4d\x30\x20\x30\x4c\x31\x30\x20\x31\x30\x5a\x27\x29")
+
+@export_abi
+pub fn test_effect_link_16() -> bool:
+	facets fuel
+	return ks_el_stock(b"\x01\x02\x03\x70\x61\x74\x68\x28\x65\x76\x65\x6e\x6f\x64\x64\x2c\x20\x27\x4d\x32\x20\x32\x68\x35\x7a\x27\x29")
+
+@export_abi
+pub fn test_effect_link_17() -> bool:
+	facets fuel
+	return ks_el_stock(b"\x01\x03\x00\x69\x6e\x73\x65\x74\x28\x31\x70\x78\x20\x32\x70\x78\x29")
+
+@export_abi
+pub fn test_effect_link_18() -> bool:
+	facets fuel
+	return ks_el_stock(b"\x01\x03\x00\x63\x69\x72\x63\x6c\x65\x28\x34\x70\x78\x29")
+
+@export_abi
+pub fn test_effect_link_19() -> bool:
+	facets fuel
+	return ks_el_stock(b"\x01\x03\x00\x70\x6f\x6c\x79\x67\x6f\x6e\x28\x30\x20\x30\x2c\x31\x30\x30\x25\x20\x30\x2c\x30\x20\x31\x30\x30\x25\x29")
+
+@export_abi
+pub fn test_effect_link_20() -> bool:
+	facets fuel
+	return ks_el_stock(b"\x01\xff\x00\x70\x61\x74\x68\x28\x27\x62\x72\x6f\x6b\x65\x6e\x27\x29")
+
+@export_abi
+pub fn test_effect_link_21() -> bool:
+	facets fuel
+	return ks_el_stock(b"\x01\xff\x00\x75\x72\x6c\x28\x61\x29")
+
+@export_abi
+pub fn test_effect_link_22() -> bool:
+	facets fuel
+	return ks_el_stock(b"\x01\xff\x00\x6e\x6f\x6e\x65\x20\x6a\x75\x6e\x6b")
+
+@export_abi
+pub fn test_effect_link_23() -> bool:
+	facets fuel
+	return ks_el_stock(b"\x01\xff\x00")

@@ -105,13 +105,21 @@ fn sw_write_ref(edit dst: Slice[u8], p: u32, fields: Slice[u64], index: u32) -> 
 	let b=sw_put64(edit dst:, pos: a, n: fields[index+1])
 	return sa_word(edit dst:, pos: b, n: as_u32(fields[index+2]))
 
+// Writer loans append the root presence after the declared file rows.
+// The caller has checked that all rows fit. Existing decoded loans
+// omit this word and can only contain nonzero list file numbers.
+fn sw_a_listed(fields: Slice[u64]) -> bool:
+	let end=27+5*as_u32(fields[8])
+	if fields.len-end==1: return fields[end]!=0
+	return fields[4]!=0
+
 // Compute the inline set before changing any byte of the destination.
 fn sw_inline_count(fields: Slice[u64], held: Slice[u32], hydrated: bool) -> u32:
 	facets no_gc, fuel
 	if fields.len<27: return SW_NONE
 	let n=fields[8]
 	if n>as_u64((fields.len-27)/5): return SW_NONE
-	let listed=fields[4]!=0
+	let listed=sw_a_listed(fields)
 	if listed and not hydrated:
 		if fields[7]==0: return SW_NONE
 	else:
@@ -141,7 +149,7 @@ fn sw_write_layout(edit dst: Slice[u8], base: u32, fields: Slice[u64], held: Sli
 		let b=sw_put64(edit dst:, pos: a, n: fields[j+1])
 		let c=sw_put64(edit dst:, pos: b, n: stated)
 		p=sw_put64(edit dst:, pos: c, n: fields[j+3])
-	if fields[4]!=0:
+	if sw_a_listed(fields):
 		let end=sw_write_ref(edit dst:, p:, fields:, index: 4)
 		p=sa_word(edit dst:, pos: end, n: as_u32(fields[7]))
 	return true

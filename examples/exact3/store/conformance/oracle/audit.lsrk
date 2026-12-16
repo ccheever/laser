@@ -11,6 +11,17 @@ pub fn test_model_loans() -> bool:
 	var offsets: FixedArray[u32, 3]=fixed_new()
 	var stream: FixedArray[u64, 1]=fixed_new()
 	var step: FixedArray[u8, 8192]=fixed_new()
+	// Failed completions must not publish a driver step or spend credit.
+	bad[0]=17
+	if sc_drive(edit state: bad.as_mut_slice(), steps: 1, scripted: true, tag: 0, rows: 0)!=99: return false
+	if bad.at(0)!=17: return false
+	var credit: FixedArray[u64, 1]=fixed_new()
+	if sc_batch_entry(edit credit: credit.as_mut_slice(), first: true, key: b"k", bytes: 4194290)!=0: return false
+	if credit.at(0)!=7: return false
+	if sc_batch_entry(edit credit: credit.as_mut_slice(), first: false, key: b"k", bytes: 1)!=SA_BATCH: return false
+	if credit.at(0)!=7: return false
+	if sc_batch_entry(edit credit: credit.as_mut_slice(), first: false, key: b"k", bytes: 0)!=0: return false
+	if credit.at(0)!=0: return false
 	if sc_next(pool: b"", edit state: stream.as_mut_slice(), step: 31, word: 8, edit dst: step.as_mut_slice())!=0: return false
 	var one: FixedArray[u32, 1]=fixed_new()
 	var key: FixedArray[u8, 1]=fixed_new()

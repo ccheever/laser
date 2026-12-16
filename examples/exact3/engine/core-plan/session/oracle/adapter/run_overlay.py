@@ -17,7 +17,7 @@ def install_run(state, directory):
             '    run.evaluate(steps, plan, scope)')
     mount = directory / "mount.rs"
     rewrite(mount, '    let evaluator = links.run.ok_or("link the evaluator for a stateful plan")?;',
-            '''    let run = port::RunProvider::new(links.run);
+            '''    let run = port::RunProvider::new(links.run, links.body);
     let evaluator = match run.select(2) {
         Ok(Some(callback)) => callback,
         Err(9) => return Err("link the evaluator for a stateful plan".into()),
@@ -25,7 +25,7 @@ def install_run(state, directory):
     };''')
     rewrite(mount, '        run: Some(evaluator),', '        run,')
     rewrite(directory / "hooks.rs", '        let run = links.run;',
-            '        let run = port::RunProvider::new(links.run).select(0).unwrap();')
+            '        let run = port::RunProvider::new(links.run, links.body).select(0).unwrap();')
     rewrite(directory / "guards.rs", 'let Some(run) = state.run else {',
             'let Some(run) = state.run.select(0).unwrap() else {')
     rewrite(directory / "data.rs", 'state.run.ok_or(Trap::Malformed { pc: 0 })?,',

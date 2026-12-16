@@ -1,0 +1,13 @@
+@export_abi
+pub fn test_sc_pins_publish() -> bool:
+	var rows: FixedArray[ScPinFacts,2]=fixed_new()
+	let max: u64=18446744073709551615
+	if sc_stage_pin(edit rows: rows.as_mut_slice(),at: 0,position: 0,tick: 0,world: 0,emitted: 0): return false
+	if not sc_stage_pin(edit rows: rows.as_mut_slice(),at: 0,position: 3,tick: max,world: 2,emitted: 9): return false
+	if sc_stage_pin(edit rows: rows.as_mut_slice(),at: 1,position: 3,tick: 0,world: max,emitted: 8): return false
+	if not sc_stage_pin(edit rows: rows.as_mut_slice(),at: 1,position: 4,tick: 0,world: max,emitted: 8): return false
+	if sc_stage_pin(edit rows: rows.as_mut_slice(),at: 1,position: 3,tick: 7,world: 1,emitted: 2): return false
+	if sc_stage_pin(edit rows: rows.as_mut_slice(),at: 1,position: 2,tick: 7,world: 1,emitted: 2): return false
+	if sc_stage_pin(edit rows: rows.as_mut_slice(),at: 2,position: 5,tick: 6,world: 7,emitted: 8): return false
+	if rows[0].position!=3 or rows[0].tick!=max or rows[0].world!=2 or rows[0].emitted!=9: return false
+	return rows[1].position==4 and rows[1].tick==0 and rows[1].world==max and rows[1].emitted==8

@@ -1,8 +1,8 @@
 {
   "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
-  "compiler_pin": "91ed8193ec878057442a32463ff2c33e4a7b57be",
+  "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
   "failures": [
-    "Malformed signatures with different refusal text: 32835 / 1000000",
+    "Malformed signatures with different refusal text: 12990 / 1000000",
     "Integrated suite failed. See rung3 results and oracle/failures."
   ],
   "rung1": {
@@ -11,27 +11,27 @@
       "$LASER build $TMPDIR/webdraw.lsrk --release --lean --target=wasm32 -o $TMPDIR/webdraw.wasm"
     ],
     "base": {
-      "codec.lsrk": "006",
-      "digest.lsrk": "006",
-      "fields.lsrk": "006",
-      "ignore.lsrk": "006",
-      "json.lsrk": "006",
-      "number.lsrk": "006",
-      "pull.lsrk": "006",
-      "radix.lsrk": "006",
-      "text.lsrk": "006"
+      "codec.lsrk": "007",
+      "digest.lsrk": "007",
+      "fields.lsrk": "007",
+      "ignore.lsrk": "007",
+      "json.lsrk": "007",
+      "number.lsrk": "007",
+      "pull.lsrk": "007",
+      "radix.lsrk": "007",
+      "text.lsrk": "007"
     },
-    "declarations": 143,
-    "sha256": "2d79f04d50315dfb68730869af7838e281e88f31fb958b6f23831ac1fea9d346",
+    "declarations": 157,
+    "sha256": "7d101ed46a38f2c1b1507e2b22061c27e3f24ca8a083c62f4c6f19bda2320b74",
     "native": {
-      "approved": 1632,
-      "residual": 702
+      "approved": 1820,
+      "residual": 779
     },
     "wasm32": {
-      "approved": 1632,
-      "residual": 702
+      "approved": 1820,
+      "residual": 779
     },
-    "binding_sha256": "18cdc27ec6ccfbaf5235c36e3a6493588fe019db286fad7529d88e5700c429df"
+    "binding_sha256": "b2ed8c3a76be28bdab01619a5f5a3aafc458fd3f83854c2f3a1580a4a653089b"
   },
   "rung2": {
     "commands": [
@@ -62,12 +62,14 @@
       "$TMPDIR/compare",
       "rustc --edition=2021 -O oracle/bulk.rs @$TMPDIR/flags -L $TMPDIR -lstatic=webdraw -o $TMPDIR/bulk",
       "$TMPDIR/bulk",
+      "$TMPDIR/bulk modules",
+      "$TMPDIR/bulk manifests",
       "$TMPDIR/bulk edited"
     ],
     "unicode_scalars": 1112064,
-    "oracle_rows": 583,
+    "oracle_rows": 985,
     "benchmark": "bench.json",
-    "passed": 604,
+    "passed": 1015,
     "arms": [
       "native-o3",
       "native-asan-ubsan",
@@ -78,16 +80,19 @@
         "turn": 56,
         "layout": 184,
         "pack": 64,
-        "diff": 583,
-        "module": 188,
+        "diff": 899,
+        "module": 262,
         "emit": 12,
+        "assets": 12,
+        "input": 16,
         "runtime": 16,
-        "request": 6,
+        "request": 19,
         "path": 9,
-        "children": 10
+        "children": 10,
+        "manifest": 223
       },
-      "calls": 1128,
-      "bytes": 326998
+      "calls": 1782,
+      "bytes": 345647
     },
     "turn_generated": {
       "success": 272400,
@@ -109,16 +114,35 @@
       "success": 923365,
       "refused": 477305
     },
+    "module_grammar": {
+      "accepted": 99312,
+      "compared": 1000000,
+      "different": 0,
+      "first_difference": null,
+      "generated": 1024073,
+      "identical_refusals": 900688,
+      "skipped_by_validator": 24073
+    },
+    "seam_generated": {
+      "first_difference": null,
+      "insert_differences": 0,
+      "inserts": 1000000,
+      "manifest_differences": 0,
+      "manifests": 1000000,
+      "publication_differences": 0,
+      "publications": 1000000,
+      "rows": 2353036
+    },
     "edited_signatures": {
       "accepted": 6693,
       "different_decisions": 0,
-      "different_refusals": 32835,
+      "different_refusals": 12990,
       "first_difference": {
-        "input_hex": "7b2276657273696f6e223a332c2261726773223a7b225363616c6172223a224e65756d626572227d5d7d",
-        "k": "cannot read the module's layout signature: invalid type: map, expected a sequence at line 1 column 21",
-        "rust": "cannot read the module's layout signature: invalid type: map, expected a sequence at line 1 column 20"
+        "input_hex": "7b2276657273696f6e223a332c2261726773223a5b225363616c6172223a224e756d626572227d5d7d",
+        "k": "cannot read the module's layout signature: unknown variant `Scalar`, expected one of `Scalar`, `Record`, `List` at line 1 column 29",
+        "rust": "cannot read the module's layout signature: invalid type: unit variant, expected newtype variant at line 1 column 29"
       },
-      "identical_refusals": 960472,
+      "identical_refusals": 980317,
       "inputs": 1000000,
       "seed": 2098894517
     },
@@ -227,7 +251,7 @@
       "calls": 435,
       "unique": 113,
       "rust_passed": 21,
-      "passed": 134,
+      "passed": 143,
       "arms": [
         "native-o3",
         "native-asan-ubsan",
@@ -240,7 +264,7 @@
           "turn": 94
         },
         "calls": 226,
-        "bytes": 326998
+        "bytes": 345647
       }
     },
     "seed_run": {
@@ -267,21 +291,23 @@
         "$LASER test $TMPDIR/replay.lsrk --pilot-fuel 200000000 --json",
         "$LASER test $TMPDIR/replay.lsrk --pilot-fuel 200000000 --json",
         "$LASER test $TMPDIR/replay.lsrk --pilot-fuel 200000000 --json",
+        "$LASER test $TMPDIR/replay.lsrk --pilot-fuel 200000000 --json",
+        "$LASER test $TMPDIR/replay.lsrk --pilot-fuel 200000000 --json",
         "$LASER test $TMPDIR/replay.lsrk --pilot-fuel 200000000 --json"
       ],
       "base": {
-        "codec.lsrk": "006",
-        "digest.lsrk": "006",
-        "fields.lsrk": "006",
-        "ignore.lsrk": "006",
-        "json.lsrk": "006",
-        "number.lsrk": "006",
-        "pull.lsrk": "006",
-        "radix.lsrk": "006",
-        "text.lsrk": "006"
+        "codec.lsrk": "007",
+        "digest.lsrk": "007",
+        "fields.lsrk": "007",
+        "ignore.lsrk": "007",
+        "json.lsrk": "007",
+        "number.lsrk": "007",
+        "pull.lsrk": "007",
+        "radix.lsrk": "007",
+        "text.lsrk": "007"
       },
-      "declarations": 143,
-      "sha256": "2d79f04d50315dfb68730869af7838e281e88f31fb958b6f23831ac1fea9d346",
+      "declarations": 157,
+      "sha256": "7d101ed46a38f2c1b1507e2b22061c27e3f24ca8a083c62f4c6f19bda2320b74",
       "mutations": [
         {
           "group": "turn",
@@ -397,6 +423,16 @@
           "group": "children",
           "original": "c.epoch!=epoch",
           "mutated": "c.epoch==epoch"
+        },
+        {
+          "group": "manifest",
+          "original": "return k.len==name.len+4 and",
+          "mutated": "return k.len==name.len+3 and"
+        },
+        {
+          "group": "input",
+          "original": "if not web_draw_text(key): return -2",
+          "mutated": "if web_draw_text(key): return -2"
         }
       ]
     },
@@ -407,7 +443,7 @@
         "wasm": "module",
         "module": "module",
         "assets": "emit,runtime",
-        "carrier": "emit",
+        "carrier": "emit,assets",
         "projection": "children,request",
         "effects": "children,request,path",
         "bytes": "turn",
@@ -416,7 +452,9 @@
         "layout": "layout",
         "writers": "pack",
         "signature": "diff",
-        "difference": "diff"
+        "difference": "diff",
+        "manifest": "manifest",
+        "publish": "input,assets"
       },
       "limits": {
         "selection": 3,
@@ -432,10 +470,16 @@
         "layout": 3,
         "writers": 3,
         "signature": 4,
-        "difference": 3
+        "difference": 3,
+        "manifest": 3,
+        "publish": 3
       },
-      "seeded": 44,
-      "refused": 44,
+      "seeded": 50,
+      "refused": 49,
+      "recorded_survivors": [
+        "difference.lsrk:135 false -> true"
+      ],
+      "unrecorded": [],
       "output": "mutation-results.tsv"
     }
   },
@@ -461,7 +505,7 @@
       "/usr/bin/python3 -B ./oracle/offline.py cargo test --offline --locked --no-fail-fast -p exact-static-web --test turn-journey --test tx_split_adoption --test value_projections --test viewport --test viewport_copies --test wprops",
       "/usr/bin/python3 -B ./oracle/offline.py cargo test --offline --locked --no-fail-fast -p exact-static-web --doc"
     ],
-    "binding_sha256": "18cdc27ec6ccfbaf5235c36e3a6493588fe019db286fad7529d88e5700c429df",
+    "binding_sha256": "b2ed8c3a76be28bdab01619a5f5a3aafc458fd3f83854c2f3a1580a4a653089b",
     "results": {
       "draw": {
         "exit": 0,
@@ -484,8 +528,8 @@
       },
       "tests-000": {
         "exit": 101,
-        "passed": 82,
-        "failed": 8,
+        "passed": 81,
+        "failed": 9,
         "ignored": 22,
         "output": "oracle/failures/tests-000.txt"
       },
@@ -557,18 +601,21 @@
         "web_draw_turn": 18
       },
       "drawing_regressions::a_deep_drawer_record_refuses_at_its_first_nested_field": {
+        "web_draw_manifest_names": 4,
         "web_draw_request": 4,
         "web_draw_select_calls": 4
       },
       "drawing_regressions::a_drawer_reads_the_list_count_even_above_the_declared_maximum": {
         "web_draw_select_calls": 3,
         "web_layout_rust": 1,
+        "web_draw_manifest_names": 2,
         "web_draw_request": 2,
-        "web_draw_manifest": 2,
+        "web_draw_manifest_row": 2,
         "web_draw_file": 8,
         "web_draw_path": 2,
         "web_draw_module": 2,
-        "web_drawing_emit": 10,
+        "web_draw_publish_input": 6,
+        "web_drawing_publish": 10,
         "web_draw_admits": 34,
         "web_draw_enabled": 20,
         "web_draw_any_surface": 8,
@@ -583,12 +630,14 @@
       "drawing_regressions::a_style_edit_refuses_a_changed_drawer_until_the_page_reopens": {
         "web_draw_select_calls": 7,
         "web_layout_rust": 2,
+        "web_draw_manifest_names": 5,
         "web_draw_request": 5,
-        "web_draw_manifest": 5,
+        "web_draw_manifest_row": 5,
         "web_draw_file": 20,
         "web_draw_path": 5,
         "web_draw_module": 5,
-        "web_drawing_emit": 25,
+        "web_draw_publish_input": 15,
+        "web_drawing_publish": 25,
         "web_draw_admits": 68,
         "web_draw_enabled": 34,
         "web_draw_any_surface": 14,
@@ -601,13 +650,15 @@
         "web_draw_turn": 20
       },
       "drawing_regressions::a_version_two_drawer_keeps_working_when_the_list_maximum_changes": {
+        "web_draw_manifest_names": 2,
         "web_draw_request": 2,
         "web_draw_select_calls": 2,
-        "web_draw_manifest": 2,
+        "web_draw_manifest_row": 2,
         "web_draw_file": 8,
         "web_draw_path": 2,
         "web_draw_module": 2,
-        "web_drawing_emit": 10,
+        "web_draw_publish_input": 6,
+        "web_drawing_publish": 10,
         "web_draw_admits": 34,
         "web_draw_enabled": 20,
         "web_draw_any_surface": 8,
@@ -622,12 +673,14 @@
       "drawing_regressions::drawer_fields_keep_authored_names_and_compile_as_rust_fields": {
         "web_draw_select_calls": 10,
         "web_layout_rust": 2,
+        "web_draw_manifest_names": 8,
         "web_draw_request": 8,
-        "web_draw_manifest": 4,
+        "web_draw_manifest_row": 4,
         "web_draw_file": 16,
         "web_draw_path": 4,
         "web_draw_module": 4,
-        "web_drawing_emit": 10,
+        "web_draw_publish_input": 6,
+        "web_drawing_publish": 10,
         "web_draw_admits": 34,
         "web_draw_enabled": 20,
         "web_draw_any_surface": 8,
@@ -643,12 +696,14 @@
       "drawing_regressions::drawing_regression_publications": {
         "web_draw_select_calls": 9,
         "web_layout_rust": 2,
+        "web_draw_manifest_names": 8,
         "web_draw_request": 8,
-        "web_draw_manifest": 8,
+        "web_draw_manifest_row": 8,
         "web_draw_file": 32,
         "web_draw_path": 8,
         "web_draw_module": 24,
-        "web_drawing_emit": 48,
+        "web_draw_publish_input": 24,
+        "web_drawing_publish": 48,
         "web_draw_admits": 9992,
         "web_draw_enabled": 97,
         "web_draw_any_surface": 48,
@@ -663,12 +718,14 @@
       "drawing_regressions::drawing_route_keeps_plain_documents_byte_identical": {
         "web_draw_select_calls": 3,
         "web_layout_rust": 2,
+        "web_draw_manifest_names": 2,
         "web_draw_request": 2,
-        "web_draw_manifest": 1,
+        "web_draw_manifest_row": 1,
         "web_draw_file": 4,
         "web_draw_path": 1,
         "web_draw_module": 3,
-        "web_drawing_emit": 7,
+        "web_draw_publish_input": 3,
+        "web_drawing_publish": 7,
         "web_draw_admits": 340,
         "web_draw_enabled": 36,
         "web_draw_any_surface": 19,
@@ -687,12 +744,14 @@
       "drawing_regressions::one_drawer_layout_serves_calls_with_different_list_maxima": {
         "web_draw_select_calls": 5,
         "web_layout_rust": 1,
+        "web_draw_manifest_names": 4,
         "web_draw_request": 4,
-        "web_draw_manifest": 4,
+        "web_draw_manifest_row": 4,
         "web_draw_file": 16,
         "web_draw_path": 4,
         "web_draw_module": 4,
-        "web_drawing_emit": 20,
+        "web_draw_publish_input": 12,
+        "web_drawing_publish": 20,
         "web_draw_admits": 186,
         "web_draw_enabled": 38,
         "web_draw_any_surface": 14,
@@ -707,12 +766,14 @@
       "drawing_regressions::publication_refuses_a_stale_drawer_at_the_changed_field": {
         "web_draw_select_calls": 25,
         "web_layout_rust": 2,
+        "web_draw_manifest_names": 24,
         "web_draw_request": 24,
-        "web_draw_manifest": 14,
+        "web_draw_manifest_row": 14,
         "web_draw_file": 56,
         "web_draw_path": 14,
         "web_draw_module": 18,
-        "web_drawing_emit": 12,
+        "web_draw_publish_input": 6,
+        "web_drawing_publish": 12,
         "web_draw_admits": 968,
         "web_draw_enabled": 24,
         "web_draw_any_surface": 12,
@@ -726,13 +787,15 @@
         "web_draw_selected": 12
       },
       "drawing_regressions::publication_refuses_heap_base_below_active_data": {
+        "web_draw_manifest_names": 8,
         "web_draw_request": 8,
         "web_draw_select_calls": 8,
-        "web_draw_manifest": 8,
+        "web_draw_manifest_row": 8,
         "web_draw_file": 32,
         "web_draw_path": 8,
         "web_draw_module": 8,
-        "web_drawing_emit": 20,
+        "web_draw_publish_input": 4,
+        "web_drawing_publish": 20,
         "web_draw_admits": 66,
         "web_draw_enabled": 38,
         "web_draw_any_surface": 14,
@@ -746,13 +809,15 @@
         "web_draw_selected": 4
       },
       "drawing_regressions::publication_refuses_the_drawer_start_section": {
+        "web_draw_manifest_names": 4,
         "web_draw_request": 4,
         "web_draw_select_calls": 4,
-        "web_draw_manifest": 4,
+        "web_draw_manifest_row": 4,
         "web_draw_file": 16,
         "web_draw_path": 4,
         "web_draw_module": 4,
-        "web_drawing_emit": 10,
+        "web_draw_publish_input": 2,
+        "web_drawing_publish": 10,
         "web_draw_admits": 33,
         "web_draw_enabled": 19,
         "web_draw_any_surface": 7,
@@ -766,13 +831,15 @@
         "web_draw_selected": 2
       },
       "drawing_regressions::publication_requires_memory_for_one_complete_drawer_call": {
+        "web_draw_manifest_names": 10,
         "web_draw_request": 10,
         "web_draw_select_calls": 10,
-        "web_draw_manifest": 10,
+        "web_draw_manifest_row": 10,
         "web_draw_file": 40,
         "web_draw_path": 10,
         "web_draw_module": 10,
-        "web_drawing_emit": 20,
+        "web_draw_publish_input": 4,
+        "web_drawing_publish": 20,
         "web_draw_admits": 66,
         "web_draw_enabled": 38,
         "web_draw_any_surface": 14,
@@ -788,12 +855,14 @@
       "drawing_regressions::publication_requires_the_declared_fixed_memory": {
         "web_draw_select_calls": 5,
         "web_layout_rust": 2,
+        "web_draw_manifest_names": 4,
         "web_draw_request": 4,
-        "web_draw_manifest": 4,
+        "web_draw_manifest_row": 4,
         "web_draw_file": 16,
         "web_draw_path": 4,
         "web_draw_module": 6,
-        "web_drawing_emit": 6,
+        "web_draw_publish_input": 3,
+        "web_drawing_publish": 6,
         "web_draw_admits": 484,
         "web_draw_enabled": 13,
         "web_draw_any_surface": 6,
@@ -809,12 +878,14 @@
       "drawing_regressions::publication_requires_the_worker_exports_and_their_types": {
         "web_draw_select_calls": 15,
         "web_layout_rust": 3,
+        "web_draw_manifest_names": 12,
         "web_draw_request": 12,
-        "web_draw_manifest": 12,
+        "web_draw_manifest_row": 12,
         "web_draw_file": 48,
         "web_draw_path": 12,
         "web_draw_module": 12,
-        "web_drawing_emit": 10,
+        "web_draw_publish_input": 6,
+        "web_drawing_publish": 10,
         "web_draw_admits": 33,
         "web_draw_enabled": 19,
         "web_draw_any_surface": 7,
@@ -830,12 +901,14 @@
       "drawing_regressions::publication_strips_every_custom_section_from_a_drawer_with_debug_fields": {
         "web_draw_select_calls": 3,
         "web_layout_rust": 1,
+        "web_draw_manifest_names": 2,
         "web_draw_request": 2,
-        "web_draw_manifest": 2,
+        "web_draw_manifest_row": 2,
         "web_draw_file": 8,
         "web_draw_path": 2,
         "web_draw_module": 2,
-        "web_drawing_emit": 10,
+        "web_draw_publish_input": 6,
+        "web_drawing_publish": 10,
         "web_draw_admits": 34,
         "web_draw_enabled": 20,
         "web_draw_any_surface": 8,
@@ -850,12 +923,14 @@
       "drawing_regressions::published_carriers_link_only_the_writers_their_layouts_use": {
         "web_draw_select_calls": 12,
         "web_layout_rust": 4,
+        "web_draw_manifest_names": 8,
         "web_draw_request": 8,
-        "web_draw_manifest": 8,
+        "web_draw_manifest_row": 8,
         "web_draw_file": 32,
         "web_draw_path": 8,
         "web_draw_module": 8,
-        "web_drawing_emit": 40,
+        "web_draw_publish_input": 24,
+        "web_drawing_publish": 40,
         "web_draw_admits": 133,
         "web_draw_enabled": 77,
         "web_draw_any_surface": 29,
@@ -868,13 +943,15 @@
         "web_draw_turn": 40
       },
       "publish_commit_window_drawing": {
+        "web_draw_manifest_names": 2,
         "web_draw_request": 2,
         "web_draw_select_calls": 2,
-        "web_draw_manifest": 2,
+        "web_draw_manifest_row": 2,
         "web_draw_file": 8,
         "web_draw_path": 2,
         "web_draw_module": 2,
-        "web_drawing_emit": 10,
+        "web_draw_publish_input": 2,
+        "web_drawing_publish": 10,
         "web_draw_admits": 396,
         "web_draw_enabled": 14,
         "web_draw_codes": 56,
@@ -887,13 +964,15 @@
         "web_draw_turn": 10
       },
       "publish_pixel_drawer": {
+        "web_draw_manifest_names": 2,
         "web_draw_request": 2,
         "web_draw_select_calls": 2,
-        "web_draw_manifest": 2,
+        "web_draw_manifest_row": 2,
         "web_draw_file": 8,
         "web_draw_path": 2,
         "web_draw_module": 2,
-        "web_drawing_emit": 12,
+        "web_draw_publish_input": 2,
+        "web_drawing_publish": 12,
         "web_draw_admits": 360,
         "web_draw_enabled": 24,
         "web_draw_any_surface": 12,
@@ -942,7 +1021,12 @@
         "command": "/usr/bin/python3 -B ./oracle/offline.py $CARGO_TARGET_DIR/debug/build/exact-static-web/eddf73bea1fa516d/out/caltrain_home-eddf73bea1fa516d --exact drawing_regressions::a_version_two_drawer_keeps_working_when_the_list_maximum_changes --include-ignored",
         "exit": 101
       },
-      "web_draw_manifest": {
+      "web_draw_manifest_names": {
+        "case": "drawing_regressions::a_deep_drawer_record_refuses_at_its_first_nested_field",
+        "command": "/usr/bin/python3 -B ./oracle/offline.py $CARGO_TARGET_DIR/debug/build/exact-static-web/eddf73bea1fa516d/out/caltrain_home-eddf73bea1fa516d --exact drawing_regressions::a_deep_drawer_record_refuses_at_its_first_nested_field --include-ignored",
+        "exit": 101
+      },
+      "web_draw_manifest_row": {
         "case": "drawing_regressions::a_version_two_drawer_keeps_working_when_the_list_maximum_changes",
         "command": "/usr/bin/python3 -B ./oracle/offline.py $CARGO_TARGET_DIR/debug/build/exact-static-web/eddf73bea1fa516d/out/caltrain_home-eddf73bea1fa516d --exact drawing_regressions::a_version_two_drawer_keeps_working_when_the_list_maximum_changes --include-ignored",
         "exit": 101
@@ -958,6 +1042,11 @@
         "exit": 101
       },
       "web_draw_path": {
+        "case": "drawing_regressions::a_version_two_drawer_keeps_working_when_the_list_maximum_changes",
+        "command": "/usr/bin/python3 -B ./oracle/offline.py $CARGO_TARGET_DIR/debug/build/exact-static-web/eddf73bea1fa516d/out/caltrain_home-eddf73bea1fa516d --exact drawing_regressions::a_version_two_drawer_keeps_working_when_the_list_maximum_changes --include-ignored",
+        "exit": 101
+      },
+      "web_draw_publish_input": {
         "case": "drawing_regressions::a_version_two_drawer_keeps_working_when_the_list_maximum_changes",
         "command": "/usr/bin/python3 -B ./oracle/offline.py $CARGO_TARGET_DIR/debug/build/exact-static-web/eddf73bea1fa516d/out/caltrain_home-eddf73bea1fa516d --exact drawing_regressions::a_version_two_drawer_keeps_working_when_the_list_maximum_changes --include-ignored",
         "exit": 101
@@ -978,8 +1067,8 @@
         "exit": 101
       },
       "web_draw_select_calls": {
-        "case": "drawing_regressions::a_deep_drawer_record_refuses_at_its_first_nested_field",
-        "command": "/usr/bin/python3 -B ./oracle/offline.py $CARGO_TARGET_DIR/debug/build/exact-static-web/eddf73bea1fa516d/out/caltrain_home-eddf73bea1fa516d --exact drawing_regressions::a_deep_drawer_record_refuses_at_its_first_nested_field --include-ignored",
+        "case": "drawing_regressions::loop_drawer_uses_the_element_type_at_each_checked_list_maximum",
+        "command": "/usr/bin/python3 -B ./oracle/offline.py $CARGO_TARGET_DIR/debug/build/exact-static-web/eddf73bea1fa516d/out/caltrain_home-eddf73bea1fa516d --exact drawing_regressions::loop_drawer_uses_the_element_type_at_each_checked_list_maximum --include-ignored",
         "exit": 101
       },
       "web_draw_selected": {
@@ -992,7 +1081,7 @@
         "command": "/usr/bin/python3 -B ./oracle/offline.py $CARGO_TARGET_DIR/debug/build/exact-static-web/90e2c429f6c41fe9/out/exact_static_web-90e2c429f6c41fe9 --exact drawing::hooks::seeded_drawing_hooks_refuse_a_missing_or_duplicate_anchor --include-ignored",
         "exit": 101
       },
-      "web_drawing_emit": {
+      "web_drawing_publish": {
         "case": "drawing_regressions::a_version_two_drawer_keeps_working_when_the_list_maximum_changes",
         "command": "/usr/bin/python3 -B ./oracle/offline.py $CARGO_TARGET_DIR/debug/build/exact-static-web/eddf73bea1fa516d/out/caltrain_home-eddf73bea1fa516d --exact drawing_regressions::a_version_two_drawer_keeps_working_when_the_list_maximum_changes --include-ignored",
         "exit": 101
@@ -1006,20 +1095,29 @@
     "test_targets": 86,
     "complete": false,
     "web_totals": {
-      "passed": 1034,
-      "failed": 50,
+      "passed": 1033,
+      "failed": 51,
       "ignored": 250
     },
     "trace_check": {
       "cases": 20,
-      "entries": 19,
-      "missing_entry_traces_refused": 19
+      "entries": 21,
+      "missing_entry_traces_refused": 21
     },
     "comparison": {
       "reference": "../oracle/failures/stock-exact-static-web.txt",
       "common": 50,
-      "only_linked": [],
-      "only_stock": []
+      "only_linked": [
+        "every_browser_fixture_script_parses_without_a_browser"
+      ],
+      "only_stock": [],
+      "stock_rerun": {
+        "every_browser_fixture_script_parses_without_a_browser": {
+          "command": "cargo test --offline --locked -p exact-static-web --test authored_data -- --exact every_browser_fixture_script_parses_without_a_browser --include-ignored",
+          "stock": "failed",
+          "output": "oracle/failures/stock-rerun-every_browser_fixture_script_parses_without_a_browser.txt"
+        }
+      }
     }
   }
 }

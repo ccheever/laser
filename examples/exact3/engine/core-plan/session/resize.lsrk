@@ -1,0 +1,70 @@
+// The input consists of the previous and offered geometry pairs.
+// A whole sample carries the exact offered value. A point update
+// resizes the prior geometry and revalidates the separating crease.
+fn cp_resize_pair(width: u32, previous, hinge: u64, edit words: Slice[u64]) -> u32:
+	facets no_gc
+	let dual=as_u32(previous>>32)&1
+	let w=as_u32(hinge>>32)
+	var x: u32=0
+	if (previous&0x200000000)!=0:
+		x=route_hinge(width:, dual:, separating: 1, x: as_u32(hinge), w:)
+	words[0]=0x8000000000000000|(as_u64(dual)<<32)|as_u64(width)
+	words[1]=0
+	if x!=0:
+		words[0]=words[0]|0x200000000
+		words[1]=(as_u64(w)<<32)|as_u64(x)
+	return 1
+
+pub fn cp_session_resize_geometry(width: i32, router, mounted, whole: bool, edit words: Slice[u64]) -> u32:
+	facets no_gc
+	if words.len!=4: return 8
+	if not router or not mounted: return 0
+	if whole:
+		if (words[2]>>63)==0: return 0
+		words[0]=words[2]
+		words[1]=words[3]
+		return 1
+	let previous=words[0]
+	let hinge=words[1]
+	if (previous>>63)==0: return 0
+	return cp_resize_pair(width: cp_session_split_pixels(width:), previous:, hinge:, edit words:)
+
+// A point change runs the caller first. An environment update instead
+// installs the layout environment or just its font viewport. The root
+// ordinal follows the font loan and remains full width.
+pub fn cp_session_resize_edit(whole, env: bool, roots, position: u64) -> u32:
+	facets no_gc
+	var step=position
+	if not whole:
+		if step==0: return 1
+		step-=1
+	if step==0:
+		if whole and env: return 3
+		return 2
+	if step==1: return 4
+	if step-2<roots: return 5
+	return 0
+
+// 1 plain core turn, 2 settle with sampled rows, 3 save and apply
+// column styles. On refusal restore geometry (4), saved styles (8)
+// or the sampled viewport (16). Settlement handles its own styles.
+pub fn cp_session_resize_path(staged, sampled, failed: bool) -> u32:
+	facets no_gc
+	var path: u32=1
+	if sampled: path=2
+	else if staged: path=3
+	if failed:
+		if staged: path=path|4
+		if path==7: path=path|8
+		if sampled: path=path|16
+	return path
+
+// resize_session preserves a core verdict. Other action errors lose
+// their payload at this API and report InvalidPlan.
+pub fn cp_session_resize_reply(failed, core: bool) -> u32:
+	facets no_gc
+	if not failed:
+		if core: return 8
+		return 0
+	if core: return 7
+	return 5

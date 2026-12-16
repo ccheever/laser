@@ -3,62 +3,7 @@ from source import *
 
 from vendor import check_base
 if sys.argv[1:2] not in (['replay'],['sweep']): check_base()
-imports=join(['shared.lsrk','shared/keys.lsrk','shared/declarations.lsrk','shared/frames.lsrk','shared/messages.lsrk','shared/captures.lsrk','shared/session.lsrk','shared/files.lsrk','ledger/shape.lsrk','frames/geometry.lsrk','frames/ranges.lsrk','frames/box_page.lsrk'])+'\n'+production('styles')+'\n'+production('generator')+'\n'
-
-def suite(data):
-    src=[(folder/'replay.lsrk').read_text()]
-    for i,(tag,*row) in enumerate(data):
-        if tag=='temp':
-            call=f'lcc_check_temp(path: {raw(row[0])}, expected: {raw(row[1])})'
-        elif tag=='request':
-            docs,names,value=row
-            buf=b''
-            ends=[]
-            for item in docs+(names or []):
-                buf+=item.encode()
-                ends.append(len(buf))
-            call=f'lcc_check_request(s: {raw(value)}, input: {raw(buf)}, offsets: {words(ends)}, count: {len(docs)}, computed: {str(names is not None).lower()})'
-        elif tag=='reply':
-            call=' and '.join(f'lcc_check_reply(s: {raw(row[0])}, expected: {raw(row[1])}, count: 1, strict: {flag})' for flag in ['true','false'])
-        elif tag=='commit':
-            call=f'lcc_check_rows_commit(dev: {raw(row[0])}, held: {raw(row[1])}, script: LCC_SCRIPT)'
-        elif tag=='rows':
-            dev,held,error=row
-            call=f'lcc_check_rows(dev: {raw(dev)}, held: {raw(held)}, script: LCC_SCRIPT, error: {raw(error)})'
-        elif tag=='script':
-            src.insert(0,f'const LCC_SCRIPT: Slice[u8]={raw(row[0])}\n')
-            continue
-        elif tag=='path':
-            c,t,value=row
-            call=f'lcc_path(corpus: {c}, set_id: {t}, expected: {raw(value)})'
-        elif tag=='rotation':
-            value,ok,n=row
-            call=f'lcc_rotation(value: {raw(value)}, ok: {str(ok).lower()}, expected: {n})'
-        elif tag=='frame':
-            browser,s,full,compared,error=row
-            buf=b''
-            ends=[]
-            for f in ([s] if browser else s.split('\t')):
-                buf+=f.encode()
-                ends.append(len(buf))
-            call=f'lcc_check(s: {raw(buf)}, offsets: {words(ends)}, browser: {str(browser).lower()}, full: {raw(full)}, compared: {raw(compared)}, error: {raw(error)})'
-        elif tag=='pair':
-            c,dev,held,identity=row
-            call=f'lcc_pair(corpus: {c}, dev: {raw(dev)}, held: {raw(held)}, expected: {raw(identity)})'
-        elif tag=='sample':
-            c,set_id,r,v=row
-            call=f'lcc_sample(corpus: {c}, set_id: {set_id}, rotation: {r}, expected: {words(v)})'
-        elif tag=='valid':
-            s,ok=row
-            call=f'lc_captures_is_digest({raw(s)})=={str(ok).lower()}'
-        else:
-            if tag=='hex': a,b,c,k,out=row[0],'','',0,row[1]
-            else:
-                a,b,c,host,out=row
-                k=1+host
-            call=f'lcc_hash(a: {raw(a)}, b: {raw(b)}, c: {raw(c)}, kind: {k}, expected: {raw(out)})'
-        src.append(f'pub fn test_lc_captures_{i}() -> bool:\n\tfacets fuel\n\treturn {call}\n')
-    return '\n'.join(src)
+from fixed import imports, suite
 
 def extra():
     import re
@@ -77,7 +22,16 @@ def extra():
     let output: Value=serde_json::from_str(s).map_err(|e|format!("invalid browser response: {e}"))?;
     """+suffix+'\n}'
     probe+='\nimpl Browser {pub fn lc_request(&mut self, v:Value)->Result<Value,String>{self.request(v)}}'
-    exe=compile_oracle('captures_native',source,{'captures.rs':read('pairs')+read('access'),'browser.rs':probe},libraries=['captures'])
+    # Instrument the two stock modules only inside this diagnostic executable.
+    # An unarmed hook has no effect on differential answers.
+    def observed_module(extra):
+        def patch(src):
+            head=r'(?m)^ *(?:pub(?:\(crate\))? )?fn (\w+)[^{]*\{'
+            return re.sub(head,lambda m:m[0]+' crate::original("'+m[1]+'");',src)+'\n'+extra+'\n'
+        return patch
+    exe=compile_oracle('captures_native',source,{
+        'captures.rs':observed_module(read('pairs')+read('access')),
+        'browser.rs':observed_module(probe)},libraries=['captures'])
     child=OUT/'child'
     child.mkdir(exist_ok=True)
     peer=child/'bun'
@@ -97,7 +51,9 @@ def extra():
         log=run(exe,name,env=env,failure=True)
         assert ('no K result for '+name).encode() in log,(name,log[-600:])
         refused.append(name)
-    ans['bypass']=dict(entries=len(names),refused=len(refused),names=refused)
+    from variants import discard_builds
+    discarded=discard_builds(names,env)
+    ans['bypass']=dict(entries=len(names),refused=len(refused),names=refused,discard_refused=len(discarded),discard_builds=discarded)
     return ans
 
 faults={
@@ -119,8 +75,17 @@ faults={
     'rectangle':('if status<0: return status\n\t\tdst[1]=3','if status<0: return status\n\t\tdst[1]=1')
 }
 witnesses=[57,93,44,35,383,387,377,388,114,161,105,113,111,125,127,137]
-faults={name:(w,*pair) for w,(name,pair) in zip(witnesses,faults.items(),strict=True)}
+assert len(witnesses)==len(faults)
+faults={name:(w,*pair) for w,(name,pair) in zip(witnesses,faults.items())}
 faults.update({
+    "stream non-digit":("stream_number_edges","if c<48 or c>57: return false","if false: return false"),
+    "stream arity":("stream_arity","q[1]==0 and i<10: values[i]=v","q[1]==0 and i<=10: values[i]=v"),
+    "trailing dot":("temporary_components","if end-start!=1 or path[start]!=46: break","if true: break"),
+    "scroll height":(415," or dst[p+6]<0",""),
+    "hour length":(418,"value.len==4","value.len>=4"),
+    "observation bytes":("browser_session_observation","observation.eq_at(0, startup)","true"),
+    "stored key bytes":(391,"not file.eq_at(tab+1, key.as_slice())","false"),
+    "drift bytes":("capture_drift_digest","not digest.eq_at(0, key.as_slice())","false"),
     'slot reuse':('flow_all','if validate: n=14','if validate: n=13'),
     'seal pair':('flow_record','if phase==4: next=5','if phase==4: next=7'),
     'list rebase':('transfer_boxes','dst[used+r]=src[first+r]', 'dst[used+r]=0'),
@@ -155,18 +120,18 @@ def challenges():
     tests=suite(list(map(json.loads,lzma.decompress((folder/'cases.jsonl.xz').read_bytes()).splitlines())))
     return challenge(imports+production('captures'),tests,faults)
 
+if sys.argv[1:]==['build']:
+    # No Rust source or generated Rust data is required for either target.
+    p=OUT/'captures.lsrk'
+    p.write_text(imports+production('captures'))
+    print(dict(native=native(p),wasm=wasm(p)))
+    sys.exit()
 if sys.argv[1:]==['joined']:
     from portable import joined
     joined()
     sys.exit()
 if sys.argv[1:]==['challenge']:
     print(len(challenges()),'rejected')
-    sys.exit()
-if sys.argv[1:2]==['sweep']:
-    from mutants import exercise
-    tests=suite(list(map(json.loads,lzma.decompress((folder/'cases.jsonl.xz').read_bytes()).splitlines())))
-    resource.setrlimit(resource.RLIMIT_CPU,(50,51))
-    exercise(sys.argv[2],imports+production('captures'),tests)
     sys.exit()
 if sys.argv[1:]==['bench']:
     from measure import bench
@@ -177,24 +142,33 @@ if sys.argv[1:]==['harvest']:
     (OUT/'fresh.xz').write_bytes(lzma.compress(run(exe)))
     sys.exit()
 if sys.argv[1:] not in ([],['full'],['replay']):
-    raise SystemExit('usage: check.sh [full|bench|replay|joined|challenge|harvest|sweep MODULE]')
-# The full test index contains 24,000 u64 words. This larger stack
-# is for the replay executable only. Production builds use the default.
+    raise SystemExit('usage: check.sh [full|build|bench|replay|joined|challenge|harvest|sweep MODULE]')
+tests=suite(list(map(json.loads,lzma.decompress((folder/'cases.jsonl.xz').read_bytes()).splitlines())))
+code=imports+production('captures')
+if sys.argv[1:]==['replay']:
+    print(test(code+'\n'+tests,tests.count('pub fn test_lc_')))
+    sys.exit()
+from pins import verify_samples
+sample=verify_samples(code,tests)
+# The enlarged stack is for the replay executable only.
 verify('captures',modules,suite,{},extra,imports=imports,support=support(),wasm_stack=1048576)
-if sys.argv[1:]!=['replay']:
-    from integrate import integrated
-    path=folder.parent/'evidence.json'
-    report=json.loads(path.read_text())
-    report['mutations']=challenges()
-    report['vectors_sha256']=hashlib.sha256((folder/'cases.jsonl.xz').read_bytes()).hexdigest()
-    from pins import verify_samples
-    tests=suite(list(map(json.loads,lzma.decompress((folder/'cases.jsonl.xz').read_bytes()).splitlines())))
-    report['sweep']=verify_samples(imports+production('captures'),tests)
-    report['rung3']=integrated(report['differential']['bypass']['names'])
-    from roundtrip import compare
-    report['synthetic_cli']=compare()
-    report['commands']=COMMANDS
-    path.write_text(json.dumps(report,indent=2)+'\n')
-    print(report['replay'],len(report['mutations']),'mutations refused',flush=True)
-    if not report['rung3']['passed']:
-        print('Matched upstream corpus failure. No rung 3 claim.',flush=True)
+from integrate import integrated
+from portable import exercise
+from check import build
+from roundtrip import compare
+path=folder.parent/'evidence.json'
+report=json.loads(path.read_text())
+p=OUT/'captures.lsrk'
+# group.verify already installed the bulk-memory compiler wrapper.
+production_counts=build(p,'--target=wasm32','-o',p.with_suffix('.wasm'))
+report['production_wasm']=dict(build=production_counts,**exercise(p))
+report['mutations']=challenges()
+report['vectors_sha256']=hashlib.sha256((folder/'cases.jsonl.xz').read_bytes()).hexdigest()
+report['sweep']=sample
+report['rung3']=integrated(report['differential']['bypass']['names'])
+report['synthetic_cli']=compare()
+report['commands']=COMMANDS
+path.write_text(json.dumps(report,indent=2)+'\n')
+print(report['replay'],len(report['mutations']),'mutations refused',flush=True)
+if not report['rung3']['passed']:
+    print('Matched upstream corpus failure. No rung 3 claim.',flush=True)

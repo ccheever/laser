@@ -149,3 +149,17 @@ pub fn test_gv_workers_native_registration() -> bool:
 	if gv_launch_register(edit q: q.as_mut_slice(), loaded: 1, more: 0x80000000, maximum: high, wrap: 0)!=9: return false
 	short[0]=3
 	return gv_launch_register(edit q: short.as_mut_slice(), loaded: 0, more: high, maximum: high, wrap: 1)==-100 and short[0]==3
+
+pub fn test_gv_workers_retry_after_kit_loss() -> bool:
+	var q: FixedArray[u32, 9]=fixed_new()
+	if gv_launch_step(edit q: q.as_mut_slice(), op: 0, flags: 1, value: 0)!=0: return false
+	if gv_launch_step(edit q: q.as_mut_slice(), op: 1, flags: 0, value: 0)!=2: return false
+	if gv_launch_step(edit q: q.as_mut_slice(), op: 2, flags: 2, value: -4)!=-4: return false
+	if gv_launch_step(edit q: q.as_mut_slice(), op: 10, flags: 0, value: 0)!=-4: return false
+	if gv_launch_step(edit q: q.as_mut_slice(), op: 1, flags: 0, value: 0)!=2: return false
+	for i in 2..<6:
+		var next=as_i32(i+1)
+		if i==5: next=0
+		if gv_launch_step(edit q: q.as_mut_slice(), op: 2, flags: i, value: 0)!=next: return false
+	if q[2]!=14: return false
+	return gv_launch_step(edit q: q.as_mut_slice(), op: 10, flags: 0, value: 0)==0

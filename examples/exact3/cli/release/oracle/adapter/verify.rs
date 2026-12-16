@@ -4,15 +4,15 @@ use exact_op::{Next, Outcome, Request};
 use serde_json::Value;
 
 pub fn verify(request: &Request) -> Outcome {
-    with_replays(exact_session::cli::verify(request), false)
+    with_replays(exact_session::cli::verify(request))
 }
 
 pub fn wait(request: &Request) -> Outcome {
-    with_replays(exact_session::cli::wait(request), true)
+    with_replays(exact_session::cli::wait(request))
 }
 
-fn with_replays(mut out: Outcome, waiting: bool) -> Outcome {
-    out.next.extend(replays(&out.result, waiting));
+fn with_replays(mut out: Outcome) -> Outcome {
+    append_replays(&out.result, &mut out.next);
     out
 }
 
@@ -33,34 +33,54 @@ fn replay_argv(input: &str) -> Option<Vec<String>> {
     })
 }
 
-fn replays(value: &Value, waiting: bool) -> Vec<Next> {
-    let data = serde_json::to_vec(value).unwrap();
-    let mut tmp = vec![0; data.len()];
-    let mut raw = vec![0; data.len()];
-    let mut out = vec![0; 128 + data.len()];
-    let n = loop {
-        let n = if waiting {
-            k::xcli_wait(&data, &mut tmp, &mut raw, &mut out)
-        } else {
-            k::xcli_verify(&data, &mut tmp, &mut raw, &mut out)
-        }
+fn append_replays(value: &Value, target: &mut Vec<Next>) {
+    let mut cursor = [0; 6];
+    let mut rows = k::XcliSessionReplays::default();
+    let mut tmp = Vec::new();
+    let mut out = vec![0; 128];
+    loop {
+        let list = &value[["claims", "properties"][cursor[0] as usize]];
+        let claim = &list[cursor[1] as usize];
+        let inputs = &claim["counterexample"]["inputs"];
+        let (items, field) = match cursor[2] {
+            0 => (list, None),
+            1 => (inputs, claim["verdict"].as_str()),
+            2 => (inputs, claim["fact"].as_str()),
+            3 => (inputs, inputs[cursor[4] as usize].as_str()),
+            _ => unreachable!(),
+        };
+        let count = items.as_array().map_or(0, Vec::len);
+        let bytes = field.unwrap_or_default().as_bytes();
+        tmp.resize(bytes.len(), 0);
+        let status = k::xcli_session_step(
+            &mut rows,
+            &mut cursor,
+            count.try_into().unwrap(),
+            bytes,
+            &mut tmp,
+            &mut out,
+        )
         .unwrap();
-        if n != -1 {
-            break usize::try_from(n).unwrap();
+        match status {
+            0 => break,
+            1 => continue,
+            -1 => {
+                let cap = out.len().saturating_mul(2).min(u32::MAX as usize);
+                assert!(cap > out.len());
+                out.resize(cap, 0);
+            }
+            _ => unreachable!(),
         }
-        out.resize(2 * out.len(), 0)
-    };
-    let mut r = Reader(&out[..n]);
-    let mut rows = Vec::new();
+    }
+    let mut r = Reader(&out[..rows.committed as usize]);
     while !r.0.is_empty() {
         let why = r.text();
         for _ in 0..r.num() {
-            rows.push(Next {
+            target.push(Next {
                 argv: argv(&mut r),
                 why: why.clone(),
                 applicability: Applicability::None,
             });
         }
     }
-    rows
 }

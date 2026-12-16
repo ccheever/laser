@@ -1,0 +1,8 @@
+{
+  "edits/slate_legacy.rs": "6bd86dbbaeab0c2c82108e0da89ba1f7fb54d363ffe4f94b2eaa17d6b3644fd2",
+  "edits.rs": "3567842eb5dce7260dda98b2f628b24018da345557c70f486635641598e0c981",
+  "formatting.rs": "1a9bbd233e8e5f648ffc06037434fd47ddec061905f5730a5aaf499185c2922c",
+  "migrate.rs": "6e629eb0ea3dbf462c88bd001c0c369c8494e7fd0a53ae5ccde16b81e7c9b67e",
+  "migrate_styles/css.rs": "097f0fca32283fb99c862ae4b07379c951134d731ec5b275a12623218307879f",
+  "migrate_styles.rs": "c3b20b07cd37063abc209e952aee4c497ec4a8416a84b756737e09e59638dedf"
+}

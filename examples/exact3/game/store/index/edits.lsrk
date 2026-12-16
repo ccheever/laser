@@ -1,0 +1,44 @@
+// Indexed owns an edit epoch, reserved insertions, requested removals and
+// preparation phase. The caller commits typed bands before closing a batch.
+// Result: 0 suppressed, 1 accepted, 2 checked overflow, 3 invalid request.
+// The value gives the number of additional typed slots to reserve.
+@export_abi
+pub fn gs_index_edits(edit edits: Slice[u64], action: u32, free, arrivals, limit: u64) -> GsProjection:
+	let invalid=GsProjection(value: 0, present: 3)
+	let overflow=GsProjection(value: 0, present: 2)
+	let skip=GsProjection(value: 0, present: 0)
+	let ok=GsProjection(value: 0, present: 1)
+	if edits.len!=4: return invalid
+	if action==1:
+		if edits[0]==18446744073709551615: return overflow
+		edits[0]+=1
+		edits[1]=0
+		edits[2]=0
+		edits[3]=1
+		return ok
+	if action==2:
+		if edits[1]>=limit: return overflow
+		edits[1]+=1
+		if edits[1]<=free: return ok
+		return GsProjection(value: edits[1]-free, present: 1)
+	if action==3:
+		if edits[2]>=limit: return overflow
+		edits[2]+=1
+		return GsProjection(value: edits[2], present: 1)
+	if action==4:
+		if edits[1]!=0 or edits[2]!=0: return skip
+		return ok
+	if action==5:
+		if arrivals>limit: return overflow
+		edits[1]=arrivals
+		var needed: u64=0
+		if arrivals>free: needed=arrivals-free
+		if limit-needed<32: return GsProjection(value: limit, present: 1)
+		return GsProjection(value: needed+32, present: 1)
+	if action==6:
+		if edits[3]!=0: return skip
+		return ok
+	if action==7:
+		edits[3]=0
+		return ok
+	return invalid

@@ -32,7 +32,7 @@ integer record imports alone cannot express those signatures.
 
 [observed] The threshold baseline in oracle/bench.csv alternates nine
 pairs of separate optimized processes. Both count 100550 misses in
-200000 calls. Median time was 377542 ns Rust and 571583 ns K, with
+200000 calls. Median time was 377458 ns Rust and 623250 ns K, with
 2096 KiB peak RSS each. K includes a library call. Rust can inline and
 remove temporary vectors. This shared-machine sample measures neither
 the full parser nor adoption parity.
@@ -63,7 +63,8 @@ combines three reports, computes work and filters threshold batches.
 [observed] A second generator calls the six public record functions in
 both trees. It compares panic strings, arrays and named report sections
 separately, preserving the bits of every returned time. The primary run
-uses a million generated records plus six long inputs per entry. Its byte
+uses a million generated records, twelve boundary cases and six long inputs
+per entry. The generator selects from a 64-way template dispatch. Its byte
 mutation pass checks UTF-8 acceptance against str::from_utf8. The three
 float arguments take all combinations of a ten-value domain that includes
 both zeros, the least subnormal, both infinities, NaN and f64::MAX.
@@ -118,7 +119,7 @@ The registration says Texture where the bake says TextureUnfilterable.
 The pinned registration remains the constructor oracle. The GPU tests
 themselves pass with four upstream ignores in bars.
 
-## Evidence and limits
+## Evidence and limits before the independent review
 
 [observed] The unmodified Metal bars test prepares 24 pipelines, corrupts a
 library, restores it, registers the result and calls first. The Metal
@@ -208,7 +209,7 @@ The 256 by 256 RGBA oracle alone holds 262144 bytes. The runner supplies
 All 227 selected Wasm cases passed in Node. The two large record suites
 run on the native and Pilot arms. The host harness is native only.
 
-## Clean archive verification
+## Earlier clean archive verification
 
 [observed] A full `git archive HEAD` at `5826aa872cb7c918316ea56a626b5197f0e3a69d`
 was extracted to an empty scratch directory. A standalone build ran
@@ -224,10 +225,9 @@ the two commands, the SHA-256 over sorted relative paths, file modes,
 symlink targets and regular file digests was
 `fa21ad0e15cd88bba4c9ab7a00cc7600bf137df66070e9033060ed83e29284b0`.
 The driver wrote its result under the build directory. The reviewed
-snapshot was copied into this port separately. Both tool versions and
-the two Lean summaries come from that run.
+snapshot was copied into this port separately. That run established the pre-audit baseline.
 
-## Repository gate
+## Earlier repository gate
 
 [observed] Four earlier runs exceeded the shared 60-second limit.
 Two pre-audit attempts passed budgets, caps tests and issue format, then
@@ -244,3 +244,56 @@ scan inspected seven categories, the caps suite passed 22/22, the issue
 format passed and ref-check reported 337 LLP documents, 2371 references,
 zero errors and zero unchecked. The final combined run passed all four
 checks in 33.67 seconds. No timeout or gate was changed.
+
+## Independent review and response
+
+[observed] The reviewer found identical answers on 114 extra edge
+records. M2 and M8 survived because equality at the launch tolerance
+and the largest finite parsed submission had no dedicated witnesses.
+The review also identified an old nonfinite-load survivor and a cache
+key that omitted flags. [AUDIT-RESPONSE.md](AUDIT-RESPONSE.md) maps
+the new tests to the findings. The generated comparison now includes
+1,000,018 cases per API with checks and 32,786 with wrapping. The
+checked readings, work and launches each refused 93,609 inputs.
+Each checked report refused 109,234. The wrapping counts are 3,110
+and 3,622. Each result or panic payload was compared with Rust.
+
+[observed] The former adapter appended length-prefixed rows. Its memory
+and offset needs grew with the entire accepted log. Now K stores the
+process and set records across calls and names the original bytes it
+may need again. The 28 possible slots cover a stray row, three errors,
+three core lists, three counter reasons and six each for set errors,
+held reasons and counted reasons. A new row can fill only the first
+needed slot. The direct row API preserves embedded newlines. A second
+driver scans full records for LF and accounts for a preceding CR even
+when the two bytes arrive in separate windows. A 64 KiB prefix forced
+all 134 records down this path under both overflow policies.
+
+[observed] With a single reused 64 KiB row the stock and adapted
+evidence states agreed across 4 GiB of recognized input. A separate
+decimal continuation passed 4,295,032,859 bytes in parts. For a direct
+cross-check, oracle/large.rs also allocated one full-size string and
+reused its storage for the second case. Both stock and adapted launches
+returned submission 1.0000001 and no whole span at 4,294,967,323 bytes.
+All six work slots matched at 4,294,967,387 bytes, including the messages
+before and after the long free block. This extra test is opt-in because
+of the allocation. The remaining limits on a single irreducible row and
+output spans are in BLOCKERS.md.
+
+[observed] The response check used a fresh archive of
+`examples/exact3/base` and `examples/exact3/gpu/measurements` at
+`e94097cbf19757769fa50e01540d1953853e6efd` on macOS arm64. The initial
+build had RUST_TREE unset. The full comparison used the pinned reference
+with new Cargo and Laser caches. The 522-file archive had the same
+path, mode, symlink and content digest before and after both commands,
+`5d743ec35ffb10fe0ccfd0e8185764597810d3dc027bce14f33fc0508dfaed55`.
+Each of three K arms passed 518 tests, including the 24 boundary and
+nine stream tests. All 250 selected Wasm tests passed. Lean approved
+1116 of 1708 sites in the judge and 735 of 1193 in the fixtures.
+
+[observed] The full comparison refused 57 fixed mutations, 28 Rust
+substitutions and the extra direct bypass of admission.medians. In a
+separate integrity test, changing one historical status from SURVIVED
+to refused without changing its checksum was detected. A different
+compiler pin marked all 16 samples stale. The repository gate passed
+in 27.99 seconds with 22 caps tests and 2475 references.

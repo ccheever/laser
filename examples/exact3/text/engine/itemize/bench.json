@@ -1,0 +1,66 @@
+{
+  "workload": "RTL cache, 50 x 32768 glyphs",
+  "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "pairs": [
+    {
+      "rust": {
+        "ns": 13549400,
+        "peak_kib": 3072
+      },
+      "linked": {
+        "ns": 20750961,
+        "peak_kib": 3840
+      }
+    },
+    {
+      "linked": {
+        "ns": 27666794,
+        "peak_kib": 3840
+      },
+      "rust": {
+        "ns": 14105806,
+        "peak_kib": 3072
+      }
+    },
+    {
+      "rust": {
+        "ns": 14502000,
+        "peak_kib": 3072
+      },
+      "linked": {
+        "ns": 36001746,
+        "peak_kib": 3840
+      }
+    },
+    {
+      "linked": {
+        "ns": 20675768,
+        "peak_kib": 3840
+      },
+      "rust": {
+        "ns": 29377381,
+        "peak_kib": 3072
+      }
+    },
+    {
+      "rust": {
+        "ns": 16480972,
+        "peak_kib": 3072
+      },
+      "linked": {
+        "ns": 24576734,
+        "peak_kib": 3840
+      }
+    },
+    {
+      "linked": {
+        "ns": 19559042,
+        "peak_kib": 3840
+      },
+      "rust": {
+        "ns": 15150935,
+        "peak_kib": 3072
+      }
+    }
+  ]
+}

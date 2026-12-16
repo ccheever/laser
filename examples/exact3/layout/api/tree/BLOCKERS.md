@@ -347,3 +347,20 @@ The K Wasm build passed independently. Compiling the binding objects
 with -DLASER_WASM_STORAGE as well made the same generated runtime
 available to the Rust workspace. A generated ABI build recipe could
 supply that flag whenever the entry uses an arena.
+
+## Independent review of aa4e82d684
+
+The raw and nested child cursor's absolute index and depth no longer
+need a u32 span in the Rust integration. windows.lsrk works on just
+the top frame. The compact grid peer can continue using the original
+u32 slice for its bounded packed store. SimpleTree checks each slot
+index at insertion, so a valid parent cannot have 2^32 distinct live
+children. The original slot-count narrowing on retirement is gone.
+
+The partial state formatter still calls la_tree_state_step with a
+u32 slot count and increments a u32 slot index. A directory with
+exactly 2^32 slots needs a wider state cursor for its final slot
+and the following free list. This is separate from retirement and the
+wide directory. No full-size allocation was tested. The Rust lazy
+anonymous cache now takes its display and writing from K. The allocation,
+typed default fields and other borrowed style views remain in Rust.

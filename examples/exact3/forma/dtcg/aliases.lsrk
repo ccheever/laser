@@ -1,0 +1,131 @@
+// Each variable keeps its original name, definition on the JSON
+// tape, bounded kind, last declaration, union parent and number of
+// alias set members. Only the last declaration joins an alias set.
+const FORMA_PEN_ROW: u32=6
+
+fn forma_pen_variables(s: Slice[u8],at: u32,edit state: Slice[u64],edit tab: Slice[u32],edit spans: Slice[u32],edit order: Slice[u32],edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if at==0: return 0
+	var key=at+8
+	var count: u32=0
+	let stop=s.read_u32_le(at+4)
+	while key<stop:
+		if count>=tab.len/FORMA_PEN_ROW or count>=order.len or count>=spans.len/3: return FORMA_SHORT
+		let row=FORMA_PEN_ROW*count
+		let def=s.read_u32_le(key+4)
+		let raw=s.tail(key+8).take(def-key-8)
+		if forma_spend(edit state:,amount: as_u64(raw.len))!=0: return FORMA_DT_POOL_SHORT
+		let name=forma_dt_text(edit dst:,s: raw,axis: false)
+		if name==0: return FORMA_SHORT
+		let ty=forma_dt_get(s:,at: def,key: b"type")
+		var label: u32=0
+		if ty!=0 and s.read_u32_le(ty)==6:
+			let text=s.tail(ty+8).take(s.read_u32_le(ty+4)-ty-8)
+			label=forma_dt_text(edit dst:,s: text.take(forma_pen_prefix(s: text,count: 32)),axis: false)
+			if label==0: return FORMA_SHORT
+		tab[row]=name
+		tab[row+1]=def
+		tab[row+2]=label
+		tab[row+3]=row
+		tab[row+4]=row
+		tab[row+5]=0
+		let ok=forma_dp_span(s: dst,at: name,i: count,edit spans:)
+		count+=1
+		key=s.read_u32_le(def+4)
+	let sorted=forma_dp_sort(s: dst,spans:,n: count,edit order:)
+	var i=count
+	var last: u32=0
+	while i>0:
+		i-=1
+		let p=order[i]*FORMA_PEN_ROW
+		if i+1==count or forma_dt_cmp(s: dst,a: tab[p],b: tab[last])!=1: last=p
+		tab[p+3]=last
+	return count
+
+fn forma_pen_is(data: Slice[u8],at: u32,key: Slice[u8]) -> bool:
+	return at!=0 and data.read_u32_le(at)==key.len and data.eq_at(at+4,key)
+
+fn forma_pen_find(data: Slice[u8],tab,order: Slice[u32],name: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	var lo: u32=0
+	var hi=order.len
+	while lo<hi:
+		let m=lo+(hi-lo)/2
+		let row=order[m]*FORMA_PEN_ROW
+		let h=tab[row]
+		let len=data.read_u32_le(h)
+		var k: u32=0
+		while k<len and k<name.len and data[h+4+k]==name[k]: k+=1
+		if k==len and k==name.len: return tab[row+3]
+		if k==len or (k<name.len and data[h+4+k]<name[k]): lo=m+1
+		else: hi=m
+	return FORMA_SHORT
+
+fn forma_pen_root(edit tab: Slice[u32],start: u32,edit state: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	var root=start
+	while tab[root+4]!=root:
+		if forma_spend(edit state:,amount: 1)!=0: return FORMA_SHORT
+		root=tab[root+4]
+	var p=start
+	while p!=root:
+		let next=tab[p+4]
+		tab[p+4]=root
+		p=next
+	return root
+
+fn forma_pen_entry(s: Slice[u8],item: u32) -> u32:
+	let value=forma_dt_get(s:,at: item,key: b"value")
+	if value==0: return 0
+	let theme=forma_dt_get(s:,at: item,key: b"theme")
+	if theme!=0 and s.read_u32_le(theme)!=3: return 1
+	return value
+
+fn forma_pen_union(s,data: Slice[u8],edit tab: Slice[u32],order: Slice[u32],edit state: Slice[u64]) -> bool:
+	facets no_gc, fuel
+	for i in 0..<order.len:
+		let row=i*FORMA_PEN_ROW
+		if tab[row+3]!=row or not forma_pen_is(data:,at: tab[row+2],key: b"number"): continue
+		let value=forma_dt_get(s:,at: tab[row+1],key: b"value")
+		if value==0: continue
+		let many=s.read_u32_le(value)==1
+		let end=s.read_u32_le(value+4)
+		var at=value
+		if many: at+=8
+		while at<end:
+			var item=at
+			if many: item=forma_pen_entry(s:,item: at)
+			at=s.read_u32_le(at+4)
+			if item<2: continue
+			if forma_spend(edit state:,amount: 1)!=0: return false
+			if s.read_u32_le(item)!=6 or s.read_u32_le(item+4)==item+8 or s[item+8]!=36: continue
+			let name=s.tail(item+9).take(s.read_u32_le(item+4)-item-9)
+			let target=forma_pen_find(data:,tab:,order:,name:)
+			if target==FORMA_SHORT or not forma_pen_is(data:,at: tab[target+2],key: b"number"): continue
+			let a=forma_pen_root(edit tab:,start: row,edit state:)
+			if a==FORMA_SHORT: return false
+			let b=forma_pen_root(edit tab:,start: target,edit state:)
+			if b==FORMA_SHORT: return false
+			if a!=b: tab[a+4]=b
+	return true
+
+// Visit members in name order. Charge each distinct property once
+// for the copy, then combine equal labels across aliases.
+fn forma_pen_join(data: Slice[u8],edit tab: Slice[u32],order,uses: Slice[u32],edit joined: Slice[u32],edit state: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	if joined.len<uses.len: return FORMA_SHORT
+	var written: u32=0
+	for i in 0..<order.len:
+		let row=order[i]*FORMA_PEN_ROW
+		if tab[row+3]!=row or not forma_pen_is(data:,at: tab[row+2],key: b"number"): continue
+		let root=forma_pen_root(edit tab:,start: row,edit state:)
+		if root==FORMA_SHORT: return FORMA_DT_POOL_SHORT
+		tab[root+5]+=1
+		var j=forma_pen_uses(s: data,rows: uses,name: tab[row])
+		while j<uses.len and forma_dt_cmp(s: data,a: uses[j],b: tab[row])==1:
+			if forma_spend(edit state:,amount: as_u64(data.read_u32_le(uses[j+1])))!=0: return FORMA_DT_POOL_SHORT
+			joined[written]=tab[root]
+			for k in 1..<4: joined[written+k]=uses[j+k]
+			j+=4
+			written+=4
+	return forma_pen_group(s: data,edit rows: joined.take_mut(written))

@@ -4,59 +4,122 @@
   "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
   "entry": "./check.sh",
   "compiler_sha256": "186e554daaeb9cffe1b709dc592352acc1be75ccd4596d87d33afccf681a7d35",
-  "base_snapshot": "007",
   "setup": [
+    "python3 $RUNNER/manifest.py",
     "python3 ../../base/refresh.py vendor/base",
     "rustc --version",
     "clang -dumpversion"
   ],
+  "mutation_sweeps": {
+    "manifest_sha256": "32cfdbe17331a794d15094d1745898638e367109b3cd1a56799fa0127e345cba",
+    "historical": {
+      "baked.lsrk": {
+        "compiler_pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+        "inputs_sha256": "17551d80b8868328286f535c5ac78f393938a1ee6c88e46a898d8b214d16c5fc",
+        "log_sha256": "948a85238ce7675a212fe85f460d9cbd7dae266929fd388fc5d0a624ff3bc870",
+        "seeded": 0,
+        "refused": 0
+      },
+      "entry.lsrk": {
+        "compiler_pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+        "inputs_sha256": "154c539c374b263d4672bacc765cee0485aae7901694becf78a171328c6f88e8",
+        "log_sha256": "fc7484eb809c9cb9dd8bdff84e5e77aa6fb05e1cc85751304a212fd368f3be44",
+        "seeded": 33,
+        "refused": 33
+      },
+      "locale.lsrk": {
+        "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "inputs_sha256": "546f88ebb7a7773c2e0e2306ba38c89838255e596931a7d24b0cb80b336e3ffd",
+        "log_sha256": "e30992194f1ea5071b1c79995b9451055ed6581fdcb814b7aefe7d065b981693",
+        "seeded": 40,
+        "refused": 38
+      },
+      "pack.lsrk": {
+        "compiler_pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+        "inputs_sha256": "01007b8550dc1e256d76bc9de4a560001da4f5cabc09442179bb34e36ec8aa41",
+        "log_sha256": "a68f3ca654da1350e3a2629d650d0caf433567a68eeff118316c7487b8515f67",
+        "seeded": 40,
+        "refused": 37
+      },
+      "tables.lsrk": {
+        "compiler_pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+        "inputs_sha256": "88eaedca3261cd0d6bcb62e8beace48faf2749eaafb21d9a2c9c1c5bed7d6c08",
+        "log_sha256": "948a85238ce7675a212fe85f460d9cbd7dae266929fd388fc5d0a624ff3bc870",
+        "seeded": 0,
+        "refused": 0
+      },
+      "tags.lsrk": {
+        "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "inputs_sha256": "baf3cb5b9ae4a0c237b7f77b88b8ea5bf1ff724cec35436b5813f34ad6881710",
+        "log_sha256": "ee1b5d92ff6b6de6a0210e3e0119ca4c075723242024de0a552c19bb4c1b998f",
+        "seeded": 40,
+        "refused": 40
+      },
+      "layout.lsrk": {
+        "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "inputs_sha256": "80458a11b45747ac2fb2970e9c8e68c4737291642077be0b7c00f8afc80445d9",
+        "log_sha256": "5fc2f1f64bed9d036ee31206410beb3f57a49ba415d4d49dcbe70d365ae68fda",
+        "seeded": 40,
+        "refused": 40
+      },
+      "provider.lsrk": {
+        "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+        "inputs_sha256": "5196555f8477ad78ad786781c73c10d65ac272ed5e2f189af6044cca2e03217a",
+        "log_sha256": "e5d27bf0441ae5442806429e5ac6b022811450194a58be42c6435576ea2d179e",
+        "seeded": 40,
+        "refused": 39
+      }
+    }
+  },
+  "base_snapshot": "007",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
-  "source_sha256": "d0f87162e2b30b1ad68884567b14a48c19b6dde5b73354cff1135b6c07053090",
+  "source_sha256": "4f4a15dfc43aa16c0add89b308d5bd607570002efe549d8a5e57979936e499da",
   "rung1": [
     "$LASER build $WORK/jp.lsrk --lean --release --target=native64 --emit-abi $WORK --static-lib $WORK/libjp.a --json",
     "$LASER build $WORK/jp.lsrk --lean --release --target=wasm32 --wasm-ld-arg -z --wasm-ld-arg stack-size=1048576 -o $WORK/jp.wasm --json",
+    "$LASER build provider.lsrk --lean --release --owner JpProvider --emit-abi $WORK --static-lib $WORK/libprovider.a --json",
     "$LASER build $WORK/export.lsrk --lean --release --target=native64 --emit-abi $WORK --static-lib $WORK/libexport.a --json"
   ],
   "native64": {
-    "approved": 572,
-    "residual": 560
+    "approved": 573,
+    "residual": 561
   },
   "wasm32": {
-    "approved": 572,
-    "residual": 560,
+    "approved": 573,
+    "residual": 561,
     "passed": 147,
     "full_assets": 6
   },
-  "provider_layout": {
-    "approved": 340,
-    "residual": 277
+  "provider_visitor": {
+    "approved": 29,
+    "residual": 7,
+    "tests": 1,
+    "arms": [
+      "native-o3",
+      "native-asan-ubsan",
+      "pilot"
+    ],
+    "refused": "kind==8 to kind==9"
   },
-  "layout_sha256": "71b7a8918d4c215821c867992ee9d1c78482ea9f7c47ecb85b5c1a2eaf241d58",
+  "provider_sha256": "59a88beb560378d59cae64bf737c2a44f9b353d9ecd43987fe511f6527529a76",
+  "provider_layout": {
+    "approved": 341,
+    "residual": 278
+  },
+  "layout_sha256": "d94b72436af77c298c2398d875c8157c5d60180ccb64f9b7e5ea7c5d4827f18b",
   "rung2": [
     "cargo build --offline --locked --release -p exact-js-intl-pack --example jp_native",
     "$WORK/cargo/release/examples/jp_native",
     "cargo build --offline --locked --release -p exact-js-intl-pack --example jp_vectors",
-    "ENTRY_CASE=0 $WORK/cargo/release/examples/jp_vectors",
     "cargo build --offline --locked --release -p exact-js-intl-pack --example jp_generated",
     "$WORK/cargo/release/examples/jp_generated",
     "cargo build --offline --locked --release -p exact-js-intl-pack --example jp_entry",
-    "ENTRY_CASE=0 $WORK/cargo/release/examples/jp_entry",
-    "ENTRY_CASE=1 $WORK/cargo/release/examples/jp_entry",
-    "ENTRY_CASE=2 $WORK/cargo/release/examples/jp_entry",
-    "ENTRY_CASE=3 $WORK/cargo/release/examples/jp_entry",
-    "ENTRY_CASE=4 $WORK/cargo/release/examples/jp_entry",
-    "ENTRY_CASE=5 $WORK/cargo/release/examples/jp_entry",
-    "ENTRY_CASE=6 $WORK/cargo/release/examples/jp_entry",
-    "ENTRY_CASE=7 $WORK/cargo/release/examples/jp_entry",
-    "ENTRY_CASE=8 $WORK/cargo/release/examples/jp_entry",
-    "ENTRY_CASE=9 $WORK/cargo/release/examples/jp_entry",
-    "ENTRY_CASE=10 $WORK/cargo/release/examples/jp_entry",
-    "ENTRY_CASE=11 $WORK/cargo/release/examples/jp_entry",
-    "ENTRY_CASE=12 $WORK/cargo/release/examples/jp_entry",
     "python3 oracle/freeze.py $WORK/ref/js/intl-pack",
     "ENTRY_CASE=0 rustc --edition=2021 oracle/layout.rs -L $WORK -l static=export -o $WORK/export",
     "$WORK/export",
     "python3 $CRATE/oracle/data.py $WORK/ref/js/intl-pack",
+    "$LASER test $WORK/provider_tests.lsrk --json",
+    "$LASER test $WORK/provider_fault.lsrk --json",
     "$LASER test $WORK/jp_tests.lsrk --json",
     "$LASER build $WORK/jp_tests.lsrk --lean --release --target=wasm32 --wasm-ld-arg -z --wasm-ld-arg stack-size=1048576 -o $WORK/jp_tests.wasm --json",
     "node $RUNNER/wasm.js $WORK/jp_tests.wasm",
@@ -69,12 +132,12 @@
     "vectors": {
       "key": "c4c12cf619d481e0245baf2f8e1d2cef4378afb426f3b5ad7c7df3dd373e93d0",
       "sha256": "ef2c09a0ff8682cb80b7b74e0ba7a67c11ac747f2e9c3161953d9fc3ed84a734",
-      "cached": false
+      "cached": true
     },
     "entry": {
       "key": "7cacb2de94621dc1b7c91cd3d1ae92088157906d7b82cc1c208f9008c88b81a6",
       "sha256": "5db7b40af0c6941d8244c1b4eb31670da9be17ab495496641e449f188878671b",
-      "cached": false
+      "cached": true
     }
   },
   "generated": {
@@ -90,6 +153,10 @@
       "compared": 4001524,
       "accepted": 2447
     }
+  },
+  "provider_streams": {
+    "base.records": "ff2f5aef8fdc025f74b2e8e8692e84fddc165a1197d5fc5b82b9c308b62ffb47",
+    "collation.records": "6c575a14de956736ca167e92bd78238e6756e805e029c55decc30de150a4deb3"
   },
   "provider_export": {
     "tables.lsrk": "34b5141f71ce8a2d9ec971d8726c2236a3a89e1e57e6fcd3c20323d068f15e1a",

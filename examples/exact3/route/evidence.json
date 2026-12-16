@@ -6,22 +6,22 @@
   "host": "macOS-27.2.1-arm64-arm-64bit-Mach-O",
   "command": "bash check.sh",
   "coverage": {
-    "complete_source_files": 5,
-    "partial_source_files": 0,
+    "complete_source_files": 4,
+    "partial_source_files": 1,
     "replayed_rust_test_files": 3,
     "lines": 4556,
     "cumulative_rung": 3
   },
   "shared_table": {
-    "command": "bash oracle/shared.sh",
+    "command": "bash oracle/shared.sh --verified",
     "three_arm_tests": {
-      "shared_import": 2,
-      "builder": 3
+      "shared_import": 3,
+      "builder": 4
     },
-    "mutations_refused": 5,
-    "module_sha256": "1768048036a136b5cf8726c356818985fef8e946b6eef3230db1452c061c3a23",
-    "lean_approved": 1759,
-    "lean_total": 2048,
+    "mutations_refused": 7,
+    "module_sha256": "b2f24be87d68228c72ef3540890b8c0be1e5988d1893c3bd31dd17fd8e1a6d03",
+    "lean_approved": 1761,
+    "lean_total": 2050,
     "lean_residual": 289
   },
   "rungs": {
@@ -35,8 +35,8 @@
         "native64",
         "wasm32"
       ],
-      "lean_approved": 1695,
-      "lean_total": 1971,
+      "lean_approved": 1697,
+      "lean_total": 1973,
       "lean_residual": 276,
       "hinge_cases": 40000
     },
@@ -47,20 +47,86 @@
         "bash oracle/reference.sh",
         "HARVEST_ONLY=1 python3 oracle/compare.py",
         "python3 oracle/compare.py",
+        "bash oracle/grammar.sh",
+        "bash oracle/guards.sh",
         "node oracle/wasm.js",
         "bash oracle/forced.sh",
-        "python3 oracle/replay.py 0 1 2 44 88 109 122 129 146 154 160 162 1668 1891 1905 5142 4847 4973 1944 1842 2023 1701 1702 1703 1961 4842 4958 5248 5249 4936 5609 5315 5316 5317 5318 5319 5320 5321 5322 5323 5324 5333 5359 5365 5413 5414 5415 5416 5430 5431 5432 5517 5523 5525 5534 5539 5540 5541 5542 5551 5554 5557",
+        "python3 oracle/replay.py 0 1 2 44 88 109 122 129 146 154 160 162 1668 1891 1905 5142 4847 4973 1944 1842 2023 1701 1702 1703 1961 4842 4958 5248 5249 4936 5609 5610 5611 5612 5613 5614 5615 5616 5617 5618 5619 5620 5621 5622 5315 5316 5317 5318 5319 5320 5321 5322 5323 5324 5333 5359 5365 5413 5414 5415 5416 5430 5431 5432 5517 5523 5525 5534 5539 5540 5541 5551 5554 5557",
         "python3 oracle/pieces.py",
         "bash oracle/packed.sh",
         "bash oracle/pilot.sh",
-        "python3 oracle/mutate.py"
+        "python3 oracle/km-report.py"
       ],
+      "grammar": {
+        "seed": 221909048,
+        "cases_per_operation": 1000000,
+        "envelope_refusals_per_entry": 505178,
+        "operations": [
+          "canonical",
+          "component",
+          "location",
+          "fragment",
+          "fragment_id",
+          "segment",
+          "search",
+          "protocol",
+          "check",
+          "lookup",
+          "match",
+          "pattern",
+          "chain"
+        ],
+        "json_entries": [
+          "route_run",
+          "route_again"
+        ],
+        "source_sha256": "c6d8d8a9c888a240293fedecb44d98f50b71cb8041b226f330a26bee36726792"
+      },
+      "named_mutations": {
+        "mode": "verified recorded refusals",
+        "route": 65,
+        "shared": 7,
+        "record_commands": [
+          "python3 oracle/mutate.py",
+          "bash oracle/shared.sh"
+        ]
+      },
+      "verified_sweeps": {
+        "manifest_sha256": "bd371a8b0237a246be962d855aa10021542bf6065de7081b5952b9879e4c6b88",
+        "files": {
+          "runner.lsrk": {
+            "result_sha256": "864c6a5375dff40fa2e24c489ea21bd453e2ea959a1f2b9c7469466ef9f0d39a",
+            "initial_refusals": 34,
+            "followup_refusals": 4,
+            "equivalent": 2
+          },
+          "codec.lsrk": {
+            "result_sha256": "4c0bc2c3491c2bde44aba4cb0e595ef7bfed5ee544f2b28084d99001270fd3b1",
+            "initial_refusals": 38,
+            "followup_refusals": 0,
+            "equivalent": 2
+          },
+          "table.lsrk": {
+            "result_sha256": "222e937ac03b16142f5c0319517b319562853409699d94a8d7948115c192492b",
+            "initial_refusals": 38,
+            "followup_refusals": 0,
+            "equivalent": 2
+          },
+          "shared/route_table.lsrk": {
+            "result_sha256": "61f933a849286f3a48e31acecca0d904624f5e856f0026952c5044c6e9827f33",
+            "initial_refusals": 33,
+            "followup_refusals": 5,
+            "equivalent": 2
+          }
+        }
+      },
+      "three_arm_guard_module": 3,
       "rust_tests": {
         "exact-route": 40
       },
       "vector_seed": 1038,
       "operations": {
-        "canonical": 359,
+        "canonical": 360,
         "location": 275,
         "fragment": 263,
         "component": 257,
@@ -68,7 +134,7 @@
         "fragment_id": 268,
         "protocol": 8,
         "params_map": 1,
-        "check": 205,
+        "check": 207,
         "names": 4,
         "tabs": 3,
         "named": 54,
@@ -89,22 +155,22 @@
         "name_refs": 2,
         "tab_refs": 1,
         "publish": 2,
-        "lookup": 4,
+        "lookup": 14,
         "entry_location": 3,
         "borrow": 3,
         "layout": 3
       },
-      "vectors_sha256": "768e98d8412adefa5baccf10e7e94da8413be761fae87f16eb0b915bffd19f3c",
-      "rust_vectors": 5610,
-      "native_optimized": 5610,
-      "forced_asan_ubsan": 5610,
-      "wasm32": 5610,
-      "laser_test_vectors": 62,
-      "three_arm_k_tests": 16,
-      "laser_test_batches": 2,
-      "mutations_refused": 62,
+      "vectors_sha256": "aef0015995ead0f5ad3a4848d63bd25740b12057b80e2ab5b2f88d0c4164e099",
+      "rust_vectors": 5623,
+      "native_optimized": 5623,
+      "forced_asan_ubsan": 5623,
+      "wasm32": 5623,
+      "laser_test_vectors": 74,
+      "three_arm_k_tests": 17,
+      "laser_test_batches": 3,
+      "mutations_refused": 65,
       "independent_seeds_refused": 16,
-      "three_arm_vectors": 62,
+      "three_arm_vectors": 74,
       "three_arm_vector_ids": [
         0,
         1,
@@ -137,6 +203,19 @@
         5249,
         4936,
         5609,
+        5610,
+        5611,
+        5612,
+        5613,
+        5614,
+        5615,
+        5616,
+        5617,
+        5618,
+        5619,
+        5620,
+        5621,
+        5622,
         5315,
         5316,
         5317,
@@ -164,28 +243,27 @@
         5539,
         5540,
         5541,
-        5542,
         5551,
         5554,
         5557
       ],
-      "packed_pilot_calls": 6632,
-      "packed_pilot_full_input_vectors": 5606,
+      "packed_pilot_calls": 6645,
+      "packed_pilot_full_input_vectors": 5619,
       "packed_pilot_split_vectors": 2,
       "packed_pilot_shorter_vectors": 2,
       "pilot_coverage": [
-        "All 5,610 original vectors ran at full size on optimized native, forced ASan/UBSan and Wasm32.",
-        "Only 62 vectors ran on all three arms of the original word implementation. The separate packed replay used byte slices. The same packed K ran on both native builds with all original inputs and every additional piece.",
+        "All 5,623 original vectors ran at full size on optimized native, forced ASan/UBSan and Wasm32.",
+        "Only 74 vectors ran on all three arms of the original word implementation. The separate packed replay used byte slices. The same packed K ran on both native builds with all original inputs and every additional piece.",
         "For vectors 2108 and 2109 each 4,096-segment prefix was split into 512 groups of eight. Every group retained the root and both suffixes. The recombined visit count was 20,490.",
         "The 16,384-byte protocol round trip timed out in Pilot. For 167 and 5252 Pilot used one x, the smallest nonempty payload, with the original escaping, query and fragment. Both native builds ran the full 16,384 bytes.",
         "The three 200-screen vectors used 100 million Pilot fuel units to run the original inputs intact. Other calls used five million."
       ],
-      "packed_native_optimized": 6636,
-      "packed_forced_asan_ubsan": 6636,
-      "packed_lean_approved": 1882,
-      "packed_lean_total": 3027,
+      "packed_native_optimized": 6649,
+      "packed_forced_asan_ubsan": 6649,
+      "packed_lean_approved": 1884,
+      "packed_lean_total": 3029,
       "packed_lean_residual": 1145,
-      "packed_source_sha256": "fb2e41339fdfc4e26be885de347a67bdbdaefb6c6c8535cc1ff31e8621216a5a",
+      "packed_source_sha256": "3b1f72366c2e4a0438da64aca46f5962b15a553cde1e89a47642a9afb0d923ab",
       "oversize_words": {
         "2108": 1213213,
         "2109": 2221186
@@ -200,8 +278,17 @@
         "exact-route": 40
       },
       "capacity_probe": {
-        "last_success": 218303,
-        "first_refusal": 218304
+        "successful_checks": [
+          218303,
+          218304
+        ],
+        "published_and_searched": 218304
+      },
+      "adapter_probes": {
+        "entries": 56,
+        "early_returns_refused": 56,
+        "discarded_results_refused_by_source_review": 56,
+        "transcript_sha256": "43b3c9195cc1d471bcb8e1519d610afd8ea8bf365bf3f9a4d0df357b04890cc2"
       },
       "integration_passed": true,
       "credited": true

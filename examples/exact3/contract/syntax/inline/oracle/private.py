@@ -40,3 +40,13 @@ with open('private.rs','a') as f:
     f.write(main[main.index("enum AttrValue"):main.index('pub fn attribute_values(')].rstrip().rsplit('\n///',1)[0]+'\n')
     start=main.index('fn map_attr_value(')
     f.write(main[start:main.index('\n}',start)+2]+'\n')
+fill=v[v.index('fn an_inject_read_twice_in_one_binding_is_evaluated_once'):]
+Path('fill.txt').write_text(fill.split('r#"',1)[1].split('"#',1)[0])
+# Keep the exact eligibility and acceptance predicates of the private pass.
+with open('private.rs','a') as f:
+    i=vnext.index('!compiled.contains(&c.name)')
+    j=vnext.index('\n        {',i)
+    f.write('fn eligible(c:&Component,compiled:&BTreeSet<String>)->bool{!('+vnext[i:j]+')}\n')
+    i=vnext.index('sub_err.is_empty()')
+    j=vnext.index('\n        {',i)
+    f.write('fn ready(c:&Component,sub_ex:&Expanded,sub_err:&[SyntaxError])->bool{'+vnext[i:j]+'}\n')

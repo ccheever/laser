@@ -1,0 +1,9 @@
+{
+  "inputs": "1fce4fcf4a446cdd571dd0144adef6545747f90f8f7e5cbe5ac7aa876206ce00",
+  "results": "4de359abea2e8fabce33203e546ec5a7f5b8c01f166ca25f7e58ab82094295da",
+  "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "exit": 0,
+  "summary": [
+    "kmutate: paths.lsrk: 30 seeded, 30 refused, 0 timed out, 0 SURVIVED"
+  ]
+}

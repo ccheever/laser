@@ -91,8 +91,8 @@ names.lsrk	335a4d45	admit nameerror	55	!=	==	refused	-
 names.lsrk	335a4d45	admit nameerror	138	code==10	false	refused	-
 output.lsrk	91ed8193	publish	52	<	<=	SURVIVED	publish exact fact row capacity
 output.lsrk	91ed8193	publish	69	not ab_read_fact(r:, src:bytes, hz:, mask:, corrupt:, edit row:rows.tail_mut(index*6))	true	refused	-
-picture_bake.lsrk	335a4d45	ktx	35	mode==0 and enc==0	false	SURVIVED	native textures including direct RGBA and encoded chain
-picture_bake.lsrk	335a4d45	ktx	64	!=	==	SURVIVED	native textures including direct RGBA and encoded chain
+picture_bake.lsrk	3214567e	pictures	35	mode==0 and enc==0	false	refused	-
+picture_bake.lsrk	3214567e	pictures	64	!=	==	refused	-
 png.lsrk	9d7587d8	png header	122	size.len<2 or msg.len<160	false	refused	-
 png.lsrk	9d7587d8	png header	200	n%3!=0 or n>768 or n==0	false	refused	-
 pose.lsrk	91ed8193	pose	34	==	!=	refused	-

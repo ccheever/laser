@@ -1,17 +1,17 @@
 file	line	class	was	became	result	seconds	source
-session.lsrk	11	1	session.engine==0 or session.drawing==0	true	refused	6	if session.engine==0 or session.drawing==0: return false
-session.lsrk	24	1	==	!=	refused	6	if apple_shared_session_find(rows: sessions, identity: revision.session, generation: revision.generation)==sessions.len: return false
-session.lsrk	44	1	==	!=	refused	6	if frame.scene==0: return -258
-session.lsrk	54	1	not apple_shared_frame_append(edit frame:, edit rows:, commands:, meta:, first:, error: code)	true	refused	1	if not apple_shared_frame_append(edit frame:, edit rows:, commands:, meta:, first:, error: code):
-session.lsrk	54	1	not	(removed)	refused	7	if not apple_shared_frame_append(edit frame:, edit rows:, commands:, meta:, first:, error: code):
-session.lsrk	55	1	<	<=	refused	0	for i in first..<commands.len: commands.pop()
-session.lsrk	57	1	n<0	false	refused	7	if n<0: return n
-session.lsrk	68	1	true	false	refused	7	return apple_shared_wake_open(handle:, notify: true, release: true)
-session.lsrk	87	1	base_validate(id)!=as_u64(id.len)	false	refused	6	if base_validate(id)!=as_u64(id.len): return 0
-session.lsrk	102	1	count==0	false	refused	7	if count==0: return 0
-session.lsrk	103	1	or	and	refused	7	if not snapshot or not rows or (not arena and bytes!=0): return 2
-session.lsrk	103	1	not snapshot or not rows or (not arena and bytes!=0)	true	refused	6	if not snapshot or not rows or (not arena and bytes!=0): return 2
-session.lsrk	103	1	not	(removed)	refused	7	if not snapshot or not rows or (not arena and bytes!=0): return 2
-session.lsrk	108	1	==	!=	refused	7	return verdict==0 or verdict==4 or verdict==5
-session.lsrk	112	1	==	!=	refused	6	return same_stamp and session==other_session and generation==other_generation
-session.lsrk	112	1	and	or	refused	6	return same_stamp and session==other_session and generation==other_generation
+session.lsrk	11	1	false	true	refused	3	if session.engine==0 or session.drawing==0: return false
+session.lsrk	11	1	session.engine==0 or session.drawing==0	true	refused	3	if session.engine==0 or session.drawing==0: return false
+session.lsrk	25	1	not apple_shared_revision_lend(edit rows: loans, item: revision)	false	refused	0	if not apple_shared_revision_lend(edit rows: loans, item: revision): return false
+session.lsrk	35	1	or	and	refused	3	if frame.scene!=revision.handle or not apple_shared_revision_drop(edit rows: loans, item: revision): return false
+session.lsrk	44	1	==	!=	refused	3	if frame.scene==0: return -258
+session.lsrk	44	1	frame.scene==0	true	refused	2	if frame.scene==0: return -258
+session.lsrk	68	1	true	false	refused	3	return apple_shared_wake_open(handle:, notify: true, release: true)
+session.lsrk	72	1	not apple_shared_wake_hold(edit wake:)	true	refused	0	if not apple_shared_wake_hold(edit wake:): return 0
+session.lsrk	103	1	not	(removed)	refused	2	if not snapshot or not rows or (not arena and bytes!=0): return 2
+session.lsrk	108	1	==	!=	refused	3	return verdict==0 or verdict==4 or verdict==5
+session.lsrk	112	1	and	or	refused	3	return same_stamp and session==other_session and generation==other_generation
+session.lsrk	112	1	==	!=	refused	3	return same_stamp and session==other_session and generation==other_generation
+session.lsrk	129	1	!=	==	refused	3	if after!=0:
+session.lsrk	131	1	not apple_canvas_registered(names:, text:, name:, has_undrawn:)	false	refused	2	if not apple_canvas_registered(names:, text:, name:, has_undrawn:): return -1
+session.lsrk	131	1	not	(removed)	refused	2	if not apple_canvas_registered(names:, text:, name:, has_undrawn:): return -1
+session.lsrk	132	1	<	<=	refused	0	for i in after..<kinds.len:

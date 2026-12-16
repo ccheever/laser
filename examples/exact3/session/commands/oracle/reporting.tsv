@@ -1,0 +1,21 @@
+file	line	class	was	became	result	seconds	source
+reporting.lsrk	9	1	at<0	false	refused	6	if at<0: return -1
+reporting.lsrk	20	1	tag==11	false	refused	8	if tag==11: return ses_cli_put(at: 0,data: b"give `--to start|end|<px>` or `--by <px>`",edit dst:)
+reporting.lsrk	26	1	not ses_cli_valid(name)	false	refused	4	if not ses_cli_valid(name): return -2
+reporting.lsrk	39	1	>	>=	refused	6	if refused>unsaved or unconfirmed>unsaved-refused: return -2
+reporting.lsrk	40	1	index==4	false	refused	5	if index==4:
+reporting.lsrk	42	1	not	(removed)	refused	7	if not ses_cli_valid(reason): return -2
+reporting.lsrk	43	1	loss	false	refused	5	if loss: return ses_cli_put(at: 0,data: b"What the writer answered as saved stays saved; the next launch recovers the store.",edit dst:)
+reporting.lsrk	54	1	index==0	true	refused	4	if index==0: count=refused
+reporting.lsrk	57	1	loss	false	refused	6	if loss:
+reporting.lsrk	59	1	index==1	false	refused	5	if index==1: return ses_cli_put(at: 0,data: b"Open the app again to see which its data holds.",edit dst:)
+reporting.lsrk	62	1	count==1	true	refused	7	if count==1: at=ses_cli_put(at:,data: b" edit the app took ",edit dst:)
+reporting.lsrk	67	1	==	!=	refused	6	if index==1: return ses_cli_put(at:,data: b"may or may not be saved: the writer could not confirm",edit dst:)
+reporting.lsrk	77	1	not	(removed)	refused	6	if not ses_cli_valid(url) or not ses_cli_valid(checkpoint): return -2
+reporting.lsrk	84	1	<	<=	refused	0	for i in 0..<cancelled.len:
+reporting.lsrk	101	1	or	and	refused	8	if not ses_cli_valid(handle) or not ses_cli_valid(kind) or not ses_cli_valid(host) or not ses_cli_valid(stage): return -2
+reporting.lsrk	101	1	not	(removed)	refused	6	if not ses_cli_valid(handle) or not ses_cli_valid(kind) or not ses_cli_valid(host) or not ses_cli_valid(stage): return -2
+reporting.lsrk	131	1	not ses_cli_valid(method) or not ses_cli_valid(url)	true	refused	6	if not ses_cli_valid(method) or not ses_cli_valid(url): return -2
+reporting.lsrk	131	1	not	(removed)	refused	4	if not ses_cli_valid(method) or not ses_cli_valid(url): return -2
+reporting.lsrk	133	1	call	true	refused	6	if call: at=ses_cli_put(at:,data: b" call ",edit dst:)
+reporting.lsrk	147	1	verdict==21	true	refused	6	if verdict==21: at=ses_cli_put(at:,data: b"Reply refused",edit dst:)

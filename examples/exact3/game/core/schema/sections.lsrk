@@ -1,0 +1,43 @@
+// A successful section either borrows the capture at start (storage 0),
+// identifies a content claim (1), or uses the decoded prefix of dst (2).
+// The outbox digest is independent of the optional sealed content digest.
+record GcSchemaSection:
+	code: u32
+	at: u32
+	why: u32
+	detail: u64
+	version: u32
+	storage: u32
+	start: u32
+	length: u32
+	tick: u64
+	outbox: u64
+
+@export_abi
+pub fn gc_schema_section(src: Slice[u8], id: u64, resource, sealed: bool, digest: u64, wire: Slice[u8], edit triples: Slice[u32], edit nodes: Slice[u64], edit dst: Slice[u8]) -> GcSchemaSection:
+	facets no_gc, fuel
+	var entries: Arena[GcParsedEntry]=arena_new(0)
+	let p=gc_parsed_read(src:, scan: false, edit triples:, edit nodes:, edit entries:)
+	var r=GcSchemaSection(code: p.code, at: p.at, why: p.why, detail: p.detail, version: p.version, storage: 0, start: 0, length: 0, tick: 0, outbox: 0)
+	if p.code!=0: return r
+	r.code=20
+	let index=gc_parsed_find(p:, edit entries:, resource:, id:)
+	if index==4294967295: return r
+	let item=entries.at(index)
+	r.code=21
+	if sealed!=(item.storage==1) or item.width!=wire.len: return r
+	for i in 0..<item.width:
+		if src[item.header+i]!=wire[i]: return r
+	r.code=22
+	if sealed and item.digest!=digest: return r
+	let raw=src.tail(item.body).take(item.size)
+	let section=gc_parsed_section(row: item, raw:, edit dst:)
+	r.code=23
+	if section.status>1: return r
+	if section.status==1: r.start=item.body
+	r.storage=item.storage
+	r.length=section.length
+	r.tick=p.tick
+	r.outbox=p.digest
+	r.code=0
+	return r

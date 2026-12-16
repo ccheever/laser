@@ -1,0 +1,14 @@
+{
+  "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "sha256": {
+    "vendor/syntax/shared.lsrk": "ee6e01624f2f38e40ccf0cca577c817d43750ff862b67d976f1d12de05ee8999",
+    "vendor/syntax/walk/binds.lsrk": "ae858c450c887e34e9d67517c65a2e6ce7c43af2c9c2ed7c034d1ca03ca520ae",
+    "vendor/syntax/walk/walk.lsrk": "3a6f9f818c3893679da165b2afbc35034f520bf8838b015734b585048c4731a3",
+    "oracle/scope.js": "cb9a98c46a80317cecc3a17d3b71813121862bf87c2295fab55aad88eff97998",
+    "oracle/scope.vec": "0d74a00fbb147fb855ea67d113f4dbe9f87bbb3187209e37bd46e2850e92e0c7",
+    "oracle/scopes.py": "0d1e9e840f0a0f690a329075356d8d6c36b1425701885b382f9cdd5b0eea6755",
+    "oracle/native.py": "8338a9db6f890289c6114f8c0853c249e88eb4b7ac071169a533b5e3206f093b",
+    "scope.lsrk": "d7d2c7fbbd78db09e5742ad39f845419758d5bb60e8ff08d40ac8230d4ea63df",
+    "oracle/scope-sweep.tsv": "633dc5e4366ee65367ad0a3724586bbc989ddfd11acdb78bcef1c7025dd6f3d8"
+  }
+}
