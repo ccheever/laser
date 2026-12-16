@@ -5,27 +5,33 @@ from pathlib import Path
 def install(src, stock, replace, body):
     path = src/'holds.rs'
     text = path.read_text()
-    text = body(text, 'push', '''
-        let next = crate::k::gs_shape_push(self.len.into(), self.excluded.into(),
-            self.fell.into(), fallback, column.fallback.is_some(), excluded).unwrap();
-        self.columns[self.len as usize] = column;
-        self.excluded = next.excluded as u16;
-        self.fell = next.fell as u16;
-        self.len = next.terms.count as u8;''')
-    text = replace(text, '    /// Each column with', '    fn probe(', '')
-    text = replace(text, '            let (col, fb, _)', '\n        }\n    }', '''
-            // SAFETY: only the fixed store array backs the terms of a live shape.
-            let col = unsafe { &*self.columns[(request >> 2) as usize] };
-            let required = if request & 3 == 3 {
-                unsafe { &*self.store.add(col.fallback.unwrap()) }
-            } else { col };
-            required.work().add(crate::Count::PresenceProbes, 1);
-            let (mask, width) = required.held_words(row);
-            answer = u32::from(crate::k::gs_shape_matches(row, width, &mask[..width as usize/64]).unwrap());''')
-    text = replace(text, '                    return Err(Conflict', '\n                }', '''
-                    let c = crate::k::gs_hold_conflict(slot, h.row, h.mutable, h.shape.len.into()).unwrap();
+    part = Path('holds/oracle/adapter')
+    text = replace(text, "/// The rows a query matches", "/// The live hold that refused",
+                   (part/'shape.rs').read_text()+'\n'+(part/'roots.rs').read_text()+'\n')
+    text = text.replace("Vec<Hold>", "Vec<Roots>")
+    text = replace(text, "        let mut columns =", "        loop {", '''
+        let terms = &shape.ids[..shape.shape.terms.count as usize];
+        let mut effect = owner.gs_acquire(0, row, mutable, check, terms,
+            shape.shape.excluded, shape.shape.fell).unwrap();
+''')
+    text = text.replace("Hold { row, mutable, at, shape: *shape,", "Roots { at, store: shape.store,")
+    text = replace(text, '                    let h = &stack[', '                    let hit =', '''
+                    let row = owner.gs_held(0, slot, 0).unwrap();
+                    let mutable = owner.gs_held(0, slot, 1).unwrap() != 0;
+                    let count = owner.gs_held(0, slot, 2).unwrap();
+                    let c = crate::k::gs_hold_conflict(slot, row, mutable, count).unwrap();
                     return Err(Conflict { at: stack[c.at as usize].at, mutable: c.mutable != 0,
-                        query: c.query != 0, whole: c.whole != 0, via: stack[c.via as usize].via });''')
+                        query: c.query != 0, whole: c.whole != 0, via: stack[c.via as usize].via });
+                }
+                2 | 3 => {
+                    let probe = || if command & 7 == 2 {
+                        let prior = owner.gs_held(0, slot, 0).unwrap();
+                        Roots::probe(shape.store, owner, stack.len() as u32, prior)
+                    } else {
+                        Roots::probe(stack[slot as usize].store, owner, slot, row)
+                    };
+''')
+    text = text.replace("held.shape.probe(owner, index)", "Roots::probe(held.store, owner, before, index)")
     path.write_text(text)
     guard = (stock/'guard.rs').read_text()
     guard = guard.replace('    index: u32,\n    hold:', '    loan: crate::k::GsRowLoan,\n    hold:')

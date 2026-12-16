@@ -27,3 +27,16 @@ The root Rust integration needs the extra overlay and seven probe rows
 above before it can attribute the new entries. The group-local adapter
 covers all 14 independently. The new shared graph at aa4e82d684 passed
 58 native replay families with the group sources included.
+
+### holds.rs after STEER
+
+The new gs_held(slot, field) reads the row, mutable flag, term count,
+exclusion and fallback masks, and column IDs directly in the owner.
+The adapter now retains only static Location, via and store roots per
+slot. Include holds.gs_held in the combined probes and use the extra
+session check in oracle/slot_check.py during owner mutation testing.
+The published GsAt has no intern or lookup operation. Please supply
+gs_at_intern(file, line, column) and gs_at_resolve(id) with a stable
+bank and a typed host mapping for a Rust static Location. The store
+also needs a typed root resolver for a live via or term column. A
+column ID alone cannot give the caller a Rust reference with provenance.
