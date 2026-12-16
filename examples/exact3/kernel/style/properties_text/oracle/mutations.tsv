@@ -99,3 +99,7 @@ inlineCutoff	if bytes<=23: return 0	if bytes<23: return 0
 stringClone	item.refs+=1	item.refs+=2
 stringDrop	item.refs-=1	item.refs-=0
 clearCount	list.count=0	list.count=1
+startPresence	present: hasValue or hasStart	present: hasValue and hasStart
+textNode	text: node==1,tag:	text: node==2,tag:
+stepPresence	let has=sc_flag(on: v[2]!=0.0	let has=sc_flag(on: v[2]==0.0
+progressMax	valueBits: f64_to_bits(v[0])	valueBits: f64_to_bits(v[1])

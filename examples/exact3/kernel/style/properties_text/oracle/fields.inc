@@ -30,11 +30,11 @@ fn fields(s: &StyleProps) -> [u64; 47] {
         s.text_box_trim as u64,
         s.text_box_edge as u64,
     ]);
-    for (i,&(t,v)) in s.font_variation_settings.axes().iter().enumerate() {
-        row[23+i] = t as u64 | (v.to_bits() as u64) << 32;
+    for (i, &(t, v)) in s.font_variation_settings.axes().iter().enumerate() {
+        row[23 + i] = t as u64 | (v.to_bits() as u64) << 32;
     }
-    for (i,&(t,v)) in s.font_feature_settings.features().iter().enumerate() {
-        row[31+i] = t as u64 | (v as u64) << 32;
+    for (i, &(t, v)) in s.font_feature_settings.features().iter().enumerate() {
+        row[31 + i] = t as u64 | (v as u64) << 32;
     }
     row
 }

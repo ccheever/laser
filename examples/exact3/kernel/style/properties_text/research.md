@@ -151,3 +151,10 @@ exercise count saturation and release after a clone. Rust still owns
 the public SmolStr in an enum and the Vec needed to lend real
 PropValue references. An explicit project parameter for a returned
 slice is rejected by this compiler. See BLOCKERS.md in the lane.
+
+[observed] The first integrated run with the typed property adapter
+passed 153 style tests and 30 SVG tests on both builds. A million
+inputs per entry passed the generated comparison, including the
+separate ordered property stream. I stopped that run at the start
+of the fault sweep after changing the control interface. The final
+run rebuilds the adapter and checks the same mutations in batches.

@@ -41,25 +41,28 @@ pub fn resolve(d: &Decorations, s: &str) -> Resolved {
         .iter()
         .map(|v| v.range.start as u64 | ((v.range.end as u64) << 32))
         .collect::<Vec<_>>();
-    let mut ids=vec![0;packed.len()];
-    let result=k::ks_decorations_resolve(&change,&mut packed,&mut ids).unwrap();
-    assert!(result.provisional<=1);
-    let mut spans=Vec::with_capacity(result.count as usize);
-    for i in result.first..result.first+result.count {
-        let i=i as usize;
-        let src=d.spans[ids[i] as usize].name.as_bytes();
-        let mut name=vec![0;src.len()];
-        assert!(k::ks_pt_copy_text(src,&mut name).unwrap());
+    let mut ids = vec![0; packed.len()];
+    let result = k::ks_decorations_resolve(&change, &mut packed, &mut ids).unwrap();
+    assert!(result.provisional <= 1);
+    let mut spans = Vec::with_capacity(result.count as usize);
+    for i in result.first..result.first + result.count {
+        let i = i as usize;
+        let src = d.spans[ids[i] as usize].name.as_bytes();
+        let mut name = vec![0; src.len()];
+        assert!(k::ks_pt_copy_text(src, &mut name).unwrap());
         spans.push(exact_kernel_style::decorations::Span {
-            name:String::from_utf8(name).unwrap(),
-            range:bounds(packed[i]).unwrap(),
+            name: String::from_utf8(name).unwrap(),
+            range: bounds(packed[i]).unwrap(),
         });
     }
-    Resolved {provisional: result.provisional!=0,spans}
+    Resolved {
+        provisional: result.provisional != 0,
+        spans,
+    }
 }
 pub fn label(s: &str) -> String {
     let mut buf = vec![0; s.len()];
-    let n = k::ks_pt_label(s.as_bytes(), &mut buf).unwrap() as usize;
+    let n = k::ks_control_option_label(s.as_bytes(), &mut buf).unwrap() as usize;
     buf.truncate(n);
     String::from_utf8(buf).unwrap()
 }
@@ -67,19 +70,18 @@ pub fn field(props: &PropList, id: PropId) -> &[u8] {
     props.str(id).unwrap_or_default().as_bytes()
 }
 pub fn range(p: &PropList) -> Range {
-    let mut v = [0.; 3];
-    assert!(k::ks_pt_range(
+    let v = k::ks_range_of(
         field(p, PropId::Min),
         field(p, PropId::Max),
         field(p, PropId::Step),
         cfg!(target_arch = "aarch64"),
-        &mut v
     )
-    .unwrap());
+    .unwrap();
+    assert!(v.hasStep <= 1);
     Range {
-        min: v[0],
-        max: v[1],
-        step: if v[2] == 0. { None } else { Some(v[2]) },
+        min: f64::from_bits(v.minBits),
+        max: f64::from_bits(v.maxBits),
+        step: (v.hasStep != 0).then_some(f64::from_bits(v.stepBits)),
     }
 }
 pub fn sanitize(r: &Range, v: f64, shown: Option<&[u8]>) -> f64 {
@@ -104,11 +106,10 @@ pub fn sanitize(r: &Range, v: f64, shown: Option<&[u8]>) -> f64 {
     dst[0]
 }
 pub fn progress(p: &PropList) -> Progress {
-    let mut v = [0.; 2];
-    assert!(k::ks_pt_progress(field(p, PropId::Value), field(p, PropId::Max), &mut v).unwrap());
+    let v = k::ks_progress_of(field(p, PropId::Value), field(p, PropId::Max)).unwrap();
     Progress {
-        value: v[0],
-        max: v[1],
+        value: f64::from_bits(v.valueBits),
+        max: f64::from_bits(v.maxBits),
     }
 }
 pub fn maxlength(p: &PropList) -> Option<usize> {
@@ -184,5 +185,8 @@ pub fn update(
         assert_eq!(entry.0 as u32, keys[i]);
         entries.push(entry);
     }
-    payloads.get_mut(result as u32 as usize).and_then(Option::take).map(|(_, v)| v)
+    payloads
+        .get_mut(result as u32 as usize)
+        .and_then(Option::take)
+        .map(|(_, v)| v)
 }

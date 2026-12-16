@@ -53,6 +53,11 @@ fn ks_pt_test_numbers(s,t,w: Slice[u8],positiveTie: bool) -> bool:
 	let a=w.read_u32_le(0)
 	let b=w.read_u32_le(4)
 	let high=s.tail(a).take(b)
+	let bounds=ks_range_of(low: s.take(a),high:,step: s.tail(a+b),positiveTie:)
+	if bounds.minBits!=w.read_u64_le(8) or bounds.maxBits!=w.read_u64_le(16): return false
+	if bounds.stepBits!=w.read_u64_le(24) or bounds.hasStep!=sc_flag(on: bounds.stepBits!=0,mask: 1): return false
+	let progress=ks_progress_of(value: t,high:)
+	if progress.valueBits!=w.read_u64_le(56) or progress.maxBits!=w.read_u64_le(64): return false
 	var r: FixedArray[f64,3]=fixed_new()
 	if not ks_pt_range(low: s.take(a),high:,step: s.tail(a+b),positiveTie:,edit dst: r.as_mut_slice()): return false
 	for i in 0..<3:
@@ -69,9 +74,11 @@ fn ks_pt_test_numbers(s,t,w: Slice[u8],positiveTie: bool) -> bool:
 fn ks_pt_test_props(kind: u32,s,t,r,w: Slice[u8]) -> bool:
 	if kind==6:
 		let node=w.read_u32_le(0)
-		let id=ks_pt_control(node:,kind: s,role: t,present: w.read_u32_le(4)!=0)
+		let present=w.read_u32_le(4)!=0
+		let id=ks_control_control_kind(node:,kind: s,role: t,hasValue: false,hasStart: present)
+		if ks_control_control_kind(node:,kind: s,role: t,hasValue: present,hasStart: false)!=id: return false
 		if id!=w.read_u32_le(8): return false
-		if ks_pt_option(text: node==1,tag: r)!=(w.read_u32_le(12)!=0): return false
+		if ks_control_is_option_node(node:,tag: r)!=(w.read_u32_le(12)!=0): return false
 		if id==SC_NONE: return true
 		if ks_control_default_control_size(kind: id,column: 0,em: 16.0)!=w.read_u64_le(16): return false
 		let size=ks_pt_size(id)
@@ -86,7 +93,7 @@ fn ks_pt_test_props(kind: u32,s,t,r,w: Slice[u8]) -> bool:
 		return ks_pt_limit(s: r,limit: as_u64(limit))==w.read_u32_le(16)
 	if kind==8:
 		var text: FixedArray[u8,64]=fixed_new()
-		let len=ks_pt_label(s:,edit dst: text.as_mut_slice())
+		let len=ks_control_option_label(text: s,edit dst: text.as_mut_slice())
 		return len==as_u64(t.len) and text.as_slice().eq_at(0,t)
 	if kind==9:
 		let n=w.len/4-3
@@ -188,6 +195,8 @@ fn test_ks_pt_abi_guards() -> bool:
 	if ks_pt_edit(before: bad,after: b"",edit dst: words.as_mut_slice()): return false
 	if ks_pt_edit(before: b"",after: bad,edit dst: words.as_mut_slice()): return false
 	if ks_pt_resolve(change: words.as_slice().take(4),edit spans: spans.as_mut_slice()): return false
+	var text: FixedArray[u8,2]=fixed_new()
+	if ks_control_option_label(text: bad,edit dst: text.as_mut_slice())!= ~as_u64(0): return false
 	if ks_pt_limit(s: bad,limit: 1)!=0xffffffff: return false
 	if ks_pt_maxlength(tag: b"",kind: b"text",limit: 4294967296,maxIndex: 4294967295)!= -1: return false
 	if ks_pt_maxlength(tag: b"",kind: b"text",limit: 4294967295,maxIndex: 4294967295)!=4294967295: return false

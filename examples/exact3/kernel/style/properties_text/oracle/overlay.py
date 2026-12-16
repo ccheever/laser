@@ -46,13 +46,13 @@ def apply(dest):
     forward('control',[
         ('','control_kind(','''use ControlKind::*;
     let kinds=[Checkbox,Switch,Radio,File,Select,Range,Date,Time,DateTimeLocal,Button,Progress,ProgressBar];
-    let tag=laser_style::ks_pt_control(node_type as u32,crate::pt::field(props,PropId::Type),
-        crate::pt::field(props,PropId::AccessibilityRole),props.get(PropId::Value).is_some()||props.get(PropId::Start).is_some()).unwrap();
+    let tag=laser_style::ks_control_control_kind(node_type as u32,crate::pt::field(props,PropId::Type),
+        crate::pt::field(props,PropId::AccessibilityRole),props.get(PropId::Value).is_some(),props.get(PropId::Start).is_some()).unwrap();
     kinds.get(tag as usize).copied()'''),
         ('','default_control_size(','''let column=crate::style::metrics::column() as u32;
     let v=laser_style::ks_control_default_control_size(kind as u32,column,em).unwrap();
     (f32::from_bits(v as u32),f32::from_bits((v>>32) as u32))'''),
-        ('','is_option_node(','laser_style::ks_pt_option(node_type==NodeType::Text,crate::pt::field(props,PropId::SemanticTag)).unwrap()'),
+        ('','is_option_node(','laser_style::ks_control_is_option_node(node_type as u32,crate::pt::field(props,PropId::SemanticTag)).unwrap()'),
         ('','option_label(','crate::pt::label(text)'),
         ('Range','of(','crate::pt::range(props)'),
         ('Range','sanitize(','crate::pt::sanitize(self,value,None)'),
