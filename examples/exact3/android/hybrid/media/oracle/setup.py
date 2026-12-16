@@ -41,7 +41,7 @@ def prepare(pkg,oracle):
         s+=f"""
 {sig}
     let start=buf.len();
-    let (x,src)=crate::ah_loan::loan({i},whole,rev,snapshot,node_entries,{flags}{live});
+    let (x,src,_)=crate::ah_loan::loan({i},whole,rev,snapshot,node_entries,{flags}{live});
     orig_encode(buf,whole,rev,snapshot,node_entries,{args}{live});
     crate::ah_answers::capture({i},&x,&src,&buf[start..],{live});
 }}
@@ -111,8 +111,8 @@ def install(pkg,oracle):
         live=f"live_{name}s" if i==1 else f"live_{name}"
         sig=sig.replace("&mut BTreeSet<u32>","&mut crate::ah_loan::Live")
         p.write_text(prefix+sig+f"""
-    let (x,src)=crate::ah_loan::loan({i},whole,rev,snapshot,node_entries,{flags}{live});
-    crate::ah_loan::publish({i},&x,&src,buf,{live});
+    let (x,src,ids)=crate::ah_loan::loan({i},whole,rev,snapshot,node_entries,{flags}{live});
+    crate::ah_loan::publish({i},&x,&src,&ids,buf,{live});
 }}
 """+load(name))
     return {

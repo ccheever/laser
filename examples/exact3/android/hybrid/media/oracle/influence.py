@@ -128,12 +128,23 @@ HELPERS = {
 }
 
 
+OWNERS = ("vectors",)
+MEMBERSHIP = ("ah_live_index", "ah_live_publish")
+
+
 def challenge(entries, stock):
     path = ABI / "switch.rs"
     body = path.read_text()
     assert set(entries) == stock | set(HELPERS)
     for name in entries:
         at = body.index("{", body.index("pub fn " + name + "(")) + 1
+        if name in MEMBERSHIP:
+            skip = entries[name][0]
+            body = body[:at] + f"""
+    if std::env::var("AH_WATCH").as_deref()==Ok("{name}") {{
+        eprintln!("membership call {name}");
+        if std::env::var_os("AH_OMIT").is_some() {{ return Ok({skip}); }}
+    }}""" + body[at:]
         if name == "ah_live_reset":
             body = body[:at] + "\n    let old=bank[0];" + body[at:]
         pos = body.index("Ok(out_ret)", at)
@@ -153,13 +164,24 @@ def challenge(entries, stock):
     path.write_text(body)
 
 
-def run(pkg, bins, name, entry, env, change, stock):
+def run(pkg, bins, name, entry, env, change, stock, owner=None, omit=False):
     _, target, case = entry
     opts = dict(env, AH_CHALLENGE=name if change else "", AH_STOCK=name if stock else "")
+    opts.pop("AH_OMIT", None)
+    opts["AH_WATCH"] = name if owner else ""
+    if omit:
+        opts["AH_OMIT"] = "1"
     cmd = [bins[target], case, "--nocapture"]
     p = subprocess.run(cmd, cwd=pkg, env=opts, text=True, stdout=subprocess.PIPE,
                        stderr=subprocess.STDOUT)
-    (WORK / f"{name}-{int(change)}{int(stock)}.log").write_text(p.stdout)
+    label = f"{owner}-{name}" if owner else name
+    suffix = "skip" if omit else f"{int(change)}{int(stock)}"
+    (WORK / f"{label}-{suffix}.log").write_text(p.stdout)
+    if owner:
+        hits = p.stdout.count("membership call " + name)
+        assert hits > 0, (label, p.stdout[-500:])
+        if not p.returncode:
+            assert hits == 2, (label, hits)
     assert ("K returned " + name in p.stdout) == change, name
     assert ("Rust substitute " + name in p.stdout) == stock, name
     counts = re.search(r"test result: (ok|FAILED)\. (\d+) passed; (\d+) failed;", p.stdout)
@@ -184,9 +206,12 @@ fn substitute(name:&str)->bool {
 }
 """)
         out.write((ORACLE / "index_tests.rs").read_text())
+        out.write("\n#[cfg(test)] mod membership {\n" + (ORACLE / "membership.rs").read_text() + "\n}\n")
     stock = originals(pkg)
     challenge(entries, stock)
-    tests = sorted({t for _, t, _ in entries.values()} - {"exact_android"})
+    focus = sys.argv[1:2]
+    assert not focus or focus[0] in OWNERS
+    tests = [] if focus else sorted({t for _, t, _ in entries.values()} - {"exact_android"})
     cmd = ["cargo", "test", "--offline", "--locked", "-p", "exact-android",
            *c.FEATURES, "--lib", *[x for t in tests for x in ("--test", t)],
            "--no-run", "--message-format=json"]
@@ -195,21 +220,37 @@ fn substitute(name:&str)->bool {
     artifacts = c.run(cmd, tree, env=env)
     bins = {a["target"]["name"]: a["executable"] for a in map(json.loads, artifacts.splitlines())
             if a.get("executable") and a["profile"]["test"]}
+    def verify(name, entry, owner=None):
+        def sensitive(replace):
+            plain = run(pkg, bins, name, entry, env, False, replace, owner)
+            challenged = run(pkg, bins, name, entry, env, True, replace, owner)
+            assert plain, (name, owner, replace)
+            return not challenged
+        assert sensitive(False), f"{owner} does not use {name}'s answer"
+        assert not sensitive(True), f"substitution still depends on {name}"
+        if owner:
+            assert not run(pkg, bins, name, entry, env, False, False, owner, omit=True)
+        print("refused substituted answer", owner or "media", name, flush=True)
+
+    membership = {}
+    for owner in focus or OWNERS:
+        case = f"membership::ah_{owner}_membership"
+        for name in MEMBERSHIP:
+            verify(name, (None, "exact_android", case), owner)
+        membership[owner] = dict(case=case, skipped=list(MEMBERSHIP),
+                                 substituted=list(MEMBERSHIP), frames=["patch", "whole"])
+    if focus:
+        c.release_workspace()
+        return
     refused = {}
     for name, entry in entries.items():
-        def sensitive(replace):
-            plain = run(pkg, bins, name, entry, env, False, replace)
-            challenged = run(pkg, bins, name, entry, env, True, replace)
-            assert plain, (name, replace)
-            return not challenged
-        assert sensitive(False), f"{name} does not use K's answer"
-        assert not sensitive(True), f"substitution still depends on {name}"
+        verify(name, entry)
         refused[name] = dict(target=entry[1], case=entry[2],
                              answer="original body" if name in stock else "Rust helper model")
-        print("refused substituted answer", name, flush=True)
     c.release_workspace()
     c.LOG.append("test binary CASE --nocapture with AH_CHALLENGE and AH_STOCK independently off/on for each entry")
-    (WORK / "result.json").write_text(json.dumps(dict(commands=c.LOG, refused=refused,
+    c.LOG.append("test binary membership::ah_OWNER_membership --nocapture with AH_WATCH=HELPER and AH_OMIT, AH_CHALLENGE or AH_STOCK")
+    (WORK / "result.json").write_text(json.dumps(dict(commands=c.LOG, refused=refused, membership=membership,
                                              entries=len(entries)), indent=2) + "\n")
 
 

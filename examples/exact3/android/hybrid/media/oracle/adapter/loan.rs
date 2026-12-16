@@ -11,7 +11,7 @@ pub fn loan(
     dark: bool,
     ignore: bool,
     live: &Live,
-) -> (Vec<u32>, Vec<u8>) {
+) -> (Vec<u32>, Vec<u8>, Vec<u32>) {
     let (kind, table) = match tag {
         1 => (Kind::Video as u32, Table::VideoMedia),
         #[cfg(exact_vectors)]
@@ -58,7 +58,7 @@ pub fn loan(
     ];
     let mut edges = Vec::<u32>::new();
     let mut src = Vec::new();
-    for id in ids {
+    for &id in &ids {
         let mut r = [0; 18];
         r[0] = id;
         if let Some(item) = s.item(id) {
@@ -127,7 +127,8 @@ pub fn loan(
     x.extend(removed.into_iter().flatten());
     x.extend(entries.iter().flat_map(|&(id, m)| [id, m as u32]));
     x.extend(edges);
-    (x, src)
+    // Return the ordered K index unchanged for publication.
+    (x, src, ids)
 }
 
 // Wide byte loans. The decoder owns the offset and continuation. The

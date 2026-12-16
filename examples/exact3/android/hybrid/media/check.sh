@@ -11,7 +11,7 @@ if [[ "${1:-}" == mutant ]]; then exec python3 media/oracle/mutant.py "$2"; fi
 if [[ "${1:-}" == paired ]]; then exec python3 media/oracle/paired.py; fi
 if [[ "${1:-}" == contracts ]]; then exec python3 media/oracle/contracts/run.py; fi
 if [[ "${1:-}" == windows ]]; then exec python3 media/oracle/window_check.py full; fi
-if [[ "${1:-}" == influence ]]; then exec python3 media/oracle/influence.py; fi
+if [[ "${1:-}" == influence ]]; then exec python3 media/oracle/influence.py "${@:2}"; fi
 if [[ "${1:-}" == quick ]]; then
     PYTHONPATH="$PWD/oracle" python3 -c 'import group as g; g.harvest(); print(g.metrics.read_text())' media quick
     exit
