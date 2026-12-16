@@ -166,16 +166,6 @@ def link(sources,folder):
             # heap, unlike the read-only reference loop in the flat join.
             text=text.replace("la_simple_tree_restore_children(edit m:, h:,",
                               "la_simple_tree_restore_children(edit m:, edit h:,")
-        if path=="tree/transactions.lsrk":
-            # txn now moves the style out of the field save. Keep one live
-            # hold when projecting the tree wire image in either direction.
-            text=text.replace("var style=f.styles", "var style=row.saved.style")
-            if "LaTxnNodeSave(fields:, leaf:)" in text:
-                assert text.count("let fields=LaFieldSave(styles:,")==1, path
-                text=text.replace("let fields=LaFieldSave(styles:,",
-                                  "let fields=LaFieldSave(styles: la_style_empty(),")
-                text=text.replace("LaTxnNodeSave(fields:, leaf:)",
-                                  "LaTxnNodeSave(fields:, style: styles, leaf:)")
         # Disambiguate only the private helper in the generated entry.
         if path=="jobs/retirement.lsrk" and "shared/release_batches.lsrk" in sources:
             assert text.count("\nfn la_release_poll(")==1

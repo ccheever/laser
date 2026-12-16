@@ -46,7 +46,7 @@ fn la_node_journal_action(owner: LaNodeJournal, rows: Arena[LaNodeJournalRow], t
 	let row=rows.at(ticket.index)
 	if row.ticket.serial!=ticket.serial or row.ticket.ordinal!=ticket.ordinal: return 0
 	if row.ticket.job!=ticket.job or row.ticket.transaction!=ticket.transaction: return 0
-	let hold=row.saved.style
+	let hold=row.saved.fields.styles
 	let k=hold.key
 	if k.identity!=key.identity or k.turn!=key.turn or k.index!=key.index or k.generation!=key.generation: return 0
 	let node=(as_u64(k.generation)<<32)|as_u64(k.index)
@@ -55,8 +55,7 @@ fn la_node_journal_action(owner: LaNodeJournal, rows: Arena[LaNodeJournalRow], t
 // On success the caller keeps saved across any retry of the provider
 // and completes both la_txn_finish_leaf and la_txn_finish_fields.
 fn la_node_journal_take(edit owner: LaNodeJournal, edit rows: Arena[LaNodeJournalRow], ticket: LaNodeTicket, key: LaTreeSlot, depth: u32, retire: bool, edit saved: LaTxnNodeSave) -> bool:
-	let prior=saved.style
-	if saved.leaf.live!=0 or saved.fields.live!=0 or prior.box_id!=0 or saved.fields.styles.box_id!=0: return false
+	if saved.leaf.live!=0 or saved.fields.live!=0 or saved.fields.styles.box_id!=0: return false
 	if la_node_journal_action(owner:, rows:, ticket:, key:, depth:, retire:)==0: return false
 	saved=rows.at(ticket.index).saved
 	rows[ticket.index]=LaNodeJournalRow(ticket: la_node_ticket_empty(), saved: la_txn_blank_node())
