@@ -1,0 +1,3 @@
+// The suggestion walk consumes the full expansion and declaration graph.
+pub fn cli_repro_properties(file: u32) -> u32:
+	return cs_expand(file)
