@@ -61,17 +61,17 @@ The typed provider retains the actual LayoutRefusal behind its presence
 token and the Box<TreeNode> behind the removal slot. The transaction
 test restores an interrupted prefix and compares the entire tree dump.
 
-For full rollback the shared ticket is sufficient for the journal
-metadata. A persistent TxnUndo and Chunked<T> owner is still missing.
-It must hold the same patch slot, graph references, saved observations
-and insertion key with grew through every budget return. The tree also
-needs an AncestorUndo owner shared with the active job, including pending
-bitmap edits, refusal, dependency and keyword walks. The live producer
-still reattaches the typed parent edge, computes those summaries and
-advances that cursor. The standalone tree test starts la_tree_refresh
-from la_tree_before on the complete K image. It cannot replace that live
-cursor. The job needs a producer callback to release displaced cache and
-graph holds before any slot is reused.
+The live rollback uses shared/ancestors.lsrk to advance dependency
+and keyword updates, save the full proofs on exhaustion and validate
+tree identity and turn before resuming. The 130-parent fixture checks
+seven separate one-unit polls. A Rust projection supplies no more than
+64 rows per charge. The typed producer's bitmap is still a Vec of
+words. The directory does not supply the K child heap address, child
+capacity and bitmap extent at row offsets 17, 19 and 20. These must
+identify the same live allocation as tree/bitmap.lsrk before K can
+also advance edits and refusal flags. The adapter still calls those
+two producer walks before lending the remaining levels. Rust also
+reattaches child edges and supplies graph and cache payloads.
 
 Both rows also need a growth protocol beyond a single u32-length
 Slice. The directory uses 24 header words and 56 words per slot, so

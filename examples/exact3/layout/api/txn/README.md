@@ -53,8 +53,8 @@ and ordinals in bounded batches and retires completed entries. Rust
 still lends the typed node, style and source views, bookmark,
 cache, memo and chain payloads and invokes the solver. The direct K fixture uses the fixed and measured
 factories. The standalone check in repro/live_session.lsrk demonstrates
-why a slot cannot identify the solver outside its session. Rust still
-inserts general CalcValue trees and retains typed mutation payloads.
+why a slot cannot identify the solver outside its session. K installs general CalcValue programs in the numeric table. Rust
+retains typed mutation payloads and the public borrowed projection.
 
 For incremental/revalidate.rs the file claim is rung 2. The adapter
 calls K for first-match root lookup, counters, escalation, checkpoint
@@ -74,7 +74,8 @@ backing vector. K takes the inserted bookmark and chooses whether to
 retire its overlay. K restores the field ticket and the measured leaf
 journal, rewinds at most 64 orphaned children, checks the slot generation
 and free head, and returns the sibling ordinal and parent epoch. Rust
-reattaches the typed node and performs ancestor repairs.
+reattaches the typed node and advances bitmap and refusal work. The
+shared K ancestor cursor advances dependency and keyword repairs.
 Only la_txn_wide in restore.lsrk
 runs through the adapter. The other five functions there are exercised
 at rung 2 against the standalone tree representation.

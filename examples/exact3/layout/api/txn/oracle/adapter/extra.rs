@@ -385,4 +385,22 @@ fn txn_runtime_observations() {
         }
         assert_eq!(job.tree.calc.expressions.len(),1);
     }
+    {
+        let mut tree=SimpleTree::default();
+        let root=tree.insert(None,BoxStyle::default());
+        let mut parent=root;
+        for _ in 0..129 {parent=tree.insert(Some(parent),BoxStyle::default());}
+        let prior=*tree.deps(root);
+        let mut job=LayoutReleases::default().into_job(1,1,tree,SolverRegistry::new(|_,_|unreachable!()));
+        job.begin_txn();
+        let mut style=BoxStyle::default();
+        style.size[0]=LengthValue::Percent(0.5);
+        job.txn_insert(Some(parent),style);
+        for _ in 0..10 {
+            let result=job.rollback_txn(&mut Budget::new(1));
+            println!("TXN ancestors {:?} {} {}",result,job.tree.deps(root).percentage[0],job.state.txn.ancestor_undo.is_some());
+            if result.is_some(){break;}
+        }
+        assert_eq!(prior,*job.tree.deps(root));
+    }
 }

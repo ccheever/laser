@@ -7,6 +7,7 @@ import subprocess
 
 # These have a dedicated differential against an independent stock job.
 private={
+    "la_txn_ancestors":"0",
     "la_txn_journal_take":"false",
     "la_txn_stack":"u32::MAX","la_txn_install_calc":"3","la_txn_pop_calc":"u32::MAX",
     "la_txn_journal_push":"false","la_txn_finish_fields":"false",

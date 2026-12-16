@@ -51,3 +51,10 @@ TXN program calc-type 1 4625478292286210048 71 true
 TXN suffix None 39 true
 TXN suffix None 7 true
 TXN suffix Some(0) 1 true
+TXN ancestors None 1 true
+TXN ancestors None 1 true
+TXN ancestors None 0 true
+TXN ancestors None 0 true
+TXN ancestors None 0 true
+TXN ancestors None 0 true
+TXN ancestors Some(1) 0 false

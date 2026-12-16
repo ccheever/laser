@@ -877,3 +877,12 @@ with 93 bypass pairs. The old lengths witness had pointed at the
 removed Rust installer. It now checks the consumer of K's evaluator
 schedule. The limited bookmark arena and malformed provider and block
 loans kill the initially surviving reserve and guard mutations.
+
+## Rollback cursor
+
+The shared ancestor cursor passed all six selected mutations. The
+stock 130-parent case suspends twice before the root loses its
+percentage dependency. Giving the caller a new box in place of its
+suspended cursor now fails the final root proof comparison. The
+styled overlay passed 115 and 65 cases plus 100 mixed rounds, 92 skip
+faults, 141 substitutions and 94 pairs of controls.

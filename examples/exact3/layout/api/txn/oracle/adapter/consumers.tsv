@@ -62,3 +62,5 @@ layout/api/src/calculation.rs	panic!("calc table exhausted")	la_txn_install_calc
 layout/api/src/incremental/rollback.rs	assert_ne!(count,u32::MAX);	la_txn_pop_calc
 layout/api/src/incremental.rs	assert_ne!(size,u32::MAX);	la_txn_stack
 layout/api/src/style/undo.rs	assert!(txn_k::la_txn_journal_take(	la_txn_journal_take
+layout/api/src/style/undo.rs	assert_ne!(result,0);	la_txn_ancestors
+layout/api/src/incremental/rollback.rs	assert_eq!(prior,*job.tree.deps(root));	valid_la_txn_suspend

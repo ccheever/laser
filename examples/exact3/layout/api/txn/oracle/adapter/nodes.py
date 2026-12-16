@@ -119,6 +119,10 @@ impl Ordinal {
         }
         self.bump_natural_gen();
     """)
+    s=s.replace("pub(crate) struct AncestorUndo {","pub(crate) struct AncestorUndo { txn_saved: Option<Box<[u64;32]>>,")
+    s=s.replace("self.bitmap.is_some()","self.txn_saved.is_some() || self.bitmap.is_some()",1)
+    s=change_walk(s)
+    s+=Path(__file__).with_name("ancestors.rs").read_text()
     # The source index is the depth already assigned by the K leaf provider.
     leaf=src/"leaf.rs"
     leaf.write_text(leaf.read_text().replace("pub(crate) trait LeafTable {",
@@ -153,3 +157,8 @@ impl Ordinal {
     path.write_text(s[:start]+"            removed.txn_discard();\n"+s[start:])
     path=src/"incremental/state.rs"
     path.write_text(path.read_text().replace("let TxnState {","let TxnState { txn_token: _,"))
+
+def change_walk(s):
+    a=s.index("            && tree.advance_deps(&mut self.deps, left)")
+    b=s.index("\n    }",a)
+    return s[:a]+"            && self.txn_propagate(tree,left)"+s[b:]
