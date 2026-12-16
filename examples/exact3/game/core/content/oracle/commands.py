@@ -7,7 +7,7 @@ def arrays(names,values):
 
 def replay(lines,literal):
     schema, = [l for l in lines if l.startswith('nodes ')]
-    _,nodes,members,defaults,data,spans,names=schema.split()
+    _,nodes,members,defaults,data,spans,names=schema.split(' ')
     pre=arrays(['nodes','members','defaults','spans'],[x.split(',') for x in (nodes,members,defaults,spans)])
     pre+='\tvar stack: FixedArray[u32, 300]=fixed_new()\n\tvar trace: FixedArray[u32, 150]=fixed_new()\n'
     args='nodes: nodes.as_slice(), members: members.as_slice(), '
@@ -38,3 +38,13 @@ def replay(lines,literal):
             continue
         tests.append(f'pub fn test_gc_content_{op}_{len(tests)}() -> bool:\n\treturn gc_content_case({args})\n')
     return helper, tests
+
+
+def edges(lines, literal):
+    # Reuse the stock projection and the exact message comparison. A second
+    # graph leaves the original command and extent fixtures unchanged.
+    helper, tests = replay([line[5:] for line in lines if line.startswith('edge_')], literal)
+    def rename(source):
+        return source.replace('gc_content_case(', 'gc_content_edge_case(').replace(
+            'test_gc_content_command_', 'test_gc_content_edge_')
+    return rename(helper), [rename(test) for test in tests]

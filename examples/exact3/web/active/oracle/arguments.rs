@@ -9,6 +9,13 @@ fn main() {
         .join("\0")
         .replace(&format!("{out}/libexact_markdown.rlib"), "@library")
         .replace(&format!("{out}/reader.wasm"), "@wasm");
+    let reader = args.contains("--crate-type=cdylib");
+    match env::var("FAIL_STAGE").as_deref() {
+        Ok("spawn-reader") => std::fs::remove_file(env::current_exe().unwrap()).unwrap(),
+        Ok("exit-markdown") if !reader => std::process::exit(7),
+        Ok("exit-reader") if reader => std::process::exit(8),
+        _ => {}
+    }
     let mut f = OpenOptions::new()
         .create(true)
         .append(true)

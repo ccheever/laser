@@ -1,0 +1,162 @@
+const MB:u64=1<<20;
+fn chunk(id:u64,size:u64)->ffi::Buffer{
+    ffi::Buffer{id,size,bytes:vec![id as u8;32]}
+}
+fn snapshot(q:&mut [u64], b:&Belt,t:&Transfers){
+    q[4]=b.idle.values().map(|v|v.len() as u64).sum();
+    q[5]=t.chunks.len() as u64;
+    q[10..54].fill(0);
+    for (&size,&quota) in &b.quota {q[size.trailing_zeros() as usize-10]=quota as u64;}
+    let mut at=54;
+    for buf in b.idle.values().flatten(){
+        q[at..at+5].copy_from_slice(&[buf.id,buf.size,0,0,0]);at+=5;
+    }
+    for c in &t.chunks{
+        q[at..at+5].copy_from_slice(&[c.buffer.id,c.buffer.size,c.used as u64,c.recycled as u64,c.prepared as u64]);at+=5;
+    }
+}
+#[test]
+fn recycle(){
+    use crate::{Rc,Counters};
+    let mut ctx=ffi::Context::default();ctx.max_buffer_size=MB*4;
+    let cx=Rc::new(ctx);
+    let enc=ffi::Encoder{cx:cx.clone(),cmd:()};
+    let mut counts=Counters::default();
+    let mut t=Transfers::default();
+    let mut b=Belt::default();
+    b.idle.insert(MB,vec![chunk(10,MB),chunk(11,MB)]);
+    for (n,align) in [(3,4),(1,4),(MB,4),(MB*2,4),(1,4),(MB*4+1,4)] {
+        let mut q=[0u64;84];snapshot(&mut q,&b,&t);
+        q[..4].copy_from_slice(&[n,align,cx.max_buffer_size,0]);
+        q[9]=counts.allocations;
+        let result=t.reserve(&cx,&mut b,n as usize,align as usize,&mut counts);
+        let mut after=q;
+        match result{
+            Err(e)=>{
+                let message=e.reason();
+                let mut expected=[0u64;64];
+                for (i,b) in message.bytes().enumerate(){expected[i]=b as u64;}
+                compare!(gv_transfer_error,[0u64;64],expected,message.len() as u32);
+                compare!(gv_transfer_reserve,q,after,2);
+            }
+            Ok(span)=>{
+                if counts.allocations!=q[9] {
+                    let mut request=q;
+                    request[8]=t.buffer(span).size;
+                    compare!(gv_transfer_reserve,q,request,1);
+                    q[3]=t.buffer(span).id;
+                    after=q;after[8]=request[8];
+                }
+                after[6]=span.offset as u64;after[7]=span.chunk as u64;after[9]=counts.allocations;
+                snapshot(&mut after,&b,&t);
+                compare!(gv_transfer_reserve,q,after,0);
+                for _ in 0..2 {
+                    let mut p=after;
+                    p[6]=0;p[8]=0;p[9]=0;
+                    let mut done=p;
+                    t.prepare(span,&enc,&mut counts);
+                    snapshot(&mut done,&b,&t);
+                    let events=cx.events.take();
+                    if let Some(e)=events.first(){
+                        assert_eq!(&e[6..8],&e[8..10]);
+                        done[6]=e[10];done[8]=e[6];done[9]=e[7];
+                    }
+                    after=compare!(gv_transfer_prepare,p,done,events.len() as u32).1;
+                }
+            }
+        }
+    }
+    assert_eq!(counts.calls,2);
+}
+
+#[test]
+fn policy(){
+    for mode in 0..3 {
+        for active in 0..=3{
+            for idle in [0,1,2,3,4] {
+                let mut b=Belt::default();
+                let mut t=Transfers::default();
+                b.quota.insert(MB,2);
+                for id in 0..idle {b.idle.entry(MB).or_default().push(chunk(id+1,MB));}
+                for i in 0..active {
+                    let size=if i==2{MB*2}else{MB};
+                    t.chunks.push(Chunk{buffer:chunk(10+i,size),used:5,recycled:i!=0,prepared:true});
+                }
+                let mut q=[0u64;89];snapshot(&mut q,&b,&t);
+                let mut after=q;
+                let empty=Transfers::default();
+                match mode{
+                    0=>{b.accepted(&t);snapshot(&mut after,&b,&t);}
+                    1=>{assert!(b.finish(t).is_empty());snapshot(&mut after,&b,&empty);}
+                    _=>{b.abort(t);snapshot(&mut after,&b,&empty);}
+                }
+                let n=(after[4]+after[5]) as usize;
+                let mut end=54+n*5;
+                for row in q[54..].chunks_exact(5).take((q[4]+q[5]) as usize){
+                    if !after[54..54+n*5].chunks_exact(5).any(|r|r[0]==row[0]){
+                        after[end..end+5].copy_from_slice(row);end+=5;after[9]+=1;
+                    }
+                }
+                if mode!=0{
+                    let mut request=q;request[0]=mode;
+                    let mut response=after;response[0]=mode;
+                    compare!(gv_transfer_collect,request,response,0);
+                }
+                match mode{
+                    0=>{compare!(gv_transfer_accepted,q,after,0);}
+                    1=>{compare!(gv_transfer_finish,q,after,0);}
+                    _=>{compare!(gv_transfer_abort,q,after,0);}
+                }
+            }
+        }
+    }
+}
+
+#[test]
+fn readbacks(){
+    for order in [vec![],vec![0],vec![2,0,2,1,0],vec![0,1,2],vec![1,1,1]]{
+        let mut t=Transfers::default();
+        for i in 0..3{t.chunks.push(Chunk{buffer:chunk(i,MB),used:20,recycled:false,prepared:true});}
+        let mut q=[0;12];q[0]=order.len() as u64;
+        let mut r=[0;41];r[0]=q[0];
+        let mut bytes=vec![];
+        let mut pending=[0u64;49];
+        for (i,&chunk) in order.iter().enumerate(){
+            q[2+i]=chunk as u64;
+            let slice=Span{chunk,offset:i,len:4};
+            let id=u64::MAX-i as u64;
+            let size=Size{width:1,height:1};
+            let format=Format::Bgra8Unorm;
+            let kind=(i%2) as u64;
+            r[1+8*i..9+8*i].copy_from_slice(&[kind,id,1,1,2,chunk as u64,i as u64,4]);
+            bytes.push(t.write(slice).to_vec());
+            pending[..8].copy_from_slice(&r[1+8*i..9+8*i]);
+            t.reads.push(if kind==0{Read::Texture{slice,id,size,format}}else{Read::Buffer{slice,id}});
+            let mut stored=pending;
+            stored[8]=t.reads.len() as u64;
+            let last=t.reads.last().unwrap();
+            let span=last.slice();
+            let fields=match last{
+                Read::Texture{id,size,format,..}=>[0,*id,size.width as u64,size.height as u64,*format as u64],
+                Read::Buffer{id,..}=>[1,*id,0,0,0],
+            };
+            stored[9+8*i..14+8*i].copy_from_slice(&fields);
+            stored[14+8*i..17+8*i].copy_from_slice(&[span.chunk as u64,span.offset as u64,span.len as u64]);
+            pending=compare!(gv_transfer_push,pending,stored,0).1;
+        }
+        let mut after=q;
+        for (i,c) in t.read_chunks().enumerate(){after[1]+=1;after[2+order.len()+i]=c.id;}
+        compare!(gv_transfer_reads,q,after,0);
+        let mut replies=r;
+        for (i,reply) in Belt::default().finish(t).into_iter().enumerate(){
+            let (fields,data)=match reply{
+                ReplyBody::Readback{id,width,height,format,bytes}=>([2,id,width as u64,height as u64,format as u64],bytes),
+                ReplyBody::BufferReadback{id,bytes}=>([9,id,0,0,0],bytes),
+                _=>panic!()
+            };
+            assert_eq!(data,bytes[i]);
+            replies[1+8*i..6+8*i].copy_from_slice(&fields);
+        }
+        compare!(gv_transfer_replies,r,replies,0);
+    }
+}

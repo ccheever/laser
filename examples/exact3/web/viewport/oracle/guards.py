@@ -12,6 +12,13 @@ CASES=[
     (7,'height','number','>= 640',[7,3,0,0,0x40840000,1], ''),
 ]
 
+# All eight truth masks against the baked Fine sample. An unrecognised
+# keyword gives the empty and full masks without a synthetic expectation.
+for op,tag in [('==',4),('!=',5)]:
+    for value,bit in [('none',4),('fine',1),('coarse',2),('other',0)]:
+        holds=bit if tag==4 else 7^bit
+        CASES.append((8,'pointer','string',f'{op} "{value}"',[8,tag,1,0,len(value),holds],value))
+
 def publish(work,tree):
     for field,name,ty,condition,meta,text in CASES:
         with tempfile.TemporaryDirectory(dir=work) as tmp:
@@ -30,8 +37,9 @@ component App:
             subprocess.run([work/'vp_control',app,out],check=True)
             html=(out/'index.html').read_text()
             guards=[s for s in re.findall('<script>.*?</script>',html,re.S) if 'exactViewportPending' in s]
-            assert len(guards)==1,(name,condition)
-            yield [14,1024|(1<<field),0 if meta else 1<<field,text,'',meta,{'Ok':guards[0]}]
+            uniform=field==8 and meta[5] in (0,7)
+            assert len(guards)==int(not uniform),(name,condition)
+            yield [14,1024|(1<<field),0 if meta else 1<<field,text,'',meta,{'Ok':''.join(guards)}]
 
 def encode(rows):
     return ''.join(json.dumps(row,separators=(',',':'),ensure_ascii=True)+'\n' for row in rows)
@@ -47,7 +55,7 @@ def comparisons(work,tree,artifacts):
     code+=fragment('resource.rs','pub(crate) fn quote(')+'\n'
     code+=fragment('viewport_topology.rs','pub(super) fn viewport_comparison(')+'\n}\n'
     rs=work/'comparisons.rs'
-    rs.write_text(code+Path('oracle/comparisons.rs').read_text())
+    rs.write_text(code+Path('oracle/comparisons.rs').read_text()+Path('oracle/seams.rs').read_text())
     libraries={}
     paths=set()
     for msg in map(json.loads,artifacts.splitlines()):
@@ -61,13 +69,20 @@ def comparisons(work,tree,artifacts):
     for path in sorted(paths): args+=['-L','dependency='+str(path)]
     subprocess.run(args,check=True)
     out=subprocess.check_output([work/'comparisons'],text=True).rstrip('\n').split('\n')
-    total,refused,invalid=map(int,out.pop().split())
+    total,refused,invalid,gated,visible,kept=map(int,out.pop().split())
     assert total>=1000000 and 0<refused<total and 0<invalid<total
+    skips=['gate','arguments','literal','visibility','lists','containment','roots','walk','versions']
+    for skip in skips:
+        proc=subprocess.run([work/'comparisons',skip],text=True,capture_output=True)
+        assert proc.returncode!=0 and skip+' case ' in proc.stderr,proc.stderr[-400:]
+    assert 0<gated<total and 0<visible<total and 0<kept<total
     commands=[shlex.join(map(str,args)),str(work/'comparisons')]
+    commands.extend(str(work/'comparisons')+' '+skip for skip in skips)
     # Use a stable work token even if the stock target is elsewhere.
     commands=[c.replace(str(tree.parent.parent),'$VP_STOCK_TARGET').replace(str(work),'$TMPDIR') for c in commands]
     return list(map(json.loads,out)),dict(cases=total,refused=refused,scalar_cases=total,
-        invalid_scalars=invalid,seed=1879,commands=commands)
+        invalid_scalars=invalid,actions=total,gated=gated,arguments=total,literal=total,visibility=total,visible=visible,
+        lists=total,kept=kept,containment=total,roots=total,walk=total,versions=total,skips_refused=skips,seed=1879,commands=commands)
 
 def check(work,tree,artifacts,save=False):
     guards=list(publish(work,tree))

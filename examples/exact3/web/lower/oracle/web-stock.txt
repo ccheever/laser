@@ -1,8 +1,9 @@
     Blocking waiting for file lock on package cache
     Blocking waiting for file lock on package cache
     Blocking waiting for file lock on package cache
+    Blocking waiting for file lock on package cache
    Compiling exact-static-web v0.1.0 ($TMPDIR/stock/web)
-    Finished `test` profile [unoptimized] target(s) in 23.15s
+    Finished `test` profile [unoptimized] target(s) in 5m 28s
      Running tests/authored_data.rs ($CARGO_TARGET_DIR/debug/build/exact-static-web/105e25489db4bbf2/out/authored_data-105e25489db4bbf2)
 
 running 2 tests
@@ -13,7 +14,7 @@ failures:
 
 ---- snapshot_constant_data_preserves_delivery stdout ----
 
-thread 'snapshot_constant_data_preserves_delivery' (89932) panicked at web/tests/authored_data.rs:1145:5:
+thread 'snapshot_constant_data_preserves_delivery' (1936403) panicked at web/tests/authored_data.rs:1145:5:
 assertion `left == right` failed
   left: [["404.html eb5f2aad1c9cf15a6be105d41742d75c2365453f7ddd24875623e5d5119b8265", "index.html a3f15afb84e41103be4114a43033291ff68fe688da1728813c9821036ebee0ad", "routes.json 1705165c75dd510aa390b77336353efa49e02e699055f4b4690d81c93a49af8a"], ["404.html eb5f2aad1c9cf15a6be105d41742d75c2365453f7ddd24875623e5d5119b8265", "index.html a3f15afb84e41103be4114a43033291ff68fe688da1728813c9821036ebee0ad", "provenance.json e9c94f4f4ad0730956cbcc2b422453f4ad328785659dfa41a6a7f7bcb1babcea", "routes.json 1705165c75dd510aa390b77336353efa49e02e699055f4b4690d81c93a49af8a"]]
  right: [["404.html eb5f2aad1c9cf15a6be105d41742d75c2365453f7ddd24875623e5d5119b8265", "index.html a3f15afb84e41103be4114a43033291ff68fe688da1728813c9821036ebee0ad", "routes.json 1705165c75dd510aa390b77336353efa49e02e699055f4b4690d81c93a49af8a"], ["404.html eb5f2aad1c9cf15a6be105d41742d75c2365453f7ddd24875623e5d5119b8265", "index.html a3f15afb84e41103be4114a43033291ff68fe688da1728813c9821036ebee0ad", "provenance.json 2cdb808ee9d8604e31b9e1bfadb4a0dc54a00671467503fda8584e135dec592c", "routes.json 1705165c75dd510aa390b77336353efa49e02e699055f4b4690d81c93a49af8a"]]
@@ -21,7 +22,7 @@ note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
 
 ---- every_browser_fixture_script_parses_without_a_browser stdout ----
 
-thread 'every_browser_fixture_script_parses_without_a_browser' (89931) panicked at web/tests/authored_data.rs:663:5:
+thread 'every_browser_fixture_script_parses_without_a_browser' (1936402) panicked at web/tests/authored_data.rs:663:5:
 error: Cannot find module 'rolldown/parseAst' from '$TMPDIR/stock/web/[eval]'
 
 Bun v1.3.12 (Linux x64)
@@ -32,7 +33,7 @@ failures:
     every_browser_fixture_script_parses_without_a_browser
     snapshot_constant_data_preserves_delivery
 
-test result: FAILED. 0 passed; 2 failed; 0 ignored; 0 measured; 13 filtered out; finished in 6.00s
+test result: FAILED. 0 passed; 2 failed; 0 ignored; 0 measured; 13 filtered out; finished in 46.38s
 
 error: test failed, to rerun pass `-p exact-static-web --test authored_data`
      Running tests/browser_fixture.rs ($CARGO_TARGET_DIR/debug/build/exact-static-web/eab954bb291df41b/out/browser_fixture-eab954bb291df41b)
@@ -45,7 +46,7 @@ failures:
 ---- counter_closure_ratchet stdout ----
 counter document: 1262 raw, 495 Brotli
 
-thread 'counter_closure_ratchet' (90551) panicked at web/tests/browser_fixture.rs:827:9:
+thread 'counter_closure_ratchet' (1940221) panicked at web/tests/browser_fixture.rs:827:9:
 counter.brotli = 495
 note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
 
@@ -53,7 +54,7 @@ note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
 failures:
     counter_closure_ratchet
 
-test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 10 filtered out; finished in 0.05s
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 10 filtered out; finished in 5.62s
 
 error: test failed, to rerun pass `-p exact-static-web --test browser_fixture`
      Running tests/dimensions.rs ($CARGO_TARGET_DIR/debug/build/exact-static-web/6d877b5c900ec709/out/dimensions-6d877b5c900ec709)
@@ -66,7 +67,7 @@ failures:
 
 ---- plain_lengths_match_the_complete_prior_publications stdout ----
 
-thread 'plain_lengths_match_the_complete_prior_publications' (90561) panicked at web/tests/dimensions.rs:907:5:
+thread 'plain_lengths_match_the_complete_prior_publications' (1941213) panicked at web/tests/dimensions.rs:907:5:
 assertion `left == right` failed: plain-length publication paths and SHA-256 digests
   left: {"development/404.html": "eb5f2aad1c9cf15a6be105d41742d75c2365453f7ddd24875623e5d5119b8265", "development/index.html": "76d8ee3415fcbf8f99db4e7bbd4946310afe52e2e34ec887e90fa89a4796ca2d", "development/provenance.json": "5159704c8ca2825c405863a6f068535d529f1952198fcf173ad3f0daa9b23a37", "release/404.html": "eb5f2aad1c9cf15a6be105d41742d75c2365453f7ddd24875623e5d5119b8265", "release/index.html": "bcbbf6f6c8de2913e4b05b847443c7c3e38d0d32828969056472467dbd644362"}
  right: {"development/404.html": "eb5f2aad1c9cf15a6be105d41742d75c2365453f7ddd24875623e5d5119b8265", "development/index.html": "7cd84a35458e5ea5bc01175ffac22e9da6a370dfa7e73202b543e7a04c277565", "development/provenance.json": "5159704c8ca2825c405863a6f068535d529f1952198fcf173ad3f0daa9b23a37", "release/404.html": "eb5f2aad1c9cf15a6be105d41742d75c2365453f7ddd24875623e5d5119b8265", "release/index.html": "bcbbf6f6c8de2913e4b05b847443c7c3e38d0d32828969056472467dbd644362"}
@@ -74,7 +75,7 @@ note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
 
 ---- regressions::unwritten_child_lengths_keep_their_publications stdout ----
 
-thread 'regressions::unwritten_child_lengths_keep_their_publications' (90562) panicked at web/tests/dimensions/regressions.rs:27:5:
+thread 'regressions::unwritten_child_lengths_keep_their_publications' (1941214) panicked at web/tests/dimensions/regressions.rs:27:5:
 assertion `left == right` failed: complete child-length publications
   left: {"child-choice/development/404.html": "eb5f2aad1c9cf15a6be105d41742d75c2365453f7ddd24875623e5d5119b8265", "child-choice/development/index.html": "4a28ff06db3ee23c958b4eaa9441535ed86300762787e90f9e761daa063a0ac8", "child-choice/development/provenance.json": "74a6b46abf741678f9d0124a4dda306caf8874f65c23f0e755bdc0fa9b790adf", "child-choice/release/404.html": "eb5f2aad1c9cf15a6be105d41742d75c2365453f7ddd24875623e5d5119b8265", "child-choice/release/index.html": "94275ea75848d4aa1d9a3f3676ee67a64998e3db9e8e35ac54eb67d72348bfd8", "child-number/development/404.html": "eb5f2aad1c9cf15a6be105d41742d75c2365453f7ddd24875623e5d5119b8265", "child-number/development/index.html": "da8d66cbbcbb1281c9b2665c431b6433d42f4cc36e33b184bc43cb1c6e7b467a", "child-number/development/provenance.json": "b21e74f3034d32a51aa1f5d47378319d69cfc90e76f1b163506242c5026b682c", "child-number/release/404.html": "eb5f2aad1c9cf15a6be105d41742d75c2365453f7ddd24875623e5d5119b8265", "child-number/release/index.html": "3a53198e5257f667693bc7c05e974db3a3e3e1235b767b59213f90a32f7ee0fa", "loop-choice/development/404.html": "eb5f2aad1c9cf15a6be105d41742d75c2365453f7ddd24875623e5d5119b8265", "loop-choice/development/index.html": "d30822cda8d778ad919f174250d38bdad949904734e1b15c63fb11d0cc26797f", "loop-choice/development/provenance.json": "9724518f1dec46f18df3dd56f7ef56b9ee74cf840ba0dfda20737a34646fe266", "loop-choice/release/404.html": "eb5f2aad1c9cf15a6be105d41742d75c2365453f7ddd24875623e5d5119b8265", "loop-choice/release/index.html": "aecf24ba3cdd48eee54d08c4d851128052b8cce60269d72b8a7bbd4d1125a77a"}
  right: {"child-choice/development/404.html": "eb5f2aad1c9cf15a6be105d41742d75c2365453f7ddd24875623e5d5119b8265", "child-choice/development/index.html": "5bec3404f67783314287c5c316bb805e6f28f5016b2cfb8e45b36c9076850db6", "child-choice/development/provenance.json": "74a6b46abf741678f9d0124a4dda306caf8874f65c23f0e755bdc0fa9b790adf", "child-choice/release/404.html": "eb5f2aad1c9cf15a6be105d41742d75c2365453f7ddd24875623e5d5119b8265", "child-choice/release/index.html": "94275ea75848d4aa1d9a3f3676ee67a64998e3db9e8e35ac54eb67d72348bfd8", "child-number/development/404.html": "eb5f2aad1c9cf15a6be105d41742d75c2365453f7ddd24875623e5d5119b8265", "child-number/development/index.html": "2fce1e832eb748d3eee6f4da301fcc5316ae39ec58fe8cd5bbd9a055277dd329", "child-number/development/provenance.json": "b21e74f3034d32a51aa1f5d47378319d69cfc90e76f1b163506242c5026b682c", "child-number/release/404.html": "eb5f2aad1c9cf15a6be105d41742d75c2365453f7ddd24875623e5d5119b8265", "child-number/release/index.html": "3a53198e5257f667693bc7c05e974db3a3e3e1235b767b59213f90a32f7ee0fa", "loop-choice/development/404.html": "eb5f2aad1c9cf15a6be105d41742d75c2365453f7ddd24875623e5d5119b8265", "loop-choice/development/index.html": "9a4f31413aef9ec60bee46b179cf136eb3e19159a20b289380ad079f2578c208", "loop-choice/development/provenance.json": "9724518f1dec46f18df3dd56f7ef56b9ee74cf840ba0dfda20737a34646fe266", "loop-choice/release/404.html": "eb5f2aad1c9cf15a6be105d41742d75c2365453f7ddd24875623e5d5119b8265", "loop-choice/release/index.html": "aecf24ba3cdd48eee54d08c4d851128052b8cce60269d72b8a7bbd4d1125a77a"}
@@ -84,7 +85,7 @@ failures:
     plain_lengths_match_the_complete_prior_publications
     regressions::unwritten_child_lengths_keep_their_publications
 
-test result: FAILED. 0 passed; 2 failed; 0 ignored; 0 measured; 18 filtered out; finished in 0.27s
+test result: FAILED. 0 passed; 2 failed; 0 ignored; 0 measured; 18 filtered out; finished in 5.69s
 
 error: test failed, to rerun pass `-p exact-static-web --test dimensions`
      Running tests/draft.rs ($CARGO_TARGET_DIR/debug/build/exact-static-web/546426032ff1e554/out/draft-546426032ff1e554)
@@ -96,7 +97,7 @@ failures:
 
 ---- draft_is_emitted_before_publication stdout ----
 
-thread 'draft_is_emitted_before_publication' (90637) panicked at web/tests/draft.rs:42:13:
+thread 'draft_is_emitted_before_publication' (1942159) panicked at web/tests/draft.rs:42:13:
 draft.raw = 7138: growth needs a recorded exception
 note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
 
@@ -104,7 +105,7 @@ note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
 failures:
     draft_is_emitted_before_publication
 
-test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 2 filtered out; finished in 0.10s
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 2 filtered out; finished in 0.27s
 
 error: test failed, to rerun pass `-p exact-static-web --test draft`
      Running tests/duo_lab_publication.rs ($CARGO_TARGET_DIR/debug/build/exact-static-web/2444afe9ddff1be1/out/duo_lab_publication-2444afe9ddff1be1)
@@ -116,7 +117,7 @@ failures:
 
 ---- a_literal_popover_fits_its_byte_ceiling stdout ----
 
-thread 'a_literal_popover_fits_its_byte_ceiling' (90673) panicked at web/tests/duo_lab_publication.rs:329:9:
+thread 'a_literal_popover_fits_its_byte_ceiling' (1942405) panicked at web/tests/duo_lab_publication.rs:329:9:
 development: 36009 raw and 10228 Brotli bytes exceed the ceiling of 35717 and 10086
 note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
 
@@ -124,7 +125,7 @@ note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
 failures:
     a_literal_popover_fits_its_byte_ceiling
 
-test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 8 filtered out; finished in 0.09s
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 8 filtered out; finished in 6.47s
 
 error: test failed, to rerun pass `-p exact-static-web --test duo_lab_publication`
 error: 5 targets failed:

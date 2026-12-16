@@ -12,6 +12,9 @@ example = src.parent / 'examples/gc_delivery_probe.rs'
 before = {p: p.read_bytes() for p in (lib, save, sim)}
 assert not example.exists()
 try:
+    from skip import owner_probe, registered_probe
+    registered_probe(out, lib)
+    owner_probe(out, lib)
     save.write_text(save.read_text().replace('mod lz;', 'pub(crate) mod lz;'))
     with sim.open('a') as f:
         f.write('\npub(crate) fn probe_lifetime() -> Lifetime { Lifetime::new() }\n')

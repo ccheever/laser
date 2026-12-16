@@ -1,0 +1,91 @@
+// Encode one selected row list, preserving the declaration's source
+// order. Nonfinite numeric literals are null under serde_json::json!.
+fn cl_decor_rows(measure: bool, rows: Slice[u8], begin: u32, edit dst: Slice[u8]) -> u64:
+  facets no_gc, fuel
+  var p: u32=0
+  var n=cl_styles_json_piece(measure:, edit dst:, pos: begin, part: b"[")
+  while p<rows.len:
+    if rows.len-p<2: return CL_TAGS_BAD
+    if p!=0: n=cl_styles_json_piece(measure:, edit dst:, pos: n, part: b",")
+    n=cl_styles_json_piece(measure:, edit dst:, pos: n, part: b"[")
+    if n==CL_NONE: return as_u64(CL_NONE)
+    if measure:
+      var digits: FixedArray[u8,3]=fixed_new()
+      let width=cl_decimal(edit dst: digits.as_mut_slice(), pos: 0, value: as_u32(rows[p]))
+      if width>=CL_NONE-n: return as_u64(CL_NONE)
+      n+=width
+    else:
+      n=cl_decimal(edit dst:, pos: n, value: as_u32(rows[p]))
+    n=cl_styles_json_piece(measure:, edit dst:, pos: n, part: b",")
+    let kind=rows[p+1]
+    p+=2
+    if kind==1:
+      if rows.len-p<4: return CL_TAGS_BAD
+      let length=rows.read_u32_le(p)
+      p+=4
+      if length>rows.len-p: return CL_TAGS_BAD
+      if n==CL_NONE: return as_u64(CL_NONE)
+      let size=cl_styles_json_quote(measure:, s: rows.tail(p).take(length), edit dst:, at: n)
+      if size== -2: return CL_TAGS_BAD
+      if size<0: return as_u64(CL_NONE)
+      n+=as_u32(size)
+      p+=length
+    else:
+      if kind!=2 or rows.len-p<8: return CL_TAGS_BAD
+      let bits=rows.read_u64_le(p)
+      p+=8
+      if (bits&0x7ff0000000000000)==0x7ff0000000000000:
+        n=cl_styles_json_piece(measure:, edit dst:, pos: n, part: b"null")
+      else:
+        if n==CL_NONE: return as_u64(CL_NONE)
+        var size: i64=0
+        if measure:
+          size=cl_styles_json_number_size(bits:, at: n)
+        else:
+          size=base_display(bits:, single: false, json: true, edit dst: dst.tail_mut(n))
+        if size<0: return as_u64(CL_NONE)
+        n+=as_u32(size)
+    n=cl_styles_json_piece(measure:, edit dst:, pos: n, part: b"]")
+    if n==CL_NONE: return as_u64(CL_NONE)
+  return as_u64(cl_styles_json_piece(measure:, edit dst:, pos: n, part: b"]"))
+
+// Input follows the alias plan, each counted key followed by a counted
+// row stream. CL_NONE requests a larger output buffer. CL_TAGS_BAD is malformed.
+@export_abi
+pub fn cl_styles_decor_json_size(selected: Slice[u8]) -> u64:
+  facets no_gc, fuel
+  var scratch: FixedArray[u8,1]=fixed_new()
+  return cl_decor_render_json(measure: true, selected:, edit dst: scratch.as_mut_slice())
+
+@export_abi
+pub fn cl_styles_decor_json(selected: Slice[u8], edit dst: Slice[u8]) -> u64:
+  facets no_gc, fuel
+  return cl_decor_render_json(measure: false, selected:, edit dst:)
+
+fn cl_decor_render_json(measure: bool, selected: Slice[u8], edit dst: Slice[u8]) -> u64:
+  facets no_gc, fuel
+  var pos: u32=0
+  var n=cl_styles_json_piece(measure:, edit dst:, pos: 0, part: b"{")
+  while pos<selected.len:
+    if selected.len-pos<4: return CL_TAGS_BAD
+    if pos!=0: n=cl_styles_json_piece(measure:, edit dst:, pos: n, part: b",")
+    let key=selected.read_u32_le(pos)
+    pos+=4
+    if key>selected.len-pos: return CL_TAGS_BAD
+    if n==CL_NONE: return as_u64(CL_NONE)
+    let size=cl_styles_json_quote(measure:, s: selected.tail(pos).take(key), edit dst:, at: n)
+    if size== -2: return CL_TAGS_BAD
+    if size<0: return as_u64(CL_NONE)
+    n+=as_u32(size)
+    n=cl_styles_json_piece(measure:, edit dst:, pos: n, part: b":")
+    if n==CL_NONE: return as_u64(CL_NONE)
+    pos+=key
+    if selected.len-pos<4: return CL_TAGS_BAD
+    let length=selected.read_u32_le(pos)
+    pos+=4
+    if length>selected.len-pos: return CL_TAGS_BAD
+    let end=cl_decor_rows(measure:, rows: selected.tail(pos).take(length), begin: n, edit dst:)
+    if end>=as_u64(CL_NONE): return end
+    n=as_u32(end)
+    pos+=length
+  return as_u64(cl_styles_json_piece(measure:, edit dst:, pos: n, part: b"}"))

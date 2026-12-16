@@ -1,0 +1,171 @@
+// Published game/data records. Each layout is fixed once listed in
+// EXPORTS.md; a changed layout gets a new name.
+
+// Used prefixes of a caller's u64 words and bytes. Shapes are laid end
+// to end from word 0.
+pub record GdsGraph:
+	shapes: u32
+	words: u32
+	bytes: u32
+
+// code 0 succeeds. 1 End, 2 Invalid, 3 UnknownField, 4 MissingField,
+// 5 UnknownVariant, 6 TooLong and 7 Reshaped follow DecodeError. 8 asks
+// for at least words and bytes in total, keeping the used prefixes. 9
+// refuses an argument, named by why. read and written are byte counts.
+pub record GdsStatus:
+	code: u32
+	at: u32
+	why: u32
+	tag: u32
+	ty: u64
+	read: u32
+	written: u32
+	shape: u32
+	words: u32
+	bytes: u32
+	steps: u64
+
+// One shape's header. Offsets are absolute in the caller's words or
+// bytes; lengths are in the same units. end is zero for no shape.
+pub record GdsShape:
+	id: u64
+	nodes: u32
+	node_words: u32
+	names: u32
+	names_len: u32
+	types: u32
+	types_len: u32
+	defaults: u32
+	defaults_len: u32
+	retired: u32
+	retired_words: u32
+	end: u32
+	declared: u32
+
+// What a tool knows of a type beyond its shape (About).
+pub record GdsAbout:
+	kind: u32
+	name: u32
+	cap: u32
+	child: u32
+	count: u32
+	hint: u32
+
+// A typed reader over one value of a graph shape. node is the next node
+// word to visit, or GD_NONE to continue from the stack, which holds four
+// words per open container. code, at, why, tag and ty are as GdsStatus
+// has them once refused; done is 1 after the value ends.
+pub record GdsCursor:
+	shape: u32
+	node: u32
+	sp: u32
+	pos: u32
+	code: u32
+	at: u32
+	why: u32
+	tag: u32
+	ty: u64
+	done: u32
+
+// One step of a typed read. kind: 0 the value ended, 1 a number or bool
+// in bits, 2 text of len bytes after a four-byte length at at, 3 a
+// container opened with len items (fields, items or the option flag), 4
+// it closed, 5 refused. node is the node word in the shape (the variant
+// node for an enum), shape its kind, tag its field tag, variant the
+// variant tag of an enum, at the first byte of the item.
+pub record GdsEvent:
+	kind: u32
+	node: u32
+	shape: u32
+	tag: u32
+	variant: u32
+	at: u32
+	len: u32
+	bits: u64
+
+// A typed writer: the value written so far is a prefix of one value of
+// the shape. code 8 asks for more bytes and keeps the state; 9 refuses
+// a write the shape does not allow and stays refused.
+pub record GdsWriter:
+	shape: u32
+	node: u32
+	sp: u32
+	pos: u32
+	code: u32
+	why: u32
+	done: u32
+
+// The used prefix of a caller's byte slice holding fragment parts.
+pub record GdsNotes:
+	bytes: u32
+
+// An owned diagnostic. kind 1 is a refusal: a five-byte code and typed
+// arguments in receipt, as Refusal::write_body writes them, and its
+// development text. kind 2 is a DecodeError: error, at, why, tag and ty
+// as GdsStatus has them, and its Display text. site is the caller's id
+// of where it was raised; path holds scope names joined by '.', the
+// outermost first. Offsets and lengths are in the notes bytes.
+pub record GdsFragment:
+	kind: u32
+	error: u32
+	at: u32
+	why: u32
+	tag: u32
+	ty: u64
+	site: u32
+	text: u32
+	text_len: u32
+	receipt: u32
+	receipt_len: u32
+	arguments: u32
+	path: u32
+	path_len: u32
+
+// A shared sort's outcome. code 0 sorted, 8 the lent slices are short
+// (pairs words for each of the two u64 slices, slots for the
+// destination), 9 refused (a fault code above 1, or more items than
+// a u32 request can name).
+pub record GdsSort:
+	code: u32
+	n: u32
+	pairs: u32
+	slots: u32
+
+// A resumable stable merge over original indices. request 1 asks the
+// caller to compare items left and right, 2 means done, 3 refused.
+pub record GdsOrder:
+	width: u32
+	start: u32
+	a: u32
+	b: u32
+	at: u32
+	left: u32
+	right: u32
+	request: u32
+
+// Field i of a record shape, in declared order. node is the field
+// value's word offset within the shape's nodes and kind its kind (0
+// Bool .. 16 Enum, as the wire numbers them). name and name_len locate
+// the field name in the graph's bytes (GD_NONE and 0 for a decoded
+// shape, which has no names). width is the encoded byte size when every
+// value has that size (no Str, Seq, Option or Enum inside), else
+// GD_NONE. offset is the byte offset from the record's start when every
+// earlier field has a width, else GD_NONE.
+pub record GdsField:
+	index: u32
+	tag: u32
+	node: u32
+	kind: u32
+	name: u32
+	name_len: u32
+	width: u32
+	offset: u32
+
+// A declared field list checked against a record's names. code 0 the
+// same names in the same order; 1 not a named record; 2 a malformed
+// list; 3 an unknown name at index; 4 the name at index belongs to
+// field; 5 the list ends at index, before field index.
+pub record GdsFields:
+	code: u32
+	index: u32
+	field: u32

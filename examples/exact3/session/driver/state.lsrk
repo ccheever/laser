@@ -1,0 +1,163 @@
+// The host lends the current reply and retains the client's opaque
+// handles. Only the K transition can advance the action or bind a node.
+pub record SesDriverEvent:
+	tag: u32
+	flags: u32
+	op: u32
+	node: u32
+	clock: u64
+
+pub fn ses_driver_event(tag: u32, press, modified, append: bool, arg: Slice[u8]) -> SesDriverEvent:
+	var flags: u32=0
+	if press: flags+=1
+	if modified: flags+=2
+	if append: flags+=4
+	var bits: FixedArray[u64,1]=fixed_new()
+	let op=ses_run_step(tag:,previous: 0,press:,modifiers: modified,append:,success: true,arg:,edit bits: bits.as_mut_slice())
+	return SesDriverEvent(tag:,flags:,op:,node: 0,clock: bits[0])
+
+pub fn ses_driver_replied(edit event: SesDriverEvent, success: bool, node: u32) -> bool:
+	if event.op<3 or event.op>8: return false
+	if event.op==3 and success: event.node=node
+	var bits: FixedArray[u64,1]=fixed_new()
+	event.op=ses_run_step(tag: event.tag,previous: event.op,press: (event.flags&1)!=0,modifiers: (event.flags&2)!=0,append: (event.flags&4)!=0,success:,arg: b"",edit bits: bits.as_mut_slice())
+	return true
+
+// Store authored IDs once in caller loans. Only committed prefixes
+// are visible. A short loan can be replaced without another source walk.
+pub record SesDriverNames:
+	used: u32
+	count: u32
+	loaded: u32
+
+pub fn ses_driver_load(edit names: SesDriverNames) -> bool:
+	if names.loaded!=0: return false
+	names.loaded=1
+	return true
+
+pub fn ses_driver_add(edit names: SesDriverNames, word: Slice[u8], edit bytes: Slice[u8], edit ends: Slice[u32]) -> bool:
+	if names.loaded!=1 or names.count>=ends.len: return false
+	if names.used>bytes.len or word.len>bytes.len-names.used: return false
+	if base_validate(s: word)!=as_u64(word.len): return false
+	for i in 0..<word.len: bytes[names.used+i]=word[i]
+	names.used+=word.len
+	ends[names.count]=names.used
+	names.count+=1
+	return true
+
+pub fn ses_driver_suggest(names: SesDriverNames, target, bytes: Slice[u8], ends: Slice[u32], edit dst: Slice[u8]) -> i64:
+	if names.loaded!=1 or names.used>bytes.len or names.count>ends.len: return -2
+	let i=ses_driver_hint(target:,ids: bytes.take(names.used),ends: ends.take(names.count))
+	if i==0: return -3
+	if i>names.count: return -2
+	var first: u32=0
+	if i>1: first=ends[i-2]
+	return ses_driver_write(edit dst:,at: 0,s: bytes.tail(first).take(ends[i-1]-first))
+
+// Filter one projection of the fault table under the reader's lock.
+// The table owner supplies absolute work and reply references. Each
+// arena contains the new suffix of one page, in delivery order.
+fn ses_driver_http_reply(tag: u32) -> bool:
+	return tag==0 or tag==1
+
+fn ses_driver_select(replies: Slice[u8], edit selected: Slice[u32], accept: fn(u32) -> bool) -> i64:
+	var hits: Arena[SesHit]=arena_new(0)
+	for i in 0..<replies.len:
+		if not ses_hit_append(edit hits:,event: i+1,work: i+1,reply: i+1): return -2
+	var seen: FixedArray[u32,1]=fixed_new()
+	var hit=SesHit(work: 0,reply: 0)
+	var n: u32=0
+	while ses_hit_next(edit hits:,edit observed: seen.as_mut_slice(),edit hit:):
+		if not accept(as_u32(replies[hit.reply-1])): continue
+		if n>=selected.len: return -1
+		selected[n]=hit.work-1
+		n+=1
+	return as_i64(n)
+
+pub fn ses_driver_take(edit cursor: SesDriverCursor, offset: u64, replies: Slice[u8], edit selected: Slice[u32]) -> i64:
+	if offset!=cursor.observed or offset>0xffffffffffffffff-as_u64(replies.len): return -2
+	let n=ses_driver_select(replies:,edit selected:,accept: ses_driver_http_reply)
+	if n>=0: cursor.observed+=as_u64(replies.len)
+	return n
+
+// Never round a valid output size up beyond the ABI's last byte.
+pub fn ses_driver_grow(size: u32) -> u32:
+	if size==0: return 1
+	if size>0x7fffffff: return 0xffffffff
+	return size+size
+
+// A non-final loan can end inside a Unicode scalar. Retain the partial
+// sequence for the next loan. Invalid prefixes still use lossy decoding.
+// Only the last non-space position is committed across all the loans.
+pub record SesDriverStream:
+	total: u64
+	end: u64
+	read: u32
+	written: u32
+
+pub fn ses_driver_chunk(edit stream: SesDriverStream, part: Slice[u8], last, space: bool, edit dst: Slice[u8]) -> bool:
+	var count=part.len
+	if not last:
+		var first: u32=0
+		if count>3: first=count-3
+		for i in first..<part.len:
+			if base_scalar(s: part,at: i)==0xffffffff:
+				count=i
+				break
+	var at: u64=0
+	if space:
+		if dst.len==0: return false
+		dst[0]=32
+		at=1
+	let end=ses_driver_piece(s: part.take(count),edit at:,prior: 0,edit dst:)
+	if at>as_u64(dst.len) or stream.total>0xffffffffffffffff-at: return false
+	if end!=0: stream.end=stream.total+end
+	stream.total+=at
+	stream.read=count
+	stream.written=as_u32(at)
+	return true
+
+// Resolve each fail-call name in source order. Zero signals completion.
+pub fn ses_driver_source(tags: Slice[u32], start: u32) -> u32:
+	if start>=tags.len: return 0
+	for i in start..<tags.len:
+		if tags[i]==11: return i+1
+	return 0
+
+// A diagnostic can refer to a string larger than one binding slice.
+// The row's slot is zero for a literal, otherwise it identifies a
+// complete caller field. Never narrow the length of the caller field.
+pub record SesDriverPart:
+	slot: u32
+	first: u32
+	count: u32
+
+pub fn ses_driver_parts(code: u32, edit literals: Slice[u8], edit parts: Slice[SesDriverPart]) -> i64:
+	var n: i64=0
+	if code==41:
+		n=ses_driver_write(edit dst: literals,at: 0,s: b"\x02\x03\x02")
+	else if code==42:
+		n=ses_driver_write(edit dst: literals,at: 0,s: b"\x01\x02\x03\x02")
+	else if code==43:
+		n=ses_driver_write(edit dst: literals,at: 0,s: b"\x01")
+	else:
+		n=ses_driver_message(code:,a: b"\x01",b: b"\x02",c: b"\x03",d: b"\x04",e: b"\x05",edit dst: literals)
+	if n<0: return n
+	var used: u32=0
+	var start: u32=0
+	for i in 0..<as_u32(n):
+		let ch=as_u32(literals[i])
+		if ch==0 or ch>5: continue
+		if i>start:
+			if used>=parts.len: return -1
+			parts[used]=SesDriverPart(slot: 0,first: start,count: i-start)
+			used+=1
+		if used>=parts.len: return -1
+		parts[used]=SesDriverPart(slot: ch,first: 0,count: 0)
+		used+=1
+		start=i+1
+	if start<as_u32(n):
+		if used>=parts.len: return -1
+		parts[used]=SesDriverPart(slot: 0,first: start,count: as_u32(n)-start)
+		used+=1
+	return as_i64(used)

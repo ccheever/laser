@@ -32,7 +32,7 @@ to the caller. An open handle retains exclusive ownership until close.
 | Handle::commit_held, jump, withdraw | commit_held, jump, withdraw | Handle records waiting requests by class, limits bypasses and clears withdrawn work. |
 | Handle::take_io, Io | take_io, FhCounters | Disk snapshots and resets counters, handle adds maintenance slices. |
 | Handle::record_reads, take_reads, ReadTrace.extents, advice | record_reads, take_reads, FhReadTrace, FhExtent | Names owns ordered reads and advisory batches until transfer. |
-| Handle::log_room_held, log_occupancy, owed_slices, charge_reading, held_slice_bound | log_room_held, log_occupancy, owed_slices, charge_reading, held_slice_bound | Read-only snapshots of occupancy, service and peak charge. |
+| Handle::log_room_held, log_occupancy, owed_slices, charge_reading, held_slice_bound | log_room_held, log_occupancy, owed_slices, charge_reading, fh_browser_charge | Read-only snapshots of occupancy, service and peak charge. |
 | Handle::layout_counts, run_space, service_work, space_binds, value_files, part_files, staged_spares, layout_tables, pace | layout_counts, run_space, service_work, space_binds, value_files, part_files, staged_spares, layout_tables, pace | Handle projects web run state, layout and SwPace. Caller owns returned lists. |
 | Handle::witnesses, Witnesses, Retired | witnesses, FhWitnesses, FhRetired | Volume projects ends, four causes, uncarried names, fill bytes and work. An absent frozen_end uses an absent frozen_file. |
 | Handle::seed_service, ServiceSeed | seed_service, FhService.seed and FhWitness.seed | Explicit test or observe seed in declaration order. The caller supplies zero in production. |
@@ -108,16 +108,16 @@ linked tables for the boundary of each file.
 | Group | K ownership |
 |---|---|
 | [Core](core/coverage.csv) | Request measurement, admission, worker charges, individual file effects and fault replay |
-| [Identity](identity/coverage.csv) | Marker, version and byte checks, ancestor publication and rollback |
+| [Identity](identity/coverage.csv) | Header slot reads and filtering, marker and byte checks, ancestor publication and rollback |
 | [Disk](disk/coverage.csv) | Numbered directory parser, lock order and accounting |
 | [Handles](handles/coverage.csv) | Reopen identity, eviction, gathered reads and retirement |
 | [Log](log/coverage.csv) | Header fields, physical growth, repair cutoff and close barriers |
 | [Segments](segments/coverage.csv) | Extents, frame coverage, replacement and sync decisions |
-| [Recovery](recovery/coverage.csv) | Head slots and generations, certified ends and reopen choices |
+| [Recovery](recovery/coverage.csv) | Head slots, write and barrier order, resolution retry, certified ends and reopen choices |
 | [Fill](fill/coverage.csv) | Written-room bounds, witness windows and deadlines |
-| [Volume](volume/coverage.csv) | Log and run names, reservations, admission and failure precedence |
+| [Volume](volume/coverage.csv) | Slot read size, layout refusal, epoch selection, log and run names, reservations, admission and failure precedence |
 | [Native](native/coverage.csv) | fh_partition_segment for collection_partition and account_collection_partition, stage and resume checks |
-| [Store](store/coverage.csv) | fh_debt_held and fh_bulk_held for commit_held, replay room, post-slice fill and idle control |
+| [Store](store/coverage.csv) | fh_debt_held and fh_bulk_held for commit_held, replay room, post-slice fill and idle control, numbered rate and held slice bound |
 | [Probes](probes/coverage.csv) | Power-cut edit parsing, ordered recovery findings and reader verdicts |
 
 ## Code size
@@ -128,14 +128,15 @@ The counts exclude fixtures, manifests, generated bindings and vendors.
 
 | Source | Lines |
 |---|---:|
-| K implementation | 1,733 |
+| K implementation | 3,413 |
 | K oracle | 877 |
-| Python adapter | 690 |
-| Python oracle and checks | 1,750 |
-| Rust adapter | 1,236 |
-| Rust oracle and checks | 1,927 |
+| K tests | 1,325 |
+| Python adapter | 846 |
+| Python oracle and checks | 2,487 |
+| Rust adapter | 1,518 |
+| Rust oracle and checks | 2,297 |
 | Shared declarations | 349 |
-| Shell and Node | 102 |
+| Shell and Node | 112 |
 
 ## Joined check
 
@@ -170,7 +171,8 @@ By default the root check runs every group again. For successive lead
 joins, `FH_RESUME=1 ./check.sh` checks the inventory, imports, Lean and
 native join again and reuses only locally validated group runs with
 unchanged program, harness, reference, compilers and evidence. It
-records every reuse under joined.reused. A clean target has no stamps.
+records every group reuse under joined.reused. Per-module proof reuse
+requires the same source, imported graph, tools and proof driver. A clean target has no stamps.
 Run `kmutate identity/ancestor.lsrk --root . --run 'python3 -B oracle/group.py identity mutant'`
 for the separate source mutation sweep, substituting the group and file.
 
@@ -226,9 +228,23 @@ toolchain. On macOS it also uses xcrun for the system linker.
   to one library. It runs file-host and SQLite, checks every
   additional binding for successful calls, and exercises the
   files and descriptors targets with observe enabled. It writes
-  overlay.json. Pass `preflight` to check just the source splices.
+  overlay.json and requires a successful held slice bound call in the
+  strict fill test. Pass `preflight` to check just the source splices.
+* `python3 -B checks/trace.py native` joins the six direct R4 cases
+  with the volume trace. Run it after both standalone checks and
+  before the summary. It records the actual lengths and layout
+  results in native/r4.json and binds them to both group reports.
 * `python3 -B checks/summary.py` verifies group evidence hashes,
-  toolchain consistency and omission coverage after the full check.
+  toolchain consistency, the [publication history](shared/history.tsv),
+  [subsequent adoptions](shared/adoptions.tsv), public declarations,
+  mutation accounting and omission coverage after the full check.
+* `python3 -B checks/entries.py` checks every group replay in one
+  version 2 test invocation, requiring all entries in order and every
+  case passed. Run it with the original group scratch outputs present.
+* `python3 -B checks/regressions.py` replays the twenty additional
+  boundary edits, checking the positive baseline and the failing
+  assertion for each change. `python3 -B checks/web_io.py` tests the
+  web provider's SwIo against file-host read accounting on both targets.
 * `./check.sh bench` validates each admission, prints paired release
   samples and records the process high-water marks in
   [benchmark.json](benchmark.json).

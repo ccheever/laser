@@ -1,0 +1,11 @@
+@export_abi
+pub fn ja_passed_after_trap_rewrite(refused: u32) -> bool:
+  facets no_gc
+  certify no_alloc
+  return refused == 0
+
+@export_abi
+pub fn ja_passed(refused, traps: u32) -> bool:
+  facets no_gc
+  certify no_alloc
+  return ja_passed_after_trap_rewrite(refused) and traps == 0

@@ -1,0 +1,10 @@
+// The optional fixture substitutes each relative dependency exactly once.
+pub fn runner_references(manifest: Slice[u8]) -> u32:
+	var count: u32=0
+	for i in 0..<manifest.len:
+		if manifest.len-i>=18 and manifest.eq_at(i,b"../../../../runner"): count+=1
+	return count
+
+pub fn test_runner_reference() -> bool:
+	if runner_references(b"../../../../logic/abi ../../../../data/seam")!=0: return false
+	return runner_references(b"../../../../logic/abi ../../../../runner")==1

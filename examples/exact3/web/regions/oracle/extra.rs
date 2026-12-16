@@ -3,6 +3,9 @@
 fn web_regions_extra() {
     use serde_json::json;
     let mut cases = vec![];
+    let mut published=Files::new();
+    let path=chunk(&mut published,"a()\n");
+    cases.push(json!(["file",path,published]));
     let source = include_str!("../tests/form.rs")
         .split("fn a_literal_form_entry_defers_other_route_views").nth(1).unwrap()
         .split("const SOURCE: &str = r#\"").nth(1).unwrap()
@@ -29,6 +32,8 @@ fn web_regions_extra() {
         let docs = vec![("/".into(),"index.html".into()),("/form".into(),"form/index.html".into()),
                         ("/missing".into(),"404.html".into())];
         let tabs = crate::tab_keys::select(&plan);
+        cases.push(json!(["plan",included(&plan,None,None),
+            handlers(&plan).iter().map(|e|*e as u8).collect::<Vec<_>>() ]));
         let cover = drafts::cover_cases(&plan,&Census::default());
         cases.push(json!(["cover",cover]));
         cases.push(json!(["literal", literal::admitted(&plan,&docs,&Census::default(),&tabs),
@@ -53,10 +58,18 @@ component App
     let plan = Plan::new(&compiled);
     for url in ["/", "/item"] {
         let runner = projection::boot(compiled.clone(),url).unwrap();
+        let mut script=cold::ColdScript::inline(String::new());
+        let result=cold::attach_stack(&plan,0,Some(&runner),&mut script,false,true);
+        cases.push(json!(["settled",result,script.code]));
         cases.push(json!(["timer", cold_timers(&plan,&runner,true), selection(&plan,&runner),
             only_route_names(&plan,plan.timers[0].gate,plan.router.unwrap().0 as u64)]));
     }
     let keyed = include_str!("../tests/fixtures/covered-request.contract");
+    let query=keyed.replace("text top(nav).name",r#"text searchParam(top(nav), "q")"#);
+    let compiled=contract::compile(&query).unwrap();
+    for literal in [true,false] {
+        cases.push(json!(["manifest",drafts::manifest_cases(&Plan::new(&compiled),literal).unwrap()]));
+    }
     let (head,tail) = keyed.split_at(keyed.find("      for tab in").unwrap());
     let guarded = format!("{head}      if top(nav).name == \"home\":\n{}",
         tail.lines().map(|line|format!("  {line}\n")).collect::<String>());
@@ -64,6 +77,10 @@ component App
     for text in [keyed, &guarded, &fragment] {
         let compiled = contract::compile(text).unwrap();
         let plan = Plan::new(&compiled);
+        let mut sparse=plan.selection();
+        sparse.facts.route_arms=Some(BTreeMap::from([(SPARSE_NAME_GUARDS,0)]));
+        let sites=plan.regions.iter().map(|r|route_candidates(&sparse,r.parent,r.arm)).collect::<Vec<_>>();
+        cases.push(json!(["sparse-sites",sites]));
         cases.push(json!(["keyed",guarded_frames(&plan),admit_stack_entry(&plan).is_err(),
             reads_entry_fragment(&plan,codes(&plan))]));
     }

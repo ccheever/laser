@@ -1,0 +1,6 @@
+file	line	class	was	became	result	seconds	source
+finish.lsrk	5	1	refused	true	refused	29	if refused: return 1
+finish.lsrk	6	1	native	true	refused	28	if native: return 2
+finish.lsrk	6	1	native	false	refused	31	if native: return 2
+finish.lsrk	7	1	wgpu	false	refused	27	if wgpu: return 3
+finish.lsrk	7	1	wgpu	true	refused	30	if wgpu: return 3

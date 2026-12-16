@@ -1,0 +1,9 @@
+End of ./check.sh (exit 1)
+exact-static-web retrying 43 on stock
+exact-web-routes-check retrying 5 on stock
+All assigned cases, eleven linked operations, Rust-body control and mutation checks passed.
+Integration failed. See evidence.json and oracle/failures.
+
+python3 -B oracle/gates.py (exit 1)
+All assigned cases, eleven linked operations, Rust-body control and mutation checks passed.
+Integration failed. See evidence.json and oracle/failures.

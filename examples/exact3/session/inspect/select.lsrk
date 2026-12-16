@@ -1,0 +1,177 @@
+from "types.lsrk" import SesSubject
+from "text.lsrk" import base_compare, base_scalar, base_whitespace
+from "number.lsrk" import base_digits, base_float
+from "json.lsrk" import base_quote
+
+// Successful tags are Target in declaration order. The two words carry
+// exact coordinate bits or a node number. Test IDs borrow the target.
+pub record SesInspectTarget:
+	tag: u32
+	x: u64
+	y: u64
+
+fn ses_inspect_trim(s: Slice[u8]) -> u64:
+	facets fuel
+	var start=s.len
+	var end=s.len
+	var p: u32=0
+	while p<s.len:
+		let unit_value=base_scalar(s:, at: p)
+		if as_u32(unit_value)==4294967295: return 0
+		let after=as_u32(unit_value>>32)
+		if not base_whitespace(as_u32(unit_value)):
+			if start==s.len: start=p
+			end=after
+		p=after
+	return (as_u64(start)<<32)|as_u64(end)
+
+fn ses_inspect_coordinate(s: Slice[u8]) -> u64:
+	facets fuel
+	let span=ses_inspect_trim(s)
+	let raw=s.take(as_u32(span)).tail(as_u32(span>>32))
+	var bits: FixedArray[u64, 1]=fixed_new()
+	if base_float(s: raw, single: false, edit dst: bits.as_mut_slice())!=0: return 0x7ff0000000000000
+	return bits[0]
+
+fn ses_inspect_finite(bits: u64) -> bool:
+	return (bits&0x7ff0000000000000)!=0x7ff0000000000000
+
+@export_abi
+pub fn ses_select(host, target, point: Slice[u8], named, pointed: bool) -> SesInspectTarget:
+	facets fuel
+	if base_validate(host)!=as_u64(host.len) or base_validate(target)!=as_u64(target.len) or base_validate(point)!=as_u64(point.len):
+		return SesInspectTarget(tag: 7, x: 0, y: 0)
+	if named==pointed: return SesInspectTarget(tag: 3, x: 0, y: 0)
+	if named:
+		if target.len<5 or not target.eq_at(0,b"node "): return SesInspectTarget(tag: 0, x: 0, y: 0)
+		let node=ses_inspect_suffix(target.tail(5))
+		if node>4294967295: return SesInspectTarget(tag: 4, x: 0, y: 0)
+		return SesInspectTarget(tag: 1, x: node, y: 0)
+	if base_compare(a: host, b: b"web")!=0: return SesInspectTarget(tag: 5, x: 0, y: 0)
+	for i in 0..<point.len:
+		if point[i]!=44: continue
+		let x=ses_inspect_coordinate(point.take(i))
+		let y=ses_inspect_coordinate(point.tail(i+1))
+		if ses_inspect_finite(x) and ses_inspect_finite(y): return SesInspectTarget(tag: 2, x:, y:)
+		break
+	return SesInspectTarget(tag: 6, x: 0, y: 0)
+
+@export_abi
+pub fn ses_inspect_target_error(tag: u32, edit dst: Slice[u8]) -> i64:
+	if tag==3: return host_copy(s: b"give one test id, node number or web point", edit dst:)
+	if tag==4: return host_copy(s: b"give a current node number after `node`", edit dst:)
+	if tag==5: return host_copy(s: b"points are read on the web host; give a test id on the engine", edit dst:)
+	if tag==6: return host_copy(s: b"give two finite CSS pixel coordinates as `--point x,y`", edit dst:)
+	return -2
+
+@export_abi
+pub fn ses_inspect_named(name: u32) -> SesSubject:
+	return SesSubject(address: name, label: name, selected: 0)
+
+// Subject reads choose Inspect, StyleTrace, Selected, or a missing identity.
+@export_abi
+pub fn ses_inspect_read(selected, property, engine_selected: bool) -> u32:
+	if selected: return 2
+	if engine_selected: return 3
+	if property: return 1
+	return 0
+
+@export_abi
+pub fn ses_inspect_snapshot(file, selected: bool) -> bool:
+	return file and selected
+
+// Resolve an explicit target before the host-specific fallback.
+@export_abi
+pub fn ses_inspect_subject(named: bool, host: Slice[u8]) -> u32:
+	if named: return 0
+	if base_compare(a: host, b: b"ios")==0: return 1
+	return 2
+
+// Deselect publishes the answer unchanged even if nothing was selected.
+@export_abi
+pub fn ses_deselect() -> u32:
+	return 1
+
+@export_abi
+pub fn ses_inspect_answer(query, selection: u32) -> u32:
+	if query==ses_deselect() or selection==0: return 0
+	if selection==1: return 1
+	return 2
+
+fn ses_inspect_unavailable(reason: u32, edit w: HostWriter, edit dst: Slice[u8]) -> bool:
+	if reason==0: return host_write(edit w:, edit dst:, s: b"no node is selected")
+	if reason==1: return host_write(edit w:, edit dst:, s: b"the authored site is not mounted")
+	if reason==2: return host_write(edit w:, edit dst:, s: b"the authored site is ambiguous")
+	if reason==3: return host_write(edit w:, edit dst:, s: b"the element belongs to another publication")
+	return false
+
+@export_abi
+pub fn ses_inspect_absent(reason, query: u32, name: Slice[u8], edit dst: Slice[u8]) -> i64:
+	var w=HostWriter(at: 0, failed: false)
+	if query==0:
+		let a=host_write(edit w:, edit dst:, s: b"`")
+		let b=host_write(edit w:, edit dst:, s: name)
+		let c=host_write(edit w:, edit dst:, s: b"`: ")
+	let valid=ses_inspect_unavailable(reason:, edit w:, edit dst:)
+	if not valid and not w.failed: return -2
+	if query==0:
+		let select_hint=host_write(edit w:, edit dst:, s: b"; select a uniquely mounted test id or point")
+	if query==2:
+		let target_hint=host_write(edit w:, edit dst:, s: b"; give a target or select a mounted node")
+	return host_result(w)
+
+@export_abi
+pub fn ses_inspect_describe(tag, reason, node: u32, has_id: bool, label, file: Slice[u8], start, end: u32, revision, after: Slice[u8], presented: u64, edit dst: Slice[u8]) -> i64:
+	if tag==1: return ses_inspect_absent(reason:, query: 1, name: b"", edit dst:)
+	if tag==2: return host_stale(component: reason==1, file:, before: revision, after:, edit dst:)
+	if tag!=0: return -2
+	var w=HostWriter(at: 0, failed: false)
+	let a=host_write(edit w:, edit dst:, s: b"selected ")
+	if has_id:
+		let id=host_write(edit w:, edit dst:, s: label)
+	else:
+		let kind=host_write(edit w:, edit dst:, s: b"node ")
+		let n=host_dec(edit w:, edit dst:, x: as_u64(node))
+	let b=host_write(edit w:, edit dst:, s: b" at ")
+	let c=host_write(edit w:, edit dst:, s: file)
+	let d=host_write(edit w:, edit dst:, s: b":")
+	let e=host_dec(edit w:, edit dst:, x: as_u64(start))
+	let f=host_write(edit w:, edit dst:, s: b"..")
+	let g=host_dec(edit w:, edit dst:, x: as_u64(end))
+	let h=host_write(edit w:, edit dst:, s: b", source ")
+	let i=host_write(edit w:, edit dst:, s: revision)
+	let j=host_write(edit w:, edit dst:, s: b", presented ")
+	let k=host_dec(edit w:, edit dst:, x: presented)
+	return host_result(w)
+
+// A mounted subject keeps the host's site and revision, plus two strings
+// in one loan. The split point distinguishes an empty test ID from None.
+@export_abi
+pub fn ses_inspect_present(node: u32, has_node, has_keys, has_id: bool, label: Slice[u8], edit dst: Slice[u8]) -> i64:
+	let reason=host_presented(has_node:, has_keys:)
+	if reason!=0: return -1-as_i64(reason)
+	var w=HostWriter(at: 0, failed: false)
+	let a=host_write(edit w:, edit dst:, s: b"node ")
+	let b=host_dec(edit w:, edit dst:, x: as_u64(node))
+	let split=w.at
+	if has_id:
+		let c=host_write(edit w:, edit dst:, s: label)
+	else:
+		let c=host_write(edit w:, edit dst:, s: b"node ")
+		let d=host_dec(edit w:, edit dst:, x: as_u64(node))
+	if w.failed: return -1
+	return (as_i64(split)<<32)|as_i64(w.at)
+
+@export_abi
+pub fn ses_inspect_present_error(code: i64, edit dst: Slice[u8]) -> i64:
+	if code==0: return host_copy(s: b"give a test id on ios", edit dst:)
+	if code==-2 or code==-3: return host_no_identity(reason: as_u32(-1-code), reading: false, edit dst:)
+	return -2
+
+@export_abi
+pub fn ses_inspect_line_text(value: Slice[u8], edit dst: Slice[u8]) -> i64:
+	if dst.len<=value.len: return -1
+	let n=host_copy(s: value, edit dst:)
+	if n<0: return n
+	dst[value.len]=10
+	return n+1

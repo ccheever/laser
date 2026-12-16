@@ -1,0 +1,73 @@
+from "shared.lsrk" import CliCompiledCollection, CliPortCompiled
+
+// A publication always starts with a mapped Web request. Capture 0 is
+// meaningful for the census seed, which traps on a successful missing map.
+// Modes 0..3 are the four public entries. Mode 4 is the session override.
+@export_abi
+pub fn cli_collection_begin(mode, capture, target, port: u32, edit call: Slice[u32]) -> u32:
+	if call.len<5: return 2
+	if mode>4 or capture>7 or port>1: return 3
+	call[0]=2
+	call[1]=1
+	call[2]=4294967295
+	call[3]=0
+	call[4]=0
+	if mode==1 or mode==4: call[2]=target
+	if mode==2 or mode==4: call[0]=capture
+	if mode==4: call[1]=port
+	if mode==2 or mode==3: call[3]=1
+	if mode==3: call[4]=1
+	return 4
+
+pub fn cli_compile_path_ported(edit call: Slice[u32]) -> u32:
+	return cli_collection_begin(mode: 0,capture: 2,target: 4294967295,port: 1,edit call:)
+
+pub fn cli_compile_path_ported_for_target(target: u32, edit call: Slice[u32]) -> u32:
+	return cli_collection_begin(mode: 1,capture: 2,target:,port: 1,edit call:)
+
+pub fn cli_port_compiled_captured(capture: u32, edit call: Slice[u32]) -> u32:
+	return cli_collection_begin(mode: 2,capture:,target: 4294967295,port: 1,edit call:)
+
+pub fn cli_compile_path_collection_mapped(edit call: Slice[u32]) -> u32:
+	return cli_collection_begin(mode: 3,capture: 2,target: 4294967295,port: 1,edit call:)
+
+// Directory lookup must happen only after a successful collection lowering.
+// Reserve a private store with row 0 for the variant, row 1 for the payload.
+// The first eight output words are headers. Payload cells follow at word 8.
+@export_abi
+pub fn cli_collection_finish(required, tag, plan, map, envelope, directory: u32, edit dst: Slice[u64]) -> u32:
+	let none: u32=4294967295
+	if tag>1 or required>1 or plan==none or map==none: return 3
+	if tag==0:
+		if required==1: return 1
+		if dst.len<10: return 2
+		dst[8]=as_u64(plan)
+		dst[9]=as_u64(map)
+	else:
+		if envelope==none: return 3
+		if directory==none: return 4
+		if dst.len<13: return 2
+		let app=CliCompiledCollection(envelope:, plan:, map:, directory:)
+		dst[4]=19
+		dst[5]=0
+		dst[6]=1
+		dst[7]=4
+		dst[8]=1
+		dst[9]=as_u64(app.envelope)
+		dst[10]=as_u64(app.plan)
+		dst[11]=as_u64(app.map)
+		dst[12]=as_u64(app.directory)
+	let root=CliPortCompiled(tag:, first: 0, count: 2-tag)
+	dst[0]=20
+	dst[1]=as_u64(root.tag)
+	dst[2]=as_u64(root.first)
+	dst[3]=as_u64(root.count)
+	return 0
+
+@export_abi
+pub fn cli_collection_error(edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	let data=b"lower\x00lower-no-collection\x00the app declares no origin collection; compile it with the ordinary entry"
+	if dst.len<data.len: return -1
+	for i in 0..<data.len: dst[i]=data[i]
+	return as_i64(data.len)

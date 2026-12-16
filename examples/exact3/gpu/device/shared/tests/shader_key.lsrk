@@ -1,0 +1,69 @@
+fn gd_test_key(first, last: u32) -> GdShaderKey:
+	var bytes: FixedArray[u8, 32]=fixed_new()
+	bytes[0]=as_u8(first)
+	bytes[31]=as_u8(last)
+	return gd_shader_key_from(bytes: bytes.as_slice())
+
+pub fn test_gd_shader_key_bytes_and_order() -> bool:
+	facets fuel
+	var bytes: FixedArray[u8, 32]=fixed_new()
+	for i in 0..<32:
+		bytes[i]=as_u8(i*7+1)
+	let k=gd_shader_key_from(bytes: bytes.as_slice())
+	for i in 0..<32:
+		if gd_shader_key_byte(key: k,i:)!=i*7+1: return false
+	if k.a!=0x322b241d160f0801: return false
+	var dst: FixedArray[u8, 40]=fixed_new()
+	if gd_shader_key_put(edit dst: dst.as_mut_slice(),pos: 9,key: k)!=0: return false
+	if gd_shader_key_put(edit dst: dst.as_mut_slice(),pos: 8,key: k)!=40: return false
+	for i in 0..<32:
+		if dst[8+i]!=bytes[i]: return false
+	// Byte order, not word order: byte 0 decides before byte 7.
+	let low=gd_test_key(first: 1,last: 255)
+	let high=gd_test_key(first: 2,last: 0)
+	if gd_shader_key_order(x: low,y: high)!=0 or gd_shader_key_order(x: high,y: low)!=2: return false
+	if gd_shader_key_order(x: low,y: low)!=1 or not gd_shader_key_same(x: low,y: low): return false
+	return not gd_shader_key_same(x: low,y: high)
+
+pub fn test_gd_shader_modules() -> bool:
+	facets fuel
+	var slots: FixedArray[GdHandleSlot, 8]=fixed_new()
+	var t=gd_handles_new(generation: 5,first: 0)
+	var rows: FixedArray[GdShaderModule, 3]=fixed_new()
+	var m=gd_shader_modules_new(generation: 5)
+	let k1=gd_test_key(first: 9,last: 0)
+	let k2=gd_test_key(first: 3,last: 0)
+	let k3=gd_test_key(first: 3,last: 1)
+	let k4=gd_test_key(first: 0,last: 0)
+	let a=gd_handle_new(kind: 4,index: 10,generation: 5)
+	let b=gd_handle_new(kind: 4,index: 11,generation: 5)
+	let c=gd_handle_new(kind: 4,index: 12,generation: 5)
+	if gd_handle_create(edit t:,edit rows: slots.as_mut_slice(),h: a,value: 0)!=0: return false
+	if gd_handle_create(edit t:,edit rows: slots.as_mut_slice(),h: b,value: 0)!=0: return false
+	if gd_shader_modules_bind(edit m:,edit rows: rows.as_mut_slice(),key: k1,module: a)!=0: return false
+	if gd_shader_modules_bind(edit m:,edit rows: rows.as_mut_slice(),key: k1,module: a)!=0 or m.count!=1: return false
+	if gd_shader_modules_bind(edit m:,edit rows: rows.as_mut_slice(),key: k1,module: b)!=41: return false
+	if gd_shader_modules_bind(edit m:,edit rows: rows.as_mut_slice(),key: k2,module: b)!=0: return false
+	if gd_shader_modules_bind(edit m:,edit rows: rows.as_mut_slice(),key: k3,module: c)!=0: return false
+	if gd_shader_modules_bind(edit m:,edit rows: rows.as_mut_slice(),key: k4,module: c)!=112: return false
+	if gd_shader_modules_bind(edit m:,edit rows: rows.as_mut_slice(),key: k4,module: gd_handle_new(kind: 4,index: 1,generation: 4))!=40: return false
+	// Rows are in key order.
+	if not gd_shader_key_same(x: gd_shader_modules_key(m:,rows: rows.as_slice(),i: 0),y: k2): return false
+	if not gd_shader_key_same(x: gd_shader_modules_key(m:,rows: rows.as_slice(),i: 2),y: k1): return false
+	var got=c
+	if gd_shader_modules_module(m:,rows: rows.as_slice(),t:,slots: slots.as_slice(),key: k1,edit module: got)!=0 or got.index!=10: return false
+	// c was never created: the key is bound but its module is not live.
+	if gd_shader_modules_module(m:,rows: rows.as_slice(),t:,slots: slots.as_slice(),key: k3,edit module: got)!=39: return false
+	if gd_shader_modules_module(m:,rows: rows.as_slice(),t:,slots: slots.as_slice(),key: k4,edit module: got)!=39: return false
+	// A rebuild keeps the keys in order and waits for new modules.
+	if not gd_handles_reset(edit t:,edit rows: slots.as_mut_slice(),generation: 6,first: 0): return false
+	if gd_shader_modules_module(m:,rows: rows.as_slice(),t:,slots: slots.as_slice(),key: k1,edit module: got)!=38: return false
+	if gd_shader_modules_module(m:,rows: rows.as_slice(),t:,slots: slots.as_slice(),key: k4,edit module: got)!=38: return false
+	if not gd_shader_modules_rebuild(edit m:,generation: 6): return false
+	if gd_shader_modules_module(m:,rows: rows.as_slice(),t:,slots: slots.as_slice(),key: k1,edit module: got)!=39: return false
+	let d=gd_handle_new(kind: 4,index: 10,generation: 6)
+	if gd_handle_create(edit t:,edit rows: slots.as_mut_slice(),h: d,value: 0)!=0: return false
+	if gd_shader_modules_bind(edit m:,edit rows: rows.as_mut_slice(),key: k1,module: d)!=0 or m.count!=3: return false
+	if gd_shader_modules_module(m:,rows: rows.as_slice(),t:,slots: slots.as_slice(),key: k1,edit module: got)!=0: return false
+	if got.generation!=6: return false
+	return gd_shader_modules_find(m:,rows: rows.as_slice(),key: k4)==0 and gd_shader_modules_find(m:,rows: rows.as_slice(),key: k3)==2

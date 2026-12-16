@@ -1,6 +1,7 @@
 """Compare the K owners with unmodified functions from the pinned Rust sources."""
 import json, os, shutil, subprocess, sys
 from pathlib import Path
+from test_reports import checked
 
 def together(root, folder):
     # Compile all public modules as siblings. Coalesce only the import
@@ -20,7 +21,7 @@ def together(root, folder):
     env = dict(os.environ)
     if sys.platform == 'darwin': env['CCC_OVERRIDE_OPTIONS']='x-fuse-ld=lld'
     laser = os.environ['LASER']
-    result = json.loads(subprocess.check_output([laser,'test','all.lsrk','--json'],env=env,cwd=folder))
+    result = checked(subprocess.check_output([laser,'test','all.lsrk','--json','--native-timeout-ms','3600000'],env=env,cwd=folder), ['all.lsrk'])
     assert result['ok'] and result['passed']==sum(s.startswith('pub fn test_apple_') for s in bodies)>0
     subprocess.run([laser,'build','all.lsrk','--target=wasm32','--release','--lean','-o','all.wasm'],
                    cwd=folder, check=True)

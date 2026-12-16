@@ -1,0 +1,120 @@
+from "types.lsrk" import CpRouteGuardSpec, CpSpan
+from "image_types.lsrk" import CpImageReads
+from "image.lsrk" import cp_image_reads, cp_image_find, cp_image_insert
+from "guard_types.lsrk" import CpGuardSet, CpGuardWalk
+
+// One immutable row and resource span per rule, in plan order.
+// The step handle points into a published program table. The
+// synthesized hold slot uses the plan's absent index 0xffffffff.
+pub fn cp_guard_add(edit rows: Arena[CpRouteGuardSpec], edit spans: Arena[CpSpan], edit ids: Arena[u32], route, steps, redirect, hold: u32, resources: Slice[u32]) -> bool:
+	facets no_gc, fuel
+	if steps==0 or rows.len!=spans.len: return false
+	let first=ids.len
+	if not spans.push(CpSpan(first:, count: resources.len)): return false
+	let row=CpRouteGuardSpec(route:, steps:, redirect_to: redirect, resources: spans.len, hold_slot: hold)
+	if not rows.push(row):
+		spans.pop()
+		return false
+	for i in 0..<resources.len:
+		if not ids.push(resources[i]):
+			while ids.len>first:
+				ids.pop()
+			rows.pop()
+			spans.pop()
+			return false
+	return true
+
+pub fn cp_guard_hold(rows: Arena[CpRouteGuardSpec]) -> u32:
+	facets no_gc, fuel
+	for i in 0..<rows.len:
+		let slot=rows.at(i).hold_slot
+		if slot!=~0: return slot
+	return ~0
+
+// The caller discards the scratch prefix if the union does not fit.
+pub fn cp_guard_union(ids: Arena[u32], edit keys: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	var reads=cp_image_reads(0)
+	for i in 0..<ids.len:
+		if not cp_image_insert(edit reads:, edit keys:, id: as_u64(ids.at(i))): return ~0
+	return reads.size
+
+pub fn cp_guard_empty() -> CpGuardSet:
+	facets no_gc
+	return CpGuardSet(right: false, staging: false, current: cp_image_reads(0), next: cp_image_reads(0))
+
+pub fn cp_guard_carry(state: CpGuardSet, reset, guarded: bool) -> u32:
+	facets no_gc
+	if reset and guarded: return 0
+	return state.current.size
+
+// Supply the current bank as live and the inactive bank as work.
+// Reset skips the old set only when the plan has guards.
+pub fn cp_guard_begin(edit state: CpGuardSet, live: Slice[u64], edit work: Slice[u64], reset, guarded: bool) -> bool:
+	facets no_gc, fuel
+	if state.staging: return false
+	let count=cp_guard_carry(state:, reset:, guarded:)
+	if count>live.len or count>work.len: return false
+	for i in 0..<count: work[i]=live[i]
+	state.next=cp_image_reads(count)
+	state.staging=true
+	return true
+
+// Both a delivered answer and an owed failure settle the resource.
+pub fn cp_guard_settle(edit state: CpGuardSet, edit work: Slice[u64], resource: u64) -> bool:
+	facets no_gc, fuel
+	if not state.staging or state.next.size>work.len: return false
+	var next=state.next
+	if not cp_image_insert(edit reads: next, edit keys: work, id: resource): return false
+	state.next=next
+	return true
+
+pub fn cp_guard_finish(edit state: CpGuardSet, accepted, redirect_reset: bool) -> bool:
+	facets no_gc
+	if not state.staging: return false
+	if accepted:
+		state.right=not state.right
+		state.current=state.next
+		if redirect_reset: state.current=cp_image_reads(0)
+	state.next=cp_image_reads(0)
+	state.staging=false
+	return true
+
+// Verdict 0 scans or waits, 1 allows, 2 holds and 3 redirects.
+// Without an evaluator the source returns Allow before testing ids.
+pub fn cp_guard_walk(route: u32, linked: bool) -> CpGuardWalk:
+	facets no_gc
+	var verdict: u32=0
+	if not linked: verdict=1
+	return CpGuardWalk(route:, cursor: 0, waiting: 0, verdict:, redirect: 0)
+
+pub fn cp_guard_next(edit walk: CpGuardWalk, rows: Arena[CpRouteGuardSpec], spans: Arena[CpSpan], ids: Arena[u32], settled: CpImageReads, keys: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	requires settled.size<=keys.len
+	if walk.verdict!=0 or walk.waiting!=0: return 0
+	while walk.cursor<rows.len:
+		let row=rows.at(walk.cursor)
+		walk.cursor+=1
+		if row.route!=walk.route: continue
+		let span=spans.at(row.resources-1)
+		for j in 0..<span.count:
+			let id=as_u64(ids.at(span.first+j))
+			let pos=cp_image_find(reads: settled, keys:, id:)
+			if pos==settled.size or keys[pos]!=id:
+				walk.verdict=2
+				return 0
+		walk.waiting=row.steps
+		walk.redirect=row.redirect_to
+		return row.steps
+	walk.verdict=1
+	return 0
+
+// Pass true only for the evaluator's successful Bool(true). All
+// other values and traps redirect to the first failing target.
+pub fn cp_guard_answer(edit walk: CpGuardWalk, steps: u32, allowed: bool) -> bool:
+	facets no_gc
+	if steps==0 or steps!=walk.waiting: return false
+	walk.waiting=0
+	if allowed: walk.redirect=0
+	else: walk.verdict=3
+	return true

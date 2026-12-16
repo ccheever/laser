@@ -26,16 +26,34 @@ stack-view escape, LLP 0017.000 §1.1–1.2)". Both arms now call a helper
 with a literal. Choosing between two static byte literals in an expression
 would avoid the extra function.
 
+The monolithic cli_fe_graph failed Lean cutpoint checking. Moving
+source ingestion, package ingestion and approval into three functions
+preserved the range checks and the complete linked build passed. A
+diagnostic naming the affected loop would narrow this investigation.
+A second build refused a custom Wasm stack size with cross-module
+arena loans. Removing that option was sufficient on this compiler.
+A native import through a symlink also failed sibling validation. The
+stager now places hard links in scratch without writing through them.
+
+A second parameter cutpoint failure followed the shared attribute
+import. The original cli_fe_param_line loop called cli_attribute_insert
+and then emitted the sorted list in the same function. The release
+build reported 752 residual sites and rejected cli_fe_param_line and
+three callers. Moving the insertion loop into cli_fe_param_attrs passed
+the Lean gate. A diagnostic identifying the rejected loop and carry
+values would help keep the two traversals together.
+
 ## Unavailable providers
 
 The five small consumers in examples/exact3/contract/cli/forma_edit/repro
 test the public names against the merged production sets. Run python3 -B
-repro/providers.py from forma_edit. The syntax group's join selected 105
-files. The driver, session and forma_params groups supplied no K functions.
+repro/providers.py from forma_edit. The syntax group's join selected 152
+files. Session publishes a request for compilation. The driver that
+would answer it and the complete params_of loader are still absent.
 All five imports produced LSR0203. See repro/providers.json. These are
 missing dependencies. The compiler behaved correctly.
 
-A line is counted below when it belongs to a function that cannot be
+These ranges identify functions that still require a provider. A line is counted below when it belongs to a function that cannot be
 replaced end to end without the stated provider. The ranges include
 signatures and comments within the function, with each line counted once.
 They measure the affected portion of the file. Some statements within
@@ -45,25 +63,26 @@ these functions already execute in K.
 |---|---|---:|---|
 | forma_contract.rs | 75–114, 357–371, 374–536, 540–571, 579–732, 771–791 | 425/812 (52.3%) | A compile session that can validate edited sources against a loaded app before publishing. See session.lsrk. Its prerequisites include graph.lsrk, parse.lsrk and format.lsrk. |
 | forma_history.rs | 87–109, 163–190, 220–319, 408–426, 432–578, 580–597, 601–712 | 447/712 (62.8%) | A complete Contract syntax tree for each version, including expression spans and retained code outside styles. See parse.lsrk. |
-| forma_ops.rs | 131–136, 145–226, 232–315 | 172/372 (46.2%) | App parameter index and folded values with package ownership, ranges and diagnostic origins. See params.lsrk. |
+| forma_ops.rs | 131–136, 145–226, 232–315 | 172/372 (46.2%) | Loaded app declarations and folded values with package ownership, ranges and diagnostic origins. See params.lsrk. |
 | forma_param_lines.rs | 103–110, 113–129, 132–175, 178–219 | 111/219 (50.7%) | Contract parser returning component and parameter spans or its exact syntax failure. See parse.lsrk. The two actual parse calls are 133 and 179. |
 | forma_rows.rs | 30–48, 78–84, 99–155, 159–192, 198–252, 255–304 | 222/304 (73.0%) | Written and implicit Contract attributes with expression spans and their lowered style IDs. See parse.lsrk. The top-level parser calls are 199 and 261. |
 
-The new Forma design parser does not parse Contract component source.
-The lower parameter resolver is partial and the K forma_check_design
-function selects a phase from counts. It does not yield a complete folded
-app with icon homes. Supplying empty projections or treating an absent
-compile as success would change accepted edits, undo and diagnostics.
+The design grammar and the component grammar use different providers.
+K now holds the edit layouts, filtered source graph, overlay selection,
+diagnostic batch, retention decisions and app-parameter handles. It
+uses the lowerer for resolution, spelling lookup and fold selection.
+Completing the same functions still requires Contract syntax, formatting,
+checked types, lowering, the loaded packages and icon homes, and the
+compiler that accepts an overlay and returns a plan or ordered errors.
+The compiler reports the primary source to the bridge after resolving
+its private source IDs. K cannot borrow the full source table across
+that call. NOTES.md describes the exact missing loans for each row.
 
-The K planner owns typed rows for each borrowed file and operation and
-the order of the requests. It does not own a complete parsed app, resolve
-parameter identities, submit compiler overlays or publish changes.
-Rust also still manages app path discovery, provides parsed and lowered
-loans, retains the session, handles diagnostic and JSON construction and
-publishes the transaction. The K retained-snapshot operation issues
-metadata requests and validates prior completions. The synchronous Rust
-caller supplies the session backing and executes is_file. The private
-ABI cannot yet publish the lead's complete shared-store root.
+The host pins immutable fields, cache buffers, typed payloads, loaded
+files and design metadata. It still discovers packages, interprets
+manifest JSON, performs I/O, formats some diagnostics and publishes the
+transaction. The K retained-snapshot operation requests metadata and
+validates prior completions. No complete shared-store root is published.
 
 ## Representation limits
 
@@ -76,7 +95,8 @@ exercise the arithmetic and failure paths without a 4 GiB allocation.
 ## Package and test gate
 
 The unmodified package and dependent command returns 101. The stock
-notes app used 34,200,527 instructions against a ceiling of 33,762,858.
+notes app used 34,301,479 instructions against a ceiling of 33,762,858.
+The group-linked run used 35,438,706 instructions, 3.3% more than stock.
 The integration test process reported "fatal runtime error: stack
 overflow, aborting". Other failures include a shop module syntax error
 and page plan hash mismatches. See evidence.json for named failures
@@ -99,25 +119,25 @@ coverage purposes. No line is ported as test source.
 | forma_rows_style.rs | 208/208 |
 | forma_set_param.rs | 716/716 |
 
-
 ## Observed test calls
 
-The combined adapter returned the same 37 probe answers as Rust. All
-36 single-binding bypasses failed a test or changed an answer. In the
-separate integration trace, 78 of 82 cases reached at least one K binding.
+The combined adapter matched all 68 stock answers. Each of 51
+binding skips and 26 post-call replacements changed an answer or
+failed a test. In the isolated integration trace 81 of 82 cases
+reached at least one K binding.
 
 | Assigned tests | Passed | Observed K calls in this many cases |
 |---|---:|---:|
-| forma_rows_bound | 19/19 | 18 |
-| forma_rows_check | 39/39 | 37 |
+| forma_rows_bound | 19/19 | 19 |
+| forma_rows_check | 39/39 | 38 |
 | forma_rows_shorthand | 5/5 | 5 |
 | forma_rows_style | 7/7 | 7 |
-| forma_set_param | 12/12 | 11 |
+| forma_set_param | 12/12 | 12 |
 
-The four cases with no receipt exercised reused lowering, a worst-case
-write budget, a reused row map and a direct app parameter build. Even
-the two files with receipts in every case call the compiler directly.
-The planner received 317 successful calls from 76 cases. The assigned
-cases also reached operation processing and metadata queries. The
-individual row-edit bindings were exercised by differential probes only. No test file claims full replay.
-See oracle/trace.json for each case and symbol.
+One case called the lowerer directly and recorded no K call.
+
+* `forma_rows_check::a_worst_case_write_is_checked_within_the_budget`
+
+The isolated trace establishes which operations ran in each case. The complete compiler, formatter and transaction remain
+outside the K adapter. No integration file claims full replay.
+See oracle/trace.json for the exact per-test counts.

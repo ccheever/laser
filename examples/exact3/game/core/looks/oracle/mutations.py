@@ -1,3 +1,4 @@
+import parity
 from pathlib import Path
 import subprocess, re
 here=Path(__file__).parent
@@ -31,9 +32,10 @@ spec={
         ('if since<emptied:', 'if since<=emptied:'),
         ('var discard=event<=bound', 'var discard=event<bound'),
         ('discard=next.value<bound', 'discard=next.value<=bound'),
-        ('p.first=mid+1', 'p.first=mid'),
+        ('if discard: p.first=mid', 'if discard: p.first=first'),
     ]),
     'restarts':('observer',[
+        ('s[2]=serial\n\tfor i in 0..<3:', 's[2]=serial\n\tfor i in 0..<2:'),
         ('s[at]>s[2]', 's[at]>=s[2]'),
         ('if slot==15: slot=at', 'slot=at'),
         ('if s[at+1]==2: return 2', 'if s[at+1]==2: continue'),
@@ -135,11 +137,8 @@ def mutate(laser,work,replay):
             assert old in body,old
             path=work/'mutant.lsrk'
             path.write_text(glue+'\n'+body.replace(old,new)+'\n'+'\n'.join(tests))
-            p=subprocess.run([laser,'test',path.name],cwd=work,text=True,capture_output=True)
-            msg=p.stdout+p.stderr
-            (work/f'{file}{n}.log').write_text(msg)
-            if not (p.returncode and 'FAIL' in msg and '3-arm parity' in msg):
-                raise ValueError((file,old,msg[-1000:]))
+            fault='test_gc_looks_observer_third_expiry' if file=='restarts' and n==0 else 'test_gc_looks_'
+            parity.check(laser,work,path.name,fault=fault,log=work/f'{file}{n}.log')
             refused[file].append([old,new])
             print('refused',file,n,flush=True)
     # Exercise ProbeScene against independent faults in the Frames charge
@@ -168,10 +167,7 @@ def mutate(laser,work,replay):
                 tests=tests.replace(old,new)
             path=work/'mutant.lsrk'
             path.write_text(lib+(here/'row_tests.lsrk').read_text()+tests)
-            p=subprocess.run([laser,'test',path.name],cwd=work,text=True,capture_output=True)
-            msg=p.stdout+p.stderr
-            (work/f'{arm}{n}.log').write_text(msg)
-            assert p.returncode and 'FAIL test_gc_looks_scene_' in msg and '3-arm parity' in msg,msg[-800:]
+            parity.check(laser,work,path.name,fault='test_gc_looks_scene_',log=work/f'{arm}{n}.log')
             refused[arm].append([old,new])
             print('refused',arm,n,flush=True)
     return refused

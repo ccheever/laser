@@ -5,6 +5,111 @@ its defining file. Public record layouts stay fixed. The original
 [handle schema](shared.lsrk) remains available to existing consumers.
 No handle or byte range crosses its check's lifetime.
 
+## Checked results from the running checker
+
+| Consumer | Request | Files to vendor | Lines waiting |
+|---|---|---|---:|
+| `contract/cli` | `Checked` producer | [publish.lsrk](shared/publish.lsrk), [checked.lsrk](shared/checked.lsrk) and [inferred.lsrk](shared/inferred.lsrk) | 5,542 |
+
+Use the [bridge](oracle/producer/bridge.rs) with the result of
+`check_all` or `check_all_expanded`. It borrows the actual expanded
+root, registered component and shapes. It projects states, derives,
+provides, view expressions, route pages and their unbound operands.
+[views.rs](oracle/producer/views.rs) enters loop, match, conditional
+and let scopes before visiting their bodies. The loop key also sees
+the item and index. The producer numbers sites in preorder. Use
+`expression` with the active scope and occurrence for additional
+sites, including context-dependent callback operands. Retain the actual check result and the returned storage
+for every read. The [fixture](oracle/producer/main.rs) runs both
+expansion modes, including a lifted child, effectful descendant,
+external routes and a failed check.
+
+In K, `ct_publish_begin` opens both stores. `ct_publish_type` interns
+actual inferred types children first. `ct_publish_expression` takes
+eight words in order, occurrence, lexical scope, expanded expression,
+span handle, inferred type ID, reference kind and index, namespace
+mask. A failed inference is 4294967294. The mask's low six bits
+indicate a function, static data, shape, tagged enum, Plan builtin
+or status call. The preorder walk gives variant (0 other, 1 name,
+2 call), byte start and length. `ct_expression_tags` computes
+assertion expression purity over the entire walk and the external
+pages tag from the root. Component and statement purity are
+separate CLI checks. `ct_publish_finish` preflights all refusals,
+copies the seven fields of each `CtRefusalSite` in order and seals
+the lease. A short refusal buffer is safe to grow and retry.
+
+## Component and lexical scopes
+
+| Consumer | Request | Files to vendor | Lines waiting |
+|---|---|---|---:|
+| `contract/lower` | `Scope` component lookup and inference | [component_lookup.lsrk](shared/component_lookup.lsrk), [lexical.lsrk](shared/lexical.lsrk), [checked.lsrk](shared/checked.lsrk) and [inferred.lsrk](shared/inferred.lsrk) | 4,242 |
+
+Use `ct_component_begin` to reserve the empty frame. The directory
+has a generation, component count and pairs of name and scope ID.
+`ct_component_scope` accepts counts of props including injects,
+slots, derives, resources, mutations and actions in that order.
+Give one name and type ID per declaration. Insert two pairs before
+the actions for the default resource and router slot, using all ones
+for a missing name. K assigns reference kinds and indices and omits
+shadowed synthetic names. `ct_component_find` returns the scope ID.
+
+`ct_component_child` adds a lexical frame with rows of name, reference
+kind, index and declared type. Pass the frame and occurrence ID to
+`ct_infer_occurrence`. A name resolves in the active frame chain.
+For a computed operand pass 4294967295 in place of the name. Publish
+its check under that exact frame before sealing. A missing check
+returns 4294967295, a failed check 4294967294, and an invalid lease
+or conflicting type 4294967293. See [scopes.rs](oracle/producer/scopes.rs)
+for the mixed checker callback. The complete bridge uses the four
+files above, `publish.lsrk` and `advice.lsrk`. The CLI reader only
+needs the storage files for the rows it reads.
+
+## Handler advice
+
+| Consumer | Request | Files to vendor | Lines waiting |
+|---|---|---|---:|
+| `contract/analyze` | `Scope` and `Checked` | [advice.lsrk](shared/advice.lsrk), [component_lookup.lsrk](shared/component_lookup.lsrk), [lexical.lsrk](shared/lexical.lsrk), [checked.lsrk](shared/checked.lsrk) and [inferred.lsrk](shared/inferred.lsrk) | 721 |
+
+`ct_handler_target` resolves an action or action property in the
+active scope and writes the reference kind, index, declaration
+type, arity and frame. Only kind 4 needs the analyzer's action
+arity check. Kind 5 is a property. All ones denotes unknown arity.
+`ct_handler_parameter` reads one declared parameter ID by position.
+It returns 4294967295 for a missing parameter and 4294967293 for
+invalid input. Neither read changes a declaration.
+
+The producer starts with three words, generation, count and used
+bytes, with both counts zero. `ct_advice_record` appends an offset
+and length per type ID and retains its canonical UTF-8 display.
+The joined checker uses [ct_ag_display](algebra/ids.lsrk). An
+identical retry succeeds. A conflicting rewrite leaves the first
+spelling intact. A short destination returns 1.
+
+Pass the argument or receiver occurrence and its frame to
+`ct_advice_display`. Pass the name ID for an identifier and
+4294967295 for a computed expression. It returns 2 and writes
+the type ID, display offset and byte length on success. Status
+0 means absent, 1 means inference failed and 3 means invalid.
+A failed read leaves the answer untouched. In the
+[loop fixture](oracle/producer/main.rs), `ResultRow(score=x + 1)`
+displays as `ResultRow` and its `score` member displays as `number`.
+
+## Files to vendor for lower and CLI
+
+| Consumer | Rust request | K entry points | Files to vendor together | Lines waiting |
+|---|---|---|---|---:|
+| `contract/lower` | `Ty` | `ct_ty_find` and `ct_ty_coercion` return stable IDs, inference status and entity carrier conversions. | [shared/inferred.lsrk](shared/inferred.lsrk) | 5,790 |
+| `contract/lower` | `Scope` | `ct_scope_child` and `ct_scope_resolve` support local and call frames, returning reference kind, ID and type. | [shared/lexical.lsrk](shared/lexical.lsrk) | 5,790 |
+| `contract/cli` | `Checked` | `ct_checked_expression` exposes purity, external calls and typed expansions. `ct_checked_refusal` returns the source location. | [shared/checked.lsrk](shared/checked.lsrk) | 4,342 |
+| `contract/lower` | `Checked` | `ct_checked_find`, `ct_checked_expression`, `ct_shape_find` and `ct_shape_field` share one lease for the authored file, references and ordered fields. | [shared/checked.lsrk](shared/checked.lsrk) and [shared/checked_shapes.lsrk](shared/checked_shapes.lsrk) | 3,146 |
+| `contract/lower` | `infer_recording_ternaries` | `ct_infer_recording_ternaries` closes the outer walk. `ct_ternary_at` enumerates nested occurrences, scopes and success or failure. | [shared/ternaries.lsrk](shared/ternaries.lsrk) | 1,352 |
+
+The counts reflect the five requests in the steering snapshot. They
+overlap and can grow as consumers add files. [SEAMS.tsv](SEAMS.tsv)
+lists the original waiting files. [test_handoff.lsrk](shared/test_handoff.lsrk) shows how to use
+the five modules together. Each reader uses the spelling, occurrence,
+scope and type IDs assigned on the same file generation.
+
 ## Type payloads
 
 [shared/type_rows.lsrk](shared/type_rows.lsrk) supplies `CtTypeRow`.
@@ -307,3 +412,67 @@ The two-field `CtSignature` in the original `shared.lsrk` is a
 descriptor. Import the row from `signatures.lsrk` in its own reader
 module. For single-file assembly see [assembly.py](oracle/assembly.py),
 which qualifies the reader's row as `CtSignatureRow` in that build.
+
+## Checker driver
+
+Vendor [checker.lsrk](shared/checker.lsrk) for `check_with_sites`.
+Keep a separate three-word state for each active file. Call
+`ct_checker_begin` with API 0 for ordinary checks (including holes),
+1 for full expansion or 2 for verification, the mapping bit and the
+component count. Verification always retains sites. Call
+`ct_checker_next` with the pending operation and its reply count.
+A mismatched or terminal operation returns zero without modifying
+state. The operation table is in the K file. See the
+[service adapter](oracle/checker_services.rs) for the requested
+syntax, declaration, placement and comparison loans.
+
+## Operator inference
+
+Vendor [operands.lsrk](shared/operands.lsrk). Operators 0 through
+12 follow syntax `BinOp` declaration order. Neg and Not are 13
+and 14. `ct_operand_context` requests ordinary inference, enum
+comparison or an unquoted-token check. `ct_operand_rule` takes
+type tags from [inferred.lsrk](shared/inferred.lsrk). Use tag 6
+for the unused right operand of a unary operation. The K file
+lists all direct results and follow-up requests. `ct_operand_error`
+formats operand advice from two byte displays. It returns zero
+for an invalid code and all ones on a short output loan.
+
+## Plan, route and syntax inputs
+
+The [roster](inputs/roster.lsrk) uses the Plan wire ID. The high
+word of `ct_plan_arity` is minimum arity and the low word is the
+parameter count. `ct_plan_spec` takes a zero-based parameter
+index or u32 maximum for the result. It returns bytes used,
+maximum for retry and maximum minus one for a missing entry.
+
+The [route readers](inputs/route_loan.lsrk) take the unchanged
+region published by `route_table_check`. Keep it alive for every
+read and discard it on failure. Kind 0 names a route and kind 1
+names a parameter. Route IDs follow declaration order. Params
+fields follow first use, each prefixed by a four-byte little-endian
+length. A short reply leaves all destination bytes untouched.
+Stage both modules with [providers.py](oracle/providers.py).
+
+The [syntax reader](inputs/expansion.lsrk) imports document,
+calls, expanded and expand_views from the
+[aa4e82d684 snapshot](vendor/contract/syntax/aa4e82d684).
+Use a normalized lease before expansion for service 3. Calls
+borrow the same text and ranges as the file. For services 8–11,
+supply fresh arenas and mutable document loans. Service 11 takes
+a nonempty slice of closed component IDs. Consume the view only
+on status zero. Rebuild with larger scratch on 2. A 3 means an
+invalid request and 4 means the syntax provider cannot expand this
+view. The caller must keep Rust for the cases in [NEEDS.md](NEEDS.md).
+
+## Recording nested ternaries
+
+[branches.lsrk](inputs/branches.lsrk) owns one continuation word
+per active parent. Begin `ct_branch_step` with two zero words and
+the root tag. Lend the same stack back on each service reply.
+When the reply is u32 maximum, grow the stack preserving its words
+and retry the same request. Zero rejects the reply. Release the
+outer stack after 20 or the first failing service. Discard open
+borrows on failure. Only 14, 15 and 17 write a memo entry. The
+[adapter](oracle/branch_services.rs) holds the corresponding Rust
+object loans and the public pointer-keyed result map.

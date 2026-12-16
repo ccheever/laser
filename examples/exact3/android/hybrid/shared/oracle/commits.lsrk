@@ -1,0 +1,128 @@
+@export_abi
+pub fn test_ah_commit_reorder() -> bool:
+	facets fuel
+	var st: FixedArray[u32,2]=fixed_new()
+	var bank: FixedArray[u64,20]=fixed_new()
+	var bytes: FixedArray[u8,5]=fixed_new()
+	var payload: FixedArray[u64,6]=fixed_new()
+	var key: FixedArray[u64,1]=fixed_new()
+	var dst: FixedArray[u64,10]=fixed_new()
+	payload[0]=1
+	payload[1]=0
+	payload[2]=1
+	payload[3]=1
+	if ah_commit_keep(edit st:st.as_mut_slice(),edit bank:bank.as_mut_slice(),edit bytes:bytes.as_mut_slice(),node:3,kind:8,payload:payload.as_slice(),data:b"abc",edit key:key.as_mut_slice())!=0: return false
+	if key[0]!=1 or st[0]!=1 or st[1]!=3 or bank[9]!=3: return false
+	payload[1]=1
+	payload[2]=0
+	payload[3]=0
+	payload[4]=1
+	if ah_commit_keep(edit st:st.as_mut_slice(),edit bank:bank.as_mut_slice(),edit bytes:bytes.as_mut_slice(),node:4,kind:8,payload:payload.as_slice(),data:b"de",edit key:key.as_mut_slice())!=0: return false
+	if key[0]!=2 or st[0]!=2 or st[1]!=5: return false
+	if ah_commit_keep(edit st:st.as_mut_slice(),edit bank:bank.as_mut_slice(),edit bytes:bytes.as_mut_slice(),node:4,kind:8,payload:payload.as_slice(),data:b"de",edit key:key.as_mut_slice())!=0x1e00000007: return false
+	if not ah_commit_view(st:st.as_slice(),bank:bank.as_slice(),id:2,edit dst:dst.as_mut_slice()): return false
+	if dst[0]!=4 or dst[1]!=8 or dst[2]!=1 or dst[3]!=1 or dst[6]!=1 or dst[8]!=3 or dst[9]!=5: return false
+	if ah_commit_retire(edit st:st.as_mut_slice(),edit bank:bank.as_mut_slice(),edit bytes:bytes.as_mut_slice(),id:3): return false
+	if not ah_commit_retire(edit st:st.as_mut_slice(),edit bank:bank.as_mut_slice(),edit bytes:bytes.as_mut_slice(),id:1): return false
+	if st[0]!=1 or st[1]!=2 or bytes[0]!=100 or bytes[1]!=101: return false
+	if ah_commit_view(st:st.as_slice(),bank:bank.as_slice(),id:1,edit dst:dst.as_mut_slice()): return false
+	if not ah_commit_view(st:st.as_slice(),bank:bank.as_slice(),id:2,edit dst:dst.as_mut_slice()): return false
+	if dst[0]!=4 or dst[8]!=0 or dst[9]!=2: return false
+	payload[5]=0x8000000000000000
+	if ah_commit_keep(edit st:st.as_mut_slice(),edit bank:bank.as_mut_slice(),edit bytes:bytes.as_mut_slice(),node:7,kind:4,payload:payload.as_slice(),data:b"",edit key:key.as_mut_slice())!=0: return false
+	if key[0]!=3 or bank[18]!=0x8000000000000000 or bank[19]!=0: return false
+	if not ah_commit_view(st:st.as_slice(),bank:bank.as_slice(),id:3,edit dst:dst.as_mut_slice()): return false
+	if dst[0]!=7 or dst[1]!=4 or dst[7]!=0x8000000000000000 or dst[8]!=2 or dst[9]!=2: return false
+	if not ah_commit_retire(edit st:st.as_mut_slice(),edit bank:bank.as_mut_slice(),edit bytes:bytes.as_mut_slice(),id:3): return false
+	return st[0]==1 and st[1]==2
+
+@export_abi
+pub fn test_ah_commit_space() -> bool:
+	if ah_commit_size(count:0,used:0,extra:0)!=0xa00000000: return false
+	if ah_commit_size(count:429496728,used:1,extra:0xfffffffe)!=0xfffffffaffffffff: return false
+	if ah_commit_size(count:429496729,used:0,extra:0)!=0xffffffffffffffff: return false
+	return ah_commit_size(count:0,used:1,extra:0xffffffff)==0xffffffffffffffff
+
+@export_abi
+pub fn test_ah_commit_invalid() -> bool:
+	facets fuel
+	var st: FixedArray[u32,2]=fixed_new()
+	var bank: FixedArray[u64,10]=fixed_new()
+	var bytes: FixedArray[u8,1]=fixed_new()
+	var payload: FixedArray[u64,6]=fixed_new()
+	var key: FixedArray[u64,1]=fixed_new()
+	var dst: FixedArray[u64,10]=fixed_new()
+	payload[1]=1
+	if ah_commit_keep(edit st:st.as_mut_slice(),edit bank:bank.as_mut_slice(),edit bytes:bytes.as_mut_slice(),node:3,kind:8,payload:payload.as_slice(),data:b"a",edit key:key.as_mut_slice())!=0xffffffffffffffff: return false
+	payload[4]=2
+	if ah_commit_keep(edit st:st.as_mut_slice(),edit bank:bank.as_mut_slice(),edit bytes:bytes.as_mut_slice(),node:3,kind:8,payload:payload.as_slice(),data:b"a",edit key:key.as_mut_slice())!=0xffffffffffffffff: return false
+	payload[4]=1
+	if ah_commit_keep(edit st:st.as_mut_slice(),edit bank:bank.as_mut_slice(),edit bytes:bytes.as_mut_slice(),node:3,kind:7,payload:payload.as_slice(),data:b"a",edit key:key.as_mut_slice())!=0xffffffffffffffff: return false
+	if ah_commit_keep(edit st:st.as_mut_slice(),edit bank:bank.as_mut_slice(),edit bytes:bytes.as_mut_slice(),node:3,kind:9,payload:payload.as_slice(),data:b"a",edit key:key.as_mut_slice())!=0xffffffffffffffff: return false
+	if ah_commit_keep(edit st:st.as_mut_slice(),edit bank:bank.as_mut_slice(),edit bytes:bytes.as_mut_slice(),node:3,kind:8,payload:payload.as_slice(),data:b"",edit key:key.as_mut_slice())!=0xffffffffffffffff: return false
+	if ah_commit_keep(edit st:st.as_mut_slice(),edit bank:bank.as_mut_slice(),edit bytes:bytes.as_mut_slice(),node:3,kind:8,payload:payload.as_slice(),data:b"ab",edit key:key.as_mut_slice())!=0xffffffffffffffff: return false
+	payload[0]=1
+	if ah_commit_keep(edit st:st.as_mut_slice(),edit bank:bank.as_mut_slice(),edit bytes:bytes.as_mut_slice(),node:3,kind:8,payload:payload.as_slice(),data:b"ab",edit key:key.as_mut_slice())!=0xa00000002: return false
+	st[0]=1
+	bank[0]=3
+	bank[9]=1
+	if ah_commit_view(st:st.as_slice(),bank:bank.as_slice(),id:3,edit dst:dst.as_mut_slice()): return false
+	return not ah_commit_retire(edit st:st.as_mut_slice(),edit bank:bank.as_mut_slice(),edit bytes:bytes.as_mut_slice(),id:3)
+
+@export_abi
+pub fn test_ah_commit_headers() -> bool:
+	facets fuel
+	var st: FixedArray[u32,2]=fixed_new()
+	var short: FixedArray[u32,1]=fixed_new()
+	var bank: FixedArray[u64,20]=fixed_new()
+	var nine: FixedArray[u64,9]=fixed_new()
+	var odd: FixedArray[u64,18]=fixed_new()
+	var bytes: FixedArray[u8,2]=fixed_new()
+	var p: FixedArray[u64,6]=fixed_new()
+	var key: FixedArray[u64,1]=fixed_new()
+	var row: FixedArray[u64,10]=fixed_new()
+	let fresh=ah_commits_create()
+	if fresh.count!=0 or fresh.used!=0: return false
+	let missing=ah_commits_find(s:fresh,bank:bank.as_slice(),id:0)
+	if missing.found or missing.first!=0 or missing.after!=0 or missing.offset!=0: return false
+	if ah_commit_keep(edit st:short.as_mut_slice(),edit bank:bank.as_mut_slice(),edit bytes:bytes.as_mut_slice(),node:3,kind:7,payload:p.as_slice(),data:b"",edit key:key.as_mut_slice())!=0xffffffffffffffff: return false
+	if ah_commit_view(st:short.as_slice(),bank:bank.as_slice(),id:0,edit dst:row.as_mut_slice()): return false
+	if ah_commit_retire(edit st:short.as_mut_slice(),edit bank:bank.as_mut_slice(),edit bytes:bytes.as_mut_slice(),id:0): return false
+	if ah_commit_keep(edit st:st.as_mut_slice(),edit bank:bank.as_mut_slice(),edit bytes:bytes.as_mut_slice(),node:3,kind:7,payload:p.as_slice().take(5),data:b"",edit key:key.as_mut_slice())!=0xffffffffffffffff: return false
+	if ah_commit_keep(edit st:st.as_mut_slice(),edit bank:bank.as_mut_slice(),edit bytes:bytes.as_mut_slice(),node:3,kind:7,payload:p.as_slice(),data:b"",edit key:key.as_mut_slice())!=0: return false
+	if ah_commit_view(st:st.as_slice(),bank:bank.as_slice(),id:1,edit dst:nine.as_mut_slice()): return false
+	if ah_commit_view(st:st.as_slice(),bank:nine.as_slice(),id:0,edit dst:row.as_mut_slice()): return false
+	if ah_commit_keep(edit st:st.as_mut_slice(),edit bank:nine.as_mut_slice(),edit bytes:bytes.as_mut_slice(),node:3,kind:7,payload:p.as_slice(),data:b"",edit key:key.as_mut_slice())!=0xffffffffffffffff: return false
+	if ah_commit_keep(edit st:st.as_mut_slice(),edit bank:odd.as_mut_slice(),edit bytes:bytes.as_mut_slice(),node:3,kind:7,payload:p.as_slice(),data:b"",edit key:key.as_mut_slice())!=0x1400000000: return false
+	bank[0]=0xffffffffffffffff
+	if ah_commit_keep(edit st:st.as_mut_slice(),edit bank:bank.as_mut_slice(),edit bytes:bytes.as_mut_slice(),node:3,kind:7,payload:p.as_slice(),data:b"",edit key:key.as_mut_slice())!=0xffffffffffffffff: return false
+	bank[0]=1
+	bank[9]=1
+	st[1]=1
+	p[0]=2
+	if ah_commit_keep(edit st:st.as_mut_slice(),edit bank:bank.as_mut_slice(),edit bytes:bytes.as_mut_slice(),node:3,kind:8,payload:p.as_slice(),data:b"ab",edit key:key.as_mut_slice())!=0x1400000003: return false
+	st[0]=2
+	bank[10]=2
+	bank[19]=1
+	if ah_commit_view(st:st.as_slice(),bank:bank.as_slice(),id:2,edit dst:row.as_mut_slice()): return false
+	st[1]=3
+	if ah_commit_retire(edit st:st.as_mut_slice(),edit bank:bank.as_mut_slice(),edit bytes:bytes.as_mut_slice(),id:1): return false
+	if ah_commit_keep(edit st:st.as_mut_slice(),edit bank:bank.as_mut_slice(),edit bytes:bytes.as_mut_slice(),node:3,kind:7,payload:p.as_slice(),data:b"",edit key:key.as_mut_slice())!=0xffffffffffffffff: return false
+	st[1]=2
+	st[0]=21
+	if ah_commit_view(st:st.as_slice(),bank:bank.as_slice(),id:1,edit dst:row.as_mut_slice()): return false
+	if ah_commit_retire(edit st:st.as_mut_slice(),edit bank:bank.as_mut_slice(),edit bytes:bytes.as_mut_slice(),id:1): return false
+	return ah_commit_keep(edit st:st.as_mut_slice(),edit bank:bank.as_mut_slice(),edit bytes:bytes.as_mut_slice(),node:3,kind:7,payload:p.as_slice(),data:b"",edit key:key.as_mut_slice())==0xffffffffffffffff
+
+@export_abi
+pub fn test_ah_commit_empty() -> bool:
+	facets fuel
+	var st: FixedArray[u32,2]=fixed_new()
+	var bytes: FixedArray[u8,1]=fixed_new()
+	var p: FixedArray[u64,6]=fixed_new()
+	var bank: FixedArray[u64,1]=fixed_new()
+	var key: FixedArray[u64,1]=fixed_new()
+	var row: FixedArray[u64,10]=fixed_new()
+	if ah_commit_view(st:st.as_slice(),bank:bank.as_slice().take(0),id:0,edit dst:row.as_mut_slice()): return false
+	if ah_commit_retire(edit st:st.as_mut_slice(),edit bank:bank.as_mut_slice(),edit bytes:bytes.as_mut_slice(),id:1): return false
+	return ah_commit_keep(edit st:st.as_mut_slice(),edit bank:bank.as_mut_slice(),edit bytes:bytes.as_mut_slice(),node:0,kind:0,payload:p.as_slice(),data:b"",edit key:key.as_mut_slice())==0xa00000000

@@ -1,31 +1,37 @@
 file	line	class	was	became	result	seconds	source
-bytes.lsrk	49	1	p<0 or left==s.len	false	refused	3	if p<0 or left==s.len: return p
-bytes.lsrk	133	1	==	!=	refused	4	if x==10:
-document.lsrk	15	1	false	true	refused	7	var reads=false
-document.lsrk	22	1	<	<=	refused	4	while i<count:
-expressions.lsrk	21	1	or	and	refused	3	if c==226 and end-i>=3 and dst[i+1]==128 and (dst[i+2]==168 or dst[i+2]==169):
-expressions.lsrk	63	1	not stack.push(web_routing_frame_new(root))	false	refused	2	if not stack.push(web_routing_frame_new(root)): return -1
-facts.lsrk	33	1	==	!=	refused	4	if (flags&2048)!=0 and (flags&4096)==0 and (flags&8192)!=0 and (flags&16384)==0 and (flags&32768)!=0: return 1
-facts.lsrk	87	1	!=	==	refused	4	let excluded=count>1 or (not ordinary and nodes[j+2]!=0)
-gates.lsrk	27	1	a.tag==4	true	refused	3	if a.tag==4:
-gates.lsrk	58	1	or	and	refused	3	if not web_routing_valid(text) or not web_routing_valid(name): return -2
-href.lsrk	7	1	left<right and raw[left]==32	false	refused	3	while left<right and raw[left]==32: left+=1
-href.lsrk	55	1	and	or	refused	2	if params==0 and redirects==0 and tabs==0: return 0
-launch.lsrk	119	1	>	>=	refused	2	if flags>31 or stage>3 or initial>1: return -3
-launch.lsrk	141	1	routes[i]==route	false	refused	3	if routes[i]==route:
-names.lsrk	33	1	and	or	refused	2	while i<end and text[i]!=47: i+=1
-names.lsrk	36	1	or	and	refused	3	if part==stop or text[part]!=58: continue
-navigation.lsrk	23	1	p<0	false	refused	2	if p<0: return p
-navigation.lsrk	36	1	literal	true	refused	2	if literal:
-publication.lsrk	7	1	true	false	refused	2	if pattern.len==1: return true
-publication.lsrk	15	1	<=	<	refused	2	if not ((c>=65 and c<=90) or (c>=97 and c<=122) or (c>=48 and c<=57) or c==45 or c==95): return false
-scripts.lsrk	11	1	or	and	refused	2	if script.len<width or not script.eq_at(script.len-width,WEB_ROUTING_END):
-scripts.lsrk	39	1	not web_routing_valid(s)	true	refused	3	if not web_routing_valid(s): return -2
-session.lsrk	69	1	>=	>	refused	2	"if phase==2 and left>=width and dst.eq_at(i,b""/*}"") and dst.eq_at(i+3,name) and dst.eq_at(i+3+name.len,b""*/""):"
-session.lsrk	146	1	not	(removed)	refused	3	if not web_routing_valid(s) or not web_routing_valid(blur): return -2
-startup.lsrk	9	1	not web_routing_valid(cold) or not web_routing_valid(refused)	false	refused	3	if not web_routing_valid(cold) or not web_routing_valid(refused): return -2
-startup.lsrk	45	1	early	true	refused	3	if early:
+bytes.lsrk	49	1	p<0 or left==s.len	false	refused	6	if p<0 or left==s.len: return p
+bytes.lsrk	133	1	==	!=	refused	8	if x==10:
+document.lsrk	65	1	not admitted.push(WebRoutingLaunchRow(resource: rows[j], source:, mask:, argc:, field: k))	true	refused	6	if not admitted.push(WebRoutingLaunchRow(resource: rows[j], source:, mask:, argc:, field: k)): return -1
+document.lsrk	68	1	!=	==	refused	8	if k!=ends.len-1: return -3
+expressions.lsrk	21	1	or	and	refused	5	if c==226 and end-i>=3 and dst[i+1]==128 and (dst[i+2]==168 or dst[i+2]==169):
+expressions.lsrk	63	1	not stack.push(web_routing_frame_new(root))	false	refused	5	if not stack.push(web_routing_frame_new(root)): return -1
+facts.lsrk	33	1	==	!=	refused	5	if (flags&2048)!=0 and (flags&4096)==0 and (flags&8192)!=0 and (flags&16384)==0 and (flags&32768)!=0: return 1
+facts.lsrk	87	1	!=	==	refused	6	let excluded=count>1 or (not ordinary and nodes[j+2]!=0)
+gates.lsrk	27	1	a.tag==4	true	refused	5	if a.tag==4:
+gates.lsrk	58	1	or	and	refused	5	if not web_routing_valid(text) or not web_routing_valid(name): return -2
+href.lsrk	7	1	left<right and raw[left]==32	false	refused	6	while left<right and raw[left]==32: left+=1
+href.lsrk	55	1	and	or	refused	6	if params==0 and redirects==0 and tabs==0: return 0
+launch.lsrk	119	1	>	>=	refused	5	if flags>31 or stage>3 or initial>1: return -3
+launch.lsrk	141	1	routes[i]==route	false	refused	5	if routes[i]==route:
+names.lsrk	36	1	or	and	refused	5	if part==stop or text[part]!=58: continue
+names.lsrk	59	1	<	<=	refused	0	for j in 0..<names.len:
+navigation.lsrk	23	1	p<0	false	refused	5	if p<0: return p
+navigation.lsrk	36	1	literal	true	refused	6	if literal:
+publication.lsrk	7	1	true	false	refused	5	if pattern.len==1: return true
+publication.lsrk	15	1	<=	<	refused	5	if not ((c>=65 and c<=90) or (c>=97 and c<=122) or (c>=48 and c<=57) or c==45 or c==95): return false
+route_view.lsrk	30	1	<	<=	SURVIVED	5	if p<0: return p
+route_view.lsrk	32	1	count==0	true	refused	5	if count==0: return -1
+route_view.lsrk	56	1	skip<0	false	refused	5	if skip<0: return skip
+route_view.lsrk	78	1	==	!=	refused	5	if result.len==0: return -1
+scripts.lsrk	11	1	or	and	refused	5	if script.len<width or not script.eq_at(script.len-width,WEB_ROUTING_END):
+scripts.lsrk	39	1	not web_routing_valid(s)	true	refused	5	if not web_routing_valid(s): return -2
+session.lsrk	69	1	>=	>	refused	5	"if phase==2 and left>=width and dst.eq_at(i,b""/*}"") and dst.eq_at(i+3,name) and dst.eq_at(i+3+name.len,b""*/""):"
+session.lsrk	146	1	not	(removed)	refused	5	if not web_routing_valid(s) or not web_routing_valid(blur): return -2
+startup.lsrk	9	1	not web_routing_valid(cold) or not web_routing_valid(refused)	false	refused	5	if not web_routing_valid(cold) or not web_routing_valid(refused): return -2
+startup.lsrk	45	1	early	true	refused	5	if early:
 tables.lsrk	12	1	mode==2	true	refused	5	if mode==2:
-tables.lsrk	88	1	op==tags[0]	false	refused	3	if op==tags[0]:
-transport.lsrk	48	1	flags>15	true	refused	3	if flags>15: return -3
-transport.lsrk	86	1	shared	false	refused	3	if shared:
+tables.lsrk	88	1	op==tags[0]	false	refused	5	if op==tags[0]:
+transport.lsrk	48	1	flags>15	true	refused	4	if flags>15: return -3
+transport.lsrk	86	1	shared	false	refused	5	if shared:
+url_rows.lsrk	21	1	end<0	false	refused	5	if end<0: return end
+url_rows.lsrk	65	1	not	(removed)	refused	6	if canonical.len!=part.len or not canonical.eq_at(0,part): different=true

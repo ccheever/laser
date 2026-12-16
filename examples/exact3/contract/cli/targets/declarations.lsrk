@@ -1,0 +1,97 @@
+// Value display in a refusal is compact JSON. The frame reader already
+// validated the scalar lengths. Walk container children without recursion.
+record CliPfParent:
+	container: u32
+	parent: u32
+
+fn cli_pf_scalar(s: Slice[u8],p: u32,edit dst: Slice[u8],edit n: u32) -> bool:
+	let tag=cli_pf_tag(s,p)
+	if tag==0 or p==MS_NONE: return ms_put(edit dst:,edit n:,v: b"null")
+	if tag==3:
+		if cli_pf_true(s,p): return ms_put(edit dst:,edit n:,v: b"true")
+		return ms_put(edit dst:,edit n:,v: b"false")
+	var size: i64=0
+	if tag==1:
+		size=base_quote(s: s.tail(p+5).take(s.read_u32_le(p)-1),edit dst: dst.tail_mut(n))
+	else if tag==5:
+		size=base_display(bits: ms_num(s,p),single: false,json: true,edit dst: dst.tail_mut(n))
+	else:
+		size=base_digits(bits: ms_num(s,p),is_signed: tag==4,edit dst: dst.tail_mut(n))
+	if size<0: return false
+	n+=as_u32(size)
+	return true
+
+fn cli_pf_value(s: Slice[u8],root: u32,edit dst: Slice[u8],edit n: u32) -> bool:
+	var stack: Arena[CliPfParent]=arena_new(0)
+	var top=MS_NONE
+	var p=root
+	while true:
+		let tag=cli_pf_tag(s,p)
+		if p==MS_NONE or tag<6:
+			if not cli_pf_scalar(s:,p:,edit dst:,edit n:): return false
+		else:
+			if tag==6 and not ms_put(edit dst:,edit n:,v: b"["): return false
+			if tag==7 and not ms_put(edit dst:,edit n:,v: b"{"): return false
+			let child=cli_pf_first(s,p)
+			if child!=MS_NONE:
+				if not stack.push(CliPfParent(container: p,parent: top)): return false
+				top=stack.len-1
+				p=child
+				continue
+		while true:
+			let close=cli_pf_tag(s,p)
+			if close==6 and not ms_put(edit dst:,edit n:,v: b"]"): return false
+			if close==7 and not ms_put(edit dst:,edit n:,v: b"}"): return false
+			if top==MS_NONE: return true
+			let row=stack.at(top)
+			let next=cli_pf_next(s:,list: row.container,item: p)
+			if next!=MS_NONE:
+				if cli_pf_tag(s,row.container)==8:
+					if not ms_put(edit dst:,edit n:,v: b":"): return false
+				else:
+					if not ms_put(edit dst:,edit n:,v: b","): return false
+				p=next
+				break
+			p=row.container
+			top=row.parent
+	return false
+
+@export_abi
+pub fn cli_declaration_issues(s: Slice[u8],edit dst: Slice[u8]) -> i64:
+	if not cli_pf_valid(s): return -2
+	let declaration=cli_pf_first(s,0)
+	let shape=cli_pf_second(s,0)
+	if cli_pf_tag(s,shape)>1: return -2
+	var n: u32=0
+	if cli_pf_tag(s,shape)==1:
+		if not cli_pf_out(edit dst:,edit n:,text: b"contract-use-declaration"): return -1
+		if not cli_pf_out(edit dst:,edit n:,text: b"/shapes"): return -1
+		if not cli_pf_write(edit dst:,edit n:,s:,p: shape): return -1
+	let ops=cli_pf_key(s:,obj: declaration,key: b"operations")
+	if cli_pf_tag(s,ops)!=6: return as_i64(n)
+	let slices=cli_pf_key(s:,obj: declaration,key: b"slices")
+	var index: u32=0
+	var op=cli_pf_first(s,ops)
+	while op!=MS_NONE:
+		let name=cli_pf_key(s:,obj: op,key: b"name")
+		let slice=cli_pf_key(s:,obj: op,key: b"slice")
+		let valid=cli_pf_tag(s,slice)==1 and cli_pf_pair(s:,obj: slices,key: slice)!=MS_NONE
+		if not valid:
+			if not cli_pf_out(edit dst:,edit n:,text: b"contract-use-declaration"): return -1
+			let ptr=n
+			if not cli_pf_start(edit dst:,edit n:): return -1
+			if not ms_put(edit dst:,edit n:,v: b"/operations/"): return -1
+			if not ms_dec(edit dst:,edit n:,value: as_u64(index)): return -1
+			if not ms_put(edit dst:,edit n:,v: b"/slice"): return -1
+			if not cli_pf_end(edit dst:,start: ptr,n:): return -1
+			let start=n
+			if not cli_pf_start(edit dst:,edit n:): return -1
+			if not ms_put(edit dst:,edit n:,v: b"Name a declared slice for operation "): return -1
+			if not cli_pf_value(s:,root: name,edit dst:,edit n:): return -1
+			if not ms_put(edit dst:,edit n:,v: b" instead of "): return -1
+			if not cli_pf_value(s:,root: slice,edit dst:,edit n:): return -1
+			if not ms_put(edit dst:,edit n:,v: b"."): return -1
+			if not cli_pf_end(edit dst:,start:,n:): return -1
+		index+=1
+		op=cli_pf_next(s:,list: ops,item: op)
+	return as_i64(n)

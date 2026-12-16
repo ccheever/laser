@@ -26,6 +26,10 @@ def extend(source,body):
     return body+'\n'+motion_source(source,body,entries)+'\n'+entries
 
 def module(body,which):
+    if "resolve" in which and "theme" not in which:
+        which=[*which,"theme"]
+    if "computed" in which and "tree" not in which:
+        which=[*which,"tree"]
     selected=[p for p in files() if not which or p.stem in which]
     assert selected and (not which or set(which)=={p.stem for p in selected}),which
     names=[]
@@ -50,5 +54,5 @@ def main(output,which):
 
 if __name__=='__main__':
     if len(sys.argv)<2:
-        raise SystemExit('usage: python3 -B shared/vendor.py DEST.lsrk [value tree scale mono theme shadows dimension]')
+        raise SystemExit('usage: python3 -B shared/vendor.py DEST.lsrk [value tree scale mono theme shadows dimension resolve computed relative]')
     main(Path(sys.argv[1]).resolve(),sys.argv[2:])

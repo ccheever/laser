@@ -1,0 +1,66 @@
+// A fresh ordered index per batch, one six-word AVL node per distinct
+// position. Updates overwrite earlier values of the same position.
+@export_abi
+pub fn rc_count_index(values: Slice[u64], edit nodes: Slice[u64]) -> GDTree:
+	facets no_gc, fuel
+	var tree=gd_tree(nodes.len/6)
+	var cell: FixedArray[u64,1]=fixed_new()
+	for i in 0..<values.len:
+		tree=gd_op(tree:,edit nodes:,edit result: cell.as_mut_slice(),op: 0,key: values[i]>>32,value: values[i]&0xffffffff)
+		if tree.code!=0: return tree
+	return tree
+
+// Keep comparison accounting in the returned header. old carries both
+// position and count. The scan is exercised only by a debug fault.
+@export_abi
+pub fn rc_count_next(tree: GDTree, nodes: Slice[u64], start,end: u32, scan: bool) -> GDTree:
+	facets no_gc, fuel
+	var t=tree
+	t.found=false
+	t.old=0
+	if t.used>nodes.len: return t
+	var p: u32=0xffffffff
+	if scan:
+		let n=t.used/6
+		var best=end
+		for i in 0..<n:
+			let key=as_u32(nodes[i*6])
+			t.comparisons+=1
+			if key>=start and key<best:
+				p=i*6
+				best=key
+	else:
+		p=gd_lookup(edit t:,nodes:,key: as_u64(start),mode: 1)
+	if p<t.used and p+1<nodes.len and nodes[p]<as_u64(end):
+		t.old=(nodes[p]<<32)|nodes[p+1]
+		t.found=true
+	return t
+
+@export_abi
+pub fn rc_count_vertices(vertices,n: u32) -> u64:
+	let product=as_u64(vertices)*as_u64(n)
+	if product>0xffffffff: return 0x100000000
+	return product
+
+@export_abi
+pub fn rc_count_layout(empty,procedural: bool, vertices: u32) -> u32:
+	if not empty or not procedural: return 1
+	if vertices==0: return 2
+	return 0
+
+// Consumed by the renderer sync break search. Low bit records membership.
+// The remaining bits count probes, including every miss.
+@export_abi
+pub fn rc_break_search(values: Slice[u32], index: u32, linear: bool) -> u64:
+	facets no_gc, fuel
+	var lo: u32=0
+	var hi=values.len
+	var cost: u64=0
+	while lo<hi:
+		var mid=lo+(hi-lo)/2
+		if linear: mid=lo
+		cost+=2
+		if values[mid]==index: return cost|1
+		if linear or values[mid]<index: lo=mid+1
+		else: hi=mid
+	return cost

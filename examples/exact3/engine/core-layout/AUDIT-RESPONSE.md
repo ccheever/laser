@@ -1,5 +1,136 @@
 # Core layout response to the independent audit
 
+## Update 7 review of 0bc87907c9
+
+The auditor confirmed the five complete implementation rows and found
+no wrong Rust answer. Four findings remained. The earlier reviews
+below are historical. The current compiler is
+`3214567e49a7c269f30b969994aa3e2fde1541a2`.
+
+### G-A. A call can discard the returned width
+
+I reproduced the bypass in a scratch adapter. On arm 3 of
+`select_width`, replacing the cache word with Rust's width calculation
+left the old recorder green. The old change to an invalid status
+only established that Rust read the status. The new change flips one
+bit in the width on a successful store. Eight operation 19 results
+must change. A separate challenge changes only the cache hit. With
+the original bypass in the scratch adapter, the updated bridge stopped
+at `('ignored K answer', 'cl_select_measure')`. The check also builds
+the exact width formula into an isolated negative control.
+
+The bridge extracts all 46 substitutions from the scratch source and
+checks the list against `oracle/adapter/entries.txt`. Including direct
+track resolution, 47 entries complete before any fault runs. Each
+entry is skipped in its own execution. Successful results then face
+57 data challenges. Each must return normally. Thirty-four changed
+only recorded rows, 17 only private observations and six changed both.
+The observations include copied bytes,
+line lengths and multiplicities, the resume cursor, directory offsets,
+viewport words, hold indexes, cache hits, typed undo values and
+transaction snapshots.
+
+Cargo links 47 separate callers to the traced driver. Each names one
+entry whose successful call activates the reference answer at the
+recorder boundary. The operation and input words must still match.
+Recorded Rust rows and typed reference fields supply the answers.
+Internal storage bounds have explicit reference expectations because
+the Rust allocator has no matching K loan. All 47 callers lost the
+observable data dependency and were rejected. These controls cover
+the observed paths. They do not prove every result bit is consumed.
+The integrated packages use uninstrumented bindings.
+
+### G-B. Repeated or increasing radix bits
+
+Before the fix N17 passed all 36 tests on three arms. The new
+`test_cl_branch_order` follows a child testing bit 4 below bit 5
+and finds leaf 4. At bits 5 and 6 both lookup and removal must refuse
+and preserve the original links. The same mutation then failed on all
+three arms. The recorder also covers the skipped N7 by targeting the
+full compact-state condition. Removing its flag check fails
+`test_cl_partial_state`.
+
+### G-C. Page capacity, wide labels and N11
+
+K now returns a sparse page address for the high 18 bits of each
+key component. Each page can hold at most 2^28 distinct keys and
+2^29 nodes including the header. The final three-word-per-node loan
+fits in u32. Independent pages remove the global node ceiling. Tests
+cover slot and generation 16,383 and 16,384 and the maximum key. The
+generator reconstructs a million keys from page and in-page bits.
+
+K compares long reservations, matches captions and copies label
+windows without narrowing a whole string length. A 4,096-byte window
+splits a three-byte scalar in the live comparison. The million-input
+reference run forces windows down to five and seven bytes. Tests cover
+mismatched prefixes, empty titles, a later match, the retained match
+across subsequent options and a short output loan. The map and string
+bounds follow from the representation. No multi-gigabyte allocation
+was attempted.
+
+The split-bit N11 is equivalent for K-built trees. Descent reaches a
+key with the same value at every branch bit on its path. None of those
+bits can be the highest differing bit. The ledger records N11, and
+the check reruns it separately from the sampled mutations.
+
+### G-D. Fresh mutation evidence
+
+A clean `./check.sh` runs kmutate for every implementation. The
+committed counts never skip work. The previous counts and individual
+compiler pins survive in `oracle/sweeps-update6.json` for comparison.
+A repeat check in the same checkout verifies the local per-fault TSV,
+source lines, counts and survivors. The key covers the compiler pin
+and executable, Lean checker, tools, vendored files, implementation,
+exact joined tests and committed vectors. The targeted checks also
+record a hash per mutation. Set `CL_RESUME=0` to force all stages.
+
+I ran `./check.sh sweep` and `./check.sh targeted` under Update 7.
+The follow-up runs repeated section, reservation and select and
+added four targeted mutations. When kmutate changed at 18:55, its
+executable hash invalidated the earlier local results. I stopped the
+sweep scheduler to adopt the new two-job limit. The restarted gate
+checked the two completed file logs, then ran the remaining 20 files.
+The targeted stage had finished all 262 mutations and the gate
+checked its local results. Every accepted count is from Update 7.
+The fast command compiles the relevant slice to Wasm, replays fixed
+vectors and guards, and exits on the first bad answer.
+
+Of 793 sampled faults, the check refused 769. All 24 survivors
+matched the equivalence ledger. No timeout counted as a refusal.
+The separate equivalent changes F11 and N11 passed 89 and 40 tests
+respectively. Both reservation and select refused all 40 sampled
+faults each.
+
+The first fresh sweep rejected the old ledger. It exposed an untested
+free-list self-link, the private header return value, a missing refusal
+when a packed size overflows, and the fallback match on a title with
+no reservation. The new tests check a valid and a cyclic free link,
+all four little-endian header bytes and the helper result, and a
+matching title. The packed publisher now takes the actual size
+receipt. Its direct probe supplies both a valid size and an overflow
+receipt and checks that the latter leaves the destination unchanged.
+The private row helper's weaker precondition is equivalent at all
+callers, which already validate both range bounds. Its ledger entry
+describes that invariant.
+
+### Other checks and remaining scope
+
+The native report must contain every requested test under one
+complete entry. A timeout, invalidation or entry error cannot count
+as a refused mutation. All 262 targeted changes failed tests, including
+the four new sweep regressions. An optimized Rust probe tests min
+and max on all four signed-zero pairs against 24 inversion cases.
+Base copies are compared byte for byte to the newest published snapshot.
+The stock and mixed runs compare named failures and counts per
+package. An unexpected build failure, missing target, newly failing
+test or lost stock failure fails the comparison. A matching failure
+set still blocks rung 3.
+
+After the audit fixes, K took over table part classification and table
+context selection. The Rust driver still supplies access to parents,
+traverses table ownership and installs solver children. Table coverage
+therefore stays partial. The ledger still covers all 50 Rust files.
+
 ## Findings from the second audit
 
 The independent review of 72ca79aa7 verified the five complete source

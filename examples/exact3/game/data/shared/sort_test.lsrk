@@ -1,0 +1,162 @@
+from "records.lsrk" import GdsSort, GdsOrder
+from "sort.lsrk" import gds_sort_by_key, gds_order_begin, gds_order_step, gds_permute_next, gds_permute_u64, gds_permute_u32
+
+const GDQ_NONE: u64=18446744073709551615
+
+fn gdq_keys(edit keys: Slice[u64], seed: u32) -> u32:
+	var x=seed
+	for i in 0..<keys.len:
+		x=x*%1664525+%1013904223
+		keys[i]=as_u64(x%5)
+	return x
+
+// Sorted, and equal keys keep (or with fault 1 reverse) their order.
+fn gdq_sorted(keys: Slice[u64], destination: Slice[u32], reverse: bool) -> bool:
+	for i in 0..<keys.len:
+		for j in 0..<keys.len:
+			if i<j:
+				let before=destination[i]<destination[j]
+				if keys[i]<keys[j] and not before: return false
+				if keys[i]>keys[j] and before: return false
+				if keys[i]==keys[j] and before==reverse: return false
+	return true
+
+@export_abi
+pub fn test_gds_sort_keys_and_ties() -> bool:
+	var keys: FixedArray[u64, 40]=fixed_new()
+	var pairs: FixedArray[u64, 80]=fixed_new()
+	var merge: FixedArray[u64, 80]=fixed_new()
+	var destination: FixedArray[u32, 40]=fixed_new()
+	let seed=gdq_keys(edit keys: keys.as_mut_slice(), seed: 7)
+	for fault in 0..<2:
+		let s=gds_sort_by_key(keys: keys.as_slice(), edit pairs: pairs.as_mut_slice(), edit merge: merge.as_mut_slice(), edit destination: destination.as_mut_slice(), fault:)
+		if s.code!=0 or s.n!=40: return false
+		if not gdq_sorted(keys: keys.as_slice(), destination: destination.as_slice(), reverse: fault==1): return false
+	// Warm reuse: a smaller sort in the same slices sees nothing stale.
+	var small: FixedArray[u64, 3]=fixed_new()
+	small[0]=3
+	small[1]=1
+	small[2]=3
+	let t=gds_sort_by_key(keys: small.as_slice(), edit pairs: pairs.as_mut_slice(), edit merge: merge.as_mut_slice(), edit destination: destination.as_mut_slice(), fault: 0)
+	if t.code!=0 or destination[0]!=1 or destination[1]!=0 or destination[2]!=2: return false
+	// Applying the destination orders the values; it ends as the identity.
+	if not gds_permute_u64(edit values: small.as_mut_slice(), edit destination: destination.as_mut_slice().take_mut(3)): return false
+	if small[0]!=1 or small[1]!=3 or small[2]!=3: return false
+	for i in 0..<3:
+		if destination[i]!=i: return false
+	// One item is placed at 0; none needs no room.
+	if gds_sort_by_key(keys: small.as_slice().take(1), edit pairs: pairs.as_mut_slice().take_mut(0), edit merge: merge.as_mut_slice().take_mut(0), edit destination: destination.as_mut_slice().take_mut(1), fault: 0).code!=0 or destination[0]!=0: return false
+	if gds_sort_by_key(keys: small.as_slice().take(0), edit pairs: pairs.as_mut_slice().take_mut(0), edit merge: merge.as_mut_slice().take_mut(0), edit destination: destination.as_mut_slice().take_mut(0), fault: 0).code!=0: return false
+	return seed!=0
+
+@export_abi
+pub fn test_gds_sort_room_and_refusals() -> bool:
+	var keys: FixedArray[u64, 8]=fixed_new()
+	var pairs: FixedArray[u64, 16]=fixed_new()
+	var merge: FixedArray[u64, 16]=fixed_new()
+	var destination: FixedArray[u32, 8]=fixed_new()
+	let seed=gdq_keys(edit keys: keys.as_mut_slice(), seed: 3)
+	// Each short slice asks for every size; nothing is written.
+	destination[0]=99
+	let a=gds_sort_by_key(keys: keys.as_slice(), edit pairs: pairs.as_mut_slice().take_mut(15), edit merge: merge.as_mut_slice(), edit destination: destination.as_mut_slice(), fault: 0)
+	if a.code!=8 or a.pairs!=16 or a.slots!=8 or destination[0]!=99: return false
+	let b=gds_sort_by_key(keys: keys.as_slice(), edit pairs: pairs.as_mut_slice(), edit merge: merge.as_mut_slice().take_mut(15), edit destination: destination.as_mut_slice(), fault: 0)
+	if b.code!=8 or b.pairs!=16: return false
+	let c=gds_sort_by_key(keys: keys.as_slice(), edit pairs: pairs.as_mut_slice(), edit merge: merge.as_mut_slice(), edit destination: destination.as_mut_slice().take_mut(7), fault: 0)
+	if c.code!=8 or c.slots!=8 or destination[0]!=99: return false
+	if gds_sort_by_key(keys: keys.as_slice(), edit pairs: pairs.as_mut_slice(), edit merge: merge.as_mut_slice(), edit destination: destination.as_mut_slice(), fault: 2).code!=9: return false
+	// Exact sizes are enough.
+	if gds_sort_by_key(keys: keys.as_slice(), edit pairs: pairs.as_mut_slice(), edit merge: merge.as_mut_slice(), edit destination: destination.as_mut_slice(), fault: 0).code!=0: return false
+	// A destination that is not a permutation is refused.
+	var values: FixedArray[u32, 3]=fixed_new()
+	var bad: FixedArray[u32, 3]=fixed_new()
+	bad[0]=3
+	if gds_permute_u32(edit values: values.as_mut_slice(), edit destination: bad.as_mut_slice()): return false
+	bad[0]=1
+	bad[1]=1
+	bad[2]=1
+	if gds_permute_u32(edit values: values.as_mut_slice(), edit destination: bad.as_mut_slice()): return false
+	if gds_permute_u32(edit values: values.as_mut_slice(), edit destination: bad.as_mut_slice().take_mut(2)): return false
+	return seed!=0
+
+// Items (group, label); compare by group only, so labels show ties.
+@export_abi
+pub fn test_gds_order_steps() -> bool:
+	var group: FixedArray[u32, 9]=fixed_new()
+	var x: u32=5
+	for i in 0..<9:
+		x=x*%1664525+%1013904223
+		group[i]=x%3
+	var order: FixedArray[u32, 9]=fixed_new()
+	var work: FixedArray[u32, 9]=fixed_new()
+	for fault in 0..<2:
+		var s=gds_order_begin()
+		var answer: u32=0
+		for step in 0..<200:
+			s=gds_order_step(state: s, edit order: order.as_mut_slice(), edit work: work.as_mut_slice(), n: 9, answer:, fault:)
+			if s.request!=1: break
+			answer=1
+			if group[s.left]<group[s.right]: answer=0
+			if group[s.left]>group[s.right]: answer=2
+		if s.request!=2: return false
+		for i in 0..<9:
+			if work[order[i]]!=i: return false
+			if i>0:
+				let p=order[i-1]
+				let q=order[i]
+				if group[p]>group[q]: return false
+				if group[p]==group[q] and (p<q)==(fault==1): return false
+	// The step can also hand back swaps for the caller's own items.
+	var labels: FixedArray[u32, 9]=fixed_new()
+	for i in 0..<9:
+		labels[i]=i
+	var start: u32=0
+	for i in 0..<9:
+		let swap=gds_permute_next(edit destination: work.as_mut_slice(), n: 9, start:)
+		if swap==GDQ_NONE: break
+		start=as_u32(swap>>32)
+		let to=as_u32(swap)
+		let t=labels[start]
+		labels[start]=labels[to]
+		labels[to]=t
+	for i in 0..<9:
+		if labels[i]!=order[i]: return false
+	var s=gds_order_begin()
+	s=gds_order_step(state: s, edit order: order.as_mut_slice(), edit work: work.as_mut_slice(), n: 9, answer: 0, fault: 2)
+	if s.request!=3: return false
+	var t=gds_order_begin()
+	t=gds_order_step(state: t, edit order: order.as_mut_slice().take_mut(8), edit work: work.as_mut_slice(), n: 9, answer: 0, fault: 0)
+	return t.request==3
+
+@export_abi
+pub fn test_gds_sort_edges() -> bool:
+	var keys: FixedArray[u64, 2]=fixed_new()
+	var pairs: FixedArray[u64, 4]=fixed_new()
+	var merge: FixedArray[u64, 4]=fixed_new()
+	var destination: FixedArray[u32, 2]=fixed_new()
+	// One item still needs its destination slot, and gets place 0.
+	let a=gds_sort_by_key(keys: keys.as_slice().take(1), edit pairs: pairs.as_mut_slice().take_mut(0), edit merge: merge.as_mut_slice().take_mut(0), edit destination: destination.as_mut_slice().take_mut(0), fault: 0)
+	if a.code!=8 or a.slots!=1 or a.pairs!=0: return false
+	destination[0]=99
+	if gds_sort_by_key(keys: keys.as_slice().take(1), edit pairs: pairs.as_mut_slice().take_mut(0), edit merge: merge.as_mut_slice().take_mut(0), edit destination: destination.as_mut_slice().take_mut(1), fault: 0).code!=0 or destination[0]!=0: return false
+	// The u64 form refuses a short or malformed destination too.
+	var values: FixedArray[u64, 3]=fixed_new()
+	var bad: FixedArray[u32, 3]=fixed_new()
+	bad[0]=2
+	bad[1]=0
+	bad[2]=1
+	if gds_permute_u64(edit values: values.as_mut_slice(), edit destination: bad.as_mut_slice().take_mut(2)): return false
+	bad[0]=3
+	if gds_permute_u64(edit values: values.as_mut_slice(), edit destination: bad.as_mut_slice()): return false
+	bad[0]=1
+	bad[1]=1
+	bad[2]=1
+	if gds_permute_u64(edit values: values.as_mut_slice(), edit destination: bad.as_mut_slice()): return false
+	values[0]=10
+	values[1]=20
+	values[2]=30
+	bad[0]=2
+	bad[1]=0
+	bad[2]=1
+	if not gds_permute_u64(edit values: values.as_mut_slice(), edit destination: bad.as_mut_slice()): return false
+	return values[0]==20 and values[1]==30 and values[2]==10

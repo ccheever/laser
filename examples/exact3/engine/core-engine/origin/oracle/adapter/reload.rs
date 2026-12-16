@@ -3,7 +3,7 @@
         url: &str,
         surface: TerminalSurfaceSample,
     ) -> Result<Vec<Option<Value>>, String> {
-        let carry = match k::ce_open_terminal_with_surface(false, self.session.is_some()).unwrap() {
+        let carry = match k::ce_open_terminal_with_surface(false, self.is_open()).unwrap() {
             2 => TerminalCarry {
                 old_plan: self.plan.clone(),
                 root_slots: vec![],
@@ -22,7 +22,7 @@
         loop {
             step = k::ce_refresh_terminal_sources(
                 step,
-                self.session.is_some(),
+                self.is_open(),
                 response.is_ok(),
                 matches!(response, Ok(true)),
             )
@@ -36,12 +36,7 @@
                         .refresh_terminal_sources(sources)
                 }
                 2 => return Ok(false),
-                3 => {
-                    return Err(format!(
-                        "terminal source refresh failed: {:?}",
-                        response.unwrap_err()
-                    ))
-                }
+                3 => return Err(origin_reason(3, &format!("{:?}", response.unwrap_err()))),
                 4 => {
                     self.view.status.changed(false);
                     return Ok(true);
@@ -58,24 +53,23 @@
         boot_inits: &[Option<Value>],
         surface: TerminalSurfaceSample,
     ) -> Result<(Self, Vec<Option<Value>>, CarryReport), String> {
+        let mut stage =
+            k::ce_origin_stage(next_id, self.is_open(), self.url.as_bytes()).unwrap();
         let mut input = Some(new_plan);
-        let mut staged: Option<Self> = None;
-        let mut _refused = None;
+        let mut slots: [Option<Self>; 2] = [None, None];
         let mut carry = None;
         let mut result = None;
         let mut error = None;
-        let mut step = 0;
-        let url = k::ce_origin_url(self.url.as_bytes()).unwrap();
         loop {
-            step = k::ce_reload_terminal_plan(
-                step,
-                self.session.is_some(),
-                url,
-                error.is_none(),
-                staged.as_ref().is_some_and(|s| s.url == self.url),
-            )
-            .unwrap();
-            match step {
+            let location = slots[stage.target as usize]
+                .as_ref()
+                .map(|s| s.url.as_bytes())
+                .unwrap_or_default();
+            let action =
+                k::ce_origin_resume(&mut stage, error.is_none(), self.url.as_bytes(), location)
+                    .unwrap();
+            let target = stage.target as usize;
+            match action {
                 1 => {
                     carry = Some(
                         self.session
@@ -93,46 +87,46 @@
                         surface: surface.clone(),
                     })
                 }
-                3 | 6 => {
-                    let plan = if step == 3 {
-                        input.take().unwrap()
-                    } else {
-                        (*staged.as_ref().unwrap().plan).clone()
-                    };
-                    match self.construct_terminal_sibling(plan, next_id) {
-                        Ok(candidate) => {
-                            _refused = staged.replace(candidate);
+                3 => {
+                    let plan = input
+                        .take()
+                        .unwrap_or_else(|| (*slots[0].as_ref().unwrap().plan).clone());
+                    match self.construct_terminal_sibling(plan, stage.next_id) {
+                        Ok(engine) => {
+                            slots[target] = Some(engine);
                             error = None;
                         }
                         Err(e) => error = Some(e),
                     }
                 }
-                4 | 5 | 7 => {
-                    let location = if step == 4 { &self.url } else { "/" };
-                    match staged
+                4 => {
+                    let url = if stage.open_current != 0 {
+                        &self.url
+                    } else {
+                        "/"
+                    };
+                    match slots[target]
                         .as_mut()
                         .unwrap()
-                        .open_with_terminal_carry(location, carry.as_ref().unwrap())
+                        .open_with_terminal_carry(url, carry.as_ref().unwrap())
                     {
-                        Ok(value) => result = Some(value),
+                        Ok(out) => result = Some(out),
                         Err(e) => error = Some(e),
                     }
                 }
-                8 | 9 => {
-                    let (inits, mut report) = result.take().unwrap();
-                    if step == 9 {
-                        report.route_reset = true;
-                    }
-                    return Ok((staged.unwrap(), inits, report));
+                5 => {
+                    let (initial, mut report) = result.take().unwrap();
+                    report.route_reset |= stage.reset != 0;
+                    return Ok((slots[target].take().unwrap(), initial, report));
                 }
-                10 => return Err(error.unwrap()),
+                6 => return Err(error.unwrap()),
                 _ => unreachable!(),
             }
         }
     }
 
     pub fn drain_terminal_live_tickets(&self) -> Vec<Ticket> {
-        if k::ce_drain_terminal_live_tickets(self.session.is_some()).unwrap() {
+        if k::ce_drain_terminal_live_tickets(self.is_open()).unwrap() {
             self.session.as_ref().unwrap().drain_live_tickets()
         } else {
             Vec::new()
@@ -153,16 +147,15 @@
         let mut writes = None;
         let mut step = 0;
         loop {
-            step = k::ce_origin_open_carry(
+            step = k::ce_origin_launch(
+                &mut self.shell,
                 step,
                 ROUTES,
                 self.plan.router.is_some(),
                 kind,
-                if step == 5 {
-                    entries.is_some()
-                } else {
-                    error.is_none()
-                },
+                entries.is_some(),
+                error.is_none(),
+                self.closed.is_some(),
             )
             .unwrap();
             match step {
@@ -171,11 +164,11 @@
                     Err(e) => error = Some(format!("{e:?}")),
                 },
                 2 => canonical = url.to_owned(),
-                3 => return Err(format!("open / for a plan without routes (got {url})")),
+                3 => return Err(origin_reason(1, url)),
                 4 => {
                     let inputs = self
                         .host
-                        .session_inputs(self.view.scene.session(), &self.window);
+                        .session_inputs(self.session(), &self.window);
                     match self.admitted.boot_terminal_with_carry(
                         inputs,
                         self.window.viewport,
@@ -206,11 +199,7 @@
                         session.as_mut().unwrap().take_layout_retirement(),
                     );
                 }
-                7 => {
-                    return Err(format!(
-                        "{canonical} launches at a location the table refuses"
-                    ))
-                }
+                7 => return Err(origin_reason(2, &canonical)),
                 8 => {
                     writes = Some(journal::initial_writes(
                         &self.plan,

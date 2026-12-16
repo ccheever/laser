@@ -40,3 +40,16 @@ provider interface for a direct import.
 | exact-motion | `Value` | Expose the typed per-property frame payload and sampler validation. | `src/wire/animation.rs` | 153 |
 | exact-schema | `vocabulary` | Continue to supply the generated module and enum tables, including symbols and bar predicates. | `src/generated.rs`, `src/lib.rs` | 99 |
 | exact-schema | `SnapAlign` | Expose the snap ordinal and an absent alignment with the schema vocabulary. | `src/style/snap.rs` | 45 |
+
+## Available motion parsers
+
+The copies at [motion_style](vendor/motion/shared/motion_style.lsrk),
+[motion_style_core](vendor/motion/shared/motion_style_core.lsrk)
+and [motion_slots](vendor/motion/shared/motion_slots.lsrk) form a
+sibling module set. Keep the [libm notice](vendor/motion/shared/libm-LICENSE.txt)
+with the set. Use motion_style_parse_into for transition, animation,
+timing or property text. [motion_slot_edits](vendor/motion/shared/motion_slot_edits.lsrk)
+adds typed shorthand updates. The pending rows above concern typed
+storage, validation and release across sampler and wire boundaries.
+The style linker already calls the provider's full transition and
+animation parsers for its linked and unlinked reads.

@@ -45,6 +45,43 @@ pub fn gc_delivery_entries() {
     };
     assert_eq!(box1.messages(), [msg.clone()]);
     assert_eq!(box1.cues(), [cue.clone()]);
+    // Compare both forms of the K interface against the original Data bytes.
+    let mut m = [0; 64];
+    let mut c = [0; 64];
+    let mut rows = [0; 1];
+    let mut slots = [0; 16];
+    let initial = gc::gc_outbox_new().unwrap();
+    let state = gc::gc_outbox_message(&initial, &mut m, &mut rows, 2, b"a", &[23]).unwrap();
+    let state = gc::gc_outbox_cue(
+        &state,
+        &mut c,
+        &mut rows,
+        &mut slots,
+        2,
+        33,
+        true,
+        7,
+        9,
+        &[1],
+        true,
+        false,
+        false,
+    )
+    .unwrap();
+    assert_eq!(state.status, 0);
+    assert_eq!(state.digest, box1.digest());
+    assert_eq!(&m[..state.message_end as usize], data::encode(&msg));
+    assert_eq!(&c[..state.cue_end as usize], data::encode(&cue));
+    assert_eq!(
+        data::decode::<Message>(&m[..state.message_end as usize]),
+        Ok(msg.clone())
+    );
+    assert_eq!(
+        data::decode::<Cue>(&c[..state.cue_end as usize]),
+        Ok(cue.clone())
+    );
+    assert_eq!(data::decode::<CueKey>(&c[..29]), Ok(key));
+    assert_eq!(data::encode(&key), &c[..29]);
     let mut box2 = box1.clone();
     assert_eq!(box1, box2);
     box2.discard(3);
@@ -52,7 +89,7 @@ pub fn gc_delivery_entries() {
     box2.open(
         &data::encode(&vec![msg.clone()]),
         &data::encode(&vec![cue.clone()]),
-        box1.digest,
+        box1.digest(),
     )
     .unwrap();
     assert_eq!(box1, box2);

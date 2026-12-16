@@ -303,3 +303,135 @@ The release build reverses the apparent advantage in dev. Neither
 workload meets parity. An integrated application comparison, separate
 peak memory measurements and a race analysis remain outstanding.
 Keep the shipping Rust implementation.
+
+## Post-audit experiment
+
+[observed] The reviewer confirmed the six partial rows on Linux and
+reported a blind spot in call tracing. The same bindings can be called
+while the caller discards their answers. The [paired-output
+probe](oracle/probe.py) varies the library under an unchanged adapter,
+then repeats the reviewer's substitutions against the changed library.
+This identifies five actual result dependencies across the two platforms.
+The trace remains useful for naming tests. It cannot prove a return value
+was consumed.
+
+[observed] Each reported large input failed with OverflowTrap on the
+previous adapters. The three cases in [large.rs](oracle/large.rs) now
+pass. Callback conversion lends at most 1 MiB input and 3 MiB output
+per call. On nonfinal pages the K splitter looks back at most three
+bytes for an incomplete scalar. A valid scalar has at most four bytes.
+If the prefix up to the boundary is already malformed, the next page
+cannot make it valid. Otherwise re-reading the unfinished prefix gives
+the same maximal subpart and error width as processing one buffer.
+Rust owns the cumulative output. The view passes the offset of each
+page as u64 and still uses safe str conversion after the K decision.
+
+[observed] For records, a preliminary 16 field slots and eight grant
+slots double on a K capacity response. Direct validation uses
+oa_config without a wire list, followed by oa_field on every borrowed
+scope before reporting a possible secret error. This preserves the
+ordering when two fields are bad. Differential replay compares the
+packed and direct paths. In the long scope case scratch for URLs is
+independent of the 239 million scope bytes. Keeping explicit Rust
+compatibility functions increases the retained text in the overlay.
+See the [audit response](AUDIT-RESPONSE.md) for the distinction
+between K-tested inputs and host-only wider codecs.
+
+[observed] Adding both forms of bücher.example to the replay reached
+gr_already_nfc and exposed a debug Wasm stack overflow. The test helper
+previously reserved 13 KiB in front of the nested normalization and
+Unicode arrays. It now reserves 2,304 bytes. This affects only the
+bounded fixtures. The vendored source remains unchanged. In an early
+version two separate scope loops inside ao_validate failed the Lean
+cutpoint check. Extracting ao_scope_fields gave the verifier independent
+loops and preserved the public status order.
+
+[inferred] Pages, spans and monotone offsets express the audited cases
+using existing K. A wider ABI would simplify the single-buffer
+compatibility boundary. A performance case for changing the language
+would require a direct comparison with segmented parsing. The existing
+host-slot RFC remains a separate ownership question. No extra reviewer
+was convened for this audit response.
+
+### Updated shipping comparison
+
+[observed] The [new 21 release pairs](oracle/audit-release.json) include
+the same wait inputs and combined codec fixtures as before. The wrapper
+now asks for one checked Instant difference. K handles the conversion,
+wrapping and idle decision. Timing includes conversion and the actual
+adapter allocations. Bootstrap intervals use the same paired procedure.
+
+| Workload | Rust ns | K ns | Paired K/Rust and 95% interval | Repeat/Rust and 95% interval |
+|---|---:|---:|---|---|
+| Deadline | 1.968 | 3.290 | 1.431 (1.263–1.680) | 0.993 (0.936–1.001) |
+| Combined codecs | 1,259.3 | 2,958.9 | 2.383 (2.349–2.417) | 0.997 (0.989–1.004) |
+
+The two paths together reached 7,454,720 bytes peak RSS in this
+benchmark. This excludes the large regression processes. The paired
+median is computed from within-pair ratios. It can differ from the
+ratio of the two marginal medians. These shared-machine measurements
+show regressions on both workloads. No adoption or integrated
+performance conclusion follows.
+
+## Update 7 refresh
+
+[observed] The whole check ran again on compiler 3214567e with Rust
+1.100.1 and base snapshot 007. It took 20 minutes 55 seconds on a
+shared, loaded machine. See [evidence.json](evidence.json).
+
+- Lean approved 718 sites, with 638 run-time checks
+  left. Under 9d7587d8 the counts were 701 and 643, for K text that has
+  changed since. The total rose. The check does not compare
+  individual sites.
+- 304 K tests passed on native O3, forced ASan/UBSan and Pilot,
+  and in both the debug and the release Wasm builds. 268 of the tests
+  are Rust vectors. No run exhausted its fuel.
+- The audit-response inputs passed: 1.5 billion bytes of lossy text,
+  2^32+16 bytes of view text and a 239-million-byte scope. The one-million
+  seeded grammar comparison passed again. So did the five paired-output
+  adapter paths.
+- The unmodified Rust suite passed 43 tests both ways, with 3 ignored.
+  38 test threads entered K. The bypass build, with 59 bindings
+  returning early, failed the first header round trip. Removing any one
+  of the 49 required entry markers was detected.
+- kmutate swept again the four files whose text had changed since their
+  last sweep: carrier (40 refused of 40), launch (39 of 40), view (38 of
+  40) and wait (17 of 21). ffi, host and startup kept their 9d7587d8
+  rows, because their text was unchanged. In total 253 faults were
+  refused and 8 were equivalent. Every survivor matches a line in
+  [mutation-survivors.tsv](mutation-survivors.tsv).
+
+[observed] Updates 5 to 7 changed no diagnostic in the eight blocker
+probes (`BLOCKERS.md`, recheck section). Shared records, function
+parameters, borrowed arenas and private `u32` cases all apply within
+one K call graph. What still holds the remaining Rust is an operation
+stored past its call (a carrier completion, a lent clock), a foreign
+object (`AccountDoor`, `CollectionPlan`, a C pointer) and a typed
+one-shot slot (`Start<P>`).
+
+[inferred] The ported K does not need these updates. Its numeric frames
+already cross as slices, and the vendored joins pick private
+declarations, which imports still cannot reach. Rewriting the frame as
+a shared record would make it easier to read, but would move no
+ownership. So I left it unchanged.
+
+[observed] `Request`'s redacting `Debug` was considered for K and
+dropped. Its `id` and `body` follow the caller's `{:x?}` flags, and a
+`Formatter` gives no stable way to read them. So K could not produce
+every output Rust does without handing the integers back.
+
+[observed] The lifecycle tests and their fixtures are now `replayed`.
+32 of the 34 cases entered K. The two that did not,
+`seeded_early_cancel_without_gate_lets_retired_exchange_send` and
+`seeded_pump_at_once_while_in_flight_is_refused`, call only test-local
+laws and the fixture carrier. They have no rung, because rung 3 needs a
+Cargo dependent and none exists at the pin.
+
+[observed] One `./check.sh bench` run under 3214567e is in
+[update7-benchmark.json](oracle/update7-benchmark.json). It used the dev
+profile at opt-level 3 on a shared, loaded machine. Deadline K/Rust was
+1.445 (95% 1.324–1.610) and the combined codecs 0.463 (0.434–0.475).
+The repeat control on the deadline spread from 0.398 to 1.054, so that
+workload's timings are noise-dominated. Under 9d7587d8 the release
+profile with thin LTO reversed the codec result to 2.383. This run does
+not change the decision to keep Rust.

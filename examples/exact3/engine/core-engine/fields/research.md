@@ -36,7 +36,7 @@ An unsuccessful fresh index is discarded. A lookup refused for space
 does not change the file list. The same offsets, error bytes and lookup
 order were checked in all three arms and Wasm. The initial refusal test
 picked a single-path input so it failed to exercise exhaustion. Selecting
-the multi-path trace fixed it. SHA-256 and UTF-8 use base 006.
+the multi-path trace fixed it. SHA-256 and UTF-8 use base 007.
 The join normalizes indentation in scratch. See the read samples in
 evidence.json for scaling and exact checks on reverse-ordered inputs.
 
@@ -89,17 +89,18 @@ pair and repeats the random sort with one-row or 137-row loans.
 
 The original video test round-trips its Boolean columns through a real
 Set. Other differential inputs include 15 keyboard records, 11 sources,
-4 native module payloads, 18 policy words, 8 progress fractions, 14 range
-cases, 20 material rows, 15 floating values, 26 Markdown inputs, five
-gap ordinals and 7 side table operations. These are 143 rows in addition to video, sites and
-publication. The oracle extracts the nine glass inputs from the two
-native tests in carried.rs. It uses the original gap closure and group
+4 native module payloads, 18 policy words, 10 progress fractions, 15 range
+cases, 20 material rows, 15 floating values, 26 Markdown inputs,
+five gap ordinals, three window keys and seven side table operations.
+These are 149 rows in addition to video, sites and publication.
+The oracle extracts the nine glass inputs from the two native tests
+in carried.rs. It uses the original gap closure and group
 match with a real layout style and column set. This checks their numeric
 policy. It does not exercise the native rendering pipeline.
 
 A second harvest uses an extra stock unit test on Linux with
-exact_native and exact_host_appkit. Its 42 rows include a site for
-publication and 41 more carried examples. The projection checks use
+exact_native and exact_host_appkit. Its 53 rows include a site for
+publication and 52 more carried examples. The projection checks use
 the real numbered slot and retained string order. The journal fixture
 has no entries. Positive journal order and section matches also have
 handwritten K tests. The stock side and keyed traces now drive both
@@ -112,7 +113,7 @@ operation mask and every published word against the Rust trace.
 The 15 floating examples check ordinary and scientific formatting,
 signed zero, a subnormal boundary and nonfinite values. They do not
 prove Debug formatting on every payload. The parser takes the pinned
-base 006 number and text sources. Range snapping uses the unchanged
+base 007 number and text sources. Range snapping uses the unchanged
 base/libm integral implementation. The harness compiles the original
 sanitizer twice, observing the platform operations and the Rust libm
 0.2.16 branch. NaN results are normalized by class. The vectors include
@@ -120,6 +121,22 @@ a negative NaN with a nonzero payload and an unsnapped negative zero.
 All other numerical results, including both signs of zero, must match
 bit for bit. See evidence.json for per-function differences. A zero
 span leaves authored state unchanged.
+
+The third audit exposed two target-dependent ties. Assigning the
+second operand to both ties reproduced the first x86-64 run but
+missed the arm64 range maximum and grid minimum. The four independent
+probe bits in README.md allow both operand orders to be tested locally
+without a CPU-name switch. The differential still compares the raw
+bounds, the grid spacing, the range value and the projected f32 row.
+The generated sanitizer checks include steps of 1e-10, small enough
+to make the ninth decimal place observable.
+
+For the animation wire, validating the easing first can conceal a
+bad offset. The shared scene encoder now validates offsets before
+the stop easing. The stock harness constructs the same typed animation
+as the reviewer, with one stop, then varies the offset and the easing
+at both the animation and stop levels. Success rows compare the wire
+and flags. Errors compare the whole node-prefixed message.
 
 The group uses unchanged helpers from kernel/schema for policy, edge
 unpacking and text operations, engine/stdlib for ISO dates, core-plan
@@ -169,6 +186,16 @@ argument in mutation-survivors.tsv at the exact file, line and column. The expli
 check independently require failed assertions. Sampling cannot show
 that every possible mutation would be rejected.
 
+For update 7 I resampled controls, effects, projection and sites.
+The other five samples retain their original compiler pins in REPORT.md.
+The new tests cover absent and non-finite press options, negative opacity,
+short rows and document headers, a partial shadow layer, truncated
+keyframe diagnostics, invalid stop ranges and the extra three words
+of a four-component stop. One accepted comparison on the diagnostic
+prefix has no effect because a decimal node ID needs at least one byte
+after the prefix. The recheck uses entry status and the failed test
+names to distinguish rejection of a mutation from a failed compilation.
+
 Earlier survivors exposed missing negative cases for short indexes,
 mixed tables, omitted policy and transforms, setting shortcuts, full
 buffers, malformed UTF-8 and zero spans. After an injected shortcut
@@ -179,14 +206,14 @@ and exposed a missing short bounds slice test. The additional case
 caught that fault.
 
 In the eight checked batches of 128,000 calls, median elapsed time was
-30.36 ms for Rust and 35.34 ms for K including packing and the FFI.
-The mean times were 31.78 and 35.55 ms. Each checksum was 2,614,000.
+39.96 ms for Rust and 38.83 ms for K including packing and the FFI.
+The mean times were 39.26 and 40.09 ms. Each checksum was 2,614,000.
 Both inner loops read the same 128 immutable inputs with zero per-call
 heap allocations by inspection. K uses one u32 input word, a bundled
 Boolean, a u32 result and scalar locals. No caller scratch buffer is
 required. This is a working-storage baseline. It excludes runtime,
-stack frames, process RSS and the shared column objects. K was slower
-on this run. The repeated column lookups use the same Cargo dev
+stack frames, process RSS and the shared column objects. K had a lower
+median and a higher mean on this run. The repeated column lookups use the same Cargo dev
 dependencies. The two compared bodies ran with rustc -O and Laser
 --release. Shared-machine timings varied substantially.
 
@@ -196,7 +223,7 @@ The native import improvement helps independent record users. This
 group needs one explicit-target source on both targets and calls
 private helpers across files. It keeps all shared declarations in
 the lead's types.lsrk. Both builds normalize indentation. The standalone
-build uses unchanged base snapshot 006 files. The lead assembler selects
+build uses unchanged base snapshot 007 files. The lead assembler selects
 its own common number and text providers. Its dependencies.py obtains
 the fields provider list through join.py with two shared libm functions
 from state. See lead.json for the order.

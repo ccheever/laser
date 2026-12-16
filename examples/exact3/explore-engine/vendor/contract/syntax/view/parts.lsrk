@@ -1,9 +1,6 @@
 fn cs_p_at_part(p: CsParser, tokens: Slice[u32], text: Slice[u8]) -> bool:
   return cs_p_at_punct(p:, tokens:, text:, word: b"::")
 
-fn cs_view_continuation(p: CsParser, tokens: Slice[u32], text: Slice[u8]) -> bool:
-  return cs_view_assignment(p:, tokens:, text:) or cs_p_platform_attr_ahead(p:, tokens:, text:)
-
 fn cs_p_part_in_state(edit p: CsParser, tokens: Slice[u32], text: Slice[u8], edit f: Slice[u32], edit rows: Slice[u32], keys: Slice[u32], names, context: Slice[u8], edit dst: Slice[u8], edit events: Slice[u32]) -> CsResult:
   let start=p.pos
   f[12]=cs_p_mark(p:, tokens:)

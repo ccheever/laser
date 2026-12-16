@@ -89,7 +89,7 @@ fn convert(mode: u32, input: &Value) -> Table {
             _ => cli_k::cli_to_json(mode - 4, &src, &data, &mut used, &mut rows, &mut buf).unwrap(),
         };
         if len == -1 {
-            cap *= 2;
+            cap = crate::agent_transport::grow(cap);
             continue;
         }
         rows.truncate(usize::try_from(len).unwrap());
@@ -113,7 +113,8 @@ pub(crate) fn compute_manifest_digest(m: &AgentManifest) -> String {
     let mut stack = vec![0; n * 4];
     let mut order = vec![0; n];
     let mut tmp = vec![0; n];
-    let mut bytes = vec![0; buf.len() + n * 12 + 32];
+    let cap = crate::agent_transport::digest_capacity(buf.len(), n.saturating_mul(12), 32);
+    let mut bytes = vec![0; cap];
     let mut dst = [0; 64];
     loop {
         let len = cli_k::cli_manifest_hash(
@@ -121,7 +122,7 @@ pub(crate) fn compute_manifest_digest(m: &AgentManifest) -> String {
         )
         .unwrap();
         if len == -1 {
-            bytes.resize(bytes.len() * 2, 0);
+            bytes.resize(crate::agent_transport::grow(bytes.len()), 0);
             continue;
         }
         return std::str::from_utf8(&dst[..usize::try_from(len).unwrap()])
@@ -153,31 +154,145 @@ pub fn project_android_appfunctions(m: &AgentManifest) -> Vec<Value> {
 pub fn public_web_manifest(m: &AgentManifest) -> AgentManifest {
     let (src, data) = pack(&manifest(m));
     let n = src.len() / 6;
-    let mut ids = vec![0; n];
-    let mut counts = [0; 2];
-    let size = cli_k::cli_public_web(
+    // The subset fits in the original loans, including a blank digest.
+    let mut rows = vec![0; src.len()];
+    let mut buf = vec![0; data.len()];
+    let mut used = [0; 3];
+    let size = cli_k::cli_web_manifest(
         &src,
         &data,
         &mut vec![0; n],
         &mut vec![0; n],
-        &mut ids,
-        &mut counts,
+        &mut vec![0; n],
+        &mut used,
+        &mut rows,
+        &mut buf,
     )
     .unwrap();
-    ids.truncate(usize::try_from(size).unwrap());
-    let (tools, shapes) = ids.split_at(counts[0] as usize);
-    let mut selected = AgentManifest {
-        schema_version: m.schema_version,
-        app_id: m.app_id.clone(),
-        manifest_digest: String::new(),
-        routes: m.routes.clone(),
-        query_params: m.query_params.clone(),
-        shapes: shapes
-            .iter()
-            .map(|&i| m.shapes[i as usize].clone())
-            .collect(),
-        tools: tools.iter().map(|&i| m.tools[i as usize].clone()).collect(),
+    seal_manifest(unpack(
+        &rows[..usize::try_from(size).unwrap()],
+        &buf[..used[1] as usize],
+    ))
+}
+
+fn seal_manifest(tree: Value) -> AgentManifest {
+    let mut result = unpack_manifest(tree);
+    result.manifest_digest = compute_manifest_digest(&result);
+    result
+}
+
+// Only the declared tuple layout is converted here. No names are
+// interpreted and no absent member is defaulted by the adapter.
+fn array(v: Value) -> Vec<Value> {
+    let Value::Array(values) = v else {
+        unreachable!()
     };
-    selected.manifest_digest = compute_manifest_digest(&selected);
-    selected
+    values
+}
+fn tuple<const N: usize>(v: Value) -> [Value; N] {
+    array(v).try_into().unwrap()
+}
+fn string(v: Value) -> String {
+    let Value::String(s) = v else { unreachable!() };
+    s
+}
+fn optional_string(v: Value) -> Option<String> {
+    match v {
+        Value::Null => None,
+        s => Some(string(s)),
+    }
+}
+fn strings(v: Value) -> Vec<String> {
+    array(v).into_iter().map(string).collect()
+}
+fn bit(v: Value) -> bool {
+    v.as_bool().unwrap()
+}
+fn unpack_route(v: Value) -> RouteEntry {
+    let [
+        name,
+        pattern,
+        url_template,
+        path_params,
+        parent,
+        tab,
+        render,
+        activate,
+    ] = tuple(v);
+    RouteEntry {
+        name: string(name),
+        pattern: string(pattern),
+        url_template: string(url_template),
+        path_params: strings(path_params),
+        parent: optional_string(parent),
+        tab: bit(tab),
+        render: string(render),
+        activate: string(activate),
+    }
+}
+fn unpack_shape(v: Value) -> ShapeEntry {
+    let [name, schema] = tuple(v);
+    ShapeEntry {
+        name: string(name),
+        schema,
+    }
+}
+fn unpack_tool(v: Value) -> ToolEntry {
+    let [
+        name,
+        title,
+        description,
+        consequence,
+        additive,
+        idempotent,
+        closed,
+        available,
+        fails,
+        input_schema,
+        entities,
+        output_schema,
+        hints,
+        doors,
+        digest,
+    ] = tuple(v);
+    let [read, effect, untrusted] = tuple(hints);
+    let Value::Object(map) = entities else {
+        unreachable!()
+    };
+    ToolEntry {
+        name: string(name),
+        title: string(title),
+        description: string(description),
+        consequence: string(consequence),
+        additive: bit(additive),
+        idempotent: bit(idempotent),
+        closed: bit(closed),
+        has_available_guard: bit(available),
+        has_fails_guard: bit(fails),
+        input_schema,
+        output_schema,
+        parameter_entities: map
+            .into_iter()
+            .map(|(key, value)| (key, string(value)))
+            .collect(),
+        annotations: ToolAnnotations {
+            read_only_hint: bit(read),
+            consequential_hint: bit(effect),
+            untrusted_content_hint: bit(untrusted),
+        },
+        doors: strings(doors),
+        face_digest: optional_string(digest),
+    }
+}
+fn unpack_manifest(v: Value) -> AgentManifest {
+    let [version, app, digest, routes, queries, shapes, tools] = tuple(v);
+    AgentManifest {
+        schema_version: version.as_u64().unwrap().try_into().unwrap(),
+        app_id: string(app),
+        manifest_digest: string(digest),
+        routes: array(routes).into_iter().map(unpack_route).collect(),
+        query_params: strings(queries),
+        shapes: array(shapes).into_iter().map(unpack_shape).collect(),
+        tools: array(tools).into_iter().map(unpack_tool).collect(),
+    }
 }

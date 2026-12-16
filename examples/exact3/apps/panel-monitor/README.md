@@ -17,7 +17,7 @@ The unmodified suites exercise Unix sockets and files. A second harness replaces
 
 ## Reproduce
 
-Use the pinned lane environment. Set `RUST_TREE` to the Exact3 checkout and keep build products under `CARGO_TARGET_DIR`. The [evidence](evidence.json) records the compiler and Rust versions, commands and counts. The check compares shared files with the newest published base snapshot. [Source order](oracle/order) describes the join.
+Use the pinned lane environment. Set `RUST_TREE` to the Exact3 checkout and keep build products under `CARGO_TARGET_DIR`. The [evidence](evidence.json) records the compiler and Rust versions, commands and counts. The check compares shared files with the newest published base snapshot. It validates every named test in the compiler’s version 2 report. A timeout, missing test or incomplete entry fails the check, including during fault injection. [Source order](oracle/order) describes the join.
 
 - `./check.sh` runs locked offline Cargo tests, regenerates the answers in scratch, checks the committed vectors, runs the native, sanitizer, Pilot and Wasm replays, and checks the adapters. Each early-return control must change an observed result or fail a test. A separate control must detect a correct Rust answer that skips K on one branch. See the [audit response](AUDIT-RESPONSE.md).
 - `./check.sh k` builds native and Wasm with Lean without reading the Rust checkout.
@@ -35,4 +35,4 @@ kmutate lib.lsrk --root . --run 'python3 oracle/check.py replay'
 
 ## Scaffolding
 
-The local harness and benchmarks use 718 Rust lines, 385 Python lines, 13 JavaScript lines and 4 shell lines. The application adapter adds 382 Rust lines. The private K tests use 255 lines. These counts exclude generated bindings, vector data and vendor code.
+The local harness and benchmarks use 789 Rust lines, 409 Python lines, 13 JavaScript lines and 4 shell lines. The application adapter adds 382 Rust lines. The private K tests use 255 lines. These counts exclude generated bindings, vector data and vendor code.

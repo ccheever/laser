@@ -60,7 +60,14 @@ impl DialogState {
         shown: Acknowledgement,
         emit: bool,
     ) -> Option<Vec<DialogCommand>> {
-        let mut dst = vec![0; if emit { self.state.flying as usize } else { 0 }];
+        let mut dst = vec![
+            0;
+            if emit {
+                self.state.bound.count as usize
+            } else {
+                0
+            }
+        ];
         match k::ce_routes_receive(
             ok,
             emit,
@@ -323,7 +330,7 @@ where
             .map(|r| (r.header.session, r.header.revision, r.header.generation))
             .unwrap_or_default();
         d.flight
-            .resize(d.state.flying.max(d.state.pending) as usize, 0);
+            .resize(d.state.bound.count.max(d.state.pending) as usize, 0);
         assert!(k::ce_routes_deliver(
             true,
             rev.is_some(),
@@ -354,7 +361,10 @@ where
                 .get(&id)
                 .map(|p| p.0)
         };
-        let pos = |n| self.view.numbers.id(n).map_or(0, |slot| loan.pos(slot));
+        let pos = |n| self.view.numbers.id(n).map_or(0, |slot| match loan.pos(slot) {
+            0 => u32::MAX,
+            position => position,
+        });
         let (front, outlet) = entry(top).map_or((0, 0), |e| (pos(e.node), pos(e.outlet)));
         let detail = self
             .inspected_detail(top)

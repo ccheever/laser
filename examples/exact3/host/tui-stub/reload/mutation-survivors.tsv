@@ -1,0 +1,2 @@
+file	line	change	reason
+dispatch.lsrk	91	< to <=	Both continuation functions return zero for last=10 regardless of opcode, answer and index. No transition emits 10.

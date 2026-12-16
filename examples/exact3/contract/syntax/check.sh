@@ -43,12 +43,16 @@ done < <(cat "$src/shared/sources.txt"; echo document.lsrk)
 "$LASER" build graph.lsrk --release --lean --target=wasm32 --wasm-export laser_cs_p_tree_view --wasm-export laser_cs_p_span_map --wasm-export laser_cs_p_store_extent --wasm-export laser_cs_p_extent_close --wasm-export laser_cs_p_file_request --wasm-export laser_cs_p_session_open --wasm-export laser_cs_p_session_finish --wasm-export laser_cs_p_boot --wasm-export laser_cs_p_retired_id --wasm-export laser_cs_p_apply_optional --wasm-export laser_cs_p_margin_map --wasm-export laser_cs_known_unit_static --wasm-export laser_cs_scan_raw --wasm-export laser_cs_lex --wasm-export laser_cs_p_action_line --wasm-export laser_cs_p_action > graph.wasm.log
 python3 -B "$src/oracle/graph.py"
 bash "$src/shared/document-check.sh" | tee document.log
+bash "$src/shared/equality-check.sh" | tee equality.log
+bash "$src/shared/expanded-check.sh" | tee expanded.log
+bash "$src/shared/parser-check.sh" | tee parser.log
 if [[ ${1:-} == build ]]; then exit 0; fi
 : "${RUST_TREE:?point RUST_TREE at the pinned Exact3 checkout}"
 if [[ $# == 0 ]]; then
     bash "$src/shared/check.sh" | tee shared.log
     bash "$src/shared/diagnostics-check.sh" | tee diagnostics.log
     bash "$src/shared/partial-check.sh" | tee partial.log
+    bash "$src/shared/source-check.sh" | tee source.log
     python3 -B "$src/oracle/inspection.py" | tee inspection.log
     mkdir records
     (cd records && python3 -B "$src/oracle/imports.py") | tee records.log
@@ -62,7 +66,7 @@ if [[ $# == 0 ]]; then
     failed=()
     python3 -B "$src/oracle/assembly.py" --prepare
     echo "Checking cursor, tree and expression integration"
-    if "$LASER" test assembled.lsrk 2>&1 | tee assembled.log; then
+    if "$LASER" test assembled.lsrk --native-timeout-ms 3600000 2>&1 | tee assembled.log; then
         python3 -B "$src/oracle/assembly.py" | tee assembly.negative.log || failed+=(assembly_mutations)
     else
         failed+=(assembly)

@@ -1,0 +1,214 @@
+// Restrict traversal to the fields the source-preserving printer visits.
+// In particular, normalized nodes in previews and declaration bodies do
+// not describe a component view. Traverse in field and child list order.
+fn cs_fmt_visit(kind, tag, slot: u32) -> bool:
+  if kind==20: return slot<=1 or (slot>=5 and slot<=8) or slot==10 or slot==12 or slot==15 or slot==20 or slot==21 or slot==23 or (slot>=25 and slot<=27)
+  if kind==16: return slot>=5
+  if kind==60: return slot==0
+  if kind==84: return slot==13
+  if kind==87 or kind==37 or kind==48 or kind==46 or kind==49 or kind==30 or kind==33 or kind==34 or kind==35 or kind==13 or kind==41 or kind==82 or kind==185: return slot==1
+  if kind==24: return slot==1 or slot==2
+  if kind==25: return slot==1 or slot==3
+  if kind==39: return slot==1 or slot==2 or slot==5 or (slot>=8 and slot<=12) or slot==16 or slot==18
+  if kind==42: return slot==4 or slot==6
+  if kind==58: return tag==23 and slot==1
+  if kind==29: return slot==3
+  if kind==32: return slot==1
+  if kind==108: return slot==0
+  if kind==105: return slot==1 or slot==2
+  if kind==161: return slot==2
+  if kind==163: return tag==42 and slot==0
+  if kind==38: return tag>=3 and tag<=6 and slot==0
+  if kind==54:
+    if tag==0 or tag==6 or tag==11: return slot==3
+    if tag==1 or tag==9: return slot==2
+    if tag==3 or tag==5: return slot==2 or slot==3
+    if tag==4: return slot==5
+    if tag==10: return slot==1
+  return false
+
+fn cs_fmt_type(src: Slice[u8], id: u32, rows: Slice[u32], cells: Slice[u64], ranges, edges, ends, ls: Slice[u32], edit ts: Slice[u32]) -> u32:
+  facets no_gc, fuel
+  let span=cs_fmt_site(id: id, rows:, cells:)
+  let start=cs_fmt_pos(span: span, ts:, ls:)
+  if start==0: return 0
+  let tag=cs_tree_tag(id: id, rows:)
+  let arg=cs_tree_cell(id: id, field: 0, rows:, cells:)
+  var end=start+1
+  if tag<=1:
+    let _=cs_fmt_flag(edit ts:, i: end, mask: CS_FMT_ANGLE)
+    end+=1
+    while end<ts.len/8 and ts[end*8]!=10 and ts[end*8]!=62:
+      end+=1
+    if end>=ts.len/8 or ts[end*8]!=62: return start+1
+    ts[end*8+4]=ts[end*8+4]|CS_FMT_ANGLE
+    return end+1
+  if tag==4 or tag==5:
+    end=ends[arg]
+    let _=cs_fmt_flag(edit ts:, i: end, mask: CS_FMT_ANGLE)
+    if tag==4: return end+2
+    return end+3
+  if tag==3:
+    let open=end
+    end=ends[arg]
+    if cs_fmt_word(src:, a: ts[start*8+2], b: ts[start*8+3], word: b"option"):
+      let _=cs_fmt_flag(edit ts:, i: open, mask: CS_FMT_ANGLE)
+      let _=cs_fmt_flag(edit ts:, i: end, mask: CS_FMT_ANGLE)
+    else if end<ts.len/8 and ts[end*8]==63: ts[end*8+4]=ts[end*8+4]|CS_FMT_TIGHT
+    return end+1
+  if tag==6 and arg!=CS_NONE and ts[end*8]==40:
+    end+=1
+    let r=cs_tree_range(id: arg, ranges:)
+    for i in r.start..<r.end:
+      end=ends[edges[i]]
+      if end<ts.len/8 and ts[end*8]==44: end+=1
+    if end<ts.len/8 and ts[end*8]==41: end+=1
+  return end
+
+fn cs_fmt_step(id: u32, rows: Slice[u32], cells: Slice[u64], edit ts: Slice[u32], ls: Slice[u32]) -> bool:
+  facets no_gc, fuel
+  let s=cs_fmt_site(id: id, rows:, cells:)
+  var i=cs_fmt_pos(span: s, ts:, ls:)
+  if i==0: return true
+  let tag=cs_tree_tag(id: id, rows:)
+  var midi=false
+  if tag==41:
+    let step=cs_tree_cell(id: id, field: 0, rows:, cells:)
+    let m=cs_tree_tag(id: step, rows:)
+    midi=m==1 or m==3
+  if tag==21 and ts[i*8+8]==43:
+    let sign=i+1
+    ts[sign*8+4]=ts[sign*8+4]|CS_FMT_PREFIX
+  while ts[i*8]!=7 and ts[i*8]!=10:
+    let j=i+1
+    if ts[j*8]==7 or ts[j*8]==10: break
+    if ts[i*8]==45: ts[i*8+4]=ts[i*8+4]|CS_FMT_PREFIX
+    if (tag==2 or tag==25) and ts[i*8]==2: ts[j*8+4]=ts[j*8+4]|CS_FMT_TIGHT
+    if midi and ts[i*8+3]==ts[j*8+2] and ts[i*8]<=2 and ts[j*8]<=2: ts[j*8+4]=ts[j*8+4]|CS_FMT_TIGHT
+    i+=1
+  return true
+
+fn cs_fmt_route(id: u32, rows: Slice[u32], cells: Slice[u64], ranges,edges,ls: Slice[u32], edit ts: Slice[u32]) -> bool:
+  let query=cs_fmt_list(id: id, field: 9, rows:, cells:, ranges:)
+  for j in query.start..<query.end:
+    let s=cs_fmt_site(id: edges[j], rows:, cells:)
+    let i=cs_fmt_pos(span: s, ts:, ls:)
+    if i==0: continue
+    let p=ts[i*8+6]
+    if ts[p*8]==63 and ts[p*8+1]==ts[i*8+1]: ts[i*8+4]=ts[i*8+4]|CS_FMT_TIGHT
+    let next=cs_fmt_next(ts:, i:)
+    if ts[next*8]==58 and ts[next*8+1]==ts[i*8+1]: ts[next*8+4]=ts[next*8+4]&0xfffffff7
+  let fields=cs_fmt_list(id: id, field: 11, rows:, cells:, ranges:)
+  for j in fields.start..<fields.end:
+    let s=cs_fmt_site(id: edges[j], rows:, cells:)
+    let i=cs_fmt_pos(span: s, ts:, ls:)
+    if i!=0: ts[i*8+4]=ts[i*8+4]|CS_FMT_ATTR
+  let route=cs_fmt_site(id: id, rows:, cells:)
+  if route.line==0 or route.line>ls.len/7: return true
+  let line=(route.line-1)*7
+  let indent=ls[line+5]
+  let first=ls[line+3]
+  let stop=ls[line+4]+1
+  if first==0 or indent*2+cs_fmt_width(ts:, first: first, stop: stop)<=CS_FMT_WIDTH: return true
+  for j in fields.start..<fields.end:
+    let s=cs_fmt_site(id: edges[j], rows:, cells:)
+    if s.line!=route.line: continue
+    let i=cs_fmt_pos(span: s, ts:, ls:)
+    if i!=0: ts[i*8+5]=indent+1
+  return true
+
+fn cs_fmt_special(src: Slice[u8], kind, id: u32, rows: Slice[u32], cells: Slice[u64], ranges,edges,ls: Slice[u32], edit ts: Slice[u32]) -> bool:
+  facets no_gc, fuel
+  if kind==68:
+    let key=cs_tree_cell(id: id, field: 4, rows:, cells:)
+    let order=cs_tree_cell(id: id, field: 9, rows:, cells:)
+    let a=cs_fmt_span(id: key, rows:, cells:)
+    let b=cs_fmt_span(id: order, rows:, cells:)
+    let x=cs_fmt_pos(span: a, ts:, ls:)
+    let y=cs_fmt_pos(span: b, ts:, ls:)
+    let _=cs_fmt_flag(edit ts:, i: x, mask: CS_FMT_SPACE)
+    let _=cs_fmt_flag(edit ts:, i: y, mask: CS_FMT_SPACE)
+  if kind==15 or kind==55:
+    var field: u32=2
+    if kind==15: field=1
+    let span=cs_tree_cell(id: id, field: field, rows:, cells:)
+    let s=cs_fmt_span(id: span, rows:, cells:)
+    let i=cs_fmt_pos(span: s, ts:, ls:)
+    let _=cs_fmt_flag(edit ts:, i: i, mask: CS_FMT_ATTR)
+  if kind==32 or kind==44 or kind==52 or kind==156 or (kind==54 and cs_tree_tag(id: id, rows:)==4):
+    let s=cs_fmt_site(id: id, rows:, cells:)
+    var i=cs_fmt_pos(span: s, ts:, ls:)
+    var stop: u32=0
+    if kind==32:
+      let attrs=cs_fmt_list(id: id, field: 1, rows:, cells:, ranges:)
+      if attrs.start<attrs.end:
+        let first=cs_fmt_site(id: edges[attrs.start], rows:, cells:)
+        stop=cs_fmt_pos(span: first, ts:, ls:)
+    while i!=0 and i!=stop and ts[i*8]!=7 and ts[i*8]!=10:
+      if kind==32:
+        if ts[i*8]==37: ts[i*8+4]=ts[i*8+4]|CS_FMT_TIGHT
+      else if ts[i*8]==1 and cs_fmt_word(src:, a: ts[i*8+2], b: ts[i*8+3], word: b"key") and ts[i*8+8]==61: ts[i*8+4]=ts[i*8+4]|CS_FMT_ATTR
+      i+=1
+  return true
+
+// A postorder type reply records the first token after the type. Other
+// nodes are visited before their children, so wrapping shifts descendants.
+fn cs_fmt_file(src: Slice[u8], root: u32, rows: Slice[u32], cells: Slice[u64], ranges,edges: Slice[u32], buf: Slice[u8], edit ts: Slice[u32], edit ls: Slice[u32], edit work: Slice[u32], edit ends: Slice[u32], edit head: Slice[u32]) -> bool:
+  facets no_gc, fuel
+  let count=rows.len/4
+  if root>=count or rows[root*4]!=20 or work.len==0 or ends.len<count: return false
+  let fields=CS_TREE_FIELDS
+  work[0]=root
+  var top: u32=1
+  while top>0:
+    top-=1
+    let token=work[top]
+    if token>=count:
+      let id=token-count
+      let end=cs_fmt_type(src:, id:, rows:, cells:, ranges:, edges:, ends:, ls:, edit ts:)
+      ends[id]=end
+      continue
+    let id=token
+    let row=cs_tree_read(id:, rows:)
+    let kind=row.type_id
+    let tag=row.variant
+    if kind==38:
+      work[top]=id+count
+      top+=1
+    else if kind==54 and tag<=1:
+      if not cs_fmt_node(src:, id:, rows:, cells:, ranges:, edges:, buf:, edit ts:, edit ls:, edit head:): return false
+    else if kind==106:
+      let _=cs_fmt_route(id:, rows:, cells:, ranges:, edges:, ls:, edit ts:)
+    else if kind==163:
+      let _=cs_fmt_step(id: id, rows:, cells:, edit ts:, ls:)
+    else:
+      let _=cs_fmt_special(src:, kind:, id:, rows:, cells:, ranges:, edges:, ls:, edit ts:)
+    let shape=cs_tree_shape(kind:, tag:)
+    let length=shape.end-shape.start
+    for j in 0..<length:
+      let slot=length-j-1
+      if not cs_fmt_visit(kind:, tag:, slot:): continue
+      let child=cs_tree_cell(id: id, field: slot, rows:, cells:)
+      if child==CS_NONE: continue
+      if fields[(shape.start+slot)*2+1]>=2:
+        let list=cs_tree_range(id: child, ranges:)
+        var k=list.end
+        while k>list.start:
+          k-=1
+          if top==work.len: return false
+          work[top]=edges[k]
+          top+=1
+      else:
+        if top==work.len: return false
+        work[top]=child
+        top+=1
+  return true
+
+@export_abi
+pub fn cs_fmt_layout(src: Slice[u8], tokens,raw,nodes: Slice[u32], root: u32, rows: Slice[u32], cells: Slice[u64], ranges,edges: Slice[u32], buf: Slice[u8], edit ts: Slice[u32], edit ls: Slice[u32], edit work: Slice[u32], edit ends: Slice[u32], edit head: Slice[u32], edit dst: Slice[u8]) -> u32:
+  if cs_invalid_utf8(src)!=CS_NONE: return CS_NONE
+  let lines=cs_fmt_breaks(src:, edit ls:)
+  if lines==CS_NONE or not cs_fmt_prepare(src:, tokens:, edit ts:, edit ls:, lines:): return CS_NONE
+  if not cs_fmt_hints(src:, raw:, nodes:, ls:, edit ts:): return CS_NONE
+  if not cs_fmt_file(src:, root:, rows:, cells:, ranges:, edges:, buf:, edit ts:, edit ls:, edit work:, edit ends:, edit head:): return CS_NONE
+  return cs_fmt_render(src:, ts:, ls:, lines:, edit dst:)

@@ -18,25 +18,14 @@ pub(crate) fn lower(plan: &mut exact_plan::Plan, manifest: &serde_json::Value) {
         .iter()
         .map(|s| k::tag(plan.str(s.name)))
         .collect();
-    let mut bytes = Vec::new();
-    let mut ends = Vec::new();
-    for s in plan.strings.iter() {
-        bytes.extend_from_slice(s.as_bytes());
-        ends.push(u32::try_from(bytes.len()).unwrap());
-    }
-    let old = ends.len();
-    let mut at = bytes.len();
-    bytes.resize(
-        at + web.session.len() + web.sign_in.len() + web.sign_out.len() + 128,
-        0,
-    );
-    ends.resize(old + 16, 0);
+    let mut bytes = vec![0; web.session.len() + web.sign_in.len() + web.sign_out.len() + 128];
+    let mut ends = [0; 16];
     let mut rows = [0; 28];
     let n = k::web_active_auth_lower(
         &sources,
         &fetches(plan),
         plan.fetch_parts.len().try_into().unwrap(),
-        old.try_into().unwrap(),
+        0,
         web.session.as_bytes(),
         web.sign_in.as_bytes(),
         web.sign_out.as_bytes(),
@@ -46,10 +35,34 @@ pub(crate) fn lower(plan: &mut exact_plan::Plan, manifest: &serde_json::Value) {
     )
     .unwrap();
     assert!((0..=3).contains(&n));
-    for &end in &ends[old..rows[0] as usize] {
+    let count = rows[0] as usize;
+    let mut ids = vec![u32::MAX; count];
+    let mut append = [0; 16];
+    for (index, value) in plan.strings.iter().enumerate() {
+        let loan = &value.as_bytes()[..value.len().min(bytes.len())];
+        assert!(k::web_active_auth_resolve(
+            index.try_into().unwrap(),
+            value.len() as u64,
+            loan,
+            &bytes,
+            &ends[..count],
+            &mut ids
+        )
+        .unwrap());
+    }
+    let new = k::web_active_auth_commit(
+        plan.strings.len().try_into().unwrap(),
+        n as u32,
+        &mut ids,
+        &mut rows,
+        &mut append,
+    )
+    .unwrap();
+    for &index in &append[..usize::try_from(new).unwrap()] {
+        let i = index as usize;
+        let at = if i == 0 { 0 } else { ends[i - 1] as usize };
         plan.strings
-            .push(std::str::from_utf8(&bytes[at..end as usize]).unwrap());
-        at = end as usize;
+            .push(std::str::from_utf8(&bytes[at..ends[i] as usize]).unwrap());
     }
     for row in rows[1..].chunks_exact(9).take(n as usize) {
         if row[6] != 0 {
@@ -157,10 +170,12 @@ pub(crate) fn runtime(
     let session = web.map(|w| q(&w.session)).unwrap_or_default();
     let ids = fetches(plan);
     let app = q(&plan.app_id);
-    *activation = k::render(|d| {
+    let mut partial = None;
+    let result = k::render(|d| {
         let mut tmp = vec![0; d.len()];
         let mut script = vec![0; d.len()];
-        k::web_active_auth_runtime(
+        let mut progress = [0];
+        let n = k::web_active_auth_runtime(
             web.is_some() as u32,
             (!plan.resource_pages.is_empty()) as u32,
             &gates,
@@ -173,10 +188,25 @@ pub(crate) fn runtime(
             &mut script,
             &mut tmp,
             d,
-        )
-    })
-    .map_err(|e| k::text(|d| k::web_active_auth_error(e, d)))?;
-    Ok(())
+            &mut progress,
+        )?;
+        if n < -1 && progress[0] != 0 {
+            partial = Some(String::from_utf8(d[..progress[0] as usize].to_vec()).unwrap());
+        }
+        Ok(n)
+    });
+    match result {
+        Ok(s) => {
+            *activation = s;
+            Ok(())
+        }
+        Err(e) => {
+            if let Some(s) = partial {
+                *activation = s;
+            }
+            Err(k::text(|d| k::web_active_auth_error(e, d)))
+        }
+    }
 }
 
 #[cfg(test)]

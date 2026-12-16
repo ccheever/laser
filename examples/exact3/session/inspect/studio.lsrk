@@ -1,0 +1,117 @@
+from "transport.lsrk" import ses_transport_copy
+from "archive.lsrk" import st_declared
+
+// Operation and input follow exact-studio-api declaration order.
+// An absent set of bounds leaves the running board unchanged.
+pub record SesInspectBoard:
+	op: u32
+	input: u32
+	bounded: u32
+	live: u64
+	refreshes: u64
+	wait_ms: u64
+
+fn ses_inspect_verb(verb: Slice[u8]) -> u32:
+	if base_compare(a: verb, b: b"studio declare")==0: return 0
+	if base_compare(a: verb, b: b"studio select")==0: return 1
+	if base_compare(a: verb, b: b"studio deselect")==0: return 2
+	if base_compare(a: verb, b: b"studio input")==0: return 3
+	if base_compare(a: verb, b: b"studio edit")==0: return 4
+	if base_compare(a: verb, b: b"studio tick")==0: return 5
+	if base_compare(a: verb, b: b"studio show")==0: return 6
+	return 7
+
+@export_abi
+pub fn ses_inspect_studio(verb, action: Slice[u8], id, text, has_live, has_refreshes: bool, live, refreshes, wait_ms: u64) -> SesInspectBoard:
+	let op=ses_inspect_verb(verb)
+	var request=SesInspectBoard(op:, input: 0, bounded: 0, live: 0, refreshes: 0, wait_ms: 0)
+	if op==0 and (has_live or has_refreshes):
+		request.bounded=1
+		request.live=live
+		request.refreshes=refreshes
+		if not has_live: request.live=st_declared(true)
+		if not has_refreshes: request.refreshes=st_declared(false)
+	if op==3:
+		if id and not text and base_compare(a: action, b: b"press")==0: return request
+		if id and text and base_compare(a: action, b: b"type")==0:
+			request.input=1
+			return request
+		if not id and not text and base_compare(a: action, b: b"back")==0:
+			request.input=2
+			return request
+		request.op=8
+	if op==5: request.wait_ms=wait_ms
+	return request
+
+@export_abi
+pub fn ses_inspect_board_error(edit dst: Slice[u8]) -> i64:
+	return host_copy(s: b"use press <id>, type <id> --text <text>, or back", edit dst:)
+
+@export_abi
+pub fn ses_inspect_checkpoint(checkpoint: Slice[u8], edit dst: Slice[u8]) -> i64:
+	// The URL reply has already committed this checkpoint at the transport.
+	let size=ses_transport_copy(edit dst:, at: 0, text: checkpoint)
+	if size<0 or as_u32(size)>=dst.len: return -1
+	dst[as_u32(size)]=10
+	return size+1
+
+@export_abi
+pub fn ses_inspect_start(verb: Slice[u8]) -> bool:
+	return ses_inspect_verb(verb)==0
+
+@export_abi
+pub fn ses_inspect_board_id(code: u32, edit dst: Slice[u8]) -> i64:
+	if code==0: return host_copy(s: b"studio.unknown", edit dst:)
+	if code==1: return host_copy(s: b"studio.declared", edit dst:)
+	if code==2: return host_copy(s: b"studio.no-host", edit dst:)
+	if code==3: return host_copy(s: b"studio.live-bound", edit dst:)
+	if code==4: return host_copy(s: b"studio.not-reproduced", edit dst:)
+	if code==5: return host_copy(s: b"studio.edit", edit dst:)
+	return -2
+
+// The transport loan is compact JSON. Preserve struct field order, quoted
+// punctuation and number spellings. Empty arrays and objects stay inline.
+@export_abi
+pub fn ses_inspect_pretty(src: Slice[u8], newline: bool, edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if src.len==0 or base_validate(src)!=as_u64(src.len): return -2
+	var quoted=false
+	var escape=false
+	var depth: u32=0
+	var n: u32=0
+	for i in 0..<src.len:
+		let c=src[i]
+		let open=not quoted and (c==91 or c==123)
+		let close=not quoted and (c==93 or c==125)
+		if close:
+			if depth==0: return -2
+			depth-=1
+			if i>0 and src[i-1]!=91 and src[i-1]!=123:
+				let next=base_indent(edit dst:, at: n, depth:)
+				if next<0: return -1
+				n=as_u32(next)
+		if n>=dst.len: return -1
+		dst[n]=c
+		n+=1
+		if quoted:
+			if c==34 and not escape: quoted=false
+			escape=c==92 and not escape
+		else if c==34: quoted=true
+		else if c==58:
+			if n>=dst.len: return -1
+			dst[n]=32
+			n+=1
+		else if open or c==44:
+			if open:
+				if depth>=2147483647: return -1
+				depth+=1
+				if i+1<src.len and (src[i+1]==93 or src[i+1]==125): continue
+			let next=base_indent(edit dst:, at: n, depth:)
+			if next<0: return -1
+			n=as_u32(next)
+	if depth!=0 or quoted: return -2
+	if newline:
+		if n>=dst.len: return -1
+		dst[n]=10
+		n+=1
+	return as_i64(n)

@@ -1,9 +1,8 @@
-use crate::diagnostic::{INPUT, STATIC, URL_CONTINUITY};
 use crate::pages_bridge::{k, pack, text};
-use crate::pages_records::refusal;
 use crate::plan::Plan;
 use exact_diag::Diagnostic;
 use exact_plan::{RenderPolicy, RoutesRow};
+use web_pages_k::records::ffi::web_records_diagnostic;
 
 pub(crate) fn valid_root(root: &str) -> bool {
     k::web_pages_valid_root(root.as_bytes()).unwrap()
@@ -23,12 +22,7 @@ pub(crate) fn parse_exact_paths(manifest: &serde_json::Value) -> Result<bool, Bo
     {
         0 => Ok(false),
         1 => Ok(true),
-        -3 => Err(refusal(
-            INPUT,
-            "Unknown web_host capability",
-            "Set web_host to patterns or exact-path",
-        )
-        .into()),
+        -3 => Err(issue(0, "", "", "", 0).into()),
         _ => unreachable!(),
     }
 }
@@ -163,20 +157,12 @@ pub(crate) fn expand_route_documents(
     }
     let n = usize::try_from(n).unwrap();
     let mut docs = Vec::with_capacity(n);
-    let table = serde_json::to_vec(plan.route_table()).unwrap();
+    let table = route_bytes(plan.route_table())?;
     for &span in &spans[..n] {
         let start = span as u32 as usize;
         let value = std::str::from_utf8(&data[start..start + (span >> 32) as usize]).unwrap();
-        let path = crate::pages_bridge::path(&table, plan.str(route.name), value).map_err(|e| {
-            refusal(
-                INPUT,
-                format!(
-                    "Invalid static page segment {value:?} on route {pattern}: {}",
-                    e
-                ),
-                "Produce non-empty, non-dot URL segments in `pages=`",
-            )
-        })?;
+        let path = crate::pages_bridge::path(&table, plan.str(route.name), value)
+            .map_err(|e| issue(1, value, pattern, &e, 0))?;
         let url = crate::pages_bridge::canonical(&path);
         let file = text(|dst| k::web_static_pages_read(url.as_bytes(), dst));
         docs.push((url, file));
@@ -195,18 +181,14 @@ pub(crate) fn push_static_documents(
         docs.iter()
             .chain(&candidates)
             .map(|(_, file)| file.as_str()),
-    );
+    )
+    .map_err(transport)?;
     let count =
         usize::try_from(k::web_pages_push(&bytes, &ends, docs.len().try_into().unwrap()).unwrap())
             .unwrap();
     for (i, (url, file)) in candidates.into_iter().enumerate() {
         if i == count {
-            return Err(refusal(
-                INPUT,
-                text(|dst| k::web_pages_external(url.as_bytes(), b"repeats an output", dst)),
-                "Give each route a unique path",
-            )
-            .into());
+            return Err(issue(2, &url, "", "", 0).into());
         }
         if let Some(rows) = rows.as_deref_mut() {
             rows.push(crate::pages_bridge::row(0, &url, &file, false));
@@ -229,7 +211,7 @@ pub(crate) fn enumerated_urls(plan: &Plan) -> Result<Vec<String>, Box<Diagnostic
                 .map(|(url, _)| url),
         );
     }
-    let (bytes, ends) = pack(urls.iter().map(String::as_str));
+    let (bytes, ends) = pack(urls.iter().map(String::as_str)).map_err(transport)?;
     let mut ids = vec![0; urls.len()];
     let n = usize::try_from(k::web_pages_enumerate(&bytes, &ends, &mut ids).unwrap()).unwrap();
     Ok(ids[..n]
@@ -266,7 +248,8 @@ pub(crate) fn check_url_continuity(
             .chain(&literals)
             .chain(&patterns)
             .map(String::as_str),
-    );
+    )
+    .map_err(transport)?;
     let mut lost = vec![0; old.len()];
     let n = k::web_pages_continuity(
         &bytes,
@@ -286,25 +269,58 @@ pub(crate) fn check_url_continuity(
         .next()
         .map(|r| plan.str(r.name))
         .unwrap_or("home");
-    let part = |fix| {
+    Err(issue(3, first, target, "", n as u32).into())
+}
+
+pub(crate) fn refuse_external_pages(pattern: &str, message: &str, fix: &str) -> Box<Diagnostic> {
+    issue(4, pattern, message, fix, 0).into()
+}
+
+// Pass neutral fields, including absence vs an empty domain, to K.
+// The K route owner consumes the resulting table through route_run.
+fn transport(error: String) -> Box<Diagnostic> {
+    issue(4, "", &error, "Use a segmented page table", 0).into()
+}
+
+fn route_bytes(table: &exact_route::Table) -> Result<Vec<u8>, Box<Diagnostic>> {
+    let mut strings = Vec::new();
+    let mut rows = Vec::new();
+    for r in &table.routes {
+        strings.extend([r.name.as_str(), r.pattern.as_str()]);
+        strings.extend(r.allowed_values.iter().flatten().map(String::as_str));
+        rows.extend([
+            r.parent.map_or(u64::MAX, |p| p as u64),
+            r.tab as u64,
+            r.notfound as u64,
+            r.allowed_values
+                .as_ref()
+                .map_or(u64::MAX, |v| v.len() as u64),
+        ]);
+    }
+    let (bytes, ends) = pack(strings.into_iter()).map_err(transport)?;
+    Ok(text(|dst| k::web_pages_route_table(&bytes, &ends, &rows, dst)).into_bytes())
+}
+
+fn issue(reason: u32, a: &str, b: &str, detail: &str, count: u32) -> Diagnostic {
+    let mut catalog = [u32::MAX];
+    let mut part = |fix| {
         text(|dst| {
-            k::web_pages_removed(
-                first.as_bytes(),
-                target.as_bytes(),
-                n.try_into().unwrap(),
+            k::web_pages_issue(
+                reason,
+                a.as_bytes(),
+                b.as_bytes(),
+                detail.as_bytes(),
+                count,
                 fix,
+                &mut catalog,
                 dst,
             )
         })
     };
-    Err(refusal(URL_CONTINUITY, part(false), part(true)).into())
-}
-
-pub(crate) fn refuse_external_pages(pattern: &str, message: &str, fix: &str) -> Box<Diagnostic> {
-    refusal(
-        STATIC,
-        text(|dst| k::web_pages_external(pattern.as_bytes(), message.as_bytes(), dst)),
-        fix,
-    )
-    .into()
+    let msg = part(false);
+    let fix = part(true);
+    let raw = crate::pages_records::bytes(|dst| {
+        web_records_diagnostic(catalog[0], msg.as_bytes(), fix.as_bytes(), dst)
+    });
+    crate::pages_records::unpack(&raw)
 }

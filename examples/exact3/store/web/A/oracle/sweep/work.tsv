@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+work.lsrk	16	1	!=	==	refused	4	if b.len!=4096: return 0
+work.lsrk	16	1	b.len!=4096	true	refused	3	if b.len!=4096: return 0
+work.lsrk	29	1	or	and	refused	3	if meter.len!=1 or event<1 or event>7: return false
+work.lsrk	33	1	event==3 and sw_covered(b:, kind: 4, size: 64, used: 52)	false	refused	2	if event==3 and sw_covered(b:, kind: 4, size: 64, used: 52): n=60
+work.lsrk	35	1	or	and	refused	3	if event==5 or event==6: n=sw_slot_charge(b:, head: event==6)
+work.lsrk	44	1	>	>=	refused	4	if form>2 or totals.len!=3: return 0
+work.lsrk	53	1	>=	>	refused	2	if table>=16 or index>=256 or tables.len!=4096: return false
+work.lsrk	53	1	or	and	refused	3	if table>=16 or index>=256 or tables.len!=4096: return false
+work.lsrk	75	1	state.len!=3 or state[0]>2	true	refused	2	if state.len!=3 or state[0]>2: return SW_NONE
+work.lsrk	75	1	!=	==	refused	3	if state.len!=3 or state[0]>2: return SW_NONE
+work.lsrk	76	1	state[0]==0	true	refused	5	if state[0]==0:
+work.lsrk	80	1	state[1]>=count	true	refused	2	if state[1]>=count: return SW_NONE
+work.lsrk	81	1	state[0]==1	false	refused	3	if state[0]==1:
+work.lsrk	86	1	==	!=	refused	2	if state[1]==count:
+work.lsrk	101	1	==	!=	refused	5	if op==0: return 1
+work.lsrk	102	1	==	!=	refused	4	if op==1 and not available: return 1
+work.lsrk	102	1	op==1 and not available	true	refused	2	if op==1 and not available: return 1
+work.lsrk	118	1	request.len!=2 or request[0]>as_u64(bytes.len)	true	refused	3	if request.len!=2 or request[0]>as_u64(bytes.len): return SW_NONE
+work.lsrk	118	1	>	>=	refused	3	if request.len!=2 or request[0]>as_u64(bytes.len): return SW_NONE
+work.lsrk	118	1	!=	==	refused	3	if request.len!=2 or request[0]>as_u64(bytes.len): return SW_NONE
+work.lsrk	118	1	request.len!=2 or request[0]>as_u64(bytes.len)	false	refused	4	if request.len!=2 or request[0]>as_u64(bytes.len): return SW_NONE
+work.lsrk	120	1	pos==bytes.len	false	refused	2	if pos==bytes.len: return 0
+work.lsrk	134	1	dst.len<bytes.len	false	refused	3	if dst.len<bytes.len: return false
+work.lsrk	135	1	==	!=	refused	4	return sa_copy(edit dst:, pos: 0, src: bytes)==bytes.len
+work.lsrk	144	1	!=	==	refused	2	if state.len!=4 or state[0]>3: return SW_NONE
+work.lsrk	144	1	state.len!=4 or state[0]>3	false	refused	3	if state.len!=4 or state[0]>3: return SW_NONE
+work.lsrk	145	1	state[0]==0	true	refused	3	if state[0]==0:
+work.lsrk	145	1	==	!=	refused	3	if state[0]==0:
+work.lsrk	154	1	state[0]==2	true	refused	2	if state[0]==2:
+work.lsrk	163	1	state[1]==count	false	refused	2	if state[1]==count:
+work.lsrk	167	1	native	true	refused	3	if native:
+work.lsrk	169	1	instructions	true	refused	3	if instructions: state[0]=2
+work.lsrk	169	1	instructions	false	refused	3	if instructions: state[0]=2
+work.lsrk	178	1	>	>=	refused	2	if slots.len<207 or layout.len<707 or meter.len>1 or rule>3: return SW_NONE
+work.lsrk	178	1	or	and	refused	2	if slots.len<207 or layout.len<707 or meter.len>1 or rule>3: return SW_NONE
+work.lsrk	183	1	!=	==	refused	2	if code!=0: return code
+work.lsrk	186	1	false	true	refused	3	if not sw_read_layout(b: unit, head: false, edit fields: layout): return SW_NONE
+work.lsrk	210	1	state[0]==2	true	refused	6	if state[0]==2:
+work.lsrk	234	1	!=	==	refused	3	if request.len!=3: return SW_NONE
+work.lsrk	234	1	request.len!=3	true	refused	2	if request.len!=3: return SW_NONE

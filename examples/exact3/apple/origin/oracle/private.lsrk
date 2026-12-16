@@ -41,6 +41,50 @@ pub fn test_ao_product() -> bool:
 	if not ao_draw(0) or ao_draw(1) or ao_draw(-1): return false
 	return ao_start(selected: true, bound: 248, expected: 0, archive: false)
 
+
+pub fn test_ao_link_bits() -> bool:
+	facets fuel
+	var r: FixedArray[u32,7]=fixed_new()
+	for bits in 0..<128:
+		for j in 0..<7:
+			r[j]=(bits>>j)&1
+		let before=ao_snapshot(r.as_slice())
+		let expected=(bits&125)|((bits&2)<<8)
+		if before.flags!=expected: return false
+		if ao_register(edit fields: r.as_mut_slice(), action: 0)!=0: return false
+		let after=ao_snapshot(r.as_slice())
+		if after.flags!=(expected|4): return false
+	return true
+
+pub fn test_ao_edit_links() -> bool:
+	facets fuel
+	var r: FixedArray[u32,7]=fixed_new()
+	var ends: FixedArray[u32,1]=fixed_new()
+	if ao_register(edit fields: r.as_mut_slice().take_mut(6), action: 1)!=99: return false
+	if ao_register(edit fields: r.as_mut_slice(), action: 4)!=0: return false
+	if r[2]!=0 or r[3]!=0: return false
+	if ao_register(edit fields: r.as_mut_slice(), action: 1)!=0 or r[2]!=1 or r[3]!=1: return false
+	if ao_register(edit fields: r.as_mut_slice(), action: 6)!=2 or r[4]!=1 or r[5]!=1: return false
+	if ao_register(edit fields: r.as_mut_slice(), action: 5)!=2 or r[5]!=0: return false
+	r[0]=1
+	r[1]=1
+	r[5]=1
+	r[6]=1
+	let full=ao_snapshot(r.as_slice())
+	if full.flags!=637 or full.grid!=0: return false
+	for j in 0..<7: r[j]=0
+	ends[0]=9
+	let empty=ao_snapshot(r.as_slice())
+	if empty.flags!=0: return false
+	if ao_check_links(fields: r.as_slice().take(6), kinds: b"", ends: ends.as_slice(), text: b"exactTime", fetches: 0, mutations: 0, router: false, resources: 0, answer: 0)!=99: return false
+	if ao_check_links(fields: r.as_slice(), kinds: b"\x04", ends: ends.as_slice(), text: b"exactTime", fetches: 0, mutations: 0, router: false, resources: 0, answer: 0)!=1: return false
+	if ao_check_links(fields: r.as_slice(), kinds: b"", ends: ends.as_slice(), text: b"exactTime", fetches: 0, mutations: 0, router: false, resources: 0, answer: 0)!=0: return false
+	if ao_check_links(fields: r.as_slice(), kinds: b"\x04", ends: ends.as_slice(), text: b"something", fetches: 0, mutations: 0, router: true, resources: 1, answer: 0)!=7: return false
+	r[2]=1
+	if ao_check_links(fields: r.as_slice(), kinds: b"", ends: ends.as_slice(), text: b"something", fetches: 0, mutations: 0, router: false, resources: 1, answer: 0)!=16: return false
+	if ao_check_links(fields: r.as_slice(), kinds: b"", ends: ends.as_slice(), text: b"something", fetches: 0, mutations: 0, router: false, resources: 1, answer: 1)!=0: return false
+	return ao_check_links(fields: r.as_slice(), kinds: b"\x04", ends: ends.as_slice(), text: b"something", fetches: 0, mutations: 0, router: false, resources: 1, answer: 2)==8
+
 pub fn test_ao_order() -> bool:
 	if AO_PROJECTED!=8: return false
 	if ao_entry(projected: false, measured: false)!=0: return false

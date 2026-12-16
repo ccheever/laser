@@ -53,7 +53,7 @@ pub fn cl_diagnostics(op: u32, d: Slice[u8], edit dst: Slice[u8]) -> u32:
   facets no_gc, fuel
   if op==26:
     if not cl_text(d): return CL_NONE-1
-    let answer=cl_diagnostics_colour(d)
+    let answer=cl_diagnostics_colour(s: d, capacity: 0)
     if answer==CL_NONE or dst.len==0: return CL_NONE
     dst[0]=as_u8(as_u32(answer!=0))
     return 1

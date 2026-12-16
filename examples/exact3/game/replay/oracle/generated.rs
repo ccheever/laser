@@ -189,10 +189,22 @@ macro_rules! compare {
     ($i:expr, $input:expr, $method:ident) => {{
         let value = $input;
         let reference = Capsule::$method(&value)
-            .map(|c| (c.encode(), format!("{c:?}")))
+            .map(|c| {
+                (
+                    c.encode(),
+                    format!("{c:?}"),
+                    c.to_text().map_err(|e| (e.to_string(), e.into_fragment())),
+                )
+            })
             .map_err(|e| (e.to_string(), e.into_fragment()));
         let result = Port::$method(&value)
-            .map(|c| (c.encode(), format!("{c:?}")))
+            .map(|c| {
+                (
+                    c.encode(),
+                    format!("{c:?}"),
+                    c.to_text().map_err(|e| (e.to_string(), e.into_fragment())),
+                )
+            })
             .map_err(|e| (e.to_string(), e.into_fragment()));
         assert_eq!(
             reference,
@@ -208,11 +220,26 @@ macro_rules! compare {
 
 fn main() {
     if let Some(which) = std::env::args().nth(1) {
+        if which == "text-result" {
+            let hex: String = include_str!("legacy-input.capsule.hex")
+                .split_whitespace()
+                .collect();
+            let good: Vec<_> = (0..hex.len())
+                .step_by(2)
+                .map(|i| u8::from_str_radix(&hex[i..i + 2], 16).unwrap())
+                .collect();
+            let lines = Capsule::decode(&good).unwrap().to_text().unwrap();
+            let actual = Port::decode(&good).unwrap().to_text().unwrap();
+            assert_eq!(lines, actual, "text output comparison");
+            compare!(0, lines, from_text);
+            return;
+        }
         compare_token(&which, "41", true);
         return;
     }
     sink_windows();
     direct_readers();
+    checkpoint_inputs();
     let hex: String = include_str!("legacy-input.capsule.hex")
         .split_whitespace()
         .collect();
@@ -261,6 +288,16 @@ fn compare_token(which: &str, input: &str, bypass: bool) {
     assert_eq!(expected, got, "token {which} {input:?}");
 }
 
+fn compare_frame(input: &[u8]) {
+    let mut frame = 77u64.to_le_bytes().to_vec();
+    frame.extend_from_slice(input);
+    assert_eq!(
+        reference::audit_frame(&frame),
+        overlay::audit_frame(&frame),
+        "frame {frame:02x?}"
+    );
+}
+
 fn pending_case(input: &[u8]) {
     use exact_game_core::{development::reserved, InputEvent};
     let events = exact_game_data::decode::<Vec<InputEvent>>(input);
@@ -304,6 +341,24 @@ fn direct_readers() {
         if tag == 5 {
             event.extend([2, 0, 0, 0, 1, 2]);
         }
+        samples.push(event);
+    }
+    let empty = grbindings::ffi::gr_payload(&[0; 17], 12, 1, false, true, &mut []).unwrap();
+    assert_eq!(
+        (empty.at, empty.written, empty.left, empty.code),
+        (12, 0, 1, 0)
+    );
+    let mut long = 65u32.to_le_bytes().to_vec();
+    for i in 0..65 {
+        long.extend_from_slice(&samples[i % samples.len()]);
+    }
+    compare_frame(&long);
+    long.pop();
+    compare_frame(&long);
+    for (kind, size) in [(2u32, 12), (3, 25), (6, 16)] {
+        let mut event = vec![0; 9];
+        event.extend(kind.to_le_bytes());
+        event.extend(vec![0; size]);
         samples.push(event);
     }
     let tokens = [
@@ -377,9 +432,10 @@ fn direct_readers() {
             _ => {}
         }
         pending_case(&input);
+        compare_frame(&input);
         n += 1;
     }
-    println!("seed {seed:x} {n} unhex, {n} unname, {n} pending in both delivery modes");
+    println!("seed {seed:x} {n} unhex, {n} unname, {n} pending in both delivery modes, {n} frames");
 }
 
 fn pending_parts(good: &[u8]) {
@@ -421,4 +477,46 @@ fn sink_windows() {
             assert!(x == y, "sink bytes offset {pos} size {n}");
         }
     }
+}
+
+fn checkpoint_inputs() {
+    let sample = include_str!("vectors.txt")
+        .lines()
+        .find_map(|line| line.strip_prefix("inspection 01"))
+        .unwrap();
+    let raw: Vec<_> = (0..sample.len())
+        .step_by(2)
+        .map(|i| u8::from_str_radix(&sample[i..i + 2], 16).unwrap())
+        .collect();
+    let count = u32::from_le_bytes(raw[8..12].try_into().unwrap());
+    let src = &raw[12 + count as usize..];
+    let seed = 0xf63e_d136_f316_14a4;
+    let mut random = Random(seed);
+    let mut accepted = 0;
+    for i in 0..1_000_000 {
+        let mut bytes = src.to_vec();
+        let at = random.next() % bytes.len();
+        match i % 8 {
+            0 => bytes.truncate(at),
+            1 => bytes.push(random.next() as u8),
+            2 => bytes[at] ^= 1 << (random.next() % 8),
+            3 => bytes[at] = random.next() as u8,
+            4 => bytes[8] = random.pick(&[2, 3, 4, 5, 6]),
+            5 => bytes[at..]
+                .iter_mut()
+                .take(4)
+                .for_each(|b| *b = random.next() as u8),
+            _ => bytes[12..20].copy_from_slice(&(random.next() as u64).to_le_bytes()),
+        }
+        let capsule = random.next() & 1 != 0;
+        let expected = reference::audit_inspection(&bytes, capsule);
+        assert_eq!(
+            expected,
+            overlay::audit_inspection(&bytes, capsule),
+            "save {i} {capsule} {bytes:02x?}"
+        );
+        accepted += usize::from(expected.is_ok());
+    }
+    assert!(accepted > 0 && accepted < 1_000_000);
+    println!("seed {seed:x} inspected checkpoints {accepted}/1000000 accepted");
 }

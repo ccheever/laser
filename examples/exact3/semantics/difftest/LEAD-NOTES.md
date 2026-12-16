@@ -14,6 +14,11 @@ the provider type files, the base snapshot and the Exact Num
 helpers used for observation formatting. All copies are checked against
 the integration tree.
 
+Run `./check.sh build` to check the joined production code on native and
+wasm32. It runs no tests. Use `./check.sh joined` to include record
+and shared module probes, or `./check.sh` for the full comparisons.
+The new mode uses the same group order. No group interface changed.
+
 ## Calls across groups
 
 * Generator and walk consume the K RNG. The final public stream check
@@ -29,6 +34,14 @@ the integration tree.
 * Preserve the Caltrain assertion and all opt-in checks. Do not refresh
   the recording to address an integration failure.
 
+## Update 7
+
+The navigation implementation now uses the read tracker and RNG.
+The generator still requests expressions and literals from adjacent
+modules. The default and opt-in suites must agree with stock Rust on
+every named outcome. The raw failures remain blockers for rung 3.
+Use [the report](REPORT.md) to distinguish the two results.
+
 ## Update 6 handoff
 
 [SEAMS.tsv](SEAMS.tsv) records the initial partial rows. Lines are
@@ -39,13 +52,18 @@ means at least one production adapter now uses the K implementation.
 owners. The row lists below give paths relative to `semantics/difftest/src`.
 Each import removes only the named dependency. The Update 6 rules
 for borrowing arenas, passing nested records and calling named operations
-apply to the new modules. The older assembly notes in PLAN.md describe
-the compiler at the time the original interface was frozen. Stage
+apply to the new modules. The assembly notes in PLAN.md reflect the
+import checks repeated with compiler 3214567e. Stage
 `shared.lsrk` alongside the modules and import its v1 records directly.
 Map keys described as ranks must follow Rust byte order. Inserting a
 new map key can shift ranks, so look up the key again after an insertion.
 
 ### generate
+
+Navigation uses `generate/nav.lsrk` for the table, declarations,
+verb, argument jobs and statement rendering. The `gen/nav.rs` entries
+below record the initial dependency inventory. Its K job uses opaque
+external argument slots and requires no Rust navigation state.
 
 For `gen/reads.rs`, `gen/mod.rs`, `gen/action.rs`, `gen/root.rs`,
 `gen/expr.rs` and `gen/view.rs`, replace `Gen.reads` with nested

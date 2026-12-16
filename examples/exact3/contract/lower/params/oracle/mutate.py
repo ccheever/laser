@@ -10,6 +10,7 @@ import check
 
 source = library(Path(os.environ['CL_LEAD']))
 tests, _ = check.replay((root/'oracle/vectors.tsv').read_text())
+tests += '\n' + (root/'oracle/edge_tests.lsrk').read_text()
 names = re.findall(r'^pub fn (test_cl_\w+)\(', tests, re.M)
 if not names:
     sys.exit('No K tests found')

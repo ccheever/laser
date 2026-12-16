@@ -15,12 +15,34 @@ fn lo_process_abort(edit s: Slice[u64], code: u64) -> u32:
 	lo_process_error(edit s:, code:)
 	return lo_process_cleanup(edit s:)
 
+// A running log can span multiple ABI loans. Keep at most the three
+// bytes of an incomplete scalar for the next read. Malformed sequences
+// with a known error length already have their final replacement.
+@export_abi
+pub fn lo_process_log_prefix(src: Slice[u8], last: bool) -> u32:
+	facets no_gc, fuel
+	if last: return src.len
+	var start: u32=0
+	if src.len>3: start=src.len-3
+	for j in start..<src.len:
+		if src[j]>=194 and base_scalar(s: src, at: j)==0xffffffff: return j
+	return src.len
+
+fn lo_process_advance_log(edit s: Slice[u64], b: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	let n=lo_process_log_prefix(src: b.take(as_u32(s[30])), last: false)
+	if s[32]==0 and base_validate(b.take(n))!=as_u64(n): s[35]=1
+	s[34]+=as_u64(n)
+	s[30]-=as_u64(n)
+	return b.len-n
+
 fn lo_process_stream(edit s: Slice[u64], cap: u32, stream: u32) -> u32:
 	let n=s[30]
 	if n>=as_u64(cap):
-		if n>4294967295-8192: return lo_process_abort(edit s:, code: 125)
+		if n>=4294967295: return lo_process_abort(edit s:, code: 125)
 		let grow=lo_process_request(edit s:, op: 1, stage: 125, slot: stream)
 		s[6]=n+8192
+		if s[6]>4294967295: s[6]=4294967295
 		s[11]=3
 		return grow
 	let op=lo_process_request(edit s:, op: 3, stage: 124, slot: stream)
@@ -30,7 +52,7 @@ fn lo_process_stream(edit s: Slice[u64], cap: u32, stream: u32) -> u32:
 
 fn lo_process_finish_log(edit s: Slice[u64], b: Slice[u8]) -> u32:
 	facets no_gc, fuel
-	if s[32]==0 and base_validate(b.take(as_u32(s[30])))!=s[30]:
+	if s[35]!=0 or (s[32]==0 and base_validate(b.take(as_u32(s[30])))!=s[30]):
 		return lo_process_abort(edit s:, code: 131)
 	return lo_process_request(edit s:, op: 16, stage: 132, slot: 0)
 
@@ -114,7 +136,9 @@ fn lo_process_run(edit s: Slice[u64], b: Slice[u8], r: Slice[u64]) -> u32:
 		if r[5]>s[10]: return lo_process_abort(edit s:, code: 124)
 		if r[5]>0:
 			s[30]+=r[5]
-			return lo_process_stream(edit s:, cap: b.len, stream: slot)
+			var cap=b.len
+			if s[30]>=8192: cap=lo_process_advance_log(edit s:, b:)
+			return lo_process_stream(edit s:, cap:, stream: slot)
 		if slot==2 and s[20]==0 and s[27]!=0:
 			return lo_process_request(edit s:, op: 34, stage: 123, slot: 3)
 		return lo_process_request(edit s:, op: 13, stage: 128, slot: 1)
@@ -125,12 +149,12 @@ fn lo_process_run(edit s: Slice[u64], b: Slice[u8], r: Slice[u64]) -> u32:
 	if phase==129:
 		if value!=0: return lo_process_abort(edit s:, code: 108)
 		let observe=lo_process_request(edit s:, op: 20, stage: 130, slot: 0)
-		s[8]=s[30]
+		s[8]=s[34]+s[30]
 		return observe
 	if phase==130: return lo_process_finish_log(edit s:, b:)
 	s[29]=value
-	s[12]=s[30]
-	s[14]=as_u64(b.len)-s[12]
+	s[12]=s[34]+s[30]
+	s[14]=as_u64(b.len)-s[30]
 	if s[27]==0: s[33]=1
 	return lo_process_cleanup(edit s:)
 

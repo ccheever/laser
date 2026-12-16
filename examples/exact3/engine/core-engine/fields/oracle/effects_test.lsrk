@@ -126,3 +126,59 @@ pub fn test_ce_fields_motion_limits() -> bool:
 	if ce_fields_motion_document(owned:0,lists:p.as_slice(),entries:anim.as_slice().take(15),stops:stop.as_slice(),names:b"",edit dst:wire.as_mut_slice())!=-2: return false
 	if ce_fields_motion_document(owned:0,lists:p.as_slice(),entries:anim.as_slice(),stops:stop.as_slice().take(19),names:b"",edit dst:wire.as_mut_slice())!=-2: return false
 	return ce_fields_layers(src:p.as_slice().take(7),edit dst:wire.as_mut_slice())==-2
+
+@export_abi
+pub fn test_ce_fields_grid_min_negative_zero() -> bool:
+	var row: FixedArray[u32,9]=fixed_new()
+	var tint: FixedArray[u32,1]=fixed_new()
+	if ce_material_row(node:1,material:b"",style:b"",button:false,group_tag:3,group_bits:0xbff0000000000000,display:3,direction:0,gap_tags:26,row_gap:0x80000000,column_gap:0,interactive:0,tint:tint.as_slice(),edit row:row.as_mut_slice())!=0: return false
+	return row[3]==0x80000000
+
+@export_abi
+pub fn test_ce_fields_grid_zero_and_positive() -> bool:
+	var row: FixedArray[u32,9]=fixed_new()
+	var tint: FixedArray[u32,1]=fixed_new()
+	if ce_material_row(node:1,material:b"",style:b"",button:false,group_tag:3,group_bits:0xbff0000000000000,display:3,direction:0,gap_tags:26,row_gap:0x3f800000,column_gap:0,interactive:0,tint:tint.as_slice(),edit row:row.as_mut_slice())!=0: return false
+	return row[3]==0
+
+@export_abi
+pub fn test_ce_fields_press_guards() -> bool:
+	var row: FixedArray[u32,6]=fixed_new()
+	if ce_press_feedback_row(node:7,present:0,absolute:0,multiplier:0x3f000000,factor:0x3f000000,light:0,dark:0,edit row:row.as_mut_slice())!=5: return false
+	if ce_press_feedback_row(node:7,present:6,absolute:0,multiplier:0xff800000,factor:0x7f800000,light:0,dark:0,edit row:row.as_mut_slice())!=5: return false
+	if ce_press_feedback_row(node:7,present:2,absolute:0,multiplier:0xbf800000,factor:0,light:0,dark:0,edit row:row.as_mut_slice().take_mut(5))!=1: return false
+	if ce_press_feedback_row(node:7,present:2,absolute:0,multiplier:0xbf800000,factor:0,light:0,dark:0,edit row:row.as_mut_slice())!=0: return false
+	return row[1]==0 and row[5]==1
+
+@export_abi
+pub fn test_ce_fields_wire_capacity() -> bool:
+	var layers: FixedArray[u32,6]=fixed_new()
+	var dst: FixedArray[u8,68]=fixed_new()
+	var work: FixedArray[u8,256]=fixed_new()
+	var entries: FixedArray[u8,8]=fixed_new()
+	var row: FixedArray[u32,2]=fixed_new()
+	if ce_box_shadow_row(layers:layers.as_slice(),edit dst:dst.as_mut_slice())!=-2: return false
+	if ce_keyframe_anim_row(node:22,entries:entries.as_slice().take(7),edit scratch:work.as_mut_slice(),edit dst:dst.as_mut_slice(),edit row:row.as_mut_slice())!=-1: return false
+	entries[0]=9
+	if ce_keyframe_anim_row(node:22,entries:entries.as_slice(),edit scratch:work.as_mut_slice(),edit dst:dst.as_mut_slice().take_mut(20),edit row:row.as_mut_slice())!=-1: return false
+	if ce_keyframe_anim_row(node:22,entries:entries.as_slice(),edit scratch:work.as_mut_slice(),edit dst:dst.as_mut_slice().take_mut(67),edit row:row.as_mut_slice())!=-1: return false
+	if ce_keyframe_anim_row(node:22,entries:entries.as_slice(),edit scratch:work.as_mut_slice(),edit dst:dst.as_mut_slice(),edit row:row.as_mut_slice())!=-70: return false
+	return dst.as_slice().eq_at(0,b"node 22 keyframe animation wire encoding failed: too many animations")
+
+@export_abi
+pub fn test_ce_fields_stop_spans() -> bool:
+	var lists: FixedArray[u32,8]=fixed_new()
+	var anim: FixedArray[u32,16]=fixed_new()
+	var stop: FixedArray[u32,20]=fixed_new()
+	var dst: FixedArray[u8,64]=fixed_new()
+	if ce_fields_motion_document(owned:0,lists:lists.as_slice(),entries:anim.as_slice(),stops:stop.as_slice(),names:b"",edit dst:dst.as_mut_slice().take_mut(7))!=-1: return false
+	if ce_fields_motion_document(owned:0,lists:lists.as_slice(),entries:anim.as_slice(),stops:stop.as_slice(),names:b"",edit dst:dst.as_mut_slice().take_mut(8))!=8: return false
+	anim[14]=2
+	if ce_fields_anim(entry:anim.as_slice(),stops:stop.as_slice(),names:b"",edit dst:dst.as_mut_slice())!=-2: return false
+	anim[14]=1
+	if ce_fields_anim(entry:anim.as_slice(),stops:stop.as_slice(),names:b"",edit dst:dst.as_mut_slice())!=36: return false
+	anim[15]=1
+	if ce_fields_anim(entry:anim.as_slice(),stops:stop.as_slice(),names:b"",edit dst:dst.as_mut_slice())!=-2: return false
+	stop[7]=1
+	if ce_fields_stop(stop:stop.as_slice(),edit dst:dst.as_mut_slice().take_mut(27))!=-1: return false
+	return ce_fields_stop(stop:stop.as_slice(),edit dst:dst.as_mut_slice().take_mut(28))==28

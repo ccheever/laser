@@ -1,0 +1,9 @@
+rust_path,rust_lines,kind,status,rung,k_paths,notes
+session/src/cli/selection.rs,288,src,partial,2,select.lsrk,K validates targets and presented identity and formats subjects. Rust constructs PresentedNode and Subject and decodes exact_session_host::Answer with serde_json and verifies Sources
+session/src/lookup.rs,517,src,partial,2,position.lsrk lookup.lsrk inspect_model.lsrk development.lsrk table_rows.lsrk studio.lsrk,K reads XST into sorted rows and joins positions and mounted declarations. Rust supplies CompileSession and SourceMap and plan owners and linked design names and serde_json projections
+session/src/studio_cli.rs,107,src,partial,2,studio.lsrk,K chooses attach or start and validates requests and maps diagnostics and formats replies. Rust reads files and decodes Vec<Scenario> with serde_json and issues BoardOp and serializes Said
+session/src/style.rs,170,src,partial,2,style.lsrk property.lsrk,K schedules deferred token visits and chooses trace requests and validates properties and renders traces. Rust projects StyleTrace and reads source files and serializes the origin and chain
+session/tests/build_why.rs,232,test,untouched,0,,One default pass and both hourly web publications require Bun. Build record dispatch is outside inspection
+session/tests/build_why_standalone.rs,318,test,untouched,0,,One default pass. The hourly fixture lacks the runner path at line 255. Standalone build dispatch is outside inspection
+session/tests/hosts_cli.rs,1084,test,untouched,0,,Default 18 passed and one named notes walk failed. Ten hourly passed. The binary snapshot test never invokes inspection
+session/tests/interfaces_cli.rs,830,test,untouched,0,,Default 12 passed. Ten hourly passed and four web launches require Bun. Some commands never invoke inspection

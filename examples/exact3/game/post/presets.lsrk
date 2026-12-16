@@ -1,0 +1,73 @@
+// Preset wire order is AO(4), contacts(9), grade(5), bloom(3),
+// curve(1), vignette(4), then optional membership bits.
+@export_abi
+pub fn gp_preset(mode, exposure: u32, edit dst: Slice[u32]) -> bool:
+	if mode>3 or dst.len<27: return false
+	var mood: u32=1
+	if mode>=2: mood=2
+	let a=gp_values(effect: 6, preset: 2, exposure: 0, edit dst:)
+	let c=gp_values(effect: 8, preset: 0, exposure: 0, edit dst: dst.tail_mut(4))
+	let g=gp_values(effect: 1, preset: mode+2, exposure:, edit dst: dst.tail_mut(13))
+	let b=gp_values(effect: 7, preset: mood, exposure: 0, edit dst: dst.tail_mut(18))
+	let t=gp_values(effect: 2, preset: 2, exposure: 0, edit dst: dst.tail_mut(21))
+	let v=gp_values(effect: 0, preset: mood, exposure: 0, edit dst: dst.tail_mut(22))
+	dst[26]=5
+	return true
+
+@export_abi
+pub fn gp_edit(effect: u32, value: Slice[u32], edit dst: Slice[u32]) -> bool:
+	if dst.len<27: return false
+	if effect==0:
+		dst[22]=0
+		return true
+	var start: u32=0
+	var size: u32=4
+	var flag: u32=1
+	if effect==8:
+		start=4
+		size=9
+		flag=2
+	else:
+		if effect==7:
+			start=18
+			size=3
+			flag=4
+		else:
+			if effect!=6: return false
+	if value.len==0:
+		let reset=gp_values(effect:, preset: 0, exposure: 0, edit dst: dst.tail_mut(start))
+		dst[26]=dst[26]&(~flag)
+		return true
+	if value.len!=size: return false
+	for i in 0..<size: dst[start+i]=value[i]
+	dst[26]=dst[26]|flag
+	return true
+
+@export_abi
+pub fn gp_apply(flags: u32, strength: f32, builtins: bool, edit dst: Slice[u32]) -> u32:
+	if dst.len<6: return 0
+	var n: u32=0
+	if not builtins and (flags&1)!=0:
+		dst[n]=6
+		n+=1
+	if not builtins and (flags&2)!=0:
+		dst[n]=8
+		n+=1
+	dst[n]=1
+	n+=1
+	if not builtins and (flags&4)!=0:
+		dst[n]=7
+		n+=1
+	dst[n]=2
+	n+=1
+	if strength>0.0:
+		dst[n]=0
+		n+=1
+	return n
+
+@export_abi
+pub fn gp_contact(at: u32, value: Slice[u32], edit dst: Slice[u32]) -> bool:
+	if dst.len<9 or at>=9: return false
+	if value.len>9-at: return false
+	for i in 0..<value.len: dst[at+i]=value[i]
+	return true
