@@ -25,6 +25,17 @@ def compare(report,work):
     assert stock['exit']==adapted['exit']==0
     assert stock['passed']==adapted['passed']==79
     assert all(sorted(stock['assigned'][m])==sorted(adapted['assigned'][m]) for m in suite.modules)
+    direct=[
+        'forma_cli::a_shadcn_import_with_every_offer_accepted_compiles',
+        'forma_cli::a_design_role_a_shadcn_import_makes_vary_is_named_and_refused',
+        'forma_cli::an_astryx_import_with_every_offer_accepted_compiles',
+        'forma_serve_base::a_lengths_when_under_scheme_dark_is_refused',
+        'forma_serve_slots::the_slot_check_is_cheap',
+        'forma_serve_slots::the_slot_check_alone_is_under_ten_milliseconds_on_a_clone_sized_design']
+    entered={m:[n for n in names if n not in direct] for m,names in adapted['assigned'].items()}
+    assert sum(map(len,entered.values()))==73
+    report['assigned_replay']=dict(method='source inspection of each selected case and its subprocess helpers',
+        direct_library_calls=direct,through_binary={m:len(v) for m,v in entered.items()})
     assert changed['dependent_passed']==reference['dependent_passed']>0
     assert not added and set(changed['aborted'])<=set(reference['aborted']),report['additional_failures']
     assert changed['passed']>=reference['passed']

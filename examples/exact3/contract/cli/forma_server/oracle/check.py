@@ -71,7 +71,10 @@ if __name__=='__main__':
     if sys.argv[1:]==['capture']: path.write_text(vectors)
     assert path.read_text()==vectors
     report['vectors']=len(vectors.splitlines())
-    tests=replay(vectors)+extra()
+    import review
+    from bench_report import summarize
+    report['baseline']=summarize(Path('samples.txt').read_text())
+    tests=replay(vectors)+extra()+review.tests()
     (work/'tests.lsrk').write_text(src+tests)
     run(2,laser,'test','tests.lsrk','--json','--native-timeout-ms','3600000')
     from fast import wasm
@@ -97,10 +100,21 @@ if __name__=='__main__':
         finally:
             save()
         names=[Path(n).stem for n in Path('order').read_text().split() if not n.startswith('vendor/')]
+        if not sys.argv[1:]:
+            # A full check always seeds fresh faults. Only collect can
+            # reuse the same sweep by source, compiler and table digest.
+            for name in names:
+                (Path('oracle/mutations')/(name+'.json')).unlink(missing_ok=True)
         report['mutations']=mutate.verify(names,report['compiler_pin'])
         save()
-        gaps=[entry for entry in report['mutations'] if entry['seeded']!=entry['refused']]
-        if gaps:
+        audit=work/'audit'
+        audit.mkdir(exist_ok=True)
+        for f in Path('vendor/base').glob('*.lsrk'): shutil.copy(f,audit)
+        report['review']=review.verify(audit,report['mutations'])
+        save()
+        if report['review']['survived']:
             sys.exit('Mutation survivors require review. See oracle/mutations/.')
+        if not report['integrated']:
+            sys.exit('Rung 3 failed. See evidence.json for stock and adapted results.')
     elif sys.argv[1:] not in (['bench'],['capture'],['unit']):
         sys.exit('usage: check.sh [build|bench|unit|capture|collect]')

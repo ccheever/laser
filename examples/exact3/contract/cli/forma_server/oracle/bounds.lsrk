@@ -1,0 +1,30 @@
+pub fn test_cli_fs_admission_bad_completion() -> bool:
+	var state: FixedArray[u32,4]=fixed_new()
+	if cli_forma_admission_with_overlay(edit state: state.as_mut_slice(),app: false,overlay: false,packages: b"x",result: 0)!=15: return false
+	state[1]=1
+	if cli_forma_admission_with_overlay(edit state: state.as_mut_slice(),app: false,overlay: false,packages: b"",result: 0)!=15: return false
+	state[1]=0
+	state[0]=13
+	if cli_forma_admission_with_overlay(edit state: state.as_mut_slice(),app: false,overlay: false,packages: b"",result: 0)!=15: return false
+	state[0]=5
+	if cli_forma_admission_with_overlay(edit state: state.as_mut_slice(),app: false,overlay: false,packages: b"",result: 0)!=15: return false
+	// Overlay installs are infallible. A stale error bit cannot turn
+	// the next compile of the real app into scratch-directory cleanup.
+	state[0]=10
+	return cli_forma_admission_with_overlay(edit state: state.as_mut_slice(),app: true,overlay: true,packages: b"",result: 1)==11 and state[3]==0
+
+pub fn test_cli_fs_svg_empty_end() -> bool:
+	facets fuel
+	var rows: FixedArray[u32,7]=fixed_new()
+	var ids: FixedArray[u32,1]=fixed_new()
+	rows[1]=1
+	rows[2]=1
+	rows[3]=1
+	rows[4]=2
+	return cli_forma_svgs(data: b"ab",spans: rows.as_slice(),edit ids: ids.as_mut_slice())==1
+
+pub fn test_cli_fs_route_root() -> bool:
+	facets fuel
+	if cli_fs_route(b"[]")!=17 or cli_fs_route(b"123")!=17: return false
+	if cli_fs_route(b"")!=15 or cli_fs_route(b"}")!=16: return false
+	return cli_fs_route(b"{}")==0
