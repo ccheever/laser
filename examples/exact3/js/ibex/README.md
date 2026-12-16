@@ -19,7 +19,9 @@ This is additional coverage for the partial carrier/local.rs row.
 Two checks exercise complementary boundaries. [The K consumer](oracle/apple_client.lsrk)
 imports Apple's unchanged types, jobs and completions. It takes one of
 two jobs with the same inner ID, refuses a cross-job resume and cancels
-the other. [The live client](oracle/adapter/local_calls.rs) roots the
+the other. A third call reuses the first outer ticket. The client checks
+the captured call before removal and again after detach. This consumer
+runs on the three Laser arms and as a separate linked Wasm module. [The live client](oracle/adapter/local_calls.rs) roots the
 actual native calls. [The Rust comparison](oracle/local_calls.rs) drives
 three original realms in a fixed order, including a second request
 from inside a pump and both kinds of provider reply. The full gate
@@ -321,12 +323,13 @@ For each module it hashes the implementation, replay after survivor
 tests, vectors, applicable JS drivers, entire vendor tree and recorded
 compiler pin. The index identifies the closed set of inputs, including
 tests added after the initial samples. It does not rerun those samples
-or transfer counts from a previous compiler. The full gate always runs
-the directed changes. Older sample results stay in their original files.
+or transfer counts from a previous compiler. The full gate verifies the index and the current replay scripts, then
+records the matching compiler entries separately from historical ones.
+The directed changes run on every full check. Older sample results stay in their original files.
 
 Scaffolding includes 3,360 lines of Rust oracle code, 768 of benchmarking,
-1,777 of Rust adapter templates, 1,981 of Python including adapter assembly,
-1,221 of K replay support, 138 of JavaScript, 12 of shell and 192 directed
+1,777 of Rust adapter templates, 2,003 of Python including adapter assembly,
+1,243 of K replay support, 138 of JavaScript, 12 of shell and 192 directed
 mutation rows. More directed changes are in oracle/run.py. Generated
 case files add 3,880 lines. Separate dependency probes add 130 K,
 51 Python and 10 Rust lines. The implementation has 1,829 K lines

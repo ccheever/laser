@@ -40,7 +40,10 @@ their owners. No Apple declarations are needed in Ibex.
    for the callback. `ibx_shared_park` requires at least one outstanding
    request and all sends complete. Put (ticket, capability, call) in
    ApplePausedJob. Phase 2 forbids completion and release.
-4. Take the job with `apple_shared_job_take` before resumption. Pass the
+4. Compare the captured call handle with the row returned by
+   `apple_shared_job_find` on the worker. Leave a replacement job
+   untouched. Take the matching job with `apple_shared_job_take` before
+   resumption. Pass the
    returned triple to `ibx_shared_detach` with the original owner. Phase 3
    permits `ibx_shared_resume` once, using the callback's worker, ticket,
    call and inner ID. Carry the captured call alongside AppleNestedCompletion

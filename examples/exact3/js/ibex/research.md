@@ -1149,3 +1149,127 @@ The repository command passed in 47.14 seconds with 337 LLP documents,
 2,305 references and zero unchecked. Git status was empty before and
 after the clean run. This rerun covers arm64. Linux evidence in the
 independent report predates the new checks.
+
+## Apple worker interface, December 16
+
+[observed] Apple identified five paths covering 1,654 Rust lines. That
+figure describes the consumer's waiting files. No Apple source or
+coverage row changed here. The owner publishes one standalone file,
+[shared/local_calls.lsrk](shared/local_calls.lsrk), and the layouts and
+loan rules in [EXPORTS.md](EXPORTS.md). This extends the partial
+carrier/local.rs work. No other source changes status.
+
+### Ownership across the pause
+
+[observed] A successful start creates a distinct call identity within
+one worker generation. The K state records the original worker, carrier,
+capability and ticket. The VM owner binds that identity to an original
+boxed LocalCall. No new JS invocation is created on completion. The
+K queue lends package and operation strings and typed argument bytes
+by distinct handles. Transferring a request clears its data handles
+and retains its inner ID. Dispatch order is FIFO. Removal can move the
+last outstanding ID into a hole because all live rows have already
+been sent. This allows arbitrary completion order. A new request after
+a pump appends beyond that sent prefix.
+
+[observed] The linked [consumer](oracle/apple_client.lsrk) imports
+the actual Apple worker, job and completion modules. A worker lookup
+matches the captured call before destructively taking a job. Detach
+checks the worker and carrier plus the ticket, capability and call.
+The subsequent resume checks the captured identity again. A cancelled
+call returns its original handle for release without a pump. A later
+invocation may reissue the same outer ticket and inner ID. Its serial
+does not match the previous callback. Keeping the captured handle beside
+AppleNestedCompletion is a consumer requirement because the existing
+Apple record has only worker, ticket, inner ID, kind and payload.
+
+[observed] The [native comparison](oracle/local_calls.rs) starts three
+live realms. All send inner ID 1. The B call first receives an error,
+A receives a successful string and C retires. Two more typed requests
+carry A2 and B2. A then receives an error and B a success. Both replies
+include their own prior state and original token. The stock and adapted
+traces match all eight events including the packet bytes and reply text.
+A successful native return is insufficient evidence on its own.
+The harness changes the dispatch ID, selected VM handle and completion
+ID independently. Each must break the live test with its own diagnostic.
+The unmodified suites exercise the existing Ibex paths. The shared
+interface has a supplemental native client and a separate K client.
+Neither is the shipping Apple worker or a port of the guest collector.
+
+[observed] The shared module added four hand-written replay tests and
+five generated from the stock VM. Sixteen directed edits must fail a
+common named test on all three Laser arms. In the first random sample
+39 of 40 were refused. The remaining mutation changed a length guard
+to reject a completely full table. The two-slot fixture now looks up
+the last ID while both rows are occupied. The survivor fails
+test_ibx_shared_queue by name. All 40 failed in the repeated sample,
+with zero timeouts. The index records the joined inputs and compiler
+without rerunning other modules' sweeps.
+
+### Cost and uncertainty
+
+[observed] The [paired benchmark](oracle/bench_paused.py) places the
+stock, K and equivalent Rust clients in one test binary and builds
+exact-js-ibex with opt-level 3. Dependency crates retain their test
+profile. The equivalent client replaces each shared operation with
+[ordinary Rust](oracle/bench_paused.rs) on the same record layouts.
+The live comparison keeps the stock VM and LocalCall methods on all
+arms. The stock path skips the shared tables and retains its original
+box. This isolates the added provider layer. The tests also compare
+the full adapted Ibex path separately for correctness.
+
+The [raw pairs](oracle/paired-paused.txt) alternate measurement order,
+discard two warmups and retain 21 rounds. The transition loop times
+16,384 single-request lifecycles per batch. There is no separate
+shipping primitive for these operations. A live batch runs the
+three-realm scenario eight times after module compilation and plan
+construction. Each run checks the result. Time ratios use within-pair
+medians and 10,000 bootstrap resamples.
+
+| Operation | Median ratio | 95% interval |
+|---|---:|---:|
+| K transitions / equivalent Rust | 6.106 | 6.009–6.395 |
+| Repeat / equivalent Rust transitions | 1.005 | 0.963–1.054 |
+| Live K client / equivalent Rust | 0.939 | 0.831–1.101 |
+| Live K client / stock | 0.920 | 0.775–1.053 |
+| Live stock repeat / stock | 1.016 | 0.821–1.205 |
+
+[observed] The carrier, call, request and resume records occupy 24,
+56, 40 and 32 bytes on arm64. The adapted job occupies 104 bytes
+including its Vec descriptor and outer loan tuple. The stock Box
+pointer takes eight bytes. Both arms also allocate a VM. The numbers
+exclude backing allocations, the root map and peak VM memory. The
+new [writer run](oracle/paired.txt) measured 4.121 times shipping
+Rust (4.106–4.264). Its retained capacity was still 3,269 bytes.
+The isolated provider regresses. The live intervals include a
+regression and do not establish parity. Keep Rust in place.
+
+[inferred] The Rust compiler can specialize the in-process transition
+sequence. Several exported calls cross a native boundary for a single
+packet. A future timing pass should profile a combined dispatch and
+park operation, keeping the point of ownership transfer visible on
+failed sends. It must retain the stale callback checks. There is no
+measurement here of Swift callbacks, UI wakeup or engine settlement.
+
+### Sub-RFC D. Check consumption of an external loan
+
+[proposed] Support an owner-bound, single-use loan for a worker-local
+resource. A take would invalidate the slot before any operation that
+can reenter the worker. A successful resume would consume the loan,
+while refusal would leave it attached to the detached row for cleanup.
+A copied identifier alone would not authorize a second resume. Check
+double use, release after take, reentry, stale generation and failure
+during dispatch in both native and Wasm builds. The current explicit
+phase and identity fields give a usable protocol. Arbitrary copies of
+public records still need a trusted owner to enforce uniqueness.
+
+[observed] A cross-module Wasm build with the single-file stack option
+returned `Wasm arena loans between modules exclude custom shims and linker arguments`.
+The linked client now uses default arguments. An isolated scratch Cargo
+run lost IBX_LINK_DIR between processes and stopped with NotPresent.
+Exporting it to that subprocess fixed the run. The main check sets it
+when preparing the same overlay. A benchmark edit initially renamed
+the loop index before extracting its source, causing a substring error.
+The corrected benchmark ran with eight live iterations per batch.
+The lane fence precludes outside review. The design panel seats remain
+open and this is an experimental handoff.
