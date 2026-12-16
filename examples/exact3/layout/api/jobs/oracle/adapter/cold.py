@@ -6,7 +6,6 @@ def install(s):
     s=s.replace("s.pass_serial.wrapping_add(1).max(1)","jobs_k::ffi::la_jobs_next_serial(s.pass_serial).unwrap()")
     s=s.replace("self.state.pass_serial.wrapping_add(1).max(1)","jobs_k::ffi::la_jobs_next_serial(self.state.pass_serial).unwrap()")
     s=s.replace("(mark.fragment == prev).then(|| mark.dirty_range())","mark.view(node,prev)")
-    s=s.replace("Option<&alloc::collections::BTreeSet<usize>>","Option<&[usize]>")
     s=s.replace("(mark.fragment == prev).then_some(&mark.overlays)","mark.view(node,prev).map(|_|mark.overlays.ordered())")
     s=inline(s)
     s=method(s,"can_memo_decline",body="""
@@ -176,8 +175,8 @@ def inline(s):
 
 def sink(s):
     from pathlib import Path
-    s=s.replace("pub(crate) records: Vec<ColdObs>", "pub(crate) records: Vec<[u64;8]>")
-    s=s.replace("pub(crate) bookmarks: Vec<(NodeKey, FragmentId, u64)>", "pub(crate) bookmarks: Vec<[u64;3]>")
+    s=s.replace("pub(crate) records: Vec<ColdObs>", "pub(crate) records: ColdRows<8>")
+    s=s.replace("pub(crate) bookmarks: Vec<(NodeKey, FragmentId, u64)>", "pub(crate) bookmarks: ColdRows<3>")
     for name,body in (("reset","self.update(1,pass_serial);"),("clear","self.update(0,0);"),
                       ("take_counts","self.update(2,0)")):
         s=method(s,name,start=s.index("impl ColdObsSink"),body=body)

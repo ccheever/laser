@@ -172,6 +172,8 @@ def probes(work,env):
         with path.open("a") as f:
             source=(here/"probes.rs").read_text()
             if role=="adapter":
+                source=source.replace("sink.records.drain(..)", "sink.records.drain(..).map(cold_observation)")
+                source=source.replace("sink.bookmarks.drain(..)", "sink.bookmarks.drain(..).map(|[n,f,s]| (cold_node(n),FragmentId(f as u32),s))")
                 source=source.replace("*counts.get_or_insert_with(n, || 0) += 1;", "counts.add(n);")
                 source=source.replace("// CHECK_RELEASE_SIZE","assert_eq!(owner.jobs_storage(),(2,6));")
                 source=source.replace("// CHECK_TICKET_SIZE","""let t=j.state.shaping.as_ref().unwrap().tables();

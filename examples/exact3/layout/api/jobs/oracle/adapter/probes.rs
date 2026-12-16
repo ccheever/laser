@@ -321,6 +321,43 @@ mod jobs_audit {
     }
 
     #[test]
+    fn cold_pages() {
+        let (mut j, node) = sample();
+        let mut work = Work::default();
+        let mut cold = ColdContext::new(
+            &mut j.state.leaf_memos, None, &mut work.cold_declined, &mut work.frame_pool,
+            &mut work.builtin_solvers, &j.registry, None, None, false, None, Some(&mut work.cold_obs),
+        );
+        for i in 1..=8193u32 {
+            let serial = u64::from(i) << 32;
+            cold.record_bookmark(node, FragmentId(i), serial);
+            cold.record_obs(ColdObs {
+                parent: node, parent_solver: Solver::Grid, parent_run: serial, child: node,
+                child_solver: Solver::Flex, child_run: Some(serial+1), fragment: FragmentId(i),
+                space: SpaceId(i), ineligible: true, measure_unconstrained_block: true,
+                intrinsic_sizes: None,
+            });
+        }
+        cold.truncate_obs((4096, 4097));
+        cold.record_bookmark(node, FragmentId(5), u64::MAX);
+        assert_eq!(cold.obs_mark(), (4096, 4098));
+        cold.truncate_obs((usize::MAX, usize::MAX));
+        let sink = &mut work.cold_obs;
+        for (i, rec) in sink.records.drain(..).enumerate() {
+            assert_eq!(rec.parent_run, (i as u64 + 1) << 32);
+            assert_eq!(rec.child_run, Some(rec.parent_run+1));
+            assert_eq!(rec.space, SpaceId(i as u32+1));
+            assert!(rec.ineligible && rec.measure_unconstrained_block);
+        }
+        let mut marks = sink.bookmarks.drain(..);
+        for i in 1..=4097u32 {
+            assert_eq!(marks.next(), Some((node, FragmentId(i), u64::from(i)<<32)));
+        }
+        assert_eq!(marks.next(), Some((node, FragmentId(5), u64::MAX)));
+        assert_eq!(marks.next(), None);
+    }
+
+    #[test]
     fn seed_and_drain() {
         let (mut j, parent) = sample();
         let child = j.tree.insert(

@@ -20,6 +20,9 @@ la_jobs_capacity	adapter	job::cold::jobs_audit::bounded_directories	1	0	5
 la_jobs_capture	adapter	job::cold::jobs_audit::deferred_turn_and_shaper	1	0	1
 la_jobs_changed	adapter	job::cold::jobs_audit::cold_attempt_and_bookmark	1	0	[0, 1, 9, 3, 0]
 la_jobs_close	adapter	job::cold::jobs_audit::bounded_directories	2	0	true
+la_jobs_cold_append	adapter	job::cold::jobs_audit::seed_and_drain	1	0	1
+la_jobs_cold_cut	adapter	job::cold::jobs_audit::cold_attempt_and_bookmark	1	0	1
+la_jobs_cold_next	adapter	job::cold::jobs_audit::seed_and_drain	1	0	1
 la_jobs_compare	adapter	job::cold::jobs_audit::reuse_equal_allocations	1	0	1
 la_jobs_complete	adapter	job::cold::jobs_audit::cold_attempt_and_bookmark	1	0	true
 la_jobs_credit	adapter	job::cold::jobs_audit::credit_and_exhaustion	1	0	3

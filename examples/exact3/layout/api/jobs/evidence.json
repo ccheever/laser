@@ -615,6 +615,44 @@
         ],
         "providers": "K fixture solvers",
         "owners": {
+          "cold_page": {
+            "owner": "LaJobColdPage",
+            "generated": 1000000,
+            "native_owner": {
+              "approved": 23,
+              "total": 28
+            },
+            "inputs": {
+              "cold_page.lsrk": "8a161a8b473a38cf3f513ec84cda7f1ef68e359ffef28a1ee54047f3acf57e24",
+              "cold_page_tests.lsrk": "cc2593b6a5313b569764300e473552db89989072e4607a565fda22c6b021896b"
+            },
+            "targets": {
+              "native64": {
+                "approved": 62,
+                "residual": 7,
+                "total": 69
+              },
+              "wasm32": {
+                "approved": 62,
+                "residual": 7,
+                "total": 69
+              }
+            },
+            "tests": 2,
+            "arms": [
+              "native-o3",
+              "native-asan-ubsan",
+              "pilot"
+            ],
+            "wasm": 2,
+            "commands": [
+              "laser test cold_page_tests.lsrk --target=native64 --json",
+              "laser verify cold_page_tests.lsrk --target=native64 --lean --json",
+              "laser verify cold_page_tests.lsrk --target=wasm32 --lean --json",
+              "laser build cold_page_tests.lsrk --target=wasm32 --release --lean -o test.wasm --json",
+              "laser build cold_page.lsrk --owner LaJobColdPage --release --lean --emit-abi . --static-lib libcold_page.a --json"
+            ]
+          },
           "frame_page": {
             "owner": "LaJobFramePage",
             "generated": 1000000,
@@ -660,7 +698,7 @@
     "probes": [
       {
         "command": "cargo test --offline --locked --release -p exact-layout --lib jobs_audit:: -- --test-threads=1",
-        "passed": 17,
+        "passed": 18,
         "ignored": 0,
         "failed": 0,
         "role": "control",
@@ -668,7 +706,7 @@
       },
       {
         "command": "cargo test --offline --locked --release -p exact-layout --lib jobs_audit:: -- --test-threads=1",
-        "passed": 17,
+        "passed": 18,
         "ignored": 0,
         "failed": 0,
         "role": "adapter",
@@ -692,6 +730,9 @@
           "la_jobs_capture",
           "la_jobs_changed",
           "la_jobs_close",
+          "la_jobs_cold_append",
+          "la_jobs_cold_cut",
+          "la_jobs_cold_next",
           "la_jobs_compare",
           "la_jobs_complete",
           "la_jobs_credit",
@@ -928,7 +969,7 @@
         "assertion": "waiting release requires credit"
       }
     ],
-    "exports_called": 117,
+    "exports_called": 120,
     "controls": {
       "la_accepted_change": {
         "site": "pages.rs:404",
@@ -1109,7 +1150,7 @@
         ]
       },
       "la_jobs_bookmark": {
-        "site": "children.rs:547",
+        "site": "children.rs:548",
         "suite": "adapter",
         "test": "job::cold::jobs_audit::cold_attempt_and_bookmark",
         "occurrence": 1,
@@ -1118,10 +1159,10 @@
         "substitution": "recorded reply",
         "substitution_refused": true,
         "installed_sites": [
-          "children.rs:547"
+          "children.rs:548"
         ],
         "observed_sites": [
-          "children.rs:547"
+          "children.rs:548"
         ]
       },
       "la_jobs_builtin": {
@@ -1207,8 +1248,8 @@
         "suite": "adapter",
         "test": "job::cold::jobs_audit::cold_attempt_and_bookmark",
         "occurrence": 1,
-        "skip": "input change at la_jobs_attempt (call 19)",
-        "discard": "input change at la_jobs_attempt (call 19)",
+        "skip": "input change at la_jobs_attempt (call 20)",
+        "discard": "input change at la_jobs_attempt (call 20)",
         "substitution": "recorded reply",
         "substitution_refused": true,
         "installed_sites": [
@@ -1344,6 +1385,54 @@
         ],
         "observed_sites": [
           "retirement.rs:239"
+        ]
+      },
+      "la_jobs_cold_append": {
+        "site": "cold.rs:1005",
+        "suite": "adapter",
+        "test": "job::cold::jobs_audit::seed_and_drain",
+        "occurrence": 1,
+        "skip": "Rust test failure",
+        "discard": "Rust test failure",
+        "substitution": "recorded reply",
+        "substitution_refused": true,
+        "installed_sites": [
+          "cold.rs:1005"
+        ],
+        "observed_sites": [
+          "cold.rs:1005"
+        ]
+      },
+      "la_jobs_cold_cut": {
+        "site": "cold.rs:1015",
+        "suite": "adapter",
+        "test": "job::cold::jobs_audit::cold_attempt_and_bookmark",
+        "occurrence": 1,
+        "skip": "Rust test failure",
+        "discard": "Rust test failure",
+        "substitution": "recorded reply",
+        "substitution_refused": true,
+        "installed_sites": [
+          "cold.rs:1015"
+        ],
+        "observed_sites": [
+          "cold.rs:1015"
+        ]
+      },
+      "la_jobs_cold_next": {
+        "site": "cold.rs:1024",
+        "suite": "adapter",
+        "test": "job::cold::jobs_audit::seed_and_drain",
+        "occurrence": 1,
+        "skip": "Rust test failure",
+        "discard": "Rust test failure",
+        "substitution": "recorded reply",
+        "substitution_refused": true,
+        "installed_sites": [
+          "cold.rs:1024"
+        ],
+        "observed_sites": [
+          "cold.rs:1024"
         ]
       },
       "la_jobs_compare": {
@@ -2091,8 +2180,8 @@
         "suite": "adapter",
         "test": "job::cold::jobs_audit::cold_attempt_and_bookmark",
         "occurrence": 1,
-        "skip": "input change at la_jobs_attempt (call 21)",
-        "discard": "input change at la_jobs_attempt (call 21)",
+        "skip": "input change at la_jobs_attempt (call 22)",
+        "discard": "input change at la_jobs_attempt (call 22)",
         "substitution": "recorded reply",
         "substitution_refused": true,
         "installed_sites": [
@@ -3169,8 +3258,8 @@
         ]
       }
     },
-    "skips_refused": 117,
-    "substitutions_refused": 117
+    "skips_refused": 120,
+    "substitutions_refused": 120
   },
   "commands": [
     "cargo build --release --offline --locked -p exact-layout --message-format=json",

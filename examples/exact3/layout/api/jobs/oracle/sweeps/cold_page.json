@@ -1,0 +1,14 @@
+{
+  "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "equivalent": 0,
+  "inputs": {
+    "cold_page.lsrk": "8a161a8b473a38cf3f513ec84cda7f1ef68e359ffef28a1ee54047f3acf57e24",
+    "cold_page_tests.lsrk": "cc2593b6a5313b569764300e473552db89989072e4607a565fda22c6b021896b",
+    "owner_sweep.py": "99442e6ec85e368dcd134e2d97b2d271782238986c996ce582da7bd37a8c4ba7",
+    "retained.py": "2b859c2d55fb81f4f30eb51a11c80eec481dcf210779a90296a448b53fe6b570",
+    "wasm.mjs": "8764ee979e9d2f09e20daa1e2157688bdcc60bfcfb2d0b4907474b325ce7b06f"
+  },
+  "refused": 40,
+  "seeded": 40,
+  "tsv_sha256": "df5f4ea2586841e5c07f33c2a635aa114923de5b8a6b47b02eb09a65a2b65e7e"
+}

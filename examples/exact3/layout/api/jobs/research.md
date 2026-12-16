@@ -149,3 +149,15 @@ The merge through 2eb275736a added the lead's shared services to the joined buil
 The full check on 3214567e passed 356 focused and 11 joined cases on all three native arms and Wasm. Each target approved 1,653/3,150 focused sites and 9,487/16,288 joined sites. The gate replayed 245 vectors and 6,880 calls and ran at least one million generated comparisons per family. It refused 17 fixed faults and 22 integrated faults. API, columns and named providers passed 112, 22, 19 cases respectively. Both paired runs passed 17. The 117 bindings had 143 challenged routes across 139 of 151 installed caller locations.
 
 LaJobFramePage passed 2 fixed cases on native and Wasm and 1,000,000 generated comparisons. Its test entry approved 118/123 sites on each target.
+
+## Persistent cold streams
+
+The cold adapter now lends one row per operation. K retains observations and bookmarks independently, overwrites the discarded suffix after rollback and advances a read cursor during drain. Each owner holds up to 4,096 rows. The extra paired case stages 8,193 of each, preserves 4,096 observations and 4,097 bookmarks, and appends a bookmark with the maximum serial. It checks the surviving rows in order. A separate generated comparison uses Rust vectors as the storage reference. The native transaction continues to install the drained results into its own graph and caches.
+
+The public bookmark reader returns the original borrowed BTreeSet. Its projection checks the order and uniqueness of the K view before collection and expires on insertion. All 18 paired cases passed the reduced run on both sides. The scratch mutation run initially lacked its survivor ledger after completing all 40 edits. Reviewing the original TSV with that file present verified all 40 refusals without a second sweep.
+
+The full check on 3214567e passed 356 focused and 11 joined cases on all three native arms and Wasm. Each target approved 1,653/3,150 focused sites and 9,487/16,288 joined sites. The gate replayed 245 vectors and 6,880 calls and ran at least one million generated comparisons per family. It refused 17 fixed faults and 22 integrated faults. API, columns and named providers passed 112, 22, 19 cases respectively. Both paired runs passed 18. The 120 bindings had 146 challenged routes across 142 of 154 installed caller locations.
+
+LaJobColdPage passed 2 fixed cases on native and Wasm and 1,000,000 generated comparisons. Its test entry approved 62/69 sites on each target.
+
+LaJobFramePage passed 2 fixed cases on native and Wasm and 1,000,000 generated comparisons. Its test entry approved 118/123 sites on each target.
