@@ -951,3 +951,63 @@ All 65 [broad mutations](pacing/oracle/detach-mutations.tsv) were
 refused with no timeouts. The controls cover the adapter calls in
 the extracted methods. They do not test the operating system's
 treatment of an absent display class or an unresponsive window.
+
+### Which tests reached K
+
+The first integration at 1bcc0c6fbe passed Metal and painter, then
+the new per-case gate rejected my expected detach trace. Its output
+was as follows.
+
+```text
+AssertionError: ('pacing_fault_tests::a_failed_join_is_reported_and_the_layer_acquires_nothing', ['gm_pacing_join', 'gm_pacing_status', 'gm_link_detached'], ['gm_counts_add', 'gm_counts_since', 'gm_directory_capacity', 'gm_directory_edit', 'gm_directory_empty', 'gm_directory_next', 'gm_feedback_cancel', 'gm_feedback_collect', 'gm_feedback_commit', 'gm_feedback_ticket', 'gm_layer_drop', 'gm_layer_open', 'gm_layer_raw', 'gm_layers_capacity', 'gm_layers_edit', 'gm_layers_empty', 'gm_layers_find', 'gm_link_begin', 'gm_link_deliver', 'gm_native_claim', 'gm_native_handler', 'gm_native_texture', 'gm_object_resolve', 'gm_pacing_join', 'gm_pacing_rate', 'gm_pacing_source', 'gm_pacing_status', 'gm_pacing_take', 'gm_probe_step', 'gm_queue_scan', 'gm_queue_serial', 'gm_report_ns', 'gm_scope_event', 'gm_scope_open', 'gm_surface_drawable', 'gm_surface_missing', 'gm_surface_observe', 'gm_surface_open', 'gm_surface_visible', 'gm_surfaces_claim', 'gm_surfaces_extent', 'gm_surfaces_present', 'gm_texture_open', 'gm_validation_texture'])
+```
+
+The `JoinFails` seed panics before the pacing thread calls
+`Shared::detached`. The current gate requires gm_pacing_take, the
+status query and the join and forbids gm_link_detached in that case.
+An invalidation failure does reach the callback and must still show
+it. The throwing handler runs in a child whose stderr Rust captures.
+The observer now uses a fresh append-only file for this named case.
+The parent and child inherit the same trace destination. The observer
+writes after a successful ABI return. The unmodified child reached
+gm_native_message. No observer is present in the normal crate suites.
+
+An extra inspection ran all 15 tests in src/pacing_tests.rs in
+separate processes. Fourteen reached K, including the deliberate
+foreign-exception child. The remaining weak-import availability test
+compares a native SDK symbol with the macOS version without calling
+K. The entire file stays at rung 0 under the whole-file rule.
+The real-window executable is still opt-in. The [current blockers](BLOCKERS.md)
+give two minimal private-symbol import failures and the corresponding
+source joins. All 50 frozen records still use direct imports.
+
+## Combined result with the pacing group
+
+The full root check at 128eec5767 passed in 546 seconds on compiler
+3214567e. The ten isolated group hashes and both pins match the
+aggregate. All 48 vendor blobs agree with their providers by content.
+The native and wasm32 builds have 39 listed ABI modules and
+190 distinct linked exports. Both recorded 649 Lean approvals and
+516 residual checks. An independent build with the Rust tree unset
+produced the same 52,366 wasm32 bytes.
+
+* Pilot, optimized native and ASan/UBSan each passed 928 tests.
+  This includes 735 group tests, 50 frozen record tests, 142 shared
+  tests and the joined test. The Rust reports harness passed
+  9 tests. All 142 shared tests also passed on wasm32.
+* The wasm32 checks covered 98 invalid arena accesses, 17 workgroup
+  products, 85 render traces and three short loans. The native group
+  also checked 64 compute traces and ten short loans on wasm32.
+* Metal passed 247 with 5 ignored. Painter passed 60 with 7 ignored.
+  The 17 reports cases and 54 other cases in 9 files passed the
+  individual replay checks. The run rejected 155 targeted K faults,
+  87 integrated bypasses and 41 stock-result substitutions.
+
+The 62 original files still have exactly one owner and coverage row
+each. Eleven replayed tests and four complete sources accompany 19
+partial rows at rung 3. Their 14,806 lines include unported Rust
+inside the partial files. The other 28 files and 10,313 lines stay
+at rung 0. The two newly adopted callbacks raise adoption to nine
+of 78 published interfaces. All 210 consumer mappings were present.
+No separate Metal group checkout or pending request was visible on
+the last merge. Nine groups remain open for staffing.

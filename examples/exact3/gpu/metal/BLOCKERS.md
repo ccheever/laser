@@ -59,3 +59,59 @@ metal_reference() {
 See [NEEDS.md](NEEDS.md) for the exact external type loans. The device writer and manifest entry point are now available. Neither gives the live Rust transaction or the persistent
 native descriptor graph to the Metal adapter. The existing interface and
 group checks remain usable for the implemented subsets.
+
+## Friction
+
+All 50 original shared records and all 261 fields round-trip by
+direct import. None needs a source join. Under compiler 3214567e
+two provider graphs still require private helpers. The following
+minimal consumers reproduce the import diagnostics. Both checked
+successfully after putting the consumer below its provider in one
+file and deleting the import.
+
+For the archive stream, put this compress.lsrk beside the unchanged
+vendor/base/007/digest.lsrk and run `"$LASER" check compress.lsrk`.
+
+```text
+from "digest.lsrk" import base_sha256_compress
+pub fn gm_compress() -> u32:
+  facets fuel
+  var h: FixedArray[u32,8]=fixed_new()
+  var b: FixedArray[u8,64]=fixed_new()
+  return base_sha256_compress(edit h:,block: b)
+```
+
+```text
+compress.lsrk:   [LSR0203] Error line 1:1 (0..46): module `digest` does not export public symbol `base_sha256_compress`
+```
+
+For the full device wire replay, save the private helper below from
+vendor/device/lifecycle.lsrk as provider.lsrk. This example stands
+for the cross-file call in frames.lsrk. The separately published
+device handle, shader key and command modules need no such join.
+
+```text
+fn gd_append(edit dst: Slice[u8], pos: u32, text: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	for i in 0..<text.len:
+		if pos+i<dst.len: dst[pos+i]=text[i]
+	return pos+text.len
+```
+
+Save this as consumer.lsrk and run `"$LASER" check consumer.lsrk`.
+
+```text
+from "provider.lsrk" import gd_append
+pub fn gm_append(edit dst: Slice[u8]) -> u32:
+	facets fuel
+	return gd_append(edit dst:,pos: 0,text: b"frame-schema.mjs")
+```
+
+```text
+consumer.lsrk:   [LSR0203] Error line 1:1 (0..37): module `provider` does not export public symbol `gd_append`
+```
+
+I would use a public incremental digest API and an independently
+importable device codec when supplied. The build currently appends
+gm_stream.lsrk to the unchanged digest and follows the published
+device order in an isolated test module. It never edits a vendor file.

@@ -3,8 +3,8 @@
     "seams": {
       "states": {
         "open": 0,
-        "published": 71,
-        "adopted": 7
+        "published": 69,
+        "adopted": 9
       },
       "owners": 78,
       "typed_arenas": 49,
@@ -109,6 +109,7 @@
       "native_sdk",
       "native_stamp",
       "gm_pacing",
+      "gm_detach",
       "gm_surfaces",
       "gm_resources",
       "gm_passes",
@@ -116,7 +117,7 @@
       "gm_queue",
       "gm_executor"
     ],
-    "exports": 185,
+    "exports": 190,
     "approved": 649,
     "residual": 516,
     "schema": {
@@ -133,7 +134,7 @@
     "wasm32": {
       "approved": 649,
       "residual": 516,
-      "size": 51895,
+      "size": 52366,
       "joined": true,
       "thread_products": 17,
       "counter_requests": {
@@ -146,13 +147,13 @@
       "map_operations": 1152,
       "layer_operations": 384,
       "memory_snapshots": 40,
-      "passed": 141,
+      "passed": 142,
       "arms": [
         "native-o3",
         "native-asan-ubsan",
         "pilot"
       ],
-      "wasm32": 141
+      "wasm32": 142
     },
     "tests": 1,
     "arms": [
@@ -405,32 +406,55 @@
     "pacing": {
       "exit": 0,
       "rung1": {
-        "approved": 10,
-        "residual": 26
+        "approved": 32,
+        "residual": 39
       },
       "rung2": {
         "vectors": {
-          "pacing": 186
+          "pacing": 241
         },
         "generated": {},
         "refused": {
           "bits>=0x3f800000 -> bits>0x3f800000": 1,
           "range[2]=rate -> range[2]=0": 5,
           "s[2]>=4 -> s[2]>4": 1,
-          "s[7]!=argument -> s[7]==argument": 3,
+          "s[7]!=argument -> s[7]==argument": 4,
           "s[4]!=argument -> s[4]==argument": 2,
-          "s[6]=now -> s[6]=0": 2,
-          "s[8]=s[8]+1 -> s[8]=s[8]+2": 2
+          "s[6]=now -> s[6]=0": 3,
+          "s[8]=s[8]+1 -> s[8]=s[8]+2": 3,
+          "if metal: return 1 -> if metal: return 0": 1,
+          "if kind!=2 -> if kind==2": 3,
+          "if not reported: return 0 -> if not reported: return 1": 1,
+          "if pending and not resizing -> if pending or not resizing": 2,
+          "if cached: return 1 -> if cached: return 0": 4,
+          "if reported: return 4 -> if reported: return 5": 3,
+          "if finished: return 5 -> if finished: return 0": 1
         },
         "arms": [
           "native-o3",
           "native-asan-ubsan",
           "pilot"
         ],
-        "passed": 19,
-        "failed": 0
+        "passed": 25,
+        "failed": 0,
+        "adapter_controls": {
+          "entries": 11,
+          "refused": [
+            "gm_pacing_latency",
+            "gm_pacing_source",
+            "gm_link_begin",
+            "gm_link_deliver",
+            "gm_pacing_step",
+            "gm_link_detached",
+            "gm_pacing_take",
+            "gm_pacing_join",
+            "gm_pacing_claim",
+            "gm_pacing_status",
+            "gm_pacing_rate"
+          ]
+        }
       },
-      "evidence_sha256": "de4bf98fee8c0fb79d17909d6adb65fac9c9bbde1abb85f85dc179a843dda6ef"
+      "evidence_sha256": "d478c62657edd51f72c85ba18b28fb07be4e16d2ce9e947206dd6d983949d113"
     },
     "surfaces": {
       "exit": 0,
@@ -627,7 +651,7 @@
       "evidence_sha256": "035f376ce0f73621118d974ddcf54150e197997f71072cacf603f6373b0922a7"
     }
   },
-  "vendor_blobs": 45,
+  "vendor_blobs": 48,
   "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
   "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
@@ -1061,6 +1085,50 @@
       "exit": 0
     },
     {
+      "command": "$GM_WORK/target_integrated/debug/build/exact-gpu-metal/c5fac9d064d0dff2/out/exact_gpu_metal-c5fac9d064d0dff2 --exact oldest_tests::an_ordinary_baked_pipeline_built_for_the_oldest_system_draws --nocapture",
+      "exit": 0
+    },
+    {
+      "command": "$GM_WORK/target_integrated/debug/build/exact-gpu-metal/c5fac9d064d0dff2/out/exact_gpu_metal-c5fac9d064d0dff2 --exact oldest_tests::without_the_metal_link_the_executor_paces_by_cadisplaylink --nocapture",
+      "exit": 0
+    },
+    {
+      "command": "$GM_WORK/target_integrated/debug/build/exact-gpu-metal/c5fac9d064d0dff2/out/exact_gpu_metal-c5fac9d064d0dff2 --exact oldest_tests::without_either_link_the_layer_presents_through_next_drawable --nocapture",
+      "exit": 0
+    },
+    {
+      "command": "$GM_WORK/target_integrated/debug/build/exact-gpu-metal/c5fac9d064d0dff2/out/exact_gpu_metal-c5fac9d064d0dff2 --exact pacing_fault_tests::a_layer_paced_by_one_device_is_refused_by_another --nocapture",
+      "exit": 0
+    },
+    {
+      "command": "$GM_WORK/target_integrated/debug/build/exact-gpu-metal/c5fac9d064d0dff2/out/exact_gpu_metal-c5fac9d064d0dff2 --exact pacing_fault_tests::a_host_drawable_is_refused_while_the_pacer_owns_the_layer --nocapture",
+      "exit": 0
+    },
+    {
+      "command": "$GM_WORK/target_integrated/debug/build/exact-gpu-metal/c5fac9d064d0dff2/out/exact_gpu_metal-c5fac9d064d0dff2 --exact pacing_fault_tests::a_failed_invalidation_is_reported_and_the_layer_acquires_nothing --nocapture",
+      "exit": 0
+    },
+    {
+      "command": "$GM_WORK/target_integrated/debug/build/exact-gpu-metal/c5fac9d064d0dff2/out/exact_gpu_metal-c5fac9d064d0dff2 --exact pacing_fault_tests::a_failed_join_is_reported_and_the_layer_acquires_nothing --nocapture",
+      "exit": 0
+    },
+    {
+      "command": "$GM_WORK/target_integrated/debug/build/exact-gpu-metal/c5fac9d064d0dff2/out/exact_gpu_metal-c5fac9d064d0dff2 --exact pacing_fault_tests::a_refused_resume_is_a_fault_at_once --nocapture",
+      "exit": 0
+    },
+    {
+      "command": "$GM_WORK/target_integrated/debug/build/exact-gpu-metal/c5fac9d064d0dff2/out/exact_gpu_metal-c5fac9d064d0dff2 --exact pacing_fault_tests::a_rejected_frame_rate_is_reported --nocapture",
+      "exit": 0
+    },
+    {
+      "command": "$GM_WORK/target_integrated/debug/build/exact-gpu-metal/c5fac9d064d0dff2/out/exact_gpu_metal-c5fac9d064d0dff2 --exact pacing_fault_tests::a_throwing_presented_handler_is_recorded --nocapture",
+      "exit": 0
+    },
+    {
+      "command": "$GM_WORK/target_integrated/debug/build/exact-gpu-metal/c5fac9d064d0dff2/out/exact_gpu_metal-c5fac9d064d0dff2 --exact pacing_fault_tests::a_link_without_updates_releases_its_claim_on_detach_loss_and_drop --nocapture",
+      "exit": 0
+    },
+    {
       "command": "$GM_WORK/target_integrated/debug/build/exact-gpu-metal/c5fac9d064d0dff2/out/exact_gpu_metal-c5fac9d064d0dff2 --exact validate::tests::stable_draw_state_checks_once_per_pass --nocapture",
       "exit": 0
     },
@@ -1242,6 +1310,18 @@
     },
     {
       "command": "cargo test --offline --locked --manifest-path $GM_WORK/integrated/Cargo.toml -p exact-gpu-metal --lib gm_observe_scheduled_range",
+      "exit": 101
+    },
+    {
+      "command": "cargo test --offline --locked --manifest-path $GM_WORK/integrated/Cargo.toml -p exact-gpu-metal --lib a_link_that_fails_to_start_leaves_the_layer_on_next_drawable",
+      "exit": 101
+    },
+    {
+      "command": "cargo test --offline --locked --manifest-path $GM_WORK/integrated/Cargo.toml -p exact-gpu-metal --lib without_the_link_class_the_layer_presents_through_next_drawable",
+      "exit": 101
+    },
+    {
+      "command": "cargo test --offline --locked --manifest-path $GM_WORK/integrated/Cargo.toml -p exact-gpu-metal --lib taking_an_update_resumes_a_paused_link",
       "exit": 101
     },
     {
@@ -2249,6 +2329,355 @@
           "gm_native_presented"
         ]
       },
+      "src/oldest_tests.rs": {
+        "an_ordinary_baked_pipeline_built_for_the_oldest_system_draws": [
+          "gm_counts_add",
+          "gm_counts_since",
+          "gm_directory_capacity",
+          "gm_directory_edit",
+          "gm_directory_empty",
+          "gm_directory_find",
+          "gm_directory_next",
+          "gm_feedback_cancel",
+          "gm_feedback_collect",
+          "gm_feedback_commit",
+          "gm_feedback_ticket",
+          "gm_layer_drop",
+          "gm_layer_open",
+          "gm_layer_raw",
+          "gm_layers_capacity",
+          "gm_layers_edit",
+          "gm_layers_empty",
+          "gm_layers_find",
+          "gm_native_claim",
+          "gm_native_color",
+          "gm_native_draw",
+          "gm_native_handler",
+          "gm_native_next_row",
+          "gm_native_rows",
+          "gm_native_texture",
+          "gm_object_resolve",
+          "gm_pacing_source",
+          "gm_pacing_status",
+          "gm_passes_event",
+          "gm_probe_step",
+          "gm_queue_scan",
+          "gm_queue_serial",
+          "gm_resources_batch",
+          "gm_resources_reserve",
+          "gm_scope_event",
+          "gm_scope_open",
+          "gm_stage",
+          "gm_surface_drawable",
+          "gm_surface_missing",
+          "gm_surface_observe",
+          "gm_surface_open",
+          "gm_surface_visible",
+          "gm_surfaces_claim",
+          "gm_surfaces_extent",
+          "gm_surfaces_present",
+          "gm_texture_open",
+          "gm_validation_draw",
+          "gm_validation_texture"
+        ],
+        "without_the_metal_link_the_executor_paces_by_cadisplaylink": [
+          "gm_counts_add",
+          "gm_counts_since",
+          "gm_directory_capacity",
+          "gm_directory_edit",
+          "gm_directory_empty",
+          "gm_directory_next",
+          "gm_feedback_cancel",
+          "gm_feedback_collect",
+          "gm_feedback_commit",
+          "gm_feedback_ticket",
+          "gm_layer_drop",
+          "gm_layer_open",
+          "gm_layer_raw",
+          "gm_layers_capacity",
+          "gm_layers_edit",
+          "gm_layers_empty",
+          "gm_layers_find",
+          "gm_native_claim",
+          "gm_native_handler",
+          "gm_native_texture",
+          "gm_object_resolve",
+          "gm_pacing_source",
+          "gm_pacing_status",
+          "gm_probe_step",
+          "gm_queue_scan",
+          "gm_queue_serial",
+          "gm_scope_event",
+          "gm_scope_open",
+          "gm_surface_drawable",
+          "gm_surface_missing",
+          "gm_surface_observe",
+          "gm_surface_open",
+          "gm_surface_visible",
+          "gm_surfaces_claim",
+          "gm_surfaces_extent",
+          "gm_surfaces_present",
+          "gm_texture_open",
+          "gm_validation_texture"
+        ],
+        "without_either_link_the_layer_presents_through_next_drawable": [
+          "gm_counts_add",
+          "gm_counts_since",
+          "gm_directory_capacity",
+          "gm_directory_edit",
+          "gm_directory_empty",
+          "gm_directory_next",
+          "gm_feedback_cancel",
+          "gm_feedback_collect",
+          "gm_feedback_commit",
+          "gm_feedback_ticket",
+          "gm_layer_drop",
+          "gm_layer_open",
+          "gm_layer_raw",
+          "gm_layers_capacity",
+          "gm_layers_edit",
+          "gm_layers_empty",
+          "gm_layers_find",
+          "gm_native_claim",
+          "gm_native_handler",
+          "gm_native_texture",
+          "gm_object_resolve",
+          "gm_pacing_source",
+          "gm_pacing_status",
+          "gm_probe_step",
+          "gm_queue_scan",
+          "gm_queue_serial",
+          "gm_scope_event",
+          "gm_scope_open",
+          "gm_surface_drawable",
+          "gm_surface_missing",
+          "gm_surface_observe",
+          "gm_surface_open",
+          "gm_surface_visible",
+          "gm_surfaces_claim",
+          "gm_surfaces_extent",
+          "gm_surfaces_present",
+          "gm_texture_open",
+          "gm_validation_texture"
+        ]
+      },
+      "src/pacing_fault_tests.rs": {
+        "a_layer_paced_by_one_device_is_refused_by_another": [
+          "gm_layer_drop",
+          "gm_layer_open",
+          "gm_layer_raw",
+          "gm_layers_capacity",
+          "gm_layers_edit",
+          "gm_layers_find",
+          "gm_link_begin",
+          "gm_link_deliver",
+          "gm_link_detached",
+          "gm_native_claim",
+          "gm_pacing_join",
+          "gm_pacing_rate",
+          "gm_pacing_source",
+          "gm_pacing_take",
+          "gm_probe_step",
+          "gm_report_ns",
+          "gm_surface_open",
+          "gm_surface_visible",
+          "gm_surfaces_claim",
+          "gm_surfaces_extent"
+        ],
+        "a_host_drawable_is_refused_while_the_pacer_owns_the_layer": [
+          "gm_layer_drop",
+          "gm_layer_open",
+          "gm_layer_raw",
+          "gm_layers_capacity",
+          "gm_layers_edit",
+          "gm_layers_find",
+          "gm_link_begin",
+          "gm_link_deliver",
+          "gm_link_detached",
+          "gm_native_claim",
+          "gm_pacing_join",
+          "gm_pacing_rate",
+          "gm_pacing_source",
+          "gm_probe_step",
+          "gm_report_ns",
+          "gm_surface_open",
+          "gm_surfaces_claim",
+          "gm_surfaces_extent"
+        ],
+        "a_failed_invalidation_is_reported_and_the_layer_acquires_nothing": [
+          "gm_counts_add",
+          "gm_counts_since",
+          "gm_directory_capacity",
+          "gm_directory_edit",
+          "gm_directory_empty",
+          "gm_directory_next",
+          "gm_feedback_cancel",
+          "gm_feedback_collect",
+          "gm_feedback_commit",
+          "gm_feedback_ticket",
+          "gm_layer_drop",
+          "gm_layer_open",
+          "gm_layer_raw",
+          "gm_layers_capacity",
+          "gm_layers_edit",
+          "gm_layers_empty",
+          "gm_layers_find",
+          "gm_link_begin",
+          "gm_link_deliver",
+          "gm_link_detached",
+          "gm_native_claim",
+          "gm_native_handler",
+          "gm_native_message",
+          "gm_native_texture",
+          "gm_object_resolve",
+          "gm_pacing_join",
+          "gm_pacing_rate",
+          "gm_pacing_source",
+          "gm_pacing_status",
+          "gm_pacing_take",
+          "gm_probe_step",
+          "gm_queue_scan",
+          "gm_queue_serial",
+          "gm_report_ns",
+          "gm_scope_event",
+          "gm_scope_open",
+          "gm_surface_drawable",
+          "gm_surface_missing",
+          "gm_surface_observe",
+          "gm_surface_open",
+          "gm_surface_visible",
+          "gm_surfaces_claim",
+          "gm_surfaces_extent",
+          "gm_surfaces_present",
+          "gm_texture_open",
+          "gm_validation_texture"
+        ],
+        "a_failed_join_is_reported_and_the_layer_acquires_nothing": [
+          "gm_counts_add",
+          "gm_counts_since",
+          "gm_directory_capacity",
+          "gm_directory_edit",
+          "gm_directory_empty",
+          "gm_directory_next",
+          "gm_feedback_cancel",
+          "gm_feedback_collect",
+          "gm_feedback_commit",
+          "gm_feedback_ticket",
+          "gm_layer_drop",
+          "gm_layer_open",
+          "gm_layer_raw",
+          "gm_layers_capacity",
+          "gm_layers_edit",
+          "gm_layers_empty",
+          "gm_layers_find",
+          "gm_link_begin",
+          "gm_link_deliver",
+          "gm_native_claim",
+          "gm_native_handler",
+          "gm_native_texture",
+          "gm_object_resolve",
+          "gm_pacing_join",
+          "gm_pacing_rate",
+          "gm_pacing_source",
+          "gm_pacing_status",
+          "gm_pacing_take",
+          "gm_probe_step",
+          "gm_queue_scan",
+          "gm_queue_serial",
+          "gm_report_ns",
+          "gm_scope_event",
+          "gm_scope_open",
+          "gm_surface_drawable",
+          "gm_surface_missing",
+          "gm_surface_observe",
+          "gm_surface_open",
+          "gm_surface_visible",
+          "gm_surfaces_claim",
+          "gm_surfaces_extent",
+          "gm_surfaces_present",
+          "gm_texture_open",
+          "gm_validation_texture"
+        ],
+        "a_refused_resume_is_a_fault_at_once": [
+          "gm_layer_drop",
+          "gm_layer_open",
+          "gm_layer_raw",
+          "gm_layers_capacity",
+          "gm_layers_edit",
+          "gm_layers_find",
+          "gm_link_begin",
+          "gm_link_deliver",
+          "gm_link_detached",
+          "gm_native_claim",
+          "gm_native_message",
+          "gm_pacing_join",
+          "gm_pacing_rate",
+          "gm_pacing_source",
+          "gm_pacing_take",
+          "gm_probe_step",
+          "gm_report_ns",
+          "gm_surface_open",
+          "gm_surface_visible",
+          "gm_surfaces_claim",
+          "gm_surfaces_extent"
+        ],
+        "a_rejected_frame_rate_is_reported": [
+          "gm_layer_drop",
+          "gm_layer_open",
+          "gm_layer_raw",
+          "gm_layers_capacity",
+          "gm_layers_edit",
+          "gm_layers_find",
+          "gm_link_begin",
+          "gm_link_deliver",
+          "gm_link_detached",
+          "gm_native_claim",
+          "gm_native_message",
+          "gm_pacing_join",
+          "gm_pacing_rate",
+          "gm_pacing_source",
+          "gm_probe_step",
+          "gm_report_ns",
+          "gm_surface_open",
+          "gm_surfaces_claim",
+          "gm_surfaces_extent"
+        ],
+        "a_throwing_presented_handler_is_recorded": [
+          "gm_layer_drop",
+          "gm_layer_open",
+          "gm_layer_raw",
+          "gm_layers_capacity",
+          "gm_layers_edit",
+          "gm_layers_find",
+          "gm_native_claim",
+          "gm_native_message",
+          "gm_probe_step",
+          "gm_surface_open",
+          "gm_surfaces_claim",
+          "gm_surfaces_extent"
+        ],
+        "a_link_without_updates_releases_its_claim_on_detach_loss_and_drop": [
+          "gm_directory_clear",
+          "gm_layer_drop",
+          "gm_layer_open",
+          "gm_layer_raw",
+          "gm_layers_capacity",
+          "gm_layers_clear",
+          "gm_layers_edit",
+          "gm_layers_find",
+          "gm_link_detached",
+          "gm_native_claim",
+          "gm_pacing_claim",
+          "gm_pacing_join",
+          "gm_pacing_rate",
+          "gm_pacing_source",
+          "gm_probe_step",
+          "gm_report_ns",
+          "gm_surface_open",
+          "gm_surfaces_claim",
+          "gm_surfaces_extent"
+        ]
+      },
       "src/validation_tests.rs": {
         "stable_draw_state_checks_once_per_pass": [
           "gm_directory_find",
@@ -2402,6 +2831,9 @@
       "texture_upload_spans_two_staging_runs_with_padding",
       "steady_indexed_indirect_frames_make_zero_allocations",
       "rate: gm_observe_scheduled_range",
+      "pacing: a_link_that_fails_to_start_leaves_the_layer_on_next_drawable",
+      "pacing: without_the_link_class_the_layer_presents_through_next_drawable",
+      "pacing: taking_an_update_resumes_a_paused_link",
       "pacing: a_callback_begun_before_a_pause_is_retired_after_the_resume",
       "pacing: m3_preferred_frame_latency_validation_and_delivery",
       "layers: layer_presents_on_the_frame_command_buffer",
