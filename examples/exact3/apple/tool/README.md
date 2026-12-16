@@ -115,7 +115,7 @@ the Rust reference lifetimes.
 The top-level oracle has 301 Rust reference lines, 69 Rust adapter lines
 and 3,088 Python, shell and JavaScript lines. The controls oracle has
 668, 42 and 952 respectively. The selection oracle has 3,856, 1,602 and
-4,714. Catalogue has 1,852, 2,641 and 6,660. These counts include adapter
+4,714. Catalogue has 1,859, 2,662 and 6,786. These counts include adapter
 tools and exclude vectors, evidence and generated bindings.
 The vendored core-plan table adapter adds 216 upstream Rust lines.
 Generated ABI bindings and compiled products stay in scratch. See

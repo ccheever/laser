@@ -13,9 +13,9 @@ The 34 groups account for all 274 assigned files and 117,666 Rust lines.
 | 3 | 0 | 0 | 0 | 0 |
 | 4 | 0 | 0 | 0 | 0 |
 
-Catalogue store, remote and compiler input audit are complete at rung 2.
-The main catalogue is partial. All requested shared interfaces are published or adopted.
-Across the crate 28 files are complete (9,497 lines), 11 partial (7,139 lines)
+All four catalogue source files are complete at rung 2. All four test files
+have replayed inputs. All requested shared interfaces are published or adopted.
+Across the crate 29 files are complete (10,936 lines), 10 partial (5,700 lines)
 and 37 replayed (11,473 lines). The remaining 198 files are untouched.
 The supplemental device publication and the full joined audit are in progress.
 Rung 3 remains open. The stock Swift
@@ -1792,3 +1792,33 @@ private paths succeeded, and both refusals matched the linked Cargo
 example byte for byte. See catalogue/oracle/helper-cases.json.
 All four catalogue test files have now been replayed. The ordinary
 gate repeats the stock probe through Cargo after publication.
+
+## Read ordering on the updated graph
+
+Native and Wasm both built the 519 sources with the added read cursors.
+Each recorded 16,986 approved and 9,629 residual sites. Wasm exposed
+939 functions and passed five calls. The focused command ran 118 cases
+on all three arms. Stock and linked operations matched on 115 inputs.
+All four skipped or discarded calls changed the expected behavior.
+See joined-reads.json and catalogue/oracle/read-traces.json.
+
+The read file and its two consumers received 40 mutations each. Of
+these 120 edits, 119 were refused and one had an existing equivalence.
+The 37 current ledger entries now contain 4,810 trials, 4,730 refused
+and 80 explained. They supersede the earlier three entries. The
+historical and current counts must not be added together. The full
+audit started before this change and still uses the earlier graph.
+
+## Catalogue file handoff
+
+The updated standalone catalogue check passed 1,783 main, 50 metadata,
+27 Cargo row, 60 freshness and 85 audit-plan cases on all three arms and
+Wasm. The standalone library has 902 approved and 420 residual sites.
+See the read_update entry in catalogue/evidence.json. It distinguishes
+the new build and request traces from the earlier end-to-end comparisons.
+
+All eight files now have rung 2 evidence. The module still uses native
+storage for returned Rust values, file descriptors and process handles.
+K controls classification, sequencing, verification, publication and
+release. The combined checker and supplemental SDK archive comparison
+remain in progress. The stock failures above preclude a clean test claim.

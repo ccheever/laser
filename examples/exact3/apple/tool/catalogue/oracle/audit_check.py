@@ -11,6 +11,7 @@ import input_overlay
 import plan_generated
 import plan_tests
 import watch_tests
+import read_traces
 
 
 def run():
@@ -25,6 +26,7 @@ def run():
     assert body.encode()==(folder/"apple_join.lsrk").read_bytes()
     adapters=Path(__file__).resolve().parent/"adapter"
     records={}
+    records["read_traces"]=read_traces.check(folder/"read-traces",folder/"abi/apple_join.rs",folder/"libat.a")
     records["watch_traces"]=watch_tests.linked_traces(folder/"watch-traces",folder/"abi/apple_join.rs",folder/"libat.a")
     for label,kinds in [("providers","manifest host audit rule normalize record read visit configuration fresh"),
                         ("planner","plan read visit normalize"),

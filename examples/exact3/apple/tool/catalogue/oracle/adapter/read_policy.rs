@@ -37,36 +37,57 @@ impl ReadFiles {
             home.is_some(),
             self.ancestor_cargo_home.is_some(),
         ).expect("K read action");
-        self.watch(path)?;
-        let bytes = fs::read(path)?;
-        if action & 1 != 0 {
-            self.watch_config_chain(path)?;
+        let mut phase = 0;
+        let mut failure = None;
+        let mut bytes = None;
+        loop {
+            phase = crate::at_bridge::at_catalogue_read_step(phase, action, failure.is_none()).unwrap();
+            failure = match phase {
+                1 => self.watch(path).err(),
+                2 => fs::read(path).map(|data| bytes = Some(data)).err(),
+                3 => self.watch_config_chain(path).err(),
+                4 => {
+                    let name = path.file_name().unwrap().to_str().unwrap();
+                    self.cargo_home_configs.borrow_mut().push((name.to_owned(), bytes.as_ref().unwrap().clone()));
+                    None
+                }
+                5 => return Ok(bytes.unwrap()),
+                6 => return Err(failure.unwrap()),
+                _ => unreachable!("invalid file read request"),
+            };
         }
-        if action & 2 != 0 {
-            let name = path.file_name().unwrap().to_str().unwrap();
-            self.cargo_home_configs.borrow_mut().push((name.to_owned(), bytes.clone()));
-        }
-        Ok(bytes)
     }
 
     pub(super) fn configured(&self, loaded: &[PathBuf]) -> Result<()> {
         let snapshot = self.snapshot.borrow();
         let mut data = Vec::new();
         let mut cuts = vec![0];
-        for file in snapshot.present() {
-            data.extend(at_normal_key(file));
-            cuts.push(u32::try_from(data.len()).map_err(|e| e.to_string())?);
+        let mut present = snapshot.present().into_iter();
+        let mut cursor = [0];
+        let count = loaded.len().try_into().map_err(|e: std::num::TryFromIntError| e.to_string())?;
+        let mut phase = 0;
+        let mut observed = 0;
+        loop {
+            phase = crate::at_bridge::at_catalogue_key_step(phase, observed, count, &mut cursor).unwrap();
+            observed = match phase {
+                1 => match present.next() {
+                    None => 0,
+                    Some(file) => {
+                        data.extend(at_normal_key(file));
+                        cuts.push(u32::try_from(data.len()).map_err(|e| e.to_string())?);
+                        1
+                    }
+                },
+                2 => {
+                    let query = at_normal_key(&loaded[cursor[0] as usize]);
+                    let step = crate::at_bridge::at_catalogue_key_lookup(&data, &cuts, &query).unwrap();
+                    step
+                }
+                3 => return Ok(()),
+                4 => return Err(at_read_issue(8, &loaded[cursor[0] as usize].display().to_string()).into()),
+                _ => unreachable!("invalid path table request"),
+            };
         }
-        for file in loaded {
-            let query = at_normal_key(file);
-            let step = crate::at_bridge::at_catalogue_key_lookup(&data, &cuts, &query).unwrap();
-            match step {
-                1 => (),
-                2 => return Err(at_read_issue(8, &file.display().to_string()).into()),
-                _ => unreachable!("invalid path table"),
-            }
-        }
-        Ok(())
     }
 
     pub(super) fn unchanged(&self) -> Result<()> {

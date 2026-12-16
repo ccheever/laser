@@ -41,7 +41,8 @@ def verify(original, linked):
         assert marker not in linked, marker
     for entry in ("at_catalogue_handoff", "at_publish_next", "at_publish_recipe",
                   "at_host_build_next", "at_catalogue_compile", "at_runtime_loader",
-                  "at_host_metadata", "at_cargo_row", "at_catalogue_manifest"):
+                  "at_host_metadata", "at_cargo_row", "at_catalogue_manifest",
+                  "at_watch_next", "at_catalogue_read_step", "at_catalogue_key_step"):
         assert re.search(r"::" + entry + r"\(", linked), entry
     return dict(original=len(expected), forwarded=sorted(allowed), folded=["recipe_directory"],
                 sha256=hashlib.sha256(linked.encode()).hexdigest())

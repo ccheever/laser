@@ -4,6 +4,13 @@ use std::os::unix::ffi::OsStrExt;
 type Result<T>=std::result::Result<T,Box<dyn std::error::Error>>;
 fn hex(b:&[u8])->String {b.iter().map(|v|format!("{v:02x}")).collect()}
 fn record(role:&str,path:&Path) {println!("{role}:{}",hex(path.as_os_str().as_bytes()));}
+fn observation(role:&str,p:&Path,step:usize)->std::io::Result<()> {
+    record(role,p);
+    if std::env::args_os().nth(2).unwrap()==step.to_string().as_str() {
+        return Err(std::io::Error::other(format!("{role} failed")));
+    }
+    Ok(())
+}
 mod fs {
     use super::*;
     pub fn canonicalize(p:&Path)->std::io::Result<PathBuf> {
@@ -13,7 +20,7 @@ mod fs {
         println!("canonical:{value}");
         Ok(value.into())
     }
-    pub fn read(p:&Path)->std::io::Result<Vec<u8>> {record("read",p);Ok(b"content".to_vec())}
+    pub fn read(p:&Path)->std::io::Result<Vec<u8>> {observation("read",p,2)?;Ok(b"content".to_vec())}
 }
 mod original {
     use super::*;
@@ -40,8 +47,8 @@ mod original {
         cargo_home_configs:RefCell<Vec<(String,Vec<u8>)>>,
     }
     impl ReadFiles {
-        fn watch(&self,p:&Path)->std::io::Result<()> {record("watch",p);Ok(())}
-        fn watch_config_chain(&self,p:&Path)->std::io::Result<()> {record("chain",p);Ok(())}
+        fn watch(&self,p:&Path)->std::io::Result<()> {observation("watch",p,1)}
+        fn watch_config_chain(&self,p:&Path)->std::io::Result<()> {observation("chain",p,3)}
     }
     include!("read_original.rs");
     pub(super) fn run()->Result<()> {

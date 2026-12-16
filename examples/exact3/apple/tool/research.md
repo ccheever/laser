@@ -747,3 +747,17 @@ on a second pass. In a disposable copy I changed the watch generator,
 raw vector spacing, focus driver, K whitespace and explanation table
 separately. Each invalidated the watch entry. Restoring each file made
 it reusable. The focus run itself passed 86 cases on all three builds.
+
+### Read and configuration order
+
+The path classification actions specified which reads required tracking,
+but the shim still issued watch and read calls in sequence and iterated
+the loaded path list. I moved both sequences into K. The new stock
+fixtures retain the original methods and supply failures at the
+filesystem interface. There are 83 read traces, nine directory and file
+verification traces, and 23 loaded-path comparisons. They include five
+failures with explicit cancellation of later requests. The uninstrumented
+adapter produced all 115 exact traces. Four skip and discard probes
+changed the trace or the returned error. All 20 sampled mutations in
+the two new functions failed. One older release-suffix mutation in the
+40-sample read suite is equivalent. See mutation-survivors.tsv.

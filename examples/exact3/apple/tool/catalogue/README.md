@@ -3,8 +3,8 @@
 The catalogue owns archive preparation, the machine store and publication.
 Its eight Rust paths stay together. The sibling catalogue_inputs group
 owns input discovery, the recipe list and snapshot verification. The
-[lead handoff](../PLAN.md) defines the boundary. This table reserves
-interfaces. The [coverage rows](coverage.csv) record what runs in K.
+[lead handoff](../PLAN.md) defines the boundary. This table maps
+the implemented interfaces. The [coverage rows](coverage.csv) record what runs in K.
 
 | Rust entry | K counterpart | Owner and result |
 | --- | --- | --- |
@@ -15,7 +15,7 @@ interfaces. The [coverage rows](coverage.csv) record what runs in K.
 | compile_resident, compile_resident_in, compile_resident_with | at_catalogue_resident, at_catalogue_resident_path, at_catalogue_resident_text | One attempt owns its candidate directory and compiler request. |
 | CARGO_CONFIG_LOG | at_catalogue_resident_text(1, …) | The catalogue defines the log name once. |
 | ResidentInputs, marker, verify | AtResidentInputs, at_resident_hold, at_resident_reopen, at_resident_release | A resident retains the lock until verification finishes and the caller releases it. |
-| ReadFiles, with_cargo_home, watch, read, freeze_cargo_home, unchanged, configured | AtReadFiles, at_home_candidate, at_chain_step, at_catalogue_read_action, at_freeze_step, at_catalogue_unchanged, at_catalogue_key_path and at_catalogue_key_lookup | The read job owns paths, watched identity, metadata, configuration order and snapshot handle. It releases descriptors on exit. |
+| ReadFiles, with_cargo_home, watch, read, freeze_cargo_home, unchanged, configured | AtReadFiles, at_home_candidate, at_chain_step, at_catalogue_read_action, at_catalogue_read_step, at_catalogue_key_step, at_freeze_step, at_catalogue_unchanged, at_catalogue_key_path and at_catalogue_key_lookup | The read job owns paths, watched identity, metadata, configuration order and snapshot handle. It releases descriptors on exit. |
 | host_commands, host_recipes, prepare_host, host_artifacts | at_host_build_word, at_host_metadata, at_host_build_next, at_catalogue_host_artifacts | The job retains three Cargo streams in recipe order. It publishes one complete AtHostInputs or the first error. |
 | publish, publish_with_compiler | at_publish_next, at_publish_recipe, at_publish_note | The publisher sequences restoration, compilation, validation, commit and cleanup. |
 | read, private_prebuilt, fixture_directory | at_catalogue_handoff, at_catalogue_display and at_catalogue_prepare | The job retains the first error or returns the private or keyed directory. |
@@ -58,7 +58,7 @@ Run ./check.sh for the Rust reference, linked comparison and mutations.
 The original functions are compiled by path on macOS. This exercises
 the non-Unix implementation without changing the target of the crate.
 
-The catalogue harness has 1,852 Rust reference and probe lines, 2,641 Rust adapter lines and 6,660 Python, JavaScript and shell lines. Counts exclude vectors and generated bindings.
+The catalogue harness has 1,859 Rust reference and probe lines, 2,662 Rust adapter lines and 6,786 Python, JavaScript and shell lines. Counts exclude vectors and generated bindings.
 
 ## Cargo arguments
 
@@ -382,3 +382,19 @@ tab-separated logs and the eight follow-up runs. The archived scripts
 listed there are those still present in the scratch copies. The replay
 hashes in sweeps.json describe the current checker. A new sweep changes
 the current evidence and leaves that historical record intact.
+
+### Sequencing watched reads
+
+The borrowed path and home observations first determine a fixed action.
+at_catalogue_read_step requests a watch, a file read, any required chain
+lookup and retention of an external home configuration. The first error
+returns to the caller before another operation can run. The host retains
+the original io::Error and bytes until K publishes one of them.
+
+at_catalogue_key_step drains present paths before it requests a loaded
+path by index. A missing entry stops the cursor on the first rejected
+name. The next parent is never canonicalized. The joined audit checks
+the production shim with a scripted filesystem, including errors during
+watch, read and chain traversal. A separate executable skips the first
+K request or discards its answer for each cursor. Both faults must
+change the request log or final result while stock stays unchanged.

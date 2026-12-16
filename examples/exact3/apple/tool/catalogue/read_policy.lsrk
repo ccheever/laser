@@ -76,3 +76,38 @@ pub fn at_catalogue_read_error(issue: u32, detail: Slice[u8], edit dst: Slice[u8
 	if issue==6: return at_audit_path_emit(a: b"development host input ", b: detail, c: b" changed during rebuild; retry open ios", d: b"", edit dst:)
 	if issue==8: return at_audit_path_emit(a: b"Cargo read configuration ", b: detail, c: b" the resident key did not; retry open ios", d: b"", edit dst:)
 	return 0
+
+// Read requests run in source order. 1 watch, 2 read, 3 watch the
+// configuration chain, 4 retain the home copy, 5 publish, 6 propagate.
+// The classification is fixed before the first host operation.
+@export_abi
+pub fn at_catalogue_read_step(phase, action: u32, ok: bool) -> u32:
+	if action>3 or phase>4: return 0
+	if phase==0: return 1
+	if not ok: return 6
+	if phase==1: return 2
+	if phase==2 and (action&1)!=0: return 3
+	if phase!=4 and (action&2)!=0: return 4
+	return 5
+
+// 1 consume the next present snapshot path, 2 check one loaded path,
+// 3 complete, 4 fail at the cursor. The iterator and its borrowed names
+// stay with the caller. Nothing after a missing key gets canonicalized.
+@export_abi
+pub fn at_catalogue_key_step(phase, observed, loaded: u32, edit cursor: Slice[u32]) -> u32:
+	facets no_gc
+	if cursor.len==0: return 0
+	if phase==0:
+		cursor[0]=0
+		return 1
+	if phase==1:
+		if observed==1: return 1
+		if observed!=0: return 0
+	else if phase==2:
+		if cursor[0]>=loaded: return 0
+		if observed==2: return 4
+		if observed!=1: return 0
+		cursor[0]+=1
+	else: return 0
+	if cursor[0]<loaded: return 2
+	return 3

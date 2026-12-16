@@ -1255,5 +1255,47 @@
       "comparisons": 101
     }
   },
-  "rung3": false
+  "rung3": false,
+  "read_update": {
+    "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "compiler_sha256": "a188308cf233977d062e1c5709aab5a4adf593276998e8f1fc262d243f518595",
+    "checker_sha256": "adf4a3a2230b6f9de4113cf46a40d424abd995bad94350214793db3e6830fed2",
+    "host": "macOS-27.2.1-arm64-arm-64bit",
+    "exact3_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+    "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+    "command": "cd catalogue && ./check.sh build",
+    "scope": "Later read and lookup protocol build. The original full run above predates the added requests.",
+    "native": {
+      "approved": 902,
+      "residual": 420,
+      "source_sha256": "1e86b4b42d90262527da4e85abf2991d1356e3ad07fa04895c1ab46777c70b87"
+    },
+    "wasm": {
+      "approved": 34661,
+      "residual": 6914,
+      "source_sha256": "4a44f3c6080ab0d7b84be56f9a354082b2e31e6cba1c12c7a5afc96627d8b9da"
+    },
+    "all_three_arms_and_wasm": {
+      "main": 1783,
+      "metadata": 50,
+      "cargo_rows": 27,
+      "fresh": 60,
+      "plan": 85
+    },
+    "cases_per_build": 2005,
+    "sweeps": {
+      "seeded": 4810,
+      "refused": 4730,
+      "equivalent": 80
+    },
+    "files": {
+      "oracle/read-traces.json": "c32a6f0fa80ab8f32d84ef2bed7134bf7ae71895341bafdfa228796d9cdfcf0c",
+      "oracle/watch-traces.json": "57d2cdf7a3337fa5944a551c5a65b71f3ad6572a432e380bcf7c466f14c5e898",
+      "oracle/helper-cases.json": "d9689851f1dc4a8d3424c03ee09e9f750259acd0fdd6e6fb80924944d8e6879e",
+      "oracle/initial-cases.json": "53736f9557c734d58f65573aabb59c37ea8843d48ab08d83fb828934c9d8a446",
+      "oracle/sweeps.json": "bdb94bec793e31f723a45a5189fb606b0f008d3519e275a1af6a1d4c2a222f25",
+      "../joined-reads.json": "e847ff6fa4b301e59ad155abfd86de80a2f16827a86661dc22b9b8f2d547e4c5"
+    },
+    "rung3": false
+  }
 }
