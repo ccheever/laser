@@ -70,3 +70,4 @@ ce_take_clipboard_writes	true,1,true,1	2
 ce_take_haptics	b""	255
 ce_update_host_facts	false,true,2	45
 ce_work_events	true,true	true
+ce_data_page_request	9,false,false,false,0,true	1
