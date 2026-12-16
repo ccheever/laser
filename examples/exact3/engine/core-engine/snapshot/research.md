@@ -225,3 +225,31 @@ budget during reference validation. The separate check found no errors
 or unchecked references. The unchanged full gate passed on retry in
 6.47 seconds, including all 22 budget tests and 2,169 references in 328
 LLP documents.
+
+## Shared storage on 3214567e
+
+Both source rows use one imported declaration of each shared record.
+The private owner uses the same helpers as the shared tests. An ordinary
+combined build lacks the generated Rust host module. Selecting the owner
+along with the native build excludes the explicit target flag. The
+combined 184-file source with that flag change built and passed the ten
+stock vector replays through the generated Rust interface. The lead owns
+the combined launch command. See NOTES.md for the exact option.
+
+A clean copy of the eight production inputs, their local dependencies,
+the shared providers, base 006 text and JSON, and the Python build driver
+verified and built with an empty compiler cache and absent RUST_TREE.
+The joined source had 1,254 approved sites and 746 residual checks per
+target. The standalone owner had 312 approved and 121 residual sites.
+The Wasm tests instantiate the owner from K. The persistent generated
+session interface is native only.
+
+A test with 4,097 frames exposed a detached JavaScript DataView after
+Wasm arena growth. The harness now obtains a fresh view when reading
+the result. The deep test checks a distant binding, a slot at the
+outermost link and a maximum-width node ID. Other tests cover short
+frame export, an undersized operation loan, zero-valued caller and arm
+IDs, interleaved collection links, the list cap, a duplicate region and
+failure to apply before publication. The initial sweep accepted removal
+of the guard on reading the unpublished dark flag. The replay now reads
+that flag before and after publication.

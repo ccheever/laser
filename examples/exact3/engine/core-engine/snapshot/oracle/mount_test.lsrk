@@ -26,7 +26,7 @@ pub fn test_ce_snapshot_branch() -> bool:
 pub fn test_ce_snapshot_identity() -> bool:
 	var s: CeSnapshotMount=CeSnapshotMount()
 	if not s.begin() or s.mount(node:0,leaf:0,tuple:7)!=1: return false
-	if s.resolve(node:1)!=0 or not s.publish(identity:true,applied:false): return false
+	if s.dark() or s.resolve(node:1)!=0 or not s.publish(identity:true,applied:false): return false
 	if s.publish(identity:true,applied:true) or s.mount(node:1,leaf:0,tuple:1)!=0: return false
 	return s.resolve(node:1)==1 and s.reverse(view:1,strict:true)==1 and not s.dark()
 
@@ -132,3 +132,45 @@ pub fn test_ce_snapshot_storage_edges() -> bool:
 	if s.set_tuple(id:1,tuple:2) or s.note(text:1) or s.activate(region:1,arm:0,present:0,caller:0)!=0: return false
 	if s.put_token(id:1,style:1,text:4,labels:bad.as_slice()) or s.list_add(id:1,index:0,root:1): return false
 	return s.enter(prev:0,definition:0,arm:0,has_arm:0,leaf:0,caller:0,has_caller:0)==0
+
+pub fn test_ce_snapshot_deep_chain() -> bool:
+	facets fuel
+	var s: CeSnapshotMount=CeSnapshotMount()
+	if not s.begin(): return false
+	let root=s.push_frame(prev:0,tag:1,region:4294967295,position:4294967295,value:7,key_text:8,key_value:9,definition:0,caller:0)
+	if not s.bind(leaf:root,kind:4,key:4294967295,payload:11): return false
+	var leaf=root
+	var head: u32=0
+	for i in 0..<4096:
+		head=s.enter(prev:head,definition:i,arm:0,has_arm:1,leaf:,caller:0,has_caller:1)
+		leaf=s.push_frame(prev:leaf,tag:3,region:i,position:0,value:0,key_text:0,key_value:0,definition:i,caller:0)
+		if head==0 or leaf==0: return false
+	if s.branch_depth(leaf:)!=4097 or s.lookup(leaf:,kind:4,key:4294967295)!=11: return false
+	var link: FixedArray[u32,5]=fixed_new()
+	if s.slot(head:,definition:0,edit dst:link.as_mut_slice())!=1 or link[0]!=0 or link[2]!=root: return false
+	if s.mount(node:4294967295,leaf:,tuple:4294967295)!=1: return false
+	if not s.pair(node:4294967295,view:1) or not s.publish(identity:false,applied:false): return false
+	return s.resolve(node:4294967295)==1 and s.reverse(view:1,strict:true)==4294967295
+
+pub fn test_ce_snapshot_short_loans() -> bool:
+	var s: CeSnapshotMount=CeSnapshotMount()
+	if not s.begin(): return false
+	let leaf=s.push_frame(prev:0,tag:1,region:2,position:3,value:11,key_text:6,key_value:12,definition:0,caller:0)
+	if not s.bind(leaf:,kind:4,key:0,payload:2): return false
+	var links: FixedArray[u32,7]=fixed_new()
+	var short: FixedArray[u32,1]=fixed_new()
+	var long: FixedArray[u32,2]=fixed_new()
+	var entries: FixedArray[u32,4]=fixed_new()
+	var steps: FixedArray[u32,3]=fixed_new()
+	links[0]=55
+	if s.read_scope(leaf:,query:1,key:0,rooted:false,edit links:links.as_mut_slice(),edit payloads:short.as_mut_slice(),edit entries:entries.as_mut_slice().take_mut(3))!= -2: return false
+	if links[0]!=55 or short[0]!=0 or entries[0]!=0: return false
+	if s.path(leaf:,rendered:false,edit links:links.as_mut_slice(),edit keys:short.as_mut_slice(),edit steps:steps.as_mut_slice().take_mut(2))!= -1: return false
+	if s.path(leaf:,rendered:false,edit links:links.as_mut_slice(),edit keys:long.as_mut_slice(),edit steps:steps.as_mut_slice())!= -2: return false
+	if s.path(leaf:2,rendered:false,edit links:links.as_mut_slice(),edit keys:short.as_mut_slice(),edit steps:steps.as_mut_slice())!= -2: return false
+	if s.path(leaf:0,rendered:false,edit links:links.as_mut_slice(),edit keys:short.as_mut_slice(),edit steps:steps.as_mut_slice())!= -2: return false
+	if s.path(leaf:,rendered:false,edit links:links.as_mut_slice(),edit keys:short.as_mut_slice().take_mut(0),edit steps:steps.as_mut_slice())!= -2: return false
+	if s.mount(node:0,leaf:,tuple:0)!=1 or not s.publish(identity:true,applied:false): return false
+	if s.bind(leaf:,kind:4,key:0,payload:3) or s.list_begin(id:1,count:0): return false
+	if s.push_frame(prev:leaf,tag:3,region:0,position:0,value:0,key_text:0,key_value:0,definition:0,caller:0)!=0: return false
+	return s.lookup(leaf:,kind:4,key:0)==2 and not s.batch(edit dst:entries.as_mut_slice().take_mut(0))

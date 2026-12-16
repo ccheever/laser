@@ -107,7 +107,7 @@ No separate Rust test file belongs to this assignment.
 | --- | --- | --- |
 | helpers.rs | Parses the whole address, strips row decorations, formats all key types, validates initial values, constructs typed defaults and viewport records, resolves prior-resource links and produces placeholder flags. | Adapter projects the first tagged scalar and admitted plan columns, loans capacity and reifies returned bytes as Rust values. |
 | index.rs | Orders children, chooses first Each, groups scoped initializers, computes constant closure, selects programs, lowers cached and uncached steps, reports decoder errors and builds lazy two-word directories, symbol pools and first-match indexes. | The bridge projects plan columns and loans backing storage. It reifies typed children, Values and Rc arrays using the evaluator's handler table. |
-| builder.rs | Traverses node, region, use and slot edges, selects arms, shares frame links, builds view-parent paths, caps cold collections, formats fallback keys, schedules mode and binding passes and chooses token, reset and animation effects. | The bridge still evaluates subjects, arguments and initializers, converts properties, installs themes, records names during binding, resolves keyframes and emits typed style operations. Direct traversal replay consumes observed subjects. |
+| builder.rs | Traverses node, region, use and slot edges, selects arms, shares frame links, builds view-parent paths, caps cold collections, formats fallback keys, retains slot callers, batches operation handles, schedules mode and binding passes and chooses token, reset and animation effects. | The bridge still evaluates subjects, arguments and initializers, converts properties, installs themes, records names during binding, resolves keyframes and emits typed style operations. Direct traversal replay consumes observed subjects. |
 | harness.rs | Chooses session requests, errors, clock and dispatch sequencing, navigation causes, routing and window requests, landing eligibility, stalls, opened handle order, writes and journal sequencing. | Rust lends handles, converts typed errors and invokes the other owners' Session, routing, delivery, journal and window operations. A journal request uses the actual events and writes returned by those owners. |
 | mod.rs | Chooses static and committed slot values, pairs views by site and lexical keys, projects paths, reads frames, selects derive caches, filters tracked reads, decodes modes, searches visits and resolves live resource flags, tracked resource opcodes, mutation reads and authored names. | Rust retains the tree, live scope execution, session, route library, projection assembly and style accessors. eval_at in K resolves a frame handle only. Static inputs include results of initialization and route launch. |
 
@@ -174,10 +174,10 @@ arithmetic NaN payload. Serialized inputs and operands retain every bit
 including the sign of zero. Row-key formatting intentionally maps
 negative zero to 0, as in the Rust helper.
 
-The seven implementation files total 1,458 K lines. This excludes
+The eight implementation files total 1,734 K lines. This excludes
 vendor/ and 285 lines selected from it in support/. The Rust oracle
-and benchmark use 1,712 lines including 73 for the benchmark. The
-adapter adds 924 Rust and 251 Python lines. The remaining oracle
-scaffolding uses 444 Python, 17 shell, 15 JavaScript and 1,011 K test
+and benchmark use 1,884 lines including 73 for the benchmark. The
+adapter adds 1,158 Rust and 450 Python lines. The remaining oracle
+scaffolding uses 475 Python, 17 shell, 16 JavaScript and 1,187 K test
 lines. The launcher is 25 shell lines. Generated code and vector data
 are excluded from the source counts.

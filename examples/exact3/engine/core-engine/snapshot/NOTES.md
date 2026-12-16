@@ -12,8 +12,10 @@ archive does not emit host. In oracle/check.py keep --target=native64
 for verify. For the combined native build only, when the source contains
 owner CeSnapshotMount, pass --lean --owner CeSnapshotMount in place of
 --lean --target=native64. Keep --release, --emit-abi and --static-lib.
-3214567e refuses --target with --owner. Wasm is unchanged. A preview
-of the 184-file production join built with the owner flag in scratch.
+3214567e refuses --target with --owner. Wasm is unchanged. The 184-file production
+join built in scratch with the owner flag. The generated combined.rs and
+libcombined.a passed the same ten native vector replays as the separate
+snapshot archives.
 
 For the 488-line builder, CeDevBuilder now owns the operation sequence
 and CeDevSlotLink owns the lexical caller. The shared operation payload
