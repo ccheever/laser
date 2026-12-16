@@ -9,6 +9,9 @@ fn cp_window_cases_skip(entry: &'static str) -> bool {
         "launch" => 1,
         "window" => 2,
         "inspect" => 4,
+        "charge" => 8,
+        "lead" => 16,
+        "feedback" => 32,
         _ => unreachable!(),
     };
     SEEN.with(|seen| {

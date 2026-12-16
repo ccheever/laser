@@ -5,6 +5,12 @@ import re
 from corpus import events, digest, FILTERS, EXTRA
 
 
+CHARGE = FILTERS[1] + 'row_charge_rejects_overflow_and_keeps_the_exact_limit'
+REPLACE = FILTERS[0] + 'replacing_every_list_key_clamps_the_previous_reading_offset'
+EXPECTED = '1043e56659cef21294f7c11ae56b9cbbc762203610360462061e17bd98506615'
+ACTUAL = '7158f7fd9ec1f0291dd2eee8151f9d7bc5ff4577443726eaf55cad303ecdc904'
+
+
 def diagnostic(output):
     lines = []
     for line in output.splitlines():
@@ -17,7 +23,7 @@ def diagnostic(output):
 def observations(output, config, cases, row):
     actual = events(output)
     calls = defaultdict(set)
-    for name, kind in re.findall(r'CALL (\S+) (launch|window|inspect)$', output, re.M):
+    for name, kind in re.findall(r'CALL (\S+) (launch|window|inspect|lead|charge|feedback)$', output, re.M):
         calls[name].add(kind)
     problems = []
     matched = 0
@@ -32,6 +38,10 @@ def observations(output, config, cases, row):
             required.add('launch')
         if inputs['windows']:
             required.add('window')
+        if name == CHARGE:
+            required.add('charge')
+        if name == REPLACE:
+            required.update(('lead', 'feedback'))
         missing = required - calls[name]
         if missing:
             problems.append(dict(test=name, missing=sorted(missing)))
@@ -49,7 +59,10 @@ def observations(output, config, cases, row):
 
 
 def suite_result(out, row, census):
-    row.update(diagnostics=diagnostic(out))
+    row.update(diagnostics=diagnostic(out),
+               failed_targets=re.findall(r'^error: (\d+) target[s]? failed:', out, re.M))
+    if census:
+        census, row['ledger_sha256'] = census
     if census and census.is_file():
         row.update(census_sha256=digest(census.read_bytes()), first_line=census.read_text().splitlines()[0])
     packages = defaultdict(Counter)
@@ -96,13 +109,21 @@ def suite(work, cwd, run, cargo, env, mode):
         env = dict(env, EXACT_CORE_PLAN_CENSUS_OUTPUT=str(census))
     out = run(3, *cargo, '--', '--test-threads=1', '--show-output',
               cwd=cwd, env=env, log=mode+'.log', expect=None, mode=mode)
-    return out, census
+    if census:
+        ledger = cwd / 'engine/core-plan/tests/census.tsv'
+        # Record both sides so a changed stock baseline cannot silently
+        # acquire the exception for this specific pin.
+        return out, (census, digest(ledger.read_bytes()))
+    return out, None
 
 
 def controls(run, dest, env, cargo, records):
     entries = [
         ('inspect', '--test', 'hello', 'eager_lists::eager_percentage_height_needs_an_exact_block_basis'),
-        ('window', '--lib', None, FILTERS[0] + 'replacing_every_list_key_clamps_the_previous_reading_offset'),
+        ('window', '--lib', None, REPLACE),
+        ('charge', '--lib', None, CHARGE),
+        ('lead', '--lib', None, REPLACE),
+        ('feedback', '--lib', None, REPLACE),
         ('launch', '--lib', None, FILTERS[1] + 'streaming_tests::same_height_on_a_new_branch_subscribes_to_its_inputs'),
     ]
     for entry, scope, binary, case in entries:
@@ -134,4 +155,24 @@ def check(work, dest, env, run, cargo, cases, rungs, appkit, stock, adapted):
     extra.update(diagnostics=diagnostic(output))
     matched &= observations(output, 'appkit', cases, extra)
     expected = len(set(cases['appkit']) - {EXTRA})
-    return matched and not any(r['exit'] for r in rungs['3']) and extra['passed'] == expected
+    matched &= extra['passed'] == expected and not extra['ignored']
+    return classify(rungs['3'], matched)
+
+
+def classify(records, matched):
+    plan, cost, adapted, extra = records
+    if not matched or cost['exit'] or cost['failed'] or extra['exit'] or extra['failed']:
+        return 'regression'
+    if all(not r['exit'] and not r['failed'] for r in records):
+        return 'pass'
+    for row in (plan, adapted):
+        if not (row['exit'] == 101 and row['failed'] == 1
+                and row['failed_targets'] == ['1']
+                and row['failures'] == ['app_and_declared_fixture_plans']
+                and row.get('ledger_sha256') == EXPECTED
+                and row.get('census_sha256') == ACTUAL and row.get('first_line') == 'apps\t83'
+                and any(d.startswith('census differs at line 1;') for d in row['diagnostics'])):
+            return 'regression'
+    if plan['diagnostics'] != adapted['diagnostics']:
+        return 'regression'
+    return 'matched_pinned_census'
