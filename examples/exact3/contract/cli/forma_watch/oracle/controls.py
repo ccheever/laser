@@ -8,7 +8,7 @@ import re
 # absent fingerprint directory set admits its first identity.
 expected={
     'cli_fw_index':200,'cli_row_names':0,'cli_digest_of':64,
-    'cli_fw_render':0,'cli_fw_build':1,'cli_walk':2,'cli_fw_file':2,
+    'cli_fw_order':-2,'cli_fw_params_key':0,'cli_fw_render':0,'cli_fw_build':1,'cli_walk':2,'cli_fw_file':2,
     'cli_fw_fresh':2,'cli_fw_moved':True,'cli_params_design':False,
     'cli_app_params':True,'cli_slot_chains':False,'cli_walk_facts':2,
     'cli_sources_key':15,'cli_scrub_fold':True,'cli_fw_conflicts':0,

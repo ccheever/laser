@@ -109,7 +109,14 @@ def walk_port(s):
         String::from_utf8(dst).unwrap()''')
     s=s.replace('if params.0 != key {','if !fw::cli_app_params(params.0.as_bytes(),key.as_bytes()).unwrap() {')
     s=s.replace('if !matches!(&*slots, Some((of, _)) if std::rc::Rc::ptr_eq(of, &app)) {','if !fw::cli_slot_chains(slots.is_some(),u32::from(matches!(&*slots,Some((of,_)) if std::rc::Rc::ptr_eq(of,&app))),1).unwrap() {')
-    return s+'\n'+(adapter/'walk.rs').read_text()
+    s=s.replace('        out.sort();\n        out', '''        let order=watch_order(out.iter().map(|(p,t)|(p.as_path(),t.as_deref())),false);
+        let mut rows:Vec<_>=out.into_iter().map(Some).collect();
+        order.into_iter().map(|i|rows[i as usize].take().unwrap()).collect()''')
+    s=s.replace('            paths.sort();\n            paths.dedup();','''            let order=watch_order(paths.iter().map(|p|(p.as_path(),None)),true);
+            let paths:Vec<_>=order.into_iter().map(|i|paths[i as usize]).collect();''')
+    s=splice(s,'        let key = format!(\n            "{}{}"', '        let mut params =', '''        let key=params_key(&self.sources_key(),&self.walk().params_design(&self.dir));''')
+    assert 'paths.sort()' not in s and 'out.sort()' not in s
+    return s+'\n'+(adapter/'walk.rs').read_text()+'\n'+(base/'order_adapter.rs').read_text()
 
 def scrub_port(s):
     s=s.replace('request["open"] == json!(true) || self.scrub.as_ref().is_none_or(|b| b.files != seen)',

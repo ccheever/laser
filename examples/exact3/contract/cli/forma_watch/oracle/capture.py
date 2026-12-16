@@ -88,7 +88,7 @@ def run():
     ids={(r['case'],r['state']) for r in rows}
     assert len(ids)==len(rows)
     assert all((k,state) in ids for k,role in ids if role in ('before','after') for state in ('before','after'))
-    result['observations']=rows
+    result["observations"]=sorted(rows,key=lambda r:(r["case"],r["state"]))
     (lane.work/'input-replay.json').write_text(json.dumps(result,indent=2)+'\n')
     return result
 

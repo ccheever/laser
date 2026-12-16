@@ -31,7 +31,7 @@ def call(args,rung=0):
 
 def tests():
     guards=['walk','scrub','retention','fingerprint']
-    for name in ['keybytes','symbols','session']:
+    for name in ['keybytes','symbols','session','ordering']:
         if Path(name+'.lsrk').exists():guards+=[name,name+'_extra']
     return '\n'.join([replay.names(),replay.checker(),replay.retention(),replay.observations()]+[
         Path('oracle',g+'.lsrk').read_text() for g in guards])
@@ -92,7 +92,8 @@ def original():
     assert Path('oracle/checker.tsv').read_text()==events
     import probes
     probes.stage(work)
-    for name,count in [('keybytes',1114112),('symbols',1000000),('session',1000000)]:
+    for file in ('ordering.rs','order_adapter.rs'):shutil.copy(Path('oracle')/file,work)
+    for name,count in [('keybytes',1114112),('symbols',1000000),('session',1000000),('ordering',1000000)]:
         call(['rustc','--edition=2021','-O','--cfg','test',name+'.rs','-L','.','-l','static=watch'])
         call(['./'+name,str(count)],2)
         assert runs[-1]['random']>=1000000
@@ -146,7 +147,7 @@ evidence['oracle_source_hashes']={p.name:hashlib.sha256(p.read_bytes()).hexdiges
     for p in sorted((rust/'contract/cli/src').glob('forma_*.rs')) if p.stem in ('forma_check','forma_walk','forma_scrub')}
 (work/'core.json').write_text(json.dumps(evidence,indent=2)+'\n')
 if mode=='core': sys.exit()
-import sweep, integration, report, csv, new_sweep, capture
+import sweep, integration, report, csv, new_sweep, capture, ordering
 
 def equivalents(group):
     keys=('file','line','was','became','source')
@@ -171,7 +172,7 @@ except Exception as e:
 try:
     evidence['mutations']=[]
     evidence['sweep_invocation']=['python3 -Bu oracle/sweep.py names checker retention walk fingerprint scrub',
-                                  'python3 -Bu oracle/new_sweep.py keybytes symbols session']
+                                  'python3 -Bu oracle/new_sweep.py keybytes symbols session', 'python3 -Bu oracle/ordering.py']
     for group in evidence['source_files']:
         module=Path(group).stem
         result=(new_sweep if module in new_sweep.groups else sweep).sweep(module)
