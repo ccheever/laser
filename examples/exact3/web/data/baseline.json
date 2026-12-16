@@ -22,6 +22,9 @@
       "$WEB/data/vendor/base/text.lsrk\t005,006,007",
       "$WEB/data/vendor/base: 7 files match 007, copied 0"
     ],
+    "peer_groups": [
+      "shared"
+    ],
     "identical_vendor_declarations": 0,
     "sources": [
       "sanitize/vendor/base/ascii.lsrk",
@@ -71,21 +74,33 @@
       "data/runtime.lsrk",
       "data/arguments.lsrk",
       "data/assets.lsrk",
-      "data/selection.lsrk"
+      "data/selection.lsrk",
+      "data/files.lsrk",
+      "shared/plan_view.lsrk",
+      "data/diagnostic.lsrk"
     ],
     "sha256": {
       "digest.lsrk": "686bfe412fec42ca0b68242ac6e19506d4f87f3c2df9b020ab2e8d630670c3aa",
+      "file_map.lsrk": "29a402122278bd9cd84927ffc6b79b9aa07034ff8c88b1f209328b782b9a518b",
       "types.lsrk": "9a04c7ce109911a38dc346fd2d405b75c6acd4b427181819bc86745c92c344fa",
-      "webjoined.lsrk": "66e7eedb54bdb9fdc0784018e89a505bc27f6e5c000ab2461d784295cce04997"
+      "webjoined.lsrk": "b0f381c5059cdd97e2daae5aa03789e5cd57e68a1e4109c3d7a85ab45b41fc9c",
+      "diag.lsrk": "9d2ced4c543ba62482321ed0b57b75c63e4eb55e1c7f826959a3d0ce11263c16"
     },
-    "unique_declarations": 864,
+    "lead_sha256": {
+      "digest.lsrk": "686bfe412fec42ca0b68242ac6e19506d4f87f3c2df9b020ab2e8d630670c3aa",
+      "file_map.lsrk": "29a402122278bd9cd84927ffc6b79b9aa07034ff8c88b1f209328b782b9a518b",
+      "types.lsrk": "9a04c7ce109911a38dc346fd2d405b75c6acd4b427181819bc86745c92c344fa",
+      "webjoined.lsrk": "b3605159eebd572619f8f5200ea49cc3e9829c2466e933557d60af7186e516f0"
+    },
+    "diag_owner_sha256": "0f3c072de46e6bb2839b890e77d33f437f0578a9e0cfdfb67703c29df60b0747",
+    "unique_declarations": 887,
     "native64": {
-      "approved": 2908,
-      "residual": 1626
+      "approved": 2956,
+      "residual": 1677
     },
     "wasm32": {
-      "approved": 2908,
-      "residual": 1626
+      "approved": 2956,
+      "residual": 1677
     }
   },
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
@@ -93,78 +108,78 @@
     "commands": [
       "rustc --edition=2021 -O oracle/count.rs -o $TMPDIR/oracle -L $TMPDIR -lstatic=webdata"
     ],
-    "archive_sha256": "0b40a755d3f87f9726340b17cf7fe67c86c509cfd052b795cc6ab1f2574e2bfe"
+    "archive_sha256": "4f40be82ce222e2cc21bb779986f0d5168ab2d2b88a256c6429b7cbf4b1d4c9f"
   },
   "workload": "countLetters 512 ASCII bytes x 30000",
   "samples": [
     {
       "rust": {
-        "ns": 16790906,
-        "maxrss": 30788
+        "ns": 24376145,
+        "maxrss": 31628
       },
       "k": {
-        "ns": 59700856,
-        "maxrss": 30788
+        "ns": 132662004,
+        "maxrss": 31628
       }
     },
     {
       "k": {
-        "ns": 40578814,
-        "maxrss": 30788
+        "ns": 154772136,
+        "maxrss": 31628
       },
       "rust": {
-        "ns": 17383401,
-        "maxrss": 30788
+        "ns": 19431904,
+        "maxrss": 31628
       }
     },
     {
       "rust": {
-        "ns": 15817384,
-        "maxrss": 30788
+        "ns": 23145570,
+        "maxrss": 31628
       },
       "k": {
-        "ns": 70571845,
-        "maxrss": 30788
+        "ns": 240385125,
+        "maxrss": 31628
       }
     },
     {
       "k": {
-        "ns": 80946572,
-        "maxrss": 30788
+        "ns": 93906881,
+        "maxrss": 31628
       },
       "rust": {
-        "ns": 25446228,
-        "maxrss": 30788
+        "ns": 33233376,
+        "maxrss": 31628
       }
     },
     {
       "rust": {
-        "ns": 21506957,
-        "maxrss": 30788
+        "ns": 38377893,
+        "maxrss": 31628
       },
       "k": {
-        "ns": 84417671,
-        "maxrss": 30788
+        "ns": 127281172,
+        "maxrss": 31628
       }
     },
     {
       "k": {
-        "ns": 66559968,
-        "maxrss": 30788
+        "ns": 90270510,
+        "maxrss": 31628
       },
       "rust": {
-        "ns": 11566688,
-        "maxrss": 30788
+        "ns": 19749141,
+        "maxrss": 31628
       }
     },
     {
       "rust": {
-        "ns": 11851916,
-        "maxrss": 30788
+        "ns": 11702324,
+        "maxrss": 31628
       },
       "k": {
-        "ns": 56739084,
-        "maxrss": 30788
+        "ns": 62452851,
+        "maxrss": 31628
       }
     }
   ]

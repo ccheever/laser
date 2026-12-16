@@ -691,3 +691,18 @@ pub fn test_web_data_type_reports() -> bool:
 			if base_find(s: dst.as_slice().take(as_u32(n)), needle: b"web/README.md#refusals", start: 0)<0: return false
 			if base_find(s: dst.as_slice().take(as_u32(n)), needle: b"scalar action parameters", start: 0)<0: return false
 	return true
+
+// The initial record for these fields is 217 bytes. Adding lost grows
+// it before adding the fix. Check both scratch boundaries independently.
+pub fn test_web_data_report_capacity() -> bool:
+	facets fuel
+	var nodes: FixedArray[u64,1024]=fixed_new()
+	var pool: FixedArray[u8,2048]=fixed_new()
+	var a: FixedArray[u8,1024]=fixed_new()
+	var b: FixedArray[u8,1024]=fixed_new()
+	var fix: FixedArray[u8,512]=fixed_new()
+	var dst: FixedArray[u8,1024]=fixed_new()
+	var exact: FixedArray[u8,217]=fixed_new()
+	if web_data_report(id: b"x", source: b"s", detail: b"d", position: b"", edit nodes: nodes.as_mut_slice(), edit pool: pool.as_mut_slice(), edit a: a.as_mut_slice(), edit b: b.as_mut_slice(), edit fix: fix.as_mut_slice(), edit dst: exact.as_mut_slice())!=-1: return false
+	if web_data_report(id: b"x", source: b"s", detail: b"d", position: b"", edit nodes: nodes.as_mut_slice(), edit pool: pool.as_mut_slice(), edit a: exact.as_mut_slice(), edit b: b.as_mut_slice(), edit fix: fix.as_mut_slice(), edit dst: dst.as_mut_slice())!=-1: return false
+	return web_data_report(id: b"x", source: b"s", detail: b"d", position: b"", edit nodes: nodes.as_mut_slice(), edit pool: pool.as_mut_slice(), edit a: a.as_mut_slice(), edit b: b.as_mut_slice(), edit fix: fix.as_mut_slice(), edit dst: dst.as_mut_slice())>217

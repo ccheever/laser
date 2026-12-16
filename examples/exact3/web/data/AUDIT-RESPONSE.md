@@ -9,9 +9,9 @@ reply nor the authored-data test file earns replay credit.
 ## F1. Evidence and the Rust comparison
 
 The old join recorded 784 declarations. The reviewer found 863. The
-current join adds the active group's resource input iterator for 864
-unique declarations. The release builds under compiler 3214567e have
-2,908 approved sites and 1,626 residual sites on each target. Run
+updated facts join, resource input iterator, file maps and diagnostic
+bridge bring the group build to 887 unique root declarations. The release builds under compiler 3214567e have
+2,956 approved sites and 1,677 residual sites on each target. Run
 `./check.sh` for the joined builds, vectors, comparisons, mutations and
 integration. Run `./check.sh bench` separately for the Count baseline.
 
@@ -78,3 +78,15 @@ The reviewer reported ending other work with a process-name match. No
 such cleanup occurs in this harness. The benchmark waits for the PID
 it starts. The check waits for its own mutation worker and Cargo jobs.
 No change to the port or coverage follows from the incident.
+
+
+## Shared interfaces after the review
+
+The three affected files each remain partial. The K map builds input
+and module maps and merges them at attachment. The K JSON reader now
+handles positional refusals and nested additional fields. The K report
+builders use the diagnostic owner's range and record operations.
+Coverage lists the remaining host work, including serde conversions.
+The generated comparison includes a million map merges, a million
+evaluator reports and a million checker reports against Rust. The
+adapter probes test both returning early and replacing a computed value.

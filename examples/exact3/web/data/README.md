@@ -12,9 +12,9 @@ byte totals u64. Optional handles start at one.
 | MODULE, WASM_DIGEST | WEB_DATA_MODULE, WEB_DATA_WASM_DIGEST | Static byte strings |
 | Input::TypeScript, Input::Wasm | WebAppInput tags 0, 1 | Data transfers inputs and module or digest to publication |
 | specialize | web_data_specialize | Data selects the carrier and replaces the plan only after validation |
-| esm::Inputs | WebSpan rows for names and bytes | Data owns the file map until transfer |
+| esm::Inputs | web_data_files and shared WebFile | K builds an ordered map and returns its flat representation |
 | esm::AppModule and asset_path, exports, local_imports | WebAppModule source, exports, imports | Data owns paths, export set and linked assets |
-| esm::AppModule::attach | web_data_attach | Transfer assets and extended exports into facts once |
+| esm::AppModule::attach | web_data_files | K merges assets. Rust extends exports and assigns the module to facts |
 | esm::AppModule::enabled, esm::enabled | web_data_enabled | Read path and export presence |
 | esm::AppModule::has_source, esm::resource | web_data_has_source, web_data_resource | Query the frozen export set |
 | esm::read_module, esm::prepare | web_data_read_module, web_data_prepare | Data owns import queue, input limits, linked bytes and hashes. Host performs file operations |
@@ -22,14 +22,14 @@ byte totals u64. Optional handles start at one.
 | esm::page_calls, esm::resource_row | web_data_page_calls, web_data_resource_row | Data selects deferred calls and writes rows |
 | esm::runtime, esm::wire, esm::wire_route_gates | web_data_runtime, web_data_wire, web_data_wire_route_gates | Data owns dispatcher and hook bytes |
 | esm::admit_resources | web_data_admit_resources | Data sequences checks on source family rows |
-| rust::specialize | web_data_rust_specialize | Data owns evaluator protocol and diagnostic. Host owns child process |
+| rust::specialize | web_data_rust_specialize, web_data_report | Data owns evaluator protocol and diagnostic. Host owns child process |
 | rust_plan::Refusal (RustBakeRefusal), id, detail, source | WebRustBakeRefusal with the same fields | Diagnostic strings belong to the attempt |
 | Refusal::new, Refusal::at | web_data_refusal_new, web_data_refusal_at | Create refusal and attach source |
 | rust_plan::Entry (RustBakeEntry), Entry::new | WebRustBakeEntry, web_rust_bake_entry_new | Facts lends indexes. Data selects known resources, ordered reads and unique names |
 | Entry::names | web_rust_bake_entry_names | Borrow selected source set |
 | Entry::evaluate | web_rust_bake_entry_evaluate | Data owns request identity, answer cache, order checks and first failure within one bake |
 | Entry::fold | web_rust_bake_entry_fold | Data owns resource remapping and folded code before publication |
-| types::SKIPPED, types::check | WEB_DATA_SKIPPED, web_data_types_check | Data owns signature outcome, location and diagnostic. Host runs checker |
+| types::SKIPPED, types::check | WEB_DATA_SKIPPED, web_data_types_check, web_data_type_report | Data owns signature outcome, location and diagnostic. Host runs checker |
 
 Rust test-only Work, HomeAnswers and fixture helpers remain with the tests.
 Use the port environment with RUST_TREE pointing to the pinned reference.
@@ -61,13 +61,19 @@ The following interfaces are in the joined production build.
   assets.lsrk frames hashes and emits asset paths. arguments.lsrk,
   runtime.lsrk and wire.lsrk encode arguments, rows, JS and hooks. Rust
   keeps source lookup, expression lowering, the OXC graph, file reads,
-  local bundling, attachments and the module and asset maps.
+  local bundling, export sets and plan assignment. files.lsrk borrows
+  the shared file map, inserts the source and emitted rows in their
+  original order, then merges assets with later entries taking priority.
+  The Rust boundary returns the required BTreeMap from K's ordered rows.
 * protocol.lsrk selects the evaluator and checks its response frame.
-  It reads the usual Refusal object. Rust still handles compatibility
-  cases and serde_json errors. types_check.lsrk selects the source plan,
-  names and checker outcomes and computes messages and ranges. Rust
-  keeps the toolchain, plan codec, process execution, declaration
-  provider, checker, diagnostic metadata and source map lookups.
+  It consumes object and sequence Refusal fields with the base JSON
+  reader, skipping nested extras. Rust retains malformed-input error
+  text and fallback decoding beyond base limits. types_check.lsrk selects
+  the source plan, names, checker outcomes and byte positions.
+  diagnostic.lsrk imports dg_run and dg_in_text for record construction,
+  range clamping, help commands, host facts and document anchors. Rust
+  converts Range and Diagnostic with serde, supplies source-map lookups,
+  tools, processes, declarations, Plan serialization and the checker.
 * requests.lsrk controls the checker, evaluator and module read jobs.
   Each host completion must match the epoch, serial and operation in
   the private job. Rust retains the file, process and checker handles.
@@ -88,6 +94,12 @@ directory and set RUST_TREE to the pinned workspace for Rust checks.
 On Linux the offline Cargo tests use the lead's socket restriction.
 The harness joins sanitize, facts and data in the lead’s order. The vendor
 files are unchanged selections from base snapshot 007, exact-plan and active.
+The shared file map is a sibling import. The diagnostic provider comes
+from the sibling exact3/diag checkout. Its own join produces a scratch
+module. The group stages only the two public entry points it uses and
+isolates private base names to prevent conflicts. Evidence contains both
+the lead join hashes and the group build hashes. See NOTES.md for what
+the web lead needs to include the diagnostic bridge in the wider join.
 Private tests live under oracle and stay out of the release artifact.
 
 | Command | Work |
@@ -114,9 +126,9 @@ The full check requires the pinned browser and TypeScript tools and
 the Rust wasm target. The captured failures are under oracle/failures.
 A failing test is never treated as an expected pass.
 
-The Rust adapter fragments under oracle/adapter total 638 lines.
-The other Rust harness files total 712 lines. The wasm runner is 14
-lines. The 1,130 lines of Python in .py files stage inputs, install the adapter, construct
+The Rust adapter fragments under oracle/adapter total 676 lines.
+The other Rust harness files total 788 lines. The wasm runner is 14
+lines. The 1,219 lines of Python in .py files stage inputs, install the adapter, construct
 test cases, invoke the tools and collect results. All are scaffolding.
 The generated Rust bindings stay in the target directory.
 
@@ -142,5 +154,5 @@ tests. It always leaves full integration incomplete. The --resume option
 continues the remaining batches from an existing scratch suite.
 
 check.sh adds 27 shell lines and the Darwin driver adds eight Python
-lines. The private K tests currently have 608
+lines. The private K tests currently have 708
 lines. None of those files count toward source ownership.

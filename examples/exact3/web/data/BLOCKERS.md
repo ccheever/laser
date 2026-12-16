@@ -103,16 +103,18 @@ each missing capability, including any partial subroutines inside them.
   (60%). See repro/declarations.lsrk. The checker requires generated
   declarations even when the captured input map contains valid app.ts.
   Tools::resolve, SourceMap::publication_declarations, check_collected
-  and conversion to the shared Diagnostic still use Rust.
+  and serde conversion of Range and Diagnostic still use Rust. K constructs
+  the warning, input refusal and checker error with exact-diag.
 * app_data_rust.rs needs a complete K evaluator exchange codec. Lines
   69–87 cover 19 of 153 lines (12%). See repro/evaluator.lsrk. A
   successful process still requires decoding the binary suffix and
   transferring the accepted plan to the publication owner. The plan
   group has a Format-7 codec. This join has no path from its decoded
   rows to a live, settled web plan. K reads the digest and ordinary
-  refusal object. Rust retains Plan::encode and Plan::decode, unknown
-  fields and sequence forms of Refusal, serde_json error rendering,
-  packed toolchain discovery and the final diagnostic record.
+  refusal fields, including extras and sequence input. Rust retains
+  Plan::encode and Plan::decode, serde_json error rendering, compatibility
+  outside base limits, packed toolchain discovery, provenance lookup and
+  Range and Diagnostic conversion. K constructs the refusal record.
 * app_data_rust_plan.rs needs a K Contract bake runner that schedules
   requests against a settling plan. Lines 110–143 and 369–414 cover
   80 of 414 lines (19%). See repro/bake.lsrk. Type checking of canonical
@@ -125,8 +127,10 @@ each missing capability, including any partial subroutines inside them.
   Lines 254–788 cover 535 of 1,330 lines (40%). See repro/modules.lsrk.
   The same identifier Date can be a parameter or an ambient reference.
   A name list cannot distinguish them. OXC still supplies parsing and
-  scope, and Rust owns the import map, local package bundling and asset
-  transfer. The file host executes I/O under K request control.
+  scope, and Rust owns the import graph, local package bundling, export
+  set and assignment to the plan. K now builds the input and asset maps
+  and merges assets through WebFile. The file host executes I/O under
+  K request control.
 
 ## Tests outside the data entry points
 
@@ -150,3 +154,20 @@ Two unchanged vendored functions then appeared to fall through with
 no result. Removing blank lines in the scratch definition scanner
 keeps the full bodies. See oracle/failures/probe-values.txt and
 probe-requests.txt for both failed attempts.
+
+
+## Friction with the published diagnostic module
+
+Linking a second full static library produced duplicate native symbols
+for laser_base_validate and laser_base_encode_scalar. Importing the
+owner's module directly then reported a shared type conflict at
+base_Decimal. The staging helper keeps only dg_run and dg_in_text public
+and isolates the module's two private base record names. A published
+module with those exports and imports of a single base provider would
+remove the staging step. Diagnostic bridge staging in the lead's web
+join is still required. See NOTES.md for the exact request.
+
+A diagnostic test kept an immutable prefix of dst while lending dst for
+the next call. The compiler correctly rejected the alias with LSR1003.
+Reading each prefix inline fixed the test. The affected runtime mutation
+attempts are excluded until individually replayed with the corrected test.
