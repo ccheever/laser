@@ -22,7 +22,11 @@ pub fn ai_translate(value, origin: f64, aligned, to_host: bool) -> f64:
 @export_abi
 pub fn ai_sample(last, value, origin: f64, aligned: bool) -> f64:
 	let raw=ai_translate(value:, origin:, aligned:, to_host: false)
-	if not ai_finite(raw) or not (raw>last): return last
+	if not ai_finite(raw) or last>raw: return last
+	// max(finite, NaN) chooses the sample. Equal zeros keep the sign
+	// only when both operands are negative on the Apple host.
+	if raw==0.0 and last==0.0:
+		return f64_from_bits(f64_to_bits(raw)&f64_to_bits(last))
 	return raw
 
 @export_abi

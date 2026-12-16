@@ -1,0 +1,32 @@
+{
+  "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "compiler_sha256": "a188308cf233977d062e1c5709aab5a4adf593276998e8f1fc262d243f518595",
+  "checker_sha256": "adf4a3a2230b6f9de4113cf46a40d424abd995bad94350214793db3e6830fed2",
+  "files": {
+    "types.lsrk": "fd66dad91ea222aba74a268de0f6be704ebb642e9779f2c43ee2dd9ca090baa4",
+    "shared/archive_command.lsrk": "d396f691433de5cfd8c05b89ee7916d97eefdd0c5b22b5ad8bfafe7b43985c25",
+    "shared/../world/vendor/toml/render.lsrk": "86db5ca44aff9b4e8938a1efefb195e34f43b031f020895f7394c05efdb56006",
+    "shared/../world/vendor/toml/diagnostic.lsrk": "804a973c4fd3e3c58e80313cf101433aefed342b4cfe7112ea22a99ba7f98cd8",
+    "shared/../world/vendor/toml/position.lsrk": "68fea4b0e810e633b817475f698976010e8883e5db228199014dd9c8537d17a7",
+    "shared/../vendor/base/text.lsrk": "dc0a4d870ca6474b0e65019bef5210c809c309cb76709fe9351e403344cee866",
+    "shared/../vendor/base/fields.lsrk": "05063c8d6ec91a38418759f5bcba48064cafaa9627c9fd4c8435560f88aba581",
+    "shared/../vendor/base/number.lsrk": "19fd12c61a34c726c50edc41fd13807c99934d4a04789f03fcfea35446cfbbee",
+    "shared/command_tests.lsrk": "044c1264d2468bbd9e0681ef4c9b828e44adfd6ab6a7d4b9660d91f8d240d6a3"
+  },
+  "native": 2,
+  "wasm": 2,
+  "wasm_lean": {
+    "approved": 549,
+    "residual": 346
+  },
+  "kmutate": {
+    "seeded": 85,
+    "refused": 82,
+    "equivalent": 3
+  },
+  "mutation_toolchain": {
+    "compiler_pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
+    "compiler_sha256": "0952ace380d7d1cd688b3b02f40d45a9dbcdac2e7be4bc9d91c0b1dce7d13af2",
+    "checker_sha256": "adf4a3a2230b6f9de4113cf46a40d424abd995bad94350214793db3e6830fed2"
+  }
+}

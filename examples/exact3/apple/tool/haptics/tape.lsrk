@@ -16,8 +16,9 @@ record AtHapticToken:
 fn at_haptics_space(c: u8) -> bool:
 	return c==32 or c==9 or c==10 or c==12 or c==13
 
-fn at_haptics_normalize(src: Slice[u8], edit dst: Slice[u8]) -> unit:
+fn at_haptics_normalize(src: Slice[u8], edit dst: Slice[u8]) -> bool:
 	facets no_gc, fuel
+	var plain=true
 	var quoted=false
 	var escaped=false
 	var previous: u8=0
@@ -27,6 +28,7 @@ fn at_haptics_normalize(src: Slice[u8], edit dst: Slice[u8]) -> unit:
 		if quoted:
 			if not escaped and c==34: quoted=false
 			escaped=not escaped and c==92
+			if escaped: plain=false
 		else if c==34:
 			quoted=true
 		else if c==44 and previous!=91 and previous!=123 and previous!=44:
@@ -34,6 +36,7 @@ fn at_haptics_normalize(src: Slice[u8], edit dst: Slice[u8]) -> unit:
 			while j<src.len and at_haptics_space(src[j]): j+=1
 			if j<src.len and (src[j]==93 or src[j]==125): dst[i]=32
 		if not at_haptics_space(c): previous=c
+	return plain
 
 fn at_haptics_num(tag: u32, bits: u64) -> f64:
 	if tag==11: return f64_from_bits(bits)
@@ -60,12 +63,17 @@ fn at_haptics_parse(src: Slice[u8], edit text: Slice[u8], edit t: Arena[AtHaptic
 			if open==1: return 0
 			continue
 		if tag==1 or tag==3: indexes[state[1]-1]=t.len
-		let start=state[3]
+		var start=state[3]
 		var size: u32=0
 		if tag==5 or tag==6:
-			let n=base_unquote(s: src, start:, edit next: after.as_mut_slice(), edit dst: text.tail_mut(start))
-			if n<0 or after[0]!=state[4]: return 36
-			size=as_u32(n)
+			// With no escape sequences, borrow the validated token interior.
+			if text.len==0:
+				size=state[4]-start-2
+				start+=1
+			else:
+				let n=base_unquote(s: src, start:, edit next: after.as_mut_slice(), edit dst: text.tail_mut(start))
+				if n<0 or after[0]!=state[4]: return 36
+				size=as_u32(n)
 		let bits=as_u64(state[5])|(as_u64(state[6])<<32)
 		let item=AtHapticToken(tag:, next: t.len+1, start:, size:, bits:, value: at_haptics_num(tag:, bits:))
 		if not t.push(item): return 36

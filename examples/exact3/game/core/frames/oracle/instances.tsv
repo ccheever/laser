@@ -1,9 +1,4 @@
 file	line	was	became
-instances.lsrk	22	spare.len!=start or start%2!=0	false
-instances.lsrk	23	>	>=
-instances.lsrk	27	count>0	true
-instances.lsrk	48	<	<=
-instances.lsrk	48	and	or
-instances.lsrk	52	false	true
-instances.lsrk	52	lo!=i	false
-instances.lsrk	85	false	true
+instances.lsrk	87	not	(removed)
+instances.lsrk	105	==	!=
+instances.lsrk	130	decl.hint.changed or seed==3	true

@@ -15,7 +15,12 @@ def internal(path):
     for line in source.splitlines(keepends=True):
         if line.startswith('from '):
             dependency = line.split('"')[1]
-            assert dependency in (directory / 'join').read_text().splitlines()
+            if dependency == 'data_codec.lsrk':
+                assert (directory.parent/'history/vendor/game/data/wire.lsrk').is_file()
+            elif dependency == 'data_shape.lsrk':
+                assert (directory.parent/'base/data.join').is_file()
+            else:
+                assert dependency in (directory / 'join').read_text().splitlines()
             source = source.replace(line, '')
     return source.replace('pub fn ', 'fn ').replace('pub record ', 'record ')
 

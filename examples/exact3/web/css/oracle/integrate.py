@@ -2,6 +2,7 @@ from pathlib import Path as P
 import json, os, re, subprocess
 from workspace import prepare
 import paired
+from results import summarize
 
 
 def install(work, run):
@@ -67,15 +68,13 @@ def suite(work,tree,stage,label,package,args):
             result=result or p.returncode
             if p.returncode and "could not compile" in log.read_text(): break
     text=log.read_text()
-    rows=re.findall(r"test result: \w+\. (\d+) passed; (\d+) failed; (\d+) ignored",text)
-    counts=dict(zip(["passed","failed","ignored"],[sum(map(int,col)) for col in zip(*rows)]))
-    stage[label]=dict(exit=result,targets=len(rows),**counts)
+    counts=summarize(text)
+    stage[label]=dict(exit=result,**counts)
     if label in ("scoped","modules") and observed.exists():
         hits=set(observed.read_text().splitlines())
         cases=set(re.findall(r"(?m)^test (.+?) \.\.\. (?:ok|FAILED)$",text))
         stage[label]["observed"]=len(cases & hits)
         stage[label]["no_direct_observation"]=sorted(cases-hits)
-    stage[label]["failures"]=sorted(set(re.findall(r"(?m)^test (.+?) \.\.\. FAILED$",text)))
     if result:
         keep=re.sub(r"(?m)^test .+ \.\.\. (?:ok|ignored.*)\n","",text)
         for key,path in [("WORK",work),("TARGET",env["CARGO_TARGET_DIR"]),("HOME",env["HOME"])]:

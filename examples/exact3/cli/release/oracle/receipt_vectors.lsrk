@@ -1,0 +1,15 @@
+fn xcli_receipt_write_test(kind: u32,value: Slice[u8],edit dst: Slice[u8]) -> u32:
+	facets fuel
+	if kind==2: return xcli_push_receipt(state: value,native: b"",syntax: b"",trailing: b"",edit dst:)
+	return xcli_push_receipt(state: b"",native: value,syntax: b"",trailing: b"",edit dst:)
+
+fn xcli_receipt_test(kind: u32,left,right,expected: Slice[u8]) -> bool:
+	facets fuel
+	var a: FixedArray[u8,2048]=fixed_new()
+	var b: FixedArray[u8,2048]=fixed_new()
+	var d: FixedArray[u8,4096]=fixed_new()
+	let x=xcli_receipt_write_test(kind:,value: left,edit dst: a.as_mut_slice())
+	let y=xcli_receipt_write_test(kind:,value: right,edit dst: b.as_mut_slice())
+	if x!=left.len+1 or y!=right.len+1 or as_u32(a[0])!=kind or as_u32(b[0])!=kind: return false
+	let n=xcli_push_pair(op: kind+1,left: a.as_slice().take(x),right: b.as_slice().take(y),edit dst: d.as_mut_slice())
+	return n==expected.len and d.as_slice().eq_at(0,expected)

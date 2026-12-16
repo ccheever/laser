@@ -15,6 +15,9 @@ assert receipt['rung2']['wasm_calls']==108
 delivery=int(subprocess.check_output(['node',group/'oracle/delivery.mjs'],text=True))
 receipt['rung2']['delivery_wasm_calls']=delivery
 print("Wasm delivery calls",delivery)
+roots=int(subprocess.check_output(['node',group/'oracle/roots.mjs'],text=True))
+receipt['rung2']['root_wasm_calls']=roots
+print("Wasm argument and payload calls",roots)
 receipt['rung2']['native_decimal_calls']=int(Path("decimal.count").read_text())
 assert receipt['rung2']['native_decimal_calls']==16384
 receipt["rung2"]["isolated_bounds_checks"]=int(Path("bounds.count").read_text())
@@ -23,7 +26,7 @@ receipt["rung2"]["isolated_bounds_mutations"]=sum(
     for i,name in enumerate(["row_bounds","bake_bounds","capacity","capacity","row_overflow"],1))
 assert receipt["rung2"]["isolated_bounds_mutations"]==5
 receipt["rung2"]["additional_commands"]=[
-    "node oracle/wasm.mjs", "node oracle/delivery.mjs",
+    "node oracle/wasm.mjs", "node oracle/delivery.mjs", "node oracle/roots.mjs",
     "rustc --edition 2021 -O -Lnative=$TMPDIR -lstatic=content oracle/decimal.rs && ./decimal",
     "rustc oracle/codecs.rs against the unmodified exact-game-core rlib",
     "oracle/generated.sh against the unmodified exact-game-core rlib",
@@ -42,19 +45,43 @@ for line in series+Path("codecs.count").read_text().splitlines():
     assert int(total)>=1000000 and 0<int(accepted)<int(total)
     counts[key]=dict(total=int(total),accepted=int(accepted),refused=int(total)-int(accepted))
 assert {'command_value','look_read','look_decode','codec','declared'}<=counts.keys()
+for line in Path('owned.count').read_text().splitlines():
+    name,total,ok=line.split()
+    assert int(total)>=1000000 and 0<int(ok)<=int(total)
+    counts[name]=dict(total=int(total),accepted=int(ok),refused=int(total)-int(ok))
+assert {'argument_words','blob_history','owned_digest'}<=counts.keys()
+receipt["rung2"]["additional_commands"].append("oracle/owned.rs against stock Data")
 receipt['rung2']['generated']=counts
 skips=Path('skipped').read_text().splitlines()
 bake_entries=["gc_content_describe_request","gc_authoring_look_bake"]
 queue_entries=["gc_content_offer","gc_content_latest","gc_content_take_due"]
 listing_entries=["gc_content_resource_sort","gc_content_list_entry","gc_content_eligible"]
+root_entries=["gc_content_owned_digest","gc_content_argument_words"]
 scope_entries=["gc_content_provider","gc_content_scope","gc_content_read_complete"]
-assert {"*","gc_content_refusal",*scope_entries,"gc_history_apply_next","gc_content_part_next",*bake_entries,*queue_entries,*listing_entries}<=set(skips) and len(skips)>=24
+assert {"*",*root_entries,"gc_content_refusal",*scope_entries,"gc_history_apply_next","gc_content_part_next",*bake_entries,*queue_entries,*listing_entries}<=set(skips) and len(skips)>=26
+assert "2/2 passed" in Path("roots.log").read_text()
+receipt['rung2']['import_checks']=int(re.search(r'(\d+)/\d+ passed',Path("roots.log").read_text())[1])
+receipt["rung2"]["additional_commands"].append("oracle/imports.sh consuming shared/arguments and shared/payload")
 receipt['rung2']['checkpoint_cases']=int(Path("open.count").read_text())
 assert receipt['rung2']['checkpoint_cases']>=3
 receipt['rung2']['additional_commands'].append('python3 oracle/history.py replay')
 receipt['rung2']['session_steps']=int(Path("session.count").read_text())
 assert receipt['rung2']['session_steps']>=100000
 receipt['rung2']['additional_commands'].append('rustc oracle/session.rs with generated bindings')
+owner=Path("native-owner")
+histories=int((owner/"owner.count").read_text())
+ref=sum(ln.startswith(("origins ","sealed ")) for ln in Path("vectors").read_text().splitlines())
+assert histories==ref and ref>=11
+negative=(owner/"skipped").read_text().splitlines()
+assert len(negative)==10
+wasm_histories=int((owner/"wasm.count").read_text())
+assert wasm_histories==histories
+assert f'{histories}/{histories} passed' in (owner/"tests.log").read_text()
+steps=int((owner/"churn.count").read_text())
+assert steps>=100000
+receipt["rung2"]["native_owner"]={"steps":steps,"histories":histories,"detected_skips":negative,
+                                  "wasm_histories":wasm_histories,"three_arm_histories":histories}
+receipt["rung2"]["additional_commands"].append("oracle/native.sh using GcLiveSeal with --owner")
 receipt["rung2"]["release_bake_requests"]=int(Path("bake-probe.count").read_text())
 receipt["rung2"]["additional_commands"].append("python3 oracle/adapter/bake_probe.py")
 checked=Path("wasm-core.log").is_file()
@@ -85,6 +112,11 @@ tests={}
 trace={}
 checkpoint="a_game_without_content_runs_no_setup_when_a_checkpoint_opens"
 assert "gc_history_apply_next" in calls.get(checkpoint,[])
+sealed_case="a_save_rebuilds_content_from_the_arguments_that_sealed_it"
+assert all(entry in calls.get(sealed_case,[]) for entry in root_entries)
+for entry in root_entries:
+    log=Path(entry+'-skip.log').read_text()
+    assert 'skipped '+entry in log and '... FAILED' in log
 assert 'restore stopped before publication' in Path('open-skip.log').read_text()
 for row in csv.DictReader((group/'coverage.csv').open()):
     path=row['rust_path']
@@ -130,6 +162,7 @@ for entry in queue_entries:
     assert any(case.startswith("content_initialisers::") and entry in entries for case,entries in calls.items()),entry
 receipt["rung3"]={
     "bake_calls":bakes,
+    "sealed_calls":{sealed_case:root_entries},
     "checkpoint":{"case":checkpoint, "provider":"gc_history_apply_next",
                   "negative_control":"oracle/adapter/checkpoint.sh"},
     "targeted_dependent":{"command":"cargo test --offline --locked -p exact-game-scene-text --lib --test development --test look_part -- --test-threads=2",

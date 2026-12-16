@@ -4,6 +4,7 @@ pub fn test_cl_anatomy_malformed() -> bool:
   var a: FixedArray[u32,1]=fixed_new()
   var b: FixedArray[u32,2]=fixed_new()
   var d: FixedArray[u32,2]=fixed_new()
+  var slots: FixedArray[u64,2]=fixed_new()
   var flags: FixedArray[u8,1]=fixed_new()
   var names: FixedArray[u32,4]=fixed_new()
   names[3]=2
@@ -12,7 +13,7 @@ pub fn test_cl_anatomy_malformed() -> bool:
   if cl_anatomy_platform_check(facts: a.as_slice(),edit held: flags.as_mut_slice(),edit reads: b.as_mut_slice())!=CL_NONE: return false
   if cl_anatomy_slot_chain(nodes: a.as_slice(),edit path: b.as_mut_slice(),edit errors: d.as_mut_slice())!=5: return false
   if cl_anatomy_slot_slot_chains_from_ir(entries: a.as_slice(),keys: a.as_slice(),edit chains: b.as_mut_slice(),edit index: d.as_mut_slice())!=0xffffffffffffffff: return false
-  if cl_anatomy_reads(nodes: a.as_slice(),bindings: a.as_slice(),inside: true,edit names: d.as_mut_slice())!=CL_NONE: return false
+  if cl_anatomy_reads(nodes: a.as_slice(),bindings: a.as_slice(),inside: true,prior: a.as_slice().take(0),edit slots: slots.as_mut_slice(),edit names: d.as_mut_slice())!=CL_NONE: return false
   if cl_anatomy_publish_part(refused: a.as_slice(),span: 0,part: 1,own: true,declared: true,button: true)!=5: return false
   if cl_anatomy_provided(packages: a.as_slice(),uses: b.as_slice(),provisions: a.as_slice(),component: 0,name: 0,held: b"",edit seen: flags.as_mut_slice())!=5: return false
   if cl_anatomy_surviving(own: a.as_slice(),rows: b"",ids: b"",name: 0,layer: 0)!=5: return false

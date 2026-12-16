@@ -299,3 +299,15 @@ seed	file	line	column	original	replacement	initial	final
 2	wire.lsrk	151	6	"=="	"!="	refused	refused
 2	wire.lsrk	204	10	"=="	"!="	refused	refused
 2	wire.lsrk	225	7	"=="	"!="	refused	refused
+1	shared_api.lsrk	12	5	"(r>>32)!=0"	"true"	refused	refused
+1	shared_api.lsrk	12	12	"!="	"=="	refused	refused
+1	shared_api.lsrk	14	5	"as_u64(n)*3>as_u64(steps.len)"	"true"	refused	refused
+1	shared_api.lsrk	14	16	">"	">="	refused	refused
+1	shared_api.lsrk	24	5	"state.len<23"	"false"	SURVIVED	refused
+1	shared_api.lsrk	24	26	"false"	"true"	SURVIVED	refused
+1	shared_api.lsrk	25	14	"<"	"<="	refused	refused
+1	shared_api.lsrk	41	5	"status==0"	"false"	refused	refused
+1	shared_api.lsrk	41	5	"status==0"	"true"	SURVIVED	refused
+1	shared_api.lsrk	41	11	"=="	"!="	refused	refused
+1	shared_api.lsrk	49	5	"state.len>=13"	"false"	refused	refused
+1	shared_api.lsrk	49	5	"state.len>=13"	"true"	SURVIVED	refused

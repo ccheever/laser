@@ -22,7 +22,8 @@ if sys.platform=='darwin':
     print('storage SDK',Path(s).name if s else 'default',flush=True)
 source=assemble(root,work,{'storage'})
 sha=lambda b:hashlib.sha256(b).hexdigest()
-report={'host':platform.platform(),'compiler':os.environ['K_PIN'],'rust':os.environ['EXACT3_PIN'],
+report={'modules':{f:sha((work/f).read_bytes()) for f in sorted(set(re.findall(r'from "([^"]+)" import',source)))},
+        'host':platform.platform(),'compiler':os.environ['K_PIN'],'rust':os.environ['EXACT3_PIN'],
         'source_sha256':sha(source.encode()),'rungs':{str(i):{'commands':[]} for i in range(1,4)}}
 def run(rung,args,refuse=False,directory=work,record=report['rungs']):
     args=list(map(str,args))
@@ -98,7 +99,7 @@ def harvest():
     report['rungs']['2']['keep_pairs']=int(run(2,[exe,'keep']))
     report['rungs']['2']['install_pairs']=int(run(2,[exe,'install']))
     results=[json.loads(row) for row in run(2,[exe,'generated']).splitlines()]
-    assert len(results)==6 and all(r['ok']+r['refused']>=1_000_000 for r in results)
+    assert len(results)==7 and results[0]['entry']=='locations' and all(r['ok']+r['refused']>=1_000_000 for r in results)
     results.append(json.loads(run(2,[exe,'marker'])))
     assert results[-1]['ok']+results[-1]['refused']>=1_000_000
     report['rungs']['2']['generated']=results
@@ -216,6 +217,8 @@ def check():
         report['rungs']['1'].update(approved=a,residual=n-a)
         print('storage Lean',a,n-a,'residual',flush=True)
         if mode=='build':return
+        run(2,[root/'shared/places/check.sh'])
+        report['places_sha256']=sha((root/'shared/places/evidence.json').read_bytes())
         data=harvest()
         if mode in ('resolve','marker','walk'):return
         if mode=='harvest':

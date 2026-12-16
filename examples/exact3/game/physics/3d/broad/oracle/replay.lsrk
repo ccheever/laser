@@ -1,3 +1,8 @@
+fn p3_tb_proxy(root: u64, f: P3Filter, area: P3Box) -> P3ProxyRow:
+	var enabled: u32=0
+	if f.present: enabled=1
+	return P3ProxyRow(key: 1, root:, present: enabled, on: f.on, touches: f.touches, friction: 0.5, restitution: 0.0, rolling: 0.0, core_reach: 0.0, lo_x: area.lo.x, lo_y: area.lo.y, lo_z: area.lo.z, hi_x: area.hi.x, hi_y: area.hi.y, hi_z: area.hi.z)
+
 fn p3_tb_read(d: Slice[u8], i: u32) -> u32:
 	return d.read_u32_le(i*4)
 
@@ -120,6 +125,8 @@ fn p3_tb_predict(d: Slice[u8]) -> u32:
 	let right=P3Filter(present: true, on: p3_bt_u(d:, i: 75), touches: p3_bt_u(d:, i: 76))
 	let allowed=p3_bt_u(d:, i: 77)!=0
 	if p3_allows(a: left, b: right)!=allowed: return 201
+	let zero=P3Box(lo: gm_v3_zero(), hi: gm_v3_zero())
+	if p3_proxy_allows(a: p3_tb_proxy(root: 1, f: left, area: zero), b: p3_tb_proxy(root: 1, f: right, area: zero))!=allowed: return 211
 	var store: FixedArray[u32, 1]=fixed_new()
 	let s=store.as_slice().take(0)
 	let rest=p3_resting_bound(placed:, s:, present:, p: b.p, slop:)
@@ -136,6 +143,9 @@ fn p3_tb_predict(d: Slice[u8]) -> u32:
 	let other=P3Box(lo: p3_bt_v(d:, i: at+7), hi: p3_bt_v(d:, i: at+10))
 	let candidate=p3_candidate(a: left, b: right, root_a: 1, root_b: as_u64(p3_bt_u(d:, i: at)), left: stored, right: other)
 	if candidate!=(p3_bt_u(d:, i: at+13)!=0): return 206
+	let a=p3_tb_proxy(root: 1, f: left, area: stored)
+	let q=p3_tb_proxy(root: as_u64(p3_bt_u(d:, i: at)), f: right, area: other)
+	if p3_proxy_candidate(a:, b: q)!=candidate: return 212
 	let count=p3_bt_u(d:, i: at+14)
 	var targets: FixedArray[u32, 3]=fixed_new()
 	for j in 0..<count: targets[j]=p3_bt_u(d:, i: at+15+j)
@@ -151,6 +161,12 @@ fn p3_tb_predict(d: Slice[u8]) -> u32:
 @export_abi
 pub fn p3_probe_broad(d: Slice[u8]) -> u32:
 	facets fuel
+	if p3_tb_read(d:, i: 0)==11:
+		var status=p3_proxy_material(friction: p3_bt_f(d:, i: 1), restitution: p3_bt_f(d:, i: 2))
+		if status==0 and p3_tb_read(d:, i: 5)!=0:
+			status=p3_proxy_rolling(present: p3_tb_read(d:, i: 4)!=0, arm: p3_bt_f(d:, i: 3))
+		if status!=p3_tb_read(d:, i: 6): return 213
+		return 0
 	if p3_tb_read(d:, i: 0)>=9: return p3_tb_predict(d)
 	var words: FixedArray[u32, 600]=fixed_new()
 	if p3_tree_words(0xffffffff)!=0xffffffff: return 104

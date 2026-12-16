@@ -22,7 +22,7 @@ def make(records):
         body('ops','optional required seen_files files_json'),
         'type Pair=(String,Option<String>,Option<String>);',body('history','pairs'),
         'mod fe_packet {',ad('packet'),ad('reader'),'}',
-        'mod via { use super::*; use crate::forma_contract::{ContractOp,Named};',
+        'mod via { use super::*; use crate::forma_contract::ContractOp as WireOp; type Named=(Option<String>,ContractOp);',ad('frozen'),
         ad('requests'),ad('split'),ad('pairs').replace('fn pairs(','pub fn pairs('),
         'mod param {',ad('params').split('fn change(')[0],'}',
         'pub(crate) use param::line_of;', '}',

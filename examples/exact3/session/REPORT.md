@@ -1,7 +1,7 @@
 # Session lead report
 
 The writer plan and frozen interface cover 109 files and 46,576 lines.
-The lead owns checks, sources, jobs and editing. At coordinator tip b6a8643bd7,
+The lead owns checks, sources, jobs and editing. At coordinator tip e8e8008207,
 archive, waits and carriers have published runnable slices. Eleven
 groups covering 81 files have no published directory yet.
 The adjacent api, host, ios, verify and web crates are separate assignments.
@@ -10,7 +10,7 @@ The adjacent api, host, ios, verify and web crates are separate assignments.
 |---|---:|---:|---|
 | 0 | 89 | 39,031 | 81 awaiting publication, seven untouched, one partial test |
 | 1 | 2 | 992 | Partial carriers implementation and test |
-| 2 | 18 | 6,553 | Eleven partial sources, one complete source and six replayed tests |
+| 2 | 18 | 6,553 | Ten partial sources, two complete sources and six replayed tests |
 | 3 or 4 | 0 | 0 | Full integration is blocked |
 
 Each writer has one coverage.csv. GROUPS.tsv is the writer inventory.
@@ -19,30 +19,74 @@ run the group checks in dependency order. See evidence.json for the
 aggregate, joined.json for the build and suite.json for the joined
 replay. checks/evidence.json retains unfiltered Cargo failure output.
 
+## Shared K interfaces
+
+[SEAMS.tsv](SEAMS.tsv) tracks 40 interfaces in descending order of
+affected lines. Four have a production caller and 36 are published
+for adoption. [EXPORTS.md](EXPORTS.md) covers 34 new records and
+117 functions across 39 K modules. The existing Carried.sent map
+belongs to carriers/channel.lsrk. The original 49 layouts are unchanged.
+
+The largest interface, SourcePath, touches five files with 3,134 lines.
+It and Staged moved [edit_stage.rs](editing/coverage.csv) from partial
+to complete at rung 2. K chooses and checks both images, builds the
+lease names, uses the claim, verifies the preimage again at commit and
+orders cleanup. The host lends the storage and executes the requested
+I/O. All 15 skipped calls and all 15 result substitutions were detected.
+Sources also adopted the ranked path index in authored.rs. Its external
+compiler and identity dependencies keep that row partial.
+
+| Group | Original lines affected | Newly complete | Remaining partial | Main interfaces |
+|---|---:|---:|---:|---|
+| editing | 2,092 | 133 | 1,959 | Paths, staged images, parsed files, mapped nodes, targets, calls, refusals and compile requests |
+| archive | 980 | 0 | 980 | Retained payloads, generation checks and spill operations |
+| sources | 789 | 0 | 789 | Ranked paths, captured shifts and provenance requests |
+| jobs | 741 | 0 | 741 | Work, wait senders, verifier and open callbacks, design and permits |
+| carriers | 634 | 0 | 634 | Sent map, starts, process and module callbacks |
+| checks | 586 | 0 | 586 | Fault admission, hits, errors, carrier asks, request bodies and diagnostics |
+| **11 distinct Rust files** | **5,822** | **133** | **5,689** | **10 still partial** |
+
+Each file counts once here. Multiple interfaces can block a single
+file. The 16 requests in [NEEDS.md](NEEDS.md) include external-only
+dependencies such as the Contract frontend for condition.rs.
+[LEAD-NOTES.md](LEAD-NOTES.md) names the imports and remaining calls
+for each waiting group.
+
 ## Integration status
 
-The previous full command ran checks, archive, sources, waits, carriers and
-editing in order under 335a4d45. It returned 1. Sources and editing
-passed. Each of the other four groups has failing unfiltered Rust
-tests. The aggregate includes the completed stock retry documented
-below. No group was skipped and no file reached rung 3.
-The seven-group replay and the updated stock and adapter comparison
-have finished. The other group checks are in progress.
+The unfiltered comparison linked the current five adapters against
+the joined K library after two [link failures](checks/oracle/stale-link.json).
+The stock and K runs have matching failures. The full seven-group
+rerun is in progress. No file reached rung 3.
 
 ## Results
 
 * The inventory check accounted for each Rust file exactly once.
-  Compiler 335a4d45 passed 49 cross-file record calls on all three
+  Compiler 3214567e passed 49 cross-file record calls on all three
   native test arms, wasm32 and through generated Rust bindings.
-  The joined library had 3,290 Lean approvals and 2,219 residual sites
+  The joined library had 3,352 Lean approvals and 2,254 residual sites
   per target.
-* All 959 cases passed on native O3, ASan/UBSan, Pilot and wasm32.
-  This includes 120 archive cases, 143 waits cases, 24 carriers
-  cases and 672 cases across the four lead groups.
+* All 1,005 cases passed on native O3, ASan/UBSan, Pilot and wasm32.
+  This includes 122 archive, 143 waits, 25 carriers, 674 across the
+  four lead groups and 41 in the shared consumer. Its 56 negative calls
+  all trapped on both native builds and Pilot. Native and wasm32 also
+  rejected the bad index through their exported bindings. The consumer
+  had 163 Lean approvals and 26 residual checks per target.
+* The 39 shared mutation samples rejected 316 of 323 changes. The seven
+  equivalent changes are [documented](shared/mutation-survivors.tsv).
+  The source path wrapper rejected 12 of 12. The editing wrapper
+  rejected ten of twelve with both equivalents documented separately.
+
+* The separate editing consumer used the syntax owner's published K
+  and passed three written-attribute cases per arm. Both invalid
+  calls trapped. Its Lean counts were 58 approved and 13 residual on
+  each target. These cases are separate from the 1,005 joined cases.
+  The new sample rejected 46 of 48 changes. The remaining two
+  remove an early exit on an exhausted attribute list.
 
 ### Group reproductions
 
-* Archive passed all 120 cases on each arm. Its check caught 33
+* Archive passed all 122 cases on each arm. Its check caught 39
   targeted faults and 24 skipped calls. Both oversized routing cases
   passed. Omitting close left a directory even though the test
   returned zero. The normal archive comparison found no changed
@@ -65,7 +109,7 @@ have finished. The other group checks are in progress.
   hourly web cases passed separately. The failure list matched the
   stock control. See [the waits run](oracle/runs/waits.json).
 
-* Carriers passed 24 cases on all four arms. It detected 14 seeded
+* Carriers passed 25 cases on all four arms. It detected 14 seeded
   faults and 21 skipped adapter calls. One million generated inputs
   yielded 534,673 valid and 465,327 invalid cases. All 19 public
   observations matched. The group still reports two partial files
@@ -96,7 +140,8 @@ have finished. The other group checks are in progress.
 * The source suite regenerated 245 stock vectors and ran 250 cases
   per arm, including wasm32. Lean approved 195 sites and retained
   157 residual checks per target. The check rejected 45 seeded
-  faults and 21 dropped adapter calls. One million generated edits
+  faults, 23 dropped calls and 23 substituted results. The ranked
+  path index matched Rust across 10,000 updates. One million generated edits
   matched Rust, including 521,721 stale results. All 499,968 invalid
   UTF-8 suffixes were refused. A million manifest inputs agreed,
   including 484,911 with names. The separate source mutation sample caught
@@ -116,8 +161,8 @@ have finished. The other group checks are in progress.
   name validations was 21.17 ms in Rust and 7.93 ms in K. Both had
   median peak RSS of 1.5 MiB. See jobs/bench.json.
 * Editing matched 63 stock vectors, including 14 real file traces.
-  All 69 cases passed on the four targets. The suite caught 35 seeds
-  and all 11 omitted adapter calls. One million generated edits
+  All 71 cases passed on the four builds. The suite caught 39 seeds,
+  all 15 omitted calls and all 15 substituted answers. One million generated edits
   agreed, and 499,968 invalid UTF-8 suffixes were rejected. Of 36 sampled
   mutations, 34 were rejected directly, one loop stopped making
   progress and one equivalent return was ignored. The loop's native
@@ -125,16 +170,15 @@ have finished. The other group checks are in progress.
   changed_lines calls was 22.65 ms in Rust and 40.62 ms in K. Both
   peaked at 1.5 MiB. See editing/bench.json.
 * The last repository gate passed 22 cap tests, issue formatting
-  and 2,171 references with zero errors or unchecked items.
+  and 2,288 references with zero errors or unchecked items.
 
 ## Open integration gate
 
-The Cargo comparison exits 1. In the previous run, stock linking failed with
-a bus error for build_why. checks/oracle/interrupted-stock.json retains
-that initial attempt. The same stock command succeeded in linking
-on retry. In this run the first link succeeded. Stock Rust and the
-K overlay each
-reported 432 passes, 11 failures and 73 ignored for exact-session.
+The Cargo comparison exits 1. An earlier build_why bus error is in
+checks/oracle/interrupted-stock.json. Two later overlay links used a
+stale build script in a shared Cargo target. Giving the generated
+package and archive an identity based on both input files resolved
+the link. Stock Rust and the K overlay each reported 432 passes, 11 failures and 73 ignored for exact-session.
 The dependent exact-session-verify had 114 passes, six failures and
 16 ignored. The failure names match on both paths. The passing and
 failing filtered child summaries are recorded separately.

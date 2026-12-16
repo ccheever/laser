@@ -8,9 +8,10 @@ use contract_types::Checked;
 enum Input<'a> {
     None, Expr(&'a Expr), Node(&'a Node), Stmt(&'a Stmt), Index(usize)
 }
-struct Projection<'a>{
+struct Projection<'a,const CAPTURE:bool>{
+    ordinal:u32,
     tree:Tree,
-    inputs:Vec<Input<'a>>,
+    loans:Vec<Input<'a>>,
 }
 fn position(s:Span)->[u8;16]{
     let mut key=[0;16];
@@ -19,10 +20,20 @@ fn position(s:Span)->[u8;16]{
     }
     key
 }
-impl<'a> Projection<'a>{
+impl<'a,const CAPTURE:bool> Projection<'a,CAPTURE>{
     fn start(&mut self,tag:u8,data:&[u8],span:Span,input:Input<'a>){
-        self.inputs.push(input);
-        self.tree.count_row(tag,data,span);
+        // Only contract-types arguments need native references. The
+        // loan index is independent of K's preorder occurrence ID.
+        let loan=if matches!(tag,54|58..=63|65..=67){
+            let id=u32::try_from(self.loans.len()).unwrap();
+            self.loans.push(input);
+            id
+        }else{0};
+        // Only the independent oracle assigns a coordinate class to
+        // every row. Live publication resolves a hole by its loan.
+        if CAPTURE || loan!=0 { self.tree.sites.push(span); }
+        self.tree.count_row(tag,data,self.ordinal,loan);
+        self.ordinal=self.ordinal.checked_add(1).unwrap();
     }
     fn expr(&mut self,x:&'a Expr){
         let bits;
@@ -107,7 +118,7 @@ impl<'a> Projection<'a>{
         self.tree.end();
     }
     fn new(c:&'a Checked<'_>)->Self{
-        let mut p=Self{tree:Tree::new(),inputs:vec![Input::None]};
+        let mut p=Self{ordinal:1,tree:Tree::new(),loans:vec![Input::None]};
         if !c.types.components.is_empty(){
             let root=&c.expanded.root;
             for (i,f) in c.file.fns.iter().enumerate(){

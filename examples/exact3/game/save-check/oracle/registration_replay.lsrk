@@ -1,0 +1,12 @@
+
+fn replay_gsc_registration(data: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var at: u32=0
+	while at<data.len:
+		let size=data.read_u32_le(at+10)
+		let n=data.read_u32_le(at+14)
+		let body=data.tail(at+18)
+		let accept=gsc_registration(tag: as_u32(data[at]), code: body.take(size), count: data.read_u64_le(at+2), message: body.tail(size).take(n))
+		if accept!=(data[at+1]!=0): return false
+		at+=18+size+n
+	return at==data.len

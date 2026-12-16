@@ -22,6 +22,15 @@ fn rows(src: &str, name: &str) -> Vec<Vec<u32>> {
     data
 }
 fn main() {
+    // A pair of subscribers exercises the link even on corpora with
+    // only single-subscriber producers.
+    let mut calls = k::RcProducerCalls::default();
+    let mut list = k::RcDeadlines::default();
+    assert!(k::rc_hook_install(&mut calls, 0).unwrap());
+    assert_eq!(k::rc_deadline_admit(&mut list, calls, 0).unwrap(), 0);
+    assert_eq!(k::rc_deadline_admit(&mut list, calls, 1).unwrap(), 1);
+    assert!(k::rc_deadline_link(&mut calls, list).unwrap());
+    assert_eq!(calls.next, 2);
     let values = include_str!("../../values/oracle/vectors.txt");
     for r in rows(values, "names") {
         let mut text = [0; 9];

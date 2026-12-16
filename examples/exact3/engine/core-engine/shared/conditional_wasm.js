@@ -1,0 +1,8 @@
+const fs = require('node:fs')
+const assert = require('node:assert/strict')
+const mod = new WebAssembly.Module(fs.readFileSync(process.argv[2]))
+const k = new WebAssembly.Instance(mod).exports
+const out = k.memory.grow(1) * 65536
+for (let op = 0; op < 5; op++) {
+    assert.equal(k.laser_ce_probe_map_contract(op, out), 4, String(op))
+}

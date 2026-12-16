@@ -18,10 +18,19 @@ def replay(vectors):
             expr=f"apple_gesture_state(tags.as_slice().take({len(tags)}))=={state}"
         else:
             body=[]
-            if name=="queue":
+            if name in ("queue","carry"):
                 incoming,info,codes,cues,commits=line[5:].split('|')
-                state,node,cap=info.split()
-                expr=f"apple_gesture_queue_case(input: {pairs(incoming)}, state: {state}, node: {node}, cap: {cap}, codes: {packed(codes.split())}, remain: {pairs(cues)}, pending: {pairs(commits)})"
+                *states,node,cap=info.split()
+                batches=incoming.rstrip().rstrip('/').split('/')
+                from itertools import accumulate
+                ends=list(accumulate(len(batch.split()) for batch in batches))
+                assert len(ends)==len(states) and ends[-1]<=8
+                incoming=" ".join(batches)
+                expr=f"apple_gesture_queue_case(input: {pairs(incoming)}, ends: {packed(ends)}, states: {packed(states)}, node: {node}, cap: {cap}, codes: {packed(codes.split())}, remain: {pairs(cues)}, pending: {pairs(commits)})"
+            elif name=="clock":
+                now,clock,end,ok=v
+                assert ok=="true"
+                expr=f"f64_to_bits(apple_gesture_observe(now: f64_from_bits({now}), clock: f64_from_bits({clock})))=={end}"
             elif name=="port":
                 i,bits,ok=v
                 body+=["var g: FixedArray[f64,9]=fixed_new()","for i in 0..<9: g[i]=1.0",f"g[{i}]=f64_from_bits({bits})"]

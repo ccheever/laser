@@ -10,7 +10,7 @@ The 48 pair cases cover stale IDs and lengths, nonfinite and negative weights, s
 
 ## Authoring
 
-Math, game data, core, asset and clips providers are unchanged copies. The join includes the full upstream game/math/shaders/definitions.lsrk and its shader functions. Snapshot 006 supplies the text provider. The fixed join supplies private helpers and generated definitions, including the transitive provider of gcx_abs from motion. The first verification with the new curves failed certify no_alloc until that provider was present. A nested test cursor failed Wasm Lean cutpoint verification. Using offsets from one row and a separate group loop passed.
+Math, game data, core, asset and clips providers are unchanged copies. The join includes the full upstream game/math/shaders/definitions.lsrk and its shader functions. Snapshot 007 supplies the text provider. The fixed join supplies private helpers and generated definitions, including the transitive provider of gcx_abs from motion. The first verification with the new curves failed certify no_alloc until that provider was present. A nested test cursor failed Wasm Lean cutpoint verification. Using offsets from one row and a separate group loop passed.
 
 The shared clips implementation costs more than the earlier inline sampler on this host. It copies endpoint lanes into generic interpolation and blend inputs even when one curve wins. Launching with comparable workloads and isolating those copies would be the next performance experiment. Correctness and use of shared providers took priority.
 

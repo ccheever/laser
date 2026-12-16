@@ -3,6 +3,7 @@
 @export_abi
 pub fn test_buffer_stale_flags() -> bool:
 	facets no_gc, fuel
+	if not door_check_buffer_scope(): return false
 	var rows: Arena[DoorRow]=arena_new(0)
 	let result=door_put(edit r: rows,v: door_row(t: 0,a: 0,b: 0))
 	let session=door_put(edit r: rows,v: door_row(t: 80,a: 1,b: 1))
@@ -14,4 +15,46 @@ pub fn test_buffer_stale_flags() -> bool:
 	x[0]=1
 	x[1]=2
 	x[7]=1
-	return door_step(edit r: rows,op: 119,x: x.as_slice())==14
+	if door_step(edit r: rows,op: 119,x: x.as_slice())!=14: return false
+	// An unsupported double can pass the seeded diagnostic switch,
+	// but the public foreground flag must still reach admission.
+	rows[added].d=5
+	let binding=door_put(edit r: rows,v: door_row(t: 85,a: 1,b: 1))
+	let link=door_put(edit r: rows,v: door_row(t: 116,a: 1,b: 0))
+	if door_step(edit r: rows,op: 119,x: x.as_slice())!=15: return false
+	x[11]=1
+	if door_step(edit r: rows,op: 119,x: x.as_slice())!=19: return false
+	x[6]=1
+	x[8]=33
+	x[9]=42
+	x[10]=3
+	if door_step(edit r: rows,op: 119,x: x.as_slice())!=1: return false
+	let ctx=rows.at(door_nth(r: rows,t: 93,n: 0))
+	return ctx.d==0 and ctx.f==1 and ctx.g==0 and ctx.h==0
+
+fn door_check_buffer_scope() -> bool:
+	facets no_gc, fuel
+	var r: Arena[DoorRow]=arena_new(0)
+	let result=door_put(edit r:,v: door_row(t: 0,a: 0,b: 0))
+	let ty=door_put(edit r:,v: door_row(t: 71,a: 5,b: 4294967295))
+	var decl=door_row(t: 72,a: 4,b: 5)
+	decl.c=as_u64(ty)
+	let field=door_put(edit r:,v: decl)
+	var buf=door_row(t: 74,a: 8,b: 5)
+	buf.c=4294967295
+	let first=door_put(edit r:,v: buf)
+	buf.a=9
+	let other=door_put(edit r:,v: buf)
+	if door_bytes(edit r:,operation: 4,args: 8)!=0: return false
+	r[first].c=4294967296
+	if door_bytes(edit r:,operation: 4,args: 8)!=3: return false
+	let detail=r.at(0)
+	if detail.c!=4294967296 or detail.d!=4294967295: return false
+	r[other].a=8
+	r[other].b=6
+	if door_bytes(edit r:,operation: 4,args: 8)!=3: return false
+	r[other].b=5
+	if door_bytes(edit r:,operation: 4,args: 8)!=2: return false
+	r[ty].b=18446744073709551615
+	r[other].a=9
+	return door_bytes(edit r:,operation: 4,args: 8)==0

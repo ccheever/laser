@@ -1,0 +1,80 @@
+from "types.lsrk" import CeSpan
+
+// Freeze the sorted name index after reading the plan. Resource and
+// drawer edges use one-based positions. Zero is an unknown name.
+fn ce_canvas_compare(pool: Slice[u8], span: CeSpan, key: Slice[u8]) -> i32:
+	for i in 0..<span.count:
+		if i>=key.len: return 1
+		let b=pool[span.first+i]
+		if b<key[i]: return -1
+		if b>key[i]: return 1
+	if span.count<key.len: return -1
+	return 0
+
+fn ce_canvas_lower(edit names: Arena[CeSpan], pool, key: Slice[u8]) -> u32:
+	facets fuel
+	var lo: u32=0
+	var hi=names.len
+	while lo<hi:
+		let mid=lo+(hi-lo)/2
+		let span=names.at(mid)
+		if ce_canvas_compare(pool:,span:,key:)<0: lo=mid+1
+		else: hi=mid
+	return lo
+
+pub fn ce_drawer_add(edit names: Arena[CeSpan], pool: Slice[u8], span: CeSpan) -> bool:
+	facets fuel
+	if span.first>pool.len or span.count>pool.len-span.first: return false
+	let key=pool.tail(span.first).take(span.count)
+	let at=ce_canvas_lower(edit names:,pool:,key:)
+	if at<names.len:
+		let old=names.at(at)
+		if ce_canvas_compare(pool:,span:old,key:)==0: return true
+	var i=names.len
+	if not names.push(span): return false
+	while i>at:
+		let prev=names.at(i-1)
+		names[i]=prev
+		i-=1
+	names[at]=span
+	return true
+
+pub fn ce_drawer_find(edit names: Arena[CeSpan], pool, key: Slice[u8]) -> u32:
+	let at=ce_canvas_lower(edit names:,pool:,key:)
+	if at==names.len: return 0
+	let span=names.at(at)
+	if ce_canvas_compare(pool:,span:,key:)!=0: return 0
+	return at+1
+
+pub record CeSurfaceInputs:
+	node: u32
+	name: u32
+	names: CeSpan
+	values: CeSpan
+
+pub record CeSceneHead:
+	header: u32
+	roots: CeSpan
+	outer: u64
+	inner: u64
+
+// Acknowledgement consumes the flight but the last scene head stays
+// available for drawing-only revisions.
+pub fn ce_scene_retain(edit head: CeSceneHead, edit roots: Arena[u32], header, count: u32, children: Slice[u32], outer, inner: u64) -> bool:
+	facets fuel
+	if header==0 or count>children.len: return false
+	if roots.len<count:
+		for i in roots.len..<count:
+			if not roots.push(0): return false
+	for i in 0..<count: roots[i]=children[i]
+	head.header=header
+	head.roots=CeSpan(first:0,count:)
+	head.outer=outer
+	head.inner=inner
+	return true
+
+pub fn ce_scene_roots(head: CeSceneHead, edit roots: Arena[u32], edit result: Slice[u32]) -> u32:
+	let span=head.roots
+	if span.count>result.len: return span.count
+	for i in 0..<span.count: result[i]=roots.at(span.first+i)
+	return span.count

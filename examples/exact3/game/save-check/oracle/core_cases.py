@@ -42,7 +42,7 @@ def cases(here, tree, work, cfg, run):
     assert joined.count(old) == 1
     joined = joined.replace(old, (data/"codec.lsrk").read_text().rstrip())
     source = "\n".join([
-        (here/"vendor/base/006/text.lsrk").read_text(), joined,
+        (here/"vendor/base/007/text.lsrk").read_text(), joined,
         (schema/"registry.lsrk").read_text(), (schema/"layouts.lsrk").read_text(),
         (peer.parent/"delivery/sequence.lsrk").read_text(),
         (data/"fixed.lsrk").read_text(), (data/"slots.lsrk").read_text(),

@@ -5,11 +5,10 @@ import re
 import runpy
 import subprocess
 import sys
-from join import body, root
+from join import library, root
 import check
 
-lead = runpy.run_path(str(Path(os.environ['CL_LEAD'])/'oracle/join.py'))
-source = lead['library']() + '\n' + body(standalone=True)
+source = library(Path(os.environ['CL_LEAD']))
 tests, _ = check.replay((root/'oracle/vectors.tsv').read_text())
 names = re.findall(r'^pub fn (test_cl_\w+)\(', tests, re.M)
 if not names:
