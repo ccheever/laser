@@ -116,12 +116,14 @@ pub fn sw_rows_merge(edit s: Slice[u32], src: Slice[u32], edit dst: Slice[u32], 
 			op=sw_rows_combine(edit s:, src:, edit dst:, edit runs:, a:, b:, stale:)
 	return op
 
-@export_abi
-pub fn sw_rows_order(src: Slice[u32], edit handles: Slice[u32], edit leaves: Slice[u32], edit stats: Slice[u64]) -> bool:
+// A store joins this function directly. The scalar ABI below publishes
+// just the changed fields. Arena windows are relative to the generation.
+fn sw_b_order(edit owner: SwRows, src: Slice[u32], edit handles: Slice[u32], edit leaves: Slice[u32]) -> bool:
 	facets no_gc, fuel
+	if src.len%6!=0: return false
 	let n=src.len/6
-	let count=(n+255)/256
-	if stats.len<3 or handles.len/1024!=count or leaves.len/2!=count: return false
+	let count=sw_rows_leaf_count(n)
+	if handles.len%1024!=0 or handles.len/1024!=count or leaves.len!=2*count: return false
 	var longest: u32=0
 	var bytes: u64=0
 	for i in 0..<n:
@@ -133,9 +135,23 @@ pub fn sw_rows_order(src: Slice[u32], edit handles: Slice[u32], edit leaves: Sli
 		if row[3]!=SW_NONE:
 			bytes+=sw_rows_charge(key: row[2], value: row[3])
 			if row[2]>=longest: longest=row[2]+1
-	stats[0]=bytes
-	stats[1]=as_u64(longest)
-	stats[2]=as_u64(n)
+	owner.put_bytes=bytes
+	owner.key_lengths=SwRange(start: 0, count: longest)
+	owner.leaves=SwRange(start: 0, count:)
+	owner.handles=SwRange(start: 0, count: n)
+	owner.gathered=SwRange(start: 0, count: 0)
+	return true
+
+@export_abi
+pub fn sw_rows_order(src: Slice[u32], edit handles: Slice[u32], edit leaves: Slice[u32], edit stats: Slice[u64]) -> bool:
+	facets no_gc, fuel
+	if stats.len<3: return false
+	let empty=SwRange(start: 0, count: 0)
+	var owner=SwRows(buffers: empty, leaves: empty, handles: empty, gathered: empty, put_bytes: 0, entries: 0, longest: 0, key_lengths: empty)
+	if not sw_b_order(edit owner:, src:, edit handles:, edit leaves:): return false
+	stats[0]=owner.put_bytes
+	stats[1]=as_u64(owner.key_lengths.count)
+	stats[2]=as_u64(owner.handles.count)
 	return true
 
 @export_abi

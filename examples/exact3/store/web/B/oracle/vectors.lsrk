@@ -1,4 +1,40 @@
 @export_abi
+pub fn test_sw_probes_0() -> bool:
+	facets no_gc, fuel
+	return sw_b_probes(n: 0, expected: b"\x00\x00")
+@export_abi
+pub fn test_sw_probes_1() -> bool:
+	facets no_gc, fuel
+	return sw_b_probes(n: 1, expected: b"\x02\x01\x02\x00\x02\x00")
+@export_abi
+pub fn test_sw_probes_2() -> bool:
+	facets no_gc, fuel
+	return sw_b_probes(n: 2, expected: b"\x03\x01\x03\x00\x03\x01\x03\x00\x03\x00")
+@export_abi
+pub fn test_sw_probes_3() -> bool:
+	facets no_gc, fuel
+	return sw_b_probes(n: 3, expected: b"\x04\x01\x04\x00\x04\x01\x04\x00\x04\x01\x04\x00\x04\x00")
+@export_abi
+pub fn test_sw_probes_4() -> bool:
+	facets no_gc, fuel
+	return sw_b_probes(n: 4, expected: b"\x04\x01\x04\x00\x04\x01\x04\x00\x04\x01\x04\x00\x04\x01\x04\x00\x04\x00")
+@export_abi
+pub fn test_sw_probes_5() -> bool:
+	facets no_gc, fuel
+	return sw_b_probes(n: 5, expected: b"\x05\x01\x05\x00\x05\x01\x05\x00\x05\x01\x05\x00\x05\x01\x05\x00\x05\x01\x05\x00\x05\x00")
+@export_abi
+pub fn test_sw_probes_6() -> bool:
+	facets no_gc, fuel
+	return sw_b_probes(n: 6, expected: b"\x05\x01\x05\x00\x05\x01\x05\x00\x05\x01\x05\x00\x05\x01\x05\x00\x05\x01\x05\x00\x05\x01\x05\x00\x05\x00")
+@export_abi
+pub fn test_sw_probes_8() -> bool:
+	facets no_gc, fuel
+	return sw_b_probes(n: 8, expected: b"\x05\x01\x05\x00\x05\x01\x05\x00\x05\x01\x05\x00\x05\x01\x05\x00\x05\x01\x05\x00\x05\x01\x05\x00\x05\x01\x05\x00\x05\x01\x05\x00\x05\x00")
+@export_abi
+pub fn test_sw_probes_9() -> bool:
+	facets no_gc, fuel
+	return sw_b_probes(n: 9, expected: b"\x06\x01\x06\x00\x06\x01\x06\x00\x06\x01\x06\x00\x06\x01\x06\x00\x06\x01\x06\x00\x06\x01\x06\x00\x06\x01\x06\x00\x06\x01\x06\x00\x06\x01\x06\x00\x06\x00")
+@export_abi
 pub fn test_sw_room_0() -> bool:
 	facets no_gc, fuel
 	var s: FixedArray[u64, 3]=fixed_new()

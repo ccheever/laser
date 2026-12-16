@@ -102,3 +102,27 @@ fn sw_test_rows(data, edits, want: Slice[u8], max_key: u32, puts: u64, prefixes:
 			if as_u8(word>>((3-j%4)*8))!=prefixes[i*8+j]: return false
 	if stats[0]!=as_u64(n) or sa_compare(a: data, b: buf.as_slice().take(data.len))!=0: return false
 	return sw_test_merge(edit src: src.as_mut_slice().take_mut(6*n), data:, want:, max_key:, puts:)
+
+fn sw_b_probes(n: u32, expected: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	var leaves: FixedArray[u32, 2]=fixed_new()
+	var rows: FixedArray[u32, 36]=fixed_new()
+	var data: FixedArray[u8, 9]=fixed_new()
+	var query: FixedArray[u8, 1]=fixed_new()
+	var c: FixedArray[u32, 6]=fixed_new()
+	leaves[1]=n
+	for j in 0..<n:
+		rows[4*j+1]=j
+		rows[4*j+2]=1
+		rows[4*j+3]=SW_NONE
+		data[j]=as_u8(2*j)
+	var len: u32=2
+	if n==0: len=0
+	let last=2*n+1
+	for q in 0..<last:
+		query[0]=as_u8(q)
+		let at=sw_test_seek(leaves: leaves.as_slice().take(len), rows: rows.as_slice(), data: data.as_slice(), key: query.as_slice(), after: false, edit c: c.as_mut_slice())
+		var hit=false
+		if at!=SW_NONE: hit=sw_rows_get(key: query.as_slice(), found: data.as_slice().tail(at).take(1))
+		if c[5]!=as_u32(expected[2*q]) or hit!=(expected[2*q+1]!=0): return false
+	return true

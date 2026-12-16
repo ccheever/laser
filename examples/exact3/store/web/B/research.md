@@ -26,3 +26,20 @@ and 106 host tests. The 21 existing cases replay in isolation on the
 current three arms. The join with vendor code, types and A has 666
 approved and 500 residual sites for each target. This alone does not
 test the search work counter or every refusal.
+
+## Partition and integration
+
+The first counter comparison reported `23 passed, 7 failed`, all three
+arms returning false for sizes 2, 3, 4, 5, 6, 8 and 9. On two keys a
+query above both made three comparisons in the Rust oracle, including
+the leaf probe. The previous K binary search stopped after two. Tracking
+the base and remaining width and probing the final candidate reproduced
+the pinned partition_point schedule. All 30 cases passed. The output
+also distinguishes the u16 key field from the full historical length.
+
+The rows-only overlay passed 347 store tests, three allocation tests,
+106 host tests and the ignored hourly replay. Each of the 22 generated
+row bindings failed the agreement check when bypassed individually.
+The first kmutate pass rejected 40 of 40 rows faults and 38 of 40 order
+faults. The survivors were removing the one-run early exit and flipping
+an ignored return value on a copy. Both are addressed in the next pass.

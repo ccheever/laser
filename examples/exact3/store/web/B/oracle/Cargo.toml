@@ -10,3 +10,6 @@ exact-store-files = {path = "RUST_TREE/store/files"}
 [[bin]]
 name = "rows-vectors"
 path = "main.rs"
+[[bin]]
+name = "rows-bench"
+path = "bench.rs"

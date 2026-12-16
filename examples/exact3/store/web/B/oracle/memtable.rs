@@ -153,6 +153,7 @@ fn puts() {
 }
 
 pub fn tests() {
+    probes();
     room();
     puts();
     for (i, key) in [1, 127, 253, 255, 257, 509, 511, 128]
@@ -196,5 +197,26 @@ pub fn tests() {
             })
             .collect();
         ordered(5 + i, edits);
+    }
+}
+
+fn probes() {
+    for n in [0_u8, 1, 2, 3, 4, 5, 6, 8, 9] {
+        let mut rows = Rows::default();
+        for j in 0..n {
+            rows.apply(&[2 * j], None);
+        }
+        let mut expected = Vec::new();
+        for q in 0..=2 * n {
+            rows.work[2].set(0);
+            let hit = rows.get(&[q]).is_some();
+            expected.push(rows.work[2].get() as u8);
+            expected.push(hit as u8);
+        }
+        codecs::case("probes", n.into());
+        println!(
+            "\treturn sw_b_probes(n: {n}, expected: {})",
+            literal(&expected)
+        );
     }
 }

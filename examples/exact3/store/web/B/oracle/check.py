@@ -35,7 +35,7 @@ def run(rung, *args, cwd=base):
     return p.stdout
 
 
-def oracle():
+def harness():
     harness = d / "harness"
     shutil.copytree("oracle", harness, dirs_exist_ok=True)
     manifest = harness / "Cargo.toml"
@@ -44,7 +44,30 @@ def oracle():
     test = (rust / "tests/checks/rows.rs").read_text()
     (d / "random.rs").write_text(test[test.index("struct Random"):test.index("fn slice(")])
     env.update(ROW_SOURCE=str(d/"source.rs"), SW_ROWS=str(d/"random.rs"))
-    return run("rung2", "cargo", "run", "--release", "--offline", "--locked", "--manifest-path", manifest)
+    law = (rust / "tests/checks/replay_law.rs").read_text()
+    (d / "shape.rs").write_text(law[law.index("#[derive"):law.index("type Edits")])
+    (d / "measure.rs").write_text(f'#[path="{rust}/tests/measure/mod.rs"] mod measure;\n')
+    env.update(ROW_BINDINGS=str(d/"rows.rs"), ROW_SHAPE=str(d/"shape.rs"), ROW_MEASURE=str(d/"measure.rs"))
+    return manifest
+
+
+def build():
+    run("rung1", laser, "build", src, "--target=native64", "--release", "--lean",
+        "--emit-abi", d, "--static-lib", d/"librows.a")
+    assert env["K_PIN"][:12] in (d/"rows.rs").read_text().splitlines()[0]
+
+
+def bench():
+    build()
+    run("rung1", "cargo", "rustc", "--offline", "--locked", "--release", "--manifest-path", harness(),
+        "--bin", "rows-bench", "--", "-Lnative="+str(d), "-lstatic=rows")
+    print(run("rung1", d.parent/"release/rows-bench"), end="")
+
+
+def oracle():
+    manifest = harness()
+    run("rung2", "cargo", "rustc", "--release", "--offline", "--locked", "--manifest-path", manifest, "--bin", "rows-vectors", "--", "--cfg", "test")
+    return run("rung2", d.parent / "release/rows-vectors")
 
 
 def check():
@@ -68,4 +91,7 @@ def check():
 
 
 if __name__ == "__main__":
-    check()
+    if sys.argv[1:] == ["bench"]:
+        bench()
+    else:
+        check()
