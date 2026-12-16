@@ -12,7 +12,7 @@ performs stream calls and maps error values to and from io::Error.
 
 The join uses base snapshot 007 for UTF-8, numeric conversion, JSON,
 escaping and Value order. The other joined dependencies are unchanged
-copies from e8e8008207. We strip imports from the temporary join
+copies from 03cc742837. We strip imports from the temporary join
 only. The shared private schema and display helpers use the same
 compilation unit. Public numeric records and editable loans can now
 cross K files. The directory and layout graph examples
@@ -314,3 +314,15 @@ Four direct probes change individual field decisions after successful
 K calls. Other probes change the selected schema, framing statuses,
 omission flag, display bytes and citation. The report records the
 separate skip counts and observed return changes.
+
+Seed 827 sampled six faults in each of format, routing, handles and
+schema on 3214567e49a7c269f30b969994aa3e2fde1541a2. All 24 were
+refused without timeouts in the final samples. See oracle/review827.tsv.
+An earlier handle mutant skipped the container branch and stalled
+when the scalar cursor reached a delimiter. I interrupted that trial.
+The decoder now rejects a scalar that consumes no bytes. The exact
+skipped branch is a directed mutation and fails six tests. The sampler
+chose a different set of lines after the fix. The untouched checkpoint,
+frame, record and wire samples use seed 701 on the same compiler.
+Build, json and nested retain seed 593 on
+91ed8193ec878057442a32463ff2c33e4a7b57be.
