@@ -13,6 +13,26 @@ fn main() {
     let mut auth = Manifest::read(&root).unwrap().auth().unwrap().unwrap();
     let mut scratch = vec![0u8; 65536];
     let mut result = vec![0u8; 65536];
+    // Capture publication diagnostics once per distinct document. Generate
+    // fresh spellings by varying whitespace and a shadowed first member.
+    let mut documents = Vec::new();
+    for extra in [
+        json!({}),
+        json!({"watch":true}),
+        json!({"appz":5}),
+        json!({"auth":{"kind":"unknown"}}),
+        json!({"widgets":[]}),
+        json!({"rust":false}),
+        json!({"background_color":"#fff"}),
+    ] {
+        let mut v = json!({"name":"A","app":{"id":"a.b.c","name":"A"}});
+        v.as_object_mut()
+            .unwrap()
+            .extend(extra.as_object().unwrap().clone());
+        let errors = answer(21, v.clone(), "", "").unwrap();
+        let wanted = json!([v, "a.b.c", "A", true, errors]).to_string();
+        documents.push((v.to_string(), wanted));
+    }
     let mut rejected = 0;
     for i in 0..n {
         state = state.wrapping_mul(1664525).wrapping_add(1013904223);
@@ -55,6 +75,41 @@ fn main() {
             "case {i} bytes {raw:?}, Rust {expected}, K {size} {}",
             String::from_utf8_lossy(&result[..actual.clamp(0, 512) as usize])
         );
+        let wire;
+        let error_answer;
+        let (source, reply) = if size < 0 {
+            error_answer = json!([
+                null,
+                "com.exact.probe",
+                "Probe",
+                true,
+                [[
+                    "manifest-unreadable",
+                    "",
+                    null,
+                    format!("Repair the manifest JSON: {expected}")
+                ]]
+            ])
+            .to_string();
+            (raw.as_slice(), error_answer.as_str())
+        } else {
+            let (template, reply) = &documents[i % documents.len()];
+            wire = format!("{{\n\t\"name\":{state}, {}", &template[1..]);
+            (wire.as_bytes(), reply.as_str())
+        };
+        let count = api::cli_inspect(
+            source,
+            b"probe",
+            1,
+            &mut scratch[..source.len()],
+            &mut result[..reply.len()],
+        )
+        .unwrap();
+        assert!(
+            count == reply.len() as i64 && result[..reply.len()] == *reply.as_bytes(),
+            "inspect case {i} {source:?}, Rust {reply}, K {count} {}",
+            String::from_utf8_lossy(&result[..reply.len()])
+        );
         let word = format!(
             "{}{state}{}",
             char::from(tag),
@@ -89,5 +144,7 @@ fn main() {
             e.message
         );
     }
-    println!("{n} JSON inputs ({rejected} errors), {n} secret grants, {n} construct offsets");
+    println!(
+        "{n} JSON inputs ({rejected} errors), {n} inspections, {n} secret grants, {n} construct offsets"
+    );
 }

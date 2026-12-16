@@ -40,7 +40,7 @@ fn cli_mf_account_write(t: Arena[CliMfNode], b: Slice[u8], rows: Arena[CliCompil
 	facets no_gc, fuel
 	var tmp: Arena[u8]=arena_new(0)
 	if rows.len!=0:
-		while tmp.len<d.len:
+		for byte_index in 0..<d.len:
 			if not tmp.push(0): return CLI_MF_FULL
 	var n: u32=0
 	n=cli_mf_put(s: b"[", p: n, edit d:)

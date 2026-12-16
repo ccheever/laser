@@ -52,6 +52,7 @@ def integrate(ready=None):
     for name in outcomes:
         if outcomes[name]['exit']!=0:
             failures.append(name+' exited '+str(outcomes[name]['exit']))
+    summarize_failures()
     controls(tree, env)
 
 
@@ -78,3 +79,22 @@ def controls(tree, env):
                 assert '1 passed' in result
     assert len(rejected)==len(names)>0
     evidence['adapter_controls']=dict(entries=len(names),rejected=rejected)
+
+
+def summarize_failures():
+    """Preserve the failing target summaries and first diagnostic per test."""
+    from group_runner import repo
+    lines=[]
+    for name in ('stock','adapter'):
+        text=(work/(name+'.log')).read_text(errors='replace')
+        lines.extend([name, *re.findall(r'^test result: FAILED.*$',text,re.M)])
+        for section in re.split(r'^---- ',text,flags=re.M)[1:]:
+            title,_,body=section.partition(' stdout ----')
+            if not body:continue
+            summary=body.strip().splitlines()[:2]
+            lines.append(title)
+            for raw in summary:
+                raw=re.sub(r'\(\d{4,}\) panicked','panicked',clean(raw))
+                lines.append('  '+(raw if len(raw)<400 else raw[:397]+'...').rstrip())
+        lines.extend([*re.findall(r'^error: .*targets? failed.*$',text,re.M),''])
+    (repo/'suite-failures.txt').write_text('\n'.join(lines))

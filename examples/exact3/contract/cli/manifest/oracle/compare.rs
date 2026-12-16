@@ -6,6 +6,18 @@ fn word(data: &mut &[u8]) -> u32 {
 
 fn main() {
     table_requests();
+    let mut b = [0; 2];
+    let mut d = [0; 128];
+    for (op, a, c) in [
+        (0, &b""[..], &b""[..]),
+        (1, b"\xff", b""),
+        (1, b"", b"\xff"),
+    ] {
+        assert_eq!(
+            cli_manifest_query(op, b"{}", a, c, b"", false, &mut b, &mut d).unwrap(),
+            -2
+        );
+    }
     // Every step of the three-file read protocol, including the absence
     // and refused-read states that look alike to a stale-only query.
     let mut path = [0u8; 32];

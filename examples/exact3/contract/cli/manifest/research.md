@@ -63,3 +63,92 @@ The entry sample initially accepted a fault skipping the last
 case-insensitive comparison. The first valid manifests only compared
 names of unequal length or equal spelling. A new success vector uses
 two distinct five-byte names against the watch reservation.
+
+## Inspection and schema
+
+K owns the node arena and key links. An append to an already sorted
+object or an array is constant time. An out-of-order object key scans
+the prefix. Duplicate keys replace the live link and leave the retired
+node in the call arena. The document releases all nodes together.
+Deep shuffled objects can take quadratic work. A separate stack walks
+schema rules. A choice keeps the diagnostic checkpoint only when there
+is one candidate. Other alternatives discard trial errors before
+counting successes. Mixed numeric comparison distinguishes a u64 at
+its maximum from a floating value at 2^64.
+
+The table contains the pinned rules and their original messages. The
+40 distinct expressions use K matchers for this vocabulary. The
+spelling check uses the published two-pass syntax suggestion logic.
+The table comparison detects changes to the schema even without a
+matching vector. Private Rust tests also introspect schema fragments
+and compile arbitrary patterns. The general resolver, regex parser
+and lazy compilation cache remain Rust.
+
+The shared base snapshot supplies JSON events, quoting, decimal
+conversion, SHA-256, base64, UTF-8 validation and Unicode case and
+character properties. Local code owns JSON object equality, duplicate
+handling, pointer escaping, surface and environment precedence, locale
+and identifier checks, stream deserialization, shape validation,
+diagnostic ordering and the file request protocol. The plan text
+grammar comes from plan/texts and the record and writer definitions
+from the lead's plan vendor tree. The check assembles their reachable
+declarations in scratch.
+
+## Host and compiler boundary
+
+Generated-source inspection asks first for app.json. An unreadable
+file ends selection. Absence hashes as the sentinel word none. When
+a generated file exists K requests its receipt and checks the trimmed
+UTF-8 digest before allowing a generated read. A separate stale query
+models the different treatment of an unreadable authored file.
+The Rust workspace opener and canonical directory lookup remain
+host operations. Their full session and credit histories are not
+replayed by this group.
+
+The strings owner orders directory names and checks the stem before
+asking for bytes. A prior table suppresses a case-insensitive duplicate.
+A missing base reports every accumulated error. Other error lists stop
+at 20 published diagnostics. Serializing prior replies on each request
+makes the comparison shim expensive for large directories. It also
+uses a lossy UTF-8 name for directory entries. Distinct non-UTF-8 names
+can collide there. This is a remaining path-identity limitation.
+
+The stream oracle reuses the private methods from the pin and parses
+a root component with contract-syntax. The account oracle keeps the
+original decision bodies and supplies small compiler inputs for
+collection partitions, imported resources, source headers, plan calls,
+source locations and retained grants. No source resolution or compiler
+replay credit follows from these projections. The integrated compiler
+still provides those decisions and calls its regular Rust build hooks.
+
+## Check history
+
+The grant slice passed 56 tests. Early manifest runs passed 240, 907,
+1,020, 1,084 and 1,270 tests per target while adding cases. Early
+mutation findings included a dead visit flag, an overwritten opcode
+dispatch, an unused schema branch, color and wildcard rules, float
+equality, alternative selection, watch validation mode and missing
+file requests. Removed the dead flag, switched to exclusive dispatch
+and added examples or protocol probes for the others. A later fault
+removed the push that advanced the context workspace loop. A counted
+loop bounds progress independently of the mutated body.
+
+The original 24-method overlay passed the response controls for
+every installed method. A second binary changes a loan at the binding
+boundary. First the caller has to observe the new result. Then a
+selectable fault discards it and executes the original method on the
+original input. The test must now fail with the named method. The
+control binary is separate from the unmodified suites. It contains
+the selectable faults together, with one active per process.
+
+The subsequent byte sweep composes valid and malformed JSON from seed
+0x82213647 with all 256 byte values, control characters, UTF-8 failures,
+surrogate escapes, integer and floating notation, array nesting up to
+and past the reader limit, and repeated keys. The grant checks use the
+same stream for the names and suffix text. Inspection compares syntax
+refusals on malformed inputs. For accepted documents it varies a
+shadowed member of seven source documents and checks the full tuple
+against the captured publication diagnostics. There are one million
+spellings across a smaller set of distinct documents. This
+sweep does not generate a million filesystem histories or a million
+independent compiler states.
