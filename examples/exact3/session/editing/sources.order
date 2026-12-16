@@ -89,3 +89,8 @@ selected_site.lsrk
 recorded.lsrk
 removal.lsrk
 locate.lsrk
+vendor/kernel/style/rows/sides.lsrk
+vendor/kernel/style/rows/style.lsrk
+vendor/kernel/style/lengths/relative.lsrk
+vendor/kernel/style/environment/cells.lsrk
+css.lsrk

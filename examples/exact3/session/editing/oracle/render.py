@@ -17,6 +17,18 @@ def replay():
     s=Path("oracle/replay.lsrk").read_text()
     for i,raw in enumerate(Path("oracle/vectors.jsonl").read_text().rstrip("\n").split("\n")):
         row=json.loads(raw)
+        if row[0]=="css":
+            _,name,value,bits,operations,expected=row
+            pack=lambda seq: b"".join(int(x).to_bytes(4,"little") for x in seq)
+            replies=b""
+            for start,end,bit,effective,status in operations:
+                text=effective.encode()
+                replies+=pack([start,end,bit,status,len(text)])+text
+            s+=f"""
+pub fn test_ses_edit_css_{i}() -> bool:
+	return ses_edit_test_css(value: {lit(value)},bits: {lit(pack(bits))},replies: {lit(replies)},expected: {b(expected)})
+"""
+            continue
         if row[0]=="locate":
             _,info,out=row
             tag,text,id,prop,value,place,call,expect,revision,current,version,mapped,physical,resolution,projection=info

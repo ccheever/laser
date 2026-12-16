@@ -19,6 +19,7 @@ include!("candidate_input.rs");
 include!("target_cases.rs");
 include!("arg_cases.rs");
 include!("value_cases.rs");
+include!("css_cases.rs");
 include!("apply_cases.rs");
 include!("recorded_cases.rs");
 include!("locate_cases.rs");
@@ -120,6 +121,7 @@ pub fn cases() {
     component_target_cases();
     argument_cases();
     value_cases();
+    css_cases();
     apply_cases();
     location_cases();
     instructions();

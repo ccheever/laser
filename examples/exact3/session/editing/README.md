@@ -476,3 +476,23 @@ replay checks the decisions on captured places and names. Provider
 failures before contract enumeration are compared by the adapter.
 Rust still supplies the authored graph, compile session, parser and
 the operations on their owned objects.
+
+## CSS offers
+
+K chooses whether an offer needs a typed value. It uses the original
+kernel style row policy for text acceptance and the style provider's
+shorthand scanner. The caller lends a single StyleProps through all
+attempts. K rejects color roles, asks for the platform metric text,
+checks whether that unsets this row and requests a dynamic style write
+only when necessary. Failed shorthand attempts preserve earlier writes
+while K advances to individual parts. The external style implementation
+still supplies platform metrics and the dynamic write operation.
+
+The additional 96 CSS cases include failed writes, inherited rows,
+empty text, color roles, comma and whitespace boundaries and nested
+functions. The adapter matched 964 answers including 22 more typed
+inputs. All 1,035 tests passed on each native arm and wasm32. The
+older 692-vector sample left six ordinary-edit survivors. All six
+fail the new boundary tests. Of eight value survivors, three were
+in the replaced local F32 table, four now fail and the remaining
+non-style guard is equivalent for this pinned vocabulary.

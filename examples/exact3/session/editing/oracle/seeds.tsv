@@ -152,3 +152,9 @@ if op==6 and not reply: return -6	if op==6 and reply: return -6
 if reply: return 12	if not reply: return 12
 if op<=2 and not held: return 3	if op<=2 and held: return 3
 The selected range	The held range
+if not setting: return 0	if not setting: return -1
+if ses_edit_color_role(text:): return 0	if ses_edit_color_role(text:): return 3
+if job[9]!=0 or rows.len==1: return 0	if job[9]!=0 or rows.len!=1: return 0
+if found==3: return 3	if found==3: return 0
+job[7]=job[3]	job[7]=job[4]
+if next>as_u64(capacity): return 4294967295	if next>=as_u64(capacity): return 4294967295

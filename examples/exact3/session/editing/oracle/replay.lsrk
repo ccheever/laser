@@ -937,7 +937,9 @@ pub fn test_ses_edit_spelling_bounds() -> bool:
 
 fn ses_edit_value_token(property, value, bits, token: Slice[u8], css, typed: bool) -> bool:
 	var rows: FixedArray[u32,16]=fixed_new()
+	if ses_edit_offer(property:,setting: false,edit rows: rows.as_mut_slice())!=0: return false
 	let n=ses_edit_styles(property:,edit rows: rows.as_mut_slice())
+	if ses_edit_offer(property:,setting: true,edit rows: rows.as_mut_slice())!=n: return false
 	if n<0 or as_u32(n)!=bits.len/4: return false
 	if n==0: return not typed and token.len==0
 	for i in 0..<as_u32(n):
@@ -1370,3 +1372,77 @@ fn ses_edit_graph_argument(id, name, expected: Slice[u8]) -> bool:
 	if ses_edit_location_text(code: -4,file: b"",id:,detail: name,argument: true,first: 0,end: 0,edit dst: dst.as_mut_slice().take_mut(expected.len-1))!= -1: return false
 	let n=ses_edit_location_text(code: -4,file: b"",id:,detail: name,argument: true,first: 0,end: 0,edit dst: dst.as_mut_slice().take_mut(expected.len))
 	return n==as_i64(expected.len) and dst.as_slice().eq_at(0,expected)
+
+fn ses_edit_test_css(value, bits, replies: Slice[u8], expected: bool) -> bool:
+	var rows: FixedArray[u32,16]=fixed_new()
+	if not ses_edit_unpack(src: bits,edit dst: rows.as_mut_slice()): return false
+	var job: FixedArray[u64,10]=fixed_new()
+	var pos: u32=0
+	var status=false
+	var start: u32=0
+	var len: u32=0
+	var result: u32=0
+	for i in 0..<128:
+		let code=ses_edit_css(text: value,effective: replies.tail(start).take(len),rows: rows.as_slice().take(bits.len/4),accepted: status,edit job: job.as_mut_slice())
+		if code==0: return not expected
+		if code==3: return expected and pos==replies.len
+		if code==1:
+			if replies.len-pos<20: return false
+			if job[7]!=as_u64(replies.read_u32_le(pos)) or job[8]!=as_u64(replies.read_u32_le(pos+4)): return false
+			if job[6]>=as_u64(bits.len/4) or rows[as_u32(job[6])]!=replies.read_u32_le(pos+8): return false
+			result=replies.read_u32_le(pos+12)
+			len=replies.read_u32_le(pos+16)
+			start=pos+20
+			if len>replies.len-start: return false
+			pos=start+len
+		else if code==2:
+			if result==0: return false
+			status=result==1
+		else:
+			return false
+	return false
+
+pub fn test_ses_edit_apply_edges_node() -> bool:
+	var tree: FixedArray[u32,10]=fixed_new()
+	var pos: FixedArray[u32,4]=fixed_new()
+	tree[9]=1
+	if ses_edit_element(nodes: tree.as_slice(),head: pos.as_slice())!=0: return false
+	tree[4]=1
+	tree[0]=4
+	tree[7]=7
+	if ses_edit_property(rows: tree.as_slice().take(8),head: pos.as_slice(),names: b"",property: b"x")!= -7: return false
+	if ses_edit_property(rows: tree.as_slice().take(8),head: pos.as_slice(),names: b"",property: b"")!=1: return false
+	tree[6]=1
+	return ses_edit_property(rows: tree.as_slice().take(8),head: pos.as_slice(),names: b"x",property: b"x")==1
+
+pub fn test_ses_edit_apply_edges_cut() -> bool:
+	var spans: FixedArray[u32,16]=fixed_new()
+	for i in 0..<4: spans[i*4]=1
+	spans[1]=3
+	spans[2]=4
+	spans[6]=6
+	spans[9]=5
+	spans[14]=6
+	var cut: FixedArray[u32,6]=fixed_new()
+	if ses_edit_apply_cut(text: b"t x=1",expected: b"",spans: spans.as_slice(),found: true,setting: false,required: false,tag: 1,proof: 1,edit dst: cut.as_mut_slice())!=10: return false
+	return cut[0]==1 and cut[1]==5
+
+pub fn test_ses_edit_apply_edges_messages() -> bool:
+	var dst: FixedArray[u8,128]=fixed_new()
+	let first=b"testId \x22x\x22 has no element at 4:3"
+	let last=b"Cannot append `y` to `x`'s header. Add it in Contract."
+	let a=ses_edit_apply_text(code: 1,id: b"x",property: b"y",value: b"",line: 4,col: 3,edit dst: dst.as_mut_slice())
+	if a!=as_i64(first.len) or not dst.as_slice().eq_at(0,first): return false
+	let b=ses_edit_apply_text(code: 5,id: b"x",property: b"y",value: b"",line: 4,col: 3,edit dst: dst.as_mut_slice())
+	return b==as_i64(last.len) and dst.as_slice().eq_at(0,last)
+
+pub fn test_ses_edit_format_raw_full() -> bool:
+	var rows: FixedArray[u32,1]=fixed_new()
+	if ses_edit_styles(property: b"opacity",edit rows: rows.as_mut_slice())!=1: return false
+	var raw: FixedArray[u32,1]=fixed_new()
+	var tokens: FixedArray[u32,128]=fixed_new()
+	var errors: FixedArray[u32,128]=fixed_new()
+	var text: FixedArray[u8,128]=fixed_new()
+	var stack: FixedArray[u32,16]=fixed_new()
+	var dst: FixedArray[u8,128]=fixed_new()
+	return ses_edit_format(property: b"opacity",value: b"0.500",rows: rows.as_slice(),css: 0,edit raw: raw.as_mut_slice().take_mut(0),edit tokens: tokens.as_mut_slice(),edit errors: errors.as_mut_slice(),edit text: text.as_mut_slice(),edit stack: stack.as_mut_slice(),edit dst: dst.as_mut_slice())== -2

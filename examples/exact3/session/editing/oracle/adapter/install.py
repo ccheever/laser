@@ -13,7 +13,7 @@ def install(tree):
     edited=publication(ranges(path.read_text()),True)
     edited=edited[:edited.index("fn apply_to(")]+Path("oracle/adapter/apply.rs").read_text()+edited[edited.index("fn expectation_refusal("):]
     edited=edited[:edited.index("fn expectation_refusal(")]+Path("oracle/adapter/spelling.rs").read_text()+edited[edited.index("use ses_bindings as k;"):]
-    edited=edited[:edited.index("fn literal(")]+Path("oracle/adapter/value.rs").read_text()+edited[edited.index("fn style_text("):]
+    edited=edited[:edited.index("fn literal(")]+Path("oracle/adapter/value.rs").read_text()+Path("oracle/adapter/css.rs").read_text()+edited[edited.index("/// Replay an already admitted edit"): ]
     edited=edited[:edited.index("impl Refusal {")]+Path("oracle/adapter/notice.rs").read_text()+edited[edited.index("pub(crate) struct SelectedSite"): ]
     site=Path("oracle/adapter/site_input.rs").read_text()+Path("oracle/adapter/site.rs").read_text()
     edited=edited[:edited.index("pub(crate) fn selected_site(")]+site+edited[edited.index("/// A checked edit of one source file"):]
@@ -193,10 +193,12 @@ def prepare_calls(tree):
     (examples/"locate_cases.rs").write_text(locate+"}\n")
     (examples/"arg_cases.rs").write_text(arg+"}\n")
     (examples/"arg_input.rs").write_text(Path("oracle/adapter/arg_input.rs").read_text())
+    (examples/"css_driver.rs").write_text(Path("oracle/adapter/css.rs").read_text())
+    (examples/"css_cases.rs").write_text(Path("oracle/css_cases.rs").read_text())
     (examples/"edit_value.rs").write_text(Path("oracle/adapter/value.rs").read_text())
     (examples/"stock_value.rs").write_text(parent[parent.index("fn literal("):parent.index("fn style_text(")])
     helpers='#[cfg(not(adapted))]\ninclude!("stock_value.rs");\n#[cfg(adapted)]\ninclude!("edit_value.rs");\n'
-    helpers+=parent[parent.index("fn style_text("):parent.index("/// Replay an already admitted edit")]
+    helpers+='#[cfg(adapted)]\ninclude!("css_driver.rs");\n#[cfg(not(adapted))]\n'+parent[parent.index("fn style_text("):parent.index("/// Replay an already admitted edit")]
     expectation=parent[parent.index("fn expectation_refusal("):parent.index("fn offset(")]
     (examples/"stock_spelling.rs").write_text(expectation)
     (examples/"new_spelling.rs").write_text(Path("oracle/adapter/spelling.rs").read_text())

@@ -884,3 +884,14 @@ unused name request. The position selector reuses the writer's
 preorder spans and distinguishes a byte start from a mapped line
 and column. Duplicate literal IDs remain accessible by source place.
 The linked Rust syntax tree still supplies parse results.
+
+### CSS admission
+
+The style row provider now supplies ks_rows_takes and the matching
+relative policy, replacing the local F32 list. Codecs here use two
+different numberings. Schema F32 is 2 and the style row adapter's F32
+selector is 1. K also calls ks_rows_scan and ks_rows_unsets, carrying
+the returned byte cursor across writes. The runtime style object,
+platform metric lookup and individual set_dynamic operations still
+come from kernel/style. The role and shorthand control decisions
+are tested against the Rust style_text body and its write outcomes.

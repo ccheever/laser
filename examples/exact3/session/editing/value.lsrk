@@ -39,13 +39,12 @@ fn ses_edit_value_error(property, value: Slice[u8], code: u32, numeric: bool, fi
 	if n==4294967295: return -1
 	return as_i64(n)+4294967296
 
-// The F32 subset in kernel/style's takes_text includes the relative
-// rows and nine additional properties. All other supported codecs
-// here accept text. IDs are the pinned schema style ordinals.
-fn ses_edit_f32_text(row: u32) -> bool:
-	if row==28 or row==29 or (row>=43 and row<=46): return true
-	if row==64 or row==70 or row==94 or row==177 or row==223 or row==225 or row==227: return true
-	return row==62 or row==99 or row==104 or row==154 or row==158 or row==159 or row==164 or row==216
+// A removed value cannot be offered as a fresh style assignment.
+@export_abi
+pub fn ses_edit_offer(property: Slice[u8], setting: bool, edit rows: Slice[u32]) -> i64:
+	facets fuel
+	if not setting: return 0
+	return ses_edit_styles(property:,edit rows:)
 
 // Zero through u32::MAX publish a value. Bit 32 marks a type refusal.
 // -1 grows output, -2 grows lexer scratch and -3 requests a CSS check.
@@ -63,7 +62,7 @@ pub fn ses_edit_format(property, value: Slice[u8], rows: Slice[u32], css: u32, e
 		let codec=sc_codec(sc_row(key: b"styles",i: rows[i]))
 		let number=codec==0 or codec==2
 		if not number: numeric=false
-		if (codec==2 and not ses_edit_f32_text(row: rows[i])) or not (number or codec==8 or codec==9 or codec==18 or codec==27 or codec==28): string=false
+		if (codec==2 and not ks_rows_takes(id: rows[i],codec: 1)) or not (number or codec==8 or codec==9 or codec==18 or codec==27 or codec==28): string=false
 	if numeric:
 		var bits: FixedArray[u64,1]=fixed_new()
 		if base_float(s: value,single: false,edit dst: bits.as_mut_slice())==0 and (bits[0]&0x7ff0000000000000)!=0x7ff0000000000000:

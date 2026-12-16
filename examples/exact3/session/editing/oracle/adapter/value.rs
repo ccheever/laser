@@ -1,7 +1,18 @@
 fn edit_styles(property: &str) -> Option<Vec<exact_kernel_style::StyleId>> {
+    edit_style_rows(property, None)
+}
+
+fn edit_style_rows(
+    property: &str,
+    offer: Option<bool>,
+) -> Option<Vec<exact_kernel_style::StyleId>> {
     let mut dst = vec![0; 4];
     loop {
-        let n = k::ses_edit_styles(property.as_bytes(), &mut dst).unwrap();
+        let n = match offer {
+            None => k::ses_edit_styles(property.as_bytes(), &mut dst),
+            Some(setting) => k::ses_edit_offer(property.as_bytes(), setting, &mut dst),
+        }
+        .unwrap();
         if n == -1 {
             assert!(dst.len() < u32::MAX as usize);
             dst.resize(dst.len().saturating_mul(2).min(u32::MAX as usize), 0);
@@ -72,8 +83,10 @@ fn literal(
 }
 
 pub(crate) fn valid_offer(property: &str, value: &StyleChange) -> bool {
-    let StyleChange::Set(value) = value else {
-        return false;
+    let input = match value {
+        StyleChange::Set(s) => Some(s.as_str()),
+        StyleChange::Remove => None,
     };
-    edit_styles(property).is_some_and(|rows| literal(property, &rows, value).is_ok())
+    edit_style_rows(property, Some(input.is_some()))
+        .is_some_and(|rows| literal(property, &rows, input.unwrap()).is_ok())
 }
