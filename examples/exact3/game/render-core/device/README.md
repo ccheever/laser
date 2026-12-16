@@ -61,3 +61,14 @@ its input views. Replacing one view invalidates the group even
 when its size stays fixed. The 128 ordered-map traces check the
 first and last entries, absent names, prefixes and replacements.
 See [the measurements](../research.md#named-targets-on-3214567e).
+
+## Pipeline and image preparation
+
+The device owns pending layouts and shader ids. A hint reads a
+pending cell without consuming it. A draw takes at most one cell.
+Registration and per-frame work use K request words with one action
+per nibble, starting at the low end. The host translates each action
+into a typed descriptor, producer callback, buffer loan or device
+command. A rebuild discards variant tables and target views while
+retaining the producer's immutable bytes.
+See [the comparisons](../research.md#pipeline-and-image-preparation-on-3214567e).

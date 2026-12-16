@@ -59,6 +59,17 @@ def publish(work):
     expected['rc_zero_publish']='scratch offset must be 256-byte aligned'
     expected['rc_view_cached']='right: [[0, 1], [0, 1]]'
     expected.update(rc_view_begin='view buffers',rc_view_pair='pose pair',rc_view_motion='motion')
+    expected['rc_pipe_requests']='index out of bounds: the len is 0 but the index is 0'
+    expected['rc_prepare_layout']='made above'
+    expected['rc_present_level']='texture byte layout'
+    expected['rc_present_depth']='left: 0'
+    expected['rc_prepare_pose']='command 20: buffer usage or bounds'
+    expected['rc_prepare_mirror']='command 12: buffer usage or bounds'
+    expected['rc_lazy_take']='0 pipelines made, where only the drawn one is'
+    expected['rc_lazy_hint']='right: [[112, 114, 101, 102, 101, 114, 114, 101, 100]'
+    expected['rc_hint_order']='left: [[118, 101, 114, 116, 101, 120], [112'
+    expected['rc_device_policy']='left: []'
+    expected['rc_pipe_select']='pipeline depth mismatch'
     expected['rc_sampling_release']='must be destroyed once'
     expected['rc_name_find']='within(normal)'
     expected['rc_sampling_equal']='left: (32, 4, 4)'
@@ -93,14 +104,20 @@ def publish(work):
                 if k.startswith('rc_slot_'): return 'sync'
                 if k.startswith('rc_payload_'): return 'records'
                 if k.startswith(('rc_device_', 'rc_zero_', 'rc_emit_', 'rc_view_', 'rc_msaa_',
-                                 'rc_name_', 'rc_sampling_')): return 'device'
+                                 'rc_name_', 'rc_sampling_', 'rc_lazy_', 'rc_hint_', 'rc_pipe_', 'rc_present_', 'rc_prepare_')): return 'device'
                 return 'producer'
             affected={k:v for k,v in expected.items() if owner(k)==group}
             proof['diagnostics'] = affected
             proof['refused_bypasses'] = {key:integration['refused_bypasses'][key] for key in affected}
             proof['shared'] = joined['shared']
         report[group] = data['rungs']
-        outputs[root/group/'evidence.json'] = data
+        if group != 'device':
+            # Keep the lane's standalone probes in place across merges.
+            joined.setdefault('rechecks',{})[group] = {
+                k:v for k,v in data.items() if k!='rungs'
+            }
+        else:
+            outputs[root/group/'evidence.json'] = data
     outputs[root/'evidence.json'] = report
     for path,data in outputs.items():
         path.write_text(json.dumps(data,indent=2)+'\n')

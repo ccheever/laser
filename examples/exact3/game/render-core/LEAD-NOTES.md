@@ -1,7 +1,7 @@
 # Render core integration notes
 
 The lead owns root files, shared/ and device. Schedule is done.
-All eleven open groups have ready implementations and tests. Use
+The keys and values handoffs landed in 9103dc16d5. Use
 GROUPS.tsv for assignments. Keep prior coverage and evidence when
 adding a slice. The original sync
 group split at arrival.rs. Arrival owns the shelf model and readiness
@@ -528,3 +528,21 @@ Use the provider's formats and the registry's own name ids.
 Choose the source or baked entry at generation time. A baked
 caller should have no expression computing a shader string.
 See [the handoff](EXPORTS.md#public-names-shader-snippets-and-baked-registration).
+
+
+## Keys and values integration
+
+Both directories retain the integration branch's complete contents,
+including standalone evidence and their physical line counts.
+The combined run checks the inventory against the reference and
+stages every group check under the build target. Root evidence
+carries the new archive and reruns. The lead does not publish into
+another writer's directory.
+
+The keys mutation receipt pins oracle/group.py. The shared file
+matches the receipt. Device-specific test assembly and the two
+multiline edits live in oracle/device_group.py. The keys run supplies
+its own checked evidence path. The root reads that fresh file.
+The values numeric formatters are compared byte for byte with
+the latest base snapshot before staging the join. The aggregate
+survivor list includes both handoffs.

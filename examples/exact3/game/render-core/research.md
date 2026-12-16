@@ -1438,3 +1438,123 @@ evaluated in Rust. Keeping the existing Rust macro preserves that
 guarantee for downstream packages. Checked snippets must agree
 with the shape's declaration order. The interchange tests cover
 a nonzero field offset, a short record and a mismatched name.
+
+## Pipeline and image preparation on 3214567e
+
+K keeps the pending layout and shader tokens, variant selection,
+sample and descriptor decisions, mip cursor, presentation identity,
+depth owner and buffer growth policy. A producer lends each dense
+row by itself. The host retains the backing allocations, type-specific
+GPU handles, descriptors and callback entry points. Per-producer
+request words drive creation and upload order. Pending entries
+are consumed only on the corresponding draw. Hints are read-only.
+
+### Controls and memory
+
+The [lazy workload](oracle/integrated/seam19/lazy_section.csv)
+uses 512 blocks of 256 queries into 65 pending rows. The first
+query consumes slot 32. The rest must miss even though 64 other
+entries are still waiting. Shipping Rust runs the pinned method.
+Equivalent Rust takes the matching tagged row from a dense vector.
+All three arms check the recorded commands and outstanding count.
+Both row layouts use 24 bytes per cell, or 1,560 bytes before
+vector overhead. K stores two further u64 counters. The equivalent
+arm shares that 16-byte table. All three arms use a recording sink
+and start the clock after allocating the row storage.
+
+The [image workload](oracle/integrated/seam19/allocation_section.csv)
+records ten levels for each of 16,384 image chains. The width
+varies from 512 through 638 and the height from 1 through 5. Each
+arm reuses a 240-byte sink. The K and matched Rust cursors each
+take 24 bytes. The pinned loop has an eight-byte span and three
+u32 scalars before padding. This comparison isolates the level
+walk. It excludes texture allocation and submission.
+
+The controls compile with rustc -O, one codegen unit and overflow
+checks. The K arm includes entry guards. The generated bridge and
+row loans remain part of its cost. Three warmups precede 21 rotated
+triplets. The intervals below resample paired ratios. No section
+time estimates a whole frame by itself.
+
+| Operation | Shipping median ns | Equivalent median ns | K median ns | K vs shipping [95% interval] | K vs equivalent [95% interval] |
+|---|---:|---:|---:|---:|---:|
+| Lazy queries | 177,375 | 171,083 | 675,958 | +258.79% [+231.94, +280.64] | +267.43% [+224.80, +285.72] |
+| Level walk | 981,875 | 1,005,958 | 1,170,916 | +21.41% [+16.21, +25.51] | +21.10% [+16.67, +22.88] |
+
+The paired ratios differ from ratios of column medians. The
+repeated miss path crosses the foreign interface twice per query
+while the Rust controls can inline both operations. That makes
+the boundary an optimization candidate. The measurements alone
+cannot separate the boundary cost from row access or guard checks.
+
+### Integrated controls
+
+The waiting producer has 64 unused entries. Both renderers encode
+the same hints twice before timing, leaving the unused entries
+pending during repeated frames. The allocation scene registers
+a ten-level chain on the two-band producer. It rotates four
+surfaces, supplies a fresh texture on each frame and rebuilds
+every eighth frame over 512 frames. The first 16 and last eight
+frames are encoded. Each checked rebuild must issue exactly nine
+non-base mip writes. Process RSS includes the rest of the renderer.
+It cannot isolate heap cost per pipeline.
+
+| Scene | Integrated change [95% interval] | Repeat [95% interval] | Rust RSS | K RSS |
+|---|---:|---:|---:|---:|
+| frame | +26.06% [+9.00, +90.15] | +61.33% [+36.19, +80.05] | 3,522,560 | 3,653,632 |
+| timed | +10.48% [-26.54, +54.69] | +64.28% [+42.20, +83.59] | 3,555,328 | 3,653,632 |
+| deadline | +61.95% [+26.75, +104.72] | +57.43% [+42.66, +73.09] | 3,555,328 | 3,653,632 |
+| payload | -31.53% [-59.03, +5.98] | -33.25% [-40.59, -23.08] | 4,784,128 | 4,603,904 |
+| device | +46.02% [+32.87, +64.04] | +44.30% [+24.13, +63.83] | 2,670,592 | 2,703,360 |
+| zero | +30.60% [-18.92, +37.26] | +51.77% [+27.81, +57.43] | 3,670,016 | 3,751,936 |
+| buffers | +38.98% [+30.86, +75.29] | +54.84% [+24.88, +60.49] | 3,325,952 | 3,407,872 |
+| msaa | +44.68% [+25.51, +83.68] | +55.81% [+41.36, +63.11] | 3,686,400 | 3,817,472 |
+| named | +36.83% [+16.97, +60.68] | +19.64% [-4.17, +30.94] | 4,046,848 | 4,128,768 |
+| lazy | +34.13% [+22.96, +67.48] | +38.38% [+9.95, +53.17] | 3,768,320 | 3,850,240 |
+| allocation | +26.44% [+16.85, +43.17] | +22.28% [+6.30, +49.75] | 3,915,776 | 4,030,464 |
+
+### Separate optimization trial
+
+The [release comparison](oracle/integrated/seam19/delivery.csv)
+rechecked 33,280 fault decisions. It then measured 25 rotated
+rounds, comparing a release gate at the call site against making
+the normal K query, an equivalent Rust query and shipping Rust.
+The gate still executes K whenever the seed is enabled. It reduced
+time by 13.37% against the integrated arm [−20.22, −1.39] but
+remained 57.29% slower than shipping [+33.36, +63.21]. Against the
+Rust query in the otherwise identical adapter the change was
+−0.35% [−15.86, +12.73]. The second shipping control differed by
++6.21% [−4.87, +16.87]. Median peak RSS was 3,670,016 bytes gated,
+3,653,632 with either ungated query and 3,538,944 for the first
+shipping control. The baseline remains ungated. An advantage over
+one slower arm under load cannot establish adoption parity.
+
+### Call profile and follow-up
+
+The [profile](oracle/integrated/seam19/profile.csv) counts 251,938
+calls to 94 of the 390 instrumented functions during setup and
+1,011 frames. It measures frequency, not time. There are 55,646
+fault queries, 15,172 name probes, 15,167 name comparisons and
+8,090 name index lookups. The resource path makes 3,033 mirror
+decisions and 2,022 layout calls. This scene does not exercise
+pending pipeline consumption. Its result cannot establish a lazy
+pipeline speedup.
+
+### RFC candidate for a checked row window
+
+Permit a bounded mutable window on an existing record slice. Check
+the start and length before forming the loan and keep the allocation
+and layout identity of the parent. Reject overlap, escape and
+mutation of the parent while the window is live. Test the final
+empty range, a caller-provided end beyond the allocation and a
+window into the middle of the pending vector. Compare a two-row
+lookup against separate row calls in K and a Rust slice split on
+the same layout. A useful result saves host transitions and checks
+without lengthening the lifetime of the pending handles.
+
+In a separate optimization trial, batch invariant fault and layout
+queries per frame and compare identical K and Rust layouts under
+the same model seeds. Keep the negative tests and report the
+additional temporary bytes. Preserve shipping Rust until the
+integrated and isolated gaps close. The lane excludes outside
+review. Astra 6.3, Fable and Neon remain open.

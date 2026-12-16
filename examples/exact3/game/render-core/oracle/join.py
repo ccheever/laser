@@ -39,7 +39,15 @@ def manifest():
                 for claim in csv.DictReader(f):
                     path = claim['rust_path']
                     assert path in owned and path not in claimed, (ledger, path)
-                    assert int(claim['rust_lines']) == paths[path], path
+                    # The frozen inventory counts the terminal row. A lane
+                    # using wc -l records delimiters instead. Validate both
+                    # against the reference when running the test harness.
+                    total = paths[path]
+                    if os.getenv('RUST_TREE') and 'build' not in sys.argv:
+                        raw = (Path(os.environ['RUST_TREE'])/path).read_bytes()
+                        assert raw.count(b'\n') + 1 == total, path
+                    allowed = (total-1,total) if group in ('keys','values') else (total,)
+                    assert int(claim['rust_lines']) in allowed, path
                     rung = int(claim['rung'])
                     assert 0 <= rung <= 4 and claim['kind']==inventory[path]['kind'], path
                     claimed[path] = rung
@@ -177,6 +185,16 @@ def main():
             if p.returncode:
                 failures.append(group)
             else:
+                if group == 'keys':
+                    # The keys audit writes into a second private checkout.
+                    # Take its fresh run, never a cached report from the tree.
+                    logs = log.read_text().splitlines()
+                    [receipt] = [Path(s.removeprefix('Evidence in ')).resolve()
+                                 for s in logs if s.startswith('Evidence in ')]
+                    target = Path(os.environ['CARGO_TARGET_DIR']).resolve()
+                    assert receipt.is_relative_to(target) and receipt.name == 'evidence.json'
+                    assert receipt.parent.name == group and receipt.parent.parent.name == 'render-core'
+                    shutil.copyfile(receipt,staged/group/'evidence.json')
                 checks.append(group)
     result['group_checks'] = checks
     result['coverage_by_rung'] = counts

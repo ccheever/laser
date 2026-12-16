@@ -1,0 +1,40 @@
+pub fn test_rc_lazy_table() -> bool:
+	var rows: FixedArray[RcLazy,4]=fixed_new()
+	var table=RcLazyTable(waiting: 0,visits: 0)
+	if rc_lazy_register(edit table:,edit row: rows.as_mut_slice(),index: 4,layout: 1,shader: 1,plain: true): return false
+	if rc_lazy_register(edit table:,edit row: rows.as_mut_slice(),index: 0,layout: 0,shader: 1,plain: true): return false
+	if rc_lazy_register(edit table:,edit row: rows.as_mut_slice(),index: 0,layout: 1,shader: 0,plain: true): return false
+	table.waiting=0xffffffffffffffff
+	if rc_lazy_register(edit table:,edit row: rows.as_mut_slice(),index: 0,layout: 2,shader: 1,plain: true): return false
+	table.waiting=0
+	for i in 0..<4:
+		if i==1: continue
+		if not rc_lazy_register(edit table:,edit row: rows.as_mut_slice(),index: i,layout: as_u64(i)+9,shader: 18,plain: i==2): return false
+		if rc_lazy_register(edit table:,edit row: rows.as_mut_slice(),index: i,layout: 1,shader: 8,plain: true): return false
+	if table.waiting!=3 or table.visits!=0: return false
+	let skip=rc_lazy_take(edit table:,edit row: rows.as_mut_slice(),own: false,index: 0,scan: true,track: true)
+	if skip.tag!=0 or table.visits!=3 or table.waiting!=3: return false
+	let take=rc_lazy_take(edit table:,edit row: rows.as_mut_slice(),own: true,index: 2,scan: true,track: true)
+	if take.tag!=2 or take.layout!=11 or take.shader!=18 or table.visits!=5 or table.waiting!=2: return false
+	if rows[2].tag!=0 or rows[2].layout!=0 or rows[2].shader!=0: return false
+	let missing=rc_lazy_take(edit table:,edit row: rows.as_mut_slice(),own: true,index: 2,scan: false,track: true)
+	if missing.tag!=0 or missing.shader!=0 or missing.layout!=0 or table.visits!=6: return false
+	let last=rc_lazy_take(edit table:,edit row: rows.as_mut_slice(),own: true,index: 3,scan: false,track: false)
+	if last.tag!=1 or last.layout!=12 or table.visits!=6 or table.waiting!=1: return false
+	let far=rc_lazy_take(edit table:,edit row: rows.as_mut_slice(),own: true,index: 4,scan: false,track: true)
+	if far.tag!=0 or table.visits!=7: return false
+	let first=rc_lazy_take(edit table:,edit row: rows.as_mut_slice(),own: true,index: 0,scan: true,track: false)
+	if first.tag!=1 or first.layout!=9 or first.shader!=18 or table.visits!=7 or table.waiting!=0: return false
+	let empty=rc_lazy_take(edit table:,edit row: rows.as_mut_slice(),own: true,index: 0,scan: false,track: true)
+	return empty.tag==0 and table.visits==7
+
+pub fn test_rc_lazy_hints() -> bool:
+	var row=RcLazy(layout: 7,shader: 2,tag: 1)
+	for i in 0..<2:
+		let priority=i==0
+		if rc_lazy_hint(row:,preferred: b"main",entry: b"main",priority:)!=priority: return false
+		if rc_lazy_hint(row:,preferred: b"main",entry: b"maid",priority:)==priority: return false
+		if rc_lazy_hint(row:,preferred: b"main",entry: b"main2",priority:)==priority: return false
+		if rc_lazy_hint(row:,preferred: b"main",entry: b"mai",priority:)==priority: return false
+	row.tag=0
+	return not rc_lazy_hint(row:,preferred: b"",entry: b"",priority: true) and not rc_lazy_hint(row:,preferred: b"",entry: b"x",priority: false)

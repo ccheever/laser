@@ -1,8 +1,8 @@
 # Render core lead integration
 
 The 13 groups cover the 128 paths at the pin. **Keep shipping
-Rust.** Of 53 source files, 16 are fully implemented in K and
-37 still depend on Rust for some of their behavior. See the
+Rust.** Of 53 source files, 18 are fully implemented in K,
+34 are partial and baked.rs remains in Rust. See the
 [group boundaries](README.md#ownership-by-group) and the
 [reproducers](BLOCKERS.md). A rung measures the checks on the
 claimed behavior. It does not measure how much of a file moved.
@@ -12,6 +12,20 @@ landed in 55adc112. Later sections below retain earlier attempts,
 including failures that changed the test strategy.
 
 ## Current result on compiler 3214567e
+
+Merge e7f71a1808 took the integration versions of both conflicting
+files, keys/evidence.json and values/evidence.json. A second fetch
+and merge of 9103dc16d5 reported “Already up to date.” Both group
+directories match that commit. The compiler pin is unchanged.
+
+The merged ledgers record 3,732 complete and 14,485 partial source
+lines. Rung 3 covers 52 sources and 74 test files, or 41,364 lines
+in the original inventory units. Rung 0 holds baked.rs and
+tests/suite/registered.rs, or 52 lines. Rungs 1, 2 and 4 are empty.
+The combined run is in progress. The published evidence below
+predates the incoming groups.
+
+## Before the keys and values handoffs
 
 The 16 complete sources cover 3,535 lines and the 37 partial
 sources cover 14,715. Rung 3 includes all 53 sources and 74
@@ -959,3 +973,50 @@ The four checks passed independently. The budget scan passed,
 all 22 cap tests passed and issue format passed. The reference
 checker verified 2,372 references across 66,618 files and 337
 LLP documents with zero errors and zero unchecked references.
+
+## Pipeline and allocation tests
+
+The lazy pipeline replay first stopped at LSR0002 for a reserved
+identifier and LSR0107 on a mutable subrange of record rows. The first
+allocation reference failed with Rust E0433 for the producer module.
+Re-exporting the extracted original module fixed it. The first cursor
+test returned LSR0109 on pitch, offset and length. The replay now
+uses declaration order.
+
+A deliberately wrong pipeline selection passed the visit counter
+test. A colour-only multisampled pass caught the depth mismatch.
+The first mip and retirement substitutions passed their selected
+tests too. The recorded-frame replay caught the wrong texture byte
+layout. The shared-depth test caught the missing destruction.
+
+The first isolated samples caught 33 of 40 presentation mutations
+and 32 of 40 preparation mutations. One presentation comparison
+at equality was redundant. The revised sum checks wrap and then
+the table limit. A 3 by 5 image test checks both sides down to 1
+and the arena cursor. The capacity tests exercise exact fits,
+replacement of only one range and the largest representable product.
+All 80 sampled changes failed on the revised files.
+
+The full group run passed 64 tests in each configuration and
+rejected all 142 directed edits. The expanded sample caught 199
+of 200 mutations. Changing the extent comparison from strict to
+inclusive returned the same high water mark at equality. The
+survivor ledger retains it. The focused Rust suite passed 107
+cases and caught all nine final wrong answers.
+
+The host paused the starts of new executables between approximately
+20:09 and 20:17 Pacific during the device, buffer and named-target
+checks. The same jobs resumed. No missing evidence was inferred
+from the interruption.
+
+Before the merge the wider pipeline and allocation run passed
+284 differential tests with 14,902 rows. It rejected 584 directed
+edits, 359 skipped calls and 40 successful but incorrect answers.
+The next run was interrupted in storage. It supplies no evidence.
+
+The adapter now asks K to select the producer and order of hint
+passes, restore device policy and test the debug fault mask. A probe
+that reversed all hints also enabled an unrelated producer. It
+failed first at lazy_pipelines.rs line 78. The revised probe only
+reverses a nonempty request. The two source rows remain partial
+pending integrated verification.

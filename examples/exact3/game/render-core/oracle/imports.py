@@ -24,6 +24,9 @@ def verify_base(root):
         print('Base', name, 'matches snapshot', copies[-1].name, flush=True)
         if copies[-1]!=snapshots[-1]:
             raise SystemExit(f'{name} predates {snapshots[-1].name}')
+    for path in sorted((root/'values/vendor/base').glob('*.lsrk')):
+        assert path.read_bytes()==(snapshots[-1]/path.name).read_bytes(), path
+        matches[str(path.relative_to(root))]=snapshots[-1].name
     assert 'text.lsrk' in matches
     return matches
 

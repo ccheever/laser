@@ -13,7 +13,9 @@ def audit_seams(rows, combined, joined):
     by_path = {r['rust_path']: r for r in rows if r['kind']=='src'}
     with Path('SEAMS.tsv').open() as stream:
         entries = list(csv.DictReader(stream, delimiter='\t'))
-    prior = sum(int(r['rust_lines']) for r in by_path.values())
+    with Path('inventory.csv').open() as stream:
+        inventory = {r['rust_path']:int(r['rust_lines']) for r in csv.DictReader(stream)}
+    prior = sum(inventory[path] for path in by_path)
     seen, waiting = set(), set()
     for entry in entries:
         name = entry['seam']
@@ -23,7 +25,8 @@ def audit_seams(rows, combined, joined):
         assert entry['state'] in {'open','published','adopted'}
         paths = entry['rows waiting'].split(',')
         assert len(paths)==len(set(paths))
-        count = sum(int(by_path[path]['rust_lines']) for path in paths)
+        assert set(paths)<=by_path.keys()
+        count = sum(inventory[path] for path in paths)
         assert prior >= count == int(entry['lines waiting']), name
         prior = count
         waiting.update(paths)
@@ -98,7 +101,10 @@ def audit_seams(rows, combined, joined):
     assert {'rc_view_begin','rc_view_pair','rc_view_motion','rc_view_cached'} <= combined['diagnostics'].keys()
     assert 'buffers.rs' in combined['files']
     assert {'rc_sampling_release','rc_name_find','rc_sampling_equal'} <= combined['diagnostics'].keys()
-    for unit in ['resource_map','multisample','sampling','name_index','named']:
+    assert {'rc_pipe_requests','rc_prepare_layout'} <= combined['diagnostics'].keys()
+    assert {'rc_prepare_pose','rc_prepare_mirror','rc_present_level','rc_present_depth'} <= combined['diagnostics'].keys()
+    assert {'rc_lazy_take','rc_lazy_hint','rc_pipe_select','rc_device_policy','rc_hint_order'} <= combined['diagnostics'].keys()
+    for unit in ['resource_map','multisample','sampling','name_index','named','pipeline_state','lazy','preparation','presentation','device_requests','lifecycle']:
         calls=set(re.findall(r'@export_abi\npub fn (rc_\w+)',Path('device',unit+'.lsrk').read_text()))
         assert calls and calls<=combined['refused_bypasses'].keys()
     assert {'rc_msaa_action','rc_msaa_seen','rc_msaa_target'} <= combined['diagnostics'].keys()
@@ -110,6 +116,7 @@ def summary():
     root = json.loads(Path('evidence.json').read_text())
     joined = root['joined']
     assert set(joined['group_checks']) == set(groups) - {'schedule'}
+    assert set(joined['rechecks']) == set(groups) - {'schedule','device'}
     assert joined['coverage_by_rung'] == {str(k): v for k,v in counts.items()}
     combined = root['rungs']['3']
     assert not combined['skipped_readbacks'], combined['skipped_readbacks']
@@ -125,6 +132,10 @@ def summary():
             data = root
         else:
             data = json.loads((folder/'evidence.json').read_text())
+            if group != 'device':
+                for key in ('exact3','compiler','rustc'):
+                    assert data[key] == root[key], (group,key)
+                data = dict(joined['rechecks'][group],rungs=root[group])
             assert root[group] == data['rungs'], group
             assert data['rungs']['3']['archive_sha256'] == combined['archive_sha256']
         for field in ['exact3','compiler','rustc']:
@@ -170,7 +181,9 @@ def summary():
                     assert edit['reason'] and edit['reason'] != '-'
                     survivors[tuple(edit.values())] += 1
     # Records and the committed prelude have no executable fault sites.
-    assert set(sites) == set(joined['sources'])-{'types.lsrk','keys/prelude.lsrk'}
+    assert set(sites) == set(joined['sources'])-{
+        'types.lsrk','keys/prelude.lsrk','values/vendor/base/fields.lsrk',
+        'values/vendor/base/number.lsrk'}
     with Path('mutation-survivors.tsv').open() as f:
         assert survivors == Counter(tuple(x.values()) for x in csv.DictReader(f,delimiter='\t'))
     print('Status', dict(statuses))

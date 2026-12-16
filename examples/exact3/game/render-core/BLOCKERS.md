@@ -793,3 +793,42 @@ a single record. I used two u32 flags instead.
 The standalone release Wasm build reproduced LSR1003 for
 `RcChunkBox.present` on 3214567e. This matches the restriction
 in compiler Update 7.
+
+### Fixed records in a borrowed subrange
+
+The lazy pipeline replay needs to give a producer one mutable row,
+then give a second producer a different row from the same table.
+Passing a fixed record array through a mutable subrange failed with
+LSR0107. A helper returning the subrange also failed. The working
+replay uses separate fixed rows for the two producers, matching how
+the renderer actually lends its jagged table.
+
+The expression I wanted was
+`rows.as_mut_slice().tail_mut(start).take_mut(length)`.
+Keep a record slice loan through both bounds checks and end the loan
+when the callee returns. Reject a second overlapping mutable loan.
+The host must still validate the range and count the live entries.
+The first test used the reserved name `out` and hit LSR0002.
+The upload replay then hit LSR0109 because constructor fields must
+follow declaration order. Moving pitch before offset fixed the replay.
+No syntax or compiler source changed.
+
+The second failure reduces to this shape
+
+```lsrk
+pub record LoanRow:
+	value: u32
+
+pub fn rc_loan_head(edit rows: Slice[LoanRow], start: u32) -> u32:
+	requires start<rows.len
+	let local=rows.tail_mut(start)
+	let one=local.take_mut(1)
+	return one[0].value
+```
+
+The same subrange operations work for primitive words in the
+view-buffer replay. The failure involved a slice of records.
+
+The standalone release Wasm build reproduced LSR0107 on
+`tail_mut` and `take_mut`, followed by the unresolved `at`
+operation on the result. Update 7 documents this restriction.

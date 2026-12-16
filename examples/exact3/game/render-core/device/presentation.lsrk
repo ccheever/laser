@@ -1,0 +1,73 @@
+// A surface keeps its identity when the supplied texture changes.
+// A shared texture in the same numbered slot is a different target.
+@export_abi
+pub fn rc_present_key(index: u32, surface: bool) -> u64:
+	if surface: return as_u64(index)
+	return 0x100000000|as_u64(index)
+
+pub record RcPresentation:
+	texture: u64
+	view: u64
+	width: u32
+	height: u32
+
+@export_abi
+pub fn rc_present_store(texture,view: u64, width,height: u32) -> RcPresentation:
+	return RcPresentation(texture:,view:,width:,height:)
+
+// A depth pair belongs to one retained size. Even a shared named
+// attachment must be dropped once its last user leaves.
+pub record RcDepthPair:
+	texture: u64
+	view: u64
+
+@export_abi
+pub fn rc_present_depth(edit pair: RcDepthPair, texture,view: u64, release: bool) -> RcDepthPair:
+	let previous=pair
+	if release:
+		pair=RcDepthPair(texture: 0,view: 0)
+	else if pair.view==0 and texture!=0 and view!=0:
+		pair=RcDepthPair(texture:,view:)
+	return previous
+
+// Reserved images are appended after immutable bindings.
+@export_abi
+pub fn rc_present_array(images,index,limit: u64) -> u64:
+	let chosen=images+%index
+	if chosen<images or chosen>=limit: return 0xffffffffffffffff
+	return chosen
+
+// 0 denotes an invalid level count, 1 is the ordinary texture command.
+@export_abi
+pub fn rc_present_levels(mips: bool, levels: u32) -> u32:
+	if not mips: return 1
+	return levels
+
+pub record RcImageLevel:
+	width: u32
+	height: u32
+	pitch: u32
+	offset: u32
+	length: u32
+	level: u32
+
+// The arena has already been reserved. Validate its extent before
+// advancing the cursor. Ordinary images keep the entire arena loan.
+@export_abi
+pub fn rc_present_level(edit cursor: RcImageLevel, mips: bool) -> RcImageLevel:
+	let invalid=RcImageLevel(width: 0,height: 0,pitch: 0,offset: 0,length: 0,level: 0)
+	if mips and (cursor.width==0 or cursor.height==0): return invalid
+	if cursor.width>0x3fffffff: return invalid
+	if cursor.length>0xffffffff-cursor.offset or cursor.level==0xffffffff: return invalid
+	var row=cursor
+	row.pitch=row.width*4
+	if mips:
+		let n=as_u64(row.pitch)*as_u64(row.height)
+		if n>as_u64(row.length): return invalid
+		row.length=as_u32(n)
+		if cursor.width>1: cursor.width=cursor.width/2
+		if cursor.height>1: cursor.height=cursor.height/2
+	cursor.offset+=row.length
+	cursor.length-=row.length
+	cursor.level+=1
+	return row

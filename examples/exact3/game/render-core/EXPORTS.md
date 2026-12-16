@@ -697,3 +697,33 @@ source build, rc_shader_baked_or transfers the RcShader text and
 returns its old id for release. A baked registration calls
 rc_registrar_shader_baked without a text argument. The Rust macro
 continues to select Rust callers at compile time.
+
+### Device preparation and lazy pipeline entry points
+
+In device/lazy.lsrk keep one RcLazyTable counter per device.
+RcLazy rows hold layout and shader ids. Tag 0 marks a vacant
+entry, 1 a regular pipeline and 2 a colour-only pipeline. Call
+rc_lazy_register once per pending row. rc_lazy_hint is read-only.
+Call rc_lazy_take under an exclusive row loan, then issue a
+pipeline creation only for a nonzero tag. In pipeline_state.lsrk
+rc_pipe_select returns 4 for the default table. rc_pipe_variant
+chooses which resources to prepare. Use rc_pipe_inputs,
+rc_pipe_sampler, rc_pipe_indices, rc_pipe_layout and rc_pipe_attribute
+when translating a registration.
+
+In device/device_requests.lsrk consume rc_pipe_requests and
+rc_prepare_slot from the low nibble until zero. rc_prepare_layout
+chooses both physical generations. Use rc_prepare_extent before
+rc_prepare_pose. The RcPoseGrowth and RcMirrorGrowth results
+in preparation.lsrk describe replacement capacity and bytes.
+rc_prepare_mirror, rc_prepare_groups, rc_prepare_widen,
+rc_prepare_bindings, rc_prepare_keyed and rc_prepare_upload
+supply the remaining upload and rebind actions.
+
+In device/presentation.lsrk rc_present_key separates the surface
+and shared texture namespaces. rc_present_store returns one
+RcPresentation for the exact view. rc_present_depth exchanges
+one RcDepthPair for a retained size. Resolve arrays through
+rc_present_array. Reserve bytes before initializing RcImageLevel.
+Call rc_present_level once for each of rc_present_levels levels.
+A failed level does not advance the cursor.

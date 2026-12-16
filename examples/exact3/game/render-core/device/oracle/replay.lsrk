@@ -404,3 +404,61 @@ fn rc_case_targets(v: Slice[u8]) -> bool:
 		let k=keys[i]
 		if v.read_u32_le(32+8*i)!=ends[k+1]-ends[k] or v.read_u32_le(36+8*i)!=11+k: return false
 	return v.len==32+8*len
+
+fn rc_case_lazy_trace(v: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	let mask=v.read_u32_le(0)
+	let scan=(mask&64)!=0
+	var low: FixedArray[RcLazy,3]=fixed_new()
+	var high: FixedArray[RcLazy,3]=fixed_new()
+	var table=RcLazyTable(waiting: 0,visits: 0)
+	for j in 0..<6:
+		if (mask&(1<<j))!=0:
+			if j<3:
+				if not rc_lazy_register(edit table:,edit row: low.as_mut_slice(),index: j,layout: 11+as_u64(j),shader: 22+as_u64(j),plain: j%2==1): return false
+			else:
+				if not rc_lazy_register(edit table:,edit row: high.as_mut_slice(),index: j-3,layout: 11+as_u64(j),shader: 22+as_u64(j),plain: j%2==1): return false
+	var request: FixedArray[u32,8]=fixed_new()
+	request[0]=4
+	request[1]=1
+	request[2]=4
+	request[3]=3
+	request[4]=2
+	request[6]=5
+	request[7]=2
+	for i in 0..<8:
+		let j=request[i]
+		let index=j%3
+		let owner=j/3
+		var pending=RcLazy(layout: 0,shader: 0,tag: 0)
+		if rc_pipeline_lazy(lazy: true,eager: false,left: table.waiting):
+			for p in 0..<2:
+				if p!=owner and not scan: continue
+				if p==0:
+					pending=rc_lazy_take(edit table:,edit row: low.as_mut_slice(),own: owner==0,index:,scan:,track: true)
+				else:
+					pending=rc_lazy_take(edit table:,edit row: high.as_mut_slice(),own: owner==1,index:,scan:,track: true)
+				if pending.tag!=0: break
+		let at=4+20*i
+		if pending.layout!=as_u64(v.read_u32_le(at)) or pending.shader!=as_u64(v.read_u32_le(at+4)): return false
+		if (pending.tag==2)!=(v.read_u32_le(at+8)==1): return false
+		if table.waiting!=as_u64(v.read_u32_le(at+12)) or table.visits!=as_u64(v.read_u32_le(at+16)): return false
+	return true
+
+fn rc_case_allocation(v: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if v.len<64: return false
+	let mips=v.read_u32_le(20)==1
+	let plan=rc_prepare_pose(current: v.read_u32_le(24),tail: v.read_u32_le(28),required: v.read_u32_le(40),suffix: v.read_u32_le(44),ready: v.read_u32_le(32)!=0,stride: as_u64(v.read_u32_le(36)))
+	if plan.entities!=v.read_u32_le(48) or plan.instances!=v.read_u32_le(52): return false
+	if plan.bytes!=as_u64(v.read_u32_le(56)) or plan.replace!=(v.read_u32_le(60)!=0): return false
+	var cursor=RcImageLevel(width: v.read_u32_le(0),height: v.read_u32_le(4),pitch: 0,offset: v.read_u32_le(12),length: v.read_u32_le(16),level: 0)
+	let n=rc_present_levels(mips:,levels: v.read_u32_le(8))
+	if n>32 or v.len!=64+n*24: return false
+	for i in 0..<n:
+		let row=rc_present_level(edit cursor:,mips:)
+		let at=64+i*24
+		if row.width!=v.read_u32_le(at) or row.height!=v.read_u32_le(at+4): return false
+		if row.offset!=v.read_u32_le(at+8) or row.length!=v.read_u32_le(at+12): return false
+		if row.pitch!=v.read_u32_le(at+16) or row.level!=v.read_u32_le(at+20): return false
+	return cursor.level==n

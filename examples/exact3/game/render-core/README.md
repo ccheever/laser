@@ -34,8 +34,8 @@ for the boundaries exercised in unmodified tests.
 | Group | Sources fully in K | Sources partially in K | Test files in scope |
 |---|---:|---:|---:|
 | [schedule](coverage.csv) | 2 | 0 | 2 |
-| [values](values/coverage.csv) | 2 | 2 | 4 |
-| [keys](keys/coverage.csv) | 1 | 4 | 5 |
+| [values](values/coverage.csv) | 4 | 0 | 4 |
+| [keys](keys/coverage.csv) | 1 | 3 | 5 |
 | [storage](storage/coverage.csv) | 1 | 2 | 6 |
 | [spatial](spatial/coverage.csv) | 2 | 2 | 6 |
 | [assets](assets/coverage.csv) | 1 | 2 | 3 |
@@ -47,7 +47,12 @@ for the boundaries exercised in unmodified tests.
 | [passes](passes/coverage.csv) | 1 | 4 | 4 |
 | [frame](frame/coverage.csv) | 0 | 5 | 13 |
 
-The counts are by file. For each partial row, read the notes for
+The counts are by file. The keys group also has one untouched
+source, baked.rs. Its two macros remain in Rust. The inventory
+includes the terminal row. The keys and values ledgers use physical
+line counts. The combined check verifies both against the same pin
+and totals the inventory units once per path.
+ For each partial row, read the notes for
 the remaining host state and algorithms. The table below under
 Public interface contract describes the design. The exported K
 entry points actually in this build are the functions marked
@@ -149,6 +154,9 @@ A trace then records successful calls in unmodified test binaries.
 Fresh processes return early at individual entries and must fail.
 See [the required entry witnesses](oracle/adapter/required.tsv).
 The combined evidence records group cases and the archive identity.
+A group keeps its standalone evidence. The root evidence contains
+the reruns under joined.rechecks and the results under each group
+name. Only the lead's own device report is also refreshed locally.
 The [binding probe](oracle/adapter/direct.rs) checks entries without
 an original positive witness and the constant constructor. It runs
 once for the answers and once per suppressed call. These checks
@@ -178,20 +186,20 @@ copies and generated build outputs earn no ownership credit.
 
 | Group | Rust oracle and bench | Adapter | K replay | Other drivers |
 |---|---:|---:|---:|---:|
-| root | 1,886 | 1,261 | 2,965 | 2,209 |
-| values | 234 | 189 | 213 | 10 |
-| keys | 340 | 158 | 197 | 57 |
+| root | 2,148 | 1,288 | 2,965 | 2,426 |
+| values | 537 | 406 | 367 | 361 |
+| keys | 650 | 372 | 479 | 518 |
 | storage | 470 | 1,293 | 1,065 | 469 |
 | spatial | 634 | 48 | 86 | 11 |
 | assets | 511 | 103 | 143 | 96 |
 | records | 409 | 114 | 182 | 50 |
 | producer | 313 | 277 | 132 | 94 |
-| device | 568 | 886 | 850 | 119 |
+| device | 648 | 1,251 | 1,172 | 134 |
 | arrival | 138 | 55 | 51 | 46 |
 | sync | 159 | 148 | 88 | 57 |
 | passes | 277 | 109 | 102 | 56 |
 | frame | 201 | 139 | 93 | 53 |
-| Total | 6,140 | 4,780 | 6,167 | 3,327 |
+| Total | 7,095 | 5,603 | 6,925 | 4,371 |
 
 ## Public interface contract
 

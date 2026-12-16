@@ -4,7 +4,6 @@ def splice(s,start,end,body):
     return s[:i]+body+s[s.index(end,i):]
 
 def gpu(s):
-    s=s.replace('KeyMap, OrderedMap, PackKey','KeyMap, PackKey')
     from pathlib import Path
     s+='\n'+Path(__file__).with_name('resource_map.rs').read_text()
     s+='\n'+Path(__file__).with_name('name_rows.rs').read_text()
@@ -18,12 +17,6 @@ def gpu(s):
     s=splice(s,'        let handle = Handle::new(self.next','\n    }','''        let h=k::rc_gpu_handle(std::slice::from_mut(&mut self.next),self.generation).unwrap();
         assert_ne!(h,u64::MAX);
         Handle::new(h as u32,(h>>32) as u32)''')
-    s=splice(s,'        if let Some(target) = known.filter','        let old = self.targets.remove','''        let size=known.map_or([0,0],|t|t.pixels);
-        let plan=k::rc_gpu_target(known.is_some(),known.is_some_and(|t|t.texture==texture),
-            size[0],size[1],pixels[0],pixels[1]).unwrap();
-        if plan==0{return known.unwrap().view;}
-''')
-    s=s.replace('old.as_ref().is_none_or(|old| old.pixels != pixels)','plan==2')
     s=s.replace('users: [usize; 2]','users: [u64; 2]')
     s=s.replace('        let at = usize::from(named);','').replace('row.users[at] += 1;', 'assert_eq!(k::rc_gpu_users(&mut row.users,named,true,false).unwrap(),1);')
     s=s.replace('users[at] = 1;', 'assert_eq!(k::rc_gpu_users(&mut users,named,true,false).unwrap(),1);')
@@ -147,4 +140,24 @@ def install(src):
     for file,adapt in [('gpu',gpu),('gpu/emit',emit),('gpu/msaa',msaa),('gpu/named',named),
                        ('gpu/pipelines',pipelines),('buffers',buffers),('frame',zero_frame),('zero_base',zero)]:
         p=src/(file+'.rs')
-        p.write_text(adapt(p.read_text()).replace('k::rc_','crate::rc_native::rc_'))
+        text=adapt(p.read_text())
+        if file in ('gpu','gpu/pipelines'):
+            from pathlib import Path
+            import runpy
+            adapter=runpy.run_path(str(Path(__file__).with_name('pipe_adapter.py')))
+            text=adapter['gpu' if file=='gpu' else 'install'](text)
+        if file=='gpu':
+            text=runpy.run_path(str(Path(__file__).with_name('gpu_adapter.py')))['install'](text)
+        if file in ('gpu','gpu/pipelines'):
+            requests=runpy.run_path(str(Path(__file__).with_name('request_adapter.py')))
+            text=requests['gpu' if file=='gpu' else 'pipelines'](text)
+        if file=='gpu/named':
+            text=text.replace('.and_then(|size| size.depth)', '.and_then(Attachments::loan)')
+        p.write_text(text.replace('k::rc_','crate::rc_native::rc_'))
+    # Both consumers now take K mip plans. Remove the obsolete helper
+    # only in the overlay where the registrar has already been adapted.
+    producer=src/'producer.rs'
+    if 'super::next_mip(' not in (src/'producer/registrar.rs').read_text():
+        helper='pub(crate) fn next_mip(size: [u32; 2]) -> [u32; 2] {\n    size.map(|side| (side / 2).max(1))\n}'
+        assert producer.read_text().count(helper)==1
+        producer.write_text(producer.read_text().replace(helper,''))

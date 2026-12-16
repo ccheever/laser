@@ -10,7 +10,7 @@ def compile_pair(work, stock, overlay, target, compile_frame, compare_frames, na
     def build(workspace, binary):
         before=os.environ.get('CARGO_PKG_NAME')
         try:
-            if name in ('payload','zero','buffers','msaa','named'):
+            if name in ('payload','zero','buffers','msaa','named','lazy','allocation','hints'):
                 os.environ['CARGO_PKG_NAME']='exact-game-render-core'
             compile_frame(workspace,binary,source)
         finally:
@@ -267,3 +267,76 @@ def named(stock):
 ''' +s[b:]
     return s.replace('for _ in 0..1000 {\n        let f=black_box(render());',
                      'for i in 0..1000 {\n        let f=black_box(render(i%64));')
+
+def lazy(stock):
+    fixture=(stock/'game/render-core/tests/lazy_pipelines.rs').read_text()
+    body=fixture[fixture.index('const FLAT:'):fixture.index('#[test]')]
+    s=zero(stock)
+    s=s[:s.index('struct TwoBand')]+body.replace('::<Ring>', '::<Mark>')+s[s.index('fn main(){'):]
+    s=s.replace('renderer.set_zero_base_instance(true);','')
+    s=s.replace('renderer.add(TwoBand{batch_a:None,batch_b:None});',
+                'renderer.add(Waiting{unused:64,held:None});')
+    s=s.replace('assert!(draws>=2);','assert_eq!(draws,1);')
+    s=s.replace('    let mut render=|| renderer.frame(', '    let render=|renderer:&mut Renderer| renderer.frame(')
+    s=s.replace('render()', 'render(&mut renderer)')
+    return s.replace('    let start=Instant::now();','''    let first=renderer.pipeline_hints("waiting","preferred");
+    assert_eq!(first.commands.len(),64);
+    let packet=encode(&first);
+    assert_eq!(packet,encode(&renderer.pipeline_hints("waiting","preferred")));
+    hash=packet.iter().fold(hash,|h,b|(h ^ u64::from(*b)).wrapping_mul(1099511628211));
+    let start=Instant::now();''')
+
+def allocation(stock):
+    # Two batches share a ten-level upload. Alternate surfaces, replacing
+    # every backing image and rebuilding the device every eighth frame.
+    s=zero(stock).replace('renderer.set_zero_base_instance(true);','')
+    s=s.replace('r.name("zero_base_two_band");','''r.name("two_band_mips");
+        r.mip_texture(6,[512,1],(0..10).map(|i|vec![i as u8;4*(512>>i)]).collect());''')
+    return s[:s.index('    let mut render=')] + """
+    let mut hash=14695981039346656037u64;
+    let mut bytes=0;
+    let mut sum=0;
+    let start=Instant::now();
+    for i in 0..512u32{
+        let generation=1+i/8;
+        if i!=0 && i%8==0{renderer.rebuild(generation);}
+        let f=black_box(renderer.frame(&sim,&view,0.0,PresentTarget::Surface{
+            surface:SurfaceId(1+i%4),texture:Handle::new(i+1,generation),
+        }));
+        sum+=f.commands.len()+f.bytes.len();
+        if i<16 || i>=504{
+            let n=f.commands.iter().filter(|c|matches!(c,Command::WriteTextureMip(..))).count();
+            assert_eq!(n,if i%8==0{9}else{0});
+            let packet=encode(&f);
+            bytes+=packet.len();
+            hash=packet.iter().fold(hash,|h,b|(h ^ u64::from(*b)).wrapping_mul(1099511628211));
+        }
+    }
+    println!("{} {hash} {sum} {bytes}",start.elapsed().as_nanos());
+}
+"""
+
+
+def hints(stock):
+    scene=lazy(stock)
+    start=scene.index('    let start=Instant::now();',scene.index('fn main(){'))
+    return scene[:start]+"""
+    let start=Instant::now();
+    let mut sum=0;
+    for i in 0..1024{
+        let producer=black_box(if i%4==0{"absent!"}else{"waiting"});
+        let preferred=black_box(if i%2==0{"vertex"}else{"preferred"});
+        let f=black_box(renderer.pipeline_hints(producer,preferred));
+        assert_eq!(f.commands.len(),if i%4==0{0}else{64});
+        sum+=f.commands.len()+f.bytes.len();
+        if i<8 || i>=1016{
+            let packet=encode(&f);
+            bytes+=packet.len();
+            hash=packet.iter().fold(hash,|h,b|(h ^ u64::from(*b)).wrapping_mul(1099511628211));
+        }
+    }
+    let elapsed=start.elapsed().as_nanos();
+    assert_eq!(packet,encode(&renderer.pipeline_hints("waiting","preferred")));
+    println!("{elapsed} {hash} {sum} {bytes}");
+}
+"""

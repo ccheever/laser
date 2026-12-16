@@ -105,4 +105,19 @@ let presented=|_|present;
     (work/'release_body.rs').write_text(cut(m,'fn release(', '/// Lets go of the colour'))
     (work/'release_reference.rs').write_bytes(Path(__file__).with_name('release_reference.rs').read_bytes())
     original+='mod retire_trace { include!(concat!(env!("OUT_DIR"),"/release_reference.rs")); }\n'
+    lazy=cut(p,'    pub fn ensure_pipeline(', '    fn write_pipeline(')+cut(p,'    fn scan_lazy(', '\n}\n\nimpl crate::Renderer')
+    # Keep the original visit counter observable in optimized oracle builds.
+    lazy=lazy.replace('#[cfg(debug_assertions)]','')
+    (work/'lazy_body.rs').write_text('impl Gpu {\n'+lazy+'\n}\n')
     (work/'original.rs').write_text(original)
+    # Capture the immutable texture loop verbatim. Replace only the writer,
+    # keeping the pin's mip traversal and the arena offsets in its output.
+    mip=cut(read('producer'),'pub(crate) fn next_mip(', '\n}')+'\n}'
+    cap=cut(read('mirror'),'pub(crate) fn capacity(', '\n}')+'\n}'
+    pose=cut(g,'        let want = (','        let pose = if regrown')
+    uploads=cut(g,'        for mip in 0..levels {','        (texture, view)\n    }')
+    (work/'allocation_body.rs').write_text(
+        'pub(crate) mod producer { '+mip+' }\nmod mirror { '+cap+' }\n'
+        +'fn upload<const MIPS:bool>(mut width:u32,mut height:u32,levels:u32,mut bytes:Span,w:&mut Sink){let texture=();\n'
+        +uploads+'}\nfn growth(base:Base,entities:u32,instances:u32,old:Option<()>)->Vec<u32>{\n'
+        +pose+'vec![mirror::capacity(entities),mirror::capacity(instances),want.0,want.1,pose_bytes as u32,regrown as u32]}\n')

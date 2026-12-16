@@ -1,0 +1,23 @@
+from "lifecycle.lsrk" import rc_device_policy, rc_hint_order
+
+pub fn test_rc_policy_reset() -> bool:
+	for i in 0..<16:
+		let restored=(i&4)!=0
+		let sim=(i&8)!=0
+		let flags=rc_device_policy(rebuild: restored,eager: (i&1)!=0,zero_base: (i&2)!=0,simulator: sim)
+		if restored:
+			if flags!=(i&3): return false
+		else if sim:
+			if flags!=2: return false
+		else if flags!=0: return false
+	return true
+
+pub fn test_rc_hint_owner() -> bool:
+	if rc_hint_order(owner: b"",producer: b"",count: 1)!=33: return false
+	if rc_hint_order(owner: b"ab",producer: b"ab",count: 0)!=0: return false
+	if rc_hint_order(owner: b"ab",producer: b"ab",count: 1)!=33: return false
+	if rc_hint_order(owner: b"ab",producer: b"ab",count: 0xffffffff)!=33: return false
+	if rc_hint_order(owner: b"ab",producer: b"abx",count: 2)!=0: return false
+	if rc_hint_order(owner: b"ab",producer: b"a",count: 2)!=0: return false
+	if rc_hint_order(owner: b"ab",producer: b"xb",count: 2)!=0: return false
+	return rc_hint_order(owner: b"ab",producer: b"ac",count: 2)==0

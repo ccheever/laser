@@ -12,6 +12,17 @@ def install(src):
         nonlocal s
         assert s.count(old)==1,old
         s=s.replace(old,new)
+    change('cfg!(debug_assertions) && self.faults & (1 << fault as u32) != 0',
+           '''crate::rc_native::rc_fault_active(self.faults as u64,(self.faults>>64) as u64,
+            fault as u32,cfg!(debug_assertions)).unwrap()''')
+    change('gpu.eager_pipelines = self.eager_pipelines;', '''let flags=crate::rc_native::rc_device_policy(true,
+            self.eager_pipelines,self.zero_base.state.enabled!=0,cfg!(target_abi="sim")).unwrap();
+        gpu.eager_pipelines=flags&1!=0;''')
+    change('gpu.zero_base.set_enabled(self.zero_base.state.enabled != 0);','gpu.zero_base.set_enabled(flags&2!=0);')
+    change('target_format: Format) -> Gpu {','''target_format: Format) -> Gpu {
+        let flags=crate::rc_native::rc_device_policy(false,false,false,cfg!(target_abi="sim")).unwrap();''')
+    change('eager_pipelines: false,','eager_pipelines: flags&1!=0,')
+    change('zero_base::ZeroBase::for_target(),','zero_base::ZeroBase::for_target(flags&2!=0),')
     change('    next: u32,\n','')
     change('            next: HANDLE_BASE,\n','')
     change('            generation,\n            newest: generation,',

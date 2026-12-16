@@ -13,6 +13,22 @@ def section(name,work):
     harness=Path(__file__).parent/(name+'.rs')
     command=['rustc','--edition=2021','-O','-C','codegen-units=1','-C','overflow-checks=yes',
              harness.resolve(),'-Lnative='+str(work),'-lstatic=joined','-o',work/name]
+    if name=='allocation_section':
+        import runpy
+        d=harness.parents[1]/'device/oracle'
+        runpy.run_path(str(d/'original.py'))['prepare'](work,game/'render-core/src')
+        (work/'allocation_reference.rs').write_bytes((d/'allocation_reference.rs').read_bytes())
+    if name=='hint_section':
+        src=(game/'render-core/src/gpu/pipelines.rs').read_text()
+        body=src[src.index('    pub fn pipeline_hints('):]
+        body=body[:body.index('\n}\n')]
+        (work/'hint_body.rs').write_text('impl Renderer {\n'+body+'\n}\n')
+    if name=='lazy_section':
+        src=(game/'render-core/src/gpu/pipelines.rs').read_text()
+        body=src[src.index('    pub fn ensure_pipeline('):src.index('    fn write_pipeline(')]
+        body+=src[src.index('    fn scan_lazy('):src.index('\n}\n\nimpl crate::Renderer')]
+        (work/'lazy_body.rs').write_text('impl Gpu {\n'+body+'\n}\n')
+        (work/'lazy_reference.rs').write_bytes((harness.parents[1]/'device/oracle/lazy_reference.rs').read_bytes())
     if name=='msaa_section':
         src=(game/'render-core/src/gpu/msaa.rs').read_text()
         (work/'release_body.rs').write_text(src[src.index('fn release('):src.index('/// Lets go of the colour')])

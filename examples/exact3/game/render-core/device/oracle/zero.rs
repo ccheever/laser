@@ -19,9 +19,9 @@ pub(crate) struct ZeroBase {
 }
 
 impl ZeroBase {
-    pub(crate) fn for_target() -> Self {
+    pub(crate) fn for_target(enabled:bool) -> Self {
         Self {
-            state: k::rc_zero_new(cfg!(target_abi = "sim")).unwrap(),
+            state: k::rc_zero_new(enabled).unwrap(),
             groups: Vec::new(),
         }
     }

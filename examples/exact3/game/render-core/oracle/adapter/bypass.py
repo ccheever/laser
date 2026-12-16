@@ -7,6 +7,17 @@ import subprocess
 # Leave the status successful and substitute a valid but wrong result.
 # The original positive test must notice the effect, including stale state.
 replacements = {
+    'rc_pipe_requests': 'out_ret=0;',
+    'rc_prepare_layout': 'out_ret=0x54321;',
+    'rc_present_level': 'out_ret.pitch+=4;',
+    'rc_present_depth': 'out_ret.view=0;',
+    'rc_prepare_pose': 'out_ret.bytes=4;',
+    'rc_prepare_mirror': 'out_ret.bytes=4;',
+    'rc_lazy_take': 'out_ret.tag=0;',
+    'rc_device_policy': 'out_ret=1;',
+    'rc_hint_order': 'if out_ret!=0 { out_ret=0x12; }',
+    'rc_lazy_hint': 'out_ret=false;',
+    'rc_pipe_select': 'out_ret=4;',
     'rc_name_find': 'out_ret+=1u64<<40;',
     'rc_sampling_equal': 'out_ret=false;',
     'rc_sampling_release': 'out_ret=0;',
@@ -103,6 +114,22 @@ def check(work,overlay,log,cache_exe,cache_case):
                     case='zero_base::zero_base_rewrites_nonzero_instance_spans_with_256_byte_alignment'
                 elif name in ('rc_view_begin','rc_view_pair','rc_view_motion'):
                     case='frame_buffers::synthetic_frame_contract'
+                elif name=='rc_pipe_requests':
+                    case='gpu::a_recorded_frame_replays_on_a_fresh_device_to_the_same_bytes'
+                elif name=='rc_prepare_layout':
+                    case='schedule2::three_passes_keep_each_named_targets_depth'
+                elif name=='rc_present_level':
+                    case='gpu::a_recorded_frame_replays_on_a_fresh_device_to_the_same_bytes'
+                elif name=='rc_present_depth':
+                    case='round3::retiring_one_views_target_visits_only_that_seat_and_keeps_shared_depth'
+                elif name in ('rc_prepare_pose','rc_prepare_mirror'):
+                    case='schedule2::three_passes_keep_each_named_targets_depth'
+                elif name=='rc_lazy_take':
+                    case='lazy_pipelines::a_drawn_lazy_pipeline_is_found_in_one_lookup_beside_unused_ones'
+                elif name in ('rc_lazy_hint','rc_hint_order','rc_device_policy'):
+                    case='lazy_pipelines::hints_are_ordered_and_leave_unused_handles_pending'
+                elif name=='rc_pipe_select':
+                    case='passes::pixel_clear_multisampled_color_only_pass_allocates_no_depth'
                 elif name=='rc_sampling_release':
                     case='schedule2::retiring_a_view_destroys_its_named_sampler_inputs_and_msaa_attachments'
                 elif name in ('rc_name_find','rc_sampling_equal'):

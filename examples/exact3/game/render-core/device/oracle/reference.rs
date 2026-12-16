@@ -8,7 +8,12 @@ fn row(name: &str, v: Vec<u32>) {
     println!()
 }
 mod target_reference;
+mod lazy_reference;
+mod allocation_reference;
+use allocation_reference::producer;
 fn main() {
+    for i in 0..128 {row("allocation",allocation_reference::trace(i));}
+    for i in 0..128 {row("lazy_trace",lazy_reference::trace(i));}
     for i in 0..128 {row("targets",target_reference::trace(i));}
     for i in 0..128 {row("retire",retire_trace::trace(i));}
     for i in 0..40 {row("cache",cache_trace::trace(i));}
