@@ -1,0 +1,27 @@
+
+pub fn test_at_lists_request_refusals() -> bool:
+	facets fuel
+	var a: FixedArray[u32,6]=fixed_new()
+	var v: FixedArray[u32,1]=fixed_new()
+	var total: FixedArray[u64,2]=fixed_new()
+	var d: FixedArray[u32,2]=fixed_new()
+	d[0]=91
+	total[0]=93
+	for k in 0..<7:
+		a[0]=1
+		a[1]=0
+		a[2]=1
+		a[3]=2
+		var size: u32=6
+		var cap: u32=2
+		var words: u32=2
+		if k==0: size=5
+		if k==1: a[3]=1
+		if k==2: a[1]=2
+		if k==3: a[2]=2
+		if k==4: a[1]=1
+		if k==5: cap=1
+		if k==6: words=1
+		let n=at_lists_requests(a: a.as_slice().take(size), av: v.as_slice(), b: v.as_slice().take(0), bv: v.as_slice(), edit totals: total.as_mut_slice().take_mut(words), edit differences: d.as_mut_slice().take_mut(cap))
+		if n!=0xffffffff or total[0]!=93 or d[0]!=91: return false
+	return true
