@@ -2,7 +2,7 @@
 import json,os,shutil,sys
 from pathlib import Path
 sys.path.insert(0,str(Path('oracle').resolve()))
-import join,run,outcome,item,asked,file_name,vectors,replacement,decision,order,inputs,decoder
+import join,run,written,reason,outcome,item,asked,file_name,vectors,replacement,decision,order,inputs,decoder
 
 mode=sys.argv[1] if len(sys.argv)>1 else 'all'
 assert mode in ('all','k','sample','bench')
@@ -31,16 +31,20 @@ if mode!='sample':
     schedules=order.replay(oracle)
     reading=inputs.replay(oracle)
     decoded=decoder.replay(oracle)
-    report['tests']=run.replay(body,outcome.replay(oracle)+item.replay(oracle)+asked.replay(oracle)+file_name.replay(oracle)+tests+traces+decisions+schedules+reading+decoded)
+    report['tests']=run.replay(body,written.replay(oracle)+reason.replay(oracle)+outcome.replay(oracle)+item.replay(oracle)+asked.replay(oracle)+file_name.replay(oracle)+tests+traces+decisions+schedules+reading+decoded)
     print(report['lean'],report['tests'],flush=True)
 if mode!='bench':
     decoder.wasm(oracle,w)
+    (w/'written.json').write_text(json.dumps(list(written.data(oracle))))
+    (w/'reason.json').write_text(json.dumps(list(reason.data(oracle))))
     (w/'outcome.json').write_text(json.dumps(list(outcome.data(oracle))))
     (w/'item.json').write_text(json.dumps(list(item.data(oracle))))
     (w/'asked.json').write_text(json.dumps(list(asked.data(oracle))))
     (w/'manual.lsrk').write_text(body+'\n'+(oracle/'probes.lsrk').read_text())
     info=json.loads(run.run(run.laser,'build','manual.lsrk','--release','--lean',
                          '--target=wasm32','--wasm-ld-arg','-z','--wasm-ld-arg','stack-size=2097152','--wasm-export','laser_xcli_fix_rows','--wasm-export','laser_xcli_fix_class','--wasm-export','laser_xcli_fix_probe','--wasm-export','laser_xcli_fix_replace','--wasm-export','laser_xcli_fix_file','--wasm-export','laser_xcli_fix_io',
+                         '--wasm-export','laser_xcli_written_store','--wasm-export','laser_xcli_written_size',
+                         '--wasm-export','laser_xcli_reason_store',
                          '--wasm-export','laser_xcli_outcome_open','--wasm-export','laser_xcli_outcome_get','--wasm-export','laser_xcli_outcome_save',
                          '--wasm-export','laser_xcli_item_index','--wasm-export','laser_xcli_item_get','--wasm-export','laser_xcli_item_append','--wasm-export','laser_xcli_item_commit',
                          '--wasm-export','laser_xcli_asked_open','--wasm-export','laser_xcli_asked_get','--wasm-export','laser_xcli_asked_bind',
@@ -78,6 +82,8 @@ if mode in ('all','bench'):
         asked.controls(run,oracle,w)
         item.controls(run,oracle,w)
         outcome.controls(run,oracle,w)
+        reason.controls(run,oracle,w)
+        written.controls(run,oracle,w)
     inputs.compare(run,oracle,w)
     decoder.compare(run,oracle,w)
 if mode=='bench':

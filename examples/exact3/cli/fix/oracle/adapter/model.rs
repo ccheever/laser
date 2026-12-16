@@ -12,6 +12,27 @@ fn append_names(d: &mut Vec<u8>, item: &Item) -> (u32,u32) {
     (f.identity,f.written)
 }
 
+fn append_reason(d:&mut Vec<u8>,r:&Reason) -> (u32,u32,u64,u32,u32,u32) {
+    let at=d.len();
+    let name=r.id.name.as_bytes();
+    let text=r.detail.as_bytes();
+    let title=r.id.title.as_bytes();
+    d.resize(at+12+name.len()+text.len()+title.len(),0);
+    let reason=crate::bridge::library::xcli_reason_store(at.try_into().unwrap(),name,text,title,
+        r.id.class as u32,r.id.severity as u32,d).unwrap();
+    assert_eq!(reason.end as usize,d.len());
+    (reason.id,reason.detail,0,reason.category,reason.severity,reason.title)
+}
+
+fn append_written(d:&mut Vec<u8>,w:&Written) -> (u32,u32,u64,u32,u32,u32) {
+    let at=d.len();
+    let revision=w.revision.as_bytes();
+    d.resize(at+4+revision.len(),0);
+    let saved=crate::bridge::library::xcli_written_store(at.try_into().unwrap(),revision,w.bytes,d).unwrap();
+    assert_eq!(saved.end as usize,d.len());
+    (0,saved.revision,crate::bridge::library::xcli_written_size(saved).unwrap(),0,0,0)
+}
+
 fn append_item(d: &mut Vec<u8>, words: [u32;14]) -> u32 {
     use crate::bridge::library::{XcliFixProjection,xcli_item_append};
     let [identity,written,tag,id,detail,low,high,category,severity,title,record_id,fix_id,revision,step]=words;

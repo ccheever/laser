@@ -19,8 +19,8 @@ fix::model::File	payload	cli/src/ops/fix.rs,cli/src/ops/fix/model.rs	591	adopted
 fix::model::Asked	storage	cli/src/ops/fix.rs,cli/src/ops/fix/model.rs	591	adopted
 fix::model::Item	storage	cli/src/ops/fix.rs,cli/src/ops/fix/model.rs	591	adopted
 fix::model::Outcome	payload	cli/src/ops/fix.rs,cli/src/ops/fix/model.rs	591	adopted
-fix::model::Reason	payload	cli/src/ops/fix.rs,cli/src/ops/fix/model.rs	591	open
-fix::model::Written	payload	cli/src/ops/fix.rs,cli/src/ops/fix/model.rs	591	open
+fix::model::Reason	payload	cli/src/ops/fix.rs,cli/src/ops/fix/model.rs	591	adopted
+fix::model::Written	payload	cli/src/ops/fix.rs,cli/src/ops/fix/model.rs	591	adopted
 check::admission_plan	payload	cli/src/ops/check.rs	417	published
 check::refuse	callback	cli/src/ops/check.rs	417	published
 check::diagnostic_edits	storage	cli/src/ops/check.rs	417	published

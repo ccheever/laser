@@ -270,3 +270,14 @@ size bytes from start in the byte store for ids 0 through 3 or in
 the suffix for id 4. Id 0 carries a revision and a byte count in low
 and high words. Ids 1 through 4 mean I/O, stale revision, invalid edit
 and reader required.
+
+## shared/fix_reason.lsrk and shared/fix_written.lsrk
+
+Initialize XcliFixReason and XcliFixWritten with xcli_fix_reason_start
+and xcli_fix_written_start at the first free byte. Lend the prefix
+through end. xcli_fix_reason_save takes id, detail and title as UTF-8
+loans followed by diagnostic category and severity. It saves the three
+length-prefixed fields and retains the two tags. xcli_fix_written_save
+takes revision bytes and a u64 byte count. xcli_fix_written_count
+recovers it from the low and high words. Both writers return false
+without edits on a short loan. Keep the prefix and retry after growth.

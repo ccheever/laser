@@ -90,3 +90,8 @@ The client sweep uses fix/oracle/item_sample.py.
 fix_outcome_tests.lsrk covers storage and recovery after short loans,
 all legal tag and reason pairs and empty skip details. The client
 sweep uses fix/oracle/outcome_sample.py.
+
+For reason storage, name both fix_reason.lsrk and fix_reason_tests.lsrk
+in the test command. The first contains the private length prefix check.
+For written storage use fix_written_tests.lsrk. The focused client
+checks are fix/oracle/reason_sample.py and fix/oracle/written_sample.py.

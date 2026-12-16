@@ -177,3 +177,10 @@ in file order. The outcome table and payload bytes stay live until
 xcli_outcome_get resolves every item. The same file decision can
 serve several edits. Reader-only reasons borrow the grouping packet.
 See [the shared API](../EXPORTS.md) for the tags and failure contract.
+
+## Reason and write receipts
+
+For a typed Rust item the adapter lends the original strings to
+xcli_reason_store or xcli_written_store. K returns the offsets used
+by xcli_item_append. Rehearsal preserves the proposed byte count
+and revision. A failed item carries the full diagnostic identity.

@@ -225,3 +225,7 @@ of the file controller.
 Use shared/fix_outcome.lsrk for the decision table in fix.rs and
 fix/model.rs. Keep the final item suffix and both result loans live
 until the last projection. A failed reservation cannot repeat a write.
+
+Pass reason and revision fields through shared/fix_reason.lsrk and
+shared/fix_written.lsrk before committing projection offsets. Use the
+length-prefixed revision even when its text is empty.

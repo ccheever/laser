@@ -454,3 +454,40 @@ sweep missed a stale byte count on tag 2 and an empty skip detail.
 The expanded checks rejected both changes, leaving one equivalent
 comparison at the end of the suffix. Both client mutations failed.
 See [the final log](../shared/fix_outcome-sweep.log).
+
+## Failure detail and write receipt loans
+
+[observed] The [measurement](written-comparison.json) covers all
+4,007 lists and the full outcome comparison. Skipping and replacing
+reason storage each changed the result on 3,362 lists, with unchanged
+artifacts. The written controls changed the artifacts of 2,205 lists.
+The control builds mutate only the adapter in scratch.
+
+K checks space for three prefixed fields before the first write.
+A revision needs one length and its bytes. Both paths leave the old
+end intact when short. The byte count retains all 64 bits on both
+targets. The initial sample missed the three high prefix bytes. A
+direct check of the private writer now exercises all four with one
+six-byte allocation. Testing a private function in its source file
+requires naming that file as well as the importer on Update 7.
+
+The [paired timings](oracle/written-timing.json) use 15
+triples, alternating the two Rust controls around the adapter.
+The changes and 95% bootstrap intervals are calculated from paired
+samples. Table times are batch medians. RSS is the largest process
+measurement in bytes. A negative change means a faster batch.
+
+| Task | Calls | Rust ms | Adapter ms | Change % [95% interval] | Rust control % [95% interval] | RSS Rust / adapter |
+|---|---:|---:|---:|---|---|---|
+| rows | 4,007 | 3.861 | 9.984 | +273.47 [+86.91, +370.11] | -63.19 [-77.24, +2.76] | 3,080,192 / 3,719,168 |
+| envelope | 4,007 | 73.567 | 87.138 | +18.38 [+4.53, +119.28] | +7.94 [-33.06, +112.40] | 3,981,312 / 4,259,840 |
+| handler | 4 | 147.507 | 172.723 | +5.88 [-15.54, +21.89] | -1.39 [-30.26, +13.94] | 7,929,856 / 8,683,520 |
+
+The row and envelope intervals show regressions. The integrated
+handler interval includes both signs. The extra ABI calls and repeated
+materialization are candidates for a separate profiling pass. Keep the
+current language and shipping Rust. No independent review was available.
+
+The final shared sweeps refused all 40 reason faults and all 15 written
+faults. Both clients refused all four changes each. The private prefix
+test is also executed by the shared driver.
