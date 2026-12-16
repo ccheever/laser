@@ -44,6 +44,7 @@ fn main() {
     expect!(ao_accept(1, 0), true);
     expect!(ao_view(4, true, true), 4);
     expect!(ao_begin(&mut [0; 3], true), 1);
+    expect!(ao_window(b"abc\xf0", 5), 3);
     expect!(ao_path(b"x", &mut []), 1);
     expect!(ao_attempt(&mut [3], 1), 1);
     expect!(ao_retry(true, true), 2);

@@ -80,7 +80,8 @@ def install(src,work):
             dst.truncate(n as usize);
             return Ok(std::borrow::Cow::Owned(String::from_utf8(dst).unwrap()));
         }
-        size*=2;
+        assert!(size < u32::MAX as usize, "location exceeds provider arena");
+        size=size.saturating_mul(2).min(u32::MAX as usize);
     }'''),
         ('let Some(kind) = exact_scene::NativeEvent::of(kind) else {','if !ao_native(kind).unwrap() {'),
         ('let value = match read(bytes, len) {','let kind=exact_scene::NativeEvent::of(kind).unwrap();\n    let value = match read(bytes, len) {'),

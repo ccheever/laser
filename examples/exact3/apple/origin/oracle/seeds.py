@@ -4,6 +4,7 @@ from pathlib import Path
 
 SEEDS=[
     ("begin","if not loaded","if loaded"),
+    ('window','0..<3','0..<2'),
     ("path","dst[pos+1]=191","dst[pos+1]=190"),
     ('offset','if present','if not present'),
     ('lend','if installed','if not installed'),

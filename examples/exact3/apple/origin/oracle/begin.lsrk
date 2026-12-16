@@ -22,3 +22,16 @@ pub fn test_ao_lossy() -> bool:
 	if not buf.as_slice().eq_at(0,b"x\xef\xbf\xbd!\xef\xbf\xbd"): return false
 	if ao_path(src: b"\xc3\xa9", edit dst: buf.as_mut_slice())!=2: return false
 	return buf[0]==195 and buf[1]==169
+
+pub fn test_ao_windows() -> bool:
+	facets fuel
+	if ao_window(src: b"", remaining: 0)!=0: return false
+	if ao_window(src: b"a", remaining: 2)!=1: return false
+	if ao_window(src: b"abc\xf0", remaining: 4)!=4: return false
+	if ao_window(src: b"abc\xf0", remaining: 5)!=3: return false
+	if ao_window(src: b"abc\xc2", remaining: 4294967295)!=3: return false
+	if ao_window(src: b"ab\xe2\x98", remaining: 4294967296)!=2: return false
+	if ao_window(src: b"a\xf0\x9f\x8c", remaining: 4294967297)!=1: return false
+	if ao_window(src: b"\xf0\x9f\x8c\x8d", remaining: 5)!=4: return false
+	if ao_window(src: b"\xe0\x80\xff\x80", remaining: 5)!=4: return false
+	return ao_window(src: b"abcd", remaining: 4294967300)==4

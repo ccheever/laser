@@ -196,6 +196,7 @@ def generated(tree):
     for d in sorted(paths): args+=['-L','dependency='+str(d)]
     for name in ('exact_engine_api','exact_scene','exact_location'):
         args+=['--extern',name+'='+str(libs[name])]
+    shutil.copyfile('oracle/adapter/window.rs',work/'window.rs')
     clock=(tree/'apple/origin/src/clock.rs').read_text()
     limit=(tree/'engine/origin-state/src/time.rs').read_text()
     originals=[re.search('pub const MAX_CLOCK_MS:.*',limit).group()]
@@ -222,6 +223,7 @@ def vendor():
         if path.read_bytes()!=ref.read_bytes(): raise ValueError(str(path)+' differs from '+str(ref))
         if rel.parts[0]=='base': print(path,'snapshot',latest.name)
     report['snapshot']=latest.name
+    report['vendor_files']=sum(p.is_file() for p in Path('vendor').rglob('*'))
 
 def sample(src):
     # Compile each isolated mutant with the focused input generator.
@@ -260,7 +262,8 @@ def main():
     if mode!='owner': vendor()
     report["native_owner_rows"]=fifo.owner(work,run)
     if mode=='owner': return
-    tree=Path(os.environ['RUST_TREE']).resolve()
+    tree=Path(os.environ.get('RUST_TREE') or os.environ['EXACT3_BASE']).resolve()
+    os.environ['RUST_TREE']=str(tree)
     report['rustc']=run(['rustc','--version']).strip()
     if sys.platform.startswith('linux'):
         run(['cc','-c',root/'oracle/linux.c','-o','main_thread.o'])
@@ -272,6 +275,7 @@ def main():
         import bench
         bench.measure(tree,work,run)
         return bench.integrated(tree,work,overlay)
+    if mode=='generated': return generated(tree)
     if mode=='native':
         return integration.native(tree,work,run,overlay,report,[])
     if mode in ('integrated','matrix'):

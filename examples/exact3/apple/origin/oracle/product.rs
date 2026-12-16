@@ -80,3 +80,54 @@ fn ao_samples_binding() {
         println!("AO binding {flags} {} {answer}", cfg!(feature = "timer"));
     }
 }
+
+// Exercise the wall-only opener with independently observable launch,
+// date and elapsed samples. The same probe runs on stock and mixed builds.
+#[test]
+fn ao_samples_wall_launch() {
+    use exact_engine_api::{Metrics, DEFAULT_VIEWPORT};
+    use exact_origin_state::time::{launching_with, Launch};
+    struct Measure;
+    impl exact_engine_api::Platform for Measure {
+        fn measure(&self, _: &str, size: f32, _: f32) -> Metrics {
+            Metrics {
+                width: size,
+                height: size,
+                baseline: size,
+            }
+        }
+    }
+    let app = startup_tests::clock_fixture(
+        &startup_tests::CLOCK_FIXTURE.replace("sampled = performanceNow()", "sampled = 1"),
+    );
+    let mut engine = Collecting::new_selected(
+        &app.envelope,
+        1,
+        Box::new(Measure),
+        DEFAULT_VIEWPORT,
+        CollectionLinks::for_admitted_plan(&app.plan),
+        Origin {
+            app_id: app.plan.plan().app_id.clone(),
+            epoch: 1,
+            draws: Draws::Live(Box::new(|| [0; 16])),
+        },
+    )
+    .unwrap();
+    let launch = Launch {
+        clock: Some(73.),
+        ..Launch::NONE
+    };
+    let mut sampled = false;
+    launching_with(launch, || {
+        clock::open_wall(&mut engine, "/", || {
+            sampled = true;
+            (std::time::UNIX_EPOCH + Duration::from_secs(10), 27.)
+        })
+    })
+    .unwrap();
+    assert!(sampled);
+    assert_eq!(
+        engine.wall_time().epoch_at_zero.to_bits(),
+        9_900f64.to_bits()
+    );
+}

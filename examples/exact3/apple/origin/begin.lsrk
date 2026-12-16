@@ -44,3 +44,16 @@ pub fn ao_path(src: Slice[u8], edit dst: Slice[u8]) -> u64:
 					n+=1
 				i=next
 	return n
+
+// Never separate a possible UTF-8 prefix from bytes still to arrive.
+// A complete or already invalid suffix is safe to decode immediately.
+// A final incomplete sequence belongs to this window and becomes U+FFFD.
+@export_abi
+pub fn ao_window(src: Slice[u8], remaining: u64) -> u32:
+	facets fuel
+	if remaining==as_u64(src.len): return src.len
+	for j in 0..<3:
+		if j>=src.len: break
+		let at=src.len-1-j
+		if base_scalar(s: src, at:)==0xffffffff: return at
+	return src.len
