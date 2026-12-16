@@ -18,7 +18,6 @@ fixtures = target.parent/'contract-fixtures'
 fixtures.mkdir(exist_ok=True)
 os.environ.update(TMPDIR=str(fixtures), CARGO_TARGET_DIR=str(tree/'target'))
 cargo = ['cargo','test','--offline','--locked','--no-fail-fast','-p','contract']
-report = cli/'render/evidence.json'
 steps = []
 failed = []
 
@@ -44,7 +43,7 @@ def run(name, args, cwd=tree):
 
 
 def results(text):
-    return re.findall(r'^test (\S+) \.\.\. (ok|FAILED|ignored)\b',text,re.M)
+    return re.findall(r'^test (\S+)(?: - should panic)? \.\.\. (ok|FAILED|ignored)\b',text,re.M)
 
 
 def inventory():
@@ -66,6 +65,7 @@ def recover(name, text):
     assert match, 'missing it binary'
     if 'test result:' in match[2]:
         return [], []
+    assert 'error: test failed' in match[2], 'incomplete Cargo output'
     listing = run(name+'_list',[tree/match[1],'--list'])
     names = set(re.findall(r'^(\S+): test$',listing,re.M))
     seen = {n for n,_ in results(match[2])}
@@ -84,7 +84,7 @@ def recover(name, text):
         extra.extend(observed)
         if 'test result:' not in output:
             # A single worker prints the running name before entering the test.
-            running = re.findall(r'^test (\S+) \.\.\. ',output,re.M)
+            running = re.findall(r'^test (\S+)(?: - should panic)? \.\.\. ',output,re.M)
             assert running and running[-1] in portion and running[-1] not in done
             aborted.append(running[-1])
             done.add(running[-1])
@@ -119,6 +119,8 @@ def suite(stage, required):
     entry.update(contract=counts(rows),aborted=aborted,completed_after_abort=len(extra),
                  missing_cases=sorted(missing),failures=errors,required_passed=len(required-missing))
     entry['exact-agent-mcp'] = counts(dependent)
+    if not missing:
+        assert len([n for n,s in rows if n in required and s=='ok'])==len(required)
     print(name,entry['contract'],aborted,entry['exact-agent-mcp'],flush=True)
     if missing or aborted or errors or not dependent or entry['exact-agent-mcp']['failed']:
         failed.append(name+'_incomplete')

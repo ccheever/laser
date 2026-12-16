@@ -56,7 +56,7 @@ uses the lead's context operations to select saved and unsaved text.
 The [study](research.md) describes the limits of this input replay.
 
 The additional group harness has 192 Rust lines, 274 Python lines and 120
-K test lines. The group integration driver has 148 Python lines. It reuses
+K test lines. The group integration driver has 150 Python lines. It reuses
 the lead's adapter on a disposable tree, retains every Cargo failure and
 runs cases left after an abort by exact name. The full check exits nonzero
 when either suite fails. `$WORK` means `$CARGO_TARGET_DIR/contract-check`,
