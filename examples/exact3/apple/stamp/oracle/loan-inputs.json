@@ -1,0 +1,19 @@
+{
+  "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "initial_lines": 198,
+  "inputs": {
+    "shared/stamp_loans.lsrk": "0ce0ee84330071c638f12d82d6169f5f947f300c9ed6d0a161958935f49a1503",
+    "oracle/loan_client.lsrk": "2d613286ad11dad7746c85b6cfdd5c96012a526fceff4ae8378a37d757ad06ec",
+    "oracle/loan_check.py": "5269891f35337d7c92ae66027bc2ad56e3103ad0973b28aaeda257b35a53ea25",
+    "oracle/run.js": "5d8b96924ca2cf851919e66a6fa5d712ac41bd2e8686879d35d04dc8ec30ebc7",
+    "oracle/loan-mutations.tsv": "a9673f59dae250c81d0293236a3ee4cedaf6119c962d982e6e8280392eb1a1f1",
+    "initial_client": "167a60f155e82914f0fef86280a8a2b1c294286c0b4702adb438e8f0e4097a7a"
+  },
+  "replay": {
+    "line": 157,
+    "was": "or",
+    "became": "and",
+    "result": "refused",
+    "test": "laser_test_ast_loan_boundaries"
+  }
+}

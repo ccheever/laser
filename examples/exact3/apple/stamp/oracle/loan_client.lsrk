@@ -156,3 +156,76 @@ pub fn test_ast_loan_display() -> bool:
 	let empty=ast_stamp_error(code: span(start: 0,length: 0),message: span(start: 0,length: 0))
 	if ast_stamp_error_display(error: empty,pool: b"",edit dst: exact.as_mut_slice())!=2: return false
 	return exact[0]==58 and exact[1]==32
+
+// Thin projections for the independent Rust comparison. The caller gives
+// byte ranges for the target and up to three consecutive template names.
+@export_abi
+pub fn ast_loan_select_case(tag: u32,pool: Slice[u8],ends: Slice[u32]) -> i64:
+	facets fuel
+	if ends.len<1 or ends.len>4: return -3
+	var rows: FixedArray[AstHostTemplate,3]=fixed_new()
+	for i in 1..<ends.len:
+		if ends[i]<ends[i-1]: return -3
+		rows[i-1]=row(span(start: ends[i-1],length: ends[i]-ends[i-1]))
+	let pack=manifest(target: span(start: 0,length: ends[0]),hosts: span(start: 0,length: ends.len-1))
+	return ast_stamp_select(pack:,sdk: ast_stamp_sdk(tag),pool:,templates: rows.as_slice())
+
+@export_abi
+pub fn ast_loan_error_case(pool: Slice[u8],split,phase: u32,edit dst: Slice[u8]) -> u32:
+	facets fuel
+	if split>pool.len: return 0
+	let error=ast_stamp_error(code: span(start: 0,length: split),message: span(start: split,length: pool.len-split))
+	if ast_stamp_error_display(error:,pool:,edit dst:)!=as_i64(dst.len): return 0
+	return ast_stamp_error_reason(error:,pool:,phase:)
+
+@export_abi
+pub fn ast_loan_pin_case(tag,part_len: u32,pool: Slice[u8],size: u64,edit result_size: Slice[u64]) -> bool:
+	facets fuel
+	if part_len>pool.len or result_size.len==0: return false
+	let sdk=ast_stamp_sdk(tag)
+	let part=span(start: 0,length: part_len)
+	let digest=span(start: part_len,length: pool.len-part_len)
+	var pins: FixedArray[AstHostPartPin,1]=fixed_new()
+	pins[0]=ast_stamp_pin(part:,sha256: digest,archive_bytes: size)
+	let index=ast_stamp_find_pin(sdk:,pool:,pins: pins.as_slice())
+	if index<0: return false
+	let path=span(start: 0,length: 0)
+	let none=ast_stamp_none()
+	var r=ast_stamp_request(app_dir: path,host_pack_dir: path,out_dir: path,sdk:,host_target: 2,host_env: 1)
+	if not ast_stamp_options(edit request: r,expected_commit: none,allow_unpinned: false,bundle_id: none,version: none,build_number: none,part_pin: as_u32(index),bytes: pool.len,pins: 1): return false
+	let resolved=pins[r.part_pin]
+	result_size[0]=resolved.archive_bytes
+	return true
+
+@export_abi
+pub fn test_ast_loan_boundaries() -> bool:
+	facets fuel
+	let none=ast_stamp_none()
+	let bad=span(start: 3,length: 1)
+	let path=span(start: 0,length: 3)
+	var r=ast_stamp_request(app_dir: path,host_pack_dir: path,out_dir: path,sdk: ast_stamp_sdk(1),host_target: 0,host_env: 0)
+	if not ast_stamp_request_valid(request: r,bytes: 3,pins: 0): return false
+	r.expected_commit=bad
+	if ast_stamp_request_valid(request: r,bytes: 3,pins: 0): return false
+	r.expected_commit=none
+	r.bundle_id_override=bad
+	if ast_stamp_request_valid(request: r,bytes: 3,pins: 0): return false
+	r.bundle_id_override=none
+	r.version_override=bad
+	if ast_stamp_request_valid(request: r,bytes: 3,pins: 0): return false
+	r.version_override=none
+	r.part_pin=2
+	if ast_stamp_request_valid(request: r,bytes: 3,pins: 1): return false
+	let pool: Slice[u8]=b"aarch64-apple-iosdev-devicXdev-device"
+	var rows: FixedArray[AstHostTemplate,2]=fixed_new()
+	rows[0]=row(span(start: 17,length: 10))
+	rows[1]=row(span(start: 27,length: 10))
+	let pack=manifest(target: span(start: 0,length: 17),hosts: span(start: 0,length: 2))
+	if ast_stamp_select(pack:,sdk: ast_stamp_sdk(1),pool:,templates: rows.as_slice())!=1: return false
+	let typo=ast_stamp_error(code: span(start: 0,length: 13),message: path)
+	if ast_stamp_error_reason(error: typo,pool: b"stamp.signinX",phase: 6)!=6: return false
+	var buf: FixedArray[u8,8]=fixed_new()
+	let err=ast_stamp_error(code: path,message: bad)
+	if ast_stamp_error_display(error: err,pool: b"abc",edit dst: buf.as_mut_slice())!=-1: return false
+	if ast_stamp_error_display(error: err,pool: b"abcd",edit dst: buf.as_mut_slice())!=6: return false
+	return buf[0]==97 and buf[5]==100 and buf[6]==0

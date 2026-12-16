@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+stamp_loans.lsrk	95	1	or	and	refused	11	if span.length!=text.len or not ast_stamp_fits(span:,limit: pool.len): return false
+stamp_loans.lsrk	95	1	span.length!=text.len or not ast_stamp_fits(span:,limit: pool.len)	false	refused	9	if span.length!=text.len or not ast_stamp_fits(span:,limit: pool.len): return false
+stamp_loans.lsrk	95	1	not	(removed)	refused	9	if span.length!=text.len or not ast_stamp_fits(span:,limit: pool.len): return false
+stamp_loans.lsrk	97	1	pool[span.start+i]!=text[i]	true	refused	13	if pool[span.start+i]!=text[i]: return false
+stamp_loans.lsrk	107	1	(sdk.kind!=1 and sdk.kind!=2) or field>2	false	refused	8	if (sdk.kind!=1 and sdk.kind!=2) or field>2: return 4294967295
+stamp_loans.lsrk	116	1	!=	==	refused	13	if sdk.kind!=1 and sdk.kind!=2: return -2
+stamp_loans.lsrk	116	1	!=	==	refused	4	if sdk.kind!=1 and sdk.kind!=2: return -2
+stamp_loans.lsrk	116	1	sdk.kind!=1 and sdk.kind!=2	true	refused	9	if sdk.kind!=1 and sdk.kind!=2: return -2
+stamp_loans.lsrk	120	1	and	or	refused	11	if (sdk.kind==1 and ast_stamp_equal(pool:,span: pin.part,text: b"ios-dev-host")) or (sdk.kind==2 and ast_stamp_equal(pool:,span: pin.part,text: b"ios-sim-host")):
+stamp_loans.lsrk	120	1	==	!=	refused	8	if (sdk.kind==1 and ast_stamp_equal(pool:,span: pin.part,text: b"ios-dev-host")) or (sdk.kind==2 and ast_stamp_equal(pool:,span: pin.part,text: b"ios-sim-host")):
+stamp_loans.lsrk	120	1	(sdk.kind==1 and ast_stamp_equal(pool:,span: pin.part,text: b"ios-dev-host")) or (sdk.kind==2 and ast_stamp_equal(pool:,span: pin.part,text: b"ios-sim-host"))	true	refused	10	if (sdk.kind==1 and ast_stamp_equal(pool:,span: pin.part,text: b"ios-dev-host")) or (sdk.kind==2 and ast_stamp_equal(pool:,span: pin.part,text: b"ios-sim-host")):
+stamp_loans.lsrk	121	1	not ast_stamp_fits(span: pin.sha256,limit: pool.len)	true	refused	10	if not ast_stamp_fits(span: pin.sha256,limit: pool.len): return -2
+stamp_loans.lsrk	121	1	not	(removed)	refused	9	if not ast_stamp_fits(span: pin.sha256,limit: pool.len): return -2
+stamp_loans.lsrk	132	1	not ast_stamp_fits(span: pack.target,limit: pool.len)	false	refused	2	if not ast_stamp_fits(span: pack.target,limit: pool.len): return -3
+stamp_loans.lsrk	132	1	not ast_stamp_fits(span: pack.target,limit: pool.len)	true	refused	6	if not ast_stamp_fits(span: pack.target,limit: pool.len): return -3
+stamp_loans.lsrk	133	1	==	!=	refused	10	if sdk.kind==1:
+stamp_loans.lsrk	136	1	not ast_stamp_equal(pool:,span: pack.target,text: b"aarch64-apple-ios-sim")	false	refused	7	if not ast_stamp_equal(pool:,span: pack.target,text: b"aarch64-apple-ios-sim"): return -2
+stamp_loans.lsrk	138	1	not	(removed)	refused	10	if not ast_stamp_fits(span: pack.hosts,limit: templates.len): return -3
+stamp_loans.lsrk	139	1	==	!=	refused	8	if pack.hosts.length==0: return -1
+stamp_loans.lsrk	139	1	pack.hosts.length==0	true	refused	9	if pack.hosts.length==0: return -1
+stamp_loans.lsrk	143	1	not ast_stamp_fits(span: row.id,limit: pool.len)	false	refused	5	if not ast_stamp_fits(span: row.id,limit: pool.len): return -3
+stamp_loans.lsrk	144	1	==	!=	refused	4	if sdk.kind==1 and ast_stamp_equal(pool:,span: row.id,text: b"dev-device"): return as_i64(index)
+stamp_loans.lsrk	145	1	sdk.kind==2 and ast_stamp_equal(pool:,span: row.id,text: b"dev-sim")	true	refused	8	if sdk.kind==2 and ast_stamp_equal(pool:,span: row.id,text: b"dev-sim"): return as_i64(index)
+stamp_loans.lsrk	145	1	sdk.kind==2 and ast_stamp_equal(pool:,span: row.id,text: b"dev-sim")	false	refused	6	if sdk.kind==2 and ast_stamp_equal(pool:,span: row.id,text: b"dev-sim"): return as_i64(index)
+stamp_loans.lsrk	153	1	and	or	refused	7	if request.sdk.kind!=1 and request.sdk.kind!=2: return false
+stamp_loans.lsrk	154	1	>	>=	refused	9	if request.host_target>3 or request.host_env>15 or request.allow_unpinned_host_pack>1: return false
+stamp_loans.lsrk	155	1	!=	==	refused	13	if request.part_pin!=4294967295 and request.part_pin>=pins: return false
+stamp_loans.lsrk	155	1	request.part_pin!=4294967295 and request.part_pin>=pins	true	refused	9	if request.part_pin!=4294967295 and request.part_pin>=pins: return false
+stamp_loans.lsrk	155	1	false	true	refused	2	if request.part_pin!=4294967295 and request.part_pin>=pins: return false
+stamp_loans.lsrk	156	1	not ast_stamp_fits(span: request.app_dir,limit: bytes) or not ast_stamp_fits(span: request.host_pack_dir,limit: bytes) or not ast_stamp_fits(span: request.out_dir,limit: bytes)	true	refused	15	if not ast_stamp_fits(span: request.app_dir,limit: bytes) or not ast_stamp_fits(span: request.host_pack_dir,limit: bytes) or not ast_stamp_fits(span: request.out_dir,limit: bytes): return false
+stamp_loans.lsrk	156	1	not ast_stamp_fits(span: request.app_dir,limit: bytes) or not ast_stamp_fits(span: request.host_pack_dir,limit: bytes) or not ast_stamp_fits(span: request.out_dir,limit: bytes)	false	refused	9	if not ast_stamp_fits(span: request.app_dir,limit: bytes) or not ast_stamp_fits(span: request.host_pack_dir,limit: bytes) or not ast_stamp_fits(span: request.out_dir,limit: bytes): return false
+stamp_loans.lsrk	157	1	or	and	SURVIVED	11	if not ast_stamp_optional(span: request.expected_commit,limit: bytes) or not ast_stamp_optional(span: request.bundle_id_override,limit: bytes): return false
+stamp_loans.lsrk	157	1	not	(removed)	refused	7	if not ast_stamp_optional(span: request.expected_commit,limit: bytes) or not ast_stamp_optional(span: request.bundle_id_override,limit: bytes): return false
+stamp_loans.lsrk	165	1	allow_unpinned	false	refused	10	if allow_unpinned: next.allow_unpinned_host_pack=1
+stamp_loans.lsrk	170	1	not	(removed)	refused	6	if not ast_stamp_request_valid(request: next,bytes:,pins:): return false
+stamp_loans.lsrk	172	1	true	false	refused	13	return true
+stamp_loans.lsrk	190	1	not	(removed)	refused	7	if not ast_stamp_fits(span: error.code,limit: pool.len) or not ast_stamp_fits(span: error.message,limit: pool.len): return -1
+stamp_loans.lsrk	190	1	or	and	refused	11	if not ast_stamp_fits(span: error.code,limit: pool.len) or not ast_stamp_fits(span: error.message,limit: pool.len): return -1
+stamp_loans.lsrk	190	1	not	(removed)	refused	13	if not ast_stamp_fits(span: error.code,limit: pool.len) or not ast_stamp_fits(span: error.message,limit: pool.len): return -1
+stamp_loans.lsrk	192	1	n>as_i64(dst.len)	true	refused	10	if n>as_i64(dst.len): return n
