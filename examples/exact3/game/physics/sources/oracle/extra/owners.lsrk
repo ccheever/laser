@@ -94,3 +94,18 @@ pub fn test_ps_bidirectional_walk() -> bool:
 	if ps_walk_fan(piece: 0, vertex: 0, present: false, same_part: false, next_piece: 1, edge: 0, ghost: g.as_slice(), edit state: s.as_mut_slice(), edit points: p.as_mut_slice())!=1 or s[2]!=0: return false
 	let done=ps_walk_fan(piece: 0, vertex: 0, present: true, same_part: true, next_piece: 0, edge: 0, ghost: g.as_slice(), edit state: s.as_mut_slice(), edit points: p.as_mut_slice())
 	return done==0 and s[2]==1 and s[0]==3
+
+pub fn test_ps_patch_snapshot() -> bool:
+	facets fuel
+	var a: FixedArray[PsPatchObservation, 12]=fixed_new()
+	var dst: FixedArray[u64, 12]=fixed_new()
+	a[0]=PsPatchObservation(x: 7, y: 2, slot: 0xffffffff, present: 1)
+	a[1]=PsPatchObservation(x: 7, y: 1, slot: 0, present: 1)
+	a[6]=PsPatchObservation(x: 0, y: 0, slot: 17, present: 1)
+	a[11]=PsPatchObservation(x: 7, y: 2, slot: PS_NONE, present: 1)
+	if ps_change_slots(wake: false, rows: a.as_slice(), edit dst: dst.as_mut_slice())!=2: return false
+	if dst[0]!=PS_NONE or dst[1]!=0 or dst[6]!=17 or dst[11]!=PS_NONE: return false
+	a[11]=a[0]
+	if ps_change_slots(wake: false, rows: a.as_slice(), edit dst: dst.as_mut_slice())!=2 or dst[11]!=PS_NONE: return false
+	if ps_change_slots(wake: true, rows: a.as_slice(), edit dst: dst.as_mut_slice())!=4: return false
+	return dst[0]==0xffffffff and dst[11]==0xffffffff and dst[7]==PS_NONE

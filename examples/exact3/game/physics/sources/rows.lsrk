@@ -17,3 +17,9 @@ pub record PsInvalid:
 	high: u64
 	owner: u64
 	code: u64
+
+pub record PsPatchObservation:
+	x: u64
+	y: u64
+	slot: u64
+	present: u32

@@ -310,5 +310,13 @@
   [
     "if state[0]==3: return fetch|4",
     "if state[0]==3: return 4"
+  ],
+  [
+    "if i<6: offset=6",
+    "if i<6: offset=0"
+  ],
+  [
+    "dst[i]=r.slot",
+    "dst[i]=0"
   ]
 ]

@@ -77,6 +77,7 @@ fn travel() -> usize {
     count
 }
 pub fn run() {
+    changes();
     fans();
     invalidations();
     println!("travel comparisons {}", travel());
@@ -128,5 +129,25 @@ fn fans() {
         assert_eq!(k::ps_walk_fan(1,1,true,true,1,2,&[word;3],&mut s,&mut p).unwrap(),0);
         assert_eq!(s[2],1);
         assert_eq!([p[0].x,p[0].y,p[0].z].map(f32::to_bits),[word;3]);
+    }
+}
+
+fn changes() {
+    for i in 0..144u64 {
+        let rows:[_;12]=std::array::from_fn(|j|{
+            let n=i+j as u64;
+            k::PsPatchObservation{x:n%3,y:n%5%2,slot:if n%7==0{1<<32}else{n},present:(n%4!=1) as u32}
+        });
+        for wake in [false,true]{
+            let mut dst=[0;12];
+            let expected:[_;12]=std::array::from_fn(|j|{
+                let r=rows[j];
+                let start=(1-j/6)*6;
+                if r.present==1 && (wake || !rows[start..start+6].iter().any(|q|q.present==1 && (q.x,q.y)==(r.x,r.y))){r.slot}else{1<<32}
+            });
+            let n=k::ps_change_slots(wake,&rows,&mut dst).unwrap();
+            assert_eq!(dst,expected);
+            assert_eq!(n as usize,dst.iter().filter(|&&x|x<1<<32).count());
+        }
     }
 }

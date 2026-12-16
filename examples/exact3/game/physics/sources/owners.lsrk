@@ -1,4 +1,4 @@
-from "rows.lsrk" import PsCoords, PsRange, PsTravel, PsInvalid
+from "rows.lsrk" import PsCoords, PsRange, PsTravel, PsInvalid, PsPatchObservation
 
 fn ps_coords(v: GMV3) -> PsCoords:
 	return PsCoords(x: v.x, y: v.y, z: v.z)
@@ -191,3 +191,34 @@ pub fn ps_walk_fan(piece, vertex: u32, present, same_part: bool, next_piece, edg
 	state[3]=piece
 	state[4]=ps_fan(forward: state[0]==1, first: true, edge: vertex)
 	return fetch|1
+
+// Both faces of a change share one snapshot. Even an unassigned patch
+// on the opposite side keeps a matching slot alive on a material edit.
+@export_abi
+pub fn ps_change_slots(wake: bool, rows: Slice[PsPatchObservation], edit dst: Slice[u64]) -> u32:
+	facets fuel
+	requires rows.len>=12 and dst.len>=12
+	var key: FixedArray[u64, 2]=fixed_new()
+	var other: FixedArray[u64, 2]=fixed_new()
+	var count: u32=0
+	for i in 0..<12:
+		dst[i]=PS_NONE
+		let r=rows[i]
+		if r.present==0 or r.slot>=PS_NONE: continue
+		key[0]=r.x
+		key[1]=r.y
+		var offset: u32=0
+		if i<6: offset=6
+		var stale=true
+		for j in 0..<6:
+			let q=rows[offset+j]
+			if q.present==0: continue
+			other[0]=q.x
+			other[1]=q.y
+			if not ps_stale(wake:, key: key.as_slice(), other: other.as_slice()):
+				stale=false
+				break
+		if stale:
+			dst[i]=r.slot
+			count=count+1
+	return count
