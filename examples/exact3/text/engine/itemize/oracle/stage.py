@@ -2,8 +2,8 @@ from pathlib import Path
 import re
 folder=Path(__file__).parent
 support=["vendor/tables/"+p+".lsrk" for p in ("gen_bidi","gen_lb","gen_script","gen_grapheme","trie","bidi","lb","script")]
-probes={"advance":"itemize.rs","scripts":"itemize.rs","safe":"shaping.rs"}
-bypassed=["Inline edge advance","Script set intersection, bracket stack, commitment and unwind", "Fallback window selection and oversized grapheme refusal", "Joining and hidden characters, safe bit storage and line cache decision"]
+probes={"clusters":"shaping.rs","advance":"itemize.rs","scripts":"itemize.rs","safe":"shaping.rs"}
+bypassed=["Cluster indexing, normalization, queries and glyph intervals","Inline edge advance","Script set intersection, bracket stack, commitment and unwind", "Fallback window selection and oversized grapheme refusal", "Joining and hidden characters, safe bit storage and line cache decision"]
 mutations=[]
 def observe(engine):
     # Extract the exact expression in fallback_runs for small boundary fixtures.
@@ -35,15 +35,18 @@ pub fn hidden(c:char)->bool{engine_k::te_hidden(c as u32).unwrap()}
 """+s[s.index("#[derive(Clone, Copy, Debug, Default)]"):]
     i=s.index("        let (Some(b), Some(c)) =")
     s=s[:i]+(adapter/"safe.rs").read_text()+s[s.index("#[derive(Clone, Debug, PartialEq)]\npub struct CachedRun",i):]
+    i=s.index("    pub fn new(run: Run, shaped:")
+    s=s[:i]+(adapter/"cache.rs").read_text()+s[s.index("    pub fn on_line(",i):]
     i=s.index("        let whole = joining ==")
-    s=s[:i]+s[s.index("        let left_safe",i):]
-    i=s.index("        if !edges.hyphen",i)
-    p.write_text(s[:i]+"""        let mode=engine_k::te_line_source(joining==Joining::WholeRun,edges.join_start,edges.join_end,edges.hyphen,left_safe,right_safe).unwrap();
-        if mode==0 {return LineSource::Cached(self.glyph_range(range));}
-        if mode==1 {
-"""+s[s.index("            // Keep the ordinary edge",i):])
+    p.write_text(s[:i]+(adapter/"line.rs").read_text()+s[s.index("pub(crate) enum LineSource",i):])
 
 mutations=[
+    ("strict","cluster<=previous","cluster<previous"),
+    ("reverse","job.index-=1","job.index=0"),
+    ("normalize","if not sorted:","if sorted:"),
+    ("cut","left=byte>=job.key","left=byte>job.key"),
+    ("predecessor","var left=byte<=job.key","var left=byte<job.key"),
+    ("capability","(caps&3)==3","(caps&3)!=0"),
     ("advance","i32_to_f64(decoration)+","i32_to_f64(decoration)-"),
     ("commit","q[2]=end_byte","q[2]=i"),
     ("bracket","if k<q[1]: replacement","if k>q[1]: replacement"),
