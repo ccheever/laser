@@ -427,3 +427,74 @@ benchmark at 97adec1b0b remains the timing baseline.
   million storage rounds including typed equality and one million
   shared relative and setter rounds matched Rust. The latter included
   701,326 changes and 249,526 explicit pixel strings.
+
+## Independent audit of 31a620780c
+
+The audit revision predates the storage commit a2d48a5d56. Its
+reproduction stopped first at the input manifest. Continuing without
+that guard exposed missing relative calls and then E0061 in two
+environment callers. The previous section describes the shared
+provider, the adapter fix and their checks. I merged the audited
+revision into the storage branch and verified those changes together.
+There was no stale kernel/style entry in STALE-BASE.tsv. The base
+files matched snapshot 007, the newest published snapshot here.
+
+The new replay selector changed the harness used by all eight group
+modules. I invoked kmutate once per group module from kernel/style,
+substituting the module name for fields in the [README command](README.md).
+The first stage extracts the affected fixtures and their helpers.
+The fallback includes the inherited ID contract and the whole group.
+The 300 edits gave 297 refusals, three equivalent survivors and no
+timeouts. One inherited-ID change needed the full contract replay.
+The parser faults from the reviewer now run directly in the group
+check with the stock vectors. The equivalent m1 is documented in
+mutation-survivors.tsv and the parent's list. Shared modules retain
+the lead's historical inventory. Its timeouts have no refusal credit.
+
+I verified the two failures below in disposable copies.
+
+* Replacing just the oracle/check.py and oracle/shared.py hashes with
+  the two audited values caused the check to exit with
+  `ValueError: Check sweep applicability after changes to ['oracle/check.py', 'oracle/shared.py']`.
+* Duplicating the parent CSV under storage caused
+  `AssertionError: ('duplicate coverage', 'kernel/style/build.rs', PosixPath('storage/coverage.csv'))`.
+  The parent owns storage under PLAN.md. The local CSV now contains
+  only the header required by the iterator in the lead's check.
+
+### ARM64 experiment
+
+The host has the Android SDK's AArch64 system emulator and rustc's
+aarch64-linux-android core. The first bare VM test could write the
+eight Rust words to the serial port, but stopping it with PSCI gave
+`stop: Not implemented` and signal 10 in this Android emulator.
+I changed the guest exit to semihosting SYS_EXIT. That run exited
+successfully. Both Rust and K then ran in one image on QEMU virt
+with TCG and Cortex-A57. The probe uses the Rust min and max on
+black-boxed operands. Its K entry uses the actual C file emitted
+by a release Lean build of the viewport and storage basis functions.
+The assembly starts the guest, writes the 24 words to UART0 and
+exits. It contains no comparison rules. The 96-byte result must
+match in the three eight-word slices. Native x86-64 takes the
+second operand on unlike zeros. ARM64 returns negative zero for
+min and positive zero for max. Both screen settings matched the
+stock operations on both targets. No physical ARM host was used.
+
+### Clean run
+
+The full storage/check.sh passed from a Git archive with no repository
+metadata in 25 min 14 s. The checked tree was
+`3f3914ad5b39d813547955489a4ff1d3cab1586b`, before writing up the
+results and replacing evidence.json. Compiler 3214567e and rustc
+1.100.1 ran on Linux x86-64. The optional ARM64 probe ran under QEMU.
+The standalone build with RUST_TREE unset produced byte-identical K
+source, native library and Wasm module. The production join recorded
+8,367 Lean approvals and 3,856 residual sites on each target.
+
+The three K modes and Wasm passed 332 foundation and 30 focused tests.
+Their negative controls rejected 243 and 50 seeded changes respectively.
+All nine non-equivalent reviewer mutations were detected. The joined
+fixture passed 46 tests. Direct Wasm probes passed 3,073 calls across
+16 storage exports. The group compared 872 storage records and 1,792
+resolved writes across all 256 IDs. See [the audit response](AUDIT-RESPONSE.md)
+for individual findings and [the report](evidence.json) for the raw
+outcomes. The earlier timing baseline at 97adec1b0b is unchanged.

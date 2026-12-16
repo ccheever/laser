@@ -2,9 +2,12 @@
 
 This is the storage group in [PLAN](../PLAN.md). The lead has already
 published the parser, generator, diagnostic and patch modules at crate
-root. Each definition enters the join exactly once. The paths in
-[coverage.csv](coverage.csv) refer to those sources and to this extension.
-The group ledger tracks evidence from this runner only.
+root. Each definition enters the join once. The [crate ledger](../coverage.csv)
+is the one table for these paths, as selected by oracle/groups.py.
+The local CSV contains only its header because the root check also
+opens every group CSV. The group runner scans the tables for duplicate
+rows and counts newlines from pinned Rust. See [the audit response](AUDIT-RESPONSE.md)
+for how the generated code and the adapters divide the work.
 
 ## Public interface and ownership
 
@@ -137,6 +140,16 @@ zeros. Tests for internal storage also check the raw sign and quiet
 payload when transporting a NaN. Raw Vec2 and relative components
 cross the interface without arithmetic.
 
+The normal run also links the actual K basis export to the host Rust
+probe. Set `KS_ANDROID_EMULATOR` to an Android SDK emulator directory
+to additionally run the freestanding ARM64 probe on QEMU virt with
+a Cortex-A57 CPU. This optional Linux cross-check uses rustc's
+aarch64-linux-android core, Clang with aarch64-linux-gnu headers,
+ld.lld and llvm-objcopy. It compiles the C emitted by the same
+Lean-checked K build, runs Rust and K in the same guest and checks
+all 96 returned bytes. The guest uses no Android services. The
+report records native and emulated runs separately.
+
 The driver verifies the current [sweep inputs](oracle/sweep-inputs.json)
 including the vendor content and all joined storage sources. The
 [sweep table](oracle/sweeps.tsv) distinguishes new runs from retained
@@ -151,16 +164,19 @@ kmutate storage/fields.lsrk --root . --max 40 --jobs 2 \
 ```
 
 Record survivors and their tests or equivalence before refreshing the
-manifest with `python3 -B storage/oracle/footprint.py`. The latest sweep used
-the resolved fixture and its row-ID guards. The remaining records
-retain their original compiler pin and source identity.
+manifest with `python3 -B storage/oracle/footprint.py`. The fast command
+selects each module's fixtures and dependencies from the normal group
+replay. The full command also checks the inherited-index precondition.
+The lead maintains a [separate inventory](../oracle/sweeps.tsv) for
+the parser, generator and error modules. The group reruns their
+permanent negative cases in the foundations stage.
 
 ## Scaffolding
 
 The group has 429 lines of Rust adapter fragments including the code
-that assembles them, 705 lines of Rust oracle code, 494 lines of K
-fixture code, 1,052 lines of Python, 160 lines of JavaScript and 22 lines
-of shell. These counts exclude generated bindings, vectors and evidence. The reused parent
+that assembles them, 775 lines of Rust oracle code, 494 lines of K
+fixture code, 1,190 lines of Python, 160 lines of JavaScript, 24 lines of
+assembly and 22 lines of shell. These counts exclude generated bindings, vectors and evidence. The reused parent
 oracle has 1,327 lines in adapter/, another 2,931 lines of Rust and
 includes, 1,341 lines of Python and 1,272 lines of K fixtures. Other
 groups account for their own adapters. All scaffolding is excluded

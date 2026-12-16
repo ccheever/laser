@@ -1,13 +1,21 @@
 ## For the lead
 
-The assignment names the same twelve paths as the root ledger. Treat
-storage/coverage.csv as the storage replacement when collecting results.
-Do not add its rows to the root total. In oracle/groups.py the owner of
-the storage ledger currently resolves to ".". Switch that branch to
-Path(name) when retiring the root copy. The published records are in use.
-All twelve root counts exceed wc -l by one at aa4e82d684. The group
-ledger counts 2,231 lines. Keep only the group rows when switching the
-collector. The group runner checks the actual newline counts.
+The root ledger is now the sole source for the twelve storage paths.
+Keep the storage owner at the crate root in oracle/groups.py and
+oracle/shared.py. The storage CSV holds only a header for the loop in
+oracle/check.py that opens every writer's file. The storage check
+rejects duplicate paths. Please use newline counts for the root rows
+when next editing them. The pin has 2,231 newlines across all twelve.
+
+For build/validate.rs, the K generator emits the entire Rust method.
+In the storage overlay, the generated method is replaced with the
+domain.inc dispatcher. K decides the masked rule order and first error
+in ks_style_props_validate_domain. Finite checks, typed child calls
+and error construction are runtime responsibilities under the partial
+src/generated.rs row. Please distinguish that runtime boundary from
+the completed generator when next editing the root note. Include the
+storage sources from SOURCES.txt in the generated and viewport path
+lists as appropriate.
 
 Use the checked build sizes in storage/oracle/space.inc before allocating
 the schema image. At a source length of 429,496,728 the image still

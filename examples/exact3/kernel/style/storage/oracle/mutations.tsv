@@ -45,3 +45,4 @@ resolve-type	live.tag==patch.tag	live.tag!=patch.tag
 resolve-mask	mask:,result:,edit selected:)	mask:,result: 2,edit selected:)
 resolve-id-off	live.payload!=id or patch.payload!=id	false
 resolve-id-both	live.payload!=id or patch.payload!=id	live.payload!=id and patch.payload!=id
+basis-m10	if ((x|y)&0x7fffffff)==0: return y	if ((x|y)&0x7fffffff)==0: return x

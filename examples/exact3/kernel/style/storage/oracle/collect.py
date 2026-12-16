@@ -1,5 +1,4 @@
 """Combine results only after every phase completes on the same tools."""
-import csv
 import json
 import hashlib
 import shutil
@@ -57,7 +56,7 @@ def collect():
         for key in ('setup','rung1','rung2','wasm32'):
             report[key][name]=item[key]
     from footprint import verify
-    report['setup']['foundations']['sweep_inputs_sha256']=verify()
+    assert report['setup']['foundations']['sweep_inputs_sha256']==verify()
     r3=report['rung3']
     assert r3['stock']==r3['overlay'] and r3['skipped_calls'] and r3['regressions']
     assert r3['stock_storage']==r3['integrated_storage']
@@ -68,6 +67,9 @@ def collect():
     assert sum(report['rung2']['generated_schemas'].values())>=1_000_000
     c.stage=r3
     r3['resolve_rows']=resolve_rows()
+    from zeros import compare
+    r3['signed_zero']=compare(c,here)
+    assert r3['signed_zero']['native']['rust']==report['setup']['foundations']['zero_pairs_min_max']
     c.stage=report['wasm32']
     wasm=c.work/'style.wasm'
     assert c.stage['bytes']==wasm.stat().st_size>0
@@ -93,22 +95,9 @@ def collect():
     c.stage=report['rung2']
     c.stage['joined_fixture']=joined_fixture()
     report['profile']=dict(cargo='release',lto=False,offline=True,locked=True)
-    rows=list(csv.DictReader((here/'coverage.csv').open()))
-    assert len(rows)==len(set(r['rust_path'] for r in rows))==12
-    with open('GROUPS.tsv') as groups:
-        group,=[r for r in csv.DictReader(groups,delimiter='\t') if r['group']=='storage']
-        assert sorted(r['rust_path'] for r in rows)==sorted(group['paths'].split(','))
-    for row in rows:
-        assert row['rung']=='3'
-        assert all((here/k).exists() for k in row['k_paths'].split())
-        bucket=report.setdefault('coverage',{}).setdefault(row['status'],dict(files=0,lines=0))
-        bucket['files']+=1
-        bucket['lines']+=int(row['rust_lines'])
-        path=c.rust/row['rust_path']
-        assert path.read_bytes().count(b'\n')==int(row['rust_lines']),path
-        if row['kind']=='test': assert row['status']=='replayed'
+    import ledger
+    ledger.collect(c,here,report)
     report['group']='storage'
-    report['coverage_sha256']=hashlib.sha256((here/'coverage.csv').read_bytes()).hexdigest()
     report['scope']='Storage rows only. Other groups participate through the combined overlay.'
     (c.work/'evidence.json').write_text(json.dumps(report,indent=2)+'\n')
     print('passed',r3['overlay'],'bindings',len(r3['skipped_calls']))
