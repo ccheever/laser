@@ -2679,8 +2679,8 @@ The remaining 25 gaps are listed in [the lead notes](LEAD-NOTES.md).
 The transport audit's dependent build ran out of space on the shared
 disk. Stock failed compiling phf_macros and exact-core. The overlay
 could not write the fingerprint for exact-engine-origin-development.
-Neither failure counts as a test. The two outputs remain in the
-transport recheck. The adapter now releases the private stock target
+Neither failure counts as a test. Both outputs are in the transport
+recheck at d5e0ebcf14. The adapter now releases the private stock target
 after the last reference run and before linking the dependent overlay.
 It retains both logs, names and refusal sets.
 
@@ -2694,19 +2694,19 @@ stock substitution also failed review.
 ### Completed integration retry and root check
 
 [observed] I reran `./transport/check.sh integration` in a disposable
-copy with a fresh target. The [retry](oracle/rechecks/transport/integration-retry.json)
-and the final [root run](evidence.json) used the same adapter artifact,
+copy with a fresh target. The retry and the root run saved at
+d5e0ebcf14 used the same adapter artifact,
 ba45946f493d12d2fbb1afabda5ee1f30a644c8fe238ba55e4e7cc01ee722006.
 Both stock and adapted runs passed 96 original toolchain cases.
 Both CLI runs passed 166 and failed only
 every_cli_id_is_produced_by_its_fixture at cli/tests/fixtures.rs:237.
 The retry reached 29 of 32 transport bindings in 11,913 calls in the
 toolchain suite and one transport call in the CLI. The 25 missing
-bindings still failed both audits. The disk failure remains in
-[the initial receipt](oracle/rechecks/transport/evidence.json).
+bindings still failed both audits. Read the original disk failure with
+`git show d5e0ebcf14:examples/exact3/toolchain/oracle/rechecks/transport/evidence.json`.
 
-The full check took 75 minutes 55 seconds. The [combined report](combined.json)
-records the two failing exits, group-transport and joined. All nine
+The full check took 75 minutes 55 seconds. Its combined.json records
+the two failing exits, group-transport and joined. All nine
 production differentials passed 8,459 fixed cases on three arms and
 Wasm and 104 million generated cases. The four changed graphs ran
 614 targeted edits afresh. The other five verified 870 saved refusals.
@@ -2769,3 +2769,22 @@ against d5e0ebcf14. The fast path still calls source.assemble directly.
 Both assemblers emitted identical isolated files. Its scripts, compiler,
 K inputs, vectors and 40 refusals matched before updating the aggregate
 digest. No sampled implementation or vector changed.
+
+### Clean checkout and Cargo target isolation
+
+[observed] I restored the full integration checkout of 31a620780c,
+fetched the lead branch from the lane checkout and applied it locally
+with `git merge --ff-only FETCH_HEAD`. At 0f0b6232a4 the fleet command
+passed in 22.362 seconds with RUST_TREE unset, an empty target and
+an empty compiler cache. It left the checkout clean. The K entry,
+bindings and both binaries matched the previous cold reference.
+
+[observed] A separate failure occurred during transport's joined audit
+after the storage-only overlay. The stock suites ran. The adapted
+suites failed to link and ran zero cases. Cargo's saved script output
+requested libstorage.a while the current toolchain/build.rs requested
+libxtc.a. I reran the same overlay with only the build target changed.
+It linked all 11 executables and the new script output selected xtc.
+See [the commands and errors](oracle/cargo-link-failure.txt). The
+joined overlay now has a separate target for each dependent. Rotation
+uses independent stock and overlay targets as well.

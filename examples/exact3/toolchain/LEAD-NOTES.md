@@ -25,9 +25,13 @@ The last passing parent was 15b2178aa6. Storage merge da97372815
 needed the separate storage/imports.lsrk header. Transport merge
 a6cfd11f88 then failed earlier on xtc_download.lsrk. Both failures
 belong to the parent assembler. The first fix is in 6dced5f31b.
-The coordinator needs to merge the lead branch, including the earlier
-two-target build change. Both group orders stay unchanged. Recheck
-with `./check.sh build` in the integrated tree.
+The assembler in 35d30976d9 also follows each module's imports.
+Both group orders stay unchanged. The coordinator needs to merge
+lane/toolchain-lead, including the earlier two-target build change.
+A full checkout of 31a620780c reproduced the transport error. With
+the lead branch through 0f0b6232a4 applied locally, the same checkout
+built cold in 22.362 seconds. Recheck with `./check.sh build` in the
+integrated tree.
 
 ## Storage and transport at 9103dc16d5
 
