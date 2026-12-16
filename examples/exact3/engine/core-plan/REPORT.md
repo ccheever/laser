@@ -1564,3 +1564,11 @@ passed 2/2 on both targets with the upstream compound store. Both
 tables are published. Rust still retains linked function pointers,
 the host graph and the borrowed views returned by public slot reads.
 These publications do not promote whole files.
+
+The immutable step table rejected 145/148 mutations, with zero
+timeouts. Replacing the direct action lookup with an ordered
+search preserves the result for dense action rows. The other
+two survivors change the pivot or include the equality case
+after the equality branch has returned. See mutation-survivors.tsv.
+The current stock package rerun passed 457 cases and failed only
+app_and_declared_fixture_plans with the same census checksum.

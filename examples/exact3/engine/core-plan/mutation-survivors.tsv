@@ -76,3 +76,6 @@ shared/refusals.lsrk	22	midpoint divisor 2 to 3	Both pivots are in [lo,hi) while
 shared/refusals.lsrk	96	first <= sites.len to <	An accepted index requires a positive count which must fit in sites.len-first. No accepted range starts at sites.len.
 session/write_calls.lsrk	8	plan loan 1 to 2	Local synchronous producers only test plan for nonzero. The plan id is never used for a second callback or exported. The guard excludes the deferred action producer.
 session/write_calls.lsrk	8	state loan 1 to 2	Local synchronous producers only test state for nonzero. The state id is never used for a second callback or exported. The guard excludes the deferred action producer.
+shared/steps.lsrk	58	action branch to false	Dense action ids are exactly the row positions in ascending order. Binary search returns the same one-based handle or zero as direct addressing, with extra comparisons.
+shared/steps.lsrk	64	midpoint divisor 2 to 3	Both pivots lie inside [lo,hi) while the interval is nonempty. The ordered search discards at least one key per iteration and resolves the same exact id.
+shared/steps.lsrk	67	key < id to <=	The preceding equality branch has already returned the matching handle.
