@@ -99,12 +99,12 @@ current evidence. The recorded sweep samples eight mutations per file
 on the joined program. A high count of refused mutations does not
 demonstrate that all the earlier survivors were killed.
 
-## Integration run
+## Earlier integration run
 
 The pin registers 41 tests in the four files. A literal attribute count
 also sees a fixture program inside a string. Checking all names found
-the initially missing hourly::receipt_audit module. The saved run
-combines the main test invocation and the hourly audit on each stable
+the initially missing hourly::receipt_audit module. The first saved run
+combined the main test invocation and the hourly audit on each stable
 binary. Fresh checks use a single filter list containing both.
 
 The stock run passed 39 of 41 cases. Rebuilding into the same Cargo
@@ -112,9 +112,9 @@ target unlinked the stock executable during the tool version test.
 The unread prose fixture exceeded its 60000 ms budget with 62310 ms.
 Both passed individually on the preserved binary. In an earlier partial
 adapter the dependency fixture took 104227 ms and the ignored link
-case failed at the rustc version probe. In the current adapter the
+case failed at the rustc version probe. In that adapter the
 main 40 cases and separate audit all passed. None of the fixture
-timeouts or budgets were changed. The stock comparison records both
+timeouts or budgets were changed. The earlier stock comparison recorded both
 failures under their original names even after the successful retries.
 
 Only receipts.rs and receipt_audit.rs count as replayed. The source
@@ -129,7 +129,7 @@ The tests that concern controls should be rerun with the units, checks,
 inventory and gate adapters in one indexed checkout. Selection, table
 rendering and the durable envelope can still change there.
 
-## Final sampled mutations
+## First nine files' sampled mutations
 
 On compiler 3214567e, kmutate tried eight changes per implementation
 fragment in a disposable join. The first 244-test Wasm replay rejected
@@ -180,3 +180,14 @@ The named map by itself cannot establish full receipt parity. The
 published catalog has text and list spans but lacks the retained table
 readers and complete object store required by Inputs::reading. The
 other integration needs and host limits are in NOTES.md.
+
+The full receipts check at compiler 3214567e passed. Each Lean build
+had 1,008 approvals and 667 residual sites. All 252 tests passed on
+each of native O3, ASan/UBSan, Pilot and Wasm. The exact set of 41
+assigned tests passed on both stock Rust and the adapter in single
+invocations without retries. Stock took 1,756.93 seconds and the
+adapter took 1,770.22 seconds. The binaries ran concurrently with two
+test threads apiece on the shared host. These elapsed times include
+the fixtures' Git and Cargo work and cannot isolate control map costs.
+See evidence.json for the commands, counts and names. Earlier failures
+above belong to the prior run.

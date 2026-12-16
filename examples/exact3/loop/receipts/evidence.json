@@ -12,50 +12,43 @@
     "rustc -O ../inventory/oracle/unicode.rs -o $WORK/unicode",
     "./unicode",
     "python3 ../oracle/overlay.py $WORK/oracle bench",
-    "cargo test --offline --locked -p exact-loop --lib -- --exact receipt_vectors receipt::receipt_contract",
+    "cargo test --offline --locked -p exact-loop --lib -- --exact receipt_vectors receipt::receipt_contract receipt::named_contract",
     "laser test replay.lsrk --native-timeout-ms 3600000 --json",
     "node oracle/wasm.js $WORK/receipts.wasm oracle/vectors.json",
     "laser build trial.lsrk --dev --lean --target=wasm32 -o trial.wasm",
-    "node $GROUP/oracle/mutant.js 244",
+    "node $GROUP/oracle/mutant.js 252",
     "python3 -B oracle/fault.py",
     "rustc --edition=2021 -O generate.rs -L . -lstatic=receipts",
     "./generate fixed",
     "./generate",
-    "cargo test --offline --locked -p exact-loop --lib -- tests::controls:: receipt::tests:: tests::receipt_audit:: tests::receipts:: --test-threads=1",
-    "$WORK/stock_tests hourly::receipt_audit:: --test-threads=1",
-    "bash check.sh build",
-    "python3 -B oracle/integrate.py",
-    "$WORK/receipt_suite receipt::tests:: tests::controls:: tests::receipts:: tests::receipt_audit:: --test-threads=1",
-    "$WORK/receipt_suite hourly::receipt_audit:: --test-threads=1",
-    "$WORK/stock_tests --exact tests::receipts::a_tool_version_change_invalidates_the_receipt",
-    "$WORK/stock_tests --exact tests::receipts::unread_prose_and_another_package_reuse_both_receipts --test-threads=1",
-    "$WORK/receipt_suite --exact receipt::selection_contract receipt::receipt_contract receipt::projection_contract receipt::history::history_contract --test-threads=1",
     "node oracle/edges.js $WORK/receipts.wasm",
-    "laser build trial.lsrk --dev --lean --target=wasm32 -o trial.wasm",
-    "laser build trial.lsrk --dev --lean --target=wasm32 -o trial.wasm",
-    "laser build trial.lsrk --dev --lean --target=wasm32 -o trial.wasm",
-    "laser build trial.lsrk --dev --lean --target=wasm32 -o trial.wasm",
-    "laser build trial.lsrk --dev --lean --target=wasm32 -o trial.wasm"
+    "python3 ../oracle/overlay.py $WORK/adapter bench",
+    "cargo test --offline --locked -p exact-loop --lib --no-run --message-format=json-render-diagnostics",
+    "rustc --edition=2021 -O named_generate.rs -L . -lstatic=receipts",
+    "./named_generate",
+    "$WORK/receipt_suite --exact receipt::named_contract receipt::selection_contract receipt::receipt_contract receipt::projection_contract receipt::history::history_contract --test-threads=1",
+    "cargo test --offline --locked -p exact-loop --lib -- receipt::tests:: tests::controls:: tests::receipts:: hourly::receipt_audit:: --test-threads=2",
+    "$WORK/receipt_suite receipt::tests:: tests::controls:: tests::receipts:: hourly::receipt_audit:: --test-threads=2"
   ],
   "builds": {
     "native": {
-      "approved": 742,
-      "residual": 516
+      "approved": 1008,
+      "residual": 667
     },
     "wasm32": {
-      "approved": 742,
-      "residual": 516
+      "approved": 1008,
+      "residual": 667
     }
   },
   "replay": {
-    "tests": 244,
+    "tests": 252,
     "arms": [
       "native-o3",
       "native-asan-ubsan",
       "pilot"
     ],
     "wasm_components": 40,
-    "wasm_tests": 244,
+    "wasm_tests": 252,
     "component_faults_refused": 1,
     "generated_native": {
       "listing": 1000000,
@@ -64,13 +57,167 @@
       "history": 1000000
     }
   },
-  "comparison": {
-    "stock_passed": 39,
-    "adapter_passed": 41,
-    "stock_failures": [
-      "tests::receipts::a_tool_version_change_invalidates_the_receipt",
-      "tests::receipts::unread_prose_and_another_package_reuse_both_receipts"
+  "sweeps": {
+    "sha256": "a28a0cdcc232ef07dbcf20af574630ccb494585310a2f1f7c06dc518755c80ba",
+    "counts": {
+      "key.lsrk": {
+        "faults": 8,
+        "survived": 0
+      },
+      "lookup.lsrk": {
+        "faults": 8,
+        "survived": 0
+      },
+      "cargo.lsrk": {
+        "faults": 8,
+        "survived": 0
+      },
+      "controls.lsrk": {
+        "faults": 8,
+        "survived": 2
+      },
+      "history.lsrk": {
+        "faults": 8,
+        "survived": 1
+      },
+      "step.lsrk": {
+        "faults": 8,
+        "survived": 0
+      },
+      "parts.lsrk": {
+        "faults": 8,
+        "survived": 1
+      },
+      "listing.lsrk": {
+        "faults": 8,
+        "survived": 1
+      },
+      "selection.lsrk": {
+        "faults": 8,
+        "survived": 0
+      },
+      "named.lsrk": {
+        "faults": 8,
+        "survived": 0
+      }
+    },
+    "command": "kmutate $FILE --root . --run 'python3 -B mutant.py' --jobs 2 --max 8 --out $TSV",
+    "named_sha256": "05701cb09a7df6022e5fc85a1cb2f824f6a29d7e641a846e47c98cb931be50b9",
+    "named_command": [
+      "kmutate",
+      "named.lsrk",
+      "--root",
+      ".",
+      "--fast",
+      "python3 -B mutant.py",
+      "--run",
+      "python3 -B full.py",
+      "--jobs",
+      "2",
+      "--max",
+      "8",
+      "--out",
+      "$TSV"
     ],
+    "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2"
+  },
+  "edges": {
+    "checks": 36,
+    "refused": [
+      "controls.lsrk@37 true -> false",
+      "controls.lsrk@63 > -> >=",
+      "history.lsrk@138 need>as_u64(dst.len) -> false",
+      "listing.lsrk@15 >= -> >",
+      "parts.lsrk@99 order<0 -> false"
+    ],
+    "unresolved": [],
+    "sha256": "c87f94d30aa50a5f363956bdb3286d019203871ddb938834c80d4d6abf371ea4",
+    "command": "laser build trial.lsrk --dev --lean --target=wasm32 -o trial.wasm && node $GROUP/oracle/edges.js trial.wasm"
+  },
+  "adapter": {
+    "contracts": [
+      "receipt::named_contract",
+      "receipt::selection_contract",
+      "receipt::receipt_contract",
+      "receipt::projection_contract",
+      "receipt::history::history_contract"
+    ],
+    "generated_controls": {
+      "plan": 1000000,
+      "changed_readers": 1000000,
+      "choose": 1000000
+    },
+    "entries": 27,
+    "bypasses_refused": [
+      "component",
+      "key",
+      "rerun",
+      "reason",
+      "changed_tools",
+      "qualification_path",
+      "cargo",
+      "partial",
+      "reads",
+      "changed_readers",
+      "history",
+      "causes",
+      "diagnostic",
+      "step",
+      "parts",
+      "classify",
+      "listing",
+      "control",
+      "projection",
+      "setting",
+      "declarations",
+      "paths",
+      "order",
+      "candidates",
+      "workspace",
+      "plan",
+      "choose"
+    ],
+    "discarded_refused": [
+      "component",
+      "key",
+      "rerun",
+      "reason",
+      "changed_tools",
+      "qualification_path",
+      "cargo",
+      "partial",
+      "reads",
+      "changed_readers",
+      "history",
+      "causes",
+      "diagnostic",
+      "step",
+      "parts",
+      "classify",
+      "listing",
+      "control",
+      "projection",
+      "setting",
+      "declarations",
+      "paths",
+      "order",
+      "candidates",
+      "workspace",
+      "plan",
+      "choose"
+    ],
+    "wrong_answers_refused": [
+      "plan",
+      "changed_readers",
+      "choose"
+    ],
+    "command": "LO_RECEIPT_{SKIP,DISCARD}=$ENTRY receipt_suite --exact receipt::named_contract receipt::selection_contract receipt::receipt_contract receipt::projection_contract receipt::history::history_contract",
+    "replacement": "LO_RECEIPT_WRONG=$ENTRY receipt_suite --exact receipt::named_contract"
+  },
+  "comparison": {
+    "stock_passed": 41,
+    "adapter_passed": 41,
+    "stock_failures": [],
     "adapter_failures": [],
     "regressions": [],
     "cases": [
@@ -116,101 +263,5 @@
       "tests::receipts::unread_prose_and_another_package_reuse_both_receipts",
       "tests::receipts::untracked_inputs_and_mode_changes_invalidate_the_reader"
     ]
-  },
-  "collection": "Phases run separately. The first filter omitted the hourly module. Both binaries ran the audit separately. The unified check uses hourly::receipt_audit::.",
-  "stock_reruns": {
-    "tests::receipts::a_tool_version_change_invalidates_the_receipt": "ok",
-    "tests::receipts::unread_prose_and_another_package_reuse_both_receipts": "ok"
-  },
-  "adapter": {
-    "contracts": [
-      "receipt::selection_contract",
-      "receipt::receipt_contract",
-      "receipt::projection_contract",
-      "receipt::history::history_contract"
-    ],
-    "bypasses_refused": [
-      "component",
-      "key",
-      "rerun",
-      "reason",
-      "changed_tools",
-      "qualification_path",
-      "cargo",
-      "partial",
-      "reads",
-      "changed_readers",
-      "history",
-      "causes",
-      "diagnostic",
-      "step",
-      "parts",
-      "classify",
-      "listing",
-      "control",
-      "projection",
-      "setting",
-      "declarations",
-      "paths",
-      "order",
-      "candidates",
-      "workspace"
-    ],
-    "command": "LO_RECEIPT_SKIP=$ENTRY receipt_suite --exact receipt::selection_contract receipt::receipt_contract receipt::projection_contract receipt::history::history_contract"
-  },
-  "sweeps": {
-    "sha256": "a28a0cdcc232ef07dbcf20af574630ccb494585310a2f1f7c06dc518755c80ba",
-    "counts": {
-      "key.lsrk": {
-        "faults": 8,
-        "survived": 0
-      },
-      "lookup.lsrk": {
-        "faults": 8,
-        "survived": 0
-      },
-      "cargo.lsrk": {
-        "faults": 8,
-        "survived": 0
-      },
-      "controls.lsrk": {
-        "faults": 8,
-        "survived": 2
-      },
-      "history.lsrk": {
-        "faults": 8,
-        "survived": 1
-      },
-      "step.lsrk": {
-        "faults": 8,
-        "survived": 0
-      },
-      "parts.lsrk": {
-        "faults": 8,
-        "survived": 1
-      },
-      "listing.lsrk": {
-        "faults": 8,
-        "survived": 1
-      },
-      "selection.lsrk": {
-        "faults": 8,
-        "survived": 0
-      }
-    },
-    "command": "kmutate $FILE --root . --run 'python3 -B mutant.py' --jobs 2 --max 8 --out $TSV"
-  },
-  "edges": {
-    "checks": 36,
-    "refused": [
-      "controls.lsrk@37 true -> false",
-      "controls.lsrk@63 > -> >=",
-      "history.lsrk@138 need>as_u64(dst.len) -> false",
-      "listing.lsrk@15 >= -> >",
-      "parts.lsrk@99 order<0 -> false"
-    ],
-    "unresolved": [],
-    "sha256": "c87f94d30aa50a5f363956bdb3286d019203871ddb938834c80d4d6abf371ea4",
-    "command": "laser build trial.lsrk --dev --lean --target=wasm32 -o trial.wasm && node $GROUP/oracle/edges.js trial.wasm"
   }
 }
