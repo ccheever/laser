@@ -60,4 +60,3 @@ def refresh(source,replay,work,root,run):
     report['pins']={n:item['compiler'] for n,item in updated.items()}
     report['reswept']=changed
     return report
-

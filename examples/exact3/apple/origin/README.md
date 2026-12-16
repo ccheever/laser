@@ -119,7 +119,7 @@ The registry layout and presentation pointer returns remain partial. See
 the rejected types. No real dependent exists at the pin for rung 3.
 
 There are 832 local K lines including the shared types. Scaffolding is
-excluded from this count. The harness has 1,275 Rust lines, 1,158 Python,
+excluded from this count. The harness has 1,275 Rust lines, 1,157 Python,
 468 K test lines, 11 JavaScript, 9 C and 38 shell including check.sh. The
 adapter has 816 Rust and 335 Python lines. The unchanged origin-start
 carrier adds 1,145 vendored Rust lines. Generated bindings and staged
