@@ -109,12 +109,15 @@ when present. The provider expects its own parameter rows and display
 pool. The analyzer still receives the preorder tree. This probe gives
 no integration credit for the public Rust forwards or the local rules.
 
-The signed-literal handle reserves the high bit, limiting input to
-0x7fffffff bytes. The word and byte slice limits are 0xffffffff and
-0xfffffffc. The adapter doubles its common loan up to 0xfffffffc and
-panics if the next loan is unrepresentable. Rust has no matching ABI
-cap. These are genuine differences even though no input this large was
-run. Deep branching can require extensive guard cloning. Structural
+A negated f64 handle points 20 bytes into the numeric row, at the
+high byte of the length. Decimal f64 strings are shorter than 2^24
+bytes, and real literal tags are nonzero. Negating twice recovers
+the original row. Input and workspace can each reach 0xffffffff
+elements. The adapter saturates growth there and limits output to
+0xfffffffc bytes to reserve the three statuses. A larger aggregate
+document, including a field of 2^32 bytes, still needs segmented
+transport. Rust has no matching ABI cap. The boundary tests check
+arithmetic without allocating multi-gigabyte buffers. Deep branching can require extensive guard cloning. Structural
 validation checks layout and UTF-8. The remaining schema and type
 invariants belong to the producer. The check compares a million generated chords and a million source
 URLs, including malformed text and embedded NUL. Other entries accept typed AST or analysis
