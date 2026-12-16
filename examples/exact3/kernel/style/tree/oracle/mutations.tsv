@@ -238,3 +238,17 @@ rows_true	if op==8: return as_u64(5)<<32	if op==8: return as_u64(4)<<32
 rows_store	payloads:,at: key	payloads:,at: key+1
 rows_role	row.payload==75 and row.tag==2	row.payload==47 and row.tag==2
 rows_bad_tag	if (source>>32)==1 and table.count<=tags.len	if (source>>32)==1 and table.count<tags.len
+rows_unset	let written=(ks_tree_mask_word(row:,word:,written: true)&bit)!=0	let written=(ks_tree_mask_word(row:,word:,written: false)&bit)!=0
+rows_chain	parent: parent!=0,start: 2	parent: parent==0,start: 2
+rows_absent	if op==0: return 0	if op==0: return invalid
+rows_compose_doc	let doc=(document[word]&bit)!=0	let doc=(document[word]&bit)==0
+rows_compose_slot	rows[handle],word:,written: false	rows[origin],word:,written: false
+rows_compose_limit	document.len!=4 or data.len<520	document.len!=4 or data.len<=520
+rows_compose_empty	if (local&bit)==0: continue	if (local&bit)!=0: continue
+rows_compose_start	data:,start: first,flags: 1	data:,start: 0,flags: 1
+rows_compose_target	tag: v.tag,payload: id,bits: as_u64(v.handle)	tag: v.tag,payload: id,bits: as_u64(0)
+rows_empty_origin	if origin>=rows.len or rows.len>nodes.len/2 or document.len	if origin>rows.len or rows.len>nodes.len/2 or document.len
+rows_empty_nodes	if origin>=rows.len or rows.len>nodes.len/2 or document.len	if (origin>=rows.len and rows.len>nodes.len/2) or document.len
+rows_empty_doc	"if tag==6: return invalid
+		if tag==1:"	"if tag==6: return invalid
+		if true:"

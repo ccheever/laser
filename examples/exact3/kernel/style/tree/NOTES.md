@@ -172,3 +172,18 @@ selects a zero-based named text ID. Four selects document style. Five
 means true. Six rejects a bad origin, mode, row or ancestor chain.
 For TextColor use the computed result as the source for ks_tree_ink
 with the same color table. Tag seven refuses a missing or invalid read.
+
+## Composing inherited rows
+
+Call ks_tree_compose with the origin, the current column, four words
+each for requested, inherited, local and document masks and 520 u64
+words of output. Supply the same graph and projection used by resolve.
+A zero width refuses the request without changing the destination.
+Success publishes a width of 256. The count excludes masked local
+values and empty fallbacks. Start with a clone of the local carrier.
+For each returned slot, ask ks_tree_plan_next with first zero, then
+the previous payload plus one. Its payload is a StyleId bit. The
+tag and bits identify the store and key in the resolve convention.
+Zero tag ends the scan. Use ks_tree_transfer on the source mask,
+then copy from its typed carrier using the returned single bit.
+Keep registry entries and the source snapshot live through that copy.

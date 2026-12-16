@@ -92,8 +92,10 @@ impl StyleTree {
     fn computed_source(&self, idx: usize, id: StyleId) -> &StyleProps {
         let column = metrics::column();
         let v = self.resolve(idx, id, 1, column);
-        let key = v as u32;
-        match v >> 32 {
+        self.carrier((v >> 32) as u32, v as u32, column)
+    }
+    fn carrier(&self, tag: u32, key: u32, column: Column) -> &StyleProps {
+        match tag {
             1 => &self.nodes[key as usize].style,
             2 => platform(key),
             3 => self.text_style_rows(key as u8, column).unwrap(),
@@ -103,5 +105,31 @@ impl StyleTree {
     }
     fn says(&self, idx: usize, id: StyleId) -> bool {
         self.resolve(idx, id, 2, metrics::column()) >> 32 == 5
+    }
+}
+
+impl StyleNodeRef<'_> {
+    fn compose(&self, rows: StyleMask) -> StyleProps {
+        let mut out = self.style.clone();
+        let tree = self.tree;
+        let column = metrics::column();
+        let mut data = [0; 520];
+        let plan = k::ks_tree_compose(
+            self.idx.try_into().unwrap(), column as u32, &rows.words,
+            &StyleMask::INHERITED.words, &out.mask.words, &tree.document_style.mask.words,
+            &tree.cascade.rows, &tree.graph.records, &tree.graph.index, &tree.graph.edges,
+            &mut data,
+        ).unwrap();
+        assert_eq!(plan.width, 256);
+        let mut first = 0;
+        for _ in 0..plan.count {
+            let item = k::ks_tree_plan_next(plan, &data, first).unwrap();
+            let src = tree.carrier(item.tag, item.bits as u32, column);
+            let mut selected = StyleMask::EMPTY;
+            assert!(k::ks_tree_transfer(item.payload, &src.mask.words, &mut selected.words).unwrap());
+            out.copy_rows(src, selected);
+            first = item.payload + 1;
+        }
+        out
     }
 }

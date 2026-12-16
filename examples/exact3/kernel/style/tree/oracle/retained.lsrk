@@ -205,3 +205,44 @@ fn test_ks_tree_resolve_bounds() -> bool:
 	if ks_tree_ink(source: 4294967297,table:,tags: tags.as_slice(),payloads: bits.as_slice()).tag!=7: return false
 	if ks_tree_ink(source: 8589934594,table:,tags: tags.as_slice(),payloads: bits.as_slice()).tag!=7: return false
 	return ks_tree_ink(source: 0,table:,tags: tags.as_slice(),payloads: bits.as_slice()).tag==7
+
+// An explicit unset can report says without supplying a local value.
+// A false result must be distinct from refusal of an invalid chain.
+@export_abi
+fn test_ks_tree_written_parent() -> bool:
+	facets fuel
+	var rows: FixedArray[KsTreeRow,2]=fixed_new()
+	var nodes: FixedArray[u64,4]=fixed_new()
+	var tags: FixedArray[u32,2]=fixed_new()
+	var bits: FixedArray[u64,2]=fixed_new()
+	var table=ks_color_table()
+	var mask: FixedArray[u64,4]=fixed_new()
+	var written: FixedArray[u64,4]=fixed_new()
+	for i in 0..<2:
+		written[1]=as_u64(1-i)
+		if not ks_tree_project(at: i,kind: 0,appearance: 0,control: 0,semantic: b"",role: b"",navigation: false,controls: false,shorthand: false,text: 0,styles: 0,mask: mask.as_slice(),written: written.as_slice(),color: KsPackedColor(tag: 0,bits: 0),edit rows: rows.as_mut_slice(),edit table:,edit tags: tags.as_mut_slice(),edit payloads: bits.as_mut_slice()): return false
+	for i in 0..<2:
+		nodes[3]=as_u64(i)
+		let reply=ks_tree_resolve(origin: 1,id: 64,mode: 2,column: 0,inherited: true,document: false,rows: rows.as_slice(),nodes: nodes.as_slice(),index: bits.as_slice(),edges: tags.as_slice())
+		if reply!=(as_u64(i)*21474836480): return false
+	return true
+
+// An unset at the child skips the start request on the first step.
+// That step alone decides whether to follow its parent.
+@export_abi
+fn test_ks_tree_unset_source() -> bool:
+	facets fuel
+	var rows: FixedArray[KsTreeRow,2]=fixed_new()
+	var nodes: FixedArray[u64,4]=fixed_new()
+	var tags: FixedArray[u32,2]=fixed_new()
+	var bits: FixedArray[u64,2]=fixed_new()
+	var table=ks_color_table()
+	var mask: FixedArray[u64,4]=fixed_new()
+	var written: FixedArray[u64,4]=fixed_new()
+	written[1]=1
+	nodes[3]=1
+	for i in 0..<2:
+		mask[1]=as_u64(1-i)
+		if not ks_tree_project(at: i,kind: 0,appearance: 0,control: 0,semantic: b"",role: b"",navigation: false,controls: false,shorthand: false,text: 0,styles: 0,mask: mask.as_slice(),written: written.as_slice(),color: KsPackedColor(tag: 0,bits: 0),edit rows: rows.as_mut_slice(),edit table:,edit tags: tags.as_mut_slice(),edit payloads: bits.as_mut_slice()): return false
+	let source=ks_tree_resolve(origin: 1,id: 64,mode: 0,column: 0,inherited: true,document: false,rows: rows.as_slice(),nodes: nodes.as_slice(),index: bits.as_slice(),edges: tags.as_slice())
+	return source==4294967296

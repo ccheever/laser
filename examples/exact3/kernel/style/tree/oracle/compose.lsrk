@@ -1,0 +1,113 @@
+fn ks_tt_compose_vector(s: Slice[u8]) -> bool:
+	facets fuel
+	var rows: FixedArray[KsTreeRow,2]=fixed_new()
+	var nodes: FixedArray[u64,4]=fixed_new()
+	var own: FixedArray[u64,4]=fixed_new()
+	var mask: FixedArray[u64,4]=fixed_new()
+	var tags: FixedArray[u32,2]=fixed_new()
+	var bits: FixedArray[u64,2]=fixed_new()
+	var table=ks_color_table()
+	var data: FixedArray[u64,520]=fixed_new()
+	let id=s.read_u32_le(0)
+	for i in 0..<4: mask[i]=s.read_u64_le(4+8*i)
+	if not ks_tt_publish(at: 0,semantic: b"",role: b"",control: 0,text: 0,short: false,controls: false,mask: mask.as_slice(),edit rows: rows.as_mut_slice(),edit table:,edit tags: tags.as_mut_slice(),edit bits: bits.as_mut_slice()): return false
+	nodes[3]=1
+	mask[id>>6]=as_u64(1)<<(id&63)
+	let plan=ks_tree_compose(origin: 1,column: 0,requested: mask.as_slice(),inherited: mask.as_slice(),own: own.as_slice(),document: own.as_slice(),rows: rows.as_slice(),nodes: nodes.as_slice(),index: bits.as_slice(),edges: tags.as_slice(),edit data: data.as_mut_slice())
+	for i in 0..<4:
+		if data[i]!=s.read_u64_le(36+8*i): return false
+	let row=ks_tree_plan_next(plan:,data: data.as_slice(),first: 0)
+	if plan.width!=256: return false
+	if data[id>>6]==0: return plan.count==0 and row.tag==0
+	return plan.count==1 and row.tag==1 and row.payload==id and row.bits==0
+
+fn ks_tt_compose_cases(s: Slice[u8]) -> bool:
+	facets fuel
+	var pos: u32=0
+	while pos<s.len:
+		let v=s.tail(pos)
+		if v.read_u32_le(0)!=18 or not ks_tt_compose_vector(v.tail(8)): return false
+		pos+=8+v.read_u32_le(4)
+	return pos>0
+
+@export_abi
+fn test_ks_tree_compose_edges() -> bool:
+	facets fuel
+	var rows: FixedArray[KsTreeRow,3]=fixed_new()
+	var nodes: FixedArray[u64,6]=fixed_new()
+	var tags: FixedArray[u32,3]=fixed_new()
+	var bits: FixedArray[u64,3]=fixed_new()
+	var table=ks_color_table()
+	var data: FixedArray[u64,521]=fixed_new()
+	var mask: FixedArray[u64,4]=fixed_new()
+	var own: FixedArray[u64,4]=fixed_new()
+	var doc: FixedArray[u64,4]=fixed_new()
+	for i in 0..<4: mask[i]=0xffffffffffffffff
+	for j in 0..<2:
+		if not ks_tt_publish(at: j,semantic: b"",role: b"",control: 0,text: 99,short: false,controls: false,mask: mask.as_slice(),edit rows: rows.as_mut_slice(),edit table:,edit tags: tags.as_mut_slice(),edit bits: bits.as_mut_slice()): return false
+	nodes[5]=2
+	data[520]=17
+	for step in 0..<10:
+		var len: u32=520
+		var origin: u32=2
+		var n: u32=6
+		var width: u32=4
+		var present: u32=4
+		if step==0: len=519
+		if step==1: origin=3
+		if step==2: n=5
+		if step==3: width=3
+		if step==4: present=3
+		if step==5: nodes[5]=4
+		if step==6: nodes[5]=2
+		if step==7: len=521
+		if step==8: own[0]=1
+		if step==9:
+			nodes[5]=0
+			doc[1]=1
+		data[0]=33
+		let plan=ks_tree_compose(origin:,column: 0,requested: mask.as_slice().take(width),inherited: mask.as_slice(),own: own.as_slice(),document: doc.as_slice().take(present),rows: rows.as_slice(),nodes: nodes.as_slice().take(n),index: bits.as_slice(),edges: tags.as_slice(),edit data: data.as_mut_slice().take_mut(len))
+		if step<6:
+			if plan.width!=0 or plan.count!=0 or data[0]!=33: return false
+			if ks_tree_plan_next(plan:,data: data.as_slice(),first: 0).tag!=0: return false
+			continue
+		if plan.width!=256 or data[520]!=17: return false
+		if ks_tree_plan_next(plan:,data: data.as_slice().take(519),first: 0).tag!=0: return false
+		if step==9:
+			let font=ks_tree_plan_next(plan:,data: data.as_slice(),first: 0)
+			if plan.count!=1 or font.tag!=4 or font.payload!=64 or font.bits!=0: return false
+			continue
+		var start: u32=0
+		if step==8: start=1
+		if plan.count!=256-start: return false
+		for i in 0..<plan.count:
+			let row=ks_tree_plan_next(plan:,data: data.as_slice().take(520),first: i+start)
+			if row.tag!=1 or row.payload!=i+start or row.bits!=1: return false
+		if ks_tree_plan_next(plan:,data: data.as_slice(),first: 256).tag!=0: return false
+	return true
+
+// An empty selection never enters the ancestor walk. Validate the
+// graph even here and keep failed plans out of the destination.
+@export_abi
+fn test_ks_tree_empty_plan() -> bool:
+	facets fuel
+	var rows: FixedArray[KsTreeRow,1]=fixed_new()
+	var nodes: FixedArray[u64,2]=fixed_new()
+	var word: FixedArray[u32,1]=fixed_new()
+	var data: FixedArray[u64,520]=fixed_new()
+	var mask: FixedArray[u64,4]=fixed_new()
+	var doc: FixedArray[u64,4]=fixed_new()
+	for i in 0..<4:
+		var origin: u32=0
+		var n: u32=2
+		if i==0: origin=1
+		if i==1: n=1
+		if i==3: doc[1]=1
+		data[0]=17
+		let plan=ks_tree_compose(origin:,column: 0,requested: doc.as_slice(),inherited: doc.as_slice(),own: mask.as_slice(),document: doc.as_slice(),rows: rows.as_slice(),nodes: nodes.as_slice().take(n),index: mask.as_slice(),edges: word.as_slice(),edit data: data.as_mut_slice())
+		if i<2:
+			if plan.width!=0 or data[0]!=17: return false
+		else:
+			if plan.width!=256 or plan.count!=i-2: return false
+			if data[0]!=0 or data[1]!=doc[1]: return false
+	return true

@@ -23,6 +23,10 @@ def tests(part=None):
     extra=(here/'retained.lsrk').read_text()
     word=''.join('\\x%02x'%c for c in retained)
     extra+=f'\n@export_abi\nfn test_ks_tree_retained() -> bool:\n\tfacets fuel\n\treturn ks_tt_retained_cases(b"{word}")\n'
+    extra+="\n"+(here/'compose.lsrk').read_text()
+    transfers=b''.join(v for v in vectors if v[0]==18)
+    word=''.join('\\x%02x'%c for c in transfers)
+    extra+=f'\n@export_abi\nfn test_ks_tree_composition() -> bool:\n\tfacets fuel\n\treturn ks_tt_compose_cases(b"{word}")\n'
     if part=="retained": return extra
     return text+"\n"+extra
 
@@ -32,7 +36,7 @@ def code(part=None):
     def source(files):
         return '\n'.join(re.sub('^from .* import .*$', '', (root/(p+'.lsrk')).read_text(), flags=re.M) for p in files)+'\n'
     base="vendor/base/snapshot/007/"
-    body=source([base+"text",base+"libm/integral","types","shared/records","shared/environment","shared/color","words","ratio"]+["vendor/num/"+n for n in ["records","decimal","writer","lib","digits","text","utf8"]])
+    body=source([base+"text",base+"libm/integral","types","shared/records","shared/environment","shared/color","shared/props","words","ratio"]+["vendor/num/"+n for n in ["records","decimal","writer","lib","digits","text","utf8"]])
     if (here/"provider.py").is_file():body+=runpy.run_path(str(here/"provider.py"))["providers"](source)
     paths=(here.parent/'SOURCES.txt').read_text().splitlines()
     if part=="base": paths=paths[:paths.index('projection.lsrk')]

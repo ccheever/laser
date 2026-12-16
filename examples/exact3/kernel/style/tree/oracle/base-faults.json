@@ -455,5 +455,5 @@
     "$LASER test $CARGO_TARGET_DIR/ks-build/fault_page_zero_left.lsrk --json"
   ],
   "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
-  "sha256": "12165533b9764eb89f349180c76846d01e2646c7476726a82d2846d225fe4b86"
+  "sha256": "f74d5e28050286c56af0658ba722f9e8b5c545a0dd5cd452cf0a49819cc78be1"
 }
