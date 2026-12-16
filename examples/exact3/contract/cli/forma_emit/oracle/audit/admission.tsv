@@ -1,0 +1,6 @@
+file	line	class	was	became	result	seconds	source
+admission.lsrk	22	1	!=	==	refused	34	if turn.stage!=11 or turn.source!=1: return -2
+admission.lsrk	24	1	not cli_session_leave(edit session:, cx:)	false	SURVIVED	32	if not cli_session_leave(edit session:, cx:): return -2
+admission.lsrk	52	1	not	(removed)	refused	51	if not cli_diagnostic_push(edit rows:, batch:, row:): return false
+admission.lsrk	114	1	<	<=	SURVIVED	20	if p<0: return p
+admission.lsrk	132	1	s.len!=48	false	refused	30	if s.len!=48: return -2

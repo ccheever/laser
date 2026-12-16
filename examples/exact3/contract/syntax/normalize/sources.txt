@@ -1,0 +1,14 @@
+store.lsrk
+root.lsrk
+objects.lsrk
+document.lsrk
+outcome.lsrk
+normalize.lsrk
+entry.lsrk
+vocab.lsrk
+inheritance.lsrk
+component.lsrk
+splits.lsrk
+style.lsrk
+view.lsrk
+sections.lsrk

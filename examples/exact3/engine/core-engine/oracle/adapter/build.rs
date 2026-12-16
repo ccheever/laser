@@ -5,15 +5,17 @@ mod laser {
 
 fn main() {
     let mut msg = [0; 128];
-    let mut cursor = 0;
+    let mut job = laser::ce_source_new().unwrap();
+    let mut buffers = laser::ce_buffers_new().unwrap();
     let mut directory: Option<PathBuf> = None;
     let mut output = Vec::new();
     let mut db = Vec::new();
     let mut io = String::new();
     loop {
-        let reply = laser::ce_build_request(cursor, &mut msg).unwrap();
-        let value = std::str::from_utf8(&msg[..(reply >> 32) as usize]).unwrap();
-        let ok = match reply as u32 {
+        let reply = laser::ce_build_request(job.cursor, &mut msg).unwrap();
+        let op = laser::ce_source_offer(&mut job, reply).unwrap();
+        let value = std::str::from_utf8(&msg[..job.count as usize]).unwrap();
+        let ok = match op {
             1 => {
                 println!("{value}");
                 true
@@ -26,15 +28,14 @@ fn main() {
                         let step = laser::ce_build_render(
                             &input, &mut db, &mut refs, &mut output,
                         ).unwrap();
-                        let room = step as u32 as usize;
-                        match step >> 32 {
-                            0 => {
-                                output.truncate(room);
+                        match laser::ce_buffers_accept(&mut buffers, step).unwrap() {
+                            5 => {
+                                output.truncate(buffers.used as usize);
                                 break true;
                             }
-                            1 => db.resize(room, 0),
-                            2 => refs.resize(room, 0),
-                            3 => output.resize(room, 0),
+                            1 => db.resize(buffers.image as usize, 0),
+                            2 => refs.resize(buffers.offsets as usize, 0),
+                            3 => output.resize(buffers.output as usize, 0),
                             4 => break false,
                             action => panic!("invalid build action {action}"),
                         }
@@ -62,11 +63,11 @@ fn main() {
                 // Reuse the image loan for either kind of diagnostic.
                 let room = laser::ce_build_message_room(io.as_bytes(), &output).unwrap();
                 db.resize(room as usize, 0);
-                let n = laser::ce_build_failure(cursor, io.as_bytes(), &output, &mut db).unwrap();
+                let n = laser::ce_build_failure(job.cursor, io.as_bytes(), &output, &mut db).unwrap();
                 panic!("{}", std::str::from_utf8(&db[..n as usize]).unwrap());
             }
-            _ => panic!("engine build request failed at cursor {cursor}"),
+            _ => panic!("engine build request failed at cursor {}", job.cursor),
         };
-        cursor = laser::ce_build_next(cursor, ok).unwrap();
+        assert!(laser::ce_source_complete(&mut job, op, ok).unwrap());
     }
 }

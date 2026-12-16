@@ -28,6 +28,11 @@ def test(source, case, reject):
         assert set(result["arms"])=={"native-o3","native-asan-ubsan","pilot"}
         assert bool(p.returncode)==reject and result["failed"]==int(reject), (case,result)
         assert result["passed"]==int(not reject)
+        if case=="short_stack" and reject:
+            failure,=result["failures"]
+            assert "precondition failed on `cr_gate_walk`" in failure["pilot"]
+            for arm in ("native-o3","native-asan-ubsan"):
+                assert failure[arm]=="test_cr_short_stack 4 0"
 
 def variants(row):
     file,line,old,new=key(row)
@@ -73,7 +78,13 @@ def denied_push(original, changed, marker, call):
 def check(item):
     file,line,column,original,changed=item
     assert source.count(original)==1
-    if file=="components.lsrk" and line in (64,79,114):
+    if file=="gate_state.lsrk" and line==21:
+        # The five-word stack must fail its entry contract. With the
+        # weakened guard it reaches the inner request for more space.
+        probe=Path("oracle/short-stack.lsrk").read_text()
+        test(source+probe,"short_stack",True)
+        test(source.replace(original,changed,1)+probe,"short_stack",False)
+    elif file=="components.lsrk" and line in (64,79,114):
         marker={64:"nodes.push(CrPath(id:, arm:, link: work[bucket]))",
                 79:"pending.push(CrPath(id:, arm: next, link: 0))",114:"links.push(head)"}[line]
         first="true" if line==79 else "false"
@@ -88,15 +99,24 @@ samples=list(rows("mutation-samples.tsv"))
 reaudit=list(rows("mutation-reaudit.tsv"))
 third=list(rows("mutation-update3.tsv"))
 current=list(rows("mutation-update4.tsv"))
+added=list(rows("mutation-update6.tsv"))
 reasons=list(rows("mutation-survivors.tsv"))
 assert all(r["reason"].strip() for r in reasons)
 equivalent={key(r) for r in reasons}
-survivors=[r for r in samples+reaudit+third+current if r["result"]=="SURVIVED"]
+survivors=[r for r in samples+reaudit+third+current+added if r["result"]=="SURVIVED"]
 assert equivalent <= {key(r) for r in survivors}
-for campaign in (samples, reaudit, third, current):
-    assert Counter(r["file"] for r in campaign)=={f:40 for f in Path("order").read_text().split()}
-    if campaign is current:
-        for r in current:
+old_files={r["file"] for r in current}
+new_files={r["file"] for r in added}
+assert not old_files & new_files
+assert old_files | new_files == set(Path("order").read_text().split())
+for campaign in (samples, reaudit, third, current, added):
+    if campaign is added:
+        # The sampler exhausted all 28 possible faults in gate_state.
+        assert Counter(r["file"] for r in campaign)=={"initializers.lsrk":40,"memo.lsrk":40,"gate_state.lsrk":28}
+    else:
+        assert Counter(r["file"] for r in campaign)=={f:40 for f in old_files}
+    if campaign is current or campaign is added:
+        for r in campaign:
             assert Path(r["file"]).read_text().splitlines()[int(r["line"])-1].strip()==r["source"]
 cases={}
 changed=0
@@ -122,10 +142,14 @@ print(json.dumps(dict(
     reaudit=Counter(r["result"] for r in reaudit),
     third_sha256=hashlib.sha256(Path("mutation-update3.tsv").read_bytes()).hexdigest(),
     third=Counter(r["result"] for r in third),
+    update6_sha256=hashlib.sha256(Path("mutation-update6.tsv").read_bytes()).hexdigest(),
+    update6=Counter(r["result"] for r in added),
+    sweep_pins=json.loads(Path("mutation-pins.json").read_text()),
+    contract_probe_sha256=hashlib.sha256(Path("oracle/short-stack.lsrk").read_bytes()).hexdigest(),
     current_sha256=hashlib.sha256(Path("mutation-update4.tsv").read_bytes()).hexdigest(),
     current=Counter(r["result"] for r in current),
     equivalent_per_run=[sum(r["result"]=="SURVIVED" and key(r) in equivalent for r in run)
-                        for run in (samples, reaudit, third, current)],
+                        for run in (samples, reaudit, third, current, added)],
     original=Counter(r["result"] for r in samples),
-    files=len(set(r["file"] for r in samples)),
+    files=len(old_files | new_files),
     equivalent=len(equivalent), newly_rejected=changed, token_replays=len(cases))))

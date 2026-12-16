@@ -1,0 +1,37 @@
+from "registered.lsrk" import RcRegistrationState, RcUniformState, rc_registration_new, rc_registration_set, rc_registration_has, rc_registration_find
+from "binding.lsrk" import rc_uniform_new, rc_uniform_publish, rc_uniform_timed
+
+pub fn test_rc_registration_fields() -> bool:
+	var r=rc_registration_new(renderer: 0x100000001,owner: 13)
+	if r.renderer!=0x100000001 or r.owner!=13 or r.flags!=0: return false
+	for i in 0..<5:
+		if not rc_registration_set(edit row: r,field: i,enabled: true): return false
+		if not rc_registration_set(edit row: r,field: i,enabled: true): return false
+		for j in 0..<5:
+			if rc_registration_has(row: r,field: j)!=(j<=i): return false
+	for i in 0..<5:
+		if not rc_registration_set(edit row: r,field: i,enabled: false): return false
+		for j in 0..<5:
+			if rc_registration_has(row: r,field: j)!=(j>i): return false
+	return r.flags==0
+
+pub fn test_rc_uniform_commit() -> bool:
+	var state=rc_uniform_new()
+	let plain=rc_registration_new(renderer: 7,owner: 0)
+	var timed=rc_registration_new(renderer: 7,owner: 1)
+	if not rc_registration_set(edit row: timed,field: 0,enabled: true): return false
+	if rc_uniform_timed(state:): return false
+	if rc_uniform_publish(edit state:,row: plain,base: 336)!=336: return false
+	if rc_uniform_publish(edit state:,row: timed,base: 336)!=352: return false
+	if not rc_uniform_timed(state:): return false
+	if rc_uniform_publish(edit state:,row: timed,base: 0)!=16: return false
+	return rc_uniform_publish(edit state:,row: plain,base: 4294967279)==0xffffffff
+
+pub fn test_rc_registration_find() -> bool:
+	var rows: Arena[RcRegistrationState]=arena_new(0)
+	if not rows.push(rc_registration_new(renderer: 7,owner: 0)): return false
+	if not rows.push(rc_registration_new(renderer: 8,owner: 0)): return false
+	if not rc_registration_find(edit rows:,renderer: 7,owner: 0): return false
+	if rc_registration_find(edit rows:,renderer: 8,owner: 0): return false
+	if rc_registration_find(edit rows:,renderer: 8,owner: 1): return false
+	return not rc_registration_find(edit rows:,renderer: 8,owner: 2)

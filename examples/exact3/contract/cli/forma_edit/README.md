@@ -8,8 +8,8 @@ planned interface, including the shared records that await a full store pass.
 
 | Rust module | Rust item | K counterpart | State and release |
 |---|---|---|---|
-| forma_contract | ContractOp, Named | CliContractOp (34), optional file and op tuple | Edit store owns variant cells and ordered targets until commit or refusal. |
-| | owned, owned_kept | cli_owned, cli_owned_kept | Session retains the last whole graph's file list. A scan owns directory requests and deduplication. |
+| forma_contract | ContractOp, Named | cli_fe_freeze with CliContractOp (34), optional file and op tuple | Edit store owns variant cells and ordered targets until commit or refusal. |
+| | owned, owned_kept | cli_fe_graph, cli_owned_kept | Session retains the last whole graph's file list. A scan owns directory requests and deduplication. |
 | | split, string_literal | cli_split, cli_string_literal | Edit store owns disjoint op lists and literal bytes. |
 | | inverse, restore, depth | cli_inverse, cli_restore, cli_depth | Edit owns original line ranges and newline flags. History retains a copied inverse. |
 | | edit, file_of, files, plan | cli_edit, cli_file_of, cli_edit_files, cli_edit_plan | Edit owns pending overlays, ordered refusals, diff and inverses. Only publish changed files after compile approval or undo. |
@@ -25,8 +25,8 @@ planned interface, including the shared records that await a full store pass.
 
 ## What runs
 
-The eighteen files in sources.txt form one K module. The first imports the
-text and SHA-256 providers from base snapshot 006 and cs_state_of from
+The files in sources.txt form one K module. The first imports the
+text and SHA-256 providers from base snapshot 007 and cs_state_of from
 Contract syntax. oracle/vendor.py stages the state API with its constant
 and four helpers from unchanged syntax files. At the crate join, stage
 the providers once and use the group's order after shared.lsrk.
@@ -89,7 +89,7 @@ are unchanged. All normal comparisons use committed answers.
 | ./check.sh | Run the standalone replay, group checks and sampled mutations, then the combined provider checks and integration suites. Both phases report failures. See evidence.json and oracle/trace.json. |
 | ./check.sh --group | Fresh capture, differential sweeps, Lean, three K builds, Node, targeted mutations and the 82 linked cases. |
 | ./check.sh --k-only | Build both libraries without Rust, replay all group cases and the selected provider vectors across four targets. Writes oracle/standalone.json. |
-| ./check.sh audit | Twelve seed-6 kmutate samples per production file, with the affected vectors and misuse checks. Writes oracle/mutations.tsv. |
+| ./check.sh audit | Twelve seed-6 kmutate samples per changed production file, with the affected vectors and misuse checks. Writes oracle/mutations.tsv. |
 | ./check.sh audit --retry | Retest files with survivors in the last audit using the same seed, retain the initial evidence and record the new results. |
 | ./check.sh trace | Link the additional K design provider, compare generated designs, run bypass checks and record per-test K calls. Add --suites for the combined broad Forma and package runs. |
 | python3 -B repro/providers.py | Build the dependency manifest and reproduce missing imports. |
@@ -98,15 +98,15 @@ are unchanged. All normal comparisons use committed answers.
 The default exits 0 for a clean pass, 1 for discrepancies or a harness
 error and 2 for reproduced baseline failures. The underlying Cargo exits,
 failed test names, status differences and target failures are recorded.
-See AUDIT-RESPONSE.md and mutation-survivors.tsv. The detached group can
-run --k-only with no Rust checkout and no adjacent vendor tree. The
+See AUDIT-RESPONSE.md and mutation-survivors.tsv. The K-only run needs no Rust checkout. It imports the lead modules listed
+in oracle/shared.txt from the parent CLI tree. The scratch build stages
+them as hard links and never writes through those links. The
 published base digests live in oracle/base.json. Inside the repository
 the check also compares the latest snapshot byte for byte.
 
-The group has 1,844 lines in sources.txt's production files. Scaffolding
-includes 875 lines of Rust adapters, 853 lines of other oracle Rust,
-1,269 lines of Python, 8 lines of JavaScript, 374 K guard lines and the
-39-line shell entry. The repro directory adds 29 Python lines and 15 K
-lines. Vendored sources account for 490 base, 1,590 syntax and 3,906
-Forma lines. These counts exclude generated bindings, recorded vectors
-and build output. See NOTES.md for the history entry point's spelling.
+The scratch library calls the compiler-generated FFI through an isolated
+local fe-abi crate. The original library keeps its unsafe-code prohibition.
+The comparison checks every binding with a skipped call and also replaces
+the return value of each shared adapter call after it executes. See
+oracle/runtime.py. The sampled mutation ledger uses the compiler pin,
+seed, sample size and each production file's SHA-256 to reuse results.

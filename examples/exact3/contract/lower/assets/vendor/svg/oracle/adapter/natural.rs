@@ -7,18 +7,12 @@ impl Natural {
         }
     }
     pub fn read(attrs: &[(String, String)]) -> Self {
-        let mut keys = String::new();
-        let mut values = String::new();
-        let mut rows = vec![];
-        for (k, v) in attrs {
-            let a = keys.len() as u32;
-            let c = values.len() as u32;
-            keys.push_str(k);
-            values.push_str(v);
-            rows.extend([4, 0, a, keys.len() as u32, c, values.len() as u32]);
-        }
         let mut dst = [0; 9];
-        assert!(ffi::svg_read(keys.as_bytes(), values.as_bytes(), &rows, &mut dst).unwrap());
+        let mut seen = 0;
+        for (k, v) in attrs {
+            seen = ffi::svg_read_attr(k.as_bytes(), v.as_bytes(), seen, &mut dst).unwrap();
+            assert_ne!(seen, u32::MAX);
+        }
         Self::unpack(dst)
     }
     pub fn size(&self) -> (f32, f32) {
@@ -44,13 +38,14 @@ pub fn sniff(bytes: &[u8]) -> bool {
     ffi::svg_sniff(bytes).unwrap()
 }
 pub fn natural(s: &[u8]) -> Option<Natural> {
-    let mut data = vec![0; s.len() + 192];
+    let size = scan_capacity(s.len()).ok()?;
+    let mut data = vec![0; size];
     let mut rows = vec![0; 96];
     let mut dst = [0; 9];
     loop {
         match ffi::svg_natural(s, &mut data, &mut rows, &mut dst).unwrap() {
             0 => return Some(Natural::unpack(dst)),
-            1 => rows.resize(rows.len() * 2, 0),
+            1 => rows.resize(crate::next_capacity(rows.len()).ok()?, 0),
             _ => return None,
         }
     }

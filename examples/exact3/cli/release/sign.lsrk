@@ -1,0 +1,45 @@
+from "sign_bundle.lsrk" import XcliSignBundle, xcli_sign_bundle, xcli_sign_request, xcli_sign_complete
+
+// 0 omit, 1 attach, 2 refuse before resolving the pack.
+@export_abi
+pub fn xcli_sign_choice(unsigned,macos: bool) -> u32:
+	let s=xcli_sign_bundle(unsigned:,macos:)
+	if s.choice==2: return 2
+	if ast_step(state: 4,ok: true,signer: s.choice==1)==5: return 1
+	return 0
+
+// Reserve space for both strings and their framing words. Keep the
+// length separate so both sides of the limit can be tested directly.
+fn xcli_sign_length(n: u32) -> bool:
+	return n<=4294967200
+
+// Host paths stay opaque, including non-UTF8 paths. The first path loan
+// is the bundle and the second the entitlements. Neither is interpolated.
+@export_abi
+pub fn xcli_sign_action(reply: u32,detail: Slice[u8],edit d: Slice[u8]) -> i64:
+	facets fuel
+	if not xcli_sign_length(detail.len): return -2
+	var s=xcli_sign_bundle(unsigned: false,macos: true)
+	if not xcli_sign_request(edit s:): return -2
+	if reply!=0:
+		if not xcli_sign_complete(edit s:,reply:): return -2
+	var p: u32=0
+	xcli_p_u(edit d:,edit p:,x: s.state)
+	if s.state==1:
+		xcli_p_s(edit d:,edit p:,s: b"/usr/bin/codesign")
+		xcli_p_u(edit d:,edit p:,x: 4)
+		xcli_p_s(edit d:,edit p:,s: b"--force")
+		xcli_p_s(edit d:,edit p:,s: b"--sign")
+		xcli_p_s(edit d:,edit p:,s: b"-")
+		xcli_p_s(edit d:,edit p:,s: b"--entitlements")
+		xcli_p_u(edit d:,edit p:,x: 1)
+		xcli_p_u(edit d:,edit p:,x: 0)
+	else if s.state>=3:
+		xcli_p_s(edit d:,edit p:,s: b"stamp.signing")
+		let start=p
+		xcli_p_u(edit d:,edit p:,x: 0)
+		if s.state==4: xcli_p_b(edit d:,edit p:,s: b"codesign exited with ")
+		xcli_p_b(edit d:,edit p:,s: detail)
+		if p<=d.len: xcli_p_close(edit d:,p:,start:)
+	if p>d.len: return -1
+	return as_i64(p)

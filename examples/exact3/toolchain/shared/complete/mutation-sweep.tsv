@@ -1,0 +1,7 @@
+file	line	class	was	became	result	seconds	source
+shared/complete/xtc_complete.lsrk	26	1	not	(removed)	refused	2	if not xtc_complete_span(at: meta[3],n: meta[4],end: meta[6]): return false
+shared/complete/xtc_complete.lsrk	45	1	true	false	refused	2	return true
+shared/complete/xtc_complete.lsrk	49	1	<=	<	refused	2	requires row.count<=order.len and row.used<=buf.len
+shared/complete/xtc_complete.lsrk	56	1	>=	>	refused	2	if slot>=stamps.len/10: return 0
+shared/complete/xtc_complete.lsrk	61	1	==	!=	refused	2	if cmp==0: return slot+1
+shared/complete/xtc_complete.lsrk	62	1	cmp<0	false	refused	1	if cmp<0: start=mid+1

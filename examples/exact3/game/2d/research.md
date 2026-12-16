@@ -722,3 +722,66 @@ includes Rust storage and callbacks. The next performance pass should
 measure the time in ABI calls and record publication before changing
 the batching strategy. The data do not justify relaxing ownership or
 bounds checks.
+
+## Fourth audit and compiler 3214567e
+
+[observed] The audit used 335a4d45. The local environment moved to
+3214567e during the follow-up. The compiler merge at e8e8008207 and
+the new pin have identical crates. No edit to the port's arithmetic
+was necessary. The [atlas control](oracle/colour_wrap.lsrk) uses the
+admission rule itself to reach the u64 overflow boundary without
+allocating pixel storage. In standalone unchecked release the empty
+image is valid when the computed byte size is zero. In the pinned
+game profile the constructor rejects overflow. A single assumption
+about the largest practical buffer would have missed that distinction.
+
+[observed] A wrapper can read all K output words yet always give the
+original Rust answer. The new [binding substitutions](oracle/adapter/encode_flow.py)
+change one coordinate, payload byte or packed bit per run, or invert
+one decision after the actual call. An injected mismatch exercises the
+case where the fallback returns a different answer. The default case
+still checks the original Rust method. This catches the audited UV
+fallback. The experiment does not prove the dependence of every
+wrapper on every output. The probes are absent from timing builds.
+
+[observed] In the picture example, the original adapter created five
+live resources and registered the producer before K began scheduling
+the frame. K now requests those operations in order, selecting the
+waiting or immediate registration. The input to the transition is a
+boolean for waiting, one u32 completion tag and a success flag. K
+returns a single u32 request. A failed startup cannot request a frame.
+Rust keeps the handles in local options while dispatching. There is
+no additional K allocation. The new function raised the local count
+from 195 to 196 with no change in approval or residual totals. The
+native archive grew by 304 bytes and Wasm by 158 bytes relative to
+the previous compiler and implementation combined.
+
+[inferred] An internal borrowed arena can group rows while a function
+executes. It cannot supply a live shared Shelf, register a Rust Game,
+or close over the renderer borrowed by the uploader. The current
+approach leaves the callback and resources in Rust. A typed host
+interface for those operations is needed before claiming full page
+ownership. The page test verifies the actual overlaid example with
+and without waiting. It does not run in a browser.
+
+[observed] The [sort rerun](oracle/order-round4.csv) had 21 rotating
+triples after three warmups. Medians over 524,288 calls were 788,708 ns
+for optimized Rust, 781,250 ns for K and 785,917 ns for the Rust repeat.
+Every digest matched. Both implementations use a 65,536-byte input,
+an eight-byte digest and no heap allocation inside the loop. The paired
+change was −0.75% [−1.26%, +0.75%] for K and −0.17% [−0.45%, +0.04%]
+for the repeat. The 95% intervals use 5,000 bootstrap resamples, seed
+2031. This run overlapped the permanent mutation gate. The call
+boundary is forced on both sides. Production Rust can inline.
+
+[observed] The update 7 test runner checks every path in one call.
+The gate already invokes it once per file and checks each positive
+exit and parity total. For an independent check I copied the primary
+input and the two ownership probes into a scratch directory with
+the frozen renderer types. Running `laser test primary.lsrk identity.lsrk
+loans.lsrk --json --native-timeout-ms 3600000` returned version 2,
+exit zero, ok true and no entry errors. All three entries were
+complete with 257, two and one tests passed respectively. The primary
+input matched the gate's saved main-tests.lsrk. The new local nested
+arrays still end at the host boundary. They do not resolve retention
+of the live resources in [the remaining partial rows](coverage.csv).

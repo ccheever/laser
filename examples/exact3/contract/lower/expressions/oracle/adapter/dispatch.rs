@@ -4,7 +4,8 @@
         Some(Stdlib::Length)=>4,Some(Stdlib::First|Stdlib::At)=>5,Some(Stdlib::Concat)=>6,
         Some(Stdlib::Slice)=>7,Some(Stdlib::Flat)=>8,_=>9
     };
-    let route=cl_ffi::cl_expr_call_kind(name.as_bytes(),u32::try_from(args.len()).expect("projection exceeds u32"),l.fns.contains_key(name),
+    let function=l.fns.get(name);
+    let route=cl_ffi::cl_expr_call_kind(name.as_bytes(),u32::try_from(args.len()).expect("projection exceeds u32"),function.is_some(),
         contract_types::strings::is_text_call(name,scope),contract_types::records::is_record_call(name,&l.types.shapes),family).unwrap();
     match route {
         1=>{
