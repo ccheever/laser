@@ -367,6 +367,17 @@ individual groups include the previously recorded runs.
 
 ## Integration blockers
 
+At 16:13 Pacific the Update 7 integration through signing exited 1
+after all four Cargo suites. The installer check at integration.py:232
+raised AssertionError for the suffix of check.rs. The check and release
+installers had appended their session and signing helpers after the
+original test modules. Each original test suffix occurred once, but
+neither was at EOF. The two installers now put those functions before
+the tests. Independent installation into scratch copies passed both
+suffix checks. No test or assertion changed. Logs in scratch/sign/stocklogs
+show identical 167 CLI and 33 verifier outcomes in both builds, including
+the three failures below. This aborted run did not update evidence.json.
+
 No Cargo package depends directly on exact-cli. The real downstream
 client was exact-session-verify's cli suite, which invokes the CLI binary.
 The 10:41 Pacific Cargo comparison bypassed fourteen implementations

@@ -51,7 +51,8 @@ def install(oracle,target,with_sites=False):
                 let refused=value.is_err();
                 (value,refused)
             });''')
-    target.write_text(source+'\n'+(adapter/'session.rs').read_text())
+    tests=source.index('#[cfg(test)]')
+    target.write_text(source[:tests]+(adapter/'session.rs').read_text()+'\n'+source[tests:])
 
 def install_report(oracle,target):
     source=target.read_text()
