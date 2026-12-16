@@ -41,3 +41,12 @@ constructor argument at resources.rs line 1124.
 
 GvFormatSnapshot lacks max_extent.depth. The 2D admission checks never
 read it. Add a max_depth field before a consumer requires 3D images.
+
+For limits.rs, the source already receives borrowed slices of layouts
+and selected shader entries. It has no ValidationView lookup to move.
+The adapter encodes each binding as group, binding, visibility, kind,
+minimum and token. K validates the descriptor and advances the shared
+cursor, selects the pairs or triples, schedules merges, computes the
+limits and checks the caller's address width. The only device operations
+are format_features and image_limits in response to K probe requests.
+The original 2D GvFormatSnapshot remains unchanged.
