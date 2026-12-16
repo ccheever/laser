@@ -42,9 +42,9 @@ def run(level,name,args,cwd=work,reject=False,allow=False):
     elif reject:
         entry['refused']=bool(proc.returncode and m and 'FAIL test_cli_' in out)
     if not (entry['refused'] if reject else proc.returncode==0):
-        ev['failed_steps'].append(name)
+        if not allow: ev['failed_steps'].append(name)
         entry['error']=clean(out)[-1800:]
-        print(entry['error'])
+        if not allow: print(entry['error'])
         if not allow: raise SystemExit(1)
     return out
 
@@ -169,6 +169,14 @@ def harness(bench=False):
         for index,name in enumerate(entries,1):
             run(2,'skip_'+name,['./harvest','skip',oracle/'vectors.tsv',str(index)],reject="skip")
             run(2,'replace_'+name,['./harvest','skip',oracle/'vectors.tsv',str(index+len(entries))],reject="skip")
+            run(2,'substitute_'+name,['./harvest','skip',oracle/'vectors.tsv',str(index+2*len(entries))],reject="skip")
+        ev['bypass']={'entries':len(entries), 'refused':sum(bool(row.get('refused')) for row in ev['rungs']['2'])}
+        assert ev['bypass']['refused']==3*len(entries)
+        timings=run(2,'lint_scale',['./harvest','scale'])
+        columns=['buttons','rows','rust_ns','k_ns']
+        ev['lint_scale']=[dict(zip(columns,map(int,line.split()))) for line in timings.splitlines()]
+        assert [x['buttons'] for x in ev['lint_scale']]==[1000,4000,16000,32000]
+        print(ev['lint_scale'])
         count=1000000
         out=run(2,'generated',['./harvest','generate',str(count)])
         ev['generated']={name:int(n) for name,n in re.findall(r'^checked (\w+) (\d+)$',out,re.M)}
@@ -259,7 +267,7 @@ def main():
         else:
             assert source.count(before)==1,before
             body=source.replace(before,after)
-        groups={"catalog":["catalog"],"fragments":["fragments"],"members":["members"],"memo":["memo"],"text_leaf":["text_leaf"],"turn":["turn"],"live":["live"],"projection":["projection"],"batch":["batch"],"flags":["flags"],"leases":["leases"],"leaf":["leaf"],"slot":["slot"],"clock_back":["clock"],"clock_local":["clock"],"half_point":["lint"],"fraction":["lint"],
+        groups={"nan_edge":["lint"],"negative_zero":["lint"],"bare_cr":["facts"],"catalog":["catalog"],"fragments":["fragments"],"members":["members"],"memo":["memo"],"text_leaf":["text_leaf"],"turn":["turn"],"live":["live"],"projection":["projection"],"batch":["batch"],"flags":["flags"],"leases":["leases"],"leaf":["leaf"],"slot":["slot"],"clock_back":["clock"],"clock_local":["clock"],"half_point":["lint"],"fraction":["lint"],
                 "list_lint":["lint"],"field_wrap":[],"font_scale":["facts"],"resource":["resource"],"scope":["scope"],"calc_infinite":["dimension"],"dimension":["dimension"],"frames":["frames"],"preorder":["preorder"],"request":["request"],"finite":["finite"],"schedule":["schedule"],"closure":["closure"],"ratio":["measure"],"order_tie":["tree"],"scroll":["lint"],"zero":["lint"],"midi_grant":["facts"],"viewport":["facts"],"page":["page"],"surface":["facts"],"activity_token":["activities"],"sent":["midi"],"page_key":["clock","store","ready"],"clock_seed":["clock"],"readiness":["ready"]}[name]
         path='fault_'+name+'.lsrk'
         (stage_dir/path).write_text(body+replay('\n'.join(x for x in vectors.splitlines() if x.split('\t')[0] in groups)))

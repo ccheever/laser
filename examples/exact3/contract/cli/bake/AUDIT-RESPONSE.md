@@ -1,5 +1,49 @@
 # Bake audit response
 
+## Independent review at 31a620780c
+
+The reviewer found no different answer on the original code. The four
+complete sources and three partial sources stay at rung 2.
+
+* **F1, a12.** The Rust probe lends the original lint body a scroll
+  with edges 100, NaN and 40, then replaces NaN with 120. It checks
+  both the warning and silence. Only the layout service is replayed.
+  The named fault `nan_edge` loses the finite maximum and fails replay.
+* **F2.** A parent link per row forms the preorder stack. Each row
+  enters and leaves it at most once. The forward pass inherits hidden
+  and placeholder state and folds direct child edges. The reverse pass
+  propagates image and canvas descendants. Diagnostics still follow
+  preorder. Time is linear in rows and their data, with one K arena.
+  The new `lint_scale` command compiles 1,000 through 32,000 hidden
+  buttons, verifies both answers and records medians of five calls.
+  On the same machine before the edit, K took 331 and 1,118 ms at
+  16,000 and 32,000 buttons. The first corrected run took 3.14 and
+  9.99 ms. Rust includes layout, K starts with the packed frame loan.
+* **Missing node.** The adapter skips absent IDs and writes the actual
+  emitted count. The probe inserts three absent IDs before, between
+  and after valid nodes and checks the entire loan against the clean one.
+* **a4 and a7.** Signed-zero viewport pairs and MIDI grants containing
+  `x\rdevice.midi` versus `x\ndevice.midi` now run in fixed replay.
+  `negative_zero` and `bare_cr` both failed the focused Wasm replay.
+  The other eight non-equivalent reviewer mutations were already refused.
+* **a11.** [The equivalence ledger](mutation-survivors.tsv) records
+  the undecodable join. Neither range can end before a visited PC.
+* **Vendor drift.** Refreshed decode and viewport from the plan owners.
+  Joined output compared equal before and after the three unused
+  declarations changed. The base text module matches snapshot 007.
+* **Sweep.** The two files with changed replay cases had 80 faults.
+  The focused stage refused 68 and the full Wasm check refused nine
+  more. Invalid property keys and invalid UTF-8 in the layout error
+  now refuse the remaining three. See [seeds](oracle/review-seeds.tsv)
+  and [rechecks](oracle/review-recheck.tsv).
+* **Adapter and integration controls.** Each entry is checked against
+  the raw return, including a control substituting the recorded Rust
+  answer after a changed K byte. Growing byte outputs saturate at
+  u32::MAX. The integration comparison checks the failure multiset,
+  suite counts and exits, retaining both raw failures in evidence.
+
+## Earlier review
+
 This response records the campaign on 91ed8193. See [the current
 report](REPORT.md) for the subsequent compiler run and [the per-file
 table](oracle/mutation-files.tsv) for changes to the mutation results.

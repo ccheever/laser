@@ -43,6 +43,7 @@ for (const line of vectors) {
   }
 }
 console.log("Wasm vectors",vectors.length)
+if (process.argv[3] === "fast") process.exit(0)
 // Invalid loans are an ABI concern. A Rust Plan cannot represent these.
 function malformed(kind, input) {
   pos = start+8
@@ -459,6 +460,10 @@ for(const badLocale of [false,true]){
 const invalidPage=Buffer.from(vectors.find(x=>x.startsWith("page\t")).split("\t")[1],"hex")
 invalidPage.writeUInt32LE(0xffffffff,88)
 malformed("page_answer",invalidPage)
+const invalidKey=Buffer.from(press)
+invalidKey.writeUInt32LE(0xffffffff,192+invalidKey.readUInt32LE(104+84)+4)
+malformed("lint_at",invalidKey)
+malformed("lint_at",Buffer.concat([Buffer.alloc(16,255),Buffer.of(0xff)]))
 const prop=Buffer.from(press)
 prop.writeUInt32LE(0xffffffff,192+prop.readUInt32LE(104+84)+12)
 malformed("lint_at",prop)

@@ -41,3 +41,6 @@ projection	v: cli_view_site_get(sites:, view: key)	v: cli_view_site_get(sites:, 
 batch	v: as_u32(node>>32))	v: as_u32(node>>31))
 leases	v: payload.len)	v: payload.len+1)
 flags	d[4*key+column]=value	d[4*key+column]=0
+nan_edge	if edge>extent: extent=edge	if not (edge<=extent): extent=edge
+negative_zero	if bits>=2147483648: q=cli_bake_add	if bits>2147483648: q=cli_bake_add
+bare_cr	if cp==10:	if cp==10 or cp==13:

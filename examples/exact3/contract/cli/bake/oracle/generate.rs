@@ -46,7 +46,15 @@ pub fn compare(kind: &str, s: &[u8], expected: &[u8]) -> bool {
     let (index, f) = writer(kind);
     let mut dst = vec![0xa5; expected.len() + 1];
     let n = expected.len();
+    let observe = cli_k::OBSERVE.load(Ordering::Relaxed);
+    if observe {
+        *cli_k::RUST.lock().unwrap() = expected.to_vec();
+    }
     let result = f(s, &mut dst[..n]);
+    if observe {
+        let raw = cli_k::RAW.lock().unwrap().take();
+        assert_eq!(raw, Some((index, n as i64, dst[..n].to_vec())), "entry={kind} case=raw");
+    }
     if !matches!(result,Ok(k) if k==n as i64)
         || dst[n] != 0xa5
         || !agrees(kind, &dst[..n], expected)
@@ -72,6 +80,11 @@ fn decode(s: &str) -> Vec<u8> {
         .collect()
 }
 pub fn skip(path: &str, which: usize) {
+    let cap = u32::MAX as usize;
+    assert_eq!(cli_k::grow(cap/2), cap-1);
+    assert_eq!(cli_k::grow(cap/2+1), cap);
+    assert_eq!(cli_k::grow(cap-1), cap);
+    cli_k::OBSERVE.store(true, Ordering::Relaxed);
     cli_k::SKIP.store(which, Ordering::Relaxed);
     GENERATE.store(true, Ordering::Relaxed);
     for line in std::fs::read_to_string(path).unwrap().lines() {
