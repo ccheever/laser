@@ -140,8 +140,8 @@ apple/tool/tests/coretext_measure_parity.rs,412,test,untouched,0,,appearance pen
 apple/tool/tests/counted_loader.rs,154,test,untouched,0,,core pending
 apple/tool/tests/date_picker.rs,80,test,replayed,2,controls/control_hooks.lsrk controls/append.lsrk,Both original tests passed. Both release plans reach K. Supplemental K-generated datePickerFace serves all three time zones with the original Swift assertions. Swift owns date conversion.
 apple/tool/tests/delivery_simulator.rs,870,test,untouched,0,,distribution pending
-apple/tool/tests/dialog_access.rs,188,test,untouched,0,dialogs/access.lsrk,Fourteen request vectors passed. Contract admission replay pending.
-apple/tool/tests/dialog_popover_anchor.rs,653,test,replayed,1,dialogs/commands.lsrk,Compiled all three original input variants from K commands. Spawn compared without UIKit. Combined check pending.
+apple/tool/tests/dialog_access.rs,188,test,replayed,2,dialogs/access.lsrk admission/job.lsrk dialogs/oracle/admission.jsonl,The original loop supplied six contract inputs. K matched admission and all fourteen product and XCTest requests. Live accessibility and screen reader observations remain untested.
+apple/tool/tests/dialog_popover_anchor.rs,653,test,replayed,2,dialogs/commands.lsrk,Compiled all three Swift input variants using K arguments and compared all three spawn requests. No live popover or negative seed observation.
 apple/tool/tests/fields.rs,269,test,untouched,0,,fields pending
 apple/tool/tests/fields/completed.rs,1140,test,untouched,0,,fields pending
 apple/tool/tests/fields/xctest.rs,43,test,untouched,0,,fields pending
@@ -170,7 +170,7 @@ apple/tool/tests/list/measurement.rs,530,test,untouched,0,,lists pending
 apple/tool/tests/list/row_recycle.rs,879,test,untouched,0,,lists pending
 apple/tool/tests/list/scroll_generation.rs,94,test,untouched,0,,lists pending
 apple/tool/tests/list/window_work.rs,169,test,untouched,0,,lists pending
-apple/tool/tests/modal_dialog_animations.rs,1494,test,replayed,1,dialogs/commands.lsrk,Compiled 34 probes from K commands. Compared 55 launch requests without UIKit. Combined check pending.
+apple/tool/tests/modal_dialog_animations.rs,1494,test,replayed,2,dialogs/commands.lsrk,Compiled all 34 Swift probes using K arguments. Compared 34 signing and 55 launch requests. No live race or retention observation.
 apple/tool/tests/motion_ios.rs,255,test,untouched,0,,windows pending
 apple/tool/tests/motion_ios/probe.rs,1442,test,untouched,0,,windows pending
 apple/tool/tests/motion_ios/probe_round3.rs,1183,test,untouched,0,,windows pending

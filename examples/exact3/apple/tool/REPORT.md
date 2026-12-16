@@ -7,18 +7,18 @@ The 34 groups account for all 274 assigned files and 117,666 Rust lines.
 
 | Highest rung | Catalogue files | Catalogue lines | All files | All lines |
 | --- | ---: | ---: | ---: | ---: |
-| 0 | 0 | 0 | 196 | 87,410 |
-| 1 | 0 | 0 | 6 | 3,670 |
-| 2 | 8 | 3,901 | 72 | 26,586 |
+| 0 | 0 | 0 | 195 | 87,222 |
+| 1 | 0 | 0 | 4 | 1,523 |
+| 2 | 8 | 3,901 | 75 | 28,921 |
 | 3 | 0 | 0 | 0 | 0 |
 | 4 | 0 | 0 | 0 | 0 |
 
 All four catalogue source files are complete at rung 2. All four test files
 have replayed inputs. All requested shared interfaces are published or adopted.
 Across the crate 29 files are complete (10,936 lines), 10 partial (5,700 lines)
-and 39 replayed (13,620 lines). The remaining 196 files are untouched.
+and 40 replayed (13,808 lines). The remaining 195 files are untouched.
 The supplemental device publication and post-recovery audit finished.
-The full crate check and the dialog admission comparison are in progress.
+The full crate check and a fresh Swift rebuild are in progress.
 Rung 3 remains open. The stock Swift
 size ratchet and iOS diagnostic mismatch still fail. Simulator qualification
 needs an isolated service. The process test targeting PID 1 stays excluded.
@@ -1867,3 +1867,19 @@ requests, 55 launches, three spawns and the 14 accessibility build and test
 requests. The expanded 241-case suite passed on each native arm and Wasm.
 Lean approved 104 of 123 standalone library sites. The cursor and admission
 checks have no live simulator observations.
+
+## Dialog input replay at rung 2
+
+All three files have replayed inputs. The Rust recorder accepted all
+six accessibility plans. The three original contract files produced
+three distinct plans, each observed in both development and release.
+The release build with no Rust checkout available passed 241 request
+and boundary checks and six plan comparisons per arm, including Wasm.
+The two 40-fault sweeps refused all 80 changes without timeouts. See
+dialogs/oracle/no-rust.json and dialogs/oracle/sweeps.json. No UI
+assertion or simulator seed result is counted as passed.
+
+I first pointed the joined checker at the scoped read receipt. It
+stopped with "Joined graph: 'shared_interfaces'" because the receipt
+contained no shared tests. The rerun uses the complete 519-source
+receipt for input validation.

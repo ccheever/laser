@@ -1,4 +1,4 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-apple/tool/tests/dialog_access.rs,188,test,untouched,0,access.lsrk,Fourteen request vectors passed. Contract admission replay pending.
-apple/tool/tests/dialog_popover_anchor.rs,653,test,replayed,1,commands.lsrk,Compiled all three original input variants from K commands. Spawn compared without UIKit. Combined check pending.
-apple/tool/tests/modal_dialog_animations.rs,1494,test,replayed,1,commands.lsrk,Compiled 34 probes from K commands. Compared 55 launch requests without UIKit. Combined check pending.
+apple/tool/tests/dialog_access.rs,188,test,replayed,2,access.lsrk ../admission/job.lsrk oracle/admission.jsonl,The original loop supplied six contract inputs. K matched admission and all fourteen product and XCTest requests. Live accessibility and screen reader observations remain untested.
+apple/tool/tests/dialog_popover_anchor.rs,653,test,replayed,2,commands.lsrk,Compiled all three Swift input variants using K arguments and compared all three spawn requests. No live popover or negative seed observation.
+apple/tool/tests/modal_dialog_animations.rs,1494,test,replayed,2,commands.lsrk,Compiled all 34 Swift probes using K arguments. Compared 34 signing and 55 launch requests. No live race or retention observation.
