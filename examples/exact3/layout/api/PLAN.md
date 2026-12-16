@@ -261,3 +261,10 @@ per requested path in order, exit 0, ok true and every test passed.
 Imported test functions run only if the containing file is itself named.
 Seeded failures require complete entries too. Invalidated runs must be
 repeated. The native timeout for lead suites is 3,600,000 ms.
+
+For a consumer of shared/postings.lsrk, name the generated public
+module exchange.lsrk and pass that name as the module argument to
+consumer. This also permits shared/fields.lsrk, the field undo
+operations, to be a sibling. Both the entry and posting module must
+refer to the same generated declarations. The production join without
+these siblings keeps the existing fields.lsrk name.

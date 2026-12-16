@@ -1541,3 +1541,28 @@ tree/oracle/run_tree.py line 169 raises AssertionError at
 tree/oracle/compiler-pin still names 91ed8193. Set that file to
 3214567e49a7c269f30b969994aa3e2fde1541a2. Rerun ./tree/check.sh and
 commit the evidence from the new compiler. Preserve both pin assertions.
+
+## ShapeResult and posting payloads
+
+### jobs
+
+Import LaPosting, LaPostedShape, la_post_new, la_post_add, la_post_seal,
+la_post_find, la_post_receive, la_post_finish, la_post_answer,
+la_post_retain and la_post_release from postings.lsrk. These replace
+the Rust payloads in Posting, PendingShapes, CheckingShape and the
+frame's ShapeResult references. The existing la_job_post cursor and
+la_session_shape_* directory still govern scheduling and delivery.
+Finish the posting cursor before issuing tickets. Use the arena id
+for both input and successful run, even for id zero. The session test
+in oracle/storage/postings_tests.lsrk uses two replies with a reused
+pending slot, including an invalid glyph and provisional frame.
+
+### text
+
+Use the exchange.lsrk recipe in PLAN.md. Read LaPostedShape.input
+through la_shape_input_request. Its paragraph id and text span borrow
+the original session byte store. Read LaPostedShape.run using the
+five-word glyph and one-byte flag loans already used by the text
+group. These fields replace the host's input and reply directories.
+la_post_empty and la_post_failed construct the empty run and failure.
+Keep the backing loans until la_post_release returns 2.

@@ -1988,3 +1988,23 @@ Copying the original count and comparison flag on failure leaves them
 unchanged. Both survivors are recorded in mutation-survivors.tsv. The
 20 published implementations now detect 760/771 seeded faults, with
 eleven equivalent survivors.
+
+## Shape posting and delivery
+
+The shared harness now imports the frozen record closure in one
+exchange.lsrk. Both the entry and the posting sibling use these types.
+The posting arena keeps the full ShapeInput, ShapeTicket, ShapedRun
+and ShapeResult alongside its frame index and hold count. Cache hits
+and invalid inputs need no new ticket. After sealing, search narrows
+by run index before comparing the entire ticket. The existing session
+checker retains its queue, validation budget and publication decision.
+
+The 76-test run compared text's request check and the job checker on
+a valid two-glyph answer and one with an out-of-range final cluster.
+The pending directory reused a slot. The frame received run zero and
+InvalidReply and kept the provisional serial. Changing the input id
+by one failed the witness. All 20 substitutions were detected. Lean
+approved 3,290/4,944 sites with 1,654 residual on each target before
+the additional host failure test. This covers the posting directory.
+The paragraph bytes and glyph backing ranges still require their own
+owners. The arena currently reserves its directory slots until close.

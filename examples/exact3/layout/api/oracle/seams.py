@@ -8,6 +8,7 @@ import re
 import shutil
 import struct
 
+from imports import consumer, modules
 from laser_tests import laser_test
 from run import OUT, build, join, run, verify
 from storage.typed import fixture
@@ -110,6 +111,7 @@ def check():
     bodies=[]
     for path in (p for p in inputs if p.name.endswith("_tests.lsrk")):
         for line in path.read_text().splitlines():
+            if line.startswith('from "exchange.lsrk" import '): continue
             if line.startswith("from "):
                 prefix,names=line.split(" import ")
                 imports.setdefault(prefix,set()).update(names.split(", "))
@@ -132,6 +134,7 @@ def check():
     tests+="\n"+entry_source
     calc_source,calc_count=calculation_test()
     tests+="\n"+calc_source
+    tests+="\n"+Path("oracle/storage/postings_tests.lsrk").read_text()
     tests+="\n"+cli_test()
     # Read unmodified producer declarations. The production join checks
     # their full modules. Focus the consumer here on the borrowed rows.
@@ -139,16 +142,24 @@ def check():
     reads.extend(Path(path).read_text() for path in ["tree/heap.lsrk","tree/storage.lsrk","leaf/table.lsrk"])
     for path,names in [
             ("tree/style",("la_calc_expression_at","la_tree_expression","la_tree_import_calc","la_calc_table_get","la_calc_table_resolve")),
-            ("tree/tree",("la_tree_calc_span","la_layout_tree_calc_table")),
+            ("tree/tree",("la_tree_calc_span","la_layout_tree_calc_table","la_layout_tree_contains","la_layout_tree_epoch")),
             ("tree/order",("la_tree_child",)),
             ("tree/undo",("LaRemovedNode","la_simple_tree_orphan_children","la_simple_tree_restore_children",
                           "la_tree_orphan_end","la_tree_rewind_start")),
             ("tree/fields",("la_tree_copy_text",)),
             ("tree/admission",("la_tree_classify","la_tree_classify_stored")),
-            ("jobs/cold",("LaSolverRegistry","la_solver_registry_new","la_solver_registry_factory",
+            ("jobs/cold",("la_cold_key","LaSolverRegistry","la_solver_registry_new","la_solver_registry_factory",
                           "la_solver_registry_with_guarded_configured_factory")),
-            ("jobs/scheduler",("LaLayoutJob","la_job_none","la_layout_job_new","LaJobFrame",
+            ("jobs/scheduler",("la_job_start_status","la_layout_job_start","LaLayoutJob","la_job_none","la_layout_job_new","LaJobFrame",
                                "la_job_frame_push","la_job_frame_top","la_job_frame_pop","la_job_frame_charge")),
+            ("jobs/shaping",("LA_JOB_GLYPHS","LaJobIssued","la_job_ticket","la_job_shape_is_current",
+                             "la_job_bucket","la_job_ticket_from","la_job_ticket_link","la_job_ticket_same",
+                             "la_job_pending","la_layout_job_deliver_shaping","la_job_chunk","la_job_check_shape",
+                             "la_job_shape_stage","la_job_stage_native","la_job_shape_finish")),
+            ("text/shaper",("la_shape_input_request","la_text_boundary","la_text_range","la_text_finite",
+                            "la_shape_request_is_valid","la_shape_request_accepts_font","la_shape_request_accepts_glyph",
+                            "la_shape_glyph_in_range","la_text_glyph","la_shape_request_accepts")),
+            ("graph/payload",("la_graph_id",)),
             ("jobs/dispatch",("la_job_begin_diff",)),
             ("scene/receipt",("LA_SCENE_NONE","LaReceiptDiffJob","la_receipt_diff_job_new","la_receipt_diff_job_keep",
                               "la_receipt_diff_job_kept","la_receipt_diff_job_drop","la_scene_job_read","la_scene_job_write","la_scene_job")),
@@ -163,8 +174,16 @@ def check():
         for name in names:
             block,=re.findall(r"^(?:pub fn|fn|const|record) "+name+r"\b[^\n]*\n(?:\t[^\n]*\n)*",producer,re.M)
             reads.append(block)
-    source.write_text(tests+"\n"+"\n".join(reads)+"\n"+join(calculation_files()+["leaf/memo.lsrk","observe/observe.lsrk","observe/index.lsrk",
-        "oracle/storage/slots.lsrk","oracle/storage/bookmarks.lsrk"]))
+    # Import the frozen layouts in both the posting module and its users.
+    # The published field undo sibling already uses the name fields.lsrk.
+    shared=Path("shared.lsrk").read_text()
+    private,fields,_=modules(shared)
+    (folder/"exchange.lsrk").write_text(fields)
+    joined=join(calculation_files()+["leaf/memo.lsrk","observe/observe.lsrk","observe/index.lsrk",
+        "shaping.lsrk","oracle/storage/slots.lsrk","oracle/storage/bookmarks.lsrk"])
+    assert joined.startswith(shared)
+    body=tests+"\n"+"\n".join(reads)+"\n"+private+joined[len(shared):]
+    source.write_text(consumer(body,fields,module="exchange.lsrk"))
     names=re.findall(r"^pub fn (test_la_\w+)\(",tests,re.M)
     control=laser_test(source)
     assert control["ok"] and control["passed"]==len(names)>0 and control["fuel_exhausted"]==0
@@ -200,6 +219,7 @@ def check():
              "value[0]=0xffffffff","test_la_stock_slots"),
             ("replace_equality", r"op: action, edit pair:, context: ctx.as_slice\(\), query:, equal: la_trace_key_eq",
              "op: action, edit pair:, context: ctx.as_slice(), query:, equal: la_trace_wrong_eq", "test_la_entry_mask_0"),
+            ("replace_shape_input",r"index: item.index, input: id\)", "index: item.index, input: id+1)", "test_la_post_consumer"),
             ("replace_basis", r"basis: trace\[at\+1\], round: LU_NEAREST",
              "basis: 0, round: LU_NEAREST", "test_la_shared_calculations"),
             ("skip_make",r"make: la_make_slot\)", "make: la_page_declined)", "test_la_stock_slots"),

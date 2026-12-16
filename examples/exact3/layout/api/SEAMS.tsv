@@ -15,7 +15,7 @@ ReceiptDiffJob and held roots	object	layout/api/src/incremental/revalidate.rs,la
 LeafTable save and restore	callback	layout/api/src/incremental.rs,layout/api/src/incremental/rollback.rs,layout/api/src/style/undo.rs	2847	published
 NodeFieldsSnapshot and RemovedNode	payload	layout/api/src/incremental.rs,layout/api/src/incremental/rollback.rs,layout/api/src/style/undo.rs	2847	published
 CalcTable and CalcValue	object	layout/api/src/incremental.rs,layout/api/src/style.rs	2655	published
-ShapeResult and posting payloads	payload	layout/api/src/job.rs,layout/api/src/shaper.rs,layout/api/tests/jobs.rs	2638	open
+ShapeResult and posting payloads	payload	layout/api/src/job.rs,layout/api/src/shaper.rs,layout/api/tests/jobs.rs	2638	published
 LayoutJob queued Write<T>	callback	layout/api/src/job.rs,layout/api/tests/frame_stack.rs,layout/api/tests/jobs.rs	2492	open
 ColdContext and ColdObsSink	object	layout/api/src/job.rs,layout/api/src/job/cold.rs	2420	open
 InlineCacheSlot	object	layout/api/src/job.rs,layout/api/src/lines.rs	2068	open

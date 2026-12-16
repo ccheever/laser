@@ -354,3 +354,36 @@ Keep the existing shared preamble and unit dependencies.
   one row toward that checkpoint. Retain exclusive access during
   rollback. The comparison evaluator remains installed. Discard ids
   from the removed suffix before reusing its space.
+
+## shared/postings.lsrk
+
+This sibling takes the real public record definitions from the PLAN.md
+generator. Place its generated fields module beside postings.lsrk **as
+exchange.lsrk**. Use `consumer(body, fields, module="exchange.lsrk")`
+to generate the entry import. Do not include a second copy of the
+records. The field snapshot sibling shared/fields.lsrk is unrelated.
+
+* Start one Arena[LaPostedShape] per session generation. Call la_post_new
+  with session, generation, job serial, requested frame count and rows.len.
+  Call la_post_add in frame order for each cache miss. The row owns its
+  LaShapeInput and ticket. Leave the suffix exclusive until la_post_seal
+  accepts the completed posting cursor. A cancelled unsealed post releases
+  its inputs without issuing replies.
+* The batch span names the contiguous pending requests. Use each row's
+  index and its zero-based arena id as the frame index and input handle
+  for la_session_shape_post. Publish the entire batch before returning to
+  the host. A sealed batch stays available for late replies.
+* la_post_find uses the run index to search this span and checks every
+  ticket field. A miss returns 0xffffffff. Use the same id for a successful
+  LaShapeResult.run. Failed results carry only 0, 1 or 2 for unavailable,
+  session closed or invalid reply. Use la_post_failed and la_post_empty.
+  On consumption in la_session_shape_receive call la_post_receive once.
+  Lend the stored input and run to the existing checker until terminal.
+  Use la_post_finish for the checked outcome, then la_session_shape_finish.
+  Read frame words with la_post_answer. Zero remains pending.
+* Reserve a la_post_retain for each additional cached or frame reference
+  to a successful run. la_post_release returns 0 for refusal, 1 with other
+  holds and 2 for the last release. On 2 dispose the underlying paragraph,
+  glyph and bitset holds, including a rejected run if present. The text
+  store must keep the original backing ranges immutable while held.
+  Directory indices stay unique until the owner drops its arena.
