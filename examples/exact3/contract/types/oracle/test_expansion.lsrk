@@ -36,7 +36,7 @@ fn ct_expansion_case(src: Slice[u8], operation, status, ambiguous, instances_exp
   var types: FixedArray[u8,512]=fixed_new()
   var items: FixedArray[u32,384]=fixed_new()
   var bytes: FixedArray[u8,1024]=fixed_new()
-  var scratch: FixedArray[u64,2048]=fixed_new()
+  var scratch: FixedArray[u64,4096]=fixed_new()
   let normalized=cs_source_normalize(input: a, rows: rows.as_slice(), cells: cells.as_slice(), ranges: ranges.as_slice(), edges: edges.as_slice(), buf: buf.as_slice(), generation: 2, edit lease: b, edit entries: right, edit links: lb, edit scratch: scratch.as_mut_slice(), edit dst: dst.as_mut_slice(), edit payload: payload.as_mut_slice(), edit spans: spans.as_mut_slice(), edit kinds: types.as_mut_slice(), edit items: items.as_mut_slice(), edit bytes: bytes.as_mut_slice())
   if normalized.status!=0: return false
   var found: Arena[CsAmbiguous]=arena_new(0)
@@ -56,11 +56,14 @@ fn ct_expansion_case(src: Slice[u8], operation, status, ambiguous, instances_exp
   let view=result.view
   if status!=0: return view.sealed==0 and b.revision==0
   if view.sealed!=1 or view.root==view.original or view.instances!=instances_expected: return false
+  return ct_check_root(view:, b:, edit instances:, edit calls:, edit right:, edit lb:, selected: selected[0], captured:, roots:, names:)
+
+fn ct_check_root(view: CsExpandedView, b: CsAstLease, edit instances: Arena[CsInstanceView], edit calls: Arena[CsRetainedCall], edit right: Arena[CsAstEntry], edit lb: Arena[CsAstEdge], selected, captured, roots, names: u32) -> bool:
   var spans_found: u32=0
   for i in 0..<view.instances:
     let instance=cs_expanded_instance(view:, lease: b, edit instances:, index: i)
     if instance.span!=4294967295: spans_found+=1
-    if i>0 and (instance.parent!=0 or instance.component!=selected[0]): return false
+    if i>0 and (instance.parent!=0 or instance.component!=selected): return false
   if spans_found!=captured: return false
   for i in 0..<roots:
     let node=cs_component_view(lease: b, edit entries: right, edit links: lb, node: view.root, index: i)
