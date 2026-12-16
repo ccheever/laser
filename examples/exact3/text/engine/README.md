@@ -430,11 +430,15 @@ input digests, both pins and the tiny-arena probe in [evidence.json](evidence.js
 
 Scaffolding counts exclude generated bindings, locks and copied tests.
 The oracle directories contain 1,622 lines of Rust under adapter/
-and 4,872 other Rust lines, including the timing harnesses. There
-are 5,300 Python lines including staging templates, 2,612 K replay
+and 4,935 other Rust lines, including the timing harnesses. There
+are 5,393 Python lines including staging templates, 2,612 K replay
 and probe lines, 139 native export names, 38 C header lines, 11 C
 lines and 34 JavaScript lines. The nine check scripts total 176
 lines. Each full run records fresh little-endian
 vectors in scratch from the pin, with their digests in evidence.json.
-Set EXACT_UCD_DIR only with the complete pinned external data. The check
+The six local Unicode conformance tests run through the K window
+scanner and direction owner. [Case-specific faults](skips.json)
+exercise 15 calls across those tests. The four external tests remain
+ignored in a default run. Set EXACT_UCD_DIR only with the complete
+pinned external data. The check
 verifies its listed digests before running the additional four cases.

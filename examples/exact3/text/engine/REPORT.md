@@ -29,8 +29,8 @@ replayed, six have partial coverage and one supplies fixtures.
 |---|---:|---:|---:|---:|
 | 0 | 1 | 30 | 1 | 89 |
 | 1 | 0 | 0 | 0 | 0 |
-| 2 | 0 | 0 | 1 | 229 |
-| 3 | 23 | 12633 | 11 | 3949 |
+| 2 | 0 | 0 | 0 | 0 |
+| 3 | 23 | 12633 | 12 | 4178 |
 | 4 | 0 | 0 | 0 | 0 |
 | Total | 24 | 12663 | 13 | 4267 |
 
@@ -123,7 +123,8 @@ It called Laser verify and build once per target with Lean. The guard
 blocked Cargo, rustc and Laser tests. The full check, including
 Rust, generated cases and injected faults, took 1,698.42 seconds.
 The joined source, native object and Wasm binary matched the
-combined check byte for byte. All 78
+combined check byte for byte. Repeating the guarded build at
+8e2466f5f7 took 20.00 seconds and reproduced the same files. All 78
 frozen records crossed sibling calls as arguments, editable arguments,
 results and pairs of editable rows. Both transport builds approved
 838 sites with zero residuals.
@@ -150,7 +151,11 @@ changes above.
 
 Stock and integrated suites each passed 81 default engine tests,
 three additional release tests, three balance tests and 12 typeset
-tests. The four external Unicode tests remain unavailable.
+tests. The six local Unicode tests are part of the default 81.
+They now have [15 case-specific checks](skips.json) of the scanner,
+direction and line calls. All 15 detected the omitted call. This
+places the local portion at rung 3. The four external Unicode tests
+remain unavailable, so the file stays partial.
 The harness matched 325 supplemental values and observed all 139
 required returns. [Fault injection](skips.json) rejected 139 skipped
 calls and seven wrong answers. They cover four scanner modes, the
@@ -173,6 +178,10 @@ The full wrapper passed again in 56.18 seconds.
 After the mapped source and allocation checks landed locally, the
 wrapper passed in 47.73 seconds with 22 cap tests, 337 LLP documents,
 2,475 references and zero unchecked references.
+After the Unicode checks were added, reference validation exceeded
+the wrapper deadline. The [standalone check](BLOCKERS.md#repository-gate-on-3214567e)
+passed in 62.67 seconds. The full wrapper passed on retry in 55.93
+seconds with the same 60-second budget.
 
 ## Cost and blockers
 
@@ -290,5 +299,5 @@ Each group has a disjoint coverage table. Paths omit text/engine/.
 | `tests/prepared_footprint.rs` | prepare | test | 225 | replayed | 3 |
 | `tests/streaming_edits.rs` | edit | test | 444 | replayed | 3 |
 | `tests/support/mod.rs` | core | test | 89 | untouched | 0 |
-| `tests/unicode_conformance.rs` | core | test | 229 | partial | 2 |
+| `tests/unicode_conformance.rs` | core | test | 229 | partial | 3 |
 | `tests/walk_and_tight.rs` | walk | test | 644 | replayed | 3 |

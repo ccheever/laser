@@ -121,6 +121,21 @@ The original requirement for both owner bits remains in force.
 
 ### Repository gate on 3214567e
 
+After adding the Unicode dispatch checks, all 22 cap tests and
+the issue check passed. The reference step reached the deadline.
+
+```text
+LLP references and metadata: spawnSync python3 ETIMEDOUT
+Gate exceeded its 60-second budget.
+
+2 check(s) failed in 60.01s.
+```
+
+Standalone reference validation passed in 62.67 seconds.
+The unchanged wrapper passed on retry in 55.93 seconds. It
+checked 2,475 references across 337 LLP documents with zero
+errors and zero unchecked references.
+
 With the new mapped source and benchmark files staged,
 `npm run check` passed in 47.73 seconds. All 22 cap tests passed.
 The reference check read 337 LLP documents and 2,475 references,

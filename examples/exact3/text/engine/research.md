@@ -1918,3 +1918,34 @@ the control variation in both runs. Do not promote these paths.
 Preserve the checked comparison and rerun it after the producers
 change their storage. The lane brief excludes reviewers, leaving the
 Astra 6.3, Fable and Neon seats open. This is the author's assessment.
+
+## Local Unicode conformance
+
+The prior coverage row recorded only differential segmentation
+vectors. The full integration now runs six unmodified tests at the
+pin. The stock, integrated and fault builds have identical test
+source bytes. The default runs both report six successes and four
+ignored external cases. The latter require the complete Unicode
+18.0.0 files and their pinned hashes.
+
+The [case-specific fault check](oracle/skip.py) first requires all
+six named controls to pass. It then selects exactly one test and
+omits one K call before dispatch. The process has to fail, name that
+call in its refusal marker and report a failed test.
+
+| Local test | Inputs | Calls individually refused |
+|---|---|---|
+| grapheme_break | 10 rows | Window open and step |
+| line_break | 47 rows | Window open and step |
+| bidi_classes | 499 rows and 777 paragraph modes | Direction start, read and line copy |
+| bidi_characters | 191 rows | Direction start, read and line copy |
+| harness_rejects_seeded_rule_failures | Incorrect segmentations and levels | Direction start, read and line copy |
+| bracket_stack_overflow_discards_preceding_pairs | 63 and 64 openers | Direction start and read |
+
+The bracket case inspects paragraph classes directly. Omitting a
+line copy had no effect in the exploratory run because that case
+never requests a visual line. The other three bidi cases detected
+the same omission. All 15 applicable omissions were detected.
+These checks reuse entries from the 139-entry audit. They do not
+add distinct exports or increase the 99 passing Rust tests. The
+row stays partial at rung 3 until the external cases run.
