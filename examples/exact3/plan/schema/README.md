@@ -255,3 +255,13 @@ top-level Rust, K, JavaScript and Python files under oracle.
 Only the native adapter runs through Cargo. The Wasm store test calls
 the compiled arena-backed export and checks the bytes before and after
 each call, including refusal and retry.
+
+### Remaining vector loan
+
+With the environment for the full check, run
+`python3 -B repro/compare.py` separately. It tests the same copy,
+edit, swap, take and append sequence in the emitted Rust module and
+in a K consumer of the shared table API. The last step checks the
+compiler refusal for the [arena return](repro/row_loan.lsrk).
+The positive K test keeps storage in one plan session. The Rust API
+can give the caller an independently owned growable vector.

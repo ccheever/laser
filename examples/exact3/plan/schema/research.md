@@ -861,3 +861,35 @@ on the recorded comparisons, 10 accepted and 76 refused.
 The direct probes caught 30 omissions and 30 result changes.
 The driver caught 11 more pairs and matched 11 cancellations.
 Both stock substitutions and all three public surface faults failed.
+
+### Follow-up on the partial row
+
+[observed] After the audit commit 5701e8bffb I rechecked the shared
+publication and the last ownership barrier. Run
+`python3 -B repro/compare.py` with the full check environment.
+The test builds the literal Rows module emitted by stock build/rows.rs.
+Rust clones a loan, materializes the other descriptor, clones the
+owned vector, edits one item, swaps two mutable vectors, takes one
+and appends to the empty replacement. The stock test passed.
+
+[observed] The corresponding K consumer passed on native-o3,
+native-asan-ubsan and Pilot. It imports the published implementation
+and holds both runs in a single arena. A failed copy preserves the
+original cells. The successful copy and two descriptor exchanges
+isolate the edits. A different row width or wire stride prevents the
+exchange. The session retains five cells and the original static
+loan still reads the input. These are separate reproducer results,
+outside the 100-command receipt.
+
+[observed] Returning the caller's arena still fails on this compiler
+with LSR1012. Descriptor exchange works within one session and layout.
+It cannot transfer storage to an unrestricted Rust vector that can
+outlive the session or acquire an independent allocation. The file
+remains partial at rung 2. No production source, mutation input or
+shared declaration changed in this follow-up.
+
+[observed] With the reproducer staged the repository wrapper passed
+budgets, all 22 caps tests and issue format. It stopped after 60.01 s
+with “LLP references and metadata: spawnSync python3 ETIMEDOUT”.
+The independent ref-check passed on the same files with 337 LLP docs,
+2,371 references in 66,345 files, zero errors and zero unchecked.
