@@ -146,3 +146,52 @@ The first one-row measurement with logging enabled was 156096 bytes.
 Repeating that exact test binary without logging gave 155184, over the
 155000 limit. The original measured 149552. Limit tracing to assigned
 test names, preserve the failing test and compare the next full run.
+
+All 34 files under vendor/eval matched the core-eval snapshot at the
+integration head, including the extra EOF blank lines in its nested
+location codec and model. The ordinary diff check therefore flags just
+these two legacy lines. Leave the vendor byte-identical.
+
+## Timing and memory limits
+
+For retained bits the first nine-pair series had median times of
+2,201,042 ns in Rust and 11,135,583 ns in K. The check.sh bench run
+measured 2,402,458 and 1,231,791 ns respectively. The direction reversed
+on this loaded host. See the raw pairs, not just the medians. The
+first-revision test measures live allocations at presentation. The
+list work tests instead count allocations during particular edits.
+The evaluator's test bridge allocates 36,864 bytes across its seven
+initial scratch vectors per execution before growth, value handles
+or plan bytes. One such allocation set exceeds the entire 32,768
+byte one-cell allowance. A reusable provider workspace and value
+loans across the evaluator boundary need work by the provider owners.
+This does not explain the retained-memory delta after execution.
+
+## Final gate
+
+The on-demand route loan and scoped logging reduced the linked unit
+failures from 20 to four. The row-key and delivered-list cases that
+reported a read beyond the item passed. Both doc targets passed when
+the linked build kept its target through rustdoc. The original test
+files had the same hashes in both trees. The 73 original cases passed
+and the second-pass observations matched byte for byte. All five
+native return bypasses failed the intended tests. See evidence.json
+for the exact cases and successful K calls. The only case without a
+runtime return checks the ROLES constant emitted by the catalogue.
+
+The stock and linked candidates agree byte for byte, including the
+83-app header that differs from the pinned ledger. The final gate
+raised `ValueError: linked Cargo results or census differ from the original`
+because the result sets differ. `same_census` is true. BLOCKERS.md gives
+the remaining four plan and one dependent allocation diagnostics.
+Without return tracing all four linked plan failures reproduced,
+including the difference in allocation counts for a conditional row.
+Changing the label from 8 to 2048 bytes increased the measured work
+by 16296 bytes across eight rows, above the allowed increase of 512.
+
+The first three repository checks ran out of the 60-second budget.
+Their output included `spawnSync python3 ETIMEDOUT` and
+`Gate exceeded its 60-second budget.` All four component commands
+passed individually. A subsequent unchanged npm run check passed
+in 27.65 seconds with 22/22 cap tests, issue format and 2305 references
+in 337 LLP documents checked with no errors or unchecked references.

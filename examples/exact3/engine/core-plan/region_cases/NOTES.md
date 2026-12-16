@@ -20,3 +20,9 @@ oracle/adapter/providers.py for a test-only way to request the loan
 at the reached K call. The evaluator adapter's full-width scratch
 allocations also affect byte budgets in the plan list tests. Keep
 these measurements separate from the session-only overlay.
+
+At the initial sizes in vendor/eval/oracle/adapter/bridge.rs:463,
+the seven scratch vectors total 36,864 bytes per execution. That
+exceeds the 32,768 byte one-cell allowance at 100 rows on its own.
+The first-revision live measurement has a separate increase of 5,632
+bytes for both one and 10,000 rows. It needs a retained-store audit.
