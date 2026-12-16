@@ -1,0 +1,56 @@
+pub fn test_lo_storage_route_choices() -> bool:
+	var d: FixedArray[u8,256]=fixed_new()
+	let git=lo_storage_route(index: 0, root: b"", cache: b"", target: b"", build: b"", edit dst: d.as_mut_slice())
+	let expected=b"git\x00rev-parse\x00--show-toplevel\x00--absolute-git-dir"
+	if git!=as_u64(expected.len) or not d.as_slice().eq_at(0,expected): return false
+	let lock=lo_storage_route(index: 1, root: b"/g", cache: b"", target: b"", build: b"", edit dst: d.as_mut_slice())
+	if lock!=21 or not d.as_slice().eq_at(0,b"\x00/g/exact-hourly.lock"): return false
+	let second=lo_storage_route(index: 1, root: b"/g/", cache: b"", target: b"", build: b"", edit dst: d.as_mut_slice())
+	if second!=lock or not d.as_slice().eq_at(0,b"\x00/g/exact-hourly.lock"): return false
+	let t=lo_storage_route(index: 2, root: b"/", cache: b"x", target: b"t", build: b"b", edit dst: d.as_mut_slice())
+	if t!=24 or not d.as_slice().eq_at(0,b"Cargo target directory\x00t"): return false
+	let u=lo_storage_route(index: 3, root: b"/", cache: b"x", target: b"t", build: b"b", edit dst: d.as_mut_slice())
+	if u!=23 or not d.as_slice().eq_at(0,b"Cargo build directory\x00b"): return false
+	let v=lo_storage_route(index: 4, root: b"/", cache: b"x", target: b"t", build: b"b", edit dst: d.as_mut_slice())
+	let cache=b"hourly record directory\x00x/hourly"
+	if v!=as_u64(cache.len) or not d.as_slice().eq_at(0,cache): return false
+	let w=lo_storage_route(index: 14, root: b"/r", cache: b"x", target: b"t", build: b"b", edit dst: d.as_mut_slice())
+	let prep=b"shared preparation directory\x00/r/target/hourly/prebuilt-artifacts"
+	if w!=as_u64(prep.len) or not d.as_slice().eq_at(0,prep): return false
+	if lo_storage_route(index: 15, root: b"/", cache: b"x", target: b"t", build: b"b", edit dst: d.as_mut_slice())!=0: return false
+	var small: FixedArray[u8,1]=fixed_new()
+	small[0]=9
+	return lo_storage_route(index: 1, root: b"/g", cache: b"", target: b"", build: b"", edit dst: small.as_mut_slice())==lock and small[0]==9
+
+pub fn test_lo_storage_report_payload() -> bool:
+	var s: FixedArray[u64,72]=fixed_new()
+	var h: FixedArray[u64,5]=fixed_new()
+	var d: FixedArray[u8,64]=fixed_new()
+	var small: FixedArray[u8,22]=fixed_new()
+	s[0]=20
+	s[4]=56
+	s[7]=4
+	s[8]=2
+	s[19]=3
+	s[30]=64
+	s[64]=0
+	s[65]=1
+	s[68]=1
+	s[69]=3
+	let b=b"xabcyz"
+	let expected=b"8target/hourly/x/abc/yz\x00"
+	let n=lo_storage_report(s: s.as_slice(), listing: b, edit header: h.as_mut_slice(), edit dst: small.as_mut_slice())
+	if n!=as_u64(expected.len) or h[0]!=0 or small[0]!=0: return false
+	let p=lo_storage_report(s: s.as_slice(), listing: b, edit header: h.as_mut_slice(), edit dst: d.as_mut_slice())
+	if p!=n or h[0]!=n or not d.as_slice().eq_at(0,expected): return false
+	s[4]=46
+	let q=lo_storage_report(s: s.as_slice(), listing: b, edit header: h.as_mut_slice(), edit dst: d.as_mut_slice())
+	if q!=n+4 or not d.as_slice().eq_at(as_u32(n),b".yz\x00"): return false
+	s[0]=0
+	s[26]=9
+	s[27]=10
+	s[28]=11
+	s[29]=12
+	h[2]=1
+	let m=lo_storage_report(s: s.as_slice(), listing: b, edit header: h.as_mut_slice(), edit dst: d.as_mut_slice())
+	return m==q and h[1]==9 and h[2]==11 and h[3]==11 and h[4]==12

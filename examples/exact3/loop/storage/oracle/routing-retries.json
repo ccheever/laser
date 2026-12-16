@@ -1,0 +1,12 @@
+{
+  "inputs": "d74fc18ab5142c2b31c012219e8112bc872408b9a704faaf300586753c69ec76",
+  "results": [
+    "test_lo_storage_short_fields",
+    "trap 1",
+    "test_lo_storage_short_fields",
+    "missing precondition refusal",
+    "trap 4, trap 4",
+    "test_lo_storage_exact_report",
+    "test_lo_storage_exact_report"
+  ]
+}

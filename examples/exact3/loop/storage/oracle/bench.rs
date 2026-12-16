@@ -46,7 +46,10 @@ fn generate() {
         "\0",
     ];
     let mut dst = [0; 32000];
-    for i in 0..1_000_000 {
+    let rounds = std::env::args()
+        .nth(2)
+        .map_or(1_000_000, |v| v.parse::<usize>().unwrap());
+    for i in 0..rounds {
         let mut s = String::new();
         for _ in 0..next() % 14 {
             let v = next();
@@ -96,6 +99,31 @@ fn generate() {
             "{i} {log:?}"
         );
         let bytes = [next() as u8, next() as u8, next() as u8];
+        use std::os::unix::ffi::OsStrExt;
+        let mut raw = bytes.to_vec();
+        raw.extend_from_slice(cmd.units[0].as_bytes());
+        let path = std::path::Path::new(std::ffi::OsStr::from_bytes(&raw));
+        let n = lo_storage_debug(0, &raw, &mut dst).unwrap() as usize;
+        assert_eq!(&dst[..n], format!("{path:?}").as_bytes(), "{i}: {raw:?}");
+        let lock = path.join("exact-hourly.lock");
+        let n = lo_storage_route(1, &raw, &[], &[], &[], &mut dst).unwrap() as usize;
+        assert_eq!(&dst[1..n], lock.as_os_str().as_bytes(), "{i}: {raw:?}");
+        raw.retain(|b| *b != 0);
+        let name = std::ffi::CString::new(raw.clone()).unwrap();
+        let n = lo_storage_debug(1, &raw, &mut dst).unwrap() as usize;
+        assert_eq!(&dst[..n], format!("{name:?}").as_bytes(), "{i}: {raw:?}");
+        let mut state = [0; 64];
+        state[0] = 20;
+        state[4] = if i % 2 == 0 { 46 } else { 55 };
+        state[8] = raw.len() as u64;
+        let mut payload = [0; 512];
+        let n = lo_storage_report(&state, &raw, &mut [0; 5], &mut payload).unwrap() as usize;
+        let n = lo_storage_debug(2, &payload[..n], &mut dst).unwrap() as usize;
+        assert_eq!(
+            &dst[..n],
+            format!("{:?}", [name]).as_bytes(),
+            "{i}: {raw:?}"
+        );
         let code = lo_storage_failure_log(&bytes, b"", &mut dst).unwrap();
         assert_eq!(
             code == u32::MAX,
@@ -103,7 +131,7 @@ fn generate() {
             "{i} {bytes:?}"
         );
     }
-    println!("1000000");
+    println!("{rounds}");
 }
 fn main() {
     let arm = std::env::args().nth(1).unwrap();
