@@ -202,3 +202,32 @@ trailing newline, so the final frame replay was requalified with the
 full harness's exact fragment. The aggregate was 552 of 560 refused.
 Lean approved 948 of 1,686 extended sites and 3,233 of 4,839 joined
 sites. Both stock comparisons retained the same outcomes.
+
+## Rendering across the pass boundary
+
+The pass builds an arena of the shared GvView records from unsorted
+view loans. Slots index the records by view identity. Texture indices,
+attachment handles, mip levels and view identities are distinct. The
+first color or depth attachment determines the clamped mip extent.
+The oracle extracts the original mip_size from resources.rs. The new
+pass form calls the draw kernel between the default scissor and end,
+checks the number of admitted commands and returns both sets of counters.
+It checks both rendering profiles. The generated inputs vary every
+viewport, blend and clear component, including signed zeros, infinities,
+subnormals and NaNs. A negative NaN in the Rust viewport result was a
+positive NaN on K. Only the two arithmetic viewport positions compare
+by NaN class. Stored clear and blend words must match bit for bit.
+
+One early render campaign survived suppression of the allocation error
+from the slot table. The bound-result helper now has direct tests for
+failure, unchanged binding, success and full output. The changed helper
+also invalidated the scope dependency. An initial focused render fragment
+had a different trailing newline from the joined test, and the saved
+campaign is for the exact joined bytes.
+
+The full check measured 1,036 fixed vectors and 182 tests on
+each native arm and Wasm, plus 7,000,000 generated comparisons.
+The two controls each refused 18 substitutions. Mutation campaigns
+refused 553 of 560. See mutation-survivors.tsv for the rest.
+Lean approved 974 of 1,727 extended and 3,259 of 4,880 manifest sites.
+The stock and overlay suites retained the same outcomes.

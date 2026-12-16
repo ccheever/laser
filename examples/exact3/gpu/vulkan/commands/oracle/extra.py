@@ -40,7 +40,7 @@ def prepare(data,mode):
     path=Path("oracle/extended-vectors")
     if mode!="record":shutil.copyfile(path,folder/"vectors")
     files=Path("join.txt").read_text().splitlines()[1:]
-    prefix='from "shared.lsrk" import GvSlot\n'+Path("../core/slots.lsrk").read_text()+"\n"
+    prefix='from "shared.lsrk" import GvSlot, GvView\n'+Path("../core/slots.lsrk").read_text()+"\n"
     shutil.copyfile("../shared/view_lease.lsrk",work/"view_lease.lsrk")
     prefix='from "view_lease.lsrk" import GvViewLease, gv_view_lease_release\n'+prefix
     shutil.copyfile("../shared/encoder.lsrk",work/"encoder.lsrk")
@@ -102,7 +102,9 @@ def sweep(file):
         files["view_lease.lsrk"]=Path("../shared/view_lease.lsrk").read_bytes()
         prefix='from "view_lease.lsrk" import GvViewLease, gv_view_lease_release\n'
     if name=="classify":prefix=Path("commands.lsrk").read_text()
-    if name in ("compute","scopes"):
+    if name=="scopes":
+        prefix=prefix.replace("import GvSlot\n","import GvSlot, GvView\n")+Path("render.lsrk").read_text()
+    if name=="compute":
         prefix+=Path("render.lsrk").read_text().split("@export_abi")[0]
     entries=re.findall(r"@export_abi\npub fn (gv_\w+)",source)
     fragments=re.split(r"(?m)(?=^(?:pub )?fn )",(work/"tests").read_text().split("\n\n\n// Refusal tests")[0])

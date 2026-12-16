@@ -311,10 +311,10 @@
   ],
   "laser": "laser 0.1.0 git=3214567e49a7c269f30b969994aa3e2fde1541a2 source=d0b691ae2ebf924be1a74f5bcc5bb5fd1ba437c63c4567e3c6c717d66f3be666",
   "extended_lean": {
-    "approved": 948,
-    "total": 1686,
-    "residual": 738,
-    "sha256": "cd0c55cf6b39b5a42790756baf21b9c1d8d7daf1e3a52772afdbf8f13f48aadd"
+    "approved": 974,
+    "total": 1727,
+    "residual": 753,
+    "sha256": "938fb26a0b04d7d37bbd55799f5067cddf783bfd557b799de6a68659d9b56e2b"
   },
   "extended": {
     "cases": [
@@ -354,17 +354,17 @@
       "gv_commands_retire",
       "gv_preflight_begin"
     ],
-    "sha256": "26f3099ab4adb03b456f3a7aa62a806895ccd9c58636955e6faa2a68eee32cfb"
+    "sha256": "423a14715ca01fdb70127ba7ae8225cda6b27b28885fc5d4828eb648b7c7ca86"
   },
   "extended_replay": {
-    "vectors": 646,
-    "tests": 137,
+    "vectors": 650,
+    "tests": 141,
     "arms": [
       "native-o3",
       "native-asan-ubsan",
       "pilot"
     ],
-    "wasm": 137
+    "wasm": 141
   },
   "extended_mutations": {
     "pool.lsrk": {
@@ -406,9 +406,9 @@
       "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
       "files": {
         "prefix": "f5bbd0de85d140c6df25d6a61da1af95d48517342fe55a39ff87cfeb6d06f229",
-        "render.lsrk": "9168b951fc0f62f7c00e1a57fb9dc7a40a0a36f3354b8b2d0d646fac26594635",
+        "render.lsrk": "7c1d2aba5c7f083b240209c6fed22745edad9084de041c4a3fe27128aa3f24e7",
         "shared.lsrk": "b3c2d672389077c9d9d20b073587090662dea85ddf25359fd7478bad5322c86b",
-        "tests": "f859655973d2e47405fe9f54e5991b1aa8eda2048901535d25d697a130d17393",
+        "tests": "68aeaa98b930ea3ae4fe1e31ab40e9a9bbfe6d0d81ae6dc8cfdae70d98541ef2",
         "wasm.cjs": "6968782d1a26df506dcca2d0b7dc243bfe832cd9f531664fe5a1d7a284bd12a3"
       },
       "command": [
@@ -431,23 +431,17 @@
         "--out",
         "../mutants.tsv"
       ],
-      "inputs_sha256": "b35fe8d14448a6f91e666a989b17ad77334dc3068227819e637e9bf8939e92b0",
+      "inputs_sha256": "29a21b52b1c3e5baa69576f5937ad94a8ed93e951c11c1d558d9af3969475258",
       "seeded": 40,
-      "refused": 38,
-      "fast_refused": 38,
-      "full_runs": 2,
+      "refused": 39,
+      "fast_refused": 39,
+      "full_runs": 1,
       "equivalent": [
         [
-          "33",
+          "36",
           "false",
           "true",
-          "var dirty=false"
-        ],
-        [
-          "92",
-          "layout!=prior or dirty",
-          "true",
-          "if layout!=prior or dirty:"
+          "var dynamic=false"
         ]
       ]
     },
@@ -762,10 +756,10 @@
     "scopes.lsrk": {
       "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
       "files": {
-        "prefix": "00cad55477695eea692275b6991adeb0f09891ed5e4a262ed596a67c2bcdfe0d",
-        "scopes.lsrk": "905f79b9ca7277c8b92e9234f7050814000bdab7c0bbb8e84d93b0177b4d3c51",
+        "prefix": "6c9f059d2345351d40ee97978ca01d853def6e5e79537063fc146a3faa1c56e6",
+        "scopes.lsrk": "c4ee78bf38580b5cee37add2c90cfa56a7f450a5df71356aca211cfdaf986df0",
         "shared.lsrk": "b3c2d672389077c9d9d20b073587090662dea85ddf25359fd7478bad5322c86b",
-        "tests": "5ef98e85a5efc361db203516c74afac78aeb1f2b2a04b3b9aa1771471830c6fc",
+        "tests": "4510234032107d8112547e8388d69c06f5698c6115456205f12da30694457bab",
         "wasm.cjs": "6968782d1a26df506dcca2d0b7dc243bfe832cd9f531664fe5a1d7a284bd12a3"
       },
       "command": [
@@ -788,7 +782,7 @@
         "--out",
         "../mutants.tsv"
       ],
-      "inputs_sha256": "3c7c21c03aaffe38ab8e4ba3cb2d508e3d4107a132b74c55537e9f96591c9d3a",
+      "inputs_sha256": "c139da640abcc52cef1b62340dc28a0aebbf95c7dec43d906a497986b18aad13",
       "seeded": 40,
       "refused": 40,
       "fast_refused": 40,
@@ -892,6 +886,7 @@
       "zero": 1000000,
       "frame": 1000000,
       "image": 1000000,
+      "scopes": 1000000,
       "upload": 1000000
     },
     "refused": [
@@ -918,14 +913,14 @@
   "manifest_graph": {
     "sources": 58,
     "native64": {
-      "approved": 3233,
-      "total": 4839,
-      "residual": 1606
+      "approved": 3259,
+      "total": 4880,
+      "residual": 1621
     },
     "wasm32": {
-      "approved": 3233,
-      "total": 4839,
-      "residual": 1606
+      "approved": 3259,
+      "total": 4880,
+      "residual": 1621
     }
   },
   "integration": {
@@ -972,11 +967,11 @@
     "rung3": false
   },
   "totals": {
-    "vectors": 1032,
-    "tests": 178,
-    "wasm": 178,
+    "vectors": 1036,
+    "tests": 182,
+    "wasm": 182,
     "seeded": 560,
-    "refused": 552,
+    "refused": 553,
     "bypasses_refused": 18
   }
 }

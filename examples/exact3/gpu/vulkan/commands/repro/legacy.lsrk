@@ -1,0 +1,9 @@
+// Lookup works with an externally supplied identity. The miss needs
+// the legacy owner's compatible render pass and framebuffer creation.
+from "pass_cache.lsrk" import GvPassCacheRow, gv_pass_cache_find
+
+pub fn gv_commands_legacy_loan(rows: Arena[GvPassCacheRow], key: u64) -> u64:
+	facets fuel
+	let i=gv_pass_cache_find(rows:, kind:1, identity:key)
+	if i==rows.len: return 0
+	return rows.at(i).handle

@@ -75,9 +75,10 @@ original three exports retain their lead-defined short-input results.
 A pass contains a twelve-word header followed by seven-word rows.
 The input end and output event count occupy words zero and one.
 The render walk receives pipeline and binding metadata. The scopes
-walk receives resolved attachments, sampled reads and per-group
-dependencies. Dispatch the draw trace inside the scopes begin/end
-pair. Compute uses the same event width. The frame planner takes a
+walk resolves unsorted view loans, sampled reads and per-group
+dependencies. Word 8 counts view rows and word 9 optionally points
+to the draw span. The combined walk emits the draw trace after the
+default scissor and before ending the pass. Compute uses the same event width. The frame planner takes a
 thirteen-word header, unsorted picture rows and command rows, each
 twelve words, and emits four-word events. K builds a sorted GvPictureEntry arena
 and retains acquisition ordinals for readback. It scans for matching
@@ -130,9 +131,9 @@ The K tests import the lead's slots, device geometry, view and encoder
 leases and the admission pass checks. No new dependency snapshot is
 maintained here. See [NOTES.md](NOTES.md) for missing connections.
 
-There are 1,122 production K lines. Scaffolding includes
-1,568 Rust fixture lines, 95 generator lines, 220 adapter lines,
-96 other Rust lines including the benchmark, 416 K guard lines,
-489 Python lines, 24 JavaScript lines and 26 shell lines.
+There are 1,182 production K lines. Scaffolding includes
+1,594 Rust fixture lines, 124 generator lines, 220 adapter lines,
+109 other Rust lines including the benchmark, 476 K guard lines,
+492 Python lines, 24 JavaScript lines and 26 shell lines.
 These counts exclude generated bindings, extractions, reproducers,
 vectors, saved reports and the parent harness.
