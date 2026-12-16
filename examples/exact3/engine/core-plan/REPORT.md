@@ -13,7 +13,7 @@ join. A mutable arena loan across ordinary modules now works. See BLOCKERS.md.
 All 115 paths remain in their original groups. The lead keeps session
 with 6,536 production K lines. The index handoff preserves 1,770
 production K lines in place. All 21 other groups are open and every
-group is ready. Shared modules contain 2,779 production lines.
+group is ready. Shared modules contain 2,845 production lines.
 Eighteen collaborator directories have landed through 6af607bf61. The
 lead answered their notes without changing the shared layout. All
 521 vendored K files and four bridge files match upstream. All
@@ -3131,3 +3131,10 @@ three-arm passed 3/3 and Node on wasm32 passed 3/3, LEAN 177/257.
 This covers 36 column combinations, refusal, stale identity and shared
 plan release. CLI Handler IDs refer to the plan handler table, verified
 at check_admit.rs. Downstream adoption has not been measured.
+
+### Engine-scoped settings
+
+Native three-arm and wasm32 each passed 1/1 engine/store lifetime
+scenario, LEAN 183/267. This publishes the requested 1,424-line
+Apple settings interface. Host callbacks and reference destruction
+remain provider operations.

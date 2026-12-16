@@ -1,0 +1,44 @@
+from "types.lsrk" import CpLinks, CpAdmitted
+from "admission_types.lsrk" import CpBootCursor
+from "product_types.lsrk" import CpProductKey, CpEngineProduct, CpStyleColumn
+from "product.lsrk" import cp_style_column, cp_product_new, cp_product_take, cp_product_answer, cp_product_close
+from "plan_ref_types.lsrk" import CpPlanAllocation
+from "settings_types.lsrk" import CpRootSettings
+from "host_settings_types.lsrk" import CpHostSettings
+from "host_settings.lsrk" import cp_product_settings, cp_host_settings, cp_host_batch, cp_host_request, cp_host_answer, cp_host_release
+
+pub fn test_cp_host_binding() -> bool:
+	facets no_gc, fuel
+	var slots: Arena[CpPlanAllocation]=arena_new(0)
+	var released: FixedArray[u32,2]=fixed_new()
+	let key=CpProductKey(engine: 7, generation: 1, image: 3)
+	var stale=key
+	stale.engine=8
+	let links=CpLinks(product: 17, clipboard: 0, style_column: ~0, property_mask: 0, body: 1, opcodes: 2, layout: 3, run: 0, styles: 4, routes: 5, regions: 6, clips: 7, data: 0, fetches: 8, theme: 9, columns: 0, native: 10)
+	var p=cp_product_new(key:, table: 2, links:, host: cp_style_column(tag: 0), generic: false, style_flags: 0, schedule: false)
+	if cp_product_settings(edit product: p, key:, store: 9, edit released: released.as_mut_slice()): return false
+	let id=cp_product_take(edit product: p, key:, edit slots:, source: 0, borrowed: false, handle: 0, payload: 99)
+	if cp_product_answer(edit product: p, key:, reply: 2, counts: 8)!=3: return false
+	if cp_product_answer(edit product: p, key:, reply: 3, counts: 8)!=4: return false
+	if cp_product_settings(edit product: p, key: stale, store: 9, edit released: released.as_mut_slice()): return false
+	if not cp_product_settings(edit product: p, key:, store: 9, edit released: released.as_mut_slice()) or released[0]!=0: return false
+	var host=cp_host_settings(product: p, key:)
+	if not cp_product_settings(edit product: p, key:, store: 10, edit released: released.as_mut_slice()) or released[0]!=9: return false
+	var rows: FixedArray[u64,3]=fixed_new()
+	rows[0]=0x300000001
+	rows[1]=0x100000000
+	rows[2]=9
+	if not cp_host_batch(edit host:, key:, save: false, committed: false, size: 3): return false
+	if cp_host_request(edit host:, key:, rows: rows.as_slice())!=1 or host.cursor.slot!=0: return false
+	if cp_host_release(edit host:, key:, edit released: released.as_mut_slice()): return false
+	if cp_host_answer(edit host:, key:, plan: id, store: 10, slot: 0, present: true, conforms: true)!=3: return false
+	if cp_host_answer(edit host:, key:, plan: id, store: 9, slot: 0, present: true, conforms: true)!=1: return false
+	if cp_host_request(edit host:, key:, rows: rows.as_slice())!=0: return false
+	for i in 0..<2:
+		if not cp_host_batch(edit host:, key:, save: true, committed: i==1, size: 3): return false
+		if cp_host_request(edit host:, key:, rows: rows.as_slice())!=2*i: return false
+	if cp_host_answer(edit host:, key:, plan: id, store: 9, slot: 0, present: false, conforms: false)!=2: return false
+	if not cp_host_release(edit host:, key:, edit released: released.as_mut_slice()) or released[0]!=9: return false
+	if cp_host_release(edit host:, key:, edit released: released.as_mut_slice()): return false
+	if not cp_product_close(edit product: p, key:, edit slots:, edit released: released.as_mut_slice()): return false
+	return released[0]==99 and released[1]==10

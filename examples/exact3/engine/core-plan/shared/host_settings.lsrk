@@ -1,0 +1,59 @@
+from "types.lsrk" import CpLinks, CpAdmitted
+from "admission_types.lsrk" import CpBootCursor
+from "admission.lsrk" import cp_admitted_set_root_settings
+from "product_types.lsrk" import CpProductKey, CpEngineProduct
+from "product.lsrk" import cp_product_same, cp_product_lend
+from "settings_types.lsrk" import CpRootSettings
+from "settings.lsrk" import cp_settings_start, cp_settings_next, cp_settings_answer
+from "host_settings_types.lsrk" import CpHostSettings
+
+// Transfer a retained store reference into the admission. The old
+// reference must be released even if the two ids happen to be equal.
+pub fn cp_product_settings(edit product: CpEngineProduct, key: CpProductKey, store: u32, edit released: Slice[u32]) -> bool:
+	facets no_gc
+	if released.len==0 or not cp_product_same(a: product.key, b: key): return false
+	var boot=product.boot
+	if not cp_admitted_set_root_settings(edit boot:, store:): return false
+	released[0]=product.boot.entry.settings
+	product.boot=boot
+	return true
+
+// A session retains a snapshot. Later changes on the admission only
+// affect future boots. An absent provider needs no host retain.
+pub fn cp_host_settings(product: CpEngineProduct, key: CpProductKey) -> CpHostSettings:
+	facets no_gc
+	let plan=cp_product_lend(product:, key:, member: 1)
+	let store=cp_product_lend(product:, key:, member: 4)
+	return CpHostSettings(key:, plan:, cursor: cp_settings_start(store:, phase: 0, size: 0, committed: false))
+
+pub fn cp_host_batch(edit host: CpHostSettings, key: CpProductKey, save, committed: bool, size: u32) -> bool:
+	facets no_gc
+	if host.plan==0 or not cp_product_same(a: host.key, b: key): return false
+	if host.cursor.waiting or (host.cursor.phase!=0 and host.cursor.next<host.cursor.size): return false
+	host.cursor=cp_settings_start(store: host.cursor.store, phase: 1+as_u32(save), size:, committed:)
+	return true
+
+pub fn cp_host_request(edit host: CpHostSettings, key: CpProductKey, rows: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	if host.plan==0 or not cp_product_same(a: host.key, b: key): return 3
+	var cursor=host.cursor
+	if rows.len!=cursor.size or cursor.next>cursor.size: return 3
+	let request=cp_settings_next(edit cursor:, rows:)
+	host.cursor=cursor
+	return request
+
+pub fn cp_host_answer(edit host: CpHostSettings, key: CpProductKey, plan, store, slot: u32, present, conforms: bool) -> u32:
+	facets no_gc
+	if plan==0 or host.plan!=plan or not cp_product_same(a: host.key, b: key): return 3
+	var cursor=host.cursor
+	let status=cp_settings_answer(edit cursor:, store:, slot:, present:, conforms:)
+	host.cursor=cursor
+	return status
+
+pub fn cp_host_release(edit host: CpHostSettings, key: CpProductKey, edit released: Slice[u32]) -> bool:
+	facets no_gc
+	if released.len==0 or host.plan==0 or host.cursor.waiting or not cp_product_same(a: host.key, b: key): return false
+	released[0]=host.cursor.store
+	host.plan=0
+	host.cursor=cp_settings_start(store: 0, phase: 0, size: 0, committed: false)
+	return true

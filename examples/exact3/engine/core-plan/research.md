@@ -2846,3 +2846,11 @@ and Apple builds can also admit a different set of features from the
 generic engine selection. Preserve the actual masks and compiled key
 through support, row matching and lifetime checks. A separate holder
 survives the admission cursor clearing its private fields on refusal.
+
+### RootSettings snapshots
+
+The host installs its Arc on the admission. A mounted session keeps
+its own reference. The test replaces the admission reference between
+mounts and verifies the previous store still serves slot zero, rejects
+a reply from the new provider, suppresses failed saves and releases
+the two references separately.

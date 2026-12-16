@@ -961,3 +961,25 @@ order. Reuse one plan allocation arena across products.
   cp_product_close takes two output words for the final payload to drop
   and installed settings reference to release. Close after failure too.
   Release each nonzero result exactly once. Discard the closed binding.
+
+### Engine-scoped RootSettings for Apple and core-engine
+
+Add shared/{settings_types,settings,host_settings_types,host_settings}.lsrk
+to the product files above. Import the original CpRootSettings and
+CpHostSettings from their type modules. No second store table is needed.
+
+1. cp_product_settings installs a retained store id on an admitted key,
+   or detaches it with zero. On success release the previous nonzero id
+   in released[0] even when the new id is equal. On failure retain the
+   original ownership. cp_product_close returns the last id in word 1.
+2. cp_host_settings captures a session's plan and cursor.store. If plan
+   is zero the key was rejected. Retain the nonzero host reference for
+   this session before the admission can change. Keep the plan alive.
+3. cp_host_batch starts load or save. Supply the actual commit result
+   on save. cp_host_request uses the ordered root rows described under
+   Root settings. Requests 1 and 2 call load(plan, slot) or save(plan,
+   slot, value) for cursor.store and cursor.slot. Return the plan,
+   store, slot, presence and schema conformance to cp_host_answer.
+   The original reply codes apply. Request 3 rejects an invalid loan.
+4. cp_host_release returns the session reference in word 0 exactly once.
+   Finish a pending callback first. Deallocate only on final provider drop.
