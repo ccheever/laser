@@ -1,2 +1,3 @@
 file	line	was	became	reason
 commands.lsrk	111	<	<=	A zero staged count has no commands. The remaining capacity comparison is false and the copy loop has zero iterations, so both paths return zero with unchanged output.
+publication.lsrk	25	true	false	The shared frame constructor tests only and not whole. This row staging call passes only=false and never consumes the drawing_only flag. Both constructors return the same frame.

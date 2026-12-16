@@ -9,6 +9,8 @@ def install(tree, work):
         with (library/'src/lib.rs').open('a') as f:
             f.write(f'\n#[allow(dead_code,unused_imports)] #[path="{work}/abi/unit.rs"] mod k_canvas;\n')
         (library/'build.rs').write_text('fn main(){println!("cargo:rustc-link-search=native='+str(work)+'");println!("cargo:rustc-link-lib=static=apple_canvas");}\n')
+    recorded=apple/'tool/src/recorded_canvas.rs'
+    recorded.write_text(recorded.read_text().replace('use exact_canvas::list::{Op, Record};','use exact_canvas::list::Op; use replay::Record;'))
     h=apple/'tool/src/build/canvas.rs'
     h.write_text(h.read_text().replace('for op in crate::recorded_canvas::replay::REPLAY {',
         '''for number in 0.. {

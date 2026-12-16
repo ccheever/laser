@@ -18,7 +18,7 @@ def stage():
         take('canvas/list','canvas_SEAL_BYTES canvas_MAGIC canvas_VERSION canvas_arity canvas_bits canvas_at canvas_finite canvas_id canvas_enum canvas_known canvas_operands canvas_walk'),
         take('canvas/lib','canvas_word'),take('canvas/seam','canvas_copy'),
         take('num/writer','num_bytes'),take('num/text','num_ascii num_unsigned'),
-        Path('replay.lsrk').read_text(),unicode(),Path('src/roster.lsrk').read_text(),'// The host'+Path('src/session.lsrk').read_text().split('// The host',1)[1],Path('src/min_content.lsrk').read_text().split('// Width')[1]])
+        Path('replay.lsrk').read_text(),unicode(),Path('src/roster.lsrk').read_text(),Path('src/publication.lsrk').read_text(),'// The host'+Path('src/session.lsrk').read_text().split('// The host',1)[1],Path('src/min_content.lsrk').read_text().split('// Width')[1]])
 
 def unicode():
     files=['vendor/text/tables/'+n+'.lsrk' for n in ('gen_lb','gen_grapheme','trie','lb','grapheme')]

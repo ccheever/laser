@@ -1,5 +1,17 @@
 use crate::k_canvas as k;
-use exact_canvas::list::{Op, Record};
+use exact_canvas::list::Op;
+
+// Private view for the two consumers. exact_canvas::Record keeps raw
+// private. Only expose the K-validated byte ranges to Swift formatting.
+pub struct Record<'a> {
+    pub op: Op,
+    raw: &'a [u8],
+}
+impl Record<'_> {
+    pub fn at(&self, i:usize) -> f64 {
+        f64::from_le_bytes(self.raw[i*8..][..8].try_into().unwrap())
+    }
+}
 
 pub type Command = k::AppleDrawCommand;
 
@@ -17,12 +29,12 @@ pub fn records(bytes:&[u8]) -> Result<Vec<Record<'_>>,String> {
         let end=offsets[..n].get(i+1).map_or(bytes.len(),|&n|n as usize);
         let start=start as usize;
         let op=Op::from_code(u32::from_le_bytes(bytes[start..start+4].try_into().unwrap())).unwrap();
-        Record::canvas_loan(op,&bytes[start+8..end])
+        Record{op,raw:&bytes[start+8..end]}
     }).collect())
 }
 
 pub fn validate(record:&Record<'_>) -> Result<(),String> {
-    let args:Vec<_>=record.operands().map(f64::to_bits).collect();
+    let args:Vec<_>=record.raw.chunks_exact(8).map(|b|u64::from_le_bytes(b.try_into().unwrap())).collect();
     let op=record.op as u32;
     let code=k::apple_canvas_validate(op,&args).unwrap();
     if code==0 {return Ok(())}

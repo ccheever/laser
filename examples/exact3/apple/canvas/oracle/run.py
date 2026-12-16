@@ -24,7 +24,7 @@ def run(cmd,cwd=work,fail=False,log=None):
 def prepare():
     if not tree.exists():
         shutil.copytree(src,tree,symlinks=True,ignore=shutil.ignore_patterns('.git','target'))
-    for name in ['canvas/src/list.rs','apple/tool/src/lib.rs','apple/tool/build.rs','apple/tool/src/build/canvas.rs','apple/src/lib.rs','apple/build.rs','apple/canvas/commands.rs','apple/canvas/session.rs','apple/canvas/min_content.rs']:
+    for name in ['apple/tool/src/recorded_canvas.rs','apple/tool/src/lib.rs','apple/tool/build.rs','apple/tool/src/build/canvas.rs','apple/src/lib.rs','apple/build.rs','apple/canvas/commands.rs','apple/canvas/session.rs','apple/canvas/min_content.rs']:
         dst=tree/name
         if not (src/name).exists():dst.unlink(missing_ok=True)
         elif not dst.exists() or dst.read_bytes()!=(src/name).read_bytes():shutil.copyfile(src/name,dst)
@@ -57,7 +57,7 @@ def tests(rows):
     text=''.join(shapes(x for x in rows if isinstance(x,dict)))
     rows=[x for x in rows if isinstance(x,list)]
     text+=''.join(rosters(map(json.loads,Path('oracle/roster.jsonl').read_text().splitlines())))
-    return text+replay(rows[0])+''.join(commands(rows[1:]))+Path('oracle/bounds.lsrk').read_text()+'\n'+Path('oracle/session_tests.lsrk').read_text()
+    return text+replay(rows[0])+''.join(commands(rows[1:]))+Path('oracle/bounds.lsrk').read_text()+'\n'+Path('oracle/session_tests.lsrk').read_text()+'\n'+Path('oracle/publication.lsrk').read_text()
 
 def exercise(rows):
     body=tests(rows)

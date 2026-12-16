@@ -130,16 +130,13 @@ def install(tree):
     from pathlib import Path
     adapter=Path(__file__).resolve().parent/'adapter'
     c.write_text((adapter/'commands.rs').read_text())
-    provider=tree.parent/'canvas/src/list.rs'
-    loan=(adapter/'record.rs').read_text()
-    if loan not in provider.read_text():
-        with provider.open('a') as f:f.write('\n'+loan)
     original=m.read_text()
     m.write_text((adapter/'measure.rs').read_text()+'\n'+original[original.index('#[cfg(test)]'):])
     import runpy,os
     work=Path(os.environ['CARGO_TARGET_DIR'])/'apple-unit-canvas'
     text=runpy.run_path(str(adapter/'worker.py'))['worker'](s.read_text(),work)
     text=runpy.run_path(str(adapter/"session.py"))["session"](text)
+    text=runpy.run_path(str(adapter/"publication.py"))["publication"](text)
     a=text.index('        *ran = false;')
     b=text.index('\n    }',a)
     text=text[:a]+(adapter/'turn.rs').read_text()+text[b:]

@@ -57,7 +57,7 @@ subprocess.run(["./driver"],check=True)
 def verify():
     allowed=list(csv.DictReader(Path('mutation-survivors.tsv').open(),delimiter='\t'))
     totals={}
-    for name in ['replay','commands','min_content','session','roster','worker']:
+    for name in ['replay','commands','min_content','session','roster','publication','worker']:
         table=Path('oracle')/('mutations.tsv' if name=='replay' else name+'.tsv')
         rows=list(csv.DictReader(table.open(),delimiter='\t'))
         file=Path('replay.lsrk') if name=='replay' else Path('owner' if name=='worker' else 'src')/(name+'.lsrk')
