@@ -291,6 +291,45 @@ mod jobs_audit {
     }
 
     #[test]
+    fn standing_text_boundary() {
+        let requests = [65535, 65536, 65537].map(|size| {
+            let (mut j, n) = sample();
+            j.start(n, Default::default(), Solver::Block).unwrap();
+            let mut w = j.state.current.take().unwrap();
+            let input = |metric_revision| ShapeInput {
+                paragraph: "x".repeat(size).into(),
+                target: 0..1,
+                context: 0..size,
+                font: FontId(4),
+                features: FeatureSetId(0),
+                level: BidiLevel(0),
+                script: Script(0),
+                lang: Lang(0),
+                metric_revision,
+            };
+            let mut first = input(1);
+            let second = input(2);
+            assert!(!first.paragraph.ptr_eq(&second.paragraph));
+            j.start_post(&mut w, vec![(n, second), (n, first.clone())]);
+            let batch = j.post(&mut w).unwrap();
+            assert_eq!(batch.requests.len(), 2);
+            j.state.current = Some(w);
+            // Revision 1 establishes the standing allocation before 2 arrives.
+            for (ticket, shape) in batch.requests.into_iter().rev() {
+                let reply = DeterministicShaper::default().shape(&shape.request());
+                j.deliver_shaping(ticket, Ok(reply)).unwrap();
+            }
+            let mut w = j.state.current.take().unwrap();
+            first.metric_revision = 2;
+            j.start_post(&mut w, vec![(n, first)]);
+            let count = j.post(&mut w).unwrap().requests.len();
+            j.state.current = Some(w);
+            count
+        });
+        assert_eq!(requests, [0, 0, 1], "standing text adoption boundary");
+    }
+
+    #[test]
     fn reuse_equal_allocations() {
         let (mut j, n) = sample();
         j.start(n, Default::default(), Solver::Block).unwrap();
