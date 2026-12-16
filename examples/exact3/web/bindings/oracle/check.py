@@ -78,7 +78,7 @@ def replay(body,rows,mutation=False):
 
 def main():
     global stage
-    assert mode in ('check','differential','build','bench','constant-bench','harvest','combined','limits','frames','replay','proof-bits')
+    assert mode in ('check','differential','build','bench','provider-bench','constant-bench','harvest','combined','limits','frames','replay','proof-bits')
     if mode=='frames':
         from frames import verify
         return verify(run,evidence)
@@ -102,6 +102,9 @@ def main():
     if mode=="proof-bits":
         from proof_bits import verify
         return verify(run,evidence)
+    if mode=="provider-bench":
+        from provider_bench import measure
+        return measure(evidence)
     if mode=="constant-bench":
         from constant_bench import measure
         return measure(run,evidence)

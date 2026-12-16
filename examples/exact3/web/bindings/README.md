@@ -52,6 +52,7 @@ caches, staged sources and logs stay under the assigned scratch tree.
 | `./check.sh bench` | Measure membership frames, ordered version inputs, DOM and rollback against optimized Rust. |
 | `./check.sh proof-bits` | Replay a million proof inputs on both K entry points against the original Rust accumulation loop. Compare raw bits for all three number positions. |
 | `./check.sh constant-bench` | Build both evaluators inside a release test crate, run the same three code ranges and check paired results. |
+| `./check.sh provider-bench` | Measure first and repeated symbol reads and the reached-slot walk including plan projection. Run separately from constant-bench because they share a build directory. |
 | `python3 -B repro/check.py` | Check missing provider declarations and reproduce the five consumer diagnostics and test the missing historical digest boundary. |
 | `./check.sh limits` | Verify the separate internal boundary suite under all three laser test arms and through Wasm. |
 | `./oracle/audit.sh` | Run kmutate on each implementation, up to 40 seeds per file, one job. |
@@ -74,7 +75,7 @@ integration and benchmark count as scaffolding. The original Rust oracle tree st
 
 The 21 top-level K implementation files total 1,970 lines. The 69 lines
 of linked/inline.lsrk come from the sanitize group. Vendor files are
-counted separately. Scaffolding comprises 5,254 lines of top-level
+counted separately. Scaffolding comprises 5,368 lines of top-level
 oracle sources, 1,188 lines in oracle/adapter and 9 in check.sh.
 The repro directory adds 86 lines of diagnostic code. These are
 physical lines including comments, excluding inputs, logs, generated

@@ -386,7 +386,7 @@ Recheck on other architectures before adopting the rule elsewhere.
 The earlier linked run and a constant benchmark stopped when the
 steering changed. Their partial outputs contribute no suite or timing
 counts. The current comparison uses the same production K hash for all
-five measured workloads. The large Rust control spread limits what one
+eight measured workloads. The large Rust control spread limits what one
 can conclude from a lower paired median.
 
 ### Stop symbols
@@ -399,9 +399,8 @@ length. Locations use numeric offsets. The lookup keeps a K arena of
 definitions and one matching index, even if references occur first.
 The earlier Rust implementation built a persistent tree keyed by
 PathBuf, line and column. Each K lookup rescans the same overlaid
-session reply. That may regress on many writers to a single file.
-Measure many-writer cases before choosing an index or a shared
-generation handle.
+session reply. The repeated lookup trial below measures that cost
+for one call site on a shared generation.
 
 The Rust oracle uses the original Location, Reference and Symbols
 derives. The new 48 vectors include an actual overlay reply with its
@@ -431,5 +430,40 @@ with valid references. The 34 added rows compare policy and reached ids.
 Repacking every table and allocating the four working slices per call
 may outweigh the benefit of sharing the walk. The membership timing
 above isolates the frame printer. The new walker and symbol lookup
-still need a paired publication benchmark. The numeric arena loan
+have separate trials below. The whole publication remains unmeasured. The numeric arena loan
 proposal above remains the only new language request.
+
+### Cost of the shared readers
+
+The [release driver](oracle/provider-bench.rs) uses the same compiler
+and K hash as the table above. It follows the same paired order,
+control protocol and range convention. Each checksum matched across
+both arms and all nine pairs. The symbol input is the captured
+4,128-byte compiler reply. Both arms start with the UTF-8 reply and
+end with a digest of the decoded path and coordinates. This excludes
+the overlay query, syntax parsing and source map. Rust uses the pinned
+serde types and the call-site map construction from Sources. It
+reuses the map within a reply. K borrows the reply and repeats the
+decode into a fresh arena and byte buffer on each call.
+
+| Workload | K / Rust ms | K/Rust median [range] | Rust/Rust range | K / Rust peak RSS bytes |
+|---|---|---|---|---|
+| [512 replies, one lookup each](symbol-baseline.json) | 8.609 / 4.957 | 1.968 [1.668, 2.081] | 0.533–1.386 | 4,571,136 / 5,046,272 |
+| [32 replies, 16 lookups each](cached-baseline.json) | 10.603 / 0.485 | 26.009 [12.242, 30.303] | 0.228–1.385 | 4,571,136 / 5,046,272 |
+| [4,096 reached-slot queries](reached-baseline.json) | 9.098 / 4.400 | 1.563 [0.994, 4.062] | 0.239–8.363 | 11,419,648 / 11,534,336 |
+
+Both symbol ranges favor Rust. The second workload repeats one
+location to isolate reuse. Publication may query other locations.
+A separate optimization pass should batch call sites per overlay or
+build a K index once per generation, preserving source order and
+discarding the entire index on overlay change. Test successive
+generations with reused paths, multiple targets for the same site
+and a malformed later reply. Measure retained bytes in addition to
+process RSS before trading transient allocation for a longer loan.
+
+The walk compares the unmodified active::reached with the actual
+K adapter on a reused virtualized list plan, including the conversion
+of plan facts on each K call. The Rust plan can retain its writable
+set. The Rust control range was very wide. A fresh-plan comparison
+and a profile separating the projection from the walk are needed.
+Neither the walk nor any other primary workload establishes parity.
