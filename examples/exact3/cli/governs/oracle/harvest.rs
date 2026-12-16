@@ -97,6 +97,8 @@ fn main() {
     #[cfg(not(bench))]
     fixtures::cli_edges();
     #[cfg(not(bench))]
+    fixtures::tree_edges();
+    #[cfg(not(bench))]
     fixtures::real();
     #[cfg(bench)]
     {

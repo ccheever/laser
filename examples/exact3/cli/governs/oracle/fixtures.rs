@@ -1352,3 +1352,37 @@ pub fn cli_edges() {
         println!("{}", json!(["trace", {"files": {}, "ops": [[19, [answer_value(&a), "x"]]]}, cli::render(&a, "x")]));
     }
 }
+
+/// kmutate on tree.lsrk: a tracked file deleted from the work tree (git
+/// lists it, `is_file` drops it), a `.gitignore` that is not UTF-8 (read as
+/// empty), and the ignore test itself (op 7), which had no vector.
+pub fn tree_edges() {
+    {
+        let mut f = Fixture::new(&[("a.rs", ""), ("gone.rs", ""), ("sub/b.rs", "")]);
+        let git = |args: &[&str]| Command::new("git").current_dir(&f.dir).args(args).output().unwrap();
+        assert!(git(&["init", "-q"]).status.success());
+        assert!(git(&["add", "gone.rs", "sub/b.rs"]).status.success());
+        fs::remove_file(f.dir.join("gone.rs")).unwrap();
+        fs::remove_file(f.dir.join("sub/b.rs")).unwrap();
+        fs::remove_dir(f.dir.join("sub")).unwrap();
+        let out = git(&["--literal-pathspecs", "ls-files", "-z", "--cached", "--others", "--exclude-standard", "--", "."]);
+        let ls = String::from_utf8(out.stdout).unwrap();
+        assert!(ls.contains("gone.rs"));
+        f.files.as_object_mut().unwrap().remove("gone.rs");
+        f.files.as_object_mut().unwrap().remove("sub/b.rs");
+        f.files[".git"] = json!(ls);
+        f.listing("");
+    }
+    {
+        let mut f = Fixture::new(&[("a.rs", ""), ("skipme/x.rs", ""), ("y.tmp", "")]);
+        f.add_bytes(".gitignore", b"skipme\n*.tmp\n\xff\n");
+        f.listing("");
+    }
+    {
+        let f = Fixture::new(&[(".gitignore", "build/\n*.tmp\nskipme\n/rooted\n")]);
+        for name in ["build", "x.tmp", "skipme", "keep", "target", ".git", ".hidden", "a.rs", "rooted", "tmp", ""] {
+            let (names, suffixes, skip) = crate::stock_tree::oracle_ignore(&f.dir, name);
+            f.emit(7, json!([{"names": names, "suffixes": suffixes}, name]), json!(skip));
+        }
+    }
+}
