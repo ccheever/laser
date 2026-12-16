@@ -219,7 +219,11 @@ comparison completed. No file reached rung 3.
   and all 52 replacements. The captures include 11 mounted component
   programs, 22 argument edits, 129 typed inputs and 31 ordinary edits
   in addition to the earlier 499 cases. These are standalone results.
-  The full seed and group checks for these additions are pending.
+  The generator agreed on one million cases for each of the eight
+  prior families, one million typed-value lookups and one million
+  spelling, range and quotation checks. The fixed-vector stage refused
+  20 of 20 sampled changes each in exclusion and style. The full
+  targeted seed and group checks for these additions are pending.
 * At 510 vectors, all 37 omitted calls and 37 replacements failed.
   The original eight million generated comparisons agreed. At 499
   vectors the adapter covered the earlier reader set. The live comparison
