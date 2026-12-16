@@ -22,3 +22,15 @@ The worklet retains a handle to one Player. Input and output loans expire on mut
 Set RUST_TREE to the pinned Exact3 root and use the coordinator environment for LASER, LASER_LEAN_CHECK, LASER_CACHE_DIR and CARGO_TARGET_DIR. Run `./check.sh` or `./check.sh bench`. See coverage.csv for verified scope.
 
 The two policies are gaw_mixer and gaw_plain. They use the same ply_bank operation. Rust expands the player_open symbol and dispatches the tag from K. The separate vector files cover one expansion each.
+
+## Audit trail
+
+Run from this directory with the pinned rustc and K_PIN and EXACT3_PIN exported. The shared driver in game/web/store/oracle uses offline locked Cargo. The default check writes evidence.json to `$CARGO_TARGET_DIR/tiny/web/`. The file here is the recorded run. Use `./check.sh build` for the standalone K builds without a Rust tree. The bench command writes bench.txt beside the new evidence. Round zero warms up. Each later round compares two Rust timings with one K timing and checks the sum. RSS is a combined peak.
+
+12 cases passed on optimized native, ASan/UBSan, Pilot and Wasm. Lean approved 4 of 5 sites with 1 residual. The default check refused 8 directed Wasm edits. The separate seed 1 kmutate run refused 5 of 8 edits. See oracle/mutations.tsv for outcomes. Equivalent survivors are explained in mutation-survivors.tsv.
+
+To repeat the separate campaign, set TINY_DRIVER to the absolute path of game/web/store/oracle/run.py under examples/exact3 and export it before running the command. The driver compares each temporary copy with the committed answers in Wasm.
+
+`kmutate web.lsrk --root . --run './check.sh mutant' --seed 1 --max 8`
+
+Scaffolding comprises 47 local Rust adapter lines, 76 other local harness and benchmark lines, 1752 generated K vector lines and 4 check script lines. The shared runner, Wasm replay and timing loop add 271 lines counted once under game/web/store. These and generated ABI bindings receive no implementation credit.

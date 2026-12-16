@@ -17,3 +17,15 @@ K owns fixture policy and text output. The simulation owns world state, inputs, 
 ## Reproduction
 
 Set RUST_TREE to the pinned Exact3 root and use the coordinator environment for LASER, LASER_LEAN_CHECK, LASER_CACHE_DIR and CARGO_TARGET_DIR. Run `./check.sh` or `./check.sh bench`. See coverage.csv for verified scope.
+
+## Audit trail
+
+Run from this directory with the pinned rustc and K_PIN and EXACT3_PIN exported. The shared driver in game/web/store/oracle uses offline locked Cargo. The default check writes evidence.json to `$CARGO_TARGET_DIR/tiny/fixture/`. The file here is the recorded run. Use `./check.sh build` for the standalone K builds without a Rust tree. The bench command writes bench.txt beside the new evidence. Round zero warms up. Each later round compares two Rust timings with one K timing and checks the sum. RSS is a combined peak.
+
+30 cases passed on optimized native, ASan/UBSan, Pilot and Wasm. Lean approved 367 of 566 sites with 199 residual. The default check refused 10 directed Wasm edits. The separate seed 1 kmutate run refused 7 of 8 edits. See oracle/mutations.tsv for outcomes. Equivalent survivors are explained in mutation-survivors.tsv.
+
+To repeat the separate campaign, set TINY_DRIVER to the absolute path of game/web/store/oracle/run.py under examples/exact3 and export it before running the command. The driver compares each temporary copy with the committed answers in Wasm.
+
+`kmutate fixture.lsrk --root . --run './check.sh mutant' --seed 1 --max 8`
+
+Scaffolding comprises 450 local Rust adapter lines, 185 other local harness and benchmark lines, 440 generated K vector lines and 4 check script lines. The shared runner, Wasm replay and timing loop add 271 lines counted once under game/web/store. These and generated ABI bindings receive no implementation credit.
