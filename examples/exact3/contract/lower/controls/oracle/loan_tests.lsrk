@@ -22,6 +22,7 @@ pub fn test_cl_controls_loans() -> bool:
   if not cl_controls_loan_pair(op: 2, a: b"zoo", b: b"mx", expected: b"?"): return false
   if not cl_controls_loan_pair(op: 27, a: b" 3.", b: b"5 ", expected: b"3.50"): return false
   if not cl_controls_loan_pair(op: 27, a: b"0.000", b: b"3e+4", expected: b"3.0"): return false
+  if not cl_controls_loan_pair(op: 27, a: b"3000e-", b: b"3", expected: b"3.0000"): return false
   if not cl_controls_loan_pair(op: 27, a: b"3 ", b: b"5", expected: b"?"): return false
   if not cl_controls_loan_pair(op: 27, a: b"-", b: b"3", expected: b"0"): return false
   if not cl_controls_loan_pair(op: 27, a: b"1e", b: b"30", expected: b"5"): return false
@@ -31,6 +32,7 @@ pub fn test_cl_controls_loans() -> bool:
 
 pub fn test_cl_controls_splits() -> bool:
   facets no_gc, fuel
+  if not cl_controls_loan_pair(op: 27, a: b"0.999999999", b: b"99999999", expected: b"0.999999999999999990"): return false
   let keys=b"close-window=Meta+Alt+Meta+Shift+Shift+F12"
   let level=b" 0.00000000003e+11 "
   for i in 0..<keys.len:

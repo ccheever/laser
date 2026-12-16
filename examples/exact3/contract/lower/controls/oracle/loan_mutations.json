@@ -6,12 +6,12 @@
     "sources": "6bc4b8c745ca7e8b3296dcc19ce7c1f8a7e5a1456a83a0cc84d775ccbc6c7009",
     "kmutate": "dd1b9ca8b93b02d452e8312b7c6211375a48dd5c5616fd66e455e5ed020552c3",
     "seed": 41,
-    "module": "e8b6854b62c47d307d35f7c87e01800107922d787a27eaff1745a50b7465f1eb",
+    "module": "b936eda53b21c9eee3bd91dcf7dfb828423584d73c61f709a2d9960ec7a920af",
     "limit": 3,
-    "adapter": "b5d727864f5e81a783927afb9f3919a56748eb1bfcd8f612521cb02b8042d027",
+    "adapter": "225f41ac61721303b5abb8d556fe2b809735883e5730c517176719cf4ca8c4a3",
     "tests": {
       "loan_replay.py": "33747a5892a6b5b99c017196e77a86d88cf2818e9c10df1d1c20530e07e0e6a3",
-      "loan_tests.lsrk": "691e2a7a8aa8f219fa1ac0fbd97f4d76d5bc19c16a4690e6bdf0a5f49204c58a",
+      "loan_tests.lsrk": "bd2ae9c50d8272c41edcb06208afeb20933973b1a4ad889ca105f65ab4fb5b0e",
       "mutate.py": "9687609ed45bc258d1ae957d6fdf976b26fe83f37ddd8809d41b0c7fe182a584"
     }
   },
@@ -28,23 +28,23 @@
     },
     {
       "file": "oracle/adapter/loans.lsrk",
-      "line": "113",
+      "line": "18",
       "class": "1",
-      "was": "!=",
-      "became": "==",
+      "was": "(op==3 and st[2]!=0) or not cl_controls_menu_words(s: buf.take(n), keys: op==3)",
+      "became": "true",
       "result": "refused",
       "seconds": "1",
-      "source": "if st[4]!=0 or st[0]==0: return 1"
+      "source": "if (op==3 and st[2]!=0) or not cl_controls_menu_words(s: buf.take(n), keys: op==3): st[1]=1"
     },
     {
       "file": "oracle/adapter/loans.lsrk",
-      "line": "132",
+      "line": "77",
       "class": "1",
-      "was": "st.len<13 or buf.len<128 or not cl_text(chunk)",
+      "was": "c==45",
       "became": "false",
       "result": "refused",
-      "seconds": "1",
-      "source": "if st.len<13 or buf.len<128 or not cl_text(chunk): return CL_NONE"
+      "seconds": "2",
+      "source": "if c==45: st[6]=1"
     }
   ]
 }

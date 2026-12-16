@@ -115,7 +115,12 @@ fn cl_controls_loan_level(chunk: Slice[u8], last: bool, edit buf: Slice[u8], edi
   var b=st[11]
   if st[6]!=0: b+=st[7]
   else: a+=st[7]
-  if a<=b: return 1
+  if a<b: return 1
+  // 0.999... may round to exactly one. Keep its leading zero.
+  if a==b:
+    buf[1]=46
+    buf[as_u32(st[0])+2]=as_u8(48+st[12])
+    return as_u32(st[0])+3
   if a-b>1:
     buf[0]=53
     return 1
