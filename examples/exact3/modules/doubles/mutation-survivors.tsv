@@ -12,3 +12,9 @@ bindings.lsrk	19	and to or	The published contract requires both capacities. The 
 bindings.lsrk	24	> to >=	db_lookup always returns a signed one-based position. Zero cannot occur.
 bindings.lsrk	34	< to <=	db_lookup always returns a signed one-based position. Zero cannot occur.
 bindings.lsrk	37	> to >=	db_lookup always returns a signed one-based position. Zero cannot occur.
+messages.lsrk	19	> to >=	With zero bytes left, base_digits also returns -1 because even zero needs one digit.
+messages.lsrk	20	false to true	A widened u32 step has a clear u64 sign bit, so both render the same decimal digits.
+messages.lsrk	21	< to <=	base_digits returns -1 or a positive length, including one for zero.
+messages.lsrk	25	> to >=	With zero bytes left, base_digits also returns -1 because even zero needs one digit.
+messages.lsrk	26	false to true	A widened u32 step has a clear u64 sign bit, so both render the same decimal digits.
+messages.lsrk	27	< to <=	base_digits returns -1 or a positive length, including one for zero.

@@ -105,6 +105,46 @@ lookup.lsrk	21	2	-	+	refused	return -1-as_i64(lo)
 lookup.lsrk	21	2	-	+	refused	return -1-as_i64(lo)
 lookup.lsrk	21	3	1	0	refused	return -1-as_i64(lo)
 lookup.lsrk	21	3	1	2	refused	return -1-as_i64(lo)
+messages.lsrk	5	1	code==0	false	refused	if code==0:
+messages.lsrk	5	1	code==0	true	refused	if code==0:
+messages.lsrk	5	1	==	!=	refused	if code==0:
+messages.lsrk	11	1	==	!=	refused	if code==1:
+messages.lsrk	11	1	code==1	false	refused	if code==1:
+messages.lsrk	11	1	code==1	true	refused	if code==1:
+messages.lsrk	11	3	1	2	refused	if code==1:
+messages.lsrk	17	1	code==6	true	refused	if code==6:
+messages.lsrk	17	1	code==6	false	refused	if code==6:
+messages.lsrk	17	1	==	!=	refused	if code==6:
+messages.lsrk	17	3	6	7	refused	if code==6:
+messages.lsrk	19	1	p>dst.len	false	refused	if p>dst.len: return -1
+messages.lsrk	19	1	p>dst.len	true	refused	if p>dst.len: return -1
+messages.lsrk	19	1	>	>=	SURVIVED	if p>dst.len: return -1
+messages.lsrk	19	2	-	+	refused	if p>dst.len: return -1
+messages.lsrk	19	3	1	2	refused	if p>dst.len: return -1
+messages.lsrk	19	3	1	0	refused	if p>dst.len: return -1
+messages.lsrk	20	1	false	true	SURVIVED	let n=base_digits(bits: as_u64(step), is_signed: false, edit dst: dst.tail_mut(p))
+messages.lsrk	21	1	n<0	false	refused	if n<0: return -1
+messages.lsrk	21	1	n<0	true	refused	if n<0: return -1
+messages.lsrk	21	1	<	<=	SURVIVED	if n<0: return -1
+messages.lsrk	21	2	-	+	refused	if n<0: return -1
+messages.lsrk	21	3	1	0	refused	if n<0: return -1
+messages.lsrk	22	2	+	-	refused	return as_i64(p)+n
+messages.lsrk	23	1	code==7	false	refused	if code==7:
+messages.lsrk	23	1	code==7	true	refused	if code==7:
+messages.lsrk	23	1	==	!=	refused	if code==7:
+messages.lsrk	25	1	p>dst.len	false	refused	if p>dst.len: return -1
+messages.lsrk	25	1	p>dst.len	true	refused	if p>dst.len: return -1
+messages.lsrk	25	1	>	>=	SURVIVED	if p>dst.len: return -1
+messages.lsrk	25	2	-	+	refused	if p>dst.len: return -1
+messages.lsrk	25	3	1	0	refused	if p>dst.len: return -1
+messages.lsrk	26	1	false	true	SURVIVED	let n=base_digits(bits: as_u64(step), is_signed: false, edit dst: dst.tail_mut(p))
+messages.lsrk	27	1	n<0	true	refused	if n<0: return -1
+messages.lsrk	27	1	<	<=	SURVIVED	if n<0: return -1
+messages.lsrk	27	1	n<0	false	refused	if n<0: return -1
+messages.lsrk	27	2	-	+	refused	if n<0: return -1
+messages.lsrk	28	2	+	-	refused	return db_size(db_append(edit dst:, p: p+as_u32(n), value: b" (hidden cross-step state detected)"))
+messages.lsrk	29	2	-	+	refused	return -2
+messages.lsrk	29	3	2	1	refused	return -2
 schedules.lsrk	5	1	and	or	refused	let duplicate=a==b and a<n
 schedules.lsrk	6	1	p>=dst.len or n>=dst.len-p	false	refused	if p>=dst.len or n>=dst.len-p: return DB_FULL
 schedules.lsrk	6	1	p>=dst.len or n>=dst.len-p	true	refused	if p>=dst.len or n>=dst.len-p: return DB_FULL
