@@ -158,46 +158,6 @@ identifier_io.lsrk	11	3	1	0	refused	2	return 1	refused
 identifier_io.lsrk	11	3	1	2	refused	1	return 1	refused
 identifier_io.lsrk	15	1	!=	==	refused	1	return incarnation!=0	refused
 identifier_io.lsrk	15	3	0	1	refused	2	return incarnation!=0	refused
-admission.lsrk	7	1	==	!=	refused	8	if alias==PLAN_NONE: return apple_seek_scan(body:, data:, spans:)	refused
-admission.lsrk	7	1	alias==PLAN_NONE	true	refused	9	if alias==PLAN_NONE: return apple_seek_scan(body:, data:, spans:)	refused
-admission.lsrk	7	1	alias==PLAN_NONE	false	refused	9	if alias==PLAN_NONE: return apple_seek_scan(body:, data:, spans:)	refused
-admission.lsrk	10	2	+	-	refused	8	let len=derives[at+1]	refused
-admission.lsrk	17	1	pc<body.len	false	refused	7	while pc<body.len:	refused
-admission.lsrk	17	1	<	<=	SURVIVED	8	while pc<body.len:	equivalent
-admission.lsrk	19	1	pc==CE_BAD	true	refused	7	if pc==CE_BAD: return false	refused
-admission.lsrk	19	1	==	!=	refused	7	if pc==CE_BAD: return false	refused
-admission.lsrk	19	1	pc==CE_BAD	false	SURVIVED	7	if pc==CE_BAD: return false	equivalent
-admission.lsrk	19	1	false	true	refused	8	if pc==CE_BAD: return false	refused
-admission.lsrk	20	1	==	!=	refused	7	if ins.op==35:	refused
-admission.lsrk	20	1	ins.op==35	false	refused	7	if ins.op==35:	refused
-admission.lsrk	20	1	ins.op==35	true	refused	8	if ins.op==35:	refused
-admission.lsrk	22	1	cp_bytecode_command(name: data.tail(name.offset).take(name.len), argc: ins.second, kind: 4)	false	refused	7	if cp_bytecode_command(name: data.tail(name.offset).take(name.len), argc: ins.second, kind: 4): return true	refused
-admission.lsrk	22	1	cp_bytecode_command(name: data.tail(name.offset).take(name.len), argc: ins.second, kind: 4)	true	refused	7	if cp_bytecode_command(name: data.tail(name.offset).take(name.len), argc: ins.second, kind: 4): return true	refused
-admission.lsrk	22	1	true	false	refused	8	if cp_bytecode_command(name: data.tail(name.offset).take(name.len), argc: ins.second, kind: 4): return true	refused
-admission.lsrk	23	1	false	true	refused	8	return false	refused
-admission.lsrk	30	1	<	<=	refused	8	if result.len<10: return as_u64(PLAN_INVALID)<<32	refused
-admission.lsrk	30	1	result.len<10	false	refused	8	if result.len<10: return as_u64(PLAN_INVALID)<<32	refused
-admission.lsrk	30	1	result.len<10	true	refused	8	if result.len<10: return as_u64(PLAN_INVALID)<<32	refused
-admission.lsrk	30	2	<<	>>	refused	10	if result.len<10: return as_u64(PLAN_INVALID)<<32	refused
-admission.lsrk	35	1	false	true	SURVIVED	8	"let fault=plan_decode_admitted(data:, admitted: PlanMask(low:, high:), mode: 0, entry: b"""", lent: false, edit view:, edit spans:, edit tables:, edit cells:, edit scratch:)"	equivalent
-admission.lsrk	36	1	!=	==	refused	7	if fault.tag!=0: return as_u64(plan_adapter_result(e: fault, edit result:))<<32	refused
-admission.lsrk	36	1	fault.tag!=0	false	refused	8	if fault.tag!=0: return as_u64(plan_adapter_result(e: fault, edit result:))<<32	refused
-admission.lsrk	36	1	fault.tag!=0	true	refused	8	if fault.tag!=0: return as_u64(plan_adapter_result(e: fault, edit result:))<<32	refused
-admission.lsrk	36	2	<<	>>	refused	8	if fault.tag!=0: return as_u64(plan_adapter_result(e: fault, edit result:))<<32	refused
-admission.lsrk	42	1	<	<=	refused	0	for id in 0..<PLAN_TABLE_COUNT:	refused
-admission.lsrk	44	1	t.rows==0	true	refused	8	if t.rows==0: continue	refused
-admission.lsrk	44	1	t.rows==0	false	SURVIVED	8	if t.rows==0: continue	equivalent
-admission.lsrk	44	1	==	!=	refused	9	if t.rows==0: continue	refused
-admission.lsrk	47	1	<	<=	refused	0	for field in 0..<fields.len:	refused
-admission.lsrk	48	2	+	-	refused	8	let tag=as_u32(PLAN_CODEC_LAYOUT[fields.start+field*2])	refused
-admission.lsrk	50	1	tag==10	false	refused	8	if tag==10:	refused
-admission.lsrk	50	1	tag==10	true	refused	8	if tag==10:	refused
-admission.lsrk	50	1	==	!=	refused	8	if tag==10:	refused
-admission.lsrk	50	3	10	11	refused	8	if tag==10:	refused
-admission.lsrk	51	1	<	<=	refused	0	for row in 0..<t.rows:	refused
-admission.lsrk	53	2	>>	<<	refused	8	let body=code.tail(as_u32(bits)).take(as_u32(bits>>32))	refused
-admission.lsrk	54	1	apple_seek_body(body:, code:, data:, spans:, derives:)	true	refused	7	if apple_seek_body(body:, code:, data:, spans:, derives:): return 9	refused
-admission.lsrk	54	1	apple_seek_body(body:, code:, data:, spans:, derives:)	false	refused	8	if apple_seek_body(body:, code:, data:, spans:, derives:): return 9	refused
 revision.lsrk	5	1	live	false	refused	17	if live: return 1	refused
 revision.lsrk	5	1	live	true	refused	16	if live: return 1	refused
 revision.lsrk	5	3	1	0	refused	17	if live: return 1	refused
@@ -318,3 +278,43 @@ diagnostics.lsrk	57	1	fault[7]==as_u64(PLAN_CODE_STRINGS)	true	refused	10	if fau
 diagnostics.lsrk	57	1	fault[7]==as_u64(PLAN_CODE_STRINGS)	false	refused	11	if fault[7]==as_u64(PLAN_CODE_STRINGS):	refused
 diagnostics.lsrk	57	1	==	!=	refused	10	if fault[7]==as_u64(PLAN_CODE_STRINGS):	refused
 diagnostics.lsrk	59	1	<	<=	refused	1	for i in 0..<s.len:	refused
+admission.lsrk	7	1	==	!=	refused	65	if alias==PLAN_NONE: return apple_seek_scan(body:, data:, spans:)	refused
+admission.lsrk	7	1	alias==PLAN_NONE	true	refused	54	if alias==PLAN_NONE: return apple_seek_scan(body:, data:, spans:)	refused
+admission.lsrk	7	1	alias==PLAN_NONE	false	refused	48	if alias==PLAN_NONE: return apple_seek_scan(body:, data:, spans:)	refused
+admission.lsrk	10	2	+	-	refused	53	let len=derives[at+1]	refused
+admission.lsrk	17	1	pc<body.len	false	refused	56	while pc<body.len:	refused
+admission.lsrk	17	1	<	<=	SURVIVED	56	while pc<body.len:	equivalent
+admission.lsrk	19	1	pc==CE_BAD	true	refused	67	if pc==CE_BAD: return false	refused
+admission.lsrk	19	1	==	!=	refused	63	if pc==CE_BAD: return false	refused
+admission.lsrk	19	1	pc==CE_BAD	false	SURVIVED	61	if pc==CE_BAD: return false	equivalent
+admission.lsrk	19	1	false	true	refused	58	if pc==CE_BAD: return false	refused
+admission.lsrk	20	1	==	!=	refused	65	if ins.op==35:	refused
+admission.lsrk	20	1	ins.op==35	false	refused	53	if ins.op==35:	refused
+admission.lsrk	20	1	ins.op==35	true	refused	58	if ins.op==35:	refused
+admission.lsrk	22	1	cp_bytecode_command(name: data.tail(name.offset).take(name.len), argc: ins.second, kind: 4)	false	refused	60	if cp_bytecode_command(name: data.tail(name.offset).take(name.len), argc: ins.second, kind: 4): return true	refused
+admission.lsrk	22	1	cp_bytecode_command(name: data.tail(name.offset).take(name.len), argc: ins.second, kind: 4)	true	refused	58	if cp_bytecode_command(name: data.tail(name.offset).take(name.len), argc: ins.second, kind: 4): return true	refused
+admission.lsrk	22	1	true	false	refused	53	if cp_bytecode_command(name: data.tail(name.offset).take(name.len), argc: ins.second, kind: 4): return true	refused
+admission.lsrk	23	1	false	true	refused	70	return false	refused
+admission.lsrk	30	1	<	<=	refused	61	if result.len<10: return as_u64(PLAN_INVALID)<<32	refused
+admission.lsrk	30	1	result.len<10	false	refused	64	if result.len<10: return as_u64(PLAN_INVALID)<<32	refused
+admission.lsrk	30	1	result.len<10	true	refused	54	if result.len<10: return as_u64(PLAN_INVALID)<<32	refused
+admission.lsrk	30	2	<<	>>	refused	48	if result.len<10: return as_u64(PLAN_INVALID)<<32	refused
+admission.lsrk	35	1	false	true	SURVIVED	59	"let fault=plan_decode_admitted(data:, admitted: PlanMask(low:, high:), mode: 0, entry: b"""", lent: false, edit view:, edit spans:, edit tables:, edit cells:, edit scratch:)"	equivalent
+admission.lsrk	36	1	!=	==	refused	62	if fault.tag!=0: return as_u64(plan_adapter_result(e: fault, edit result:))<<32	refused
+admission.lsrk	36	1	fault.tag!=0	false	refused	64	if fault.tag!=0: return as_u64(plan_adapter_result(e: fault, edit result:))<<32	refused
+admission.lsrk	36	1	fault.tag!=0	true	refused	65	if fault.tag!=0: return as_u64(plan_adapter_result(e: fault, edit result:))<<32	refused
+admission.lsrk	36	2	<<	>>	refused	52	if fault.tag!=0: return as_u64(plan_adapter_result(e: fault, edit result:))<<32	refused
+admission.lsrk	42	1	<	<=	refused	1	for id in 0..<PLAN_TABLE_COUNT:	refused
+admission.lsrk	44	1	t.rows==0	true	refused	69	if t.rows==0: continue	refused
+admission.lsrk	44	1	t.rows==0	false	SURVIVED	58	if t.rows==0: continue	equivalent
+admission.lsrk	44	1	==	!=	refused	48	if t.rows==0: continue	refused
+admission.lsrk	47	1	<	<=	refused	1	for field in 0..<fields.len:	refused
+admission.lsrk	48	2	+	-	refused	51	let tag=as_u32(PLAN_CODEC_LAYOUT[fields.start+field*2])	refused
+admission.lsrk	50	1	tag==10	false	refused	65	if tag==10:	refused
+admission.lsrk	50	1	tag==10	true	refused	55	if tag==10:	refused
+admission.lsrk	50	1	==	!=	refused	50	if tag==10:	refused
+admission.lsrk	50	3	10	11	refused	46	if tag==10:	refused
+admission.lsrk	51	1	<	<=	refused	2	for row in 0..<t.rows:	refused
+admission.lsrk	53	2	>>	<<	refused	48	let body=code.tail(as_u32(bits)).take(as_u32(bits>>32))	refused
+admission.lsrk	54	1	apple_seek_body(body:, code:, data:, spans:, derives:)	true	refused	62	if apple_seek_body(body:, code:, data:, spans:, derives:): return 9	refused
+admission.lsrk	54	1	apple_seek_body(body:, code:, data:, spans:, derives:)	false	refused	52	if apple_seek_body(body:, code:, data:, spans:, derives:): return 9	refused
