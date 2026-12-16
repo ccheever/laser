@@ -86,8 +86,8 @@ waits for matching Done. A sequence-only advance consumes no revision.
 The decoder and cell graph now use the vendored wire K code in the
 integrated tests, including display, event framing and formula evaluation.
 The adapter supplies typed arguments and completion storage. It also
-materializes public collection views, translates graph attributes, stores
-history, clones snapshots and dispatches foreign calls. K controls the
+materializes public collection views, translates graph attributes,
+retains the public keep snapshots and dispatches foreign calls. K controls the
 registration loop, island lookup and history transitions. Slot deltas use
 a tape of key, scalar tag and value. Old and new rows share one byte
 pool. The index retains the last occurrence for publication, and K
@@ -419,7 +419,7 @@ now reuses separate files for the finite set of generated lengths.
 It rewinds and overwrites the entire file on each case. The tradeoff
 is more live file descriptors during this part of the check.
 
-### Final results on 3214567e
+### Prior review results on 3214567e
 
 The full check, benchmark, standalone replay and sample ran from a
 clean archive of 6e111108d1 on macOS arm64. The source manifest
@@ -437,3 +437,47 @@ million-case streams described in the audit response. In seven paired
 role samples the Rust median was 642,542 ns and K was 1,560,334 ns
 per million calls. Both checksums were 4,200,000. The K measurement
 includes crossing the binding. It remains slower for this scalar call.
+
+## Update 7 ownership pass
+
+The unchanged run at bb36866944 on 3214567e repeated the 44 K cases
+and 40 named faults. The three Lean count pairs matched the prior
+archive. The two host suites still passed 17 and 40 cases. The
+unchanged benchmark medians were 645,959 ns in Rust and 1,556,459 ns
+in K for one million role calls. Update 7 was already installed for
+the previous review.
+
+The FFI layer used to clone two typed ProjectedScene objects on each
+publication. A handle now lends one word buffer and one byte buffer.
+ShHistory stores the lengths of the current prefixes and the writer
+capacity. K moves only those prefixes, adjusts the profile span and
+nine possible string fields per node, then replaces the current image.
+The last generation falls out of the live range. All other words stay
+bit-identical, including NaNs. This adds packing to the write path,
+including for scenes never exported. A combined pair must fit the
+slice ABI. The original public typed APIs remain in the adapter.
+
+ShPush replaces three private Rust fields, including optional rejection
+state. ShPatch returns the decision and both publication lengths after
+validation and compaction. Public fields remain externally mutable.
+The graph checkpoint reuses the actual wire snapshot operation, keeps
+the full series and calculation image, and selects the cell rows for
+comparison in K. Only a failed turn has to rehydrate the public graph.
+The scratch wire adapter has two extra accessors to borrow the live
+image and install the returned image. Its vendored source is unchanged.
+
+The JNI route uses each workspace's actual helper module. The JVM is
+absent from the test. The same native arguments exercise refusal, empty
+event, consumption, a second take, digest authorization and a successful
+action. The K tests additionally vary the measured length and the size
+reported by the second call. The 16-bit name length saturates. The
+assignment count in PRJ1 uses the same expression, so the old PRJ1
+fault now targets its source file explicitly.
+
+The [four sweep roots](oracle/mutation-update7-inputs.tsv) record
+the original sample commits. The digest starts with the compiler pin
+and LF. In sorted relative path order it then includes each SHA-256,
+two spaces, path and LF for all vendor files, K files, Python and MJS
+files, order and check.sh in that commit. The other eight files retain
+their previous sample with its original pin. Additional tests replay
+survivors individually. No interrupted run contributes a refusal.

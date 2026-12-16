@@ -205,7 +205,7 @@ transform('runtime','    pub fn new(session_id:', '    /// Construct a `WidgetHo
 replace('runtime','with_poison_ledger','Self::start(session_id,Some(ledger))')
 binding=src/'k.rs'
 def observe(m):
-    return m[0]+'\n    crate::k::observed("'+m[1]+'");'
+    return m[0]+'\n    if crate::k::after("'+m[1]+'"){return Err(LaserError::Fail(8712));}\n    crate::k::observed("'+m[1]+'");'
 text,count=re.subn(r'(?ms)^pub fn (sh_\w+)\(.*?LaserError::from_status\(st\)\?;',observe,binding.read_text())
 def skip(m):
     return m[0]+'\n    if crate::k::skip("'+m[1]+'"){return Err(LaserError::Fail(8711));}'

@@ -1,5 +1,5 @@
 from results import checked
-import os,re,json
+import os,re
 from artifacts import artifacts,executable
 
 def integrate(run,root,work):
@@ -21,6 +21,12 @@ def integrate(run,root,work):
     cargo=['cargo','test','--offline','--locked','--profile','host-dev','-p']
     skipped,observed=set(),set()
     for package in ['exact-sdui-host','exact-sdui-server']:
+        # Same original cases on the stock workspace. A correct answer
+        # alone cannot establish that a particular binding was necessary.
+        original,baseline=run('stock','cargo','test','--offline','--locked','--release',
+                              '--lib','--tests','-p',package,'--message-format=json',cwd=work/'stock')
+        original['cases']=sorted(re.findall(r'^test (\S+) \.\.\. ok$',baseline,re.M))
+        original['passed']=len(original['cases'])
         path=work/(package+'.calls')
         path.write_text('')
         os.environ['SH_TRACE']=str(path)
@@ -28,6 +34,7 @@ def integrate(run,root,work):
         row['cases']=re.findall(r'^test (\S+) \.\.\. ok$',log,re.M)
         row['passed']=sum(map(int,re.findall(r'test result: ok. (\d+) passed',log)))
         assert row['passed']==len(row['cases'])>0
+        assert sorted(row['cases'])==original['cases'],(package,row['cases'],original['cases'])
         calls={}
         for line in path.read_text().splitlines():
             name,symbol=line.split('\t')
@@ -71,6 +78,11 @@ def controls(run,log,package,calls,seen,work):
                         cwd=work/'reference/sdui'/package.split('-')[-1],observe=True)
             row.update(symbol=symbol,case=case)
             if row['exit'] and 'skipped before K '+symbol in err and '1 failed' in err:
+                after,err=run('after','env','SH_AFTER='+symbol,tests[case],case,'--exact','--nocapture',
+                              cwd=work/'reference/sdui'/package.split('-')[-1],observe=True)
+                after.update(symbol=symbol,case=case)
+                if not (after['exit'] and 'discarded after K '+symbol in err and '1 failed' in err):
+                    continue
                 seen.add(symbol)
                 break
         else:
@@ -108,6 +120,9 @@ def extra(run,root,work,skipped):
     for symbol in sorted(calls-skipped):
         row,text=run('skip','env','SH_SKIP='+symbol,exe,fail=True)
         assert 'skipped before K '+symbol in text
+        row.update(symbol=symbol,case='sh_routes')
+        row,text=run('after','env','SH_AFTER='+symbol,exe,fail=True)
+        assert 'discarded after K '+symbol in text
         row.update(symbol=symbol,case='sh_routes')
         skipped.add(symbol)
     # Three exported helpers are reached from K only. Every direct adapter
