@@ -29,3 +29,22 @@ direction after one warm-up. The two columns after the round give Rust
 and K ns. Both materialize an owned Rust vector. The K adapter additionally
 lends 4,096 stack bytes for offsets and 128 for the error. This deliberately
 measures the cost of the boundary. It was slower in every pair.
+
+## Deadline ownership
+
+The arm's engine stamp is an opaque Copy type with a private field.
+The adapter keeps that engine-issued handle for the duration of the
+session. The twenty K words include the only presence flag, engine
+session and generation, token, tolerance and both times. On a post
+the adapter materializes ArmedDeadline from these words. Clearing
+presence makes an old handle unusable. The clock callback reads
+nanoseconds relative to one Instant. K performs the Duration conversion,
+suspension accounting, fallback, clamp and early restoration.
+
+The isolated clock capture uses the original clock with fixed instants
+and cumulative offsets for 96 readings. The first replay reported
+12/13 because a private test sent the bits of 1.0 into the new
+nanosecond input. Correcting that input to 1,000,000 and testing short
+storage and retry gave 15/15 across all three builds. The engine sample
+in captured wake traces is already in milliseconds and uses the manual
+override. These observations cannot establish real Android scheduling.

@@ -17,7 +17,7 @@ def prepare(pkg, oracle):
     transport(pkg,oracle)
     timers(pkg,oracle)
     local(pkg,oracle)
-    extra(pkg,oracle)
+    extra(pkg,oracle,capture=True)
     return ["--lib","--test","apps","--test","deadlines","--test","http_transport","--test","native_views","--test","ibex_carrier"]
 
 
@@ -59,7 +59,7 @@ def timers(pkg,oracle):
     s=s.replace("let recorded = self.engine.next_turn_index() != before_turns;", """let after=self.engine.next_turn_index();
         events.extend([6,after as u64,0,7,0,0]);
         let recorded=after!=before_turns;""")
-    path.write_text(s+"\n"+(oracle/"deadlines.rs").read_text())
+    path.write_text(s+"\n"+(oracle/"deadlines.rs").read_text()+"\n"+(oracle/"clock.rs").read_text())
 
 
 def local(pkg,oracle):
@@ -105,7 +105,7 @@ def install(pkg, oracle):
     return FAULTS
 
 
-TARGETS=["--lib","--test","apps","--test","deadlines","--test","http_transport","--test","native_views"]
+TARGETS=["--no-fail-fast"]
 FAULTS={}
 for name,default in [("observe","false"),("active_ticket","0"),("push","0"),("next","-3"),("finish","false")]:
     FAULTS["ah_clipboard_"+name]=(default,"exact_android","one_acknowledgement_releases")
@@ -132,9 +132,10 @@ for name,default in [
 
 FAULTS["ah_deadlines_install_live_clock"]=("false","deadlines","intervening_press_never")
 FAULTS["ah_http_preload_stands_in"]=("false","apps","a_launch_get_with_its_own_headers")
-FAULTS["ah_http_failure_kind_from_wire"]=("0","deadlines","ah_pause_at_due_time")
-FAULTS["ah_deadlines_set_clock_paused"]=("false","deadlines","ah_pause_at_due_time")
+FAULTS["ah_http_failure_kind_from_wire"]=("0","ah_probes","ah_pause_at_due_time")
+FAULTS["ah_deadlines_set_clock_paused"]=("false","ah_probes","ah_pause_at_due_time")
 CHANGES=[
+    ("let nanos=i64_to_f64(as_i64(ns%1000000000))", "let nanos=0.0"),
     ("if st[5]==0xffffffffffffffff: return -3","if true: return -3"),
     ("if n>256:", "if n>=256:"),
     ("if size>data.len-pos:", "if size>=data.len-pos:"),
@@ -149,7 +150,7 @@ CHANGES=[
     ("released[0]=st[at+1]","released[0]=0"),
 ]
 
-def extra(pkg,oracle):
+def extra(pkg,oracle,capture=False):
     with (pkg/"src/local_calls.rs").open("a") as out:
         out.write("""
 #[test]
@@ -158,8 +159,13 @@ fn ah_local_script_serial() {
     assert_eq!((calls.next(), calls.next()), (1, 2));
 }
 """)
-    with (pkg/"tests/deadlines.rs").open("a") as out:
-        out.write("\n"+(oracle/"extra.rs").read_text())
+    deadlines = pkg/"tests/deadlines.rs"
+    if capture:
+        with deadlines.open("a") as out:
+            out.write("\n"+(oracle/"extra.rs").read_text())
+    else:
+        preamble = deadlines.read_text().split("const ONE_SHOT_APP")[0]
+        (pkg/"tests/ah_probes.rs").write_text(preamble+(oracle/"extra.rs").read_text())
 
 for name,default in [
     ("activate","false"),("route","0"),("issue","0"),("drain","false"),
