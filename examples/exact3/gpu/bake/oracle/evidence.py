@@ -60,6 +60,14 @@ out["integration"]["manifest_bypass_refused"]=int(re.search(r"(\d+) failed;", (s
 assert out["integration"]["manifest_bypass_refused"]==1
 out["integration"]["vulkan_transport_double_bytes"]=(s/"transport.bin").stat().st_size
 out["integration"]["adapter_controls"] = json.loads((s/"owner-controls.json").read_text())
+reading=json.loads((s/'reading.json').read_text())
+out["integration"]["vulkan_reading"]=reading
+assert reading["substitution_refused"]
+controls=out["integration"]["adapter_controls"]
+controls["entries"]+=1
+controls["refused"]+=1
+controls["names"].append("bake_vulkan_reading.main")
+controls["bindings"]=sorted(set(controls["bindings"]+reading["calls"]))
 bypass = (s / "bypass.log").read_text()
 out["integration"]["bypass_refused"] = int(re.search(r"(\d+) failed;", bypass).group(1))
 assert out["integration"]["bypass_refused"] == 2

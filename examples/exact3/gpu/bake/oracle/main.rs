@@ -7,6 +7,7 @@
 #[allow(unused_imports)]
 #[path="owned/libraries.rs"] mod libraries;
 mod generated;
+#[path="owned/reading.rs"] mod reading;
 mod reflection;
 use exact_gpu_bake::bake_metal;
 mod metal;
@@ -147,6 +148,8 @@ fn main() {
         Some("census") => ledger::census(std::env::args().nth(2).unwrap().parse().unwrap(),false),
         Some("census_vectors") => ledger::census(16,true),
         Some("generated")=>generated::run(std::env::args().nth(2).unwrap().parse().unwrap()),
+        Some("reading") => reading::run(std::env::args().nth(2).unwrap().parse().unwrap(),false),
+        Some("reading_vectors") => reading::run(18,true),
         Some("dxc") => dxc::run(std::env::args().nth(2).unwrap().parse().unwrap(),false),
         Some("dxc_vectors") => dxc::run(24,true),
         Some("reflect_table") => {let n=std::env::args().nth(2).unwrap().parse().unwrap();reflect_table::run(n,false)},

@@ -40,6 +40,7 @@ buffers. Only host operations can have externally visible effects.
 
 | File | K owns | Rust and host responsibilities |
 |---|---|---|
+| owned/reading | gb_reading selects seeds and paths. gb_fixture plans shader requests and orders the results | The host reads the clock, creates frames, writes files and runs tools |
 | coordinate_one | gb_coordinate rewrites SPIR-V composites and the ID bound | The driver loans initialized words and truncates the result |
 | compiler, route, output, owned/libraries | Library retains pending payloads and enforces ordered completion before publication. gb_compile selects operation, retry, file index and cleanup. gb_command, gb_temp, gb_version, gb_env, gb_route, gb_output and gb_metal_abi handle tool inputs and results | The shim retains OS paths, status text and transient I/O buffers. Rust constructs MetalAbi and projects the libraries for compile_metal_source |
 | game, owned/census, owned/dxc | gb_lookup finds the game. gb_census checks and groups jobs. gb_key_order determines final order. The sibling K backend encodes manifests | Rust projects input fields and calls the selected platform |

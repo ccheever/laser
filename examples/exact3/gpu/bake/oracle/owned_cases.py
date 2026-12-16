@@ -14,7 +14,11 @@ def suite(name):
     yield base.with_suffix('.lsrk').read_text()
     for i,line in enumerate(base.with_suffix('.vectors').read_text().splitlines()):
         kind,*a=line.split()
-        if kind=='census':
+        if kind=='reading':
+            expr=f'gb_paths_test(step: {a[0]}, nonce: {a[1]}, result: {a[2]}, expected: {raw(a[3])})'
+        elif kind=='fixture':
+            expr=f'gb_fixture_test(data: {pack(a[0])}, keys: {raw(a[1])}, sources: {raw(a[2])}, calls: {pack(a[3])}, order: {pack(a[4])})'
+        elif kind=='census':
             expr=f'gb_census_test(names: {raw(a[0])}, lengths: {pack(a[1])}, game: {raw(a[2])}, id: {a[3]}, data: {raw(a[4])}, code: {a[5]}, expected: {pack(a[6])}, msg: {raw(a[7])})'
         elif kind=='payload':
             expr=f'gb_payload_test(expected: {raw(a[0])})'
@@ -51,7 +55,7 @@ def isolated(name):
             for part in Path('order').read_text().split():
                 if part.startswith('vendor/') or part in ('types','game'):
                     print(Path(part+'.lsrk').read_text(),file=out)
-        if name=='pipeline':
+        if name in ('pipeline','reading'):
             print(Path('vendor/manifest/bytes.lsrk').read_text().split('fn gm_err')[0],file=out)
         if name in ('diagnostic','required'):
             print(Path('vendor/manifest/bytes.lsrk').read_text().split('fn gm_put')[0],file=out)

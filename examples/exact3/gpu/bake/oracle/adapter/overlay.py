@@ -251,3 +251,8 @@ shutil.copytree(integrated/'manifest/src',root/'manifest/src',dirs_exist_ok=True
     println!("cargo:rustc-link-search=native={}",env!("S"));
     println!("cargo:rerun-if-changed={}/libgm.a",env!("S"));
 }''')
+p=src/'lib.rs'
+p.write_text(p.read_text().replace('use bindings::ffi;', 'pub use bindings::ffi;'))
+p=root/'bake/examples/bake_vulkan_reading.rs'
+text=p.read_text()
+p.write_text(text[:text.index('    let write =')].replace('    collections::BTreeMap,\n','')+(here/'reading.rs').read_text())

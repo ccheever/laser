@@ -384,3 +384,22 @@ including its errors and the empty-game distinction. The new tests
 also cover a million recording range plans, effect probes, override
 names and shader keys apiece. The sweep refused 38 mutations and the
 two equivalent changes are in mutation-survivors.tsv.
+
+## Vulkan reading example
+
+The example was previously untouched. The K program now determines the
+nonce sequence including u64 wraparound, filenames, handle resolution,
+source matching, bake order and the final artifact per key. The example
+adapter requests the actual frames, projects events and performs host
+I/O. It still relies on the mixed translation and the Rust device frame
+encoder. A separate Cargo probe builds the original example, an original
+main over the overlay, and the mixed main. It checks the actual MIR
+edges. Both runs use the same clock sample near u64::MAX and a recording
+process as the validator. All 13 files were byte-identical. The separate
+generated planner comparison uses Rust maps and generated typed events.
+It does not execute a million file-system writes or validator processes.
+
+Two mutations of invalid input lengths survived the first pass. Cases
+with a partial final event, a complete short key table and a partial
+final key now refuse them. The retained sweep rejected 40 of 40 changes.
+The suite reached 685 cases. Lean approved 740 of 1,164 production sites.
