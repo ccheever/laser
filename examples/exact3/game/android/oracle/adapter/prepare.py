@@ -51,16 +51,7 @@ mod k {
     println!("cargo:rustc-link-lib=static=ga");
 }''')
     os.environ['GA_ARCHIVE']=str(work)
-    # Materialize the Rust constant from the committed K bytes.
-    rows=[ast.literal_eval(line.split('=',1)[1]) for line in (root/'keys.lsrk').read_text().splitlines() if line.startswith('const ga_')]
-    codes,names=rows
-    table=''.join(f'    ({code}, "{names[i*12:i*12+12].decode().strip()}"),\n' for i,code in enumerate(codes))
-    (src/'keys.rs').write_text('pub const KEY_TABLE:&[(i32,&str)]=&[\n'+table+'''];
-pub fn android_keycode_to_physical(keycode:i32)->Option<&'static str>{
-    let id=crate::k::ga_key(keycode).unwrap();
-    id.checked_sub(1).map(|i|KEY_TABLE[i as usize].1)
-}
-''')
+    keys(src)
     save=src/'save.rs'
     original=(tree/'game/android/src/save.rs').read_text()
     save.write_text(save.read_text()+original[original.rindex('#[cfg(test)]'):])
@@ -425,3 +416,15 @@ def product():
         op=launch_step(op,false,false,false);
 '''+code[b:]
     path.write_text(code)
+
+def keys(src):
+    # Materialize the Rust constant from the committed K bytes.
+    rows=[ast.literal_eval(line.split('=',1)[1]) for line in (root/'keys.lsrk').read_text().splitlines() if line.startswith('const ga_')]
+    codes,names=rows
+    table=''.join(f'    ({code}, "{names[i*12:i*12+12].decode().strip()}"),\n' for i,code in enumerate(codes))
+    (src/'keys.rs').write_text('pub const KEY_TABLE:&[(i32,&str)]=&[\n'+table+'''];
+pub fn android_keycode_to_physical(keycode:i32)->Option<&'static str>{
+    let id=crate::k::ga_key(keycode).unwrap();
+    id.checked_sub(1).map(|i|KEY_TABLE[i as usize].1)
+}
+''')

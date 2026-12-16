@@ -30,7 +30,19 @@ def check_calls(work,oracle,options,evidence):
     pattern=r'^(?P<body>pub fn (ga_\w+)\(([^\n]*)\) -> Result<[^\n]+?\{\n.*?^\})'
     path.write_text(re.sub(pattern,inject,source,flags=re.M|re.S))
     assert entries==re.findall(r'^pub fn (ga_\w+)\(',source,re.M) and entries
-    env=dict(os.environ,GA_PROBES=str(path),GA_SKIP='',GA_CHALLENGE='',GA_SUBSTITUTE='')
+    from adapter.prepare import keys
+    keys(work)
+    # Pull in the actual Rust shims for every file claiming full K ownership.
+    import csv
+    from pathlib import Path
+    with (oracle.parent/'coverage.csv').open() as table:
+        complete={Path(row['rust_path']).stem for row in csv.DictReader(table) if row['status']=='complete'}
+    public=set()
+    for module in complete:
+        shim=(work if module=='keys' else oracle/'adapter')/(module+'.rs')
+        public.update(re.findall(r'k::(ga_\w+)\(',shim.read_text()))
+    assert public and public<=set(entries)
+    env=dict(os.environ,GA_PROBES=str(path),GA_KEYS=str(work/'keys.rs'),GA_PUBLIC='',GA_SKIP='',GA_CHALLENGE='',GA_SUBSTITUTE='')
     program=work/'calls'
     subprocess.run(options+['--crate-name','calls','-L','native='+str(work),'-l','static=ga',
         oracle/'adapter/probes.rs.in','-o',program],env=env,cwd=work,check=True)
@@ -48,6 +60,15 @@ def check_calls(work,oracle,options,evidence):
         assert p.returncode==101 and b'assertion' in p.stderr,(name,p.stderr)
         assert sensitive(name,''),name
         assert not sensitive(name,'yes'),name
+    env['GA_PUBLIC']='yes'
+    subprocess.run([program],env=env,cwd=work,check=True)
+    for name in sorted(public):
+        p=run(GA_SKIP=name)
+        assert p.returncode==101 and b'assertion' in p.stderr,(name,p.stderr)
+        assert sensitive(name,''),name
+        assert not sensitive(name,'yes'),name
+    evidence['public_substitutions_refused']=sorted(public)
+    print(len(public),'public shim challenges against stock Rust',flush=True)
     evidence['commands'].append('rustc oracle/adapter/probes.rs.in, then skip, perturb after K and substitute the reference observation per export')
     evidence['binding_skips_refused']=entries
     evidence['binding_substitutions_refused']=len(entries)

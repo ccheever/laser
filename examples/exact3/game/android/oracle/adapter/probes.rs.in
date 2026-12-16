@@ -8,6 +8,21 @@ use std::sync::atomic::{AtomicBool, Ordering};
 const ORDER: Ordering = Ordering::Relaxed;
 static CHALLENGED: AtomicBool = AtomicBool::new(false);
 
+mod audio;
+mod facts;
+mod pressure;
+mod keys {
+    include!(env!("GA_KEYS"));
+}
+fn random(_: &mut u32) -> u32 {
+    unreachable!("only the audio test double is needed")
+}
+mod driver {
+    include!("../audio.rs");
+    pub fn pull() -> Arc<dyn AudioPull> {
+        Arc::new(Log::default())
+    }
+}
 // Observe the scalar projection after each call, including calls whose
 // only effect is an edited argument. A substituted answer can agree
 // perfectly with the reference but is insensitive to the K fault.
@@ -34,7 +49,57 @@ macro_rules! assert {
         compare($actual, true)
     };
 }
+fn through_shims() {
+    assert_eq!(
+        pressure::map_memory_trim(10, 33),
+        reference::map_memory_trim(10, 33)
+    );
+    assert_eq!(
+        pressure::map_thermal_status(2),
+        reference::map_thermal_status(2)
+    );
+    assert_eq!(
+        pressure::PressureTracker::new(31).on_trim(15),
+        reference::PressureTracker::new(31).on_trim(15)
+    );
+    let px = [0; 4];
+    assert_eq!(
+        facts::facts_from_holder_pixels(20, 40, 2., px)
+            .unwrap()
+            .points
+            .map(f32::to_bits),
+        reference::facts_from_holder_pixels(20, 40, 2., px)
+            .unwrap()
+            .points
+            .map(f32::to_bits)
+    );
+    let code = reference::KEY_TABLE[0].0;
+    assert_eq!(
+        keys::android_keycode_to_physical(code),
+        reference::android_keycode_to_physical(code)
+    );
+    let now = std::time::Instant::now();
+    let mut shim = audio::MobileAudioController::new(driver::pull(), |_| {
+        Err(exact_game_host::Refusal("missing".into()))
+    });
+    let mut stock = reference::MobileAudioController::new(driver::pull(), |_| {
+        Err(exact_game_host::Refusal("missing".into()))
+    });
+    shim.set_foreground(true);
+    stock.set_foreground(true);
+    assert_eq!(shim.is_foreground(), stock.is_foreground());
+    shim.poll_at(now);
+    stock.poll_at(now);
+    assert_eq!(
+        shim.next_retry_delay_at(now),
+        stock.next_retry_delay_at(now)
+    );
+}
 fn main() {
+    if std::env::var("GA_PUBLIC").as_deref() == Ok("yes") {
+        return through_shims();
+    }
+
     assert_eq!(
         ga_trim(10, 33).unwrap(),
         reference::map_memory_trim(10, 33) as u32
