@@ -133,7 +133,7 @@ def main():
     report[phase]={}
     report[phase]['ok']=integration(run,clean,dest,report[phase])
     save()
-    from gates import control,gates
+    from gates import control,gates,suite_gate
     from tail import diagnostic
     answers=control(run)
     report[phase]['origin_tail']=diagnostic(run)
@@ -151,6 +151,7 @@ def main():
     save()
     phase='controls'
     report[phase]={}
+    report[phase]['private_suite']=suite_gate(run)
     report[phase].update(gates(run,answers))
     save()
     if not (report['parity'] and report['stock']['ok'] and report['rung3']['ok']):
@@ -216,6 +217,8 @@ def mutations(source):
             stem='queue'
         elif old in Path('resolved.lsrk').read_text():
             stem='scene_'
+        elif 'saved.' in old or 'action=3' in old:
+            stem='suite'
         elif 'plan.tag' in old or 'begun.' in old or 'q.op' in old:
             stem='invalid_plan'
         else:

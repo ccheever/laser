@@ -11,6 +11,21 @@ only the helper to TMPDIR, without crediting it as unmodified.
 
 ## Friction
 
+The arm64 gap in lib.rs computes `b.y - (a.y + a.height)`.
+A direct `f32_to_bits(gap)` produced 0x7fc00000 on case 26 where
+Rust returned 0x7fc00001. K now checks the signaling and quiet NaN
+operands first in ses_launch_gap_bits. A raw arithmetic mode that
+retains the target payload would remove this extra dispatch.
+
+The first search for a connection used `while lo<hi`. The seeded
+`lo<=hi` did not terminate on an empty search interval. A bounded
+32-step search covers all positions of a u32 length and gives the
+mutant a deterministic ending. An inferred loop variant would be
+useful here.
+
+The following diagnostics describe earlier compiler attempts.
+The group checks are authoritative for the current compiler.
+
 Compiler 3214567e rejected this nested update in the startup continuation
 derived from session/src/startup.rs.
 
@@ -94,7 +109,8 @@ For startup.rs, the Contract mapped compile, complete typed Plan and
 source map, prepared origin collection, mapped engine construction
 and actual carrier registrations have no end-to-end K providers
 with the session interfaces. The Rust adapter holds these slots and
-the suite OnceCell. K determines requests, failure and publication.
+the actual pair of provider objects. K owns suite publication,
+reuse and refusal. The Rust OnceCell has been removed.
 The current adapter exceeds forwarding-only scope.
 
 ## Fixture and upstream failures

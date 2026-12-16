@@ -145,3 +145,45 @@ pub fn test_ses_launch_invalid_plan() -> bool:
 	let c=SesCompletion(session:2,epoch:3,serial:2,status:0,resource:9,payload:12,count:0)
 	if ses_launch_resume(edit frame:f,c:): return false
 	return f.plan.plan==4 and f.plan.source_map==5
+
+pub fn test_ses_launch_suite() -> bool:
+	var s=SesAppPlan(tag:0,plan:0,source_map:0)
+	var f=ses_start_chosen(session:3,epoch:7,app:9,mode:2,suite:4,data:8,link:1)
+	if ses_launch_suite(edit frame:f,edit saved:s)!=1 or f.request.op!=4: return false
+	if not ses_launch_step(edit f:,status:0,resource:31,payload:45,expected:6): return false
+	let keep=f
+	if ses_launch_suite(edit frame:f,edit saved:s)!=3 or f.request.op!=7: return false
+	if s.plan!=31 or s.source_map!=45: return false
+	if ses_launch_suite(edit frame:f,edit saved:s)!=0: return false
+	f=keep
+	f.plan.plan=56
+	if ses_launch_suite(edit frame:f,edit saved:s)!=4 or s.plan!=31 or f.plan.plan!=56: return false
+	f=ses_start_chosen(session:4,epoch:1,app:9,mode:0,suite:4,data:0,link:0)
+	if ses_launch_suite(edit frame:f,edit saved:s)!=2: return false
+	if f.request.op!=7 or f.plan.plan!=31 or f.plan.source_map!=45: return false
+	f=keep
+	s.tag=1
+	if ses_launch_suite(edit frame:f,edit saved:s)!=0: return false
+	s.tag=0
+	s.plan=0
+	if ses_launch_suite(edit frame:f,edit saved:s)!=0: return false
+	s.source_map=0
+	s.plan=1
+	if ses_launch_suite(edit frame:f,edit saved:s)!=0: return false
+	s.plan=0
+	f.plan.tag=1
+	if ses_launch_suite(edit frame:f,edit saved:s)!=0: return false
+	f=keep
+	f.plan.plan=0
+	if ses_launch_suite(edit frame:f,edit saved:s)!=0: return false
+	f=keep
+	f.plan.source_map=0
+	if ses_launch_suite(edit frame:f,edit saved:s)!=0: return false
+	f=keep
+	f.request.serial=18446744073709551615
+	if ses_launch_suite(edit frame:f,edit saved:s)!=0 or s.plan!=0 or f.request.op!=6: return false
+	f=ses_start_chosen(session:4,epoch:1,app:9,mode:0,suite:4,data:0,link:1)
+	if ses_launch_suite(edit frame:f,edit saved:s)!=1 or f.request.op!=3: return false
+	if not ses_launch_step(edit f:,status:2,resource:0,payload:0,expected:5): return false
+	if not ses_launch_step(edit f:,status:0,resource:3,payload:0,expected:7): return false
+	return s.plan==0 and s.source_map==0 and f.plan.tag==1

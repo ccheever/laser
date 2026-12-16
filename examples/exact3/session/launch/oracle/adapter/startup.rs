@@ -7,7 +7,17 @@ pub(super) enum AppPlan {
     Collection(PreparedCollection),
 }
 
-pub(super) type SuitePlan = std::cell::OnceCell<(exact_plan::Plan, contract::SourceMap)>;
+// K owns publication and reuse. Only the opaque typed loan lives here.
+#[derive(Default)]
+pub(super) struct SuitePlan {
+    saved: std::cell::Cell<k::SesAppPlan>,
+    objects: std::cell::RefCell<Option<(exact_plan::Plan, contract::SourceMap)>>,
+}
+impl SuitePlan {
+    pub(super) fn new() -> Self {
+        Self::default()
+    }
+}
 type Chosen<'a> = (
     Hosts,
     Option<&'a SuitePlan>,
@@ -145,21 +155,35 @@ fn prepare(
                 Ok(value) => start = value,
                 Err(e) => failure = Some(e),
             },
-            2 => {
-                if let Some((p, m)) = suite.unwrap().get() {
-                    plan = Some(AppPlan::Ordinary(p.clone(), m.clone()));
-                    c.resource = 1;
-                    c.payload = 1;
+            2 | 6 => {
+                let suite = suite.unwrap();
+                let mut saved = suite.saved.get();
+                match k::ses_launch_suite(&mut frame, &mut saved).unwrap() {
+                    1 | 4 => {}
+                    2 => {
+                        let loan = suite.objects.borrow();
+                        let (p, m) = loan.as_ref().unwrap();
+                        plan = Some(AppPlan::Ordinary(p.clone(), m.clone()));
+                    }
+                    3 => {
+                        let Some(AppPlan::Ordinary(p, m)) = &plan else {
+                            unreachable!()
+                        };
+                        suite.objects.replace(Some((p.clone(), m.clone())));
+                        suite.saved.set(saved);
+                    }
+                    _ => unreachable!(),
                 }
+                continue;
             }
             3 | 4 => {
                 let entry = crate::test_driver::entry(app);
-                let compile = if q.op == 3 {
-                    contract::compile_path_mapped
-                } else {
-                    contract::compile_path_for_verification
+                let compiled = match q.op {
+                    3 => contract::compile_path_mapped(&entry),
+                    4 => contract::compile_path_for_verification(&entry),
+                    _ => unreachable!(),
                 };
-                match compile(&entry) {
+                match compiled {
                     Ok((p, m)) => {
                         plan = Some(AppPlan::Ordinary(p, m));
                         c.resource = 1;
@@ -181,12 +205,6 @@ fn prepare(
                     }
                     Err(e) => failure = Some(e),
                 }
-            }
-            6 => {
-                let Some(AppPlan::Ordinary(p, m)) = &plan else {
-                    unreachable!()
-                };
-                let _ = suite.unwrap().set((p.clone(), m.clone()));
             }
             7 => return Ok((start, plan.unwrap())),
             8 => return Err(carried::COLLECTION_LINK.into()),

@@ -37,3 +37,13 @@ checkpoint identity. Transport needs a lossless Request and Reply
 codec before launch can retire serde at the connection boundary.
 The attachment map now needs only a native UnixStream slot per live
 connection. A K cursor requests scene items without a flattened copy.
+
+SuitePlan uses the unchanged SesAppPlan as its published pair of
+references. Please provide a suite-lifetime registry for Plan and
+SourceMap with paired clone and release operations. The pair must
+survive individual sessions, including failed ones. The two references
+must be published together and retired only after the final suite loan.
+SesCompiled indexes mapped nodes for editing. Its schema alone cannot
+supply Contract compilation, diagnostics or the encoded Plan that
+inline Ibex consumes. Origin also needs to take a prepared collection
+once and report readiness through the owning session.

@@ -28,8 +28,8 @@ The launch state machine separates acquisition of the plan from
 construction of the process engine. A cache miss is observable before
 an ordinary plan is published. A collection never populates that cache.
 The process callback may retain an error for lazy delivery, whereas
-inline setup must fail before readiness. The Rust projection still
-holds the real OnceCell, plan, map, and native engine. This limits the
+inline setup must fail before readiness. At the first checkpoint, Rust
+held the OnceCell, plan, map and native engine. This limits the
 startup source to partial coverage. Session requests use the lead's
 descriptors without redefining their fields.
 
@@ -86,7 +86,7 @@ likewise became a direct assignment from the saved request.
 The final portable file contains 93 recorded observations and 19
 private cases. All 112 passed on native release, ASan with UBSan, Pilot
 and Wasm. Both targets approved 77 of 120 sites. With all eight groups
-in combined.json the counts were 3,464 approved and 2,317 residual.
+in the earlier combined build the counts were 3,464 approved and 2,317 residual.
 The generated Rust ABI probe rejected each of 32 early returns. This
 tests the foreign entry points, not every internal actor edge.
 
@@ -103,7 +103,7 @@ oracle/retested rejected every changed behavior. The one surviving
 comparison is equivalent for the formatter's range. All 19 targeted
 changes were also rejected in executable tests.
 
-## Runtime and limits
+## Initial runtime and limits
 
 Cargo builds and tests use a disposable workspace. A stock unfiltered
 run failed 195 tests, with 248 passing and 76 ignored. Count each
@@ -216,3 +216,32 @@ oracle/tail.json. The portable case checks the inline launch decision,
 sequence admission and deadline. The K launch library does not implement
 the carrier's answer. The original test still cannot get past the wait,
 so the lead's file test requirement prevents a coverage promotion.
+
+## Suite publication on compiler 3214567e
+
+The startup adapter previously used OnceCell for lookup and publication.
+Now ses_launch_suite borrows the published SesAppPlan and the current
+frame in one call. It rejects malformed pairs and stale serials before
+publishing. Empty suites request compilation, existing pairs request a
+clone and collection preparation leaves the pair empty. A later ordinary
+publication preserves the earlier pair. Rust lends a Cell containing
+the descriptor and a RefCell for the two provider objects. K holds
+the only publication policy. The private test_driver case edits the app
+between launches. The old plan must run even though the new source is
+invalid. Forcing a recompile breaks that test. Both a skipped hit and a
+discarded hit replaced with the original typed Rust pair remove the
+failure, which the separate control detects.
+
+A seeded model of the pinned OnceCell compared 91,196 first publications,
+817,385 hits, 45,849 collections and 45,570 superseded attempts. This
+model exercises descriptors. The real test_driver case exercises the
+typed payloads. Full compilation still comes from Contract and the
+engine providers. The 40 sampled startup faults were all rejected.
+The final 121 cases ran in every arm. Both verification targets
+approved 116 sites, with 67 residual. Adding launch to the eight
+published groups gave 4,096 approved and 2,727 residual per target.
+
+The fresh timing run measured 12 pairs, with medians of 19.88 ms Rust,
+20.07 ms K and 19.69 ms on the Rust repeat. It uses the same input and
+20,000 rounds per sample. The combined peak remained 1,654,784 bytes.
+The repository gate passed in 26.12 seconds.

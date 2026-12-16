@@ -21,18 +21,18 @@
       "editing",
       "launch"
     ],
-    "sha256": "bffd46262427e9d7e0d26ef9f20adfd2fcfaebcfe3d29aaf003dc2511fa53e70",
+    "sha256": "9a0605cfca4c3e464ac312cb87dc053b0138a597b50aea73d552ccbbbe66738f",
     "native64": {
-      "approved": 4095,
+      "approved": 4096,
       "residual": 2727
     },
     "wasm32": {
-      "approved": 4095,
+      "approved": 4096,
       "residual": 2727
     },
     "bytes": {
-      "libsession.a": 551968,
-      "session.wasm": 485774
+      "libsession.a": 552392,
+      "session.wasm": 486148
     }
   }
 }

@@ -57,11 +57,16 @@ def queue(run,dest):
 
 def native_cases(run,dest,limit=1_000_000):
     results={}
-    for name in ('bytes','streams'):
+    for name in ('bytes','streams','suite'):
         shutil.copyfile('oracle/'+name+'.rs',dest/(name+'.rs'))
         run('rustc','--edition=2021','-Copt-level=3',name+'.rs','-Lnative=.',
             '-lstatic=session','-o',name,cwd=dest)
         counts=list(map(int,run(dest/name,str(limit)).stdout.split()))
+        if name=='suite':
+            assert len(counts)==4 and min(counts)>0 and sum(counts)==limit
+            results[name]=dict(published=counts[0],reused=counts[1],
+                               collections=counts[2],preserved=counts[3])
+            continue
         assert len(counts)==3 and min(counts)>0
         if name=='bytes':
             assert counts[0]==limit

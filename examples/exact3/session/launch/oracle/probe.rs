@@ -28,6 +28,9 @@ fn main() {
     assert_eq!(ses_start_chosen(9, 2, 1, 2, 0, 0, 1).unwrap().request.op, 4);
     let mut f = ses_start_app_with_data(9, 2, 1, 1, 1).unwrap();
     assert_eq!(f.request.op, 3);
+    let mut case = ses_start_chosen(3, 1, 1, 2, 1, 0, 0).unwrap();
+    let mut saved = SesAppPlan::default();
+    assert_eq!(ses_launch_suite(&mut case, &mut saved).unwrap(), 1);
     assert!(ses_app_calls(1).unwrap());
     let b = SesBegun {
         app: 1,

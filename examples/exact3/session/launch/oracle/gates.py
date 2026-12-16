@@ -109,3 +109,55 @@ def gates(run,answers):
             file.write_text(original)
             binding.write_text(abi)
     return dict(entries=len(cases),refused=len(refused),cases=refused)
+
+
+def suite_gate(run):
+    """Recompiling the deliberately invalid edit must break this real suite."""
+    case='test_driver::tests::an_unused_counted_failure_is_reported_and_a_fresh_test_has_no_arm'
+    path=files[1]
+    body=path.read_text()
+    abi=binding.read_text()
+    pos=abi.index('    Ok(out_ret)',abi.index('pub fn ses_launch_suite('))
+    fault='''
+    if out_ret==2 && std::env::var("LAUNCH_SUITE_CONTROL").unwrap()!="normal" {
+        eprintln!("challenged suite hit");
+        frame.request.op=3;
+        out_ret=1;
+    }
+'''
+    call='k::ses_launch_suite(&mut frame, &mut saved).unwrap()'
+    assert body.count(call)==1
+    # Return the actual typed Rust pair before or after evaluating K.
+    bypass='''{
+        let test=std::env::var("LAUNCH_SUITE_CONTROL").unwrap();
+        let hit=q.op==2 && suite.objects.borrow().is_some();
+        let action=if hit && test=="skip" {0} else {'''+call+'''};
+        if hit && (test=="skip" || test=="discard") {
+            let loan=suite.objects.borrow();
+            let (p,m)=loan.as_ref().unwrap();
+            return Ok((start,AppPlan::Ordinary(p.clone(),m.clone())));
+        }
+        action
+    }'''
+    record={}
+    try:
+        path.write_text(body.replace(call,bypass))
+        binding.write_text(abi[:pos]+fault+abi[pos:])
+        for mode in ('normal','challenge','skip','discard'):
+            os.environ['LAUNCH_SUITE_CONTROL']=mode
+            result=run('cargo','test','--offline','--locked','-p','exact-session','--lib',
+                       case,'--','--exact','--nocapture',cwd=tree,allow=True)
+            output=result.stdout+result.stderr
+            assert 'running 1 test' in output and case in output,output[-1300:]
+            assert ('challenged suite hit' in output)==(mode in ('challenge','discard'))
+            if mode=='challenge':
+                assert result.returncode==101 and '1 failed' in output,output[-1300:]
+            else:
+                assert result.returncode==0 and '1 passed' in output,output[-1300:]
+            record[mode]=result.returncode
+        return dict(case=case,exits=record,refused=record['skip']!=record['challenge']
+                    and record['discard']!=record['challenge'])
+    finally:
+        os.environ.pop('LAUNCH_SUITE_CONTROL',None)
+        path.write_text(body)
+        binding.write_text(abi)

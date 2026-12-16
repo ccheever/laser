@@ -127,3 +127,31 @@ pub fn ses_launch_resume(edit frame: SesLaunchFrame, c: SesCompletion) -> bool:
 	f.request.serial=q.serial+1
 	frame=f
 	return true
+
+// Operations 2 and 6 borrow the suite exclusively. The caller owns the
+// foreign objects and must complete any clone before the next request.
+// 1 compile, 2 borrow the published pair, 3 publish, 4 keep an earlier
+// publication. A rejected operation edits neither the frame nor the pair.
+@export_abi
+pub fn ses_launch_suite(edit frame: SesLaunchFrame, edit saved: SesAppPlan) -> u32:
+	requires frame.suite!=0
+	let q=frame.request
+	if q.op!=2 and q.op!=6: return 0
+	if saved.tag!=0 or (saved.plan==0)!=(saved.source_map==0): return 0
+	var c=SesCompletion(session:q.session,epoch:q.epoch,serial:q.serial,status:0,resource:0,payload:0,count:0)
+	var next=saved
+	var action:u32=1
+	if q.op==2 and saved.plan!=0:
+		c.resource=saved.plan
+		c.payload=saved.source_map
+		action=2
+	if q.op==6:
+		let plan=frame.plan
+		if plan.tag!=0 or plan.plan==0 or plan.source_map==0: return 0
+		action=4
+		if saved.plan==0:
+			next=plan
+			action=3
+	if not ses_launch_resume(edit frame:,c:): return 0
+	saved=next
+	return action

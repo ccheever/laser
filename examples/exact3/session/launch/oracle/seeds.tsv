@@ -23,3 +23,6 @@ if key!=as_u64(v.node):	if key==as_u64(v.node):
 if b>a: return height	if b<a: return height
 if negative:	if not negative:
 if next==18446744073709551615:	if next==18446744073709551614:
+if q.op==2 and saved.plan!=0:	if q.op==2 and saved.plan==0:
+if saved.tag!=0 or (saved.plan==0)	if saved.tag==0 or (saved.plan==0)
+action=3	action=4

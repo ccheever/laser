@@ -20,7 +20,7 @@ implemented paths from planned ones. The Rust checkout stays unchanged.
 | core_engine_for, core_engine_for_capture, core_engine_for_capture_session | ses_launch_maker | The maker keeps the app entry and session identity across reopen. Capture errors retain host attribution. |
 | core_engine, calling, session_identity | ses_launch_identity, ses_launch_mint | Launch hashes raw path bytes. The platform supplies PID and time for private captures. |
 | start_app, start_app_verifying, start_app_with_data | ses_start_app, ses_start_app_verifying, ses_start_app_with_data | Launch selects a single startup and verifier. Only a collection receives data storage. |
-| startup::start_chosen, SuitePlan, AppPlan, start_process_app, app_calls | ses_start_chosen, SesAppPlan, ses_start_process, ses_app_calls | Suite caches an ordinary plan and source map only. A collection is freshly prepared. Transfer on dispatch, signal ready once. |
+| startup::start_chosen, SuitePlan, AppPlan, start_process_app, app_calls | ses_start_chosen, SesAppPlan, ses_launch_suite, ses_start_process, ses_app_calls | Suite caches an ordinary plan and source map only. A collection is freshly prepared. Transfer on dispatch, signal ready once. |
 | api, authored, cli, client, edit, request_json, test_driver | session/api and the commands, transport, editing, checks and driver groups | Re-exports retain provider ownership. |
 | DevelopmentLocations, Provenance, Hosts | SesLocations, SesSources, SesHeld | Sources retains provenance. Hosting owns running hosts. |
 | built_carrier, AppCarriers, CarrierChannel, CarrierStarts, Carrying, Starts | ses_built_carrier, SesCarriers, SesCarrier, SesStartCounter, SesCarrying, SesLaunch | Carriers owns generation, mailbox and process registration. |
@@ -53,7 +53,9 @@ archive by content hash. Neither original workspace is patched in place.
   borrowed row at a time, retaining the first frame and raw f32 bits.
   Unknown properties are spliced at the byte offset returned by K.
 * startup.lsrk owns the prepare and process continuations, plan tag,
-  cache policy, refusal routing and the order of launch requests.
+  the published suite descriptor, refusal routing and the order of
+  launch requests. The typed loan is cloned only for a K publication
+  or hit. A second publication cannot replace the first.
 * actor.lsrk selects attachment, retries stale name claims, admits
   connection sequences, routes job messages, decides when to probe and
   release replies, and orders the actor drain and close.
@@ -68,7 +70,7 @@ archive by content hash. Neither original workspace is patched in place.
 
 The interface table also includes targets still held in Rust. They
 include engine traits and maker closures, worker joins, host journal
-transport, physical files, the typed plan and suite storage, JSON
+transport, physical files, the typed plan and source map, JSON
 envelopes, native inbox and sender ownership, opaque wait conditions and held results, operations on the resident and hosts.
 The ABI probe returns early from each generated entry in turn.
 The separate public controls discover changed functions in the installed
@@ -77,7 +79,10 @@ must match stock and a challenged call must change the observation.
 Skipping K or invoking it and returning the recorded stock answer must
 each break that second comparison. The session ID observation is its
 low bit because the clock varies. Private actor paths have narrower
-coverage than the public controls.
+coverage than the public controls. The suite hit has a separate
+private check. Recompiling a mid-suite edit must break the real
+test_driver case. Skipping the call or supplying a Rust cache hit
+after the call must both defeat that forced failure.
 
 ## Reproduction
 
@@ -101,17 +106,17 @@ stock and linked results, including all failures.
 
 ## Scope and size
 
-The implementation contains 754 lines, excluding the unchanged providers.
+The implementation contains 782 lines, excluding the unchanged providers.
 Line counts below are physical lines including whitespace. None of the
 scaffolding contributes to ported coverage.
 
 | Scaffolding | Lines |
 |---|---:|
-| Rust adapter under oracle/adapter | 768 |
+| Rust adapter under oracle/adapter | 786 |
 | Adapter installation, projection and tool support in Python | 262 |
-| Rust oracles, probes and timing driver | 950 |
-| K test helpers and private state cases | 556 |
-| Python harness outside the adapter | 983 |
+| Rust oracles, probes and timing driver | 1028 |
+| K test helpers and private state cases | 598 |
+| Python harness outside the adapter | 1043 |
 | Wasm runner, mutation shell and check.sh | 54 |
 
 Vector and sample files are data. Generated bindings, compiled output
