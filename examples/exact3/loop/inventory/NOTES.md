@@ -31,3 +31,10 @@ and fix). A nonempty check marks failure. Counts 33..35 give failures,
 locks and attempts. Keep the whole byte loan until release. On error
 word 15 is 1 for message, 2 for invalid UTF-8 (base_validate in 36),
 3 for storage, 4 for bad operation or zero repetitions, 5 for cancelled.
+
+Please stage inventory/vendor/base/digest.lsrk as digest.lsrk in the
+main graph (snapshot 007, identical to the SHA module used by process).
+It supplies base_sha256. Functions for file content use packed byte spans
+and caller-owned scratch. Work listings retain pairs of tree and listing
+spans in one append-only byte loan. A lookup returns the listing span,
+all ones on miss, or all ones minus one on invalid input.

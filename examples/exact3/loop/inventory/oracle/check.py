@@ -58,6 +58,43 @@ def tests(rows):
             yield f'\tif lo_inventory_under(path:p,directory:{literal(d)})!={str(a).lower()}: return false'
             yield f'\tif lo_inventory_validate(p)!={str(b).lower()}: return false'
             yield f'\treturn lo_inventory_input(p)=={str(c).lower()}'
+        elif kind in ('digest','content','build'):
+            items,answer=args
+            data=''
+            spans=[]
+            for string in (items if kind=='digest' else [v for pair in items for v in pair]):
+                if string is None:
+                    spans.append(2**64-1)
+                else:
+                    spans.append((len(data.encode())<<32)+len(string.encode()))
+                    data+=string
+            yield f'\tlet data={literal(data)}'
+            yield '\tvar spans: FixedArray[u64,16]=fixed_new()'
+            for j,span in enumerate(spans): yield f'\tspans[{j}]={span}'
+            yield '\tvar dst: FixedArray[u8,64]=fixed_new()'
+            yield '\tvar scratch: FixedArray[u8,1024]=fixed_new()'
+            marker={'build':'files','digest':'parts','content':'entries'}[kind]
+            fn='implementation' if kind=='build' else kind
+            tail=''
+            head=''
+            if kind=='build':
+                yield '\tvar indices: FixedArray[u32,8]=fixed_new()'
+                tail='edit indices:indices.as_mut_slice(),'
+            if kind=='content':
+                yield '\tvar absent: FixedArray[u8,256]=fixed_new()'
+                head='identity:b"identity",'
+            extra='edit absent:absent.as_mut_slice(),' if kind=='content' else ''
+            yield f'\tif lo_inventory_{fn}({head}data:,{marker}:spans.as_slice().take({len(spans)}),{tail}edit scratch:scratch.as_mut_slice(),{extra}edit dst:dst.as_mut_slice())!=64: return false'
+            yield f'\treturn dst.as_slice().eq_at(0,{literal(answer)})'
+        elif kind=='work':
+            tree,listing,lookups,captures=args
+            yield f'\treturn lo_inventory_work_trace(tree:{literal(tree)},listing:{literal(listing)},lookups:{lookups},captures:{captures},attempts:{1+sum(x[0]=="work" for x in rows[:i])})'
+        elif kind=='selection':
+            yield '\tvar words: FixedArray[u64,18]=fixed_new()'
+            yield '\tif not lo_inventory_count(edit words:words.as_mut_slice(),slot:12,amount:0xffffffffffffffff,debug:false): return false'
+            for j,value in enumerate(args[0]):
+                yield f'\tif not lo_inventory_count(edit words:words.as_mut_slice(),slot:{12+j},amount:{3 if j==0 else j+2},debug:false) or words[{12+j}]!={value}: return false'
+            yield '\treturn true'
         elif kind=='locks':
             listing,reps,result=args
             yield f'\treturn lo_inventory_replay_locks(list:{literal(listing)},count:{result["locks_found"]},attempts:{result["cargo_checks"]},failures:{len(result["failures"])},reps:{reps},scenario:0,reason:b"",command:b"",fix:b"")'
@@ -81,8 +118,9 @@ parts=['fields','number','text','reader']
 (stage/'base.lsrk').write_text('\n'.join(line for a in parts for line in (stage/(a+'.lsrk')).read_text().splitlines() if not line.startswith('from "')))
 imports=re.findall('^from "(?:text|reader).lsrk" import (.*)$',source,re.M)
 source='from "base.lsrk" import '+', '.join(imports)+'\n'+re.sub('^from "(?:text|reader).lsrk" import .*$','',source,flags=re.M)
+source='\n'.join(sorted(source.splitlines(),key=lambda x:not x.startswith('from "')))+'\n'
 (stage/'inventory.lsrk').write_text(source)
-suite=P('oracle/graph.lsrk').read_text()+P('oracle/locks.lsrk').read_text()+'\n'.join(tests(rows))+'\n'
+suite=P('oracle/hash.lsrk').read_text()+P('oracle/work.lsrk').read_text()+P('oracle/graph.lsrk').read_text()+P('oracle/locks.lsrk').read_text()+'\n'.join(tests(rows))+'\n'
 if mode=='fault':
     import fault
     rows,source,custom=fault.select(rows,source)
@@ -118,6 +156,10 @@ report['path_comparisons']=int(raw.splitlines()[0].split('=')[1])
 if mode=='bench':
     print(raw)
     P('oracle/bench.csv').write_text('pair,engine,ns,matches\n'+'\n'.join(raw.splitlines()[1:])+'\n')
+    sys.exit()
+if mode=='integrate':
+    report['overlay']=adapter.exercise(run,tree,overlay,work,stage,cargo)
+    P('evidence.json').write_text(json.dumps(report,indent=2)+'\n')
     sys.exit()
 faults=[('directory.len==0','directory.len==1'),('end-start==2','end-start==3'),('Cargo.lock','Cargo.Lock')]
 for old,new in faults:

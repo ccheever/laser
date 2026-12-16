@@ -5,7 +5,7 @@ from pathlib import Path as P
 def select(rows,source):
     part=os.environ.get('LO_FAULT')
     if not part: return rows,source,None
-    paths={'paths':['path'],'lockfiles':['locks'],'hash':['digest','build','content'],'work':['work'],'tree':['stat','blob','entry'],'cache':['cache']}
+    paths={'paths':['path'],'lockfiles':['locks'],'hash':['digest','build','content'],'work':['work','selection'],'tree':['stat','blob','entry'],'cache':['cache']}
     tags=paths[part]
     suite=''
     if part=='paths':

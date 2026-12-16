@@ -5,24 +5,62 @@
   "laser": "3214567e49a7c269f30b969994aa3e2fde1541a2",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "harvest": "cargo test --locked --offline -p exact-loop --lib inventory_vectors -- --exact",
-  "vectors": 124,
+  "vectors": 147,
   "test": "laser test replay.lsrk --json",
-  "passed_per_arm": 128,
+  "passed_per_arm": 154,
   "native": {
     "command": "laser build inventory.lsrk --release --lean --emit-abi abi --static-lib libinventory.a --json",
-    "approved": 990,
-    "residual": 803
+    "approved": 1192,
+    "residual": 894
   },
   "wasm32": {
     "command": "laser build inventory.lsrk --release --lean --target=wasm32 -o inventory.wasm --json",
-    "approved": 990,
-    "residual": 803
+    "approved": 1192,
+    "residual": 894
   },
   "path_comparisons": 1000000,
-  "refused": [
-    "directory.len==0",
-    "end-start==2",
-    "Cargo.lock"
-  ],
-  "passed": true
+  "overlay": {
+    "original": {
+      "cargo test --locked --offline -p exact-loop --lib -- tests::lock:: tests::work_law:: --test-threads=2": [
+        "tests::lock::cargo_inputs_read_all_manifests_and_locks_and_reuse_after_source_edits",
+        "tests::lock::lock_versions_select_dependents_but_not_unrelated_units_and_comments_select_none",
+        "tests::lock::lockfiles_excess_work_seed_runs_cargo_twice",
+        "tests::lock::prepare_build_prepare_and_tool_build_packages_drive_selection_receipts_and_remeasure",
+        "tests::lock::registry_lock_versions_and_removed_edges_reach_only_their_consumers",
+        "tests::lock::unreadable_lock_diff_selects_every_blocking_unit",
+        "tests::work_law::concurrent_discoveries_leave_the_real_index_and_its_lock_untouched",
+        "tests::work_law::dirty_inputs_never_reuse_a_stale_object_id",
+        "tests::work_law::discovery_cannot_hide_a_lockfile_write_before_the_snapshot",
+        "tests::work_law::lazy_reads_use_immutable_objects_and_duplicate_binary_requests_read_once",
+        "tests::work_law::receipt_lookup_work_is_bounded_by_change",
+        "tests::work_law::unrelated_control_data_does_not_rescan_retained_rust_inputs"
+      ],
+      "cargo test --locked --offline -p exact-loop --test lockfiles -- --test-threads=2": [
+        "lockfiles_cost_law",
+        "lockfiles_refuse_a_dependency_for_a_different_target",
+        "lockfiles_refuse_every_stale_manifest_without_writing_and_allow_unused_packages"
+      ]
+    },
+    "adapted": {
+      "cargo test --locked --offline -p exact-loop --lib -- tests::lock:: tests::work_law:: --test-threads=2": [
+        "tests::lock::cargo_inputs_read_all_manifests_and_locks_and_reuse_after_source_edits",
+        "tests::lock::lock_versions_select_dependents_but_not_unrelated_units_and_comments_select_none",
+        "tests::lock::lockfiles_excess_work_seed_runs_cargo_twice",
+        "tests::lock::prepare_build_prepare_and_tool_build_packages_drive_selection_receipts_and_remeasure",
+        "tests::lock::registry_lock_versions_and_removed_edges_reach_only_their_consumers",
+        "tests::lock::unreadable_lock_diff_selects_every_blocking_unit",
+        "tests::work_law::concurrent_discoveries_leave_the_real_index_and_its_lock_untouched",
+        "tests::work_law::dirty_inputs_never_reuse_a_stale_object_id",
+        "tests::work_law::discovery_cannot_hide_a_lockfile_write_before_the_snapshot",
+        "tests::work_law::lazy_reads_use_immutable_objects_and_duplicate_binary_requests_read_once",
+        "tests::work_law::receipt_lookup_work_is_bounded_by_change",
+        "tests::work_law::unrelated_control_data_does_not_rescan_retained_rust_inputs"
+      ],
+      "cargo test --locked --offline -p exact-loop --test lockfiles -- --test-threads=2": [
+        "lockfiles_cost_law",
+        "lockfiles_refuse_a_dependency_for_a_different_target",
+        "lockfiles_refuse_every_stale_manifest_without_writing_and_allow_unused_packages"
+      ]
+    }
+  }
 }

@@ -72,5 +72,51 @@ fn inventory_vectors() {
             cases.push(json!(["locks",listing,reps,report]));
         }
     }
+    for parts in [vec![],vec![""],vec!["x","yb"],vec!["xy","b"],vec!["leaf/input.bin","binary\0\n"],vec!["absent","name"],vec!["é","🔥"]] {
+        cases.push(json!(["digest",parts,crate::tree::digest(parts.iter().map(|x|x.as_bytes()))]));
+    }
+    for n in [55,56,63,64,65,257] {
+        let s="y".repeat(n);
+        cases.push(json!(["digest",[s],crate::tree::digest([s.as_bytes()])]));
+    }
+    let inputs=crate::tree::Inputs::from([("a".into(),crate::tree::Input::fixture("a",Ok(vec![])))]);
+    for names in [vec![],vec!["a"],vec!["b"],vec!["a","b"]] {
+        let names=names.iter().map(|n| n.to_string()).collect::<std::collections::BTreeSet<_>>();
+        let key=crate::tree::content_key(&inputs,&names,"identity");
+        let vals=names.iter().map(|n| (n,inputs.get(n).map(|i|&i.fingerprint))).collect::<Vec<_>>();
+        cases.push(json!(["content",vals,key]));
+    }
+    #[path="../build.rs"]
+    mod build;
+    for data in [
+        vec![("src/a.z","xx"),("src/a/b","y"),("Cargo.toml","manifest"),("build.rs","ignored")],
+        vec![("Cargo.toml",""),("src/lib.rs","lib\0")],
+        vec![("src/a",""),("src/z","text"),("Cargo.toml","manifest")],
+    ] {
+        let root=tempfile::tempdir().unwrap();
+        for (key,value) in &data {
+            let path=root.path().join(key);
+            std::fs::create_dir_all(path.parent().unwrap()).unwrap();
+            std::fs::write(path,value).unwrap();
+        }
+        cases.push(json!(["build",data,build::implementation_key(root.path())]));
+    }
+    let work=crate::work::Work::default();
+    let tree=crate::gate::tree_id(repo.directory.path(),None).unwrap().0;
+    for _ in 0..2 {
+        let listing=work.listing(repo.directory.path(),&tree,None).unwrap();
+        let counts=work.counts();
+        cases.push(json!(["work",tree,listing,counts.object_id_lookups,counts.git_subprocesses]));
+    }
+    let selection=crate::work::SelectionWork::default();
+    selection.closures(u64::MAX);
+    selection.closures(3);
+    selection.dependency_edges(3);
+    selection.path_checks(4);
+    selection.steps(5);
+    selection.cargo_input_probes(6);
+    selection.projection_builds(7);
+    let sc=selection.counts();
+    cases.push(json!(["selection",[sc.closures,sc.dependency_edges,sc.path_checks,sc.steps,sc.cargo_input_probes,sc.projection_builds]]));
     std::fs::write(std::env::var("LO_VECTORS").unwrap(),serde_json::to_string_pretty(&cases).unwrap()).unwrap();
 }

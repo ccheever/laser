@@ -23,3 +23,10 @@ Git failure, read failure, stale completion and cancellation. The current
 append-only slab keeps old lock images until job release. Peak memory
 can exceed Rust's one-image-at-a-time algorithm. Rust still constructs
 the serde_json result object from K fields.
+
+Snapshot 007 supplies SHA-256. K frames each digest part and implements
+absent-input fingerprinting and path component order. The build fixture
+includes an ignored build.rs and an ordering inversion between a/b
+and a.z. Work owns the tree index, while Rust supplies growable memory
+and calls the process module. The selection helper exercises wrapping
+arithmetic in a serialized loan. It cannot provide concurrent AtomicU64.

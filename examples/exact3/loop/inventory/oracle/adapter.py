@@ -27,6 +27,18 @@ def install(base,stage):
     else { Err(format!("path {path:?} must be a nonempty repository-relative path")) }''')
     replace(src/'lockfiles.rs','input','crate::inventory::lo_inventory_input(path.as_bytes()).unwrap()')
 
+    path=src/'tree.rs'
+    path.write_text(path.read_text().split("pub(crate) fn digest<'a>")[0]+P('oracle/adapter/hash.rs').read_text())
+    path=src/'work.rs'
+    body=path.read_text().replace('std::collections::BTreeMap<String, String>','(Vec<u64>,Vec<u8>)')
+    body=body[:body.index('    pub(crate) fn listing(')]+P('oracle/adapter/work.rs').read_text()+body[body.index('    pub(crate) fn capture('):]
+    body=body.replace('''if args.first() == Some(&"git") {
+            self.add(|c| c.git_subprocesses += 1);
+        }''','''let mut words=[0;12];
+        assert!(crate::inventory::lo_inventory_capture(args.first().unwrap_or(&"").as_bytes(),&mut words,cfg!(debug_assertions)).unwrap());
+        self.add(|c| c.git_subprocesses+=words[3]);''')
+    path.write_text(body)
+
 def exercise(run,tree,overlay,work,stage,cargo):
     results={}
     for kind in ['original','adapted']:
