@@ -1306,3 +1306,21 @@ including 166,682 durations with the high seconds bit set and
 The sweep rejected 75 of 78 edits. Two weakened preconditions
 are guarded at entry. The remaining change sends one more
 integer to the high-bit conversion with identical rounding.
+
+## Isolated trial for packets — Pending HTTP payloads
+
+K stores method, URL, header and body lengths in a descriptor
+bank. It validates their sum and commits the descriptor and byte
+prefixes together. Removal compacts both banks. Rust projects a
+borrowed loader request at start and materializes PendingHttp on
+dispatch. The transport still holds opaque Exchange loans.
+
+The effects adapter passed 77 tests with one ignored. Skipping
+initialization, storage, readback or retirement failed the check.
+Five tests passed on all three arms and wasm32. A million
+native comparisons included 75,925 missing lookups, 462,029
+retirements and 44 requests for larger banks.
+The wasm32 mutation sweep refused 211 of 214 edits.
+The joined preview rejected an initial name collision with the
+frozen AhPendingHttp record in types.lsrk. The unpublished bank
+now uses AhPacketBank. The original declaration is unchanged.

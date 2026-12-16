@@ -80,3 +80,6 @@ shared/arm_api.lsrk	27	4	3	The numeric projection reads only now and due. Postin
 shared/clock.lsrk	11	<	<=	The boundary rejects one billion nanoseconds before calling the observation helper. A weaker precondition cannot affect admitted inputs.
 shared/clock.lsrk	11	1000000000	1000000001	The boundary rejects one billion nanoseconds before calling the observation helper. A weaker precondition cannot affect admitted inputs.
 shared/clock.lsrk	20	0x8000000000000000	0x7fffffffffffffff	Only 2^63 minus one takes a different path. Rounded to binary64 it becomes 2^63. Its sticky half rounds to 2^62, which doubles to exactly the same value.
+shared/packets.lsrk	23	<	<=	An extra iteration at the exact end always breaks before a read because no header words remain.
+shared/packets.lsrk	43	4	3	Three lengths still fail the enforced even count. Four is the smallest admissible count.
+shared/packets_api.lsrk	4	2	1	The public entry points check the two-word header before calling this private save function.

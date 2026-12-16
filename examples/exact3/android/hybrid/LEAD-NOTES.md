@@ -684,3 +684,24 @@ clock callback. A stale wake preserves the original loan.
 Import `shared/clock_api.lsrk` in jni.rs. Forward lifecycle
 transitions to the existing K pause operation and supply the
 same clock's current duration. No Java clock offset is required.
+
+## Pending requests
+
+### Effects
+
+Import `shared/packets_api.lsrk` in http.rs. Use the ID assigned
+by `ah_http_start` once. Retry `ah_packet_start` with more space
+as requested. Read the fields by ID and retire each delivered
+record. A cancellation before dispatch also retires its packet.
+
+### JNI
+
+In jni.rs, use the same `ah_packet_read` ranges for conversion
+to a PendingHttp value before encoding. Do not retain byte
+slices across a retirement.
+
+### Session
+
+In lib.rs, hold the two banks with the transport and pass their
+live prefix sizes to `ah_packet_start`. The loader owns Exchange
+independently of the request payload.

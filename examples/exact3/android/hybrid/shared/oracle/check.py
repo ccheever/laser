@@ -75,6 +75,9 @@ def build(kind,compare):
         shutil.copyfile(file,work/file.name)
     shutil.copyfile(root/"vendor/base/order.lsrk",work/"order.lsrk")
     src=(folder/(kind+"_api.lsrk")).read_text()
+    if kind=="packets":
+        header,body=src.split("\n",1)
+        src=header+", ah_packets_fit\n"+body
     if kind=="names":
         header,body=src.split("\n",1)
         src=header+", ah_names_plan\n"+body
@@ -152,11 +155,14 @@ arm["native"]=dict(comparisons=n,missing=missing,stale=stale,released=released,n
 clock,(n,wide,recent,other)=build("clock","clock_compare.rs")
 assert n>=1000000 and min(wide,recent,other)>0
 clock["native"]=dict(comparisons=n,wide=wide,recent=recent,other=other)
+packets,(n,missing,retired,growth)=build("packets","packets_compare.rs")
+assert n>=1000000 and min(missing,retired,growth)>0
+packets["native"]=dict(comparisons=n,missing=missing,retired=retired,growth=growth)
 if mode=="probe":
     sys.exit(0)
 reasons=trials(folder/"mutation-survivors.tsv")
 assert all(x["reason"].strip() for x in reasons)
 mechanical={file.name:audit(file,file.stem.split("_")[0]) for file in sorted(folder.glob("*.lsrk"))}
-report=dict(compiler=os.environ["K_PIN"],exact3=os.environ["EXACT3_PIN"],nodes=nodes,frame=frame,error=error,rows=rows,modal=modal,accent=accent,handle=handle,paragraph=paragraph,names=names,faces=faces,flags=flags,retained=retained,visits=visits,loans=loans,pending=pending,arm=arm,clock=clock,
+report=dict(compiler=os.environ["K_PIN"],exact3=os.environ["EXACT3_PIN"],nodes=nodes,frame=frame,error=error,rows=rows,modal=modal,accent=accent,handle=handle,paragraph=paragraph,names=names,faces=faces,flags=flags,retained=retained,visits=visits,loans=loans,pending=pending,arm=arm,clock=clock,packets=packets,
             mechanical=mechanical,fresh=mode=="audit",commands=commands)
 (work/"evidence.json").write_text(json.dumps(report,indent=2)+"\n")

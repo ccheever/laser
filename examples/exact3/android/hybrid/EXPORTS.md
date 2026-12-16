@@ -369,3 +369,21 @@ a raw duration. The two output words hold milliseconds as f64
 bits and the elapsed nanoseconds. `ah_clock_verdict` maps
 exact-model verdict ordinals to the deadline continuation's
 response classes. Sample each raw duration once.
+
+## Pending HTTP requests
+
+[shared/packets.lsrk](shared/packets.lsrk) exports
+`ah_packets_fit`, `AhPacketBank(words: u32, bytes: u32)` and
+`AhPacketRange(first: u32, after: u32, start: u32, end: u32, found: bool)`.
+Use `ah_packets_create`, `ah_packets_find`, `ah_packets_extend` and
+`ah_packets_remove` on a u64 descriptor bank and a byte bank.
+
+[shared/packets_api.lsrk](shared/packets_api.lsrk) exposes
+`ah_packet_reset`, `ah_packet_start`, `ah_packet_read` and
+`ah_packet_retire`. Start takes an outstanding request ID,
+method and URL lengths, header count, key and value lengths
+in pair order and final body length. Pass the concatenated
+bytes in that order. Zero means stored. A size request contains
+the word count in the upper half and the byte count below.
+All ones means invalid. Read returns two half-open ranges
+valid until removal or resizing.
