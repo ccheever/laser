@@ -48,3 +48,15 @@ fact, one related location, one command fix and doc override. Use the
 full diagnostic tree interface in the crate for edit fixes, repeated
 related locations or fixes, and nested consequences. The cross-module
 client is in `oracle/shared/client.lsrk`.
+
+For a partially filled fixed array use `diagnostic_sort_prefix`,
+`diagnostic_find_prefix` or `diagnostic_render_prefix`. Their first argument
+is the live u32 count. All other arguments follow the corresponding
+whole-slice operation. An unsuccessful lookup returns the live count.
+Counts above capacity return false, rows.len or −1 respectively.
+When replacing the id of an existing record, store the previous doc
+explicitly if it must keep the link chosen at construction.
+
+`check.sh` runs the importing client on native64 and Wasm and compares
+one million generated lists with the pinned Rust renderer. To replay
+the client alone use `bash oracle/shared/check.sh` in the crate.

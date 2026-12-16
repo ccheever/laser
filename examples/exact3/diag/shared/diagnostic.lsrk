@@ -66,21 +66,29 @@ fn dx_before(pool: Slice[u8], a, b: Diagnostic) -> bool:
 	if message!=0: return message<0
 	return dx_cmp(pool:, a: a.actual, b: b.actual)<0
 
-pub fn diagnostic_find(rows: Slice[Diagnostic], pool, id: Slice[u8]) -> u32:
+pub fn diagnostic_find_prefix(count: u32, rows: Slice[Diagnostic], pool, id: Slice[u8]) -> u32:
 	facets fuel
-	for i in 0..<rows.len:
+	if count>rows.len: return rows.len
+	for i in 0..<count:
 		let v=rows[i].id
 		if dx_valid(pool:, v:) and v.size==id.len and pool.eq_at(v.offset,id): return i
-	return rows.len
+	return count
+
+pub fn diagnostic_find(rows: Slice[Diagnostic], pool, id: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	let count=rows.len
+	return diagnostic_find_prefix(count:,rows:,pool:,id:)
+
 
 // Validate before the first edit. Stable for equal (id,message,actual).
-pub fn diagnostic_sort(edit rows: Slice[Diagnostic], pool: Slice[u8]) -> bool:
+pub fn diagnostic_sort_prefix(count: u32, edit rows: Slice[Diagnostic], pool: Slice[u8]) -> bool:
 	facets no_gc, fuel
-	for i in 0..<rows.len:
+	if count>rows.len: return false
+	for i in 0..<count:
 		let r=rows[i]
 		if not dx_valid(pool:, v: r.id) or not dx_valid(pool:, v: r.message): return false
 		if r.actual.offset!=0xffffffff and not dx_valid(pool:, v: r.actual): return false
-	for i in 0..<rows.len:
+	for i in 0..<count:
 		let r=rows[i]
 		var j=i
 		while j>0:
@@ -90,6 +98,12 @@ pub fn diagnostic_sort(edit rows: Slice[Diagnostic], pool: Slice[u8]) -> bool:
 			j=j-1
 		rows[j]=r
 	return true
+
+pub fn diagnostic_sort(edit rows: Slice[Diagnostic], pool: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	let count=rows.len
+	return diagnostic_sort_prefix(count:,edit rows:,pool:)
+
 
 // Only the pinned catalogue supplies a title. Web's own ids render
 // with an empty title, as in exact_diag::render.
@@ -256,9 +270,16 @@ fn dx_row(edit w: DxSink, edit dst: Slice[u8], pool: Slice[u8], r: Diagnostic) -
 
 // Concatenate exact_diag::render in supplied order. -1 means invalid
 // input or insufficient output. Discard partial bytes on failure.
-pub fn diagnostic_render(rows: Slice[Diagnostic], pool: Slice[u8], edit dst: Slice[u8]) -> i64:
+pub fn diagnostic_render_prefix(count: u32, rows: Slice[Diagnostic], pool: Slice[u8], edit dst: Slice[u8]) -> i64:
 	facets no_gc, fuel
+	if count>rows.len: return -1
 	var w=DxSink(pos: 0,bad: false)
-	for i in 0..<rows.len:
+	for i in 0..<count:
 		if not dx_row(edit w:, edit dst:, pool:, r: rows[i]): return -1
 	return as_i64(w.pos)
+
+
+pub fn diagnostic_render(rows: Slice[Diagnostic], pool: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	let count=rows.len
+	return diagnostic_render_prefix(count:,rows:,pool:,edit dst:)
