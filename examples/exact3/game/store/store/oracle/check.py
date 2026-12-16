@@ -12,6 +12,11 @@ here = Path.cwd()
 env = os.environ
 rust = Path(env.get('RUST_TREE') or (Path(env['LANE_ROOT'])/'rust')).resolve(strict=True)
 scratch = Path(env['CARGO_TARGET_DIR']).resolve().parent/'store_group'
+pin = re.search(r'git=([0-9a-f]{40})', subprocess.check_output([env['LASER'], '--version'], text=True))[1]
+if sys.argv[1:] == ['bench']:
+    import bench
+    bench.measure(here, scratch/'bench', pin)
+    sys.exit()
 layout = scratch/'laser/examples/exact3'
 crate = layout/'game/store'
 work = scratch/'scratch'
@@ -24,7 +29,6 @@ for link, target in [(scratch/'rust', rust), (layout/'base', here.parents[2]/'ba
         link.unlink()
     link.symlink_to(target.resolve(strict=True), target_is_directory=True)
 os.chdir(crate)
-pin = re.search(r'git=([0-9a-f]{40})', subprocess.check_output([env['LASER'], '--version'], text=True))[1]
 env.update(LANE_ROOT=str(scratch), STORE_STAGED='1', TMPDIR=str(work), K_PIN=pin,
            CARGO_TARGET_DIR=str(work/'target'))
 sys.path[0] = str(crate/'oracle')
