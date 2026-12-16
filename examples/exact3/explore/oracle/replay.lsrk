@@ -41,9 +41,15 @@ fn explore_read(data: Slice[u8], edit at: u32) -> u64:
 
 fn explore_transcript(data: Slice[u8]) -> bool:
 	facets no_gc, fuel
+	var words: FixedArray[u64, 1024]=fixed_new()
+	return explore_transcript_in(data:, edit words: words.as_mut_slice())
+
+// The caller sizes the alphabet buffer; a transcript recorded with an exact
+// buffer holds the refusal bound of the alphabet on its fitting side.
+fn explore_transcript_in(data: Slice[u8], edit words: Slice[u64]) -> bool:
+	facets no_gc, fuel
 	var m: FixedArray[u64, 65536]=fixed_new()
 	var s: FixedArray[u64, 16384]=fixed_new()
-	var words: FixedArray[u64, 1024]=fixed_new()
 	var at: u32=0
 	m[9]=explore_read(data:, edit at:)
 	m[2]=explore_read(data:, edit at:)
@@ -57,7 +63,7 @@ fn explore_transcript(data: Slice[u8]) -> bool:
 		m[i]=explore_read(data:, edit at:)
 	var n: u32=0
 	while at<data.len:
-		let request=explore_next(edit m: m.as_mut_slice(), edit words: words.as_mut_slice(), edit s: s.as_mut_slice(), reply_len: n)
+		let request=explore_next(edit m: m.as_mut_slice(), edit words:, edit s: s.as_mut_slice(), reply_len: n)
 		if as_u64(request)!=explore_read(data:, edit at:): return false
 		if request==0:
 			for i in 5..<9:
@@ -485,6 +491,35 @@ pub fn test_cli_failure_state() -> bool:
 	q[8]=1
 	if explore_cli(edit m: m.as_mut_slice(), edit q: q.as_mut_slice(), input: b"App\x00why\x00test")!=0: return false
 	return model_eq(m: m.as_slice(), s: model_span(a: as_u32(q[9]), b: as_u32(q[9]+q[10])), t: b"{\"verdict\":\"fail\",\"law\":\"App\",\"detail\":\"why\",\"seed\":0,\"bound_reached\":2,\"states\":0,\"transitions\":0,\"schedule\":\"test\"}")
+
+// A random search that fails reports the --bound option as bound_reached
+// (Rust main.rs `failed(f, states, transitions, bound)` after `random`), and
+// adds its own counts first.
+pub fn test_cli_random_failure() -> bool:
+	facets no_gc, fuel
+	var m: FixedArray[u64, 384]=fixed_new()
+	var q: FixedArray[u64, 14]=fixed_new()
+	q[0]=2
+	q[1]=8
+	q[5]=1
+	q[6]=1
+	q[7]=2
+	q[8]=1
+	q[12]=3
+	q[13]=4
+	if explore_cli(edit m: m.as_mut_slice(), edit q: q.as_mut_slice(), input: b"App\x00why\x00test")!=0: return false
+	return model_eq(m: m.as_slice(), s: model_span(a: as_u32(q[9]), b: as_u32(q[9]+q[10])), t: b"{\"verdict\":\"fail\",\"law\":\"App\",\"detail\":\"why\",\"seed\":0,\"bound_reached\":8,\"states\":4,\"transitions\":5,\"schedule\":\"test\"}")
+
+// A region shorter than the 128-word header is refused before any header
+// word is read.
+pub fn test_ex_short_region() -> bool:
+	facets no_gc, fuel
+	var m: FixedArray[u64, 8]=fixed_new()
+	var s: FixedArray[u64, 8]=fixed_new()
+	var words: FixedArray[u64, 8]=fixed_new()
+	m[0]=3
+	if explore_next(edit m: m.as_mut_slice(), edit words: words.as_mut_slice(), edit s: s.as_mut_slice(), reply_len: 0)!=98: return false
+	return m[0]==3
 
 pub fn test_ex_panic_order() -> bool:
 	facets no_gc, fuel

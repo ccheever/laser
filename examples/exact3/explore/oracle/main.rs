@@ -22,6 +22,7 @@ fn main() {
     suite();
     diagnostics();
     cli_cases();
+    process_cases();
     let mut seed = 11u64;
     for app in Fixture::ALL {
         let mut m = app.model();
@@ -88,6 +89,21 @@ fn record<S: DoorSubject>(
     limit: usize,
     input: Vec<Command>,
 ) {
+    record_words(label, factory, mode, app, seed, limit, input, false)
+}
+// With `exact`, the alphabet buffer grows one word at a time, so the run
+// ends with it exactly full and the vector replays with that size.
+#[allow(clippy::too_many_arguments)]
+fn record_words<S: DoorSubject>(
+    label: &str,
+    factory: &impl Fn(PressMode) -> S,
+    mode: u64,
+    app: Fixture,
+    seed: u64,
+    limit: usize,
+    input: Vec<Command>,
+    exact: bool,
+) {
     let schedule = Schedule {
         scenario: app as u16,
         commands: input,
@@ -128,7 +144,7 @@ fn record<S: DoorSubject>(
     m[11] = v[4];
     m[128..128 + v.len() - 5].copy_from_slice(&v[5..]);
     let mut scratch = vec![0; 16384];
-    let mut words = vec![0; 1024];
+    let mut words = vec![0; if exact { 1 } else { 1024 }];
     let mut slots = [None, None, None];
     let mut len = 0;
     let mut steps = 0;
@@ -149,7 +165,7 @@ fn record<S: DoorSubject>(
                 continue;
             }
             96 => {
-                words.resize(words.len() * 2, 0);
+                words.resize(if exact { words.len() + 1 } else { words.len() * 2 }, 0);
                 continue;
             }
             _ => {}
@@ -200,7 +216,11 @@ fn record<S: DoorSubject>(
     ]);
     let a = m[10] as usize;
     v.extend(&m[a..a + 6 * m[11] as usize]);
-    println!("pub fn test_explore_{label}() -> bool:\n\tfacets no_gc, fuel\n\treturn explore_transcript(b\"{}\")",encoded(&v));
+    if exact {
+        println!("pub fn test_explore_{label}() -> bool:\n\tfacets no_gc, fuel\n\tvar words: FixedArray[u64, {}]=fixed_new()\n\treturn explore_transcript_in(data: b\"{}\", edit words: words.as_mut_slice())",words.len(),encoded(&v));
+    } else {
+        println!("pub fn test_explore_{label}() -> bool:\n\tfacets no_gc, fuel\n\treturn explore_transcript(b\"{}\")",encoded(&v));
+    }
 }
 fn suite() {
     let golden = Schedule::from_text(include_str!(env!("GOLDEN"))).unwrap();
@@ -265,6 +285,12 @@ fn suite() {
         6,
         vec![],
     );
+    let app = Fixture::RefusedCommit;
+    let factory = |mode| Model::new(app, 100, mode);
+    record_words("words_exhaustive", &factory, 1, app, 0, 1, vec![], true);
+    let app = Fixture::Counter;
+    let factory = |mode| Model::new(app, 100, mode);
+    record_words("words_random", &factory, 2, app, 5, 3, vec![], true);
     for app in Fixture::ALL {
         let factory = |mode| Model::new(app, 100, mode);
         record("", &factory, 1, app, 0, 1, vec![]);
@@ -274,6 +300,11 @@ fn suite() {
 
 mod cli {
     include!(env!("ORIGINAL_CLI"));
+    // The report parser of the `mutants` arm, cut verbatim from main.rs.
+    include!(env!("MUTANTS_REF"));
+    pub fn quoted(text: &str) -> String {
+        quote(text)
+    }
     pub fn verdict(args: Vec<String>) -> (String, u8) {
         run(args).unwrap_or_else(|e| {
             (
@@ -301,6 +332,10 @@ fn cli_cases() {
         "replay invalid-number",
         "replay missing",
         "replay invalid-utf8",
+        "mutants extra",
+        "replay control",
+        "replay tab",
+        "replay quote",
     ];
     for (i, case) in cases.iter().enumerate() {
         let args: Vec<_> = case.split_whitespace().map(str::to_owned).collect();
@@ -317,6 +352,9 @@ fn cli_cases() {
             "replay unknown" => Some(b"exact-schedule 2 10 1\n"),
             "replay invalid-number" => Some(b"exact-schedule 2 0 0\ndrop -1\n"),
             "replay invalid-utf8" => Some(b"\xff"),
+            "replay control" => Some(b"exact-schedule 2 0 0\nbo\x01g\x1fus\r\n"),
+            "replay tab" => Some(b"exact-schedule 2 0 0\nbo\tgus\n"),
+            "replay quote" => Some(b"exact-schedule 2 0 0\nb\"o\\gus\n"),
             _ => None,
         };
         let path = std::path::Path::new(env!("TMPDIR")).join(format!("case-{i}.schedule"));
@@ -372,6 +410,46 @@ fn cli_cases() {
         }
         println!("\treturn q[8]=={status} and model_eq(m: m.as_slice(), s: model_span(a: as_u32(q[9]), b: as_u32(q[9]+q[10])), t: b\"{}\")",byte_literal(json.as_bytes()));
     }
+}
+
+// Mutant-report texts on each side of the marker and count bounds, answered
+// by the Rust parser. Rust slices text[start..end] after the count parses,
+// so a count marker before the first MUTANT is its panic (K request 95).
+fn process_cases() {
+    let texts = [
+        "MUTANT ",
+        "MUTANT",
+        "xMUTANT aMUTANTS_FOUND ",
+        "xMUTANT aMUTANTS_FOUND",
+        "xMUTANT aMUTANTS_FOUND 2",
+        "xMUTANT aMUTANTS_FOUND 2\n",
+        "MUTANT aMUTANTS_FOUND \n3",
+        "MUTANTS_FOUND 3\nMUTANT ",
+        "MUTANTS_FOUND 3\nMUTANT x",
+        "MUTANTS_FOUND x\nMUTANT ",
+        "MUTANT \tMUTANTS_FOUND 1",
+        "MUTANT \u{1}\u{1f}MUTANTS_FOUND 1",
+    ];
+    println!("pub fn test_explore_process_ref() -> bool:\n\tfacets no_gc, fuel\n\tvar m: FixedArray[u64, 768]=fixed_new()\n\tvar q: FixedArray[u64, 14]=fixed_new()");
+    for text in texts {
+        let start = text.find("MUTANT ");
+        let count = text.find("MUTANTS_FOUND ");
+        let parsed = count.and_then(|e| text[e + 14..].lines().next()).map(|s| s.parse::<usize>().is_ok());
+        println!("\tfor i in 0..<14:\n\t\tq[i]=0\n\tq[0]=5");
+        if let (Some(a), Some(b), Some(true)) = (start, count, parsed) {
+            if a > b {
+                println!("\tif explore_cli(edit m: m.as_mut_slice(), edit q: q.as_mut_slice(), input: b\"{}\")!=95: return false", byte_literal(text.as_bytes()));
+                continue;
+            }
+        }
+        let (json, status) = match cli::mutants(text) {
+            Ok(v) => v,
+            Err(e) => (format!("{{\"verdict\":\"error\",\"fix\":{}}}", cli::quoted(&e)), 2),
+        };
+        println!("\tif explore_cli(edit m: m.as_mut_slice(), edit q: q.as_mut_slice(), input: b\"{}\")!=0: return false", byte_literal(text.as_bytes()));
+        println!("\tif q[8]!={status} or not model_eq(m: m.as_slice(), s: model_span(a: as_u32(q[9]), b: as_u32(q[9]+q[10])), t: b\"{}\"): return false", byte_literal(json.as_bytes()));
+    }
+    println!("\treturn true");
 }
 
 // Differential data only. The K library has its own committed diagnostic table.

@@ -128,6 +128,11 @@ def main():
         os.environ['WIRE_DOOR']=str(wire)
         os.environ['GOLDEN']=str(rust/'model/golden/mutation.schedule')
         os.environ["ORIGINAL_CLI"]=str(rust/"explore/src/main.rs")
+        # The `mutants` report parser, cut from the Rust CLI as probes.py does.
+        cli=(rust/'explore/src/main.rs').read_text()
+        ref=work/'mutants_ref.rs'
+        ref.write_text('pub fn mutants(text:&str)->Result<(String,u8),String>{\n'+cli[cli.index('            let start = text'):cli.index('        _ => Err("Use model')])
+        os.environ['MUTANTS_REF']=str(ref)
         os.environ["CARGO_MANIFEST_DIR"]=str(rust/"explore")
     rustc('oracle/main.rs',work/'oracle',not actor)
     vectors=(Path('oracle/replay.lsrk').read_text() if Path('oracle/replay.lsrk').exists() else '')+'\n'+run(work/'oracle')
