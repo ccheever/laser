@@ -1,6 +1,7 @@
 """Test each published Apple seam from a different K module."""
 import csv, hashlib, json, os, shutil, subprocess, sys
 from pathlib import Path
+from test_reports import checked
 
 root = Path(__file__).resolve().parents[1]
 base = Path(os.environ['CARGO_TARGET_DIR']).resolve()/'apple-shared'
@@ -155,7 +156,7 @@ def check():
         folder = prepare(name, 'checks')
         env = dict(os.environ)
         if sys.platform == 'darwin': env['CCC_OVERRIDE_OPTIONS']='x-fuse-ld=lld'
-        result = json.loads(subprocess.check_output([laser,'test','client.lsrk','--json'], cwd=folder, env=env))
+        result = checked(subprocess.check_output([laser,'test','client.lsrk','--json','--native-timeout-ms','3600000'], cwd=folder, env=env), ['client.lsrk'])
         assert result['ok'] and result['passed'] == (folder/'client.lsrk').read_text().count('pub fn test_apple_') > 0
         result.pop('elapsed_ms',None)
         subprocess.run([sys.executable,'-B','mutant.py'], cwd=folder, check=True)

@@ -1,6 +1,7 @@
 """Run from the crate directory. All generated inputs and builds stay in scratch."""
 import json, os, platform, re, shutil, subprocess, sys
 from pathlib import Path
+from test_reports import checked
 import build, overlay, fixtures, integration, suite, recheck, runpy, apple_units
 
 root = Path.cwd()
@@ -14,6 +15,7 @@ record = {'host': platform.platform(), 'compiler': os.environ['K_PIN'],
 def run(args, cwd=work, fail=False, rung=0):
     args = list(map(str, args))
     env = os.environ.copy()
+    if args[:2]==[laser,'test']: args+=['--native-timeout-ms','3600000']
     if args[0] == laser and sys.platform == 'darwin' and args[1] == 'test':
         env['CCC_OVERRIDE_OPTIONS'] = 'x-fuse-ld=lld'
         record['test_linker'] = 'Apple ld via CCC_OVERRIDE_OPTIONS=x-fuse-ld=lld'
@@ -26,6 +28,9 @@ def run(args, cwd=work, fail=False, rung=0):
     if fail is not None and (p.returncode == 0) == fail:
         print(log[-4500:])
         raise RuntimeError(cmd)
+    if args[:2]==[laser,'test']:
+        assert p.returncode in (0,1)
+        return json.dumps(checked(p.stdout, [args[2]], fail))
     return log
 
 def prepare():

@@ -134,8 +134,12 @@ def run_group(name):
             state['mutations']={k:len(rows)-1 for k,rows in replay.get('mutations',{}).items()}
             state['integration']=data.get('rung3')
             state['failures']=data.get('failures',[])
-        elif name!='lead' and not result.returncode:
-            shutil.copyfile(cwd/'evidence.json',root/name/'evidence.json')
+        elif name!='lead':
+            # Staffing changes must neither drop an adapter nor edit its owner's checkout.
+            shutil.copyfile(cwd/'evidence.json',work/name/'evidence.json')
+            state['observations']={key:data[key] for key in (
+                'vectors','wasm','native','lean','bypass','bypasses','seeds','generated',
+                'controller','differential','rung3') if key in data}
 
     if result.returncode: failed.append(name)
     if name=='lead':
