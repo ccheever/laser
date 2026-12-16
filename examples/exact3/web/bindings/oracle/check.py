@@ -49,6 +49,8 @@ def build():
     stage['inventory']=audit(body)
     src.write_text(body)
     shutil.copyfile('../types.lsrk',work/'types.lsrk')
+    from assembly import stage_shared
+    stage_shared(work)
     shutil.copyfile('vendor/base/007/fields.lsrk',work/'fields.lsrk')
     stage['sha256']=hashlib.sha256(body.encode()).hexdigest()
     for target in ['native64','wasm32']:
@@ -78,7 +80,7 @@ def replay(body,rows,mutation=False):
 
 def main():
     global stage
-    assert mode in ('check','differential','build','bench','provider-bench','constant-bench','harvest','combined','limits','frames','replay','proof-bits')
+    assert mode in ('check','differential','build','bench','style-bench','provider-bench','constant-bench','harvest','combined','limits','frames','replay','proof-bits')
     if mode=='frames':
         from frames import verify
         return verify(run,evidence)
@@ -108,6 +110,9 @@ def main():
     if mode=="constant-bench":
         from constant_bench import measure
         return measure(run,evidence)
+    if mode=="style-bench":
+        from measure import style_measure
+        return style_measure(run,evidence)
     if mode=="bench":
         from measure import measure
         return measure(run,evidence)
@@ -122,6 +127,19 @@ def main():
     from integrate import build_adapter
     from adapter.install import link
     libdir=build_adapter(stage)
+    driver=work/'style-state'
+    run('rustc','--edition=2021','-O','oracle/style-state.rs','--extern',
+        'web_bindings_adapter='+str(libdir/'libweb_bindings_adapter.rlib'),'-L',work,'-o',driver)
+    log=work/'style-counts'
+    with log.open('w') as counts:
+        trial=subprocess.run([driver,'1000000'],stdout=subprocess.PIPE,stderr=counts,text=True)
+    stage['commands'].append('$TMPDIR/style-state 1000000')
+    if trial.returncode: raise RuntimeError(log.read_text()[-3000:])
+    assert list(map(json.loads,trial.stdout.splitlines()))==json.loads(Path('oracle/style-cases.json').read_bytes())
+    passed,bad,inserted,refused=json.loads(log.read_text())
+    assert passed+bad==inserted+refused==1_000_000 and min(bad,refused)>0
+    stage['style_state']=dict(seed="d8c5040ada33fa75",published=passed,invalid_css=bad,
+                              inserted=inserted,invalid_tokens=refused,vectors=len(trial.stdout.splitlines()))
     generated=work/'generated.json'
     generated.unlink(missing_ok=True)
     try:
@@ -183,7 +201,14 @@ def main():
         print('Refused',row['id'],flush=True)
     (work/'replay.lsrk').write_text(body+'\n'+tests(rows))
     stage['mutations']=[]
-    for old,new in [('if order==0: return a.id<b.id','if order==0: return a.id>b.id'),
+    for old,new in [
+        ('if not web_style_declare(edit declared:, style:)', 'if not web_style_declare(edit declared:, style: 0)'),
+        ('name:, value:): return -2', 'name:, value: name): return -2'),
+        ('edit bytes:, style:, text:): return -2','edit bytes:, style: 0, text:): return -2'),
+        ('web_style_set_link(edit css:', 'web_style_add_static(edit css:'),
+        ('web_style_paint(edit paint:, css:, site:)', 'web_style_paint(edit paint:, css:, site: 0)'),
+        ('if not web_style_add_static(edit css:, edit bytes:, text:)', 'if not web_style_set_link(edit css:, edit bytes:, text:)'),
+        ('if order==0: return a.id<b.id','if order==0: return a.id>b.id'),
         ('if pending and base_compare(a: value, b: b"nav")>=0','if pending and base_compare(a: value, b: b"nav")>0'),
         ('cacheRefuse();','cacheAccept();'),('first==buf.len','first!=buf.len'),('buf.len>dst.len','buf.len>=dst.len'),
         ('viewportForget(id)','viewportForget(k)'),('version(site,key,true)','version(site,key,false)'),
@@ -223,7 +248,7 @@ def main():
         stage['mutations'].append([old,new])
     if mode!='harvest':
         from sweep import verify
-        stage['constants_sweep_sha256']=verify()
+        stage['parts_sweep_sha256']=verify()
     stage=evidence['rung3']=dict(commands=[],complete=False)
     if mode=='check':
         from integrate import integration

@@ -3,6 +3,7 @@ import {readFileSync} from "node:fs"
 const {instance:{exports:abi}} = await WebAssembly.instantiate(readFileSync(process.argv[2]))
 const k={...abi}
 if (process.env.WEB_CAPTURE) (await import('./capture.mjs')).capture(k,process.env.WEB_CAPTURE)
+const partsOnly=process.env.BINDINGS_FAST==='parts'
 const constantsOnly=process.env.BINDINGS_FAST==='constants'
 if (process.argv[3]) {
     if (typeof k[process.argv[3]]!=="function") throw Error(process.argv[3])
@@ -11,7 +12,7 @@ if (process.argv[3]) {
 const scratch=k.memory.grow(4)*65536
 const rows=JSON.parse(readFileSync("oracle/vectors.json"))
 let calls=0
-for (const [op,flags,source,result,x,y] of constantsOnly?[]:rows) {
+for (const [op,flags,source,result,x,y] of constantsOnly||partsOnly?[]:rows) {
     const input=Buffer.from(source)
     const answer=Buffer.from(result.Ok ?? result.Err)
     for (const capacity of answer.length ? [answer.length,answer.length-1] : [0]) {
@@ -79,8 +80,31 @@ function query(name,args,expected,type="bool") {
 }
 const bytes=a=>new Uint8Array(a)
 const words=a=>new Uint32Array(a.flat())
-for (const [op,arg,a,b,value,direct,key] of JSON.parse(readFileSync("oracle/queries.json")).concat(JSON.parse(readFileSync("oracle/target-pairs.json")))) {
+for (const [op,arg,a,b,value,direct,key] of JSON.parse(readFileSync("oracle/queries.json")).concat(JSON.parse(readFileSync("oracle/target-pairs.json")),JSON.parse(readFileSync("oracle/style-cases.json")))) {
     if (constantsOnly && op!==11) continue
+    if (partsOnly && ![27,31].includes(op)) continue
+    if (op===31) {
+        const [prior,text,old]=a, [src,name]=b, [css,paint,tokens]=value
+        const read=i=>Buffer.from(k.memory.buffer).readUInt32LE(scratch+8*i)
+        const inputs=[...arg,bytes(prior),bytes(text),words(old)]
+        const publish=(args,n,m,want)=>query('bindings_style_publish',[...args,words(Array(n).fill(0)),bytes(m)],want,'i64')
+        publish(inputs,paint.length,css.length,paint.length/2*2**32+css.length)
+        assert.deepEqual(Array.from(new Uint32Array(k.memory.buffer,read(3),paint.length)),paint)
+        assert.deepEqual(Array.from(new Uint8Array(k.memory.buffer,read(4),css.length)),css)
+        publish(inputs,paint.length,css.length-1,-1)
+        if(paint.length) publish(inputs,paint.length-1,css.length,-1)
+        for(const [index,v] of [[0,3],[0,0],[3,bytes([...prior,255])],[5,words([1])]]) {
+            const invalid=inputs.slice()
+            invalid[index]=v
+            publish(invalid,paint.length,css.length,-2)
+        }
+        if((arg[0]&3)===2) publish([arg[0],65536,...inputs.slice(2)],paint.length,css.length,-2)
+        const put=(before,size,want)=>query('bindings_style_token',[bytes(before),bytes(name),bytes(text),bytes(size)],want,'i64')
+        put(src,tokens.length,tokens.length)
+        assert.deepEqual(Array.from(new Uint8Array(k.memory.buffer,read(3),tokens.length)),tokens)
+        put(src,tokens.length-1,-1)
+        put([...src,255],tokens.length,-2)
+    }
     if (op===29 || op===30) {
         const wide=b.map(row=>new BigUint64Array(row.map(BigInt)))
         const slots=new Uint32Array(256)
@@ -153,7 +177,13 @@ for (const [op,arg,a,b,value,direct,key] of JSON.parse(readFileSync("oracle/quer
         if (expected.length) query('bindings_style_text',[arg,...args,bytes(expected.length-1)],-1,'i64')
         query('bindings_style_text',[arg,...args,bytes(expected.length)],expected.length,'i64')
         assert.deepEqual(Buffer.from(k.memory.buffer,off,expected.length),expected)
-        query('bindings_style_parts',[b,args[0]],direct,'u32')
+        const mask=new BigUint64Array([5n,4n])
+        query('bindings_style_parts',[b,64,args[0],mask],direct,'u32')
+        const read=()=>Array.from(new BigUint64Array(k.memory.buffer,Buffer.from(k.memory.buffer).readUInt32LE(scratch+8),2))
+        assert.deepEqual(read(),[5n,BigInt(4+(b&1))])
+        query('bindings_style_parts',[64,63,args[0],mask],4,'u32')
+        assert.deepEqual(read(),[5n|(1n<<63n),4n])
+        query('bindings_style_parts',[65,128,args[0],mask],0,'u32')
     }
     if (op===26) {
         const args=[bytes(a),words(b),words(direct)]
@@ -299,6 +329,12 @@ for (const [op,arg,a,b,value,direct,key] of JSON.parse(readFileSync("oracle/quer
         }
     }
     if (op===5) query('bindings_reachable_length',[words(a),words(b)],value)
+}
+if (partsOnly) {
+    assert.ok(calls>0)
+    query("bindings_parts_limits",[],1)
+    console.log(calls)
+    process.exit(0)
 }
 if (constantsOnly) {
     assert.ok(calls>0)

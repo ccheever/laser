@@ -8,6 +8,7 @@ def query_cases():
     cases=[]
     rows=json.loads(Path('oracle/queries.json').read_bytes())
     rows+=json.loads(Path("oracle/target-pairs.json").read_bytes())
+    rows+=json.loads(Path("oracle/style-cases.json").read_bytes())
     unique={json.dumps(r):r for r in rows}
     tests=[]
     for i,(op,arg,a,b,value,*rest) in enumerate(unique.values()):
@@ -89,6 +90,24 @@ def query_cases():
             if value>=0:
                 lines.append(f'if result[1]!={rest[1][0]} or result[2]!={rest[1][1]}: return false')
                 lines.append(f'if not decoded.as_slice().eq_at(result[0],{data(rest[0].encode())}): return false')
+        if op==31:
+            writes,style,site=arg
+            prior,text,old=a
+            src,name=b
+            css,pairs,token=value
+            before=array('old',old)
+            lines.append(f'var paint: FixedArray[u32,{max(len(pairs),1)}]=fixed_new()')
+            lines.append(f'var dst: FixedArray[u8,{len(css)}]=fixed_new()')
+            lines.append(f'var tokens: FixedArray[u8,{len(token)}]=fixed_new()')
+            call=f'web_bindings_style_publish(writes: {writes}, style: {style}, site: {site}, prior: {data(prior)}, text: {data(text)}, old: {before}, edit pairs: paint.as_mut_slice().take_mut('
+            lines.append(f'if {call}{len(pairs)}), edit dst: dst.as_mut_slice().take_mut({len(css)-1}))!= -1: return false')
+            if pairs: lines.append(f'if {call}{len(pairs)-1}), edit dst: dst.as_mut_slice())!= -1: return false')
+            lines.append(f'if {call}{len(pairs)}), edit dst: dst.as_mut_slice())!={(len(pairs)//2<<32)+len(css)}: return false')
+            lines.append(f'if not dst.as_slice().eq_at(0,{data(css)}): return false')
+            for j,x in enumerate(pairs): lines.append(f'if paint[{j}]!={x}: return false')
+            call=f'web_bindings_style_token(prior: {data(src)}, name: {data(name)}, value: {data(text)}, edit dst: tokens.as_mut_slice().take_mut('
+            lines.append(f'if {call}{len(token)-1}))!= -1: return false')
+            lines.append(f'if {call}{len(token)}))!={len(token)} or not tokens.as_slice().eq_at(0,{data(token)}): return false')
         if op==27:
             args=', '.join(k+': '+data(s.encode()) for k,s in zip(['value','name','other'],a))
             raw=value.encode()
@@ -96,7 +115,10 @@ def query_cases():
             call=f'web_bindings_style_text(op: {arg}, {args}, edit dst: dst.as_mut_slice().take_mut('
             if raw: lines.append(f'if {call}{len(raw)-1}))!= -1: return false')
             lines.append(f'if {call}{len(raw)}))!={len(raw)} or not dst.as_slice().eq_at(0,{data(raw)}): return false')
-            lines.append(f'if web_bindings_style_parts(flags: {b}, css: {data(a[0].encode())})!={rest[0]}: return false')
+            lines+=['var mask: FixedArray[u64,2]=fixed_new()', 'mask[1]=4']
+            lines.append(f'if web_bindings_style_parts(flags: {b}, style: 64, css: {data(a[0].encode())}, edit declared: mask.as_mut_slice())!={rest[0]}: return false')
+            lines.append(f'if mask[1]!={4+(b&1)}: return false')
+            lines.append('if web_bindings_style_parts(flags: 64, style: 63, css: b"", edit declared: mask.as_mut_slice())!=4 or mask[0]!=0x8000000000000000: return false')
         if op==26:
             spans=array('spans',b)
             codes=array('codes',rest[0])
@@ -237,7 +259,7 @@ def query_cases():
             if value>0: lines.append(f'if web_bindings_stop_message(reason: {arg}, continuous: {flag}, edit dst: dst.as_mut_slice().take_mut({value-1}))!= -1: return false')
         assert lines
         tests.extend(lines)
-        if 4<=op<=15 or op in (18,20,21,22,23,24,25,26,27,28,29,30) or len(tests)>=20 or i==len(unique)-1:
+        if 4<=op<=15 or op in (18,20,21,22,23,24,25,26,27,28,29,30,31) or len(tests)>=20 or i==len(unique)-1:
             cases.append(f'pub fn test_web_bindings_query_{i}() -> bool:\n\tfacets fuel\n\t'+'\n\t'.join(tests)+'\n\treturn true\n')
             tests=[]
     return '\n'.join(cases)

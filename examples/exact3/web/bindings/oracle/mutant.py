@@ -14,11 +14,13 @@ with tempfile.TemporaryDirectory(dir=os.environ['TMPDIR']) as d:
     wasm=folder/'mutation.wasm'
     if fast or not wasm.exists():
         shutil.copyfile(os.environ.get('WEB_BINDINGS_TYPES','../types.lsrk'),folder/'types.lsrk')
+        from assembly import stage_shared
+        stage_shared(folder)
         shutil.copyfile('vendor/base/007/fields.lsrk',folder/'fields.lsrk')
         body=assemble()
         src=folder/'mutation.lsrk'
         src.write_text(with_limits(body)+allocation_tests(body)+'\n'+Path('oracle/constant_limits.lsrk').read_text()+'\n'+Path('oracle/observe_limits.lsrk').read_text())
         subprocess.run([os.environ['LASER'],'build',src,'--release','--lean','--target=wasm32','-o',wasm],check=True)
     env=dict(os.environ,BINDINGS_LIMITS='1')
-    if fast: env['BINDINGS_FAST']='constants'
+    if fast: env['BINDINGS_FAST']='parts'
     subprocess.run(['node','oracle/wasm.mjs',wasm],check=True,env=env)

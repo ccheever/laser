@@ -24,7 +24,7 @@ def assemble():
     start=auth.index('fn web_active_index(')
     body+='\n'+auth[start:auth.index('\n\n',start)]+'\n'
     headers=[]
-    for module in ('fields','types'):
+    for module in ('fields','types','file_map','style_parts'):
         pattern=rf'^from "{module}.lsrk" import (.*)$'
         imports=re.findall(pattern,body,re.M)
         if imports:
@@ -32,3 +32,9 @@ def assemble():
             headers.append(f'from "{module}.lsrk" import '+', '.join(names))
         body=re.sub(pattern,'',body,flags=re.M)
     return '\n'.join(headers+[body])
+
+def stage_shared(folder):
+    import shutil
+    shared=Path(os.environ.get('WEB_BINDINGS_TYPES','../types.lsrk')).resolve().parent/'shared'
+    for module in ('file_map.lsrk','style_parts.lsrk'):
+        shutil.copyfile(shared/module,folder/module)

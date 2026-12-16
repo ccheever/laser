@@ -30,18 +30,18 @@
         "vendor/base/007/radix.lsrk": "007",
         "vendor/base/007/text.lsrk": "007"
       },
-      "declarations": 988,
+      "declarations": 990,
       "duplicates": [],
       "fields_sha256": "05063c8d6ec91a38418759f5bcba48064cafaa9627c9fd4c8435560f88aba581"
     },
-    "sha256": "c0a832f4265e795d63031cd7c60581bd2a4a7054adbad80dd9c9c82ce6bf5415",
+    "sha256": "3d501f1914723edb4a178173cc21f90ea06b81f9502cfa7e58071ae2e57c23fa",
     "native64": {
-      "approved": 4089,
-      "residual": 2274
+      "approved": 4110,
+      "residual": 2269
     },
     "wasm32": {
-      "approved": 4089,
-      "residual": 2274
+      "approved": 4110,
+      "residual": 2269
     }
   },
   "replay": {
@@ -53,17 +53,17 @@
       "version": 2,
       "source": "replay.lsrk",
       "status": "complete",
-      "selected": 1645,
+      "selected": 1669,
       "entry_errors": 0
     },
-    "passed": 1645,
+    "passed": 1669,
     "arms": [
       "native-o3",
       "native-asan-ubsan",
       "pilot"
     ],
     "vectors": 244,
-    "sha256": "750a8ceacc8cbdef8eb4b506bba9a4b4b80c48c22910b136264619872191b4b6",
-    "wasm_calls": 6728
+    "sha256": "7e893c2efba63e90b5fea7e9349a097edf8a22e74becd127e0cba4ef7bc06ee1",
+    "wasm_calls": 7608
   }
 }

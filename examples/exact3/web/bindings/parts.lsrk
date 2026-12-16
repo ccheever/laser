@@ -1,4 +1,5 @@
-from "types.lsrk" import WebStyleParts
+from "file_map.lsrk" import WebFile, web_files_load, web_files_store
+from "style_parts.lsrk" import WebStyleCss, web_style_declare, web_style_add_live, web_style_add_static, web_style_set_link, web_style_link_row, web_style_text_is, web_style_token, web_style_paint, web_style_paint_count, web_style_load, web_style_store
 
 // Name/value fragments, routed-link ink and the first disagreement
 // between pattern-length modes all use the same borrowed output.
@@ -29,20 +30,61 @@ pub fn web_bindings_style_text(op: u32, value, name, other: Slice[u8], edit dst:
 	else: return -2
 	return as_i64(n)
 
-// A single lowered CSS expression supplies handle one. Each emitted bit
-// describes a write for the census owner, in source order. The caller
-// applies these writes once and supplies its own binding and style ids.
+// Declarations precede shadow edits and the fallible value callback.
+// A pointer binding (64) only declares. Zero rejects an undersized mask.
 @export_abi
-pub fn web_bindings_style_parts(flags: u32, css: Slice[u8]) -> u32:
+pub fn web_bindings_style_parts(flags, style: u32, css: Slice[u8], edit declared: Slice[u64]) -> u32:
 	facets fuel
+	var writes: u32=0
+	if (flags&65)!=0:
+		if not web_style_declare(edit declared:, style:): return 0
+		writes=4
+		if (flags&64)!=0: return writes
 	let literal=(web_bindings_css(s: css)&1)!=0
-	var parts=WebStyleParts(constant_css: 0, dynamic_css: 0, stops: 0)
-	if literal: parts.constant_css=1
-	else: parts.dynamic_css=1
-	var writes=parts.constant_css+parts.dynamic_css*2
-	if (flags&1)!=0: writes+=4
+	if literal: writes+=1
+	else: writes+=2
 	if (flags&6)==6:
 		writes+=8
 		if not literal: writes+=16
 	if literal and (flags&8)!=0 and (flags&48)!=0: writes+=32
 	return writes
+
+// Called at each themed leaf, including before a later leaf fails.
+@export_abi
+pub fn web_bindings_style_token(prior, name, value: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	var tokens: Arena[WebFile]=arena_new(0)
+	var bytes: Arena[u8]=arena_new(0)
+	if not web_files_load(edit index: tokens, edit bytes:, flat: prior): return -2
+	if not web_style_token(edit tokens:, edit bytes:, name:, value:): return -2
+	return web_files_store(index: tokens, bytes:, edit dst:)
+
+// Normal writes come from style_parts. Motion supplies a live row (2),
+// link fallback supplies ink (64) and also contributes one static row.
+// Return pair count in the upper word and flat CSS size in the lower.
+// -1 is short output, -2 invalid input or refused storage.
+@export_abi
+pub fn web_bindings_style_publish(writes, style, site: u32, prior, text: Slice[u8], old: Slice[u32], edit pairs: Slice[u32], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	var css: Arena[WebStyleCss]=arena_new(0)
+	var bytes: Arena[u8]=arena_new(0)
+	var paint: Arena[u32]=arena_new(0)
+	if not web_style_load(edit css:, edit bytes:, flat: prior): return -2
+	if old.len%2!=0: return -2
+	for i in 0..<old.len:
+		if not paint.push(old[i]): return -2
+	if (writes&3)==2:
+		if not web_style_add_live(edit css:, edit bytes:, style:, text:): return -2
+	else:
+		if writes==64:
+			if not web_style_set_link(edit css:, edit bytes:, text:): return -2
+			if not web_style_text_is(css:, bytes:, r: web_style_link_row(css:), want: text): return -2
+		else if (writes&3)!=1: return -2
+		else if (writes&32)!=0:
+			if not web_style_paint(edit paint:, css:, site:): return -2
+		if not web_style_add_static(edit css:, edit bytes:, text:): return -2
+	if pairs.len<paint.len: return -1
+	let n=web_style_store(css:, bytes:, edit dst:)
+	if n<0: return n
+	for i in 0..<paint.len: pairs[i]=paint[i]
+	return as_i64(as_u64(web_style_paint_count(paint:))<<32)+n

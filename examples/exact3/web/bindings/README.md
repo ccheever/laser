@@ -29,7 +29,7 @@ successful deltas. No pointer or slice survives that generation.
 | members Membership {codes, collection, visit, arms, omit_empty, deeper}, visit, visit_codes, tree | web_binding_members_read, name_guard, visit_name, visit_answer, arms, member_region, member_policy, reached, planned tree | Membership owns per-visit code groups, ordered rows, empty-arm policy and flags |
 | stops Stops, collect, for_binding, binds_numeric_state, direct_read, print | writers, symbol, stop_lookup, web_binding_stops_read, stop_next, stop_filter, stop_message, stop_request, direct_read, print | Slot proof table owns ordered f64 bits or first refusal, printer owns branch bytes |
 | styles live_choice, numeric | style | Immutable style categories |
-| styles Parts {static_css, live_css, declared, tokens, link_ink, paint_parts} | style_parts, style_text | Per-node declarations, tokens, ink and paint offsets transfer to projection |
+| styles Parts {static_css, live_css, declared, tokens, link_ink, paint_parts} | style_parts, style_publish, style_token | K edits the declaration mask and owns the CSS, token and paint updates. The resource caller holds returned state between bindings. |
 | styles Site {scope, tuples, tag, ink, demand, node_site, shaped, declares_defaults, omitted_color, root_background, document_root}, binding | style_action, css, planned style_binding | Site borrows mode and node facts, appends to parts and emits census deltas |
 | binding_elide RowPlan {deps, fast, key, dominated}, new, enter_row, row_with | plan_row, row_action, row | Row owns dependencies, fast slots and optional enclosing key, caller owns scope |
 | elide_value_binding, is_proven_o1_scalar_leaf, passive_lists | row_action, scalar_leaf, passive | Bounded abstract machine owns stack, locals, saved branches and joins |
@@ -55,7 +55,8 @@ caches, staged sources and logs stay under the assigned scratch tree.
 | `./check.sh provider-bench` | Measure first and repeated symbol reads and the reached-slot walk including plan projection. Run separately from constant-bench because they share a build directory. |
 | `python3 -B repro/check.py` | Check missing provider declarations and reproduce the five consumer diagnostics and test the missing historical digest boundary. |
 | `./check.sh limits` | Verify the separate internal boundary suite under all three laser test arms and through Wasm. |
-| `./oracle/audit.sh` | Run the constants sweep with the fast vector stage, 40 seeds and one job. Keep the earlier sweeps for unchanged files. |
+| `./check.sh style-bench` | Measure four and 32 CSS publications per node, including conversion and owned results. |
+| `./oracle/audit.sh` | Run the parts.lsrk sweep with the fast vector stage, 40 seeds and one job. Keep the earlier sweeps for unchanged files. |
 | `TMPDIR="$CARGO_TARGET_DIR/webbindings" python3 -B oracle/recheck.py` | Retry each prior survivor, including ambiguous operators, on the current tests. |
 
 The probes in a disposable copy use test-only child modules to access
@@ -209,9 +210,25 @@ input plus one when navigation is enabled. A short destination returns
   slot. Rust resolves the source callbacks in request order. K searches
   the saved proof rows and filters refusals with `stop_lookup`.
 * `web_bindings_style_text` writes a CSS string, routed link fallback,
-  SVG attribute or the first mode disagreement. `style_parts` selects
-  the static or live output, declaration, shadow and paint updates.
-  Rust commits the indicated writes to its shared census.
+  SVG attribute or the first mode disagreement. `style_parts` updates
+  the declared words before a fallible value callback. Pointer bindings
+  pass flag 64 for declaration only. Zero signals a short mask.
+* `style_token` upserts one themed leaf into the shared file map.
+  `style_publish` takes prior CSS and paint pairs, text, style and site.
+  It applies the decision bits from `style_parts` (live bit 2 for
+  motion) or 64 for link fallback. K records the static index before
+  insertion and writes both link ink and static CSS for fallback.
+  Success packs the paint pair count above the flat CSS byte length.
+  Both writers return -1 for short output and -2 for rejected input or
+  storage. Only successful results cross back. The shared adapter splits
+  the CSS rows and converts token keys back to static style names.
+  Rust retains the finite printer callbacks and non-Parts census writes.
+* The standalone build stages the lead's [style parts](../shared/style_parts.lsrk)
+  and [file map](../shared/file_map.lsrk) unchanged beside the root.
+  [State vectors](oracle/style-cases.json) come from the first 24
+  [seeded trials](oracle/style-state.rs). The check compares one million
+  CSS and one million token updates including truncation and arbitrary
+  byte payloads. Only the raw flat input admits non-UTF-8 text.
 
 ### Shared symbol and membership providers
 
@@ -302,8 +319,8 @@ of the higher-level partial modules.
 After reviewing the sweep TSV in the build directory, run
 `python3 -B oracle/sweep.py --record` to bind the result to its
 source, compiler, vendor, vectors and tests. The full and differential
-checks verify [the manifest](oracle/sweep.json) and [the assembled
-source hash](oracle/sweep-assembly.json). Only web_active_index enters
+checks verify [the manifest](oracle/parts-sweep.json) and [the assembled
+source hash](oracle/parts-sweep-assembly.json). Only web_active_index enters
 the assembly from active/auth.lsrk. An edit outside that function
 cannot invalidate the sweep when the assembled K is byte-identical. The earlier
 sweeps are historical results with their original pins.

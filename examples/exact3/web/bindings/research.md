@@ -523,3 +523,56 @@ original Rust reproduced all names, panic locations and all 11 printed
 assertion comparisons. The harness now distinguishes a matched baseline
 from passing suites. The [second audit response](AUDIT-RESPONSE.md)
 explains the remaining Linux verification gap.
+
+## Shared style parts · 16 December
+
+The earlier decision-only experiment used WebStyleParts. The current
+consumer imports WebStyleCss, WebFile and the operations directly from
+the lead. No new record layout or compiler syntax was needed. Declaration
+and token changes happen before fallible callbacks. CSS publication
+owns a fresh K arena for a single transition. Keeping the ink and static
+rows separate matters when a fallback replaces a previous ink. A paint
+pair records the old static count even with interleaved live and link
+rows. The scratch adapter returns the split result, including earlier
+rows and pairs. Only the validated StyleId names map back to static
+token keys.
+
+The flat-list reader [trial](oracle/style-state.rs) uses seed
+d8c5040ada33fa75. Each of the two writers saw 875,473 valid cases and
+124,527 invalid trailing records. The payloads include empty data, all
+byte values, controls, multibyte text and 64 KiB values. The public
+text path still requires UTF-8. The remaining difference in domain is
+important. The crossing fits each list into a u32 byte length, and the
+shared pool also has a u32 limit. The measurements do not prove that
+every legal resource fits, or that allocation failure matches shipping
+Rust. Even a valid Parts may contain many individually small strings.
+Keep the source partial.
+
+### CSS publication cost
+
+[The driver](oracle/style-bench.rs) starts with a base row. Each block
+adds a painted static, live, link fallback and ordinary static row. It
+compares the full states after every prefix before measuring, and consumes
+strings, ids and offsets in the timed checksum. Each process builds 1,024
+nodes. The optimized Rust comparator uses the corresponding shipping
+collection writes with identical post-lowering inputs. The K arm includes
+the production conversion, flat loads, arena writes, store and owned
+split. Both exclude declarations, tokens, mode callbacks and census work.
+A complete shipping Site comparison remains open.
+
+| Publications per node | Median Rust / K ms | Paired K/Rust median [central seven] | Median peak RSS Rust / K bytes |
+|---|---:|---:|---:|
+| [4](style-4-baseline.json) | 0.268 / 2.345 | 8.705 [8.186, 13.762] | 2,686,976 / 2,834,432 |
+| [32](style-32-baseline.json) | 1.468 / 57.401 | 42.743 [33.035, 57.574] | 3,211,264 / 3,457,024 |
+
+These use the same alternating nine-pair method and Rust controls as
+above on assembly 3d501f191472. Returned string capacity per node was
+58 and 352 bytes respectively on both paths. Peak RSS includes the
+process. Neither distribution supports adoption. Repacking each prefix
+requires quadratic total traffic for a growing row of fixed-size
+fragments. A separate integrated experiment should lend the resource
+owner's arenas directly to each K binding and split once per resource.
+Profile conversion, row counting and allocator costs separately before
+changing the representation. Rerun both sizes and end-to-end resource
+publication with matching refusal and ownership checks. No new language
+change is required to test this design.
