@@ -436,6 +436,40 @@ length. Retry with that much storage. All ones rejects an invalid
 list. For platform and registered profile references, substitute
 the resolved color before linking.
 
+## Relative rows and StyleProps::set_resolved
+
+Use `python3 -B shared/vendor.py /path/to/api.lsrk relative` for
+[relative.lsrk](shared/linked/relative.lsrk), the number writer
+and KsRelativeEntry. The [client](shared/oracle/relative_tests.lsrk)
+exercises the imported functions. These operations preserve the
+frozen fields and use the schema's 256 row bits.
+
+* Give `ks_relative_copy` two strictly increasing lists of row
+  bits, four selection words and space for 256 u32 actions. On
+  refusal it returns all ones and leaves the plan untouched.
+  Otherwise use the returned prefix. Move a slot below 256 from
+  the old table. For other slots clone the source at slot minus
+  256. Release unselected old entries after the move. Neither
+  the input table nor a comparison reference may expire early.
+* Give `ks_relative_equal` two KsRelativeEntry values for one
+  row. The unit uses declaration order from Rem through FontMath.
+  Tag 8 represents absence. For two FontMath values pass the
+  comparison owner's equality result. Other arguments compare
+  by ordinal. Factors use floating equality, including opposite
+  zeros and unordered NaNs.
+* `ks_style_props_pixels` accepts the row and raw f32 bits.
+  Zero requests a widened number. Otherwise provide the indicated
+  byte count for explicit pixel text. A short slice receives the
+  exact prefix. Call the typed row setter on a fresh patch.
+* Start `ks_style_props_set_resolved` with the row bit, the four
+  current mask words, result 0 on refusal or 1 on admission, and
+  four destination words. Action 1 asks the typed provider for
+  equality. Resume with 2 for equal or 3 for different. Action 0
+  leaves the value unchanged. Only action 2 writes a single-bit
+  mask. Transfer that value and preserve the authored relative
+  entries and written mask. Equality and refusal never edit the
+  destination words.
+
 ## StyleProps snapshots
 
 Vendor [shared/props.lsrk](shared/props.lsrk) unchanged. Import

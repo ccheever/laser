@@ -19,7 +19,7 @@ and the [remaining limits](research.md#joined-check-on-3214567e).
 |---|---|
 | StyleOp including CreateView, SetProp, SetStyle, SetChildren and AttachRoot | KsStyleOp and ks_tree_apply. Typed property and patch arguments stay with the caller until K identifies the payload slot. |
 | StyleTree, new, Default, Clone, Debug | ks_tree_settings supplies the root font and display scale. Zero head plus four empty buffers. ks_tree_snapshot rebuilds the index and copies active prefixes. Rust clones typed carriers and derives Debug. Debug shows the changed private layout. |
-| apply | ks_tree_apply, ks_tree_node, ks_tree_error, ks_tree_relative and ks_tree_font_basis. Rust dispatches payload requests, finishes successful batches and resolves typed units. |
+| apply | ks_tree_apply, ks_tree_node, ks_tree_error, ks_tree_relative and ks_tree_font_basis. The [relative provider](../EXPORTS.md#relative-rows-and-stylepropsset_resolved) requests resolved transfers. Rust dispatches payload requests and invokes the typed unit provider. |
 | set_root_font_size, set_display_scale, set_segments | ks_tree_configure, ks_tree_setting, ks_tree_error and ks_tree_grid. Rust publishes the setting and invalidates typed caches. |
 | env, env_with_root_insets, set_env | ks_tree_environment installs KsEnv fields and the optional handles. ks_tree_grid updates the segment store and ks_tree_insets computes the local insets. Rust transports the typed payloads. The relative pass uses K traversal and ordering. |
 | preorder_nodes, roots | ks_tree_next and the active roots prefix published by ks_tree_apply. Rust collects results. |

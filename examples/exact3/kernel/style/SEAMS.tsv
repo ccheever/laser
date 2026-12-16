@@ -52,7 +52,7 @@ grid::Parsers	callback	kernel/style/src/style.rs,kernel/style/src/style/grid.rs	
 roles::Roles	storage	kernel/style/src/style/metrics.rs,kernel/style/src/style/roles.rs,kernel/style/src/style/roles/session.rs	2177	published
 Env::root_font_readers	callback	kernel/style/src/style/env.rs,kernel/style/src/style/grid.rs	2159	open
 relative::PreparedLength	payload	kernel/style/src/style.rs,kernel/style/src/style/relative.rs	2083	published
-StyleProps::set_resolved	callback	kernel/style/src/generated.rs,kernel/style/src/style/relative.rs,kernel/style/src/style_tree.rs	2079	open
+StyleProps::set_resolved	callback	kernel/style/src/generated.rs,kernel/style/src/style/relative.rs,kernel/style/src/style_tree.rs	2079	published
 relative::unit_px	callback	kernel/style/src/style/relative.rs,kernel/style/src/style_tree.rs	2047	open
 metrics::override	callback	kernel/style/src/style/metrics.rs,kernel/style/src/style/roles.rs	1920	open
 roles::REPORTED	map	kernel/style/src/style/metrics.rs,kernel/style/src/style/roles.rs	1920	published

@@ -461,7 +461,7 @@ each file). For a partial file the count is its full Rust size. Only
 the behavior in its notes is claimed. No full-file credit follows
 from passing a suite while another body remains in Rust.
 
-The root harness has 2,734 Rust lines and the adapters have 1,216. The benchmark
+The root harness has 2,894 Rust lines and the adapters have 1,327. The benchmark
 has 37 more. The linked API comparison adds another 200 Rust lines
 in [the shared client](shared/oracle/client.rs) and 303 in
 [the theme and graph comparison](shared/oracle/scope.rs). The extra CLI
@@ -604,8 +604,11 @@ ID buffer in that case.
 For integration the build script saves a second copy of the generated
 source with six method bodies replaced. The adapter executes the
 returned ID list with typed projections from the K generator.
-Rust retains typed payloads, Arc storage and the relative-row copy
-until those types have K owners. The test compares the first generated
+The [relative row provider](EXPORTS.md#relative-rows-and-stylepropsset_resolved)
+selects the slot list for a masked copy. Its resolved-value action
+updates the typed projection while leaving authored units intact.
+Rust transports those units and their comparison references and
+retains the typed payloads and Arc storage. The test compares the first generated
 file byte for byte with the original and compiles the second.
 
 `ks_style_props_changed_mask` compares membership and authorship
@@ -614,7 +617,11 @@ and returns requests for relative-value comparisons. The second phase
 remaining typed payload comparisons. A matching relative length suppresses
 that last comparison even if it resolved to a different number of pixels.
 `ks_style_props_changed_values` merges the requested results. The
-adapter still borrows the Rust relative values and compares typed payloads.
+adapter projects units to KsRelativeEntry and supplies equality for
+two interned expressions or two typed row values. K compares tags,
+arguments and factors. Relative storage uses the unit order in
+types.lsrk. The parsing and wire functions in lengths use their
+separate tag order in lengths/NOTES.md.
 
 ## Shared row blocks
 

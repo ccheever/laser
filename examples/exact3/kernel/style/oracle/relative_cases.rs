@@ -58,12 +58,12 @@ fn equality() {
         (0, 0, 0., Some(Unit::Rem)),
         (0, 0, -0., Some(Unit::Rem)),
         (0, 0, f32::NAN, Some(Unit::Rem)),
-        (1, 0, 1., Some(Unit::Em)),
-        (2, 1, 1., Some(Unit::TextStyle(1))),
-        (2, 2, 1., Some(Unit::TextStyle(2))),
-        (4, 2, 1., Some(Unit::Ramp(2))),
-        (4, 2, 2., Some(Unit::Ramp(2))),
-        (5, 2, 2., Some(Unit::TextStyleAtMost(2))),
+        (2, 0, 1., Some(Unit::Em)),
+        (3, 1, 1., Some(Unit::TextStyle(1))),
+        (3, 2, 1., Some(Unit::TextStyle(2))),
+        (5, 2, 1., Some(Unit::Ramp(2))),
+        (5, 2, 2., Some(Unit::Ramp(2))),
+        (6, 2, 2., Some(Unit::TextStyleAtMost(2))),
     ];
     for a in &values {
         for b in &values {

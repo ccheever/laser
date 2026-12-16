@@ -1715,3 +1715,47 @@ records.lsrk. The link does not use piece.lsrk. The only difference
 in the joined source from the running integration is the additional
 NumAction declaration. Both provider files are byte-identical to
 the merged copies.
+
+## Relative row ownership
+
+The stock fixtures in oracle/relative_cases.rs record 64 masked
+copies, 100 relative equalities and 80 resolved writes. The full
+256-bit inputs also check that the unselected source remains
+unchanged. Distinct units identify which side supplied the row.
+The setter probes include rejected pixels, opposite zeros, NaN,
+infinities and an unchanged value. The first fixture draft used
+the parser's ordinals for equality. The committed fixture uses the
+published KsRelativeEntry order and the same Rust comparisons.
+
+The copy plan keeps a destination slot or requests a source clone.
+It consumes the two sorted row lists together. Resolving pixels
+uses a separate value transfer so it never drops and reacquires the
+authored expression. This preserves the original final state. The
+lifetime of an intermediate Rust clone is outside the comparison.
+The typed codec, equality of interned expressions and typed payloads,
+and final ownership of their Rust references remain external.
+
+The first imported short-buffer test returned false on every arm.
+num_bytes emits a whole suffix or none. A five-byte buffer for
+1.25px lost the p. The writer now stages the whole spelling and
+copies the exact available prefix. The first replay also used the
+reserved name out (LSR0002). Two retained immutable slice loans in
+the refusal tests blocked edits with LSR1003. The probes now lend
+a separate empty buffer and use temporary mask loans.
+
+The first sweep disabled the arm advancing the old table. The
+mutated native process stopped making progress and I terminated
+that run with exit 143. The merge now stops after at most 256
+distinct schema bits. The fresh sweep refused 39 of 40 changes
+with no timeout. The remaining change is equivalent because of
+the absent-tag return immediately above it. See the shared ledger.
+All 36 focused tests passed on optimized native, ASan and UBSan,
+Pilot and Node. Lean approved 287 of 420 sites on the Wasm test
+module. All 14 deterministic changes were detected.
+
+Before the explicit iteration bound the disposable adapter matched
+244 relative rows, 800 change masks, 741 tree cases and 3,478 lengths
+cases. It passed 153 style tests and 30 dependent SVG tests. Skipping
+the copy plan or equality changed the output. Skipping the pixel
+writer or resolution protocol aborted the fixture. See the joined
+check for evidence on the final source.
