@@ -31,7 +31,7 @@ fn cli_label_loan(present: bool, source, line, col, end_col: u32, root, paths: S
 		var start: u32=0
 		if loc.path!=0: start=ends[loc.path-1]
 		let path=paths.tail(start)
-		let n=cli_provenance_name(root:,path: path.take(ends[loc.path]-start),edit dst:)
+		let n=cli_label_name(root:,path: path.take(ends[loc.path]-start),edit dst:)
 		if n<0: return false
 		size=as_u32(n)
 	location[0]=loc.path
@@ -41,19 +41,41 @@ fn cli_label_loan(present: bool, source, line, col, end_col: u32, root, paths: S
 	location[4]=size
 	return true
 
+// A leading current-directory component is significant for relative
+// Path::strip_prefix. The shared workspace comparison assumes a
+// canonical root. Its nonmatch preserves the original OS bytes.
+fn cli_leading_dot(path: Slice[u8]) -> bool:
+	return path.len>0 and path[0]==46 and (path.len==1 or path[1]==47)
+
+fn cli_label_name(root, path: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	let absolute=path.len>0 and path[0]==47
+	let dot=cli_leading_dot(path)
+	if root.len==0:
+		// Rust matches an empty prefix even on absolute paths. Keep
+		// the initial component and all internal separators.
+		var end=path.len
+		while end>1:
+			if path[end-1]==47: end-=1
+			else if path[end-1]==46 and path[end-2]==47: end-=1
+			else: break
+		if absolute: return cli_provenance_name(root: b"",path: path.take(end),edit dst:)
+		return cli_provenance_name(root: b"/",path: path.take(end),edit dst:)
+	if not absolute and dot!=cli_leading_dot(root):
+		return cli_provenance_name(root: b"/",path:,edit dst:)
+	return cli_provenance_name(root:,path:,edit dst:)
+
 // Component ends partition the declaration names in syntax order.
 // The first ordinal of a spelling in the K byte index is its intern ID.
 // Mode 0 providedBy, 1 injectedBy, 2 injector edges in a blast walk.
 @export_abi
-pub fn cli_component_links(mode: u32, span: u64, names, ends: Slice[u32], edit dst: Slice[u32]) -> bool:
+pub fn cli_component_links(mode: u32, names, ends: Slice[u32], edit dst: Slice[u32]) -> bool:
 	facets no_gc, fuel
-	return cli_component_loan(mode:,span:,names:,ends:,edit dst:,key_bytes: 0,link_bytes: 0)
+	return cli_component_loan(mode:,names:,ends:,edit dst:,key_bytes: 0,link_bytes: 0)
 
-fn cli_component_loan(mode: u32, span: u64, names, ends: Slice[u32], edit dst: Slice[u32], key_bytes, link_bytes: u32) -> bool:
+fn cli_component_loan(mode: u32, names, ends: Slice[u32], edit dst: Slice[u32], key_bytes, link_bytes: u32) -> bool:
 	facets no_gc, fuel
-	let key=as_u32(span>>32)
-	let stop=as_u32(span)
-	if mode>2 or dst.len==0 or key>stop or stop>names.len: return false
+	if mode>2 or dst.len!=names.len: return false
 	var keys: Arena[CliLinkBucket]=arena_new(key_bytes)
 	var links: Arena[CliComponentLink]=arena_new(link_bytes)
 	for i in 0..<names.len:
@@ -70,14 +92,20 @@ fn cli_component_loan(mode: u32, span: u64, names, ends: Slice[u32], edit dst: S
 				if not cli_link_bind(edit keys:,edit links:,key: names[j],component: i): return false
 		start=end
 	if start!=names.len: return false
-	if key==stop:
-		dst[0]=0
-		return true
-	let count=stop-key
-	if count>=dst.len or keys.at(key).count!=count: return false
-	if not cli_emit_links(mode:,key:,keys:,links:,edit dst: dst.tail_mut(1)): return false
-	dst[0]=count
-	return true
+	return cli_publish_links(mode:,keys:,links:,edit dst:)
+
+fn cli_publish_links(mode: u32, keys: Arena[CliLinkBucket], links: Arena[CliComponentLink], edit dst: Slice[u32]) -> bool:
+	facets no_gc, fuel
+	// Freeze every chain once at its spelling's sorted offset. A
+	// cli_link_query range is then a window directly into this loan.
+	var offset: u32=0
+	for key in 0..<keys.len:
+		let count=keys.at(key).count
+		if count==0: continue
+		if key!=offset or key>dst.len: return false
+		if not cli_emit_links(mode:,key:,keys:,links:,edit dst: dst.tail_mut(key)): return false
+		offset+=count
+	return offset==dst.len
 
 fn cli_emit_links(mode, key: u32, keys: Arena[CliLinkBucket], links: Arena[CliComponentLink], edit dst: Slice[u32]) -> bool:
 	facets no_gc, fuel

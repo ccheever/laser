@@ -61,7 +61,7 @@
                     6=>&trap,
                     _=>&last_diff
                 };
-                let mut stack=vec![0;2*lhs.len().max(rhs.len())];
+                let mut stack=vec![0;(2*lhs.len().max(rhs.len())).min(u32::MAX as usize)];
                 let mut dst=vec![0;128];
                 let message=loop {
                     let n=cli_k::cli_turn_error(code,cursor[3],cursor[6],label.as_bytes(),diff.as_bytes(),
@@ -70,7 +70,7 @@
                         dst.truncate(usize::try_from(n).unwrap());
                         break String::from_utf8(dst).unwrap()
                     }
-                    dst.resize(dst.len().checked_mul(2).unwrap(),0);
+                    dst.resize(crate::vnext::grow_loan(dst.len(),0),0);
                 };
                 let mut row=[0;6];
                 assert!(cli_k::cli_report(0,code,i as u32,0,1,&mut row).unwrap());

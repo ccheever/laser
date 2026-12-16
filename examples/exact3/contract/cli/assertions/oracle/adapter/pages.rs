@@ -21,8 +21,8 @@ impl PageLoans {
             if code!=250 {return code}
             if op==1 {self.control.resize(sizes[0]+16,0);}
             else {
-                self.paths.resize(self.paths.len().checked_mul(2).unwrap(),0);
-                self.url.resize(self.url.len().checked_mul(2).unwrap(),0);
+                self.paths.resize(crate::vnext::grow_loan(self.paths.len(),0),0);
+                self.url.resize(crate::vnext::grow_loan(self.url.len(),0),0);
             }
         }
     }
@@ -33,7 +33,7 @@ fn index_list(value:&[u8], ranges:&mut Vec<u64>)->Option<usize> {
     loop {
         match cli_k::cli_page_list(value,ranges).unwrap() {
             -2=>return None,
-            -1=>ranges.resize(ranges.len()*2,0),
+            -1=>ranges.resize(crate::vnext::grow_loan(ranges.len(),0),0),
             n=>return Some(usize::try_from(n).unwrap()),
         }
     }
@@ -180,7 +180,7 @@ pub(crate) fn eval_route_pages(checked:&Checked<'_>) -> Result<Option<BTreeMap<S
                         source(item).0.name.as_bytes(),raw.as_bytes(),url,other.as_bytes(),
                         enum_name.as_bytes(),&variants,detail.as_bytes(),&mut msg).unwrap();
                     if n!=-1 {break usize::try_from(n).unwrap()}
-                    msg.resize(msg.len().checked_mul(2).unwrap(),0);
+                    msg.resize(crate::vnext::grow_loan(msg.len(),0),0);
                 };
                 // Keep the exact K-produced ID and text on the same lease.
                 let id=messages.len() as u32;

@@ -1,3 +1,9 @@
+// Reach the full ABI size before reporting an exhausted output loan.
+pub(crate) fn grow_loan(current:usize, extra:usize)->usize {
+    let next=current.saturating_mul(2).max(current.saturating_add(extra)).min(u32::MAX as usize);
+    assert!(next>current,"CLI output exhausted the u32 slice");
+    next
+}
 // The CLI lends initialized storage. K owns the cursor, row lengths,
 // transaction selection, compaction and publication of each value.
 pub(crate) struct Payloads {
@@ -20,7 +26,7 @@ impl Payloads {
         loop {
             match cli_k::cli_payload_put(id,&wire,&mut self.rows,&mut self.bytes).unwrap() {
                 1=>return,
-                2=>self.bytes.resize((self.bytes.len()*2).max(self.bytes.len()+wire.len()),0),
+                2=>self.bytes.resize(grow_loan(self.bytes.len(),wire.len()),0),
                 other=>panic!("invalid payload write {id} ({other})"),
             }
         }
@@ -39,7 +45,7 @@ impl Payloads {
         // Each uninitialized slot can need one byte of its own when
         // K expands the shared Unit. The head counts all stored bytes.
         let capacity=self.rows[0].start as usize + self.rows_count()/2;
-        next.bytes.resize(capacity,0);
+        next.bytes.resize(capacity.min(u32::MAX as usize),0);
         assert!(cli_k::cli_payload_snapshot(state,&self.rows,&self.bytes,&mut next.rows,&mut next.bytes).unwrap());
         next
     }

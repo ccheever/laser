@@ -62,7 +62,8 @@ component App:
     aliases.insert(("api".into(),"ep".into()),lowered);
     for (mode,owner,name) in [(0,"","double"),(1,"Root","doubled"),(2,"api","ep")] {
         for q in ["","double","Double","Root","doubled","Root.doubled","root.doubled",
-                  "Root/doubled","Root.doubler","Root.doubled.","api","ep","api.ep","ep.api"] {
+                  "Root/doubled","Root.doubler","Root.doubled.","api","ep","api.ep","ep.api",
+                  ".double","Rootxdoubled","api-ep","Root-doubled","apixep","api/ep"] {
             let yes=if mode==2 {
                     let why=contract::why_json(&api,q);
                     why["matches"].as_array().unwrap().iter().any(|r|r["api"]==owner && r["endpoint"]==name)

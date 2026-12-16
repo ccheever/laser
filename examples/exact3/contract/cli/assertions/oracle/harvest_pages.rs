@@ -32,7 +32,8 @@ fn page_vectors() {
             println!("typed\t{kind}\t{}\t{}",hex(s.as_bytes()),typed(s,kind,&file));
         }
     }
-    for (total,n) in [(0,0),(0,4096),(1,4097),(12288,4096),(12289,4096),(16384,0),(16384,1),(16385,0)] {
+    for (total,n) in [(0,0),(0,4096),(1,4097),(12288,4096),(12289,4096),(16384,0),(16384,1),(16385,0),
+                      (u32::MAX as usize-1,1),(u32::MAX as usize,1),(u32::MAX as usize,4097)] {
         let (code,next) = if n>MAX_STATIC_PAGES_PER_ROUTE {(1u64,total)}
             else if total+n>MAX_STATIC_PAGES_TOTAL {(2,MAX_STATIC_PAGES_TOTAL+1)}
             else {(0,total+n)};

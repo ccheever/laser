@@ -31,7 +31,7 @@ def install(work,rust):
     vn=splice(vn,'fn component_blast_radius','fn collect_ident_refs','why.rs')
     edges=(here/'edges.rs').read_text()
     edges=edges[:edges.index('    for (name,components)')]+"""    for p in &c.provides {
-        for component in injectors.get(2,&p.name) {edge(4,&p.name,component);}
+        for component in injectors.get(&p.name) {edge(4,&p.name,component);}
     }
 """+edges[edges.index('    let names ='):]
     vn+='\n'+edges+'\n'+(here/'links.rs').read_text()
@@ -40,10 +40,10 @@ def install(work,rust):
     vn=vn[:vn.index('    // Precompute cross-file')]+"""    let providers_of=WhyLinks::new(&file.components,true);
     let injectors_of=WhyLinks::new(&file.components,false);
 """ +vn[vn.index('    // Top-level `fn`.'):]
-    for recv,mode,count in [('providers_of.get(&inj.name)',0,1),('injectors_of.get(&b.name)',1,2)]:
+    for recv,count in [('providers_of.get(&inj.name)',1),('injectors_of.get(&b.name)',2)]:
         old=recv+'.cloned().unwrap_or_default()'
         assert vn.count(old)==count
-        vn=vn.replace(old,recv.replace('get(',f'get({mode},'))
+        vn=vn.replace(old,recv)
     assert 'ProvenanceCtx' not in vn and '.strip_prefix(' not in vn
 
     vn=splice(vn,'fn collect_ident_refs','fn stmts_assign','matches.rs')

@@ -59,12 +59,12 @@ pub(crate) fn eval_asserts(checked:&contract_types::Checked<'_>)->Result<(),Vec<
             }
             _=>panic!("assert request {op}")
         }
-        stack.resize(2*left.len().max(right.len()),0);
+        stack.resize((2*left.len().max(right.len())).min(u32::MAX as usize),0);
         loop {
             let next=cli_k::cli_assert_step(op,tag,0,item.rhs.is_some(),&left,&right,detail.as_bytes(),
                 &mut state,&mut stack,&mut message).unwrap();
             if next!=250 {op=next;break}
-            message.resize(message.len().checked_mul(2).unwrap(),0);
+            message.resize(crate::vnext::grow_loan(message.len(),0),0);
         }
     }
 }

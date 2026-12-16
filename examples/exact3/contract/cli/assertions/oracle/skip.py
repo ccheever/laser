@@ -15,6 +15,7 @@ REPLACEMENTS={
     'cli_page_lease':'out_ret ^= 1;',
 }
 CONDITIONS={
+    'cli_component_links':'out_ret && !dst.is_empty()',
     'cli_eval_route_pages':'out_ret==17',
     'cli_page_list':'out_ret==3',
     'cli_page_lease':'out_ret!=u32::MAX',
@@ -24,7 +25,10 @@ def instrument(work):
     names=[]
     def point(m):
         names.append(m[1])
-        return m[0]+f'''
+        header=m[0]
+        if m[1]=='cli_component_links':
+            header+='\n    crate::LINK_BUILDS.fetch_add(1,std::sync::atomic::Ordering::Relaxed);'
+        return header+f'''
     if crate::SKIP.load(std::sync::atomic::Ordering::Relaxed)=={len(names)} {{
         eprintln!("early return {m[1]}");
         return Ok(Default::default());

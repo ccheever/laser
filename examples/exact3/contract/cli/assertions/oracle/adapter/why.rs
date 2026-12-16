@@ -6,7 +6,7 @@ fn component_blast_radius(c:&Component,target:&str,injectors_of:&BTreeMap<String
     loop {
         let n=cli_k::cli_why_blast(c.name.as_bytes(),target.as_bytes(),&edges,&mut seen,&mut key,&mut dst).unwrap();
         if n == -1 {
-            dst.resize(dst.len().checked_mul(2).unwrap(),0);
+            dst.resize(crate::vnext::grow_loan(dst.len(),0),0);
             continue;
         }
         let text=std::str::from_utf8(&dst[..usize::try_from(n).unwrap()]).unwrap();
