@@ -1,5 +1,5 @@
 """Keep the two replay programs independent so new vectors need only their own sweep."""
-import csv, hashlib, json, os
+import csv, hashlib, json, os, shutil
 from pathlib import Path
 import run
 
@@ -17,6 +17,7 @@ def inputs(part):
     for path in [run.root/'oracle'/f for f in ('writers.py','focus.py','test_report.py')]+[
         run.here/'run.py', run.here/'faults.py', *sorted((run.root/'vendor').rglob('*.lsrk'))]:
         digest.update(path.read_bytes())
+    digest.update(Path(shutil.which(os.environ['LASER'])).read_bytes())
     return body,cases,faults,digest.hexdigest()
 
 def validate(c):
@@ -26,9 +27,9 @@ def validate(c):
         path=run.here/(part+'-faults.json')
         saved=json.loads(path.read_text()) if path.exists() else {}
         names=[name for name,_,_ in faults]
-        if saved.get("sha256")!=digest:
-            folder=c.work/('tree-'+part)
-            folder.mkdir(exist_ok=True)
+        if saved.get("sha256")!=digest or os.environ.get("KS_FORCE_FAULTS")=="1":
+            folder=c.work/('tree-'+part)/'tree'/'oracle'
+            folder.mkdir(parents=True,exist_ok=True)
             with (folder/'mutations.tsv').open('w') as f:
                 csv.writer(f,delimiter='\t').writerows(faults)
             start=len(c.stage.get('commands',[]))

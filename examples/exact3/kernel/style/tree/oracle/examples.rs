@@ -552,6 +552,8 @@ fn main() {
     document_examples();
     page_examples();
     retained_examples();
+    prop_examples();
+    measure_examples();
 }
 
 fn starts() {
@@ -1180,4 +1182,61 @@ fn retained_examples() {
         }
     }
     set_column(Column::Web);
+}
+
+fn prop_examples() {
+    fn raw(value: &PropValue) -> (u32, u64) {
+        match value {
+            PropValue::Str(s) => (0, s.len() as u64),
+            PropValue::Bool(b) => (1, *b as u64),
+            PropValue::Int(i) => (2, *i as u64),
+            PropValue::Float(f) => (3, f.to_bits()),
+        }
+    }
+    let mut tree = StyleTree::new();
+    tree.apply(&[operation(0, 0, 0, &[])]).unwrap();
+    let mut v = Vec::new();
+    for (i, value) in [
+        (7, PropValue::Int(i64::MIN)), (1, PropValue::Bool(true)),
+        (4, PropValue::Float(-0.0)), (7, "東京".into()),
+        (0, PropValue::Float(f64::MAX)), (4, PropValue::Int(-1)),
+        (7, PropValue::Bool(false)), (1, "".into()),
+    ] {
+        let prop = PropId::ALL[i];
+        let (tag, bits) = raw(&value);
+        tree.apply(&[StyleOp::SetProp { id: 0, prop, value: value.clone() }]).unwrap();
+        let props = tree.node(0).unwrap().props;
+        assert_eq!(props.get(prop), Some(&value));
+        words(&mut v, &[prop as u32, tag]);
+        v.extend(bits.to_le_bytes());
+        words(&mut v, &[props.iter().count() as u32]);
+        for (key, stored) in props.iter() {
+            let (tag, bits) = raw(stored);
+            words(&mut v, &[key as u32, tag]);
+            v.extend(bits.to_le_bytes());
+        }
+    }
+    emit(21, v);
+}
+
+fn measure_examples() {
+    use style::{metrics::Column, relative::{self, Unit}};
+    let mut v = Vec::new();
+    let mut env = Env::default();
+    env.viewport_width = 350.;
+    for unit in [Unit::Rem, Unit::Viewport(ViewportUnit::Vw), Unit::Em,
+        Unit::TextStyle(0), Unit::Hairline, Unit::Ramp(0), Unit::TextStyleAtMost(0)] {
+        v.extend(unit.px(1.25, 23., 7., relative::device_pixel(2.), &env).to_bits().to_le_bytes());
+    }
+    for column in [Column::Web, Column::Ios, Column::Mac, Column::Neutral] {
+        let i = relative::text_style("-exact-body").unwrap();
+        let weight = TEXT_STYLES[i as usize].weights[relative::column_index(column)];
+        let (tag, bits) = match relative::text_style_leading(i, column, 23.) {
+            LineHeight::Normal => (0, 0),
+            LineHeight::Number(x) => (1, x.to_bits()),
+            _ => unreachable!(),
+        };
+        words(&mut v, &[i.into(), weight.into(), tag, bits]);
+    }
+    emit(22, v);
 }

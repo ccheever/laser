@@ -12,3 +12,5 @@ page.lsrk
 projection.lsrk
 resolve.lsrk
 compose.lsrk
+attributes.lsrk
+measure.lsrk

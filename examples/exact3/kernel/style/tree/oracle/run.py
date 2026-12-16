@@ -8,7 +8,8 @@ def tests(part=None):
     vectors=[bytes.fromhex(line.split()[1]) for line in (here/'vectors.txt').read_text().splitlines()]
     text=(here/'replay.lsrk').read_text()
     retained=b''.join(v for v in vectors if v[0]==20)
-    vectors=[v for v in vectors if v[0]!=20]
+    imports={v[0]:v[8:] for v in vectors if v[0]>20}
+    vectors=[v for v in vectors if v[0]<20]
     i=0
     while i<len(vectors):
         end=i+1
@@ -27,6 +28,10 @@ def tests(part=None):
     transfers=b''.join(v for v in vectors if v[0]==18)
     word=''.join('\\x%02x'%c for c in transfers)
     extra+=f'\n@export_abi\nfn test_ks_tree_composition() -> bool:\n\tfacets fuel\n\treturn ks_tt_compose_cases(b"{word}")\n'
+    extra+="\n"+(here/"imports.lsrk").read_text()
+    for tag,name in [(21,"props"),(22,"measure")]:
+        word=''.join('\\x%02x'%c for c in imports[tag])
+        extra+=f'\n@export_abi\nfn test_ks_tree_{name}() -> bool:\n\tfacets fuel\n\treturn ks_tt_{name}(b"{word}")\n'
     if part=="retained": return extra
     return text+"\n"+extra
 
@@ -40,6 +45,17 @@ def code(part=None):
     if (here/"provider.py").is_file():body+=runpy.run_path(str(here/"provider.py"))["providers"](source)
     paths=(here.parent/'SOURCES.txt').read_text().splitlines()
     if part=="base": paths=paths[:paths.index('projection.lsrk')]
+    if part!="base":
+        from schema import provider as schema
+        prior=Path.cwd()
+        try:
+            os.chdir(root)
+            body+=schema()
+            for group in ("roles","effects","properties_text","lengths"):
+                body+=runpy.run_path(str(root/group/"oracle/provider.py"))["providers"](source)
+        finally:
+            os.chdir(prior)
+        body+=source(["lengths/metrics","shared/linked/insets","shared/linked/projection"])
     main=source(["tree/"+p[:-5] for p in paths])
     result=focus(body+main,main,tests(part))
     if part=="retained":

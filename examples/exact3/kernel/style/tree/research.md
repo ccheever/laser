@@ -1,8 +1,8 @@
 # Tree observations
 
-## Current joined run
+## Lead run before the shared import changes
 
-The [group evidence](evidence.json) comes from the root check
+The previous group evidence came from the root check
 on 463ab86fdb. All 53 focused tests passed and all 222 seeded
 tree changes failed. The shared replay passed 1,800 tests per
 arm, including Wasm. The 741 public records and 1,114,112
@@ -332,7 +332,7 @@ style snapshot at each node, comparing the returned mask and color
 to the individual color read. Keep both runs separate. Neither
 controls for other writers' changes or machine load.
 
-[observed] In the [second benchmark](baseline.json) the chain took
+[observed] In the [second benchmark](oracle/pre-shared-chain.json) the chain took
 107.19 ms in stock Rust and 102.05 ms integrated, measured as separate
 medians. Median paired change was −0.86%. The second through eighth
 ordered changes spanned −14.91% to +2.68%. Repeating the stock binary
@@ -354,7 +354,7 @@ process RSS cannot isolate the cost of those arrays or count drops.
 With an empty request the loop did no work, so a bad origin or truncated
 node buffer could pass unchecked. The new private test verifies refusal
 and an unchanged sentinel. A document source with no corresponding local
-row distinguishes the node-only mask guard. The final [sampled changes](oracle/sweep-results.tsv)
+row distinguishes the node-only mask guard. The final [sampled changes](oracle/pre-shared-results.tsv)
 on the three new modules caught 115 of 120 with no timeouts. The five
 remaining changes have [equivalence arguments](mutation-survivors.tsv).
 The earlier eleven modules retain their [historical counts](oracle/sweeps.tsv).
@@ -392,3 +392,77 @@ checks and every ID assertion. The focused Wasm proof then approved
 session comparison also emits each value from the complete computed
 snapshot alongside the individually resolved row. This distinguishes
 two transfers that set the same mask but copy different values.
+
+## Joining the shared types at 2eb275736a
+
+[observed] The lead's join_cell_tree samples the environment for
+comparison cells. The earlier local adapter dropped the second
+argument in both places. That could turn defined insets into zero
+leaves. The current join removes that argument only from the
+dependency reader and sends cells to the sampled provider. The
+group no longer carries an environment compatibility script.
+
+[observed] The first benchmark after the merge stopped at
+`oracle/groups.py:25 AssertionError: storage`. The storage writer
+moved its twelve coverage rows to the aggregate file. The group
+driver supplies just those rows to the unmodified validator in a
+temporary copy while that group's ledger is header-only. Compilation
+then exposed E0308 at style_tree.rs lines 491 and 839. The bindings
+expect &KsPropValue and &KsRequest. Borrowing those two arguments
+fixed the type errors.
+
+[observed] The public property list now comes from the sorted keys
+and value slots in [attributes.lsrk](attributes.lsrk). A string
+replacement retires the old string in the selected slot. Scalar
+replacements preserve all integer and IEEE bits. A bare boolean
+is distinct from a string. The public projection lives in a OnceLock
+invalidated on the next change to that node. Clones have independent
+keys, values, slot holds and public caches. Repeated reads can keep
+both the numeric and public forms resident. A list can hold one spare
+slot after a replacement. Search and insertion are linear in the
+number of distinct keys on one node. The original PropList searches
+by binary search.
+
+[observed] The first test used `out` as a binding and hit LSR0002.
+K also rejected a shared read of an editable record slice (LSR0105)
+and prefix windows on the fixed record arrays (LSR0107). The writer
+now searches the editable keys directly. The refusal cases use
+different capacity arrays and declared counts. The lookup shares
+no live edit with the writer.
+
+[observed] [measure.lsrk](measure.lsrk) converts the eight Unit
+ordinals into the evaluator's wire order. The viewport and comparison
+providers still lend samples. K computes the device pixel, multiplies
+or caps the factor and leaves the authored unit in place. Named font
+weight and leading come from the schema image at the requested column
+and root. The [shared projection](../shared/linked/projection.lsrk)
+lends the supplying handle when reading an inherited transfer.
+[The lead requests](NOTES.md#shared-providers-still-needed-for-style_treers)
+describe the remaining public references and provider lifetimes.
+
+[observed] The [merged benchmark](baseline.json) matched all 785
+records and every timed checksum. The chain had stock and integrated
+medians of 178.93 and 126.51 ms, respectively. The paired median was
+−31.34% with second to eighth ordered changes of −49.52% to −1.55%.
+The same stock executable as a control measured −23.43% with a range
+of −48.48% to +50.59% by that rule. Both chain runs had 3 MiB median
+peak RSS. The fallback paired median was −6.75% (−52.07% to +20.26%),
+with 1.5 MiB stock and 2.25 MiB integrated. Concurrent checks and
+machine load leave the timing evidence inconclusive. The chain has
+no authored properties and cannot quantify the lazy projection cost.
+
+[observed] The [new sweep](oracle/sweep-results.tsv) covers just
+the three edited implementation files. It detected 40 of 40 property
+changes, 15 of 16 measure changes and 39 of 40 composition changes.
+The extra scratch cell in measure is never read. The boundary change
+in compose reaches an empty scan returning the same end record.
+[The earlier sweeps](oracle/pre-shared-results.tsv) for projection
+and resolution are retained separately. The cumulative ledger has
+607 seeds, 588 immediate refusals, five caught by added tests,
+14 equivalent changes and no timeouts. Its first eleven files have
+historical counts only. The first run of the separate targeted
+driver reported FileNotFoundError for tree-retained/tree/oracle.
+It now creates both parent directories. The original 222 generated
+negative programs and their positive control were compared byte for
+byte with the earlier run before reusing those results. The launcher,
+test report validator and refusal predicate were unchanged.

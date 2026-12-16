@@ -11,11 +11,38 @@ report = c.report
 report["group"] = "tree"
 work, abi = c.work, c.abi
 
+def joined_modules():
+    import csv, tempfile
+    # The storage writer publishes these paths in the aggregate ledger.
+    # Run the original validator on that subset in a disposable directory.
+    ledger = Path("storage/coverage.csv")
+    if len(ledger.read_text().splitlines()) != 1:
+        return c.prepare(work, {}, False)
+    root = Path.cwd()
+    with open("GROUPS.tsv") as src:
+        groups = {r["group"]:r["paths"].split(",") for r in csv.DictReader(src,delimiter="\t")}
+    with tempfile.TemporaryDirectory(dir=work) as directory:
+        dest = Path(directory)
+        for name in ["GROUPS.tsv", *groups]:
+            if name != "storage":
+                (dest/name).symlink_to(root/name)
+        shutil.copytree("storage",dest/"storage")
+        with open("coverage.csv") as inp, (dest/ledger).open("w") as out:
+            rows = csv.DictReader(inp)
+            writer = csv.DictWriter(out,fieldnames=rows.fieldnames)
+            writer.writeheader()
+            writer.writerows(r for r in rows if r["rust_path"] in groups["storage"])
+        try:
+            os.chdir(dest)
+            return c.prepare(work, {}, False)
+        finally:
+            os.chdir(root)
+
 def library():
     c.stage = report["rung1"]
     shutil.rmtree(abi, ignore_errors=True)
     abi.mkdir(parents=True)
-    body = c.production(c.prepare(work, {}, False))
+    body = c.production(joined_modules())
     c.declared(body)
     src = work/"style.lsrk"
     src.write_text(body)
@@ -49,8 +76,6 @@ def workspace(key):
         c.overlay(dest, not c.bench)
     c.writers.install(dest, integrated)
     if integrated:
-        import adapter_compat
-        adapter_compat.bridge(dest)
         path = "kernel/style/src/style_tree.rs"
         tests = (c.rust/path).read_text().split("#[cfg(test)]\nmod tests {", 1)[1]
         assert tests in (dest/path).read_text()
@@ -72,6 +97,9 @@ def bypass():
     trace = work/"tree.calls"
     source = (work/"integrated/kernel/style/src/style_tree.rs").read_text()
     required = set(re.findall(r"k::(ks_\w+)\(",source))
+    # Include the imported providers called through typed style methods.
+    required.update({"ks_style_props_set_resolved", "ks_style_props_apply_patch",
+                     "ks_style_props_copy_rows", "ks_pt_label"})
     def invoke(key):
         trace.write_text("")
         p = subprocess.run([exe], env=dict(os.environ,KS_TRACE_PATH=str(trace),KS_SKIP_K=key),

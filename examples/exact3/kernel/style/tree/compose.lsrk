@@ -35,5 +35,5 @@ fn ks_tree_plan_next(plan: KsPropertySnapshot,data: Slice[u64],first: u32) -> Ks
 	if plan.width!=256 or data.len<520 or first>=256: return ks_initial_end()
 	let id=ks_props_next(table: plan,data:,start: first,flags: 1)
 	if id==256: return ks_initial_end()
-	let v=ks_props_find(table: plan,data:,id:)
-	return KsRowValue(tag: v.tag,payload: id,bits: as_u64(v.handle))
+	let v=ks_style_props_row_projection(table: plan,data:,id:)
+	return KsRowValue(tag: v.tag,payload: id,bits: as_u64(v.payload))

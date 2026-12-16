@@ -14,6 +14,7 @@ def apply(dest):
         i=s.index('{',s.index('fn '+name+'('))+1
         s=s[:i]+'\n        '+body+s[s.index('\n    }',i):]
     span('struct StyleNode {','    props: PropList,','#[derive(Default)]\nstruct StyleNode {\n')
+    s=s.replace("    props: PropList,", "    props: Attributes,")
     span('    by_id: HashMap','    document_style:', '    graph: Graph,\n    cascade: Cascade,\n')
     s=s.replace("    display_scale: f32,", "    settings: k::KsTreeSettings,")
     s=s.replace("ios_starts: OnceLock<Vec<StyleProps>>", "ios_starts: TextCache")
@@ -38,4 +39,4 @@ def apply(dest):
     method('is_inline_run','''let parent=self.tree.parent_idx(self.idx).map_or(u32::MAX,|p|self.tree.graph.record(p).nodeType);
         k::ks_tree_inline(self.node_type as u32,parent).unwrap()''')
     method('computed_style','self.compose(rows)')
-    p.write_text(s+'\n'+'\n'.join((here/(part+'.inc')).read_text() for part in ('graph','tree','cascade','starts','initial','queries','document','page')))
+    p.write_text(s+'\n'+'\n'.join((here/(part+'.inc')).read_text() for part in ('graph','attributes','tree','cascade','starts','initial','queries','document','page')))

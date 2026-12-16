@@ -16,7 +16,7 @@ impl StyleTree {
                 (1, _) => self.nodes.push(StyleNode::default()),
                 (2, _) => self.nodes[at] = StyleNode::default(),
                 (3, StyleOp::SetProp { prop, value, .. }) => {
-                    self.nodes[at].props.set(*prop, value.clone());
+                    self.nodes[at].props.set(*prop, value);
                 }
                 (4, StyleOp::SetStyle { patch, .. }) => {
                     self.nodes[at].style.apply_patch(patch);
@@ -71,7 +71,7 @@ impl StyleTree {
                 .checked_sub(1)
                 .map(|p| self.graph.record(p as usize).id),
             is_root: v.isRoot != 0,
-            props: &self.nodes[v.props as usize - 1].props,
+            props: self.nodes[v.props as usize - 1].props.borrow(),
             style: &self.nodes[v.style as usize - 1].style,
         })
     }
@@ -87,7 +87,6 @@ impl StyleTree {
         choices.get(slot as usize).cloned()
     }
     fn resolve_relative(&mut self) {
-        let device = device_pixel(f32::from_bits(self.settings.displayScaleBits));
         let root = f32::from_bits(self.settings.rootFontBits);
         let env = self.env.read();
         for idx in self.graph.order() {
@@ -116,7 +115,31 @@ impl StyleTree {
                     next.font_size.to_bits(),
                 )
                 .unwrap();
-                next.set_resolved(*id, unit.px(*n, root, f32::from_bits(bits), device, &env));
+                let reference = f32::from_bits(bits);
+                let (tag, argument, sample) = match unit {
+                    Unit::Rem => (0, 0, 0.),
+                    Unit::Viewport(v) => (1, *v as u32, v.basis(&env)),
+                    Unit::Em => (2, 0, 0.),
+                    Unit::TextStyle(i) => (3, u32::from(*i), 0.),
+                    Unit::Hairline => (4, 0, 0.),
+                    Unit::Ramp(i) => (5, u32::from(*i), 0.),
+                    Unit::TextStyleAtMost(i) => (6, u32::from(*i), 0.),
+                    Unit::FontMath(expr) => {
+                        let mut adjusted;
+                        let view = if env.root_font_size == root { &env } else {
+                            adjusted = env.clone();
+                            adjusted.root_font_size = root;
+                            &adjusted
+                        };
+                        (7, 0, expr.value(view, Some(reference)).unwrap_or_default())
+                    }
+                };
+                let entry = k::KsRelativeEntry {
+                    row: id.bit(), unit: tag, argument, valueBits: n.to_bits(),
+                };
+                let px = k::ks_tree_measure(entry, root.to_bits(), bits,
+                    self.settings.displayScaleBits, sample.to_bits()).unwrap();
+                next.set_resolved(*id, f32::from_bits(px));
             }
             self.nodes[idx].style = next;
             self.project(idx);

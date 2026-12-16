@@ -246,9 +246,29 @@ rows_compose_slot	rows[handle],word:,written: false	rows[origin],word:,written: 
 rows_compose_limit	document.len!=4 or data.len<520	document.len!=4 or data.len<=520
 rows_compose_empty	if (local&bit)==0: continue	if (local&bit)!=0: continue
 rows_compose_start	data:,start: first,flags: 1	data:,start: 0,flags: 1
-rows_compose_target	tag: v.tag,payload: id,bits: as_u64(v.handle)	tag: v.tag,payload: id,bits: as_u64(0)
+rows_compose_target	tag: v.tag,payload: id,bits: as_u64(v.payload)	tag: v.tag,payload: id,bits: as_u64(0)
 rows_empty_origin	if origin>=rows.len or rows.len>nodes.len/2 or document.len	if origin>rows.len or rows.len>nodes.len/2 or document.len
 rows_empty_nodes	if origin>=rows.len or rows.len>nodes.len/2 or document.len	if (origin>=rows.len and rows.len>nodes.len/2) or document.len
 rows_empty_doc	"if tag==6: return invalid
 		if tag==1:"	"if tag==6: return invalid
 		if true:"
+rows_prop_order	if keys[j].id>=id:	if keys[j].id<=id:
+rows_prop_lookup	if keys[i].id>=id: return i	if keys[i].id>id: return i
+rows_prop_slot	slot=keys[pos].value	slot=pos
+rows_prop_shift	keys[at]=keys[at-1]	keys[at]=keys[at]
+rows_prop_bits	bits: value.bits,text: slot	bits: 0,text: slot
+rows_prop_type	n>values.len or value.tag>3	n>values.len or value.tag>2
+rows_prop_text	bits: value.bits,text: slot	bits: value.bits,text: 0
+rows_prop_absent	let absent=KsPropValue(tag: 4	let absent=KsPropValue(tag: 0
+rows_prop_limit	n==keys.len or n==values.len	n==keys.len and n==values.len
+rows_prop_bool	value.tag==1 and value.bits>1	value.tag==1 and value.bits>=1
+rows_choice_label	label: 0xffffffff,disabled: 0	label: 0,disabled: 0
+rows_choice_flags	label: 0,disabled: flags>>2	label: 0,disabled: flags>>1
+rows_choice_value	value: (flags>>1)&1,label: 0	value: (flags>>2)&1,label: 0
+rows_px_factor	device:,sample:,n: entry.valueBits	device:,sample:,n: 0
+rows_px_order	let tag=as_u32(order[entry.unit])	let tag=entry.unit
+rows_px_device	ks_len_pixel(f32_from_bits(scale))	ks_len_pixel(1.0)
+rows_px_limit	if entry.unit>=order.len: return 0	if entry.unit>=order.len: return 1
+rows_leading_root	let root=f32_from_bits(as_u32(request.key>>32))	let root=f32_from_bits(as_u32(request.key))
+rows_leading_presence	height=KsLineHeight(tag: 1,valueBits: f32_to_bits(leading[0]))	height=KsLineHeight(tag: 0,valueBits: f32_to_bits(leading[0]))
+rows_font_weight	let weight=sc_text_style_weight(id: request.first,column:)	let weight=as_u32(0)

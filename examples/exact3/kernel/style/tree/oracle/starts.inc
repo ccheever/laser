@@ -1,6 +1,10 @@
 impl StyleTree {
     fn control_tag(&self, idx: usize) -> u32 {
-        control_kind(self.kind(idx), &self.nodes[idx].props).map_or(u32::MAX, |c| c as u32)
+        let p = &self.nodes[idx].props;
+        k::ks_pt_control(self.kind(idx) as u32,
+            p.str(PropId::Type).unwrap_or("").as_bytes(),
+            p.str(PropId::AccessibilityRole).unwrap_or("").as_bytes(),
+            p.get(PropId::Value).is_some() || p.get(PropId::Start).is_some()).unwrap()
     }
     fn text_style_rows(&self, id: u8, column: Column) -> Option<&StyleProps> {
         let count = TEXT_STYLES.len() as u32;
@@ -15,22 +19,9 @@ impl StyleTree {
         let table = owner.get_or_init(|| (0..request.count).map(|_| OnceLock::new()).collect());
         let cell = &table[(slot & 0x7fff_ffff) as usize - 1];
         Some(cell.get_or_init(|| {
-            let spec = &TEXT_STYLES[request.first as usize];
-            let col = request.key as u32 as usize;
-            let leading = match request.op {
-                1 => spec.leadings[col],
-                2 => match crate::style::relative::text_style_leading(
-                    request.first as u8,
-                    Column::Ios,
-                    f32::from_bits((request.key >> 32) as u32),
-                ) {
-                    LineHeight::Number(n) => Some(n),
-                    LineHeight::Normal => None,
-                    _ => unreachable!(),
-                },
-                _ => unreachable!(),
-            };
-            initial(4, spec.weights[col], leading)
+            let font = k::ks_tree_font(&request).unwrap();
+            let leading = (font.height.tag == 1).then(|| f32::from_bits(font.height.valueBits));
+            initial(4, font.weight as u16, leading)
         }))
     }
     pub fn select_choices(&self, view: u32) -> Vec<Choice> {
@@ -45,27 +36,18 @@ impl StyleTree {
                 let i = self.graph.slot(child)?;
                 let props = &self.nodes[i].props;
                 let value = props.str(PropId::Value);
-                let flags = k::ks_tree_option(
-                    control,
-                    is_option_node(self.kind(i), props),
-                    value.is_some(),
-                    props.bool(PropId::Disabled).unwrap_or(false),
-                )
-                .unwrap();
-                if flags == 0 {
-                    return None;
-                }
+                let option = k::ks_pt_option(self.kind(i) == NodeType::Text,
+                    props.str(PropId::SemanticTag).unwrap_or("").as_bytes()).unwrap();
+                let choice = k::ks_tree_choice(child, control, option, value.is_some(),
+                    props.bool(PropId::Disabled).unwrap_or(false)).unwrap();
+                if choice.label == u32::MAX { return None; }
                 let label = option_label(props.str(PropId::Text).unwrap_or(""));
-                let value = if flags & 2 != 0 {
-                    value.unwrap().to_owned()
-                } else {
-                    label.clone()
-                };
+                let values = [label.as_str(), value.unwrap_or_default()];
                 Some(Choice {
-                    view: child,
-                    value,
-                    label,
-                    disabled: flags & 4 != 0,
+                    view: choice.view,
+                    value: values[choice.value as usize].to_owned(),
+                    label: values[choice.label as usize].to_owned(),
+                    disabled: choice.disabled != 0,
                 })
             })
             .collect()
