@@ -103,6 +103,7 @@ fn main() {
     physics(&mut state);
     records(&mut state);
     sync::cache_cases();
+    pictures::page_assets();
     layers::checks();
     layers::layer_variants();
     let mut seed = 2031;

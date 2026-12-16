@@ -123,3 +123,17 @@ mod ranked {
 }
 pub(super) fn cache_cases(){ranked::cases();}
 """)
+    page=(crate/'examples/picture_wait_wasm.rs').read_text()
+    writer=page[page.index('    let bytes = record::write_picture'):page.index('    let shelf = Shelf::default()')]
+    add('pictures', """
+pub(super) fn page_assets(){
+    use exact_game_asset::{catalogue,record,Cells,Entry,Kind,Place,Sampling,START};
+    use exact_game_core::data;
+""" + writer + """
+    let book=catalogue::write(2,[1,0],&[entry],&[]);
+    let mut words=vec![digest as u32,(digest>>32) as u32];
+    assert_eq!((bytes.len(),book.len()),(40,92));
+    words.extend(bytes.chunks_exact(4).chain(book.chunks_exact(4)).map(|c|u32::from_le_bytes(c.try_into().unwrap())));
+    crate::row("pageassets",&words);
+}
+""")

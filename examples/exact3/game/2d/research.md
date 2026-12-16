@@ -925,3 +925,13 @@ against Rust and the requested edits with both present and absent
 scopes. A stored Shelf::ready closure and an Rc cancellation identity
 still have to survive later sync calls. A named operation does not
 keep such a subscription alive.
+
+### picture_wait_wasm.rs
+
+K now constructs the actual 40-byte palette record and 92-byte
+catalogue. It computes the digest from the record and the startup
+group id from its name. All bytes and the digest matched the original
+picture example. The joined code uses whole definitions from the
+unchanged record, catalogue, digest and type providers. The page
+still captures the live renderer in Arrival::step. Native cfg checks
+do not exercise the browser handoff.

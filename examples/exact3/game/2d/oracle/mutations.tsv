@@ -297,3 +297,5 @@ fxshader	shorten: false, edit dst: compact	shorten: true, edit dst: compact
 cacheedit	rows[i-48]=rows[i]	rows[i-48]=0
 cacheedit	rows[rows.len-1-i]=rows[rows.len-49-i]	rows[rows.len-1-i]=0
 wait	return action|(update<<4)	return action|(update<<3)
+pageassets	entry[1]=digest	entry[1]=0
+pageassets	entry[4]=1	entry[4]=2
