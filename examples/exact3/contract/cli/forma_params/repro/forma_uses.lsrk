@@ -1,0 +1,10 @@
+// Loan one graph's mapped binding rows from the lowering provider.
+pub record Binding:
+	expression: u32
+	origin: u32
+
+@export_abi
+pub fn origin(rows: Slice[Binding], index: u32) -> u32:
+	requires index<rows.len
+	let prefix=rows.take(index+1)
+	return prefix[index].origin
