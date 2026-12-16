@@ -564,3 +564,26 @@ Separating work credit from destination capacity exposed a second gap
 when the output length check was removed. The replay now checks each
 failure independently, including a zero-length destination.
 All 40 sampled diagnostic and root mutations then failed.
+
+### Integrated verification on update 7
+
+The focused controller suite passed 33 tests per K arm. The joined
+program passed 111 per arm including Wasm, with identical entry sources
+when the Rust tree was unset. All 62 incremental graphs matched their
+digests. The 2,300 cumulative cases repeat earlier tests and are excluded
+from the reported total. The original stock and adapted default test
+lists matched with 15 cases each. They reached 49 of 67 exports. Other
+probes cover the balance. All 67 skip controls and 39 substitutions were
+detected. The offline metadata query still reports no dependent.
+
+The complete release archive had 1,667 Lean approvals and 661 residual
+checks. Of 74 comparable approval counts, seven rose and none fell.
+The repository budget and reference scans passed. The six other group
+directories already exist with independent checks and coverage rows.
+They remain available for staffing in GROUPS.tsv order.
+
+The ring benchmark ran nine optimized triples of 200,000 pushes.
+Median wall times were 5.049 ms for Rust, 5.259 ms for repeated Rust
+and 8.027 ms for K. All arms reported 16,515,072 bytes peak RSS.
+The K median was 59.0% higher than the Rust median. All 27 runs
+produced checksum 25001850000. See bench.csv.
