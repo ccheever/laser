@@ -1,5 +1,20 @@
 pub(crate) fn sources(app:&Path,names:&[String])->Result<Vec<PathBuf>,String>{
-    use crate::adapter::{k,render};
+    sources_batched(app,names,u32::MAX as usize,crate::adapter::WINDOW)
+}
+
+fn sources_batched(app:&Path,names:&[String],batch:usize,width:usize)->Result<Vec<PathBuf>,String>{
+    let mut result=Vec::new();
+    let mut remaining=names;
+    loop {
+        let (part,rest)=remaining.split_at(remaining.len().min(batch));
+        result.extend(source_batch(app,part,width)?);
+        if rest.is_empty(){return Ok(result)}
+        remaining=rest;
+    }
+}
+
+fn source_batch(app:&Path,names:&[String],width:usize)->Result<Vec<PathBuf>,String>{
+    use crate::adapter::{k,render,launch_text};
     let mut result=Vec::new();
     let mut files=Vec::new();
     let mut state=[0;3];
@@ -8,7 +23,7 @@ pub(crate) fn sources(app:&Path,names:&[String])->Result<Vec<PathBuf>,String>{
     let mut entries=None::<fs::ReadDir>;
     let mut entry=None::<fs::DirEntry>;
     let mut failure=String::new();
-    let count=u32::try_from(names.len()).unwrap();
+    let count=names.len() as u32; // bounded by the session batch
     let mut reply=0;
     let mut path=PathBuf::new();
     loop {
@@ -19,7 +34,8 @@ pub(crate) fn sources(app:&Path,names:&[String])->Result<Vec<PathBuf>,String>{
             1..=4=>{
                 if action==1 {
                     let name=&names[state[2] as usize];
-                    relative=render(|dst|k::mac_launch_dir(name.as_bytes(),dst));
+                    relative=if name.len()<=width {render(|dst|k::mac_launch_dir(name.as_bytes(),dst))}
+                        else {launch_text(name,None,width)};
                     dir=app.to_owned();
                 }
                 dir.push(relative.split('/').nth(action as usize-1).unwrap());
@@ -45,7 +61,9 @@ pub(crate) fn sources(app:&Path,names:&[String])->Result<Vec<PathBuf>,String>{
                 result.extend(crate::adapter::ordered(std::mem::take(&mut files)));
                 1
             }
-            9..=12=>return Err(render(|dst|k::mac_launch_error(action,relative.as_bytes(),failure.as_bytes(),dst))),
+            9..=12=>return Err(if relative.len()<=width {
+                render(|dst|k::mac_launch_error(action,relative.as_bytes(),failure.as_bytes(),dst))
+            } else {launch_text(&relative,Some((action,&failure)),width)}),
             14=>return Ok(result),
             _=>panic!("invalid launch completion")
         };

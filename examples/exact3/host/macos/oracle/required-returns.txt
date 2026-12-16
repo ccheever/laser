@@ -43,6 +43,7 @@ mac_window
 mac_work
 mac_worker
 mac_workspace
+mac_workspace_error
 mac_workspace_json
 mac_workspace_plan
 mac_workspace_prop

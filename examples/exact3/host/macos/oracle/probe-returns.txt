@@ -22,3 +22,4 @@ mac_web_find
 mac_window
 mac_work
 mac_worker
+mac_workspace_error

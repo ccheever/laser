@@ -66,6 +66,7 @@ def host_cases(work, tree, lean):
     shutil.copyfile(src/'src/launch.rs',work/'stock/launch.rs')
     shutil.copyfile(src/'swift/Launch.swift',work/'swift/Launch.swift')
     shutil.copyfile('oracle/host_cases.rs',work/'host_cases.rs')
+    shutil.copyfile('oracle/adapter/launch_windows.rs',work/'launch_windows.rs')
     shutil.copyfile('oracle/adapter/order.rs',work/'order.rs')
     shutil.copyfile('oracle/adapter/sources.rs',work/'sources.rs')
     order=order_control(work)
@@ -78,12 +79,14 @@ def host_cases(work, tree, lean):
     for row in lines:
         n,chunk,digest=row.split()
         assert digest==hashlib.sha256(data[:int(n)]).hexdigest(),(n,chunk)
+    windows=int(subprocess.check_output(['./host_cases','windows'],cwd=work))
+    assert windows==97
     samples=[]
     for row in subprocess.check_output(['./host_cases','scale'],cwd=work,text=True).splitlines():
         method,n,stock,k=row.split()
         samples.append(dict(method=method,count=int(n),rust_ns=int(stock),k_ns=int(k)))
     assert {s['method'] for s in samples}=={'validate','order'}
-    result=dict(order=order,scale=samples,command='./check.sh host',compiler=os.environ['LASER_PIN'],rust=os.environ['EXACT3_PIN'],
+    result=dict(window_cases=windows,order=order,scale=samples,command='./check.sh host',compiler=os.environ['LASER_PIN'],rust=os.environ['EXACT3_PIN'],
                 ir_hash=lean['ir_hash'],launch=count,invalid_path_protocol=protocol,stream=len(lines),max_bytes=len(data))
     print(result,flush=True)
     Path('host-evidence.json').write_text(json.dumps(result,indent=2)+'\n')

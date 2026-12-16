@@ -31,9 +31,14 @@ pub(crate) fn pack(names: &[String]) -> Vec<u8> {
     data
 }
 
+include!("launch_windows.rs");
+
 pub(crate) fn validate_launch(names: &[String]) -> Result<(), String> {
-    let valid=k::mac_launch_valid(&pack(names)).unwrap();
-    note("mac_launch_valid");
+    let valid=if fits(names,WINDOW) {
+        k::mac_launch_valid(&pack(names)).unwrap()
+    } else {
+        validate_windows(names,WINDOW)
+    };
     if valid {
         Ok(())
     } else {
@@ -49,11 +54,13 @@ pub fn emit_links(s: &SelectedPlan) -> (String, String) {
 
 pub(crate) fn emit_with_updates(s: &SelectedPlan, delivery: bool, ibex: bool) -> (String, String) {
     let bits = flags(s);
-    let names = pack(&s.launch);
+    let streamed = !fits(&s.launch, WINDOW);
+    let names = if streamed { Vec::new() } else { pack(&s.launch) };
     let sources = pack(&s.archive_plan.mac_store_sources);
     let part = |header| render(|buf| k::mac_links(header, &bits, &s.worker_font_weights,
         &names, &sources, delivery, ibex, buf));
-    let pair=(part(true), part(false));
+    let mut pair=(part(true), part(false));
+    if streamed { pair.1=launch_windows(pair.1,&s.launch,WINDOW); }
     note("mac_links");
     pair
 }
@@ -81,8 +88,7 @@ include!("defaults.rs");
 pub(crate) fn workspace(panes:usize,dividers:usize,ids:Vec<String>) -> Result<(),String> {
     match k::mac_workspace(panes.try_into().unwrap(),dividers.try_into().unwrap(),&pack(&ids)).unwrap(){
         0=>Ok(()),
-        1=>Err("host.macos.workspace needs two or more panes with one divider between adjacent panes".into()),
-        _=>Err("host.macos.workspace must reference distinct, nonempty testId values".into())
+        tag=>Err(render(|dst| k::mac_workspace_error(tag+6,&[],&[],&[],dst))),
     }
 }
 

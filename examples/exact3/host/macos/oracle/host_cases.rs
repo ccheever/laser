@@ -3,6 +3,7 @@ use std::{fs, path::{Path,PathBuf},io::{self,Read}};
 #[path="stock/launch.rs"] mod reference;
 mod adapter {
     include!("order.rs");
+    include!("launch_windows.rs");
     include!("order_check.rs");
     pub(crate) mod k { include!("host_abi.rs"); }
     pub(crate) fn render(f:impl Fn(&mut [u8])->Result<u64,k::LaserError>)->String{
@@ -43,6 +44,7 @@ fn launch() {
         let expected=reference::sources(app,&names);
         let actual=sources(app,&names);
         assert_eq!(actual,expected,"case {n}");
+        assert_eq!(sources_batched(app,&names,1,2),expected,"windowed case {n}");
         n+=1;
     };
     check(&[]);
@@ -91,6 +93,36 @@ fn launch() {
     println!("{n} {protocol}");
 }
 
+fn windows() {
+    let mut n=0;
+    for names in [
+        vec!["a"],vec!["a0","a","a00","a000"],vec!["a000","a0","a","a00"],
+        vec!["abc","abd","abc"],vec!["abc","abc0"],vec!["a000","a000"],
+        vec![""],vec!["aa",""],vec!["a3B"],vec!["9"],vec!["aé"],
+        vec!["zz","zz0","zz1","zz2","zz3","zz4","zz5","zz6","zz7"],
+    ] {
+        let names:Vec<_>=names.into_iter().map(str::to_owned).collect();
+        let expected=reference::validate(&names).is_ok();
+        for width in 1..=8 {
+            assert_eq!(adapter::validate_windows(&names,width),expected,"{names:?} {width}");
+            if expected {
+                let mut swift="prefix".to_owned();
+                reference::emit(&names,&mut swift);
+                let mut template="prefix".to_owned();
+                reference::emit(&[],&mut template);
+                template.push_str("tail");
+                assert_eq!(adapter::launch_windows(template,&names,width),swift+"tail");
+            }
+            n+=1;
+        }
+    }
+    let names=vec!["a".repeat(adapter::WINDOW+1),"a".repeat(adapter::WINDOW)];
+    assert!(!adapter::fits(&names,adapter::WINDOW));
+    assert_eq!(adapter::validate_windows(&names,adapter::WINDOW),reference::validate(&names).is_ok());
+    assert_eq!(sources(Path::new("app"),&names),reference::sources(Path::new("app"),&names));
+    println!("{}",n+1);
+}
+
 fn scale() {
     use std::time::Instant;
     use adapter::k;
@@ -137,6 +169,7 @@ fn scale() {
 
 fn main(){
     match std::env::args().nth(1).as_deref() {
+        Some("windows") => return windows(),
         Some("sources") => return source_order(),
         Some("order") => return println!("{}", adapter::check_order()),
         Some("scale") => return scale(),

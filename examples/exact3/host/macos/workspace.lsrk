@@ -87,3 +87,33 @@ pub fn mac_workspace_plan(names, nodes, kinds, types: Slice[u8], offsets: Slice[
 		let error=mac_workspace_kind(index:i,panes:,dividers:,kind:as_u32(kinds[row]),ty:types.tail(start).take(end-start))
 		if error!=0: return (as_u64(error)<<32)|field
 	return 0
+
+// The host supplies Rust Debug spellings for the opaque schema values.
+// Tags 1..6 are the high word of mac_workspace_plan, 7..8 are the two
+// manifest validation results. Only K selects a role and assembles text.
+@export_abi
+pub fn mac_workspace_error(tag: u32, id, kind, ty: Slice[u8], edit dst: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	if tag==7: return mac_append(edit dst:,n:0,value:b"host.macos.workspace needs two or more panes with one divider between adjacent panes")
+	if tag==8: return mac_append(edit dst:,n:0,value:b"host.macos.workspace must reference distinct, nonempty testId values")
+	if tag==0 or tag>6: return 0
+	var n=mac_append(edit dst:,n:0,value:b"host.macos.workspace ")
+	if tag==6:
+		n=mac_append(edit dst:,n:,value:b"references missing literal testId ")
+		return mac_append(edit dst:,n:,value:id)
+	n=mac_append(edit dst:,n:,value:b"testId ")
+	n=mac_append(edit dst:,n:,value:id)
+	if tag==5: return mac_append(edit dst:,n:,value:b" occurs more than once")
+	n=mac_append(edit dst:,n:,value:b" requires a ")
+	if tag==1:
+		n=mac_append(edit dst:,n:,value:b"pane")
+	else if tag==2:
+		n=mac_append(edit dst:,n:,value:b"range input")
+	else if tag==3:
+		n=mac_append(edit dst:,n:,value:b"scroll")
+	else:
+		n=mac_append(edit dst:,n:,value:b"text field")
+	n=mac_append(edit dst:,n:,value:b", found ")
+	n=mac_append(edit dst:,n:,value:kind)
+	n=mac_append(edit dst:,n:,value:b" ")
+	return mac_append(edit dst:,n:,value:ty)
