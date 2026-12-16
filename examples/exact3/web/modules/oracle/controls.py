@@ -2,6 +2,7 @@
 import json
 
 SEEDS=[
+    ('bundle input prefix', 'if status.len==ends.len:', 'if status.len!=ends.len:', 'bundle_files'),
     ('local asset length', 'content: asset.take(size)', 'content: asset.take(0)', 'local_files'),
     ('world delivery precedence', 'flat: delivery): return -3', 'flat: prior): return -3', 'world_files'),
     ('module runtime path', 'path: b"exact-modules.mjs", content:', 'path: b"exact-module.mjs", content:', 'file_keys'),

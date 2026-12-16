@@ -24,6 +24,7 @@ def install(work,root):
     println!("cargo:rerun-if-changed={}/libweb_modules_adapter.rlib",env!("MODULES_LIB"));''')
     write('../build.rs',build)
     bundle=splice(read('world_bundle.rs'),'    let Some((site, surface))', '    let (options, scale)',adapter('select'))
+    bundle=bundle.replace('&mut Files,','&mut Vec<u8>,').replace('delivery: publish(app,','delivery: publish_flat(app,')
     bundle=splice(bundle,'fn options(', 'pub(super) fn publish(',adapter('options')+'\n')
     bundle=bundle.replace('messages: BTreeMap<String, serde_json::Value>,','messages: String,')
     write('world_bundle.rs',splice(bundle,'pub(super) fn publish(', '#[cfg(test)]',adapter('bundle')+'\nuse crate::kw::k;\n'+adapter('diagnostic')+'\n'))
@@ -32,11 +33,11 @@ def install(work,root):
     s=splice(s,'    pub(crate) fn read(', '    pub(crate) fn init(',adapter('read')+'\n')
     s=s.replace('        if let Some(rows) = manifest.get("web_worlds")','        let mut selected=Vec::new();\n        if let Some(rows) = manifest.get("web_worlds")')
     s=s.replace('let selection = bundle::select(plan, name, row, app, inputs, assets, static_only)',"""
-                let mut reads=crate::kw::files::Files::new();
-                let mut writes=crate::kw::files::Files::new();
+                let mut reads=Vec::new();
+                let mut writes=Vec::new();
                 let delivery=bundle::select(plan,name,row,app,&mut reads,&mut writes,static_only);
-                crate::kw::publication::apply(inputs,&crate::kw::files::flat(&reads));
-                crate::kw::publication::apply(assets,&crate::kw::files::flat(&writes));
+                crate::kw::publication::apply(inputs,&reads);
+                crate::kw::publication::apply(assets,&writes);
                 let selection=delivery""")
     s=splice(s,'                if !bundle.options','        census.worlds',"""                selected.push((name,bundle));
             }

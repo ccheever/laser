@@ -517,3 +517,44 @@ pub fn test_web_modules_local_files() -> bool:
 			if n!=127 or info[0]!=name.len or not path.as_slice().eq_at(0,name): return false
 			if not dst.as_slice().eq_at(4,name) or not dst.as_slice().eq_at(96,body): return false
 	return true
+
+pub fn test_web_modules_bundle_files() -> bool:
+	facets fuel
+	var order: FixedArray[u32, 2]=fixed_new()
+	var ends: FixedArray[u32, 2]=fixed_new()
+	var offsets: FixedArray[u32, 1]=fixed_new()
+	var bounds: FixedArray[u32, 5]=fixed_new()
+	var descriptor: FixedArray[u8, 256]=fixed_new()
+	var inputs: FixedArray[u8, 43]=fixed_new()
+	var assets: FixedArray[u8, 94]=fixed_new()
+	var status: FixedArray[u8, 1]=fixed_new()
+	ends[0]=9
+	ends[1]=10
+	let names=b"embed.mjsz"
+	let contents=b"X"
+	for i in 0..<5:
+		var count: u32=1
+		var length: u32=1
+		var room: u32=94
+		offsets[0]=1
+		if i==1: count=2
+		if i==2: room=89
+		if i==3: offsets[0]=2
+		if i==4:
+			status[0]=1
+			offsets[0]=0
+			length=0
+		let n=web_world_bundle_files(dir: b"g", manifest: b"{}", names: names.take(8+count), ends: ends.as_slice().take(count), contents: contents.take(length), offsets: offsets.as_slice(), status: status.as_slice(), late: status[0], edit order: order.as_mut_slice(), edit bounds: bounds.as_mut_slice(), edit descriptor: descriptor.as_mut_slice(), edit inputs: inputs.as_mut_slice(), edit assets: assets.as_mut_slice().take_mut(room))
+		if i==0:
+			if n!=90 or bounds[0]!=82 or bounds[4]!=43: return false
+			if not assets.as_slice().eq_at(4,descriptor.as_slice().tail(1).take(81)) or assets[89]!=88: return false
+			if not inputs.as_slice().eq_at(4,b"g/bridge.json") or not inputs.as_slice().eq_at(27,b"g/embed.mjs"): return false
+		if i==1:
+			if n!=0 or bounds[0]!=0 or bounds[4]!=20: return false
+			if not inputs.as_slice().eq_at(4,b"g/embed.mjs"): return false
+		if i==2 and n!= -1: return false
+		if i==3 and n!= -3: return false
+		if i==4:
+			if n!=94 or bounds[0]!=83 or bounds[4]!=23: return false
+			if not assets.as_slice().eq_at(4,b"worlds/ready/") or not assets.as_slice().eq_at(90,b"null"): return false
+	return true

@@ -28,6 +28,11 @@ are one K call. The schema owner still needs to supply typed values,
 events and handler fields. The esbuild and Oxc host work is independent
 of publication-files.
 
+For world_bundle.rs K publishes the read prefix on failure and all
+inputs, addressed assets and late readiness markers on success. The
+remaining descriptor IO and constant evaluation need the filesystem
+and plan interfaces. The shared map has the operations we need.
+
 No shared declaration changes. The build coordinator should retain the
 shipping product byte ceilings. Two stock tests exceed the 294 byte
 products Brotli ceiling by six. A source assertion in routes_tests.rs
