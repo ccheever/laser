@@ -16,8 +16,10 @@ snapshot. A decode reuses the scratch and packed loans for each item.
 It sets the final length only after the last mesh succeeds. Code 8 asks
 for a larger loan. Errors use the original game/data byte cursor and
 failure location. Only the two lists of durable topologies go to disk.
-The Rust bridge also projects the K tables into collections for callers
-that still take a Rust slice. It restores static names on the decoded
+The native P3ShapeBank session owns the words and the lead's shape
+spans and mesh views. Cloning the World shares the session. Typed
+clients request a single projected hull or mesh when they need it.
+The Rust bridge lends the complete words for equality and encoding. It restores static names on the decoded
 schema and uses game/data's Cursor for cross-version field navigation.
 
 ## Placement, mass and contact
@@ -72,16 +74,16 @@ the next convex part or triangle. The extended native build uses the
 vendored physics-core query constructor and the broad, terrain and body
 providers. The regular four-group build takes typed Rust clients at
 those boundaries. Rust still owns the World, authored shape retrieval,
-evolving field reader, retained table mirrors, visitor closures and
+evolving field reader, visitor closures and
 downstream query work. The shared-record tests borrow the lead's actual
 records in a separate join. See NOTES.md for the remaining dependencies.
 
 ### Line counts
 
-The 18 production sources in join have 1,501 lines. The local oracle
-has 478 lines of handwritten Rust adapters, 683 lines of other Rust
-(including the benchmark), 721 lines of K probes and 524 lines of
-Python. These counts exclude generated bindings, lead scripts and
+The 18 production sources in join have 1,501 lines. The native owner
+and its directory add 102 K lines. The local oracle has 512 lines of
+Rust adapters, 847 lines of other Rust including the benchmark,
+800 lines of K probes and 797 lines of Python. These counts exclude generated bindings, lead scripts and
 other groups' providers. No scaffolding contributes to coverage.
 
 ## Swept regions
@@ -135,7 +137,7 @@ that implementation. The coverage table records the tested subset.
 | Rust entry | K entry or representation | Owner and lifetime |
 |---|---|---|
 | ConvexHull3D, TriMesh3D reexports | P3Hull, P3Mesh | Convex and mesh seal immutable words |
-| Shapes3D, seal, Data | P3Shapes, p3_shapes_seal, p3_shapes_schema, p3_shapes_encode, p3_shapes_decode | Shape table owns the words, World retains each snapshot. Reader lends the evolving field plan |
+| Shapes3D, seal, Data | P3ShapeBank, P3Shapes, p3_shapes_seal, p3_shapes_schema, p3_shapes_encode, p3_shapes_decode | Shape table owns the words, World retains each snapshot. Reader lends the evolving field plan |
 | Geometry, Kind, read, from_shape, profile_shape | P3ConvexFrame, P3GeoInput, p3_geo_read, p3_from_shape, p3_geo_profile | Caller lends collider, optional reference, table and motion rows. K validates before returning a frame |
 | attach, place, placed | p3_geo_attach, p3_geo_place | Caller retains local frame and replaces placed copy |
 | child_reach, reach, turn | p3_geo_child, p3_geo_size | Core and rounded distances by value |

@@ -33,6 +33,11 @@ def publish(integrated):
             assert data.get("wasm_vectors",report["wasm_vectors"])==report["wasm_vectors"]
         data["file_sha256"]=digest(path)
         report[key]=data
+    bank=read("retained.json")
+    assert all(bank[k]==report[k] for k in ("exact3","compiler","rustc","host"))
+    assert bank["files"]==report["retained"]["files"]
+    report["bank_tests"]=bank
+    report["retained_sweep_sha256"]=digest("retained-sweep.json")
     if (group/"sweep.json").exists():
         report["sweep_sha256"]=digest("sweep.json")
     write("evidence.json",report)

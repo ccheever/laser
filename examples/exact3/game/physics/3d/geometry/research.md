@@ -156,3 +156,71 @@ first run timed out checking budgets and the later runs reached the
 budget tests. Running each component directly returned zero for all
 four. repository-checks.txt preserves the output with the executable
 path replaced by $NODE. The original timeout remains in force.
+
+## Update 7 follow-up on mod.rs
+
+The unchanged gate passed after the merge at 3214567e49a7c269f30b969994aa3e2fde1541a2.
+Its evidence matched the previous file byte for byte. No local base
+snapshot is present. The provider closure hashes include the selected
+vendored definitions. The 215 targeted refusals and 52 sweep refusals
+were retained for the unchanged executable join, probes and vectors.
+
+P3ShapeBank owns three arenas. A failed load leaves live false, and
+a retry clears all private prefixes. A successful load freezes the
+table until the last snapshot handle is dropped. K resolves each u64
+ordinal before copying any output. An insufficient destination returns
+the exact length without a partial publication. The Rust projection
+uses the single selected hull or mesh for the typed consumer. Data
+encoding still requests all the words. The schema adapter restores
+static names. A versioned game/data Reader supplies its own Cursor.
+There is no second retained list of hulls or meshes in Shapes3D.
+
+The native owner builder refused to import a file of public functions
+with “owner dependencies must contain only public records and imports”.
+The harness tests the directory with real imports and joins those
+exact provider bodies once for the owner. The first reduced run
+compared 4,096 streams, including 1,580 accepted tables. The full
+run compares every accepted table through both the native session
+and the original encoder. A tiny arena tests refused allocation.
+
+An initial sweep refused 16 of 20. A width wider than u32, a zero
+stride contract and a one-byte owner budget separate three survivors.
+The tiny-budget harness initially copied a file over itself and raised
+SameFileError. It now builds into a separate output directory. The
+second sweep refused 19 of 20. Changing next < least to next <= least
+only changes the branch when both answers have identical bits.
+The command, compiler, tests, vectors, shared provider content and
+result are pinned in retained-sweep.json. Only the two new files ran.
+
+The first route instrumentation produced “expected expression, found
+as” in rustc. Parenthesizing the injected block fixed the cast. Three
+helpers had no direct callers in the projected probe. Both observers
+now also check a permuted frame. The manifest pins 42 direct call
+sites, one per selected adapter method. The clean observer must equal
+stock. Poisoning a selected K result after the call must change those
+bytes or trip an assertion. Restoring stock output in that path fails
+the gate. Separate early-return controls still exercise the original
+queries and the 33 observer bypasses. The 42 exclude optional profiling
+and the independent full-suite query projection.
+
+The native bit probe places both signs of zero, subnormals, infinities
+and NaN in individual dimensions, offsets and scale. It compares all
+ten mass words for 144 inputs, 144 shape decisions, 93 slop outputs
+and 21 binary64 finite decisions. It runs the pinned methods through
+a private observer with overflow checks enabled. A valid rounded or
+box limit is positive. Empty and mesh limits repeat the slop operand.
+No opposite-signed zero tie can select a different valid primitive
+limit. This run makes no claim about other architectures, unchecked
+integer behavior or exhaustive special inputs for contacts. Chunked
+reads and writes beyond one ABI slice remain unresolved.
+
+The complete retained-owner check exited 0. The 1,696 vector counts,
+Lean counts, million-stream partition, all 15 library, four query and
+five dependent passes and the 459/2/165 versus 4/2/6 stock comparison
+agree with the unchanged run. Ten of the 42 poisoned returns triggered
+assertions and the rest changed observations. All 33 bypasses and six
+query controls were detected. The four directory tests passed on all
+three arms, with 40 approved sites and one residual on each target.
+The native owner reported 29 approved of 99. The 111-file partition
+passed. The 14-group source still hashes to
+eeabd3934dc6c04f60d3b52ff98386e98eb8a22f9d59325a2570647b327286e7.

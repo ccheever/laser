@@ -27,3 +27,10 @@ it in the common dependency selector, add query/geometry to the core
 file list in oracle/join.py. No additional copy of the physics-core
 sources is needed. A query consumes a rounded core, a closed hull or
 an open triangle with both windings. Rust owns the typed caller.
+
+The geometry owner now consumes shape_spans and mesh_view from the
+lead's shared directory. Keep the host Session alive across snapshots.
+For mod.rs please provide a borrowed World column provider for
+ShapeRef and RigidBody3D.motion_kind plus game/data's field cursor
+plan with the per-slot defaults, skip operations and reader position.
+A plain current-version byte slice cannot represent an evolving read.

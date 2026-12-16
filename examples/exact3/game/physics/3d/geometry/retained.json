@@ -1,0 +1,42 @@
+{
+  "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "host": "Linux-7.0.0-48-generic-x86_64-with-glibc2.43",
+  "commands": [
+    {
+      "command": "$LASER test check.lsrk --native-timeout-ms 3600000 --json",
+      "exit": 0
+    },
+    {
+      "command": "$LASER verify check.lsrk --target=native64 --lean --json",
+      "exit": 0
+    },
+    {
+      "command": "$LASER verify check.lsrk --target=wasm32 --lean --json",
+      "exit": 0
+    }
+  ],
+  "files": {
+    "check.lsrk": "df516ccbdd7423f07af0bd34af735c72dc6a943fe6bb97d9b746e4a92fe9d505",
+    "directory.lsrk": "926a6ebad9d6e540c6d7640807d9783977a567e19d83de40a79930eacd5e783e",
+    "mesh_view.lsrk": "cefaa29fcbf665d01f8619bc96298fc584b974be034a71da9f58badee63319a3",
+    "p3bank.lsrk": "fe5dbb8430b1e5ce67f308b5317862529dca1c5969c8e7c0090bbd184684bb56",
+    "shape_spans.lsrk": "e2d69c9e98bf11891c594daaec621f0d6a94c1d890dcc1cff8f400d0f55af644",
+    "sizes.lsrk": "e7706d55c3f792bd6ffca7b14a587250b09c836aa77f001a648932efc5909d5d"
+  },
+  "tests": 4,
+  "arms": [
+    "native-o3",
+    "native-asan-ubsan",
+    "pilot"
+  ],
+  "native64": {
+    "approved": 40,
+    "residual": 1
+  },
+  "wasm32": {
+    "approved": 40,
+    "residual": 1
+  }
+}

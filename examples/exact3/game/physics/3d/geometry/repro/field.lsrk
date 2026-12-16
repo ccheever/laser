@@ -1,0 +1,4 @@
+// Call the Reader's field operation with its mutable version plan.
+@export_abi
+fn p3_field(tag: u32, advance: fn(u32) -> u32) -> u32:
+	return advance(tag)

@@ -24,7 +24,9 @@ pub(crate) fn sweep_regions(
     loop{
         let scan=kg::p3_sweep_scan(&frame,store,&shape,points,&request,at,&mut s.k_axes).unwrap();
         if scan.status==8{
-            s.k_axes.resize((s.k_axes.len()*2).max(128),0);
+            let n=kg::bank::p3_bank_grow(s.k_axes.len().try_into().unwrap(),128).unwrap() as usize;
+            assert!(n>s.k_axes.len(),"sweep axes exceed one ABI slice");
+            s.k_axes.resize(n,0);
             continue;
         }
         assert_eq!(scan.status,0);
@@ -41,10 +43,13 @@ pub(crate) fn sweep_regions(
             let b=kg::p3_sweep_pick(&frame,store,&shape,points,&scan,&request,&s.k_axes,&s.k_ranks,
                 &mut s.k_poly,&mut s.k_buffer,&mut s.k_hits).unwrap();
             if b.count!=u32::MAX {break b;}
-            let n=(s.k_poly.len()/3*2).max(8);
-            s.k_poly.resize(n*3,0);
-            s.k_buffer.resize(n*3,0);
-            s.k_hits.resize(n*8,0);
+            let grow=|n:usize,m|kg::bank::p3_bank_grow(n.try_into().unwrap(),m).unwrap() as usize;
+            let poly=grow(s.k_poly.len(),24);
+            let hits=grow(s.k_hits.len(),64);
+            assert!(poly>s.k_poly.len() || hits>s.k_hits.len(),"clip exceeds one ABI slice");
+            s.k_poly.resize(poly,0);
+            s.k_buffer.resize(poly,0);
+            s.k_hits.resize(hits,0);
         };
         if best.count==0 {f(rv(best.n),best.gap,scan.eps,best.share,None);}
         for hit in s.k_hits.chunks_exact(8).take(best.count as usize){

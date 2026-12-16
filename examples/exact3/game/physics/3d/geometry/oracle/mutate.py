@@ -36,7 +36,7 @@ for name in sorted(names,key=lambda x:x not in ("dispatch.lsrk","shape.lsrk")):
     (source/name).write_bytes(item.read_bytes())
     # Each worker receives a private copy, including its compiler output.
     runner='P3_BUILD="$PWD" python3 -B "$P3_RUNNER" "$P3_SNAPSHOT" '+str(item)
-    cmd=["kmutate",str(item),"--root",".","--run",runner,"--jobs","2",
+    cmd=["kmutate",str(item),"--root",".","--fast",runner,"--run",runner,"--jobs","2",
          "--max","10" if name in ("dispatch.lsrk","shape.lsrk") else "2","--out",str(work/"survived.tsv")]
     p=subprocess.run(cmd,cwd=source.parent,env=env,text=True,stdout=subprocess.PIPE,stderr=subprocess.STDOUT)
     print(name,p.returncode,p.stdout,flush=True)

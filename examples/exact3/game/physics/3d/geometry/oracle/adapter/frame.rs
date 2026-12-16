@@ -27,8 +27,8 @@ impl Geometry {
         let input=kg::P3GeoInput{
             tag,radius,half:kv(half),offset:kv(c.offset),reference:reference.is_some(),table:table.is_some(),
             kind:reference.map_or(0,|r|r.table_kind),ordinal:reference.map_or(0,|r|r.ordinal),
-            hulls:table.map_or(0,|t|t.hulls.len().try_into().unwrap()),
-            meshes:table.map_or(0,|t|t.meshes.len().try_into().unwrap()),motion:motion.into()
+            hulls:table.map_or(0,|t|t.count(1)),
+            meshes:table.map_or(0,|t|t.count(2)),motion:motion.into()
         };
         let result=kg::p3_from_shape(&input).unwrap();
         if result.status!=0{
@@ -39,8 +39,8 @@ impl Geometry {
         let kind=match f.tag{
             1=>Kind::Round{radius:f.radius,half:f.half.y},
             2=>Kind::Box(rv(f.half)),
-            3=>Kind::Hull(table.unwrap().hulls[result.ordinal as usize].clone()),
-            4=>Kind::Mesh(table.unwrap().meshes[result.ordinal as usize].clone()),
+            3=>Kind::Hull(table.unwrap().hull(result.ordinal)),
+            4=>Kind::Mesh(table.unwrap().mesh(result.ordinal)),
             _=>unreachable!()
         };
         Ok(Self{kind,centre:rv(f.centre),axes:[f.x,f.y,f.z].map(rv)})

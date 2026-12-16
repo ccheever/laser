@@ -24,6 +24,15 @@ stock comparison. Its stored rung3_passed value is false.
   two per other file. The native controls caught 33 of 33 method
   bypasses. Six query bypasses failed original tests as expected.
   The stream oracle compared 1,000,000 inputs.
+* Every accepted table (387,038) also round-tripped through the new
+  retained owner. The directory passed four three-arm tests. Lean
+  approved 40 of 41 sites there on each target and 29 of 99 in the
+  native owner. Another sweep refused 19 of 20 changes. The survivor
+  compares equal capacities and returns the same value either way.
+* All 42 selected native method controls detected a changed K result.
+  The extra 402 special-value comparisons passed on this x86-64 host.
+  No file was promoted. The owner replaces both retained Rust lists
+  in mod.rs. The coverage table names the remaining Rust work.
 * With ignored cases included, the 15 library cases, four query cases
   and five physics-hulls dependent cases passed. The library cases
   include the 4,536 generated pairs. These counts overlap the general
@@ -48,8 +57,11 @@ output matches the projected run. The input fixtures are unchanged.
   553 failed with “generated-4: loaded boundary”. Sizes were 5,143 and
   5,544, first difference at byte 882.
 
-The 755-line mod.rs still borrows World components, reference-counted
-snapshot mirrors and the versioned data Cursor. The 109-line
+The 755-line mod.rs now retains the sealed tables in a K session.
+It still borrows World components, typed projected objects and the
+versioned game/data Cursor. Snapshot clones share an opaque handle.
+The ABI still accepts one u32-length span per input or result.
+The Rust Debug projection reports counts, not the original nested dump. The 109-line
 query_shapes.rs still requires authored World lookups, the typed
 query consumer and capturing Rust visitors. LSR0105 rejects an exported
 function parameter. K selects parts and returns the next position.

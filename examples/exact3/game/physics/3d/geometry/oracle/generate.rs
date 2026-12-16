@@ -2,6 +2,8 @@
 use exact_game_data::{Data, DecodeError, Reader, Writer};
 use exact_game_physics_3d::Shapes3D;
 use group_bridge as k;
+use k::bank;
+include!("replay.rs");
 
 struct Random(u64);
 impl Random {
@@ -23,6 +25,7 @@ fn main() {
     let mut work = [0u32; 1024];
     let mut counts = [0usize; 4];
     let mut w = Writer::new();
+    let mut bank_copy=vec![0;store.len()];
     for case in 0..1_000_000 {
         bytes.clear();
         let at = (rng.word() & 7) as usize;
@@ -86,9 +89,10 @@ fn main() {
         let (code, where_at, why, bucket) = match answer {
             Ok(value) => {
                 assert_eq!(got.code, 0, "case {case}: {bytes:02x?}");
+                round_trip(&store,&mut bank_copy);
                 w.clear();
                 value.encode(&mut w);
-                let end = k::p3_shapes_encode(&store, &mut output[..r.position()], at as u32).unwrap()
+                let end = k::p3_shapes_encode(&bank_copy, &mut output[..r.position()], at as u32).unwrap()
                     as usize;
                 assert_eq!(end, r.position(), "case {case}: {bytes:02x?}");
                 assert_eq!(&output[at..end], w.as_bytes(), "case {case}: {bytes:02x?}");

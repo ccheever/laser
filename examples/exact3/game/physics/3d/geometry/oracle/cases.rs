@@ -130,6 +130,11 @@ fn measure(g:Geometry,local:Pose,centre:V,n:V,scale:f32,margin:f32){
     emit("measure",w);
 }
 pub(super) fn run(){
+    // Exercise private helpers even when their projected callers use fused K operations.
+    let g=Geometry{kind:Kind::Box(V::splat(1.)),centre:V::new(2.,1.,3.),axes:[V::Y,V::Z,V::X]};
+    assert_eq!(array(g.vector(V::X)),array(V::Y));
+    assert_eq!(array(g.inverse_rotate(V::Y)),array(V::X));
+    assert_eq!(array(g.vertex(V::X)),[2.,2.,3.]);
     let table=tables();
     inputs(&table);
     parts(&table);

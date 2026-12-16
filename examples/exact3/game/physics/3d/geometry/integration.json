@@ -19,8 +19,43 @@
     {
       "command": "rustc --edition=2021 -O --crate-type=rlib --crate-name=group_bridge abi/geometry.rs -L. -lstatic=group -o libgroup_bridge.rlib",
       "exit": 0
+    },
+    {
+      "command": "$LASER build p3bank.lsrk --owner P3ShapeBank --release --lean --emit-abi abi --json",
+      "exit": 0
+    },
+    {
+      "command": "clang -std=c11 -O3 -ffp-contract=off -c abi/p3bank.c -o bank.o",
+      "exit": 0
+    },
+    {
+      "command": "ar rcs libbank.a bank.o",
+      "exit": 0
+    },
+    {
+      "command": "rustc --edition=2021 -O --crate-type=rlib --crate-name=group_bridge bridge.rs -L. -Lretained -lstatic=group -lstatic=bank -o libgroup_bridge.rlib",
+      "exit": 0
+    },
+    {
+      "command": "$LASER --version",
+      "exit": 0
     }
   ],
+  "retained": {
+    "files": {
+      "check.lsrk": "df516ccbdd7423f07af0bd34af735c72dc6a943fe6bb97d9b746e4a92fe9d505",
+      "directory.lsrk": "926a6ebad9d6e540c6d7640807d9783977a567e19d83de40a79930eacd5e783e",
+      "mesh_view.lsrk": "cefaa29fcbf665d01f8619bc96298fc584b974be034a71da9f58badee63319a3",
+      "p3bank.lsrk": "fe5dbb8430b1e5ce67f308b5317862529dca1c5969c8e7c0090bbd184684bb56",
+      "shape_spans.lsrk": "e2d69c9e98bf11891c594daaec621f0d6a94c1d890dcc1cff8f400d0f55af644",
+      "sizes.lsrk": "e7706d55c3f792bd6ffca7b14a587250b09c836aa77f001a648932efc5909d5d"
+    },
+    "lean_ir": {
+      "approved": 29,
+      "total": 99
+    },
+    "compiler": "laser 0.1.0 git=3214567e49a7c269f30b969994aa3e2fde1541a2 source=d0b691ae2ebf924be1a74f5bcc5bb5fd1ba437c63c4567e3c6c717d66f3be666"
+  },
   "results": {
     "corpus": {
       "commands": [
@@ -440,15 +475,15 @@
   "object": "284d69bff87b0928650f47b44fa07b5829b3f82a1cd12484713d1bb5f066e143",
   "adapter": {
     "geometry/oracle/adapter/convex.rs": "267aea9828793ecb97411249b32ae99784eaabbf0fb4d1e5ee51c6bcc017e49a",
-    "geometry/oracle/adapter/frame.rs": "f8aa902584e7914d282a29f93b2bafd1694e5155ff9c788e7d8778cae1495426",
+    "geometry/oracle/adapter/frame.rs": "9d2fc2e80d2750d49d6c907a1ff636e487e517d85c6c605aa02a268fa363435f",
     "geometry/oracle/adapter/mass.rs": "21ab08db2009005beb161bd029eee6580fe6b479b95a654a6b34d766a9060792",
     "geometry/oracle/adapter/mesh_contact.rs": "62f4a5da8a4d80e98cf608e1837bea355faeaffa35659adcad032ce779afeea9",
     "geometry/oracle/adapter/parts.rs": "5d3333a2217fdc5e29b66db979f8760307b7d5de33e9a0c5989f6fd0d188d3f8",
     "geometry/oracle/adapter/query.rs": "b57c8ff61f33b55b07ebe2d7c229b5f9cf7e2b0324fb7e4114d51a0cba822d17",
     "geometry/oracle/adapter/read.rs": "c27900b9f6363dc727c327b6eafc33e7e209368a8bc4f66d4be1b16602d6f76a",
     "geometry/oracle/adapter/support.rs": "1fc4d4c4dc5f8d157e73ad5201794d0d3921edef4f1b23d89a59bf3a40bcd894",
-    "geometry/oracle/adapter/sweep.rs": "02359667a32f322339cd57925facee2e445b9e98a9dbd6250c5e731c8a7a6842",
-    "geometry/oracle/adapter/tables.rs": "a9a9f21ee7022cc661fbf2221e9c6ab070ee25e8d72fc8f6ae26beb084395590",
+    "geometry/oracle/adapter/sweep.rs": "49ec1135b4bcaf2b4908e29c6b6e2195867052bc5cc0d1153c88ff8674213683",
+    "geometry/oracle/adapter/tables.rs": "edde9994e865a5d0a5e83942b04e6b8658b2c1d48e5365c3426a5aa64e24321a",
     "geometry/oracle/adapter/triangles.rs": "740770fba830ccd8a1bf695488586aa3c152a3feae37a19852f99dcaaff8982a",
     "geometry/oracle/adapter/visit.rs": "0bcb7da9def7b0bf13c099dba1fe87b2dda14f3f7118c3fa7921a1981c70a825",
     "bodies/oracle/adapter/author.rs": "d82da4a33cc55dabebba3409603ba5e54118b2f2306501798adfcc5e268cbffb",
