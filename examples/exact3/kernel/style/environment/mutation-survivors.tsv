@@ -18,3 +18,5 @@ typed.lsrk	60	> becomes >=	At equality the remaining length is zero, so the two-
 env.lsrk	232	< becomes <=	At exactly -33554432 the unclamped binary32 conversion is 0xcc000000 and its zero mask is all ones. The added branch returns that same word.
 project.lsrk	65	false becomes true	The outer guard requires equal source and arena lengths. ks_env_publish can fail only for a short arena or a failed shared publication. A nonzero ks_environment_required has already established the exact shared count and first is zero.
 project.lsrk	99	true becomes false	ks_env_term uses required only for code zero. ks_env_named always returns a nonzero tagged value or a refusal from 1 through 5, including for the empty name.
+callbacks.lsrk	51	e.regions>words.len becomes e.regions>=words.len	When the offset equals the length the remaining span is zero. The following test requires 20 words and rejects the same request before any write.
+callbacks.lsrk	53	e.titlebarArea>words.len becomes e.titlebarArea>=words.len	At equality the remaining span has zero words. The four-word rectangle check refuses that same input before any write.

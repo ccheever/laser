@@ -21,7 +21,8 @@ def layout(run, stock_release, stock_deps, dest, owners):
                     extra += ["--cfg", "owner_meter", "-l", "static=measured"]
                 else:
                     for owner in owners[1:]:
-                        extra += ["-l", "static="+owner]
+                        archive = "itemize_buffer" if owner == "buffer" else owner
+                        extra += ["-l", "static="+archive]
             run("rustc", "--edition=2021", "-O", "-C", "panic=abort", "-C", "lto=thin", "-C", "codegen-units=1",
                 *deps, "-L", "dependency=.", "-L", "native=.",
                 "--extern", f"exact_text={lib}/libexact_text.rlib", "--extern", f"exact_layout={lib}/libexact_layout.rlib",

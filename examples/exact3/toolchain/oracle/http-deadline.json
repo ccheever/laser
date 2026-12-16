@@ -1,0 +1,71 @@
+{
+  "command": "archive --exact seeded_optional_parts_share_the_origin_deadline --test-threads=1",
+  "artifact_sha256": "ba45946f493d12d2fbb1afabda5ee1f30a644c8fe238ba55e4e7cc01ee722006",
+  "trials": [
+    {
+      "trial": 1,
+      "exit": 0,
+      "elapsed_seconds": 1.097,
+      "calls": 928,
+      "symbols": {
+        "xtc_http_error": 1,
+        "xtc_http_reason": 0,
+        "xtc_http_attempt": 13,
+        "xtc_transport_url": 2,
+        "xtc_transport_step": 18
+      }
+    },
+    {
+      "trial": 2,
+      "exit": 0,
+      "elapsed_seconds": 1.074,
+      "calls": 928,
+      "symbols": {
+        "xtc_http_error": 1,
+        "xtc_http_reason": 0,
+        "xtc_http_attempt": 13,
+        "xtc_transport_url": 2,
+        "xtc_transport_step": 18
+      }
+    },
+    {
+      "trial": 3,
+      "exit": 0,
+      "elapsed_seconds": 1.087,
+      "calls": 928,
+      "symbols": {
+        "xtc_http_error": 1,
+        "xtc_http_reason": 0,
+        "xtc_http_attempt": 13,
+        "xtc_transport_url": 2,
+        "xtc_transport_step": 18
+      }
+    },
+    {
+      "trial": 4,
+      "exit": 0,
+      "elapsed_seconds": 1.074,
+      "calls": 928,
+      "symbols": {
+        "xtc_http_error": 1,
+        "xtc_http_reason": 0,
+        "xtc_http_attempt": 13,
+        "xtc_transport_url": 2,
+        "xtc_transport_step": 18
+      }
+    },
+    {
+      "trial": 5,
+      "exit": 0,
+      "elapsed_seconds": 1.066,
+      "calls": 928,
+      "symbols": {
+        "xtc_http_error": 1,
+        "xtc_http_reason": 0,
+        "xtc_http_attempt": 13,
+        "xtc_transport_url": 2,
+        "xtc_transport_step": 18
+      }
+    }
+  ]
+}

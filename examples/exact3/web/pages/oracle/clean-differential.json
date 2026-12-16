@@ -1,0 +1,200 @@
+{
+  "revision": "2be2df69e346f0e694290eabaa75072d10b4ab34",
+  "command": "./check.sh differential",
+  "checkout": "git archive of pages and required sibling sources, empty CARGO_TARGET_DIR, no PYTHONPATH or PAGES_ENV",
+  "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "rung1": {
+    "commands": [
+      "$LASER verify $TMPDIR/pages.lsrk --lean --target=native64 --json",
+      "$LASER build $TMPDIR/pages.lsrk --release --lean --emit-abi $TMPDIR --static-lib $TMPDIR/libpages.a",
+      "$LASER verify $TMPDIR/pages.lsrk --lean --target=wasm32 --json",
+      "$LASER build $TMPDIR/pages.lsrk --release --lean --target=wasm32 -o $TMPDIR/pages.wasm"
+    ],
+    "sha256": "13b517d3b8b54799c002162db0a357a7e05435f7b38cf836ae6fbbf4489959b7",
+    "declarations": 94,
+    "native64": {
+      "approved": 679,
+      "residual": 254
+    },
+    "wasm32": {
+      "approved": 679,
+      "residual": 254
+    }
+  },
+  "rung2": {
+    "passed": 348,
+    "wasm_passed": 348,
+    "generated": 1000000,
+    "grammar": {
+      "valid": 1000000,
+      "invalid": 62500,
+      "lists": 400287,
+      "absent": 662213,
+      "decisions": {
+        "web_pages_affected": 1024,
+        "web_pages_any": 1024,
+        "web_pages_arms": 1024,
+        "web_pages_closure": 1024,
+        "web_pages_field": 4,
+        "web_pages_file": 16,
+        "web_pages_frontier": 122,
+        "web_pages_handler": 1024,
+        "web_pages_is_static": 3,
+        "web_pages_known": 1024,
+        "web_pages_markup": 1024,
+        "web_pages_navigate": 46,
+        "web_pages_patch_end": 1024,
+        "web_pages_pending": 1024,
+        "web_pages_populate": 24,
+        "web_pages_probe": 1024,
+        "web_pages_query_free": 1024,
+        "web_pages_record": 1024,
+        "web_pages_removed": 60,
+        "web_pages_scalar": 1024,
+        "web_pages_settle": 3072,
+        "web_pages_split": 1024,
+        "web_pages_statuses": 1024,
+        "web_pages_timer": 1024,
+        "web_pages_visible": 1024,
+        "web_pages_written": 1024
+      },
+      "unicode": 1112064,
+      "maps_ok": 779235,
+      "maps_refused": 220765
+    },
+    "decision_sources": {
+      "head": "88ddad8c465691c62d5b0e459f2dbf2dd5c308ac999bf8614616811bbff2e725",
+      "static": "e5e9195cdf04c09a25814d2739ab36c2dda944c4df6e1a9dcb3649cf4142935e",
+      "graph": "4f3090e5ad5be3292c8fb012e89242ea3b534e37cdcee2b3f9726ebe6391bcab",
+      "probe": "63e0bfee15780ba48469eb7f3958e6e5a1a423fde5499167fc6db53c8143bc92",
+      "settle": "af2d3daeeb728da5e11827135e868c70b45e56b39b34b6ac8f233dbafb544d82"
+    },
+    "native_bypass": [
+      "web_pages_apply",
+      "web_pages_routes",
+      "web_pages_entries",
+      "web_pages_json_error",
+      "web_pages_route_table",
+      "web_pages_issue",
+      "web_pages_answer",
+      "web_pages_affected",
+      "web_pages_any",
+      "web_pages_arms",
+      "web_pages_closure",
+      "web_pages_field",
+      "web_pages_file",
+      "web_pages_frontier",
+      "web_pages_handler",
+      "web_pages_is_static",
+      "web_pages_known",
+      "web_pages_markup",
+      "web_pages_navigate",
+      "web_pages_patch_end",
+      "web_pages_pending",
+      "web_pages_populate",
+      "web_pages_probe",
+      "web_pages_query_free",
+      "web_pages_record",
+      "web_pages_removed",
+      "web_pages_scalar",
+      "web_pages_settle",
+      "web_pages_split",
+      "web_pages_statuses",
+      "web_pages_timer",
+      "web_pages_visible",
+      "web_pages_written"
+    ],
+    "audit_faults": [
+      "m03",
+      "m08",
+      "m09",
+      "m11",
+      "m12",
+      "m14",
+      "m17",
+      "m18",
+      "m20"
+    ],
+    "observed": 170,
+    "fragments": 96,
+    "admissions": 60,
+    "kmutate": {
+      "command": "verified retained hashes",
+      "by_file": {
+        "common.lsrk": {
+          "sha256": "8a20289c194dbaf25a1e5dddef33add14f33bac5f9d0a5fb0387517df9514701",
+          "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+          "command": "kmutate --fast --jobs 2 --max 40 with mutant.py",
+          "inputs_sha256": "e3f84a01de4d17d0d7311c78e3fcd024e27ea94a1375b174c9a46aa1610a08be",
+          "results_sha256": "f00f095cbcdd44c65e95de2028b326a9b50bb1a63c8b84642d8ba746019d2ccd",
+          "retained": true,
+          "attempts": 40
+        },
+        "head.lsrk": {
+          "sha256": "ace3dc8c08b907b81071216c295d9b2e1464a7a09886b4fad635c5c2b205f5be",
+          "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+          "command": "kmutate --max 40 --timeout 600 with check.py mutant",
+          "inputs_sha256": "d01069ad7e544376732652879fdfc23847e12e4fc4817cabe4c48bc3a284a2ab",
+          "results_sha256": "d952c05244dc81d95b3964c6dc5a938ce50959caae488be22defd8699437852a",
+          "retained": true,
+          "attempts": 40
+        },
+        "native_route.lsrk": {
+          "sha256": "98127160dc2d5e0ba8f6562eb5a351b0c846a2496d1d0b5c9d32e9224645749f",
+          "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+          "command": "kmutate --fast --jobs 2 --max 40",
+          "inputs_sha256": "6dc76edc73160f6455503ba437bfde80c6a5ffe813315ce55c4235280cf32a72",
+          "results_sha256": "bc0c425a546d375ceec8b09dc750e20fae009012c186f781ef8f9afd3a61ebeb",
+          "retained": true,
+          "attempts": 40
+        },
+        "publication.lsrk": {
+          "sha256": "45acac8096ec3de7721e7d0eea2e2bccc64df8b86ae288aaab539705883b05fc",
+          "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+          "command": "kmutate --max 40 --timeout 600 with check.py mutant",
+          "inputs_sha256": "2877f4b2540257dc51c122c90b8019fbe63de0327c05220cab63b2ceacb12608",
+          "results_sha256": "528957a505483319234dec2776ad5a6c34f9c2c211564f490713e70675355fb0",
+          "retained": true,
+          "attempts": 40
+        },
+        "root.lsrk": {
+          "sha256": "99582f4feea67461b84d731a16f3685c9ee8293975c11d8a70bc56a2580c96a2",
+          "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+          "command": "kmutate --fast --jobs 2 --max 40 with mutant.py",
+          "inputs_sha256": "37c7f9a5637cbbd5ec1d3ffa4a9d03fdbc389f5ce08bd57c90f5bf79e217d184",
+          "results_sha256": "5cd028474a598034da581b44a14722704c7410fca0c32d2c770864b037ed7529",
+          "retained": true,
+          "attempts": 40
+        },
+        "route_table.lsrk": {
+          "sha256": "4a5b91bdd4a4a4b662280c8c692e71a566c1f19a5d30a711fa502de828e19c4c",
+          "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+          "command": "kmutate --max 40 --timeout 600 with check.py mutant",
+          "inputs_sha256": "9ae5ac773de7d8036bb468998e62f2b19d351f1735bf476f27a76b50f8310ba5",
+          "results_sha256": "e7e3d6880d13d5e94438a9fe83681aba4ce18931ad11d720194ad17534771952",
+          "retained": true,
+          "attempts": 40
+        },
+        "rows.lsrk": {
+          "sha256": "76cebca772b06d9c4deed62b6c55d79095de0042135b8c5797f79445a58ef10b",
+          "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+          "command": "kmutate --fast --jobs 2 --max 40 with mutant.py",
+          "inputs_sha256": "3b9f8fc14aa091c24710162744fa2f91c5bef746b70bd9b9debaa514e3cfb158",
+          "results_sha256": "dbddf11a0f71c15f667b13c6362dfe8de64ade32ed3deac63d2e1689f4e60bcf",
+          "retained": true,
+          "attempts": 40
+        },
+        "static_pages.lsrk": {
+          "sha256": "eecc8b2a267a93c824f6aab230c8bc1757240c738c119bbdf74e3551cb27ea01",
+          "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+          "command": "kmutate --max 40 --timeout 600 with check.py mutant",
+          "inputs_sha256": "94084f05aeaf0de2109dc69a7b49bf6ea3871bfafaddf27a10d475cdbe1530ea",
+          "results_sha256": "bbffeb957d98c3202039379a43c402dc33ceee6f7b0a0afaf33aa4c7f40f0b2f",
+          "retained": true,
+          "attempts": 40
+        }
+      }
+    }
+  }
+}

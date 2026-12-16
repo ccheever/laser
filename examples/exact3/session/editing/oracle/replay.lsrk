@@ -702,7 +702,7 @@ fn ses_edit_test_reply(p, derives, row: Slice[u32], bytes, replies, id, expected
 		if not ses_edit_static_matches(p:,bytes:,node:,call:,known:,value:): return false
 		var args: FixedArray[u32,64]=fixed_new()
 		if not ses_edit_unpack(src: fields,edit dst: args.as_mut_slice()): return false
-		let status=ses_edit_component_target(p:,derives: derives,slots: p.take(0),request: row,args: args.as_slice().take(count/4),bytes:,text: b"",data:,id:,value:,known:)
+		let status=ses_edit_component_target(p:,derives: derives,slots: p.take(0),request: row,args: args.as_slice().take(count/4),bytes:,text: b"",data:,id:,value:,known:,mapped: true)
 		if status<0: return false
 		if status==0: return true
 		let bucket=as_u32(status)
@@ -1125,21 +1125,22 @@ pub fn test_ses_edit_candidates_arguments() -> bool:
 	arg[1]=1
 	arg[2]=1
 	arg[3]=6
-	if ses_edit_component_target(p:,derives: empty,slots: empty,request: call.as_slice().take(5),args: arg.as_slice(),bytes: b"a",text: b"",data:,id: b"x",value: b"x",known: true)!= -1: return false
-	if ses_edit_component_target(p:,derives: empty,slots: empty,request: call.as_slice(),args: arg.as_slice().take(3),bytes: b"a",text: b"",data:,id: b"x",value: b"x",known: true)!= -1: return false
-	if ses_edit_component_target(p:,derives: empty,slots: empty,request: call.as_slice(),args: arg.as_slice(),bytes: b"a",text: b"",data:,id: b"x",value: b"x",known: true)!=4294967297: return false
-	if ses_edit_component_target(p:,derives: empty,slots: empty,request: call.as_slice(),args: arg.as_slice(),bytes: b"b",text: b"",data:,id: b"x",value: b"x",known: true)!=1: return false
+	if ses_edit_component_target(p:,derives: empty,slots: empty,request: call.as_slice().take(5),args: arg.as_slice(),bytes: b"a",text: b"",data:,id: b"x",value: b"x",known: true,mapped: true)!= -1: return false
+	if ses_edit_component_target(p:,derives: empty,slots: empty,request: call.as_slice(),args: arg.as_slice().take(3),bytes: b"a",text: b"",data:,id: b"x",value: b"x",known: true,mapped: true)!= -1: return false
+	if ses_edit_component_target(p:,derives: empty,slots: empty,request: call.as_slice(),args: arg.as_slice(),bytes: b"a",text: b"",data:,id: b"x",value: b"x",known: true,mapped: false)!=0: return false
+	if ses_edit_component_target(p:,derives: empty,slots: empty,request: call.as_slice(),args: arg.as_slice(),bytes: b"a",text: b"",data:,id: b"x",value: b"x",known: true,mapped: true)!=4294967297: return false
+	if ses_edit_component_target(p:,derives: empty,slots: empty,request: call.as_slice(),args: arg.as_slice(),bytes: b"b",text: b"",data:,id: b"x",value: b"x",known: true,mapped: true)!=1: return false
 	arg[1]=2
-	if ses_edit_component_target(p:,derives: empty,slots: empty,request: call.as_slice(),args: arg.as_slice(),bytes: b"a",text: b"",data:,id: b"x",value: b"x",known: true)!=1: return false
+	if ses_edit_component_target(p:,derives: empty,slots: empty,request: call.as_slice(),args: arg.as_slice(),bytes: b"a",text: b"",data:,id: b"x",value: b"x",known: true,mapped: true)!=1: return false
 	arg[1]=1
 	arg[0]=7
-	if ses_edit_component_target(p:,derives: empty,slots: empty,request: call.as_slice(),args: arg.as_slice(),bytes: b"a",text: b"",data:,id: b"x",value: b"x",known: true)!= -1: return false
+	if ses_edit_component_target(p:,derives: empty,slots: empty,request: call.as_slice(),args: arg.as_slice(),bytes: b"a",text: b"",data:,id: b"x",value: b"x",known: true,mapped: true)!= -1: return false
 	arg[0]=8
-	if ses_edit_component_target(p:,derives: empty,slots: empty,request: call.as_slice(),args: arg.as_slice(),bytes: b"a",text: b"",data:,id: b"x",value: b"x",known: true)!= -1: return false
+	if ses_edit_component_target(p:,derives: empty,slots: empty,request: call.as_slice(),args: arg.as_slice(),bytes: b"a",text: b"",data:,id: b"x",value: b"x",known: true,mapped: true)!= -1: return false
 	arg[0]=0
 	arg[2]=7
 	arg[3]=0
-	return ses_edit_component_target(p:,derives: empty,slots: empty,request: call.as_slice(),args: arg.as_slice(),bytes: b"a",text: b"",data:,id: b"x",value: b"x",known: true)== -1
+	return ses_edit_component_target(p:,derives: empty,slots: empty,request: call.as_slice(),args: arg.as_slice(),bytes: b"a",text: b"",data:,id: b"x",value: b"x",known: true,mapped: true)== -1
 
 pub fn test_ses_edit_arg_edges_alias() -> bool:
 	let bytes=b"xxy"
@@ -1466,3 +1467,21 @@ pub fn test_ses_edit_range_bad() -> bool:
 	if ses_edit_compile_range(path: b"a",file: b"b",after: b"abc",source: b"",known: true,present: false,line: 1,col: 1,end_col: 2,edit position: position.as_mut_slice()): return false
 	if ses_edit_compile_range(path: b"a",file: b"a",after: b"\xff",source: b"",known: true,present: false,line: 1,col: 1,end_col: 2,edit position: position.as_mut_slice()): return false
 	return ses_edit_compile_range(path: b"a",file: b"./a",after: b"abc",source: b"",known: false,present: false,line: 1,col: 1,end_col: 2,edit position: position.as_mut_slice())==false
+
+pub fn test_ses_edit_dispatch_invalid() -> bool:
+	if ses_edit_dispatch(fresh: false,design: true,previous: 0,failed: false,errors: 0)!=0: return false
+	if ses_edit_dispatch(fresh: false,design: false,previous: 1,failed: false,errors: 0)!=0: return false
+	if ses_edit_dispatch(fresh: false,design: true,previous: 2,failed: false,errors: 0)!=0: return false
+	if ses_edit_dispatch(fresh: true,design: false,previous: 2,failed: false,errors: 0)!=0: return false
+	if ses_edit_dispatch(fresh: true,design: true,previous: 1,failed: true,errors: 0)!=0: return false
+	if ses_edit_dispatch(fresh: true,design: true,previous: 2,failed: false,errors: 1)!=0: return false
+	if ses_edit_dispatch(fresh: true,design: true,previous: 3,failed: true,errors: 0)!=0: return false
+	if ses_edit_dispatch(fresh: true,design: true,previous: 3,failed: false,errors: 1)!=0: return false
+	if ses_edit_dispatch(fresh: true,design: true,previous: 4,failed: false,errors: 0)!=0: return false
+	return ses_edit_dispatch(fresh: true,design: true,previous: 3,failed: true,errors: 17)==5
+
+pub fn test_ses_edit_preflight_invalid() -> bool:
+	if ses_edit_preflight(previous: 0,failed: true)!=0: return false
+	if ses_edit_preflight(previous: 4,failed: false)!=0: return false
+	if ses_edit_preflight(previous: 5,failed: true)!=0: return false
+	return ses_edit_preflight(previous: 6,failed: false)==0

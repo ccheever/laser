@@ -56,14 +56,25 @@ def install(lower,work,harvest=False):
             label='"'+name+'"'
             if name=='cl_warnings_content':
                 label='&format!("op{}",op)'
-            return m[0]+'''
+            # Trace completed calls, then optionally discard the reply.
+            # A poisoned reply can affect the caller only if it is consumed.
+            bad='!out_ret' if 'Result<bool,' in m[0] else 'out_ret ^ 1'
+            if name=='cl_warnings_content':bad='0'
+            hook="""
+    let label: &str = """+label+""";
     if let Ok(path)=std::env::var("WC_TRACE"){
         use std::io::Write;
         let mut f=std::fs::OpenOptions::new().append(true).create(true).open(path).unwrap();
-        f.write_all(format!("{}\\n",'''+label+''').as_bytes()).unwrap();
+        f.write_all(format!("{}\\n",label).as_bytes()).unwrap();
     }
-'''
-        bindings=re.sub(r'^pub fn (cl_warnings_\w+)\(.*?\{',traced,bindings,flags=re.M)
+    if std::env::var("WC_DROP").ok().as_deref()==Some(label) {
+        eprintln!("discarded {label}");
+        return Ok("""+bad+""");
+    }
+"""
+            assert m[0].count('    Ok(out_ret)')==1,name
+            return m[0].replace('    Ok(out_ret)',hook+'    Ok(out_ret)')
+        bindings=re.sub(r'^pub fn (cl_warnings_\w+)\(.*?\n}',traced,bindings,flags=re.M|re.S)
         (ffi/'content.rs').write_text(bindings)
         with (lower/'Cargo.toml').open('a') as f:
             f.write('\n[dependencies.wc-ffi]\npath="wc_ffi"\n')
@@ -71,14 +82,21 @@ def install(lower,work,harvest=False):
         raw=lock.read_text()
         i=raw.index('dependencies = [',raw.index('name = "contract-lower"'))+len('dependencies = [')
         lock.write_text(raw[:i]+'\n "wc-ffi",'+raw[i:]+'\n[[package]]\nname = "wc-ffi"\nversion = "0.1.0"\n')
-    with (src/'warnings.rs').open('a') as f:
-        f.write('\nmod wc;\n')
-        if harvest:
-            (warnings/'wc_fixtures.rs').write_text((here/'fixtures.rs').read_text()+(here/'count_cases.inc').read_text()+(here/'boundaries.inc').read_text())
-            f.write('#[cfg(test)] mod wc_fixtures;\n')
-        else:
-            helpers=(here/'fixtures.rs').read_text().split('#[test]')[0]
-            (warnings/'wc_reach.rs').write_text(helpers+(here/'reach.inc').read_text()+(here/'boundaries.inc').read_text())
+    main=src/'warnings.rs'
+    end='    crate::error::distinct_errors(crate::theme::shown_errors(cx, out), usize::MAX)'
+    assert main.read_text().count(end)==1
+    main.write_text(main.read_text().replace(end,'    let result='+end.strip()+'; wc_observe(0,&result); result')
+                    +(here/'observations.inc').read_text())
+    fixtures=(here/'fixtures.rs').read_text()
+    if not harvest:
+        # This one harvest-only case uses BTreeMap's RangeTo and insert.
+        fixtures=fixtures[:fixtures.index('#[test]\nfn style_cases')]+fixtures[fixtures.index('#[test]\nfn dialog_and_branch_edges'):]
+    (warnings/'wc_fixtures.rs').write_text(fixtures+(here/'count_cases.inc').read_text()+(here/'boundaries.inc').read_text())
+    with main.open('a') as f:
+        f.write('\nmod wc;\n#[cfg(test)] mod wc_fixtures;\n')
+        if not harvest:
+            helpers=fixtures.split('#[test]')[0]
+            (warnings/'wc_reach.rs').write_text(helpers+(here/'reach.inc').read_text())
             f.write('#[cfg(test)] mod wc_reach;\n')
     for module in sorted({r[0] for r in entries}):
         path=warnings/(module+'.rs')
@@ -100,6 +118,11 @@ def install(lower,work,harvest=False):
             else:
                 e=f'evaluate({tree},{op})'
                 body={'+':f'out.extend({e});','*':e,'?':e+'.into_iter().next()'}[mode]
+            if mode=='+':
+                body=f'let start=out.len(); {body} super::wc_observe({op},&out[start..]);'
+            else:
+                rows='r.as_slice()' if mode=='?' else '&r'
+                body=f'let r={{ {body} }}; super::wc_observe({op},{rows}); r'
             functions.append(signature+'\n    '+body+'\n}\n')
         if not harvest:
             original='use contract_syntax::{Node,Expr,Span,Attr};\nuse contract_types::Checked;\nuse crate::LowerError;\n'

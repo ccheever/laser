@@ -18,7 +18,7 @@ out=$(cd "$out" && pwd)
 cd "$(dirname "$0")"
 bash build.sh --tie > "$out/expand.lsrk"
 cat vendor/game-data/{text,digest,codec}.lsrk types.lsrk shader_fns.lsrk shaders/expand.lsrk >> "$out/expand.lsrk"
-cat "$out/expand.lsrk" shaders/definitions.lsrk turn.lsrk scalar.lsrk power.lsrk mix.lsrk vector.lsrk array.lsrk data.lsrk windows.lsrk > "$out/core.lsrk"
+cat "$out/expand.lsrk" shaders/definitions.lsrk turn.lsrk scalar.lsrk power.lsrk mix.lsrk vector.lsrk array.lsrk data.lsrk windows.lsrk shaders/assembly.lsrk > "$out/core.lsrk"
 cd "$out"
 "$LASER" build core.lsrk --target=native64 --lean --release --emit-abi library > library.log
 "$LASER" build core.lsrk --target=wasm32 --lean --release -o library.wasm

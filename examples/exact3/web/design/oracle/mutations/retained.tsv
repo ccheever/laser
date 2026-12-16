@@ -1,11 +1,41 @@
 file	line	class	was	became	result	seconds	source
-retained.lsrk	5	1	>	>=	refused	13	if flat>1: return -3
-retained.lsrk	13	1	flat==1	true	refused	12	if flat==1: n+=name.len+site.len+site.len
-retained.lsrk	13	1	==	!=	refused	95	if flat==1: n+=name.len+site.len+site.len
-retained.lsrk	14	1	n>dst.len	true	refused	11	if n>dst.len: return -1
-retained.lsrk	14	1	>	>=	refused	24	if n>dst.len: return -1
-retained.lsrk	16	1	==	!=	refused	16	if flat==1: pos=web_design_write(edit dst:, pos:, src: name)
-retained.lsrk	18	1	flat==1	false	refused	21	if flat==1: pos=web_design_write(edit dst:, pos:, src: site)
-retained.lsrk	18	1	flat==1	true	refused	22	if flat==1: pos=web_design_write(edit dst:, pos:, src: site)
-retained.lsrk	20	1	flat==1	true	refused	11	if flat==1: pos=web_design_write(edit dst:, pos:, src: site)
-retained.lsrk	20	1	flat==1	false	refused	10	if flat==1: pos=web_design_write(edit dst:, pos:, src: site)
+retained.lsrk	5	1	>	>=	refused	2	if flat>1: return -3
+retained.lsrk	5	1	flat>1	true	refused	2	if flat>1: return -3
+retained.lsrk	5	1	flat>1	false	refused	2	if flat>1: return -3
+retained.lsrk	5	2	-	+	refused	0	if flat>1: return -3
+retained.lsrk	5	3	3	4	refused	2	if flat>1: return -3
+retained.lsrk	5	3	1	0	refused	2	if flat>1: return -3
+retained.lsrk	5	3	3	2	refused	2	if flat>1: return -3
+retained.lsrk	12	2	+	-	refused	3	var n=head.len+args.len+body.len+end.len
+retained.lsrk	12	2	+	-	refused	2	var n=head.len+args.len+body.len+end.len
+retained.lsrk	12	2	+	-	refused	2	var n=head.len+args.len+body.len+end.len
+retained.lsrk	13	1	flat==1	true	refused	2	if flat==1: n+=name.len+site.len+site.len
+retained.lsrk	13	1	==	!=	refused	2	if flat==1: n+=name.len+site.len+site.len
+retained.lsrk	13	1	flat==1	false	refused	2	if flat==1: n+=name.len+site.len+site.len
+retained.lsrk	13	2	+	-	refused	3	if flat==1: n+=name.len+site.len+site.len
+retained.lsrk	13	2	+	-	refused	1	if flat==1: n+=name.len+site.len+site.len
+retained.lsrk	13	3	1	2	refused	1	if flat==1: n+=name.len+site.len+site.len
+retained.lsrk	13	3	1	0	refused	1	if flat==1: n+=name.len+site.len+site.len
+retained.lsrk	14	1	n>dst.len	true	refused	2	if n>dst.len: return -1
+retained.lsrk	14	1	>	>=	refused	2	if n>dst.len: return -1
+retained.lsrk	14	1	n>dst.len	false	refused	2	if n>dst.len: return -1
+retained.lsrk	14	2	-	+	refused	0	if n>dst.len: return -1
+retained.lsrk	14	3	1	0	refused	3	if n>dst.len: return -1
+retained.lsrk	14	3	1	2	refused	2	if n>dst.len: return -1
+retained.lsrk	15	3	0	1	refused	1	var pos=web_design_write(edit dst:, pos: 0, src: head)
+retained.lsrk	16	1	==	!=	refused	2	if flat==1: pos=web_design_write(edit dst:, pos:, src: name)
+retained.lsrk	16	1	flat==1	true	refused	2	if flat==1: pos=web_design_write(edit dst:, pos:, src: name)
+retained.lsrk	16	1	flat==1	false	refused	2	if flat==1: pos=web_design_write(edit dst:, pos:, src: name)
+retained.lsrk	16	3	1	2	refused	2	if flat==1: pos=web_design_write(edit dst:, pos:, src: name)
+retained.lsrk	18	1	flat==1	false	refused	2	if flat==1: pos=web_design_write(edit dst:, pos:, src: site)
+retained.lsrk	18	1	flat==1	true	refused	2	if flat==1: pos=web_design_write(edit dst:, pos:, src: site)
+retained.lsrk	18	1	==	!=	refused	2	if flat==1: pos=web_design_write(edit dst:, pos:, src: site)
+retained.lsrk	18	3	1	2	refused	2	if flat==1: pos=web_design_write(edit dst:, pos:, src: site)
+retained.lsrk	18	3	1	0	refused	1	if flat==1: pos=web_design_write(edit dst:, pos:, src: site)
+retained.lsrk	20	1	flat==1	true	refused	2	if flat==1: pos=web_design_write(edit dst:, pos:, src: site)
+retained.lsrk	20	1	flat==1	false	refused	2	if flat==1: pos=web_design_write(edit dst:, pos:, src: site)
+retained.lsrk	20	1	==	!=	refused	2	if flat==1: pos=web_design_write(edit dst:, pos:, src: site)
+retained.lsrk	20	3	1	2	refused	2	if flat==1: pos=web_design_write(edit dst:, pos:, src: site)
+retained.lsrk	25	1	<	<=	refused	1	for i in 0..<src.len: dst[pos+i]=src[i]
+retained.lsrk	25	2	+	-	refused	1	for i in 0..<src.len: dst[pos+i]=src[i]
+retained.lsrk	26	2	+	-	refused	2	return pos+src.len

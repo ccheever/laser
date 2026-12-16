@@ -1,10 +1,23 @@
 // Plan format tags. The caller lends a single node at each step. Request
 // the next child by parent depth and index, so the caller never recurses.
-// msg holds position, depth, index, 31 (count, index) pairs and the minimum
+// msg holds position, depth, index, 31 or 64 (count, index) pairs and the minimum
 // capacity for a retry. A complete prefix cannot be extended.
 pub fn cp_session_pack_value(tag: u32, bits: u64, text: Slice[u8], edit dst: Slice[u8], edit msg: Slice[u64]) -> u32:
 	facets no_gc, fuel
-	if msg.len!=35 or msg[0]>as_u64(dst.len) or msg[1]>=32: return 8
+	if msg.len!=35 and msg.len!=68: return 8
+	return cp_session_pack_node(tag:, bits:, text:, edit dst:, edit msg:)
+
+// Extended cursors allow the live writer to ask for more parent
+// frames independently of the destination size.
+pub fn cp_session_pack_live(tag: u32, bits: u64, text: Slice[u8], edit dst: Slice[u8], edit msg: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	if msg.len<69: return 8
+	return cp_session_pack_node(tag:, bits:, text:, edit dst:, edit msg:)
+
+fn cp_session_pack_node(tag: u32, bits: u64, text: Slice[u8], edit dst: Slice[u8], edit msg: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	let last=msg.len-1
+	if msg[0]>as_u64(dst.len) or msg[1]>as_u64(last-3): return 8
 	var depth=as_u32(msg[1])
 	if depth==0:
 		if msg[0]!=0 or msg[2]!=0: return 8
@@ -28,11 +41,13 @@ pub fn cp_session_pack_value(tag: u32, bits: u64, text: Slice[u8], edit dst: Sli
 	else:
 		if bits!=0: return 8
 		if tag==5: count=1
-	msg[34]=0
-	if depth==31 and count!=0: return 6
+	msg[last]=0
+	if last==34 and depth==31 and count!=0: return 6
+	if last==67 and depth==64 and count!=0: return 6
+	if last>67 and depth==last-3 and count!=0: return 7
 	let needed=msg[0]+width+count
 	if needed>as_u64(dst.len):
-		msg[34]=needed
+		msg[last]=needed
 		return 6
 	var w=ce_writer(limit: as_u64(dst.len))
 	w.pos=as_u32(msg[0])

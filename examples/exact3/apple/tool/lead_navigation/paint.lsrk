@@ -1,0 +1,81 @@
+// Borrow decoded pixels in row-major RGB or RGBA order. Coordinates
+// are signed layout units (64 per point) and scale is pixels per point.
+fn at_navigation_clip(raw: i64, limit: u32, high: bool) -> u32:
+	if raw<=0: return 0
+	var bound=limit
+	var n=raw
+	if high: n+=63
+	else: bound-=1
+	if n/64>=as_i64(bound): return bound
+	return as_u32(n/64)
+
+fn at_navigation_diff(a,b: u8) -> u32:
+	if a>b: return as_u32(a)-as_u32(b)
+	return as_u32(b)-as_u32(a)
+
+@export_abi
+pub fn at_navigation_near(actual,wanted: Slice[u8], edit d: Slice[u8]) -> u32:
+	if actual.len!=3 or wanted.len!=3: return at_devices_bad
+	for i in 0..<3:
+		if at_navigation_diff(a: actual[i], b: wanted[i])>20: return at_devices_put(edit d:, p: 0, s: b"no\x00")
+	return at_devices_put(edit d:, p: 0, s: b"yes\x00")
+
+@export_abi
+pub fn at_navigation_sample(width,height,channels: u32, pixels: Slice[u8], x,y,w,h: i32, scale: u32, shown: bool, edit d: Slice[u8]) -> u32:
+	facets fuel
+	if width==0 or height==0 or (channels!=3 and channels!=4): return at_devices_bad
+	if scale==0 or scale>4 or as_u64(width)*as_u64(height)!=as_u64(pixels.len/channels) or pixels.len%channels!=0: return at_devices_bad
+	let factor=as_i64(scale)
+	let x0=at_navigation_clip(raw: as_i64(x)*factor, limit: width, high: false)
+	let y0=at_navigation_clip(raw: as_i64(y)*factor, limit: height, high: false)
+	let x1=at_navigation_clip(raw: (as_i64(x)+as_i64(w))*factor, limit: width, high: true)
+	let y1=at_navigation_clip(raw: (as_i64(y)+as_i64(h))*factor, limit: height, high: true)
+	var col=x0
+	if x1>x0+2: col=x1-2
+	var row=y0+2
+	if row>=height: row=height-1
+	let bg=(row*width+col)*channels
+	var ink: u64=0
+	if shown and x0<x1 and y0<y1:
+		for j in y0..<y1:
+			for i in x0..<x1:
+				let pos=(j*width+i)*channels
+				for c in 0..<3:
+					if at_navigation_diff(a: pixels[pos+c], b: pixels[bg+c])>70:
+						ink+=1
+						break
+	var p: u32=0
+	for i in 0..<3:
+		p=at_devices_decimal(edit d:, p:, x: as_u64(pixels[bg+i]))
+		p=at_devices_put(edit d:, p:, s: b"\x00")
+	p=at_devices_decimal(edit d:, p:, x: ink)
+	if shown: return at_devices_put(edit d:, p:, s: b"\x00yes\x00")
+	return at_devices_put(edit d:, p:, s: b"\x00no\x00")
+
+// A trace consists of centre RGB, ready flag and elapsed milliseconds
+// (little-endian u32). Accept an incomplete prefix to request another shot.
+@export_abi
+pub fn at_navigation_capture(delay: bool, index: u32, checkpoint,frames: Slice[u8], edit d: Slice[u8]) -> u32:
+	facets fuel
+	if not at_devices_arg(checkpoint) or checkpoint.len==0 or frames.len%8!=0: return at_devices_bad
+	var held=delay
+	var p: u32=0
+	for i in 0..<(frames.len/8):
+		let j=i*8
+		if frames[j+3]>1: return at_devices_bad
+		let ready=frames[j+3]==1
+		if held and frames[j]==255 and frames[j+1]==0 and frames[j+2]==255:
+			if ready: return at_devices_bad
+			p=at_devices_put(edit d:, p:, s: checkpoint)
+			p=at_devices_put(edit d:, p:, s: b".paint-ready\x00")
+			held=false
+		else if not held and ready: return at_devices_put(edit d:, p:, s: b"last\x00")
+		let elapsed=as_u32(frames[j+4])+(as_u32(frames[j+5])<<8)+(as_u32(frames[j+6])<<16)+(as_u32(frames[j+7])<<24)
+		if elapsed>=10000:
+			if held:
+				p=at_devices_put(edit d:, p:, s: b"seed never covered paint at checkpoint ")
+				p=at_devices_decimal(edit d:, p:, x: as_u64(index))
+				return at_devices_put(edit d:, p:, s: b"\x00")
+			return at_devices_put(edit d:, p:, s: b"last\x00")
+		p=at_devices_put(edit d:, p:, s: b"75\x00")
+	return at_devices_put(edit d:, p:, s: b"capture\x00")

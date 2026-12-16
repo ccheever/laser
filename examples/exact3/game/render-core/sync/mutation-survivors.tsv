@@ -1,0 +1,9 @@
+file	line	was	became	reason
+marks.lsrk	37	<	<=	When the next break equals end, assigning that break leaves end unchanged and it cannot equal first after the nonempty guard.
+read.lsrk	11	>	>=	When serials match, their difference is zero and cannot exceed one. Both conditions reject a missed present.
+world.lsrk	28	rest!=0	true	At zero ctz64 returns 64, exactly the preinitialized length of a full word. The nonzero branch is unchanged.
+native/owner.lsrk	82	4294967296	4294967297	The all-scopes search is inclusive. The change operation rejects scope above 4294967296 so neither bound omits an admitted row.
+native/owner.lsrk	94	row.owner.tag!=2	false	An entity has a vacant key with generation zero. The payload read also rejects this invalid claim.
+native/planes.lsrk	36	index>=rows.len	true	The guarded counted loop has an empty range when the index is already allocated. Its end fits u32 for every plane index.
+native/moves.lsrk	68	first==end	false	An empty interval releases no claim, copies the suffix to itself and subtracts zero.
+native/moves.lsrk	74	false	true	Drain preflights every claim. Each occupied queue slot has a separate retained reference, so dropping earlier slots cannot invalidate the next release.

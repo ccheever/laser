@@ -1,3 +1,8 @@
-te_tight
-te_scan_choice
-te_prefix_safe
+te_walk_advance
+te_walk_settings
+te_walk_outcome_is_exact
+te_walk_outcome_into_inner
+te_prepared_core_walk_line_ranges
+te_prepared_core_measure_block
+te_prepared_core_tight_width_exact
+te_walk_step

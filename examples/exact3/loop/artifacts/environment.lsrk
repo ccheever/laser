@@ -1,0 +1,98 @@
+from "types.lsrk" import LoGuard
+
+// Set and remove operations share a frame. A missing value removes
+// the variable. Empty strings are different and keep their own frame.
+fn lo_artifacts_unset(edit dst: Slice[u8],at: u32,key: Slice[u8]) -> u32:
+	let n=lo_artifacts_arg(edit dst:,at:,arg: key)
+	return lo_artifacts_put(edit dst:,at: n,s: b"\xff\xff\xff\xff")
+
+fn lo_artifacts_setting(edit dst: Slice[u8],at: u32,key: Slice[u8],flag: u32) -> u32:
+	if flag==1: return lo_artifacts_env_pair(edit dst:,at:,key:,value: b"1")
+	return lo_artifacts_env_pair(edit dst:,at:,key:,value: b"0")
+
+fn lo_artifacts_copy_env(edit dst: Slice[u8],at: u32,key,text: Slice[u8],span: u64) -> u32:
+	if span==LO_ARTIFACTS_ABSENT: return lo_artifacts_env_pair(edit dst:,at:,key:,value: b"")
+	return lo_artifacts_env_pair(edit dst:,at:,key:,value: text.tail(as_u32(span>>32)).take(as_u32(span)))
+
+fn lo_artifacts_path_env(edit dst: Slice[u8],at: u32,key,dir,leaf: Slice[u8]) -> u32:
+	let start=lo_artifacts_arg(edit dst:,at:,arg: key)
+	if start>dst.len or dst.len-start<4: return LO_ARTIFACTS_NONE
+	var n=lo_artifacts_put(edit dst:,at: start+4,s: dir)
+	if dir.len>0 and dir[dir.len-1]!=47: n=lo_artifacts_put(edit dst:,at: n,s: b"/")
+	n=lo_artifacts_put(edit dst:,at: n,s: leaf)
+	return lo_artifacts_finish_arg(edit dst:,at: start,end: n)
+
+fn lo_artifacts_join_env(edit dst: Slice[u8],at: u32,key,list: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	let start=lo_artifacts_arg(edit dst:,at:,arg: key)
+	if start>dst.len or dst.len-start<4: return LO_ARTIFACTS_NONE
+	var n=start+4
+	var i: u32=0
+	while i<list.len:
+		if list.len-i<4: return LO_ARTIFACTS_NONE-1
+		if i>0: n=lo_artifacts_put(edit dst:,at: n,s: b" ")
+		let size=list.read_u32_le(i)
+		i+=4
+		if size>list.len-i: return LO_ARTIFACTS_NONE-1
+		n=lo_artifacts_put(edit dst:,at: n,s: list.tail(i).take(size))
+		i+=size
+	return lo_artifacts_finish_arg(edit dst:,at: start,end: n)
+
+// One word per LoGuard field. Text/list fields are projected inline as
+// spans over opaque OS bytes. A list span holds length-prefixed values.
+@export_abi
+pub fn lo_artifacts_environment(text: Slice[u8],w: Slice[u64],groups,private_target: bool,edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if w.len!=19: return LO_ARTIFACTS_NONE-1
+	for i in 0..<19:
+		if i==3: continue
+		if i==2 or (i>=8 and i<=11) or i==15 or i==17:
+			if w[i]>1: return LO_ARTIFACTS_NONE-1
+		else:
+			let t=w[i]
+			if t==LO_ARTIFACTS_ABSENT and (i==5 or i==6 or i==7 or i==13 or i==16 or i==18): continue
+			if (t>>32)+as_u64(as_u32(t))>as_u64(text.len): return LO_ARTIFACTS_NONE-1
+	var threads=LO_ARTIFACTS_NONE
+	if w[3]<0xffffffff: threads=as_u32(w[3])
+	let g=LoGuard(directory: 0,path: 1,declared: as_u32(w[2]),test_threads: threads,root: 4,target: 5,inherited_target: 6,tools: 7,shared_build_directory: as_u32(w[8]),native_cache: as_u32(w[9]),device_recipe: as_u32(w[10]),carrier_cache: as_u32(w[11]),prebuilt: 12,publishes: 13,shared_products: 14,simulator: as_u32(w[15]),simctl_trace: 16,reaped: as_u32(w[17]),audit: 18)
+	let d=w[g.directory]
+	let dir=text.tail(as_u32(d>>32)).take(as_u32(d))
+	var n=lo_artifacts_unset(edit dst:,at: 0,key: b"EXACT_HOURLY_TRACE_SIMCTL")
+	if w[g.simctl_trace]!=LO_ARTIFACTS_ABSENT: n=lo_artifacts_copy_env(edit dst:,at: n,key: b"EXACT_HOURLY_TRACE_SIMCTL",text:,span: w[g.simctl_trace])
+	n=lo_artifacts_copy_env(edit dst:,at: n,key: b"EXACT_HOURLY_GUARD_ROOT",text:,span: w[g.root])
+	n=lo_artifacts_unset(edit dst:,at: n,key: b"EXACT_HOURLY_SHARED_TARGET")
+	n=lo_artifacts_unset(edit dst:,at: n,key: b"EXACT_TEST_BOOTED_SIMULATOR")
+	if not groups: n=lo_artifacts_path_env(edit dst:,at: n,key: b"EXACT_HOURLY_CHILD_GROUPS",dir:,leaf: b"groups")
+	if w[g.target]==LO_ARTIFACTS_ABSENT:
+		if private_target:
+			n=lo_artifacts_unset(edit dst:,at: n,key: b"CARGO_TARGET_DIR")
+			n=lo_artifacts_unset(edit dst:,at: n,key: b"EXACT_HOURLY_PRIVATE_TARGET")
+		else if g.shared_build_directory==1 and w[g.inherited_target]!=LO_ARTIFACTS_ABSENT:
+			n=lo_artifacts_copy_env(edit dst:,at: n,key: b"EXACT_HOURLY_SHARED_TARGET",text:,span: w[g.inherited_target])
+	n=lo_artifacts_setting(edit dst:,at: n,key: b"EXACT_HOURLY_NATIVE_CACHE",flag: g.native_cache)
+	n=lo_artifacts_setting(edit dst:,at: n,key: b"EXACT_HOURLY_DEVICE_RECIPE",flag: g.device_recipe)
+	n=lo_artifacts_setting(edit dst:,at: n,key: b"EXACT_HOURLY_CARRIER_CACHE",flag: g.carrier_cache)
+	n=lo_artifacts_setting(edit dst:,at: n,key: b"EXACT_HOURLY_SHARED_BUILD_DIRECTORY",flag: g.shared_build_directory)
+	let pre=w[g.prebuilt]
+	n=lo_artifacts_join_env(edit dst:,at: n,key: b"EXACT_HOURLY_PREBUILT",list: text.tail(as_u32(pre>>32)).take(as_u32(pre)))
+	if n>=LO_ARTIFACTS_NONE-1: return n
+	n=lo_artifacts_copy_env(edit dst:,at: n,key: b"EXACT_HOURLY_PUBLISHES",text:,span: w[g.publishes])
+	n=lo_artifacts_setting(edit dst:,at: n,key: b"EXACT_HOURLY_SIMULATOR",flag: g.simulator)
+	n=lo_artifacts_path_env(edit dst:,at: n,key: b"EXACT_HOURLY_SWIFT_CACHE",dir:,leaf: b"swift-cache")
+	n=lo_artifacts_path_env(edit dst:,at: n,key: b"EXACT_HOURLY_PRODUCTS",dir:,leaf: b"products")
+	let prod=w[g.shared_products]
+	n=lo_artifacts_join_env(edit dst:,at: n,key: b"EXACT_HOURLY_SHARED_PRODUCTS",list: text.tail(as_u32(prod>>32)).take(as_u32(prod)))
+	if n>=LO_ARTIFACTS_NONE-1: return n
+	n=lo_artifacts_unset(edit dst:,at: n,key: b"EXACT_TEST_TOOLS")
+	if w[g.tools]!=LO_ARTIFACTS_ABSENT: n=lo_artifacts_copy_env(edit dst:,at: n,key: b"EXACT_TEST_TOOLS",text:,span: w[g.tools])
+	if w[g.target]!=LO_ARTIFACTS_ABSENT:
+		n=lo_artifacts_copy_env(edit dst:,at: n,key: b"CARGO_TARGET_DIR",text:,span: w[g.target])
+		n=lo_artifacts_copy_env(edit dst:,at: n,key: b"EXACT_HOURLY_PRIVATE_TARGET",text:,span: w[g.target])
+	var digits: FixedArray[u8,20]=fixed_new()
+	var count=as_u64(g.test_threads)
+	if g.test_threads==LO_ARTIFACTS_NONE: count=w[3]
+	let num=lo_artifacts_digits(n: count,edit dst: digits.as_mut_slice(),at: 0)
+	n=lo_artifacts_env_pair(edit dst:,at: n,key: b"RUST_TEST_THREADS",value: digits.as_slice().take(num))
+	n=lo_artifacts_copy_env(edit dst:,at: n,key: b"PATH",text:,span: w[g.path])
+	n=lo_artifacts_path_env(edit dst:,at: n,key: b"CARGO",dir:,leaf: b"cargo")
+	return lo_artifacts_setting(edit dst:,at: n,key: b"EXACT_HOURLY_BUILD_DECLARED",flag: g.declared)

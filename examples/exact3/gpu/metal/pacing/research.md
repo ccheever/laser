@@ -317,6 +317,84 @@ pacing: 1 failures
 After staging the final evidence files, npm run check passed all four parts
 in 49.58 seconds. The earlier timeout output remains recorded.
 
+## Pacing checks after the lane handoff
+
+The lead took pacing in 0846c3ee3f after its lane retired. The merged
+driver reran the same 37 fixed faults on every invocation. The full
+afb487de6a scratch run and the group's published evidence agreed on
+both pins and every positive refusal count. The recorded run contained
+37 failing test invocations on the changed copies. The original
+generator and positive and negative test functions were unchanged.
+All imported K, templates, expressions and the 90,111-byte generated
+test program matched that run.
+
+The driver now verifies the five [per-file records](oracle/seeded/)
+using the lead's common checker. These cover 9 faults in gm_pacing,
+3 in device, 11 in jobs, 11 in owner and 3 in store. Each record
+includes both pins, all imported K, the generated program, vector
+and script hashes, edits, failure counts and checksum. Nine stale
+input trials failed, covering the two pins, a K module, the shared
+schema, vectors, replay source, driver, specification and saved result.
+No new sweep was needed. The separate broad sweep accepts only one
+changed module at a time. The fast wasm32 stage passed the unchanged
+cell, job and full programs with 4, 12 and 62 tests respectively.
+
+The combined driver exercised 543 observations in 62 tests per arm
+and on wasm32, verified the 37 recorded refusals and rejected 20
+binding substitutions. Its command log contains one positive Laser
+test invocation. The joined Metal and painter suites passed 247
+and 60 tests respectively, with five and seven ignored. The host
+layer lifecycle passed. The display was asleep and the optional
+instrument returned 77. Its coverage stays at rung 0. The pacing
+row remains partial and now lists the shared history used in the
+joined overlay for publication and ordered readback.
+
+## Executor and direct display cells at b055591f52
+
+The old executor held an Option of a Rust Pending under the surface
+mutex. The direct paced source also held a Rust Pending across frames.
+The joined adapter now stores the same K cell as the callback in each
+of those places. The cells have distinct owners. The link can deliver
+another update while a frame still holds the first. The old serial is
+checked when the frame gives the update back. The native drawable is
+borrowed under its lock. A replaced or unused retain drops after the
+guard expires. The [transfer contract](../EXPORTS.md#pending-display-updates)
+describes the exact operation tags.
+
+The [binding probe](../oracle/binding_probe.rs) checks the raw payload
+of a NaN, negative zero, a subnormal timestamp, serial zero and the
+largest pointer-sized drawable id. A tick without a drawable allows
+a different frame extent. The retained 32 by 32 drawable rejects a
+64 by 64 extent. The probe checks its identity on return through the
+resize path and rejects the stale return after a newer callback.
+Submission consumes an update once. An abandoned binding clears both
+the slot and the live flag. Five isolated omissions each failed their
+specific assertion. The three additional startup, state and take
+checks now run inside the combined driver on the original test names.
+
+### Handoff timing and memory
+
+Run `GM_PACING_BENCH=handoff ./check.sh bench` here. The optimized
+Rust and K paths share the same driver and types extracted from the
+pinned source. The driver clones the reference to the slot, locks
+once to replace and once to take, then compares every field and the
+optional token. The K path uses the actual cell adapter and generated
+binding. A nonzero machine word stands in for an opaque drawable.
+There are no SDK calls, native reference operations or concurrent
+writers in this measurement.
+
+The [nine alternating pairs](oracle/handoff-baseline.csv) accepted
+all 250,000 transfers per arm. Median elapsed time was 2,476,125 ns
+for Rust and 8,955,542 ns for the K path. The K path was slower in
+seven pairs. These samples vary under fleet load. They measure this
+isolated loop only. Both processes had a median peak resident size of
+1,982,464 bytes. The payload inside the mutex grew from 56 bytes to
+72. A separate scratch test of the integrated Apple types confirmed
+both sizes and the single-word optional drawable. Four unmodified
+handoff, resize and wake tests passed alongside the layout check.
+The default benchmark still accepted 600,000 latency inputs per arm
+in each of nine pairs.
+
 ## Independent audit and replay
 
 The first audit observed the paused flag only through a desktop Apple
@@ -384,3 +462,18 @@ and limits. These variable process counts do not establish attribution.
 
 The final repository check passed in 45.95 seconds, including all
 22 budget tests and 2,475 checked references with zero errors.
+
+## Merge with 2eb275736a
+
+The merge keeps the presentation history and executor handoff along
+with the link counter overflow profile and pause handling. The joined
+check at 1274e566b9 replayed 629 observations in 71 tests per build,
+checked the staged sources and edits for all 38 saved refusals and
+verified the five sweep records. The joined Apple run passed 247 Metal
+and 60 painter tests. Five Metal and seven painter tests were ignored.
+
+The separate window instrument passed host layer lifecycle and exited
+77 because the display was asleep. The new evidence records that run.
+The earlier successful live run and its stock comparison are preserved
+in the integration revision 2eb275736a, in this study and in the saved
+window logs. The coverage row relies on that earlier live run.

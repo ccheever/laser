@@ -1,0 +1,51 @@
+// A game may add a new declaration after a name has already been
+// published. Build a detached directory in original declaration order.
+// All handles in the retained graph remain valid across the rebuild.
+@export_abi
+pub fn gc_looks_catalog() -> GcPublicationDirectory:
+	return gc_pubshape_directory()
+
+@export_abi
+pub fn gc_looks_rebind(edit state: GcPublicationDirectory, edit index: Slice[u64], edit text: Slice[u8], edit rows: Slice[GcPublicationType], name: Slice[u8], graph: GdsGraph, words: Slice[u64], old: GcPublicationType) -> u32:
+	return gc_pubshape_bind(edit state:, edit index:, edit text:, edit rows:, name:, graph:, words:, shape: old.shape, node: old.node, codec: old.codec)
+
+// Decode the game's declaration, retaining field, variant and type names.
+// A decoder slot is local to this directory. Only an equal declaration
+// with the same registered operation can reuse a previous slot.
+@export_abi
+pub fn gc_looks_register(edit state: GcPublicationDirectory, edit index: Slice[u64], edit text: Slice[u8], edit rows: Slice[GcPublicationType], name: Slice[u8], edit graph: GdsGraph, edit words: Slice[u64], edit heap: Slice[u8], wire, names, types: Slice[u8], codec: u32) -> u32:
+	facets fuel
+	let bad: u32=4294967295
+	if state.sealed or state.count>rows.len or codec==0: return bad
+	var marks: FixedArray[u32,1]=fixed_new()
+	var candidate=graph
+	let s=gds_shape_declare(edit graph: candidate, edit words:, edit bytes: heap, wire:, names:, types:, defaults: b"", retired: marks.as_slice().take(0), marks: marks.as_slice().take(0))
+	if s.code!=0: return bad
+	if gc_publish_names_get(edit s: index, edit bytes: text, name:)==1:
+		for i in 0..<state.count:
+			let prior=rows[i]
+			if as_u64(prior.name)!=index[5] or prior.codec!=codec: continue
+			if gds_shape_equal(graph: candidate, words:, bytes: heap, a: prior.shape, b: s.shape): return i
+	let row=gc_pubshape_bind(edit state:, edit index:, edit text:, edit rows:, name:, graph: candidate, words:, shape: s.shape, node: s.shape, codec:)
+	if row!=bad: graph=candidate
+	return row
+
+@export_abi
+pub fn gc_looks_freeze(edit state: GcPublicationDirectory, index: Slice[u64], rows: Slice[GcPublicationType]) -> bool:
+	return gc_pubshape_seal(edit state:, index:, rows:)
+
+@export_abi
+pub fn gc_looks_registered(state: GcPublicationDirectory, edit index: Slice[u64], edit text: Slice[u8], name: Slice[u8]) -> u32:
+	return gc_pubshape_name(state:, edit index:, edit text:, name:)
+
+// Successful reads return the requested decoder handle in the high
+// half. Absence and mismatch carry no decoder, even for equal bytes.
+@export_abi
+pub fn gc_looks_reader(state: GcPublicationDirectory, rows: Slice[GcPublicationType], graph: GdsGraph, words: Slice[u64], heap: Slice[u8], published, requested: u32) -> u64:
+	let answer=gc_pubshape_read(state:, rows:, graph:, words:, bytes: heap, published:, requested:)
+	if answer!=1: return as_u64(answer)
+	return (as_u64(rows[requested].codec)<<32)|1
+
+@export_abi
+pub fn gc_looks_sidecar(state: GcPublicationDirectory, rows: Slice[GcPublicationType], graph: GdsGraph, words: Slice[u64], declaration: u32, edit dst: Slice[u8]) -> u32:
+	return gc_pubshape_export(state:, rows:, graph:, words:, declaration:, edit dst:)

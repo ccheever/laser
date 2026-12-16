@@ -1,0 +1,28 @@
+fn gv_objects_test_device(generation, idle, lost: u32) -> GvContextLease:
+	return GvContextLease(generation:, instance: 1, physical: 2, device: 4294967300, queue: 4, family: 0, profile: 0, properties: 0, compiler: 0, memory: 0, idle:, lost:)
+
+@export_abi
+pub fn gv_objects_outcome_trace(edit q: Slice[u64]) -> u32:
+	facets fuel
+	var contexts: Arena[GvContextLease]=arena_new(0)
+	var outcomes: Arena[GvNativeOutcome]=arena_new(0)
+	let device=gv_objects_test_device(generation: 5, idle: as_u32(q[0]), lost: as_u32(q[1]))
+	if not gv_context_store(edit rows: contexts, item: device): return 3
+	let point=as_u32(q[2])
+	let e=gv_native_error(kind: as_u32(q[3]), native: as_i32(as_u32(q[4])), a: as_u32(q[5]), b: as_u32(q[6]))
+	let status=gv_objects_capture(edit contexts:, edit outcomes:, generation: 5, point:, e:, text_len: as_u32(q[7]))
+	if status!=0: return status
+	let result=outcomes.at(gv_native_find(rows: outcomes, point:))
+	let cx=contexts.at(0)
+	q[8]=as_u64(cx.lost)
+	if gv_native_lost(e: result.error): q[9]=1
+	if gv_context_can_release(row: cx): q[10]=1
+	q[11]=as_u64(result.point)
+	q[12]=as_u64(result.error.kind)
+	q[13]=as_u64(as_u32(result.error.native))
+	q[14]=as_u64(result.error.width)
+	q[15]=as_u64(result.error.height)
+	q[16]=as_u64(result.error.transform)
+	q[17]=as_u64(result.error.text)
+	q[18]=as_u64(result.text_len)
+	return 0

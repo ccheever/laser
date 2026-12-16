@@ -25,3 +25,15 @@ pub fn test_ses_launch_streams() -> bool:
 	if ses_launch_stream(edit table:t,edit rows:a.as_mut_slice(),op:4,id:0)!=0: return false
 	t.count=4
 	return ses_launch_stream(edit table:t,edit rows:a.as_mut_slice(),op:0,id:9)==0 and t.count==4
+
+pub fn test_ses_launch_stream_recycle() -> bool:
+	facets fuel
+	var t=SesLaunchStreams(count:0)
+	var a:FixedArray[SesLaunchStream,2]=fixed_new()
+	if ses_launch_stream(edit table:t,edit rows:a.as_mut_slice(),op:0,id:90)!=1: return false
+	if ses_launch_stream(edit table:t,edit rows:a.as_mut_slice(),op:0,id:40)!=2: return false
+	if ses_launch_stream(edit table:t,edit rows:a.as_mut_slice(),op:1,id:90)!=1: return false
+	if a[1].slot!=1 or a[1].id!=0: return false
+	if ses_launch_stream(edit table:t,edit rows:a.as_mut_slice(),op:0,id:30)!=1: return false
+	if a[0].slot!=1 or a[1].slot!=2 or t.count!=2: return false
+	return ses_launch_stream(edit table:t,edit rows:a.as_mut_slice(),op:1,id:40)==2

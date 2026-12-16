@@ -1,0 +1,183 @@
+fn ses_cli_words(rows: Slice[u32], raw: Slice[u8]) -> bool:
+	if raw.len!=rows.len*4: return false
+	for i in 0..<rows.len:
+		if rows[i]!=raw.read_u32_le(i*4): return false
+	return true
+
+pub fn test_ses_cli_invalid_ended() -> bool:
+	var words: FixedArray[u32,45]=fixed_new()
+	var dst: FixedArray[u8,2048]=fixed_new()
+	if ses_cli_edits_not_saved(unsaved: 1, refused: 2, unconfirmed: 0, wait: 0, edit dst: dst.as_mut_slice())!= -2: return false
+	if ses_cli_edits_not_saved(unsaved: 1, refused: 1, unconfirmed: 1, wait: 0, edit dst: dst.as_mut_slice())!= -2: return false
+	if ses_cli_not_saved(unsaved: 0, refused: 0, unconfirmed: 0, wait: 0, replies: 0, closed: true, why: b"\xc0", edit rows: words.as_mut_slice(), edit dst: dst.as_mut_slice())!= -2: return false
+	if ses_cli_not_saved(unsaved: 0, refused: 0, unconfirmed: 0, wait: 0, replies: 0, closed: false, why: b"x", edit rows: words.as_mut_slice(), edit dst: dst.as_mut_slice())!= -2: return false
+	return words[0]==0 and dst[0]==0
+
+pub fn test_ses_cli_short_close() -> bool:
+	var words: FixedArray[u32,45]=fixed_new()
+	var dst: FixedArray[u8,1024]=fixed_new()
+	// The message fits, but the edit fix does not. Leave its row uncommitted.
+	words[0]=77
+	if ses_cli_not_saved(unsaved: 1, refused: 1, unconfirmed: 0, wait: 0, replies: 0, closed: false, why: b"", edit rows: words.as_mut_slice(), edit dst: dst.as_mut_slice().take_mut(160))!= -1: return false
+	if words[0]!=77: return false
+	for i in 0..<64:
+		if ses_cli_not_saved(unsaved: 1, refused: 0, unconfirmed: 0, wait: 1000, replies: 1, closed: true, why: b"x", edit rows: words.as_mut_slice(), edit dst: dst.as_mut_slice().take_mut(i))!= -1: return false
+		if ses_cli_edits_not_saved(unsaved: 1, refused: 0, unconfirmed: 0, wait: 1000, edit dst: dst.as_mut_slice().take_mut(i))!= -1: return false
+	return true
+
+pub fn test_ses_cli_short_number() -> bool:
+	var dst: FixedArray[u8,20]=fixed_new()
+	if ses_cli_count(at: 20, count: 0, edit dst: dst.as_mut_slice())!=21: return false
+	if ses_cli_count(at: 21, count: 0, edit dst: dst.as_mut_slice())!=21: return false
+	if ses_cli_count(at: 19, count: 10, edit dst: dst.as_mut_slice())!=21: return false
+	if ses_cli_count(at: 19, count: 9, edit dst: dst.as_mut_slice())!=20: return false
+	return dst[19]==57
+
+pub fn test_ses_cli_clock_loans() -> bool:
+	var ms: FixedArray[u64,2]=fixed_new()
+	var result: FixedArray[u64,2]=fixed_new()
+	result[0]=23
+	if ses_cli_clock(word: b"+\xff")!= -3: return false
+	if ses_cli_clock_time(cause: b"\x01",accepted: b"\x00\x00",ms: ms.as_slice(),edit result: result.as_mut_slice().take_mut(1)): return false
+	if ses_cli_clock_time(cause: b"\x01\x00",accepted: b"\x00",ms: ms.as_slice(),edit result: result.as_mut_slice().take_mut(1)): return false
+	if ses_cli_clock_time(cause: b"\x01\x00",accepted: b"\x00\x00",ms: ms.as_slice(),edit result: result.as_mut_slice()): return false
+	if ses_cli_clock_time(cause: b"\x01\x00",accepted: b"\x00\x00",ms: ms.as_slice(),edit result: result.as_mut_slice().take_mut(0)): return false
+	if ses_cli_clock_time(cause: b"\x01\x04",accepted: b"\x00\x00",ms: ms.as_slice(),edit result: result.as_mut_slice().take_mut(1)): return false
+	if ses_cli_clock_time(cause: b"\x01\x03",accepted: b"\x00\x02",ms: ms.as_slice(),edit result: result.as_mut_slice().take_mut(1)): return false
+	return result[0]==23
+
+pub fn test_ses_cli_bad_work() -> bool:
+	var tmp: FixedArray[u8,2]=fixed_new()
+	var dst: FixedArray[u8,128]=fixed_new()
+	if ses_cli_released(ticket: 0,target: b"\xff",method: b"",url: b"",forced: false,body: b"",edit scratch: tmp.as_mut_slice(),edit dst: dst.as_mut_slice())!= -2: return false
+	if ses_cli_released(ticket: 0,target: b"",method: b"\xff",url: b"",forced: false,body: b"",edit scratch: tmp.as_mut_slice(),edit dst: dst.as_mut_slice())!= -2: return false
+	if ses_cli_released(ticket: 0,target: b"",method: b"",url: b"\xff",forced: false,body: b"",edit scratch: tmp.as_mut_slice(),edit dst: dst.as_mut_slice())!= -2: return false
+	if ses_cli_quoted(at: 1,s: b"x",edit dst: tmp.as_mut_slice())!=3: return false
+	if ses_cli_quoted(at: 4,s: b"",edit dst: tmp.as_mut_slice())!=4: return false
+	return true
+
+fn ses_cli_bad_result(cp, url, work: Slice[u8], count, end, verdict: u32, named: bool, cause: Slice[u8], width: u32) -> bool:
+	facets fuel
+	var ends: FixedArray[u32,1]=fixed_new()
+	ends[0]=end
+	var tickets: FixedArray[u64,1]=fixed_new()
+	var sizes: FixedArray[u32,3]=fixed_new()
+	var text: FixedArray[u8,128]=fixed_new()
+	var dst: FixedArray[u8,256]=fixed_new()
+	let r=ses_cli_settled_at(checkpoint: cp,url:,work:,ends: ends.as_slice().take(count),cancelled: tickets.as_slice().take(0),verdict:,named:,cause:,edit dst: dst.as_mut_slice(),edit text: text.as_mut_slice(),edit sizes: sizes.as_mut_slice().take_mut(width))
+	return r== -2 and sizes[0]==0 and sizes[1]==0
+
+pub fn test_ses_cli_invalid_result() -> bool:
+	facets fuel
+	if not ses_cli_bad_result(cp: b"",url: b"",work: b"{}",count: 1,end: 2,verdict: 15,named: false,cause: b"",width: 1): return false
+	if not ses_cli_bad_result(cp: b"",url: b"",work: b"{}",count: 1,end: 2,verdict: 15,named: false,cause: b"",width: 3): return false
+	if not ses_cli_bad_result(cp: b"",url: b"",work: b"{}",count: 1,end: 2,verdict: 23,named: false,cause: b"",width: 2): return false
+	if not ses_cli_bad_result(cp: b"",url: b"",work: b"{}",count: 1,end: 2,verdict: 22,named: true,cause: b"",width: 2): return false
+	if not ses_cli_bad_result(cp: b"",url: b"",work: b"{}",count: 1,end: 2,verdict: 15,named: false,cause: b"x",width: 2): return false
+	if not ses_cli_bad_result(cp: b"\xff",url: b"",work: b"{}",count: 1,end: 2,verdict: 15,named: false,cause: b"",width: 2): return false
+	if not ses_cli_bad_result(cp: b"",url: b"\xff",work: b"{}",count: 1,end: 2,verdict: 15,named: false,cause: b"",width: 2): return false
+	if not ses_cli_bad_result(cp: b"",url: b"",work: b"{}",count: 1,end: 2,verdict: 15,named: true,cause: b"\xff",width: 2): return false
+	if not ses_cli_bad_result(cp: b"",url: b"",work: b"\xff\xff",count: 1,end: 2,verdict: 15,named: false,cause: b"",width: 2): return false
+	if not ses_cli_bad_result(cp: b"",url: b"",work: b"{}",count: 1,end: 0,verdict: 15,named: false,cause: b"",width: 2): return false
+	if not ses_cli_bad_result(cp: b"",url: b"",work: b"",count: 1,end: 0,verdict: 15,named: false,cause: b"",width: 2): return false
+	if not ses_cli_bad_result(cp: b"",url: b"",work: b"{}",count: 1,end: 3,verdict: 15,named: false,cause: b"",width: 2): return false
+	if not ses_cli_bad_result(cp: b"",url: b"",work: b"{}",count: 0,end: 2,verdict: 15,named: false,cause: b"",width: 2): return false
+	if not ses_cli_bad_result(cp: b"",url: b"",work: b"{}",count: 1,end: 1,verdict: 15,named: false,cause: b"",width: 2): return false
+	return true
+
+pub fn test_ses_cli_bad_refusal() -> bool:
+	var words: FixedArray[u32,15]=fixed_new()
+	var dst: FixedArray[u8,512]=fixed_new()
+	if ses_cli_refused(kind: 14, number: 0, detail: b"", named: false, host: b"", edit words: words.as_mut_slice().take_mut(14),edit dst: dst.as_mut_slice())!= -2: return false
+	if ses_cli_refused(kind: 9, number: 22, detail: b"", named: false, host: b"", edit words: words.as_mut_slice().take_mut(14),edit dst: dst.as_mut_slice())!= -2: return false
+	if ses_cli_refused(kind: 9, number: 0, detail: b"", named: false, host: b"", edit words: words.as_mut_slice(),edit dst: dst.as_mut_slice())!= -2: return false
+	if ses_cli_refused(kind: 9, number: 0, detail: b"", named: false, host: b"", edit words: words.as_mut_slice().take_mut(13),edit dst: dst.as_mut_slice())!= -2: return false
+	if ses_cli_refused(kind: 6, number: 0, detail: b"", named: false, host: b"web", edit words: words.as_mut_slice().take_mut(14),edit dst: dst.as_mut_slice())!= -2: return false
+	if ses_cli_refused(kind: 6, number: 0, detail: b"", named: true, host: b"\xff", edit words: words.as_mut_slice().take_mut(14),edit dst: dst.as_mut_slice())!= -2: return false
+	if ses_cli_refused(kind: 6, number: 0, detail: b"\xff", named: false, host: b"", edit words: words.as_mut_slice().take_mut(14),edit dst: dst.as_mut_slice())!= -2: return false
+	if ses_cli_size(at: 509,size: 100,edit dst: dst.as_mut_slice())!=513: return false
+	if dst[509]!=0: return false
+	if ses_cli_size(at: 508,size: 16909060,edit dst: dst.as_mut_slice())!=512: return false
+	return dst.as_slice().eq_at(508,b"\x04\x03\x02\x01")
+
+pub fn test_ses_cli_bad_history() -> bool:
+	var words: FixedArray[u64,12]=fixed_new()
+	var empty: FixedArray[u64,1]=fixed_new()
+	var job: FixedArray[u64,8]=fixed_new()
+	var kept: FixedArray[u32,1]=fixed_new()
+	var dst: FixedArray[u8,32]=fixed_new()
+	if ses_cli_turn_refusal(index: 1,commit: b"\xff",edit dst: dst.as_mut_slice())!= -2: return false
+	if ses_cli_turn_refusal(index: 1,commit: b"\"accepted\"",edit dst: dst.as_mut_slice().take_mut(6))!= -1: return false
+	if ses_cli_turn_refusal(index: 1,commit: b"\"accepted\"",edit dst: dst.as_mut_slice().take_mut(10))!= -1: return false
+	job[0]=1
+	if ses_cli_settle(step: 1,ok: true,start: 0,given: false,ticket: 0,turns: words.as_slice().take(12),released: empty.as_slice().take(0),cancelled: empty.as_slice().take(0),records: empty.as_slice().take(0),current: empty.as_slice().take(0),edit job: job.as_mut_slice().take_mut(7),edit kept: kept.as_mut_slice().take_mut(1))!= -2: return false
+	job[0]=2
+	if ses_cli_settle(step: 1,ok: true,start: 0,given: false,ticket: 0,turns: words.as_slice().take(12),released: empty.as_slice().take(0),cancelled: empty.as_slice().take(0),records: empty.as_slice().take(0),current: empty.as_slice().take(0),edit job: job.as_mut_slice().take_mut(8),edit kept: kept.as_mut_slice().take_mut(1))!= -2: return false
+	job[0]=1
+	if ses_cli_settle(step: 1,ok: true,start: 0,given: false,ticket: 0,turns: words.as_slice().take(11),released: empty.as_slice().take(0),cancelled: empty.as_slice().take(0),records: empty.as_slice().take(0),current: empty.as_slice().take(0),edit job: job.as_mut_slice().take_mut(8),edit kept: kept.as_mut_slice().take_mut(1))!= -2: return false
+	words[1]=22
+	job[0]=1
+	if ses_cli_settle(step: 1,ok: true,start: 0,given: false,ticket: 0,turns: words.as_slice().take(12),released: empty.as_slice().take(0),cancelled: empty.as_slice().take(0),records: empty.as_slice().take(0),current: empty.as_slice().take(0),edit job: job.as_mut_slice().take_mut(8),edit kept: kept.as_mut_slice().take_mut(1))!= -2: return false
+	words[1]=0
+	words[2]=2
+	job[0]=1
+	if ses_cli_settle(step: 1,ok: true,start: 0,given: false,ticket: 0,turns: words.as_slice().take(12),released: empty.as_slice().take(0),cancelled: empty.as_slice().take(0),records: empty.as_slice().take(0),current: empty.as_slice().take(0),edit job: job.as_mut_slice().take_mut(8),edit kept: kept.as_mut_slice().take_mut(1))!= -2: return false
+	words[2]=0
+	words[4]=1
+	job[0]=1
+	if ses_cli_settle(step: 1,ok: true,start: 0,given: false,ticket: 0,turns: words.as_slice().take(12),released: empty.as_slice().take(0),cancelled: empty.as_slice().take(0),records: empty.as_slice().take(0),current: empty.as_slice().take(0),edit job: job.as_mut_slice().take_mut(8),edit kept: kept.as_mut_slice().take_mut(1))!= -2: return false
+	words[4]=0
+	words[5]=1
+	job[0]=1
+	if ses_cli_settle(step: 1,ok: true,start: 0,given: false,ticket: 0,turns: words.as_slice().take(12),released: empty.as_slice().take(0),cancelled: empty.as_slice().take(0),records: empty.as_slice().take(0),current: empty.as_slice().take(0),edit job: job.as_mut_slice().take_mut(8),edit kept: kept.as_mut_slice().take_mut(1))!= -2: return false
+	words[5]=0
+	words[10]=1
+	job[0]=1
+	if ses_cli_settle(step: 1,ok: true,start: 0,given: false,ticket: 0,turns: words.as_slice().take(12),released: empty.as_slice().take(0),cancelled: empty.as_slice().take(0),records: empty.as_slice().take(0),current: empty.as_slice().take(0),edit job: job.as_mut_slice().take_mut(8),edit kept: kept.as_mut_slice().take_mut(1))!= -2: return false
+	words[10]=0
+	words[11]=1
+	job[0]=1
+	if ses_cli_settle(step: 1,ok: true,start: 0,given: false,ticket: 0,turns: words.as_slice().take(12),released: empty.as_slice().take(0),cancelled: empty.as_slice().take(0),records: empty.as_slice().take(0),current: empty.as_slice().take(0),edit job: job.as_mut_slice().take_mut(8),edit kept: kept.as_mut_slice().take_mut(1))!= -2: return false
+	words[11]=0
+	job[0]=2
+	if ses_cli_settle(step: 2,ok: true,start: 0,given: false,ticket: 0,turns: words.as_slice().take(12),released: empty.as_slice().take(0),cancelled: empty.as_slice().take(0),records: empty.as_slice().take(0),current: empty.as_slice().take(0),edit job: job.as_mut_slice().take_mut(8),edit kept: kept.as_mut_slice().take_mut(1))!= -2: return false
+	job[4]=3
+	job[0]=2
+	if ses_cli_settle(step: 2,ok: true,start: 0,given: false,ticket: 0,turns: words.as_slice().take(12),released: empty.as_slice().take(0),cancelled: empty.as_slice().take(0),records: empty.as_slice().take(0),current: empty.as_slice().take(0),edit job: job.as_mut_slice().take_mut(8),edit kept: kept.as_mut_slice().take_mut(1))!= -2: return false
+	job[4]=1
+	job[0]=2
+	if ses_cli_settle(step: 2,ok: true,start: 0,given: false,ticket: 0,turns: words.as_slice().take(11),released: empty.as_slice().take(0),cancelled: empty.as_slice().take(0),records: empty.as_slice().take(0),current: empty.as_slice().take(0),edit job: job.as_mut_slice().take_mut(8),edit kept: kept.as_mut_slice().take_mut(1))!= -2: return false
+	job[6]=1
+	job[0]=3
+	if ses_cli_settle(step: 3,ok: true,start: 0,given: false,ticket: 0,turns: words.as_slice().take(12),released: empty.as_slice().take(0),cancelled: empty.as_slice().take(0),records: empty.as_slice().take(0),current: empty.as_slice().take(0),edit job: job.as_mut_slice().take_mut(8),edit kept: kept.as_mut_slice().take_mut(1))!= -2: return false
+	job[6]=0
+	job[7]=1
+	job[0]=3
+	if ses_cli_settle(step: 3,ok: true,start: 0,given: false,ticket: 0,turns: words.as_slice().take(12),released: empty.as_slice().take(0),cancelled: empty.as_slice().take(0),records: empty.as_slice().take(0),current: empty.as_slice().take(0),edit job: job.as_mut_slice().take_mut(8),edit kept: kept.as_mut_slice().take_mut(1))!= -2: return false
+	job[7]=0
+	if ses_cli_filter(tickets: empty.as_slice(),current: empty.as_slice(),fresh: false,edit kept: kept.as_mut_slice().take_mut(0))!= -1: return false
+	if ses_cli_filter(tickets: empty.as_slice(),current: words.as_slice().take(1),fresh: true,edit kept: kept.as_mut_slice())!=0: return false
+	words[0]=1
+	return ses_cli_filter(tickets: empty.as_slice(),current: words.as_slice().take(1),fresh: true,edit kept: kept.as_mut_slice())==1
+
+pub fn test_ses_cli_step_loans() -> bool:
+	var state: FixedArray[u32,6]=fixed_new()
+	var ord: FixedArray[u32,1]=fixed_new()
+	var ids: FixedArray[u64,1]=fixed_new()
+	var dst: FixedArray[u8,48]=fixed_new()
+	var scratch: FixedArray[u8,8]=fixed_new()
+	if ses_cli_step(phase: 0,tag: 0,verdict: 0,reply: false,ok: true,before: ids.as_slice(),after: ids.as_slice(),edit state: state.as_mut_slice().take_mut(5),edit ordinals: ord.as_mut_slice())!= -2: return false
+	if ses_cli_step(phase: 1,tag: 0,verdict: 0,reply: false,ok: true,before: ids.as_slice(),after: ids.as_slice(),edit state: state.as_mut_slice(),edit ordinals: ord.as_mut_slice())!= -2: return false
+	state[0]=6
+	if ses_cli_step(phase: 6,tag: 0,verdict: 0,reply: false,ok: true,before: ids.as_slice(),after: ids.as_slice(),edit state: state.as_mut_slice(),edit ordinals: ord.as_mut_slice())!= -2: return false
+	state[0]=3
+	if ses_cli_step(phase: 3,tag: 7,verdict: 0,reply: false,ok: true,before: ids.as_slice().take(0),after: ids.as_slice(),edit state: state.as_mut_slice(),edit ordinals: ord.as_mut_slice().take_mut(0))!= -1: return false
+	if ses_cli_step(phase: 3,tag: 10,verdict: 0,reply: false,ok: true,before: ids.as_slice(),after: ids.as_slice(),edit state: state.as_mut_slice(),edit ordinals: ord.as_mut_slice())!= -2: return false
+	if ses_cli_step(phase: 3,tag: 7,verdict: 22,reply: false,ok: true,before: ids.as_slice(),after: ids.as_slice(),edit state: state.as_mut_slice(),edit ordinals: ord.as_mut_slice())!= -2: return false
+	state[4]=1
+	if ses_cli_step(phase: 3,tag: 7,verdict: 0,reply: false,ok: true,before: ids.as_slice(),after: ids.as_slice(),edit state: state.as_mut_slice(),edit ordinals: ord.as_mut_slice().take_mut(0))!=4: return false
+	if state[4]!=0: return false
+	if ses_cli_step_fields(kind: 4,engine: false,reason: b"",value: b"",edit scratch: scratch.as_mut_slice(),edit dst: dst.as_mut_slice())!= -2: return false
+	if ses_cli_step_fields(kind: 3,engine: true,reason: b"!",value: b"",edit scratch: scratch.as_mut_slice(),edit dst: dst.as_mut_slice())!= -1: return false
+	if ses_cli_step_fields(kind: 3,engine: true,reason: b"\x80",value: b"",edit scratch: scratch.as_mut_slice(),edit dst: dst.as_mut_slice())!= -2: return false
+	return ses_cli_step_fields(kind: 2,engine: false,reason: b"",value: b"0]",edit scratch: scratch.as_mut_slice(),edit dst: dst.as_mut_slice())== -2

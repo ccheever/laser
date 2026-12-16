@@ -10,7 +10,7 @@ pub fn wake(plan: &Plan) -> Option<Vec<Media>> {
     use exact_plan_analysis::viewport::FIELDS;
     use exact_plan_analysis::viewport_reads::Constant;
     let p = crate::pack::wake(plan);
-    let mut q = vec![0; 2 * p.len()];
+    let mut q = vec![0; crate::room(2 * p.len())];
     let mut reads = vec![0; p.len() + 24];
     let mut dst = vec![0; p.len() + 24];
     let n = loop {
@@ -18,9 +18,9 @@ pub fn wake(plan: &Plan) -> Option<Vec<Media>> {
         if n != u32::MAX {
             break n;
         }
-        q.resize(q.len() * 2, 0);
-        reads.resize(reads.len() * 2, 0);
-        dst.resize(dst.len() * 2, 0);
+        crate::grow(&mut q);
+        crate::grow(&mut reads);
+        crate::grow(&mut dst);
     };
     if dst[0] == 0 {
         return None;

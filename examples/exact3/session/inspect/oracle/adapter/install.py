@@ -49,7 +49,7 @@ def selection(s):
             0=>Ok(answer(client,selected)),
             1=> {
                 let Selection::Absent{reason}=selected else { unreachable!() };
-                Err(explained(ids::SESSION_NO_TARGET, inspect_string(|dst|k::ses_inspect_absent(reason as u32,0,name.as_bytes(),dst))))
+                Err(explained(ids::SESSION_NO_TARGET, parts::text([&name],|slot,dst|k::ses_inspect_absent(reason as u32,0,&slot[0],dst))))
             }
             _=>Err(explained(ids::SESSION_REFUSED,describe(&selected)))
         }
@@ -66,7 +66,7 @@ def selection(s):
     s=replace(s,"            let expected = selected", "            Ok(Subject {",code("present"))
     s=replace(s,"    let text = format!", "    Outcome::new(", """
     let value=describe(&selection);
-    let text=inspect_string(|dst|k::ses_inspect_line_text(value.as_bytes(),dst));
+    let text=parts::text([&value],|slot,dst|k::ses_inspect_line_text(&slot[0],dst));
 """)
     s=s.replace("Query::Deselect)?", "match k::ses_deselect().unwrap() { 1=>Query::Deselect, _=>unreachable!() })?")
     return s
@@ -74,7 +74,7 @@ def selection(s):
 
 def lookup(s):
     s=s.replace('let text = serde_json::to_string_pretty(&nodes).expect("nodes serialize");',
-        'let wire=serde_json::to_vec(&nodes).expect("nodes serialize"); let text=inspect_string(|dst|k::ses_inspect_pretty(&wire,false,dst));')
+        'let wire=serde_json::to_vec(&nodes).map_err(|e|internal(&e.to_string()))?; let text=parts::pretty(&wire,false,parts::PAGE).map_err(|e|internal(&e))?;')
 
     s=replace(s,"fn ios(","pub(super) fn site",'''
 #[path="located.rs"]
@@ -89,8 +89,7 @@ fn ios(host:Option<&str>)->bool {
         ''')
     s=replace(s,"fn position(","fn web_lookup(",code("position"))
     s=replace(s,"let [line, col, end_line","let result = json!",'''
-        let data=located::project(&nodes);
-        let text=inspect_string(|dst|k::ses_inspect_located(file.as_bytes(),position[0],position[1],position[2],position[3],&data,dst));
+        let text=located::render(&file,position,&nodes,parts::PAGE).map_err(|e|internal(&e))?;
         ''')
     s=s.replace('text.trim_end().to_string() + "\\n"','text')
     s=replace(s,') -> Result<contract::DevelopmentTable','fn mapped(',code("development"))
@@ -98,7 +97,7 @@ fn ios(host:Option<&str>)->bool {
     s=s.replace('Some(&mut session))?;', 'Some(&mut session), &at.file, at.line, col)?;')
     s=s.replace('let declared = table.nodes_at(&at.file, at.line, col);','let declared = table;')
     s=replace(s,'    let changed = ||','    if verify {','''
-    let changed=||failure(inspect_string(|dst|k::ses_inspect_failure(0,file.as_bytes(),dst)));''')
+    let changed=||failure(parts::text([&file],|slot,dst|k::ses_inspect_failure(0,&slot[0],dst)));''')
     s=replace(s,'    let table = contract::SourceMap::read_development_table','pub(super) fn inspection',code("declaration"))
     s=s.replace('!["text_color", "row_gap"].contains(&property)','!k::ses_inspect_binding(property.as_bytes()).unwrap()')
     s=s.replace('r.host.and_then(|host| host.split(\'#\').next()) == Some("web")',
@@ -116,15 +115,15 @@ fn ios(host:Option<&str>)->bool {
         Some(host) if route==2=>{
 ''').replace('None if r.target.is_some() => {','None if route==0 => {')
     s=replace(s,'                format!("`{}` produced no node', '        }', """
-                inspect_string(|dst| k::ses_inspect_failure(6,subject.label.as_bytes(),dst))));
+                parts::text([&subject.label],|slot,dst|k::ses_inspect_failure(6,&slot[0],dst))));
 """)
     s=replace(s,'            return Err(no(format!(', '        let route=k::ses_inspect_route', """
-            return Err(no(inspect_string(|dst| k::ses_inspect_failure(4,subject.as_bytes(),dst))));
+            return Err(no(parts::text([&subject],|slot,dst|k::ses_inspect_failure(4,&slot[0],dst))));
         };
-        let absent = || no(inspect_string(|dst| k::ses_inspect_failure(5,subject.as_bytes(),dst)));
+        let absent = || no(parts::text([&subject],|slot,dst|k::ses_inspect_failure(5,&slot[0],dst)));
 """)
     s=replace(s,'                        failure(format!(\n                            "token ', '                    })?;', """
-                        failure(inspect_string(|dst| k::ses_inspect_failure(3,name.as_bytes(),dst)))
+                        failure(parts::text([&name],|slot,dst|k::ses_inspect_failure(3,&slot[0],dst)))
 """)
     return s
 
@@ -132,7 +131,7 @@ fn ios(host:Option<&str>)->bool {
 def studio(s):
     s=s.replace('if request.verb == "studio declare"', 'if k::ses_inspect_start(request.verb.as_bytes()).unwrap()')
     s=replace(s, '                format!(', '            )),', """
-                inspect_string(|dst|k::ses_inspect_pretty(&serde_json::to_vec(&said).expect("wire reply"),true,dst)),
+                parts::pretty(&wire,true,parts::PAGE).map_err(|e|internal(&e))?,
 """)
     s=replace(s, '                let id = match r.code', '                let fix =', """
                 let name=inspect_string(|dst|k::ses_inspect_board_id(r.code as u32,dst));
@@ -142,10 +141,10 @@ def studio(s):
             Ok(said) => {
                 let wire=serde_json::to_vec(&said).map_err(|e|internal(&e.to_string()))?;
                 Ok(Outcome::new(
-""").replace('&serde_json::to_vec(&said).expect("wire reply")','&wire').replace('            )),\n            Err(r)', '            ))},\n            Err(r)')
+""").replace('            )),\n            Err(r)', '            ))},\n            Err(r)')
 
     s=replace(s,'        let op = match','        let said = ask','        let (op,bounds)=board(r)?;')
-    return s.replace('format!("{checkpoint}\\n")','inspect_string(|dst|k::ses_inspect_checkpoint(checkpoint.as_bytes(),dst))')+code("studio")
+    return s.replace('format!("{checkpoint}\\n")','parts::text([&checkpoint],|slot,dst|k::ses_inspect_checkpoint(&slot[0],dst))')+code("studio")
 
 
 def style(s):
@@ -191,7 +190,7 @@ def prepare(tree,work,dest,run):
         f=src/(name+".rs")
         f.write_text(patch(f.read_text()))
     with (src/"cli.rs").open("a") as f: f.write("\n"+code("common"))
-    for name in ("located","trace"):
+    for name in ("located","trace","parts"):
         shutil.copyfile(here/(name+".rs"),src/(name+".rs"))
     (work/"lib.rs").write_text((dest/"inspect.rs").read_text()+'\n#[link(name="inspect",kind="static")] unsafe extern "C" {}\n')
     run("rustc","--edition=2021","-O","--crate-type=rlib","--crate-name=inspect_k","lib.rs","-Lnative="+str(dest),cwd=work)

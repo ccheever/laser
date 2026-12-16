@@ -1,0 +1,4 @@
+// The copy fixture calls the foreign resident and images modules directly.
+pub fn prebuilt_copy_probe(source, destination: u32) -> bool:
+	facets fuel
+	return at_resident_copy_tree(source:,destination:)

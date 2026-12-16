@@ -15,7 +15,7 @@ pub fn after_close<T>(
     let why = left.store_close.as_deref().unwrap_or("").as_bytes();
     // Borrow one short hole for a large field. K supplies both the
     // insertion point and the suffix. No oversized slice crosses FFI.
-    let wide = why.len() > u32::MAX as usize - 1024;
+    let wide = why.len() > 65536;
     let text = if wide { &[][..] } else { why };
     let render = |checked, dst: &mut [u8]| {
         k::ses_after_close(run.is_ok(), closed.is_ok(), checked, &input, text, dst).unwrap()
@@ -33,7 +33,7 @@ pub fn after_close<T>(
     assert_eq!(answer, size);
     if wide && answer.insert != 0 {
         let pos = answer.insert as usize;
-        bytes.splice(pos..pos, why.iter().copied());
+        insert_launch_field(&mut bytes, pos, why);
     }
     match answer.tag {
         1 => Err(run.err().unwrap()),
@@ -41,10 +41,26 @@ pub fn after_close<T>(
         3 => Err(String::from_utf8(bytes).unwrap()),
         0 => {
             let (a, b) = bytes.split_at(answer.first as usize);
-            let messages = [a, b].into_iter().filter(|s| !s.is_empty())
-                .map(|s| String::from_utf8(s.to_vec()).unwrap()).collect();
+            let messages = [a, b]
+                .into_iter()
+                .filter(|s| !s.is_empty())
+                .map(|s| String::from_utf8(s.to_vec()).unwrap())
+                .collect();
             Ok((run?, messages))
         }
         _ => panic!("inconsistent Ended counts"),
+    }
+}
+
+// Loan the destination in pieces too. A code point may straddle loans.
+fn insert_launch_field(out: &mut Vec<u8>, pos: usize, field: &[u8]) {
+    let end = out.len();
+    out.resize(end + field.len(), 0);
+    out.copy_within(pos..end, pos + field.len());
+    let mut offset = 0;
+    for chunk in field.chunks(65536) {
+        let dst = &mut out[pos + offset..pos + offset + chunk.len()];
+        assert!(k::ses_launch_piece(offset as u64, field.len() as u64, chunk, dst).unwrap());
+        offset += chunk.len();
     }
 }

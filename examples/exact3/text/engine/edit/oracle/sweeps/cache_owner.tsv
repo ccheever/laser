@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+cache_owner.lsrk	29	1	!=	==	refused	4	if control.phase!=0 or not te_edit_store(edit bytes:, text:): return false
+cache_owner.lsrk	43	1	control.phase!=1	true	refused	3	if control.phase!=1: return false
+cache_owner.lsrk	58	1	control.phase!=1 or rows.len==0 or dst.len!=3	false	refused	4	if control.phase!=1 or rows.len==0 or dst.len!=3: return false
+cache_owner.lsrk	67	1	!=	==	refused	4	if control.phase!=1 or size!=bytes.len: return false
+cache_owner.lsrk	70	1	present	false	SURVIVED	3	if present:
+cache_owner.lsrk	82	1	!=	==	refused	3	if control.phase!=2 or dst.len!=7: return false
+cache_owner.lsrk	82	1	control.phase!=2 or dst.len!=7	true	refused	3	if control.phase!=2 or dst.len!=7: return false
+cache_owner.lsrk	82	1	or	and	refused	3	if control.phase!=2 or dst.len!=7: return false
+cache_owner.lsrk	82	1	control.phase!=2 or dst.len!=7	false	refused	3	if control.phase!=2 or dst.len!=7: return false
+cache_owner.lsrk	96	1	job.staged==0 and not te_edit_store(edit bytes:, text:)	true	refused	3	if job.staged==0 and not te_edit_store(edit bytes:, text:): return false
+cache_owner.lsrk	98	1	true	false	refused	4	return true
+cache_owner.lsrk	110	1	!=	==	refused	4	if control.phase!=4 or (words.len!=0 and words.len!=11): return false
+cache_owner.lsrk	117	1	control.phase!=4	false	SURVIVED	6	if control.phase!=4: return 0xffffffff
+cache_owner.lsrk	119	1	i==rows.len	false	SURVIVED	6	if i==rows.len: return 0xffffffff
+cache_owner.lsrk	132	1	and	or	refused	4	if control.phase!=4 and control.phase!=5: return -1
+cache_owner.lsrk	133	1	wait.phase==0	false	refused	4	if wait.phase==0: return -1
+cache_owner.lsrk	134	1	job.window<rows.len and job.stop==rows.len	true	refused	2	if job.window<rows.len and job.stop==rows.len:
+cache_owner.lsrk	136	1	not	(removed)	refused	4	if not te_edit_discard(edit leases:, edit released:, edit saved: next_saved, edit rows: next_rows, core: control.core): return -1
+cache_owner.lsrk	144	1	control.phase!=6 or dst.len!=10	true	refused	3	if control.phase!=6 or dst.len!=10: return false
+cache_owner.lsrk	144	1	control.phase!=6 or dst.len!=10	false	refused	4	if control.phase!=6 or dst.len!=10: return false
+cache_owner.lsrk	146	1	job.epoch!=state.epoch and (job.size!=text.len or not te_edit_room(edit bytes:, size: text.len))	false	refused	3	if job.epoch!=state.epoch and (job.size!=text.len or not te_edit_room(edit bytes:, size: text.len)): return false
+cache_owner.lsrk	146	1	or	and	refused	4	if job.epoch!=state.epoch and (job.size!=text.len or not te_edit_room(edit bytes:, size: text.len)): return false
+cache_owner.lsrk	148	1	bytes.len>n	false	SURVIVED	5	while bytes.len>n:
+cache_owner.lsrk	152	1	control.policy==1	true	refused	3	if control.policy==1:
+cache_owner.lsrk	175	1	released.len==0	false	refused	4	if released.len==0: return 0xffffffff
+cache_owner.lsrk	175	1	released.len==0	true	refused	4	if released.len==0: return 0xffffffff
+cache_owner.lsrk	195	1	!=	==	refused	4	if parent!=0xffffffff and parent>=stack.len: return 0xffffffff
+cache_owner.lsrk	195	1	parent!=0xffffffff and parent>=stack.len	false	refused	4	if parent!=0xffffffff and parent>=stack.len: return 0xffffffff
+cache_owner.lsrk	196	1	or	and	refused	3	if direction>1 or culled>1: return 0xffffffff
+cache_owner.lsrk	200	1	==	!=	refused	5	if b.parent==parent and b.node_index==node and b.node_generation==generation and b.align==align and b.style==style and b.direction==direction and as_u32(b.culled)==culled: return i
+cache_owner.lsrk	201	1	not	(removed)	refused	4	if not stack.push(TeInlineBox(parent:, node_index: node, node_generation: generation, align:, style:, direction:, start: 0, end: 0, boundaries: 0, edge_start: 0xffffffff, edge_end: 0xffffffff, culled: as_u8(culled))): return 0xffffffff
+cache_owner.lsrk	201	1	not stack.push(TeInlineBox(parent:, node_index: node, node_generation: generation, align:, style:, direction:, start: 0, end: 0, boundaries: 0, edge_start: 0xffffffff, edge_end: 0xffffffff, culled: as_u8(culled)))	true	refused	4	if not stack.push(TeInlineBox(parent:, node_index: node, node_generation: generation, align:, style:, direction:, start: 0, end: 0, boundaries: 0, edge_start: 0xffffffff, edge_end: 0xffffffff, culled: as_u8(culled))): return 0xffffffff
+cache_owner.lsrk	205	1	false	true	refused	4	if index>=stack.len or dst.len!=7: return false
+cache_owner.lsrk	205	1	>=	>	refused	4	if index>=stack.len or dst.len!=7: return false
+cache_owner.lsrk	205	1	!=	==	refused	4	if index>=stack.len or dst.len!=7: return false
+cache_owner.lsrk	219	1	control.phase!=3 or dst.len!=11 or job.begin>=saved.len	true	refused	4	if control.phase!=3 or dst.len!=11 or job.begin>=saved.len: return false
+cache_owner.lsrk	221	1	==	!=	refused	3	if row.valid==0: return false
+cache_owner.lsrk	221	1	false	true	SURVIVED	3	if row.valid==0: return false
+cache_owner.lsrk	239	1	control.phase!=3 and control.phase!=4	false	refused	4	if control.phase!=3 and control.phase!=4: return 0xffffffff
+cache_owner.lsrk	240	1	wait.phase==0 or wait.ticket==0xfffffffe	true	refused	4	if wait.phase==0 or wait.ticket==0xfffffffe: return 0xffffffff

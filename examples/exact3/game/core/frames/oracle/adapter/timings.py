@@ -7,7 +7,7 @@ import subprocess as sp
 out=Path.cwd()
 game=out/'integrated/game'
 env=os.environ.copy()
-env.update(NOTIFICATIONS_ABI=str(out/'notify/notifications.rs'), CARGO_TARGET_DIR=str(out/'adapter-target'), FRAME_ABI=str(out/'abi/frames.rs'),
+env.update(RUN_ABI=str(out/'runs/live_run.rs'), NOTIFICATIONS_ABI=str(out/'notify/notifications.rs'), CARGO_TARGET_DIR=str(out/'adapter-target'), FRAME_ABI=str(out/'abi/frames.rs'),
            CARGO_ENCODED_RUSTFLAGS=f'-Lnative={out}')
 cargo=sp.check_output(['cargo','build','--offline','--locked','--release','-p','exact-game-core',
                           '--message-format=json'],cwd=game,env=env,text=True)

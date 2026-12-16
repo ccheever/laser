@@ -9,12 +9,12 @@
       "$LASER verify $TMPDIR/rows.lsrk --lean --target=wasm32 --json"
     ],
     "native64": {
-      "approved": 697,
-      "residual": 508
+      "approved": 795,
+      "residual": 551
     },
     "wasm32": {
-      "approved": 697,
-      "residual": 508
+      "approved": 795,
+      "residual": 551
     }
   },
   "rung2": {
@@ -26,21 +26,20 @@
       "node oracle/wasm.js $TMPDIR/replay.wasm",
       "cd $RUST_TREE && cargo test --offline --locked --release -p exact-store-web --lib -- --include-ignored --test-threads=1 --nocapture checks::rows:: checks::replay_law::"
     ],
-    "tests": 45,
+    "tests": 50,
     "arms": [
       "native-o3",
       "native-asan-ubsan",
       "pilot"
     ],
-    "wasm32_passed": 45,
-    "vectors": 35,
-    "replay_sha256": "db6898ba388edcd9d14a32f357838addc6112e8d8199534f599e51579d9f431d",
+    "wasm32_passed": 50,
+    "vectors": 39,
+    "replay_sha256": "faf350f12c3ba15f7c50cc07acb28aea812df7fa192d992e1592643efaea3ffd",
     "history": {
       "cases": 10,
       "lines": 55
     },
     "repeat_mutations": [
-      "python3 -B oracle/seeds.py",
       "./check.sh sweep"
     ],
     "seeds_refused": [
@@ -83,21 +82,67 @@
       "replay_history",
       "prefix_width",
       "work_carry",
-      "histogram_tail"
+      "histogram_tail",
+      "M1_at",
+      "M2_seek",
+      "M3_tail",
+      "M4_emit",
+      "M5_buffer",
+      "M6_work",
+      "M7_split",
+      "M8_exhausted",
+      "M9_length",
+      "M10_open",
+      "M11_entries",
+      "M12_kept",
+      "first_page",
+      "first_handle",
+      "accumulate_bytes",
+      "keep_longest",
+      "prior_histogram",
+      "odd_run_forced",
+      "odd_run_boundary"
     ],
+    "directed_sha256": "d8628e14d105cac566a22b64b9573a6a219d69a960ef3784d5416c77d6f59355",
     "kmutate": {
-      "sha256": "bde13f1e5f829e68ec95bfba0e3513e1f36848d7a484df75ebcb4d8634da5743",
+      "sha256": "a96740054fb2ff594e84d72306bb4128045d0a118b72912482a8a732b3682396",
       "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+      "inputs": {
+        "../vendor/api/utf8.lsrk": "1874fe962a979d18e6b3658bfd55ec76a5b1df56e45ba49b1b13c1b28986cf09",
+        "../vendor/api/bytes.lsrk": "307b7c13f43576a5ca744cf854a22bb3956b57c268cb63523ca6c3bfb05d1b09",
+        "../vendor/api/api.lsrk": "ae2324a4f00f59ccbdc99e07511670fc917a16664725399df3fca1500afc7fbe",
+        "../vendor/api/batch.lsrk": "ba49a1b79fcabe6761b62ab6691c2e404c4891f39e658703ab20b16bb492bcf9",
+        "../vendor/files/utf8.lsrk": "c9671352afa67e0ac9cfdad7e364c85fcfe98dd0fd1b58acba3dfe9a316987d9",
+        "../vendor/files/files.lsrk": "823af41f968bcca2b232b456b2b072675283eafa5ee6662cfcb6c1b7ee7c9ba6",
+        "../types.lsrk": "f879e2c7bc63d32df48346597f1b929fcbd70afaa0f6ae7f084ef556ab8e73b1",
+        "../A/crc.lsrk": "26aeeec64fab11e1de1390ad537163327d7ecaa94096095c686082319079cb4e",
+        "../A/eight.lsrk": "f4aa4675c4e9187cb5cf6bb497e2b22bdcc009f0fb70bddefac31b54fb287718",
+        "../A/format.lsrk": "0dc56d23c6e17b6169401560115e18caaccade8cfc76ba9bfc084688e5a2e1d6",
+        "../A/header.lsrk": "4aa8ce5deb1f0baacd978262d6a2bd4116ee34bafef39cc54623a0008b6a929b",
+        "../A/manifest.lsrk": "30656c0f86465d89525333ccc2f99c87c9dc62a884388cc7eb2df43d63a5016d",
+        "../A/layout.lsrk": "f0ac11ce361a8070e60b9d98dcdd6b10e0ef366c980648fda398ebde693c7331",
+        "../A/slot.lsrk": "5d13665c4ad17c33f33f4812e63eb9303efb457b7f8cb0a10820e67ed32431ff",
+        "../A/heads.lsrk": "8704870b54f0bd6dc241b4ed743f6952341d54346798fe3132ece1ba506c7ce5",
+        "../A/work.lsrk": "d59da4436d297429a4d57614753433edd7d705ffe38cd36ee5241d3fc3608ebe",
+        "rows.lsrk": "eff8ddb263048770e2d132f17f2ad7cbf843e9122ac9c6d6034e1f8bc21e4f03",
+        "order.lsrk": "7c2f4249d59d414d3de2d2bb5531c71e10d71a64cba7f79e9077e385dec6212d",
+        "oracle/loans.lsrk": "503cca6b23c1fe5c08601a29f2cb8096e4e170195ef21dab7c4c6fdbd1f31c0a",
+        "oracle/replay.lsrk": "4869646f4142a97ba00fa862c402d60253e08884c27a3a4b674532d1b81beee1",
+        "oracle/vectors.lsrk": "5f82849bf7fa54da6e957467754ef12c2233fa76a190f82badc42f966957c225",
+        "oracle/mutant.py": "247fe1fa7b32672f14122503245d90017424f5d76fbde047817e1745aada0612",
+        "oracle/wasm.js": "8c22479ea7d850bf2a6626ff619e1b35198d611df20da5519298686dcf85d2d0",
+        "oracle/seeds.py": "210fd2c75eb543f075dd1ab66364f5655d3c58998401ee09f6457e540d57a11f"
+      },
       "results": {
         "rows": {
           "refused": 37,
           "equivalent": 3,
-          "tsv": "052ba4c5627586058782a38cabdf1142b230e06433de8373cfc3a0fd997c55c3"
+          "tsv": "b221db6a6cbc2e130eb3c5b052c464aa0eae38424fb9056bdff5335f91f8f599"
         },
         "order": {
-          "refused": 39,
-          "equivalent": 1,
-          "tsv": "f762bb05a22c7e3639acf7992bd1a36be207fbe4b9c298a9d5afeca49cfa1b4e"
+          "refused": 40,
+          "equivalent": 0,
+          "tsv": "da9c2d423c6283f45c9b69a04c4c3b2818a1adfc8e805d7db8b57f646801aab9"
         }
       }
     }
@@ -121,8 +166,12 @@
         "debug_assertions": "no",
         "passed": [
           "generated",
+          "order_after_apply",
+          "order_twice",
           "overflow_policy",
-          "refusals"
+          "refusals",
+          "split_boundary",
+          "varied_batches"
         ]
       },
       "no": {
@@ -130,8 +179,12 @@
         "debug_assertions": "yes",
         "passed": [
           "generated",
+          "order_after_apply",
+          "order_twice",
           "overflow_policy",
-          "refusals"
+          "refusals",
+          "split_boundary",
+          "varied_batches"
         ]
       }
     },
@@ -252,7 +305,7 @@
   },
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
-  "sha256": "15a005292070c1c7df2ade25d6bc01f94b117d23a9a1f8d4bd3dc367383edd44",
+  "sha256": "30ecc8c0e978c81ac3c3012606337aa85618046e14cd0653708f57fac585260e",
   "group": "B",
   "sources": [
     "../vendor/api/utf8.lsrk",
@@ -282,7 +335,7 @@
       "status": "complete",
       "rung": 3,
       "k_paths": "rows.lsrk order.lsrk",
-      "notes": "K controls buffers, handle pages, replay, accounting and readers. Rust lends storage and releases it on drop.",
+      "notes": "K controls buffers, handle pages, replay append, accounting and readers. Rust lends Vec storage and releases it on drop.",
       "sha256": "7bc3a8f94874996637255c6b697d1c3d44cd9bd0ec54e14404bcdc32dd85fe32"
     },
     {

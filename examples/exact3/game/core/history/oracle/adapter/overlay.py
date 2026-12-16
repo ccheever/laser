@@ -63,6 +63,8 @@ section('        self.paused = self.args_paused;', '\n    }', '''        let mut
         self.paused = state.paused;
         self.folded = state.folded;''')
 section('    fn unpaused_steps(', '    fn step_settings(', Path(__file__).with_name('step.rs').read_text() + '\n')
+replace('            scopes.bake = (calls.look_bake)().map_err(SimError::InitialContent)?;',
+        Path(__file__).with_name('bake.rs').read_text())
 section('        if let Some(install) = resources {', '    /// A simulation over a world',
         Path(__file__).with_name('setup.rs').read_text() + '\n')
 section('        self.changing("`edit`"', '    /// The last tick that can no longer',

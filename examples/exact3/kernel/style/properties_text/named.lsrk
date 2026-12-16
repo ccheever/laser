@@ -1,0 +1,44 @@
+from "types.lsrk" import KsDecorations, KsDecorationsRange, KsDecorationSpan, KsResolved, KsSpanEdit
+
+// The staging buffer starts with the app ranges. Compact only towards
+// the front. A retained index addresses the original name even when
+// adjacent names are identical. No changes survive a short output.
+@export_abi
+pub fn ks_decorations_resolve(change: Slice[u32],edit spans: Slice[u64],edit names: Slice[u32]) -> KsResolved:
+	let invalid=KsResolved(provisional: SC_NONE,first: 0,count: 0)
+	if change.len<6 or change[5]>1 or names.len<spans.len: return invalid
+	let delta=KsSpanEdit(start: change[0],oldEnd: change[1],newEnd: change[2])
+	if delta.start>delta.oldEnd or delta.start>delta.newEnd: return invalid
+	if delta.oldEnd>change[3] or delta.newEnd>change[4]: return invalid
+	if change[3]-delta.oldEnd!=change[4]-delta.newEnd: return invalid
+	let app=KsDecorations(value: 0,first: 0,count: spans.len)
+	if not ks_pt_resolve(change:,edit spans:): return invalid
+	var n: u32=0
+	for i in 0..<app.count:
+		let pair=spans[i]
+		if pair==0: continue
+		let bounds=KsDecorationsRange(start: as_u32(pair),end: as_u32(pair>>32))
+		let row=KsDecorationSpan(name: i,start: bounds.start,end: bounds.end)
+		names[n]=row.name
+		spans[n]=as_u64(row.start)|(as_u64(row.end)<<32)
+		n+=1
+	return KsResolved(provisional: change[5],first: 0,count: n)
+
+// Copy into a fresh slot. Neither the app record nor the resolved
+// record borrows storage from the other after publication.
+@export_abi
+pub fn ks_pt_copy_text(s: Slice[u8],edit dst: Slice[u8]) -> bool:
+	if dst.len<s.len or not num_utf8(s): return false
+	for i in 0..<s.len: dst[i]=s[i]
+	return true
+
+// Source slot zero is the app's original string. Its spans are lent
+// in precedence order. A result refers to those names only until the
+// caller materializes the independent copies with ks_pt_copy_text.
+@export_abi
+pub fn ks_decorations_reconcile(before,after: Slice[u8],edit spans: Slice[u64],edit names: Slice[u32]) -> KsResolved:
+	facets fuel
+	var change: FixedArray[u32,6]=fixed_new()
+	if not ks_pt_edit(before:,after:,edit dst: change.as_mut_slice()):
+		return KsResolved(provisional: SC_NONE,first: 0,count: 0)
+	return ks_decorations_resolve(change: change.as_slice(),edit spans:,edit names:)

@@ -5,6 +5,36 @@ All history-specific records are private to the ordered join.
 
 ## For the lead
 
+Checkpoints — Root handles now select the saved resource set by slot
+and generation. Queue checks the retained trace window. A checkpoint
+pins the event batch before publishing its copied directory. Factory
+gates authenticate Tally callbacks in the page fixture, with a new
+world on open. The live Rust adapter still requires a provider-owned
+pin table for Store, World and Input that exposes the same generations
+and typed allocations to each callback. The six registered capability
+bodies lack Door, Follow and Stranger, their page costs, and Follow's
+reader release. Preserve unwind completion and the unresolved suffix.
+
+Poison — The retry fixture now retains an independent Touchy row through
+the shared overlay root, closes its ticket and checks restart. The
+fixed orthographic rig projects Brittle's position for the tested ticks.
+The private projection accepts ticks through u32. Brittle sets a camera
+directly and its real callback can unwind. RigSlot currently supplies
+Counter and two Inset bodies. Full replay needs the direct ViewTick
+camera path, multiple prior overlay values and the actual panic and
+drop completions from the registered games.
+
+Simulation — After pause validation K selects the static listing or
+propagates the callback refusal. Rust still produces the original
+Fragment and obtains the game-specific description digest. A custom
+unchecked listing retains its original reader if the K directory
+rejects its layout. The closed load path now uses a single borrowed
+Pending directory and a retained batch for content edits. Source checks
+precede the Blob makers and the installed session owns active and
+pending claims. Arbitrary games still need a shared event batch behind
+the public held_moves Vec and borrowed iterators, concrete non-Blob
+resolvers and install hooks, and typed Bake and About registrations.
+
 Checkpoints — Blob and the queued sealed edit now share immutable
 roots on capture and open. Seen clones on first write. The detached
 fixture uses the shared restore status to preserve unchanged revisions

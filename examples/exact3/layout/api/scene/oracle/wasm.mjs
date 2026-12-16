@@ -55,9 +55,16 @@ function diff([_,old,root,cost,rows,edges,want]){
   const n=edges.length/3+2
   const s=words(22), ops=words(n*88)
   call("scene_job",s,0,old,root)
-  // K sizes the page pool, as the adapter does. The bound is loose, so
-  // cap it as the K replay does (oracle/replay.py).
-  const pool=Math.min(call("scene_page_words",words(rows)),262144)
+  // The fixed-loan protocol needs the whole page pool up front. Bound it
+  // as the K replay does (page_words in oracle/replay.py), capped alike.
+  let bound=257
+  for(let i=0;i<rows.length;i+=26){
+    const at=Number(BigInt(rows[i])&255n)
+    let cap=1
+    while(cap<=at) cap*=2
+    bound+=2*cap+1
+  }
+  const pool=Math.min(bound,262144)
   const args=[s,words(rows),words(edges),words(0),words(n*4),words(81+n*16),words(pool),words(n*8),words(n*2),ops,words(n*2)]
   for(let i=0;i<=cost+1;i++){
     s.array[12]=BigInt(i!==0)

@@ -2,8 +2,8 @@
   "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
-  "host": "macOS-27.2.1-arm64-arm-64bit",
-  "source_sha256": "1736eb591bb5fd19d6c8931120bd794d9f9f5d14334549acbcd6ae4a130460dd",
+  "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
+  "source_sha256": "b9800d205af14eeca61d4c0b73a746514f884401b7fd33336de3ddd7b39f8273",
   "commands": [
     {
       "command": "$LASER verify unit.lsrk --lean --json --target=native64",
@@ -238,6 +238,238 @@
       "exit": 1
     },
     {
+      "command": "$LASER build tests.lsrk --release --lean --target=wasm32 -o tests.wasm",
+      "exit": 0
+    },
+    {
+      "command": "node $root/oracle/schedule/wasm.js",
+      "exit": 1
+    },
+    {
+      "command": "$LASER build tests.lsrk --release --lean --target=wasm32 -o tests.wasm",
+      "exit": 0
+    },
+    {
+      "command": "node $root/oracle/schedule/wasm.js",
+      "exit": 1
+    },
+    {
+      "command": "$LASER build tests.lsrk --release --lean --target=wasm32 -o tests.wasm",
+      "exit": 0
+    },
+    {
+      "command": "node $root/oracle/schedule/wasm.js",
+      "exit": 1
+    },
+    {
+      "command": "$LASER build tests.lsrk --release --lean --target=wasm32 -o tests.wasm",
+      "exit": 0
+    },
+    {
+      "command": "node $root/oracle/schedule/wasm.js",
+      "exit": 1
+    },
+    {
+      "command": "$LASER build tests.lsrk --release --lean --target=wasm32 -o tests.wasm",
+      "exit": 0
+    },
+    {
+      "command": "node $root/oracle/schedule/wasm.js",
+      "exit": 1
+    },
+    {
+      "command": "$LASER build tests.lsrk --release --lean --target=wasm32 -o tests.wasm",
+      "exit": 0
+    },
+    {
+      "command": "node $root/oracle/schedule/wasm.js",
+      "exit": 1
+    },
+    {
+      "command": "$LASER build tests.lsrk --release --lean --target=wasm32 -o tests.wasm",
+      "exit": 0
+    },
+    {
+      "command": "node $root/oracle/schedule/wasm.js",
+      "exit": 1
+    },
+    {
+      "command": "$LASER build tests.lsrk --release --lean --target=wasm32 -o tests.wasm",
+      "exit": 0
+    },
+    {
+      "command": "node $root/oracle/schedule/wasm.js",
+      "exit": 1
+    },
+    {
+      "command": "$LASER build tests.lsrk --release --lean --target=wasm32 -o tests.wasm",
+      "exit": 0
+    },
+    {
+      "command": "node $root/oracle/schedule/wasm.js",
+      "exit": 1
+    },
+    {
+      "command": "$LASER build tests.lsrk --release --lean --target=wasm32 -o tests.wasm",
+      "exit": 0
+    },
+    {
+      "command": "node $root/oracle/schedule/wasm.js",
+      "exit": 1
+    },
+    {
+      "command": "$LASER build tests.lsrk --release --lean --target=wasm32 -o tests.wasm",
+      "exit": 0
+    },
+    {
+      "command": "node $root/oracle/schedule/wasm.js",
+      "exit": 1
+    },
+    {
+      "command": "$LASER build tests.lsrk --release --lean --target=wasm32 -o tests.wasm",
+      "exit": 0
+    },
+    {
+      "command": "node $root/oracle/schedule/wasm.js",
+      "exit": 1
+    },
+    {
+      "command": "$LASER build tests.lsrk --release --lean --target=wasm32 -o tests.wasm",
+      "exit": 0
+    },
+    {
+      "command": "node $root/oracle/schedule/wasm.js",
+      "exit": 1
+    },
+    {
+      "command": "$LASER build tests.lsrk --release --lean --target=wasm32 -o tests.wasm",
+      "exit": 0
+    },
+    {
+      "command": "node $root/oracle/schedule/wasm.js",
+      "exit": 1
+    },
+    {
+      "command": "$LASER build tests.lsrk --release --lean --target=wasm32 -o tests.wasm",
+      "exit": 0
+    },
+    {
+      "command": "node $root/oracle/schedule/wasm.js",
+      "exit": 1
+    },
+    {
+      "command": "$LASER build tests.lsrk --release --lean --target=wasm32 -o tests.wasm",
+      "exit": 0
+    },
+    {
+      "command": "node $root/oracle/schedule/wasm.js",
+      "exit": 1
+    },
+    {
+      "command": "$LASER build tests.lsrk --release --lean --target=wasm32 -o tests.wasm",
+      "exit": 0
+    },
+    {
+      "command": "node $root/oracle/schedule/wasm.js",
+      "exit": 1
+    },
+    {
+      "command": "$LASER build tests.lsrk --release --lean --target=wasm32 -o tests.wasm",
+      "exit": 0
+    },
+    {
+      "command": "node $root/oracle/schedule/wasm.js",
+      "exit": 1
+    },
+    {
+      "command": "$LASER build tests.lsrk --release --lean --target=wasm32 -o tests.wasm",
+      "exit": 0
+    },
+    {
+      "command": "node $root/oracle/schedule/wasm.js",
+      "exit": 1
+    },
+    {
+      "command": "$LASER build tests.lsrk --release --lean --target=wasm32 -o tests.wasm",
+      "exit": 0
+    },
+    {
+      "command": "node $root/oracle/schedule/wasm.js",
+      "exit": 1
+    },
+    {
+      "command": "$LASER build tests.lsrk --release --lean --target=wasm32 -o tests.wasm",
+      "exit": 0
+    },
+    {
+      "command": "node $root/oracle/schedule/wasm.js",
+      "exit": 1
+    },
+    {
+      "command": "$LASER build tests.lsrk --release --lean --target=wasm32 -o tests.wasm",
+      "exit": 0
+    },
+    {
+      "command": "node $root/oracle/schedule/wasm.js",
+      "exit": 1
+    },
+    {
+      "command": "$LASER build tests.lsrk --release --lean --target=wasm32 -o tests.wasm",
+      "exit": 0
+    },
+    {
+      "command": "node $root/oracle/schedule/wasm.js",
+      "exit": 1
+    },
+    {
+      "command": "$LASER build tests.lsrk --release --lean --target=wasm32 -o tests.wasm",
+      "exit": 0
+    },
+    {
+      "command": "node $root/oracle/schedule/wasm.js",
+      "exit": 1
+    },
+    {
+      "command": "$LASER build tests.lsrk --release --lean --target=wasm32 -o tests.wasm",
+      "exit": 0
+    },
+    {
+      "command": "node $root/oracle/schedule/wasm.js",
+      "exit": 1
+    },
+    {
+      "command": "$LASER build tests.lsrk --release --lean --target=wasm32 -o tests.wasm",
+      "exit": 0
+    },
+    {
+      "command": "node $root/oracle/schedule/wasm.js",
+      "exit": 1
+    },
+    {
+      "command": "$LASER build tests.lsrk --release --lean --target=wasm32 -o tests.wasm",
+      "exit": 0
+    },
+    {
+      "command": "node $root/oracle/schedule/wasm.js",
+      "exit": 1
+    },
+    {
+      "command": "$LASER build tests.lsrk --release --lean --target=wasm32 -o tests.wasm",
+      "exit": 0
+    },
+    {
+      "command": "node $root/oracle/schedule/wasm.js",
+      "exit": 1
+    },
+    {
+      "command": "$LASER build tests.lsrk --release --lean --target=wasm32 -o tests.wasm",
+      "exit": 0
+    },
+    {
+      "command": "node $root/oracle/schedule/wasm.js",
+      "exit": 1
+    },
+    {
       "command": "rustc --version",
       "exit": 0
     }
@@ -245,28 +477,33 @@
   "rungs": {
     "1": {
       "native64": {
-        "verified_fns": 18,
-        "lean_total_sites": 25,
-        "lean_approved_sites": 25,
-        "residual_sites": 0
+        "verified_fns": 34,
+        "lean_total_sites": 99,
+        "lean_approved_sites": 80,
+        "residual_sites": 19
       },
       "wasm32": {
-        "verified_fns": 18,
-        "lean_total_sites": 25,
-        "lean_approved_sites": 25,
-        "residual_sites": 0
+        "verified_fns": 34,
+        "lean_total_sites": 99,
+        "lean_approved_sites": 80,
+        "residual_sites": 19
       }
     },
     "2": {
       "cases": {
+        "placed": 25,
         "depth": 972,
         "share": 648,
+        "colours": 384,
+        "walk": 256,
+        "admit": 256,
+        "uniforms": 20,
         "sample": 1024,
         "report": 64
       },
       "native_arms": 3,
-      "tests": 30,
-      "wasm": 30,
+      "tests": 49,
+      "wasm": 49,
       "refused": [
         "draw",
         "words",
@@ -292,27 +529,457 @@
         "tick",
         "bone",
         "empty",
-        "detach"
-      ]
+        "detach",
+        "placed",
+        "layer",
+        "tint",
+        "colours",
+        "publish",
+        "new_target",
+        "clear",
+        "step",
+        "compat",
+        "sample_kind",
+        "schedule",
+        "totals",
+        "draw_count",
+        "scope",
+        "rollover",
+        "empty_report",
+        "retire_key",
+        "world",
+        "camera",
+        "phase",
+        "schedule_geometry",
+        "post",
+        "dimensions",
+        "blend",
+        "geometry",
+        "upload",
+        "matrix",
+        "instance",
+        "all_reads"
+      ],
+      "sweep": {
+        "results": "360905651840366ddc05d631287f5ccb925ba2b40303b87737817b2e4d7b105e",
+        "identity": "67252f026dc49c8bdc1606cf5ba505f9a4a5a38b03e118b04506e49285f75730",
+        "counts": {
+          "refused": 291,
+          "SURVIVED": 3
+        },
+        "command": "./check.sh sweep"
+      }
     },
     "3": {
-      "archive_sha256": "ba0acf46230680f82d3dd2b6dd80e17d13f1f3e26c8eb9731a707f1a90b9827f",
-      "programs": 38,
-      "packages": {
-        "exact_game_render_core": {
-          "passed": 500,
-          "ignored": 8
+      "commands": [
+        {
+          "command": "rustc --edition=2021 -O --crate-type=rlib --crate-name rc_ffi_91a63f10be1e27d9 $work/witness.rs -Lnative=$work -lstatic=joined -o $CARGO_TARGET_DIR/rc-ffi/librc_ffi_91a63f10be1e27d9.rlib",
+          "exit": 0,
+          "log": null
         },
+        {
+          "command": "rustc --edition=2021 --extern k=$CARGO_TARGET_DIR/rc-ffi/librc_ffi_91a63f10be1e27d9.rlib $work/constant.rs -o $work/constant",
+          "exit": 0,
+          "log": null
+        },
+        {
+          "command": "./constant",
+          "exit": 0,
+          "log": null
+        },
+        {
+          "command": "cargo test --offline --locked --no-fail-fast -p exact-game-render-core -p exact-game-2d -- --test-threads=2 --show-output",
+          "exit": 101,
+          "log": "adapter.log"
+        },
+        {
+          "command": "cargo test --offline --locked --no-fail-fast -p exact-game-render-core -p exact-game-2d -- --test-threads=2 --show-output",
+          "exit": 101,
+          "log": "stock.log"
+        },
+        {
+          "command": "cargo test --offline --locked -p exact-game-scenario -- --show-output --test-threads=2",
+          "exit": 0,
+          "log": "scenario.log"
+        },
+        {
+          "command": "$CARGO_TARGET_DIR/frame-integrated/debug/build/exact-game-render-core/def762a73d1047ab/out/suite-def762a73d1047ab --test-threads=1 --show-output hostless:: arena:: defects:: passes:: producer_time:: draw_builder_example",
+          "exit": 101,
+          "log": "trace.log"
+        },
+        {
+          "command": "$CARGO_TARGET_DIR/frame-integrated/debug/build/exact-game-render-core/def762a73d1047ab/out/suite-def762a73d1047ab --exact arena::a_steady_frame_does_not_reallocate_its_arena",
+          "exit": 101,
+          "log": "skip-rc_draw_new.log"
+        },
+        {
+          "command": "$CARGO_TARGET_DIR/frame-integrated/debug/build/exact-game-render-core/def762a73d1047ab/out/suite-def762a73d1047ab --exact arena::a_steady_frame_does_not_reallocate_its_arena",
+          "exit": 101,
+          "log": "skip-rc_draw_words.log"
+        },
+        {
+          "command": "$CARGO_TARGET_DIR/frame-integrated/debug/build/exact-game-render-core/def762a73d1047ab/out/suite-def762a73d1047ab --exact passes::attachments::a_changed_encoded_pass_is_asked_again_at_its_frame",
+          "exit": 101,
+          "log": "skip-rc_depth_ops.log"
+        },
+        {
+          "command": "$CARGO_TARGET_DIR/frame-integrated/debug/build/exact-game-render-core/def762a73d1047ab/out/suite-def762a73d1047ab --exact passes::attachments::a_changed_encoded_pass_is_asked_again_at_its_frame",
+          "exit": 101,
+          "log": "skip-rc_depth_live.log"
+        },
+        {
+          "command": "$CARGO_TARGET_DIR/frame-integrated/debug/build/exact-game-render-core/def762a73d1047ab/out/suite-def762a73d1047ab --exact arena::a_steady_frame_does_not_reallocate_its_arena",
+          "exit": 101,
+          "log": "skip-rc_plan_emits.log"
+        },
+        {
+          "command": "$CARGO_TARGET_DIR/frame-integrated/debug/build/exact-game-render-core/def762a73d1047ab/out/suite-def762a73d1047ab --exact passes::attachments::a_changed_encoded_pass_is_asked_again_at_its_frame",
+          "exit": 101,
+          "log": "skip-rc_plan_read.log"
+        },
+        {
+          "command": "$CARGO_TARGET_DIR/frame-integrated/debug/build/exact-game-render-core/def762a73d1047ab/out/suite-def762a73d1047ab --exact arena::a_steady_frame_does_not_reallocate_its_arena",
+          "exit": 101,
+          "log": "skip-rc_frame_copy.log"
+        },
+        {
+          "command": "$CARGO_TARGET_DIR/frame-integrated/debug/build/exact-game-render-core/def762a73d1047ab/out/suite-def762a73d1047ab --exact arena::a_steady_frame_does_not_reallocate_its_arena",
+          "exit": 101,
+          "log": "skip-rc_frame_msaa.log"
+        },
+        {
+          "command": "$CARGO_TARGET_DIR/frame-integrated/debug/build/exact-game-render-core/def762a73d1047ab/out/suite-def762a73d1047ab --exact arena::a_steady_frame_does_not_reallocate_its_arena",
+          "exit": 101,
+          "log": "skip-rc_frame_no_depth.log"
+        },
+        {
+          "command": "$CARGO_TARGET_DIR/frame-integrated/debug/build/exact-game-render-core/def762a73d1047ab/out/suite-def762a73d1047ab --exact arena::a_steady_frame_does_not_reallocate_its_arena",
+          "exit": 101,
+          "log": "skip-rc_frame_stamp.log"
+        },
+        {
+          "command": "$CARGO_TARGET_DIR/frame-integrated/debug/build/exact-game-render-core/def762a73d1047ab/out/suite-def762a73d1047ab --exact defects::a_view_that_was_never_drawn_wants_a_frame_whatever_another_shows",
+          "exit": 101,
+          "log": "skip-rc_frame_wants.log"
+        },
+        {
+          "command": "$CARGO_TARGET_DIR/frame-integrated/debug/build/exact-game-render-core/def762a73d1047ab/out/suite-def762a73d1047ab --exact passes::attachments::a_pixel_grid_the_view_cannot_fit_is_refused_and_keeps_the_working_grid",
+          "exit": 101,
+          "log": "skip-rc_virtual_rect.log"
+        },
+        {
+          "command": "$CARGO_TARGET_DIR/frame-integrated/debug/build/exact-game-render-core/def762a73d1047ab/out/suite-def762a73d1047ab --exact producer_time::seeded_early_producer_deadline_is_refused",
+          "exit": 101,
+          "log": "skip-rc_report_tick.log"
+        },
+        {
+          "command": "$CARGO_TARGET_DIR/frame-integrated/debug/build/exact-game-render-core/def762a73d1047ab/out/suite-def762a73d1047ab --exact passes::a_strip_of_two_bones_is_drawn_between_its_last_two_ticks",
+          "exit": 101,
+          "log": "skip-rc_report_bone.log"
+        },
+        {
+          "command": "$CARGO_TARGET_DIR/frame-integrated/debug/build/exact-game-render-core/def762a73d1047ab/out/suite-def762a73d1047ab --exact defects::a_pose_that_is_removed_is_drawn_at_the_identity_in_both_generations",
+          "exit": 101,
+          "log": "skip-rc_report_visit.log"
+        },
+        {
+          "command": "$CARGO_TARGET_DIR/frame-integrated/debug/build/exact-game-render-core/def762a73d1047ab/out/suite-def762a73d1047ab --exact defects::nothing_accumulates_across_a_thousand_targets_made_and_retired",
+          "exit": 101,
+          "log": "skip-rc_retire_action.log"
+        },
+        {
+          "command": "$CARGO_TARGET_DIR/frame-integrated/debug/build/exact-game-render-core/def762a73d1047ab/out/suite-def762a73d1047ab --exact defects::a_pose_that_is_removed_is_drawn_at_the_identity_in_both_generations",
+          "exit": 101,
+          "log": "skip-rc_placed_new.log"
+        },
+        {
+          "command": "$CARGO_TARGET_DIR/frame-integrated/debug/build/exact-game-render-core/def762a73d1047ab/out/suite-def762a73d1047ab --exact defects::a_pose_that_is_removed_is_drawn_at_the_identity_in_both_generations",
+          "exit": 101,
+          "log": "skip-rc_placed_layer.log"
+        },
+        {
+          "command": "$CARGO_TARGET_DIR/frame-integrated/debug/build/exact-game-render-core/def762a73d1047ab/out/suite-def762a73d1047ab --exact defects::a_pose_that_is_removed_is_drawn_at_the_identity_in_both_generations",
+          "exit": 101,
+          "log": "skip-rc_placed_tint.log"
+        },
+        {
+          "command": "$CARGO_TARGET_DIR/frame-integrated/debug/build/exact-game-render-core/def762a73d1047ab/out/suite-def762a73d1047ab --exact passes::attachments::a_changed_encoded_pass_is_asked_again_at_its_frame",
+          "exit": 101,
+          "log": "skip-rc_plan_target.log"
+        },
+        {
+          "command": "$CARGO_TARGET_DIR/frame-integrated/debug/build/exact-game-render-core/def762a73d1047ab/out/suite-def762a73d1047ab --exact passes::attachments::a_changed_encoded_pass_is_asked_again_at_its_frame",
+          "exit": 101,
+          "log": "skip-rc_plan_clear.log"
+        },
+        {
+          "command": "$CARGO_TARGET_DIR/frame-integrated/debug/build/exact-game-render-core/def762a73d1047ab/out/suite-def762a73d1047ab --exact arena::a_steady_frame_does_not_reallocate_its_arena",
+          "exit": 101,
+          "log": "skip-rc_plan_step.log"
+        },
+        {
+          "command": "$CARGO_TARGET_DIR/frame-integrated/debug/build/exact-game-render-core/def762a73d1047ab/out/suite-def762a73d1047ab --exact arena::a_steady_frame_does_not_reallocate_its_arena",
+          "exit": 101,
+          "log": "skip-rc_plan_pipeline.log"
+        },
+        {
+          "command": "$CARGO_TARGET_DIR/frame-integrated/debug/build/exact-game-render-core/def762a73d1047ab/out/suite-def762a73d1047ab --exact passes::attachments::a_changed_encoded_pass_is_asked_again_at_its_frame",
+          "exit": 101,
+          "log": "skip-rc_plan_sample.log"
+        },
+        {
+          "command": "$CARGO_TARGET_DIR/frame-integrated/debug/build/exact-game-render-core/def762a73d1047ab/out/suite-def762a73d1047ab --exact passes::attachments::a_changed_encoded_pass_is_asked_again_at_its_frame",
+          "exit": 101,
+          "log": "skip-rc_plan_colours.log"
+        },
+        {
+          "command": "$CARGO_TARGET_DIR/frame-integrated/debug/build/exact-game-render-core/def762a73d1047ab/out/suite-def762a73d1047ab --exact defects::a_pose_that_is_removed_is_drawn_at_the_identity_in_both_generations",
+          "exit": 101,
+          "log": "skip-rc_report_schedule.log"
+        },
+        {
+          "command": "$CARGO_TARGET_DIR/frame-integrated/debug/build/exact-game-render-core/def762a73d1047ab/out/suite-def762a73d1047ab --exact defects::a_pose_that_is_removed_is_drawn_at_the_identity_in_both_generations",
+          "exit": 101,
+          "log": "skip-rc_renderer_report.log"
+        },
+        {
+          "command": "$CARGO_TARGET_DIR/frame-integrated/debug/build/exact-game-render-core/def762a73d1047ab/out/suite-def762a73d1047ab --exact defects::a_pose_that_is_removed_is_drawn_at_the_identity_in_both_generations",
+          "exit": 101,
+          "log": "skip-rc_report_next.log"
+        },
+        {
+          "command": "$CARGO_TARGET_DIR/frame-integrated/debug/build/exact-game-render-core/def762a73d1047ab/out/suite-def762a73d1047ab --exact defects::nothing_accumulates_across_a_thousand_targets_made_and_retired",
+          "exit": 101,
+          "log": "skip-rc_retire_stamp.log"
+        },
+        {
+          "command": "$CARGO_TARGET_DIR/frame-integrated/debug/build/exact-game-render-core/def762a73d1047ab/out/suite-def762a73d1047ab --exact arena::a_steady_frame_does_not_reallocate_its_arena",
+          "exit": 101,
+          "log": "skip-rc_frame_admit.log"
+        },
+        {
+          "command": "$CARGO_TARGET_DIR/frame-integrated/debug/build/exact-game-render-core/def762a73d1047ab/out/suite-def762a73d1047ab --exact arena::a_steady_frame_does_not_reallocate_its_arena",
+          "exit": 101,
+          "log": "skip-rc_frame_phase.log"
+        },
+        {
+          "command": "$CARGO_TARGET_DIR/frame-integrated/debug/build/exact-game-render-core/def762a73d1047ab/out/suite-def762a73d1047ab --exact arena::a_steady_frame_does_not_reallocate_its_arena",
+          "exit": 101,
+          "log": "skip-rc_renderer_frame.log"
+        },
+        {
+          "command": "$CARGO_TARGET_DIR/frame-integrated/debug/build/exact-game-render-core/def762a73d1047ab/out/suite-def762a73d1047ab --exact passes::attachments::a_changed_encoded_pass_is_asked_again_at_its_frame",
+          "exit": 101,
+          "log": "skip-rc_renderer_frame_scheduled.log"
+        },
+        {
+          "command": "$CARGO_TARGET_DIR/frame-integrated/debug/build/exact-game-render-core/def762a73d1047ab/out/suite-def762a73d1047ab --exact arena::a_steady_frame_does_not_reallocate_its_arena",
+          "exit": 101,
+          "log": "skip-rc_frame_dimensions.log"
+        },
+        {
+          "command": "$CARGO_TARGET_DIR/frame-integrated/debug/build/exact-game-render-core/def762a73d1047ab/out/suite-def762a73d1047ab --exact arena::a_steady_frame_does_not_reallocate_its_arena",
+          "exit": 101,
+          "log": "skip-rc_frame_blend.log"
+        },
+        {
+          "command": "$CARGO_TARGET_DIR/frame-integrated/debug/build/exact-game-render-core/def762a73d1047ab/out/suite-def762a73d1047ab --exact arena::a_steady_frame_does_not_reallocate_its_arena",
+          "exit": 101,
+          "log": "skip-rc_frame_geometry.log"
+        },
+        {
+          "command": "$CARGO_TARGET_DIR/frame-integrated/debug/build/exact-game-render-core/def762a73d1047ab/out/suite-def762a73d1047ab --exact arena::a_steady_frame_does_not_reallocate_its_arena",
+          "exit": 101,
+          "log": "skip-rc_frame_upload.log"
+        },
+        {
+          "command": "$CARGO_TARGET_DIR/frame-integrated/debug/build/exact-game-render-core/def762a73d1047ab/out/suite-def762a73d1047ab --exact arena::a_steady_frame_does_not_reallocate_its_arena",
+          "exit": 101,
+          "log": "skip-rc_frame_globals.log"
+        },
+        {
+          "command": "cargo test --offline --locked --release -p exact-game-render-core --test measure -- --ignored --show-output --test-threads=1",
+          "exit": 0,
+          "log": "measure.log"
+        }
+      ],
+      "source_sha256": "ca69e058458ef38afaac2942194d439c7c2a0885b93b0b008727a7244280050b",
+      "archive_sha256": "3f148f50915a01dc2de4dac0871cbe464e384c3b6e247b810b88afe7cc08cd24",
+      "packages": {
         "exact_game_2d": {
-          "passed": 236,
+          "programs": 31,
+          "passed": 194,
+          "failed": 42,
           "ignored": 2
+        },
+        "exact_game_render_core": {
+          "programs": 7,
+          "passed": 483,
+          "failed": 17,
+          "ignored": 8
         }
       },
-      "exact_game_post_selected": 1,
+      "failures": [
+        "a_score_of_three_digits_stays_clear_of_its_label",
+        "arrival_alone_draws_the_stationary_particle",
+        "bell_pixels_are_read_from_the_native_device",
+        "builtin_advance_moves_text_and_number_alike",
+        "burst_is_one_counted_record_on_device",
+        "counters_share_the_labels_baseline_and_stay_inside_the_view",
+        "entity_and_instance_return_moves_and_look_only_changes_draw",
+        "explicit_regions_and_short_lives_match_their_pixels",
+        "fallback_contract::seeded_flushing_partial_squares_changes_the_midpoint",
+        "fallback_contract::tiny_rotations_draw_the_admitted_midpoint_on_the_gpu",
+        "kept_atlas_is_sampled_by_particle_and_sprite",
+        "live_gpu_screen_hud_end_to_end_and_seeded_faults",
+        "mesh_transfers::refused_tint_targets_keep_the_previous_frame",
+        "mesh_transfers::swapping_and_transferring_tint_targets_uses_the_complete_present",
+        "model_limit::the_last_model_draws_and_the_next_is_refused_before_mutation",
+        "numeric_fixture_rectangles_and_rows",
+        "passes::seeded_report_binding_validation_is_refused",
+        "pending_picture_reports_and_draws_the_sprite_placeholder",
+        "render_lens::rebuilding_after_removal_uploads_only_live_records_and_order",
+        "render_lens::restored_overlays_settle_in_every_view_and_new_simulation",
+        "render_lens::same_tick_break_settles_the_previous_move",
+        "round2_mesh::seeded_last_part_bound_is_refused",
+        "round2_mesh::seeded_payload_upload_omission_is_refused_by_pixels",
+        "round2_mesh::seeded_shared_change_that_leaves_views_asleep_is_refused",
+        "round3::seeded_preparation_before_schedule_or_batch_validation_is_refused",
+        "schedule2::seeded_ignored_pass_names_are_refused",
+        "schedule2::seeded_shared_depth_is_refused_by_both_schedules",
+        "schedule2::seeded_third_camera_matrix_omission_is_refused",
+        "seeded_additive_alpha_change_is_refused",
+        "seeded_additive_replacement_is_refused",
+        "seeded_bilinear_checker_is_refused_by_pixels",
+        "seeded_camera_z_parallax_is_refused_by_checker_colours",
+        "seeded_centered_counters_are_refused",
+        "seeded_display_density_is_refused",
+        "seeded_explicit_frame_zero_is_refused",
+        "seeded_extent_scales_speed_is_refused",
+        "seeded_fixed_digit_strip_is_refused_by_pixels",
+        "seeded_fractional_density_is_refused",
+        "seeded_later_clear_is_refused_by_two_pass_pixels",
+        "seeded_lost_kept_atlas_anchor_is_refused",
+        "seeded_lost_particle_placeholder_is_refused",
+        "seeded_permanent_missing_picture_is_refused",
+        "seeded_physical_pose_comparison_is_refused_by_order_and_pixels",
+        "seeded_picture_column_zero_is_refused",
+        "seeded_picture_frame_zero_is_refused",
+        "seeded_producer_density_at_display_time_is_refused",
+        "seeded_quad_size_is_refused",
+        "seeded_radial_cap_metric_is_refused",
+        "seeded_rim_writing_depth_is_refused",
+        "seeded_separate_number_metrics_are_refused",
+        "seeded_shader_constant_is_refused",
+        "seeded_soft_dot_without_opaque_center_is_refused",
+        "seeded_tenth_width_edge_is_refused",
+        "seeded_tick_low_word_only_is_refused",
+        "seeded_unwrapped_arc_is_refused",
+        "seeded_zero_line_box_is_refused",
+        "shader_means_the_table_on_device",
+        "shelf_ready::pictures::late_sprite_pixels_keep_the_middle_order_and_nonidentity_pose",
+        "soft_dot_and_animated_atlas_cells_match_their_pixels"
+      ],
+      "lean": {
+        "native64": {
+          "verified_fns": 398,
+          "lean_approved_sites": 2292,
+          "lean_total_sites": 3072,
+          "residual_sites": 780
+        },
+        "wasm32": {
+          "verified_fns": 398,
+          "lean_approved_sites": 2292,
+          "lean_total_sites": 3072,
+          "residual_sites": 780
+        }
+      },
+      "contracts": {
+        "archive_sha256": "c3e25d849173de78406e4b3b04e7add2917deceb7f2801fa39383573f013ab28",
+        "source_sha256": "1e3d4e28ee2dabc8841596a7913029be9fa2317dc96a3d8e7e45a92a9f31f448",
+        "build": "built 2 modules (-O3, 2/2 CAS hits, 178.56 ms, elided=2, emitted=12, cache=9259 KiB, LEAN 5/18)",
+        "command": "$LASER build borrowed.lsrk --release --lean --emit-abi abi --static-lib libborrowed.a"
+      },
+      "stock": {
+        "exact_game_2d": {
+          "programs": 31,
+          "passed": 194,
+          "failed": 42,
+          "ignored": 2
+        },
+        "exact_game_render_core": {
+          "programs": 7,
+          "passed": 483,
+          "failed": 17,
+          "ignored": 8
+        }
+      },
+      "stock_failures": [
+        "a_score_of_three_digits_stays_clear_of_its_label",
+        "arrival_alone_draws_the_stationary_particle",
+        "bell_pixels_are_read_from_the_native_device",
+        "builtin_advance_moves_text_and_number_alike",
+        "burst_is_one_counted_record_on_device",
+        "counters_share_the_labels_baseline_and_stay_inside_the_view",
+        "entity_and_instance_return_moves_and_look_only_changes_draw",
+        "explicit_regions_and_short_lives_match_their_pixels",
+        "fallback_contract::seeded_flushing_partial_squares_changes_the_midpoint",
+        "fallback_contract::tiny_rotations_draw_the_admitted_midpoint_on_the_gpu",
+        "kept_atlas_is_sampled_by_particle_and_sprite",
+        "live_gpu_screen_hud_end_to_end_and_seeded_faults",
+        "mesh_transfers::refused_tint_targets_keep_the_previous_frame",
+        "mesh_transfers::swapping_and_transferring_tint_targets_uses_the_complete_present",
+        "model_limit::the_last_model_draws_and_the_next_is_refused_before_mutation",
+        "numeric_fixture_rectangles_and_rows",
+        "passes::seeded_report_binding_validation_is_refused",
+        "pending_picture_reports_and_draws_the_sprite_placeholder",
+        "render_lens::rebuilding_after_removal_uploads_only_live_records_and_order",
+        "render_lens::restored_overlays_settle_in_every_view_and_new_simulation",
+        "render_lens::same_tick_break_settles_the_previous_move",
+        "round2_mesh::seeded_last_part_bound_is_refused",
+        "round2_mesh::seeded_payload_upload_omission_is_refused_by_pixels",
+        "round2_mesh::seeded_shared_change_that_leaves_views_asleep_is_refused",
+        "round3::seeded_preparation_before_schedule_or_batch_validation_is_refused",
+        "schedule2::seeded_ignored_pass_names_are_refused",
+        "schedule2::seeded_shared_depth_is_refused_by_both_schedules",
+        "schedule2::seeded_third_camera_matrix_omission_is_refused",
+        "seeded_additive_alpha_change_is_refused",
+        "seeded_additive_replacement_is_refused",
+        "seeded_bilinear_checker_is_refused_by_pixels",
+        "seeded_camera_z_parallax_is_refused_by_checker_colours",
+        "seeded_centered_counters_are_refused",
+        "seeded_display_density_is_refused",
+        "seeded_explicit_frame_zero_is_refused",
+        "seeded_extent_scales_speed_is_refused",
+        "seeded_fixed_digit_strip_is_refused_by_pixels",
+        "seeded_fractional_density_is_refused",
+        "seeded_later_clear_is_refused_by_two_pass_pixels",
+        "seeded_lost_kept_atlas_anchor_is_refused",
+        "seeded_lost_particle_placeholder_is_refused",
+        "seeded_permanent_missing_picture_is_refused",
+        "seeded_physical_pose_comparison_is_refused_by_order_and_pixels",
+        "seeded_picture_column_zero_is_refused",
+        "seeded_picture_frame_zero_is_refused",
+        "seeded_producer_density_at_display_time_is_refused",
+        "seeded_quad_size_is_refused",
+        "seeded_radial_cap_metric_is_refused",
+        "seeded_rim_writing_depth_is_refused",
+        "seeded_separate_number_metrics_are_refused",
+        "seeded_shader_constant_is_refused",
+        "seeded_soft_dot_without_opaque_center_is_refused",
+        "seeded_tenth_width_edge_is_refused",
+        "seeded_tick_low_word_only_is_refused",
+        "seeded_unwrapped_arc_is_refused",
+        "seeded_zero_line_box_is_refused",
+        "shader_means_the_table_on_device",
+        "shelf_ready::pictures::late_sprite_pixels_keep_the_middle_order_and_nonidentity_pose",
+        "soft_dot_and_animated_atlas_cells_match_their_pixels"
+      ],
+      "scenario": 68,
       "cases": {
         "arena": [
-          "arena::a_steady_frame_does_not_reallocate_its_arena",
           "arena::seeded_an_unreserved_arena_is_refused",
+          "arena::a_steady_frame_does_not_reallocate_its_arena",
           "arena::seeded_one_reservation_for_every_view_is_refused"
         ],
         "defects": [
@@ -342,6 +1009,7 @@
           "hostless::a_camera_is_drawn_between_its_last_two_ticks_through_a_perspective_lens",
           "hostless::a_look_instance_is_reported_and_gone_the_tick_it_is_not_declared",
           "hostless::a_pose_is_drawn_between_the_last_two_ticks_and_a_break_is_not",
+          "hostless::a_sync_uploads_what_moved_and_a_world_at_rest_uploads_nothing_at_two_sizes",
           "hostless::every_shader_the_renderer_assembles_validates",
           "hostless::seeded_a_frame_that_holds_an_address_is_refused",
           "hostless::seeded_a_shader_with_an_error_is_refused_by_name_and_line",
@@ -350,8 +1018,7 @@
           "hostless::seeded_an_instance_that_takes_an_entitys_slot_is_refused",
           "hostless::seeded_an_overlay_that_reaches_the_other_view_is_refused",
           "hostless::two_runs_of_one_script_encode_the_same_frames_and_the_last_is_pinned",
-          "hostless::two_views_draw_one_world_from_their_own_cameras_with_their_own_overlays",
-          "hostless::a_sync_uploads_what_moved_and_a_world_at_rest_uploads_nothing_at_two_sizes"
+          "hostless::two_views_draw_one_world_from_their_own_cameras_with_their_own_overlays"
         ],
         "mesh": [
           "mesh::seeded_a_pass_that_tests_no_depth_is_refused",
@@ -363,10 +1030,7 @@
         ],
         "round2_mesh": [
           "round2_mesh::a_shared_tint_wakes_and_changes_both_views",
-          "round2_mesh::model_one_draws_all_256_parts",
-          "round2_mesh::seeded_last_part_bound_is_refused",
-          "round2_mesh::seeded_payload_upload_omission_is_refused_by_pixels",
-          "round2_mesh::seeded_shared_change_that_leaves_views_asleep_is_refused"
+          "round2_mesh::model_one_draws_all_256_parts"
         ],
         "suite": [
           "draw_builder_example",
@@ -392,30 +1056,114 @@
           "y_ordered_sprites_moving_in_y_allocate_nothing_after_warmup"
         ],
         "steady_alloc_all": [
-          "seeded_allocating_pose_sets_are_refused_in_all_moving_steady_sync",
-          "all_moving_steady_sync_allocates_nothing_after_warmup"
-        ],
-        "docs": [
-          "render-core/src/adding.rs - adding (line 19) - compile fail",
-          "render-core/src/adding.rs - adding (line 25) - compile fail",
-          "render-core/src/adding.rs - adding (line 31) - compile fail",
-          "render-core/src/adding.rs - adding (line 8)",
-          "render-core/src/lib.rs - (line 21)",
-          "render-core/src/lib.rs - (line 42) - compile fail",
-          "render-core/src/lib.rs - (line 50) - compile",
-          "render-core/src/lib.rs - (line 61) - compile fail",
-          "render-core/src/lib.rs - (line 69) - compile",
-          "render-core/src/producer/sync.rs - producer::sync::Draw (line 217) - compile fail",
-          "render-core/src/producer/sync.rs - producer::sync::Draw (line 223) - compile",
-          "render-core/src/schedule.rs - schedule::ScheduledPass (line 51) - compile fail",
-          "render-core/src/schedule.rs - schedule::ScheduledPass (line 57) - compile"
+          "all_moving_steady_sync_allocates_nothing_after_warmup",
+          "seeded_allocating_pose_sets_are_refused_in_all_moving_steady_sync"
         ],
         "measure": [
           "the_time_of_a_sync_and_of_a_frame_with_every_entity_moving",
           "the_time_of_a_sync_and_of_a_frame_with_one_in_a_hundred_moving"
         ]
       },
-      "command": "./check.sh at render-core root"
+      "skipped_readbacks": [
+        "mesh::seeded_a_pass_that_tests_no_depth_is_refused",
+        "mesh::seeded_a_producer_that_draws_every_record_with_every_parts_range_is_refused",
+        "mesh::seeded_a_view_drawn_and_reported_upside_down_is_refused",
+        "mesh::sprites_and_meshes_are_drawn_in_one_pass_and_the_nearer_shows",
+        "mesh::ten_pixels_are_what_the_world_and_the_camera_put_there",
+        "mesh::the_three_parts_of_the_fixtures_model_each_cover_what_the_report_gives",
+        "round2_mesh::a_shared_tint_wakes_and_changes_both_views",
+        "round2_mesh::model_one_draws_all_256_parts",
+        "round2_mesh::seeded_last_part_bound_is_refused",
+        "round2_mesh::seeded_payload_upload_omission_is_refused_by_pixels",
+        "round2_mesh::seeded_shared_change_that_leaves_views_asleep_is_refused"
+      ],
+      "refused_bypasses": {
+        "rc_draw_new": "arena::a_steady_frame_does_not_reallocate_its_arena",
+        "rc_draw_words": "arena::a_steady_frame_does_not_reallocate_its_arena",
+        "rc_depth_ops": "passes::attachments::a_changed_encoded_pass_is_asked_again_at_its_frame",
+        "rc_depth_live": "passes::attachments::a_changed_encoded_pass_is_asked_again_at_its_frame",
+        "rc_plan_emits": "arena::a_steady_frame_does_not_reallocate_its_arena",
+        "rc_plan_read": "passes::attachments::a_changed_encoded_pass_is_asked_again_at_its_frame",
+        "rc_frame_copy": "arena::a_steady_frame_does_not_reallocate_its_arena",
+        "rc_frame_msaa": "arena::a_steady_frame_does_not_reallocate_its_arena",
+        "rc_frame_no_depth": "arena::a_steady_frame_does_not_reallocate_its_arena",
+        "rc_frame_stamp": "arena::a_steady_frame_does_not_reallocate_its_arena",
+        "rc_frame_wants": "defects::a_view_that_was_never_drawn_wants_a_frame_whatever_another_shows",
+        "rc_virtual_rect": "passes::attachments::a_pixel_grid_the_view_cannot_fit_is_refused_and_keeps_the_working_grid",
+        "rc_report_tick": "producer_time::seeded_early_producer_deadline_is_refused",
+        "rc_report_bone": "passes::a_strip_of_two_bones_is_drawn_between_its_last_two_ticks",
+        "rc_report_visit": "defects::a_pose_that_is_removed_is_drawn_at_the_identity_in_both_generations",
+        "rc_retire_action": "defects::nothing_accumulates_across_a_thousand_targets_made_and_retired",
+        "rc_placed_new": "defects::a_pose_that_is_removed_is_drawn_at_the_identity_in_both_generations",
+        "rc_placed_layer": "defects::a_pose_that_is_removed_is_drawn_at_the_identity_in_both_generations",
+        "rc_placed_tint": "defects::a_pose_that_is_removed_is_drawn_at_the_identity_in_both_generations",
+        "rc_plan_target": "passes::attachments::a_changed_encoded_pass_is_asked_again_at_its_frame",
+        "rc_plan_clear": "passes::attachments::a_changed_encoded_pass_is_asked_again_at_its_frame",
+        "rc_plan_step": "arena::a_steady_frame_does_not_reallocate_its_arena",
+        "rc_plan_pipeline": "arena::a_steady_frame_does_not_reallocate_its_arena",
+        "rc_plan_sample": "passes::attachments::a_changed_encoded_pass_is_asked_again_at_its_frame",
+        "rc_plan_colours": "passes::attachments::a_changed_encoded_pass_is_asked_again_at_its_frame",
+        "rc_report_schedule": "defects::a_pose_that_is_removed_is_drawn_at_the_identity_in_both_generations",
+        "rc_renderer_report": "defects::a_pose_that_is_removed_is_drawn_at_the_identity_in_both_generations",
+        "rc_report_next": "defects::a_pose_that_is_removed_is_drawn_at_the_identity_in_both_generations",
+        "rc_retire_stamp": "defects::nothing_accumulates_across_a_thousand_targets_made_and_retired",
+        "rc_frame_admit": "arena::a_steady_frame_does_not_reallocate_its_arena",
+        "rc_frame_phase": "arena::a_steady_frame_does_not_reallocate_its_arena",
+        "rc_renderer_frame": "arena::a_steady_frame_does_not_reallocate_its_arena",
+        "rc_renderer_frame_scheduled": "passes::attachments::a_changed_encoded_pass_is_asked_again_at_its_frame",
+        "rc_frame_dimensions": "arena::a_steady_frame_does_not_reallocate_its_arena",
+        "rc_frame_blend": "arena::a_steady_frame_does_not_reallocate_its_arena",
+        "rc_frame_geometry": "arena::a_steady_frame_does_not_reallocate_its_arena",
+        "rc_frame_upload": "arena::a_steady_frame_does_not_reallocate_its_arena",
+        "rc_frame_globals": "arena::a_steady_frame_does_not_reallocate_its_arena"
+      },
+      "not_run_messages": {
+        "stock": 185,
+        "adapter": 185
+      },
+      "failure_output": [
+        "test result: FAILED. 5 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.10s",
+        "test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s",
+        "test result: FAILED. 0 passed; 3 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s",
+        "test result: FAILED. 4 passed; 1 failed; 1 ignored; 0 measured; 0 filtered out; finished in 0.37s",
+        "test result: FAILED. 0 passed; 2 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s",
+        "test result: FAILED. 1 passed; 4 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s",
+        "test result: FAILED. 2 passed; 16 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.04s",
+        "test result: FAILED. 6 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s",
+        "test result: FAILED. 11 passed; 3 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s",
+        "test result: FAILED. 9 passed; 7 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.01s",
+        "test result: FAILED. 3 passed; 2 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.00s",
+        "test result: FAILED. 5 passed; 1 failed; 0 ignored; 0 measured; 0 filtered out; finished in 0.02s",
+        "test result: FAILED. 398 passed; 17 failed; 5 ignored; 0 measured; 0 filtered out; finished in 16.23s"
+      ],
+      "readback_credit": false,
+      "full_suite_passed": false,
+      "measurements": [
+        "verdict N=1000 cell=all: sync=no bar",
+        "cell=all, bar sync=Noneus: N = 1000, 1000 moving: sync 22.844\u00b5s (40000 bytes marked, 1000 poses written), frame 5.899\u00b5s; the first frame 418.498\u00b5s (152708 bytes written)",
+        "verdict N=64000 cell=all: sync=MISSED",
+        "cell=all, bar sync=Some(1000)us: N = 64000, 64000 moving: sync 1.561314ms (2560000 bytes marked, 64000 poses written), frame 422.955\u00b5s; the first frame 10.460052ms (9728612 bytes written)",
+        "verdict N=128000 cell=all: sync=MISSED",
+        "cell=all, bar sync=Some(2200)us: N = 128000, 128000 moving: sync 3.220094ms (5120000 bytes marked, 128000 poses written), frame 909.856\u00b5s; the first frame 30.298271ms (19456612 bytes written)",
+        "verdict N=1000 cell=all/y-x: sync=no bar",
+        "cell=all/y-x, bar sync=Noneus: N = 1000, 1000 moving: sync 63.996\u00b5s (40000 bytes marked, 1000 poses written), frame 6.3\u00b5s; the first frame 85.348\u00b5s (154756 bytes written)",
+        "verdict N=64000 cell=all/y-x: sync=no bar",
+        "cell=all/y-x, bar sync=Noneus: N = 64000, 64000 moving: sync 4.050631ms (2560000 bytes marked, 64000 poses written), frame 433.271\u00b5s; the first frame 1.435224ms (9982564 bytes written)",
+        "verdict N=128000 cell=all/y-x: sync=no bar",
+        "cell=all/y-x, bar sync=Noneus: N = 128000, 128000 moving: sync 8.129603ms (5120000 bytes marked, 128000 poses written), frame 567.331\u00b5s; the first frame 24.202359ms (19966564 bytes written)",
+        "verdict N=1000 cell=key: sync=no bar frame=met",
+        "cell=key, bar sync=67us at 64000, frame=17.5us: N = 1000, 10 moving: sync 3.546\u00b5s (400 bytes marked), frame 3.796\u00b5s; the first frame 190.365\u00b5s (152708 bytes written)",
+        "verdict N=64000 cell=key: sync=MISSED frame=MISSED",
+        "cell=key, bar sync=67us at 64000, frame=17.5us: N = 64000, 640 moving: sync 209.464\u00b5s (25600 bytes marked), frame 76.675\u00b5s; the first frame 8.437506ms (9728612 bytes written)",
+        "verdict N=1000 cell=y/x: sync=no bar frame=met",
+        "cell=y/x, bar sync=90us at 64000, frame=17.5us: N = 1000, 10 moving: sync 4.086\u00b5s (400 bytes marked), frame 4.086\u00b5s; the first frame 65.488\u00b5s (154756 bytes written)",
+        "verdict N=64000 cell=y/x: sync=MISSED frame=MISSED",
+        "cell=y/x, bar sync=90us at 64000, frame=17.5us: N = 64000, 640 moving: sync 252.509\u00b5s (25600 bytes marked), frame 91.949\u00b5s; the first frame 10.542866ms (9982564 bytes written)",
+        "verdict N=1000 cell=y/y: sync=no bar frame=met",
+        "cell=y/y, bar sync=160us at 64000, frame=17.5us: N = 1000, 10 moving: sync 8.813\u00b5s (400 bytes marked), frame 4.567\u00b5s; the first frame 61.442\u00b5s (154756 bytes written)",
+        "verdict N=64000 cell=y/y: sync=MISSED frame=MISSED",
+        "cell=y/y, bar sync=160us at 64000, frame=17.5us: N = 64000, 640 moving: sync 652.079\u00b5s (25600 bytes marked), frame 95.143\u00b5s; the first frame 1.487813ms (9982564 bytes written)"
+      ]
     }
   }
 }

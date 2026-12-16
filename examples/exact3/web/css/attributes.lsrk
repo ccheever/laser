@@ -36,7 +36,7 @@ fn web_css_quote(raw: Slice[u8], edit dst: Slice[u8], pos: i64) -> i64:
 	var size=tail.len
 	let upper=as_u64(raw.len)*6+2
 	if upper<as_u64(size): size=as_u32(upper)
-	if not web_css_space(edit buf:, n: size): return -1
+	if not web_css_space(edit buf:, n: size): return -4
 	let n=base_quote(s: raw, edit dst: buf.as_mut_slice())
 	if n<0: return n
 	let count=web_escape_inline_script(raw: buf.as_slice().take(as_u32(n)), edit dst: tail)
@@ -118,7 +118,7 @@ pub fn web_css_attr(edit s: Slice[u32], edit data: Slice[u8], tag: u8, css: Slic
 	let n=web_css_token(tag:, id:, edit dst:)
 	if n<0: return n
 	if id<count:
-		if not web_css_charge(edit s:, r:, count: 1): return -1
+		if not web_css_charge(edit s:, r:, count: 1): return -4
 		return n
 	let at=s[4]
 	if s.len-r<6 or data.len-at<css.len: return -1
@@ -155,7 +155,7 @@ fn web_css_literal(s: Slice[u8], edit dst: Slice[u8]) -> i64:
 pub fn web_css_fold(text: Slice[u8], ends: Slice[u32], edit offsets: Slice[u32], edit dst: Slice[u8]) -> i64:
 	facets fuel
 	var buf: Arena[u8]=arena_new(0)
-	if not web_css_space(edit buf:, n: text.len): return -1
+	if not web_css_space(edit buf:, n: text.len): return -4
 	var start: u32=0
 	var pending=false
 	var size: u32=0

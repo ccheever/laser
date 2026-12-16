@@ -1,41 +1,41 @@
 file	line	class	was	became	result	seconds	source
-shared/linked/geometry.lsrk	12	1	!=	==	refused	2	if (result>>32)!=2: return result
-shared/linked/geometry.lsrk	12	1	(result>>32)!=2	false	refused	3	if (result>>32)!=2: return result
-shared/linked/geometry.lsrk	13	1	<	<=	refused	2	if ctx.len<5 or stack.len==0 or not ks_dimension_valid(value): return 0x400000000
-shared/linked/geometry.lsrk	14	1	value.tag==9 and (tree.len==0 or tree.len>projection.len or (tree.len&1)!=0 or tree.len/2>stack.len)	true	refused	2	if value.tag==9 and (tree.len==0 or tree.len>projection.len or (tree.len&1)!=0 or tree.len/2>stack.len): return 0x400000000
-shared/linked/geometry.lsrk	14	1	==	!=	refused	2	if value.tag==9 and (tree.len==0 or tree.len>projection.len or (tree.len&1)!=0 or tree.len/2>stack.len): return 0x400000000
-shared/linked/geometry.lsrk	14	1	>	>=	refused	2	if value.tag==9 and (tree.len==0 or tree.len>projection.len or (tree.len&1)!=0 or tree.len/2>stack.len): return 0x400000000
-shared/linked/geometry.lsrk	14	1	or	and	refused	2	if value.tag==9 and (tree.len==0 or tree.len>projection.len or (tree.len&1)!=0 or tree.len/2>stack.len): return 0x400000000
-shared/linked/geometry.lsrk	14	1	or	and	refused	2	if value.tag==9 and (tree.len==0 or tree.len>projection.len or (tree.len&1)!=0 or tree.len/2>stack.len): return 0x400000000
+shared/linked/geometry.lsrk	12	1	!=	==	refused	3	if (result>>32)!=2: return result
+shared/linked/geometry.lsrk	12	1	(result>>32)!=2	false	refused	2	if (result>>32)!=2: return result
+shared/linked/geometry.lsrk	13	1	<	<=	refused	3	if ctx.len<5 or stack.len==0 or not ks_dimension_valid(value): return 0x400000000
+shared/linked/geometry.lsrk	14	1	value.tag==9 and (tree.len==0 or tree.len>projection.len or (tree.len&1)!=0 or tree.len/2>stack.len)	true	refused	3	if value.tag==9 and (tree.len==0 or tree.len>projection.len or (tree.len&1)!=0 or tree.len/2>stack.len): return 0x400000000
+shared/linked/geometry.lsrk	14	1	==	!=	refused	3	if value.tag==9 and (tree.len==0 or tree.len>projection.len or (tree.len&1)!=0 or tree.len/2>stack.len): return 0x400000000
+shared/linked/geometry.lsrk	14	1	>	>=	refused	3	if value.tag==9 and (tree.len==0 or tree.len>projection.len or (tree.len&1)!=0 or tree.len/2>stack.len): return 0x400000000
+shared/linked/geometry.lsrk	14	1	or	and	refused	3	if value.tag==9 and (tree.len==0 or tree.len>projection.len or (tree.len&1)!=0 or tree.len/2>stack.len): return 0x400000000
+shared/linked/geometry.lsrk	14	1	or	and	refused	3	if value.tag==9 and (tree.len==0 or tree.len>projection.len or (tree.len&1)!=0 or tree.len/2>stack.len): return 0x400000000
 shared/linked/geometry.lsrk	14	1	!=	==	refused	2	if value.tag==9 and (tree.len==0 or tree.len>projection.len or (tree.len&1)!=0 or tree.len/2>stack.len): return 0x400000000
-shared/linked/geometry.lsrk	20	1	==	!=	refused	2	var ok=status==1
-shared/linked/geometry.lsrk	21	1	==	!=	refused	2	if status==3:
-shared/linked/geometry.lsrk	21	1	status==3	true	refused	2	if status==3:
+shared/linked/geometry.lsrk	20	1	==	!=	refused	3	var ok=status==1
+shared/linked/geometry.lsrk	21	1	==	!=	refused	3	if status==3:
+shared/linked/geometry.lsrk	21	1	status==3	true	refused	3	if status==3:
 shared/linked/geometry.lsrk	23	1	not	(removed)	refused	3	if not ok:
 shared/linked/geometry.lsrk	23	1	not ok	false	refused	2	if not ok:
 shared/linked/geometry.lsrk	24	1	false	true	refused	3	return ks_svg_view(mode:,stage: 0,present: false,width:,height:,basis:,fraction:,value:,answer: 0)
-shared/linked/geometry.lsrk	29	1	not	(removed)	refused	3	if not present or not (authored>0.0) or f64_to_bits(authored)>=0x7ff0000000000000: return 1.0
+shared/linked/geometry.lsrk	29	1	not	(removed)	refused	2	if not present or not (authored>0.0) or f64_to_bits(authored)>=0x7ff0000000000000: return 1.0
 shared/linked/geometry.lsrk	29	1	>	>=	refused	2	if not present or not (authored>0.0) or f64_to_bits(authored)>=0x7ff0000000000000: return 1.0
-shared/linked/geometry.lsrk	29	1	not present or not (authored>0.0) or f64_to_bits(authored)>=0x7ff0000000000000	true	refused	2	if not present or not (authored>0.0) or f64_to_bits(authored)>=0x7ff0000000000000: return 1.0
-shared/linked/geometry.lsrk	35	1	p.full	false	refused	2	if p.full: return 0xfffffffe
+shared/linked/geometry.lsrk	29	1	not present or not (authored>0.0) or f64_to_bits(authored)>=0x7ff0000000000000	true	refused	3	if not present or not (authored>0.0) or f64_to_bits(authored)>=0x7ff0000000000000: return 1.0
+shared/linked/geometry.lsrk	35	1	p.full	false	refused	3	if p.full: return 0xfffffffe
 shared/linked/geometry.lsrk	36	1	not p.whole	false	refused	3	if not p.whole: return 0xffffffff
 shared/linked/geometry.lsrk	36	1	not p.whole	true	refused	3	if not p.whole: return 0xffffffff
-shared/linked/geometry.lsrk	67	1	true	false	refused	2	while true:
+shared/linked/geometry.lsrk	67	1	true	false	refused	3	while true:
 shared/linked/geometry.lsrk	73	1	or	and	refused	5	if depth>=16 or poly-chord<=1.0e-6*color_larger(a: poly,b: 1.0):
 shared/linked/geometry.lsrk	73	1	<=	<	refused	2	if depth>=16 or poly-chord<=1.0e-6*color_larger(a: poly,b: 1.0):
-shared/linked/geometry.lsrk	73	1	depth>=16 or poly-chord<=1.0e-6*color_larger(a: poly,b: 1.0)	true	refused	2	if depth>=16 or poly-chord<=1.0e-6*color_larger(a: poly,b: 1.0):
-shared/linked/geometry.lsrk	73	1	depth>=16 or poly-chord<=1.0e-6*color_larger(a: poly,b: 1.0)	false	refused	2	if depth>=16 or poly-chord<=1.0e-6*color_larger(a: poly,b: 1.0):
-shared/linked/geometry.lsrk	75	1	and	or	refused	2	while depth>0 and done[depth-1]!=0:
-shared/linked/geometry.lsrk	75	1	>	>=	refused	2	while depth>0 and done[depth-1]!=0:
-shared/linked/geometry.lsrk	78	1	==	!=	refused	2	if depth==0: return length
-shared/linked/geometry.lsrk	78	1	depth==0	false	refused	2	if depth==0: return length
+shared/linked/geometry.lsrk	73	1	depth>=16 or poly-chord<=1.0e-6*color_larger(a: poly,b: 1.0)	true	refused	3	if depth>=16 or poly-chord<=1.0e-6*color_larger(a: poly,b: 1.0):
+shared/linked/geometry.lsrk	73	1	depth>=16 or poly-chord<=1.0e-6*color_larger(a: poly,b: 1.0)	false	refused	3	if depth>=16 or poly-chord<=1.0e-6*color_larger(a: poly,b: 1.0):
+shared/linked/geometry.lsrk	75	1	and	or	refused	3	while depth>0 and done[depth-1]!=0:
+shared/linked/geometry.lsrk	75	1	>	>=	refused	3	while depth>0 and done[depth-1]!=0:
+shared/linked/geometry.lsrk	78	1	==	!=	refused	3	if depth==0: return length
+shared/linked/geometry.lsrk	78	1	depth==0	false	refused	3	if depth==0: return length
 shared/linked/geometry.lsrk	112	1	n>rows.len/7	false	refused	3	if n>rows.len/7: return f64_from_bits(0x7ff8000000000000)
-shared/linked/geometry.lsrk	112	1	>	>=	refused	2	if n>rows.len/7: return f64_from_bits(0x7ff8000000000000)
+shared/linked/geometry.lsrk	112	1	>	>=	refused	3	if n>rows.len/7: return f64_from_bits(0x7ff8000000000000)
 shared/linked/geometry.lsrk	118	1	<	<=	refused	0	for i in 0..<n:
 shared/linked/geometry.lsrk	121	1	v.kind==1	false	refused	2	if v.kind==1:
-shared/linked/geometry.lsrk	124	1	v.kind==2	false	refused	2	if v.kind==2: total=total+svg_distance(x:,y:,u: p.x3,v: p.y3)
-shared/linked/geometry.lsrk	124	1	==	!=	refused	2	if v.kind==2: total=total+svg_distance(x:,y:,u: p.x3,v: p.y3)
-shared/linked/geometry.lsrk	125	1	v.kind==3	true	refused	2	if v.kind==3: total=total+svg_cubic_length(p)
-shared/linked/geometry.lsrk	125	1	v.kind==3	false	refused	2	if v.kind==3: total=total+svg_cubic_length(p)
-shared/linked/geometry.lsrk	126	1	v.kind==4	true	refused	2	if v.kind==4:
-shared/linked/geometry.lsrk	126	1	==	!=	refused	2	if v.kind==4:
+shared/linked/geometry.lsrk	124	1	v.kind==2	false	refused	3	if v.kind==2: total=total+svg_distance(x:,y:,u: p.x3,v: p.y3)
+shared/linked/geometry.lsrk	124	1	==	!=	refused	3	if v.kind==2: total=total+svg_distance(x:,y:,u: p.x3,v: p.y3)
+shared/linked/geometry.lsrk	125	1	v.kind==3	true	refused	3	if v.kind==3: total=total+svg_cubic_length(p)
+shared/linked/geometry.lsrk	125	1	v.kind==3	false	refused	3	if v.kind==3: total=total+svg_cubic_length(p)
+shared/linked/geometry.lsrk	126	1	v.kind==4	true	refused	3	if v.kind==4:
+shared/linked/geometry.lsrk	126	1	==	!=	refused	3	if v.kind==4:

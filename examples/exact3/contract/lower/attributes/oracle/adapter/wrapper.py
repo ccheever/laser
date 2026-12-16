@@ -6,4 +6,4 @@ if '--crate-name' in args:
     args+=['-L','dependency='+directory]
     if args[args.index('--crate-name')+1]=='contract_lower':
         args+=['--extern','cl_ffi='+directory+'/libcl_ffi.rlib']
-os.execv(args[0],args)
+os.execvp(args[0],args)

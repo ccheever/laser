@@ -31,3 +31,15 @@ def compare(work,run):
     result=run(work/'matrix','generate')
     print(result,flush=True)
     return json.loads(result)
+
+def requests(work,item,run):
+    for filename,file,name in [('escape','sanitize','escape_inline_script'),('quote','resource','quote'),
+                               ('request_reference','mutation','request')]:
+        (work/(filename+'.rs')).write_text(item(file,name))
+    shutil.copy('oracle/request.rs',work)
+    os.environ['BINDINGS']=str(work/'webmutation.rs')
+    run('rustc','--edition=2021','-O',work/'request.rs','-L',work,'-lstatic=webmutation',
+        '@'+str(work/'serde_json.args'),'-o',work/'request')
+    no_body,body,invalid=map(int,run(work/'request').split())
+    assert no_body+body==1000000 and min(no_body,body)>0 and invalid==384
+    return dict(seed='9b3e172b',no_body=no_body,body=body,invalid_utf8=invalid)

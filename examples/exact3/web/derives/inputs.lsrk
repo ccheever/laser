@@ -16,11 +16,11 @@ pub fn web_derives_parameter(index: u32, edit dst: Slice[u8]) -> i64:
 	return web_derives_put(edit dst:, pos: p, text: b"]")
 
 // Offset pairs preserve arbitrary bytes in a value, including NUL.
-// Return indices into the borrowed table, in Rust String order.
 @export_abi
 pub fn web_derives_inputs(text: Slice[u8], spans: Slice[u32], edit indices: Slice[u32]) -> i64:
 	facets fuel
 	if spans.len%2!=0: return -3
+	if spans.len>64: return web_derives_sorted(text:, spans:, edit indices:)
 	var n: u32=0
 	for i in 0..<spans.len/2:
 		let start=spans[2*i]
@@ -147,3 +147,56 @@ pub fn web_derives_pending(op, buckets, offset, size: u32, edit store: Slice[u32
 		if not duplicate: return -3
 	store[0]=0
 	return 0
+
+// Stable bottom-up merges avoid shifting a growing prefix on every
+// descending read. An equal key keeps the earliest occurrence.
+fn web_derives_key_cmp(text: Slice[u8], spans: Slice[u32], x, y: u32) -> i32:
+	let a=text.tail(spans[x*2]).take(spans[x*2+1])
+	let b=text.tail(spans[y*2]).take(spans[y*2+1])
+	return base_compare(a:, b:)
+
+fn web_derives_sorted(text: Slice[u8], spans: Slice[u32], edit indices: Slice[u32]) -> i64:
+	facets fuel
+	var order: Arena[u32]=arena_new(0)
+	var temp: Arena[u32]=arena_new(0)
+	var refusal: i64=0
+	for i in 0..<spans.len/2:
+		let start=spans[2*i]
+		let size=spans[2*i+1]
+		if start>text.len or size>text.len-start:
+			refusal=-3
+			break
+		if base_validate(text.tail(start).take(size))!=as_u64(size):
+			refusal=-2
+			break
+		if not order.push(i) or not temp.push(0): return -1
+	let n=order.len
+	var width: u32=1
+	while width<n:
+		var lo: u32=0
+		while lo<n:
+			var mid=n
+			if width<n-lo: mid=lo+width
+			var hi=n
+			if width<n-mid: hi=mid+width
+			var a=lo
+			var b=mid
+			for j in lo..<hi:
+				if b==hi or (a<mid and web_derives_key_cmp(text:, spans:, x: order.at(a), y: order.at(b))<=0):
+					temp[j]=order.at(a)
+					a+=1
+				else:
+					temp[j]=order.at(b)
+					b+=1
+			lo=hi
+		for i in 0..<n: order[i]=temp.at(i)
+		width+=width
+	var used: u32=0
+	for i in 0..<n:
+		let id=order.at(i)
+		if i>0 and web_derives_key_cmp(text:, spans:, x: order.at(i-1), y: id)==0: continue
+		if used>=indices.len: return -1
+		indices[used]=id
+		used+=1
+	if refusal!=0: return refusal
+	return as_i64(used)

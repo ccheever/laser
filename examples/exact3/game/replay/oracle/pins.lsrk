@@ -168,3 +168,23 @@ fn gr_inspection_edges(src: Slice[u8]) -> bool:
 	if dev.code!=10 or dev.why!=761 or dev.detail<=5 or not reason.as_slice().eq_at(0, b"E0761:"): return false
 	let normal=gr_saved(src: bytes.as_slice(), capsule: false, delivery: false, contacts: false, edit rows: rows.as_mut_slice(), edit nodes: nodes.as_mut_slice(), edit scratch: scratch.as_mut_slice(), edit reason: reason.as_mut_slice())
 	return normal.code==0
+
+// Two header pages, including an empty field, a non-header, a tag
+// zero and a truncated length. Keep prior offsets across page changes.
+fn gr_check_part_rows() -> bool:
+	let src=b"EX3CAP04\x01\x00\x01\x01\x00\x00\x00a\x0c\x00\x01\x00\x00\x00\x00\x0d\x00\x01\x02\x00\x00\x00bc\x0e\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x01\x00\x01\x03"
+	var rows: FixedArray[GrSpan, 2]=fixed_new()
+	var fields: FixedArray[GrHeaderSpan, 14]=fixed_new()
+	let a=gr_part_rows(src:, start: 8, suffix: false, unchecked: false, edit rows: rows.as_mut_slice(), edit fields: fields.as_mut_slice())
+	if a.used!=2 or a.next!=23 or rows[0].tag!=1 or rows[1].tag!=12: return false
+	if fields[1].first!=15 or fields[1].end!=16 or fields[12].first!=23 or fields[12].end!=23: return false
+	let b=gr_part_rows(src:, start: a.next, suffix: false, unchecked: false, edit rows: rows.as_mut_slice(), edit fields: fields.as_mut_slice())
+	if b.used!=2 or b.next!=39 or rows[0].tag!=13 or rows[1].tag!=14: return false
+	if fields[13].first!=30 or fields[13].end!=32 or fields[1].first!=15: return false
+	let c=gr_part_rows(src:, start: b.next, suffix: false, unchecked: false, edit rows: rows.as_mut_slice(), edit fields: fields.as_mut_slice())
+	if c.used!=2 or c.next!=46 or rows[0].tag!=0 or fields[0].first!=0: return false
+	if rows[1].code!=901 or rows[1].at!=src.len or fields[1].first!=15: return false
+	let d=gr_part_rows(src: src.take(46), start: 39, suffix: false, unchecked: false, edit rows: rows.as_mut_slice(), edit fields: fields.as_mut_slice())
+	if d.used!=1 or d.next!=46: return false
+	let e=gr_part_rows(src: src.take(46), start: 46, suffix: false, unchecked: false, edit rows: rows.as_mut_slice(), edit fields: fields.as_mut_slice())
+	return e.used==0 and e.next==46

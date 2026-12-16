@@ -1,0 +1,21 @@
+// The host supplies the process ID and the OS temporary directory.
+// Build one UTF-8 file name, publishing nothing when the loan is short.
+@export_abi
+pub fn gnp_directory(pid: u32, invocation: Slice[u8], edit dst: Slice[u8]) -> u32:
+	facets fuel
+	let prefix=b"exact-game-native-pictures-"
+	var digits: FixedArray[u8, 10]=fixed_new()
+	var n: u32=0
+	var value=pid
+	while n<10:
+		digits[n]=as_u8(48+value%10)
+		n+=1
+		value=value/10
+		if value==0: break
+	let head=prefix.len+n+1
+	if dst.len<head or dst.len-head<invocation.len: return 0
+	for i in 0..<prefix.len: dst[i]=prefix[i]
+	for i in 0..<n: dst[prefix.len+i]=digits[n-1-i]
+	dst[head-1]=45
+	for i in 0..<invocation.len: dst[head+i]=invocation[i]
+	return head+invocation.len

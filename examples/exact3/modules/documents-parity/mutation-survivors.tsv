@@ -26,3 +26,4 @@ manifest.lsrk	44	<	<=	At the extra EOF iteration doc_unit returns zero, producin
 manifest.lsrk	113	end<=s.len and end>=at	true	doc_end never precedes at. If the end is invalid no in-bounds true or false literal can finish there.
 manifest.lsrk	136	label>=s.len or s[label]!=34	false	The identity's first key must pass the same quote check in doc_field before any variant can succeed.
 manifest.lsrk	138	>=	>	The enclosing field lookup checked the identity object's closing delimiter. The end of the first label and whitespace cannot reach EOF.
+store.lsrk	111	doc_ws after doc_end != s.len	false	doc_scan_stack at depth zero already requires EOF after whitespace. Every accepted manifest is a container whose matched closing delimiter doc_end finds. A scalar still fails required field lookup.

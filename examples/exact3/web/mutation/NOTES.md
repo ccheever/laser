@@ -29,8 +29,9 @@ the following data for the same plan generation.
 * Add derives.owner presence, mutation.then ids and timer gate, key
   and action ids. Include component use parent, arm and argument range,
   component_use_frames.use_id and action_args ranges and each
-  component_use_action target and curried range. The bridge still
-  joins these tables via Plan::use_frame to flatten the extra rows.
+  component_use_action target and curried range. The bridge lends
+  separate rows. K indexes frames by use id and resolves action ranges.
+  Move these raw columns into the shared generation when available.
 * Provide a generation-scoped cell for the whole-plan guarded value
   with reset on plan change. Queries with an explicit root must bypass
   this cell. The experiment currently recomputes the predicate.

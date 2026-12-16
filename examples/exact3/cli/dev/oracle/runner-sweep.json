@@ -1,0 +1,24 @@
+{
+  "cases": 618,
+  "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "seeded": 40,
+  "fast_refused": 35,
+  "full_refused": 5,
+  "survived": 0,
+  "tests": 39,
+  "fast": "Runner vectors and text.lsrk only",
+  "full": "./dev/check.sh k",
+  "sha256": {
+    "dev/runners.lsrk": "eab908e04ab3e243cae5c1df8d5fbaae02635d13bb902a5413694c9f00bac8f1",
+    "dev/oracle/runner.py": "d9f91ebfc6ee1a3043131bf55c5a0ff922ba8cd12f33e5cff778bcb0ccd344ae",
+    "dev/oracle/runner_tests.lsrk": "dd1a220f6bedc202b70f107c73c83dec81e620ffeefcbb87b670f7fee26884c2",
+    "dev/oracle/runner_cases.rs": "7c5ad954bca3e0cc4627ccddd5310a79d0d4ab36eb9eb3b802a13573c5a69893",
+    "dev/oracle/exercise.rs": "afec3a7980f5e51462e864539fd00e8081b1924e933ada34c4b56bf6d5acc0a6",
+    "dev/oracle/adapter/runners.rs": "73fa183b51534fb3d536e9d80ee33caf1fb23a3da810f9a4a77deace0ccfdb2e",
+    "dev/oracle/wasm.mjs": "cc3e2953f70a3cf97d1c7fe65b2291e8e2e409e7bab9bea03db494ee0545591c",
+    "dev/oracle/runner-mutations.tsv": "0ce07cd6bd6eda1bac0a64b16d814f41c6ff5bf8957c01095315ba02b220e70d",
+    "vendor/base/text.lsrk": "dc0a4d870ca6474b0e65019bef5210c809c309cb76709fe9351e403344cee866",
+    "oracle/replay.py": "f090f5550405aaf5153f3a35a5a6f471625a72032a5be5debfe3d726602d9221"
+  }
+}

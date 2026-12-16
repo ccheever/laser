@@ -1,41 +1,41 @@
 file	line	class	was	became	result	seconds	source
-wide.lsrk	7	1	or	and	refused	3	if state.len<8 or digest.len<32: return false
-wide.lsrk	7	1	false	true	refused	4	if state.len<8 or digest.len<32: return false
-wide.lsrk	8	1	false	true	refused	4	if (offset&63)!=0: return false
-wide.lsrk	9	1	false	true	refused	3	if not last and (data.len&63)!=0: return false
-wide.lsrk	9	1	not last and (data.len&63)!=0	false	refused	4	if not last and (data.len&63)!=0: return false
-wide.lsrk	11	1	offset!=0	false	refused	3	if offset!=0:
+wide.lsrk	7	1	or	and	refused	1	if state.len<8 or digest.len<32: return false
+wide.lsrk	7	1	false	true	refused	2	if state.len<8 or digest.len<32: return false
+wide.lsrk	8	1	false	true	refused	1	if (offset&63)!=0: return false
+wide.lsrk	9	1	false	true	refused	2	if not last and (data.len&63)!=0: return false
+wide.lsrk	9	1	not last and (data.len&63)!=0	false	refused	1	if not last and (data.len&63)!=0: return false
+wide.lsrk	11	1	offset!=0	false	refused	2	if offset!=0:
 wide.lsrk	19	1	<	<=	refused	1	for i in 0..<as_u32(blocks):
 wide.lsrk	22	1	<	<=	refused	2	if pos<size:
-wide.lsrk	28	1	and	or	refused	3	if last and as_u64(i)+1==blocks:
-wide.lsrk	28	1	last and as_u64(i)+1==blocks	true	refused	3	if last and as_u64(i)+1==blocks:
-wide.lsrk	31	1	<	<=	refused	2	for i in 0..<8:
-wide.lsrk	33	1	last	true	refused	5	if last:
-wide.lsrk	33	1	last	false	refused	3	if last:
+wide.lsrk	28	1	and	or	refused	1	if last and as_u64(i)+1==blocks:
+wide.lsrk	28	1	last and as_u64(i)+1==blocks	true	refused	2	if last and as_u64(i)+1==blocks:
+wide.lsrk	31	1	<	<=	refused	0	for i in 0..<8:
+wide.lsrk	33	1	last	true	refused	2	if last:
+wide.lsrk	33	1	last	false	refused	2	if last:
 wide.lsrk	34	1	<	<=	refused	1	for i in 0..<32:
-wide.lsrk	45	1	or	and	refused	3	if job.len<2 or size<68 or digest.len!=32: return 0
-wide.lsrk	45	1	!=	==	refused	8	if job.len<2 or size<68 or digest.len!=32: return 0
-wide.lsrk	45	1	<	<=	refused	7	if job.len<2 or size<68 or digest.len!=32: return 0
-wide.lsrk	45	1	or	and	refused	7	if job.len<2 or size<68 or digest.len!=32: return 0
-wide.lsrk	53	1	not dev_matches(data: head,at: 4,expected: digest)	false	refused	5	if not dev_matches(data: head,at: 4,expected: digest): return 0
-wide.lsrk	53	1	not dev_matches(data: head,at: 4,expected: digest)	true	refused	4	if not dev_matches(data: head,at: 4,expected: digest): return 0
-wide.lsrk	55	1	==	!=	refused	10	if done==2:
-wide.lsrk	56	1	not dev_matches(data: tail,at: 0,expected: digest)	true	refused	4	if not dev_matches(data: tail,at: 0,expected: digest): return 0
-wide.lsrk	56	1	not dev_matches(data: tail,at: 0,expected: digest)	false	refused	3	if not dev_matches(data: tail,at: 0,expected: digest): return 0
-wide.lsrk	56	1	not	(removed)	refused	4	if not dev_matches(data: tail,at: 0,expected: digest): return 0
-wide.lsrk	59	1	done==3	false	refused	7	if done==3:
-wide.lsrk	59	1	==	!=	refused	4	if done==3:
-wide.lsrk	59	1	done==3	true	refused	4	if done==3:
-wide.lsrk	62	1	or	and	refused	4	if done==4 or done==7:
-wide.lsrk	62	1	done==4 or done==7	true	refused	3	if done==4 or done==7:
-wide.lsrk	64	1	done==7	true	refused	2	if done==7: job[0]=size-32
-wide.lsrk	67	1	==	!=	refused	4	if done==5 and excess: return 6
-wide.lsrk	68	1	==	!=	refused	4	if done==5 or done==6: return 7
-wide.lsrk	68	1	done==5 or done==6	true	refused	3	if done==5 or done==6: return 7
-wide.lsrk	68	1	done==5 or done==6	false	refused	6	if done==5 or done==6: return 7
-wide.lsrk	72	1	excess	true	refused	5	if excess:
-wide.lsrk	84	1	size>65536 or old>65536 or fresh>65536	true	refused	5	if size>65536 or old>65536 or fresh>65536: return 65536
-wide.lsrk	84	1	>	>=	refused	5	if size>65536 or old>65536 or fresh>65536: return 65536
-wide.lsrk	84	1	or	and	refused	4	if size>65536 or old>65536 or fresh>65536: return 65536
-wide.lsrk	84	1	>	>=	refused	4	if size>65536 or old>65536 or fresh>65536: return 65536
-wide.lsrk	91	1	dst.len<src.len	false	refused	2	if dst.len<src.len: return false
+wide.lsrk	45	1	or	and	refused	2	if job.len<2 or size<68 or digest.len!=32: return 0
+wide.lsrk	45	1	!=	==	refused	2	if job.len<2 or size<68 or digest.len!=32: return 0
+wide.lsrk	45	1	<	<=	refused	2	if job.len<2 or size<68 or digest.len!=32: return 0
+wide.lsrk	45	1	or	and	refused	2	if job.len<2 or size<68 or digest.len!=32: return 0
+wide.lsrk	53	1	not dev_matches(data: head,at: 4,expected: digest)	false	refused	1	if not dev_matches(data: head,at: 4,expected: digest): return 0
+wide.lsrk	53	1	not dev_matches(data: head,at: 4,expected: digest)	true	refused	2	if not dev_matches(data: head,at: 4,expected: digest): return 0
+wide.lsrk	55	1	==	!=	refused	2	if done==2:
+wide.lsrk	56	1	not dev_matches(data: tail,at: 0,expected: digest)	true	refused	2	if not dev_matches(data: tail,at: 0,expected: digest): return 0
+wide.lsrk	56	1	not dev_matches(data: tail,at: 0,expected: digest)	false	refused	2	if not dev_matches(data: tail,at: 0,expected: digest): return 0
+wide.lsrk	56	1	not	(removed)	refused	1	if not dev_matches(data: tail,at: 0,expected: digest): return 0
+wide.lsrk	59	1	done==3	false	refused	2	if done==3:
+wide.lsrk	59	1	==	!=	refused	1	if done==3:
+wide.lsrk	59	1	done==3	true	refused	2	if done==3:
+wide.lsrk	62	1	or	and	refused	1	if done==4 or done==7:
+wide.lsrk	62	1	done==4 or done==7	true	refused	2	if done==4 or done==7:
+wide.lsrk	64	1	done==7	true	refused	1	if done==7: job[0]=size-32
+wide.lsrk	67	1	==	!=	refused	1	if done==5 and excess: return 6
+wide.lsrk	68	1	==	!=	refused	2	if done==5 or done==6: return 7
+wide.lsrk	68	1	done==5 or done==6	true	refused	1	if done==5 or done==6: return 7
+wide.lsrk	68	1	done==5 or done==6	false	refused	1	if done==5 or done==6: return 7
+wide.lsrk	72	1	excess	true	refused	2	if excess:
+wide.lsrk	84	1	size>65536 or old>65536 or fresh>65536	true	refused	2	if size>65536 or old>65536 or fresh>65536: return 65536
+wide.lsrk	84	1	>	>=	refused	2	if size>65536 or old>65536 or fresh>65536: return 65536
+wide.lsrk	84	1	or	and	refused	2	if size>65536 or old>65536 or fresh>65536: return 65536
+wide.lsrk	84	1	>	>=	refused	2	if size>65536 or old>65536 or fresh>65536: return 65536
+wide.lsrk	91	1	dst.len<src.len	false	refused	1	if dst.len<src.len: return false

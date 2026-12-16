@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+registrar.lsrk	4	1	height>edge	false	refused	1	if height>edge: edge=height
+registrar.lsrk	4	1	>	>=	SURVIVED	1	if height>edge: edge=height
+registrar.lsrk	4	1	height>edge	true	refused	1	if height>edge: edge=height
+registrar.lsrk	6	1	edge!=0	false	refused	1	while edge!=0:
+registrar.lsrk	14	1	==	!=	refused	1	if width==0 or height==0 or layers==0: return false
+registrar.lsrk	14	1	or	and	refused	1	if width==0 or height==0 or layers==0: return false
+registrar.lsrk	14	1	false	true	refused	1	if width==0 or height==0 or layers==0: return false
+registrar.lsrk	14	1	width==0 or height==0 or layers==0	false	refused	1	if width==0 or height==0 or layers==0: return false
+registrar.lsrk	14	1	or	and	refused	1	if width==0 or height==0 or layers==0: return false
+registrar.lsrk	14	1	width==0 or height==0 or layers==0	true	refused	1	if width==0 or height==0 or layers==0: return false
+registrar.lsrk	16	1	!=	==	refused	1	if width%b!=0 or height%b!=0: return false
+registrar.lsrk	16	1	!=	==	refused	1	if width%b!=0 or height%b!=0: return false
+registrar.lsrk	16	1	false	true	refused	1	if width%b!=0 or height%b!=0: return false
+registrar.lsrk	16	1	width%b!=0 or height%b!=0	true	refused	1	if width%b!=0 or height%b!=0: return false
+registrar.lsrk	17	1	not mips	false	refused	1	if not mips: return true
+registrar.lsrk	17	1	not	(removed)	refused	1	if not mips: return true
+registrar.lsrk	18	1	or	and	refused	1	if levels==0 or levels>rc_max_levels(width:,height:): return false
+registrar.lsrk	18	1	==	!=	refused	1	if levels==0 or levels>rc_max_levels(width:,height:): return false
+registrar.lsrk	19	1	or	and	refused	1	return fmt<=1 or gd_compressed(fmt)
+registrar.lsrk	19	1	<=	<	refused	1	return fmt<=1 or gd_compressed(fmt)
+registrar.lsrk	26	1	==	!=	refused	1	if width==0 or height==0 or sizes.len==0 or sizes.len>rc_max_levels(width:,height:): return 0
+registrar.lsrk	26	1	or	and	refused	1	if width==0 or height==0 or sizes.len==0 or sizes.len>rc_max_levels(width:,height:): return 0
+registrar.lsrk	26	1	width==0 or height==0 or sizes.len==0 or sizes.len>rc_max_levels(width:,height:)	true	refused	1	if width==0 or height==0 or sizes.len==0 or sizes.len>rc_max_levels(width:,height:): return 0
+registrar.lsrk	26	1	>	>=	refused	1	if width==0 or height==0 or sizes.len==0 or sizes.len>rc_max_levels(width:,height:): return 0
+registrar.lsrk	31	1	>	>=	refused	1	if w>0x3fffffff: return 0
+registrar.lsrk	31	1	w>0x3fffffff	true	refused	1	if w>0x3fffffff: return 0
+registrar.lsrk	31	1	w>0x3fffffff	false	refused	1	if w>0x3fffffff: return 0
+registrar.lsrk	33	1	size>0xffffffff-total or size>limit-total or size!=sizes[i]	true	refused	1	if size>0xffffffff-total or size>limit-total or size!=sizes[i]: return 0
+registrar.lsrk	33	1	>	>=	SURVIVED	1	if size>0xffffffff-total or size>limit-total or size!=sizes[i]: return 0
+registrar.lsrk	33	1	!=	==	refused	1	if size>0xffffffff-total or size>limit-total or size!=sizes[i]: return 0
+registrar.lsrk	33	1	>	>=	refused	1	if size>0xffffffff-total or size>limit-total or size!=sizes[i]: return 0
+registrar.lsrk	40	1	not	(removed)	refused	1	if not enabled: return 0
+registrar.lsrk	40	1	not enabled	true	refused	1	if not enabled: return 0
+registrar.lsrk	42	1	n>as_u64(dst.len)	false	refused	1	if n>as_u64(dst.len): return n
+registrar.lsrk	42	1	n>as_u64(dst.len)	true	refused	1	if n>as_u64(dst.len): return n
+registrar.lsrk	42	1	>	>=	refused	1	if n>as_u64(dst.len): return n
+registrar.lsrk	45	1	<	<=	refused	0	for i in 0..<values.len: dst[i+2]=values[i]
+registrar.lsrk	50	1	or	and	refused	1	return not color or fragment
+registrar.lsrk	54	1	or	and	refused	1	return not color or linear==target_linear
+registrar.lsrk	54	1	not	(removed)	refused	1	return not color or linear==target_linear

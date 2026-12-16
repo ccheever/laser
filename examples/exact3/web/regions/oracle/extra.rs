@@ -3,6 +3,18 @@
 fn web_regions_extra() {
     use serde_json::json;
     let mut cases = vec![];
+    // Single-call and paged adapters run against the same unmodified
+    // Rust functions. Split a marker, a multibyte scalar and "-->".
+    let large="p".repeat(65534)+"-->雪</script>\u{2028}\u{1}\u{2}\u{3}\u{4}\"~K~\"";
+    let source="π".repeat(32766)+"/*region.data*//*region.kernel*//*region.source*/";
+    let custom="y".repeat(65531)+"/*integrity{*/A/*}else{*/B/*}integrity*/";
+    let rows=[[json!({large.clone():[true,null,[1.25,-1,u64::MAX],{},[]]}),json!(large),json!(false)]];
+    let wide=vec![[json!(0),json!(null),json!([])];7400];
+    cases.push(json!(["paged",quote_rows(&rows),quote_rows(&wide),
+        loader_from(&source,"k",&large,"",Some("src"),false),
+        loader_template(&custom,false,false,false,false,true),
+        continuation_declaration(&large),
+        loader(&large,&large,&large,None,true,true,false,false,&large)]));
     let mut published=Files::new();
     let path=chunk(&mut published,"a()\n");
     cases.push(json!(["file",path,published]));

@@ -15,4 +15,4 @@ report["compiler"]=os.environ["K_PIN"]
 report["paths"]=len(report["order"])
 report["local"]=[p for p in report.pop("order") if p.startswith("typography/")]
 assert report["local"]==["typography/"+p for p in (group/"order").read_text().splitlines()]
-(group/"oracle/join.json").write_text(json.dumps(report,indent=2)+"\n")
+(Path(os.environ["TYPO_OUT"])/"join.json").write_text(json.dumps(report,indent=2)+"\n")

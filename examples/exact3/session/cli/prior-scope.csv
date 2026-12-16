@@ -1,0 +1,7 @@
+rust_path,rust_lines,kind,status,rung,k_paths,notes
+session/src/cli.rs,1453,src,partial,2,close.lsrk clock.lsrk settlement.lsrk refusal.lsrk engine.lsrk step.lsrk,K owns ordered close findings and fixes and warnings and clock argument parsing and the time fold and work release JSON and settlement and named refusals and engine and host turn settlement. Rust still runs remaining client calls and command handlers
+session/tests/notes_cli.rs,173,test,untouched,0,,Rust fixture or integration test awaiting K replay
+session/tests/support/interfaces.rs,418,test,untouched,0,,Rust fixture or integration test awaiting K replay
+session/tests/support/mod.rs,937,test,untouched,0,,Rust fixture or integration test awaiting K replay
+session/tests/support/walk-fixtures.rs,82,test,untouched,0,,Rust fixture or integration test awaiting K replay
+session/tests/support/walk.rs,816,test,untouched,0,,Rust fixture or integration test awaiting K replay

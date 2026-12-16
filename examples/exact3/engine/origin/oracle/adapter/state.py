@@ -21,6 +21,26 @@ def door():
     replace('served','        self.door.next += 1;','        let ticket=self.door.reserve(0,None,0);')
 
 def source(body):
+    # Compute the field offsets once and lend the same K record to Served.
+    span('lib','        let first = plan.type_(declaration.shape).fields.start;', '        let sets = set_places(','''        let range=plan.type_(declaration.shape).fields;
+        let projection=opened.projected_order();
+        let slots=k::eo_slots(range.start,range.len,declaration.key.0,
+            declaration.served.as_ref().and_then(|s|s.second_key).map_or(u32::MAX,|id|id.0),
+            projection.map_or(u32::MAX,|(id,_)|id.0)).unwrap();
+        let key_index=slots.primary as usize;
+        let projected=projection.zip(links.projected)
+            .map(|((_,descending),links)|(slots.projected as usize,descending,links.runner));
+''')
+    span('lib','        let collection = collection_id(', '        let served = match declaration.authority','''        let parts=catalog::Parts::new(opened,&origin.app_id)?;
+        let collection=parts.id;
+''')
+    replace('lib','                let parts = catalog::Parts::new(opened, &origin.app_id)?;', '')
+    replace('lib','served::Served::new(opened, &parts, shape, links)','served::Served::new(opened, &parts, shape, links,slots)')
+    replace('served','    key: usize,\n    second_key: Option<usize>,','    slots: k::EoSlots,')
+    replace('served','        parts: &catalog::Parts,\n        shape: u32,\n        links: CollectionLinks,',
+            '        parts: &catalog::Parts,\n        shape: u32,\n        links: CollectionLinks,\n        slots: k::EoSlots,')
+    span('served','        let start = inner.type_(declaration.shape).fields.start;', '        let field_pointers =', '')
+    replace('served','            key,\n            second_key,','            slots,')
     span('served','    asked: Option<(Ticket, Asked)>','    /// Rows a reply','    pub(super) flight: k::EoFlight,\n')
     span('served','    /// Replaces released and not yet answered:', '    pub(super) counts:', '')
     # The unmodified test-only convert_each_row injects its own cost here.
@@ -82,7 +102,7 @@ def source(body):
     replace('served','self.counts.replaces += rows.len();','self.flight.replaces+=rows.len() as u64;')
     replace('served','self.flight.replaces+=rows.len() as u64;\n            self.counts.replaced_rows += rows.len();','self.flight.replaces+=rows.len() as u64;\n            self.flight.replaced_rows+=rows.len() as u64;')
     replace('served','let is_key = slot.is_some_and(|slot| slot == self.key || Some(slot) == self.second_key);',
-            'let is_key=k::eo_key_error(why.field.unwrap_or(0),self.key.try_into().unwrap(),self.second_key.map_or(u32::MAX,|n|n.try_into().unwrap())).unwrap();')
+            'let is_key=k::eo_key_error(why.field.unwrap_or(0),self.slots).unwrap();')
     replace('served','let value = match self.decode_mapped {\n            Some(decode) => {','''let route=k::eo_decode(0,self.decode_mapped.is_some(),false,false,false,false).unwrap();
         let value = match route {
             1 => {

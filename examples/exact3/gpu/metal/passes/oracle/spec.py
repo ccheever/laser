@@ -19,7 +19,8 @@ def source(root):
                "Command::Flush=>{"+get(s,"if pipeline_dirty || dirty_groups", "                    "+("let s =" if kind else "for s in"))+
                "applied=1;pipeline_dirty=false;dirty_groups=0;dirty_vertices=0;}}}}"+
                "log.push(applied | (count.0<<1) | ((pipeline_dirty as u64)<<2) | ((dirty_groups as u64)<<3) | ((dirty_vertices as u64)<<11));}log}")
-    return code
+    from sizes import reference
+    return code + reference(c,r)
 faults=[("state[0]==key","state[0]!=key"),("state[1]==key and","state[1]==key or"),
         ("if same: return false","if same: return true"),("state[p]==offset","state[p]!=offset"),
         ("state[4]=0","state[4]=1"),("n<=limit","n<limit"),
@@ -27,3 +28,12 @@ faults=[("state[0]==key","state[0]!=key"),("state[1]==key and","state[1]==key or
         ("high<=0xffffffff","high<=0x100000000")]
 batch=32
 prelude=["\tvar cache: FixedArray[u64, 38]=fixed_new()", "\tcache[3]=1"]
+
+prelude.append("\tvar stage: FixedArray[u64, 32]=fixed_new()")
+faults += [("if action==0:", "if action==3:"),
+           ("if action==1:", "if action==3:"),
+           ("stage[slot]!=bytes", "stage[slot]==bytes"),
+           ("stage[slot]=bytes", "stage[slot]=bytes&0xffffffff"),
+           ("stage[31]!=0", "stage[31]==0"),
+           ("stage[31]=1", "stage[31]=0")]
+from sizes import check as ownership

@@ -1,0 +1,77 @@
+from "json.lsrk" import base_quote
+from "number.lsrk" import base_digits
+
+// Field order and whitespace are part of the pretty product.json encoding.
+// The host lends three strings, the ordered ledger keys, and their end
+// offsets. The first two numeric slots are executable and bundle bytes.
+fn at_publication_decimal(edit data: Arena[u8], n: u64) -> bool:
+	facets fuel
+	var scratch: FixedArray[u8,20]=fixed_new()
+	let size=base_digits(bits: n, is_signed: false, edit dst: scratch.as_mut_slice())
+	return at_publication_put(edit buf: data, s: scratch.as_slice().take(as_u32(size)))
+
+@export_abi
+pub fn at_publication_json(text: Slice[u8], ends: Slice[u32], numbers: Slice[u64], edit scratch: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if ends.len<3 or ends.len-1!=numbers.len: return 0
+	var data: Arena[u8]=arena_new(0)
+	var pos: u32=0
+	var previous: u32=0
+	for i in 0..<ends.len:
+		let end=ends[i]
+		if end<pos or end>text.len: return 0
+		let field=text.take(end).tail(pos)
+		if i>3 and base_compare(a: text.take(pos).tail(previous), b: field)>=0: return 0
+		let n=base_quote(s: field, edit dst: scratch)
+		if n<0: return 0
+		if i==0:
+			if not at_publication_put(edit buf: data, s: b"{\n  \"bundle\": "): return 0
+		else if i==1:
+			if not at_publication_put(edit buf: data, s: b",\n  \"executable\": "): return 0
+		else if i==2:
+			if not at_publication_put(edit buf: data, s: b",\n  \"identifier\": "): return 0
+		else:
+			if i>3 and not data.push(44): return 0
+			if not at_publication_put(edit buf: data, s: b"\n    "): return 0
+		if not at_publication_put(edit buf: data, s: scratch.take(as_u32(n))): return 0
+		if i==2:
+			if not at_publication_put(edit buf: data, s: b",\n  \"executable_bytes\": "): return 0
+			if not at_publication_decimal(edit data:, n: numbers[0]): return 0
+			if not at_publication_put(edit buf: data, s: b",\n  \"bundle_bytes\": "): return 0
+			if not at_publication_decimal(edit data:, n: numbers[1]): return 0
+			if not at_publication_put(edit buf: data, s: b",\n  \"ledger\": {"): return 0
+		if i>=3:
+			if not at_publication_put(edit buf: data, s: b": "): return 0
+			if not at_publication_decimal(edit data:, n: numbers[i-1]): return 0
+		previous=pos
+		pos=end
+	if pos!=text.len: return 0
+	if ends.len>3 and not at_publication_put(edit buf: data, s: b"\n  "): return 0
+	if not at_publication_put(edit buf: data, s: b"}\n}"): return 0
+	if data.len>dst.len: return -as_i64(data.len)
+	for i in 0..<data.len: dst[i]=data.at(i)
+	return as_i64(data.len)
+
+// First byte carries status bar, scenes, network and refresh bits.
+// The remaining bytes are stamp fields. Fonts are already a typed loan.
+@export_abi
+pub fn at_publication_preferences(id, name, manifest: Slice[u8], images, refresh, multiple: bool, edit scratch: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	var rows: Arena[AtPublicationNode]=arena_new(0)
+	var pool: Arena[u8]=arena_new(0)
+	var data: Arena[u8]=arena_new(0)
+	if not at_publication_document(s: manifest, edit scratch:, edit rows:, edit pool:): return 0
+	let n=at_publication_scheme(id:, edit dst: scratch)
+	if n<=0 or base_validate(name)!=as_u64(name.len): return 0
+	if not at_publication_options(id:, name:, scheme: scratch.take(as_u32(n)), rows:, pool: pool.as_slice(), edit data:): return 0
+	let hidden=at_publication_extra(rows:, pool: pool.as_slice(), edit data:)
+	if hidden<0: return 0
+	var flags=as_u8(hidden)
+	if images: flags=flags|4
+	if multiple: flags=flags|2
+	if refresh: flags=flags|16
+	let size=as_i64(data.len)+1
+	if size>as_i64(dst.len): return -size
+	dst[0]=flags
+	for i in 0..<data.len: dst[i+1]=data.at(i)
+	return size

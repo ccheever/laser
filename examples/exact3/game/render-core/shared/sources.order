@@ -4,7 +4,12 @@ callbacks.lsrk
 payload.lsrk
 slots.lsrk
 epoch.lsrk
+contracts/declarations.lsrk
+contracts/seats.lsrk
 contracts/attachments.lsrk
+contracts/reach.lsrk
+contracts/passes.lsrk
+contracts/writer.lsrk
 vendor/gpu/device/shared/handle.lsrk
 vendor/gpu/device/shared/shader_key.lsrk
 vendor/gpu/device/shared/command.lsrk

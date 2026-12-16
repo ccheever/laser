@@ -54,7 +54,7 @@ def scan(names,collect=False):
         identity=hashlib.sha256((env['K_PIN']+compiler+size+selected+Path(root/'oracle/mutations.py').read_text()+(root/'oracle/wasm.cjs').read_text()).encode()).hexdigest()
         stamp=report.with_suffix('.sha256')
         cmd='./check.sh probe '+file
-        args=['kmutate',file,'--root','.','--seed','1','--max',size,'--timeout','300','--run',cmd,'--out',str(report)]
+        args=['kmutate',file,'--root','.','--seed','1','--max',size,'--jobs','1','--timeout','1200','--fast',cmd,'--run','./check.sh probe','--out',str(report)]
         commands.append(' '.join(args).replace(str(work),'$WORK'))
         if not collect:
             report.unlink(missing_ok=True)

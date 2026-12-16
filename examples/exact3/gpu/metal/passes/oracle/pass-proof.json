@@ -1,0 +1,23 @@
+{
+  "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "seed": 1,
+  "refused": 40,
+  "files": {
+    "gm_passes.lsrk": "99bef60b1a19c6f13206f05934d9b9efe338a150bef94609e31b2160986ca1d2",
+    "check.sh": "ac4e0bd7f59c804c2b89de8034b5005f551780d557d0698e7080eab4462d4f63",
+    "join.txt": "ac3f22b74473d24233deaafbf29e28c2791cc43eec251f53f4ec0022f91c65fe",
+    "oracle/pass-sweep.tsv": "b3370c69028566471bfb0e3625a1c30fd823aa6b415b2b652014926c09f8172c",
+    "oracle/spec.py": "8272e876467040770aac25513a630ef2446a8000a23ad87ba3127c8c1b714dd3",
+    "oracle/vectors": "33344853819baf473c267e18d0aa5248bcd125eea911aedb14755327357ab770",
+    "oracle/replay.lsrk": "66df5f57a0006c832fab61f11130edbca23cb1eb16cff9bd624e5210c6885e64",
+    "oracle/sizes.py": "e0145d8445c1a7a3b75a0ff3b33d68a9973d6c7497af77d07063928961a9fb70",
+    "oracle/probe.rs": "1fad5bff89e2ce741e40f79f664d66a6c84ed526c00cd00887033dd1a81bf07a",
+    "oracle/adapter/sizes.rs": "ac6705a6b346bceea081154127c0fa143a21b639303133513fbec4673e754082",
+    "../oracle/group.py": "e96e32f3689604f3692906afebb165b1d2c26e2d39ce8b14fa119429d7985936",
+    "../oracle/test_report.py": "b95d2794e129dbe3ed168248ecde68ba93530ee05427f4f303fe1ccee2f1d6c9",
+    "../shared.lsrk": "5070707f3ed5734825a2fd2d97bd985b833090ef31d2173e4e6a314fdebd7b47",
+    "../vendor/base/007/digest.lsrk": "686bfe412fec42ca0b68242ac6e19506d4f87f3c2df9b020ab2e8d630670c3aa",
+    "../reports/duration.lsrk": "bc85944028d09cd13883945873b0e8bda434f5fdd1cff5c2b94c1643aa6dca05"
+  }
+}

@@ -74,9 +74,11 @@ impl Motion {
 }
 
 fn publish(flags: u32, wasm: &[u8], assets: &mut file_map::Files, inputs: &mut file_map::Files) {
-    let a = file_map::flat(assets);
-    let b = file_map::flat(inputs);
-    let mut files = vec![0; a.len() + wasm.len() + 32768];
+    // Publish a K-produced delta. Existing unrelated assets need never
+    // share an ABI slice with the Wasm module.
+    let a = file_map::flat(&file_map::Files::new());
+    let b = file_map::flat(&file_map::Files::new());
+    let mut files = vec![0; (a.len() + wasm.len() + 32768).min(u32::MAX as usize)];
     let mut hashes = vec![0; b.len() + 64];
     let mut sizes = [0; 2];
     loop {
@@ -84,15 +86,13 @@ fn publish(flags: u32, wasm: &[u8], assets: &mut file_map::Files, inputs: &mut f
             k::web_css_motion_publish(flags, wasm, &a, &b, &mut files, &mut hashes, &mut sizes)
                 .unwrap();
         if status == -1 {
-            files.resize(files.len().checked_mul(2).unwrap(), 0);
-            hashes.resize(hashes.len().checked_mul(2).unwrap(), 0);
+            crate::css_sheet::grow(&mut files);
+            crate::css_sheet::grow(&mut hashes);
             continue;
         }
         assert_eq!(status, 0);
-        (*assets, *inputs) = (
-            file_map::unflat(&files[..sizes[0] as usize]),
-            file_map::unflat(&hashes[..sizes[1] as usize]),
-        );
+        assets.append(&mut file_map::unflat(&files[..sizes[0] as usize]));
+        inputs.append(&mut file_map::unflat(&hashes[..sizes[1] as usize]));
         return;
     }
 }
@@ -133,4 +133,14 @@ pub(crate) fn dynamic_style(
     } else {
         crate::bindings::value(plan, b.expr, scope, id, result, census).map(Some)
     }
+}
+
+fn need(photo: bool) -> u32 {
+    k::web_css_motion_need(photo).unwrap()
+}
+fn seen(required: u32, kind: u32, name: &[u8]) -> u32 {
+    k::web_css_motion_seen(required, kind, name).unwrap()
+}
+fn missing(required: u32) -> String {
+    output(32, |dst| k::web_css_motion_missing(required, dst).unwrap())
 }

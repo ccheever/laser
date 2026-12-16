@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+gradients/prelude.lsrk	11	1	result.status!=0 or (bits&0x7fffffff)>=0x7f800000	false	refused	6	if result.status!=0 or (bits&0x7fffffff)>=0x7f800000: return 0
+gradients/prelude.lsrk	11	1	or	and	refused	8	if result.status!=0 or (bits&0x7fffffff)>=0x7f800000: return 0
+gradients/prelude.lsrk	24	1	or	and	refused	5	if (a&0x200000000)==0 or (b&0x400000000)==0:
+gradients/prelude.lsrk	24	1	==	!=	refused	7	if (a&0x200000000)==0 or (b&0x400000000)==0:
+gradients/prelude.lsrk	25	1	(a&0x400000000)==0 or (b&0x200000000)==0	true	refused	5	if (a&0x400000000)==0 or (b&0x200000000)==0: return 30
+gradients/prelude.lsrk	25	1	(a&0x400000000)==0 or (b&0x200000000)==0	false	refused	5	if (a&0x400000000)==0 or (b&0x200000000)==0: return 30
+gradients/prelude.lsrk	39	1	not ks_grad_word(s:,word: words[0],pattern: b"to")	true	refused	8	if not ks_grad_word(s:,word: words[0],pattern: b"to"):
+gradients/prelude.lsrk	40	1	words.len!=1	false	refused	5	if words.len!=1: return 0
+gradients/prelude.lsrk	47	1	<	<=	refused	0	for i in 1..<words.len:
+gradients/prelude.lsrk	50	1	x==0 and ks_grad_word(s:,word: w,pattern: b"right")	true	refused	6	else if x==0 and ks_grad_word(s:,word: w,pattern: b"right"): x=2
+gradients/prelude.lsrk	51	1	y==0 and ks_grad_word(s:,word: w,pattern: b"top")	false	refused	5	else if y==0 and ks_grad_word(s:,word: w,pattern: b"top"): y=1
+gradients/prelude.lsrk	55	1	!=	==	refused	7	if x!=0 and y!=0:
+gradients/prelude.lsrk	58	1	==	!=	refused	6	else if x==1: v[1]=0x43870000
+gradients/prelude.lsrk	72	1	i==words.len	false	refused	5	if i==words.len: return 100
+gradients/prelude.lsrk	80	1	==	!=	refused	9	if s.len>0 and (s[0]==43 or s[0]==45): p=1
+gradients/prelude.lsrk	81	1	and	or	refused	7	if p<s.len and s[p]==46: p+=1
+gradients/prelude.lsrk	82	1	>=	>	refused	8	return p<s.len and s[p]>=48 and s[p]<=57
+gradients/prelude.lsrk	93	1	words.len==0	false	refused	9	if words.len==0: return 0
+gradients/prelude.lsrk	93	1	words.len==0	true	refused	8	if words.len==0: return 0
+gradients/prelude.lsrk	98	1	<	<=	refused	0	for i in 0..<words.len:
+gradients/prelude.lsrk	100	1	shape==0 and ks_shape_word(s: w,pattern: b"circle")	false	refused	7	if shape==0 and ks_shape_word(s: w,pattern: b"circle"): shape=1
+gradients/prelude.lsrk	104	1	result!=100	true	refused	10	if result!=100: return result
+gradients/prelude.lsrk	114	1	!=	==	refused	9	if (r&0x100000000)!=0: v[4]=v[4]|(4<<radii)
+gradients/prelude.lsrk	118	1	==	!=	refused	8	if i==0 and e==4: return 0
+gradients/prelude.lsrk	122	1	extent!=4	true	refused	7	if extent!=4: v[5]=extent
+gradients/prelude.lsrk	124	1	extent!=4	false	refused	6	if extent!=4: return 17
+gradients/prelude.lsrk	124	1	extent!=4	true	refused	8	if extent!=4: return 17
+gradients/prelude.lsrk	132	1	shape==1	false	refused	9	if shape==1: return 20
+gradients/prelude.lsrk	138	1	words.len<2	true	refused	7	if words.len<2: return 0
+gradients/prelude.lsrk	148	1	==	!=	refused	8	if v[9]==1 or ks_shape_word(s: name,pattern: b"linear-gradient"):
+gradients/prelude.lsrk	175	1	==	!=	refused	5	if result==0 and v[8]!=0:
+gradients/prelude.lsrk	176	1	n>0	true	refused	5	if n>0: return 10
+gradients/prelude.lsrk	182	1	not	(removed)	refused	8	if not num_utf8(text) or v.len<13: return 6
+gradients/prelude.lsrk	182	1	<	<=	refused	7	if not num_utf8(text) or v.len<13: return 6
+gradients/prelude.lsrk	186	1	reason!=0	false	refused	9	if reason!=0: return reason
+gradients/prelude.lsrk	186	1	reason!=0	true	refused	8	if reason!=0: return reason
+gradients/prelude.lsrk	197	1	s[i]==44 and depth==1 and comma==s.len	true	refused	7	else if s[i]==44 and depth==1 and comma==s.len: comma=i
+gradients/prelude.lsrk	198	1	depth!=0 or open==s.len	true	refused	8	if depth!=0 or open==s.len: return 6
+gradients/prelude.lsrk	198	1	depth!=0 or open==s.len	false	refused	7	if depth!=0 or open==s.len: return 6
+gradients/prelude.lsrk	204	1	!=	==	refused	4	if result!=0 and result!=100: return result

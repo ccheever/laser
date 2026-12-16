@@ -1,7 +1,7 @@
 """Compile unmodified assertions in a disposable workspace."""
 from pathlib import Path
 import os, platform, re, json, shutil, subprocess
-from check import rust, work, here
+from check import rust, work, here, results as reports
 
 tree=work/"overlay"
 tool=tree/"apple/tool"
@@ -13,7 +13,7 @@ def prepare():
         subprocess.run(["git","init","-q"],cwd=tree,check=True)
     for path in ["src/selection.rs","src/lib.rs"]:
         shutil.copyfile(rust/"apple/tool"/path,tool/path)
-    for path in ["tests/fields_bridge.rs","build.rs","src/at_fields.rs","src/selection/at_views.rs"]:
+    for path in ["tests/fields_bridge.rs","tests/fields_entries.inc","build.rs","src/at_fields.rs","src/selection/at_views.rs"]:
         (tool/path).unlink(missing_ok=True)
 
 def failure(log):
@@ -23,12 +23,15 @@ def failure(log):
     message="\n".join(snippets) or log[-1600:]
     return re.sub(r" \(\d+\) panicked at ", " panicked at ", message.replace(str(work),"$TMPDIR").replace(str(rust),"$RUST_TREE"))
 
-def suite(label, name, package, args, filters=()):
+def suite(label, name, package, args, filters=(), fault=None):
     cmd=["cargo","test","--offline","--locked","-p",package,*args,"--","--test-threads=1",*filters]
     env=dict(os.environ,CARGO_TARGET_DIR=str(target),TMPDIR=str(Path(os.environ["CARGO_TARGET_DIR"]).parent),
              CARGO_PROFILE_TEST_DEBUG="0",CARGO_PROFILE_DEV_DEBUG="0")
     trace=work/(label+"-"+name+".trace")
     trace.unlink(missing_ok=True)
+    for variable in ("FIELDS_FAULT","FIELDS_LIB","FIELDS_TRACE"):
+        env.pop(variable,None)
+    if fault: env["FIELDS_FAULT"]=fault
     if label!="stock":
         env.update(FIELDS_LIB=str(work/"adapter"),FIELDS_TRACE=str(trace))
     path=work/(label+"-"+name+".log")
@@ -63,18 +66,27 @@ def run(label):
     return results
 
 def bypasses():
-    from adapter import install,entries
-    results={}
+    from adapter import install,entries,probe
+    tested={}
+    changed={}
     for omit in [None,*entries()]:
         prepare()
         install(tool,work/"adapter",omit)
-        shutil.copyfile("oracle/adapter/probe.rs",tool/"tests/fields_bridge.rs")
-        probe=suite("probe",omit or "positive","exact-apple-tool",["--test","fields_bridge"])
-        called=set(probe.get("calls",{}))
-        assert not probe["exit"] and probe["passed"]==1,probe
-        assert called==set(entries())-{omit},probe
-        results[omit or "positive"]=probe
-    return results
+        probe(tool)
+        observed=suite("probe",omit or "positive","exact-apple-tool",["--test","fields_bridge"])
+        called=set(observed.get("calls",{}))
+        assert called==set(entries())-{omit},observed
+        if omit:
+            assert observed["failed"]==1 and "missing K call to "+omit in observed["output"],observed
+        else:
+            assert not observed["exit"] and observed["passed"]==1,observed
+            for name in entries():
+                bad=suite("challenge",name,"exact-apple-tool",["--test","fields_bridge"],fault=name)
+                assert bad["failed"]==1 and "unexpected "+name+" answer" in bad["output"],bad
+                assert name in bad["calls"]
+                changed[name]=bad
+        tested[omit or "positive"]=observed
+    return tested,changed
 
 def adapter_archive():
     from providers import providers
@@ -123,20 +135,27 @@ def summarize(result, reruns=None):
     expected=set(entries())
     assert set(result["bypass"])==expected|{"positive"}
     for name,probe in result["bypass"].items():
-        assert probe["exit"]==0 and probe["passed"]==1
+        assert bool(probe["exit"])==(name!="positive")
         missing=expected-set(probe["calls"])
         assert missing==({name} if name!="positive" else set())
         probe["trace_accepted"]=not missing
     result["bypasses_refused"]=sum(not r["trace_accepted"] for r in result["bypass"].values())
     result["new_failures"]={n:sorted(set(l["failures"])-set(stock[n]["failures"])) for n,l in linked.items()}
-    Path("integration.json").write_text(json.dumps(result,indent=2)+"\n")
+    result["wrong_answers_refused"]=sum(r["failed"]==1 for r in result["challenges"].values())
+    if "dependent" not in linked:
+        result["skipped"]=["exact-macos requires macOS and Xcode"]
+    (reports/"integration.json").write_text(json.dumps(result,indent=2)+"\n")
     validate(result)
     return result
 
 def validate(result):
     from adapter import entries
     assert result["identity"]==identity(), "rerun ./check.sh integrate"
-    assert result["bypasses_refused"]==len(entries())
+    assert result["bypasses_refused"]==result["wrong_answers_refused"]==len(entries())
+    assert set(result["challenges"])==set(entries())
+    for name in entries():
+        assert "unexpected "+name+" answer" in result["challenges"][name]["output"]
+        assert "missing K call to "+name in result["bypass"][name]["output"]
     assert set(result["linked"]["targets"]["calls"])>={"native","native_hints"}
     for name,s in result["stock"].items():
         l=result["linked"][name]
@@ -150,11 +169,60 @@ def validate(result):
     if "dependent" in result["linked"]:
         assert set(result["linked"]["dependent"]["calls"])==set(entries())
 
-def combined():
-    stock=run("stock")
+def combined(stock=None):
+    if stock is None: stock=run("stock")
     lean=adapter_archive()
     linked=run("linked")
     result=dict(claimed=False,compiler=os.environ["K_PIN"],exact3=os.environ["EXACT3_PIN"],
                 library=lean,stock=stock,linked=linked,excluded=skip,command="./check.sh integrate")
-    result["bypass"]=bypasses()
+    result["bypass"],result["challenges"]=bypasses()
     return summarize(result)
+
+def live_bridge():
+    """Run the return-value and trace controls even with a saved Cargo report."""
+    from adapter import views,entries,probe
+    from check import libs,run
+    root=work/"live"
+    src=root/"src"
+    src.mkdir(parents=True,exist_ok=True)
+    (root/"tests").mkdir(exist_ok=True)
+    shutil.copyfile(work/"abi/fields.rs",src/"at_fields.rs")
+    probe(root)
+    (src/"at_views.rs").write_text(views())
+    driver=(root/"tests/fields_bridge.rs").read_text().replace("#[test]","").replace(
+        "fn check_field_bridge()","fn main()").replace(
+        "use exact_apple_tool::selection::{native_hints, native, literal_string};","")
+    shutil.copyfile(root/"tests/fields_entries.inc",src/"fields_entries.inc")
+    shared="mod at_fields; use exact_schema::{PropId,NodeType};\n"
+    shared+=Path("oracle/adapter/trace.rs").read_text()
+    shared+=(work/"private.inc").read_text().split("fn slider(")[0]
+    names=entries()
+    deps=libs(tuple("exact_apple_tool exact_schema exact_core_plan exact_core_link exact_plan contract".split()))
+    rejected=[]
+    altered=[]
+    def execute(omit,fault):
+        trace=root/"live.trace"
+        trace.unlink(missing_ok=True)
+        env=dict(os.environ,FIELDS_TRACE=str(trace))
+        env.pop("FIELDS_FAULT",None)
+        if fault: env["FIELDS_FAULT"]=fault
+        p=subprocess.run([root/"probe"],cwd=root,capture_output=True,text=True,env=env)
+        if omit or fault:
+            want="missing K call to "+omit if omit else "unexpected "+fault+" answer"
+            assert p.returncode!=0 and want in p.stderr,(want,p.stderr)
+        else:
+            assert p.returncode==0,p.stderr
+            assert set(trace.read_text().splitlines())==set(names)
+    for omit in [None,*names]:
+        selection="\n".join(body if name!=omit else f"use exact_apple_tool::selection::{name};"
+                            for name,body in names.items())
+        (src/"live.rs").write_text(shared+selection+"\n"+driver)
+        run(["rustc","--edition=2021",src/"live.rs","-L","native=.","-l","static=fields",
+             "-o",root/"probe",*deps])
+        execute(omit,None)
+        if omit: rejected.append(omit)
+        else:
+            for name in names:
+                execute(None,name)
+                altered.append(name)
+    return dict(command="./check.sh bridge",entries=list(names),bypasses_refused=rejected,wrong_answers_refused=altered)

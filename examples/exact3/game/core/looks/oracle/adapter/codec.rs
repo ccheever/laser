@@ -7,9 +7,15 @@ fn encode_registered<T: Data>(value: &T) -> Vec<u8> {
     dst
 }
 
-fn decode_registered<T: Data>(bytes: &[u8]) -> Result<T, data::DecodeError> {
-    let Some((tag, array, n)) = T::__look_layout() else {
+fn decode_registered<T: Data>(bytes: &[u8], operation: u32) -> Result<T, data::DecodeError> {
+    if operation == 1 {
         return data::decode(bytes);
+    }
+    let (_, _, n) = T::__look_layout().unwrap();
+    let (tag, array) = match operation {
+        2..=12 => (operation - 2, false),
+        13..=23 => (operation - 13, true),
+        _ => unreachable!(),
     };
     let mut dst = vec![0; n];
     let status = gc::gc_looks_decode(tag, array, bytes, &mut dst).unwrap();

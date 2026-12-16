@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+source_owner.lsrk	28	1	banks.sealed!=0 or fields.len!=8	false	refused	2	if banks.sealed!=0 or fields.len!=8: return 3
+source_owner.lsrk	28	1	banks.sealed!=0 or fields.len!=8	true	refused	3	if banks.sealed!=0 or fields.len!=8: return 3
+source_owner.lsrk	29	1	==	!=	refused	3	if kind==3: return 0
+source_owner.lsrk	31	1	<	<=	refused	0	for i in 0..<8:
+source_owner.lsrk	33	1	==	!=	refused	2	if kind==1 or kind==4:
+source_owner.lsrk	34	1	==	!=	refused	3	if tag>13 or (tag==13 and word>4): return 3
+source_owner.lsrk	34	1	tag>13 or (tag==13 and word>4)	true	refused	2	if tag>13 or (tag==13 and word>4): return 3
+source_owner.lsrk	34	1	>	>=	SURVIVED	2	if tag>13 or (tag==13 and word>4): return 3
+source_owner.lsrk	34	1	or	and	refused	3	if tag>13 or (tag==13 and word>4): return 3
+source_owner.lsrk	34	1	tag>13 or (tag==13 and word>4)	false	refused	3	if tag>13 or (tag==13 and word>4): return 3
+source_owner.lsrk	34	1	>	>=	SURVIVED	2	if tag>13 or (tag==13 and word>4): return 3
+source_owner.lsrk	36	1	not	(removed)	refused	3	if not alignments.push(TeEditAlignment(tag:, word:, authored: fields[5])): return 3
+source_owner.lsrk	36	1	not alignments.push(TeEditAlignment(tag:, word:, authored: fields[5]))	true	refused	2	if not alignments.push(TeEditAlignment(tag:, word:, authored: fields[5])): return 3
+source_owner.lsrk	36	1	not alignments.push(TeEditAlignment(tag:, word:, authored: fields[5]))	false	refused	3	if not alignments.push(TeEditAlignment(tag:, word:, authored: fields[5])): return 3
+source_owner.lsrk	40	1	not styles.push(TeEditStyle(value: style))	true	refused	2	if not styles.push(TeEditStyle(value: style)): return 3
+source_owner.lsrk	40	1	not styles.push(TeEditStyle(value: style))	false	refused	3	if not styles.push(TeEditStyle(value: style)): return 3
+source_owner.lsrk	48	1	not te_item_add(edit rows: items, cells:, item:)	true	refused	2	if not te_item_add(edit rows: items, cells:, item:): return 3
+source_owner.lsrk	51	1	==	!=	refused	3	if r.kind==4:
+source_owner.lsrk	54	1	>	>=	SURVIVED	3	if r.kind>8: return 3
+source_owner.lsrk	55	1	not	(removed)	refused	3	if not te_source_piece(edit rows: left, start: r.source_start, end: r.source_end, style: r.style, kind: r.kind, payload:): return 3
+source_owner.lsrk	55	1	not te_source_piece(edit rows: left, start: r.source_start, end: r.source_end, style: r.style, kind: r.kind, payload:)	false	refused	2	if not te_source_piece(edit rows: left, start: r.source_start, end: r.source_end, style: r.style, kind: r.kind, payload:): return 3
+source_owner.lsrk	60	1	!=	==	refused	2	if banks.pending!=0: return false
+source_owner.lsrk	60	1	banks.pending!=0	false	refused	3	if banks.pending!=0: return false
+source_owner.lsrk	62	1	false	true	SURVIVED	2	var ok=false
+source_owner.lsrk	63	1	banks.active==0	false	refused	3	if banks.active==0: ok=te_edit_splice(rows: left, edit dst: right, start:, stop:, length:)
+source_owner.lsrk	63	1	banks.active==0	true	refused	3	if banks.active==0: ok=te_edit_splice(rows: left, edit dst: right, start:, stop:, length:)
+source_owner.lsrk	63	1	==	!=	refused	2	if banks.active==0: ok=te_edit_splice(rows: left, edit dst: right, start:, stop:, length:)
+source_owner.lsrk	65	1	ok	true	refused	3	if ok: banks.pending=1
+source_owner.lsrk	70	1	dst.len!=16	true	refused	2	if dst.len!=16: return -1
+source_owner.lsrk	70	1	!=	==	refused	2	if dst.len!=16: return -1
+source_owner.lsrk	73	1	==	!=	refused	3	if banks.active==banks.pending: next=te_edit_project(rows: left, boxes:, cells:, index:, start:, end:, size:, edit dst: raw.as_mut_slice())
+source_owner.lsrk	73	1	banks.active==banks.pending	false	refused	2	if banks.active==banks.pending: next=te_edit_project(rows: left, boxes:, cells:, index:, start:, end:, size:, edit dst: raw.as_mut_slice())
+source_owner.lsrk	73	1	banks.active==banks.pending	true	refused	3	if banks.active==banks.pending: next=te_edit_project(rows: left, boxes:, cells:, index:, start:, end:, size:, edit dst: raw.as_mut_slice())
+source_owner.lsrk	75	1	<=	<	SURVIVED	3	if next<=0: return next
+source_owner.lsrk	75	1	next<=0	true	refused	2	if next<=0: return next
+source_owner.lsrk	78	1	==	!=	refused	2	if raw[3]==1 or raw[3]==4:
+source_owner.lsrk	84	1	raw[2]!=0	false	refused	3	if raw[2]!=0: style=styles.at(raw[2]).value
+source_owner.lsrk	84	1	raw[2]!=0	true	SURVIVED	3	if raw[2]!=0: style=styles.at(raw[2]).value
+source_owner.lsrk	91	1	false	true	refused	3	if banks.pending==0: return false
+source_owner.lsrk	94	1	banks.active==0	false	refused	2	if banks.active==0: return te_edit_clear(edit rows: right)

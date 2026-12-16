@@ -38,4 +38,10 @@ def stage(crate):
     eviction = legacy[legacy.index("pub(super) const BOUND"):legacy.index("/// A cached object")]
     eviction += legacy[legacy.index("fn evict<"):legacy.index("impl Cache {")]
     source = source.replace("// stock eviction",eviction)
+    limits = (crate/"src/preflight/limits.rs").read_text()
+    a = limits.index("pub(crate) fn minimums(")
+    source = source.replace("// stock minimums",limits[a:limits.index("\n}",a)+2])
+    ffi = (crate/"src/ffi.rs").read_text()
+    a = ffi.index("pub fn observe(")
+    source = source.replace("// context observe",ffi[a:ffi.index("\n    }",a)+6])
     return source

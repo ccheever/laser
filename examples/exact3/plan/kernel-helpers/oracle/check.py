@@ -1,4 +1,4 @@
-from source import library
+from source import library, tie
 from mutations import batches
 import collections, hashlib, json, os, platform, re, shutil, subprocess, sys
 from pathlib import Path
@@ -73,6 +73,10 @@ def replay(rows):
 	"""
             call='gr_eq(a:bad.as_slice().take(as_u32(r>>32)),b:exp.tail(4+as_u32(r)))'
             value="true"
+        elif tag=="scoped":
+            # Rust's resolved reads a token exactly when K's name test holds.
+            call=f'(kh_token_named(s:{literal(data)})!=0)'
+            value=str(value=="1").lower()
         elif tag=="paint":
             pre=dst+scratch.replace("256","1024")+f'let wire={literal(data)}\n\tlet exp={literal(expected)}\n\t'+"""var buf: FixedArray[u8,1024]=fixed_new()
 	var bad: FixedArray[u8,256]=fixed_new()
@@ -324,40 +328,37 @@ def replay(rows):
             call="bits"
         elif tag in ("head","inactive","tabs","covered"):
             mode=("head","inactive","tabs","covered").index(tag)
-            pre=f'let p={literal(data)}\n\tvar q: FixedArray[u32,320]=fixed_new()\n\tvar slots: FixedArray[u32,32]=fixed_new()\n\tlet result=kh_walk(mode:{mode},p:,edit q:q.as_mut_slice(),edit dst:slots.as_mut_slice())\n\t'
-            # The same transcript one reply at a time resumes from saved steps.
-            pre+=f'var q2: FixedArray[u32,320]=fixed_new()\n\tvar again: FixedArray[u32,32]=fixed_new()\n\tif kh_resubmit(mode:{mode},p:,edit q:q2.as_mut_slice(),edit dst:again.as_mut_slice())!=result: return false\n\tfor i in 0..<16:\n\t\tif again[i]!=slots[i]: return false\n\t'
-            # At every scratch width, one reply at a time ends as the whole
-            # transcript does: the same answer or the same request to grow.
-            pre+=f'''for w in 1..<17:
-		var qa: FixedArray[u32,160]=fixed_new()
-		var qb: FixedArray[u32,160]=fixed_new()
-		var da: FixedArray[u32,32]=fixed_new()
-		var db: FixedArray[u32,32]=fixed_new()
-		let a=kh_walk(mode:{mode},p:,edit q:qa.as_mut_slice().take_mut(10*w),edit dst:da.as_mut_slice())
-		if kh_resubmit(mode:{mode},p:,edit q:qb.as_mut_slice().take_mut(10*w),edit dst:db.as_mut_slice())!=a: return false
-		for i in 0..<16:
-			if da[i]!=db[i]: return false
-	'''
             exp=bytes.fromhex(expected)
             def word():
                 nonlocal exp
                 v=int.from_bytes(exp[:4],"little")
                 exp=exp[4:]
                 return v
+            # The answer each run must give, in its slots and text.
+            checks=[]
             if tag=="head":
                 value=7
                 for index in range(5):
                     n=word()
-                    if n==4294967295: pre+=f'if slots[{index}]!=0: return false\n\t'
+                    if n==4294967295: checks.append(f'SLOTS[{index}]!=0')
                     else:
-                        pre+=f'if slots[{index}]==0 or not kh_is(p:,a:slots[{index}],text:{literal(exp[:n].hex())}): return false\n\t'
+                        checks.append(f'SLOTS[{index}]==0 or not kh_is(p:TEXT.as_slice(),a:SLOTS[{index}],text:{literal(exp[:n].hex())})')
                         exp=exp[n:]
                 for index in (5,6):
-                    pre+=f'if slots[{index}]!={word()}: return false\n\t'
+                    checks.append(f'SLOTS[{index}]!={word()}')
             if tag=="tabs":
                 for index in range(int(value)):
-                    pre+=f'if slots[{index}]!={word()}: return false\n\t'
+                    checks.append(f'SLOTS[{index}]!={word()}')
+            def verify(slots,text):
+                return ''.join(f'if {c.replace("SLOTS",slots).replace("TEXT",text)}: return false\n\t' for c in checks)
+            pre=f'let p={literal(data)}\n\tvar q: FixedArray[u32,608]=fixed_new()\n\tvar t: FixedArray[u8,1024]=fixed_new()\n\tvar slots: FixedArray[u32,32]=fixed_new()\n\tlet result=kh_walk(mode:{mode},p:,edit q:q.as_mut_slice(),edit t:t.as_mut_slice(),edit dst:slots.as_mut_slice())\n\t'
+            pre+=verify('slots','t')
+            # The same transcript from the smallest scratch, growing on
+            # request, one reply per call and all at once.
+            for n,single in ((1,'true'),(2,'false')):
+                pre+=f'var q{n}: FixedArray[u32,608]=fixed_new()\n\tvar t{n}: FixedArray[u8,1024]=fixed_new()\n\tvar d{n}: FixedArray[u32,32]=fixed_new()\n\t'
+                pre+=f'if kh_resubmit(mode:{mode},single:{single},p:,edit q:q{n}.as_mut_slice(),edit t:t{n}.as_mut_slice(),edit dst:d{n}.as_mut_slice())!=result: return false\n\t'
+                pre+=verify(f'd{n}',f't{n}')
             call='result'
         elif tag in ("pins","pairs","symbol"):
             pre=f'let data={literal(data)}\n\tlet size=data.read_u32_le(0)\n\tlet p=data.tail(4+size)\n\tlet s=data.tail(4).take(size)\n\t'
@@ -538,6 +539,17 @@ def build_k():
     evidence["compiler"]=pin
     evidence["binary_sha256"]=hashlib.sha256(Path(shutil.which(laser)).read_bytes()).hexdigest()
     src=library()
+    # The colour port keeps Rust's tie of equal f64 extrema per target
+    # (x86-64 keeps the right operand, AArch64 the numeric minimum). Ask
+    # the pinned rustc on this machine and check the joined constant.
+    probe=work/'tie.rs'
+    probe.write_text('use std::hint::black_box as b;\nfn main(){ for (x,y) in [(0.0f64,-0.0f64),(-0.0,0.0)] { print!("{} {} ",b(x).min(b(y)).is_sign_negative() as u8,b(x).max(b(y)).is_sign_negative() as u8); } }\n')
+    run('rustc','--edition=2024','-O',str(probe),'-o',str(work/'tie'))
+    ties=run(str(work/'tie')).split()
+    right=ties==['1','1','0','0']
+    assert right==('x86_64' in tie()) and (right or ties==['1','0','1','0']),ties
+    evidence["tie"]=dict(rustc_min_max=' '.join(ties),joined=tie())
+    evidence["library_sha256_by_target"]={m:hashlib.sha256(library(m).encode()).hexdigest() for m in ('x86_64','aarch64')}
     (work/"kh.lsrk").write_text(src)
     info=run(laser,"build","kh.lsrk","--release","--lean","--emit-abi","abi","--static-lib","libkh.a")
     approved,total,residual=map(int,re.search(r'(\d+)/(\d+) CheckIr sites approved by Lean, (\d+) residual',info).groups())

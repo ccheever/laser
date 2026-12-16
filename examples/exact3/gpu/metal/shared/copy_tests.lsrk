@@ -1,0 +1,47 @@
+from "rows.lsrk" import GmTextureCopy
+from "command.lsrk" import GdRect
+from "gm_copy.lsrk" import gm_texture_request
+
+fn gm_copy_case(data: Slice[u8]) -> bool:
+	facets fuel
+	let copy=GmTextureCopy(buffer: 1,offset: data.read_u64_le(8),pitch: data.read_u64_le(16),texture: 2,rect: 1,layer: data.read_u32_le(24),level: data.read_u32_le(32))
+	var rects: FixedArray[GdRect,2]=fixed_new()
+	rects[1]=GdRect(x: data.read_u32_le(40),y: data.read_u32_le(48),width: data.read_u32_le(56),height: data.read_u32_le(64))
+	var packet: FixedArray[u64,13]=fixed_new()
+	for i in 0..<13:
+		packet[i]=0xa5
+	let op=gm_texture_request(copy:,rects: rects.as_slice(),read: data[0]!=0,edit packet: packet.as_mut_slice())
+	if op!=data.read_u32_le(72): return false
+	for i in 0..<13:
+		if packet[i]!=data.read_u64_le(80+i*8): return false
+	return true
+
+pub fn test_shared_copy_bounds() -> bool:
+	facets fuel
+	var copy=GmTextureCopy(buffer: 1,offset: 5,pitch: 6,texture: 1,rect: 0,layer: 7,level: 8)
+	var rects: FixedArray[GdRect,1]=fixed_new()
+	rects[0]=GdRect(x: 23,y: 24,width: 25,height: 26)
+	var packet: FixedArray[u64,14]=fixed_new()
+	var short: FixedArray[u64,12]=fixed_new()
+	for i in 0..<14:
+		packet[i]=42
+	for i in 0..<12:
+		short[i]=51
+	if gm_texture_request(copy:,rects: rects.as_slice(),read: true,edit packet: short.as_mut_slice())!=0: return false
+	for i in 0..<12:
+		if short[i]!=51: return false
+	copy.rect=1
+	if gm_texture_request(copy:,rects: rects.as_slice(),read: true,edit packet: packet.as_mut_slice())!=0: return false
+	copy.rect=0xffffffff
+	if gm_texture_request(copy:,rects: rects.as_slice(),read: false,edit packet: packet.as_mut_slice())!=0: return false
+	copy.rect=0
+	copy.texture=0
+	if gm_texture_request(copy:,rects: rects.as_slice(),read: false,edit packet: packet.as_mut_slice())!=0: return false
+	copy.texture=1
+	copy.buffer=0
+	if gm_texture_request(copy:,rects: rects.as_slice(),read: true,edit packet: packet.as_mut_slice())!=0: return false
+	for i in 0..<14:
+		if packet[i]!=42: return false
+	copy.buffer=0x100000002
+	if gm_texture_request(copy:,rects: rects.as_slice(),read: false,edit packet: packet.as_mut_slice())!=2: return false
+	return packet[0]==0x100000002 and packet[7]==1 and packet[10]==23 and packet[13]==42

@@ -2,7 +2,10 @@ from "gm_visitors.lsrk" import gm_variant_find
 from "gm_callbacks.lsrk" import gm_on_main
 from "gm_keys.lsrk" import gm_library_key
 from "gm_order.lsrk" import gm_order_pair
-from "rows.lsrk" import GmBeltBucket
+from "rows.lsrk" import GmBeltBucket, GmTextureCopy, GmPresentationLog
+from "gm_history.lsrk" import gm_history_target
+from "command.lsrk" import GdRect
+from "gm_copy.lsrk" import gm_texture_request
 from "arena_ops.lsrk" import gm_bucket_append, gm_bucket_exchange, gm_bucket_get
 from "shared.lsrk" import GmCounters
 from "gm_counts.lsrk" import gm_counts_add
@@ -15,6 +18,13 @@ from "gm_accounting.lsrk" import GmMemoryWalk, gm_account_open
 
 pub fn gm_shared_link() -> bool:
 	facets fuel
+	if gm_history_target(log: GmPresentationLog(lock: 1,entries: 1,head: 599,count: 600))!=599: return false
+	var rects: FixedArray[GdRect,1]=fixed_new()
+	rects[0]=GdRect(x: 8,y: 9,width: 16,height: 2)
+	let copy=GmTextureCopy(buffer: 1,offset: 256,pitch: 512,texture: 2,rect: 0,layer: 3,level: 4)
+	var packet: FixedArray[u64,13]=fixed_new()
+	if gm_texture_request(copy:,rects: rects.as_slice(),read: true,edit packet: packet.as_mut_slice())!=1: return false
+	if packet[0]!=2 or packet[3]!=8 or packet[7]!=2 or packet[10]!=256: return false
 	if gm_on_main(main_thread: false)!=2: return false
 	var encoded: FixedArray[u8,64]=fixed_new()
 	let seal=b"0123456789abcdef0123456789abcdef"

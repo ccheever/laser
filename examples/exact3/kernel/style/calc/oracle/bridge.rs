@@ -68,7 +68,7 @@ fn rect(r: &env::Rect) -> [u32; 4] {
 #[derive(Clone, Debug, PartialEq)]
 pub(super) struct Held {
     node: Node,
-    data: Box<[u64]>,
+    pub(super) data: Box<[u64]>,
     first: usize,
     pub(super) flags: u32,
 }
@@ -150,7 +150,18 @@ pub(crate) fn flattened(n: &Node) -> Vec<u64> {
 
 pub(super) fn undefined(n: &Held, env: &Env) -> bool {
     let source = fields(env, n.flags, false);
-    !source.is_empty() && k::ks_calc_resolve(&mut n.words().to_vec(), &source).unwrap() != 1
+    k::ks_calc_sample(n.words(), &source, &mut vec![0; n.words().len()]).unwrap() != 1
+}
+
+// Status two leaves the missing-operand bit in the result. The cell
+// evaluator needs that marker as well as the defined environment leaves.
+pub(crate) fn cell_tree(n: &Node, env: &Env) -> Vec<u64> {
+    let tree = flattened(n);
+    let source = fields(env, k::ks_calc_dependencies(&tree).unwrap(), true);
+    let mut dst = vec![0; tree.len()];
+    let status = k::ks_calc_sample(&tree, &source, &mut dst).unwrap();
+    assert_ne!(status, 0);
+    dst
 }
 
 pub(super) fn convert(row: StyleId, text: String) -> Option<Dimension> {

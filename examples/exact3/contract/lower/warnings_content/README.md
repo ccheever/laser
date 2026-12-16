@@ -69,9 +69,15 @@ state. It checks local references against the active frame, reads the
 sealed fact for each visit and derives binding and hole types. The
 [syntax consumer](count_syntax.lsrk) supports a full File or the
 sparse loan of spans and numbers supplied by the Rust adapter.
-The temporary [driver](oracle/adapter/count_driver.inc) converts
-the K frame snapshot to the native Scope required by component_scope
-and infer. The live Checked argument has no shared File lease.
+The published [component operations](../vendor/contract/types/shared/component_lookup.lsrk)
+build the declaration directory and call frames. K resolves bound
+identifier holes against it and checks the read set at the exact span.
+A [test-only bridge](oracle/adapter/checked_bridge.inc) lends private
+metadata from the disposable dependency copy. No reference body is
+replaced in contract-types. The [driver](oracle/adapter/count_driver.inc)
+still converts K-selected rows into a native Scope for infer on computed
+operands that have no checked result. The live Checked argument has no
+shared File lease.
 That dependency keeps the count row partial. The [minimal case](repro/count-scope.lsrk)
 tests one identifier with a missing, numeric or nonnumeric reply.
 
@@ -87,7 +93,7 @@ It writes evidence to `$CARGO_TARGET_DIR/lower_content/evidence.json`.
 A successful run preserves an existing tracked snapshot. When
 the parent removes that snapshot in its private stage, the check
 also puts a fresh copy there. The stage checks the pinned schema digest.
-A full checkout also checks both upstream schema copies. Record mode puts canonical.tsv and vectors.tsv in scratch as well. Only the
+A full checkout also checks both upstream schema copies and num/records.lsrk. Record mode puts canonical.tsv and vectors.tsv in scratch as well. Only the
 disposable copy receives interception functions or replacement bodies.
 Each recorded call contains a complete request and its ordered reply.
 Sorting and deduplicating whole calls removes parallel test scheduling
@@ -97,7 +103,7 @@ from the corpus. Within a call, repeats and order matter.
 |---|---|
 | `./check.sh` | Reharvest, compare with committed visitor and path vectors, run the checks below and the two Cargo suites, write evidence.json |
 | `./check.sh k` | Replay the committed corpus on three arms, build with Lean, run Wasm and the native ABI, reject K faults and skipped calls without the Rust checkout |
-| `./check.sh mutate` | With seed 813 sample ten faults each for contrast, SVG and text styles, five each for states and the sound walk and one for each other implementation file. The raw command exits nonzero for the documented equivalent mutation. |
+| `./check.sh mutate sound_walk.lsrk` | Sample a changed file with seed 813. Pilot stops on the first bad reply. Only survivors go to the three-arm check. With no filenames this visits all files. Documented equivalent mutations still give a nonzero exit. |
 | `./check.sh styles` | After a full build, compare seeded entry, lookup and ordered range operations with the original Rust TextStyles map |
 | `./check.sh bench` | Alternate the prepared path matchers and repeat Rust as a noise control. Columns are pair, implementation, calls, nanoseconds and hits |
 
@@ -105,7 +111,10 @@ Run `python3 -B oracle/wide.py` after a full check to time wide state
 and SVG views. The columns are visitor, width, pair, implementation,
 nanoseconds and warning count. Prepared times exclude projection.
 Run `python3 -B oracle/count_bench.py` after the full check for the
-count comparison, including projection and type requests. A separate
+count comparison, including projection and type requests. Set
+`WC_COUNT_COMPONENT=1` to measure component identifiers, additions
+and local shadowing together. The timer refreshes the Cargo artifacts
+for the private type bridge before linking. A separate
 process checks malformed rows, capacity and 16,384 live frames. Timings use
 the same columns as the matcher. It uses wait4 to measure peak RSS in
 separate invocations of each arm with identical prepared inputs.
@@ -115,8 +124,8 @@ dependencies are listed in sources.txt. The lead joins one copy of each
 dependency and imports the records from ../types.lsrk. No production K
 source or table is generated from the Rust checkout.
 
-The adapter directory contains 799 lines. Other harness sources directly
-in oracle contain 2,545 lines, including the installer, constructed
+The adapter directory contains 886 lines. Other harness sources directly
+in oracle contain 3,164 lines, including the installer, constructed
 fixtures and replay driver. These counts exclude TSV data, generated
 bindings and the top-level check script. Scaffolding earns no coverage.
 
@@ -136,4 +145,16 @@ the stock tests can miss. Its calls are recorded under additional_calls.
 The text generator compares sound masks, template compatibility and
 ARIA token selection against the pinned helpers on one million cases
 each. The color generator also checks the fill predicate on each case.
-See mutation-survivors.tsv for the equivalent fault in the style index.
+The overlay also logs each complete public warning list and each visitor
+result. The check compares multisets keyed by test and operation, retaining
+the order, spans, IDs and text inside each result. Each entry gets an
+isolated positive control and a second run that discards or alters its
+actual K return. The second run must fail an assertion or change the
+observed result. A caller returning the original Rust answer in both runs
+would fail this check.
+
+The archived kmutate rows are in oracle/km-sample.tsv. The driver checks
+oracle/sample.json against the compiler pin, shared and vendored sources,
+replay inputs and result ledgers. The Pilot runner builds offline from the
+Laser checkout for a new sweep. The ordinary check uses the recorded
+sample. See mutation-survivors.tsv for the three equivalent comparisons.

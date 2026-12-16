@@ -1,0 +1,39 @@
+from "types.lsrk" import KsEnv, KsRect
+
+// Each optional reference indexes its own arena. A missing grid is the
+// ordinary single viewport. Present grids are immutable row-major blocks.
+pub fn ks_environment_new(top,right,bottom,left: u32) -> KsEnv:
+	let none: u32=0xffffffff
+	return KsEnv(topBits: top,rightBits: right,bottomBits: bottom,leftBits: left,cols: 1,rows: 1,segments: none,viewportWidthBits: 0,viewportHeightBits: 0,cellBorders: 0,borderScale: none,cellSpaces: 0,controlTextStyles: none,buttonFonts: none,screen: none,regions: none,titlebarArea: none,rootFontSizeBits: 0x41800000,rootLocal: none,local: none)
+
+// Size query before reserving an arena range. Zero rejects single,
+// empty, truncated and oversized grids. A single viewport uses reset.
+pub fn ks_environment_required(cols,rows,available: u32) -> u32:
+	if cols==0 or rows==0 or cols>255 or rows>255: return 0
+	let count=cols*rows
+	if count==1 or count!=available: return 0
+	return count
+
+// Publish only a complete grid. The caller reserves a disjoint range
+// starting at first. Replacing a grid never recycles a reader's range.
+pub fn ks_environment_grid(edit env: KsEnv,edit arena: Slice[KsRect],first,cols,rows: u32,source: Slice[KsRect]) -> bool:
+	let count=ks_environment_required(cols:,rows:,available: source.len)
+	if count==0 or first>arena.len or count>arena.len-first: return false
+	for i in 0..<count:
+		arena[first+i]=source[i]
+	env.segments=first
+	env.cols=cols
+	env.rows=rows
+	return true
+
+pub fn ks_environment_single(edit env: KsEnv) -> bool:
+	env.segments=0xffffffff
+	env.cols=1
+	env.rows=1
+	return true
+
+pub fn ks_environment_index(env: KsEnv,arena: Slice[KsRect],x,y: u32) -> u32:
+	let none: u32=0xffffffff
+	if x>=env.cols or y>=env.rows or env.cols>255 or env.rows>255: return none
+	if env.segments>=arena.len or env.cols*env.rows>arena.len-env.segments: return none
+	return env.segments+y*env.cols+x

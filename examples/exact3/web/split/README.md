@@ -13,13 +13,13 @@ compiler, Oxc and the rest of the web publisher. Keep shipping Rust.
 | data_arms::route_test, frame | web_split_route_test, web_split_frame | K walks the shared plan view, decodes raw subjects and resolves tabs. Rust supplies route name ids, derive owners and test seeds |
 | data_arms::split, reach | web_split_arm_source, web_split_arms, web_split_reach | K checks the envelope, finds reachable views and emits stubs and deferred turn code. Oxc parses modules and reparses edits |
 | data_library::LIBRARY | WEB_SPLIT_LIBRARY | K owns the immutable name |
-| data_library::Use | Three-word reference rows checked by web_split_facts | Oxc resolves binding, byte position, write, shorthand, destructuring and call context |
+| data_library::Use | WebSplitUse in a K arena, then three-word rows checked by web_split_facts | Oxc resolves binding, byte position, write, shorthand, destructuring and call context |
 | data_library::Statement | Seven-word rows checked by web_split_facts | Rust supplies declaration spans, scope and hoisting facts |
 | data_library::inert, word | web_split_inert, web_split_word | K walks tagged expression rows and checks Unicode word boundaries. Oxc supplies the expression tree and bound names |
 | data_library::Dispatch | Four-word rows consumed by web_split_target | Rust supplies test spans, callee and call position |
-| data_library::Activation, read | Borrowed activation tables validated by web_split_facts | Rust still parses, resolves scopes, interns names and produces diagnostics. No K reader yet |
+| data_library::Activation, read | web_split_scope, web_split_bindings, web_split_facts | Oxc and the Rust reader supply symbols and occurrences. K assigns name IDs and sorts and partitions use sites. Rust still owns scopes, syntax and diagnostics |
 | Activation::text, uses_in | Source slices and use ranges in web_split_candidate, web_split_uses and web_split_reach | Source and sorted references live through one call |
-| data_library::share | web_split_share_input, web_regions_data_library | K checks module count and headers before each read, intersects and prunes movable declarations and emits handles and bodies. Rust supplies Oxc scopes and reparses results |
+| data_library::share | web_split_share_input, web_regions_data_library | K checks module count and headers before each read and name conflicts before the next read, intersects and prunes movable declarations and emits handles and bodies. Rust supplies Oxc scopes and reparses results |
 | data_library::through, accessor, splice | web_split_through, web_split_accessor, web_split_splice | K orders edits and writes replacements |
 | data_split::admitted, shares | web_split_route_rows, web_split_admitted | K calls the pages group’s web_pages_static on render and pages fields and counts distinct routes and static documents. Rust matches URLs, supplies source map and eligibility facts and combines the gates |
 | data_split::tab_panel_active_expr | web_split_tab | Rust resolves the parent, scope and item expression |
@@ -46,7 +46,13 @@ output buffers stop growing at u32::MAX. The Rust adapter propagates
 a negative chain status as an error before converting the length. The host drops the buffers
 on return. K returns a staged map. Rust installs it and mutates the census.
 
-Names are sorted UTF-8 spans. Module rows hold body bounds and a statement
+The adapter lends one four-word row per occurrence. Each has a name span,
+a role and a byte offset. Roles 0 through 15 encode local access flags,
+16 marks an unresolved global, and 17 through 20 denote symbols,
+declarations, caller names and dispatches. K assigns IDs in UTF-8 order,
+stores them by occurrence and sorts uses by offset, ID and flags. It
+partitions these uses into half-open statement ranges. A site in a gap
+belongs to no statement. The resulting names are sorted UTF-8 spans. Module rows hold body bounds and a statement
 range. Statements hold byte bounds, flags and declaration and reference
 ranges. References hold offset, name ID and flags. Dispatches carry a
 test span, callee ID and offset. See [semantic.rs](oracle/adapter/semantic.rs)
@@ -78,7 +84,7 @@ directory, checks both test files byte for byte and changes only the copy.
   from earlier work on unchanged files separately as historical.
   The nine explicit witnesses also use content hashes. Their source
   and failing test names are in the evidence.
-* `./check.sh verify` adds eight million generated cases, every Unicode
+* `./check.sh verify` adds nine million generated cases, every Unicode
   scalar as an identifier neighbor, wasm test exports and bypass witnesses.
   `./check.sh harvest` refreshes the committed Rust vectors.
 * `./check.sh` also checks nine executable mutations, compares a fresh
@@ -94,6 +100,8 @@ directory, checks both test files byte for byte and changes only the copy.
 * `./check.sh selector-cost` compares the original route selector with
   K using both the full adapter and an already converted plan. The
   [raw timings](selector-cost.json) include the Cargo profile overrides.
+  It also times [library extraction](library-cost.json) with both
+  implementations parsing and rechecking their outputs through Oxc.
 * The adapter links generated safe bindings in a separate Rust library.
   The trace adds the regions group's eligibility implementation in
   scratch for the two admission-only cases. It records completed calls
@@ -103,9 +111,9 @@ directory, checks both test files byte for byte and changes only the copy.
   The five-site comparison uses a separate test function in the scratch
   library to compare paths and bytes directly.
 
-The nine production K files contain 1,346 lines. The harness under oracle
-has 3,183 source lines plus 14 in check.sh. The adapter under oracle/adapter
-adds 449 lines. The separate repro directory has 81 lines. These counts
+The 10 production K files contain 1,472 lines. The harness under oracle
+has 3,651 source lines plus 14 in check.sh. The adapter under oracle/adapter
+adds 465 lines. The separate repro directory has 81 lines. These counts
 exclude manifests, lockfiles, vectors, generated bindings and the unchanged
 base snapshot. None of the harness, adapter or reproducer lines counts as
 ported.

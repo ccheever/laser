@@ -1,0 +1,15 @@
+// The last symbol is the query in the same spelling directory. Ordinary
+// collection reads take the first declaration. Origin pitch takes the
+// last one, even if its value is not a numeric literal. One-based answers
+// include the query's own position for a miss. Zero means no query.
+@export_abi
+pub fn cl_col_attribute(names: Slice[u32], last: bool) -> u32:
+  facets no_gc, fuel
+  if names.len==0: return 0
+  let end=names.len-1
+  var position=names.len
+  for i in 0..<end:
+    if names[i]!=names[end]: continue
+    position=i+1
+    if not last: break
+  return position

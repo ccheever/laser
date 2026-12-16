@@ -1,0 +1,23 @@
+// Populate a private candidate. Source lowering precedes the clock
+// and kept image. Host facts precede carry, then a terminal surface
+// precedes accounts. A failed lower discards the entire candidate.
+pub fn cp_session_seed_step(data, carry, seeded, linked, facts, accounts: bool, entries: u64, flags, phase: u32, failed: bool) -> u32:
+	facets no_gc
+	if flags>15 or phase>8: return 9
+	if failed:
+		if phase!=1: return 9
+		return 11
+	let book=data and (flags&1)!=0
+	if phase==0 and book:
+		if not linked: return 10
+		return 1
+	if phase<2 and (flags&4)!=0:
+		if facts: return 3
+		return 2
+	if phase<4 and data and entries!=0: return 4
+	if phase<5 and book and facts: return 5
+	if carry and seeded:
+		if phase<6: return 6
+		if phase<7 and book: return 7
+	if phase<8 and book and accounts: return 8
+	return 0

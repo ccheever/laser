@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+handoff.lsrk	20	1	<	<=	refused	7	if staged.len<8 or action<2 or action>4: return false
+handoff.lsrk	20	1	or	and	refused	7	if staged.len<8 or action<2 or action>4: return false
+handoff.lsrk	20	1	staged.len<8 or action<2 or action>4	true	refused	7	if staged.len<8 or action<2 or action>4: return false
+handoff.lsrk	22	1	la_cold_drain_action(flags:, after: action-1)!=action	true	refused	7	if la_cold_drain_action(flags:, after: action-1)!=action: return false
+handoff.lsrk	26	1	action==2	false	refused	7	if action==2:
+handoff.lsrk	32	1	action==3	false	refused	6	if action==3:
+handoff.lsrk	50	1	snapshot.isolated.present	false	refused	7	if snapshot.isolated.present: e[23]=la_graph_optional(snapshot.isolated)
+handoff.lsrk	54	1	false	true	refused	5	if not la_layout_job_record_observation_inner(edit row:, e: e.as_slice(), edit ops:): return false
+handoff.lsrk	54	1	not la_layout_job_record_observation_inner(edit row:, e: e.as_slice(), edit ops:)	false	refused	6	if not la_layout_job_record_observation_inner(edit row:, e: e.as_slice(), edit ops:): return false
+handoff.lsrk	54	1	not	(removed)	refused	8	if not la_layout_job_record_observation_inner(edit row:, e: e.as_slice(), edit ops:): return false
+handoff.lsrk	59	1	observed.len<14	true	refused	7	if observed.len<14: return false
+handoff.lsrk	74	1	false	true	refused	8	return LaJobLeafRun(initial: reads, paid: false, waiting: false, done: false, publish: false, result: reads)
+handoff.lsrk	74	1	false	true	refused	8	return LaJobLeafRun(initial: reads, paid: false, waiting: false, done: false, publish: false, result: reads)
+handoff.lsrk	74	1	false	true	refused	7	return LaJobLeafRun(initial: reads, paid: false, waiting: false, done: false, publish: false, result: reads)
+handoff.lsrk	77	1	not run.waiting or run.initial.count>=3	true	refused	7	if not run.waiting or run.initial.count>=3: return false
+handoff.lsrk	77	1	>=	>	refused	7	if not run.waiting or run.initial.count>=3: return false
+handoff.lsrk	77	1	false	true	refused	6	if not run.waiting or run.initial.count>=3: return false
+handoff.lsrk	77	1	not	(removed)	refused	7	if not run.waiting or run.initial.count>=3: return false
+handoff.lsrk	77	1	or	and	refused	6	if not run.waiting or run.initial.count>=3: return false
+handoff.lsrk	79	1	==	!=	refused	7	if reads.count==0: reads.first=reply
+handoff.lsrk	81	1	reads.count==2	true	refused	7	if reads.count==2: reads.third=reply
+handoff.lsrk	81	1	==	!=	refused	6	if reads.count==2: reads.third=reply
+handoff.lsrk	81	1	reads.count==2	false	refused	7	if reads.count==2: reads.third=reply
+handoff.lsrk	85	1	true	false	refused	7	return true
+handoff.lsrk	89	1	false	true	refused	6	let pending=LaJobLeafAnswer(ready: false, output: la_leaf_empty_output())
+handoff.lsrk	90	1	run.done or run.waiting	false	refused	5	if run.done or run.waiting: return pending
+handoff.lsrk	90	1	or	and	refused	7	if run.done or run.waiting: return pending
+handoff.lsrk	90	1	run.done or run.waiting	true	refused	6	if run.done or run.waiting: return pending
+handoff.lsrk	91	1	not	(removed)	refused	6	if not run.paid and not la_budget_charge(edit budget:, units: 1): return pending
+handoff.lsrk	91	1	not run.paid and not la_budget_charge(edit budget:, units: 1)	true	refused	6	if not run.paid and not la_budget_charge(edit budget:, units: 1): return pending
+handoff.lsrk	92	1	true	false	refused	5	run.paid=true
+handoff.lsrk	96	1	==	!=	refused	6	run.waiting=r.status==LA_LEAF_ASK
+handoff.lsrk	107	1	not la_fragment_arena_contains(slots:, id:)	false	refused	7	if not la_fragment_arena_contains(slots:, id:): return la_job_none()
+handoff.lsrk	109	1	!=	==	refused	6	if la_cold_key(f.node)!=la_cold_key(node) or f.key.space!=slots_key.space or f.key.epoch!=slots_key.epoch: return la_job_none()
+handoff.lsrk	109	1	la_cold_key(f.node)!=la_cold_key(node) or f.key.space!=slots_key.space or f.key.epoch!=slots_key.epoch	false	refused	6	if la_cold_key(f.node)!=la_cold_key(node) or f.key.space!=slots_key.space or f.key.epoch!=slots_key.epoch: return la_job_none()
+handoff.lsrk	109	1	la_cold_key(f.node)!=la_cold_key(node) or f.key.space!=slots_key.space or f.key.epoch!=slots_key.epoch	true	refused	7	if la_cold_key(f.node)!=la_cold_key(node) or f.key.space!=slots_key.space or f.key.epoch!=slots_key.epoch: return la_job_none()
+handoff.lsrk	109	1	or	and	refused	6	if la_cold_key(f.node)!=la_cold_key(node) or f.key.space!=slots_key.space or f.key.epoch!=slots_key.epoch: return la_job_none()
+handoff.lsrk	109	1	!=	==	refused	6	if la_cold_key(f.node)!=la_cold_key(node) or f.key.space!=slots_key.space or f.key.epoch!=slots_key.epoch: return la_job_none()
+handoff.lsrk	110	1	not la_fragment_arena_retain(edit slots:, id:)	false	refused	7	if not la_fragment_arena_retain(edit slots:, id:): return la_job_none()
+handoff.lsrk	110	1	not la_fragment_arena_retain(edit slots:, id:)	true	refused	7	if not la_fragment_arena_retain(edit slots:, id:): return la_job_none()

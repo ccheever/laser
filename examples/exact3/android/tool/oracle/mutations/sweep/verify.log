@@ -1,22 +1,24 @@
-kmutate: verify.lsrk: 738 possible faults, trying 738; unchanged copy passed in 5 s
-kmutate: verify.lsrk: 738 seeded, 718 refused, 0 timed out, 20 SURVIVED
-  SURVIVED verify.lsrk:3  `32` -> `31`   return as_u64(data.read_u32_le(i))|(as_u64(data.read_u32_le(i+4))<<32)
+kmutate: verify.lsrk: 804 possible faults, trying 804; unchanged copy passed in 5 s
+kmutate: verify.lsrk: 804 seeded, 782 refused, 0 timed out, 22 SURVIVED
   SURVIVED verify.lsrk:10  `3` -> `2`   if data.len<22 or row.len<3: return false
-  SURVIVED verify.lsrk:34  `32` -> `31`   if directory<32 or directory>data.len: return 0
-  SURVIVED verify.lsrk:36  `24` -> `23`   if n<24 or n>as_u64(directory-8): return 0
-  SURVIVED verify.lsrk:48  `>` -> `>=`   if next>central.len or pos>limit or limit-pos<30: return false
-  SURVIVED verify.lsrk:57  `12` -> `13`   if not local.eq_at(14,central.tail(16).take(12)): return false
-  SURVIVED verify.lsrk:90  `16384` -> `16383`   if align<16384 or (align&(align-1))!=0 or offset%align!=address%align: return j+3
-  SURVIVED verify.lsrk:90  `1` -> `2`   if align<16384 or (align&(align-1))!=0 or offset%align!=address%align: return j+3
-  SURVIVED verify.lsrk:113  `6` -> `7`   var row: FixedArray[u32,6]=fixed_new()
-  SURVIVED verify.lsrk:113  `6` -> `5`   var row: FixedArray[u32,6]=fixed_new()
-  SURVIVED verify.lsrk:114  `3` -> `2`   if not at_directory(data:,low: 3,high: 6,edit row: row.as_mut_slice()): return 1
-  SURVIVED verify.lsrk:114  `6` -> `7`   if not at_directory(data:,low: 3,high: 6,edit row: row.as_mut_slice()): return 1
-  SURVIVED verify.lsrk:117  `status==4 or status==6` -> `true`   if status==4 or status==6: problem[0]+=start
-  SURVIVED verify.lsrk:127  `6` -> `7`   var row: FixedArray[u32,6]=fixed_new()
-  SURVIVED verify.lsrk:134  `7` -> `8`   var parts: FixedArray[u64,7]=fixed_new()
-  SURVIVED verify.lsrk:137  `46` -> `45`   if central.len<46 or not central.eq_at(0,b"PK\x01\x02"): return 1
-  SURVIVED verify.lsrk:159  `40` -> `41`   if (seen&40)!=40 or parts[2]==0: return 7
-  SURVIVED verify.lsrk:161  `64` -> `65`   if delivery and (seen&64)==0: return 7
-  SURVIVED verify.lsrk:191  `1` -> `2`   var slot: FixedArray[u64,1]=fixed_new()
-  SURVIVED verify.lsrk:199  `>=` -> `>`   if offset>=data.len or data.len-offset<2: return 65536
+  SURVIVED verify.lsrk:37  `32` -> `31`   if footer.len!=24 or directory<32: return 0
+  SURVIVED verify.lsrk:49  `32` -> `31`   if directory<32 or directory>data.len: return 0
+  SURVIVED verify.lsrk:68  `46` -> `45`   if row.len<6 or central.len<46: return false
+  SURVIVED verify.lsrk:71  `30` -> `29`   if next>central.len or available<30 or local.len<30: return false
+  SURVIVED verify.lsrk:79  `12` -> `13`   if not local.eq_at(14,central.tail(16).take(12)): return false
+  SURVIVED verify.lsrk:95  `6` -> `5`   if row.len<6 or limit>data.len or central.len<46: return false
+  SURVIVED verify.lsrk:97  `>` -> `>=`   if pos>limit: return false
+  SURVIVED verify.lsrk:121  `16384` -> `16383`   if align<16384 or (align&(align-1))!=0 or offset%align!=address%align: return j+3
+  SURVIVED verify.lsrk:121  `1` -> `2`   if align<16384 or (align&(align-1))!=0 or offset%align!=address%align: return j+3
+  SURVIVED verify.lsrk:144  `6` -> `7`   var row: FixedArray[u32,6]=fixed_new()
+  SURVIVED verify.lsrk:144  `6` -> `5`   var row: FixedArray[u32,6]=fixed_new()
+  SURVIVED verify.lsrk:145  `3` -> `2`   if not at_directory(data:,low: 3,high: 6,edit row: row.as_mut_slice()): return 1
+  SURVIVED verify.lsrk:145  `6` -> `7`   if not at_directory(data:,low: 3,high: 6,edit row: row.as_mut_slice()): return 1
+  SURVIVED verify.lsrk:148  `status==4 or status==6` -> `true`   if status==4 or status==6: problem[0]+=start
+  SURVIVED verify.lsrk:158  `6` -> `7`   var row: FixedArray[u32,6]=fixed_new()
+  SURVIVED verify.lsrk:165  `7` -> `8`   var parts: FixedArray[u64,7]=fixed_new()
+  SURVIVED verify.lsrk:168  `46` -> `45`   if central.len<46 or not central.eq_at(0,b"PK\x01\x02"): return 1
+  SURVIVED verify.lsrk:190  `40` -> `41`   if (seen&40)!=40 or parts[2]==0: return 7
+  SURVIVED verify.lsrk:192  `64` -> `65`   if delivery and (seen&64)==0: return 7
+  SURVIVED verify.lsrk:222  `1` -> `2`   var slot: FixedArray[u64,1]=fixed_new()
+  SURVIVED verify.lsrk:230  `>=` -> `>`   if offset>=data.len or data.len-offset<2: return 65536

@@ -3,3 +3,7 @@ if op>4: return 1 => if op>=4: return 1
 if path.len==0: return 10 => if path.len!=0: return 10
 if needed>as_u64(dst.len): return needed => if needed>=as_u64(dst.len): return needed
 if action==2: state.reply=bytes => if action==1: state.reply=bytes
+if remaining>65536: return 65536 => if remaining>65537: return 65536
+if gate==3: limit=DEL_BUNDLE_LIMIT => if gate==2: limit=DEL_BUNDLE_LIMIT
+if job.offset<job.size: return 15 => if job.offset<=job.size: return 15
+if dst.len<96: return 1 => if dst.len<95: return 1

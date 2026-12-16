@@ -3,7 +3,7 @@ from join_wn import root,library,lower,Path
 env=os.environ
 src=root/'oracle'
 mode=sys.argv[1] if len(sys.argv)>1 else ''
-if mode in ('','integrate','bench','record') and not env.get('RUST_TREE'):
+if mode in ('','integrate','bench','record','focused') and not env.get('RUST_TREE'):
     sys.exit('Set RUST_TREE to the pinned Exact3 checkout')
 tree=Path(env['RUST_TREE']).resolve() if env.get('RUST_TREE') else None
 laser=str(Path(shutil.which(env['LASER'])).resolve())
@@ -83,9 +83,36 @@ version=run('laser-version',laser,'--version')
 pin=re.search(r'git=([0-9a-f]{40})',version)[1]
 assert pin==env['K_PIN'],version
 shutil.copy(lower/'types.lsrk','.')
+# Compare the six actual parent imports with the newest published bytes.
+if mode in ('','build'):
+    snapshots=lower.parents[1]/'base/snapshot'
+    newest=max(d for d in snapshots.iterdir() if d.is_dir() and d.name.isdigit())
+    for stem in ('fields','text','checksum','radix','cursor','number'):
+        file=stem+'.lsrk'
+        assert (lower/'vendor/base'/file).read_bytes()==(newest/file).read_bytes(),file
+        print(file,'snapshot',newest.name,flush=True)
+    spelling=Path('vendor/contract/syntax/tree/spelling.lsrk')
+    assert (root/spelling).read_bytes()==(lower/spelling).read_bytes()
 source=library()
 Path('nav.lsrk').write_text(source)
 build=[laser,'build','nav.lsrk','--release','--lean','--static-lib','libnav.a','--emit-abi','abi']
+def measure_chains():
+    shutil.copy(src/'chains.rs','chains.rs')
+    run('chain-driver','rustc','--edition=2024','-Awarnings','-O','chains.rs','-L','.','-lstatic=nav')
+    cases=[list(map(int,l.split())) for l in run('chain-result','./chains').splitlines()]
+    assert [n for n,_ in cases]==[200,800,2000]
+    print('chain sizes and nanoseconds',cases,flush=True)
+    return cases
+def chain_inputs():
+    env['WN_CHAIN']='1'
+    try:
+        run('chains','./reference')
+    finally:
+        del env['WN_CHAIN']
+if mode=='focused':
+    Path('vectors.tsv').write_text(harvest())
+    chain_inputs()
+    sys.exit()
 if mode=='integrate':
     run('native',*build)
     Path('integration.json').write_text(json.dumps(integration(),indent=2))
@@ -101,7 +128,7 @@ if mode=='mutate':
 if mode=='build':
     print(run('native',*build));sys.exit()
 if mode not in ('','record','replay','k','stock','probe'):
-    sys.exit('expected build, record, replay, k, stock, probe, mutate, integrate, bench or no argument')
+    sys.exit('expected build, focused, record, replay, k, stock, probe, mutate, integrate, bench or no argument')
 if mode in ('','record'):
     import capture, unicode_tables
     scalars=unicode_tables.check(run)
@@ -168,17 +195,17 @@ if mode=='k':Path('k.json').write_text(json.dumps(report,indent=2)+'\n')
 if not mode:
     import mutate
     report['unicode_scalars']=scalars
-    report['rung2']=mutate.mutations(work,reuse=True)
+    chain_inputs()
+    report['derive_chains_ns']=measure_chains()
+    report['rung2']=mutate.mutations(work)
     report['diagnostic_faults']=mutate.diagnostic_faults(work,laser,raw+collected,source)
     report['rung3']=integration()['results']
     report['capture']=dict(tests=tests_in_rust,calls=calls,distinct_across_both=len(set((raw+collected).splitlines())))
     assert report['rung3']['contract-lower']['tests']==tests_in_rust
     assert report['rung3']['contract-lower']['calls']==calls
     assert report['rung3']['contract-lower']['ops']==[3,6,7,8,9,10]
-    for result in report['rung2']:
-        if not result['retained']:
-            commands.append('kmutate '+result['file']+' --root . --max 1 --seed 1 --timeout 1800 --run "python3 -B oracle/check.py probe"')
-    commands.append('WN_BYPASS=OP contract_lower --exact warnings::wn_vector_replay --nocapture')
+    for controls in ('WN_BYPASS=OP','WN_RESTORE=OP','WN_RESTORE=OP WN_BYPASS=OP'):
+        commands.append(controls+' contract_lower --exact warnings::wn_vector_replay --nocapture')
     assert run('laser-final',laser,'--version')==version,'compiler changed during check'
     out=work/'evidence.json'
     out.write_text(json.dumps(report,indent=2)+'\n')

@@ -1,4 +1,149 @@
-# Routes audit response
+# Routes audit response at 31a620780c
+
+The second independent review confirmed all three production files as
+complete and all three test files as replayed at rung 2. That is 1,651
+production lines and 3,041 test lines. Only the coordinator can change
+the independent review rung. The six paths and statuses in coverage.csv
+still agree with the audit. No application or original test was edited.
+
+## Finding 1. The copied canonical provider was out of date
+
+After merging the integration branch, I reproduced the assertion at
+oracle/providers.py on vendor/core-route/declarations.lsrk. I copied
+the owner's declarations.lsrk, order and ten changed location files
+from engine/core-route. Its dependency list also added base text and
+the location index, input and hooks. The check keeps the byte comparison
+and builds through declarations in the new order. It verifies all
+44 vendor files, including all three base copies against snapshot 007.
+The refreshed input.lsrk ends with a blank line, as in its owner.
+Git's whitespace check reports that line. Trimming it would break the
+byte comparison.
+
+The new codec includes loc_query_fits and the kept-query-key request.
+oracle/query_limits.lsrk tests the actual capacity predicate extracted
+from that provider. A payload of 1,431,655,764 bytes fits with path
+length one and fails with length two. Another byte of payload is too
+large even with an empty path. The probe tests the arithmetic without
+allocating gigabytes. The review found no wrong URL. No separate
+claim is made that the engine reaches the kept-key host request.
+
+## Finding 2. Modal and inspector group saturation (m1)
+
+oracle/routing_test.lsrk now checks ce_routes_group, the group field of
+ce_routes_entry for a modal root and the result of detaching through
+ce_routes_place_inspector. The expected values follow the pinned
+saturating increment and checked u32 conversion.
+
+| Visit | Expected group |
+|---:|---:|
+| 4,294,967,292 | 4,294,967,293 |
+| 4,294,967,293 | 4,294,967,294 |
+| 4,294,967,294 | 4,294,967,295 |
+| 4,294,967,295 | 4,294,967,295 |
+| 4,294,967,296 | 4,294,967,295 |
+
+Changing the cutoff from 4294967294 to 4294967293 failed
+test_ce_routes_group_saturation on optimized native, ASan/UBSan and
+Pilot. The other 130 tests passed. The full check requires this specific
+failure for audit_m1.lsrk and the prior outlet failure for audit_m6.lsrk.
+The reviewer had already observed a refusal for each of the other seven
+mutations in this round.
+
+## Finding 3. Routing decisions need runtime controls
+
+oracle/integration.py installs the same eight test-only Cargo probes
+from oracle/decisions.rs beside the stock and adapted routing module
+in disposable copies. Their plan fixtures come from routing_tests.rs
+and layout_env_1245.rs. The tests call the actual engine methods.
+All eight must pass on both engines before their fault results count.
+During development the stock engine rejected my expectation that
+replacement could change a one-visit stack's root. The test now checks
+the unchanged URL after replace and the new URL after reset.
+
+Each negative trial changes exactly one binding's result and skips its
+K call. Cargo must report exactly one failed test, with the expected
+name. A compilation failure earns no credit. The ten new controls all
+failed as required in the targeted run.
+
+| Export | Constant | Required failing Cargo test |
+|---|---|---|
+| ce_routes_crossed | false | split_crossing_uses_the_declared_width |
+| ce_routes_regular | false | width_class_changes_at_the_compact_limit |
+| ce_routes_outlet | false | outlet_walk_keeps_the_fallback_without_a_back_control |
+| ce_routes_geometry | 0 | geometry_uses_the_host_width_without_a_fold |
+| ce_routes_declared | false | a_declared_home_stack_spells_its_location |
+| ce_routes_orders | 0 | the_first_tab_owns_the_first_visit |
+| ce_routes_turn | 0 | reset_commits_the_requested_item |
+| ce_routes_command_kind | 5 | reset_commits_the_requested_item |
+| ce_post_back_fenced | 0 | a_queued_back_preserves_its_fence |
+| ce_routes_fences | true | a_queued_back_preserves_its_fence |
+
+These supplement the twelve prior runtime controls. The separate
+build-time check still tests each changed adapter function against
+the reviewed manifest. Its guard now remains in the scratch dependency
+for the normal integration builds and negative-control builds.
+
+## Finding 4. Eight older compiler pins
+
+I reran covered, cursor, diagnostic, names, navigation, packet, routing
+and selection with compiler 3214567e49. oracle/mutations.sh uses
+kmutate --fast with a maximum of 40 faults and two jobs. The fixed K
+vectors rejected 302 changes, so only 11 packet mutations needed the
+Rust probe. That probe rejected nine. The unchanged programs passed.
+
+The packet command returned nonzero for two surviving mutations. At
+line 112 the output cursor ignores the invalid bit. At line 223 the
+next test still sees sticky workspace exhaustion. These match the
+recorded explanations by file, line and exact change in
+mutation-survivors.tsv. No timeout counted as a refusal.
+
+| Sweeps on 3214567e49 | Implementations | Refused | Seeded |
+|---|---:|---:|---:|
+| Refreshed | 8 | 311 | 313 |
+| Retained | 9 | 350 | 360 |
+| Total | 17 | 661 | 673 |
+
+The nine unchanged current-compiler sweeps keep their original result
+and input digests. None joins the canonical provider. To reproduce their
+original all-vendor key, oracle/prior-canonical.tsv records the old
+canonical file hashes only. The new sweeps hash the new vendor files
+and separately bind their runner scripts and joined fallback sources.
+The current provider check reads the live copies for every build.
+There is no remaining sweep credited to 335a4d4504.
+
+## Current verification
+
+The first full rerun stopped after the new exact-name assertion
+found that the previous Cargo filter for dialog order used a prefix.
+The expected test did fail. I replaced the filter with its complete
+name and verified all 22 names against the Rust definitions. A fresh
+checkout of 191086d1b5 then ran ./check.sh in 18 min 4 s with a new
+scratch Rust copy and an existing Cargo cache. The vendor check stayed
+enabled. No stage from the earlier incomplete run supplied evidence.
+
+* Lean approved 431 sites with 236 residual checks on native64 and
+  wasm32. The 131 group tests and six provider tests passed under
+  optimized native, ASan/UBSan, Pilot and wasm32. A separate build
+  without RUST_TREE passed too.
+* The portable and native harvests reproduced 47,001 and 44,642
+  observations and matched captured.json exactly. All 27 targeted
+  faults were refused. The million-case comparisons, packet_probe,
+  reader, book, batches and query-capacity stages passed.
+* The build guard refused 119 substitutions. All eight additional
+  Cargo probes passed against each implementation. Each of the 22
+  constant returns caused exactly the named test to fail.
+* All 34 assigned Rust cases, the dialog-order and development probes,
+  and 41 worker cases passed. Excluding contract, the engine passed
+  248 tests with six ignored. Both the stock contract build and the
+  full adapted engine report only E0063 at the pinned core-link
+  fixture, where the Links initializer lacks clipboard. evidence.json
+  records passed=false and verified_rung=2.
+* The merged inventory passed. Both the 75-input dependency graph and
+  the full 258-input engine graph checked with zero diagnostics. The
+  old CeProjection collision is resolved.
+
+
+# First audit response at 836fb904d5 (historical)
 
 The independent review was of the earlier two complete files and one
 partial file. The current lane claims rung 2 for the same six paths.

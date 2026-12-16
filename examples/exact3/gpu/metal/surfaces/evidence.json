@@ -36,6 +36,10 @@
       "exit": 0
     },
     {
+      "command": "python3 oracle/audit.py guards",
+      "exit": 0
+    },
+    {
       "command": "$LASER test public.lsrk --json",
       "exit": 0
     },
@@ -72,17 +76,17 @@
       "residual": 29
     },
     "slots_graph": {
-      "approved": 234,
-      "residual": 66
+      "approved": 142,
+      "residual": 84
     },
     "actions_graph": {
-      "approved": 273,
-      "residual": 88
+      "approved": 183,
+      "residual": 106
     }
   },
   "rung2": {
     "vectors": {
-      "surfaces": 470,
+      "surfaces": 2058,
       "selectors": 4,
       "public": 68
     },
@@ -95,18 +99,18 @@
       }
     },
     "refused": {
-      "width<=maximum -> width<maximum": 6,
-      "enabled and w!=0 -> enabled or w!=0": 3,
-      "source==0 -> source==1": 6,
+      "width<=maximum -> width<maximum": 1,
+      "enabled and w!=0 -> enabled or w!=0": 1,
+      "source==0 -> source==1": 1,
       "misses[0]>4 -> misses[0]>=4": 1,
-      "if not console -> if console": 4,
-      "host and main -> host or main": 2,
+      "if not console -> if console": 1,
+      "host and main -> host or main": 1,
       "if host: state[1]=1 -> if host: state[1]=2": 1,
-      "session and not exclusive -> session or not exclusive": 4,
+      "session and not exclusive -> session or not exclusive": 1,
       "return main -> return not main": 1,
-      "device!=other_device -> device==other_device": 3,
-      "if exists: return 1 -> if exists: return 2": 4,
-      "tag!=6 -> tag!=7": 8,
+      "device!=other_device -> device==other_device": 1,
+      "if exists: return 1 -> if exists: return 2": 1,
+      "tag!=6 -> tag!=7": 1,
       "return layer==other -> return layer!=other": 1,
       "if width==0 or height==0: return 0 -> if width==0 and height==0: return 0": 1,
       "source==1 and supplied -> source==1 or supplied": 1,
@@ -117,16 +121,16 @@
       "if result==1: return 2 -> if result==1: return 1": 1,
       "ticket or log -> ticket and log": 1,
       "count==600 -> count==599": 1,
-      "enabled and probe -> enabled or probe": 3,
-      "generation=generation+1 -> generation=generation+0": 2,
-      "request.ticket!=reply.ticket -> request.ticket==reply.ticket": 29,
-      "op==11 and not ok -> op==11 and ok": 2,
-      "op==23 and not ok -> op==23 and ok": 2,
+      "enabled and probe -> enabled or probe": 1,
+      "generation=generation+1 -> generation=generation+0": 1,
+      "request.ticket!=reply.ticket -> request.ticket==reply.ticket": 1,
+      "op==11 and not ok -> op==11 and ok": 1,
+      "op==23 and not ok -> op==23 and ok": 1,
       "if value==1: return 0 -> if value==0: return 0": 1,
-      "op==41 and not ok -> op==41 and ok": 2,
-      "if first!=1: return 0 -> if first==1: return 0": 3,
-      "if (second&1)!=0 -> if (second&1)==0": 7,
-      "if second!=0: return 63 -> if second!=0: return 64": 2,
+      "op==41 and not ok -> op==41 and ok": 1,
+      "if first!=1: return 0 -> if first==1: return 0": 1,
+      "if (second&1)!=0 -> if (second&1)==0": 1,
+      "if second!=0: return 63 -> if second!=0: return 64": 1,
       "restore_ok: ok -> restore_ok: true": 1,
       "hosted and source==2 -> hosted or source==2": 1,
       "return 3\n\n@export -> return 4\n\n@export": 1,
@@ -145,11 +149,51 @@
       "native-asan-ubsan",
       "pilot"
     ],
-    "passed": 105,
+    "passed": 268,
     "failed": 0,
-    "seeded_cache": "f6364b0177e1dfdaa47826b97e3a58bd0fa269f61864a3fd001985917d252af3",
-    "slot_tests": 9,
-    "action_tests": 8,
+    "first_refusal": {
+      "width<=maximum -> width<maximum": "test_vector_120",
+      "enabled and w!=0 -> enabled or w!=0": "test_vector_360",
+      "source==0 -> source==1": "test_vector_370",
+      "misses[0]>4 -> misses[0]>=4": "test_vector_1990",
+      "if not console -> if console": "test_vector_70",
+      "host and main -> host or main": "test_vector_70",
+      "if host: state[1]=1 -> if host: state[1]=2": "test_vector_70",
+      "session and not exclusive -> session or not exclusive": "test_vector_40",
+      "return main -> return not main": "test_vector_40",
+      "device!=other_device -> device==other_device": "test_vector_40",
+      "if exists: return 1 -> if exists: return 2": "test_vector_210",
+      "tag!=6 -> tag!=7": "test_vector_180",
+      "return layer==other -> return layer!=other": "test_gm_surfaces_private",
+      "if width==0 or height==0: return 0 -> if width==0 and height==0: return 0": "test_gm_surfaces_private",
+      "source==1 and supplied -> source==1 or supplied": "test_gm_surfaces_private",
+      "return pacing==0 -> return pacing!=0": "test_gm_surfaces_private",
+      "observed!=expected -> observed==expected": "test_gm_surfaces_private",
+      "if pacing==1: return 1 -> if pacing==1: return 0": "test_gm_surfaces_private",
+      "if not orphaned: return 2 -> if not orphaned: return 0": "test_gm_surfaces_private",
+      "if result==1: return 2 -> if result==1: return 1": "test_gm_surfaces_private",
+      "ticket or log -> ticket and log": "test_gm_surfaces_private",
+      "count==600 -> count==599": "test_gm_surfaces_private",
+      "enabled and probe -> enabled or probe": "test_vector_10",
+      "generation=generation+1 -> generation=generation+0": "test_vector_20",
+      "request.ticket!=reply.ticket -> request.ticket==reply.ticket": "test_gm_surfaces_request_0",
+      "op==11 and not ok -> op==11 and ok": "test_gm_surfaces_request_3",
+      "op==23 and not ok -> op==23 and ok": "test_vector_0",
+      "if value==1: return 0 -> if value==0: return 0": "test_vector_10",
+      "op==41 and not ok -> op==41 and ok": "test_gm_surfaces_request_11",
+      "if first!=1: return 0 -> if first==1: return 0": "test_gm_surfaces_request_8",
+      "if (second&1)!=0 -> if (second&1)==0": "test_gm_surfaces_request_14",
+      "if second!=0: return 63 -> if second!=0: return 64": "test_gm_surfaces_request_23",
+      "restore_ok: ok -> restore_ok: true": "test_vector_10",
+      "hosted and source==2 -> hosted or source==2": "test_gm_surfaces_private"
+    },
+    "seeded_cache": "2dd3672015d027a26c2490219eb1c34deec76c612b6c7e3d0bf35de0f2943fa6",
+    "audit_faults": {
+      "M6": "test_gm_surfaces_resize_misses",
+      "M7": "test_gm_surfaces_fits_pending"
+    },
+    "slot_tests": 12,
+    "action_tests": 9,
     "slot_controls": {
       "probes": [
         "loan 0 0 Ok(0)",
@@ -159,11 +203,17 @@
         "loan 4294967295 1 Err(ContractViolation)"
       ],
       "refused": [
-        "<",
-        "and"
+        "requires source<2"
       ],
       "equivalent": [
-        "if gm_surfaces_window(upgraded:,completed: false,failed: true)!=1: return false"
+        "let result=gm_signal_finish(edit signal:,ticket: submission,ok: shown,listening: false,status: 0,completed: 0)"
+      ],
+      "legacy": [
+        "<",
+        "and",
+        "if gm_surfaces_window(upgraded:,completed: true,failed: false)!=1: return false",
+        "equivalent incomplete reply",
+        "if gm_surfaces_window(upgraded:,completed: false,failed: false)!=1: return true"
       ],
       "commands": [
         {
@@ -175,24 +225,20 @@
           "exit": 0
         }
       ],
-      "cached": "f6364b0177e1dfdaa47826b97e3a58bd0fa269f61864a3fd001985917d252af3"
+      "cached": "2dd3672015d027a26c2490219eb1c34deec76c612b6c7e3d0bf35de0f2943fa6"
     },
     "kmutate": {
       "surface_actions": {
-        "sha256": "faf033ba570102ef837e48a22ca5680c1b8b571f21c3fc19671e0404e95e59c7",
+        "sha256": "5bb317fe094f57eb9334190b670e4fc1fcf1cefbb36e35480cee56d4d597843f",
         "refused": 40,
         "seed": 1,
         "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2"
       },
       "surfaces": {
-        "sha256": "6c8932a872607015224a05559d482c679bcbc88d26a2c948bfabe09d3b4dee46",
+        "sha256": "6c665dce57f805660f88e3d0cbc101d1babbbbfcbe38dc5ce3e17280d09928a5",
         "refused": 40,
         "seed": 1,
-        "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
-        "historical_driver": {
-          "revision": "03cc742837",
-          "sha256": "27ed7e4cb9e01bd42718c38818f0a9237b51b4143119592af1411cf00227e41d"
-        }
+        "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2"
       },
       "view": {
         "sha256": "037b53fd4c6eb54edfd669d8f072cfb73a585e72231052d4845598be93efcac9",
@@ -201,12 +247,12 @@
         "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2"
       },
       "surface_slots": {
-        "sha256": "083029c342c3be4feb832121c2c98294204fcf4c0a86afa0dc8462f8ac03b9da",
-        "refused": 37,
+        "sha256": "f367967cb36cfb1792884e2492d50418073867c20b4bbaf2a748ee1df22b3a7f",
+        "refused": 38,
         "seed": 1,
         "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
-        "initial_survivors": 3,
-        "refused_on_replay": 2,
+        "initial_survivors": 2,
+        "refused_on_replay": 1,
         "equivalent": 1
       }
     }
@@ -242,6 +288,18 @@
         "exit": 0
       },
       {
+        "command": "cargo test --offline --locked --manifest-path $GM_WORK/stock/Cargo.toml -p exact-gpu-metal --target-dir $GM_WORK/stock-target --lib surface::held_update_matches_its_own_extent -- --exact",
+        "exit": 0
+      },
+      {
+        "command": "cargo test --offline --locked --manifest-path $GM_WORK/stock/Cargo.toml -p exact-gpu-metal --target-dir $GM_WORK/stock-target --lib pacing_tests::stopping_joins_the_pacing_thread -- --exact",
+        "exit": 0
+      },
+      {
+        "command": "nm $GM_WORK/stock-target/debug/build/exact-gpu-metal/c5fac9d064d0dff2/out/exact_gpu_metal-c5fac9d064d0dff2",
+        "exit": 0
+      },
+      {
         "command": "cargo test --offline --locked --manifest-path $GM_WORK/gpu/Cargo.toml -p exact-gpu-metal --lib --no-run",
         "exit": 0
       },
@@ -439,6 +497,22 @@
       },
       {
         "command": "cargo run --offline --locked --manifest-path $GM_WORK/gpu/Cargo.toml -p exact-gpu-metal --example inputs",
+        "exit": 0
+      },
+      {
+        "command": "cargo test --offline --locked --manifest-path $GM_WORK/gpu/Cargo.toml -p exact-gpu-metal --lib surface::held_update_matches_its_own_extent -- --exact",
+        "exit": 0
+      },
+      {
+        "command": "cargo test --offline --locked --manifest-path $GM_WORK/gpu/Cargo.toml -p exact-gpu-metal --lib surface::held_update_matches_its_own_extent -- --exact",
+        "exit": 101
+      },
+      {
+        "command": "cargo test --offline --locked --manifest-path $GM_WORK/gpu/Cargo.toml -p exact-gpu-metal --lib pacing_tests::stopping_joins_the_pacing_thread -- --exact",
+        "exit": 0
+      },
+      {
+        "command": "nm $CARGO_TARGET_DIR/debug/build/exact-gpu-metal/c5fac9d064d0dff2/out/exact_gpu_metal-c5fac9d064d0dff2",
         "exit": 0
       },
       {
@@ -518,7 +592,19 @@
         "exit": 101
       },
       {
+        "command": "cargo test --offline --locked --manifest-path $GM_WORK/stock/Cargo.toml -p exact-gpu-metal --target-dir $GM_WORK/stock-target --test pacing -- --ignored",
+        "exit": 0
+      },
+      {
+        "command": "nm $GM_WORK/stock-target/debug/build/exact-gpu-metal/2565d2649c1de9e7/out/pacing-2565d2649c1de9e7",
+        "exit": 0
+      },
+      {
         "command": "cargo test --offline --locked --manifest-path $GM_WORK/gpu/Cargo.toml -p exact-gpu-metal --test pacing -- --ignored",
+        "exit": 0
+      },
+      {
+        "command": "nm $CARGO_TARGET_DIR/debug/build/exact-gpu-metal/2565d2649c1de9e7/out/pacing-2565d2649c1de9e7",
         "exit": 0
       }
     ],
@@ -565,33 +651,131 @@
         "native_host",
         "native_draw",
         "gm_pacing",
+        "gm_pacing_owner",
+        "gm_pacing_jobs",
+        "gm_pacing_device",
+        "gm_pacing_store",
         "gm_surfaces",
         "gm_view",
         "gm_surface_slots",
         "gm_surface_actions",
         "gm_resources",
+        "gm_resource_plan",
+        "gm_resource_tables",
+        "gm_resource_flight",
+        "gm_resource_effects",
+        "gm_resource_registry",
         "gm_passes",
         "gm_transfers",
         "gm_queue",
         "gm_executor"
       ],
-      "exports": 228,
-      "approved": 679,
-      "residual": 511,
+      "exports": 299,
+      "approved": 944,
+      "residual": 626,
       "schema": {
         "records": 50,
         "fields": 261,
         "sha256": "5070707f3ed5734825a2fd2d97bd985b833090ef31d2173e4e6a314fdebd7b47"
       },
       "wasm32": {
-        "approved": 679,
-        "residual": 511,
-        "size": 66627
+        "approved": 944,
+        "residual": 626,
+        "size": 121056
       }
     },
     "wasm": {
       "joined": true,
       "thread_products": 17
+    },
+    "test_threads": "2",
+    "held": {
+      "stock": {
+        "passed": 1,
+        "failed": 0,
+        "ignored": 0
+      },
+      "joined": {
+        "passed": 1,
+        "failed": 0,
+        "ignored": 0,
+        "refused": "held width differs"
+      }
+    },
+    "detach": {
+      "stock": {
+        "name": "pacing_tests::stopping_joins_the_pacing_thread",
+        "status": "ok",
+        "load": [
+          42.42041015625,
+          54.38134765625,
+          62.6875
+        ],
+        "binary": {
+          "sha256": "f64b8ff007b365b7328d66cc9c6d7ee311c383a57062676428d796435a9ee26e",
+          "surface_symbols": []
+        }
+      },
+      "joined": {
+        "name": "pacing_tests::stopping_joins_the_pacing_thread",
+        "status": "ok",
+        "load": [
+          32.79150390625,
+          49.939453125,
+          60.56689453125
+        ],
+        "binary": {
+          "sha256": "9fb0a616d0094e5d6f41e2bd8e50c97c12c266efd195028477b8603aa8e67206",
+          "surface_symbols": [
+            "laser_gm_surfaces_acquire",
+            "laser_gm_surfaces_batch",
+            "laser_gm_surfaces_begin",
+            "laser_gm_surfaces_check_size",
+            "laser_gm_surfaces_claim",
+            "laser_gm_surfaces_claim_error",
+            "laser_gm_surfaces_complete",
+            "laser_gm_surfaces_conversion",
+            "laser_gm_surfaces_deliver",
+            "laser_gm_surfaces_enable_timeout",
+            "laser_gm_surfaces_equal",
+            "laser_gm_surfaces_evict",
+            "laser_gm_surfaces_extent",
+            "laser_gm_surfaces_failure",
+            "laser_gm_surfaces_format",
+            "laser_gm_surfaces_holds",
+            "laser_gm_surfaces_host",
+            "laser_gm_surfaces_issue",
+            "laser_gm_surfaces_keep",
+            "laser_gm_surfaces_listen",
+            "laser_gm_surfaces_log",
+            "laser_gm_surfaces_mismatch",
+            "laser_gm_surfaces_pick",
+            "laser_gm_surfaces_present",
+            "laser_gm_surfaces_presenting",
+            "laser_gm_surfaces_record",
+            "laser_gm_surfaces_register",
+            "laser_gm_surfaces_reservation",
+            "laser_gm_surfaces_reserve",
+            "laser_gm_surfaces_return",
+            "laser_gm_surfaces_rollback",
+            "laser_gm_surfaces_session",
+            "laser_gm_surfaces_settings",
+            "laser_gm_surfaces_settle",
+            "laser_gm_surfaces_size",
+            "laser_gm_surfaces_srgb",
+            "laser_gm_surfaces_step",
+            "laser_gm_surfaces_stop_at",
+            "laser_gm_surfaces_supply",
+            "laser_gm_surfaces_texture",
+            "laser_gm_surfaces_unseen",
+            "laser_gm_surfaces_view",
+            "laser_gm_surfaces_visible",
+            "laser_gm_surfaces_window",
+            "laser_gm_surfaces_writes",
+            "laser_gm_surfaces_wrong_device"
+          ]
+        }
+      }
     },
     "source_controls": {
       "entries": 48,
@@ -726,26 +910,26 @@
     "surface_cases": [
       "host::another_host_device_is_refused_before_claiming_its_layer",
       "window_change_tests::a_failed_command_buffer_replies_its_fault_then_the_lost_device",
+      "window_change_tests::a_drawable_held_across_a_resize_is_not_presented",
+      "window_change_tests::a_snapshot_serves_only_a_source_of_its_own_format",
       "window_change_tests::seeded_a_resize_that_presents_the_drawable_held_before_it_is_refused",
       "window_change_tests::seeded_a_second_answer_or_one_of_another_frame_is_refused",
-      "window_change_tests::a_drawable_held_across_a_resize_is_not_presented",
+      "window_change_tests::seeded_a_snapshot_serving_another_format_is_refused",
+      "window_change_tests::an_acquire_after_a_stopped_link_let_go_takes_next_drawable",
       "window_tests::a_picture_no_conversion_reaches_is_refused",
       "window_tests::a_session_off_the_console_or_asleep_is_named_and_one_that_can_be_seen_is_not",
-      "window_change_tests::seeded_a_snapshot_serving_another_format_is_refused",
-      "window_change_tests::a_snapshot_serves_only_a_source_of_its_own_format",
-      "window_tests::scaled_present_upsamples_into_existing_drawable_pixels",
-      "window_tests::seeded_a_sleeping_display_left_unread_is_refused",
-      "window_tests::seeded_every_screen_named_unseen_is_refused",
       "window_tests::an_rgba_picture_reaches_a_bgra_layer_as_its_colours",
+      "window_tests::scaled_present_upsamples_into_existing_drawable_pixels",
       "window_tests::seeded_a_present_that_skips_the_conversion_is_refused",
+      "window_tests::seeded_a_sleeping_display_left_unread_is_refused",
       "window_tests::seeded_a_window_read_before_the_picture_is_in_it_is_refused",
+      "window_tests::seeded_every_screen_named_unseen_is_refused",
       "window_tests::this_session_is_read",
-      "window_change_tests::an_acquire_after_a_stopped_link_let_go_takes_next_drawable",
       "window_change_tests::seeded_an_acquire_that_leaves_the_state_stopping_is_refused",
       "double_present_and_detached_surface_are_refused",
       "drawable_acquisition_follows_both_offscreen_passes",
-      "scaled_present_preserves_layer_drawable_size_and_refuses_oversized",
       "missing_drawable_commits_the_offscreen_pass",
+      "scaled_present_preserves_layer_drawable_size_and_refuses_oversized",
       "unrelated_writes_and_known_missing_drawables_take_no_snapshot",
       "layer_presents_on_the_frame_command_buffer"
     ],
@@ -790,22 +974,131 @@
       "surfaces: layer_presents_on_the_frame_command_buffer",
       "surfaces: layer_presents_on_the_frame_command_buffer"
     ],
+    "stock_windowed": {
+      "exit": 0,
+      "binary": {
+        "sha256": "d1c75715d4d03d8e4cbdbf0c8f0ad7af55c79b9ad66cb3f4f3fae25bd4449062",
+        "surface_symbols": []
+      },
+      "failures": [],
+      "load_start": [
+        75.9541015625,
+        55.4736328125,
+        59.15283203125
+      ],
+      "load_end": [
+        78.6171875,
+        69.19384765625,
+        64.443359375
+      ],
+      "output": [
+        "host layer lifecycle: passed",
+        "live resize: 1/61 pictures skipped",
+        "cycles resize away and back: 200; threads 8 after the first, 7 at the end; device bytes 2768896, 2768896",
+        "cycles rate change: 200; threads 8 after the first, 8 at the end; device bytes 2768896, 2506752",
+        "cycles occlusion: 200; threads 9 after the first, 10 at the end; device bytes 2768896, 3031040",
+        "cycles suspension and return: 200; threads 11 after the first, 9 at the end; device bytes 3031040, 2768896",
+        "cycles lost device: 200; threads 9 after the first, 9 at the end; device bytes 2768896, 2768896",
+        "cycles seeded rate setter that sets nothing: 4; threads 10 after the first, 9 at the end; device bytes 3031040, 2768896",
+        "cycles seeded resize that skips every present: 4; threads 10 after the first, 9 at the end; device bytes 2211840, 1982464",
+        "cycles seed rate setter: refused: seeded rate setter that sets nothing cycle 0: updates at 120.0 Hz after setting 30",
+        "cycles seed resize: refused: seeded resize that skips every present cycle 0: drawableSize changed outside the executor; fix: disable automatic drawable resizing and reattach the layer",
+        "teardown first update after the stop: 200 cycles; threads back to the first cycle's 7 after 3.671792ms",
+        "teardown a layer that stays suspended: 200 cycles; threads back to the first cycle's 6 after 5.501028542s",
+        "teardown a device lost at once: 200 cycles; threads back to the first cycle's 7 after 5.277636709s",
+        "pacing: 0 failures"
+      ]
+    },
+    "joined_binary": {
+      "sha256": "4eccd21295fae0655cefd5cb502ca9f23765f70852e449482024ad4b1a7aab20",
+      "surface_symbols": [
+        "laser_gm_surfaces_acquire",
+        "laser_gm_surfaces_batch",
+        "laser_gm_surfaces_begin",
+        "laser_gm_surfaces_check_size",
+        "laser_gm_surfaces_claim",
+        "laser_gm_surfaces_claim_error",
+        "laser_gm_surfaces_complete",
+        "laser_gm_surfaces_conversion",
+        "laser_gm_surfaces_deliver",
+        "laser_gm_surfaces_enable_timeout",
+        "laser_gm_surfaces_equal",
+        "laser_gm_surfaces_evict",
+        "laser_gm_surfaces_extent",
+        "laser_gm_surfaces_failure",
+        "laser_gm_surfaces_format",
+        "laser_gm_surfaces_host",
+        "laser_gm_surfaces_install",
+        "laser_gm_surfaces_issue",
+        "laser_gm_surfaces_keep",
+        "laser_gm_surfaces_listen",
+        "laser_gm_surfaces_log",
+        "laser_gm_surfaces_mismatch",
+        "laser_gm_surfaces_pick",
+        "laser_gm_surfaces_present",
+        "laser_gm_surfaces_presenting",
+        "laser_gm_surfaces_record",
+        "laser_gm_surfaces_register",
+        "laser_gm_surfaces_release",
+        "laser_gm_surfaces_release_view",
+        "laser_gm_surfaces_remove",
+        "laser_gm_surfaces_remove_view",
+        "laser_gm_surfaces_reservation",
+        "laser_gm_surfaces_reserve",
+        "laser_gm_surfaces_return",
+        "laser_gm_surfaces_rollback",
+        "laser_gm_surfaces_session",
+        "laser_gm_surfaces_settings",
+        "laser_gm_surfaces_settle",
+        "laser_gm_surfaces_size",
+        "laser_gm_surfaces_srgb",
+        "laser_gm_surfaces_step",
+        "laser_gm_surfaces_stop_at",
+        "laser_gm_surfaces_supply",
+        "laser_gm_surfaces_texture",
+        "laser_gm_surfaces_unseen",
+        "laser_gm_surfaces_view",
+        "laser_gm_surfaces_visible",
+        "laser_gm_surfaces_window",
+        "laser_gm_surfaces_window_error",
+        "laser_gm_surfaces_writes",
+        "laser_gm_surfaces_wrong_device"
+      ]
+    },
     "windowed": [
       "host layer lifecycle: passed",
       "live resize: 1/61 pictures skipped",
-      "cycles resize away and back: 200; threads 10 after the first, 9 at the end; device bytes 2768896, 2768896",
-      "cycles rate change: 200; threads 10 after the first, 9 at the end; device bytes 2768896, 2506752",
-      "cycles occlusion: 200; threads 10 after the first, 9 at the end; device bytes 2768896, 3031040",
-      "cycles suspension and return: 200; threads 10 after the first, 9 at the end; device bytes 3031040, 2768896",
-      "cycles lost device: 200; threads 8 after the first, 10 at the end; device bytes 2768896, 2768896",
-      "cycles seeded rate setter that sets nothing: 4; threads 11 after the first, 10 at the end; device bytes 3031040, 2768896",
-      "cycles seeded resize that skips every present: 4; threads 11 after the first, 8 at the end; device bytes 2211840, 1982464",
+      "cycles resize away and back: 200; threads 9 after the first, 8 at the end; device bytes 2768896, 2768896",
+      "cycles rate change: 200; threads 9 after the first, 8 at the end; device bytes 2768896, 2506752",
+      "cycles occlusion: 200; threads 9 after the first, 9 at the end; device bytes 2768896, 3031040",
+      "cycles suspension and return: 200; threads 10 after the first, 8 at the end; device bytes 3031040, 2768896",
+      "cycles lost device: 200; threads 7 after the first, 9 at the end; device bytes 2768896, 2768896",
+      "cycles seeded rate setter that sets nothing: 4; threads 10 after the first, 9 at the end; device bytes 3031040, 2768896",
+      "cycles seeded resize that skips every present: 4; threads 10 after the first, 9 at the end; device bytes 2211840, 1982464",
       "cycles seed rate setter: refused: seeded rate setter that sets nothing cycle 0: updates at 120.0 Hz after setting 30",
       "cycles seed resize: refused: seeded resize that skips every present cycle 0: drawableSize changed outside the executor; fix: disable automatic drawable resizing and reattach the layer",
-      "teardown first update after the stop: 200 cycles; threads back to the first cycle's 7 after 19.439541ms",
-      "teardown a layer that stays suspended: 200 cycles; threads back to the first cycle's 7 after 5.64083075s",
-      "teardown a device lost at once: 200 cycles; threads back to the first cycle's 5 after 5.582047958s",
+      "teardown first update after the stop: 200 cycles; threads back to the first cycle's 7 after 5.759666ms",
+      "teardown a layer that stays suspended: 200 cycles; threads back to the first cycle's 6 after 5.566472417s",
+      "teardown a device lost at once: 200 cycles; threads back to the first cycle's 5 after 5.255932583s",
       "pacing: 0 failures"
-    ]
+    ],
+    "live_comparison": {
+      "joined": [],
+      "stock": [],
+      "added": [],
+      "joined_load": [
+        [
+          78.6171875,
+          69.19384765625,
+          64.443359375
+        ],
+        [
+          102.9365234375,
+          86.3671875,
+          72.9482421875
+        ]
+      ]
+    },
+    "regressions": []
   }
 }

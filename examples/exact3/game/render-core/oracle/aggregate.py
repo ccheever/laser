@@ -34,16 +34,14 @@ def manifest(*, reference=True):
             ledger = root/group/'coverage.csv'
             dest = stage/group/'coverage.csv'
             dest.parent.mkdir()
-            if group not in ('keys','values'):
-                shutil.copyfile(ledger,dest)
-                continue
             with ledger.open() as stream:
                 rows = list(csv.DictReader(stream))
+            # Groups report either physical newlines or the inventory's
+            # terminal row. Require one convention across the whole ledger.
+            delta = {totals[r['rust_path']] - int(r['rust_lines']) for r in rows}
+            assert delta in ({0}, {1}), (group, delta)
             for r in rows:
-                path = r['rust_path']
-                # Standalone checks can already have normalized this ledger.
-                assert int(r['rust_lines']) in (totals[path]-1, totals[path]), path
-                r['rust_lines'] = totals[path]
+                r['rust_lines'] = totals[r['rust_path']]
             with dest.open('w') as stream:
                 writer = csv.DictWriter(stream,rows[0].keys(),lineterminator='\n')
                 writer.writeheader()

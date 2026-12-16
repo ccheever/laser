@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+queues.lsrk	6	1	>	>=	refused	3	if index>=pending.len or slot>2 or used>ids.len: return 0
+queues.lsrk	6	1	index>=pending.len or slot>2 or used>ids.len	true	refused	4	if index>=pending.len or slot>2 or used>ids.len: return 0
+queues.lsrk	6	1	or	and	refused	3	if index>=pending.len or slot>2 or used>ids.len: return 0
+queues.lsrk	6	1	index>=pending.len or slot>2 or used>ids.len	false	refused	6	if index>=pending.len or slot>2 or used>ids.len: return 0
+queues.lsrk	6	1	or	and	refused	4	if index>=pending.len or slot>2 or used>ids.len: return 0
+queues.lsrk	6	1	>=	>	refused	4	if index>=pending.len or slot>2 or used>ids.len: return 0
+queues.lsrk	6	1	>	>=	refused	4	if index>=pending.len or slot>2 or used>ids.len: return 0
+queues.lsrk	6	3	0	1	refused	4	if index>=pending.len or slot>2 or used>ids.len: return 0
+queues.lsrk	6	3	2	1	refused	5	if index>=pending.len or slot>2 or used>ids.len: return 0
+queues.lsrk	8	1	true	false	refused	4	let next=rc_pending(bits: old,slot:,set: true)
+queues.lsrk	9	1	old==next	true	refused	4	if old==next: return 0x100000000|as_u64(used)
+queues.lsrk	9	1	==	!=	refused	5	if old==next: return 0x100000000|as_u64(used)
+queues.lsrk	9	1	old==next	false	refused	4	if old==next: return 0x100000000|as_u64(used)
+queues.lsrk	9	2	|	&	refused	6	if old==next: return 0x100000000|as_u64(used)
+queues.lsrk	10	1	==	!=	refused	3	if used==ids.len: return 0
+queues.lsrk	10	1	used==ids.len	true	refused	4	if used==ids.len: return 0
+queues.lsrk	10	1	used==ids.len	false	refused	5	if used==ids.len: return 0
+queues.lsrk	13	2	|	&	refused	11	return 0x100000000|as_u64(used+1)
+queues.lsrk	13	2	+	-	refused	7	return 0x100000000|as_u64(used+1)
+queues.lsrk	18	1	>	>=	refused	6	if now>1 or used>changed.len or due.len>changed.len-used: return 0
+queues.lsrk	18	1	>	>=	SURVIVED	5	if now>1 or used>changed.len or due.len>changed.len-used: return 0
+queues.lsrk	18	1	now>1 or used>changed.len or due.len>changed.len-used	false	refused	5	if now>1 or used>changed.len or due.len>changed.len-used: return 0
+queues.lsrk	18	1	>	>=	refused	4	if now>1 or used>changed.len or due.len>changed.len-used: return 0
+queues.lsrk	18	1	or	and	refused	4	if now>1 or used>changed.len or due.len>changed.len-used: return 0
+queues.lsrk	18	1	or	and	refused	5	if now>1 or used>changed.len or due.len>changed.len-used: return 0
+queues.lsrk	18	1	now>1 or used>changed.len or due.len>changed.len-used	true	refused	9	if now>1 or used>changed.len or due.len>changed.len-used: return 0
+queues.lsrk	18	2	-	+	refused	4	if now>1 or used>changed.len or due.len>changed.len-used: return 0
+queues.lsrk	18	3	0	1	refused	4	if now>1 or used>changed.len or due.len>changed.len-used: return 0
+queues.lsrk	19	2	+	-	refused	6	let slot=now+1
+queues.lsrk	20	1	<	<=	refused	1	for j in 0..<due.len:
+queues.lsrk	21	1	due[j]>=pending.len	false	refused	4	if due[j]>=pending.len: return 0
+queues.lsrk	21	1	due[j]>=pending.len	true	refused	4	if due[j]>=pending.len: return 0
+queues.lsrk	21	1	>=	>	refused	5	if due[j]>=pending.len: return 0
+queues.lsrk	23	1	<	<=	refused	1	for j in 0..<due.len:
+queues.lsrk	25	1	false	true	refused	5	let old=rc_pending(bits: pending[index],slot:,set: false)
+queues.lsrk	26	1	true	false	refused	5	let next=rc_pending(bits: old,slot: 0,set: true)
+queues.lsrk	27	1	old!=next	false	refused	4	if old!=next:
+queues.lsrk	27	1	old!=next	true	refused	6	if old!=next:
+queues.lsrk	27	1	!=	==	refused	4	if old!=next:
+queues.lsrk	31	2	|	&	refused	4	return 0x100000000|as_u64(count)

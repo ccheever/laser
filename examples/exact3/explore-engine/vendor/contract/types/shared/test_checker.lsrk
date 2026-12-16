@@ -1,0 +1,93 @@
+from "checker.lsrk" import ct_checker_begin, ct_checker_next
+
+// Exhaust all API choices, mapping flags, presence bits, early errors
+// and final diagnostics against the expected order of external calls.
+fn ct_expected_check(edit trace:Slice[u32], api,mapped,scenario:u32) -> u32:
+	let sites=api==2 or mapped==1
+	trace[0]=1
+	trace[1]=2
+	trace[2]=3
+	trace[3]=4
+	trace[4]=5
+	trace[5]=6
+	var n:u32=6
+	let select=api==0 and (scenario&1)==0
+	if select:
+		trace[n]=7
+		n+=1
+	trace[n]=8
+	if sites: trace[n]=9
+	if api==2: trace[n]=10
+	if select and (scenario&2)!=0: trace[n]=11
+	n+=1
+	trace[n]=12
+	n+=1
+	if (scenario&4)!=0:
+		trace[n]=13
+		n+=1
+		if (scenario&8)!=0:
+			trace[n]=28
+			return n+1
+	if sites:
+		trace[n]=14
+		n+=1
+	trace[n]=15
+	n+=1
+	if (scenario&16)!=0:
+		trace[n]=16
+		n+=1
+	for step in 17..<23:
+		trace[n]=step
+		n+=1
+	if (scenario&32)!=0:
+		trace[n]=23
+		trace[n+1]=24
+		trace[n+2]=29
+		return n+3
+	trace[n]=25
+	return n+1
+
+pub fn test_ct_checker_sequences() -> bool:
+	var state: FixedArray[u32,3]=fixed_new()
+	var trace: FixedArray[u32,26]=fixed_new()
+	for api in 0..<3:
+		for mapped in 0..<2:
+			for scenario in 0..<64:
+				let size=ct_expected_check(edit trace: trace.as_mut_slice(),api:,mapped:,scenario:)
+				var op=ct_checker_begin(edit state: state.as_mut_slice(),api:,mapped:,components: 3)
+				for i in 0..<size:
+					if op!=trace[i] or op!=state[0]: return false
+					var reply:u32=0
+					if op==6: reply=scenario&1
+					if op==7: reply=scenario&2
+					if op==12: reply=scenario&4
+					if op==13: reply=scenario&8
+					if op==15:
+						reply=1
+						if (scenario&16)!=0: reply=2
+					if op==22: reply=scenario&32
+					op=ct_checker_next(edit state: state.as_mut_slice(),operation: op,reply:)
+				if op!=0 or state[0]!=trace[size-1]: return false
+	return true
+
+pub fn test_ct_checker_guards() -> bool:
+	var a: FixedArray[u32,3]=fixed_new()
+	if ct_checker_begin(edit state: a.as_mut_slice(),api: 3,mapped: 1,components: 2)!=0: return false
+	if ct_checker_begin(edit state: a.as_mut_slice(),api: 1,mapped: 2,components: 2)!=0: return false
+	if ct_checker_next(edit state: a.as_mut_slice(),operation: 0,reply: 1)!=0: return false
+	if ct_checker_begin(edit state: a.as_mut_slice(),api: 1,mapped: 1,components: 0)!=26: return false
+	if ct_checker_next(edit state: a.as_mut_slice(),operation: 26,reply: 0)!=0: return false
+	for i in 1..<3:
+		if ct_checker_begin(edit state: a.as_mut_slice(),api: 0,mapped: 0,components: 1)!=1: return false
+		if ct_checker_next(edit state: a.as_mut_slice(),operation: 2,reply: 0)!=0 or a[0]!=1: return false
+		if i==2 and ct_checker_next(edit state: a.as_mut_slice(),operation: 1,reply: 0)!=2: return false
+		if ct_checker_next(edit state: a.as_mut_slice(),operation: i,reply: 1)!=27: return false
+		if ct_checker_next(edit state: a.as_mut_slice(),operation: 27,reply: 0)!=0: return false
+	a[0]=1
+	a[1]=3
+	if ct_checker_next(edit state: a.as_mut_slice(),operation: 1,reply: 0)!=0: return false
+	a[1]=2
+	if ct_checker_next(edit state: a.as_mut_slice(),operation: 1,reply: 0)!=0: return false
+	a[1]=0
+	a[2]=2
+	return ct_checker_next(edit state: a.as_mut_slice(),operation: 1,reply: 0)==0 and a[0]==1

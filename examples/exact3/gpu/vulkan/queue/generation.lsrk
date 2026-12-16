@@ -1,0 +1,120 @@
+// One outstanding operation per owner. Words 0..7 carry generation,
+// last ticket, opcode, echoed generation and ticket, raw VkResult,
+// returned value and request target. Callers retain the row verbatim
+// across suspension, writing only the four completion words.
+const GV_QUEUE_DONE: u64=4294967295
+const GV_QUEUE_LOST: u64=4294967292
+
+fn gv_queue_valid(q: Slice[u64], first, last: u64) -> bool:
+	if q[0]==0 or q[0]>4294967295: return false
+	if q[2]==0: return q[3]==0 and q[4]==0
+	if q[2]<first or q[2]>last: return false
+	return q[3]==q[0] and q[4]==q[1] and q[1]!=0
+
+fn gv_queue_issue(edit q: Slice[u64], op, target: u64) -> u32:
+	q[1]+=1
+	q[2]=op
+	q[7]=target
+	for i in 3..<7:
+		q[i]=0
+	return 1
+
+fn gv_queue_terminal(edit q: Slice[u64], status: u32) -> u32:
+	q[2]=GV_QUEUE_DONE
+	for i in 3..<8:
+		q[i]=0
+	return status
+
+// Recover drains completed flights before checking presentation fences.
+// A late fence timeout retains the chains but cannot undo those replies.
+fn gv_queue_release(edit q: Slice[u64], rule: u64) -> u32:
+	q[15]=rule
+	if q[8]!=0:
+		if rule==2: q[18]=1
+		q[19]=1
+	q[9]=0
+	q[10]=0
+	q[20]=q[13]
+	return gv_queue_terminal(edit q:, status: 0)
+
+fn gv_queue_idle(edit q: Slice[u64]) -> u32:
+	if q[8]!=0:
+		q[16]=q[9]
+		q[9]=0
+	if q[13]==0: return gv_queue_release(edit q:, rule: 1)
+	return gv_queue_issue(edit q:, op: 2820, target: 0)
+
+// 8..20 recover, flights, retired, touched, native loss, surfaces,
+// finished, release rule, completed, error, logical loss, flush, releases.
+@export_abi
+pub fn gv_queue_close(edit q: Slice[u64]) -> u32:
+	if q.len<21: return 3
+	if not gv_queue_valid(q:, first: 2817, last: 2820): return 4
+	let phase=q[2]
+	if phase==0:
+		if q[13]>4294967295 or q[1]>0xfffffffffffffffc-q[13]: return 3
+		return gv_queue_issue(edit q:, op: 2817, target: 0)
+	if q[5]!=0:
+		if q[5]==GV_QUEUE_LOST and phase>=2819:
+			q[12]=1
+			return gv_queue_release(edit q:, rule: 2)
+		q[17]=q[5]
+		if q[8]!=0 and q[5]==2: q[18]=1
+		return gv_queue_terminal(edit q:, status: 2)
+	if phase==2817:
+		if q[6]!=0: q[12]=1
+		return gv_queue_issue(edit q:, op: 2818, target: 0)
+	if phase==2818:
+		if q[6]==2: q[12]=1
+		if q[12]!=0: return gv_queue_release(edit q:, rule: 2)
+		if q[9]==0 and q[10]==0 and q[11]==0: return gv_queue_release(edit q:, rule: 0)
+		if q[6]==0: return gv_queue_issue(edit q:, op: 2819, target: 0)
+	if phase!=2820: return gv_queue_idle(edit q:)
+	q[14]+=1
+	if q[14]==q[13]: return gv_queue_release(edit q:, rule: 1)
+	return gv_queue_issue(edit q:, op: 2820, target: q[14])
+
+// 8..14 logical loss, surface count, offscreen count, rebuilt, candidate,
+// failure stage, attached offscreen count. Keep generation and all old
+// descriptions on failure, including failure halfway through reconstruction.
+@export_abi
+pub fn gv_queue_recover(edit q: Slice[u64]) -> u32:
+	if q.len<15: return 3
+	if not gv_queue_valid(q:, first: 2821, last: 2824): return 4
+	let phase=q[2]
+	if phase==0:
+		if q[8]==0 or q[0]==4294967295:
+			q[13]=1
+			if q[8]!=0: q[13]=2
+			return gv_queue_terminal(edit q:, status: 2)
+		if q[9]>4294967295 or q[1]>0xfffffffffffffffc-q[9]: return 3
+		return gv_queue_issue(edit q:, op: 2821, target: q[0])
+	if phase==2824:
+		q[12]=0
+		q[11]=0
+		return gv_queue_terminal(edit q:, status: 2)
+	if q[5]!=0:
+		q[13]=phase-2818
+		if phase==2823: return gv_queue_issue(edit q:, op: 2824, target: q[12])
+		return gv_queue_terminal(edit q:, status: 2)
+	if phase==2821: return gv_queue_issue(edit q:, op: 2822, target: q[0]+1)
+	if phase==2822: q[12]=q[6]
+	else: q[11]+=1
+	if q[11]<q[9]: return gv_queue_issue(edit q:, op: 2823, target: q[11])
+	q[14]=q[10]
+	q[0]+=1
+	q[8]=0
+	return gv_queue_terminal(edit q:, status: 0)
+
+// Remaining nanoseconds, error, requested sleep. Only the two allocation
+// errors can be retried. A deadline never replaces a nontransient error.
+@export_abi
+pub fn gv_queue_retry(edit q: Slice[u64]) -> u32:
+	if q.len<3: return 3
+	if q[1]!=4294967295 and q[1]!=4294967294: return 0
+	if q[0]==0:
+		q[1]=2
+		return 0
+	q[2]=q[0]
+	if q[0]>1000000: q[2]=1000000
+	return 1

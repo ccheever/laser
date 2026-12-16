@@ -1,6 +1,6 @@
 # Calling the visitors
 
-In the standalone build, join sources.txt after base 007 fields, text,
+In the standalone build, use oracle/library.py to join the sources after base 007 fields, text,
 radix and number. Stage the shared services and their unchanged
 syntax and types dependencies listed in oracle/library.py as siblings.
 Keep the imports before declarations. The parent join already includes
@@ -44,40 +44,43 @@ unpublished buffer on a trap. Retry a capacity refusal with fresh storage.
 
 ## For the lead
 
+The group copy of num/records.lsrk includes NumAction. The parent copy
+at 31a620780c predates it. The sole difference is that unused record.
+base.txt selects the parent copy once for the combined build. The
+standalone build uses the refreshed group copy immediately before
+num/decimal.lsrk. Please refresh the parent copy at the next vendor sync.
+
 No shared record changes requested. The dispatcher must supply unexpanded
 components to the three parts checks and the expanded root for the controls
 view. The coordinate key deliberately excludes expression occurrence as
 Rust Span::eq does. Keep the occurrence separately for publication.
 
-The published Expr, Ty, Scope, Checked, local and walk modules now
-cover storage, resolution, traversal and checked-result lookup for
-counts.rs. The outstanding callback in SEAMS.tsv is “Scope component
-lookup and inference”. To retire the Rust provider, please supply
-the following for the expanded root and the original file functions.
+The five functions in vendor/contract/types/shared/component_lookup.lsrk
+are in use. K now builds the component frame and parameter children.
+The adapter passes the declaration pairs, including optional synthetic
+names. Bound identifier holes consume K resolution directly. The test
+overlay lends collection read sites and attaches the component metadata
+to K-selected rows for the remaining native checks. No call to
+Types::component_scope remains in the live count driver.
 
-* `ct_types_component_scope` must supply a component child of empty
-  frame zero populated with actual declaration names, Ref tags,
-  indices and type IDs. Keep the shape catalog, implicit resources,
-  route bindings and component identity from the same checked job.
-  The current component frame is a marker for the native constructor.
-* `ct_infer(expr, scope, shapes)` must accept an expanded visit and
-  the current checked frame and action flag. Return a type handle or
-  failed inference. The count consumer can now unwrap Option, List
-  and BoundedList, bind a numeric index and propagate Unknown itself.
-  Local resolution cannot rule out a refusal for a name shadowing a
-  collection read. The native Shapes membership data is private.
-* Lend the expanded CsFile revision, checked generation and type table
-  with the correspondence between projected operands and their
-  ClSyntaxUse IDs. The Rust Checked argument has native AST references
-  and no published CsFile lease or per-visit checked table. The adapter
-  can currently lend a document prefix of original spans and numerical
-  expressions. The full-file path is exercised on a K document fixture.
+The outstanding part of counts.rs is the **producer of new checks**.
+Please expose a checked expression operation with the expanded expression
+use, active component or file scope, action flag and matching Shapes
+lease as inputs. It must publish the type ID or a recorded refusal under
+that exact occurrence and frame. An expanded syntax loan with matching
+occurrence IDs and a complete precomputed table would also satisfy this.
+The shared reader returns 4294967295 for a missing computed operand.
+There is no function in the five operations that infers that operand
+from its syntax, children and shapes.
 
-The checked stores accept actual provider replies keyed by occurrence
-and active scope. A lookup miss requests inference. Keep counts.rs
-partial until the driver can answer all such misses. See
-[the interface plan](../../types/PLAN.md) and
-[the count walk](count_walk.lsrk).
+For a reproducer see component_count_bindings in oracle/boundaries.inc.
+The same `quantity + 1` is numeric for a numeric state and fails under a
+string binding. A missing result for this addition has no name to look
+up. The sparse native Checked argument lacks the per-visit results.
+The driver still calls contract_types::infer for such misses, names
+outside the lexical directory, and initializers needing their full types.
+Keep counts.rs partial. The read-only private metadata bridge should
+retire when the native Checked and Scope cease to be required.
 
 ## Count syntax and scope loans
 
@@ -98,6 +101,15 @@ IDs 0 and 1 through `cl_warnings_count_type`, then the provider's
 remaining types in child-first order. The three highest type IDs
 are absent, failed and invalid in descending order.
 
+The component argument contains a spelling ID, six counts for props
+including injects, states, derives, resources, mutations and actions,
+then pairs of spelling and checked type IDs. The default resource and
+router pairs precede actions. An absent spelling uses all ones. K
+filters synthetic collisions. The read set is a byte 1 followed by
+16-byte big-endian span keys, in source ID, line, column and end-column
+order. A one-byte loan means no reads. Without a loan the provider
+must validate the binding at its use.
+
 Submit one five-word event per plan pair to `cl_warnings_count_walk`.
 The fields are operation, syntax offset, optional identifier, first
 pair word and pair word count. Each pair contains a spelling and type
@@ -109,7 +121,7 @@ lexical resolution alone until that subtree closes. The visitor
 emits no VM slots.
 
 Return zero completes the walk. A positive request gives the event
-ordinal plus one. Read the active scope and action flag from ask,
+ordinal plus one. Read the active scope, action flag and resolved type or absence from ask,
 convert that snapshot for the provider and append the three words
 (ordinal, frame ID, type ID). Replay the prefix with the same loans.
 K rebuilds the private arenas, seals the checked results, verifies
@@ -117,7 +129,8 @@ the visit and frame and writes the numeric reply. No mutable scope
 or arena loan crosses the host call. Refuse and discard the scratch
 on either high sentinel. The caller sizes scopes at 11 plus four
 words per event, bindings at four per name, entries at nine per
-possible answer, and ask at two words.
+possible answer, and ask at three words plus four per parameter in
+the largest call frame. A rejected job publishes no result.
 
 ## Count visits and inference
 

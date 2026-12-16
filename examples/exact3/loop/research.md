@@ -894,3 +894,105 @@ the exact change. The committed evidence.json is still the passing
 The first attempt at 06:49 failed the stock hourly case on disk: the
 root volume had fallen to 9.4 GiB. The fixtures moved to the shared
 volume (BLOCKERS.md).
+
+### Worker settings (the processor query seam)
+
+The processor query seam (SEAMS.tsv: schedule_tests.rs, 453 lines,
+waits on dispatch's hourly.rs) is published as shared/hourly_workers.lsrk.
+It covers `deadlines::setting` for EXACT_HOURLY_WORKERS,
+EXACT_HOURLY_TEST_THREADS and RUST_TEST_THREADS, `hourly::worker_count`
+and the order in which the Rust closures run. The host reads each
+variable. K answers, asks for the processor count only when every
+variable before it is absent, or writes the refusal text.
+
+[observed] The Rust parse is `usize::from_str`: an optional `+`, ASCII
+digits only, overflow refused. The variable must be above 0. A refusal
+of EXACT_HOURLY_WORKERS comes before anything about threads. A failed
+processor query matters only when no variable before it is set. K reads
+the count once; the Rust may read it twice.
+
+Three K tests pass in native-o3, native-asan-ubsan and the Pilot. The
+wasm32 replay (shared/oracle/workers.js) matched a model of the Rust on
+41,899 calls in dev and in release (20,000 rounds). These included
+1,255 refused inputs, 1,899 calls a precondition stopped with no edit,
+1,715 asks for the processor count, 10,642 refusal texts, 1,812 short
+message loans left untouched and 4,576 answers.
+
+The sweep followed the fleet rule: `kmutate --fast 'bash shared/check.sh
+quick workers'` (the dev wasm32 replay alone, about 1 s), the whole
+`fault` run only for faults the fast stage accepts, 40 faults and two
+jobs. It seeded 40 of 255 possible faults, and the fast stage refused
+all 40 in 11 s; none survived. A fault reproduced by hand (`d>5` to
+`d>6` in the overflow test) fails the self-test. The ledger's stamp
+(shared/oracle/hourly_workers-kmutate.json) holds the compiler identity
+and the hashes of the module, its tests, its replay and types.lsrk.
+The shared check verifies the stamp instead of rerunning the sweep. The
+earlier five sweeps predate the rule and have no stamp.
+
+No row is freed yet. The test that waits on this seam is one of eight
+in schedule_tests.rs, and dispatch must route worker_count through it
+(LEAD-NOTES, Dispatch).
+
+### Shell steps (the shlex seam)
+
+game_scope.rs and table_checks.rs (units), evidence.rs and artifacts.rs
+(artifacts) and gate.rs read command lines through shlex 2.0.1 and
+`evidence::steps`. The seam is published as shared/shell_steps.lsrk:
+`lo_shlex_split` and `lo_steps`. Both write word spans into one text
+buffer. `lo_steps` writes a step list of headers and spans.
+
+[observed] Points where the K must match shlex exactly:
+
+* `#` starts a comment only before a word.
+* Inside double quotes a backslash keeps itself, except before `$`,
+  `` ` ``, `"`, `\` or a newline.
+* A backslash before a newline drops both characters.
+* A quoted empty string is a word.
+* An open quote or a final backslash makes `split` return None.
+  `Shlex` has already yielded the words before it, which is why units.rs
+  sees those words.
+
+`steps` first replaces every `&&` with ` && `, even inside quotes. It
+splits only at separator words, so `true;` is one word. `env` is
+stripped only as the first word. `sh -c` must be exactly three words.
+The inner steps take the outer separator and put the outer assignments
+first. An empty line is one empty step.
+
+The K form replaces the Rust recursion with an explicit stack of levels
+in a caller-lent `work` slice. WORKAROUNDS 26 notes that recursion fails
+the Lean gate. Each level holds its parent's base, the word it replaces,
+its inherited assignments and its words. The `&&` spacing is a
+four-phase reader, so the line is never copied twice. Authoring friction:
+
+* `lo_steps` failed the Lean cutpoint check while its one `while` loop
+  shared the function with counted copy loops (WORKAROUNDS 49). Moving
+  the counted loops into four helpers fixed it.
+* A function without a result must say `-> unit`.
+* `x&MASK!=0` and `a|b<<8` need parentheses (LSR0010).
+
+Evidence:
+
+* Four K tests pass in three arms.
+* The wasm32 replay (shared/oracle/steps.js) matched its model on
+  40,008 calls in dev and in release:
+  * 3,602 refusals;
+  * 6,144 short-buffer answers, each checked to come exactly when what
+    the call would write exceeds a buffer;
+  * 1,730 lines with nested `sh -c` scripts, up to six inherited
+    assignments deep;
+  * four stops at the size limits, with nothing written.
+* The model itself is not taken on trust. In the whole check,
+  oracle/steps_ref.py copies `Step`, `assignment`, `SEPARATORS` and
+  `steps` unchanged out of the pinned evidence.rs. It links them with
+  rustc against the locked shlex source from the Cargo registry. The
+  model must equal the Rust on all 20,000 replay lines: split, the
+  `Shlex` words and the steps.
+* The sweep (40 faults, two jobs, fast stage = the dev replay) refused
+  39. The first sweep left two survivors. One relaxed `text.len<2^30`
+  in `lo_steps`. A stop test at exactly 2^30 now refuses it, using a
+  slice header longer than the memory behind it, since a stop happens
+  before any access. The other, `at>list.len` to `at>=list.len`, is
+  equivalent (mutation-survivors.tsv).
+
+No row moves yet. The units rows still need Scope acquisition and
+receipt callbacks. Artifacts and gate need to adopt the import.

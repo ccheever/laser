@@ -1,0 +1,14 @@
+// Spans are half-open ranges in one immutable argument loan.
+pub record AtLinkField:
+	start: u32
+	end: u32
+
+pub record AtLinkPath:
+	file: AtLinkField
+	parent: AtLinkField
+	ancestor: AtLinkField
+
+pub record AtLinkOperand:
+	token: u32
+	kind: u32
+	span: AtLinkField

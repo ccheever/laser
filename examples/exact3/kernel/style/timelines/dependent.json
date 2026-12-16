@@ -1,0 +1,45 @@
+{
+  "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "host": "macOS-27.2.1-arm64-arm-64bit",
+  "setup": {},
+  "rung1": {},
+  "rung2": {},
+  "rung3": {
+    "commands": [
+      "$LASER --version",
+      "rustc --version",
+      "rustc -O --edition=2021 --crate-name laser_style --crate-type rlib $CARGO_TARGET_DIR/timelines-run/lower-controls/style.rs -Lnative=$CARGO_TARGET_DIR/timelines-run/abi -lstatic=style --out-dir $CARGO_TARGET_DIR/timelines-run/lower-controls",
+      "CARGO_PROFILE_RELEASE_LTO=off cargo test --release --offline --locked --manifest-path $CARGO_TARGET_DIR/timelines-run/lower-stock/Cargo.toml --target-dir $CARGO_TARGET_DIR/lower-stock -p contract-lower --no-fail-fast -- --test-threads=2",
+      "CARGO_PROFILE_RELEASE_LTO=off cargo test --release --offline --locked --manifest-path $CARGO_TARGET_DIR/timelines-run/lower-stock/Cargo.toml --target-dir $CARGO_TARGET_DIR/lower-stock -p contract-lower --test operand_limits -- --ignored --test-threads=1",
+      "CARGO_PROFILE_RELEASE_LTO=off RUSTFLAGS='-Ldependency=$CARGO_TARGET_DIR/timelines-run/lower-controls --extern=laser_style=$CARGO_TARGET_DIR/timelines-run/lower-controls/liblaser_style.rlib' RUSTDOCFLAGS='-Ldependency=$CARGO_TARGET_DIR/timelines-run/lower-controls --extern=laser_style=$CARGO_TARGET_DIR/timelines-run/lower-controls/liblaser_style.rlib' KS_TRACE_PATH=$CARGO_TARGET_DIR/timelines-run/lower.trace cargo test --release --offline --locked --manifest-path $CARGO_TARGET_DIR/timelines-run/lower-overlay/Cargo.toml --target-dir $CARGO_TARGET_DIR/lower-overlay -p contract-lower --no-fail-fast -- --test-threads=2",
+      "CARGO_PROFILE_RELEASE_LTO=off RUSTFLAGS='-Ldependency=$CARGO_TARGET_DIR/timelines-run/lower-controls --extern=laser_style=$CARGO_TARGET_DIR/timelines-run/lower-controls/liblaser_style.rlib' RUSTDOCFLAGS='-Ldependency=$CARGO_TARGET_DIR/timelines-run/lower-controls --extern=laser_style=$CARGO_TARGET_DIR/timelines-run/lower-controls/liblaser_style.rlib' KS_TRACE_PATH=$CARGO_TARGET_DIR/timelines-run/lower.trace cargo test --release --offline --locked --manifest-path $CARGO_TARGET_DIR/timelines-run/lower-overlay/Cargo.toml --target-dir $CARGO_TARGET_DIR/lower-overlay -p contract-lower --test operand_limits -- --ignored --test-threads=1",
+      "CARGO_PROFILE_RELEASE_LTO=off RUSTFLAGS='-Ldependency=$CARGO_TARGET_DIR/timelines-run/lower-controls --extern=laser_style=$CARGO_TARGET_DIR/timelines-run/lower-controls/liblaser_style.rlib' RUSTDOCFLAGS='-Ldependency=$CARGO_TARGET_DIR/timelines-run/lower-controls --extern=laser_style=$CARGO_TARGET_DIR/timelines-run/lower-controls/liblaser_style.rlib' KS_TRACE_PATH=$CARGO_TARGET_DIR/timelines-run/lower.trace KS_SKIP_K=ks_timeline_link cargo test --release --offline --locked --manifest-path $CARGO_TARGET_DIR/timelines-run/lower-overlay/Cargo.toml --target-dir $CARGO_TARGET_DIR/lower-overlay -p contract-lower --test llp1245_regressions transition_and_range_accept_disabled_and_step_timing -- --exact",
+      "CARGO_PROFILE_RELEASE_LTO=off RUSTFLAGS='-Ldependency=$CARGO_TARGET_DIR/timelines-run/lower-controls --extern=laser_style=$CARGO_TARGET_DIR/timelines-run/lower-controls/liblaser_style.rlib' RUSTDOCFLAGS='-Ldependency=$CARGO_TARGET_DIR/timelines-run/lower-controls --extern=laser_style=$CARGO_TARGET_DIR/timelines-run/lower-controls/liblaser_style.rlib' KS_TRACE_PATH=$CARGO_TARGET_DIR/timelines-run/lower.trace KS_SKIP_K=ks_timeline_parse cargo test --release --offline --locked --manifest-path $CARGO_TARGET_DIR/timelines-run/lower-overlay/Cargo.toml --target-dir $CARGO_TARGET_DIR/lower-overlay -p contract-lower --test llp1245_regressions transition_and_range_accept_disabled_and_step_timing -- --exact"
+    ],
+    "lower-stock": {
+      "passed": 205,
+      "ignored": 3,
+      "passed_separately": 3
+    },
+    "lower-overlay": {
+      "passed": 205,
+      "ignored": 3,
+      "passed_separately": 3
+    },
+    "bindings": [
+      "ks_timeline_is_linked",
+      "ks_timeline_link",
+      "ks_timeline_parse"
+    ],
+    "refused": {
+      "ks_timeline_link": "transition_and_range_accept_disabled_and_step_timing",
+      "ks_timeline_parse": "transition_and_range_accept_disabled_and_step_timing"
+    }
+  },
+  "wasm32": {},
+  "crate_rung3": false,
+  "failures": [],
+  "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "library_sha256": "4069087fe0e639830c73d69e79ae6c44fcdbab2cbb14b75df231c394fabe0f78"
+}

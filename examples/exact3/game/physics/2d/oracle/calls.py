@@ -88,7 +88,7 @@ pub extern "C" fn p2_trace_success(index:u32) {
         observe(name,['--include-ignored'])
     reached={op for suite in result['cases'].values() for _,ops in suite.values() for op in ops}
     assert reached==set(names),sorted(set(names)-reached)
-    check_direct(result['bindings'])
+    check_direct(result['bindings'],result['cases'])
     (s/'calls.json').write_text(json.dumps(result,indent=2)+'\n')
     if any(status=='FAILED' for cases in result['cases'].values() for status,_ in cases.values()):
         raise SystemExit(1)
@@ -112,7 +112,7 @@ def parse(name,log):
     return ({key:[cases[key],sorted(v)] for key,v in sorted(hits.items())},
             {key:sorted(v) for key,v in sorted(direct.items())})
 
-def check_direct(bindings):
+def check_direct(bindings,cases):
     # A call nested in another K function is not evidence that the
     # corresponding Rust method went through its ABI entry.
     expected=json.loads(Path('oracle/direct.json').read_text())
@@ -120,6 +120,9 @@ def check_direct(bindings):
     missing=set(expected['operations'])-direct
     assert not missing,('missing direct K calls',sorted(missing))
     check_cases(bindings)
+    for suite,case,operations in expected['nested']:
+        missing=set(operations)-set(cases[suite][case][1])
+        assert not missing,('missing nested calls',suite,case,sorted(missing))
 
 def check_cases(bindings,only=None):
     expected=json.loads(Path('oracle/direct.json').read_text())

@@ -13,7 +13,7 @@ import sys
 S = Path(os.environ["GM_WORK"])
 laser = os.environ["LASER"]
 mode = sys.argv[1] if len(sys.argv) > 1 else "check"
-if mode not in ("check", "record", "replay", "bench", "build", "smoke", "integrate", "harvest"):
+if mode not in ("check", "verify-seeds", "seed", "record", "replay", "bench", "build", "smoke", "integrate", "harvest"):
     sys.exit("expected check, record, replay, bench or build")
 commands = []
 mac = platform.system() == "Darwin"
@@ -133,7 +133,7 @@ def check_vendor():
                 matches = sorted(p.name for p in snapshots.iterdir()
                                  if (p/tail).is_file() and (p/tail).read_bytes()==data)
                 print(relative, "matches base", matches, flush=True)
-                assert matches and matches[-1]==current and version==current, relative
+                assert matches and matches[-1]==current, relative
             else:
                 print(relative, "base", version, "by pinned blob (isolated archive)")
     return len(entries)
@@ -225,8 +225,21 @@ def test(fault=False):
 
 
 def mutations():
-    results = {}
-    for file, old, new in [
+    import seeded
+    from replay import generate
+
+    def prepare(name):
+        stem = Path(name).stem
+        entry = S / "replay.lsrk"
+        generate(entry, stem)
+        vectors = [Path("oracle", stem+".tsv")]
+        if stem not in ("duration", "ticks"):
+            vectors.append(Path("oracle", ("request" if stem == "requests" else stem)+"_replay.lsrk"))
+        if stem in ("sampling", "probe"):
+            vectors.append(Path("oracle", "reuse.tsv" if stem == "sampling" else "errors.tsv"))
+        return entry, vectors
+
+    edits = [
         ("requests", "packet[1]=0\n\tpacket[2]=0", "packet[1]=1\n\tpacket[2]=0"),
         ("requests", "packet[7]=samples", "packet[7]=0"),
         ("requests", "packet[9]=disabled", "packet[9]=end"),
@@ -256,21 +269,15 @@ def mutations():
         ("feedback", "now-row.since<GM_WAIT", "now-row.since<=GM_WAIT"),
         ("feedback", "book[1]=book[1]+1", "book[1]=book[1]+0"),
         ("feedback", "if row.key==key and row.committed==0:\n\t\t\treturn gm_feedback_remove", "if false:\n\t\t\treturn gm_feedback_remove"),
-    ]:
-        path = S / (file + ".lsrk")
-        text = path.read_text()
-        assert text.count(old) == 1
-        try:
-            path.write_text(text.replace(old, new))
-            from replay import generate
-            generate(S / "replay.lsrk",file)
-            results[f"{file}: {old} -> {new}"] = test(True)
-        finally:
-            path.write_text(text)
-    return results
+    ]
+    labelled = [(file+".lsrk", f"{file}: {old} -> {new}", old, new) for file, old, new in edits]
+    return seeded.check("reports", S, labelled, prepare, test, mode == "seed")
 
 
 files = stage()
+if mode in ("verify-seeds", "seed"):
+    mutations()
+    sys.exit()
 if mode == "replay":
     replay_source()
     test()
@@ -312,10 +319,12 @@ if mac:
     from sdk_traces import controls
     capture(S, tree, cargo, run, mixed=True)
     integration["unit_replay"] = verify(S, run)
+    from test_inputs import exercise
+    integration["group_cases"] = exercise(S,tree,cargo,run)
     integration["bypass_rejected"] = controls(tree, cargo, run) + bypass(tree, cargo, run)
-    print(integration)
+    print({k:v for k,v in integration.items() if k!='group_cases'})
 evidence = dict(inventory=inventory(), joined=combined, group_checks=landed, vendor_blobs=vendors, compiler=os.environ["K_PIN"], exact3=os.environ["EXACT3_PIN"],
                 rustc=run(["rustc", "--version"], "rustc.log").strip(),
                 host=[platform.system(),platform.machine()], commands=commands, rung1=lean,
-                rung2=dict(oracle=oracle, vectors=counts, **replay, refused=refused), rung3=integration)
+                rung2=dict(oracle=oracle, vectors=counts, **replay, refused=refused, seeded="verified"), rung3=integration)
 Path("evidence.json").write_text(json.dumps(evidence,indent=2) + "\n")

@@ -1,0 +1,21 @@
+// Initial destination and subscription. A style request carries its
+// one-based view in the upper word. Only a present property consults
+// the theme. Only an accepted publication can install a subscription.
+// Failure replies are 1 for malformed style and 2 for other faults.
+pub fn cp_session_publish_step(ordinal: u64, mask: u32, forms, theme, present, reads: bool, phase, reply: u32) -> u64:
+	facets no_gc
+	if ordinal>=0xffffffff or phase>3 or reply>2: return 9
+	if phase==0:
+		if reply!=0: return 9
+		if forms: return ((ordinal+1)<<32)|1
+		if theme and present: return 2
+		return 3
+	if (phase==1)!=forms: return 9
+	if phase==2:
+		if not theme or not present or reply!=0: return 9
+		return 3
+	if reply!=0:
+		if forms or cp_session_property_error(mask:, malformed_style: reply==1): return 7
+	if not reads: return 0
+	if forms: return 5
+	return 4

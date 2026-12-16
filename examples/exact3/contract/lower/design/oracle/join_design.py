@@ -1,5 +1,5 @@
 from pathlib import Path
-import sys, shutil, runpy, hashlib
+import re, sys, shutil, runpy, hashlib
 root = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(root.parent / 'oracle'))
 import join, shared
@@ -13,7 +13,8 @@ modules={'occurrences':'shared/occurrences','expansion':'shared/expansion',
 modules.update({n:'shared/'+n for n in ('views','classes','filters','font_store','scans')})
 modules.update(document='vendor/contract/syntax/shared/document',syntax_index='shared/syntax_index')
 modules.update(asset_catalog='shared/asset_catalog',source_map='shared/source_map',role_store='shared/role_store')
-staged=['font_ops','inherit_ops','scan_ops','role_ops','origin_ops']
+modules.update({n:'vendor/contract/types/shared/'+n for n in ('lexical','inferred','checked','component_lookup')})
+staged=['scale_ops','font_ops','inherit_ops','scan_ops','role_ops','origin_ops']
 
 def siblings():
     return [n+'.lsrk' for n in [*modules,*staged,'params','types']]
@@ -21,7 +22,28 @@ def siblings():
 def fingerprints(work):
     return {n:hashlib.sha256((work/n).read_bytes()).hexdigest() for n in siblings()}
 
+def stage_kernel(work):
+    base=root.parent
+    # Check the whole closure before relying on the existing qualified
+    # spelling in the flat parent. Keep a single kernel in this graph.
+    names='ks_theme_new ks_theme_table ks_theme_color ks_theme_put ks_theme_bind ks_theme_restore ks_theme_color_reason ks_theme_role_named'.split()
+    def closure(path):
+        body=shared.reachable((base/path).read_text().expandtabs(2),names)
+        return {k:shared.normalized(v) for k,v in shared.declarations(body)[1].items()}
+    if closure('collections/vendor/kernel/style/api.lsrk')!=closure('params/vendor/kernel_api.lsrk'):
+        raise ValueError('kernel theme providers differ')
+    source=shared.service_source()
+    shared.stage_scale_batch(work,source)
+    ops=work/'scale_ops.lsrk'
+    scale=re.findall(r'^pub fn (\w+)\(',ops.read_text(),re.M)
+    calls=[n if n in names[:3] else 'cl_params_ks_'+n for n in names]
+    code=shared.reachable(source,[]+calls).replace('@export_abi\\n','')
+    for name in []+calls:
+        code=re.sub('^fn '+name+r'\(', 'pub fn '+name+'(',code,flags=re.M)
+    ops.write_text(code.replace('BaseCursor','ClDesignScaleCursor'))
+
 def build(work):
+    stage_kernel(work)
     for name,path in modules.items():
         shutil.copyfile(root.parent/(path+'.lsrk'),work/(name+'.lsrk'))
     shared.stage_inherit(root.parent,work)

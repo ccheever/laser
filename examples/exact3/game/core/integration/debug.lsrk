@@ -1,0 +1,64 @@
+// Rust Formatter supplies the tuple's presentation flags and one UTF-8
+// fill character. Padding is counted in characters. The destination and
+// returned extent are bytes. A short buffer publishes no partial tuple.
+fn gc_debug_copy(edit dst: Slice[u8], at: u32, text: Slice[u8]) -> u32:
+	for i in 0..<text.len: dst[at+i]=text[i]
+	return at+text.len
+
+fn gc_debug_pad(edit dst: Slice[u8], start, count: u32, fill: Slice[u8]) -> u32:
+	var pos=start
+	for i in 0..<count:
+		pos=gc_debug_copy(edit dst:, at: pos, text: fill)
+	return pos
+
+@export_abi
+pub fn gc_integration_debug(word: u64, player: bool, flags, width, align: u32, fill: Slice[u8], edit dst: Slice[u8]) -> u32:
+	facets fuel
+	let pretty=(flags&4)!=0
+	let hex=(flags&48)!=0
+	let plus=(flags&1)!=0
+	let zeros=(flags&8)!=0
+	var radix: u64=10
+	if hex: radix=16
+	var digits: FixedArray[u8, 20]=fixed_new()
+	var value=word
+	var count: u32=0
+	for i in 0..<20:
+		let n=as_u32(value%radix)
+		var base: u32=48
+		if n>=10:
+			base=87
+			if (flags&32)!=0: base=55
+		digits[i]=as_u8(base+n)
+		count+=1
+		value=value/radix
+		if value==0: break
+	var body=count
+	if plus: body+=1
+	if pretty and hex: body+=2
+	var pad: u32=0
+	if width>body: pad=width-body
+	var size: u64=as_u64(body)+6
+	if player: size+=2
+	if pretty: size+=7
+	if zeros: size+=as_u64(pad)
+	else: size+=as_u64(pad)*as_u64(fill.len)
+	if size>as_u64(dst.len): return 0
+	var at: u32=0
+	if player: at=gc_debug_copy(edit dst:, at:, text: b"Player(")
+	else: at=gc_debug_copy(edit dst:, at:, text: b"Tick(")
+	if pretty: at=gc_debug_copy(edit dst:, at:, text: b"\x0a    ")
+	var left=pad
+	if align==1: left=0
+	if align==2: left=pad/2
+	if not zeros: at=gc_debug_pad(edit dst:, start: at, count: left, fill:)
+	if plus: at=gc_debug_copy(edit dst:, at:, text: b"+")
+	if pretty and hex: at=gc_debug_copy(edit dst:, at:, text: b"0x")
+	if zeros: at=gc_debug_pad(edit dst:, start: at, count: pad, fill: b"0")
+	for i in 0..<count:
+		dst[at]=digits[count-i-1]
+		at+=1
+	if not zeros: at=gc_debug_pad(edit dst:, start: at, count: pad-left, fill:)
+	if pretty: at=gc_debug_copy(edit dst:, at:, text: b",\x0a")
+	dst[at]=41
+	return at+1

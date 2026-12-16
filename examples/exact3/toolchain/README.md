@@ -22,12 +22,17 @@ support files need a Windows host. No file is at rung 3. The Unix suite
 passes through the joined overlay. Its per-test logs still leave some
 K bindings uncalled, and the dependent CLI suite fails a diagnostic
 fixture with either implementation. See the [joined report](combined.json)
-and [current stock comparisons](evidence.json). The 25 missing calls
-keep the integration check red. The original suite reached 140 of 165
-required bindings. The CLI failure set matches stock. Transport's
-first dependent builds exhausted the shared disk. Its [separate retry](oracle/rechecks/transport/integration-retry.json)
-and the final root run completed both comparisons. The original
-failure remains in [the transport report](oracle/rechecks/transport/evidence.json).
+and [current stock comparisons](evidence.json). The ordinary toolchain
+suite and all 96 cases run separately each reached 140 of 165
+required bindings in 93,765 calls. The 25 missing entries keep the
+audit red. An earlier run also missed xtc_http_error, which the
+[deadline case](oracle/http-deadline.json) exercised in isolation.
+The CLI failure set matches stock.
+
+The [transport report](oracle/rechecks/transport/evidence.json)
+matches stock on both suites after the fix for [Cargo target reuse](oracle/cargo-link-failure.txt).
+The toolchain suite reached 29 of 32 transport bindings. The
+transport audit still returned 1 for missing calls.
 An additional run missed the first part's cache publication in the
 [shared deadline test](oracle/deadline-failure.txt). Five isolated
 pairs passed on the same binaries. See [the lead notes](LEAD-NOTES.md).
@@ -128,7 +133,9 @@ cache and target directories, Python and wasm-ld. Leave RUST_TREE unset.
 The build writes libxtc.a, xtc.rs and libxtc.wasm under CARGO_TARGET_DIR/xtc.
 It includes every group and the shared modules still awaiting a caller.
 Run `python3 -B oracle/test_joined.py` separately to check command dispatch,
-missing groups, stale output and failure handling with a stub compiler.
+isolated storage and transport imports, transitive dependencies, missing
+siblings with a warm target, missing groups and compiler failures. The
+driver tests use a stub. The fleet command uses the real compiler.
 
 Run `python3 -B oracle/test_baseline.py` to check nested libtest
 failures and incomplete runs. The parent failure stays in the case
@@ -160,8 +167,12 @@ fixed-vector Wasm check first. Only accepted edits need the joined
 replay. [The walker sample](oracle/sweep-inputs.json) pins the isolated
 assembly, harness, vendor sources and vectors. The fast stage refused
 all 40 edits. A sample that reaches the slow stage must also pin the
-joined assembly. The root check verifies the digests before the groups. The older
-samples in `oracle/sweep-pins.tsv` remain historical. Run
+joined assembly. The root check verifies the digests before the groups.
+[The per-file ledger](oracle/sweep-pins.tsv) counts one active sample
+per file. The storage audit checks the original receipts and replaces
+the old samples for cache, confined and local with 40 edits each.
+The review counts 1,224 refusals and 16 explained survivors across
+150 files. Run
 `python3 -B oracle/cache_controls.py` to test stale input detection.
 Run `python3 -B oracle/bench_walk.py` after the standalone payload
 check to compare the live directory walk with Rust. Its optional
@@ -181,6 +192,11 @@ for a single group. Use
 The default `./check.sh` runs open groups in disposable copies. Where
 their results differ from the reports in the source tree, the lead
 saves the fresh report under `oracle/rechecks/<group>/evidence.json`.
+Storage writes the final report to `$CARGO_TARGET_DIR/xtc/storage/evidence.json`.
+The parent uses this file for freshness and ignores the intermediate
+main.json. The [eight settle inputs](storage/oracle/settle.rs) exercise
+archive-free admission separately. The audit computes missing calls
+from the unmodified suites alone.
 The linked report names the exact file used. A missing report or
 mismatched hash fails review. If the transport check fails its own
 joined audit, review still checks the differential, the separate
@@ -192,7 +208,11 @@ toolchain test executable. It also replays payload and runs Cargo through the pa
 transport, signing, archive, origin, client, catalog and publish adapters. The call audit reports K entries missing from the unmodified
 crate tests, even when a separate oracle invokes those entries.
 The integration gate runs stock and overlay suites separately. Each
-uses a scratch copy with a Git index for the packaging test. A private
+uses a scratch copy with a Git index for the packaging test. The joined
+CLI and web overlays have dedicated Cargo targets under the build
+directory. The storage-only overlay also generates toolchain/build.rs
+at the same relative path. Cargo reused that script in a clean run
+and [requested the wrong library](oracle/cargo-link-failure.txt). A private
 stock target directory prevents Cargo from reusing binaries with the
 wrong compile-time manifest path. After the last stock run, the
 runner keeps its log and test results and removes its private target
@@ -255,13 +275,13 @@ credit.
 
 | Directory | Harness | Adapter |
 |---|---:|---:|
-| oracle | 4,040 | 697 |
-| storage/oracle | 4,175 | 1,495 |
+| oracle | 4,205 | 700 |
+| storage/oracle | 4,698 | 1,570 |
 | transport/oracle | 4,679 | 1,513 |
 | signing/oracle | 980 | 155 |
 | archive/oracle | 2,903 | 798 |
 | origin/oracle | 1,675 | 542 |
 | client/oracle | 1,474 | 388 |
 | catalog/oracle | 1,141 | 321 |
-| rotation/oracle | 297 | 0 |
+| rotation/oracle | 299 | 0 |
 | publish/oracle | 3,098 | 953 |

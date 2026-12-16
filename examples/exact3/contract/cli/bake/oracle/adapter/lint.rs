@@ -41,7 +41,7 @@ pub(crate) fn lint_at(
             return Ok(());
         }
         if n == -1 {
-            dst.resize(dst.len().checked_mul(2).unwrap(), 0);
+            dst.resize(cli_k::grow(dst.len()), 0);
             continue;
         }
         let site = u32::from_le_bytes(dst[..4].try_into().unwrap());

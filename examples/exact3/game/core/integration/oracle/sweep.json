@@ -6,5 +6,18 @@
     "numbers.lsrk": "kmutate: numbers.lsrk: 36 seeded, 36 refused, 0 timed out, 0 SURVIVED",
     "track.lsrk": "kmutate: track.lsrk: 0 seeded, 0 refused, 0 timed out, 0 SURVIVED",
     "shader.lsrk": "kmutate: shader.lsrk: 1 seeded, 1 refused, 0 timed out, 0 SURVIVED"
+  },
+  "inputs": {
+    "track.lsrk": "b534585bf09a54b6d3b76dd89f8af3c3220bf0c08e8c6ccf8dd5d3a7144b30f6",
+    "shader.lsrk": "959f8d02f1f406a5402ec9f14e7f36782ad44a0dac7ddf7c207688106f822c36",
+    "tests": "07bf39f4fd41a4978cf2afee08c4f2788c0fe8ffb3bca1e8de4cadd1b0daeb4a",
+    "numbers.lsrk": "dc58b2e368ab7f23da84161976c5236235ecdbf963bab7eb858b2be3e98659fb",
+    "prelude": "2afa3f47f978d87deb9476540652ece1a7ceb145bc542bc7a16f21e1db939db9",
+    "shader_fns.lsrk": "085220386c0367fcb3b4f208f0e6237c131f1018b4d9ff650e0d59bcc5518323",
+    "types.lsrk": "3fbd1610f2f1a0753ba7113e7e063c74baaaa2a2882b1056deb144a93f8c27c6",
+    "mix.def": "3d16cb79971b7f211ba56f8778b32717467aad446c63372360ddb4e2c5ec40f7",
+    "numbers.tsv": "ce044a861a501e9ef58038cfc982e686862bc1197cbfd572366f1a62ecab8f00",
+    "track.wgsl": "902acf50c53a7d2a76740325718835172a2834cc7e359119fc10ffe349d566ff",
+    "replay.py": "f311a5dfb675720a8f2fb0d3b875194283ed6a6ff63a5ecaec3cda65dee828db"
   }
 }

@@ -3,83 +3,7 @@ use exact_kernel_style::PropId;
 use exact_plan::{BindingKind, Opcode, bytecode::instructions};
 include!("generated_ref.rs");
 
-struct Seed(u64);
-
-impl Seed {
-    fn next(&mut self) -> u32 {
-        self.0 = self.0.wrapping_mul(6364136223846793005).wrapping_add(1);
-        (self.0 >> 32) as u32
-    }
-    fn pick<'a, T>(&mut self, options: &'a [T]) -> &'a T {
-        &options[self.next() as usize % options.len()]
-    }
-    fn name(&mut self) -> String {
-        let head = *self.pick(&[
-            "",
-            "a",
-            "A_",
-            "ü",
-            "👀",
-            "☃",
-            "/",
-            "@exact/",
-            "z",
-            "a\n",
-            "'",
-            "\0",
-            "x\\",
-            "日本語",
-            " ",
-            ".",
-            "..",
-        ]);
-        let n = self.next();
-        if n & 7 == 0 {
-            head.to_owned()
-        } else {
-            format!("{head}{:x}", n % 0x10000)
-        }
-    }
-    fn ty(&mut self) -> String {
-        let mut t = self
-            .pick(&[
-                "number",
-                "bytes",
-                "string",
-                "string|bytes",
-                "A",
-                "bool",
-                "unit",
-                "handler",
-                "handle<X>",
-                "json<string>",
-                "json<bytes>",
-                "shape-name",
-                "enum<a|b>",
-                "enum<a|>",
-                "color",
-                "strings-key",
-                "any",
-                "",
-            ])
-            .to_string();
-        for _ in 0..self.next() % 7 {
-            t = match self.next() % 10 {
-                0 => format!("option<{t}>"),
-                1 => format!("{t}[]"),
-                2 => format!("json<{t}>"),
-                3 => format!("enum<{}|{t}>", self.name()),
-                4 => format!("{t}\n"),
-                5 => format!("option<{t}"),
-                6 => format!("\u{2003}{t}\u{85}"),
-                7 => format!("{}{}", t, char::from_u32(self.next() % 128).unwrap()),
-                8 => format!("{t}{}", self.name()),
-                _ => format!("option<{t}[]>"),
-            }
-        }
-        t
-    }
-}
+include!("grammar.rs");
 
 fn bytes(status: i64, buf: &[u8]) -> &[u8] {
     assert!(status >= 0, "unexpected ABI status {status}");
@@ -138,24 +62,7 @@ fn placed(s: &mut Seed, i: u32) {
 }
 
 fn permissions(s: &mut Seed, i: u32, d: &mut [u64], b: &mut [u8], out: &mut [u8]) {
-    let word = s.name();
-    let names = ["", "b", "a", word.as_str()];
-    let mut rows = Vec::new();
-    for _ in 0..s.next() % 5 {
-        let name = s.pick(&names);
-        let target = *s.pick(&["t", "u", "", word.as_str()]);
-        let next = s.pick(&names);
-        let a = s.pick(&names);
-        rows.push(match s.next() % 7 {
-            0 => json!({"name":name,"grantedBy":next}),
-            1 => json!({"name":name,"requires":{(target):[next,a]}}),
-            2 => json!({"name":name,"grantedBy":next,"requires":{(target):[false,a],"ios":[next]}}),
-            3 => json!({"name":false,"requires":{"":null}}),
-            4 => json!(null),
-            5 => json!({"name":name,"grantedBy":false,"requires":{"t":[a]}}),
-            _ => json!({"name":name,"requires":{"t":[next],"u":[a]}}),
-        });
-    }
+    let rows = permission_inputs(s);
     assert_eq!(
         generated_shapes::acyclic(&rows),
         permission_reference::acyclic(&rows),
@@ -509,8 +416,12 @@ pub fn run() {
     let mut b = vec![0; 8192];
     let mut out = vec![0; 8192];
     println!("transport {}", boundaries::run(&mut d, &mut b, &mut out));
+    // Checkpoint the exact input stream so the mutation worker can
+    // regenerate one entry without invoking unrelated K modules.
+    let mut checkpoints = Vec::new();
     let mut done = 0;
     for i in 0..count {
+        checkpoints.extend(seed.0.to_le_bytes());
         let ty = seed.ty();
         assert_eq!(
             json_k::cli_is_json(ty.as_bytes()).unwrap(),
@@ -524,11 +435,15 @@ pub fn run() {
         );
         capture_generate::exercise(i, &seed.name(), &ty);
         placed(&mut seed, i);
+        checkpoints.extend(seed.0.to_le_bytes());
         permissions(&mut seed, i, &mut d, &mut b, &mut out);
         provider(&mut seed, i, &mut out);
         readers(&mut seed, i, &ty, &mut d, &mut b, &mut out);
         check_shape(&mut seed, i, &ty);
         done += 1;
+    }
+    if let Some(path) = std::env::var_os("CLI_PACKAGE_CHECKPOINTS") {
+        std::fs::write(path, checkpoints).unwrap();
     }
     println!("{done}");
 }

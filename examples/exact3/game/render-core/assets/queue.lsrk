@@ -1,0 +1,162 @@
+from "layers.lsrk" import rc_layer_plan
+from "types.lsrk" import RcLayerWrite, RcWriter
+
+// Existing mip-aware callbacks must survive later plain registrations.
+// 0 keeps the installed hook. 1 and 2 install plain and mip callbacks.
+@export_abi
+pub fn rc_assets_hooks(installed,mips: bool) -> u32:
+	if mips: return 2
+	if installed: return 0
+	return 1
+
+@export_abi
+pub fn rc_assets_pending(external: bool, queued: u32) -> bool:
+	return external or queued!=0
+
+@export_abi
+pub fn rc_assets_minimum(prior,fmt: u32) -> u32:
+	let bytes=gd_bytes(fmt)
+	if bytes>prior: return bytes
+	return prior
+
+// Both strings are already UTF-8 by the Rust str boundary.
+@export_abi
+pub fn rc_assets_name(left,right: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if left.len!=right.len: return false
+	for i in 0..<left.len:
+		if left[i]!=right[i]: return false
+	return true
+
+// A request is enqueued only after the producer has accepted the copy.
+pub fn rc_assets_enqueue(edit rows: Slice[RcLayerWrite], used: u32, w: RcLayerWrite) -> bool:
+	if used>=rows.len or w.row!=0 or w.width==0 or w.height==0: return false
+	rows[used]=w
+	return true
+
+// Reserve a whole level before publishing it. The caller asks once for
+// its size and then lends exactly that many initialized queue rows.
+@export_abi
+pub fn rc_assets_rebuild(edit rows: Slice[RcLayerWrite], used,limit,slot,array,mip,width,height,layers,widest: u32) -> u64:
+	facets no_gc, fuel
+	if limit>rows.len or used>limit or width==0 or height==0 or widest==0 or layers==0: return 0xffffffffffffffff
+	let strips=1+(width-1)/widest
+	let needed=as_u64(used)+as_u64(strips)*as_u64(layers)
+	if needed>as_u64(limit): return needed
+	var cursor=used
+	for layer in 0..<layers:
+		for strip in 0..<strips:
+			let x=strip*widest
+			var span=width-x
+			if span>widest: span=widest
+			rows[cursor]=RcLayerWrite(slot:,array:,layer:,mip:,x:,y: 0,width: span,height:,row: 0)
+			cursor+=1
+	return needed
+
+// RcWriter describes the frame's two live prefixes. No command or byte
+// becomes visible to the session until the copy and handle lookup succeed.
+pub fn rc_assets_reserve(edit writer: RcWriter, size: u32) -> bool:
+	if writer.count==0xffffffff or size>0xffffffff-writer.length: return false
+	if as_u64(size)>0xffffffffffffffff-writer.written: return false
+	writer.count+=1
+	writer.length+=size
+	writer.written+=as_u64(size)
+	return true
+
+// Only a matching head can acknowledge an upload. A stale retry leaves
+// the live row alone. A partial row stays at the head of the next frame.
+pub fn rc_assets_commit(edit rows: Slice[RcLayerWrite], used,done,prior,next,total: u32) -> u32:
+	if used>rows.len or done>=used or rows[done].row!=prior: return 0xffffffff
+	if next<=prior or next>total: return 0xffffffff
+	var head=rows[done]
+	head.row=next
+	rows[done]=head
+	if next==total: return done+1
+	return done
+
+pub fn rc_assets_drain(edit rows: Slice[RcLayerWrite], used,done: u32) -> u32:
+	facets no_gc, fuel
+	if used>rows.len or done>used: return 0xffffffff
+	let kept=used-done
+	if done!=0:
+		for i in 0..<kept: rows[i]=rows[done+i]
+	return kept
+
+pub fn rc_assets_epoch(epoch: u64, wrote,still: bool) -> u64:
+	if wrote and not still: return epoch+%1
+	return epoch
+
+// Pending publication is separate from the actual frame. The device
+// owner sees the reservation only after accepting the typed command.
+pub record RcAssetsUpload:
+	done: u32
+	room: u32
+	wrote: u32
+	pitch: u32
+	rows: u32
+	offset: u32
+	length: u32
+	top: u32
+	height: u32
+	remaining: u32
+	next: u32
+	total: u32
+	kind: u32
+	writer: RcWriter
+
+// 0 stops this frame, 1 issues a write, 2 refuses the first row.
+// 3 means that the loan or its unpublished writer cannot hold the row.
+@export_abi
+pub fn rc_assets_begin(edit job: RcAssetsUpload, w: RcLayerWrite, fmt,bound: u32, whole,mips: bool) -> u32:
+	if job.room>bound or job.kind!=0: return 3
+	var plan: FixedArray[u32,8]=fixed_new()
+	if not rc_layer_plan(w:,fmt:,room: job.room,whole:,edit plan: plan.as_mut_slice()): return 3
+	if plan[0]==0:
+		if job.room==bound: return 2
+		return 0
+	var writer=job.writer
+	if not rc_assets_reserve(edit writer:,size: plan[2]): return 3
+	job.rows=plan[0]
+	job.pitch=plan[1]
+	job.offset=job.writer.length
+	job.length=plan[2]
+	job.top=plan[3]
+	job.height=plan[4]
+	job.remaining=plan[5]
+	job.next=plan[6]
+	job.total=gd_rows(fmt:,n: w.height)
+	job.kind=1
+	if mips and w.mip!=0: job.kind=2
+	job.writer=writer
+	return 1
+
+@export_abi
+pub fn rc_assets_publish(edit job: RcAssetsUpload, edit rows: Slice[RcLayerWrite], prior: u32) -> bool:
+	if job.kind==0 or job.kind>2: return false
+	let used=rows.len
+	let n=rc_assets_commit(edit rows:,used:,done: job.done,prior:,next: job.next,total: job.total)
+	if n==0xffffffff: return false
+	job.done=n
+	job.room=job.remaining
+	job.wrote=1
+	job.kind=0
+	return true
+
+// A request holds no producer reference. An epoch wraps only in an
+// unchecked build. The host maps a wrap to its own arithmetic policy.
+pub record RcAssetsClose:
+	count: u32
+	epoch: u64
+
+@export_abi
+pub fn rc_assets_close(job: RcAssetsUpload, edit rows: Slice[RcLayerWrite], epoch: u64, still: bool) -> RcAssetsClose:
+	let used=rows.len
+	if job.kind!=0 or job.done>used: return RcAssetsClose(count: 0xffffffff,epoch:)
+	let count=rc_assets_drain(edit rows:,used:,done: job.done)
+	let value=rc_assets_epoch(epoch:,wrote: job.wrote!=0,still:)
+	return RcAssetsClose(count:,epoch: value)
+
+@export_abi
+pub fn rc_assets_store(edit rows: Slice[RcLayerWrite], used: u32, w: RcLayerWrite, epoch: u64) -> RcAssetsClose:
+	if not rc_assets_enqueue(edit rows:,used:,w:): return RcAssetsClose(count: 0xffffffff,epoch:)
+	return RcAssetsClose(count: used+1,epoch: rc_assets_epoch(epoch:,wrote: true,still: false))

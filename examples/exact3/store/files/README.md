@@ -52,6 +52,10 @@ interface_test.lsrk contains a test provider. The four Rust trait
 declarations stay in the adapter. K has no dynamic trait implementation.
 The portable interface retains the native AccessDenied tag on Wasm.
 
+Refusal equality lends pairs of UTF-8 pieces of at most 64 KiB.
+K compares the tags and bytes, including empty reasons. The adapter
+advances only after an equal response and cuts at character boundaries.
+
 ## Reproduce
 
 Run `./check.sh` here or invoke it by path. Set LASER, LASER_LEAN_CHECK,
@@ -63,8 +67,12 @@ wasm-ld records the skipped link and replay explicitly. Set SDKROOT on
 macOS if the default SDK is incompatible with lld.
 
 `./check.sh k` tests and builds the committed K with no Rust tree.
-Each seeded mutation has a 60-second deadline. A timeout fails the
-check. Direct Laser calls have 180 seconds and each reference or integration
+Each seeded mutation command has a 60-second deadline. A timeout fails
+the check. The full run verifies the recorded seeds against the compiler
+pin and hashes of joined tests, vectors, mutation table, owner where used
+and scripts. On a miss it runs the fixed-vector comparison first and
+requires a failing three-arm test for each remaining edit.
+Direct Laser calls have 180 seconds and each reference or integration
 stage has 600 seconds, including its child processes.
 The check also runs the sibling import tests and, when the web fixtures
 are available, a scratch copy of the web value consumer with the shared
@@ -83,15 +91,17 @@ prefixes, different tags, control characters and non-ASCII reasons.
 
 The full check also compiles the staged adapter beside the original
 crate. Each probe requires the expected K entry counter to advance
-and the answer to match Rust. The generated comparisons and negative
-controls run in this separate binary. The join uses C locale ordering.
+and the answer to match Rust. In a second pass the audit archive changes
+one K reply per process. The public answer must change without a trap.
+The generated comparisons and negative controls use this separate binary.
+The join uses C locale ordering.
 After all stages run, a stale compiler or Rust pin, source hash, Lean
 total or required comparison count fails the check. Inspect the new
 report in the build directory before updating the committed copy.
 
-The differential harness has 327 local lines and 596 shared lines
+The differential harness has 340 local lines and 749 shared lines
 in store/api/oracle. These include the generated-input tests and call
-counter harness. The adapter has 110 local lines and 19
+counter harness. The adapter has 122 local lines and 19
 shared lines. Counts exclude the entry script, mutation data, generated
 vectors and bindings, and original Rust declarations and tests copied
 during the run. None count as ported source.

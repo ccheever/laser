@@ -16,9 +16,13 @@ def source():
     header=''.join('from "fields.lsrk" import '+name+'\n' for name in imports)
     return header+'\n'.join(re.sub(r'(?m)^from "[^"]+" import [^\n]+','',p) for p in pieces)
 
+def guards(name=None):
+    files=Path('oracle/guards').glob('*.lsrk' if name is None else name+'.lsrk')
+    return ''.join(p.read_text() for p in sorted(files))
+
 def cases():
     return ''.join(Path('oracle',p).read_text() for p in
-                   ['private.lsrk','misuse.lsrk','edges.lsrk','vectors.txt','internal.txt'])
+                   ['private.lsrk','misuse.lsrk','edges.lsrk','vectors.txt','internal.txt'])+guards()
 
 def audit(text):
     """Inspect the actual joined input before handing it to Laser."""

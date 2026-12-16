@@ -1,0 +1,152 @@
+from "color.lsrk" import ks_color_pack
+from "types.lsrk" import KsBatch
+
+// Each slot has one-based chain link, mint, generation, byte offset,
+// length and the eleven words returned by ks_wide_parse. Free slots
+// use the same link for a LIFO stack. Bit four of the generation
+// distinguishes a real wrapped zero mint from a vacancy.
+const KS_WIDE_ROW: u32=16
+
+fn ks_wide_bucket(css: Slice[u8],size: u32) -> u32:
+	var hash: u32=2166136261
+	for i in 0..<css.len:
+		hash=(hash^as_u32(css[i]))*%16777619
+	return hash%size
+
+@export_abi
+fn ks_wide_word_slot(id: u32,slots: Slice[u64]) -> u32:
+	let slot=(id&4095)
+	if slot>=slots.len/KS_WIDE_ROW: return 0xffffffff
+	let p=slot*KS_WIDE_ROW
+	if (slots[p+1]==0 and slots[p+2]<16) or (slots[p+2]&15)!=as_u64(id>>12): return 0xffffffff
+	return slot
+
+@export_abi
+fn ks_wide_stale(id: u32,edit seen: Slice[u64]) -> u32:
+	if id>65535 or seen.len<1024: return 0
+	let i=id>>6
+	let bit: u64=1<<(id&63)
+	if (seen[i]&bit)!=0: return 2
+	seen[i]=seen[i]|bit
+	return 1
+
+// Every byte run starts with its slot in little endian order. Walk
+// admission order when compacting so a copy cannot overwrite a later
+// source. Rebuild the collision chains only after unlinking the dead.
+fn ks_wide_compact(edit state: Slice[u64],edit slots: Slice[u64],edit heads: Slice[u32],edit pool: Slice[u8]) -> bool:
+	facets fuel
+	for i in 0..<heads.len:
+		heads[i]=0
+	let end=as_u32(state[9])
+	var src: u32=0
+	var dst: u32=0
+	while src<end:
+		let index=as_u32(pool[src])|(as_u32(pool[src+1])<<8)
+		let p=index*KS_WIDE_ROW
+		let len=as_u32(slots[p+4])+2
+		if slots[p+1]!=0 or slots[p+2]>=16:
+			let h=ks_wide_bucket(css: pool.tail(src+2).take(len-2),size: heads.len)
+			slots[p]=as_u64(heads[h])
+			heads[h]=index+1
+			slots[p+3]=as_u64(dst+2)
+			for i in 0..<len:
+				pool[dst+i]=pool[src+i]
+			dst+=len
+		src+=len
+	state[9]=as_u64(dst)
+	return true
+
+fn ks_wide_sweep(holds: Slice[u64],edit state: Slice[u64],edit slots: Slice[u64],edit heads: Slice[u32],edit removed: Slice[u32],edit pool: Slice[u8]) -> bool:
+	facets fuel
+	var held: FixedArray[u64,64]=fixed_new()
+	var earliest: FixedArray[u64,1]=fixed_new()
+	let count=as_u32(state[11])
+	for i in 0..<count:
+		let pos=i*KS_HOLD_WORDS
+		let holder=ks_hold_row(p: pos,rows: holds)
+		let mark=ks_hold_mark(holder)
+		let batch=KsBatch(id: holder.id,start: holds[pos+2])
+		let at=batch.start
+		if at!=0 and (earliest[0]==0 or at<earliest[0]): earliest[0]=at
+		let ok=ks_wide_union(other: holds.tail(mark.first).take(mark.count),edit mark: held.as_mut_slice())
+	let n=as_u32(state[7])
+	let recent=ks_wide_recent(interns: state[0],batches: earliest.as_slice())
+	var freed: u32=0
+	for i in 0..<n:
+		let p=i*KS_WIDE_ROW
+		let stamp=slots[p+1]
+		if stamp==0 and slots[p+2]<16: continue
+		if stamp<=recent and not ks_wide_held(mark: held.as_slice(),i:):
+			removed[freed]=i
+			freed+=1
+	let applied=ks_wide_table(event: 1,arg: freed,edit state:)
+	state[12]=as_u64(freed)
+	if freed==0: return true
+	for j in 0..<freed:
+		let slot=removed[j]
+		let p=slot*KS_WIDE_ROW
+		slots[p+1]=0
+		slots[p+2]=(slots[p+2]+1)&15
+		slots[p]=state[8]
+		state[8]=as_u64(slot+1)
+	return ks_wide_compact(edit state:,edit slots:,edit heads:,edit pool:)
+
+// A nonnegative result is a packed ID. -1 requests the full-table
+// diagnostic, -2 is a quiet refusal, -3 means insufficient backing.
+// Supply the same private, zero-initialized columns on every call.
+@export_abi
+fn ks_wide_intern(css: Slice[u8],v: Slice[u64],thread: u64,edit state: Slice[u64],edit slots: Slice[u64],edit holds: Slice[u64],edit heads: Slice[u32],edit removed: Slice[u32],edit pool: Slice[u8]) -> i64:
+	facets fuel
+	if state.len<13 or v.len<11 or heads.len==0 or not num_utf8(css): return -3
+	let cap=slots.len/KS_WIDE_ROW
+	if state[7]>as_u64(cap) or state[7]>4096 or state[11]>as_u64(holds.len/KS_HOLD_WORDS): return -3
+	if state[9]>as_u64(pool.len): return -3
+	let h=ks_wide_bucket(css:,size: heads.len)
+	var link=heads[h]
+	var flags: u32=0
+	while link!=0:
+		let p=(link-1)*KS_WIDE_ROW
+		if slots[p+4]==as_u64(css.len) and pool.eq_at(as_u32(slots[p+3]),css):
+			flags=1
+			break
+		link=as_u32(slots[p])
+	if flags==0:
+		if state[10]!=0: flags=2
+		if state[8]!=0: flags=flags|4
+		if state[7]<4096 and state[8]==0 and state[7]>=as_u64(cap): return -3
+		if state[9]+2+as_u64(css.len)>as_u64(pool.len) or as_u64(removed.len)<state[7]: return -3
+	state[12]=0
+	var cmd=ks_wide_table(event: 0,arg: flags,edit state:)
+	if cmd==2:
+		let swept=ks_wide_sweep(holds:,edit state:,edit slots:,edit heads:,edit removed:,edit pool:)
+		if state[8]!=0: flags=flags|4
+		cmd=ks_wide_table(event: 0,arg: flags,edit state:)
+	if cmd==5: return -1
+	if cmd==6: return -2
+	var slot: u32=0
+	if cmd==1: slot=link-1
+	else if cmd==3:
+		slot=as_u32(state[8])-1
+		state[8]=slots[slot*KS_WIDE_ROW]
+	else:
+		slot=as_u32(state[7])
+		state[7]+=1
+	let p=slot*KS_WIDE_ROW
+	if cmd!=1:
+		let at=as_u32(state[9])
+		pool[at]=as_u8(slot&255)
+		pool[at+1]=as_u8(slot>>8)
+		let stop=num_bytes(edit dst: pool,pos: as_u64(at+2),s: css)
+		state[9]=stop
+		slots[p]=as_u64(heads[h])
+		heads[h]=slot+1
+		slots[p+3]=as_u64(at+2)
+		slots[p+4]=as_u64(css.len)
+		for j in 0..<11:
+			slots[p+5+j]=v[j]
+	slots[p+1]=state[0]
+	slots[p+2]=slots[p+2]&15
+	if state[0]==0: slots[p+2]=slots[p+2]|16
+	let start=ks_hold_thread(thread:,at: state[0],close: false,gone: false,n: as_u32(state[11]),edit rows: holds)
+	let id=ks_wide_id(slot:,generation: as_u32(slots[p+2]))
+	return as_i64(ks_color_pack(tag: 4,a: id,b: 0,c: 0,d: 0).bits)

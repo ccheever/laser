@@ -107,7 +107,10 @@ unchanged. xcli_build_table consumes the original reader events. For malformed
 TOML it writes the shared XcliParseFailure at byte 4 of the failure
 loan, followed by the path and original message. Syntax spans use
 the reader offset and width. Descriptor failures use the offending
-key or value span. K renders stderr and selects exit status 1 for
+key or value span. The unlocated recursion error uses two all-ones
+offsets. The raw TOML entry keeps the first invalid UTF-8 offset and
+omits the source excerpt if the byte loan fails before decoding.
+K renders stderr and selects exit status 1 for
 either parse failure. No error reparse or status selection crosses
 the ABI.
 types.lsrk also writes the Rust Debug spelling of generated literals.
@@ -146,8 +149,8 @@ functions are listed above. The build script also calls xcli_metadata.
 Its host owns the completion log and K owns the query cursor and
 directive bytes. The private test helpers and fixture test stay in Rust.
 
-The Rust harvesters and trial driver total 353 lines.
-The Rust ABI adapters total 353 lines. These are scaffolding.
+The Rust harvesters, generated comparisons and trial driver total 552 lines.
+The Rust ABI adapters total 352 lines. These are scaffolding.
 The lead supplies the shared join, manual, parser and typed loan bridge.
 
 
@@ -156,4 +159,23 @@ comparison, `./check.sh faults` for the directed mutants, and
 `./check.sh integration` for the private Cargo overlay. The full
 check records the compiler version from the running binary. The
 sampled kmutate check hashes the compiler, scripts, vectors, vendors
-and joined sources. A stale digest triggers a new sample.
+and joined sources. A stale digest triggers a new sample of types.lsrk and failures.lsrk,
+the two K files changed to adopt the shared record.
+
+The differential and full checks also run oracle/generated.rs with seed
+7171. The harness puts the original build.rs inside a private Rust
+module so the same typed TOML reader can run in process. For accepted
+tables it uses the original emission statements with a generated
+summary. Four extra cases query toml::de::Error::span directly. The
+schema comparison lends the first grammar row with no target and a
+generated output, then compares the complete serialized Rust value
+or the reader's error and the enclosing panic. A third comparison
+uses raw Git replies. The report counts successful and refused inputs
+for TOML and JSON and valid and lossy input for Git.
+
+The build probes independently replace replies for metadata, Git
+text and table generation before checking the host's exit, output
+and persisted table. The schema controls compare panic payloads
+through the Rust adapter before and after changing K's answer.
+The typed controls also inject a distinct valid return value into
+each schema and operation entry.

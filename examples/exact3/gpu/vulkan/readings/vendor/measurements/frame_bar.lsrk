@@ -1,0 +1,289 @@
+const GM_BLOCKS: u32=24
+const GM_FRAMES: u32=100
+const GM_SHARE: u64=85
+const GM_TOTAL: u64=100
+
+// Keep twice a median as a whole u64 plus its low bit. Compare the
+// two scaled integers as base-2^32 limbs, including carries above bit 63.
+fn gm_scaled(x: u64, half: u32, factor: u64) -> u64:
+	return (x&0xffffffff)*2*factor+as_u64(half)*factor
+
+@export_abi
+pub fn gm_met(w: GmWork) -> bool:
+	let a=gm_scaled(x: w.ours, half: w.half, factor: GM_TOTAL)
+	let b=gm_scaled(x: w.theirs, half: w.other, factor: GM_SHARE)
+	let hi=(w.ours>>32)*2*GM_TOTAL+(a>>32)
+	let refhi=(w.theirs>>32)*2*GM_SHARE+(b>>32)
+	if hi!=refhi: return hi<refhi
+	return as_u32(a)<=as_u32(b)
+
+fn gm_double(x: u64, half: u32) -> f64:
+	// Round the exact 65-bit numerator once, before dividing.
+	if x<0x20000000000000:
+		return u32_to_f64(as_u32(x>>32))*8589934592.0+u32_to_f64(as_u32(x))*2.0+u32_to_f64(half)
+	let shift=as_u32(11)-clz64(x)
+	let mask=(as_u64(1)<<shift)-1
+	let tail=x&mask
+	let mid=as_u64(1)<<(shift-1)
+	var m=x>>shift
+	if tail>mid or (tail==mid and (half!=0 or m%2==1)): m+=1
+	return (u32_to_f64(as_u32(m>>32))*4294967296.0+u32_to_f64(as_u32(m)))*u32_to_f64(as_u32(2)<<shift)
+
+@export_abi
+pub fn gm_ratio(w: GmWork) -> f64:
+	return gm_double(x: w.ours, half: w.half)/gm_double(x: w.theirs, half: w.other)
+
+@export_abi
+pub fn gm_halved(x: u64, half: u32, edit d: Slice[u8]) -> u32:
+	let p=gm_num(edit d:, p: 0, x:)
+	if half==0: return p
+	return gm_put(edit d:, p:, t: b".5")
+
+fn gm_executor(edit d: Slice[u8], p, which: u32) -> u32:
+	if which==0: return gm_put(edit d:, p:, t: b"vulkan")
+	return gm_put(edit d:, p:, t: b"wgpu")
+
+@export_abi
+pub fn gm_said(w: GmWork, of, frame, reason: Slice[u8], edit d: Slice[u8]) -> u32:
+	var p=gm_put(edit d:, p: 0, t: of)
+	p=gm_put(edit d:, p:, t: b": ")
+	p=gm_put(edit d:, p:, t: frame)
+	if reason.len!=0:
+		p=gm_put(edit d:, p:, t: b" unread: ")
+		return gm_put(edit d:, p:, t: reason)
+	if gm_met(w):
+		p=gm_put(edit d:, p:, t: b" met: ")
+	else:
+		p=gm_put(edit d:, p:, t: b" missed: ")
+	p=gm_fixed(edit d:, start: p, x: gm_ratio(w))
+	p=gm_put(edit d:, p:, t: b" of the reference's cycles, ")
+	p=gm_num(edit d:, p:, x: w.ours)
+	if w.half!=0: p=gm_put(edit d:, p:, t: b".5")
+	p=gm_put(edit d:, p:, t: b" against ")
+	p=gm_num(edit d:, p:, x: w.theirs)
+	if w.other!=0: p=gm_put(edit d:, p:, t: b".5")
+	p=gm_put(edit d:, p:, t: b" a block of 100 frames, held to core ")
+	return gm_num(edit d:, p:, x: w.core)
+
+@export_abi
+pub fn gm_verdict(states: Slice[u8], edit d: Slice[u8]) -> u32:
+	if states.len!=3: return GM_SHORT
+	var counts: FixedArray[u32, 3]=fixed_new()
+	var last: FixedArray[u32, 3]=fixed_new()
+	for i in 0..<3:
+		let j=as_u32(states[i])
+		if j>=3: return GM_SHORT
+		counts[j]+=1
+		last[j]=i
+	var p: u32=0
+	var left: u32=3
+	for k in 0..<3:
+		let n=3-k
+		for j in 0..<3:
+			if counts[j]!=n: continue
+			left-=n
+			if p!=0:
+				if left==0:
+					p=gm_put(edit d:, p:, t: b" and ")
+				else:
+					p=gm_put(edit d:, p:, t: b", ")
+			if j==0: p=gm_put(edit d:, p:, t: b"met")
+			if j==1: p=gm_put(edit d:, p:, t: b"missed")
+			if j==2: p=gm_put(edit d:, p:, t: b"unread")
+			if n==3: p=gm_put(edit d:, p:, t: b" in each process")
+			if n==2: p=gm_put(edit d:, p:, t: b" in two processes of three")
+			if n==1:
+				if last[j]==0: p=gm_put(edit d:, p:, t: b" in the first")
+				if last[j]==1: p=gm_put(edit d:, p:, t: b" in the second")
+				if last[j]==2: p=gm_put(edit d:, p:, t: b" in the third")
+	return p
+
+fn gm_issue(code: u32) -> GmIssue:
+	let empty=GmSpan(p: 0, n: 0)
+	return GmIssue(code:, a: 0, b: 0, c: 0, e: 0, part: empty, head: empty, tab: 0)
+
+fn gm_detail(code: u32, a,b,c,e: u64) -> GmIssue:
+	var err=gm_issue(code)
+	err.a=a
+	err.b=b
+	err.c=c
+	err.e=e
+	return err
+
+fn gm_reason(code: u32, part: GmSpan) -> GmIssue:
+	var err=gm_issue(code)
+	err.part=part
+	return err
+
+fn gm_named(s: Slice[u8], r: GmSpan, name: Slice[u8], want: u32, edit nums: Slice[u64]) -> GmIssue:
+	facets fuel
+	if not gm_starts(s:, r:, t: name): return gm_issue(1)
+	let body=gm_drop(r:, n: name.len)
+	if gm_eq(s:, r: body, t: b"-"): return gm_issue(100)
+	var p=body.p
+	var n: u32=0
+	let end=body.p+body.n
+	while true:
+		let first=p
+		while p<end and s[p]!=44: p+=1
+		let part=GmSpan(p: first, n: p-first)
+		let v=gm_uint(s:, r: part, plus: false)
+		if v.valid==0: return gm_reason(code: 2, part:)
+		if n<nums.len: nums[n]=v.x
+		n+=1
+		if p==end: break
+		p+=1
+	if n!=want: return gm_issue(1)
+	return gm_issue(0)
+
+fn gm_cycles(s: Slice[u8], r: GmSpan, name: Slice[u8], edit value: GmCycle) -> GmIssue:
+	if not gm_starts(s:, r:, t: name): return gm_issue(1)
+	var c: FixedArray[GmSpan, 3]=fixed_new()
+	if gm_split(s:, r: gm_drop(r:, n: name.len), sep: 44, edit cells: c.as_mut_slice())!=3: return gm_issue(1)
+	for i in 0..<3:
+		var part=c[i]
+		if i==0 and part.n>=2 and s.eq_at(part.p+part.n-2,b".5"):
+			part.n-=2
+			value.half=1
+		let v=gm_uint(s:, r: part, plus: false)
+		if v.valid==0: return gm_reason(code: 2, part:)
+		if i==0: value.whole=v.x
+		if i==1: value.least=v.x
+		if i==2: value.most=v.x
+	return gm_issue(0)
+
+fn gm_counted(s: Slice[u8], c: Slice[GmSpan], n: u32, edit state: GmSet) -> GmIssue:
+	var ours=GmCycle(whole: 0, half: 0, least: 0, most: 0)
+	var theirs=ours
+	var numbers: FixedArray[u64, 1]=fixed_new()
+	var blocks: u64=0
+	if n==5:
+		if not gm_starts(s:, r: c[4], t: b"none: "): return gm_issue(1)
+	else if n==8:
+		let a=gm_cycles(s:, r: c[4], name: b"vulkan ", edit value: ours)
+		if a.code!=0: return a
+		let b=gm_cycles(s:, r: c[5], name: b"wgpu ", edit value: theirs)
+		if b.code!=0: return b
+		let first=gm_named(s:, r: c[6], name: b"blocks ", want: 1, edit nums: numbers.as_mut_slice())
+		if first.code!=0 and first.code!=100: return first
+		blocks=numbers[0]
+		let last=gm_named(s:, r: c[7], name: b"frames ", want: 1, edit nums: numbers.as_mut_slice())
+		if last.code!=0 and last.code!=100: return last
+		if first.code==100 or last.code==100: return gm_issue(1)
+	else:
+		return gm_issue(1)
+	if gm_eq(s:, r: c[3], t: b"free"):
+		if state.free!=0: return gm_issue(4)
+		state.free=1
+		return gm_issue(0)
+	if not gm_eq(s:, r: c[3], t: b"held"): return gm_issue(1)
+	if state.counted!=0: return gm_issue(4)
+	state.counted=1
+	if n==5:
+		state.none=gm_drop(r: c[4], n: 6)
+		state.counted=2
+	else:
+		state.ours=ours
+		state.theirs=theirs
+		state.blocks=blocks
+		state.frames=numbers[0]
+		if state.frames>4294967295: state.frames=4294967295
+	return gm_issue(0)
+
+fn gm_held(s: Slice[u8], c: Slice[GmSpan], n: u32, edit state: GmSet) -> GmIssue:
+	let old=state.held
+	if n==4 and gm_starts(s:, r: c[3], t: b"not read: "):
+		state.held=2
+		state.why=gm_drop(r: c[3], n: 10)
+	else if n==13:
+		state.held=1
+		for i in 3..<12:
+			if i==4 and state.held==3: continue
+			let x=gm_triple(s:, r: c[i], ordered: i>=5)
+			if x<0.0: return gm_issue(1)
+			if i<5 and x>40.0: state.held=3
+		if not gm_starts(s:, r: c[12], t: b"core "): return gm_issue(1)
+		let core=gm_uint(s:, r: gm_drop(r: c[12], n: 5), plus: true)
+		if core.valid==0: return gm_issue(1)
+		state.core=core.x
+	else:
+		return gm_issue(1)
+	if old!=0: return gm_issue(3)
+	return gm_issue(0)
+
+// Each bank has a row count and 24 numbered slots. Zero occupancy detects
+// a hole even when a duplicate or out-of-range number balances the total.
+const GM_BANK: u32=145
+fn gm_block_row(s: Slice[u8], c: Slice[GmSpan], n, slot: u32, edit bank: Slice[u64]) -> GmIssue:
+	if n<6: return gm_issue(1)
+	if gm_eq(s:, r: c[3], t: b"free"): return gm_issue(0)
+	if not gm_eq(s:, r: c[3], t: b"held"): return gm_issue(1)
+	var base=slot*2*GM_BANK
+	if gm_eq(s:, r: c[4], t: b"wgpu"):
+		base+=GM_BANK
+	else if not gm_eq(s:, r: c[4], t: b"vulkan"):
+		return gm_issue(5)
+	let num=gm_uint(s:, r: c[5], plus: true)
+	if num.valid==0: return gm_issue(1)
+	if n!=27: return gm_detail(code: 6, a: as_u64(n-6), b: 0, c: 0, e: 0)
+	var nums: FixedArray[u64, 3]=fixed_new()
+	let a=gm_named(s:, r: c[23], name: b"instructions ", want: 3, edit nums: nums.as_mut_slice())
+	if a.code!=0 and a.code!=100: return a
+	let b=gm_named(s:, r: c[24], name: b"threads ", want: 2, edit nums: nums.as_mut_slice())
+	if b.code!=0 and b.code!=100: return b
+	let f=gm_named(s:, r: c[25], name: b"process ", want: 2, edit nums: nums.as_mut_slice())
+	if f.code!=0 and f.code!=100: return f
+	let g=gm_named(s:, r: c[26], name: b"thread ", want: 2, edit nums: nums.as_mut_slice())
+	if g.code!=0 and g.code!=100: return g
+	let cycles=gm_named(s:, r: c[22], name: b"cycles ", want: 3, edit nums: nums.as_mut_slice())
+	if cycles.code!=0 and cycles.code!=100: return cycles
+	bank[base]+=1
+	if num.x<1 or num.x>as_u64(GM_BLOCKS): return gm_issue(0)
+	let p=base+1+(as_u32(num.x)-1)*6
+	bank[p]=1
+	bank[p+1]=0
+	var parts: FixedArray[GmSpan, 2]=fixed_new()
+	if gm_split(s:, r: c[13], sep: 58, edit cells: parts.as_mut_slice())==2 and gm_eq(s:, r: c[14], t: b"0"):
+		let first=parts[0]
+		let core=gm_uint(s:, r: first, plus: true)
+		let frames=gm_uint(s:, r: parts[1], plus: true)
+		let text=s.tail(first.p).take(first.n)
+		if core.valid!=0 and frames.x==as_u64(GM_FRAMES) and gm_eq(s:, r: c[11], t: text) and gm_eq(s:, r: c[12], t: text):
+			bank[p+1]=1
+			bank[p+2]=core.x
+	if cycles.code==100:
+		bank[p]=2
+	else:
+		bank[p+3]=nums[0]
+		bank[p+4]=nums[1]
+		bank[p+5]=nums[2]
+	return gm_issue(0)
+
+fn gm_joined(bank: Slice[u64], slot, which: u32, core: u64, given: GmCycle) -> GmIssue:
+	facets fuel
+	let base=(slot*2+which)*GM_BANK
+	let who=as_u64(which)
+	if bank[base]!=as_u64(GM_BLOCKS): return gm_detail(code: 21, a: bank[base], b: who, c: 0, e: 0)
+	for i in 0..<GM_BLOCKS:
+		if bank[base+1+i*6]==0: return gm_detail(code: 22, a: 0, b: who, c: 0, e: 0)
+	var sorted: FixedArray[u64, 24]=fixed_new()
+	for i in 0..<GM_BLOCKS:
+		let p=base+1+i*6
+		let id=as_u64(i+1)
+		if bank[p+1]==0 or bank[p+2]!=core: return gm_detail(code: 23, a: id, b: who, c: core, e: 0)
+		if bank[p]==2: return gm_detail(code: 24, a: id, b: who, c: 0, e: 0)
+		let ran=bank[p+4]
+		let enabled=bank[p+5]
+		if ran==0 or ran!=enabled: return gm_detail(code: 25, a: id, b: who, c: ran, e: enabled)
+		let count=bank[p+3]
+		if count==0: return gm_detail(code: 26, a: id, b: who, c: 0, e: 0)
+		var j=i
+		while j>0 and sorted[j-1]>count:
+			sorted[j]=sorted[j-1]
+			j-=1
+		sorted[j]=count
+	let lo=sorted[11]
+	let hi=sorted[12]
+	if given.whole!=lo+(hi-lo)/2 or as_u64(given.half)!=(hi-lo)%2 or given.least!=sorted[0] or given.most!=sorted[23]:
+		return gm_detail(code: 27, a: 0, b: who, c: 0, e: 0)
+	return gm_issue(0)

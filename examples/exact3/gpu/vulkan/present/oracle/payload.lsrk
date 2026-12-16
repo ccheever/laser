@@ -1,0 +1,47 @@
+pub fn test_gv_present_payload_bounds() -> bool:
+	var empty: FixedArray[u64,7]=fixed_new()
+	if gv_present_payload(edit q: empty.as_mut_slice())!=3: return false
+	var q: FixedArray[u64,11]=fixed_new()
+	q[4]=4
+	if gv_present_payload(edit q: q.as_mut_slice())!=3: return false
+	q[4]=0
+	q[3]=1
+	if gv_present_payload(edit q: q.as_mut_slice())!=4: return false
+	q[3]=0
+	q[0]=3
+	if gv_present_payload(edit q: q.as_mut_slice())!=4: return false
+	q[0]=0
+	q[1]=4294967296
+	if gv_present_payload(edit q: q.as_mut_slice())!=4: return false
+	q[1]=4294967295
+	q[2]=18446744073709551615
+	if gv_present_payload(edit q: q.as_mut_slice())!=3: return false
+	q[2]=9
+	if gv_present_payload(edit q: q.as_mut_slice())!=3: return false
+	q[2]=8
+	if gv_present_payload(edit q: q.as_mut_slice())!=0: return false
+	if gv_present_payload(edit q: q.as_mut_slice())!=3: return false
+	q[0]=2
+	if gv_present_payload(edit q: q.as_mut_slice())!=0: return false
+	q[6]=4
+	if gv_present_payload(edit q: q.as_mut_slice())!=4: return false
+	q[6]=2
+	if gv_present_payload(edit q: q.as_mut_slice())!=4: return false
+	q[6]=0
+	q[9]=9
+	if gv_present_payload(edit q: q.as_mut_slice())!=4: return false
+	q[9]=8
+	q[8]=4294967296
+	return gv_present_payload(edit q: q.as_mut_slice())==4
+
+pub fn test_gv_present_payload_empty() -> bool:
+	var q: FixedArray[u64,8]=fixed_new()
+	q[0]=2
+	if gv_present_payload(edit q: q.as_mut_slice())!=4: return false
+	var full: FixedArray[u64,10]=fixed_new()
+	if gv_present_payload(edit q: full.as_mut_slice())!=0: return false
+	full[0]=2
+	if gv_present_payload(edit q: full.as_mut_slice())!=0: return false
+	full[6]=2
+	if gv_present_payload(edit q: full.as_mut_slice())!=4: return false
+	return full[3]==1 and full[4]==2 and full[7]==2

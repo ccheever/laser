@@ -1,0 +1,50 @@
+
+pub fn test_gc_views_reading_lifetime() -> bool:
+	var r: GcViewsReading=GcViewsReading()
+	var input: FixedArray[u32, 30]=fixed_new()
+	var frames: FixedArray[u32, 30]=fixed_new()
+	var counts: FixedArray[u32, 2]=fixed_new()
+	var words: FixedArray[u64, 3]=fixed_new()
+	var key: FixedArray[u8, 2]=fixed_new()
+	key[1]=7
+	for i in 0..<30: input[i]=i+1
+	if r.finish(success: false)!=0: return false
+	if r.publish(edit frames: frames.as_mut_slice(), edit counts: counts.as_mut_slice())!=0: return false
+	if r.lookup(index: 0, look: 17, edit words: words.as_mut_slice())!=0: return false
+	if r.notice(index: 0, edit result: words.as_mut_slice().take_mut(2))!=0: return false
+	if r.transfer(kind: 0, instance: true, a: 2, b: 3, key: key.as_slice(), look: 17, born: 1, changed: 1, value: 8, prior: 3, previous: true)!=0: return false
+	if r.start(view: 8, serial: 1, cleared: 2, tick: 7, frames: input.as_slice())!=0: return false
+	if r.start(view: 8, serial: 1, cleared: 0, tick: 7, frames: input.as_slice().take(1))!=0: return false
+	for i in 0..<5:
+		let serial=as_u64(i)+1
+		var mode: u32=2
+		if i==1 or i==2: mode=1
+		var cleared: u64=0
+		if i==4: cleared=serial
+		if r.start(view: 8, serial:, cleared:, tick: 7, frames: input.as_slice())!=mode: return false
+		if r.start(view: 8, serial:, cleared:, tick: 7, frames: input.as_slice())!=0: return false
+		if r.finish(success: true)!=0: return false
+		if r.transfer(kind: 0, instance: false, a: 9, b: 0, key: key.as_slice(), look: 12, born: 1, changed: 1, value: 0, prior: 4, previous: false)!=1: return false
+		if r.transfer(kind: 0, instance: true, a: 2, b: 3, key: key.as_slice(), look: 17, born: 1, changed: serial, value: 8, prior: 3, previous: true)!=1: return false
+		if r.transfer(kind: 0, instance: true, a: 2, b: 3, key: key.as_slice(), look: 17, born: 1, changed: 1, value: 8, prior: 3, previous: true)!=0: return false
+		if r.lookup(index: 0, look: 12, edit words: words.as_mut_slice())!=0: return false
+		if r.transfer(kind: 2, instance: true, a: 2, b: 3, key: key.as_slice(), look: 17, born: 1, changed: 0, value: 0, prior: 0, previous: false)!=2-mode: return false
+		if i==1 or i==2:
+			if r.finish(success: false)!=1: return false
+			continue
+		if r.publish(edit frames: frames.as_mut_slice().take_mut(15), edit counts: counts.as_mut_slice())!=0: return false
+		if r.publish(edit frames: frames.as_mut_slice(), edit counts: counts.as_mut_slice())!=1: return false
+		if r.publish(edit frames: frames.as_mut_slice(), edit counts: counts.as_mut_slice())!=0: return false
+		if counts[0]!=2 or counts[1]!=mode: return false
+		for j in 0..<30:
+			if frames[j]!=j+1: return false
+		if r.lookup(index: 1, look: 12, edit words: words.as_mut_slice())!=0: return false
+		if r.lookup(index: 0, look: 12, edit words: words.as_mut_slice())!=1: return false
+		if words[0]!=0 or words[1]!=0 or words[2]!=0: return false
+		if r.lookup(index: 1, look: 17, edit words: words.as_mut_slice())!=1: return false
+		if words[0]!=8 or words[1]!=3 or words[2]!=1: return false
+		if r.notice(index: mode, edit result: words.as_mut_slice().take_mut(2))!=0: return false
+		if r.notice(index: mode-1, edit result: words.as_mut_slice().take_mut(2))!=1: return false
+		if words[0]!=17 or words[1]!=as_u64(3-mode): return false
+		if r.finish(success: true)!=1 or r.finish(success: false)!=0: return false
+	return true

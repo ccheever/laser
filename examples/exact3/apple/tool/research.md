@@ -827,3 +827,151 @@ capacity guard left billions of invalid iterations. After stopping that
 trial I added an upfront bound. Every checkpoint needs at least its
 terminator. Even the smallest possible output must fit before the
 loop starts.
+
+### Evidence under a moving compiler
+
+Symbols reported stale receipts before the command could write its
+evidence. In an isolated copy I repeated both suites on 3214567e49a7.
+The combined checker accepts those two results only for matching
+source, provider, vectors, test harness, frozen types, compiler and
+checker hashes. The serial Cargo invocation is recorded separately.
+The original exit status of the integration run remains visible.
+
+The diagnostic comparison needs two published siblings beyond base.
+The combined runner copies those reference files from the Exact3 K
+tree. Three operation files differed in the writer's checkout. The
+lead copy of cli/op contains the five files selected by diagnostics,
+unchanged. Both the assembled library and the private group checker
+consume those files. The reference comparison uses the independent
+publisher tree.
+
+## Navigation helper replay
+
+The saved Swift spans, wake findings and resident messages passed 92
+comparisons and 26 controls in all three native modes and on Wasm.
+The first mutation pass missed a Swift marker at byte zero and a mode
+outside the three extraction functions on valid input. A wake record
+with no initial revision and a published zero distinguished the absent
+field from a present zero. The repaired checks reject 109 of 112 trials.
+The two closing-offset mutations cannot see byte zero after a matching
+opening. Equal wake counters already fail the required difference.
+The caller lends each record and a checked byte window. The Python
+oracle projects label visibility and optional numbers from Rust JSON.
+K compares the counts and revisions and formats ordered failures. The
+tab wire borrows the live capability metadata for a single reply. No
+device or socket was exercised by this comparison.
+
+## Phase, inset and scroll requests
+
+On the restored machine the Rust navigation binaries passed 13 non-ignored
+tests and listed 51 ignored. The phase recorder retained 25 cases, 83 product
+requests, 216 walks with 925 checkpoints, 56 appearance commands and 48
+hostless engine traversals. The latter contain 88 states. The direct ABI
+checked all 1,642 phase requests in order. Removing identical argument and
+answer pairs for the independent runs gave 1,309 cases plus 49 controls.
+The painted scroll plan selected appearance through selection/styles.lsrk.
+The inset and late-scroll recorder retained 23 launches, six source edits
+and 24 response actions. A second placeholder cannot have offset zero,
+the only equivalent scroll edit. In total the first six navigation units
+passed 1,551 tests per target and refused 228 of 232 seeded changes.
+
+The extraction scripts compile the pinned input construction in scratch.
+They omit device observations. Rust still runs the hostless engine, projects
+its reads and provides fixture text. K formats the requests and checks
+bounds, optional fields, source anchors, tab reads and exclusion order.
+The phase joins borrow forms' existing JSON writer, product formatter and
+replacement helper. The test ABI loans 16 KiB per call for comparison.
+No claims about the compositor or a shipping performance win follow.
+
+## Navigation controllers and modal probes
+
+The controller recorder reproduced the original product and installation
+order, 44 launches, two modal seed families and one shard invocation.
+The selection provider read the actual navigation bindings, handlers and
+native rows. The core-plan bytecode query read the held-press command
+bodies. All 11 predicates, including scroll appearance, matched.
+The app compiler and the measurement-dependent header height remain
+outside K. The modal recorder retains hashes of all 22 distinct Swift
+input sets before later seeds overwrite the same filenames. K supplies
+the SDK, compiler and signing requests and the two possible launch
+schedules. Xcode refused SDK discovery before any Swift build. The
+shorter launch schedule is a control derived by removing four probes
+when the inspector needs iOS 26, without a live runtime observation.
+
+Both the fresh Rust run and the isolated build with no Rust source
+path passed 1,742 checks per arm. The eight bounded sweeps rejected
+308 of 312 edits. Four equivalences are recorded. The combined release
+graph now has 535 sources across 17 groups, 17,552 approved and 9,683
+residual checks per target. See joined-navigation.json.
+
+The Swift extraction benchmark produced an owned result for each of
+300 calls per sample. The 21 samples in navigation/oracle/pairs.csv
+gave median totals of 408,875 ns for Rust and 30,992,375 ns for K.
+The paired median increase was 7,246 percent. The repeat Rust control
+was 4.9 percent faster. The allocator counted 900 requests for
+1,590,100 bytes in Rust and 300 requests for 522,500 bytes through the
+K adapter. These are cumulative requested bytes, not peak residency.
+K had exact output sizes in advance. The reference used ordinary String
+growth. The ABI, byte search and UTF-8 checks are included. The
+comparison does not isolate any of their costs. Keep shipping Rust.
+
+## Navigation fixture lifetimes and paint
+
+The private recorder kept the original create, copy, write, drop and
+Contract compilation operations. It supplied a fixed PID, distinct
+timestamps and two loopback origin strings. The second create at the
+first path failed without removing its owner. The refused app dropped
+the product before its source. K now derives the next request from the
+completion prefix, including the case where copying or writing stopped
+before compilation. All six route variants reached the original compiler.
+The fixture suite rejected 40 of 40 changed programs.
+
+K accepts a rounded reference height in 1/64 points and writes the adjacent
+value without invoking a platform float formatter. It replaces only the
+first header. The original source and four supplied heights yielded twelve
+path and source comparisons. Actual measurements require UIKit.
+
+Six generated PNGs of varying sizes covered RGB and RGBA. A fixed generator
+seed gives reproducible bytes. Rust supplied PNG decoding, label selection
+and the original comparison functions. K clips signed layout coordinates,
+samples the background and counts contrasting pixels. The capture loop
+consumes centre RGB, readiness and elapsed milliseconds. It decides when
+to publish a permit, retry, accept the last image or report a held timeout.
+The logical clock supplies boundary observations without waiting ten
+seconds. These inputs exercise the code in isolation. They do not provide
+the missing UIKit screenshot or a measured readiness result.
+
+Changing a dimension disjunction survived the first paint sweep because
+the malformed shape also had a mismatched byte count. Supplying the exact
+length for each malformed shape exposed that fault. Three equivalent
+bounds changes remain. The final ten ledgers record 385 refusals, seven
+equivalent changes and zero timeouts in 392 seeded trials.
+
+The fresh and source-free runs agree on all 2,206 outcomes per arm. The
+537-source target check used the 98 unchanged native interface receipts
+from the 535-source run, rebuilt the Wasm checks, and rebuilt both joined
+artifacts. Both reported 17,658 approved and 9,727 residual sites. The
+985 Wasm exports include the fixture and paint entry points. Five joined
+smoke calls passed. Independent selection, hook and dependent tests do
+not exercise all those entry points through the Rust crate interface.
+
+A second 21-pair run after joining both files is in
+navigation/oracle/pairs-final.csv. Median totals for 300 calls were
+344,541 ns in Rust and 27,087,916 ns in K. Median paired elapsed time
+increased 7,568 percent. The repeated Rust control fell 4.35 percent.
+Allocation counts and requested bytes matched the earlier baseline.
+The exact-size advantage and scope limits above still apply.
+
+## Linked library comparison on the restored host
+
+The same mandatory exclusion protected PID 1 on both builds. Of 468
+library tests, 419 passed, five failed, 43 were ignored and one was
+filtered. Both Cargo runs exited 101. The five failure names matched.
+The libtest output matched after removing thread IDs and elapsed times.
+Nine lines of compiler diagnostics matched except for a process ID in
+the overflow fixture path. The missing simulator SDK explains the
+framework failure, and the unavailable Metal tool stopped three world
+builds. The Swift limit still failed. The command returned 1 after
+also running the three navigation targets and the macOS library.
+See navigation/oracle/linked-libraries.json. Matching a baseline failure
+does not satisfy the rung 3 gate.

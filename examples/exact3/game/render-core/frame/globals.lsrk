@@ -1,0 +1,20 @@
+// Device globals are raw little-endian words. Never reinterpret matrix
+// payloads. Producer::time may append a tail to this complete base.
+fn rc_frame_word(edit dst: Slice[u8], at,value: u32) -> unit:
+	for i in 0..<4: dst[at+i]=as_u8((value>>(8*i))&255)
+
+@export_abi
+pub fn rc_frame_globals(matrix,through: Slice[u32], width,height,phase,instance: u32, two: bool, edit dst: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if matrix.len!=16 or through.len>64 or through.len%16!=0 or dst.len!=336: return false
+	for i in 0..<16:
+		rc_frame_word(edit dst:,at: i*4,value: matrix[i])
+	rc_frame_word(edit dst:,at: 64,value: f32_to_bits(f64_to_f32(u32_to_f64(width))))
+	rc_frame_word(edit dst:,at: 68,value: f32_to_bits(f64_to_f32(u32_to_f64(height))))
+	rc_frame_word(edit dst:,at: 72,value: phase)
+	rc_frame_word(edit dst:,at: 76,value: instance)
+	for i in 0..<64:
+		var word: u32=0
+		if i<through.len and (not two or i<32): word=through[i]
+		rc_frame_word(edit dst:,at: 80+i*4,value: word)
+	return true

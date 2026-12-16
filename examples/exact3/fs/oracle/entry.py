@@ -25,7 +25,7 @@ def bypass(m):
     return m[2],result.stderr.split()[0]
 
 
-with ThreadPoolExecutor(max_workers=3) as pool:
+with ThreadPoolExecutor(max_workers=2) as pool:
     failures=dict(pool.map(bypass,matches))
 (work/"entries.json").write_text(json.dumps(failures,indent=2)+"\n")
 assert all(failures.values()),"unrefused entry bypass"

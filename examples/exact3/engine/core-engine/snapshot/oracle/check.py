@@ -1,4 +1,5 @@
 from deps import dep, join_fragments
+import entries
 import csv
 import hashlib
 import json
@@ -28,8 +29,10 @@ def run(*args, cwd=root, reject=False):
     if args[:2]==(laser,'test'):
         args=(*args,'--native-timeout-ms','3600000')
     p = subprocess.run(args, cwd=cwd, text=True, capture_output=True)
-    if reject and p.returncode and "FAIL test_ce_" in p.stdout+p.stderr:
-        return p.stdout
+    if reject and p.returncode == 1 and "invalidated" not in p.stdout+p.stderr:
+        failure = re.search(r"FAIL (test_ce_\w+)", p.stdout+p.stderr)
+        if failure:
+            return failure[1]
     if p.returncode or reject:
         print((p.stdout+p.stderr)[-3500:])
         raise RuntimeError(f"unexpected exit {p.returncode} from {args[:3]}")
@@ -230,6 +233,16 @@ mutations['snapshot'] += [
     ('root name','if roots and rows[p]!=0','if roots and rows[p]==0')]
 
 
+# Round two. The checked u32 guard must trap in the mutant, not in K.
+mutations['index'] += [
+    ('A3 last single child','while i<size/2:', 'while i<(size-1)/2:'),
+    ('A10 narrowed directory sum','as_u64(nodes)+as_u64(arms)*2+2','as_u64(nodes+arms*2+2)')]
+mutations['code'] += [
+    ('A7 empty key','eq<=16:', 'eq<16:'),
+    ('A8 decimal PC','divisor>detail:', 'divisor>=detail:'),
+    ('A9 last record','id==0 or id>keys.len: return 0','id==0 or id>=keys.len: return 0')]
+
+
 # Reproduce each independent audit fault in the regular check.
 mutations['helpers'].append(('decimal key length','n=n*10','n=n*16'))
 mutations['index'] += [
@@ -255,11 +268,28 @@ def skip_entries(code):
     return skipped
 
 
-def wasm_tests(src):
+def build_wasm(src):
     wasm=src.with_suffix('.wasm')
     run(laser,'build',src,'--target=wasm32','--lean','--release','-o',wasm,
         '--wasm-ld-arg','-z','--wasm-ld-arg','stack-size=1048576')
-    return int(run('node','oracle/wasm.js',wasm))
+    return wasm
+
+
+def wasm_tests(src):
+    return int(run('node','oracle/wasm.js',build_wasm(src)))
+
+
+def refusal(src):
+    # Stop at the first failing replay, never at a compiler or harness error.
+    wasm = build_wasm(src)
+    result = subprocess.run(['node','oracle/wasm.js',wasm],capture_output=True,text=True)
+    if result.returncode:
+        failed = re.search(r'AssertionError \[ERR_ASSERTION\]: laser_(test_ce_\w+)',result.stderr)
+        if failed:
+            return 'wasm32 '+failed[1]
+        if 'RuntimeError:' not in result.stderr:
+            raise RuntimeError(result.stderr)
+    return 'native '+run(laser,'test',src,reject=True)
 
 
 def replay(part):
@@ -268,21 +298,23 @@ def replay(part):
     cases=tests(part)
     src.write_text(code+cases)
     out=run(laser,'test',src)
-    assert 'invalidated' not in out
+    assert 'invalidated' not in out and str(src) in out and '3-arm parity' in out
     print(out.strip())
     a,b=map(int,re.search(r'(\d+)/(\d+) passed',out).groups())
-    assert a==b and a>0
+    assert a==b==len(re.findall(r'(?m)^pub fn test_\w+\(\)', cases)) and a>0
     assert wasm_tests(src)==a
-    src.write_text(skip_entries(code)+cases)
-    run(laser,'test',src,reject=True)
-    refused=['skip K entries']
+    controls=entries.exercise(part,code,cases,work,build_wasm,run)
+    assert controls['cases']==a
+    # Keep the part-wide bypass in addition to each independent omission.
+    mutant=work/('fault_'+part+'.lsrk')
+    mutant.write_text(skip_entries(code)+cases)
+    failures={'skip K entries':refusal(mutant)}
     for label,before,after in mutations[part]:
-        assert code.count(before)==1
-        src.write_text(code.replace(before,after)+cases)
-        run(laser,'test',src,reject=True)
-        refused.append(label)
-    src.write_text(code+cases)
-    return dict(passed=a, wasm=a,refused=refused)
+        assert code.count(before)==1, label
+        mutant.write_text(code.replace(before,after)+cases)
+        failures[label]=refusal(mutant)
+        print(part,label,failures[label])
+    return dict(passed=a,wasm=a,refused=list(failures),witnesses=failures,entry_controls=controls)
 
 
 def integrate():
@@ -298,11 +330,29 @@ def verify_base():
     assert copies
     for path in copies:
         assert path.read_bytes()==(newest/path.name).read_bytes(), f'refresh {path} from {newest}'
+    print('base',newest.name, [p.name for p in copies], 'byte-identical')
     return dict(snapshot=newest.name, files=[p.name for p in copies])
 
 
+def run_part(part, mode):
+    directory=Path(os.environ.get('KMUTATE_ROOT',work))
+    src=directory/('mutant_'+part+'.lsrk')
+    code=source(part)+tests(part)
+    if part=='mount' and os.environ.get('KMUTATE_ROOT'):
+        from adapter.refusal import refuse_second
+        code=refuse_second(code)
+    src.write_text(code)
+    if mode=='fast':
+        # Drive the same cases in a fresh wasm instance for each
+        # mutant. The regular replay also runs all three native arms.
+        assert wasm_tests(src)>0
+    else:
+        print(run(laser,'test',src))
+    return
+
+
 def main():
-    if mode!='test':
+    if mode not in ('test','fast'):
         base=verify_base()
     if mode=='generated':
         return harvest({'commands':[]})
@@ -313,33 +363,22 @@ def main():
         build('joined')
         return
     if mode=='adapter':
-        if not integrate()['passed']:
+        if not integrate()['comparison_passed']:
             raise SystemExit(1)
         return
     if mode=='mutate':
-        subprocess.run(['bash','oracle/mutate.sh',*(sys.argv[2:] or parts)],check=True)
+        selected=sys.argv[2:]
+        if not selected or not set(selected)<=set(parts):
+            raise SystemExit('name each changed part to sweep')
+        subprocess.run(['bash','oracle/mutate.sh',*selected],check=True)
         return
-    if mode not in ('k','bench','test','part','replay','all','differential'):
+    if mode not in ('k','bench','test','fast','part','replay','all','differential'):
         raise SystemExit('unknown check mode '+mode)
     if mode=='part':
         print(replay(sys.argv[2]))
         return
-    if mode=='test':
-        part=sys.argv[2]
-        directory=Path(os.environ.get('KMUTATE_ROOT',work))
-        src=directory/('mutant_'+part+'.lsrk')
-        code=source(part)+tests(part)
-        if part=='mount' and os.environ.get('KMUTATE_ROOT'):
-            from adapter.refusal import refuse_second
-            code=refuse_second(code)
-        src.write_text(code)
-        if os.environ.get('KMUTATE_ROOT'):
-            # Drive the same cases in a fresh wasm instance for each
-            # mutant. The regular replay also runs all three native arms.
-            assert wasm_tests(src)>0
-        else:
-            print(run(laser,'test',src))
-        return
+    if mode in ('test','fast'):
+        return run_part(sys.argv[2],mode)
     if mode=='bench':
         build('index')
         run('rustc','-O','--edition=2021','oracle/bench.rs','-L',abi,
@@ -349,7 +388,9 @@ def main():
     one={'base':base,'commands':['laser verify snapshot_PART.lsrk --lean --target=ARCH --json',
                      'laser build snapshot_PART.lsrk --lean --target=ARCH --release (native ABI archive or wasm)',
                      'laser build snapshot_mount.lsrk --lean --owner CeSnapshotMount --release --emit-abi abi --static-lib abi/libsnapshot_mount.a']}
-    two={'commands':['laser test replay_PART.lsrk (also each seeded mutation)',
+    two={'commands':['laser test replay_PART.lsrk --native-timeout-ms 3600000',
+                     'node oracle/entries.js entries_PART.wasm NAMES (one omission at a time)',
+                     'node oracle/wasm.js fault_PART.wasm (laser test on survivors and unclassified traps)',
                      'laser build replay_PART.lsrk --lean --target=wasm32 --release --wasm-ld-arg -z --wasm-ld-arg stack-size=1048576',
                      'node oracle/wasm.js replay_PART.wasm']}
     for part in parts:
@@ -368,6 +409,8 @@ def main():
     two['total']=sum(two[name]['passed'] for name in parts)
     two['wasm_total']=sum(two[name]['wasm'] for name in parts)
     two['mutations_refused']=sum(len(two[name]['refused']) for name in parts)
+    two['entries_tested']=sum(two[name]['entry_controls']['entries'] for name in parts)
+    two['entries_refused']=sum(len(two[name]['entry_controls']['refused']) for name in parts)
     pin=Path(os.environ.get('KPORT','..'))/'exact3-pin'
     report=dict(k_sha256=hashlib.sha256(source('joined').encode()).hexdigest(),
                 vector_sha256=hashlib.sha256(vectors.read_bytes()).hexdigest(),
@@ -376,13 +419,18 @@ def main():
                 exact3=pin.read_text().strip() if pin.exists() else run('git','rev-parse','HEAD',cwd=rust).strip(),
                 source_sha256=digest.hexdigest(),vectors=len(vectors.read_text().splitlines()),
                 rungs={1:one,2:two})
+    import sweeps
+    two['sampled_mutations']=sweeps.verify(sys.modules[__name__],report['compiler'])
     evidence=Path('evidence.json')
     evidence.write_text(json.dumps(report,indent=2)+'\n')
     if mode=='all':
         report['rungs'][3]=integrate()
         evidence.write_text(json.dumps(report,indent=2)+'\n')
+        if not report['rungs'][3]['comparison_passed']:
+            raise SystemExit('Integrated results differ from stock. See rung 3 in evidence.json.')
+
         if not report['rungs'][3]['passed']:
-            raise SystemExit('Integrated suite failed. See rung 3 in evidence.json.')
+            print('Integration agrees with stock failures. Rung 3 remains unclaimed.')
 
 
 if __name__=='__main__':

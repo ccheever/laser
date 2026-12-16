@@ -1,0 +1,64 @@
+// A layer transaction owns its descriptor, argument spans, stop table and
+// pending color request. Only action 4 publishes. Actions 1..3 suspend
+// for a color provider. 256+diagnostic rejects. Zero is invalid workspace.
+// Fields 13..17 hold argument count, cursor, stop count, provider and the
+// deferred error. Reset the frame for every layer, even after a refusal.
+fn ks_grad_open_layer(s: Slice[u8],edit args: Slice[u64],edit v: Slice[u32]) -> u32:
+	let reason=ks_grad_header(text: s,edit words: args,edit v:)
+	if reason!=0: return reason
+	v[13]=0
+	v[14]=0
+	v[15]=0
+	if v[12]==0: return 0
+	let list=s.tail(v[10]).take(v[11]-v[10])
+	v[13]=ks_grad_split(s: list,sep: 44,edit parts: args)
+	return 0
+
+fn ks_grad_answer(response: Slice[KsColorValue],req: Slice[u64],edit v: Slice[u32],edit points: Slice[u64],edit tags: Slice[u32],edit payloads: Slice[u64]) -> u32:
+	let tag=response[0].tag
+	let next=ks_grad_color_request(length: as_u32(req[0]),stage: v[16],accepted: tag!=7)
+	if next!=0:
+		v[16]=next
+		return next
+	var status: u32=1
+	if tag==7: status=0
+	if tag==6: status=2
+	let reason=ks_grad_result(position: v[17],color: status)
+	if reason!=0: return 256+reason
+	// Any stop past 64 suffices for the final count diagnostic. Continue
+	// asking the providers so a later syntax error still takes precedence.
+	if v[15]<=64:
+		let count=ks_grad_append(request: req,color: response,at: v[15],edit points:,edit tags:,edit payloads:)
+		if count==0xffffffff: return 0
+		v[15]=count
+	v[14]=v[14]+1
+	return 4
+
+@export_abi
+fn ks_gradient_step(s: Slice[u8],response: Slice[KsColorValue],edit v: Slice[u32],edit args: Slice[u64],edit words: Slice[u64],edit text: Slice[u8],edit req: Slice[u64],edit points: Slice[u64],edit tags: Slice[u32],edit payloads: Slice[u64]) -> u32:
+	if v.len!=18 or req.len!=4 or response.len!=1: return 0
+	if args.len<=s.len or words.len<=s.len or text.len<s.len: return 0
+	if points.len!=66 or tags.len!=66 or payloads.len!=66: return 0
+	if v[16]==0:
+		let err=ks_grad_open_layer(s:,edit args:,edit v:)
+		if err!=0: return 256+err
+	else:
+		if v[16]>3 or v[14]>=v[13] or v[15]>66 or v[17]>29: return 0
+		let action=ks_grad_answer(response:,req:,edit v:,edit points:,edit tags:,edit payloads:)
+		if action!=4: return action
+	v[16]=4
+	if v[14]==v[13]:
+		let reason=ks_grad_finish(radial: v[0]==3,edit stops: points.take_mut(v[15]))
+		if reason!=0: return 256+reason
+		return 4
+	if v[14]>=args.len or v[10]>s.len: return 0
+	let span=args[v[14]]
+	let offset=as_u32(span)
+	let length=as_u32(span>>32)
+	if offset>s.len-v[10] or length>s.len-v[10]-offset: return 0
+	let arg=s.tail(v[10]+offset).take(length)
+	req[0]=0
+	v[17]=ks_grad_stop(s: arg,conic: v[0]==2,edit words:,edit text:,edit request: req)
+	if v[17]==21: return 277
+	v[16]=ks_grad_color_request(length: as_u32(req[0]),stage: 0,accepted: false)
+	return v[16]

@@ -1,5 +1,8 @@
 pub fn copy_app(from: &Path, to: &Path) -> io::Result<()> {
-    let mut state = k::SesLaunchWalk { op: 1, ..Default::default() };
+    let mut state = k::SesLaunchWalk {
+        op: 1,
+        ..Default::default()
+    };
     let mut dirs: Vec<(std::fs::ReadDir, PathBuf)> = Vec::new();
     let (mut src, mut dst) = (from.to_owned(), to.to_owned());
     let mut error = None;
@@ -14,7 +17,10 @@ pub fn copy_app(from: &Path, to: &Path) -> io::Result<()> {
                         src = entry?.path();
                         let name = src.file_name().unwrap_or_default();
                         dst = root.join(name);
-                        return Ok(1 + k::ses_launch_copy(src.is_dir(), name.as_encoded_bytes()).unwrap());
+                        let raw = name.as_encoded_bytes();
+                        return Ok(
+                            1 + k::ses_launch_copy(src.is_dir(), &raw[..raw.len().min(7)]).unwrap(),
+                        );
                     }
                 }
                 4 => drop(std::fs::copy(&src, &dst)?),
@@ -29,5 +35,9 @@ pub fn copy_app(from: &Path, to: &Path) -> io::Result<()> {
         });
         assert!(k::ses_launch_walk(&mut state, event).unwrap());
     }
-    if state.failed == 0 { Ok(()) } else { Err(error.unwrap()) }
+    if state.failed == 0 {
+        Ok(())
+    } else {
+        Err(error.unwrap())
+    }
 }

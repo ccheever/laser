@@ -1,0 +1,433 @@
+{
+  "inputs": {
+    "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "compiler_sha256": "b1a3a4272cdc253a449be480cda977f6b569c0f5eb329915cf444e73744014ca",
+    "checker_sha256": "adf4a3a2230b6f9de4113cf46a40d424abd995bad94350214793db3e6830fed2",
+    "vectors": 64,
+    "seed": 1,
+    "limit": 40,
+    "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+    "files": {
+      "controller.lsrk": "aadb4e93f18ff537ef7a741d9a00bf24066860d933675325dd4494f0f676867f",
+      "native_report.py": "932a33c5c857ba1586a2f5156ac0b393b78ff549aacd8c1bf7787f53925be979",
+      "once.py": "131da28d5f05e83f620087bf8109328aea40725de7dc7929beaaf562e9f47f21",
+      "order": "3c3d5312aa5edb3cc8f4a10d5c2b0f805f0be35e4edc6bb0b9660e34532f4931",
+      "providers": "dcf84d2fdb684064b6481dfa6ab2c0ebeda61b297978f53c0fece9e63d5ddbbb",
+      "tests": "82565dfd3edee404deb396363e0134a346c1c567e5b709f73df5feb2a932e0b9",
+      "wasm.js": "bde407d73cd2e9b5d4228c1b9ff6d35072ea14d2bba11f3c7fbefcdef041aee0"
+    },
+    "drivers": {
+      "navigation/oracle/controller_check.py": "ad98e645a09d7cf5ed9d29ffa703e473d8b205399d9e3b49b49282239f7a9ec6",
+      "navigation/oracle/controllers.jsonl": "24f00f351adcfa9e9abb0d2041a39579f237fbe7ad5623619248839dbf70f492",
+      "navigation/oracle/stock.py": "e627ac8920b2f1f887c9e7e7e43b5afcf0277500f2e15020f70f591f9c2051a2",
+      "navigation/oracle/sweep.py": "e14cbf55f8763759e6fc660abb51e19c90f85e77f0e667e18ffc9faa4dc5b665",
+      "forms/oracle/replay.py": "56cbf9fcababcc9d1a7ec3f6faa1b1520c6bc9352296edecdd7018060a758529",
+      "oracle/projections.py": "65a7f7d1a7b182d17dff6704afa726502ad201f42bf6bb7e2e334aa8016497ee",
+      "oracle/compiler_guard.py": "abe776b116bf266f487d67fa815afaa4df090d6b07765ec33fa3e5df94791163",
+      "oracle/environment.sh": "f3a5b20dfdb898be2a16df086b69264660f275cf8dcc3e430d555115deaaaf14"
+    }
+  },
+  "rows": [
+    {
+      "file": "controller.lsrk",
+      "line": "5",
+      "class": "1",
+      "was": "slot==3",
+      "became": "true",
+      "result": "refused",
+      "seconds": "0",
+      "source": "if slot==3: return at_devices_put(edit d:, p:, s: b\"retired-batch\")"
+    },
+    {
+      "file": "controller.lsrk",
+      "line": "6",
+      "class": "1",
+      "was": "==",
+      "became": "!=",
+      "result": "refused",
+      "seconds": "0",
+      "source": "if slot==4: return at_devices_put(edit d:, p:, s: b\"ordinary-action\")"
+    },
+    {
+      "file": "controller.lsrk",
+      "line": "6",
+      "class": "1",
+      "was": "slot==4",
+      "became": "true",
+      "result": "refused",
+      "seconds": "0",
+      "source": "if slot==4: return at_devices_put(edit d:, p:, s: b\"ordinary-action\")"
+    },
+    {
+      "file": "controller.lsrk",
+      "line": "7",
+      "class": "1",
+      "was": "==",
+      "became": "!=",
+      "result": "refused",
+      "seconds": "0",
+      "source": "if slot==5: return at_devices_put(edit d:, p:, s: b\"held-action\")"
+    },
+    {
+      "file": "controller.lsrk",
+      "line": "12",
+      "class": "1",
+      "was": "or",
+      "became": "and",
+      "result": "refused",
+      "seconds": "0",
+      "source": "if slot==0 or slot==8: return at_devices_put(edit d:, p:, s: b\"control\")"
+    },
+    {
+      "file": "controller.lsrk",
+      "line": "13",
+      "class": "1",
+      "was": "slot==1",
+      "became": "false",
+      "result": "refused",
+      "seconds": "0",
+      "source": "if slot==1: return at_devices_put(edit d:, p:, s: b\"href-lost\")"
+    },
+    {
+      "file": "controller.lsrk",
+      "line": "13",
+      "class": "1",
+      "was": "==",
+      "became": "!=",
+      "result": "refused",
+      "seconds": "0",
+      "source": "if slot==1: return at_devices_put(edit d:, p:, s: b\"href-lost\")"
+    },
+    {
+      "file": "controller.lsrk",
+      "line": "14",
+      "class": "1",
+      "was": "==",
+      "became": "!=",
+      "result": "refused",
+      "seconds": "0",
+      "source": "if slot==2: return at_devices_put(edit d:, p:, s: b\"chrome-bar\")"
+    },
+    {
+      "file": "controller.lsrk",
+      "line": "15",
+      "class": "1",
+      "was": "slot==3",
+      "became": "true",
+      "result": "refused",
+      "seconds": "0",
+      "source": "if slot==3: return at_devices_put(edit d:, p:, s: b\"chrome-scroll\")"
+    },
+    {
+      "file": "controller.lsrk",
+      "line": "17",
+      "class": "1",
+      "was": "slot==5",
+      "became": "true",
+      "result": "refused",
+      "seconds": "0",
+      "source": "if slot==5: return at_devices_put(edit d:, p:, s: b\"viewport-cover\")"
+    },
+    {
+      "file": "controller.lsrk",
+      "line": "18",
+      "class": "1",
+      "was": "==",
+      "became": "!=",
+      "result": "refused",
+      "seconds": "0",
+      "source": "if slot==6: return at_devices_put(edit d:, p:, s: b\"viewport-never-insets\")"
+    },
+    {
+      "file": "controller.lsrk",
+      "line": "19",
+      "class": "1",
+      "was": "slot==7",
+      "became": "false",
+      "result": "refused",
+      "seconds": "0",
+      "source": "if slot==7: return at_devices_put(edit d:, p:, s: b\"viewport-loses-scroll-origin\")"
+    },
+    {
+      "file": "controller.lsrk",
+      "line": "23",
+      "class": "1",
+      "was": "==",
+      "became": "!=",
+      "result": "refused",
+      "seconds": "0",
+      "source": "if slot==0: return at_devices_put(edit d:, p:, s: b\"control\\x00\")"
+    },
+    {
+      "file": "controller.lsrk",
+      "line": "24",
+      "class": "1",
+      "was": "slot==1",
+      "became": "true",
+      "result": "refused",
+      "seconds": "0",
+      "source": "if slot==1: return at_devices_put(edit d:, p:, s: b\"appends-unbound-tab\\x00\")"
+    },
+    {
+      "file": "controller.lsrk",
+      "line": "25",
+      "class": "1",
+      "was": "slot==2",
+      "became": "false",
+      "result": "refused",
+      "seconds": "0",
+      "source": "if slot==2: return at_devices_put(edit d:, p:, s: b\"blank-tab-top\\x00\")"
+    },
+    {
+      "file": "controller.lsrk",
+      "line": "26",
+      "class": "1",
+      "was": "slot==3",
+      "became": "false",
+      "result": "refused",
+      "seconds": "0",
+      "source": "if slot==3: return at_devices_put(edit d:, p:, s: b\"resets-tab-stack\\x00\")"
+    },
+    {
+      "file": "controller.lsrk",
+      "line": "26",
+      "class": "1",
+      "was": "slot==3",
+      "became": "true",
+      "result": "refused",
+      "seconds": "0",
+      "source": "if slot==3: return at_devices_put(edit d:, p:, s: b\"resets-tab-stack\\x00\")"
+    },
+    {
+      "file": "controller.lsrk",
+      "line": "27",
+      "class": "1",
+      "was": "==",
+      "became": "!=",
+      "result": "refused",
+      "seconds": "0",
+      "source": "if slot==4: return at_devices_put(edit d:, p:, s: b\"shrinks-to-outlet\\x00\")"
+    },
+    {
+      "file": "controller.lsrk",
+      "line": "36",
+      "class": "1",
+      "was": "mode==0",
+      "became": "true",
+      "result": "refused",
+      "seconds": "0",
+      "source": "if mode==0:"
+    },
+    {
+      "file": "controller.lsrk",
+      "line": "36",
+      "class": "1",
+      "was": "==",
+      "became": "!=",
+      "result": "refused",
+      "seconds": "0",
+      "source": "if mode==0:"
+    },
+    {
+      "file": "controller.lsrk",
+      "line": "36",
+      "class": "1",
+      "was": "mode==0",
+      "became": "false",
+      "result": "refused",
+      "seconds": "0",
+      "source": "if mode==0:"
+    },
+    {
+      "file": "controller.lsrk",
+      "line": "37",
+      "class": "1",
+      "was": "not",
+      "became": "(removed)",
+      "result": "refused",
+      "seconds": "0",
+      "source": "if slot>=8 or scene.len==0 or not at_devices_arg(scene): return at_devices_bad"
+    },
+    {
+      "file": "controller.lsrk",
+      "line": "37",
+      "class": "1",
+      "was": "==",
+      "became": "!=",
+      "result": "refused",
+      "seconds": "0",
+      "source": "if slot>=8 or scene.len==0 or not at_devices_arg(scene): return at_devices_bad"
+    },
+    {
+      "file": "controller.lsrk",
+      "line": "43",
+      "class": "1",
+      "was": "scene.len!=0",
+      "became": "true",
+      "result": "refused",
+      "seconds": "0",
+      "source": "if scene.len!=0: return at_devices_bad"
+    },
+    {
+      "file": "controller.lsrk",
+      "line": "43",
+      "class": "1",
+      "was": "scene.len!=0",
+      "became": "false",
+      "result": "refused",
+      "seconds": "0",
+      "source": "if scene.len!=0: return at_devices_bad"
+    },
+    {
+      "file": "controller.lsrk",
+      "line": "44",
+      "class": "1",
+      "was": "mode==1",
+      "became": "true",
+      "result": "refused",
+      "seconds": "0",
+      "source": "if mode==1:"
+    },
+    {
+      "file": "controller.lsrk",
+      "line": "44",
+      "class": "1",
+      "was": "==",
+      "became": "!=",
+      "result": "refused",
+      "seconds": "0",
+      "source": "if mode==1:"
+    },
+    {
+      "file": "controller.lsrk",
+      "line": "45",
+      "class": "1",
+      "was": "slot>=11",
+      "became": "false",
+      "result": "refused",
+      "seconds": "0",
+      "source": "if slot>=11: return at_devices_bad"
+    },
+    {
+      "file": "controller.lsrk",
+      "line": "45",
+      "class": "1",
+      "was": "slot>=11",
+      "became": "true",
+      "result": "refused",
+      "seconds": "0",
+      "source": "if slot>=11: return at_devices_bad"
+    },
+    {
+      "file": "controller.lsrk",
+      "line": "48",
+      "class": "1",
+      "was": "==",
+      "became": "!=",
+      "result": "refused",
+      "seconds": "0",
+      "source": "if slot==8 or slot==10: return at_devices_put(edit d:, p: b, s: b\"\\x00--navigation-reset\\x00direct\\x00\")"
+    },
+    {
+      "file": "controller.lsrk",
+      "line": "50",
+      "class": "1",
+      "was": "mode==2",
+      "became": "false",
+      "result": "refused",
+      "seconds": "0",
+      "source": "if mode==2:"
+    },
+    {
+      "file": "controller.lsrk",
+      "line": "51",
+      "class": "1",
+      "was": ">=",
+      "became": ">",
+      "result": "refused",
+      "seconds": "0",
+      "source": "if slot>=7: return at_devices_bad"
+    },
+    {
+      "file": "controller.lsrk",
+      "line": "54",
+      "class": "1",
+      "was": "!=",
+      "became": "==",
+      "result": "refused",
+      "seconds": "0",
+      "source": "if slot!=0: return at_devices_bad"
+    },
+    {
+      "file": "controller.lsrk",
+      "line": "56",
+      "class": "1",
+      "was": "mode==4",
+      "became": "true",
+      "result": "refused",
+      "seconds": "0",
+      "source": "if mode==4: return at_devices_put(edit d:, p: 0, s: b\"--navigation-suite\\x00--heading-inset\\x00yes\\x00\")"
+    },
+    {
+      "file": "controller.lsrk",
+      "line": "57",
+      "class": "1",
+      "was": "==",
+      "became": "!=",
+      "result": "refused",
+      "seconds": "0",
+      "source": "if mode==5: return at_devices_put(edit d:, p: 0, s: b\"--navigation-suite\\x00--window-padding\\x00yes\\x00\")"
+    },
+    {
+      "file": "controller.lsrk",
+      "line": "58",
+      "class": "1",
+      "was": "mode==6",
+      "became": "false",
+      "result": "refused",
+      "seconds": "0",
+      "source": "if mode==6: return at_devices_put(edit d:, p: 0, s: b\"--navigation-suite\\x00--scroll-range\\x00yes\\x00\")"
+    },
+    {
+      "file": "controller.lsrk",
+      "line": "58",
+      "class": "1",
+      "was": "mode==6",
+      "became": "true",
+      "result": "refused",
+      "seconds": "0",
+      "source": "if mode==6: return at_devices_put(edit d:, p: 0, s: b\"--navigation-suite\\x00--scroll-range\\x00yes\\x00\")"
+    },
+    {
+      "file": "controller.lsrk",
+      "line": "58",
+      "class": "1",
+      "was": "==",
+      "became": "!=",
+      "result": "refused",
+      "seconds": "0",
+      "source": "if mode==6: return at_devices_put(edit d:, p: 0, s: b\"--navigation-suite\\x00--scroll-range\\x00yes\\x00\")"
+    },
+    {
+      "file": "controller.lsrk",
+      "line": "66",
+      "class": "1",
+      "was": ">",
+      "became": ">=",
+      "result": "refused",
+      "seconds": "0",
+      "source": "if tabs[i]>1: return at_devices_bad"
+    },
+    {
+      "file": "controller.lsrk",
+      "line": "66",
+      "class": "1",
+      "was": "tabs[i]>1",
+      "became": "false",
+      "result": "refused",
+      "seconds": "0",
+      "source": "if tabs[i]>1: return at_devices_bad"
+    }
+  ],
+  "refused": 40
+}

@@ -1,0 +1,94 @@
+// A parser edit crosses as (first line, column, last line, end column,
+// replacement length). Retired spellings expose clipped offsets even on
+// a partial parse. Applying a repair instead requires exact boundaries.
+fn cs_mg_offset(src: Slice[u8], lines: Arena[u32], line, col: u32, clip: bool) -> u32:
+  if not clip and (line==0 or col==0): return CS_NONE
+  if line>lines.len:
+    if clip: return src.len
+    return CS_NONE
+  var base: u32=0
+  if line>0: base=lines.at(line-1)
+  if col>0:
+    if col-1>src.len-base:
+      if clip: return src.len
+      return CS_NONE
+    base+=col-1
+  while not cs_p_boundary(src:, i: base):
+    if not clip: return CS_NONE
+    base-=1
+  return base
+
+fn cs_mg_edit(src: Slice[u8], spans: Slice[u32], text: Slice[u8], clip: bool, edit rows: Arena[CsRepairRange]) -> bool:
+  if spans.len%5!=0 or cs_invalid_utf8(src)!=CS_NONE or cs_invalid_utf8(text)!=CS_NONE: return false
+  var lines: Arena[u32]=arena_new(0)
+  if not lines.push(0): return false
+  for i in 0..<src.len:
+    if src[i]==10 and not lines.push(i+1): return false
+  var start: u32=0
+  let count=spans.len/5
+  for i in 0..<count:
+    let j=i*5
+    let lo=cs_mg_offset(src:, lines:, line: spans[j], col: spans[j+1], clip:)
+    let hi=cs_mg_offset(src:, lines:, line: spans[j+2], col: spans[j+3], clip:)
+    let n=spans[j+4]
+    if n>text.len-start or hi==CS_NONE or lo>hi: return false
+    let end=start+n
+    if not cs_p_boundary(src: text, i: end): return false
+    let item=CsRepairRange(lo:, hi:, start:, end:)
+    if clip:
+      // The diagnostic query also returns overlapping suggestions.
+      let at=cs_repair_after(edit rows:, item:)
+      var k=rows.len
+      if not rows.push(item): return false
+      while k>at:
+        let old=rows.at(k-1)
+        rows[k]=old
+        k-=1
+      rows[at]=item
+    else:
+      if not cs_repair_insert(edit rows:, item:): return false
+    start=end
+  return start==text.len
+
+@export_abi
+pub fn cs_retired_edits(src: Slice[u8], spans: Slice[u32], text: Slice[u8], edit dst: Slice[u32]) -> u32:
+  var rows: Arena[CsRepairRange]=arena_new(0)
+  if not cs_mg_edit(src:, spans:, text:, clip: true, edit rows:): return CS_NONE
+  if rows.len>dst.len/4: return CS_NONE
+  for i in 0..<rows.len:
+    let r=rows.at(i)
+    dst[4*i]=r.lo
+    dst[4*i+1]=r.hi
+    dst[4*i+2]=r.start
+    dst[4*i+3]=r.end
+  return rows.len
+
+fn cs_mg_mark(edit marks: Slice[u32], i, written, old: u32) -> bool:
+  if i>=marks.len/2: return false
+  marks[2*i]=written
+  marks[2*i+1]=old
+  return true
+
+fn cs_mg_copy(src, text: Slice[u8], rows: Arena[CsRepairRange], visit: bool, edit marks: Slice[u32], edit dst: Slice[u8]) -> u32:
+  if rows.len==0: return cs_bytes(edit dst:, pos: 0, src:)
+  if visit and not cs_mg_mark(edit marks:, i: 0, written: 0, old: 0): return CS_NONE
+  var copied: u32=0
+  var pos: u32=0
+  for i in 0..<rows.len:
+    let r=rows.at(i)
+    pos=cs_bytes(edit dst:, pos:, src: src.tail(copied).take(r.lo-copied))
+    if pos==CS_NONE: return CS_NONE
+    if visit and not cs_mg_mark(edit marks:, i: 2*i+1, written: pos, old: r.lo): return CS_NONE
+    pos=cs_bytes(edit dst:, pos:, src: text.tail(r.start).take(r.end-r.start))
+    if pos==CS_NONE: return CS_NONE
+    if visit and not cs_mg_mark(edit marks:, i: 2*i+2, written: pos, old: r.hi): return CS_NONE
+    copied=r.hi
+  pos=cs_bytes(edit dst:, pos:, src: src.tail(copied))
+  if visit and not cs_mg_mark(edit marks:, i: 2*rows.len+1, written: pos, old: src.len): return CS_NONE
+  return pos
+
+@export_abi
+pub fn cs_apply_edits(src: Slice[u8], spans: Slice[u32], text: Slice[u8], visit: bool, edit marks: Slice[u32], edit dst: Slice[u8]) -> u32:
+  var rows: Arena[CsRepairRange]=arena_new(0)
+  if not cs_mg_edit(src:, spans:, text:, clip: false, edit rows:): return CS_NONE
+  return cs_mg_copy(src:, text:, rows:, visit:, edit marks:, edit dst:)

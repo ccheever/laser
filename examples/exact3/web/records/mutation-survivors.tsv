@@ -1,13 +1,10 @@
 file	line	change	reason
 ranges.lsrk	50	< to <=	Equality subtracts equal offsets and yields zero in either branch.
 diagnostic.lsrk	104	< to <=	Every accepted catalogue name is nonempty.
-diagnostic.lsrk	118	< to <=	The rendered diagnostic is always a nonempty JSON object.
-diagnostic.lsrk	163	>= to >	The branch already requires a leading slash so the colon cannot have offset zero.
 names.lsrk	45	p==path.len to false	End at the length yields a zero length component. No component of the app in the loop can have zero length. Line 48 rejects the mismatch.
 selections.lsrk	24	r.bad to false	A bad count stays bad through the guard count check at line 42 before any success.
 selections.lsrk	37	r.bad to false	The next guard count checks sticky failure. Every failed input read has zero length. Keep the early return to bound work on corrupt counts.
 carrier.lsrk	12	< to <=	A successful scalar encode advances the offset by at least one byte. All failures are negative.
-build_fields.lsrk	138	row.tag!=3 to false	All nonobjects reaching this guard lack the required selection object. The next lookup returns row zero and line 141 rejects the same input.
 names.lsrk	67	>= to >	At begin equal to length both paths return length. The loop cannot run and the URI shortcut also returns length.
 names.lsrk	68	>= to >	At six bytes the only matching URI is exactly exact: with no trailing slash or dot. Scanning returns its length as well.
 fixtures.lsrk	31	>= to >	The next search starts after an eight-byte opening tag. Its result is either negative or at least eight.

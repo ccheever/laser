@@ -1,0 +1,52 @@
+use std::{hint::black_box, time::Instant};
+mod vk { pub type Result = i32; }
+struct Fence {raw:u64}
+struct Slot {semaphore:(), fence:Fence, acquired:bool, last:u64}
+struct Swapchain {pending:Option<(usize,u32)>, slots:[Slot;3], chain:ffi::Context}
+mod ffi {
+    pub struct Context;
+    impl Context {
+        pub fn wait_wsi(&self,_:u64)->Result<(),i32> { unreachable!() }
+        pub fn reset_wsi(&self,_:u64)->Result<(),i32> { unreachable!() }
+        pub fn acquire(&self,_:&mut (),_:&mut super::Fence)->Result<(u32,bool),i32> {Ok((2,false))}
+    }
+}
+fn run(k:bool)->(u128,u64) {
+    let t=Instant::now();
+    let mut checksum=0;
+    for i in 0..500000u64 {
+        let mut q=black_box([3,u64::from(i%4==3),1,2,4,4,3,0,0,0,0,0,0,2,0,0]);
+        q[4+(i%3) as usize]=3;
+        if k {
+            let code=bridge::gv_present_acquire(&mut q).unwrap();
+            if code==3 {
+                q[11]=3;
+                assert_eq!(bridge::gv_present_acquire(&mut q).unwrap(),0);
+            } else {assert_eq!(code,0)}
+        } else {
+            let mut s=Swapchain{
+                pending:(q[1]!=0).then_some((q[2] as usize,q[3] as u32)),
+                slots:std::array::from_fn(|j| Slot {semaphore:(),fence:Fence{raw:0},last:q[4+j],acquired:false}),
+                chain:ffi::Context,
+            };
+            let (slot,image,sub)=s.acquire(&ffi::Context,q[0]).unwrap();
+            q[2]=slot as u64;
+            q[3]=image as u64;
+            q[15]=sub as u64;
+            q[1]=s.pending.is_some() as u64;
+            for j in 0..3 {q[7+j]=s.slots[j].acquired as u64;}
+        }
+        checksum+=black_box(q[1]+q[2]+q[3]+q[7]+q[8]+q[9]+q[15]);
+    }
+    (t.elapsed().as_nanos(),checksum)
+}
+fn main() {
+    println!("acquire_500000 shared_loan_bytes={} rust_fixture_bytes={} heap_bytes_per_call=0",
+        std::mem::size_of::<[u64;16]>(),std::mem::size_of::<Swapchain>());
+    println!("pair rust_ns k_ns checksum");
+    for pair in 0..9 {
+        let (a,b)=if pair%2==0 {(run(false),run(true))}else{let k=run(true);(run(false),k)};
+        assert_eq!(a.1,b.1);
+        println!("{pair} {} {} {}",a.0,b.0,a.1);
+    }
+}

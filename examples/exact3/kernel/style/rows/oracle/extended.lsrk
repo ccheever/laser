@@ -1,0 +1,170 @@
+fn ks_rt_one(op: u32,w,s,t: Slice[u8]) -> bool:
+	facets fuel
+	let a=w.read_u64_le(0)
+	let b=w.read_u64_le(8)
+	let c=w.read_u64_le(16)
+	let d=w.read_u64_le(24)
+	let e=w.read_u64_le(32)
+	let f=w.read_u64_le(40)
+	var dst: FixedArray[u8,768]=fixed_new()
+	var stack: FixedArray[u8,256]=fixed_new()
+	var n: u64=0
+	if op==15:
+		n=ks_rows_output(op: as_u32(a),tag: as_u32(b),a: as_u32(c),b: as_u32(d),c: as_u32(e),linked: f!=0,text: s,edit stack: stack.as_mut_slice(),edit dst: dst.as_mut_slice())
+	else if op==16: n=ks_rows_edge_text(s:,edit dst: dst.as_mut_slice())
+	else if op==17: return ks_rt_flag(ks_rows_scalar(action: as_u32(a),tag: as_u32(b),a: as_u32(c),b: as_u32(d)))==e
+	else if op==18:
+		let word=as_u32(a)
+		let rgba=ks_rows_rgba(r: as_u8(word>>24),g: as_u8(word>>16),b: as_u8(word>>8),a: as_u8(word))
+		if as_u64(rgba)!=b or as_u64(ks_rows_aware(0))!=d: return false
+		for i in 0..<4:
+			if ks_rows_channel(rgba:,index: i)!=as_u8(as_u32(c)>>((3-i)*8)): return false
+		let fixed=KsColorValue(tag: 0,a: rgba,b: 0,c: 0,d: 0)
+		return ks_rows_resolve_color(v: fixed,dark: false,phase: 0)==e
+	else if op==19:
+		let x=f64_from_bits(a)
+		let p=ks_rows_moving(r: x,g: f64_from_bits(b),b: 1.0,a: x)
+		if p!=c or as_u64(ks_rows_aware(5))!=d: return false
+		let v=KsColorValue(tag: 5,a: as_u32(p)&65535,b: as_u32(p>>16)&65535,c: as_u32(p>>32)&65535,d: as_u32(p>>48))
+		var linear: FixedArray[f64,4]=fixed_new()
+		if not ks_rows_linear(v:,edit dst: linear.as_mut_slice()): return false
+		for j in 0..<4:
+			if f64_to_bits(linear[j])!=t.read_u64_le(j*8): return false
+		return true
+	else if op==20:
+		if as_u64(ks_rows_comma(s))!=a or ks_rows_color(kind: 1,n: 0.0,text: s)!=f: return false
+		let pair=ks_rows_pair(s)
+		if b==0: return pair.tag==7
+		if pair.tag!=1 or pair.bits!=c or ks_rows_aware(1)!=1: return false
+		let v=KsColorValue(tag: 1,a: as_u32(c),b: as_u32(c>>32),c: 0,d: 0)
+		return ks_rows_resolve_color(v:,dark: false,phase: 0)==d and ks_rows_resolve_color(v:,dark: true,phase: 0)==e
+	else if op==21: return ks_rows_color(kind: 0,n: f64_from_bits(a),text: s)==b
+	else if op==22: return as_u64(ks_rows_keyword(id: as_u32(a),kind: 1,text: s,keyword: t))==b
+	else if op==23:
+		let source=KsStyleValue(tag: as_u32(a),bits: b,text: 0,xBits: 0,yBits: 0)
+		n=ks_rows_text(v: source,css: true,edit dst: dst.as_mut_slice())
+		if c==0: return n==0xffffffffffffffff
+		if a==3: return n==0xfffffffffffffffe and t.len==4 and t.eq_at(0,b"auto")
+	else if op==24:
+		let source=KsStyleValue(tag: as_u32(b),bits: c,text: 0,xBits: 0,yBits: 0)
+		return ks_rows_float(id: as_u32(a),v: source,text: s)==d
+	else if op==25:
+		let source=KsStyleValue(tag: as_u32(b),bits: c,text: 0,xBits: as_u32(f),yBits: 0x3f800000)
+		var pair=KsVec2(xBits: 0,yBits: 0)
+		let response=ks_rows_vec(id: as_u32(a),v: source,edit result: pair)
+		return as_u64(response)==d and (as_u64(pair.xBits)|(as_u64(pair.yBits)<<32))==e
+	else if op==26:
+		let source=KsStyleValue(tag: as_u32(b),bits: c,text: 0,xBits: 0,yBits: 0)
+		var value=ks_rows_length(id: as_u32(a),v: source,text: s,auto: false,step: 0)
+		if value.tag==12: value=ks_rows_length(id: as_u32(a),v: source,text: s,auto: false,step: 2)
+		if as_u64(value.tag)!=d: return false
+		return d>=10 or (as_u64(value.aBits)==e and as_u64(value.kind)==f)
+	else if op==27:
+		if ks_rows_resolve(tag: as_u32(a),bits: as_u32(b),basis: 0,phase: 0)!=12884901888: return false
+		return ks_rows_resolve(tag: as_u32(a),bits: as_u32(b),basis: as_u32(c),phase: 1)==d
+	else if op==28: return ks_rt_flag(ks_rows_padding(tag: as_u32(a),bits: as_u32(b)))==c
+	else if op==29:
+		let initial=ks_rows_initial(tag: as_u32(a),bits: 0)
+		return as_u64(initial.tag)==b and initial.bits==c
+	else: return false
+	return n==as_u64(t.len) and dst.as_slice().eq_at(0,t)
+
+fn ks_rt_extra(data: Slice[u8]) -> bool:
+	facets fuel
+	var at: u32=0
+	while at<data.len:
+		let x=data.tail(at)
+		let len=x.read_u32_le(4)
+		let size=x.read_u32_le(8)
+		if not ks_rt_one(op: x.read_u32_le(0),w: x.tail(12).take(48),s: x.tail(60).take(len),t: x.tail(60+len).take(size)): return false
+		at+=60+len+size
+	return true
+
+@export_abi
+fn test_ks_output_limits() -> bool:
+	facets fuel
+	var dst: FixedArray[u8,2]=fixed_new()
+	var stack: FixedArray[u8,1]=fixed_new()
+	for tag in 7..<15:
+		let n=ks_rows_output(op: 256,tag:,a: 0,b: 0,c: 0,linked: true,text: b"",edit stack: stack.as_mut_slice(),edit dst: dst.as_mut_slice())
+		if tag==7 or tag==14:
+			if n!=0xffffffffffffffff: return false
+		else if n<20 or n>50: return false
+	if ks_rows_output(op: 259,tag: 6,a: 0,b: 0,c: 0,linked: true,text: b"\xff",edit stack: stack.as_mut_slice(),edit dst: dst.as_mut_slice())!=0xffffffffffffffff: return false
+	if ks_rows_scalar(action: 4,tag: 3,a: 0,b: 0): return false
+	return not ks_rows_scalar(action: 5,tag: 0,a: 0,b: 0)
+
+@export_abi
+fn test_ks_color_protocol() -> bool:
+	facets fuel
+	if ks_rows_channel(rgba: 0xffffffff,index: 4)!=0: return false
+	if ks_rows_aware(2)!=1 or ks_rows_aware(3)!=1 or ks_rows_aware(4)!=2 or ks_rows_aware(6)!=0: return false
+	var v=KsColorValue(tag: 2,a: 1,b: 0,c: 0,d: 0)
+	for i in 0..<4:
+		if ks_rows_resolve_color(v:,dark: true,phase: i)!=(as_u64(i+1)<<32): return false
+	if ks_rows_resolve_color(v:,dark: true,phase: 4)!=0: return false
+	v.tag=3
+	if ks_rows_resolve_color(v:,dark: false,phase: 0)!=(as_u64(3)<<32): return false
+	var dst: FixedArray[f64,4]=fixed_new()
+	if ks_rows_linear(v:,edit dst: dst.as_mut_slice()): return false
+	v.tag=5
+	if ks_rows_linear(v:,edit dst: dst.as_mut_slice().take_mut(3)): return false
+	v.a=65536
+	if ks_rows_linear(v:,edit dst: dst.as_mut_slice()): return false
+	if ks_rows_paint(s: b" #abc",phase: 0)!=0 or ks_rows_paint(s: b"",phase: 0)!=1: return false
+	if ks_rows_paint(s: b"red",phase: 1)!=2 or ks_rows_paint(s: b"red",phase: 2)!=5: return false
+	if ks_rows_paint(s: b"-exact-platform-color(",phase: 2)!=3: return false
+	if ks_rows_paint(s: b"cOlOr(--",phase: 2)!=4 or ks_rows_paint(s: b"color(-",phase: 2)!=5: return false
+	if ks_rows_paint(s: b"red",phase: 5)!=6 or ks_rows_paint(s: b"red",phase: 6)!=0: return false
+	if ks_rows_keyword(id: 155,kind: 3,text: b"",keyword: b"auto")!=0: return false
+	return ks_rows_keyword(id: 155,kind: 3,text: b"",keyword: b"AUTO")==1
+
+@export_abi
+fn test_ks_rows_invalid_output() -> bool:
+	facets fuel
+	var dst: FixedArray[u8,16]=fixed_new()
+	var stack: FixedArray[u8,1]=fixed_new()
+	for i in 0..<4:
+		if ks_rows_output(op: 256+i,tag: 0,a: 0,b: 0,c: 0,linked: true,text: b"bad",edit stack: stack.as_mut_slice(),edit dst: dst.as_mut_slice())!=0xffffffffffffffff: return false
+	return true
+
+@export_abi
+fn test_ks_rows_requests() -> bool:
+	facets fuel
+	var dst: FixedArray[u8,5]=fixed_new()
+	let v=KsStyleValue(tag: 1,bits: 0,text: 0,xBits: 0,yBits: 0)
+	if ks_rows_text(v:,css: false,edit dst: dst.as_mut_slice())!=0: return false
+	if ks_rows_text(v: ks_style_value_new(),css: false,edit dst: dst.as_mut_slice())!=0xffffffffffffffff: return false
+	var result=KsVec2(xBits: 1,yBits: 1)
+	if ks_rows_vec(id: 235,v:,edit result:)!=2 or ks_rows_vec(id: 60,v:,edit result:)!=3: return false
+	if ks_rows_vec(id: 179,v:,edit result:)!=4 or ks_rows_vec(id: 180,v:,edit result:)!=0: return false
+	if result.xBits!=1 or result.yBits!=1: return false
+	if ks_rows_length(id: 0,v: ks_style_value_new(),text: b"",auto: true,step: 0).tag!=0: return false
+	let expr=ks_rows_length(id: 0,v:,text: b"  expr ",auto: false,step: 1)
+	if expr.tag!=14 or expr.x!=2 or expr.y!=6: return false
+	if ks_rows_length(id: 0,v:,text: b"abc",auto: false,step: 0).tag!=12: return false
+	for i in 0..<16:
+		let code=ks_rows_range(refuses: (i&1)!=0,percent: (i&2)!=0,math: (i&4)!=0,env: (i&8)!=0)
+		if (i&3)==3:
+			if code!=0: return false
+		else if (i&12)==4:
+			if code!=2: return false
+		else if code!=1: return false
+	let expected=b"\x08\x08\x08\x01\x01\x01\x01\x08\x02\x02\x02\x02\x02\x02\x03\x03\x03\x03\x03\x03\x03\x03\x03\x03\x04\x01\x08\x08\x08"
+	for tag in 0..<expected.len:
+		let op=as_u32(ks_rows_resolve(tag:,bits: 0,basis: 0,phase: 0)>>32)
+		if op!=as_u32(expected[tag]): return false
+		let request=ks_rows_undefined(tag)
+		if op==2:
+			if request!=1: return false
+		else if op==4:
+			if request!=2: return false
+		else if request!=0: return false
+	for phase in 0..<5:
+		if ks_rows_resolve(tag: 24,bits: 0,basis: 0,phase:)!=(as_u64(4+phase)<<32): return false
+	if not ks_rows_padding(tag: 29,bits: 0) or ks_rows_padding(tag: 29,bits: 0x80000000): return false
+	let percent=ks_rows_initial(tag: 2,bits: 0x3f800000)
+	let points=ks_rows_initial(tag: 1,bits: 0x40000000)
+	if percent.tag!=2 or percent.bits!=f64_to_bits(1.0): return false
+	if points.tag!=0 or points.bits!=f64_to_bits(2.0): return false
+	return ks_rows_initial(tag: 7,bits: 0x40000000).bits==0

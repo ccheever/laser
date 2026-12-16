@@ -18,6 +18,9 @@
     "$TMPDIR/edges",
     "rustc --edition=2021 -O $TMPDIR/boundaries.rs -o $TMPDIR/boundaries",
     "$TMPDIR/boundaries",
+    "rustc --edition=2021 -O $TMPDIR/index.rs -L $TMPDIR -lstatic=shapes -o $TMPDIR/index",
+    "$TMPDIR/index 0",
+    "$TMPDIR/index 1000000",
     "$LASER build $TMPDIR/shapes.lsrk --release --lean --static-lib $TMPDIR/libshapes.a --emit-abi $TMPDIR",
     "$LASER build $TMPDIR/shapes.lsrk --release --lean --target=wasm32 -o $TMPDIR/shapes.wasm",
     "node oracle/wasm.mjs $TMPDIR/shapes.wasm",
@@ -34,6 +37,12 @@
     "node oracle/wasm.mjs $TMPDIR/m09.wasm",
     "$LASER build $TMPDIR/m17.lsrk --release --lean --target=wasm32 -o $TMPDIR/m17.wasm",
     "node oracle/wasm.mjs $TMPDIR/m17.wasm",
+    "$LASER build $TMPDIR/fault.lsrk --release --lean --target=wasm32 -o $TMPDIR/fault.wasm",
+    "node oracle/wasm.mjs $TMPDIR/fault.wasm",
+    "$LASER build $TMPDIR/fault.lsrk --release --lean --target=wasm32 -o $TMPDIR/fault.wasm",
+    "node oracle/wasm.mjs $TMPDIR/fault.wasm",
+    "$LASER build $TMPDIR/fault.lsrk --release --lean --target=wasm32 -o $TMPDIR/fault.wasm",
+    "node oracle/wasm.mjs $TMPDIR/fault.wasm",
     "$LASER build $TMPDIR/fault.lsrk --release --lean --target=wasm32 -o $TMPDIR/fault.wasm",
     "node oracle/wasm.mjs $TMPDIR/fault.wasm",
     "$LASER build $TMPDIR/fault.lsrk --release --lean --target=wasm32 -o $TMPDIR/fault.wasm",
@@ -171,20 +180,20 @@
     "rustc --edition=2021 -O --crate-type=rlib --crate-name shapes_markdown $TMPDIR/markdown-adapter/markdown/src/lib.rs -L native=$TMPDIR/k -o $TMPDIR/libshapes_markdown.rlib",
     "python3 -B row/linked.py"
   ],
-  "declarations_scanned": 90,
+  "declarations_scanned": 102,
   "host": "macOS-27.2.1-arm64-arm-64bit",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
   "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
   "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
   "native64": {
-    "approved": 1830,
-    "residual": 928
+    "approved": 1954,
+    "residual": 1072
   },
   "wasm32": {
-    "approved": 1830,
-    "residual": 928
+    "approved": 1954,
+    "residual": 1072
   },
-  "wasm_vectors": 4533,
+  "wasm_vectors": 4761,
   "oracle": {
     "0": {
       "passed": 22,
@@ -249,25 +258,49 @@
     "shapes::tests::seeded_shared_table_follows_the_guard_and_precedes_activation": 321,
     "shapes::tests::seeded_visit_derive_ownership_controls_shape_admission": 4,
     "shapes::tests::shared_environment_layout_keeps_keyed_lists_on_ordinary_rows": 744,
-    "control_needs_includes_source_location_tag_and_test_id": 8,
     "constant_markdown_lowers_to_existing_rows": 31,
+    "control_needs_includes_source_location_tag_and_test_id": 8,
     "fixed_markdown_keeps_its_formatting_on_an_interactive_page": 61,
     "seeded_mutable_markdown_refuses_before_publication": 32,
-    "row_markdown_names_a_component_derive": 28,
     "row_markdown_names_the_condition_that_refuses_publication": 286,
+    "row_markdown_names_a_component_derive": 28,
     "row_markdown_refuses_other_row_content": 112,
     "row_markdown_requires_a_row_key_field": 28
   },
   "calls": 23657,
+  "index_comparisons": 1000000,
+  "state_checks": {
+    "groups": [
+      "body intern and runtime",
+      "router ancestry",
+      "document lookup and insertion",
+      "piece flags, CSS and link requests"
+    ],
+    "per_group": 1000000,
+    "seed": "438ac17b",
+    "float_inputs": [
+      "scale",
+      "indent"
+    ],
+    "float_cases": [
+      "+0",
+      "-0",
+      "subnormal",
+      "+inf",
+      "-inf",
+      "NaN",
+      "random bits"
+    ]
+  },
   "tests": {
     "ok": true,
-    "passed": 4699,
+    "passed": 4967,
     "failed": 0,
     "test_report_version": 2,
     "entry_errors": 0,
     "path": "replay.lsrk",
     "status": "complete",
-    "names_sha256": "7deaca6e0f366d49884e27379490e0ad0b97a7eeaf73b5bb97388fab3cd6ee2e"
+    "names_sha256": "707e57773af7f7c00284e17ef9e198ea39b06385926d1426b73855498f3376bf"
   },
   "vectors": {
     "72": 105,
@@ -326,10 +359,13 @@
     "25": 59,
     "28": 136,
     "33": 72,
-    "61": 192
+    "61": 192,
+    "73": 128,
+    "74": 32,
+    "75": 68
   },
-  "wasm_refusals": 160,
-  "bypass_refused_ops": 57,
+  "wasm_refusals": 200,
+  "bypass_refused_ops": 60,
   "rust_substitutions_refused": [
     1,
     2,
@@ -387,7 +423,10 @@
     68,
     69,
     70,
-    72
+    72,
+    73,
+    74,
+    75
   ],
   "audit_factory_faults": [
     "m07",
@@ -451,11 +490,14 @@
     68,
     69,
     70,
-    72
+    72,
+    73,
+    74,
+    75
   ],
   "differential": true,
   "joined": {
-    "wasm": 4533,
+    "wasm": 4761,
     "ratchets": 90,
     "style_ids": 302,
     "style_printers": 906,
@@ -497,6 +539,12 @@
           "28": 479
         },
         "value_projections": 0,
+        "list_calls": 38,
+        "list_reads": 38,
+        "piece_calls": 0,
+        "piece_reads": 0,
+        "index_calls": 54,
+        "index_reads": 54,
         "shape_calls": {
           "66": 22,
           "67": 436,
@@ -541,6 +589,12 @@
           "28": 0
         },
         "value_projections": 0,
+        "list_calls": 0,
+        "list_reads": 0,
+        "piece_calls": 90,
+        "piece_reads": 90,
+        "index_calls": 2,
+        "index_reads": 2,
         "shape_calls": {
           "66": 1,
           "67": 0,
@@ -562,5 +616,5 @@
       }
     }
   },
-  "joined_source_sha256": "1968e66b76b8597202c7b9cac77eaa47163dc9cdcb4a602ac0d4de2ca5487710"
+  "joined_source_sha256": "7f5c3424810fdfaa786b9fd47ebcc1311440ec5105e7f1a22318f4be298b96e5"
 }

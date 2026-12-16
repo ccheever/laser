@@ -1,0 +1,34 @@
+// A binding row is kind (other, style, prop), schema ID, literal-false.
+// The plan owner retains expression evaluation. Only controls use it.
+fn at_link_trim(kind,id,disabled,key:u32)->bool:
+	return kind==1 and id==key
+
+fn at_link_controls(kind,id,disabled,key:u32)->bool:
+	return kind==2 and id==key and disabled==0
+
+fn at_link_any_binding(rows: Slice[u32], key:u32, accept: fn(kind: u32, id: u32, disabled: u32, key: u32) -> bool) -> bool:
+	facets fuel
+	let n=rows.len/3
+	for i in 0..<n:
+		if accept(kind: rows[i*3], id: rows[(i*3)+1], disabled: rows[(i*3)+2], key:): return true
+	return false
+
+@export_abi
+pub fn at_link_bindings(style: bool, rows: Slice[u32], key: u32) -> bool:
+	facets fuel
+	if (rows.len%3)!=0: return false
+	if style: return at_link_any_binding(rows,key,at_link_trim)
+	return at_link_any_binding(rows,key,at_link_controls)
+
+// The first two inputs share the image group. The remaining inputs
+// follow the order of the original independent rejection clauses.
+@export_abi
+pub fn at_link_groups(s: Slice[u8]) -> u32:
+	if s.len!=18: return 4294967295
+	var mask:u32=0
+	for i in 0..<18:
+		if s[i]>1: return 4294967295
+		if s[i]!=0:
+			if i==0: mask=1
+			else: mask=mask|(1<<(i-1))
+	return mask

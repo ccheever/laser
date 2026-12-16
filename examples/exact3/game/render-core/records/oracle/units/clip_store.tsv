@@ -1,0 +1,8 @@
+file	line	class	was	became	result	seconds	source
+clip_store.lsrk	15	1	and	or	refused	0	if id.slot>held and id.slot<=64: extent=id.slot
+clip_store.lsrk	15	1	id.slot>held and id.slot<=64	true	refused	0	if id.slot>held and id.slot<=64: extent=id.slot
+clip_store.lsrk	15	1	id.slot>held and id.slot<=64	false	refused	0	if id.slot>held and id.slot<=64: extent=id.slot
+clip_store.lsrk	15	1	<=	<	refused	0	if id.slot>held and id.slot<=64: extent=id.slot
+clip_store.lsrk	15	1	>	>=	SURVIVED	1	if id.slot>held and id.slot<=64: extent=id.slot
+clip_store.lsrk	15	3	64	65	refused	0	if id.slot>held and id.slot<=64: extent=id.slot
+clip_store.lsrk	15	3	64	63	refused	0	if id.slot>held and id.slot<=64: extent=id.slot

@@ -1,0 +1,32 @@
+{
+  "inputs": {
+    "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+    "files": {
+      "oracle/test_report.py": "b95d2794e129dbe3ed168248ecde68ba93530ee05427f4f303fe1ccee2f1d6c9",
+      "oracle/seeded.py": "add943a189837bd16ecdea7f56a47f0abe3e89c701bcb1a1785e5cf52bf4640c",
+      "queue/check.sh": "8dc205a53f61aafdf293fa4973fb4920f12be0275587ac4784c8341c97a70fbc",
+      "oracle/group.py": "e96e32f3689604f3692906afebb165b1d2c26e2d39ce8b14fa119429d7985936",
+      "queue/oracle/spec.py": "2a0b7f05ad1c389ef541d81cfe190525a1ffb3521519682b8ceec6e2c601390d",
+      "queue/oracle/vectors": "f207ce599f8732e08334408a693a16876d26733b45e98b1825597f5172ede67e",
+      "queue/oracle/replay.lsrk": "9f63af7ff62f2d196021a4b238fa063c5a8c22676d1fd9d408601af5fcf0483f"
+    },
+    "staged": {
+      "cases.lsrk": "cd2e3376c90fafecc041d07bd022e08c8610361910991a444dd4a25f42001dc1",
+      "gm_queue.lsrk": "eef8cb32a393a32bdf038cb1f8c34dcfb0d6116269e8b934d96828a7ef2ad9a0"
+    },
+    "edits": "2c5d8581242b8ed178328ba0c3a981e9c2c4d61a1d8217ee0a899000c4c8bb90"
+  },
+  "refused": {
+    "a>maxbuf: return 1 -> a>=maxbuf: return 1": 1,
+    "c>2048 -> c>=2048": 2,
+    "a%256 -> a%255": 1,
+    "a>8: return 4 -> a>=8: return 4": 1,
+    "if flag: s[5]=1 -> if not flag: s[5]=1": 2,
+    "if flag: return 9 -> if not flag: return 9": 2,
+    "depth>=3 -> depth>3": 1,
+    "now+4000000 -> now+4000001": 10
+  },
+  "source": "128eec5767c1e1925d213b8731925a0cf0a7f376",
+  "sha256": "16dfb845347976811b9841e5b3a91866c7955b55c205e8a0c6d0dc077d3619d8"
+}

@@ -19,7 +19,7 @@ struct Mutation {mode:exact_plan::MutationMode}
 #[derive(Default)]
 struct Plan {
     mutation_refreshes:Vec<exact_plan::Refresh>,full:String, routes:Vec<Route>,handlers:Vec<Handler>,fetches:Vec<()>,expanded:bool,
-    facts:Facts, visit:bool,nodes:Vec<()>,mutations:Vec<Mutation>,timers:Vec<()>,
+    facts:Facts, visit:bool, window:bool,nodes:Vec<()>,mutations:Vec<Mutation>,timers:Vec<()>,
     resources:Vec<()>,module_events:Vec<()>,tools:Vec<()>,sequences:Vec<()>
 }
 struct Route {name:&'static str,pattern:&'static str,parent:Option<u32>,notfound:bool}
@@ -32,7 +32,7 @@ mod routes {
     pub(super) fn session(p:&super::Plan,_:bool,_:bool,_:bool,_:(bool,bool))->Result<String,String>{Ok(p.full.clone())}
     pub(super) fn expanded(p:&super::Plan)->bool{p.expanded}
     pub(super) fn visit_state(p:&super::Plan)->bool{p.visit}}
-mod window_mode {pub(super) fn enabled(_:&super::Plan)->bool{false}}
+mod window_mode {pub(super) fn enabled(p:&super::Plan)->bool{p.window}}
 mod control {
     pub struct Hooks;
     impl Hooks {pub fn finish_adoption(&self,_:&mut String,_:bool,_:&str){}}
@@ -125,19 +125,26 @@ fn writer_vectors(){
     for s in ["","<p data-k=\"n0\">","<p data-k=\"n9\" data-k=\"n12\" data-k=\"n\" data-k=\"n2",
         "é<div title=' data-k=\"n12\"' data-k=\"n1\"> data-k=\"n2\"",
         "<x data-k=\"n123x\" data-k=\"n09\"><i data-k=\"n12\">","<x data-k=\"n3",
-        &format!("a{EARLY_RECORDER_HEAD}x{EARLY_RECORDER_TAIL}b"),EARLY_RECORDER_HEAD]{
+        &format!("a{EARLY_RECORDER_HEAD}x{EARLY_RECORDER_TAIL}b"),EARLY_RECORDER_HEAD,
+        &format!("{EARLY_RECORDER_TAIL}{EARLY_RECORDER_HEAD}"),
+        &format!("{EARLY_RECORDER_TAIL}{EARLY_RECORDER_HEAD}x{EARLY_RECORDER_TAIL}after"),
+        &format!("{EARLY_RECORDER_TAIL}!{EARLY_RECORDER_HEAD}"),
+        &format!("{EARLY_RECORDER_HEAD}{EARLY_RECORDER_TAIL}{EARLY_RECORDER_HEAD}{EARLY_RECORDER_TAIL}"),
+        "<p fake-k=\"n12\">","<p data-k=\"n","<p data-k=\"n1\">"]{
         println!("{}",serde_json::json!(["prefix",s,[],strip_cold_data_k(&strip_early_recorder(s)),"","",""]));
     }
     let plan=Plan::default();
     let raw=format!("const regionViews=new Map();const r=document.currentScript.parentElement;document.currentScript.remove();coldPatch=true;{LOAD_REGION_ORIG}function regionRunLink(){{}}function regionEntryChange(){{}}routeURL(routeAddress(),true),routeAddress(),x===routeAddress()");
-    for (i,f) in [[1,0,0,0],[1,1,0,0],[1,0,1,0],[1,0,0,1],[0,0,0,0],[1,0,0,0],[1,0,0,0],[1,0,0,0],[1,0,0,1],[1,0,0,1],[1,0,0,0],[1,0,0,0]].into_iter().enumerate(){
+    for (i,f) in [[1,0,0,0],[1,1,0,0],[1,0,1,0],[1,0,0,1],[0,0,0,0],[1,0,0,0],[1,0,0,0],[1,0,0,0],[1,0,0,1],[1,0,0,1],[1,0,0,0],[1,0,0,0],[1,0,0,0],[1,0,0,0]].into_iter().enumerate(){
         let body=match i{
             10|11=>format!("{raw}{}",verified_script().repeat(i-9)),
             5=>raw.replace("regionRunLink","x"),6=>format!("{raw}document.currentScript"),
             7=>format!("{raw}r._focus"),8|9=>format!("{raw}{}"," ".repeat(15991+i-raw.len())),
             _=>raw.clone()
         };
-        let html=format!("<head></head><p data-k=\"n42\"><script>(()=>{{{body}}})();</script>tail");
+        let html=if i==12 {format!("<script>(()=>{{{body}}})();</script>tail")}
+            else if i==13 {format!("{}<script>(()=>{{{body}}})();</script>tail","p".repeat(513))}
+            else {format!("<head></head><p data-k=\"n42\"><script>(()=>{{{body}}})();</script>tail")};
         let doc=TxDoc{url:String::new(),file:String::new(),route_name:String::new(),
             has_inline_tabs:f[1]!=0,has_reactive_each:f[2]!=0,has_cold_handlers:f[3]!=0};
         let mut files=BTreeMap::new();
@@ -146,7 +153,8 @@ fn writer_vectors(){
             None=>("", "", "", ""),
             Some(ref v)=>(v.html.as_str(),v.boot_path.as_str(),v.integrity.values().next().unwrap().as_str(),std::str::from_utf8(&files[&v.boot_path]).unwrap())
         };
-        if i>=10 {assert!(!path.is_empty());assert_eq!(boot.matches(&verified_script()).count(),i-10);}
+        if i>=10 {assert!(!path.is_empty());}
+        if i==10||i==11 {assert_eq!(boot.matches(&verified_script()).count(),i-10);}
         println!("{}",serde_json::json!(["wake",html,f,out,path,sri,boot]));
     }
     let listeners="function routeInput(raw){}navigation.addEventListener('navigate',event=>{});navigation.addEventListener('currententrychange',({navigationType})=>{});";

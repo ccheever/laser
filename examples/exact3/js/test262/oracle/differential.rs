@@ -224,10 +224,32 @@ fn vectors() {
     engine_cases();
     profile_vectors();
     wire_cases();
+    worker_vectors();
     report_cases();
     suite_cases();
-    let inputs=["no block","/*---","/*---\n---*/","/*---\nnegative:\n  type: E\n---*/","/*---\nnegative:\n  phase: later\n  type: E\n---*/","/*---negative:\n  phase: resolution\n---*/","/*---\nfeatures: [a,\n  b]\nflags: [raw]\n---*/","// c\n/*---\nesid: x\ndescription: |\n  flags: [noStrict]\nincludes: [compareArray.js, propertyHelper.js]\nflags: [onlyStrict, async]\nfeatures:\n  - Symbol\n  - 'class-fields-public'\nnegative:\n  phase: parse\n  type: SyntaxError\n---*/\n","/*---\nflags: onlyStrict # x\nfeatures:\n\n  - ''\nnegative:\n  phase: runtime\n  type: T\n---*/","/*---negative:\n\tphase: resolution\n\ttype: Error\n---*/","// a\n/* b */ 'use strict';","\"use strict\"\n[0]","var x; 'use strict';","/*//","//","/* hi */\u{2003}'use strict'","/*---flags: [axy,'',b]\nincludes: a\nfeatures: []---*/"];
+    let inputs=["no block","/*---","/*---\n---*/","/*---\nnegative:\n  type: E\n---*/","/*---\nnegative:\n  phase: later\n  type: E\n---*/","/*---negative:\n  phase: resolution\n---*/","/*---\nfeatures: [a,\n  b]\nflags: [raw]\n---*/","// c\n/*---\nesid: x\ndescription: |\n  flags: [noStrict]\nincludes: [compareArray.js, propertyHelper.js]\nflags: [onlyStrict, async]\nfeatures:\n  - Symbol\n  - 'class-fields-public'\nnegative:\n  phase: parse\n  type: SyntaxError\n---*/\n","/*---\nflags: onlyStrict # x\nfeatures:\n\n  - ''\nnegative:\n  phase: runtime\n  type: T\n---*/","/*---negative:\n\tphase: resolution\n\ttype: Error\n---*/","// a\n/* b */ 'use strict';","\"use strict\"\n[0]","var x; 'use strict';","/*//","//","/* hi */\u{2003}'use strict'","/*---flags: [axy,'',b]\nincludes: a\nfeatures: []---*/",
+        "/*-----*/", "/*----*/", "/*------*/", "/*---*/",
+        "/*---negative:\n  phase: a\0b\n  type: E---*/",
+        "/*---flags: [a # hidden,b#visible, c # x, 'd']---*/",
+        "/*---flags:\n - hello # end\n - x#y\n - ''\nfeatures: ok---*/",
+        "/*---negative:\n  phase: resolution\n  type: Z---*/",
+        "/*---negative:\n  phase: runtime\n  type: X\nnegative:\n  type: Y---*/",
+        "/*---negative:\n  phase: parse\n  type: X\nnegative:\n  phase: runtime---*/",
+        "/*---negative:\n  phase: \\A\t\0\r\u{1}\u{301}\"\u{7f}\u{200b}X---*/",
+        "/*---flags: a\nflags: b\nflags: c---*/",
+        "/*---flags : nope\nflags:\n  - ok\n  -\n  - ignored---*/",
+        "/*---features: [x, , ' ', '', \u{3000}\n\t- y\r\n]---*/",
+        "/*---negative:\n  phase: parseX\n  type: E---*/",
+        "/*---flags: [a, b\n  c---*/", "pre/*-----*/flags: x---*/",
+        "/*---flags: [x] # ignored\n  features: [x]---*/",
+        "/*---negative:\n  phase: parse\n  type: E\n  phase : runtime---*/",
+        "/*---flags:\n \n - \"\"\n\t- x---*/",
+        "//c\r'use strict'", "/* */ //hi\n\u{3000}\"use strict\"", "/*/",
+        "/*---negative:\n  type: E\n  phase:\n---*/",
+        "/*---flags: [a # hidden,b#visible, c # x, 'd']---*/'use strict'",
+    ];
     for (i, s) in inputs.iter().enumerate() {
+        check_text(s);
         println!(
             "pub fn test_meta_{i}() -> bool:\n\tlet s={}\n\tvar r: FixedArray[u32,96]=fixed_new()",
             bytes(s)
@@ -236,6 +258,7 @@ fn vectors() {
             "\tif t262_opens_strict(s)!={}: return false",
             meta::opens_strict(s)
         );
+        println!("\tif not t262_check_pages(s): return false");
         println!("\tlet n=t262_parse(s:,edit rows: r.as_mut_slice())");
         match meta::parse(s) {
             Err(e) => {

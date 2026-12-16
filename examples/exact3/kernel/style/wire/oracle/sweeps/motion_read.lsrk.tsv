@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+motion_read.lsrk	12	1	not	(removed)	refused	7	if not raw: return ks_wire_float(s:,p:)
+motion_read.lsrk	14	1	(bits&0x7fffffff)>0x7f800000	true	refused	7	if (bits&0x7fffffff)>0x7f800000: return u32_to_f64(bits|0x400000)
+motion_read.lsrk	22	1	<	<=	refused	0	for i in start..<used: curves[i]=0.0
+motion_read.lsrk	24	1	6==tag	true	refused	7	if 6==tag:
+motion_read.lsrk	24	1	6==tag	false	refused	7	if 6==tag:
+motion_read.lsrk	28	1	tag==8	false	refused	7	else if tag==8:
+motion_read.lsrk	33	1	<	<=	refused	0	for i in 0..<(stops*2):
+motion_read.lsrk	39	1	==	!=	refused	7	if tag==7:
+motion_read.lsrk	39	1	tag==7	false	refused	7	if tag==7:
+motion_read.lsrk	42	1	<	<=	refused	0	for i in 0..<width:
+motion_read.lsrk	61	1	false	true	refused	7	ks_wire_read_curve(raw: false,s:,edit p:,edit curves:,edit used: nc)
+motion_read.lsrk	73	1	motion_property_is_color(prop)	true	refused	7	if motion_property_is_color(prop):
+motion_read.lsrk	76	1	paired	true	refused	7	if paired:
+motion_read.lsrk	94	1	==	!=	refused	7	if mode==1:
+motion_read.lsrk	94	1	mode==1	true	refused	7	if mode==1:
+motion_read.lsrk	98	1	mode==0	false	refused	7	else if mode==0:
+motion_read.lsrk	105	1	==	!=	refused	7	ks_wire_read_curve(raw: mode==2,s:,edit p:,edit curves: curves.as_mut_slice(),edit used: nc)
+motion_read.lsrk	116	1	==	!=	refused	7	else if mode==0:
+motion_read.lsrk	116	1	mode==0	true	refused	7	else if mode==0:
+motion_read.lsrk	116	1	mode==0	false	refused	7	else if mode==0:
+motion_read.lsrk	121	1	error!=0	false	refused	7	if error!=0: return error
+motion_read.lsrk	132	1	a.paused	true	refused	7	if a.paused: rows[start+7]=1.0
+motion_read.lsrk	143	1	<	<=	refused	0	for i in 0..<curves_size:
+motion_read.lsrk	154	1	!=	==	refused	7	if result!=0: return result
+motion_read.lsrk	157	1	mode!=2	true	refused	7	if mode!=2:
+motion_read.lsrk	157	1	mode!=2	false	refused	6	if mode!=2:
+motion_read.lsrk	158	1	not	(removed)	refused	7	if not ks_reader_bytes(edit r: reader,n: 1): return 12
+motion_read.lsrk	158	1	not ks_reader_bytes(edit r: reader,n: 1)	true	refused	7	if not ks_reader_bytes(edit r: reader,n: 1): return 12
+motion_read.lsrk	161	1	rows.len<required	false	refused	7	if rows.len<required:
+motion_read.lsrk	172	1	not	(removed)	refused	7	if not ks_reader_bytes(edit r: reader,n: step): return 12
+motion_read.lsrk	174	1	err!=0	true	refused	7	if err!=0: break
+motion_read.lsrk	175	1	mode!=2	false	refused	6	if mode!=2:
+motion_read.lsrk	175	1	!=	==	refused	7	if mode!=2:
+motion_read.lsrk	176	1	==	!=	SURVIVED	7	let code=ks_wire_motion_validation(animation: mode==1,checks: checks.as_slice().take(count))
+motion_read.lsrk	177	1	!=	==	refused	7	if code!=0:
+motion_read.lsrk	177	1	code!=0	false	refused	7	if code!=0:
+motion_read.lsrk	177	1	code!=0	true	refused	7	if code!=0:
+motion_read.lsrk	180	1	as_u64(reader.pos)!=d[0] or used!=required	true	refused	7	if as_u64(reader.pos)!=d[0] or used!=required: return 12
+motion_read.lsrk	180	1	as_u64(reader.pos)!=d[0] or used!=required	false	SURVIVED	7	if as_u64(reader.pos)!=d[0] or used!=required: return 12
+motion_read.lsrk	180	1	!=	==	refused	7	if as_u64(reader.pos)!=d[0] or used!=required: return 12

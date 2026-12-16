@@ -59,12 +59,11 @@ counter. The optimized K path took about nine times as long on this shared
 machine. The test has no independent noise control or integrated timing.
 It provides no evidence for replacing shipping Rust.
 
-## Verification and failure handling
+## Initial verification and failure handling
 
-[Observed] On the compiler identified in [evidence.json](evidence.json),
-the three production files verified with 152 of 329 local sites approved
-and 177 residual runtime checks. The combined production Wasm module
-had 375 approvals and 358 residual checks. The 178 lead vectors and
+[Observed] Before the independent audit, the three original files verified
+with 152 of 329 local sites approved and 177 residual runtime checks.
+The combined production Wasm module had 375 approvals and 358 residual checks. The 178 lead vectors and
 four private protocol tests passed with the 218 additional replays
 on optimized native, forced-check ASan/UBSan and Pilot. Wasm compared
 all 396 vector results. The generated sweep covered a million trials
@@ -116,9 +115,9 @@ status or rung. The excerpt row now names the session lookup and disk read.
 There is no floating-point parameter or Rust overflow-mode switch in these
 operations. The diff writer sizes loans exactly. The boundary tests exercise
 one word short, exact capacity and the first size beyond a u32 length.
-The shared adapter still has no way to deliver a field longer than one
-loan. [NOTES.md](NOTES.md) describes the required lead interface. No claim
-is made about arbitrary host-sized inputs.
+At that point the shared adapter could deliver only a single u32 loan.
+The group adapter implemented after the independent audit addresses
+this limit. [NOTES.md](NOTES.md) describes the lead integration steps.
 
 [Observed] The initial full check on this pin exited 1. Both suites and
 their recovery batches returned 101, with identical unsuccessful cases.
@@ -163,5 +162,41 @@ recovery batches. No threshold, inventory, profile or assertion changed.
 on each side. Both runs returned 101 from Cargo and passed all 33 required
 and 19 dependent tests. Recovery completed 515 outstanding cases after
 identifying the abort. The two runs had identical outcomes across all
-2,394 Contract tests. The evidence includes the earlier two-worker delta,
-and the full two-worker logs remain in the lane's scratch directory.
+2,394 Contract tests. Commit `f0ee9eb447` records the earlier two-worker delta in
+`previous_integration`. The current evidence covers the new full run.
+
+## Independent audit follow-up
+
+[Observed] The six new long-line vectors distinguish the wrong end of
+the displayed window on three columns. With the original body all six
+match the Rust output. The [response](AUDIT-RESPONSE.md) identifies the
+test and mutation by name. The group had previously documented a limit
+at one u32 loan. It now stages a fourth native library and group-local
+adapters that also consume and publish windowed data. Only the standalone
+lead installer still requires adoption of this change.
+
+[Observed] A first 20,000-step test bound was too small for the 1,002-line
+formatter vector when only seven bytes could be borrowed at a time.
+It failed on all three test arms. With a 100,000-step test bound the
+unchanged renderer passed that vector. Production has no such step bound.
+The first paged control shortened both the hunk header and the last line.
+The probe now marks only the final signed line. The first supplemental
+harvest inserted the quotes before five existing records, so the exact
+comparison failed. Appending after every original call preserves their
+numbering and the cap and diff replay sources.
+
+[Observed] The one-sided diff path processes data by window. For a
+two-sided diff, the memory loan is a flat host vector of u64 cells.
+Each reply can request four reads and a contiguous write of up to four
+cells. Unwritten cells read as zero. K computes all of the addresses.
+This deliberately trades more adapter calls for an unbounded number of
+windows, subject to available host storage. The old excerpt benchmark
+covers the ordinary path only. No throughput claim is made for the
+segmented path.
+
+
+[Observed] I copied the four modules, shared declarations and the three
+referenced base files into an empty directory and unset `RUST_TREE`,
+`EXACT3_BASE`, `KPORT` and `LANE_ROOT`. Starting with an empty Laser cache,
+each release build produced its static library with Lean checking enabled.
+The four builds reported the same counts as the integrated group check.

@@ -25,6 +25,8 @@ printf '%s\n' "$K_PIN" >"$S/run-pin"
 sha256sum "$LASER" "$LASER_LEAN_CHECK" >"$S/tools.sha256"
 cat $(cat sources.order) >"$S/device.lsrk"
 python3 oracle/base.py | tee "$S/base.log"
+# Recorded kmutate sweeps stand only while their hashes and pin hold.
+python3 oracle/sweeps.py | tee "$S/sweeps.log"
 bash oracle/check-native.sh
 if [[ "${1:-}" == build ]]; then exit 0; fi
 EXACT3_PIN="${EXACT3_PIN:-$(git -C "$RUST_TREE" rev-parse HEAD)}"
@@ -38,8 +40,12 @@ if [[ "${1:-}" == bench ]]; then
     "$(type -P time)" -f 'joint_peak_rss_kib=%M' "$S/bench" 2>&1 | tee "$S/bench.log"
     exit
 fi
-cargo test --offline --locked --manifest-path "$R/Cargo.toml" 2>&1 | tee "$S/stock.log"
-cargo test --offline --locked --manifest-path "$R/../web/fixture/Cargo.toml" 2>&1 | tee "$S/stock-web.log"
+# The stock suites are the control: a stock failure does not stop the
+# check, and evidence.py requires the integrated suites to give the same
+# outcome for every test, by name (WORKAROUNDS item 7).
+cargo test --no-fail-fast --offline --locked --manifest-path "$R/Cargo.toml" >"$S/stock.log" 2>&1 || true
+cargo test --no-fail-fast --offline --locked --manifest-path "$R/../web/fixture/Cargo.toml" >"$S/stock-web.log" 2>&1 || true
+grep -E '^test result|^error' "$S/stock.log" "$S/stock-web.log"
 python3 oracle/harvest.py >"$S/harvest.log"
 cargo build --offline --locked --manifest-path "$R/Cargo.toml" --lib
 rustc --edition 2021 -O oracle/vectors.rs --extern exact_gpu_device="$CARGO_TARGET_DIR/debug/libexact_gpu_device.rlib" -o "$S/vectors-bin"
@@ -68,7 +74,8 @@ done
 for pid in "${pids[@]}"; do wait "$pid"; done
 python3 oracle/arms.py large
 python3 oracle/mutate.py | tee "$S/mutations.log"
-bash oracle/adapter/run.sh 2>&1 | tee "$S/adapter.log"
+bash oracle/adapter/run.sh >"$S/adapter.log" 2>&1 || true
+grep -E '^test result|^error' "$S/adapter.log"
 bash oracle/adapter/native.sh
 python3 oracle/adapter/bypass.py | tee "$S/bypass.log"
 bash shared/check.sh 2>&1 | tee "$S/shared.log"

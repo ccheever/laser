@@ -25,8 +25,8 @@ fn run(arm: usize) -> (u128, u64) {
         } else {
             let mut ready = input.to_vec();
             if arm == 1 {
-                let mut nodes = vec![0; ready.len() * 6];
-                let n = k::rc_wait_drain(&mut ready, &mut nodes).unwrap() as usize;
+                let count = ready.len() as u32;
+                let n = k::rc_wait_drain(&mut ready, count).unwrap() as usize;
                 assert!(n <= ready.len());
                 ready.truncate(n);
             } else {
@@ -41,6 +41,10 @@ fn run(arm: usize) -> (u128, u64) {
     (start.elapsed().as_nanos(), digest)
 }
 fn main() {
+    if let Some(arm) = std::env::args().nth(1) {
+        println!("{}", run(arm.parse().unwrap()).1);
+        return;
+    }
     println!("sample,first,rust_ns,k_ns,flat_ns,digest");
     for i in 0..24 {
         let mut result = [(0, 0); 3];

@@ -1,0 +1,80 @@
+fn gc_looks_types(case_id: u32) -> bool:
+	var state=gc_looks_catalog()
+	var graph=gds_graph()
+	var words: FixedArray[u64,256]=fixed_new()
+	var heap: FixedArray[u8,64]=fixed_new()
+	var index: FixedArray[u64,12]=fixed_new()
+	var text: FixedArray[u8,8]=fixed_new()
+	var rows: FixedArray[GcPublicationType,5]=fixed_new()
+	var log: FixedArray[u8,8]=fixed_new()
+	let bad: u32=4294967295
+	let zero=gc_looks_reader(state:, rows: rows.as_slice(), graph:, words: words.as_slice(), heap: heap.as_slice(), published: bad, requested: bad)
+	if zero!=0: return false
+	if gc_looks_registered(state:, edit index: index.as_mut_slice(), edit text: text.as_mut_slice(), name: b"z")!=bad: return false
+	if case_id==1: state.sealed=true
+	if case_id==2: state.count=6
+	var codec: u32=5
+	if case_id==3: codec=0
+	var input: FixedArray[u8,1]=fixed_new()
+	input[0]=3
+	if case_id==4: input[0]=255
+	let first=gc_looks_register(edit state:, edit index: index.as_mut_slice(), edit text: text.as_mut_slice(), edit rows: rows.as_mut_slice(), name: b"z", edit graph:, edit words: words.as_mut_slice(), edit heap: heap.as_mut_slice(), wire: input.as_slice(), names: b"", types: b"", codec:)
+	if case_id!=0: return first==bad and graph.shapes==0
+	if first!=0 or graph.shapes!=1: return false
+	for i in 0..<4:
+		var decoder: u32=5
+		var name: FixedArray[u8,1]=fixed_new()
+		name[0]=122
+		if i==0: name[0]=97
+		if i==1: decoder=9
+		if i==2: input[0]=9
+		if i==3: input[0]=3
+		let at=gc_looks_register(edit state:, edit index: index.as_mut_slice(), edit text: text.as_mut_slice(), edit rows: rows.as_mut_slice(), name: name.as_slice(), edit graph:, edit words: words.as_mut_slice(), edit heap: heap.as_mut_slice(), wire: input.as_slice(), names: b"", types: b"", codec: decoder)
+		if i<3 and at!=i+1: return false
+		if i==3 and at!=0: return false
+	if graph.shapes!=4 or state.count!=4 or state.names!=2: return false
+	if not gc_looks_freeze(edit state:, index: index.as_slice(), rows: rows.as_slice()): return false
+	if gc_looks_registered(state:, edit index: index.as_mut_slice(), edit text: text.as_mut_slice(), name: b"a")!=1: return false
+	if gc_looks_sidecar(state:, rows: rows.as_slice(), graph:, words: words.as_slice(), declaration: 3, edit dst: log.as_mut_slice())!=1 or log[0]!=9: return false
+	for i in 0..<5:
+		let answer=gc_looks_reader(state:, rows: rows.as_slice(), graph:, words: words.as_slice(), heap: heap.as_slice(), published: 0, requested: i)
+		if i==0 and answer!=21474836481: return false
+		if i==1 and answer!=0: return false
+		if i==2 and answer!=38654705665: return false
+		if i==3 and answer!=2: return false
+		if i==4 and answer!=9: return false
+	let old=rows[3]
+	state=gc_looks_catalog()
+	index[0]=0
+	index[1]=0
+	let copy=gc_looks_rebind(edit state:, edit index: index.as_mut_slice(), edit text: text.as_mut_slice(), edit rows: rows.as_mut_slice(), name: b"z", graph:, words: words.as_slice(), old:)
+	return copy==0 and rows[0].codec==5 and rows[0].node==old.node and rows[0].shape==old.shape
+
+pub fn test_gc_looks_types() -> bool:
+	for i in 0..<5:
+		if not gc_looks_types(case_id: i): return false
+	return true
+
+// A full directory may return an existing slot. A sealed one cannot
+// bind even a duplicate. Failed insertion must leave the graph alone.
+pub fn test_gc_looks_types_full() -> bool:
+	var state=gc_looks_catalog()
+	var graph=gds_graph()
+	var words: FixedArray[u64,100]=fixed_new()
+	var heap: FixedArray[u8,16]=fixed_new()
+	var index: FixedArray[u64,9]=fixed_new()
+	var text: FixedArray[u8,1]=fixed_new()
+	var rows: FixedArray[GcPublicationType,1]=fixed_new()
+	for i in 0..<7:
+		var codec: u32=1
+		if i==2: codec=2
+		if i==3: codec=0
+		if i==4: state.count=2
+		if i==5:
+			state.count=1
+			if not gc_looks_freeze(edit state:, index: index.as_slice(), rows: rows.as_slice()): return false
+		let at=gc_looks_register(edit state:, edit index: index.as_mut_slice(), edit text: text.as_mut_slice(), edit rows: rows.as_mut_slice(), name: b"q", edit graph:, edit words: words.as_mut_slice(), edit heap: heap.as_mut_slice(), wire: b"\x00", names: b"", types: b"", codec:)
+		if i<2 and at!=0: return false
+		if i>=2 and at!=4294967295: return false
+		if graph.shapes!=1 or graph.words!=20 or state.names!=1: return false
+	return true

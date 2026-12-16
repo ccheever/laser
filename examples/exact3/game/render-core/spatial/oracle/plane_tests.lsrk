@@ -1,0 +1,12 @@
+// A valid plane can select a finite high corner when its low peer
+// is NaN. Rust max keeps the finite magnitude for the error bound.
+pub fn test_rc_nan_extent() -> bool:
+	facets no_gc, fuel
+	var m: FixedArray[u32,16]=fixed_new()
+	for i in 0..<4: m[i*5]=0x3f800000
+	var p: FixedArray[u64,54]=fixed_new()
+	if not rc_planes(m: m.as_slice(),edit dst: p.as_mut_slice()): return false
+	let b=RcBox3(lo_x: 0x7fc12345,lo_y: 0,lo_z: 0,hi_x: 0xc0000000,hi_y: 0,hi_z: 0)
+	if not rc_outside(planes: p.as_slice(),b:): return false
+	let other=RcBox3(lo_x: 0x7fc12345,lo_y: 0xc0000000,lo_z: 0,hi_x: 0,hi_y: 0xc0000000,hi_z: 0)
+	return rc_outside(planes: p.as_slice(),b: other)

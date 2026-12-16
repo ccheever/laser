@@ -346,6 +346,9 @@ fn path_cases() {
     }
 }
 fn main() {
+    if wrap_mode() {
+        return;
+    }
     boundary_cases();
     for param in ["capture_p", "p"] {
         case(&format!("component A\n  state x = 0\n  action go({param}: number)\n    x = 0\n  after \"go\" \"reflexive\"\n    expect {param} == {param}\n  view\n    text \"a\"\n"), 50000, false);
@@ -425,6 +428,8 @@ fn main() {
     }
     generated_systems();
     name_cases();
+    debug_cases();
+    wrap_cases();
 }
 
 // Added after the kmutate pass on 91ed8193 and kept last so the numbers
@@ -517,6 +522,7 @@ fn linear(rows: Vec<LinearIneq>, mut left: usize) {
     t.cells[66] = t.text("x");
     t.cells[73] = left as u32;
     t.cells[74] = ((left as u64) >> 32) as u32;
+    t.cells[78] = WRAP.load(std::sync::atomic::Ordering::Relaxed) as u32;
     // Debug overflow checks panic; the panic message is the result.
     let run = std::panic::catch_unwind(move || {
         let weights = reference::solve_farkas(&rows, &mut left);
@@ -595,6 +601,45 @@ fn generated_linear() {
     };
     linear(vec![iq(&[("x", 1)], -1), iq(&[("x", -(1 << 126)), ("y", -1)], 0), iq(&[("x", -(1 << 126)), ("y", 1)], 0)], 50000);
     linear(vec![iq(&[("x", -2)], 0), iq(&[("y", 42535295865117307932921825928971026432)], -3), iq(&[("y", -864691128455135232)], 2305843009213693952), iq(&[("x", 15), ("y", -1)], 0), iq(&[("x", 7), ("x", 1152921504606846977), ("x", 192)], 0)], 50000);
+}
+// Overflow checks follow the build. `harvest wrap`, built with the `wrap`
+// profile (overflow-checks off), appends the linear systems again with
+// request cell 78 set, where Rust wraps; the default build panics there.
+static WRAP: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+fn wrap_mode() -> bool {
+    if std::env::args().nth(1).as_deref() != Some("wrap") {
+        return false;
+    }
+    let wraps = std::panic::catch_unwind(|| std::hint::black_box(i128::MAX) + std::hint::black_box(1)).is_ok();
+    assert!(wraps, "`harvest wrap` needs a build without overflow checks");
+    WRAP.store(true, std::sync::atomic::Ordering::Relaxed);
+    extra();
+    generated_linear();
+    wrap_cases();
+    true
+}
+// Each overflow site on both sides: a duplicate term whose sum overflows,
+// pivots of i128::MIN against positive pivots with gcd 1, 2 and 2^126, and
+// bound inference whose -rhs, - c, - 1 or -c overflows.
+fn wrap_cases() {
+    let iq = |terms: &[(&str, i128)], rhs| LinearIneq {
+        terms: terms.iter().map(|(s, c)| (s.to_string(), *c)).collect(),
+        rhs,
+    };
+    let min = i128::MIN;
+    linear(vec![iq(&[("x", i128::MAX), ("x", 1)], 0)], 50000);
+    linear(vec![iq(&[("x", i128::MAX), ("x", 1), ("x", 1)], -1), iq(&[("x", 1)], -1)], 50000);
+    linear(vec![iq(&[("x", min + 1), ("x", -1)], 3), iq(&[("x", 2)], -4)], 50000);
+    for cp in [1, 2, 6, 1 << 126, i128::MAX] {
+        linear(vec![iq(&[("x", min)], 5), iq(&[("x", cp)], -2)], 50000);
+        linear(vec![iq(&[("x", cp)], 1), iq(&[("x", min), ("y", 1)], -7), iq(&[("y", -1)], 0)], 50000);
+    }
+    for rhs in [min, min + 1, -1, 0, 1, i128::MAX] {
+        for c in [min, min + 1, -2, -1] {
+            linear(vec![iq(&[("x", c)], rhs)], 50000);
+        }
+    }
+    linear(vec![iq(&[("x", -1)], min), iq(&[("x", min)], -3), iq(&[("x", 1)], 9)], 50000);
 }
 fn extra() {
     let iq = |terms: &[(&str, i128)], rhs| LinearIneq {
@@ -793,5 +838,69 @@ fn name_cases() {
             Ok(v) => record(request(&e, c, p, &caps, 50000, 0), answer(v)),
             Err(_) => eprintln!("name_cases {name:?} cycle: Rust panics"),
         }
+    }
+}
+
+// The CacheKey hashes format!("{:?}") of the component and the property.
+// Request op 5 renders that text alone, from the tape the adapter writes,
+// so each vector compares K's text with Rust's byte for byte. Floats and
+// strings sit on each side of every guard of cc_f64 and the escape table;
+// seeded values (oracle/arb.rs) reach every variant and field.
+include!("arb.inc");
+fn debug_vector(kind: u32, tape: Vec<u8>, text: String) {
+    let mut t = Tape::new(5);
+    t.cells[65] = kind;
+    t.raw = tape;
+    record(t.finish(), text.into_bytes());
+}
+fn debug_component(c: &Component) {
+    let mut tape = vec![];
+    c.put(&mut tape);
+    debug_vector(0, tape, format!("{c:?}"));
+}
+fn debug_property(p: &PropertyDecl) {
+    let mut tape = vec![];
+    p.put(&mut tape);
+    debug_vector(1, tape, format!("{p:?}"));
+}
+fn debug_cases() {
+    use contract_syntax::{PropertyLine, PropertyTest, PropertyValue, Span};
+    for s in [include_str!("fixture0.txt"), include_str!("fixture2.txt")] {
+        let f = contract_syntax::parse(s).unwrap();
+        debug_component(&f.components[0]);
+        debug_property(&f.components[0].properties[0]);
+    }
+    let span = Span::at(1, 2, 3, 4);
+    let line = |test| PropertyLine {
+        span,
+        form: PropertyForm::Hold { name: "x".into(), test },
+    };
+    for chunk in arb_floats().chunks(6) {
+        debug_property(&PropertyDecl {
+            span,
+            kind: PropertyKind::Always,
+            name: "floats".into(),
+            lines: chunk
+                .iter()
+                .map(|&x| line(PropertyTest::Equal(PropertyValue::Number(x))))
+                .collect(),
+        });
+    }
+    let mut texts: Vec<String> = ARB_TEXT.iter().map(|s| s.to_string()).collect();
+    texts.push((0u8..128).map(char::from).collect());
+    for chunk in texts.chunks(4) {
+        debug_property(&PropertyDecl {
+            span: Span::at(u32::MAX, 0, u32::MAX, 0),
+            kind: PropertyKind::After(chunk[0].clone()),
+            name: chunk.concat(),
+            lines: vec![PropertyLine {
+                span,
+                form: PropertyForm::OnlyWrites(chunk.to_vec()),
+            }],
+        });
+    }
+    for seed in 0..24 {
+        debug_property(&PropertyDecl::arb(&mut ArbRng::new(seed, 4), 0));
+        debug_component(&Component::arb(&mut ArbRng::new(seed, 2), 0));
     }
 }

@@ -1,0 +1,33 @@
+from "byte_pages.lsrk" import AtBytePage, at_page_add, at_page_find, at_page_take
+
+@export_abi
+pub fn test_at_pages_crossing() -> bool:
+	facets fuel
+	var p: Arena[AtBytePage]=arena_new(0)
+	if at_page_find(pages: p, offset: 0)!=0xffffffff: return false
+	if at_page_add(edit pages: p, start: 1, length: 2, handle: 0): return false
+	if at_page_add(edit pages: p, start: 0, length: 0, handle: 1): return false
+	if at_page_add(edit pages: p, start: 0, length: 1, handle: 0xffffffff): return false
+	if not at_page_add(edit pages: p, start: 0, length: 4294967295, handle: 0): return false
+	if at_page_add(edit pages: p, start: 4294967296, length: 1, handle: 1): return false
+	if at_page_add(edit pages: p, start: 4294967294, length: 1, handle: 1): return false
+	if not at_page_add(edit pages: p, start: 4294967295, length: 2, handle: 7): return false
+	if at_page_add(edit pages: p, start: 1, length: 1, handle: 0): return false
+	if not at_page_add(edit pages: p, start: 4294967297, length: 1, handle: 5): return false
+	if at_page_find(pages: p, offset: 0)!=0 or at_page_find(pages: p, offset: 4294967294)!=0: return false
+	if at_page_find(pages: p, offset: 4294967295)!=1 or at_page_find(pages: p, offset: 4294967296)!=1: return false
+	if at_page_find(pages: p, offset: 4294967297)!=2 or at_page_find(pages: p, offset: 4294967298)!=0xffffffff: return false
+	let q=p.at(1)
+	if q.handle!=7 or at_page_take(page: q, offset: 4294967294, remaining: 8)!=0: return false
+	if at_page_take(page: q, offset: 4294967295, remaining: 1)!=1: return false
+	if at_page_take(page: q, offset: 4294967295, remaining: 3)!=2: return false
+	if at_page_take(page: q, offset: 4294967296, remaining: 2)!=1: return false
+	return at_page_take(page: q, offset: 4294967297, remaining: 6)==0
+
+@export_abi
+pub fn test_at_pages_overflow() -> bool:
+	facets fuel
+	var p: Arena[AtBytePage]=arena_new(0)
+	if not p.push(AtBytePage(start: 0xfffffffffffffffd, length: 1, handle: 9)): return false
+	if at_page_add(edit pages: p, start: 0xfffffffffffffffe, length: 2, handle: 0): return false
+	return at_page_add(edit pages: p, start: 0xfffffffffffffffe, length: 1, handle: 0)

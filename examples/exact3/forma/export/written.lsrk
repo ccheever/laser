@@ -1,0 +1,203 @@
+// The four-byte prefix is a type index. The two following tape nodes
+// are the DTCG value and the exact attributes, including an empty object.
+fn forma_ex_uint(edit dst: Slice[u8],pos,v: u32) -> u32:
+	if pos>dst.len or dst.len-pos<16: return FORMA_SHORT
+	var p=forma_write(edit dst:,pos:,v: 9)
+	p=forma_write(edit dst:,pos: p,v: pos+16)
+	p=forma_write(edit dst:,pos: p,v:)
+	return forma_write(edit dst:,pos: p,v: 0)
+
+fn forma_ex_measure(x: f64,unit: Slice[u8],edit dst: Slice[u8],pos: u32) -> u32:
+	var p=forma_ex_container(edit dst:,pos:,tag: 3)
+	p=forma_ex_attribute(key: b"unit",value: unit,edit dst:,pos: p)
+	p=forma_ex_key(edit dst:,pos: p,s: b"value")
+	p=forma_ex_float(edit dst:,pos: p,x:)
+	return forma_ex_done(edit dst:,at: pos,pos: p)
+
+// Length packet = [kind, magnitude or folded residual, authored text].
+// Absent vocabulary sizes and unmatched bases use the neutral 1px.
+fn forma_ex_length(s: Slice[u8],row: u32,edit dst: Slice[u8],pos: u32) -> u32:
+	let kind=as_u32(s.read_u64_le(row+16))
+	let v=forma_ex_next(s:,at: row,n: 1)
+	var x: f64=1.0
+	if forma_ex_num(s:,at: v): x=forma_ex_number(s:,at: v)
+	if kind==1: return forma_ex_measure(x:,unit: b"rem",edit dst:,pos:)
+	if kind==2: x=x*FORMA_EXPORT_ROOT_PX
+	return forma_ex_measure(x:,unit: b"px",edit dst:,pos:)
+
+fn forma_ex_loss(s: Slice[u8],row: u32,edit dst: Slice[u8],pos: u32) -> u32:
+	if s.read_u64_le(row+16)<2: return pos
+	return forma_ex_member(s:,at: forma_ex_next(s:,at: row,n: 2),key: b"lossy",edit dst:,pos:)
+
+fn forma_ex_font(s: Slice[u8],at: u32,edit tmp: Slice[u8],edit dst: Slice[u8],pos: u32) -> u32:
+	facets no_gc, fuel
+	if s.read_u32_le(at)==7: return forma_ex_string(edit dst:,pos:,s: b"system-ui")
+	let n=forma_export_members(s: s.tail(at+8).take(forma_ex_end(s:,at:)-at-8),edit dst: tmp)
+	if n==FORMA_SHORT: return n
+	if tmp.read_u32_le(0)==n-4: return forma_ex_string(edit dst:,pos:,s: tmp.tail(4).take(n-4))
+	var i: u32=0
+	var p=forma_ex_container(edit dst:,pos:,tag: 1)
+	while i<n:
+		let len=tmp.read_u32_le(i)
+		p=forma_ex_string(edit dst:,pos: p,s: tmp.tail(i+4).take(len))
+		i+=4+len
+	return forma_ex_done(edit dst:,at: pos,pos: p)
+
+fn forma_ex_typography(s: Slice[u8],row: u32,edit tmp: Slice[u8],edit dst: Slice[u8],pos: u32) -> u32:
+	let size=row+8
+	let weight=forma_ex_next(s:,at: row,n: 1)
+	let line=forma_ex_next(s:,at: row,n: 2)
+	let family=forma_ex_next(s:,at: row,n: 3)
+	let style=forma_ex_next(s:,at: row,n: 4)
+	let light=s.read_u32_le(weight)==7
+	let auto_line=s.read_u32_le(line)==7
+	let generic=s.read_u32_le(family)==7
+	var leading: f64=1.2
+	var saved=false
+	if not auto_line:
+		let parsed=num_parse_f64(s.tail(line+8).take(forma_ex_end(s:,at: line)-line-8))
+		if parsed.status==0: leading=f64_from_bits(parsed.bits)
+		else: saved=true
+	var p=forma_ex_container(edit dst:,pos:,tag: 3)
+	p=forma_ex_key(edit dst:,pos: p,s: b"fontFamily")
+	p=forma_ex_font(s:,at: family,edit tmp:,edit dst:,pos: p)
+	p=forma_ex_key(edit dst:,pos: p,s: b"fontSize")
+	p=forma_ex_length(s:,row: size,edit dst:,pos: p)
+	p=forma_ex_key(edit dst:,pos: p,s: b"fontWeight")
+	if light: p=forma_ex_uint(edit dst:,pos: p,v: 400)
+	else: p=forma_dt_dump(s:,at: weight,pos: p,edit dst:)
+	p=forma_ex_key(edit dst:,pos: p,s: b"letterSpacing")
+	p=forma_ex_measure(x: 0.0,unit: b"px",edit dst:,pos: p)
+	p=forma_ex_key(edit dst:,pos: p,s: b"lineHeight")
+	p=forma_ex_float(edit dst:,pos: p,x: leading)
+	p=forma_ex_done(edit dst:,at: pos,pos: p)
+	let exact=p
+	p=forma_ex_container(edit dst:,pos: p,tag: 3)
+	if s.read_u32_le(style)==6: p=forma_ex_member(s:,at: style,key: b"fontStyle",edit dst:,pos: p)
+	if saved: p=forma_ex_member(s:,at: line,key: b"leading",edit dst:,pos: p)
+	p=forma_ex_loss(s:,row: size,edit dst:,pos: p)
+	if light or auto_line or generic:
+		p=forma_ex_key(edit dst:,pos: p,s: b"unsaid")
+		let array=p
+		p=forma_ex_container(edit dst:,pos: p,tag: 1)
+		if light: p=forma_ex_string(edit dst:,pos: p,s: b"fontWeight")
+		if auto_line: p=forma_ex_string(edit dst:,pos: p,s: b"lineHeight")
+		if generic: p=forma_ex_string(edit dst:,pos: p,s: b"fontFamily")
+		p=forma_ex_done(edit dst:,at: array,pos: p)
+	return forma_ex_done(edit dst:,at: exact,pos: p)
+
+@export_abi
+pub fn forma_export_written(s: Slice[u8],edit tmp: Slice[u8],edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	let kind=as_u32(s.read_u64_le(20))
+	let at=forma_ex_next(s:,at: 4,n: 1)
+	if kind==0: return 0
+	var p=forma_write(edit dst:,pos: 0,v: kind)
+	if kind==4: return forma_ex_typography(s:,row: at,edit tmp:,edit dst:,pos: p)
+	if kind==5: return forma_ex_layers(s:,at:,edit dst:,pos: p)
+	var lost=false
+	if kind==1: p=forma_ex_length(s:,row: at,edit dst:,pos: p)
+	if kind==2: p=forma_dt_dump(s:,at:,pos: p,edit dst:)
+	if kind==3: p=forma_ex_font(s:,at:,edit tmp:,edit dst:,pos: p)
+	if kind==6: p=forma_ex_measure(x: forma_ex_number(s:,at:),unit: b"ms",edit dst:,pos: p)
+	if kind==7:
+		var curve: FixedArray[u8,32]=fixed_new()
+		let n=forma_export_curve(s: s.tail(at+8).take(forma_ex_end(s:,at:)-at-8),edit dst: curve.as_mut_slice())
+		lost=n==0
+		if lost:
+			let used=forma_ex_curve(a: 0.0,b: 0.0,c: 1.0,edit dst: curve.as_mut_slice())
+		let array=p
+		p=forma_ex_container(edit dst:,pos: p,tag: 1)
+		for i in 0..<4:
+			p=forma_ex_float(edit dst:,pos: p,x: f64_from_bits(curve.as_slice().read_u64_le(i*8)))
+		p=forma_ex_done(edit dst:,at: array,pos: p)
+	let exact=p
+	p=forma_ex_container(edit dst:,pos: p,tag: 3)
+	if lost: p=forma_ex_member(s:,at:,key: b"lossy",edit dst:,pos: p)
+	if kind==1: p=forma_ex_loss(s:,row: at,edit dst:,pos: p)
+	return forma_ex_done(edit dst:,at: exact,pos: p)
+
+fn forma_ex_flag(key: Slice[u8],edit dst: Slice[u8],pos: u32) -> u32:
+	let v=forma_ex_key(edit dst:,pos:,s: key)
+	let p=forma_ex_container(edit dst:,pos: v,tag: 8)
+	return forma_ex_done(edit dst:,at: v,pos: p)
+
+fn forma_ex_black(edit dst: Slice[u8],pos: u32) -> u32:
+	var p=forma_ex_container(edit dst:,pos:,tag: 3)
+	p=forma_ex_attribute(key: b"colorSpace",value: b"srgb",edit dst:,pos: p)
+	p=forma_ex_key(edit dst:,pos: p,s: b"components")
+	let array=p
+	p=forma_ex_container(edit dst:,pos: p,tag: 1)
+	for i in 0..<3: p=forma_ex_uint(edit dst:,pos: p,v: 0)
+	p=forma_ex_done(edit dst:,at: array,pos: p)
+	p=forma_ex_attribute(key: b"hex",value: b"#000000",edit dst:,pos: p)
+	return forma_ex_done(edit dst:,at: pos,pos: p)
+
+fn forma_ex_offset(s: Slice[u8],row,index: u32,key: Slice[u8],edit dst: Slice[u8],pos: u32) -> u32:
+	facets no_gc, fuel
+	var i=row+8
+	let end=forma_ex_end(s:,at: row)
+	for j in 0..<index:
+		if i==end: break
+		i=forma_ex_end(s:,at: i)
+	var x: f64=0.0
+	if i<end:
+		x=1.0
+		if forma_ex_num(s:,at: i): x=forma_ex_number(s:,at: i)
+	let p=forma_ex_key(edit dst:,pos:,s: key)
+	return forma_ex_measure(x:,unit: b"px",edit dst:,pos: p)
+
+fn forma_ex_layers(s: Slice[u8],at: u32,edit dst: Slice[u8],pos: u32) -> u32:
+	facets no_gc, fuel
+	let layers=at+8
+	let end=forma_ex_end(s:,at: layers)
+	let text=s.read_u32_le(end)==8
+	let source=forma_ex_next(s:,at:,n: 2)
+	var i=layers+8
+	let empty=i==end
+	let list=empty or forma_ex_end(s:,at: i)!=end
+	var p=pos
+	if list: p=forma_ex_container(edit dst:,pos: p,tag: 1)
+	var current=false
+	while i<end:
+		let colour=i+8
+		let lengths=forma_ex_next(s:,at: i,n: 1)
+		let inset=forma_ex_next(s:,at: i,n: 2)
+		let row=p
+		p=forma_ex_container(edit dst:,pos: p,tag: 3)
+		p=forma_ex_offset(s:,row: lengths,index: 2,key: b"blur",edit dst:,pos: p)
+		p=forma_ex_key(edit dst:,pos: p,s: b"color")
+		if s.read_u32_le(colour)==7:
+			current=true
+			p=forma_ex_black(edit dst:,pos: p)
+		else: p=forma_dt_dump(s:,at: colour,pos: p,edit dst:)
+		if s.read_u32_le(inset)==8: p=forma_ex_flag(key: b"inset",edit dst:,pos: p)
+		p=forma_ex_offset(s:,row: lengths,index: 0,key: b"offsetX",edit dst:,pos: p)
+		p=forma_ex_offset(s:,row: lengths,index: 1,key: b"offsetY",edit dst:,pos: p)
+		p=forma_ex_offset(s:,row: lengths,index: 3,key: b"spread",edit dst:,pos: p)
+		p=forma_ex_done(edit dst:,at: row,pos: p)
+		if p==FORMA_SHORT: return p
+		i=forma_ex_end(s:,at: i)
+	if list: p=forma_ex_done(edit dst:,at: pos,pos: p)
+	let exact=p
+	p=forma_ex_container(edit dst:,pos: p,tag: 3)
+	if current: p=forma_ex_flag(key: b"currentcolor",edit dst:,pos: p)
+	if text: p=forma_ex_attribute(key: b"kind",value: b"text-shadow",edit dst:,pos: p)
+	if s.read_u32_le(source)==6: p=forma_ex_member(s:,at: source,key: b"lossy",edit dst:,pos: p)
+	else if empty: p=forma_ex_attribute(key: b"lossy",value: b"none",edit dst:,pos: p)
+	return forma_ex_done(edit dst:,at: exact,pos: p)
+
+// A vocabulary can contain case aliases. The first matching spelling
+// determines the result even when it does not hold a number.
+@export_abi
+pub fn forma_export_named_px(s,name: Slice[u8],edit dst: Slice[u64]) -> u32:
+	facets no_gc, fuel
+	var i: u32=12
+	while i<s.len:
+		let key=i+8
+		let v=forma_ex_end(s:,at: key)
+		if forma_edit_ascii(a: s.tail(key+8).take(v-key-8),b: name):
+			if base_float(s: s.tail(v+8).take(forma_ex_end(s:,at: v)-v-8),single: false,edit dst:)==0: return 1
+			return 0
+		i=forma_ex_end(s:,at: i)
+	return 0

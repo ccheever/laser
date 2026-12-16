@@ -1,0 +1,128 @@
+{
+  "compiler": "laser 0.1.0 git=3214567e49a7c269f30b969994aa3e2fde1541a2 source=d0b691ae2ebf924be1a74f5bcc5bb5fd1ba437c63c4567e3c6c717d66f3be666",
+  "followup": {
+    "equivalent": [
+      [
+        "guard.lsrk",
+        "49",
+        "n==LO_ARTIFACTS_NONE",
+        "false"
+      ],
+      [
+        "guard.lsrk",
+        "55",
+        "n==LO_ARTIFACTS_NONE",
+        "false"
+      ]
+    ],
+    "nonprogress": [
+      [
+        "count.lsrk",
+        70,
+        "start<log.len"
+      ],
+      [
+        "evidence.lsrk",
+        10,
+        "i<log.len"
+      ],
+      [
+        "workspaces.lsrk",
+        16,
+        "i<text.len"
+      ]
+    ],
+    "refused": [
+      [
+        "lifetime.lsrk",
+        76,
+        "pos<log.len",
+        "true",
+        1
+      ],
+      [
+        "workspaces.lsrk",
+        39,
+        "path.len>0xffffffff-25",
+        "false",
+        1
+      ]
+    ],
+    "script_sha256": "b59e19e1882f4452ebfc07e8751637729ab03db382756ff9b4ded8461e7e087e",
+    "slow_rechecked": [
+      [
+        "chain.lsrk",
+        12,
+        ">",
+        ">=",
+        1
+      ],
+      [
+        "chain.lsrk",
+        65,
+        "==",
+        "!=",
+        1
+      ],
+      [
+        "evidence.lsrk",
+        19,
+        "!=",
+        "==",
+        1
+      ],
+      [
+        "evidence.lsrk",
+        28,
+        "n!=LO_ARTIFACTS_NONE",
+        "false",
+        1
+      ],
+      [
+        "evidence.lsrk",
+        63,
+        "or",
+        "and",
+        1
+      ],
+      [
+        "evidence.lsrk",
+        72,
+        "not",
+        "(removed)",
+        1
+      ],
+      [
+        "evidence.lsrk",
+        75,
+        "==",
+        "!=",
+        1
+      ],
+      [
+        "runs.lsrk",
+        154,
+        "false",
+        "true",
+        1
+      ]
+    ]
+  },
+  "signature": "0fc319509ed19cc8689cf51015ab1e977eb3902827725b7dd4a3f948cc146de5",
+  "sources": {
+    "cargo.tsv": "88536df72ed4f5f0992d471b1c6510ab3b0d89fac7357c02581f4dde6b5aaf31",
+    "chain.tsv": "a89c94f5ad5a67d635e2aef7e9c2bdfceb51bb5f5a147e066e991aef0b1f0442",
+    "count.tsv": "a20c440e6ede19eee9c1504d1f68314775b6dcb7bcc4e58b77df55c8c8c7b4e7",
+    "discovery.tsv": "66d3b1b6e67a9fa73384fb2309222b4780349d9a09cbad6e77372243d697709c",
+    "evidence.tsv": "6c8efc6c69def0cf6548b817a267921ac2ab8264687d5004e15ffa45a00b8862",
+    "guard.tsv": "637f5fc5add967f263c44a61b12f20ecfcd1e5308994faea968c77a6b89938e4",
+    "key.tsv": "9d69fd4029c5f9b73dfa9c6a69ae901688ba2dac440d83c086f92844ebfbc066",
+    "lifetime.tsv": "e63a477f8f87aafd8b78b6097c4f8aeba69bfb9239cdd993105df520c5f4cc0c",
+    "plan.tsv": "4c3547ef8a804cdfaf06d0566c7b05318734bf080622de9a9a18fc942478c75c",
+    "runs.tsv": "5ee8cb14f32e702d5cf7b2ce5fd623d289e6fba85169c384870e65cad3968f8e",
+    "selectors.tsv": "bbd0df2561146b7e2ddb840289d06e79d4c995da38d20939076d62d003d74a7a",
+    "steps.tsv": "c259fc175cdb2892a68fc5c19b7fa9a821de78badd0c40cf5454c52898a608fe",
+    "targets.tsv": "cf9a4c5e18c7b56a62c3dc568fc62ed1aac426a83582343e93fee0ce7d34beb7",
+    "workspaces.tsv": "4491d5a3b641317b7d45f3e61dea1c30e7b856158d848dba7166f5b6507fb945"
+  }
+}

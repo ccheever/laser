@@ -111,6 +111,12 @@ each returned attachment request to the graph with the live lexical
 scope. The expression callback still belongs to Rust. It returns
 string bytes or a typed non-string tag to web_derives_first_sensitive.
 
+For fields longer than the ABI limit, call web_derives_field_part
+with complete UTF-8 chunks and a zeroed 22-byte state. Reuse the state
+only within one field and keep both flags fixed. Set last on the final
+chunk. Stop on a match or error. No caller needs to carry an entire
+token into the next chunk.
+
 The graph ABI is in graph.lsrk. Edge rows borrow the slot, derive,
 resource, arm, clean, parameter, frame and sink vertex numbers assigned
 by the plan projection. Each call consumes one seed set. URL argument

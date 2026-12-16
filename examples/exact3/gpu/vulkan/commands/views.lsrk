@@ -1,0 +1,40 @@
+// Each submitted borrowed presentation owns one destination view.
+// Retire only the completed prefix, in queue order. Never release the
+// runtime's image. The consumer removes that prefix after dispatching
+// the view drops, leaving later submissions in the same order.
+@export_abi
+pub fn gv_commands_view_retire(edit q: Slice[u64]) -> u32:
+	facets fuel
+	if q.len<3: return 3
+	if q[0]>as_u64((q.len-3)/14): return 3
+	let n=as_u32(q[0])
+	var flights: Arena[GvFlightEntry]=arena_new(0)
+	var leases: Arena[GvViewLease]=arena_new(0)
+	for i in 0..<n:
+		let at=3+i*14
+		let serial=q[at]
+		if i!=0 and serial<=q[at-14]: return 4
+		if q[at+7]!=1: return 4
+		var ready: u32=0
+		if serial<=q[1]: ready=1
+		let row=GvFlightEntry(serial:, submission:q[at+1], encoder:0, passes:0, leases:i, transfers:0, timestamps:0, completed:ready)
+		if not flights.push(row): return 3
+		let lease=GvViewLease(descriptor:q[at+2], pool:q[at+3], source:q[at+4], destination:q[at+5], framebuffer:q[at+6], serial:, submitted:1, held:1)
+		if not leases.push(lease): return 3
+	let count=gv_flight_prefix(rows:flights)
+	for j in 0..<count:
+		let flight=flights.at(j)
+		var lease=leases.at(flight.leases)
+		if not gv_view_lease_release(edit row:lease, completed:q[1]): return 4
+		let at=3+14*j
+		q[at+7]=as_u64(lease.held)
+		// Return the complete payload to the owners of the transient
+		// resources and descriptor set, keyed by submission.
+		q[at+8]=lease.destination
+		q[at+9]=flight.submission
+		q[at+10]=lease.descriptor
+		q[at+11]=lease.pool
+		q[at+12]=lease.source
+		q[at+13]=lease.framebuffer
+	q[2]=as_u64(count)
+	return 0

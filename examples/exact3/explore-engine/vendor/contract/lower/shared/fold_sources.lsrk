@@ -1,0 +1,112 @@
+from "types.lsrk" import ClFold
+from "fold_ops.lsrk" import cl_styles_state_source, cl_selection_choose
+
+// A private append-only history for one element. Names are interned
+// longhands. A base ID retains the original span and written name.
+// Previous links keep every contribution, including two in one state.
+pub record ClFoldSource:
+  generation: u64
+  name: u32
+  phase: u32
+  span: u32
+  condition: u32
+  previous: u32
+  written: bool
+  by_class: bool
+  fold: ClFold
+  action: u32
+  yes: u32
+  no: u32
+
+pub fn cl_fold_latest(rows: Arena[ClFoldSource], generation: u64, name: u32) -> u32:
+  facets fuel
+  for i in 0..<rows.len:
+    let at=rows.len-1-i
+    let row=rows.at(at)
+    if row.generation==generation and row.name==name: return at
+  return 4294967295
+
+// The class choice is the result of looking up the state-prefixed
+// written name. Use absence on a miss. The row value is the longhand
+// expression before choosing. The false branch can be a previous
+// selection, a written base row or an unwritten span.
+pub fn cl_fold_write(edit rows: Arena[ClFoldSource], generation: u64, name, phase, span, condition, value, base, base_choice, class_choice: u32, row: Slice[u8], written, inherited, metric, mapped: bool) -> bool:
+  facets fuel
+  requires name<4294967295
+  let none: u32=4294967295
+  if condition==none or span==none or value==none: return false
+  if rows.len!=0:
+    let last=rows.at(rows.len-1)
+    if last.generation!=generation or last.phase>phase or (last.action>=4)!=mapped: return false
+  let previous=cl_fold_latest(rows:, generation:, name:)
+  var original=base
+  var choice=base_choice
+  var by_class=inherited
+  if previous!=none:
+    let prior=rows.at(previous)
+    original=prior.fold.base
+    choice=prior.fold.selection
+    by_class=by_class and prior.by_class
+  let flags=as_u32(original!=none)+2*as_u32(written)+4*as_u32(metric)+8*as_u32(mapped)+16*as_u32(choice!=none)+32*as_u32(inherited)
+  var label: FixedArray[u8,1]=fixed_new()
+  let result=cl_styles_state_source(row:, phase:, flags:, reply: 1+as_u32(class_choice==none), edit label: label.as_mut_slice())
+  if result>127: return false
+  let action=as_u32(result)
+  if (action&1)==0: original=none
+  let id=rows.len
+  var yes=none
+  var no=none
+  if mapped:
+    yes=value
+    if (action&64)!=0: yes=class_choice
+    no=span
+    if (action&4)!=0: no=choice
+    if (action&8)!=0: no=original
+    choice=id
+  let fold=ClFold(base: original, parts: id, selection: choice)
+  return rows.push(ClFoldSource(generation:, name:, phase:, span:, condition:, previous:, written: (action&2)!=0, by_class:, fold:, action:, yes:, no:))
+
+// Replacement moves a longhand to the end of the final fold list.
+// Resolve the heads first, then traverse each head's chain in source
+// order. A short scratch result is private and can be retried.
+pub fn cl_fold_heads(rows: Arena[ClFoldSource], generation: u64, edit dst: Slice[u32]) -> u32:
+  facets fuel
+  var n: u32=0
+  for i in 0..<rows.len:
+    let row=rows.at(i)
+    if row.generation!=generation: return 4294967295
+    if cl_fold_latest(rows:, generation:, name: row.name)!=i: continue
+    if n==dst.len: return 4294967295
+    dst[n]=i
+    n+=1
+  return n
+
+pub fn cl_fold_parts(rows: Arena[ClFoldSource], generation: u64, head: u32, edit dst: Slice[u32]) -> u32:
+  facets fuel
+  let none: u32=4294967295
+  if head>=rows.len: return none
+  var id=head
+  var n: u32=0
+  for i in 0..<rows.len:
+    let part=rows.at(id)
+    if part.generation!=generation or n>=dst.len: return none
+    dst[n]=id
+    n+=1
+    if part.previous==none: break
+    if part.previous>=id: return none
+    id=part.previous
+  for i in 0..<n/2:
+    let a=dst[i]
+    dst[i]=dst[n-1-i]
+    dst[n-1-i]=a
+  return n
+
+// A mapped selection uses the sites group's leaf walk. Resolve both
+// branches from the same history before lending their candidate spans,
+// input IDs and the false branch's postorder result expression.
+pub fn cl_fold_select(rows: Arena[ClFoldSource], generation: u64, id, selected, fallback: u32, yes, no, left, right: Slice[u32], other: Slice[u64], edit candidates, edit inputs: Slice[u32], edit dst: Slice[u64]) -> u32:
+  facets fuel
+  if id>=rows.len: return 5
+  let part=rows.at(id)
+  if part.generation!=generation or part.action<4 or part.yes!=selected or part.no!=fallback: return 5
+  return cl_selection_choose(yes:, no:, left:, right:, condition: part.condition, other:, edit candidates:, edit inputs:, edit dst:)

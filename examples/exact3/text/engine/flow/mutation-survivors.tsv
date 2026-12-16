@@ -1,3 +1,8 @@
 file	line	was	became	reason
-store.lsrk	114	>	>=	This branch requires an opening in the stack. Each live opening already has a corresponding row. A failed write poisons the owner before any close can reach this branch.
 items.lsrk	78	<	<=	The equality case immediately returns the stored UTF-16 offset before the less-than branch.
+store.lsrk	77	end<0	false	te_items_push supplies a valid Unicode scalar or a negative sentinel. The encoder runs only for a scalar at offset zero with all four bytes available. It cannot return a negative value.
+item_owner.lsrk	281	false	true	Only a tag 4 row can reach this lookup. Both insertion paths check the atomic ID before append, te_mapped_item_add checks it again and cells never shrinks while readable.
+item_owner.lsrk	145	>	>=	Only the comparison bytes.len>limit at column 33 is equivalent. The branch requires stored.len>0, so equality already fails the remaining capacity check. Columns 18 and 53 are refused by the copied bidi and empty-inline cases.
+owner.lsrk	156	not allocation.ok	false	Every failed publication returns ID zero and a zero first slot, either unused or rolled back. The following checked release returns false without publishing the hash.
+owner.lsrk	158	not la_shape_paragraph_release(edit slots: slots.as_mut_slice(), p:)	false	The allocation is fresh and live at this point. Release always succeeds and changes only the local three-word slot array that goes out of scope. No external allocation or caller buffer is freed through these slots.
+owner.lsrk	174	<	<=	Phase 5 only exists inside te_phase_one. A pending finish returns in phases 6, 7 or 9, completion sets 10 and failure sets 11. No host request can see phase 5.

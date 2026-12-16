@@ -1,0 +1,47 @@
+// One-based recipient for each diagnostic. Zero leaves a diagnostic
+// with the trial until its unattributed batch has been split.
+@export_abi
+pub fn forma_export_recipients(active,blame: Slice[u32],edit ids: Slice[u32]) -> bool:
+	facets no_gc, fuel
+	if blame.len!=0 and blame.len!=ids.len: return false
+	var recipient: u32=0
+	if active.len==1: recipient=active[0]+1
+	for i in 0..<ids.len:
+		ids[i]=recipient
+		if blame.len!=0: ids[i]=blame[i]
+	return true
+
+// A visit takes a three-word state for each selected plan. Consume
+// movement from the previous round once, including departed members.
+@export_abi
+pub fn forma_export_iteration(first,spent: bool,edit states: Slice[u32]) -> bool:
+	facets no_gc, fuel
+	if spent: return false
+	var moved=first
+	for i in 0..<states.len/3:
+		if states[3*i+2]!=0: moved=true
+		states[3*i+2]=0
+	return moved
+
+// The next visit reads the first two state words as the held count and
+// the number already kept. Keep candidate IDs in dial decision order.
+// A joint refusal replays the complete held list through literal lookup.
+@export_abi
+pub fn forma_export_dial_reply(status: u32,joint: bool,members: Slice[u32],edit state: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	if state.len<2 or state[0]>state.len-2: return FORMA_SHORT
+	if joint:
+		if status==3: return state[0]
+		return 0
+	if status==2: state[1]+=members.len
+	if status==1:
+		if members.len>state.len-2-state[0]: return FORMA_SHORT
+		for i in 0..<members.len: state[2+state[0]+i]=members[i]
+		state[0]+=members.len
+	return 0
+
+// Preserve a request's own spelling when the probe has no first value.
+@export_abi
+pub fn forma_export_checked_text(want,css: Slice[u8],checked: bool,edit dst: Slice[u8]) -> u32:
+	if checked: return forma_add(edit dst:,pos: 0,s: css)
+	return forma_add(edit dst:,pos: 0,s: want)

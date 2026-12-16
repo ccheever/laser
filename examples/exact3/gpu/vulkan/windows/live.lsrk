@@ -1,4 +1,5 @@
-from "surface_entry.lsrk" import GvSurfaceEntry, gv_surface_install
+from "surface.lsrk" import GvSurfaceEntry, gv_surface_find, gv_surface_store, gv_surface_install
+from "swapchain.lsrk" import GvChainAcquisition, gv_swapchain_find, gv_swapchain_store, gv_swapchain_hold, gv_swapchain_submitted
 
 // A window keeps both references while the present owner seeks release
 // evidence. The row identity is not the (possibly reused) native handle.
@@ -35,4 +36,78 @@ pub fn gv_windows_live(edit q: Slice[u64]) -> u32:
 	q[1]=as_u64(row.chain)
 	q[2]=as_u64(row.retired)
 	q[4]=as_u64(row.status)
+	return 0
+
+// Load the per-view and per-chain maps once for a request. The caller
+// retains the updated rows through suspension. The selected view alone
+// can change. A failed replacement still retires the old swapchain.
+@export_abi
+pub fn gv_windows_owners(edit q: Slice[u64]) -> u32:
+	facets fuel
+	if q.len<37 or (q.len-37)%14!=0: return 3
+	if q[31]>4294967295 or q[32]>4 or q[33]>4294967295 or q[34]>4294967295 or q[35]>4294967295: return 4
+	let none: u32=4294967295
+	var surfaces: Arena[GvSurfaceEntry]=arena_new(0)
+	var chains: Arena[GvChainAcquisition]=arena_new(0)
+	for i in 0..<(q.len-37)/14:
+		let p=37+14*i
+		for j in 0..<14:
+			if j!=1 and j!=12 and q[p+j]>4294967295: return 4
+		let row=GvSurfaceEntry(view: as_u32(q[p]), native: q[p+1], width: as_u32(q[p+2]), height: as_u32(q[p+3]), format: as_u32(q[p+4]), chain: as_u32(q[p+5]), retired: as_u32(q[p+6]), readback: as_u32(q[p+7]), status: as_u32(q[p+8]))
+		if row.status>2 or q[p+13]>1: return 4
+		if gv_surface_find(rows: surfaces, view: row.view)!=surfaces.len: return 4
+		if not gv_surface_store(edit rows: surfaces, item: row): return 3
+		if row.chain==none: continue
+		let pending=GvChainAcquisition(chain: as_u64(row.chain), images: as_u32(q[p+9]), slots: 3, slot: as_u32(q[p+10]), image: as_u32(q[p+11]), last: q[p+12], pending: as_u32(q[p+13]))
+		if pending.pending==1 and (pending.slot>=3 or pending.image>=pending.images): return 4
+		if gv_swapchain_find(rows: chains, chain: pending.chain)!=chains.len: return 4
+		if not gv_swapchain_store(edit rows: chains, item: pending): return 3
+	let at=gv_surface_find(rows: surfaces, view: as_u32(q[31]))
+	if at==surfaces.len: return 2
+	let p=37+14*at
+	var row=surfaces.at(at)
+	let action=q[32]
+	if action==4:
+		if row.chain!=none or row.retired!=none: return 2
+		return 0
+	if action==3:
+		if row.retired==none or as_u64(row.retired)!=q[33]: return 4
+		q[p+6]=as_u64(none)
+		return 0
+	if row.status==2: return 2
+	if action==2:
+		if row.retired!=none: return 2
+		if q[14]!=0:
+			let status=gv_windows_outcome(edit q:)
+			if status!=0: return status
+			row.status=1
+			row.retired=row.chain
+			row.chain=none
+		else:
+			if q[33]==4294967295 or gv_swapchain_find(rows: chains, chain: q[33])!=chains.len: return 4
+			if not gv_surface_install(edit row:, chain: as_u32(q[33])): return 2
+		if q[p+12]==0 and q[p+13]==0: row.retired=none
+		q[p+5]=as_u64(row.chain)
+		q[p+6]=as_u64(row.retired)
+		q[p+8]=as_u64(row.status)
+		for j in 9..<14:
+			q[p+j]=0
+		if q[14]!=0: return 2
+		q[p+9]=q[35]
+		return 0
+	if row.chain==none: return 2
+	var held=chains.at(gv_swapchain_find(rows: chains, chain: as_u64(row.chain)))
+	if action==0:
+		if held.pending!=0: return 0
+		if q[14]!=0:
+			let status=gv_windows_outcome(edit q:)
+			if status!=0: return status
+			return 2
+		if not gv_swapchain_hold(edit row: held, slot: as_u32(q[34]), image: as_u32(q[35])): return 4
+	else:
+		if not gv_swapchain_submitted(edit row: held, serial: q[36]): return 4
+	q[p+10]=as_u64(held.slot)
+	q[p+11]=as_u64(held.image)
+	q[p+12]=held.last
+	q[p+13]=as_u64(held.pending)
 	return 0

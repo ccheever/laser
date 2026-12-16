@@ -1,231 +1,3809 @@
 {
   "common.lsrk": {
-    "sha256": "8a20289c194dbaf25a1e5dddef33add14f33bac5f9d0a5fb0387517df9514701",
-    "compiler_pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
-    "command": "kmutate --max 5 with check.py replay",
+    "command": "kmutate --fast --jobs 2 --max 40 with mutant.py",
+    "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "inputs": {
+      "base": {
+        "vendor/base/007/checksum.lsrk": "74e8fd528a477fc9f764e8014199b36aa470b99ad691cfe9b21c1e5cf126cdc1",
+        "vendor/base/007/fields.lsrk": "05063c8d6ec91a38418759f5bcba48064cafaa9627c9fd4c8435560f88aba581",
+        "vendor/base/007/json.lsrk": "9e301fafa6b636eecddda9186b4b2f912d17d5177a0bd1bab36d8f616c13e4d2",
+        "vendor/base/007/number.lsrk": "19fd12c61a34c726c50edc41fd13807c99934d4a04789f03fcfea35446cfbbee",
+        "vendor/base/007/pull.lsrk": "cdf7a49d5501f960ca102ca7f014a4857ff51080046159afc4c6776985875595",
+        "vendor/base/007/radix.lsrk": "51ee41282c02c0a3dd071fbb325107000222a7f1e57ded1d041cedb8ce88e76a",
+        "vendor/base/007/text.lsrk": "dc0a4d870ca6474b0e65019bef5210c809c309cb76709fe9351e403344cee866"
+      },
+      "implementation": {
+        "common.lsrk": "8a20289c194dbaf25a1e5dddef33add14f33bac5f9d0a5fb0387517df9514701"
+      },
+      "scripts": {
+        "oracle/check.py": "31eb0af758a795cfeaa16019bd993cb073a0ea644c6cd20f47edc7840d840257",
+        "oracle/fragments.py": "7d54527aabaee4d3956346daf9f7494af32606a77bdafc9b8bf1888efbf530cc",
+        "oracle/known.py": "24e03c7e97d93ce675c2a0cd655eb9f67375af15e7b872d8793d18ef7c36ea41",
+        "oracle/limits.py": "464c4f9bbeae87954b845b718b222d42bee2a4631143566a1df9d7baa1e3685c",
+        "oracle/mutant.py": "b1174586d4b3c7967db69e53266aa987bbe4e0bef4be01a31155f0ec4d8f189f",
+        "oracle/mutate.sh": "8284a2ff6a4dc5582b69a6e99717e92ce8d5d78d2cafcfd1876c5c8065cc2af5",
+        "oracle/mutations.py": "894734558735460ec3b60ebaf6bf91b362b3b9596a1af80a44091bd67604f218",
+        "oracle/observed.py": "f7eee73611bfc3406228b43cd8ae69d70d8563d959ddc4242004b4c92de7aff4",
+        "oracle/stage.py": "2785fcd63b65267771a29095cdfb882dd2fca574317f17e53426bd3f3691bb27",
+        "oracle/wasm.mjs": "07011e29f1dff98af6a6d8e3b6571b572248573d775c61b6aee9de97e170c8a5"
+      },
+      "shared": {
+        "../shared/file_map.lsrk": "29a402122278bd9cd84927ffc6b79b9aa07034ff8c88b1f209328b782b9a518b",
+        "../types.lsrk": "9a04c7ce109911a38dc346fd2d405b75c6acd4b427181819bc86745c92c344fa",
+        "common.lsrk": "8a20289c194dbaf25a1e5dddef33add14f33bac5f9d0a5fb0387517df9514701",
+        "vendor/plan/debug.lsrk": "6ceb604f8f251e79fa91a247dad415c490d278c3ee660aff0645a4bab0b0e416"
+      },
+      "vectors": {
+        "oracle/audit.lsrk": "2777d94a1cfe0d37a489c7832a5e28b25f73b0d4b8db9cc327cd328a768a3c62",
+        "oracle/fragment.tsv": "fb31075a58e665004d8c6ed653ab8930f44a827a53feb3055c7d3c0383469ada",
+        "oracle/known.tsv": "f77a735c00aeeb8a6f7c1d52b782cc473e45192053eaf08f5a3998f25460854a",
+        "oracle/observed.tsv": "219d7f95fd423a0de086b6d4a4a7c5d026e426d0bdb76e2a43c65a0502524c2d",
+        "oracle/private.lsrk": "7240d15c503cd58171809ee6a2ccf3df632e5417b0e41f5fbbaf97b4dd056663",
+        "oracle/root.tsv": "f6a92ed7d8cc78a60e31bc7582221f30b1da2a245f019a0b01abf9bd84fb2cdd"
+      }
+    },
+    "inputs_sha256": "e3f84a01de4d17d0d7311c78e3fcd024e27ea94a1375b174c9a46aa1610a08be",
+    "results_sha256": "f00f095cbcdd44c65e95de2028b326a9b50bb1a63c8b84642d8ba746019d2ccd",
+    "run_inputs": {
+      "guards": {
+        "oracle/guards/native_route.lsrk": "2e1525086b5e0885ecb4151c1d479384d995c56c005ac475e9a1c9594b7a6181",
+        "oracle/guards/rows.lsrk": "cacfe644d1b2afc7161c9ab5e987b1993cb83788d16bd6c4ee41b93a31eff238"
+      },
+      "linked": {
+        "common.lsrk": "8a20289c194dbaf25a1e5dddef33add14f33bac5f9d0a5fb0387517df9514701",
+        "head.lsrk": "ace3dc8c08b907b81071216c295d9b2e1464a7a09886b4fad635c5c2b205f5be",
+        "native_route.lsrk": "98127160dc2d5e0ba8f6562eb5a351b0c846a2496d1d0b5c9d32e9224645749f",
+        "publication.lsrk": "45acac8096ec3de7721e7d0eea2e2bccc64df8b86ae288aaab539705883b05fc",
+        "root.lsrk": "99582f4feea67461b84d731a16f3685c9ee8293975c11d8a70bc56a2580c96a2",
+        "route_table.lsrk": "4a5b91bdd4a4a4b662280c8c692e71a566c1f19a5d30a711fa502de828e19c4c",
+        "rows.lsrk": "76cebca772b06d9c4deed62b6c55d79095de0042135b8c5797f79445a58ef10b",
+        "static_pages.lsrk": "eecc8b2a267a93c824f6aab230c8bc1757240c738c119bbdf74e3551cb27ea01",
+        "vendor/plan/debug.lsrk": "6ceb604f8f251e79fa91a247dad415c490d278c3ee660aff0645a4bab0b0e416"
+      },
+      "scripts": {
+        "oracle/check.py": "31eb0af758a795cfeaa16019bd993cb073a0ea644c6cd20f47edc7840d840257",
+        "oracle/fragments.py": "7d54527aabaee4d3956346daf9f7494af32606a77bdafc9b8bf1888efbf530cc",
+        "oracle/known.py": "24e03c7e97d93ce675c2a0cd655eb9f67375af15e7b872d8793d18ef7c36ea41",
+        "oracle/limits.py": "464c4f9bbeae87954b845b718b222d42bee2a4631143566a1df9d7baa1e3685c",
+        "oracle/mutant.py": "b1174586d4b3c7967db69e53266aa987bbe4e0bef4be01a31155f0ec4d8f189f",
+        "oracle/mutate.sh": "8284a2ff6a4dc5582b69a6e99717e92ce8d5d78d2cafcfd1876c5c8065cc2af5",
+        "oracle/mutations.py": "0b93a8cebe0faf31956bc90153ae4e41077095fa6219a9237d808d6ceff01177",
+        "oracle/observed.py": "f7eee73611bfc3406228b43cd8ae69d70d8563d959ddc4242004b4c92de7aff4",
+        "oracle/stage.py": "2785fcd63b65267771a29095cdfb882dd2fca574317f17e53426bd3f3691bb27",
+        "oracle/wasm.mjs": "07011e29f1dff98af6a6d8e3b6571b572248573d775c61b6aee9de97e170c8a5"
+      }
+    },
     "seeds": [
       {
+        "became": "!=",
+        "class": "1",
+        "file": "common.lsrk",
+        "line": "5",
+        "result": "refused",
+        "seconds": "2",
+        "source": "return base_validate(s)==as_u64(s.len)",
+        "was": "=="
+      },
+      {
+        "became": "false",
+        "class": "1",
+        "file": "common.lsrk",
+        "line": "9",
+        "result": "refused",
+        "seconds": "3",
+        "source": "if s.len>dst.len-n: return false",
+        "was": "s.len>dst.len-n"
+      },
+      {
+        "became": "true",
+        "class": "1",
+        "file": "common.lsrk",
+        "line": "9",
+        "result": "refused",
+        "seconds": "4",
+        "source": "if s.len>dst.len-n: return false",
+        "was": "s.len>dst.len-n"
+      },
+      {
+        "became": "true",
+        "class": "1",
+        "file": "common.lsrk",
+        "line": "9",
+        "result": "refused",
+        "seconds": "3",
+        "source": "if s.len>dst.len-n: return false",
+        "was": "false"
+      },
+      {
+        "became": ">=",
+        "class": "1",
+        "file": "common.lsrk",
+        "line": "9",
+        "result": "refused",
+        "seconds": "5",
+        "source": "if s.len>dst.len-n: return false",
+        "was": ">"
+      },
+      {
+        "became": "<=",
+        "class": "1",
         "file": "common.lsrk",
         "line": "10",
-        "class": "1",
-        "was": "<",
-        "became": "<=",
         "result": "refused",
         "seconds": "1",
-        "source": "for i in 0..<s.len:"
+        "source": "for i in 0..<s.len:",
+        "was": "<"
       },
       {
-        "file": "common.lsrk",
-        "line": "21",
+        "became": "or",
         "class": "1",
-        "was": "offsets.len==0 or offsets[0]!=0",
+        "file": "common.lsrk",
+        "line": "16",
+        "result": "refused",
+        "seconds": "1",
+        "source": "return a.len==b.len and a.eq_at(0,b)",
+        "was": "and"
+      },
+      {
         "became": "false",
-        "result": "refused",
-        "seconds": "12",
-        "source": "if offsets.len==0 or offsets[0]!=0: return false"
-      },
-      {
+        "class": "1",
         "file": "common.lsrk",
         "line": "21",
-        "class": "1",
-        "was": "==",
-        "became": "!=",
         "result": "refused",
-        "seconds": "11",
-        "source": "if offsets.len==0 or offsets[0]!=0: return false"
+        "seconds": "6",
+        "source": "if offsets.len==0 or offsets[0]!=0: return false",
+        "was": "offsets.len==0 or offsets[0]!=0"
       },
       {
+        "became": "!=",
+        "class": "1",
+        "file": "common.lsrk",
+        "line": "21",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if offsets.len==0 or offsets[0]!=0: return false",
+        "was": "=="
+      },
+      {
+        "became": "==",
+        "class": "1",
+        "file": "common.lsrk",
+        "line": "21",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if offsets.len==0 or offsets[0]!=0: return false",
+        "was": "!="
+      },
+      {
+        "became": "true",
+        "class": "1",
+        "file": "common.lsrk",
+        "line": "21",
+        "result": "refused",
+        "seconds": "4",
+        "source": "if offsets.len==0 or offsets[0]!=0: return false",
+        "was": "false"
+      },
+      {
+        "became": "<=",
+        "class": "1",
+        "file": "common.lsrk",
+        "line": "22",
+        "result": "refused",
+        "seconds": "1",
+        "source": "for i in 1..<offsets.len:",
+        "was": "<"
+      },
+      {
+        "became": "false",
+        "class": "1",
+        "file": "common.lsrk",
+        "line": "25",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if b<a or b>s.len: return false",
+        "was": "b<a or b>s.len"
+      },
+      {
+        "became": "and",
+        "class": "1",
+        "file": "common.lsrk",
+        "line": "25",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if b<a or b>s.len: return false",
+        "was": "or"
+      },
+      {
+        "became": "<=",
+        "class": "1",
+        "file": "common.lsrk",
+        "line": "25",
+        "result": "refused",
+        "seconds": "2",
+        "source": "if b<a or b>s.len: return false",
+        "was": "<"
+      },
+      {
+        "became": "true",
+        "class": "1",
+        "file": "common.lsrk",
+        "line": "25",
+        "result": "refused",
+        "seconds": "2",
+        "source": "if b<a or b>s.len: return false",
+        "was": "false"
+      },
+      {
+        "became": ">=",
+        "class": "1",
+        "file": "common.lsrk",
+        "line": "25",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if b<a or b>s.len: return false",
+        "was": ">"
+      },
+      {
+        "became": "true",
+        "class": "1",
+        "file": "common.lsrk",
+        "line": "25",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if b<a or b>s.len: return false",
+        "was": "b<a or b>s.len"
+      },
+      {
+        "became": "false",
+        "class": "1",
+        "file": "common.lsrk",
+        "line": "26",
+        "result": "refused",
+        "seconds": "4",
+        "source": "if not web_pages_utf8(s.tail(a).take(b-a)): return false",
+        "was": "not web_pages_utf8(s.tail(a).take(b-a))"
+      },
+      {
+        "became": "true",
+        "class": "1",
+        "file": "common.lsrk",
+        "line": "26",
+        "result": "refused",
+        "seconds": "2",
+        "source": "if not web_pages_utf8(s.tail(a).take(b-a)): return false",
+        "was": "not web_pages_utf8(s.tail(a).take(b-a))"
+      },
+      {
+        "became": "!=",
+        "class": "1",
+        "file": "common.lsrk",
+        "line": "27",
+        "result": "refused",
+        "seconds": "2",
+        "source": "return offsets[offsets.len-1]==s.len",
+        "was": "=="
+      },
+      {
+        "became": "true",
+        "class": "1",
+        "file": "common.lsrk",
+        "line": "42",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if ids.len!=0: return false",
+        "was": "false"
+      },
+      {
+        "became": "<=",
+        "class": "1",
+        "file": "common.lsrk",
+        "line": "44",
+        "result": "refused",
+        "seconds": "0",
+        "source": "for i in 0..<n:",
+        "was": "<"
+      },
+      {
+        "became": "and",
+        "class": "1",
+        "file": "common.lsrk",
+        "line": "45",
+        "result": "refused",
+        "seconds": "2",
+        "source": "if not ids.push(i) or not tmp.push(0): return false",
+        "was": "or"
+      },
+      {
+        "became": "true",
+        "class": "1",
+        "file": "common.lsrk",
+        "line": "45",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if not ids.push(i) or not tmp.push(0): return false",
+        "was": "not ids.push(i) or not tmp.push(0)"
+      },
+      {
+        "became": "(removed)",
+        "class": "1",
+        "file": "common.lsrk",
+        "line": "45",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if not ids.push(i) or not tmp.push(0): return false",
+        "was": "not"
+      },
+      {
+        "became": "false",
+        "class": "1",
+        "file": "common.lsrk",
+        "line": "45",
+        "result": "refused",
+        "seconds": "2",
+        "source": "if not ids.push(i) or not tmp.push(0): return false",
+        "was": "not ids.push(i) or not tmp.push(0)"
+      },
+      {
+        "became": "<=",
+        "class": "1",
+        "file": "common.lsrk",
+        "line": "49",
+        "result": "refused",
+        "seconds": "2",
+        "source": "while lo<n:",
+        "was": "<"
+      },
+      {
+        "became": "<=",
+        "class": "1",
+        "equivalence": "When width equals n-lo the computed mid equals its existing value n.",
+        "file": "common.lsrk",
+        "line": "51",
+        "result": "SURVIVED",
+        "seconds": "3",
+        "source": "if width<n-lo: mid=lo+width",
+        "was": "<"
+      },
+      {
+        "became": "true",
+        "class": "1",
+        "file": "common.lsrk",
+        "line": "51",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if width<n-lo: mid=lo+width",
+        "was": "width<n-lo"
+      },
+      {
+        "became": "true",
+        "class": "1",
+        "file": "common.lsrk",
+        "line": "53",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if width<n-mid: hi=mid+width",
+        "was": "width<n-mid"
+      },
+      {
+        "became": "<=",
+        "class": "1",
+        "file": "common.lsrk",
+        "line": "56",
+        "result": "refused",
+        "seconds": "0",
+        "source": "for k in lo..<hi:",
+        "was": "<"
+      },
+      {
+        "became": "true",
+        "class": "1",
         "file": "common.lsrk",
         "line": "57",
-        "class": "1",
-        "was": "b==hi or (a<mid and web_pages_compare(s:, offsets:, a: ids[a], b: ids[b])<=0)",
-        "became": "true",
         "result": "refused",
-        "seconds": "9",
-        "source": "if b==hi or (a<mid and web_pages_compare(s:, offsets:, a: ids[a], b: ids[b])<=0):"
+        "seconds": "1",
+        "source": "if b==hi or (a<mid and web_pages_compare(s:, offsets:, a: ids[a], b: ids[b])<=0):",
+        "was": "b==hi or (a<mid and web_pages_compare(s:, offsets:, a: ids[a], b: ids[b])<=0)"
       },
       {
+        "became": "<=",
+        "class": "1",
+        "file": "common.lsrk",
+        "line": "57",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if b==hi or (a<mid and web_pages_compare(s:, offsets:, a: ids[a], b: ids[b])<=0):",
+        "was": "<"
+      },
+      {
+        "became": "false",
+        "class": "1",
+        "file": "common.lsrk",
+        "line": "57",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if b==hi or (a<mid and web_pages_compare(s:, offsets:, a: ids[a], b: ids[b])<=0):",
+        "was": "b==hi or (a<mid and web_pages_compare(s:, offsets:, a: ids[a], b: ids[b])<=0)"
+      },
+      {
+        "became": "or",
+        "class": "1",
+        "file": "common.lsrk",
+        "line": "57",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if b==hi or (a<mid and web_pages_compare(s:, offsets:, a: ids[a], b: ids[b])<=0):",
+        "was": "and"
+      },
+      {
+        "became": "<=",
+        "class": "1",
+        "file": "common.lsrk",
+        "line": "64",
+        "result": "refused",
+        "seconds": "1",
+        "source": "for k in 0..<n:",
+        "was": "<"
+      },
+      {
+        "became": "false",
+        "class": "1",
         "file": "common.lsrk",
         "line": "66",
+        "result": "refused",
+        "seconds": "5",
+        "source": "if width>=n-width: break",
+        "was": "width>=n-width"
+      },
+      {
+        "became": "true",
         "class": "1",
-        "was": "width>=n-width",
+        "file": "common.lsrk",
+        "line": "66",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if width>=n-width: break",
+        "was": "width>=n-width"
+      },
+      {
         "became": "false",
+        "class": "1",
+        "file": "common.lsrk",
+        "line": "68",
+        "result": "refused",
+        "seconds": "0",
+        "source": "return true",
+        "was": "true"
+      }
+    ],
+    "sha256": "8a20289c194dbaf25a1e5dddef33add14f33bac5f9d0a5fb0387517df9514701"
+  },
+  "head.lsrk": {
+    "command": "kmutate --max 40 --timeout 600 with check.py mutant",
+    "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "inputs": {
+      "base": {
+        "vendor/base/007/checksum.lsrk": "74e8fd528a477fc9f764e8014199b36aa470b99ad691cfe9b21c1e5cf126cdc1",
+        "vendor/base/007/fields.lsrk": "05063c8d6ec91a38418759f5bcba48064cafaa9627c9fd4c8435560f88aba581",
+        "vendor/base/007/json.lsrk": "9e301fafa6b636eecddda9186b4b2f912d17d5177a0bd1bab36d8f616c13e4d2",
+        "vendor/base/007/number.lsrk": "19fd12c61a34c726c50edc41fd13807c99934d4a04789f03fcfea35446cfbbee",
+        "vendor/base/007/pull.lsrk": "cdf7a49d5501f960ca102ca7f014a4857ff51080046159afc4c6776985875595",
+        "vendor/base/007/radix.lsrk": "51ee41282c02c0a3dd071fbb325107000222a7f1e57ded1d041cedb8ce88e76a",
+        "vendor/base/007/text.lsrk": "dc0a4d870ca6474b0e65019bef5210c809c309cb76709fe9351e403344cee866"
+      },
+      "implementation": {
+        "head.lsrk": "ace3dc8c08b907b81071216c295d9b2e1464a7a09886b4fad635c5c2b205f5be"
+      },
+      "scripts": {
+        "oracle/check.py": "31eb0af758a795cfeaa16019bd993cb073a0ea644c6cd20f47edc7840d840257",
+        "oracle/fragments.py": "7d54527aabaee4d3956346daf9f7494af32606a77bdafc9b8bf1888efbf530cc",
+        "oracle/known.py": "24e03c7e97d93ce675c2a0cd655eb9f67375af15e7b872d8793d18ef7c36ea41",
+        "oracle/limits.py": "464c4f9bbeae87954b845b718b222d42bee2a4631143566a1df9d7baa1e3685c",
+        "oracle/mutant.py": "b1174586d4b3c7967db69e53266aa987bbe4e0bef4be01a31155f0ec4d8f189f",
+        "oracle/mutate.sh": "8284a2ff6a4dc5582b69a6e99717e92ce8d5d78d2cafcfd1876c5c8065cc2af5",
+        "oracle/mutations.py": "894734558735460ec3b60ebaf6bf91b362b3b9596a1af80a44091bd67604f218",
+        "oracle/observed.py": "f7eee73611bfc3406228b43cd8ae69d70d8563d959ddc4242004b4c92de7aff4",
+        "oracle/stage.py": "2785fcd63b65267771a29095cdfb882dd2fca574317f17e53426bd3f3691bb27",
+        "oracle/wasm.mjs": "07011e29f1dff98af6a6d8e3b6571b572248573d775c61b6aee9de97e170c8a5"
+      },
+      "shared": {
+        "../shared/file_map.lsrk": "29a402122278bd9cd84927ffc6b79b9aa07034ff8c88b1f209328b782b9a518b",
+        "../types.lsrk": "9a04c7ce109911a38dc346fd2d405b75c6acd4b427181819bc86745c92c344fa",
+        "common.lsrk": "8a20289c194dbaf25a1e5dddef33add14f33bac5f9d0a5fb0387517df9514701",
+        "vendor/plan/debug.lsrk": "6ceb604f8f251e79fa91a247dad415c490d278c3ee660aff0645a4bab0b0e416"
+      },
+      "vectors": {
+        "oracle/audit.lsrk": "2777d94a1cfe0d37a489c7832a5e28b25f73b0d4b8db9cc327cd328a768a3c62",
+        "oracle/fragment.tsv": "fb31075a58e665004d8c6ed653ab8930f44a827a53feb3055c7d3c0383469ada",
+        "oracle/known.tsv": "f77a735c00aeeb8a6f7c1d52b782cc473e45192053eaf08f5a3998f25460854a",
+        "oracle/observed.tsv": "219d7f95fd423a0de086b6d4a4a7c5d026e426d0bdb76e2a43c65a0502524c2d",
+        "oracle/private.lsrk": "7240d15c503cd58171809ee6a2ccf3df632e5417b0e41f5fbbaf97b4dd056663",
+        "oracle/root.tsv": "f6a92ed7d8cc78a60e31bc7582221f30b1da2a245f019a0b01abf9bd84fb2cdd"
+      }
+    },
+    "inputs_sha256": "d01069ad7e544376732652879fdfc23847e12e4fc4817cabe4c48bc3a284a2ab",
+    "results_sha256": "d952c05244dc81d95b3964c6dc5a938ce50959caae488be22defd8699437852a",
+    "run_inputs": {
+      "guards": {},
+      "linked": {
+        "common.lsrk": "8a20289c194dbaf25a1e5dddef33add14f33bac5f9d0a5fb0387517df9514701",
+        "head.lsrk": "ace3dc8c08b907b81071216c295d9b2e1464a7a09886b4fad635c5c2b205f5be",
+        "native_route.lsrk": "98127160dc2d5e0ba8f6562eb5a351b0c846a2496d1d0b5c9d32e9224645749f",
+        "publication.lsrk": "45acac8096ec3de7721e7d0eea2e2bccc64df8b86ae288aaab539705883b05fc",
+        "root.lsrk": "99582f4feea67461b84d731a16f3685c9ee8293975c11d8a70bc56a2580c96a2",
+        "route_table.lsrk": "4a5b91bdd4a4a4b662280c8c692e71a566c1f19a5d30a711fa502de828e19c4c",
+        "rows.lsrk": "76cebca772b06d9c4deed62b6c55d79095de0042135b8c5797f79445a58ef10b",
+        "static_pages.lsrk": "eecc8b2a267a93c824f6aab230c8bc1757240c738c119bbdf74e3551cb27ea01",
+        "vendor/plan/debug.lsrk": "6ceb604f8f251e79fa91a247dad415c490d278c3ee660aff0645a4bab0b0e416"
+      },
+      "replay_vectors": "0d9d2a392e25856282d98c3cc48c43ee26d9b6a85b7c1988ca9150a4935da5bf",
+      "scripts": {
+        "oracle/check.py": "60d626960f56d5620302ebd278e1c03984b546014e0fbe16c79732e510c78624",
+        "oracle/fragments.py": "7d54527aabaee4d3956346daf9f7494af32606a77bdafc9b8bf1888efbf530cc",
+        "oracle/known.py": "24e03c7e97d93ce675c2a0cd655eb9f67375af15e7b872d8793d18ef7c36ea41",
+        "oracle/limits.py": "6b20b8b939659eff9939e17e33101490151b931295ea04cc915002e3213db0c2",
+        "oracle/mutate.sh": "0fd930b9f710f954566869f4e2b1ae4c070667cfcd56617fe186297ec8b85a8d",
+        "oracle/mutations.py": "0b93a8cebe0faf31956bc90153ae4e41077095fa6219a9237d808d6ceff01177",
+        "oracle/observed.py": "f7eee73611bfc3406228b43cd8ae69d70d8563d959ddc4242004b4c92de7aff4",
+        "oracle/stage.py": "1387fc2dcea0ddff85e95fea0d832ed68e04d208c5d535ddc512afaeded962ae",
+        "oracle/wasm.mjs": "07011e29f1dff98af6a6d8e3b6571b572248573d775c61b6aee9de97e170c8a5"
+      },
+      "source_revision": "4eb1cac740"
+    },
+    "seeds": [
+      {
+        "became": "false",
+        "class": "1",
+        "file": "head.lsrk",
+        "line": "17",
+        "result": "refused",
+        "seconds": "22",
+        "source": "if id==status: return 3",
+        "was": "id==status"
+      },
+      {
+        "became": "true",
+        "class": "1",
+        "file": "head.lsrk",
+        "line": "17",
+        "result": "refused",
+        "seconds": "18",
+        "source": "if id==status: return 3",
+        "was": "id==status"
+      },
+      {
+        "became": "false",
+        "class": "1",
+        "file": "head.lsrk",
+        "line": "35",
+        "result": "refused",
+        "seconds": "10",
+        "source": "if not web_pages_patch_end(enabled:, fragment:): return 0",
+        "was": "not web_pages_patch_end(enabled:, fragment:)"
+      },
+      {
+        "became": "false",
+        "class": "1",
+        "file": "head.lsrk",
+        "line": "38",
+        "result": "refused",
+        "seconds": "15",
+        "source": "if not web_pages_write(edit dst:, edit n:, s: title): return -1",
+        "was": "not web_pages_write(edit dst:, edit n:, s: title)"
+      },
+      {
+        "became": "(removed)",
+        "class": "1",
+        "file": "head.lsrk",
+        "line": "39",
+        "result": "refused",
+        "seconds": "15",
+        "source": "if not web_pages_write(edit dst:, edit n:, s: b\";\"): return -1",
+        "was": "not"
+      },
+      {
+        "became": "(removed)",
+        "class": "1",
+        "file": "head.lsrk",
+        "line": "40",
+        "result": "refused",
+        "seconds": "15",
+        "source": "if not web_pages_write(edit dst:, edit n:, s: WEB_PAGES_BEFORE): return -1",
+        "was": "not"
+      },
+      {
+        "became": "true",
+        "class": "1",
+        "file": "head.lsrk",
+        "line": "42",
+        "result": "refused",
+        "seconds": "10",
+        "source": "if not web_pages_write(edit dst:, edit n:, s: WEB_PAGES_SPLIT): return -1",
+        "was": "not web_pages_write(edit dst:, edit n:, s: WEB_PAGES_SPLIT)"
+      },
+      {
+        "became": "true",
+        "class": "1",
+        "file": "head.lsrk",
+        "line": "57",
         "result": "refused",
         "seconds": "11",
-        "source": "if width>=n-width: break"
-      }
-    ]
-  },
-  "native_route.lsrk": {
-    "sha256": "98127160dc2d5e0ba8f6562eb5a351b0c846a2496d1d0b5c9d32e9224645749f",
-    "compiler_pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
-    "command": "kmutate --max 5 with check.py replay",
-    "seeds": [
-      {
-        "file": "native_route.lsrk",
-        "line": "46",
-        "class": "1",
-        "was": "shape",
-        "became": "true",
-        "result": "refused",
-        "seconds": "16",
-        "source": "if shape: flags=flags|8"
+        "source": "if web_pages_patch_end(enabled:, fragment:):",
+        "was": "web_pages_patch_end(enabled:, fragment:)"
       },
       {
-        "file": "native_route.lsrk",
-        "line": "77",
-        "class": "1",
-        "was": "due.len!=change.len or gate.len!=due.len",
-        "became": "true",
-        "result": "refused",
-        "seconds": "17",
-        "source": "if due.len!=change.len or gate.len!=due.len: return -3"
-      },
-      {
-        "file": "native_route.lsrk",
-        "line": "125",
-        "class": "1",
-        "was": "not",
         "became": "(removed)",
+        "class": "1",
+        "file": "head.lsrk",
+        "line": "59",
         "result": "refused",
-        "seconds": "16",
-        "source": "if not frames.push(WebPagesProofFrame(code: 0, pos: headers[3])): return 254"
+        "seconds": "20",
+        "source": "if not web_pages_write(edit dst:, edit n:, s: template.tail(end)): return -1",
+        "was": "not"
       },
       {
-        "file": "native_route.lsrk",
-        "line": "133",
+        "became": "false",
         "class": "1",
-        "was": "headers[code]!=0",
-        "became": "true",
+        "file": "head.lsrk",
+        "line": "89",
         "result": "refused",
-        "seconds": "15",
-        "source": "if headers[code]!=0: return web_pages_reason(kind: 1, payload: headers[code])"
+        "seconds": "14",
+        "source": "if not web_pages_table(s:, offsets:) or not web_pages_utf8(url): return -2",
+        "was": "not web_pages_table(s:, offsets:) or not web_pages_utf8(url)"
       },
       {
-        "file": "native_route.lsrk",
-        "line": "174",
-        "class": "1",
-        "was": "start!=gates.len",
         "became": "true",
+        "class": "1",
+        "file": "head.lsrk",
+        "line": "92",
         "result": "refused",
         "seconds": "18",
-        "source": "if start!=gates.len: return -2"
-      }
-    ]
-  },
-  "root.lsrk": {
-    "sha256": "99582f4feea67461b84d731a16f3685c9ee8293975c11d8a70bc56a2580c96a2",
-    "compiler_pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
-    "command": "kmutate --max 5 with check.py replay",
-    "seeds": [
-      {
-        "file": "root.lsrk",
-        "line": "8",
-        "class": "1",
-        "was": "and",
-        "became": "or",
-        "result": "refused",
-        "seconds": "16",
-        "source": "if b==95 or (b>=65 and b<=90) or (b>=97 and b<=122): continue"
+        "source": "if web_pages_eq(a: s.tail(row.start).take(row.count), b: url): return 0",
+        "was": "web_pages_eq(a: s.tail(row.start).take(row.count), b: url)"
       },
       {
-        "file": "root.lsrk",
-        "line": "8",
-        "class": "1",
-        "was": "b==95 or (b>=65 and b<=90) or (b>=97 and b<=122)",
-        "became": "true",
-        "result": "refused",
-        "seconds": "13",
-        "source": "if b==95 or (b>=65 and b<=90) or (b>=97 and b<=122): continue"
-      },
-      {
-        "file": "root.lsrk",
-        "line": "9",
-        "class": "1",
-        "was": "i==0",
         "became": "false",
+        "class": "1",
+        "file": "head.lsrk",
+        "line": "103",
         "result": "refused",
-        "seconds": "15",
-        "source": "if i==0: return false"
+        "seconds": "9",
+        "source": "if not web_pages_write(edit dst:, edit n:, s: b\".html\"): return -1",
+        "was": "not web_pages_write(edit dst:, edit n:, s: b\".html\")"
       },
       {
-        "file": "root.lsrk",
-        "line": "10",
-        "class": "1",
-        "was": "or",
-        "became": "and",
-        "result": "refused",
-        "seconds": "14",
-        "source": "if b!=45 and (b<48 or b>57): return false"
-      },
-      {
-        "file": "root.lsrk",
-        "line": "10",
-        "class": "1",
-        "was": ">",
-        "became": ">=",
-        "result": "refused",
-        "seconds": "14",
-        "source": "if b!=45 and (b<48 or b>57): return false"
-      }
-    ]
-  },
-  "rows.lsrk": {
-    "sha256": "76cebca772b06d9c4deed62b6c55d79095de0042135b8c5797f79445a58ef10b",
-    "compiler_pin": "335a4d4504eec71fe52b2eec6c4cfcbad0c7b039",
-    "command": "kmutate --max 5 with check.py replay",
-    "seeds": [
-      {
-        "file": "rows.lsrk",
-        "line": "23",
-        "class": "1",
-        "was": "not web_pages_write(edit dst:, edit n:, s: b\"\\\",\\\"redirect\\\":\")",
         "became": "false",
+        "class": "1",
+        "file": "head.lsrk",
+        "line": "109",
         "result": "refused",
         "seconds": "19",
-        "source": "if not web_pages_write(edit dst:, edit n:, s: b\"\\\",\\\"redirect\\\":\"): return -1"
+        "source": "if not web_pages_utf8(href): return -2",
+        "was": "not web_pages_utf8(href)"
       },
       {
-        "file": "rows.lsrk",
-        "line": "27",
+        "became": "false",
         "class": "1",
-        "was": ">=",
+        "file": "head.lsrk",
+        "line": "112",
+        "result": "refused",
+        "seconds": "17",
+        "source": "if hash>=0: return hash",
+        "was": "hash>=0"
+      },
+      {
+        "became": "or",
+        "class": "1",
+        "file": "head.lsrk",
+        "line": "117",
+        "result": "refused",
+        "seconds": "17",
+        "source": "return not resources and not mutations and not query and web_pages_utf8(url) and base_find(s: url, needle: b\"?\", start: 0)<0",
+        "was": "and"
+      },
+      {
+        "became": "or",
+        "class": "1",
+        "file": "head.lsrk",
+        "line": "117",
+        "result": "refused",
+        "seconds": "8",
+        "source": "return not resources and not mutations and not query and web_pages_utf8(url) and base_find(s: url, needle: b\"?\", start: 0)<0",
+        "was": "and"
+      },
+      {
+        "became": "<=",
+        "class": "1",
+        "file": "head.lsrk",
+        "line": "117",
+        "result": "refused",
+        "seconds": "9",
+        "source": "return not resources and not mutations and not query and web_pages_utf8(url) and base_find(s: url, needle: b\"?\", start: 0)<0",
+        "was": "<"
+      },
+      {
+        "became": "(removed)",
+        "class": "1",
+        "file": "head.lsrk",
+        "line": "124",
+        "result": "refused",
+        "seconds": "14",
+        "source": "if redirect or not present: return -1",
+        "was": "not"
+      },
+      {
         "became": ">",
+        "class": "1",
+        "file": "head.lsrk",
+        "line": "138",
         "result": "refused",
-        "seconds": "15",
-        "source": "if tag>=2:"
+        "seconds": "4",
+        "source": "if id>=ends.len: return 0",
+        "was": ">="
       },
       {
-        "file": "rows.lsrk",
-        "line": "27",
+        "became": "true",
         "class": "1",
-        "was": "tag>=2",
+        "file": "head.lsrk",
+        "line": "153",
+        "result": "refused",
+        "seconds": "8",
+        "source": "if state.len!=2 or ends.len<2: return -3",
+        "was": "state.len!=2 or ends.len<2"
+      },
+      {
+        "became": ">=",
+        "class": "1",
+        "file": "head.lsrk",
+        "line": "156",
+        "result": "refused",
+        "seconds": "19",
+        "source": "if used>bytes.len or index.len<=last: return -3",
+        "was": ">"
+      },
+      {
         "became": "false",
-        "result": "refused",
-        "seconds": "21",
-        "source": "if tag>=2:"
-      },
-      {
-        "file": "rows.lsrk",
-        "line": "97",
         "class": "1",
-        "was": "<=",
-        "became": "<",
-        "result": "SURVIVED",
+        "file": "head.lsrk",
+        "line": "156",
+        "result": "refused",
         "seconds": "18",
-        "source": "if raw.len<=prefix.len or not raw.eq_at(0,prefix) or raw[end-1]!=125: return -3",
-        "equivalence": "Only equality differs. The full prefix is then in bounds. A mismatch refuses immediately and a match ends in colon (58), so the required closing brace (125) is absent. Both paths return -3 before changing the tag."
+        "source": "if used>bytes.len or index.len<=last: return -3",
+        "was": "used>bytes.len or index.len<=last"
       },
       {
-        "file": "rows.lsrk",
-        "line": "104",
+        "became": "true",
         "class": "1",
-        "was": "next[0]!=end",
-        "became": "false",
+        "file": "head.lsrk",
+        "line": "171",
         "result": "refused",
         "seconds": "13",
-        "source": "if next[0]!=end: return -3"
+        "source": "if index[at]!=0: return 0",
+        "was": "index[at]!=0"
+      },
+      {
+        "became": ">=",
+        "class": "1",
+        "file": "head.lsrk",
+        "line": "173",
+        "result": "refused",
+        "seconds": "20",
+        "source": "if url.len>bytes.len-used: return -4",
+        "was": ">"
+      },
+      {
+        "became": "true",
+        "class": "1",
+        "file": "head.lsrk",
+        "line": "185",
+        "result": "refused",
+        "seconds": "18",
+        "source": "if not web_pages_write(edit dst:, edit n:, s: b\"Cold document URL closure exceeds \"): return -1",
+        "was": "not web_pages_write(edit dst:, edit n:, s: b\"Cold document URL closure exceeds \")"
+      },
+      {
+        "became": "!=",
+        "class": "1",
+        "file": "head.lsrk",
+        "line": "232",
+        "result": "refused",
+        "seconds": "15",
+        "source": "if phase==0 and (serial!=0 or state[1]!=0 or targets!=0): return -3",
+        "was": "=="
+      },
+      {
+        "became": "true",
+        "class": "1",
+        "file": "head.lsrk",
+        "line": "232",
+        "result": "refused",
+        "seconds": "12",
+        "source": "if phase==0 and (serial!=0 or state[1]!=0 or targets!=0): return -3",
+        "was": "phase==0 and (serial!=0 or state[1]!=0 or targets!=0)"
+      },
+      {
+        "became": "false",
+        "class": "1",
+        "file": "head.lsrk",
+        "line": "233",
+        "result": "refused",
+        "seconds": "18",
+        "source": "if phase!=0 and state[1]>=documents: return -3",
+        "was": "phase!=0 and state[1]>=documents"
+      },
+      {
+        "became": "false",
+        "class": "1",
+        "file": "head.lsrk",
+        "line": "244",
+        "result": "refused",
+        "seconds": "16",
+        "source": "if phase==2:",
+        "was": "phase==2"
+      },
+      {
+        "became": "true",
+        "class": "1",
+        "file": "head.lsrk",
+        "line": "244",
+        "result": "refused",
+        "seconds": "7",
+        "source": "if phase==2:",
+        "was": "phase==2"
+      },
+      {
+        "became": "==",
+        "class": "1",
+        "file": "head.lsrk",
+        "line": "245",
+        "result": "refused",
+        "seconds": "19",
+        "source": "if at>=count or targets!=count: return -3",
+        "was": "!="
+      },
+      {
+        "became": "true",
+        "class": "1",
+        "file": "head.lsrk",
+        "line": "245",
+        "result": "refused",
+        "seconds": "9",
+        "source": "if at>=count or targets!=count: return -3",
+        "was": "at>=count or targets!=count"
+      },
+      {
+        "became": "<=",
+        "class": "1",
+        "file": "head.lsrk",
+        "line": "249",
+        "result": "refused",
+        "seconds": "22",
+        "source": "if at<count: action=2",
+        "was": "<"
+      },
+      {
+        "became": "(removed)",
+        "class": "1",
+        "file": "head.lsrk",
+        "line": "266",
+        "result": "refused",
+        "seconds": "17",
+        "source": "if not web_pages_table(s: urls, offsets: ends) or not web_pages_utf8(existing): return -2",
+        "was": "not"
+      },
+      {
+        "became": "true",
+        "class": "1",
+        "file": "head.lsrk",
+        "line": "269",
+        "result": "refused",
+        "seconds": "16",
+        "source": "if left>0 and first>0xffffffffffffffff-as_u64(left-1): return -3",
+        "was": "left>0 and first>0xffffffffffffffff-as_u64(left-1)"
+      },
+      {
+        "became": "false",
+        "class": "1",
+        "file": "head.lsrk",
+        "line": "282",
+        "result": "refused",
+        "seconds": "18",
+        "source": "if count<0: return count",
+        "was": "count<0"
+      },
+      {
+        "became": "false",
+        "class": "1",
+        "file": "head.lsrk",
+        "line": "284",
+        "result": "refused",
+        "seconds": "15",
+        "source": "if left!=0 or existing.len>2:",
+        "was": "left!=0 or existing.len>2"
+      },
+      {
+        "became": "false",
+        "class": "1",
+        "file": "head.lsrk",
+        "line": "285",
+        "result": "refused",
+        "seconds": "25",
+        "source": "if not web_pages_write(edit dst:, edit n:, s: b\",\"): return -1",
+        "was": "not web_pages_write(edit dst:, edit n:, s: b\",\")"
+      },
+      {
+        "became": ">=",
+        "class": "1",
+        "file": "head.lsrk",
+        "line": "298",
+        "result": "refused",
+        "seconds": "20",
+        "source": "if n>rows: return -3",
+        "was": ">"
+      },
+      {
+        "became": "false",
+        "class": "1",
+        "file": "head.lsrk",
+        "line": "299",
+        "result": "refused",
+        "seconds": "18",
+        "source": "if ids.len<=n: return -1",
+        "was": "ids.len<=n"
       }
-    ]
+    ],
+    "sha256": "ace3dc8c08b907b81071216c295d9b2e1464a7a09886b4fad635c5c2b205f5be"
+  },
+  "native_route.lsrk": {
+    "command": "kmutate --fast --jobs 2 --max 40",
+    "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "inputs": {
+      "base": {
+        "vendor/base/007/checksum.lsrk": "74e8fd528a477fc9f764e8014199b36aa470b99ad691cfe9b21c1e5cf126cdc1",
+        "vendor/base/007/fields.lsrk": "05063c8d6ec91a38418759f5bcba48064cafaa9627c9fd4c8435560f88aba581",
+        "vendor/base/007/json.lsrk": "9e301fafa6b636eecddda9186b4b2f912d17d5177a0bd1bab36d8f616c13e4d2",
+        "vendor/base/007/number.lsrk": "19fd12c61a34c726c50edc41fd13807c99934d4a04789f03fcfea35446cfbbee",
+        "vendor/base/007/pull.lsrk": "cdf7a49d5501f960ca102ca7f014a4857ff51080046159afc4c6776985875595",
+        "vendor/base/007/radix.lsrk": "51ee41282c02c0a3dd071fbb325107000222a7f1e57ded1d041cedb8ce88e76a",
+        "vendor/base/007/text.lsrk": "dc0a4d870ca6474b0e65019bef5210c809c309cb76709fe9351e403344cee866"
+      },
+      "implementation": {
+        "native_route.lsrk": "98127160dc2d5e0ba8f6562eb5a351b0c846a2496d1d0b5c9d32e9224645749f"
+      },
+      "scripts": {
+        "oracle/check.py": "31eb0af758a795cfeaa16019bd993cb073a0ea644c6cd20f47edc7840d840257",
+        "oracle/fragments.py": "7d54527aabaee4d3956346daf9f7494af32606a77bdafc9b8bf1888efbf530cc",
+        "oracle/known.py": "24e03c7e97d93ce675c2a0cd655eb9f67375af15e7b872d8793d18ef7c36ea41",
+        "oracle/limits.py": "464c4f9bbeae87954b845b718b222d42bee2a4631143566a1df9d7baa1e3685c",
+        "oracle/mutant.py": "b1174586d4b3c7967db69e53266aa987bbe4e0bef4be01a31155f0ec4d8f189f",
+        "oracle/mutate.sh": "8284a2ff6a4dc5582b69a6e99717e92ce8d5d78d2cafcfd1876c5c8065cc2af5",
+        "oracle/mutations.py": "894734558735460ec3b60ebaf6bf91b362b3b9596a1af80a44091bd67604f218",
+        "oracle/observed.py": "f7eee73611bfc3406228b43cd8ae69d70d8563d959ddc4242004b4c92de7aff4",
+        "oracle/stage.py": "2785fcd63b65267771a29095cdfb882dd2fca574317f17e53426bd3f3691bb27",
+        "oracle/wasm.mjs": "07011e29f1dff98af6a6d8e3b6571b572248573d775c61b6aee9de97e170c8a5"
+      },
+      "shared": {
+        "../shared/file_map.lsrk": "29a402122278bd9cd84927ffc6b79b9aa07034ff8c88b1f209328b782b9a518b",
+        "../types.lsrk": "9a04c7ce109911a38dc346fd2d405b75c6acd4b427181819bc86745c92c344fa",
+        "common.lsrk": "8a20289c194dbaf25a1e5dddef33add14f33bac5f9d0a5fb0387517df9514701",
+        "vendor/plan/debug.lsrk": "6ceb604f8f251e79fa91a247dad415c490d278c3ee660aff0645a4bab0b0e416"
+      },
+      "vectors": {
+        "oracle/audit.lsrk": "2777d94a1cfe0d37a489c7832a5e28b25f73b0d4b8db9cc327cd328a768a3c62",
+        "oracle/fragment.tsv": "fb31075a58e665004d8c6ed653ab8930f44a827a53feb3055c7d3c0383469ada",
+        "oracle/guards/native_route.lsrk": "1e89b5593ba8e7f34ae91434cb4c611b08ac80dfcdf5f9d2781035da58aac14d",
+        "oracle/known.tsv": "f77a735c00aeeb8a6f7c1d52b782cc473e45192053eaf08f5a3998f25460854a",
+        "oracle/observed.tsv": "219d7f95fd423a0de086b6d4a4a7c5d026e426d0bdb76e2a43c65a0502524c2d",
+        "oracle/private.lsrk": "7240d15c503cd58171809ee6a2ccf3df632e5417b0e41f5fbbaf97b4dd056663",
+        "oracle/root.tsv": "f6a92ed7d8cc78a60e31bc7582221f30b1da2a245f019a0b01abf9bd84fb2cdd"
+      }
+    },
+    "inputs_sha256": "6dc76edc73160f6455503ba437bfde80c6a5ffe813315ce55c4235280cf32a72",
+    "results_sha256": "bc0c425a546d375ceec8b09dc750e20fae009012c186f781ef8f9afd3a61ebeb",
+    "run_inputs": {
+      "guards": {
+        "oracle/guards/native_route.lsrk": "1e89b5593ba8e7f34ae91434cb4c611b08ac80dfcdf5f9d2781035da58aac14d",
+        "oracle/guards/rows.lsrk": "bc92b447021a18e9d62dd1b7b5eb092d658d895c5ae9ee1d8333d36bd355955c"
+      },
+      "linked": {
+        "common.lsrk": "8a20289c194dbaf25a1e5dddef33add14f33bac5f9d0a5fb0387517df9514701",
+        "head.lsrk": "ace3dc8c08b907b81071216c295d9b2e1464a7a09886b4fad635c5c2b205f5be",
+        "native_route.lsrk": "98127160dc2d5e0ba8f6562eb5a351b0c846a2496d1d0b5c9d32e9224645749f",
+        "publication.lsrk": "45acac8096ec3de7721e7d0eea2e2bccc64df8b86ae288aaab539705883b05fc",
+        "root.lsrk": "99582f4feea67461b84d731a16f3685c9ee8293975c11d8a70bc56a2580c96a2",
+        "route_table.lsrk": "4a5b91bdd4a4a4b662280c8c692e71a566c1f19a5d30a711fa502de828e19c4c",
+        "rows.lsrk": "76cebca772b06d9c4deed62b6c55d79095de0042135b8c5797f79445a58ef10b",
+        "static_pages.lsrk": "eecc8b2a267a93c824f6aab230c8bc1757240c738c119bbdf74e3551cb27ea01",
+        "vendor/plan/debug.lsrk": "6ceb604f8f251e79fa91a247dad415c490d278c3ee660aff0645a4bab0b0e416"
+      }
+    },
+    "seeds": [
+      {
+        "became": "false",
+        "class": "1",
+        "file": "native_route.lsrk",
+        "line": "7",
+        "result": "refused",
+        "seconds": "3",
+        "source": "if edges.len%2!=0: return false",
+        "was": "edges.len%2!=0"
+      },
+      {
+        "became": "true",
+        "class": "1",
+        "file": "native_route.lsrk",
+        "line": "9",
+        "result": "refused",
+        "seconds": "2",
+        "source": "if edges[i]>=marks.len: return false",
+        "was": "false"
+      },
+      {
+        "became": "true",
+        "class": "1",
+        "file": "native_route.lsrk",
+        "line": "46",
+        "result": "refused",
+        "seconds": "2",
+        "source": "if shape: flags=flags|8",
+        "was": "shape"
+      },
+      {
+        "became": "or",
+        "class": "1",
+        "file": "native_route.lsrk",
+        "line": "70",
+        "result": "refused",
+        "seconds": "2",
+        "source": "if in_list or (key and width): return 2",
+        "was": "and"
+      },
+      {
+        "became": "true",
+        "class": "1",
+        "file": "native_route.lsrk",
+        "line": "77",
+        "result": "refused",
+        "seconds": "2",
+        "source": "if due.len!=change.len or gate.len!=due.len: return -3",
+        "was": "due.len!=change.len or gate.len!=due.len"
+      },
+      {
+        "became": "false",
+        "class": "1",
+        "file": "native_route.lsrk",
+        "line": "77",
+        "result": "refused",
+        "seconds": "2",
+        "source": "if due.len!=change.len or gate.len!=due.len: return -3",
+        "was": "due.len!=change.len or gate.len!=due.len"
+      },
+      {
+        "became": "true",
+        "class": "1",
+        "file": "native_route.lsrk",
+        "line": "80",
+        "result": "refused",
+        "seconds": "3",
+        "source": "if change[i]!=0 or gate[i]==0: continue",
+        "was": "change[i]!=0 or gate[i]==0"
+      },
+      {
+        "became": "and",
+        "class": "1",
+        "file": "native_route.lsrk",
+        "line": "81",
+        "result": "refused",
+        "seconds": "3",
+        "source": "if best<0 or due[i]<due[as_u32(best)]: best=as_i64(i)",
+        "was": "or"
+      },
+      {
+        "became": "true",
+        "class": "1",
+        "file": "native_route.lsrk",
+        "line": "81",
+        "result": "refused",
+        "seconds": "2",
+        "source": "if best<0 or due[i]<due[as_u32(best)]: best=as_i64(i)",
+        "was": "best<0 or due[i]<due[as_u32(best)]"
+      },
+      {
+        "became": "false",
+        "class": "1",
+        "file": "native_route.lsrk",
+        "line": "86",
+        "result": "refused",
+        "seconds": "2",
+        "source": "if navigate: return 1",
+        "was": "navigate"
+      },
+      {
+        "became": "false",
+        "class": "1",
+        "file": "native_route.lsrk",
+        "line": "94",
+        "result": "refused",
+        "seconds": "3",
+        "source": "if sent: return -2",
+        "was": "sent"
+      },
+      {
+        "became": "true",
+        "class": "1",
+        "file": "native_route.lsrk",
+        "line": "95",
+        "result": "refused",
+        "seconds": "3",
+        "source": "if command: return -3",
+        "was": "command"
+      },
+      {
+        "became": "true",
+        "class": "1",
+        "file": "native_route.lsrk",
+        "line": "120",
+        "result": "refused",
+        "seconds": "2",
+        "source": "if slots.len%2!=0 or headers.len%5!=0 or headers.len/5!=count+1: return 255",
+        "was": "slots.len%2!=0 or headers.len%5!=0 or headers.len/5!=count+1"
+      },
+      {
+        "became": "(removed)",
+        "class": "1",
+        "file": "native_route.lsrk",
+        "line": "125",
+        "result": "refused",
+        "seconds": "3",
+        "source": "if not frames.push(WebPagesProofFrame(code: 0, pos: headers[3])): return 254",
+        "was": "not"
+      },
+      {
+        "became": "false",
+        "class": "1",
+        "file": "native_route.lsrk",
+        "line": "125",
+        "result": "refused",
+        "seconds": "3",
+        "source": "if not frames.push(WebPagesProofFrame(code: 0, pos: headers[3])): return 254",
+        "was": "not frames.push(WebPagesProofFrame(code: 0, pos: headers[3]))"
+      },
+      {
+        "became": ">=",
+        "class": "1",
+        "file": "native_route.lsrk",
+        "line": "132",
+        "result": "refused",
+        "seconds": "2",
+        "source": "if end>reads.len or pos>end: return 255",
+        "was": ">"
+      },
+      {
+        "became": "true",
+        "class": "1",
+        "file": "native_route.lsrk",
+        "line": "133",
+        "result": "refused",
+        "seconds": "3",
+        "source": "if headers[code]!=0: return web_pages_reason(kind: 1, payload: headers[code])",
+        "was": "headers[code]!=0"
+      },
+      {
+        "became": "==",
+        "class": "1",
+        "file": "native_route.lsrk",
+        "line": "133",
+        "result": "refused",
+        "seconds": "2",
+        "source": "if headers[code]!=0: return web_pages_reason(kind: 1, payload: headers[code])",
+        "was": "!="
+      },
+      {
+        "became": "false",
+        "class": "1",
+        "file": "native_route.lsrk",
+        "line": "148",
+        "result": "refused",
+        "seconds": "3",
+        "source": "if mutation!=0: return web_pages_reason(kind: 2, payload: mutation)",
+        "was": "mutation!=0"
+      },
+      {
+        "became": "true",
+        "class": "1",
+        "file": "native_route.lsrk",
+        "line": "149",
+        "result": "refused",
+        "seconds": "3",
+        "source": "if (flags&1)!=0: return web_pages_reason(kind: 16, payload: id)",
+        "was": "(flags&1)!=0"
+      },
+      {
+        "became": "==",
+        "class": "1",
+        "file": "native_route.lsrk",
+        "line": "151",
+        "result": "refused",
+        "seconds": "2",
+        "source": "if (flags&4)!=0:",
+        "was": "!="
+      },
+      {
+        "became": "false",
+        "class": "1",
+        "file": "native_route.lsrk",
+        "line": "152",
+        "result": "refused",
+        "seconds": "2",
+        "source": "if not location: return 18",
+        "was": "not location"
+      },
+      {
+        "became": "true",
+        "class": "1",
+        "file": "native_route.lsrk",
+        "line": "154",
+        "result": "refused",
+        "seconds": "2",
+        "source": "if seen[id]!=0: continue",
+        "was": "seen[id]!=0"
+      },
+      {
+        "became": "<=",
+        "class": "1",
+        "file": "native_route.lsrk",
+        "line": "166",
+        "result": "refused",
+        "seconds": "0",
+        "source": "for i in 0..<ends.len:",
+        "was": "<"
+      },
+      {
+        "became": "true",
+        "class": "1",
+        "file": "native_route.lsrk",
+        "line": "174",
+        "result": "refused",
+        "seconds": "2",
+        "source": "if start!=gates.len: return -2",
+        "was": "start!=gates.len"
+      },
+      {
+        "became": "false",
+        "class": "1",
+        "file": "native_route.lsrk",
+        "line": "182",
+        "result": "refused",
+        "seconds": "3",
+        "source": "if id>=persisted.len: return -2",
+        "was": "id>=persisted.len"
+      },
+      {
+        "became": "false",
+        "class": "1",
+        "file": "native_route.lsrk",
+        "line": "202",
+        "result": "refused",
+        "seconds": "2",
+        "source": "if (flags[slot]&7)!=0 or marks[slot]!=0: active=true",
+        "was": "(flags[slot]&7)!=0 or marks[slot]!=0"
+      },
+      {
+        "became": "true",
+        "class": "1",
+        "file": "native_route.lsrk",
+        "line": "214",
+        "result": "refused",
+        "seconds": "2",
+        "source": "if base>marks.len or timers.len%8!=0 or seeds.len%2!=0: return false",
+        "was": "base>marks.len or timers.len%8!=0 or seeds.len%2!=0"
+      },
+      {
+        "became": "true",
+        "class": "1",
+        "file": "native_route.lsrk",
+        "line": "220",
+        "result": "refused",
+        "seconds": "2",
+        "source": "if id>=actions: return false",
+        "was": "id>=actions"
+      },
+      {
+        "became": "true",
+        "class": "1",
+        "file": "native_route.lsrk",
+        "line": "220",
+        "result": "refused",
+        "seconds": "3",
+        "source": "if id>=actions: return false",
+        "was": "false"
+      },
+      {
+        "became": "false",
+        "class": "1",
+        "file": "native_route.lsrk",
+        "line": "225",
+        "result": "refused",
+        "seconds": "3",
+        "source": "if not web_pages_closure(edges:, edit marks:): return false",
+        "was": "not web_pages_closure(edges:, edit marks:)"
+      },
+      {
+        "became": "(removed)",
+        "class": "1",
+        "file": "native_route.lsrk",
+        "line": "225",
+        "result": "refused",
+        "seconds": "3",
+        "source": "if not web_pages_closure(edges:, edit marks:): return false",
+        "was": "not"
+      },
+      {
+        "became": "false",
+        "class": "1",
+        "file": "native_route.lsrk",
+        "line": "254",
+        "result": "refused",
+        "seconds": "3",
+        "source": "if owners[i]!=0: return WebPagesRequest(kind: WebPagesVisit.Lower, owner_id: i, target_id: 0)",
+        "was": "owners[i]!=0"
+      },
+      {
+        "became": "false",
+        "class": "1",
+        "file": "native_route.lsrk",
+        "line": "267",
+        "result": "refused",
+        "seconds": "3",
+        "source": "if target_id>=count: return -3",
+        "was": "target_id>=count"
+      },
+      {
+        "became": "true",
+        "class": "1",
+        "file": "native_route.lsrk",
+        "line": "273",
+        "result": "refused",
+        "seconds": "2",
+        "source": "if completed==0 or target==count: request=web_pages_next_visit(owners:, start:)",
+        "was": "completed==0 or target==count"
+      },
+      {
+        "became": "!=",
+        "class": "1",
+        "file": "native_route.lsrk",
+        "line": "273",
+        "result": "refused",
+        "seconds": "2",
+        "source": "if completed==0 or target==count: request=web_pages_next_visit(owners:, start:)",
+        "was": "=="
+      },
+      {
+        "became": "true",
+        "class": "1",
+        "file": "native_route.lsrk",
+        "line": "292",
+        "result": "refused",
+        "seconds": "2",
+        "source": "if not web_pages_utf8(file) or not web_pages_table(s: sources, offsets: ends): return -2",
+        "was": "not web_pages_utf8(file) or not web_pages_table(s: sources, offsets: ends)"
+      },
+      {
+        "became": "false",
+        "class": "1",
+        "file": "native_route.lsrk",
+        "line": "294",
+        "result": "refused",
+        "seconds": "2",
+        "source": "if fixed:",
+        "was": "fixed"
+      },
+      {
+        "became": ">",
+        "class": "1",
+        "file": "native_route.lsrk",
+        "line": "301",
+        "result": "refused",
+        "seconds": "2",
+        "source": "if n>=ids.len: return -1",
+        "was": ">="
+      },
+      {
+        "became": "<=",
+        "class": "1",
+        "file": "native_route.lsrk",
+        "line": "317",
+        "result": "refused",
+        "seconds": "2",
+        "source": "if i+1<count and web_pages_compare(s: bytes, offsets: ends, a: sorted[i], b: sorted[i+1])==0: continue",
+        "was": "<"
+      }
+    ],
+    "sha256": "98127160dc2d5e0ba8f6562eb5a351b0c846a2496d1d0b5c9d32e9224645749f"
+  },
+  "publication.lsrk": {
+    "command": "kmutate --max 40 --timeout 600 with check.py mutant",
+    "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "inputs": {
+      "base": {
+        "vendor/base/007/checksum.lsrk": "74e8fd528a477fc9f764e8014199b36aa470b99ad691cfe9b21c1e5cf126cdc1",
+        "vendor/base/007/fields.lsrk": "05063c8d6ec91a38418759f5bcba48064cafaa9627c9fd4c8435560f88aba581",
+        "vendor/base/007/json.lsrk": "9e301fafa6b636eecddda9186b4b2f912d17d5177a0bd1bab36d8f616c13e4d2",
+        "vendor/base/007/number.lsrk": "19fd12c61a34c726c50edc41fd13807c99934d4a04789f03fcfea35446cfbbee",
+        "vendor/base/007/pull.lsrk": "cdf7a49d5501f960ca102ca7f014a4857ff51080046159afc4c6776985875595",
+        "vendor/base/007/radix.lsrk": "51ee41282c02c0a3dd071fbb325107000222a7f1e57ded1d041cedb8ce88e76a",
+        "vendor/base/007/text.lsrk": "dc0a4d870ca6474b0e65019bef5210c809c309cb76709fe9351e403344cee866"
+      },
+      "implementation": {
+        "publication.lsrk": "45acac8096ec3de7721e7d0eea2e2bccc64df8b86ae288aaab539705883b05fc"
+      },
+      "scripts": {
+        "oracle/check.py": "31eb0af758a795cfeaa16019bd993cb073a0ea644c6cd20f47edc7840d840257",
+        "oracle/fragments.py": "7d54527aabaee4d3956346daf9f7494af32606a77bdafc9b8bf1888efbf530cc",
+        "oracle/known.py": "24e03c7e97d93ce675c2a0cd655eb9f67375af15e7b872d8793d18ef7c36ea41",
+        "oracle/limits.py": "464c4f9bbeae87954b845b718b222d42bee2a4631143566a1df9d7baa1e3685c",
+        "oracle/mutant.py": "b1174586d4b3c7967db69e53266aa987bbe4e0bef4be01a31155f0ec4d8f189f",
+        "oracle/mutate.sh": "8284a2ff6a4dc5582b69a6e99717e92ce8d5d78d2cafcfd1876c5c8065cc2af5",
+        "oracle/mutations.py": "894734558735460ec3b60ebaf6bf91b362b3b9596a1af80a44091bd67604f218",
+        "oracle/observed.py": "f7eee73611bfc3406228b43cd8ae69d70d8563d959ddc4242004b4c92de7aff4",
+        "oracle/stage.py": "2785fcd63b65267771a29095cdfb882dd2fca574317f17e53426bd3f3691bb27",
+        "oracle/wasm.mjs": "07011e29f1dff98af6a6d8e3b6571b572248573d775c61b6aee9de97e170c8a5"
+      },
+      "shared": {
+        "../shared/file_map.lsrk": "29a402122278bd9cd84927ffc6b79b9aa07034ff8c88b1f209328b782b9a518b",
+        "../types.lsrk": "9a04c7ce109911a38dc346fd2d405b75c6acd4b427181819bc86745c92c344fa",
+        "common.lsrk": "8a20289c194dbaf25a1e5dddef33add14f33bac5f9d0a5fb0387517df9514701",
+        "vendor/plan/debug.lsrk": "6ceb604f8f251e79fa91a247dad415c490d278c3ee660aff0645a4bab0b0e416"
+      },
+      "vectors": {
+        "oracle/audit.lsrk": "2777d94a1cfe0d37a489c7832a5e28b25f73b0d4b8db9cc327cd328a768a3c62",
+        "oracle/fragment.tsv": "fb31075a58e665004d8c6ed653ab8930f44a827a53feb3055c7d3c0383469ada",
+        "oracle/known.tsv": "f77a735c00aeeb8a6f7c1d52b782cc473e45192053eaf08f5a3998f25460854a",
+        "oracle/observed.tsv": "219d7f95fd423a0de086b6d4a4a7c5d026e426d0bdb76e2a43c65a0502524c2d",
+        "oracle/private.lsrk": "7240d15c503cd58171809ee6a2ccf3df632e5417b0e41f5fbbaf97b4dd056663",
+        "oracle/root.tsv": "f6a92ed7d8cc78a60e31bc7582221f30b1da2a245f019a0b01abf9bd84fb2cdd"
+      }
+    },
+    "inputs_sha256": "2877f4b2540257dc51c122c90b8019fbe63de0327c05220cab63b2ceacb12608",
+    "results_sha256": "528957a505483319234dec2776ad5a6c34f9c2c211564f490713e70675355fb0",
+    "run_inputs": {
+      "guards": {},
+      "linked": {
+        "common.lsrk": "8a20289c194dbaf25a1e5dddef33add14f33bac5f9d0a5fb0387517df9514701",
+        "head.lsrk": "ace3dc8c08b907b81071216c295d9b2e1464a7a09886b4fad635c5c2b205f5be",
+        "native_route.lsrk": "98127160dc2d5e0ba8f6562eb5a351b0c846a2496d1d0b5c9d32e9224645749f",
+        "publication.lsrk": "45acac8096ec3de7721e7d0eea2e2bccc64df8b86ae288aaab539705883b05fc",
+        "root.lsrk": "99582f4feea67461b84d731a16f3685c9ee8293975c11d8a70bc56a2580c96a2",
+        "route_table.lsrk": "4a5b91bdd4a4a4b662280c8c692e71a566c1f19a5d30a711fa502de828e19c4c",
+        "rows.lsrk": "76cebca772b06d9c4deed62b6c55d79095de0042135b8c5797f79445a58ef10b",
+        "static_pages.lsrk": "eecc8b2a267a93c824f6aab230c8bc1757240c738c119bbdf74e3551cb27ea01",
+        "vendor/plan/debug.lsrk": "6ceb604f8f251e79fa91a247dad415c490d278c3ee660aff0645a4bab0b0e416"
+      },
+      "replay_vectors": "0d9d2a392e25856282d98c3cc48c43ee26d9b6a85b7c1988ca9150a4935da5bf",
+      "scripts": {
+        "oracle/check.py": "60d626960f56d5620302ebd278e1c03984b546014e0fbe16c79732e510c78624",
+        "oracle/fragments.py": "7d54527aabaee4d3956346daf9f7494af32606a77bdafc9b8bf1888efbf530cc",
+        "oracle/known.py": "24e03c7e97d93ce675c2a0cd655eb9f67375af15e7b872d8793d18ef7c36ea41",
+        "oracle/limits.py": "6b20b8b939659eff9939e17e33101490151b931295ea04cc915002e3213db0c2",
+        "oracle/mutate.sh": "0fd930b9f710f954566869f4e2b1ae4c070667cfcd56617fe186297ec8b85a8d",
+        "oracle/mutations.py": "0b93a8cebe0faf31956bc90153ae4e41077095fa6219a9237d808d6ceff01177",
+        "oracle/observed.py": "f7eee73611bfc3406228b43cd8ae69d70d8563d959ddc4242004b4c92de7aff4",
+        "oracle/stage.py": "1387fc2dcea0ddff85e95fea0d832ed68e04d208c5d535ddc512afaeded962ae",
+        "oracle/wasm.mjs": "07011e29f1dff98af6a6d8e3b6571b572248573d775c61b6aee9de97e170c8a5"
+      },
+      "source_revision": "4eb1cac740"
+    },
+    "seeds": [
+      {
+        "became": "true",
+        "class": "1",
+        "file": "publication.lsrk",
+        "line": "27",
+        "result": "refused",
+        "seconds": "12",
+        "source": "if base_pull(s: raw, edit state: st.as_mut_slice())!=0: return -2",
+        "was": "base_pull(s: raw, edit state: st.as_mut_slice())!=0"
+      },
+      {
+        "became": "false",
+        "class": "1",
+        "file": "publication.lsrk",
+        "line": "27",
+        "result": "refused",
+        "seconds": "8",
+        "source": "if base_pull(s: raw, edit state: st.as_mut_slice())!=0: return -2",
+        "was": "base_pull(s: raw, edit state: st.as_mut_slice())!=0"
+      },
+      {
+        "became": "false",
+        "class": "1",
+        "file": "publication.lsrk",
+        "line": "29",
+        "result": "refused",
+        "seconds": "19",
+        "source": "if tag==0 or tag>=16: return -2",
+        "was": "tag==0 or tag>=16"
+      },
+      {
+        "became": "false",
+        "class": "1",
+        "file": "publication.lsrk",
+        "line": "45",
+        "result": "refused",
+        "seconds": "18",
+        "source": "while lo<hi:",
+        "was": "lo<hi"
+      },
+      {
+        "became": "false",
+        "class": "1",
+        "file": "publication.lsrk",
+        "line": "50",
+        "result": "refused",
+        "seconds": "17",
+        "source": "if cmp<0: lo=mid+1",
+        "was": "cmp<0"
+      },
+      {
+        "became": "true",
+        "class": "1",
+        "file": "publication.lsrk",
+        "line": "55",
+        "result": "refused",
+        "seconds": "14",
+        "source": "let size=base_digits(bits: value, is_signed: false, edit dst: dst.tail_mut(n))",
+        "was": "false"
+      },
+      {
+        "became": "true",
+        "class": "1",
+        "equivalence": "The depth-one branch overwrites redirect for every row before the only read, which requires depth two and row true. No path reads its initial value.",
+        "file": "publication.lsrk",
+        "line": "72",
+        "result": "SURVIVED",
+        "seconds": "14",
+        "source": "var redirect=false",
+        "was": "false"
+      },
+      {
+        "became": "!=",
+        "class": "1",
+        "file": "publication.lsrk",
+        "line": "80",
+        "result": "refused",
+        "seconds": "16",
+        "source": "if depth==0: array=tag==1",
+        "was": "=="
+      },
+      {
+        "became": "false",
+        "class": "1",
+        "file": "publication.lsrk",
+        "line": "81",
+        "result": "refused",
+        "seconds": "16",
+        "source": "if not array: continue",
+        "was": "not array"
+      },
+      {
+        "became": "!=",
+        "class": "1",
+        "file": "publication.lsrk",
+        "line": "83",
+        "result": "refused",
+        "seconds": "17",
+        "source": "if tag==2:",
+        "was": "=="
+      },
+      {
+        "became": "(removed)",
+        "class": "1",
+        "file": "publication.lsrk",
+        "line": "88",
+        "result": "refused",
+        "seconds": "13",
+        "source": "if any and not web_pages_write(edit dst: draft, edit n:, s: b\",\"): return -1",
+        "was": "not"
+      },
+      {
+        "became": "or",
+        "class": "1",
+        "file": "publication.lsrk",
+        "line": "88",
+        "result": "refused",
+        "seconds": "18",
+        "source": "if any and not web_pages_write(edit dst: draft, edit n:, s: b\",\"): return -1",
+        "was": "and"
+      },
+      {
+        "became": "false",
+        "class": "1",
+        "file": "publication.lsrk",
+        "line": "99",
+        "result": "refused",
+        "seconds": "13",
+        "source": "if depth!=2 or not row: continue",
+        "was": "depth!=2 or not row"
+      },
+      {
+        "became": "true",
+        "class": "1",
+        "file": "publication.lsrk",
+        "line": "100",
+        "result": "refused",
+        "seconds": "10",
+        "source": "if tag==4:",
+        "was": "tag==4"
+      },
+      {
+        "became": "false",
+        "class": "1",
+        "file": "publication.lsrk",
+        "line": "101",
+        "result": "refused",
+        "seconds": "14",
+        "source": "if id!=0 and not redirect:",
+        "was": "id!=0 and not redirect"
+      },
+      {
+        "became": "and",
+        "class": "1",
+        "file": "publication.lsrk",
+        "line": "107",
+        "result": "refused",
+        "seconds": "15",
+        "source": "if tag==5 or (document and tag==6):",
+        "was": "or"
+      },
+      {
+        "became": "!=",
+        "class": "1",
+        "file": "publication.lsrk",
+        "line": "107",
+        "result": "refused",
+        "seconds": "16",
+        "source": "if tag==5 or (document and tag==6):",
+        "was": "=="
+      },
+      {
+        "became": "false",
+        "class": "1",
+        "file": "publication.lsrk",
+        "line": "109",
+        "result": "refused",
+        "seconds": "17",
+        "source": "if size<0: return size",
+        "was": "size<0"
+      },
+      {
+        "became": "true",
+        "class": "1",
+        "file": "publication.lsrk",
+        "line": "110",
+        "result": "refused",
+        "seconds": "16",
+        "source": "if tag==5:",
+        "was": "tag==5"
+      },
+      {
+        "became": "(removed)",
+        "class": "1",
+        "file": "publication.lsrk",
+        "line": "117",
+        "result": "refused",
+        "seconds": "14",
+        "source": "if not web_pages_write(edit dst: draft, edit n:, s: raw.tail(last)): return -1",
+        "was": "not"
+      },
+      {
+        "became": "true",
+        "class": "1",
+        "file": "publication.lsrk",
+        "line": "136",
+        "result": "refused",
+        "seconds": "16",
+        "source": "if n<0: return n",
+        "was": "n<0"
+      },
+      {
+        "became": "!=",
+        "class": "1",
+        "file": "publication.lsrk",
+        "line": "137",
+        "result": "refused",
+        "seconds": "15",
+        "source": "if web_files_insert(edit index:, edit bytes:, path: b\"routes.json\", content: canonical.take(as_u32(n)))==web_files_none(): return -3",
+        "was": "=="
+      },
+      {
+        "became": "false",
+        "class": "1",
+        "file": "publication.lsrk",
+        "line": "138",
+        "result": "refused",
+        "seconds": "2",
+        "source": "if web_files_stored_len(index)>as_u64(dst.len): return -1",
+        "was": "web_files_stored_len(index)>as_u64(dst.len)"
+      },
+      {
+        "became": "false",
+        "class": "1",
+        "file": "publication.lsrk",
+        "line": "148",
+        "result": "refused",
+        "seconds": "11",
+        "source": "while true:",
+        "was": "true"
+      },
+      {
+        "became": "true",
+        "class": "1",
+        "file": "publication.lsrk",
+        "line": "153",
+        "result": "refused",
+        "seconds": "13",
+        "source": "if code==16 and not web_pages_write(edit dst:, edit n:, s: b\"EOF while parsing a list\"): return -1",
+        "was": "code==16 and not web_pages_write(edit dst:, edit n:, s: b\"EOF while parsing a list\")"
+      },
+      {
+        "became": "true",
+        "class": "1",
+        "file": "publication.lsrk",
+        "line": "154",
+        "result": "refused",
+        "seconds": "13",
+        "source": "if code==17 and not web_pages_write(edit dst:, edit n:, s: b\"EOF while parsing an object\"): return -1",
+        "was": "code==17 and not web_pages_write(edit dst:, edit n:, s: b\"EOF while parsing an object\")"
+      },
+      {
+        "became": "false",
+        "class": "1",
+        "file": "publication.lsrk",
+        "line": "156",
+        "result": "refused",
+        "seconds": "10",
+        "source": "if code==19 and not web_pages_write(edit dst:, edit n:, s: b\"EOF while parsing a value\"): return -1",
+        "was": "code==19 and not web_pages_write(edit dst:, edit n:, s: b\"EOF while parsing a value\")"
+      },
+      {
+        "became": "true",
+        "class": "1",
+        "file": "publication.lsrk",
+        "line": "156",
+        "result": "refused",
+        "seconds": "13",
+        "source": "if code==19 and not web_pages_write(edit dst:, edit n:, s: b\"EOF while parsing a value\"): return -1",
+        "was": "code==19 and not web_pages_write(edit dst:, edit n:, s: b\"EOF while parsing a value\")"
+      },
+      {
+        "became": "true",
+        "class": "1",
+        "file": "publication.lsrk",
+        "line": "157",
+        "result": "refused",
+        "seconds": "9",
+        "source": "if code==20 and not web_pages_write(edit dst:, edit n:, s: b\"expected `:`\"): return -1",
+        "was": "code==20 and not web_pages_write(edit dst:, edit n:, s: b\"expected `:`\")"
+      },
+      {
+        "became": "or",
+        "class": "1",
+        "file": "publication.lsrk",
+        "line": "160",
+        "result": "refused",
+        "seconds": "18",
+        "source": "if code==23 and not web_pages_write(edit dst:, edit n:, s: b\"expected ident\"): return -1",
+        "was": "and"
+      },
+      {
+        "became": "false",
+        "class": "1",
+        "file": "publication.lsrk",
+        "line": "163",
+        "result": "refused",
+        "seconds": "14",
+        "source": "if code==26 and not web_pages_write(edit dst:, edit n:, s: b\"invalid number\"): return -1",
+        "was": "code==26 and not web_pages_write(edit dst:, edit n:, s: b\"invalid number\")"
+      },
+      {
+        "became": "!=",
+        "class": "1",
+        "file": "publication.lsrk",
+        "line": "163",
+        "result": "refused",
+        "seconds": "18",
+        "source": "if code==26 and not web_pages_write(edit dst:, edit n:, s: b\"invalid number\"): return -1",
+        "was": "=="
+      },
+      {
+        "became": "false",
+        "class": "1",
+        "file": "publication.lsrk",
+        "line": "165",
+        "result": "refused",
+        "seconds": "15",
+        "source": "if code==28 and not web_pages_write(edit dst:, edit n:, s: b\"invalid unicode code point\"): return -1",
+        "was": "code==28 and not web_pages_write(edit dst:, edit n:, s: b\"invalid unicode code point\")"
+      },
+      {
+        "became": "or",
+        "class": "1",
+        "file": "publication.lsrk",
+        "line": "165",
+        "result": "refused",
+        "seconds": "12",
+        "source": "if code==28 and not web_pages_write(edit dst:, edit n:, s: b\"invalid unicode code point\"): return -1",
+        "was": "and"
+      },
+      {
+        "became": "(removed)",
+        "class": "1",
+        "file": "publication.lsrk",
+        "line": "167",
+        "result": "refused",
+        "seconds": "15",
+        "source": "if code==30 and not web_pages_write(edit dst:, edit n:, s: b\"key must be a string\"): return -1",
+        "was": "not"
+      },
+      {
+        "became": "false",
+        "class": "1",
+        "file": "publication.lsrk",
+        "line": "167",
+        "result": "refused",
+        "seconds": "13",
+        "source": "if code==30 and not web_pages_write(edit dst:, edit n:, s: b\"key must be a string\"): return -1",
+        "was": "code==30 and not web_pages_write(edit dst:, edit n:, s: b\"key must be a string\")"
+      },
+      {
+        "became": "true",
+        "class": "1",
+        "file": "publication.lsrk",
+        "line": "170",
+        "result": "refused",
+        "seconds": "18",
+        "source": "if code==33 and not web_pages_write(edit dst:, edit n:, s: b\"trailing characters\"): return -1",
+        "was": "code==33 and not web_pages_write(edit dst:, edit n:, s: b\"trailing characters\")"
+      },
+      {
+        "became": "or",
+        "class": "1",
+        "file": "publication.lsrk",
+        "line": "170",
+        "result": "refused",
+        "seconds": "9",
+        "source": "if code==33 and not web_pages_write(edit dst:, edit n:, s: b\"trailing characters\"): return -1",
+        "was": "and"
+      },
+      {
+        "became": "!=",
+        "class": "1",
+        "file": "publication.lsrk",
+        "line": "172",
+        "result": "refused",
+        "seconds": "12",
+        "source": "if code==35 and not web_pages_write(edit dst:, edit n:, s: b\"recursion limit exceeded\"): return -1",
+        "was": "=="
+      },
+      {
+        "became": "true",
+        "class": "1",
+        "file": "publication.lsrk",
+        "line": "181",
+        "result": "refused",
+        "seconds": "13",
+        "source": "if not web_pages_decimal(value: line, edit dst:, edit n:): return -1",
+        "was": "not web_pages_decimal(value: line, edit dst:, edit n:)"
+      }
+    ],
+    "sha256": "45acac8096ec3de7721e7d0eea2e2bccc64df8b86ae288aaab539705883b05fc"
+  },
+  "root.lsrk": {
+    "command": "kmutate --fast --jobs 2 --max 40 with mutant.py",
+    "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "inputs": {
+      "base": {
+        "vendor/base/007/checksum.lsrk": "74e8fd528a477fc9f764e8014199b36aa470b99ad691cfe9b21c1e5cf126cdc1",
+        "vendor/base/007/fields.lsrk": "05063c8d6ec91a38418759f5bcba48064cafaa9627c9fd4c8435560f88aba581",
+        "vendor/base/007/json.lsrk": "9e301fafa6b636eecddda9186b4b2f912d17d5177a0bd1bab36d8f616c13e4d2",
+        "vendor/base/007/number.lsrk": "19fd12c61a34c726c50edc41fd13807c99934d4a04789f03fcfea35446cfbbee",
+        "vendor/base/007/pull.lsrk": "cdf7a49d5501f960ca102ca7f014a4857ff51080046159afc4c6776985875595",
+        "vendor/base/007/radix.lsrk": "51ee41282c02c0a3dd071fbb325107000222a7f1e57ded1d041cedb8ce88e76a",
+        "vendor/base/007/text.lsrk": "dc0a4d870ca6474b0e65019bef5210c809c309cb76709fe9351e403344cee866"
+      },
+      "implementation": {
+        "root.lsrk": "99582f4feea67461b84d731a16f3685c9ee8293975c11d8a70bc56a2580c96a2"
+      },
+      "scripts": {
+        "oracle/check.py": "31eb0af758a795cfeaa16019bd993cb073a0ea644c6cd20f47edc7840d840257",
+        "oracle/fragments.py": "7d54527aabaee4d3956346daf9f7494af32606a77bdafc9b8bf1888efbf530cc",
+        "oracle/known.py": "24e03c7e97d93ce675c2a0cd655eb9f67375af15e7b872d8793d18ef7c36ea41",
+        "oracle/limits.py": "464c4f9bbeae87954b845b718b222d42bee2a4631143566a1df9d7baa1e3685c",
+        "oracle/mutant.py": "b1174586d4b3c7967db69e53266aa987bbe4e0bef4be01a31155f0ec4d8f189f",
+        "oracle/mutate.sh": "8284a2ff6a4dc5582b69a6e99717e92ce8d5d78d2cafcfd1876c5c8065cc2af5",
+        "oracle/mutations.py": "894734558735460ec3b60ebaf6bf91b362b3b9596a1af80a44091bd67604f218",
+        "oracle/observed.py": "f7eee73611bfc3406228b43cd8ae69d70d8563d959ddc4242004b4c92de7aff4",
+        "oracle/stage.py": "2785fcd63b65267771a29095cdfb882dd2fca574317f17e53426bd3f3691bb27",
+        "oracle/wasm.mjs": "07011e29f1dff98af6a6d8e3b6571b572248573d775c61b6aee9de97e170c8a5"
+      },
+      "shared": {
+        "../shared/file_map.lsrk": "29a402122278bd9cd84927ffc6b79b9aa07034ff8c88b1f209328b782b9a518b",
+        "../types.lsrk": "9a04c7ce109911a38dc346fd2d405b75c6acd4b427181819bc86745c92c344fa",
+        "common.lsrk": "8a20289c194dbaf25a1e5dddef33add14f33bac5f9d0a5fb0387517df9514701",
+        "vendor/plan/debug.lsrk": "6ceb604f8f251e79fa91a247dad415c490d278c3ee660aff0645a4bab0b0e416"
+      },
+      "vectors": {
+        "oracle/audit.lsrk": "2777d94a1cfe0d37a489c7832a5e28b25f73b0d4b8db9cc327cd328a768a3c62",
+        "oracle/fragment.tsv": "fb31075a58e665004d8c6ed653ab8930f44a827a53feb3055c7d3c0383469ada",
+        "oracle/known.tsv": "f77a735c00aeeb8a6f7c1d52b782cc473e45192053eaf08f5a3998f25460854a",
+        "oracle/observed.tsv": "219d7f95fd423a0de086b6d4a4a7c5d026e426d0bdb76e2a43c65a0502524c2d",
+        "oracle/private.lsrk": "7240d15c503cd58171809ee6a2ccf3df632e5417b0e41f5fbbaf97b4dd056663",
+        "oracle/root.tsv": "f6a92ed7d8cc78a60e31bc7582221f30b1da2a245f019a0b01abf9bd84fb2cdd"
+      }
+    },
+    "inputs_sha256": "37c7f9a5637cbbd5ec1d3ffa4a9d03fdbc389f5ce08bd57c90f5bf79e217d184",
+    "results_sha256": "5cd028474a598034da581b44a14722704c7410fca0c32d2c770864b037ed7529",
+    "run_inputs": {
+      "guards": {},
+      "linked": {
+        "common.lsrk": "8a20289c194dbaf25a1e5dddef33add14f33bac5f9d0a5fb0387517df9514701",
+        "head.lsrk": "ace3dc8c08b907b81071216c295d9b2e1464a7a09886b4fad635c5c2b205f5be",
+        "native_route.lsrk": "98127160dc2d5e0ba8f6562eb5a351b0c846a2496d1d0b5c9d32e9224645749f",
+        "publication.lsrk": "45acac8096ec3de7721e7d0eea2e2bccc64df8b86ae288aaab539705883b05fc",
+        "root.lsrk": "99582f4feea67461b84d731a16f3685c9ee8293975c11d8a70bc56a2580c96a2",
+        "route_table.lsrk": "4a5b91bdd4a4a4b662280c8c692e71a566c1f19a5d30a711fa502de828e19c4c",
+        "rows.lsrk": "76cebca772b06d9c4deed62b6c55d79095de0042135b8c5797f79445a58ef10b",
+        "static_pages.lsrk": "eecc8b2a267a93c824f6aab230c8bc1757240c738c119bbdf74e3551cb27ea01",
+        "vendor/plan/debug.lsrk": "6ceb604f8f251e79fa91a247dad415c490d278c3ee660aff0645a4bab0b0e416"
+      },
+      "scripts": {
+        "oracle/check.py": "31eb0af758a795cfeaa16019bd993cb073a0ea644c6cd20f47edc7840d840257",
+        "oracle/fragments.py": "7d54527aabaee4d3956346daf9f7494af32606a77bdafc9b8bf1888efbf530cc",
+        "oracle/known.py": "24e03c7e97d93ce675c2a0cd655eb9f67375af15e7b872d8793d18ef7c36ea41",
+        "oracle/limits.py": "464c4f9bbeae87954b845b718b222d42bee2a4631143566a1df9d7baa1e3685c",
+        "oracle/mutant.py": "b1174586d4b3c7967db69e53266aa987bbe4e0bef4be01a31155f0ec4d8f189f",
+        "oracle/mutate.sh": "8284a2ff6a4dc5582b69a6e99717e92ce8d5d78d2cafcfd1876c5c8065cc2af5",
+        "oracle/mutations.py": "0b93a8cebe0faf31956bc90153ae4e41077095fa6219a9237d808d6ceff01177",
+        "oracle/observed.py": "f7eee73611bfc3406228b43cd8ae69d70d8563d959ddc4242004b4c92de7aff4",
+        "oracle/stage.py": "2785fcd63b65267771a29095cdfb882dd2fca574317f17e53426bd3f3691bb27",
+        "oracle/wasm.mjs": "07011e29f1dff98af6a6d8e3b6571b572248573d775c61b6aee9de97e170c8a5"
+      }
+    },
+    "seeds": [
+      {
+        "became": "!=",
+        "class": "1",
+        "file": "root.lsrk",
+        "line": "5",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if root.len==0: return false",
+        "was": "=="
+      },
+      {
+        "became": "false",
+        "class": "1",
+        "file": "root.lsrk",
+        "line": "5",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if root.len==0: return false",
+        "was": "root.len==0"
+      },
+      {
+        "became": "true",
+        "class": "1",
+        "file": "root.lsrk",
+        "line": "5",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if root.len==0: return false",
+        "was": "root.len==0"
+      },
+      {
+        "became": "true",
+        "class": "1",
+        "file": "root.lsrk",
+        "line": "5",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if root.len==0: return false",
+        "was": "false"
+      },
+      {
+        "became": "<=",
+        "class": "1",
+        "file": "root.lsrk",
+        "line": "6",
+        "result": "refused",
+        "seconds": "0",
+        "source": "for i in 0..<root.len:",
+        "was": "<"
+      },
+      {
+        "became": "or",
+        "class": "1",
+        "file": "root.lsrk",
+        "line": "8",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if b==95 or (b>=65 and b<=90) or (b>=97 and b<=122): continue",
+        "was": "and"
+      },
+      {
+        "became": "true",
+        "class": "1",
+        "file": "root.lsrk",
+        "line": "8",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if b==95 or (b>=65 and b<=90) or (b>=97 and b<=122): continue",
+        "was": "b==95 or (b>=65 and b<=90) or (b>=97 and b<=122)"
+      },
+      {
+        "became": "!=",
+        "class": "1",
+        "file": "root.lsrk",
+        "line": "8",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if b==95 or (b>=65 and b<=90) or (b>=97 and b<=122): continue",
+        "was": "=="
+      },
+      {
+        "became": "<",
+        "class": "1",
+        "file": "root.lsrk",
+        "line": "8",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if b==95 or (b>=65 and b<=90) or (b>=97 and b<=122): continue",
+        "was": "<="
+      },
+      {
+        "became": ">",
+        "class": "1",
+        "file": "root.lsrk",
+        "line": "8",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if b==95 or (b>=65 and b<=90) or (b>=97 and b<=122): continue",
+        "was": ">="
+      },
+      {
+        "became": ">",
+        "class": "1",
+        "file": "root.lsrk",
+        "line": "8",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if b==95 or (b>=65 and b<=90) or (b>=97 and b<=122): continue",
+        "was": ">="
+      },
+      {
+        "became": "or",
+        "class": "1",
+        "file": "root.lsrk",
+        "line": "8",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if b==95 or (b>=65 and b<=90) or (b>=97 and b<=122): continue",
+        "was": "and"
+      },
+      {
+        "became": "and",
+        "class": "1",
+        "file": "root.lsrk",
+        "line": "8",
+        "result": "refused",
+        "seconds": "2",
+        "source": "if b==95 or (b>=65 and b<=90) or (b>=97 and b<=122): continue",
+        "was": "or"
+      },
+      {
+        "became": "and",
+        "class": "1",
+        "file": "root.lsrk",
+        "line": "8",
+        "result": "refused",
+        "seconds": "2",
+        "source": "if b==95 or (b>=65 and b<=90) or (b>=97 and b<=122): continue",
+        "was": "or"
+      },
+      {
+        "became": "false",
+        "class": "1",
+        "file": "root.lsrk",
+        "line": "8",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if b==95 or (b>=65 and b<=90) or (b>=97 and b<=122): continue",
+        "was": "b==95 or (b>=65 and b<=90) or (b>=97 and b<=122)"
+      },
+      {
+        "became": "<",
+        "class": "1",
+        "file": "root.lsrk",
+        "line": "8",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if b==95 or (b>=65 and b<=90) or (b>=97 and b<=122): continue",
+        "was": "<="
+      },
+      {
+        "became": "94",
+        "class": "3",
+        "file": "root.lsrk",
+        "line": "8",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if b==95 or (b>=65 and b<=90) or (b>=97 and b<=122): continue",
+        "was": "95"
+      },
+      {
+        "became": "123",
+        "class": "3",
+        "file": "root.lsrk",
+        "line": "8",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if b==95 or (b>=65 and b<=90) or (b>=97 and b<=122): continue",
+        "was": "122"
+      },
+      {
+        "became": "64",
+        "class": "3",
+        "file": "root.lsrk",
+        "line": "8",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if b==95 or (b>=65 and b<=90) or (b>=97 and b<=122): continue",
+        "was": "65"
+      },
+      {
+        "became": "96",
+        "class": "3",
+        "file": "root.lsrk",
+        "line": "8",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if b==95 or (b>=65 and b<=90) or (b>=97 and b<=122): continue",
+        "was": "95"
+      },
+      {
+        "became": "91",
+        "class": "3",
+        "file": "root.lsrk",
+        "line": "8",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if b==95 or (b>=65 and b<=90) or (b>=97 and b<=122): continue",
+        "was": "90"
+      },
+      {
+        "became": "98",
+        "class": "3",
+        "file": "root.lsrk",
+        "line": "8",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if b==95 or (b>=65 and b<=90) or (b>=97 and b<=122): continue",
+        "was": "97"
+      },
+      {
+        "became": "96",
+        "class": "3",
+        "file": "root.lsrk",
+        "line": "8",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if b==95 or (b>=65 and b<=90) or (b>=97 and b<=122): continue",
+        "was": "97"
+      },
+      {
+        "became": "false",
+        "class": "1",
+        "file": "root.lsrk",
+        "line": "9",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if i==0: return false",
+        "was": "i==0"
+      },
+      {
+        "became": "true",
+        "class": "1",
+        "file": "root.lsrk",
+        "line": "9",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if i==0: return false",
+        "was": "false"
+      },
+      {
+        "became": "!=",
+        "class": "1",
+        "file": "root.lsrk",
+        "line": "9",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if i==0: return false",
+        "was": "=="
+      },
+      {
+        "became": "true",
+        "class": "1",
+        "file": "root.lsrk",
+        "line": "9",
+        "result": "refused",
+        "seconds": "2",
+        "source": "if i==0: return false",
+        "was": "i==0"
+      },
+      {
+        "became": "1",
+        "class": "3",
+        "file": "root.lsrk",
+        "line": "9",
+        "result": "refused",
+        "seconds": "2",
+        "source": "if i==0: return false",
+        "was": "0"
+      },
+      {
+        "became": "and",
+        "class": "1",
+        "file": "root.lsrk",
+        "line": "10",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if b!=45 and (b<48 or b>57): return false",
+        "was": "or"
+      },
+      {
+        "became": ">=",
+        "class": "1",
+        "file": "root.lsrk",
+        "line": "10",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if b!=45 and (b<48 or b>57): return false",
+        "was": ">"
+      },
+      {
+        "became": "false",
+        "class": "1",
+        "file": "root.lsrk",
+        "line": "10",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if b!=45 and (b<48 or b>57): return false",
+        "was": "b!=45 and (b<48 or b>57)"
+      },
+      {
+        "became": "true",
+        "class": "1",
+        "file": "root.lsrk",
+        "line": "10",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if b!=45 and (b<48 or b>57): return false",
+        "was": "false"
+      },
+      {
+        "became": "<=",
+        "class": "1",
+        "file": "root.lsrk",
+        "line": "10",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if b!=45 and (b<48 or b>57): return false",
+        "was": "<"
+      },
+      {
+        "became": "true",
+        "class": "1",
+        "file": "root.lsrk",
+        "line": "10",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if b!=45 and (b<48 or b>57): return false",
+        "was": "b!=45 and (b<48 or b>57)"
+      },
+      {
+        "became": "or",
+        "class": "1",
+        "file": "root.lsrk",
+        "line": "10",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if b!=45 and (b<48 or b>57): return false",
+        "was": "and"
+      },
+      {
+        "became": "==",
+        "class": "1",
+        "file": "root.lsrk",
+        "line": "10",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if b!=45 and (b<48 or b>57): return false",
+        "was": "!="
+      },
+      {
+        "became": "46",
+        "class": "3",
+        "file": "root.lsrk",
+        "line": "10",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if b!=45 and (b<48 or b>57): return false",
+        "was": "45"
+      },
+      {
+        "became": "47",
+        "class": "3",
+        "file": "root.lsrk",
+        "line": "10",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if b!=45 and (b<48 or b>57): return false",
+        "was": "48"
+      },
+      {
+        "became": "44",
+        "class": "3",
+        "file": "root.lsrk",
+        "line": "10",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if b!=45 and (b<48 or b>57): return false",
+        "was": "45"
+      },
+      {
+        "became": "false",
+        "class": "1",
+        "file": "root.lsrk",
+        "line": "11",
+        "result": "refused",
+        "seconds": "1",
+        "source": "return true",
+        "was": "true"
+      }
+    ],
+    "sha256": "99582f4feea67461b84d731a16f3685c9ee8293975c11d8a70bc56a2580c96a2"
+  },
+  "route_table.lsrk": {
+    "command": "kmutate --max 40 --timeout 600 with check.py mutant",
+    "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "inputs": {
+      "base": {
+        "vendor/base/007/checksum.lsrk": "74e8fd528a477fc9f764e8014199b36aa470b99ad691cfe9b21c1e5cf126cdc1",
+        "vendor/base/007/fields.lsrk": "05063c8d6ec91a38418759f5bcba48064cafaa9627c9fd4c8435560f88aba581",
+        "vendor/base/007/json.lsrk": "9e301fafa6b636eecddda9186b4b2f912d17d5177a0bd1bab36d8f616c13e4d2",
+        "vendor/base/007/number.lsrk": "19fd12c61a34c726c50edc41fd13807c99934d4a04789f03fcfea35446cfbbee",
+        "vendor/base/007/pull.lsrk": "cdf7a49d5501f960ca102ca7f014a4857ff51080046159afc4c6776985875595",
+        "vendor/base/007/radix.lsrk": "51ee41282c02c0a3dd071fbb325107000222a7f1e57ded1d041cedb8ce88e76a",
+        "vendor/base/007/text.lsrk": "dc0a4d870ca6474b0e65019bef5210c809c309cb76709fe9351e403344cee866"
+      },
+      "implementation": {
+        "route_table.lsrk": "4a5b91bdd4a4a4b662280c8c692e71a566c1f19a5d30a711fa502de828e19c4c"
+      },
+      "scripts": {
+        "oracle/check.py": "31eb0af758a795cfeaa16019bd993cb073a0ea644c6cd20f47edc7840d840257",
+        "oracle/fragments.py": "7d54527aabaee4d3956346daf9f7494af32606a77bdafc9b8bf1888efbf530cc",
+        "oracle/known.py": "24e03c7e97d93ce675c2a0cd655eb9f67375af15e7b872d8793d18ef7c36ea41",
+        "oracle/limits.py": "464c4f9bbeae87954b845b718b222d42bee2a4631143566a1df9d7baa1e3685c",
+        "oracle/mutant.py": "b1174586d4b3c7967db69e53266aa987bbe4e0bef4be01a31155f0ec4d8f189f",
+        "oracle/mutate.sh": "8284a2ff6a4dc5582b69a6e99717e92ce8d5d78d2cafcfd1876c5c8065cc2af5",
+        "oracle/mutations.py": "894734558735460ec3b60ebaf6bf91b362b3b9596a1af80a44091bd67604f218",
+        "oracle/observed.py": "f7eee73611bfc3406228b43cd8ae69d70d8563d959ddc4242004b4c92de7aff4",
+        "oracle/stage.py": "2785fcd63b65267771a29095cdfb882dd2fca574317f17e53426bd3f3691bb27",
+        "oracle/wasm.mjs": "07011e29f1dff98af6a6d8e3b6571b572248573d775c61b6aee9de97e170c8a5"
+      },
+      "shared": {
+        "../shared/file_map.lsrk": "29a402122278bd9cd84927ffc6b79b9aa07034ff8c88b1f209328b782b9a518b",
+        "../types.lsrk": "9a04c7ce109911a38dc346fd2d405b75c6acd4b427181819bc86745c92c344fa",
+        "common.lsrk": "8a20289c194dbaf25a1e5dddef33add14f33bac5f9d0a5fb0387517df9514701",
+        "vendor/plan/debug.lsrk": "6ceb604f8f251e79fa91a247dad415c490d278c3ee660aff0645a4bab0b0e416"
+      },
+      "vectors": {
+        "oracle/audit.lsrk": "2777d94a1cfe0d37a489c7832a5e28b25f73b0d4b8db9cc327cd328a768a3c62",
+        "oracle/fragment.tsv": "fb31075a58e665004d8c6ed653ab8930f44a827a53feb3055c7d3c0383469ada",
+        "oracle/known.tsv": "f77a735c00aeeb8a6f7c1d52b782cc473e45192053eaf08f5a3998f25460854a",
+        "oracle/observed.tsv": "219d7f95fd423a0de086b6d4a4a7c5d026e426d0bdb76e2a43c65a0502524c2d",
+        "oracle/private.lsrk": "7240d15c503cd58171809ee6a2ccf3df632e5417b0e41f5fbbaf97b4dd056663",
+        "oracle/root.tsv": "f6a92ed7d8cc78a60e31bc7582221f30b1da2a245f019a0b01abf9bd84fb2cdd"
+      }
+    },
+    "inputs_sha256": "9ae5ac773de7d8036bb468998e62f2b19d351f1735bf476f27a76b50f8310ba5",
+    "results_sha256": "e7e3d6880d13d5e94438a9fe83681aba4ce18931ad11d720194ad17534771952",
+    "run_inputs": {
+      "guards": {},
+      "linked": {
+        "common.lsrk": "8a20289c194dbaf25a1e5dddef33add14f33bac5f9d0a5fb0387517df9514701",
+        "head.lsrk": "ace3dc8c08b907b81071216c295d9b2e1464a7a09886b4fad635c5c2b205f5be",
+        "native_route.lsrk": "98127160dc2d5e0ba8f6562eb5a351b0c846a2496d1d0b5c9d32e9224645749f",
+        "publication.lsrk": "45acac8096ec3de7721e7d0eea2e2bccc64df8b86ae288aaab539705883b05fc",
+        "root.lsrk": "99582f4feea67461b84d731a16f3685c9ee8293975c11d8a70bc56a2580c96a2",
+        "route_table.lsrk": "4a5b91bdd4a4a4b662280c8c692e71a566c1f19a5d30a711fa502de828e19c4c",
+        "rows.lsrk": "76cebca772b06d9c4deed62b6c55d79095de0042135b8c5797f79445a58ef10b",
+        "static_pages.lsrk": "eecc8b2a267a93c824f6aab230c8bc1757240c738c119bbdf74e3551cb27ea01",
+        "vendor/plan/debug.lsrk": "6ceb604f8f251e79fa91a247dad415c490d278c3ee660aff0645a4bab0b0e416"
+      },
+      "replay_vectors": "0d9d2a392e25856282d98c3cc48c43ee26d9b6a85b7c1988ca9150a4935da5bf",
+      "scripts": {
+        "oracle/check.py": "60d626960f56d5620302ebd278e1c03984b546014e0fbe16c79732e510c78624",
+        "oracle/fragments.py": "7d54527aabaee4d3956346daf9f7494af32606a77bdafc9b8bf1888efbf530cc",
+        "oracle/known.py": "24e03c7e97d93ce675c2a0cd655eb9f67375af15e7b872d8793d18ef7c36ea41",
+        "oracle/limits.py": "6b20b8b939659eff9939e17e33101490151b931295ea04cc915002e3213db0c2",
+        "oracle/mutate.sh": "0fd930b9f710f954566869f4e2b1ae4c070667cfcd56617fe186297ec8b85a8d",
+        "oracle/mutations.py": "0b93a8cebe0faf31956bc90153ae4e41077095fa6219a9237d808d6ceff01177",
+        "oracle/observed.py": "f7eee73611bfc3406228b43cd8ae69d70d8563d959ddc4242004b4c92de7aff4",
+        "oracle/stage.py": "1387fc2dcea0ddff85e95fea0d832ed68e04d208c5d535ddc512afaeded962ae",
+        "oracle/wasm.mjs": "07011e29f1dff98af6a6d8e3b6571b572248573d775c61b6aee9de97e170c8a5"
+      },
+      "source_revision": "4eb1cac740"
+    },
+    "seeds": [
+      {
+        "became": ">=",
+        "class": "1",
+        "file": "route_table.lsrk",
+        "line": "20",
+        "result": "refused",
+        "seconds": "11",
+        "source": "if ends.len-i<3 or rows[at+1]>1 or rows[at+2]>1: return -3",
+        "was": ">"
+      },
+      {
+        "became": "true",
+        "class": "1",
+        "file": "route_table.lsrk",
+        "line": "20",
+        "result": "refused",
+        "seconds": "9",
+        "source": "if ends.len-i<3 or rows[at+1]>1 or rows[at+2]>1: return -3",
+        "was": "ends.len-i<3 or rows[at+1]>1 or rows[at+2]>1"
+      },
+      {
+        "became": "and",
+        "class": "1",
+        "file": "route_table.lsrk",
+        "line": "20",
+        "result": "refused",
+        "seconds": "11",
+        "source": "if ends.len-i<3 or rows[at+1]>1 or rows[at+2]>1: return -3",
+        "was": "or"
+      },
+      {
+        "became": "or",
+        "class": "1",
+        "file": "route_table.lsrk",
+        "line": "21",
+        "result": "refused",
+        "seconds": "11",
+        "source": "if r!=0 and not web_pages_write(edit dst:, edit n:, s: b\",\"): return -1",
+        "was": "and"
+      },
+      {
+        "became": "false",
+        "class": "1",
+        "file": "route_table.lsrk",
+        "line": "21",
+        "result": "refused",
+        "seconds": "12",
+        "source": "if r!=0 and not web_pages_write(edit dst:, edit n:, s: b\",\"): return -1",
+        "was": "r!=0 and not web_pages_write(edit dst:, edit n:, s: b\",\")"
+      },
+      {
+        "became": "true",
+        "class": "1",
+        "file": "route_table.lsrk",
+        "line": "31",
+        "result": "refused",
+        "seconds": "9",
+        "source": "if not web_pages_decimal(value: rows[at], edit dst:, edit n:): return -1",
+        "was": "not web_pages_decimal(value: rows[at], edit dst:, edit n:)"
+      },
+      {
+        "became": "(removed)",
+        "class": "1",
+        "file": "route_table.lsrk",
+        "line": "37",
+        "result": "refused",
+        "seconds": "13",
+        "source": "if not web_pages_write(edit dst:, edit n:, s: b\",\\\"notfound\\\":true\"): return -1",
+        "was": "not"
+      },
+      {
+        "became": "false",
+        "class": "1",
+        "file": "route_table.lsrk",
+        "line": "39",
+        "result": "refused",
+        "seconds": "21",
+        "source": "if not web_pages_write(edit dst:, edit n:, s: b\",\\\"notfound\\\":false\"): return -1",
+        "was": "not web_pages_write(edit dst:, edit n:, s: b\",\\\"notfound\\\":false\")"
+      },
+      {
+        "became": "false",
+        "class": "1",
+        "file": "route_table.lsrk",
+        "line": "41",
+        "result": "refused",
+        "seconds": "11",
+        "source": "if size!=0xffffffffffffffff:",
+        "was": "size!=0xffffffffffffffff"
+      },
+      {
+        "became": "false",
+        "class": "1",
+        "file": "route_table.lsrk",
+        "line": "42",
+        "result": "refused",
+        "seconds": "12",
+        "source": "if size>=as_u64(ends.len-i): return -3",
+        "was": "size>=as_u64(ends.len-i)"
+      },
+      {
+        "became": "or",
+        "class": "1",
+        "file": "route_table.lsrk",
+        "line": "45",
+        "result": "refused",
+        "seconds": "13",
+        "source": "if j!=0 and not web_pages_write(edit dst:, edit n:, s: b\",\"): return -1",
+        "was": "and"
+      },
+      {
+        "became": "(removed)",
+        "class": "1",
+        "file": "route_table.lsrk",
+        "line": "45",
+        "result": "refused",
+        "seconds": "13",
+        "source": "if j!=0 and not web_pages_write(edit dst:, edit n:, s: b\",\"): return -1",
+        "was": "not"
+      },
+      {
+        "became": "true",
+        "class": "1",
+        "file": "route_table.lsrk",
+        "line": "46",
+        "result": "refused",
+        "seconds": "17",
+        "source": "if not web_pages_table_string(data:, ends:, i:, edit dst:, edit n:): return -1",
+        "was": "not web_pages_table_string(data:, ends:, i:, edit dst:, edit n:)"
+      },
+      {
+        "became": "(removed)",
+        "class": "1",
+        "file": "route_table.lsrk",
+        "line": "51",
+        "result": "refused",
+        "seconds": "9",
+        "source": "if not web_pages_write(edit dst:, edit n:, s: b\"]}\"): return -1",
+        "was": "not"
+      },
+      {
+        "became": "true",
+        "class": "1",
+        "file": "route_table.lsrk",
+        "line": "58",
+        "result": "refused",
+        "seconds": "9",
+        "source": "if not web_pages_write(edit dst:, edit n:, s: b\"\\\"\"): return false",
+        "was": "false"
+      },
+      {
+        "became": "false",
+        "class": "1",
+        "file": "route_table.lsrk",
+        "line": "58",
+        "result": "refused",
+        "seconds": "10",
+        "source": "if not web_pages_write(edit dst:, edit n:, s: b\"\\\"\"): return false",
+        "was": "not web_pages_write(edit dst:, edit n:, s: b\"\\\"\")"
+      },
+      {
+        "became": "<=",
+        "class": "1",
+        "file": "route_table.lsrk",
+        "line": "60",
+        "result": "refused",
+        "seconds": "11",
+        "source": "while i<s.len:",
+        "was": "<"
+      },
+      {
+        "became": "and",
+        "class": "1",
+        "file": "route_table.lsrk",
+        "line": "64",
+        "result": "refused",
+        "seconds": "9",
+        "source": "if cp==34 or cp==92 or cp==0 or cp==9 or cp==10 or cp==13:",
+        "was": "or"
+      },
+      {
+        "became": "and",
+        "class": "1",
+        "file": "route_table.lsrk",
+        "line": "64",
+        "result": "refused",
+        "seconds": "10",
+        "source": "if cp==34 or cp==92 or cp==0 or cp==9 or cp==10 or cp==13:",
+        "was": "or"
+      },
+      {
+        "became": "false",
+        "class": "1",
+        "file": "route_table.lsrk",
+        "line": "69",
+        "result": "refused",
+        "seconds": "11",
+        "source": "if cp==10: c=110",
+        "was": "cp==10"
+      },
+      {
+        "became": "true",
+        "class": "1",
+        "file": "route_table.lsrk",
+        "line": "69",
+        "result": "refused",
+        "seconds": "11",
+        "source": "if cp==10: c=110",
+        "was": "cp==10"
+      },
+      {
+        "became": "!=",
+        "class": "1",
+        "file": "route_table.lsrk",
+        "line": "70",
+        "result": "refused",
+        "seconds": "11",
+        "source": "if cp==13: c=114",
+        "was": "=="
+      },
+      {
+        "became": "true",
+        "class": "1",
+        "file": "route_table.lsrk",
+        "line": "70",
+        "result": "refused",
+        "seconds": "12",
+        "source": "if cp==13: c=114",
+        "was": "cp==13"
+      },
+      {
+        "became": "true",
+        "class": "1",
+        "file": "route_table.lsrk",
+        "line": "74",
+        "result": "refused",
+        "seconds": "13",
+        "source": "else if plan_strings_escape(cp):",
+        "was": "plan_strings_escape(cp)"
+      },
+      {
+        "became": "!=",
+        "class": "1",
+        "file": "route_table.lsrk",
+        "line": "79",
+        "result": "refused",
+        "seconds": "9",
+        "source": "if digit!=0 or j==5: started=true",
+        "was": "=="
+      },
+      {
+        "became": "false",
+        "class": "1",
+        "file": "route_table.lsrk",
+        "line": "80",
+        "result": "refused",
+        "seconds": "9",
+        "source": "if started:",
+        "was": "started"
+      },
+      {
+        "became": "false",
+        "class": "1",
+        "file": "route_table.lsrk",
+        "line": "81",
+        "result": "refused",
+        "seconds": "14",
+        "source": "if n==dst.len: return false",
+        "was": "n==dst.len"
+      },
+      {
+        "became": "true",
+        "class": "1",
+        "file": "route_table.lsrk",
+        "line": "81",
+        "result": "refused",
+        "seconds": "13",
+        "source": "if n==dst.len: return false",
+        "was": "n==dst.len"
+      },
+      {
+        "became": "!=",
+        "class": "1",
+        "file": "route_table.lsrk",
+        "line": "81",
+        "result": "refused",
+        "seconds": "11",
+        "source": "if n==dst.len: return false",
+        "was": "=="
+      },
+      {
+        "became": "false",
+        "class": "1",
+        "file": "route_table.lsrk",
+        "line": "98",
+        "result": "refused",
+        "seconds": "10",
+        "source": "if reason==0:",
+        "was": "reason==0"
+      },
+      {
+        "became": "false",
+        "class": "1",
+        "file": "route_table.lsrk",
+        "line": "99",
+        "result": "refused",
+        "seconds": "15",
+        "source": "if fix:",
+        "was": "fix"
+      },
+      {
+        "became": "true",
+        "class": "1",
+        "file": "route_table.lsrk",
+        "line": "99",
+        "result": "refused",
+        "seconds": "10",
+        "source": "if fix:",
+        "was": "fix"
+      },
+      {
+        "became": "false",
+        "class": "1",
+        "file": "route_table.lsrk",
+        "line": "100",
+        "result": "refused",
+        "seconds": "10",
+        "source": "if not web_pages_write(edit dst:, edit n:, s: b\"Set web_host to patterns or exact-path\"): return -1",
+        "was": "not web_pages_write(edit dst:, edit n:, s: b\"Set web_host to patterns or exact-path\")"
+      },
+      {
+        "became": "false",
+        "class": "1",
+        "file": "route_table.lsrk",
+        "line": "105",
+        "result": "refused",
+        "seconds": "8",
+        "source": "if not web_pages_write(edit dst:, edit n:, s: b\"Produce non-empty, non-dot URL segments in `pages=`\"): return -1",
+        "was": "not web_pages_write(edit dst:, edit n:, s: b\"Produce non-empty, non-dot URL segments in `pages=`\")"
+      },
+      {
+        "became": "(removed)",
+        "class": "1",
+        "file": "route_table.lsrk",
+        "line": "108",
+        "result": "refused",
+        "seconds": "11",
+        "source": "if not web_pages_debug(s: a, edit dst:, edit n:): return -1",
+        "was": "not"
+      },
+      {
+        "became": "(removed)",
+        "class": "1",
+        "file": "route_table.lsrk",
+        "line": "109",
+        "result": "refused",
+        "seconds": "12",
+        "source": "if not web_pages_write(edit dst:, edit n:, s: b\" on route \"): return -1",
+        "was": "not"
+      },
+      {
+        "became": "(removed)",
+        "class": "1",
+        "file": "route_table.lsrk",
+        "line": "112",
+        "result": "refused",
+        "seconds": "10",
+        "source": "if not web_pages_write(edit dst:, edit n:, s: detail): return -1",
+        "was": "not"
+      },
+      {
+        "became": "true",
+        "class": "1",
+        "file": "route_table.lsrk",
+        "line": "112",
+        "result": "refused",
+        "seconds": "12",
+        "source": "if not web_pages_write(edit dst:, edit n:, s: detail): return -1",
+        "was": "not web_pages_write(edit dst:, edit n:, s: detail)"
+      },
+      {
+        "became": "!=",
+        "class": "1",
+        "file": "route_table.lsrk",
+        "line": "116",
+        "result": "refused",
+        "seconds": "12",
+        "source": "else if reason==3:",
+        "was": "=="
+      },
+      {
+        "became": "!=",
+        "class": "1",
+        "file": "route_table.lsrk",
+        "line": "119",
+        "result": "refused",
+        "seconds": "16",
+        "source": "else if reason==4:",
+        "was": "=="
+      }
+    ],
+    "sha256": "4a5b91bdd4a4a4b662280c8c692e71a566c1f19a5d30a711fa502de828e19c4c"
+  },
+  "rows.lsrk": {
+    "command": "kmutate --fast --jobs 2 --max 40 with mutant.py",
+    "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "inputs": {
+      "base": {
+        "vendor/base/007/checksum.lsrk": "74e8fd528a477fc9f764e8014199b36aa470b99ad691cfe9b21c1e5cf126cdc1",
+        "vendor/base/007/fields.lsrk": "05063c8d6ec91a38418759f5bcba48064cafaa9627c9fd4c8435560f88aba581",
+        "vendor/base/007/json.lsrk": "9e301fafa6b636eecddda9186b4b2f912d17d5177a0bd1bab36d8f616c13e4d2",
+        "vendor/base/007/number.lsrk": "19fd12c61a34c726c50edc41fd13807c99934d4a04789f03fcfea35446cfbbee",
+        "vendor/base/007/pull.lsrk": "cdf7a49d5501f960ca102ca7f014a4857ff51080046159afc4c6776985875595",
+        "vendor/base/007/radix.lsrk": "51ee41282c02c0a3dd071fbb325107000222a7f1e57ded1d041cedb8ce88e76a",
+        "vendor/base/007/text.lsrk": "dc0a4d870ca6474b0e65019bef5210c809c309cb76709fe9351e403344cee866"
+      },
+      "implementation": {
+        "rows.lsrk": "76cebca772b06d9c4deed62b6c55d79095de0042135b8c5797f79445a58ef10b"
+      },
+      "scripts": {
+        "oracle/check.py": "31eb0af758a795cfeaa16019bd993cb073a0ea644c6cd20f47edc7840d840257",
+        "oracle/fragments.py": "7d54527aabaee4d3956346daf9f7494af32606a77bdafc9b8bf1888efbf530cc",
+        "oracle/known.py": "24e03c7e97d93ce675c2a0cd655eb9f67375af15e7b872d8793d18ef7c36ea41",
+        "oracle/limits.py": "464c4f9bbeae87954b845b718b222d42bee2a4631143566a1df9d7baa1e3685c",
+        "oracle/mutant.py": "b1174586d4b3c7967db69e53266aa987bbe4e0bef4be01a31155f0ec4d8f189f",
+        "oracle/mutate.sh": "8284a2ff6a4dc5582b69a6e99717e92ce8d5d78d2cafcfd1876c5c8065cc2af5",
+        "oracle/mutations.py": "894734558735460ec3b60ebaf6bf91b362b3b9596a1af80a44091bd67604f218",
+        "oracle/observed.py": "f7eee73611bfc3406228b43cd8ae69d70d8563d959ddc4242004b4c92de7aff4",
+        "oracle/stage.py": "2785fcd63b65267771a29095cdfb882dd2fca574317f17e53426bd3f3691bb27",
+        "oracle/wasm.mjs": "07011e29f1dff98af6a6d8e3b6571b572248573d775c61b6aee9de97e170c8a5"
+      },
+      "shared": {
+        "../shared/file_map.lsrk": "29a402122278bd9cd84927ffc6b79b9aa07034ff8c88b1f209328b782b9a518b",
+        "../types.lsrk": "9a04c7ce109911a38dc346fd2d405b75c6acd4b427181819bc86745c92c344fa",
+        "common.lsrk": "8a20289c194dbaf25a1e5dddef33add14f33bac5f9d0a5fb0387517df9514701",
+        "vendor/plan/debug.lsrk": "6ceb604f8f251e79fa91a247dad415c490d278c3ee660aff0645a4bab0b0e416"
+      },
+      "vectors": {
+        "oracle/audit.lsrk": "2777d94a1cfe0d37a489c7832a5e28b25f73b0d4b8db9cc327cd328a768a3c62",
+        "oracle/fragment.tsv": "fb31075a58e665004d8c6ed653ab8930f44a827a53feb3055c7d3c0383469ada",
+        "oracle/guards/rows.lsrk": "bc92b447021a18e9d62dd1b7b5eb092d658d895c5ae9ee1d8333d36bd355955c",
+        "oracle/known.tsv": "f77a735c00aeeb8a6f7c1d52b782cc473e45192053eaf08f5a3998f25460854a",
+        "oracle/observed.tsv": "219d7f95fd423a0de086b6d4a4a7c5d026e426d0bdb76e2a43c65a0502524c2d",
+        "oracle/private.lsrk": "7240d15c503cd58171809ee6a2ccf3df632e5417b0e41f5fbbaf97b4dd056663",
+        "oracle/root.tsv": "f6a92ed7d8cc78a60e31bc7582221f30b1da2a245f019a0b01abf9bd84fb2cdd"
+      }
+    },
+    "inputs_sha256": "3b9f8fc14aa091c24710162744fa2f91c5bef746b70bd9b9debaa514e3cfb158",
+    "results_sha256": "dbddf11a0f71c15f667b13c6362dfe8de64ade32ed3deac63d2e1689f4e60bcf",
+    "run_inputs": {
+      "guards": {
+        "oracle/guards/native_route.lsrk": "2e1525086b5e0885ecb4151c1d479384d995c56c005ac475e9a1c9594b7a6181",
+        "oracle/guards/rows.lsrk": "bc92b447021a18e9d62dd1b7b5eb092d658d895c5ae9ee1d8333d36bd355955c"
+      },
+      "linked": {
+        "common.lsrk": "8a20289c194dbaf25a1e5dddef33add14f33bac5f9d0a5fb0387517df9514701",
+        "head.lsrk": "ace3dc8c08b907b81071216c295d9b2e1464a7a09886b4fad635c5c2b205f5be",
+        "native_route.lsrk": "98127160dc2d5e0ba8f6562eb5a351b0c846a2496d1d0b5c9d32e9224645749f",
+        "publication.lsrk": "45acac8096ec3de7721e7d0eea2e2bccc64df8b86ae288aaab539705883b05fc",
+        "root.lsrk": "99582f4feea67461b84d731a16f3685c9ee8293975c11d8a70bc56a2580c96a2",
+        "route_table.lsrk": "4a5b91bdd4a4a4b662280c8c692e71a566c1f19a5d30a711fa502de828e19c4c",
+        "rows.lsrk": "76cebca772b06d9c4deed62b6c55d79095de0042135b8c5797f79445a58ef10b",
+        "static_pages.lsrk": "eecc8b2a267a93c824f6aab230c8bc1757240c738c119bbdf74e3551cb27ea01",
+        "vendor/plan/debug.lsrk": "6ceb604f8f251e79fa91a247dad415c490d278c3ee660aff0645a4bab0b0e416"
+      },
+      "scripts": {
+        "oracle/check.py": "31eb0af758a795cfeaa16019bd993cb073a0ea644c6cd20f47edc7840d840257",
+        "oracle/fragments.py": "7d54527aabaee4d3956346daf9f7494af32606a77bdafc9b8bf1888efbf530cc",
+        "oracle/known.py": "24e03c7e97d93ce675c2a0cd655eb9f67375af15e7b872d8793d18ef7c36ea41",
+        "oracle/limits.py": "464c4f9bbeae87954b845b718b222d42bee2a4631143566a1df9d7baa1e3685c",
+        "oracle/mutant.py": "b1174586d4b3c7967db69e53266aa987bbe4e0bef4be01a31155f0ec4d8f189f",
+        "oracle/mutate.sh": "8284a2ff6a4dc5582b69a6e99717e92ce8d5d78d2cafcfd1876c5c8065cc2af5",
+        "oracle/mutations.py": "0b93a8cebe0faf31956bc90153ae4e41077095fa6219a9237d808d6ceff01177",
+        "oracle/observed.py": "f7eee73611bfc3406228b43cd8ae69d70d8563d959ddc4242004b4c92de7aff4",
+        "oracle/stage.py": "2785fcd63b65267771a29095cdfb882dd2fca574317f17e53426bd3f3691bb27",
+        "oracle/wasm.mjs": "07011e29f1dff98af6a6d8e3b6571b572248573d775c61b6aee9de97e170c8a5"
+      }
+    },
+    "seeds": [
+      {
+        "became": "true",
+        "class": "1",
+        "file": "rows.lsrk",
+        "line": "5",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if count<0: return false",
+        "was": "false"
+      },
+      {
+        "became": "false",
+        "class": "1",
+        "file": "rows.lsrk",
+        "line": "7",
+        "result": "refused",
+        "seconds": "1",
+        "source": "return true",
+        "was": "true"
+      },
+      {
+        "became": "true",
+        "class": "1",
+        "file": "rows.lsrk",
+        "line": "13",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if tag>3: return -3",
+        "was": "tag>3"
+      },
+      {
+        "became": "false",
+        "class": "1",
+        "file": "rows.lsrk",
+        "line": "13",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if tag>3: return -3",
+        "was": "tag>3"
+      },
+      {
+        "became": "true",
+        "class": "1",
+        "file": "rows.lsrk",
+        "line": "16",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if not web_pages_write(edit dst:, edit n:, s: b\"{\\\"document\\\":\"): return -1",
+        "was": "not web_pages_write(edit dst:, edit n:, s: b\"{\\\"document\\\":\")"
+      },
+      {
+        "became": "true",
+        "class": "1",
+        "file": "rows.lsrk",
+        "line": "18",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if tag==1:",
+        "was": "tag==1"
+      },
+      {
+        "became": "false",
+        "class": "1",
+        "file": "rows.lsrk",
+        "line": "23",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if not web_pages_write(edit dst:, edit n:, s: b\"\\\",\\\"redirect\\\":\"): return -1",
+        "was": "not web_pages_write(edit dst:, edit n:, s: b\"\\\",\\\"redirect\\\":\")"
+      },
+      {
+        "became": "false",
+        "class": "1",
+        "file": "rows.lsrk",
+        "line": "24",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if not web_pages_quoted(s: url, edit dst:, edit n:): return -1",
+        "was": "not web_pages_quoted(s: url, edit dst:, edit n:)"
+      },
+      {
+        "became": "(removed)",
+        "class": "1",
+        "file": "rows.lsrk",
+        "line": "25",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if not web_pages_write(edit dst:, edit n:, s: b\",\\\"status\\\":308}\"): return -1",
+        "was": "not"
+      },
+      {
+        "became": "false",
+        "class": "1",
+        "file": "rows.lsrk",
+        "line": "25",
+        "result": "refused",
+        "seconds": "2",
+        "source": "if not web_pages_write(edit dst:, edit n:, s: b\",\\\"status\\\":308}\"): return -1",
+        "was": "not web_pages_write(edit dst:, edit n:, s: b\",\\\"status\\\":308}\")"
+      },
+      {
+        "became": ">",
+        "class": "1",
+        "file": "rows.lsrk",
+        "line": "27",
+        "result": "refused",
+        "seconds": "2",
+        "source": "if tag>=2:",
+        "was": ">="
+      },
+      {
+        "became": "false",
+        "class": "1",
+        "file": "rows.lsrk",
+        "line": "27",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if tag>=2:",
+        "was": "tag>=2"
+      },
+      {
+        "became": "or",
+        "class": "1",
+        "file": "rows.lsrk",
+        "line": "28",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if tag==3 and web_pages_path_head(resources: false, mutations: false, query: not independent, url:):",
+        "was": "and"
+      },
+      {
+        "became": "false",
+        "class": "1",
+        "file": "rows.lsrk",
+        "line": "29",
+        "result": "refused",
+        "seconds": "8",
+        "source": "if not web_pages_write(edit dst:, edit n:, s: b\",\\\"head_path\\\":true\"): return -1",
+        "was": "not web_pages_write(edit dst:, edit n:, s: b\",\\\"head_path\\\":true\")"
+      },
+      {
+        "became": "(removed)",
+        "class": "1",
+        "file": "rows.lsrk",
+        "line": "31",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if not web_pages_write(edit dst:, edit n:, s: b\",\\\"head_path\\\":false\"): return -1",
+        "was": "not"
+      },
+      {
+        "became": "true",
+        "class": "1",
+        "file": "rows.lsrk",
+        "line": "31",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if not web_pages_write(edit dst:, edit n:, s: b\",\\\"head_path\\\":false\"): return -1",
+        "was": "not web_pages_write(edit dst:, edit n:, s: b\",\\\"head_path\\\":false\")"
+      },
+      {
+        "became": "(removed)",
+        "class": "1",
+        "file": "rows.lsrk",
+        "line": "32",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if not web_pages_write(edit dst:, edit n:, s: b\",\\\"url\\\":\"): return -1",
+        "was": "not"
+      },
+      {
+        "became": "(removed)",
+        "class": "1",
+        "file": "rows.lsrk",
+        "line": "34",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if not web_pages_write(edit dst:, edit n:, s: b\"}\"): return -1",
+        "was": "not"
+      },
+      {
+        "became": "or",
+        "class": "1",
+        "file": "rows.lsrk",
+        "line": "39",
+        "result": "refused",
+        "seconds": "1",
+        "source": "return not notfound and web_pages_utf8(pattern) and base_find(s: pattern, needle: b\":\", start: 0)<0",
+        "was": "and"
+      },
+      {
+        "became": "false",
+        "class": "1",
+        "file": "rows.lsrk",
+        "line": "46",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if fix:",
+        "was": "fix"
+      },
+      {
+        "became": "(removed)",
+        "class": "1",
+        "file": "rows.lsrk",
+        "line": "49",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if not web_pages_write(edit dst:, edit n:, s: b\"\\\" -> \"): return -1",
+        "was": "not"
+      },
+      {
+        "became": "true",
+        "class": "1",
+        "file": "rows.lsrk",
+        "line": "49",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if not web_pages_write(edit dst:, edit n:, s: b\"\\\" -> \"): return -1",
+        "was": "not web_pages_write(edit dst:, edit n:, s: b\"\\\" -> \")"
+      },
+      {
+        "became": "true",
+        "class": "1",
+        "file": "rows.lsrk",
+        "line": "50",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if not web_pages_write(edit dst:, edit n:, s: target): return -1",
+        "was": "not web_pages_write(edit dst:, edit n:, s: target)"
+      },
+      {
+        "became": "<=",
+        "class": "1",
+        "equivalence": "The unsigned decimal writer emits at least one digit for every value, including zero, or a negative error. Zero cannot distinguish the branches.",
+        "file": "rows.lsrk",
+        "line": "59",
+        "result": "SURVIVED",
+        "seconds": "3",
+        "source": "if digits<0: return -1",
+        "was": "<"
+      },
+      {
+        "became": "(removed)",
+        "class": "1",
+        "file": "rows.lsrk",
+        "line": "62",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if not web_pages_write(edit dst:, edit n:, s: b\" was removed without a redirect\"): return -1",
+        "was": "not"
+      },
+      {
+        "became": "false",
+        "class": "1",
+        "file": "rows.lsrk",
+        "line": "70",
+        "result": "refused",
+        "seconds": "2",
+        "source": "if path and (not web_pages_utf8(name) or not web_pages_utf8(table)): return -2",
+        "was": "path and (not web_pages_utf8(name) or not web_pages_utf8(table))"
+      },
+      {
+        "became": "false",
+        "class": "1",
+        "file": "rows.lsrk",
+        "line": "71",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if path and table.len==0: return -3",
+        "was": "path and table.len==0"
+      },
+      {
+        "became": "false",
+        "class": "1",
+        "file": "rows.lsrk",
+        "line": "73",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if not web_pages_write(edit dst:, edit n:, s: b\"{\\\"arg\\\":\"): return -1",
+        "was": "not web_pages_write(edit dst:, edit n:, s: b\"{\\\"arg\\\":\")"
+      },
+      {
+        "became": "false",
+        "class": "1",
+        "file": "rows.lsrk",
+        "line": "75",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if not web_pages_quoted(s: arg, edit dst:, edit n:): return -1",
+        "was": "not web_pages_quoted(s: arg, edit dst:, edit n:)"
+      },
+      {
+        "became": "true",
+        "class": "1",
+        "file": "rows.lsrk",
+        "line": "77",
+        "result": "refused",
+        "seconds": "0",
+        "source": "if not web_pages_write(edit dst:, edit n:, s: b\"],\\\"name\\\":\"): return -1",
+        "was": "not web_pages_write(edit dst:, edit n:, s: b\"],\\\"name\\\""
+      },
+      {
+        "became": "false",
+        "class": "1",
+        "file": "rows.lsrk",
+        "line": "77",
+        "result": "refused",
+        "seconds": "2",
+        "source": "if not web_pages_write(edit dst:, edit n:, s: b\"],\\\"name\\\":\"): return -1",
+        "was": "not web_pages_write(edit dst:, edit n:, s: b\"],\\\"name\\\""
+      },
+      {
+        "became": "true",
+        "class": "1",
+        "file": "rows.lsrk",
+        "line": "79",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if not web_pages_write(edit dst:, edit n:, s: b\",\\\"op\\\":\\\"path\\\",\\\"table\\\":\"): return -1",
+        "was": "not web_pages_write(edit dst:, edit n:, s: b\",\\\"op\\\":\\\"path\\\",\\\"table\\\":\")"
+      },
+      {
+        "became": "(removed)",
+        "class": "1",
+        "file": "rows.lsrk",
+        "line": "80",
+        "result": "refused",
+        "seconds": "5",
+        "source": "if not web_pages_write(edit dst:, edit n:, s: table): return -1",
+        "was": "not"
+      },
+      {
+        "became": "(removed)",
+        "class": "1",
+        "file": "rows.lsrk",
+        "line": "83",
+        "result": "refused",
+        "seconds": "2",
+        "source": "if not web_pages_write(edit dst:, edit n:, s: b\"}\"): return -1",
+        "was": "not"
+      },
+      {
+        "became": "true",
+        "class": "1",
+        "file": "rows.lsrk",
+        "line": "96",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if raw[0]==123:",
+        "was": "raw[0]==123"
+      },
+      {
+        "became": "<",
+        "class": "1",
+        "equivalence": "Only equality differs. The full prefix is then in bounds. A mismatch refuses immediately and a match ends in colon (58), so the required closing brace (125) is absent. Both paths return -3 before changing the tag.",
+        "file": "rows.lsrk",
+        "line": "97",
+        "result": "SURVIVED",
+        "seconds": "3",
+        "source": "if raw.len<=prefix.len or not raw.eq_at(0,prefix) or raw[end-1]!=125: return -3",
+        "was": "<="
+      },
+      {
+        "became": "and",
+        "class": "1",
+        "file": "rows.lsrk",
+        "line": "97",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if raw.len<=prefix.len or not raw.eq_at(0,prefix) or raw[end-1]!=125: return -3",
+        "was": "or"
+      },
+      {
+        "became": "false",
+        "class": "1",
+        "file": "rows.lsrk",
+        "line": "103",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if n<0: return n",
+        "was": "n<0"
+      },
+      {
+        "became": "<=",
+        "class": "1",
+        "file": "rows.lsrk",
+        "line": "103",
+        "result": "refused",
+        "seconds": "1",
+        "source": "if n<0: return n",
+        "was": "<"
+      },
+      {
+        "became": "false",
+        "class": "1",
+        "file": "rows.lsrk",
+        "line": "104",
+        "result": "refused",
+        "seconds": "2",
+        "source": "if next[0]!=end: return -3",
+        "was": "next[0]!=end"
+      }
+    ],
+    "sha256": "76cebca772b06d9c4deed62b6c55d79095de0042135b8c5797f79445a58ef10b"
+  },
+  "static_pages.lsrk": {
+    "command": "kmutate --max 40 --timeout 600 with check.py mutant",
+    "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "inputs": {
+      "base": {
+        "vendor/base/007/checksum.lsrk": "74e8fd528a477fc9f764e8014199b36aa470b99ad691cfe9b21c1e5cf126cdc1",
+        "vendor/base/007/fields.lsrk": "05063c8d6ec91a38418759f5bcba48064cafaa9627c9fd4c8435560f88aba581",
+        "vendor/base/007/json.lsrk": "9e301fafa6b636eecddda9186b4b2f912d17d5177a0bd1bab36d8f616c13e4d2",
+        "vendor/base/007/number.lsrk": "19fd12c61a34c726c50edc41fd13807c99934d4a04789f03fcfea35446cfbbee",
+        "vendor/base/007/pull.lsrk": "cdf7a49d5501f960ca102ca7f014a4857ff51080046159afc4c6776985875595",
+        "vendor/base/007/radix.lsrk": "51ee41282c02c0a3dd071fbb325107000222a7f1e57ded1d041cedb8ce88e76a",
+        "vendor/base/007/text.lsrk": "dc0a4d870ca6474b0e65019bef5210c809c309cb76709fe9351e403344cee866"
+      },
+      "implementation": {
+        "static_pages.lsrk": "eecc8b2a267a93c824f6aab230c8bc1757240c738c119bbdf74e3551cb27ea01"
+      },
+      "scripts": {
+        "oracle/check.py": "31eb0af758a795cfeaa16019bd993cb073a0ea644c6cd20f47edc7840d840257",
+        "oracle/fragments.py": "7d54527aabaee4d3956346daf9f7494af32606a77bdafc9b8bf1888efbf530cc",
+        "oracle/known.py": "24e03c7e97d93ce675c2a0cd655eb9f67375af15e7b872d8793d18ef7c36ea41",
+        "oracle/limits.py": "464c4f9bbeae87954b845b718b222d42bee2a4631143566a1df9d7baa1e3685c",
+        "oracle/mutant.py": "b1174586d4b3c7967db69e53266aa987bbe4e0bef4be01a31155f0ec4d8f189f",
+        "oracle/mutate.sh": "8284a2ff6a4dc5582b69a6e99717e92ce8d5d78d2cafcfd1876c5c8065cc2af5",
+        "oracle/mutations.py": "894734558735460ec3b60ebaf6bf91b362b3b9596a1af80a44091bd67604f218",
+        "oracle/observed.py": "f7eee73611bfc3406228b43cd8ae69d70d8563d959ddc4242004b4c92de7aff4",
+        "oracle/stage.py": "2785fcd63b65267771a29095cdfb882dd2fca574317f17e53426bd3f3691bb27",
+        "oracle/wasm.mjs": "07011e29f1dff98af6a6d8e3b6571b572248573d775c61b6aee9de97e170c8a5"
+      },
+      "shared": {
+        "../shared/file_map.lsrk": "29a402122278bd9cd84927ffc6b79b9aa07034ff8c88b1f209328b782b9a518b",
+        "../types.lsrk": "9a04c7ce109911a38dc346fd2d405b75c6acd4b427181819bc86745c92c344fa",
+        "common.lsrk": "8a20289c194dbaf25a1e5dddef33add14f33bac5f9d0a5fb0387517df9514701",
+        "vendor/plan/debug.lsrk": "6ceb604f8f251e79fa91a247dad415c490d278c3ee660aff0645a4bab0b0e416"
+      },
+      "vectors": {
+        "oracle/audit.lsrk": "2777d94a1cfe0d37a489c7832a5e28b25f73b0d4b8db9cc327cd328a768a3c62",
+        "oracle/fragment.tsv": "fb31075a58e665004d8c6ed653ab8930f44a827a53feb3055c7d3c0383469ada",
+        "oracle/known.tsv": "f77a735c00aeeb8a6f7c1d52b782cc473e45192053eaf08f5a3998f25460854a",
+        "oracle/observed.tsv": "219d7f95fd423a0de086b6d4a4a7c5d026e426d0bdb76e2a43c65a0502524c2d",
+        "oracle/private.lsrk": "7240d15c503cd58171809ee6a2ccf3df632e5417b0e41f5fbbaf97b4dd056663",
+        "oracle/root.tsv": "f6a92ed7d8cc78a60e31bc7582221f30b1da2a245f019a0b01abf9bd84fb2cdd"
+      }
+    },
+    "inputs_sha256": "94084f05aeaf0de2109dc69a7b49bf6ea3871bfafaddf27a10d475cdbe1530ea",
+    "results_sha256": "bbffeb957d98c3202039379a43c402dc33ceee6f7b0a0afaf33aa4c7f40f0b2f",
+    "run_inputs": {
+      "guards": {},
+      "linked": {
+        "common.lsrk": "8a20289c194dbaf25a1e5dddef33add14f33bac5f9d0a5fb0387517df9514701",
+        "head.lsrk": "ace3dc8c08b907b81071216c295d9b2e1464a7a09886b4fad635c5c2b205f5be",
+        "native_route.lsrk": "98127160dc2d5e0ba8f6562eb5a351b0c846a2496d1d0b5c9d32e9224645749f",
+        "publication.lsrk": "45acac8096ec3de7721e7d0eea2e2bccc64df8b86ae288aaab539705883b05fc",
+        "root.lsrk": "99582f4feea67461b84d731a16f3685c9ee8293975c11d8a70bc56a2580c96a2",
+        "route_table.lsrk": "4a5b91bdd4a4a4b662280c8c692e71a566c1f19a5d30a711fa502de828e19c4c",
+        "rows.lsrk": "76cebca772b06d9c4deed62b6c55d79095de0042135b8c5797f79445a58ef10b",
+        "static_pages.lsrk": "eecc8b2a267a93c824f6aab230c8bc1757240c738c119bbdf74e3551cb27ea01",
+        "vendor/plan/debug.lsrk": "6ceb604f8f251e79fa91a247dad415c490d278c3ee660aff0645a4bab0b0e416"
+      },
+      "replay_vectors": "0d9d2a392e25856282d98c3cc48c43ee26d9b6a85b7c1988ca9150a4935da5bf",
+      "scripts": {
+        "oracle/check.py": "60d626960f56d5620302ebd278e1c03984b546014e0fbe16c79732e510c78624",
+        "oracle/fragments.py": "7d54527aabaee4d3956346daf9f7494af32606a77bdafc9b8bf1888efbf530cc",
+        "oracle/known.py": "24e03c7e97d93ce675c2a0cd655eb9f67375af15e7b872d8793d18ef7c36ea41",
+        "oracle/limits.py": "6b20b8b939659eff9939e17e33101490151b931295ea04cc915002e3213db0c2",
+        "oracle/mutate.sh": "0fd930b9f710f954566869f4e2b1ae4c070667cfcd56617fe186297ec8b85a8d",
+        "oracle/mutations.py": "0b93a8cebe0faf31956bc90153ae4e41077095fa6219a9237d808d6ceff01177",
+        "oracle/observed.py": "f7eee73611bfc3406228b43cd8ae69d70d8563d959ddc4242004b4c92de7aff4",
+        "oracle/stage.py": "1387fc2dcea0ddff85e95fea0d832ed68e04d208c5d535ddc512afaeded962ae",
+        "oracle/wasm.mjs": "07011e29f1dff98af6a6d8e3b6571b572248573d775c61b6aee9de97e170c8a5"
+      },
+      "source_revision": "4eb1cac740"
+    },
+    "seeds": [
+      {
+        "became": "or",
+        "class": "1",
+        "file": "static_pages.lsrk",
+        "line": "5",
+        "result": "refused",
+        "seconds": "8",
+        "source": "return build and web_pages_eq(a: pages, b: b\"@static\")",
+        "was": "and"
+      },
+      {
+        "became": "<=",
+        "class": "1",
+        "file": "static_pages.lsrk",
+        "line": "10",
+        "result": "refused",
+        "seconds": "2",
+        "source": "for i in 0..<flags.len:",
+        "was": "<"
+      },
+      {
+        "became": "(removed)",
+        "class": "1",
+        "file": "static_pages.lsrk",
+        "line": "16",
+        "result": "refused",
+        "seconds": "8",
+        "source": "return router and pages and handlers and not resources and not mutations and not timers and not clock and slots and not web_pages_any(owned)",
+        "was": "not"
+      },
+      {
+        "became": "(removed)",
+        "class": "1",
+        "file": "static_pages.lsrk",
+        "line": "16",
+        "result": "refused",
+        "seconds": "8",
+        "source": "return router and pages and handlers and not resources and not mutations and not timers and not clock and slots and not web_pages_any(owned)",
+        "was": "not"
+      },
+      {
+        "became": "(removed)",
+        "class": "1",
+        "file": "static_pages.lsrk",
+        "line": "20",
+        "result": "refused",
+        "seconds": "9",
+        "source": "return live and not dev and not writes and not navigate and pages",
+        "was": "not"
+      },
+      {
+        "became": "(removed)",
+        "class": "1",
+        "file": "static_pages.lsrk",
+        "line": "27",
+        "result": "refused",
+        "seconds": "8",
+        "source": "if not live or dev: return 1",
+        "was": "not"
+      },
+      {
+        "became": "false",
+        "class": "1",
+        "file": "static_pages.lsrk",
+        "line": "28",
+        "result": "refused",
+        "seconds": "8",
+        "source": "if deferred: return 3",
+        "was": "deferred"
+      },
+      {
+        "became": "true",
+        "class": "1",
+        "file": "static_pages.lsrk",
+        "line": "30",
+        "result": "refused",
+        "seconds": "10",
+        "source": "if failed:",
+        "was": "failed"
+      },
+      {
+        "became": "true",
+        "class": "1",
+        "file": "static_pages.lsrk",
+        "line": "32",
+        "result": "refused",
+        "seconds": "10",
+        "source": "if dev: return 0",
+        "was": "dev"
+      },
+      {
+        "became": "(removed)",
+        "class": "1",
+        "file": "static_pages.lsrk",
+        "line": "38",
+        "result": "refused",
+        "seconds": "15",
+        "source": "if not present: return 0",
+        "was": "not"
+      },
+      {
+        "became": "(removed)",
+        "class": "1",
+        "file": "static_pages.lsrk",
+        "line": "47",
+        "result": "refused",
+        "seconds": "9",
+        "source": "if not web_pages_utf8(pattern): return -2",
+        "was": "not"
+      },
+      {
+        "became": "true",
+        "class": "1",
+        "file": "static_pages.lsrk",
+        "line": "51",
+        "result": "refused",
+        "seconds": "8",
+        "source": "if b==47:",
+        "was": "b==47"
+      },
+      {
+        "became": "true",
+        "class": "1",
+        "file": "static_pages.lsrk",
+        "line": "56",
+        "result": "refused",
+        "seconds": "8",
+        "source": "if dst.len-n<3: return -1",
+        "was": "dst.len-n<3"
+      },
+      {
+        "became": "false",
+        "class": "1",
+        "file": "static_pages.lsrk",
+        "line": "70",
+        "result": "refused",
+        "seconds": "10",
+        "source": "while start<end and url[start]==47: start+=1",
+        "was": "start<end and url[start]==47"
+      },
+      {
+        "became": "or",
+        "class": "1",
+        "file": "static_pages.lsrk",
+        "line": "70",
+        "result": "refused",
+        "seconds": "7",
+        "source": "while start<end and url[start]==47: start+=1",
+        "was": "and"
+      },
+      {
+        "became": "true",
+        "class": "1",
+        "file": "static_pages.lsrk",
+        "line": "74",
+        "result": "refused",
+        "seconds": "11",
+        "source": "if not web_pages_write(edit dst:, edit n:, s: b\"/index.html\"): return -1",
+        "was": "not web_pages_write(edit dst:, edit n:, s: b\"/index.html\")"
+      },
+      {
+        "became": "true",
+        "class": "1",
+        "file": "static_pages.lsrk",
+        "line": "86",
+        "result": "refused",
+        "seconds": "7",
+        "source": "if n>=ids.len: return -1",
+        "was": "n>=ids.len"
+      },
+      {
+        "became": "true",
+        "class": "1",
+        "file": "static_pages.lsrk",
+        "line": "95",
+        "result": "refused",
+        "seconds": "8",
+        "source": "if not web_pages_table(s:, offsets:): return -2",
+        "was": "not web_pages_table(s:, offsets:)"
+      },
+      {
+        "became": "true",
+        "class": "1",
+        "file": "static_pages.lsrk",
+        "line": "96",
+        "result": "refused",
+        "seconds": "13",
+        "source": "if existing>=offsets.len: return -3",
+        "was": "existing>=offsets.len"
+      },
+      {
+        "became": "(removed)",
+        "class": "1",
+        "file": "static_pages.lsrk",
+        "line": "98",
+        "result": "refused",
+        "seconds": "15",
+        "source": "if not web_pages_sort(s:, offsets:, edit ids:): return -1",
+        "was": "not"
+      },
+      {
+        "became": "true",
+        "class": "1",
+        "file": "static_pages.lsrk",
+        "line": "101",
+        "result": "refused",
+        "seconds": "13",
+        "source": "if ids[i]>=existing and ids[i]<stop and web_pages_compare(s:, offsets:, a: ids[i-1], b: ids[i])==0: stop=ids[i]",
+        "was": "ids[i]>=existing and ids[i]<stop and web_pages_compare(s:, offsets:, a: ids[i-1], b: ids[i])==0"
+      },
+      {
+        "became": "or",
+        "class": "1",
+        "file": "static_pages.lsrk",
+        "line": "110",
+        "result": "refused",
+        "seconds": "12",
+        "source": "while start<end and s[start]==47: start+=1",
+        "was": "and"
+      },
+      {
+        "became": "<=",
+        "class": "1",
+        "file": "static_pages.lsrk",
+        "line": "110",
+        "result": "refused",
+        "seconds": "6",
+        "source": "while start<end and s[start]==47: start+=1",
+        "was": "<"
+      },
+      {
+        "became": "true",
+        "class": "1",
+        "file": "static_pages.lsrk",
+        "line": "115",
+        "result": "refused",
+        "seconds": "6",
+        "source": "if i<0: return s.len",
+        "was": "i<0"
+      },
+      {
+        "became": "true",
+        "class": "1",
+        "file": "static_pages.lsrk",
+        "line": "131",
+        "result": "refused",
+        "seconds": "7",
+        "source": "if y==j: return false",
+        "was": "false"
+      },
+      {
+        "became": "true",
+        "class": "1",
+        "file": "static_pages.lsrk",
+        "line": "133",
+        "result": "refused",
+        "seconds": "10",
+        "source": "if not web_pages_eq(a: a.tail(i).take(x-i), b: b.tail(j).take(y-j)): return false",
+        "was": "false"
+      },
+      {
+        "became": "!=",
+        "class": "1",
+        "file": "static_pages.lsrk",
+        "line": "134",
+        "result": "refused",
+        "seconds": "7",
+        "source": "if x==a.len or y==b.len: return x==a.len and y==b.len",
+        "was": "=="
+      },
+      {
+        "became": "false",
+        "class": "1",
+        "file": "static_pages.lsrk",
+        "line": "144",
+        "result": "refused",
+        "seconds": "8",
+        "source": "if previous>redirects or redirects>=offsets.len: return -3",
+        "was": "previous>redirects or redirects>=offsets.len"
+      },
+      {
+        "became": "true",
+        "class": "1",
+        "file": "static_pages.lsrk",
+        "line": "149",
+        "result": "refused",
+        "seconds": "11",
+        "source": "if not web_pages_sort(s:, offsets: offsets.take(redirects+1), edit ids:): return -1",
+        "was": "not web_pages_sort(s:, offsets: offsets.take(redirects+1), edit ids:)"
+      },
+      {
+        "became": "false",
+        "class": "1",
+        "file": "static_pages.lsrk",
+        "line": "149",
+        "result": "refused",
+        "seconds": "7",
+        "source": "if not web_pages_sort(s:, offsets: offsets.take(redirects+1), edit ids:): return -1",
+        "was": "not web_pages_sort(s:, offsets: offsets.take(redirects+1), edit ids:)"
+      },
+      {
+        "became": "<=",
+        "class": "1",
+        "file": "static_pages.lsrk",
+        "line": "150",
+        "result": "refused",
+        "seconds": "1",
+        "source": "for i in 0..<previous:",
+        "was": "<"
+      },
+      {
+        "became": "(removed)",
+        "class": "1",
+        "file": "static_pages.lsrk",
+        "line": "151",
+        "result": "refused",
+        "seconds": "11",
+        "source": "if not covered.push(0): return -1",
+        "was": "not"
+      },
+      {
+        "became": "true",
+        "class": "1",
+        "file": "static_pages.lsrk",
+        "line": "157",
+        "result": "refused",
+        "seconds": "11",
+        "source": "if id>=previous: next=id",
+        "was": "id>=previous"
+      },
+      {
+        "became": "<=",
+        "class": "1",
+        "file": "static_pages.lsrk",
+        "line": "161",
+        "result": "refused",
+        "seconds": "3",
+        "source": "for i in 0..<previous:",
+        "was": "<"
+      },
+      {
+        "became": "true",
+        "class": "1",
+        "file": "static_pages.lsrk",
+        "line": "165",
+        "result": "refused",
+        "seconds": "8",
+        "source": "var found=false",
+        "was": "false"
+      },
+      {
+        "became": "<=",
+        "class": "1",
+        "file": "static_pages.lsrk",
+        "line": "166",
+        "result": "refused",
+        "seconds": "1",
+        "source": "for j in redirects..<offsets.len-1:",
+        "was": "<"
+      },
+      {
+        "became": "true",
+        "class": "1",
+        "file": "static_pages.lsrk",
+        "line": "171",
+        "result": "refused",
+        "seconds": "7",
+        "source": "if not found:",
+        "was": "not found"
+      },
+      {
+        "became": "!=",
+        "class": "1",
+        "file": "static_pages.lsrk",
+        "line": "172",
+        "result": "refused",
+        "seconds": "9",
+        "source": "if n==dropped.len: return -1",
+        "was": "=="
+      },
+      {
+        "became": "true",
+        "class": "1",
+        "file": "static_pages.lsrk",
+        "line": "182",
+        "result": "refused",
+        "seconds": "8",
+        "source": "if not web_pages_write(edit dst:, edit n:, s: pattern): return -1",
+        "was": "not web_pages_write(edit dst:, edit n:, s: pattern)"
+      },
+      {
+        "became": "false",
+        "class": "1",
+        "file": "static_pages.lsrk",
+        "line": "196",
+        "result": "refused",
+        "seconds": "7",
+        "source": "if count>(data.len-5)/5: return -2",
+        "was": "count>(data.len-5)/5"
+      }
+    ],
+    "sha256": "eecc8b2a267a93c824f6aab230c8bc1757240c738c119bbdf74e3551cb27ea01"
   }
 }

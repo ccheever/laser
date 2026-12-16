@@ -29,7 +29,24 @@ K holds indices, tagged results, byte spans and explicit request state.
 The plan still owns the snapshot, lifetime, lazy cache and dependencies.
 No owner has been removed from shipping Rust. See [the lead requests](NOTES.md).
 
+## Second audit
+
+The shop test needs the pinned TypeScript tool cache for both providers.
+With an absent EXACT_TS_TOOLS_DIR, stock and adapter fail at
+data_split_tests.rs:891 with missing bin/esbuild. The [control](tool-gap.json)
+still detects every skipped binding. The reviewer did not supply a Linux
+panic log, and the lane has no Linux runner. The scoped comparison now
+keeps both diagnostics. Browser comparisons still need playwright-core.
+
 ## Friction
+
+A single returned slice cannot address an arbitrary Rust String. The
+loader now transfers UTF-8 pages, sanitized fragments, slot indices and
+u64 absolute offsets. A writer parameter able to flush directly into a
+host-owned growable buffer would remove the copy and let K keep the
+cursor inside one invocation. The seven partial sources still have
+single-buffer operations. The paged tests cross 2^32 arithmetically
+without constructing a four-GiB String.
 
 A mixed parser loop and counted writer in web_regions_query failed
 Lean's cutpoint check. web_regions_query_rows now handles just the

@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+commands/engine.lsrk	9	1	<	<=	refused	0	for i in 0..<current.len:
+commands/engine.lsrk	11	1	<	<=	refused	1	for j in 0..<tickets.len:
+commands/engine.lsrk	13	1	true	false	refused	10	found=true
+commands/engine.lsrk	15	1	found!=fresh	false	refused	12	if found!=fresh:
+commands/engine.lsrk	16	1	n==kept.len	true	refused	10	if n==kept.len: return -1
+commands/engine.lsrk	29	1	job.len!=8 or job[0]!=as_u64(step) or step>3	true	refused	9	if job.len!=8 or job[0]!=as_u64(step) or step>3: return -2
+commands/engine.lsrk	29	1	or	and	refused	10	if job.len!=8 or job[0]!=as_u64(step) or step>3: return -2
+commands/engine.lsrk	29	1	>	>=	refused	10	if job.len!=8 or job[0]!=as_u64(step) or step>3: return -2
+commands/engine.lsrk	33	1	given	false	refused	10	if given: job[2]=1
+commands/engine.lsrk	35	1	<	<=	refused	0	for i in 4..<8: job[i]=0
+commands/engine.lsrk	38	1	not ok	false	refused	10	if not ok:
+commands/engine.lsrk	38	1	not	(removed)	refused	14	if not ok:
+commands/engine.lsrk	41	1	step==1	false	refused	11	if step==1:
+commands/engine.lsrk	49	1	>	>=	refused	10	if v>21 or turns[pos+2]>1: return -2
+commands/engine.lsrk	49	1	v>21 or turns[pos+2]>1	false	refused	10	if v>21 or turns[pos+2]>1: return -2
+commands/engine.lsrk	50	1	and	or	refused	10	let mine=turns[pos+2]==1 and job[2]==1 and turns[pos+3]==job[3]
+commands/engine.lsrk	50	1	==	!=	refused	10	let mine=turns[pos+2]==1 and job[2]==1 and turns[pos+3]==job[3]
+commands/engine.lsrk	50	1	and	or	refused	9	let mine=turns[pos+2]==1 and job[2]==1 and turns[pos+3]==job[3]
+commands/engine.lsrk	50	1	==	!=	refused	14	let mine=turns[pos+2]==1 and job[2]==1 and turns[pos+3]==job[3]
+commands/engine.lsrk	51	1	not	(removed)	refused	10	if v!=0 and not (mine and model_delivered(as_u32(v))):
+commands/engine.lsrk	51	1	v!=0 and not (mine and model_delivered(as_u32(v)))	false	refused	0	if v!=0 and not (mine and model_delivered(as_u32(v))):
+commands/engine.lsrk	55	1	or	and	refused	15	if turns[pos+4]<nr or turns[pos+5]<nc: return -2
+commands/engine.lsrk	58	1	!=	==	refused	10	if nr!=as_u64(released.len) or nc!=as_u64(cancelled.len): return -2
+commands/engine.lsrk	58	1	nr!=as_u64(released.len) or nc!=as_u64(cancelled.len)	true	refused	12	if nr!=as_u64(released.len) or nc!=as_u64(cancelled.len): return -2
+commands/engine.lsrk	64	1	step==2	false	refused	10	if step==2:
+commands/engine.lsrk	65	1	turns.len%6!=0 or job[4]==0 or job[4]>as_u64(turns.len/6)	false	refused	10	if turns.len%6!=0 or job[4]==0 or job[4]>as_u64(turns.len/6): return -2
+commands/engine.lsrk	65	1	or	and	refused	9	if turns.len%6!=0 or job[4]==0 or job[4]>as_u64(turns.len/6): return -2
+commands/engine.lsrk	68	1	==	!=	refused	11	if records[i]==index: job[5]=as_u64(i)+1
+commands/engine.lsrk	68	1	records[i]==index	false	refused	9	if records[i]==index: job[5]=as_u64(i)+1
+commands/engine.lsrk	71	1	!=	==	refused	10	if as_u64(released.len)!=job[6] or as_u64(cancelled.len)!=job[7]: return -2
+commands/engine.lsrk	71	1	as_u64(released.len)!=job[6] or as_u64(cancelled.len)!=job[7]	true	refused	10	if as_u64(released.len)!=job[6] or as_u64(cancelled.len)!=job[7]: return -2
+commands/engine.lsrk	73	1	<	<=	refused	11	if n<0: return -1
+commands/engine.lsrk	86	1	n>as_u64(dst.len)	false	SURVIVED	26	if n>as_u64(dst.len): return -1
+commands/engine.lsrk	87	1	!=	==	refused	14	if commit.len!=0:
+commands/engine.lsrk	89	1	>	>=	SURVIVED	23	if n>as_u64(dst.len): return -1
+commands/engine.lsrk	91	1	end==0xffffffff	true	refused	11	if end==0xffffffff: return -1
+commands/engine.lsrk	91	1	==	!=	refused	10	if end==0xffffffff: return -1
+commands/engine.lsrk	91	1	end==0xffffffff	false	SURVIVED	28	if end==0xffffffff: return -1
+commands/engine.lsrk	93	1	n>as_u64(dst.len)	false	refused	13	if n>as_u64(dst.len): return -1
+commands/engine.lsrk	93	1	>	>=	refused	9	if n>as_u64(dst.len): return -1

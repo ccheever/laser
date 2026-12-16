@@ -30,6 +30,7 @@ def install():
     text=execution.catalogue(discovery.catalogue(original(producer)))
     for body in (adapter/'host.rs').read_text().strip().split('\n\n'):
         text=replace(text,body[body.index('pub(super) fn '):])
+    text=replace(text,(adapter/'manifest.rs').read_text().strip())
     producer.write_text(text)
     for module in ('recipe','inputs'):
         p=src/('catalogue_'+module+'.rs')

@@ -250,3 +250,19 @@ work per call: in-order page insertion, tilde field decoding, the pattern
 index and base UTF-8 validation. Those, not core-route's own K, are the
 likely cause. This is not profiled. Keep Rust. Profile the vendored
 location path in the separate optimization pass.
+
+[observed] Mutation sweep after re-vendoring (review item 6). The first sweep
+of `declarations.lsrk` left two survivors. The recorded reason for
+`legacy: false` → `true` ("loc_canonical reads legacy only with not frag")
+was wrong once upstream `loc_fallback` began copying the first live route's
+places, contexts and implied route into the not-found row when `legacy` is
+set. Rust's typed `canonical_resolved` builds a main-only, context-free row.
+The new `tab_contexts` table (a non-tab first route, two tabs, a not-found
+row) with `/nowhere/7` now refuses that change. A region exactly the plan's
+length in mode 6 now refuses `a.len<plan.len` → `<=`, which the adapter's
+retry had hidden. With 37 new vectors and one new private test, all four K
+files were swept again: declarations 40/40, routes 39/40, selection 40/40 and
+values 40/40 refused. The routes survivor (`routes.lsrk:88`) is equivalent
+because upstream `rtParent` already maps every out-of-range parent to the
+row count. The full check passed again with 249 of 249 tests on three arms
+and wasm32, 244 vectors and the same Lean, capture and rung 3 numbers.

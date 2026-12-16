@@ -27,6 +27,11 @@ def main(mode):
         if mode=='slots-replay': return
     output=run('build','gm_surface_slots.lsrk','--release','--lean','--emit-abi','abi','--static-lib','libslots.a')
     if mode=='slots-build': return
+    if mode=='slots-bounds':
+        shutil.copyfile('oracle/slot_bounds.rs',work/'slot_bounds.rs')
+        subprocess.run(['rustc','--edition=2024','-O','slot_bounds.rs','-L','.','-lstatic=slots','-o','bounds'],cwd=work,check=True)
+        subprocess.run(['./bounds'],cwd=work,check=True)
+        return
     a,t=map(int,re.search(r'LEAN (\d+)/(\d+)',output).groups())
     p=Path('evidence.json')
     report=json.loads(p.read_text())

@@ -29,9 +29,10 @@ strings and content bytes are opaque. Rust still owns module resolution,
 OXC, file reads, bundling, export sets and the final plan assignment.
 
 The evaluator uses base_pull and base_unquote on objects and sequences.
-Base lacks a typed serde error renderer and an unbounded IgnoredAny
-reader. Rust still renders malformed responses and handles compatibility
-cases beyond base's depth and number limits. A live plan codec and
+Unknown fields now use an iterative K syntax scanner with the same
+ignored-string and number rules as IgnoredAny. The K stack borrows the
+scratch slice for the top-level field name. Rust still renders public
+serde error messages on malformed responses. A live plan codec and
 source-map access are also needed to finish the evaluator.
 
 The shared Diagnostic, DiagnosticRange and DiagnosticText in

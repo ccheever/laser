@@ -40,12 +40,14 @@ layout/api/src/pages.rs	panic!("K root storage limit"),	la_accepted_change la_ac
 layout/api/src/pages.rs	panic!("refused chain transfer")	la_txn_move_links
 layout/api/src/percentage.rs	unreachable!()	la_lengths_parse
 layout/api/src/style.rs	assert!(txn_k::la_tree_can_recycle(	la_tree_can_recycle
-layout/api/src/style.rs	assert!(txn_k::la_tree_issue(	la_tree_issue
+layout/api/src/style.rs	assert!(txn_k::la_tree_page_insert(	la_tree_page_insert
 layout/api/src/style.rs	assert!(txn_k::la_tree_prepare_fields(	la_tree_prepare_fields
-layout/api/src/style.rs	assert!(txn_k::la_tree_withdraw(	la_tree_withdraw
+layout/api/src/style.rs	assert!(txn_k::la_tree_page_take(	la_tree_page_take
 layout/api/src/style.rs	assert_eq!(packed>>16,1);	la_tree_overflow
 layout/api/src/style.rs	assert_eq!(result>>32,1);	la_tree_unlink_field
-layout/api/src/style.rs	assert_ne!(count,u32::MAX);	la_tree_free_stack
+layout/api/src/style.rs	assert!(txn_k::la_tree_page_next(	la_tree_page_next
+layout/api/src/style.rs	assert!(txn_k::la_tree_page_live(	la_tree_page_live
+layout/api/src/style.rs	expect("node table exhausted")	la_tree_slot_page
 layout/api/src/style/admission.rs	["text-transform","text-indent","tab-size","line-height",	la_tree_project_admission
 layout/api/src/style/undo.rs	[range.clone()];	la_txn_child_span
 layout/api/src/style/undo.rs	assert!(index <= self.children(p).len() - usize::from(same_parent));	la_txn_changed_range

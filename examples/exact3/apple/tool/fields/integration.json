@@ -33,16 +33,13 @@
     },
     "dependent": {
       "command": "cargo test --offline --locked -p exact-macos --no-fail-fast -- --test-threads=1",
-      "exit": 101,
+      "exit": 0,
       "suites": 14,
-      "failures": [
-        "appkit_navigation_scroll_keeps_native_range_and_indicator_clearance"
-      ],
-      "passed": 127,
-      "failed": 1,
+      "failures": [],
+      "passed": 128,
+      "failed": 0,
       "ignored": 77,
-      "filtered": 0,
-      "output": "thread 'appkit_navigation_scroll_keeps_native_range_and_indicator_clearance' panicked at host/macos/tests/navigation_insets.rs:60:5:\nmain/main.swift:2895: Precondition failed: only the resting offset is due"
+      "filtered": 0
     }
   },
   "linked": {
@@ -115,13 +112,16 @@
     },
     "native_hints": {
       "command": "cargo test --offline --locked -p exact-apple-tool --test fields_bridge -- --test-threads=1",
-      "exit": 0,
+      "exit": 101,
       "suites": 1,
-      "failures": [],
-      "passed": 1,
-      "failed": 0,
+      "failures": [
+        "check_field_bridge"
+      ],
+      "passed": 0,
+      "failed": 1,
       "ignored": 0,
       "filtered": 0,
+      "output": "thread 'check_field_bridge' panicked at apple/tool/tests/fields_bridge.rs:14:9:\nmissing K call to native_hints",
       "calls": {
         "native": 1,
         "literal_string": 2
@@ -130,13 +130,16 @@
     },
     "native": {
       "command": "cargo test --offline --locked -p exact-apple-tool --test fields_bridge -- --test-threads=1",
-      "exit": 0,
+      "exit": 101,
       "suites": 1,
-      "failures": [],
-      "passed": 1,
-      "failed": 0,
+      "failures": [
+        "check_field_bridge"
+      ],
+      "passed": 0,
+      "failed": 1,
       "ignored": 0,
       "filtered": 0,
+      "output": "thread 'check_field_bridge' panicked at apple/tool/tests/fields_bridge.rs:14:9:\nmissing K call to native",
       "calls": {
         "native_hints": 1,
         "literal_string": 2
@@ -145,13 +148,16 @@
     },
     "literal_string": {
       "command": "cargo test --offline --locked -p exact-apple-tool --test fields_bridge -- --test-threads=1",
-      "exit": 0,
+      "exit": 101,
       "suites": 1,
-      "failures": [],
-      "passed": 1,
-      "failed": 0,
+      "failures": [
+        "check_field_bridge"
+      ],
+      "passed": 0,
+      "failed": 1,
       "ignored": 0,
       "filtered": 0,
+      "output": "thread 'check_field_bridge' panicked at apple/tool/tests/fields_bridge.rs:14:9:\nmissing K call to literal_string",
       "calls": {
         "native_hints": 1,
         "native": 1
@@ -159,40 +165,72 @@
       "trace_accepted": false
     }
   },
-  "parity": false,
+  "challenges": {
+    "native_hints": {
+      "command": "cargo test --offline --locked -p exact-apple-tool --test fields_bridge -- --test-threads=1",
+      "exit": 101,
+      "suites": 1,
+      "failures": [
+        "check_field_bridge"
+      ],
+      "passed": 0,
+      "failed": 1,
+      "ignored": 0,
+      "filtered": 0,
+      "output": "thread 'check_field_bridge' panicked at apple/tool/tests/fields_bridge.rs:5:5:\nunexpected native_hints answer",
+      "calls": {
+        "native_hints": 1
+      }
+    },
+    "native": {
+      "command": "cargo test --offline --locked -p exact-apple-tool --test fields_bridge -- --test-threads=1",
+      "exit": 101,
+      "suites": 1,
+      "failures": [
+        "check_field_bridge"
+      ],
+      "passed": 0,
+      "failed": 1,
+      "ignored": 0,
+      "filtered": 0,
+      "output": "thread 'check_field_bridge' panicked at apple/tool/tests/fields_bridge.rs:6:5:\nunexpected native answer",
+      "calls": {
+        "native_hints": 1,
+        "native": 1
+      }
+    },
+    "literal_string": {
+      "command": "cargo test --offline --locked -p exact-apple-tool --test fields_bridge -- --test-threads=1",
+      "exit": 101,
+      "suites": 1,
+      "failures": [
+        "check_field_bridge"
+      ],
+      "passed": 0,
+      "failed": 1,
+      "ignored": 0,
+      "filtered": 0,
+      "output": "thread 'check_field_bridge' panicked at apple/tool/tests/fields_bridge.rs:11:5:\nunexpected literal_string answer",
+      "calls": {
+        "native_hints": 1,
+        "native": 1,
+        "literal_string": 2
+      }
+    }
+  },
   "identity": {
     "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
     "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
     "host": "macOS-27.2.1-arm64-arm-64bit",
     "library": "ba2800ce9aa619a810f319c649dd3c13c342a7ecbbc99d7c4becd6da31dc8dea",
-    "adapter": "7fb33a646f5e5d450b040b7227f8a49fe208423f58b81988d86d31f10f1b1c32"
+    "adapter": "d66c67e8cc83c5afe30734e69d571f52ae1e23f5029c3c0d82b0dc2109675068"
   },
-  "isolated": {
-    "stock": {
-      "command": "cargo test --offline --locked -p exact-macos --test navigation_insets -- --test-threads=1 --exact appkit_navigation_scroll_keeps_native_range_and_indicator_clearance",
-      "exit": 0,
-      "suites": 1,
-      "failures": [],
-      "passed": 1,
-      "failed": 0,
-      "ignored": 0,
-      "filtered": 5
-    },
-    "linked": {
-      "command": "cargo test --offline --locked -p exact-macos --test navigation_insets -- --test-threads=1 --exact appkit_navigation_scroll_keeps_native_range_and_indicator_clearance",
-      "exit": 0,
-      "suites": 1,
-      "failures": [],
-      "passed": 1,
-      "failed": 0,
-      "ignored": 0,
-      "filtered": 5
-    }
-  },
+  "parity": true,
   "bypasses_refused": 3,
   "new_failures": {
     "targets": [],
     "lib": [],
     "dependent": []
-  }
+  },
+  "wrong_answers_refused": 3
 }

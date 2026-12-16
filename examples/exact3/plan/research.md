@@ -1248,6 +1248,25 @@ the only caller discards the answer. Combined counts are now 731 seeds,
 604 initial refusals, 99 later refusals, five timeouts and 23
 equivalences.
 
+[observed] Record imports at 3214567e. The import experiment that
+accepted 48 of 131 records at 9d7587d8 accepts all 131. Each one, with
+the records it nests, checks as a `pub record` imported by a consumer
+that constructs it, including bool fields and nested records. The
+joined crate with all of them removed and imported (imported.lsrk, 118
+in use) builds with the Lean check on native64 and on wasm32. On
+wasm32 it approves 7,233 of 10,462 sites against the join's 7,237 of
+10,466: the 4 fewer sites match the 4 fewer approvals, and the residual
+is 3,229 in both. imported.wasm matches the same 10,521 entry cases as
+all.wasm. A skipped plan_entry_identifier body built into imported.wasm
+fails at entry case 3, so the replay checks this K (R9).
+shared/records.lsrk now publishes all 131, appended in types.lsrk's
+order with no existing line changed, and groups import from it in
+place of joining types.lsrk (PLAN.md). Four forms still force the
+crate's join: constants (`pub const` is refused), sums (`pub sum` is
+refused), a Slice of a record with a bool field across a call
+(LSR1003), and each group's private functions and records. The
+minimal files are in BLOCKERS.md under Friction.
+
 [inferred] Publishing does not free a row of this crate. Rust's tables
 lend `&mut Vec` (BLOCKERS.md), so lib.rs, rows.rs, builder.rs and
 write_sites.rs stay partial. The published modules let other crates

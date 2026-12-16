@@ -211,6 +211,15 @@ fn main() {
             _=>{}
         }
         macro_rules! same {($actual:expr,$expected:expr)=>{assert_eq!($actual,$expected,"{} input {i} rng {start:#x} bytes {bytes:?}",stringify!($actual))}}
+        let sites=match i%8 {0=>0,1=>u32::MAX as u64,2=>1<<32,3=>(1<<32)+1,4=>i64::MAX as u64,_=>r>>1};
+        let checked=match i%3 {0=>sites,1=>sites.saturating_sub(1),_=>sites/2};
+        let dynamic=r&1!=0;
+        let configured=r&2!=0;
+        let ok=r&4!=0;
+        let done=1u64<<63;
+        let step=if !ok {done+3} else if dynamic {done+2} else if checked<sites {checked+1}
+            else {done+u64::from(configured)};
+        same!(k::eo_style_host(dynamic,configured,sites,checked,ok).unwrap(),step);
         let mask=if i<256 {i} else {r as u32};
         let slots=k::eo_bind(mask).unwrap();
         same!((slots.mapped,slots.window,slots.ranked),(mask&1,mask>>1&1,mask>>2&1));
@@ -346,6 +355,12 @@ fn main() {
         let mut s=spec.metadata.clone();
         s.extend((u32::try_from(name.len()).unwrap()).to_le_bytes());s.extend(name.as_bytes());s.extend(&spec.tail);
         let shape=digest_id(std::iter::once(name.as_str()).chain(spec.parts.iter().map(String::as_str))).unwrap();
+        let offsets=k::eo_slots(word(&s,4),word(&s,8),word(&s,12),word(&s,16),word(&s,20)).unwrap();
+        same!(offsets.primary,spec.want[5]-1);
+        same!(offsets.second,spec.want[6].wrapping_sub(1));
+        same!(offsets.projected,if word(&s,20)==u32::MAX {u32::MAX}else{spec.want[8]-1});
+        let field=match i%4 {0=>0,1=>spec.want[5],2=>spec.want[6],_=>i};
+        same!(k::eo_key_error(field,offsets).unwrap(),field!=0 && spec.want[5..7].contains(&field));
         same!(k::eo_shape_id(&s).unwrap(),shape);
         same!(k::eo_layout(&s).unwrap(),spec.want.len() as u64);
         same!(k::eo_position(&s).unwrap(),if s[0]&4!=0{spec.want[3]}else{0});

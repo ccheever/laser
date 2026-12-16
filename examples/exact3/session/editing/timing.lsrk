@@ -1,0 +1,29 @@
+// The host supplies the clock. A start request returns one. A finish
+// request returns the stage length in the upper word and the JSON
+// work size in the lower word. A disabled timer has no writes.
+@export_abi
+pub fn ses_edit_timing(kind: u32, start, enabled, accepted: bool, size: u32, edit stage, edit work: Slice[u8]) -> u64:
+	facets fuel
+	if kind>2: return 18446744073709551615
+	if not enabled: return 0
+	if start: return 1
+	var title: u32=0
+	var n: u32=0
+	if kind==0:
+		if not accepted: return 0
+		title=ses_edit_copy(s: b"locate source literal",at: 0,edit dst: stage)
+		n=ses_edit_copy(s: b"{",at: 0,edit dst: work)
+	else:
+		if kind==1:
+			title=ses_edit_copy(s: b"compile edit preflight",at: 0,edit dst: stage)
+		else:
+			title=ses_edit_copy(s: b"compile source",at: 0,edit dst: stage)
+		if accepted:
+			n=ses_edit_copy(s: b"{\"accepted\":true,",at: 0,edit dst: work)
+		else:
+			n=ses_edit_copy(s: b"{\"accepted\":false,",at: 0,edit dst: work)
+	n=ses_edit_copy(s: b"\"source_bytes\":",at: n,edit dst: work)
+	n=ses_edit_decimal(value: size,at: n,edit dst: work)
+	n=ses_edit_copy(s: b"}",at: n,edit dst: work)
+	if n>work.len or title>stage.len: return 18446744073709551615
+	return (as_u64(title)<<32)|as_u64(n)
