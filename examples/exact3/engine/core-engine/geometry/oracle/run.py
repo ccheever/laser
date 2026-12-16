@@ -8,6 +8,7 @@ import subprocess
 import sys
 import traceback
 import collect
+import clearance
 import replay
 
 home = Path.cwd()
@@ -66,6 +67,10 @@ def main():
     c.report['compiler_sha256'] = c.compiler_hash()
     roster = collect.cases(c.rust / 'engine/core-engine/tests')
     collect.copy(c.rust, stock)
+    diagnostics = work / 'clearance.jsonl'
+    print('Capturing route clearance diagnostics', flush=True)
+    observed = clearance.capture(stock, diagnostics, select([]))
+    c.report['capture']['clearance'] = observed
     traces = []
     baseline = {}
     for config, flags in configs.items():
@@ -78,10 +83,10 @@ def main():
     c.build('viewport', replay.kernel())
     replayed = replay.run(work, traces)
     assert set(replayed['cases']) == set(roster) - set(collect.DEPENDENCIES)
-    c.report['pending_dependencies'] = collect.DEPENDENCIES
-    c.report['replayed_files'] = sorted({file for file, _ in roster.values()} -
-                                        {roster[name][0] for name in collect.DEPENDENCIES})
-    c.report['rungs'][2] = replayed
+    c.report['rungs'][2] = {'viewport': replayed, 'clearance': clearance.run(work, diagnostics)}
+    pending = dict(collect.DEPENDENCIES)
+    assert pending.pop(observed['case']) == 'contract::compile'
+    c.report['pending_dependencies'] = pending
     install(stock)
     for config, flags in configs.items():
         assigned = c.report['capture'][config]['cases']
@@ -90,9 +95,11 @@ def main():
         record = collect.capture(stock, trace, select(flags), flags)
         assert trace.read_bytes() == (work / (config + '.tsv')).read_bytes(), config
         c.report['integration']['adapted-' + config]['compared'] = record['rows']
-    for trace in traces:
+    for trace in [*traces, diagnostics]:
         assert trace.read_bytes() == (home / 'oracle' / trace.name).read_bytes(), trace.name
     c.check_pins()
+    c.report['replayed_files'] = sorted({file for file, _ in roster.values()} -
+                                        {roster[name][0] for name in pending})
     c.report['passed'] = True
 
 
