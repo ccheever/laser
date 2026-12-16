@@ -4,10 +4,10 @@
     "values": 24,
     "icons": 2,
     "errors": 1,
-    "designs": 19,
-    "checked_values": 61,
+    "designs": 31,
+    "checked_values": 71,
     "checked_icons": 2,
-    "checked_errors": 16
+    "checked_errors": 26
   },
   "guards": {
     "original": "0",
@@ -23,9 +23,9 @@
     "forma_types.lsrk": "2f508b088b3dc2f4e866c4f87fc9727f650f6bfced32a3fdf3ec84646708ff35",
     "materialize.lsrk": "94fbd13a215e88cc61d2c9ffdf9c5b14c712169a263d337a012b8a58b79b6e72",
     "probe.lsrk": "7de24e0384c247fec54b8539a00e2f5c077469d40d38af998b528cd791b4c613",
-    "test_probe.lsrk": "0038f7810207567fc4d943fa2132057cdbb7185cc8c94280121ff461bb37c485"
+    "test_probe.lsrk": "5c2f81f943e1d1ddfd9620bce71d019e179b6f37401941aa55cb529c27b006de"
   },
-  "passed": 20,
+  "passed": 32,
   "arms": [
     "native-o3",
     "native-asan-ubsan",
@@ -51,8 +51,20 @@
     "laser_test_forma_checked_15",
     "laser_test_forma_checked_16",
     "laser_test_forma_checked_17",
-    "laser_test_forma_checked_18"
+    "laser_test_forma_checked_18",
+    "laser_test_forma_checked_19",
+    "laser_test_forma_checked_20",
+    "laser_test_forma_checked_21",
+    "laser_test_forma_checked_22",
+    "laser_test_forma_checked_23",
+    "laser_test_forma_checked_24",
+    "laser_test_forma_checked_25",
+    "laser_test_forma_checked_26",
+    "laser_test_forma_checked_27",
+    "laser_test_forma_checked_28",
+    "laser_test_forma_checked_29",
+    "laser_test_forma_checked_30"
   ],
-  "approved": 4737,
-  "residual": 4771
+  "approved": 4749,
+  "residual": 4782
 }

@@ -385,9 +385,9 @@ counts the additional source under themes only.
 
 | Shared interface tests | Handwritten lines |
 |---|---:|
-| K sibling probes | 792 |
-| Rust input and callback oracles | 185 |
-| Python and JavaScript verification, vendoring, callback replay and shell launcher | 849 |
+| K sibling probes and boundary tests | 881 |
+| Rust input and callback oracles | 197 |
+| Python and JavaScript verification, vendoring, callback replay and shell launcher | 925 |
 
 See [EXPORTS.md](EXPORTS.md) for stable shared K imports and
 [SEAMS.tsv](SEAMS.tsv) for the consumers of each interface.
@@ -395,7 +395,7 @@ Run `./shared/check.sh` for the imported APIs. The
 [direct checker](EXPORTS.md#running-the-checker-for-lower) takes the
 materialized design and selected ID, does its own parameter layout and
 publishes values, icons and diagnostics. The test checks all three
-overrides plus 19 whole tables against stock. Run `./shared/check.sh probe`
+overrides plus 31 whole tables against stock. Run `./shared/check.sh probe`
 for this comparison alone. The generated
 `shared/test_probe.lsrk` is excluded from handwritten counts. Run `./shared/check.sh lower` alongside contract/lower for its
 design arena consumer and `./shared/check.sh cli` with contract/cli

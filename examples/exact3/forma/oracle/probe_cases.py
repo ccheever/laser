@@ -84,7 +84,23 @@ def program(rows, debug=False, selected=None):
         exact = invoke(defs="bindings", vocab="vocabulary", cap=".take_mut(expected.len)")
         emit('\tif ' + exact.replace('book: answers', 'book: separate').replace('edit folds:)', 'edit folds: held)') + '!=4: return 28')
         emit('\tif separate.count!=1 or held.len!=1: return 29')
-    emit('let h=' + invoke(cap=size))
+        # A single unused dial with one fixed token has a 61-word graph, including the
+        # exact-sized reverse table. No edges are present.
+        unused = next(text for text, _ in rows if "unused: number" in text)
+        size_args = args.replace("graph.as_mut_slice()", "graph.as_mut_slice().take_mut(graph_words)")
+        emit("var graph_words: u32=512")
+        emit(f'if text.len=={len(unused)} and text.eq_at(0,{lit(unused)}): graph_words=61')
+        for j, (name, part, limit) in enumerate([("forma t\n", "buf", 0),
+                                                  ("  color.surface", "err", 0),
+                                                  ("  ink = #112233\n    when state=b", "err", 0)]):
+            if j==0:
+                sample = name
+            else:
+                sample = next(text for text, _ in rows if name in text)
+            cut=args.replace(f"{part}.as_mut_slice()", f"{part}.as_mut_slice().take_mut({limit})")
+            emit(f'if text.len=={len(sample)} and text.eq_at(0,{lit(sample)}):')
+            emit('\tif '+invoke(scratch=cut)+f'!=0 or answers.end!=4 or folds.len!=0: return {40+j}')
+    emit('let h=' + invoke(cap=size,scratch=args if debug else size_args))
     emit("if h!=4: return 4")
     if not debug:
         emit('if ' + invoke() + '!=0: return 30')
@@ -186,6 +202,7 @@ def failing_providers(dst, tests):
     assert tests.count(site)==1
     call = next(line.split("let h=",1)[1] for line in tests.splitlines()
                 if line.startswith("\tlet h=forma_check_probe("))
+    call = call.replace(".take_mut(graph_words)", "")
     refuse = call.replace("take_mut(expected.len)", "take_mut(127)")
     unsupported = call.replace("graph.as_mut_slice()", "graph.as_mut_slice().take_mut(13)")
     assert unsupported!=call!=refuse
@@ -199,3 +216,62 @@ def failing_providers(dst, tests):
     extra=fixture.replace("return forma_probe_case(", "if forma_probe_failures(").replace("==0","!=0: return false")
     return (tests[:start] + setup + guards.replace("\t\tif ","\tif ") + "\treturn 0\n\n" +
             tests[start:].replace(fixture,extra + "\n" + fixture))
+
+
+def checker_limits(dst, tests):
+    """Keep the complete kernel under test, inject a rejected binding in
+    the upstream registry and call two internal operations with edge inputs."""
+    kernel = dst / "forma_probe_kernel.lsrk"
+    text = kernel.read_text()
+    gate = text.index("fn forma_accepted(")
+    where = text.index("\tif errors!=0:",gate)
+    text = text[:where] + "\tif tab.len==777: return false\n" + text[where:]
+    # Inject upstream replies on reserved table sizes. Leave the
+    # checker being mutated byte-identical to the production source.
+    for name, code in [
+            ("forma_begin", "\tif tab.len==779: return FORMA_SHORT\n"),
+            ("forma_pr_eval",
+             '\tif literal and tab.len==778: return forma_pr_success(kind:,tag: 1,body: b"\\x03\\x00\\x00\\x00\\x01\\x00\\x00\\x00x",edit dst:)\n'
+             '\tif tab.len==780 and f==forma_entry(s:,field: 12,i: 0)+12: return FORMA_PR_SHORT\n')]:
+        at=text.index("\n",text.index("fn " + name + "("))+1
+        while text.startswith(("\tfacets ", "\trequires "),at):
+            at=text.index("\n",at)+1
+        text=text[:at]+code+text[at:]
+    kernel.write_text(text + "\n" + (folder / "checker_limits.lsrk").read_text())
+    call = next(line.split("let h=",1)[1] for line in tests.splitlines()
+                if line.startswith("\tlet h=forma_check_probe("))
+    short = call.replace("tab.as_mut_slice()", "tab.as_mut_slice().take_mut(777)")
+    src = "forma t\ndials\n  brand: color = #123456\ntheme\n  fill = brand\n"
+    sample = lit(src)
+    before = (f"\tif text.len=={len(src)} and text.eq_at(0,{sample}):\n"
+              f"\t\tif {short}!=0: return 51\n"
+              "\t\tif " + short.replace("take_mut(777)", "take_mut(779)") + "!=0: return 53\n"
+              "\t\tif not forma_probe_limits(original: packet.as_slice(),edit tab: tab.as_mut_slice(),"
+              "edit g: graph.as_mut_slice(),edit vals: vals.as_mut_slice(),edit err: err.as_mut_slice(),"
+              "edit tmp: tmp.as_mut_slice(),edit buf: buf.as_mut_slice()): return 52\n")
+    assert short != call and sample in tests
+    return ('from "forma_probe_kernel.lsrk" import forma_probe_limits\n' +
+            tests.replace("\tlet h="+call,before+"\tlet h="+call))
+
+
+def operand_limits(dst, tests):
+    kernel=dst / "forma_probe_kernel.lsrk"
+    text=kernel.read_text()
+    at=text.index("\n",text.index("fn forma_scope("))+1
+    while text.startswith(("\tfacets ", "\trequires "),at):
+        at=text.index("\n",at)+1
+    text=text[:at]+'\tif forma_equal(a: key,b: b"test.exhausted"): return FORMA_SHORT\n'+text[at:]
+    kernel.write_text(text+"\n"+(folder / "operand_limits.lsrk").read_text())
+    first="pub fn test_forma_lower_handoff() -> bool:\n"
+    assert tests.count(first)==1
+    return ('from "forma_probe_kernel.lsrk" import forma_probe_operand_limits\n' +
+            tests.replace(first,first + "\tif not forma_probe_operand_limits(): return false\n"))
+
+
+def packet_limits(dst, tests):
+    kernel=dst / "forma_probe_kernel.lsrk"
+    kernel.write_text(kernel.read_text()+"\n"+(folder / "packet_limits.lsrk").read_text())
+    first="pub fn test_forma_lower_handoff() -> bool:\n"
+    assert tests.count(first)==1
+    return ('from "forma_probe_kernel.lsrk" import forma_probe_packet_limits\n' +
+            tests.replace(first,first + "\tif not forma_probe_packet_limits(): return false\n"))

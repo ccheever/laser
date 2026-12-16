@@ -37,6 +37,18 @@ fn main() {
         "forma t\naxes\n  tone = light | dark\n  size = s | l\ntheme\n  ink = #333\n    when tone=dark: #ccc\n  gap = 2px\n    when size=l: 4px\n  sum: length = calc(gap * 3)\n",
         "forma t\ntheme\n  ink = #ff0000\n  sea = #0000ff\n  blended: color = color-mix(in srgb, ink 50%, sea)\n  sp: length = calc(2px + 4px)\n",
         "forma t\ntheme\n  speed = 100ms\n  easing = linear\n  bad: length = speed\nicons\n  ui.clock = missing\n",
+        "forma t\ntheme\n  brand = light-dark(#112233, #445566)  scheme=fixed\n",
+        "forma t\ndials\n  paint: color = currentcolor\ntheme\n  ink = paint\n",
+        "forma t\ndials\n  paint: color = light-dark(#111111, #222222)\ntheme\n  ink = paint\n",
+        "forma t\naxes\n  shade = a | b  under scheme=dark\ntheme\n  ink = misspelled\n    when shade=b: #000000\n",
+        "forma t\naxes\n  state = a | b\ntheme\n  ink = missing\n    when state=a: #f00\n    when state=b: #f80\n",
+        "forma t\naxes\n  state = a | b\ntheme\n  ink = #112233\n    when state=b: #000\n    when state=b: #f00\n",
+        "forma t\ntheme\n  color.surface = #123456\n",
+        "forma t\ndials\n  brand: color = #123456\ntheme\n  fill = brand\n",
+        "forma t\ntheme\n  card: box-shadow = 0 1px 2px #00000033\n  button: box-shadow = card\n  glow: text-shadow = 1px 1px 1px #123456\n  halo: text-shadow = glow\n",
+        "forma t\ntheme\n  shade: box-shadow = 0 2px 4px missing\n",
+        "forma t\ntheme\n  shade: box-shadow = 0 2px 4px ink\n  ink = #aaaaaa\n  glow: text-shadow = 1px 2px 0 ink\n",
+        "forma t\ntheme\n  delay: duration = 80ms\n  speed: duration = delay\n  glide: easing = ease-in\n  moving: easing = glide\n",
     ];
     let mut rows = vec![];
     for source in cases {

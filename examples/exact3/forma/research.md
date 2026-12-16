@@ -1086,3 +1086,19 @@ All 2,542 theme source lines have integration evidence. The two
 test rows retain partial status for DTCG and dial marks. The shared
 audit in this snapshot covers the ten siblings at the time of the
 theme build. The later direct checker is verified separately.
+
+### Direct checker boundaries
+
+The expanded stock sample covers 31 designs, including conditionals
+that hide a default, ambiguous selections, colour dials, fixed
+schemes, shadow chains and invalid motion names. All 32 tests in
+[the sibling run](shared/oracle/probe.json) passed on all three
+arms and Wasm. With the three overrides this compares 95 value
+rows, four icons and 27 diagnostics.
+
+The independent checker audits include private K callers in
+`shared/oracle`. A caller can probe a short scope, a negative
+zero, failure to allocate a reply or an out-of-range ordinal.
+The injected upstream failures use reserved scratch lengths only
+in the copied providers. The file being mutated stays verbatim
+in each run. The published modules contain none of those hooks.

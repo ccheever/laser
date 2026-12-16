@@ -50,6 +50,15 @@ def checker_campaign(folder, path):
     if path == group / "probe.lsrk":
         from probe_cases import failing_providers
         tests = failing_providers(target, tests)
+    if path == group / "probe/checker.lsrk":
+        from probe_cases import checker_limits
+        tests = checker_limits(target, tests)
+    if path == group / "probe/operands.lsrk":
+        from probe_cases import operand_limits
+        tests = operand_limits(target, tests)
+    if path == group / "probe/packet.lsrk":
+        from probe_cases import packet_limits
+        tests = packet_limits(target, tests)
     entries = re.findall(r"^pub fn (test_\w+)\(\) -> bool:", tests, re.M)
     assert len(entries) == 1 + len(json.loads((group / "oracle/checked.json").read_text()))
     runner = tests + "\npub fn main() -> u32:\n"

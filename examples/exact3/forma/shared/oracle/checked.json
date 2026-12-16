@@ -747,5 +747,239 @@
         ]
       ]
     }
+  ],
+  [
+    "forma t\ntheme\n  brand = light-dark(#112233, #445566)  scheme=fixed\n",
+    {
+      "errors": [
+        [
+          3,
+          3,
+          "forma-scheme-fixed",
+          "`brand` is marked `scheme=fixed` but its value differs between light and dark: drop the mark, or give it one colour"
+        ]
+      ]
+    }
+  ],
+  [
+    "forma t\ndials\n  paint: color = currentcolor\ntheme\n  ink = paint\n",
+    {
+      "errors": [
+        [
+          3,
+          18,
+          "forma-kind",
+          "`currentcolor` is the element's own colour, which no token can hold"
+        ]
+      ]
+    }
+  ],
+  [
+    "forma t\ndials\n  paint: color = light-dark(#111111, #222222)\ntheme\n  ink = paint\n",
+    {
+      "icons": [],
+      "tuples": 1,
+      "values": [
+        [
+          "ink",
+          0,
+          0,
+          "light-dark(#111111ff, #222222ff)",
+          6,
+          0
+        ]
+      ]
+    }
+  ],
+  [
+    "forma t\naxes\n  shade = a | b  under scheme=dark\ntheme\n  ink = misspelled\n    when shade=b: #000000\n",
+    {
+      "errors": [
+        [
+          5,
+          9,
+          "forma-unknown-token",
+          "`misspelled` is no token, dial, role or CSS colour"
+        ]
+      ]
+    }
+  ],
+  [
+    "forma t\naxes\n  state = a | b\ntheme\n  ink = missing\n    when state=a: #f00\n    when state=b: #f80\n",
+    {
+      "errors": [
+        [
+          5,
+          9,
+          "forma-unknown-token",
+          "`missing` is no token, dial, role or CSS colour"
+        ]
+      ]
+    }
+  ],
+  [
+    "forma t\naxes\n  state = a | b\ntheme\n  ink = #112233\n    when state=b: #000\n    when state=b: #f00\n",
+    {
+      "errors": [
+        [
+          7,
+          5,
+          "forma-when-ambiguous",
+          "this `when` and the one on line 6 both hold and name as many axes"
+        ]
+      ]
+    }
+  ],
+  [
+    "forma t\ntheme\n  color.surface = #123456\n",
+    {
+      "icons": [],
+      "tuples": 1,
+      "values": [
+        [
+          "color.surface",
+          0,
+          0,
+          "#123456ff",
+          6,
+          0
+        ]
+      ]
+    }
+  ],
+  [
+    "forma t\ndials\n  brand: color = #123456\ntheme\n  fill = brand\n",
+    {
+      "icons": [],
+      "tuples": 1,
+      "values": [
+        [
+          "fill",
+          0,
+          0,
+          "#123456ff",
+          6,
+          0
+        ]
+      ]
+    }
+  ],
+  [
+    "forma t\ntheme\n  card: box-shadow = 0 1px 2px #00000033\n  button: box-shadow = card\n  glow: text-shadow = 1px 1px 1px #123456\n  halo: text-shadow = glow\n",
+    {
+      "icons": [],
+      "tuples": 1,
+      "values": [
+        [
+          "card",
+          3,
+          0,
+          "0px 1px 2px #00000033",
+          6,
+          0
+        ],
+        [
+          "button",
+          3,
+          0,
+          "0px 1px 2px #00000033",
+          6,
+          0
+        ],
+        [
+          "glow",
+          4,
+          0,
+          "1px 1px 1px #123456ff",
+          6,
+          0
+        ],
+        [
+          "halo",
+          4,
+          0,
+          "1px 1px 1px #123456ff",
+          6,
+          0
+        ]
+      ]
+    }
+  ],
+  [
+    "forma t\ntheme\n  shade: box-shadow = 0 2px 4px missing\n",
+    {
+      "errors": [
+        [
+          3,
+          23,
+          "forma-unknown-token",
+          "`missing` is no token, dial, role or CSS colour"
+        ]
+      ]
+    }
+  ],
+  [
+    "forma t\ntheme\n  shade: box-shadow = 0 2px 4px ink\n  ink = #aaaaaa\n  glow: text-shadow = 1px 2px 0 ink\n",
+    {
+      "icons": [],
+      "tuples": 1,
+      "values": [
+        [
+          "shade",
+          3,
+          0,
+          "0px 2px 4px #aaaaaaff",
+          6,
+          0
+        ],
+        [
+          "ink",
+          0,
+          0,
+          "#aaaaaaff",
+          6,
+          0
+        ],
+        [
+          "glow",
+          4,
+          0,
+          "1px 2px 0px #aaaaaaff",
+          6,
+          0
+        ]
+      ]
+    }
+  ],
+  [
+    "forma t\ntheme\n  delay: duration = 80ms\n  speed: duration = delay\n  glide: easing = ease-in\n  moving: easing = glide\n",
+    {
+      "errors": [
+        [
+          3,
+          3,
+          "forma-motion-name",
+          "`delay`: a duration's or an easing's name is dotted (`duration.delay`), so a `transition` or `animation` reads it as the token wherever it stands, never as a property, a keyframes name or a keyword"
+        ],
+        [
+          4,
+          3,
+          "forma-motion-name",
+          "`speed`: a duration's or an easing's name is dotted (`duration.speed`), so a `transition` or `animation` reads it as the token wherever it stands, never as a property, a keyframes name or a keyword"
+        ],
+        [
+          5,
+          3,
+          "forma-motion-name",
+          "`glide`: a duration's or an easing's name is dotted (`easing.glide`), so a `transition` or `animation` reads it as the token wherever it stands, never as a property, a keyframes name or a keyword"
+        ],
+        [
+          6,
+          3,
+          "forma-motion-name",
+          "`moving`: a duration's or an easing's name is dotted (`easing.moving`), so a `transition` or `animation` reads it as the token wherever it stands, never as a property, a keyframes name or a keyword"
+        ]
+      ]
+    }
   ]
 ]
