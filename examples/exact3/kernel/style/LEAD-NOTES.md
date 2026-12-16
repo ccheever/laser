@@ -328,3 +328,60 @@ previous contents in place.
 Use Points and Percent on authored Length conversion. For viewport
 reads the same projection also carries raw Calc bits. Resolution
 of an environment or comparison value borrows its existing owner.
+
+## Scoped color resolution
+
+### lengths, roles, rows and contract/lower
+
+Use [the resolve entry](EXPORTS.md#theme-role-or-color-conversion-for-contractlower)
+to create and populate a table before binding. ks_theme_color takes
+the current emitter context by edit and restores its parent. Pass
+the StyleId when the value must be admitted by a property. Preserve
+the returned name bit and value span even on failure. Paint readers
+may use the borrowed platform, wide or profiled text to prepare a
+registry entry. A resolved token does not trigger a second lookup.
+For the canonical spelling of a role key use ks_theme_role_named.
+
+## Computed direction and font size
+
+### tree, properties_text and contract/cli
+
+Use [the computed entry](EXPORTS.md#stylenoderefcomputed_row-for-contractcli)
+with the same slots the staged graph published. Materialize the
+four-word projection when the receiving view's resolved local style
+and start candidates are ready. Lend the pair once for both reads.
+A wire ID needs ks_style_node_ref_find first. A caller with the
+one-based slot can use ks_style_node_ref_lend. The two-u32 call in
+the CLI reproducer requires argument labels. The named call
+`ks_style_node_ref_computed_row(node:,property:)` passed compilation.
+Keep the header and the returned direction together for layout.
+
+## Group handoff
+
+The current assignments are in GROUPS.tsv. Retain the existing
+coverage, focused checks, Rust examples and mutation cases in each
+directory. For storage see the root ledger and PLAN.md. No other group
+has to wait on its dependencies to start.
+
+Environment, rows, effects, lengths, calc, svg and tree can import
+KsEnv and KsRect from shared/types.lsrk with the operations from
+shared/environment.lsrk. Use ks_environment_new for defaults and
+ks_environment_grid to publish a held span. Do not reuse that range
+while a computed node, calculation or viewport still reads from it.
+
+## Importing group types
+
+The [group type index](EXPORTS.md#group-type-index) covers the
+style-owned data in the waiting ledger. Use each record from the
+file linked there. The layout client checks all fields across imports.
+The soft dependencies in GROUPS.tsv do not restrict independent builds.
+
+Storage and rows use KsRows for each separate retained block.
+Calc, grid, environment and lengths share KsRelativeEntry, KsEnvTerm
+and KsCalcNode. Colors and roles have separate tables for reported
+colors, wide slots and their holders. Keep thread identity at scope
+boundaries. Properties and text share KsPropList with tree. Keep
+KsDecorationSpan for named UTF-16 ranges and KsSpan for byte ranges.
+Shapes, timelines, svg, effects and gradients retain their own lists
+and their referenced records through serialization. Wire borrows all
+of these tables while its cursors run. Provider types remain in NEEDS.md.

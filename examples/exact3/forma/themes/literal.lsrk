@@ -1,0 +1,9 @@
+// Dispatch the legacy spelling operation locally. Only requests to
+// the independent colour reader and final answers cross the ABI.
+@export_abi
+pub fn forma_theme_literal(phase: u32,raw,reply: Slice[u8],present: bool,edit tmp: Slice[u8],edit buf: Slice[u8],edit dst: Slice[u8]) -> u32:
+	let m=forma_shadcn_literal(phase:,raw:,reply:,present:,edit dst:)
+	if m==0 or m==FORMA_SHORT or dst[0]!=2: return m
+	let n=forma_theme_hsl(s: raw,edit tmp:,edit dst: buf)
+	if n==FORMA_SHORT: return n
+	return forma_shadcn_literal(phase: 2,raw:,reply: buf.take(n),present: true,edit dst:)

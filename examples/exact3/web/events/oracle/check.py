@@ -1,3 +1,4 @@
+from peers import shared,assemble,tested
 import hashlib, os, sys, json, shutil, platform, subprocess, shlex, re
 from pathlib import Path as P
 
@@ -14,7 +15,7 @@ if mode not in ('prepare','test','proof','bench','page','rung2','rung2-report','
     sys.exit('unknown check '+mode)
 
 def fingerprint():
-    files=sorted([*P('.').glob('*.lsrk'),*P('vendor').rglob('*.lsrk'),P('../types.lsrk'),
+    files=sorted([*shared(P.cwd()),*P('.').glob('*.lsrk'),*P('vendor').rglob('*.lsrk'),P('../types.lsrk'),
                   *P('oracle/adapter').glob('*.rs'),P('oracle/vectors.jsonl'),P('check.sh'),
                   *[p for p in P('oracle').iterdir() if p.suffix in {'.py','.lsrk','.rs','.sh','.mjs'}]])
     return hashlib.sha256(b''.join(p.read_bytes() for p in files)).hexdigest()
@@ -122,12 +123,13 @@ def cases(rows):
     return tests
 
 def stage():
+    shutil.copyfile('../shared/plan_view.lsrk',work/'plan_view.lsrk')
     shutil.copyfile('../types.lsrk',work/'types.lsrk')
     shutil.copyfile("vendor/web_events_location.lsrk",work/"web_events_location.lsrk")
     for path in P('vendor/base').glob('*.lsrk'):
         shutil.copyfile(path,work/path.name)
     lines='\n'.join(p.read_text() for p in sorted(P('.').glob('*.lsrk'))).splitlines()
-    return '\n'.join(sorted(lines,key=lambda line:not line.startswith('from "')))+'\n'
+    return assemble(P.cwd(),'\n'.join(lines))
 
 def checkpoint(name,keys,first,lean=False):
     # Preserve the input pins and the individual commands from the full
@@ -227,11 +229,11 @@ def check():
     replay.write_text(body+tests)
     from silent import audit
     report['rung1']['source_audit']=audit(body,body+tests)
-    args=[laser,'test',replay,'--json','--pilot-fuel','200000000']
-    result=json.loads(run(*args))
+    args=[laser,'test',replay,'--json','--native-timeout-ms','3600000','--pilot-fuel','200000000']
+    result=tested(json.loads(run(*args)),replay)
     assert result['ok'] and result['passed']==tests.count('pub fn test_web_')
     report['rung2'].update(result,vectors=len(rows))
-    print(result,flush=True)
+    print(result['passed'],'tests passed',flush=True)
     if mode=='test': return
     for target in ['native64','wasm32']:
         log=json.loads(run(laser,'verify',src,'--lean','--target='+target,'--json'))

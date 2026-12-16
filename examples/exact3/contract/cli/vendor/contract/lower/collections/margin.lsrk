@@ -1,0 +1,27 @@
+from "occurrences.lsrk" import ClOccurrence, cl_occ_add, cl_occ_find, cl_occ_resolve
+
+// One shorthand value under its attribute. The symbols begin with row
+// and index (CL_NONE when absent), then the expression's identifiers.
+// Spans are source, line, column, end column, value before authored text.
+@export_abi
+pub fn cl_col_margin_source(scope, attr: u32, symbols, spans: Slice[u32]) -> u32:
+  facets fuel
+  if scope==CL_NONE or attr==CL_NONE or symbols.len<2: return CL_NONE
+  if spans.len!=4 and spans.len!=8: return CL_NONE
+  var visits: Arena[ClOccurrence]=arena_new(0)
+  let parent=cl_occ_add(edit rows: visits, generation: 1, node: attr, parent: CL_NONE, scope:)
+  if parent==CL_NONE: return CL_NONE
+  var flags: u32=4
+  if spans.len==8 and spans[4]==spans[0]:
+    if spans[5]<spans[1] or (spans[5]==spans[1] and spans[6]<=spans[2] and spans[3]<=spans[7]): flags=flags|1
+  for i in 2..<symbols.len:
+    let name=symbols[i]
+    if name==CL_NONE: return CL_NONE
+    let child=cl_occ_add(edit rows: visits, generation: 1, node: i, parent:, scope:)
+    if child==CL_NONE: return CL_NONE
+    if name==symbols[0] or name==symbols[1]:
+      if not cl_occ_resolve(edit rows: visits, generation: 1, scope:, id: child, kind: as_u32(name==symbols[1]), target: name, type_id: CL_NONE): return CL_NONE
+    let id=cl_occ_find(rows: visits, generation: 1, scope:, id: child)
+    if id==CL_NONE: return CL_NONE
+    if visits.at(id).ref_id!=CL_NONE: flags=flags|2
+  return flags

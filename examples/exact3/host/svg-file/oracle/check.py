@@ -20,6 +20,17 @@ laser = os.environ["LASER"]
 tree = d / "tree"
 svg = tree / "host/svg-file"
 os.environ["CARGO_TARGET_DIR"] = str(d / "cargo")
+def complete_entry(report, file):
+    assert report["test_report_version"] == 2 and report["entry_errors"] == 0
+    entry, = report["entries"]
+    assert entry["path"] == str(file) and entry["status"] == "complete", entry
+    tests = entry["tests"]
+    assert tests and all(t["status"] in ("passed", "failed") for t in tests)
+    assert sum(t["status"] == "passed" for t in tests) == report["passed"]
+    assert sum(t["status"] == "failed" for t in tests) == report["failed"]
+    entry["path"] = "$TMPDIR/" + file.name
+
+
 def identify():
     compiler = os.environ.get("LASER_PIN") or os.environ.get("K_PIN")
     if not compiler:
@@ -156,6 +167,7 @@ results["vectors"] = counts
 file = d/"cases.lsrk"
 file.write_text(code+cases)
 r = json.loads(run(laser,"test",file,"--json"))
+complete_entry(r, file)
 assert r["ok"] and r["passed"]>=sum(counts.values())
 results["rung2"] = r
 run(laser,"build",file,"--release","--lean","--target=wasm32","-o",d/"svg.wasm")

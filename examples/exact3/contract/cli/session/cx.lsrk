@@ -21,15 +21,14 @@ pub fn cli_design_key(raw, canonical, joined: u32) -> u32:
 	return raw
 
 pub fn cli_cx_empty() -> CliCompileCx:
-	let n=CLI_SESSION_NONE
-	return CliCompileCx(contract_overlays: n, design_overlay: n, policy: n, cache: n, retention: n, verification_entry: n, observed_paths: n, diagnostic_sources: n)
+	return cli_context_empty(store: 0)
 
 pub fn cli_cx_policy_root(cx: CliCompileCx, root: u32) -> u32:
 	if cx.policy==CLI_SESSION_NONE: return CLI_SESSION_NONE
 	return root
 
 pub fn cli_cx_is_verification_edit(cx: CliCompileCx, app: u32) -> bool:
-	return app!=CLI_SESSION_NONE and cx.verification_entry==app
+	return app!=CLI_SESSION_NONE and cli_verification_edit(cx:, app:)
 
 // Ordered pairs store immutable lease IDs. Search from the newest
 // overlay so an attempt may loan a shadow suffix and drop it on return.
@@ -89,9 +88,72 @@ pub fn cli_cx_intern_cached_data_bytes(cx: CliCompileCx, edit stats: Slice[u64],
 pub fn cli_cx_loan_index(ends: Slice[u32], bytes, raw, canonical: Slice[u8]) -> u32:
 	requires ends.len>0
 	facets no_gc, fuel
-	var fallback=CLI_SESSION_NONE
+	var rows: Arena[CliOverlay]=arena_new(0)
+	let cx=cli_cx_empty()
 	for i in 0..<ends.len-1:
 		let name=bytes.tail(ends[i]).take(ends[i+1]-ends[i])
-		if cli_session_path_order(a: name, b: canonical)==0: return i
-		if cli_session_path_order(a: name, b: raw)==0: fallback=i
-	return fallback
+		var id: u32=0
+		if cli_session_path_order(a: name, b: canonical)!=0:
+			if cli_session_path_order(a: name, b: raw)!=0: continue
+			id=1
+		if not cli_overlay_set(edit overlays: rows, store: cx.contract_overlays, raw: id, key: id, text: i): return CLI_SESSION_NONE
+	return cli_contract_text(overlays: rows, cx:, key: 0, raw: 1)
+
+pub fn cli_cx_design_loan(held, path: Slice[u8], advance: bool) -> u32:
+	facets no_gc, fuel
+	var rows: Arena[CliDesignOverlay]=arena_new(0)
+	var cx=cli_cx_empty()
+	if not cli_design_set(edit designs: rows, edit cx:, key: 0, text: 0): return CLI_SESSION_NONE
+	var key: u32=0
+	if cli_session_path_order(a: held, b: path)!=0: key=1
+	if advance and not cli_advance_design_text(edit designs: rows, edit cx:, key:, text: 1): return CLI_SESSION_NONE
+	return cli_design_text(designs: rows, cx:, key:)
+
+pub fn cli_cx_cache_loan(cache: CliSessionCache, data: bool) -> u32:
+	if data: return cache.data
+	return cache.files
+
+// One active row is borrowed across the host read. The paths group
+// supplies the real completion before decoding the returned bytes.
+pub fn cli_cx_request(current: CliActivePolicy, supplied: u32, pinned, data: bool, requested: u64) -> CliReadAllowance:
+	facets no_gc
+	var policies: Arena[CliActivePolicy]=arena_new(0)
+	if not policies.push(current): return CliReadAllowance(index: CLI_SESSION_NONE, root: CLI_SESSION_NONE, used: 0, limit: 0, pending: false)
+	return cli_policy_request(policies:, index: 0, supplied:, pinned:, data:, requested:)
+
+pub fn cli_cx_charge(edit current: CliActivePolicy, edit request: CliReadAllowance, success: bool, count: u64) -> bool:
+	facets no_gc
+	var policies: Arena[CliActivePolicy]=arena_new(0)
+	if not policies.push(current): return false
+	if not cli_policy_charge(edit policies:, edit request:, success:, count:): return false
+	current=policies.at(0)
+	return true
+
+// Raw, canonical and text byte loans alternate. The fresh store stays
+// private until every row can be projected to packed storage. An older
+// context continues to read its original bytes on every error path.
+pub fn cli_cx_replace(edit session: CliCompileSession, ends: Slice[u32], blob: Slice[u8], edit s: CliStore, edit rows: Slice[CliRange], edit bytes: Slice[u8]) -> CliResult:
+	facets no_gc, fuel
+	var r=CliResult(status: 3, value: 0, progress: 0, remaining: 0)
+	if ends.len==0 or (ends.len-1)%3!=0 or ends[0]!=0 or ends[ends.len-1]!=blob.len: return r
+	for i in 1..<ends.len:
+		if ends[i]<ends[i-1]: return r
+	let count=(ends.len-1)/3
+	var inputs: Arena[CliOverlayInput]=arena_new(0)
+	var changes: Arena[CliOverlay]=arena_new(0)
+	for i in 0..<count:
+		let at=i*3
+		if not inputs.push(CliOverlayInput(raw: at, key: at+1, text: at+2)): return r
+	var next=session
+	if not cli_overlays_replace(edit overlays: changes, edit session: next, fresh: session.contract_overlays^1, inputs:): return r
+	var staging=cli_empty_storage()
+	for i in 0..<changes.len:
+		let row=changes.at(i)
+		let raw=blob.tail(ends[row.raw]).take(ends[row.raw+1]-ends[row.raw])
+		let key=blob.tail(ends[row.key]).take(ends[row.key+1]-ends[row.key])
+		let text=blob.tail(ends[row.text]).take(ends[row.text+1]-ends[row.text])
+		r=cli_overlay_put(edit s: staging, edit rows:, edit bytes:, raw:, key:, text:)
+		if r.status!=0: return r
+	session=next
+	s=staging
+	return CliResult(status: 0, value: s.rows/2, progress: changes.len, remaining: bytes.len-s.bytes)

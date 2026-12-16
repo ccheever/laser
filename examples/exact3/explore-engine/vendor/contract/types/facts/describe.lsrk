@@ -1,0 +1,23 @@
+// Exact uses ECMAScript rendering except in an unbounded interval.
+// Rust Display spells an infinite bound as inf and preserves -0.
+@export_abi
+pub fn ct_facts_describe(p: Slice[u32],a,b,c,d: Slice[u8],edit h: Slice[u32],edit dst: Slice[u8]) -> u64:
+	let x=ct_fa_get(p:,i: 1)
+	if p[0]==2: return ct_ag_result(code: 0,n: ct_ag_put(edit dst:,pos: 0,s: b"!isEmpty"))
+	if p[0]==0 and x.not_nan==0: return ct_ag_result(code: 0,n: ct_ag_put(edit dst:,pos: 0,s: b"possibly NaN or non-finite"))
+	var mode: u32=5
+	var n: u64=0
+	var pair=true
+	if p[0]==0:
+		if not ct_fa_finite(x:):
+			n=num_bytes(edit dst:,pos: 0,s: b"unbounded ")
+			mode=0
+		else if f64_from_bits(x.lo)==f64_from_bits(x.hi): pair=false
+		if pair: n=num_byte(edit dst:,pos: n,c: 91)
+	n=num_float(edit dst:,pos: n,bits: x.lo,mode:,frac: 0)
+	if pair:
+		n=num_bytes(edit dst:,pos: n,s: b"..")
+		n=num_float(edit dst:,pos: n,bits: x.hi,mode:,frac: 0)
+		if p[0]==0: n=num_byte(edit dst:,pos: n,c: 93)
+	if n>as_u64(dst.len): return 0xffffffffffffffff
+	return n

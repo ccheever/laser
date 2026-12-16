@@ -146,7 +146,7 @@ fn ce_windows_registry_step(edit f: Slice[u64], op: u32, value, limit: u64) -> u
 	if op==20: return job
 	if op==21 and value!=0: return CE_WINDOWS_OP_CLOSE
 	if op==15:
-		if value>limit or value==4294967295: return ce_windows_cleanup(edit f:, failure: 2)
+		if value>limit or (value==4294967295 and f[7]==0): return ce_windows_cleanup(edit f:, failure: 2)
 		f[5]=limit
 		f[4]=value
 		if value!=0: return CE_WINDOWS_OP_RETAIN
@@ -192,9 +192,9 @@ fn ce_windows_engine_step(edit f: Slice[u64], op: u32, value, other: u64) -> u32
 		return 0
 	if job==70 or job==71:
 		if op==51:
-			var n=ce_take_window_intents(count: as_u32(value), synchronized: true)
-			if job==71: n=ce_pop_window_intent(count: as_u32(value), synchronized: true)
-			f[4]=as_u64(n)
+			var n=ce_take_window_intents(count: value, synchronized: true)
+			if job==71: n=ce_pop_window_intent(count: value, synchronized: true)
+			f[4]=n
 			return CE_WINDOWS_OP_TRANSFER
 		return 0
 	// Nav restore takes one observation at a time. Never validate a stale
@@ -215,10 +215,10 @@ fn ce_windows_engine_step(edit f: Slice[u64], op: u32, value, other: u64) -> u32
 // Reject stale, duplicate or mismatched completions without consuming the
 // pending request. A matching refusal unwinds retained leases and locks.
 @export_abi
-pub fn ce_windows_complete(edit f: Slice[u64], serial, owner: u64, op, handle, status: u32, value, other: u64) -> u32:
+pub fn ce_windows_complete(edit f: Slice[u64], serial, owner: u64, op: u32, handle: u64, status: u32, value, other: u64) -> u32:
 	facets no_gc, fuel
 	if f.len<15 or op==0: return 255
-	if f[0]!=serial or f[1]!=owner or f[2]!=as_u64(op) or f[3]!=as_u64(handle): return 255
+	if f[0]!=serial or f[1]!=owner or f[2]!=as_u64(op) or f[3]!=handle: return 255
 	if op==11 or op==13: f[9]=0
 	if op==19: f[10]=0
 	var next: u32=0

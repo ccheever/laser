@@ -1,0 +1,99 @@
+from "types.lsrk" import TuiRequest
+from "reload_hook.lsrk" import TuiReloadHookRow, tui_reload_hook_request
+
+// Public actions 1 commit, 2 dispose, 3 notify, 4 cancel timers,
+// 5 release timers, 6 settle. Each completion resumes a single stack
+// frame. A callback can enter another frame with no context borrowed.
+// 0 ends a frame. A missing root is still detached and unpinned.
+@export_abi
+pub fn tui_retire(kind,last: u32,ready: bool) -> u32:
+	if last==0:
+		if kind==1: return 11
+		if kind==2: return 12
+		if kind==3: return 13
+		if kind==4 or kind==5: return 14
+		if kind==6: return 15
+		return 0
+	// Detach before invoking anyone. Discard superseded commit roots,
+	// then delete status listeners and walk the detached disposers.
+	if last==11 or last==31: return 21
+	if last==12 or last==22:
+		if last==22 and not ready: return 23
+		return 22
+	if last==23:
+		if ready: return 23
+		return 21
+	if last==21:
+		if ready: return 24
+		return 0
+	// Publish before building a status argument. Read array length once,
+	// then refetch the pointer and callback on each iteration.
+	if last==13:
+		if ready: return 16
+		return 0
+	if last==16: return 17
+	if last==17:
+		if ready: return 18
+		return 0
+	if last==18 or last==25:
+		if ready: return 26
+		return 32
+	// The target is the current VM loan. The absence tag suppresses
+	// invocation, but a listener hole does not terminate the walk.
+	if last==24 or last==26:
+		var target: u32=0xffffffff
+		if ready: target=0
+		let row=TuiReloadHookRow(owner: 1,token: 0,hook: kind,target:,callback: target,receiver: 0,generation: 0,index: 0)
+		let request=tui_reload_hook_request(item: row,owner: 1,start: 0,count: 0)
+		if request.op==3: return 28
+		if request.op!=0: return 27
+		if kind==3: return 25
+		return 31
+	if last==27 or last==28:
+		if not ready: return 29
+		return 30
+	if last==29: return 30
+	if last==30:
+		if kind==3: return 25
+		return 31
+	// Clearing a timer is best effort. A commit must not cancel it.
+	if last==14 or last==44: return 40
+	if last==40:
+		if not ready: return 0
+		if kind==4: return 41
+		return 44
+	if last==41:
+		if ready: return 42
+		return 44
+	if last==42:
+		if ready: return 43
+		return 44
+	if last==43: return 44
+	// Resolve once. Distinguish an unknown request from a dead VM root.
+	if last==15:
+		if ready: return 50
+		return 0
+	if last==50:
+		if ready: return 51
+		return 55
+	if last==51:
+		if ready: return 52
+		return 53
+	if last==52 or last==53: return 54
+	if last==54: return 55
+	return 0
+
+fn tui_report_text(edit dst: Slice[u8],text: Slice[u8]) -> u32:
+	facets fuel
+	if text.len>dst.len: return 0
+	for i in 0..<text.len: dst[i]=text[i]
+	return text.len
+
+@export_abi
+pub fn tui_retire_message(kind: u32,edit dst: Slice[u8]) -> u32:
+	facets fuel
+	if kind==1: return tui_report_text(edit dst:,text: b"tui.hot.onCommit error:\n")
+	if kind==2: return tui_report_text(edit dst:,text: b"tui.hot.dispose error:\n")
+	if kind==3: return tui_report_text(edit dst:,text: b"tui.hot.onStatus error:\n")
+	if kind==6: return tui_report_text(edit dst:,text: b"OOM resolving tui.hot.apply() Promise\n")
+	return 0

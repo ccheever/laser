@@ -1,0 +1,29 @@
+pub fn test_ses_wait_file_bytes() -> bool:
+	var t: FixedArray[u64,3]=fixed_new()
+	var path: FixedArray[u8,12]=fixed_new()
+	var dst: FixedArray[u8,64]=fixed_new()
+	for i in 0..<6:
+		t[0]=0
+		let r=ses_wait_read(session: 9, epoch: 5, edit ticket: t.as_mut_slice(), edit path: path.as_mut_slice())
+		if r.op!=1: return false
+		var done=ses_wait_test_done(session: 9, epoch: 5, serial: 1, status: 0, resource: 1, payload: 0, count: 1)
+		if i==0:
+			if ses_wait_source(done:, edit ticket: t.as_mut_slice(), data: b"x", edit dst: dst.as_mut_slice())!=1: return false
+		else if i==1:
+			let message=b"stream did not contain valid UTF-8"
+			let n=ses_wait_source(done:, edit ticket: t.as_mut_slice(), data: b"\xff", edit dst: dst.as_mut_slice().take_mut(message.len))
+			if n!=0x500000000+as_u64(message.len) or not dst.as_slice().eq_at(0,message): return false
+		else if i==2:
+			done.status=5
+			if ses_wait_source(done:, edit ticket: t.as_mut_slice(), data: b"E", edit dst: dst.as_mut_slice().take_mut(1))!=0x500000001 or dst[0]!=69: return false
+		else if i==3:
+			done.status=5
+			if ses_wait_source(done:, edit ticket: t.as_mut_slice(), data: b"\xff", edit dst: dst.as_mut_slice())!=SES_WAIT_BAD: return false
+		else if i==4:
+			done.status=4
+			if ses_wait_source(done:, edit ticket: t.as_mut_slice(), data: b"x", edit dst: dst.as_mut_slice())!=0x400000000: return false
+		else:
+			done.count=0
+			if ses_wait_source(done:, edit ticket: t.as_mut_slice(), data: b"\xff", edit dst: dst.as_mut_slice())!=SES_WAIT_BAD: return false
+		if t[2]!=0: return false
+	return true

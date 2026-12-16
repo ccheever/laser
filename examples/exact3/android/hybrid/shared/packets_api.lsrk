@@ -1,0 +1,43 @@
+from "packets.lsrk" import AhPacketBank, AhPacketRange, ah_packets_create, ah_packets_find, ah_packets_extend, ah_packets_remove
+
+fn ah_packet_store(edit st: Slice[u32],s: AhPacketBank) -> unit:
+	requires st.len>=2
+	st[0]=s.words
+	st[1]=s.bytes
+
+@export_abi
+pub fn ah_packet_reset(edit st: Slice[u32]) -> bool:
+	if st.len<2: return false
+	ah_packet_store(edit st:,s:ah_packets_create())
+	return true
+
+@export_abi
+pub fn ah_packet_start(edit st: Slice[u32],edit meta: Slice[u64],edit data: Slice[u8],id: u64,lengths: Slice[u64],src: Slice[u8]) -> u64:
+	facets fuel
+	if st.len<2 or st[0]>meta.len or st[1]>data.len: return 0xffffffffffffffff
+	var s=AhPacketBank(words:st[0],bytes:st[1])
+	let need=ah_packets_extend(edit s:,edit meta:,edit data:,id:,lengths:,src:)
+	ah_packet_store(edit st:,s:)
+	return need
+
+@export_abi
+pub fn ah_packet_read(st: Slice[u32],meta: Slice[u64],size: u32,id: u64,edit dst: Slice[u32]) -> bool:
+	facets fuel
+	if st.len<2 or st[0]>meta.len or st[1]>size or dst.len<4: return false
+	let s=AhPacketBank(words:st[0],bytes:st[1])
+	let r: AhPacketRange=ah_packets_find(s:,meta:,id:)
+	if not r.found: return false
+	dst[0]=r.first+3
+	dst[1]=r.after
+	dst[2]=r.start
+	dst[3]=r.end
+	return true
+
+@export_abi
+pub fn ah_packet_retire(edit st: Slice[u32],edit meta: Slice[u64],edit data: Slice[u8],id: u64) -> bool:
+	facets fuel
+	if st.len<2 or st[0]>meta.len or st[1]>data.len: return false
+	var s=AhPacketBank(words:st[0],bytes:st[1])
+	let ok=ah_packets_remove(edit s:,edit meta:,edit data:,id:)
+	ah_packet_store(edit st:,s:)
+	return ok

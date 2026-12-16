@@ -540,6 +540,49 @@ fn plan_rows_get(t: PlanTable, cells: Arena[u64], data, layout: Slice[u8], id: u
 	return true
 
 
+fn plan_schema_rollback(edit cells: Arena[u64], mark: u32) -> bool:
+	facets no_gc, fuel
+	while cells.len>mark:
+		cells.pop()
+	return false
+
+// Build an independent candidate when materializing or cloning. A failed
+// push must leave both the published descriptor and every old cell intact.
+
+fn plan_rows_copy(edit t: PlanTable, edit cells: Arena[u64], data, layout: Slice[u8], limit: u32) -> bool:
+	facets no_gc, fuel
+	if not plan_rows_fits(t:, cells:, data:, layout:): return false
+	let mark=cells.len
+	if mark>limit or t.rows>(limit-mark)/t.width: return false
+	let count=t.rows
+	for i in 0..<count:
+		var offset: u32=0
+		for j in 0..<layout.len:
+			let width=as_u32(layout[j])-48
+			let value=plan_schema_cell(t:, cells:, data:, id: i, field: j, offset:, width:)
+			if not cells.push(value): return plan_schema_rollback(edit cells:, mark:)
+			offset+=width
+	t.first=mark
+	t.lent=false
+	t.source=PlanBytes(offset: 0, len: 0)
+	return true
+
+
+fn plan_rows_append(edit t: PlanTable, edit cells: Arena[u64], data, layout: Slice[u8], row: Slice[u64], limit: u32) -> bool:
+	facets no_gc, fuel
+	if row.len!=t.width or not plan_rows_fits(t:, cells:, data:, layout:): return false
+	let mark=cells.len
+	if mark>limit or row.len>limit-mark: return false
+	var fresh=t
+	if t.lent or t.first+t.rows*t.width!=mark:
+		if not plan_rows_copy(edit t: fresh, edit cells:, data:, layout:, limit: limit-row.len): return false
+	for j in 0..<row.len:
+		if not cells.push(row[j]): return plan_schema_rollback(edit cells:, mark:)
+	fresh.rows+=1
+	t=fresh
+	return true
+
+
 const PLAN_MAGIC: Slice[u8]=b"EXPL"
 
 const PLAN_FORMAT_VERSION: u32=7
@@ -1005,6 +1048,14 @@ fn plan_activity_slots_read(t: PlanTable, cells: Arena[u64], data: Slice[u8], id
 
 const PLAN_TABLE_BINDINGS: u32=30
 
+const PLAN_LAYOUT_BINDINGS: Slice[u8]=b"1281"
+
+fn plan_bindings_read(t: PlanTable, cells: Arena[u64], data: Slice[u8], id: u32) -> PlanBindingsRow:
+	facets no_gc, fuel
+	var r: FixedArray[u64,4]=fixed_new()
+	let ok=plan_rows_get(t:, cells:, data:, layout: PLAN_LAYOUT_BINDINGS, id:, edit row: r.as_mut_slice())
+	return PlanBindingsRow(kind: PlanBindingKind(wire: as_u8(r[0])), id: as_u32(r[1]), expr: PlanCode(offset: as_u32(r[2]), len: as_u32(r[2]>>32)), written: r[3]==1)
+
 fn plan_schema_bindings_pack(value: PlanBindingsRow) -> FixedArray[u64,4]:
 	facets no_gc
 	var r: FixedArray[u64,4]=fixed_new()
@@ -1013,6 +1064,11 @@ fn plan_schema_bindings_pack(value: PlanBindingsRow) -> FixedArray[u64,4]:
 	r[2]=as_u64(value.expr.offset)|(as_u64(value.expr.len)<<32)
 	if value.written: r[3]=1
 	return r
+
+fn plan_bindings_append(edit t: PlanTable, edit cells: Arena[u64], data: Slice[u8], value: PlanBindingsRow, limit: u32) -> bool:
+	facets no_gc, fuel
+	let r=plan_schema_bindings_pack(value)
+	return plan_rows_append(edit t:, edit cells:, data:, layout: PLAN_LAYOUT_BINDINGS, row: r.as_slice(), limit:)
 
 const PLAN_TABLE_LOOKS: u32=31
 
@@ -5500,3 +5556,44 @@ pub fn plan_builder_save(edit b: PlanBuilder, edit tables: Arena[PlanTable], edi
 	let n=text.len+labels.len
 	if not plan_encode(header: loan, tables:, cells:, data: b"", spans:, text: strings.as_slice().take(n), bytes: raw.as_slice(), code: instructions.as_slice(), edit dst:): return full
 	return e
+
+// BindingsRow rows staged in the caller's own bindings table (staged over
+// staged_cells and data, as tables.lsrk's plan_bindings_new and
+// plan_bindings_append make it), attached in order to the builder's
+// bindings: rows part of staged. Returns the range they now occupy, the
+// BindingsRange PlanBuilder::node records, or start PLAN_NONE when the
+// staged table or part is invalid (nothing attached) or the bindings
+// table is full.
+
+pub fn plan_builder_attach_bindings(edit tables: Arena[PlanTable], edit cells: Arena[u64], edit capacity: Arena[u32], staged: PlanTable, staged_cells: Arena[u64], data: Slice[u8], part: PlanRange) -> PlanRange:
+	facets no_gc, fuel
+	let bad=PlanRange(start: PLAN_NONE, len: 0)
+	if tables.len!=PLAN_TABLE_COUNT: return bad
+	if part.start>staged.rows or part.len>staged.rows-part.start: return bad
+	if not plan_rows_fits(t: staged, cells: staged_cells, data:, layout: PLAN_LAYOUT_BINDINGS): return bad
+	let start=tables.at(PLAN_TABLE_BINDINGS).rows
+	for i in 0..<part.len:
+		let row=plan_schema_bindings_pack(plan_bindings_read(t: staged, cells: staged_cells, data:, id: part.start+i))
+		if plan_builder_append(edit tables:, edit cells:, edit capacity:, id: PLAN_TABLE_BINDINGS, row: row.as_slice())==PLAN_NONE: return bad
+	return PlanRange(start:, len: part.len)
+
+// PlanBuilder::node over bindings already attached: a node whose bindings
+// are the builder's rows bindings (plan_builder_attach_bindings's
+// answer), with events and exprs as plan_builder_node takes them. With
+// the attach just before it, this is node(…, &bindings, …). Refuses
+// (PLAN_NONE, nothing appended) a range outside the builder's bindings.
+
+pub fn plan_builder_node_attached(edit tables: Arena[PlanTable], edit cells: Arena[u64], edit capacity: Arena[u32], node_type: u8, parent, arm, order: u32, bindings: PlanRange, events: Arena[PlanHandlersRow], exprs: Arena[PlanCode], surface: u32) -> u32:
+	facets no_gc, fuel
+	if tables.len!=PLAN_TABLE_COUNT: return PLAN_NONE
+	let have=tables.at(PLAN_TABLE_BINDINGS).rows
+	if bindings.start>have or bindings.len>have-bindings.start: return PLAN_NONE
+	let handlers=PlanRange(start: tables.at(PLAN_TABLE_HANDLERS).rows, len: events.len)
+	for i in 0..<events.len:
+		var event=events.at(i)
+		event.args=plan_builder_arg_range(edit tables:, edit cells:, edit capacity:, exprs:, part: event.args)
+		if event.args.start==PLAN_NONE: return PLAN_NONE
+		let r=plan_schema_handlers_pack(event)
+		if plan_builder_append(edit tables:, edit cells:, edit capacity:, id: PLAN_TABLE_HANDLERS, row: r.as_slice())==PLAN_NONE: return PLAN_NONE
+	let row=plan_schema_nodes_pack(PlanNodesRow(node_type:, parent:, arm:, order:, bindings:, handlers:, surface:))
+	return plan_builder_append(edit tables:, edit cells:, edit capacity:, id: PLAN_TABLE_NODES, row: row.as_slice())

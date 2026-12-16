@@ -1,0 +1,36 @@
+from "medium.lsrk" import Instrument, Charge, medium_sync, medium_find, medium_change
+@export_abi
+pub fn test_fh_medium() -> bool:
+	facets fuel
+	var charges: Arena[Charge]=arena_new(0)
+	var s=Instrument(counted: 0,syncs: 0,limited: 0,free: 4096,refused: 0)
+	if medium_sync(edit s:) or medium_change(edit s:,edit charges:,inode: 1,length: 0,end: 5000,release: false,pinned: false)!=0 or charges.len!=0: return false
+	s.counted=1
+	s.limited=1
+	if not medium_sync(edit s:) or s.syncs!=1: return false
+	if medium_change(edit s:,edit charges:,inode: 1,length: 1,end: 8192,release: false,pinned: false)!=0 or s.free!=0: return false
+	if medium_change(edit s:,edit charges:,inode: 1,length: 1,end: 1,release: false,pinned: false)!=0 or s.free!=0: return false
+	if medium_change(edit s:,edit charges:,inode: 1,length: 0,end: 8193,release: false,pinned: false)!=1 or s.refused!=1: return false
+	if medium_change(edit s:,edit charges:,inode: 1,length: 1,end: 0,release: true,pinned: true)!=0 or charges.len!=1: return false
+	if medium_change(edit s:,edit charges:,inode: 9,length: 0,end: 0,release: false,pinned: false)!=0 or charges.len!=2: return false
+	if medium_change(edit s:,edit charges:,inode: 1,length: 1,end: 0,release: true,pinned: false)!=0 or charges.len!=1 or s.free!=8192: return false
+	if medium_find(charges:,inode: 9)!=0 or medium_find(charges:,inode: 1)!=1: return false
+	if medium_change(edit s:,edit charges:,inode: 9,length: 0,end: 18446744073709547521,release: false,pinned: false)!=2: return false
+	if medium_change(edit s:,edit charges:,inode: 9,length: 0,end: 18446744073709547520,release: false,pinned: false)!=1: return false
+	return medium_change(edit s:,edit charges:,inode: 1,length: 18446744073709547521,end: 0,release: false,pinned: false)==2
+
+@export_abi
+pub fn test_fh_medium_capacity() -> bool:
+	facets fuel
+	var charges: Arena[Charge]=arena_new(1)
+	var s=Instrument(counted: 1,syncs: 0,limited: 1,free: 4096,refused: 0)
+	return medium_change(edit s:,edit charges:,inode: 0,length: 0,end: 1,release: false,pinned: false)==2 and charges.len==0 and s.free==4096 and s.refused==0
+
+@export_abi
+pub fn test_fh_medium_largest_length() -> bool:
+	facets fuel
+	var charges: Arena[Charge]=arena_new(0)
+	var s=Instrument(counted: 0,syncs: 0,limited: 1,free: 0,refused: 0)
+	if medium_change(edit s:,edit charges:,inode: 3,length: 18446744073709547520,end: 0,release: false,pinned: false)!=0: return false
+	let c=charges.at(0)
+	return c.held==18446744073709547520 and s.refused==0

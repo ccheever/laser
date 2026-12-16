@@ -170,3 +170,69 @@ connect but permitting its bind left that worker waiting for a wake.
 The final lane guard denies both operations, so the fixture reports
 the restriction during setup. The suites keep the upstream assertions.
 The separate host-engine run exercises another actual session dependent.
+
+## Shared carrier requests
+
+The lead marked Carried.sent adopted at 549c1a092f. The store uses
+SesCapability directly and preserves independent transport and journal
+keys. A second generated comparison now round-trips the saved row,
+tests short output before consumption and rejects a second transfer
+for each valid source. Invalid UTF-8 must leave no saved row.
+
+The launch actor issues a command while holding the mailbox lock,
+drops the lock for the host call and accepts the matching completion
+before updating the channel. A failed spawn consumes the epoch. A build
+failure retains the diagnostic slot and cannot issue a command. The
+factory trace compares the original Rust methods and adapter against
+the same synchronous process effects. The eight observations include a
+second ask after a build failure and a fresh start after retirement.
+
+The first factory sweep found that the adapter observed only the
+request opcode. Three changed identity fields went unnoticed. The
+native interface now returns SesRequest and the tests inspect the
+whole descriptor. Rust still converts a boxed Starts into the channel's
+registered slot. The existing Rust signature carries no tag identifying
+the closure that created it. A K-to-K handoff retains that tag.
+See NOTES.md for the remaining callbacks and shared observer.
+
+In oracle/pipe-factory.txt the unchanged five-second repeated-answer
+guard failed on both isolated runs. Each passed seven other tests.
+The direct comparison includes a process input test together with the
+seven tests in carried_tests.rs. These executions use projected payloads.
+
+With 3214567e the factory sweep rejected 43 of all 44 mutations
+without timeouts. See oracle/km/factory-3214567e.tsv. Reproduce with
+SES_STARTUP set to the absolute path of ../types.lsrk and
+`kmutate factory.lsrk --root . --run 'python3 oracle/mutate.py' --max 100`.
+At line 13 a built request can fall through to the general constructor.
+Its application has already been recorded and its operation handle
+is zero, so all seven request fields agree. See mutation-survivors.tsv.
+The initial sweep crossed a live compiler replacement and is retained
+as diagnostic output only. The other implementation files are unchanged.
+The lead's combined.assemble produced the same module as the group
+build after stripping blank lines and comments.
+
+The 3214567e isolated comparison initially passed eight stock cases
+and seven linked ones. Running only the repeated-answer case twice
+per build, linked first then stock first, passed both controls and
+one linked run. In the upstream test seed, Wake::admit returns before
+looking up any answer ticket. The previous adapter still ran the
+ordinary path first. That changed the first ticket's slot even under
+the seed. After dispatching the seeded admission first, the unchanged
+full isolated suite passed 8/8 on each side. This includes the fault
+that must observe 20,000 answers and 20,001 turns. See oracle/pipe-3214567e.txt,
+oracle/pipe-repeat-3214567e.txt and oracle/pipe-order-3214567e.txt.
+The successful pair cannot establish that the ordering caused the
+earlier deadline misses.
+
+The new wake baseline in oracle/timing-3214567e.txt reports medians
+of 73,434,250 ns for Rust and 104,704,875 ns for K. The seven pairs
+are highly variable. The 88-byte Rust Wake includes the queue headers
+and callback. The 4-byte K flags exclude those resources. The two
+numbers cannot establish an allocation advantage. Keep shipping Rust.
+
+The first directed completion mutation skipped the only reference to
+ses_launch_finish. Update 7 reported LSR0202, unused import, with zero
+executed tests. The check rejected that evidence. The replacement
+skips completion on a failed spawn only. It compiled and both the
+original Rust trace 1 and the epoch case rejected it in every arm.

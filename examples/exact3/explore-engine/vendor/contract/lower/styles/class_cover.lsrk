@@ -1,0 +1,19 @@
+// For a direct scroll sheet leave the second arm empty. A list's
+// grouping service is invoked only on a list choice. A service error
+// terminates the caller without a further reply.
+@export_abi
+pub fn cl_styles_class_cover(tag, attrs, first, second: Slice[u8], reply: u32) -> u32:
+  facets no_gc, fuel
+  if not cl_text(tag): return CL_NONE
+  if cl_same(a: tag, b: b"list"):
+    if reply==0: return 2
+    if reply==1: return 0
+    if reply==2: return 1
+    return CL_NONE
+  if reply!=0: return CL_NONE
+  if not cl_same(a: tag, b: b"scroll"): return 0
+  let node=cl_styles_default_axes(attrs)
+  if node!=1: return node
+  let left=cl_styles_default_axes(first)
+  if left!=1: return left
+  return cl_styles_default_axes(second)

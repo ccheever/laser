@@ -47,7 +47,7 @@ for op in range(13,19):
 def check(name, exprs):
     probe(name,['if '+e+': return false' for e in exprs])
 def transaction(op,want,advance=False,strict=True,prev=True,sticky=False,layout=True,recorded=4,err=0):
-    return f'sq_transaction(op: {op}, advance: {advance}, layout: {layout}, strict: {strict}, previous: {prev}, sticky: {sticky}, requested: 4, recorded: {recorded}, failure: {err})!={want}'.lower()
+    return f'sq_transition(op: {op}, advance: {advance}, layout: {layout}, strict: {strict}, previous: {prev}, sticky: {sticky}, requested: 4, recorded: {recorded}, failure: {err})!={want}'.lower()
 check('tx',[transaction(op,want) for op,want in [(0,4),(4,5),(5,6),(6,7),(7,8),(8,0)]]+
     [transaction(0,10,sticky=True),transaction(0,1,prev=False),transaction(0,2,strict=False),
     transaction(1,4),transaction(2,3,strict=False),transaction(3,5),transaction(6,8,strict=False),
@@ -60,9 +60,9 @@ check('tx',[transaction(op,want) for op,want in [(0,4),(4,5),(5,6),(6,7),(7,8),(
 check('create',[f'sq_create(op: {i}, layout: true, failed: false)!={(i+1)%13}' for i in range(13)]+
     ['sq_create(op: 7, layout: false, failed: false)!=9','sq_create(op: 8, layout: true, failed: true)!=99'])
 check('visit',[f'sq_visit(op: {a}, reply: {b})!={c}' for a,b,c in [(0,0,1),(1,0,0),(1,1,2),(1,2,3),(1,3,6),(1,4,7),(2,0,0),(2,1,1),(3,0,5),(3,1,4),(3,2,7),(4,1,1),(4,0,0)]])
-check('snapshots',[f'sq_gather(op: {op}, nested: {n}, failed: false, index: {i}, length: 1)!={want}'.lower()
+check('snapshots',[f'sq_snapshot(op: {op}, nested: {n}, failed: false, index: {i}, length: 1)!={want}'.lower()
     for op,n,i,want in [(0,False,0,1),(1,False,1,2),(2,False,1,3),(2,True,1,4),(3,False,1,4),(4,True,0,5),(5,True,1,0),(5,False,1,7),(7,False,1,0)]]+
-    ['sq_gather(op: 5, nested: true, failed: true, index: 0, length: 1)!=6'])
+    ['sq_snapshot(op: 5, nested: true, failed: true, index: 0, length: 1)!=6'])
 check('files',[f'sq_file(kind: {k}, missing: {a}, failed: {b}, regular: {c})!={r}'.lower()
     for k,a,b,c,r in [(0,True,True,False,0),(0,False,False,False,3),(0,False,False,True,100),
         (1,True,True,False,0),(1,False,True,False,2),(2,True,True,False,2),(3,True,True,False,0),(3,False,False,True,1)]]
@@ -73,7 +73,7 @@ check('connection',[f'sq_connect(op: {op}, admission: {a}, failed: false)!={r}'.
     ['sq_connect(op: 1, admission: true, failed: true)!=6']+
     [f'sq_close(op: {op}, first: {a}, second: {b})!={r}' for op,a,b,r in [(0,0,0,3),(3,1,0,4),(4,1,1,1),(4,0,1,2),(4,0,0,0)]])
 probe('credit',['var credit: FixedArray[u64, 2]=fixed_new()']+[
-    f'if sq_credit(edit state: credit.as_mut_slice(), wal: {wal}, limit: 3, reserve: 5, entry: {entry}, end: {end}, bytes: {size})!={want}: return false'.lower().replace('sq_credit','sq_credit')
+    f'if sq_charge(edit state: credit.as_mut_slice(), wal: {wal}, limit: 3, reserve: 5, entry: {entry}, end: {end}, bytes: {size})!={want}: return false'.lower().replace('sq_credit','sq_credit')
     for wal,entry,end,size,want in [(3,False,False,0,0),(6,False,False,0,2),(5,False,False,0,1),(4,True,False,65537,2),(4,True,False,65536,1),(4,False,True,0,0),(4,True,False,1,2)]])
 probe('query_edges',['if not sq_query_edges(): return false'])
 probe('native_edges',['if not sq_native_edges(): return false'])
@@ -102,3 +102,7 @@ check('creation_end',['sq_create(op: 11, layout: true, failed: false)!=12',
     'sq_create(op: 12, layout: true, failed: false)!=0',
     'sq_create(op: 13, layout: true, failed: false)!=99',
     'sq_create(op: 12, layout: true, failed: true)!=99'])
+
+# Check the actual typed records, in addition to the single transition table.
+for name in ['handle', 'transaction', 'gather', 'credit_rows', 'labels']:
+    probe(name + '_state', [f'if not sq_{name}_test(): return false'])

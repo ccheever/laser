@@ -1,0 +1,14 @@
+selection	schema_target_named	b"macos"	b"macOS"
+selection	schema_provider	var status: u32=2	var status: u32=1
+selection	schema_adapter_paths	!=target.ordinal	==target.ordinal
+binding	schema_operation	column: 10	column: 11
+binding	schema_view	column: 13	column: 12
+binding	schema_field_decl	optional:, doc:	optional: 1-optional, doc:
+binding	schema_shape_fields	column: 6	column: 7
+binding	schema_raw_string	ty.kind==5	ty.kind==4
+streams	schema_binding	if live: return stream	if live: return SCHEMA_MISS
+streams	schema_stream_contract	amount: s.read_u32_le(amount+5)	amount: s.read_u32_le(amount+5)+1
+receipt	schema_receipt	target:, surface:	target: target+1, surface:
+ios	schema_local_build	scan[p+8]==112	scan[p+8]==99
+ios	schema_apple_frame	b"core"	b"test"
+ios	schema_apple_access	found.status!=0	found.status==0

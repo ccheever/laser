@@ -1,5 +1,9 @@
 # Links group audit response
 
+This response describes the audit on Update 5. The [current
+measurements](research.md#shared-plan-ownership) and [evidence](evidence.json)
+supersede its counts. The fault controls remain in the default check.
+
 Both reviews confirmed the four file classifications. The findings below
 use the numbers from AUDIT-2.md and cross-reference AUDIT.md. The
 [coverage ledger](coverage.csv) retains two complete sources, one partial
@@ -124,7 +128,7 @@ the other groups' files are unchanged.
 
 ## Full check on Update 5
 
-[Evidence](evidence.json) records Laser 91ed8193, Exact3 fa6a2bcc and
+The audit run at 4051cf44e used Laser 91ed8193, Exact3 fa6a2bcc and
 rustc 1.100.1. The independent Rust harvest matched all 1,199 rows.
 Native release, ASan/UBSan, Pilot and Wasm32 each passed 188/188.
 The generator compared 1,048,576 cases for each of four operations.

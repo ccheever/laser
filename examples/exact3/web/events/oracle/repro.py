@@ -1,3 +1,4 @@
+from peers import tested
 """Run the provider examples and turn measured integration traces into replay counts."""
 import json,re,os,hashlib
 from pathlib import Path as P
@@ -29,7 +30,7 @@ def examples(work,body,run):
     src=work/'provider_examples.lsrk'
     src.write_text(code)
     laser=os.environ['LASER']
-    tests=json.loads(run(laser,'test',src,'--json','--pilot-fuel','200000000'))
+    tests=tested(json.loads(run(laser,'test',src,'--json','--native-timeout-ms','3600000','--pilot-fuel','200000000')),src)
     assert tests['ok'] and tests['passed']==code.count('pub fn test_web_')
     run(laser,'build',src,'--target=wasm32','--release','--lean','-o',work/'provider_examples.wasm')
     n=int(run('node','oracle/wasm.mjs',work/'provider_examples.wasm'))
