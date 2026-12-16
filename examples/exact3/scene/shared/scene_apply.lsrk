@@ -1,0 +1,308 @@
+from "scene_records.lsrk" import Header, Acknowledgement
+from "scene_catalogue.lsrk" import SceneLayout, SceneName, SceneField, scene_layout, scene_field, scene_accepts, scene_enabled, scene_schema
+from "scene_store.lsrk" import SceneRow, SceneError, Tables, Snapshot, Revision, Array, scene_error, scene_array, scene_find, scene_bound, scene_word, scene_span, scene_trim, scene_revision, scene_revision_release, scene_mask
+from "scene_validate.lsrk" import scene_valid_utf8, scene_keyframes
+from "scene_entries.lsrk" import scene_index_entries
+
+fn scene_removed(batch: Tables, incoming: Arena[SceneRow], table: u32, key: u64) -> bool:
+	facets fuel
+	var i=scene_bound(bank: batch, rows: incoming, table: 67, key: key)
+	while i<incoming.len:
+		let row=incoming.at(i)
+		if row.table!=67 or row.key!=key: break
+		if row.parent==table: return true
+		i+=1
+	return false
+
+fn scene_gone(held: Tables, rows: Arena[SceneRow], words: Arena[u32], batch: Tables, incoming: Arena[SceneRow], key: u64) -> bool:
+	facets fuel
+	let i=scene_find(bank: held, rows: rows, table: 0, key: key)
+	if i==rows.len: return false
+	let gen=scene_word(words: words, row: rows.at(i), i: 1)
+	return scene_removed(batch: batch, incoming: incoming, table: 0, key: key|(as_u64(gen)<<32))
+
+fn scene_preflight(held: Tables, rows: Arena[SceneRow], words: Arena[u32], batch: Tables, incoming: Arena[SceneRow], data, kids: Arena[u32], bytes: Arena[u8]) -> SceneError:
+	facets fuel
+	let h=batch.header
+	let prior=held.header
+	let whole=h.whole!=0
+	if held.id==0 or batch.id==0 or held.id==batch.id: return scene_error(code: 1, table: 0, key: batch.id, detail: held.id)
+	if held.features!=batch.features or h.schema!=scene_schema(features: held.features): return scene_error(code: 2, table: 0, key: as_u64(h.schema), detail: as_u64(scene_schema(features: held.features)))
+	if prior.revision==0 and not whole: return scene_error(code: 3, table: 0, key: h.revision, detail: 0)
+	if prior.revision!=0 and (prior.session!=h.session or prior.generation!=h.generation): return scene_error(code: 4, table: 0, key: h.session, detail: prior.session)
+	if h.revision<=prior.revision or (not whole and h.base!=prior.revision): return scene_error(code: 5, table: 0, key: h.revision, detail: prior.revision)
+	if batch.first!=0 or batch.count!=incoming.len or h.roots>kids.len or batch.children!=kids.len or batch.bytes!=bytes.len or batch.words!=data.len: return scene_error(code: 6, table: 0, key: 0, detail: 0)
+	let marks=scene_array(bank: batch, rows: incoming, table: 67)
+	if whole and marks.count!=0: return scene_error(code: 7, table: 67, key: 0, detail: 0)
+	for j in 0..<marks.count:
+		let mark=incoming.at(marks.start+j)
+		let table=mark.parent
+		let key=mark.key
+		if not scene_enabled(features: held.features, table: table): return scene_error(code: 8, table: table, key: key, detail: 0)
+		if table==0:
+			let i=scene_find(bank: held, rows: rows, table: 0, key: key&4294967295)
+			if i==rows.len or as_u64(scene_word(words: words, row: rows.at(i), i: 1))!=(key>>32): return scene_error(code: 9, table: 0, key: key, detail: 0)
+			for k in 0..<j:
+				let other=incoming.at(marks.start+k)
+				if other.parent==0 and other.key==key: return scene_error(code: 9, table: 0, key: key, detail: 0)
+		else:
+			if scene_find(bank: held, rows: rows, table: table, key: key)==rows.len or (table!=6 and scene_gone(held: held, rows: rows, words: words, batch: batch, incoming: incoming, key: key)): return scene_error(code: 10, table: table, key: key, detail: 0)
+	for i in 0..<incoming.len:
+		let r=incoming.at(i)
+		if r.table==67 or r.table==69: continue
+		let layout=scene_layout(features: held.features, table: r.table)
+		if layout.words==0 or r.width!=layout.words or r.at>data.len or r.width>data.len-r.at: return scene_error(code: 6, table: r.table, key: r.key, detail: 0)
+		if i>0 and incoming.at(i-1).table==r.table and incoming.at(i-1).key==r.key: return scene_error(code: 11, table: r.table, key: r.key, detail: 0)
+		if r.table==0:
+			if r.start>kids.len or r.count>kids.len-r.start: return scene_error(code: 6, table: 0, key: r.key, detail: 0)
+			let at=scene_find(bank: held, rows: rows, table: 0, key: r.key)
+			if at!=rows.len:
+				let old=scene_word(words: words, row: rows.at(at), i: 1)
+				let gen=scene_word(words: data, row: r, i: 1)
+				let gone=scene_removed(batch: batch, incoming: incoming, table: 0, key: r.key|(as_u64(old)<<32))
+				if gen<old or (gone and gen==old): return scene_error(code: 12, table: 0, key: r.key, detail: as_u64(old))
+				if gen>old and not gone and not whole: return scene_error(code: 13, table: 0, key: r.key, detail: as_u64(old))
+		else:
+			for k in 0..<layout.count:
+				let f=scene_field(table: r.table, index: k)
+				if not scene_accepts(field: f, bits: scene_word(words: data, row: r, i: f.word)): return scene_error(code: 14, table: r.table, key: r.key, detail: as_u64(k))
+			if not scene_valid_utf8(bytes: bytes, start: r.start, count: r.count): return scene_error(code: 15, table: r.table, key: r.key, detail: 0)
+			if r.table==58 and not scene_keyframes(bytes: bytes, start: r.start, count: r.count, flags: scene_word(words: data, row: r, i: 1)): return scene_error(code: 16, table: r.table, key: r.key, detail: 0)
+	return scene_error(code: 0, table: 0, key: 0, detail: 0)
+
+fn scene_link(bank: Tables, edit rows: Arena[SceneRow], id, parent, link, order: u32) -> bool:
+	facets fuel
+	let i=scene_find(bank: bank, rows: rows, table: 0, key: as_u64(id))
+	if i==rows.len: return false
+	var node=rows.at(i)
+	if node.link!=0: return false
+	node.parent=parent
+	node.link=link
+	node.order=order
+	rows[i]=node
+	return true
+
+fn scene_tree(bank: Tables, edit rows: Arena[SceneRow], words, children: Arena[u32]) -> SceneError:
+	facets fuel
+	let nodes=scene_array(bank: bank, rows: rows, table: 0)
+	for j in 0..<bank.header.roots:
+		let root=children.at(bank.roots+j)
+		if not scene_link(bank: bank, edit rows: rows, id: root, parent: 0, link: 1, order: j): return scene_error(code: 17, table: 0, key: as_u64(root), detail: 0)
+	for i in 0..<nodes.count:
+		let row=rows.at(nodes.start+i)
+		for j in 0..<row.count:
+			let id=children.at(row.start+j)
+			if not scene_link(bank: bank, edit rows: rows, id: id, parent: as_u32(row.key), link: 2, order: j): return scene_error(code: 17, table: 0, key: as_u64(id), detail: row.key)
+	// Marks 1 and 2 distinguish an open parent path from a checked path.
+	for i in 0..<nodes.count:
+		var at=nodes.start+i
+		while rows.at(at).effects!=2:
+			var r=rows.at(at)
+			if r.link==0: return scene_error(code: 18, table: 0, key: r.key, detail: 0)
+			if r.effects==1: return scene_error(code: 19, table: 0, key: r.key, detail: 0)
+			r.effects=1
+			rows[at]=r
+			if r.link==1: break
+			at=scene_find(bank: bank, rows: rows, table: 0, key: as_u64(r.parent))
+		at=nodes.start+i
+		while rows.at(at).effects==1:
+			var r=rows.at(at)
+			r.effects=2
+			rows[at]=r
+			if r.link==1: break
+			at=scene_find(bank: bank, rows: rows, table: 0, key: as_u64(r.parent))
+	for j in 0..<bank.count:
+		let at=bank.first+j
+		var r=rows.at(at)
+		if r.table==0:
+			r.effects=0
+			rows[at]=r
+		else if r.table==6:
+			for k in 2..<4:
+				let id=scene_word(words: words, row: r, i: k)
+				if id!=0 and scene_find(bank: bank, rows: rows, table: 0, key: as_u64(id))==rows.len: return scene_error(code: 21, table: 6, key: r.key, detail: as_u64(id))
+		else if scene_find(bank: bank, rows: rows, table: 0, key: r.key)==rows.len: return scene_error(code: 20, table: r.table, key: r.key, detail: 0)
+	return scene_error(code: 0, table: 0, key: 0, detail: 0)
+
+fn scene_rebase(edit words: Arena[u32], row: SceneRow, features: u32) -> unit:
+	facets fuel
+	var off=scene_layout(features: features, table: row.table).text
+	if row.table==0: off=8
+	if off!=255:
+		words[row.at+off]=row.start
+		words[row.at+off+1]=row.count
+
+// Append one contiguous candidate after all published storage. A failed
+// append has no writes into a prior candidate or the shown bank.
+fn scene_merge(edit next: Tables, edit rows: Arena[SceneRow], edit words: Arena[u32], edit children: Arena[u32], edit utf8: Arena[u8], held, batch: Tables, incoming: Arena[SceneRow], data, kids: Arena[u32], bytes: Arena[u8]) -> bool:
+	facets fuel
+	next.header=batch.header
+	next.first=rows.len
+	next.roots=children.len
+	next.count=0
+	for j in 0..<batch.header.roots:
+		if not children.push(kids.at(j)): return false
+	var i=held.first
+	let stop=held.first+held.count
+	if batch.header.whole!=0: i=stop
+	var j: u32=0
+	let limit=scene_bound(bank: batch, rows: incoming, table: 66, key: 0)
+	while i<stop or j<limit:
+		var take=i==stop
+		if i<stop and j<limit:
+			let a=rows.at(i)
+			let b=incoming.at(j)
+			take=b.table<a.table or (b.table==a.table and b.key<=a.key)
+			if b.table==a.table and b.key==a.key: i+=1
+		var r=scene_blank()
+		if take:
+			r=incoming.at(j)
+			j+=1
+		else:
+			r=rows.at(i)
+			i+=1
+			if r.table!=0 and scene_removed(batch: batch, incoming: incoming, table: r.table, key: r.key): continue
+			if r.table!=6 and scene_gone(held: held, rows: rows, words: words, batch: batch, incoming: incoming, key: r.key): continue
+		let old=r.at
+		let start=r.start
+		r.at=words.len
+		r.parent=0
+		r.link=0
+		r.effects=0
+		r.order=0
+		for k in 0..<r.width:
+			var v: u32=0
+			if take: v=data.at(old+k)
+			else: v=words.at(old+k)
+			if not words.push(v): return false
+		if r.table==0:
+			r.start=children.len
+			for k in 0..<r.count:
+				var v: u32=0
+				if take: v=kids.at(start+k)
+				else: v=children.at(start+k)
+				if not children.push(v): return false
+		else:
+			r.start=utf8.len
+			for k in 0..<r.count:
+				var c: u8=0
+				if take: c=bytes.at(start+k)
+				else: c=utf8.at(start+k)
+				if not utf8.push(c): return false
+		scene_rebase(edit words: words, row: r, features: held.features)
+		if not rows.push(r): return false
+		next.count+=1
+	next.words=words.len
+	next.children=children.len
+	next.bytes=utf8.len
+	return true
+
+fn scene_blank() -> SceneRow:
+	return SceneRow(table: 0,key: 0,at: 0,width: 0,start: 0,count: 0,parent: 0,link: 0,effects: 0,order: 0)
+
+pub fn scene_abort(edit s: Snapshot, edit rows: Arena[SceneRow], edit words: Arena[u32], edit children: Arena[u32], edit utf8: Arena[u8], error: SceneError) -> bool:
+	facets fuel
+	var bank=s.shown
+	bank.epoch+=1
+	s.shown=bank
+	s.staged=bank
+	s.pending=0
+	s.error=error
+	scene_trim(bank: bank, edit rows: rows, edit words: words, edit children: children, edit utf8: utf8)
+	return false
+
+pub fn scene_stage(edit s: Snapshot, edit rows: Arena[SceneRow], edit words: Arena[u32], edit children: Arena[u32], edit utf8: Arena[u8], rev: Revision, incoming: Arena[SceneRow], data, kids: Arena[u32], bytes: Arena[u8]) -> bool:
+	facets fuel
+	let held=s.staged
+	var next=held
+	let check=scene_preflight(held: held, rows: rows, words: words, batch: rev.bank, incoming: incoming, data: data, kids: kids, bytes: bytes)
+	if check.code!=0: return scene_abort(edit s: s, edit rows: rows, edit words: words, edit children: children, edit utf8: utf8, error: check)
+	if not scene_merge(edit next: next, edit rows: rows, edit words: words, edit children: children, edit utf8: utf8, held: held, batch: rev.bank, incoming: incoming, data: data, kids: kids, bytes: bytes): return scene_abort(edit s: s, edit rows: rows, edit words: words, edit children: children, edit utf8: utf8, error: scene_error(code: 22, table: 0, key: 0, detail: 0))
+	let tree=scene_tree(bank: next, edit rows: rows, words: words, children: children)
+	if tree.code!=0: return scene_abort(edit s: s, edit rows: rows, edit words: words, edit children: children, edit utf8: utf8, error: tree)
+	if not scene_index_entries(bank: next, edit rows: rows, words: words): return scene_abort(edit s: s, edit rows: rows, edit words: words, edit children: children, edit utf8: utf8, error: scene_error(code: 22, table: 6, key: 0, detail: 0))
+	s.staged=next
+	s.pending+=1
+	return true
+
+pub fn scene_commit(edit s: Snapshot, edit rows: Arena[SceneRow], edit words: Arena[u32], edit children: Arena[u32], edit utf8: Arena[u8]) -> bool:
+	facets fuel
+	if s.pending==0: return false
+	var next=s.staged
+	var w=next.words
+	var b=next.bytes
+	if next.count!=0: w=rows.at(next.first).at
+	let first_side=scene_bound(bank: next, rows: rows, table: 1, key: 0)
+	if first_side<rows.len: b=rows.at(first_side).start
+	next.words-=w
+	next.bytes-=b
+	next.children-=next.roots
+	for j in 0..<next.words:
+		let v=words.at(w+j)
+		words[j]=v
+	for j in 0..<next.bytes:
+		let v=utf8.at(b+j)
+		utf8[j]=v
+	for j in 0..<next.children:
+		let v=children.at(next.roots+j)
+		children[j]=v
+	for j in 0..<next.count:
+		var r=rows.at(next.first+j)
+		r.at-=w
+		if r.table==0: r.start-=next.roots
+		else: r.start-=b
+		scene_rebase(edit words: words, row: r, features: next.features)
+		rows[j]=r
+	next.first=0
+	next.roots=0
+	next.epoch+=1
+	scene_trim(bank: next, edit rows: rows, edit words: words, edit children: children, edit utf8: utf8)
+	s.shown=next
+	s.staged=next
+	s.pending=0
+	s.error=scene_error(code: 0, table: 0, key: 0, detail: 0)
+	return true
+
+pub fn scene_apply(edit s: Snapshot, edit rows: Arena[SceneRow], edit words: Arena[u32], edit children: Arena[u32], edit utf8: Arena[u8], rev: Revision, incoming: Arena[SceneRow], data, kids: Arena[u32], bytes: Arena[u8]) -> bool:
+	facets fuel
+	if not scene_stage(edit s: s, edit rows: rows, edit words: words, edit children: children, edit utf8: utf8, rev: rev, incoming: incoming, data: data, kids: kids, bytes: bytes): return false
+	return scene_commit(edit s: s, edit rows: rows, edit words: words, edit children: children, edit utf8: utf8)
+
+pub fn scene_error_loan(s: Snapshot) -> Array:
+	var n: u32=0
+	if s.error.code!=0: n=1
+	return scene_span(bank: s.shown, table: 70, start: 0, count: n)
+
+// Snapshot storage is compact at publication. Copy only its prefix, even
+// while another folded sequence is under construction.
+pub fn scene_whole(s: Snapshot, rows: Arena[SceneRow], words, children: Arena[u32], utf8: Arena[u8], edit rev: Revision, edit dst: Arena[SceneRow], edit data: Arena[u32], edit kids: Arena[u32], edit bytes: Arena[u8]) -> bool:
+	facets fuel
+	let bank=s.shown
+	let id=rev.bank.id
+	if bank.id==0 or id==0 or bank.id==id or bank.header.revision==0 or rev.bank.epoch!=1 or dst.len!=0 or data.len!=0 or kids.len!=0 or bytes.len!=0: return false
+	var h=bank.header
+	h.base=0
+	h.whole=1
+	h.tables=0
+	var ok=true
+	for i in 0..<bank.count:
+		let row=rows.at(i)
+		h.tables=h.tables|scene_mask(features: bank.features, table: row.table)
+		if not dst.push(row): ok=false
+	for i in 0..<bank.words:
+		if not data.push(words.at(i)): ok=false
+	for i in 0..<bank.children:
+		if not kids.push(children.at(i)): ok=false
+	for i in 0..<bank.bytes:
+		if not bytes.push(utf8.at(i)): ok=false
+	if not ok:
+		scene_revision_release(edit rev: rev, edit rows: dst, edit words: data, edit children: kids, edit utf8: bytes)
+		return false
+	var fresh=scene_revision(id: id, features: bank.features, header: h)
+	var copy=bank
+	copy.id=id
+	copy.epoch=2
+	copy.header=h
+	fresh.bank=copy
+	rev=fresh
+	return true

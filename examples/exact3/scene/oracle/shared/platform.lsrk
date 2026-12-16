@@ -1,0 +1,40 @@
+from "scene_records.lsrk" import MeasureRun, MeasureParagraph, ResolvedStyle, Metrics
+from "scene_measure.lsrk" import MeasureCall, StyledPlatform, Paragraph, AxisOffer, Measurement, MeasureResult, scene_platform, scene_measure_request, scene_measure_complete, scene_measure_equal, scene_offer_equal, scene_style_equal
+
+@export_abi
+fn test_scene_reentrant_measurement() -> bool:
+	facets fuel
+	var platform=scene_platform(id: 77, selected: 13)
+	var calls: Arena[MeasureCall]=arena_new(0)
+	var bytes: Arena[u8]=arena_new(0)
+	var runs: Arena[MeasureRun]=arena_new(0)
+	let text=b"oneTWOkern"
+	for i in 0..<text.len:
+		if not bytes.push(text[i]): return false
+	var style=ResolvedStyle(size: 1094713344,weight: 600,slant: 1,stretch: 1065353216,optical: 1,family: 2,line_height_set: 1,line_height: 1098907648,spacing: 0,numeric: 1,ligatures: 3,bold: 1,variations_offset: 0,variations_count: 0,features_offset: 6,features_count: 4)
+	let p=MeasureParagraph(strut: style,markup: 1,direction: 2,alignment: 1,clamp: 5,overflow: 0,wrap: 1,whitespace: 0,wrap_style: 1,indent: 0,hyphens: 2,trim: 3,edge: 4)
+	let paragraph=Paragraph(resolved: p,kinds_offset: 0,kinds_count: 0,faces_offset: 0,faces_count: 0)
+	let a=Measurement(start: 0,count: 1,paragraph:,width: AxisOffer(tag: 0,bits: 0),height: AxisOffer(tag: 2,bits: 0),exclusions: 0)
+	if not runs.push(MeasureRun(style:,text_offset: 0,text_count: 3)): return false
+	let outer=scene_measure_request(edit platform: platform, edit calls: calls, request: a, runs: runs, bytes: bytes)
+	if outer==0 or calls.at(0).platform!=13: return false
+	var b=a
+	b.start=1
+	if scene_measure_request(edit platform: platform, edit calls: calls, request: b, runs: runs, bytes: bytes)!=0: return false
+	style.spacing=2147483648
+	if not scene_style_equal(x: style, a: bytes, y: p.strut, b: bytes): return false
+	if not runs.push(MeasureRun(style:,text_offset: 3,text_count: 3)): return false
+	if scene_measure_equal(x: a, left: runs, a: bytes, y: b, right: runs, b: bytes): return false
+	if not scene_measure_equal(x: a, left: runs, a: bytes, y: a, right: runs, b: bytes): return false
+	if scene_offer_equal(a: a.width, b: AxisOffer(tag: 0,bits: 2143289344)): return false
+	let nested=scene_measure_request(edit platform: platform, edit calls: calls, request: b, runs: runs, bytes: bytes)
+	let metrics=Metrics(width: 1065353216,height: 1098907648,baseline: 1091567616)
+	if nested==0 or nested==outer or calls.len!=2: return false
+	if scene_measure_complete(edit platform: platform, edit calls: calls, id: 77, ticket: outer, ok: true, metrics: metrics).status!=0: return false
+	if scene_measure_complete(edit platform: platform, edit calls: calls, id: 76, ticket: nested, ok: true, metrics: metrics).status!=0: return false
+	let failure=scene_measure_complete(edit platform: platform, edit calls: calls, id: 77, ticket: nested, ok: false, metrics: metrics)
+	if failure.status!=2 or failure.metrics.width!=0 or calls.len!=1: return false
+	if calls.at(0).request.paragraph.resolved.strut.line_height!=1098907648: return false
+	let done=scene_measure_complete(edit platform: platform, edit calls: calls, id: 77, ticket: outer, ok: true, metrics: metrics)
+	if done.status!=1 or done.metrics.baseline!=1091567616 or platform.depth!=0: return false
+	return scene_measure_complete(edit platform: platform, edit calls: calls, id: 77, ticket: outer, ok: true, metrics: metrics).status==0

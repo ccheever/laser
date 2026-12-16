@@ -1,0 +1,81 @@
+from "scene_records.lsrk" import Header
+from "scene_store.lsrk" import SceneRow, Tables, Array, scene_find, scene_array, scene_word
+
+record SceneVisit:
+	at: u32
+	node: u32
+	outlet: u64
+	part: u64
+	group: u64
+	position: u32
+	selected: bool
+	sheet: bool
+
+// Equal positions preserve the visit-key order of the stored array.
+// Node effects are a bitset because visits may share a root.
+pub fn scene_index_entries(bank: Tables, edit rows: Arena[SceneRow], words: Arena[u32]) -> bool:
+	facets fuel
+	let entries=scene_array(bank: bank, rows: rows, table: 6)
+	let native=(bank.features&2)!=0
+	var order: Arena[SceneVisit]=arena_new(0)
+	var tabbed=false
+	for i in 0..<entries.count:
+		let at=entries.start+i
+		let r=rows.at(at)
+		let position=scene_word(words: words, row: r, i: 4)&2147483647
+		let selected=native and scene_word(words: words, row: r, i: 11)!=0
+		if selected: tabbed=true
+		let outlet=(as_u64(scene_word(words: words, row: r, i: 3))<<2)|as_u64(scene_word(words: words, row: r, i: 10)&3)
+		let group=scene_word(words: words, row: r, i: 9)
+		var modal: u64=0
+		if group!=0: modal=(as_u64(group)<<32)|as_u64(position)
+		let v=SceneVisit(at:,node: scene_word(words: words, row: r, i: 2),outlet:,part: outlet,group: modal,position:,selected:,sheet: scene_word(words: words, row: r, i: 5)==1)
+		if not order.push(v): return false
+		var j=i
+		while j>0 and order.at(j-1).position>position:
+			let before=order.at(j-1)
+			order[j]=before
+			j-=1
+		order[j]=v
+	var pending=false
+	var top: u64=0
+	var part: u64=0
+	for j in 0..<order.len:
+		var v=order.at(j)
+		var r=rows.at(v.at)
+		r.order=j
+		rows[v.at]=r
+		if tabbed and not v.selected: continue
+		if tabbed: pending=(v.outlet>>2)==0
+		if v.group>top: top=v.group
+		if native or v.node!=0: part=v.outlet
+		v.part=part
+		order[j]=v
+	for j in 0..<order.len:
+		let v=order.at(j)
+		if v.node==0: continue
+		var covered=pending or (tabbed and not v.selected)
+		if top!=0:
+			if top!=v.group: covered=true
+		else:
+			var k=order.len
+			while k>0:
+				k-=1
+				let other=order.at(k)
+				if tabbed and not other.selected: continue
+				if other.part==v.outlet:
+					if other.position!=v.position: covered=true
+					break
+		let at=scene_find(bank: bank, rows: rows, table: 0, key: as_u64(v.node))
+		var root=rows.at(at)
+		if covered: root.effects=root.effects|1
+		else if v.sheet or v.group!=0: root.effects=root.effects|2
+		rows[at]=root
+	return true
+
+pub fn scene_entry_at(bank: Tables, rows: Arena[SceneRow], entries: Array, index: u32) -> u32:
+	facets fuel
+	if entries.id==0 or entries.id!=bank.id or entries.epoch!=bank.epoch or entries.table!=6 or index>=entries.count: return rows.len
+	for j in 0..<entries.count:
+		if rows.at(entries.start+j).order==index: return entries.start+j
+	return rows.len

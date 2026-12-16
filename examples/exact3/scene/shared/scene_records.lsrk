@@ -1,0 +1,687 @@
+// Scene catalogue declarations. Refresh with oracle/shared_declarations.py.
+
+pub record GradientStop:
+	at: u32
+	rgba: u32
+
+pub record GradientRamp:
+	count: u32
+	stops_0: GradientStop
+	stops_1: GradientStop
+	stops_2: GradientStop
+	stops_3: GradientStop
+	stops_4: GradientStop
+	stops_5: GradientStop
+	stops_6: GradientStop
+	stops_7: GradientStop
+	stops_8: GradientStop
+	stops_9: GradientStop
+	stops_10: GradientStop
+	stops_11: GradientStop
+	stops_12: GradientStop
+	stops_13: GradientStop
+	stops_14: GradientStop
+	stops_15: GradientStop
+
+pub record TransitionTiming:
+	curve: u32
+	duration: u32
+	delay: u32
+	stiffness: u32
+	damping: u32
+	mass: u32
+	x1: u32
+	y1: u32
+	x2: u32
+	y2: u32
+
+pub record Header:
+	session: u64
+	revision: u64
+	base: u64
+	tables: u64
+	schema: u32
+	generation: u32
+	whole: u32
+	roots: u32
+
+pub record Removal:
+	key: u64
+	table: u32
+
+pub record Target:
+	revision: u64
+	node: u32
+	generation: u32
+
+pub record Observation:
+	session: u64
+	revision: u64
+	generation: u32
+	node: u32
+	node_generation: u32
+	interaction: u32
+	kind: u32
+	phase: u32
+	value_offset: u32
+	value_count: u32
+
+pub record Acknowledgement:
+	session: u64
+	revision: u64
+	generation: u32
+
+pub record Metrics:
+	width: u32
+	height: u32
+	baseline: u32
+
+pub record ResolvedStyle:
+	size: u32
+	weight: u32
+	slant: u32
+	stretch: u32
+	optical: u32
+	family: u32
+	line_height_set: u32
+	line_height: u32
+	spacing: u32
+	numeric: u32
+	ligatures: u32
+	bold: u32
+	variations_offset: u32
+	variations_count: u32
+	features_offset: u32
+	features_count: u32
+
+pub record MeasureRun:
+	style: ResolvedStyle
+	text_offset: u32
+	text_count: u32
+
+pub record MeasureParagraph:
+	strut: ResolvedStyle
+	markup: u32
+	direction: u32
+	alignment: u32
+	clamp: u32
+	overflow: u32
+	wrap: u32
+	whitespace: u32
+	wrap_style: u32
+	indent: u32
+	hyphens: u32
+	trim: u32
+	edge: u32
+
+pub record NaturalImageSize:
+	session: u64
+	revision: u64
+	node: u32
+	generation: u32
+	width: u32
+	height: u32
+	source_offset: u32
+	source_count: u32
+
+pub record Replace:
+	node: u32
+	from: u32
+
+pub record NativeDecision:
+	request: u64
+	node: u32
+	generation: u32
+	allowed: u32
+
+pub record Node:
+	node: u32
+	generation: u32
+	kind: u32
+	flags: u32
+	x: u32
+	y: u32
+	width: u32
+	height: u32
+	children_offset: u32
+	children_count: u32
+
+pub record Text:
+	node: u32
+	text_offset: u32
+	text_count: u32
+	selectable: u32
+
+pub record Label:
+	node: u32
+	label_offset: u32
+	label_count: u32
+
+pub record Authored:
+	node: u32
+	role: u32
+	state: u32
+	value: u32
+
+pub record Font:
+	node: u32
+	size: u32
+
+pub record Slop:
+	node: u32
+	top: u32
+	right: u32
+	bottom: u32
+	left: u32
+
+pub record Entry:
+	visit: u64
+	node: u32
+	outlet: u32
+	order: u32
+	presentation: u32
+	url_offset: u32
+	url_count: u32
+	route: u32
+	modal_group: u32
+	column: u32
+	presented_stack: u32
+
+pub record Site:
+	node: u32
+	site: u32
+
+pub record Paint:
+	node: u32
+	background_light: u32
+	background_dark: u32
+	top: u32
+	top_light: u32
+	top_dark: u32
+	right: u32
+	right_light: u32
+	right_dark: u32
+	bottom: u32
+	bottom_light: u32
+	bottom_dark: u32
+	left: u32
+	left_light: u32
+	left_dark: u32
+	top_left_x: u32
+	top_left_y: u32
+	top_right_x: u32
+	top_right_y: u32
+	bottom_right_x: u32
+	bottom_right_y: u32
+	bottom_left_x: u32
+	bottom_left_y: u32
+
+pub record PaintOrder:
+	node: u32
+	rank: i64
+	isolated: u32
+	policy: u32
+
+pub record TextColour:
+	node: u32
+	light: u32
+	dark: u32
+
+pub record ClipRect:
+	node: u32
+	x: u32
+	y: u32
+	width: u32
+	height: u32
+
+pub record Heading:
+	node: u32
+	level: u32
+	size: u32
+	weight: u32
+
+pub record TextStyle:
+	node: u32
+	weight: u32
+	alignment: u32
+	own_weight: u32
+	line_height_set: u32
+	line_height: u32
+	baseline: u32
+	clamp: u32
+	overflow: u32
+	whitespace: u32
+	spacing: u32
+	slant: u32
+	numeric: u32
+	decoration: u32
+	direction: u32
+	family: u32
+	hyphens: u32
+	trim: u32
+	edge: u32
+
+pub record ImageSource:
+	node: u32
+	kind: u32
+	source_offset: u32
+	source_count: u32
+
+pub record ImageStyle:
+	node: u32
+	fit: u32
+	extend: u32
+	tint: u32
+	light: u32
+	dark: u32
+	symbol_ink: u32
+	symbol_rendering: u32
+	palette_count: u32
+	palette_1_light: u32
+	palette_1_dark: u32
+	palette_1_role: u32
+	palette_2_light: u32
+	palette_2_dark: u32
+	palette_2_role: u32
+	palette_3_light: u32
+	palette_3_dark: u32
+	palette_3_role: u32
+
+pub record FieldHints:
+	node: u32
+	capitalization: u32
+	keyboard: u32
+	returnkey: u32
+	content: u32
+	correction_off: u32
+	spelling_off: u32
+	multiple: u32
+	markdown: u32
+	content_sizing: u32
+	substitutions_off: u32
+	secure: u32
+	coloured: u32
+	light: u32
+	dark: u32
+	placeholder_offset: u32
+	placeholder_count: u32
+
+pub record Dialog:
+	node: u32
+	kind: u32
+	commanded: u32
+	closedby: u32
+	has_detents: u32
+	grabber: u32
+	title_or_detents_offset: u32
+	title_or_detents_count: u32
+
+pub record DialogPart:
+	node: u32
+	owner: u32
+	part: u32
+	style: u32
+
+pub record Invocation:
+	node: u32
+	target: u32
+	command: u32
+
+pub record Effect:
+	node: u32
+	opacity: u32
+	interactive: u32
+	disabled_styled: u32
+
+pub record SnapPort:
+	node: u32
+	axes: u32
+	mandatory: u32
+	padding_top: u32
+	padding_right: u32
+	padding_bottom: u32
+	padding_left: u32
+
+pub record SnapArea:
+	node: u32
+	owner: u32
+	x_align: u32
+	y_align: u32
+	x: u32
+	y: u32
+	width: u32
+	height: u32
+
+pub record Href:
+	node: u32
+	external: u32
+	springload: u32
+	destination_offset: u32
+	destination_count: u32
+
+pub record Gesture:
+	node: u32
+	style_mask: u32
+	tx: u32
+	ty: u32
+	scale: u32
+	rotate: u32
+	opacity: u32
+	height: u32
+	target_depth: u32
+	spec_offset: u32
+	spec_count: u32
+
+pub record Reorder:
+	node: u32
+	role: u32
+	parent_list: u32
+	row_node: u32
+	flags: u32
+	index: u32
+	id_len: u32
+	first_y: u32
+	text_offset: u32
+	text_count: u32
+
+pub record Chrome:
+	node: u32
+	bar: u32
+	mode: u32
+	large: u32
+	scroll: u32
+	header: u32
+	back: u32
+	title_weight: u32
+	subtitle: u32
+	title_offset: u32
+	title_count: u32
+
+pub record ChromeItem:
+	node: u32
+	route: u32
+	header: u32
+	ordinal: u32
+	flags: u32
+	results: u32
+	spec_offset: u32
+	spec_count: u32
+
+pub record ViewportFit:
+	node: u32
+	cover: u32
+
+pub record Covered:
+	node: u32
+	whole: u32
+
+pub record VideoMedia:
+	node: u32
+	flags: u32
+	fit: u32
+	src_offset: u32
+	src_count: u32
+
+pub record NativeViewData:
+	node: u32
+	payload_offset: u32
+	payload_count: u32
+
+pub record Material:
+	node: u32
+	material: u32
+	group: u32
+	group_spacing: u32
+	interactive: u32
+	tinted: u32
+	tint_light: u32
+	tint_dark: u32
+	button_style: u32
+
+pub record TabBar:
+	node: u32
+	outlet: u32
+	accessory: u32
+	hidden: u32
+	selected_index: u32
+	item_count: u32
+
+pub record TabBarAccessory:
+	node: u32
+	bar: u32
+
+pub record TabBarItem:
+	node: u32
+	bar: u32
+	ordinal: u32
+	flags: u32
+	spec_offset: u32
+	spec_count: u32
+
+pub record BoxShadow:
+	node: u32
+	wire_offset: u32
+	wire_count: u32
+
+pub record Transform:
+	node: u32
+	tx: u32
+	ty: u32
+	tx_pct: u32
+	ty_pct: u32
+	tz: u32
+	scale: u32
+	angle: u32
+	axis_x: u32
+	axis_y: u32
+	axis_z: u32
+	continuous: u32
+	touch_action: u32
+	transitions: u32
+	scale_timing: TransitionTiming
+	opacity_timing: TransitionTiming
+	translate_timing: TransitionTiming
+	height_timing: TransitionTiming
+	layout_timing: TransitionTiming
+	background_timing: TransitionTiming
+
+pub record MenuCommand:
+	node: u32
+	flags: u32
+	spec_offset: u32
+	spec_count: u32
+
+pub record FormControl:
+	node: u32
+	flags: u32
+	value: u32
+	min: u32
+	max: u32
+	step: u32
+
+pub record Shortcut:
+	node: u32
+	chords_offset: u32
+	chords_count: u32
+
+pub record ContextMenu:
+	node: u32
+	target: u32
+
+pub record DocumentTitle:
+	node: u32
+	title_offset: u32
+	title_count: u32
+
+pub record ColourScope:
+	node: u32
+	scheme: u32
+	accent: u32
+	light: u32
+	dark: u32
+	caret: u32
+	caret_light: u32
+	caret_dark: u32
+
+pub record VectorPaint:
+	node: u32
+	site: u32
+	current: u32
+	light: u32
+	dark: u32
+	fill: u32
+	fill_light: u32
+	fill_dark: u32
+	stroke: u32
+	stroke_light: u32
+	stroke_dark: u32
+
+pub record ScrollExtent:
+	node: u32
+	width: u32
+	height: u32
+	keyboard_dismissal: u32
+
+pub record GlyphLines:
+	node: u32
+	flags: u32
+	wire_offset: u32
+	wire_count: u32
+
+pub record FieldInsets:
+	node: u32
+	top: u32
+	right: u32
+	bottom: u32
+	left: u32
+
+pub record WebViewSource:
+	node: u32
+	src_offset: u32
+	src_count: u32
+
+pub record AdvisoryTitle:
+	node: u32
+	text_offset: u32
+	text_count: u32
+
+pub record PointerTarget:
+	node: u32
+	down: u32
+	motion: u32
+	up: u32
+	text_offset: u32
+	text_count: u32
+
+pub record DragOffer:
+	node: u32
+	plain_end: u32
+	html_end: u32
+	type_end: u32
+	data_end: u32
+	assets_end: u32
+	has_pictures: u32
+	drag_start: u32
+	drag_end: u32
+	lift_shape: u32
+	lift_inset: u32
+	lift_radius: u32
+	lift_ground: u32
+	payload_offset: u32
+	payload_count: u32
+
+pub record DropTarget:
+	node: u32
+	type_end: u32
+	drag_enter: u32
+	drag_over: u32
+	drag_leave: u32
+	payload_offset: u32
+	payload_count: u32
+
+pub record PressCue:
+	node: u32
+	cue: u32
+
+pub record ForegroundBlur:
+	node: u32
+	radius: u32
+
+pub record ScrollEdge:
+	node: u32
+	effect: u32
+	soft: u32
+	hard: u32
+	hidden: u32
+
+pub record Refresh:
+	node: u32
+	flags: u32
+
+pub record PressFeedback:
+	node: u32
+	opacity: u32
+	scale: u32
+	bg_light: u32
+	bg_dark: u32
+	flags: u32
+
+pub record KeyframeAnim:
+	node: u32
+	flags: u32
+	wire_offset: u32
+	wire_count: u32
+
+pub record LinearGradient:
+	node: u32
+	start_x: u32
+	start_y: u32
+	end_x: u32
+	end_y: u32
+	light: GradientRamp
+	dark: GradientRamp
+
+pub record TextSelection:
+	node: u32
+	enabled: u32
+
+pub record KeyboardHints:
+	node: u32
+	flags: u32
+	rank: i64
+
+pub record ColourRoles:
+	node: u32
+	background: u32
+	top: u32
+	right: u32
+	bottom: u32
+	left: u32
+	text: u32
+	tint: u32
+	symbol_tint: u32
+	inset: u32
+
+pub record RowTemplate:
+	node: u32
+	template_id: u32
+
+pub record RuntimeVector:
+	node: u32
+	flags: u32
+	fill_role: u32
+	stroke_role: u32
+	grad_top: u32
+	grad_bottom: u32
+	wire_offset: u32
+	wire_count: u32
+
+pub record VectorHitTarget:
+	node: u32
+	point_count: u32
+	x_min: u32
+	x_max: u32
+	y_min: u32
+	y_max: u32
+	targets_offset: u32
+	targets_count: u32

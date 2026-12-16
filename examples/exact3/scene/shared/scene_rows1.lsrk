@@ -1,0 +1,398 @@
+// Scene catalogue declarations. Refresh with oracle/shared_declarations.py.
+
+from "scene_records.lsrk" import Href, Gesture, Reorder, Chrome, ChromeItem, ViewportFit, Covered, VideoMedia, NativeViewData, Material, TabBar, TabBarAccessory, TabBarItem, BoxShadow, Transform, MenuCommand, FormControl, Shortcut, ContextMenu, DocumentTitle, ColourScope, TransitionTiming
+from "scene_store.lsrk" import SceneRow, scene_word
+from "scene_catalogue.lsrk" import SceneLayout, SceneName, scene_layout
+
+pub fn scene_get_href(words: Arena[u32], row: SceneRow) -> Href:
+	return Href(node: scene_word(words:, row:, i: 0), external: scene_word(words:, row:, i: 1), springload: scene_word(words:, row:, i: 2), destination_offset: scene_word(words:, row:, i: 3), destination_count: scene_word(words:, row:, i: 4))
+
+pub fn scene_write_href(features: u32, v: Href, edit dst: Slice[u32]) -> bool:
+	facets fuel
+	let layout=scene_layout(features:, table: 23)
+	if dst.len!=layout.words or dst.len==0: return false
+	for i in 0..<dst.len: dst[i]=0
+	if dst.len>0: dst[0]=v.node
+	if dst.len>1: dst[1]=v.external
+	if dst.len>2: dst[2]=v.springload
+	if dst.len>3: dst[3]=v.destination_offset
+	if dst.len>4: dst[4]=v.destination_count
+	return true
+
+pub fn scene_get_gesture(words: Arena[u32], row: SceneRow) -> Gesture:
+	return Gesture(node: scene_word(words:, row:, i: 0), style_mask: scene_word(words:, row:, i: 1), tx: scene_word(words:, row:, i: 2), ty: scene_word(words:, row:, i: 3), scale: scene_word(words:, row:, i: 4), rotate: scene_word(words:, row:, i: 5), opacity: scene_word(words:, row:, i: 6), height: scene_word(words:, row:, i: 7), target_depth: scene_word(words:, row:, i: 8), spec_offset: scene_word(words:, row:, i: 9), spec_count: scene_word(words:, row:, i: 10))
+
+pub fn scene_write_gesture(features: u32, v: Gesture, edit dst: Slice[u32]) -> bool:
+	facets fuel
+	let layout=scene_layout(features:, table: 24)
+	if dst.len!=layout.words or dst.len==0: return false
+	for i in 0..<dst.len: dst[i]=0
+	if dst.len>0: dst[0]=v.node
+	if dst.len>1: dst[1]=v.style_mask
+	if dst.len>2: dst[2]=v.tx
+	if dst.len>3: dst[3]=v.ty
+	if dst.len>4: dst[4]=v.scale
+	if dst.len>5: dst[5]=v.rotate
+	if dst.len>6: dst[6]=v.opacity
+	if dst.len>7: dst[7]=v.height
+	if dst.len>8: dst[8]=v.target_depth
+	if dst.len>9: dst[9]=v.spec_offset
+	if dst.len>10: dst[10]=v.spec_count
+	return true
+
+pub fn scene_get_reorder(words: Arena[u32], row: SceneRow) -> Reorder:
+	return Reorder(node: scene_word(words:, row:, i: 0), role: scene_word(words:, row:, i: 1), parent_list: scene_word(words:, row:, i: 2), row_node: scene_word(words:, row:, i: 3), flags: scene_word(words:, row:, i: 4), index: scene_word(words:, row:, i: 5), id_len: scene_word(words:, row:, i: 6), first_y: scene_word(words:, row:, i: 7), text_offset: scene_word(words:, row:, i: 8), text_count: scene_word(words:, row:, i: 9))
+
+pub fn scene_write_reorder(features: u32, v: Reorder, edit dst: Slice[u32]) -> bool:
+	facets fuel
+	let layout=scene_layout(features:, table: 25)
+	if dst.len!=layout.words or dst.len==0: return false
+	for i in 0..<dst.len: dst[i]=0
+	if dst.len>0: dst[0]=v.node
+	if dst.len>1: dst[1]=v.role
+	if dst.len>2: dst[2]=v.parent_list
+	if dst.len>3: dst[3]=v.row_node
+	if dst.len>4: dst[4]=v.flags
+	if dst.len>5: dst[5]=v.index
+	if dst.len>6: dst[6]=v.id_len
+	if dst.len>7: dst[7]=v.first_y
+	if dst.len>8: dst[8]=v.text_offset
+	if dst.len>9: dst[9]=v.text_count
+	return true
+
+pub fn scene_get_chrome(words: Arena[u32], row: SceneRow) -> Chrome:
+	return Chrome(node: scene_word(words:, row:, i: 0), bar: scene_word(words:, row:, i: 1), mode: scene_word(words:, row:, i: 2), large: scene_word(words:, row:, i: 3), scroll: scene_word(words:, row:, i: 4), header: scene_word(words:, row:, i: 5), back: scene_word(words:, row:, i: 6), title_weight: scene_word(words:, row:, i: 7), subtitle: scene_word(words:, row:, i: 8), title_offset: scene_word(words:, row:, i: 9), title_count: scene_word(words:, row:, i: 10))
+
+pub fn scene_write_chrome(features: u32, v: Chrome, edit dst: Slice[u32]) -> bool:
+	facets fuel
+	let layout=scene_layout(features:, table: 26)
+	if dst.len!=layout.words or dst.len==0: return false
+	for i in 0..<dst.len: dst[i]=0
+	if dst.len>0: dst[0]=v.node
+	if dst.len>1: dst[1]=v.bar
+	if dst.len>2: dst[2]=v.mode
+	if dst.len>3: dst[3]=v.large
+	if dst.len>4: dst[4]=v.scroll
+	if dst.len>5: dst[5]=v.header
+	if dst.len>6: dst[6]=v.back
+	if dst.len>7: dst[7]=v.title_weight
+	if dst.len>8: dst[8]=v.subtitle
+	if dst.len>9: dst[9]=v.title_offset
+	if dst.len>10: dst[10]=v.title_count
+	return true
+
+pub fn scene_get_chrome_item(words: Arena[u32], row: SceneRow) -> ChromeItem:
+	return ChromeItem(node: scene_word(words:, row:, i: 0), route: scene_word(words:, row:, i: 1), header: scene_word(words:, row:, i: 2), ordinal: scene_word(words:, row:, i: 3), flags: scene_word(words:, row:, i: 4), results: scene_word(words:, row:, i: 5), spec_offset: scene_word(words:, row:, i: 6), spec_count: scene_word(words:, row:, i: 7))
+
+pub fn scene_write_chrome_item(features: u32, v: ChromeItem, edit dst: Slice[u32]) -> bool:
+	facets fuel
+	let layout=scene_layout(features:, table: 27)
+	if dst.len!=layout.words or dst.len==0: return false
+	for i in 0..<dst.len: dst[i]=0
+	if dst.len>0: dst[0]=v.node
+	if dst.len>1: dst[1]=v.route
+	if dst.len>2: dst[2]=v.header
+	if dst.len>3: dst[3]=v.ordinal
+	if dst.len>4: dst[4]=v.flags
+	if dst.len>5: dst[5]=v.results
+	if dst.len>6: dst[6]=v.spec_offset
+	if dst.len>7: dst[7]=v.spec_count
+	return true
+
+pub fn scene_get_viewport_fit(words: Arena[u32], row: SceneRow) -> ViewportFit:
+	return ViewportFit(node: scene_word(words:, row:, i: 0), cover: scene_word(words:, row:, i: 1))
+
+pub fn scene_write_viewport_fit(features: u32, v: ViewportFit, edit dst: Slice[u32]) -> bool:
+	facets fuel
+	let layout=scene_layout(features:, table: 28)
+	if dst.len!=layout.words or dst.len==0: return false
+	for i in 0..<dst.len: dst[i]=0
+	if dst.len>0: dst[0]=v.node
+	if dst.len>1: dst[1]=v.cover
+	return true
+
+pub fn scene_get_covered(words: Arena[u32], row: SceneRow) -> Covered:
+	return Covered(node: scene_word(words:, row:, i: 0), whole: scene_word(words:, row:, i: 1))
+
+pub fn scene_write_covered(features: u32, v: Covered, edit dst: Slice[u32]) -> bool:
+	facets fuel
+	let layout=scene_layout(features:, table: 29)
+	if dst.len!=layout.words or dst.len==0: return false
+	for i in 0..<dst.len: dst[i]=0
+	if dst.len>0: dst[0]=v.node
+	if dst.len>1: dst[1]=v.whole
+	return true
+
+pub fn scene_get_video_media(words: Arena[u32], row: SceneRow) -> VideoMedia:
+	return VideoMedia(node: scene_word(words:, row:, i: 0), flags: scene_word(words:, row:, i: 1), fit: scene_word(words:, row:, i: 2), src_offset: scene_word(words:, row:, i: 3), src_count: scene_word(words:, row:, i: 4))
+
+pub fn scene_write_video_media(features: u32, v: VideoMedia, edit dst: Slice[u32]) -> bool:
+	facets fuel
+	let layout=scene_layout(features:, table: 30)
+	if dst.len!=layout.words or dst.len==0: return false
+	for i in 0..<dst.len: dst[i]=0
+	if dst.len>0: dst[0]=v.node
+	if dst.len>1: dst[1]=v.flags
+	if dst.len>2: dst[2]=v.fit
+	if dst.len>3: dst[3]=v.src_offset
+	if dst.len>4: dst[4]=v.src_count
+	return true
+
+pub fn scene_get_native_view_data(words: Arena[u32], row: SceneRow) -> NativeViewData:
+	return NativeViewData(node: scene_word(words:, row:, i: 0), payload_offset: scene_word(words:, row:, i: 1), payload_count: scene_word(words:, row:, i: 2))
+
+pub fn scene_write_native_view_data(features: u32, v: NativeViewData, edit dst: Slice[u32]) -> bool:
+	facets fuel
+	let layout=scene_layout(features:, table: 31)
+	if dst.len!=layout.words or dst.len==0: return false
+	for i in 0..<dst.len: dst[i]=0
+	if dst.len>0: dst[0]=v.node
+	if dst.len>1: dst[1]=v.payload_offset
+	if dst.len>2: dst[2]=v.payload_count
+	return true
+
+pub fn scene_get_material(words: Arena[u32], row: SceneRow) -> Material:
+	return Material(node: scene_word(words:, row:, i: 0), material: scene_word(words:, row:, i: 1), group: scene_word(words:, row:, i: 2), group_spacing: scene_word(words:, row:, i: 3), interactive: scene_word(words:, row:, i: 4), tinted: scene_word(words:, row:, i: 5), tint_light: scene_word(words:, row:, i: 6), tint_dark: scene_word(words:, row:, i: 7), button_style: scene_word(words:, row:, i: 8))
+
+pub fn scene_write_material(features: u32, v: Material, edit dst: Slice[u32]) -> bool:
+	facets fuel
+	let layout=scene_layout(features:, table: 32)
+	if dst.len!=layout.words or dst.len==0: return false
+	for i in 0..<dst.len: dst[i]=0
+	if dst.len>0: dst[0]=v.node
+	if dst.len>1: dst[1]=v.material
+	if dst.len>2: dst[2]=v.group
+	if dst.len>3: dst[3]=v.group_spacing
+	if dst.len>4: dst[4]=v.interactive
+	if dst.len>5: dst[5]=v.tinted
+	if dst.len>6: dst[6]=v.tint_light
+	if dst.len>7: dst[7]=v.tint_dark
+	if dst.len>8: dst[8]=v.button_style
+	return true
+
+pub fn scene_get_tab_bar(words: Arena[u32], row: SceneRow) -> TabBar:
+	return TabBar(node: scene_word(words:, row:, i: 0), outlet: scene_word(words:, row:, i: 1), accessory: scene_word(words:, row:, i: 2), hidden: scene_word(words:, row:, i: 3), selected_index: scene_word(words:, row:, i: 4), item_count: scene_word(words:, row:, i: 5))
+
+pub fn scene_write_tab_bar(features: u32, v: TabBar, edit dst: Slice[u32]) -> bool:
+	facets fuel
+	let layout=scene_layout(features:, table: 33)
+	if dst.len!=layout.words or dst.len==0: return false
+	for i in 0..<dst.len: dst[i]=0
+	if dst.len>0: dst[0]=v.node
+	if dst.len>1: dst[1]=v.outlet
+	if dst.len>2: dst[2]=v.accessory
+	if dst.len>3: dst[3]=v.hidden
+	if dst.len>4: dst[4]=v.selected_index
+	if dst.len>5: dst[5]=v.item_count
+	return true
+
+pub fn scene_get_tab_bar_accessory(words: Arena[u32], row: SceneRow) -> TabBarAccessory:
+	return TabBarAccessory(node: scene_word(words:, row:, i: 0), bar: scene_word(words:, row:, i: 1))
+
+pub fn scene_write_tab_bar_accessory(features: u32, v: TabBarAccessory, edit dst: Slice[u32]) -> bool:
+	facets fuel
+	let layout=scene_layout(features:, table: 34)
+	if dst.len!=layout.words or dst.len==0: return false
+	for i in 0..<dst.len: dst[i]=0
+	if dst.len>0: dst[0]=v.node
+	if dst.len>1: dst[1]=v.bar
+	return true
+
+pub fn scene_get_tab_bar_item(words: Arena[u32], row: SceneRow) -> TabBarItem:
+	return TabBarItem(node: scene_word(words:, row:, i: 0), bar: scene_word(words:, row:, i: 1), ordinal: scene_word(words:, row:, i: 2), flags: scene_word(words:, row:, i: 3), spec_offset: scene_word(words:, row:, i: 4), spec_count: scene_word(words:, row:, i: 5))
+
+pub fn scene_write_tab_bar_item(features: u32, v: TabBarItem, edit dst: Slice[u32]) -> bool:
+	facets fuel
+	let layout=scene_layout(features:, table: 35)
+	if dst.len!=layout.words or dst.len==0: return false
+	for i in 0..<dst.len: dst[i]=0
+	if dst.len>0: dst[0]=v.node
+	if dst.len>1: dst[1]=v.bar
+	if dst.len>2: dst[2]=v.ordinal
+	if dst.len>3: dst[3]=v.flags
+	if dst.len>4: dst[4]=v.spec_offset
+	if dst.len>5: dst[5]=v.spec_count
+	return true
+
+pub fn scene_get_box_shadow(words: Arena[u32], row: SceneRow) -> BoxShadow:
+	return BoxShadow(node: scene_word(words:, row:, i: 0), wire_offset: scene_word(words:, row:, i: 1), wire_count: scene_word(words:, row:, i: 2))
+
+pub fn scene_write_box_shadow(features: u32, v: BoxShadow, edit dst: Slice[u32]) -> bool:
+	facets fuel
+	let layout=scene_layout(features:, table: 36)
+	if dst.len!=layout.words or dst.len==0: return false
+	for i in 0..<dst.len: dst[i]=0
+	if dst.len>0: dst[0]=v.node
+	if dst.len>1: dst[1]=v.wire_offset
+	if dst.len>2: dst[2]=v.wire_count
+	return true
+
+pub fn scene_get_transform(words: Arena[u32], row: SceneRow) -> Transform:
+	return Transform(node: scene_word(words:, row:, i: 0), tx: scene_word(words:, row:, i: 1), ty: scene_word(words:, row:, i: 2), tx_pct: scene_word(words:, row:, i: 3), ty_pct: scene_word(words:, row:, i: 4), tz: scene_word(words:, row:, i: 5), scale: scene_word(words:, row:, i: 6), angle: scene_word(words:, row:, i: 7), axis_x: scene_word(words:, row:, i: 8), axis_y: scene_word(words:, row:, i: 9), axis_z: scene_word(words:, row:, i: 10), continuous: scene_word(words:, row:, i: 11), touch_action: scene_word(words:, row:, i: 12), transitions: scene_word(words:, row:, i: 13), scale_timing: TransitionTiming(curve: scene_word(words:, row:, i: 14), duration: scene_word(words:, row:, i: 15), delay: scene_word(words:, row:, i: 16), stiffness: scene_word(words:, row:, i: 17), damping: scene_word(words:, row:, i: 18), mass: scene_word(words:, row:, i: 19), x1: scene_word(words:, row:, i: 20), y1: scene_word(words:, row:, i: 21), x2: scene_word(words:, row:, i: 22), y2: scene_word(words:, row:, i: 23)), opacity_timing: TransitionTiming(curve: scene_word(words:, row:, i: 24), duration: scene_word(words:, row:, i: 25), delay: scene_word(words:, row:, i: 26), stiffness: scene_word(words:, row:, i: 27), damping: scene_word(words:, row:, i: 28), mass: scene_word(words:, row:, i: 29), x1: scene_word(words:, row:, i: 30), y1: scene_word(words:, row:, i: 31), x2: scene_word(words:, row:, i: 32), y2: scene_word(words:, row:, i: 33)), translate_timing: TransitionTiming(curve: scene_word(words:, row:, i: 34), duration: scene_word(words:, row:, i: 35), delay: scene_word(words:, row:, i: 36), stiffness: scene_word(words:, row:, i: 37), damping: scene_word(words:, row:, i: 38), mass: scene_word(words:, row:, i: 39), x1: scene_word(words:, row:, i: 40), y1: scene_word(words:, row:, i: 41), x2: scene_word(words:, row:, i: 42), y2: scene_word(words:, row:, i: 43)), height_timing: TransitionTiming(curve: scene_word(words:, row:, i: 44), duration: scene_word(words:, row:, i: 45), delay: scene_word(words:, row:, i: 46), stiffness: scene_word(words:, row:, i: 47), damping: scene_word(words:, row:, i: 48), mass: scene_word(words:, row:, i: 49), x1: scene_word(words:, row:, i: 50), y1: scene_word(words:, row:, i: 51), x2: scene_word(words:, row:, i: 52), y2: scene_word(words:, row:, i: 53)), layout_timing: TransitionTiming(curve: scene_word(words:, row:, i: 54), duration: scene_word(words:, row:, i: 55), delay: scene_word(words:, row:, i: 56), stiffness: scene_word(words:, row:, i: 57), damping: scene_word(words:, row:, i: 58), mass: scene_word(words:, row:, i: 59), x1: scene_word(words:, row:, i: 60), y1: scene_word(words:, row:, i: 61), x2: scene_word(words:, row:, i: 62), y2: scene_word(words:, row:, i: 63)), background_timing: TransitionTiming(curve: scene_word(words:, row:, i: 64), duration: scene_word(words:, row:, i: 65), delay: scene_word(words:, row:, i: 66), stiffness: scene_word(words:, row:, i: 67), damping: scene_word(words:, row:, i: 68), mass: scene_word(words:, row:, i: 69), x1: scene_word(words:, row:, i: 70), y1: scene_word(words:, row:, i: 71), x2: scene_word(words:, row:, i: 72), y2: scene_word(words:, row:, i: 73)))
+
+pub fn scene_write_transform(features: u32, v: Transform, edit dst: Slice[u32]) -> bool:
+	facets fuel
+	let layout=scene_layout(features:, table: 37)
+	if dst.len!=layout.words or dst.len==0: return false
+	for i in 0..<dst.len: dst[i]=0
+	if dst.len>0: dst[0]=v.node
+	if dst.len>1: dst[1]=v.tx
+	if dst.len>2: dst[2]=v.ty
+	if dst.len>3: dst[3]=v.tx_pct
+	if dst.len>4: dst[4]=v.ty_pct
+	if dst.len>5: dst[5]=v.tz
+	if dst.len>6: dst[6]=v.scale
+	if dst.len>7: dst[7]=v.angle
+	if dst.len>8: dst[8]=v.axis_x
+	if dst.len>9: dst[9]=v.axis_y
+	if dst.len>10: dst[10]=v.axis_z
+	if dst.len>11: dst[11]=v.continuous
+	if dst.len>12: dst[12]=v.touch_action
+	if dst.len>13: dst[13]=v.transitions
+	if dst.len>14: dst[14]=v.scale_timing.curve
+	if dst.len>15: dst[15]=v.scale_timing.duration
+	if dst.len>16: dst[16]=v.scale_timing.delay
+	if dst.len>17: dst[17]=v.scale_timing.stiffness
+	if dst.len>18: dst[18]=v.scale_timing.damping
+	if dst.len>19: dst[19]=v.scale_timing.mass
+	if dst.len>20: dst[20]=v.scale_timing.x1
+	if dst.len>21: dst[21]=v.scale_timing.y1
+	if dst.len>22: dst[22]=v.scale_timing.x2
+	if dst.len>23: dst[23]=v.scale_timing.y2
+	if dst.len>24: dst[24]=v.opacity_timing.curve
+	if dst.len>25: dst[25]=v.opacity_timing.duration
+	if dst.len>26: dst[26]=v.opacity_timing.delay
+	if dst.len>27: dst[27]=v.opacity_timing.stiffness
+	if dst.len>28: dst[28]=v.opacity_timing.damping
+	if dst.len>29: dst[29]=v.opacity_timing.mass
+	if dst.len>30: dst[30]=v.opacity_timing.x1
+	if dst.len>31: dst[31]=v.opacity_timing.y1
+	if dst.len>32: dst[32]=v.opacity_timing.x2
+	if dst.len>33: dst[33]=v.opacity_timing.y2
+	if dst.len>34: dst[34]=v.translate_timing.curve
+	if dst.len>35: dst[35]=v.translate_timing.duration
+	if dst.len>36: dst[36]=v.translate_timing.delay
+	if dst.len>37: dst[37]=v.translate_timing.stiffness
+	if dst.len>38: dst[38]=v.translate_timing.damping
+	if dst.len>39: dst[39]=v.translate_timing.mass
+	if dst.len>40: dst[40]=v.translate_timing.x1
+	if dst.len>41: dst[41]=v.translate_timing.y1
+	if dst.len>42: dst[42]=v.translate_timing.x2
+	if dst.len>43: dst[43]=v.translate_timing.y2
+	if dst.len>44: dst[44]=v.height_timing.curve
+	if dst.len>45: dst[45]=v.height_timing.duration
+	if dst.len>46: dst[46]=v.height_timing.delay
+	if dst.len>47: dst[47]=v.height_timing.stiffness
+	if dst.len>48: dst[48]=v.height_timing.damping
+	if dst.len>49: dst[49]=v.height_timing.mass
+	if dst.len>50: dst[50]=v.height_timing.x1
+	if dst.len>51: dst[51]=v.height_timing.y1
+	if dst.len>52: dst[52]=v.height_timing.x2
+	if dst.len>53: dst[53]=v.height_timing.y2
+	if dst.len>54: dst[54]=v.layout_timing.curve
+	if dst.len>55: dst[55]=v.layout_timing.duration
+	if dst.len>56: dst[56]=v.layout_timing.delay
+	if dst.len>57: dst[57]=v.layout_timing.stiffness
+	if dst.len>58: dst[58]=v.layout_timing.damping
+	if dst.len>59: dst[59]=v.layout_timing.mass
+	if dst.len>60: dst[60]=v.layout_timing.x1
+	if dst.len>61: dst[61]=v.layout_timing.y1
+	if dst.len>62: dst[62]=v.layout_timing.x2
+	if dst.len>63: dst[63]=v.layout_timing.y2
+	if dst.len>64: dst[64]=v.background_timing.curve
+	if dst.len>65: dst[65]=v.background_timing.duration
+	if dst.len>66: dst[66]=v.background_timing.delay
+	if dst.len>67: dst[67]=v.background_timing.stiffness
+	if dst.len>68: dst[68]=v.background_timing.damping
+	if dst.len>69: dst[69]=v.background_timing.mass
+	if dst.len>70: dst[70]=v.background_timing.x1
+	if dst.len>71: dst[71]=v.background_timing.y1
+	if dst.len>72: dst[72]=v.background_timing.x2
+	if dst.len>73: dst[73]=v.background_timing.y2
+	return true
+
+pub fn scene_get_menu_command(words: Arena[u32], row: SceneRow) -> MenuCommand:
+	return MenuCommand(node: scene_word(words:, row:, i: 0), flags: scene_word(words:, row:, i: 1), spec_offset: scene_word(words:, row:, i: 2), spec_count: scene_word(words:, row:, i: 3))
+
+pub fn scene_write_menu_command(features: u32, v: MenuCommand, edit dst: Slice[u32]) -> bool:
+	facets fuel
+	let layout=scene_layout(features:, table: 38)
+	if dst.len!=layout.words or dst.len==0: return false
+	for i in 0..<dst.len: dst[i]=0
+	if dst.len>0: dst[0]=v.node
+	if dst.len>1: dst[1]=v.flags
+	if dst.len>2: dst[2]=v.spec_offset
+	if dst.len>3: dst[3]=v.spec_count
+	return true
+
+pub fn scene_get_form_control(words: Arena[u32], row: SceneRow) -> FormControl:
+	return FormControl(node: scene_word(words:, row:, i: 0), flags: scene_word(words:, row:, i: 1), value: scene_word(words:, row:, i: 2), min: scene_word(words:, row:, i: 3), max: scene_word(words:, row:, i: 4), step: scene_word(words:, row:, i: 5))
+
+pub fn scene_write_form_control(features: u32, v: FormControl, edit dst: Slice[u32]) -> bool:
+	facets fuel
+	let layout=scene_layout(features:, table: 39)
+	if dst.len!=layout.words or dst.len==0: return false
+	for i in 0..<dst.len: dst[i]=0
+	if dst.len>0: dst[0]=v.node
+	if dst.len>1: dst[1]=v.flags
+	if dst.len>2: dst[2]=v.value
+	if dst.len>3: dst[3]=v.min
+	if dst.len>4: dst[4]=v.max
+	if dst.len>5: dst[5]=v.step
+	return true
+
+pub fn scene_get_shortcut(words: Arena[u32], row: SceneRow) -> Shortcut:
+	return Shortcut(node: scene_word(words:, row:, i: 0), chords_offset: scene_word(words:, row:, i: 1), chords_count: scene_word(words:, row:, i: 2))
+
+pub fn scene_write_shortcut(features: u32, v: Shortcut, edit dst: Slice[u32]) -> bool:
+	facets fuel
+	let layout=scene_layout(features:, table: 40)
+	if dst.len!=layout.words or dst.len==0: return false
+	for i in 0..<dst.len: dst[i]=0
+	if dst.len>0: dst[0]=v.node
+	if dst.len>1: dst[1]=v.chords_offset
+	if dst.len>2: dst[2]=v.chords_count
+	return true
+
+pub fn scene_get_context_menu(words: Arena[u32], row: SceneRow) -> ContextMenu:
+	return ContextMenu(node: scene_word(words:, row:, i: 0), target: scene_word(words:, row:, i: 1))
+
+pub fn scene_write_context_menu(features: u32, v: ContextMenu, edit dst: Slice[u32]) -> bool:
+	facets fuel
+	let layout=scene_layout(features:, table: 41)
+	if dst.len!=layout.words or dst.len==0: return false
+	for i in 0..<dst.len: dst[i]=0
+	if dst.len>0: dst[0]=v.node
+	if dst.len>1: dst[1]=v.target
+	return true
+
+pub fn scene_get_document_title(words: Arena[u32], row: SceneRow) -> DocumentTitle:
+	return DocumentTitle(node: scene_word(words:, row:, i: 0), title_offset: scene_word(words:, row:, i: 1), title_count: scene_word(words:, row:, i: 2))
+
+pub fn scene_write_document_title(features: u32, v: DocumentTitle, edit dst: Slice[u32]) -> bool:
+	facets fuel
+	let layout=scene_layout(features:, table: 42)
+	if dst.len!=layout.words or dst.len==0: return false
+	for i in 0..<dst.len: dst[i]=0
+	if dst.len>0: dst[0]=v.node
+	if dst.len>1: dst[1]=v.title_offset
+	if dst.len>2: dst[2]=v.title_count
+	return true
+
+pub fn scene_get_colour_scope(words: Arena[u32], row: SceneRow) -> ColourScope:
+	return ColourScope(node: scene_word(words:, row:, i: 0), scheme: scene_word(words:, row:, i: 1), accent: scene_word(words:, row:, i: 2), light: scene_word(words:, row:, i: 3), dark: scene_word(words:, row:, i: 4), caret: scene_word(words:, row:, i: 5), caret_light: scene_word(words:, row:, i: 6), caret_dark: scene_word(words:, row:, i: 7))
+
+pub fn scene_write_colour_scope(features: u32, v: ColourScope, edit dst: Slice[u32]) -> bool:
+	facets fuel
+	let layout=scene_layout(features:, table: 43)
+	if dst.len!=layout.words or dst.len==0: return false
+	for i in 0..<dst.len: dst[i]=0
+	if dst.len>0: dst[0]=v.node
+	if dst.len>1: dst[1]=v.scheme
+	if dst.len>2: dst[2]=v.accent
+	if dst.len>3: dst[3]=v.light
+	if dst.len>4: dst[4]=v.dark
+	if dst.len>5: dst[5]=v.caret
+	if dst.len>6: dst[6]=v.caret_light
+	if dst.len>7: dst[7]=v.caret_dark
+	return true

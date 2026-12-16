@@ -1,0 +1,67 @@
+from "scene_records.lsrk" import Header, Acknowledgement, Removal, Node
+from "scene_store.lsrk" import SceneError, Snapshot, Revision, Tables, Array, SceneRow, scene_revision, scene_header, scene_snapshot, scene_revision_roots, scene_revision_mark, scene_put, scene_find, scene_array, scene_row_at, scene_revision_release, scene_release, scene_borrowed
+from "scene_apply.lsrk" import scene_commit, scene_stage, scene_apply, scene_whole, scene_error_loan
+from "scene_rows0.lsrk" import scene_get_node
+
+@export_abi
+fn test_scene_transaction() -> bool:
+	facets fuel
+	var s=scene_snapshot(id: 100, features: 2)
+	var rows: Arena[SceneRow]=arena_new(0)
+	var words: Arena[u32]=arena_new(0)
+	var children: Arena[u32]=arena_new(0)
+	var utf8: Arena[u8]=arena_new(0)
+	var rev=scene_revision(id: 11, features: 2, header: scene_header(features: 2, session: 1, generation: 7, revision: 9, base: 0, whole: 1))
+	var incoming: Arena[SceneRow]=arena_new(0)
+	var data: Arena[u32]=arena_new(0)
+	var kids: Arena[u32]=arena_new(0)
+	var bytes: Arena[u8]=arena_new(0)
+	var buf: FixedArray[u32,10]=fixed_new()
+	var ids: FixedArray[u32,2]=fixed_new()
+	ids[0]=42
+	ids[1]=7
+	let root=ids.as_slice().take(1)
+	let child=ids.as_slice().tail(1)
+	let none=ids.as_slice().take(0)
+	if not scene_revision_roots(edit rev: rev, edit children: kids, roots: root): return false
+	buf[0]=42
+	buf[1]=1
+	if not scene_put(edit rev: rev, edit rows: incoming, edit words: data, edit children: kids, edit utf8: bytes, table: 0, data: buf.as_slice(), kids: child, text: b"", upsert: false): return false
+	buf[0]=7
+	if not scene_put(edit rev: rev, edit rows: incoming, edit words: data, edit children: kids, edit utf8: bytes, table: 0, data: buf.as_slice(), kids: none, text: b"", upsert: false): return false
+	if not scene_put(edit rev: rev, edit rows: incoming, edit words: data, edit children: kids, edit utf8: bytes, table: 2, data: buf.as_slice().take(3), kids: none, text: b"hello", upsert: false): return false
+	if not scene_apply(edit s: s, edit rows: rows, edit words: words, edit children: children, edit utf8: utf8, rev: rev, incoming: incoming, data: data, kids: kids, bytes: bytes): return false
+	let loan=scene_array(bank: s.shown, rows: rows, table: 0)
+	if loan.count!=2 or scene_row_at(bank: s.shown, rows: rows, loan: loan, index: 0)!=0 or rows.at(0).parent!=42: return false
+	if scene_apply(edit s: s, edit rows: rows, edit words: words, edit children: children, edit utf8: utf8, rev: rev, incoming: incoming, data: data, kids: kids, bytes: bytes): return false
+	if scene_borrowed(s: s, loan: loan) or s.error.code!=5: return false
+	let error=scene_error_loan(s: s)
+	scene_revision_release(edit rev: rev, edit rows: incoming, edit words: data, edit children: kids, edit utf8: bytes)
+	rev=scene_revision(id: 12, features: 2, header: scene_header(features: 2, session: 1, generation: 7, revision: 10, base: 9, whole: 0))
+	if not scene_revision_roots(edit rev: rev, edit children: kids, roots: root): return false
+	buf[1]=2
+	if not scene_put(edit rev: rev, edit rows: incoming, edit words: data, edit children: kids, edit utf8: bytes, table: 0, data: buf.as_slice(), kids: none, text: b"", upsert: false): return false
+	if scene_apply(edit s: s, edit rows: rows, edit words: words, edit children: children, edit utf8: utf8, rev: rev, incoming: incoming, data: data, kids: kids, bytes: bytes) or s.error.code!=13: return false
+	if scene_borrowed(s: s, loan: error) or utf8.len!=5: return false
+	if not scene_revision_mark(edit rev: rev, edit rows: incoming, removal: Removal(key: 4294967303,table: 0), replace: false): return false
+	if not scene_stage(edit s: s, edit rows: rows, edit words: words, edit children: children, edit utf8: utf8, rev: rev, incoming: incoming, data: data, kids: kids, bytes: bytes): return false
+	if s.shown.header.revision!=9 or s.staged.header.revision!=10: return false
+	if scene_stage(edit s: s, edit rows: rows, edit words: words, edit children: children, edit utf8: utf8, rev: rev, incoming: incoming, data: data, kids: kids, bytes: bytes): return false
+	if scene_commit(edit s: s, edit rows: rows, edit words: words, edit children: children, edit utf8: utf8) or rows.len!=3 or s.shown.header.revision!=9: return false
+	if not scene_stage(edit s: s, edit rows: rows, edit words: words, edit children: children, edit utf8: utf8, rev: rev, incoming: incoming, data: data, kids: kids, bytes: bytes): return false
+	scene_revision_release(edit rev: rev, edit rows: incoming, edit words: data, edit children: kids, edit utf8: bytes)
+	rev=scene_revision(id: 13, features: 2, header: scene_header(features: 2, session: 1, generation: 7, revision: 11, base: 10, whole: 0))
+	if not scene_revision_roots(edit rev: rev, edit children: kids, roots: root): return false
+	if not scene_put(edit rev: rev, edit rows: incoming, edit words: data, edit children: kids, edit utf8: bytes, table: 2, data: buf.as_slice().take(3), kids: none, text: b"two", upsert: false): return false
+	if not scene_apply(edit s: s, edit rows: rows, edit words: words, edit children: children, edit utf8: utf8, rev: rev, incoming: incoming, data: data, kids: kids, bytes: bytes): return false
+	if s.shown.header.revision!=11 or rows.len!=3 or utf8.len!=3 or utf8.at(2)!=111: return false
+	let n=scene_get_node(words: words, row: rows.at(0))
+	if n.generation!=2 or children.len!=2 or children.at(1)!=7: return false
+	scene_revision_release(edit rev: rev, edit rows: incoming, edit words: data, edit children: kids, edit utf8: bytes)
+	rev=scene_revision(id: 14, features: 2, header: scene_header(features: 2, session: 0, generation: 0, revision: 0, base: 0, whole: 0))
+	if not scene_whole(s: s, rows: rows, words: words, children: children, utf8: utf8, edit rev: rev, edit dst: incoming, edit data: data, edit kids: kids, edit bytes: bytes): return false
+	scene_release(edit s: s, edit rows: rows, edit words: words, edit children: children, edit utf8: utf8)
+	if rev.bank.header.whole!=1 or rev.bank.header.base!=0 or bytes.len!=3: return false
+	s=scene_snapshot(id: 102, features: 2)
+	if not scene_apply(edit s: s, edit rows: rows, edit words: words, edit children: children, edit utf8: utf8, rev: rev, incoming: incoming, data: data, kids: kids, bytes: bytes): return false
+	return scene_find(bank: s.shown, rows: rows, table: 2, key: 7)==2 and s.shown.header.revision==11
