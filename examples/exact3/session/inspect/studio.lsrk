@@ -1,5 +1,4 @@
-from "transport.lsrk" import ses_client_checkpoint
-from "types.lsrk" import SesClient
+from "transport.lsrk" import ses_transport_copy
 from "archive.lsrk" import st_declared
 
 // Operation and input follow exact-studio-api declaration order.
@@ -51,8 +50,7 @@ pub fn ses_inspect_board_error(edit dst: Slice[u8]) -> i64:
 @export_abi
 pub fn ses_inspect_checkpoint(checkpoint: Slice[u8], edit dst: Slice[u8]) -> i64:
 	// The URL reply has already committed this checkpoint at the transport.
-	let line=SesClient(stream: 0, seq: 0, checkpoint: checkpoint.len, refusals: 0)
-	let size=ses_client_checkpoint(line:, saved: checkpoint, edit dst:)
+	let size=ses_transport_copy(edit dst:, at: 0, text: checkpoint)
 	if size<0 or as_u32(size)>=dst.len: return -1
 	dst[as_u32(size)]=10
 	return size+1

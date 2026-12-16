@@ -34,10 +34,11 @@ def stage():
     imports={}
     body=[]
     order=Path("sources.order").read_text().splitlines()
-    # The session root already supplies transport. Standalone replays include
-    # the same private delivery check before the client reader.
-    order[order.index("host/model.lsrk"):order.index("host/model.lsrk")]=[
-        "vendor/base/checksum.lsrk","vendor/transport/directories.lsrk","vendor/transport/client.lsrk"]
+    # The checkpoint is already borrowed from the transport owner. Pull
+    # the byte copy shared with its checkpoint reader into a solo build.
+    transport=Path("vendor/transport/client.lsrk").read_text()
+    start=transport.index("fn ses_transport_copy(")
+    body.append(transport[start:transport.index("\n\n",start)])
     for name in order:
         f=Path(name)
         if name.startswith("vendor/studio/"):

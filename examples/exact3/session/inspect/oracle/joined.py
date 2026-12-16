@@ -20,6 +20,10 @@ target = Path(os.environ["CARGO_TARGET_DIR"]).resolve()
 with open("GROUPS.tsv") as table:
     groups = [Path(row["group"]) for row in csv.DictReader(table, delimiter="\t")]
 names = [d.name for d in groups if (d/"sources.order").exists() or any(d.glob("*.lsrk"))]
+subset = len(sys.argv)>1 and sys.argv[1]=="providers"
+if subset:
+    names=[g for g in names if g in ("checks","archive","sources","waits","carriers","transport","jobs","editing","selection","inspect")]
+    assert {"transport","selection","inspect"}.issubset(names)
 report = dict(groups=names, compiler_pin=os.environ["K_PIN"], commands=[])
 with tempfile.TemporaryDirectory(dir=target) as tmp:
     dest = Path(tmp)
@@ -48,4 +52,4 @@ with tempfile.TemporaryDirectory(dir=target) as tmp:
     report.update(arms=r["arms"],inspect_cases=r["passed"],inspect_wasm=number)
     print(report["groups"],number,flush=True)
     del report["modules"]
-    (here/"joined.json").write_text(json.dumps(report,indent=2)+"\n")
+    (here/("providers.json" if subset else "joined.json")).write_text(json.dumps(report,indent=2)+"\n")

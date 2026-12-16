@@ -23,7 +23,7 @@
     "oracle/positions.json": "0497fe75152a737baf78bfedf8167eb2a20a514c0ee4d4fd1de8133ae2a66957",
     "oracle/properties.jsonl": "62a9e64dc9e3073678380ace7f534870a308d47dff4ff20cfdf1411c9b2254a6",
     "oracle/render.py": "498dd7d7305b627327adcbc0721c35cfc62f2124230daf21a576ac758af39a05",
-    "oracle/run.py": "61c81dcbacede6465badfe79e2aa9e8f33269c73ec2b14f3caa77b8d5da05756",
+    "oracle/run.py": "04ed3d98858a5a6c726859d4c885cd053c13bdde17263d58fab570a85d1b676e",
     "oracle/state.lsrk": "7d8bf1df3ef9d22677c99234ed26a7c6ecaa1fa60a35835b93c1518e38839332",
     "oracle/sweep.py": "98929d82fcf3022bdc42964d8b9bb415c82545e416b6d879072e6d8624d09243",
     "oracle/test_present.lsrk": "50b2a3e7f12bf95b386ee06504db4bb280969859965cc81031897e6fdae10843",
@@ -38,10 +38,9 @@
     "schema/rows.lsrk": "69945590d13d16fcc376a1a13b97f8ba53e3184c7a67f9ce738c390aaa494d70",
     "select.lsrk": "37a305f0771f1a03a530a6df2f9259e3a184e0959f6f01805ac6d8947dc0d8e8",
     "sources.order": "37ad019aeb74710ac6e764e87ea0d4864c72fe37dc36cd18d2d4744d9cf9ae7f",
-    "studio.lsrk": "9fd083e5b034eea2136b2a023d0532a81654b65c60076abfbc6f411b322f855f",
+    "studio.lsrk": "056284f32647c20f05bb0b5fcd06f6f681afa1afb1283dc2e5fb30707904a7d8",
     "style.lsrk": "8b0f7c95a23ca18f184960e93c9d282ba01b4790edba752e7ae04351bc082919",
     "table_rows.lsrk": "a206eb63a0c7412ba108f47d6205d573655dfb34b5dc7d5a80f81f5f3ade2ea4",
-    "vendor/base/checksum.lsrk": "74e8fd528a477fc9f764e8014199b36aa470b99ad691cfe9b21c1e5cf126cdc1",
     "vendor/base/digest.lsrk": "686bfe412fec42ca0b68242ac6e19506d4f87f3c2df9b020ab2e8d630670c3aa",
     "vendor/base/fields.lsrk": "05063c8d6ec91a38418759f5bcba48064cafaa9627c9fd4c8435560f88aba581",
     "vendor/base/json.lsrk": "9e301fafa6b636eecddda9186b4b2f912d17d5177a0bd1bab36d8f616c13e4d2",
@@ -68,8 +67,7 @@
     "vendor/host/selection.lsrk": "7fc9d5d40a19a22072f06d9d1f996d182595571df12bc14db8240d1e3dadacb6",
     "vendor/host/writer.lsrk": "caa6b921be48726c5d08f76282790e455ef23d0fd0708c439aedc0197d342de6",
     "vendor/studio/board.lsrk": "bd313ac48a9adbf2ddea799a9321ac126f9c3e88c582129541c369d23602c9d0",
-    "vendor/transport/client.lsrk": "f2c32b322d34d051d2e70ef92746a975baa1b6d1781c30fc1bf6ad653a155b80",
-    "vendor/transport/directories.lsrk": "41568bc9b0fb9e88302528b4c27d26328eab3e5215f93908d05d3a5e9954c5b7"
+    "vendor/transport/client.lsrk": "de87b73197b4c35c7ad5e2d9253f527228ec2ec50e4b223e869e0dacccd71b1d"
   },
-  "sweep": "8389b24195572fbe02525e69d6ed093721dfd0d417480bf866c68d7b6ac9edeb"
+  "sweep": "7553876326893a5f701144415e71d86229bf39ad8f49f70a3b1a6585a471d671"
 }
