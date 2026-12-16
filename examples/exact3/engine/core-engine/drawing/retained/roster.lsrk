@@ -1,0 +1,44 @@
+from "types.lsrk" import CeSpan
+from "canvas_store.lsrk" import ce_drawer_add, ce_drawer_find
+
+// Registration strings are needed only while selecting Plan names.
+// Retain one-based Plan string IDs for the evaluator's lifetime.
+owner CeDrawRoster:
+	ids: Arena[u32]=arena_new(0)
+	sealed: bool=false
+
+	fn roster_load(pool:Slice[u8], ends:Slice[u32], text:Slice[u8], offsets:Slice[u32]) -> bool:
+		facets fuel
+		if sealed: return false
+		var names:Arena[CeSpan]=arena_new(0)
+		var start:u32=0
+		for i in 0..<ends.len:
+			let end=ends[i]
+			if end<start: return false
+			if not ce_drawer_add(edit names:,pool:,span:CeSpan(first:start,count:end-start)): return false
+			start=end
+		if start!=pool.len: return false
+		start=0
+		for i in 0..<offsets.len:
+			let end=offsets[i]
+			if end<start or end>text.len: return false
+			start=end
+		if start!=text.len: return false
+		start=0
+		for i in 0..<offsets.len:
+			let end=offsets[i]
+			let key=text.tail(start).take(end-start)
+			if ce_drawer_find(edit names:,pool:,key:)!=0:
+				if not ids.push(i+1):
+					while ids.len!=0: ids.pop()
+					return false
+			start=end
+		sealed=true
+		return true
+
+	fn roster_count() -> u32:
+		return ids.len
+
+	fn roster_row(index:u32) -> u32:
+		if index>=ids.len: return 0
+		return ids.at(index)
