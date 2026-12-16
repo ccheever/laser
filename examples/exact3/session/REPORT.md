@@ -1,30 +1,29 @@
 # Session lead report
 
 The writer plan and frozen interface cover 109 files and 46,576 lines.
-The lead owns editing. Checks, sources and jobs are open for staffing. At coordinator tip 03cc742837,
-archive, waits, carriers and transport have published runnable slices.
-Ten groups covering 74 files have no published directory yet.
+Editing is the only lead group. All other groups are open and ready.
+The merge through aa4e82d684 contains sixteen K implementations.
+Launch has an interface and coverage inventory. Commands is the
+remaining group with no directory in this checkout.
 The adjacent api, host, ios, verify and web crates are separate assignments.
 
 | Rung | Files | Rust lines | Scope |
 |---|---:|---:|---|
-| 0 | 82 | 37,078 | 74 awaiting publication, seven untouched, one partial test |
-| 1 | 2 | 992 | Partial carriers implementation and test |
-| 2 | 25 | 8,506 | Twelve partial sources, two complete sources and eleven replayed tests |
+| 0 | 65 | 30,370 | Six awaiting publication, 58 untouched and one partial test |
+| 1 | 9 | 5,544 | Eight partial sources and one partial test |
+| 2 | 35 | 10,662 | Seventeen partial sources, three complete sources and fifteen replayed tests |
 | 3 or 4 | 0 | 0 | Full integration is blocked |
 
-Each writer has one coverage.csv. GROUPS.tsv is the writer inventory.
+These counts summarize the published coverage.csv files and charge absent rows at rung zero. Independent reruns of newly merged groups are still pending. GROUPS.tsv is the writer inventory.
 The root checks audit the partition, join the K implementations and
-run the group checks in dependency order. See evidence.json for the
-aggregate, joined.json for the build and suite.json for the joined
-replay. checks/evidence.json retains unfiltered Cargo failure output.
+run the group checks in dependency order. The last aggregate in evidence.json predates this merge. The build in joined.json and the replay in suite.json each identify their own inputs. checks/evidence.json retains unfiltered Cargo failure output.
 
 ## Shared K interfaces
 
-[SEAMS.tsv](SEAMS.tsv) tracks 43 interfaces in descending order of
-affected lines. Fifteen have a production caller and 28 are published
-for adoption. [EXPORTS.md](EXPORTS.md) covers 39 new records and
-129 functions across 42 K modules. The existing Carried.sent map
+[SEAMS.tsv](SEAMS.tsv) tracks 44 interfaces in descending order of
+affected lines. Fifteen have a production caller and 29 are published
+for adoption. [EXPORTS.md](EXPORTS.md) covers 40 new records and
+139 functions across 43 K modules. The existing Carried.sent map
 belongs to carriers/channel.lsrk. The original 49 layouts are unchanged.
 
 The largest interface, SourcePath, touches five files with 3,134 lines.
@@ -39,13 +38,14 @@ compiler and identity dependencies keep that row partial.
 | Group | Original lines affected | Newly complete | Remaining partial | Main interfaces |
 |---|---:|---:|---:|---|
 | editing | 2,092 | 133 | 1,959 | Paths, staged images, parsed files, mapped nodes, targets, calls, refusals and compile requests |
+| resident | 1,492 | 0 | 1,492 | Repeatable engine factory, replay and Post verdict loans |
 | archive | 980 | 0 | 980 | Retained payloads, generation checks and spill operations |
 | sources | 789 | 0 | 789 | Ranked paths, captured shifts and provenance requests |
 | jobs | 741 | 0 | 741 | Work, wait senders, verifier and open callbacks, design and permits |
 | carriers | 634 | 0 | 634 | Sent map, starts, process and module callbacks |
 | checks | 586 | 0 | 586 | Fault admission, hits, errors, carrier asks, request bodies and diagnostics |
-| transport | 252 | 0 | 252 | Paged client refusal log and canonical root operation |
-| **13 distinct Rust files** | **6,074** | **133** | **5,941** | **12 still partial** |
+| transport | 252 | 72 | 180 | Paged client refusal log and canonical root operation |
+| **14 distinct Rust files** | **7,566** | **205** | **7,361** | **12 still partial** |
 
 Each file counts once here. Multiple interfaces can block a single
 file. The 18 requests in [NEEDS.md](NEEDS.md) include external-only
@@ -79,7 +79,7 @@ The eighth header word cannot form an update pair by itself.
 
 ## Integration status
 
-The eight groups build together. Six supply Rust adapters for the
+The preceding eight-group build included six Rust adapters for the
 combined Cargo run. The six-adapter run and the stock control
 had identical top-level failure lists in exact-session and its
 dependent verifier. Both passed the separate browser case. The
@@ -87,6 +87,20 @@ individual rerun was interrupted during archive after the six-adapter
 comparison completed. No file reached rung 3.
 
 ## Results
+
+* The expanded sixteen-group replay passed 2,592 tests on native
+  O3, ASan/UBSan and Pilot, including a registry and resident
+  publication test. The complete wasm32 replay and a repeat with
+  release output cleared before retries are pending.
+* All 31 original edit tests passed in both stock and K-linked
+  release builds with the 499-vector edit adapter. This is a filtered
+  comparison. The additional component target projection and per-test
+  call log were outside that run.
+* All 48 shared tests passed on those three arms and wasm32. The
+  shared consumer has 255 Lean approvals and 48 residual sites on
+  both target widths. It rejected 60 invalid calls on the three arms.
+
+### Previous eight-group build
 
 * The inventory check accounted for each Rust file exactly once.
   Compiler 3214567e passed 49 cross-file record calls on all three
@@ -99,7 +113,7 @@ comparison completed. No file reached rung 3.
   all trapped on both native builds and Pilot. Native and wasm32 also
   rejected the bad index through their exported bindings. The consumer
   had 245 Lean approvals and 44 residual checks per target.
-* The 42 shared mutation samples rejected 371 of 379 changes. The eight
+* The current 43 shared mutation samples rejected 399 of 407 changes. The eight
   equivalent changes are [documented](shared/mutation-survivors.tsv).
   The source path wrapper rejected 12 of 12. The editing wrapper
   rejected ten of twelve with both equivalents documented separately.
