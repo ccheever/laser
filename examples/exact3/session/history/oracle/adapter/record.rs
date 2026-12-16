@@ -44,20 +44,11 @@ fn ix(n: usize) -> u32 {
 
 impl<E: crate::Carries + Resolved + Provenance> State<E> {
     fn between_rows(&self) -> Vec<k::SesBetween> {
-        self.between
-            .iter()
-            .map(|(at, entry)| {
-                let mut row = entry.row(*at);
-                row.payload = match entry.call() {
-                    None => 0,
-                    Some(Op::Studio { .. }) => 1,
-                    Some(Op::Sync(Question::SetToken { .. })) => 2,
-                    Some(Op::SetStyle { .. }) => 3,
-                    _ => 4,
-                };
-                row
-            })
-            .collect()
+        let mut rows = vec![k::SesBetween::default(); self.between.len()];
+        for (i, (at, entry)) in self.between.iter().enumerate() {
+            entry.capture(*at, ix(i), &mut rows);
+        }
+        rows
     }
 
     pub(super) fn record(&self, range: &Range) -> Result<Vec<Recorded>, Refused> {

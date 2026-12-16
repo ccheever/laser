@@ -265,3 +265,24 @@ pub fn test_ses_history_measure_steps() -> bool:
 	if not ses_history_drive(phase: 1,rank: 2,status: 0,want: 7,next: 2,code: 8,dim: b"",size: -1): return false
 	if not ses_history_drive(phase: 4,rank: 2,status: 0,want: 7,next: 2,code: 8,dim: b"",size: -1): return false
 	return true
+
+pub fn test_ses_history_capture() -> bool:
+	var rows: FixedArray[SesBetween,2]=fixed_new()
+	if not ses_history_capture(edit entries: rows.as_mut_slice(),rank: 1,turn: 18446744073709551615,tag: 0,operation: 3,source: 2,arrival: true,change: true): return false
+	let a=rows[1]
+	if a.turn!=18446744073709551615 or a.tag!=0 or a.payload!=4 or a.arrival!=0 or a.edit!=2 or a.source!=2: return false
+	if not ses_history_capture(edit entries: rows.as_mut_slice(),rank: 0,turn: 0,tag: 0,operation: 0,source: 1,arrival: false,change: false): return false
+	if rows[0].source!=1 or rows[0].edit!=0 or rows[0].payload!=1: return false
+	if not ses_history_capture(edit entries: rows.as_mut_slice(),rank: 1,turn: 1,tag: 1,operation: 1,source: 0,arrival: true,change: true): return false
+	if rows[1].arrival!=2 or rows[1].edit!=0 or rows[1].payload!=2 or rows[1].source!=0: return false
+	if not ses_history_capture(edit entries: rows.as_mut_slice(),rank: 0,turn: 1,tag: 1,operation: 2,source: 0,arrival: false,change: false): return false
+	if rows[0].arrival!=0 or rows[0].payload!=3: return false
+	if not ses_history_capture(edit entries: rows.as_mut_slice(),rank: 0,turn: 3,tag: 0,operation: 1,source: 0,arrival: false,change: false): return false
+	if rows[0].source!=0: return false
+	if not ses_history_capture(edit entries: rows.as_mut_slice(),rank: 0,turn: 5,tag: 2,operation: 0,source: 1,arrival: true,change: true): return false
+	if rows[0].tag!=2 or rows[0].payload!=0 or rows[0].source!=0 or rows[0].arrival!=0 or rows[0].edit!=0: return false
+	if ses_history_capture(edit entries: rows.as_mut_slice(),rank: 2,turn: 0,tag: 0,operation: 0,source: 0,arrival: false,change: false): return false
+	if ses_history_capture(edit entries: rows.as_mut_slice(),rank: 0,turn: 0,tag: 3,operation: 0,source: 0,arrival: false,change: false): return false
+	if ses_history_capture(edit entries: rows.as_mut_slice(),rank: 0,turn: 0,tag: 0,operation: 4,source: 0,arrival: false,change: false): return false
+	if ses_history_capture(edit entries: rows.as_mut_slice(),rank: 0,turn: 0,tag: 0,operation: 0,source: 3,arrival: false,change: false): return false
+	return rows[0].turn==5 and rows[1].turn==1

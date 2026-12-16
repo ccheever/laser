@@ -44,3 +44,5 @@ if step.phase!=0 or slot==0:	if step.phase!=0:
 delivery: t.delivery!=0	delivery: true
 if found.payload==nodes.len:	if found.payload!=nodes.len:
 if phase==4 and reply.response==0	if phase==4 and reply.response!=0
+place=selected.tag+1	place=selected.tag
+if arrival: time=slot	if not arrival: time=slot

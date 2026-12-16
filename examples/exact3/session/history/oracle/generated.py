@@ -44,6 +44,9 @@ def compare(work,ws,run,report,count,focus):
     linked.write_text(Path("oracle/adapter/layout.rs").read_text()
                       .replace("use ses_bindings as k;","use super::k;")
                       .replace("fn layout(","fn linked_layout("))
+    between=path.with_name("linked_between.rs")
+    between.write_text((ws/"session/src/state/between.rs").read_text().split("impl Between {")[0]
+                       +Path("oracle/adapter/between.rs").read_text().replace("use ses_bindings as k;","use super::k;"))
     shutil.copyfile("oracle/generated.rs",path)
     try:
         run("cargo","rustc","--offline","--locked","-p","exact-session","--example","history_generated",
@@ -61,3 +64,4 @@ def compare(work,ws,run,report,count,focus):
         path.unlink()
         extra.unlink()
         linked.unlink()
+        between.unlink()

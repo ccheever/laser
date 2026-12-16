@@ -1,5 +1,4 @@
-between.rs	row	ses_history_source
-between.rs	row	ses_between_new
+between.rs	capture	ses_history_capture
 between.rs	call	ses_between_call
 between.rs	edit	ses_between_edit
 layout.rs	layout	ses_history_measure

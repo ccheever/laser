@@ -628,6 +628,7 @@ fn main() {
     let record = focus == "record" || focus == "all";
     let layout = focus == "layout" || focus == "all";
     let replies = focus == "all" || focus == "replies";
+    let between = focus == "all" || focus == "between";
     let mut state = SEED;
     let mut invalid = 0u32;
     let mut nan = 0u32;
@@ -645,6 +646,9 @@ fn main() {
         }
         if replies {
             generated_replies::compare(i, &mut state);
+        }
+        if between {
+            between_case(i, &mut state, &raw);
         }
         iterations += 1;
     }
@@ -668,8 +672,109 @@ fn main() {
     if replies {
         counts.insert("reply_traces", iterations);
     }
+    if between {
+        counts.insert("between_traces", iterations);
+    }
     println!(
         "{}",
         serde_json::json!({"seed":SEED,"counts":counts,"invalid_utf8":invalid,"nan_class":nan})
+    );
+}
+use exact_session::api;
+#[path = "../src/state/between.rs"]
+mod between;
+mod linked_between;
+fn between_case(i: u32, s: &mut u64, raw: &[u8]) {
+    use api::Op;
+    use exact_engine_api::{Arrival, Question, DEFAULT_VIEWPORT};
+    let name = std::str::from_utf8(raw).unwrap_or("unknown");
+    let edit = (i & 1 != 0).then(|| name.to_owned());
+    let place = || exact_session_host::selection::Place {
+        file: name.into(),
+        start: i,
+        end: i,
+    };
+    let arg = || api::EditPlace {
+        file: name.into(),
+        start: 0,
+        end: name.len(),
+        was: name.into(),
+    };
+    let origin = (i / 2) % 3;
+    let special = [
+        0,
+        0x8000000000000000,
+        1,
+        0x7ff0000000000000,
+        0xfff0000000000000,
+        0x7ff8aaaabbbbcccc,
+    ];
+    let bits = if i < 100 {
+        special[(i as usize / 2) % 6]
+    } else {
+        next(s)
+    };
+    let arrival = Arrival::try_from(f64::from_bits(bits)).ok();
+    let op = if i & 4 != 0 {
+        Op::Sync(Question::SetToken {
+            name: name.into(),
+            value: name.into(),
+        })
+    } else {
+        Op::TakeRevision
+    };
+    macro_rules! make {
+        ($module:ident) => {{
+            use $module::{Between, SourceEdit};
+            match (i / 6) % 3 {
+                0 => Between::Call {
+                    op: op.clone(),
+                    edit: edit.clone(),
+                    source: match origin {
+                        0 => None,
+                        1 => Some(SourceEdit::Declaration(place())),
+                        _ => Some(SourceEdit::Argument(arg(), name.into())),
+                    },
+                },
+                1 => Between::Resize(Op::Resize(DEFAULT_VIEWPORT), arrival),
+                _ => Between::ResetPresentation,
+            }
+        }};
+    }
+    let stock = make!(between);
+    let linked = make!(linked_between);
+    let mut table = [k::SesBetween::default(); 3];
+    let rank = (i % 3) as usize;
+    linked.capture(i as usize, rank as u32, &mut table);
+    let row = &table[rank];
+    assert_eq!(linked.call(), stock.call(), "{i} {raw:?}");
+    assert_eq!(linked.edit(), stock.edit(), "{i} {raw:?}");
+    let place = match &stock {
+        between::Between::Call {
+            source: Some(between::SourceEdit::Argument(..)),
+            ..
+        } => 2,
+        between::Between::Call {
+            source: Some(_), ..
+        } => 1,
+        _ => 0,
+    };
+    let stamp = matches!(&stock, between::Between::Resize(_, Some(_)));
+    let slot = rank as u32 + 1;
+    let op = match stock.call() {
+        Some(Op::Sync(Question::SetToken { .. })) => 2,
+        Some(_) => 4,
+        None => 0,
+    };
+    assert_eq!(
+        (row.turn, row.payload, row.source, row.edit, row.arrival),
+        (
+            i as u64,
+            op,
+            place,
+            u32::from(stock.edit().is_some()) * slot,
+            u32::from(stamp) * slot
+        ),
+        "{i} {raw:?}"
     );
 }
