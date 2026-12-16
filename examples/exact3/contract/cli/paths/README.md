@@ -229,3 +229,8 @@ retains the UTF-8 conversion of the K result for that lifetime.
 The test generator reads the original library files independently
 and challenges every payload byte, retry, end sentinel and invalid
 ordinal on both targets.
+
+The transcript lives in oracle/asset/assets.tsv. It is local to the
+standalone asset replay and is checked afresh on every run. No other
+module consumes its rows. Shared transcripts in the parent directory
+still participate in every production mutation sample.

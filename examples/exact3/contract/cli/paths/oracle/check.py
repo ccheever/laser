@@ -236,7 +236,9 @@ def check_resolution():
 
 
 def check_assets():
-    for name in ('assets.rs','asset_replay.py','asset_test.in','assets.tsv'):
+    vectors = oracle/'asset/assets.tsv'
+    shutil.copyfile(vectors,work/'assets.tsv')
+    for name in ('assets.rs','asset_replay.py','asset_test.in'):
         shutil.copyfile(oracle/name,work/name)
     # The plan path predicate has a same-module no_alloc proof over
     # base_validate. Restore the unjoined base before mutation sampling.
@@ -245,7 +247,7 @@ def check_assets():
         rustc('assets','asset_vectors',deps=('contract_lower','contract_syntax','exact_plan',
                                             'exact_svg_file','serde_json'))
         rows = run(2,'asset_inputs',['./asset_vectors'])
-        assert rows==(oracle/'assets.tsv').read_text() and rows, 'changed asset transcripts'
+        assert rows==vectors.read_text() and rows, 'changed asset transcripts'
         counts = {key:sum(line.startswith(key+'\t') for line in rows.splitlines())
                   for key in ('case','call','file','watch','parser','error','warning')}
         assert counts['case']==13 and counts['call']==29
