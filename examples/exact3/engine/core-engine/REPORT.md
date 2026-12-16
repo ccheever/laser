@@ -133,8 +133,15 @@ report contains the verified compiler, reference, eight input hashes
 and complete sampling result. Ten report checks exercised missing
 evidence, the original sweep, replay with and without a later stock
 failure, and six altered reports. Separate checks rejected a changed
-runner and an edited vector. The full run launched before this
-reporting change needs its Windows evidence checked separately.
+runner and an edited vector. The verifier also accepted the real
+Windows evidence in the new full run. All 144 K tests passed on
+the three arms and Wasm, as did 38 fixed fault checks. Stock,
+segmented and adapted runs passed eight assigned tests with 372
+records. The dependent passed 41 tests and other engine targets
+passed 248 with six ignored. Stock and adapted contract builds
+still fail on E0063. State reproduced the same blocker, and fields
+again rejected the missing keyframe vectors. These are results
+through fields only.
 
 [The updated providers](shared/providers-evidence.json) matched all
 36 pinned row-pair observations, 1,000,369 saved images and a million
