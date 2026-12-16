@@ -107,7 +107,7 @@ does not export the raw message operation the pinned API needs. The
 [handoff](NOTES.md) lists missing operations for each row. Ownership
 and integration remain open on all three.
 
-## Compiler and ownership audit
+## Earlier compiler and ownership audit
 
 [observed] The rerun used K 335a4d45 and Rust 1.100.1. One leaf
 cache search used a variable needle. The replacement compares the
@@ -317,7 +317,7 @@ the plan. Neither parity with shipping Rust nor a memory saving is
 established. Keep shipping Rust. Profile hook scans and repeated plan
 projections once the missing owner interfaces can support a full run.
 
-## Integrated results and handoff
+## Integrated results and handoff on 3214567e
 
 [observed] All nine Rust paths match the pin's line counts and the six
 test files match byte for byte in the linked tree. Of 17 assigned cases
@@ -329,12 +329,12 @@ ordinary suite. Do not add the columns across runs.
 |---|---:|---:|---:|
 | Assigned cases plus three probes | 20 | 0 | 0 |
 | Default library including three probes | 458 | 0 | 117 |
-| 86 integration targets | 585 | 43 | 133 |
+| 86 integration targets | 584 | 44 | 133 |
 | Doctest | 1 | 0 | 0 |
 | Routes dependent | 86 | 5 | 21 |
 | Stock routes control | 86 | 5 | 21 |
 
-[observed] All 43 failing integration names occur in the
+[observed] Of the 44 failing integration names, 43 occur in the
 [lead's stock transcript](../oracle/failures/stock-exact-static-web.txt).
 That comparison covers names only. It cannot exclude additional changes
 inside a failing test. There are byte budgets, digest and layout
@@ -345,6 +345,21 @@ runs fail at the same sites with identical first panic lines for two
 missing-region checks, a split byte record, the keyboard seed and the
 source-line allowance. [Evidence](evidence.json) links each failing
 Cargo command to its transcript. No reference expectation was updated.
+
+[observed] The exception is
+`window::window_mode_names_tokens_with_incompatible_shapes`. The
+[original run](oracle/web36-failure.txt) returned success where
+window.rs:409 expected the second, incompatible design to fail.
+The [control runs](oracle/window-control.json) kept the pinned test
+unchanged. A full mode_pins rerun on each tree failed the same seven
+other tests. This case also passed three exact Cargo runs per tree.
+I alternated the two mode_pins binaries for 100 further pairs. Linked
+passed 100. Stock passed 50 and failed 50 at a different assertion
+(mode_pins.rs:43). Those runs rejected the compatible design. A separate
+linked trace reached K, including the new child selection. The style
+comparison is in the unchanged mode.rs. This evidence cannot attribute
+the original difference to a specific component or clear it. It remains
+a blocker. All reruns are separate from the reported 584/44/133.
 
 [inferred] Rung 3 requires complete execution over K and passing suites.
 The plan and scope owners must supply generation-checked tables. The leaf owner
