@@ -3414,3 +3414,22 @@ Keep Views' retry and recovery policy on the producer side. This
 read root follows a completed application. It needs a lossless
 producer for each Look type and does not permit a renderer to
 retain Rust references beyond a ticket.
+
+## Checkpoint slot ownership
+
+### History, Saves and World
+
+Use shared/roots.lsrk with root_ops from oracle/base/roots_provider.py
+for a session's checkpoint directory. It uses GcCapture and the existing
+History pin table and release operations. Pass the same pin table on
+every call, including open and retirement. Borrow slots only after
+gc_roots_live. A release must finish before the slot can be reused.
+See EXPORTS for paired next and acknowledgement calls. Refuse further
+acquisitions on a quarantined directory. Its unresolved suffix remains
+pinned. The provider does not change the frozen capture layout.
+
+Pass Queue's verified log suffix to gc_roots_window for the selected
+checkpoint. Keep separate payload bindings for each provider, with
+two references when argument roots alias. Generic resource capture
+and installed game capability implementations still belong at those
+provider boundaries.

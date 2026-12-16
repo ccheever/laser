@@ -3175,3 +3175,30 @@ left seven survivors. Adding duplicate-token ownership, truncated
 arenas, wrong-session and invalid event checks caught six. Looking
 up the lower of two look ids on the same owner caught the last one.
 The final run rejected 40 of 40 faults with no timeout.
+
+### Checkpoint slot directory
+
+A session-owned slot has a generation independent of the thirteen
+provider pin counts. Reserving storage first avoids a fallible arena
+push after pinning. History rolls back partial increments, including
+aliased arguments. A dropped checkpoint becomes inaccessible before
+its retirement callback. Only completed releases allow reuse and an
+exhausted slot leaves the free list.
+
+The observer uses the public Rust checkpoint and open operations
+on an empty game. It retains six snapshots and opens pairs of
+children plus grandchildren from eight selections, including two
+snapshots at one tick. Compare clocks, confirmation and identity
+relations. For the empty game, Rust compares equal saves and K
+compares the corresponding immutable state fields. This is a root
+identity and state check. General save bytes remain a Saves test.
+K controls include stale generations, pin rollback, log suffixes,
+an occupied retirement, refused lifetime allocation and interrupted
+release.
+
+Both tests and 88 Rust observations passed on all three native arms
+and Wasm. Both negative controls were refused. Lean approved 90 of
+135 checks per target. The original fault sample left eight survivors.
+Checks of the reserved row, damaged directory, stale windows, invalid
+release slots and last generation caught all eight on the repeat.
+All 40 sampled faults were refused with no timeout.
