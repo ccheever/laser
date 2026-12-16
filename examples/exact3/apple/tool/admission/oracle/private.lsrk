@@ -1,0 +1,8 @@
+
+pub fn test_guidance_short() -> bool:
+	facets fuel
+	var dst: FixedArray[u8, 1]=fixed_new()
+	dst[0]=23
+	let n=at_format_refusal_guidance(raw: b"handlers.refresh-target", edit dst: dst.as_mut_slice())
+	if n>=-1 or dst[0]!=23: return false
+	return at_format_refusal_guidance(raw: b"\xff", edit dst: dst.as_mut_slice())==-1

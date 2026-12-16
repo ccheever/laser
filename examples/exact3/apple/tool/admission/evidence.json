@@ -1,0 +1,60 @@
+{
+  "host": "macOS-27.0.1-arm64-arm-64bit",
+  "compiler": "laser 0.1.0 git=3214567e49a7c269f30b969994aa3e2fde1541a2 source=d0b691ae2ebf924be1a74f5bcc5bb5fd1ba437c63c4567e3c6c717d66f3be666",
+  "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "exact3_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "checks": [
+    {
+      "step": "lean",
+      "command": "laser build admission.lsrk --release --lean --static-lib libadmission.a --emit-abi abi",
+      "rung": 1,
+      "exit": 0,
+      "approved": 78,
+      "residual": 49
+    },
+    {
+      "step": "guidance",
+      "command": "guidance (oracle/guidance.rs linked against stock test rlibs)",
+      "rung": 2,
+      "exit": 0,
+      "vectors": 15
+    },
+    {
+      "step": "replay",
+      "command": "laser test replay.lsrk --json --native-timeout-ms 3600000",
+      "rung": 2,
+      "exit": 0,
+      "passed": 16,
+      "arms": [
+        "native-o3",
+        "native-asan-ubsan",
+        "pilot"
+      ]
+    },
+    {
+      "step": "wasm",
+      "command": "laser build replay.lsrk --release --lean --target=wasm32 -o suite.wasm",
+      "rung": 2,
+      "exit": 0,
+      "approved": 114,
+      "residual": 49
+    },
+    {
+      "step": "wasm_run",
+      "command": "node ./oracle/wasm.js suite.wasm 16",
+      "rung": 2,
+      "exit": 0,
+      "passed": 16
+    },
+    {
+      "step": "mutation",
+      "command": "laser test mutation.lsrk --json",
+      "rung": 2,
+      "exit": 1,
+      "refused": 13
+    }
+  ],
+  "base": "007",
+  "source_sha256": "14ad62e43d874edd9bd6405ff08f9f362ccb6abecfa53af290b376b6fc499b35"
+}
