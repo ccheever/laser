@@ -810,3 +810,18 @@ pub fn test_mac_select_catalogue() -> bool:
 	if mac_archive_names(captured:false,clock:false,scroll:false,hover:false,pointer:false,keys:false,dialogs:false,transport:false,vectors:false,admission:true,hints:true,typography:true,images:true,edit dst:dst.as_mut_slice())!=22 or not dst.as_slice().eq_at(0,b"session\x00rust-admission"): return false
 	if mac_archive_names(captured:false,clock:false,scroll:false,hover:false,pointer:false,keys:false,dialogs:false,transport:false,vectors:true,admission:true,hints:true,typography:true,images:true,edit dst:dst.as_mut_slice())!=37 or not dst.as_slice().eq_at(0,b"session\x00rust-vectors-admission-images"): return false
 	return true
+
+pub fn test_mac_resources_ancestors() -> bool:
+	facets fuel
+	var records: FixedArray[u8,128]=fixed_new()
+	let name=b"\xc4\xb0/b/c"
+	let folded=b"i\xcc\x87/b/c"
+	let n=mac_reserve_tree(key:folded,path:name,used:0,edit records:records.as_mut_slice())
+	if n!=54: return false
+	if mac_reserve_tree(key:b"i\xcc\x87/b/d",path:b"\xc4\xb0/b/d",used:54,edit records:records.as_mut_slice())!=76: return false
+	if mac_reserve_tree(key:b"i\xcc\x87/b",path:b"\xc4\xb0/b",used:76,edit records:records.as_mut_slice())!= -1: return false
+	if mac_reserve_tree(key:b"i\xcc\x87/d",path:b"i\xcc\x87/d",used:76,edit records:records.as_mut_slice())!= -1: return false
+	if mac_reserve_tree(key:b"",path:b"",used:0,edit records:records.as_mut_slice())!= -2: return false
+	if mac_reserve_tree(key:b"a",path:b"x/y",used:0,edit records:records.as_mut_slice())!= -2: return false
+	var small: FixedArray[u8,22]=fixed_new()
+	return mac_reserve_tree(key:folded,path:name,used:0,edit records:small.as_mut_slice())==40
