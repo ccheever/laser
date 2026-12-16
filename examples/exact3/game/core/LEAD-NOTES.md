@@ -3080,3 +3080,40 @@ of argwire when assembling the standalone replay.
 World now includes gc_saves_name from plan.lsrk in five isolated
 frame parsers. The scratch edges driver uses History's transitive
 selection of head, parse and plan. No parser changes requested.
+
+## LookRows for the Style game
+
+### Content
+
+Use shared/held.lsrk to replace the held Style object and its typed
+lookup in look_read.rs and look_rows.rs. Stage data_shape.lsrk via
+oracle/base/shape.py. gc_held_set owns the spelling in the key arena.
+Pass the registered type token separately from the row ID. Keep
+gc_content_search, gc_content_install and gc_content_codec for
+general encoded rows. The new provider specializes one-u32 records.
+
+### Frames
+
+For present.rs lend a completed directory.
+Use gc_held_changed first on new rows, then for previous rows removed.
+For the first loan compare against the sorted bake. Retain both roots
+until changes are recorded and all old loans have returned.
+
+### Views
+
+For sim/presentation.rs and view.rs borrow the active directory through the read scope.
+Call gc_held_get after checking the listing and the concrete type.
+The one-word Style lookup needs no decoding. Reject the u64 maximum
+sentinel before narrowing the result.
+
+### Looks
+
+For consumers of LookRows in a look evaluator, compare canonical
+Style bytes with gc_held_changed. A repeated value keeps its previous
+dependency unchanged. The session owns the directory through the read.
+
+### History
+
+Keep the LookRows directory in the presentation session. A session
+without a prior loan uses its initial bake. Avoid copying this directory
+into simulation argument or checkpoint storage.

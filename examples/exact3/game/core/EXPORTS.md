@@ -815,3 +815,24 @@ rejects an invalid position or a short loan. Pass each row to
 gc_frames_record together with the scope key in the detached frame.
 Walk the outside bank once after the last scope. Keep the source
 loans stable until iteration ends.
+
+## LookRows for one-word records
+
+Import shared/held.lsrk and stage data_shape.lsrk with
+`python3 "$core/oracle/base/shape.py" "$core"` in the sibling directory.
+GcHeldDirectory borrows two session arenas, GcHeldRow for the ordered
+index and u8 for the key spellings. Start with gc_held_empty, then use
+gc_held_set on a detached directory. It validates UTF-8, hashes the key
+and checks its spelling before replacement. The registered concrete
+type token is separate from the authored row ID. For Style the u32
+value also determines all four bytes of the canonical encoding.
+
+The session lends the completed directory and retains the old root
+through the last reader. In increasing (row, key) order, call
+gc_held_changed on each new item against the old directory with
+removal=false, then on each old item against the new directory with
+removal=true. For the first loan use the sorted baked records as the
+old directory. The caller supplies the declaration check to gc_held_get.
+Its u64 maximum sentinel denotes a failed read. Only debug lookups
+increment the binary search probe counter. Read slots remain fixed
+for each loan. Other encoded shapes still require a matching codec.

@@ -2899,3 +2899,21 @@ native test passed on all three arms. All ten targeted faults were
 rejected. The generated checkpoints, notes, drift and scratch restore
 modules passed laser check. These targeted results leave the full
 World rerun outstanding.
+
+### Held one-word look rows
+
+The Rust fixture extracts LookRows set, get, work and Sim::lend_look_rows
+from the pinned game, with the authored Style, KEYS and two baked entries.
+A small Sim fixture supplies the scopes. Eight loans contain 1, 8, 8, 64,
+64, 64, 8 and 0 rows. The trace compares spelling and canonical value
+hashes, typed reads, search and decode counters, ordered changes and the
+length still observable through each prior loan. The K client uses a
+sorted arena and a separate byte prefix for keys. Additional cases
+exercise a forced equal-hash collision with a longer spelling sharing
+the same prefix, type mismatches, publication after a failed allocation
+and u32 extent limits. Arbitrary resource codecs remain with Content.
+
+All four tests passed on the three native arms and Wasm at 3214567e.
+Both release targets approved 271 of 473 sites. The clients matched
+64 Rust observation words and rejected the skip and replacement seeds.
+The fixed-vector sweep rejected all 40 sampled faults with no timeout.

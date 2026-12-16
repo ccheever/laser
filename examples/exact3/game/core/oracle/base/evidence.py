@@ -189,6 +189,8 @@ def shared_checks():
     assert digest(g/'oracle/base/columnkind-input.txt') == digest('columnkind-input.txt')
     verify_trace('parsed', 2, 'words', 312, 'parsed section observations')
     assert digest(g/'oracle/base/parsed-input.txt') == digest('parsed-input.txt')
+    verify_trace('held', 4, 'words', 64, 'held observations')
+    assert digest(g/'oracle/base/held-input.txt') == digest('held-input.txt')
     verify_trace('recording', 4, 'words', 1572, 'recording observations')
     assert digest(g/'oracle/base/recording-input.txt') == digest('recording-input.txt')
     from recording_provider import source as recording_source
