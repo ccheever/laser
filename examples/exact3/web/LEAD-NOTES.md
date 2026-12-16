@@ -600,14 +600,35 @@ Assembling each held group with the joined set found:
   color_cbrt, color_atan2 and color_sincos under the color crate's names.
   Their bodies differ: they call base libm (`base_pow` and others).
 
-oracle/held.tsv therefore holds motion alone, and the joined build
-retries the other five (result below).
+No landed group is held any more. motion is web/motion, a crate
+outside web's 342-file inventory and not a GROUPS.tsv group, so the
+motion row that briefly sat in oracle/held.tsv held nothing. The file is
+back to its header.
 
-### motion
+### motion (web/motion, not joined)
 
-Change needed: give the six private functions in transitions.lsrk the
-group's prefix (`web_motion_color_pow` and the others) and call them by
-that name, or import color's math.lsrk unchanged as windows does. A
-declaration under another crate's name must be that crate's text.
-Exact failure: `windows/vendor/color/math.lsrk: color_pow differs from
-motion/transitions.lsrk`, with 6 conflicts in all.
+The conflict appears only if web/motion is ever joined with windows.
+To make that possible, rename the six private functions in transitions.lsrk
+with the group's prefix (`web_motion_color_pow` and the others) and call
+them by those names, or import color's math.lsrk unchanged, as windows
+does. A declaration that uses another crate's name must be that crate's
+text. The exact failure was `windows/vendor/color/math.lsrk: color_pow
+differs from motion/transitions.lsrk`, 6 conflicts in all.
+
+## Joined build at 7602c1a53b (compiler 3214567e), 2026-12-16
+
+This is the merge of origin/port/exact3 that brought compiler 3214567e
+("Run every requested test file and distinguish incomplete batches from
+failed cases"). COMPILER.md still ends at Update 6. `./check.sh joined`
+exits 0. No group is held. All 42 landed groups and shared/ (a peer
+through facts' import) form one unit, which verifies and builds with
+Lean. On native64 and on wasm32 that gives 43,325 approved sites and
+18,877 residual run-time checks. 1,787 `pub fn web_*` are exported on
+both targets, and the 189 embed calls pass on the 5,049,563-byte Wasm
+module. The checks are inventory 0, interfaces 0 and joined 0, with no
+failures. The log is `$CARGO_TARGET_DIR/logs/joined-7602c1a53b.json`.
+
+shared/file_map.lsrk is not in this unit. No group imports it yet, and
+join.py stages a shared file outside shared/order only as a side module
+for an importer. Its own check (shared/check.sh) verifies and runs it on
+both targets.
