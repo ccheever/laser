@@ -1,0 +1,44 @@
+// The high half is withheld credit. Only the future's visible window
+// can be spent. Restore it on either Ready or Pending.
+@export_abi
+pub fn la_txn_window(op,remaining,spent,withheld: u32) -> u64:
+	let budget=LaBudget(remaining:, spent:)
+	if op==2:
+		if remaining>0xffffffff-withheld: return 0xffffffffffffffff
+		let total=la_layout_checkpoints_restore(LaLayoutCheckpoints(window: budget, withheld:))
+		return as_u64(total.remaining)
+	if op>1 or withheld!=0: return 0xffffffffffffffff
+	var c=la_layout_checkpoints_poll(budget)
+	if op==1: c=la_layout_checkpoints_run_to_completion(budget)
+	return (as_u64(c.withheld)<<32)|as_u64(c.window.remaining)
+
+// Same compact Patricia backing as the core API. The high word requests
+// more room before retrying an insertion. Lookup never changes a mark.
+@export_abi
+pub fn la_txn_mark(edit buf: Slice[u64], insert: bool, index,generation: u32) -> u64:
+	facets fuel
+	if insert: return la_mark_change(edit buf:, op: 10, index:, generation:)
+	return as_u64(la_mark_query(buf:, op: 11, index:, generation:))
+
+// Only the two mark loans and heap header outlive validation. The
+// drop path gets the same ownership transfer as normal completion.
+@export_abi
+pub fn la_txn_close_marks(keys: Slice[LaValidationKey], edit queued: Slice[u64], edit solved: Slice[u64], edit chunks: Slice[u32]) -> bool:
+	facets fuel
+	if keys.len!=1 or chunks.len!=2: return false
+	let key=keys[0]
+	var f=la_validation_begin(key:, tree: key.job, turn: key.iteration, roots: queued.take(0), observed: solved.take(0))
+	var v=f.cursor
+	v.queued=la_read_marks(queued)
+	f.cursor=v
+	f.solved=la_read_marks(solved)
+	var header: FixedArray[u64, 24]=fixed_new()
+	var t=la_layout_job_begin_txn(m: header.as_slice(), calculations: 0)
+	if not la_validation_close(edit f:, key:, edit t:, edit chunks:): return false
+	if queued.len>=2:
+		queued[0]=as_u64(f.cursor.queued.entries)
+		queued[1]=as_u64(f.cursor.queued.count)
+	if solved.len>=2:
+		solved[0]=as_u64(f.solved.entries)
+		solved[1]=as_u64(f.solved.count)
+	return f.closed

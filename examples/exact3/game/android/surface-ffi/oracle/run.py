@@ -59,6 +59,12 @@ def test(src, name='suite', mutant=False):
 
 parts=(root/'order').read_text().split()
 src='\n'.join((root/p).read_text() for p in parts)
+# Keep imports before declarations in the joined unit.
+lines=src.splitlines(keepends=True)
+src=''.join(sorted(lines,key=lambda line:not line.startswith('from "fields.lsrk"')))
+fields=root/'fields.lsrk'
+shutil.copyfile(fields,work/'fields.lsrk')
+e['fields']=hashlib.sha256(fields.read_bytes()).hexdigest()
 saved=oracle/'vectors.lsrk'
 if mode=='replay':
     test(src+'\n'+saved.read_text())
@@ -70,6 +76,8 @@ v=json.loads(run(laser,'verify','port.lsrk','--lean','--json'))
 assert v['ok'] and v['lean_certify_ok']
 e['lean']=dict(approved=v['lean_approved_sites'],residual=v['lean_total_sites']-v['lean_approved_sites'])
 run(laser,'build','port.lsrk','--release','--lean','--emit-abi','native')
+exec((oracle/'witness.py').read_text())
+if mode not in ('k-only','bench'): witness_build()
 run('clang','-O3','-ffp-contract=off','-c','native/port.c','-o','port.o')
 run('ar','rcs','libport.a','port.o')
 if mode!='k-only':

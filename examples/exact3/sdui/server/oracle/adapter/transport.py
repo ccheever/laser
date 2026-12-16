@@ -23,11 +23,12 @@ def route(raw,base):
     raw=raw[:i]+raw[raw.index("        // Hold DemoState",i):]
     i=raw.index("            st.revision += 1;")
     raw=raw[:i]+'''            let mut state=[st.revision,st.server_clicks,st.include_unknown as u32];
-            let decision=route::ss_action_step(name.as_bytes(),&mut state).unwrap();
-            if decision==0{return;}
+            let decision=route::ss_action_step(name.as_bytes(),env!("CARGO_PROFILE_TEST_OVERFLOW_CHECKS")=="true",&mut state).unwrap();
+            assert_ne!(decision,0);
             st.revision=state[0];
             st.server_clicks=state[1];
             st.include_unknown=state[2]!=0;
+            if decision==3{panic!("attempt to add with overflow");}
 '''+raw[raw.index("            let (summary_text, island_note)",i):]
     raw=raw.replace('if name == "toggle_unknown"','if decision==2')
     i=raw.index("            match sub.rx.recv_timeout")

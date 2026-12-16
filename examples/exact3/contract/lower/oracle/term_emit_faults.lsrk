@@ -1,0 +1,51 @@
+from "types.lsrk" import ClTermSite, ClDiagnostic
+from "messages.lsrk" import ClMessage
+from "term_emit.lsrk" import ClTermFinding, cl_emit_warnings
+
+@export_abi
+pub fn cl_term_emit_guard(op, value: u32) -> bool:
+  facets fuel
+  var m: FixedArray[u64,160]=fixed_new()
+  m[20]=160
+  var spans: FixedArray[u32,6]=fixed_new()
+  var findings: Arena[ClTermFinding]=arena_new(0)
+  var cells: Arena[u64]=arena_new(0)
+  var messages: Arena[ClMessage]=arena_new(0)
+  var data: Arena[u8]=arena_new(0)
+  var n: u32=6
+  if value!=0: n=5
+  return cl_emit_warnings(generation: 1, m: m.as_slice(), bytes: b"", spans: spans.as_slice().take(n), edit findings:, edit cells:, edit messages:, edit data:)
+
+fn cl_emit_capacity_case(generation: u64) -> bool:
+  facets fuel
+  var m: FixedArray[u64,171]=fixed_new()
+  m[20]=171
+  m[53]=164
+  m[54]=164
+  m[55]=1
+  m[161]=3
+  m[163]=4294967295
+  m[165]=160
+  var spans: FixedArray[u32,6]=fixed_new()
+  var findings: Arena[ClTermFinding]=arena_new(0)
+  var cells: Arena[u64]=arena_new(0)
+  var messages: Arena[ClMessage]=arena_new(0)
+  var data: Arena[u8]=arena_new(0)
+  let ok=cl_emit_warnings(generation:, m: m.as_slice(), bytes: b"", spans: spans.as_slice(), edit findings:, edit cells:, edit messages:, edit data:)
+  if generation==40:
+    if not ok or findings.len!=1 or cells.len!=2 or cells.at(1)!=4294967295 or messages.len!=1 or data.len!=23: return false
+    var extra: FixedArray[u32,7]=fixed_new()
+    if cl_emit_warnings(generation:, m: m.as_slice(), bytes: b"", spans: extra.as_slice(), edit findings:, edit cells:, edit messages:, edit data:): return false
+    m[55]=2
+    if cl_emit_warnings(generation:, m: m.as_slice(), bytes: b"", spans: spans.as_slice(), edit findings:, edit cells:, edit messages:, edit data:): return false
+    m[55]=1
+    if not cl_emit_warnings(generation:, m: m.as_slice(), bytes: b"", spans: spans.as_slice(), edit findings:, edit cells:, edit messages:, edit data:): return false
+    return messages.len==2 and findings.at(1).message==1 and cells.len==4 and data.len==46
+  return not ok and findings.len==0 and cells.len==0 and messages.len==0 and data.len==0
+
+@export_abi
+pub fn cl_term_emit_capacity() -> bool:
+  facets fuel
+  for i in 40..<44:
+    if not cl_emit_capacity_case(generation: as_u64(i)): return false
+  return true

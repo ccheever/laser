@@ -25,12 +25,12 @@ Wire cases use a hand-built Plan from the stock PlanBuilder. Each
 successful argument conversion round-trips through the reference
 encoder. The 96 K assertions cover tag decisions, scalar reply bytes,
 lists and records, and nesting through depth 64 and refusal at 65.
-The original admission tests compared error classes. At that stage
-Rust formatted and prefixed conversion errors. The linked probe also checks transient
+The admission tests compare error classes. Rust still formats and
+prefixes conversion errors. The linked probe also checks transient
 root balance after a missing record field and an invalid list item.
 K supplies every reply extent with the Plan writer in an internal
-arena, including the header for each nested value. The first adapter traversed the
-VM, performed coercions, maintained roots and accumulated the extents.
+arena, including the header for each nested value. Rust traverses the
+VM, performs coercions, maintains roots and accumulates the extents.
 The argument decoder was replaced in the next step below.
 
 The generator compares one million keys, one million inputs for each
@@ -67,13 +67,13 @@ harvest source. Appending the generated module in the scratch probe,
 as the full driver already does, fixed the import. The unchanged and
 adapted packages subsequently returned identical answers.
 
-## Limits of the initial replay
+## Limits
 
 All provider files are unchanged. No replacement VM, collector or
 terminal store was synthesized. JS effects, host memory lifetime and
-the aggregate traversal remained with the first Rust adapter. Fault injection
+the aggregate traversal remain with the Rust adapter. Fault injection
 does not exhaust VM allocations or prove behavior under arbitrary
-reentrancy. The later live tests below cover the two replacement modules.
+reentrancy. No surface or wire file is reported complete.
 
 ## Integration milestones
 
@@ -131,112 +131,292 @@ on remaining capacity. The writer now compares a widened sum against
 the loan length. Replay poisons the buffer and checks all text bytes
 again after a retry with exactly the measured size.
 
-## Listener lifecycle on compiler update 7
+## Synchronous listener requests
 
-The stock VM script in oracle/live.rs delivered 111 and then 1111234.
-It reused a pre-existing global object, removed a listener twice,
-registered another listener during delivery and captured two throws.
-Releasing generation 0xffff_ffff_0000_0002 stopped delivery. The host
-keeps root handles and calls the VM. The K event cursor selects cleanup,
-the next borrowed item, the entry length and the request to report a
-throw. Capturing length once defers new registrations until the next
-delivery. The first mutation run missed a write to the unused batch
-cursor after a capabilities notification. A direct cleanup test now
-checks that the cursor stays at zero.
+The dispatch cursor snapshots each array length while reading callback
+slots live. It requests a log on exception, releases the callback and
+continues with the next slot. The capability argument is built before
+looking up its array. Per-surface events look up and root the array
+first. Scratch Rust exposes the actual VM operations. The 32-step stock
+trace now feeds the dispatch cursor. A separate K trace exercises a
+throw, a hole, a later success and missing or failed event payloads.
+The direct comparison does not inject VM allocation failures.
 
-## Setup, typed data and native commands
+The baseline workload will query source signatures with the same
+compiled fixture and hit/miss order from optimized Rust and the full
+K binding. Record nine rotating Rust, repeat-control and K elapsed
+times and process peak resident bytes. Include table projection and
+output construction. No shipping decision follows from this sample.
 
-The API installation loop requests the two map objects, the listener
-array, shared function handles and the optional global allocation. A
-typed or raw VM buffer remains borrowed until K finishes copying it.
-The host supplies the original capabilities and terminal store, performs
-heap reads and writes, and holds opaque roots. All 19 surface and wire
-exports changed the trace or the process outcome when skipped and when
-a returned value was replaced. The byte trace agreed with the 148,930
-bytes observed in stock. All 160 sampled mutations were refused after
-the cursor test. Rustfmt required a space after the open range pattern
-in the setup adapter.
+## Nested wire traversal
 
-## Wire traversal and measurement plan
+The synchronous ABI retains six words per ancestor in a caller loan.
+An option consumes depth without acquiring a root. Lists and records
+save the current root and next child before any VM effect. The argument
+path zips a record with its declared fields. The reply path requests
+every declared field. Errors unwind in reverse order and request
+index or field context for replies only. A 398-word (3,184-byte)
+workspace holds the header and all 65 open containers. The visit at
+depth 65 must refuse before opening another. Breadth does not increase
+that workspace. All dynamic VM storage and Plan Debug rendering still
+belong to Rust. Unpublished reply bytes die with the failed call.
 
-Compare the same Plan-guided list decode and re-encode on the original
-VM and the K adapter. Also time one resize callback per dispatch on a
-registered surface. Prebuild the schema, VM and inputs, then measure
-2,000 operations of each workload separately in a fresh process. Rotate
-stock, repeat stock and K over nine samples. Check each checksum and
-record peak RSS including initialization. Use the medians for the ratio
-and the paired range for spread. The test includes VM overhead and ABI
-crossings. Neither result alone isolates K execution cost.
+The first focused conversion run passed 12 tests in each arm. The
+new trace checks nested option/list/record entry and exit, failure
+at several levels, two arguments, a failed push, the last frame and
+a short loan. The raw state loan is internal to the trusted binding.
+It must start zeroed and must only be resumed with a matching effect.
 
-The private formatting helpers in exact-num are joined in dependency
-order from the unchanged port. ShortestDebug uses mode 4. The Plan
-value formatter follows decoded columns without reconstructing the
-Rust enum. Error paths include the original name and array index.
-The notes replay initially returned LSR0102 for gr_HEX because the
-codec refers to the table in grants/sha256. Adding that unchanged
-sibling to the focused build resolved it. A first traversal mutation
-exposed a missing unwind check. All 40 traversal and 40 error-message
-faults were refused after extending the failed completion traces.
+## Independent archive
 
+The first provider comparison stopped with
+`AssertionError: ../../host/terminal/image.lsrk`. The current image and
+surface providers use TermKey and base_map_bytes. The group now vendors
+both providers, the declaration sibling and snapshot 007 table support
+unchanged. The remaining files come from the parent vendor directory.
+The archive compares each file byte for byte with its provider.
+The next run approved 946 sites, retained 420 runtime checks and passed
+30 cases on all three native arms and Wasm.
 
-## Retention and failure probes
+During the initial session mutation sweep, replacing the mapped lookup
+guard with true made a mutant repeatedly request the same operation.
+I stopped its native test process and excluded this sweep. The replay now
+bounds the expected effects per listener and requires a finish request.
 
-The first listener test kept the bucket in a Rust string. The K
-registration command now publishes the UTF-8 bytes and a separate
-presence bit. An empty string still identifies a specific surface.
-After removing a generation with both kinds of listener, the retained
-callback from the next generation runs exactly once. Stock and adapted
-counts at the three observation points were 111, 211 and 211.
+## Listener identifiers
 
-The initial registration run reported three survivors at
-`if slot==0xffffffff: return false`. Equal input and destination lengths
-had always left sufficient arena credit. A one-byte arena now has to
-refuse a two-byte name with no output change, followed by a successful
-two-byte retry. The initial Debug sample also missed the short
-destination boundary and invalid text or child ranges. Exact-fit and
-one-byte-short writes and invalid offsets now distinguish these cases.
-The eight final ledgers contain 320 refusals without a timeout. The
-private projects were compared byte for byte with their K inputs,
-including all imported siblings, before recording the hashes.
+The host now lends flat descriptors, spans, bytes and generation
+keys. K stores the bucket, VM slot and raw UTF-8 bytes after validating
+the complete ID. It projects the stable retirement and survivor
+partitions independently and rebases all offsets. The host can drop
+the prior loans before running any array deletions. The existing
+VM closure still binds the bucket, optional identifier and slot.
+The host currently reserves the original text length for each
+partition and truncates to K's result, so peak space can include
+three copies. Each loan must fit the u32 ABI. A cumulative listener
+registry above that bound still needs segmented storage.
 
-The linked example matched the 148,930-byte harvest plus the assertions
-on callback throws, reentry, held roots and diagnostic strings. A scratch
-control initially ran the prior executable and reached only 23 exports.
-Running the freshly linked executable reached all 24. Both skipping an
-export and discarding its result changed the answers or the exit status
-for every one. The root check derives its control list from the source.
+## Installing surface natives
 
-## Resize delivery and wire round trips
+tui_surface_setup selects the next installation effect, capacity,
+opcode and name. The host resolves the global object and reports whether
+it already has tui. K chooses whether to root that object or request
+creation. Setup completes only after all top-level methods are set.
+The binding retains external native registration and the thread-local
+context. A K trace checks both global branches, every key and capacity,
+the first invalid step and short key storage. The existing Object.keys
+vectors check the externally visible order.
 
-The 2,000-call trial was sensitive to scheduling. For wire conversion
-the repeated Rust median was 31% higher than the first. The recorded
-samples therefore use 20,000 calls per process. A resize calls one
-listener. Each round trip decodes an eight-number list and compares
-the re-encoded bytes. The harness also checks the VM root count on
-every iteration. The package and example use optimization level 3.
-Other crates retain Cargo's development settings. Both arms use the same
-VM, allocator and terminal dependencies. See bench.csv for all samples.
+The first property mutation run stopped before seeding with
+`kmutate: the command does not pass on the unchanged copy`. The
+focused replay reported `[LSR0010] mixing operator precedence classes
+requires explicit parentheses`. Grouping the shift in the test
+fixed it. The focused run then passed three tests per arm.
 
-The first 20,000-operation trial ran the measurement function in a
-separate scratch project. Median K times were 1.81 times Rust for
-resize and 1.55 times Rust for wire. That run reported 18,087,936
-bytes per child. The table below reports the subsequent end-to-end
-`./check.sh surface-bench` run. Both series agreed on all answers.
-The two stock runs also varied, especially on the wire workload.
-Input checksums were 20,000 for resize and 31,360,000 for wire.
+## Call and parser checks
 
-Surface used nine triples of 20,000 operations. Each child started a
-fresh VM. All checksums and retained root counts agreed. Times are
-medians in milliseconds. Each range compares paired samples against
-the first Rust run. RSS is median peak bytes in the same arm order.
+The generated stream now also compares listener identifier acceptance,
+offset, length, slot and exact bytes with the Rust UTF-8 loan. The
+existing checks cover three option parsers, signatures, wire string
+encoding and argument decoding. The signature and listener text checks
+share input bytes. The parent mutation harness uses its own focused
+provider set. For the group check the explicit frame mutations use
+the current terminal provider including the imported key record.
+The sample hashes include the actual focused sources and compiler pin.
 
-| Workload | Rust | Rust repeat | K | K/Rust medians | K/Rust range | Repeat/Rust range | Peak RSS |
-| --- | ---: | ---: | ---: | ---: | --- | --- | --- |
-| resize | 26.527 | 29.013 | 46.039 | 1.74 | 0.83 to 5.65 | 0.49 to 2.20 | 22,806,528 / 22,806,528 / 22,806,528 |
-| wire | 127.816 | 172.043 | 165.002 | 1.29 | 0.30 to 2.02 | 0.73 to 1.57 | 22,806,528 / 22,806,528 / 22,806,528 |
+## Runtime comparison
 
-The measurements include VM work and API crossings. Shared-host
-scheduling produced wide ranges even between Rust runs. Treat the
-higher K medians as observations on this host. Process RSS includes
-initialization and cannot isolate per-call allocation. Raw samples are
-in bench.csv.
+The first adapted build reported `error[E0597]: bytes does not live long
+enough` at register_named_external_native. Ibex keeps the module name
+as a static Rust string. The shim now checks K's bytes against that
+permanent binding before registration. With this fix the live harvest
+matched the stock output byte for byte. It includes a nested record in
+a list with an optional UTF-8 field, schema truncation, missing fields
+and bad elements. A listener deletes a later slot and appends one while
+the array is running. The observed callback digits were 13, 13134,
+13134. Two thrown values produced matching stack reports. Disposal
+prevented a third delivery. The host checks root depth after each call.
+
+## Sampled mutations
+
+The final six focused samples ran in subsets with 40 changes each.
+The driver checked each staged input against its sources before
+writing [the sample hashes and counts](mutations.json). Of the 240
+changes, 237 were rejected. The three survivors in
+[mutation-survivors.tsv](mutation-survivors.tsv) select identical
+integer results at zero, u32::MAX or saturation to u64::MAX.
+An earlier 40-change sample on the shorter frames module had four
+survivors as described in the parent table. It is superseded by the
+sample on the expanded module. These samples cover a fraction of all
+possible edits.
+
+## Initial timing and memory baseline
+
+The initial samples used the first compiled terminal contract. The first
+surface commit retains that run in bench.csv. The current file records
+the new storage measurement below.
+The loop visits all names plus three extra keys and folds the parameter
+and result IDs into a checksum. The 27 process runs returned the same
+checksum. The crate and benchmark executable used opt-level 3, with
+the rest of the workspace on the development profile. Laser used
+release and Lean. The K measurement includes fresh table projection
+and checked bindings on every lookup.
+
+| Arm | Median ms per 200,000 | Range ms | Median peak RSS bytes |
+| --- | ---: | ---: | ---: |
+| Rust | 30.14 | 21.21–46.63 | 36,175,872 |
+| Rust repeat | 27.32 | 22.20–46.81 | 36,175,872 |
+| K with binding | 243.69 | 130.16–390.69 | 36,175,872 |
+
+The median paired K/Rust ratio was 8.22, ranging from 2.79 to 15.60.
+The repeat/Rust ratios ranged from 0.48 to 1.78. These are noisy
+wall times on a shared host. Every K sample lost its pair. Peak RSS
+includes contract compilation and cannot isolate lookup allocation.
+The adapter currently materializes all source names and parameter IDs
+even on an early hit. Borrowing those columns for a plan generation
+would require the plan owner to manage their lifetime. No integrated
+throughput or replacement claim follows from this workload.
+
+## Initial verification and ownership
+
+The group check validated 19 provider files. The final archive
+approved 966 sites and kept 431 checks. All 32 cases passed on each
+of O3, ASan/UBSan, Pilot and Wasm. The stock harvest matched the 251
+vector assertions. Seven million generated comparisons passed. All
+38 targeted faults failed a replay test. The 15 stock test names
+matched the adapted 15. The default tests called 15 K exports. The
+live harness covered all 16 including the mount filter and refused
+all 16 per-entry bypasses. See [evidence](evidence.json).
+
+The parent replay passed 82 cases per native arm. Running the parent's
+groups.joined with the root argument set to None built the seven-group
+archive and passed 78 joint probes per native arm and 78 on Wasm.
+This validates the join against the parent's existing vendors. It
+does not run all sibling checks. Its stale provider comparison still
+needs the lead's update. No Rust files were changed in the reference.
+The network feature tests were outside the offline default run.
+
+Both rows remain partial at rung 2. See [blockers](BLOCKERS.md).
+The absence of a reverse dependency was checked with locked offline
+Cargo metadata. No other crate's test suite can count at this pin.
+
+## Shared surface rows
+
+The baseline on compiler 3214567e49 passed 32 cases per arm, 251
+assertions, seven million generated comparisons, 38 seeded faults and
+15 tests on both Cargo packages. The first owner draft passed the
+reduced stock comparison. A control-generator error omitted the logs
+argument after tuple types. Rust reported E0061 for both mapped event
+functions. Matching the entire argument list fixed that error. The
+first allocation test starved both the text and row arenas. A mutant
+ignoring the failed text insertion could still fail the subsequent
+row append. Giving one arena spare room at a time detected that fault.
+
+The final surface session stores numeric roots, listener rows, names
+and generations. A reentrant native call receives a snapshot. Retirement
+selects a deletion batch with the existing partition operations and
+compacts live rows and byte ranges before any VM deletion. JS arrays
+stay live so an unsubscribe during the first callback affects a later
+slot. The exposed callback tags select a capability, geometry or
+acknowledgment projection. The same generated session type handles
+call-local frames, text and log records and the pre-coercion snapshot
+of a live typed array. An external callback is represented as one
+channel to the host. See NOTES.md for the missing lifetime operations.
+
+Each of the ten public entries can be switched independently to the
+unchanged Rust module after a real K mount call. The control checks the
+binding trace for that entry. A separate control replaces each generated
+return after successful execution, and requires a changed observation or
+process failure. The omitted-call check also runs for every binding.
+The control binary is separate from the stock and adapted default suites.
+
+The registry sample refused 32 of 40 edits in the initial sweep.
+Two more were rejected when replayed with a two-byte ID arena and a
+retire-before-install case. Six edits leave all reachable observations
+unchanged. In particular stride metadata is discarded after copying
+the validated bytes, so it has no independent behavioral claim. The
+other six modules retain their recorded hashes and pin. The frame
+sample predates the lead's terminal refresh. The refreshed providers
+match the previously vendored group copies byte for byte.
+
+## Shared wire rows
+
+The wire owner stores each source name in TuiText and each source
+descriptor in a TuiSourceSignatureRow, then projects the columns
+expected by tui_signature. Branch order still comes from the Rust
+Plan's source table. One schema lookup creates a fresh session. The
+decoder transfers its checked projections into typed nodes and a byte
+arena. An eight-word VM request is all the host retains from the walk.
+K reconstructs the scalar walk scratch from TuiValueTraversalRow and
+TuiRootFrameRow, calls the same tested transition function, saves
+the next child and releases finished frames. Both property directions
+use the published callback request. Reply bytes remain in K until a
+successful finish. An exception discards the session.
+
+The argument mismatch path now decodes the original bytes with Plan's
+K reader, locates the node by the same breadth-first ordering as
+tui_args and renders it with the unchanged Plan Debug formatter.
+The host supplies the exception value string from Ibex. K emits
+parse errors, type names, paths, arity and diagnostic text. The
+generator compares the K diagnostic with Rust for every argument input.
+The default call-site probes still compare the actual VM observations.
+
+The first standalone link failed on duplicate laser_base_validate.
+After making the formatter helpers local, the combined link exposed
+a second duplicate, laser_tui_text_create. The driver now checks that
+each native owner exports only the generated host methods and that
+the formatter exports only laser_tui_wire_message. The linked VM
+observations then matched all the committed vectors and live traces.
+This check depends on nm and objcopy on the current host.
+
+The transport sample initially refused 35 of 40 edits. A separate
+test with two-byte text and output arenas exercises exhaustion,
+rollback, empty strings at the end of a loan and repeated loading.
+It rejects all five remaining changes, trying each location where
+the edited token occurs more than once. Two of three surviving
+message edits failed with a one-byte queue and destination. The
+last change visits a guaranteed empty child span for scalar values.
+The initial report failed because two dependencies have the basename
+text.lsrk. The formatter report now verifies the exact concatenated
+input, which includes both files, against the source bytes. The
+conversion sweep refused all 40 mutations on the private walk helper
+and its companion functions. All sample hashes include the original
+pin and test input. The six old samples were preserved until the
+conversion source changed.
+
+## Signature benchmark after the storage change
+
+The nine rotating triplets in [bench.csv](bench.csv) returned identical
+checksums for 200,000 source queries per process. Conditions follow
+the initial measurement. The lookup now includes a generated owner,
+text and signature storage, column projection and lookup.
+
+| Arm | Median ms | Range ms | Median peak RSS bytes |
+| --- | ---: | ---: | ---: |
+| Rust | 31.79 | 20.58–80.67 | 36,175,872 |
+| Rust repeat | 56.39 | 30.89–94.70 | 36,175,872 |
+| K with binding | 402.48 | 188.58–663.71 | 36,175,872 |
+
+The median paired K/Rust ratio was 11.44, ranging from 5.73 to
+17.64. The repeat/Rust ratio was 1.66, ranging from 0.62 to 2.98.
+The host was busy and the baseline varied substantially. Every K
+sample lost its pair. The host still needs a stable Plan generation
+handle to amortize table construction.
+
+## Integrated call controls
+
+The independent runtime check reached 40 generated bindings. Discarding
+the result of each binding after a successful return changed an answer
+or caused a failure. The ten public-entry substitutions invoke K and
+then enter the stock Rust module. The control checks the expected
+binding set for that specific entry. Another pass poisons results only
+within the selected entry, so calls made through other paths cannot
+hide an unused answer. No extra module enters the adapted default test
+binary.
+
+One full run stopped during substituted-return tracing with
+`FileNotFoundError` on `calls/substituted`. No marker was present in
+that probe directory. The cause was not established. Replaying all
+40 substitutions on that same executable succeeded. The driver now
+reports the binding, process status, stderr and observed calls if
+a marker is missing. The run without a marker gets no credit.

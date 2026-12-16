@@ -1,0 +1,119 @@
+{
+  "group": "controllers",
+  "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "rust": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
+  "combined": "../evidence.json",
+  "replay": [
+    {
+      "command": "laser test $TMPDIR/signature.lsrk --json",
+      "per_arm": 3,
+      "arms": [
+        "native-o3",
+        "native-asan-ubsan",
+        "pilot"
+      ]
+    },
+    {
+      "command": "laser test $TMPDIR/frames.lsrk --json",
+      "per_arm": 8,
+      "arms": [
+        "native-o3",
+        "native-asan-ubsan",
+        "pilot"
+      ]
+    },
+    {
+      "command": "laser test $TMPDIR/session.lsrk --json",
+      "per_arm": 4,
+      "arms": [
+        "native-o3",
+        "native-asan-ubsan",
+        "pilot"
+      ]
+    },
+    {
+      "command": "laser test $TMPDIR/conversion.lsrk --json",
+      "per_arm": 12,
+      "arms": [
+        "native-o3",
+        "native-asan-ubsan",
+        "pilot"
+      ]
+    },
+    {
+      "command": "laser test $TMPDIR/properties.lsrk --json",
+      "per_arm": 3,
+      "arms": [
+        "native-o3",
+        "native-asan-ubsan",
+        "pilot"
+      ]
+    },
+    {
+      "command": "laser test $TMPDIR/args.lsrk --json",
+      "per_arm": 2,
+      "arms": [
+        "native-o3",
+        "native-asan-ubsan",
+        "pilot"
+      ]
+    }
+  ],
+  "units": {
+    "sources": [
+      "controllers/events.lsrk",
+      "controllers/creation.lsrk",
+      "controllers/captions.lsrk",
+      "controllers/route.lsrk",
+      "controllers/walk.lsrk",
+      "controllers/notes.lsrk",
+      "controllers/describe.lsrk",
+      "controllers/registration.lsrk"
+    ],
+    "per_arm": 22,
+    "wasm": 22,
+    "arms": [
+      "native-o3",
+      "native-asan-ubsan",
+      "pilot"
+    ],
+    "approved": 736,
+    "residual": 349
+  },
+  "mutation_samples": {
+    "events": {
+      "sampled": 40,
+      "refused": 40
+    },
+    "creation": {
+      "sampled": 40,
+      "refused": 40
+    },
+    "captions": {
+      "sampled": 40,
+      "refused": 40
+    },
+    "route": {
+      "sampled": 40,
+      "refused": 40
+    },
+    "walk": {
+      "sampled": 40,
+      "refused": 40
+    },
+    "notes": {
+      "sampled": 40,
+      "refused": 40
+    },
+    "describe": {
+      "sampled": 40,
+      "refused": 40
+    },
+    "registration": {
+      "sampled": 40,
+      "refused": 40
+    }
+  }
+}

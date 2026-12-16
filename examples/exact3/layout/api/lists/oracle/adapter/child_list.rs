@@ -114,8 +114,9 @@ fn run_raw(
         .unwrap();
         match reply >> 32 {
             1 => {
-                let cap = lists_k::abi_trace::grow(a.len(), a.len().max(64) * 2);
-                assert!(cap <= u32::MAX as usize, "child list exhausted");
+                // A K slice holds at most u32::MAX words; refuse only past it.
+                let cap = lists_k::abi_trace::grow(a.len(), (a.len().max(64) * 2).min(u32::MAX as usize));
+                assert!(cap > a.len() && cap <= u32::MAX as usize, "child list exhausted");
                 a.resize(cap, 0);
             }
             _ => return reply,
@@ -453,8 +454,8 @@ impl From<Vec<PlacedChild>> for ChildList {
             if la_lists_from_vec(&mut a, &mut list.state, &words).unwrap() {
                 break;
             }
-            let cap = lists_k::abi_trace::grow(a.len(), a.len().max(64) * 2);
-            assert!(u32::try_from(cap).is_ok(), "child list exhausted");
+            let cap = lists_k::abi_trace::grow(a.len(), (a.len().max(64) * 2).min(u32::MAX as usize));
+            assert!(cap > a.len() && u32::try_from(cap).is_ok(), "child list exhausted");
             a.resize(cap, 0);
         }
         list

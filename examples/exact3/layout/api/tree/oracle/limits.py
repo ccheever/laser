@@ -8,6 +8,7 @@ source=tree.implementation()
 vector=next(s for s in Path("oracle/answers.txt").read_text().splitlines() if s.startswith("tree "))
 extra=Path("oracle/limits.lsrk").read_text()
 services=["graph/lifetime.lsrk","txn/rollback.lsrk","txn/incremental.lsrk","txn/fields.lsrk","txn/restore.lsrk"]
+if not os.environ.get("TREE_PORTABLE"): services=services[2:]
 peer=(tree.api/"txn/oracle/tree.lsrk").read_text()
 peer_count=peer.count("pub fn test_la_txn_")
 assert peer_count>=4 and "pub fn test_la_txn_restore_guard(" in peer

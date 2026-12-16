@@ -1,6 +1,6 @@
 from "types.lsrk" import SesRequest, SesCompletion
 from "carriers.lsrk" import ses_carrier_engine
-from "transport.lsrk" import ses_under_root
+from "transport.lsrk" import ses_under_root, SesTransportRoot, SesTransportCursor
 
 @export_abi
 pub fn ses_origin_wait(launch: bool) -> u64:
@@ -39,9 +39,13 @@ pub fn ses_origin_start(sources, module: bool) -> u32:
 	if module: return 2
 	return 1
 
+// 4 requests destination resolution. Transport then asks for a
+// canonical root (3), another page (2) or decides containment (1/0).
 @export_abi
-pub fn ses_origin_root(default_path, resolved: bool, root, path: Slice[u8]) -> bool:
-	return default_path or (resolved and ses_under_root(root:, dir: path))
+pub fn ses_origin_root(edit scan: SesTransportRoot, default_path: bool, phase: u32, root, path: Slice[u8], root_end, path_end: bool) -> u32:
+	if default_path: return 1
+	if phase==0: return 4
+	return ses_under_root(edit scan:, root:, dir: path, root_end:, dir_end: path_end, available: phase==1)
 
 // Start with parent preparation or the supplied session operation.
 // 1 parent, 2 ignore, 3 prepare, 4 start_reading, 5 receive, 6 pump,
@@ -64,6 +68,13 @@ pub fn ses_origin_pump(edit q: SesRequest, c: SesCompletion) -> bool:
 	if c.status!=0:
 		q.op=0
 		q.payload=c.payload
+		if c.status==2:
+			// Host refusal. Directory/ignore wrap the I/O text, prepare
+			// propagates it and the writer supplies typed start refusals.
+			if op<=2: q.payload=6
+			else if op==3: q.payload=30
+			else if op==5: q.payload=11
+			else: q.payload=31
 	else if op==5:
 		// Collected and timeout pump. Other messages consume a receive.
 		if c.payload==2: q.op=5

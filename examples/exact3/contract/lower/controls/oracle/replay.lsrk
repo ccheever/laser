@@ -70,3 +70,17 @@ pub fn test_cl_controls_child_end() -> bool:
   q[18]=36
   q[23]=9
   return not cl_controls_valid(q.as_slice())
+
+pub fn test_cl_controls_picker_parts() -> bool:
+  facets no_gc, fuel
+  var counts: FixedArray[u64,4]=fixed_new()
+  var dst: FixedArray[u8,5]=fixed_new()
+  if cl_controls_accept_part(list: b" A ", final_part: false, edit dst: dst.as_mut_slice(), edit state: counts.as_mut_slice())!=3: return false
+  if counts[0]!=2 or counts[1]!=1 or counts[2]!=2 or counts[3]!=0 or dst[0]!=97: return false
+  if cl_controls_accept_part(list: b" B ,c", final_part: false, edit dst: dst.as_mut_slice(), edit state: counts.as_mut_slice())!=4: return false
+  if counts[0]!=5 or counts[1]!=4 or counts[2]!=3 or counts[3]!=1 or dst[1]!=98: return false
+  counts[0]=0xffffffff
+  if cl_controls_accept_part(list: b"a", final_part: true, edit dst: dst.as_mut_slice(), edit state: counts.as_mut_slice())!=1: return false
+  if counts[1]!=0x100000000: return false
+  if cl_controls_accept_part(list: b"\xff", final_part: false, edit dst: dst.as_mut_slice(), edit state: counts.as_mut_slice())!=CL_NONE: return false
+  return cl_controls_accept_part(list: b"123456", final_part: true, edit dst: dst.as_mut_slice(), edit state: counts.as_mut_slice())==CL_NONE

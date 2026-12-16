@@ -1,0 +1,13 @@
+pub fn test_gm_zero_order() -> bool:
+	for i in 0..<2:
+		for j in 0..<2:
+			let a=f32_from_bits(i<<31)
+			let b=f32_from_bits(j<<31)
+			var low=(i|j)<<31
+			var high=(i&j)<<31
+			if GM_RIGHT_TIE:
+				low=j<<31
+				high=j<<31
+			if f32_to_bits(gm_min(a:, b:))!=low: return false
+			if f32_to_bits(gm_max(a:, b:))!=high: return false
+	return true

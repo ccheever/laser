@@ -20,7 +20,7 @@ def prepare():
     harvest += "\n" + Path("oracle/retire.rs").read_text()
     harvest += "\n" + Path("serve/oracle/stub_live.rs").read_text()
     for probe in ("live","wire_live"):
-        harvest += "\n" + Path("surface/oracle",probe+".rs").read_text()
+        harvest += "\n" + Path("controllers/oracle",probe+".rs").read_text()
     assert harvest.count("    native_errors();") == 1
     harvest = harvest.replace("    native_errors();","    native_errors();\n    retirement_trace();\n    surface_lifetime();\n    wire_live();\n    serve_stub_live();")
     (crate / "examples/harvest.rs").write_text(harvest)

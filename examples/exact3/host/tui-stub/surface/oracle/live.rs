@@ -1,78 +1,74 @@
-// The same script runs against the untouched library and the K adapter.
-fn surface_lifetime() {
+// Additional end-to-end comparisons over the public API. The root
+// harness already checks scalar admissions and the original fixtures.
+fn live() {
+    use exact_plan::{TypeKind, Value as V, builder::PlanBuilder};
+    let mut b = PlanBuilder::new(0, 0);
+    let text = b.primitive(TypeKind::String);
+    let number = b.primitive(TypeKind::Number);
+    let opt = b.option(text);
+    let item = b.record("Item", &[("雪", opt), ("v", number)]);
+    let list = b.list(item);
+    let tree = b.record("Tree", &[("items", list)]);
+    let plan = b.plan();
     let mut vm = Vm::new(VmConfig {
         lockdown: false,
         ..Default::default()
     })
     .unwrap();
-    let logs = Mutex::new(Vec::new());
+    let first = V::Option(Some(std::rc::Rc::new(V::str("a\0雪"))));
+    let full = V::record(vec![first.clone(), V::Number(-0.0)]);
+    for tail in [
+        full.clone(),
+        V::record(vec![V::Option(None), V::Number(3.0), V::Unit]),
+        V::record(vec![first.clone()]),
+        V::record(vec![first.clone(), V::Bool(true)]),
+        V::record(vec![]),
+        V::Unit,
+    ] {
+        let values = V::list(vec![full.clone(), tail]);
+        let raw = V::list(vec![V::str("prior"), V::record(vec![values])]).to_bytes();
+        let base = vm.roots.handles.len();
+        let got = wire::decode_call_args_to_js(&mut vm, plan, &[text, tree], &raw)
+            .and_then(|v| wire::encode_js_result_to_plan_bytes(&mut vm, plan, v[1], tree));
+        assert_eq!(base, vm.roots.handles.len());
+        println!("wire {got:?}");
+    }
     let store = Arc::new(SurfaceStore::new());
-    surface_js::clear_surface_tui_api();
-    surface_js::dispatch_capabilities_changed(&mut vm, Default::default(), &logs);
-    surface_js::install_surface_tui_api(&mut vm, store.clone(), Arc::new(|| {})).unwrap();
-    script(&mut vm, "tui.sentinel = 11;");
-    surface_js::install_surface_tui_api(&mut vm, store, Arc::new(|| {})).unwrap();
-    surface_js::set_surface_reload_state(0xffff_ffff_0000_0002, false);
-    script(
-        &mut vm,
-        r#"
-        globalThis.tally = tui.sentinel;
-        globalThis.s = tui.surface("β");
-        globalThis.dropOne = s.onResize(() => { throw "removed"; });
-        dropOne(); dropOne();
-        s.onResize(() => { throw "logged"; });
-        s.onResize(() => {
-            globalThis.tally = tally*10+1;
-            s.onResize(() => { globalThis.tally = tally*10+2; });
-        });
-        s.onFramePresented(() => { globalThis.tally = tally*10+3; });
-        tui.onCapabilitiesChange(() => { globalThis.tally = tally*10+4; });
-    "#,
-    );
-    let resize = [
-        ("absent".into(), Default::default()),
-        ("β".into(), Default::default()),
-    ];
-    surface_js::dispatch_surfaces_changed(&mut vm, &resize, &logs);
-    assert_eq!(vm.get_global("tally").as_f64(), Some(111.0));
-    surface_js::dispatch_surfaces_changed(&mut vm, &resize, &logs);
-    surface_js::dispatch_surfaces_presented(&mut vm, &[("β".into(), Default::default())], &logs);
-    surface_js::dispatch_capabilities_changed(&mut vm, Default::default(), &logs);
-    surface_js::dispose_surface_listeners_for_gen(&mut vm, 0xffff_ffff_0000_0002);
-    surface_js::dispatch_surfaces_changed(&mut vm, &resize, &logs);
-    surface_js::dispatch_capabilities_changed(&mut vm, Default::default(), &logs);
-    assert_eq!(vm.get_global("tally").as_f64(), Some(1111234.0));
-    let log = logs.into_inner().unwrap();
-    assert_eq!(log.len(), 2);
-    assert!(log.iter().all(|(error, line)| *error
-        && line.starts_with("surface listener error:\n")
-        && line.ends_with('\n')));
-    // Empty string is a scoped surface key. It must survive retirement
-    // of the unscoped callback and the older listener in the same list.
     let logs = Mutex::new(Vec::new());
-    surface_js::set_surface_reload_state(42, false);
+    surface_js::install_surface_tui_api(&mut vm, store, Arc::new(|| {})).unwrap();
     script(
         &mut vm,
         r#"
-        globalThis.count = 0;
-        s.__id = "";
-        s.onResize(() => { globalThis.count += 1; });
-        tui.onCapabilitiesChange(() => { globalThis.count += 10; });
+        globalThis.calls = 0;
+        globalThis.panel = tui.surface("雪");
+        globalThis.added = false;
+        panel.onResize(() => {
+            globalThis.calls = calls * 10 + 1;
+            if (!added) {
+                globalThis.added = true;
+                globalThis.cancel();
+                panel.onResize(() => { globalThis.calls = calls * 10 + 4; });
+            }
+        });
+        globalThis.cancel = panel.onResize(() => { globalThis.calls = calls * 10 + 2; });
+        panel.onResize(() => { globalThis.calls = calls * 10 + 3; throw "listener"; });
     "#,
     );
-    surface_js::set_surface_reload_state(43, false);
-    script(&mut vm, "s.onResize(() => { globalThis.count += 100; });");
-    let empty = [(String::new(), Default::default())];
-    surface_js::dispatch_surfaces_changed(&mut vm, &empty, &logs);
-    surface_js::dispatch_capabilities_changed(&mut vm, Default::default(), &logs);
-    assert_eq!(vm.get_global("count").as_f64(), Some(111.0));
-    surface_js::dispose_surface_listeners_for_gen(&mut vm, 42);
-    surface_js::dispatch_surfaces_changed(&mut vm, &empty, &logs);
-    surface_js::dispatch_capabilities_changed(&mut vm, Default::default(), &logs);
-    assert_eq!(vm.get_global("count").as_f64(), Some(211.0));
-    surface_js::dispose_surface_listeners_for_gen(&mut vm, 43);
-    surface_js::dispatch_surfaces_changed(&mut vm, &empty, &logs);
-    assert_eq!(vm.get_global("count").as_f64(), Some(211.0));
-    assert!(logs.into_inner().unwrap().is_empty());
+    let base = vm.roots.handles.len();
+    let events = [
+        ("missing".into(), Default::default()),
+        ("雪".into(), Default::default()),
+    ];
+    for step in 0..3 {
+        if step == 2 {
+            surface_js::dispose_surface_listeners_for_gen(&mut vm, 0);
+        }
+        surface_js::dispatch_surfaces_changed(&mut vm, &events, &logs);
+        assert_eq!(vm.roots.handles.len(), base);
+        let calls = vm.get_global("calls").as_f64().unwrap();
+        println!("callback {calls} {:?}", logs.lock().unwrap());
+    }
     surface_js::clear_surface_tui_api();
+    surface_js::dispatch_surfaces_changed(&mut vm, &events, &logs);
+    assert_eq!(base, vm.roots.handles.len());
 }

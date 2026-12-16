@@ -1,0 +1,87 @@
+// Merge into a separate loan, retaining only the winning row for equal
+// keys. No address in the old directory is published to a batch.
+fn sm_merge(old, changes: Slice[u8], edit stage: Slice[u8]) -> SapiResult:
+	facets no_gc, fuel
+	var i: u32=0
+	var j: u32=0
+	var p: u32=0
+	while i<old.len or j<changes.len:
+		var take_old=j==changes.len
+		if i<old.len and j<changes.len:
+			let a=sapi_entry(data: old, pos: i)
+			let b=sapi_entry(data: changes, pos: j)
+			let x=old.tail(a.key)
+			let y=changes.tail(b.key)
+			let order=sapi_compare(a: x.take(a.value-a.key), b: y.take(b.value-b.key))
+			take_old=order<0
+			if order==0: i=a.next
+		if take_old:
+			let a=sapi_entry(data: old, pos: i)
+			let tail=old.tail(i)
+			if a.next-i>stage.len-p: return sapi_result(SAPI_FULL)
+			p=sapi_copy(edit dst: stage, pos: p, src: tail.take(a.next-i))
+			i=a.next
+		else:
+			let b=sapi_entry(data: changes, pos: j)
+			if not b.deleted:
+				let tail=changes.tail(j)
+				if b.next-j>stage.len-p: return sapi_result(SAPI_FULL)
+				p=sapi_copy(edit dst: stage, pos: p, src: tail.take(b.next-j))
+			j=b.next
+	return SapiResult(status: 0, detail: as_u64(p), recorded: 0)
+
+fn sm_apply(edit reg: SmRegistry, edit db: Slice[u8], pos: u32, batch: SapiBatch, changes: Slice[u8], edit stage: Slice[u8]) -> SapiResult:
+	facets no_gc, fuel
+	if batch.status!=0: return SapiResult(status: batch.status, detail: batch.detail, recorded: 0)
+	let start=sm_start(db:, pos:)
+	let end=sm_after(db:, pos:)
+	var size: u32=0
+	if true:
+		let tail=db.tail(start)
+		let result=sm_merge(old: tail.take(end-start), changes: changes.take(batch.used), edit stage:)
+		if result.status!=0: return result
+		size=as_u32(result.detail)
+	if size>db.len-(reg.used-(end-start)): return sapi_result(SAPI_FULL)
+	reg.used=sapi_resize(edit data: db, used: reg.used, start:, end:, size:)
+	let bytes=sapi_copy(edit dst: db, pos: start, src: stage.take(size))
+	let length=sapi_word(edit dst: db, pos: pos+20, n: size)
+	return sapi_result(0)
+
+fn sm_commit(edit reg: SmRegistry, edit db: Slice[u8], leases: Slice[u64], token: u64, batch: SapiBatch, changes: Slice[u8], durability: u32, edit stage: Slice[u8]) -> SapiResult:
+	facets no_gc, fuel
+	let s=sm_slot(leases:, token:)
+	if token==0 or s==leases.len or leases[s+3]%4==2: return sapi_result(SAPI_BUSY)
+	let id=leases[s+1]
+	if sm_pinned(leases:, id:): return sapi_result(SAPI_BUSY)
+	let pos=sm_location(reg:, db:, id:)
+	let current=db.read_u64_le(pos+8)
+	if leases[s+2]!=current: return SapiResult(status: SAPI_SUPERSEDED, detail: leases[s+2], recorded: current)
+	return sm_apply(edit reg:, edit db:, pos:, batch:, changes:, edit stage:)
+
+// The empty callback ran without a lease. A competing creation invalidates
+// its decision, even a rejection. Return phase 2 for a second admission.
+fn sm_finish(edit reg: SmRegistry, edit db: Slice[u8], edit leases: Slice[u64], path: Slice[u8], pending: SmHandle, decision: u32, batch: SapiBatch, changes: Slice[u8], edit stage: Slice[u8]) -> SmHandle:
+	facets no_gc, fuel
+	var h=pending
+	if pending.phase==1:
+		if sm_find(reg:, db:, path:)!=reg.used: return sm_begin(edit reg:, edit db:, edit leases:, path:)
+		if decision==SAPI_REJECT: return sm_error(0)
+		h=sm_acquire(edit reg:, edit db:, edit leases:, path:, requested: 0, next: true, pending: true)
+		if h.status!=0: return h
+	let slot=sm_slot(leases:, token: h.token)
+	if h.phase!=2 or slot==leases.len or leases[slot+3]%4!=2 or leases[slot+4]!=0: return sm_error(SAPI_BUSY)
+	let pos=sm_location(reg:, db:, id: leases[slot+1])
+	if decision==SAPI_REJECT:
+		let closed=sm_close(edit leases:, token: h.token)
+		return sm_error(0)
+	if decision==SAPI_COMMIT:
+		let r=sm_apply(edit reg:, edit db:, pos:, batch:, changes:, edit stage:)
+		if r.status!=0:
+			let closed=sm_close(edit leases:, token: h.token)
+			if pending.phase==1:
+				let erased=sm_destroy(edit reg:, edit db:, leases:, path:)
+			return sm_error(r.status)
+	let end=sm_write64(edit db:, offset: pos+8, value: h.epoch)
+	leases[slot+3]=leases[slot+3]-1
+	h.phase=0
+	return h

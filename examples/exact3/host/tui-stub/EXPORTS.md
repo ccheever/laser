@@ -20,16 +20,22 @@ needed to consume these rows.
 
 ## Live surface and wire consumers
 
-surface/creation.lsrk projects TuiSurfaceJsContextRow into five session
+The group's surface/storage/registry.lsrk and transport.lsrk use the
+same defining siblings. TuiRegistry retains listener spans, callback
+roots and frame bytes. TuiWire owns the transaction's signature and
+traversal tables. The combined check exercises the lead controllers and
+these generated sessions with the same VM assertions.
+
+controllers/creation.lsrk projects TuiSurfaceJsContextRow into five session
 words. They hold generation, staging and the three VM root indices for
-listeners, methods and unsubscribe. surface/events.lsrk uses the named
+listeners, methods and unsubscribe. controllers/events.lsrk uses the named
 TuiSurfaceListenerRow request to select each callback. Registration
 retains a two-word header with the bucket code and presence bit and a
 separate byte loan from TuiText. This preserves a scoped empty name
-through disposal. The array slot is published after successful insertion. surface/route.lsrk
+through disposal. The array slot is published after successful insertion. controllers/route.lsrk
 copies a validated TuiSurfaceBytesRow before the VM buffer loan ends.
 The terminal store owns the accepted frame until its last reader leaves.
-surface/walk.lsrk uses TuiValueTraversalRow. The active call retains the
+controllers/walk.lsrk uses TuiValueTraversalRow. The active call retains the
 child cursor, bound, input and schema offsets, next depth and capacity.
 A failed child resumes its parent for error decoration and root cleanup.
 

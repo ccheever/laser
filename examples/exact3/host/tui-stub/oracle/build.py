@@ -11,11 +11,43 @@ from groups import combine, inventory, members
 from sources import MODULES, VENDORS, implementation, production
 
 
+def scalar_entry(code):
+    # The group's private stack walker shares a name with the lead's
+    # scalar export. The latter is part of the installed Rust ABI.
+    return code.replace("fn tui_wire_walk(edit w:", "fn tui_wire_cursor(edit w:")
+
+
+def storage():
+    """Surface's two owners and its diagnostic formatter, in dependency order."""
+    from runpy import run_path
+    folder = Path("surface/storage")
+    if not folder.is_dir():
+        return []
+    parts = []
+    for path in run_path("surface/oracle/transport.py")["FORMAT"]:
+        # The Plan snapshot includes five files from the same decimal
+        # formatter. The newer records module appends NumAction.
+        if path.name.startswith("num_") and Path("vendor/num").is_dir():
+            provider = Path("vendor/num") / path.name.removeprefix("num_")
+            if not provider.read_bytes().startswith(path.read_bytes()):
+                raise ValueError(f"{path} differs from {provider}")
+        else:
+            parts.append(path.read_text())
+    for name in ("registry", "transport", "messages"):
+        code = (folder / (name + ".lsrk")).read_text()
+        # The two adapters have distinct internal algorithms for
+        # traversal and formatting. Retain the public scalar names.
+        parts.append(code.replace("tui_wire_walk(", "tui_wire_cursor(")
+                     .replace("tui_wire_kind(", "tui_wire_value_kind(")
+                     .replace("tui_wire_debug(", "tui_wire_value_debug("))
+    return parts
+
+
 def stage(out):
     groups, _ = inventory()
     # production() already joins the original reload and surface modules
     # and their providers, including the private terminal declarations.
-    parts = [production()]
+    parts = [scalar_entry(production())]
     included = {Path(p).resolve() for p in VENDORS}
     included.update(implementation(key).resolve() for key in MODULES)
     if Path("vendor/num").is_dir():
@@ -34,6 +66,11 @@ def stage(out):
             if canonical not in included:
                 parts.append(path.read_text())
                 included.add(canonical)
+
+    if Path("controllers").is_dir():
+        from surface_units import sources
+        parts.extend(p.read_text() for p in sources())
+    parts.extend(storage())
 
     # Keep live imports. K rejects unused imports, so include the
     # published modules that have no consumer as source in the entry.

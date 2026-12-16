@@ -1,8 +1,11 @@
 # exact-tui-stub ownership and build order
 
 [GROUPS.tsv](GROUPS.tsv) assigns the 19 files at fa6a2bcc once each.
-The lead records reload in the root coverage table, surface in
-surface/coverage.csv and serve in serve/coverage.csv. Kernel, build, worker and driver are ready
+The lead records reload in the root coverage table and serve in
+serve/coverage.csv. The surface lane owns surface/ and its coverage
+table. The lead's separate controllers/coverage.csv records the same
+two Rust paths against the alternate adapter. Count the strongest
+verified result once per path. Kernel, build, worker and driver are ready
 for staffing. Each group has an independent check and evidence. The
 root run verifies the complete coverage partition and exercises the
 joint archive in the scratch Cargo package. The ownership descriptions
@@ -36,7 +39,13 @@ The default is its top-level K sources in name order. The original replay
 combines reload and surface. Each also tests its additional controllers.
 Stage the six unchanged num modules in oracle/surface_units.py order
 for shortest decimal formatting and include the shared siblings from
-that manifest. The five further probes run separately. Add the serve
+that manifest. Include surface/storage/{registry,transport,messages}.lsrk, the
+group's Plan debug and formatting providers and the eight controllers
+listed in oracle/surface_units.py. Check the duplicate numeric modules
+against the shared provider. The latter appends NumAction. In scratch,
+give the group's private walk, debug and kind functions distinct names
+to preserve the exported controller ABI. Include the 13 storage cases
+in the joint test. The five further probes run separately. Add the serve
 controllers from oracle/serve_units.py and stage their five sibling files
 before building the joined archive. Use the same entry for the three K
 arms and Wasm, including the eight additional serve cases.

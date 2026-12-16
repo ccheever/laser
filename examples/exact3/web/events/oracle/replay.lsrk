@@ -1285,6 +1285,9 @@ pub fn test_web_events_focus_view() -> bool:
 	if web_focus_next(nodes: n.as_slice(), bindings: b.as_slice(), strs: s.as_slice(), code: b"", text: b"go", aliases: a.as_slice(), names: b"", id: b"go", prop: 7, start: 1)!=3: return false
 	if web_focus_next(nodes: n.as_slice(), bindings: b.as_slice(), strs: s.as_slice(), code: b"", text: b"go", aliases: a.as_slice(), names: b"", id: b"go", prop: 7, start: 2)!=-1: return false
 	if web_focus_next(nodes: n.as_slice(), bindings: b.as_slice(), strs: s.as_slice(), code: b"", text: b"go", aliases: a.as_slice().take(3), names: b"", id: b"go", prop: 7, start: 0)!=-3: return false
+	a[0]=0
+	if web_focus_next(nodes: n.as_slice(), bindings: b.as_slice(), strs: s.as_slice(), code: b"", text: b"go", aliases: a.as_slice(), names: b"", id: b"", prop: 7, start: 0)!=0: return false
+	if web_focus_next(nodes: n.as_slice(), bindings: b.as_slice(), strs: s.as_slice(), code: b"", text: b"go", aliases: a.as_slice(), names: b"", id: b"", prop: 7, start: 0xffffffff)!=-1: return false
 	a[0]=1
 	a[1]=2
 	if web_focus_next(nodes: n.as_slice(), bindings: b.as_slice(), strs: s.as_slice(), code: b"", text: b"go", aliases: a.as_slice(), names: b"xgo", id: b"go", prop: 7, start: 0)!=0: return false
@@ -1328,6 +1331,12 @@ pub fn test_web_events_focus_ancestry() -> bool:
 	if web_focus_region(regions: r.as_slice(), arms: a.as_slice(), code: b"", arm: 1, tag: 1, payload: 1)!=1: return false
 	if web_focus_region(regions: r.as_slice(), arms: a.as_slice(), code: b"", arm: 2, tag: 1, payload: 0)!=1: return false
 	if web_focus_region(regions: r.as_slice(), arms: a.as_slice(), code: b"", arm: 0, tag: 1, payload: 0)!=0: return false
+	if web_focus_path(nodes: n.as_slice(), regions: r.as_slice(), arms: a.as_slice(), site: 0xffffffff, edit dst: dst.as_mut_slice())!=-3: return false
+	r[19]=0
+	if web_focus_region(regions: r.as_slice(), arms: a.as_slice(), code: b"", arm: 1, tag: 1, payload: 1)!=0: return false
+	r[19]=1
+	if web_focus_region(regions: r.as_slice(), arms: a.as_slice(), code: b"", arm: 2, tag: 1, payload: 0)!=0: return false
+	r[19]=2
 	r[10]=2
 	r[15]=12
 	if web_focus_region(regions: r.as_slice(), arms: a.as_slice(), code: WEB_EVENTS_RANGE_BYTES, arm: 1, tag: 0, payload: 0)!=3: return false

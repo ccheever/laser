@@ -1,0 +1,22 @@
+from "types.lsrk" import AtOperation
+
+// Join with the schema writer's unmodified ms_text frame reader.
+// Return the next offset. No partial group enters the operation list.
+fn at_package_operation_add(edit rows: Arena[AtOperation], data: Slice[u8], start: u32) -> i64:
+	facets fuel
+	let module=ms_text(s: data, p: start)
+	if module==0: return -1
+	let name=ms_text(s: data, p: module)
+	if name==0: return -1
+	let grants=ms_text(s: data, p: name)
+	if grants==0: return -1
+	let end=ms_text(s: data, p: grants)
+	let item=AtOperation(key: start, module:, name:, grants:)
+	if end==0 or not rows.push(item): return -1
+	return as_i64(end)
+
+fn at_package_operation_find(rows: Arena[AtOperation], key: u32) -> u32:
+	facets no_gc, fuel
+	for i in 0..<rows.len:
+		if rows.at(i).key==key: return i
+	return 4294967295

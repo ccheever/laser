@@ -1,0 +1,13 @@
+record GDMigration:
+	source: u64
+	destination: u64
+	keep: bool
+	typed: bool
+	old: u32
+	current: u32
+
+record GDReport:
+	records: u32
+	fields: u32
+	work: u64
+	code: u32

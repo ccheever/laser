@@ -15,11 +15,11 @@ SIBLINGS=("surface_listener","surface_js_context","surface_bytes","value_travers
 
 
 def sources():
-    return [Path("surface", key+".lsrk") for key in UNITS]
+    return [Path("controllers", key+".lsrk") for key in UNITS]
 
 
 def tests(key):
-    return Path("surface/oracle", key+".lsrk").read_text()
+    return Path("controllers/oracle", key+".lsrk").read_text()
 
 
 def dependencies(key):
@@ -62,27 +62,27 @@ def record(key, out):
         rows = list(csv.DictReader(src, delimiter="\t"))
     assert rows
     file=key+".lsrk"
-    lines=Path("surface",file).read_text().splitlines()
+    lines=Path("controllers",file).read_text().splitlines()
     for r in rows:
         assert r["file"]==file and r["result"]=="refused",r
         assert r["was"] in lines[int(r["line"])-1],r
-    with Path("surface",key+"-mutations.tsv").open("w") as stream:
+    with Path("controllers",key+"-mutations.tsv").open("w") as stream:
         writer=csv.DictWriter(stream, "file line class was became result".split(), delimiter="\t",
                               lineterminator="\n",extrasaction="ignore")
         writer.writeheader()
         writer.writerows(rows)
-    unit_samples.record('surface', sys.modules[__name__], key)
+    unit_samples.record('controllers', sys.modules[__name__], key)
 
 
 def mutate(key):
     assert key in UNITS
     import sweep
-    if unit_samples.current("surface", sys.modules[__name__], key):
+    if unit_samples.current("controllers", sys.modules[__name__], key):
         return
     tmp=Path(os.environ["TMPDIR"])/("sample-surface-"+key)
     stage(tmp)
     file=key+".lsrk"
-    shutil.copyfile(Path("surface",file),tmp/file)
+    shutil.copyfile(Path("controllers",file),tmp/file)
     (tmp/"tests").write_text(unit_samples.test_input(sys.modules[__name__], key))
     out=tmp/"mutations.tsv"
     sweep.run(tmp, file, "main.lsrk", unit_samples.command(key), out)

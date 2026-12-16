@@ -1,0 +1,117 @@
+// Actions are synchronous loans of the resident. On terminal status the
+// driver releases preimages and the uninstalled replay board.
+pub record SesSelectBoard:
+	generation: u64
+	live: u64
+	refreshes: u64
+	action: u32
+	editing: u32
+	replaying: u32
+	opened: u32
+	has_design: u32
+	declared: u32
+	configured: u32
+	kept: u32
+
+// 1 check path, 2 check saved, 3 load before, 4 construct, 5 call,
+// 6 load after, 7 retain both, 8 retain latest, 9 journal.
+// 10 deliver, 11 replayed. 20..28 identify terminal refusals.
+fn ses_select_construct(edit b: SesSelectBoard) -> u32:
+	if b.opened!=0:
+		if b.replaying==0 and b.declared!=0: return 21
+		return 5
+	if b.configured==0: return 22
+	if b.generation==0xffffffffffffffff: return 28
+	b.generation+=1
+	return 4
+
+@export_abi
+pub fn ses_studio(edit b: SesSelectBoard, op: u32, replay, opened, app, config, design, kept, bounds: bool, live, refreshes, generation: u64) -> u32:
+	b=SesSelectBoard(generation:,live:,refreshes:,action: 0,editing: 0,replaying: 0,opened: 0,has_design: 0,declared: 0,configured: 0,kept: 0)
+	if bounds:
+		b.declared=1
+	else:
+		b.live=4
+		b.refreshes=2
+	if opened: b.opened=1
+	if config and app: b.configured=1
+	if kept: b.kept=1
+	if replay: b.replaying=1
+	if not replay and op==4:
+		b.editing=1
+		if design: b.has_design=1
+		b.action=2
+		if app: b.action=1
+	else:
+		let next=ses_select_construct(edit b:)
+		b.action=next
+	return b.action
+
+@export_abi
+pub fn ses_studio_resume(edit b: SesSelectBoard, action: u32, ok: bool) -> u32:
+	if action!=b.action or action==0 or action>=10: return 0
+	var next: u32=10
+	if action==1:
+		next=2
+		if not ok: next=20
+	else if action==2:
+		if not ok:
+			next=23
+		else if b.has_design!=0:
+			next=3
+		else:
+			next=ses_select_construct(edit b:)
+	else if action==3:
+		next=24
+		if ok: next=ses_select_construct(edit b:)
+	else if action==4:
+		next=25
+		if ok:
+			b.opened=1
+			next=5
+	else if action==5:
+		if b.replaying!=0:
+			next=11
+			if not ok: next=26
+		else if ok:
+			next=9
+			if b.has_design!=0: next=6
+	else if action==6:
+		next=27
+		if ok:
+			next=7
+			if b.kept!=0: next=8
+	else if action==7 or action==8:
+		next=9
+	b.action=next
+	return next
+
+// Intervening operations never become Studio calls. Only the first
+// replayed record constructs a board, including a default declaration.
+@export_abi
+pub fn ses_studio_replay(kinds: Slice[u8], cursor, start: u32) -> u32:
+	if cursor>kinds.len: return 0
+	for i in start..<cursor:
+		if kinds[i]!=0: return i+1
+	return 0
+
+fn ses_select_write(edit dst: Slice[u8], at: u32, text: Slice[u8]) -> u32:
+	if at>dst.len or text.len>dst.len-at: return 0xffffffff
+	for i in 0..<text.len: dst[at+i]=text[i]
+	return at+text.len
+
+@export_abi
+pub fn ses_studio_error(action: u32, code, message, fix: Slice[u8], edit dst: Slice[u8]) -> u32:
+	if action==20: return ses_select_write(edit dst:,at: 0,text: b"The selected design changed since launch. Reopen the app before editing.")
+	if action==21: return ses_select_write(edit dst:,at: 0,text: b"bounds belong to the first board declaration; reopen a session to change them")
+	if action==22: return ses_select_write(edit dst:,at: 0,text: b"a board needs the session's app and carrier registry")
+	var at: u32=0
+	if action==26:
+		at=ses_select_write(edit dst:,at:,text: b"board replay refused ")
+		at=ses_select_write(edit dst:,at:,text: code)
+		at=ses_select_write(edit dst:,at:,text: b": ")
+	at=ses_select_write(edit dst:,at:,text: message)
+	if action==25 or action==26:
+		at=ses_select_write(edit dst:,at:,text: b"; ")
+		at=ses_select_write(edit dst:,at:,text: fix)
+	return at

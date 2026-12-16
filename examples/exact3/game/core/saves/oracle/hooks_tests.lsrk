@@ -1,0 +1,29 @@
+pub fn test_gc_saves_hooks() -> bool:
+	facets no_gc, fuel
+	var bodies: FixedArray[u32, 6]=fixed_new()
+	var words: FixedArray[u64, 6]=fixed_new()
+	for i in 0..<6:
+		bodies[i]=6-i
+		words[i]=as_u64(i+9)
+	var dst: FixedArray[u8, 77]=fixed_new()
+	let n=gc_saves_hooks(bodies: bodies.as_slice(), words: words.as_slice(), edit dst: dst.as_mut_slice())
+	if n!=77 or dst[4]!=97 or dst[21]!=98 or dst[9]!=14 or dst[26]!=13: return false
+	if not dst.as_slice().eq_at(38,b"double") or dst[48]!=10 or not dst.as_slice().eq_at(60,b"tally") or dst[69]!=9: return false
+	if gc_saves_hooks(bodies: bodies.as_slice(), words: words.as_slice(), edit dst: dst.as_mut_slice().take_mut(76))!=4294967295: return false
+	let ok=gc_saves_loaded(bodies: bodies.as_slice(), slot: 4, src: dst.as_slice().tail(9).take(8))
+	if ok.status!=0 or ok.at!=8 or ok.word!=14: return false
+	if gc_saves_loaded(bodies: bodies.as_slice(), slot: 0, src: dst.as_slice().tail(9).take(8)).word!=14: return false
+	let bad=gc_saves_loaded(bodies: bodies.as_slice(), slot: 5, src: dst.as_slice())
+	if bad.status!=2 or bad.at!=8 or bad.word!=0: return false
+	if gc_saves_loaded(bodies: bodies.as_slice(), slot: 0, src: b"").status!=1: return false
+	if gc_saves_loaded(bodies: bodies.as_slice(), slot: 2, src: b"").status!=0: return false
+	let seen=gc_saves_observe(bodies: bodies.as_slice(), slot: 2, frozen: true, tick: 23)
+	if seen.status!=0 or seen.at!=1 or seen.word!=23: return false
+	if gc_saves_observe(bodies: bodies.as_slice(), slot: 2, frozen: false, tick: 0).status!=3: return false
+	bodies[0]=1
+	var made: Arena[GcCapability]=arena_new(0)
+	if gc_saves_make(edit rows: made, bodies: bodies.as_slice()): return false
+	if gc_saves_hook_frame(at: 77, edit dst: dst.as_mut_slice(), src: b"")!=77: return false
+	if gc_saves_hook_frame(at: 77, edit dst: dst.as_mut_slice(), src: b"z")!=4294967295: return false
+	if gc_saves_hook_frame(at: 78, edit dst: dst.as_mut_slice(), src: b"")!=4294967295: return false
+	return gc_saves_hooks(bodies: bodies.as_slice(), words: words.as_slice(), edit dst: dst.as_mut_slice())==4294967295

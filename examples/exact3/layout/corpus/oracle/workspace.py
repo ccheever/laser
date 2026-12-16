@@ -131,6 +131,9 @@ def suite(run, package, root, env=None):
     rows=re.search(rb'controls-paragraph-line-edges-differing.tsv is not .*?kept and gone: \d+ rows',log,re.S)
     diagnostic=rows.group().decode().splitlines() if rows else []
     failures=re.findall(r'^    ([a-z_]+::[a-z0-9_:]+)$',log.decode(errors='replace'),re.M)
+    failures.sort()
+    assert len(failures)==totals['failed'] and totals['passed']>0,(label,totals,failures)
+    assert code==(101 if failures else 0),(label,code,failures)
     pages=log.count(b'lc K page ')
     assert (pages>0)==bool(env), (label,pages)
     print(label,totals,'page calls',pages,flush=True)

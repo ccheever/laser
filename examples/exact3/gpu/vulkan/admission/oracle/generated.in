@@ -1,0 +1,87 @@
+use exact_gpu_device::{Viewport, Scalar, ShaderKey};
+use exact_gpu_manifest::vulkan::spirv_uses_f16;
+use std::collections::BTreeMap;
+
+struct Limits { max_viewport_dimensions:[u32;2], viewport_bounds_range:[f32;2] }
+fn viewport(v:Viewport,limits:&Limits)->Result<(),String> {
+    /* original viewport body */
+    Ok(())
+}
+fn next(seed:&mut u32)->u32 {
+    *seed^=*seed<<13;
+    *seed^=*seed>>17;
+    *seed^=*seed<<5;
+    *seed
+}
+fn main(){
+    let count:usize=std::env::args().nth(1).unwrap().parse().unwrap();
+    let mut seed=0x5ca11e5u32;
+    let mut counters=[0usize;4];
+    let mut failures=[0usize;4];
+    let mut words=Vec::new();
+    let mut q=Vec::new();
+    let mut registry=BTreeMap::new();
+    for i in 0..count {
+        words.clear();
+        words.extend([0x07230203,0x10000,0,9,0]);
+        for j in 0..next(&mut seed)%7 {
+            let code=if j%2==0 {17}else{next(&mut seed)&65535};
+            let size=[0,1,2,2,3,4,65535][next(&mut seed) as usize%7];
+            let cap=[9,4433,4434,0,1,next(&mut seed)][next(&mut seed) as usize%6];
+            words.extend([(size<<16)|code,cap]);
+            if size==3 {words.push(next(&mut seed));}
+        }
+        if i%7==0 {words.truncate(next(&mut seed) as usize%(words.len()+1));}
+        if i%8191==0 {words.push(0xffff0011);words.resize(words.len()+65534,0);}
+        let grant=if i%3==0 {16}else{0};
+        q.clear();
+        q.extend([grant,words.len() as u64]);
+        q.extend(words.iter().map(|&x|x as u64));
+        let want=(grant==0 && spirv_uses_f16(&words)) as u32;
+        let got=bridge::gv_admission_shader(&mut q).unwrap();
+        assert_eq!(got,want,"shader {i} {q:?}");
+        let window=if i%8191==0 {32768}else{7+i%13};
+        assert_eq!(scan(&words,grant,window),want!=0,"scan {i} {words:?}");
+        counters[3]+=1;
+        failures[3]+=want as usize;
+        counters[0]+=1;
+        failures[0]+=want as usize;
+
+        registry.clear();
+        let mut key=ShaderKey([0;32]);
+        for byte in &mut key.0 {*byte=next(&mut seed) as u8;}
+        for j in 0..i%5 {
+            let mut k=key;
+            if j!=i%3 {k.0[(i+j)%32]^=1;}
+            registry.insert(k,());
+        }
+        q.clear();
+        for k in std::iter::once(&key).chain(registry.keys()) {
+            for w in k.0.chunks_exact(8){q.push(u64::from_le_bytes(w.try_into().unwrap()));}
+        }
+        let want=registry.keys().position(|k|k==&key).map_or(0,|pos|pos as u32+1);
+        assert_eq!(bridge::gv_admission_registry(&mut q).unwrap(),want,"key {i} {q:?}");
+        counters[1]+=1;
+        failures[1]+=usize::from(want==0);
+
+        let parts:[u32;6]=std::array::from_fn(|j|match (i+j)%16 {
+            0=>0,1=>0x80000000,2=>0x7f800000,3=>0xff800000,4=>0x7fc00001,5=>1,_=>next(&mut seed)
+        });
+        let [x,y,width,height,lo,hi]=parts.map(Scalar);
+        let v=Viewport{x,y,width,height,min_depth:Scalar(0),max_depth:Scalar(0)};
+        let dims=[next(&mut seed),next(&mut seed)];
+        let l=Limits{max_viewport_dimensions:dims,viewport_bounds_range:[lo.value(),hi.value()]};
+        let want=if viewport(v,&l).is_err(){22}else{0};
+        let mut a=[99,12,17,8,parts[0] as u64,parts[1] as u64,parts[2] as u64,parts[3] as u64,
+                   dims[0] as u64,dims[1] as u64,parts[4] as u64,parts[5] as u64];
+        let mut expected=a;
+        expected[0]=u64::from(want==0);
+        let code=bridge::gv_preflight_begin(&mut a).unwrap();
+        assert_eq!((code,a),(want,expected),"viewport {i} {parts:?}");
+        counters[2]+=1;
+        failures[2]+=usize::from(want!=0);
+    }
+    for (i,name) in ["shader","registry","viewport","scan"].into_iter().enumerate(){
+        println!("{name} {} {}",counters[i],failures[i]);
+    }
+}

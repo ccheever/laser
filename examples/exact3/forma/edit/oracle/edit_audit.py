@@ -15,7 +15,7 @@ summary = group / "oracle/mutation-audit.json"
 table = group / "oracle/mutation-audit.tsv"
 # check.sh has already chosen the toolchain; kmutate passes the environment on.
 command = "python3 edit/oracle/check_edit.py mutate"
-MAX = 40  # kmutate's own default sample per file
+MAX = 40  # at most 40 faults a file in one pass
 JOBS = os.environ.get("FORMA_EDIT_AUDIT_JOBS", "2")
 
 
@@ -53,10 +53,36 @@ def validate(rows):
     return counts
 
 
+def inputs():
+    # What a recorded sweep was computed on: the joined K the command
+    # builds (every edit file, the shared core and the vendored base it
+    # extracts), the replay and its vectors, the command's script and
+    # the compiler. A change to any of them makes every sweep stale.
+    sys.path.insert(0, str(Path("oracle").resolve()))
+    from production import assembly, sources
+    digest = hashlib.sha256()
+    for part in (assembly(sources("edit")).encode(),
+                 *(Path(p).read_bytes() for p in ("edit/oracle/replay.lsrk", "edit/oracle/edit.txt",
+                                                  "edit/oracle/guards.txt", "edit/oracle/check_edit.py",
+                                                  "oracle/design.py"))):
+        digest.update(hashlib.sha256(part).digest())
+    pin = os.environ.get("K_PIN") or os.environ.get("LASER_PIN") or ""
+    assert pin, "K_PIN names the compiler a sweep ran under"
+    digest.update(pin.encode())
+    return dict(compiler_pin=pin, inputs_sha256=digest.hexdigest(),
+                files={f: hashlib.sha256((group / f).read_bytes()).hexdigest() for f in files})
+
+
 def recorded():
     rows = read(table)
-    assert validate(rows) == json.loads(summary.read_text())
-    return dict(command="./check.sh audit", seeded=len(rows),
+    saved = json.loads(summary.read_text())
+    assert validate(rows) == saved["counts"]
+    now = inputs()
+    stale = sorted(f for f in files if saved["inputs"]["files"].get(f) != now["files"][f])
+    assert not stale and saved["inputs"] == now, (
+        "the recorded sweep was computed on other K, vectors or compiler; rerun ./check.sh audit", stale)
+    return dict(command="./check.sh audit", compiler_pin=now["compiler_pin"],
+                inputs_sha256=now["inputs_sha256"], seeded=len(rows),
                 refused=sum(r["result"] == "refused" for r in rows),
                 equivalent=sum(r["result"] == "SURVIVED" for r in rows),
                 table_sha256=hashlib.sha256(table.read_bytes()).hexdigest())
@@ -72,13 +98,20 @@ def main():
         assert file in files
         with TemporaryDirectory(dir=out) as directory:
             target = Path(directory) / (file + ".tsv")
+            # The command is the cheapest stage that refuses a fault: it
+            # joins the K and replays the committed vectors in one release
+            # build, with no Rust build and no generated inputs, and stops
+            # at the first failing test. No cheaper --fast stage exists.
             result = subprocess.run(["kmutate", group / file, "--root", ".", "--run", command,
                                      "--max", str(MAX), "--seed", "1", "--jobs", JOBS,
-                                     "--timeout", "90", "--out", target])
+                                     "--timeout", "600", "--out", target])
             assert result.returncode in (0, 1) and target.is_file()
             target.replace(out / target.name)
+            (out / (file + ".inputs")).write_text(inputs()["inputs_sha256"])
     rows = []
+    current = inputs()["inputs_sha256"]
     for file in files:
+        assert (out / (file + ".inputs")).read_text() == current, (file, "swept on other inputs")
         for row in read(out / (file + ".tsv")):
             del row["seconds"]
             rows.append(row)
@@ -87,7 +120,7 @@ def main():
         writer = csv.DictWriter(f, fieldnames=rows[0], delimiter="\t", lineterminator="\n")
         writer.writeheader()
         writer.writerows(rows)
-    summary.write_text(json.dumps(counts, indent=2) + "\n")
+    summary.write_text(json.dumps(dict(counts=counts, inputs=inputs()), indent=2) + "\n")
     print(recorded())
 
 

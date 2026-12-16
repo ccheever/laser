@@ -6,6 +6,54 @@ run its check.sh independently before the root integration. Only the lead
 edits the root table, shared declarations and joined build. Record
 requests under “For the lead” in your group's NOTES.md.
 
+## Surface group at 9103dc16d5
+
+The merge takes the complete surface tree from integration, including
+the group's six-file order, coverage, evidence, benchmark and notes.
+The earlier lead controllers, tests, adapter and measurements now live
+in controllers/. The combined check runs the same listener lifetime
+and wire diagnostic assertions through both adapters. The joined K
+source includes both owners, their three test suites and the Plan
+formatter. Group writers can continue working in surface/ without
+editing the other adapter.
+
+Decisions on surface/NOTES.md follow. The current record layouts stay
+frozen. Five additional imports now have live consumers in the group.
+
+* SurfaceBytes remains a call-scoped loan. Keep copying the K snapshot
+  on handoff. A future terminal retain must bind owner and token to
+  the accepted frame. Replacement and clear drop the store's reference.
+  Only the final reader may report release for that pair. An earlier
+  completion cannot free the replacement. See NEEDS.md.
+* WakeCallback hook 2 remains Channel. The synchronous shim can use
+  that route for its one installed target. Reserve hook 3 for an
+  external callback when the worker publishes a target table. The
+  worker must pin the closure for the current generation, release
+  its lock before invocation and retire the target after all calls
+  return. The current request function rejects hook 3.
+* CapturedLogs rows carry the ordinal supplied by the shared sink.
+  Assign it under the worker's existing lock, publish only on a
+  successful append and return that ordinal before unlocking.
+  Independent producer arenas cannot allocate global ordinals.
+  Defer a shared append entry until worker owns the sink.
+* RootFrame and PropertyRequest may carry indices only within a live
+  VM scope. The VM owns lookup and re-rooting after collection.
+  On coercion failure retain the exception and the live root range
+  until the caller consumes both. A callback reentering the VM needs
+  a nested scope. Keep the synchronous bridge until Ibex supplies
+  these completions.
+* Retain the checked i32 length limit on each generated loan. A larger
+  projection needs a u64 position, total length and exact completion
+  count for each append or read. Publish only after all chunks arrive.
+  Defer segmented storage until the generated owner supports it.
+* Keep SourceSignature table loans local to a transaction. A reusable
+  Plan handle needs a provider generation and invalidation on swap.
+  Retire old generations only after their last active lookup.
+* The surface storage mutation runner still calls kmutate directly.
+  Before changing a storage module, use oracle/sweep.py with the
+  fixed K replay as the fast stage and at most 40 faults and two jobs.
+  The merge reuses the group's samples and does not launch that runner.
+
 ## Joined build
 
 At 04:07 UTC on December 16 the merge found aa4e82d684 and no new

@@ -39,6 +39,7 @@ def controls(tmp, target, answers):
     import surface_units
     files = [implementation(k) for k in MODULES if k != "wake"]
     files.extend(surface_units.sources())
+    files.append(Path("surface/storage/messages.lsrk"))
     files.append(Path("serve/inert.lsrk"))
     files.extend(p for p in sources() if p.stem != "facade")
     calls = {name for p in files for name in

@@ -1,0 +1,7 @@
+// startup.rs reuses an owned collection of variable-length source names.
+pub record SesLaunchPlanLoan:
+	path: Slice[u8]
+
+@export_abi
+pub fn ses_launch_length(plan: SesLaunchPlanLoan) -> u32:
+	return plan.path.len

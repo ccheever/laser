@@ -40,7 +40,7 @@
   "modules": {
     "shape_spans": {
       "files": {
-        "shared/check_shape_spans.lsrk": "258688337ed57d0d5b8cad495fac177db49b30351fe5a14e4a4d87e45a0e7062",
+        "shared/check_shape_spans.lsrk": "05b87f9be6a83f7356166c485b74574600985f5dd14bc75afe205c9eb012dbbd",
         "shared/shape_spans.lsrk": "e2d69c9e98bf11891c594daaec621f0d6a94c1d890dcc1cff8f400d0f55af644"
       },
       "tests": 3,

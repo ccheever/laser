@@ -28,8 +28,7 @@ impl TriMesh3D {
     }
     fn project(store: Vec<u32>) -> Self {
         let [n,t] = [store[0],store[1]];
-        // The unported query and contact bodies need the original Rust
-        // layout. Each field below is a projection of a sealed K table.
+        // Project typed views for the public API and compatibility tests.
         let mut words = store.as_slice();
         let mut take = |len: usize| words.split_off(..len).unwrap();
         let vec3 = |x: &[u32]| {
@@ -124,14 +123,16 @@ impl Data for TriMesh3D {
         let base = r.position();
         let mut size = 64usize;
         let (mut store, result) = loop {
-            let mut store = vec![0; 4 * size];
+            let capacity = size.saturating_mul(4).min(u32::MAX as usize);
+            let mut store = vec![0; capacity];
             let result = k::p3_mesh_decode(
-                r.rest(), 0, &mut vec![0; size], &mut store, &mut vec![0; 4 * size],
+                r.rest(), 0, &mut vec![0; size], &mut store, &mut vec![0; capacity],
             ).unwrap();
             if result.code != 8 {
                 break (store, result);
             }
-            size *= 2;
+            assert!(size < u32::MAX as usize, "mesh exceeds a K slice");
+            size = size.saturating_mul(2).min(u32::MAX as usize);
         };
         r.take(result.pos as usize)?;
         let at = base + result.at as usize;

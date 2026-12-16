@@ -4,15 +4,17 @@ Experimental port of the single-file terminal runtime and packager.
 [PLAN.md](PLAN.md) defines publication, cleanup and integration order.
 [GROUPS.tsv](GROUPS.tsv) assigns every Rust file. This directory's
 [coverage.csv](coverage.csv) tracks reload. The other six groups
-each have one coverage table under their own directory. The lead owns
-reload, surface and serve. The four remaining groups are ready for staffing.
-Each source path appears once. The public interface
+each have one coverage table under their own directory. The surface group owns [surface/](surface/README.md).
+The lead owns reload, serve and the independent [surface controllers](controllers/README.md).
+The four remaining groups are ready for staffing. Each Rust path has
+one group assignment. Both surface adapters report coverage, so the
+aggregate uses the strongest verified result per path. The public interface
 table describes the design. The [report](REPORT.md) and coverage tables
 identify the implemented parts and [blockers](BLOCKERS.md).
 
 [SEAMS.tsv](SEAMS.tsv) ranks the Rust data and callbacks by the line
-counts of their original consumers. Those counts overlap. Fifteen of
-the 63 interfaces have live K consumers. The other 48 are published
+counts of their original consumers. Those counts overlap. Twenty of
+the 63 interfaces have live K consumers. The other 43 are published
 for adoption. [EXPORTS.md](EXPORTS.md) lists the API and lifetime
 rules. [LEAD-NOTES.md](LEAD-NOTES.md) maps operations to consumers.
 [NEEDS.md](NEEDS.md) lists types owned by other crates.
@@ -23,8 +25,8 @@ rules. [LEAD-NOTES.md](LEAD-NOTES.md) maps operations to consumers.
 | --- | --- | --- |
 | src/wake.rs | complete, rung 2 | K owns setup, flag changes, signal, drain, error exits and release order. Rust lends two owned descriptors, executes each requested OS operation and retains the OS error. |
 | src/reload.rs | complete, rung 2 | K controls installation, dispatch, callback and timer retirement, promises, status loans, diagnostic text, metrics and history. Rust performs VM, locking, atomic, channel and handle operations. |
-| [surface](surface/README.md) · wire.rs | complete, rung 2 | K selects signatures and directs Plan argument decoding, schema traversal, root lifetimes, diagnostics and reply encoding. Rust reads Plan rows, holds VM resources and lends output storage. |
-| [surface](surface/README.md) · surface_js.rs | complete, rung 2 | K controls API installation, native commands, typed frames, staging, wake decisions, listener delivery, reentry and disposal. Rust performs the requested VM and terminal operations. |
+| [controllers](controllers/README.md) · wire.rs | complete, rung 2 | K selects signatures and directs Plan argument decoding, schema traversal, root lifetimes, diagnostics and reply encoding. Rust reads Plan rows, holds VM resources and lends output storage. |
+| [controllers](controllers/README.md) · surface_js.rs | complete, rung 2 | K controls API installation, native commands, typed frames, staging, wake decisions, listener delivery, reentry and disposal. Rust performs the requested VM and terminal operations. |
 | src/lib.rs | complete, rung 2 | K selects visibility, module names and reexports for all eight feature configurations. Rust renders declarations from the manifest. |
 | [serve](serve/README.md) · serve_js/helpers.rs | complete, rung 2 | K owns policy entries, matching, conversion choices, VM request order and cleanup. Rust supplies argument conversion, heap access and requested VM effects. |
 | [serve](serve/README.md) · serve_js.rs, net_rt.rs | partial, rung 2 | K drives default installation, net admission, credit, latest-frame replacement and generation teardown. Rust retains net method registration, live maps, HTTP, WebSockets and scheduling. |
@@ -34,7 +36,7 @@ rules. [LEAD-NOTES.md](LEAD-NOTES.md) maps operations to consumers.
 | [driver](driver/README.md) · dev_driver.rs, bin/exact_tui_stub.rs | partial, rung 2 | K selects reload actions, poll times, profiles and chords and parses mode and dimensions. Rust retains the staged payload, swap, terminal and executable startup. |
 | tests/*.rs | untouched, rung 0 | Fifteen tests exercise the mixed package. Two additional tests need TCP. No file has every input replayed by a K implementation. |
 
-The scratch reload, surface and wire modules take declarations and VM
+The lead’s scratch reload, surface and wire modules take declarations and VM
 imports from the original files. They copy no function bodies. The adapter supplies the
 public Rust representations, including derives, and synchronous effects
 requested by the K controllers. K chooses which slot to use, which
@@ -46,7 +48,7 @@ inspection. No rung 3 or Rust test-file replay is claimed here.
 
 ### Size
 
-Physical lines across the seven groups exclude generated bindings.
+The following pre-merge baseline at 6f86a4f461 excludes generated bindings.
 The Rust and Python adapter counts include the files that install
 the adapter into a private checkout.
 
@@ -160,15 +162,15 @@ package under CARGO_TARGET_DIR, leaving the source tree unchanged.
 * `./check.sh units` runs kmutate on the additional reload controllers
   and facade. An optional module name limits the run. The TSV files
   under reload keep the results and account for equivalent edits.
-* `./surface/check.sh mutate` samples the surface controllers. Pass a module
-  name to run one file. See [surface/research.md](surface/research.md).
+* `./controllers/check.sh mutate` samples the lead’s surface controllers. Pass a module
+  name to run one file. See [controllers/research.md](controllers/research.md).
 * `./check.sh mutate` runs kmutate on the original reload and surface modules
   and writes mutation-results.tsv. A timeout or unexplained survivor fails.
   Optionally name a module, for example `./check.sh mutate wake`, to focus
   the run without replacing the aggregate. In each of the other five
   directories, run that group's ./check.sh mutate for its own sample.
 * `./check.sh surface-bench` times resize delivery and a Plan list round trip
-  through Ibex. It checks every result and writes surface/bench.csv.
+  through Ibex. It checks every result and writes controllers/bench.csv.
 * `./check.sh payload-bench` compares the original IPC receive expressions
   with the K payload adapter in an optimized binary. See
   [build/research.md](build/research.md) for the costs at three sizes.
@@ -187,5 +189,5 @@ The live VM and pipe probes run on the native host only.
 The wire comparison treats a non-finite JS number as a refusal. It
 compares accepted binary64 numbers by their bytes, including signed
 zero. Frame conversion checks the Rust integer result of each numeric
-input, including NaNs. See [surface/research.md](surface/research.md)
+input, including NaNs. See [controllers/research.md](controllers/research.md)
 for coverage and the VM operations supplied by the host.

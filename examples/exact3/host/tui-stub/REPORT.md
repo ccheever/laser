@@ -1,11 +1,14 @@
 # exact-tui-stub lead report
 
-The port remains partial at rung 2. The seven group tables cover all
+The port remains partial at rung 2. The seven assignments cover all
 19 Rust files exactly once at compiler pin 3214567e and Exact3 pin
 fa6a2bcc.
 
-The lead finished reload and surface at rung 2 and owns the partial
-serve group. Kernel, build, worker and driver remain open for staffing.
+The lead's reload and surface controllers reached rung 2. Serve is
+partial. The surface lane owns surface/ at the 9103dc16d5 merge.
+Its own adapter reports two partial rows. The independent lead
+adapter in controllers/ reports the two complete rows in the aggregate.
+Both adapters are exercised, with each Rust path counted once. Kernel, build, worker and driver remain open for staffing.
 The names and layout of every record in types.lsrk are unchanged.
 
 | Highest rung | Files | Rust lines | Status |
@@ -20,8 +23,8 @@ The names and layout of every record in types.lsrk are unchanged.
 
 ## Shared interfaces
 
-SEAMS.tsv lists 63 interfaces. Fifteen have consumers in the integrated
-port. The other 48 are published and tested. No shared type is missing.
+SEAMS.tsv lists 63 interfaces. Twenty have consumers in the integrated
+port. The other 43 are published and tested. No shared type is missing.
 The counts include 23 payloads, 13 maps, 10 storage owners, 10 objects
 and 7 callbacks. See EXPORTS.md for the stable API, LEAD-NOTES.md for
 each group's imports and NEEDS.md for other crates' types.
@@ -42,6 +45,11 @@ each group's imports and NEEDS.md for other crates' types.
 | ActiveServer | 1,395 | Select server IDs and generations before detachment |
 | ActiveSocket | 1,395 | Release sockets with optional close before stopping the listener |
 | PendingRequest | 1,395 | Cancel pending requests belonging to a stopped server |
+| RootFrame | 6,323 | Registry callback and wire traversal root scopes |
+| WakeCallback | 4,422 | Registry wake request for the installed target |
+| PropertyRequest | 3,975 | Registry fields and wire coercion requests |
+| CapturedLogs | 3,511 | Registry diagnostic entry before host append |
+| SourceSignature | 1,731 | Per-transaction Plan signature rows |
 | BudgetGuard | 871 | Reserve, retry and release bytes against the listener limit |
 
 Waiting sets overlap. The original source lengths remain fixed in
@@ -49,6 +57,16 @@ SEAMS.tsv. Each source file is counted once. All four open groups
 have directories, partial ports and independent checks.
 
 ## Joined build
+
+The merge with 9103dc16d5 preserves the surface lane's entire tree.
+The fleet graph includes TuiRegistry, TuiWire and the Plan formatter.
+Both targets verified 2,616 of 3,636 sites with Lean. Inspection found
+154 ABI exports in each artifact including 89 TUI operations. The 138
+distinct production sources contributed 674 top-level functions,
+230 records, 11 sums and two owners. The group K check in scratch
+also passed its 32 scalar and 13 storage cases per arm independently.
+
+### Earlier build at aa4e82d684f
 
 Commit c82460b8af adds `./check.sh build`. A clean integration clone
 fast-forwarded locally to that commit built the native archive and
@@ -66,7 +84,7 @@ aa4e82d684f. Its original command printed usage and exited 2. A clean
 clone of that revision with only the build patch passed in 18.167 seconds.
 A second clean clone with the full lane merged locally passed in 19.390
 seconds. Each produced the same archive and Wasm bytes as its earlier
-run. The integration branch still needs the coordinator's merge.
+run. Those results describe the earlier snapshot.
 
 ## Verification
 
@@ -78,7 +96,7 @@ with rustc projections of the original facade. Several operations use the same g
 
 | Suite | Tests per arm | Rust vector assertions | Generated comparisons | Explicit faults caught |
 | --- | ---: | ---: | ---: | ---: |
-| Reload and surface | 78 | 941 | 8,000,000 | 55 |
+| Reload and surface | 82 | 941 | 9,000,000 | 55 |
 | Serve | 12 | 210 | 3,000,000 | 5 |
 | Kernel | 27 | 829 | 0 | 6 |
 | Build | 6 | 162 | 4,000,000 | 5 |
@@ -88,7 +106,8 @@ with rustc projections of the original facade. Several operations use the same g
 | Reload controllers and facade | 33 | 8 | 0 | 0 |
 | Surface and wire controllers | 22 | 0 | 0 | 0 |
 | Serve queue, default profile and retirement | 8 | 0 | 0 | 0 |
-| Total | 280 | 2,646 | 22,000,000 | 82 |
+| Registry, transport and messages | 13 | 0 | 0 | 0 |
+| Total | 297 | 2,646 | 23,000,000 | 82 |
 
 Tests passed on native O3, native ASan/UBSan, Pilot and wasm32 under
 Node. The linked helper probe matched 88 VM observations and 12,378
@@ -97,23 +116,22 @@ observations and checked 32 admission results. The generated checks
 cover a million policies, a million bundles and a million kernel
 payloads. The net library compiled offline. No TCP
 test ran. Both the unmodified and adapted packages passed the same
-15 default Rust tests. They reached 63 of the 84 K exports in the
-adapted package. Combined probes reached all 84. The original harvest
+15 default Rust tests. They reached 63 of the 89 K exports in the
+adapted package. Combined probes reached all 89. The original harvest
 matched 689 assertions. Early-return controls were rejected for every
-export. The 68 result substitutions covered 67 distinct bindings.
+export. The 73 result substitutions covered 72 distinct bindings.
 Both the VM and helper probes replaced tui_surface_mount. This covers
 six complete files and the IPC and serve operations described above. For reload.rs the comparison covers all 28 exports before and
 after the call.
-All 24 surface and wire exports also rejected both changes. Live tests
+All 29 surface and wire exports also rejected both changes. Live tests
 compare exact diagnostics, nested paths and root counts. The listener
 test retires one generation while retaining another for the same key.
 The module declaration probe runs at build time on constant feature
 sets. The live VM trace includes callback throws, detachment before
 reentry, duplicate settlement and listener removal.
 
-The compiler verified the two release archives with RUST_TREE unset.
-The original replay archive had 1,313 approvals and 546 residual checks.
-The joined archive had 2,180 approvals and 863 residual checks. All
+The replay archive had 1,379 approvals and 589 residual checks.
+The joined runtime archive had 2,469 approvals and 989 residual checks. All
 30 vendor files matched the providers, including base snapshot 007.
 The joined build tests every sibling. Separate sibling runs verify
 the original contracts by compiler, host, input and sample hashes and
@@ -124,8 +142,8 @@ the shared samples.
 All 62 cumulative import graphs passed on the three K arms and Wasm.
 The final graph had 70 tests. The policy uses the same text layout.
 Its six helper tests and the two received payload tests bring the
-shared count to 78. The 33 reload, 22 surface and eight additional
-serve cases bring the combined run to 141. Recomputing the
+shared count to 78. The 33 reload, 22 surface, eight serve and 13 storage
+cases bring the combined run to 154. Recomputing the
 source digests and case counts matched every entry in shared/prefixes.json.
 
 The repository check passed all 22 budget tests. Its LLP scan found
@@ -137,10 +155,10 @@ separate inputs and failed test commands in the root and group evidence.
 Changing the dependencies, tests, pin, shared source, exit status or
 trial count invalidated reuse in an independent serve probe.
 
-On update 7, 699 of 700 sampled changes were refused. This includes
+The lead’s update 7 controller samples refused 699 of 700 changes. This includes
 all 320 surface samples, all 120 serve samples and 259 of 260 reload
 samples. Only the three new serve files needed fresh sweeps. Every
-final serve fault was refused by the fixed K stage. All kmutate commands
+final serve fault was refused by the fixed K stage. The lead’s kmutate commands
 use --fast with at most 40 faults and two jobs. The earlier explicit
 and sibling results were reused after checking every input. See
 research.md for the three script changes outside the replay paths
@@ -184,7 +202,7 @@ The measurements include VM work and API crossings. Shared-host
 scheduling produced wide ranges even between Rust runs. Treat the
 higher K medians as observations on this host. Process RSS includes
 initialization and cannot isolate per-call allocation. Raw samples are
-in surface/bench.csv.
+in controllers/bench.csv. The group’s signature timing is in surface/bench.csv.
 
 A single-threaded queue benchmark used nine rotated triples of
 198,048 observations, including moves, locks, atomics and the checksum.
@@ -242,7 +260,7 @@ and retries with exact capacity. The initial Debug sample missed short
 output and malformed child ranges. The corrected sample rejected all
 40 changes. A private control pointed at a preceding binary and counted
 46 of 48 trials. Repeating against the new executable reached all 48.
-See surface/research.md for these probes and the earlier compile fixes.
+See controllers/research.md for these probes and the earlier compile fixes.
 
 The first retention tests accepted a missing byte reservation failure
 and then a missing output length guard. Independent arena limits and

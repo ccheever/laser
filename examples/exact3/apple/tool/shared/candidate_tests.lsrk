@@ -1,0 +1,31 @@
+from "types.lsrk" import AtSpan
+from "candidate_index.lsrk" import at_candidate_index
+
+fn at_candidate_partial(data: Slice[u8]) -> bool:
+	facets fuel
+	var invalid: Arena[AtSpan]=arena_new(0)
+	return at_candidate_index(edit rows: invalid, capacity: 2, data:)
+
+@export_abi
+pub fn test_at_candidate_index() -> bool:
+	facets fuel
+	var raw: FixedArray[u8,42]=fixed_new()
+	raw[0]=1
+	raw[4]=85
+	raw[37]=1
+	raw[41]=88
+	var rows: Arena[AtSpan]=arena_new(0)
+	if not at_candidate_index(edit rows:, capacity: 2, data: b"") or rows.len!=0: return false
+	for i in 1..<42:
+		if i==21: continue
+		if at_candidate_partial(data: raw.as_slice().take(i)): return false
+	var short: Arena[AtSpan]=arena_new(0)
+	if at_candidate_index(edit rows: short, capacity: 1, data: raw.as_slice()): return false
+	if short.len!=1: return false
+	if not at_candidate_index(edit rows:, capacity: 2, data: raw.as_slice()): return false
+	if rows.len!=2 or rows.at(0).start!=0 or rows.at(0).length!=21: return false
+	if rows.at(1).start!=21 or rows.at(1).length!=21: return false
+	if at_candidate_index(edit rows:, capacity: 2, data: b""): return false
+	var empty: FixedArray[u8,20]=fixed_new()
+	var minimal: Arena[AtSpan]=arena_new(0)
+	return at_candidate_index(edit rows: minimal, capacity: 2, data: empty.as_slice()) and minimal.len==1 and minimal.at(0).length==20

@@ -1,0 +1,103 @@
+pub fn test_tui_registry_context() -> bool:
+	facets fuel
+	var r: TuiRegistry=TuiRegistry()
+	var dst: FixedArray[u64,7]=fixed_new()
+	if r.route(event: 2)!=0 or r.publish(generation: 77,staging: 0) or r.close(): return false
+	if r.snapshot(edit dst: dst.as_mut_slice()): return false
+	if r.append(generation: 0,descriptor: 0x200000000,span: 0,id: b""): return false
+	if not r.install(listeners: 5,methods: 6,unsubscribe: 7): return false
+	if r.install(listeners: 6,methods: 7,unsubscribe: 8): return false
+	if r.route(event: 2)!=1 or r.route(event: 8)!=2 or r.route(event: 9)!=3 or r.route(event: 0)!=0: return false
+	if r.snapshot(edit dst: dst.as_mut_slice().take_mut(6)): return false
+	if not r.publish(generation: 0xffffffffffffffff,staging: 1): return false
+	if r.publish(generation: 0,staging: 2): return false
+	if not r.snapshot(edit dst: dst.as_mut_slice()): return false
+	if dst[0]!=0xffffffffffffffff or dst[1]!=1 or dst[2]!=5 or dst[3]!=6 or dst[4]!=7: return false
+	if dst[5]!=0 or dst[6]!=0: return false
+	if not r.close() or r.close(): return false
+	return r.route(event: 9)==0
+
+pub fn test_tui_registry_compact() -> bool:
+	facets fuel
+	var r: TuiRegistry=TuiRegistry()
+	if not r.install(listeners: 0,methods: 1,unsubscribe: 2): return false
+	if r.append(generation: 0,descriptor: 0x300000000,span: 0,id: b""): return false
+	if r.append(generation: 1,descriptor: 0x200000000,span: 0,id: b""): return false
+	if r.append(generation: 0,descriptor: 0x200000000,span: 1,id: b"x"): return false
+	if r.append(generation: 0,descriptor: 0x800000000,span: 2,id: b"x"): return false
+	if not r.append(generation: 0,descriptor: 0x800000003,span: 1,id: b"x"): return false
+	if not r.publish(generation: 45,staging: 0): return false
+	if not r.append(generation: 45,descriptor: 0x900000012,span: 3,id: b"x\x00y"): return false
+	if not r.append(generation: 45,descriptor: 0x200000004,span: 0,id: b""): return false
+	var order: FixedArray[u32,2]=fixed_new()
+	order[0]=1
+	order[1]=3
+	if r.retain(order: order.as_slice()): return false
+	order[1]=1
+	if r.retain(order: order.as_slice()): return false
+	order[1]=2
+	if not r.retain(order: order.as_slice()): return false
+	var keys: FixedArray[u64,2]=fixed_new()
+	var desc: FixedArray[u64,2]=fixed_new()
+	var spans: FixedArray[u64,2]=fixed_new()
+	var names: FixedArray[u8,3]=fixed_new()
+	if r.project(edit keys: keys.as_mut_slice().take_mut(1),edit descriptors: desc.as_mut_slice(),edit spans: spans.as_mut_slice(),edit names: names.as_mut_slice()): return false
+	if r.project(edit keys: keys.as_mut_slice(),edit descriptors: desc.as_mut_slice().take_mut(1),edit spans: spans.as_mut_slice(),edit names: names.as_mut_slice()): return false
+	if r.project(edit keys: keys.as_mut_slice(),edit descriptors: desc.as_mut_slice(),edit spans: spans.as_mut_slice().take_mut(1),edit names: names.as_mut_slice()): return false
+	if r.project(edit keys: keys.as_mut_slice(),edit descriptors: desc.as_mut_slice(),edit spans: spans.as_mut_slice(),edit names: names.as_mut_slice().take_mut(2)): return false
+	if not r.project(edit keys: keys.as_mut_slice(),edit descriptors: desc.as_mut_slice(),edit spans: spans.as_mut_slice(),edit names: names.as_mut_slice()): return false
+	if keys[0]!=45 or keys[1]!=45 or desc[0]!=0x900000012 or desc[1]!=0x200000004: return false
+	if spans[0]!=3 or spans[1]!=0x300000000 or not names.as_slice().eq_at(0,b"x\x00y"): return false
+	if not r.retain(order: order.as_slice().take(0)): return false
+	var dst: FixedArray[u64,7]=fixed_new()
+	if not r.snapshot(edit dst: dst.as_mut_slice()): return false
+	return dst[5]==0 and dst[6]==0
+
+pub fn test_tui_registry_log() -> bool:
+	facets fuel
+	var r: TuiRegistry=TuiRegistry()
+	var dst: FixedArray[u8,26]=fixed_new()
+	if r.describe(report: b"x",edit dst: dst.as_mut_slice().take_mut(24))!=0: return false
+	if r.describe(report: b"x",edit dst: dst.as_mut_slice().take_mut(25))!=0: return false
+	if r.describe(report: b"x",edit dst: dst.as_mut_slice())!=0x8000001a: return false
+	return dst.as_slice().eq_at(0,b"surface listener error:\nx\n")
+
+pub fn test_tui_registry_rollback() -> bool:
+	facets fuel
+	var ctx=TuiSurfaceJsContextRow(owner: 1,token: 1,store: 0,wake: 0,listeners: 5,methods: 6,unsubscribe: 7,generation: 0,staging: 0,registrations: 0)
+	var rows: Arena[TuiSurfaceListenerRow]=arena_new(1)
+	var spare: Arena[TuiSurfaceListenerRow]=arena_new(0)
+	var ids: Arena[TuiText]=arena_new(0)
+	var bytes: Arena[u8]=arena_new(2)
+	if tui_registry_save(edit rows: spare,edit ids:,edit bytes:,edit ctx:,bucket: 8,hook: 2,generation: 0,descriptor: 0x800000000,id: b"xyz"): return false
+	if bytes.len!=0 or ids.len!=0 or rows.len!=0: return false
+	if tui_registry_save(edit rows:,edit ids:,edit bytes:,edit ctx:,bucket: 8,hook: 2,generation: 0,descriptor: 0x800000000,id: b"xy"): return false
+	return bytes.len==0 and ids.len==0 and rows.len==0 and ctx.token==1 and ctx.registrations==0
+
+pub fn test_tui_registry_effects() -> bool:
+	facets fuel
+	var r: TuiRegistry=TuiRegistry()
+	if r.wake(action: 1)!=0: return false
+	if not r.install(listeners: 2,methods: 4,unsubscribe: 6): return false
+	if r.wake(action: 0)!=0 or r.wake(action: 1)!=2: return false
+	if r.property(group: 2,slot: 10,target: 3)!=2 or r.property(group: 2,slot: 7,target: 3)!=1: return false
+	if r.property(group: 3,slot: 11,target: 6)!=2 or r.property(group: 4,slot: 8,target: 0xffffffff)!=0: return false
+	var base: FixedArray[u64,1]=fixed_new()
+	if r.release(edit dst: base.as_mut_slice()): return false
+	if not r.pin(base: 0x100000003) or not r.pin(base: 14): return false
+	if r.release(edit dst: base.as_mut_slice().take_mut(0)): return false
+	if not r.release(edit dst: base.as_mut_slice()) or base[0]!=14: return false
+	if not r.release(edit dst: base.as_mut_slice()) or base[0]!=0x100000003: return false
+	return not r.release(edit dst: base.as_mut_slice())
+
+pub fn test_tui_registry_bytes() -> bool:
+	facets fuel
+	var r: TuiRegistry=TuiRegistry()
+	var dst: FixedArray[u8,4]=fixed_new()
+	if r.extent()!=0xffffffff or r.transfer(format: 1,edit dst: dst.as_mut_slice()): return false
+	if not r.capture(raw: b"a\x00bc") or r.capture(raw: b"bad"): return false
+	if r.extent()!=4 or r.transfer(format: 3,edit dst: dst.as_mut_slice()): return false
+	if r.transfer(format: 1,edit dst: dst.as_mut_slice().take_mut(3)): return false
+	if not r.transfer(format: 2,edit dst: dst.as_mut_slice()) or not dst.as_slice().eq_at(0,b"a\x00bc"): return false
+	if not r.capture(raw: b"") or r.extent()!=0: return false
+	return r.transfer(format: 0,edit dst: dst.as_mut_slice().take_mut(0))

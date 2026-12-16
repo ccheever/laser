@@ -46,8 +46,26 @@ pub fn apple_text_visible(y: u32, height: u32, scroll: u32, viewport: u32) -> u3
 	var low=delta-100.0
 	if not (low>0.0): low=0.0
 	var view=f32_from_bits(viewport)
-	if not (view>200.0): view=200.0
+	if viewport<=0x43480000 or viewport>0x7f800000: view=200.0
 	let high=delta+view+100.0
 	if top+f32_from_bits(height)<low: return 0
 	if top>high: return 2
 	return 1
+
+// The window product selects the list cache independently of the label.
+@export_abi
+pub fn apple_text_for_plan(windows: bool, lists: bool) -> bool:
+	return windows and lists
+
+// Constructors consume the registry first. Route 0 reports an empty
+// plan, 1 uses the core engine, 2 selects links and 3 requires canvas.
+fn apple_boot_styled_inputs(product, selected, canvas: bool) -> u32:
+	if product: return 1
+	if canvas: return 3
+	if selected: return 2
+	return 1
+
+@export_abi
+pub fn apple_text_create_styled(present: bool, bytes: u64, product: bool, selected: bool, canvas: bool) -> u32:
+	if not present or bytes==0: return 0
+	return apple_boot_styled_inputs(product:, selected:, canvas:)

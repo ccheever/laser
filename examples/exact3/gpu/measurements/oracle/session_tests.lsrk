@@ -32,10 +32,10 @@ pub fn test_drain() -> bool:
 pub fn test_first() -> bool:
 	var j=gm_requested(gm_first())
 	if gm_polled(job: j, cpu: 0, wall: 60000000000).action!=19: return false
-	if gm_reply(job: j, id: 1, tag: 3, index: 0, generation: 2, token: 0).action!=14: return false
+	if gm_reply(job: j, id: 1, tag: 3, index: 0, generation: 2, token: 0).action!=21: return false
 	if gm_send(j:, tag: 3, index: 24).action!=14: return false
 	j=gm_send(j:, tag: 0, index: 0)
-	if gm_send(j:, tag: 0, index: 0).action!=15: return false
+	if gm_send(j:, tag: 0, index: 0).action!=22: return false
 	for i in 0..<24:
 		j=gm_send(j:, tag: 3, index: 23-i)
 		if gm_send(j:, tag: 3, index: 23-i).action!=14: return false

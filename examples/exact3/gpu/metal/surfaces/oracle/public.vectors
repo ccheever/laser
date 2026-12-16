@@ -1,0 +1,68 @@
+gm_surfaces_unseen(present: false, console: false, asleep: false)==1
+gm_surfaces_unseen(present: true, console: false, asleep: false)==2
+gm_surfaces_unseen(present: false, console: true, asleep: false)==1
+gm_surfaces_unseen(present: true, console: true, asleep: false)==0
+gm_surfaces_unseen(present: false, console: false, asleep: true)==1
+gm_surfaces_unseen(present: true, console: false, asleep: true)==2
+gm_surfaces_unseen(present: false, console: true, asleep: true)==1
+gm_surfaces_unseen(present: true, console: true, asleep: true)==3
+gm_test_attach(exists: false, hosted: false, w: 0, h: 256, format: 0, code: 2)
+gm_test_attach(exists: false, hosted: false, w: 256, h: 256, format: 0, code: 3)
+gm_test_attach(exists: false, hosted: false, w: 0, h: 256, format: 2, code: 2)
+gm_test_attach(exists: false, hosted: false, w: 256, h: 256, format: 2, code: 0)
+gm_test_attach(exists: true, hosted: false, w: 256, h: 256, format: 2, code: 1)
+gm_surfaces_holds(source: 1, supplied: false)==false
+gm_surfaces_visible(enabled: false, w: 256, h: 256)==false
+gm_surfaces_visible(enabled: true, w: 256, h: 256)==true
+gm_test_attach(exists: false, hosted: false, w: 0, h: 256, format: 3, code: 2)
+gm_test_attach(exists: false, hosted: false, w: 256, h: 256, format: 3, code: 0)
+gm_test_attach(exists: true, hosted: false, w: 256, h: 256, format: 3, code: 1)
+gm_surfaces_holds(source: 1, supplied: false)==false
+gm_surfaces_visible(enabled: false, w: 256, h: 256)==false
+gm_surfaces_visible(enabled: true, w: 256, h: 256)==true
+gm_test_attach(exists: false, hosted: false, w: 0, h: 256, format: 6, code: 2)
+gm_test_attach(exists: false, hosted: false, w: 256, h: 256, format: 6, code: 0)
+gm_test_attach(exists: true, hosted: false, w: 256, h: 256, format: 6, code: 1)
+gm_surfaces_holds(source: 1, supplied: false)==false
+gm_surfaces_visible(enabled: false, w: 256, h: 256)==false
+gm_surfaces_visible(enabled: true, w: 256, h: 256)==true
+gm_test_attach(exists: false, hosted: false, w: 0, h: 8, format: 0, code: 2)
+gm_test_attach(exists: false, hosted: false, w: 8, h: 8, format: 0, code: 3)
+gm_test_attach(exists: false, hosted: false, w: 0, h: 8, format: 2, code: 2)
+gm_test_attach(exists: false, hosted: false, w: 8, h: 8, format: 2, code: 0)
+gm_test_attach(exists: true, hosted: false, w: 8, h: 8, format: 2, code: 1)
+gm_surfaces_holds(source: 1, supplied: false)==false
+gm_surfaces_visible(enabled: false, w: 8, h: 8)==false
+gm_surfaces_visible(enabled: true, w: 8, h: 8)==true
+gm_test_attach(exists: false, hosted: false, w: 0, h: 8, format: 3, code: 2)
+gm_test_attach(exists: false, hosted: false, w: 8, h: 8, format: 3, code: 0)
+gm_test_attach(exists: true, hosted: false, w: 8, h: 8, format: 3, code: 1)
+gm_surfaces_holds(source: 1, supplied: false)==false
+gm_surfaces_visible(enabled: false, w: 8, h: 8)==false
+gm_surfaces_visible(enabled: true, w: 8, h: 8)==true
+gm_test_attach(exists: false, hosted: false, w: 0, h: 8, format: 6, code: 2)
+gm_test_attach(exists: false, hosted: false, w: 8, h: 8, format: 6, code: 0)
+gm_test_attach(exists: true, hosted: false, w: 8, h: 8, format: 6, code: 1)
+gm_surfaces_holds(source: 1, supplied: false)==false
+gm_surfaces_visible(enabled: false, w: 8, h: 8)==false
+gm_surfaces_visible(enabled: true, w: 8, h: 8)==true
+gm_test_attach(exists: false, hosted: false, w: 0, h: 256, format: 0, code: 2)
+gm_test_attach(exists: false, hosted: false, w: 256, h: 256, format: 0, code: 3)
+gm_test_attach(exists: false, hosted: false, w: 0, h: 256, format: 2, code: 2)
+gm_test_attach(exists: false, hosted: false, w: 256, h: 256, format: 2, code: 0)
+gm_test_attach(exists: true, hosted: false, w: 256, h: 256, format: 2, code: 1)
+gm_surfaces_holds(source: 1, supplied: false)==false
+gm_surfaces_visible(enabled: false, w: 256, h: 256)==false
+gm_surfaces_visible(enabled: true, w: 256, h: 256)==true
+gm_test_attach(exists: false, hosted: false, w: 0, h: 256, format: 3, code: 2)
+gm_test_attach(exists: false, hosted: false, w: 256, h: 256, format: 3, code: 0)
+gm_test_attach(exists: true, hosted: false, w: 256, h: 256, format: 3, code: 1)
+gm_surfaces_holds(source: 1, supplied: false)==false
+gm_surfaces_visible(enabled: false, w: 256, h: 256)==false
+gm_surfaces_visible(enabled: true, w: 256, h: 256)==true
+gm_test_attach(exists: false, hosted: false, w: 0, h: 256, format: 6, code: 2)
+gm_test_attach(exists: false, hosted: false, w: 256, h: 256, format: 6, code: 0)
+gm_test_attach(exists: true, hosted: false, w: 256, h: 256, format: 6, code: 1)
+gm_surfaces_holds(source: 1, supplied: false)==false
+gm_surfaces_visible(enabled: false, w: 256, h: 256)==false
+gm_surfaces_visible(enabled: true, w: 256, h: 256)==true

@@ -1,0 +1,58 @@
+@export_abi
+pub fn test_at_package_plan_rows() -> bool:
+	facets fuel
+	var spans: Arena[PlanText]=arena_new(0)
+	var owned: Arena[u8]=arena_new(0)
+	var cells: Arena[u64]=arena_new(0)
+	let data=b"public/aLOCAL/local/z"
+	let local=b"!local/"
+	for i in 0..<local.len:
+		if not owned.push(local[i]): return false
+	if not spans.push(PlanText(offset: 0, len: 8, lent: true)): return false
+	if not spans.push(PlanText(offset: 1, len: 6, lent: false)): return false
+	if not spans.push(PlanText(offset: 14, len: 7, lent: true)): return false
+	if not spans.push(PlanText(offset: 14, len: 5, lent: true)): return false
+	if not spans.push(PlanText(offset: 8, len: 6, lent: true)): return false
+	var plan=AtPackagePlan(modules: plan_rows_new(PLAN_LAYOUT_MODULES), views: plan_rows_new(PLAN_LAYOUT_VIEWS))
+	if at_package_plan_flags(plan:, cells:, data:, spans:, owned:)!=0: return false
+	for i in 0..<39:
+		var v: u64=0
+		if i==2: v=3
+		if i==11: v=4
+		if i==20: v=1
+		if i==35: v=2
+		if not cells.push(v): return false
+	plan.modules.rows=3
+	plan.views.first=27
+	if at_package_plan_first(plan:, views: false, cells:, data:, spans:, owned:)!=2: return false
+	if at_package_plan_first(plan:, views: true, cells:, data:, spans:, owned:)!=PLAN_NONE: return false
+	if at_package_plan_flags(plan:, cells:, data:, spans:, owned:)!=1: return false
+	plan.views.rows=2
+	if at_package_plan_first(plan:, views: true, cells:, data:, spans:, owned:)!=1: return false
+	if at_package_plan_flags(plan:, cells:, data:, spans:, owned:)!=3: return false
+	plan.modules.rows=0
+	if at_package_plan_flags(plan:, cells:, data:, spans:, owned:)!=2: return false
+	plan.modules.rows=2
+	if at_package_plan_flags(plan:, cells:, data:, spans:, owned:)!=2: return false
+	plan.views.rows=1
+	return at_package_plan_flags(plan:, cells:, data:, spans:, owned:)==0
+
+@export_abi
+pub fn test_at_package_plan_lent() -> bool:
+	facets fuel
+	var cells: Arena[u64]=arena_new(0)
+	var spans: Arena[PlanText]=arena_new(0)
+	var owned: Arena[u8]=arena_new(0)
+	var wire: FixedArray[u8,51]=fixed_new()
+	let data=b"local/thread"
+	for i in 0..<data.len:
+		wire[39+i]=data[i]
+	wire[8]=1
+	if not spans.push(PlanText(offset: 0, len: 0, lent: true)): return false
+	if not spans.push(PlanText(offset: 39, len: 12, lent: true)): return false
+	var modules=plan_rows_new(PLAN_LAYOUT_MODULES)
+	var views=plan_rows_new(PLAN_LAYOUT_VIEWS)
+	if not plan_rows_lent(edit t: modules, data: wire.as_slice(), span: PlanBytes(offset: 0, len: 30), layout: PLAN_LAYOUT_MODULES): return false
+	let plan=AtPackagePlan(modules:, views:)
+	if at_package_plan_first(plan:, views: false, cells:, data: wire.as_slice(), spans:, owned:)!=0: return false
+	return at_package_plan_flags(plan:, cells:, data: wire.as_slice(), spans:, owned:)==1

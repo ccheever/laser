@@ -1,0 +1,7 @@
+file	line	class	was	became	result	seconds	source
+invalidation.lsrk	3	1	or	and	refused	19	return change==2 or change==3
+invalidation.lsrk	13	1	arg>3	true	refused	15	if arg>3: return 4
+invalidation.lsrk	14	1	==	!=	refused	16	if arg==1 or (arg==2 and (moved or props)): return 3
+invalidation.lsrk	29	1	>	>=	refused	18	if flag>1: return 4294967295
+invalidation.lsrk	34	1	n>dirty.len	true	refused	17	if n>dirty.len: return 4294967295
+invalidation.lsrk	37	1	!=	==	refused	17	if rows[2*i+1]!=0:

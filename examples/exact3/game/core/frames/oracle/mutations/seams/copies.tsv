@@ -1,41 +1,41 @@
-file	line	class	was	became	result
-copies.lsrk	30	1	or	and	refused
-copies.lsrk	30	1	==	!=	SURVIVED
-copies.lsrk	31	1	false	true	refused
-copies.lsrk	31	1	code!=1	true	refused
-copies.lsrk	34	1	true	false	refused
-copies.lsrk	41	1	<	<=	refused
-copies.lsrk	44	1	and	or	refused
-copies.lsrk	44	1	row.live and (not fresh.live or row.key!=fresh.key)	false	refused
-copies.lsrk	44	1	or	and	refused
-copies.lsrk	45	1	not	(removed)	refused
-copies.lsrk	45	1	not releases.push(row.current)	false	refused
-copies.lsrk	46	1	row.previous.token!=0 and not releases.push(row.previous)	false	refused
-copies.lsrk	46	1	row.previous.token!=0 and not releases.push(row.previous)	true	refused
-copies.lsrk	48	1	<	<=	refused
-copies.lsrk	50	1	not fresh.live	true	refused
-copies.lsrk	53	1	not gc_box_fill(edit pool:, edit rows:, edit box:, value: as_u64(fresh.value))	true	refused
-copies.lsrk	57	1	not releases.push(box)	true	refused
-copies.lsrk	57	1	not	(removed)	refused
-copies.lsrk	60	1	==	!=	refused
-copies.lsrk	60	1	result==2	true	refused
-copies.lsrk	61	1	result!=1	true	refused
-copies.lsrk	61	1	!=	==	refused
-copies.lsrk	61	1	result!=1	false	refused
-copies.lsrk	67	1	same==1	false	refused
-copies.lsrk	68	1	not releases.push(box)	false	refused
-copies.lsrk	68	1	not	(removed)	refused
-copies.lsrk	70	1	!=	==	refused
-copies.lsrk	71	1	row.previous.token!=0 and not releases.push(row.previous)	true	refused
-copies.lsrk	77	1	<	<=	refused
-copies.lsrk	79	1	not row.live	false	SURVIVED
-copies.lsrk	80	1	>	>=	refused
-copies.lsrk	80	1	==	!=	refused
-copies.lsrk	82	1	==	!=	refused
-copies.lsrk	84	1	==	!=	refused
-copies.lsrk	84	1	>	>=	SURVIVED
-copies.lsrk	84	1	next.deadline==18446744073709551615 or tick>next.deadline	true	refused
-copies.lsrk	89	1	==	!=	refused
-copies.lsrk	94	1	result!=0	true	refused
-copies.lsrk	99	1	candidate.serial!=0	true	SURVIVED
-copies.lsrk	107	1	not row.live or row.changed==next.serial	true	refused
+file	line	class	was	became	result	seconds	source
+copies.lsrk	33	1	code==1 or code==2	false	refused	3	if code==1 or code==2: batch.cursor=i+1
+copies.lsrk	33	1	code==1 or code==2	true	refused	3	if code==1 or code==2: batch.cursor=i+1
+copies.lsrk	33	1	==	!=	refused	3	if code==1 or code==2: batch.cursor=i+1
+copies.lsrk	34	1	code!=1	true	refused	2	if code!=1: return false
+copies.lsrk	34	1	code!=1	false	refused	2	if code!=1: return false
+copies.lsrk	34	1	false	true	refused	2	if code!=1: return false
+copies.lsrk	37	1	true	false	refused	2	return true
+copies.lsrk	43	1	false	true	SURVIVED	4	var rule=gc_look_rule(kind: 4, armed: false)
+copies.lsrk	44	1	<	<=	refused	1	for i in 0..<live.len:
+copies.lsrk	47	1	!=	==	refused	2	if row.live and (not fresh.live or row.key!=fresh.key):
+copies.lsrk	49	1	not	(removed)	refused	2	if row.previous.token!=0 and not releases.push(row.previous): return 4
+copies.lsrk	49	1	!=	==	refused	3	if row.previous.token!=0 and not releases.push(row.previous): return 4
+copies.lsrk	53	1	not fresh.live	false	refused	1	if not fresh.live: continue
+copies.lsrk	53	1	not	(removed)	refused	2	if not fresh.live: continue
+copies.lsrk	63	1	==	!=	refused	5	if result==2: return 1
+copies.lsrk	74	1	and	or	refused	3	if row.previous.token!=0 and not releases.push(row.previous): return 4
+copies.lsrk	74	1	not	(removed)	refused	5	if row.previous.token!=0 and not releases.push(row.previous): return 4
+copies.lsrk	79	1	tracked	false	refused	2	if tracked:
+copies.lsrk	84	1	not	(removed)	refused	2	if not row.live: continue
+copies.lsrk	87	1	row.changed==next.serial	true	refused	2	if row.changed==next.serial:
+copies.lsrk	87	1	row.changed==next.serial	false	refused	3	if row.changed==next.serial:
+copies.lsrk	90	1	==	!=	refused	3	if due.status==2: return 2
+copies.lsrk	92	1	==	!=	refused	2	if next.deadline==18446744073709551615 or tick>next.deadline: next.deadline=tick
+copies.lsrk	97	1	==	!=	refused	3	requires live.len==staged.len
+copies.lsrk	98	1	not gc_frames_dispose(edit batch:, edit releases:, edit life:, edit pool:, edit rows:)	false	refused	2	if not gc_frames_dispose(edit batch:, edit releases:, edit life:, edit pool:, edit rows:): return 3
+copies.lsrk	98	1	not	(removed)	refused	2	if not gc_frames_dispose(edit batch:, edit releases:, edit life:, edit pool:, edit rows:): return 3
+copies.lsrk	102	1	!=	==	refused	3	if result!=0:
+copies.lsrk	107	1	!=	==	refused	2	if candidate.serial!=0:
+copies.lsrk	107	1	candidate.serial!=0	true	SURVIVED	3	if candidate.serial!=0:
+copies.lsrk	113	1	<	<=	refused	1	for i in 0..<live.len:
+copies.lsrk	115	1	not	(removed)	refused	3	if not row.live or row.changed==next.serial: live[i]=row
+copies.lsrk	115	1	or	and	refused	3	if not row.live or row.changed==next.serial: live[i]=row
+copies.lsrk	117	1	not gc_frames_dispose(edit batch:, edit releases:, edit life:, edit pool:, edit rows:)	false	refused	4	if not gc_frames_dispose(edit batch:, edit releases:, edit life:, edit pool:, edit rows:): return 3
+copies.lsrk	126	1	<=	<	refused	2	requires directory.active<=1
+copies.lsrk	129	1	not	(removed)	refused	3	if not gs_banks_reserve(edit cells:, count: staged.len, limit:): return 4
+copies.lsrk	130	1	not gs_banks_batch(edit state: directory, edit cells:, pool: keys, epoch:, edit batch: edits)	true	refused	1	if not gs_banks_batch(edit state: directory, edit cells:, pool: keys, epoch:, edit batch: edits): return 4
+copies.lsrk	132	1	==	!=	refused	2	if batch.serial==epoch:
+copies.lsrk	132	1	batch.serial==epoch	true	refused	2	if batch.serial==epoch:
+copies.lsrk	133	1	not gs_banks_commit(edit state: directory, epoch:)	true	refused	1	if not gs_banks_commit(edit state: directory, epoch:): return 4
+copies.lsrk	151	1	true	false	refused	2	return true

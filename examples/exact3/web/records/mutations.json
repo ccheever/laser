@@ -1,25 +1,30 @@
 {
-  "compiler": "91ed8193ec878057442a32463ff2c33e4a7b57be",
   "command": "python3 -B oracle/sweep.py",
+  "updated": [
+    "inputs.lsrk",
+    "plan_sites.lsrk"
+  ],
   "totals": {
-    "seeded": 592,
-    "refused": 579,
+    "seeded": 712,
+    "refused": 699,
     "survived": 13,
     "timeout": 0
   },
   "files": {
     "build_fields.lsrk": {
-      "source_sha256": "f2ecb3e12d589f17b8a6099be5c957cb6fd1411a3ab83f02ea997b25aab6a94f",
+      "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+      "source_sha256": "980d73f8e7e99168477d7bc309a09173e8c0025ef49e2e3eac45f9727590d1c9",
       "seeded": 40,
       "refused": 39,
       "survived": 1,
       "timeout": 0
     },
     "build_record.lsrk": {
-      "source_sha256": "41e4b5c6b3627d4734c7bf53b835196a58ee4e077913cd2d9c299a9dca117dcc",
+      "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+      "source_sha256": "ef5af61ff44986ebeaaa66a6ef0acff6fc86057521b07a3e4832412bede20b9a",
       "seeded": 40,
-      "refused": 39,
-      "survived": 1,
+      "refused": 40,
+      "survived": 0,
       "timeout": 0
     },
     "carrier.lsrk": {
@@ -27,9 +32,11 @@
       "seeded": 40,
       "refused": 39,
       "survived": 1,
-      "timeout": 0
+      "timeout": 0,
+      "compiler": "91ed8193ec878057442a32463ff2c33e4a7b57be"
     },
     "diagnostic.lsrk": {
+      "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
       "source_sha256": "d87702306d0658dafefb6b4a072e05d21caa50fc64b11d8a85a24c40d630ed7b",
       "seeded": 40,
       "refused": 37,
@@ -41,6 +48,15 @@
       "seeded": 40,
       "refused": 40,
       "survived": 0,
+      "timeout": 0,
+      "compiler": "91ed8193ec878057442a32463ff2c33e4a7b57be"
+    },
+    "fixtures.lsrk": {
+      "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+      "source_sha256": "a01b33af9cd86d5360dac0b560d8ec99b13a411b6f1491ad2dcb44dddfbf6cc2",
+      "seeded": 40,
+      "refused": 38,
+      "survived": 2,
       "timeout": 0
     },
     "input_error.lsrk": {
@@ -48,13 +64,15 @@
       "seeded": 32,
       "refused": 32,
       "survived": 0,
-      "timeout": 0
+      "timeout": 0,
+      "compiler": "91ed8193ec878057442a32463ff2c33e4a7b57be"
     },
     "inputs.lsrk": {
-      "source_sha256": "e259873fedb1c94d67cad3bb69c90416df6ba4f6b673bdc2a2fd41f525e43bf8",
+      "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+      "source_sha256": "dd090bc8491c5937d40676010167fad2a41cc7ced7087c0bba446b06b8764e6b",
       "seeded": 40,
-      "refused": 39,
-      "survived": 1,
+      "refused": 40,
+      "survived": 0,
       "timeout": 0
     },
     "names.lsrk": {
@@ -62,17 +80,28 @@
       "seeded": 40,
       "refused": 37,
       "survived": 3,
-      "timeout": 0
+      "timeout": 0,
+      "compiler": "91ed8193ec878057442a32463ff2c33e4a7b57be"
     },
     "paths.lsrk": {
       "source_sha256": "5b5991b3e32b846c1670939b808f942f2d8857c8c788798a58d55470a3353a9f",
       "seeded": 40,
       "refused": 40,
       "survived": 0,
+      "timeout": 0,
+      "compiler": "91ed8193ec878057442a32463ff2c33e4a7b57be"
+    },
+    "plan_sites.lsrk": {
+      "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+      "source_sha256": "a9e1df3321df7ea980de89ec880a6727749ee0f6f87d62032b55002c53179c2a",
+      "seeded": 40,
+      "refused": 40,
+      "survived": 0,
       "timeout": 0
     },
     "provenance.lsrk": {
-      "source_sha256": "6831dc90c620b9aadf63650cc8333049f69ec9ec064740dc96ef1383d12f3148",
+      "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+      "source_sha256": "8f32f33dcb60ad4e12bedd35c6174f10c6b51d56d5b8a77a082ecf71e54db249",
       "seeded": 40,
       "refused": 40,
       "survived": 0,
@@ -83,10 +112,12 @@
       "seeded": 40,
       "refused": 39,
       "survived": 1,
-      "timeout": 0
+      "timeout": 0,
+      "compiler": "91ed8193ec878057442a32463ff2c33e4a7b57be"
     },
     "reader.lsrk": {
-      "source_sha256": "a3ad755d5c883fd6fc7b999a60af0dd212afd885c81f5c42a5bab794f8d3f42c",
+      "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+      "source_sha256": "79eae3aa6ed572dce36e8ef4dc7de1c5595e0429013c58777d33b91690f288d5",
       "seeded": 40,
       "refused": 40,
       "survived": 0,
@@ -97,23 +128,35 @@
       "seeded": 40,
       "refused": 38,
       "survived": 2,
-      "timeout": 0
+      "timeout": 0,
+      "compiler": "91ed8193ec878057442a32463ff2c33e4a7b57be"
     },
     "sources.lsrk": {
       "source_sha256": "b4011aa2806e1b79c8b470c5435e4a97d6ae82f673b70a44fb7f75b634f20066",
       "seeded": 40,
       "refused": 40,
       "survived": 0,
-      "timeout": 0
+      "timeout": 0,
+      "compiler": "91ed8193ec878057442a32463ff2c33e4a7b57be"
     },
     "stage.lsrk": {
       "source_sha256": "c685f738f848f4f546150d93bcc777eb3566a524fb918d33368ed81e7c3ea5ae",
       "seeded": 40,
       "refused": 40,
       "survived": 0,
+      "timeout": 0,
+      "compiler": "91ed8193ec878057442a32463ff2c33e4a7b57be"
+    },
+    "table.lsrk": {
+      "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+      "source_sha256": "066ce71980d52a616eae1fa20e924d738bfa1ed7507afac52307c8123ba3863a",
+      "seeded": 40,
+      "refused": 40,
+      "survived": 0,
       "timeout": 0
     },
     "writer.lsrk": {
+      "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
       "source_sha256": "918a658c5126ccb2bfb23b9b89e7259256b22cc259cf591d1e34b76406247a15",
       "seeded": 0,
       "refused": 0,

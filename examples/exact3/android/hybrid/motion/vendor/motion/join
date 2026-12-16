@@ -34,6 +34,8 @@ vendor/color/math.lsrk
 vendor/color/trig.lsrk
 vendor/color/conversions.lsrk
 types.lsrk
+shared/timeline_rows.lsrk
+shared/clock_rows.lsrk
 wasm_runtime.lsrk
 engine/engine_index.lsrk
 foundation/velocity.lsrk

@@ -1,0 +1,103 @@
+// Each call is advanced by the shared producer protocol. Text stages
+// 12..19 are parse, clocks, params, vars, data, use, profile, output.
+pub fn cli_compile(source: u32) -> CliCompileCall:
+	return cli_compile_begin(kind: 0, path: 4294967295, source:, mapped: false)
+
+pub fn cli_compile_path(path: u32) -> CliCompileCall:
+	return cli_compile_begin(kind: 1, path:, source: 4294967295, mapped: false)
+
+pub fn cli_compile_path_mapped(path: u32) -> CliCompileCall:
+	var call=cli_compile_path(path)
+	call.mapped=true
+	return call
+
+pub fn cli_compile_path_source(path, source: u32) -> CliCompileCall:
+	return cli_compile_begin(kind: 2, path:, source:, mapped: false)
+
+pub fn cli_compile_path_source_mapped(path, source: u32) -> CliCompileCall:
+	var call=cli_compile_path_source(path:, source:)
+	call.mapped=true
+	return call
+
+pub fn cli_compile_path_all_in(path: u32, mapped: bool) -> CliCompileCall:
+	return cli_compile_begin(kind: 3, path:, source: 4294967295, mapped:)
+
+pub fn cli_compile_path_all(path: u32, mapped: bool) -> CliCompileCall:
+	return cli_compile_path_all_in(path:, mapped:)
+
+pub fn cli_compile_path_source_all(path, source: u32, mapped: bool) -> CliCompileCall:
+	return cli_compile_begin(kind: 4, path:, source:, mapped:)
+
+pub fn cli_compile_path_all_warned(path: u32, mapped: bool) -> CliCompileCall:
+	return cli_compile_begin(kind: 5, path:, source: 4294967295, mapped:)
+
+pub fn cli_compile_path_all_with_warnings(path: u32, mapped: bool) -> CliCompileCall:
+	return cli_compile_begin(kind: 6, path:, source: 4294967295, mapped:)
+
+fn cli_driver_start(mode, path, source: u32, mapped: bool) -> CliCompileCall:
+	if mode==0: return cli_compile(source)
+	if mode==1: return cli_compile_path(path)
+	if mode==2: return cli_compile_path_source(path:, source:)
+	if mode==3: return cli_compile_path_all(path:, mapped:)
+	if mode==4: return cli_compile_path_source_all(path:, source:, mapped:)
+	if mode==5: return cli_compile_path_all_warned(path:, mapped:)
+	if mode==6: return cli_compile_path_all_with_warnings(path:, mapped:)
+	if mode==7 or mode==8: return cli_compile_path_mapped(path)
+	if mode==9: return cli_compile_path_source_mapped(path:, source:)
+	if mode==10: return cli_compile_path_all_in(path:, mapped:)
+	return cli_compile_begin(kind: 7, path:, source:, mapped:)
+
+// Replies are synchronous producer completions within the active context.
+// Each row holds stage, value, map and error count. A bad reply cannot
+// expose the previous plan or cause execution to skip a pass.
+@export_abi
+pub fn cli_driver_compile(mode, path, source: u32, mapped, verification_edit: bool, replies: Slice[u32], edit dst: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	if dst.len<6 or replies.len%4!=0: return 2
+	var call=cli_driver_start(mode:, path:, source:, mapped:)
+	if call.stage==2: return 2
+	for i in 0..<replies.len/4:
+		let p=4*i
+		// A stopped analysis may refuse with no diagnostics. Stage 20
+		// distinguishes that completion from a successful empty list.
+		if replies[p]==20:
+			if call.stage!=11 or replies[p+3]!=0: return 6
+			call.stage=1
+			continue
+		if not cli_compile_resume(edit turn: call, stage: replies[p], value: replies[p+1], map: replies[p+2], errors: replies[p+3]): return 6
+	var flags: u32=0
+	if call.mapped: flags=1
+	if call.surfaces: flags=flags|2
+	if call.warned: flags=flags|4
+	if mode==8 or (mode==7 and verification_edit): flags=flags|8
+	if mode==10: flags=flags|16
+	dst[0]=call.stage
+	dst[1]=flags
+	dst[2]=call.plan
+	dst[3]=call.map
+	dst[4]=call.errors
+	dst[5]=call.source
+	return call.stage
+
+// Publish the stable order of the warning leases, even on refusal.
+// Real row IDs stay in the supplied diagnostic store.
+@export_abi
+pub fn cli_driver_warning_order(ranks: Slice[u32], edit order: Slice[u32]) -> bool:
+	facets no_gc, fuel
+	return cli_driver_order(ranks:, limit: order.len, edit order:)
+
+fn cli_driver_order(ranks: Slice[u32], limit: u32, edit order: Slice[u32]) -> bool:
+	facets no_gc, fuel
+	if order.len<ranks.len: return false
+	var rows: Arena[CliRankedWarning]=arena_new(0)
+	for i in 0..<ranks.len:
+		let row=cli_diagnostic(phase: 0, id: i, message: i, span: i, file: 4294967295, related: i)
+		let added=rows.len<limit and rows.push(CliRankedWarning(row: row, rank: ranks[i]))
+		if not added: return added
+	var turn=cli_compile_path_all_warned(path: 0, mapped: false)
+	turn.stage=0
+	let sorted=cli_compile_warnings(turn:, edit rows:, first: 0, syntax_errors: false)
+	for j in 0..<rows.len:
+		let item=rows.at(j)
+		order[j]=item.row.id
+	return sorted
