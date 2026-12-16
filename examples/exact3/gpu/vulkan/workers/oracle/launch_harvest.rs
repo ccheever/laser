@@ -370,7 +370,7 @@ fn launch_capture() {
                         )
                         .unwrap();
                     }
-                    for end in [-1, 0, 1] {
+                    for end in [-1, 0, 1, 1] {
                         END.set(end);
                         let answer = result(launch.end(std::time::Instant::now()));
                         assert_eq!(step(&mut q, 6, 0, 0).unwrap(), 10);

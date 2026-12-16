@@ -17,6 +17,10 @@ def run(args,log,allowed=(0,),**kwargs):
     if p.returncode not in allowed:
         print((p.stdout+"\n"+p.stderr)[-2500:],file=sys.stderr)
         sys.exit(p.returncode)
+    if args[:2]==[laser,"test"]:
+        result=json.loads(p.stdout)
+        assert result["ok"] and result["entry_errors"]==0
+        assert [(e["path"],e["status"]) for e in result["entries"]]==[(str(args[2]),"complete")]
     return p.stdout
 
 skipped=[]
@@ -143,6 +147,13 @@ def mutations():
 
 if __name__=="__main__":
     lean=build()
+    if mode=="bench":
+        from cache import cache
+        samples=cache(S,run,S/"libworker_bridge.rlib",Path("oracle"),skip,bench=True)
+        Path("baseline.json").write_text(json.dumps(dict(workload="2048 x 4096 byte seal/open",
+            compiler=os.environ["K_PIN"],exact3=os.environ["EXACT3_PIN"],host=platform.platform(),
+            rustc=run(["rustc","--version"],"rustc.log").strip(),pairs=samples),indent=2)+"\n")
+        sys.exit(0)
     integrated=threads() if mode!="test" else {}
     if mode!="test":
         from cache import cache

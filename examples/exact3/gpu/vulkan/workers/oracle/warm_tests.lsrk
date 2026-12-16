@@ -82,3 +82,15 @@ pub fn test_gv_workers_explicit_warm() -> bool:
 	if gv_launch_step(edit q: q.as_mut_slice(), op: 3, flags: 0, value: 16)!=9: return false
 	if gv_launch_step(edit q: q.as_mut_slice(), op: 2, flags: 9, value: 0)!=-100: return false
 	return gv_launch_step(edit q: q.as_mut_slice(), op: 5, flags: 0, value: 0)==9
+
+// Loss ends the pool. Closure can collect again and later abandon the
+// generation if the queue still has no idle evidence.
+pub fn test_gv_workers_recollect() -> bool:
+	var q: FixedArray[u32, 9]=fixed_new()
+	q[2]=15
+	for i in 0..<2:
+		if gv_launch_step(edit q: q.as_mut_slice(), op: 6, flags: 0, value: 0)!=10: return false
+		if gv_launch_step(edit q: q.as_mut_slice(), op: 7, flags: 0, value: 1)!=0: return false
+	if gv_launch_step(edit q: q.as_mut_slice(), op: 8, flags: 0, value: 0)!=11: return false
+	if gv_launch_step(edit q: q.as_mut_slice(), op: 6, flags: 0, value: 0)!=-100: return false
+	return q[2]==0 and q[8]==15

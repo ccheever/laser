@@ -117,3 +117,13 @@ For a baseline, measure seven alternating optimized Rust and K runs of
 the same cache envelope seal and open sequence. Check all returned bytes
 and record elapsed nanoseconds and process peak resident memory. Neither
 time nor resident size is a replacement gate in this lane.
+
+The original Linux library build failed with E0609 for warmed and live.
+The added test accessor now has cfg(test), preserving the production
+build. The regression test for recovery failed on all three builds
+before allowing a repeated end and a transfer after collection. The
+updated capture matched 212 launch rows, including a second successful
+join in all 16 registration schedules. The K-only replay passed 120
+tests per build. [Seven matched samples](baseline.json) show enough
+host noise to reverse the timing order. The memory reading is VmHWM
+for the whole fresh process and includes the harness.

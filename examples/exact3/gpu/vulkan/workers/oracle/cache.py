@@ -1,7 +1,7 @@
 import os,shutil,json
 from pathlib import Path
 
-def cache(s,run,bridge,oracle,skip):
+def cache(s,run,bridge,oracle,skip,bench=False):
     folder=s/"cache-reference"
     if folder.exists():shutil.rmtree(folder)
     shutil.copytree(Path(os.environ["RUST_TREE"])/"gpu",folder,ignore=shutil.ignore_patterns(".git","target"))
@@ -24,11 +24,14 @@ pub(super) fn check_io(file:impl std::io::Read,limit:u64)->Result<Vec<u8>,String
     shutil.copyfile(oracle/"cache_harvest.rs",crate/"tests/gv_cache.rs")
     with (crate/"tests/gv_cache.rs").open("a") as f:
         f.write((oracle/"launch_harvest.rs").read_text())
+        if bench:
+            f.write((oracle/"bench.rs").read_text())
     with (crate/"src/resources/warm.rs").open("a") as f:
         f.write("\npub(super) fn reference_words(f:bool)->Vec<u32>{warming_words(f)}\n")
     shutil.copyfile(oracle/"pipeline_harvest.rs",crate/"tests/gv_pipeline.rs")
     with (crate/"src/ffi/pipelines.rs").open("a") as f:
         f.write("""
+#[cfg(test)]
 impl Compiler {
     pub(super) fn reference_counts(&self)->[u64;4]{
         [self.lost.load(Ordering::Acquire) as u64,self.warmed.load(Ordering::Acquire),
@@ -48,6 +51,19 @@ impl Compiler {
         raise RuntimeError("no test binary "+name)
 
     binary=test_binary("gv_cache")
+    if bench:
+        import re
+        samples=[]
+        for i in range(7):
+            pair={}
+            for arm in (("rust","k") if i%2==0 else ("k","rust")):
+                out=run([binary,"--exact","envelope_bench","--nocapture"],"bench-"+arm+".log",
+                        env={**os.environ,"GV_BENCH":arm})
+                ns,kib=map(int,re.search(r"envelope (\d+) (\d+)",out).groups())
+                pair[arm]=dict(elapsed_ns=ns,process_peak_kib=kib or None)
+            samples.append(pair)
+            print(json.dumps(pair),flush=True)
+        return samples
     output=run([binary,"--test-threads=1","--nocapture"],"cache-tests.log",
                env={**os.environ,"GV_LAUNCH":str(s/"launch-vectors"),"GV_CACHE":str(s/"cache-vectors")})
     assert "test cache_generated ... cache pairs 1000000" in output and "test launch_capture ... ok" in output

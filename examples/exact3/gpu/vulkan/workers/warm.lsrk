@@ -67,7 +67,7 @@ pub fn gv_launch_step(edit q: Slice[u32], op, flags: u32, value: i32) -> i32:
 		q[3]=0
 		return 9
 	if op==6:
-		if pending!=0 or q[7]>1: return -100
+		if pending!=0 or q[7]>2: return -100
 		q[7]=1
 		q[3]=10
 		return 10
@@ -79,7 +79,7 @@ pub fn gv_launch_step(edit q: Slice[u32], op, flags: u32, value: i32) -> i32:
 		q[7]=2
 		return 0
 	if op==8:
-		if pending!=0 or q[7]>1: return -100
+		if pending!=0 or q[7]>2: return -100
 		q[8]=q[2]
 		q[2]=0
 		q[7]=3
