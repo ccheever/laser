@@ -1,41 +1,64 @@
 {
-  "roles.lsrk": {
-    "refused": 39,
-    "SURVIVED": 1
+  "counts": {
+    "roles.lsrk": {
+      "refused": 39,
+      "SURVIVED": 1
+    },
+    "packet.lsrk": {
+      "refused": 39,
+      "SURVIVED": 1
+    },
+    "document.lsrk": {
+      "refused": 39,
+      "SURVIVED": 1
+    },
+    "declarations.lsrk": {
+      "refused": 38,
+      "SURVIVED": 2
+    },
+    "params.lsrk": {
+      "refused": 36,
+      "SURVIVED": 4
+    },
+    "tokens.lsrk": {
+      "refused": 39,
+      "SURVIVED": 1
+    },
+    "rename.lsrk": {
+      "refused": 36,
+      "SURVIVED": 4
+    },
+    "batch.lsrk": {
+      "refused": 39,
+      "SURVIVED": 1
+    },
+    "edit.lsrk": {
+      "refused": 40
+    },
+    "loans.lsrk": {
+      "SURVIVED": 1,
+      "refused": 39
+    },
+    "wide.lsrk": {
+      "refused": 36,
+      "SURVIVED": 4
+    }
   },
-  "packet.lsrk": {
-    "refused": 39,
-    "SURVIVED": 1
-  },
-  "document.lsrk": {
-    "refused": 39,
-    "SURVIVED": 1
-  },
-  "declarations.lsrk": {
-    "refused": 38,
-    "SURVIVED": 2
-  },
-  "params.lsrk": {
-    "refused": 36,
-    "SURVIVED": 4
-  },
-  "tokens.lsrk": {
-    "refused": 39,
-    "SURVIVED": 1
-  },
-  "rename.lsrk": {
-    "refused": 36,
-    "SURVIVED": 4
-  },
-  "batch.lsrk": {
-    "refused": 39,
-    "SURVIVED": 1
-  },
-  "edit.lsrk": {
-    "refused": 40
-  },
-  "loans.lsrk": {
-    "SURVIVED": 1,
-    "refused": 39
+  "inputs": {
+    "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "inputs_sha256": "77d416e2db22e683a1a2760931d7905f7fdf42b4929f5872743d1ff50ea244d2",
+    "files": {
+      "roles.lsrk": "7a1b5cc6cf1e86f6c69f8960780f7ae2937a712a2a916fa5bbe8947423a06329",
+      "packet.lsrk": "f0308db48dbdf63605e72a5095ed3c9c867b4d63c95b16a18f25a22db19c5ff4",
+      "document.lsrk": "f3a04823892428a6adde3289bd0ea522c8a89f1ab7ceafc2d480e888f04e4689",
+      "declarations.lsrk": "13c677376a39f50270546531f9cde55a1b2bd801be1ee1d8da1f924746fb96a6",
+      "params.lsrk": "3a64f76bdef64f136e4e0d15c9900cc383559669bdd5eb7b1c915e55f36f70fb",
+      "tokens.lsrk": "18f92d51c442a1a2a5b9211d643038ba3482e4dd3528b0ccff33bcd138fb272e",
+      "rename.lsrk": "a2519abb8cc0d5ced14ac1e27a128c6fd26e7d8c359544c4c44d31c1ae53cc5e",
+      "batch.lsrk": "b3a4611602002621ef18ef48b90ef36a9bb194202d1b795632888e0954f5b91f",
+      "edit.lsrk": "5d00b7950f5c855a9ef3e973eaa16174e09bd84a073f9503775fce624c0a360a",
+      "loans.lsrk": "b639d92487b3e31f61bc630a997e1dca8aa9b39bd96b7c0ccdd3ed7650cda35b",
+      "wide.lsrk": "81fbc3fb5344b5608bf4078cf6debb55d97983a2f9f641bdcdea523d327647db"
+    }
   }
 }

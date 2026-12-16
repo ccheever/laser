@@ -75,15 +75,16 @@ that is the remainder `coverage.csv` names on `edit.rs`.
 
 ## Scaffolding
 
-The Rust adapter has 438 lines (oracle/adapter). Another 199 lines
+The Rust adapter has 506 lines (oracle/adapter). Another 199 lines
 serialize the shared operation packet for both adapter and oracle. The
-Rust harvest, guard vectors, generated-input probe and role probes have
-1,935 lines (harvest.rs 579, guards.rs 863, generated.rs 437, roles.rs
-56), with 57 more for timing. The K replay harness has 579 lines. The
-Python drivers have 536 lines and the shell launcher has 35. These
-counts (`wc -l`) exclude the lead's shared build machinery,
-the sibling projection codecs, generated bindings, generated test
-wrappers and copies of stock tests. None count as ported source.
+Rust harvest, guard vectors, generated-input probe, poison layer and
+role probes have 2,244 lines (harvest.rs 579, guards.rs 997,
+generated.rs 509, poison.rs 103, roles.rs 56), with 57 more for timing.
+The K replay harness has 844 lines. The Python drivers have 651 lines
+and the shell launcher has 35. These counts (`wc -l`) exclude the
+lead's shared build machinery, the sibling projection codecs,
+generated bindings, generated test wrappers and copies of stock tests.
+None count as ported source.
 
 Rust owns caller types, the public API, scratch loans, synchronous
 dispatch of provider requests and conversion of published bytes to

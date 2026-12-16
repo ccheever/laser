@@ -3,7 +3,7 @@
 The default check uses the lead's production join through edit, with
 one copy of the schema, the core parser and the providers selected by
 the earlier groups. The independent mutation command joins just core
-and edit. The order of the ten edit modules is in JOIN.txt.
+and edit. The order of the eleven edit modules is in JOIN.txt.
 
 ## Calling the editor
 
