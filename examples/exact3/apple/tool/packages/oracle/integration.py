@@ -164,27 +164,9 @@ def install():
     append(src/'bridge.rs',(adapter/'interfaces.rs').read_text())
     f=src/'reuse.rs'
     txt=f.read_text()
-    a=txt.index('    fs::create_dir_all(&api)')
-    b=txt.index('    let mut command = Vec::new();',a)
-    txt=txt[:a]+'    super::bridge::interfaces(out,&api)?;\n'+txt[b:]
-    txt=txt.replace('    let dir = out.join("HostSDK").join(name);', (adapter/'sdk_directory.rs').read_text())
-    txt=txt.replace('    let mut command = Vec::new();\n','',1)
-    a=txt.index('    let flags = [')
-    b=txt.index('/// Give each',a)
-    txt=txt[:a]+'    Ok(driver(out,0,&help,&[]))\n}\n'+(adapter/'driver.rs').read_text()+txt[b:]
-    txt=txt.replace('    let mut command = args.to_vec();\n','',1)
-    a=txt.index('    if help.contains(')
-    b=txt.index('    run("xcrun", &command)',a)
-    txt=txt[:a]+'    let command=driver(out,1,&help,args);\n'+txt[b:]
-    a=txt.index('    let mut command = Vec::new();',txt.index('fn host_command'))
-    b=txt.index('    if !command.iter()',a)
-    b=txt.index('        command.extend(cache_flags(out)?);',b)
-    txt=txt[:a]+(adapter/'reuse.rs').read_text()+txt[b:]
-    txt=txt.replace('out.join("Clock.o")','artifact(out,0)').replace('out.join("HostAPI")','artifact(out,1)')
-    txt=txt.replace('strings(&["swiftc", "-help-hidden"])','probe(0,"")',1)
-    txt=txt.replace('strings(&["clang", "-cc1", "--help"])','probe(1,"")')
-    txt=txt.replace('host.extend(["-I".into(), dir.display().to_string()]);','host.extend(probe(2,&dir.display().to_string()));')
-    f.write_text(txt)
+    a=txt.index('pub(in crate::build) fn cache_flags')
+    b=txt.index('#[cfg(all(test',a)
+    f.write_text(txt[:a]+(adapter/'driver.rs').read_text()+(adapter/'compiler_job.rs').read_text()+txt[b:])
 
     f=src/'frameworks.rs'
     txt=f.read_text()

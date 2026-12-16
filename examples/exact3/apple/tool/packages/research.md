@@ -551,3 +551,22 @@ check_tree, mac_framework_alias, lipo and vtool observations, and
 serde_json::Value for the plist. The host still executes filesystem
 operations and resident::copy_dir. The emitted instruction sequence
 requires additional bytes until consumed.
+
+## Compiler dispatch and staged interface ownership
+
+[observed] K selects the ordered operations for flag discovery,
+SDK creation, clock compilation, public interface copies, host
+command construction and host compilation. The first host effect
+error exits the sequence. An import rewrite returns to K before
+the cache probe decision. The Rust shim supplies std::fs,
+xcrun, run_swift and the configured swift_module_cache root. It
+holds the open file only until the K close request.
+
+[observed] Five million generated invocations compared the control
+sequence and the arguments with the pinned reuse functions. Each of
+the five entry operations ran one million times. The recorder
+supplied successful file effects and instrumented the import rewrite
+and the SDK argument publication. The earlier interface vectors
+exercise failed and interrupted operations. Three compiler_job
+mutants failed. The remaining one changed a parameter ignored at
+phase zero. See mutation-survivors.tsv and oracle/compiler_job.tsv.

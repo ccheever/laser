@@ -34,7 +34,7 @@
     "at_packages_driver",
     "at_packages_artifact",
     "at_packages_tool_args",
-    "at_packages_cached",
+    "at_packages_reuse",
     "at_discover_swift_sources",
     "at_packages_entries",
     "at_packages_interfaces"

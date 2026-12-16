@@ -116,6 +116,7 @@ fn provider_case(k:usize,mode:u8)->(Vec<u8>,Vec<u8>){
 fn main(){
     let stress=std::env::args().nth(1).is_some();
     let mut state=1024u32;
+    let mut compiler_jobs=0usize;
     let mut discovery=0usize;
     let mut native=0usize;
     let mut stage=0usize;
@@ -137,9 +138,16 @@ fn main(){
         if stress{assert_call(index,"native",mode,&s,&v,ffi::at_packages_native);}
         else{emit("native",mode,&s,&v);}
         native+=1;
+        if stress {
+            for i in 0..5{
+                jobs::probe(index*5+i,k,true);
+                compiler_jobs+=1;
+            }
+        }else{jobs::probe(index,k,false);}
         filesystem::compare(index,if stress{k}else{index*33},stress);discovery+=1;
 
     }
+    if stress{println!("compiler_jobs {compiler_jobs}");}
     if stress{println!("discovery {discovery}");}
     if stress{println!("native {native}");}
     if stress{println!("stage {stage}");}
