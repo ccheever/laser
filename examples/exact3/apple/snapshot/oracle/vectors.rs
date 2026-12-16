@@ -134,6 +134,46 @@ fn covered() {
     let r=Producer::new(1,1).unwrap().walked(t).unwrap().unwrap();
     sample(&[r],&[17,0,u32::MAX,8]);
 }
+fn accessibility(mode:u32) {
+    let ids=[17,0,u32::MAX,8,42];
+    let mut t=Tables{roots:ids.to_vec(),..Default::default()};
+    for (index,id) in ids.into_iter().enumerate() {
+        let flags=if id==8 { exact_scene::flag::AUTHOREDINERT } else { 0 };
+        let node=Node{node:id,generation:1,flags,..Default::default()};
+        t.items.push(Item{node,children:vec![]});
+        let role=if mode==1 || (mode==0 && (index==0 || index==4)) {
+            Role::None
+        } else { Role::Heading };
+        t.sides.roles.insert(u64::from(id),(exact_scene::Authored::new(id,role as u32,0,0),String::new()));
+    }
+    let r=Producer::new(1,1).unwrap().walked(t).unwrap().unwrap();
+    let mut scene=exact_scene::Snapshot::default();
+    scene.apply(&r).unwrap();
+    let order=scene.reading_order();
+    let roles:Vec<_>=order.iter().map(|&id|scene.role(id).map_or(u32::MAX,|v|v as u32)).collect();
+    unsafe {
+        let h=exact_snapshot_create();
+        assert!(exact_snapshot_apply(h,(&r as *const Revision).cast()));
+        let offsets=b"{}";
+        let read=|out:*mut u8,n| exact_snapshot_observe(h,offsets.as_ptr(),offsets.len(),out,n);
+        let required=read(ptr::null_mut(),0);
+        assert!(required>1);
+        let mut bytes=vec![0x55;required+1];
+        assert_eq!(read(bytes.as_mut_ptr(),required-1),required);
+        assert!(bytes.iter().all(|&b| b==0x55));
+        assert_eq!(read(bytes.as_mut_ptr(),required),required);
+        assert_eq!(bytes[required],0x55);
+        let value:serde_json::Value=serde_json::from_slice(&bytes[..required]).unwrap();
+        let selected:Vec<_>=value["accessibility"].as_array().unwrap().iter()
+            .map(|item|item["node"].as_u64().unwrap() as u32).collect();
+        let mut wide=vec![0x55;required+1];
+        assert_eq!(read(wide.as_mut_ptr(),wide.len()),required);
+        assert_eq!(bytes,wide);
+        println!("{}",json!(["ax",order,roles,Role::None as u32,selected,required,
+            bytes[..required].iter().fold(0u64,|v,b|v.wrapping_mul(257).wrapping_add(*b as u64))]));
+        exact_snapshot_free(h);
+    }
+}
 fn main(){
     for i in 0..=100 {
         for (role,info) in [(false,Kind::of(i).map(|k|(k.name(),k.presented(Host::Uikit),k.presented(Host::Appkit)))),
@@ -147,4 +187,5 @@ fn main(){
     points(true);
     retained();
     covered();
+    for mode in 0..3 { accessibility(mode); }
 }

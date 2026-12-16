@@ -33,6 +33,21 @@ def tests(path):
             line('return true')
             continue
         empty=buf('empty',0)
+        if seq[0][0]=='ax':
+            _,order,roles,none,expected,required,_=seq[0]
+            assert len(order)==len(roles)
+            live=data('live',order)
+            role=data('roles',roles)
+            buf('selected',len(order))
+            line('var cache: FixedArray[AppleHeld,1]=fixed_new()')
+            check(f'apple_snapshot_retain(edit cache: cache.as_mut_slice(), live: true, count: {len(order)})')
+            check(f'apple_snapshot_cached(cache: cache.as_slice(), live: true)=={len(order)}')
+            check(f'apple_snapshot_accessible(cache: cache.as_slice(), order: {live}, roles: {role}, none: {none}, edit dst: selected.as_mut_slice())=={len(expected)}')
+            for i,v in enumerate(expected): check(f'selected[{i}]=={v}')
+            for size in [0,required-1,required,required+1]:
+                check(f'apple_snapshot_copy_bytes(required: {required}, capacity: {size})=={0 if size<required else required}')
+            line('return true')
+            continue
         if seq[0][0]=='foreign':
             _,words,text=seq[0]
             item=data('row',words)

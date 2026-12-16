@@ -52,7 +52,9 @@ The lead owns these three files. The snapshot module now imports
 `AppleHeld` directly and uses `apple_shared_held_install` to replace
 root publication and cache invalidation. Use `apple_snapshot_cached`
 for either order and `apple_snapshot_retain` after a miss. Empty is a
-valid cached result. Read the live order for accessibility. The scene
+valid cached result. Pass the resolved role ordinals in live order
+to `apple_snapshot_accessible`. Use `apple_snapshot_copy_bytes` to
+obtain the complete observation copy count or zero. The scene
 provider still owns typed rows, hit testing and entry loans. Keep those
 two source paths partial until the remaining work is covered.
 

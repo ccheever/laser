@@ -73,8 +73,13 @@ def install(root,tree,work):
     path=tree/'apple/src/observation.rs'
     s=path.read_text()
     cut('    for i in &tables.items {','    let ax: Vec<_>',include('observe'))
-    sub('let ax: Vec<_> = scene\n        .reading_order()\n        .into_iter()',
-        'let ax: Vec<_> = held.ensure_order().iter().copied()')
+    cut('    let ax: Vec<_> = scene', '        .map(|id| json!',
+        '    let ax: Vec<_> = held.accessible().into_iter()\n')
+    cut('    if output.len() <= capacity {', '    output.len()\n}', """    let count=snapshot::Held::copy_bytes(output.len(),capacity);
+    if count!=0 {
+        ptr::copy_nonoverlapping(output.as_ptr(), out, count);
+    }
+""")
     path.write_text(s)
     build=tree/'apple/build.rs'
     extra=f'    println!("cargo:rustc-link-search=native={work}");\n    println!("cargo:rustc-link-lib=static=shot");\n'

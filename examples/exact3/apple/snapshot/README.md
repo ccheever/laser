@@ -13,7 +13,7 @@ lengths and byte offsets use u32. Position and parent answers use signed
 | scroll_extent, grid_update, pixel_rect | apple_snapshot_extent, scene_sparse_update, scene_sparse_frame | The grid owns sparse slots and changed rows. A frame result is a value. |
 | row, side_text, node_table_mask, title, admits_canvas | apple_snapshot_mask and the scene catalogue | Side row and text loans belong to the consumer. |
 | visit_reorders | apple_snapshot_reorder | Borrow AppleReorderRow and the corresponding UTF-8 bytes for one callback. |
-| revision_fixture, observe | apple_snapshot_observe | The consumer publishes a complete output only when the caller lends enough space. |
+| revision_fixture, observe | apple_snapshot_observe, apple_snapshot_accessible, apple_snapshot_copy_bytes | The consumer publishes a complete output only when the caller lends enough space. |
 
 The table describes intended boundaries. See coverage.csv for implemented
 portions. Typed scene storage, side catalogue and platform calls still
@@ -26,14 +26,14 @@ pinned workspace when running outside a lane. The script prepares a
 disposable Cargo workspace in CARGO_TARGET_DIR, checks the unchanged
 gestures-enabled snapshot suite, and recreates each trace before and
 after installing the adapter. It then exercises the same K on the
-optimized, sanitizer, Pilot and Wasm backends and challenges 16 faults.
+optimized, sanitizer, Pilot and Wasm backends and challenges 18 faults.
 Use `./check.sh build` for the K library alone and `./check.sh mutate held`
 when the Held implementation or its replay inputs change. Pass the affected
 file stem explicitly. The normal run verifies the [saved sample](oracle/samples/held.json). The root script also links the
 snapshot adapter into the same process as the lead adapter.
 
-The seven local implementation files contain 367 K lines. The harness
-has 655 Python lines, 347 Rust lines, 131 K test lines and 247 data rows.
+The seven local implementation files contain 388 K lines. The harness
+has 677 Python lines, 403 Rust lines, 153 K test lines and 250 data rows.
 The vendored providers are excluded from this tally.
 
 The snapshot module imports AppleHeld from the frozen file and
@@ -44,6 +44,12 @@ An empty cached order has length zero. A miss returns -1. Both the public
 order query and the accessibility observation use the live order. The
 structural traversal includes inert subtrees. Rust still supplies the
 typed scene, inert flags and physical buffers.
+
+The observation adapter lends resolved role ordinals in cached live order.
+K checks the cache length and the two input spans before projecting IDs.
+Only an explicit Role::None suppresses a live item. The host serializes
+the result and copies exactly the byte count approved by K. That count
+is zero for insufficient space and can exceed a u32 on native hosts.
 
 The visitor imports AppleReorderRow directly from ../types.lsrk through
 a by-value call into row.lsrk. Neither module copies the declaration.

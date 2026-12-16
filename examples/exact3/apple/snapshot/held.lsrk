@@ -37,3 +37,24 @@ pub fn apple_snapshot_retain(edit cache: Slice[AppleHeld], live: bool, count: u3
 		h.ready=h.ready|2
 	cache[0]=h
 	return true
+
+// The provider lends resolved role ordinals in live order. A missing
+// role has no ordinal and is distinct from an explicit presentation role.
+@export_abi
+pub fn apple_snapshot_accessible(cache: Slice[AppleHeld], order, roles: Slice[u32], none: u32, edit dst: Slice[u32]) -> i64:
+	facets fuel
+	if apple_snapshot_cached(cache:, live: true)!=as_i64(order.len): return -1
+	if order.len!=roles.len or dst.len<order.len: return -1
+	var count: u32=0
+	for i in 0..<order.len:
+		if roles[i]==none: continue
+		dst[count]=order[i]
+		count+=1
+	return as_i64(count)
+
+// Observation JSON is all-or-nothing. Keep the host byte extent wide
+// even when the scene itself fits in a u32-indexed arena.
+@export_abi
+pub fn apple_snapshot_copy_bytes(required, capacity: u64) -> u64:
+	if required>capacity: return 0
+	return required

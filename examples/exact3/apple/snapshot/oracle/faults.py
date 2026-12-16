@@ -19,6 +19,8 @@ def check(work,laser,run,record):
         ('and (rows[at+2]&8)!=0','and (rows[at+2]&8)==0',213),
         ('w=right-left','w=right+left',205),
         ('h=bottom-top','h=bottom+top',206),
+        ('roles[i]==none: continue','roles[i]!=none: continue',236),
+        ('required>capacity: return 0','required>=capacity: return 0',236),
         ('origin-0.25','origin+0.25',231),
         ('x-=f32_from_bits(offsets','x+=f32_from_bits(offsets',231)]
     before,after=program.source().split('// Default (core)',1)

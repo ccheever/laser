@@ -277,7 +277,7 @@ interpreter arms and the separate Wasm run use the same fixed inputs.
 
 | Group | K operations | Fixed comparisons | Seeded faults | Bypasses |
 | --- | --- | ---: | ---: | ---: |
-| [Snapshot](snapshot/README.md) | Forest, publication, cache state, geometry, probes | 245 | 16 | 15 |
+| [Snapshot](snapshot/README.md) | Forest, publication, cache state, geometry, accessible nodes and probes | 249 | 18 | 17 |
 | [Text](text/README.md) | Offers, spans, cache guards, limits, viewport | 245 | 6 | 6 |
 | [Calls](calls/README.md) | Stream admission, provider routing, worker decisions | 155 | 7 | 7 |
 | [Contracts](contracts/README.md) | Ordered Swift filename exclusions | 126 | 3 | 1 |
@@ -285,9 +285,9 @@ interpreter arms and the separate Wasm run use the same fixed inputs.
 | [Window](window/README.md) | Share word stream, UTF-8 admission, resize outcomes | 217 | 8 | 6 |
 | [Session](session/README.md) | URLs, keys, dispatch, verdicts and allocator requests | 621 | 15 | 14 |
 
-The snapshot replay groups 247 recorded observations into sequences and
+The snapshot replay groups 250 recorded observations into sequences and
 adds private tests. The result controls check changed and restored answers
-for all 15 entries. Its mutation command is `./check.sh mutate held` in
+for all 17 entries. Its mutation command is `./check.sh mutate held` in
 the snapshot directory when that input changes.
 
 The Window row above counts the original wire suite. Its separate

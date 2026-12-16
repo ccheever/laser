@@ -51,3 +51,18 @@ impl Held {
         unsafe { &(&*slot.get())[..usize::try_from(count).unwrap()] }
     }
 }
+impl Held {
+    pub(super) fn accessible(&self) -> Vec<u32> {
+        let order=self.ensure_order();
+        let roles:Vec<_>=order.iter().map(|&id|
+            self.scene.role(id).map_or(u32::MAX, |role| role as u32)).collect();
+        let mut ids=vec![0;order.len()];
+        let n=k::apple_snapshot_accessible(&[self.published.get()],order,&roles,
+            Role::None as u32,&mut ids).unwrap();
+        ids.truncate(usize::try_from(n).unwrap());
+        ids
+    }
+    pub(super) fn copy_bytes(required:usize,capacity:usize) -> usize {
+        k::apple_snapshot_copy_bytes(required as u64,capacity as u64).unwrap() as usize
+    }
+}
