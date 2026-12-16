@@ -233,6 +233,15 @@ On 3214567e the combined check passed 7,444 tests per arm,
 54,870 Wasm calls, 13 layout cases and 37 shared tests.
 Native approved 7,006 checks and retained 3,981.
 Wasm approved 7,006 and retained 3,981.
+K now binds the scheduled edits in order. The 4,007 lists, 48
+decisions, 20 schedules, 40 path examples and 84 handler cases
+matched. Both controls changed 14 schedules. The updated sweeps
+refused 38 of 40 shared changes and all three client changes. Two
+equivalent boundaries are recorded. Scheduling regressed.
+On 3214567e the combined check passed 7,464 tests per arm,
+55,298 Wasm calls, 13 layout cases and 40 shared tests.
+Native approved 7,022 checks and retained 4,005.
+Wasm approved 7,022 and retained 4,005.
 See k-only.json. The full Rust comparison runs separately.
 
 The module study uses 335a4d45. Earlier figures below use Update 5. This section uses the last completed

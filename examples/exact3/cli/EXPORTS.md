@@ -185,3 +185,17 @@ xcli_fix_file_save(edit file:,identity:,written:,edit dst:). The
 current end must fit. A short store does not change the previous
 file or prefix. xcli_fix_file_find(data:,at:) validates both fields.
 An unchanged end equal to at means the pair was absent or malformed.
+
+## shared/fix_asked.lsrk
+
+XcliFixAsks stores count, bound and used. XcliFixAsked holds
+record_id, fix_id, edit_id, level and file. All are u32. Use
+xcli_asks_open(order:,edit groups:) on the order suffix beginning
+with the request count. Keep order immutable. A zero used count
+signals invalid input. Use xcli_asks_get(s:,order:,files:,index:)
+on a bound request or the next pending one. Level 3 means absent
+and file 0xffffffff means pending. Use xcli_asks_bind(edit s:,
+order:,names:,at:,edit files:,edit groups:) after saving a file.
+Lend at least bound file slots and used bytes. A short loan leaves
+the pending request untouched. Give groups up to used to the
+grouping operation after binding all requests.

@@ -77,3 +77,8 @@ The fix_file_tests.lsrk importer covers exact and short loans,
 malformed lengths and appended records. Also run python3 -B
 fix/oracle/file_name_sample.py for the full high-byte test. The
 shared sweep runs both checks, the client sweep runs the latter.
+
+fix_asked_tests.lsrk checks the pending request, exact capacity,
+unchanged state on short buffers, malformed ordinals and a closed
+list. fix/oracle/asked_sample.py also runs the Wasm client over
+the 20 scheduling examples.

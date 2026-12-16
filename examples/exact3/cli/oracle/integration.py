@@ -56,7 +56,7 @@ def install_fix(oracle,src):
     start=suffix.index('    let records: Vec<&Diagnostic>')
     end=suffix.index('    Envelope {',start)
     suffix=suffix[:start]+"""    let (records, asked, loan) = schedule_bytes(&records, &request.cwd, &selected);
-    let items = decide(asked, &loan, dry_run);
+    let items = decide(&records, asked, &loan, dry_run);
 """+suffix[end:]
     controller.write_text(prefix+(oracle.parent/'fix/oracle/adapter/schedule.rs').read_text()+'\n'+suffix)
     replacement=src/'ops/fix/replace.rs'

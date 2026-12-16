@@ -190,5 +190,21 @@
       "approved": 37,
       "residual": 15
     }
+  },
+  "fix_asked_tests": {
+    "tests": 3,
+    "arms": [
+      "native-o3",
+      "native-asan-ubsan",
+      "pilot"
+    ],
+    "native": {
+      "approved": 50,
+      "residual": 39
+    },
+    "wasm32": {
+      "approved": 50,
+      "residual": 39
+    }
   }
 }

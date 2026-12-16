@@ -207,3 +207,9 @@ Use xcli_fix_name_load with that offset when deciding a group and
 materializing the borrowed result. The model obtains both record
 links from K. The unchanged typed values in the Rust tests remain
 legal inputs.
+
+In fix.rs and fix/model.rs (591 lines), import shared/fix_asked.lsrk.
+Keep the ordinal suffix from xcli_fix_schedule. Use xcli_asks_get
+to borrow the edit while its path is pending and xcli_asks_bind
+to add that path to the group input and link it to the request.
+The adapter retains the byte loans between calls.

@@ -16,7 +16,7 @@ release::migration_files	storage	cli/src/ops/release.rs	1156	adopted
 check_admit::Sites	map	cli/src/ops/check_admit.rs,cli/src/ops/check.rs	843	adopted
 check_admit::guidance_for	callback	cli/src/ops/check_admit.rs,cli/src/ops/check.rs	843	adopted
 fix::model::File	payload	cli/src/ops/fix.rs,cli/src/ops/fix/model.rs	591	adopted
-fix::model::Asked	storage	cli/src/ops/fix.rs,cli/src/ops/fix/model.rs	591	open
+fix::model::Asked	storage	cli/src/ops/fix.rs,cli/src/ops/fix/model.rs	591	adopted
 fix::model::Item	storage	cli/src/ops/fix.rs,cli/src/ops/fix/model.rs	591	open
 fix::model::Outcome	payload	cli/src/ops/fix.rs,cli/src/ops/fix/model.rs	591	open
 fix::model::Reason	payload	cli/src/ops/fix.rs,cli/src/ops/fix/model.rs	591	open

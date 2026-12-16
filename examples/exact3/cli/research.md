@@ -726,3 +726,9 @@ The [fix study](fix/research.md) compares both the row projections
 and the complete handler. The copied name survives canonicalization
 and remains distinct from the identity used for grouping. A 16 MiB
 Wasm case now checks a byte that ordinary path lengths never set.
+
+## Requested edits
+
+K retains the original edit ordinals and binds each path once.
+The [paired measurements](fix/research.md) show a scheduling
+regression. The other three comparisons remain unresolved.

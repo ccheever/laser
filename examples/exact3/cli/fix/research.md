@@ -337,3 +337,42 @@ measurement in bytes. A negative change means a faster batch.
 Rows, envelope projection and rehearsal regressed. The schedule,
 apply and complete handler comparisons remain unresolved. Retain
 the shipping Rust implementation.
+
+## Requested edits
+
+[observed] The [comparison](asked-comparison.json) matched 4,007
+lists, 48 decisions, 20 schedules, 40 path examples and 84 handler
+examples. Skipping the open call and replacing its answer with an
+empty list both changed all 14 nonempty schedules.
+
+[correctness] The first shared test used offset 11 for a second
+file starting at 12. Correcting the fixture let the tests reach
+all three arms. Additions after the first sweep cover illegal
+levels, closed and invalid states and exact loan capacities.
+The second sweep refused 38 of 40 shared changes. At exactly four
+order bytes there are no complete rows. At exactly four free bytes
+a level fits but the length-prefixed identity cannot. The next
+guard handles both cases. All three client changes were refused.
+The Wasm replay made 428 calls including failed reservations.
+
+[ergonomics] Keeping the ordinal table immutable lets K expose a
+pending edit without lending a mutable reference to the diagnostic
+forest. Resolving each link crosses the generated ABI. Measure
+batching those reads with their consumers in the integrated pass.
+
+The [paired timings](oracle/asked-timing.json) use 15
+triples, alternating the two Rust controls around the adapter.
+The changes and 95% bootstrap intervals are calculated from paired
+samples. Table times are batch medians. RSS is the largest process
+measurement in bytes. A negative change means a faster batch.
+
+| Task | Calls | Rust ms | Adapter ms | Change % [95% interval] | Rust control % [95% interval] | RSS Rust / adapter |
+|---|---:|---:|---:|---|---|---|
+| schedule | 48 | 135.372 | 176.273 | +33.71 [+16.44, +81.71] | +0.26 [-19.70, +91.48] | 3,129,344 / 3,571,712 |
+| apply | 4 | 181.144 | 194.666 | +2.92 [-10.67, +23.60] | -3.43 [-19.10, +29.77] | 3,063,808 / 3,473,408 |
+| dry | 4 | 168.687 | 150.801 | -2.21 [-26.39, +24.49] | -1.66 [-34.01, +34.14] | 3,047,424 / 3,391,488 |
+| handler | 4 | 197.573 | 162.930 | -6.45 [-14.39, +16.55] | -2.79 [-13.36, +7.98] | 7,913,472 / 8,650,752 |
+
+Scheduling regressed. The other three intervals cross zero. The
+unchanged Rust controls also varied substantially. Leave Rust in
+place and repeat under lower load before deciding on adoption.

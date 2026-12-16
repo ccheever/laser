@@ -152,3 +152,11 @@ decision borrows a path. File and PathBuf values are materialized
 when the public typed result is requested. The Rust oracle renders
 its original inputs independently. The typed model uses K to publish
 the offsets for both fields in the projection buffer.
+
+## Requested edits
+
+asked.lsrk replaces the Rust tuple list with the original schedule
+and a column of file offsets. The shared K owner supplies pending
+edits in order and copies the level and identity into the grouping
+packet as path lookups finish. A failed reservation never consumes
+an edit. All three loans stay alive through file decisions.

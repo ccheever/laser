@@ -7,7 +7,7 @@ def controls(run,oracle,w):
     first=src.index('        let file = k::xcli_fix_name_load(')
     end=src.index('        (std::str::from_utf8(written)',first)
     # Use a well-formed alternate file with the same resolved path.
-    fallback='''        let at=self.links[index].3 as usize;
+    fallback='''        let at=self.link(index).file as usize;
         let n=u32::from_le_bytes(self.names[at..at+4].try_into().unwrap()) as usize;
         let identity=&self.names[at+4..at+4+n];
         let written=b"control";
