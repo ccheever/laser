@@ -1923,3 +1923,13 @@ matched 158, 161 and 161 bytes. The two sides of the second assertion
 occupy separate ranges at offsets 0 and 3. The fixture constructs
 the input leases directly. Parsing, type inference and arbitrary app
 bodies remain outside this comparison.
+
+At ec1291a434 all 83 consuming cases passed three-arm native parity
+and release Wasm. Lean approved 5,897 of 8,588 Wasm sites. See
+`cli_rust_lower_3214567e` in [the evidence](evidence.json) for the
+case names, producer hashes, selected sibling hashes and full counts.
+The checked lowerer comparisons are distinct from the four constructor
+comparisons and the 690 group answers. The latest local merge remained
+at aa4e82d684 with the same compiler, checker, delivery and filesystem
+contracts. The path audit still covers all 186 files and the ledger
+retains seven owner requests.
