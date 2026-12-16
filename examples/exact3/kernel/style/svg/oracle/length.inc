@@ -73,7 +73,7 @@ pub struct Viewport<'a> {
     /// User height.
     pub height: f32,
 }
-fn project(d: Option<&Dimension>) -> k::KsDimension {
+pub(super) fn project(d: Option<&Dimension>) -> k::KsDimension {
     let mut v = k::KsDimension::default();
     v.tag = match d {
         None | Some(Dimension::Auto) => 0,
@@ -91,10 +91,22 @@ fn project(d: Option<&Dimension>) -> k::KsDimension {
             v.bBits = n.to_bits();
             4
         }
-        Some(Dimension::Env(..)) => 5,
-        Some(Dimension::Region(..)) => 6,
-        Some(Dimension::Segment(..)) => 7,
-        Some(Dimension::Viewport(..)) => 8,
+        Some(Dimension::Env(.., n)) => {
+            v.aBits = n.to_bits();
+            5
+        }
+        Some(Dimension::Region(.., n)) => {
+            v.aBits = n.to_bits();
+            6
+        }
+        Some(Dimension::Segment(.., n)) => {
+            v.aBits = n.to_bits();
+            7
+        }
+        Some(Dimension::Viewport(.., n)) => {
+            v.aBits = n.to_bits();
+            8
+        }
         Some(Dimension::Compare(_)) => 9,
     };
     v

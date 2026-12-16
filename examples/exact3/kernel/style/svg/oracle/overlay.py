@@ -18,11 +18,12 @@ def apply(dest):
         p.write_text(s+tail)
     import runpy
     (root/'length.rs').write_text(runpy.run_path(str(here/'literals.py'))['length'](here))
-    forward('transform',[
-        ('impl TransformOrigin','parse','super::bridge::origin(css)'),
-        ('impl TransformOrigin','css','super::bridge::render(|dst|laser_style::ks_svg_origin_css(super::bridge::pack(&self.x).0, super::bridge::pack(&self.y).0,dst).unwrap())'),
-        ('','resolve_length','super::bridge::resolve(&d,basis)'),
-    ])
+    import re
+    def constant(file,name):
+        return re.search(r'^const '+name+r': u32=(.+)$',(here.parent/(file+'.lsrk')).read_text(),re.M)[1]
+    trans=root/'transform.rs'
+    adapter=(here/'adapter/origin.inc').read_text()
+    trans.write_text(trans.read_text().split('impl Default')[0]+adapter.replace('SVG_ZERO_BITS',constant('origin_value','KS_TRANSFORM_ORIGIN_SVG')))
     forward('mod',[
         ('impl Paint {','parse','bridge::paint(css)'),
         ('impl Paint {','text','''let (kind,id,color)=match self{

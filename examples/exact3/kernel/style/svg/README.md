@@ -58,7 +58,7 @@ the committed buffer. Rust ABI mirrors own their final Vec, Box or String.
 | Rust surface | K counterpart | State and lifetime |
 |---|---|---|
 | length, path, shape, transform, filter | SVG modules listed in SOURCES.txt | Single combined style library |
-| ATTRIBUTE_LENGTH_DIAGNOSTIC, Length::ZERO, ABSOLUTE_UNITS | KS_SVG_LENGTH_DIAGNOSTIC, ORIGIN, NAMES and ks_svg_scale | Static bytes and scales |
+| ATTRIBUTE_LENGTH_DIAGNOSTIC, Length::ZERO, ABSOLUTE_UNITS | KS_SVG_LENGTH_DIAGNOSTIC, ORIGIN, NAMES and ks_svg_unit | Static bytes and scales |
 | AttributeLength {list,keywords}, of, accepts | ks_svg_attribute_kind, ks_svg_attribute | Schema selection and borrowed keyword spans |
 | Length {Units,Percent}, parse, resolve, dimension, prop | ks_svg_length, ks_svg_resolve, ks_svg_to_dimension, ks_svg_prop | Packed tag and binary32, copied KsDimension |
 | Viewport {env,width,height}, diagonal, x, y, d, coord, resolve | ks_svg_diagonal, ks_svg_view modes 0 through 4 | Borrow environment and its comparison owner for a call |

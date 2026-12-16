@@ -53,17 +53,9 @@ pub fn origin(s: &str) -> Option<TransformOrigin> {
     if !k::ks_svg_origin(s.as_bytes(), &mut pair).unwrap() {
         return None;
     }
-    let one = |x: u64| {
-        let v = f32::from_bits(x as u32);
-        match x >> 32 {
-            1 => D::Points(v),
-            2 => D::Percent(v),
-            _ => unreachable!(),
-        }
-    };
     Some(TransformOrigin {
-        x: one(pair[0]),
-        y: one(pair[1]),
+        x: axis(pair[0]),
+        y: axis(pair[1]),
     })
 }
 pub fn order(s: &str) -> Option<PaintOrder> {
@@ -274,4 +266,26 @@ pub fn points(s: &str) -> Vec<(f32, f32)> {
         .chunks_exact(2)
         .map(|r| (f32::from_bits(r[0]), f32::from_bits(r[1])))
         .collect()
+}
+pub fn point(
+    o: &TransformOrigin,
+    (a, b, w, h): (f32, f32, f32, f32),
+    translate: bool,
+) -> (f32, f32) {
+    let (x, dx) = pack(&o.x);
+    let (y, dy) = pack(&o.y);
+    let bits = k::ks_transform_origin_point(x, y, dx, dy, a, b, w, h, translate).unwrap();
+    (
+        f32::from_bits(bits as u32),
+        f32::from_bits((bits >> 32) as u32),
+    )
+}
+
+pub fn axis(x: u64) -> D {
+    let v = f32::from_bits(x as u32);
+    match x >> 32 {
+        1 => D::Points(v),
+        2 => D::Percent(v),
+        _ => unreachable!(),
+    }
 }

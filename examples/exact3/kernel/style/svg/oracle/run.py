@@ -13,7 +13,7 @@ def tests():
         text+=f'\n@export_abi\nfn test_ks_svg_{i}() -> bool:\n\tfacets fuel\n\treturn ks_replay_svg(b"{word}")\n'
     return text
 
-def code():
+def code(bench=False):
     from focus import focus
     import re,runpy
     def source(files):
@@ -25,6 +25,7 @@ def code():
     body+=schema()+source(["shared/linked/dimension","rows/style","calc/value"])
     body+=runpy.run_path(str(here/"provider.py"))["providers"](source)
     main=source(["svg/"+p[:-5] for p in (here.parent/'SOURCES.txt').read_text().splitlines()])
+    if bench: main+=source(["position_try"])
     return focus(body+main,main,tests())
 
 if __name__=='__main__' and sys.argv[1:]==['--joined']:

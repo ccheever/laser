@@ -275,6 +275,7 @@ fn main() {
         }
     }
     viewport_cases();
+    origin_values();
 }
 
 fn viewport_cases() {
@@ -378,5 +379,69 @@ fn viewport_cases() {
                 ],
             )
         }
+    }
+}
+fn origin_values() {
+    let center = D::Percent(50.);
+    let css = TransformOrigin::default();
+    let svg = TransformOrigin::SVG;
+    for o in [
+        css,
+        svg,
+        TransformOrigin {
+            x: center.clone(),
+            y: D::Points(50.),
+        },
+        TransformOrigin {
+            x: D::Points(50.),
+            y: center,
+        },
+        TransformOrigin {
+            x: D::Calc(-25., 2.),
+            y: D::Calc(40., -8.),
+        },
+        TransformOrigin {
+            x: D::Points(-0.),
+            y: D::Auto,
+        },
+        TransformOrigin {
+            x: D::Points(f32::INFINITY),
+            y: D::Percent(1.),
+        },
+        TransformOrigin {
+            x: D::Auto,
+            y: D::Calc(2., f32::NEG_INFINITY),
+        },
+        TransformOrigin {
+            x: D::Viewport(
+                exact_kernel_style::style::ViewportUnit::ALL[0],
+                f32::INFINITY,
+            ),
+            y: D::Auto,
+        },
+    ] {
+        let mut words = vec![];
+        for d in [&o.x, &o.y] {
+            let (tag, x, y) = match *d {
+                D::Auto => (0, 0., 0.),
+                D::Points(v) => (2, v, 0.),
+                D::Percent(v) => (3, v, 0.),
+                D::Calc(p, v) => (4, p, v),
+                D::Viewport(_, v) => (8, v, 0.),
+                _ => unreachable!(),
+            };
+            words.extend([tag, x.to_bits(), y.to_bits()]);
+        }
+        let (x, y) = o.resolve(30., 75.);
+        let (p, q) = o.point((4., -7., 30., 75.));
+        words.extend([
+            o.centred() as u32,
+            o.is_finite() as u32,
+            x.to_bits(),
+            y.to_bits(),
+            p.to_bits(),
+            q.to_bits(),
+        ]);
+        emit(18, "", "", &[], &words);
     }
 }

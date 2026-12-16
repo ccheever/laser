@@ -102,3 +102,13 @@ expects 30 for 25% of 120 and 39 for Calc with that same offset.
 All 93 tests passed in the unmodified probe. The seeded change then
 failed only test_ks_svg_percentage_payload. The 92 tests in the joined
 SVG check remain a separate count.
+
+## Transform origin values
+
+[observed] Stock Rust produced 1,982 vectors, retaining the 1,973 earlier
+cases. All 93 tests passed under O3, sanitizers and Pilot. The first
+sweep caught 34 of 37 changes. Two compare an already excluded tag.
+The third allowed tag 10 with finite input. Added a probe for that case.
+The initial focused benchmark lacked KsBlockTactic, ks_trim_start and
+ks_space (LSR0102). Selecting position_try before computing its provider
+dependencies resolved these errors.

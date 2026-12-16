@@ -76,3 +76,8 @@ view_auto	if mode==4: return 0	if mode==4: return 1
 view_fraction	f32_to_bits(fraction*b)	f32_to_bits(fraction+b)
 view_defer	if stage==0: return 0x200000000	if stage==1: return 0x200000000
 view_calc	if value.tag==4: tag=7	if value.tag==3: tag=7
+center_default	return 0x242480000	return 0x142480000
+center_both	x==center and y==center	x==center or y==center
+finite_pair	ks_svg_finite_axis(x) and ks_svg_finite_axis(y)	ks_svg_finite_axis(x) or ks_svg_finite_axis(y)
+translate	if translate:	if not translate:
+vertical	top+b	top-b
