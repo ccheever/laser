@@ -1,0 +1,16 @@
+from "types.lsrk" import FhFault
+
+pub fn trace_begin(files: u32, at: u64, kind: u32) -> FhFault:
+	requires kind<=4
+	return FhFault(calls: 0,files:,at:,kind:,injected: 0,torn: 0)
+
+// The one-based record is appended before the provider mutation, even
+// on refusal. Return the seed kind to schedule at this call.
+pub fn trace_call(edit state: FhFault, edit calls: Arena[u32], call: u32) -> u32:
+	requires call<10
+	if not calls.push(call): return 4294967295
+	state.calls=calls.len
+	if state.at==as_u64(state.calls) and state.kind!=0:
+		state.injected=1
+		return state.kind
+	return 0

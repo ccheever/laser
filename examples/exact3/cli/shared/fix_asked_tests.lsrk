@@ -1,0 +1,69 @@
+from "fix_asked.lsrk" import XcliFixAsks, xcli_asks_open, XcliFixAsked, xcli_asks_get, xcli_asks_bind
+
+pub fn test_asks_size() -> bool:
+	facets fuel
+	var dest: FixedArray[u8,8]=fixed_new()
+	let order=b"\x01\x00\x00\x00\x02\x00\x00\x00\x0a\x00\x00\x00\x03\x00\x00\x00\x01\x00\x00\x00x"
+	for i in 0..<22:
+		let s=xcli_asks_open(order: order.take(i),edit groups: dest.as_mut_slice())
+		if i==20:
+			if s.used!=4 or s.bound!=0 or s.count!=1: return false
+		else if s.used!=0: return false
+	for i in 0..<4:
+		let s=xcli_asks_open(order: order.take(20),edit groups: dest.as_mut_slice().take_mut(i))
+		if s.used!=0: return false
+	let empty=xcli_asks_open(order: b"\x00\x00\x00\x00",edit groups: dest.as_mut_slice().take_mut(4))
+	return empty.used==4 and empty.count==0 and empty.bound==0
+
+pub fn test_asks_edit_links() -> bool:
+	facets fuel
+	var dest: FixedArray[u8,22]=fixed_new()
+	var files: FixedArray[u32,3]=fixed_new()
+	let order=b"\x02\x00\x00\x00\x02\x00\x00\x00\x0a\x00\x00\x00\x03\x00\x00\x00\x02\x00\x00\x00\x08\x00\x00\x00\x01\x00\x00\x00\x04\x00\x00\x00\x00\x00\x00\x00"
+	let names=b"**\x01\x00\x00\x00x\x01\x00\x00\x00.\x01\x00\x00\x00y\x00\x00\x00\x00"
+	var s=xcli_asks_open(order:,edit groups: dest.as_mut_slice())
+	if s.count!=2 or s.used!=4 or s.bound!=0: return false
+	let first=xcli_asks_get(s:,order:,files: files.as_slice(),index: 0)
+	if first.record_id!=2 or first.fix_id!=10 or first.edit_id!=3 or first.level!=2 or first.file!=4294967295: return false
+	let wait=xcli_asks_get(s:,order:,files: files.as_slice(),index: 1)
+	if wait.level!=3 or wait.file!=4294967295: return false
+	if xcli_asks_bind(edit s:,order:,names:,at: 20,edit files: files.as_mut_slice(),edit groups: dest.as_mut_slice()): return false
+	if xcli_asks_bind(edit s:,order:,names:,at: 2,edit files: files.as_mut_slice().take_mut(0),edit groups: dest.as_mut_slice()): return false
+	for i in 4..<13:
+		if xcli_asks_bind(edit s:,order:,names:,at: 2,edit files: files.as_mut_slice(),edit groups: dest.as_mut_slice().take_mut(i)): return false
+		if s.bound!=0 or s.used!=4 or files[0]!=0: return false
+	if not xcli_asks_bind(edit s:,order:,names:,at: 2,edit files: files.as_mut_slice(),edit groups: dest.as_mut_slice().take_mut(13)): return false
+	if s.bound!=1 or s.used!=13 or files[0]!=2: return false
+	let pending=xcli_asks_get(s:,order:,files: files.as_slice(),index: 1)
+	if pending.level!=0 or pending.file!=4294967295: return false
+	if not xcli_asks_bind(edit s:,order:,names:,at: 12,edit files: files.as_mut_slice(),edit groups: dest.as_mut_slice()): return false
+	if s.bound!=2 or s.used!=22 or files[1]!=12: return false
+	if xcli_asks_bind(edit s:,order:,names:,at: 2,edit files: files.as_mut_slice(),edit groups: dest.as_mut_slice()): return false
+	let a=xcli_asks_get(s:,order:,files: files.as_slice(),index: 0)
+	let b=xcli_asks_get(s:,order:,files: files.as_slice(),index: 1)
+	let c=xcli_asks_get(s:,order:,files: files.as_slice().take(2),index: 2)
+	if a.file!=2 or b.file!=12 or b.record_id!=8 or b.fix_id!=1 or b.edit_id!=4 or c.level!=3: return false
+	return dest.as_slice().eq_at(0,b"\x02\x00\x00\x00\x02\x00\x00\x00\x01\x00\x00\x00x\x00\x00\x00\x00\x01\x00\x00\x00y")
+
+pub fn test_asks_invalid() -> bool:
+	facets fuel
+	var slots: FixedArray[u32,1]=fixed_new()
+	let t=XcliFixAsks(count: 1,bound: 0,used: 4)
+	let order=b"\x01\x00\x00\x00\x02\x00\x00\x00\x0a\x00\x00\x00\x03\x00\x00\x00\x04\x00\x00\x00"
+	for i in 0..<21:
+		let a=xcli_asks_get(s: t,order: order.take(i),files: slots.as_slice(),index: 0)
+		if a.level!=3 or a.file!=4294967295: return false
+	var groups: FixedArray[u8,12]=fixed_new()
+	var s=xcli_asks_open(order:,edit groups: groups.as_mut_slice())
+	if xcli_asks_bind(edit s:,order:,names: b"\x00\x00\x00\x00\x00\x00\x00\x00",at: 0,edit files: slots.as_mut_slice(),edit groups: groups.as_mut_slice()): return false
+	if s.used!=4 or s.bound!=0: return false
+	let valid=b"\x01\x00\x00\x00\x02\x00\x00\x00\x0a\x00\x00\x00\x03\x00\x00\x00\x00\x00\x00\x00"
+	let empty=XcliFixAsks(count: 0,bound: 0,used: 4)
+	let end=xcli_asks_get(s: empty,order: valid,files: slots.as_slice(),index: 0)
+	let bad=XcliFixAsks(count: 1,bound: 0,used: 0)
+	let no_store=xcli_asks_get(s: bad,order: valid,files: slots.as_slice(),index: 0)
+	return end.level==3 and no_store.level==3
+
+@export_abi
+pub fn xcli_test_asked() -> bool:
+	return test_asks_size() and test_asks_edit_links() and test_asks_invalid()

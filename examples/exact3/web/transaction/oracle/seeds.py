@@ -13,6 +13,8 @@ def key(name):
     if name=='timers':paths.append(Path('oracle/timer_compare.rs'))
     if name in ('plan_ops','send'):paths.append(Path('oracle/route_compare.rs'))
     if name=='literal':paths.append(Path('oracle/literal_fuzz.rs'))
+    if name in ('region_files','lazy_files'):
+        paths.extend([Path('../shared/file_map.lsrk'),Path('oracle/'+name+'.rs')])
     tests=Path('oracle/'+name+'_tests.lsrk')
     if tests.exists():paths.append(tests)
     return hashlib.sha256(b''.join(p.read_bytes()+b'\0' for p in paths)).hexdigest()

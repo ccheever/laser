@@ -1,0 +1,68 @@
+from "capability.lsrk" import GcCapability, gc_capability_make, gc_capability_write
+from "capwire.lsrk" import GcCapabilityLoad, gc_capability_save, gc_capability_load
+
+@export_abi
+pub fn gc_capwire_trace(edit dst: Slice[u64]) -> bool:
+	facets no_gc, fuel
+	if dst.len!=300: return false
+	var rows: Arena[GcCapability]=arena_new(0)
+	var bytes: FixedArray[u8, 10]=fixed_new()
+	let stream=b"\xff\x02\x40\x80\x05\x60\x70\x90\x19"
+	for slot in 0..<6:
+		if gc_capability_make(edit rows:, body: slot+1)!=slot: return false
+	for slot in 0..<6:
+		for n in 0..<10:
+			let stateful=slot!=2 and slot!=3
+			if stateful:
+				if not gc_capability_write(edit rows:, slot:, word: 18446744073709551615-as_u64(n)): return false
+			let result=gc_capability_load(edit rows:, slot:, src: stream.take(n))
+			for j in 0..<10:
+				bytes[j]=0
+			let end=gc_capability_save(edit rows:, slot:, edit dst: bytes.as_mut_slice(), at: 1)
+			if end==4294967295 or bytes[0]!=0 or bytes[9]!=0: return false
+			let at=(slot*10+n)*5
+			dst[at]=as_u64(result.status)
+			dst[at+1]=as_u64(result.pos)
+			dst[at+2]=as_u64(result.at)
+			dst[at+3]=as_u64(end-1)
+			dst[at+4]=bytes.as_slice().read_u64_le(1)
+	return true
+
+pub fn test_gc_capwire_trace() -> bool:
+	facets no_gc, fuel
+	var dst: FixedArray[u64, 300]=fixed_new()
+	if not gc_capwire_trace(edit dst: dst.as_mut_slice()): return false
+	for body in 0..<6:
+		for n in 0..<10:
+			let i=(body*10+n)*5
+			if body==2 or body==3:
+				if dst[i+1]!=0 or dst[i+2]!=0 or dst[i+3]!=0 or dst[i+4]!=0: return false
+				if n==0 and dst[i]!=0: return false
+				if n!=0 and dst[i]!=2: return false
+			else:
+				if dst[i+3]!=8: return false
+				if n<8:
+					if dst[i]!=1 or dst[i+1]!=0 or dst[i+2]!=as_u64(n) or dst[i+4]!=18446744073709551615-as_u64(n): return false
+				else:
+					if dst[i+1]!=8 or dst[i+4]!=0x90706005804002ff: return false
+					if n==8 and (dst[i]!=0 or dst[i+2]!=0): return false
+					if n==9 and (dst[i]!=2 or dst[i+2]!=8): return false
+	return true
+
+pub fn test_gc_capwire_slots() -> bool:
+	facets no_gc, fuel
+	var rows: Arena[GcCapability]=arena_new(0)
+	var bytes: FixedArray[u8, 8]=fixed_new()
+	bytes[2]=19
+	if gc_capability_make(edit rows:, body: 2)!=0 or gc_capability_make(edit rows:, body: 3)!=1: return false
+	if not rows.push(GcCapability(body: 0, value: 9)): return false
+	for i in 2..<4:
+		if gc_capability_save(edit rows:, slot: i, edit dst: bytes.as_mut_slice(), at: 0)!=4294967295: return false
+		let invalid=gc_capability_load(edit rows:, slot: i, src: b"")
+		if invalid.status!=3 or invalid.pos!=0 or invalid.at!=0: return false
+	if gc_capability_save(edit rows:, slot: 1, edit dst: bytes.as_mut_slice(), at: 9)!=4294967295: return false
+	if gc_capability_save(edit rows:, slot: 1, edit dst: bytes.as_mut_slice(), at: 8)!=8: return false
+	if gc_capability_save(edit rows:, slot: 0, edit dst: bytes.as_mut_slice(), at: 1)!=4294967295: return false
+	if bytes[2]!=19 or rows.at(0).value!=2: return false
+	if gc_capability_save(edit rows:, slot: 0, edit dst: bytes.as_mut_slice(), at: 0)!=8: return false
+	return bytes.as_slice().read_u64_le(0)==2

@@ -13,6 +13,11 @@ pub fn test_gd_base_digits() -> bool:
 	if base_hex_digit(n: 16, upper: false)!=0: return false
 	if base_hex4(s: b"1fF0a", at: 1)!=0xff0a or base_hex4(s: b"a001", at: 1)!=65536: return false
 	if base_hex4(s: b"fffX", at: 0)!=65536 or base_hex4(s: b"000X", at: 0)!=65536 or base_hex4(s: b"", at: 1)!=65536: return false
+	// Snapshot 006 and later: base_hex4 skips one leading +, as Rust's
+	// from_str_radix does; base_hex4_strict refuses it.
+	if base_hex4(s: b"+abc", at: 0)!=0xabc or base_hex4(s: b"x+abc", at: 1)!=0xabc or base_hex4(s: b"+ab", at: 0)!=65536: return false
+	if base_hex4_strict(s: b"+abc", at: 0)!=65536 or base_hex4_strict(s: b"x+abc", at: 1)!=65536: return false
+	if base_hex4_strict(s: b"abcd", at: 0)!=0xabcd or base_hex4_strict(s: b"ab", at: 2)!=65536 or base_hex4_strict(s: b"", at: 0)!=65536: return false
 	var buf: FixedArray[u8, 20]=fixed_new()
 	if base_padded(x: 18446744073709551615, hex: false, upper: false, width: 0, at: 0, edit dst: buf.as_mut_slice())!=20: return false
 	if not gd_equal(a: buf.as_slice(), b: b"18446744073709551615", n: 20): return false

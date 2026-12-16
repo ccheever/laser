@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+journal.lsrk	8	1	site>4294967295	false	refused	1	if site>4294967295: return SesMount(address: 0, keys: 0)
+journal.lsrk	8	1	>	>=	refused	1	if site>4294967295: return SesMount(address: 0, keys: 0)
+journal.lsrk	8	1	site>4294967295	true	refused	2	if site>4294967295: return SesMount(address: 0, keys: 0)
+journal.lsrk	8	3	0	1	refused	1	if site>4294967295: return SesMount(address: 0, keys: 0)
+journal.lsrk	8	3	4294967295	4294967294	refused	1	if site>4294967295: return SesMount(address: 0, keys: 0)
+journal.lsrk	8	3	4294967295	4294967296	refused	2	if site>4294967295: return SesMount(address: 0, keys: 0)
+journal.lsrk	8	3	0	1	refused	1	if site>4294967295: return SesMount(address: 0, keys: 0)
+journal.lsrk	9	3	0	1	refused	1	var low: u32=0
+journal.lsrk	10	1	present	true	refused	1	if present:
+journal.lsrk	10	1	present	false	refused	1	if present:
+journal.lsrk	11	1	==	!=	refused	1	if id==4294967295: return SesMount(address: 0, keys: 0)
+journal.lsrk	11	1	id==4294967295	true	refused	2	if id==4294967295: return SesMount(address: 0, keys: 0)
+journal.lsrk	11	1	id==4294967295	false	refused	1	if id==4294967295: return SesMount(address: 0, keys: 0)
+journal.lsrk	11	3	4294967295	4294967296	refused	0	if id==4294967295: return SesMount(address: 0, keys: 0)
+journal.lsrk	11	3	4294967295	4294967294	refused	2	if id==4294967295: return SesMount(address: 0, keys: 0)
+journal.lsrk	12	2	+	-	refused	1	low=id+1
+journal.lsrk	12	3	1	2	refused	1	low=id+1
+journal.lsrk	12	3	1	0	refused	2	low=id+1
+journal.lsrk	13	2	|	&	refused	2	return SesMount(address: (site<<32)|as_u64(low), keys:)
+journal.lsrk	13	2	<<	>>	refused	2	return SesMount(address: (site<<32)|as_u64(low), keys:)
+journal.lsrk	13	3	32	31	refused	1	return SesMount(address: (site<<32)|as_u64(low), keys:)
+journal.lsrk	13	3	32	33	refused	2	return SesMount(address: (site<<32)|as_u64(low), keys:)
+journal.lsrk	17	2	>>	<<	refused	2	return address>>32
+journal.lsrk	17	3	32	33	refused	1	return address>>32
+journal.lsrk	21	2	&	|	refused	2	let low=address&4294967295
+journal.lsrk	21	3	4294967295	4294967296	refused	2	let low=address&4294967295
+journal.lsrk	21	3	4294967295	4294967294	refused	2	let low=address&4294967295
+journal.lsrk	22	1	low==0	true	refused	1	if low==0: return 4294967296
+journal.lsrk	22	1	low==0	false	refused	2	if low==0: return 4294967296
+journal.lsrk	22	1	==	!=	refused	1	if low==0: return 4294967296
+journal.lsrk	22	3	4294967296	4294967295	refused	2	if low==0: return 4294967296
+journal.lsrk	22	3	0	1	refused	2	if low==0: return 4294967296
+journal.lsrk	23	2	-	+	refused	1	return low-1
+journal.lsrk	23	3	1	0	refused	1	return low-1
+journal.lsrk	23	3	1	2	refused	2	return low-1
+journal.lsrk	29	1	h==0	false	refused	1	if h==0: h=0xcbf29ce484222325
+journal.lsrk	29	1	h==0	true	refused	1	if h==0: h=0xcbf29ce484222325
+journal.lsrk	29	1	==	!=	refused	1	if h==0: h=0xcbf29ce484222325
+journal.lsrk	29	3	0xcbf29ce484222325	0xcbf29ce484222326	refused	2	if h==0: h=0xcbf29ce484222325
+journal.lsrk	29	3	0xcbf29ce484222325	0xcbf29ce484222324	refused	1	if h==0: h=0xcbf29ce484222325

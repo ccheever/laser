@@ -1,0 +1,43 @@
+// The reply epoch supplies the stamp and public generation. The engine
+// binds a one-shot ticket to its own lease. A stamp never enters the
+// public descriptor. Only the API construction check can validate it.
+@export_abi
+pub fn ce_capability_info(ticket, session, generation: u64, edit words: Slice[u64]) -> u32:
+	if words.len<4: return 1
+	words[0]=ticket
+	words[1]=session
+	words[2]=generation
+	words[3]=ticket
+	return 0
+
+@export_abi
+pub fn ce_capability_ticket(words: Slice[u64], edit ticket: Slice[u64]) -> u32:
+	if words.len!=4: return 2
+	if ticket.len<1: return 1
+	ticket[0]=words[0]
+	return 0
+
+// Borrow the issuing session only after authenticating the construction.
+// Operation 70 requests a construction check, 71 the session ticket lookup.
+@export_abi
+pub fn ce_data_path_check_reply_admitted(data: bool, current, supplied: u64, session, epoch: bool, checked: bool, construction: u32) -> u32:
+	if current!=supplied: return EA_WRONG_SESSION
+	if not data: return 11
+	if not session or not epoch: return EA_STALE_GENERATION
+	if not checked: return 70
+	if construction!=EA_ACCEPTED: return construction
+	return 71
+
+// An unconditional launch avoids both header scans and scoped key work.
+// A declared, stale resource still respects the caller's own validators.
+@export_abi
+pub fn ce_data_lookup(forced, store, resource, current, declared: bool) -> bool:
+	return not forced and store and resource and not current and declared
+
+@export_abi
+pub fn ce_data_path_released_http(data, session: bool) -> bool:
+	return data and session
+
+@export_abi
+pub fn ce_data_path_cancelled_work(data, session: bool) -> bool:
+	return data and session

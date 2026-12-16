@@ -1,0 +1,60 @@
+from "types.lsrk" import ClJob, ClTyping
+from "checked_job.lsrk" import ClCheckedJob, ClCheckedRegion, cl_checked_active
+from "records.lsrk" import PlanBytes, PlanCode, PlanText, PlanTable, PlanRange, PlanBindingsRow, PlanBindingKind
+from "builder.lsrk" import plan_builder_code, plan_builder_bindings
+from "typed.lsrk" import ClTypedBody, cl_typed_find, cl_typed_commit
+from "bindings.lsrk" import ClBindingBatch, cl_bind_read
+
+// Intern just this checked body, including Return. The code pool can
+// already contain bytes from resumed plans. Its offsets are the IDs.
+pub fn cl_admit_code(edit bodies: Arena[ClTypedBody], bytes: Arena[u8], generation: u64, scope, id, body: u32, edit code: Arena[u8], edit index: Arena[PlanText], edit links: Arena[u32]) -> PlanCode:
+  facets fuel
+  requires scope<4294967295
+  let none: u32=4294967295
+  let bad=PlanCode(offset: none, len: 0)
+  if cl_typed_find(bodies:, generation:, scope:, id:, body:)==none: return bad
+  let row=bodies.at(body)
+  if row.fragment!=0 or row.code_id!=none: return bad
+  if row.start>bytes.len or row.length>bytes.len-row.start: return bad
+  var input: Arena[u8]=arena_new(0)
+  for i in 0..<row.length:
+    if not input.push(bytes.at(row.start+i)): return bad
+  let value=plan_builder_code(edit code:, edit bodies: index, edit links:, body: input)
+  if value.offset==none: return bad
+  if not cl_typed_commit(edit bodies:, generation:, scope:, id:, body:, code_id: value.offset): return bad
+  return value
+
+// A pending body is a single outstanding loan on the active region.
+// Release it only after interning and recording the returned Code.
+pub fn cl_admit_pending(edit state: ClCheckedJob, regions: Arena[ClCheckedRegion], edit bodies: Arena[ClTypedBody], bytes: Arena[u8], generation: u64, builder, region, visit, body: u32, edit code: Arena[u8], edit index: Arena[PlanText], edit links: Arena[u32]) -> PlanCode:
+  facets fuel
+  let none: u32=4294967295
+  let bad=PlanCode(offset: none, len: 0)
+  if not cl_checked_active(state:, regions:, generation:, region:): return bad
+  var job=state.job
+  if state.builder!=builder or job.pending!=body: return bad
+  let scope=regions.at(region).typing.scope
+  let value=cl_admit_code(edit bodies:, bytes:, generation:, scope:, id: visit, body:, edit code:, edit index:, edit links:)
+  if value.offset!=none:
+    job.pending=none
+    state.job=job
+  return value
+
+// Materialize the batch first. Validate every referenced Code against
+// this builder before Plan can make any table edits. A failure from
+// Plan itself discards the private builder, including a partial append.
+pub fn cl_admit_bindings(batch: ClBindingBatch, source: Arena[u64], generation: u64, code: Arena[u8], edit tables: Arena[PlanTable], edit cells: Arena[u64], edit capacity: Arena[u32]) -> PlanRange:
+  facets fuel
+  let none: u32=4294967295
+  let bad=PlanRange(start: none, len: 0)
+  if batch.generation!=generation or tables.len<=30 or capacity.len!=tables.len: return bad
+  var items: Arena[PlanBindingsRow]=arena_new(0)
+  var row: FixedArray[u32,5]=fixed_new()
+  for i in 0..<batch.count:
+    if not cl_bind_read(batch:, cells: source, generation:, index: i, edit row: row.as_mut_slice()): return bad
+    let at=row[2]
+    let size=row[3]
+    if at>code.len or size==0 or size>code.len-at or code.at(at+size-1)!=40: return bad
+    let item=PlanBindingsRow(kind: PlanBindingKind(wire: as_u8(row[0])), id: row[1], expr: PlanCode(offset: at, len: size), written: row[4]!=0)
+    if not items.push(item): return bad
+  return plan_builder_bindings(edit tables:, edit cells:, edit capacity:, items:, part: PlanRange(start: 0, len: items.len))

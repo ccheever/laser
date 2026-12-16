@@ -1,0 +1,98 @@
+fn ks_gradient_max(a,b: f32) -> f32:
+	if b>a or a!=a: return b
+	return a
+
+fn ks_gradient_min(a,b: f32) -> f32:
+	if b<a or a!=a: return b
+	return a
+
+fn ks_grad_length(bits: u32,percent: bool,side: f32) -> f32:
+	let n=f32_from_bits(bits)
+	if percent: return side*n/100.0
+	return n
+
+fn ks_grad_hypot(x,y: f32) -> f32:
+	return f32_from_bits(base_hypotf(x: f32_to_bits(x),y: f32_to_bits(y)))
+
+fn ks_grad_pick(a,b: f32,far: bool) -> f32:
+	if far: return ks_gradient_max(a:,b:)
+	return ks_gradient_min(a:,b:)
+
+// For a corner retain the two signs. The schema projects the line
+// using the actual box aspect ratio.
+@export_abi
+fn ks_grad_axis(corner: bool,value: u32) -> u64:
+	var x: f32=1.0
+	var y: f32=1.0
+	if corner:
+		if (value&1)==0: x= -1.0
+		if (value&2)==0: y= -1.0
+	else:
+		let radians=f32_from_bits(value)*f32_from_bits(0x3c8efa35)
+		let pair=base_m_f_sin_cos(radians)
+		x=pair.sine
+		y= -pair.cosine
+	return as_u64(f32_to_bits(x))|(as_u64(f32_to_bits(y))<<32)
+
+fn ks_grad_corner(a,b,c,d: f32,far: bool) -> f32:
+	let first=ks_grad_hypot(x: a,y: c)
+	let second=ks_grad_hypot(x: b,y: c)
+	let third=ks_grad_hypot(x: a,y: d)
+	let fourth=ks_grad_hypot(x: b,y: d)
+	let left=ks_grad_pick(a: first,b: second,far:)
+	let next=ks_grad_pick(a: left,b: third,far:)
+	return ks_grad_pick(a: next,b: fourth,far:)
+
+// Input words are kind, angle or signs, center, flags, size and radii.
+// Output words hold tag and two points, or center and conic angle.
+@export_abi
+fn ks_grad_geometry(v: Slice[u32],width,height: u32,edit dst: Slice[u32]) -> bool:
+	if v.len<8 or dst.len<5 or v[0]>3: return false
+	let w=ks_gradient_max(a: f32_from_bits(width),b: 0.0)
+	let h=ks_gradient_max(a: f32_from_bits(height),b: 0.0)
+	if v[0]<2:
+		let corner=v[0]==1
+		let axis=ks_grad_axis(corner:,value: v[1])
+		var line: FixedArray[f32,4]=fixed_new()
+		if not sc_line(w:,h:,x: f32_from_bits(as_u32(axis)),y: f32_from_bits(as_u32(axis>>32)),corner:,edit dst: line.as_mut_slice()): return false
+		dst[0]=0
+		for i in 0..<4:
+			dst[i+1]=f32_to_bits(line[i])
+		return true
+	let flags=v[4]
+	let x=ks_grad_length(bits: v[2],percent: (flags&1)!=0,side: w)
+	let y=ks_grad_length(bits: v[3],percent: (flags&2)!=0,side: h)
+	dst[1]=f32_to_bits(x)
+	dst[2]=f32_to_bits(y)
+	if v[0]==2:
+		dst[0]=1
+		dst[3]=v[1]
+		dst[4]=0
+		return true
+	dst[0]=2
+	if v[5]==4:
+		dst[3]=f32_to_bits(ks_grad_length(bits: v[6],percent: (flags&4)!=0,side: w))
+		dst[4]=f32_to_bits(ks_grad_length(bits: v[7],percent: (flags&8)!=0,side: h))
+		return true
+	if v[5]>4: return false
+	let far=v[5]>=2
+	let diagonal=(v[5]&1)!=0
+	let left=sc_abs(x)
+	let right=sc_abs(w-x)
+	let top=sc_abs(y)
+	let bottom=sc_abs(h-y)
+	var rx=ks_grad_pick(a: left,b: right,far:)
+	var ry=ks_grad_pick(a: top,b: bottom,far:)
+	if (flags&16)!=0:
+		if diagonal:
+			rx=ks_grad_corner(a: left,b: right,c: top,d: bottom,far:)
+		else:
+			rx=ks_grad_pick(a: rx,b: ry,far:)
+		ry=rx
+	else if diagonal:
+		let factor=f32_from_bits(0x3fb504f3)
+		rx=rx*factor
+		ry=ry*factor
+	dst[3]=f32_to_bits(rx)
+	dst[4]=f32_to_bits(ry)
+	return true

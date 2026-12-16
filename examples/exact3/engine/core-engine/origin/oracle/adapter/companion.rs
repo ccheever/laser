@@ -143,27 +143,29 @@
         else {
             return false;
         };
+        let prior: Vec<_> = previous
+            .nodes
+            .iter()
+            .map(|(&number, m)| k::CeOriginPrior {
+                number,
+                opacity: m.opacity.to_bits(),
+                negative: m.negative_tab_index as u8,
+            })
+            .collect();
         for row in &updates {
             let held = self.view.numbers.held(row.id);
-            let prev = held.and_then(|id| previous.nodes.get(&id));
-            let negative = negative_tab_index(row);
-            let was = prev.is_some_and(|p| p.negative_tab_index);
-            if k::ce_origin_metadata_change(
+            let record = k::ce_origin_prior(
+                &prior,
                 held.is_some(),
-                prev.is_some(),
-                negative,
-                was,
-                false,
-                0,
-                0,
+                held.unwrap_or_default(),
+                negative_tab_index(row),
             )
-            .unwrap()
-            {
-                return true;
+            .unwrap();
+            match record as u32 {
+                0 => continue,
+                2 => return true,
+                _ => (),
             }
-            let Some(p) = prev else {
-                continue;
-            };
             let Some((_, site)) = self.view.sites.site(session.core(), row.id) else {
                 continue;
             };
@@ -182,11 +184,11 @@
             if k::ce_origin_metadata_change(
                 true,
                 true,
-                negative,
-                was,
+                false,
+                false,
                 true,
                 next,
-                p.opacity.to_bits(),
+                (record >> 32) as u32,
             )
             .unwrap()
             {
@@ -197,8 +199,9 @@
     }
 
     fn extract_terminal_companion(&self, revision: u64) -> TerminalCompanion {
-        let mut keys = Vec::new();
-        let mut rows = Vec::new();
+        let mut raw_rows = Vec::new();
+        let mut fields = Vec::new();
+        let mut bytes = Vec::new();
         let open_modals = self.open_modals();
         if let (Some(session), Some(projection)) = (self.session.as_ref(), self.view.last.as_ref())
         {
@@ -220,18 +223,6 @@
                 let string = |property| row.properties.owned(property).ok().flatten();
                 let keyword = |value: Option<&str>| {
                     k::ce_origin_keyword(value.unwrap_or_default().as_bytes()).unwrap()
-                };
-                let test = string(StringProperty::TestId);
-                let href = string(StringProperty::Href);
-                let mask = k::ce_origin_strings(
-                    test.is_some(),
-                    href.as_ref().map_or(0, |s| s.len() as u64),
-                )
-                .unwrap();
-                let test_id = if mask & 1 != 0 {
-                    session.role(slot).and_then(|(_, n)| n.map(str::to_owned))
-                } else {
-                    test
                 };
                 let control = site.and_then(|s| self.view.sites.control(s));
                 let declaration = site
@@ -270,9 +261,9 @@
                 )
                 .unwrap();
                 let style = reader.computed_style(slot);
-                let mut fields = (0, 0, 0, 0, 0, 0);
+                let mut style_fields = (0, 0, 0, 0, 0, 0);
                 if let Some(s) = &style {
-                    fields = (
+                    style_fields = (
                         u32::from_le_bytes(s.border_style),
                         s.opacity().to_bits(),
                         s.text_decoration_line(),
@@ -291,58 +282,109 @@
                     1,
                     flags,
                     style.is_some(),
-                    fields.0,
-                    fields.1,
-                    fields.2,
-                    fields.3,
-                    fields.4,
-                    fields.5,
+                    style_fields.0,
+                    style_fields.1,
+                    style_fields.2,
+                    style_fields.3,
+                    style_fields.4,
+                    style_fields.5,
                     paint.is_some(),
                     paint.unwrap_or_default().to_bits(),
                     bottom.is_some(),
                     bottom.unwrap_or_default(),
                 )
                 .unwrap();
-                let f = meta.flags;
-                keys.push(node.node);
-                rows.push(Some(TerminalNodeMeta {
-                    id: string(StringProperty::Id),
-                    test_id,
-                    href: if mask & 2 != 0 { href } else { None },
-                    placeholder: string(StringProperty::Placeholder),
-                    value: string(StringProperty::Value),
-                    image_source: string(StringProperty::ImageSource),
-                    semantic_tag: string(StringProperty::SemanticTag),
-                    aria_keyshortcuts: carried_str(&row, PropId::AccessibilityKeyShortcuts),
-                    secure: f & 1 != 0,
-                    role_log: f & 2 != 0,
-                    aria_busy: f & 4 != 0,
-                    markup_markdown: f & 8 != 0,
-                    has_press: f & 16 != 0,
-                    has_key: f & 32 != 0,
-                    negative_tab_index: f & 64 != 0,
-                    border_style: meta.border_style.to_le_bytes(),
-                    opacity: f32::from_bits(meta.opacity),
-                    text_decoration_line: meta.decoration,
-                    font_slant: meta.slant,
-                    white_space: meta.white_space,
-                    text_overflow: meta.overflow,
-                    content_bottom: (f & 128 != 0).then(|| f32::from_bits(meta.content_bottom)),
-                }));
+                raw_rows.push(k::CeOriginEntry {
+                    number: node.node,
+                    meta,
+                });
+                for value in [
+                    string(StringProperty::Id),
+                    string(StringProperty::TestId),
+                    string(StringProperty::Href),
+                    string(StringProperty::Placeholder),
+                    string(StringProperty::Value),
+                    string(StringProperty::ImageSource),
+                    string(StringProperty::SemanticTag),
+                    carried_str(&row, PropId::AccessibilityKeyShortcuts),
+                    session.role(slot).and_then(|(_, n)| n.map(str::to_owned)),
+                ] {
+                    let first = u32::try_from(bytes.len()).unwrap();
+                    let data = value.as_deref().unwrap_or_default().as_bytes();
+                    fields.push(k::CeOriginText {
+                        first,
+                        count: data.len().try_into().unwrap(),
+                        present: value.is_some() as u8,
+                    });
+                    bytes.extend_from_slice(data);
+                }
             }
         }
-        let mut order = vec![0; keys.len()];
-        let n = k::ce_origin_nodes(&keys, &mut order).unwrap() as usize;
-        let nodes = order[..n]
+        let mut rows = vec![k::CeOriginEntry::default(); raw_rows.len()];
+        let mut labels = vec![k::CeOriginText::default(); raw_rows.len() * 8];
+        let mut text = vec![0; bytes.len()];
+        let mut order = vec![0; raw_rows.len()];
+        let n = k::ce_origin_catalog(
+            &raw_rows,
+            &fields,
+            &bytes,
+            &mut order,
+            &mut rows,
+            &mut labels,
+            &mut text,
+        )
+        .unwrap();
+        let count = u32::try_from(n).expect("invalid companion source");
+        let nodes = rows[..count as usize]
             .iter()
-            .map(|&pair| {
+            .map(|row| {
+                let meta = &row.meta;
+                let f = meta.flags;
+                let string = |i: usize| {
+                    let s = &labels[(meta.strings as usize - 1) * 8 + i];
+                    let lo = s.first as usize;
+                    (s.present != 0).then(|| {
+                        core::str::from_utf8(&text[lo..lo + s.count as usize])
+                            .unwrap()
+                            .to_owned()
+                    })
+                };
                 (
-                    (pair >> 32) as u32,
-                    rows[pair as u32 as usize].take().unwrap(),
+                    row.number,
+                    TerminalNodeMeta {
+                        id: string(0),
+                        test_id: string(1),
+                        href: string(2),
+                        placeholder: string(3),
+                        value: string(4),
+                        image_source: string(5),
+                        semantic_tag: string(6),
+                        aria_keyshortcuts: string(7),
+                        secure: f & 1 != 0,
+                        role_log: f & 2 != 0,
+                        aria_busy: f & 4 != 0,
+                        markup_markdown: f & 8 != 0,
+                        has_press: f & 16 != 0,
+                        has_key: f & 32 != 0,
+                        negative_tab_index: f & 64 != 0,
+                        border_style: meta.border_style.to_le_bytes(),
+                        opacity: f32::from_bits(meta.opacity),
+                        text_decoration_line: meta.decoration,
+                        font_slant: meta.slant,
+                        white_space: meta.white_space,
+                        text_overflow: meta.overflow,
+                        content_bottom: (f & 128 != 0).then(|| f32::from_bits(meta.content_bottom)),
+                    },
                 )
             })
             .collect::<BTreeMap<_, _>>();
-        let stamp = k::ce_origin_snapshot(revision, self.session.is_some(), 1, 1).unwrap();
+        let stamp = k::ce_origin_snapshot(
+            revision,
+            self.session.is_some(),
+            open_modals.len() as u32,
+            count,
+        )
+        .unwrap();
         TerminalCompanion {
             revision: stamp.revision,
             open_modals,

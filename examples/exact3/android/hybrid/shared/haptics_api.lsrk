@@ -1,0 +1,21 @@
+from "haptics.lsrk" import AhCueRequest, ah_cue_create, ah_cue_find, ah_cue_bind, ah_cue_space
+
+@export_abi
+pub fn ah_event_space(count: u64) -> u64:
+	return ah_cue_space(count:)
+
+@export_abi
+pub fn ah_cue_post(edit st: Slice[u64],node: u64,kind: u32) -> bool:
+	facets fuel
+	if kind>3: return false
+	let cue=MotionHapticCue(node:,kind:)
+	var request: AhCueRequest=ah_cue_create()
+	ah_cue_bind(edit s:request,node:cue.node,kind:cue.kind)
+	var scratch: FixedArray[u64,1]=fixed_new()
+	return ah_gestures_record(edit st:,op:ah_cue_find(s:request),node:request.node,loan:0,edit dst:scratch.as_mut_slice())==0
+
+@export_abi
+pub fn ah_cue_take(edit st: Slice[u64],edit dst: Slice[u64]) -> i64:
+	facets fuel
+	let request=ah_cue_create()
+	return ah_gestures_record(edit st:,op:ah_cue_find(s:request),node:request.node,loan:0,edit dst:)

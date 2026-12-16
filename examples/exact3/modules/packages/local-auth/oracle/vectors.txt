@@ -44,6 +44,11 @@ la_message(tag: 7,expected: b"local-auth failed: Unavailable")
 la_attempt(reason: b"\x55\x6e\x6c\x6f\x63\x6b\x20\x79\x6f\x75\x72\x20\x6e\x6f\x74\x65\x73",outcome: 7,count: 0)==7
 la_message(tag: 8,expected: b"local-auth failed: NotFound")
 la_attempt(reason: b"\x55\x6e\x6c\x6f\x63\x6b\x20\x79\x6f\x75\x72\x20\x6e\x6f\x74\x65\x73",outcome: 8,count: 0)==8
+la_attempt(reason: b"\x61",outcome: 0,count: 1)==0
+la_attempt(reason: b"\x20",outcome: 0,count: 0)==13
+la_attempt(reason: b"\x20\x61",outcome: 0,count: 1)==0
+la_attempt(reason: b"\x61\x20",outcome: 0,count: 1)==0
+la_attempt(reason: b"\xc3\xa9",outcome: 0,count: 1)==0
 la_attempt(reason: b"\x55\x6e\x6c\x6f\x63\x6b\x20\x41",outcome: 0,count: 1)==0
 la_attempt(reason: b"\x55\x6e\x6c\x6f\x63\x6b\x20\x42",outcome: 0,count: 1)==0
 la_attempt(reason: b"\x55\x6e\x6c\x6f\x63\x6b",outcome: 0,count: 1)==0

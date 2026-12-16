@@ -10,6 +10,9 @@ def add(dest,*kinds):
     with p.open('a') as f:
         for kind in ['data',*kinds]:
             f.write('\n'+Path('oracle','lookup_'+kind+'.rs').read_text())
+        # The adapter and the comparison ask the published owner map.
+        if 'adapter' in kinds:
+            f.write('\n'+Path('oracle','owner_adapter.rs').read_text())
     return p
 
 
