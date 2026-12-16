@@ -4,12 +4,30 @@ if __name__=="__main__": sys.argv=sys.argv[:1]
 import extended as e
 import fault_run as f
 from pathlib import Path
-import json, os, sys, csv
+import json, os, csv, subprocess
+
+def campaign(key,name,files,cmds):
+    work=f.stage(key,files)
+    args=['kmutate',name,'--root','.','--jobs','2','--max','40','--seed','1','--timeout','600','--fast',cmds[0],'--run',cmds[1],'--out','../mutants.tsv']
+    table=work.parent/'mutants.tsv'
+    table.unlink(missing_ok=True)
+    result=subprocess.run(args,cwd=work,text=True,capture_output=True)
+    log=result.stdout+result.stderr
+    (work.parent/'sweep.log').write_text(log)
+    assert result.returncode in (0,1) and table.exists(), log[-1000:]
+    rows=list(csv.DictReader(table.open(),delimiter='\t'))
+    assert 0<len(rows)<=40 and all(r['file']==name and r['result'] in ('refused','SURVIVED') for r in rows)
+    bad=[r for r in rows if r['result']=='SURVIVED']
+    assert result.returncode==int(bool(bad))
+    pin=os.environ['K_PIN']
+    data=dict(compiler=pin,files=f.inputs(files),command=args,inputs_sha256=f.record(pin,files,cmds),seeded=len(rows),refused=len(rows)-len(bad))
+    f.add_counts(data,log)
+    return data,bad
+
 
 def sweep(stem):
     name=stem+".lsrk"
     tests=Path("oracle",stem+"-tests.lsrk").read_bytes()
-    src=e.units[name]
     header=b""
     files={name:Path(name).read_bytes(),"wasm.cjs":Path("../oracle/wasm.cjs").read_bytes()}
     for line in files[name].splitlines(True):
@@ -18,7 +36,7 @@ def sweep(stem):
             files[module]=e.deps[module]
     if stem=="sink":
         header=Path("clock.lsrk").read_bytes()
-        tests=(e.work/"tests").read_bytes()
+        tests=(e.work/"tests").read_bytes().split(b"pub fn test_gv_clock_getters")[0]+tests
     if stem=="executor":
         header=Path("clock.lsrk").read_bytes()+e.units["sink.lsrk"]
         files.update({k:v for k,v in e.deps.items() if k in ("update_source.lsrk","display_update.lsrk","device_fault.lsrk")})
@@ -35,7 +53,7 @@ def sweep(stem):
         if f.matches(key,item,files,cmds):
             f.reuse(key,item)
             return item
-    data,bad=f.campaign(key,name,files,cmds)
+    data,bad=campaign(key,name,files,cmds)
     print(name,bad,flush=True)
     data["equivalent"]=bad
     path.write_text(json.dumps(data,indent=2)+"\n")

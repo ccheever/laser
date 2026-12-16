@@ -21,6 +21,7 @@ if 'mode.lsrk' in units:
     prefix+=Path("../core/timing.lsrk").read_bytes()+b'\n'
 prefix+=units.pop('clock.lsrk')+b'\n'
 for p,b in deps.items(): (work/p).write_bytes(b)
+prefix+=Path("../workers/thread_join.lsrk").read_bytes()+b"\n"
 body=prefix+b'\n'.join(units.values())
 (work/'unit.lsrk').write_bytes(body)
 g.S=work
@@ -63,6 +64,11 @@ def replay(rows):
 def main():
     data=dict(lean=build())
     if os.environ.get("BUILD_ONLY"): return
+    if os.environ.get("OVERLAY_ONLY"):
+        from adapter import overlay
+        result=overlay.run()
+        print(result["stock"])
+        return
     rows=capture()
     data["replay"]=replay(rows)
     data["vectors_sha256"]=f.digest(rows.encode())

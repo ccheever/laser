@@ -24,8 +24,10 @@ pub fn test_gv_clock_timeline_edges() -> bool:
 	if gv_clock_timeline(edit q: q.as_mut_slice())!=1 or q[5]!=1: return false
 	if gv_clock_timeline(edit q: q.as_mut_slice())!=0: return false
 	q[4]=3
+	q[6]=9223372036854775808
 	if gv_clock_timeline(edit q: q.as_mut_slice())!=0 or q[7]!=0: return false
 	q[0]=9223372036854775808
+	q[6]=18446744073709551615
 	q[4]=1
 	if gv_clock_timeline(edit q: q.as_mut_slice())!=2: return false
 	q[6]=0
@@ -37,6 +39,7 @@ pub fn test_gv_clock_timeline_edges() -> bool:
 	q[6]=10
 	if gv_clock_timeline(edit q: q.as_mut_slice())!=0 or q[9]!=4: return false
 	q[4]=3
+	q[6]=10
 	q[3]=1
 	q[9]=0
 	if gv_clock_timeline(edit q: q.as_mut_slice())!=0 or q[8]!=10: return false

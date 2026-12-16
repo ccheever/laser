@@ -1,0 +1,48 @@
+pub fn test_gv_clock_generation() -> bool:
+	var q: FixedArray[u64,8]=fixed_new()
+	if gv_clock_generation(edit q: q.as_mut_slice().take_mut(7))!=3: return false
+	if gv_clock_generation(edit q: q.as_mut_slice())!=6: return false
+	q[4]=8
+	if gv_clock_generation(edit q: q.as_mut_slice())!=1 or q[7]!=1: return false
+	q[5]=1
+	if gv_clock_generation(edit q: q.as_mut_slice())!=13: return false
+	q[5]=3
+	if gv_clock_generation(edit q: q.as_mut_slice())!=0 or q[0]!=8: return false
+	if gv_clock_generation(edit q: q.as_mut_slice())!=4: return false
+	q[5]=0
+	if gv_clock_generation(edit q: q.as_mut_slice())!=6: return false
+	q[2]=1
+	q[3]=7
+	if gv_clock_generation(edit q: q.as_mut_slice())!=7: return false
+	q[3]=8
+	if gv_clock_generation(edit q: q.as_mut_slice())!=1 or q[1]!=1 or q[6]!=1: return false
+	q[5]=1
+	if gv_clock_generation(edit q: q.as_mut_slice())!=6 or q[1]!=1: return false
+	q[5]=0
+	if gv_clock_generation(edit q: q.as_mut_slice())!=5: return false
+	q[2]=0
+	q[4]=9
+	if gv_clock_generation(edit q: q.as_mut_slice())!=1: return false
+	q[5]=1
+	if gv_clock_generation(edit q: q.as_mut_slice())!=8 or q[7]!=2: return false
+	q[5]=2
+	if gv_clock_generation(edit q: q.as_mut_slice())!=9 or q[1]!=2: return false
+	q[5]=0
+	if gv_clock_generation(edit q: q.as_mut_slice())!=1: return false
+	q[5]=1
+	if gv_clock_generation(edit q: q.as_mut_slice())!=9 or q[7]!=3: return false
+	q[5]=5
+	if gv_clock_generation(edit q: q.as_mut_slice())!=12 or q[1]!=0: return false
+	if gv_clock_generation(edit q: q.as_mut_slice())!=0: return false
+	q[5]=0
+	q[2]=1
+	q[3]=14
+	if gv_clock_generation(edit q: q.as_mut_slice())!=1 or q[0]!=14: return false
+	q[5]=5
+	if gv_clock_generation(edit q: q.as_mut_slice())!=11: return false
+	q[5]=4
+	q[3]=4294967295
+	if gv_clock_generation(edit q: q.as_mut_slice())!=10 or q[0]!=4294967295: return false
+	q[2]=0
+	q[5]=0
+	return gv_clock_generation(edit q: q.as_mut_slice())==6

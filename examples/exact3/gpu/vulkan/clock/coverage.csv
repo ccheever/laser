@@ -1,9 +1,9 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-gpu/vulkan/src/pacing.rs,755,src,partial,2,clock.lsrk sink.lsrk,"Phase and observation at rung 2. Handoff and getter cursor replay added. Executor and source in progress."
+gpu/vulkan/src/pacing.rs,755,src,partial,1,worker.lsrk,K converts raw Windows and Unix samples and refuses a failed read. Host supplies layout and clock call.
 gpu/vulkan/src/pacing/worker.rs,88,src,partial,2,clock.lsrk,"K handles the poll result and first terminal fault. Rust controls the thread, wake mechanism, join and error text."
-gpu/vulkan/src/presentation_mode.rs,112,src,untouched,0,,Mode-specific queue and worker ownership needs the integrated source and executor.
-gpu/vulkan/src/ffi/clock.rs,54,src,untouched,0,,Native monotonic clock calls use OS-specific ABIs.
-gpu/vulkan/src/ffi/pacing.rs,389,src,untouched,0,,Android callback and looper setup needs Android platform services.
+gpu/vulkan/src/presentation_mode.rs,112,src,untouched,0,clock.lsrk sink.lsrk source.lsrk executor.lsrk mode.lsrk recovery.lsrk,Phase and observation at rung 2. New transition and deadline loans at rung 1. Live generation resources and error formatting still Rust.
+gpu/vulkan/src/ffi/clock.rs,54,src,untouched,0,clock.lsrk worker.lsrk,Poll result at rung 2. K decides readiness and close retention. Host owns channel operations and error formatting.
+gpu/vulkan/src/ffi/pacing.rs,389,src,partial,1,mode.lsrk,Visibility warmth and timing transitions. Host retains atomic storage and chain registry.
 gpu/vulkan/tests/support/pacing.rs,1499,test,untouched,0,,Pacing integration needs the executor and queue under a scripted display.
 gpu/vulkan/tests/support/pacing_driver.rs,31,test,untouched,0,,Scripted source driver is tied to the full pacing tests.
 gpu/vulkan/tests/support/pacing_regression.rs,97,test,untouched,0,,Regression cases need executor recovery and a live source.

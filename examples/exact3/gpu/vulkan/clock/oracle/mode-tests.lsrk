@@ -1,0 +1,72 @@
+pub fn test_gv_clock_modes() -> bool:
+	var q: FixedArray[u64,6]=fixed_new()
+	if gv_clock_mode(edit q: q.as_mut_slice().take_mut(5))!=3: return false
+	if gv_clock_mode(edit q: q.as_mut_slice())!=0 or q[1]!=1: return false
+	q[1]=0
+	q[3]=1
+	if gv_clock_mode(edit q: q.as_mut_slice())!=1: return false
+	q[3]=2
+	if gv_clock_mode(edit q: q.as_mut_slice())!=0 or q[2]!=0: return false
+	q[3]=3
+	if gv_clock_mode(edit q: q.as_mut_slice())!=0 or q[2]!=0: return false
+	q[3]=4
+	if gv_clock_mode(edit q: q.as_mut_slice())!=2: return false
+	q[0]=1
+	q[4]=1
+	if gv_clock_mode(edit q: q.as_mut_slice())!=0 or q[1]!=1: return false
+	q[3]=1
+	if gv_clock_mode(edit q: q.as_mut_slice())!=1: return false
+	q[1]=0
+	if gv_clock_mode(edit q: q.as_mut_slice())!=0: return false
+	q[3]=3
+	q[5]=32
+	if gv_clock_mode(edit q: q.as_mut_slice())!=0 or q[2]!=4294967295: return false
+	q[3]=2
+	if gv_clock_mode(edit q: q.as_mut_slice())!=0 or q[2]!=0: return false
+	q[3]=3
+	q[5]=64
+	if gv_clock_mode(edit q: q.as_mut_slice())!=0 or q[2]!=18446744073709551615: return false
+	q[3]=5
+	return gv_clock_mode(edit q: q.as_mut_slice())==4
+
+pub fn test_gv_clock_deadlines() -> bool:
+	facets fuel
+	var q: FixedArray[u64,13]=fixed_new()
+	if gv_clock_poll_by(edit q: q.as_mut_slice().take_mut(12))!=3: return false
+	if gv_clock_poll_by(edit q: q.as_mut_slice())!=0: return false
+	q[10]=1
+	q[11]=37
+	if gv_clock_poll_by(edit q: q.as_mut_slice())!=1 or q[12]!=37: return false
+	for i in 2..<6:
+		q[i]=1
+		q[6]=0
+		q[9]=11
+		if gv_clock_poll_by(edit q: q.as_mut_slice())!=1 or q[12]!=1000011 or q[6]!=1 or q[7]!=1: return false
+		q[9]=18446744073708551616
+		if gv_clock_poll_by(edit q: q.as_mut_slice())!=1 or q[12]!=1000011: return false
+		q[7]=0
+		if gv_clock_poll_by(edit q: q.as_mut_slice())!=1 or q[12]!=18446744073709551615: return false
+		q[i]=0
+	q[2]=1
+	q[1]=1
+	if gv_clock_poll_by(edit q: q.as_mut_slice())!=0: return false
+	q[0]=1
+	return gv_clock_poll_by(edit q: q.as_mut_slice())==1 and q[12]==0
+
+pub fn test_gv_clock_membership() -> bool:
+	facets fuel
+	var q: FixedArray[u64,6]=fixed_new()
+	var fifo: FixedArray[u64,32]=fixed_new()
+	var reply: FixedArray[u64,11]=fixed_new()
+	if gv_clock_timing(edit q: q.as_mut_slice().take_mut(5), edit fifo: fifo.as_mut_slice(), edit reply: reply.as_mut_slice())!=3: return false
+	if gv_clock_timing(edit q: q.as_mut_slice(), edit fifo: fifo.as_mut_slice(), edit reply: reply.as_mut_slice())!=4: return false
+	q[0]=1
+	q[1]=4
+	q[2]=1
+	q[3]=55
+	if gv_clock_timing(edit q: q.as_mut_slice(), edit fifo: fifo.as_mut_slice(), edit reply: reply.as_mut_slice())!=0 or q[5]!=1: return false
+	q[1]=8
+	if gv_clock_timing(edit q: q.as_mut_slice(), edit fifo: fifo.as_mut_slice(), edit reply: reply.as_mut_slice().take_mut(10))!=3 or q[5]!=1: return false
+	q[4]=10
+	if gv_clock_timing(edit q: q.as_mut_slice(), edit fifo: fifo.as_mut_slice(), edit reply: reply.as_mut_slice())!=2 or q[5]!=0: return false
+	return reply[1]==55 and reply[2]==10

@@ -32,3 +32,13 @@ three native arms and Wasm. The fault wake bit in the capture is an
 expected policy assertion because the park token has no query operation.
 The adapter test is needed for live synchronization. The getter cursor
 separates querying from publication, including a second run check.
+
+## Executor decisions
+
+A stopped join retains its deadline through failed probes. A ready replacement
+gets its own deadline. The K transition returns a typed request serialized into
+the state loan and consumes the echoed generation and ticket exactly once.
+Separate per-worker storage survives the close timeout. The live queue, native
+device, BTree collections and string ownership still require a host.
+A first sweep of the source machine rejected 38 of 40 edits. Both survivors
+change only which equal deadline supplies the same value.
