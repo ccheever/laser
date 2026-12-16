@@ -1,0 +1,28 @@
+// Copy values. Keep the Rust corner and component order, including signed zero.
+pub record AabbPoint:
+	x: f32
+	y: f32
+	z: f32
+
+pub record Aabb:
+	min: AabbPoint
+	max: AabbPoint
+
+pub fn game_space_aabb(lo_x, lo_y, lo_z, hi_x, hi_y, hi_z: f32) -> Aabb:
+	facets no_gc
+	return Aabb(min: AabbPoint(x: lo_x, y: lo_y, z: lo_z), max: AabbPoint(x: hi_x, y: hi_y, z: hi_z))
+
+// Physical slots belong to the caller. An append may fail at the arena limit.
+pub fn game_space_aabb_store(edit bounds: Arena[Aabb], slot: u32, value: Aabb) -> bool:
+	facets no_gc
+	if slot>bounds.len: return false
+	if slot==bounds.len: return bounds.push(value)
+	bounds[slot]=value
+	return true
+
+// On a miss keep the visitor's previous value intact.
+pub fn game_space_aabb_find(bounds: Arena[Aabb], slot: u32, edit value: Aabb) -> bool:
+	facets no_gc
+	if slot>=bounds.len: return false
+	value=bounds.at(slot)
+	return true

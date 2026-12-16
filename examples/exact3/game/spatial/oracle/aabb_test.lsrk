@@ -1,0 +1,39 @@
+from "aabb.lsrk" import AabbPoint, Aabb, game_space_aabb, game_space_aabb_store, game_space_aabb_find
+
+fn space_fixture() -> Aabb:
+	facets no_gc
+	return game_space_aabb(lo_x: f32_from_bits(0x80000000), lo_y: f32_from_bits(0xbf800000), lo_z: f32_from_bits(0xff7fffff), hi_x: f32_from_bits(1), hi_y: f32_from_bits(0x40000000), hi_z: f32_from_bits(0x7f800000))
+
+fn space_corners(b: Aabb) -> bool:
+	facets no_gc
+	return f32_to_bits(b.min.x)==0x80000000 and f32_to_bits(b.min.y)==0xbf800000 and f32_to_bits(b.min.z)==0xff7fffff and f32_to_bits(b.max.x)==1 and f32_to_bits(b.max.y)==0x40000000 and f32_to_bits(b.max.z)==0x7f800000
+
+pub fn test_space_aabb_loans() -> bool:
+	facets no_gc
+	var bounds: Arena[Aabb]=arena_new(0)
+	let corner=AabbPoint(x: f32_from_bits(0), y: f32_from_bits(0), z: f32_from_bits(0))
+	let point=Aabb(min: corner, max: corner)
+	if not game_space_aabb_store(edit bounds:, slot: 0, value: point): return false
+	if not game_space_aabb_store(edit bounds:, slot: 1, value: space_fixture()): return false
+	var path=point
+	if not game_space_aabb_find(bounds:, slot: 1, edit value: path): return false
+	if not game_space_aabb_store(edit bounds:, slot: 1, value: point): return false
+	if not space_corners(b: path): return false
+	if not game_space_aabb_store(edit bounds:, slot: 0, value: path): return false
+	if not game_space_aabb_find(bounds:, slot: 1, edit value: path): return false
+	if f32_to_bits(path.min.x)!=0 or f32_to_bits(path.max.z)!=0: return false
+	if not game_space_aabb_find(bounds:, slot: 0, edit value: path): return false
+	return bounds.len==2 and space_corners(b: path)
+
+pub fn test_space_aabb_misses() -> bool:
+	facets no_gc
+	var bounds: Arena[Aabb]=arena_new(0)
+	var tiny: Arena[Aabb]=arena_new(1)
+	var b=space_fixture()
+	if game_space_aabb_find(bounds:, slot: 0, edit value: b): return false
+	if game_space_aabb_store(edit bounds:, slot: 1, value: b): return false
+	if game_space_aabb_store(edit bounds: tiny, slot: 0, value: b): return false
+	if not game_space_aabb_store(edit bounds:, slot: 0, value: Aabb(min: b.max, max: b.min)): return false
+	if game_space_aabb_find(bounds:, slot: 1, edit value: b): return false
+	if game_space_aabb_find(bounds:, slot: 0xffffffff, edit value: b): return false
+	return bounds.len==1 and tiny.len==0 and space_corners(b:)
