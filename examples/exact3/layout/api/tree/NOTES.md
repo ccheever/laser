@@ -197,3 +197,19 @@ classifies nested style changes and supplies typed views. A contiguous
 LaRemovedSave also needs a paged child and rewind buffer for counts
 above floor((2^32 - 1 - 68) / 5). Slot save and restore now use the
 full index range independently of that child limit.
+
+### Parent assembly on aa4e82d684
+
+The parent now loads session.lsrk and provider.lsrk. The removed ticket
+projection and its fields import live in provider.lsrk so those two
+modules bring in both la_tree_bind_removed and la_tree_take_removed.
+The group's assembled K entry stayed byte-identical across this move.
+
+The unmodified parent build now stops at oracle/groups.py line 121,
+which reserves fields.lsrk for the generated shared record preamble.
+The published shared/fields.lsrk is imported by txn/owners/capture.lsrk
+and tree/provider.lsrk. Stage the generated preamble as a distinct
+sibling such as api_records.lsrk. Pass that filename to imports.consumer
+using its module parameter, test for that reserved name in link, and
+allow fields.lsrk through the existing shared dependency loop. Update
+any compile and link lists that refer to the generated filename.

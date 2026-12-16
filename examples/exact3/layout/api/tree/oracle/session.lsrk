@@ -343,6 +343,9 @@ pub fn test_la_tree_style_callback() -> u32:
 	var context: FixedArray[u64, 2]=fixed_new()
 	let _=la_tree_write_box_style(edit m: image.as_mut_slice(), at: 0, v: la_box_style_default())
 	if la_tree_style_field(tag: 14, edit cursor: cursor.as_mut_slice(), image: image.as_slice(), context: context.as_slice().take(0), edit dst: dst.as_mut_slice().take_mut(639)): return 1
+	if la_tree_style_field(tag: 13, edit cursor: cursor.as_mut_slice(), image: image.as_slice(), context: context.as_slice().take(0), edit dst: dst.as_mut_slice()): return 12
+	if la_tree_style_field(tag: 16, edit cursor: cursor.as_mut_slice(), image: image.as_slice(), context: context.as_slice().take(0), edit dst: dst.as_mut_slice()): return 13
+	if la_tree_style_field(tag: 14, edit cursor: cursor.as_mut_slice().take_mut(1), image: image.as_slice(), context: context.as_slice().take(0), edit dst: dst.as_mut_slice()): return 14
 	for i in 0..<40:
 		if not la_tree_style_field(tag: 14, edit cursor: cursor.as_mut_slice(), image: image.as_slice(), context: context.as_slice().take(0), edit dst: dst.as_mut_slice()): return 2
 		if i>=34 and i<=36:
