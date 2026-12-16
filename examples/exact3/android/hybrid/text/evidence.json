@@ -11,13 +11,23 @@
     "bypass_refused": [
       "ah_jni_step",
       "ah_jni_fallback",
+      "ah_measure_start",
+      "ah_measure_continue",
       "ah_measure_fixed",
       "ah_measure_measure_paragraph",
       "ah_measure_lookup",
       "ah_measure_insert",
+      "ah_face_reset",
+      "ah_face_start",
+      "ah_face_commit",
       "ah_tier2_text_invalidate_env",
       "ah_tier2_text_encode_glyph_lines_tail",
-      "ah_tier2_member"
+      "ah_tier2_member",
+      "ah_tier_request",
+      "ah_tier_reply",
+      "ah_measure_continue@1",
+      "ah_measure_continue@2",
+      "ah_measure_continue@3"
     ]
   },
   "mechanical": {
@@ -119,6 +129,9 @@
   },
   "inputs": [
     "vendor/scene/bytes.lsrk",
+    "shared/shaper_api.lsrk",
+    "shared/faces_api.lsrk",
+    "shared/paragraph_api.lsrk",
     "text/vendor/base/libm/integral.lsrk",
     "text/jni_measure.lsrk",
     "text/measure.lsrk",
@@ -127,12 +140,12 @@
   ],
   "rung1": {
     "native": {
-      "approved": 204,
-      "residual": 211
+      "approved": 238,
+      "residual": 214
     },
     "wasm32": {
-      "approved": 204,
-      "residual": 211
+      "approved": 238,
+      "residual": 214
     }
   },
   "replay": {
@@ -164,14 +177,49 @@
     "cargo test --offline --locked -p exact-android --features ibex-carrier,inline-text,app-modules --features tier2-text --lib --test custom_fonts --test tier2_text",
     "AH_SKIP=ah_jni_step exact_android jni_measure_guard_clears",
     "AH_SKIP=ah_jni_fallback exact_android jni_measure_guard_clears",
+    "AH_SKIP=ah_measure_start exact_android cache_distinguishes_text_style",
+    "AH_SKIP=ah_measure_continue exact_android cache_distinguishes_text_style",
     "AH_SKIP=ah_measure_fixed exact_android cache_distinguishes_text_style",
     "AH_SKIP=ah_measure_measure_paragraph exact_android cache_distinguishes_text_style",
     "AH_SKIP=ah_measure_lookup exact_android cache_distinguishes_text_style",
     "AH_SKIP=ah_measure_insert exact_android cache_distinguishes_text_style",
+    "AH_SKIP=ah_face_reset tier2_text tier2_apps_incremental",
+    "AH_SKIP=ah_face_start tier2_text tier2_apps_incremental",
+    "AH_SKIP=ah_face_commit tier2_text tier2_apps_incremental",
     "AH_SKIP=ah_tier2_text_invalidate_env tier2_text tier2_apps_incremental",
     "AH_SKIP=ah_tier2_text_encode_glyph_lines_tail tier2_text tier2_apps_incremental",
     "AH_SKIP=ah_tier2_member custom_fonts tier2_android_shaper",
+    "AH_SKIP=ah_tier_request tier2_text tier2_apps_incremental",
+    "AH_SKIP=ah_tier_reply tier2_text tier2_apps_incremental",
+    "AH_SKIP=ah_measure_continue@1 exact_android cache_distinguishes_text_style",
+    "AH_SKIP=ah_measure_continue@2 exact_android cache_distinguishes_text_style",
+    "AH_SKIP=ah_measure_continue@3 exact_android cache_distinguishes_text_style",
     "$LASER test fault.lsrk --pilot-fuel 200000000 for each directed edit",
     "rustc --version"
-  ]
+  ],
+  "provider": {
+    "commands": [
+      "$LASER verify android.lsrk --lean --json",
+      "$LASER build android.lsrk --release --lean --emit-abi . --static-lib libandroid.a",
+      "$LASER verify owned.lsrk --lean --json",
+      "$LASER build owned.lsrk --owner TaSession --release --lean --emit-abi . --static-lib libowned.a",
+      "$LASER verify jni_owner.lsrk --lean --json",
+      "$LASER build jni_owner.lsrk --owner TaJni --release --lean --emit-abi . --static-lib libjni_owner.a",
+      "$LASER build android.lsrk --target=wasm32 --release --lean -o android.wasm"
+    ],
+    "lean": {
+      "android": {
+        "approved": 90,
+        "residual": 58
+      },
+      "owned": {
+        "approved": 413,
+        "residual": 406
+      },
+      "jni_owner": {
+        "approved": 125,
+        "residual": 111
+      }
+    }
+  }
 }

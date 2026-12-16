@@ -32,6 +32,8 @@ def install(pkg,oracle):
     s=s[:s.index("    fn measure_paragraph(")]+(oracle/"adapter/default.rs").read_text()+s[s.index("\n}\n\n/// Deterministic"):]
     p.write_text(s[:s.index("impl AndroidMeasure for FixedMeasure")]+
                  (oracle/"adapter/measure.rs").read_text()+s[s.index("#[cfg(test)]"):])
+    for op in (1,2,3):
+        FAULTS[f"ah_measure_continue@{op}"]=("0","exact_android","cache_distinguishes_text_style")
     return FAULTS
 
 FAULTS={k:(v,"exact_android","jni_measure_guard_clears") for k,v in [
@@ -46,6 +48,7 @@ def marshal(pkg,oracle):
         out.write("\nmod ah_text_marshal;\n")
 
 FAULTS.update({k:(v,"exact_android","cache_distinguishes_text_style") for k,v in [
+    ("ah_measure_start","0"),("ah_measure_continue","0"),
     ("ah_measure_fixed","false"),("ah_measure_measure_paragraph","-2"),
     ("ah_measure_lookup","1"),("ah_measure_insert","0")]})
 CHANGES.extend([
@@ -59,6 +62,22 @@ def glyphs(pkg,oracle,adapter):
     p=pkg/"src/tier2_text.rs"
     s=p.read_text()
     if adapter:
+        a=s.index("#[derive(Default)]\npub(crate) struct Tier2DeltaState {")
+        s=s[:a]+"""pub(crate) struct Tier2DeltaState { cursor: [u32;2] }
+impl Default for Tier2DeltaState {
+    fn default() -> Self {
+        let mut state = Self {cursor:[0;2]};
+        state.reset();
+        state
+    }
+}
+impl Tier2DeltaState {
+    pub(crate) fn reset(&mut self) {
+        assert!(crate::ah_k::ah_face_reset(&mut self.cursor).unwrap());
+    }
+}
+
+"""+s[s.index("trait Tier2SessionOps",a):]
         s=s.replace("self.env_revision.get().wrapping_add(1)",
                     "crate::ah_k::ah_tier2_text_invalidate_env(self.env_revision.get()).unwrap()")
         s=s[:s.index("fn register_plan_stacks")]+(oracle/"adapter/member.rs").read_text()+s[s.index("/// Install a session-local"):]
@@ -67,10 +86,18 @@ def glyphs(pkg,oracle,adapter):
         s=s.replace("pub(crate) fn encode_glyph_lines_tail","fn original_tail")
         s=member_trace(s)
         s+="\n"+(oracle/"glyph_capture.rs").read_text()
-    p.write_text(s+"\n"+(oracle/"glyphs.rs").read_text())
+    loans=(oracle/"glyphs.rs").read_text()
+    if adapter:
+        loans=loans.replace("fn glyph_loans(","fn glyph_loans(start:usize,")
+        loans=loans[:loans.index("    if let Some(ops)")]+"    visit_faces(engine,start,&mut add);\n"+loans[loans.index("    let wire ="):]
+        s=s[:s.index("pub fn invalidate_env(")]+(oracle/"adapter/shaper.rs").read_text()+s[s.index("pub(crate) fn encode_glyph_lines_tail("):]
+    p.write_text(s+"\n"+loans)
 
 FLAGS="--cfg exact_tier2_text"
 FEATURES=["--features","tier2-text"]
+FAULTS["ah_face_reset"]=("false","tier2_text","tier2_apps_incremental")
+FAULTS["ah_face_start"]=("u64::MAX","tier2_text","tier2_apps_incremental")
+FAULTS["ah_face_commit"]=("false","tier2_text","tier2_apps_incremental")
 FAULTS["ah_tier2_text_invalidate_env"]=("0","tier2_text","tier2_apps_incremental")
 FAULTS["ah_tier2_text_encode_glyph_lines_tail"]=("0","tier2_text","tier2_apps_incremental")
 FAULTS["ah_tier2_member"]=("0","custom_fonts","tier2_android_shaper")
@@ -105,3 +132,23 @@ def trace_counts(work):
 
 # The private cache test fixtures allocate the full 4096-entry table.
 WASM_TEST_FLAGS=["--wasm-ld-arg=-zstack-size=524288"]
+
+FAULTS["ah_tier_request"]=("0","tier2_text","tier2_apps_incremental")
+FAULTS["ah_tier_reply"]=("0","tier2_text","tier2_apps_incremental")
+
+
+def extra(pkg,oracle):
+    # The standalone adapter enables tier2-text. The joined default
+    # feature set omits that Cargo dependency.
+    import os
+    from pathlib import Path
+    import subprocess
+    import sys
+    out=Path(os.environ["TMPDIR"])/"text-provider"
+    subprocess.run([sys.executable,oracle/"provider.py",out,pkg.parents[1]],check=True)
+    os.environ["TA_ABI"]=str(out)
+
+
+def provider_evidence(work):
+    import json
+    return json.loads((work/"text-provider/provider.json").read_text())
