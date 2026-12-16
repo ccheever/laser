@@ -22,6 +22,7 @@ def instrument(c, dst, example):
     # Keep the private oracle bodies intact in a separate example crate.
     root = dst.parents[1]
     tracer.tokens(c,dst/"export.rs")
+    tracer.narrow(c,dst)
     tracer.decisions(c,dst)
     inputs = set()
     for stem in ("export", "export_dials", "scale"):
@@ -29,6 +30,9 @@ def instrument(c, dst, example):
         inputs.update(re.findall(r'"([^"\\\n]*(?:light|dark))"', text))
     c.write(dst/"contexts.rs", "&["+ ",".join('"'+s+'"' for s in sorted(inputs))+"]")
     path = dst/"export.rs"
+    body=path.read_text()
+    short=body[body.index("fn written_colour"):body.index("/// A colour value as the colour it reads as")]
+    c.write(path,body+short.replace("fn written_colour","pub(crate) fn short_colour").replace("short.or_else(|| colour(value))","short"))
     c.write(path,path.read_text()+'\npub(crate) use refs::{named as sample_named, context_map as sample_map, tokens_by_context as sample_tokens};\n')
     codec=projection().split("pub(crate) fn contexts(")[0].replace("mod projection", "pub(crate) mod projection").replace("pub(super)", "pub(crate)")
     c.write(path,path.read_text().replace("fn rendered(","pub(crate) fn rendered(").replace("fn colour_json(", "pub(crate) fn colour_json(").replace("fn reads_as(", "pub(crate) fn reads_as(").replace("fn insert(", "pub(crate) fn insert(").replace("fn sides_of(","pub(crate) fn sides_of(")+codec)
@@ -48,8 +52,9 @@ def instrument(c, dst, example):
     c.write(dst/"common.rs",common)
     example=example.replace("mod samples {","mod common;\nmod samples {")
     path=dst/"export_kinds.rs"
-    c.write(path,re.sub(r"(?m)^fn (keyword_curve|bezier|members)\(", r"pub(crate) fn \1(",path.read_text()))
+    c.write(path,re.sub(r"(?m)^fn (keyword_curve|bezier|members|shadow_sides)\(", r"pub(crate) fn \1(",path.read_text()))
     c.write(path,path.read_text()+(local/"adapter/read.rs").read_text().split("// entry")[0])
+    c.write(path,path.read_text()+(local/"adapter/written.rs").read_text().split("// entry")[0])
     example=example.replace("// colour codec",Path("color/oracle/colorpack.rs").read_text().split("fn cfold")[0])
     path = dst/"export/refs.rs"
     c.write(path,path.read_text().replace("pub(super) fn ","pub(crate) fn "))
@@ -83,6 +88,13 @@ def bypass(c,src,group):
 }
 """+(a/"document.rs").read_text()+s[s.index("/// Whether `text` is a Forma"):]
     s=s[:s.index("/// What the export says")]+s[s.index("/// One context:"):]
+    s=s[:s.index("fn written_colour(")]+"""
+fn written_colour(value:&Value)->Option<String>{
+    let s=refs::tape(value);
+    let answer=refs::receive(|dst|laser_forma::forma_export_byte_colour(&s,dst).unwrap());
+    if answer.is_empty(){colour(value)}else{Some(String::from_utf8(answer).unwrap())}
+}
+"""+s[s.index("/// A colour value as the colour it reads as"):]
     c.write(p,s.replace("mod refs;","pub(crate) mod refs;"))
     p=src/"export_dials.rs"
     s=p.read_text()
@@ -97,25 +109,37 @@ def bypass(c,src,group):
     s=p.read_text()
     codec=Path("check/oracle/design.rs").read_text().split("pub(crate) fn design(")[0]+(a/"dial_packet.rs").read_text()
     offer=(a/"offers.rs").read_text().replace("// codec",codec)
-    text=s[:s.index("pub(crate) fn candidate(")]+offer+s[s.index("pub(crate) struct Dialed"):s.index("pub(crate) fn dials(")]
+    text=s[:s.index("pub(crate) fn candidate(")]+offer+s[s.index("pub(crate) struct Dialed"):s.index("impl Dialed {")]
     text+=(a/"group.rs").read_text()+(a/"marks.rs").read_text()
-    text+="fn impacts(cur:&Folding,current:&str,changes:&mut [DialChange],vocab:&Vocab){\n"+s[s.index("    let fold = |ops:"):s.index("    pins\n}",s.index("    let fold = |ops:"))]+"}\n"
-    c.write(p,text+s[s.index("use crate::export::label;"):])
+    text+=s[s.index("use crate::export::label;"):s.index("pub(crate) fn last_by_name(")]
+    c.write(p,text+(a/"directory.rs").read_text()+s[s.index("#[cfg(test)]"):])
     p=src/"export_kinds.rs"
     s=p.read_text()
-    s=s[:s.index("fn keyword_curve(")]+(a/"kinds.rs").read_text()+s[s.index("fn family_json("):]
-    s=s.replace("keyword_curve(e).or_else(|| bezier(e))","curve(e)")
+    s=s[:s.index("fn dimension(")]+(a/"written.rs").read_text()+(a/"kinds.rs").read_text()+s[s.index("fn num(n:"):]
     s=s[:s.index("fn read_dimension(")]+(a/"read.rs").read_text()+s[s.index("type Modes ="):]
-    start=s.index("pub(crate) fn alike(a: &Json")
-    c.write(p,s[:start]+s[s.index("fn canonical(",start):])
+    c.write(p,s[:s.index("    let kind = |s: &str|")]+(a/"edits.rs").read_text())
     p=src/"export/reimport.rs"
     s=p.read_text().replace('header(incoming).and_then','header(incoming).as_ref().and_then').replace('let axes = header(&base)','let axes = header(&base).as_ref()')
     s=s[:s.index("fn baseline_for(")]+(a/"baseline.rs").read_text()+s[s.index("/// Re-import a Forma export"):]
     c.write(p,s)
     s=s[:s.index("            let axes = |d:")]+(a/"explicit.rs").read_text()+s[s.index("            b.to_string()"):]
     s=s[:s.index("    let mut tuples:")]+(a/"tuples.rs").read_text()+s[s.index("    let base_of ="):]
+    s=s[:s.index("    let mut names: Vec<String>")]+"""
+    let all=theirs.values().chain(ours.values()).flatten().map(|(n,_)|n.as_str()).collect::<Vec<_>>();
+    let names=crate::export_dials::directory(&all,&all,false).into_iter().enumerate()
+        .filter(|(i,id)|i+1==*id).map(|(i,_)|all[i].to_owned()).collect::<Vec<_>>();
+"""+s[s.index("    let first = contexts"):]
+    s=s[:s.index("    let mut first_of:")]+"""
+    let first_of=crate::export_dials::winners(ours.get(&first).map_or(&[],Vec::as_slice),false);
+"""+s[s.index("    let (mut declared_as,"):]
     s=s[:s.index("        if !in_base(name)")]+s[s.index("        let overrides ="):]
     s=s[:s.index("        let Some(index) = declared")]+(a/"plan.rs").read_text()+s[s.index("        let (now, decl)"):]
+    c.write(p,s)
+    s=s[:s.index("            let light_moved =")]+(a/"narrow.rs").read_text()+s[s.index("            match line(modes, sides, false)"):]
+    c.write(p,s)
+    s=s[:s.index("                    match css.strip_suffix")]+"""
+                    css[..laser_forma::forma_export_compact(css.as_bytes()).unwrap() as usize].to_owned()
+"""+s[s.index("                }\n                Folded::Host(h)"):]
     c.write(p,s)
     p=src/"export_batch.rs"
     s=p.read_text()
@@ -123,4 +147,4 @@ def bypass(c,src,group):
     body+=s[s.index("pub(crate) enum Planned"):s.index("/// The proposal judged whole")]
     body+=(a/"rounds.rs").read_text()
     c.write(p,body+(a/"own.rs").read_text()+s[s.index("#[cfg(test)]"):])
-    return ["export_batch.rs (judgement, selection, settlement actions and own_digest)", "export/refs.rs","export.rs (metadata, contexts, branch, sides, token extensions and diagnoses, resolver document, token trees, pretty JSON and colour objects)", "export_dials.rs (names, sides, label, CSS comparison, candidates, groups, movement and pins)", "export_kinds.rs (kind reads, curves, members and JSON comparison)", "export/reimport.rs (baseline selection, explicit compatibility, tuple assembly and proposal classification)"]
+    return ["export_batch.rs (judgement, selection, settlement actions and own_digest)", "export/refs.rs","export.rs (metadata, contexts, branch, sides, token extensions and diagnoses, resolver document, token trees, pretty JSON and colour objects)", "export_dials.rs (names, sides, label, CSS comparison, candidates, groups, movement, impact join, fallback, pins and resolver winners)", "export_kinds.rs (kind reads and writes, curves, members, edit grouping, verification and JSON comparison)", "export/reimport.rs (baseline selection, explicit compatibility, tuple assembly, proposal classification and selector search)"]

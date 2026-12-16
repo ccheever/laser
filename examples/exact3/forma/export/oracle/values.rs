@@ -93,6 +93,34 @@ fn emitted(){
     for src in [include!("all_kinds.rs"),include_str!("../../tests/reference/apps/theme-fixture/app.forma")]{
         let f=crate::check(src,&vocab).unwrap();
         e::dtcg(&f,&vocab).unwrap();
+        let mut seen=std::collections::BTreeSet::new();
+        for t in &f.tokens{for v in &t.values{for dark in [false,true]{
+            use crate::export_kinds as k;
+            let Some(input)=k::value_row(v,dark,&vocab) else{continue};
+            if !seen.insert(input.to_string()){continue}
+            let mut raw=vec![0;4];json_wire(&input,&mut raw);
+            let mut out=vec![];
+            if let Some(w)=k::written(v,dark,&vocab){
+                word(&mut out,k::TYPES.iter().position(|&t|t==w.ty).unwrap());
+                json_wire(&w.value,&mut out);json_wire(&serde_json::Value::Object(w.exact),&mut out)
+            }
+            record(30,&raw,&[],&out)
+        }}}
+    }
+    use crate::{export_kinds as k,Value as V,Type,Length};
+    for v in [
+        V::Type(Type{style:None,weight:None,size:Length::Em(1.25),leading:None,family:None}),
+        V::Type(Type{style:Some("italic".into()),weight:Some(600),size:Length::Rem(1.125),leading:Some("normal".into()),family:None}),
+        V::Shadow(crate::Shadows{text:false,list:vec![]}),
+        V::Easing("steps(3)".into()),V::Duration(23.5),V::Length(Length::Named("absent".into())),
+        V::Length(Length::Em(-2.0)),V::Number(-0.5),V::Family("New, system-ui".into()),
+    ]{
+        let mut raw=vec![0;4];json_wire(&k::value_row(&v,false,&vocab).unwrap(),&mut raw);
+        let mut out=vec![];
+        let w=k::written(&v,false,&vocab).unwrap();
+        word(&mut out,k::TYPES.iter().position(|&t|t==w.ty).unwrap());
+        json_wire(&w.value,&mut out);json_wire(&serde_json::Value::Object(w.exact),&mut out);
+        record(30,&raw,&[],&out);
     }
     let mut seen=std::collections::BTreeSet::new();
     for (input,expected) in e::OUT.with(|t|t.take()){
@@ -173,5 +201,70 @@ fn rendered_cases(){
             let mut answer=vec![];word(&mut answer,loss as usize);json_wire(&value,&mut answer);
             record(21,&raw,&[],&answer)
         }
+    }
+}
+
+fn kinds_operations(){
+    use crate::{Vocab,export_kinds as k};
+    use serde_json::{json,Value as J};
+    let vocab=Vocab::default();
+    let src="forma t\n\naxes\n  brand = x | y\n  dark-style = a | b  under scheme=dark\n\ntheme\n  t = 1px\n    when brand=y: 2px\n";
+    let f=crate::check(src,&vocab).unwrap();
+    let decl=&f.design.tokens[0];
+    let tuples=crate::export::contexts(&f).chunks(2).map(|cs|(cs[0].modes.clone(),[cs[0].name.clone(),cs[1].name.clone()])).collect::<Vec<_>>();
+    let under=["dark-style"];
+    let branch=|m:&Vec<(String,String)>|crate::export::branch(decl,&under,m,false);
+    for want in [[0,0,0,0],[1,1,2,2],[0,1,0,0],[2,3,4,5],[1,0,2,2],[0,0,3,3]]{
+        let index=|c:&str|tuples.iter().position(|(_,pair)|pair.iter().any(|name|name==c)).unwrap();
+        let ops=k::reimport_ops(decl,"t",&tuples,&under,&|c|want[index(c)]!=0,
+            &|c|Some(("dimension".into(),json!({"value":want[index(c)],"unit":"px"}),J::Null)),
+            &|_|(J::Null,J::Null),&branch,None,&vocab).unwrap();
+        let mut rows=vec![json!(under),json!(decl.whens.iter().map(|w|&w.conds).collect::<Vec<_>>())];
+        for ((m,_),v) in tuples.iter().zip(want){
+            rows.push(json!([branch(m).map_or(0,|i|i+1),m,(v!=0).then(||format!("{v}px"))]))
+        }
+        let mut raw=vec![0;4];json_wire(&J::Array(rows),&mut raw);
+        let mut out=vec![];
+        for op in ops{
+            let crate::Op::SetToken{when,value,..}=op else{panic!()};
+            let mut pairs=vec![];
+            for (a,b) in when{field(&mut pairs,a.as_bytes());field(&mut pairs,b.as_bytes())}
+            field(&mut out,&pairs);field(&mut out,value.as_bytes())
+        }
+        record(31,&raw,&[],&out)
+    }
+    let px=json!({"unit":"px","value":1});
+    let a=json!({"offsetX":px,"offsetY":px,"blur":px,"spread":px,"color":"red","inset":true});
+    for exact in [json!({}),json!({"kind":"text-shadow"}),json!({"currentcolor":true})]{
+        for key in ["color","offsetX","offsetY","blur","spread","inset"]{
+            let mut b=a.clone();b[key]=json!("blue");
+            for (l,d) in [(a.clone(),b.clone()),(json!([a,b]),json!([a,a])),(a.clone(),json!([]))]{
+                let c=k::read_packet("shadow",&l,&J::Null,&exact);
+                let e=k::read_packet("shadow",&d,&J::Null,&exact);
+                let mut raw=vec![0;4];json_wire(&json!([l,d,exact,c[4],e[4]]),&mut raw);
+                let mut out=vec![];
+                match k::shadow_sides(&l,&d,&exact){Some(v)=>{word(&mut out,1);out.extend(v.as_bytes())},None=>word(&mut out,0)}
+                record(32,&raw,&[],&out)
+            }
+        }
+    }
+}
+
+fn byte_colours(){
+    use serde_json::{json,Value};
+    let red=json!({"hex":"#FF0000","components":[1,0,0],"colorSpace":"srgb"});
+    let mut rows=vec![red.clone(),Value::Null,json!({}),json!({"hex":"#+f0000","components":[15.0/255.0,0,0],"colorSpace":"srgb"})];
+    for alpha in [json!(1),json!(1.2),json!(null),json!("half"),json!(-0.001),json!(0.5),json!(0),json!(128.0/255.0)]{
+        let mut v=red.clone();v["alpha"]=alpha;rows.push(v)
+    }
+    for hex in ["#ff0001","#zz0000","#ff000","#ff000000","!ff0000","#é0000","#+f0000"]{
+        let mut v=red.clone();v["hex"]=json!(hex);rows.push(v)
+    }
+    for c in [json!([1,0]),json!([1,0,0,0]),json!([1,0,null]),json!([0,0,0]),json!([1,1,0]),json!([1,0.000000001,0])]{
+        let mut v=red.clone();v["components"]=c;rows.push(v)
+    }
+    for v in rows{
+        let mut s=vec![0;4];json_wire(&v,&mut s);
+        record(34,&s,&[],crate::export::short_colour(&v).unwrap_or_default().as_bytes())
     }
 }

@@ -68,3 +68,21 @@ pub(crate) fn sample_plan(found:bool,present:bool,cells:&[u8])->Planned{
     c.write(path,s+sample)
     path=dst/"export.rs"
     c.write(path,path.read_text()+'\npub(crate) use reimport::{sample_explicit,sample_tuples,sample_plan};\n')
+
+def narrow(c,dst):
+    path=dst/"export/reimport.rs"
+    s=path.read_text()
+    i=s.index("            let light_moved =")
+    j=s.index("            match line(modes, sides, false)",i)
+    c.write(path,s+"""
+pub(crate) fn sample_narrow(decl:&Token,tuples:&[(Modes,[String;2])],index:usize,under:&[&str],token_ops:&[Op],light:bool)->Option<Modes>{
+    let (modes,sides)=&tuples[index];
+    let tuple_of=|modes:&Modes|tuples.iter().find(|(m,_)|m==modes);
+    let want=|c:&String|Some((c.clone(),()));
+    let changed=|_:&String|light;
+"""+s[i:j]+"""
+    found
+}
+""")
+    path=dst/"export.rs"
+    c.write(path,path.read_text()+'\npub(crate) use reimport::sample_narrow;\n')

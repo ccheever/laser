@@ -56,3 +56,22 @@ reimport	pair_dark	if dark: rows	if not dark: rows
 blocks	line_start	if s[i]!=10: continue	if s[i]!=13: continue
 blocks	line_end	if last<starts.len:	if last==0:
 blocks	reason	if id.len!=0:	if id.len==0:
+directory	winners	if last or table[slot+2]==0:	if table[slot+2]==0:
+directory	impacts	if s[i+side]!=0:	if s[i+side]==0:
+directory	fallback	if tag==2:	if tag==1:
+written	sizes	if forma_edit_ascii(a:	if not forma_edit_ascii(a:
+written	weight	v: 400)	v: 300)
+written	leading	var leading: f64=1.2	var leading: f64=1.3
+written	font	b"system-ui"	b"sans"
+written	currentcolor	b"currentcolor"	b"currentcolour"
+written	neutral	b"#000000"	b"#000011"
+written	duration	unit: b"ms"	unit: b"us"
+edits	all_lines	var same=true	var same=false
+edits	target	if not moved: return 0	if moved: return 0
+edits	dark_shadow	if not text:	if text:
+edits	result	if unchanged: return 2	if not unchanged: return 2
+edits	canonical	b" = "	b" - "
+narrow	selector	if size==0: continue	if size==1: continue
+narrow	credit	1+forma_ex_count(s:,at: whens)	2+forma_ex_count(s:,at: whens)
+byte_colour	short_hex	if x<1.0:	if x>1.0:
+byte_colour	byte_case	dst[i]=forma_vlower(s[hex+8+i])	dst[i]=s[hex+8+i]

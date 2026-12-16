@@ -1,4 +1,8 @@
 fn forma_export_probe(op: u32,s,x: Slice[u8],edit dst: Slice[u8]) -> u32:
+	if op==34: return forma_export_byte_colour(s:,edit dst:)
+	if op==33: return forma_ex_narrow_probe(s:,x:,edit dst:)
+	if op==31 or op==32: return forma_ex_op_probe(s:,op:,edit dst:)
+	if op==30: return forma_ex_value_probe(s:,edit dst:)
 	if op>=27 and op<=29: return forma_ex_proposals(op:,s:,x:,edit dst:)
 	if op==26: return forma_export_rendered(s:,edit dst:)
 	if op==25: return forma_ex_read_probe(s:,edit dst:)
