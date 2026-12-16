@@ -1,0 +1,15 @@
+{
+ "command": "cd .. && kmutate shared/hourly_workers.lsrk --root . --max 40 --jobs 2 --timeout 120 --fast 'bash shared/check.sh quick workers' --run 'bash shared/check.sh fault workers'",
+ "possible": 255,
+ "seeded": 40,
+ "refused_by_fast": 40,
+ "survived": 0,
+ "date": "2026-12-16",
+ "laser": "laser 0.1.0 git=3214567e49a7c269f30b969994aa3e2fde1541a2 source=d0b691ae2ebf924be1a74f5bcc5bb5fd1ba437c63c4567e3c6c717d66f3be666",
+ "inputs": {
+  "hourly_workers.lsrk": "a05dd8a5ce30ca20d9164421dfc496c3175c1532293815ddf5d99e8240952e13",
+  "hourly_workers_test.lsrk": "b210cf466ae7a348e9ba84a8912e4c7454ec5e02e533b1afb04d0fc1682d21b3",
+  "oracle/workers.js": "842bdcb4d7f9f1affd2b3250694394ba97023f28b6222c0deaa2c5ac8e0e467b",
+  "../types.lsrk": "0b609fc363afd21f38b5adfaefd706a6aaa7314d6a95223b3d9673d91ee7fa90"
+ }
+}

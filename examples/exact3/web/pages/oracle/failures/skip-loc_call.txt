@@ -1,7 +1,7 @@
 ---- pages_location_accepts_its_routes_table stdout ----
 seeded bypass loc_call
 
-thread 'pages_location_accepts_its_routes_table' (thread) panicked at location/src/bridge.rs:220:77:
+thread 'pages_location_accepts_its_routes_table' (thread) panicked at location/src/bridge.rs:312:77:
 called `Result::unwrap()` on an `Err` value: OverflowTrap
 note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
 

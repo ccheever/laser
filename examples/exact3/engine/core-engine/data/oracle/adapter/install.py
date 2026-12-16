@@ -35,7 +35,7 @@ path = "lib.rs"
 
 def install(package):
     src=package/'src'
-    edit(src/'lib.rs','module_samples: std::collections::BTreeMap<usize, (u64, u64)>','module_samples: Vec<[u64; 192]>')
+    edit(src/'lib.rs','module_samples: std::collections::BTreeMap<usize, (u64, u64)>','module_samples: Vec<[u64; 67]>')
     shutil.copy(here/'subscriptions.rs',src/'data/subscriptions.rs')
     ibex=src/'ibex_carrier.rs'
     code=ibex.read_text().split('    let mut verdicts = Vec::new();')[0]
@@ -47,15 +47,6 @@ def install(package):
     b=code.index('    fn session_deadline',a)
     end=code.index('    /// Window activation')
     facts=(here/'facts.rs').read_text()
-    # The current lead replaces the whole callback tail after installing
-    # state and data. Preserve its insertion point until that splice retires.
-    landed=here.parents[2]/'oracle/adapter/landed.py'
-    anchor='        update(&mut next);'
-    if 'ce_record(' in (src/'journal.rs').read_text() and landed.exists() and anchor in landed.read_text():
-        i=facts.index('        let mut job=')
-        j=facts.index('\n    }',i)
-        old=code.index(anchor)
-        facts=facts[:i]+code[old:code.index('\n    }',old)]+facts[j:]
     code=code[:a]+(here/'messages.rs').read_text()+code[b:end]+facts+(here/'pool.rs').read_text()
     code=code.replace('        Verdict::Dropped\n    }','        Verdict::ALL[ce_bindings::ce_set_surface_record(false,false,0,0,0).unwrap() as usize]\n    }',1)
     data.write_text(code)
@@ -87,11 +78,11 @@ def install(package):
     data.write_text(code+(here/'kept.rs').read_text())
     code=data.read_text()
     code=code.replace('if const { SELECT & (exact_core_plan::TIMERS | exact_core_plan::CARRIED) != 0 } {','if ce_bindings::ce_issued_deadline(false, SELECT).unwrap() {')
-    splice('        if by_ms.is_none() && self.timing.clock.is_some()', '        #[cfg(not(exact_core_no_std))]\n        let live_end', '''        let mut end=ce_bindings::ce_clock_due(first.at_ms,first.now_ms,by_ms.unwrap_or_default(),by_ms.is_some(),self.timing.clock.is_some(),ce_ordered_max()).unwrap();
-        if end<0. {return None;}
+    splice('        if by_ms.is_none() && self.timing.clock.is_some()', '        #[cfg(not(exact_core_no_std))]\n        let live_end', '''        let mut end=0.;
+        if !ce_bindings::ce_clock_due(first.at_ms,first.now_ms,by_ms.unwrap_or_default(),by_ms.is_some(),self.timing.clock.is_some(),ce_ordered_max(),&mut end).unwrap(){return None;}
 ''')
-    code=code.replace('end = end.max(live);','end = ce_bindings::ce_data_seek(first.at_ms,end,live,ce_ordered_max()).unwrap();')
-    code=code.replace('if first.at_ms > end {','if ce_bindings::ce_data_seek(first.at_ms,end,end,ce_ordered_max()).unwrap()<0. {')
+    code=code.replace('end = end.max(live);','if !ce_bindings::ce_data_seek(first.at_ms,end,live,ce_ordered_max(),&mut end).unwrap(){return None;}')
+    code=code.replace('if first.at_ms > end {','if !ce_bindings::ce_data_seek(first.at_ms,end,end,ce_ordered_max(),&mut end).unwrap() {')
     splice('        #[cfg(not(exact_core_no_std))]\n        if self.timing.arm.uncaptured_live','        let Some(sample) = self.timing.clock','''        let arm=&self.timing.arm;
         let due=self.session.as_ref().and_then(Session::due).unwrap().1;
         if !ce_bindings::ce_data_accept_live(arm.uncaptured_live,arm.selected,ce_due_tag(due),first.at_ms,arrival_ms).unwrap(){return;}

@@ -76,7 +76,10 @@ ash_origin
 ash_overflow
 ash_packet
 ash_pad
+ash_pad_link
+ash_pad_next
 ash_pad_path
+ash_pad_words
 ash_pad_stamp
 ash_pending_source
 ash_plan

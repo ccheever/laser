@@ -62,18 +62,51 @@ fn gv_commands_scope_walk(edit q: Slice[u64], edit reads: Arena[GvSlot], start_r
 	if not closed: return 2
 	return 0
 
+// Copy the borrowed view metadata into a typed arena. Lookup uses
+// command IDs, independent of texture IDs and opaque attachment handles.
+fn gv_commands_views(q: Slice[u64], edit views: Arena[GvView], edit slots: Arena[GvSlot], n: u32) -> u32:
+	facets fuel
+	requires q.len>=12
+	for i in 0..<n:
+		let at=12+i*7
+		let key=as_u32(q[at])
+		if q[at+2]>=32: return 2
+		let row=GvView(identity:q[at], image:q[at+6], attachment:q[at+5], texture:as_u32(q[at+1]), mip:as_u32(q[at+2]), layer:0, levels:1, layers:1)
+		if not views.push(row): return 3
+		if gv_slot_set(edit rows:slots, item:GvSlot(key:,a:as_u64(i),b:q[at+3],c:q[at+4],d:0))==3: return 3
+	return 0
+
+fn gv_commands_dimension(n: u64, mip: u32) -> u64:
+	let value=as_u32(n)>>mip
+	if value==0: return 1
+	return as_u64(value)
+
 @export_abi
 pub fn gv_commands_scopes(edit q: Slice[u64]) -> u32:
 	facets fuel
 	if q.len<12: return 3
 	if q[0]<12 or q[0]>as_u64(q.len) or (q[0]-12)%7!=0: return 2
-	let end=as_u32(q[0])
+	let total=as_u32(q[0])
+	var end=total
+	if q[9]!=0:
+		if q[9]<12 or q[9]>q[0] or (q[9]-12)%7!=0: return 2
+		end=as_u32(q[9])
+	if q[8]>as_u64((end-12)/7): return 2
+	let count=as_u32(q[8])
+	var views: Arena[GvView]=arena_new(0)
+	var slots: Arena[GvSlot]=arena_new(0)
+	var attachments: Arena[GvView]=arena_new(0)
+	let ready=gv_commands_views(q:, edit views:, edit slots:, n:count)
+	if ready!=0: return ready
+	var width=q[5]
+	var height=q[6]
 	q[1]=0
 	q[2]=0
 	q[3]=0
 	q[4]=0
 	var reads: Arena[GvSlot]=arena_new(0)
-	var at: u32=12
+	let base=12+7*count
+	var at=base
 	while at<end:
 		let tag=q[at]
 		if tag>4 or tag==0: break
@@ -84,19 +117,26 @@ pub fn gv_commands_scopes(edit q: Slice[u64]) -> u32:
 			if layers==0: layers=1
 			if not gv_commands_emit(edit q:, tag:45, a:id, b:0, c:mip, d:layers, e:0, f:0): return 3
 			if gv_slot_set(edit rows:reads, item:GvSlot(key:as_u32(id), a:mip, b:layers, c:0, d:1))==3: return 3
-		else if tag!=3 and q[at+3]==0:
-			if not gv_commands_emit(edit q:, tag:45, a:id, b:mip, c:1, d:1, e:0, f:0): return 3
+		else:
+			var view=GvView(identity:id, image:0, attachment:id+1, texture:as_u32(id), mip:as_u32(mip), layer:0, levels:1, layers:1)
+			if count!=0:
+				let pos=gv_slot_get(rows:slots, key:as_u32(id))
+				if pos==4294967295: return 2
+				let slot=slots.at(pos)
+				view=views.at(as_u32(slot.a))
+				if attachments.len==0:
+					width=gv_commands_dimension(n:slot.b, mip:view.mip)
+					height=gv_commands_dimension(n:slot.c, mip:view.mip)
+			if not attachments.push(view): return 3
+			if tag!=3 and q[at+3]==0:
+				if not gv_commands_emit(edit q:, tag:45, a:as_u64(view.texture), b:as_u64(view.mip), c:1, d:1, e:0, f:0): return 3
 		at+=7
-	let attachments=(at-12)/7
-	for i in 0..<attachments:
-		let p=12+7*i
-		let tag=q[p]
-		if tag==4: continue
+	for i in 0..<attachments.len:
+		let p=base+7*i
 		var layout: u64=2
-		if tag==2: layout=3
-		let id=q[p+1]
-		let mip=q[p+2]
-		if not gv_commands_emit(edit q:, tag:46, a:id, b:mip, c:layout, d:0, e:0, f:0): return 3
+		if q[p]==2: layout=3
+		let view=attachments.at(i)
+		if not gv_commands_emit(edit q:, tag:46, a:as_u64(view.texture), b:as_u64(view.mip), c:layout, d:0, e:0, f:0): return 3
 	let status=gv_commands_scope_walk(edit q:, edit reads:, start_row:at, end:)
 	if status!=0: return status
 	for i in 0..<reads.len:
@@ -106,12 +146,15 @@ pub fn gv_commands_scopes(edit q: Slice[u64]) -> u32:
 		if stages==0: stages=136
 		if not gv_commands_emit(edit q:, tag:51, a:as_u64(r.key), b:r.a, c:r.b, d:stages, e:0, f:0): return 3
 	if not gv_commands_emit(edit q:, tag:44, a:0,b:0,c:0,d:0,e:0,f:0): return 3
-	for i in 0..<attachments:
-		let p=12+7*i
+	for i in 0..<attachments.len:
+		let p=base+7*i
 		if q[p]!=1 and q[p]!=2: continue
 		var resolve: u64=0
-		if i+1<attachments and q[p+7]==3: resolve=q[p+8]+1
-		let id=q[p+1]
+		if i+1<attachments.len and q[p+7]==3:
+			let target=attachments.at(i+1)
+			resolve=target.attachment
+		let view=attachments.at(i)
+		let id=view.attachment
 		let load=q[p+3]
 		let store=q[p+4]
 		var lo: u64=0
@@ -120,8 +163,6 @@ pub fn gv_commands_scopes(edit q: Slice[u64]) -> u32:
 			lo=q[p+5]
 			if q[p]==1: hi=q[p+6]
 		if not gv_commands_emit(edit q:, tag:54, a:id,b:load,c:store,d:lo,e:hi,f:resolve): return 3
-	let width=q[5]
-	let height=q[6]
 	let legacy=q[7]
 	if not gv_commands_emit(edit q:, tag:52, a:width, b:height, c:legacy,d:0,e:0,f:0): return 3
 	q[4]=1
@@ -129,12 +170,20 @@ pub fn gv_commands_scopes(edit q: Slice[u64]) -> u32:
 	let h=f64_to_f32(u32_to_f64(as_u32(height)))
 	if not gv_commands_emit(edit q:, tag:17, a:0,b:as_u64(f32_to_bits(h)),c:w,d:as_u64(f32_to_bits(-h)),e:0,f:1065353216): return 3
 	if not gv_commands_emit(edit q:, tag:18, a:width,b:height,c:0,d:0,e:0,f:0): return 3
+	if q[9]!=0:
+		let n=(total-end)/7
+		if as_u64(n)!=q[2]: return 2
+		q[10]=q[2]
+		q[11]=q[3]
+		for field in 2..<10: q[field]=0
+		let draw=gv_commands_draw_walk(edit q:, start:end, n:)
+		if draw!=0: return draw
 	if not gv_commands_emit(edit q:, tag:23, a:0,b:0,c:0,d:0,e:0,f:0): return 3
-	for i in 0..<attachments:
-		let p=12+7*i
-		if q[p]==4: continue
-		let id=q[p+1]
-		let mip=q[p+2]
+	for i in 0..<attachments.len:
+		let p=base+7*i
+		let view=attachments.at(i)
+		let id=as_u64(view.texture)
+		let mip=as_u64(view.mip)
 		var kept: u64=0
 		if q[p]==3 or q[p+4]==0: kept=1
 		if not gv_commands_emit(edit q:, tag:53, a:id,b:mip,c:kept,d:0,e:0,f:0): return 3

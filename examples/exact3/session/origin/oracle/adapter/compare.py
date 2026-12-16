@@ -68,6 +68,8 @@ def finish(tree,work,log):
     from .children import children, path_probe
     log['children']=children(work)
     log['path_probe']=path_probe(work)
+    from .substitution import substitutions
+    log['substitution']=substitutions(tree,work,log['rung2']['omissions']['entries'])
     return assess(tree,work,log)
 
 def assess(tree,work,log):
@@ -80,6 +82,7 @@ def assess(tree,work,log):
     report['integrated'] &= all(log['path_probe'][mode]['matched'] for mode in ['control','bypass'])
     from .coverage import index
     index(tree,log,report)
+    report['integrated'] &= log['substitution']['fallback_refused'] and log['substitution']['entries']==log['rung2']['omissions']['entries']
     report['matched_controls']=report['integrated']
     report['integrated'] &= report['clean_suites']
     log['comparison']=report

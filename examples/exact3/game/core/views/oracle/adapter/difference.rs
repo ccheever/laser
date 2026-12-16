@@ -5,7 +5,7 @@ impl Looks {
             crate::kv::gc_views_difference(phase, self.serial, other.serial, a, b, keys, breaks)
                 .unwrap()
         };
-        let mut keys = Vec::new();
+        let keys = [];
         let mut left = self.rows.iter();
         let mut right = other.rows.iter();
         loop {
@@ -13,11 +13,13 @@ impl Looks {
             if x.is_none() && y.is_none() {
                 break;
             }
-            keys.clear();
             let mut a = [0; 10];
             let mut b = [0; 10];
-            let n = views_row(x, &mut a, &mut keys);
-            let m = views_row(y, &mut b, &mut keys);
+            if views_other_instance(x.map(|r|r.0),y.map(|r|r.0)) {
+                return Some(x.unwrap().0.clone());
+            }
+            let n = views_row(x, &mut a);
+            let m = views_row(y, &mut b);
             let mut phase = 0;
             loop {
                 let (at, step) = match compare(phase, &a[..n], &b[..m], &keys, &[]) {
@@ -36,11 +38,13 @@ impl Looks {
             }
         }
         for i in 0..self.log.len().max(other.log.len()) {
-            keys.clear();
             let mut a = [0; 8];
             let mut b = [0; 8];
-            let n = views_log(self.log.get(i), &mut a, &mut keys);
-            let m = views_log(other.log.get(i), &mut b, &mut keys);
+            if views_other_instance(self.log.get(i).map(|r|&r.key),other.log.get(i).map(|r|&r.key)) {
+                return Some(self.log[i].key.clone());
+            }
+            let n = views_log(self.log.get(i), &mut a);
+            let m = views_log(other.log.get(i), &mut b);
             match compare(3, &a[..n], &b[..m], &keys, &[]) {
                 1 => (),
                 2 => return Some(self.log[i].key.clone()),
@@ -76,13 +80,15 @@ impl Looks {
     }
 }
 
-fn views_key(key: &RowKey, data: &mut [u64], keys: &mut Vec<u8>) {
+fn views_other_instance(a:Option<&RowKey>,b:Option<&RowKey>) -> bool {
+    matches!((a,b), (Some((Owner::Instance{key:x,..},_)),Some((Owner::Instance{key:y,..},_))) if x!=y)
+}
+
+fn views_key(key: &RowKey, data: &mut [u64]) {
     let (a, b) = match &key.0 {
         Owner::Entity(e) => (e.index, e.generation),
-        Owner::Instance { scope, key } => {
+        Owner::Instance { scope, .. } => {
             data[0] = 1;
-            data[2] = ((keys.len() as u64) << 32) | u64::from(u32::try_from(key.len()).unwrap());
-            keys.extend_from_slice(key);
             *scope
         }
     };
@@ -90,18 +96,18 @@ fn views_key(key: &RowKey, data: &mut [u64], keys: &mut Vec<u8>) {
     data[3] = key.1;
 }
 
-fn views_row(pair: Option<(&RowKey, &Row)>, data: &mut [u64; 10], keys: &mut Vec<u8>) -> usize {
+fn views_row(pair: Option<(&RowKey, &Row)>, data: &mut [u64; 10]) -> usize {
     let Some((key, row)) = pair else { return 0 };
-    views_key(key, data, keys);
+    views_key(key, data);
     data[4] = row.born;
     data[5] = row.changed;
     data[9] = u64::from(row.before.is_some());
     10
 }
 
-fn views_log(event: Option<&Logged>, data: &mut [u64; 8], keys: &mut Vec<u8>) -> usize {
+fn views_log(event: Option<&Logged>, data: &mut [u64; 8]) -> usize {
     let Some(e) = event else { return 0 };
-    views_key(&e.key, data, keys);
+    views_key(&e.key, data);
     data[4] = e.serial;
     data[5] = e.change as u64;
     data[6] = e.at.slot as u64;

@@ -16,6 +16,7 @@ fn words<const N: usize>(s: &mut &[u8]) -> [u32; N] {
 }
 fn main() {
     let mut session = Session::new(1).unwrap();
+    mappings(&mut session);
     windows(&mut session);
     for kind in ["paragraph", "views"] {
         let data = std::fs::read(format!("{kind}.bin")).unwrap();
@@ -153,5 +154,41 @@ fn windows(s: &mut Session) {
     assert_eq!(s.request(0,1).unwrap(),-2);
     assert_eq!(s.finish(0).unwrap(),0);
     assert_eq!(s.request(0,1).unwrap(),-1);
+    s.destroy(0).unwrap();
+}
+
+fn mappings(s:&mut Session) {
+    s.create(0).unwrap();
+    assert!(!s.map_append(0,3,&[]).unwrap());
+    for (mode,n) in [(0,6),(1,1),(2,4)] {
+        assert!(!s.map_append(0,mode,&vec![0;n]).unwrap());
+    }
+    assert!(s.map_append(0,1,&[0,97,1,0x1f600]).unwrap());
+    assert!(s.map_append(0,0,&[5,32,100,3,9,0,0,6,0xe9,7,7,0,0,0]).unwrap());
+    let mut page=[0;20];
+    assert!(s.map_read(0,0,&mut page).unwrap());
+    assert_eq!(page,[0,1,0,1,0,1,5,1,5,0,5,6,100,3,9,6,8,7,7,0]);
+    assert!(s.map_read(0,4,&mut []).unwrap());
+    assert!(!s.map_read(0,5,&mut []).unwrap());
+    assert!(!s.map_read(0,1,&mut page).unwrap());
+    assert!(!s.map_read(0,0,&mut [0;4]).unwrap());
+    assert!(!s.begin(0,0,0,0).unwrap());
+    assert_eq!(s.window(0,b"x",1,&mut [],&mut [0;2]).unwrap(),-1);
+    s.destroy(0).unwrap();
+    s.create(0).unwrap();
+    assert!(s.map_append(0,2,&page).unwrap());
+    let mut part=[0;10];
+    assert!(s.map_read(0,2,&mut part).unwrap());
+    assert_eq!(part,page[10..]);
+    assert!(!s.map_append(0,1,&[8,97,10,97]).unwrap());
+    assert!(!s.map_read(0,0,&mut page).unwrap());
+    s.destroy(0).unwrap();
+    s.create(0).unwrap();
+    assert!(!s.map_append(0,1,&[u32::MAX,97]).unwrap());
+    s.destroy(0).unwrap();
+    s.create(0).unwrap();
+    assert!(s.begin(0,0,0,0).unwrap());
+    assert!(!s.map_append(0,1,&[0,97]).unwrap());
+    assert!(!s.map_read(0,0,&mut []).unwrap());
     s.destroy(0).unwrap();
 }

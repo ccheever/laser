@@ -77,7 +77,7 @@ fn ls_check_initial(want: Slice[u8]) -> bool:
 
 fn ls_check_reducer(host: Slice[u8], id, port: u64, tag, family, assigned: u32, next: u64) -> bool:
 	var r: FixedArray[u64,3]=fixed_new()
-	if ls_reduce(operation: b"bindLoopback", host:, id:, port:, edit result: r.as_mut_slice())!=tag: return false
+	if ls_reduce(operation: b"bindLoopback", host:, id:, port:, wrap: false, edit result: r.as_mut_slice())!=tag: return false
 	if tag>=3: return next==id and r[0]==0 and r[1]==0 and r[2]==0
 	return r[0]==as_u64(family) and r[1]==as_u64(assigned) and r[2]==next
 
@@ -86,18 +86,18 @@ fn ls_check_session(want: Slice[u8]) -> bool:
 	var s: FixedArray[u64,2]=fixed_new()
 	var ids: FixedArray[u64,4]=fixed_new()
 	for i in 0..<3:
-		let id=ls_session(edit session: s.as_mut_slice(), op: 1, tcp: ids[0], unix_count: 0)
+		let id=ls_session(edit session: s.as_mut_slice(), op: 1, tcp: ids[0], unix_count: 0, wrap: false)
 		let _=ls_table(edit ids: ids.as_mut_slice(), op: 1, id:)
 		if as_u64(want[2*i])!=id or as_u64(want[2*i+1])!=ids[0]: return false
 	let closes=b"\x02\x02\x2a\x01"
 	for i in 0..<4:
 		let at=ls_table(edit ids: ids.as_mut_slice(), op: 2, id: as_u64(closes[i]))
 		if (at!=0)!=(want[6+i*2]!=0) or as_u64(want[7+i*2])!=ids[0]: return false
-	let action=ls_session(edit session: s.as_mut_slice(), op: 2, tcp: ids[0], unix_count: 0)
+	let action=ls_session(edit session: s.as_mut_slice(), op: 2, tcp: ids[0], unix_count: 0, wrap: false)
 	if action!=1: return false
 	let last=ids[1]
 	let _=ls_table(edit ids: ids.as_mut_slice(), op: 2, id: last)
-	let id=ls_session(edit session: s.as_mut_slice(), op: 1, tcp: ids[0], unix_count: 0)
+	let id=ls_session(edit session: s.as_mut_slice(), op: 1, tcp: ids[0], unix_count: 0, wrap: false)
 	return as_u64(want[14])==ids[0] and (want[15]!=0)==(id==0)
 
 fn ls_trace_word(s: Slice[u8], at: u32, value: u64) -> bool:
@@ -137,14 +137,14 @@ fn ls_check_flow(oauth, refuse, cancel: bool, bind, close, queued, live, left, a
 		for j in 0..<8:
 			step=ls_execute(op:, phase: step, ok: not (refuse and i==0 and step==5))
 			if step==1:
-				id=ls_session(edit session: session.as_mut_slice(), op: 1, tcp: 0, unix_count: 0)
+				id=ls_session(edit session: session.as_mut_slice(), op: 1, tcp: 0, unix_count: 0, wrap: false)
 				let _=ls_table(edit ids: listeners.as_mut_slice(), op: 1, id:)
 				reply=id
 			if step==3:
-				id=ls_native(edit state: host.as_mut_slice(), op: 2, regular: 0, oauth: 0)
+				id=ls_native(edit state: host.as_mut_slice(), op: 2, regular: 0, oauth: 0, wrap: false)
 				reply=id
 			if step==9:
-				let _=ls_native(edit state: host.as_mut_slice(), op: 3, regular: 0, oauth: 0)
+				let _=ls_native(edit state: host.as_mut_slice(), op: 3, regular: 0, oauth: 0, wrap: false)
 				let _=ls_table(edit ids: listeners.as_mut_slice(), op: 1, id:)
 			if step==7 or (step==2 and not oauth) or (step==4 and oauth):
 				reply=as_u64(ls_table(edit ids: listeners.as_mut_slice(), op: 2, id:))

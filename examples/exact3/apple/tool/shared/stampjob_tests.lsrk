@@ -1,0 +1,41 @@
+from "output_stamp.lsrk" import AtOutputStamp, at_output_stamp, at_output_reply, at_output_publish, at_output_release
+
+@export_abi
+pub fn test_at_output_refusal() -> bool:
+	facets fuel
+	for failed_op in 1..<5:
+		var r=at_output_stamp(generation: 5, path: 1)
+		if r.path!=1 or r.op!=1 or r.file!=0xffffffff or r.failure!=0xffffffff: return false
+		for op in 1..<failed_op:
+			if at_output_reply(edit row: r, generation: 6, op:, file: op, failure: 1): return false
+			if at_output_reply(edit row: r, generation: 5, op: op+1, file: op, failure: 1): return false
+			if op==2 and at_output_reply(edit row: r, generation: 5, op:, file: 0xffffffff, failure: 0xffffffff): return false
+			if not at_output_reply(edit row: r, generation: 5, op:, file: op, failure: 0xffffffff): return false
+		if not at_output_reply(edit row: r, generation: 5, op: failed_op, file: 3, failure: 0): return false
+		if r.op!=6 or r.failure!=0 or r.product!=0xffffffff or r.build_record!=0xffffffff or r.manifest!=0xffffffff or r.data_app!=0xffffffff: return false
+		let file=at_output_release(edit row: r, generation: 5)
+		if failed_op<=2 and file!=0xffffffff: return false
+		if failed_op>2 and file!=2: return false
+		if r.op!=7: return false
+	return true
+
+@export_abi
+pub fn test_at_output_transfer() -> bool:
+	facets fuel
+	var r=at_output_stamp(generation: 9, path: 11)
+	for op in 1..<4:
+		if at_output_publish(edit row: r, generation: 9, product: 4, build_record: 3, data_app: 2, manifest: 1): return false
+		if not at_output_reply(edit row: r, generation: 9, op:, file: 0, failure: 0xffffffff): return false
+	if at_output_reply(edit row: r, generation: 9, op: 4, file: 0, failure: 0xffffffff): return false
+	if at_output_release(edit row: r, generation: 9)!=0xffffffff: return false
+	if at_output_publish(edit row: r, generation: 8, product: 4, build_record: 3, data_app: 2, manifest: 1): return false
+	for i in 0..<4:
+		var inputs: FixedArray[u32,4]=fixed_new()
+		inputs[i]=0xffffffff
+		if at_output_publish(edit row: r, generation: 9, product: inputs[0], build_record: inputs[1], data_app: inputs[2], manifest: inputs[3]): return false
+	if not at_output_publish(edit row: r, generation: 9, product: 4, build_record: 3, data_app: 2, manifest: 1): return false
+	if r.op!=5 or r.product!=4 or r.build_record!=3 or r.data_app!=2 or r.manifest!=1: return false
+	if at_output_reply(edit row: r, generation: 9, op: 5, file: 0, failure: 0): return false
+	if at_output_release(edit row: r, generation: 10)!=0xffffffff: return false
+	if at_output_release(edit row: r, generation: 9)!=0 or r.file!=0xffffffff: return false
+	return at_output_release(edit row: r, generation: 9)==0xffffffff

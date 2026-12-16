@@ -80,6 +80,7 @@ pub fn route_again(src: Slice[u8], edit dst: Slice[u8], edit h: Slice[u32]) -> u
   facets no_gc, fuel
   if h.len<16 or h[6]==0 or h[4]>h.len: return 0
   let t=h[6]
+  h[8]=0
   let ignored73=rtSet(a: t, i: 10, v: 0, edit h: h)
   let req=rtParse(src: src, edit h: h)
   if h[5]!=0 or h[req]!=RT_MAP: return 0

@@ -1,7 +1,7 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-game/render-core/src/layers.rs,388,src,partial,3,assets/layers.lsrk,"K validates retained writes, copies rows and plans upload credit, progress and rebuild width. Rust holds producer callbacks, Vec queue, epoch, command emission and handles"
-game/render-core/src/records/geometry.rs,440,src,partial,3,assets/geometry.lsrk,"K owns attribute widths, layout checks, index packing, widening, dirty extents and reaches. Rust holds mirrors, scope sets, per-view users and reach cache"
+game/render-core/src/layers.rs,388,src,partial,3,assets/layers.lsrk assets/queue.lsrk,"K owns queues, wide pixel windows, copying, reservations, mip command selection, commit, compaction and epochs. Rust lends producer pixels via Producer::layer and dispatches typed device creation and Command publication"
+game/render-core/src/records/geometry.rs,440,src,partial,3,assets/geometry.lsrk assets/cache.lsrk assets/views.lsrk assets/world.lsrk storage/index.lsrk,"K owns attribute widths, layout checks, index packing, widening, dirty extents, arrival selection and AVL reach cache, flat seat recordings, owner ranges, memberships, compaction and work counters. Rust lends backing and publishes into renderer KeySet<ScopeKey>, enumerates seats and dispatches Mirror loans"
 game/render-core/src/registrar_samplers.rs,73,src,complete,3,assets/sampler.lsrk,"K validates anisotropy and returns all descriptor fields including comparison, addressing and defaults. Host translates the result to a registered GPU tuple"
-game/render-core/tests/asset_geometry.rs,379,test,replayed,3,assets/geometry.lsrk,Unchanged asset_geometry (13) via combined adapter
+game/render-core/tests/asset_geometry.rs,379,test,replayed,3,assets/geometry.lsrk assets/cache.lsrk assets/views.lsrk assets/world.lsrk,Unchanged asset_geometry (13) via combined adapter
 game/render-core/tests/mesh_transfers.rs,194,test,replayed,3,assets/geometry.lsrk,Unchanged mesh_transfers (4) via combined adapter
-game/render-core/tests/mips.rs,465,test,replayed,3,assets/layers.lsrk assets/sampler.lsrk,Unchanged mips (7) via combined adapter
+game/render-core/tests/mips.rs,465,test,replayed,3,assets/layers.lsrk assets/queue.lsrk assets/sampler.lsrk,Unchanged mips (7) via combined adapter

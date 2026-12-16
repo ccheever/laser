@@ -12,3 +12,37 @@ pub fn test_gv_commands_borrowed_limits() -> bool:
 pub fn test_gv_commands_borrowed_exact() -> bool:
 	var a: FixedArray[u64,66]=fixed_new()
 	return gv_commands_borrowed(edit q:a.as_mut_slice())==2 and a[10]==55
+
+pub fn test_gv_commands_borrowed_short_messages() -> bool:
+	var a: FixedArray[u64,38]=fixed_new()
+	a[0]=5
+	a[8]=1
+	a[1]=2
+	if gv_commands_borrowed(edit q:a.as_mut_slice())!=3: return false
+	a[1]=2147483648
+	if gv_commands_borrowed(edit q:a.as_mut_slice())!=3: return false
+	a[0]=7
+	a[5]=12
+	if gv_commands_borrowed(edit q:a.as_mut_slice())!=3: return false
+	var b: FixedArray[u64,37]=fixed_new()
+	b[0]=5
+	b[8]=1
+	if gv_commands_borrowed(edit q:b.as_mut_slice())!=3: return false
+	var c: FixedArray[u64,49]=fixed_new()
+	c[0]=5
+	c[1]=2147483648
+	c[8]=1
+	if gv_commands_borrowed(edit q:c.as_mut_slice())!=2 or c[10]!=38: return false
+	var d: FixedArray[u64,14]=fixed_new()
+	d[0]=7
+	d[5]=3
+	d[11]=25
+	d[12]=1
+	return gv_commands_borrowed(edit q:d.as_mut_slice())==0
+
+pub fn test_gv_commands_borrowed_exact_suffix() -> bool:
+	var q: FixedArray[u64,45]=fixed_new()
+	q[0]=5
+	q[1]=2
+	q[8]=1
+	return gv_commands_borrowed(edit q:q.as_mut_slice())==2 and q[10]==34 and q[44]==84

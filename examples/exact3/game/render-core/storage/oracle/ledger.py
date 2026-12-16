@@ -32,6 +32,7 @@ def check():
     source='\n'.join(f.read_text() for f in (root/'oracle/adapter').glob('*.rs'))
     entries=set(re.findall(r'::(rc_\w+)\s*\(',source))
     witnessed=set(integrated['refused_bypasses'])
+    assert set(integrated["refused_replacements"])==witnessed
     assert entries and entries==witnessed,entries^witnessed
     print('Storage ledger verified',len(rows),'files,',len(entries),'adapter bindings with witnesses')
 

@@ -1,0 +1,42 @@
+// Each Geometry lends only its own rows. A miss asks the owner to lend
+// index bytes. A full table asks for one more row before any shift.
+pub record RcAssetsReach:
+	key: u64
+	value: u64
+
+@export_abi
+pub fn rc_assets_cache(edit rows: Slice[RcAssetsReach], used,elements,first,count: u32, value: u64, publish: bool) -> u32:
+	facets no_gc, fuel
+	if used>rows.len or first>elements or count>elements-first: return 0xffffffff
+	let key=(as_u64(first)<<32)|as_u64(count)
+	var lo: u32=0
+	var hi=used
+	for step in 0..<32:
+		if lo>=hi: break
+		let mid=lo+(hi-lo)/2
+		if rows[mid].key<key: lo=mid+1
+		else: hi=mid
+	if lo<used and rows[lo].key==key:
+		if publish and rows[lo].value!=value: return 0xffffffff
+		return lo
+	if not publish: return used
+	if used==rows.len: return 0xffffffff
+	let moves=used-lo
+	for i in 0..<moves:
+		let dst=used-i
+		rows[dst]=rows[dst-1]
+	rows[lo]=RcAssetsReach(key:,value:)
+	return lo
+
+// The original code invalidates after admission and before packing.
+// Empty and refused writes leave every cached subrange intact.
+@export_abi
+pub fn rc_assets_invalidate(used,status: u32) -> u32:
+	if status==2 or status==4: return 0
+	return used
+
+@export_abi
+pub fn rc_assets_arrival(enabled: bool, which,first,count: u32) -> u64:
+	if not enabled: return 0
+	if which>1 or count>0xffffffff-first: return 0xffffffffffffffff
+	return (as_u64(which+1)<<32)|as_u64(first+count)

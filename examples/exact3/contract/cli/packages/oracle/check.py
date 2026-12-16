@@ -1,10 +1,10 @@
 """Private reference extraction and replay in a disposable build directory."""
 from pathlib import Path
-import json, os, re, shutil, subprocess, sys
+import json, os, re, shutil, sys
 sys.path.insert(0,str(Path.cwd().parent/'oracle'))
 os.environ.setdefault('RUST_TREE',str(Path.cwd()))
 from group_runner import (evidence, run, finish, repo, work, rust, laser, oracle, wasm_replay,
-                          audit, failures, clean)
+                          failures)
 
 mode=(sys.argv[1:] or ['all'])[0]
 cli=rust/'contract/cli'
@@ -32,7 +32,8 @@ def replay():
     (work/'json_types_test.lsrk').write_text('\n'.join(tests)+'\n')
 
     code=(oracle/'permissions_test.in').read_text()
-    for i,line in enumerate((oracle/'permissions.tsv').read_text().splitlines()):
+    vectors=(oracle/'permissions.tsv').read_text()+(oracle/'permissions_raw.tsv').read_text()
+    for i,line in enumerate(vectors.splitlines()):
         src,expected=line.split('\t')
         code+=f'\npub fn test_cli_perm_{i}() -> bool:\n\tfacets fuel\n\treturn cli_perm_replay(src: {literal(src)}, expected: {literal(json.loads(expected))})\n'
     (work/'permissions_test.lsrk').write_text(code)
@@ -96,6 +97,10 @@ def reference():
     if mode!='harvest': assert output==(oracle/'permissions.tsv').read_text()
     evidence['rungs']['2'][-1]['vectors']=len(output.splitlines())
 
+    output=run(2,'raw_permissions',['./answers','raw_permissions'])
+    if mode!='harvest': assert output==(oracle/'permissions_raw.tsv').read_text()
+    evidence['rungs']['2'][-1]['vectors']=len(output.splitlines())
+
 def bench():
     rows=[]
     for i in range(5):
@@ -112,31 +117,20 @@ def bench():
     (repo/'baseline.json').write_text(json.dumps(rows,indent=2)+'\n')
 
 def main():
+    if hasattr(os,'sched_getaffinity'):
+        evidence['cpu_affinity']=sorted(os.sched_getaffinity(0))
     evidence['rustc']=run(1,'rustc',['rustc','--version']).strip()
     version=run(1,'laser',[laser,'--version']).strip()
     assert evidence['compiler_pin'] in version
     build()
-    if mode!='all' or os.environ.get('CLI_SCHEDULE_AUDIT'):
-        comparisons()
-        if mode=='all':
-            from suites import suites
-            suites(integrated)
-        return
-    report=work/'integration.json'
-    report.unlink(missing_ok=True)
-    job=subprocess.Popen([sys.executable,'-B',oracle/'integration.py',*integrated])
-    try:
-        comparisons()
-    finally:
-        rc=job.wait()
-        results=json.loads(report.read_text())
-        assert all(results[k]==evidence[k] for k in ('compiler_pin','exact3_pin'))
-        evidence['rungs']['3']=results['rungs']['3']
-        failures.extend(results['failed_steps'])
-        for key in ('placed_bindings_by_case','bindings_by_case','new_failures','removed_failures',
-                    'rung3_passed','stock_equivalent'):
-            if key in results: evidence[key]=results[key]
-        if rc or 'stock_equivalent' not in results: failures.append('integration incomplete')
+    comparisons()
+    if mode=='all':
+        # The CLI includes CPU-budget assertions. Avoid running the
+        # generated workload alongside only the stock arm.
+        from suites import suites
+        suites(integrated)
+        if 'stock_equivalent' not in evidence:
+            failures.append('integration incomplete')
 
 def comparisons():
     if mode!='k':
@@ -156,7 +150,12 @@ def comparisons():
         assert int(n)==100000
         evidence['rungs']['2'][-1]['generated']=int(n)
         count=1000000 if mode in ('diff','all') else 512
-        output=run(2,'grammar',['./generate',str(count)])
+        points=work/'package.seeds'
+        points.unlink(missing_ok=True)
+        output=run(2,'grammar',['./generate',str(count)],CLI_PACKAGE_CHECKPOINTS=str(points))
+        assert points.stat().st_size==16*count
+        import hashlib
+        evidence['rungs']['2'][-1]['checkpoints_sha256']=hashlib.sha256(points.read_bytes()).hexdigest()
         boundary,generated,report=output.splitlines()
         calls=json.loads(report)
         assert calls and all(n>=count for n in calls.values()),calls
@@ -189,7 +188,7 @@ def comparisons():
         sample('placed',['placed'],20)
         sample('reader',reader_files)
         sample('files',['files'],16)
-        sample('permissions',['store','permissions'])
+        sample('permissions',['store','permissions'],40)
         sample('json_types',['json_types'],40)
 
 if mode in ('all','diff'): finish(main)

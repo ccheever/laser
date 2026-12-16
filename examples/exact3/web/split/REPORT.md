@@ -12,6 +12,16 @@ assigned paths and all 2,464 source and test lines.
 | 3 | 0 | 0 | Integrated acceptance blocked |
 | 4 | 0 | 0 | No adoption gate passed |
 
+## Ownership changes on compiler 3214567e
+
+The library adapter now passes raw Oxc occurrences to K. K assigns name
+IDs, builds local arenas for ranks and use records, sorts references and
+sets statement ranges. It also checks an earlier scope for collisions
+before accepting another module. Eight comparisons with shipping share
+cover that order. The previous adapter wrongly diagnosed module b when
+module a already disabled sharing. Oxc still owns syntax and resolution.
+No row advanced a rung.
+
 ## Changes after the second audit
 
 The [audit response](AUDIT-RESPONSE.md) maps G1 and G2 and the earlier
@@ -29,32 +39,31 @@ the same failures by name and target. Both full web invocations still
 exited 101. They had the same 43 failure messages after path cleanup.
 No new web failures appeared on this machine.
 
-* Native and wasm32 each had 2,657 Lean approvals and 1,690 residual
-  checks. After adding three missing groups, the 13-group join exported
-  599 functions including 21 from split on the latest merged providers.
-  Both targets had 16,651 approvals and 7,676 residual checks. The artifact passed 189 embed
-  calls. The first ten-group run stopped at native verification.
+* Native and wasm32 each had 2,736 Lean approvals and 1,743 residual
+  checks. The 13-group join exported 601 functions including 23 from split.
+  Both targets had 16,738 approvals and 7,725 residual checks. The
+  1,702,387-byte Wasm artifact passed 189 embed calls. The first
+  ten-group run stopped at native verification.
 * The six Rust harvest tests plus the loader and file-map references
-  reproduced 239 vectors. With 37 additional checks all 276 passed
+  reproduced 239 vectors. With 40 additional checks all 279 passed
   optimized native, ASan/UBSan, Pilot and wasm32. Eight direct wasm ABI
-  calls passed. The K-only check passed from a clean Git export with
-  an empty cache and no configured Rust tree.
+  calls passed.
 * Eight million reader and writer inputs, one million selector subjects
-  and one million boots passed. Valid inputs use Rust reference answers.
+  and one million boots passed. A further million binding inputs compared
+  scope conflicts, Rust sorted keys and use triples or refusal statuses. Valid inputs use Rust reference answers.
   Invalid binding inputs check refusal classes. All 1,112,064 Unicode
   scalars matched on both sides of a word.
 * All nine executable changes failed on completed tests. The exact
   separator mutation failed four Rust cases, including the 557-byte
-  E18 boot. The first full attempt recorded the witnesses. The following
-  run verified the input hashes. The seven untouched files retain
-  historical results separately, including nine refusals on 335a4d45.
-  The two new 40-fault samples refused 79 changes, including three
-  initially missed arms guards. The only [equivalent change](mutation-survivors.tsv)
-  forces an extra escaping pass. Sample refusals include compiler errors.
+  E18 boot. Unedited K files retain historical samples at their original
+  pins. The binding sweep rejected 39 of 40 changes. Its first run missed
+  role 16 in a statement. A new test killed that fault. The remaining
+  [equivalent comparison](mutation-survivors.tsv) tests equality where
+  the IDs must already differ. Sample refusals include compiler errors.
 * All 16 original split tests passed. Fourteen reached split directly
-  and two used the regions eligibility provider. Each of the 21 direct
-  K bypasses failed at least one test. Skipping each of 22 Rust bindings
-  failed a test that passed after restoration. All 22 controls that
+  and two used the regions eligibility provider. Each of the 23 direct
+  K bypasses failed at least one test. Skipping each of 24 Rust bindings
+  failed a test that passed after restoration. All 24 controls that
   substituted the original Rust answer were rejected by the check
   for sensitivity to a poisoned K result. Two dedicated tests
   cover the document and runtime writers now called internally.
@@ -113,14 +122,17 @@ redirected the known Node scratch prefix without editing assertions.
    documents and templates, the [census](scale.json) took 27.21 ms
    at the median, down from 4,080 ms before sorting changed. K won
    all five pairs at this size. The process peaked at 109,559,808
-   bytes. The [selector](selector-cost.json) took 31.45 times the
-   Rust time through the adapter and 0.431 times with a prepared view.
-   The process peaked at 31,408,128 bytes. The [study](research.md)
+   bytes. The [selector](selector-cost.json) took 31.35 times the
+   Rust time through the adapter and 0.464 times with a prepared view.
+   The process peaked at 31,719,424 bytes. [Library extraction](library-cost.json)
+   took a median 2.204 times Rust for four declaration pairs and 0.453
+   times Rust for 128 pairs. Both ranges cross parity. Peak combined RSS
+   was 12,058,624 bytes. The [study](research.md)
    reports paired ranges and limitations. No whole-publisher performance
    comparison or parity claim follows from these isolated measurements.
 
 Run `./check.sh bench` for the loader, census and map, and
-`./check.sh selector-cost` for the plan reader. Compiler friction
+`./check.sh selector-cost` for the plan reader and library. Compiler friction
 and the affected line counts are in [BLOCKERS.md](BLOCKERS.md).
 The short-suffix example traps only on Pilot. Production uses guarded
 windows. Lending a mutable word arena as a slice still reports LSR0107.

@@ -1,0 +1,18 @@
+pub fn test_gv_admission_reflected_invalid() -> bool:
+	facets fuel
+	var bad: FixedArray[u64,11]=fixed_new()
+	if gv_admission_reflected(edit q: bad.as_mut_slice())!=254: return false
+	if gv_admission_reflected(edit q: bad.as_mut_slice().take_mut(9))!=254: return false
+	var q: FixedArray[u64,10]=fixed_new()
+	if gv_admission_reflected(edit q: q.as_mut_slice())!=2: return false
+	q[3]=1
+	if gv_admission_reflected(edit q: q.as_mut_slice())!=254: return false
+	q[0]=2
+	if gv_admission_reflected(edit q: q.as_mut_slice())!=254: return false
+	if gv_admission_runs(edit q: q.as_mut_slice())!=254: return false
+	var runs: FixedArray[u64,3]=fixed_new()
+	if gv_admission_runs(edit q: runs.as_mut_slice())!=254: return false
+	runs[0]=18446744073709551615
+	runs[1]=1
+	runs[2]=1
+	return gv_admission_runs(edit q: runs.as_mut_slice())==254

@@ -47,8 +47,12 @@ specs=[
     (42,'cl_wc_white','red:f32=0.2126','red:f32=0.2125'),
     (43,'cl_wc_white','green:f32=0.7152','green:f32=0.7151'),
     (44,'cl_wc_white','blue:f32=0.0722','blue:f32=0.0721'),
+    (45,'cl_wc_pattern','      previous_hole=false','      if t.read_u32_le(i+12)!=0: previous_hole=false'),
+    (46,'cl_wc_hidden','t[x+20]!=29 and ',''),
+    (47,'cl_wc_inside','name:b"section"): section=i','name:b"section") and section==0: section=i'),
+    (48,'cl_wc_find_name','if found==0:', 'if true:'),
 ]
-audit_ops={33:12,34:14,35:1,36:2,37:2,38:12,39:12,40:14,41:14,42:14,43:14,44:14}
+audit_ops={45:11,46:6,47:5,48:16,33:12,34:14,35:1,36:2,37:2,38:12,39:12,40:14,41:14,42:14,43:14,44:14}
 def build(source,rows,literal):
     driver=Path(__file__).with_name('replay.lsrk').read_text()
     functions={m[1]:m[0] for m in re.finditer(r'^(?:pub )?fn (cl_\w+)\([^\n]*\n(?:  .*\n)*',source+'\n'+driver,re.M)}
@@ -78,6 +82,8 @@ def build(source,rows,literal):
             continue
         entry=audit_ops.get(op,21 if op>=29 else op)
         candidates=[r.split('\t')[1:] for r in rows if r.startswith(str(entry)+'\t')]
+        needle={46:b'aria-hidden',47:b'SummaryCard',48:b'swipeTrailing'}.get(op)
+        if needle:candidates=[r for r in candidates if needle.hex() in r[0]]
         # Only positive diagnostics can witness a dropped warning. Include
         # empty outcomes too, since several mutations cause false positives.
         for a,b in sorted(candidates,key=lambda ab:(not ab[1],len(ab[0])))[:None if op in audit_ops else 80]:
@@ -88,8 +94,9 @@ def build(source,rows,literal):
 def verify(source,rows,literal,work,run,laser):
     text=build(source,rows,literal)
     (work/'faults.lsrk').write_text(source+'\n'+text)
-    log=run([laser,'test','faults.lsrk','--pilot-fuel','200000000'],cwd=work,failure=True,logfile=work/'faults.log')
-    rejected={int(x) for x in re.findall('FAIL test_cl_wc_fault_(\\d+):',log)}
+    import test_report
+    _,failed=test_report.replay(run,laser,'faults.lsrk',cwd=work,failure=True,logfile=work/'faults.json')
+    rejected={int(name.removeprefix('test_cl_wc_fault_')) for name in failed}
     expected={op for op,*_ in specs}
-    assert rejected==expected,(expected-rejected,log[-600:])
+    assert rejected==expected,expected-rejected
     return sorted(rejected)

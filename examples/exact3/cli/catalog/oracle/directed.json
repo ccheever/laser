@@ -13,7 +13,19 @@
     }
   ],
   "compiler_version": "laser 0.1.0 git=3214567e49a7c269f30b969994aa3e2fde1541a2 source=d0b691ae2ebf924be1a74f5bcc5bb5fd1ba437c63c4567e3c6c717d66f3be666",
-  "directed_sha256": "71eb82ec1e87be83a1c2e9ceece7df90d7bfa627618864d2662f3db822f1069a",
+  "base": {
+    "vendor/base/text.lsrk": "snapshot/007/text.lsrk",
+    "vendor/base/pull.lsrk": "snapshot/007/pull.lsrk",
+    "vendor/base/json.lsrk": "snapshot/007/json.lsrk",
+    "vendor/base/number.lsrk": "snapshot/007/number.lsrk",
+    "vendor/base/fields.lsrk": "snapshot/007/fields.lsrk",
+    "vendor/base/radix.lsrk": "snapshot/007/radix.lsrk",
+    "catalog/vendor/base/digest.lsrk": "snapshot/007/digest.lsrk",
+    "catalog/vendor/toml/diagnostic.lsrk": "toml/diagnostic.lsrk",
+    "catalog/vendor/toml/reader.lsrk": "snapshot/007/toml/reader.lsrk",
+    "catalog/vendor/toml/position.lsrk": "snapshot/007/toml/position.lsrk"
+  },
+  "directed_sha256": "e7a3cbd9f2bea7d9b263a0fef7c794b9b89360ee8dfc28f5dc7c3281e88d37cb",
   "mutations": [
     "tool",
     "count",
@@ -57,9 +69,18 @@
     "extra row",
     "row missing",
     "arg min",
+    "table span",
+    "table status",
+    "table path",
+    "EOF span",
+    "schema label",
     "line counting",
     "JSON column",
     "refusal prefix",
-    "collision name"
+    "collision name",
+    "definition payload",
+    "token loan",
+    "reserved input",
+    "revision bytes"
   ]
 }

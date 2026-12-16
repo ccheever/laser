@@ -1,2 +1,3 @@
 file	line	was	became	reason
 surfaces/gm_surface_slots.lsrk	98	failed: false	failed: true	gm_surfaces_window returns on a lost weak target or an incomplete request before consulting failed. This call always has completed false. The other two false tokens on this line fail the queued-size test.
+surfaces/gm_surface_slots.lsrk	67	listening: true	listening: false	gm_surfaces_deliver rejects tags other than 1 before calling gm_signal_finish. Only the Pipeline branch reads listening. The Record branch uses only ok.

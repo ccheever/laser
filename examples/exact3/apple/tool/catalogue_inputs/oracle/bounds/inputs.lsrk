@@ -1,0 +1,35 @@
+pub fn test_ci_environment_bytes() -> bool:
+	facets fuel
+	if at_ci_response_next(scalar: 0xffffffff,start: 3,width: 0,limit: 5)!=5: return false
+	if at_ci_response_next(scalar: 0xffffffff,start: 3,width: 1,limit: 5)!=4: return false
+	if at_ci_response_next(scalar: 0xffffffff,start: 3,width: 2,limit: 5)!=5: return false
+	if at_ci_response_next(scalar: 64,start: 3,width: 4,limit: 5)!=4: return false
+	if at_catalogue_build_environment(b"RUSTFLAGS\xff"): return false
+	if at_catalogue_environment(name: b"RUSTFLAGS\xff",value: b"@y",outside: false)!=0: return false
+	if not at_ci_response(b"\x1f@x") or not at_ci_response(b"'@x") or not at_ci_response(b"\"@x"): return false
+	if not at_ci_response(b"[@x") or not at_ci_response(b"]@x") or not at_ci_response(b",@x"): return false
+	if not at_ci_response(b"=@x") or not at_ci_response(b" @x"): return false
+	if at_ci_response(b"@ ") or at_ci_response(b"xx@x") or at_ci_response(b"@"): return false
+	if not at_ci_response(b"a\xff\xff @file") or at_ci_response(b"\xf0\x9f"): return false
+	if not at_ci_profile(b"profile-use") or not at_ci_profile(b"profile-generate"): return false
+	if not at_ci_profile(b"profile-instr-use") or not at_ci_profile(b"profile-instr-generate"): return false
+	if not at_ci_profile(b"profile-sample-use") or not at_ci_profile(b"sample-profile"): return false
+	if not at_ci_profile(b"auto-profile") or not at_ci_profile(b"llvm-profdata"): return false
+	return not at_ci_profile(b"-Cdebuginfo")
+
+
+pub fn test_ci_build_names_and_recency() -> bool:
+	facets fuel
+	if not at_catalogue_build_environment(b"CARGO_FEATURE_SIM"): return false
+	if not at_catalogue_build_environment(b"CARGO_ENCODED_RUSTFLAGS"): return false
+	if not at_catalogue_build_environment(b"DEVELOPER_DIR"): return false
+	if not at_catalogue_build_environment(b"MACOSX_DEPLOYMENT_TARGET"): return false
+	if not at_catalogue_build_environment(b"CFLAGS_arm64"): return false
+	if not at_catalogue_build_environment(b"CXXFLAGS"): return false
+	if at_catalogue_build_environment(b"CARGO_BUILD_JOBS"): return false
+	if at_catalogue_build_environment(b"CARGO_TARGET_DIR"): return false
+	if at_catalogue_build_environment(b"CARGO_BUILD_TARGET_DIR"): return false
+	if not at_catalogue_recent(regular: true,watched: false,digest: false,changed: 9,now: 10): return false
+	if at_catalogue_recent(regular: true,watched: false,digest: false,changed: 8,now: 10): return false
+	if at_catalogue_recent(regular: false,watched: true,digest: true,changed: 10,now: 10): return false
+	return at_catalogue_recent(regular: true,watched: true,digest: true,changed: 0,now: 10)

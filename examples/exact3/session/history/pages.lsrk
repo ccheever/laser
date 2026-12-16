@@ -1,0 +1,136 @@
+from "types.lsrk" import SesBetween
+
+// Full-width checkpoint positions. Only the offsets into a particular
+// page cross the binding as u32. All pages describe one committed prefix.
+pub record SesHistoryWideRow:
+	rank: u64
+	cursor: u64
+	kind: u32
+
+pub record SesHistoryScan:
+	tag: u32
+	rank: u64
+	cursor: u64
+	limit: u64
+	seen: u64
+	first: u64
+	winner: u64
+	kind: u32
+	local: u32
+
+// Keep the current input page while the output page is full. A short
+// result consumes that input page. An empty final page also flushes turns.
+@export_abi
+pub fn ses_history_window(edit scan: SesHistoryScan, entries: Slice[SesBetween], final: bool, edit rows: Slice[SesHistoryWideRow]) -> u32:
+	requires rows.len>1
+	var used: u32=0
+	while scan.local<entries.len:
+		if used==rows.len: return used
+		let e=entries[scan.local]
+		if scan.tag==2 and scan.rank<e.turn and scan.rank<scan.limit:
+			rows[used]=SesHistoryWideRow(rank: scan.rank,cursor: scan.seen,kind: 11)
+			scan.rank+=1
+			used+=1
+			continue
+		scan.seen+=1
+		scan.local+=1
+		if e.turn<scan.rank:
+			scan.first=scan.seen
+			continue
+		let op=ses_history_edited(e)
+		if op==11: continue
+		if scan.tag==2:
+			if scan.seen<=scan.cursor: continue
+			rows[used]=SesHistoryWideRow(rank: e.turn,cursor: scan.seen,kind: op)
+			used+=1
+		else if scan.seen<=scan.cursor and (scan.tag==0 or scan.seen==scan.cursor):
+			scan.winner=scan.seen
+			scan.kind=op
+	if used==rows.len: return used
+	if not final:
+		scan.local=0
+		return used
+	if scan.tag!=2:
+		if scan.winner!=0:
+			rows[0]=SesHistoryWideRow(rank: scan.rank,cursor: scan.winner,kind: scan.kind)
+			return 1
+		if scan.rank==0: return 0
+		rows[0]=SesHistoryWideRow(rank: scan.rank-1,cursor: scan.first,kind: 11)
+		return 1
+	while scan.rank<scan.limit and used<rows.len:
+		rows[used]=SesHistoryWideRow(rank: scan.rank,cursor: scan.seen,kind: 11)
+		scan.rank+=1
+		used+=1
+	return used
+
+pub record SesHistoryDropped:
+	ticket: u64
+	origin: u64
+	cursor: u64
+
+// A zero return completes this release. Otherwise the caller lends the
+// lower or higher half of the remaining pages, ordered by ticket.
+@export_abi
+pub fn ses_history_release(edit rows: Slice[SesHistoryDropped], ticket, origin, cursor: u64) -> i32:
+	requires rows.len>0
+	if ticket<rows[0].ticket: return -1
+	if ticket>rows[rows.len-1].ticket: return 1
+	var lo: u32=0
+	var hi=rows.len
+	while lo<hi:
+		let mid=lo+(hi-lo)/2
+		if rows[mid].ticket<ticket: lo=mid+1
+		else: hi=mid
+	let chosen=rows[lo]
+	if chosen.ticket==ticket and chosen.origin==0:
+		rows[lo]=SesHistoryDropped(ticket:,origin:,cursor:)
+	return 0
+
+// A stream may split inside any fact list. Positions are one based,
+// preserving ticket zero and allowing an outstanding door refusal.
+pub record SesHistoryQuery:
+	issue: u64
+	item: u64
+	settled: u64
+	reason: u32
+	next: u64
+	replace: u32
+	cancel: u32
+	deliver: u32
+
+// Issue, cancellation, delivery, end of record. Only the final event
+// commits a settlement so cancellation takes precedence over delivery.
+@export_abi
+pub fn ses_history_event(edit q: SesHistoryQuery, ticket, rank, item: u64, tag: u32, id: u64, same: bool) -> bool:
+	if q.issue==0:
+		if tag==1 and id==ticket:
+			q.issue=rank
+			q.item=item
+		return false
+	if rank==q.issue: return false
+	if tag==1:
+		if same and q.replace==0:
+			q.replace=1
+			q.next=id
+	else if tag==2:
+		if id==ticket: q.cancel=1
+	else if tag==3:
+		if id==ticket: q.deliver=1
+	else:
+		if q.cancel!=0:
+			q.settled=rank
+			q.reason=4
+			if id==1: q.reason=1
+			else if q.replace!=0: q.reason=2
+			else if not same: q.reason=3
+			return true
+		q.replace=0
+		q.next=0
+		if q.deliver!=0:
+			q.settled=rank
+			q.reason=5
+			q.deliver=0
+			if id!=3:
+				q.reason=6
+				return true
+	return false

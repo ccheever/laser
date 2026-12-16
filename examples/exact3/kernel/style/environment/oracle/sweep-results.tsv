@@ -1,17 +1,17 @@
 file	line	class	was	became	result	seconds	source
-environment/env.lsrk	15	1	ks_env_eq(text:, key: b"top")	false	refused	3	if ks_env_eq(text:, key: b"top"): return 0
-environment/env.lsrk	27	1	ks_env_eq(text:, key: b"bottom")	false	refused	4	if ks_env_eq(text:, key: b"bottom"): return 4
-environment/env.lsrk	28	1	ks_env_eq(text:, key: b"right")	false	refused	4	if ks_env_eq(text:, key: b"right"): return 5
-environment/env.lsrk	33	1	not ks_env_prefix(text:, key: b"titlebar-area-")	false	refused	4	if not ks_env_prefix(text:, key: b"titlebar-area-"): return KS_ENV_MISSING
-environment/env.lsrk	43	1	ks_env_prefix(text:, key: b"-exact-layout-margins-inset-")	false	refused	4	if ks_env_prefix(text:, key: b"-exact-layout-margins-inset-"): return 284
-environment/env.lsrk	44	1	ks_env_prefix(text:, key: b"-exact-layout-margins-corners-inset-")	true	refused	4	if ks_env_prefix(text:, key: b"-exact-layout-margins-corners-inset-"): return 548
+environment/env.lsrk	15	1	"ks_env_eq(text:, key: b""top"")"	false	refused	3	"if ks_env_eq(text:, key: b""top""): return 0"
+environment/env.lsrk	27	1	"ks_env_eq(text:, key: b""bottom"")"	false	refused	4	"if ks_env_eq(text:, key: b""bottom""): return 4"
+environment/env.lsrk	28	1	"ks_env_eq(text:, key: b""right"")"	false	refused	4	"if ks_env_eq(text:, key: b""right""): return 5"
+environment/env.lsrk	33	1	"not ks_env_prefix(text:, key: b""titlebar-area-"")"	false	refused	4	"if not ks_env_prefix(text:, key: b""titlebar-area-""): return KS_ENV_MISSING"
+environment/env.lsrk	43	1	"ks_env_prefix(text:, key: b""-exact-layout-margins-inset-"")"	false	refused	4	"if ks_env_prefix(text:, key: b""-exact-layout-margins-inset-""): return 284"
+environment/env.lsrk	44	1	"ks_env_prefix(text:, key: b""-exact-layout-margins-corners-inset-"")"	true	refused	4	"if ks_env_prefix(text:, key: b""-exact-layout-margins-corners-inset-""): return 548"
 environment/env.lsrk	64	1	ks_env_region_start(text.tail(p+1))!=0	false	refused	4	if ks_env_region_start(text.tail(p+1))!=0: return true
 environment/env.lsrk	73	1	text.len>0 and text[0]==43	true	refused	4	if text.len>0 and text[0]==43: p+=1
 environment/env.lsrk	79	1	n<16	false	refused	4	if n<16: n=n*10+c-48
 environment/env.lsrk	81	1	n>15	true	refused	4	if n>15: return 17
 environment/env.lsrk	90	1	==	!=	refused	4	if v==KS_ENV_MISSING: return KS_ENV_UNKNOWN
 environment/env.lsrk	93	1	a>=16	true	refused	4	if a>=16: return a-14
-environment/env.lsrk	98	1	ks_env_prefix(text: name, key: b"safe-area-inset-")	true	refused	4	if ks_env_prefix(text: name, key: b"safe-area-inset-"):
+environment/env.lsrk	98	1	"ks_env_prefix(text: name, key: b""safe-area-inset-"")"	true	refused	4	"if ks_env_prefix(text: name, key: b""safe-area-inset-""):"
 environment/env.lsrk	121	1	not num_utf8(text)	false	refused	4	if not num_utf8(text): return KS_ENV_UNKNOWN
 environment/env.lsrk	137	1	e<f	true	refused	4	if e<f: count=2
 environment/env.lsrk	138	1	ks_trim_start(text: body, at: f)!=body.len	true	refused	4	if ks_trim_start(text: body, at: f)!=body.len: count=3
@@ -33,19 +33,19 @@ environment/env.lsrk	230	1	v!=v	false	refused	15	if v!=v: return 0
 environment/env.lsrk	232	1	<	<=	SURVIVED	15	if v<0.0-33554432.0: return 0xcc000000
 environment/env.lsrk	242	1	not linked	true	refused	4	if not linked: return 0
 environment/env.lsrk	243	1	v>5 or x>255 or y>255	true	refused	4	if v>5 or x>255 or y>255: return -1
-environment/env.lsrk	248	1	==	!=	refused	3	if v==0: n=ks_append(edit dst:, pos: n, word: b"width")
-environment/env.lsrk	248	1	v==0	false	refused	4	if v==0: n=ks_append(edit dst:, pos: n, word: b"width")
-environment/env.lsrk	252	1	==	!=	refused	3	if v==4: n=ks_append(edit dst:, pos: n, word: b"bottom")
-environment/env.lsrk	253	1	==	!=	refused	4	if v==5: n=ks_append(edit dst:, pos: n, word: b"right")
-environment/env.lsrk	253	1	v==5	true	refused	4	if v==5: n=ks_append(edit dst:, pos: n, word: b"right")
-environment/env.lsrk	260	1	and	or	refused	4	if plus>=0x80000000 and mag<=0x7f800000: n=ks_append(edit dst:, pos: n, word: b" - ")
+environment/env.lsrk	248	1	==	!=	refused	3	"if v==0: n=ks_append(edit dst:, pos: n, word: b""width"")"
+environment/env.lsrk	248	1	v==0	false	refused	4	"if v==0: n=ks_append(edit dst:, pos: n, word: b""width"")"
+environment/env.lsrk	252	1	==	!=	refused	3	"if v==4: n=ks_append(edit dst:, pos: n, word: b""bottom"")"
+environment/env.lsrk	253	1	==	!=	refused	4	"if v==5: n=ks_append(edit dst:, pos: n, word: b""right"")"
+environment/env.lsrk	253	1	v==5	true	refused	4	"if v==5: n=ks_append(edit dst:, pos: n, word: b""right"")"
+environment/env.lsrk	260	1	and	or	refused	4	"if plus>=0x80000000 and mag<=0x7f800000: n=ks_append(edit dst:, pos: n, word: b"" - "")"
 environment/cells.lsrk	7	1	>	>=	refused	3	while end>p and ks_space(text[end-1]): end=end-1
 environment/cells.lsrk	7	1	and	or	refused	5	while end>p and ks_space(text[end-1]): end=end-1
 environment/cells.lsrk	7	1	end>p and ks_space(text[end-1])	false	refused	5	while end>p and ks_space(text[end-1]): end=end-1
 environment/cells.lsrk	8	1	end-p<=2	false	refused	3	if end-p<=2: return 0xffffffff
 environment/cells.lsrk	8	1	<=	<	SURVIVED	15	if end-p<=2: return 0xffffffff
-environment/cells.lsrk	10	1	ks_word(text:, first: end-2, end:, pattern: b"lh")	true	refused	4	if ks_word(text:, first: end-2, end:, pattern: b"lh"): scale=0x41800000
-environment/cells.lsrk	11	1	not ks_word(text:, first: end-2, end:, pattern: b"ch")	false	refused	3	else if not ks_word(text:, first: end-2, end:, pattern: b"ch"): return 0xffffffff
+environment/cells.lsrk	10	1	"ks_word(text:, first: end-2, end:, pattern: b""lh"")"	true	refused	4	"if ks_word(text:, first: end-2, end:, pattern: b""lh""): scale=0x41800000"
+environment/cells.lsrk	11	1	"not ks_word(text:, first: end-2, end:, pattern: b""ch"")"	false	refused	3	"else if not ks_word(text:, first: end-2, end:, pattern: b""ch""): return 0xffffffff"
 environment/cells.lsrk	14	1	n==0xffffffff	true	refused	3	if n==0xffffffff: return n
 environment/cells.lsrk	14	1	n==0xffffffff	false	refused	5	if n==0xffffffff: return n
 environment/cells.lsrk	20	1	(side&1)==0	false	refused	3	if (side&1)==0: return 0x41800000
@@ -302,46 +302,6 @@ environment/browser.lsrk	117	1	or	and	refused	2	if c==40 or c==91 or c==123:
 environment/browser.lsrk	119	1	==	!=	refused	3	if c==40: stack[depth]=41
 environment/browser.lsrk	122	1	depth>0 and c==stack[depth-1]	false	refused	2	else if depth>0 and c==stack[depth-1]: depth-=1
 environment/browser.lsrk	125	1	>	>=	refused	3	while depth>0:
-environment/readers.lsrk	11	1	!=	==	refused	2	if n>as_u64(pool.len-at-1) or (n&1)!=0: return 4
-environment/readers.lsrk	11	1	n>as_u64(pool.len-at-1) or (n&1)!=0	false	refused	4	if n>as_u64(pool.len-at-1) or (n&1)!=0: return 4
-environment/readers.lsrk	18	1	grid.components>parts.len	false	refused	4	if grid.components>parts.len: return 4
-environment/readers.lsrk	18	1	>	>=	refused	3	if grid.components>parts.len: return 4
-environment/readers.lsrk	23	1	<	<=	refused	4	if i+1<parts.len: end=parts[i+1].payload
-environment/readers.lsrk	24	1	>	>=	refused	3	if part.tag>1 or end>tracks.len or part.payload>end: return 4
-environment/readers.lsrk	24	1	part.tag>1 or end>tracks.len or part.payload>end	true	refused	3	if part.tag>1 or end>tracks.len or part.payload>end: return 4
-environment/readers.lsrk	25	1	part.tag==0 and end-part.payload!=1	false	refused	3	if part.tag==0 and end-part.payload!=1: return 4
-environment/readers.lsrk	26	1	<	<=	refused	1	for j in part.payload..<end:
-environment/readers.lsrk	30	1	track.tag==8	false	refused	2	if track.tag==8:
-environment/readers.lsrk	39	1	rows.len!=256 or mask.len!=4	true	refused	5	if rows.len!=256 or mask.len!=4: return 2
-environment/readers.lsrk	43	1	==	!=	refused	4	if ((mask[i>>6]>>(i&63))&1)==0: continue
-environment/readers.lsrk	45	1	!=	==	refused	3	if r.tag!=28 and r.tag!=33: continue
-environment/readers.lsrk	46	1	r.bits>3	true	refused	4	if r.bits>3: return 2
-environment/readers.lsrk	46	1	r.bits>3	false	refused	4	if r.bits>3: return 2
-environment/readers.lsrk	48	1	r.tag==28	false	refused	4	if r.tag==28:
-environment/readers.lsrk	48	1	==	!=	refused	3	if r.tag==28:
-environment/readers.lsrk	49	1	r.payload>9	false	refused	4	if r.payload>9: return 2
-environment/readers.lsrk	49	1	>	>=	refused	2	if r.payload>9: return 2
-environment/readers.lsrk	65	1	row.tag==28 and row.handle==9	true	refused	3	if row.tag==28 and row.handle==9: return (row.bits&2)!=0
-environment/readers.lsrk	65	1	and	or	refused	3	if row.tag==28 and row.handle==9: return (row.bits&2)!=0
-environment/readers.lsrk	65	1	!=	==	refused	3	if row.tag==28 and row.handle==9: return (row.bits&2)!=0
-environment/readers.lsrk	66	1	==	!=	refused	5	return (id==37 or id==38) and row.tag==33 and (row.bits&2)!=0
-environment/readers.lsrk	66	1	==	!=	refused	4	return (id==37 or id==38) and row.tag==33 and (row.bits&2)!=0
-environment/readers.lsrk	66	1	and	or	refused	3	return (id==37 or id==38) and row.tag==33 and (row.bits&2)!=0
-environment/readers.lsrk	66	1	!=	==	refused	3	return (id==37 or id==38) and row.tag==33 and (row.bits&2)!=0
-environment/readers.lsrk	73	1	mask.len!=4 or rows.len!=256 or dst.len<4	false	refused	3	if mask.len!=4 or rows.len!=256 or dst.len<4: return 2
-environment/readers.lsrk	73	1	<	<=	refused	4	if mask.len!=4 or rows.len!=256 or dst.len<4: return 2
-environment/readers.lsrk	73	1	or	and	refused	3	if mask.len!=4 or rows.len!=256 or dst.len<4: return 2
-environment/readers.lsrk	73	1	!=	==	refused	1	if mask.len!=4 or rows.len!=256 or dst.len<4: return 2
-environment/readers.lsrk	73	1	mask.len!=4 or rows.len!=256 or dst.len<4	true	refused	2	if mask.len!=4 or rows.len!=256 or dst.len<4: return 2
-environment/readers.lsrk	73	1	!=	==	refused	3	if mask.len!=4 or rows.len!=256 or dst.len<4: return 2
-environment/readers.lsrk	77	1	((mask[id>>6]>>(id&63))&1)==0	false	refused	4	if ((mask[id>>6]>>(id&63))&1)==0: continue
-environment/readers.lsrk	83	1	d==254	true	refused	4	if d==254: tag=33
-environment/readers.lsrk	83	1	==	!=	refused	3	if d==254: tag=33
-environment/readers.lsrk	86	1	not ks_props_set(edit table:,edit data: words.as_mut_slice(),id:,value: entry)	true	refused	3	if not ks_props_set(edit table:,edit data: words.as_mut_slice(),id:,value: entry): return 2
-environment/readers.lsrk	91	1	<	<=	refused	1	for id in 0..<256:
-environment/readers.lsrk	93	1	(row.flags&1)==0	true	refused	4	if (row.flags&1)==0: continue
-environment/readers.lsrk	95	1	ks_style_env_root_font_readers(row:,id:)	false	refused	4	if ks_style_env_root_font_readers(row:,id:):
-environment/readers.lsrk	95	1	ks_style_env_root_font_readers(row:,id:)	true	refused	3	if ks_style_env_root_font_readers(row:,id:):
 environment/resolve.lsrk	8	1	dst.len==0	false	refused	3	if dst.len==0: return 3
 environment/resolve.lsrk	8	1	dst.len==0	true	refused	2	if dst.len==0: return 3
 environment/resolve.lsrk	11	1	not linked	false	refused	3	if not linked: return 1
@@ -462,3 +422,83 @@ environment/project.lsrk	105	1	edge>=4 or state>15	true	refused	4	if edge>=4 or 
 environment/project.lsrk	108	1	action==0	false	refused	4	if action==0: return next
 environment/project.lsrk	108	1	action==0	true	refused	3	if action==0: return next
 environment/project.lsrk	109	1	==	!=	refused	4	let n=ks_env_diagnostic(edge:,warn: action==1,edit dst:)
+environment/readers.lsrk	12	1	>	>=	refused	2	if n>as_u64(pool.len-at-1) or (n&1)!=0: return 4
+environment/readers.lsrk	12	1	n>as_u64(pool.len-at-1) or (n&1)!=0	false	refused	3	if n>as_u64(pool.len-at-1) or (n&1)!=0: return 4
+environment/readers.lsrk	25	1	>	>=	refused	2	if part.tag>1 or end>tracks.len or part.payload>end: return 4
+environment/readers.lsrk	25	1	part.tag>1 or end>tracks.len or part.payload>end	false	refused	2	if part.tag>1 or end>tracks.len or part.payload>end: return 4
+environment/readers.lsrk	25	1	part.tag>1 or end>tracks.len or part.payload>end	true	refused	2	if part.tag>1 or end>tracks.len or part.payload>end: return 4
+environment/readers.lsrk	25	1	>	>=	refused	2	if part.tag>1 or end>tracks.len or part.payload>end: return 4
+environment/readers.lsrk	25	1	or	and	refused	3	if part.tag>1 or end>tracks.len or part.payload>end: return 4
+environment/readers.lsrk	27	1	<	<=	refused	1	for j in part.payload..<end:
+environment/readers.lsrk	31	1	track.tag==8	true	refused	2	if track.tag==8:
+environment/readers.lsrk	31	1	track.tag==8	false	refused	3	if track.tag==8:
+environment/readers.lsrk	40	1	!=	==	refused	2	if rows.len!=256 or mask.len!=4: return 2
+environment/readers.lsrk	40	1	!=	==	refused	2	if rows.len!=256 or mask.len!=4: return 2
+environment/readers.lsrk	40	1	rows.len!=256 or mask.len!=4	true	refused	2	if rows.len!=256 or mask.len!=4: return 2
+environment/readers.lsrk	44	1	==	!=	refused	2	if ((mask[i>>6]>>(i&63))&1)==0: continue
+environment/readers.lsrk	46	1	!=	==	refused	2	if r.tag!=28 and r.tag!=33: continue
+environment/readers.lsrk	47	1	r.bits>3	false	refused	2	if r.bits>3: return 2
+environment/readers.lsrk	47	1	r.bits>3	true	refused	3	if r.bits>3: return 2
+environment/readers.lsrk	49	1	r.tag==28	true	refused	3	if r.tag==28:
+environment/readers.lsrk	49	1	==	!=	refused	3	if r.tag==28:
+environment/readers.lsrk	63	1	==	!=	refused	2	return row.tag==28 and row.payload>=5 and row.payload<=9
+environment/readers.lsrk	66	1	==	!=	refused	2	if row.tag==28 and row.payload==9: return (row.bits&2)!=0
+environment/readers.lsrk	66	1	!=	==	refused	3	if row.tag==28 and row.payload==9: return (row.bits&2)!=0
+environment/readers.lsrk	66	1	row.tag==28 and row.payload==9	true	refused	3	if row.tag==28 and row.payload==9: return (row.bits&2)!=0
+environment/readers.lsrk	67	1	==	!=	refused	3	return (id==37 or id==38) and row.tag==33 and (row.bits&2)!=0
+environment/readers.lsrk	67	1	==	!=	refused	3	return (id==37 or id==38) and row.tag==33 and (row.bits&2)!=0
+environment/readers.lsrk	74	1	<	<=	refused	2	if mask.len!=4 or rows.len!=256 or dst.len<4: return 2
+environment/readers.lsrk	74	1	mask.len!=4 or rows.len!=256 or dst.len<4	true	refused	2	if mask.len!=4 or rows.len!=256 or dst.len<4: return 2
+environment/readers.lsrk	77	1	<	<=	refused	0	for id in 0..<256:
+environment/readers.lsrk	81	1	>	>=	refused	3	if flags>3: return 2
+environment/readers.lsrk	82	1	d==255	true	refused	2	if d==255: continue
+environment/readers.lsrk	84	1	==	!=	refused	2	if d==254: tag=33
+environment/readers.lsrk	85	1	d>9	false	refused	3	else if d>9: return 2
+environment/readers.lsrk	85	1	>	>=	refused	2	else if d>9: return 2
+environment/readers.lsrk	92	1	<	<=	refused	1	for id in 0..<256:
+environment/readers.lsrk	94	1	ks_style_env_uses_env(row)	true	refused	3	if ks_style_env_uses_env(row): used=1
+environment/readers.lsrk	108	1	((mask[id>>6]>>(id&63))&1)==0	true	refused	2	if ((mask[id>>6]>>(id&63))&1)==0: continue
+environment/readers.lsrk	110	1	row.tag==28 and row.payload==9	true	refused	2	if row.tag==28 and row.payload==9:
+environment/readers.lsrk	110	1	==	!=	refused	2	if row.tag==28 and row.payload==9:
+environment/readers.lsrk	111	1	row.bits>=0xffffffff	false	refused	3	if row.bits>=0xffffffff: return 2
+environment/readers.lsrk	111	1	>=	>	refused	2	if row.bits>=0xffffffff: return 2
+environment/callbacks.lsrk	29	1	<	<=	refused	1	for i in 0..<4: fields[i]=ks_env_inset(e:,edge: i)
+environment/callbacks.lsrk	35	1	!=	==	refused	6	if status!=1:
+environment/callbacks.lsrk	35	1	status!=1	false	refused	9	if status!=1:
+environment/callbacks.lsrk	35	1	status!=1	true	refused	7	if status!=1:
+environment/callbacks.lsrk	48	1	or	and	refused	7	if tree.len==0 or tree.len%2!=0 or tree.len>projection.len: return 0
+environment/callbacks.lsrk	48	1	!=	==	refused	6	if tree.len==0 or tree.len%2!=0 or tree.len>projection.len: return 0
+environment/callbacks.lsrk	48	1	tree.len==0 or tree.len%2!=0 or tree.len>projection.len	true	refused	7	if tree.len==0 or tree.len%2!=0 or tree.len>projection.len: return 0
+environment/callbacks.lsrk	48	1	tree.len==0 or tree.len%2!=0 or tree.len>projection.len	false	refused	7	if tree.len==0 or tree.len%2!=0 or tree.len>projection.len: return 0
+environment/callbacks.lsrk	48	1	>	>=	refused	6	if tree.len==0 or tree.len%2!=0 or tree.len>projection.len: return 0
+environment/callbacks.lsrk	48	1	==	!=	refused	4	if tree.len==0 or tree.len%2!=0 or tree.len>projection.len: return 0
+environment/callbacks.lsrk	49	1	!=	==	refused	5	if fields.len<36 or fields.len%4!=0 or grid.len!=(fields.len-36)/4: return 0
+environment/callbacks.lsrk	49	1	or	and	refused	9	if fields.len<36 or fields.len%4!=0 or grid.len!=(fields.len-36)/4: return 0
+environment/callbacks.lsrk	49	1	fields.len<36 or fields.len%4!=0 or grid.len!=(fields.len-36)/4	false	refused	6	if fields.len<36 or fields.len%4!=0 or grid.len!=(fields.len-36)/4: return 0
+environment/callbacks.lsrk	49	1	or	and	refused	5	if fields.len<36 or fields.len%4!=0 or grid.len!=(fields.len-36)/4: return 0
+environment/callbacks.lsrk	50	1	e.regions!=KS_ENV_MISSING	true	refused	4	if e.regions!=KS_ENV_MISSING:
+environment/callbacks.lsrk	50	1	e.regions!=KS_ENV_MISSING	false	refused	4	if e.regions!=KS_ENV_MISSING:
+environment/callbacks.lsrk	51	1	>	>=	SURVIVED	33	if e.regions>words.len or words.len-e.regions<20: return 0
+environment/callbacks.lsrk	51	1	e.regions>words.len or words.len-e.regions<20	true	refused	6	if e.regions>words.len or words.len-e.regions<20: return 0
+environment/callbacks.lsrk	51	1	<	<=	refused	7	if e.regions>words.len or words.len-e.regions<20: return 0
+environment/callbacks.lsrk	52	1	e.titlebarArea!=KS_ENV_MISSING	false	refused	8	if e.titlebarArea!=KS_ENV_MISSING:
+environment/callbacks.lsrk	52	1	e.titlebarArea!=KS_ENV_MISSING	true	refused	5	if e.titlebarArea!=KS_ENV_MISSING:
+environment/callbacks.lsrk	53	1	>	>=	SURVIVED	24	if e.titlebarArea>words.len or words.len-e.titlebarArea<4: return 0
+environment/callbacks.lsrk	53	1	e.titlebarArea>words.len or words.len-e.titlebarArea<4	false	refused	5	if e.titlebarArea>words.len or words.len-e.titlebarArea<4: return 0
+environment/callbacks.lsrk	53	1	<	<=	refused	7	if e.titlebarArea>words.len or words.len-e.titlebarArea<4: return 0
+environment/callbacks.lsrk	53	1	or	and	refused	9	if e.titlebarArea>words.len or words.len-e.titlebarArea<4: return 0
+environment/callbacks.lsrk	53	1	e.titlebarArea>words.len or words.len-e.titlebarArea<4	true	refused	5	if e.titlebarArea>words.len or words.len-e.titlebarArea<4: return 0
+environment/callbacks.lsrk	58	1	(needs&(256<<i))!=0	true	refused	6	if (needs&(256<<i))!=0:
+environment/callbacks.lsrk	58	1	(needs&(256<<i))!=0	false	refused	6	if (needs&(256<<i))!=0:
+environment/callbacks.lsrk	60	1	>	>=	refused	5	if value>0x1ffffffff: return 0
+environment/callbacks.lsrk	60	1	value>0x1ffffffff	false	refused	9	if value>0x1ffffffff: return 0
+environment/callbacks.lsrk	61	1	!=	==	refused	5	if (value>>32)!=0: notices=notices|(256<<i)
+environment/callbacks.lsrk	61	1	(value>>32)!=0	true	refused	9	if (value>>32)!=0: notices=notices|(256<<i)
+environment/callbacks.lsrk	67	1	e.regions!=KS_ENV_MISSING	false	refused	4	if e.regions!=KS_ENV_MISSING:
+environment/callbacks.lsrk	67	1	!=	==	refused	8	if e.regions!=KS_ENV_MISSING:
+environment/callbacks.lsrk	69	1	<	<=	refused	1	for i in 0..<20: fields[12+i]=words[e.regions+i]
+environment/callbacks.lsrk	70	1	e.titlebarArea!=KS_ENV_MISSING	false	refused	6	if e.titlebarArea!=KS_ENV_MISSING:
+environment/callbacks.lsrk	70	1	e.titlebarArea!=KS_ENV_MISSING	true	refused	6	if e.titlebarArea!=KS_ENV_MISSING:
+environment/callbacks.lsrk	70	1	!=	==	refused	7	if e.titlebarArea!=KS_ENV_MISSING:
+environment/callbacks.lsrk	72	1	<	<=	refused	1	for i in 0..<4: fields[32+i]=words[e.titlebarArea+i]
+environment/callbacks.lsrk	73	1	<	<=	refused	1	for i in 0..<grid.len:

@@ -1,0 +1,124 @@
+fn at_link_add(edit b: Arena[u8], s: Slice[u8]) -> bool:
+	return at_ordering_put(edit buf: b, s:)
+
+fn at_link_text_ok(s: Slice[u8]) -> bool:
+	return base_validate(s)==as_u64(s.len)
+
+fn at_link_directory(edit b: Arena[u8], dir: Slice[u8]) -> bool:
+	if not at_link_add(edit b:, s: dir): return false
+	if dir.len==0 or dir[dir.len-1]==47: return true
+	return b.push(47)
+
+@export_abi
+pub fn at_link_catalogue_archive(store, directory, piece: Slice[u8], simulator: bool, edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if not at_link_text_ok(directory) or not at_link_text_ok(piece): return 0
+	var b: Arena[u8]=arena_new(0)
+	if directory.len==0 or directory[0]!=47:
+		if not at_link_directory(edit b:, dir: store): return 0
+	if not at_link_directory(edit b:, dir: directory): return 0
+	var target: FixedArray[u8,32]=fixed_new()
+	let n=at_catalogue_target(simulator:, edit dst: target.as_mut_slice())
+	if n<=0 or not at_link_add(edit b:, s: target.as_slice().take(as_u32(n))): return 0
+	if not at_link_add(edit b:, s: b"/release/libexact_apple_"): return 0
+	if not at_link_add(edit b:, s: piece) or not at_link_add(edit b:, s: b".a"): return 0
+	return at_ordering_publish(s: b.as_slice(), edit dst:)
+
+fn at_link_mapping(edit b: Arena[u8], path, suffix: Slice[u8]) -> bool:
+	if not at_link_text_ok(path): return false
+	if not at_link_add(edit b:, s: b"-file-prefix-map\x00"): return false
+	if not at_link_add(edit b:, s: path) or not at_link_add(edit b:, s: suffix): return false
+	if not at_link_add(edit b:, s: b"-debug-prefix-map\x00"): return false
+	return at_link_add(edit b:, s: path) and at_link_add(edit b:, s: suffix)
+
+// Fixed arity. The caller knows the three path lengths, including embedded zeros.
+@export_abi
+pub fn at_link_source_paths(root, output, sdk: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	var b: Arena[u8]=arena_new(0)
+	if not at_link_mapping(edit b:, path: root, suffix: b"=exact3\x00"): return 0
+	if not at_link_mapping(edit b:, path: output, suffix: b"=exact3/generated/apple\x00"): return 0
+	if not at_link_mapping(edit b:, path: sdk, suffix: b"=sdk\x00"): return 0
+	if not at_link_add(edit b:, s: b"-file-compilation-dir\x00exact3"): return 0
+	return at_ordering_publish(s: b.as_slice(), edit dst:)
+
+@export_abi
+pub fn at_link_paths(root: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	var b: Arena[u8]=arena_new(0)
+	if not at_link_text_ok(root): return 0
+	if not at_link_add(edit b:, s: b"-Xlinker\x00-oso_prefix\x00-Xlinker\x00"): return 0
+	if not at_link_add(edit b:, s: root) or not b.push(47): return 0
+	return at_ordering_publish(s: b.as_slice(), edit dst:)
+
+// Steps 0..4 issue one read each. Step 5 requests SDK metadata.
+@export_abi
+pub fn at_link_fixture_path(step: u32, edit dst: Slice[u8]) -> i64:
+	if step==0: return at_ordering_publish(s: b"data/page-1.json", edit dst:)
+	if step==1: return at_ordering_publish(s: b"data/page-2.json", edit dst:)
+	if step==2: return at_ordering_publish(s: b"data/page-3.json", edit dst:)
+	if step==3: return at_ordering_publish(s: b"data/page-4.json", edit dst:)
+	if step==4: return at_ordering_publish(s: b"data/search.json", edit dst:)
+	if step==5: return at_ordering_publish(s: b"SDKSettings.json", edit dst:)
+	return 0
+
+fn at_link_fixture(edit b: Arena[u8], body: Slice[u8], index: u32, edit scratch: Slice[u8]) -> bool:
+	facets fuel
+	let n=base_quote(s: body, edit dst: scratch)
+	if n<0: return false
+	if index>0 and not b.push(44): return false
+	if not at_link_add(edit b:, s: b"{\"body\":"): return false
+	for i in 0..<as_u32(n):
+		if not b.push(scratch[i]): return false
+	if not at_link_add(edit b:, s: b",\"method\":\"GET\",\"prefix\":\"https://list.example/"): return false
+	if index==4: return at_link_add(edit b:, s: b"search/\"}")
+	if not at_link_add(edit b:, s: b"rows/") or not b.push(as_u8(49+index)): return false
+	return at_link_add(edit b:, s: b"\"}")
+
+@export_abi
+pub fn at_link_fixtures(a, c, d, e, search: Slice[u8], edit scratch: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets fuel
+	var b: Arena[u8]=arena_new(0)
+	if not b.push(91): return 0
+	if not at_link_fixture(edit b:, body: a, index: 0, edit scratch:): return 0
+	if not at_link_fixture(edit b:, body: c, index: 1, edit scratch:): return 0
+	if not at_link_fixture(edit b:, body: d, index: 2, edit scratch:): return 0
+	if not at_link_fixture(edit b:, body: e, index: 3, edit scratch:): return 0
+	if not at_link_fixture(edit b:, body: search, index: 4, edit scratch:): return 0
+	if not b.push(93): return 0
+	return at_ordering_publish(s: b.as_slice(), edit dst:)
+
+// Options in declaration order, two build toggles and BuildAction tag.
+// Optional archive, order and origin handles are absent.
+@export_abi
+pub fn at_link_scroll_seed(edit args: Slice[u32]) -> bool:
+	if args.len<6: return false
+	args[0]=1
+	args[1]=0
+	args[2]=0
+	args[3]=1
+	args[4]=0
+	args[5]=9
+	return true
+
+// Step, pending request (step + 1), terminal status. Start at zero for
+// fixtures or five for settings. A refused read cannot be retried in place.
+@export_abi
+pub fn at_link_read(edit job: Slice[u32], edit dst: Slice[u8]) -> i64:
+	if job.len!=3 or job[1]!=0 or job[2]!=0 or job[0]>5: return 0
+	let n=at_link_fixture_path(step: job[0], edit dst:)
+	if n>0: job[1]=job[0]+1
+	return n
+
+@export_abi
+pub fn at_link_read_done(edit job: Slice[u32], request: u32, success: bool) -> u32:
+	if job.len!=3 or job[2]!=0 or job[0]>5: return 0
+	if job[1]!=request or request!=job[0]+1: return 0
+	job[1]=0
+	if not success:
+		job[2]=3
+		return 3
+	job[0]=request
+	if request<5: return 1
+	job[2]=2
+	return 2

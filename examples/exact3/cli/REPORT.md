@@ -1,6 +1,177 @@
 # Exact CLI lead report
 
-The CLI port remains experimental. Shipping Rust remains in place.
+## Handoff on December 16, 2026
+
+**Keep shipping Rust.** The December 16 adapter run matched all
+200 named Cargo outcomes at the pin. Both builds failed three unmodified tests.
+The CLI has no direct Cargo dependent. Its real process client is
+exact-session-verify. No independent review took place because the
+lane brief excludes reviewers and remote calls.
+
+The lead finished manual, parse, fix, dev, feedback, launch and process
+up to the boundaries below. Catalog, admission and release already
+have group directories and stay open to their writers. No open group
+lacks a directory. The [ledger](coverage.csv) counts each original
+file once. A partial row contributes the entire Rust file length even
+when K replaces only some functions.
+
+## File accounting
+
+| Rung | Rust files | Rust lines | Evidence |
+|---|---:|---:|---|
+| 0 | 1 | 233 | The Windows argument case still needs a Windows runner |
+| 1 | 2 | 581 | Partial build script and catalog fixture input replay |
+| 2 | 61 | 18,245 | Twenty-six complete sources, thirteen partial sources and twenty-two passing test files |
+| 3 | 0 | 0 | Three existing integration failures |
+| 4 | 0 | 0 | No independent review |
+| Total | 64 | 19,059 | Each original file appears in one group |
+
+## Integration at 2eb275736a on December 16
+
+The shared branch advanced after the first clean-clone checks at
+31a620780c. It brought in catalog, admission and release work.
+The first build failed with LSR0102 at lines 13814 and 20164 of the
+joined source. Dev and release both exported xcli_ios. Dev now
+exports xcli_dev_ios. Release retains its existing name.
+
+I verified a local fast-forward from 2eb275736a and cloned the
+result at cbb4c4de9f. With a fresh cache, no RUST_TREE or
+CARGO_TARGET_DIR and a launcher refusing Rust and all Laser commands
+except build, `./check.sh build` completed in 30.71 seconds. It made
+two release builds with Lean. The checkout stayed clean.
+The next integration tip, 6af607bf61, changed only the separate
+feedback crate. The compiler pin and the three shared input
+documents were unchanged.
+
+Catalog now guards absent optional fields. Removing the temporary
+default left the joined source byte-identical. Catalog combines three
+TOML modules. The standalone release check failed in stage.py line 12
+because it still expected diagnostic.lsrk. The combined driver checks
+the concatenation against all three originals and stages the split
+inputs in a private copy for release. I checked that restoration
+also works across an interruption. The [release note](LEAD-NOTES.md#release)
+asks its writer to accept the catalog layout directly.
+
+The ledger keeps the strongest independent replay for every path.
+Catalog's 44 command inputs for 33 fixture IDs earn rung 1 even
+though the original fixture assertion fails. All seven admission
+and seven release entries now use the group results plus any
+stronger whole-crate replay. Of 45 [shared interfaces](SEAMS.tsv),
+39 have consumers and six remain published. The new page and
+buffer error records specify the handoff. The producer still owns
+the stream or invalid input until the consumer finishes.
+
+## Current checks
+
+Compiler 3214567e49a7 and Exact3 fa6a2bcc0b30 on macOS arm64.
+The combined K replay passed in 458.07 seconds at this merge.
+The columns count test executions in each of optimized native, sanitized native and
+Pilot, and calls in the release Wasm checks. Some groups exercise
+common code. These are not distinct Rust cases.
+
+| Group | Per backend | Wasm calls |
+|---|---:|---:|
+| parse | 262 | 1,137 |
+| catalog | 494 | 2,387 |
+| fix | 671 | 18,622 |
+| admission | 3,587 | 19,696 |
+| dev | 1,140 | 3,317 |
+| feedback | 1,653 | 5,677 |
+| release | 3,274 | 23,064 |
+| launch | 129 | 1,797 |
+| process | 96 | 5,301 |
+| manual | 108 | 273 |
+| Total | 11,414 | 81,271 |
+
+The [target check](joined-targets.json) joined all 262 sources.
+Each target verified 12,684 sites and kept 6,437 residual checks.
+Both consumers checked the 13 original records with 67 fields
+and the 21 additional records with 86 fields. The 55 tests in
+19 shared modules passed per backend. [EXPORTS.md](EXPORTS.md)
+gives the conventions for XcliTransferPage and XcliBufferError.
+The types-only module had zero mutation candidates.
+
+The [renamed runner](dev/oracle/runner-sweep.json) matched 618
+Rust cases using the joined native archive. The 39 runner tests
+refused 35 of 40 seeded faults. The complete dev check refused
+the other five. Its independent rerun with the input hashes
+enabled passed 1,140 tests per backend and 3,317 Wasm calls.
+
+### Paired Rust check
+
+The first installation failed at cli/src/ops/fmt.rs line 79 with
+E0433 for the type Loan. The lead now calls the admission install
+function so the formatter receives the same decoder as its own
+comparison. Both generated operation tables matched the Rust
+captures, 126,177 and 126,323 bytes. A new comparison of the
+unmodified suites had 200 matching named outcomes including the
+three stock failures and seven ignored cases. The check returned
+nonzero. The [root evidence](evidence.json) updates the integrated
+Lean result and paired suites. The manual vectors, adapter bypass
+checks, mutation tables and benchmarks retain their earlier runs.
+
+### Earlier evidence
+
+Before the ABI rename the [dev comparison](dev/evidence.json) refused 193 directed
+faults. Its 3,310 Wasm calls preceded seven extra spelling probes
+in the full group replay. The [web handoff](dev/web-peer.json)
+passed four tests per backend and four Wasm calls. The [root
+comparison](evidence.json) refused 25 K changes and eight adapter
+bypasses. Both generated tables matched Rust. The group replays,
+dev differential suite, target check and paired root comparison
+were run separately. The historical joined.json is from an older
+full sweep.
+
+| Unmodified Cargo suite | Rust pass / fail / ignored | K adapter pass / fail / ignored |
+|---|---|---|
+| exact-cli | 166 / 1 / 0 | 166 / 1 / 0 |
+| exact-session-verify --test cli | 24 / 2 / 7 | 24 / 2 / 7 |
+
+## What remains blocked
+
+* **Original tests.** The CLI persisted-state fixture expects
+  “The candidate failed the persisted-state compatibility check”.
+  Both binaries emit “The candidate failed the compatibility check”.
+  The verifier expects an action save declaration without the colon
+  in the Notes source. Its lost-clear expectation is 8 held, 0 false,
+  2 unknown. Both binaries report 9 held, 0 false, 1 unknown.
+  No test or fixture was changed.
+* **Platform coverage.** All eight Unix argument tests passed. The
+  ninth is Windows-only. Windows paths and confinement still need
+  verification. Dev also needs the complete TypeScript watch graph,
+  web session with prepared output and caches, resident publication
+  and signed Mac builds. No real simulator or GUI was launched.
+* **Catalog, admission and release.** Table diagnostics, debug escapes
+  and invalid schema panic text remain partial. Admission needs the
+  compiler graph, larger source maps, host diagnostics, overlay and
+  manifest error forms and the formatter. Release still requires
+  typed receipt and session operations, provider builds and toolchain
+  replies. See [NEEDS.md](NEEDS.md) for the consumer requests.
+* **Repository gate.** At 2eb275736a, `npm run check` passed the
+  seven budget categories, all 22 cap tests and issue format.
+  The wrapper reached the 60-second deadline during the reference
+  scan and reported “2 check(s) failed in 60.01s.” The standalone
+  scan passed 337 LLP documents and 2,549 references across 82,978
+  files with zero errors or unchecked links.
+* **Adoption.** Device ranking, simulated runner plans and HTTP
+  response writes regressed. Watch timings are inconclusive.
+  [Research](research.md) and [dev measurements](dev/research.md)
+  record controls, uncertainty, memory costs and follow-up proposals.
+  Astra 6.3, Fable and Neon seats remain open.
+
+## Vendor integrity
+
+The branch whitespace check flags a blank line at the end of codec,
+input and model in dev/vendor/location. All nine files match their
+upstream counterparts byte-for-byte. Their original endings are
+preserved as required. The remaining branch diff passes git diff
+--check.
+
+## Historical checkpoints
+
+The dated checkpoints and earlier section notes below retain failures,
+retries and previous compiler results. Their pending work and counts
+apply to those snapshots.
 
 ## December 15, 23:53 Pacific
 
@@ -403,16 +574,7 @@ locations after K rejects a record. See feedback/research.md for
 the limits of the measurements and the two equivalent incoming
 reader changes. This is not a shipping replacement.
 
-## File accounting
-
-| Rung | Rust files | Rust lines | Evidence |
-|---|---:|---:|---|
-| 0 | 2 | 471 | One incomplete platform replay and one failing fixture replay |
-| 1 | 1 | 343 | Partial build script |
-| 2 | 61 | 18,245 | Twenty-six complete sources, thirteen partial sources and twenty-two passing test files |
-| 3 | 0 | 0 | Three existing integration failures |
-| 4 | 0 | 0 | No independent review |
-| Total | 64 | 19,059 | Each original file appears in one group |
+## Earlier accounting notes
 
 The lead froze shared.lsrk, committed PLAN.md and GROUPS.tsv, mapped
 the public API in README.md, then ported manual, parse and parts of catalog and fix. All paths

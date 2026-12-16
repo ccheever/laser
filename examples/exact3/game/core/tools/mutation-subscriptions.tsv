@@ -1,0 +1,17 @@
+file	line	class	was	became	result	seconds	source
+subscriptions.lsrk	19	1	known	false	refused	3	if known: return 1
+subscriptions.lsrk	21	1	component==matrix	true	refused	2	if component==matrix: return 3
+subscriptions.lsrk	27	1	count>=owners.len	false	refused	3	if count>=owners.len: return request
+subscriptions.lsrk	28	1	>	>=	refused	2	if shape.len>history.len or names.len>history.len-shape.len: return request
+subscriptions.lsrk	28	1	>	>=	refused	2	if shape.len>history.len or names.len>history.len-shape.len: return request
+subscriptions.lsrk	28	1	shape.len>history.len or names.len>history.len-shape.len	false	refused	3	if shape.len>history.len or names.len>history.len-shape.len: return request
+subscriptions.lsrk	28	1	or	and	refused	3	if shape.len>history.len or names.len>history.len-shape.len: return request
+subscriptions.lsrk	30	1	!=	==	refused	3	if request.status!=0: return request
+subscriptions.lsrk	46	1	==	!=	refused	2	if route==0: continue
+subscriptions.lsrk	61	1	>=	>	SURVIVED	5	if i>=owners.len:
+subscriptions.lsrk	65	1	<	<=	refused	0	for j in pos+1..<owners.len:
+subscriptions.lsrk	76	1	tail.len>GD_NONE-owner.first or owner.first!=header.len or owner.labels>owner.first or owner.used<owner.first	false	refused	3	if tail.len>GD_NONE-owner.first or owner.first!=header.len or owner.labels>owner.first or owner.used<owner.first:
+subscriptions.lsrk	76	1	or	and	refused	3	if tail.len>GD_NONE-owner.first or owner.first!=header.len or owner.labels>owner.first or owner.used<owner.first:
+subscriptions.lsrk	76	1	tail.len>GD_NONE-owner.first or owner.first!=header.len or owner.labels>owner.first or owner.used<owner.first	true	refused	2	if tail.len>GD_NONE-owner.first or owner.first!=header.len or owner.labels>owner.first or owner.used<owner.first:
+subscriptions.lsrk	79	1	result.status==0	true	refused	2	if result.status==0:
+subscriptions.lsrk	79	1	result.status==0	false	refused	3	if result.status==0:

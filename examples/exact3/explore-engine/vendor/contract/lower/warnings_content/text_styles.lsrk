@@ -8,28 +8,33 @@ fn cl_wc_style_key(keys:Slice[u8],p:u32) -> bool:
   if size>keys.len-p-24: return false
   return base_validate(keys.tail(p+24).take(size))==as_u64(size)
 
-fn cl_wc_style_cmp(keys:Slice[u8],a,b:u32) -> i32:
+fn cl_wc_style_cmp(keys,query:Slice[u8],a,b:u32) -> i32:
   for i in 0..<5:
     let x=keys.read_u32_le(a+i*4)
-    let y=keys.read_u32_le(b+i*4)
+    let y=query.read_u32_le(b+i*4)
     if x<y: return -1
     if x>y: return 1
   let left=keys.tail(a+24).take(keys.read_u32_le(a+20))
-  let right=keys.tail(b+24).take(keys.read_u32_le(b+20))
+  let right=query.tail(b+24).take(query.read_u32_le(b+20))
   return base_compare(a:left,b:right)
 
 // Return rank in the high word and existing slot or absent in the low.
 // The index is private. Only cl_warnings_style_insert publishes a new row.
 pub fn cl_warnings_style_find(keys:Slice[u8],rows:Slice[u32],size,key:u32) -> u64:
   facets no_gc, fuel
-  if size>rows.len/2 or not cl_wc_style_key(keys:,p:key): return 0xffffffffffffffff
+  if key>keys.len: return 0xffffffffffffffff
+  return cl_warnings_style_lookup(keys:,rows:,size:,query:keys.tail(key))
+
+pub fn cl_warnings_style_lookup(keys:Slice[u8],rows:Slice[u32],size:u32,query:Slice[u8]) -> u64:
+  facets no_gc, fuel
+  if size>rows.len/2 or not cl_wc_style_key(keys:query,p:0): return 0xffffffffffffffff
   var lo:u32=0
   var hi=size
   while lo<hi:
     let mid=lo+(hi-lo)/2
     let at=rows[2*mid]
     if not cl_wc_style_key(keys:,p:at): return 0xffffffffffffffff
-    let cmp=cl_wc_style_cmp(keys:,a:at,b:key)
+    let cmp=cl_wc_style_cmp(keys:,query:,a:at,b:0)
     if cmp==0: return (as_u64(mid)<<32)|as_u64(rows[2*mid+1])
     if cmp<0: lo=mid+1
     else: hi=mid

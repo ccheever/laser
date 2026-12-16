@@ -20,5 +20,6 @@ table
 identity
 owners
 study
+serde
 api
 interface

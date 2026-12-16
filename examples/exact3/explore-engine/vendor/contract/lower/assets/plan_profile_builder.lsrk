@@ -1,0 +1,41 @@
+from "records.lsrk" import PlanTable, PlanText, PlanSession, PlanStrings, PlanProfilesRow
+from "builder.lsrk" import plan_strings_new, plan_builder_color_profile
+from "tables.lsrk" import plan_profiles_of, plan_profiles_read
+
+// Use the active builder once per accepted declaration. Intent has
+// already been selected by cl_assets_profile_intent.
+fn cl_assets_add_profile(edit tables: Arena[PlanTable], edit cells: Arena[u64], edit capacity: Arena[u32], edit pool: PlanStrings, edit spans: Arena[PlanText], edit text: Arena[u8], edit index: Arena[u32], name,src,chosen: Slice[u8]) -> u32:
+  facets fuel
+  if src.len==0: return CL_NONE
+  return plan_builder_color_profile(edit tables:,edit cells:,edit capacity:,edit pool:,edit spans:,edit text:,edit index:,name:,src:,intent: chosen)
+
+@export_abi
+pub fn cl_assets_plan_profile(state: Slice[u64], wide: bool, name,src,written,fallback: Slice[u8], edit handles: Slice[u32]) -> u32:
+  facets fuel
+  let intent=cl_assets_profile_intent(state)
+  if intent==CL_NONE or handles.len<3: return CL_NONE
+  if intent==0: return 0
+  if wide: return cl_assets_wide_profile(intent:,edit handles:)
+  var tables: Arena[PlanTable]=arena_new(0)
+  var cells: Arena[u64]=arena_new(0)
+  var capacity: Arena[u32]=arena_new(0)
+  if not cl_assets_plan_begin(edit tables:,edit cells:,edit capacity:): return CL_NONE
+  var session=PlanSession(last: 0)
+  var pool=plan_strings_new(edit session:)
+  var spans: Arena[PlanText]=arena_new(0)
+  var text: Arena[u8]=arena_new(0)
+  var index: Arena[u32]=arena_new(0)
+  var id=CL_NONE
+  if intent==3:
+    id=cl_assets_add_profile(edit tables:,edit cells:,edit capacity:,edit pool:,edit spans:,edit text:,edit index:,name:,src:,chosen: fallback)
+  else:
+    id=cl_assets_add_profile(edit tables:,edit cells:,edit capacity:,edit pool:,edit spans:,edit text:,edit index:,name:,src:,chosen: written)
+  let t=plan_profiles_of(tables)
+  if id>=t.rows: return CL_NONE
+  let row=plan_profiles_read(t:,cells:,data: b"",id:)
+  handles[0]=cl_assets_profile_ref(id: row.name,spans:,text:,name:,src:,written:,fallback:)
+  handles[1]=cl_assets_profile_ref(id: row.src,spans:,text:,name:,src:,written:,fallback:)
+  handles[2]=cl_assets_profile_ref(id: row.intent,spans:,text:,name:,src:,written:,fallback:)
+  for i in 0..<3:
+    if handles[i]==CL_NONE: return CL_NONE
+  return 1

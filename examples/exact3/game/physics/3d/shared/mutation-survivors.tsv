@@ -42,3 +42,6 @@ shared/flights.lsrk	76	>=	>	first limit	At equality the capacity is zero by subt
 shared/flights.lsrk	76	>=	>	second limit	At equality the capacity is zero by subtraction. A first endpoint over budget still takes the early return.
 shared/flights.lsrk	77	>	>=	equal advances	Either subtraction has the same operands when the two advances agree.
 shared/known.lsrk	10	2	3	known-directory pivot at 0210e3a1fa	The original search continues until the half-open interval is empty. The altered pivot stays in that interval and both branches shrink.
+shared/source_views.lsrk	34	<	<=	window length	At equality the conversion fits u32 and stores precisely the existing count.
+shared/source_views.lsrk	41	>	>=	start beyond slice	With start equal to the slice length every positive length exceeds the remainder. A zero length fails the minimum of four.
+shared/source_views.lsrk	41	<	<=	four-word header	An extent is at least twelve words even with zero vertices and faces. A length of four always returns the empty view.

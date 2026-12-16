@@ -67,6 +67,13 @@ fn main() {
         let mode = std::env::args().nth(1).unwrap();
         if mode == "control" {
             assert!(del_prior(1).unwrap());
+            assert_eq!(ad_window(4294967297).unwrap(),65536);
+            let mut document=AdDocument{size:4294967297,..Default::default()};
+            let mut text=[0;96];
+            assert_eq!(ad_document(7,true,0,1,&mut document,b"x",&mut text).unwrap(),16);
+            assert_eq!(&text[..document.error as usize],exact_delivery::Error::OversizedMetadata {
+                bytes:4294967297, limit:exact_delivery::host::BUNDLE_JSON_LIMIT
+            }.to_string().as_bytes());
             assert_eq!(ad_open(false, 0, b"", b"", b"", b"").unwrap(), 3);
             assert_eq!(
                 ad_step(2, true, 0, b"x", b"", b"", &mut [0; 32], &mut [0; 32]).unwrap(),

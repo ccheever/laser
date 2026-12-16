@@ -1,0 +1,108 @@
+from "safety.lsrk" import TeRunSafety, TeSafetyWord, te_word_append, te_safety, te_safety_at
+from "runs.lsrk" import TeBoxRange, te_box_enter, te_box_exit, te_run_containing
+from "shared.lsrk" import TeSpan
+
+owner TeEditProfile:
+	box_rows: Arena[TeBoxRange]=arena_new(0)
+	box_ends: Arena[TeEditIndex]=arena_new(0)
+	safety: Arena[TeRunSafety]=arena_new(0)
+	words: Arena[TeSafetyWord]=arena_new(0)
+	indices: Arena[TeSpan]=arena_new(0)
+	offsets: Arena[TeEditIndex]=arena_new(0)
+	columns: Arena[TeCellColumn]=arena_new(0)
+	slots: Arena[TeFlowSlot]=arena_new(0)
+	levels: Arena[TeLevelRow]=arena_new(0)
+	contexts: Arena[TeEditIndex]=arena_new(0)
+	parents: Arena[TeEditIndex]=arena_new(0)
+	runs: Arena[TeRunRange]=arena_new(0)
+	clusters: Arena[TeEditIndex]=arena_new(0)
+	cps: Arena[TeEditIndex]=arena_new(0)
+	breaks: Arena[TeBreakEntry]=arena_new(0)
+
+	fn cells(data: Slice[u32]) -> bool:
+		facets no_gc, fuel
+		if data.len%7!=0: return false
+		let n=data.len/7
+		for i in 0..<n:
+			let p=7*i
+			if not te_column_push(edit rows: columns, byte: data[p], limit: data[p+1], source_start: data[p+2], source_end: data[p+3], style: 0): return false
+			if not te_slots_append(edit rows: slots, byte: data[p], packed: data[p+4]): return false
+			let cls=tt_bidi_class(data[p+4])
+			if not te_level_add(edit rows: levels, original: cls, resolved: cls, level: data[p+5]): return false
+			if not contexts.push(TeEditIndex(value: data[p+6])): return false
+		return true
+
+	fn tables(ranges,starts,checkpoints,points,boxes: Slice[u32]) -> bool:
+		facets no_gc, fuel
+		if ranges.len%3!=0: return false
+		let n=ranges.len/3
+		for i in 0..<n:
+			if not te_run_add(edit rows: runs, start: ranges[3*i], end: ranges[3*i+1], run: ranges[3*i+2]): return false
+		for i in 0..<starts.len:
+			if not clusters.push(TeEditIndex(value: starts[i])): return false
+		for i in 0..<checkpoints.len:
+			if not cps.push(TeEditIndex(value: checkpoints[i])): return false
+		for i in 0..<points.len:
+			if not te_break_store(edit rows: breaks, byte: as_u64(points[i]), kind: 0, lookahead: i, restart: i): return false
+		if boxes.len%3!=0: return false
+		var top: u32=0xffffffff
+		for i in 0..<boxes.len/3:
+			let parent=boxes[3*i]
+			while top!=parent:
+				if top>=box_rows.len: return false
+				if not te_box_exit(edit rows: box_rows, top:, end: box_ends.at(top).value): return false
+				top=box_rows.at(top).parent
+			if not te_box_enter(edit rows: box_rows, top:, start: boxes[3*i+1], payload: i): return false
+			if not box_ends.push(TeEditIndex(value: boxes[3*i+2])): return false
+			if not parents.push(TeEditIndex(value: box_rows.at(i).parent)): return false
+			top=i
+		while top!=0xffffffff:
+			if not te_box_exit(edit rows: box_rows, top:, end: box_ends.at(top).value): return false
+			top=box_rows.at(top).parent
+		return true
+
+	// Cluster offsets refer to the logical order, including for RTL runs.
+	fn retain(tag: u32, packed: Slice[u64], bytes: Slice[u32]) -> bool:
+		facets no_gc, fuel
+		let id=safety.len
+		if id>=runs.len or tag>3: return false
+		if (tag==2 and packed.len!=1) or (tag==3 and packed.len<2): return false
+		let first=words.len
+		var bits: u64=0
+		if tag==2: bits=packed[0]
+		if tag==3:
+			for i in 0..<packed.len:
+				if not te_word_append(edit words:, bits: packed[i]): return false
+		let index=offsets.len
+		for i in 0..<bytes.len:
+			if not offsets.push(TeEditIndex(value: bytes[i])): return false
+		if not indices.push(TeSpan(start: index, count: bytes.len)): return false
+		return safety.push(te_safety(run: id, tag:, inline_bits: bits, first:, count: words.len-first))
+
+	fn parent(id: u32) -> u32:
+		if id>=box_rows.len: return 0xffffffff
+		return box_rows.at(id).parent
+
+	fn expand(origin,local,byte: u32, left: bool) -> i64:
+		facets no_gc, fuel
+		return te_edit_expand(columns:, slots:, runs:, clusters:, origin:, local:, byte:, left:)
+
+	fn checkpoint(text: Slice[u8], byte,committed: u32, normal: bool, edit dst: Slice[u32]) -> i64:
+		facets no_gc, fuel
+		let answer=te_edit_restart(columns:, slots:, levels:, runs:, cps:, breaks:, contexts:, parents:, text:, byte:, committed:, normal:, edit dst:)
+		if answer<0: return -1
+		let id=as_u32(answer)
+		if id>=safety.len: return -1
+		let r=runs.at(id)
+		if byte==r.start or byte==r.end: return answer
+		if te_run_containing(rows: runs, byte: as_u64(byte))!=id: return -1
+		let span=indices.at(id)
+		var lo: u32=0
+		var hi=span.count
+		while lo<hi:
+			let mid=lo+(hi-lo)/2
+			if offsets.at(span.start+mid).value<byte: lo=mid+1
+			else: hi=mid
+		if lo==span.count or offsets.at(span.start+lo).value!=byte: return -1
+		if not te_safety_at(words:, row: safety.at(id), idx: as_u64(lo)): return -1
+		return answer

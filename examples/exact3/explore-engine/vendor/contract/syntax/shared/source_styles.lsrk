@@ -1,0 +1,79 @@
+// Feed a constant style back through the same view continuation that
+// asked for the rows. Its uniqueness pass needs consecutive key bytes.
+// Borrow the unused document tail only after all expression writes.
+fn cs_source_style_finish(edit p: CsParser, tokens: Slice[u32], text: Slice[u8], edit x: CsEx, rows: Slice[u32], cells: Slice[u64], stack: Slice[u32], edit buf: Slice[u8], owner: CsRange, edit f, edit events, edit decl: Slice[u32], edit msg: Slice[u8], base: u32) -> bool:
+  let count=x.top-base
+  let start=x.tree.doc.bytes
+  var end=start
+  for i in 0..<count:
+    let key=cs_token_at(tokens:, idx: decl[i*3])
+    end=cs_bytes(edit dst: buf, pos: end, src: text.tail(key.text.start).take(key.text.end-key.text.start))
+    if end==CS_NONE:
+      let full=cs_ex_full(edit x:)
+      return false
+    decl[i]=end-start
+  var unused: FixedArray[u32,1]=fixed_new()
+  let done=cs_p_parse_style_vnext(edit p:, tokens:, text:, edit f:, edit rows: unused.as_mut_slice(), keys: decl.take(count), names: buf.tail(start).take(end-start), context: buf.tail(owner.start).take(owner.end-owner.start), edit dst: msg, edit events:)
+  if done.status==0: return true
+  if done.status==CS_VIEW_REPEAT:
+    let attr=stack[base+done.value]
+    let at=cs_ex_span(rows:, cells:, id: cs_ex_cell(rows:, cells:, id: attr, field: 2))
+    let error=cs_ex_fail(edit x:, code: CS_VIEW_REPEAT, at:, n: f[3])
+  else:
+    let full=cs_ex_full(edit x:)
+  return false
+
+fn cs_source_style(edit p: CsParser, tokens: Slice[u32], text: Slice[u8], edit x: CsEx, edit rows: Slice[u32], edit cells: Slice[u64], edit ranges: Slice[u32], edit kinds: Slice[u8], edit edges: Slice[u32], edit buf: Slice[u8], edit stack, edit side, edit events, edit decl: Slice[u32], edit msg: Slice[u8]) -> u32:
+  let head=p.pos
+  var h: FixedArray[u32,32]=fixed_new()
+  h[1]=head
+  h[10]=CS_NONE
+  let header=cs_p_parse_style_vnext(edit p:, tokens:, text:, edit f: h.as_mut_slice(), edit rows: decl, keys: stack.take(0), names: b"", context: b"", edit dst: msg, edit events:)
+  if header.status!=CS_VIEW_STYLE_ROWS: return cs_source_view_error(edit x:, tokens:, r: header, n: h[3])
+  if header.value!=0: return CS_NONE
+  let label=cs_ex_text(edit x:, edit ranges:, edit kinds:, edit edges:, edit buf:, value: msg.take(h[3]))
+  if label==CS_NONE: return CS_NONE
+  let owner=cs_tree_range(id: label, ranges:)
+  let base=x.top
+  var f: FixedArray[u32,32]=fixed_new()
+  while true:
+    let r=cs_p_parse_indented_style_rows_pub(edit p:, tokens:, text:, edit f: f.as_mut_slice(), edit rows: decl, keys: stack.take(0), names: b"", context: buf.tail(owner.start).take(owner.end-owner.start), edit dst: msg, edit events:)
+    if r.status==0: break
+    if r.status!=CS_VIEW_LITERAL: return cs_source_view_error(edit x:, tokens:, r:, n: f[3])
+    let before=x
+    var saved=p
+    if r.value==CS_P_DISCARD: saved=cs_p_discard_begin(edit p:)
+    while true:
+      let key=cs_p_literal_next(edit p:, tokens:, text:)
+      if key.status==CS_P_ATTR_END: break
+      if key.status!=0:
+        let n=cs_p_literal_expected(p:, tokens:, text:, context: buf.tail(owner.start).take(owner.end-owner.start), status: key.status, edit dst: msg)
+        return cs_ex_fail(edit x:, code: CS_VIEW_ATTR, at: cs_ex_token_span(tokens:, i: key.value), n:)
+      let first=p.pos
+      let expr=cs_source_value(edit p:, tokens:, text:, edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, edit buf:, edit stack:, edit side:, edit events:, edit msg:)
+      if expr==CS_NONE: return CS_NONE
+      let folded=cs_attr_number(edit p:, tokens:, text:, edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, edit side:, start: first, id: expr)
+      if folded==CS_NONE: return CS_NONE
+      let unit=cs_p_apply_physical_unit(edit p:, tokens:, text:, edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, edit buf:, id: folded)
+      if unit.status!=0 or x.status!=0: return CS_NONE
+      let id=unit.value
+      let at=cs_ex_span(rows:, cells:, id: as_u32(cells[rows[4*id+3]-1]))
+      var error=at
+      let check=cs_p_literal_resume(p:, tokens:, text:, context: buf.tail(owner.start).take(owner.end-owner.start), head: key.value, tag: cs_ex_tag(rows:, id:), value: id, index: x.top-base, bits: cells[rows[id*4+2]], at:, edit error:, edit dst: msg, edit attrs: decl)
+      if check.status==CS_P_UNQUOTED_UNIT: return cs_ex_fail(edit x:, code: 413, at: error, n: check.value)
+      if check.status==CS_P_NOT_LITERAL: return cs_ex_fail(edit x:, code: 414, at: error, n: check.value)
+      if check.status!=0: return cs_ex_full(edit x:)
+      if not cs_ex_log(edit x:, edit side:, kind: 1, a: key.value, b: p.pos-1, c: 0): return CS_NONE
+      let name=cs_ex_name(tokens:, text:, edit x:, edit ranges:, edit kinds:, edit edges:, edit buf:, i: key.value)
+      let site=cs_ex_pos(edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, span: cs_ex_token_span(tokens:, i: key.value))
+      let attr=cs_ex_row(edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, kind: 55, tag: 0, n: 4, a: name, b: id, c: site, d: 1, e: 0, g: 0)
+      if attr==CS_NONE or not cs_ex_push(edit x:, edit stk: stack, id: attr): return CS_NONE
+    if r.value==CS_P_DISCARD:
+      let restored=cs_p_discard_end(edit p:, saved:)
+      x=before
+  if not cs_source_style_finish(edit p:, tokens:, text:, edit x:, rows:, cells:, stack:, edit buf:, owner:, edit f: h.as_mut_slice(), edit events:, edit decl:, edit msg:, base:): return CS_NONE
+  let attrs=cs_ex_list(edit x:, edit ranges:, edit kinds:, edit edges:, edit stk: stack, mark: base)
+  let empty=cs_ex_ids(edit x:, edit ranges:, edit kinds:, edit edges:, ids: stack.take(0))
+  let name=cs_ex_name(tokens:, text:, edit x:, edit ranges:, edit kinds:, edit edges:, edit buf:, i: h[10])
+  let start=cs_ex_pos(edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, span: cs_ex_token_span(tokens:, i: head))
+  return cs_ex_row(edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, kind: 29, tag: 0, n: 6, a: name, b: CS_NONE, c: empty, d: attrs, e: empty, g: start)

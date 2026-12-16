@@ -1,0 +1,137 @@
+{
+  "inputs": {
+    "oracle/presentation.py": "1215305361a8b9871167fbdd9991d871daa43e62e2499164de23fcf76170d804",
+    "oracle/presentation.lsrk": "57b4eaaa73e7bfe715a651752b4114741b9989c6fda6c5ca5fa315b5adf2593f",
+    "oracle/presentation.jsonl": "17c8f03c802f85ecc9d5a7bc270d0b63ab4712820b977677acd8d792c321bd7c",
+    "oracle/cases.py": "21c10de9c203bf36c587982fdb8f9c25e4b67cc548d25ed1a88001bf3f6020fa",
+    "oracle/check.py": "908d024ffd3a88f1da17ddf33a6e7ca10077145d811015755f7cb7969a07563c",
+    "oracle/wasm.js": "5d1048d7a176856398f3f1350f045426bbd9c5e160a9c47d2cab5ca11e52901d"
+  },
+  "compiler": "laser 0.1.0 git=3214567e49a7c269f30b969994aa3e2fde1541a2 source=d0b691ae2ebf924be1a74f5bcc5bb5fd1ba437c63c4567e3c6c717d66f3be666",
+  "command": [
+    "kmutate",
+    "oracle/presentation.lsrk",
+    "--root",
+    ".",
+    "--jobs",
+    "1",
+    "--max",
+    "12",
+    "--seed",
+    "19",
+    "--fast",
+    "python3 -B oracle/presentation.py fast",
+    "--run",
+    "python3 -B oracle/presentation.py native"
+  ],
+  "rows": [
+    {
+      "file": "oracle/presentation.lsrk",
+      "line": "5",
+      "class": "1",
+      "was": "false",
+      "became": "true",
+      "result": "refused",
+      "source": "if row[0]==0: return false"
+    },
+    {
+      "file": "oracle/presentation.lsrk",
+      "line": "5",
+      "class": "1",
+      "was": "row[0]==0",
+      "became": "false",
+      "result": "refused",
+      "source": "if row[0]==0: return false"
+    },
+    {
+      "file": "oracle/presentation.lsrk",
+      "line": "6",
+      "class": "1",
+      "was": "rule!=3 and row[1]==0",
+      "became": "false",
+      "result": "refused",
+      "source": "if rule!=3 and row[1]==0: return false"
+    },
+    {
+      "file": "oracle/presentation.lsrk",
+      "line": "7",
+      "class": "1",
+      "was": "and",
+      "became": "or",
+      "result": "refused",
+      "source": "if rule!=5 and row[2]==0: return false"
+    },
+    {
+      "file": "oracle/presentation.lsrk",
+      "line": "7",
+      "class": "1",
+      "was": "!=",
+      "became": "==",
+      "result": "refused",
+      "source": "if rule!=5 and row[2]==0: return false"
+    },
+    {
+      "file": "oracle/presentation.lsrk",
+      "line": "12",
+      "class": "1",
+      "was": "false",
+      "became": "true",
+      "result": "refused",
+      "source": "if rule!=6 and (w==0 or h==0): return false"
+    },
+    {
+      "file": "oracle/presentation.lsrk",
+      "line": "13",
+      "class": "1",
+      "was": "<=",
+      "became": "<",
+      "result": "refused",
+      "source": "return rule==7 or (as_u64(x)+as_u64(w)<=402 and as_u64(y)+as_u64(h)<=874)"
+    },
+    {
+      "file": "oracle/presentation.lsrk",
+      "line": "18",
+      "class": "1",
+      "was": "rule!=2 and refused",
+      "became": "false",
+      "result": "refused",
+      "source": "if rule!=2 and refused: return false"
+    },
+    {
+      "file": "oracle/presentation.lsrk",
+      "line": "21",
+      "class": "1",
+      "was": "at_measure_shows(row: views.tail(i*19),rule:)",
+      "became": "true",
+      "result": "refused",
+      "source": "if at_measure_shows(row: views.tail(i*19),rule:): return true"
+    },
+    {
+      "file": "oracle/presentation.lsrk",
+      "line": "27",
+      "class": "1",
+      "was": "not",
+      "became": "(removed)",
+      "result": "refused",
+      "source": "if not at_measure_presented(revision:,refused:,views:,rule:):"
+    },
+    {
+      "file": "oracle/presentation.lsrk",
+      "line": "27",
+      "class": "1",
+      "was": "not at_measure_presented(revision:,refused:,views:,rule:)",
+      "became": "false",
+      "result": "refused",
+      "source": "if not at_measure_presented(revision:,refused:,views:,rule:):"
+    },
+    {
+      "file": "oracle/presentation.lsrk",
+      "line": "28",
+      "class": "1",
+      "was": "==",
+      "became": "!=",
+      "result": "refused",
+      "source": "if rule==8: return 0"
+    }
+  ]
+}

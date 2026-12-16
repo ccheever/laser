@@ -19,6 +19,12 @@ pub fn test_ses_history_joined_archive() -> bool:
     groups = json.loads(Path("../joined.json").read_text())["groups"]
     if "history" not in groups:
         groups.append("history")
+    providers = sys.argv[1:]==["providers"]
+    if providers:
+        groups=["archive","sources","history"]
+    else:
+        assert len(sys.argv)==1
+    output = home / ("providers.json" if providers else "joined.json")
     report = harness.report["joined"] = dict(groups=groups)
     harness.phase = "joined"
     run, laser = harness.run, harness.laser
@@ -27,6 +33,11 @@ pub fn test_ses_history_joined_archive() -> bool:
         try:
             os.chdir(home.parent)
             assemble(groups, dest, report)
+        except AssertionError as error:
+            # Preserve the failed attempt separately from validated builds.
+            report.update(ok=False, stage="assemble", error=str(error))
+            output.with_suffix(".failure.json").write_text(json.dumps(harness.report,indent=2)+"\n")
+            raise
         finally:
             os.chdir(home)
         report.pop("modules")
@@ -51,7 +62,7 @@ pub fn test_ses_history_joined_archive() -> bool:
         assert n==result["passed"]
         report.update(arms=result["arms"],passed=n,wasm=n)
         print(groups,n,"history cases",flush=True)
-    Path("joined.json").write_text(json.dumps(harness.report,indent=2)+"\n")
+    output.write_text(json.dumps(harness.report,indent=2)+"\n")
 
 
 if __name__=="__main__":

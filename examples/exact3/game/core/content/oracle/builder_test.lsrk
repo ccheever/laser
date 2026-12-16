@@ -1,0 +1,22 @@
+pub fn test_gc_content_build() -> bool:
+	facets fuel
+	var bank: FixedArray[u64,18]=fixed_new()
+	var assets: FixedArray[u64,7]=fixed_new()
+	var ends: FixedArray[u32,1]=fixed_new()
+	var buf: FixedArray[u8,128]=fixed_new()
+	var bytes: FixedArray[u8,128]=fixed_new()
+	var spare: FixedArray[u64,1]=fixed_new()
+	let empty=spare.as_slice().take(0)
+	let scratch=buf.as_mut_slice()
+	bank[1]=3
+	bank[10]=3
+	if gc_content_build_intern(edit nodes: bank.as_mut_slice(), names: empty, members: empty, text: b"", edit ends: ends.as_mut_slice(), edit scratch:)!=0: return false
+	bank[9]=4
+	bank[10]=0
+	if gc_content_build_intern(edit nodes: bank.as_mut_slice(), names: empty, members: empty, text: b"", edit ends: ends.as_mut_slice(), edit scratch:)!=1: return false
+	let header=GcAuthoringDescription(format: 2, hz: 60, chance: 7)
+	assets[1]=4
+	assets[2]=1
+	assets[6]=37
+	let n=gc_content_build_export(header:, lists: empty, columns: empty, tools: empty, nodes: empty, members: empty, names: empty, edit assets: assets.as_mut_slice(), text: b"", edit scratch:, edit dst: bytes.as_mut_slice())
+	return n==66 and bytes[4]==60 and bytes[32]==1 and bytes[40]==4 and bytes[41]==1 and bytes[54]==37

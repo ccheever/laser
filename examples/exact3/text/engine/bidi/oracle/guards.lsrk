@@ -1,0 +1,197 @@
+// Some(255) is legal for a hyphen. Keep it distinct from X9 removal.
+@export_abi
+fn test_te_guards_hyphen_limit() -> bool:
+	facets no_gc, fuel
+	var q: FixedArray[u32,21]=fixed_new()
+	var cells: Arena[u32]=arena_new(0)
+	var order: Arena[u32]=arena_new(0)
+	if not te_visual_reserve(edit cells:, count: 1): return false
+	for l in 254..<256:
+		if not te_visual_begin(edit q: q.as_mut_slice(), start: 0, count: 1, base: 0, hyphen: 0, level: l): return false
+		if te_visual_step(edit q: q.as_mut_slice(), edit cells:, edit order:, cls: TT_BC_L, source: 0)!=1: return false
+		if cells.at(0)==255 or te_visual_value(cells.at(0))!=l: return false
+	return true
+
+// PDF cannot pop an embedding through an overflowed LRI. Once PDI
+// closes the isolate the same PDF must pop the level-125 embedding.
+@export_abi
+fn test_te_guards_pdf() -> bool:
+	facets no_gc, fuel
+	var q: FixedArray[u32,68]=fixed_new()
+	var stack: Arena[TeBidiStatus]=arena_new(0)
+	for i in 0..<62:
+		let _=te_embed(edit q: q.as_mut_slice(), edit stack:, base: 0, cp: 0x202a, first: 255, checkpoints: false)
+		let _=te_embed(edit q: q.as_mut_slice(), edit stack:, base: 0, cp: 0x202b, first: 255, checkpoints: false)
+	let _=te_embed(edit q: q.as_mut_slice(), edit stack:, base: 0, cp: 0x2066, first: 255, checkpoints: false)
+	if q[0]!=1: return false
+	let _=te_embed(edit q: q.as_mut_slice(), edit stack:, base: 0, cp: 0x202c, first: 255, checkpoints: false)
+	let pdi=te_embed(edit q: q.as_mut_slice(), edit stack:, base: 0, cp: 0x2069, first: 255, checkpoints: false)
+	if q[0]!=0 or (pdi&255)!=125: return false
+	let _=te_embed(edit q: q.as_mut_slice(), edit stack:, base: 0, cp: 0x202c, first: 255, checkpoints: false)
+	return stack.at(stack.len-1).level==124
+
+// Hold UAX admission fixed to expose each CSS override, including the
+// DEL boundary where ordinary UAX history can hide is_ascii_punctuation.
+@export_abi
+fn test_te_guards_punctuation() -> bool:
+	facets no_gc, fuel
+	var row: FixedArray[u32,12]=fixed_new()
+	row[0]=47
+	row[6]=1
+	for cp in 0..<128:
+		row[1]=cp
+		if cp>=65 and cp<91 or cp>=97 and cp<123:
+			if te_css_decide(row.as_slice())!=4: return false
+	row[1]=62
+	for cp in 126..<129:
+		row[0]=cp
+		if (te_css_decide(row.as_slice())==4)!=(cp==126): return false
+	row[0]=0x6f22
+	row[6]=0
+	row[9]=1
+	var kana: FixedArray[u32,14]=fixed_new()
+	kana[0]=0x30fb
+	kana[1]=0xff1a
+	kana[2]=0xff1b
+	kana[3]=0xff65
+	kana[4]=0x203c
+	kana[5]=0x2047
+	kana[6]=0x2048
+	kana[7]=0x2049
+	kana[8]=0xff01
+	kana[9]=0xff1f
+	kana[10]=0x00b0
+	kana[11]=0xfe6a
+	kana[12]=0xff05
+	kana[13]=0x00a2
+	for i in 0..<14:
+		row[1]=kana[i]
+		if (te_css_decide(row.as_slice())==0)!=(i!=13): return false
+	return true
+
+@export_abi
+fn test_te_guards_stream_loans() -> bool:
+	facets no_gc, fuel
+	let cfg=te_css_policy(white: 0, line: 0, word: 0, overflow: 0, lang: 0)
+	var buf: FixedArray[u32,9]=fixed_new()
+	var words: Arena[u64]=arena_new(0)
+	var x=te_stream_new(1)
+	if te_stream_read(edit x:, input: b"ab", ahead: b"a", words:, config: cfg, edit result: buf.as_mut_slice())!=-1: return false
+	if te_stream_read(edit x:, input: b"a", ahead: b"ab", words:, config: cfg, edit result: buf.as_mut_slice())!=-1: return false
+	if te_stream_read(edit x:, input: b"", ahead: b"a", words:, config: cfg, edit result: buf.as_mut_slice())!=2: return false
+	if x.cursor!=0 or x.scan!=1: return false
+	if te_stream_read(edit x:, input: b"\xff", ahead: b"", words:, config: cfg, edit result: buf.as_mut_slice())!=-1: return false
+	return te_stream_read(edit x:, input: b"a", ahead: b"", words:, config: cfg, edit result: buf.as_mut_slice())==1 and buf[0]==1 and buf[1]==3
+
+@export_abi
+fn test_te_guards_page_schedule() -> bool:
+	facets no_gc, fuel
+	var p=TeBidiPages(scanned: 0, eligible: 0, count: 0, marked: 0, total: 0, charges: 0)
+	var j=te_resolve(text: b"a", requested: 1, restart: 255, want: false, compact: false)
+	j.size=3
+	if not te_bidi_scan(edit pages: p, edit j:, text: b"a"): return false
+	if p.scanned!=1 or j.ascii!=1: return false
+	// Ineligible pages defer decoding to the charged poll.
+	if not te_bidi_scan(edit pages: p, edit j:, text: b"\xffa"): return false
+	if j.ascii!=0 or p.scanned!=0 or j.phase!=2: return false
+	j=te_resolve(text: b"abc", requested: 0, restart: 255, want: false, compact: false)
+	p.eligible=1
+	if not te_bidi_scan(edit pages: p, edit j:, text: b"abc") or j.phase!=22: return false
+	var rows: Arena[TeLevelRow]=arena_new(0)
+	var stack: Arena[TeBidiStatus]=arena_new(0)
+	var emb: FixedArray[u32,68]=fixed_new()
+	var points: Arena[TeBidiPoint]=arena_new(0)
+	var w=te_schedule(true)
+	w.steps=255
+	if te_bidi_page(text: b"abc", edit pages: p, edit j:, edit w:, edit rows:, edit stack:, edit emb: emb.as_mut_slice(), edit points:)!=1: return false
+	if w.steps!=2 or p.count!=0: return false
+	if te_bidi_page(text: b"abc", edit pages: p, edit j:, edit w:, edit rows:, edit stack:, edit emb: emb.as_mut_slice(), edit points:)!=0: return false
+	return w.steps==4 and p.marked==0 and p.count==3
+
+// Two overflowed isolates map to the same PDI run. The two paragraph
+// separators force distinct runs for the initiators. See te_limits.
+@export_abi
+fn test_te_guards_visited_mate() -> bool:
+	facets no_gc, fuel
+	let text=b"\xe2\x80\xab\xe2\x80\xab\xe2\x80\xab\xe2\x80\xab\xe2\x80\xab\xe2\x80\xab\xe2\x80\xab\xe2\x80\xab\xe2\x80\xab\xe2\x80\xab\xe2\x80\xab\xe2\x80\xab\xe2\x80\xab\xe2\x80\xab\xe2\x80\xab\xe2\x80\xab\xe2\x80\xab\xe2\x80\xab\xe2\x80\xab\xe2\x80\xab\xe2\x80\xab\xe2\x80\xab\xe2\x80\xab\xe2\x80\xab\xe2\x80\xab\xe2\x80\xab\xe2\x80\xab\xe2\x80\xab\xe2\x80\xab\xe2\x80\xab\xe2\x80\xab\xe2\x80\xab\xe2\x80\xab\xe2\x80\xab\xe2\x80\xab\xe2\x80\xab\xe2\x80\xab\xe2\x80\xab\xe2\x80\xab\xe2\x80\xab\xe2\x80\xab\xe2\x80\xab\xe2\x80\xab\xe2\x80\xab\xe2\x80\xab\xe2\x80\xab\xe2\x80\xab\xe2\x80\xab\xe2\x80\xab\xe2\x80\xab\xe2\x80\xab\xe2\x80\xab\xe2\x80\xab\xe2\x80\xab\xe2\x80\xab\xe2\x80\xab\xe2\x80\xab\xe2\x80\xab\xe2\x80\xab\xe2\x80\xab\xe2\x80\xab\xe2\x80\xab\xe2\x80\xab\xe2\x81\xa7\x0a\xe2\x81\xa7\x0a\xe2\x81\xa9\xe2\x81\xa9"
+	var j=te_resolve(text:, requested: 0, restart: 255, want: false, compact: false)
+	var w=te_schedule(true)
+	var cells: Arena[TeBidiCell]=arena_new(0)
+	var rows: Arena[TeLevelRow]=arena_new(0)
+	var links: Arena[TeIsolateLink]=arena_new(0)
+	var stack: Arena[TeBidiStatus]=arena_new(0)
+	var emb: FixedArray[u32,68]=fixed_new()
+	var active: Arena[u32]=arena_new(0)
+	var runs: Arena[TeBidiRun]=arena_new(0)
+	var seq: Arena[TeSeqRow]=arena_new(0)
+	var q: FixedArray[u32,16]=fixed_new()
+	var marks: Arena[u32]=arena_new(0)
+	var points: Arena[TeBidiPoint]=arena_new(0)
+	var polls: u32=0
+	while true:
+		let status=te_bidi_poll(text:, edit j:, edit w:, edit cells:, edit rows:, edit links:, edit stack:, edit emb: emb.as_mut_slice(), edit active:, edit runs:, edit seq:, edit q: q.as_mut_slice(), edit marks:, edit points:)
+		if status==0: break
+		if status!=1 or polls>=3: return false
+		polls+=1
+	return w.steps==164 and rows.len==69 and rows.at(68).level==125
+
+@export_abi
+fn test_te_guards_css_bounds() -> bool:
+	facets no_gc, fuel
+	var visible: Arena[TeCssCell]=arena_new(0)
+	var map: Arena[TeProjectedByte]=arena_new(0)
+	var j=te_css_new()
+	var w=te_schedule(false)
+	var m=te_css_map(0)
+	m.ascii=0
+	var request: FixedArray[u32,4]=fixed_new()
+	let config=te_css_policy(white: 0, line: 0, word: 0, overflow: 0, lang: 92)
+	if not te_css_text(text: b"\xc3\xa9", config:, edit visible:, edit map:): return false
+	if te_for_flow(edit j:, edit w:, m:, visible:, map:, edit request: request.as_mut_slice())!=0: return false
+	var clusters: Arena[u32]=arena_new(0)
+	if not clusters.push(1): return false
+	var tokens: Arena[TeToken]=arena_new(0)
+	var words: Arena[u64]=arena_new(0)
+	var states: Arena[TeBreakState]=arena_new(0)
+	var state=te_break_new()
+	var look=state
+	var found: Arena[TeBreakEntry]=arena_new(0)
+	if te_css_at(visible:, map:, words:, tokens:, byte: 0, i: 0, state:, edit look:)!=5: return false
+	if te_css_at(visible:, map:, words:, tokens:, byte: 1, i: 0, state:, edit look:)!=5: return false
+	if te_tailored(edit j:, edit w:, visible:, map:, clusters:, words:, edit tokens:, edit state:, edit states:, edit found:, charges: 1)!=-1: return false
+	if te_css_token(tokens:, i: 0, distance: 1).cls!=TE_ABSENT: return false
+	if te_css_token(tokens:, i: 1, distance: 0).cls!=TE_ABSENT: return false
+	if te_css_text(text: b"b", config:, edit visible:, edit map:): return false
+	if not te_break_store(edit rows: found, byte: 2, kind: 1, lookahead: 1, restart: 0): return false
+	if not te_css_end(edit dst: found, size: 2): return false
+	if not te_css_end(edit dst: found, size: 1): return false
+	return found.len==1 and found.at(0).kind==1 and found.at(0).restart==0
+
+// A single W6 visit distinguishes either repeated W4 or repeated W5
+// without waiting for a nonterminating mutant to finish the sequence.
+@export_abi
+fn test_te_phase_single() -> bool:
+	facets no_gc, fuel
+	var cells: Arena[TeSeqRow]=arena_new(0)
+	var q: FixedArray[u32,16]=fixed_new()
+	for i in 0..<3:
+		if not cells.push(TeSeqRow(index: i, cls: TT_BC_ES, original: TT_BC_ES, cp: 43, outer: 0, close: 0)): return false
+	q[0]=5
+	q[1]=1
+	if te_seq_run(edit q: q.as_mut_slice(), edit t: cells, count: 3, budget: 1)!=1: return false
+	return q[1]==2 and cells.at(1).cls==TT_BC_ON
+
+@export_abi
+fn test_te_guards_seq_refusals() -> bool:
+	facets no_gc, fuel
+	var q: FixedArray[u32,16]=fixed_new()
+	var seq: Arena[TeSeqRow]=arena_new(0)
+	var w=te_schedule(true)
+	if te_seq_poll(edit q: q.as_mut_slice(), edit seq:, count: 1, edit w:)!=-2: return false
+	if w.pending!=0 or w.steps!=0: return false
+	var rows: Arena[TeLevelRow]=arena_new(0)
+	if not te_level_add(edit rows:, original: TT_BC_L, resolved: TT_BC_L, level: 255): return false
+	let item=TeSeqRow(index: 0, cls: TT_BC_L, original: TT_BC_L, cp: 97, outer: 0, close: 0)
+	if te_seq_scatter(edit rows:, item:, base: 0): return false
+	if not te_level_resolve(edit rows:, index: 0, resolved: TT_BC_L, level: 0): return false
+	return te_seq_scatter(edit rows:, item:, base: 0)

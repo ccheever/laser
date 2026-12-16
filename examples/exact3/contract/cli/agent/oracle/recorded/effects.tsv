@@ -1,36 +1,36 @@
 file	line	class	was	became	result	seconds	source
-effects.lsrk	8	1	scan.len<96	true	refused	2	if scan.len<96: return -2
+effects.lsrk	8	1	scan.len<96	true	refused	1	if scan.len<96: return -2
 effects.lsrk	8	1	scan.len<96	false	refused	2	if scan.len<96: return -2
-effects.lsrk	8	1	<	<=	refused	2	if scan.len<96: return -2
+effects.lsrk	8	1	<	<=	refused	1	if scan.len<96: return -2
 effects.lsrk	8	2	-	+	refused	1	if scan.len<96: return -2
 effects.lsrk	8	3	2	3	refused	1	if scan.len<96: return -2
-effects.lsrk	8	3	96	95	refused	3	if scan.len<96: return -2
+effects.lsrk	8	3	96	95	refused	1	if scan.len<96: return -2
 effects.lsrk	8	3	96	97	refused	2	if scan.len<96: return -2
 effects.lsrk	8	3	2	1	refused	2	if scan.len<96: return -2
 effects.lsrk	9	1	<	<=	refused	1	for i in 0..<4:
-effects.lsrk	9	3	4	3	refused	2	for i in 0..<4:
+effects.lsrk	9	3	4	3	refused	1	for i in 0..<4:
 effects.lsrk	9	3	4	5	refused	1	for i in 0..<4:
 effects.lsrk	10	2	+	-	refused	1	scan[92+i]=as_u8((index>>(i*8))&255)
 effects.lsrk	10	2	&	|	refused	2	scan[92+i]=as_u8((index>>(i*8))&255)
-effects.lsrk	10	2	>>	<<	refused	1	scan[92+i]=as_u8((index>>(i*8))&255)
+effects.lsrk	10	2	>>	<<	refused	2	scan[92+i]=as_u8((index>>(i*8))&255)
 effects.lsrk	10	3	255	256	refused	2	scan[92+i]=as_u8((index>>(i*8))&255)
-effects.lsrk	10	3	8	9	refused	2	scan[92+i]=as_u8((index>>(i*8))&255)
-effects.lsrk	10	3	92	91	refused	2	scan[92+i]=as_u8((index>>(i*8))&255)
-effects.lsrk	10	3	8	7	refused	2	scan[92+i]=as_u8((index>>(i*8))&255)
+effects.lsrk	10	3	8	9	refused	1	scan[92+i]=as_u8((index>>(i*8))&255)
+effects.lsrk	10	3	92	91	refused	1	scan[92+i]=as_u8((index>>(i*8))&255)
+effects.lsrk	10	3	8	7	refused	1	scan[92+i]=as_u8((index>>(i*8))&255)
 effects.lsrk	10	3	255	254	refused	1	scan[92+i]=as_u8((index>>(i*8))&255)
 effects.lsrk	10	3	92	93	refused	1	scan[92+i]=as_u8((index>>(i*8))&255)
-effects.lsrk	11	3	1	0	refused	1	var d: FixedArray[u8, 1]=fixed_new()
-effects.lsrk	11	3	1	2	SURVIVED	2	var d: FixedArray[u8, 1]=fixed_new()
-effects.lsrk	12	3	1	2	SURVIVED	2	var w: FixedArray[u32, 1]=fixed_new()
-effects.lsrk	12	3	1	0	refused	1	var w: FixedArray[u32, 1]=fixed_new()
+effects.lsrk	11	3	1	0	refused	0	var d: FixedArray[u8, 1]=fixed_new()
+effects.lsrk	11	3	1	2	SURVIVED	8	var d: FixedArray[u8, 1]=fixed_new()
+effects.lsrk	12	3	1	2	SURVIVED	7	var w: FixedArray[u32, 1]=fixed_new()
+effects.lsrk	12	3	1	0	refused	2	var w: FixedArray[u32, 1]=fixed_new()
 effects.lsrk	13	3	1	0	refused	2	let n=pa_scans(op: 1, s: scan, edit d: d.as_mut_slice(), edit w: w.as_mut_slice())
-effects.lsrk	13	3	1	2	refused	2	let n=pa_scans(op: 1, s: scan, edit d: d.as_mut_slice(), edit w: w.as_mut_slice())
-effects.lsrk	14	1	n!=1	false	refused	2	if n!=1: return -2
-effects.lsrk	14	1	n!=1	true	refused	2	if n!=1: return -2
-effects.lsrk	14	1	!=	==	refused	2	if n!=1: return -2
+effects.lsrk	13	3	1	2	refused	1	let n=pa_scans(op: 1, s: scan, edit d: d.as_mut_slice(), edit w: w.as_mut_slice())
+effects.lsrk	14	1	n!=1	false	refused	1	if n!=1: return -2
+effects.lsrk	14	1	n!=1	true	refused	1	if n!=1: return -2
+effects.lsrk	14	1	!=	==	refused	1	if n!=1: return -2
 effects.lsrk	14	2	-	+	refused	1	if n!=1: return -2
-effects.lsrk	14	3	2	3	refused	2	if n!=1: return -2
+effects.lsrk	14	3	2	3	refused	1	if n!=1: return -2
 effects.lsrk	14	3	2	1	refused	1	if n!=1: return -2
 effects.lsrk	14	3	1	2	refused	1	if n!=1: return -2
-effects.lsrk	14	3	1	0	refused	2	if n!=1: return -2
+effects.lsrk	14	3	1	0	refused	1	if n!=1: return -2
 effects.lsrk	15	3	0	1	refused	2	return as_i64(d[0])

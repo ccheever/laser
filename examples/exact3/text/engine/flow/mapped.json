@@ -1,0 +1,29 @@
+{
+  "ok": true,
+  "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "commands": [
+    "$LASER --version",
+    "$LASER test mapped_sources_test.lsrk --target=native64 --native-timeout-ms 3600000 --json",
+    "$LASER verify mapped_sources_test.lsrk --target=native64 --lean --json",
+    "$LASER verify mapped_sources_test.lsrk --target=wasm32 --lean --json",
+    "$LASER build mapped_sources_test.lsrk --target=wasm32 --lean --release -o replay.wasm",
+    "node wasm.mjs"
+  ],
+  "passed_per_arm": 2,
+  "sha256": {
+    "shared.lsrk": "2629930db772add5220f78b6e9ef71854e52c7aff0ce3e4db29a33b898ee92db",
+    "columns.lsrk": "bbeed14fb80923d88e51cb971022064b517a517b2ebc9df03321700f957e9eeb",
+    "item_rows.lsrk": "8cb588fa4d62e22986d7e32a8091e90c78685e0731e1de790655abf8dfcfb461",
+    "mapped_sources.lsrk": "2b310bbf379f2eca9b935fae0d69f4efe70951579d682eecabfaf2955d4f4341",
+    "mapped_sources_test.lsrk": "a8c1345d50c5f1d47a006ee5fb8303b763758c79479e4b9e156b6854c8678572"
+  },
+  "native64": {
+    "approved": 6,
+    "residual": 0
+  },
+  "wasm32": {
+    "approved": 6,
+    "residual": 0
+  },
+  "wasm": 2
+}

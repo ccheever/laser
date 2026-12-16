@@ -1,0 +1,23 @@
+pub fn test_ses_driver_modified() -> bool:
+	var tap=ses_driver_event(tag: 0,press: true,modified: true,append: false,arg: b"")
+	if tap.op!=10 or tap.flags!=3: return false
+	tap=ses_driver_event(tag: 0,press: true,modified: false,append: false,arg: b"")
+	if tap.op!=3 or tap.flags!=1: return false
+	if not ses_driver_replied(edit event: tap,success: true,node: 19) or tap.op!=5 or tap.node!=19: return false
+	var field=ses_driver_event(tag: 16,press: false,modified: true,append: false,arg: b"")
+	if field.flags!=2 or field.op!=3: return false
+	if not ses_driver_replied(edit event: field,success: true,node: 7) or field.op!=6: return false
+	field=ses_driver_event(tag: 16,press: false,modified: true,append: true,arg: b"")
+	if field.flags!=6 or field.op!=3: return false
+	return ses_driver_replied(edit event: field,success: true,node: 7) and field.op==4
+
+pub fn test_ses_driver_uncommitted() -> bool:
+	var dst: FixedArray[u8,1]=fixed_new()
+	var ends: FixedArray[u32,1]=fixed_new()
+	ends[0]=1
+	var names=SesDriverNames(used: 1,count: 1,loaded: 0)
+	if ses_driver_suggest(names:,target: b"a",bytes: b"a",ends: ends.as_slice(),edit dst: dst.as_mut_slice())!= -2: return false
+	names.loaded=1
+	if ses_driver_suggest(names:,target: b"a",bytes: b"",ends: ends.as_slice(),edit dst: dst.as_mut_slice())!= -2: return false
+	if ses_driver_suggest(names:,target: b"a",bytes: b"a",ends: ends.as_slice().take(0),edit dst: dst.as_mut_slice())!= -2: return false
+	return ses_driver_suggest(names:,target: b"a",bytes: b"a",ends: ends.as_slice(),edit dst: dst.as_mut_slice())==1 and dst[0]==97

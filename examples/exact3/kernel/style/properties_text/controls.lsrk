@@ -1,3 +1,6 @@
+from "api.lsrk" import ks_control_default_size, ks_control_metric_lookup
+from "types.lsrk" import KsSpan, KsChoice
+
 @export_abi
 fn ks_pt_control(node: u32,kind,role: Slice[u8],present: bool) -> u32:
 	return sc_control(node:,kind:,role:,has_value: present)
@@ -46,12 +49,14 @@ fn ks_pt_number(s: Slice[u8],fallback: f64) -> f64:
 	return f64_from_bits(v.bits)
 
 @export_abi
-fn ks_pt_range(low,high,step: Slice[u8],edit dst: Slice[f64]) -> bool:
+fn ks_pt_range(low,high,step: Slice[u8],positiveTie: bool,edit dst: Slice[f64]) -> bool:
 	if dst.len<3: return false
 	let a=ks_pt_number(s: low,fallback: 0.0)
 	var b=ks_pt_number(s: high,fallback: 100.0)
 	if b<a: b=a
-	else if b==a: b=f64_from_bits(f64_to_bits(a)&f64_to_bits(b))
+	else if b==a:
+		if positiveTie: b=f64_from_bits(f64_to_bits(a)&f64_to_bits(b))
+		else: b=a
 	dst[0]=a
 	dst[1]=b
 	let t=sc_trim(step)
@@ -118,3 +123,31 @@ fn ks_pt_limit(s: Slice[u8],limit: u64) -> u32:
 		if used>limit: break
 		p=as_u32(v>>32)
 	return p
+
+// The host lends the current column. The common provider selects
+// both schema rows and resolves any missing or em-based values.
+@export_abi
+pub fn ks_control_default_control_size(kind,column: u32,em: f32) -> u64:
+	if column>=6: return ~as_u64(0)
+	return ks_control_default_size(kind:,stored: column,neutral: false,em:)
+
+@export_abi
+pub fn ks_control_limit_text(s: Slice[u8],limit: u64) -> KsSpan:
+	facets fuel
+	return KsSpan(first: 0,count: ks_pt_limit(s:,limit:))
+
+// The output pair owns value at slot zero and label at slot one.
+// Refusal publishes no handle and leaves both slots untouched.
+@export_abi
+pub fn ks_control_choice_copy(view: u32,disabled: bool,value,label: Slice[u8],edit a: Slice[u8],edit b: Slice[u8]) -> KsChoice:
+	let invalid=KsChoice(view: 0,value: SC_NONE,label: SC_NONE,disabled: 0)
+	if a.len<value.len or b.len<label.len: return invalid
+	if not num_utf8(value) or not num_utf8(label): return invalid
+	for i in 0..<value.len: a[i]=value[i]
+	for i in 0..<label.len: b[i]=label[i]
+	return KsChoice(view:,value: 0,label: 1,disabled: sc_flag(on: disabled,mask: 1))
+
+@export_abi
+pub fn ks_control_text_maxlength(tag,kind: Slice[u8],hasType: bool,limit: i64,maxIndex: u64) -> i64:
+	if not hasType: return ks_pt_maxlength(tag:,kind: b"text",limit:,maxIndex:)
+	return ks_pt_maxlength(tag:,kind:,limit:,maxIndex:)

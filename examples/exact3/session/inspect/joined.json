@@ -8,53 +8,261 @@
     "transport",
     "jobs",
     "editing",
+    "selection",
+    "history",
+    "resident",
+    "host_edits",
+    "hosting",
+    "origin",
+    "launch",
+    "driver",
     "inspect"
   ],
   "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
   "commands": [
     "$LASER --version",
-    "$LASER verify session.lsrk --target=native64 --lean --json",
-    "$LASER verify session.lsrk --target=wasm32 --lean --json",
-    "$LASER build session.lsrk --lean --release --emit-abi . --static-lib libsession.a",
-    "$LASER build session.lsrk --lean --release --target=wasm32 -o session.wasm",
-    "$LASER test suite.lsrk --pilot-fuel 300000000 --json",
-    "$LASER build suite.lsrk --lean --release --target=wasm32 -o suite.wasm",
-    "node $GROUP/oracle/wasm.js suite.wasm"
+    "$LASER verify session.lsrk --target=native64 --lean --json"
   ],
+  "staged_providers": {
+    "checks/vendor/contract/syntax/members/test_steps.lsrk": {
+      "committed": "ad5c5bd0e24d9226528a2ead84413d3cfe32759d73b89edefe368a21b1852dcf",
+      "staged": "1f6a1d93e91b4857e17c0b14dd7fdab236f301af93593306f5afa34fa221a589"
+    },
+    "editing/vendor/forma/edit/packet.lsrk": {
+      "committed": "6ddaf3223a07e14e1ee7ca2bf32b08da68f828a4ee8d8b5ed5ebd21808ff2a5c",
+      "staged": "f0308db48dbdf63605e72a5095ed3c9c867b4d63c95b16a18f25a22db19c5ff4"
+    },
+    "editing/vendor/forma/edit/roles.lsrk": {
+      "committed": "4827cc039e7433cabd5a79eaf74b255f61a5b7273fd7f74f3c70b36fdfb3fe48",
+      "staged": "7a1b5cc6cf1e86f6c69f8960780f7ae2937a712a2a916fa5bbe8947423a06329"
+    },
+    "editing/vendor/forma/edit/declarations.lsrk": {
+      "committed": "3ad0f9fd4a31737fa6ff7ce38d47f59a47edd825e03b1637c81b6a2b94ca42a0",
+      "staged": "13c677376a39f50270546531f9cde55a1b2bd801be1ee1d8da1f924746fb96a6"
+    }
+  },
+  "qualified": [
+    "hosting SesHostOffer",
+    "hosting ses_host_link"
+  ],
+  "shared_providers": {
+    "contract/shared.lsrk": "editing/vendor/contract/cli/shared.lsrk",
+    "host/writer.lsrk": "selection/closure/writer.lsrk",
+    "host/identity.lsrk": "selection/closure/identity.lsrk",
+    "host/model.lsrk": "hosting/joined/model.lsrk",
+    "host/lib.lsrk": "hosting/joined/lib.lsrk",
+    "host/selection.lsrk": "hosting/joined/selection.lsrk"
+  },
   "inputs": {
     "abandoned.lsrk": "c36f78a4881a1b5de6293fcd9c56939caf77b039a48a02a0c5bbfe2faf14c06c",
-    "board.lsrk": "bd313ac48a9adbf2ddea799a9321ac126f9c3e88c582129541c369d23602c9d0",
+    "app_startup.lsrk": "4496bf5b462b34eb85d187593cb1440cb1af33b6504f413b7b0afcb042434333",
     "borrows.lsrk": "e84f9d5851d92cbcf8703bf3ced3ebaaaa0636d70607549059114c681e7430d3",
+    "calls.lsrk": "e16e7ed34689d9c28c2a96bdeab6d02884fdf1e8992743c82b376bb3c4d94283",
+    "candidate.lsrk": "eb2e54e99f158c8696f63b6739aa9ba302ca72686d01143b88bef40973ed722a",
+    "carrying.lsrk": "51b9a6c9bf4f3d73e828b2c6f47e0438ad4b53c828fb699f6579afd1b7e4baf4",
     "checksum.lsrk": "74e8fd528a477fc9f764e8014199b36aa470b99ad691cfe9b21c1e5cf126cdc1",
+    "cli_shared.lsrk": "8f8f470bcff8fdbed84dec0801b2ec381302103cbd64a635e6379e95f350e9d6",
+    "client_log.lsrk": "4c19d80bcd25b5c5a96b8a7c43e4e84e09d9c9cb85fbff67661873a56d7082b0",
+    "compile_request.lsrk": "b39637ae1d3db611dbc0578efdd5babc2a2188bc18951cece638f920a4439f0b",
+    "compiled.lsrk": "e15e16bd7fd305aa766777d1e19c9b5b238807f8f9e9e3af188efefc9be11f4a",
+    "cursor.lsrk": "c0ad61adc6590d8657d73cf2a868f70bb95a8f10b03e5ef155556e4dff8272f2",
     "digest.lsrk": "686bfe412fec42ca0b68242ac6e19506d4f87f3c2df9b020ab2e8d630670c3aa",
+    "engine_registry.lsrk": "f91d69c566d3e80b740625b64f00f4f75c86a425face7bf848afe9c4b4cf3014",
     "fields.lsrk": "05063c8d6ec91a38418759f5bcba48064cafaa9627c9fd4c8435560f88aba581",
+    "hits.lsrk": "4c4bfd3eafc35b317f0968f294176864c4c57e0786d16d6b4f1591cffca1e1e1",
     "host_revision.lsrk": "664b87e10979a80765ba080fd61ca6179cac1ea8d6321c416035581b0375c226",
     "ignore.lsrk": "12e2a103a2788b9775a96ce3ff567df1c2ff0dbe981da52d278c6602750e73ba",
+    "inspect_model.lsrk": "be089fff8a30f1f12ce5ec3de47854c12e5165c4f9f4fd8142821ae3a2be3450",
     "json.lsrk": "9e301fafa6b636eecddda9186b4b2f912d17d5177a0bd1bab36d8f616c13e4d2",
+    "ks_types.lsrk": "636fede9a475666686dc4b8627e721073b981a3f41a63c4feb01d10e7a94bf27",
+    "module_ask.lsrk": "5ad1fef8635e7a0a5532899fb106bddca970eaf1f2f3b9a709bfa66d7c278f81",
+    "module_factory.lsrk": "5cd06e864156b0e71ba60fc83855ee0e253fa28bf8848ebefc149135fda4e73e",
+    "module_notice.lsrk": "328de57f6aa054874afa61cb49d0c8d98e60935232a0d49522e9e9d37dfbbab8",
     "number.lsrk": "19fd12c61a34c726c50edc41fd13807c99934d4a04789f03fcfea35446cfbbee",
+    "origin_rows.lsrk": "50f16d91b88eeb212ee99cdc7c2309ca1d1c050610820d6975cc6e8bea1192d0",
     "pull.lsrk": "cdf7a49d5501f960ca102ca7f014a4857ff51080046159afc4c6776985875595",
     "radix.lsrk": "51ee41282c02c0a3dd071fbb325107000222a7f1e57ded1d041cedb8ce88e76a",
-    "source_index.lsrk": "761858deb7e23c18044544f718488cee572baa15672406501e06e7b92ee14179",
+    "refusal.lsrk": "e4ae027fb19c30f570abbe14cae3e5b0f0217b307f31b8584da6345e9abf9658",
+    "root_choice.lsrk": "08007bbd1961a98467b41c500a5ea4a274477f31cfd8ba263de458eaa5323eba",
+    "selected.lsrk": "ec20332bf3fe45f269bad5148aa16ff4d8faa9cd783e499d08adf44ef9fb033e",
+    "slots.lsrk": "5bb933f33fde09bf8ca4aebc92c0aa58f4315bfbc196693add482b29bd0cbb6d",
+    "source_index.lsrk": "f844050e1685485305713fcc1d196264d9cd5419dcedac2c2ba81891a47da671",
     "source_path.lsrk": "2efd233454c781d3ef17a4df1ce39c853d55f346823522c48225c61ed75b1e28",
     "spill_handle.lsrk": "6a816dd75399d77eaf0c14f2b69625e8e52b2daaede5f1aaab5e2835fda25c77",
     "staged.lsrk": "6ad226ef94b83018602c919137815ebc020cfd1315ab3431559356cb589aa023",
+    "start_counter.lsrk": "5d87b50f75c49b78299828c87b152355fd89d04d202cac01f7bc116210a1dfde",
+    "starts.lsrk": "4f3f141e8439e485d582e0a6620a23363b3a0ea37508cf648d4561099e8856ce",
+    "target_name.lsrk": "d4288f48661608579efbe5bfc6663476bb5a1e9a26bd7b2f60fb982507e9fe87",
+    "targets.lsrk": "7253b34f762dc1a3e592e1d2a189ed195606de0c145288d68abf4a83a47a6e80",
     "text.lsrk": "dc0a4d870ca6474b0e65019bef5210c809c309cb76709fe9351e403344cee866",
-    "types.lsrk": "e12aff96f27d3abc1c80ae6b9c87a86b95a9b7ffde2e69e8572a34a5b38fd9e2"
+    "types.lsrk": "e12aff96f27d3abc1c80ae6b9c87a86b95a9b7ffde2e69e8572a34a5b38fd9e2",
+    "verdict.lsrk": "a8bbea549132e6afaa5a6cf122a0226cd826c1ebf0d16a0d7f376675249181a5",
+    "visit.lsrk": "4588f557f5c3dc29b0cf38d265a354443ba303a457fb59384c5f3707f77fc97d"
   },
-  "sha256": "cc315845cc34afc958e94a55dd5d912ca85df0775ada62b12b28ef64092a8027",
-  "native64": {
-    "approved": 4166,
-    "residual": 2555
-  },
-  "wasm32": {
-    "approved": 4166,
-    "residual": 2555
-  },
-  "arms": [
-    "native-o3",
-    "native-asan-ubsan",
-    "pilot"
-  ],
-  "inspect_cases": 192,
-  "inspect_wasm": 192
+  "sha256": "14a26c065d6c0a25bb58822ceea8fc623dd5eba3bcf389066cd6d291685438bb",
+  "forma_wide_prefix": "92665c09a48cb5bad9709b9f23470f4d7022f0a31596f842566996d6bed78846",
+  "schema_prefix": "inspect_",
+  "failure": {
+    "ok": false,
+    "exit": 1,
+    "command": "$LASER verify session.lsrk --target=native64 --lean --json",
+    "diagnostics": [
+      {
+        "file": "session.lsrk",
+        "code": "LSR0109",
+        "severity": "Error",
+        "message": "named argument `index:` does not match parameter `point` of `ses_host_argument` (possible swapped arguments!)",
+        "hint": null,
+        "source": "k",
+        "span_kind": "row",
+        "span": [
+          1934838,
+          1934892
+        ],
+        "loc": "line 22510:2 (1934838..1934892)"
+      },
+      {
+        "file": "session.lsrk",
+        "code": "LSR0105",
+        "severity": "Error",
+        "message": "argument `rows` of `ses_host_argument`: expected `SlabView[SesHostVisit]`, found `SlabView[SesAcceptedEdit]`",
+        "hint": null,
+        "source": "k",
+        "span_kind": "row",
+        "span": [
+          1934838,
+          1934892
+        ],
+        "loc": "line 22510:2 (1934838..1934892)"
+      },
+      {
+        "file": "session.lsrk",
+        "code": "LSR0105",
+        "severity": "Error",
+        "message": "argument `point` of `ses_host_argument`: expected `u64`, found `u32`",
+        "hint": null,
+        "source": "k",
+        "span_kind": "row",
+        "span": [
+          1934838,
+          1934892
+        ],
+        "loc": "line 22510:2 (1934838..1934892)"
+      },
+      {
+        "file": "session.lsrk",
+        "code": "LSR0105",
+        "severity": "Error",
+        "message": "type mismatch: expected `u32`, found `i64`",
+        "hint": null,
+        "source": "k",
+        "span_kind": "row",
+        "span": [
+          1934838,
+          1934892
+        ],
+        "loc": "line 22510:2 (1934838..1934892)"
+      },
+      {
+        "file": "session.lsrk",
+        "code": "LSR0106",
+        "severity": "Error",
+        "message": "call to `ses_under_root` has 6 argument(s), expected 2",
+        "hint": "Expected signature: `ses_under_root(root: Slice[u8], dir: Slice[u8])`",
+        "source": "k",
+        "span_kind": "row",
+        "span": [
+          1940585,
+          1940687
+        ],
+        "loc": "line 22634:2 (1940585..1940687)"
+      },
+      {
+        "file": "session.lsrk",
+        "code": "LSR0107",
+        "severity": "Error",
+        "message": "parameter mode mismatch for `root` of `ses_under_root`: passed `InOut`, expected `In`",
+        "hint": "Pass `root` without edit. If it must be written, declare `edit root` in `ses_under_root`. Each parameter needs its own edit.",
+        "source": "k",
+        "span_kind": "row",
+        "span": [
+          1940585,
+          1940687
+        ],
+        "loc": "line 22634:2 (1940585..1940687)"
+      },
+      {
+        "file": "session.lsrk",
+        "code": "LSR0109",
+        "severity": "Error",
+        "message": "named argument `scan:` does not match parameter `root` of `ses_under_root` (possible swapped arguments!)",
+        "hint": null,
+        "source": "k",
+        "span_kind": "row",
+        "span": [
+          1940585,
+          1940687
+        ],
+        "loc": "line 22634:2 (1940585..1940687)"
+      },
+      {
+        "file": "session.lsrk",
+        "code": "LSR0109",
+        "severity": "Error",
+        "message": "named argument `root:` does not match parameter `dir` of `ses_under_root` (possible swapped arguments!)",
+        "hint": null,
+        "source": "k",
+        "span_kind": "row",
+        "span": [
+          1940585,
+          1940687
+        ],
+        "loc": "line 22634:2 (1940585..1940687)"
+      },
+      {
+        "file": "session.lsrk",
+        "code": "LSR0105",
+        "severity": "Error",
+        "message": "argument `root` of `ses_under_root`: expected `Slice[u8]`, found `SesTransportRoot`",
+        "hint": null,
+        "source": "k",
+        "span_kind": "row",
+        "span": [
+          1940585,
+          1940687
+        ],
+        "loc": "line 22634:2 (1940585..1940687)"
+      },
+      {
+        "file": "session.lsrk",
+        "code": "LSR0105",
+        "severity": "Error",
+        "message": "type mismatch: expected `u32`, found `bool`",
+        "hint": null,
+        "source": "k",
+        "span_kind": "row",
+        "span": [
+          1940585,
+          1940687
+        ],
+        "loc": "line 22634:2 (1940585..1940687)"
+      }
+    ],
+    "certification_errors": [
+      "session.function 182 failed Lean cutpoint check",
+      "session.function 183 failed Lean cutpoint check",
+      "session.function 184 failed Lean cutpoint check",
+      "session.function 186 failed Lean cutpoint check",
+      "session.function 469 failed Lean cutpoint check",
+      "session.function 581 failed Lean cutpoint check",
+      "session.function 1196 failed Lean cutpoint check",
+      "session.function 1241 failed Lean cutpoint check",
+      "session.function 1242 failed Lean cutpoint check",
+      "session.function 1243 failed Lean cutpoint check",
+      "session.function 1320 failed Lean cutpoint check",
+      "session.function 1447 failed Lean cutpoint check",
+      "session.function 1448 failed Lean cutpoint check",
+      "session.function 1452 failed Lean cutpoint check"
+    ]
+  }
 }

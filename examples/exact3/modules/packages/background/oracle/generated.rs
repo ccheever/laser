@@ -31,6 +31,45 @@ fn compare(entry: &str, input: &[u8], n: u64, dst: &[u8], expected: &[u8]) {
 }
 fn main() {
     traits::identifiers();
+    // Exercise the actual loan boundaries without allocating a 4 GiB fixture.
+    for suffix in ["", "x", "\u{3000}", "\u{3000}y"] {
+        for ms in [0, 15000, u64::MAX] {
+            let id = format!("{}{}", " ".repeat(65535), suffix);
+            let r = SyncRegistration {
+                task_id: id.clone(),
+                min_interval_ms: ms,
+                constraints: TaskConstraints {
+                    unmetered: false,
+                    charging: false,
+                    discretionary: false,
+                },
+            };
+            let a = bridge::SyncRegistration {
+                task_id: id,
+                min_interval_ms: ms,
+                constraints: bridge::TaskConstraints {
+                    unmetered: false,
+                    charging: false,
+                    discretionary: false,
+                },
+            };
+            assert_eq!(
+                format!("{:?}", validate_sync_registration(&r)),
+                format!("{:?}", bridge::validate_sync_registration(&a))
+            );
+        }
+    }
+    let long = "a".repeat(131072);
+    let mut wide = SessionGrants::default();
+    wide.allow_url_origin("net.fetch", Origin::new("https", &long, 443));
+    for suffix in ["", "b", ":443", ":65536", "/@"] {
+        let url = format!("https://{long}{suffix}");
+        let urls = [url.as_str()];
+        assert_eq!(
+            format!("{:?}", validate_redirect_chain(&wide, &urls)),
+            format!("{:?}", bridge::validate_redirect_chain(&wide, &urls))
+        );
+    }
     let mut seed = 0xc0ffee_u64;
     let mut grants = SessionGrants::default();
     let mut g = vec![];
@@ -175,6 +214,20 @@ fn main() {
             other => panic!("{other:?}"),
         };
         assert_eq!(k::bg_redirect(&g, &packed).unwrap(), expected, "{urls:?}");
+
+        let actual = match bridge::segmented(&grants, urls, 8 + (seed as usize & 15)) {
+            Ok(()) => 0,
+            Err(bridge::BackgroundError::InvalidRedirectUrl { hop, url }) => {
+                assert_eq!(urls[hop], url);
+                (hop as u64) << 32 | 1
+            }
+            Err(bridge::BackgroundError::RedirectGrantDenied { hop, url }) => {
+                assert_eq!(urls[hop], url);
+                (hop as u64) << 32 | 2
+            }
+            other => panic!("{other:?}"),
+        };
+        assert_eq!(actual, expected, "segmented {urls:?}");
 
         let mut nested = json!([text, "\n\\\"{}", null]);
         for _ in 0..if count % 8192 == 0 { 32 } else { seed >> 62 } {
@@ -328,6 +381,6 @@ fn main() {
     println!(
         "{}",
         json!({"bg_settled_reply":count,"bg_validate":count,"bg_ids":count,"bg_step":count,
-        "bg_history":count,"bg_codec":codecs,"bg_native":count,"bg_door":count,"bg_redirect":count})
+        "bg_history":count,"bg_codec":codecs,"bg_native":count,"bg_door":count,"bg_redirect":count,"bg_segment":count})
     );
 }

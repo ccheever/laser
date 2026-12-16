@@ -579,7 +579,7 @@ pub fn test_web_windows_lazy_view() -> bool:
 	r[2]=0xffffffff
 	h[0]=12
 	for i in 0..<4:
-		let value=web_window_view_lazy(nodes: n.as_slice(),regions: r.as_slice(),arms: a.as_slice(),bindings: b.as_slice(),handlers: h.as_slice(),inputs: a.as_slice().take(i%2),compact: empty,walk: empty,facts: a.as_slice(),owners: empty,access: h.as_slice(),root: 0,site: 0,mask: 32768,pages: true,key: b"\x0a\x00\x00\x28",edit parents: p.as_mut_slice(),edit states: states.as_mut_slice())
+		let value=web_window_view_lazy(nodes: n.as_slice(),regions: r.as_slice(),arms: a.as_slice(),bindings: b.as_slice(),handlers: h.as_slice(),inputs: a.as_slice().take(i%2),compact: empty,walk: empty,owners: empty,scope: 0,root: 0,site: 0,mask: 32768,pages: true,key: b"\x0a\x00\x00\x28",edit parents: p.as_mut_slice(),edit states: states.as_mut_slice())
 		if (value==7)!=(i==1) or p[0]!=0: return false
 		if i==1:
 			n[5]=1

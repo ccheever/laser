@@ -1,0 +1,7 @@
+// Rust launch::read takes a capturing FnMut that survives child completions.
+record AtMeasurePending:
+	index: u32
+	launch: fn(u32) -> bool
+
+pub fn at_measure_call() -> u32:
+	return 0

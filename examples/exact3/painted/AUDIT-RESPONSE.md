@@ -96,36 +96,82 @@ body must then defeat this sensitivity check. Independent skip probes
 also remain. There is no dependent at the pin and the browser comparison
 is ignored by the stock suite.
 
-## Replaying the evidence
+## Third audit
 
-The full command checks the compiler identity and the path, completion
-status, test names and counts in the version 2 report. A timeout or
-entry error cannot count as a rejected mutant. Each adapter caps
-estimates and geometric growth at u32::MAX before borrowing storage.
-The public bridge still needs each packed loan to fit a u32 length.
+### A-1. Missing Wasm linker
 
-oracle/sweep-inputs.json records two historical inputs. Each key is the
-compiler revision. The replay digest is SHA-256 over the compact JSON
-array of the revision and the path-to-SHA-256 map, with sorted keys.
-The map covers the implementations, vendors, vectors, tests and replay
-code. The other map gives the SHA-256 of each raw sample. The earlier
-inputs are in commit cdea6a9d7c. The new samples used the K and replay
-inputs in 22c45d9e45. Later tests of remaining changes are identified
-in oracle/rechecks.tsv. The check never uses cached samples to skip
-its own mutation list.
+The driver builds the final Wasm suite after generation, integration
+and mutation verification. The final link remains mandatory. The
+evidence writer runs on failure too. A deliberately failed link in the
+Slice driver exited 1 with 1,000,013 comparisons, four stock bypass
+refusals and all 42 named fault witnesses still in the report. All
+three ordinary checks completed the link and executed every Wasm case.
 
-## Results
+### A-2. Equivalent right-edge swap
 
-The full macOS check passed 176 Rust vectors and 21 private cases on
-each arm and Wasm. All 48 listed mutations were refused, including PM4.
-Each of the five generators made 1,000,000 comparisons on macOS arm64
-and again in translated x86-64 Linux user space. The Linux probe also
-checked all eight tie words against the generated K C. Its raw output,
-build details and hashes are in oracle/linux-x86_64.json. The Linux
-check used the stock workspace with the generator as an additional
-binary and the same K release C as the macOS check.
+Both versions passed the same 201 cases on replay. Swapping the operands
+can change the sign of a tied zero in unordered mode. When x is either
+zero the final max takes its second operand x. For positive x it also
+takes x. For negative x either zero gives the same width after subtraction.
+NaNs compare by class. This is PA4 in mutation-survivors.tsv, separate
+from the sampled faults. The non-equivalent final clamp swap still fails
+test_painted_bottom_tie.
 
-Both unmodified test runs had 53 passes, one ignored browser test and
-one failure in display_lists_draw_exact2s_pixels. Both the 1x and 2x
-hidden fixtures matched unexpectedly. The full command exits zero
-on this agreement. No dependent exists for rung 3.
+### Allocation failure
+
+Commit c827e81f4b exposed the old empty error on all three arms. A
+three-byte order arena cannot hold even a root head. Four bytes succeed.
+Commit 2c18af2f86 assigns exhaustion -4294967298, below every possible
+-2 minus u32 error length. The Rust adapter invokes handle_alloc_error.
+test_painted_order_allocation rejects the old value. This tests the
+arena boundary without exhausting system memory.
+
+### A-3. Differential and integration evidence
+
+The macOS arm64 check and the Linux x86-64 target check each passed
+five million comparisons, including generated case 479, and all eight
+target-specific signed-zero words. The same named 49 mutations were
+verified by hash on the second run. Both targets reported 53 passes,
+one ignored test and the same display_lists_draw_exact2s_pixels failure
+in stock and overlay. The hidden fixtures match despite their AWAITED
+entries. The normal command returns success for that exact agreement.
+No dependent exists at this pin.
+
+oracle/linux-x86_64.json records the full cross run. The x86-64 programs
+ran through Rosetta in a Linux 6.8 arm64 guest. The Mac ran the compiler,
+Cargo, Lean, the three arms, mutation verification and Node. The guest
+ran all K cases again, the stock harvest, generators, integration and
+controls. Static linking used Zig musl and unwind, GNU Rust std and
+64-bit libc aliases. This leaves native x86 hardware and a Linux build
+host unverified.
+
+The additional hourly browser test passed in both builds. A separate
+caller projected its only fixture with stock and K. All 1,884 bytes
+of the two views and Read agreed. See oracle/browser.json.
+
+### Large fields
+
+The overlay packs handles in place of nonempty labels, names and text.
+K selects fields, inserts separators and emits the structure. The
+adapter expands each chosen handle using painted_part in raw or Debug
+mode. None and Some("") remain distinct. Snapshot rows, the number of
+fields, the order arena and the compact structural result still have
+u32 limits. The stock oracle uses the original direct encoding for its
+small fixtures so their expected bytes stay independent of handles.
+
+oracle/loans.rs checks split scalars, escapes and literal handle-shaped
+data. oracle/large.rs exercised 4,294,967,309 input bytes. The complete
+payload matched, with the output size and peak RSS in oracle/large.json.
+A whole structural frame still has to fit the K ABI.
+
+### Replay and mutation evidence
+
+The full check passed 176 Rust vectors and 25 additional cases on
+each of the three arms and all 201 in Wasm. The runtime probe entered
+all 42 local implementation functions. The named list refused
+49 changes at the current pin. The compiler, joined suite, tests,
+scripts and individual refusal witnesses are in oracle/faults.json.
+The separate sampled runs retain their original pins and hashes in
+oracle/sweep-inputs.json. Only the edited implementations were sampled
+again, with a fixed-vector fast stage, two jobs and at most 40 faults.
+oracle/rechecks.tsv lists follow-up tests and equivalent changes.

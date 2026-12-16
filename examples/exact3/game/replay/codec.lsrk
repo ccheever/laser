@@ -355,3 +355,23 @@ pub fn gr_binary_gate(length: u64) -> u32:
 pub fn gr_length(length: u64) -> GrToken:
 	if length>4294967295: return GrToken(code: 929, written: 0, at: 0)
 	return GrToken(code: 0, written: as_u32(length), at: 0)
+
+// Lend the header directory for the whole decode and a reusable
+// page of part descriptors for each call. The first malformed part
+// occupies the final row so the caller can project the exact error.
+// gr_part checks duplicates and ordering before any header is consumed.
+@export_abi
+pub fn gr_part_rows(src: Slice[u8], start: u32, suffix, unchecked: bool, edit rows: Slice[GrSpan], edit fields: Slice[GrHeaderSpan]) -> GrPartWindow:
+	requires start>=8 and start<=src.len
+	requires rows.len>0 and fields.len>=14
+	var window=GrPartWindow(next: start, used: 0)
+	for i in 0..<rows.len:
+		if window.next==src.len: break
+		let part=gr_next(src:, at: window.next, suffix:, unchecked:)
+		rows[i]=part
+		window.used+=1
+		if part.code!=0: break
+		if part.tag>=1 and part.tag<=13:
+			fields[part.tag]=GrHeaderSpan(first: part.body, end: part.end)
+		window.next=part.end
+	return window

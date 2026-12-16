@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+font_abi.lsrk	2	1	>	>=	refused	0	if (bits&0x7fffffff)>0x7f800000: return as_u64(bits|0x00400000)
+font_abi.lsrk	2	1	(bits&0x7fffffff)>0x7f800000	false	refused	0	if (bits&0x7fffffff)>0x7f800000: return as_u64(bits|0x00400000)
+font_abi.lsrk	2	1	(bits&0x7fffffff)>0x7f800000	true	refused	0	if (bits&0x7fffffff)>0x7f800000: return as_u64(bits|0x00400000)
+font_abi.lsrk	2	2	&	|	refused	0	if (bits&0x7fffffff)>0x7f800000: return as_u64(bits|0x00400000)
+font_abi.lsrk	2	2	|	&	refused	0	if (bits&0x7fffffff)>0x7f800000: return as_u64(bits|0x00400000)
+font_abi.lsrk	2	3	0x00400000	0x400001	refused	1	if (bits&0x7fffffff)>0x7f800000: return as_u64(bits|0x00400000)
+font_abi.lsrk	2	3	0x7f800000	0x7f800001	refused	0	if (bits&0x7fffffff)>0x7f800000: return as_u64(bits|0x00400000)
+font_abi.lsrk	2	3	0x00400000	0x3fffff	refused	0	if (bits&0x7fffffff)>0x7f800000: return as_u64(bits|0x00400000)
+font_abi.lsrk	6	1	==	!=	refused	0	requires row.len==7
+font_abi.lsrk	10	3	0	1	refused	0	row[0]=la_job_font_product(bits: em, value: m.ascent)
+font_abi.lsrk	11	3	1	0	refused	0	row[1]=la_job_font_product(bits: em, value: m.descent)
+font_abi.lsrk	12	3	2	1	refused	0	row[2]=as_u64(f32_to_bits(m.line_gap))
+font_abi.lsrk	14	3	4	3	refused	0	row[4]=as_u64(f32_to_bits(m.alphabetic_baseline))
+font_abi.lsrk	15	3	5	4	refused	0	row[5]=la_job_font_product(bits: em, value: m.ideographic_baseline)
+font_abi.lsrk	16	3	6	7	refused	0	row[6]=la_job_font_product(bits: em, value: m.hanging_baseline)
+font_abi.lsrk	19	1	==	!=	refused	0	requires row.len==5
+font_abi.lsrk	19	3	5	4	refused	0	requires row.len==5
+font_abi.lsrk	25	1	bytes>0xffffffff	true	refused	0	if bytes>0xffffffff: n=0xffffffff
+font_abi.lsrk	25	1	>	>=	SURVIVED	1	if bytes>0xffffffff: n=0xffffffff
+font_abi.lsrk	25	1	bytes>0xffffffff	false	refused	0	if bytes>0xffffffff: n=0xffffffff
+font_abi.lsrk	25	3	0xffffffff	0x100000000	refused	0	if bytes>0xffffffff: n=0xffffffff
+font_abi.lsrk	25	3	0xffffffff	0xfffffffe	SURVIVED	1	if bytes>0xffffffff: n=0xffffffff
+font_abi.lsrk	28	1	r.present	true	refused	0	if r.present:
+font_abi.lsrk	28	1	r.present	false	refused	0	if r.present:
+font_abi.lsrk	29	3	0	1	refused	0	row[0]=1
+font_abi.lsrk	30	3	1	0	refused	0	row[1]=as_u64(r.target.start)
+font_abi.lsrk	31	2	-	+	refused	0	row[2]=bytes-as_u64(n)+as_u64(r.target.end)
+font_abi.lsrk	31	2	+	-	refused	0	row[2]=bytes-as_u64(n)+as_u64(r.target.end)
+font_abi.lsrk	32	3	3	4	refused	0	row[3]=as_u64(r.font.index)
+font_abi.lsrk	38	1	c.range_in_context	true	SURVIVED	1	if c.range_in_context: flags=flags|1
+font_abi.lsrk	38	1	c.range_in_context	false	refused	0	if c.range_in_context: flags=flags|1
+font_abi.lsrk	38	2	|	&	refused	0	if c.range_in_context: flags=flags|1
+font_abi.lsrk	38	3	1	0	refused	0	if c.range_in_context: flags=flags|1
+font_abi.lsrk	39	1	c.unsafe_to_break	true	SURVIVED	1	if c.unsafe_to_break: flags=flags|2
+font_abi.lsrk	39	1	c.unsafe_to_break	false	refused	0	if c.unsafe_to_break: flags=flags|2
+font_abi.lsrk	39	2	|	&	refused	0	if c.unsafe_to_break: flags=flags|2
+font_abi.lsrk	39	3	2	3	SURVIVED	1	if c.unsafe_to_break: flags=flags|2
+font_abi.lsrk	40	1	c.unsafe_to_concat	true	SURVIVED	1	if c.unsafe_to_concat: flags=flags|4
+font_abi.lsrk	40	1	c.unsafe_to_concat	false	refused	0	if c.unsafe_to_concat: flags=flags|4
+font_abi.lsrk	40	2	|	&	refused	0	if c.unsafe_to_concat: flags=flags|4

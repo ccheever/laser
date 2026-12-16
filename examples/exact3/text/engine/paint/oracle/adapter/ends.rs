@@ -17,7 +17,11 @@ impl PaintJob {
             self.places = cursor.places as usize;
             self.space = cursor.space != 0;
             if cursor.phase == 3 {
-                self.hyphen_end = core::num::NonZeroU32::new(cursor.hyphen)
+                let mut published=[0;3];
+                assert!(self.ink.0.take(0,cursor.first,cursor.end,cursor.phase,cursor.fit,cursor.places,cursor.hyphen,&mut published).unwrap());
+                self.fit_end=published[0] as usize;
+                self.places=published[1] as usize;
+                self.hyphen_end = core::num::NonZeroU32::new(published[2])
                     .map(|i| p.flow.byte(i.get() as usize));
                 let scalar = |i: usize| p.flow.cells.get(i).map_or(0, |c| c.ch() as u32);
                 self.skipped_space = engine_k::te_end_finish(

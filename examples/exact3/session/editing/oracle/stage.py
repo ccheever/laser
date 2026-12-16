@@ -12,7 +12,7 @@ def stage(dest,mode,report):
             print(text.name,"matches base",snapshot.name,flush=True)
         shutil.copyfile(text,dest/text.name)
     shutil.copyfile("../types.lsrk",dest/"types.lsrk")
-    for name in ("source_path","staged","calls","visit","source_index","target_name","targets","compiled","slots","compile_request","candidate","refusal","selected"):
+    for name in ("source_files","source_path","staged","calls","visit","source_index","target_name","targets","compiled","slots","compile_request","candidate","refusal","selected"):
         provider=Path("../shared",name+".lsrk")
         shutil.copyfile(provider,dest/provider.name)
     files=Path("sources.order").read_text().splitlines()

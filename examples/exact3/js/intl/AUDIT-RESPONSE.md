@@ -1,5 +1,86 @@
 # Response to the independent JS Intl audit
 
+## Round 2 (`AUDIT.md`) and compiler update 7
+
+The round-2 audit of `aa1a78cb3` refuted `catalogue.rs` on two findings.
+I merged `origin/port/exact3` (compiler `3214567e`) and changed method
+as the coordinator asked. `oracle/providers.rs` mutates the real assets
+into provider blobs. It compares `from_bytes`, `from_postcard`
+(Ok or the exact refusal text) and every call on each opened catalogue
+between the reference crate and the K-backed crate. Each difference
+became a K change and a Rust-judged vector. `check.sh` runs one million
+of these cases. It also replays the 16 committed cases in
+`oracle/provider-cases.txt` that first separated a sampled K fault from
+Rust.
+
+| Finding | Change in K | Check that covers it |
+|---|---|---|
+| A. `from_postcard` accepted damaged IANA and CaseMap payloads | `intl_open` deserializes the IANA payload as `IanaParser` does: `TinyAsciiStr<8>` ids, the zerotrie cursor and the checksum (`0fd3b56ded`). CaseMap rows map as `full_helper` does on any payload ICU accepts (`72d1996c09`). The provider stream then exposed more payloads ICU refuses at load: pattern items, glue, month, year and linear names, Japanese eras, list DFAs (regex-automata `from_bytes` without `alloc`), currency essentials, fractions and symbols, zone essentials, specific names and periods. K validates each before publishing (`67950a6c0d` through `bb34ac9693`). | The audit's three byte patches (30182, 8222, 9262 of `minimal.bin`) give identical refusals from Rust and K. The check's provider stage (seed `b10b5eed0006c0de`, 1,000,000 cases) and the corpus replay. `test_intl_cache_iana`, `cache_corrupt`, `cache_list_joiner` and the `validate_damaged` vectors. |
+| B. The datetime path named the decimal marker first | Datetime loads follow ICU's order: calendar preference, glue, date, time (hour-cycle fallback), names per pattern field, then the decimal formatter. Each refusal carries ICU's class, field and earlier field (`67950a6c0d`). | `format_datetime` and `validate_datetime_options` on `minimal.bin` match Rust exactly. The probe's missing-date loop and the provider stream compare the same path on every damaged provider. |
+
+The stream and new vectors found other K differences, now ported:
+
+- A list special-case DFA that loads but whose anchored start decodes
+  short makes ICU panic. K formatted a list. K now returns -10 on the
+  joiner ICU writes, and the adapter panics.
+- `CurrencyFractions::resolve` and `apply_precision` (R5, R20, R50).
+  Also glue literals outside the BMP.
+- ICU's `LeapPattern` month names: Leap and Base pattern stores and the
+  lossy month code when a store is invalid.
+- The Japanese era code when the era has no name. Also D (day of year),
+  F (week of the month) and g (Julian day) as ICU writes them; K had
+  written the day of the month.
+
+Rust-judged vectors now pin these behaviours:
+
+- -u-sd for dates, where the region comes from sd only when the tag lacks one.
+- An era added before 2026, a later era from 2026, and Hebrew years
+  5100 and 5500.
+- Umm al-Qura's AH 1300 edge and Ethiopic year -5500.
+- Hanidays on day 31, the default hour cycle when an `h` entry exists,
+  and U+10FFFF literals.
+
+What K still refuses where ICU formats is listed in BLOCKERS.md under
+"Current disposition". `catalogue.rs` stays `partial` with those
+remainders named in [coverage](coverage.csv).
+
+### Mutation survivors
+
+Each implementation file I edited was swept again with `kmutate` (seed 1,
+40 faults) under the provider corpus. See
+[the counts](oracle/mutation-counts.tsv). Each survivor now has a vector,
+a test or a line in [mutation-survivors.tsv](mutation-survivors.tsv).
+Survivors in the remainders above are listed there as not equivalent.
+
+### Round 2 results
+
+Commit `bb34ac9693` passed `./check.sh` from a fresh clone on compiler
+`3214567e` with `rustc 1.100.1 (20ddd0171 2026-11-25)`. It took 4,886 s
+and exited 0. Every `laser test` ran with `--native-timeout-ms 3600000`,
+and the runner required `"test_report_version":2`, `ok` true and every
+entry complete. The [evidence](evidence.json) was regenerated from that
+run.
+
+- Groups per arm: blob 23, decimal 30 and formatter 233, all passing on
+  native O3, ASan/UBSan, Pilot and Wasm32.
+- Targeted edits: 102 of 102 rejected. Eleven were retargeted where the
+  case, currency, list and cache rewrites had removed the edited text.
+- Lean native approved / residual: blob 330 / 273, decimal 166 / 161,
+  formatter 1,868 / 2,040. No approved count fell from update 5.
+- Rung 3: the 4 catalogue tests and 1 collator test pass on both crates.
+  Public results (10,252 lines) and calendar results (8,400) match, and
+  30 adapter bypasses are rejected.
+- Domain stage: 591,092 calls matched. Grammar stage: 3,000,000 inputs
+  matched.
+- Provider stage: 1,000,000 cases, 181,459 opened, 0 differences. The
+  16 corpus cases match.
+
+Outside the check, the current K ran a further 1,000,000 provider cases
+on each of seeds `b10b5eed0006c0de` and `5eed2026c0ffee01`, with 0
+differences. Builds before the last fixes ran clean on `0123456789abcdef`,
+`2545f4914f6cdd1d`, `7a3c55e1d00dfeed`, `9e3779b97f4a7c15`,
+`c0dec0dec0dec0de` and `d1b54a32d192ed03`.
+
 ## Second review and compiler updates 4 and 5
 
 The second review of `3b5476346` reopened the provider and catalogue.
@@ -126,7 +207,7 @@ at a difference between `reference.txt` and `integrated.txt`.
 3. **Refusal order and text.** A trailing separator after the language
    now reports an invalid subtag. Duplicate variants take precedence over
    later extension errors. A one-byte invalid singleton reports an
-   invalid extension. [render.rs](oracle/pack/render.rs) obtains the error
+   invalid extension. [locales.rs](oracle/pack/render_parts/locales.rs) obtains the error
    class from Rust for every example in the report. The native probe and
    generator compare the complete diagnostic. The generator also found
    that ICU skips invalid 2–8 byte parts in an ordinary extension when at

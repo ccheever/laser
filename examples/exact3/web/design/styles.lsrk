@@ -71,6 +71,17 @@ fn web_design_style_valid(text: Slice[u8], meta: Slice[u32]) -> bool:
 		p+=b
 	return p==text.len
 
+fn web_design_style_suffix(edit data: Arena[u8], scheme: Slice[u8], limit: u32) -> i32:
+	facets fuel
+	let head=b"html{color-scheme:"
+	if not web_design_style_room(used: data.len, a: head.len, b: scheme.len, limit:): return -11
+	for i in 0..<head.len:
+		if not data.push(head[i]): return -11
+	for i in 0..<scheme.len:
+		if not data.push(scheme[i]): return -11
+	if not data.push(125): return -11
+	return 1
+
 owner WebDesignStyles:
 	data: Arena[u8]=arena_new(0)
 	rows: Arena[WebDesignImport]=arena_new(0)
@@ -171,13 +182,7 @@ owner WebDesignStyles:
 		if sheets==0: return -10
 		if not changed: return 0
 		if sheets!=1: return -10
-		let head=b"html{color-scheme:"
-		if not web_design_style_room(used: data.len, a: head.len, b: scheme.len, limit: 0xffffffff): return -11
-		for i in 0..<head.len:
-			if not data.push(head[i]): return -11
-		for i in 0..<scheme.len:
-			if not data.push(scheme[i]): return -11
-		if not data.push(125): return -11
+		if web_design_style_suffix(edit data:, scheme:, limit: 0xffffffff)!=1: return -11
 		let slot=rows.len-1
 		var r=rows.at(slot)
 		if data.at(r.start)!=128 or r.end!=text.len+1+(r.body-r.start-1): return -11

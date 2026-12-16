@@ -42,3 +42,5 @@ linked/dispatch.lsrk	40	40	0	0	0	0
 linked/equivalence.lsrk	40	39	0	1	0	1
 linked/hold_rows.lsrk	40	40	0	0	0	0
 linked/block_pool.lsrk	40	37	0	3	0	3
+linked/font_math.lsrk	40	39	0	1	0	1
+linked/field_ids.lsrk	40	40	0	0	0	0

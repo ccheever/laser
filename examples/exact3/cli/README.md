@@ -43,7 +43,13 @@ Envelope, Diagnostic and Id retain the op and diag layouts.
 
 ## Reproduction
 
-Use the pinned LASER, LASER_LEAN_CHECK, LASER_CACHE_DIR, CARGO_TARGET_DIR,
+Run `./check.sh build` with LASER, LASER_LEAN_CHECK and LASER_CACHE_DIR
+to compile every group together for native and wasm32 with Lean.
+The build uses vendored inputs and temporary output. It needs no Rust
+tree or Cargo and runs no tests. It prints both verification counts
+without refreshing any evidence.
+
+For the full comparison use the pinned LASER, LASER_LEAN_CHECK, LASER_CACHE_DIR, CARGO_TARGET_DIR,
 RUSTUP_TOOLCHAIN, K_PIN, EXACT3_PIN and RUST_TREE. Use offline Cargo.
 The entry points are ./check.sh and ./check.sh bench. Only executed
 checks in evidence.json count. Test harness and adapter code are
@@ -124,7 +130,7 @@ current directory and returns the Boolean result of each requested
 stat. Commands and diagnostics are computed by K at runtime. Six
 unchanged diag files in parse/vendor/diag supply the range implementation.
 
-* Run `./check.sh join` to test the 13 imported records and build the
+* Run `./check.sh join` to test the 13 frozen and 21 additional records and build the
   landed groups together for native and Wasm. [PLAN.md](PLAN.md) specifies
   the order, provider imports and one shared record file.
 * Run `./check.sh k` for the committed K and vectors without a Rust tree.
@@ -148,7 +154,8 @@ unchanged diag files in parse/vendor/diag supply the range implementation.
   [migration study](release/migration-comparison.json).
 * Run `./check.sh bench` for matched samples. [Research](research.md)
   explains the controls and performance regression against tuned Rust.
-* Use `kmutate manual/help.lsrk --root . --run './check.sh core' --max 200`.
+* When K or its vectors change, use
+  `kmutate manual/help.lsrk --root . --fast './check.sh core' --run './check.sh replay' --max 40 --jobs 2`.
   Use core also for spec and grammar, words for words and replay for reference.
   [Equivalent survivors](mutation-survivors.tsv) are listed separately.
 
@@ -158,16 +165,16 @@ Rust in its adapter subdirectory, including probes.
 
 | Directory | Harness lines | Adapter lines |
 |---|---:|---:|
-| Root | 1,898 | 319 |
+| Root | 1,944 | 319 |
 | parse | 1,495 | 352 |
-| catalog | 1,508 | 297 |
+| catalog | 2,223 | 352 |
 | fix | 4,244 | 1,256 |
-| admission | 5,575 | 1,392 |
-| release | 5,125 | 1,426 |
+| admission | 6,379 | 1,552 |
+| release | 7,482 | 2,134 |
 | process | 1,774 | 733 |
 | launch | 1,329 | 543 |
 | feedback | 6,030 | 2,853 |
-| dev | 4,521 | 2,117 |
+| dev | 4,528 | 2,117 |
 | Shared tests and driver | 1,190 | 0 |
 
 The module

@@ -1,3 +1,307 @@
+pub fn test_efs_pin_0() -> bool:
+	var s=EfsWinStep(request: 1, error: 0, index: 0)
+	if s.request!=1 or s.index!=0: return false
+	if efs_win_pin(edit s:, count: 0, result: 5)!=false: return false
+	return s.request==0 and s.error==5 and s.index==0
+
+pub fn test_efs_pin_1() -> bool:
+	var s=EfsWinStep(request: 1, error: 0, index: 0)
+	if s.request!=1 or s.index!=0: return false
+	if efs_win_pin(edit s:, count: 0, result: 0)!=false: return false
+	return s.request==0 and s.error==0 and s.index==0
+
+pub fn test_efs_pin_2() -> bool:
+	var s=EfsWinStep(request: 1, error: 0, index: 0)
+	if s.request!=1 or s.index!=0: return false
+	if efs_win_pin(edit s:, count: 1, result: 5)!=false: return false
+	return s.request==0 and s.error==5 and s.index==0
+
+pub fn test_efs_pin_3() -> bool:
+	var s=EfsWinStep(request: 1, error: 0, index: 0)
+	if s.request!=1 or s.index!=0: return false
+	if efs_win_pin(edit s:, count: 1, result: 0)!=false: return false
+	return s.request==0 and s.error==0 and s.index==0
+
+pub fn test_efs_pin_4() -> bool:
+	var s=EfsWinStep(request: 1, error: 0, index: 0)
+	if s.request!=1 or s.index!=0: return false
+	if efs_win_pin(edit s:, count: 2, result: 5)!=false: return false
+	return s.request==0 and s.error==5 and s.index==0
+
+pub fn test_efs_pin_5() -> bool:
+	var s=EfsWinStep(request: 1, error: 0, index: 0)
+	if s.request!=1 or s.index!=0: return false
+	if efs_win_pin(edit s:, count: 2, result: 0)!=true: return false
+	if s.request!=2 or s.index!=0: return false
+	if efs_win_pin(edit s:, count: 2, result: 5)!=false: return false
+	return s.request==0 and s.error==5 and s.index==0
+
+pub fn test_efs_pin_6() -> bool:
+	var s=EfsWinStep(request: 1, error: 0, index: 0)
+	if s.request!=1 or s.index!=0: return false
+	if efs_win_pin(edit s:, count: 2, result: 0)!=true: return false
+	if s.request!=2 or s.index!=0: return false
+	if efs_win_pin(edit s:, count: 2, result: 0)!=false: return false
+	return s.request==0 and s.error==0 and s.index==1
+
+pub fn test_efs_pin_7() -> bool:
+	var s=EfsWinStep(request: 1, error: 0, index: 0)
+	if s.request!=1 or s.index!=0: return false
+	if efs_win_pin(edit s:, count: 3, result: 5)!=false: return false
+	return s.request==0 and s.error==5 and s.index==0
+
+pub fn test_efs_pin_8() -> bool:
+	var s=EfsWinStep(request: 1, error: 0, index: 0)
+	if s.request!=1 or s.index!=0: return false
+	if efs_win_pin(edit s:, count: 3, result: 0)!=true: return false
+	if s.request!=2 or s.index!=0: return false
+	if efs_win_pin(edit s:, count: 3, result: 5)!=false: return false
+	return s.request==0 and s.error==5 and s.index==0
+
+pub fn test_efs_pin_9() -> bool:
+	var s=EfsWinStep(request: 1, error: 0, index: 0)
+	if s.request!=1 or s.index!=0: return false
+	if efs_win_pin(edit s:, count: 3, result: 0)!=true: return false
+	if s.request!=2 or s.index!=0: return false
+	if efs_win_pin(edit s:, count: 3, result: 0)!=true: return false
+	if s.request!=2 or s.index!=1: return false
+	if efs_win_pin(edit s:, count: 3, result: 5)!=false: return false
+	return s.request==0 and s.error==5 and s.index==1
+
+pub fn test_efs_pin_10() -> bool:
+	var s=EfsWinStep(request: 1, error: 0, index: 0)
+	if s.request!=1 or s.index!=0: return false
+	if efs_win_pin(edit s:, count: 3, result: 0)!=true: return false
+	if s.request!=2 or s.index!=0: return false
+	if efs_win_pin(edit s:, count: 3, result: 0)!=true: return false
+	if s.request!=2 or s.index!=1: return false
+	if efs_win_pin(edit s:, count: 3, result: 0)!=false: return false
+	return s.request==0 and s.error==0 and s.index==2
+
+pub fn test_efs_pin_11() -> bool:
+	var s=EfsWinStep(request: 1, error: 0, index: 0)
+	if s.request!=1 or s.index!=0: return false
+	if efs_win_pin(edit s:, count: 4, result: 5)!=false: return false
+	return s.request==0 and s.error==5 and s.index==0
+
+pub fn test_efs_pin_12() -> bool:
+	var s=EfsWinStep(request: 1, error: 0, index: 0)
+	if s.request!=1 or s.index!=0: return false
+	if efs_win_pin(edit s:, count: 4, result: 0)!=true: return false
+	if s.request!=2 or s.index!=0: return false
+	if efs_win_pin(edit s:, count: 4, result: 5)!=false: return false
+	return s.request==0 and s.error==5 and s.index==0
+
+pub fn test_efs_pin_13() -> bool:
+	var s=EfsWinStep(request: 1, error: 0, index: 0)
+	if s.request!=1 or s.index!=0: return false
+	if efs_win_pin(edit s:, count: 4, result: 0)!=true: return false
+	if s.request!=2 or s.index!=0: return false
+	if efs_win_pin(edit s:, count: 4, result: 0)!=true: return false
+	if s.request!=2 or s.index!=1: return false
+	if efs_win_pin(edit s:, count: 4, result: 5)!=false: return false
+	return s.request==0 and s.error==5 and s.index==1
+
+pub fn test_efs_pin_14() -> bool:
+	var s=EfsWinStep(request: 1, error: 0, index: 0)
+	if s.request!=1 or s.index!=0: return false
+	if efs_win_pin(edit s:, count: 4, result: 0)!=true: return false
+	if s.request!=2 or s.index!=0: return false
+	if efs_win_pin(edit s:, count: 4, result: 0)!=true: return false
+	if s.request!=2 or s.index!=1: return false
+	if efs_win_pin(edit s:, count: 4, result: 0)!=true: return false
+	if s.request!=2 or s.index!=2: return false
+	if efs_win_pin(edit s:, count: 4, result: 5)!=false: return false
+	return s.request==0 and s.error==5 and s.index==2
+
+pub fn test_efs_pin_15() -> bool:
+	var s=EfsWinStep(request: 1, error: 0, index: 0)
+	if s.request!=1 or s.index!=0: return false
+	if efs_win_pin(edit s:, count: 4, result: 0)!=true: return false
+	if s.request!=2 or s.index!=0: return false
+	if efs_win_pin(edit s:, count: 4, result: 0)!=true: return false
+	if s.request!=2 or s.index!=1: return false
+	if efs_win_pin(edit s:, count: 4, result: 0)!=true: return false
+	if s.request!=2 or s.index!=2: return false
+	if efs_win_pin(edit s:, count: 4, result: 0)!=false: return false
+	return s.request==0 and s.error==0 and s.index==3
+
+pub fn test_efs_pin_16() -> bool:
+	var s=EfsWinStep(request: 1, error: 0, index: 0)
+	if s.request!=1 or s.index!=0: return false
+	if efs_win_pin(edit s:, count: 5, result: 5)!=false: return false
+	return s.request==0 and s.error==5 and s.index==0
+
+pub fn test_efs_pin_17() -> bool:
+	var s=EfsWinStep(request: 1, error: 0, index: 0)
+	if s.request!=1 or s.index!=0: return false
+	if efs_win_pin(edit s:, count: 5, result: 0)!=true: return false
+	if s.request!=2 or s.index!=0: return false
+	if efs_win_pin(edit s:, count: 5, result: 5)!=false: return false
+	return s.request==0 and s.error==5 and s.index==0
+
+pub fn test_efs_pin_18() -> bool:
+	var s=EfsWinStep(request: 1, error: 0, index: 0)
+	if s.request!=1 or s.index!=0: return false
+	if efs_win_pin(edit s:, count: 5, result: 0)!=true: return false
+	if s.request!=2 or s.index!=0: return false
+	if efs_win_pin(edit s:, count: 5, result: 0)!=true: return false
+	if s.request!=2 or s.index!=1: return false
+	if efs_win_pin(edit s:, count: 5, result: 5)!=false: return false
+	return s.request==0 and s.error==5 and s.index==1
+
+pub fn test_efs_pin_19() -> bool:
+	var s=EfsWinStep(request: 1, error: 0, index: 0)
+	if s.request!=1 or s.index!=0: return false
+	if efs_win_pin(edit s:, count: 5, result: 0)!=true: return false
+	if s.request!=2 or s.index!=0: return false
+	if efs_win_pin(edit s:, count: 5, result: 0)!=true: return false
+	if s.request!=2 or s.index!=1: return false
+	if efs_win_pin(edit s:, count: 5, result: 0)!=true: return false
+	if s.request!=2 or s.index!=2: return false
+	if efs_win_pin(edit s:, count: 5, result: 5)!=false: return false
+	return s.request==0 and s.error==5 and s.index==2
+
+pub fn test_efs_pin_20() -> bool:
+	var s=EfsWinStep(request: 1, error: 0, index: 0)
+	if s.request!=1 or s.index!=0: return false
+	if efs_win_pin(edit s:, count: 5, result: 0)!=true: return false
+	if s.request!=2 or s.index!=0: return false
+	if efs_win_pin(edit s:, count: 5, result: 0)!=true: return false
+	if s.request!=2 or s.index!=1: return false
+	if efs_win_pin(edit s:, count: 5, result: 0)!=true: return false
+	if s.request!=2 or s.index!=2: return false
+	if efs_win_pin(edit s:, count: 5, result: 0)!=true: return false
+	if s.request!=2 or s.index!=3: return false
+	if efs_win_pin(edit s:, count: 5, result: 5)!=false: return false
+	return s.request==0 and s.error==5 and s.index==3
+
+pub fn test_efs_pin_21() -> bool:
+	var s=EfsWinStep(request: 1, error: 0, index: 0)
+	if s.request!=1 or s.index!=0: return false
+	if efs_win_pin(edit s:, count: 5, result: 0)!=true: return false
+	if s.request!=2 or s.index!=0: return false
+	if efs_win_pin(edit s:, count: 5, result: 0)!=true: return false
+	if s.request!=2 or s.index!=1: return false
+	if efs_win_pin(edit s:, count: 5, result: 0)!=true: return false
+	if s.request!=2 or s.index!=2: return false
+	if efs_win_pin(edit s:, count: 5, result: 0)!=true: return false
+	if s.request!=2 or s.index!=3: return false
+	if efs_win_pin(edit s:, count: 5, result: 0)!=false: return false
+	return s.request==0 and s.error==0 and s.index==4
+
+pub fn test_efs_pin_22() -> bool:
+	var s=EfsWinStep(request: 1, error: 0, index: 0)
+	if s.request!=1 or s.index!=0: return false
+	if efs_win_pin(edit s:, count: 6, result: 5)!=false: return false
+	return s.request==0 and s.error==5 and s.index==0
+
+pub fn test_efs_pin_23() -> bool:
+	var s=EfsWinStep(request: 1, error: 0, index: 0)
+	if s.request!=1 or s.index!=0: return false
+	if efs_win_pin(edit s:, count: 6, result: 0)!=true: return false
+	if s.request!=2 or s.index!=0: return false
+	if efs_win_pin(edit s:, count: 6, result: 5)!=false: return false
+	return s.request==0 and s.error==5 and s.index==0
+
+pub fn test_efs_pin_24() -> bool:
+	var s=EfsWinStep(request: 1, error: 0, index: 0)
+	if s.request!=1 or s.index!=0: return false
+	if efs_win_pin(edit s:, count: 6, result: 0)!=true: return false
+	if s.request!=2 or s.index!=0: return false
+	if efs_win_pin(edit s:, count: 6, result: 0)!=true: return false
+	if s.request!=2 or s.index!=1: return false
+	if efs_win_pin(edit s:, count: 6, result: 5)!=false: return false
+	return s.request==0 and s.error==5 and s.index==1
+
+pub fn test_efs_pin_25() -> bool:
+	var s=EfsWinStep(request: 1, error: 0, index: 0)
+	if s.request!=1 or s.index!=0: return false
+	if efs_win_pin(edit s:, count: 6, result: 0)!=true: return false
+	if s.request!=2 or s.index!=0: return false
+	if efs_win_pin(edit s:, count: 6, result: 0)!=true: return false
+	if s.request!=2 or s.index!=1: return false
+	if efs_win_pin(edit s:, count: 6, result: 0)!=true: return false
+	if s.request!=2 or s.index!=2: return false
+	if efs_win_pin(edit s:, count: 6, result: 5)!=false: return false
+	return s.request==0 and s.error==5 and s.index==2
+
+pub fn test_efs_pin_26() -> bool:
+	var s=EfsWinStep(request: 1, error: 0, index: 0)
+	if s.request!=1 or s.index!=0: return false
+	if efs_win_pin(edit s:, count: 6, result: 0)!=true: return false
+	if s.request!=2 or s.index!=0: return false
+	if efs_win_pin(edit s:, count: 6, result: 0)!=true: return false
+	if s.request!=2 or s.index!=1: return false
+	if efs_win_pin(edit s:, count: 6, result: 0)!=true: return false
+	if s.request!=2 or s.index!=2: return false
+	if efs_win_pin(edit s:, count: 6, result: 0)!=true: return false
+	if s.request!=2 or s.index!=3: return false
+	if efs_win_pin(edit s:, count: 6, result: 5)!=false: return false
+	return s.request==0 and s.error==5 and s.index==3
+
+pub fn test_efs_pin_27() -> bool:
+	var s=EfsWinStep(request: 1, error: 0, index: 0)
+	if s.request!=1 or s.index!=0: return false
+	if efs_win_pin(edit s:, count: 6, result: 0)!=true: return false
+	if s.request!=2 or s.index!=0: return false
+	if efs_win_pin(edit s:, count: 6, result: 0)!=true: return false
+	if s.request!=2 or s.index!=1: return false
+	if efs_win_pin(edit s:, count: 6, result: 0)!=true: return false
+	if s.request!=2 or s.index!=2: return false
+	if efs_win_pin(edit s:, count: 6, result: 0)!=true: return false
+	if s.request!=2 or s.index!=3: return false
+	if efs_win_pin(edit s:, count: 6, result: 0)!=true: return false
+	if s.request!=2 or s.index!=4: return false
+	if efs_win_pin(edit s:, count: 6, result: 5)!=false: return false
+	return s.request==0 and s.error==5 and s.index==4
+
+pub fn test_efs_pin_28() -> bool:
+	var s=EfsWinStep(request: 1, error: 0, index: 0)
+	if s.request!=1 or s.index!=0: return false
+	if efs_win_pin(edit s:, count: 6, result: 0)!=true: return false
+	if s.request!=2 or s.index!=0: return false
+	if efs_win_pin(edit s:, count: 6, result: 0)!=true: return false
+	if s.request!=2 or s.index!=1: return false
+	if efs_win_pin(edit s:, count: 6, result: 0)!=true: return false
+	if s.request!=2 or s.index!=2: return false
+	if efs_win_pin(edit s:, count: 6, result: 0)!=true: return false
+	if s.request!=2 or s.index!=3: return false
+	if efs_win_pin(edit s:, count: 6, result: 0)!=true: return false
+	if s.request!=2 or s.index!=4: return false
+	if efs_win_pin(edit s:, count: 6, result: 0)!=false: return false
+	return s.request==0 and s.error==0 and s.index==5
+
+pub fn test_efs_pin_stale_0() -> bool:
+	var s=EfsWinStep(request: 0, error: 0, index: 0)
+	if efs_win_pin(edit s:, count: 2, result: 5): return false
+	return s.request==0 and s.error==0 and s.index==0
+
+pub fn test_efs_pin_stale_1() -> bool:
+	var s=EfsWinStep(request: 3, error: 0, index: 0)
+	if efs_win_pin(edit s:, count: 2, result: 5): return false
+	return s.request==3 and s.error==0 and s.index==0
+
+pub fn test_efs_pin_stale_2() -> bool:
+	var s=EfsWinStep(request: 2, error: 0, index: 0)
+	if efs_win_pin(edit s:, count: 0, result: 5): return false
+	return s.request==2 and s.error==0 and s.index==0
+
+pub fn test_efs_pin_stale_3() -> bool:
+	var s=EfsWinStep(request: 2, error: 0, index: 0)
+	if efs_win_pin(edit s:, count: 1, result: 5): return false
+	return s.request==2 and s.error==0 and s.index==0
+
+pub fn test_efs_pin_stale_4() -> bool:
+	var s=EfsWinStep(request: 2, error: 0, index: 1)
+	if efs_win_pin(edit s:, count: 1, result: 5): return false
+	return s.request==2 and s.error==0 and s.index==1
+
+pub fn test_efs_pin_stale_5() -> bool:
+	var s=EfsWinStep(request: 2, error: 0, index: 2)
+	if efs_win_pin(edit s:, count: 1, result: 5): return false
+	return s.request==2 and s.error==0 and s.index==2
+
 pub fn test_efs_win_retry_0() -> bool:
 	var s=EfsWinStep(request: 1, error: 0, index: 0)
 	if s.request!=1 or s.index!=0: return false

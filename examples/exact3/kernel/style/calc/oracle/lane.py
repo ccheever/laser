@@ -227,7 +227,8 @@ def ledger():
         assigned = next(row["paths"] for row in csv.DictReader(src, delimiter="\t")
                         if row["group"] == "calc").split(",")
     rows = {}
-    for table in [Path("coverage.csv"), *Path(".").glob("*/coverage.csv")]:
+    # The root coverage.csv now aggregates all group ledgers.
+    for table in Path(".").glob("*/coverage.csv"):
         if not table.is_file():
             continue
         with table.open() as src:

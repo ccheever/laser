@@ -1,0 +1,24 @@
+kmutate: native_route.lsrk: 771 possible faults, trying 40; unchanged copy passed in 1 s
+kmutate: native_route.lsrk: 40 seeded, 37 refused, 0 timed out, 3 SURVIVED
+kmutate: native_route.lsrk: the fast command refused 37; the whole command ran on the other 3
+  SURVIVED native_route.lsrk:7  `edges.len%2!=0` -> `false`   if edges.len%2!=0: return false
+  SURVIVED native_route.lsrk:220  `false` -> `true`   if id>=actions: return false
+  SURVIVED native_route.lsrk:267  `target_id>=count` -> `false`   if target_id>=count: return -3
+kmutate: rows.lsrk: 351 possible faults, trying 40; unchanged copy passed in 2 s
+kmutate: rows.lsrk: 40 seeded, 36 refused, 0 timed out, 4 SURVIVED
+kmutate: rows.lsrk: the fast command refused 35; the whole command ran on the other 5
+  SURVIVED rows.lsrk:46  `fix` -> `false`   if fix:
+  SURVIVED rows.lsrk:59  `<` -> `<=`   if digits<0: return -1
+  SURVIVED rows.lsrk:97  `<=` -> `<`   if raw.len<=prefix.len or not raw.eq_at(0,prefix) or raw[end-1]!=125: return -3
+  SURVIVED rows.lsrk:103  `<` -> `<=`   if n<0: return n
+kmutate: rows.lsrk: 351 possible faults, trying 40; unchanged copy passed in 2 s
+kmutate: rows.lsrk: 40 seeded, 37 refused, 0 timed out, 3 SURVIVED
+kmutate: rows.lsrk: the fast command refused 37; the whole command ran on the other 3
+  SURVIVED rows.lsrk:59  `<` -> `<=`   if digits<0: return -1
+  SURVIVED rows.lsrk:70  `path and (not web_pages_utf8(name) or not web_pages_utf8(table))` -> `false`   if path and (not web_pages_utf8(name) or not web_pages_utf8(table)): return -2
+  SURVIVED rows.lsrk:97  `<=` -> `<`   if raw.len<=prefix.len or not raw.eq_at(0,prefix) or raw[end-1]!=125: return -3
+kmutate: common.lsrk: 97 possible faults, trying 40; unchanged copy passed in 2 s
+kmutate: common.lsrk: 40 seeded, 39 refused, 0 timed out, 1 SURVIVED
+kmutate: common.lsrk: the fast command refused 31; the whole command ran on the other 9
+  SURVIVED common.lsrk:51  `<` -> `<=`   if width<n-lo: mid=lo+width
+RuntimeError: pagesrecords.lsrk: K line 2: $TMPDIR/plan_view.lsrk: No such file or directory (os error 2)

@@ -1,0 +1,196 @@
+from "plan_view.lsrk" import web_view_baked_arm
+// Plan view, version 2: the plan columns groups asked for after
+// shared/plan_view.lsrk, in tables beside its own. Those tables keep their
+// layouts. The host fills these from exact_plan::Plan
+// (shared/adapter/plan_view.rs, `more`). Every query here is K.
+//
+// Tables (u32 words, absent references are NONE, flags are 0 or 1):
+//   surface       1 word per node: its surface, or NONE
+//   surfaces      4 words: mode (0 named, 1 positional), name string,
+//                 first surface argument, argument count
+//   surface_args  3 words: name string, expression offset, length
+//   routes        8 words: name string, pattern string, parent route,
+//                 tab, notfound, render (0 client, 1 build, 2 cached,
+//                 3 request), activate (0 inferred, 1 idle, 2 never,
+//                 3 interaction), paint (0 settled, 1 boot)
+//   route_arm     1 word per region: web's Plan::route_arm, or NONE
+//   derives       2 words per derive: owner arm, unsettled
+//   timers        7 words: action, gated, gate offset, gate length,
+//                 keyed, key offset, key length
+//   uses          6 words: component definition, parent node, arm,
+//                 order, first argument, argument count
+//   use_frames    4 words: use, first use action, use action count,
+//                 slot arm
+//   use_actions   3 words: target action, first curried argument, count
+//   mutations     5 words: slot, then action, first refresh, refresh
+//                 count, mode (0 newest, 1 queue, 2 parallel)
+// nodes, regions and arms are plan_view.lsrk's tables.
+
+const WEB_MORE_NONE: u32=4294967295
+const WEB_MORE_NODE: u32=8
+const WEB_MORE_REGION: u32=10
+const WEB_MORE_SURFACE: u32=4
+const WEB_MORE_SURFACE_ARG: u32=3
+const WEB_MORE_ROUTE: u32=8
+const WEB_MORE_DERIVE: u32=2
+const WEB_MORE_TIMER: u32=7
+const WEB_MORE_USE: u32=6
+const WEB_MORE_FRAME: u32=4
+const WEB_MORE_USE_ACTION: u32=3
+const WEB_MORE_MUTATION: u32=5
+
+fn web_more_span(first, count, size: u32) -> bool:
+	facets no_gc
+	return first<=size and count<=size-first
+
+fn web_more_ref(id, size: u32) -> bool:
+	facets no_gc
+	return id==WEB_MORE_NONE or id<size
+
+fn web_more_flag(x: u32) -> bool:
+	facets no_gc
+	return x<=1
+
+// Surfaces: one word per node naming a surface row, whose arguments lie
+// in surface_args.
+@export_abi
+pub fn web_view_surfaces_valid(nodes, surface, surfaces, surface_args: Slice[u32]) -> bool:
+	facets no_gc, fuel
+	if nodes.len%WEB_MORE_NODE!=0 or surface.len!=nodes.len/WEB_MORE_NODE: return false
+	if surfaces.len%WEB_MORE_SURFACE!=0 or surface_args.len%WEB_MORE_SURFACE_ARG!=0: return false
+	let ns=surfaces.len/WEB_MORE_SURFACE
+	for n in 0..<surface.len:
+		if not web_more_ref(id: surface[n], size: ns): return false
+	for s in 0..<ns:
+		let at=s*WEB_MORE_SURFACE
+		if surfaces[at]>1: return false
+		if not web_more_span(first: surfaces[at+2], count: surfaces[at+3], size: surface_args.len/WEB_MORE_SURFACE_ARG): return false
+	return true
+
+// Routes: parents are routes, the flags and policy tags are in range, and
+// route_arm names, per region, one of that region's arms or nothing.
+@export_abi
+pub fn web_view_routes_valid(routes, regions, route_arm: Slice[u32]) -> bool:
+	facets no_gc, fuel
+	if routes.len%WEB_MORE_ROUTE!=0 or regions.len%WEB_MORE_REGION!=0: return false
+	let nr=routes.len/WEB_MORE_ROUTE
+	for r in 0..<nr:
+		let at=r*WEB_MORE_ROUTE
+		if not web_more_ref(id: routes[at+2], size: nr): return false
+		if not web_more_flag(x: routes[at+3]) or not web_more_flag(x: routes[at+4]): return false
+		if routes[at+5]>3 or routes[at+6]>3 or routes[at+7]>1: return false
+	if route_arm.len!=regions.len/WEB_MORE_REGION: return false
+	for g in 0..<route_arm.len:
+		if not web_more_ref(id: route_arm[g], size: regions[g*WEB_MORE_REGION+9]): return false
+	return true
+
+// Derive facts: an owner arm or nothing, and the unsettled flag, for each
+// of the plan's derives.
+@export_abi
+pub fn web_view_derives_valid(derives, arms: Slice[u32], count: u32) -> bool:
+	facets no_gc, fuel
+	if derives.len%WEB_MORE_DERIVE!=0 or derives.len/WEB_MORE_DERIVE!=count: return false
+	for d in 0..<count:
+		if not web_more_ref(id: derives[d*WEB_MORE_DERIVE], size: arms.len): return false
+		if not web_more_flag(x: derives[d*WEB_MORE_DERIVE+1]): return false
+	return true
+
+// Timers: each names an action; gate and key spans lie in the code pool.
+@export_abi
+pub fn web_view_timers_valid(timers: Slice[u32], actions, code: u32) -> bool:
+	facets no_gc, fuel
+	if timers.len%WEB_MORE_TIMER!=0: return false
+	for t in 0..<timers.len/WEB_MORE_TIMER:
+		let at=t*WEB_MORE_TIMER
+		if timers[at]>=actions: return false
+		if not web_more_flag(x: timers[at+1]) or not web_more_flag(x: timers[at+4]): return false
+		if not web_more_span(first: timers[at+2], count: timers[at+3], size: code): return false
+		if not web_more_span(first: timers[at+5], count: timers[at+6], size: code): return false
+	return true
+
+// Component uses, their frames and the frames' actions. defs, actions and
+// args are the row counts of component_defs, actions and args.
+@export_abi
+pub fn web_view_uses_valid(uses, use_frames, use_actions, nodes, arms: Slice[u32], defs, actions, args: u32) -> bool:
+	facets no_gc, fuel
+	if uses.len%WEB_MORE_USE!=0 or use_frames.len%WEB_MORE_FRAME!=0 or use_actions.len%WEB_MORE_USE_ACTION!=0: return false
+	if nodes.len%WEB_MORE_NODE!=0: return false
+	let nu=uses.len/WEB_MORE_USE
+	let nn=nodes.len/WEB_MORE_NODE
+	for u in 0..<nu:
+		let at=u*WEB_MORE_USE
+		if uses[at]>=defs: return false
+		if not web_more_ref(id: uses[at+1], size: nn) or not web_more_ref(id: uses[at+2], size: arms.len): return false
+		if not web_more_span(first: uses[at+4], count: uses[at+5], size: args): return false
+	let nx=use_actions.len/WEB_MORE_USE_ACTION
+	for f in 0..<use_frames.len/WEB_MORE_FRAME:
+		let at=f*WEB_MORE_FRAME
+		if use_frames[at]>=nu: return false
+		if not web_more_span(first: use_frames[at+1], count: use_frames[at+2], size: nx): return false
+		if not web_more_ref(id: use_frames[at+3], size: arms.len): return false
+	for x in 0..<nx:
+		let at=x*WEB_MORE_USE_ACTION
+		if use_actions[at]>=actions: return false
+		if not web_more_span(first: use_actions[at+1], count: use_actions[at+2], size: args): return false
+	return true
+
+// Mutations: a slot, an optional then action, refreshes in range and a
+// mode. slots, actions and refreshes are row counts.
+@export_abi
+pub fn web_view_mutations_valid(mutations: Slice[u32], slots, actions, refreshes: u32) -> bool:
+	facets no_gc, fuel
+	if mutations.len%WEB_MORE_MUTATION!=0: return false
+	for m in 0..<mutations.len/WEB_MORE_MUTATION:
+		let at=m*WEB_MORE_MUTATION
+		if mutations[at]>=slots or not web_more_ref(id: mutations[at+1], size: actions): return false
+		if not web_more_span(first: mutations[at+2], count: mutations[at+3], size: refreshes): return false
+		if mutations[at+4]>2: return false
+	return true
+
+// The region children of (parent, arm) after `after`, in table order, as
+// Plan::children lists them: component regions (component[r]==1) are
+// skipped and an arm that is not baked in has none. Start with
+// after=NONE; NONE ends the list.
+@export_abi
+pub fn web_view_next_region(regions, arms, baked: Slice[u32], component: Slice[u8], parent, arm, after: u32) -> u32:
+	facets no_gc, fuel
+	if arm!=WEB_MORE_NONE and not web_view_baked_arm(regions:, arms:, baked:, arm:): return WEB_MORE_NONE
+	let nr=regions.len/WEB_MORE_REGION
+	if component.len<nr: return WEB_MORE_NONE
+	var start: u32=0
+	if after!=WEB_MORE_NONE:
+		if after>=nr: return WEB_MORE_NONE
+		start=after+1
+	for r in start..<nr:
+		let at=r*WEB_MORE_REGION
+		if regions[at+1]==parent and regions[at+2]==arm and component[r]==0: return r
+	return WEB_MORE_NONE
+
+// The component uses at (parent, arm) after `after`, in table order, as
+// Plan::uses_at lists them; none under an arm that is not baked in.
+@export_abi
+pub fn web_view_next_use(uses, regions, arms, baked: Slice[u32], parent, arm, after: u32) -> u32:
+	facets no_gc, fuel
+	if arm!=WEB_MORE_NONE and not web_view_baked_arm(regions:, arms:, baked:, arm:): return WEB_MORE_NONE
+	let nu=uses.len/WEB_MORE_USE
+	var start: u32=0
+	if after!=WEB_MORE_NONE:
+		if after>=nu: return WEB_MORE_NONE
+		start=after+1
+	for u in start..<nu:
+		let at=u*WEB_MORE_USE
+		if uses[at+1]==parent and uses[at+2]==arm: return u
+	return WEB_MORE_NONE
+
+// The first route whose name string holds exactly `name`, or NONE.
+@export_abi
+pub fn web_view_route_named(routes, strs: Slice[u32], text, name: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	for r in 0..<routes.len/WEB_MORE_ROUTE:
+		let id=routes[r*WEB_MORE_ROUTE]
+		if id<strs.len/2:
+			let off=strs[id*2]
+			let len=strs[id*2+1]
+			if off<=text.len and len<=text.len-off and len==name.len:
+				if text.tail(off).take(len).eq_at(0, name): return r
+	return WEB_MORE_NONE

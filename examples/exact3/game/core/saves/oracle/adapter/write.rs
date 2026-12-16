@@ -11,7 +11,7 @@
             if let Some(ids)=&bodies {
                 let raw=&w.as_bytes()[start..];
                 if matches!(ids[slot],3|4) {matched &= raw.is_empty();}
-                else if let Ok(bytes)=raw.try_into() {words[slot]=u64::from_le_bytes(bytes);}
+                else if let Ok(bytes)=raw.try_into() {words[slot]=claim_word(&self.world.schema,slot,ids[slot],item.name(),u64::from_le_bytes(bytes));}
                 else {matched=false;}
             }
         }

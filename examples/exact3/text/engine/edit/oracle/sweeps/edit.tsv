@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+edit.lsrk	4	1	==	!=	refused	9	if pos>=as_u64(text.len): return pos==as_u64(text.len)
+edit.lsrk	4	1	pos>=as_u64(text.len)	true	refused	8	if pos>=as_u64(text.len): return pos==as_u64(text.len)
+edit.lsrk	9	1	incoming<=current	true	refused	9	if incoming<=current: return 1
+edit.lsrk	9	1	<=	<	refused	8	if incoming<=current: return 1
+edit.lsrk	9	1	incoming<=current	false	refused	17	if incoming<=current: return 1
+edit.lsrk	10	1	or	and	refused	8	if start>end or not te_edit_edge(text:, pos: start) or not te_edit_edge(text:, pos: end): return 2
+edit.lsrk	10	1	not	(removed)	refused	13	if start>end or not te_edit_edge(text:, pos: start) or not te_edit_edge(text:, pos: end): return 2
+edit.lsrk	10	1	not	(removed)	refused	8	if start>end or not te_edit_edge(text:, pos: start) or not te_edit_edge(text:, pos: end): return 2
+edit.lsrk	10	1	>	>=	refused	9	if start>end or not te_edit_edge(text:, pos: start) or not te_edit_edge(text:, pos: end): return 2
+edit.lsrk	10	1	start>end or not te_edit_edge(text:, pos: start) or not te_edit_edge(text:, pos: end)	false	refused	11	if start>end or not te_edit_edge(text:, pos: start) or not te_edit_edge(text:, pos: end): return 2
+edit.lsrk	16	1	false	true	refused	11	if value.len==0: return false
+edit.lsrk	16	1	value.len==0	false	refused	8	if value.len==0: return false
+edit.lsrk	16	1	value.len==0	true	refused	12	if value.len==0: return false
+edit.lsrk	18	1	delta>=0x8000000000000000	true	refused	11	if delta>=0x8000000000000000:
+edit.lsrk	18	1	delta>=0x8000000000000000	false	refused	9	if delta>=0x8000000000000000:
+edit.lsrk	18	1	>=	>	refused	9	if delta>=0x8000000000000000:
+edit.lsrk	19	1	shifted>n	true	refused	14	if shifted>n: return false
+edit.lsrk	19	1	>	>=	SURVIVED	9	if shifted>n: return false
+edit.lsrk	21	1	shifted<n	true	refused	9	if shifted<n: return false
+edit.lsrk	21	1	false	true	refused	14	if shifted<n: return false
+edit.lsrk	23	1	true	false	refused	12	return true
+edit.lsrk	27	1	at>=n or rebuild	true	refused	6	if at>=n or rebuild: return n
+edit.lsrk	27	1	>=	>	SURVIVED	9	if at>=n or rebuild: return n
+edit.lsrk	27	1	at>=n or rebuild	false	refused	12	if at>=n or rebuild: return n
+edit.lsrk	27	1	or	and	refused	12	if at>=n or rebuild: return n
+edit.lsrk	28	1	grow	true	refused	9	if grow:
+edit.lsrk	29	1	<	<=	refused	9	if at<begin or at-begin>=n-at: return n
+edit.lsrk	29	1	at<begin or at-begin>=n-at	true	refused	9	if at<begin or at-begin>=n-at: return n
+edit.lsrk	31	1	n-at<=3	false	refused	11	if n-at<=3: return n
+edit.lsrk	36	1	>	>=	refused	11	return j>begin and j<window
+edit.lsrk	42	1	>	>=	refused	11	if start>stop or not te_edit_edge(text:, pos: as_u64(start)) or not te_edit_edge(text:, pos: as_u64(stop)): return false
+edit.lsrk	42	1	start>stop or not te_edit_edge(text:, pos: as_u64(start)) or not te_edit_edge(text:, pos: as_u64(stop))	false	refused	10	if start>stop or not te_edit_edge(text:, pos: as_u64(start)) or not te_edit_edge(text:, pos: as_u64(stop)): return false
+edit.lsrk	42	1	or	and	refused	10	if start>stop or not te_edit_edge(text:, pos: as_u64(start)) or not te_edit_edge(text:, pos: as_u64(stop)): return false
+edit.lsrk	44	1	>	>=	refused	7	if kept>dst.len or insert.len!=dst.len-kept: return false
+edit.lsrk	44	1	!=	==	refused	13	if kept>dst.len or insert.len!=dst.len-kept: return false
+edit.lsrk	44	1	kept>dst.len or insert.len!=dst.len-kept	false	refused	8	if kept>dst.len or insert.len!=dst.len-kept: return false
+edit.lsrk	44	1	false	true	refused	10	if kept>dst.len or insert.len!=dst.len-kept: return false
+edit.lsrk	44	1	kept>dst.len or insert.len!=dst.len-kept	true	refused	18	if kept>dst.len or insert.len!=dst.len-kept: return false
+edit.lsrk	45	1	<	<=	refused	0	for i in 0..<start:
+edit.lsrk	50	1	<	<=	refused	0	for i in stop..<text.len:

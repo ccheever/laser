@@ -1,0 +1,2 @@
+bridge::RuntimeFonts::names	Returns the lists kh_intern appended and kh_truncate kept, as the &[String] the API lends; it decides nothing.
+decorations::StyleTable::names	Follows the sorted key links kh_style_table wrote into its tape; it decides nothing.

@@ -505,3 +505,83 @@ across the entire extracted tree found zero changes in 68,769 files.
 The evidence and benchmark samples were copied from the staged outputs
 after their respective commands exited. This run was on macOS arm64.
 Linux x86-64 remains untested on this machine.
+
+## Independent findings at 9103dc16d5
+
+See AUDIT-RESPONSE.md for the finding-by-finding changes. I reproduced
+the two comment spans from the unmodified Rust tokenizer and included
+five controls. The first fast run of the new vectors refused the T3
+mutation at laser_test_rc_token_0. A separate generated run on T3
+failed at seed 9600575374594121554. It returned a nonzero span where
+Rust reported EOF.
+
+The first size-probe draft failed to compile with E0277 because its
+count shared a name with a vector of snippets. After renaming that
+variable the old shader adapter failed with OverflowTrap. A preliminary
+70,000-byte test cap also caught the new 65,536-byte part plus a timed
+4,737-byte prelude. The final artificial limit is 71,000 bytes per
+loan. A direct comparison under this same cap reproduced OverflowTrap
+with the old code and passed all 22 cases with the new code. The
+largest body tested by this probe has 1,048,576 bytes. The assembled
+vector has host-sized indices, with extra scratch of at most 70,273
+bytes when the source needs more than one part. Each part still goes
+through K. This does not extend the u32 limits of separate table,
+snippet and diagnostic entry points.
+
+Two partial rows made progress. The K diagnostic writer now owns
+the text for selections that were never declared and registrations
+that were never recorded. The private Rust helper bodies in keys.rs
+and keyed.rs supply eight vector answers. The public client checks
+the same two failure modes by preparing the table on real renderers.
+Malformed declarations, invalid diagnostic tags and short writes are
+also covered. Two additional directed faults alter the new messages.
+The four previous host boundaries remain the public map, publication
+into renderer and GPU storage, static field references with Rust Data
+reflection, and definition-site Rust macros. The list of named parts
+is still appended in Rust.
+
+Only the token and diagnostic replay cases changed. The two new
+kmutate runs used the unchanged baseline, one job, --max 40 and
+--fast. The sweep returned 1 for the single survivor. The line 21
+EOF change is the same documented equivalent in mutation-survivors.tsv.
+Its unchanged and mutant cases return token zero. The diagnostic run
+refused 40/40. The 380 other receipts retain their prior pins. The
+combined set has 460 entries with 453 refused and seven equivalents.
+The replay exported by the archive matches the fresh unit and test
+hashes from the sweeps.
+
+The assembly benchmark from archive 5d1d06bdd9 ran 21 pairs. Every arm
+had checksum 236869. Median K time was 45.63% below shipping Rust
+(95% bootstrap interval 45.26 to 46.36% below) and 185.08% above flat
+Rust (129.98 to 209.57% above). Peak RSS in bytes was 2,228,224 for
+shipping Rust and 2,113,536 each for K and flat Rust. This small input
+benchmark measures the existing K entry and does not measure chunking.
+
+The first archive rerun at 5d1d06bdd9 passed the 736 Cargo cases and
+both sets of 27 binding controls. Baked delivery failed after 25.80s
+in exact-gpu-metal with “cannot execute tool 'metal' due to missing
+Metal Toolchain”. Xcode's shim reported the same error from its
+version command. Both metal and metallib were already present on a
+sealed Apple MobileAsset volume. The compiler identified itself as
+32023.922 and produced a 4,322-byte library for the original clamp
+kernel when given the SDK from xcrun. The updated runner supplies
+the Rust build's EXACT_METAL_TOOLCHAIN and EXACT_METAL_SDK_MACOSX
+only where Xcode needs that fallback or the caller specifies an
+override. The lookup has no fixed mount path. The first tree
+comparison found zero changes in 76,860 files despite that failure.
+
+The rerun from archive a76d80a527 completed on macOS arm64 with
+the compiler at 3214567e and rustc 1.100.1. The committed vendor
+bytes matched base snapshot 007. The K-only build and full check
+left 76,861 files unchanged. Lean approved 363 of 606 group sites
+and 2,241 of 3,005 joined sites per target. No prior approval total
+fell. The 422 linked vectors, 26 replay tests, two edge tests,
+sibling recheck, 43 directed mutations and the separate T3 control
+passed. All seven million-case comparisons agreed with Rust and
+the 22 bounded part tests passed. The original 38 programs passed
+736 cases with 10 ignored during the regular run. The separate
+baked delivery probe passed in 65.66s with the installed Metal tools.
+Every one of 27 skipped calls and 27 replaced results failed its
+control. The restored tests.lsrk and tests.wasm matched the clean
+baseline. All 41 mutation input hashes matched. The receipt checks
+reported 453 refused and seven equivalents. No coverage row rose.

@@ -1,0 +1,24 @@
+{
+  "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "sha256": "a92a8c86a7d5e794bb03e5f77bccd8e487deae359d18e41c087637558befc40e",
+  "approved": 2966,
+  "residual": 3548,
+  "entries": [
+    "cs_build_cst",
+    "cs_fmt_layout",
+    "cs_fmt_resume",
+    "cs_fmt_same_tokens",
+    "cs_format",
+    "cs_known_unit_static",
+    "cs_lex",
+    "cs_p_statement",
+    "cs_p_statement_close",
+    "cs_semantic_eq",
+    "cs_su_run",
+    "ct_calls_statement",
+    "ct_collections_window",
+    "ct_resolve_name"
+  ],
+  "cases": 169,
+  "cases_sha256": "a227d8d140921886c9cd81a8bccdcdbbbdd118991ff2e2c6231a24dcf68a0813"
+}

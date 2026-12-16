@@ -135,8 +135,28 @@ fn lo_cli_document_body(raw, file, id: Slice[u8], values: Slice[u64], e: Slice[u
 				n=lo_cli_decimal(edit dst:, n:, value: values[i])
 				cursor=e[p+6]
 			p=e[p+11]
-		if fields[2]==0 or fields[3]==0:
-			if e[row]==4: return LO_CLI_EMPTY
+		if e[row]==4 and (fields[2]==0 or fields[3]==0):
+			// Inline value decoration belongs to the previous field.
+			// Keep any trailing comma and empty-table trivia at the end.
+			let last=e[row+12]
+			var insert=e[row+5]+1
+			if last!=0:
+				insert=e[last+6]
+				if insert<=e[row+5] or insert<cursor: return LO_CLI_EMPTY
+				while insert<e[row+6] and (raw[insert]==32 or raw[insert]==9):
+					insert+=1
+			n=lo_cli_raw(edit dst:, n:, raw:, start: cursor, end: insert)
+			cursor=insert
+			var comma=last!=0
+			for i in 2..<4:
+				if fields[i]!=0: continue
+				if comma: n=lo_cli_put(edit dst:, at: n, s: b",")
+				if i==2: n=lo_cli_put(edit dst:, at: n, s: b" measured_ms = ")
+				else: n=lo_cli_put(edit dst:, at: n, s: b" budget_ms = ")
+				n=lo_cli_decimal(edit dst:, n:, value: values[i+3])
+				comma=true
+			n=lo_cli_put(edit dst:, at: n, s: b" ")
+		else if fields[2]==0 or fields[3]==0:
 			n=lo_cli_raw(edit dst:, n:, raw:, start: cursor, end:)
 			cursor=end
 			if end>0 and raw[end-1]!=10: n=lo_cli_put(edit dst:, at: n, s: b"\n")

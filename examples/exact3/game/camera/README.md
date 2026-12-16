@@ -134,12 +134,12 @@ and selection callbacks. The K library does no system I/O.
 ## Scope of the evidence
 
 `oracle/record.py` links the unmodified crate. Rust generates 142 rectangle
-cases, 1,093 calls and completions, 116 panic texts with the typed refusal
+cases, 1,169 calls and completions, 125 panic texts with the typed refusal
 of each, 209 boundary texts and 13 digest prefixes. The three K builds run
 all the rectangular and rig rows, render every recorded panic text and
 typed refusal, run the private protocol tests and the first three
-prefixes (80 tests). Optimized native and wasm32 also run all 13 prefixes
-through tick 600; wasm32 replays the 1,235 rows and renders the 325 texts. The
+prefixes (92 tests). Optimized native and wasm32 also run all 13 prefixes
+through tick 600; wasm32 replays the 1,311 rows and renders the 334 texts. The
 complete integration suites run on native. A separate recording facade
 re-executes the original public tests and internal projection tests
 against both subjects. It compares 139 ordered binary traces, retaining
@@ -158,9 +158,14 @@ The seeded numeric generator compares 1,262,144 inputs each for
 `safe_rect` and `look_rotation` and reports the first difference in hex.
 `oracle/text.rs` compares K's refusal text with `format!` for five
 templates on 1,002,604 generated values. `oracle/fuzz.rs` builds 20,000
-seeded random rig trees (all six rigs, nested, random configuration and
-seeded faults) and drives each through 40 random operations; stock and
-adapter transcripts must be equal byte for byte. Camera has no text or
+seeded random rig trees (all six rigs and callers' own rigs, nested,
+random configuration and seeded faults) and drives each through 40
+random operations under random views, including ones that refuse every
+lens; a panic is recorded and the same rig continues, so what each side
+keeps after a refusal is compared too. Stock and adapter transcripts must
+be equal byte for byte. `oracle/depth.rs` nests 1,024 to 8,192
+interrupted blends on an 8 MiB thread, and `oracle/alloc.rs` requires
+caught refusals to keep no heap memory, ordinary and typed. Camera has no text or
 byte parser. A separate test makes each of the seven K exports, the seven step paths
 and 33 other operations return early (47 probes), and requires
 the probe that depends on it to notice both that K was not called and
@@ -172,11 +177,11 @@ the production camera modules. The observer separately compiles the
 stock blend helper for one expected value in reframing_tests. The
 integrated replacement does not link that helper.
 
-There are 2,260 first-party K lines (15 files) and 2,597 vendored K lines.
-The adapter uses 925 Rust lines plus 73 lines of shared packing. The
-other Rust harnesses (vector programs, edges, generator, text and digest
-comparisons, observers) use 3,483 lines. The replay and driver files under
-oracle comprise 405 K, 767 Python, 45 shell, 79 JS and 71 C lines,
-including both example shims. The check and join scripts add 68 shell
-lines. Bindings are generated in scratch.
+There are 2,367 first-party K lines (15 files) and 2,597 vendored K lines.
+The adapter uses 1,015 Rust lines plus 73 lines of shared packing. The
+other Rust harnesses (vector programs, edges, generator, depth, allocation,
+text and digest comparisons, observers) use 3,885 lines. The replay and
+driver files under oracle comprise 462 K, 813 Python, 45 shell, 79 JS
+and 71 C lines, including both example shims. The check and join scripts
+add 68 shell lines. Bindings are generated in scratch.
 See [research.md](research.md) for limitations and the benchmark.

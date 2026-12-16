@@ -1,0 +1,329 @@
+from "discretionary.lsrk" import TeDiscretionary, te_hyphen_add, te_hyphen_find
+from "flow.lsrk" import TeFlowSlot, te_slots_append, te_slots_at, te_slot_scalar, te_slot_place, te_slot_outside
+from "columns.lsrk" import TeCellColumn, te_column_push, te_column_find
+from "runs.lsrk" import TeRunRange, te_run_add, te_run_containing
+from "levels.lsrk" import TeLevelRow, te_level_add, te_level_get
+from "shared.lsrk" import TeLine, TePlacedGlyph, TePlacedAtomic, TePlacedInline, TePlacedTextRange
+from "placements.lsrk" import TePlacement, TePlacementSpan, te_place, te_placements_open, te_placements_seal, te_placement
+
+// One session per output batch or refit cache. The reader can only see
+// sealed lines. Host source offsets may be wider than local cell indices.
+record TeSelectionFrame:
+	line: TeLine
+	span: TePlacementSpan
+	source: u64
+	limit: u64
+	ext_first: u64
+	ext_last: u64
+	advance: u32
+	gap: u32
+	left: u32
+	right: u32
+
+record TeSelectionGlyph:
+	placed: TePlacedGlyph
+	source: u64
+	limit: u64
+	id: u32
+	advance: u32
+	x: u32
+	y: u32
+	cluster: u32
+
+record TeSelectionAtomic:
+	placed: TePlacedAtomic
+	source: u64
+	limit: u64
+
+record TeSelectionInline:
+	placed: TePlacedInline
+	node: u32
+	generation: u32
+	top: u32
+	height: u32
+
+record TeSelectionRange:
+	placed: TePlacedTextRange
+	scalar: u32
+	source: u64
+	limit: u64
+	x: u32
+	y: u32
+	width: u32
+
+fn te_selection_id(flag: u64, index: u32) -> u32:
+	if flag==0: return 0xffffffff
+	return index
+
+fn te_selection_word(n: i32) -> u64:
+	return as_u64(as_u32(n))
+
+fn te_selection_raw(n: u64) -> i32:
+	return as_i32(as_u32(n))
+
+owner TeSelectionLines:
+	widths: Arena[u64]=arena_new(0)
+	discretionary: Arena[TeDiscretionary]=arena_new(0)
+	frames: Arena[TeSelectionFrame]=arena_new(0)
+	rows: Arena[TePlacement]=arena_new(0)
+	glyphs: Arena[TeSelectionGlyph]=arena_new(0)
+	atoms: Arena[TeSelectionAtomic]=arena_new(0)
+	pieces: Arena[TeSelectionInline]=arena_new(0)
+	ranges: Arena[TeSelectionRange]=arena_new(0)
+	span: TePlacementSpan=TePlacementSpan(first: 0, count: 0, sealed: 0)
+	head: u32=0
+	read: u32=0
+	left: u32=0
+
+	slots: Arena[TeFlowSlot]=arena_new(0)
+	columns: Arena[TeCellColumn]=arena_new(0)
+	hanging: Arena[u32]=arena_new(0)
+	runs: Arena[TeRunRange]=arena_new(0)
+	levels: Arena[TeLevelRow]=arena_new(0)
+
+	// Only the resolved level survives compaction. A missing table
+	// requests the base even when the index lies outside the paragraph.
+	fn level(base, original, resolved, value: u32, compact: bool) -> u32:
+		if base>1 or levels.len!=0: return 255
+		if not compact:
+			if not te_level_add(edit rows: levels, original:, resolved:, level: value): return 255
+		return te_level_get(rows: levels, base:, index: 0)
+
+	fn cell(byte, limit, packed, first, last, style: u32, hang: bool) -> bool:
+		if slots.len!=columns.len or slots.len!=hanging.len: return false
+		if not te_column_push(edit rows: columns, byte:, limit:, source_start: first, source_end: last, style:): return false
+		if not te_slots_append(edit rows: slots, byte:, packed:): return false
+		var flag: u32=0
+		if hang: flag=1
+		return hanging.push(flag)
+
+	fn cache_run(start, end, index: u32) -> bool:
+		if start==end: return true
+		return te_run_add(edit rows: runs, start:, end:, run: index)
+
+	fn locate(byte: u64, edit style: Slice[u32]) -> u32:
+		let end=te_column_find(rows: columns, byte:)
+		if end>0 and style.len==1: style[0]=columns.at(end-1).style
+		return end
+
+	// 0 requests paint, 1 is the empty segment, 2 starts a run walk.
+	fn segment(start, end, trimmed, fit: u32, edit result: Slice[u32]) -> u32:
+		if result.len!=5 or start>end or end>slots.len or slots.len!=hanging.len or slots.len!=columns.len: return 0
+		if end<slots.len and end>start and te_slot_scalar(te_slots_at(slots,end-1))==173: return 0
+		var first=trimmed
+		if first>end: first=end
+		var stop=fit
+		if stop<first: stop=first
+		if first>=stop: return 1
+		if stop>end: return 0
+		var ink=end
+		while ink>stop:
+			if (te_slots_at(slots,ink-1).packed>>24)!=1 and hanging.at(ink-1)!=0: break
+			ink-=1
+		let byte=columns.at(first).byte
+		var at=te_run_containing(rows: runs, byte: as_u64(byte))
+		// A hole between cached ranges belongs to the next run walk.
+		if at==runs.len and at>0 and runs.at(at-1).end>byte:
+			at=0
+			while at<runs.len and runs.at(at).end<=byte: at+=1
+		result[0]=at
+		result[1]=byte
+		result[2]=columns.at(ink-1).limit
+		result[3]=stop
+		result[4]=columns.at(stop-1).limit
+		return 2
+
+	// 0 end, 1 glyphs, 2 atomic, 3 skip, 4 request paint.
+	fn clip(at, first, last, fit: u32, edit result: Slice[u32]) -> u32:
+		if at>=runs.len: return 0
+		let run=runs.at(at)
+		if run.start>=last: return 0
+		if result.len!=5: return 4
+		var begin=run.start
+		var end=run.end
+		if begin<first: begin=first
+		if end>last: end=last
+		if begin>=end: return 3
+		let i=te_column_find(columns,as_u64(begin))
+		let j=te_column_find(columns,as_u64(end))
+		if i>=slots.len or i>=j: return 4
+		result[0]=run.run
+		result[1]=begin
+		result[2]=end
+		result[3]=i
+		result[4]=j
+		if j>fit: result[4]=fit
+		let row=te_slots_at(slots,i)
+		let tag=row.packed>>24
+		if (j-i)==1:
+			if tag==7 or te_slot_place(row):
+				if i<fit: return 2
+				return 3
+			if te_slot_outside(row): return 3
+		if tag==1: return 3
+		if tag==2: return 4
+		return 1
+
+	// Each payload travels in a short loan. No multiplication of a
+	// collection length by its element stride crosses the binding.
+	fn put(tag: u32, v: Slice[u64]) -> bool:
+		if tag>3 or v.len!=14: return false
+		var index: u32=0
+		var pen: i32=0
+		var base: i32=0
+		if tag==0:
+			index=glyphs.len
+			pen=te_selection_raw(v[9])
+			base=te_selection_raw(v[10])
+			let g=TePlacedGlyph(glyph: index, source_start: as_u32(v[0]), source_end: as_u32(v[1]), font_index: as_u32(v[7]), font_size_bits: as_u32(v[8]), inline_pos: pen, baseline: base)
+			if not glyphs.push(TeSelectionGlyph(placed: g, source: v[0], limit: v[1], id: as_u32(v[2]), advance: as_u32(v[3]), x: as_u32(v[4]), y: as_u32(v[5]), cluster: as_u32(v[6]))): return false
+		else if tag==1:
+			index=atoms.len
+			pen=te_selection_raw(v[4])
+			base=te_selection_raw(v[5])
+			let a=TePlacedAtomic(node_index: as_u32(v[2]), node_generation: as_u32(v[3]), source_start: as_u32(v[0]), source_end: as_u32(v[1]), inline_pos: pen, top: base, width: te_selection_raw(v[6]), height: te_selection_raw(v[7]))
+			if not atoms.push(TeSelectionAtomic(placed: a, source: v[0], limit: v[1])): return false
+		else if tag==2:
+			if v[6]>3 or v[7]>1 or v[10]>1: return false
+			index=pieces.len
+			pen=te_selection_raw(v[3])
+			base=te_selection_raw(v[5])
+			let p=TePlacedInline(node_index: as_u32(v[0]), node_generation: as_u32(v[1]), style: as_u32(v[2]), inline_pos: pen, width: te_selection_raw(v[4]), baseline: base, edges: as_u8(v[6]), extent_of: te_selection_id(v[7], index), atomic: te_selection_id(v[10], index))
+			if not pieces.push(TeSelectionInline(placed: p, node: as_u32(v[8]), generation: as_u32(v[9]), top: as_u32(v[11]), height: as_u32(v[12]))): return false
+		else:
+			if v[3]>0x10ffff or (v[3]>=0xd800 and v[3]<=0xdfff): return false
+			index=ranges.len
+			pen=te_selection_raw(v[4])
+			base=te_selection_raw(v[5])
+			let t=TePlacedTextRange(byte: as_u32(v[2]), range: index, glyphs_before: as_u32(v[7]), gap: te_selection_raw(v[8]), advance: te_selection_raw(v[9]))
+			if not ranges.push(TeSelectionRange(placed: t, scalar: as_u32(v[3]), source: v[0], limit: v[1], x: as_u32(v[4]), y: as_u32(v[5]), width: as_u32(v[6]))): return false
+		return te_place(edit rows:, edit span:, tag:, payload: index, start: index, end: index+1, pen:, baseline: base)
+
+	fn seal_line(v: Slice[u64]) -> bool:
+		if v.len!=24 or v[0]>v[1] or v[1]>0xffffffff: return false
+		if v[11]>1 or v[17]>1 or v[18]>1 or v[19]>1 or v[22]>1 or v[23]>3: return false
+		let i=frames.len
+		let line=TeLine(start: as_u32(v[0]), end: as_u32(v[1]), source_start: as_u32(v[2]), source_end: as_u32(v[3]), block: te_selection_raw(v[4]), origin: te_selection_raw(v[5]), height: te_selection_raw(v[6]), baseline: te_selection_raw(v[7]), used: te_selection_raw(v[8]), available: te_selection_raw(v[9]), scrollable_width: te_selection_raw(v[10]), selection_extension: te_selection_id(v[11], i), discretionary: as_u32(v[16]), forced: as_u8(v[17]), empty_inline_line: as_u8(v[18]), hanging: te_selection_id(v[19], i), shifted_baselines: as_u8(v[22]), glyphs: i, text_ranges: i, atomics: i, pieces: i, shape_failure: as_u32(v[23]))
+		var ready=span
+		if not te_placements_seal(edit span: ready): return false
+		if not frames.push(TeSelectionFrame(line:, span: ready, source: v[2], limit: v[3], ext_first: v[12], ext_last: v[13], advance: as_u32(v[14]), gap: as_u32(v[15]), left: as_u32(v[20]), right: as_u32(v[21]))): return false
+		span=te_placements_open(rows)
+		return true
+
+	fn take_line(edit v: Slice[u64]) -> bool:
+		if v.len!=25 or head>=frames.len or left!=0: return false
+		let f=frames.at(head)
+		let l=f.line
+		head+=1
+		read=0
+		left=f.span.count
+		v[0]=as_u64(l.start)
+		v[1]=as_u64(l.end)
+		v[2]=f.source
+		v[3]=f.limit
+		v[4]=te_selection_word(l.block)
+		v[5]=te_selection_word(l.origin)
+		v[6]=te_selection_word(l.height)
+		v[7]=te_selection_word(l.baseline)
+		v[8]=te_selection_word(l.used)
+		v[9]=te_selection_word(l.available)
+		v[10]=te_selection_word(l.scrollable_width)
+		v[11]=0
+		if l.selection_extension!=0xffffffff: v[11]=1
+		v[12]=f.ext_first
+		v[13]=f.ext_last
+		v[14]=as_u64(f.advance)
+		v[15]=as_u64(f.gap)
+		v[16]=as_u64(l.discretionary)
+		v[17]=as_u64(l.forced)
+		v[18]=as_u64(l.empty_inline_line)
+		v[19]=0
+		if l.hanging!=0xffffffff: v[19]=1
+		v[20]=as_u64(f.left)
+		v[21]=as_u64(f.right)
+		v[22]=as_u64(l.shifted_baselines)
+		v[23]=as_u64(l.shape_failure)
+		v[24]=as_u64(left)
+		return true
+
+	fn take_place(edit v: Slice[u64]) -> u32:
+		if v.len!=14 or left==0: return 4
+		let f=frames.at(head-1)
+		let pos=te_placement(rows:, span: f.span, index: as_u64(read))
+		let row=rows.at(pos)
+		let n=row.payload
+		if row.tag==0:
+			let g=glyphs.at(n)
+			v[0]=g.source
+			v[1]=g.limit
+			v[2]=as_u64(g.id)
+			v[3]=as_u64(g.advance)
+			v[4]=as_u64(g.x)
+			v[5]=as_u64(g.y)
+			v[6]=as_u64(g.cluster)
+			v[7]=as_u64(g.placed.font_index)
+			v[8]=as_u64(g.placed.font_size_bits)
+			v[9]=te_selection_word(row.pen)
+			v[10]=te_selection_word(row.baseline)
+		else if row.tag==1:
+			let a=atoms.at(n)
+			v[0]=a.source
+			v[1]=a.limit
+			v[2]=as_u64(a.placed.node_index)
+			v[3]=as_u64(a.placed.node_generation)
+			v[4]=te_selection_word(row.pen)
+			v[5]=te_selection_word(row.baseline)
+			v[6]=te_selection_word(a.placed.width)
+			v[7]=te_selection_word(a.placed.height)
+		else if row.tag==2:
+			let p=pieces.at(n)
+			v[0]=as_u64(p.placed.node_index)
+			v[1]=as_u64(p.placed.node_generation)
+			v[2]=as_u64(p.placed.style)
+			v[3]=te_selection_word(row.pen)
+			v[4]=te_selection_word(p.placed.width)
+			v[5]=te_selection_word(row.baseline)
+			v[6]=as_u64(p.placed.edges)
+			v[7]=0
+			if p.placed.extent_of!=0xffffffff: v[7]=1
+			v[8]=as_u64(p.node)
+			v[9]=as_u64(p.generation)
+			v[10]=0
+			if p.placed.atomic!=0xffffffff: v[10]=1
+			v[11]=as_u64(p.top)
+			v[12]=as_u64(p.height)
+		else:
+			let t=ranges.at(n)
+			v[0]=t.source
+			v[1]=t.limit
+			v[2]=as_u64(t.placed.byte)
+			v[3]=as_u64(t.scalar)
+			v[4]=as_u64(t.x)
+			v[5]=as_u64(t.y)
+			v[6]=as_u64(t.width)
+			v[7]=as_u64(t.placed.glyphs_before)
+			v[8]=te_selection_word(t.placed.gap)
+			v[9]=te_selection_word(t.placed.advance)
+		read+=1
+		left-=1
+		return row.tag
+
+	// The glyph ID is the ordinal in the prepared shaping table.
+	fn add_hyphen(cell, end: u32, bits: u64, following: u32) -> bool:
+		if following>3: return false
+		let glyphs=discretionary.len
+		if not te_hyphen_add(edit rows: discretionary, cell:, end:, width: f64_from_bits(bits), glyphs:, following:): return false
+		// f64 conversions canonicalize NaN payloads. Retain the original bits.
+		return widths.push(bits)
+
+	fn find_hyphen(start, end, count: u32, edit result: Slice[u64]) -> bool:
+		if start>end or end>count or result.len!=5: return false
+		let i=te_hyphen_find(rows: discretionary, start:, end:, count:)
+		if i>=discretionary.len: return false
+		let row=discretionary.at(i)
+		result[0]=as_u64(row.cell)
+		result[1]=as_u64(row.end)
+		result[2]=widths.at(i)
+		result[3]=as_u64(row.glyphs)
+		result[4]=as_u64(row.following)
+		return true

@@ -1,6 +1,7 @@
 fn web_expressions_replay(flags: u32, src: Slice[u8], error: u32, expected: Slice[u8]) -> bool:
 	facets fuel
 	var buf: FixedArray[u8, 16384]=fixed_new()
+	if not web_expressions_test_pieces(flags:, src:, expected:, failed: error==1): return false
 	var n=web_number_rows(flags:, src:, diagnose: false, edit dst: buf.as_mut_slice().take_mut(expected.len))
 	if error==1:
 		if n!=-4: return false
@@ -161,23 +162,13 @@ pub fn test_web_expressions_errors() -> bool:
 	rows[8]=0
 	return web_expr_errors(code: b"\x04\x28", facts: rows.as_slice(), edit errors: errors.as_mut_slice())==-3
 
-pub fn test_web_expressions_limits() -> bool:
+// Only malformed ABI data has no Rust value to harvest.
+pub fn test_web_expressions_invalid_abi() -> bool:
 	facets fuel
 	var edges: FixedArray[u32,2]=fixed_new()
 	var r: FixedArray[u32,2]=fixed_new()
-	r[0]=7
-	r[1]=9
-	if web_expr_outer_reads(regions: r.as_slice(), shift: 0, depth: 1, flat: true, edit edges: edges.as_mut_slice())!=1 or edges[0]!=7 or edges[1]!=9: return false
-	if web_expr_outer_reads(regions: r.as_slice(), shift: 0, depth: 1, flat: false, edit edges: edges.as_mut_slice())!=0: return false
-	if web_expr_outer_reads(regions: r.as_slice(), shift: 0, depth: 2, flat: true, edit edges: edges.as_mut_slice())!=0: return false
 	if web_expr_outer_reads(regions: r.as_slice(), shift: 3, depth: 0, flat: true, edit edges: edges.as_mut_slice())!=-3: return false
 	var dst: FixedArray[u8,256]=fixed_new()
-	if web_expr_policy(op: 33, id: 62, checked: false, edit dst: dst.as_mut_slice())!=1 or dst[0]!=12: return false
-	if web_expr_policy(op: 33, id: 63, checked: false, edit dst: dst.as_mut_slice())!=-3: return false
-	if web_expr_policy(op: 61, id: 0, checked: false, edit dst: dst.as_mut_slice())!=-3: return false
-	if web_dataset_reads(b"\x2b\x00\x00\x00\x00\x28")!=3 or web_dataset_reads(b"\x28")!=0: return false
-	if web_dataset_reads(b"\x2b\x00\x00\x00")!=-3: return false
-	if web_dataset_text(tag: 1, wrapped: false, bits: 1, text: b"", edit dst: dst.as_mut_slice())!=4: return false
 	return web_dataset_text(tag: 1, wrapped: false, bits: 2, text: b"", edit dst: dst.as_mut_slice())==-3
 
 fn web_expressions_test_plan(mode, router, cap: u32, data: Slice[u8]) -> i64:
@@ -244,3 +235,38 @@ pub fn test_web_expressions_status_jumps() -> bool:
 	if web_dataset_status(b"\x32\x00\x00\x00\x00\x1f\x18\x00\x00\x00\x20\x25\x26\x00\x00\x0c\x00\x00\x27\x1d\x1e\x00\x00\x00\x24\x02\x00\x00\x00\x00\x28\x28"): return false
 	if web_dataset_status(b"\x32\x00\x00\x00\x00\x1f\x18\x00\x00\x00\x20\x25\x26\x00\x00\x0c\x00\x00\x27\x1d\x1e\x00\x00\x00\x24\x02\x00\x00\x00\x00"): return false
 	return true
+
+// The common input is short. Force the adapter's two-window path and
+// compare the concatenation with the same answers as the direct writer.
+fn web_expressions_test_pieces(flags: u32, src, expected: Slice[u8], failed: bool) -> bool:
+	facets fuel
+	var buf: FixedArray[u8,16384]=fixed_new()
+	var meta: FixedArray[u32,2]=fixed_new()
+	var offset: u32=0
+	var pos: u32=0
+	var hits: u32=0
+	for step in 0..<(src.len+1):
+		var end=src.len
+		if src.len-offset>48:
+			end=offset+48
+			while end>offset and (src[end]&192)==128: end=end-1
+		let n=web_expressions_piece(script: false, flags:, state: hits, first: step==0, last: end==src.len, src: src.tail(offset).take(end-offset), edit meta: meta.as_mut_slice(), edit dst: buf.as_mut_slice().tail_mut(pos))
+		if n==-4: return failed
+		if n<0 or meta[0]>end-offset: return false
+		pos+=as_u32(n)
+		offset+=meta[0]
+		hits=meta[1]
+		if offset==src.len: return not failed and pos==expected.len and buf.as_slice().eq_at(0,expected)
+		if meta[0]==0: return false
+	return false
+
+pub fn test_web_expressions_constant_pairs() -> bool:
+	facets fuel
+	var buf: FixedArray[u8,64]=fixed_new()
+	var spans: FixedArray[u32,8]=fixed_new()
+	let data=b"{\"z\":\"old\",\"a\":\"v\",\"z\":\"\\u0041\"}"
+	if web_dataset_pairs(s: data, edit scratch: buf.as_mut_slice(), edit spans: spans.as_mut_slice())!=2: return false
+	if not buf.as_slice().eq_at(spans[0],b"a") or not buf.as_slice().eq_at(spans[2],b"v"): return false
+	if not buf.as_slice().eq_at(spans[4],b"z") or not buf.as_slice().eq_at(spans[6],b"A"): return false
+	if web_dataset_pairs(s: data, edit scratch: buf.as_mut_slice(), edit spans: spans.as_mut_slice().take_mut(7))!=-1: return false
+	return web_dataset_pairs(s: b"{\"a\":1}", edit scratch: buf.as_mut_slice(), edit spans: spans.as_mut_slice())==-9

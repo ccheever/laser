@@ -12,7 +12,7 @@ and folded entries. No handle or edit loan crosses generations.
 | Row, attr, places, fonts, computed, within | ClRow, cl_rows_capture, cl_rows_materialize | Scan owns representative rows and ordered place lists until capture transfers them |
 | Said, grouped, kept, typed | ClDesignSaid, cl_rows_grouped, cl_rows_kept, cl_rows_typed, cl_rows_program, cl_rows_calls, cl_rows_types, cl_rows_lexical, cl_rows_unify | Scan lends occurrences. K selects representatives and typing requests |
 | Typing, new, pushed, eq | ClTyping, cl_rows_typing_new, cl_rows_typing_pushed, cl_rows_typing_eq | Generation owns immutable scope and shape handles. Push creates a new scope |
-| Fonts, of, font_row | ClFonts, cl_rows_document, cl_rows_class, cl_rows_fonts_of, cl_rows_font_row | Scan retains class and own attribute IDs and the declared snapshot |
+| Fonts, of, font_row | ClFonts, cl_rows_document, cl_rows_font_class, cl_rows_class, cl_rows_fonts_of, cl_rows_font_row | Scan retains class and own attribute IDs and the declared snapshot |
 | Declared, new, FontFile | ClDesignDeclared handles, cl_rows_measure, cl_rows_catalog, cl_rows_declared, cl_rows_snapshot, cl_rows_font_step, cl_rows_stale | Capture retains paths, resolved identities, u64 lengths and optional times through last query. Host supplies filesystem observations |
 | Place, row, at, literal, element, order, index, plain | ClPlace with the same fields, cl_rows_place_plain | Group owns source and diagnostic spans and build order |
 | Broken, row, error, check, first_failing | ClBroken, cl_rows_messages, cl_rows_style, cl_rows_preview, cl_rows_ask, cl_rows_service, cl_rows_review, cl_rows_check, cl_rows_first_failing | Query owns candidates, before and after decisions and ordered failures. Caller owns published row/error pairs |
@@ -93,7 +93,7 @@ a temporary directory and prints the evidence path.
   It checks successful returns for every entry in oracle/adapter/entries.txt
   and repeats a real witness for each entry with the binding skipped,
   with the exact scalar and output slices replayed from the successful
-  run in place of K, and with an error after a completed call. Sixteen
+  run in place of K, and with an error after a completed call. Seventeen
   entries also run with the actual K answer replaced by a refusal. Cargo uses offline
   locked resolution. All fresh reports and vectors are under
   `$CARGO_TARGET_DIR/design_rows`. An existing evidence.json in the
@@ -105,9 +105,13 @@ a temporary directory and prints the evidence path.
 * After either build, `python3 -B oracle/limits.py` runs nine native
   storage stress tests against the generated static library. Keep
   CARGO_TARGET_DIR set to the build directory for this command.
-* ./check.sh sweep additionally runs kmutate on every production file.
-  Run `bash oracle/sweep.sh retention` to sample just one file. The
-  equivalent changes are documented in mutation-survivors.tsv.
+* `./check.sh sweep` reruns changed entries in the current mutation
+  manifest. `bash oracle/sweep.sh retention` samples a single file.
+  The latter writes a TSV in scratch. Review all survivors before
+  updating the committed TSV and digests. Both modes use seed 71,
+  40 faults and two jobs. The first stage replays just the selected
+  tests under Wasm. Survivors also face three-arm parity. The
+  equivalence proofs are in mutation-survivors.tsv.
 * ./check.sh joined invokes the parent in scratch. Assembly failure or
   the parent exit code is recorded in the scratch joined.json.
   The scratch join uses the published collections and assets helpers
@@ -142,8 +146,18 @@ unequal. Finite values and infinities retain their exact bits.
 
 The mutation manifest binds the verbatim implementation, trimmed test
 program, selected Rust records, compiler pin, complete join, group
-vendor bytes and shared types. The evidence separates matching inputs
-from historical samples. The latter retain the pin of their own run.
+vendor bytes, replay scripts and shared types. The default check
+verifies the input and TSV hashes before the expensive tests and
+again at publication. The archived eight-fault samples are separate,
+with their original pins, source and TSV hashes. They supply no
+current compiler hits. A mismatch never changes a sample's category.
+
+The Rust harvest checks the controls schema and includes both orders
+of duplicate role spans. JSON Lines records end at LF only. U+0085
+is an input to the class splitter. The generated differential exercises
+16 control shapes in each block of 64 inputs. It also measures how
+often the original class provider is called on absent, invalid,
+named and conditional values, and checks K's selected class ordinal.
 
 Wasm keeps the imported forma_materialize and forma_probe_fold
 functions private because they lend arenas. The check records the

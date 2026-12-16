@@ -1,5 +1,5 @@
 from bridge import bridge
-import os, re, shutil
+import os, re, shutil, sys
 from pathlib import Path
 
 def integrated(rust, tree, pkg, tmp, run):
@@ -20,3 +20,15 @@ def integrated(rust, tree, pkg, tmp, run):
             counts[current]=[x+int(y) for x,y in zip(counts[current],hit.groups())]
     assert counts['exact-pkg-background'][0]>0 and counts['exact-module-registry'][0]>0,counts
     return {k:dict(passed=v[0],ignored=v[1]) for k,v in counts.items()}
+
+def swift_probes(tree,run):
+    probes=['ios_background_store_and_wake_run_on_macos','ios_background_swift_seeds_are_refused']
+    if sys.platform!='darwin':
+        print("Swift probes require macOS and Xcode",flush=True)
+        return dict(requires='macOS and Xcode',skipped=probes)
+    report=run('swift-ignored',['cargo','test','--offline','--locked','-p','exact-pkg-background',
+                              '--lib','swift_tests::','--','--ignored'],cwd=tree)
+    for name in probes:
+        assert f'test swift_tests::{name} ... ok' in report,report
+    assert 'test result: ok. 2 passed; 0 failed;' in report
+    return dict(passed=probes)

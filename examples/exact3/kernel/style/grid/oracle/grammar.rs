@@ -1,5 +1,6 @@
 include!("grid_reference.inc");
 use laser_style as k;
+include!("grid_admit.inc");
 struct Gen(u64);
 impl Gen {
     fn roll(&mut self, n: usize) -> usize {
@@ -152,6 +153,25 @@ fn main() {
         yes[4] += usize::from(ok);
     }
     println!("{n} {yes:?}");
+    let mut tested=0;
+    let mut different=0;
+    let mut worst=0;
+    let mut powers = vec![];
+    for exp in -400..=400 {
+        let reference=libm::pow(10.,exp as f64);
+        powers.push(reference.to_bits());
+        let native=std::hint::black_box(10f64).powf(exp as f64);
+        let ulps=native.to_bits().abs_diff(reference.to_bits());
+        tested+=1;
+        different+=usize::from(ulps!=0);
+        worst=worst.max(ulps);
+        let token=format!("1e{exp}px");
+        let observed=GridRead::parse(&token).map(|v|v.events[0]);
+        let expected=(reference as f32).is_finite().then_some(marker(1,(reference as f32).to_bits()));
+        assert_eq!(observed,expected,"{token}");
+    }
+    println!("{tested} {different} {worst}");
+    println!("{powers:?}");
 }
 fn template(g: &mut Gen, i: usize, counts: &mut [usize]) {
     let size = |g: &mut Gen| {
@@ -231,40 +251,70 @@ fn template(g: &mut Gen, i: usize, counts: &mut [usize]) {
     if i % 65536 == 0 {
         s = format!("repeat(1, {})", "1px ".repeat(65536))
     }
-    let input = Input::read(&s, &|kind, t| k::ks_grid_token(kind, t.as_bytes()).unwrap());
-    let mut events = vec![0; input.tokens.len()];
-    let n = k::ks_grid_template(&input.tokens, &mut events).unwrap() as usize;
-    events.truncate(n);
-    let valid = n != 0 && k::ks_grid_allowed(&events).unwrap();
+    let input = GridRead::parse(&s);
     for canonical in [false, true] {
-        let stock = if canonical {
+        let reference = if canonical {
             GridTracks::parse_wire(&s)
         } else {
             GridTracks::parse(&s)
-        }
-        .as_ref()
-        .map(expected);
+        };
+        let stock=reference.as_ref().map(expected);
+        let mut flags=vec![];
         let mut actual = None;
-        if valid {
-            actual = events
+        if let Some(input) = &input {
+            actual = input.events
                 .iter()
                 .map(|&e| {
                     let index = (e >> 32) as usize;
                     match e as u32 {
-                        7 => Some((7, ks_math(&input.data[index], canonical)?)),
-                        13 => Some((13, input.data[index].clone())),
+                        7 => {
+                            let tree = input.calculation(index, canonical)?;
+                            let deps=k::ks_calc_dependencies(&tree).unwrap();
+                            flags.push(1|(deps&2));
+                            let mut frames = vec![0; tree.len()/2+1];
+                            let mut css = vec![0; 128];
+                            let n = k::ks_comparison_css(&tree, &mut frames, &mut css).unwrap() as usize;
+                            if n>css.len() {
+                                css.resize(n,0);
+                                assert_eq!(n,k::ks_comparison_css(&tree,&mut frames,&mut css).unwrap() as usize);
+                            }
+                            Some((7, String::from_utf8(css[..n].to_vec()).unwrap()))
+                        },
+                        13 => Some((13, input.text(index).to_owned())),
                         _ => Some((e, String::new())),
                     }
                 })
                 .collect::<Option<Vec<_>>>()
-        } else if ks_words(&s)[2] == 1 {
+        } else if k::ks_grid_words(s.as_bytes(), 2, &mut vec![0;3*s.len()+3]).unwrap() == 1 {
             actual = Some(vec![])
         }
         assert_eq!(
             stock, actual,
-            "tracks {i} canonical {canonical} {s:?} tokens {:?} events {events:?}",
-            input.tokens
+            "tracks {i} canonical {canonical} {s:?} events {:?}",
+            input.as_ref().map(|x| &x.events)
         );
+        if let (Some(value),Some(items))=(&reference,&actual) {
+            let mut spans=vec![];
+            let mut data=vec![];
+            let mut events=vec![];
+            let mut masks=vec![];
+            let mut calc=flags.into_iter();
+            for (tag,text) in items {
+                if matches!(*tag,7|13) {
+                    events.push(marker(*tag as u32,spans.len() as u32));
+                    spans.push(marker(data.len() as u32,text.len() as u32));
+                    masks.push(if *tag==7 {calc.next().unwrap()} else {0});
+                    data.extend(text.as_bytes());
+                } else { events.push(*tag) }
+            }
+            let info=k::ks_grid_tracks_from_tracks(&events,&masks).unwrap();
+            assert_eq!(info>>32,value.storage_len() as u64,"storage {i} {s:?}");
+            assert_eq!(info as u32,3|((value.reads_rem() as u32)<<2),"flags {i} {s:?}");
+            let mut dst=vec![0;value.css().len()];
+            let n=k::ks_grid_tracks_css(&events,&spans,&data,&mut dst).unwrap();
+            assert_eq!(n,dst.len() as u64,"size {i} {s:?}");
+            assert_eq!(dst,value.css().as_bytes(),"css {i} {s:?}");
+        }
         counts[usize::from(canonical)] += usize::from(stock.is_some());
     }
 }

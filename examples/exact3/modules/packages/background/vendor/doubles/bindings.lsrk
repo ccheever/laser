@@ -1,0 +1,46 @@
+from "lookup.lsrk" import DbBinding, db_lookup
+
+fn db_write_binding(edit next: Slice[DbBinding], edit dst: Slice[u8], i, p, slot: u32, key, value: Slice[u8]) -> u32:
+  facets fuel
+  let split=p+key.len
+  let end=split+value.len
+  for j in 0..<key.len: dst[p+j]=key[j]
+  for j in 0..<value.len: dst[split+j]=value[j]
+  next[i]=DbBinding(start: p, split:, end:, slot:)
+  return end
+
+// Read an image previously published by this function. Reserve an extra
+// row and room for the offered entry. A removal moves the last payload
+// into the vacancy, so its slot must change in the same publication.
+// The receipt identifies the new row count, affected slot and old row.
+@export_abi
+pub fn db_bind(rows: Slice[DbBinding], data, key, value: Slice[u8], remove: bool, edit next: Slice[DbBinding], edit dst: Slice[u8], edit receipt: Slice[u32]) -> u32:
+  facets fuel
+  requires next.len>rows.len and receipt.len>=3
+  requires dst.len>=data.len
+  let found=db_lookup(rows:, data:, key:)
+  var at: u32=0
+  var slot=rows.len
+  if found>0:
+    at=as_u32(found-1)
+    slot=rows[at].slot
+  else: at=as_u32(-1-found)
+  var count: u32=0
+  var p: u32=0
+  for i in 0..<rows.len:
+    if i==at and not remove:
+      p=db_write_binding(edit next:, edit dst:, i: count, p:, slot:, key:, value:)
+      count=count+1
+    if i!=at or found<0:
+      let r=rows[i]
+      var keep=r.slot
+      if remove and found>0 and keep==rows.len-1: keep=slot
+      p=db_write_binding(edit next:, edit dst:, i: count, p:, slot: keep, key: data.tail(r.start).take(r.split-r.start), value: data.tail(r.split).take(r.end-r.split))
+      count=count+1
+  if at==rows.len and not remove:
+    p=db_write_binding(edit next:, edit dst:, i: count, p:, slot:, key:, value:)
+    count=count+1
+  receipt[0]=count
+  receipt[1]=slot
+  receipt[2]=at
+  return p

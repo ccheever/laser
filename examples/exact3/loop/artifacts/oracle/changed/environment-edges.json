@@ -1,0 +1,30 @@
+{
+  "inputs": {
+    "oracle/environment_retest.py": "16150b0553f151c05b8d51615d18d5eaf2a2c702c122f0b3d5e21b7c7c4e4af9",
+    "oracle/environment_edges.js": "cefbf86b7fe3d128494b8a596d842d083bd95a0e8418cc143818513a9cb10b43",
+    "oracle/changed/environment.tsv": "8eeee8723829afd17c6ac47845d253000c0541a81c491d0cf76d5f0b4765cb87",
+    "mutation-survivors.tsv": "b1c2b71de3c18311dfad999b23d52d52d6b414f481be4c741dcb30f0d30c339f"
+  },
+  "refused": [
+    [
+      21,
+      ">",
+      ">="
+    ],
+    [
+      49,
+      ">=",
+      ">"
+    ],
+    [
+      49,
+      "or",
+      "and"
+    ],
+    [
+      49,
+      "<=",
+      "<"
+    ]
+  ]
+}

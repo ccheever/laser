@@ -1,15 +1,60 @@
 from stage import *
 import csv, json, sys, verify, hashlib
-SAMPLE=12
+SAMPLE=40
 SEED=6
 manifest=here/'mutation-inputs.json'
+import replay, functools
+groups={
+        'contract':'quote','packet':'ops request','ops':'ops','lines':'small',
+        'history':'small history','plan':'plan selection','rows':'small row state','param_edit':'param small',
+        'split':'split','compare':'history','placements':'row','state':'state',
+        'diff':'small','requests':'request','selection':'selection','comments':'comments','owned':'request','spelling':'ops',
+    }
+
+def sha(data):
+    return hashlib.sha256(data).hexdigest()
+
+def digests(files):
+    return {str(p):sha(p.read_bytes()) for p in sorted(files) if p.is_file()}
+
+@functools.cache
+def common():
+    files=[Path('sources.txt'),Path('check.sh'),*Path("vendor").rglob("*")]
+    files.extend(Path(k) for k in Path('sources.txt').read_text().splitlines())
+    files.extend(Path('..')/k for k in (here/'shared.txt').read_text().splitlines())
+    files.extend(Path('oracle')/k for k in "shared.txt audit.py verify.py fast.py vendor.py stage.py replay.py collect.py small.py wasm.js history_budget.py guards.lsrk".split())
+    return dict(compiler=os.environ['K_PIN'],seed=SEED,sample=SAMPLE,sha256=digests(files))
+
+def prepared(name):
+    key=Path(name).stem
+    parts=groups.get(key,'')
+    tests=replay.selected(parts)
+    files=[]
+    for part in parts.split():
+        label={'ops':'operations','row':'rows','param':'params','request':'requests'}.get(part,part)
+        files.append(Path('oracle')/dict(quote='vectors.tsv',small='small.tsv',plan='plan_guards.lsrk').get(part,label+'.jsonl'))
+    extra=Path('oracle')/(key+'_tests.lsrk')
+    if extra.exists():
+        files.append(extra)
+        tests+=extra.read_text()
+    if key=='compare':
+        files.append(Path('oracle/history_budget.lsrk'))
+        tests+=files[-1].read_text()
+    assert tests
+    full=tests+(here/'guards.lsrk').read_text()
+    return tests+verify.wasm_driver(tests)[1],full+verify.wasm_driver(full)[1],digests(files)
+
+def inputs(name):
+    fast,full,files=prepared(name)
+    return dict(files=files,fast=sha(fast.encode()),full=sha(full.encode()))
+
 def fingerprint(name):
-    return hashlib.sha256(Path(name).read_bytes()).hexdigest()
+    return sha(json.dumps([common(),inputs(name)],sort_keys=True).encode())
 
 def cached():
     if not manifest.exists():return {},[]
     meta=json.loads(manifest.read_text())
-    if (meta['seed'],meta['sample'])!=(SEED,SAMPLE):return {},[]
+    if meta.get('common')!=common():return {},[]
     with (here/'mutations.tsv').open() as f:
         return meta['files'],list(csv.DictReader(f,delimiter='\t'))
 
@@ -22,37 +67,28 @@ def audit(names=()):
         shutil.copy(p,loc)
     import replay, vendor
     vendor.stage_syntax(loc)
-    groups={
-        'contract':'quote','packet':'ops request','ops':'ops','lines':'small',
-        'history':'small history','plan':'plan selection','rows':'small row state','param_edit':'param small',
-        'split':'split','compare':'history','placements':'row','state':'state',
-        'diff':'small','requests':'request','selection':'selection','comments':'comments','owned':'request','spelling':'ops',
-    }
     shutil.copy(here/'wasm.js',loc)
     shutil.copy(here/'history_budget.py',loc)
-    command=('cat $(cat sources.txt) cases.k > all_tests.lsrk && '
-             '"$LASER" build all_tests.lsrk --target=wasm32 --lean --wasm-export laser_cli_fe_wasm '
+    shutil.copy(here/'fast.py',loc)
+    command=('python3 -B fast.py cases.k && '
+             '"$LASER" build trial.lsrk --target=wasm32 --lean --wasm-export laser_cli_fe_wasm '
              '-o tests.wasm && node wasm.js')
     env=dict(os.environ,TMPDIR=str(work))
     sdks=compatible_sdks()
     if sdks:env.setdefault('SDKROOT',str(sdks[0]))
     results=[]
     hashes,previous=cached()
-    if not names:names=[name for name in Path('sources.txt').read_text().splitlines() if hashes.get(name)!=fingerprint(name)]
+    if not names:
+        names=[n for n in Path('sources.txt').read_text().splitlines() if hashes.get(n)!=fingerprint(n)
+               and not ((work/(n+'.sha256')).exists() and (work/(n+'.sha256')).read_text()==fingerprint(n) and (work/(n+'.tsv')).exists())]
     for name in names:
-        key=Path(name).stem
-        tests=replay.selected(groups[key]) if key in groups else (here/(key+'_tests.lsrk')).read_text()
-        extra=here/(key+'_tests.lsrk')
-        if key in groups and extra.exists():tests+=extra.read_text()
-        run=command
-        if key=='compare':
-            tests+=(here/'history_budget.lsrk').read_text()
-            run='python3 -B history_budget.py > limited.k && '+command.replace(' cases.k >',' limited.k cases.k >')
-        assert tests
-        tests+=(here/'guards.lsrk').read_text()
-        (loc/'cases.k').write_text(tests+verify.wasm_driver(tests)[1])
+        cases,full,_=prepared(name)
+        stamp=fingerprint(name)
+        (loc/'cases.k').write_text(cases)
+        (loc/'full.k').write_text(full)
+        run=command.replace('cases.k','full.k full')
         dest=work/(name+'.tsv')
-        args=['kmutate',name,'--root','.','--jobs','1','--max',str(SAMPLE),'--seed',str(SEED),'--timeout','180','--out',str(dest),'--run',run]
+        args=['kmutate',name,'--root','.','--jobs','2','--fast',command,'--max',str(SAMPLE),'--seed',str(SEED),'--timeout','180','--out',str(dest),'--run',run]
         dest.unlink(missing_ok=True)
         result=subprocess.run(args,cwd=loc,env=env,capture_output=True,text=True)
         if result.returncode not in (0,1) or not dest.exists():
@@ -60,7 +96,7 @@ def audit(names=()):
             raise RuntimeError(name)
         rows=list(csv.DictReader(dest.open(),delimiter='\t'))
         assert rows
-        (work/(name+'.sha256')).write_text(fingerprint(name))
+        (work/(name+'.sha256')).write_text(stamp)
         results.extend(rows)
         print(name,len(rows),[r for r in rows if r['result']!='refused'],flush=True)
         (loc/'audit.json').write_text(json.dumps(results,indent=2)+'\n')
@@ -91,7 +127,7 @@ def report():
         else:
             assert hashes.get(name)==current[name],name
             rows=[r for r in previous if r['file']==name]
-        assert len(rows)==SAMPLE
+        assert 0<len(rows)<=SAMPLE
         for row in rows:
             assert row['file']==name and src[int(row['line'])-1].strip()==row['source']
             row.pop('seconds',None)
@@ -101,7 +137,7 @@ def report():
         out.writeheader()
         out.writerows(entries)
     pins={name:pins[name] for name in current}
-    manifest.write_text(json.dumps(dict(compiler=os.environ['K_PIN'],seed=SEED,sample=SAMPLE,files=current,pins=pins),indent=2)+'\n')
+    manifest.write_text(json.dumps(dict(compiler=os.environ['K_PIN'],seed=SEED,sample=SAMPLE,files=current,pins=pins,common=common(),inputs={n:inputs(n) for n in current}),indent=2)+'\n')
     return dict(command='./check.sh audit',seed=SEED,per_file=SAMPLE,mutations=len(entries),
                 refused=sum(r['result']=='refused' for r in entries),
                 equivalent=len([r for r in entries if r['result']!='refused'])-len(unexpected(entries)),

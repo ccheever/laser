@@ -22,13 +22,13 @@ def toolchain():
 def inputs(key,api,client):
     scripts=[Path('shared/vendor.py'),Path('shared/oracle/check_module.py'),
              Path('shared/oracle/clients.py'),Path('oracle/wasm.mjs')]
-    if key in {'validation','wide_values','grid_wire','gradient_ramp','variables','wire_mask','animation','byte_keys','borders','grammar_ops','box_controls','effect_link','font_rows','build_files','geometry','arc_ranges','family','dispatch','equivalence','hold_rows','block_pool','entry_parsers'}:
+    if key in {'calculation','insets','validation','wide_values','grid_wire','gradient_ramp','variables','wire_mask','animation','byte_keys','borders','grammar_ops','box_controls','effect_link','font_rows','build_files','geometry','arc_ranges','family','dispatch','equivalence','hold_rows','block_pool','font_math','field_ids','entry_parsers'}:
         scripts.append(Path('shared/oracle/isolated.py'))
     if key=='geometry':
         scripts.append(Path('shared/oracle/svg_api.py'))
     if key=='gradient_ramp':
         scripts.append(Path('shared/oracle/color_api.py'))
-    scripts.extend(Path('oracle')/f for f in ['focus.py','groups.py','schema.py'])
+    scripts.extend(Path('oracle')/f for f in ['focus.py','groups.py','style_ledger.py','schema.py'])
     scripts.extend(Path('.').glob('*/oracle/provider.py'))
     vectors=[Path('shared/oracle')/(key+s) for s in ('_tests.lsrk','.txt','.rs')]
     # Hash the production builder, independently of unrelated changes in

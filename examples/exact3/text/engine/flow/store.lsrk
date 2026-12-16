@@ -1,4 +1,5 @@
-from "item_rows.lsrk" import te_atomic_add, te_item_add, te_item_atomic
+from "item_rows.lsrk" import te_atomic_add, te_item_atomic
+from "mapped_sources.lsrk" import te_mapped_item_add
 from "shared.lsrk" import TeItem, TeAtomicCell
 from "retirement.lsrk" import TeReleasePage, te_retire_page
 // The typed item owner holds text bytes, a materialized contiguous row
@@ -40,10 +41,8 @@ fn te_items_append(edit bytes: Arena[TeStoreByte], edit rows: Arena[TeItem], cel
 	var r=row
 	r.start=origin
 	r.end=bytes.len
-	// A Rust Range may have reversed endpoints. Preserve the authored
-	// pair even when it is empty in the Rust sense.
-	if r.source_start>r.source_end: return rows.push(r)
-	return te_item_add(edit rows:, cells:, item: r)
+	// Byte order and payload constraints apply to every source pair.
+	return te_mapped_item_add(edit rows:, cells:, item: r)
 
 fn te_items_collect(edit bytes: Arena[TeStoreByte], edit rows: Arena[TeItem], cells: Arena[TeAtomicCell], edit map: Arena[TeStorePair], edit state: TeStore, text: Slice[u8], source, style, limit: u32, virtual_edge: bool) -> bool:
 	facets no_gc, fuel

@@ -75,3 +75,42 @@ pub fn ses_edit_site_text(code: i64, row: Slice[u32], text: Slice[u8], edit dst:
 	if code==6: return as_i64(n)
 	if code== -6 or code== -2: return 17179869184+as_i64(n)
 	return 25769803776+as_i64(n)
+
+// A selection borrows three paths, two ordered key lists and three
+// component-use numbers. Each value carries its byte count plus one.
+// Zero means absent. Keys are individually length prefixed. Assign the
+// first equal value's ordinal within its group, never across groups.
+@export_abi
+pub fn ses_edit_site_refs(packet: Slice[u8], edit refs: Slice[u32]) -> bool:
+	facets fuel
+	if refs.len!=8: return false
+	var offsets: FixedArray[u32,8]=fixed_new()
+	var sizes: FixedArray[u32,8]=fixed_new()
+	var ranks: FixedArray[u32,8]=fixed_new()
+	var at: u32=0
+	var base: u32=0
+	var count: u32=0
+	for i in 0..<8:
+		if i==3 or i==5:
+			base=i
+			count=0
+		if packet.len-at<4: return false
+		let width=packet.read_u32_le(at)
+		at+=4
+		if width==0: continue
+		let size=width-1
+		if size>packet.len-at: return false
+		offsets[i]=at
+		sizes[i]=size
+		let key=packet.tail(at).take(size)
+		for j in base..<i:
+			if ranks[j]!=0 and sizes[j]==size and packet.eq_at(offsets[j],key):
+				ranks[i]=ranks[j]
+				break
+		if ranks[i]==0:
+			count+=1
+			ranks[i]=count
+		at+=size
+	if at!=packet.len: return false
+	for i in 0..<8: refs[i]=ranks[i]
+	return true

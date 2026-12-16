@@ -1,0 +1,47 @@
+{
+  "tests/compute_parity.rs": {
+    "target": "compute_parity",
+    "prefix": "",
+    "default": [
+      "gm_passes_event",
+      "gm_passes_sizes",
+      "gm_passes_threads"
+    ],
+    "require": {
+      "seeded_metal_compute_preflight_refusals_and_zero_partial_mutation": [
+        "gm_passes_threads",
+        "gm_validation_threads"
+      ]
+    }
+  },
+  "tests/parity.rs": {
+    "target": "parity",
+    "prefix": "",
+    "default": [
+      "gm_passes_event",
+      "gm_passes_sizes"
+    ],
+    "require": {
+      "parity_all_color_formats_and_row_padding": [
+        "gm_transfers_run",
+        "gm_texture_request"
+      ],
+      "texture_upload_spans_two_staging_runs_with_padding": [
+        "gm_transfers_run",
+        "gm_texture_request"
+      ],
+      "parity_texture_copies_match_arithmetic": [
+        "gm_transfers_run",
+        "gm_texture_request"
+      ],
+      "seeded_misplaced_copy_fails_parity": [
+        "gm_transfers_run",
+        "gm_texture_request"
+      ],
+      "parity_a_discarded_texture_copies_as_zero": [
+        "gm_texture_request",
+        "gm_texture_end"
+      ]
+    }
+  }
+}

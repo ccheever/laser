@@ -32,11 +32,21 @@ path = "lib.rs"
     i=body.index("dependencies = [",body.index('name = "exact-session"'))+len('dependencies = [')
     lock.write_text(body[:i]+f'\n "{name}",'+body[i:]+f'\n[[package]]\nname = "{name}"\nversion = "0.1.0"\n')
     path=session/"src/cli.rs"
-    code=path.read_text().replace("use crate::client::Client;","use crate::client::Client;\nuse ses_commands as k;")
+    path.write_text(installed(path.read_text()))
+    verify(path.read_text())
+    assert (dest/"lib.rs").read_bytes()==generated.read_bytes()
+
+
+def verify(code):
+    assert hashlib.sha256(code.encode()).hexdigest()==Path("oracle/adapter/cli.sha256").read_text().strip(), "review installed CLI call sites before refreshing the adapter digest"
+
+
+def installed(source):
+    code=source.replace("use crate::client::Client;","use crate::client::Client;\nuse ses_commands as k;")
     i=code.index("pub fn clock_time(")
     j=code.index("\n}",i)+2
     code=code[:i]+Path("oracle/adapter/time.rs").read_text()+code[j:]
-    path.write_text(project(code))
+    return project(code)
 
 
 def project(code):
@@ -49,6 +59,7 @@ def project(code):
         nonlocal code
         assert code.count(old)==1,old
         code=code.replace(old,new)
+    once('format!("Read the rule for {}", id.name)','render(|dst|k::ses_cli_rule(id.name.as_bytes(),dst))')
     replace("pub(crate) fn not_saved(","/// The session's name:",Path("oracle/adapter/projections.rs").read_text())
     replace("let by_ms = match target(request)", "run(request,", """
     let arg=k::ses_cli_clock(target(request).as_bytes()).unwrap();
@@ -122,14 +133,15 @@ def project(code):
         4=>ids::SESSION_WAIT_MISSED,5=>ids::CLI_HOST_UNSUPPORTED,
         6=>ids::SESSION_REFUSED,_=>unreachable!(),
     };""")
-    replace("if let Some(t) = turns.iter().find", "        // The record names", """
-    if let Some(t)=turns.iter().find(|t|{
-        let delivered=match &t.cause {Cause::Deliver(ticket)=>Some(*ticket),_=>None};
-        !k::ses_cli_settle(t.verdict as u32,delivered.is_some(),delivered.unwrap_or_default(),
-            delivered_reply.is_some(),delivered_reply.unwrap_or_default()).unwrap()
-    }) {""")
-    once("!before.contains(&w.capability.ticket)","k::ses_cli_released(true,w.capability.ticket,&before).unwrap()")
-    once("tickets.contains(&w.capability.ticket)","k::ses_cli_released(false,w.capability.ticket,&tickets).unwrap()")
+    replace("if let Some(t) = turns.iter().find","        // The record names",
+        "if let Some(t)=first_refusal(&turns,delivered_reply) {")
+    replace("let new = |w: &&Work<CapabilityInfo>|","let (Hosted::Cancelled",
+        "let released=release_rows(true,&after,&before);")
+    replace("let mine = |w: &&Work<CapabilityInfo>|","let cancelled: Vec<u64>",
+        "let released=release_rows(false,&outstanding(client)?,&tickets);")
+    replace("let mut listed = listed(r, client)?","let capability = found.ok_or_else",
+        "let found=capability(listed(r,client)?,ticket);")
+    code+="\n"+Path("oracle/adapter/rows.rs").read_text()
     once("if turns(client)? == from {","if !k::ses_cli_input(from,turns(client)?).unwrap() {")
     once("done.result.is_null() && !done.findings.is_empty()","k::ses_cli_wait_result(done.result.is_null(),!done.findings.is_empty()).unwrap()")
     once("if texts.is_empty() && r.target.is_some() {","let view=k::ses_cli_show(host.as_bytes(),texts.is_empty(),r.target.is_some()).unwrap();\n            if view==2 {")
@@ -163,4 +175,6 @@ def project(code):
 fn app_at(cwd:&Path)->Result<PathBuf,Diagnostic>{
     let found=cwd.join("app.contract").is_file();""")
     once('found.then(|| request.cwd.clone())','found.then(|| cwd.to_path_buf())')
+    from adapter.delivery import delivery
+    delivery(replace,once)
     return code.replace("Answer, Code, Op, Range","Answer, Op, Range")

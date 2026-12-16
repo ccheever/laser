@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+dev/runners.lsrk	6	1	st[4]!=0 and different	false	refused	2	if st[4]!=0 and different: return 10
+dev/runners.lsrk	6	1	st[4]!=0 and different	true	refused	2	if st[4]!=0 and different: return 10
+dev/runners.lsrk	11	1	or	and	refused	22	if st.len<7 or op>15 or st[0]!=as_u64(op) or task>2: return 0
+dev/runners.lsrk	11	1	or	and	refused	25	if st.len<7 or op>15 or st[0]!=as_u64(op) or task>2: return 0
+dev/runners.lsrk	15	1	!=	==	refused	2	if st[3]!=0: next=14
+dev/runners.lsrk	17	1	task==0	true	refused	2	if task==0: st[1]=1
+dev/runners.lsrk	18	1	st[1]!=0	true	refused	2	if st[1]!=0:
+dev/runners.lsrk	26	1	op==3	true	refused	3	else if op==3:
+dev/runners.lsrk	32	1	op==5	false	refused	2	else if op==5: next=6
+dev/runners.lsrk	40	1	==	!=	refused	2	else if op==10: next=11
+dev/runners.lsrk	41	1	op==11	false	refused	3	else if op==11:
+dev/runners.lsrk	41	1	==	!=	refused	3	else if op==11:
+dev/runners.lsrk	44	1	==	!=	refused	2	else if op==14: next=15
+dev/runners.lsrk	48	1	or	and	refused	2	if next==12 or next==13 or next==6: st[0]=0
+dev/runners.lsrk	53	1	direct	false	refused	2	if direct:
+dev/runners.lsrk	54	1	==	!=	refused	3	if name.len>=21 and name.eq_at(0,b"ExactDevHost.app.gen-") and base_validate(s: name)==as_u64(name.len): return 2
+dev/runners.lsrk	55	1	nested	false	refused	3	else if nested:
+dev/runners.lsrk	56	1	and	or	refused	2	if parent.len>=8 and parent.eq_at(0,b"app-gen-") and base_validate(s: parent)==as_u64(parent.len): return 1
+dev/runners.lsrk	65	1	st[5]!=0	false	refused	2	if st[5]!=0: return 13
+dev/runners.lsrk	66	1	==	!=	refused	2	if st[6]==3: return 19
+dev/runners.lsrk	72	1	st[4]==0	false	refused	22	if st[4]==0: return 16
+dev/runners.lsrk	77	1	or	and	refused	23	if st.len<9 or task>3 or op>18 or st[0]!=as_u64(op): return 0
+dev/runners.lsrk	78	1	op!=0 and st[6]!=as_u64(task)	false	refused	21	if op!=0 and st[6]!=as_u64(task): return 0
+dev/runners.lsrk	78	1	and	or	refused	2	if op!=0 and st[6]!=as_u64(task): return 0
+dev/runners.lsrk	80	1	op==0	false	refused	2	if op==0:
+dev/runners.lsrk	83	1	task==0 or st[2]!=0	true	refused	2	if task==0 or st[2]!=0: next=1
+dev/runners.lsrk	83	1	==	!=	refused	2	if task==0 or st[2]!=0: next=1
+dev/runners.lsrk	84	1	task==2	true	refused	2	else if task==2:
+dev/runners.lsrk	84	1	task==2	false	refused	2	else if task==2:
+dev/runners.lsrk	85	1	!=	==	refused	2	if st[4]!=0:
+dev/runners.lsrk	102	1	op==4	true	refused	3	else if op==4:
+dev/runners.lsrk	106	1	==	!=	refused	2	else if op==6:
+dev/runners.lsrk	109	1	==	!=	refused	2	if st[1]==18446744073709551615: return 0
+dev/runners.lsrk	112	1	==	!=	refused	2	else if op==7: next=8
+dev/runners.lsrk	113	1	==	!=	refused	2	else if op==8 or op==9 or op==10:
+dev/runners.lsrk	113	1	or	and	refused	2	else if op==8 or op==9 or op==10:
+dev/runners.lsrk	115	1	ok	false	refused	2	if ok: next=op+1
+dev/runners.lsrk	116	1	op==11	true	refused	2	else if op==11:
+dev/runners.lsrk	122	1	st[7]!=0	false	refused	2	if st[7]!=0: next=12
+dev/runners.lsrk	134	1	!=	==	refused	2	else if op!=3 and op!=16 and op!=17 and op!=18: return 0

@@ -3,9 +3,9 @@
 ## All groups
 
 Use compiler 3214567e and the original 49 records in [types.lsrk](types.lsrk).
-The lead owns editing and [shared](shared). Checks, sources and jobs
-are open for staffing. Each has a working K slice, replay vectors,
-adapter and coverage table. Continue in the original group directory.
+The lead owns [shared](shared) and the crate entry points. Editing
+is complete at rung 2. All 17 other groups have writer directories.
+Keep each group's coverage, evidence and adapter in its own directory.
 Use the named sections below for the pending replacements. The lead
 runs independent copies of these groups for combined evidence.
 [EXPORTS.md](EXPORTS.md) lists the fixed layouts, named operations and
@@ -13,20 +13,39 @@ module paths. [NEEDS.md](NEEDS.md) lists the APIs for other crate owners.
 Each published module has a separate consumer in shared/tests. Retain
 the exact import name. For nested fields, import the inner records too.
 
-[SEAMS.tsv](SEAMS.tsv) lists 44 interfaces by affected Rust lines.
+[SEAMS.tsv](SEAMS.tsv) lists 47 interfaces by affected Rust lines.
 An adopted interface has a caller. Change coverage only after a real
 caller passes the file's tests and both bypass checks. The group notes
 below identify those callers or describe what to replace. Run the group
 check, then the joined and k-only targets when adopting an import.
 Record requests under For the lead in the group's NOTES.md.
 
+## Commands and origin
+
+The commands writer owns [commands/](commands/). The lead retained
+its earlier client and settlement comparisons under [cli/](cli/).
+The joined library exposes the writer's ses_cli_* symbols and gives
+the earlier implementation the ses_lead_cli_* prefix. The replay runs
+both sets of cases. The adapter installer applies both sets of changes
+to a scratch Rust tree. Coverage comes only from commands/coverage.csv.
+
+For the oracle-only ses_origin_sentence, use ses_cli_edits_not_saved
+from cli/close.lsrk in isolation or ses_lead_cli_edits_not_saved in the
+combined library. The argument names and signed result are identical.
+See [the lead comparison](cli/README.md) for staging
+and the additional reply and close warnings. The five original inputs
+in origin_tests/closed.rs run directly through the command replay.
+Use base snapshot 007 and the exact-diag shared diagnostic record.
+Only the caller in origin can retire its local test helper.
+
 ## editing
 
 The 133 lines of session/src/edit_stage.rs now have complete rung 2
 coverage. The caller in editing/storage.lsrk stores the image and
 supplies the writer and lease names. The staging state machine in
-editing/stage.lsrk owns requests and cleanup. The remaining 1,959
-lines in edit.rs and edit_component.rs are partial.
+editing/stage.lsrk owns requests and cleanup. The other 1,959
+lines in edit.rs and edit_component.rs also reached rung 2. Compare
+the linked return records in editing/evidence.json.
 
 Import SesSourcePath from shared/source_path.lsrk and SesStaged from
 shared/staged.lsrk. ses_staged_new, ses_staged_size and ses_staged_store
@@ -632,8 +651,8 @@ core-plan owner still supplies the layout turn.
 ## Joining the December 16 group imports
 
 The joined library now includes selection, history, resident, host_edits,
-hosting, origin, driver and inspect. Launch has an interface and no
-implementation in this merge. The root tests include both history
+hosting, origin, launch, driver, inspect and commands. All 18 groups have a
+K implementation. The root tests include both history
 cross-group probes. The history reader must use the committed prefix of
 resident's turn and call tables, borrowing mount, release and held rows
 until it returns its action. Resident retains publication and retirement.
@@ -682,3 +701,37 @@ mismatch returns 2 before publication. Initialize the release output to
 an empty request and dispatch only a nonzero serial. The joined test
 passes an actual Post verdict through ses_resident_complete, refuses a
 changed release and then accepts a fresh replay after a capacity retry.
+
+## Driver launch outcome
+
+[shared/started.lsrk](shared/started.lsrk) supplies the result of driver
+operation 2. Keep the requested directory. ses_started_status returns 0
+for New, 2 for Attached and 1 for an invalid or consumed row. New lends
+the inbox until close. Use ses_started_take once to release both resources
+after close and join only after successful close. The launch lane owns
+the handle arena and publishes a result with ses_started_publish.
+
+## Hosting saved edits
+
+Use [host_edits/lookup.lsrk](host_edits/lookup.lsrk) for SavedSplice.
+The host_edits installer replaces both private fields with SesHostLink.
+Use the same loan as host_edits/oracle/adapter/undo.rs in argument_splice.
+The owner can project that link in the undo module without exposing
+either private field to the hosting adapter. The larger wire and Debug
+representations for the remaining host payloads are still outstanding.
+
+## Launch and origin storage
+
+The [prepared collection](shared/prepared.lsrk) supplies launch's
+operation 5 result and the operation 10 handoff to origin. Keep the
+preparing epoch with the plan. Use ses_prepared_take on either launch
+or cancellation. The returned row carries the original path byte
+handle. Only a nonzero compiled field transfers resources. Contract
+and the writer still supply the live resource handles.
+
+[Suite loans](shared/suite_loans.lsrk) retain a Plan and SourceMap
+together. Use ses_suite_save for the suite publication, ses_suite_clone
+for an independent test and ses_suite_release for every ticket,
+including failed starts. Both references expire together on the final
+release. Resolve the pair with ses_suite_pair only while holding its
+ticket. [EXPORTS.md](EXPORTS.md) details the operations and failure cases.

@@ -26,11 +26,7 @@ c=block(c,'thread_local! {','/// Run `f`',frag('capture'))
 c=c.replace('LAYOUT_INSNS.with(|c| c.set(c.get() + cost.instructions));','capture(1,cost.instructions);')
 save('calibrate',c)
 save("classes",read("classes").replace("grid::coordinate(core.into(), reference.into())","[Class::Equal,Class::Unit,Class::Differs][crate::k::cc_grid(core.into(),reference.into()).unwrap() as usize]"))
-save("notes",block(read('notes'),'pub fn list','const ONE:', '''pub fn list(n:usize,changed:bool)->Vec<u8>{
-    let mut dst=vec![0;48*n+2];
-    let len=crate::k::ec_bodies(n.try_into().unwrap(),changed as u32,&mut dst).unwrap();
-    assert_ne!(len,u32::MAX); dst.truncate(len as usize); dst
-}'''))
+save("notes",block(read("notes"),'pub fn list','const ONE:',frag("list")))
 # The build script also calls the K source rewriter.
 w=Path(os.environ['CC_WORK'])
 (w/'klink.rs').write_text('#[link(name="ccost",kind="static")] unsafe extern "C" {}\n')
@@ -152,10 +148,10 @@ save('calibrate',c)
 c=read('calibrate')
 c=c.replace('root: Option<(SlotId, Constraints)>','root: [crate::k::CCRoot;1]').replace('root: None','root: Default::default()')
 c=block(c,'        if DIRTY_ALL {','        self.inner.mount','''        let space=root_space.unwrap_or_default();
-        crate::k::cc_root(0,DIRTY_ALL,false,root_space.is_some(),cfg!(debug_assertions),id.slot,id.generation,space.width,space.height,&mut self.root).unwrap();''')
-c=block(c,'        if DIRTY_ALL {','        self.inner.constrain_root','''        crate::k::cc_root(1,DIRTY_ALL,false,true,cfg!(debug_assertions),id.slot,id.generation,space.width,space.height,&mut self.root).unwrap();''')
+        crate::k::cc_root(0,DIRTY_ALL,false,root_space.is_some(),cfg!(any(cc_checked, all(debug_assertions, not(cc_wrapping)))),id.slot,id.generation,space.width,space.height,&mut self.root).unwrap();''')
+c=block(c,'        if DIRTY_ALL {','        self.inner.constrain_root','''        crate::k::cc_root(1,DIRTY_ALL,false,true,cfg!(any(cc_checked, all(debug_assertions, not(cc_wrapping)))),id.slot,id.generation,space.width,space.height,&mut self.root).unwrap();''')
 c=block(c,'        let active = LAYOUT_ACTIVE','        let inner = self.inner.flush','''        let active=capture(3,0)!=0;
-        if crate::k::cc_root(2,DIRTY_ALL,active,false,cfg!(debug_assertions),0,0,0,0,&mut self.root).unwrap()==2 {
+        if crate::k::cc_root(2,DIRTY_ALL,active,false,cfg!(any(cc_checked, all(debug_assertions, not(cc_wrapping)))),0,0,0,0,&mut self.root).unwrap()==2 {
             let r=self.root[0];
             let _=self.inner.constrain_root(SlotId{slot:r.slot,generation:r.generation},Constraints::new(r.widened,r.height));
         }''')
@@ -182,7 +178,7 @@ lib=lib[:lib.index('    after\n',lib.index('pub fn delta'))]+'''    let mut name
     }).collect();
     let values=|v:&[(String,u64)]|v.iter().map(|x|x.1).collect::<Vec<_>>();
     let mut dst=vec![0;after.len()*2];
-    let used=k::cc_deltas_mode(cfg!(debug_assertions),&names,&ends,&values(before),&values(after),&mut dst).unwrap();
+    let used=k::cc_deltas_mode(cfg!(any(cc_checked, all(debug_assertions, not(cc_wrapping)))),&names,&ends,&values(before),&values(after),&mut dst).unwrap();
     assert!(used!=u32::MAX-1,"attempt to subtract with overflow");
     assert_ne!(used,u32::MAX);
     dst[..used as usize].chunks_exact(2).map(|p|(after[p[0] as usize].0.clone(),p[1] as i64)).collect()

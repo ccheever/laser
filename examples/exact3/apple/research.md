@@ -956,3 +956,46 @@ produced the local merge tree exactly. All three used empty output and
 compiler cache directories. The 771 ABI functions, 11,932 approved sites
 and both binary hashes matched the full comparison. See the archive
 inventory recheck in [build-evidence.json](build-evidence.json).
+
+## Integration after 2eb275736a
+
+The coordinator merged the previous lead branch and the new snapshot,
+gesture and Canvas work. A cold build on the shared revision failed
+in 11.777 seconds. The lead detected a changed plan topology. The
+snapshot group had adopted a newer grid than its previous receipt.
+Canvas had caught up with canvas/list.lsrk while num/text.lsrk moved.
+No incomplete link was attempted.
+
+I compared each original vendor file with the corresponding Git blob.
+The three new differences match 31a620780c. Session's location URL and
+two observation dependencies match aa4e82d684. The changed plan pagination
+helper is outside the selection in oracle/plan_deps.txt. The lead retains
+the exact published copy. All six altered copies were refused. The
+original checks still run against the provider versions in scratch.
+
+The snapshot group now includes the scene tier implementation and a
+generated table catalogue. The fleet builder calls the same source
+assembler as the group. I checked the literal exported names in the
+resulting native object and Wasm export table after the guarded build.
+All 771 earlier names remain. The five additions are apple_snapshot_tables,
+apple_snapshot_uikit, apple_gesture_clock, apple_canvas_surfaces and
+apple_canvas_preflight. Both targets include all 765 component exports,
+plus 11 from the two staged session providers. Lean approved 112 more
+sites and retained 63 more runtime checks per target.
+
+The first clean local fast-forward ran in 58.088 seconds. A second clone
+with automatic scratch directories ran in 56.926 seconds. The source and
+both binary SHA-256 values match. Each trace contained 22 release builds
+and compiler version queries. Guard executables refused any attempt to
+run Cargo, rustc, rustup, Node, kmutate or a Laser test during the build.
+
+The previous aggregate modified the gesture test client before computing
+mutation fingerprints. The private lead allocation symbol cannot occur
+in the group's smaller bounded-owner modules. The aggregate now builds
+three independent regression cases and four allocation controls from
+the production join in another scratch directory. The original gesture
+runner verifies 40 bridge and 40 store faults, then 24 per remaining
+file. All six fingerprints and all 176 refused rows matched before the
+full rerun. No lead K or vector input changed. Only the accessibility
+sample has a matching local lead receipt on this pin. Other historical
+lead sweeps retain their recorded compiler and scope.

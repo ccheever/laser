@@ -24,6 +24,9 @@ env['HOME']=str(work/'tmp')
 status=0
 dependent=sys.argv[1]
 assert dependent in ('exact-cli','exact-static-web')
+# Both overlays use toolchain/build.rs at the same relative path. Cargo
+# can reuse storage's script, which requests libstorage.a instead of libxtc.a.
+env['CARGO_TARGET_DIR']=str(work/('cargo-'+dependent))
 for crate in ['exact-toolchain',dependent]:
     extra=['--features','packed-toolchain'] if crate=='exact-static-web' else []
     calls=work/(crate+'.calls')

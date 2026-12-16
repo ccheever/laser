@@ -41,16 +41,30 @@ fn web_lower_put(edit dst: Slice[u8], pos: i64, s: Slice[u8]) -> i64:
 	for i in 0..<s.len: dst[as_u32(pos)+i]=s[i]
 	return pos+as_i64(s.len)
 
+// Transport splits only at UTF-8 boundaries. K writes the framing on
+// the first piece of each operand and the last piece of the right one.
+@export_abi
+pub fn web_lower_concat_chunk(data: Slice[u8], checked, right, first, last: bool, edit dst: Slice[u8]) -> i64:
+	facets fuel
+	if base_validate(data)!=as_u64(data.len): return -2
+	var pos: i64=0
+	if first:
+		if right: pos=web_lower_put(edit dst:, pos:, s: b",")
+		else if checked: pos=web_lower_put(edit dst:, pos:, s: b"$concat(")
+		else: pos=web_lower_put(edit dst:, pos:, s: b"$fits(")
+	pos=web_lower_put(edit dst:, pos:, s: data)
+	if right and last: return web_lower_put(edit dst:, pos:, s: b",67108864)")
+	return pos
+
 fn web_lower_concat_js(a, b: Slice[u8], checked: bool, edit dst: Slice[u8]) -> i64:
 	facets fuel
-	if base_validate(a)!=as_u64(a.len) or base_validate(b)!=as_u64(b.len): return -2
-	var pos: i64=0
-	if checked: pos=web_lower_put(edit dst:, pos:, s: b"$concat(")
-	else: pos=web_lower_put(edit dst:, pos:, s: b"$fits(")
-	pos=web_lower_put(edit dst:, pos:, s: a)
-	pos=web_lower_put(edit dst:, pos:, s: b",")
-	pos=web_lower_put(edit dst:, pos:, s: b)
-	return web_lower_put(edit dst:, pos:, s: b",67108864)")
+	// Malformed UTF-8 wins over a capacity failure in either operand.
+	if base_validate(b)!=as_u64(b.len): return -2
+	let n=web_lower_concat_chunk(data: a, checked:, right: false, first: true, last: true, edit dst:)
+	if n<0: return n
+	let m=web_lower_concat_chunk(data: b, checked:, right: true, first: true, last: true, edit dst: dst.tail_mut(as_u32(n)))
+	if m<0: return m
+	return n+m
 
 @export_abi
 pub fn web_concat_fits(a, b: Slice[u8], edit dst: Slice[u8]) -> i64:

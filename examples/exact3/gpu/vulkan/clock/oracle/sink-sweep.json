@@ -1,0 +1,38 @@
+{
+  "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "files": {
+    "device_fault.lsrk": "33cccb475c3834388f7cf38d1d2e578b14f078465537ac5c50b019097fb4fad1",
+    "display_update.lsrk": "0ddab6e549a89ab02cd833e232f9aadfba49eb621791f63717b035181bdf3e73",
+    "prefix": "a5830b4382c11604258c3217fc851967c7f1495712bf659baa742cb5a8b801f2",
+    "sink.lsrk": "5388c6bb616a8c7f46f3eab8ca6e671fa22b8463448415275757dfa871525233",
+    "tests": "feead8e79304fdd417e3a212c1d3e4a2a0bf5f530902abb13ec8c11eabc2169c",
+    "update_source.lsrk": "0da0c071356195be3e764335269235d04e494abaaca1cc0d0797c5707d1a4215",
+    "wasm.cjs": "6968782d1a26df506dcca2d0b7dc243bfe832cd9f531664fe5a1d7a284bd12a3"
+  },
+  "command": [
+    "kmutate",
+    "sink.lsrk",
+    "--root",
+    ".",
+    "--jobs",
+    "2",
+    "--max",
+    "40",
+    "--seed",
+    "1",
+    "--timeout",
+    "600",
+    "--fast",
+    "if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\" || exit 1; fi; grep \"^from \" sink.lsrk > mutated.lsrk && cat prefix >> mutated.lsrk && grep -v \"^from \" sink.lsrk >> mutated.lsrk && cat tests >> mutated.lsrk && \"$LASER\" build mutated.lsrk --target=wasm32 --dev --lean && node wasm.cjs mutated.wasm",
+    "--run",
+    "if [ -n \"$LANE_ROOT\" ]; then . \"$LANE_ROOT/lane-env.sh\" || exit 1; fi; grep \"^from \" sink.lsrk > mutated.lsrk && cat prefix >> mutated.lsrk && grep -v \"^from \" sink.lsrk >> mutated.lsrk && cat tests >> mutated.lsrk && \"$LASER\" test mutated.lsrk --json",
+    "--out",
+    "../mutants.tsv"
+  ],
+  "inputs_sha256": "d0c3b04747a090a605d495e8346b22f700c9ef9d9852fc2f96c47c1fc0fb47b9",
+  "seeded": 40,
+  "refused": 40,
+  "fast_refused": 40,
+  "full_runs": 0,
+  "equivalent": []
+}

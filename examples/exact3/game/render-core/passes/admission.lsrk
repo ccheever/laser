@@ -1,0 +1,31 @@
+from "types.lsrk" import RcBatch, RcGeometryId
+from "registered.lsrk" import RcRegistrationState
+from "reach.lsrk" import RcReach
+from "batch.lsrk" import rc_batch_source, rc_batch_shape, rc_batch_extent, rc_batch_reach
+
+// Check the original id before a producer filter can substitute a pipeline.
+@export_abi
+pub fn rc_batch_admit(header: RcRegistrationState, id: RcGeometryId, pipeline: u32, pipelines,geometries: u64, unchecked: bool) -> u32:
+	return rc_batch_source(unchecked:,issued: id.renderer,renderer: header.renderer,pipeline: as_u64(pipeline)<pipelines,geometry: as_u64(id.index)<geometries,owner: id.owner,producer: header.owner)
+
+// The registrar exposes the format runs, with no stable layout handles yet.
+@export_abi
+pub fn rc_batch_formats(role,requested: u32, layout,actual: Slice[u32]) -> u32:
+	var same=layout.len==actual.len
+	if same:
+		for i in 0..<layout.len:
+			if layout[i]!=actual[i]:
+				same=false
+				break
+	return rc_batch_shape(role: role==requested,layout: same)
+
+// A missing range selects the entire geometry, including the empty case.
+@export_abi
+pub fn rc_batch_bounds(row: RcBatch, elements: u32) -> u64:
+	if row.has_range==0: return as_u64(elements)
+	return (as_u64(row.first)<<32)|as_u64(row.count)
+
+@export_abi
+pub fn rc_batch_validate(reach: RcReach, elements,base,vertices: u32) -> bool:
+	let inside=rc_batch_extent(first: reach.first,count: reach.count,elements:)!=0
+	return rc_batch_reach(inside:,lowest: reach.low,highest: reach.high,base:,vertices:)

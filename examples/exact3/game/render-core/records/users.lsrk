@@ -1,0 +1,52 @@
+// One AVL per lease or clip. Key 0 is the world. ViewId(u32::MAX)
+// still needs a distinct key. Only the K tree owner edits links.
+@export_abi
+pub fn rc_user_get(tree: GDTree, nodes: Slice[u64], scope: u64) -> u32:
+	facets no_gc, fuel
+	requires tree.used<=nodes.len
+	var t=tree
+	let p=gd_lookup(edit t:,nodes:,key: scope,mode: 0)
+	if p==GD_NONE: return 0
+	return as_u32(nodes[p+1])
+
+// Commit an absolute clip count or a single payload/pose use delta.
+// A short loan asks the caller for exactly one node and permits retry.
+// The active tree and all published words remain unchanged on refusal.
+@export_abi
+pub fn rc_user_change(tree: GDTree, edit nodes: Slice[u64], scope: u64, count: u32, relative,add: bool) -> GDTree:
+	facets no_gc, fuel
+	requires tree.used<=nodes.len
+	var t=tree
+	t.code=0
+	var value=count
+	if relative:
+		let prior=rc_user_get(tree:,nodes:,scope:)
+		if add:
+			value=prior+1
+		else:
+			value=prior-1
+	if value==0:
+		let removed=gd_remove(edit t:,edit nodes:,key: scope)
+	else:
+		let p=gd_insert(edit t:,edit nodes:,key: scope,value: as_u64(value))
+		if p==GD_NONE: t.old=as_u64(t.used)+6
+	return t
+
+pub record RcScopeUse:
+	scope: u64
+	count: u32
+	next: u32
+
+// A null cursor starts an ordered walk. The caller stops at a zero count.
+@export_abi
+pub fn rc_user_step(tree: GDTree, nodes: Slice[u64], cursor: u32) -> RcScopeUse:
+	facets no_gc, fuel
+	requires tree.used<=nodes.len
+	var at=cursor
+	if at==0: at=gd_first(nodes:,root: tree.root)
+	else: at=at-1
+	if at>=tree.used: return RcScopeUse(scope: 0,count: 0,next: 0)
+	let p=gd_next(nodes:,at:)
+	var next: u32=0xffffffff
+	if p!=GD_NONE: next=p+1
+	return RcScopeUse(scope: nodes[at],count: as_u32(nodes[at+1]),next:)

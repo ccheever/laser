@@ -1,3 +1,5 @@
+from "types.lsrk" import SesAcceptedEdit
+
 // Held stores the generated link with the splice payload. An inverse
 // refers to its forward row by a one-based index, never an argument.
 pub record SesHostLink:
@@ -10,7 +12,7 @@ pub record SesHostVisit:
 	present: u32
 
 @export_abi
-pub fn ses_host_link(inverse: u64, argument: bool) -> SesHostLink:
+pub fn ses_host_saved_link(inverse: u64, argument: bool) -> SesHostLink:
 	var mark: u32=0
 	if inverse==0 and argument: mark=1
 	return SesHostLink(inverse:,argument: mark)
@@ -22,7 +24,7 @@ pub fn ses_host_saved(has_splice, argument, replay: bool) -> bool:
 // Scan a loan in order. -1 asks for the next loan. Zero is a shadow
 // at the requested point and ends the scan even at a page boundary.
 @export_abi
-pub fn ses_host_argument(rows: Slice[SesHostVisit], count: u32, point: u64) -> i64:
+pub fn ses_host_visit(rows: Slice[SesHostVisit], count: u32, point: u64) -> i64:
 	facets no_gc, fuel
 	requires count<=rows.len
 	for i in 0..<count:
@@ -38,3 +40,17 @@ pub fn ses_host_head(count, current, previous: u64, has_source, inverse: bool) -
 	if inverse: return previous
 	if count==18446744073709551615: return 0
 	return count+1
+
+// Hosting's view of the same scan over the shared rows it retains. The
+// checkpoint is the one-based journal point. A row's splice is nonzero
+// only when hosting saved an argument splice there (ses_host_saved with
+// replay set). The first matching row shadows any later one, as in Rust.
+@export_abi
+pub fn ses_host_argument(rows: Slice[SesAcceptedEdit], count, index: u32) -> u32:
+	facets no_gc, fuel
+	requires count<=rows.len
+	let point=as_u64(index)+1
+	for i in 0..<count:
+		let row=rows[i]
+		if as_u64(row.checkpoint)==point: return row.splice
+	return 0

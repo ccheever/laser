@@ -230,12 +230,15 @@ def pack():
     folder=data/'intl-pack/examples'
     folder.mkdir()
     shutil.copy('oracle/pack/render.rs',folder)
+    shutil.copytree('oracle/pack/render_parts',folder/'render_parts',copy_function=shutil.copy)
     db=database()
     evidence['tzdata']=dict(version='0.10.4',names=int.from_bytes(db[:4],'little'),
                              sha256=hashlib.sha256(db).hexdigest())
     (data/'utc.bin').write_bytes(subset(db,{b'UTC'}))
     (data/'tiny.bin').write_bytes(subset(db,{b'UTC',b'America/Los_Angeles',b'Asia/Kolkata'}))
     (data/'paris.bin').write_bytes(subset(db,{b'UTC',b'Europe/Paris'}))
+    (data/'zones.bin').write_bytes(subset(db,{b'UTC',b'Europe/London',b'Etc/GMT',b'Etc/GMT-1',b'Etc/GMT-3',b'Etc/GMT-14',
+                                             b'Etc/GMT+1',b'Etc/GMT+5',b'Etc/GMT+12',b'Asia/Kathmandu'}))
     vectors=run('cargo','run',*cargo,'--manifest-path',data/'Cargo.toml','--example','render',cwd=data)
     vectors=compare_vectors('oracle/pack/vectors.txt',vectors)
     evidence['calendars_sha256']=hashlib.sha256((data/'calendars.bin').read_bytes()).hexdigest()
@@ -362,6 +365,26 @@ def providers(cases=1_000_000, faults=None):
                                opened=opened,differ=differ,open_classes={v:int(k) for k,v in classes.items()})
     print('Provider comparisons',evidence['providers'],flush=True)
 
+def corpus():
+    """Replay the committed provider cases: Rust must still give the
+    committed answers, and K must match them. Each case is the first
+    blob in the default stream on which a seeded K fault differs."""
+    lines=Path('oracle/provider-cases.txt').read_text()
+    listing=work/'provider-cases.list'
+    listing.write_text('\n'.join(l.split(' ',1)[0] for l in lines.splitlines())+'\n')
+    env=dict(os.environ,INTL_DATA=str(work/'data'),INTL_LIST=str(listing))
+    rust=subprocess.run([str(work/'ref-providers')],env=env,stdout=subprocess.PIPE,text=True,check=True).stdout
+    if rust!=lines:
+        raise RuntimeError('committed provider cases no longer match Rust')
+    log.append('INTL_LIST=$WORK/provider-cases.list $WORK/integrated-providers compare < oracle/provider-cases.txt')
+    result=subprocess.run([str(work/'integrated-providers'),'compare'],env=env,input=lines,
+                          stdout=subprocess.PIPE,stderr=subprocess.PIPE,text=True)
+    if result.returncode!=0:
+        raise RuntimeError('provider cases differ\n'+result.stderr[-4000:])
+    count=len(lines.splitlines())
+    evidence['providers']['corpus']=dict(cases=count,sha256=hashlib.sha256(lines.encode()).hexdigest())
+    print('Provider corpus',count,'cases match',flush=True)
+
 if sys.argv[1:]==['k']:
     src=work/'format.lsrk'
     src.write_text(joined(FILES))
@@ -457,6 +480,7 @@ log=evidence['skip_commands']=[]
 evidence['adapter_rejected']=skips(work,integrated,example,reference_output,log)
 log=evidence['provider_commands']=[]
 providers()
+corpus()
 evidence['providers']['skipped_k']=providers(cases=20000,faults=work/'faults')
 assert evidence['compiler_pin']==compiler_pin()
 assert evidence['laser_sha256']==hashlib.sha256(Path(laser).read_bytes()).hexdigest()

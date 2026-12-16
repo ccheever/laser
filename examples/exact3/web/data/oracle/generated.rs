@@ -95,7 +95,84 @@ fn edit(s:&str,r:u32) {
     assert_eq!(&bytes[..n as usize],expected.as_bytes(),"{s:?}, r={r}");
 }
 
+// Verify the compact edge table against the pinned derived Refusal as
+// well as K. Depth is a repetition count, not the parser's stack limit.
+fn ignored_vectors() -> usize {
+    let mut done=0;
+    for row in include_str!("ignored.tsv").lines() {
+        let mut cols=row.split('\t');
+        let tag=cols.next().unwrap();
+        let spec=cols.next().unwrap();
+        let expected=cols.next().unwrap().parse::<u32>().unwrap();
+        let mut line=br#"{"x":"#.to_vec();
+        if tag=="hex" {
+            for pair in spec.as_bytes().chunks_exact(2) {
+                line.push(u8::from_str_radix(std::str::from_utf8(pair).unwrap(),16).unwrap());
+            }
+        } else {
+            let depth=spec.parse::<usize>().unwrap();
+            let (open,close)=match tag {
+                "array"=>("[","]"),"object"=>(r#"{"k":"#,"}"),_=>panic!("{row}")
+            };
+            line.extend(open.repeat(depth).bytes());
+            line.push(b'0');
+            line.extend(close.repeat(depth).bytes());
+        }
+        line.extend(br#","id":"a","detail":"b"}"#);
+        match serde_json::from_slice::<Refusal>(&line) {
+            Ok(x)=>{ assert_eq!(expected,0,"{row}");
+                assert_eq!((x.id.as_str(),x.detail.as_str(),x.source),("a","b",None),"{row}"); }
+            Err(_)=>assert_eq!(expected,2,"{row}"),
+        }
+        check_refusal(&line);
+        done+=1;
+    }
+    done
+}
+
+// Generate both grammar-preserving inputs and damaged byte streams.
+// Include ignored keys inside objects, where even the key is skipped.
+fn ignored_input(i:u32,r:u32,text:&str,random:&[u8])->Vec<u8> {
+    let mut line=br#"{"detail":"ok","extra":"#.to_vec();
+    let levels=match i%1024 {
+        0=>126,1=>127,2=>128,3=>200,4=>1000,_=>(r as usize)%7,
+    };
+    let mut ends=Vec::new();
+    for depth in 0..levels {
+        if r.rotate_left(depth as u32)&1==0 {
+            line.extend(b"[true,null,");ends.push(b']');
+        } else {
+            line.extend(b"{\"\\udfff\":");ends.push(b'}');
+        }
+    }
+    let atoms:&[&[u8]]=&[br#""\ud800""#,b"\"\xff\"",b"1e99999",b"-0.125E-99999",
+        br#""\udc00""#,br#"{"x":-0}"#,br#""\u0000\/\t""#,b"\"\xc0\x80\"",
+        b"[]",b"{}",b"false",b"null",b"18446744073709551616",text.as_bytes()];
+    line.extend(atoms[(r>>8) as usize%atoms.len()]);
+    line.extend(ends.iter().rev());
+    line.extend(br#","id":"#);
+    line.extend(text.bytes());
+    line.push(b'}');
+    let at=(r>>4) as usize%line.len();
+    match i%5 {
+        0=>line[at]=i as u8,
+        1=>line.truncate(at),
+        2=>{line.splice(at..at,random.iter().copied());}
+        _=>{}
+    }
+    line
+}
+
+fn compare_quote(name:&str) {
+    let mut dst=vec![0;256+12*name.len()];
+    let n=k::web_data_resource_row(name.as_bytes(),b"0",b"",b"1",b"v",false,false,false,false,&mut dst).unwrap();
+    let want=original_row(name,"","0","","v");
+    assert_eq!(n,want.len() as i64,"name={name:?}");
+    assert_eq!(&dst[..n as usize],want.as_bytes(),"name={name:?}");
+}
+
 fn generated() {
+    println!("{}",ignored_vectors());
     let mut seed=0x62af9c31b85ed121;
     let mut b=PlanBuilder::new(0,0);
     let boolean=b.primitive(TypeKind::Bool);
@@ -160,6 +237,12 @@ fn generated() {
         if i%14==6 {let j=1+(r as usize%(line.len()-2));line[j]=i as u8}
         if i%14==7 {line.truncate((r as usize)%line.len())}
         check_refusal(&line);
+        check_refusal(&ignored_input(i,r,&text,&bytes[..n]));
+        let suffix=match r%8 {
+            0=>"\u{2028}",1=>"\u{2029}",2=>"<-->",3=>"\"/\\\u{1f}",4=>"\u{10ffff}",
+            5=>"\u{2027}\u{202a}",6=>"-->\u{2028}\u{2029}",_=>""
+        };
+        compare_quote(&format!("{s}{suffix}"));
         let l=if r%19==1 {u32::MAX}else{r%6};
         let col=if r%17==1 {u32::MAX}else{(r>>8)%28};
         location(if i%4==2 {&bytes[..n]}else{s.as_bytes()},l,col);
@@ -254,11 +337,6 @@ impl std::ops::Deref for Plan<'_> {
 fn enabled(p:&Plan)->bool {p.enabled}
 mod resource {pub mod sources {pub fn keyed(p:&crate::Plan)->bool {p.keyed}}}
 mod routes {pub fn repeat_page_gates(p:&crate::Plan)->bool {p.repeat}}
-fn quote(s:&str)->String {
-    assert_eq!(s,"field");
-    serde_json::to_string(s).unwrap()
-}
-
 fn javascript(inner:&exact_plan::Plan,types:&[u32],members:&[u32],names:&[u8],ty:TypesId,s:&str,r:u32) {
     let pages=r&1!=0;
     let delivery=r&2!=0;

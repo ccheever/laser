@@ -1,0 +1,59 @@
+from "types.lsrk" import RcTotals
+
+// An explicit schedule (even an empty one) wins. Zero means use the
+// default, one the view's schedule, two the caller's schedule.
+@export_abi
+pub fn rc_report_schedule(explicit,stored: bool) -> u32:
+	if explicit: return 2
+	if stored: return 1
+	return 0
+
+@export_abi
+pub fn rc_renderer_report(passes: u32, uploaded: u64) -> RcTotals:
+	return RcTotals(records: 0,draws: 0,passes: as_u64(passes),bytes_uploaded: uploaded)
+
+// Private cursor words are producer, scope, pass and pending request.
+// 1 asks for store length, 2 counts a pass (zero for a skipped pass),
+// 3 lends the report to that producer. Zero starts a walk and 4 ends
+// it. A malformed completion or overflow (5) never publishes totals.
+@export_abi
+pub fn rc_report_next(edit pos: Slice[u32], edit totals: RcTotals, slots,scopes,records,visit: u32, draws: u64) -> u32:
+	if pos.len!=4 or totals.passes>0xffffffff: return 5
+	let request=pos[3]
+	if request==0:
+		pos[0]=0
+		pos[1]=0
+		pos[2]=0
+		pos[3]=1
+		if slots==0 or scopes==0: pos[3]=4
+		return pos[3]
+	if request==4: return 4
+	if request>3 or pos[0]>=slots or pos[1]>=scopes: return 5
+	if request==1:
+		if visit>2 or (visit==2)!=(records!=0): return 5
+		if as_u64(records)>0xffffffffffffffff-totals.records: return 5
+		totals.records+=as_u64(records)
+		if visit!=0:
+			pos[3]=3
+			if visit==2 and totals.passes!=0: pos[3]=2
+			return pos[3]
+	if request==2:
+		if as_u64(pos[2])>=totals.passes: return 5
+		if draws>0xffffffffffffffff-totals.draws: return 5
+		totals.draws+=draws
+		pos[2]+=1
+		if as_u64(pos[2])==totals.passes: pos[3]=3
+		return pos[3]
+	// Empty unobserved scopes and completed reports both advance here.
+	pos[2]=0
+	pos[1]+=1
+	if pos[1]==scopes:
+		pos[1]=0
+		pos[0]+=1
+	pos[3]=1
+	if pos[0]==slots: pos[3]=4
+	return pos[3]
+
+@export_abi
+pub fn rc_retire_stamp(surface: bool, id: u32, old_surface: bool, old_id: u32) -> bool:
+	return surface==old_surface and id==old_id

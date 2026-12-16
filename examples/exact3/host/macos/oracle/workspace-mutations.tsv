@@ -1,9 +1,9 @@
 file	line	class	was	became	result	seconds	source
-workspace.lsrk	17	1	i<dividers	false	refused	6	if i<dividers:
-workspace.lsrk	18	1	or	and	refused	7	if kind!=2 or base_compare(a: ty, b: b"range")!=0: return 2
-workspace.lsrk	18	1	!=	==	refused	7	if kind!=2 or base_compare(a: ty, b: b"range")!=0: return 2
-workspace.lsrk	22	1	!=	==	refused	9	if kind!=3: return 3
-workspace.lsrk	25	1	kind!=4 or base_compare(a: ty, b: b"password")==0	true	refused	6	if kind!=4 or base_compare(a: ty, b: b"password")==0: return 4
-workspace.lsrk	42	1	>	>=	refused	6	if n>nodes.len-pos: return 0xffffffff
-workspace.lsrk	77	1	==	!=	refused	7	if duplicate==0xffffffff: return 0xffffffffffffffff
-workspace.lsrk	78	1	!=	==	refused	7	if duplicate!=0: return (as_u64(5)<<32)|as_u64(duplicate)
+workspace.lsrk	24	1	field<=2	false	refused	3	if field<=2:
+workspace.lsrk	44	1	!=	==	refused	3	if base_validate(value)!=as_u64(n): return 0xffffffff
+workspace.lsrk	47	1	names.len-at<4	false	refused	3	if names.len-at<4: return 0xffffffff
+workspace.lsrk	50	1	size>names.len-at	false	refused	3	if size>names.len-at: return 0xffffffff
+workspace.lsrk	75	1	as_u64(kinds.len)+1!=as_u64(offsets.len)	true	refused	3	if as_u64(kinds.len)+1!=as_u64(offsets.len): return 0xffffffffffffffff
+workspace.lsrk	77	1	==	!=	refused	2	if duplicate==0xffffffff: return 0xffffffffffffffff
+workspace.lsrk	86	1	>	>=	refused	2	if start>end or end>types.len: return 0xffffffffffffffff
+workspace.lsrk	112	1	tag==3	false	refused	3	else if tag==3:

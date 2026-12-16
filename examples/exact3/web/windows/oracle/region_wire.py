@@ -23,9 +23,15 @@ def compare(run,work,stage,tree):
     regions=next(f for f in libraries if f.name.startswith('libexact_core_regions'))
     plan=next(f for f in libraries if f.name.startswith('libexact_plan-'))
     deps=['-Ldependency='+str(d) for d in sorted({f.parent for f in libraries})]
+    import os
+    visit=(tree/'web/src/active.rs').read_text()
+    (work/'visit.rs').write_text(visit[visit.index('fn visit('):visit.index('pub(crate) fn handler_codes')])
+    os.environ['VISIT']=str(work/'visit.rs')
     exe=work/'pages-oracle'
     run('rustc','--edition=2021','-O','oracle/pages.rs','--extern','exact_core_regions='+str(regions),'--extern','exact_plan='+str(plan),
         *deps,'-L',work,'-lstatic=windows','-o',exe)
-    trials,accepted,literals=map(int,run(exe).split())
+    trials,accepted,literals,scope=map(int,run(exe).split())
+    stage['scope_trials']=scope
+    assert scope>=1_000_000
     stage['view_literal_trials']=literals
     stage['page_key']=dict(trials=trials,accepted=accepted)

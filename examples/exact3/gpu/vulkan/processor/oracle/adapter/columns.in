@@ -1,0 +1,61 @@
+fn push_counter(q: &mut Vec<u64>, reading: Option<[u64; 3]>) {
+    q.push(reading.is_some() as u64);
+    q.extend(reading.unwrap_or_default());
+}
+
+fn cycle_column(blocks: &[Block]) -> Option<String> {
+    let mut q = vec![0; 4];
+    for block in blocks {
+        push_counter(&mut q, block.counted[0]);
+    }
+    let (code, result) = observe!(gv_processor_exact, q, {
+        let counts = blocks.iter().map(|b| b.counted[0].map(|c| c[0])).collect::<Option<Vec<_>>>();
+        match counts.filter(|c| !c.is_empty()) {
+            None => (0, [0;4]),
+            Some(c) => {
+                let text = original_exact(c);
+                let mut fields = text.split(',');
+                let median = fields.next().unwrap();
+                let half = median.ends_with(".5");
+                let integer = |s: &str| s.parse::<u64>().unwrap();
+                (1, [integer(median.trim_end_matches(".5")), half as u64,
+                     integer(fields.next().unwrap()), integer(fields.next().unwrap())])
+            }
+        }
+    });
+    assert!(code < 2);
+    (code == 1).then(|| {
+        let half = if result[1] == 1 { ".5" } else { "" };
+        format!("{}{half},{},{}", result[0], result[2], result[3])
+    })
+}
+
+pub fn sampling_row(
+    of: &str,
+    [plain, more]: [&[Option<[u64; 3]>]; 2],
+    (times, frames): (u64, u64),
+    nanos: f64,
+) -> String {
+    let mut q = vec![0, 0, 0, times, frames, plain.len() as u64];
+    for &reading in plain.iter().chain(more) {
+        push_counter(&mut q, reading);
+    }
+    let (code, result) = observe!(gv_processor_sampling, q, {
+        match sampling_values(plain, more, times, frames) {
+            Some(values) => (1, values.map(|x| if x.is_nan() { f64::NAN.to_bits() } else { x.to_bits() })),
+            None => (0, [0;3]),
+        }
+    });
+    let cost = match code {
+        1 => {
+            let [one, base, share] = [result[0], result[1], result[2]].map(f64::from_bits);
+            format!("{one:.1} cycles a sampling\t{base:.1} cycles a frame\t{share:.6} of the frame")
+        }
+        0 => "none: a block was not counted whole".into(),
+        _ => panic!("sampling loan"),
+    };
+    let row = format!("# sampling\t{of}\t{times} more a frame\t{cost}\t{nanos:.1} ns of processor time a sampling");
+    #[cfg(harvest)]
+    assert_eq!(row, original_sampling_row(of, [plain, more], (times, frames), nanos));
+    row
+}

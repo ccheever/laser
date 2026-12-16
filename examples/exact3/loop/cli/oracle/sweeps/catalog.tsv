@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+catalog.lsrk	5	2	+	-	refused	2	let words=3+as_u64(ids)+5*as_u64(units)
+catalog.lsrk	5	2	+	-	refused	2	let words=3+as_u64(ids)+5*as_u64(units)
+catalog.lsrk	6	1	>	>=	refused	2	if words>as_u64(0xffffffff-bytes)/8: return LO_CLI_EMPTY
+catalog.lsrk	6	1	words>as_u64(0xffffffff-bytes)/8	false	refused	2	if words>as_u64(0xffffffff-bytes)/8: return LO_CLI_EMPTY
+catalog.lsrk	6	1	words>as_u64(0xffffffff-bytes)/8	true	refused	2	if words>as_u64(0xffffffff-bytes)/8: return LO_CLI_EMPTY
+catalog.lsrk	6	2	-	+	refused	2	if words>as_u64(0xffffffff-bytes)/8: return LO_CLI_EMPTY
+catalog.lsrk	10	1	lo_catalog_is_absent(s)	false	refused	0	if lo_catalog_is_absent(s): return LO_CLI_EMPTY
+catalog.lsrk	10	1	lo_catalog_is_absent(s)	true	refused	0	if lo_catalog_is_absent(s): return LO_CLI_EMPTY
+catalog.lsrk	11	2	+	-	refused	1	return lo_catalog_word(s)+base
+catalog.lsrk	18	3	0	1	refused	1	var packages: Arena[LoCatalogPackage]=arena_new(0)
+catalog.lsrk	19	3	0	1	refused	1	var copies: Arena[LoCatalogCopy]=arena_new(0)
+catalog.lsrk	22	1	flags>3	false	refused	2	if flags>3: return LO_CLI_EMPTY
+catalog.lsrk	22	1	flags>3	true	refused	2	if flags>3: return LO_CLI_EMPTY
+catalog.lsrk	22	1	>	>=	refused	2	if flags>3: return LO_CLI_EMPTY
+catalog.lsrk	24	1	!=	==	refused	2	if invalid!=0: return LO_CLI_EMPTY
+catalog.lsrk	24	1	invalid!=0	true	refused	1	if invalid!=0: return LO_CLI_EMPTY
+catalog.lsrk	24	1	invalid!=0	false	refused	2	if invalid!=0: return LO_CLI_EMPTY
+catalog.lsrk	26	1	<	<=	refused	0	for i in 0..<ids.len:
+catalog.lsrk	27	1	not lo_cli_valid(text:,span: ids[i])	false	refused	1	if not lo_cli_valid(text:,span: ids[i]): return LO_CLI_EMPTY
+catalog.lsrk	27	1	not	(removed)	refused	2	if not lo_cli_valid(text:,span: ids[i]): return LO_CLI_EMPTY
+catalog.lsrk	27	1	not lo_cli_valid(text:,span: ids[i])	true	refused	2	if not lo_cli_valid(text:,span: ids[i]): return LO_CLI_EMPTY
+catalog.lsrk	28	1	words>as_u64(dst.len)	false	refused	1	if words>as_u64(dst.len): return words
+catalog.lsrk	28	1	>	>=	refused	2	if words>as_u64(dst.len): return words
+catalog.lsrk	28	1	words>as_u64(dst.len)	true	refused	2	if words>as_u64(dst.len): return words
+catalog.lsrk	29	2	<<	>>	refused	2	let base=words<<35
+catalog.lsrk	33	1	<	<=	refused	0	for i in 0..<ids.len:
+catalog.lsrk	34	2	+	-	refused	2	dst[3+i]=ids[i]+base
+catalog.lsrk	34	2	+	-	refused	2	dst[3+i]=ids[i]+base
+catalog.lsrk	34	3	3	4	refused	1	dst[3+i]=ids[i]+base
+catalog.lsrk	35	1	<	<=	refused	0	for i in 0..<units.len:
+catalog.lsrk	37	2	+	-	refused	1	let at=3+ids.len+5*i
+catalog.lsrk	37	2	+	-	refused	2	let at=3+ids.len+5*i
+catalog.lsrk	39	2	+	-	refused	2	dst[at+1]=lo_cli_offset(s: u.prepare,base:)
+catalog.lsrk	40	2	+	-	refused	1	dst[at+2]=lo_cli_offset(s: u.check,base:)
+catalog.lsrk	41	2	+	-	refused	2	dst[at+3]=lo_cli_offset(s: u.source,base:)
+catalog.lsrk	42	2	+	-	refused	2	dst[at+4]=0
+catalog.lsrk	42	3	4	3	refused	2	dst[at+4]=0
+catalog.lsrk	43	1	lo_catalog_gate(u)	true	refused	0	if lo_catalog_gate(u): dst[at+4]=1
+catalog.lsrk	43	1	lo_catalog_gate(u)	false	refused	0	if lo_catalog_gate(u): dst[at+4]=1
+catalog.lsrk	43	2	+	-	refused	2	if lo_catalog_gate(u): dst[at+4]=1

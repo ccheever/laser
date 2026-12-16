@@ -1,11 +1,13 @@
-// The owner stores all rows. The caller holds one contiguous byte loan
-// because Design::source_at returns a string borrowed from &self.
+// Ordinary maps use one K owner. Oversized maps retain a host directory
+// of paged K results to lend stable strings from Design::source_at.
 use design_imports::host::Session as ImportSession;
 use std::os::unix::ffi::OsStrExt;
 
 struct Imports {
     session: std::cell::RefCell<ImportSession>,
     bytes: Vec<u8>,
+    pages: Option<BTreeMap<PathBuf, String>>,
+    limit: usize,
 }
 
 impl Default for Imports {
@@ -15,6 +17,8 @@ impl Default for Imports {
         Self {
             session: session.into(),
             bytes: Vec::new(),
+            pages: None,
+            limit: 1 << 28,
         }
     }
 }
@@ -22,6 +26,52 @@ impl Default for Imports {
 impl Imports {
     fn put(&mut self, entry: Option<&Path>, path: &Path, value: &str) -> i64 {
         let key = path.as_os_str().as_bytes();
+        if self.pages.is_some()
+            || self.bytes.len() + key.len() + value.len() > self.limit
+            || entry.is_some_and(|p| p.as_os_str().len() > self.limit)
+        {
+            if entry == Some(path) {
+                return -2;
+            }
+            if self.pages.is_none() {
+                self.pages = Some(
+                    self.iter()
+                        .map(|(k, v)| (k.to_owned(), v.to_owned()))
+                        .collect(),
+                );
+                self.bytes = Vec::new();
+            }
+            let pages = self.pages.as_mut().unwrap();
+            if entry.is_some() && !pages.contains_key(path) {
+                return -4;
+            }
+            let mut name = Vec::with_capacity(key.len());
+            let mut text = String::with_capacity(value.len());
+            // The native owner packs each borrowed piece. Path identity
+            // across piece boundaries follows the host's Unix Path API.
+            for bytes in key.chunks(self.limit) {
+                let mut page = Self::default();
+                let part = Path::new(std::ffi::OsStr::from_bytes(bytes));
+                assert!(page.put(None, part, "") >= 0);
+                name.extend_from_slice(page.item(0).0.as_os_str().as_bytes());
+            }
+            let mut rest = value;
+            while !rest.is_empty() {
+                let n = rest.floor_char_boundary(self.limit.min(rest.len()));
+                let mut page = Self::default();
+                assert!(page.put(None, Path::new(""), &rest[..n]) >= 0);
+                text.push_str(page.item(0).1);
+                rest = &rest[n..];
+            }
+            if entry.is_none() {
+                pages.remove(path);
+            }
+            pages.insert(
+                Path::new(std::ffi::OsStr::from_bytes(&name)).to_owned(),
+                text,
+            );
+            return pages.len() as i64;
+        }
         let old = self.bytes.len();
         self.bytes.resize(old + key.len() + value.len(), 0);
         let n = self
@@ -51,6 +101,18 @@ impl Imports {
     }
 
     fn source<'a>(&'a self, entry: &Path, source: &'a str, path: &Path) -> Option<&'a str> {
+        if self.pages.is_some()
+            || entry.as_os_str().len() > self.limit
+            || path.as_os_str().len() > self.limit
+        {
+            if path == entry {
+                return Some(source);
+            }
+            if let Some(rows) = &self.pages {
+                return rows.get(path).map(String::as_str);
+            }
+            return self.iter().find(|(p, _)| *p == path).map(|(_, s)| s);
+        }
         let slot = self
             .session
             .borrow_mut()
@@ -70,7 +132,13 @@ impl Imports {
 
     fn iter(&self) -> impl Iterator<Item = (&Path, &str)> {
         let n = self.session.borrow_mut().count(0).unwrap();
-        (0..n).map(|i| self.item(i))
+        (0..if self.pages.is_none() { n } else { 0 })
+            .map(|i| self.item(i))
+            .chain(
+                self.pages
+                    .iter()
+                    .flat_map(|rows| rows.iter().map(|(k, v)| (k.as_path(), v.as_str()))),
+            )
     }
 }
 

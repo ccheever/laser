@@ -24,7 +24,7 @@ LazyTokioRuntime	object	host/tui-stub/src/serve_js.rs,host/tui-stub/src/serve_js
 ListenerCommands	payload	host/tui-stub/src/serve_js.rs,host/tui-stub/src/serve_js/net_rt.rs	2266	published
 ServeEvent	payload	host/tui-stub/src/serve_js.rs,host/tui-stub/src/serve_js/net_rt.rs	2266	published
 UpgradeConfig	payload	host/tui-stub/src/serve_js.rs,host/tui-stub/src/serve_js/net_rt.rs	2266	published
-WsOutbound	payload	host/tui-stub/src/serve_js.rs,host/tui-stub/src/serve_js/net_rt.rs	2266	published
+WsOutbound	payload	host/tui-stub/src/serve_js.rs,host/tui-stub/src/serve_js/net_rt.rs	2266	adopted
 SurfaceJsContext	object	host/tui-stub/src/surface_js.rs,host/tui-stub/src/worker.rs	2221	adopted
 SurfaceListener	callback	host/tui-stub/src/surface_js.rs,host/tui-stub/src/worker.rs	2221	adopted
 VmRasterKernelOverride	object	host/tui-stub/src/dev_driver.rs,host/tui-stub/src/kernel_override.rs	2201	published

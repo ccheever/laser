@@ -1,2 +1,3 @@
 file	line	was	became	reason
 fixture.lsrk	138	true	false	The root phase compares ee_harness only with 1. An absent root yields 1 for either flag. With a root the flag chooses 0 or 2 and both continue to stage 1. The later element check uses the actual view.
+prepared.lsrk	187	>=	>	ee_replay_row reads only EE_KNOWN. Its finding list is empty. Both retained rows provide the seven bytes discard and ee_policy returns 0. A short policy loan returns 1 before this test and every later row exits on the empty name. No caller can supply tag 2.

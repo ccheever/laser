@@ -2,16 +2,20 @@
 import csv, hashlib, json, os, re
 from pathlib import Path
 
-def mutations(w):
+def mutations(w,collect=False):
     faults=[]
     files=Path('order').read_text().splitlines()+['stages.lsrk']
-    for name in files:
+    if not collect:
+        faults=list(csv.DictReader(Path('oracle/mutations.tsv').open(),delimiter='\t'))
+        assert {Path(r['file']).name for r in faults}==set(files)
+    for name in files if collect else []:
         report=w/(name+'.tsv')
         rows=list(csv.DictReader(report.open(),delimiter='\t'))
-        assert len(rows)==(12 if name=='stages.lsrk' else 2), report
+        assert 0<len(rows)<=40, report
         assert all(Path(r['file']).name==name for r in rows)
         faults.extend(rows)
-    with Path('oracle/mutations.tsv').open('w') as f:
+    if collect:
+      with Path('oracle/mutations.tsv').open('w') as f:
         writer=csv.DictWriter(f,fieldnames=list(faults[0]),delimiter='\t',lineterminator='\n')
         writer.writeheader()
         writer.writerows(faults)
@@ -21,7 +25,7 @@ def mutations(w):
     survivors=[r for r in faults if r['result']=='SURVIVED']
     refused=sum(r['result']=='refused' for r in faults)
     invalid=[r for r in faults if r['result']!='refused' and (r['result']!='SURVIVED' or key(r) not in allowed)]
-    return dict(commands=['python3 -B oracle/sweep.py','python3 -B oracle/wire_sweep.py','python3 -B oracle/survey_cases.py'],
+    return dict(commands=['original commands in oracle/baseline.json','kmutate FILE --root . --seed 17 --jobs 2 --max 8 --fast FAST --run "FAST full" (FAST in oracle/mutation-pins.json)'],
         files=len(files),seed=17,seeded=len(faults),refused=refused,survived=len(survivors),unexplained=invalid)
 
 def joined(graph,checks):

@@ -1,41 +1,41 @@
 file	line	class	was	became	result	seconds	source
-store.lsrk	28	1	<	<=	refused	6	while at<row.end:
-store.lsrk	34	1	not	(removed)	refused	6	if not map.push(TeStorePair(byte: bytes.len, units: state.units)): return false
-store.lsrk	36	1	>=	>	SURVIVED	5	if cp>=65536: state.units+=1
-store.lsrk	37	1	<	<=	refused	6	while at<end:
-store.lsrk	50	1	false	true	refused	6	if state.state!=1: return false
-store.lsrk	51	1	bytes.len>limit or text.len>limit-bytes.len	true	refused	6	if bytes.len>limit or text.len>limit-bytes.len: return false
-store.lsrk	55	1	<	<=	refused	4	while at<text.len:
-store.lsrk	55	1	at<text.len	false	refused	5	while at<text.len:
-store.lsrk	59	1	!=	==	SURVIVED	5	if item.kind!=8: return false
-store.lsrk	76	1	cp>=0	true	refused	5	if cp>=0:
-store.lsrk	78	1	end<0	true	refused	6	if end<0: return false
-store.lsrk	80	1	bytes.len>limit or count>limit-bytes.len	false	SURVIVED	6	if bytes.len>limit or count>limit-bytes.len: return false
-store.lsrk	88	1	state.state!=1 or item.len!=8	false	SURVIVED	4	if state.state!=1 or item.len!=8: return false
-store.lsrk	88	1	!=	==	refused	5	if state.state!=1 or item.len!=8: return false
-store.lsrk	93	1	scalar==-2 or bytes.len>limit	false	refused	5	if scalar==-2 or bytes.len>limit: return false
-store.lsrk	95	1	scalar>=0	true	refused	6	if scalar>=0: need=te_store_width(as_u32(scalar))
-store.lsrk	104	1	or	and	refused	5	if item[7]==0 or (opens.len>0 and opens.at(opens.len-1).decorated!=0): marked=1
-store.lsrk	105	1	not opens.push(TeStoreOpen(node:, decorated: marked, index: rows.len))	true	refused	5	if not opens.push(TeStoreOpen(node:, decorated: marked, index: rows.len)): return false
-store.lsrk	106	1	==	!=	refused	8	if kind==2:
-store.lsrk	106	1	kind==2	true	refused	5	if kind==2:
-store.lsrk	108	1	at>0	false	refused	5	while at>0:
-store.lsrk	111	1	==	!=	refused	5	if opening.node==node:
-store.lsrk	114	1	rows.len>0 and opening.index==rows.len-1	false	refused	5	if rows.len>0 and opening.index==rows.len-1:
-store.lsrk	114	1	==	!=	refused	6	if rows.len>0 and opening.index==rows.len-1:
-store.lsrk	114	1	>	>=	SURVIVED	5	if rows.len>0 and opening.index==rows.len-1:
-store.lsrk	117	1	not	(removed)	refused	6	if not te_items_virtual(edit bytes:, edit rows:, cells:, edit map:, edit state:, kind:, payload: item[1], lo: item[2], hi: item[3], style: item[4], limit:): return false
-store.lsrk	127	1	<	<=	refused	45	while lo<hi:
-store.lsrk	130	1	row.byte==byte	true	refused	5	if row.byte==byte: return as_i64(row.units)
-store.lsrk	137	1	state.state!=1 or at>bytes.len or dst.len>bytes.len-at	false	refused	4	if state.state!=1 or at>bytes.len or dst.len>bytes.len-at: return false
-store.lsrk	144	1	or	and	SURVIVED	6	if state.state!=1 or at>rows.len or dst.len%7!=0: return false
-store.lsrk	144	1	!=	==	refused	5	if state.state!=1 or at>rows.len or dst.len%7!=0: return false
-store.lsrk	144	1	state.state!=1 or at>rows.len or dst.len%7!=0	true	refused	5	if state.state!=1 or at>rows.len or dst.len%7!=0: return false
-store.lsrk	146	1	>	>=	refused	5	if n>rows.len-at: return false
-store.lsrk	157	1	true	false	refused	6	return true
-store.lsrk	161	1	cp<2048	false	SURVIVED	5	if cp<2048: return 2
-store.lsrk	166	1	>=	>	refused	5	if state.state!=1 or index>=cells.len or dst.len!=7: return false
-store.lsrk	166	1	or	and	refused	5	if state.state!=1 or index>=cells.len or dst.len!=7: return false
-store.lsrk	175	1	true	false	refused	5	return true
-store.lsrk	181	1	count==0	false	refused	6	if count==0: return true
-store.lsrk	184	1	not te_retire_page(edit rows: pages, id: pages.len, count: 256, last: false)	true	refused	6	if not te_retire_page(edit rows: pages, id: pages.len, count: 256, last: false):
+store.lsrk	29	1	<	<=	refused	3	while at<row.end:
+store.lsrk	37	1	>=	>	refused	3	if cp>=65536: state.units+=1
+store.lsrk	38	1	<	<=	refused	3	while at<end:
+store.lsrk	39	1	false	true	refused	3	if not bytes.push(TeStoreByte(value: batch[at])): return false
+store.lsrk	49	1	state.state!=1	true	refused	3	if state.state!=1: return false
+store.lsrk	51	1	and	or	refused	2	if not virtual_edge and source>0xffffffff-text.len: return false
+store.lsrk	51	1	not	(removed)	SURVIVED	6	if not virtual_edge and source>0xffffffff-text.len: return false
+store.lsrk	54	1	<	<=	refused	3	while at<text.len:
+store.lsrk	58	1	item.kind!=8	true	refused	4	if item.kind!=8: return false
+store.lsrk	58	1	!=	==	refused	2	if item.kind!=8: return false
+store.lsrk	64	1	not	(removed)	refused	3	if not te_items_append(edit bytes:, edit rows:, cells:, edit map:, edit state:, batch: text, row: item): return false
+store.lsrk	77	1	end<0	false	SURVIVED	6	if end<0: return false
+store.lsrk	89	1	or	and	refused	2	if kind==0 or kind>8 or item[7]>1 or (kind==3 and item[1]>1): return false
+store.lsrk	89	1	kind==0 or kind>8 or item[7]>1 or (kind==3 and item[1]>1)	true	refused	3	if kind==0 or kind>8 or item[7]>1 or (kind==3 and item[1]>1): return false
+store.lsrk	89	1	kind==0 or kind>8 or item[7]>1 or (kind==3 and item[1]>1)	false	refused	3	if kind==0 or kind>8 or item[7]>1 or (kind==3 and item[1]>1): return false
+store.lsrk	90	1	kind==4 and item[1]>=cells.len	false	refused	4	if kind==4 and item[1]>=cells.len: return false
+store.lsrk	94	1	scalar>=0	true	refused	3	if scalar>=0: need=te_store_width(as_u32(scalar))
+store.lsrk	96	1	kind==2 and opens.len!=0	true	refused	2	if kind==2 and opens.len!=0:
+store.lsrk	96	1	kind==2 and opens.len!=0	false	refused	3	if kind==2 and opens.len!=0:
+store.lsrk	99	1	need>limit-bytes.len	true	refused	4	if need>limit-bytes.len: return false
+store.lsrk	103	1	or	and	refused	3	if item[7]==0 or (opens.len>0 and opens.at(opens.len-1).decorated!=0): marked=1
+store.lsrk	104	1	not opens.push(TeStoreOpen(node:, decorated: marked, index: rows.len))	true	refused	3	if not opens.push(TeStoreOpen(node:, decorated: marked, index: rows.len)): return false
+store.lsrk	105	1	==	!=	refused	3	if kind==2:
+store.lsrk	107	1	at>0	false	refused	3	while at>0:
+store.lsrk	110	1	opening.node==node	true	refused	3	if opening.node==node:
+store.lsrk	110	1	==	!=	refused	3	if opening.node==node:
+store.lsrk	110	1	opening.node==node	false	refused	3	if opening.node==node:
+store.lsrk	113	1	==	!=	refused	3	if rows.len>0 and opening.index==rows.len-1:
+store.lsrk	114	1	not te_items_virtual(edit bytes:, edit rows:, cells:, edit map:, edit state:, kind: 3, payload: opening.decorated, lo: item[2], hi: item[2], style: item[4], limit:)	false	refused	4	if not te_items_virtual(edit bytes:, edit rows:, cells:, edit map:, edit state:, kind: 3, payload: opening.decorated, lo: item[2], hi: item[2], style: item[4], limit:): return false
+store.lsrk	126	1	<	<=	refused	44	while lo<hi:
+store.lsrk	130	1	row.byte<byte	false	refused	3	if row.byte<byte: lo=mid+1
+store.lsrk	136	1	or	and	refused	3	if state.state!=1 or at>bytes.len or dst.len>bytes.len-at: return false
+store.lsrk	136	1	>	>=	SURVIVED	5	if state.state!=1 or at>bytes.len or dst.len>bytes.len-at: return false
+store.lsrk	143	1	!=	==	refused	3	if state.state!=1 or at>rows.len or dst.len%7!=0: return false
+store.lsrk	143	1	state.state!=1 or at>rows.len or dst.len%7!=0	true	refused	4	if state.state!=1 or at>rows.len or dst.len%7!=0: return false
+store.lsrk	165	1	>=	>	refused	3	if state.state!=1 or index>=cells.len or dst.len!=7: return false
+store.lsrk	165	1	or	and	refused	3	if state.state!=1 or index>=cells.len or dst.len!=7: return false
+store.lsrk	174	1	true	false	refused	3	return true
+store.lsrk	180	1	count==0	false	refused	3	if count==0: return true
+store.lsrk	183	1	not	(removed)	refused	17	if not te_retire_page(edit rows: pages, id: pages.len, count: 256, last: false):

@@ -1,41 +1,41 @@
 file	line	class	was	became	result	seconds	source
 wide.lsrk	8	1	!=	==	refused	2	if state.len!=3 or dst.len<=src.len or (more and src.len<3): return false
-wide.lsrk	8	1	or	and	refused	2	if state.len!=3 or dst.len<=src.len or (more and src.len<3): return false
-wide.lsrk	8	1	and	or	refused	2	if state.len!=3 or dst.len<=src.len or (more and src.len<3): return false
-wide.lsrk	8	1	<=	<	refused	3	if state.len!=3 or dst.len<=src.len or (more and src.len<3): return false
-wide.lsrk	12	1	<	<=	refused	2	if more and src.len-i<3: break
-wide.lsrk	12	1	more and src.len-i<3	false	refused	3	if more and src.len-i<3: break
-wide.lsrk	12	1	and	or	refused	3	if more and src.len-i<3: break
-wide.lsrk	23	1	c==10	true	refused	3	if c==10: state[2]=0
-wide.lsrk	26	1	and	or	refused	2	if not more and i!=0 and src[i-1]!=10:
-wide.lsrk	26	1	!=	==	refused	4	if not more and i!=0 and src[i-1]!=10:
+wide.lsrk	8	1	or	and	refused	1	if state.len!=3 or dst.len<=src.len or (more and src.len<3): return false
+wide.lsrk	8	1	and	or	refused	1	if state.len!=3 or dst.len<=src.len or (more and src.len<3): return false
+wide.lsrk	8	1	<=	<	refused	2	if state.len!=3 or dst.len<=src.len or (more and src.len<3): return false
+wide.lsrk	12	1	<	<=	refused	1	if more and src.len-i<3: break
+wide.lsrk	12	1	more and src.len-i<3	false	refused	1	if more and src.len-i<3: break
+wide.lsrk	12	1	and	or	refused	2	if more and src.len-i<3: break
+wide.lsrk	23	1	c==10	true	refused	2	if c==10: state[2]=0
+wide.lsrk	26	1	and	or	refused	1	if not more and i!=0 and src[i-1]!=10:
+wide.lsrk	26	1	!=	==	refused	1	if not more and i!=0 and src[i-1]!=10:
 wide.lsrk	26	1	!=	==	refused	2	if not more and i!=0 and src[i-1]!=10:
-wide.lsrk	43	1	==	!=	refused	5	if s.len!=16 or heads.len==0 or (more and text.len<width): return 4
+wide.lsrk	43	1	==	!=	refused	1	if s.len!=16 or heads.len==0 or (more and text.len<width): return 4
 wide.lsrk	43	1	!=	==	refused	2	if s.len!=16 or heads.len==0 or (more and text.len<width): return 4
-wide.lsrk	43	1	<	<=	refused	3	if s.len!=16 or heads.len==0 or (more and text.len<width): return 4
+wide.lsrk	43	1	<	<=	refused	1	if s.len!=16 or heads.len==0 or (more and text.len<width): return 4
 wide.lsrk	48	1	more and left<width	false	refused	2	if more and left<width: return 0
-wide.lsrk	48	1	more and left<width	true	refused	5	if more and left<width: return 0
-wide.lsrk	49	1	>=	>	refused	3	if left>=decl.len and text.eq_at(i,decl):
-wide.lsrk	55	1	left>=width and text.eq_at(i,b"exact_")	true	refused	2	if left>=width and text.eq_at(i,b"exact_"): s[5]=1
-wide.lsrk	59	1	left>=anchor.len and text.eq_at(i,anchor)	true	refused	2	if left>=anchor.len and text.eq_at(i,anchor): s[2]=s[0]+1
-wide.lsrk	61	1	!=	==	refused	2	if s[3]!=0 and s[4]==0:
-wide.lsrk	61	1	s[3]!=0 and s[4]==0	false	refused	3	if s[3]!=0 and s[4]==0:
-wide.lsrk	62	1	==	!=	refused	2	if c==40 or c==10:
-wide.lsrk	62	1	==	!=	refused	2	if c==40 or c==10:
-wide.lsrk	68	1	c!=10	false	refused	2	if c!=10: continue
-wide.lsrk	69	1	s[3]!=0	true	refused	2	if s[3]!=0:
-wide.lsrk	75	1	more	false	refused	2	if more: return 0
+wide.lsrk	48	1	more and left<width	true	refused	1	if more and left<width: return 0
+wide.lsrk	49	1	>=	>	refused	6	if left>=decl.len and text.eq_at(i,decl):
+wide.lsrk	55	1	left>=width and text.eq_at(i,b"exact_")	true	refused	1	if left>=width and text.eq_at(i,b"exact_"): s[5]=1
+wide.lsrk	59	1	left>=anchor.len and text.eq_at(i,anchor)	true	refused	1	if left>=anchor.len and text.eq_at(i,anchor): s[2]=s[0]+1
+wide.lsrk	61	1	!=	==	refused	1	if s[3]!=0 and s[4]==0:
+wide.lsrk	61	1	s[3]!=0 and s[4]==0	false	refused	1	if s[3]!=0 and s[4]==0:
+wide.lsrk	62	1	==	!=	refused	3	if c==40 or c==10:
+wide.lsrk	62	1	==	!=	refused	1	if c==40 or c==10:
+wide.lsrk	68	1	c!=10	false	refused	3	if c!=10: continue
+wide.lsrk	69	1	s[3]!=0	true	refused	1	if s[3]!=0:
+wide.lsrk	75	1	more	false	refused	1	if more: return 0
 wide.lsrk	83	1	or	and	refused	2	if s.len!=16 or row.len!=3: return 4
-wide.lsrk	85	1	==	!=	refused	2	if row[1]-row[0]==count and a.len==b.len and a.eq_at(0,b):
-wide.lsrk	85	1	row[1]-row[0]==count and a.len==b.len and a.eq_at(0,b)	true	refused	3	if row[1]-row[0]==count and a.len==b.len and a.eq_at(0,b):
+wide.lsrk	85	1	==	!=	refused	1	if row[1]-row[0]==count and a.len==b.len and a.eq_at(0,b):
+wide.lsrk	85	1	row[1]-row[0]==count and a.len==b.len and a.eq_at(0,b)	true	refused	1	if row[1]-row[0]==count and a.len==b.len and a.eq_at(0,b):
 wide.lsrk	85	1	and	or	refused	3	if row[1]-row[0]==count and a.len==b.len and a.eq_at(0,b):
-wide.lsrk	85	1	and	or	refused	3	if row[1]-row[0]==count and a.len==b.len and a.eq_at(0,b):
-wide.lsrk	91	1	s[8]!=0	false	refused	3	if s[8]!=0: return 1
-wide.lsrk	91	1	s[8]!=0	true	refused	3	if s[8]!=0: return 1
-wide.lsrk	107	1	or	and	refused	2	if s.len!=16 or heads.len==0 or dst.len<96: return 4
+wide.lsrk	85	1	and	or	refused	2	if row[1]-row[0]==count and a.len==b.len and a.eq_at(0,b):
+wide.lsrk	91	1	s[8]!=0	false	refused	1	if s[8]!=0: return 1
+wide.lsrk	91	1	s[8]!=0	true	refused	4	if s[8]!=0: return 1
+wide.lsrk	107	1	or	and	refused	1	if s.len!=16 or heads.len==0 or dst.len<96: return 4
 wide.lsrk	107	1	s.len!=16 or heads.len==0 or dst.len<96	false	refused	3	if s.len!=16 or heads.len==0 or dst.len<96: return 4
-wide.lsrk	108	1	op==3	false	refused	2	if op==3:
+wide.lsrk	108	1	op==3	false	refused	1	if op==3:
 wide.lsrk	109	1	==	!=	refused	2	if s[7]==0:
 wide.lsrk	121	1	s[5]==0	false	refused	2	if s[5]==0:
-wide.lsrk	121	1	==	!=	refused	3	if s[5]==0:
-wide.lsrk	139	1	count>=4294967295	true	refused	4	if count>=4294967295: return 4294967295
+wide.lsrk	121	1	==	!=	refused	1	if s[5]==0:
+wide.lsrk	139	1	count>=4294967295	true	refused	2	if count>=4294967295: return 4294967295

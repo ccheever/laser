@@ -61,6 +61,8 @@ fn element(line: u32, tag: &str, attrs: &[(&str, &str)], children: Vec<Node>) ->
     }
 }
 pub(super) fn run() {
+    if std::env::var_os("WN_CHAIN").is_some() {return chains();}
+    audit_launch();
     let mut seed = 1038u32;
     for n in 0..23 {
         let mut kids = Vec::new();
@@ -112,6 +114,15 @@ pub(super) fn run() {
     }
     let file = contract_syntax::parse("component App:\n  view:\n    column\n").unwrap();
     let mut c = contract_types::check(&file, crate::tags::style).unwrap();
+    audit_headers(&mut c);
+    // A projected root may have no trailing authored declarations.
+    let mut bare = contract_types::check(&file, crate::tags::style).unwrap();
+    let empty = contract_syntax::File::default();
+    bare.file = &empty;
+    bare.expanded.root.view.clear();
+    check_case(&bare, 9);
+    bare.expanded.root.view.push(element(1,"column",&[],vec![]));
+    check_case(&bare, 9);
     for (id, tid) in [
         ("back", ""),
         ("Back", ""),
@@ -266,8 +277,33 @@ pub(super) fn run() {
             })
             .collect::<Vec<_>>(),
     );
+    // Preserve the already emitted prefix when a later resource panics.
+    // Use enough earlier diagnostics to exceed the adapter's first loan.
+    let src = format!("{TIME}{APP}  resource lib = saved(time.seed) as shape Time\n  view\n    column\n");
+    let file = contract_syntax::parse(&src).unwrap();
+    let mut fixture = contract_types::check(&file, crate::tags::style).unwrap();
+    let root = &mut fixture.expanded.root;
+    let mut r = root.resources.iter().find(|r| r.name=="lib").unwrap().clone();
+    for i in 0..6 {
+        r.name = format!("lib{i}");
+        root.resources.push(r.clone());
+    }
+    r.identity = Some(2);
+    root.resources.push(r);
+    let mut prefix = vec![];
+    let hook = std::panic::take_hook();
+    std::panic::set_hook(Box::new(|_| {}));
+    let result = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+        launch::launch_identity(root, &[], &mut prefix)
+    }));
+    std::panic::set_hook(hook);
+    assert!(result.is_err(), "invalid identity was accepted");
+    assert_eq!(prefix.len(), 7);
+    assert!(prefix.last().unwrap().message.contains("lib5"));
     let mut pending = false;
     let mut window = false;
+    let mut links = false;
+    let mut non_action = false;
     for source in include!("programs.rs") {
         let Ok(file) = contract_syntax::parse(source) else {
             continue;
@@ -278,8 +314,29 @@ pub(super) fn run() {
         for op in 3..=10 {
             check_case(&checked, op)
         }
+        if source.contains("nav = select(push(nav,") {
+            let root = &mut checked.expanded.root;
+            let select = root.actions.iter().flat_map(|a| &a.body).find_map(|stmt| {
+                if let Stmt::Assign {expr, ..} = stmt { Some(expr.clone()) } else { None }
+            }).unwrap();
+            let actions = std::mem::take(&mut root.actions);
+            root.derives.push(Binding {name:"preview".into(), expr:select, span:Span::point(34, 3)});
+            check_case(&checked, 10);
+            checked.expanded.root.derives.pop();
+            checked.expanded.root.actions = actions;
+            non_action = true;
+        }
+        if source.contains("nav = replace(nav, \"/other\")") && source.contains("press=goThere\n") {
+            let view = checked.expanded.root.view.clone();
+            for child in ["link", "text"] {
+                assert!(add_button_child(&mut checked.expanded.root.view, child));
+                check_case(&checked, 10);
+                checked.expanded.root.view = view.clone();
+            }
+            links = true;
+        }
         let app = &mut checked.expanded.root;
-        if !pending && !app.resources.is_empty() {
+        if !pending && !app.resources.is_empty() && !source.contains("state page =") {
             // Rust slices identity before examining the first argument.
             // The adapter must turn K's refusal into the same panic outcome.
             let r = &mut app.resources[0];
@@ -315,7 +372,17 @@ pub(super) fn run() {
             let app = &mut checked.expanded.root;
             app.states.pop();
             app.derives.push(d.clone());
-            app.provides.push(d);
+            app.provides.push(d.clone());
+            check_case(&checked, 8);
+            let app = &mut checked.expanded.root;
+            app.derives.pop();
+            app.provides.pop();
+            let conditional = Node::When {
+                tag: 1, cond: d.expr, then: vec![], otherwise: vec![], span: Span::point(122,1),
+            };
+            app.view = vec![conditional.clone()];
+            check_case(&checked, 8);
+            checked.expanded.root.view = vec![element(121, "column", &[], vec![conditional])];
             check_case(&checked, 8);
             pending = true;
         } else if !window && checked.file.routes.is_some() && !app.actions.is_empty() {
@@ -338,8 +405,172 @@ pub(super) fn run() {
             window = true;
         }
     }
-    assert!(pending && window);
+    assert!(pending && window && links && non_action);
 }
+fn add_button_child(nodes: &mut [Node], kind: &str) -> bool {
+    for node in nodes {
+        if let Node::Element { tag, children, .. } = node {
+            if tag == "button" {
+                children.push(element(22, kind, &[], vec![]));
+                return true;
+            }
+        }
+        for list in node.child_lists_mut() {
+            if add_button_child(list, kind) { return true; }
+        }
+    }
+    false
+}
+
+fn labelled(n: u32, tag: &str, text: &str, attrs: &[(&str, &str)]) -> Node {
+    let mut node = element(n, tag, attrs, vec![]);
+    if let Node::Element { positional, .. } = &mut node {
+        positional.push(Expr::Str(text.into(), Span::point(n, 20)));
+    }
+    node
+}
+
+fn audit_headers(c: &mut Checked<'_>) {
+    // At exactly seven bytes a glyph contributes to the title row.
+    for src in ["symbol", "symbol:", "symbol:x", "symbol!", "Symbol:"] {
+        for layout in 0..8 {
+            let title = labelled(3, "text", "T", &[("role", "heading")]);
+            let image = labelled(4, "image", src, &[]);
+            let mut pair = vec![title, image];
+            if layout == 1 { pair.reverse(); }
+            let row = if layout == 2 {
+                element(2, "view", &[("display","flex"),("flex-direction","row")], pair)
+            } else {
+                element(2, "row", &[], pair)
+            };
+            let sub = labelled(5, "text", "sub", &[]);
+            let mut action = labelled(6, "button", "b", &[]);
+            if layout < 4 {
+                if let Node::Element { attrs, .. } = &mut action {
+                    attrs.push(Attr {
+                        name: "press".into(),
+                        value: Expr::Ident("flip".into(), Span::point(6, 21)),
+                        span: Span::point(6, 15),
+                        written: true,
+                    });
+                }
+            }
+            let mut body = vec![row, sub, action];
+            if layout >= 5 {
+                let title = labelled(2, "text", "T", &[("role","heading")]);
+                let image = labelled(4, "image", src, &[]);
+                let mut pair = vec![image, labelled(5, "text", "sub", &[])];
+                if layout == 6 { pair.reverse(); }
+                let tag = if layout == 7 { "box" } else { "row" };
+                body[0] = title;
+                body[1] = element(3, tag, &[], pair);
+            }
+            if layout == 3 { body.push(labelled(7, "text", "more", &[])); }
+            c.expanded.root.view = vec![element(1, "header", &[], body)];
+            check_case(c, 5);
+        }
+    }
+    // A disabled button is placed even without a press action. Literal
+    // false is the exception. Only the first pressable with a press
+    // handler and a nested heading lends that heading to the bar.
+    let heading = |n| labelled(n, "text", "T", &[("role","heading")]);
+    for disabled in [Some(true), Some(false), None] {
+        let mut button = element(2, "button", &[("disabled", "?")], vec![]);
+        if let (Some(value), Node::Element { attrs, .. }) = (disabled, &mut button) {
+            attrs[0].value = Expr::Bool(value, Span::point(2, 9));
+        }
+        c.expanded.root.view = vec![element(1,"header",&[],vec![button,heading(3)])];
+        check_case(c,5);
+    }
+    for (tag, attrs) in [("link", vec![]), ("button",vec![("press","?")]),
+                         ("view",vec![("role","status")])] {
+        for content in [heading(3), labelled(3,"text","badge",&[])] {
+            let wrapper = element(2,tag,&attrs,vec![content]);
+            c.expanded.root.view = vec![element(1,"header",&[],vec![wrapper,heading(4)])];
+            check_case(c,5);
+        }
+    }
+    for tag in ["section","column"] {
+        for n in [1.0,2.0] {
+            let number = |line, value| {
+                let mut node = heading(line);
+                if let Node::Element { positional, .. } = &mut node {
+                    positional[0] = Expr::Number(value,Span::point(line,9));
+                }
+                node
+            };
+            c.expanded.root.view = vec![
+                element(1,"header",&[],vec![number(2,1.0)]),
+                element(3,tag,&[],vec![number(4,n)]),
+            ];
+            check_case(c,5);
+        }
+    }
+    for other in [vec![],vec![heading(4)],vec![heading(4),heading(5)]] {
+        let branch = Node::When {
+            cond: Expr::Ident("active".into(),Span::point(2,4)),
+            tag: 1, then: vec![heading(3)], otherwise: other, span: Span::point(2,1),
+        };
+        c.expanded.root.view = vec![element(1, "header", &[], vec![branch])];
+        check_case(c, 6);
+    }
+    for tag in ["row","section","article","list"] {
+        let inner = element(2, tag, &[], vec![element(3, "header", &[], vec![heading(4)])]);
+        c.expanded.root.view = vec![element(1, "main", &[], vec![inner])];
+        check_case(c, 4);
+        check_case(c, 6);
+    }
+    for ids in [["Back","BACK"],["Back","Back"],["Back","bak"],["bak","backk"]] {
+        let kids = ids.iter().enumerate().map(|(i,id)| {
+            element(u32::try_from(i).unwrap()+2, "button", &[("id",id)], vec![])
+        }).collect();
+        c.expanded.root.view = vec![element(1,"main",&[("navigationKey","root"),("navigationBack","back")],kids)];
+        check_case(c,3);
+    }
+    for with_children in [false, true] {
+        let kids = if with_children {vec![Node::Children{span: Span::point(2,1)}]} else {vec![]};
+        c.expanded.root.view = vec![element(1, "main", &[("navigationKey","root"),("navigationBack","missing")], kids)];
+        check_case(c, 3);
+    }
+}
+
+const TIME: &str = "type Time = {\n  epochAtZero: number,\n  seed: number,\n  utcOffset: number,\n}\n";
+const APP: &str = "component App\n  resource time = exactTime() as shape Time\n";
+fn audit_launch() {
+    let mut functions = String::from("fn f1(t: Time) -> number = t.epochAtZero\n");
+    for i in 2..=5 {
+        functions.push_str(&format!("fn f{i}(t: Time) -> number = f{}(t)\n", i-1));
+    }
+    for depth in 1..=5 {
+        let src = format!("{TIME}{functions}{APP}  resource lib = saved(f{depth}(time)) as shape Time\n  view\n    column\n");
+        let file = contract_syntax::parse(&src).unwrap();
+        let checked = contract_types::check(&file, crate::tags::style).unwrap();
+        check_case(&checked, 7);
+    }
+    let src = format!("{TIME}{APP}  resource lib = saved(time.seed + 0) as shape Time\n  view\n    column\n");
+    let file = contract_syntax::parse(&src).unwrap();
+    let mut checked = contract_types::check(&file, crate::tags::style).unwrap();
+    for value in [0.0, -0.0, 1.0] {
+        let r = checked.expanded.root.resources.iter_mut().find(|r| r.name=="lib").unwrap();
+        let Expr::Binary(_, _, right, _) = &mut r.args[0] else {panic!()};
+        **right = Expr::Number(value, Span::point(8, 40));
+        check_case(&checked, 7);
+    }
+}
+
+fn chains() {
+    for n in [200, 800, 2000] {
+        let mut src = format!("{TIME}{APP}  derive d0 = time\n");
+        for j in 1..n {
+            src.push_str(&format!("  derive d{j} = d{}\n", j-1));
+        }
+        src.push_str(&format!("  resource lib = saved(d{}.seed) as shape Time\n  view\n    column\n", n-1));
+        let file = contract_syntax::parse(&src).unwrap();
+        let checked = contract_types::check(&file, crate::tags::style).unwrap();
+        check_case(&checked, 7);
+    }
+}
+
 fn check_case(c: &Checked<'_>, op: u32) {
     let mut a = Tree::new();
     let mut out = vec![];

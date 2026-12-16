@@ -2460,7 +2460,8 @@
       "witnesses_sha256": "9ed1a047595d3eee62d6176b65f454a4788d11e63ec4268326118e7f6005ab24",
       "targeted_assertions": 153,
       "mutation_inputs_sha256": "48092b48fdf4838d5efe9db6db0446fb119ef626ff63c27a53c9d15e3e9aed4e",
-      "mutation_commands_sha256": "cf48b8c07c8bc7b2fa9d7138e6f806f2713adb3b639501b1a33a723c44b6fbeb"
+      "mutation_commands_sha256": "cf48b8c07c8bc7b2fa9d7138e6f806f2713adb3b639501b1a33a723c44b6fbeb",
+      "cached_mutations": 197
     },
     "3": {
       "commands": [],

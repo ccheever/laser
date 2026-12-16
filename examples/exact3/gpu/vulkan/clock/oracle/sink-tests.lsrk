@@ -1,0 +1,72 @@
+pub fn test_gv_clock_getters() -> bool:
+	var q: FixedArray[u64,10]=fixed_new()
+	q[0]=10
+	q[1]=2
+	q[2]=1
+	if gv_clock_timeline(edit q: q.as_mut_slice())!=1 or q[5]!=1: return false
+	q[6]=10
+	if gv_clock_timeline(edit q: q.as_mut_slice())!=1 or q[5]!=0: return false
+	q[6]=11
+	if gv_clock_timeline(edit q: q.as_mut_slice())!=2: return false
+	q[6]=18
+	if gv_clock_timeline(edit q: q.as_mut_slice())!=2 or q[5]!=1: return false
+	q[6]=22
+	return gv_clock_timeline(edit q: q.as_mut_slice())==0 and q[9]==4 and q[8]==18 and q[7]==1
+
+pub fn test_gv_clock_timeline_edges() -> bool:
+	facets fuel
+	var q: FixedArray[u64,10]=fixed_new()
+	if gv_clock_timeline(edit q: q.as_mut_slice())!=0: return false
+	q[1]=2
+	q[2]=2
+	if gv_clock_timeline(edit q: q.as_mut_slice())!=1 or q[5]!=0: return false
+	q[6]=18446744073709551615
+	if gv_clock_timeline(edit q: q.as_mut_slice())!=1 or q[5]!=1: return false
+	if gv_clock_timeline(edit q: q.as_mut_slice())!=0: return false
+	q[4]=3
+	q[6]=9223372036854775808
+	if gv_clock_timeline(edit q: q.as_mut_slice())!=0 or q[7]!=0: return false
+	q[0]=9223372036854775808
+	q[6]=18446744073709551615
+	q[4]=1
+	if gv_clock_timeline(edit q: q.as_mut_slice())!=2: return false
+	q[6]=0
+	if gv_clock_timeline(edit q: q.as_mut_slice())!=2 or q[5]!=0: return false
+	q[6]=18446744073709551615
+	if gv_clock_timeline(edit q: q.as_mut_slice())!=0 or q[9]!=0: return false
+	q[4]=4
+	q[8]=14
+	q[6]=10
+	if gv_clock_timeline(edit q: q.as_mut_slice())!=0 or q[9]!=4: return false
+	q[4]=3
+	q[6]=10
+	q[3]=1
+	q[9]=0
+	if gv_clock_timeline(edit q: q.as_mut_slice())!=0 or q[8]!=10: return false
+	q[3]=0
+	q[1]=1
+	if gv_clock_timeline(edit q: q.as_mut_slice())!=0: return false
+	q[4]=5
+	return gv_clock_timeline(edit q: q.as_mut_slice())==4
+
+pub fn test_gv_clock_sink_guards() -> bool:
+	var q: FixedArray[u64,28]=fixed_new()
+	if gv_sink_publish(edit q: q.as_mut_slice().take_mut(27))!=3: return false
+	if gv_clock_timeline(edit q: q.as_mut_slice().take_mut(9))!=3: return false
+	q[21]=9
+	if gv_sink_publish(edit q: q.as_mut_slice())!=2: return false
+	q[22]=4294967296
+	if gv_sink_publish(edit q: q.as_mut_slice())!=2: return false
+	q[22]=60
+	q[23]=35
+	q[4]=1
+	q[5]=6
+	q[7]=11
+	q[8]=4
+	q[9]=1
+	q[11]=7
+	if gv_sink_publish(edit q: q.as_mut_slice())!=1 or q[6]!=60 or q[7]!=0 or q[9]!=0 or q[2]!=35 or q[0]!=1: return false
+	q[7]=77
+	if gv_sink_publish(edit q: q.as_mut_slice())!=0 or q[7]!=77: return false
+	q[21]=10
+	return gv_sink_publish(edit q: q.as_mut_slice())==4

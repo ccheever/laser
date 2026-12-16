@@ -8,5 +8,5 @@ engine/core-plan/src/state/remount_tests.rs,203,test,replayed,2,oracle/turns.lsr
 engine/core-plan/src/state/settings_tests.rs,90,test,replayed,2,oracle/turns.lsrk;shared/settings.lsrk,1 session trace plus store protocol. Rust owns storage.
 engine/core-plan/src/state_work_tests.rs,1379,test,partial,2,oracle/turns.lsrk,21 of 22 session traces. Rust alone checks the layout of MountedRegion and Prepared.
 engine/core-plan/tests/state.rs,68,test,replayed,2,oracle/replay.lsrk;oracle/turns.lsrk,2 session traces plus clock limits. Rust checks graph publication and retry.
-engine/core-plan/tests/routes.rs,259,test,partial,2,oracle/turns.lsrk;oracle/route.lsrk,3 session traces and 1 forged router. Closed font guard and admission still Rust.
+engine/core-plan/tests/routes.rs,259,test,replayed,2,oracle/turns.lsrk;oracle/route.lsrk;styles/computed.lsrk;styles/translate.lsrk;admission/instructions.lsrk,3 session traces and 1 forged router plus 4 font inputs. K checks guard calls and naming and binding gaps. Rust parses declarations and supplies alternatives.
 engine/core-plan/tests/events.rs,181,test,replayed,2,oracle/turns.lsrk,3 session traces plus boot and action refusals and generated writes. Rust checks delivery and graph values.

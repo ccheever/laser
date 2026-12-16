@@ -1,17 +1,7 @@
-// The two implementations use the same Rust handles and channel types.
-// Channel reads and retained IDs are observable after each command.
-fn trace(stock: bool) -> Vec<String> {
-    let mut vm = Vm::new(ibex_vm::VmConfig {
-        lockdown: false,
-        ..Default::default()
-    })
-    .unwrap();
-    let mut signals = vec![];
-    let mut outbound = vec![];
-    let mut replies = vec![];
-    let (rt_tx, mut rt_rx) = tokio_mpsc::unbounded_channel();
+fn context() -> (ServeJsContext, tokio_mpsc::UnboundedReceiver<RuntimeCmd>) {
+    let (rt_tx, rt_rx) = tokio_mpsc::unbounded_channel();
     let (event_tx, event_rx) = mpsc::channel();
-    let mut ctx = ServeJsContext {
+    let ctx = ServeJsContext {
         runtime: Some(LazyTokioRuntime {
             cmd_tx: rt_tx,
             join: None,
@@ -37,6 +27,21 @@ fn trace(stock: bool) -> Vec<String> {
         r_ws_close: 0,
         collected_headers: vec![],
     };
+    (ctx, rt_rx)
+}
+
+// The two implementations use the same Rust handles and channel types.
+// Channel reads and retained IDs are observable after each command.
+fn trace(stock: bool) -> Vec<String> {
+    let mut vm = Vm::new(ibex_vm::VmConfig {
+        lockdown: false,
+        ..Default::default()
+    })
+    .unwrap();
+    let mut signals = vec![];
+    let mut outbound = vec![];
+    let mut replies = vec![];
+    let (mut ctx, mut rt_rx) = context();
     for (id, generation) in [(0, 7), (1, 7), (9, 8), (u64::MAX, 10)] {
         let (shutdown_tx, rx) = watch::channel(false);
         signals.push(rx);
@@ -146,6 +151,21 @@ fn trace(stock: bool) -> Vec<String> {
 }
 
 fn main() {
+    if let Some(mode) = std::env::args().nth(1) {
+        match mode.as_str() {
+            "vectors" => print!("{}", deliveries(true, 1).0),
+            "rust" | "control" | "k" => {
+                let (_, _, ns, checksum) = deliveries(mode != "k", 1000);
+                println!("{ns} {checksum}");
+            }
+            _ => panic!("unknown mode"),
+        }
+        return;
+    }
+    let (_, original, _, _) = deliveries(true, 1);
+    let (_, adapted, _, _) = deliveries(false, 1);
+    assert_eq!(original.len(), 30);
+    assert_eq!(original, adapted);
     // All admission outcomes run in isolation from the listener.
     for flags in 0..16 {
         let serve = match flags & 3 {
@@ -169,5 +189,5 @@ fn main() {
     }
     let stock = trace(true);
     assert_eq!(stock, trace(false));
-    println!("{} {}", stock.len(), 32);
+    println!("{} {} {}", stock.len(), 32, original.len());
 }

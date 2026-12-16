@@ -1,0 +1,42 @@
+// Names are raw OsStr bytes. Values stay borrowed until a selected index
+// is hashed. Last value wins even for duplicate process environment keys.
+@export_abi
+pub fn at_prebuilt_environment(names: Slice[u8], ends: Slice[u32], edit order: Slice[u32]) -> i64:
+	facets fuel
+	if order.len<2 or ends.len>order.len-2: return -1
+	order[0]=0xffffffff
+	order[1]=0xffffffff
+	var start: u32=0
+	var n: u32=2
+	for i in 0..<ends.len:
+		let end=ends[i]
+		if end<start or end>names.len: return -1
+		let key=names.take(end).tail(start)
+		start=end
+		if at_ci_equal(a: key,b: b"CARGO_HOME"): order[0]=i
+		if at_ci_equal(a: key,b: b"HOME"): order[1]=i
+		if not at_prebuilt_env(key): continue
+		var lo: u32=2
+		var hi=n
+		var found=false
+		while lo<hi:
+			let mid=lo+(hi-lo)/2
+			let idx=order[mid]
+			var a: u32=0
+			if idx!=0: a=ends[idx-1]
+			let c=base_compare(a: names.take(ends[idx]).tail(a),b: key)
+			if c==0:
+				found=true
+				lo=mid
+				break
+			if c<0: lo=mid+1
+			else: hi=mid
+		if not found:
+			var j=n
+			while j>lo:
+				order[j]=order[j-1]
+				j-=1
+			n+=1
+		order[lo]=i
+	if start!=names.len: return -1
+	return as_i64(n)

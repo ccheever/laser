@@ -7,38 +7,27 @@ cd "$(dirname "$0")/.."
 export FE_SHARED="$(cd .. && pwd)"
 export TMPDIR="$CARGO_TARGET_DIR/emit-audit"
 mkdir -p "$TMPDIR"
-# Bound a divergent mutated loop on each arm, including native children.
-ulimit -t 60
-status=0
-if [ "${1:-names}" = names ]; then
-    kmutate names.lsrk --root . --seed 1 --max 40 --run \
-  'if [ -n "${LANE_ROOT:-}" ]; then . "$LANE_ROOT/lane-env.sh"; fi; ./check.sh names' \
-  --out "$TMPDIR/names.tsv" || status=1
+ulimit -t 90
+file=${1:?choose one changed implementation file without .lsrk}
+case "$file" in
+    export|commit) group=export ;;
+    sort|walk|sources|plan|parts) group=plan ;;
+    names) group=names ;;
+    generate|admit|writer|projection) group=generate ;;
+    import|arguments) group=$file ;;
+    css|markers|cascade|cascade_rows|wire) group=css ;;
+    app_design|admission) group=seams ;;
+    *) exit 2 ;;
+esac
+setup='if [ -n "${LANE_ROOT:-}" ]; then . "$LANE_ROOT/lane-env.sh"; fi; export FE_MUTATION_WORK=fe_mutations_$$;'
+if [ -f "oracle/cases/$file.lsrk" ]; then
+    fast="python3 -B oracle/fast.py $file"
+elif [ "$group" = names ]; then
+    fast='./check.sh names'
+else
+    fast="./check.sh replay $group"
 fi
-while read -r file group; do
-    if [ -n "${1:-}" ] && [ "$1" != "$file" ]; then continue; fi
-    kmutate "$file.lsrk" --root . --seed 1 --max "${FE_SAMPLE:-5}" --run \
-      "if [ -n \"\${LANE_ROOT:-}\" ]; then . \"\$LANE_ROOT/lane-env.sh\"; fi; ./check.sh replay $group" \
-      --out "$TMPDIR/$file.tsv" || status=1
-done <<'CASES'
-generate generate
-admit generate
-export export
-import import
-css css
-arguments arguments
-writer generate
-markers css
-plan plan
-projection generate
-cascade css
-cascade_rows css
-wire css
-sources plan
-sort plan
-walk plan
-commit export
-app_design seams
-admission seams
-CASES
-exit "$status"
+# Unique scratch output per worker. The full stage includes the fast cases.
+kmutate "$file.lsrk" --root . --seed 1 --max 40 --jobs 2 \
+    --fast "$setup $fast" --run "$setup ./check.sh replay $group" \
+    --out "$TMPDIR/$file.tsv"

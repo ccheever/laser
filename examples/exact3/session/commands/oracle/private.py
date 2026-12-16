@@ -82,7 +82,8 @@ fn reopen(url:&str, checkpoint:&str, text_verified:Option<bool>)->String {
     # Keep the actual predicates, formatting expressions and capture
     # order visible. The surrounding struct values supply their inputs.
     extra="""
-fn accepted(t:&Turn, delivered_reply:Option<u64>)->bool {
+pub(super) fn losses(left:&api::Ended)->Vec<Diagnostic>{not_saved(left)}
+pub(super) fn accepted(t:&Turn, delivered_reply:Option<u64>)->bool {
     !("""+between("t.verdict != Verdict::Accepted","\n    }) {",src[src.index("fn settle("):])+""")
 }
 fn listed(h:&api::WorkHandle)->String {

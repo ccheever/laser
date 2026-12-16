@@ -199,46 +199,6 @@ lib.lsrk	43	1	fault==2	true	refused	3	if fault==2: effective=0	initial replay
 lib.lsrk	43	1	==	!=	refused	2	if fault==2: effective=0	initial replay
 lib.lsrk	43	1	fault==2	false	refused	2	if fault==2: effective=0	initial replay
 lib.lsrk	43	3	2	3	refused	2	if fault==2: effective=0	initial replay
-motion.lsrk	21	1	not (n>0.0 and n<=1.7976931348623157e308)	true	refused	4	if not (n>0.0 and n<=1.7976931348623157e308): return gm_v3_zero()	initial replay
-motion.lsrk	26	1	<=	<	refused	4	if st_len(w)<=0.000001: return fallback	initial replay
-motion.lsrk	37	1	r<= -st_pi	true	refused	4	if r<= -st_pi: return r+st_tau	initial replay
-motion.lsrk	60	1	p==1	false	refused	3	if p==1: return GMQuat(x: st_zero,y: st_zero,z: v,w:)	initial replay
-motion.lsrk	77	1	p==1	true	refused	4	if p==1: s=q.z	initial replay
-motion.lsrk	77	1	==	!=	refused	4	if p==1: s=q.z	initial replay
-motion.lsrk	83	1	==	!=	refused	3	if p==0: return st_or(v:,fallback: st_plane_forward(0))	initial replay
-motion.lsrk	90	1	p==1	true	refused	3	if p==1: return gm_v3_unit(GMV3(x: -v.y,y: v.x,z: st_zero))	initial replay
-motion.lsrk	95	1	not	(removed)	refused	4	if p!=0 and not st_flat(q:,p:): return StSteer(v: gm_v3_zero(),q: st_face(a: st_heading(q:,p:),p:))	initial replay
-motion.lsrk	99	1	x<lo	false	refused	4	if x<lo: return lo	initial replay
-motion.lsrk	108	1	prev.x*prev.x+prev.z*prev.z>eps	true	refused	4	if prev.x*prev.x+prev.z*prev.z>eps: yaw=gm_atan2(y: -prev.x,x: -prev.z)	initial replay
-motion.lsrk	109	1	>	>=	refused	5	if v.x*v.x+v.z*v.z>eps: yaw=gm_atan2(y: -v.x,x: -v.z)	initial replay
-motion.lsrk	109	1	v.x*v.x+v.z*v.z>eps	true	refused	4	if v.x*v.x+v.z*v.z>eps: yaw=gm_atan2(y: -v.x,x: -v.z)	initial replay
-motion.lsrk	116	1	angle>3.141592653589793	true	refused	3	if angle>3.141592653589793: return st_pi	initial replay
-motion.lsrk	128	1	>	>=	refused	4	while speed>st_zero and st_len(st_w(r))>f32_to_f64(cap):	initial replay
-motion.lsrk	137	1	p!=0	true	refused	4	if p!=0:	initial replay
-motion.lsrk	137	1	!=	==	refused	4	if p!=0:	initial replay
-motion.lsrk	142	1	step==st_zero	true	refused	4	if step==st_zero:	initial replay
-motion.lsrk	142	1	step==st_zero	false	refused	4	if step==st_zero:	initial replay
-motion.lsrk	144	1	delta==st_zero	false	refused	4	if delta==st_zero: return StTurn(q: idle.q,dir:,rem:)	initial replay
-motion.lsrk	144	1	delta==st_zero	true	refused	4	if delta==st_zero: return StTurn(q: idle.q,dir:,rem:)	initial replay
-motion.lsrk	166	1	gm_v3_eq(a: dir,b: gm_v3_zero())	false	refused	4	if gm_v3_eq(a: dir,b: gm_v3_zero()): return st_still(q:,p:)	initial replay
-motion.lsrk	174	1	a>b	true	refused	4	if a>b: return a	initial replay
-motion.lsrk	178	1	a<b	true	refused	3	if a<b: return a	initial replay
-motion.lsrk	186	1	not gm_finite3(next)	true	refused	3	if not gm_finite3(next): return true	initial replay
-motion.lsrk	191	1	not	(removed)	refused	3	if not avoid: return st_dot(a: st_sub(a: c,b:),b: ac)<0.0	initial replay
-motion.lsrk	191	1	not avoid	true	refused	4	if not avoid: return st_dot(a: st_sub(a: c,b:),b: ac)<0.0	initial replay
-motion.lsrk	195	1	ab2>0.0	false	refused	3	if ab2>0.0: t=st_bound(x: st_dot(a: ac,b: ab)/ab2,hi: 1.0)	initial replay
-motion.lsrk	195	1	ab2>0.0	true	SURVIVED	4	if ab2>0.0: t=st_bound(x: st_dot(a: ac,b: ab)/ab2,hi: 1.0)	equivalent (mutation-survivors.tsv)
-motion.lsrk	203	1	gm_v3_eq(a: v,b: gm_v3_zero())	true	refused	3	if gm_v3_eq(a: v,b: gm_v3_zero()): return v	initial replay
-motion.lsrk	203	1	gm_v3_eq(a: v,b: gm_v3_zero())	false	SURVIVED	3	if gm_v3_eq(a: v,b: gm_v3_zero()): return v	equivalent (mutation-survivors.tsv)
-motion.lsrk	209	1	avoid	true	refused	3	if avoid:	initial replay
-motion.lsrk	215	1	m2<r2	true	refused	4	if m2<r2:	initial replay
-motion.lsrk	222	1	<	<=	refused	4	if a>0.0 and b<0.0: hit=st_bound(x: c/(-b+f64_sqrt(st_max(a: b*b-a*c,b: 0.0))),hi: 1.0)	initial replay
-motion.lsrk	222	1	and	or	refused	3	if a>0.0 and b<0.0: hit=st_bound(x: c/(-b+f64_sqrt(st_max(a: b*b-a*c,b: 0.0))),hi: 1.0)	initial replay
-motion.lsrk	225	1	not	(removed)	refused	4	if not st_bad(v: candidate,start:,goal:,l:,avoid:,r2:): return candidate	initial replay
-motion.lsrk	227	1	not st_bad(v:,start:,goal:,l:,avoid:,r2:)	false	refused	4	if not st_bad(v:,start:,goal:,l:,avoid:,r2:): return v	initial replay
-motion.lsrk	227	1	not	(removed)	refused	4	if not st_bad(v:,start:,goal:,l:,avoid:,r2:): return v	initial replay
-motion.lsrk	239	1	!=	==	refused	3	if a.len!=7: return 1	initial replay
-motion.lsrk	239	1	a.len!=7	false	refused	3	if a.len!=7: return 1	initial replay
 refusal.lsrk	32	1	r==st_zero or r>f32_from_bits(reached)	false	refused	3	if r==st_zero or r>f32_from_bits(reached): return 0	initial replay
 refusal.lsrk	48	1	<	<=	refused	3	while i<args.len:	initial replay
 refusal.lsrk	52	1	(tag==0)!=(i==1) or args.len-i<5 or args[i]!=69	false	refused	2	if (tag==0)!=(i==1) or args.len-i<5 or args[i]!=69: return GD_NONE	initial replay
@@ -359,3 +319,43 @@ state.lsrk	53	1	name.len==10 and name.eq_at(0,b"school_len")	true	refused	5	if n
 state.lsrk	54	1	name.len==19 and name.eq_at(0,b"school_missing_pose")	true	refused	5	if name.len==19 and name.eq_at(0,b"school_missing_pose"): return 17	follow-up replay
 state.lsrk	54	1	name.len==19 and name.eq_at(0,b"school_missing_pose")	false	refused	4	if name.len==19 and name.eq_at(0,b"school_missing_pose"): return 17	initial replay
 state.lsrk	54	1	and	or	refused	5	if name.len==19 and name.eq_at(0,b"school_missing_pose"): return 17	initial replay
+motion.lsrk	21	1	not (n>0.0 and n<=1.7976931348623157e308)	true	refused	5	if not (n>0.0 and n<=1.7976931348623157e308): return gm_v3_zero()	fast or full replay
+motion.lsrk	26	1	<=	<	refused	4	if st_len(w)<=0.000001: return fallback	fast or full replay
+motion.lsrk	37	1	r<= -st_pi	true	refused	5	if r<= -st_pi: return r+st_tau	fast or full replay
+motion.lsrk	60	1	p==1	false	refused	3	if p==1: return GMQuat(x: st_zero,y: st_zero,z: v,w:)	fast or full replay
+motion.lsrk	77	1	p==1	true	refused	3	if p==1: s=q.z	fast or full replay
+motion.lsrk	77	1	==	!=	refused	6	if p==1: s=q.z	fast or full replay
+motion.lsrk	83	1	==	!=	refused	5	if p==0: return st_or(v:,fallback: st_plane_forward(0))	fast or full replay
+motion.lsrk	90	1	p==1	true	refused	4	if p==1: return gm_v3_unit(GMV3(x: -v.y,y: v.x,z: st_zero))	fast or full replay
+motion.lsrk	95	1	not	(removed)	refused	6	if p!=0 and not st_flat(q:,p:): return StSteer(v: gm_v3_zero(),q: st_face(a: st_heading(q:,p:),p:))	fast or full replay
+motion.lsrk	99	1	x<lo	false	refused	4	if x<lo: return lo	fast or full replay
+motion.lsrk	108	1	prev.x*prev.x+prev.z*prev.z>eps	true	refused	6	if prev.x*prev.x+prev.z*prev.z>eps: yaw=gm_atan2(y: -prev.x,x: -prev.z)	fast or full replay
+motion.lsrk	109	1	>	>=	refused	4	if v.x*v.x+v.z*v.z>eps: yaw=gm_atan2(y: -v.x,x: -v.z)	fast or full replay
+motion.lsrk	109	1	v.x*v.x+v.z*v.z>eps	true	refused	4	if v.x*v.x+v.z*v.z>eps: yaw=gm_atan2(y: -v.x,x: -v.z)	fast or full replay
+motion.lsrk	116	1	angle>3.141592653589793	true	refused	3	if angle>3.141592653589793: return st_pi	fast or full replay
+motion.lsrk	128	1	>	>=	refused	5	while speed>st_zero and st_len(st_w(r))>f32_to_f64(cap):	fast or full replay
+motion.lsrk	137	1	p!=0	true	refused	4	if p!=0:	fast or full replay
+motion.lsrk	137	1	!=	==	refused	5	if p!=0:	fast or full replay
+motion.lsrk	142	1	step==st_zero	true	refused	5	if step==st_zero:	fast or full replay
+motion.lsrk	142	1	step==st_zero	false	refused	6	if step==st_zero:	fast or full replay
+motion.lsrk	144	1	delta==st_zero	false	refused	6	if delta==st_zero: return StTurn(q: idle.q,dir:,rem:)	fast or full replay
+motion.lsrk	144	1	delta==st_zero	true	refused	6	if delta==st_zero: return StTurn(q: idle.q,dir:,rem:)	fast or full replay
+motion.lsrk	166	1	gm_v3_eq(a: dir,b: gm_v3_zero())	false	refused	3	if gm_v3_eq(a: dir,b: gm_v3_zero()): return st_still(q:,p:)	fast or full replay
+motion.lsrk	174	1	a>b	true	refused	6	if a>b: return a	fast or full replay
+motion.lsrk	178	1	a<b	true	refused	4	if a<b: return a	fast or full replay
+motion.lsrk	186	1	not gm_finite3(next)	true	refused	5	if not gm_finite3(next): return true	fast or full replay
+motion.lsrk	191	1	not	(removed)	refused	3	if not avoid: return st_dot(a: st_sub(a: c,b:),b: ac)<0.0	fast or full replay
+motion.lsrk	191	1	not avoid	true	refused	4	if not avoid: return st_dot(a: st_sub(a: c,b:),b: ac)<0.0	fast or full replay
+motion.lsrk	195	1	ab2>0.0	false	refused	4	if ab2>0.0: t=st_bound(x: st_dot(a: ac,b: ab)/ab2,hi: 1.0)	fast or full replay
+motion.lsrk	195	1	ab2>0.0	true	SURVIVED	27	if ab2>0.0: t=st_bound(x: st_dot(a: ac,b: ab)/ab2,hi: 1.0)	equivalent (mutation-survivors.tsv)
+motion.lsrk	203	1	gm_v3_eq(a: v,b: gm_v3_zero())	true	refused	3	if gm_v3_eq(a: v,b: gm_v3_zero()): return v	fast or full replay
+motion.lsrk	203	1	gm_v3_eq(a: v,b: gm_v3_zero())	false	SURVIVED	26	if gm_v3_eq(a: v,b: gm_v3_zero()): return v	equivalent (mutation-survivors.tsv)
+motion.lsrk	209	1	avoid	true	refused	5	if avoid:	fast or full replay
+motion.lsrk	215	1	m2<r2	true	refused	5	if m2<r2:	fast or full replay
+motion.lsrk	222	1	<	<=	refused	5	if a>0.0 and b<0.0: hit=st_bound(x: c/(-b+f64_sqrt(st_max(a: b*b-a*c,b: 0.0))),hi: 1.0)	fast or full replay
+motion.lsrk	222	1	and	or	refused	4	if a>0.0 and b<0.0: hit=st_bound(x: c/(-b+f64_sqrt(st_max(a: b*b-a*c,b: 0.0))),hi: 1.0)	fast or full replay
+motion.lsrk	225	1	not	(removed)	refused	5	if not st_bad(v: candidate,start:,goal:,l:,avoid:,r2:): return candidate	fast or full replay
+motion.lsrk	227	1	not st_bad(v:,start:,goal:,l:,avoid:,r2:)	false	refused	4	if not st_bad(v:,start:,goal:,l:,avoid:,r2:): return v	fast or full replay
+motion.lsrk	227	1	not	(removed)	refused	5	if not st_bad(v:,start:,goal:,l:,avoid:,r2:): return v	fast or full replay
+motion.lsrk	239	1	!=	==	refused	5	if a.len!=7: return 1	fast or full replay
+motion.lsrk	239	1	a.len!=7	false	refused	6	if a.len!=7: return 1	fast or full replay

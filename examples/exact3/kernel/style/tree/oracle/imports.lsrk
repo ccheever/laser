@@ -1,0 +1,100 @@
+fn ks_tt_props(s: Slice[u8]) -> bool:
+	facets fuel
+	var list=KsPropList(first: 0,count: 0)
+	var keys: FixedArray[KsPropEntry,4]=fixed_new()
+	var values: FixedArray[KsPropValue,4]=fixed_new()
+	var pos: u32=0
+	while pos<s.len:
+		let id=s.read_u32_le(pos)
+		let input=KsPropValue(tag: s.read_u32_le(pos+4),bits: s.read_u64_le(pos+8),text: 999)
+		let slot=ks_tree_store(edit list:,edit keys: keys.as_mut_slice(),edit values: values.as_mut_slice(),id:,value: input)
+		if slot==0 or slot>list.count or keys[list.count-1].value>=list.count: return false
+		if list.count!=s.read_u32_le(pos+16) or values[slot-1].text!=slot-1: return false
+		pos+=20
+		for i in 0..<list.count:
+			let key=s.read_u32_le(pos)
+			if keys[i].id!=key: return false
+			let val=ks_tree_prop(list:,keys: keys.as_slice(),values: values.as_slice(),id: key)
+			if val.tag!=s.read_u32_le(pos+4) or val.bits!=s.read_u64_le(pos+8) or val.text!=keys[i].value: return false
+			pos+=16
+	return pos==s.len and list.count==4
+
+@export_abi
+fn test_ks_tree_prop_edges() -> bool:
+	facets fuel
+	var keys: FixedArray[KsPropEntry,1]=fixed_new()
+	var values: FixedArray[KsPropValue,1]=fixed_new()
+	var list=KsPropList(first: 0,count: 0)
+	let text=KsPropValue(tag: 0,bits: 1,text: 0)
+	if ks_tree_prop(list:,keys: keys.as_slice(),values: values.as_slice(),id: 0).tag!=4: return false
+	for i in 0..<11:
+		var expected=list.count
+		var v=text
+		var id: u32=7
+		if i==0 or i==7: list.count=2
+		if i==1: list.first=1
+		if i==2: v.tag=4
+		if i==3:
+			v.tag=1
+			v.bits=2
+		if i==4: list.first=1
+		if i==5: list.first=0
+		if i==6: id=0
+		if i==7: expected=1
+		if i==8: list.first=1
+		if i==9: keys[0].value=1
+		if i==10: keys[0].value=0
+		let slot=ks_tree_store(edit list:,edit keys: keys.as_mut_slice(),edit values: values.as_mut_slice(),id:,value: v)
+		if (slot==1)!=(i==5 or i==10): return false
+		let answer=ks_tree_prop(list:,keys: keys.as_slice(),values: values.as_slice(),id:)
+		if (answer.tag==0)!=(i==5 or i==10): return false
+		if list.count==2:
+			if i!=0 and i!=7: return false
+			list.count=expected
+		list.first=0
+		if i<5 and list.count!=0: return false
+		if i>=5 and (list.count!=1 or values[0].bits!=1 or keys[0].id!=7): return false
+	return ks_tree_prop(list:,keys: keys.as_slice(),values: values.as_slice(),id: 8).tag==4
+
+@export_abi
+fn test_ks_tree_choice_handles() -> bool:
+	for i in 0..<8:
+		let row=ks_tree_choice(view: 123,control: 4,option: (i&1)!=0,explicit: (i&2)!=0,disabled: (i&4)!=0)
+		if (i&1)==0:
+			if row.label!=0xffffffff: return false
+		else if row.view!=123 or row.value!=((i>>1)&1) or row.disabled!=(i>>2) or row.label!=0: return false
+	return true
+
+fn ks_tt_measure(s: Slice[u8]) -> bool:
+	facets fuel
+	for i in 0..<9:
+		let entry=KsRelativeEntry(row: 64,unit: i,argument: 0,valueBits: f32_to_bits(1.25))
+		let bits=ks_tree_measure(entry:,root: f32_to_bits(23.0),reference: f32_to_bits(7.0),scale: f32_to_bits(2.0),sample: f32_to_bits(350.0))
+		if i<7 and bits!=s.read_u32_le(i*4): return false
+		if i==7 and bits!=f32_to_bits(437.5): return false
+		if i==8 and bits!=0: return false
+	for i in 0..<4:
+		let p=28+16*i
+		let slot=ks_tree_font_slot(id: s.read_u32_le(p),column: i,count: 256)
+		let request=ks_tree_cache(slot:,styles: 256,root: f32_to_bits(23.0))
+		let font=ks_tree_font(request:)
+		if font.weight!=s.read_u32_le(p+4) or font.height.tag!=s.read_u32_le(p+8) or font.height.valueBits!=s.read_u32_le(p+12): return false
+	return true
+
+@export_abi
+fn test_ks_tree_prop_capacity() -> bool:
+	var keys: FixedArray[KsPropEntry,2]=fixed_new()
+	var values: FixedArray[KsPropValue,2]=fixed_new()
+	var oneKey: FixedArray[KsPropEntry,1]=fixed_new()
+	var oneValue: FixedArray[KsPropValue,1]=fixed_new()
+	var list=KsPropList(first: 0,count: 1)
+	let v=KsPropValue(tag: 1,bits: 1,text: 0)
+	if ks_tree_store(edit list:,edit keys: oneKey.as_mut_slice(),edit values: values.as_mut_slice(),id: 1,value: v)!=0: return false
+	if ks_tree_store(edit list:,edit keys: keys.as_mut_slice(),edit values: oneValue.as_mut_slice(),id: 1,value: v)!=0: return false
+	if list.count!=1: return false
+	list.count=2
+	if ks_tree_store(edit list:,edit keys: oneKey.as_mut_slice(),edit values: values.as_mut_slice(),id: 0,value: v)!=0: return false
+	if ks_tree_store(edit list:,edit keys: keys.as_mut_slice(),edit values: oneValue.as_mut_slice(),id: 0,value: v)!=0: return false
+	if ks_tree_prop(list:,keys: oneKey.as_slice(),values: values.as_slice(),id: 0).tag!=4: return false
+	if ks_tree_prop(list:,keys: keys.as_slice(),values: oneValue.as_slice(),id: 0).tag!=4: return false
+	return list.count==2 and values[0].tag==0 and oneValue[0].tag==0

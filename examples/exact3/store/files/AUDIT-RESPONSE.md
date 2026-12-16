@@ -112,3 +112,29 @@ native and Wasm standalone imports and web fixture still run.
 The earlier 378c10b8 implementation sweep and 3214567e shared module
 sweep above stand. There were no K or frozen vector changes here in
 round 3. The committed evidence now includes the runtime probes.
+
+## Round 4
+
+F1 exposed a blind spot in the entry counters. Calling K and returning
+a separately computed answer advanced the counter. The full check now
+runs 4 clean probes over 3 entries, then replays each probe in a fresh
+process against a separately instrumented archive. It changes one
+logical status or output after the K function succeeds. Each invocation
+must observe the injected reply and produce a different public answer.
+A crash, a missing call or the original answer fails this control.
+A scratch kept_by_default that called K and ignored its answer failed with
+`adapter ignored laser_sfl_default_kept`.
+
+The step probes include the ordered host events. Returning Ok without
+issuing a requested callback now changes the observation. The equality
+adapter lends UTF-8 reasons in parts and checks the tag and bytes through
+K each time. Equal, truncated and extended reasons cross 64 KiB. The
+merged store/web consumer ran 35 fixture tests on the three K arms and
+Wasm. The previous evidence recorded 24. This optional suite belongs
+to store/web and is separate from the 56 Rust integration passes.
+
+The joined K, tests and vectors are unchanged. The earlier per-file
+kmutate sweeps retain their recorded pins. The separate seeded checks
+on 3214567e rejected 6 edits in the frozen replay and 17 in the three-arm
+suite. The full check verifies their input hashes and compiler pin in
+evidence.json. A change invalidates reuse and reruns the seeds.

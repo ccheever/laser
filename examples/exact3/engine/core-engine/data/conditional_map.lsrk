@@ -1,40 +1,17 @@
 from "types.lsrk" import CeKeptStore
-from "../shared/conditional.lsrk" import CeConditional, CeConditionalMap, ce_conditional_new, ce_conditional_put, ce_conditional_take
+from "../shared/conditional.lsrk" import CeConditional, CeConditionalMap, ce_conditional_new
+from "../shared/loans.lsrk" import ce_conditional_bind, ce_conditional_consume
 
-// Each kept image has its own exclusive row loan. Only the sorted live
-// prefix survives a call. Hydrate an invocation-local arena from it.
-fn ce_data_load_map(map: CeConditionalMap, edit rows: Slice[CeConditional], edit work: Arena[CeConditional]) -> bool:
-	if map.count>rows.len or map.store.conditional==0: return false
-	for i in 0..<map.count:
-		if not work.push(rows[i]): return false
-	return true
-
+// The live prefix stays in the image loan across calls. An insertion
+// may request one spare row. No allocation is needed to overwrite.
 @export_abi
 pub fn ce_data_conditional_new() -> CeConditionalMap:
 	return ce_conditional_new(image:1,rows:1)
 
-// 1 committed, 2 extend the loan by one row and retry, 0 refused.
-// A duplicate ticket can be replaced even when every row is in use.
 @export_abi
 pub fn ce_data_keep_bind(edit map: CeConditionalMap, edit rows: Slice[CeConditional], item: CeConditional) -> u32:
-	var work: Arena[CeConditional]=arena_new(0)
-	if not ce_data_load_map(map:,edit rows:,edit work:): return 0
-	var next=map
-	if not ce_conditional_put(edit map:next,edit rows:work,item:): return 0
-	if next.count>rows.len: return 2
-	for i in 0..<next.count:
-		rows[i]=work.at(i)
-	map=next
-	return 1
+	return ce_conditional_bind(edit map:,edit rows:,item:)
 
-// A miss leaves the previous output intact. Cancellations and HTTP
-// completions consume from the same table, including ticket zero.
 @export_abi
 pub fn ce_cancelled_work(edit map: CeConditionalMap, edit rows: Slice[CeConditional], ticket: u64, edit old: CeConditional) -> u32:
-	var work: Arena[CeConditional]=arena_new(0)
-	if not ce_data_load_map(map:,edit rows:,edit work:): return 2
-	if not ce_conditional_take(edit map:,edit rows:work,ticket:,edit old:): return 0
-	for i in 0..<map.count:
-		rows[i]=work.at(i)
-	rows[map.count]=CeConditional(ticket:0,resource:0,a:0,b:0,c:0,d:0)
-	return 1
+	return ce_conditional_consume(edit map:,edit rows:,ticket:,edit old:)

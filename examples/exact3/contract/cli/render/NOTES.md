@@ -11,17 +11,16 @@ the same artifacts without changing the four-export production Wasm join.
 No shared type changes requested. Use physical line counts for this group.
 The aggregate inventory accepts both final-newline conventions.
 
-The render adapter in `cli/oracle/adapter` and the Wasm join implement
-the frozen single-loan interface. Please coordinate a segmented interface
-for fields and results outside it. The caller needs a u64 total and offset,
-requests for bounded input and scratch windows, and completion of output
-chunks before publication. That affects the diff texts, line index and
-output, the excerpt text, and the byte and row loans for diagnostics.
-The adapter must feed each window to K and preserve the original payloads
-until K finishes. This group cannot change the lead's call sites or add
-exports to the shared join. The group check covers the current v1 domain.
+The new [native pager](wide.lsrk) is linked by this group's
+[staging driver](oracle/stage.py). To adopt it in the aggregate adapter,
+select the two files from `render/oracle/adapter` for the render group,
+add `wide` to its static library list and re-export `cli_wide_quote`,
+`cli_wide_cap` and `cli_wide_diff` from the generated `abi/wide.rs`.
+The group check already supplies the archive and ABI in the common work
+directory. Reuse the driver's supplemental quote inputs and
+`render/oracle/mutations.tsv` if running the lead replay independently.
+The group has left the lead-owned aggregate installer unchanged.
 
-The aggregate snapshot and mutation gates are also lead-owned. The group
-checks the newest base by content and requires the compiler pin and
-all vendored base sources for sample reuse. Apply the same rules to the
-aggregate gates when integrating.
+Use `render/check.sh` for the paged integration comparison. The standalone
+lead installer still picks the single-loan adapter until it takes those
+changes. No shared record or production Wasm export changes are needed.

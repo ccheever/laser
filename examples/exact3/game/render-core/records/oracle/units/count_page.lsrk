@@ -1,0 +1,37 @@
+// include schema
+// include providers
+// include counted.lsrk
+fn rc_normal_test() -> RcCheckedBatch:
+	return RcCheckedBatch(pipeline: 1,geometry: 4,indexed: 1,first: 7,count: 3,base_vertex: -1,spans: 6,span_count: 3,clips: 3,clip_count: 0,scope: 5,deferred: 0)
+
+pub fn test_rc_count_page() -> bool:
+	facets no_gc, fuel
+	var pairs: FixedArray[u64,2]=fixed_new()
+	pairs[0]=0x100000003
+	pairs[1]=0x300000004
+	var nodes: FixedArray[u64,12]=fixed_new()
+	var tree=rc_count_index(values: pairs.as_slice(),edit nodes: nodes.as_mut_slice())
+	var dst: FixedArray[RcCountRequest,2]=fixed_new()
+	var one: FixedArray[RcCountRequest,1]=fixed_new()
+	var spec=RcCountSpec(pipeline: 8,vertices: 2,accepted: 1,deferred: 1,scan: 0)
+	let empty=rc_count_page(edit tree:,nodes: nodes.as_slice(),normal: rc_normal_test(),spec:,start: 0,end: 0,edit requests: dst.as_mut_slice())
+	if empty.used!=0 or empty.steps!=0 or empty.status!=0: return false
+	let short=rc_count_page(edit tree:,nodes: nodes.as_slice(),normal: rc_normal_test(),spec:,start: 0,end: 4,edit requests: one.as_mut_slice())
+	if short.status!=2 or short.steps!=0 or short.used!=0 or short.next!=0: return false
+	let before=tree.comparisons
+	let page=rc_count_page(edit tree:,nodes: nodes.as_slice(),normal: rc_normal_test(),spec:,start: 0,end: 4,edit requests: dst.as_mut_slice())
+	if tree.comparisons!=before+1: return false
+	if page.used!=2 or page.steps!=3 or page.next!=2 or page.status!=2: return false
+	let a=dst[0]
+	let b=dst[1]
+	if a.batch.pipeline!=1 or a.batch.first!=7 or a.batch.count!=3 or a.batch.indexed!=1 or a.start!=0 or a.end!=1: return false
+	if b.batch.pipeline!=8 or b.batch.count!=6 or b.batch.deferred!=1 or b.start!=1 or b.end!=2: return false
+	let last=rc_count_page(edit tree:,nodes: nodes.as_slice(),normal: rc_normal_test(),spec:,start: page.next,end: 4,edit requests: dst.as_mut_slice())
+	if last.status!=0 or last.steps!=3 or last.used!=2 or last.next!=4: return false
+	if dst[0].start!=2 or dst[0].end!=3 or dst[1].start!=3 or dst[1].end!=4: return false
+	spec.accepted=0
+	let declined=rc_count_page(edit tree:,nodes: nodes.as_slice(),normal: rc_normal_test(),spec:,start: 1,end: 2,edit requests: dst.as_mut_slice())
+	if declined.status!=0 or declined.used!=0 or declined.next!=2 or declined.steps!=1: return false
+	spec.vertices=0xffffffff
+	let failed=rc_count_page(edit tree:,nodes: nodes.as_slice(),normal: rc_normal_test(),spec:,start: 0,end: 4,edit requests: dst.as_mut_slice())
+	return failed.status==1 and failed.used==1 and failed.steps==2 and dst[0].end==1

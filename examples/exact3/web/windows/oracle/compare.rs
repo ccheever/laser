@@ -26,6 +26,23 @@ fn hex(bytes: &[u8]) -> String {
 fn parse(bytes: &[u8], record: bool) {
     let m = std::str::from_utf8(bytes).ok().and_then(Margin::parse);
     let (tag, a, b) = pack(m);
+    let mut row = [ffi::WebWindowsDecimal::default()];
+    let mut digits = [0u8; 806];
+    let mut chunks = bytes.chunks(1 + bytes.len() % 7);
+    let mut status = 16;
+    for chunk in &mut chunks {
+        status = ffi::web_margin_part(chunk, false, &mut row, &mut digits).unwrap();
+        if status != 16 {
+            break;
+        }
+    }
+    if status == 16 {
+        status = ffi::web_margin_part(&[], true, &mut row, &mut digits).unwrap();
+    }
+    assert_eq!(status, tag as i32, "chunked {bytes:?}");
+    if status != 0 {
+        assert_eq!((row[0].before, row[0].after), (a, b), "chunked {bytes:?}");
+    }
     let mut dst = [0; 2];
     let actual = ffi::web_margin_parse(bytes, &mut dst).unwrap();
     assert_eq!((actual, dst), (tag as i32, [a, b]), "{bytes:?}");
@@ -39,6 +56,7 @@ fn parse(bytes: &[u8], record: bool) {
 }
 
 fn fuzz() {
+    let mut counts = [0u32; 3];
     let mut seed = 19583u32;
     let mut pick = |n: usize| {
         seed = seed.wrapping_mul(1664525).wrapping_add(1013904223);
@@ -78,6 +96,7 @@ fn fuzz() {
             bytes.push(pick(256) as u8);
         }
         parse(&bytes, false);
+        counts[0] += 1;
     }
     let hooks = [
         "scroll-binding",
@@ -116,6 +135,7 @@ fn fuzz() {
             symbols::mark(&name, marked, sized),
             "symbol {name:?} {marked} {sized}"
         );
+        counts[1] += 1;
         let mut order = hooks;
         for j in 1..6 {
             order.swap(j, pick(j + 1));
@@ -157,8 +177,9 @@ fn fuzz() {
             expected.as_bytes(),
             "restore {text:?} {opts}"
         );
+        counts[2] += 1;
     }
-    println!("1000000");
+    println!("{} {} {}", counts[0], counts[1], counts[2]);
 }
 
 fn main() {
@@ -192,9 +213,38 @@ fn main() {
         parse(s.as_bytes(), true);
     }
     parse(&[255], true);
+    for count in [799, 800, 801, 5000, 65535, 65536, 65537] {
+        for word in [
+            format!("{}1.25PX -0%", "0".repeat(count)),
+            format!("1.{}1%", "0".repeat(count)),
+            format!("{}e-{}px", "1".repeat(count), count),
+            format!("{}px", "9".repeat(count)),
+        ] {
+            parse(word.as_bytes(), false);
+        }
+    }
+    for input in [
+        "0px 1%",
+        "1% 0px",
+        "0% 0px",
+        "-0PX -0%",
+        "-.1px",
+        "0px 0%",
+        "1x",
+        "1py",
+        "px 1px",
+        "1px 1px X",
+        "1p",
+        "1e308%",
+        "2.4703282292062327e-324px",
+        "2.4703282292062328e-324px",
+    ] {
+        parse(input.as_bytes(), false);
+    }
     let mut buf = vec![0; 65536];
-    scripts(&mut buf);
-    policies(&mut buf);
+    let scripts = scripts(&mut buf);
+    let (selection, restore) = policies(&mut buf);
+    let (mut switches, mut short) = (0, 0);
     for (i, m) in [
         None,
         Some(Margin::default()),
@@ -233,18 +283,22 @@ fn main() {
                 expected,
                 "flags={flags}, tag={tag}"
             );
+            switches += 1;
             assert_eq!(
                 ffi::web_reach_runtime(flags, tag, a, b, &mut buf[..n - 1]).unwrap(),
                 -1
             );
+            short += 1;
             if [2, 33, 93, 127].contains(&flags) || flags == i as u32 {
                 println!("r {flags} {tag} {a} {b} {}", hex(expected.as_bytes()));
             }
         }
     }
+    println!("counts {switches} {short} {scripts} {selection} {restore}");
 }
 
-fn scripts(buf: &mut [u8]) {
+fn scripts(buf: &mut [u8]) -> usize {
+    let mut tested = 0;
     let mut seed = 8192u32;
     let full = (1 << 25) - 1;
     let mut cases = vec![
@@ -302,13 +356,16 @@ fn scripts(buf: &mut [u8]) {
                 around(expected.as_bytes())
             );
         }
+        tested += 1;
         if i < kept {
             println!("w {mask} {opts} {tag} {a} {b} {}", hex(expected.as_bytes()));
         }
     }
+    tested
 }
 
-fn policies(buf: &mut [u8]) {
+fn policies(buf: &mut [u8]) -> (usize, usize) {
+    let (mut selection, mut restore) = (0, 0);
     let mut state = [0u64; 4];
     let mut reference = list_window::Selection::default();
     let mut seed = 562773u32;
@@ -334,6 +391,7 @@ fn policies(buf: &mut [u8]) {
         }
         let answer = reference.packed();
         assert_eq!(state, answer, "selection {i}");
+        selection += 1;
         if i < 20 {
             let op = if i % 5 == 4 { mask | 1 << 23 } else { mask };
             println!(
@@ -393,5 +451,7 @@ fn policies(buf: &mut [u8]) {
             hex(source.as_bytes()),
             hex(bytes.as_bytes())
         );
+        restore += 1;
     }
+    (selection, restore)
 }

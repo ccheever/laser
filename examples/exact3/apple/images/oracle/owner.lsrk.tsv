@@ -1,41 +1,41 @@
 file	line	class	was	became	result	seconds	source
-owner.lsrk	6	1	tables.len!=keys.len or removed.len<keys.len	true	refused	3	if tables.len!=keys.len or removed.len<keys.len: return 0xffffffff
-owner.lsrk	6	1	!=	==	refused	4	if tables.len!=keys.len or removed.len<keys.len: return 0xffffffff
-owner.lsrk	6	1	<	<=	refused	3	if tables.len!=keys.len or removed.len<keys.len: return 0xffffffff
-owner.lsrk	6	1	or	and	refused	3	if tables.len!=keys.len or removed.len<keys.len: return 0xffffffff
-owner.lsrk	24	1	tables[i]!=node_table	true	refused	4	if tables[i]!=node_table: continue
-owner.lsrk	38	1	!=	==	refused	4	let envelope=AimEnvelope(shown: w[0]!=0,session: w[1],generation: w[2],target: dest,layers: spans)
-owner.lsrk	41	1	!=	==	refused	4	let capture=EaCaptured(tag: as_u32(w[7]),target:,kind: as_u32(w[11]),request: w[12],value: range,secure_at_capture: w[6]!=0)
-owner.lsrk	79	1	true	false	refused	4	return true
-owner.lsrk	123	1	at>=rows.len	true	refused	3	if at>=rows.len: return 0
-owner.lsrk	123	1	at>=rows.len	false	refused	3	if at>=rows.len: return 0
-owner.lsrk	134	1	ack.len!=3	false	refused	2	if ack.len!=3: return 255
-owner.lsrk	134	1	ack.len!=3	true	refused	3	if ack.len!=3: return 255
+owner.lsrk	6	1	tables.len!=keys.len or removed.len<keys.len	true	refused	1	if tables.len!=keys.len or removed.len<keys.len: return 0xffffffff
+owner.lsrk	6	1	!=	==	refused	1	if tables.len!=keys.len or removed.len<keys.len: return 0xffffffff
+owner.lsrk	6	1	<	<=	refused	1	if tables.len!=keys.len or removed.len<keys.len: return 0xffffffff
+owner.lsrk	6	1	or	and	refused	5	if tables.len!=keys.len or removed.len<keys.len: return 0xffffffff
+owner.lsrk	24	1	tables[i]!=node_table	true	refused	1	if tables[i]!=node_table: continue
+owner.lsrk	38	1	!=	==	refused	6	let envelope=AimEnvelope(shown: w[0]!=0,session: w[1],generation: w[2],target: dest,layers: spans)
+owner.lsrk	41	1	!=	==	refused	5	let capture=EaCaptured(tag: as_u32(w[7]),target:,kind: as_u32(w[11]),request: w[12],value: range,secure_at_capture: w[6]!=0)
+owner.lsrk	79	1	true	false	refused	5	return true
+owner.lsrk	123	1	at>=rows.len	true	refused	4	if at>=rows.len: return 0
+owner.lsrk	123	1	at>=rows.len	false	refused	4	if at>=rows.len: return 0
+owner.lsrk	134	1	ack.len!=3	false	refused	4	if ack.len!=3: return 255
+owner.lsrk	134	1	ack.len!=3	true	refused	5	if ack.len!=3: return 255
 owner.lsrk	153	1	and	or	refused	4	return size<=as_u64(width) and depth<=as_u64(width) and size<=as_u64(0xffffffff-text.len) and depth<=as_u64(0xffffffff-layers.len)
-owner.lsrk	171	1	true	false	refused	3	var ok=true
-owner.lsrk	173	1	not text.push(bytes[i])	true	refused	3	if not text.push(bytes[i]):
-owner.lsrk	177	1	<	<=	refused	1	for i in 0..<chain.len:
-owner.lsrk	179	1	false	true	refused	7	ok=false
-owner.lsrk	181	1	ok	false	refused	3	if ok:
+owner.lsrk	171	1	true	false	refused	4	var ok=true
+owner.lsrk	173	1	not text.push(bytes[i])	true	refused	5	if not text.push(bytes[i]):
+owner.lsrk	177	1	<	<=	refused	2	for i in 0..<chain.len:
+owner.lsrk	179	1	false	true	refused	11	ok=false
+owner.lsrk	181	1	ok	false	refused	5	if ok:
 owner.lsrk	183	1	id!=0xffffffff	false	refused	4	if id!=0xffffffff:
-owner.lsrk	190	1	fresh	true	refused	6	if fresh: messages.pop()
-owner.lsrk	190	1	fresh	false	refused	4	if fresh: messages.pop()
-owner.lsrk	194	1	id>=messages.len or w.len!=25	true	refused	3	if id>=messages.len or w.len!=25: return false
+owner.lsrk	190	1	fresh	true	refused	8	if fresh: messages.pop()
+owner.lsrk	190	1	fresh	false	refused	9	if fresh: messages.pop()
+owner.lsrk	194	1	id>=messages.len or w.len!=25	true	refused	4	if id>=messages.len or w.len!=25: return false
 owner.lsrk	196	1	not msg.live	false	refused	4	if not msg.live: return false
-owner.lsrk	196	1	not msg.live	true	refused	3	if not msg.live: return false
-owner.lsrk	196	1	not	(removed)	refused	3	if not msg.live: return false
-owner.lsrk	203	1	not	(removed)	refused	3	if not msg.live: return false
-owner.lsrk	206	1	bytes.len!=range.count or chain.len!=span.len	true	refused	5	if bytes.len!=range.count or chain.len!=span.len: return false
-owner.lsrk	206	1	!=	==	refused	3	if bytes.len!=range.count or chain.len!=span.len: return false
-owner.lsrk	207	1	<	<=	refused	1	for i in 0..<bytes.len: bytes[i]=text.at((range.start-%base_text)+i)
-owner.lsrk	220	1	range.start-%base_text!=skip_text or span.start-%base_layers!=skip_layers	false	refused	8	if range.start-%base_text!=skip_text or span.start-%base_layers!=skip_layers: return 0xffffffff
-owner.lsrk	220	1	!=	==	refused	3	if range.start-%base_text!=skip_text or span.start-%base_layers!=skip_layers: return 0xffffffff
-owner.lsrk	220	1	or	and	refused	5	if range.start-%base_text!=skip_text or span.start-%base_layers!=skip_layers: return 0xffffffff
-owner.lsrk	224	1	false	true	refused	3	msg.live=false
-owner.lsrk	227	1	and	or	refused	3	if skip_text!=0 and skip_text>=text.len-skip_text:
-owner.lsrk	232	1	!=	==	refused	3	if skip_layers!=0 and skip_layers>=layers.len-skip_layers:
-owner.lsrk	232	1	skip_layers!=0 and skip_layers>=layers.len-skip_layers	false	refused	3	if skip_layers!=0 and skip_layers>=layers.len-skip_layers:
-owner.lsrk	232	1	and	or	refused	2	if skip_layers!=0 and skip_layers>=layers.len-skip_layers:
-owner.lsrk	234	1	<	<=	refused	0	for i in 0..<skip_layers: layers.pop()
-owner.lsrk	246	1	false	true	refused	3	if dst.len!=2 or not have_identity: return false
-owner.lsrk	246	1	not	(removed)	refused	3	if dst.len!=2 or not have_identity: return false
+owner.lsrk	196	1	not msg.live	true	refused	8	if not msg.live: return false
+owner.lsrk	196	1	not	(removed)	refused	5	if not msg.live: return false
+owner.lsrk	203	1	not	(removed)	refused	4	if not msg.live: return false
+owner.lsrk	206	1	bytes.len!=range.count or chain.len!=span.len	true	refused	4	if bytes.len!=range.count or chain.len!=span.len: return false
+owner.lsrk	206	1	!=	==	refused	4	if bytes.len!=range.count or chain.len!=span.len: return false
+owner.lsrk	207	1	<	<=	refused	3	for i in 0..<bytes.len: bytes[i]=text.at((range.start-%base_text)+i)
+owner.lsrk	220	1	range.start-%base_text!=skip_text or span.start-%base_layers!=skip_layers	false	refused	7	if range.start-%base_text!=skip_text or span.start-%base_layers!=skip_layers: return 0xffffffff
+owner.lsrk	220	1	!=	==	refused	5	if range.start-%base_text!=skip_text or span.start-%base_layers!=skip_layers: return 0xffffffff
+owner.lsrk	220	1	or	and	refused	7	if range.start-%base_text!=skip_text or span.start-%base_layers!=skip_layers: return 0xffffffff
+owner.lsrk	224	1	false	true	refused	6	msg.live=false
+owner.lsrk	227	1	and	or	refused	4	if skip_text!=0 and skip_text>=text.len-skip_text:
+owner.lsrk	232	1	!=	==	refused	5	if skip_layers!=0 and skip_layers>=layers.len-skip_layers:
+owner.lsrk	232	1	skip_layers!=0 and skip_layers>=layers.len-skip_layers	false	refused	4	if skip_layers!=0 and skip_layers>=layers.len-skip_layers:
+owner.lsrk	232	1	and	or	refused	7	if skip_layers!=0 and skip_layers>=layers.len-skip_layers:
+owner.lsrk	234	1	<	<=	refused	2	for i in 0..<skip_layers: layers.pop()
+owner.lsrk	246	1	false	true	refused	7	if dst.len!=2 or not have_identity: return false
+owner.lsrk	246	1	not	(removed)	refused	5	if dst.len!=2 or not have_identity: return false

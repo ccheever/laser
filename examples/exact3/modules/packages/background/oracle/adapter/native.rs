@@ -52,7 +52,7 @@ pub struct AccountSchedule {
 pub struct NativeBackgroundHost {
     state: Vec<u8>,
     // Immutable public output loan. Never used as input to a transition.
-    published: Box<[(String, WakeOutcome)]>,
+    published: std::sync::OnceLock<Box<[(String, WakeOutcome)]>>,
 }
 
 fn project<T: serde::de::DeserializeOwned>(v: Json) -> T {
@@ -98,8 +98,8 @@ impl NativeBackgroundHost {
     fn apply(&mut self, cmd: &Json, c: Option<Json>) -> Json {
         let (next, answer) = invoke(&self.state, cmd, c);
         if !next.is_empty() {
-            let (start, end) = super::words(k::bg_history(&next, false).unwrap());
-            self.published = decode(&next[start..end]);
+            // Defer the typed projection until a caller actually borrows it.
+            self.published.take();
             self.state = next;
         }
         answer
@@ -112,7 +112,7 @@ impl NativeBackgroundHost {
     pub fn new(session_id: u64, generation: u64, budget: HeadlessWakeBudget) -> Self {
         let mut h = Self {
             state: vec![],
-            published: Box::default(),
+            published: Default::default(),
         };
         h.apply(
             &json!([
@@ -160,7 +160,11 @@ impl NativeBackgroundHost {
     }
     pub fn wake_history(&self) -> &[(String, WakeOutcome)] {
         let (start, end) = super::words(k::bg_history(&self.state, true).unwrap());
-        &self.published[start..end]
+        let rows = self.published.get_or_init(|| {
+            let (a, b) = super::words(k::bg_history(&self.state, false).unwrap());
+            decode(&self.state[a..b])
+        });
+        &rows[start..end]
     }
     pub fn run_headless_wake(
         &mut self,

@@ -1,0 +1,25 @@
+file	line	class	was	became	result	seconds	source
+editing/selected_site.lsrk	19	1	<	<=	refused	3	if row.len!=21 or result.len<4 or op>5: return -7
+editing/selected_site.lsrk	19	1	>	>=	refused	2	if row.len!=21 or result.len<4 or op>5: return -7
+editing/selected_site.lsrk	24	1	op==1	false	refused	3	if op==1: return 2
+editing/selected_site.lsrk	32	1	row[16]==0	false	refused	2	if row[16]==0: return -3
+editing/selected_site.lsrk	32	1	==	!=	refused	3	if row[16]==0: return -3
+editing/selected_site.lsrk	34	1	and	or	refused	3	if op==4 and row[9]==0 and row[14]!=0: return 5
+editing/selected_site.lsrk	34	1	==	!=	refused	2	if op==4 and row[9]==0 and row[14]!=0: return 5
+editing/selected_site.lsrk	64	1	code== -3	false	refused	2	else if code== -3:
+editing/selected_site.lsrk	66	1	code== -4	true	refused	2	else if code== -4:
+editing/selected_site.lsrk	70	1	code== -6	false	refused	2	else if code== -6:
+editing/selected_site.lsrk	70	1	==	!=	refused	2	else if code== -6:
+editing/selected_site.lsrk	74	1	n==4294967295	true	refused	2	if n==4294967295: return -1
+editing/selected_site.lsrk	75	1	==	!=	refused	2	if code==6: return as_i64(n)
+editing/selected_site.lsrk	76	1	code== -6 or code== -2	true	refused	2	if code== -6 or code== -2: return 17179869184+as_i64(n)
+editing/selected_site.lsrk	76	1	==	!=	refused	3	if code== -6 or code== -2: return 17179869184+as_i64(n)
+editing/selected_site.lsrk	76	1	==	!=	refused	2	if code== -6 or code== -2: return 17179869184+as_i64(n)
+editing/selected_site.lsrk	86	1	refs.len!=8	true	refused	2	if refs.len!=8: return false
+editing/selected_site.lsrk	94	1	i==3 or i==5	true	refused	2	if i==3 or i==5:
+editing/selected_site.lsrk	97	1	false	true	refused	2	if packet.len-at<4: return false
+editing/selected_site.lsrk	102	1	size>packet.len-at	false	refused	3	if size>packet.len-at: return false
+editing/selected_site.lsrk	107	1	==	!=	refused	2	if ranks[j]!=0 and sizes[j]==size and packet.eq_at(offsets[j],key):
+editing/selected_site.lsrk	114	1	false	true	refused	2	if at!=packet.len: return false
+editing/selected_site.lsrk	114	1	!=	==	refused	3	if at!=packet.len: return false
+editing/selected_site.lsrk	114	1	at!=packet.len	true	refused	2	if at!=packet.len: return false

@@ -16,6 +16,8 @@ fn main() {
     assert_eq!(work, [0; 15]);
     assert_eq!(gc_frames_pair(u32::MAX, 0, 0, b"same", 0, 0, b"same").unwrap(), 2);
     assert_eq!(gc_frames_pair(u32::MAX, 1, 0, b"same", 0, 0, b"same").unwrap(), 3);
+    assert!(gc_frames_outside_due(2,7,5).unwrap());
+    assert_eq!(gc_frames_piece(7,7,3,3,0,b"sky",b"sky",&mut [0]).unwrap(),2);
     let first=gc_frames_cleanup(0,0,1,true,true,false,true,false,false).unwrap();
     assert_eq!((first.action, first.index),(1,0));
     let mut ids=[9,2,9];

@@ -36,4 +36,5 @@ pub fn web_mutation_error(code: i64, edit dst: Slice[u8]) -> i64:
 	if code== -43: return web_mutation_put(edit dst:, pos: 0, text: b"event attachment needs exactly one \"/*request.send*/\" hook; restore the DOM attachment seam")
 	if code== -44: return web_mutation_put(edit dst:, pos: 0, text: b"event attachment needs exactly one \"/*request.decode*/\" hook; restore the DOM attachment seam")
 	if code== -45: return web_mutation_put(edit dst:, pos: 0, text: b"Restore both request retirement hooks")
+	if code== -46: return web_mutation_put(edit dst:, pos: 0, text: b"Mutation write index unavailable")
 	return -3

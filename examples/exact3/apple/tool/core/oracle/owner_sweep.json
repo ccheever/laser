@@ -1,0 +1,429 @@
+{
+  "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "command": [
+    "kmutate",
+    "owner.lsrk",
+    "--root",
+    ".",
+    "--max",
+    "40",
+    "--jobs",
+    "2",
+    "--seed",
+    "11",
+    "--fast",
+    "if [ -n \"${LANE_ROOT:-}\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; python3 -B driver.py fixed",
+    "--run",
+    "if [ -n \"${LANE_ROOT:-}\" ]; then . \"$LANE_ROOT/lane-env.sh\"; fi; python3 -B driver.py full"
+  ],
+  "hashes": {
+    "prefix": "67c331f8f3dbd1427214545333d5f981797facddd1254ee29ce37d2f2a0ecd4f",
+    "source": "93d87b576ef96c0e758a5245fae23766d8b4cf16a87e0b5f42f9d3cd2c95b40a",
+    "fast": "22dbeb1eebaca3d872f118d652b8cb2e1323f119e267846dbfe6e5e88283ad80",
+    "full": "c3c631c9e2a2cb727e606f03c167e9c2af64d85ff51b18dd72a2e3793e3852bf",
+    "driver": "4a2da9000bef3accd2a4597216f6ed677062f5612b934e8db45abb365bcd2b14",
+    "types": "fd66dad91ea222aba74a268de0f6be704ebb642e9779f2c43ee2dd9ca090baa4"
+  },
+  "rows": [
+    {
+      "file": "owner.lsrk",
+      "line": "6",
+      "class": "1",
+      "was": ">=",
+      "became": ">",
+      "result": "refused",
+      "seconds": "4",
+      "source": "requires rows.len>=1"
+    },
+    {
+      "file": "owner.lsrk",
+      "line": "11",
+      "class": "1",
+      "was": "menus",
+      "became": "true",
+      "result": "refused",
+      "seconds": "4",
+      "source": "if menus: rows[0].bar_menus=1"
+    },
+    {
+      "file": "owner.lsrk",
+      "line": "12",
+      "class": "1",
+      "was": "date",
+      "became": "true",
+      "result": "refused",
+      "seconds": "5",
+      "source": "if date: rows[0].date_picker=1"
+    },
+    {
+      "file": "owner.lsrk",
+      "line": "13",
+      "class": "1",
+      "was": "linked",
+      "became": "true",
+      "result": "refused",
+      "seconds": "3",
+      "source": "if linked: rows[0].links=0"
+    },
+    {
+      "file": "owner.lsrk",
+      "line": "23",
+      "class": "1",
+      "was": "!=",
+      "became": "==",
+      "result": "refused",
+      "seconds": "5",
+      "source": "if rows[0].links!=0xffffffff: bits=bits|32768"
+    },
+    {
+      "file": "owner.lsrk",
+      "line": "23",
+      "class": "1",
+      "was": "rows[0].links!=0xffffffff",
+      "became": "true",
+      "result": "refused",
+      "seconds": "4",
+      "source": "if rows[0].links!=0xffffffff: bits=bits|32768"
+    },
+    {
+      "file": "owner.lsrk",
+      "line": "29",
+      "class": "1",
+      "was": ">=",
+      "became": ">",
+      "result": "refused",
+      "seconds": "4",
+      "source": "requires cell.len>=1"
+    },
+    {
+      "file": "owner.lsrk",
+      "line": "31",
+      "class": "1",
+      "was": "op<4",
+      "became": "true",
+      "result": "refused",
+      "seconds": "4",
+      "source": "if op<4:"
+    },
+    {
+      "file": "owner.lsrk",
+      "line": "31",
+      "class": "1",
+      "was": "op<4",
+      "became": "false",
+      "result": "refused",
+      "seconds": "4",
+      "source": "if op<4:"
+    },
+    {
+      "file": "owner.lsrk",
+      "line": "33",
+      "class": "1",
+      "was": "cell[0]!=state",
+      "became": "true",
+      "result": "refused",
+      "seconds": "4",
+      "source": "if cell[0]!=state: return 1"
+    },
+    {
+      "file": "owner.lsrk",
+      "line": "33",
+      "class": "1",
+      "was": "!=",
+      "became": "==",
+      "result": "refused",
+      "seconds": "4",
+      "source": "if cell[0]!=state: return 1"
+    },
+    {
+      "file": "owner.lsrk",
+      "line": "36",
+      "class": "1",
+      "was": "==",
+      "became": "!=",
+      "result": "refused",
+      "seconds": "4",
+      "source": "if op==4: result=at_core_providers(state:, local: a or b, standalone: c, clipboard: clip)"
+    },
+    {
+      "file": "owner.lsrk",
+      "line": "37",
+      "class": "1",
+      "was": "==",
+      "became": "!=",
+      "result": "refused",
+      "seconds": "4",
+      "source": "else if op==5: result=at_core_haptics(state:, required: a, resident: b, delivered: c, worker: d)"
+    },
+    {
+      "file": "owner.lsrk",
+      "line": "37",
+      "class": "1",
+      "was": "op==5",
+      "became": "false",
+      "result": "refused",
+      "seconds": "4",
+      "source": "else if op==5: result=at_core_haptics(state:, required: a, resident: b, delivered: c, worker: d)"
+    },
+    {
+      "file": "owner.lsrk",
+      "line": "38",
+      "class": "1",
+      "was": "op==6",
+      "became": "true",
+      "result": "refused",
+      "seconds": "4",
+      "source": "else if op==6: result=at_core_register(state:, images: a, select_control: b, reusable: c)"
+    },
+    {
+      "file": "owner.lsrk",
+      "line": "45",
+      "class": "1",
+      "was": "cell.len==0",
+      "became": "true",
+      "result": "refused",
+      "seconds": "4",
+      "source": "if cell.len==0: return 0xffffffff"
+    },
+    {
+      "file": "owner.lsrk",
+      "line": "45",
+      "class": "1",
+      "was": "cell.len==0",
+      "became": "false",
+      "result": "SURVIVED",
+      "seconds": "11",
+      "source": "if cell.len==0: return 0xffffffff"
+    },
+    {
+      "file": "owner.lsrk",
+      "line": "45",
+      "class": "1",
+      "was": "==",
+      "became": "!=",
+      "result": "refused",
+      "seconds": "4",
+      "source": "if cell.len==0: return 0xffffffff"
+    },
+    {
+      "file": "owner.lsrk",
+      "line": "51",
+      "class": "1",
+      "was": "at_core_admit(catalogue:, piece:)==0",
+      "became": "false",
+      "result": "refused",
+      "seconds": "4",
+      "source": "if at_core_admit(catalogue:, piece:)==0: return 0"
+    },
+    {
+      "file": "owner.lsrk",
+      "line": "51",
+      "class": "1",
+      "was": "at_core_admit(catalogue:, piece:)==0",
+      "became": "true",
+      "result": "refused",
+      "seconds": "5",
+      "source": "if at_core_admit(catalogue:, piece:)==0: return 0"
+    },
+    {
+      "file": "owner.lsrk",
+      "line": "51",
+      "class": "1",
+      "was": "==",
+      "became": "!=",
+      "result": "refused",
+      "seconds": "4",
+      "source": "if at_core_admit(catalogue:, piece:)==0: return 0"
+    },
+    {
+      "file": "owner.lsrk",
+      "line": "68",
+      "class": "1",
+      "was": "job.len<3",
+      "became": "true",
+      "result": "refused",
+      "seconds": "4",
+      "source": "if job.len<3: return 0"
+    },
+    {
+      "file": "owner.lsrk",
+      "line": "68",
+      "class": "1",
+      "was": "<",
+      "became": "<=",
+      "result": "refused",
+      "seconds": "5",
+      "source": "if job.len<3: return 0"
+    },
+    {
+      "file": "owner.lsrk",
+      "line": "72",
+      "class": "1",
+      "was": "n==0",
+      "became": "false",
+      "result": "refused",
+      "seconds": "4",
+      "source": "if n==0: return 0"
+    },
+    {
+      "file": "owner.lsrk",
+      "line": "74",
+      "class": "1",
+      "was": "or",
+      "became": "and",
+      "result": "refused",
+      "seconds": "4",
+      "source": "if request!=4 and (opts.reference==0 or request>=6):"
+    },
+    {
+      "file": "owner.lsrk",
+      "line": "74",
+      "class": "1",
+      "was": ">=",
+      "became": ">",
+      "result": "refused",
+      "seconds": "4",
+      "source": "if request!=4 and (opts.reference==0 or request>=6):"
+    },
+    {
+      "file": "owner.lsrk",
+      "line": "74",
+      "class": "1",
+      "was": "and",
+      "became": "or",
+      "result": "refused",
+      "seconds": "4",
+      "source": "if request!=4 and (opts.reference==0 or request>=6):"
+    },
+    {
+      "file": "owner.lsrk",
+      "line": "74",
+      "class": "1",
+      "was": "request!=4 and (opts.reference==0 or request>=6)",
+      "became": "false",
+      "result": "refused",
+      "seconds": "4",
+      "source": "if request!=4 and (opts.reference==0 or request>=6):"
+    },
+    {
+      "file": "owner.lsrk",
+      "line": "76",
+      "class": "1",
+      "was": "root.len!=0 and root[root.len-1]!=47",
+      "became": "false",
+      "result": "refused",
+      "seconds": "4",
+      "source": "if root.len!=0 and root[root.len-1]!=47: extra+=1"
+    },
+    {
+      "file": "owner.lsrk",
+      "line": "76",
+      "class": "1",
+      "was": "root.len!=0 and root[root.len-1]!=47",
+      "became": "true",
+      "result": "refused",
+      "seconds": "4",
+      "source": "if root.len!=0 and root[root.len-1]!=47: extra+=1"
+    },
+    {
+      "file": "owner.lsrk",
+      "line": "76",
+      "class": "1",
+      "was": "!=",
+      "became": "==",
+      "result": "refused",
+      "seconds": "4",
+      "source": "if root.len!=0 and root[root.len-1]!=47: extra+=1"
+    },
+    {
+      "file": "owner.lsrk",
+      "line": "77",
+      "class": "1",
+      "was": "<",
+      "became": "<=",
+      "result": "SURVIVED",
+      "seconds": "10",
+      "source": "if n<0: return n-extra"
+    },
+    {
+      "file": "owner.lsrk",
+      "line": "78",
+      "class": "1",
+      "was": ">",
+      "became": ">=",
+      "result": "refused",
+      "seconds": "3",
+      "source": "if n+extra>as_i64(dst.len): return -(n+extra)"
+    },
+    {
+      "file": "owner.lsrk",
+      "line": "78",
+      "class": "1",
+      "was": "n+extra>as_i64(dst.len)",
+      "became": "false",
+      "result": "refused",
+      "seconds": "4",
+      "source": "if n+extra>as_i64(dst.len): return -(n+extra)"
+    },
+    {
+      "file": "owner.lsrk",
+      "line": "79",
+      "class": "1",
+      "was": "!=",
+      "became": "==",
+      "result": "refused",
+      "seconds": "4",
+      "source": "if extra!=0:"
+    },
+    {
+      "file": "owner.lsrk",
+      "line": "79",
+      "class": "1",
+      "was": "extra!=0",
+      "became": "true",
+      "result": "refused",
+      "seconds": "4",
+      "source": "if extra!=0:"
+    },
+    {
+      "file": "owner.lsrk",
+      "line": "87",
+      "class": "1",
+      "was": "!=",
+      "became": "==",
+      "result": "refused",
+      "seconds": "5",
+      "source": "if extra!=as_i64(root.len): at_core_put(edit w:, edit dst:, s: b\"/\")"
+    },
+    {
+      "file": "owner.lsrk",
+      "line": "87",
+      "class": "1",
+      "was": "extra!=as_i64(root.len)",
+      "became": "true",
+      "result": "SURVIVED",
+      "seconds": "11",
+      "source": "if extra!=as_i64(root.len): at_core_put(edit w:, edit dst:, s: b\"/\")"
+    },
+    {
+      "file": "owner.lsrk",
+      "line": "90",
+      "class": "1",
+      "was": "task[1]>=2",
+      "became": "true",
+      "result": "refused",
+      "seconds": "3",
+      "source": "if task[1]>=2: opts=AtOptions(simulator: 0, development: at_core_bit(bits: task[0], i: 5), reference: 0)"
+    },
+    {
+      "file": "owner.lsrk",
+      "line": "90",
+      "class": "1",
+      "was": ">=",
+      "became": ">",
+      "result": "refused",
+      "seconds": "6",
+      "source": "if task[1]>=2: opts=AtOptions(simulator: 0, development: at_core_bit(bits: task[0], i: 5), reference: 0)"
+    }
+  ]
+}

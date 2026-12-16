@@ -9,6 +9,10 @@ rust=Path(env.get('RUST_TREE','.')).resolve()
 crate=rust/'toolchain/web-bake'
 laser=env['LASER']
 mode=sys.argv[1:] or ['check']
+# The check writes no tracked file while it runs. `record` copies the
+# finished evidence (and bench.csv) into the crate after every stage passed.
+record='record' in mode
+mode=[m for m in mode if m!='record'] or ['check']
 evidence=dict(host=platform.system()+' '+platform.machine(),compiler=env['K_PIN'],
               rust_pin=env['EXACT3_PIN'],commands=[],lean={},tests={},mutations=[])
 os.chdir(work)
@@ -319,7 +323,8 @@ if mode==['bench']:
     Path('bench.rs').write_bytes((oracle/'bench.rs').read_bytes())
     compile_rs('bench','bench.rs','exact_web_bake serde_json',['-O','-L.','-lstatic=wb'])
     log=run(2,'./bench')
-    (root/'bench.csv').write_text('pair,rust_ns,k_ns,length,rust_buffer,k_buffer\n'+log)
+    Path('bench.csv').write_text('pair,rust_ns,k_ns,length,rust_buffer,k_buffer\n'+log)
+    if record: (root/'bench.csv').write_bytes(Path('bench.csv').read_bytes())
     print(log)
     sys.exit()
 names_table()
@@ -356,6 +361,50 @@ for files,key in [(['main','selection'],'cli_bypasses_refused'),(['lib'],'bypass
     used=set(re.findall(r'k::wb_(\w+)', ''.join((oracle/'adapter'/(f+'.rs')).read_text() for f in files)))
     assert set(evidence[key])==used,used.symmetric_difference(evidence[key])
 guest_probe()
+def entry_controls(files,pattern,refused,group):
+    # R9 per entry: every function of the adapter that reaches K calls a
+    # binding no other entry calls, and skipping that binding failed the
+    # probe above. An entry that called K and then returned Rust's answer
+    # would leave the probe's output unchanged under that skip, so the
+    # check refuses it for each entry, not only for one.
+    src=''.join((oracle/'adapter'/(f+'.rs')).read_text() for f in files)
+    calls={}
+    for part in re.split(r'\n(?=\s*(?:pub )?(?:unsafe )?(?:extern "C" )?fn \w+)',src):
+        m=re.match(r'\s*(?:pub )?(?:unsafe )?(?:extern "C" )?fn (\w+)',part)
+        if m and not m[1].startswith('laser_wb_'):
+            used=set(re.findall(pattern,part))
+            if used: calls[m[1]]=used
+    count={}
+    for used in calls.values():
+        for b in used: count[b]=count.get(b,0)+1
+    for name,used in calls.items():
+        assert any(count[b]==1 and b in refused for b in used),(group,name,used)
+    evidence.setdefault('adapter_entries',{})[group]=dict(entries=len(calls),refused=len(calls))
+entry_controls(['lib'],r'k::wb_(\w+)',evidence['bypasses_refused'],'library')
+entry_controls(['main','selection'],r'k::wb_(\w+)',evidence['cli_bypasses_refused'],'cli')
+entry_controls(['guest'],r'laser_wb_(\w+)\(',evidence['guest_bypasses_refused'],'guest')
 replay('cli',cli,[('if code==19: return wb_put','if code==29: return wb_put'),('if step==2 and not trace','if step==2 and trace'),('if mode==0: return 1','if mode==0: return 2'),('if len>input.len-15','if len>=input.len-15'),('if fallback!=1','if fallback==1'),('if step==6 and packed','if step==5 and packed'),('dst[1]=as_u8(payload)','dst[1]=0')])
 integrated()
-(root/'evidence.json').write_text(json.dumps(evidence,indent=2)+'\n')
+def sweep_status():
+    # A recorded kmutate result counts while the inputs it was computed on
+    # are unchanged (oracle/sweep_hash.py); the check does not rerun it.
+    from sweep_hash import record
+    status={}
+    for tsv in sorted((root/'oracle/sweeps').glob('*.tsv')):
+        rows=[line.split('\t') for line in tsv.read_text().splitlines()[1:]]
+        row=dict(seeded=len(rows),refused=sum(r[5]=='refused' for r in rows),
+                 survived=sum(r[5]=='SURVIVED' for r in rows))
+        side=tsv.with_suffix('.json')
+        if side.exists():
+            rec=json.loads(side.read_text())
+            row.update(pin=rec['pin'],current=record(tsv.stem,rec['group'],root)['sha256']==rec['sha256'])
+        else:
+            row.update(pin=None,current=False)
+        status[tsv.stem]=row
+    evidence['sweeps']=status
+    print('sweeps current:',sorted(k for k,v in status.items() if v['current']),flush=True)
+    print('sweeps stale or unhashed:',sorted(k for k,v in status.items() if not v['current']),flush=True)
+sweep_status()
+Path('evidence.json').write_text(json.dumps(evidence,indent=2)+'\n')
+print('evidence:',work/'evidence.json',flush=True)
+if record: (root/'evidence.json').write_bytes(Path('evidence.json').read_bytes())

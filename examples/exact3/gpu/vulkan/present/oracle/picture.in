@@ -1,0 +1,64 @@
+#[test]
+fn picture_credits() {
+    use ash::vk::Handle as _;
+    use ffi::Point;
+    for case in 0..16 {
+        let mut d=VulkanDevice::new();
+        on(&mut d,3);
+        let image=case%3;
+        if case>=7 {
+            d.cx.ledger.borrow_mut().next_image=Some(image);
+            d.show(3).unwrap();
+            d.completed=0;
+        }
+        if case==8 || case==9 {d.picture(3,99).unwrap();}
+        let s=d.surfaces.get_mut(&3).unwrap();
+        if case==1 {s.status=SurfaceStatus::Lost;}
+        if matches!(case,2|3|9|10|11) {s.read=Some(u64::MAX-9);}
+        let c=s.chain.as_mut().unwrap();
+        c.readable=case!=2 && case!=4;
+        if case==6 {c.images[image as usize].view=Some(d.cx.color_view(c.images[image as usize].raw,vk::Format::B8G8R8A8_UNORM).unwrap());}
+        d.cx.trace.borrow_mut().read_surface=matches!(case,3|4|5|9);
+        let mut q=vec![3,17,c.chain.handle().as_raw(),c.images.len() as u64,
+            c.pending.is_some() as u64,c.pending.map_or(0,|p|p.0 as u64),c.pending.map_or(0,|p|p.1 as u64),
+            (case>=7) as u64,image as u64,(case==12) as u64,matches!(case,10|11) as u64,
+            s.status as u64,s.read.is_some() as u64,s.read.unwrap_or(0),d.cx.trace.borrow().read_surface as u64,
+            c.readable as u64,c.format as u64,c.extent.width as u64,c.extent.height as u64,c.rotation as u64];
+        for slot in &c.slots {q.push(slot.semaphore.raw.as_raw());}
+        for img in &c.images {
+            q.extend([img.raw.as_raw(),img.view.as_ref().map_or(0,|v|v.raw.as_raw()),
+                img.finished.raw.as_raw(),img.fence_pending as u64]);
+        }
+        let p=q.len();
+        q.resize(p+12,0);
+        d.cx.ledger.borrow_mut().next_image=Some(image);
+        d.cx.ledger.borrow_mut().armed=match case {
+            10=>Some((Point::WaitPresent,R::ERROR_OUT_OF_HOST_MEMORY)),
+            11=>Some((Point::ResetWsi,R::ERROR_OUT_OF_DEVICE_MEMORY)),
+            12=>Some((Point::Acquire,R::SUBOPTIMAL_KHR)),
+            _=>None,
+        };
+        let mut a=q.clone();
+        let status=match d.picture(3,17) {
+            Ok(pic)=>{
+                if let Some((_,extent,format))=pic.readback {
+                    assert_eq!((extent,format),(pic.extent,pic.format));
+                }
+                a[p..].copy_from_slice(&[pic.image.as_raw(),pic.view.map_or(0,|v|v.as_raw()),pic.index as u64,
+                    pic.wait.as_raw(),pic.signal.as_raw(),pic.command as u64,pic.format as u64,pic.extent.width as u64,
+                    pic.extent.height as u64,pic.rotation as u64,pic.readback.is_some() as u64,
+                    pic.readback.map_or(0,|r|r.0)]);
+                0
+            }
+            Err(("present",_))=>2,Err(("read",_))=>5,Err(("present fence",_))=>6,_=>unreachable!()
+        };
+        let s=&d.surfaces[&3];
+        let c=s.chain.as_ref().unwrap();
+        a[4]=c.pending.is_some() as u64;
+        if let Some((slot,index))=c.pending {a[5]=slot as u64;a[6]=index as u64;}
+        a[11]=s.status as u64;
+        a[12]=s.read.is_some() as u64;a[13]=s.read.unwrap_or(0);
+        for (i,img) in c.images.iter().enumerate() {a[26+4*i]=img.fence_pending as u64;}
+        compare!(gv_present_picture,q,a,status);
+    }
+}

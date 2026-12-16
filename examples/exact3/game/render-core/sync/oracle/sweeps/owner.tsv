@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+owner.lsrk	3	3	0	1	refused	2	hooks: RcPassHooks=RcPassHooks(post: 0,layers: 0)
+owner.lsrk	6	3	0	1	refused	2	counts: RcSyncCounts=RcSyncCounts(total: 0,free: 0)
+owner.lsrk	8	3	0	1	refused	2	pool: GcPayloadPool=GcPayloadPool(used: 0,limit: 4294967295)
+owner.lsrk	8	3	4294967295	4294967296	refused	0	pool: GcPayloadPool=GcPayloadPool(used: 0,limit: 4294967295)
+owner.lsrk	38	1	rc_sync_entity(slot)	false	refused	2	if rc_sync_entity(slot): return rc_sync_read_pose(rows: entities,index: rc_sync_index(slot),edit dst:)
+owner.lsrk	38	1	rc_sync_entity(slot)	true	refused	2	if rc_sync_entity(slot): return rc_sync_read_pose(rows: entities,index: rc_sync_index(slot),edit dst:)
+owner.lsrk	43	1	rc_sync_entity(slot)	false	refused	2	if rc_sync_entity(slot): return rc_sync_write(edit rows: entities,index: rc_sync_index(slot),pose:)
+owner.lsrk	43	1	rc_sync_entity(slot)	true	refused	2	if rc_sync_entity(slot): return rc_sync_write(edit rows: entities,index: rc_sync_index(slot),pose:)
+owner.lsrk	47	1	rc_sync_entity(slot)	true	refused	2	if rc_sync_entity(slot): return rc_sync_headers(rows: entities,index: rc_sync_index(slot),edit dst:)
+owner.lsrk	47	1	rc_sync_entity(slot)	false	refused	2	if rc_sync_entity(slot): return rc_sync_headers(rows: entities,index: rc_sync_index(slot),edit dst:)
+owner.lsrk	65	1	rc_sync_entity(slot)	false	refused	2	if rc_sync_entity(slot):
+owner.lsrk	65	1	rc_sync_entity(slot)	true	refused	2	if rc_sync_entity(slot):
+owner.lsrk	80	1	all	false	refused	2	if all:
+owner.lsrk	80	1	all	true	refused	2	if all:
+owner.lsrk	82	3	4294967296	4294967297	SURVIVED	3	last=4294967296
+owner.lsrk	83	1	false	true	refused	2	let start=rc_sync_bound(moves:,count: queued,producer:,scope: first,upper: false)
+owner.lsrk	84	1	true	false	refused	4	let end=rc_sync_bound(moves:,count: queued,producer:,scope: last,upper: true)
+owner.lsrk	85	2	<<	>>	refused	2	return (as_u64(end)<<32)|as_u64(start)
+owner.lsrk	85	2	|	&	refused	1	return (as_u64(end)<<32)|as_u64(start)
+owner.lsrk	92	1	>=	>	refused	2	if index>=queued: return false
+owner.lsrk	92	1	false	true	refused	2	if index>=queued: return false
+owner.lsrk	92	1	index>=queued	false	refused	2	if index>=queued: return false
+owner.lsrk	92	1	index>=queued	true	refused	2	if index>=queued: return false
+owner.lsrk	94	1	row.owner.tag!=2	false	SURVIVED	2	if row.owner.tag!=2: return false
+owner.lsrk	94	1	row.owner.tag!=2	true	refused	2	if row.owner.tag!=2: return false
+owner.lsrk	94	1	!=	==	refused	2	if row.owner.tag!=2: return false
+owner.lsrk	94	1	false	true	refused	2	if row.owner.tag!=2: return false
+owner.lsrk	94	3	2	1	refused	2	if row.owner.tag!=2: return false
+owner.lsrk	103	1	instance	true	refused	2	if instance:
+owner.lsrk	103	1	instance	false	refused	2	if instance:
+owner.lsrk	108	2	+	-	refused	1	return as_u64(ne)+as_u64(ni)
+owner.lsrk	115	1	index<as_u64(ne) or index-as_u64(ne)>=as_u64(ni)	true	refused	2	if index<as_u64(ne) or index-as_u64(ne)>=as_u64(ni): return false
+owner.lsrk	115	1	index<as_u64(ne) or index-as_u64(ne)>=as_u64(ni)	false	refused	2	if index<as_u64(ne) or index-as_u64(ne)>=as_u64(ni): return false
+owner.lsrk	115	1	false	true	refused	4	if index<as_u64(ne) or index-as_u64(ne)>=as_u64(ni): return false
+owner.lsrk	115	1	<	<=	refused	2	if index<as_u64(ne) or index-as_u64(ne)>=as_u64(ni): return false
+owner.lsrk	115	1	>=	>	refused	2	if index<as_u64(ne) or index-as_u64(ne)>=as_u64(ni): return false
+owner.lsrk	115	1	or	and	refused	1	if index<as_u64(ne) or index-as_u64(ne)>=as_u64(ni): return false
+owner.lsrk	115	2	-	+	refused	2	if index<as_u64(ne) or index-as_u64(ne)>=as_u64(ni): return false
+owner.lsrk	116	2	-	+	refused	1	let row=known_instances.at(as_u32(index-as_u64(ne)))
+owner.lsrk	120	2	-	+	refused	1	return pool.limit-pool.used

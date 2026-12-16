@@ -1,3 +1,91 @@
+# Third audit response
+
+The reviewer confirmed the two source files at rung 3 and found an
+untested wake-budget boundary. All 122 independent parity probes matched
+the original implementation. F1 required a witness for a faulty program.
+The ordinary wake decision was already correct.
+
+## F1 and mutant A
+
+The last finite budget now has its own two Rust host traces. Each creates
+a host with ten item slots, registers task t and requests three items with
+no interruption. Each also reads back history. The adjacent unlimited
+budget runs the same pair independently.
+
+| Duration limit | Cost | Rust and K outcome | Drained | Remaining |
+|---|---|---|---:|---:|
+| u64::MAX − 1 | u64::MAX | BudgetExhausted | 0 | 3 |
+| u64::MAX − 1 | (u64::MAX − 1) / 2 | BudgetExhausted | 2 | 1 |
+| u64::MAX | u64::MAX | Drained | 3 | 0 |
+| u64::MAX | (u64::MAX − 1) / 2 | Drained | 3 | 0 |
+
+[The Rust generator](oracle/vectors.rs) records these in zero-based
+rows 170–173 of [the fixtures](oracle/vectors.jsonl).
+[Targeted checks](oracle/mutations.py) 165–168 independently move the
+cutoff down by one and insert the reviewer's override after the quotient
+calculation. Both edits must fail with each cost. Checks 169–170 also
+require that charging the unlimited budget by division fails. The
+three-arm runner requires complete reports with named failed tests.
+A compile rejection or hash mismatch cannot satisfy those checks.
+
+## Mutant B and combining marks
+
+Rows 174–177 compare the settled reply directly with Rust Debug output
+for empty code, empty message, combining acute marks after base characters
+and ordinary one-byte strings. The public host typically supplies nonempty
+diagnostics. The direct entry still has to support empty fields. Seeds
+171–174 change those length guards and escaping decisions. Each must
+fail its assigned witness. The ordinary replay includes wasm32.
+
+## Additional observations
+
+- [The join](order) imports four base providers and grants/text. The
+  other 108 vendored K files are snapshots of dependencies. They are
+  excluded from all compiled and tested counts. The base check compares
+  content with the newest snapshot. The detached archive uses committed
+  hashes. Snapshot 007 matched all four files.
+- The adapter now decodes the typed history only on first borrow after a
+  revision change. K selects the bytes and live rows. The growth check
+  requires zero history calls during 1,500 registrations. Rewriting
+  flat K state still gives quadratic aggregate work for those insertions.
+- The earlier redirect packer could panic when a length did not fit.
+  Checked arithmetic now selects a streaming K parser for oversized
+  fields or aggregates. Every single hop uses the same path. Tests
+  compare small varying loans against Rust on every Unicode scalar,
+  exercise 64 KiB boundaries and check arithmetic through usize::MAX.
+  Long registration IDs use scalar-aligned parts. Long field names
+  need only a prefix longer than every K descriptor. Host and reducer
+  JSON snapshots, commands and replies still need contiguous ABI buffers.
+  No actual 4 GiB allocation or larger nested snapshot was tested.
+- The adapter check derives 34 entries from the implementation and its
+  trait descriptors. Each probe compares the reference and adapter,
+  rejects the original Rust implementation in the measured slot for
+  missing K use and separately suppresses K results within that call.
+  The full vector trace also substitutes the original Rust validator.
+- The reviewer's macOS run confirmed the Swift typecheck in tests.rs.
+  [The integration driver](oracle/integration.py) now invokes both
+  ignored tests in swift_tests.rs on Darwin. This Linux host lacks
+  xcrun and Xcode. Those 541 lines remain untouched at rung 0.
+
+## Third review verification
+
+[The complete run](evidence.json) passed on Linux with compiler
+3214567e. Each of three arms passed 499 cases. All 189 targeted
+mutations were refused. The generated comparison matched 15,568,896
+results. The unmodified suites passed 9 package and 41 registry tests.
+There were 23 registry ignores. The two macOS probes were unavailable.
+The traced adapter matched 178 vectors and reached 74 K bodies and
+13 direct bindings. All individual skips were detected.
+
+[The fresh sample](oracle/audit3-automatic.tsv) refused 118 of 120 edits
+immediately. The surviving scheme deletion had left short invalid URLs
+invalid. A new witness compares abcd://X with http://X using a matching
+HTTP grant. It refused the changed program in Wasm and the targeted run.
+At native line 204 changing the second strict comparison to inclusive
+only assigns count to itself on equality. This survivor is recorded
+in [the equivalence list](mutation-survivors.tsv). See [the study](research.md#latest-checks)
+for the separate repository checks and wrapper timeout.
+
 # Second audit response
 
 The second review verified all five earlier fixes. It found no output

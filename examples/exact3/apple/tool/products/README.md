@@ -99,6 +99,26 @@ Rust work, particularly compilation, plan analysis, provider selection,
 Swift source and header assembly, file staging, the original link and
 stamp child implementations, and ownership after input transfer.
 
+## Feature lattice
+
+features.lsrk owns build.rs from the vector bake through every_row:
+56 derived flags, which provider is asked and with which arguments, the
+order of every request (including Rust's short-circuit and `|=`
+evaluation) and the order of the Swift sources. `at_products_features`
+replays the lattice over the answers the caller has so far. It returns
+the script length, a status (done, need an answer, provider failure or
+the sharing refusal) and the request count, with the (id, args) pairs
+in `requests`. The caller performs the last request once, keeps the
+typed result (hosts, owner policy, image events, dialog entries, the
+refusal text and any pushed paths) and appends one answer word. A
+provider failure sets bit 31. The script lists `apple/...` sources, `@qN`
+for the paths request N pushed, and `@eB` or `@vB` for the editor and
+event source writers with three argument bits. Flags publish only on
+status 0. A short script window returns the negative required size.
+The request ids are the 50 predicate and provider calls numbered in
+oracle/features.rs. Rust still owns those provider bodies, the typed
+values they return and the plan they read.
+
 The low two bits of at_products_output choose the named product (0),
 the resident output (1) or the compile matrix child (2). Bit 2 requests
 the matrix for the Swift cache. Bit 3 replaces the selected output
@@ -124,7 +144,7 @@ manifest loan.
   produced joined.json. The group checker separately builds the smaller
   provider set used at runtime. The frozen shared declarations are unchanged.
 
-The five Rust oracle and benchmark sources total 439 lines. The three
-Rust adapter sources total 322 lines. Generated bindings, fixture drivers
+The seven Rust oracle and benchmark sources total 878 lines. The four
+Rust adapter sources total 560 lines. Generated bindings, fixture drivers
 and original sibling adapters are excluded. None count as K. The Python
 scripts prepare and run the comparison. They carry no production K data.

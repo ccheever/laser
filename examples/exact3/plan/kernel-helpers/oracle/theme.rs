@@ -324,6 +324,20 @@ pub fn all() {
         )
     }
 }
+fn paint(p: &exact_plan::Plan, s: &str) {
+    use exact_kernel_style::PropValue;
+    let mut refused = vec![];
+    let text = atom_face_paint(p, P::AtomFaces, PropValue::Str(s.into()), &mut refused);
+    let mut w = Wire::default();
+    w.blob(s.as_bytes());
+    w.0.extend(pack::plan(p, &[]));
+    let mut exp = Wire::default();
+    exp.blob(text.as_str().unwrap().as_bytes());
+    for line in refused {
+        exp.blob(line.as_bytes());
+    }
+    emit("paint", &w.0, 0, &exp.0);
+}
 pub fn paints() {
     use exact_kernel_style::PropValue;
     let mut b = new();
@@ -344,17 +358,36 @@ pub fn paints() {
         r##"[{"color":"ink","backgroundColor":"-exact-platform-color(ios:foo)"}]"##,
         r##"[{"color":"-exact-label","backgroundColor":"-apple-system-secondary-label"}]"##,
     ] {
-        let mut refused = vec![];
-        let text = atom_face_paint(&p, P::AtomFaces, PropValue::Str(s.into()), &mut refused);
-        let mut w = Wire::default();
-        w.blob(s.as_bytes());
-        w.0.extend(pack::plan(&p, &[]));
-        let mut exp = Wire::default();
-        exp.blob(text.as_str().unwrap().as_bytes());
-        for line in refused {
-            exp.blob(line.as_bytes());
-        }
-        emit("paint", &w.0, 0, &exp.0);
+        paint(&p, s);
+    }
+    // Token names that are not identifiers (audit finding 2): a hex
+    // literal stays a literal, a name with a space or '#' names no token,
+    // a blank face is neither painted nor refused, a synthetic name with a
+    // parenthesis is read whole, and a token whose value is no colour
+    // leaves the face's text to the legacy parser.
+    let mut b = new();
+    for (name, value) in [
+        ("x", "red"),
+        ("y", "color(display-p3 1 0 0)"),
+        ("a b", "blue"),
+        ("#fff", "red"),
+        ("red", "blue"),
+        ("", "red"),
+        ("lime", "nonsense"),
+        ("tint(1)", "#123456"),
+        ("a#b", "red"),
+    ] {
+        b.theme_entry(name, "", value);
+    }
+    b.node(0, None, None, 0, &[], &[], None);
+    let p = b.finish().unwrap();
+    for s in [
+        r##"[{"color":"#fff","backgroundColor":"a b"},{"color":"","backgroundColor":"  "}]"##,
+        "[{\"color\":\"\u{3000}\",\"backgroundColor\":\"Z\"}]",
+        r##"[{"color":"red","backgroundColor":" x "},{"color":"lime","backgroundColor":"a#b"}]"##,
+        "[{\"color\":\"tint(1)\",\"backgroundColor\":\"\u{3000}x\u{3000}\"}]",
+    ] {
+        paint(&p, s);
     }
     for s in [
         "",
@@ -413,6 +446,37 @@ pub fn scoped() {
         exp.blob(text.as_str().unwrap().as_bytes());
         for v in bad { exp.blob(v.as_bytes()); }
         emit("handle",&w.0,tag,&exp.0);
+    }
+    // A token's value is parsed as written: U+3000 is not trimmed from it
+    // (audit finding 2), so the profile interner refuses it.
+    let ink="\u{3000}color(--rec709 0.1 0.2 0.3)\u{3000}";
+    let mut b=new();
+    b.theme_entry("ink","",ink);
+    b.node(0, None, None, 0, &[], &[], None);
+    let p=b.finish().unwrap();
+    let c=exact_kernel_style::style::profiled::parse_profiled(ink);
+    let mut reply=String::new();
+    if let Some(c)=c {color_text(&mut reply,c,ColorText::Wire);}
+    let data=r#"[{"color":"ink","backgroundColor":"bad"}]"#;
+    let mut bad=vec![];
+    let text=atom_face_paint(&p,P::AtomFaces,PropValue::Str(data.into()),&mut bad);
+    let mut w=Wire::default();
+    for v in [ink,reply.as_str(),data] { w.blob(v.as_bytes()); }
+    w.0.extend(pack::plan(&p,&[]));
+    let mut exp=Wire::default();
+    exp.blob(text.as_str().unwrap().as_bytes());
+    for v in bad { exp.blob(v.as_bytes()); }
+    emit("handle",&w.0,6,&exp.0);
+    // face_color with a bound theme reads a token only where Rust's
+    // resolved does; each name below is a token, so it is read exactly
+    // when the text names one.
+    {
+        let tokens=[(ink,"ink"),("red","#fff"),("blue","a b"),("red",""),("red","x"),("nonsense","lime"),("blue","red"),("green","tint(1)"),("red","a#b")];
+        let _scope=theme::declarations(tokens.iter().map(|(v,n)| (*n,*v,false)));
+        for s in ["ink","#fff","a b","","\u{3000}","x"," x ","\u{3000}x","lime","red","tint(1)","a#b"," #fff"] {
+            let named=theme::resolved(s,|_| ()).is_some();
+            emit("scoped",s.as_bytes(),named as u64,format!("{:?}",face_color(s)).as_bytes());
+        }
     }
     let _scope=theme::declarations([("token","#123456",false)]);
     assert_eq!(face_color("token"),face_color("#123456"));

@@ -26,8 +26,12 @@ The debug projection now lends raw request bytes to at_debug_body. K writes ever
 
 The five lines of lib.rs select the external FixedRegistry type, declare the carrier module and reexport it. No local Rust algorithm remains there. The registry shared by the inputs consumer still has Rust type identity. The compiler rejects the Rust path at the import with `expected a sibling .lsrk or .ts filename`. A separate numeric K record would have a different type. Keep the alias in Rust and the dispatch in at_link.
 
+## Optional debug text
+
+The engine requires six lookups in probe order. The serialized map uses key order. at_texts takes six borrowed JSON values and writes the present keys in sorted order. The host no longer builds a BTreeMap for this projection. It retains six temporary Vec headers and their encoded values plus the destination. An empty loan means absent. A present empty array has two bytes. The generated comparison varies each mask and includes quotes and multibyte data. Both consumers select their own Cargo build of serde_json. The original engine and the field serializers remain in Rust.
+
 ## Measured baseline
 
-With Laser 3214567e on macOS arm64, 35 cases passed per execution on O3, sanitizer, Pilot and Wasm. In 15 paired samples the median K/Rust ratio was 7.23, ranging from 2.78 to 9.64. The Rust repeat divided by the first Rust sample ranged from 0.65 to 1.92. These are observed extrema on a shared machine. Parity remains unproven. Keep shipping Rust.
+With Laser 3214567e on macOS arm64, 36 cases passed per execution on O3, sanitizer, Pilot and Wasm. In 15 paired samples the median K/Rust ratio was 7.19, ranging from 3.50 to 13.63. The Rust repeat divided by the first Rust sample ranged from 0.24 to 1.11. These are observed extrema on a shared machine. Parity remains unproven. Keep shipping Rust.
 
-Peak test process RSS in MiB was 24.73 stock and 24.72 mixed for inputs. This includes fixtures and linked code. Mixed binaries include observation code. Integrated latency and marginal allocation costs remain unmeasured.
+Peak test process RSS in MiB was 24.61 stock and 24.50 mixed for inputs. This includes fixtures and linked code. Mixed binaries include observation code. Integrated latency and marginal allocation costs remain unmeasured.

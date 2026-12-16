@@ -1,0 +1,131 @@
+// A resource borrows the same declaration arena as its enclosing
+// component. The separate reply tape holds document IDs for children.
+fn cs_source_resource_target(edit p: CsParser, tokens: Slice[u32], text: Slice[u8], edit x: CsEx, edit rows: Slice[u32], edit cells: Slice[u64], edit ranges: Slice[u32], edit kinds: Slice[u8], edit edges: Slice[u32], edit buf: Slice[u8], edit stack, edit side, edit events: Slice[u32], edit msg: Slice[u8], head: u32) -> u32:
+  var frame: FixedArray[u32,32]=fixed_new()
+  var scratch: FixedArray[u32,1]=fixed_new()
+  let r=cs_p_parse_source_target(edit p:, tokens:, text:, edit f: frame.as_mut_slice(), edit rows: scratch.as_mut_slice(), keys: stack.take(0), names: b"", context: b"", edit dst: msg, edit events:)
+  if r.status==CS_TEXT_FULL: return cs_ex_full(edit x:)
+  if r.status!=0: return CS_NONE
+  if not cs_ex_log(edit x:, edit side:, kind: 3, a: head, b: frame[11], c: 0): return CS_NONE
+  return cs_ex_text(edit x:, edit ranges:, edit kinds:, edit edges:, edit buf:, value: msg.take(r.value))
+
+fn cs_source_resource_args(edit p: CsParser, tokens: Slice[u32], text: Slice[u8], edit x: CsEx, edit rows: Slice[u32], edit cells: Slice[u64], edit ranges: Slice[u32], edit kinds: Slice[u8], edit edges: Slice[u32], edit buf: Slice[u8], edit stack, edit side, edit events: Slice[u32], edit msg: Slice[u8], a: Slice[u32], root: u32, edit identity: u32) -> u32:
+  let actual=a[root+5]
+  let last=a[root+6]
+  if last==CS_NONE: return actual
+  let start=ranges[2*actual]
+  let end=ranges[2*actual+1]
+  identity=cs_ex_row(edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, kind: 180, tag: 0, n: 1, a: end-start, b: 0, c: 0, d: 0, e: 0, g: 0)
+  let mark=x.top
+  for i in start..<end:
+    if not cs_ex_push(edit x:, edit stk: stack, id: edges[i]): return CS_NONE
+  var i=last
+  while i!=CS_NONE:
+    i=a[i+2]
+    if not cs_ex_push(edit x:, edit stk: stack, id: a[i+3]): return CS_NONE
+    if i==last: break
+  return cs_ex_list(edit x:, edit ranges:, edit kinds:, edit edges:, edit stk: stack, mark:)
+
+fn cs_source_pages(edit p: CsParser, tokens: Slice[u32], text: Slice[u8], edit x: CsEx, edit rows: Slice[u32], edit cells: Slice[u64], edit ranges: Slice[u32], edit kinds: Slice[u8], edit edges: Slice[u32], edit buf: Slice[u8], edit stack, edit side, edit events: Slice[u32], edit msg: Slice[u8], edit a: Slice[u32], id: u32) -> u32:
+  var fields: FixedArray[u64,8]=fixed_new()
+  let ty=cs_source_publish_type(edit p:, tokens:, text:, edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, edit buf:, edit stack:, edit side:, edit a:, root: a[id+4])
+  if ty==CS_NONE: return CS_NONE
+  fields[0]=as_u64(cs_ex_name(tokens:, text:, edit x:, edit ranges:, edit kinds:, edit edges:, edit buf:, i: a[id+3]))
+  fields[1]=as_u64(ty)
+  fields[2]=as_u64(cs_ex_name(tokens:, text:, edit x:, edit ranges:, edit kinds:, edit edges:, edit buf:, i: a[id+5]))
+  let mark=x.top
+  let page=cs_ex_pos(edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, span: cs_ex_token_span(tokens:, i: a[id+5]))
+  if not cs_ex_push(edit x:, edit stk: stack, id: page): return CS_NONE
+  fields[4]=4294967295
+  if a[id+7]!=CS_NONE:
+    fields[4]=as_u64(cs_ex_name(tokens:, text:, edit x:, edit ranges:, edit kinds:, edit edges:, edit buf:, i: a[id+7]))
+    let prev=cs_ex_pos(edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, span: cs_ex_token_span(tokens:, i: a[id+7]))
+    if not cs_ex_push(edit x:, edit stk: stack, id: prev): return CS_NONE
+  fields[3]=as_u64(cs_ex_list(edit x:, edit ranges:, edit kinds:, edit edges:, edit stk: stack, mark:))
+  fields[5]=as_u64(a[id+8])
+  fields[6]=as_u64(a[id+9])
+  fields[7]=as_u64(cs_ex_pos(edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, span: cs_ex_token_span(tokens:, i: a[id+10])))
+  if x.status!=0: return CS_NONE
+  var t=x.tree
+  let row=cs_tree_put(edit t:, edit rows:, edit cells:, ranges:, edges:, kinds:, kind: 43, tag: 0, payload: fields.as_slice())
+  if row==CS_NONE: return cs_ex_full(edit x:)
+  x.tree=t
+  return row
+
+fn cs_source_publish_resource(edit p: CsParser, tokens: Slice[u32], text: Slice[u8], edit x: CsEx, edit rows: Slice[u32], edit cells: Slice[u64], edit ranges: Slice[u32], edit kinds: Slice[u8], edit edges: Slice[u32], edit buf: Slice[u8], edit stack, edit side, edit events: Slice[u32], edit msg: Slice[u8], edit a: Slice[u32], root: u32) -> u32:
+  var mark=a[11]
+  while mark!=CS_NONE:
+    mark=a[mark+2]
+    if not cs_ex_log(edit x:, edit side:, kind: 2+a[mark+1], a: a[mark+3], b: a[mark+4], c: 0): return CS_NONE
+    if mark==a[11]: break
+  var fields: FixedArray[u64,12]=fixed_new()
+  fields[0]=as_u64(cs_ex_name(tokens:, text:, edit x:, edit ranges:, edit kinds:, edit edges:, edit buf:, i: a[root+3]))
+  fields[1]=as_u64(a[root+4])
+  var identity=CS_NONE
+  fields[2]=as_u64(cs_source_resource_args(edit p:, tokens:, text:, edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, edit buf:, edit stack:, edit side:, edit events:, edit msg:, a:, root:, edit identity:))
+  fields[3]=as_u64(identity)
+  let ty=cs_source_publish_type(edit p:, tokens:, text:, edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, edit buf:, edit stack:, edit side:, edit a:, root: a[root+7])
+  if ty==CS_NONE: return CS_NONE
+  fields[4]=as_u64(ty)
+  for j in 5..<8: fields[j]=4294967295
+  let fallback=a[root+8]
+  if fallback!=CS_NONE:
+    let source=cs_ex_name(tokens:, text:, edit x:, edit ranges:, edit kinds:, edit edges:, edit buf:, i: a[fallback+3])
+    let site=cs_ex_pos(edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, span: cs_ex_token_span(tokens:, i: a[fallback+5]))
+    fields[5]=as_u64(cs_ex_row(edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, kind: 45, tag: 0, n: 3, a: source, b: a[fallback+4], c: site, d: 0, e: 0, g: 0))
+  let each=a[root+9]
+  if each!=CS_NONE:
+    let item=cs_ex_name(tokens:, text:, edit x:, edit ranges:, edit kinds:, edit edges:, edit buf:, i: a[each+3])
+    let span=cs_ex_pos(edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, span: cs_ex_token_span(tokens:, i: a[each+6]))
+    fields[6]=as_u64(cs_ex_row(edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, kind: 44, tag: 0, n: 4, a: item, b: a[each+4], c: a[each+5], d: span, e: 0, g: 0))
+  if a[root+10]!=CS_NONE:
+    let pages=cs_source_pages(edit p:, tokens:, text:, edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, edit buf:, edit stack:, edit side:, edit events:, edit msg:, edit a:, id: a[root+10])
+    if pages==CS_NONE: return CS_NONE
+    fields[7]=as_u64(pages)
+  for i in 8..<11: fields[i]=as_u64(a[root+3+i])
+  fields[11]=as_u64(cs_ex_pos(edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, span: cs_ex_token_span(tokens:, i: a[root+14])))
+  if x.status!=0: return CS_NONE
+  var t=x.tree
+  let row=cs_tree_put(edit t:, edit rows:, edit cells:, ranges:, edges:, kinds:, kind: 42, tag: 0, payload: fields.as_slice())
+  if row==CS_NONE: return cs_ex_full(edit x:)
+  x.tree=t
+  return row
+
+fn cs_source_resource(edit p: CsParser, tokens: Slice[u32], text: Slice[u8], edit x: CsEx, edit rows: Slice[u32], edit cells: Slice[u64], edit ranges: Slice[u32], edit kinds: Slice[u8], edit edges: Slice[u32], edit buf: Slice[u8], edit stack, edit side, edit events: Slice[u32], edit msg: Slice[u8], edit a, edit q: Slice[u32]) -> u32:
+  if a.len<12: return cs_ex_full(edit x:)
+  var state: FixedArray[u32,32]=fixed_new()
+  let head=p.pos
+  var count: u32=0
+  while true:
+    p.pos=head
+    var r=CsResult(status: 0, value: 0)
+    if state[0]==0:
+      a[0]=12
+      for i in 1..<7: a[i]=0
+      for i in 7..<12: a[i]=CS_NONE
+      r=cs_p_resource(edit p:, tokens:, text:, edit a:, replies: q.take(count), edit state: state.as_mut_slice())
+    else:
+      let restored=cs_decl_restore(edit p:, edit a:, state: state.as_slice())
+      let root=state[0]
+      for i in 0..<7: a[root+7+i]=state[23+i]
+      r=cs_decl_more_resource(edit p:, tokens:, text:, edit a:, replies: q.take(count), edit state: state.as_mut_slice(), root:, with_args: true)
+    if r.status==0: return cs_source_publish_resource(edit p:, tokens:, text:, edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, edit buf:, edit stack:, edit side:, edit events:, edit msg:, edit a:, root: r.value)
+    if r.status!=CS_DECL_REQUEST: return cs_source_decl_failure(tokens:, text:, edit x:, a:, r:, edit msg:)
+    if q.len-count<4: return cs_ex_full(edit x:)
+    let op=a[4]
+    q[count]=op
+    q[count+1]=p.pos
+    var value=CS_NONE
+    if op==3:
+      value=cs_source_resource_target(edit p:, tokens:, text:, edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, edit buf:, edit stack:, edit side:, edit events:, edit msg:, head:)
+    else if op==2:
+      let first=x.logs
+      value=cs_p_call_args(edit p:, tokens:, text:, edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, edit buf:, edit stk: stack, edit side:, edit events:, edit msg:)
+      if not cs_source_expression_logs(edit side:, start: first, end: x.logs): return CS_NONE
+    else if op==1:
+      value=cs_source_value(edit p:, tokens:, text:, edit x:, edit rows:, edit cells:, edit ranges:, edit kinds:, edit edges:, edit buf:, edit stack:, edit side:, edit events:, edit msg:)
+    if value==CS_NONE: return CS_NONE
+    q[count+2]=p.pos
+    q[count+3]=value
+    count+=4
+  return CS_NONE

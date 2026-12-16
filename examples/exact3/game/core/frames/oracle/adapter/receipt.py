@@ -13,6 +13,7 @@ def adapter_digest():
     import runpy
     source=runpy.run_path(str(Path(__file__).with_name('notices.py')))['source']
     h.update(source().encode())
+    h.update(runpy.run_path(str(Path(__file__).with_name('run_owner.py')))['source']().encode())
     return h.hexdigest()
 
 
@@ -47,6 +48,9 @@ def bridge():
             assert src.count(end)==1
             src=src[:src.index(end)].rstrip()+'\n'
         parts.append(src)
+    internal=runpy.run_path(str(core/'oracle/shared.py'))['internal']
+    parts.extend(internal(core/'shared'/(part+'.lsrk')) for part in ('pieces','wake'))
+    parts.append((home/'run_loans.lsrk').read_text())
     return '\n'.join(parts)
 
 
@@ -66,7 +70,8 @@ def integration(folder):
     skipped=json.loads((folder/'skips.json').read_text())
     seen=sorted(f.name for f in (folder/'calls').iterdir() if f.read_bytes()==b'called')
     notices=['notice_create','notice_new','notice_update']
-    for name in notices: seen.remove(name)
+    runs=['run_'+n for n in ('new','create','prepare','declare','retire')]
+    for name in notices+runs: seen.remove(name)
     assert seen==sorted(skipped), (set(skipped)-set(seen),set(seen)-set(skipped))
     # Match the original test names and exclude nested modules assigned to Looks.
     text=(folder/'core.log').read_text()
@@ -93,7 +98,7 @@ def integration(folder):
         rows[rel]=dict(passed=matched.count('ok'),ignored=matched.count('ignored'))
     assert timings['passed']==sum(item['ignored'] for item in rows.values())
     return dict(files=['game/core/'+shared], shared_tests=names,
-                notification_methods=notices, substituted_slot_refused=True, runtime_entries=seen, bypasses_refused=len(skipped), scope='partial runtime forwarding, not full replacement',
+                run_methods=runs, run_substitutions=3, notification_methods=notices, substituted_slot_refused=True, runtime_entries=seen, bypasses_refused=len(skipped), scope='partial runtime forwarding, not full replacement',
                 source_sha256=hashlib.sha256(bridge().encode()).hexdigest(),
                 core=core,drift=drift,assigned=rows,release_ignored_run=timings,
                 commands=['laser build frames.lsrk --release --lean --target=native64 --emit-abi abi --static-lib libframes.a',

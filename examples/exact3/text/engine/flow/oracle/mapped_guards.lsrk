@@ -1,0 +1,14 @@
+pub fn test_te_store_source_limit() -> bool:
+	facets no_gc, fuel
+	var bytes: Arena[TeStoreByte]=arena_new(0)
+	var cells: Arena[TeAtomicCell]=arena_new(0)
+	var rows: Arena[TeItem]=arena_new(0)
+	var map: Arena[TeStorePair]=arena_new(0)
+	var state=TeStore(units: 0, state: 1, releases: 0xffffffff)
+	if te_items_collect(edit bytes:, edit rows:, cells:, edit map:, edit state:, text: b"x", source: 0xffffffff, style: 0, limit: 4, virtual_edge: false): return false
+	if rows.len!=0 or state.state!=1: return false
+	if not te_items_collect(edit bytes:, edit rows:, cells:, edit map:, edit state:, text: b"x", source: 0xfffffffe, style: 0, limit: 4, virtual_edge: false): return false
+	if not te_items_collect(edit bytes:, edit rows:, cells:, edit map:, edit state:, text: b"\xe2\x80\x8e", source: 0xffffffff, style: 0, limit: 4, virtual_edge: true): return false
+	if rows.at(1).source_start!=0xffffffff or rows.at(1).source_end!=0xffffffff: return false
+	var dst: FixedArray[u8, 4]=fixed_new()
+	return te_items_text(bytes:, state:, at: 0, edit dst: dst.as_mut_slice())

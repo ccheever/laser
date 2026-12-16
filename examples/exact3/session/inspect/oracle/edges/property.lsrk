@@ -1,0 +1,5 @@
+pub fn test_ses_inspect_edge_property_short() -> bool:
+	var dst: FixedArray[u8, 96]=fixed_new()
+	if ses_inspect_property(property: b"text-color", edit dst: dst.as_mut_slice().take_mut(51))!=-1: return false
+	if ses_inspect_property(property: b"text-color", edit dst: dst.as_mut_slice().take_mut(63))!=-1: return false
+	return ses_inspect_property(property: b"text-color", edit dst: dst.as_mut_slice())>0

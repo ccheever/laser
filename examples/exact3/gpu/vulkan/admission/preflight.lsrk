@@ -83,7 +83,18 @@ fn gv_admission_viewport(a: Slice[u64]) -> bool:
 	let low=f32_from_bits(as_u32(a[6]))
 	let high=f32_from_bits(as_u32(a[7]))
 	if w>f64_to_f32(u32_to_f64(as_u32(a[4]))) or h>f64_to_f32(u32_to_f64(as_u32(a[5]))): return false
-	return not (x<low or y<low or x+w>high or y+h>high)
+	// Independent comparisons also preserve the other axis when x is NaN.
+	if x<low: return false
+	if y<low: return false
+	if x+w>high: return false
+	if y+h>high: return false
+	return true
+
+@export_abi
+pub fn gv_admission_viewport_check(edit q: Slice[u64]) -> u32:
+	if q.len!=8: return 254
+	if not gv_admission_viewport(q): return 22
+	return 0
 
 fn gv_admission_put(edit rows: Arena[GvAdmissionEntry], space: u32, id, first, second: u64) -> u32:
 	facets fuel

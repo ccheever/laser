@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+shared/linked/font_math.lsrk	5	1	span.first!=0	true	refused	2	if span.first!=0: return no
+shared/linked/font_math.lsrk	7	1	fields.len<end	true	refused	2	if fields.len<end: return no
+shared/linked/font_math.lsrk	10	1	<	<=	refused	0	for i in 0..<span.count:
+shared/linked/font_math.lsrk	17	1	row.unit==7	false	refused	2	if row.unit==7:
+shared/linked/font_math.lsrk	18	1	>=	>	refused	2	if row.argument>=ids.len: return no
+shared/linked/font_math.lsrk	18	1	row.argument>=ids.len	true	refused	2	if row.argument>=ids.len: return no
+shared/linked/font_math.lsrk	29	1	view.refs==0 or view.first>pool.len or view.count>pool.len-view.first or view.count<2	false	refused	2	if view.refs==0 or view.first>pool.len or view.count>pool.len-view.first or view.count<2: return 0xffffffff
+shared/linked/font_math.lsrk	29	1	>	>=	SURVIVED	3	if view.refs==0 or view.first>pool.len or view.count>pool.len-view.first or view.count<2: return 0xffffffff
+shared/linked/font_math.lsrk	29	1	<	<=	refused	2	if view.refs==0 or view.first>pool.len or view.count>pool.len-view.first or view.count<2: return 0xffffffff
+shared/linked/font_math.lsrk	29	1	or	and	refused	2	if view.refs==0 or view.first>pool.len or view.count>pool.len-view.first or view.count<2: return 0xffffffff
+shared/linked/font_math.lsrk	31	1	or	and	refused	2	if pool[view.first]!=0 or n>256 or view.count!=2+6*as_u32(n): return 0xffffffff
+shared/linked/font_math.lsrk	31	1	>	>=	refused	2	if pool[view.first]!=0 or n>256 or view.count!=2+6*as_u32(n): return 0xffffffff
+shared/linked/font_math.lsrk	31	1	!=	==	refused	2	if pool[view.first]!=0 or n>256 or view.count!=2+6*as_u32(n): return 0xffffffff
+shared/linked/font_math.lsrk	31	1	!=	==	refused	2	if pool[view.first]!=0 or n>256 or view.count!=2+6*as_u32(n): return 0xffffffff
+shared/linked/font_math.lsrk	31	1	pool[view.first]!=0 or n>256 or view.count!=2+6*as_u32(n)	false	refused	2	if pool[view.first]!=0 or n>256 or view.count!=2+6*as_u32(n): return 0xffffffff
+shared/linked/font_math.lsrk	31	1	or	and	refused	2	if pool[view.first]!=0 or n>256 or view.count!=2+6*as_u32(n): return 0xffffffff
+shared/linked/font_math.lsrk	31	1	pool[view.first]!=0 or n>256 or view.count!=2+6*as_u32(n)	true	refused	2	if pool[view.first]!=0 or n>256 or view.count!=2+6*as_u32(n): return 0xffffffff
+shared/linked/font_math.lsrk	37	1	n>256 or position>=n	false	refused	2	if n>256 or position>=n: return bad
+shared/linked/font_math.lsrk	40	1	>=	>	refused	2	if key>=2048 or pool[p]!=0 or pool[p+2]!=1 or pool[p+3]>0xffffffff: return bad
+shared/linked/font_math.lsrk	40	1	or	and	refused	2	if key>=2048 or pool[p]!=0 or pool[p+2]!=1 or pool[p+3]>0xffffffff: return bad
+shared/linked/font_math.lsrk	40	1	or	and	refused	2	if key>=2048 or pool[p]!=0 or pool[p+2]!=1 or pool[p+3]>0xffffffff: return bad
+shared/linked/font_math.lsrk	40	1	!=	==	refused	4	if key>=2048 or pool[p]!=0 or pool[p+2]!=1 or pool[p+3]>0xffffffff: return bad
+shared/linked/font_math.lsrk	40	1	key>=2048 or pool[p]!=0 or pool[p+2]!=1 or pool[p+3]>0xffffffff	true	refused	2	if key>=2048 or pool[p]!=0 or pool[p+2]!=1 or pool[p+3]>0xffffffff: return bad
+shared/linked/font_math.lsrk	44	1	==	!=	refused	2	if unit==7:
+shared/linked/font_math.lsrk	44	1	unit==7	false	refused	2	if unit==7:
+shared/linked/font_math.lsrk	45	1	pool[p+4]!=3 or arg==0	false	refused	2	if pool[p+4]!=3 or arg==0: return bad
+shared/linked/font_math.lsrk	45	1	==	!=	refused	2	if pool[p+4]!=3 or arg==0: return bad
+shared/linked/font_math.lsrk	45	1	!=	==	refused	2	if pool[p+4]!=3 or arg==0: return bad
+shared/linked/font_math.lsrk	48	1	or	and	refused	2	if pool[p+4]!=0 or arg>0xffffffff: return bad
+shared/linked/font_math.lsrk	48	1	pool[p+4]!=0 or arg>0xffffffff	false	refused	2	if pool[p+4]!=0 or arg>0xffffffff: return bad
+shared/linked/font_math.lsrk	49	1	==	!=	refused	2	if unit==6 and arg>=10: return bad
+shared/linked/font_math.lsrk	49	1	unit==6 and arg>=10	false	refused	4	if unit==6 and arg>=10: return bad
+shared/linked/font_math.lsrk	49	1	>=	>	refused	2	if unit==6 and arg>=10: return bad
+shared/linked/font_math.lsrk	49	1	and	or	refused	2	if unit==6 and arg>=10: return bad
+shared/linked/font_math.lsrk	50	1	(unit==2 or unit==4 or unit==5) and arg>255	true	refused	2	if (unit==2 or unit==4 or unit==5) and arg>255: return bad
+shared/linked/font_math.lsrk	50	1	(unit==2 or unit==4 or unit==5) and arg>255	false	refused	2	if (unit==2 or unit==4 or unit==5) and arg>255: return bad
+shared/linked/font_math.lsrk	50	1	==	!=	refused	2	if (unit==2 or unit==4 or unit==5) and arg>255: return bad
+shared/linked/font_math.lsrk	50	1	>	>=	refused	2	if (unit==2 or unit==4 or unit==5) and arg>255: return bad
+shared/linked/font_math.lsrk	50	1	==	!=	refused	3	if (unit==2 or unit==4 or unit==5) and arg>255: return bad
+shared/linked/font_math.lsrk	55	1	e.unit!=7	true	refused	4	if e.unit!=7: return 0

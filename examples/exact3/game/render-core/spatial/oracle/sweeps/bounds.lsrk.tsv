@@ -1,0 +1,39 @@
+file	line	class	was	became	result	seconds	source
+bounds.lsrk	9	1	and	or	refused	4	return id.renderer==renderer and id.owner==owner and as_u64(id.index)<count
+bounds.lsrk	9	1	==	!=	refused	4	return id.renderer==renderer and id.owner==owner and as_u64(id.index)<count
+bounds.lsrk	9	1	==	!=	refused	3	return id.renderer==renderer and id.owner==owner and as_u64(id.index)<count
+bounds.lsrk	9	1	and	or	refused	3	return id.renderer==renderer and id.owner==owner and as_u64(id.index)<count
+bounds.lsrk	9	1	<	<=	refused	2	return id.renderer==renderer and id.owner==owner and as_u64(id.index)<count
+bounds.lsrk	13	1	not	(removed)	refused	6	if not valid: return 1
+bounds.lsrk	13	1	not valid	true	refused	2	if not valid: return 1
+bounds.lsrk	13	1	not valid	false	refused	3	if not valid: return 1
+bounds.lsrk	13	3	1	2	refused	3	if not valid: return 1
+bounds.lsrk	13	3	1	0	refused	2	if not valid: return 1
+bounds.lsrk	14	1	installed	false	refused	3	if installed: return 2
+bounds.lsrk	14	1	installed	true	refused	3	if installed: return 2
+bounds.lsrk	14	3	2	3	refused	3	if installed: return 2
+bounds.lsrk	14	3	2	1	refused	2	if installed: return 2
+bounds.lsrk	15	3	0	1	refused	3	return 0
+bounds.lsrk	20	1	counters.len!=2 or old==enabled	true	refused	4	if counters.len!=2 or old==enabled: return false
+bounds.lsrk	20	1	counters.len!=2 or old==enabled	false	refused	7	if counters.len!=2 or old==enabled: return false
+bounds.lsrk	20	1	false	true	refused	3	if counters.len!=2 or old==enabled: return false
+bounds.lsrk	20	1	!=	==	refused	3	if counters.len!=2 or old==enabled: return false
+bounds.lsrk	20	1	or	and	refused	3	if counters.len!=2 or old==enabled: return false
+bounds.lsrk	20	1	==	!=	refused	2	if counters.len!=2 or old==enabled: return false
+bounds.lsrk	20	3	2	1	refused	4	if counters.len!=2 or old==enabled: return false
+bounds.lsrk	20	3	2	3	refused	3	if counters.len!=2 or old==enabled: return false
+bounds.lsrk	21	2	+%	-%	refused	3	counters[0]=counters[0]+%1
+bounds.lsrk	21	3	1	0	refused	4	counters[0]=counters[0]+%1
+bounds.lsrk	21	3	1	2	refused	3	counters[0]=counters[0]+%1
+bounds.lsrk	21	3	0	1	refused	3	counters[0]=counters[0]+%1
+bounds.lsrk	21	3	0	1	refused	3	counters[0]=counters[0]+%1
+bounds.lsrk	22	2	+%	-%	refused	3	counters[1]=counters[1]+%1
+bounds.lsrk	22	3	1	2	refused	3	counters[1]=counters[1]+%1
+bounds.lsrk	22	3	1	2	refused	4	counters[1]=counters[1]+%1
+bounds.lsrk	22	3	1	0	refused	4	counters[1]=counters[1]+%1
+bounds.lsrk	22	3	1	0	SURVIVED	4	counters[1]=counters[1]+%1
+bounds.lsrk	22	3	1	0	refused	4	counters[1]=counters[1]+%1
+bounds.lsrk	22	3	1	2	refused	3	counters[1]=counters[1]+%1
+bounds.lsrk	23	1	true	false	refused	4	return true
+bounds.lsrk	27	1	not	(removed)	refused	3	return matrix and not force_view
+bounds.lsrk	27	1	and	or	refused	3	return matrix and not force_view
