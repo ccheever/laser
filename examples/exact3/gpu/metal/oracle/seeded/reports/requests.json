@@ -1,0 +1,28 @@
+{
+  "inputs": {
+    "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+    "files": {
+      "oracle/test_report.py": "b95d2794e129dbe3ed168248ecde68ba93530ee05427f4f303fe1ccee2f1d6c9",
+      "oracle/seeded.py": "add943a189837bd16ecdea7f56a47f0abe3e89c701bcb1a1785e5cf52bf4640c",
+      "check.sh": "ddcfbcf1b1be2c63df981c31f133f1c154fd22e15fb7f7bb80deeb7f521db5e6",
+      "oracle/check.py": "7c51fe8241355bc9eb72ac697f37662005614c9f984846c32134a6d93ed9cdd5",
+      "oracle/replay.py": "9da21ae7e25d39c92020de7129c12f8f59904119eece9fb855baf91b03fa04f9",
+      "oracle/requests.tsv": "57af80325f4df442d58227f2c0264a5b656800b069549aed9a51539182a895bf",
+      "oracle/request_replay.lsrk": "75a2e00f754058ea960fe7d302a78d667d5a570ac213b2d211062bab3c657d01"
+    },
+    "staged": {
+      "replay.lsrk": "4f5b8a912f3cfb3ec3ba7b842192f72b41c1f880be859dc6cb1c80438c5ae582",
+      "requests.lsrk": "91a08a1ea6e0a03a5636bee9dc0389f679d0fc13dd75ab01bae11527afc146e7"
+    },
+    "edits": "ffed1ec8cddf752e05a7a0bea502eca4350358cec125819f22c464a60d79a630"
+  },
+  "refused": {
+    "requests: packet[1]=0\n\tpacket[2]=0 -> packet[1]=1\n\tpacket[2]=0": 1,
+    "requests: packet[7]=samples -> packet[7]=0": 3,
+    "requests: packet[9]=disabled -> packet[9]=end": 8,
+    "requests: packet[13]=end -> packet[13]=start": 8
+  },
+  "source": "128eec5767c1e1925d213b8731925a0cf0a7f376",
+  "sha256": "57a0c1e1b85576e65be0b17402c9c83bdd05eb9d4f6fe0bffc0507b1ff1114c8"
+}

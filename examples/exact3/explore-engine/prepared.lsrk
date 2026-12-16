@@ -156,12 +156,11 @@ pub fn ee_compile_error(app, detail: Slice[u8], edit dst: Slice[u8]) -> u32:
 // Resolve an immutable K string against the static backing bytes required
 // by the public Rust lifetime. No lookup table or host-side search.
 @export_abi
-pub fn ee_source_span(app: u32, storage: Slice[u8]) -> u64:
+pub fn ee_source_span(app: u32, storage: Slice[u8], edit source: Slice[u8]) -> u64:
 	facets no_gc, fuel
-	var source: FixedArray[u8, 4096]=fixed_new()
-	let n=ee_source(app:, edit dst: source.as_mut_slice())
-	if n==0 or n>4096: return 0
-	let p=base_find(s: storage, needle: source.as_slice().take(n), start: 0)
+	let n=ee_source(app:, edit dst: source)
+	if n==0 or n>source.len: return 0
+	let p=base_find(s: storage, needle: source.take(n), start: 0)
 	if p<0: return 0
 	return (as_u64(p)<<32)|as_u64(n)
 

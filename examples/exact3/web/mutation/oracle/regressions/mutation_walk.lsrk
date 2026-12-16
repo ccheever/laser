@@ -21,3 +21,10 @@ pub fn test_web_mutation_duplicate_and_colliding_ranges() -> bool:
 	let other=WebMutationCode(kind: 1, id: 0, offset: 4, length: 1)
 	if not web_mutation_queue(row: other, index: 3, edit seen:, edit pending:): return false
 	return pending.len==2 and pending.at(1)==3
+
+pub fn test_web_mutation_routed_roots() -> bool:
+	facets fuel
+	if not web_mutation_root(kind: 2, id: 1, mode: 2, router: 0): return false
+	if web_mutation_root(kind: 3, id: 1, mode: 2, router: 0): return false
+	if web_mutation_root(kind: 3, id: 0, mode: 4, router: 0): return false
+	return web_mutation_root(kind: 3, id: 1, mode: 4, router: 0)

@@ -6,7 +6,9 @@ if [[ -n "${LANE_ROOT:-}" && -f "$LANE_ROOT/lane-env.sh" ]]; then
     source "$LANE_ROOT/lane-env.sh"
     if [[ -n "${SES_INDEX_PIN:-}" ]]; then
         [[ "$SES_INDEX_PIN" = "$K_PIN" ]]
-        export CARGO_TARGET_DIR="${prior_target:?}"
+    fi
+    if [[ -n "$prior_target" ]]; then
+        export CARGO_TARGET_DIR="$prior_target"
     fi
     export RUST_TREE="${RUST_TREE:-$LANE_ROOT/rust}"
 fi
@@ -20,4 +22,4 @@ export LASER_CACHE_DIR="${LASER_CACHE_DIR:-$CARGO_TARGET_DIR/laser-cache}"
 export CARGO_NET_OFFLINE=true CARGO_PROFILE_DEV_DEBUG=0 CARGO_PROFILE_TEST_DEBUG=0
 export CARGO_PROFILE_RELEASE_LTO=false PYTHONDONTWRITEBYTECODE=1
 mkdir -p "$LASER_CACHE_DIR" "$CARGO_TARGET_DIR"
-python3 -B oracle/check.py "$@"
+python3 -B oracle/run.py "$@"

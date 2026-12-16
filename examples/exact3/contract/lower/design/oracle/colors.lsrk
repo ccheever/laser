@@ -1,0 +1,25 @@
+from "scale_ops.lsrk" import KsThemeContext, KsThemeTable, KsThemeColor, ClParamsKsKsThemeScope, ClParamsKsKsThemeBinding, ks_theme_new, ks_theme_table, ks_theme_color, cl_params_ks_ks_theme_put, cl_params_ks_ks_theme_bind, cl_params_ks_ks_theme_restore, cl_params_ks_ks_theme_color_reason
+
+// Exercise the live-table protocol separately from theme::parses,
+// whose actual Rust call precedes installation of the theme.
+pub fn test_cl_design_color_scope() -> bool:
+  facets fuel
+  var table=ks_theme_table(7)
+  var rows: FixedArray[u32,6]=fixed_new()
+  let pool=b"inkcolor(--brand 1 0 0)"
+  if not cl_params_ks_ks_theme_put(edit table:,edit rows: rows.as_mut_slice(),pool:,at: 0,name: 0,size: 3,value: 3,length: pool.len-3,kind: 0,flags: 0): return false
+  var context=ks_theme_new(19)
+  let binding=cl_params_ks_ks_theme_bind(edit context:,thread: 19,table: 2)
+  if binding.token==0: return false
+  var scratch: FixedArray[u8,64]=fixed_new()
+  let answer=ks_theme_color(edit context:,thread: 19,table:,rows: rows.as_slice(),pool:,query: b"ink",profiles: b"\x07\x00\x00\x00--brand",style: 4294967295,edit scratch: scratch.as_mut_slice())
+  if context.table!=2 or answer.status!=0 or answer.tag!=6 or answer.entry!=0: return false
+  if answer.first!=3 or answer.count!=pool.len-3: return false
+  let missing=ks_theme_color(edit context:,thread: 19,table:,rows: rows.as_slice(),pool:,query: b"ink",profiles: b"",style: 4294967295,edit scratch: scratch.as_mut_slice())
+  if missing.status!=4 or missing.entry!=0 or context.table!=2: return false
+  let error=b"invalid color"
+  if cl_params_ks_ks_theme_color_reason(status: missing.status,edit dst: scratch.as_mut_slice())!=as_u64(error.len): return false
+  if not scratch.as_slice().eq_at(0,error): return false
+  if cl_params_ks_ks_theme_restore(edit context:,thread: 20,binding:): return false
+  if not cl_params_ks_ks_theme_restore(edit context:,thread: 19,binding:): return false
+  return context.table==4294967295

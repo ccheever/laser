@@ -10,7 +10,7 @@ for file in "$@"; do
     export LA_FAULT="$file"
     result="$TMPDIR/$file.tsv"
     rm -f "$result"
-    kmutate "$file" --root . --run './check.sh test' --out "$result" || [[ -s "$result" ]]
+    kmutate "$file" --root . --max 40 --jobs 2 --fast './check.sh fast' --run './check.sh test' --out "$result" || [[ -s "$result" ]]
     # The named deterministic provider has only thirty possible edits.
     expected=40
     if [[ "$file" == deterministic.lsrk ]]; then expected=30; fi

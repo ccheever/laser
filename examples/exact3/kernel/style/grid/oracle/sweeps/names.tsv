@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+grid/names.lsrk	4	1	<	<=	refused	2	while i<s.len:
+grid/names.lsrk	8	1	!=	==	refused	2	if s[i]!=47 or s.len-i<2 or s[i+1]!=42: break
+grid/names.lsrk	20	1	lower>=97 and lower<=102	true	refused	2	if lower>=97 and lower<=102: return lower-87
+grid/names.lsrk	20	1	and	or	refused	2	if lower>=97 and lower<=102: return lower-87
+grid/names.lsrk	27	1	or	and	refused	2	return c>=128 or c==0 or c==95 or (c>=65 and c<=90) or (c>=97 and c<=122)
+grid/names.lsrk	27	1	or	and	refused	2	return c>=128 or c==0 or c==95 or (c>=65 and c<=90) or (c>=97 and c<=122)
+grid/names.lsrk	27	1	or	and	refused	2	return c>=128 or c==0 or c==95 or (c>=65 and c<=90) or (c>=97 and c<=122)
+grid/names.lsrk	27	1	>=	>	refused	2	return c>=128 or c==0 or c==95 or (c>=65 and c<=90) or (c>=97 and c<=122)
+grid/names.lsrk	30	1	>=	>	refused	2	if at>=s.len or s[at]!=92: return false
+grid/names.lsrk	30	1	at>=s.len or s[at]!=92	false	refused	2	if at>=s.len or s[at]!=92: return false
+grid/names.lsrk	31	1	s.len-at==1	true	refused	4	if s.len-at==1: return true
+grid/names.lsrk	31	1	true	false	refused	2	if s.len-at==1: return true
+grid/names.lsrk	36	1	at==s.len	false	refused	2	if at==s.len: return false
+grid/names.lsrk	36	1	false	true	refused	2	if at==s.len: return false
+grid/names.lsrk	47	1	h==16	true	refused	2	if h==16: break
+grid/names.lsrk	50	1	i==start	false	refused	2	if i==start:
+grid/names.lsrk	50	1	i==start	true	refused	2	if i==start:
+grid/names.lsrk	51	1	<	<=	refused	11	if i<s.len:
+grid/names.lsrk	55	1	i<s.len and ks_space(s[i])	true	refused	2	else if i<s.len and ks_space(s[i]):
+grid/names.lsrk	55	1	<	<=	refused	2	else if i<s.len and ks_space(s[i]):
+grid/names.lsrk	56	1	==	!=	refused	2	if s[i]==13 and s.len-i>=2 and s[i+1]==10: i+=1
+grid/names.lsrk	56	1	s[i]==13 and s.len-i>=2 and s[i+1]==10	false	refused	2	if s[i]==13 and s.len-i>=2 and s[i+1]==10: i+=1
+grid/names.lsrk	58	1	==	!=	refused	2	if cp==0 or not num_scalar_valid(cp): cp=65533
+grid/names.lsrk	58	1	not	(removed)	refused	2	if cp==0 or not num_scalar_valid(cp): cp=65533
+grid/names.lsrk	58	1	cp==0 or not num_scalar_valid(cp)	false	refused	2	if cp==0 or not num_scalar_valid(cp): cp=65533
+grid/names.lsrk	65	1	not ks_grid_starts(s:,at: start)	false	refused	2	if not ks_grid_starts(s:,at: start): return 0
+grid/names.lsrk	65	1	not ks_grid_starts(s:,at: start)	true	refused	2	if not ks_grid_starts(s:,at: start): return 0
+grid/names.lsrk	70	1	ks_grid_escape(s:,at: i)	true	refused	2	if ks_grid_escape(s:,at: i):
+grid/names.lsrk	77	1	ks_grid_lead(c) or ks_grid_digit(c) or c==45	true	refused	2	else if ks_grid_lead(c) or ks_grid_digit(c) or c==45:
+grid/names.lsrk	77	1	==	!=	refused	2	else if ks_grid_lead(c) or ks_grid_digit(c) or c==45:
+grid/names.lsrk	81	1	p>as_u64(dst.len)	true	refused	2	if p>as_u64(dst.len): return 0
+grid/names.lsrk	90	1	ks_grid_eq(s: name,word: b"auto") or ks_grid_eq(s: name,word: b"span")	true	refused	3	if ks_grid_eq(s: name,word: b"auto") or ks_grid_eq(s: name,word: b"span"): return false
+grid/names.lsrk	91	1	or	and	refused	2	if ks_grid_eq(s: name,word: b"inherit") or ks_grid_eq(s: name,word: b"default"): return false
+grid/names.lsrk	93	1	and	or	refused	2	return not ks_grid_eq(s: name,word: b"revert") and not ks_grid_eq(s: name,word: b"revert-layer")
+grid/names.lsrk	101	1	==	!=	refused	2	let leading=i==0 or (i==1 and name[0]==45)
+grid/names.lsrk	105	1	c>15	false	refused	2	if c>15: p=num_byte(edit dst:,pos: p,c: as_u32(hex[v>>4]))
+grid/names.lsrk	109	1	not ks_grid_lead(c) and not ks_grid_digit(c) and (c!=45 or name.len==1)	false	refused	2	if not ks_grid_lead(c) and not ks_grid_digit(c) and (c!=45 or name.len==1):
+grid/names.lsrk	109	1	!=	==	refused	2	if not ks_grid_lead(c) and not ks_grid_digit(c) and (c!=45 or name.len==1):
+grid/names.lsrk	109	1	==	!=	refused	2	if not ks_grid_lead(c) and not ks_grid_digit(c) and (c!=45 or name.len==1):
+grid/names.lsrk	109	1	and	or	refused	2	if not ks_grid_lead(c) and not ks_grid_digit(c) and (c!=45 or name.len==1):

@@ -119,3 +119,4 @@ oracle/delivery.lsrk	43	dst.len>=	dst.len>	small_window
 oracle/delivery.lsrk	54	n!=0	true	small_window
 oracle/delivery.lsrk	58	v[15]==0	true	small_window
 oracle/delivery.lsrk	60	not digest.valid	false	small_window
+oracle/span.lsrk	18	3	2	contract_fallback

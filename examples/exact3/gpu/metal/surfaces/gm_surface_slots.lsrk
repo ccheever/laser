@@ -2,11 +2,10 @@ from "gm_owners.lsrk" import gm_layer_raw
 from "gm_view.lsrk" import gm_surfaces_window
 from "shared.lsrk" import GmLayer, GmSession, GmObject, GmSnapshotSink, GmPending
 from "rows.lsrk" import GmDeviceThread, GmWindowSize, GmPaced, GmExecutorSlot, GmPresentationLog
-from "gm_objects.lsrk" import gm_object_resolve, gm_object_write, gm_object_read
+from "gm_objects.lsrk" import gm_object_resolve
 from "gm_callbacks.lsrk" import GmSignal, gm_signal_open, gm_signal_finish
 from "gm_surface.lsrk" import gm_surface_drawable
 from "gm_surfaces.lsrk" import gm_surfaces_release, gm_surfaces_claim, gm_surfaces_evict, gm_surfaces_unseen
-from "arena_ops.lsrk" import gm_pending_append, gm_pending_get
 
 // The two map owners lend at most one candidate each. The descriptor
 // loan is invalid after a map edit. 0 missing, 1 staged, 2 live.
@@ -22,25 +21,20 @@ pub fn gm_surfaces_texture(kind, index: u32, staged: bool, live: GmObject) -> u3
 	let chosen=gm_object_resolve(staged: keys.as_slice().take(1),staged_marks: marks.as_slice().take(1),live: keys.as_slice().tail(1),live_marks: marks.as_slice().tail(1),key: keys[0])
 	if chosen==0x100000000: return 1
 	if chosen!=0: return 0
-	var objects: Arena[GmObject]=arena_new(0)
-	if not gm_object_write(edit rows: objects,at: 0,object: live): return 3
-	var texture=GmObject(kind: 0,index: 0,native: 0,data: 0)
-	if not gm_object_read(rows: objects,at: 0,kind:,index:,edit result: texture): return 0
-	if texture.data!=index: return 0
+	// The directory already verified the full kind/index key. Borrow
+	// the resolved row in place, without allocating a second owner.
+	if live.data!=index: return 0
 	return 2
 
-// The source and held update are distinct loans. A held update without
-// a drawable requests a fresh layer drawable. Release only the temporary
-// row here. The executor still owns its retain after this inspection.
+// Inspect the typed update during the executor lock loan. Only its
+// owner may move the retain or change the slot.
 @export_abi
 pub fn gm_surfaces_pick(slot: GmExecutorSlot, update: GmPending, source: u32, supplied, free: bool) -> u32:
 	requires source<=2
 	var held: u32=0
 	if slot.pending!=0:
-		var rows: Arena[GmPending]=arena_new(0)
-		if not gm_pending_append(edit rows:,value: update): return 4
 		held=1
-		if gm_pending_get(rows:,at: 0).drawable!=0: held=2
+		if update.drawable!=0: held=2
 	return gm_surface_drawable(source:,held:,supplied:,free:)
 
 @export_abi

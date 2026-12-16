@@ -14,8 +14,13 @@ def verify_base():
     if base.is_dir() or 'EXACT3_K_BASE' in os.environ:
         subprocess.run([sys.executable, '-B', base/'refresh.py', root], check=True)
         latest = max(p.name for p in (base/'snapshot').glob('[0-9][0-9][0-9]'))
-        if pin['snapshot'] != latest:
-            sys.exit(f"Update oracle/base.json to snapshot {latest}")
+        # Snapshot numbers advance even when these four files do not.
+        pin['snapshot'] = latest
+        for name in pin['sha256']:
+            current = (base/'snapshot'/latest/name).read_bytes()
+            if current != (root/name).read_bytes():
+                sys.exit(f"{root/name} differs from base snapshot {latest}")
+            pin['sha256'][name] = hashlib.sha256(current).hexdigest()
     # A crate-only archive has no siblings. Keep the same byte check there.
     actual = {}
     for path in sorted(root.rglob('*.lsrk')):

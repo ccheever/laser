@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+selections.lsrk	3	1	<=	<	refused	1	return written!=0 and written<=0xffffffff-size
+selections.lsrk	3	1	!=	==	refused	1	return written!=0 and written<=0xffffffff-size
+selections.lsrk	3	1	and	or	refused	1	return written!=0 and written<=0xffffffff-size
+selections.lsrk	11	1	bounds.len==0 or bounds[0]!=0	true	refused	1	if bounds.len==0 or bounds[0]!=0: return LO_CLI_EMPTY
+selections.lsrk	11	1	bounds.len==0 or bounds[0]!=0	false	refused	1	if bounds.len==0 or bounds[0]!=0: return LO_CLI_EMPTY
+selections.lsrk	11	1	==	!=	refused	1	if bounds.len==0 or bounds[0]!=0: return LO_CLI_EMPTY
+selections.lsrk	11	1	!=	==	refused	1	if bounds.len==0 or bounds[0]!=0: return LO_CLI_EMPTY
+selections.lsrk	11	1	or	and	refused	1	if bounds.len==0 or bounds[0]!=0: return LO_CLI_EMPTY
+selections.lsrk	13	1	n>keys.len/2 or n>order.len or n>spans.len or bounds[n]!=words.len	true	refused	1	if n>keys.len/2 or n>order.len or n>spans.len or bounds[n]!=words.len: return LO_CLI_EMPTY
+selections.lsrk	13	1	or	and	refused	1	if n>keys.len/2 or n>order.len or n>spans.len or bounds[n]!=words.len: return LO_CLI_EMPTY
+selections.lsrk	13	1	>	>=	refused	1	if n>keys.len/2 or n>order.len or n>spans.len or bounds[n]!=words.len: return LO_CLI_EMPTY
+selections.lsrk	13	1	>	>=	refused	1	if n>keys.len/2 or n>order.len or n>spans.len or bounds[n]!=words.len: return LO_CLI_EMPTY
+selections.lsrk	13	1	n>keys.len/2 or n>order.len or n>spans.len or bounds[n]!=words.len	false	refused	1	if n>keys.len/2 or n>order.len or n>spans.len or bounds[n]!=words.len: return LO_CLI_EMPTY
+selections.lsrk	13	1	!=	==	refused	1	if n>keys.len/2 or n>order.len or n>spans.len or bounds[n]!=words.len: return LO_CLI_EMPTY
+selections.lsrk	13	1	or	and	refused	1	if n>keys.len/2 or n>order.len or n>spans.len or bounds[n]!=words.len: return LO_CLI_EMPTY
+selections.lsrk	13	1	>	>=	refused	1	if n>keys.len/2 or n>order.len or n>spans.len or bounds[n]!=words.len: return LO_CLI_EMPTY
+selections.lsrk	13	1	or	and	refused	1	if n>keys.len/2 or n>order.len or n>spans.len or bounds[n]!=words.len: return LO_CLI_EMPTY
+selections.lsrk	14	1	<	<=	refused	0	for i in 0..<n:
+selections.lsrk	17	1	or	and	refused	1	if end>words.len or at>end or end-at<2: return LO_CLI_EMPTY
+selections.lsrk	17	1	or	and	refused	1	if end>words.len or at>end or end-at<2: return LO_CLI_EMPTY
+selections.lsrk	17	1	>	>=	SURVIVED	7	if end>words.len or at>end or end-at<2: return LO_CLI_EMPTY
+selections.lsrk	17	1	>	>=	refused	1	if end>words.len or at>end or end-at<2: return LO_CLI_EMPTY
+selections.lsrk	17	1	end>words.len or at>end or end-at<2	true	refused	1	if end>words.len or at>end or end-at<2: return LO_CLI_EMPTY
+selections.lsrk	17	1	end>words.len or at>end or end-at<2	false	refused	1	if end>words.len or at>end or end-at<2: return LO_CLI_EMPTY
+selections.lsrk	17	1	<	<=	refused	1	if end>words.len or at>end or end-at<2: return LO_CLI_EMPTY
+selections.lsrk	19	2	+	-	refused	1	keys[2*i+1]=words[at+1]
+selections.lsrk	20	1	not lo_cli_sort(text:,rows: keys.take(n*2),edit indices: order)	true	refused	1	if not lo_cli_sort(text:,rows: keys.take(n*2),edit indices: order): return LO_CLI_EMPTY
+selections.lsrk	20	1	not	(removed)	refused	1	if not lo_cli_sort(text:,rows: keys.take(n*2),edit indices: order): return LO_CLI_EMPTY
+selections.lsrk	20	1	not lo_cli_sort(text:,rows: keys.take(n*2),edit indices: order)	false	refused	1	if not lo_cli_sort(text:,rows: keys.take(n*2),edit indices: order): return LO_CLI_EMPTY
+selections.lsrk	22	1	<	<=	refused	0	for i in 0..<n:
+selections.lsrk	27	1	not lo_cli_appendable(size:,written:)	true	refused	1	if not lo_cli_appendable(size:,written:): return LO_CLI_EMPTY
+selections.lsrk	27	1	not lo_cli_appendable(size:,written:)	false	refused	1	if not lo_cli_appendable(size:,written:): return LO_CLI_EMPTY
+selections.lsrk	27	1	not	(removed)	refused	1	if not lo_cli_appendable(size:,written:): return LO_CLI_EMPTY
+selections.lsrk	30	1	size>data.len	true	refused	1	if size>data.len: return as_u64(size)<<32
+selections.lsrk	30	1	size>data.len	false	refused	1	if size>data.len: return as_u64(size)<<32
+selections.lsrk	30	1	>	>=	refused	1	if size>data.len: return as_u64(size)<<32
+selections.lsrk	31	1	true	false	refused	1	let bytes=lo_cli_report(selection: true,option: margin,text: data.take(size),rows: spans.take(n),errors: failures,edit dst:)
+selections.lsrk	32	1	bytes==0	true	refused	1	if bytes==0: return LO_CLI_EMPTY
+selections.lsrk	32	1	==	!=	refused	1	if bytes==0: return LO_CLI_EMPTY
+selections.lsrk	32	1	bytes==0	false	refused	1	if bytes==0: return LO_CLI_EMPTY

@@ -21,7 +21,7 @@
     },
     "driver": {
       "forms/oracle/replay.py": "56cbf9fcababcc9d1a7ec3f6faa1b1520c6bc9352296edecdd7018060a758529",
-      "forms/oracle/sweep.py": "4bc143cc08ce10d38927b33285695b3d52623673e9563bf3853ec5743e4737de",
+      "forms/oracle/sweep.py": "15b6004a4537620a4b9d2eec4a4d98abb10370a64bfe6a0ef37bfde1d1f5c3b3",
       "forms/oracle/journey_check.py": "9c69a8079e06ee811a751774da48a908a31383eba2eb5ac843e433664c0c2207",
       "oracle/projections.py": "65a7f7d1a7b182d17dff6704afa726502ad201f42bf6bb7e2e334aa8016497ee",
       "oracle/compiler_guard.py": "abe776b116bf266f487d67fa815afaa4df090d6b07765ec33fa3e5df94791163",
@@ -47,7 +47,7 @@
       "was": "scenario==0",
       "became": "true",
       "result": "refused",
-      "seconds": "1",
+      "seconds": "2",
       "source": "if scenario==0: return 4"
     },
     {
@@ -137,7 +137,7 @@
       "was": "development",
       "became": "false",
       "result": "refused",
-      "seconds": "1",
+      "seconds": "2",
       "source": "if development: return at_devices_put(edit d:, p:, s: b\"development\\x00\")"
     },
     {
@@ -257,7 +257,7 @@
       "was": "slot==3",
       "became": "false",
       "result": "refused",
-      "seconds": "1",
+      "seconds": "2",
       "source": "if slot==3: return at_devices_args(pattern: b\"release\\x00navigation-forms-seed\\x00\\x01/apps/navigation-forms/app.contract\\x00\", a: dir, b: b\"\", c: b\"\", e: b\"\", edit d:)"
     },
     {

@@ -16,6 +16,8 @@ inputs = [api/"shared.lsrk",api/"vendor/layout/unit/lib.lsrk",api/"vendor/base/t
           api/"core/budget.lsrk",api/"core/lib.lsrk",api/"core/pages.lsrk",api/"core/marks.lsrk"]
 inputs.extend(api/"text"/name for name in (api/"text/SOURCES").read_text().split())
 focus=os.environ.get("LA_FAULT","")
+if mode in ("fast","fingerprint"): assert focus in files+consumers+["dispatch.lsrk","handoff.lsrk"]
+if focus: assert mode in ("fast","test","fingerprint")
 if not focus: inputs.append(api/"core/types.lsrk")
 if focus:
     files={"retirement.lsrk":["retirement.lsrk"], "checkpoint.lsrk":["checkpoint.lsrk"],
@@ -136,6 +138,13 @@ def replay(lines):
 
 def test(src, mutant=False):
     from joincheck import scan
+    if mode in ("fast","fingerprint"):
+        from linked import focused
+        small=focused(src,focus)
+        if mode=="fingerprint":
+            from audit import fingerprint
+            return json.dumps(fingerprint(focus,src,small,out,api),sort_keys=True)
+        src=small
     scan(src)
     (out/"jobs_test.lsrk").write_text(src)
     try:
@@ -174,9 +183,12 @@ def base_versions():
     return result
 
 def joined_tests():
-    return "\n".join(p.read_text() for p in (Path("oracle/dispatch.lsrk"),api/"shared/writes.lsrk",Path("oracle/frame_writes.lsrk")))
+    return "\n".join(p.read_text() for p in (Path("oracle/dispatch.lsrk"),Path("oracle/frame_writes.lsrk")))
 
 def main():
+    if mode=="check":
+        from audit import verify
+        verify()
     if not focus:
         base=base_versions()
         print("Shared base",base)
@@ -228,9 +240,14 @@ pub fn test_la_jobs_text_suspension() -> bool:
 	if la_job_compare_text(text:, cached: text, start: 65536)!=1: return false
 	return la_job_shape_cache(standing: true, same: false, text:, cached: text)==0
 """
+    if not focus or focus=="native.lsrk":
+        # Exercise the production ABI function itself, without copying its body.
+        exports=Path("oracle/adapter/exports.lsrk").read_text()
+        rehash,=re.findall(r"^pub fn la_jobs_rehash\([^\n]+\n(?:\t[^\n]+\n)+",exports,re.M)
+        tests+="\n"+rehash+"\n"+Path("oracle/buckets.lsrk").read_text()
     trials=test(source+"\n"+tests)
     print(trials)
-    if mode in ("harvest","test"): return
+    if mode in ("harvest","test","fast","fingerprint"): return
     prod=out/"jobs.lsrk"
     prod.write_text(source+"\n"+Path("oracle/adapter/exports.lsrk").read_text()+("\n"+Path("oracle/bench.lsrk").read_text() if mode=="bench" else ""))
     lean={}
@@ -290,10 +307,18 @@ pub fn test_la_jobs_text_suspension() -> bool:
                       ("links[slot]=links[3]","links[slot]=0"),
                       ("data[p+1]=data[1]","data[p+1]=0"),
                       ("count>LA_JOB_GLYPHS","count>=LA_JOB_GLYPHS")])
+    production={
+        "serial*%0x9e3779b97f4a7c15":("serial*0x9e3779b97f4a7c15",{"test_la_jobs_pending_bucket","test_la_jobs_rehash_bucket"}),
+        "h[6]=h[3]":("h[6]=0",{"test_la_jobs_wide_release"}),
+        "c[4]=h[1]":("c[4]=0",{"test_la_jobs_wide_tickets"}),
+    }
+    mutations.extend((old,new) for old,(new,_) in production.items())
     for old,new in mutations:
+        if old in production: assert source.count(old)==1,old
         assert old in source
         changed=source.replace(old,new)
         failed=test(changed+"\n"+tests,mutant=True)
+        if old in production: assert production[old][1]<=set(failed),(old,failed)
         if old.startswith("if text.len>LA_JOB_TEXT"): assert "test_la_jobs_text_suspension" in failed
         if old.startswith("(edges[i]"): assert "test_la_jobs_wide_text" in failed
     from linked import reachable

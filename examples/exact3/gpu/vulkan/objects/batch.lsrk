@@ -1,6 +1,9 @@
 from "shared.lsrk" import GvError
-from "native_result.lsrk" import gv_native_lost, gv_native_error
-from "prepared.lsrk" import GvPreparedJob, gv_prepared_finish, gv_prepared_find
+from "native_result.lsrk" import GvNativeOutcome, gv_native_outcome, gv_native_lost, gv_native_error
+from "prepared.lsrk" import GvPreparedJob, gv_prepared_finish, gv_prepared_find, gv_prepared_store
+from "compile_turn.lsrk" import GvCompileTurn, gv_compile_turn_find, gv_compile_turn_store, gv_compile_turn_return
+from "context.lsrk" import GvContextLease, gv_context_observe
+// provider ownership.lsrk#gv_objects_observe
 
 // Flush before an unrelated create, a failed preparation, the end of the
 // stream or the eighth job. Shader modules only alias registered modules.
@@ -12,7 +15,7 @@ fn gv_objects_flush(count, kind: u32, probe_kept: bool) -> bool:
 fn gv_objects_deal(edit jobs: Arena[GvPreparedJob], job: GvPreparedJob) -> u32:
 	facets fuel
 	if job.finished!=0 or gv_prepared_find(rows: jobs, ticket: job.ticket)!=jobs.len: return 4
-	if not jobs.push(job): return 3
+	if not gv_prepared_store(edit rows: jobs, item: job): return 3
 	return 0
 
 fn gv_objects_return(edit jobs: Arena[GvPreparedJob], ticket, made: u64, result: i32) -> bool:
@@ -24,11 +27,37 @@ fn gv_objects_return(edit jobs: Arena[GvPreparedJob], ticket, made: u64, result:
 	jobs[i]=job
 	return true
 
+// A batch owns both arenas. A failed reservation leaves no pending job.
+// The caller retries a waiting second completion after the first signals.
+fn gv_objects_schedule(edit jobs: Arena[GvPreparedJob], edit turns: Arena[GvCompileTurn], job: GvPreparedJob, turn: GvCompileTurn) -> u32:
+	facets fuel
+	if job.ticket!=turn.ticket or turn.turn>2: return 4
+	if gv_compile_turn_find(rows: turns, batch: turn.batch, ticket: turn.ticket)!=turns.len: return 4
+	let status=gv_objects_deal(edit jobs:, job:)
+	if status!=0: return status
+	if not gv_compile_turn_store(edit rows: turns, item: turn):
+		jobs.pop()
+		return 3
+	return 0
+
+fn gv_objects_complete(edit jobs: Arena[GvPreparedJob], turns: Arena[GvCompileTurn], batch, ticket, made: u64, result: i32, edit first_back: bool) -> u32:
+	facets fuel
+	let at=gv_compile_turn_find(rows: turns, batch:, ticket:)
+	if at==turns.len: return 4
+	let turn=turns.at(at)
+	let action=gv_compile_turn_return(row: turn, first_back:)
+	if action==0: return 1
+	var code=result
+	if turn.fault!=0: code=turn.fault
+	if not gv_objects_return(edit jobs:, ticket:, made:, result: code): return 4
+	if action==2: first_back=true
+	return 0
+
 // Once the workers have joined, a missing result is a panic. Keep all
 // successful products available for adoption or rollback, even after a
 // sibling failed. q contains six running counters, failure command, error,
 // sticky loss, then (feedback bits, staged handle) per job in command order.
-fn gv_objects_batch(jobs: Arena[GvPreparedJob], edit q: Slice[u64]) -> u32:
+fn gv_objects_batch(jobs: Arena[GvPreparedJob], edit device: GvContextLease, edit q: Slice[u64]) -> u32:
 	facets fuel
 	if q.len<9 or jobs.len>(q.len-9)/2: return 3
 	q[6]=4294967295
@@ -43,7 +72,10 @@ fn gv_objects_batch(jobs: Arena[GvPreparedJob], edit q: Slice[u64]) -> u32:
 				q[6]=as_u64(job.command)
 				q[7]=as_u64(as_u32(job.result))
 				if job.finished==0: q[7]=4294967296
-			if job.finished!=0 and gv_native_lost(gv_native_error(kind: 2, native: job.result, a: 0, b: 0)): q[8]=1
+			if job.finished!=0:
+				let e=gv_native_error(kind: 2, native: job.result, a: 0, b: 0)
+				let outcome=gv_objects_observe(edit device:, point: 14, e:, text_len: 0)
+				if gv_native_lost(e: outcome.error): q[8]=1
 			continue
 		q[pos+1]=job.made
 		q[0]+=1

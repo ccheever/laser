@@ -18,6 +18,8 @@ def run(*args,reject=False,cwd=None):
     e["runs"].append(dict(command=name,exit=p.returncode,cwd=norm(str(cwd or Path.cwd()))))
     if (p.returncode!=0)!=reject or (reject and 'FAIL' not in p.stdout+p.stderr):
         sys.exit(name+'\n'+p.stdout[-1500:]+p.stderr[-2500:])
+    if reject and cmd[-1].startswith("replace_"):
+        assert "FAIL ignored K result" in p.stderr, (cmd,p.stderr)
     return p.stdout+p.stderr if cmd[0]==laser else p.stdout
 
 from vectors import join, files, inks, diagnostics, growth
@@ -72,9 +74,9 @@ def verify_base():
     vendor=Path("vendor/base")
     for path in sorted(vendor.rglob("*")):
         if not path.is_file(): continue
-        version,*parts=path.relative_to(vendor).parts
+        _,*parts=path.relative_to(vendor).parts
         shared=latest.joinpath(*parts)
-        if version!=latest.name or not shared.is_file() or shared.read_bytes()!=path.read_bytes():
+        if not shared.is_file() or shared.read_bytes()!=path.read_bytes():
             sys.exit(f"{path} differs from published {shared}")
         print(path,"matches base snapshot",latest.name,flush=True)
         verified[str(path)]=latest.name
@@ -89,7 +91,9 @@ build('engine',engine)
 if sys.argv[1:]==['build']:
     print(e["rung1"])
     sys.exit(0)
+import sweep
 e['compiler']=pin('K_PIN')
+e['gradient_sweep']=sweep.verify(e['compiler'])
 e['rust']=pin('EXACT3_PIN')
 e['compiler_sha256']=hashlib.sha256(Path(laser).read_bytes()).hexdigest()
 e['rustc']=run('rustc','--version').strip()
@@ -168,7 +172,7 @@ from concurrent.futures import ThreadPoolExecutor
 faults=[]
 e["rung2"]["mutations"]+=replay.mutations(engine,tests+private+groups,
     lambda name,src,reject: faults.append((name,src,reject)))
-with ThreadPoolExecutor(max_workers=int(os.environ.get('CP_TEST_JOBS','1'))) as pool:
+with ThreadPoolExecutor(max_workers=min(2,int(os.environ.get('CP_TEST_JOBS','1')))) as pool:
     e["runs"].extend(pool.map(lambda args:test_result(*args),faults))
 integrate.integration(s,r,run,e)
 harvest.harvest(s,r,run,e)

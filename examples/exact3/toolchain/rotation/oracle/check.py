@@ -50,7 +50,9 @@ def check():
     for name,cwd in [('stock',original),('overlay',tree)]:
         log=work/(name+'.calls')
         log.write_bytes(b'')
-        settings=dict(env,XTC_SYMBOLS=str(log),XTC_LIB=str(work))
+        # Keep both trees independent of the storage-only Cargo build.
+        settings=dict(env,XTC_SYMBOLS=str(log),XTC_LIB=str(work),
+                      CARGO_TARGET_DIR=str(work/('cargo-'+name)))
         text=run(2,cmd,cwd,name+'.log',settings)
         tests=sorted(re.findall(r'^test (\w+) \.\.\. ok$',text,re.M))
         assert len(set(tests))==len(tests)==sum(n for _,n in ROTATION),tests

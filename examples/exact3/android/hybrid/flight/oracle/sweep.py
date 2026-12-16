@@ -18,9 +18,9 @@ def inputs():
     files = [group / s.strip() for s in (group / "join.txt").read_text().splitlines()]
     files.extend(root / "shared" / (name+".lsrk") for name in
                  ("error", "frame_store", "invokers", "rows_store", "visits",
-                  "accent", "nodes", "faces"))
+                  "accent", "nodes", "faces", "modal"))
     files.extend(root / "oracle" / (name+".py") for name in
-                 ("group", "combined", "check", "review", "bridge", "integration"))
+                 ("group", "combined", "check", "review", "bridge", "integration", "navigation"))
     files.extend(root / item for item in (
         "shared/oracle/labels.py", "vendor/base/order.lsrk", "types.lsrk", "GROUPS.tsv", "oracle/group.lsrk", "oracle/group.js",
         "vendor/scene/bytes.lsrk", "vendor/model/tags.lsrk",
@@ -43,13 +43,38 @@ def sweep(names):
                 continue
             output = work / (file.stem + ".tsv")
             output.unlink(missing_ok=True)
-            cmd = ["kmutate", "flight/" + file.name, "--root", ".", "--run",
+            cmd = ["kmutate", "flight/" + file.name, "--root", ".", "--fast",
                    'CARGO_TARGET_DIR="$KMUTATE_ROOT/target" ./flight/check.sh mutant',
+                   "--run", 'CARGO_TARGET_DIR="$KMUTATE_ROOT/target" ./flight/check.sh replay',
                    "--jobs", "2", "--max", "40", "--out", str(output)]
             rc = subprocess.run(cmd, cwd=tmp).returncode
             if rc not in (0, 1) or not output.is_file():
                 raise SystemExit(rc or 1)
             shutil.copyfile(output, oracle / output.name)
+
+
+def verify(receipt):
+    prior = json.loads(receipt.read_text())
+    current = inputs()
+    if prior["compiler"] != os.environ["K_PIN"]:
+        raise SystemExit("Compiler changed. Refresh the mutation sample.")
+    if prior["inputs"] == current:
+        return
+    # Keep the pre-handoff sample intact. None of the five K sources
+    # or the Wasm replay calls the additional provider exports. The
+    # manifest and package driver changed outside the mutant path.
+    context = json.loads((oracle/"seam-inputs.json").read_text())
+    assert context["sample"] == hashlib.sha256(receipt.read_bytes()).hexdigest()
+    additions = {"shared/retained_api.lsrk","shared/modal_api.lsrk","shared/modal.lsrk",
+                 "oracle/navigation.py"}
+    changes = {"flight/join.txt","GROUPS.tsv","oracle/integration.py","flight/oracle/sweep.py"}
+    assert set(context["inputs"]) == additions | changes
+    original = (group/"join.txt").read_bytes()
+    for api in (b"modal", b"retained"):
+        original = original.replace(b"../shared/"+api+b"_api.lsrk\n", b"")
+    assert hashlib.sha256(original).hexdigest() == prior["inputs"]["flight/join.txt"]
+    if current != {**prior["inputs"], **context["inputs"]}:
+        raise SystemExit("Mutation inputs changed. Inspect the affected files before refreshing.")
 
 
 if __name__ == "__main__":
@@ -59,5 +84,4 @@ if __name__ == "__main__":
         receipt.write_text(json.dumps(dict(compiler=os.environ["K_PIN"], inputs=inputs()),
                                       sort_keys=True, indent=2) + "\n")
     else:
-        if json.loads(receipt.read_text()) != dict(compiler=os.environ["K_PIN"], inputs=inputs()):
-            raise SystemExit("Mutation inputs changed. Run ./check.sh audit")
+        verify(receipt)

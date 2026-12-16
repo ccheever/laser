@@ -16,6 +16,8 @@ def summarize():
         result[group] = dict(lean=one["lean"], commands=one["commands"],
                              wasm=one["wasm"], passed_per_arm=two["passed_per_arm"],
                              vector_sha256=two["sha256"])
+        if group == "itemize":
+            result[group]["storage"] = one["storage"]
     assert compiler_pin()==pin
     doc = dict(compiler_pin=pin, rust_pin=rust_pin, checks=result)
     (here/"group-lean.json").write_text(json.dumps(doc,indent=2)+"\n")

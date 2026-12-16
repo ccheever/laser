@@ -1,0 +1,327 @@
+// web/tests/turn-correctness.rs fixture text in K:
+// - the member selector source;
+// - replace_fixture and the stack, window and gate rewrites of a fixture
+//   source;
+// - two measures of a published reader script (distinct narrow gates,
+//   gate references).
+// Sources are UTF-8. Writers return the bytes written to dst, -1 when dst
+// or scratch is short, and -2 where the Rust panics (a failed fixture
+// assertion or a split off a character boundary). scratch holds
+// intermediate text and must not be dst.
+
+const WEB_TURNS_FULL: u32=4294967295
+
+// Append text at at; FULL when it does not fit or at is FULL.
+fn web_turns_text_put(edit dst: Slice[u8], at: u32, text: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if at==WEB_TURNS_FULL or at>dst.len or text.len>dst.len-at: return WEB_TURNS_FULL
+	for i in 0..<text.len:
+		dst[at+i]=text[i]
+	return at+text.len
+
+// Append x in decimal, zero-padded to at least width digits (width<=20).
+fn web_turns_text_number(edit dst: Slice[u8], at: u32, x: u64, width: u32) -> u32:
+	facets no_gc, fuel
+	var digits: FixedArray[u8,20]=fixed_new()
+	var n: u32=0
+	var v=x
+	for i in 0..<20:
+		digits[19-i]=as_u8(48+v%10)
+		n+=1
+		v=v/10
+		if v==0 and n>=width: return web_turns_text_put(edit dst:, at:, text: digits.as_slice().tail(20-n))
+	return web_turns_text_put(edit dst:, at:, text: digits.as_slice().tail(20-n))
+
+// The writer's result for a final position.
+fn web_turns_text_done(at: u32) -> i64:
+	facets no_gc
+	if at==WEB_TURNS_FULL: return -1
+	return as_i64(at)
+
+// The first `want` (non-empty) at or after from, or FULL.
+fn web_turns_text_find(s: Slice[u8], from: u32, want: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if want.len==0 or from>s.len or want.len>s.len-from: return WEB_TURNS_FULL
+	for i in from..<s.len-want.len+1:
+		if s.tail(i).take(want.len).eq_at(0, want): return i
+	return WEB_TURNS_FULL
+
+// Rust's str::matches(want).count() for a non-empty want: leftmost
+// non-overlapping occurrences.
+fn web_turns_text_count(s, want: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	var n: u32=0
+	var at: u32=0
+	for step in 0..<s.len+1:
+		let i=web_turns_text_find(s:, from: at, want:)
+		if i==WEB_TURNS_FULL: return n
+		n+=1
+		at=i+want.len
+	return n
+
+// A UTF-8 continuation byte: no character starts there.
+fn web_turns_text_inside(c: u8) -> bool:
+	facets no_gc
+	return c>=128 and c<192
+
+// "arm" and the arm number in two or more digits, or "zhome" for arm 0.
+fn web_turns_text_arm(edit dst: Slice[u8], at: u32, arm: u32) -> u32:
+	facets no_gc, fuel
+	if arm==0: return web_turns_text_put(edit dst:, at:, text: b"zhome")
+	let a=web_turns_text_put(edit dst:, at:, text: b"arm")
+	return web_turns_text_number(edit dst:, at: a, x: as_u64(arm), width: 2)
+
+// member_selector(arms, distinct): a routed app with a tab of arms-1
+// numbered children, a covering tab, and one visit row per arm; with
+// distinct, each child arm has its own gate state and toggle.
+@export_abi
+pub fn web_turns_member_selector(arms: u32, distinct: bool, edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	var at=web_turns_text_put(edit dst:, at: 0, text: b"routes nav:\n  tab zhome \"/\"")
+	if arms>1:
+		at=web_turns_text_put(edit dst:, at:, text: b":\n")
+	else:
+		at=web_turns_text_put(edit dst:, at:, text: b"\n")
+	var children: u32=0
+	if arms>1: children=arms-1
+	for k in 0..<children:
+		at=web_turns_text_put(edit dst:, at:, text: b"    ")
+		at=web_turns_text_arm(edit dst:, at:, arm: k+1)
+		at=web_turns_text_put(edit dst:, at:, text: b" \"/")
+		at=web_turns_text_arm(edit dst:, at:, arm: k+1)
+		at=web_turns_text_put(edit dst:, at:, text: b"\"\n")
+	at=web_turns_text_put(edit dst:, at:, text: b"  tab away \"/away\"\n  notfound\n\ncomponent App:\n  state count = 0\n  state enabled = true\n")
+	if distinct:
+		for k in 0..<children:
+			at=web_turns_text_put(edit dst:, at:, text: b"  state enabled")
+			at=web_turns_text_number(edit dst:, at:, x: as_u64(k+1), width: 1)
+			at=web_turns_text_put(edit dst:, at:, text: b" = true\n")
+	at=web_turns_text_put(edit dst:, at:, text: b"  action visit(path: string):\n    nav = push(nav, path)\n  action cover:\n    nav = select(nav, \"away\")\n  action increment:\n    count = count + 1\n  action toggle:\n    enabled = !enabled\n")
+	if distinct:
+		for k in 0..<children:
+			at=web_turns_text_put(edit dst:, at:, text: b"  action toggle")
+			at=web_turns_text_number(edit dst:, at:, x: as_u64(k+1), width: 1)
+			at=web_turns_text_put(edit dst:, at:, text: b":\n    enabled")
+			at=web_turns_text_number(edit dst:, at:, x: as_u64(k+1), width: 1)
+			at=web_turns_text_put(edit dst:, at:, text: b" = !enabled")
+			at=web_turns_text_number(edit dst:, at:, x: as_u64(k+1), width: 1)
+			at=web_turns_text_put(edit dst:, at:, text: b"\n")
+	at=web_turns_text_put(edit dst:, at:, text: b"  view:\n    main navigationKey=`${top(nav).id}`:\n      button press=cover testId=\"away\":\n        text \"Cover\"\n      button press=increment testId=\"increment\":\n        text \"Increment\"\n      button press=toggle testId=\"toggle\":\n        text \"Toggle\"\n      text `${count}` testId=\"count\"\n")
+	for k in 0..<children:
+		at=web_turns_text_put(edit dst:, at:, text: b"      button press=visit(\"/")
+		at=web_turns_text_arm(edit dst:, at:, arm: k+1)
+		at=web_turns_text_put(edit dst:, at:, text: b"\") testId=\"go-")
+		at=web_turns_text_number(edit dst:, at:, x: as_u64(k+1), width: 1)
+		at=web_turns_text_put(edit dst:, at:, text: b"\":\n        text \"Open\"\n")
+		if distinct:
+			at=web_turns_text_put(edit dst:, at:, text: b"      button press=toggle")
+			at=web_turns_text_number(edit dst:, at:, x: as_u64(k+1), width: 1)
+			at=web_turns_text_put(edit dst:, at:, text: b" testId=\"toggle-")
+			at=web_turns_text_number(edit dst:, at:, x: as_u64(k+1), width: 1)
+			at=web_turns_text_put(edit dst:, at:, text: b"\":\n        text \"Toggle ")
+			at=web_turns_text_number(edit dst:, at:, x: as_u64(k+1), width: 1)
+			at=web_turns_text_put(edit dst:, at:, text: b"\"\n")
+	at=web_turns_text_put(edit dst:, at:, text: b"      for tab in nav.tabs key=tab.name:\n        for visit in tab.stack key=visit.id:\n          column navigationKey=`${visit.id}`:\n")
+	// The child arms in order, then the root arm (0).
+	for k in 0..<children+1:
+		var arm: u32=0
+		if k<children: arm=k+1
+		at=web_turns_text_put(edit dst:, at:, text: b"            if visit.name == \"")
+		at=web_turns_text_arm(edit dst:, at:, arm:)
+		at=web_turns_text_put(edit dst:, at:, text: b"\":\n              text `${count}`\n              if enabled")
+		if distinct and arm!=0:
+			at=web_turns_text_number(edit dst:, at:, x: as_u64(arm), width: 1)
+		at=web_turns_text_put(edit dst:, at:, text: b":\n                for row in [0] key=row:\n                  text \"")
+		at=web_turns_text_arm(edit dst:, at:, arm:)
+		at=web_turns_text_put(edit dst:, at:, text: b"\" testId=`visit-${visit.id}`\n")
+	return web_turns_text_done(at:)
+
+// replace_fixture: from must occur exactly once in source (an empty from
+// matches once only in an empty source); dst is source with it replaced.
+@export_abi
+pub fn web_turns_replace_fixture(source, from, to: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if from.len==0:
+		if source.len!=0: return -2
+		return web_turns_text_done(at: web_turns_text_put(edit dst:, at: 0, text: to))
+	if web_turns_text_count(s: source, want: from)!=1: return -2
+	let p=web_turns_text_find(s: source, from: 0, want: from)
+	var at=web_turns_text_put(edit dst:, at: 0, text: source.take(p))
+	at=web_turns_text_put(edit dst:, at:, text: to)
+	at=web_turns_text_put(edit dst:, at:, text: source.tail(p+from.len))
+	return web_turns_text_done(at:)
+
+// One line of s from at as str::lines yields it: up to a line feed, which
+// with a carriage return just before it is not part of the line. Writes
+// the line's end into span[0] and returns where the next line starts
+// (s.len after the last line).
+fn web_turns_text_line(s: Slice[u8], at: u32, edit span: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	requires span.len==1 and at<s.len
+	let nl=web_turns_text_find(s:, from: at, want: b"\n")
+	if nl==WEB_TURNS_FULL:
+		span[0]=s.len
+		return s.len
+	var end=nl
+	if nl>at and s[nl-1]==13: end=nl-1
+	span[0]=end
+	return nl+1
+
+// stack_visit_loop: the one tabs-and-stack loop header becomes a loop over
+// stack(nav), and the visit body below it (its lines indented ten spaces
+// or more) moves two spaces left.
+@export_abi
+pub fn web_turns_stack_visit_loop(source: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	let tabs=b"      for tab in nav.tabs key=tab.name:\n        for visit in tab.stack key=visit.id:\n"
+	if web_turns_text_count(s: source, want: tabs)!=1: return -2
+	let p=web_turns_text_find(s: source, from: 0, want: tabs)
+	let views=source.tail(p+tabs.len)
+	var span: FixedArray[u32,1]=fixed_new()
+	// end: the visit lines' lengths, each plus one, as the Rust sums them.
+	var end: u64=0
+	var at: u32=0
+	for step in 0..<views.len:
+		if at<views.len:
+			let next=web_turns_text_line(s: views, at:, edit span: span.as_mut_slice())
+			let len=span[0]-at
+			if len<10 or not views.tail(at).take(10).eq_at(0, b"          "):
+				at=views.len
+			else:
+				end+=as_u64(len)+1
+				at=next
+	if end>as_u64(views.len): return -2
+	let cut=as_u32(end)
+	if cut<views.len and web_turns_text_inside(c: views[cut]): return -2
+	let visits=views.take(cut)
+	var w=web_turns_text_put(edit dst:, at: 0, text: source.take(p))
+	w=web_turns_text_put(edit dst:, at: w, text: b"      for visit in stack(nav) key=visit.id:\n")
+	// visits' lines without their first two bytes, joined by line feeds.
+	var v: u32=0
+	var first=true
+	for step in 0..<visits.len:
+		if v<visits.len:
+			let next=web_turns_text_line(s: visits, at: v, edit span: span.as_mut_slice())
+			let len=span[0]-v
+			if len<2: return -2
+			if len>2 and web_turns_text_inside(c: visits[v+2]): return -2
+			if not first: w=web_turns_text_put(edit dst:, at: w, text: b"\n")
+			w=web_turns_text_put(edit dst:, at: w, text: visits.tail(v+2).take(len-2))
+			first=false
+			v=next
+	w=web_turns_text_put(edit dst:, at: w, text: b"\n")
+	w=web_turns_text_put(edit dst:, at: w, text: views.tail(cut))
+	return web_turns_text_done(at: w)
+
+// Copy the first n bytes of src into dst; -1 when dst is short.
+fn web_turns_text_copy(src: Slice[u8], n: i64, edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	if n<0: return n
+	if n>as_i64(src.len): return -1
+	return web_turns_text_done(at: web_turns_text_put(edit dst:, at: 0, text: src.take(as_u32(n))))
+
+// stack_members: the tabs fixture's two root tabs become a rendered stack
+// (home, then search inside it), selecting a tab pushes or pops, and the
+// visit loop runs over stack(nav).
+@export_abi
+pub fn web_turns_stack_members(source: Slice[u8], edit scratch: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	let a=web_turns_replace_fixture(source:, from: b"  tab home \"/\"\n  tab search \"/search\"", to: b"  home \"/\" render=build:\n    search \"/search\" render=build", edit dst:)
+	if a<0: return a
+	let b=web_turns_replace_fixture(source: dst.take(as_u32(a)), from: b"    nav = select(nav, name)", to: b"    nav = name == \"home\" ? back(nav) : push(nav, \"/search\")", edit dst: scratch)
+	if b<0: return b
+	return web_turns_stack_visit_loop(source: scratch.take(as_u32(b)), edit dst:)
+
+// window_members: the app reads the viewport, lists one member when the
+// window is short and eight when it is tall, and shows which.
+@export_abi
+pub fn web_turns_window_members(source: Slice[u8], edit scratch: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	let a=web_turns_replace_fixture(source:, from: b"component App:\n", to: b"type Window = {\n  height: number,\n}\n\ncomponent App:\n  resource window = exactViewport() as shape Window\n", edit dst: scratch)
+	if a<0: return a
+	let b=web_turns_replace_fixture(source: scratch.take(as_u32(a)), from: b"for row in members key=", to: b"for row in members.slice(0, window.height >= 600 ? 8 : 1) key=", edit dst:)
+	if b<0: return b
+	let c=web_turns_replace_fixture(source: dst.take(as_u32(b)), from: b"      text `${rows.length}` testId=\"loaded\"", to: b"      text `${rows.length}` testId=\"loaded\"\n      text (window.height >= 600 ? \"tall\" : \"short\") testId=\"height\"", edit dst: scratch)
+	return web_turns_text_copy(src: scratch, n: c, edit dst:)
+
+// gated_members(gates) over the covered-gates fixture text: each gate i
+// adds a state gate{i} before the count state and appends a gated row.
+@export_abi
+pub fn web_turns_gated_members(fixture: Slice[u8], gates: u32, edit scratch: Slice[u8], edit dst: Slice[u8]) -> i64:
+	facets no_gc, fuel
+	var n=web_turns_text_copy(src: fixture, n: as_i64(fixture.len), edit dst:)
+	var line: FixedArray[u8,48]=fixed_new()
+	for i in 0..<gates:
+		if n<0: return n
+		var l=web_turns_text_put(edit dst: line.as_mut_slice(), at: 0, text: b"  state gate")
+		l=web_turns_text_number(edit dst: line.as_mut_slice(), at: l, x: as_u64(i), width: 1)
+		l=web_turns_text_put(edit dst: line.as_mut_slice(), at: l, text: b" = true\n  state count = 0")
+		let r=web_turns_replace_fixture(source: dst.take(as_u32(n)), from: b"  state count = 0", to: line.as_slice().take(l), edit dst: scratch)
+		if r<0: return r
+		var at=as_u32(r)
+		at=web_turns_text_put(edit dst: scratch, at:, text: b"                if gate")
+		at=web_turns_text_number(edit dst: scratch, at:, x: as_u64(i), width: 1)
+		at=web_turns_text_put(edit dst: scratch, at:, text: b":\n                  for id in [0] key=id:\n                    button press=increment testId=`row-${id + ")
+		at=web_turns_text_number(edit dst: scratch, at:, x: as_u64(i), width: 1)
+		at=web_turns_text_put(edit dst: scratch, at:, text: b"}`:\n                      text `${id}`\n")
+		n=web_turns_text_copy(src: scratch, n: web_turns_text_done(at:), edit dst:)
+	return n
+
+// One gate's arm test, [1]==="name"?m?[s{gate}, occurs in reader followed
+// by ',' or ']'.
+fn web_turns_text_gate(reader: Slice[u8], arm, gate: u32) -> bool:
+	facets no_gc, fuel
+	var pat: FixedArray[u8,64]=fixed_new()
+	var at=web_turns_text_put(edit dst: pat.as_mut_slice(), at: 0, text: b"[1]===\"")
+	at=web_turns_text_arm(edit dst: pat.as_mut_slice(), at:, arm:)
+	at=web_turns_text_put(edit dst: pat.as_mut_slice(), at:, text: b"\"?m?[s")
+	at=web_turns_text_number(edit dst: pat.as_mut_slice(), at:, x: as_u64(gate), width: 1)
+	if at==WEB_TURNS_FULL: return false
+	let want=pat.as_slice().take(at)
+	var from: u32=0
+	for step in 0..<reader.len+1:
+		let i=web_turns_text_find(s: reader, from:, want:)
+		if i==WEB_TURNS_FULL: return false
+		let after=i+want.len
+		if after<reader.len and (reader[after]==44 or reader[after]==93): return true
+		from=after
+	return false
+
+// distinct_narrow_gates(reader, gates): the root arm reads gate s1 and
+// each child arm k (1 to gates-1) its own gate s{k+1}.
+@export_abi
+pub fn web_turns_narrow_gates(reader: Slice[u8], gates: u32) -> bool:
+	facets no_gc, fuel
+	if not web_turns_text_gate(reader:, arm: 0, gate: 1): return false
+	if gates<2: return true
+	for k in 1..<gates:
+		if not web_turns_text_gate(reader:, arm: k, gate: k+1): return false
+	return true
+
+// gate_references(reader): the words (runs of ASCII letters and digits)
+// that are "s" and a decimal fitting in 64 bits, other than zero.
+@export_abi
+pub fn web_turns_gate_references(reader: Slice[u8]) -> u64:
+	facets no_gc, fuel
+	var n: u64=0
+	var start: u32=0
+	for i in 0..<reader.len+1:
+		var word=false
+		if i<reader.len:
+			let c=reader[i]
+			word=(c>=48 and c<=57) or (c>=65 and c<=90) or (c>=97 and c<=122)
+		if not word:
+			if i>start+1 and reader[start]==115:
+				var v: u64=0
+				var ok=true
+				for j in start+1..<i:
+					let c=reader[j]
+					if c<48 or c>57:
+						ok=false
+					else:
+						let d=as_u64(c-48)
+						if ok and v>(18446744073709551615-d)/10: ok=false
+						if ok: v=v*10+d
+				if ok and v!=0: n+=1
+			start=i+1
+	return n

@@ -1,0 +1,17 @@
+@export_abi
+fn test_ks_storage_file() -> bool:
+	facets fuel
+	var r=KsRequest(op: 0,key: 3,first: 7,count: 2)
+	var path: FixedArray[u8,48]=fixed_new()
+	if ks_storage_file(completion: 0,edit state: r,edit path: path.as_mut_slice().take_mut(4))!= -7: return false
+	if r.op!=0 or r.key!=3 or r.count!=2 or r.first!=7: return false
+	if ks_storage_file(completion: 0,edit state: r,edit path: path.as_mut_slice().take_mut(5))!=5: return false
+	if r.op!=1 or r.key!=0 or r.first!=0 or r.count!=5 or not path.as_slice().eq_at(0,b"build"): return false
+	for i in 0..<4:
+		if ks_storage_file(completion: 0,edit state: r,edit path: path.as_mut_slice())<=0: return false
+	if r.op!=2 or r.count!=21 or not path.as_slice().eq_at(0,b"../tables/schema.json"): return false
+	if ks_storage_file(completion: 1,edit state: r,edit path: path.as_mut_slice())!=26: return false
+	if r.op!=7 or not path.as_slice().eq_at(0,b"read ../tables/schema.json"): return false
+	r=ks_build_file_start()
+	if ks_storage_file(completion: 2,edit state: r,edit path: path.as_mut_slice())!=0: return false
+	return r.op==8

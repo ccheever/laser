@@ -4,7 +4,7 @@ from pathlib import Path
 import spec
 from slots import providers
 
-files=providers+["../oracle/group.py","../oracle/test_report.py","oracle/spec.py",
+files=providers+["oracle/fast.py","oracle/audit.py","check.sh","../vendor/base/007/digest.lsrk","../oracle/group.py","../oracle/test_report.py","oracle/spec.py",
     "oracle/reference.rs","oracle/trace.rs","oracle/replay.lsrk","oracle/vectors",
     "oracle/view.py","oracle/view.lsrk","oracle/selectors","oracle/view.rs",
     "oracle/slots.py","oracle/slots.lsrk","oracle/slot_bounds.rs",
@@ -48,6 +48,7 @@ def positive(cache):
     e["rung2"]["vectors"]["selectors"]=len(Path("oracle/selectors").read_text().splitlines())
     e["rung2"]["passed"]+=passed
     e["rung2"]["refused"]=result["refused"]
+    e["rung2"]["first_refusal"]=result["first_refusal"]
     e["rung2"]["seeded_cache"]=cache["sha256"]
     p.write_text(json.dumps(e,indent=2)+"\n")
 

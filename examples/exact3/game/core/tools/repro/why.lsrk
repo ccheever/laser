@@ -1,0 +1,11 @@
+sum TrackOwner:
+	Entity(id: u32)
+	Instance(id: u32)
+
+record Running:
+	owner: TrackOwner
+	ends: u64
+
+@export_abi
+pub fn running(key: u32) -> Running:
+	return Running(owner: TrackOwner.Instance(id: key), ends: 4)

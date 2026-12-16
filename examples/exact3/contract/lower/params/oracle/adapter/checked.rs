@@ -77,7 +77,7 @@ impl<'f> Folded<'f> {
         let mut rows = vec![0; data.len()];
         let mut answers = vec![0; 24 + fields.len() + indices.len() * 24];
         let mut offsets = vec![0; indices.len()];
-        let mut slots = vec![0; 5 * (2 * (folding.tokens.len() + folding.icons.len()) + 1)];
+        let mut slots = vec![0; 2 + 3 * indices.len()];
         let head = cl_ffi::cl_params_checked(
             &input.0,
             &fields,
@@ -109,4 +109,33 @@ impl<'f> Folded<'f> {
     fn token(&self, name: &str) -> Option<&'f exact_forma::Checked> {
         self.pick(name, false).map(|i| &self.folding.tokens[i])
     }
+}
+
+fn folded_sites(
+    params: &[ParamToken],
+    overrides: &[(String, Span)],
+    written: Option<Span>,
+) -> Vec<(Span, bool)> {
+    let mut names = Vec::new();
+    let mut spans = Vec::new();
+    let mut row = |key: &str, span: Span| {
+        let at = names.len();
+        let id = spans.len();
+        spans.push(span);
+        names.extend_from_slice(key.as_bytes());
+        [at, key.len(), id].map(|n| u32::try_from(n).unwrap())
+    };
+    let set: Vec<_> = overrides.iter().flat_map(|(k, s)| row(k, *s)).collect();
+    let keys: Vec<_> = params
+        .iter()
+        .flat_map(|t| row(&t.token, t.param.default_span))
+        .collect();
+    let source = written.map_or(u32::MAX, |s| row("", s)[2]);
+    let mut index = vec![0; 4 * overrides.len() + 2];
+    let mut result = vec![0; params.len()];
+    assert!(cl_ffi::cl_params_sites(&names, &set, &keys, source, &mut index, &mut result).unwrap());
+    result
+        .into_iter()
+        .map(|n| (spans[n as u32 as usize], n >> 32 != 0))
+        .collect()
 }

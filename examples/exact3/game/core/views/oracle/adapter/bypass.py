@@ -20,7 +20,7 @@ tests.extend((i, "replacement "+name) for i,name in enumerate(entries))
 for i, name in tests:
     mask = 1 << i
     if name.startswith("replacement "):
-        mask |= 1 << 62
+        mask |= 1 << 126
     proc = subprocess.run([probe, str(mask)], timeout=60, capture_output=True, text=True)
     if proc.returncode == 0:
         raise SystemExit("accepted skip "+name)

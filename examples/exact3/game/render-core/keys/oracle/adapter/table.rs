@@ -42,11 +42,20 @@ impl ShaderKeys {
         let code=k::rc_key_check(row.is_some(),cfg!(exact_baked_shaders),cfg!(debug_assertions),cfg!(not(target_arch="wasm32")),
             row.map_or(0,|r|r.text),key,text.as_bytes()).unwrap();
         if code == 0 { return Ok(row.unwrap().key); }
-        let query = single(selection, Row{key: ShaderKey([0;32]), text:0});
-        let n = k::rc_keys_diagnostic(code, &query, &mut []).unwrap();
-        assert_ne!(n, 0);
-        let mut bytes = vec![0; n as usize];
-        assert_eq!(k::rc_keys_diagnostic(code, &query, &mut bytes).unwrap(), n);
-        Err(String::from_utf8(bytes).unwrap())
+        Err(diagnostic(code,selection))
     }
+}
+
+fn diagnostic(code: u32, selection: &Selection) -> String {
+    let query = single(selection, Row{key: ShaderKey([0;32]), text:0});
+    let n = k::rc_keys_diagnostic(code, &query, &mut []).unwrap();
+    assert_ne!(n, 0);
+    let mut bytes = vec![0; usize::try_from(n).unwrap()];
+    assert_eq!(k::rc_keys_diagnostic(code, &query, &mut bytes).unwrap(), n);
+    String::from_utf8(bytes).unwrap()
+}
+
+#[cfg(not(target_arch = "wasm32"))]
+pub(crate) fn registration_diagnostic(code: u32, name: &str) -> String {
+    diagnostic(code, &Selection {name: name.into(), words: Vec::new()})
 }

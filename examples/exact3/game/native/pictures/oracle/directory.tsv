@@ -1,0 +1,9 @@
+file	line	class	was	became	result	seconds	source
+directory.lsrk	10	1	n<10	false	refused	11	while n<10:
+directory.lsrk	14	1	==	!=	refused	13	if value==0: break
+directory.lsrk	16	1	dst.len<head or dst.len-head<invocation.len	false	refused	10	if dst.len<head or dst.len-head<invocation.len: return 0
+directory.lsrk	16	1	dst.len<head or dst.len-head<invocation.len	true	refused	11	if dst.len<head or dst.len-head<invocation.len: return 0
+directory.lsrk	16	1	<	<=	refused	15	if dst.len<head or dst.len-head<invocation.len: return 0
+directory.lsrk	16	1	or	and	refused	13	if dst.len<head or dst.len-head<invocation.len: return 0
+directory.lsrk	18	1	<	<=	refused	4	for i in 0..<n: dst[prefix.len+i]=digits[n-1-i]
+directory.lsrk	20	1	<	<=	refused	5	for i in 0..<invocation.len: dst[head+i]=invocation[i]

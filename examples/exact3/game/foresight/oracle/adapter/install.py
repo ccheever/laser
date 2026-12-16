@@ -26,11 +26,15 @@ p.write_text(t)
 p=src/'lib.rs'
 t=body(p.read_text(),'fn default() -> Self','''let b=port_ffi::fs_budget_default().unwrap();
 Self{branches:b.branches,horizon_ticks:b.horizon,fork_bytes:b.bytes,max_trace_samples:usize::try_from(b.samples).expect("sample limit exceeds host range"),max_pages_copied:b.pages}''')
-t=t.replace('let branch_cap = candidates.len().min(budget.branches as usize);','''let plan=port_ffi::fs_plan(candidates.len().try_into().map_err(|_|"candidate count exceeds K range".to_owned())?,budget.branches,budget.horizon_ticks,1).unwrap();
+t=t.replace('let branch_cap = candidates.len().min(budget.branches as usize);','''let plan=port_ffi::fs_plan(candidates.len() as u64,budget.branches,budget.horizon_ticks,1).unwrap();
 let branch_cap=plan.branches as usize;''',1)
-t=t.replace('let branch_cap = candidates.len().min(budget.branches as usize);','''let plan=port_ffi::fs_plan(candidates.len().try_into().map_err(|_|"candidate count exceeds K range".to_owned())?,budget.branches,budget.horizon_ticks,threads as u64).unwrap();
+t=t.replace('let branch_cap = candidates.len().min(budget.branches as usize);','''let plan=port_ffi::fs_plan(candidates.len() as u64,budget.branches,budget.horizon_ticks,threads as u64).unwrap();
 let branch_cap=plan.branches as usize;''')
 t=t.replace('candidates.len() > branch_cap','plan.truncated!=0').replace('u64::from(budget.horizon_ticks) + 1','plan.ticks').replace('threads.max(1).min(branch_cap)','plan.workers as usize')
+t=t.replace('for branch_index in (worker_idx..branch_cap).step_by(worker_count) {','''for branch_index in std::iter::successors(Some(worker_idx), |&i| {
+                        let slot=port_ffi::fs_next_job(i as u32,plan.workers,plan.branches).unwrap();
+                        (slot!=u32::MAX).then_some(slot as usize)
+                    }) {''')
 a=t.index('let sample_cap =')
 b=t.index('let mut child',a)
 t=t[:a]+'''let quota=port_ffi::fs_quota(budget.max_trace_samples as u64,budget.max_pages_copied,plan.branches,branch_index.try_into().expect("branch index exceeds K range")).unwrap();

@@ -1,28 +1,121 @@
 file	line	class	was	became	result	seconds	source
-diagnostic.lsrk	9	1	code==19	true	refused	4	if code==19: return ses_origin_part(edit dst:, n: 0, bytes: b"EOF while parsing a value")
-diagnostic.lsrk	10	1	code==20	true	refused	4	if code==20: return ses_origin_part(edit dst:, n: 0, bytes: b"expected `:`")
-diagnostic.lsrk	11	1	==	!=	refused	4	if code==21: return ses_origin_part(edit dst:, n: 0, bytes: b"expected `,` or `]`")
-directory.lsrk	20	1	<=	<	refused	4	if result<=4: return 0
-directory.lsrk	40	1	!=	==	refused	5	var next=ses_origin_lookup(op:, result: kind, leaf: walk.leaf!=0, path:)
-directory.lsrk	43	1	>	>=	refused	4	if size<1 or size>as_i64(normalized.len): return 6
-host.lsrk	18	1	key.len==5 and key.eq_at(0,b"value")	false	refused	5	if key.len==5 and key.eq_at(0,b"value"): row.value=kind
-host.lsrk	21	1	and	or	refused	5	if key.len==5 and key.eq_at(0,b"range"):
-host.lsrk	33	1	key.len==6 and key.eq_at(0,b"bounds")	false	refused	4	if key.len==6 and key.eq_at(0,b"bounds"): row.bounds=kind
-manifest.lsrk	21	1	base_validate(s)!=as_u64(s.len)	false	refused	4	if base_validate(s)!=as_u64(s.len): return -2
-manifest.lsrk	42	1	false	true	refused	4	want_id=false
-manifest.lsrk	62	1	or	and	refused	4	if path.len==0 or path[0]!=47: return -2
-message.lsrk	36	1	base_validate(name)!=as_u64(name.len) or base_validate(path)!=as_u64(path.len)	false	refused	6	if base_validate(name)!=as_u64(name.len) or base_validate(path)!=as_u64(path.len): return 18446744073709551615
-message.lsrk	49	1	==	!=	refused	5	if tag==7:
-message.lsrk	51	1	and	or	refused	5	if tag==8 and generated.len!=0:
-observed.lsrk	12	1	not	(removed)	refused	5	if not registered or token==0: return SesOriginObserver(action: 2, slot: 0)
-observed.lsrk	27	1	opening.action!=3 and opening.action!=4	false	refused	5	if opening.action!=3 and opening.action!=4: return false
-observed.lsrk	42	1	and	or	refused	4	return outstanding==0 and unsaved==0 and unstored==0 and not failed
-policy.lsrk	57	1	parent	true	refused	4	if parent: op=1
-policy.lsrk	65	1	>	>=	refused	4	if c.resource!=q.resource or c.count>q.capacity or q.serial==18446744073709551615: return false
-policy.lsrk	92	1	op==10	false	refused	4	else if op==10:
-reading.lsrk	19	1	written<0	true	refused	4	if written<0: return SesOriginRead(tag: 29, count: 0)
-reading.lsrk	23	1	choice==2	false	refused	4	if choice==2: return SesOriginRead(tag: 16, count:)
-reading.lsrk	23	1	choice==2	true	refused	4	if choice==2: return SesOriginRead(tag: 16, count:)
-oracle/sentences.lsrk	9	1	refused>unsaved or unconfirmed>unsaved-refused	false	refused	4	if refused>unsaved or unconfirmed>unsaved-refused: return false
-oracle/sentences.lsrk	9	1	>	>=	refused	4	if refused>unsaved or unconfirmed>unsaved-refused: return false
-oracle/sentences.lsrk	31	1	==	!=	refused	4	if way.kind==0:
+diagnostic.lsrk	8	1	==	!=	refused	11	if code==18: return ses_origin_part(edit dst:, n: 0, bytes: b"EOF while parsing a string")
+diagnostic.lsrk	8	1	code==18	false	refused	10	if code==18: return ses_origin_part(edit dst:, n: 0, bytes: b"EOF while parsing a string")
+diagnostic.lsrk	9	1	code==19	true	refused	8	if code==19: return ses_origin_part(edit dst:, n: 0, bytes: b"EOF while parsing a value")
+diagnostic.lsrk	10	1	code==20	true	refused	8	if code==20: return ses_origin_part(edit dst:, n: 0, bytes: b"expected `:`")
+diagnostic.lsrk	10	1	==	!=	refused	9	if code==20: return ses_origin_part(edit dst:, n: 0, bytes: b"expected `:`")
+diagnostic.lsrk	10	1	code==20	false	refused	11	if code==20: return ses_origin_part(edit dst:, n: 0, bytes: b"expected `:`")
+diagnostic.lsrk	11	1	==	!=	refused	8	if code==21: return ses_origin_part(edit dst:, n: 0, bytes: b"expected `,` or `]`")
+diagnostic.lsrk	13	1	code==23	true	refused	10	if code==23: return ses_origin_part(edit dst:, n: 0, bytes: b"expected ident")
+diagnostic.lsrk	25	1	code==35	false	refused	11	if code==35: return ses_origin_part(edit dst:, n: 0, bytes: b"recursion limit exceeded")
+diagnostic.lsrk	34	1	s[i]==10	false	refused	9	if s[i]==10:
+diagnostic.lsrk	47	1	n<0	false	refused	9	if n<0: return -1
+diagnostic.lsrk	49	1	after>as_u64(dst.len)	false	SURVIVED	18	if after>as_u64(dst.len): return -1
+directory.lsrk	12	1	==	!=	refused	13	if op==30:
+directory.lsrk	18	1	result==0	true	refused	9	if result==0: return 33
+directory.lsrk	20	1	<=	<	refused	11	if result<=4: return 0
+directory.lsrk	20	1	result<=4	true	refused	8	if result<=4: return 0
+directory.lsrk	23	1	==	!=	refused	13	if result==0:
+directory.lsrk	35	1	>	>=	refused	11	if walk.length>normalized.len: return 6
+directory.lsrk	37	1	op==0	false	refused	13	if op==0:
+directory.lsrk	40	1	!=	==	refused	12	var next=ses_origin_lookup(op:, result: kind, leaf: walk.leaf!=0, path:)
+directory.lsrk	43	1	>	>=	refused	11	if size<1 or size>as_i64(normalized.len): return 6
+directory.lsrk	45	1	next==33	false	refused	8	else if next==33:
+directory.lsrk	49	1	==	!=	refused	12	if walk.length==0: next=0
+directory.lsrk	49	1	walk.length==0	true	refused	8	if walk.length==0: next=0
+host.lsrk	18	1	key.len==5 and key.eq_at(0,b"value")	false	refused	14	if key.len==5 and key.eq_at(0,b"value"): row.value=kind
+host.lsrk	18	1	and	or	refused	11	if key.len==5 and key.eq_at(0,b"value"): row.value=kind
+host.lsrk	19	1	==	!=	refused	13	if row.variant==20:
+host.lsrk	21	1	and	or	refused	12	if key.len==5 and key.eq_at(0,b"range"):
+host.lsrk	23	1	and	or	refused	13	if kind==4 and width!=2: row.range=5
+host.lsrk	24	1	==	!=	refused	13	return row.range==3 or row.range==4
+host.lsrk	25	1	==	!=	refused	12	else if row.variant==21:
+host.lsrk	32	1	row.range==3	false	refused	12	if row.range==3:
+host.lsrk	33	1	key.len==6 and key.eq_at(0,b"bounds")	false	refused	12	if key.len==6 and key.eq_at(0,b"bounds"): row.bounds=kind
+host.lsrk	44	1	or	and	refused	14	if row.test_id==1 and row.property==1 and (row.value==1 or row.value==2): return 21
+host.lsrk	44	1	==	!=	refused	13	if row.test_id==1 and row.property==1 and (row.value==1 or row.value==2): return 21
+host.lsrk	44	1	and	or	refused	11	if row.test_id==1 and row.property==1 and (row.value==1 or row.value==2): return 21
+manifest.lsrk	21	1	base_validate(s)!=as_u64(s.len)	false	refused	12	if base_validate(s)!=as_u64(s.len): return -2
+manifest.lsrk	35	1	want_app	false	refused	10	if want_app:
+manifest.lsrk	41	1	==	!=	refused	8	if tag==6: found=at
+manifest.lsrk	42	1	false	true	refused	10	want_id=false
+manifest.lsrk	46	1	==	!=	refused	9	else if depth==1 and tag==4: inside=false
+manifest.lsrk	47	1	==	!=	refused	10	if found==s.len: return 0
+manifest.lsrk	62	1	or	and	refused	12	if path.len==0 or path[0]!=47: return -2
+manifest.lsrk	63	1	dst.len==0	false	refused	9	if dst.len==0: return -1
+manifest.lsrk	72	1	or	and	refused	8	if path[i]==46 and (i+1==path.len or path[i+1]==47): continue
+manifest.lsrk	74	1	n>=dst.len	true	refused	9	if n>=dst.len: return -1
+manifest.lsrk	87	1	i>1	false	refused	9	while i>1:
+manifest.lsrk	89	1	==	!=	refused	8	if path[i]==47: return i
+message.lsrk	24	1	field==73	false	refused	9	else if field==73: n=ses_origin_part(edit dst:, n:, bytes: id)
+message.lsrk	36	1	base_validate(name)!=as_u64(name.len) or base_validate(path)!=as_u64(path.len)	false	refused	9	if base_validate(name)!=as_u64(name.len) or base_validate(path)!=as_u64(path.len): return 18446744073709551615
+message.lsrk	36	1	!=	==	refused	7	if base_validate(name)!=as_u64(name.len) or base_validate(path)!=as_u64(path.len): return 18446744073709551615
+message.lsrk	37	1	!=	==	refused	10	if base_validate(id)!=as_u64(id.len) or base_validate(detail)!=as_u64(detail.len): return 18446744073709551615
+message.lsrk	39	1	==	!=	refused	8	if tag==0 or tag==2 or tag==3 or tag==12:
+message.lsrk	41	1	tag==1	true	refused	7	if tag==1:
+message.lsrk	47	1	tag==6	false	refused	9	if tag==6:
+message.lsrk	51	1	tag==8 and generated.len!=0	true	refused	8	if tag==8 and generated.len!=0:
+message.lsrk	55	1	tag==9	false	refused	8	if tag==9:
+message.lsrk	63	1	tag==14	true	refused	10	if tag==14:
+message.lsrk	63	1	==	!=	refused	7	if tag==14:
+message.lsrk	83	1	tag==21	false	refused	9	if tag==21:
+observed.lsrk	11	1	not sources	false	refused	9	if not sources: return SesOriginObserver(action: 1, slot: 0)
+observed.lsrk	12	1	not	(removed)	refused	8	if not registered or token==0: return SesOriginObserver(action: 2, slot: 0)
+observed.lsrk	17	1	opening.action!=3 or opening.slot==0	true	refused	8	if opening.action!=3 or opening.slot==0: return SesOriginObserver(action: 0, slot: 0)
+observed.lsrk	17	1	==	!=	refused	7	if opening.action!=3 or opening.slot==0: return SesOriginObserver(action: 0, slot: 0)
+observed.lsrk	17	1	!=	==	refused	8	if opening.action!=3 or opening.slot==0: return SesOriginObserver(action: 0, slot: 0)
+observed.lsrk	27	1	opening.action!=3 and opening.action!=4	false	refused	8	if opening.action!=3 and opening.action!=4: return false
+observed.lsrk	27	1	!=	==	refused	10	if opening.action!=3 and opening.action!=4: return false
+observed.lsrk	27	1	and	or	refused	11	if opening.action!=3 and opening.action!=4: return false
+observed.lsrk	34	1	door.action!=5	false	refused	9	if door.action!=5: return 0
+observed.lsrk	34	1	door.action!=5	true	refused	11	if door.action!=5: return 0
+observed.lsrk	42	1	and	or	refused	8	return outstanding==0 and unsaved==0 and unstored==0 and not failed
+observed.lsrk	42	1	and	or	refused	8	return outstanding==0 and unsaved==0 and unstored==0 and not failed
+paging.lsrk	50	1	>=	>	refused	10	if j>=s.len: break
+paging.lsrk	57	1	tag!=6	true	refused	9	if tag!=6:
+paging.lsrk	74	1	or	and	refused	11	if mode==1 or mode==4 or mode==6 or mode==7: return 26
+paging.lsrk	89	1	result==27	false	refused	11	if result==27: return 27
+paging.lsrk	118	1	(c==69 or c==101) and (mode==2 or mode==3 or mode==5)	true	refused	10	else if (c==69 or c==101) and (mode==2 or mode==3 or mode==5): p.number=6
+paging.lsrk	146	1	c==34	false	refused	14	if c==34:
+paging.lsrk	164	1	==	!=	refused	9	if tag==0: return 0
+paging.lsrk	164	1	tag==0	false	SURVIVED	17	if tag==0: return 0
+paging.lsrk	183	1	numeric	false	refused	8	if numeric:
+paging.lsrk	206	1	c==92	true	refused	10	if c==92:
+paging.lsrk	208	1	err!=0	true	refused	14	if err!=0: return err
+paging.lsrk	225	1	==	!=	refused	8	else if p.pending==0 and stack[1]>0 and ((c==44 and stack[2]==1) or (c==58 and stack[2]==3)):
+policy.lsrk	15	1	not fixed	true	refused	6	if not fixed: return true
+policy.lsrk	17	1	op==5 or op==8	true	refused	5	if op==5 or op==8: return inner!=4
+policy.lsrk	31	1	mode==0	true	refused	6	if mode==0: return 1
+policy.lsrk	33	1	and	or	refused	6	if mode==2 and collection: return 3
+policy.lsrk	51	1	==	!=	refused	6	if root_end and path_end and scan.left.at==0 and scan.right.at==0:
+policy.lsrk	66	1	carried	false	refused	6	if carried: payload=1
+policy.lsrk	72	1	>	>=	refused	7	if c.resource!=q.resource or c.count>q.capacity or q.serial==18446744073709551615: return false
+policy.lsrk	81	1	op<=2	false	refused	6	if op<=2: q.payload=6
+policy.lsrk	83	1	op==5	false	refused	6	else if op==5: q.payload=11
+policy.lsrk	85	1	op==5	false	refused	6	else if op==5:
+policy.lsrk	94	1	==	!=	refused	7	else if op==7:
+policy.lsrk	96	1	q.payload!=0	false	refused	6	if q.payload!=0: q.op=9
+reading.lsrk	12	1	status==1	true	refused	7	if status==1: return SesOriginRead(tag: 1, count: 0)
+reading.lsrk	12	1	==	!=	refused	6	if status==1: return SesOriginRead(tag: 1, count: 0)
+reading.lsrk	12	1	status==1	false	refused	6	if status==1: return SesOriginRead(tag: 1, count: 0)
+reading.lsrk	13	1	status!=0	true	refused	6	if status!=0: return SesOriginRead(tag: 28, count: 0)
+reading.lsrk	16	1	n<0	false	refused	8	if n<0:
+reading.lsrk	16	1	<	<=	refused	6	if n<0:
+reading.lsrk	17	1	>=	>	SURVIVED	14	if n>= -2: return SesOriginRead(tag: 29, count: 0)
+reading.lsrk	17	1	n>= -2	false	SURVIVED	13	if n>= -2: return SesOriginRead(tag: 29, count: 0)
+reading.lsrk	19	1	written<0	true	refused	6	if written<0: return SesOriginRead(tag: 29, count: 0)
+reading.lsrk	23	1	choice==2	false	refused	6	if choice==2: return SesOriginRead(tag: 16, count:)
+reading.lsrk	23	1	choice==2	true	refused	6	if choice==2: return SesOriginRead(tag: 16, count:)
+reading.lsrk	23	1	==	!=	refused	8	if choice==2: return SesOriginRead(tag: 16, count:)
+oracle/sentences.lsrk	9	1	refused>unsaved or unconfirmed>unsaved-refused	false	refused	7	if refused>unsaved or unconfirmed>unsaved-refused: return false
+oracle/sentences.lsrk	9	1	>	>=	refused	7	if refused>unsaved or unconfirmed>unsaved-refused: return false
+oracle/sentences.lsrk	13	1	true	false	refused	7	return true
+oracle/sentences.lsrk	26	1	false	true	SURVIVED	14	let num=base_padded(x: count, hex: false, upper: false, width: 0, at: as_u32(n), edit dst:)
+oracle/sentences.lsrk	27	1	<	<=	SURVIVED	16	if num<0: return -1
+oracle/sentences.lsrk	29	1	count==1	false	refused	8	if count==1: n=ses_origin_part(edit dst:, n:, bytes: b" edit the app took ")
+oracle/sentences.lsrk	29	1	count==1	true	refused	7	if count==1: n=ses_origin_part(edit dst:, n:, bytes: b" edit the app took ")
+oracle/sentences.lsrk	31	1	==	!=	refused	8	if way.kind==0:
+oracle/sentences.lsrk	31	1	way.kind==0	true	refused	8	if way.kind==0:
+oracle/sentences.lsrk	42	1	false	true	refused	7	let digits=base_padded(x: t, hex: false, upper: false, width: 0, at: as_u32(n), edit dst:)
+oracle/sentences.lsrk	43	1	digits<0	false	refused	7	if digits<0: return -1
+oracle/sentences.lsrk	47	1	n>as_u64(dst.len)	false	refused	8	if n>as_u64(dst.len): return -1

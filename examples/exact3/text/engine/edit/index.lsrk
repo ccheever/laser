@@ -1,0 +1,3 @@
+pub record TeEditIndex:
+	value: u32
+

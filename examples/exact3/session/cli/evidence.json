@@ -1,0 +1,607 @@
+{
+  "host": "Linux-6.8.0-149-generic-x86_64-with-glibc2.39",
+  "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "rust_pin": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+  "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)",
+  "rung1": {
+    "commands": [
+      "$LASER verify $BUILD/commands.lsrk --lean --target=native64 --json",
+      "$LASER verify $BUILD/commands.lsrk --lean --target=wasm32 --json",
+      "$LASER build $BUILD/commands.lsrk --lean --release --emit-abi $BUILD --static-lib $BUILD/libcommands.a",
+      "$LASER build $BUILD/commands.lsrk --lean --release --target=wasm32 -o $BUILD/commands.wasm"
+    ],
+    "native64": {
+      "approved": 288,
+      "residual": 90
+    },
+    "wasm32": {
+      "approved": 288,
+      "residual": 90
+    }
+  },
+  "rung2": {
+    "commands": [
+      "cargo build --offline --locked --release -p exact-session --example ses_commands",
+      "$CARGO_TARGET_DIR/release/examples/ses_commands",
+      "cargo build --offline --locked --release -p exact-session --example ses_clock",
+      "$CARGO_TARGET_DIR/release/examples/ses_clock",
+      "cargo build --offline --locked --release -p exact-session --example ses_settlement",
+      "$CARGO_TARGET_DIR/release/examples/ses_settlement",
+      "cargo build --offline --locked --release -p exact-session --example ses_refusal",
+      "$CARGO_TARGET_DIR/release/examples/ses_refusal",
+      "cargo build --offline --locked --release -p exact-session --example ses_command_engine",
+      "$CARGO_TARGET_DIR/release/examples/ses_command_engine",
+      "cargo build --offline --locked --release -p exact-session --example ses_command_step",
+      "$CARGO_TARGET_DIR/release/examples/ses_command_step",
+      "cargo rustc --offline --locked --release -p exact-session --example ses_commands_linked -- -L $BUILD -l static=commands",
+      "$CARGO_TARGET_DIR/release/examples/ses_commands_linked",
+      "$LASER test $BUILD/replay.lsrk --json",
+      "$LASER build $BUILD/replay.lsrk --lean --release --target=wasm32 -o $BUILD/replay.wasm",
+      "node ../checks/oracle/wasm.js $BUILD/replay.wasm"
+    ],
+    "adapter_vectors": 328,
+    "adapter_faults": [
+      "skip:ses_cli_not_saved",
+      "replace:ses_cli_not_saved",
+      "skip:ses_cli_edits_not_saved",
+      "replace:ses_cli_edits_not_saved",
+      "skip:ses_cli_clock",
+      "replace:ses_cli_clock",
+      "skip:ses_cli_clock_time",
+      "replace:ses_cli_clock_time",
+      "skip:ses_cli_released",
+      "replace:ses_cli_released",
+      "skip:ses_cli_settled_at",
+      "replace:ses_cli_settled_at",
+      "skip:ses_cli_refused",
+      "replace:ses_cli_refused",
+      "skip:ses_cli_settle",
+      "replace:ses_cli_settle",
+      "skip:ses_cli_turn_refusal",
+      "replace:ses_cli_turn_refusal",
+      "skip:ses_cli_step",
+      "replace:ses_cli_step",
+      "skip:ses_cli_step_fields",
+      "replace:ses_cli_step_fields"
+    ],
+    "passed": 337,
+    "arms": [
+      "native-o3",
+      "native-asan-ubsan",
+      "pilot"
+    ],
+    "wasm": 337,
+    "vectors": 328,
+    "sha256": "f50e4be25250a1023e6d77958ba9fa83a4211bc1545f0ff14b50d85fe2ac7936",
+    "rejected": [
+      {
+        "seed": "refused>unsaved\trefused>=unsaved",
+        "witness": "test_ses_cli_short_close"
+      },
+      {
+        "seed": "unconfirmed>unsaved-refused\tunconfirmed>=unsaved-refused",
+        "witness": "test_ses_cli_short_close"
+      },
+      {
+        "seed": "why.len!=0\twhy.len==0",
+        "witness": "test_ses_cli_invalid_ended"
+      },
+      {
+        "seed": "base_validate(why)!=\tbase_validate(why)==",
+        "witness": "test_ses_cli_invalid_ended"
+      },
+      {
+        "seed": "counts[0]=refused\tcounts[0]=unconfirmed",
+        "witness": "test_ses_cli_short_close"
+      },
+      {
+        "seed": "counts[1]=unconfirmed\tcounts[1]=refused",
+        "witness": "test_ses_cli_close_1"
+      },
+      {
+        "seed": "counts[2]=unsaved-refused-unconfirmed\tcounts[2]=unsaved-refused",
+        "witness": "test_ses_cli_close_3"
+      },
+      {
+        "seed": "counts[3]=replies\tcounts[3]=0",
+        "witness": "test_ses_cli_close_5"
+      },
+      {
+        "seed": "if closed: counts[4]=1\tif not closed: counts[4]=1",
+        "witness": "test_ses_cli_close_0"
+      },
+      {
+        "seed": "if count==0: continue\tif count==1: continue",
+        "witness": "test_ses_cli_close_0"
+      },
+      {
+        "seed": "if at!=0: at=\tif at==0: at=",
+        "witness": "test_ses_cli_close_1"
+      },
+      {
+        "seed": "s: b\" edit the app took \"\ts: b\" edits the app took \"",
+        "witness": "test_ses_cli_close_1"
+      },
+      {
+        "seed": "s: b\"were \"\ts: b\"was \"",
+        "witness": "test_ses_cli_close_2"
+      },
+      {
+        "seed": "wait%1000==0\twait%1000!=0",
+        "witness": "test_ses_cli_close_2"
+      },
+      {
+        "seed": "count: wait/1000\tcount: wait/100",
+        "witness": "test_ses_cli_close_2"
+      },
+      {
+        "seed": "s: b\" ms\"\ts: b\" s\"",
+        "witness": "test_ses_cli_close_4"
+      },
+      {
+        "seed": "reply of the collection\treply from the collection",
+        "witness": "test_ses_cli_close_5"
+      },
+      {
+        "seed": "replies of the collection\treplies from the collection",
+        "witness": "test_ses_cli_close_6"
+      },
+      {
+        "seed": "let msg=ses_cli_put(at:,s: b\"session.refused\"\tlet msg=ses_cli_put(at:,s: b\"session.failed\"",
+        "witness": "test_ses_cli_close_1"
+      },
+      {
+        "seed": "Read the rule for session.refused\tRead the rule for session.failed",
+        "witness": "test_ses_cli_close_1"
+      },
+      {
+        "seed": "\\x05\\x00\\x00\\x00exact\\x07\\x00\\x00\\x00explain\t\\x05\\x00\\x00\\x00exact\\x06\\x00\\x00\\x00explain",
+        "witness": "test_ses_cli_close_1"
+      },
+      {
+        "seed": "row.severity=2\trow.severity=1",
+        "witness": "test_ses_cli_close_5"
+      },
+      {
+        "seed": "if kind<3:\tif kind<2:",
+        "witness": "test_ses_cli_close_2"
+      },
+      {
+        "seed": "loss=ses_cli_sentence(kind:,\tloss=ses_cli_sentence(kind: 0,",
+        "witness": "test_ses_cli_close_2"
+      },
+      {
+        "seed": "doc=ses_cli_loss(kind:,\tdoc=ses_cli_loss(kind: 0,",
+        "witness": "test_ses_cli_close_2"
+      },
+      {
+        "seed": "rows.len<used*9+9\trows.len<=used*9+9",
+        "witness": "test_ses_cli_close_1"
+      },
+      {
+        "seed": "if end<=as_u64(dst.len)\tif end<as_u64(dst.len)",
+        "witness": "test_ses_cli_close_1"
+      },
+      {
+        "seed": "if at>as_u64(dst.len): return -1\tif at>=as_u64(dst.len): return -1",
+        "witness": "test_ses_cli_close_0"
+      },
+      {
+        "seed": "if end<0: return as_u64(dst.len)+1\tif end<0: return 0",
+        "witness": "test_ses_cli_short_number"
+      },
+      {
+        "seed": "base_validate(word)!=\tbase_validate(word)==",
+        "witness": "test_ses_cli_clock_loans"
+      },
+      {
+        "seed": "word.len==6\tword.len==5",
+        "witness": "test_ses_cli_clock_3"
+      },
+      {
+        "seed": "word[0]!=43\tword[0]==43",
+        "witness": "test_ses_cli_clock_0"
+      },
+      {
+        "seed": "is_signed: false\tis_signed: true",
+        "witness": "test_ses_cli_clock_19"
+      },
+      {
+        "seed": "word.tail(1)\tword.tail(0)",
+        "witness": "test_ses_cli_clock_15"
+      },
+      {
+        "seed": "value[0]>9007199254740991\tvalue[0]>=9007199254740991",
+        "witness": "test_ses_cli_clock_31"
+      },
+      {
+        "seed": "cause.len!=ms.len\tcause.len==ms.len",
+        "witness": "test_ses_cli_clock_loans"
+      },
+      {
+        "seed": "accepted.len!=ms.len\taccepted.len==ms.len",
+        "witness": "test_ses_cli_clock_loans"
+      },
+      {
+        "seed": "result.len!=1\tresult.len==1",
+        "witness": "test_ses_cli_clock_loans"
+      },
+      {
+        "seed": "cause[i]>3\tcause[i]>=3",
+        "witness": "test_ses_cli_clock_36"
+      },
+      {
+        "seed": "accepted[i]>1\taccepted[i]>=1",
+        "witness": "test_ses_cli_clock_36"
+      },
+      {
+        "seed": "cause[i]==1\tcause[i]==2",
+        "witness": "test_ses_cli_clock_36"
+      },
+      {
+        "seed": "cause[i]==3\tcause[i]==2",
+        "witness": "test_ses_cli_clock_36"
+      },
+      {
+        "seed": "accepted[i]==1\taccepted[i]==0",
+        "witness": "test_ses_cli_clock_36"
+      },
+      {
+        "seed": "now+f64_from_bits\tnow-f64_from_bits",
+        "witness": "test_ses_cli_clock_40"
+      },
+      {
+        "seed": "if high==0: break\tif high==0: return -1",
+        "witness": "test_ses_cli_work_2"
+      },
+      {
+        "seed": "n=ses_cli_put(at: n,s: b\"\\xef\\xbf\\xbd\"\tn=ses_cli_put(at: n,s: b\"?\"",
+        "witness": "test_ses_cli_work_2"
+      },
+      {
+        "seed": "s: body.tail(i).take(high-i)\ts: body.tail(i).take(high-i-1)",
+        "witness": "test_ses_cli_work_1"
+      },
+      {
+        "seed": "if size<0: return -1\tif size<=0: return -1",
+        "witness": "test_ses_cli_work_0"
+      },
+      {
+        "seed": "if forced: n=\tif not forced: n=",
+        "witness": "test_ses_cli_work_0"
+      },
+      {
+        "seed": "s: b\"{\\\"body\\\":\"\ts: b\"{\\\"data\\\":\"",
+        "witness": "test_ses_cli_work_0"
+      },
+      {
+        "seed": "x: count, hex: false\tx: count, hex: true",
+        "witness": "test_ses_cli_short_number"
+      },
+      {
+        "seed": "if display: n=\tif not display: n=",
+        "witness": "test_ses_cli_settled_29"
+      },
+      {
+        "seed": "if k==verdict:\tif k!=verdict:",
+        "witness": "test_ses_cli_settled_30"
+      },
+      {
+        "seed": "if verdict==21: n=\tif verdict==15: n=",
+        "witness": "test_ses_cli_settled_51"
+      },
+      {
+        "seed": "if verdict!=22: m=\tif verdict==22: m=",
+        "witness": "test_ses_cli_settled_27"
+      },
+      {
+        "seed": "verdict>22\tverdict>=22",
+        "witness": "test_ses_cli_settled_27"
+      },
+      {
+        "seed": "verdict==22 and named\tverdict==21 and named",
+        "witness": "test_ses_cli_invalid_result"
+      },
+      {
+        "seed": "sizes.len!=2\tsizes.len==2",
+        "witness": "test_ses_cli_invalid_result"
+      },
+      {
+        "seed": "s: b\",\\\"commit\\\":{\"\ts: b\",\\\"refusal\\\":{\"",
+        "witness": "test_ses_cli_settled_30"
+      },
+      {
+        "seed": "end<=prev\tend<prev",
+        "witness": "test_ses_cli_invalid_result"
+      },
+      {
+        "seed": "end>work.len\tend>=work.len",
+        "witness": "test_ses_cli_settled_28"
+      },
+      {
+        "seed": "prev!=work.len\tprev==work.len",
+        "witness": "test_ses_cli_invalid_result"
+      },
+      {
+        "seed": "if i!=0: n=\tif i==0: n=",
+        "witness": "test_ses_cli_settled_28"
+      },
+      {
+        "seed": "if m>as_u64(text.len)\tif m>=as_u64(text.len)",
+        "witness": "test_ses_cli_settled_27"
+      },
+      {
+        "seed": "sizes[0]=as_u32(n)\tsizes[0]=as_u32(m)",
+        "witness": "test_ses_cli_settled_27"
+      },
+      {
+        "seed": "sizes[1]=as_u32(m)\tsizes[1]=as_u32(n)",
+        "witness": "test_ses_cli_settled_27"
+      },
+      {
+        "seed": "kind>13\tkind>=13",
+        "witness": "test_ses_cli_refusal_67"
+      },
+      {
+        "seed": "number>21\tnumber>=21",
+        "witness": "test_ses_cli_refusal_48"
+      },
+      {
+        "seed": "words.len!=14\twords.len==14",
+        "witness": "test_ses_cli_bad_refusal"
+      },
+      {
+        "seed": "not named and host.len!=0\tnot named and host.len==0",
+        "witness": "test_ses_cli_bad_refusal"
+      },
+      {
+        "seed": "base_validate(detail)!=\tbase_validate(detail)==",
+        "witness": "test_ses_cli_bad_refusal"
+      },
+      {
+        "seed": "base_validate(host)!=\tbase_validate(host)==",
+        "witness": "test_ses_cli_bad_refusal"
+      },
+      {
+        "seed": "s: b\"session.not-running\"\ts: b\"session.not-started\"",
+        "witness": "test_ses_cli_refusal_0"
+      },
+      {
+        "seed": "s: b\"cli.internal\"\ts: b\"session.internal\"",
+        "witness": "test_ses_cli_refusal_3"
+      },
+      {
+        "seed": "s: b\"session.unknown-checkpoint\"\ts: b\"session.unknown\"",
+        "witness": "test_ses_cli_refusal_9"
+      },
+      {
+        "seed": "s: b\"session.not-reproduced\"\ts: b\"session.not-running\"",
+        "witness": "test_ses_cli_refusal_13"
+      },
+      {
+        "seed": "s: b\"session.wait-missed\"\ts: b\"session.missed\"",
+        "witness": "test_ses_cli_refusal_16"
+      },
+      {
+        "seed": "s: b\"cli.host-unsupported\"\ts: b\"session.host-unsupported\"",
+        "witness": "test_ses_cli_refusal_19"
+      },
+      {
+        "seed": "s: b\"session.conflicting-arguments\"\ts: b\"session.conflict\"",
+        "witness": "test_ses_cli_refusal_61"
+      },
+      {
+        "seed": "s: b\"session.no-target\"\ts: b\"session.no-app\"",
+        "witness": "test_ses_cli_refusal_64"
+      },
+      {
+        "seed": "s: b\"session.no-app\"\ts: b\"session.no-target\"",
+        "witness": "test_ses_cli_refusal_67"
+      },
+      {
+        "seed": "s: b\"the session failed: \"\ts: b\"session failed: \"",
+        "witness": "test_ses_cli_refusal_3"
+      },
+      {
+        "seed": "names: MODEL_FIXES\tnames: MODEL_VERDICTS",
+        "witness": "test_ses_cli_refusal_27"
+      },
+      {
+        "seed": "if kind==10: row.applicability=1\tif kind==10: row.applicability=2",
+        "witness": "test_ses_cli_refusal_49"
+      },
+      {
+        "seed": "if kind==0: row.applicability=2\tif kind==0: row.applicability=3",
+        "witness": "test_ses_cli_refusal_0"
+      },
+      {
+        "seed": "size: host.len\tsize: 0",
+        "witness": "test_ses_cli_refusal_59"
+      },
+      {
+        "seed": "flags=12\tflags=0",
+        "witness": "test_ses_cli_refusal_19"
+      },
+      {
+        "seed": "flags=3\tflags=1",
+        "witness": "test_ses_cli_refusal_27"
+      },
+      {
+        "seed": "s: b\"an app directory\"\ts: b\"app directory\"",
+        "witness": "test_ses_cli_refusal_67"
+      },
+      {
+        "seed": "s: b\"Nothing ran.\"\ts: b\"Nothing ran\"",
+        "witness": "test_ses_cli_refusal_0"
+      },
+      {
+        "seed": "current[i]==tickets[j]\tcurrent[i]!=tickets[j]",
+        "witness": "test_ses_cli_bad_history"
+      },
+      {
+        "seed": "if found!=fresh:\tif found==fresh:",
+        "witness": "test_ses_cli_bad_history"
+      },
+      {
+        "seed": "kept[n]=i\tkept[n]=i+1",
+        "witness": "test_ses_cli_engine_1"
+      },
+      {
+        "seed": "job[1]=start\tjob[1]=start+1",
+        "witness": "test_ses_cli_engine_0"
+      },
+      {
+        "seed": "if given: job[2]=1\tif not given: job[2]=1",
+        "witness": "test_ses_cli_engine_24"
+      },
+      {
+        "seed": "job[3]=ticket\tjob[3]=ticket+1",
+        "witness": "test_ses_cli_engine_24"
+      },
+      {
+        "seed": "job[0]=6\tjob[0]=5",
+        "witness": "test_ses_cli_engine_2"
+      },
+      {
+        "seed": "turns[pos+2]==1\tturns[pos+2]==0",
+        "witness": "test_ses_cli_engine_24"
+      },
+      {
+        "seed": "turns[pos+3]==job[3]\tturns[pos+3]!=job[3]",
+        "witness": "test_ses_cli_engine_24"
+      },
+      {
+        "seed": "if v!=0 and\tif v==0 and",
+        "witness": "test_ses_cli_bad_history"
+      },
+      {
+        "seed": "mine and model_delivered(as_u32(v))\tmine or model_delivered(as_u32(v))",
+        "witness": "test_ses_cli_engine_10"
+      },
+      {
+        "seed": "job[4]=as_u64(i)+1\tjob[4]=as_u64(i)",
+        "witness": "test_ses_cli_engine_4"
+      },
+      {
+        "seed": "turns[pos+4]<nr\tturns[pos+4]<=nr",
+        "witness": "test_ses_cli_engine_4"
+      },
+      {
+        "seed": "turns[pos+5]<nc\tturns[pos+5]<=nc",
+        "witness": "test_ses_cli_engine_4"
+      },
+      {
+        "seed": "job[6]=nr\tjob[6]=nr+1",
+        "witness": "test_ses_cli_engine_0"
+      },
+      {
+        "seed": "job[7]=nc\tjob[7]=nc+1",
+        "witness": "test_ses_cli_engine_0"
+      },
+      {
+        "seed": "records[i]==index\trecords[i]!=index",
+        "witness": "test_ses_cli_engine_4"
+      },
+      {
+        "seed": "job[5]=as_u64(i)+1\tjob[5]=as_u64(i)",
+        "witness": "test_ses_cli_engine_4"
+      },
+      {
+        "seed": "job[5]=as_u64(n)\tjob[5]=as_u64(n)+1",
+        "witness": "test_ses_cli_engine_0"
+      },
+      {
+        "seed": "s: b\"turn \",edit dst:\ts: b\"Turn \",edit dst:",
+        "witness": "test_ses_cli_engine_4"
+      },
+      {
+        "seed": "if commit.len!=0:\tif commit.len==0:",
+        "witness": "test_ses_cli_bad_history"
+      },
+      {
+        "seed": "if reply: state[1]=1\tif not reply: state[1]=1",
+        "witness": "test_ses_cli_host_step_17"
+      },
+      {
+        "seed": "state[2]=22\tstate[2]=0",
+        "witness": "test_ses_cli_host_step_0"
+      },
+      {
+        "seed": "if tag!=7: action=12\tif tag==7: action=12",
+        "witness": "test_ses_cli_host_step_0"
+      },
+      {
+        "seed": "if tag==1 or tag==2: state[3]=tag\tif tag==1 and tag==2: state[3]=tag",
+        "witness": "test_ses_cli_host_step_52"
+      },
+      {
+        "seed": "if verdict!=0: action=7\tif verdict==0: action=7",
+        "witness": "test_ses_cli_host_step_0"
+      },
+      {
+        "seed": "else: state[3]=3\telse: state[3]=0",
+        "witness": "test_ses_cli_host_step_0"
+      },
+      {
+        "seed": "verdict==8 and state[1]==1\tverdict==8 or state[1]==1",
+        "witness": "test_ses_cli_host_step_1"
+      },
+      {
+        "seed": "not model_delivered(verdict)\tmodel_delivered(verdict)",
+        "witness": "test_ses_cli_host_step_1"
+      },
+      {
+        "seed": "state[2]=verdict\tstate[2]=0",
+        "witness": "test_ses_cli_host_step_31"
+      },
+      {
+        "seed": "if tag==5: state[2]=15\tif tag==5: state[2]=21",
+        "witness": "test_ses_cli_host_step_47"
+      },
+      {
+        "seed": "if tag==6: state[2]=21\tif tag==6: state[2]=15",
+        "witness": "test_ses_cli_host_step_48"
+      },
+      {
+        "seed": "current: after,fresh: true\tcurrent: after,fresh: false",
+        "witness": "test_ses_cli_step_loans"
+      },
+      {
+        "seed": "state[4]=as_u32(n)\tstate[4]=as_u32(n)+1",
+        "witness": "test_ses_cli_host_step_0"
+      },
+      {
+        "seed": "if tag==8: state[5]=1\tif tag==8: state[5]=0",
+        "witness": "test_ses_cli_host_step_0"
+      },
+      {
+        "seed": "state[5]!=1 or tag!=9\tstate[5]!=1 and tag!=9",
+        "witness": "test_ses_cli_host_step_64"
+      },
+      {
+        "seed": "s: b\"engine: \",edit dst: scratch\ts: b\"engine:\",edit dst: scratch",
+        "witness": "test_ses_cli_step_loans"
+      },
+      {
+        "seed": "s: b\"\\\"platform\\\"\"\ts: b\"\\\"Platform\\\"\"",
+        "witness": "test_ses_cli_host_step_0"
+      },
+      {
+        "seed": "s: b\"\\\"now_ms\\\":\"\ts: b\"\\\"now\\\":\"",
+        "witness": "test_ses_cli_host_step_54"
+      },
+      {
+        "seed": "s: b\"\\\"position\\\":\"\ts: b\"\\\"place\\\":\"",
+        "witness": "test_ses_cli_host_step_52"
+      }
+    ],
+    "sample_sha256": {
+      "close": "780690c7f05c2822de0fcdf5b9c7d9a6556cc00fe75f6117639d4306af11aa20",
+      "clock": "84d08e62e57a8ac7930b7989f529474ba4680f2fe15d59588d02c77a951f05e9",
+      "settlement": "b665ccb7773b6e761e7982781266bbb398735df6dce79c80537869d4560b2b3b",
+      "refusal": "c631c0f33b56063db226d28175435c420e2f3b48c1750b57f777e3555ec167c1",
+      "engine": "da1a39a6d53d7ea2b9ff5a2b5b6213015e3d0c0fd14795419f7d0f97e8d5405c",
+      "step": "98645a991b72cd801958efb41478444f6ef8ccbeb8999b50230daf0cf9a84e01"
+    }
+  }
+}

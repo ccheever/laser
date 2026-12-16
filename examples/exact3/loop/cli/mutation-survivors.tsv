@@ -3,3 +3,13 @@ landing.lsrk	7	>=	>	At exponent 2048 the sign bit is set. Every such bit pattern
 landing.lsrk	97	>	>=	At the exact quotient of u64::MAX by 3 the triple is u64::MAX. The observed time never exceeds it so either guard suppresses this line.
 measure.lsrk	91	<	<=	The previous branch returns on equality. The ordering test only sees nonzero comparisons.
 bytes.lsrk	17	>	>=	Equality returns the same 0xffffffff sentinel and cannot copy any bytes within the supported output loans (less than 0xffffffff bytes). There is no published prefix at overflow.
+paths.lsrk	17	<	<=	The only caller of this private helper iterates over 0 through 3. It cannot supply 4 to the precondition.
+verdict.lsrk	6	<=	<	The only caller takes five words at a time. The following requires also rules out equality, which would leave zero words.
+verdict.lsrk	11	>	>=	At equality the two return values are n and cap and these are the same number.
+verdict.lsrk	16	>	>=	At equality the trailing newline overflows even an empty loan, so lo_cli_put returns the same overflow sentinel without a write.
+pending.lsrk	20	>=	>	The next precondition requires a key below index.len minus seven. Every valid key therefore requires at least eight index words.
+pending.lsrk	84	<=	<	The base reader reserves the root event on every successful parse, even on empty input. It returns a positive event count or a negative error.
+pending.lsrk	100	>=	>	At 0x7fffffff the exact doubled value plus one equals the saturated result 0xffffffff.
+selections.lsrk	17	>	>=	Changing at>end to at>=end rejects equal offsets one comparison earlier. For equal offsets the next test end-at<2 already rejects the row.
+document.lsrk	60	<	<=	The parser requires the equals sign before the value begins. The scan always stops on that delimiter before the bound can be reached.
+document.lsrk	100	e[p+6]>=end	true	For line-based edits the reader links first declarations in source order. Each new field ends on or after the previous line boundary. Inline fields can share a line but use the brace and last value offsets for insertion.

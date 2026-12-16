@@ -1,0 +1,135 @@
+{
+  "core": {
+    "tests": 82,
+    "arms": [
+      "native-o3",
+      "native-asan-ubsan",
+      "pilot"
+    ],
+    "refused": [
+      "separator",
+      "nested",
+      "layers",
+      "mask",
+      "unsupported",
+      "boundary",
+      "turn",
+      "conic",
+      "percent",
+      "hint",
+      "double",
+      "capacity",
+      "minimum",
+      "negative",
+      "profile",
+      "diagnostic",
+      "direction",
+      "default",
+      "rotation",
+      "center",
+      "radius",
+      "explicit",
+      "order",
+      "space",
+      "open",
+      "axis",
+      "signs",
+      "extent",
+      "circle",
+      "ellipse",
+      "length",
+      "premultiply",
+      "neighbors",
+      "gap",
+      "clamp",
+      "box",
+      "distance",
+      "expanded",
+      "zeroPeriod",
+      "tiny",
+      "cycle",
+      "average",
+      "publishIndex",
+      "publishMotion",
+      "publishTag",
+      "publishFlags",
+      "publishResolve",
+      "publishBounds",
+      "publishSolid",
+      "publishAverage"
+    ],
+    "key": "1f54e431026f9051a49ef1c50d998038843a87b601bc4251842dd3966f13957f"
+  },
+  "image": {
+    "key": "7893b23832b2db31fb45f24328d84f08380dc1560c114343e49f4e0196152157",
+    "tests": 3,
+    "arms": [
+      "native-o3",
+      "native-asan-ubsan",
+      "pilot"
+    ],
+    "refused": [
+      "link",
+      "first",
+      "request",
+      "append"
+    ]
+  },
+  "text": {
+    "key": "0340690ee99709d21272579a50fcc22d380c2ae78e0dc6d0ca6e75baa8918b34",
+    "tests": 57,
+    "arms": [
+      "native-o3",
+      "native-asan-ubsan",
+      "pilot"
+    ],
+    "refused": [
+      "hex",
+      "motion",
+      "pair",
+      "lost",
+      "circleText",
+      "radialText",
+      "cornerText",
+      "autoText",
+      "renderMethod"
+    ]
+  },
+  "samples": {
+    "key": "09fc7453c8c268a56a9216235b738b822d38237b0228e0366cc16752313e6215",
+    "tests": 10,
+    "arms": [
+      "native-o3",
+      "native-asan-ubsan",
+      "pilot"
+    ],
+    "refused": [
+      "aware",
+      "modern",
+      "missing",
+      "filter",
+      "sampleCount",
+      "longer",
+      "previous",
+      "suffix",
+      "legacy"
+    ]
+  },
+  "reader": {
+    "key": "c09879383806f8f6a20244adbeab4d42c96e8e7997e1a6c39b8237f8466f05ee",
+    "tests": 44,
+    "arms": [
+      "native-o3",
+      "native-asan-ubsan",
+      "pilot"
+    ],
+    "refused": [
+      "readTag",
+      "readLimit",
+      "readDeferred",
+      "readOffset",
+      "readHeader",
+      "readHint"
+    ]
+  }
+}

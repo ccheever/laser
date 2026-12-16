@@ -7,3 +7,9 @@ selection.lsrk	6	leading 0 becomes 1	Absent leading ignores the numeric bits. Me
 selection.lsrk	18	5 becomes 6	Five starts exhaust every possible state. The sixth call returns zero.
 selection.lsrk	20	slot==0 becomes false	Slot zero has no entries. Resuming at zero repeats previously exhausted candidates for the remaining iterations. The bounded loop still returns zero.
 cache.lsrk	10	shift 31 becomes 30	Only slots with bit 30 set and bit 31 clear can switch tables. Their positions are at least 2^30, above both the 256 and 1024 cell limits, so both paths return the same refusal.
+projection.lsrk	24	>= becomes >	At equality the preflight requires tags.len and payloads.len to equal rows.len. ks_color_set rejects that same slot before either store is written.
+resolve.lsrk	46	pass!=4 becomes false	A normal break sets pass to 4. Exhausting the depth bound in another pass can only repeat the same read-only walk in the second phase and return the same invalid result.
+resolve.lsrk	58	false becomes true	Leading affects a named line height. It cannot change a TextColor role in any template.
+resolve.lsrk	59	row.tag==0 becomes false	The remaining template positions past the end also have tag zero. None can supply a role.
+compose.lsrk	35	>= becomes >	At first==256 the scan in ks_props_next is empty and returns 256. Both exits produce the same end record.
+measure.lsrk	17	1 becomes 2	ks_len_leading checks for nonempty output and writes only element zero. The caller reads only element zero, so a second scratch cell is unused.

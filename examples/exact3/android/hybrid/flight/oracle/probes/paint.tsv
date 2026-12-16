@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+paint.lsrk	7	1	x<=0	true	refused	1	if x<=0: return 0
+paint.lsrk	8	1	as_u32(x)>limit	false	refused	4	if as_u32(x)>limit: return limit
+paint.lsrk	12	1	total==0	false	refused	1	if total==0: return 0.0
+paint.lsrk	19	1	>=	>	refused	1	requires sample.len>=11
+paint.lsrk	28	1	>	>=	refused	1	sample[9]=as_u64(red>0.65)+2*as_u64(blue>0.25)+4*as_u64(teal>0.25)
+paint.lsrk	30	1	red>0.01	true	refused	1	if red>0.01: sample[10]=1
+paint.lsrk	31	1	<	<=	refused	1	else if clean<0.85: sample[10]=2
+paint.lsrk	32	1	not hidden	false	refused	1	else if not hidden: sample[10]=3
+paint.lsrk	40	1	<	<=	refused	1	if rect.len<4 or sample.len<11: return 5
+paint.lsrk	40	1	rect.len<4 or sample.len<11	true	refused	1	if rect.len<4 or sample.len<11: return 5
+paint.lsrk	40	1	<	<=	refused	1	if rect.len<4 or sample.len<11: return 5
+paint.lsrk	41	1	raw.len<16	true	refused	1	if raw.len<16: return 1
+paint.lsrk	45	1	area>as_u64((raw.len-12)/4)	false	refused	1	if area>as_u64((raw.len-12)/4): return 2
+paint.lsrk	47	1	base!=12 and base!=16	false	refused	1	if base!=12 and base!=16: return 3
+paint.lsrk	53	1	<	<=	SURVIVED	5	if dx<inset: inset=dx
+paint.lsrk	55	1	<	<=	SURVIVED	4	if inset<0: inset=0
+paint.lsrk	55	1	inset<0	true	refused	6	if inset<0: inset=0
+paint.lsrk	60	1	<=	<	refused	1	if r<=l or b<=t: return 4
+paint.lsrk	60	1	or	and	refused	1	if r<=l or b<=t: return 4
+paint.lsrk	60	1	<=	<	refused	4	if r<=l or b<=t: return 4
+paint.lsrk	60	1	r<=l or b<=t	false	refused	1	if r<=l or b<=t: return 4
+paint.lsrk	60	1	r<=l or b<=t	true	refused	1	if r<=l or b<=t: return 4
+paint.lsrk	63	1	y<b	false	refused	1	while y<b:
+paint.lsrk	71	1	and	or	refused	4	if red>=180 and green<=80 and blue<=80: sample[1]+=1
+paint.lsrk	71	1	red>=180 and green<=80 and blue<=80	true	refused	1	if red>=180 and green<=80 and blue<=80: sample[1]+=1
+paint.lsrk	71	1	and	or	refused	1	if red>=180 and green<=80 and blue<=80: sample[1]+=1
+paint.lsrk	71	1	<=	<	refused	1	if red>=180 and green<=80 and blue<=80: sample[1]+=1
+paint.lsrk	71	1	<=	<	refused	1	if red>=180 and green<=80 and blue<=80: sample[1]+=1
+paint.lsrk	72	1	red<=80 and green<=130 and blue>=170	true	refused	1	if red<=80 and green<=130 and blue>=170: sample[2]+=1
+paint.lsrk	72	1	and	or	refused	1	if red<=80 and green<=130 and blue>=170: sample[2]+=1
+paint.lsrk	72	1	red<=80 and green<=130 and blue>=170	false	refused	1	if red<=80 and green<=130 and blue>=170: sample[2]+=1
+paint.lsrk	72	1	<=	<	refused	4	if red<=80 and green<=130 and blue>=170: sample[2]+=1
+paint.lsrk	72	1	and	or	refused	4	if red<=80 and green<=130 and blue>=170: sample[2]+=1
+paint.lsrk	73	1	red<=60 and green>=110 and blue>=100	false	refused	1	if red<=60 and green>=110 and blue>=100: sample[3]+=1
+paint.lsrk	73	1	<=	<	refused	1	if red<=60 and green>=110 and blue>=100: sample[3]+=1
+paint.lsrk	73	1	red<=60 and green>=110 and blue>=100	true	refused	1	if red<=60 and green>=110 and blue>=100: sample[3]+=1
+paint.lsrk	74	1	red>=230 and green>=230 and blue>=230	false	refused	1	if red>=230 and green>=230 and blue>=230: sample[4]+=1
+paint.lsrk	74	1	and	or	refused	4	if red>=230 and green>=230 and blue>=230: sample[4]+=1
+paint.lsrk	74	1	>=	>	refused	1	if red>=230 and green>=230 and blue>=230: sample[4]+=1
+paint.lsrk	74	1	red>=230 and green>=230 and blue>=230	true	refused	1	if red>=230 and green>=230 and blue>=230: sample[4]+=1

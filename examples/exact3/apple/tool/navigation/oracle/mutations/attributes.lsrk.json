@@ -8,12 +8,20 @@
   "40",
   "--jobs",
   "2",
+  "--fast",
+  "if [ -n \"${NAV_SHELL_INIT:-}\" ]; then . \"$NAV_SHELL_INIT\" || exit 1; fi; cat attributes.lsrk cases.inc > replay.lsrk && \"$LASER\" test replay.lsrk --pilot-fuel 200000000 --json",
   "--run",
-  ". \"$LANE_ROOT/lane-env.sh\" && cat attributes.lsrk cases.inc > replay.lsrk && \"$LASER\" test replay.lsrk --pilot-fuel 200000000 --json",
+  "if [ -n \"${NAV_SHELL_INIT:-}\" ]; then . \"$NAV_SHELL_INIT\" || exit 1; fi; cat attributes.lsrk cases.inc guards.inc > replay.lsrk && \"$LASER\" test replay.lsrk --pilot-fuel 200000000 --json",
   "--out",
   "results.tsv"
  ],
- "sha256": "50b91cdfc2cc1660a1f1c34c203b8abe8541e864d7f852f659e27bcba1154ef8",
+ "sha256": "76740ed00114f434027448ada20b9d508362d18ed17a0ae51a3e66f2d47aea99",
+ "inputs": {
+  "attributes.lsrk": "1b399478854cc8156b30bb414ebf40a88b54420fd72f1278daf1092677eb9677",
+  "cases.inc": "18107c05c095de3d790ab69203f0983ed1a3e0d6ea7a72d3ee5284d84e7f95f2",
+  "guards.inc": "3fe02153026723d17d5bba0cc4f3a48ff8508663d3ce05eba41c6d8285e8d233",
+  "text.lsrk": "dc0a4d870ca6474b0e65019bef5210c809c309cb76709fe9351e403344cee866"
+ },
  "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
  "rows": [
   {
@@ -33,7 +41,7 @@
    "was": "or",
    "became": "and",
    "result": "refused",
-   "seconds": "1",
+   "seconds": "2",
    "source": "if base_validate(src)!=as_u64(src.len) or base_validate(anchor)!=as_u64(anchor.len) or base_validate(value)!=as_u64(value.len): return -3"
   },
   {
@@ -53,7 +61,7 @@
    "was": "or",
    "became": "and",
    "result": "refused",
-   "seconds": "1",
+   "seconds": "2",
    "source": "if base_validate(src)!=as_u64(src.len) or base_validate(anchor)!=as_u64(anchor.len) or base_validate(value)!=as_u64(value.len): return -3"
   },
   {
@@ -123,7 +131,7 @@
    "was": "pos<0",
    "became": "false",
    "result": "refused",
-   "seconds": "1",
+   "seconds": "2",
    "source": "if pos<0: return -1"
   },
   {
@@ -233,7 +241,7 @@
    "was": ">=",
    "became": ">",
    "result": "SURVIVED",
-   "seconds": "1",
+   "seconds": "2",
    "source": "else if base_find(s: src, needle: anchor, start: end)>=0: return -1"
   },
   {
@@ -243,7 +251,7 @@
    "was": "base_find(s: src, needle: anchor, start: end)>=0",
    "became": "false",
    "result": "refused",
-   "seconds": "1",
+   "seconds": "2",
    "source": "else if base_find(s: src, needle: anchor, start: end)>=0: return -1"
   },
   {
@@ -273,7 +281,7 @@
    "was": "<=",
    "became": "<",
    "result": "SURVIVED",
-   "seconds": "1",
+   "seconds": "2",
    "source": "if dst.len<=src.len or dst.len-src.len<=value.len: return -2"
   },
   {
@@ -283,7 +291,7 @@
    "was": "dst.len<=src.len or dst.len-src.len<=value.len",
    "became": "false",
    "result": "refused",
-   "seconds": "1",
+   "seconds": "2",
    "source": "if dst.len<=src.len or dst.len-src.len<=value.len: return -2"
   },
   {
@@ -293,7 +301,7 @@
    "was": "<=",
    "became": "<",
    "result": "refused",
-   "seconds": "1",
+   "seconds": "2",
    "source": "if dst.len<=src.len or dst.len-src.len<=value.len: return -2"
   },
   {
@@ -303,7 +311,7 @@
    "was": "or",
    "became": "and",
    "result": "refused",
-   "seconds": "1",
+   "seconds": "2",
    "source": "if dst.len<=src.len or dst.len-src.len<=value.len: return -2"
   },
   {
@@ -313,7 +321,7 @@
    "was": "-",
    "became": "+",
    "result": "refused",
-   "seconds": "1",
+   "seconds": "2",
    "source": "if dst.len<=src.len or dst.len-src.len<=value.len: return -2"
   },
   {
@@ -353,7 +361,7 @@
    "was": "+",
    "became": "-",
    "result": "refused",
-   "seconds": "1",
+   "seconds": "2",
    "source": "for i in 0..<value.len: dst[end+1+i]=value[i]"
   },
   {
@@ -393,7 +401,7 @@
    "was": "+",
    "became": "-",
    "result": "refused",
-   "seconds": "1",
+   "seconds": "2",
    "source": "for i in end..<src.len: dst[i+1+value.len]=src[i]"
   },
   {

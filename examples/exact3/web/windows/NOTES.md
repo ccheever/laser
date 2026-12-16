@@ -1,5 +1,30 @@
 ## For the lead
 
+### Audit follow-up on 31a620780c
+
+Window and lazy selection now share web_active_walk for transitive
+item, index and capture queries. The standalone ABI joins the frame
+walk in resources/heading.lsrk and plan_code_project from
+sources/vendor/plan/code/page.lsrk. No change to types is required.
+The supplemental libtests use these same peer implementations.
+
+For list_window_lazy.rs the remaining host queries are route_arm
+(including an unmatched route guard), is_component_region and the baked
+arm map. Supply these alongside slot owner ordinals in the plan view.
+The Rust pitch cache caller still orders the shell and pitch requests.
+The group no longer requests a typed page view or navigation decision
+from Rust. Form, drawing and world predicates are unnecessary on the
+recyclable node types. For list_window.rs the old request for
+active-access sets is also resolved. CSS dimensions and route panes
+remain. The grouped and drag providers listed below are unchanged.
+
+The current GROUPS.tsv assembly reports nine rt declarations from
+bindings versus routing, and web_split_stack in split versus history.
+Neither side of these conflicts is in windows. See the latest report
+for the subset verified during the audit.
+
+### Previous agreements
+
 The 17:45 CET decision is implemented. WebWindowItems and
 WebWindowRuntime import unchanged with WebWindow and WebWindowSelection.
 Use web_window_items(window, mask, margin, item_only) for the additional

@@ -18,8 +18,12 @@ A process-wide record of ad_open calls could come entirely from bootstrap. The n
 
 AdPublication is a K record with a generated Rust layout. K updates both visible lengths in the same call that handles the dependency result. A missing output records the K diagnostic while preserving the last reply. Failure clears the caller's outputs and success hides the prior diagnostic. The mixed null and empty input case fails if ad_publish is skipped. Retaining the C pointer still needs host storage. A direct owner method returning a slice was rejected. The large length test uses a logical extent, not a physical 4 GiB allocation.
 
+AdDocument keeps the real document length and offset as u64. ad_window requests at most 65,536 bytes at a time. ad_document checks the loan against the remaining length and preserves the existing empty, malformed and failed-session results. A zero clock still goes to the session for its clock error. del_host_input tests the full length before any parse. An oversize refusal uses a 96-byte diagnostic buffer and one bounded input loan. The maximum formatted length is 82 bytes, including a 20-digit length. A short diagnostic buffer returns an explicit refusal. This replaced a precondition whose weakening survived the first sample.
+
+The public comparison allocates 4,294,967,297 zero bytes once and passes actual pointer and length pairs. It includes both update and metadata. A lazy zero allocation on a 64-bit host needs virtual address space for the full size. Its resident footprint depends on pages touched. This comparison is separate from the timed digest probe. The dependency still receives a contiguous original document for processing when K admits it. No document copy is allocated to form the windows.
+
 ## Measured baseline
 
-With Laser 3214567e on macOS arm64, 51 cases passed per execution on O3, sanitizer, Pilot and Wasm. In 15 paired samples the median K/Rust ratio was 1.92, ranging from 0.18 to 27.29. The Rust repeat divided by the first Rust sample ranged from 0.52 to 9.47. These are observed extrema on a shared machine. Parity remains unproven. Keep shipping Rust.
+With Laser 3214567e on macOS arm64, 52 cases passed per execution on O3, sanitizer, Pilot and Wasm. In 15 paired samples the median K/Rust ratio was 1.88, ranging from 0.51 to 4.73. The Rust repeat divided by the first Rust sample ranged from 0.26 to 1.36. These are observed extrema on a shared machine. Parity remains unproven. Keep shipping Rust.
 
-Peak test process RSS in MiB was 182.48 stock and 182.77 mixed for delivery including Swift. This includes fixtures and linked code. Mixed binaries include observation code. Integrated latency and marginal allocation costs remain unmeasured.
+Peak test process RSS in MiB was 181.89 stock and 182.17 mixed for delivery including Swift. This includes fixtures and linked code. Mixed binaries include observation code. Integrated latency and marginal allocation costs remain unmeasured.

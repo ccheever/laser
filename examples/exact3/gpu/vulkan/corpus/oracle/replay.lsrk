@@ -1,0 +1,64 @@
+// Each record has a command count, the four Rust answers, then tag/value pairs.
+// The corpus has no native window. Every surface bit in this projection is zero.
+fn gv_corpus_replay(data: Slice[u8], edit q: Slice[u64]) -> bool:
+	facets no_gc, fuel
+	var p: u32=0
+	while p<data.len:
+		let n=data.read_u32_le(p)
+		p+=4
+		let expected=p
+		p+=4
+		for i in 0..<4:
+			q[i]=99
+		var at: u32=4
+		while at<4+3*n:
+			let tag=as_u64(data[p])
+			let value=as_u64(data.read_u32_le(p+1))
+			let count=data.read_u32_le(p+5)
+			if count==0 or count>(4+3*n-at)/3: return false
+			p+=9
+			for i in 0..<count:
+				q[at]=tag
+				q[at+1]=value
+				q[at+2]=0
+				at+=3
+		if !gv_corpus_classified(edit q:q.take_mut(4+3*n), data:data, expected:expected): return false
+	return p==data.len
+
+fn gv_corpus_classified(edit q: Slice[u64], data: Slice[u8], expected: u32) -> bool:
+	facets no_gc, fuel
+	if gv_commands_classify(edit q:q)!=0: return false
+	for i in 0..<4:
+		if q[i]!=as_u64(data[expected+i]): return false
+	return true
+
+// Queue rows preserve the whole loan, including all pending serials.
+// Every captured word is checked to fit u32 before compression.
+fn gv_corpus_queue(data: Slice[u8], edit q: Slice[u64]) -> bool:
+	facets no_gc, fuel
+	var p: u32=0
+	while p<data.len:
+		let op=data[p]
+		let expected=as_u32(data[p+1])
+		let n=data.read_u32_le(p+2)
+		p+=6
+		for i in 0..<n:
+			q[i]=as_u64(data.read_u32_le(p))
+			p+=4
+		var status: u32=0
+		if op==0:
+			status=gv_queue_reap(edit q:q.take_mut(n))
+		else:
+			status=gv_queue_faults(edit q:q.take_mut(n))
+		if status!=expected: return false
+		for i in 0..<n:
+			if q[i]!=as_u64(data.read_u32_le(p)): return false
+			p+=4
+	return p==data.len
+
+fn gv_corpus_key(text, expected: Slice[u8]) -> bool:
+	facets no_gc, fuel
+	if expected.len!=32: return false
+	var state: FixedArray[u8, 104]=fixed_new()
+	if gm_sha_chunk(mode:5, first:true, last:true, s:text, edit state:state.as_mut_slice())!=32: return false
+	return state.as_slice().eq_at(0, expected)

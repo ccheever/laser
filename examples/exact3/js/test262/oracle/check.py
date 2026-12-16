@@ -3,7 +3,7 @@ from pathlib import Path
 from adapter.install import install
 from join import joined
 from integration import exercise
-import faults, skip, boundary
+import faults, skip, boundary, receipts
 
 env = os.environ
 laser = env['LASER']
@@ -29,8 +29,10 @@ def replay(code):
     focus=env.get('T262_FOCUS','') if mode==['replay'] else focus_module
     cases=Path('oracle/engine.txt').read_text()+Path('oracle/vectors.txt').read_text()+Path('oracle/private.txt').read_text()
     if focus:
-        expr={'lib':'realm','run':'judge|mask|verdict','stream':'meta|refuse','meta':'meta|refuse','suite':'line|resolve|hash|sample','totals':'report','main':'wire','cli':'wire','order':'wire_order|wire_features','index':'engine','shared':'engine','ibex3':'engine','vm_api':'limits'}.get(focus,'.*')
+        expr={'lib':'realm','run':'judge|mask|verdict','stream':'meta|refuse','meta':'meta|refuse','suite':'line|resolve|hash|sample','totals':'report','main':'wire','workers':'jobs','cli':'wire|jobs','order':'wire_order|wire_features','index':'engine','shared':'engine','ibex3':'engine','vm_api':'limits'}.get(focus,'.*')
         cases=''.join(t for t in re.split('(?=pub fn test_)',cases) if re.match('pub fn test_('+expr+')',t))
+    if not focus or focus in ('meta','stream','bytes'):
+        code+=Path('oracle/pages.txt').read_text()
     code+=cases
     lines = Path('oracle/paths.tsv').read_text().splitlines()
     for i in range(0,len(lines) if focus in ("","suite","bytes") else 0,24):
@@ -43,7 +45,8 @@ def replay(code):
     (work/'tests.lsrk').write_text(code.expandtabs(2))
     result=json.loads(run(laser,'test','tests.lsrk','--json'))
     assert result['ok'] and len(result['entries'])==1 and result['entries'][0]['status']=='complete'
-    return dict(command='laser test tests.lsrk --json', tests=result['passed'], paths=len(lines))
+    assert result['passed']==code.count('pub fn test_')
+    return dict(command='laser test tests.lsrk --json', tests=result['passed'], paths=len(lines) if focus in ('','suite','bytes') else 0)
 
 def overlay(name):
     d=work/name
@@ -88,6 +91,12 @@ def main():
     shutil.copytree('oracle/adapter',aux/'adapter')
     run('cargo','rustc','--offline','--locked','--release','--example','harvest','--','-L',work,'-lstatic=t262',cwd=d)
     exe=base.parent/'release/examples/harvest'
+    if mode==['vectors']:
+        cases=run(exe,'vectors')
+        split=cases.index('pub fn test_wire_')
+        assert Path('oracle/engine.txt').read_text()==cases[:split]
+        Path('oracle/vectors.txt').write_text(cases[split:])
+        return
     profiles={}
     if not focus_module or focus_module=='totals':
         probe=overlay('probe')
@@ -153,9 +162,10 @@ def main():
     assert evidence['rung2']['generated_per_entry']>=1_000_000
     evidence['rung2']['generated_operations']=[
         'parse','paged parse','opens_strict','paged opens_strict','flag','selected',
-        'directory','reason','ledger compare','table','reply','read_reply','resolve','flagged',
+        'directory','reason','ledger compare','table','reply','read_reply','worker publication','resolve','flagged',
         'thrown','profile global lookup','realm export']
-    evidence['rung2']['faults_rejected']=faults.check(laser,work,code)
+    evidence['rung2']['faults_rejected']=faults.check(laser,work,code+Path('oracle/pages.txt').read_text().expandtabs(2))
+    evidence['rung2']['verified_sweep_inputs']=receipts.verify()
     profile=base.parent/'release'
     reference=exercise(run,overlay('reference'),profile,None)
     evidence['reference']=reference[2]
@@ -167,7 +177,7 @@ def main():
     refused,entries,discarded=skip.check(run,work,a,reference[1])
     evidence['integration'].update(skip_refused=refused,distinct_entries_per_test=entries,discard_refused=discarded,
         trace_command='TEST_BINARY NAME --exact --nocapture with T262_TRACE=1')
-    evidence['integration']['skip_command']='cargo test --release --offline --locked --no-run --message-format=json then TEST_BINARY NAME --exact with T262_SKIP'
+    evidence['integration']['skip_command']='cargo test --release --offline --locked --no-run --message-format=json then TEST_BINARY NAME --exact or worker_probe with T262_SKIP'
     run('cargo','clean','--offline','--locked','--release','-p','exact-js-test262',cwd=a)
     print(evidence)
     Path('evidence.json').write_text(json.dumps(evidence,indent=2)+'\n')

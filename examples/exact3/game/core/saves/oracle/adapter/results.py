@@ -27,6 +27,10 @@ CLASS_VARIANTS = {
 # These transcripts are compared byte for byte with stock Rust before each
 # substitution. The changed answer must be visible to an ordinary caller.
 TRANSCRIPTS = {
+    'gc_saves_content': ('published','if out_ret.status==0 {out_ret.word^=1;}'),
+    'gc_saves_stream': ('published','if out_ret.size==43 {out_ret.size-=1;}'),
+    'gc_saves_arguments': ('closed','if out_ret==2 && rows.len()>=2 {rows[1].tick+=2;}'),
+    'gc_saves_emit': ('pages','if body.len()>20 {let n=body.len();body[n-1]^=1;}'),
     'gc_saves_prepared': ('published','if out_ret.stage==3 { out_ret.logic^=1; }'),
     'gc_saves_registered_shape': ('published','if body==3 && out_ret>1 { dst[1]^=1; }'),
     'gc_saves_anchors': ('published', 'if out_ret==17 { dst[9]^=1; }'),

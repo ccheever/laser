@@ -1,0 +1,49 @@
+// The relative pose belongs to a child only. Compute reach before
+// attaching the shape and before checking the swept-motion domain.
+record P3ProxyShape:
+	status: u32
+	bound: u32
+	value: u64
+	core: f32
+	radius: f32
+	parts: P3ConvexFrame
+	placed: P3ConvexFrame
+
+fn p3_proxy_extent(v: GMV3) -> f32:
+	return gm_max(a: gm_max(a: gm_abs(v.x), b: gm_abs(v.y)), b: gm_abs(v.z))
+
+fn p3_proxy_domain(b: P3Body, radius, h, solid: f32, edit value: Slice[u64]) -> u32:
+	var target=b.pose.t
+	if b.has_target: target=b.target.t
+	let coordinate=gm_max(a: p3_proxy_extent(b.pose.t), b: p3_proxy_extent(target))
+	let support=gm_max(a: p3_proxy_extent(b.p), b: radius)
+	let linear=gm_max(a: p3_proxy_extent(b.v), b: p3_proxy_extent(b.prescribed_linear))
+	let speed=gm_max(a: linear, b: p3_angular_component(b))
+	return pc_sweep_domain(coordinate:, support:, speed:, h:, radius: solid, edit value:)
+
+@export_abi
+fn p3_prepare_proxy(f: P3BodyFrame, frame: P3ConvexFrame, s: Slice[u32], child: bool, local: GMPose, dt: f32, substeps: u32) -> P3ProxyShape:
+	facets fuel
+	let b=p3_body_unwrap(f)
+	let centre=b.mass.centre
+	var parts=frame
+	var reach=P3GeoReach(core: 0.0, total: 0.0)
+	if child:
+		reach=p3_geo_child(frame:, s:, local:, centre:)
+		parts=p3_geo_attach(frame:, local:)
+	else: reach=p3_geo_size(frame:, s:, centre:)
+	var answer=P3ProxyShape(status: 1, bound: 0, value: 0, core: reach.core, radius: reach.total, parts:, placed: parts)
+	if not gm_finite(reach.total): return answer
+	if (b.ccd_mode&0xffffff7f)==1:
+		let solid=p3_geo_limit(frame: parts, s:, slop: f32_from_bits(0x7f800000))
+		var value: FixedArray[u64, 1]=fixed_new()
+		let h=dt/f64_to_f32(u32_to_f64(substeps))
+		let bound=p3_proxy_domain(b:, radius: reach.total, h:, solid:, edit value: value.as_mut_slice())
+		if bound!=0:
+			answer.status=2
+			answer.bound=bound
+			answer.value=value[0]
+			return answer
+	answer.status=0
+	answer.placed=p3_geo_place(frame: parts, origin: b.pose.t, q: b.angular.rot)
+	return answer

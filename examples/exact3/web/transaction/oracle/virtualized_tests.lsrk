@@ -1,0 +1,13 @@
+pub fn test_web_transaction_virtualized() -> bool:
+	facets fuel
+	var ids: FixedArray[u32,3]=fixed_new()
+	ids[0]=37
+	ids[1]=37
+	ids[2]=36
+	if web_transaction_virtualized(nodes: b"", kinds: b"", ids: ids.as_slice().take(0)): return false
+	if web_transaction_virtualized(nodes: b"\x04", kinds: b"\x00\x00", ids: ids.as_slice().take(1)): return false
+	if web_transaction_virtualized(nodes: b"\x04", kinds: b"\x00", ids: ids.as_slice()): return false
+	if web_transaction_virtualized(nodes: b"\x03\x04\x04", kinds: b"\x00\x01\x00", ids: ids.as_slice()): return false
+	if not web_transaction_virtualized(nodes: b"\x04", kinds: b"\x00", ids: ids.as_slice().take(1)): return false
+	ids[2]=37
+	return web_transaction_virtualized(nodes: b"\x03\x04\x04", kinds: b"\x00\x01\x00", ids: ids.as_slice())

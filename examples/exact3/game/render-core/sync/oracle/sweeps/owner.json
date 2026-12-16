@@ -1,0 +1,11 @@
+{
+  "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "exit": 1,
+  "hashes": {
+    "input": "2f09535830fbc0c7f678c5ba1439d007219d3c1954ef8f17b8b32f9515366ba5",
+    "native_sweep.py": "89d1b48ce5041d503113fc382b475298f8affe817a9c448bf4595c21b65d1801",
+    "owner": "f8a4891f0dec9d11bd13f313b882f343286d679974be6daff753b8a0737e57de",
+    "owner.lsrk": "f8a4891f0dec9d11bd13f313b882f343286d679974be6daff753b8a0737e57de",
+    "owner.rs": "f5957f93acd035ccee636af1707fffa69fe72e985eff7d953b69f498ee6fdf55"
+  }
+}

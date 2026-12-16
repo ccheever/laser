@@ -39,17 +39,26 @@ for name in ['why','order']:
     s=source(name+'.rs')
     (src/(name+'.rs')).write_text(s[:s.index('impl ')] + body(name))
 diff=replace(source('diff.rs'),'        const SIDE:', '    }\n\n    /// The difference in words', body('clip'))
-(src/'diff.rs').write_text(diff.replace('DecodeError, Reader, Shape', 'DecodeError, Shape'))
+(src/'diff.rs').write_text(diff.replace('DecodeError, Reader, Shape', 'DecodeError, Shape').replace('LoadError, Parsed','LoadError'))
 for crate in ("core","scenario"):
     for path in (tree/"game"/crate/"tests").rglob("*"):
         if path.is_file(): assert (root/path.relative_to(tree)).read_bytes()==path.read_bytes()
-(src/'warn.rs').write_text(source('warn.rs').split('fn note(')[0]+body('warn'))
+# Location::caller in after_present observes this file, unlike user
+# sites passed in by Store. Keep the original file, line and column.
+warning=source('warn.rs')
+site='std::panic::Location::caller()'
+assert warning.count(site)==body('warn').count(site)==1
+before=warning.split(site)[0]
+prefix=warning.split('fn note(')[0]+'fn presentation_site() -> At {\n'
+prefix+='\n'*(before.count('\n')-prefix.count('\n'))+before.rsplit('\n',1)[1]
+assert prefix.count('\n')==before.count('\n')
+(src/'warn.rs').write_text(prefix+site+'\n}\n'+body('warn').replace(site,'presentation_site()'))
 watch=source('watch.rs').replace('Vec<crate::warn::Warning>','crate::warn::Sites').replace('streaks: Vec<bool>', 'streaks: Vec<u8>')
 (src/'watch.rs').write_text(watch)
 lib=src/'lib.rs'
 lib.write_text(lib.read_text().rstrip()[:-1]+body('labels')+'\n}\n')
 watch=watch.split('    struct Watch {')[0]+body('watch')
-watch=watch.replace('watches: Vec<Watch>,','watches: Vec<Watch>,\n        rows: Vec<u64>,')
+watch=watch.replace('watches: Vec<Watch>,','watches: Vec<Watch>,\n        rows: Vec<u64>, owners: Vec<ffi::GcToolsSubscription>,')
 watch=watch.replace('use crate::data::{Reader, Shape};','')
 watch=watch.replace('self.tools.began = crate::engine::marks(&self.world, &self.world.key).revision();',
     'self.tools.began = crate::Revision(crate::tools_k::ffi::gc_tools_began(self.tools.began.0,crate::engine::marks(&self.world,&self.world.key).revision().0,false).unwrap());')
@@ -57,7 +66,13 @@ watch=watch.replace('self.tools.began = crate::engine::marks(&self.world, &self.
 diff=(diff[:diff.index('    /// The difference in words')]+body('describe')+
       body('diff')+
       diff[diff.index('/// Where two saves'):diff.index('fn charge(')])
-(src/'diff.rs').write_text(diff.replace('DecodeError, Reader, Shape', 'DecodeError, Shape'))
+diff=replace(diff,'            let (_, _, diff, _) = paged.iter()', '            let found = self.world.resources.retained_difference(', """
+            let at = binding(paged.iter().map(|(key,..)|*key),id)?;
+            let (_,_,diff,_) = &paged[at];
+            let slot = binding(self.world.schema.resources.iter().map(|r|r.id),id)?;
+            let other_slot = binding(other.world.schema.resources.iter().map(|r|r.id),id)?;
+""")
+(src/'diff.rs').write_text(diff.replace('DecodeError, Reader, Shape', 'DecodeError, Shape').replace('LoadError, Parsed','LoadError'))
 
 # Negative controls use these same generated Rust bindings. A selected
 # binding returns an error before its native call. No test source changes.
@@ -73,8 +88,11 @@ for name in sorted(calls):
             eprintln!("omitted NAME");
             return Err(LaserError::ContractViolation);
         }
-        if skip=="trace" {eprintln!("entered NAME");}
+
     }
 '''.replace('NAME',name)+bindings[pos:]
 Path('entries').write_text(''.join(n+'\n' for n in sorted(calls)))
+for name in sorted(calls):
+    pos=bindings.index('    Ok(',bindings.index('pub fn '+name+'('))
+    bindings=bindings[:pos]+('    if std::env::var_os("GC_TOOLS_SKIP").is_some_and(|v|v=="trace"){eprintln!("entered '+name+'");}\n')+bindings[pos:]
 Path('bridge.rs').write_text(bindings)

@@ -1,0 +1,30 @@
+{
+  "command": [
+    "kmutate",
+    "paint.lsrk",
+    "--root",
+    ".",
+    "--fast",
+    "python3 fast.py paint",
+    "--run",
+    "TMPDIR=\"$KMUTATE_ROOT\" python3 run.py paint 4096",
+    "--max",
+    "40",
+    "--jobs",
+    "2"
+  ],
+  "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+  "inputs": {
+    "assistive.lsrk": "aa3149213a17e97e5e5c3e5ef047a0da60b701f3b703ff8dce0fa97cf98a24b5",
+    "common.rs": "f115f8099bd25c7ecb1cdbd13c7684e14e062873ca7d0a75208e9a11845c7971",
+    "defect_inactive_route_paint_through.rs": "b3b448833276d978e8c77a3c0e7c3f82ce6f3ac84b6fc800033e668fd501bca6",
+    "fast.py": "c5718bf635da39301d8d7d321317017b112628859cd30b70a60d0cb2dd369aff",
+    "fixed.js": "9848f13fe30ebe7c5f5a3bee23c906c687d961c16e8485d63e19153b1ae3df52",
+    "paint.fixed": "25d162b360d0f5e7913bc432815fa81337614c0e4bb5df82e1c4229ddcc3519f",
+    "paint.lsrk": "088eac4186170963f57037e120f2955332f444e31b5df81c23b3f56b010d1cc7",
+    "paint.rs": "c46150cdb2437c41d04e4811ebfc4cc1a778a9853844c51fc378ba857f8865e8",
+    "paint.tsv": "eb66081b7d12a446c84d7627506b17dfa16434b6f67cb5f57a2a539d40bb91cc",
+    "run.py": "a23e1b2c07948920b155463b7a30bce0b74a50782bdc897742cbab88d8648701",
+    "sweep.py": "f65fa1689db5ecfce9368866bea77d55dcde9a8c1480b56e2a0660281ecefa50"
+  }
+}

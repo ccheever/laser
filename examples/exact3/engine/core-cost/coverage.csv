@@ -7,16 +7,16 @@ engine/core-cost/examples/hello_core_flex_buttons.rs,44,example,complete,2,examp
 engine/core-cost/examples/hello_core_inline.rs,44,example,complete,2,examples.lsrk lib.lsrk,K selects block layout with inline. Host binds const type and executes K requests
 engine/core-cost/examples/launch/report.rs,16,example,complete,2,launch.lsrk requests.lsrk,K requests argument measurement printing and process retention. Host executes requested effects
 engine/core-cost/examples/launch_core.rs,10,example,complete,2,launch.lsrk requests.lsrk,K selects Hello and sequences measurement and reporting and retention. Host calls std::env::args and measured with hello::open and writes stdout
-engine/core-cost/examples/notes_core.rs,60,example,complete,2,examples.lsrk lib.lsrk option.lsrk vendor/cost/text.lsrk,K parses optional row count and drives work delivery and all revisions. Host binds const type and executes K requests
+engine/core-cost/examples/notes_core.rs,60,example,complete,2,examples.lsrk lib.lsrk option.lsrk vendor/cost/text.lsrk,K parses the optional count and emits bounded list segments and drives all revisions. Host binds const type and executes K requests
 engine/core-cost/examples/rows_core.rs,41,example,complete,2,examples.lsrk lib.lsrk,K selects Rows product and first acknowledgement. Host binds const type and executes K requests
 engine/core-cost/src/calibrate.rs,303,src,partial,2,calibrate.lsrk accounting.lsrk requests.lsrk,K maintains capture and root constraints. Rust polls LayoutFlush and invokes LayoutDelta and macOS measured
 engine/core-cost/src/classes.rs,239,src,partial,2,classes.lsrk grid.lsrk compare.lsrk vendor/base/table.lsrk requests.lsrk,K owns ordinals and structure lines and hit grids. Rust projects scene sides and Debug and calls Snapshot::hit and formats final diagnostics
 engine/core-cost/src/classes/grid.rs,21,src,complete,2,grid.lsrk,166 Rust inputs
-engine/core-cost/src/drive.rs,1008,src,partial,2,drive.lsrk rows.lsrk phases.lsrk accounting.lsrk compare.lsrk frames.lsrk requests.lsrk,K owns typed requests and payloads and publication state. Rust calls Engine and observers and projects Sample and serde_json Value
-engine/core-cost/src/judge.rs,321,src,complete,2,judge.lsrk rows.lsrk phases.lsrk verdict.lsrk,K requests reading callbacks and renders errors. Host prints typed Debug values
+engine/core-cost/src/drive.rs,1008,src,partial,2,drive.lsrk rows.lsrk verdict.lsrk phases.lsrk accounting.lsrk compare.lsrk frames.lsrk requests.lsrk,K owns typed requests and payloads and publication state. Rust calls Engine and observers and projects Sample and serde_json Value
+engine/core-cost/src/judge.rs,321,src,complete,2,judge.lsrk rows.lsrk phases.lsrk verdict.lsrk,K checks kinds then layout and count before work. K selects full-width targets and renders errors. Host prints typed Debug values
 engine/core-cost/src/lib.rs,159,src,partial,2,lib.lsrk vendor/base/text.lsrk requests.lsrk,K writes counter names and values and normalizes admission results. Rust calls Plan decode and DYNAMIC admit and constructs CoreEngine
-engine/core-cost/src/notes.rs,340,src,partial,2,notes.lsrk actions.lsrk frames.lsrk compare.lsrk vendor/cost/text.lsrk requests.lsrk,K packs and compacts FIFO labels and formats event logs. Rust retains Engine capabilities and Snapshot and converts lossy UTF-8 and Debug into Run
-engine/core-cost/src/sources.rs,132,src,complete,2,sources.lsrk,46 exact results or refusals
+engine/core-cost/src/notes.rs,340,src,partial,2,notes.lsrk option.lsrk actions.lsrk frames.lsrk compare.lsrk vendor/cost/text.lsrk requests.lsrk,K tracks settlement and packs FIFO labels and formats event logs. Rust retains Engine capabilities and Snapshot and converts lossy UTF-8 and Debug into Run
+engine/core-cost/src/sources.rs,132,src,complete,2,sources.lsrk,K handles whole and segmented UTF-8 sources and checks anchor counts across windows
 engine/core-cost/tests/admission.rs,53,test,partial,1,sources.lsrk lib.lsrk,Both cases exercise K compile and source requests. K normalizes six admission results but DYNAMIC reads the plans in Rust
 engine/core-cost/tests/classes.rs,154,test,replayed,1,classes.lsrk compare.lsrk grid.lsrk,Both case bodies replay in a separate probe without the macOS guard
 engine/core-cost/tests/column_edits.rs,307,test,partial,1,accounting.lsrk,3 enabled cases. K selects metering for phase calls only. Tail receipt needs macOS
@@ -24,7 +24,7 @@ engine/core-cost/tests/counted.rs,79,test,replayed,1,lib.lsrk drive.lsrk rows.ls
 engine/core-cost/tests/deciding.rs,782,test,partial,1,drive.lsrk rows.lsrk,Separate probes of 5 profiles and local tests. No macOS readings
 engine/core-cost/tests/judge.rs,482,test,replayed,2,judge.lsrk rows.lsrk calibrate.lsrk phases.lsrk,11 cases. 470 callback groups. Three builds compare ordered bracket keys on 27 unique groups
 engine/core-cost/tests/laws.rs,352,test,partial,1,drive.lsrk judge.lsrk calibrate.lsrk rows.lsrk,Separate Rows control and layout replay. Notes run_with refuses on Linux. Calibrated instruction laws require macOS
-engine/core-cost/tests/notes.rs,117,test,replayed,2,notes.lsrk actions.lsrk frames.lsrk compare.lsrk classes.lsrk,3 cases. Three builds check actions. Native compares complete lines and frames on actual engines
+engine/core-cost/tests/notes.rs,117,test,replayed,2,notes.lsrk option.lsrk actions.lsrk frames.lsrk compare.lsrk classes.lsrk,3 cases. Three builds check actions. Native compares complete lines and frames on actual engines
 engine/core-cost/tests/peak.rs,91,test,partial,1,drive.lsrk rows.lsrk,8 child operations in a separate probe. macOS physical footprint unavailable
 engine/core-cost/tests/phases.rs,277,test,replayed,1,lib.lsrk drive.lsrk accounting.lsrk,4 ordinary cases through session selection and 1 release test through the 5-mark K driver
 engine/core-cost/tests/product.rs,447,test,partial,1,build.lsrk sources.lsrk,Separate plan_of replay compares Hello Rows and Notes bytes via K build requests. Rust decodes plans. macOS maps and launch readings remain

@@ -67,7 +67,7 @@ fn p3_tb_vec(d: Slice[u8], i: u32) -> GMV3:
 fn p3_tb_low(v: u64) -> u32:
 	return as_u32(v&0xffffffff)
 
-fn p3_tb_hash(t: P3Tree, s: Arena[P3TreeSlot], moves: Arena[u32], edit pairs: Arena[P3CacheBlock]) -> u32:
+fn p3_tb_hash(t: P3Tree, s: Arena[P3NodePage], moves: Arena[u32], edit pairs: Arena[P3PairPage]) -> u32:
 	facets fuel
 	var h: u32=2166136261
 	for i in 0..<as_u32(t.nodes):
@@ -86,7 +86,7 @@ fn p3_tb_hash(t: P3Tree, s: Arena[P3TreeSlot], moves: Arena[u32], edit pairs: Ar
 		h=(h^row.height)*%16777619
 		h=(h^row.first)*%16777619
 	for i in 0..<as_u32(t.free): h=(h^p3_tb_low(p3_tree_free(s:, i: as_u64(i))))*%16777619
-	for i in 0..<t.slots: h=(h^p3_tb_low(s[i].leaf))*%16777619
+	for i in 0..<t.slots: h=(h^p3_tb_low(p3_slot_read(s:, index: i).leaf))*%16777619
 	for i in 0..<t.moved: h=(h^moves[i])*%16777619
 	for i in 0..<as_u32(t.pairs):
 		let row=p3_cache_read(edit pairs:, index: as_u64(i))
@@ -94,7 +94,7 @@ fn p3_tb_hash(t: P3Tree, s: Arena[P3TreeSlot], moves: Arena[u32], edit pairs: Ar
 		h=(h^row.second)*%16777619
 	return h
 
-fn p3_tb_state(d: Slice[u8], i: u32, t: P3Tree, s: Arena[P3TreeSlot], moves: Arena[u32], edit pairs: Arena[P3CacheBlock]) -> u32:
+fn p3_tb_state(d: Slice[u8], i: u32, t: P3Tree, s: Arena[P3NodePage], moves: Arena[u32], edit pairs: Arena[P3PairPage]) -> u32:
 	facets fuel
 	if p3_tb_low(t.root)!=p3_tb_read(d:, i:): return 1
 	if p3_tb_low(t.nodes)!=p3_tb_read(d:, i: i+1): return 2
@@ -108,7 +108,7 @@ fn p3_tb_state(d: Slice[u8], i: u32, t: P3Tree, s: Arena[P3TreeSlot], moves: Are
 	if p3_tb_hash(t:, s:, moves:, edit pairs:)!=p3_tb_read(d:, i: i+9): return 10
 	return 0
 
-fn p3_tb_list(d: Slice[u8], i, end: u32, t: P3Tree, s: Arena[P3TreeSlot], edit moves: Arena[u32], edit pairs: Arena[P3CacheBlock]) -> P3Tree:
+fn p3_tb_list(d: Slice[u8], i, end: u32, t: P3Tree, s: Arena[P3NodePage], edit moves: Arena[u32], edit pairs: Arena[P3PairPage]) -> P3Tree:
 	facets fuel
 	var stack: FixedArray[u64, 512]=fixed_new()
 	var hits: FixedArray[u32, 6]=fixed_new()
@@ -140,7 +140,7 @@ fn p3_tb_list(d: Slice[u8], i, end: u32, t: P3Tree, s: Arena[P3TreeSlot], edit m
 	if pos!=end: return bad
 	return state.t
 
-fn p3_tb_query(d: Slice[u8], i, end: u32, t: P3Tree, s: Arena[P3TreeSlot], b: P3Box) -> P3Tree:
+fn p3_tb_query(d: Slice[u8], i, end: u32, t: P3Tree, s: Arena[P3NodePage], b: P3Box) -> P3Tree:
 	facets fuel
 	var ids: FixedArray[u32, 3]=fixed_new()
 	var walk=p3_tree_begin(t)
@@ -165,12 +165,12 @@ fn p3_tb_query(d: Slice[u8], i, end: u32, t: P3Tree, s: Arena[P3TreeSlot], b: P3
 
 fn p3_tb_run(d: Slice[u8]) -> u32:
 	facets fuel
-	var pairs: Arena[P3CacheBlock]=arena_new(0)
+	var pairs: Arena[P3PairPage]=arena_new(0)
 	return p3_tb_run_tree(d:, edit pairs: pairs)
 
-fn p3_tb_run_tree(d: Slice[u8], edit pairs: Arena[P3CacheBlock]) -> u32:
+fn p3_tb_run_tree(d: Slice[u8], edit pairs: Arena[P3PairPage]) -> u32:
 	facets fuel
-	var words: Arena[P3TreeSlot]=arena_new(0)
+	var words: Arena[P3NodePage]=arena_new(0)
 	var changes: Arena[u32]=arena_new(0)
 	var t=p3_tree_empty()
 	let stale=p3_tb_read(d:, i: 2)!=0
@@ -304,6 +304,9 @@ fn p3_tb_slots(d: Slice[u8]) -> u32:
 @export_abi
 pub fn p3_probe_broad(d: Slice[u8]) -> u32:
 	facets fuel
+	if p3_tb_read(d:, i: 0)==36: return p3_tb_keys(d)
+	if p3_tb_read(d:, i: 0)==35: return p3_tb_revision(d)
+	if p3_tb_read(d:, i: 0)==34: return p3_tb_shape(d)
 	if p3_tb_read(d:, i: 0)==32: return p3_tb_points(d)
 	if p3_tb_read(d:, i: 0)==33: return p3_tb_endpoint(d)
 	if p3_tb_read(d:, i: 0)==30: return p3_tb_saved(d)
@@ -334,11 +337,12 @@ pub fn p3_probe_broad(d: Slice[u8]) -> u32:
 	if p3_tb_read(d:, i: 0)>=9: return p3_tb_predict(d)
 	if not p3_tb_heap(): return 287
 	if not p3_tb_snapshot(): return 251
+	if not p3_tb_pages(): return 412
 	if not p3_tb_storage(): return 250
 	if not p3_tb_cache(): return 249
 	if not p3_tb_tree_slots(): return 104
 	if not p3_tb_relist_short(): return 288
-	var words: Arena[P3TreeSlot]=arena_new(0)
+	var words: Arena[P3NodePage]=arena_new(0)
 	if not p3_reserve_slots(edit s: words, need: 1): return 109
 	let a=P3Box(lo: gm_v3_zero(), hi: gm_v3_one())
 	var moves: FixedArray[u32, 3]=fixed_new()
@@ -368,7 +372,7 @@ pub fn p3_probe_broad(d: Slice[u8]) -> u32:
 	empty.at=0
 	let stalled=p3_tree_node_batch(count: 2, walk: empty, words: words, bound: a, edit ids: moves.as_mut_slice().take_mut(0))
 	if stalled.count!=0 or stalled.at!=0 or stalled.visits!=0: return 233
-	var full: Arena[P3TreeSlot]=arena_new(0)
+	var full: Arena[P3NodePage]=arena_new(0)
 	var log: Arena[u32]=arena_new(0)
 	if not p3_reserve_slots(edit s: full, need: 24): return 110
 	let full_short=p3_tree_update(tree: p3_tree_empty(), id: 24, bound: a, stale: false, edit s: full, edit moves: log)
@@ -439,6 +443,8 @@ fn p3_tb_family(d: Slice[u8]) -> u32:
 	facets fuel
 	let n=p3_tb_read(d:, i: 1)
 	if n>64 or not p3_tb_family_limits(): return 240
+	if not p3_tb_kin_checked(): return 413
+	if not p3_tb_kin(d:, n:): return 414
 	var pos=4+n
 	var ids: FixedArray[u32, 66]=fixed_new()
 	var movers: FixedArray[u32, 66]=fixed_new()
@@ -718,11 +724,11 @@ fn p3_tb_heap() -> bool:
 // the private relist helper a short loan to test its fallback.
 fn p3_tb_relist_short() -> bool:
 	facets fuel
-	var words: Arena[P3TreeSlot]=arena_new(0)
+	var words: Arena[P3NodePage]=arena_new(0)
 	if not p3_reserve_slots(edit s: words, need: 2): return false
 	var moves: Arena[u32]=arena_new(0)
 	if not p3_reserve_moves(edit moves:, need: 2): return false
-	var pairs: Arena[P3CacheBlock]=arena_new(0)
+	var pairs: Arena[P3PairPage]=arena_new(0)
 	if not p3_reserve_pairs(edit pairs:, capacity: 1): return false
 	let area=P3Box(lo: gm_v3_zero(), hi: gm_v3_one())
 	var t=p3_tree_empty()
@@ -795,6 +801,7 @@ fn p3_tb_cold_guards(a: P3ProxyRow) -> bool:
 	let valid=p3_cold_close(page: p, edit ids: ids.as_mut_slice())
 	if valid.count!=1 or valid.phase!=2: return false
 	if p3_cold_seek(page: valid, ids: ids.as_slice().take(0), start: 0).found!=0: return false
+	if p3_cold_seek(page: valid, ids: ids.as_slice().take(1), start: 0).found!=1: return false
 	if p3_cold_seek(page: valid, ids: ids.as_slice(), start: 0xffffffff).index!=0xffffffff: return false
 	if p3_cold_feed(page: valid, a:, b:, upper: 0xffffffff, live: true, seed: true, edit ids: ids.as_mut_slice()).phase!=3: return false
 	p.listed=0xffffffff
@@ -1414,83 +1421,3 @@ fn p3_tb_saved(d: Slice[u8]) -> u32:
 		if dest[j].low!=999 or dest[j].high!=888: return 454
 	if not p3_tb_saved_check(d:, at: 6+8*count, r:, edits: dest.as_slice()): return 455
 	return 0
-
-fn p3_tb_tree_slots() -> bool:
-	facets fuel
-	if p3_tree_slots(0xffffffff)!=4294967296 or p3_tree_at(8589934589)!=0xfffffffe: return false
-	var slots: Arena[P3TreeSlot]=arena_new(0)
-	if not p3_reserve_slots(edit s: slots, need: 2): return false
-	let area=P3Box(lo: gm_v3_zero(), hi: gm_v3_one())
-	let head=P3TreeBranch(box: area, parent: 0, left: 0, right: 0, height: 0, first: 47)
-	let placed=p3_tree_put(edit s: slots, i: 2, node: head)
-	if p3_tree_branch(s: slots, i: placed).first!=47 or p3_tree_branch(s: slots, i: 3).first!=0: return false
-	let parent=p3_tree_parent(edit s: slots, i: 2, parent: 8589934588)
-	if p3_tree_branch(s: slots, i: parent).parent!=8589934588: return false
-	let next=p3_tree_push_free(edit s: slots, i: 2, node: 8589934587)
-	if p3_tree_free(s: slots, i: next-1)!=8589934587: return false
-	let leaf=p3_tree_leaf(edit s: slots, id: 1, node: 8589934586)
-	return slots[1].leaf==leaf and leaf==8589934586
-
-fn p3_tb_cache() -> bool:
-	facets fuel
-	var t=p3_tree_empty()
-	if p3_tree_cache_size(tree: t, bound: 0)!=0: return false
-	t.slots=0xffffffff
-	let bound=p3_tree_pair_limit(t:, seed: false, limit: 0)
-	if bound!=68719476784: return false
-	let size=p3_tree_cache_size(tree: t, bound:)
-	if size!=68719476785 or p3_tree_cache_blocks(size)!=4042322164: return false
-	if p3_cache_at(size-1)!=4042322163 or p3_cache_at(73014444014)!=0xfffffffe: return false
-	if p3_tree_cache_blocks(34)!=2 or p3_tree_cache_blocks(35)!=3: return false
-	if p3_cache_batch(bound)!=0xffffffff or p3_cache_batch(17)!=17: return false
-	if p3_tree_cache_size(tree: t, bound: 0xffffffffffffffff)!=9223372030412324865: return false
-	t.pairs=bound
-	if p3_tree_cache_size(tree: t, bound: 1)!=bound: return false
-	var pairs: Arena[P3CacheBlock]=arena_new(0)
-	if not p3_reserve_pairs(edit pairs:, capacity: 34): return false
-	for i in 0..<34:
-		let row=p3_overlap(first: 0xfffffffe-i, second: 0x80000000+i)
-		if p3_cache_write(edit pairs: pairs, index: as_u64(i), row:)!=as_u64(i)+1: return false
-	for i in 0..<34:
-		let row=p3_cache_read(edit pairs: pairs, index: as_u64(i))
-		if row.first!=0xfffffffe-i or row.second!=0x80000000+i: return false
-	var stack: FixedArray[u64, 512]=fixed_new()
-	var slots: Arena[P3TreeSlot]=arena_new(0)
-	var log: Arena[u32]=arena_new(0)
-	if not p3_reserve_slots(edit s: slots, need: 1): return false
-	var moves: FixedArray[u32, 1]=fixed_new()
-	t=p3_tree_empty()
-	t.slots=2
-	let short=p3_tree_list(tree: t, bound:, s: slots, edit moves: log, edit pairs: pairs, capacity: 0, edit stack: stack.as_mut_slice())
-	if short.mode!=3: return false
-	let beyond=p3_tree_list(tree: t, bound:, s: slots, edit moves: log, edit pairs: pairs, capacity: 35, edit stack: stack.as_mut_slice())
-	if beyond.mode!=3: return false
-	let bad=p3_tree_next(state: short, s: slots, edit pairs: pairs, capacity: 35, edit stack: stack.as_mut_slice(), edit output: moves.as_mut_slice())
-	return bad.mode==3
-
-fn p3_tb_storage() -> bool:
-	facets fuel
-	var slots: Arena[P3TreeSlot]=arena_new(136)
-	var cache: Arena[P3CacheBlock]=arena_new(136)
-	var tiny: Arena[u32]=arena_new(4)
-	if p3_reserve_slots(edit s: slots, need: 2) or slots.len!=0: return false
-	if p3_reserve_slots(edit s: slots, need: 4294967296): return false
-	if not p3_reserve_slots(edit s: slots, need: 1) or slots.len!=1: return false
-	if p3_reserve_pairs(edit pairs: cache, capacity: 18) or cache.len!=0: return false
-	if p3_reserve_pairs(edit pairs: cache, capacity: 73014444016): return false
-	if not p3_reserve_pairs(edit pairs: cache, capacity: 17) or cache.len!=1: return false
-	if p3_reserve_moves(edit moves: tiny, need: 2) or tiny.len!=0: return false
-	if not p3_reserve_moves(edit moves: tiny, need: 1) or tiny.len!=1: return false
-	var ids: Arena[u32]=arena_new(0)
-	if not p3_reserve_moves(edit moves: ids, need: 128): return false
-	for i in 0..<64:
-		let j=(i*37)%64
-		ids[2*i]=j
-		ids[2*i+1]=0x80000000+(j%32)
-	let n=p3_move_unique(edit moves: ids, n: 128)
-	if n!=96 or p3_move_gone(moves: ids, n:, id: 64): return false
-	for i in 0..<96:
-		var id=i
-		if i>=64: id=0x80000000+(i-64)
-		if ids[i]!=id or not p3_move_gone(moves: ids, n:, id:): return false
-	return true

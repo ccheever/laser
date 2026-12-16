@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+commands/settlement.lsrk	14	1	as_u32(next)==0xffffffff	true	refused	9	if as_u32(next)==0xffffffff:
+commands/settlement.lsrk	14	1	as_u32(next)==0xffffffff	false	refused	8	if as_u32(next)==0xffffffff:
+commands/settlement.lsrk	16	1	high==0	true	refused	9	if high==0: break
+commands/settlement.lsrk	28	1	n<0	false	refused	8	if n<0: return as_u64(dst.len)+1
+commands/settlement.lsrk	28	1	n<0	true	refused	8	if n<0: return as_u64(dst.len)+1
+commands/settlement.lsrk	34	1	or	and	refused	9	if base_validate(target)!=as_u64(target.len) or base_validate(method)!=as_u64(method.len) or base_validate(url)!=as_u64(url.len): return -2
+commands/settlement.lsrk	34	1	or	and	refused	8	if base_validate(target)!=as_u64(target.len) or base_validate(method)!=as_u64(method.len) or base_validate(url)!=as_u64(url.len): return -2
+commands/settlement.lsrk	36	1	<	<=	refused	8	if size<0: return -1
+commands/settlement.lsrk	50	1	n>as_u64(dst.len)	true	refused	9	if n>as_u64(dst.len): return -1
+commands/settlement.lsrk	56	1	<	<=	refused	0	for i in 0..<tickets.len:
+commands/settlement.lsrk	57	1	i>0	true	refused	9	if i>0:
+commands/settlement.lsrk	57	1	>	>=	refused	7	if i>0:
+commands/settlement.lsrk	68	1	<	<=	refused	0	for i in 0..<MODEL_VERDICTS.len:
+commands/settlement.lsrk	69	1	!=	==	refused	9	if MODEL_VERDICTS[i]!=124: continue
+commands/settlement.lsrk	69	1	MODEL_VERDICTS[i]!=124	false	refused	8	if MODEL_VERDICTS[i]!=124: continue
+commands/settlement.lsrk	77	1	==	!=	refused	9	if verdict==21: n=ses_cli_put(at: n,s: b"Reply refused",edit dst: text)
+commands/settlement.lsrk	79	1	named	true	refused	8	if named:
+commands/settlement.lsrk	79	1	named	false	refused	7	if named:
+commands/settlement.lsrk	90	1	or	and	refused	9	if sizes.len!=2 or verdict>22 or (verdict==22 and named) or (not named and cause.len!=0): return -2
+commands/settlement.lsrk	90	1	!=	==	refused	9	if sizes.len!=2 or verdict>22 or (verdict==22 and named) or (not named and cause.len!=0): return -2
+commands/settlement.lsrk	90	1	not	(removed)	refused	9	if sizes.len!=2 or verdict>22 or (verdict==22 and named) or (not named and cause.len!=0): return -2
+commands/settlement.lsrk	90	1	and	or	refused	9	if sizes.len!=2 or verdict>22 or (verdict==22 and named) or (not named and cause.len!=0): return -2
+commands/settlement.lsrk	90	1	==	!=	refused	9	if sizes.len!=2 or verdict>22 or (verdict==22 and named) or (not named and cause.len!=0): return -2
+commands/settlement.lsrk	90	1	sizes.len!=2 or verdict>22 or (verdict==22 and named) or (not named and cause.len!=0)	false	refused	8	if sizes.len!=2 or verdict>22 or (verdict==22 and named) or (not named and cause.len!=0): return -2
+commands/settlement.lsrk	90	1	>	>=	refused	8	if sizes.len!=2 or verdict>22 or (verdict==22 and named) or (not named and cause.len!=0): return -2
+commands/settlement.lsrk	91	1	or	and	refused	9	if base_validate(checkpoint)!=as_u64(checkpoint.len) or base_validate(url)!=as_u64(url.len) or base_validate(cause)!=as_u64(cause.len): return -2
+commands/settlement.lsrk	91	1	base_validate(checkpoint)!=as_u64(checkpoint.len) or base_validate(url)!=as_u64(url.len) or base_validate(cause)!=as_u64(cause.len)	true	refused	8	if base_validate(checkpoint)!=as_u64(checkpoint.len) or base_validate(url)!=as_u64(url.len) or base_validate(cause)!=as_u64(cause.len): return -2
+commands/settlement.lsrk	93	1	false	true	refused	8	n=ses_cli_cancelled(at: n,tickets: cancelled,display: false,edit dst:)
+commands/settlement.lsrk	96	1	verdict!=22	false	refused	9	if verdict!=22:
+commands/settlement.lsrk	98	1	named	true	refused	8	if named:
+commands/settlement.lsrk	109	1	<=	<	refused	9	if end<=prev or end>work.len: return -2
+commands/settlement.lsrk	109	1	end<=prev or end>work.len	true	refused	8	if end<=prev or end>work.len: return -2
+commands/settlement.lsrk	109	1	or	and	refused	8	if end<=prev or end>work.len: return -2
+commands/settlement.lsrk	111	1	!=	==	refused	8	if base_validate(item)!=as_u64(item.len): return -2
+commands/settlement.lsrk	112	1	i!=0	true	refused	9	if i!=0: n=ses_cli_put(at: n,s: b",",edit dst:)
+commands/settlement.lsrk	119	1	>	>=	refused	8	if n>as_u64(dst.len): return -1
+commands/settlement.lsrk	119	1	n>as_u64(dst.len)	true	refused	8	if n>as_u64(dst.len): return -1
+commands/settlement.lsrk	128	1	verdict!=22	true	refused	9	if verdict!=22: m=ses_cli_report_reply_refusal(at: m,verdict:,named:,cause:,edit text:)
+commands/settlement.lsrk	128	1	!=	==	refused	8	if verdict!=22: m=ses_cli_report_reply_refusal(at: m,verdict:,named:,cause:,edit text:)
+commands/settlement.lsrk	129	1	m>as_u64(text.len)	false	refused	7	if m>as_u64(text.len): return -1

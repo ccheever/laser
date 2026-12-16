@@ -28,3 +28,7 @@ surface_only	if query[8]==2: return 0	if false: return 0
 schema_offset	code=code*10+	code=code*11+
 list_separator	src: b", ")	src: b". ")
 zero_divisor	return 274	return 272
+fault_1_depth	if fault==1:	if false:
+fault_2_zero	if sx!=zero or fault==2:	if sx!=zero:
+fault_3_sign	if fault!=3:	if true:
+mask_word	word!=(tag>>6)	word!=(tag>>5)

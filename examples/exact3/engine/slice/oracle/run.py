@@ -204,6 +204,62 @@ def main():
     group = report[phase]
     group.update(vectors=vectors, private=cases-vectors, vectors_sha256=digest(frozen.read_text()), arms=v["arms"], rejected=[])
     print(module, cases, "passed", flush=True)
+    phase="generated_inputs"
+    generated()
+    loans = dest / "loans"
+    run("rustc", "--edition=2021", "-O", "oracle/loans.rs", "-Lnative="+str(dest),
+        "-lstatic="+module, "-o", loans)
+    report[phase]["field_bytes"] = int(run(loans).stdout)
+    assert report[phase]["field_bytes"] > 2 * 65536
+    phase="integration"
+    from adapter.integrate import integrate
+    report[phase]={}
+    integrate(cargo,workspace,tree,crate,dest,report[phase])
+    # Rust and mutation evidence remains available even if the final link fails.
+    phase = "mutations"
+    import fast
+    rows = Path("oracle/mutations.tsv").read_text().splitlines()
+    pairs = [row.split("\t") for row in rows]
+    assert all(len(pair) == 2 and pair[0] in raw for pair in pairs)
+    names = fast.names_in(data)
+    assert len(names) == cases
+    metadata = fast.manifest(version, suite)
+    proof_path = Path("oracle/faults.json")
+    previous = json.loads(proof_path.read_text()) if proof_path.exists() else {}
+    archive = fast.verify_samples()
+    cached = previous.get("manifest") == metadata
+    report[phase] = dict(cached=cached, archived_samples=archive,
+                         replay_sha256=digest(json.dumps(metadata, sort_keys=True)))
+    if cached:
+        rejected = previous["refusals"]
+    else:
+        probe = dest/"fast.lsrk"
+        probe.write_text(fast.program(suite.read_text(), names))
+        assert fast.first(run, probe, names) == "", "unchanged fast replay failed"
+
+        def mutation(item):
+            index, (old,new) = item
+            mut = dest/f"mut_{index}.lsrk"
+            changed = deps+"\n"+raw.replace(old, new, 1)+"\n"+data
+            mut.write_text(fast.program(changed, names))
+            failed = fast.first(run, mut, names)
+            if failed:
+                return ["fast",failed]
+            mut.write_text(changed)
+            verdict = checked_tests(mut, cases, mutant=True)
+            assert verdict["failed"], f"mutation survived: {old} -> {new}"
+            failed = next(t["name"] for t in verdict["entries"][0]["tests"] if t["status"]=="failed")
+            return ["three-arm",failed]
+
+        with ThreadPoolExecutor(max_workers=2) as workers:
+            rejected = list(workers.map(mutation,enumerate(pairs)))
+    assert len(rejected)==len(pairs)>0
+    assert all(kind in ("fast","three-arm") and name in names for kind,name in rejected)
+    proof_data = json.dumps(dict(manifest=metadata, refusals=rejected), indent=2)+"\n"
+    (dest/"faults.json").write_text(proof_data)
+    report[phase].update(refused=len(rejected), proof_sha256=digest(proof_data))
+    group["rejected"] = pairs
+    print("Mutations", len(rejected), "verified by hash" if cached else "refused", flush=True)
     phase = "wasm"
     wasm = dest/"suite.wasm"
     run(laser, "build", suite, "--target=wasm32", "--release", "--lean",
@@ -211,30 +267,7 @@ def main():
     count = int(run("node", "oracle/wasm.js", wasm).stdout.split()[-1])
     assert count == cases
     report[phase]["passed"] = count
-
-    phase="generated_inputs"
-    generated()
-    phase="integration"
-    from adapter.integrate import integrate
-    report[phase]={}
-    integrate(cargo,workspace,tree,crate,dest,report[phase])
-    phase = "rung2"
-    def mutation(item):
-        index,row = item
-        old,new = row.split("\t")
-        assert old in raw, old
-        mut = dest/f"mut_{index}.lsrk"
-        mut.write_text(deps+"\n"+raw.replace(old, new, 1)+"\n"+data)
-        verdict = checked_tests(mut, cases, mutant=True)
-        if not verdict["failed"]:
-            print("Mutation survived",row,flush=True)
-            return None
-        return [old,new]
-    rows = Path("oracle/mutations.tsv").read_text().splitlines()
-    with ThreadPoolExecutor(max_workers=2) as workers:
-        group["rejected"]=[pair for pair in workers.map(mutation,enumerate(rows)) if pair]
-    assert len(group["rejected"])==len(rows), "mutation survived"
-    print("Wasm", count, "mutations", len(group["rejected"]), flush=True)
+    print("Wasm", count, flush=True)
 
 
 try:

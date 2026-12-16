@@ -3,8 +3,7 @@
 ## One primary capability per unfinished file
 
 The line count is the weight of the file that cannot be promoted.
-The brief counts physical lines. The lead inventory also counts the
-terminal empty field, giving 788 and 344 respectively.
+The lead inventory and brief both count physical lines.
 
 | File | Lines | Missing capability | Minimal program |
 | --- | ---: | --- | --- |
@@ -70,3 +69,13 @@ if arg_text.len() > i32::MAX as usize { return Err(Error::Bounds); }
 * A lost pending charge was invisible to a synchronous executor. The
   witness now observes both the unscheduled first poll and the scheduled
   step counter before resumption.
+* For a zero-length mutable loan I used the generated Rust binding
+  with an empty destination. I wanted a zero-length mutable subrange
+  of a fixed K array to test the exact end of the item byte arena.
+* To keep the source and style columns after dropping paragraph scratch,
+  I used a second session and a seven-word page. I want to transfer the
+  checked column arena between owners with a single move.
+* Mutating an owner changes the native symbol hash. I compared generated
+  bindings, restored only the module identifier for the fixed driver
+  and rebuilt the archive index. An explicit stable ABI name for test
+  links would allow direct reuse of this driver.

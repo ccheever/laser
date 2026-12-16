@@ -1,0 +1,80 @@
+@export_abi
+fn test_ks_roles_linked_reports() -> bool:
+	var src: FixedArray[KsReportedColor,2]=fixed_new()
+	var dst: FixedArray[KsReportedColor,2]=fixed_new()
+	var old: FixedArray[u64,2]=fixed_new()
+	var changes: FixedArray[u64,2]=fixed_new()
+	var next: FixedArray[u64,2]=fixed_new()
+	var layers: FixedArray[KsPaintRow,2]=fixed_new()
+	src[0]=KsReportedColor(kind: 0,id: 0,dark: 1,rgba: 4)
+	src[1]=KsReportedColor(kind: 1,id: 0,dark: 0,rgba: 7)
+	let t=KsReportedTable(first: 0,count: 2,generation: 9)
+	changes[0]=0x100000004
+	changes[1]=0x20000000007
+	let same=ks_roles_publish(table: t,rows: src.as_slice(),changes: changes.as_slice(),edit old: old.as_mut_slice(),edit next: next.as_mut_slice(),edit dst: dst.as_mut_slice())
+	if same.first!=0 or same.generation!=9: return false
+	changes[1]=0x2010000000a
+	let newtable=ks_roles_publish(table: t,rows: src.as_slice(),changes: changes.as_slice(),edit old: old.as_mut_slice(),edit next: next.as_mut_slice(),edit dst: dst.as_mut_slice())
+	if newtable.generation!=10 or newtable.count!=2 or newtable.first!=0: return false
+	let p=KsPackedColor(tag: 3,bits: 0)
+	if ks_roles_read_report(rows: dst.as_slice(),c: p,dark: true)!=0x10000000a: return false
+	if ks_roles_read_report(rows: dst.as_slice(),c: p,dark: false)!=0: return false
+	if ks_roles_composite(edit rows: layers.as_mut_slice(),used: 0,reports: dst.as_slice())!=2: return false
+	if ks_roles_sample(c: p,rows: layers.as_slice(),dark: true,neutral: false)!=10: return false
+	if ks_roles_composite(edit rows: layers.as_mut_slice(),used: 1,reports: src.as_slice())!=0xffffffff: return false
+	for i in 0..<9:
+		var first: u32=0
+		var count: u32=2
+		var n: u32=2
+		var cap: u32=2
+		if i==0: first=1
+		if i==1: count=1
+		if i==2: n=1
+		if i==3: cap=1
+		if i==4: src[0]=KsReportedColor(kind: 2,id: 0,dark: 0,rgba: 9)
+		if i==5: src[0]=KsReportedColor(kind: 0,id: 0,dark: 2,rgba: 9)
+		if i==6: src[0]=KsReportedColor(kind: 1,id: 1024,dark: 0,rgba: 9)
+		if i==7: src[0]=KsReportedColor(kind: 0,id: 256,dark: 0,rgba: 9)
+		if i==8: src[0]=KsReportedColor(kind: 0,id: 257,dark: 0,rgba: 9)
+		let bad=ks_roles_publish(table: KsReportedTable(first:,count:,generation: 9),rows: src.as_slice(),changes: changes.as_slice(),edit old: old.as_mut_slice().take_mut(n),edit next: next.as_mut_slice().take_mut(cap),edit dst: dst.as_mut_slice())
+		if bad.first!=0xffffffff: return false
+	return true
+
+@export_abi
+fn test_ks_roles_linked_paint() -> bool:
+	var keys: FixedArray[u32,1]=fixed_new()
+	var bits: FixedArray[u64,1]=fixed_new()
+	var tags: FixedArray[u32,1]=fixed_new()
+	var rows: FixedArray[KsPaintRow,1]=fixed_new()
+	var dst: FixedArray[u8,128]=fixed_new()
+	keys[0]=17
+	bits[0]=0xff0000ff
+	if not ks_roles_layers(keys: keys.as_slice(),tags: tags.as_slice(),bits: bits.as_slice(),edit rows: rows.as_mut_slice()): return false
+	let c=KsPackedColor(tag: 2,bits: 17)
+	if ks_roles_clip(c:,rows: rows.as_slice(),neutral: false).bits!=0xff0000ff: return false
+	if ks_roles_render(c:,rows: rows.as_slice(),pool: b"",neutral: false,live: false,wire: true,edit dst: dst.as_mut_slice())!=9 or not dst.as_slice().eq_at(0,b"#ff0000ff"): return false
+	if ks_roles_metric(column: KsMetricColumn(column: 2),name: b"grouped-separator",rows: rows.as_slice(),edit dst: dst.as_mut_slice())!=16: return false
+	if not dst.as_slice().eq_at(0,b"-exact-separator"): return false
+	if ks_roles_metric(column: KsMetricColumn(column: 1),name: b"grouped-separator",rows: rows.as_slice(),edit dst: dst.as_mut_slice())!=0: return false
+	let text=b"light-dark(red, blue)"
+	let pair=ks_roles_parse_pair(table: ks_theme_table(0),rows: keys.as_slice(),pool: b"",text:,edit scratch: dst.as_mut_slice())
+	if pair.tag!=1 or pair.bits!=0x0000ffffff0000ff: return false
+	var v: FixedArray[u32,9]=fixed_new()
+	if ks_roles_parse_platform(text: b"red",edit fields: v.as_mut_slice(),edit dst: dst.as_mut_slice())!= -1: return false
+	return ks_roles_parse_platform(text: b"-exact-platform-color(red)",edit fields: v.as_mut_slice(),edit dst: dst.as_mut_slice())>0
+
+@export_abi
+fn test_ks_roles_linked_scopes() -> bool:
+	var values: FixedArray[KsPackedColor,2]=fixed_new()
+	let c=KsPackedColor(tag: 0,bits: 1234)
+	let scope=ks_roles_accent_scope(thread: 42,current: c,next: ks_role_absent(),restore: false,edit values: values.as_mut_slice())
+	if scope.thread!=42 or values[scope.previous].bits!=1234 or values[0].tag!=7: return false
+	var state=KsLiveProperties(thread: 42,previous: 0)
+	let guard=ks_roles_live(thread: 42,edit state:,previous: KsLiveProperties(thread: 0,previous: 0),next: true,restore: false)
+	if state.previous!=1 or guard.previous!=0 or guard.thread!=42: return false
+	let old=ks_roles_live(thread: 42,edit state:,previous: guard,next: true,restore: true)
+	if state.previous!=0 or old.previous!=1: return false
+	var mask: FixedArray[u64,4]=fixed_new()
+	mask[3]=0x8000000000000000
+	if ks_roles_mask(mask: mask.as_slice(),id: 256) or ks_roles_mask(mask: mask.as_slice().take(3),id: 1): return false
+	return ks_roles_mask(mask: mask.as_slice(),id: 255)

@@ -1,0 +1,47 @@
+from "types.lsrk" import AtSpan
+from "compiled_origin.lsrk" import AtCompiledOrigin, at_compiled_origin, at_compiled_admit, at_compiled_finish, at_compiled_release
+
+fn compiled_input() -> AtCompiledOrigin:
+	return at_compiled_origin(generation: 4294967297, plan: 9, source_map: 8, declaration: 7, envelope: 6, auth: 5, kept_grants: 4, handlers: AtSpan(start: 1, length: 2), target: 0, app_directory: 3, compile_only: 1)
+
+@export_abi
+pub fn test_at_compiled_retention() -> bool:
+	var r=compiled_input()
+	let g=r.generation
+	if g!=4294967297 or r.plan!=9 or r.source_map!=8 or r.declaration!=7 or r.envelope!=6 or r.auth!=5 or r.kept_grants!=4 or r.app_directory!=3 or r.compile_only!=1 or r.phase!=0 or r.failure!=0xffffffff: return false
+	if at_compiled_finish(edit row: r, generation: g, failure: 1): return false
+	if at_compiled_admit(edit row: r, generation: 1, tags: b"xyz", account_error: 0xffffffff, declaration_error: 0xffffffff): return false
+	if at_compiled_admit(edit row: r, generation: g, tags: b"", account_error: 0xffffffff, declaration_error: 0xffffffff): return false
+	if at_compiled_admit(edit row: r, generation: g, tags: b"xy", account_error: 0xffffffff, declaration_error: 0xffffffff): return false
+	if not at_compiled_admit(edit row: r, generation: g, tags: b"xyz", account_error: 0xffffffff, declaration_error: 0xffffffff): return false
+	if at_compiled_admit(edit row: r, generation: g, tags: b"xyz", account_error: 1, declaration_error: 2): return false
+	if r.phase!=1 or r.failure!=0xffffffff or at_compiled_release(edit row: r, generation: g): return false
+	if at_compiled_finish(edit row: r, generation: 1, failure: 1): return false
+	if not at_compiled_finish(edit row: r, generation: g, failure: 0): return false
+	if r.phase!=2 or r.failure!=0: return false
+	if at_compiled_release(edit row: r, generation: 1): return false
+	if not at_compiled_release(edit row: r, generation: g): return false
+	return r.phase==3 and not at_compiled_release(edit row: r, generation: g)
+
+@export_abi
+pub fn test_at_compiled_order() -> bool:
+	facets fuel
+	for i in 0..<10:
+		var r=compiled_input()
+		var err: u32=0xffffffff
+		if i==0: err=23
+		if i==1: r.app_directory=0xffffffff
+		if i==2: r.plan=0xffffffff
+		if i==3: r.source_map=0xffffffff
+		if i==4: r.compile_only=2
+		if i==5: r.target=1
+		if i>=6:
+			r.target=i-6
+			r.compile_only=0
+		if at_compiled_admit(edit row: r, generation: 4294967297, tags: b"xyza", account_error: err, declaration_error: 22): return false
+		if i==0:
+			if r.failure!=23 or r.phase!=2: return false
+		else if i>=6 and i<9:
+			if r.failure!=22 or r.phase!=2: return false
+		else if r.phase!=0: return false
+	return true

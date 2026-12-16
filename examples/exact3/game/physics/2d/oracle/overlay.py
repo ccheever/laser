@@ -55,6 +55,8 @@ def integration(run,latest=False):
     if latest:
         from contact_tests import install
         install(base/'src',True,True)
+        from installed import verify
+        verify(base/'src')
     else:adapt(base/'src')
     for name in ['physics/2d','fixtures/wharf']:
         for p in (game/name/'tests').rglob('*'):

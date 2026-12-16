@@ -3,16 +3,16 @@ Blocking waiting for file lock on package cache
    Compiling contract-lower v0.1.0 ($WORK/oracle-tree/contract/lower)
    Compiling exact-diag v0.1.0 ($WORK/oracle-tree/diag)
    Compiling exact-kernel-style v0.1.0 ($WORK/oracle-tree/kernel/style)
+   Compiling exact-session-host v0.1.0 ($WORK/oracle-tree/session/host)
    Compiling exact-svg-file v0.1.0 ($WORK/oracle-tree/host/svg-file)
    Compiling exact-plan-kernel-helpers v0.1.0 ($WORK/oracle-tree/plan/kernel-helpers)
    Compiling exact-core-link v0.1.0 ($WORK/oracle-tree/engine/core-link)
-   Compiling exact-session-host v0.1.0 ($WORK/oracle-tree/session/host)
-   Compiling exact-op v0.1.0 ($WORK/oracle-tree/cli/op)
    Compiling contract v0.1.0 ($WORK/oracle-tree/contract/cli)
    Compiling exact-core-engine v0.1.0 ($WORK/oracle-tree/engine/core-engine)
    Compiling exact-style v0.1.0 ($WORK/oracle-tree/engine/style)
+   Compiling exact-op v0.1.0 ($WORK/oracle-tree/cli/op)
    Compiling exact-static-web v0.1.0 ($WORK/oracle-tree/web)
-    Finished `test` profile [unoptimized] target(s) in 1m 21s
+    Finished `test` profile [unoptimized] target(s) in 2m 46s
      Running tests/authored_data.rs ($CARGO_TARGET_DIR/debug/build/exact-static-web/105e25489db4bbf2/out/authored_data-105e25489db4bbf2)
 
 running 1 test
@@ -22,7 +22,7 @@ failures:
 
 ---- every_browser_fixture_script_parses_without_a_browser stdout ----
 
-thread 'every_browser_fixture_script_parses_without_a_browser' (2966684) panicked at web/tests/authored_data.rs:663:5:
+thread 'every_browser_fixture_script_parses_without_a_browser' (4068628) panicked at web/tests/authored_data.rs:663:5:
 error: Cannot find module 'rolldown/parseAst' from '$WORK/oracle-tree/web/[eval]'
 
 Bun v1.3.12 (Linux x64)
@@ -33,7 +33,7 @@ note: run with `RUST_BACKTRACE=1` environment variable to display a backtrace
 failures:
     every_browser_fixture_script_parses_without_a_browser
 
-test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 14 filtered out; finished in 7.08s
+test result: FAILED. 0 passed; 1 failed; 0 ignored; 0 measured; 14 filtered out; finished in 13.77s
 
 error: test failed, to rerun pass `-p exact-static-web --test authored_data`
 error: 1 target failed:

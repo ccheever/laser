@@ -87,15 +87,16 @@ fn check_walk(){
         events.extend([0,0,none,0,0]);
         let mut scopes=vec![0;11+4*depth];
         let mut bindings=vec![0;2*pairs.len()];
-        let mut ask=[0;2];
+        let root=[0,0,0,0,0,0,0,none,0,none,0];
+        let mut ask=[0;3];
         let mut t=[0;38];t[20]=54;
         let limit=scopes.len()-1;
-        assert_eq!(walk(&mut t,&events,&types,&[],&mut pairs,&mut scopes[..limit],&mut bindings,&mut [],&mut ask).unwrap(),none);
-        assert_eq!(walk(&mut t,&events,&types,&[],&mut pairs,&mut scopes,&mut bindings,&mut [],&mut ask).unwrap(),depth as u32+1);
-        assert_eq!(ask,[depth as u32+1,0]);
+        assert_eq!(walk(&mut t,&[],&events,&types,&[],&root,&mut pairs,&mut scopes[..limit],&mut bindings,&mut [],&mut ask).unwrap(),none);
+        assert_eq!(walk(&mut t,&[],&events,&types,&[],&root,&mut pairs,&mut scopes,&mut bindings,&mut [],&mut ask).unwrap(),depth as u32+1);
+        assert_eq!(ask,[depth as u32+1,0,if count>0{0}else{none}]);
         let answer=[depth as u32,ask[0],0];
-        assert_eq!(walk(&mut t,&events,&types,&answer,&mut pairs,&mut scopes,&mut bindings,&mut [0;8],&mut ask).unwrap(),none);
-        assert_eq!(walk(&mut t,&events,&types,&answer,&mut pairs,&mut scopes,&mut bindings,&mut [0;9],&mut ask).unwrap(),0);
+        assert_eq!(walk(&mut t,&[],&events,&types,&answer,&root,&mut pairs,&mut scopes,&mut bindings,&mut [0;8],&mut ask).unwrap(),none);
+        assert_eq!(walk(&mut t,&[],&events,&types,&answer,&root,&mut pairs,&mut scopes,&mut bindings,&mut [0;9],&mut ask).unwrap(),0);
         assert_eq!(t[37],2);
     }
 }

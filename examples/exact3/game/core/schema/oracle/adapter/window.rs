@@ -7,7 +7,8 @@ fn schema_probe(
     first: bool,
     excess: bool,
     every: bool,
-) -> (u64, u64, u64, u64) {
-    let r = crate::gc::gc_engine_window(a, b, left, right, since, first, excess, every).unwrap();
-    (r.changed, r.present, r.pages, r.probes)
+    order: &mut [u8],
+) -> (u32, u64, u64, u64) {
+    let r = crate::gc::gc_engine_window(a, b, left, right, since, first, excess, every, order).unwrap();
+    (r.count, r.present, r.pages, r.probes)
 }

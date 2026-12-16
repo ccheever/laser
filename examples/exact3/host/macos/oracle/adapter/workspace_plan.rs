@@ -21,13 +21,8 @@
         if reply==0 {return Ok(())}
         assert_ne!(reply,u64::MAX);
         let index=(reply as u32-1) as usize;
-        let id=&ids[index];
-        match reply>>32 {
-            5=>Err(format!("host.macos.workspace testId {id:?} occurs more than once")),
-            6=>Err(format!("host.macos.workspace references missing literal testId {id:?}")),
-            error=>{
-                let (_, (kind,ty))=nodes[matches[index] as usize];
-                let description=["","pane","range input","scroll","text field"][error as usize];
-                Err(format!("host.macos.workspace testId {id:?} requires a {description}, found {kind:?} {ty:?}"))
-            }
-        }
+        let id=format!("{:?}",ids[index]);
+        let (kind,ty)=nodes.get(matches[index] as usize)
+            .map(|&(_, (kind,ty))|(format!("{kind:?}"),format!("{ty:?}"))).unwrap_or_default();
+        Err(crate::adapter::render(|dst|crate::adapter::k::mac_workspace_error(
+            (reply>>32) as u32,id.as_bytes(),kind.as_bytes(),ty.as_bytes(),dst)))

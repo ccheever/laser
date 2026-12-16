@@ -1,0 +1,64 @@
+fn gc_frames_page_order(src, expected: Slice[u8]) -> bool:
+	facets fuel
+	var x: FixedArray[u8,24]=fixed_new()
+	var y: FixedArray[u8,24]=fixed_new()
+	var next: FixedArray[u64,1]=fixed_new()
+	for i in 0..<16:
+		let a=gc_frames_word(src:, i: 27*i)
+		let n=gc_frames_word(src:, i: 27*i+1)
+		let u=as_u32(gc_frames_word(src:, i: 27*i+2))
+		for k in 0..<24: x[k]=as_u8(gc_frames_word(src:, i: 27*i+3+k))
+		for j in 0..<16:
+			let b=gc_frames_word(src:, i: 27*j)
+			let m=gc_frames_word(src:, i: 27*j+1)
+			let v=as_u32(gc_frames_word(src:, i: 27*j+2))
+			for k in 0..<24: y[k]=as_u8(gc_frames_word(src:, i: 27*j+3+k))
+			var code: u32=4
+			next[0]=0
+			for turn in 0..<25:
+				let off=as_u32(next[0])
+				var left=as_u32(n)-off
+				var right=as_u32(m)-off
+				if left>u: left=u
+				if right>v: right=v
+				code=gc_frames_piece(a:, b:, n:, m:, at: as_u64(off), x: x.as_slice().tail(off).take(left), y: y.as_slice().tail(off).take(right), edit next: next.as_mut_slice())
+				if code!=4: break
+				if next[0]<=as_u64(off): return false
+			if as_u64(code)!=gc_frames_word(src: expected, i: 16*i+j): return false
+	return true
+
+pub fn test_gc_frames_page_order() -> bool:
+	facets fuel
+	return gc_frames_page_order(src: INPUT, expected: EXPECTED)
+
+pub fn test_gc_frames_page_bounds() -> bool:
+	var next: FixedArray[u64,2]=fixed_new()
+	let high: u64=4294967296
+	if gc_frames_piece(a: 0, b: 0, n: high+1, m: high+1, at: high, x: b"x", y: b"y", edit next: next.as_mut_slice().take_mut(1))!=1: return false
+	if gc_frames_piece(a: 0, b: 0, n: 1, m: 1, at: 0, x: b"xx", y: b"y", edit next: next.as_mut_slice().take_mut(1))!=0: return false
+	if gc_frames_piece(a: 0, b: 0, n: 1, m: 1, at: 0, x: b"x", y: b"yy", edit next: next.as_mut_slice().take_mut(1))!=0: return false
+	if gc_frames_piece(a: 0, b: 0, n: 1, m: 3, at: 2, x: b"", y: b"", edit next: next.as_mut_slice().take_mut(1))!=0: return false
+	if gc_frames_piece(a: 0, b: 0, n: 3, m: 1, at: 2, x: b"", y: b"", edit next: next.as_mut_slice().take_mut(1))!=0: return false
+	if gc_frames_piece(a: 0, b: 0, n: 0, m: 0, at: 0, x: b"", y: b"", edit next: next.as_mut_slice())!=0: return false
+	return gc_frames_piece(a: 0, b: 0, n: 0, m: 0, at: 0, x: b"", y: b"", edit next: next.as_mut_slice().take_mut(0))==0
+
+fn gc_frames_wake_outside(src, expected: Slice[u8]) -> bool:
+	let tick=gc_frames_word(src:, i: 6)
+	for i in 0..<11:
+		let prior=gc_frames_word(src:, i: 828+i*2)
+		let now=gc_frames_word(src:, i: 829+i*2)
+		let due=gc_frames_outside_due(prior:, now:, tick:)
+		if due!=(gc_frames_word(src: expected, i: 11*i)!=0): return false
+	return true
+
+pub fn test_gc_frames_wake_outside() -> bool:
+	facets fuel
+	return gc_frames_wake_outside(src: WAKE_INPUT, expected: WAKE_EXPECTED)
+
+pub fn test_gc_frames_page_retry() -> bool:
+	var next: FixedArray[u64,1]=fixed_new()
+	next[0]=91
+	if gc_frames_piece(a: 0, b: 1, n: 2, m: 2, at: 1, x: b"aa", y: b"b", edit next: next.as_mut_slice())!=0: return false
+	if gc_frames_piece(a: 1, b: 0, n: 2, m: 2, at: 1, x: b"a", y: b"bb", edit next: next.as_mut_slice())!=0: return false
+	if gc_frames_piece(a: 1, b: 1, n: 2, m: 2, at: 1, x: b"a", y: b"a", edit next: next.as_mut_slice())!=2: return false
+	return next[0]==91

@@ -81,7 +81,7 @@ def probes(work,ws,run,section):
     original=src.read_text()
     os.environ["HISTORY_HITS"]=str(hits)
     try:
-        src.write_text(original+"\n"+Path("oracle/adapter/probe.rs").read_text())
+        src.write_text(original+"\n"+Path("oracle/short.rs").read_text()+"\n"+Path("oracle/adapter/probe.rs").read_text())
         probe=run("cargo","test","--offline","--locked","-p","exact-session","--lib",
                   "state::record::probe::history_binding_probe","--","--exact",cwd=ws,log="probe.log")
         assert "1 passed" in probe.stdout

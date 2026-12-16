@@ -1,6 +1,125 @@
 # SDUI host audit response
 
-## Second review
+## Third review
+
+The reviewer refuted the chart row on x86-64 Linux. The two PRJ1
+findings concern tests that accepted changes to the limits. The previous
+report combined the 49 tests in suite.lsrk with one private boundary
+test in edge.lsrk. They are counted separately below.
+
+### F1 · Target-dependent signed zero
+
+The reproduction commit eba81ba7ba added both recordings before the K
+fix. The unchanged implementation failed A1–A7 and A12 on the x86-64
+table in Pilot, native O3 and native ASan/UBSan. All other 58 tests in
+the combined replay passed. The arm64 words came from stock Rust here.
+The x86-64 words are the reviewer's stock Linux observations transcribed
+from the F1 table. They have yet to be regenerated locally on Linux.
+
+In chart.lsrk, sh_domain uses the right operand on finite ties for the
+pinned x86-64 Rust fold. On arm64 the minimum of opposite zeros is
+negative and the maximum is positive. The Bar and Area baseline applies
+the same rule to min(y_min, +0). Both implementations run in one K
+program. The adapter passes only the target bit in addition to the
+original inputs. Chart coordinate products and bar offsets now round
+into f32 locals before the final addition.
+
+* oracle/chart.rs records each of the eight charts through lower_chart.
+  Every test_sh_zero_a* checks all four public fields by their binary32
+  words. The full check requires byte equality with the local target's
+  recording and replays both target tables. The earlier three hand-coded
+  expectations have been removed.
+* oracle/zprobe.rs compiles at -O and records min and max for all four
+  ordered zero pairs. oracle/writers.rs compares K's public extrema
+  with the probe. It also compares A1–A14 and S1–S8 against the stock
+  host, including the full chart result and the A9 error. The common
+  vectors include test_sh_scatter_overflow for that exact diagnostic.
+* oracle/mutations.tsv guards the baseline, both sign choices and all
+  four x86-64 comparisons. U5 fails test_sh_zero_a3_aarch64. Removing
+  the x86-64 baseline rule fails test_sh_zero_a3_x86_64.
+
+The arm64 Mac has the x86_64-unknown-linux-gnu Rust target. Cross-compiling
+the probe with -O --emit=asm produced minsd and maxsd with the second
+argument as source. No Linux runtime or local emulator is available.
+The lane forbids installs and remote execution. The full x86-64 run is
+outstanding and chart.rs remains partial. A Linux checkout can run
+the same check. If wasm-ld or Node is missing, evidence names what
+was unavailable and the native stages still run.
+
+### G1 · Sandboxed 513-node header
+
+oracle/prj.rs records 25-byte PRJ1 headers through from_prj1_bytes.
+test_sh_sandbox_header lends space for 513 rows, so the destination
+guard cannot mask the budget check. A declared 512 reaches the first
+missing node and returns Truncated (3). At 513 the decoder returns
+BudgetExceeded (5) from the header. U2 changes >512 to >513 and fails
+this test. The fixture with zero captured transport frames separately
+tests the writer. Its two sh_large_scene observations cover 600 and
+513 nodes. The report lists the PRJ1 writer observations separately
+from frame counts.
+
+### G2 · Exact final string length
+
+oracle/prj.rs records the stored length from stock to_prj1_bytes for
+65,534, 65,535 and 65,536 ASCII bytes. test_sh_text_limit runs the
+actual sh_put_str with the source slice ending at the last character.
+It checks the cursor, error, two-byte prefix and every retained byte.
+The exact limit keeps all 65,535 bytes. U7 changes >65535 to >=65535
+and traps at index 65,535 of a 65,535-byte slice. Both G1 and G2 controls passed before the edits
+were applied in scratch. scene_project.rs returns to complete.
+
+### Third review verification
+
+As a separate check, Cargo type-checked sh_record and sh_compare, then
+the integrated host and server libraries and their tests, for
+x86_64-unknown-linux-gnu in release mode with the lockfile offline.
+The integrated check initially lacked x86_64-linux-gnu-gcc. Zig
+rejected Cargo's four-part target name, then succeeded with its
+x86_64-linux-gnu spelling and llvm-ar. The host emitted warnings.
+This step checks the target-specific Rust code without linking or
+running a Linux executable.
+
+The clean archive at 321beb6260 ran on macOS-27.0.1-arm64-arm-64bit.
+All 84,658 manifest entries matched after the four modes.
+The stock recorder matched 15 fixtures, 152 transport frames and
+433 common observations, plus 8 aarch64 domain cases.
+Both target tables ran in K. The main suite passed 67 tests and
+the separate private boundary unit passed 1. All 68 passed in Pilot,
+native O3, ASan/UBSan and release Wasm. Standalone replay and sample
+both passed 68 with RUST_TREE unset. Each of the 61 named faults
+failed the designated test. Each named run links that test with its
+transitive K declarations.
+
+| Lean unit | Sites |
+|---|---|
+| Native host | 2,188 approved and 1,868 residual |
+| WebAssembly suite | 3,850 approved and 2,010 residual |
+| WebAssembly boundaries | 2,448 approved and 1,883 residual |
+
+These units overlap. The stock and integrated lists matched for
+17 host and 40 server tests. The suites reached 75 bindings and the
+supplemental caller reached 5 more. For all 80 bindings the harness
+confirmed a caller failed both when skipping K and when replacing
+a successful result with an error. The stock control without K traces
+failed the call coverage gate for every binding. These controls
+demonstrate calls and error propagation. Recomputing results in an
+adapter after unwrapping a successful K call would require separate
+inspection.
+
+The two new sweeps rejected 76 of 80 edits initially. All four
+remaining edits failed the additional chart tests. No new equivalences
+or timeouts were counted. The hash check covered 89 files.
+Separate scratch edits to chart, PRJ1, the x86-64 vectors, replay,
+Wasm driver, result table and a vendored declaration each caused the
+hash check to fail. The ten unchanged implementations retain their
+older compiler pins and samples only as history.
+
+Seven pairs of 1,000,000 role lookups yielded medians of 654,916 ns
+for Rust and 1,702,542 ns for K with binding overhead. Each checksum
+was 4,200,000. The scalar role lookup allocates no heap memory. This
+benchmark does not measure whole-host performance.
+
+## Second review (historical)
 
 The reviewer confirmed the three complete source rows and both replayed
 test files. The verdict was **verified with gaps**. All 62 edge inputs

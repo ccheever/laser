@@ -132,3 +132,89 @@ pub fn code(plan: &exact_plan::Plan) -> Code {
     }
     c
 }
+
+/// Plan view version 2 (shared/plan_view_more.lsrk): the further plan
+/// columns, in that file's layout. `route_arm` is web's Plan::route_arm per
+/// region; fill it with `baked(regions, arms)` from web's plan, as for
+/// baked arms.
+#[derive(Default, Clone)]
+pub struct More {
+    pub surface: Vec<u32>,
+    pub surfaces: Vec<u32>,
+    pub surface_args: Vec<u32>,
+    pub routes: Vec<u32>,
+    pub derives: Vec<u32>,
+    pub timers: Vec<u32>,
+    pub uses: Vec<u32>,
+    pub use_frames: Vec<u32>,
+    pub use_actions: Vec<u32>,
+    pub mutations: Vec<u32>,
+}
+
+pub fn more(plan: &exact_plan::Plan) -> More {
+    let mut m = More::default();
+    m.surface.extend(plan.nodes.iter().map(|n| opt(n.surface.map(|s| s.0))));
+    for s in plan.surfaces.iter() {
+        m.surfaces.extend([s.mode as u32, s.name.0, s.args.start, s.args.len]);
+    }
+    for a in plan.surface_args.iter() {
+        m.surface_args.extend([a.name.0, a.expr.offset, a.expr.len]);
+    }
+    for r in plan.routes.iter() {
+        m.routes.extend([
+            r.name.0,
+            r.pattern.0,
+            opt(r.parent.map(|p| p.0)),
+            r.tab as u32,
+            r.notfound as u32,
+            r.render as u32,
+            r.activate as u32,
+            r.paint as u32,
+        ]);
+    }
+    for d in plan.derives.iter() {
+        m.derives.extend([opt(d.owner.map(|a| a.0)), d.unsettled as u32]);
+    }
+    for t in plan.timers.iter() {
+        m.timers.extend([
+            t.action.0,
+            t.gated as u32,
+            t.gate.offset,
+            t.gate.len,
+            t.keyed as u32,
+            t.key.offset,
+            t.key.len,
+        ]);
+    }
+    for u in plan.component_uses.iter() {
+        m.uses.extend([
+            u.def.0,
+            opt(u.parent.map(|p| p.0)),
+            opt(u.arm.map(|a| a.0)),
+            u.order,
+            u.args.start,
+            u.args.len,
+        ]);
+    }
+    for f in plan.component_use_frames.iter() {
+        m.use_frames.extend([
+            f.use_id.0,
+            f.action_args.start,
+            f.action_args.len,
+            opt(f.slot_arm.map(|a| a.0)),
+        ]);
+    }
+    for a in plan.component_use_actions.iter() {
+        m.use_actions.extend([a.target.0, a.curried.start, a.curried.len]);
+    }
+    for x in plan.mutations.iter() {
+        m.mutations.extend([
+            x.slot.0,
+            opt(x.then.map(|a| a.0)),
+            x.refreshes.start,
+            x.refreshes.len,
+            x.mode as u32,
+        ]);
+    }
+    m
+}

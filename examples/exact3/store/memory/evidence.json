@@ -93,7 +93,20 @@
         "remaining-limit",
         "lone-root",
         "parent-component"
-      ]
+      ],
+      "mutation_inputs": {
+        "sm_tests.lsrk": "cf87539768c0e175f8f889960bc7000c4b31b66c8f3fb4cde8f5ca0b7254d1d4",
+        "mutations.tsv": "07bf697eadc62fad55db36789cd9ec4ba32baff0390b44b3c47acf29e25ef4a9",
+        "vectors.lsrk": "cb53cc0cbdc1d21b40bf56e6f7f24878ef46210a48f0da282aa05b0dc04dd94f",
+        "vectors.in.gz": "b13a96d7947bf75eb16930390c1d3b072709113134de2909ee7485f2970c994c",
+        "vectors.out.gz": "ec08f772f92eda19689c2c3bba259ae97ae5715f3a4ad951cfebac60a95f39e3",
+        "run.sh": "5d553ae49d26a1c85294cb8d34a4a63f2fb469b5f98fc4dcc88a71a89db52eb2",
+        "check.sh": "7feb69ec99140dd49c8fb6bf1e16ce60b29f1760d15d04d7a26c427398b327a1",
+        "mutate.py": "f50d5884d2ebefde0bbf5a4308447c34dfbf9784c321895dc056fbc2335fc973",
+        "limit.py": "0d6edca9a52eacd077b28b1159475bb44969f1fa14437583372169962a2539e7",
+        "test_report.py": "93cea794bbb7803ff3645fdaa15ef27fdb202a8b5502a255ac6c46184d8c0ca1",
+        "backing.lsrk": "3e381fb7063a22c78a363f8ceabcbfda3adb017d400b3146969212d29666f693"
+      }
     },
     "3": {
       "adapter": {
@@ -102,6 +115,8 @@
           "laser_sm_plan"
         ],
         "probes": 12,
+        "changed": 12,
+        "entries_refused": 2,
         "generated": {
           "path_identity": 1000000
         }

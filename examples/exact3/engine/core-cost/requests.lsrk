@@ -79,3 +79,8 @@ pub record CCLaunch:
 	step: u32
 	entry: u32
 	bytes: u32
+
+// A driver keeps this across engine callbacks for one Notes turn.
+pub record CCSettlement:
+	step: u32
+	takes: u32

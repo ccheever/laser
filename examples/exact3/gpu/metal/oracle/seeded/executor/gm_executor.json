@@ -1,0 +1,34 @@
+{
+  "inputs": {
+    "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "exact3": "fa6a2bcc0b306238fad4d17cdbe4ac981bf4fb3f",
+    "files": {
+      "oracle/test_report.py": "b95d2794e129dbe3ed168248ecde68ba93530ee05427f4f303fe1ccee2f1d6c9",
+      "oracle/seeded.py": "add943a189837bd16ecdea7f56a47f0abe3e89c701bcb1a1785e5cf52bf4640c",
+      "executor/check.sh": "f1df47dfc418b64daaab1da0a940ef925a49f3a13f55caf057d0ee4093a1b06c",
+      "oracle/group.py": "e96e32f3689604f3692906afebb165b1d2c26e2d39ce8b14fa119429d7985936",
+      "executor/oracle/spec.py": "f4c1c1e06ac4ac60bb6b7abdd16c7d2e0ad44eb248d4e3c8674dcd3df3e2ca7e",
+      "executor/oracle/vectors": "c91beae8d46bc3cde1f64156b5931db9f678b4cd09b36a3a2b21c85262ef473b",
+      "executor/oracle/replay.lsrk": "a82b8842724609034e05f2f13d40722d0c2d6bd544eb0f21f19cd58ba42bace8"
+    },
+    "staged": {
+      "cases.lsrk": "ee1ca52f28791d405998a7a476a274a8ec09426cab65b1fc5afb732c858554c1",
+      "gm_executor.lsrk": "7e79227f0a543b03acd3ffb6c01f5718b10fcbf3bb43eddbf4b2a69ccca6759d",
+      "duration.lsrk": "bc85944028d09cd13883945873b0e8bda434f5fdd1cff5c2b94c1643aa6dca05"
+    },
+    "edits": "87d15aff2342ba74b0c4ad32905706e1acbc45c2065e51efce5727a07e54354d"
+  },
+  "refused": {
+    "delta>=1000000 -> delta>1000000": 6,
+    "bits==0 or -> bits==1 or": 1,
+    "999999999 -> 1000000000": 2,
+    "2050000000)\n\treturn -> 2050000001)\n\treturn": 1,
+    "deadline<=now -> deadline<now": 20,
+    "target<=now -> target<now": 2,
+    "pending and not resizing -> pending or not resizing": 4,
+    "next<=now -> next<now": 1,
+    "period<16666667 -> period<16666666": 3
+  },
+  "source": "128eec5767c1e1925d213b8731925a0cf0a7f376",
+  "sha256": "6ba1e05df25adec8b761604d079e75c71d334925f1bafe91a2a82a74a3920800"
+}

@@ -35,7 +35,7 @@ identified loop obligation.
 ## Tool dependency
 
 The stock app_data::esm::local_ts_calls_bind_per_root_and_keep_import_aliases
-test fails before local bundling. See oracle/failures/reference.txt.
+test fails before local bundling. See oracle/failures/stock-app-data.txt.
 EXACT_TS_TOOLS_DIR lacks the pinned bin/esbuild and tsc. Neither command is
 on PATH. No installation or network fallback is authorized.
 
@@ -112,9 +112,8 @@ each missing capability, including any partial subroutines inside them.
   group has a Format-7 codec. This join has no path from its decoded
   rows to a live, settled web plan. K reads the digest and ordinary
   refusal fields, including extras and sequence input. Rust retains
-  Plan::encode and Plan::decode, serde_json error rendering, compatibility
-  outside base limits, packed toolchain discovery and provenance
-  lookup. K constructs the refusal record.
+  Plan::encode and Plan::decode, serde_json error rendering, packed
+  toolchain discovery and provenance lookup. K constructs the refusal record.
 * app_data_rust_plan.rs needs a K Contract bake runner that schedules
   requests against a settling plan. Lines 110–143 and 369–414 cover
   80 of 414 lines (19%). See repro/bake.lsrk. Type checking of canonical
@@ -176,3 +175,24 @@ A diagnostic test kept an immutable prefix of dst while lending dst for
 the next call. The compiler correctly rejected the alias with LSR1003.
 Reading each prefix inline fixed the test. All five interrupted runtime copies were replayed individually after
 that change. Four failed a named test and the other edit was equivalent.
+
+## Second audit
+
+The old pull decoder materialized each ignored value. Its fixed parser
+state refused valid deeply nested extras and its value decoder validated
+bytes that Rust skips. The new K scanner reuses the caller's key buffer
+as a stack of closing delimiters. A base operation that skipped a single
+value from the current key, with the exact IgnoredAny escape rules,
+would avoid assigning the two pull cursor words locally.
+
+K still takes contiguous slices with a u32 length. Growth of the
+argument encoder and list diagnostic buffers now saturates at u32::MAX
+and oversized output estimates are capped there. A single larger
+field, plan table or generated document still needs a streaming
+interface. No result above the ABI limit is claimed.
+
+Five historical kmutate replacements of the range separator generated
+invalid K. The review controls exercise legal first-iteration omissions
+at all five sites. New sweeps spell a proposed inclusive upper bound as
+an exclusive bound plus one in the mutation copy and record the actual
+source. No compiler error is counted as a rejected test.

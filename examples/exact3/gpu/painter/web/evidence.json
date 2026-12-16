@@ -51,7 +51,7 @@
       0
     ],
     [
-      "$LASER test $WORK/vectors.lsrk --json --pilot-fuel 50000000",
+      "$LASER test $WORK/vectors.lsrk --json --pilot-fuel 50000000 --native-timeout-ms 3600000",
       0
     ],
     [
@@ -143,14 +143,6 @@
       0
     ],
     [
-      "$LASER --version",
-      0
-    ],
-    [
-      "rustc --version",
-      0
-    ],
-    [
       "cargo build --locked --offline --manifest-path $RUST_TREE/gpu/Cargo.toml -p exact-gpu-painter-web -p exact-gpu-painter -p exact-gpu-device --lib --message-format=json",
       0
     ],
@@ -195,15 +187,21 @@
     "adapter_bypass_refused": 1,
     "matching_wasm_calls": 13,
     "rust_waits": 1,
-    "rust_passed": 3,
-    "rust_ignored": 0,
     "adapter_entries": 1,
-    "correct_answer_bypasses_refused": 1
+    "correct_answer_bypasses_refused": 1,
+    "sampled": 8,
+    "sampled_refused": 8,
+    "rust_adapter": 0,
+    "rust_stock": 3,
+    "rust_portable": 0,
+    "rust_passed": 3,
+    "rust_ignored": 0
   },
   "tests": {
     "parent control": {
       "passed": 3,
-      "ignored": 0
+      "ignored": 0,
+      "group": "stock"
     }
   },
   "compiler": "laser 0.1.0 git=3214567e49a7c269f30b969994aa3e2fde1541a2 source=d0b691ae2ebf924be1a74f5bcc5bb5fd1ba437c63c4567e3c6c717d66f3be666",
@@ -219,5 +217,20 @@
   "platform": "cdylib test=false, no dependent. Parent step suite is a reference control.",
   "controlled_sites": [
     "oracle0/painter_steps_0"
-  ]
+  ],
+  "sweep": {
+    "manifest": "oracle/mutation-inputs.json",
+    "fingerprint": "a7ab2c35fd7a9ad080ec5ebf81a2524e70ee1c09af9724c98d470323ca71336d",
+    "compiler": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+    "seed": 1,
+    "tables": {
+      "painter": {
+        "table": "oracle/mutations.tsv",
+        "sha256": "0da6a4dc8509d2077f99c83d6825e8eeb293f84ad0758b29b821505ff9dfc232",
+        "source_sha256": "5c2322921c628d96af1be20765c211811c81534aa1c47c786b465ac69f2d9557",
+        "refused": 8,
+        "tried": 8
+      }
+    }
+  }
 }

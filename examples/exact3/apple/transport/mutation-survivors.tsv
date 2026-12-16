@@ -5,3 +5,5 @@ body.lsrk	11	threshold 1048576 to 1048575	The only changed branch is at left equ
 debug_body.lsrk	6	3 to 4	An unsigned byte needs at most three decimal digits. The fourth byte is never read or sent.
 debug_body.lsrk	9	upper false to true	Hexadecimal formatting is off and base_padded never consults the case flag on the decimal path.
 debug_body.lsrk	9	width 0 to 1	Every unsigned byte has at least one decimal digit, including zero. No padding is added in either case.
+texts.lsrk	6	5 to 6	The six probe names are four or five bytes. Only the returned prefix is copied. One extra scratch byte stays unused.
+texts.lsrk	9	1 to 2	The opening brace sets the cursor to one. Missing members preserve it. The shortest present member advances it beyond two even on a sizing call. No call to at_member sees two.

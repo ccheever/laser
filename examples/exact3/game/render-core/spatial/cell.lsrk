@@ -109,8 +109,8 @@ pub fn rc_place_cell(b: RcBox3, pair: Slice[u32], width: u32, edit dst: Slice[u3
 			bounds=limits
 		let old=rc_vec_add(a: a.t,b: gm_v3_mul(a: pivot,b: a.s))
 		let adjusted=rc_vec_add(a: a.t,b: gm_v3_mul(a: pivot,b: z.s))
-		bounds=rc_box_union(a: bounds,b: rc_grid_box(p: old,width: w))
-		bounds=rc_box_union(a: bounds,b: rc_grid_box(p: adjusted,width: w))
+		bounds=rc_box_union(a: bounds,b: rc_grid_box(p: old,width: w),ordered_zero: false)
+		bounds=rc_box_union(a: bounds,b: rc_grid_box(p: adjusted,width: w),ordered_zero: false)
 		r=gm_max(a: rc_radius(b:,origin: pivot,scale: a.s),b: rc_radius(b:,origin: pivot,scale: z.s))
 		dst[3]=4
 	let initial=gm_max(a: gm_max(a: rc_peak(a.t),b: rc_peak(z.t)),b: rc_peak(offset))

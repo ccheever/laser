@@ -14,9 +14,15 @@ for line in (here/'perturb.txt').read_text().splitlines():
     entries.append(op)
     targets[method].append((op,edit))
 assert entries==list(rules)
+targets['gc_pagehash_call'].append(('memo','if cached { out_ret.digest^=1 }'))
+targets['gc_bound_take'].append(('take','out_ret.value.word^=1'))
+targets['gc_bound_read'].append(('read','out_ret.value.word^=1'))
+targets['gc_bound_put'].append(('put','out_ret.key.tag=5'))
 seen=set()
 for name in ('pages','projection'):
     s=(w/('abi' if name=='pages' else 'projection')/(name+'.rs')).read_text()
+    if name=='pages':
+        s=s.replace('} // mod ffi',(w/'abi/bridge.rs').read_text()+'} // mod ffi')
     def trace(m):
         symbol=m[1]
         seen.add(symbol)

@@ -1,0 +1,51 @@
+// Check the lead's choices and the local ABI against each other until
+// the production join includes the shared contracts.
+pub fn test_rc_assets_hooks_agree() -> bool:
+	var hooks=rc_pass_hooks()
+	var tag: u32=0
+	for i in 0..<4:
+		let mips=i==2
+		let action=rc_assets_hooks(installed: tag!=0,mips:)
+		if action!=0: tag=action
+		if tag!=rc_layer_install(edit hooks:,mips:): return false
+	return true
+
+pub fn test_rc_assets_writer_agrees() -> bool:
+	var actual=rc_writer_new(commands: 3,bytes: 4)
+	var expected=actual
+	for i in 0..<5:
+		let n=i*13
+		if not rc_assets_reserve(edit writer: actual,size: n): return false
+		let offset=rc_writer_append(edit writer: expected,command_limit: 0xffffffff,byte_limit: 0xffffffff,size: n,emit: true,upload: true)
+		if offset+as_u64(n)!=as_u64(actual.length): return false
+		if expected.count!=actual.count or expected.written!=actual.written: return false
+		if actual.commands!=3 or actual.bytes!=4: return false
+	return true
+
+pub fn test_rc_assets_reach_agrees() -> bool:
+	facets no_gc, fuel
+	let id=RcGeometryId(index: 1,owner: 2,renderer: 3)
+	let g=RcGeometry(layout: 1,vertices: 0,indices: 1,elements: 6,arrival: 0,reaches: 0)
+	var table=rc_reach_table(id:)
+	var rows: FixedArray[RcReach,6]=fixed_new()
+	var nodes: FixedArray[u64,36]=fixed_new()
+	var result: FixedArray[u64,1]=fixed_new()
+	var tree=gd_tree(limit: 6)
+	let bytes=b"\x06\x00\x02\x00\x03\x00\x00\x00\x01\x00\x04\x00"
+	for i in 0..<6:
+		let first=5-i
+		let pair=rc_geometry_reach(data: bytes.tail(first*2),first:,n: i+1,width: 2)
+		let value=RcReach(first:,count: i+1,low: as_u32(pair>>32),high: as_u32(pair))
+		if not rc_reach_add(edit table:,edit rows: rows.as_mut_slice(),geometry: g,value:): return false
+		let key=gd_pack(kind: 3,a: as_u64(first),b: as_u64(i+1))
+		tree=gd_op(tree:,edit nodes: nodes.as_mut_slice(),edit result: result.as_mut_slice(),op: 0,key:,value: pair)
+		if tree.code!=0 or tree.found: return false
+	for first in 0..<6:
+		let count=6-first
+		let at=rc_reach_find(table:,rows: rows.as_slice(),first:,count:)
+		if at>=table.used: return false
+		let key=gd_pack(kind: 3,a: as_u64(first),b: as_u64(count))
+		tree=gd_op(tree:,edit nodes: nodes.as_mut_slice(),edit result: result.as_mut_slice(),op: 2,key:,value: 0)
+		if not tree.found or as_u32(tree.old)!=rows[at].high or as_u32(tree.old>>32)!=rows[at].low: return false
+	if not rc_reach_clear(edit table:,id:): return false
+	return rc_assets_invalidate(used: tree.len,status: 2)==table.used

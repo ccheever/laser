@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+commands/clock.lsrk	9	1	base_validate(word)!=as_u64(word.len)	true	refused	7	if base_validate(word)!=as_u64(word.len): return -3
+commands/clock.lsrk	9	1	!=	==	refused	8	if base_validate(word)!=as_u64(word.len): return -3
+commands/clock.lsrk	9	1	base_validate(word)!=as_u64(word.len)	false	refused	9	if base_validate(word)!=as_u64(word.len): return -3
+commands/clock.lsrk	10	1	word.len==6 and word.eq_at(0,b"settle")	true	refused	9	if word.len==6 and word.eq_at(0,b"settle"): return -1
+commands/clock.lsrk	10	1	and	or	refused	7	if word.len==6 and word.eq_at(0,b"settle"): return -1
+commands/clock.lsrk	10	1	==	!=	refused	8	if word.len==6 and word.eq_at(0,b"settle"): return -1
+commands/clock.lsrk	10	1	word.len==6 and word.eq_at(0,b"settle")	false	refused	8	if word.len==6 and word.eq_at(0,b"settle"): return -1
+commands/clock.lsrk	11	1	==	!=	refused	7	if word.len==0 or word[0]!=43: return -2
+commands/clock.lsrk	11	1	or	and	refused	8	if word.len==0 or word[0]!=43: return -2
+commands/clock.lsrk	11	1	word.len==0 or word[0]!=43	true	refused	8	if word.len==0 or word[0]!=43: return -2
+commands/clock.lsrk	11	1	!=	==	refused	8	if word.len==0 or word[0]!=43: return -2
+commands/clock.lsrk	11	1	word.len==0 or word[0]!=43	false	refused	8	if word.len==0 or word[0]!=43: return -2
+commands/clock.lsrk	13	1	base_integer(s: word.tail(1),is_signed: false,edit dst: value.as_mut_slice())!=0	false	refused	1	if base_integer(s: word.tail(1),is_signed: false,edit dst: value.as_mut_slice())!=0: return -2
+commands/clock.lsrk	13	1	false	true	refused	8	if base_integer(s: word.tail(1),is_signed: false,edit dst: value.as_mut_slice())!=0: return -2
+commands/clock.lsrk	13	1	base_integer(s: word.tail(1),is_signed: false,edit dst: value.as_mut_slice())!=0	true	refused	0	if base_integer(s: word.tail(1),is_signed: false,edit dst: value.as_mut_slice())!=0: return -2
+commands/clock.lsrk	13	1	!=	==	refused	8	if base_integer(s: word.tail(1),is_signed: false,edit dst: value.as_mut_slice())!=0: return -2
+commands/clock.lsrk	14	1	value[0]>9007199254740991	false	refused	9	if value[0]>9007199254740991: return -2
+commands/clock.lsrk	14	1	value[0]>9007199254740991	true	refused	9	if value[0]>9007199254740991: return -2
+commands/clock.lsrk	14	1	>	>=	refused	8	if value[0]>9007199254740991: return -2
+commands/clock.lsrk	21	1	!=	==	refused	8	if cause.len!=ms.len or accepted.len!=ms.len or result.len!=1: return false
+commands/clock.lsrk	21	1	false	true	refused	7	if cause.len!=ms.len or accepted.len!=ms.len or result.len!=1: return false
+commands/clock.lsrk	21	1	!=	==	refused	7	if cause.len!=ms.len or accepted.len!=ms.len or result.len!=1: return false
+commands/clock.lsrk	21	1	or	and	refused	8	if cause.len!=ms.len or accepted.len!=ms.len or result.len!=1: return false
+commands/clock.lsrk	21	1	cause.len!=ms.len or accepted.len!=ms.len or result.len!=1	true	refused	8	if cause.len!=ms.len or accepted.len!=ms.len or result.len!=1: return false
+commands/clock.lsrk	21	1	or	and	refused	8	if cause.len!=ms.len or accepted.len!=ms.len or result.len!=1: return false
+commands/clock.lsrk	23	1	<	<=	refused	0	for i in 0..<cause.len:
+commands/clock.lsrk	24	1	or	and	refused	9	if cause[i]>3 or accepted[i]>1: return false
+commands/clock.lsrk	24	1	cause[i]>3 or accepted[i]>1	false	refused	7	if cause[i]>3 or accepted[i]>1: return false
+commands/clock.lsrk	24	1	>	>=	refused	8	if cause[i]>3 or accepted[i]>1: return false
+commands/clock.lsrk	24	1	cause[i]>3 or accepted[i]>1	true	refused	8	if cause[i]>3 or accepted[i]>1: return false
+commands/clock.lsrk	24	1	>	>=	refused	9	if cause[i]>3 or accepted[i]>1: return false
+commands/clock.lsrk	24	1	false	true	refused	9	if cause[i]>3 or accepted[i]>1: return false
+commands/clock.lsrk	25	1	==	!=	refused	8	if cause[i]==1: now=f64_from_bits(ms[i])
+commands/clock.lsrk	25	1	cause[i]==1	false	refused	8	if cause[i]==1: now=f64_from_bits(ms[i])
+commands/clock.lsrk	25	1	cause[i]==1	true	refused	8	if cause[i]==1: now=f64_from_bits(ms[i])
+commands/clock.lsrk	26	1	==	!=	refused	8	else if cause[i]==3 and accepted[i]==1: now=now+f64_from_bits(ms[i])
+commands/clock.lsrk	26	1	cause[i]==3 and accepted[i]==1	false	refused	8	else if cause[i]==3 and accepted[i]==1: now=now+f64_from_bits(ms[i])
+commands/clock.lsrk	26	1	cause[i]==3 and accepted[i]==1	true	refused	9	else if cause[i]==3 and accepted[i]==1: now=now+f64_from_bits(ms[i])
+commands/clock.lsrk	26	1	and	or	refused	9	else if cause[i]==3 and accepted[i]==1: now=now+f64_from_bits(ms[i])
+commands/clock.lsrk	28	1	true	false	refused	7	return true

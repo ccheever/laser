@@ -14,13 +14,18 @@
       "$LASER build $BUILD/session.lsrk --lean --release --target=wasm32 -o $BUILD/session.wasm"
     ],
     "escape_transitions": 1831,
+    "sweeps": {
+      "files": 12,
+      "input_sha256": "fc1cb7d9991a71fdfc8dc18b8807a49c9d6079287fcc6e3ce1525e5eb4936469",
+      "index_sha256": "75e4ea43badccda586b6622f8d3d8d0f5ae5f684faed6a9ee7ff0bb42349c6a5"
+    },
     "native64": {
-      "approved": 225,
-      "residual": 67
+      "approved": 241,
+      "residual": 77
     },
     "wasm32": {
-      "approved": 225,
-      "residual": 67
+      "approved": 241,
+      "residual": 77
     }
   },
   "bench": {
@@ -52,13 +57,13 @@
     "samples": [
       {
         "k": {
-          "ns": 1313667,
+          "ns": 1073458,
           "checksum": 750000,
           "row_bytes": 128,
           "peak_rss_bytes": 2080768
         },
         "rust": {
-          "ns": 491667,
+          "ns": 908500,
           "checksum": 750000,
           "row_bytes": 1056,
           "peak_rss_bytes": 2080768
@@ -66,13 +71,13 @@
       },
       {
         "rust": {
-          "ns": 569625,
+          "ns": 503500,
           "checksum": 750000,
           "row_bytes": 1056,
           "peak_rss_bytes": 2080768
         },
         "k": {
-          "ns": 973042,
+          "ns": 1757834,
           "checksum": 750000,
           "row_bytes": 128,
           "peak_rss_bytes": 2080768
@@ -80,41 +85,41 @@
       },
       {
         "k": {
-          "ns": 1449875,
+          "ns": 1302125,
           "checksum": 750000,
           "row_bytes": 128,
           "peak_rss_bytes": 2080768
         },
         "rust": {
-          "ns": 544542,
-          "checksum": 750000,
-          "row_bytes": 1056,
-          "peak_rss_bytes": 2080768
-        }
-      },
-      {
-        "rust": {
-          "ns": 619917,
+          "ns": 926500,
           "checksum": 750000,
           "row_bytes": 1056,
           "peak_rss_bytes": 2097152
+        }
+      },
+      {
+        "rust": {
+          "ns": 452875,
+          "checksum": 750000,
+          "row_bytes": 1056,
+          "peak_rss_bytes": 2080768
         },
         "k": {
-          "ns": 862000,
+          "ns": 1465792,
           "checksum": 750000,
           "row_bytes": 128,
-          "peak_rss_bytes": 2080768
+          "peak_rss_bytes": 2097152
         }
       },
       {
         "k": {
-          "ns": 907750,
+          "ns": 909750,
           "checksum": 750000,
           "row_bytes": 128,
           "peak_rss_bytes": 2080768
         },
         "rust": {
-          "ns": 462208,
+          "ns": 470084,
           "checksum": 750000,
           "row_bytes": 1056,
           "peak_rss_bytes": 2080768
@@ -122,13 +127,13 @@
       },
       {
         "rust": {
-          "ns": 911208,
+          "ns": 468458,
           "checksum": 750000,
           "row_bytes": 1056,
           "peak_rss_bytes": 2080768
         },
         "k": {
-          "ns": 1294083,
+          "ns": 959542,
           "checksum": 750000,
           "row_bytes": 128,
           "peak_rss_bytes": 2080768
@@ -136,41 +141,41 @@
       },
       {
         "k": {
-          "ns": 1151084,
+          "ns": 1522750,
+          "checksum": 750000,
+          "row_bytes": 128,
+          "peak_rss_bytes": 2080768
+        },
+        "rust": {
+          "ns": 822417,
+          "checksum": 750000,
+          "row_bytes": 1056,
+          "peak_rss_bytes": 2080768
+        }
+      },
+      {
+        "rust": {
+          "ns": 933125,
+          "checksum": 750000,
+          "row_bytes": 1056,
+          "peak_rss_bytes": 2080768
+        },
+        "k": {
+          "ns": 881291,
+          "checksum": 750000,
+          "row_bytes": 128,
+          "peak_rss_bytes": 2080768
+        }
+      },
+      {
+        "k": {
+          "ns": 1500166,
           "checksum": 750000,
           "row_bytes": 128,
           "peak_rss_bytes": 2080768
         },
         "rust": {
           "ns": 908750,
-          "checksum": 750000,
-          "row_bytes": 1056,
-          "peak_rss_bytes": 2080768
-        }
-      },
-      {
-        "rust": {
-          "ns": 470000,
-          "checksum": 750000,
-          "row_bytes": 1056,
-          "peak_rss_bytes": 2080768
-        },
-        "k": {
-          "ns": 2057375,
-          "checksum": 750000,
-          "row_bytes": 128,
-          "peak_rss_bytes": 2080768
-        }
-      },
-      {
-        "k": {
-          "ns": 882750,
-          "checksum": 750000,
-          "row_bytes": 128,
-          "peak_rss_bytes": 2080768
-        },
-        "rust": {
-          "ns": 841208,
           "checksum": 750000,
           "row_bytes": 1056,
           "peak_rss_bytes": 2080768

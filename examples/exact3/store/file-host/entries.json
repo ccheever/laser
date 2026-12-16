@@ -14,17 +14,17 @@
       "passed": 652
     },
     "identity": {
-      "sha256": "870303d86c418de210e9956d8ba3a98cbe21eed377ef6551d50372fef97f2668",
+      "sha256": "8116231d04b483663358e38a68c15a9aa9edbeae6bb6dc88448579b9206f2245",
       "status": "complete",
-      "passed": 105
+      "passed": 107
     },
     "disk": {
-      "sha256": "96a75026bde18e8d720e9408987a2082b1de58f73fee75891df66c68f0be5dc9",
+      "sha256": "4bd0893077091f06b689ee432ae357330485a096f675998a9ca8008fab50ad41",
       "status": "complete",
       "passed": 77
     },
     "handles": {
-      "sha256": "88244f22a8bbf4cea71217077c3c08ad563eb712bd889d6937b7af1848b9777f",
+      "sha256": "ae455c49ee30ef012d4cb108f8f2952e8de992fc5adc51e7fa71a7e32fcce25a",
       "status": "complete",
       "passed": 77
     },
@@ -39,7 +39,7 @@
       "passed": 94
     },
     "recovery": {
-      "sha256": "72754d62b92a7366a94aedaed35ffcd11a20c9b3fc6864d5d1b40d27e126d686",
+      "sha256": "05994a2a7d9b9da85c9b8f780c7023da0f32a5922012eb1edb4435b91c5cd7fa",
       "status": "complete",
       "passed": 197
     },
@@ -49,14 +49,14 @@
       "passed": 123
     },
     "volume": {
-      "sha256": "cd8bbc89fe977c390cb496d0f145bacc9337813a87e50121b76385f449620717",
+      "sha256": "32b633d728b2962cf2c8917678183527cc21ca8c04b8b26f21bdda3d5b8a8f04",
       "status": "complete",
       "passed": 196
     },
     "native": {
-      "sha256": "533d45efb3421467d693f311c74fd7d295e3d6d4b64c54a15c6f8f42bc698009",
+      "sha256": "c1a1d8fede2a46497003135371c3cf5ebf0e6953514eafff9fd6946763cc0b13",
       "status": "complete",
-      "passed": 101
+      "passed": 102
     },
     "store": {
       "sha256": "594133748ee26746895484e893ae7c90d02dae7a48831c911b1cbd20ca3d02bf",
@@ -69,5 +69,5 @@
       "passed": 107
     }
   },
-  "passed": 1936
+  "passed": 1939
 }

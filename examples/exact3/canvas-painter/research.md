@@ -116,7 +116,7 @@ rounding. The compiler update now suffixes f32 literals in
 C. Four invalid texture maps exposed differences in quiet NaN signs.
 The two trace producers normalize NaNs for comparison only.
 
-The 464 engine and solid tests cover 327 compact sessions (404 callbacks),
+The 466 engine and solid tests cover 329 compact sessions (406 callbacks),
 34 solid vectors, 33 boundary groups and 70 private and edge checks.
 A separate compiler regression checks binary32 interpolation.
 Session selection excludes the large hostile
@@ -246,6 +246,24 @@ six equivalent changes. For gradient.lsrk and store.lsrk on
 both failed after adding checks for a negative-radius root and a sample
 before the first stop. Both failed again in isolation on all three arms.
 All 56 fresh edits were rejected. No sweep timed out.
+
+The next independent review verified the port on macOS arm64 and
+identified an opportunity to catch early rounding in the native driver.
+The added recordings change only gradient coverage. At pixel (9, 7) the
+linear parameter is 9.5/64. With stops at 0.1 and 0.3 and opacity from
+zero to one, rounding after division yields alpha bits 0x3e780000.
+Narrowing both operands before division yields 0x3e77ffff. With stops
+at 0.125 and 0.375 the two paths agree. Both recordings come from the
+same Rust harness as the earlier cases.
+
+On compiler 3214567e the unchanged full driver passed 466 cases and
+the new gradient subset passed 45. The premature rounding mutation
+failed at session 328 in the full driver and 34 in the subset. The
+control alone with the ten private tests passed on the mutant. Repeating
+seed 7 with two workers rejected all 40 gradient edits at the fast stage.
+The [manifest](oracle/gradient-sweep.json) binds this result to the compiler
+pin, sources, vendored files, scripts, test inputs and result ledger.
+The other thirteen files retain their historical measurements above.
 
 ## Timing and memory
 

@@ -1,0 +1,91 @@
+mod host {
+use super::Seed;
+use exact_gpu_device::{SurfaceId,Size};
+use std::{rc::Rc,sync::{Mutex,Arc},collections::BTreeMap};
+#[derive(Default)]
+struct Cx{properties:ash::vk::PhysicalDeviceProperties,log:Arc<Mutex<Vec<String>>>}
+impl Cx{fn diagnostic_log(&self)->Arc<Mutex<Vec<String>>>{self.log.clone()}}
+#[derive(Default)]
+struct Table(Vec<u32>);
+impl Table{fn attach(&mut self,id:SurfaceId){self.0.push(id.0)}}
+#[derive(Default)]
+struct Queue{
+    cx:Rc<Cx>,table:Table,loss:Option<String>,surfaces:BTreeMap<u32,()>,offscreen:BTreeMap<u32,Size>
+}
+impl Queue{
+    // METHODS
+}
+fn apply(native:&[u32],ops:&[[u32;3]],limit:u32,after:u64,loss:&str,save:bool){
+    let mut d=Queue::default();
+    Rc::get_mut(&mut d.cx).unwrap().properties.limits.max_image_dimension2_d=limit;
+    let mut q=vec![limit.into(),native.len() as u64,after];
+    for &id in native{d.surfaces.insert(id,());q.push(id.into());}
+    let mut expected=vec![];
+    for (i,&[view,width,height]) in ops.iter().enumerate(){
+        if i as u64==after {d.loss=Some(loss.into());}
+        q.extend([view,width,height].map(u64::from));
+        match d.offscreen_target(SurfaceId(view),Size{width,height}){
+            Ok(())=>{expected.push(0);expected.extend(d.table.0.last().unwrap().to_le_bytes());}
+            Err(e)=>{expected.push(1);expected.extend((e.len() as u32).to_le_bytes());expected.extend(e.as_bytes());}
+        }
+    }
+    expected.extend((d.offscreen.len() as u32).to_le_bytes());
+    for (k,v) in d.offscreen{
+        for n in [k,v.width,v.height]{expected.extend(n.to_le_bytes());}
+    }
+    check_bytes!(gv_queue_targets,q,loss.as_bytes(),expected,save);
+}
+fn take(messages:&[&str],keep:bool,save:bool){
+    let d=Queue::default();
+    let held=keep.then(||d.cx.clone());
+    let mut text=vec![];
+    let mut q=vec![keep as u64];
+    for &s in messages{
+        d.cx.log.lock().unwrap().push(s.into());
+        q.push(s.len() as u64);
+        text.extend(s.as_bytes());
+    }
+    let mut expected=vec![];
+    match d.close_with_validation_messages(){
+        Ok(v)=>{expected.push(0);for s in v{expected.extend((s.len() as u32).to_le_bytes());expected.extend(s.as_bytes());}}
+        Err(s)=>{expected.push(1);expected.extend(s.as_bytes());}
+    }
+    drop(held);
+    check_bytes!(gv_queue_take_log,q,text,expected,save);
+}
+#[test]
+fn targets(){
+    let max=u32::MAX;
+    apply(&[],&[],max,u64::MAX,"",true);
+    let ops=[[max,1,1],[8,7,8],[0,1,1],[4,8,8],[8,2,3],[9,0,1],[9,1,0],[9,9,8],[9,8,9],[max,max,max],[3,1,1]];
+    for limit in [0,8,max]{
+        for after in [0,4,u64::MAX]{
+            apply(&[3,9],&ops,limit,after,"lost ☃",true);
+            apply(&[],&ops,limit,after,"",true);
+        }
+    }
+    let msgs=["", "hello", "a\0b", "錯誤\n", "\n\n", "fix: try again"];
+    for n in 0..=msgs.len(){
+        for kept in [false,true]{take(&msgs[..n],kept,true);}
+    }
+    if std::env::var_os("GV_CAPTURE").is_none(){return;}
+    let mut seed=Seed(1187);
+    let mut count=0;
+    let mut logs=0;
+    for _ in 0..GENERATED {
+        let mut ops=vec![];
+        let limit=seed.next() as u32;
+        let mut messages=vec![];
+        for _ in 0..seed.next()%7{
+            let id=(seed.next()%5) as u32;
+            ops.push([id,seed.next() as u32,seed.next() as u32]);
+            messages.push(msgs[seed.next() as usize%msgs.len()]);
+        }
+        apply(&[2,4],&ops,limit,seed.next()%9,msgs[seed.next() as usize%msgs.len()],false);
+        count+=1;
+        take(&messages,seed.next()%2==0,false);
+        logs+=1;
+    }
+    println!("generated {count} generated {logs}");
+}
+}

@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+profile.lsrk	14	1	lo<hi	false	refused	5	while lo<hi:
+profile.lsrk	14	1	<	<=	refused	6	while lo<hi:
+profile.lsrk	16	1	rows.at(mid).value<=value	true	refused	5	if rows.at(mid).value<=value: lo=mid+1
+profile.lsrk	16	1	<=	<	refused	5	if rows.at(mid).value<=value: lo=mid+1
+profile.lsrk	26	1	<=	<	refused	5	if runs.at(mid).end<=byte: lo=mid+1
+profile.lsrk	33	1	or	and	refused	5	return cp==0x200d or cls==TT_BC_AL or cls==TT_BC_R or cls==TT_BC_NSM
+profile.lsrk	33	1	==	!=	refused	5	return cp==0x200d or cls==TT_BC_AL or cls==TT_BC_R or cls==TT_BC_NSM
+profile.lsrk	33	1	or	and	refused	6	return cp==0x200d or cls==TT_BC_AL or cls==TT_BC_R or cls==TT_BC_NSM
+profile.lsrk	39	1	!=	==	refused	5	if start>=n or n!=slots.len: return -1
+profile.lsrk	39	1	start>=n or n!=slots.len	false	refused	5	if start>=n or n!=slots.len: return -1
+profile.lsrk	39	1	start>=n or n!=slots.len	true	refused	5	if start>=n or n!=slots.len: return -1
+profile.lsrk	42	1	byte>origin	true	refused	5	if byte>origin: offset+=as_u64(byte-origin)
+profile.lsrk	42	1	byte>origin	false	refused	6	if byte>origin: offset+=as_u64(byte-origin)
+profile.lsrk	47	1	as_u64(columns.at(mid).source_end)<=offset	true	refused	5	if as_u64(columns.at(mid).source_end)<=offset: lo=mid+1
+profile.lsrk	50	1	and	or	refused	5	if lo==n or (left and lo>0 and as_u64(columns.at(lo).source_start)==offset): i=lo-1
+profile.lsrk	50	1	==	!=	refused	6	if lo==n or (left and lo>0 and as_u64(columns.at(lo).source_start)==offset): i=lo-1
+profile.lsrk	52	1	<	<=	refused	5	if j<runs.len and te_joining(runs.at(j).run) and te_edit_letter(slots:, i:):
+profile.lsrk	52	1	j<runs.len and te_joining(runs.at(j).run) and te_edit_letter(slots:, i:)	false	refused	6	if j<runs.len and te_joining(runs.at(j).run) and te_edit_letter(slots:, i:):
+profile.lsrk	55	1	and	or	refused	0	while i>0 and columns.at(i).byte>run.start and te_edit_letter(slots:, i: i-1):
+profile.lsrk	61	1	k==0 or k>=clusters.len	true	refused	5	if k==0 or k>=clusters.len: return -1
+profile.lsrk	61	1	==	!=	refused	5	if k==0 or k>=clusters.len: return -1
+profile.lsrk	61	1	k==0 or k>=clusters.len	false	refused	5	if k==0 or k>=clusters.len: return -1
+profile.lsrk	66	1	left	true	refused	5	if left:
+profile.lsrk	70	1	cell==0	false	SURVIVED	5	if cell==0: return -1
+profile.lsrk	70	1	==	!=	refused	6	if cell==0: return -1
+profile.lsrk	80	1	!=	==	refused	5	while l!=r:
+profile.lsrk	81	1	>=	>	SURVIVED	5	if l>=parents.len or r>=parents.len: return 0xffffffff
+profile.lsrk	82	1	>	>=	SURVIVED	6	if l>r: l=parents.at(l).value
+profile.lsrk	90	1	>=	>	refused	5	if byte==0 or byte>=text.len or not normal or dst.len!=6: return -1
+profile.lsrk	90	1	byte==0 or byte>=text.len or not normal or dst.len!=6	true	refused	5	if byte==0 or byte>=text.len or not normal or dst.len!=6: return -1
+profile.lsrk	90	1	or	and	refused	6	if byte==0 or byte>=text.len or not normal or dst.len!=6: return -1
+profile.lsrk	92	1	>=	>	SURVIVED	5	if i==0 or i>=slots.len or i>=contexts.len: return -1
+profile.lsrk	92	1	i==0 or i>=slots.len or i>=contexts.len	true	refused	6	if i==0 or i>=slots.len or i>=contexts.len: return -1
+profile.lsrk	92	1	or	and	SURVIVED	5	if i==0 or i>=slots.len or i>=contexts.len: return -1
+profile.lsrk	92	1	i==0 or i>=slots.len or i>=contexts.len	false	refused	6	if i==0 or i>=slots.len or i>=contexts.len: return -1
+profile.lsrk	99	1	after==0	false	refused	5	if after==0: return -1
+profile.lsrk	99	1	after==0	true	refused	6	if after==0: return -1
+profile.lsrk	106	1	or	and	refused	5	if b==breaks.len or breaks.at(b).byte!=byte: return -1
+profile.lsrk	106	1	!=	==	refused	5	if b==breaks.len or breaks.at(b).byte!=byte: return -1
+profile.lsrk	106	1	==	!=	refused	5	if b==breaks.len or breaks.at(b).byte!=byte: return -1

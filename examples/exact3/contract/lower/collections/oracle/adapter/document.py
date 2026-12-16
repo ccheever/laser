@@ -23,10 +23,13 @@ def document(adapter):
         for i,(name,args,named) in enumerate(cases):
             left,right=('{','}') if named else ('(',')')
             pattern=name+(left+','.join(args)+right if args else '')
-            values=','.join(f'{arg}.put(store)' for arg in args)
-            value=str(i) if unit else '{let values=['+values+'];store.row('+key+','+str(i)+',&values)}'
+            if unit:
+                value=f'tasks.push(Task::Scalar({i}))'
+            else:
+                children=''.join(f'tasks.push(Task::Child({arg}));' for arg in reversed(args))
+                value='{tasks.push(Task::Row('+key+','+str(i)+','+str(len(args))+'));'+children+'}'
             arms.append(pattern+'=>'+value)
-        impls.append('impl Put for '+ty+' { fn put(&self,store:&mut Document)->u64 {let _=&store; match self {'
+        impls.append("impl Put for "+ty+" { fn queue<'a>(&'a self,tasks:&mut Vec<Task<'a>>) {match self {"
                      +',\n'.join(arms)+'}}}')
     assert len(impls)==len(needed)
     return '\nmod collection_document {\n'+(adapter/'document.rs').read_text()+'\n'+'\n'.join(impls)+'\n}\n'

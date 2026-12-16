@@ -71,25 +71,55 @@ def harvest():
 from vectors import tests
 from join import join
 
+def check_assemblies(stage):
+    # A merge during integration must not silently pair the original
+    # release binaries with a mutation run built from different K.
+    from audit import digest
+    import hashlib
+    def assembly(paths):
+        files={name:digest(path) for name,path in paths.items()}
+        return hashlib.sha256(json.dumps(files,sort_keys=True).encode()).hexdigest()
+    unit={'unit.lsrk':work/'expressions.lsrk'}
+    for name in [*one['base']['files'],'plan_view.lsrk','types.lsrk']:
+        unit[name]=work/name
+    combined={p.name:p for p in (work/'webjoin').glob('*.lsrk') if p.name!='paint_tests.lsrk'}
+    one['assembly']=assembly(unit)
+    report['joined']['assembly']=assembly(combined)
+    for name,stamp in stage['pins'].items():
+        built=report['joined'] if name=='paint.lsrk' else one
+        if stamp['assembly']!=built['assembly']:
+            raise RuntimeError(f'Assembly changed during check for {name}')
+
+def replay_wasm():
+    import hashlib
+    from audit import bundle
+    built=json.loads((work/'checked.json').read_text())
+    assert built['compiler_pin']==report['compiler_pin'] and built['rust_pin']==report['rust_pin']
+    result=dict(compiler_pin=report['compiler_pin'],rust_pin=report['rust_pin'],commands=[])
+    for name,path,record in [('standalone',work/'expressions.wasm',built['rung2']['wasm']),
+                             ('joined',work/'webjoin/webjoined.wasm',built['joined']['wasm_replay'])]:
+        measured=json.loads(run(result,'node','oracle/wasm.mjs',path))
+        assert measured['bytes']==record['bytes'] and measured['calls']>=record['calls']
+        result[name]=dict(measured,sha256=hashlib.sha256(path.read_bytes()).hexdigest())
+    result['probe_sha256']=hashlib.sha256(Path('oracle/wasm.mjs').read_bytes()).hexdigest()
+    result['extra_sha256']=bundle(Path('oracle/extra').glob('*.mjs'))
+    Path('oracle/wasm-replay.json').write_text(json.dumps(result,indent=2)+'\n')
+    if mode=='check':
+        # File-specific probes may have been added during the Rust suites.
+        for name,key,metric in [('standalone','rung2','wasm'),('joined','joined','wasm_replay')]:
+            original=report[key][metric]
+            measured={field:result[name][field] for field in original}
+            if original!=measured:
+                report.setdefault('wasm_followup',dict(source='oracle/wasm-replay.json',original={}))['original'][name]=original
+                report[key][metric]=measured
+
 def main():
     report['rustc']=run(two,'rustc','--version').strip()
     if mode in ['combined','check']:
         from combined import combined
         combined(work,report.setdefault('joined',dict(commands=['./check.sh combined'])))
         if mode=='combined': return
-    if mode=='wasm':
-        import hashlib
-        built=json.loads((work/'checked.json').read_text())
-        assert built['compiler_pin']==report['compiler_pin'] and built['rust_pin']==report['rust_pin']
-        result=dict(compiler_pin=report['compiler_pin'],rust_pin=report['rust_pin'],commands=[])
-        for name,path,record in [('standalone',work/'expressions.wasm',built['rung2']['wasm']),
-                                 ('joined',work/'webjoin/webjoined.wasm',built['joined']['wasm_replay'])]:
-            measured=json.loads(run(result,'node','oracle/wasm.mjs',path))
-            assert measured['bytes']==record['bytes'] and measured['calls']>=record['calls']
-            result[name]=dict(measured,sha256=hashlib.sha256(path.read_bytes()).hexdigest())
-        result['probe_sha256']=hashlib.sha256(Path('oracle/wasm.mjs').read_bytes()).hexdigest()
-        Path('oracle/wasm-replay.json').write_text(json.dumps(result,indent=2)+'\n')
-        return
+    if mode=='wasm': return replay_wasm()
     if mode=='compare-turns':
         from turn import turns,compare_turns
         turns(work,run,two,False)
@@ -191,6 +221,8 @@ def main():
         finally:
             sweep(work,files)
             count=summarize(work,files,stage)
+            check_assemblies(stage)
+            replay_wasm()
             report['repository']=repository(work)
         if any(report['repository']['exits'].values()): raise RuntimeError('Repository checks failed')
     else:

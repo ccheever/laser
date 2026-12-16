@@ -1,0 +1,188 @@
+// Reimport groups a token's tuples by winning source line. A whole
+// unanimous group rewrites the declaration once. Otherwise it pins the
+// changed tuples after dropping the axes restricted to the dark scheme.
+fn forma_ex_has(s: Slice[u8],list,key: u32) -> bool:
+	facets no_gc, fuel
+	var i=list+8
+	while i<forma_ex_end(s:,at: list):
+		if forma_ex_matches(a: s,b: s,x: i,y: key): return true
+		i=forma_ex_end(s:,at: i)
+	return false
+
+fn forma_ex_duplicate(dst: Slice[u8],at,end: u32) -> bool:
+	facets no_gc, fuel
+	var i: u32=0
+	while i<at:
+		let n=dst.read_u32_le(i)
+		if n==end-at-4 and dst.eq_at(i+4,dst.tail(at+4).take(n)): return true
+		i+=4+n
+		i+=4+dst.read_u32_le(i)
+	return false
+
+fn forma_ex_set(s: Slice[u8],pairs,under,want: u32,edit dst: Slice[u8],pos: u32) -> u32:
+	facets no_gc, fuel
+	var p=forma_write(edit dst:,pos:,v: 0)
+	if pairs!=0:
+		var i=pairs+8
+		while i<forma_ex_end(s:,at: pairs):
+			let key=i+8
+			if under==0 or not forma_ex_has(s:,list: under,key:):
+				p=forma_ex_field(s:,at: key,edit dst:,pos: p)
+				p=forma_ex_field(s:,at: forma_ex_end(s:,at: key),edit dst:,pos: p)
+			i=forma_ex_end(s:,at: i)
+	if p==FORMA_SHORT: return p
+	if forma_ex_duplicate(dst:,at: pos,end: p): return pos
+	let linked=forma_write(edit dst:,pos:,v: p-pos-4)
+	return forma_ex_field(s:,at: want,edit dst:,pos: p)
+
+// Input tape [under, declaration conditions, [branch, modes, want]...]
+// uses one-based branches. A null want is an untouched tuple. The work
+// directory holds row offsets until each group has been emitted.
+@export_abi
+pub fn forma_export_kind_ops(s: Slice[u8],edit work: Slice[u32],edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	let under: u32=12
+	let whens=forma_ex_end(s:,at: under)
+	var at=forma_ex_end(s:,at: whens)
+	var n: u32=0
+	while at<s.len:
+		if n==work.len: return FORMA_SHORT
+		work[n]=at
+		at=forma_ex_end(s:,at:)
+		n+=1
+	var p: u32=0
+	for i in 0..<n:
+		let row=work[i]
+		if row==0: continue
+		let branch=as_u32(s.read_u64_le(row+16))
+		var first: u32=0
+		var same=true
+		for j in i..<n:
+			let r=work[j]
+			if r==0 or as_u32(s.read_u64_le(r+16))!=branch: continue
+			let want=forma_ex_next(s:,at: r,n: 2)
+			if s.read_u32_le(want)==7: same=false
+			else if first==0: first=want
+			else if not forma_ex_matches(a: s,b: s,x: first,y: want): same=false
+		if same:
+			var conds: u32=0
+			if branch!=0: conds=forma_ex_next(s:,at: whens,n: branch-1)
+			p=forma_ex_set(s:,pairs: conds,under: 0,want: first,edit dst:,pos: p)
+			if p==FORMA_SHORT: return p
+		for j in i..<n:
+			let r=work[j]
+			if r==0 or as_u32(s.read_u64_le(r+16))!=branch: continue
+			work[j]=0
+			if same: continue
+			let want=forma_ex_next(s:,at: r,n: 2)
+			if s.read_u32_le(want)==7: continue
+			p=forma_ex_set(s:,pairs: forma_ex_next(s:,at: r,n: 1),under:,want:,edit dst:,pos: p)
+			if p==FORMA_SHORT: return p
+	return p
+
+@export_abi
+pub fn forma_export_kind_target(moved,present,equal,shadow,extension: bool) -> u32:
+	if not moved: return 0
+	if not present: return 1
+	if not equal and not shadow: return 2
+	var action: u32=4
+	if not equal: action=6
+	if extension: action+=1
+	return action
+
+@export_abi
+pub fn forma_export_kind_reason(code: u32,kind: Slice[u8],edit dst: Slice[u8]) -> u32:
+	if code==1:
+		var p=forma_add(edit dst:,pos: 0,s: b"a value this importer reads no ")
+		p=forma_add(edit dst:,pos: p,s: kind)
+		return forma_add(edit dst:,pos: p,s: b" from")
+	if code==2: return forma_add(edit dst:,pos: 0,s: b"a token of this kind has one value in light and dark")
+	if code==3: return forma_add(edit dst:,pos: 0,s: b"the token is not in the design any more")
+	return forma_add(edit dst:,pos: 0,s: b"no lines this design takes give every context its value (a token of this kind varies by no axis under scheme=dark)")
+
+@export_abi
+pub fn forma_export_canonical(kind,want: Slice[u8],edit dst: Slice[u8]) -> u32:
+	var p=forma_add(edit dst:,pos: 0,s: b"forma w\n\ntheme\n  w: ")
+	p=forma_add(edit dst:,pos: p,s: kind)
+	p=forma_add(edit dst:,pos: p,s: b" = ")
+	p=forma_add(edit dst:,pos: p,s: want)
+	return forma_add(edit dst:,pos: p,s: b"\n")
+
+fn forma_ex_next_pair(s: Slice[u8],a,b: u32,key: Slice[u8],edit dst: Slice[u8],pos: u32) -> u32:
+	if not forma_ex_kept(s:,v: a,base: b,key:): return FORMA_EX_INVALID
+	let p=forma_ex_dimension(s:,at: forma_dt_get(s:,at: a,key:),time: false,px: true,edit dst:,pos:)
+	if p>=FORMA_EX_INVALID: return p
+	return forma_add(edit dst:,pos: p,s: b" ")
+
+// Pairs of distinct shadow rows can only differ in their colour. Both
+// colours must have passed the DTCG colour reader before publication.
+fn forma_ex_shadow_pair(s: Slice[u8],edit dst: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	let l: u32=12
+	let r=forma_ex_end(s:,at: l)
+	let exact=forma_ex_end(s:,at: r)
+	let light=forma_ex_end(s:,at: exact)
+	let dark=forma_ex_end(s:,at: light)
+	if forma_ex_bool(s:,at: exact,key: b"currentcolor"): return FORMA_EX_INVALID
+	let text=forma_ex_is(s:,at: forma_dt_get(s:,at: exact,key: b"kind"),t: b"text-shadow")
+	var a=l
+	var b=r
+	if s.read_u32_le(a)==1: a+=8
+	if s.read_u32_le(b)==1: b+=8
+	var c=light+8
+	var d=dark+8
+	var p: u32=4
+	while a<r and b<exact:
+		let x=forma_dt_get(s:,at: a,key: b"inset")
+		let y=forma_dt_get(s:,at: b,key: b"inset")
+		if not forma_ex_strict(a: s,b: s,x:,y:): return FORMA_EX_INVALID
+		if forma_ex_bool(s:,at: a,key: b"inset"): p=forma_add(edit dst:,pos: p,s: b"inset ")
+		p=forma_ex_next_pair(s:,a:,b:,key: b"offsetX",edit dst:,pos: p)
+		if p>=FORMA_EX_INVALID: return p
+		p=forma_ex_next_pair(s:,a:,b:,key: b"offsetY",edit dst:,pos: p)
+		if p>=FORMA_EX_INVALID: return p
+		p=forma_ex_next_pair(s:,a:,b:,key: b"blur",edit dst:,pos: p)
+		if p>=FORMA_EX_INVALID: return p
+		if not text:
+			p=forma_ex_next_pair(s:,a:,b:,key: b"spread",edit dst:,pos: p)
+			if p>=FORMA_EX_INVALID: return p
+		if s.read_u32_le(c)!=6 or s.read_u32_le(d)!=6: return FORMA_EX_INVALID
+		let same=forma_ex_matches(a: s,b: s,x: c,y: d)
+		if not same: p=forma_add(edit dst:,pos: p,s: b"light-dark(")
+		p=forma_ex_raw(s:,at: c,edit dst:,pos: p)
+		if not same:
+			p=forma_add(edit dst:,pos: p,s: b", ")
+			p=forma_ex_raw(s:,at: d,edit dst:,pos: p)
+			p=forma_add(edit dst:,pos: p,s: b")")
+		a=forma_ex_end(s:,at: a)
+		b=forma_ex_end(s:,at: b)
+		c=forma_ex_end(s:,at: c)
+		d=forma_ex_end(s:,at: d)
+		if a<r: p=forma_add(edit dst:,pos: p,s: b", ")
+	if a!=r or b!=exact: return FORMA_EX_INVALID
+	return p
+
+@export_abi
+pub fn forma_export_shadow_sides(s: Slice[u8],edit dst: Slice[u8]) -> u32:
+	if dst.len<4: return FORMA_SHORT
+	let n=forma_ex_shadow_pair(s:,edit dst:)
+	if n==FORMA_EX_INVALID: return forma_write(edit dst:,pos: 0,v: 0)
+	let ok=forma_write(edit dst:,pos: 0,v: 1)
+	return n
+
+// The caller supplies optional answers from the checker. Absent tuples
+// do not invalidate a proposal. Return the first disagreeing side id.
+@export_abi
+pub fn forma_export_validate(present,unchanged: bool,s: Slice[u8]) -> u32:
+	facets no_gc, fuel
+	if not present: return 1
+	if unchanged: return 2
+	var i: u32=12
+	var failure: u32=3
+	while i<s.len:
+		let value=i+8
+		let target=forma_ex_end(s:,at: value)
+		if s.read_u32_le(value)==6 and s.read_u32_le(target)==6 and not forma_ex_matches(a: s,b: s,x: value,y: target): return failure
+		i=forma_ex_end(s:,at: i)
+		failure+=1
+	return 0

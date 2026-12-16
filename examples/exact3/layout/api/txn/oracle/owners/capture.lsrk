@@ -97,8 +97,8 @@ pub fn test_la_txn_capture_retry() -> bool:
 	if refs[0]!=2 or h[id-1]!=2 or saved.leaf.depth!=5: return false
 	if la_txn_detach(a:, job:, slot: 7, edit m: m.as_mut_slice(), h: h.as_slice(), key:, edit row: row.as_mut_slice()): return false
 	if not la_txn_detach(a:, job:, slot: 6, edit m: m.as_mut_slice(), h: h.as_slice(), key:, edit row: row.as_mut_slice()): return false
-	if saved.fields.styles.box_id!=0: return false
-	var style=saved.style
+	if saved.fields.styles.box_id!=id: return false
+	var style=saved.fields.styles
 	if la_txn_drop_styles(edit saved: style, identity: 8, edit h: h.as_mut_slice()): return false
 	if not la_txn_drop_styles(edit saved: style, identity: 7, edit h: h.as_mut_slice()): return false
 	return h[id-1]==1 and row[5]==as_u64(id) and saved.leaf.live==1

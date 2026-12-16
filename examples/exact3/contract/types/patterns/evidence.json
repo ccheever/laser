@@ -6,15 +6,15 @@
   "entry": "./check.sh",
   "commands": [],
   "base": {
-    "vendor/base/fields.lsrk": "006",
-    "vendor/base/json.lsrk": "006",
-    "vendor/base/libm/integral.lsrk": "006",
-    "vendor/base/number.lsrk": "006",
-    "vendor/base/radix.lsrk": "006",
-    "vendor/base/text.lsrk": "006",
-    "vendor/engine/stdlib/vendor/base/text.lsrk": "006",
-    "vendor/num/vendor/base/006/text.lsrk": "006",
-    "vendor/route/vendor/base/text.lsrk": "006"
+    "vendor/base/fields.lsrk": "007",
+    "vendor/base/json.lsrk": "007",
+    "vendor/base/libm/integral.lsrk": "007",
+    "vendor/base/number.lsrk": "007",
+    "vendor/base/radix.lsrk": "007",
+    "vendor/base/text.lsrk": "007",
+    "vendor/engine/stdlib/vendor/base/text.lsrk": "007",
+    "vendor/num/vendor/base/006/text.lsrk": "007",
+    "vendor/route/vendor/base/text.lsrk": "007"
   },
   "inputs": {
     "../vendor/base/text.lsrk": "dc0a4d870ca6474b0e65019bef5210c809c309cb76709fe9351e403344cee866",
@@ -84,6 +84,7 @@
       "(cd $WORK && node ./oracle/direct.js $WORK/faults24.wasm patterns ./patterns/oracle/vectors.tsv fault26_ ct_patterns_persist)",
       "(cd $WORK && node ./oracle/direct.js $WORK/faults24.wasm patterns ./patterns/oracle/vectors.tsv fault27_ ct_patterns_persist)",
       "(cd $WORK && node ./oracle/direct.js $WORK/faults24.wasm patterns ./patterns/oracle/vectors.tsv fault28_ ct_patterns_persist)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults24.wasm patterns ./patterns/oracle/vectors.tsv fault28_ ct_patterns_persist)",
       "(cd $WORK && node ./oracle/direct.js $WORK/faults24.wasm patterns ./patterns/oracle/vectors.tsv fault29_ ct_patterns_persist)",
       "(cd $WORK && node ./oracle/direct.js $WORK/faults24.wasm patterns ./patterns/oracle/vectors.tsv fault30_ ct_patterns_persist)",
       "(cd $WORK && node ./oracle/direct.js $WORK/faults24.wasm patterns ./patterns/oracle/vectors.tsv fault31_ ct_patterns_owned)",
@@ -101,6 +102,7 @@
       "(cd $WORK && node ./oracle/direct.js $WORK/faults36.wasm patterns ./patterns/oracle/vectors.tsv fault41_ ct_patterns_property ct_patterns_old)",
       "(cd $WORK && node ./oracle/direct.js $WORK/faults36.wasm patterns ./patterns/oracle/vectors.tsv fault42_ ct_patterns_property ct_patterns_old)",
       "(cd $WORK && node ./oracle/direct.js $WORK/faults36.wasm patterns ./patterns/oracle/vectors.tsv fault43_ ct_patterns_property ct_patterns_old)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults36.wasm patterns ./patterns/oracle/vectors.tsv fault44_ ct_patterns_property)",
       "(cd $WORK && node ./oracle/direct.js $WORK/faults36.wasm patterns ./patterns/oracle/vectors.tsv fault44_ ct_patterns_property)",
       "(cd $WORK && node ./oracle/direct.js $WORK/faults36.wasm patterns ./patterns/oracle/vectors.tsv fault45_ ct_patterns_property)",
       "(cd $WORK && node ./oracle/direct.js $WORK/faults36.wasm patterns ./patterns/oracle/vectors.tsv fault46_ ct_patterns_property)",
@@ -1311,7 +1313,11 @@
         ],
         "sha256": "f33807540181ada1c6784a51409fb7df6e60c05ab164a29e43312fe0fab4dfe9"
       }
-    }
+    },
+    "invalidated": [
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults24.wasm patterns ./patterns/oracle/vectors.tsv fault28_ ct_patterns_persist)",
+      "(cd $WORK && node ./oracle/direct.js $WORK/faults36.wasm patterns ./patterns/oracle/vectors.tsv fault44_ ct_patterns_property)"
+    ]
   },
   "wasm": {
     "approved": 5569,

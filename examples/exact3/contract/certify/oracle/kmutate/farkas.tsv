@@ -1,41 +1,41 @@
 file	line	class	was	became	result	seconds	source
-farkas.lsrk	25	1	h[6]==0	false	refused	9	if h[6]==0: return false
-farkas.lsrk	28	1	true	false	refused	7	return true
-farkas.lsrk	43	1	r.hi>y.hi or (r.hi==y.hi and r.lo>=y.lo)	true	refused	8	if r.hi>y.hi or (r.hi==y.hi and r.lo>=y.lo):
-farkas.lsrk	45	1	false	true	SURVIVED	13	r.bad=false
-farkas.lsrk	58	1	cv_zero(a)	false	SURVIVED	15	if cv_zero(a): return cv_small(1)
-farkas.lsrk	66	1	not	(removed)	refused	5	while not cv_zero(b):
-farkas.lsrk	67	1	!=	==	refused	9	if (b.lo&as_u64(1))!=0: v=cv_plus(l: v, r: a, signed: false)
-farkas.lsrk	68	1	false	true	SURVIVED	11	b=cv_Wide(hi: b.hi>>1,lo: (b.lo>>1)|(b.hi<<63),bad: false)
-farkas.lsrk	89	1	!=	==	refused	65	var right=b!=0
-farkas.lsrk	108	1	weights	false	refused	7	if weights: v=cv_plus(l: v, r: cc_umul(x: y, y: rm), signed: false)
-farkas.lsrk	108	1	false	true	refused	9	if weights: v=cv_plus(l: v, r: cc_umul(x: y, y: rm), signed: false)
-farkas.lsrk	111	1	v.bad	false	refused	6	if v.bad: return 4294967295
-farkas.lsrk	112	1	not cv_zero(v)	false	refused	5	if not cv_zero(v):
-farkas.lsrk	114	1	last==0	false	refused	5	if last==0: head=p
-farkas.lsrk	134	1	rhs.bad	false	refused	6	if rhs.bad: return 0
-farkas.lsrk	149	1	i==1	true	refused	6	if i==1: x=cv_abs(x)
-farkas.lsrk	152	1	!=	==	refused	8	if factor.hi!=0 or factor.lo>1:
-farkas.lsrk	154	1	<	<=	refused	0	for i in 1..<3:
-farkas.lsrk	156	1	and	or	refused	65	while p!=0 and h[2]==0:
-farkas.lsrk	165	1	>=	>	refused	10	return h[row+1]==0 and x.hi>=cv_SIGN
-farkas.lsrk	172	1	==	!=	refused	7	while it!=0 and h[2]==0:
-farkas.lsrk	172	1	and	or	refused	6	while it!=0 and h[2]==0:
-farkas.lsrk	175	1	!=	==	refused	6	if h[2]!=0: return 0
-farkas.lsrk	175	1	h[2]!=0	true	refused	6	if h[2]!=0: return 0
-farkas.lsrk	177	1	cc_impossible(h:, row:)	true	refused	12	if cc_impossible(h:, row:): return h[row+2]
-farkas.lsrk	182	1	and	or	SURVIVED	14	while rows!=0 and h[2]==0:
-farkas.lsrk	182	1	rows!=0 and h[2]==0	false	refused	6	while rows!=0 and h[2]==0:
-farkas.lsrk	182	1	!=	==	refused	6	while rows!=0 and h[2]==0:
-farkas.lsrk	187	1	terms!=0 and (key==0 or cc_less(h:, a: h[terms], b: key))	true	refused	7	if terms!=0 and (key==0 or cc_less(h:, a: h[terms], b: key)): key=h[terms]
-farkas.lsrk	189	1	key==0	false	refused	6	if key==0: return 0
-farkas.lsrk	198	1	not	(removed)	refused	7	if terms==0 or not cc_eq(h:, a: h[terms], b: key):
-farkas.lsrk	198	1	or	and	refused	6	if terms==0 or not cc_eq(h:, a: h[terms], b: key):
-farkas.lsrk	212	1	and	or	refused	7	while q!=0 and h[2]==0:
-farkas.lsrk	236	1	and	or	refused	10	if not done and not cut and as_u64(i)>=budget:
-farkas.lsrk	236	1	not done and not cut and as_u64(i)>=budget	true	refused	6	if not done and not cut and as_u64(i)>=budget:
-farkas.lsrk	246	1	and	or	refused	6	if (done or as_u64(i)>=budget) and size!=1: continue
-farkas.lsrk	246	1	(done or as_u64(i)>=budget) and size!=1	false	refused	6	if (done or as_u64(i)>=budget) and size!=1: continue
-farkas.lsrk	252	1	h[2]!=0	false	SURVIVED	12	if h[2]!=0: return 0
-farkas.lsrk	255	1	!=	==	refused	9	if size==1 and terms!=0: h[st+1]=cc_pair(edit h:, a: row, b: h[st+1])
-farkas.lsrk	271	1	h[2]!=0	false	SURVIVED	22	if h[2]!=0: return 4294967295
+farkas.lsrk	20	1	false	true	refused	5	return cv_Wide(hi: cc_u64(h:, a: a+2),lo: cc_u64(h:, a:),bad: false)
+farkas.lsrk	24	1	h[5]==0	true	refused	5	if h[5]==0:
+farkas.lsrk	32	1	x.hi==0 and y.hi==0	true	refused	8	if x.hi==0 and y.hi==0:
+farkas.lsrk	47	1	remainder	false	refused	4	if remainder: return r
+farkas.lsrk	54	1	not cv_zero(b)	false	refused	4	while not cv_zero(b):
+farkas.lsrk	67	1	(b.lo&as_u64(1))!=0	false	refused	4	if (b.lo&as_u64(1))!=0: v=cv_plus(l: v, r: a, signed: false)
+farkas.lsrk	75	1	h[2]!=0	true	refused	5	if h[2]!=0: return 0
+farkas.lsrk	89	1	(a!=0 or b!=0) and h[2]==0	false	refused	6	while (a!=0 or b!=0) and h[2]==0:
+farkas.lsrk	92	1	and	or	refused	64	if left and right:
+farkas.lsrk	93	1	weights	false	refused	4	if weights:
+farkas.lsrk	114	1	not wrap	true	refused	7	if not wrap: return 4294967295
+farkas.lsrk	114	1	not wrap	false	refused	4	if not wrap: return 4294967295
+farkas.lsrk	127	1	(x.hi^g.hi)>=cv_SIGN	false	refused	4	if (x.hi^g.hi)>=cv_SIGN: return cc_save(edit h:, x: cv_neg(q))
+farkas.lsrk	138	1	cc_min(cn)	true	refused	6	if cc_min(cn): lm=cv_neg(lm)
+farkas.lsrk	138	1	cc_min(cn)	false	SURVIVED	15	if cc_min(cn): lm=cv_neg(lm)
+farkas.lsrk	141	1	rhs.bad	true	refused	6	if rhs.bad: return 0
+farkas.lsrk	143	1	terms==4294967295	false	refused	4	if terms==4294967295: return 0
+farkas.lsrk	154	1	!=	==	refused	4	while p!=0 and h[2]==0:
+farkas.lsrk	154	1	p!=0 and h[2]==0	false	refused	4	while p!=0 and h[2]==0:
+farkas.lsrk	159	1	factor.hi!=0 or factor.lo>1	false	refused	4	if factor.hi!=0 or factor.lo>1:
+farkas.lsrk	179	1	==	!=	refused	8	while it!=0 and h[2]==0:
+farkas.lsrk	179	1	and	or	refused	5	while it!=0 and h[2]==0:
+farkas.lsrk	180	1	not cc_debit(edit h:)	false	refused	5	if not cc_debit(edit h:): return 0
+farkas.lsrk	182	1	!=	==	refused	4	if h[2]!=0: return 0
+farkas.lsrk	184	1	cc_impossible(h:, row:)	false	refused	5	if cc_impossible(h:, row:): return h[row+2]
+farkas.lsrk	194	1	terms!=0 and (key==0 or cc_less(h:, a: h[terms], b: key))	false	refused	6	if terms!=0 and (key==0 or cc_less(h:, a: h[terms], b: key)): key=h[terms]
+farkas.lsrk	194	1	==	!=	refused	5	if terms!=0 and (key==0 or cc_less(h:, a: h[terms], b: key)): key=h[terms]
+farkas.lsrk	196	1	==	!=	refused	5	if key==0: return 0
+farkas.lsrk	202	1	==	!=	refused	5	while it!=0 and h[2]==0:
+farkas.lsrk	205	1	or	and	refused	4	if terms==0 or not cc_eq(h:, a: h[terms], b: key):
+farkas.lsrk	225	1	and	or	refused	5	if row!=0 and count<128:
+farkas.lsrk	243	1	<	<=	refused	0	for i in 0..<n:
+farkas.lsrk	248	1	true	false	refused	4	cut=true
+farkas.lsrk	254	1	(done or as_u64(i)>=budget) and size!=1	false	refused	8	if (done or as_u64(i)>=budget) and size!=1: continue
+farkas.lsrk	260	1	h[2]!=0	true	refused	8	if h[2]!=0: return 0
+farkas.lsrk	260	1	h[2]!=0	false	SURVIVED	22	if h[2]!=0: return 0
+farkas.lsrk	264	1	>=	>	refused	8	if done or as_u64(i)>=budget: continue
+farkas.lsrk	272	1	<	<=	refused	0	for i in 0..<4:
+farkas.lsrk	289	1	h[2]==0	true	SURVIVED	16	if h[2]==0: bounds=cc_infer(edit h:, st:, name:)
+farkas.lsrk	290	1	!=	==	refused	7	if h[2]!=0: return 4294967295

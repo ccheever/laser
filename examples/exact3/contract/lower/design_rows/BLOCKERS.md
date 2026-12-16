@@ -269,3 +269,52 @@ boundary above remains open.
   parent lower trace contains cl_rows_ask. The retained-query probe
   also exercised the catalog build and lookup, including skipped
   calls and replaced answers for all three entries.
+
+## Second independent review
+
+### Friction
+
+* The new refusal test initially used `var out: FixedArray[u32,3]`.
+  K reported `[LSR0002] expected binding name; found out`. I named
+  it records. Holding `let empty=attrs.as_slice().take(0)` across a
+  write to attrs then produced `[LSR1003] aliasing conflict on attrs`.
+  I used a separate empty input. An empty borrow could avoid locking
+  the original array.
+* Python splitlines treated U+0085 as the end of a record. The replay,
+  sample selection and evidence count now use LF as the sole JSONL
+  delimiter. The first Wasm probe counted a literal backslash-n in
+  the export marker and stopped at `assert count`. After correcting
+  the escape it executed every selected test.
+* The first inheritance sweep hung on line 76, scanning=true after
+  dropping a row. It restarts at zero forever. A ten-second Node VM
+  limit on the same Wasm module produced ERR_SCRIPT_EXECUTION_TIMEOUT.
+  I stopped the stuck process. The replacement sweep applies that
+  guard from the start. Only mutation replays run inside the timer.
+* The control_roles sweep first reported `40 seeded, 38 refused, 0
+  timed out, 2 SURVIVED`. Lines 75 and 130 lacked a style name in
+  a non-class attribute and a ternary with no authored accent.
+  Both now have paired Rust inputs and permanent mutation probes.
+
+### Very large view projections
+
+The reviewer identified a theoretical limit in View::word and
+View::attributes. A projected byte offset of 4,294,967,296 exceeds
+the u32 ABI and id() cannot represent it. Total slice lengths for
+multiword rows also have to fit. This was not exercised at that size.
+The buffer growth helper already saturates. A complete streaming
+solution needs a persistent K session for class expansion, inherited
+accents, first-use order and coalescing across windows. Independently
+publishing warnings for each window would duplicate or reorder them.
+The confirmed rows retain the reviewer's scope and this limit remains
+open.
+
+### Retention boundaries
+
+The initial 40-fault retention sweep refused 37 faults and left three
+survivors. A reversed literal walk must reject a dangling let even if
+an unrelated string precedes it. Two different structural keys can
+collide at hash slot four in a five-slot table. The new tests compare
+both sides of each decision and the deliberate faults drop the stack
+check or change the conjunction in cl_dr_same_key. The final kind test
+at line 106 is implied by validation and earlier returns. Its proof is
+in mutation-survivors.tsv.

@@ -1,0 +1,68 @@
+{
+  "inputs": {
+    "control": "afc7aed02999046458d350b2961bf5baa155e92d68f723886b42ee3bbd46ca39",
+    "script": "db014b98335b19d9e58feffa5ee1d40534de39d417f07157b3d37af3f6e70269",
+    "faults": [
+      [
+        "oneByte",
+        "if n>=5:",
+        "if true:"
+      ],
+      [
+        "badOp",
+        "values.len<4 or (op!=10 and op!=11)",
+        "values.len<4 and (op!=10 and op!=11)"
+      ],
+      [
+        "intrinsicEnd",
+        "if tag==1 and kind<3: return 26+kind",
+        "if tag==1 and kind<=3: return 26+kind"
+      ],
+      [
+        "lastRow",
+        "if row>36:",
+        "if row>=36:"
+      ],
+      [
+        "missingNight",
+        "if night>(values.len-dark)/6: return 0",
+        "if false: return 0"
+      ],
+      [
+        "extraTiming",
+        "if n!=1: return 0",
+        "if false: return 0"
+      ]
+    ],
+    "tools": {
+      "pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
+      "compiler": "b1a3a4272cdc253a449be480cda977f6b569c0f5eb329915cf444e73744014ca",
+      "vendor": "b8e72c4289392a4f47634f158b62312812fce1cc1bfbf65b7fc606f69d22e2cb"
+    }
+  },
+  "passed": 3,
+  "wasm": [
+    "laser_test_ks_wire_header_guard",
+    "laser_test_ks_wire_last_row",
+    "laser_test_ks_wire_missing_night_and_extra_timing"
+  ],
+  "refused": [
+    "oneByte",
+    "badOp",
+    "intrinsicEnd",
+    "lastRow",
+    "missingNight",
+    "extraTiming"
+  ],
+  "commands": [
+    "$LASER test $CARGO_TARGET_DIR/ks-build/wire_boundary/control.lsrk --json",
+    "$LASER build $CARGO_TARGET_DIR/ks-build/wire_boundary/control.lsrk --release --target=wasm32 --lean -o $CARGO_TARGET_DIR/ks-build/wire_boundary/control.wasm --json",
+    "node oracle/wasm.mjs $CARGO_TARGET_DIR/ks-build/wire_boundary/control.wasm",
+    "$LASER test $CARGO_TARGET_DIR/ks-build/wire_boundary/oneByte.lsrk --json",
+    "$LASER test $CARGO_TARGET_DIR/ks-build/wire_boundary/badOp.lsrk --json",
+    "$LASER test $CARGO_TARGET_DIR/ks-build/wire_boundary/intrinsicEnd.lsrk --json",
+    "$LASER test $CARGO_TARGET_DIR/ks-build/wire_boundary/lastRow.lsrk --json",
+    "$LASER test $CARGO_TARGET_DIR/ks-build/wire_boundary/missingNight.lsrk --json",
+    "$LASER test $CARGO_TARGET_DIR/ks-build/wire_boundary/extraTiming.lsrk --json"
+  ]
+}

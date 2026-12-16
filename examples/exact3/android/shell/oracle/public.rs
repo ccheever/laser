@@ -3,7 +3,25 @@
 #![allow(dead_code, unused_imports)]
 include!(concat!(env!("ASH_ABI"), "/traced.rs"));
 use exact_android_shell as stock;
+// valid_extent is crate-private. Compile the untouched module alongside the public rlib.
+mod original_view {
+    include!(concat!(env!("RUST_TREE"), "/android/shell/src/view.rs"));
+}
 use stock::{Input, PadButtonSample, PadAxisSample};
+// Deterministic host readings make the actual clock request path portable.
+mod host {
+    pub mod time {
+        #[derive(Clone,Copy)]
+        pub enum ClockId { Realtime=1, Boottime=2, Monotonic=3 }
+        pub struct Stamp { pub tv_sec:i64, pub tv_nsec:i64 }
+        pub fn clock_gettime(clock:ClockId)->Stamp {
+            Stamp { tv_sec:0, tv_nsec:clock as i64 }
+        }
+    }
+}
+mod reference_clock {
+    include!(concat!(env!("ASH_ABI"), "/reference-clock.rs"));
+}
 mod mixed {
     use crate as ash;
     use super::{Input, PadButtonSample, PadAxisSample};
@@ -15,10 +33,11 @@ mod mixed {
     pub fn time(seconds: u64, nanos: u64) -> u64 {
         stamp_ns(seconds, nanos)
     }
+    pub fn released(pads: &PadReservations) -> bool { pads.root.pins.is_empty() && pads.root.live==[0;4] }
     pub fn max_words(pads: &PadReservations) -> usize {
-        pads.root.iter().flatten()
-            .flat_map(|dir| dir.iter().flatten())
-            .flat_map(|dir| dir.iter().flatten())
+        pads.root.iter()
+            .flat_map(|dir| dir.iter())
+            .flat_map(|dir| dir.iter())
             .map(|page| page.len()).max().unwrap_or(0)
     }
 }
@@ -28,9 +47,20 @@ include!(concat!(env!("ASH_ABI"), "/stock-clock.rs"));
 mod changed {
     mod ash {
         use crate::ffi::LaserError;
-        pub use crate::{ash_derive, ash_extent};
+        pub fn ash_extent(w:u32,h:u32)->Result<bool,LaserError>{
+            crate::ash_extent(w,h).map(|ok| !ok)
+        }
+        pub fn ash_derive(w:u32,h:u32,d:u32,rects:&[u32],dest:&mut [u32])->Result<bool,LaserError>{
+            let ok=crate::ash_derive(w,h,d,rects,dest)?;
+            // Alter every output word independently of both flag directions.
+            for (i,word) in dest.iter_mut().enumerate() { *word ^= 1 << i; }
+            Ok(if w==640 { ok } else { !ok })
+        }
         pub fn ash_union(a: u32, b: u32) -> Result<u32, LaserError> {
             crate::ash_union(a, b).map(|word| !word)
+        }
+        pub fn ash_clock_request(launch:bool,step:u32)->Result<u32,LaserError>{
+            crate::ash_clock_request(launch,step).map(|op|match op { 1=>2, 2=>3, 3=>1, _=>op })
         }
         pub fn ash_clock(real: u64, boot: u64) -> Result<u64, LaserError> {
             crate::ash_clock(real, boot).map(|word| word ^ 8)
@@ -52,9 +82,15 @@ mod changed {
     }
     include!(concat!(env!("ASH_ABI"), "/public-view.rs"));
     include!(concat!(env!("ASH_ABI"), "/public-clock.rs"));
-    include!("adapter/register.rs");
+    include!(concat!(env!("ASH_ABI"), "/public-register.rs"));
 
     pub fn verify() {
+        // Changed request cycles 1,2,3 and stamp_ns flips bit 4.
+        assert_eq!(boottime_ns(),19,"clock request discarded the boot reply");
+        assert_eq!(monotonic_ns(),17,"clock request discarded the monotonic reply");
+        let launch=LaunchClock::for_activity();
+        assert_eq!(launch.0,18u64.wrapping_sub(19)^8,"clock request discarded the launch reply");
+        assert_eq!(launch.stamps(),(launch.0.wrapping_add(19)^32,17),"clock request discarded the stamp pair");
         for (real, boot) in [(7u64, 2u64), (0, 5), (u64::MAX, 1)] {
             let clock = LaunchClock::start(|| (real, boot));
             let low = real.wrapping_sub(boot) ^ 8;
@@ -98,6 +134,62 @@ fn union(mode: &str) {
             _ => unreachable!(),
         }
     }
+}
+
+macro_rules! raw {
+    ($m:ident,$w:expr,$h:expr,$density:expr,$s:expr) => {
+        $m::RawViewFacts {
+            width_px:$w, height_px:$h, density:f32::from_bits($density),
+            status:$m::Insets($s[0]),navigation:$m::Insets($s[1]),
+            caption:$m::Insets($s[2]),cutout:$m::Insets($s[3])
+        }
+    };
+}
+macro_rules! words {
+    ($value:expr) => {
+        $value.map(|v| [v.pixels[0],v.pixels[1],v.density.to_bits(),
+            v.points[0].to_bits(),v.points[1].to_bits(),v.safe_area[0].to_bits(),
+            v.safe_area[1].to_bits(),v.safe_area[2].to_bits(),v.safe_area[3].to_bits()])
+    };
+}
+
+fn views(mode:&str) {
+    let sides=[[1,2,3,4],[8,7,6,5],[8,0,4,2],[9,1,0,5]];
+    for (w,h) in [(640,480),(8192,1),(8193,1),(1,0),(0,u32::MAX)] {
+        let expected=original_view::valid_extent([w,h]);
+        let projection=words!(raw!(stock,w,h,2f32.to_bits(),sides).derive());
+        if mode=="changed" {
+            assert_eq!(changed::valid_extent([w,h]),!expected,"valid_extent discarded the changed K result");
+            let actual=words!(raw!(changed,w,h,2f32.to_bits(),sides).derive());
+            let flag=if w==640 {projection.is_some()} else {projection.is_none()};
+            let data=projection.unwrap_or_default();
+            assert_eq!(actual.is_some(),flag,"derive discarded the changed K flag");
+            assert_eq!(actual,flag.then(||std::array::from_fn(|i|data[i]^(1<<i))),
+                       "derive discarded the changed K words");
+        } else {
+            assert_eq!(mixed::valid_extent([w,h]),expected);
+            assert_eq!(words!(raw!(mixed,w,h,2f32.to_bits(),sides).derive()),projection);
+        }
+    }
+}
+
+// Compare the actual adapters as well as the direct ABI exercise in generated.rs.
+fn generated_views() {
+    let mut seed=0x79b3f125u32;
+    let mut next=|| {seed^=seed<<13; seed^=seed>>17; seed^=seed<<5;seed};
+    let mut count=0;
+    for i in 0..1_000_000 {
+        let d=[0,0x80000000,0x7f800000,0xff800000,0x7fc00001,1,0x00800000,0x7f7fffff]
+            .get(i).copied().unwrap_or_else(&mut next);
+        let (w,h)=if i<8 {(640,480)} else if i%32==0 {(next(),next())} else {(next()%9000,next()%9000)};
+        let s:[[u32;4];4]=std::array::from_fn(|_|std::array::from_fn(|_|next()));
+        let source=raw!(stock,w,h,d,s);
+        assert_eq!(words!(source.derive()),words!(raw!(mixed,w,h,d,s).derive()),"projection {i} bits={d:#x} {source:?}");
+        assert_eq!(original_view::valid_extent([w,h]),mixed::valid_extent([w,h]),"extent {i} {w} {h}");
+        assert_eq!(stock::Insets(s[0]).union(stock::Insets(s[1])).0,mixed::Insets(s[0]).union(mixed::Insets(s[1])).0,"union {i} {s:?}");
+        count+=1;
+    }
+    println!("views {count}");
 }
 
 fn clock_debug() {
@@ -180,10 +272,23 @@ fn boundaries() {
     assert_eq!(reference.count(), pads.count());
     assert_eq!(reference.admit(release,0),pads.admit(release,0));
     assert_eq!(reference.count(),pads.count());
+    let snapshot=pads.clone();
+    let expected:Vec<_>=reference.devices().collect();
+    for &device in expected.iter().rev() {
+        assert_eq!(reference.remove(device),pads.remove(device));
+        assert!(reference.devices().eq(pads.devices()));
+        assert_eq!(reference.count(),pads.count());
+    }
+    assert!(snapshot.devices().eq(expected));
+    assert_eq!(mixed::max_words(&pads),0);
+    assert!(mixed::released(&pads));
+    assert!(pads.admit(button(i32::MAX,true),3));
+    assert_eq!(pads.devices().collect::<Vec<_>>(),[i32::MAX]);
 }
 fn main() {
     let mode = std::env::args().nth(1).unwrap();
     union(&mode);
+    if mode!="bypass" {views(&mode);}
     if mode == "changed" {
         std::panic::set_hook(Box::new(|info| {
             if info.payload().is::<String>() { eprintln!("{info}"); }
@@ -191,6 +296,10 @@ fn main() {
         return changed::verify();
     }
     if mode != "public" { return; }
+    generated_views();
+    assert_eq!(mixed::boottime_ns(),reference_clock::boottime_ns());
+    assert_eq!(mixed::monotonic_ns(),reference_clock::monotonic_ns());
+    assert_eq!(mixed::LaunchClock::for_activity().stamps(),reference_clock::LaunchClock::for_activity().stamps());
     clock_debug();
     let hook=std::panic::take_hook();
     std::panic::set_hook(Box::new(|info| { if info.payload().is::<String>() { eprintln!("{info}"); } }));

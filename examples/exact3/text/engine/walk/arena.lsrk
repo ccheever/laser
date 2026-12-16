@@ -1,0 +1,50 @@
+// In-K consumer for the lead's arena join. The ABI consumer hands each
+// range to its closure directly. This consumer keeps rows across visits.
+from "visitor.lsrk" import TeWalkVisit, TeVisitedRange, te_walk_open, te_visit_line
+from "prepared_refs.lsrk" import TeCoreLease, te_core_acquire, te_core_drop
+from "columns.lsrk" import TeCellColumn, te_column_find
+from "flow.lsrk" import TeFlowSlot, te_slots_at
+from "breaks.lsrk" import TeBreakEntry
+
+fn te_walk_collect(edit visit: TeWalkVisit, edit rows: Arena[TeVisitedRange], edit lines: Arena[TeLineRange], edit height: i32, line: TeLineRange, exact: bool) -> bool:
+	let id=lines.len
+	if visit.mode==1:
+		if not lines.push(line): return false
+	if not te_visit_line(edit walk: visit, edit rows:, id:, start: line.cell_start, next: line.next, used: line.used, exact:):
+		if visit.mode==1: lines.pop()
+		return false
+	height=lu_add(a: height, b: line.height)
+	return true
+
+// Read one request under a short-lived core loan. The prepared owner
+// supplies parallel column and flow projections for the same epoch.
+fn te_walk_read_tables(j: TeWalkJob, h: TeWalkInput, line: TeLineRange, slots: Arena[TeFlowSlot], columns: Arena[TeCellColumn], breaks: Arena[TeBreakEntry], edit r: TeWalkReply) -> bool:
+	if j.phase==TE_WALK_OFFSET or j.phase==TE_WALK_NEWLINE:
+		r.a=h.bytes
+		if j.cell<h.cells: r.a=te_slots_at(rows: slots, index: j.cell).byte
+		return true
+	if j.phase==TE_WALK_HINT or j.phase==TE_WALK_SEARCH:
+		if j.index>=breaks.len: return false
+		r.a=breaks.at(j.index).byte
+		if j.index>0: r.b=breaks.at(j.index-1).byte
+		return true
+	if j.phase==TE_WALK_SOURCE:
+		if j.cell<=j.start or j.cell>columns.len: return false
+		let first=columns.at(j.start)
+		r.a=first.byte
+		r.b=first.source_start
+		r.c=columns.at(j.cell-1).source_end
+		return true
+	if j.phase==TE_WALK_INDEX:
+		r.a=te_column_find(rows: columns, byte: as_u64(line.byte_start))
+		r.b=te_column_find(rows: columns, byte: as_u64(line.byte_end))
+		return true
+	return false
+
+fn te_walk_read_core(edit cores: Arena[TeCoreLease], slot, core: u32, j: TeWalkJob, h: TeWalkInput, line: TeLineRange, slots: Arena[TeFlowSlot], columns: Arena[TeCellColumn], breaks: Arena[TeBreakEntry], edit r: TeWalkReply) -> bool:
+	if slots.len!=h.cells or columns.len!=h.cells or breaks.len!=h.breaks: return false
+	let loan=te_core_acquire(edit rows: cores, slot:)
+	if loan==0xffffffff: return false
+	let ready=loan==core and te_walk_read_tables(j:, h:, line:, slots:, columns:, breaks:, edit r:)
+	let released=te_core_drop(edit rows: cores, slot:, owner: false)
+	return ready and released==1

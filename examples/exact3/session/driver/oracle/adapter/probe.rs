@@ -3,6 +3,7 @@
 #[path = "probes.rs"]
 mod k;
 use std::sync::atomic::{AtomicUsize, Ordering};
+static FLOW: AtomicUsize = AtomicUsize::new(0);
 static SKIP: AtomicUsize = AtomicUsize::new(0);
 static REPLACE: AtomicUsize = AtomicUsize::new(0);
 static CHALLENGE: AtomicUsize = AtomicUsize::new(0);
@@ -10,6 +11,10 @@ static REACHED: AtomicUsize = AtomicUsize::new(0);
 
 fn check() -> Result<(), k::LaserError> {
     let mut dst = [0; 96];
+    assert_eq!(
+        k::ses_driver_window(&mut Default::default(), &mut Default::default(), &[3], true)?,
+        13
+    );
     assert_eq!(k::ses_driver_source(&[1, 11], 0)?, 2);
     let mut stream = k::SesDriverStream::default();
     assert!(k::ses_driver_chunk(
@@ -51,7 +56,21 @@ fn check() -> Result<(), k::LaserError> {
     assert_eq!((event.op, event.clock), (8, 99f64.to_bits()));
     assert!(k::ses_driver_replied(&mut event, true, 0)?);
     assert_eq!(event.op, 9);
-    assert_eq!(k::ses_driver_grow(0x80000000)?, u32::MAX);
+    assert_eq!(k::ses_driver_empty(false, 0)?, 32);
+    assert_eq!(k::ses_driver_order(b"a", b"B", true)?, -1);
+    assert_eq!(k::ses_driver_scalars("éa".as_bytes())?, 2);
+    assert_eq!(
+        k::ses_driver_pick(&mut Default::default(), 3, 3, false, true, true, false, 0)?,
+        1
+    );
+    assert_eq!(
+        k::ses_driver_row(&mut Default::default(), b"a", 0, true, b"b", &mut [0])?,
+        1
+    );
+    assert_eq!(
+        k::ses_driver_decimal(&mut Default::default(), b"+1", true, &mut [0; 824])?,
+        5
+    );
     assert_eq!(k::ses_settle(b"outstanding", &[11])?, (30000u64 << 32) + 1);
     assert!(k::ses_driver_hintable(0, b"found no control")?);
     let mut names = k::SesDriverNames::default();

@@ -1,0 +1,97 @@
+from "types.lsrk" import AhRequest, AhCompletion, AhProgress
+
+// A boot job lends eight words until terminal success (14) or failure
+// (15). Keep opaque handles at the call site. The generation distinguishes
+// retries, the ticket distinguishes effects within a single attempt.
+const AH_WN_BOOT: u32=4
+const AH_WN_INSTALL: u32=5
+const AH_WN_CARRIER: u32=6
+const AH_WN_INSETS: u32=7
+const AH_WN_OPEN: u32=8
+const AH_WN_KEPT: u32=9
+const AH_WN_RESTORE: u32=10
+const AH_WN_TRANSFER: u32=11
+const AH_WN_PUMP: u32=12
+const AH_WN_RELEASE: u32=13
+const AH_WN_READY: u32=14
+const AH_WN_FAILED: u32=15
+
+fn ah_wn_request(s: Slice[u64]) -> AhRequest:
+	return AhRequest(session:s[0],generation:as_u32(s[1]),ticket:s[2],op:as_u32(s[3]),handle:s[0],flags:as_u32(s[4]),start:0,count:0)
+
+fn ah_wn_matches(r: AhRequest,c: AhCompletion) -> bool:
+	return r.session==c.session and r.generation==c.generation and r.ticket==c.ticket and r.op==c.op
+
+@export_abi
+pub fn ah_window_new_in_app(edit s: Slice[u64],id: u64,generation,tag: u32,primary,rooted: bool,x: Slice[u64]) -> u32:
+	if s.len<8 or x.len<4: return 0
+	let hook=ah_window_hook_begin(tag:,primary:,rooted:)
+	if hook==0 or s[3]!=0: return 0
+	s[0]=id
+	s[1]=as_u64(generation)
+	s[2]=1
+	s[3]=as_u64(ah_app_register(op:3))
+	s[4]=as_u64(ah_window_actions(op:1,x:))
+	s[5]=as_u64(hook)
+	s[6]=0
+	s[7]=0
+	return as_u32(s[3])
+
+fn ah_wn_installed(edit s: Slice[u64],reply: u32) -> u32:
+	let accepted=ah_window_hook_complete(request:as_u32(s[5]),reply:)
+	if accepted==0: return AH_WN_RELEASE
+	if (accepted&2)==0: s[4]=s[4]&0xfffffffffffffffb
+	return ah_app_reply(op:AH_WN_INSTALL,ok:true)
+
+fn ah_wn_open(flags: u32) -> u32:
+	if (flags&4)!=0: return AH_WN_KEPT
+	return AH_WN_OPEN
+
+fn ah_wn_advance(edit s: Slice[u64],r: AhRequest,c: AhCompletion) -> u32:
+	let op=r.op
+	if op==AH_WN_RELEASE: return AH_WN_FAILED
+	if op==AH_WN_BOOT:
+		let next=ah_app_reply(op:,ok:c.status==0)
+		if next==0: return AH_WN_FAILED
+		// The plain constructor has no host hook.
+		if (s[5]&7)==1: return ah_wn_installed(edit s:,reply:1)
+		return next
+	if c.status==5: return AH_WN_RELEASE
+	if op==AH_WN_INSTALL: return ah_wn_installed(edit s:,reply:as_u32(c.status))
+	// Insets and saved navigation are best effort. A bad saved image
+	// leaves the fresh open in place.
+	if op==AH_WN_INSETS: return ah_wn_open(flags:r.flags)
+	if op==AH_WN_RESTORE: return AH_WN_TRANSFER
+	if c.status!=0: return AH_WN_RELEASE
+	if op==AH_WN_CARRIER:
+		if (r.flags&2)!=0: return AH_WN_INSETS
+		return ah_wn_open(flags:r.flags)
+	if op==AH_WN_OPEN or op==AH_WN_KEPT:
+		if (r.flags&8)!=0: return AH_WN_RESTORE
+		return AH_WN_TRANSFER
+	if op==AH_WN_TRANSFER: return AH_WN_PUMP
+	return AH_WN_READY
+
+// A stale reply changes no words. Release acknowledges cleanup even if
+// the host reports a second failure. The first failure stays in word six.
+@export_abi
+pub fn ah_window_resume(edit s: Slice[u64],id: u64,generation: u32,ticket: u64,op: u32,status: i32) -> u32:
+	if s.len<8 or op<AH_WN_BOOT or op>AH_WN_RELEASE: return 0
+	let r=ah_wn_request(s:)
+	let c=AhCompletion(session:id,generation:,ticket:,op:,status:,handle:id,start:0,count:0)
+	if not ah_wn_matches(r:,c:): return 0
+	let next=ah_wn_advance(edit s:,r:,c:)
+	if next==AH_WN_RELEASE or (op==AH_WN_BOOT and next==AH_WN_FAILED):
+		s[6]=as_u64(op)
+		if status==5: s[7]=5
+		else: s[7]=2
+	s[2]+=1
+	s[3]=as_u64(next)
+	return next
+
+fn ah_window_progress(s: Slice[u64]) -> AhProgress:
+	if s.len<8: return AhProgress(status:1,done:0,remaining:0,needed_bytes:64)
+	var status: u32=4
+	if s[3]==14: status=0
+	if s[3]==15: status=as_u32(s[7])
+	return AhProgress(status:,done:as_u32(s[2])-1,remaining:as_u32(14-s[2]),needed_bytes:0)

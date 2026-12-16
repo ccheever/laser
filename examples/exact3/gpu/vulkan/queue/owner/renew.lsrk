@@ -1,0 +1,125 @@
+from "shared.lsrk" import GvError
+from "generation.lsrk" import GvGenerationState, gv_generation_next
+from "native_result.lsrk" import GvNativeOutcome, gv_native_error
+from "context.lsrk" import GvContextLease, gv_context_observe, gv_context_can_release
+from "surface.lsrk" import GvSurfaceEntry, gv_surface_find, gv_surface_store, gv_surface_install
+from "offscreen.lsrk" import GvOffscreenTarget, gv_offscreen_find, gv_offscreen_store
+from "flight.lsrk" import GvFlightEntry, gv_flight_prefix
+from "device_fault.lsrk" import GvQueuedFault, gv_device_fault_publish
+from "update_source.lsrk" import GvUpdateCallback, gv_update_source_post
+
+// end_presentations publishes faults even on timeout. A failed closure
+// keeps the unfinished suffix, workers and all chains for Drop.
+record GvQueueEnd:
+	prefix: u32
+	release: bool
+	post: bool
+	observed: bool
+
+fn gv_queue_end_generation(edit lease: GvContextLease, flights: Arena[GvFlightEntry], edit faults: Arena[GvQueuedFault], edit source: GvUpdateCallback, closure: GvNativeOutcome, joined: bool) -> GvQueueEnd:
+	facets fuel
+	var changed=false
+	for i in 0..<faults.len:
+		var fault=faults.at(i)
+		if gv_device_fault_publish(edit row: fault, through: 18446744073709551615):
+			faults[i]=fault
+			changed=true
+	var result=GvQueueEnd(prefix: gv_flight_prefix(rows: flights), release: false, post: false, observed: false)
+	if changed: result.post=gv_update_source_post(edit row: source)
+	if closure.error.kind!=2: return result
+	result.observed=gv_context_observe(edit row: lease, result: closure.error.native)
+	result.release=joined and gv_context_can_release(row: lease) and closure.error.native==0
+	return result
+
+// A fresh candidate has no retiring swapchain. Each returned chain
+// belongs to that candidate. Old chains stay with the retiring context.
+fn gv_queue_rebuild(edit candidate: Arena[GvSurfaceEntry], old: GvSurfaceEntry, chain: u32) -> bool:
+	facets fuel
+	if chain==4294967295: return false
+	var row=old
+	row.chain=4294967295
+	row.retired=4294967295
+	row.status=0
+	if not gv_surface_install(edit row:, chain:): return false
+	return gv_surface_store(edit rows: candidate, item: row)
+
+// Generation, lost, close and open results, surface and offscreen counts,
+// cause, attempted rebuilds, lost candidate, attached count. Per surface:
+// view, raw rebuild result, former chain, candidate chain, active chain.
+// Follow with offscreen view IDs and space for the attempted view order.
+@export_abi
+pub fn gv_queue_renew(edit q: Slice[u64]) -> u32:
+	facets fuel
+	if q.len<10: return 3
+	if q[0]==0 or q[0]>4294967295 or q[1]>1 or q[2]>4294967295 or q[3]>4294967295: return 4
+	if q[4]>as_u64((q.len-10)/6): return 3
+	let n=as_u32(q[4])
+	if q[5]>as_u64(q.len-10-6*n): return 3
+	let m=as_u32(q[5])
+	let start=10+5*n
+	var state=GvGenerationState(session: 0, generation: as_u32(q[0]), context: 0, surfaces: 0, pending: 0, reason_start: 0, reason_count: 0, lost: as_u32(q[1]))
+	var surfaces: Arena[GvSurfaceEntry]=arena_new(0)
+	var targets: Arena[GvOffscreenTarget]=arena_new(0)
+	var candidate: Arena[GvSurfaceEntry]=arena_new(0)
+	var attempts: Arena[u32]=arena_new(0)
+	for i in 0..<n:
+		let p=10+5*i
+		for j in 0..<4:
+			if q[p+j]>4294967295: return 4
+		let view=as_u32(q[p])
+		if gv_surface_find(rows: surfaces, view:)!=surfaces.len: return 4
+		let item=GvSurfaceEntry(view:, native: 0, width: 0, height: 0, format: 0, chain: as_u32(q[p+2]), retired: 4294967295, readback: 0, status: 0)
+		if not gv_surface_store(edit rows: surfaces, item:): return 3
+	for i in 0..<m:
+		if q[start+i]>4294967295: return 4
+		let view=as_u32(q[start+i])
+		if gv_offscreen_find(rows: targets, view:)!=targets.len: return 4
+		if gv_surface_find(rows: surfaces, view:)!=surfaces.len: return 4
+		let item=GvOffscreenTarget(view:, width: 0, height: 0, attached: 1)
+		if not gv_offscreen_store(edit rows: targets, item:): return 3
+	var cause=gv_generation_next(edit row: state)
+	var lost: u64=0
+	if cause==0:
+		if q[2]!=0: cause=3
+		else if q[3]!=0: cause=4
+	if cause==0:
+		var previous: u64=0
+		for i in 0..<n:
+			var pick=n
+			var key: u64=4294967296
+			for j in 0..<n:
+				let row=surfaces.at(j)
+				if as_u64(row.view)>=key: continue
+				if i!=0 and as_u64(row.view)<=previous: continue
+				pick=j
+				key=as_u64(row.view)
+			if pick==n: return 4
+			previous=key
+			let old=surfaces.at(pick)
+			if not attempts.push(old.view): return 3
+			let p=10+5*pick
+			if q[p+1]!=0:
+				let e=gv_native_error(kind: 2, native: as_i32(as_u32(q[p+1])), a: 0, b: 0)
+				if e.native==-4: lost=1
+				cause=5
+				break
+			if not gv_queue_rebuild(edit candidate:, old:, chain: as_u32(q[p+3])): return 4
+	for i in 0..<attempts.len:
+		q[start+m+i]=as_u64(attempts.at(i))
+	q[6]=as_u64(cause)
+	q[7]=as_u64(attempts.len)
+	q[8]=lost
+	q[9]=0
+	for i in 0..<n:
+		let old=surfaces.at(i)
+		var chain=old.chain
+		if cause==0:
+			let index=gv_surface_find(rows: candidate, view: old.view)
+			let row=candidate.at(index)
+			chain=row.chain
+		q[14+5*i]=as_u64(chain)
+	if cause!=0: return 2
+	q[0]=as_u64(state.pending)
+	q[1]=0
+	q[9]=as_u64(targets.len)
+	return 0

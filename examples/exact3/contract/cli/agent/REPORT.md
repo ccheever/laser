@@ -7,29 +7,25 @@ web tree. Rust lends initialized storage, transports declared fields and
 retries with larger buffers. The shipping Rust sources and tests stay
 unchanged. This work is experimental.
 
-## Ownership check on compiler 3214567e
+## Audit follow-up on compiler 3214567e
 
-Both source rows were already complete. The remaining row is a
-replayed Rust test. There were no partial, adapter or untouched rows
-to promote. The earlier shared-tool changes remain in K. No Rust
-logic moved in this pass.
+The audit confirmed all three rung-2 rows. Two new addNote vectors
+now reject the digest mutation the reviewer found. A test that
+changes the same guard in a scratch copy failed exactly those two
+cases on both native builds and Pilot. The unmodified writer passed.
 
-The pre-edit group comparison ran the full driver on commit 1533982b42.
-A scratch runner supplied the historical mutation verifier because
-the new kmutate executable changed the previous cache key. It checked
-each archived result, compiler pin, table, test and source against
-the previous run. All other phases ran normally. See evidence.json
-and scratch/steer2-baseline.log.
+Both normal manifest commands now check K's transaction and answer
+on every input. The million-input run saw 749,906 K digests and
+250,094 K refusals. All 1,040 in-process byte changes reached the
+caller. The vector run checked all 32 cases both ways. The two
+commands both rejected a probe-aware bypass and a Rust substitution
+after K had returned.
 
-After that run I capped the initial face and manifest digest buffer
-estimates at the binding maximum. Input offsets still require an exact
-conversion. The focused run passed 10 allocation arithmetic checks,
-five bitwise comparisons of finite JSON numbers and three conversions
-of nonfinite numbers to null. It matched 175 projection and web rows
-and 30 manifests, ran 1,000 generated faces and 1,000 manifests, and
-detected all 37 controls again. See focused.json. Per the fleet load
-guidance the full suite ran before the edits. I used focused checks
-afterward. No coverage row changed.
+The boundary step covered ten allocation checks, five finite bit
+patterns and three nonfinite conversions to null. It also exercised
+25 forced splits in the five JSON record writers and an 8,388,612-byte
+field on the production path. See AUDIT-RESPONSE.md for how to replay
+each finding and which larger inputs remain outside this evidence.
 
 ## Coverage by highest verified rung
 
@@ -50,20 +46,30 @@ The group lives in laser/examples/exact3/contract/cli/agent. From a
 lane shell with lane-env.sh sourced, run ./check.sh there for the
 comparison and ./check.sh bench for the baseline. The pinned compiler
 is 3214567e. Exact3 is fa6a2bcc, built with rustc 1.100.1. The command
-records and counts are in evidence.json.
+records and counts are in evidence.json. A read-only archive with
+a fresh work directory ran ./check.sh --group using CLI_AGENT_EVIDENCE.
+That run verified all 12 archived records with no scratch results and
+wrote scratch/audit-replay.json. The K-only build produced all 12
+static libraries and binding files with RUST_TREE and EXACT3_BASE unset.
 
 - All 12 modules built and verified with Lean. The individual checks
   approved 581 sites and retained 762 runtime checks.
-- The linked oracle matched 302 rows plus 21 web tuples. Native O3,
-  ASan/UBSan, Pilot and Wasm each passed 339 tests. Four seeded runs compared one
-  million inputs each for faces, the reader, effects and manifests.
-- All 22 bypass and transaction controls and 15 post-call substitutions were detected.
-  The 12 mutation samples rejected 455 of 475 changes with no timeouts.
+- The linked oracle matched 329 rows plus 23 web tuples. Native O3,
+  ASan/UBSan, Pilot and Wasm each passed 368 tests. Four seeded runs
+  compared one million inputs each for faces, the reader, effects and
+  manifests.
+- The check detected the original 22 bypass and transaction controls,
+  15 post-call substitutions, four new manifest faults and M5.
+- The fixed Wasm stage rejected 455 of 475 sampled changes.
+  No fault timed out.
   The other 20 have individual equivalence arguments in
-  mutation-survivors.tsv. All 12 samples were retained. The new
-  runner checked their full tables and rejected seven changes to
-  cached inputs or results. Both commands intended for future sweeps
-  passed on unchanged values and agent_manifest fixtures.
+  mutation-survivors.tsv. All five transcript families changed. New
+  samples use the fixed Wasm stage first and run the remaining arms
+  on each survivor. Reuse checks the complete staged inputs, kmutate
+  executable, command and table digest. The original three records
+  with changed imports are superseded. The archived verifier rejected
+  286 individual changes to the live inputs across the 12 modules,
+  plus altered metadata and tables. Both force switches worked.
 - All three original agent cases and all 19 exact-agent-mcp tests
   passed in both the stock and adapter runs.
 
@@ -83,17 +89,17 @@ aborted before both unsaved cases. Its output ended with
 The Cargo summaries exclude this entire binary. The other Contract
 targets reported 456 passed, nine failed and one ignored on each side.
 The five affected targets were compile_cost, llp1248_wave1, pages,
-ported and vnext. The stock notes compile took 34,870,484 instructions
-at best against the 33,762,858 ceiling. The adapter took 35,775,544.
+ported and vnext. The stock notes compile took 34,019,358 instructions
+at best against the 33,762,858 ceiling. The adapter took 34,498,865.
 Other failures include format_slate, changed wire images and omitted
 records, unsupported styles and formatting differences.
 
-The group driver ran a supplemental check after
-the two Cargo failures. It executes every depth test individually
+The group driver followed both Cargo failures with a supplemental
+check. It executes every depth test individually
 and all the other cases together. It preserves Rust's explicit 2 MiB
 stack and every ignore setting. The comparison requires every listed
 test, including the ones with Rust's “should panic” suffix. The
-full driver log is in scratch/steer2-baseline.log and the individual suite
+full driver log is in scratch/audit-check.log and the individual suite
 logs are in scratch/target/contract-check.
 
 | Suite | Passed | Failed | Ignored | Aborted |
@@ -111,17 +117,18 @@ comparison after the pinned baseline passes.
 
 ## Limits and decision
 
-Keep shipping Rust. Across 21 alternating pairs per workload, the
-face digest improved by 25.6%. The apparent 14.8% build improvement
-was within the Rust control's 19.5% variation. Web projection slowed
-by 18.3%. The integrated median was 6.0% faster with a 95% interval
-from 24.2% faster to 11.1% slower. Median integrated process peaks
-were 9.48 MiB for Rust and 9.81 MiB for K. See research.md and
-benchmark.json. Profile web conversion and digest traversal in the
-separate integrated pass.
+Keep shipping Rust. Across 21 alternating pairs per workload, K
+reduced face digest time by 23.5% and build time by 12.9%. Web
+projection took 23.0% longer. The integrated median was 4.8% faster
+with a 95% bootstrap interval of 3.1% to 7.4% faster. The 13.6%
+Rust control variation leaves that improvement unresolved. Median
+integrated process peaks were 9.58 MiB for Rust and 9.73 MiB for K.
+See research.md and benchmark.json. Profile web conversion and digest
+traversal in the separate integrated pass.
 
-Each v1 tree must fit u32 offsets in one loan. Larger trees need a
-segmented interface as described in NOTES.md. Lean replay helper
+The five JSON record writers page string and key bytes. Plan tables,
+readers, selectors and canonical digests still use contiguous u32
+loans. Larger trees need the segmented interface in NOTES.md. Lean replay helper
 loops and the Wasm arena stack restriction have local workarounds in
 the harness. The lane root BLOCKERS.md records the reproducer.
 The brief disallows reviewers and remote commands. The Astra 6.3,
@@ -131,7 +138,7 @@ Fable and Neon seats remain open.
 
 The final npm run check reported “LLP references and metadata: spawnSync
 python3 ETIMEDOUT” and “Gate exceeded its 60-second budget.” It exited 1
-in 60.06 seconds. Per the compiler team's fallback, all four commands ran
+in 60.01 seconds. Per the compiler team's fallback, all four commands ran
 separately and exited 0. The seven budgets passed, all 22 caps tests
 passed, issue format passed, and ref-check reported 337 LLP documents,
-2,371 references in 66,369 files, zero errors and zero unchecked.
+2,475 references in 74,410 files, zero errors and zero unchecked.

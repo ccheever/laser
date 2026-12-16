@@ -281,35 +281,121 @@ pub fn test_la_scene_apply_limits() -> bool:
 	return true
 
 // Each loan's request from an empty loan is its exact need, so the
-// doubling never hides a wrong stride or a wrong count.
+// doubling never hides a wrong stride or a wrong count. A warm visit
+// first reserves two page records and 1,024 pool words above the top.
 pub fn test_la_scene_request_sizes() -> bool:
 	facets fuel
+	var empty: FixedArray[u64, 97]=fixed_new()
+	let m=empty.as_slice()
 	var j=la_receipt_diff_job_new(base: 0, root: 1)
-	if la_scene_reserve(j:, stack: 0, pending: 0, heap: 0, ops: 0, consumed: 0, patched: true)!=8589934600: return false
-	if la_scene_reserve(j:, stack: 0, pending: 8, heap: 0, ops: 0, consumed: 0, patched: true)!=12884901890: return false
-	if la_scene_reserve(j:, stack: 0, pending: 8, heap: 2, ops: 0, consumed: 0, patched: true)!=4294967428: return false
-	if la_scene_reserve(j:, stack: 0, pending: 8, heap: 2, ops: 132, consumed: 0, patched: true)!=17179869188: return false
-	if la_scene_reserve(j:, stack: 4, pending: 8, heap: 2, ops: 132, consumed: 0, patched: true)!=21474836481: return false
-	if la_scene_reserve(j:, stack: 4, pending: 8, heap: 2, ops: 132, consumed: 0, patched: false)!=0: return false
+	if la_scene_reserve(j:, meta: m.take(0), pool: 0, stack: 0, pending: 0, heap: 0, ops: 0, consumed: 0, patched: true)!=8589934600: return false
+	if la_scene_reserve(j:, meta: m.take(0), pool: 0, stack: 0, pending: 8, heap: 0, ops: 0, consumed: 0, patched: true)!=12884901890: return false
+	if la_scene_reserve(j:, meta: m.take(0), pool: 0, stack: 0, pending: 8, heap: 2, ops: 0, consumed: 0, patched: true)!=25769803873: return false
+	if la_scene_reserve(j:, meta: m.take(80), pool: 0, stack: 0, pending: 8, heap: 2, ops: 0, consumed: 0, patched: true)!=25769803936: return false
+	if la_scene_reserve(j:, meta: m.take(96), pool: 0, stack: 0, pending: 8, heap: 2, ops: 0, consumed: 0, patched: true)!=25769803968: return false
+	if la_scene_reserve(j:, meta: m.take(97), pool: 0, stack: 0, pending: 8, heap: 2, ops: 0, consumed: 0, patched: true)!=30064772097: return false
+	if la_scene_reserve(j:, meta: m.take(97), pool: 1024, stack: 0, pending: 8, heap: 2, ops: 0, consumed: 0, patched: true)!=30064773120: return false
+	if la_scene_reserve(j:, meta: m.take(97), pool: 1025, stack: 0, pending: 8, heap: 2, ops: 0, consumed: 0, patched: true)!=4294967428: return false
+	if la_scene_reserve(j:, meta: m.take(97), pool: 1025, stack: 0, pending: 8, heap: 2, ops: 132, consumed: 0, patched: true)!=17179869188: return false
+	if la_scene_reserve(j:, meta: m.take(97), pool: 1025, stack: 4, pending: 8, heap: 2, ops: 132, consumed: 0, patched: true)!=21474836481: return false
+	if la_scene_reserve(j:, meta: m.take(97), pool: 1025, stack: 4, pending: 8, heap: 2, ops: 132, consumed: 0, patched: false)!=0: return false
+	var paged: FixedArray[u64, 113]=fixed_new()
+	paged[LA_PG_PAGES]=2
+	paged[LA_PG_TOP]=5000
+	let full=paged.as_slice()
+	if la_scene_reserve(j:, meta: full.take(112), pool: 1025, stack: 4, pending: 8, heap: 2, ops: 132, consumed: 0, patched: false)!=25769804000: return false
+	if la_scene_reserve(j:, meta: full, pool: 1025, stack: 4, pending: 8, heap: 2, ops: 132, consumed: 0, patched: false)!=30064777096: return false
+	if la_scene_reserve(j:, meta: full, pool: 6023, stack: 4, pending: 8, heap: 2, ops: 132, consumed: 0, patched: false)!=30064783118: return false
+	if la_scene_reserve(j:, meta: full, pool: 6024, stack: 4, pending: 8, heap: 2, ops: 132, consumed: 0, patched: false)!=0: return false
 	j.used=3
 	j.heap=5
 	j.count=7
 	j.depth=9
 	j.consumed=4
-	if la_scene_reserve(j:, stack: 0, pending: 0, heap: 0, ops: 0, consumed: 0, patched: true)!=8589934612: return false
-	if la_scene_reserve(j:, stack: 0, pending: 19, heap: 0, ops: 0, consumed: 0, patched: true)!=8589934630: return false
-	if la_scene_reserve(j:, stack: 0, pending: 20, heap: 0, ops: 0, consumed: 0, patched: true)!=12884901895: return false
-	if la_scene_reserve(j:, stack: 0, pending: 20, heap: 7, ops: 0, consumed: 0, patched: true)!=4294967582: return false
-	if la_scene_reserve(j:, stack: 0, pending: 20, heap: 7, ops: 285, consumed: 0, patched: true)!=4294967866: return false
-	if la_scene_reserve(j:, stack: 0, pending: 20, heap: 7, ops: 286, consumed: 0, patched: true)!=17179869206: return false
-	if la_scene_reserve(j:, stack: 21, pending: 20, heap: 7, ops: 286, consumed: 0, patched: true)!=17179869226: return false
-	if la_scene_reserve(j:, stack: 22, pending: 20, heap: 7, ops: 286, consumed: 0, patched: true)!=21474836485: return false
-	if la_scene_reserve(j:, stack: 22, pending: 20, heap: 7, ops: 286, consumed: 4, patched: true)!=21474836488: return false
-	if la_scene_reserve(j:, stack: 22, pending: 20, heap: 7, ops: 286, consumed: 5, patched: true)!=0: return false
+	if la_scene_reserve(j:, meta: m.take(97), pool: 1025, stack: 0, pending: 0, heap: 0, ops: 0, consumed: 0, patched: true)!=8589934612: return false
+	if la_scene_reserve(j:, meta: m.take(97), pool: 1025, stack: 0, pending: 19, heap: 0, ops: 0, consumed: 0, patched: true)!=8589934630: return false
+	if la_scene_reserve(j:, meta: m.take(97), pool: 1025, stack: 0, pending: 20, heap: 0, ops: 0, consumed: 0, patched: true)!=12884901895: return false
+	if la_scene_reserve(j:, meta: m.take(97), pool: 1025, stack: 0, pending: 20, heap: 7, ops: 0, consumed: 0, patched: true)!=4294967582: return false
+	if la_scene_reserve(j:, meta: m.take(97), pool: 1025, stack: 0, pending: 20, heap: 7, ops: 285, consumed: 0, patched: true)!=4294967866: return false
+	if la_scene_reserve(j:, meta: m.take(97), pool: 1025, stack: 0, pending: 20, heap: 7, ops: 286, consumed: 0, patched: true)!=17179869206: return false
+	if la_scene_reserve(j:, meta: m.take(97), pool: 1025, stack: 21, pending: 20, heap: 7, ops: 286, consumed: 0, patched: true)!=17179869226: return false
+	if la_scene_reserve(j:, meta: m.take(97), pool: 1025, stack: 22, pending: 20, heap: 7, ops: 286, consumed: 0, patched: true)!=21474836485: return false
+	if la_scene_reserve(j:, meta: m.take(97), pool: 1025, stack: 22, pending: 20, heap: 7, ops: 286, consumed: 4, patched: true)!=21474836488: return false
+	if la_scene_reserve(j:, meta: m.take(97), pool: 1025, stack: 22, pending: 20, heap: 7, ops: 286, consumed: 5, patched: true)!=0: return false
+	// The window holds the operations after the ones passed out. Past the
+	// cap a nonempty window passes out whole; an empty one cannot.
+	j.flushed=7
+	j.cap=132
+	if la_scene_reserve(j:, meta: m.take(97), pool: 1025, stack: 22, pending: 20, heap: 7, ops: 0, consumed: 5, patched: true)!=4294967428: return false
+	if la_scene_reserve(j:, meta: m.take(97), pool: 1025, stack: 22, pending: 20, heap: 7, ops: 132, consumed: 5, patched: true)!=0: return false
+	j.flushed=6
+	if la_scene_reserve(j:, meta: m.take(97), pool: 1025, stack: 22, pending: 20, heap: 7, ops: 132, consumed: 5, patched: true)!=34359738369: return false
+	j.flushed=2
+	j.cap=1000
+	if la_scene_reserve(j:, meta: m.take(97), pool: 1025, stack: 22, pending: 20, heap: 7, ops: 200, consumed: 5, patched: true)!=4294967696: return false
+	j.cap=300
+	if la_scene_reserve(j:, meta: m.take(97), pool: 1025, stack: 22, pending: 20, heap: 7, ops: 220, consumed: 5, patched: true)!=4294967596: return false
+	j.cap=241
+	if la_scene_reserve(j:, meta: m.take(97), pool: 1025, stack: 22, pending: 20, heap: 7, ops: 200, consumed: 5, patched: true)!=34359738373: return false
+	j.cap=242
+	if la_scene_reserve(j:, meta: m.take(97), pool: 1025, stack: 22, pending: 20, heap: 7, ops: 200, consumed: 5, patched: true)!=4294967538: return false
+	j.flushed=7
+	j.cap=131
+	if la_scene_reserve(j:, meta: m.take(97), pool: 1025, stack: 22, pending: 20, heap: 7, ops: 0, consumed: 5, patched: true)!=18446744073709551615: return false
 	j.base=LA_SCENE_NONE
-	if la_scene_reserve(j:, stack: 22, pending: 0, heap: 0, ops: 0, consumed: 5, patched: true)!=4294967472: return false
-	if la_scene_more(which: 1, size: 0, need: 4294967295)!=8589934591: return false
-	return la_scene_more(which: 3, size: 2147483647, need: 1)==17179869182
+	j.cap=4294967295
+	j.flushed=0
+	if la_scene_reserve(j:, meta: m.take(0), pool: 0, stack: 22, pending: 0, heap: 0, ops: 0, consumed: 5, patched: true)!=4294967472: return false
+	if la_scene_more(which: 1, size: 0, need: 4294967295, cap: 4294967295)!=8589934591: return false
+	if la_scene_more(which: 2, size: 0, need: 4294967296, cap: 4294967295)!=18446744073709551615: return false
+	if la_scene_more(which: 1, size: 100, need: 150, cap: 160)!=4294967456: return false
+	return la_scene_more(which: 3, size: 2147483647, need: 1, cap: 4294967295)==17179869182
+
+// A cold diff of a root and three leaves through a two-operation window
+// passes the same operations out as through an unbounded one, two at a
+// time, and the 27-word lifecycle keeps the cap and the drained count.
+pub fn test_la_scene_drain() -> bool:
+	facets fuel
+	var rows: FixedArray[u64, 104]=fixed_new()
+	var edges: FixedArray[u64, 9]=fixed_new()
+	rows[4]=3
+	for i in 0..<4:
+		rows[i*26]=as_u64(i)+4294967297
+		rows[i*26+3]=as_u64(i)*7
+	for i in 0..<3:
+		edges[i*3]=as_u64(i)+1
+		edges[i*3+1]=as_u64(i)*65537
+	var budgets: FixedArray[u64, 1]=fixed_new()
+	budgets[0]=1000
+	var counts: FixedArray[u64, 2]=fixed_new()
+	var outs: FixedArray[u64, 176]=fixed_new()
+	for run in 0..<2:
+		var s: FixedArray[u64, 27]=fixed_new()
+		s[25]=9
+		s[26]=44
+		if run==1: s[26]=4294967295
+		let _=la_scene_job(edit s: s.as_mut_slice(), cmd: 0, base: LA_SCENE_NONE, root: 0)
+		if s[25]!=0 or s[26]!=44 and run==0: return false
+		var stack: FixedArray[u64, 16]=fixed_new()
+		var meta: FixedArray[u64, 1]=fixed_new()
+		var pool: FixedArray[u64, 1]=fixed_new()
+		var pending: FixedArray[u64, 1]=fixed_new()
+		var heap: FixedArray[u64, 1]=fixed_new()
+		var ops: FixedArray[u64, 88]=fixed_new()
+		var consumed: FixedArray[u64, 1]=fixed_new()
+		var taken: FixedArray[u64, 88]=fixed_new()
+		let count=la_scene_elastic_trace(edit s: s.as_mut_slice(), rows: rows.as_slice(), edges: edges.as_slice(), budgets: budgets.as_slice(), cost: 1000, limit: 40, direct: true, edit stack: stack.as_mut_slice(), edit meta: meta.as_mut_slice(), edit pool: pool.as_mut_slice(), edit pending: pending.as_mut_slice(), edit heap: heap.as_mut_slice(), edit ops: ops.as_mut_slice(), edit consumed: consumed.as_mut_slice(), edit taken: taken.as_mut_slice())
+		if count!=4: return false
+		if run==0 and s[25]!=2: return false
+		if run==1 and s[25]!=0: return false
+		counts[run]=as_u64(count)
+		for k in 0..<88: outs[run*88+k]=taken[k]
+		if run==0:
+			// Keep moves the whole kept receipt out of the window.
+			if la_scene_job(edit s: s.as_mut_slice(), cmd: 1, base: 3, root: 0)!=0 or s[25]!=3 or s[7]!=3: return false
+	for k in 0..<88:
+		if outs[k]!=outs[88+k]: return false
+	return outs[1]==4294967297 and outs[23]==4294967298 and outs[67]==4294967300
 
 // Keys, geometry equality and stored rows, word by word.
 pub fn test_la_scene_row_words() -> bool:
@@ -456,20 +542,6 @@ pub fn test_la_scene_patch_layout() -> bool:
 	if la_layout_job_published_child(patches: table.as_slice(), node: 3, index: 0, child: 4)!=4: return false
 	if la_layout_job_published_child(patches: table.as_slice().take(0), node: 5, index: 0, child: 4)!=4: return false
 	return la_layout_job_published_child(patches: table.as_slice(), node: 5, index: 0, child: 4)==7
-
-// The directory page bound: 257 words, then 2*capacity+1 for each row,
-// where the capacity is the power of two above the low byte of its node.
-pub fn test_la_scene_page_bound() -> bool:
-	facets fuel
-	var rows: FixedArray[u64, 130]=fixed_new()
-	if la_scene_page_words(rows.as_slice().take(0))!=257: return false
-	rows[0]=21474836480
-	rows[26]=1
-	rows[52]=3
-	rows[78]=259
-	rows[104]=255
-	if la_scene_page_words(rows.as_slice().take(104))!=283: return false
-	return la_scene_page_words(rows.as_slice())==796
 
 // Fixed loans refuse at their exact capacity and accept one below it.
 pub fn test_la_scene_loan_edges() -> bool:
@@ -946,3 +1018,54 @@ pub fn test_la_scene_shortcut() -> bool:
 	if la_scene_shortcut_case(k: 2, edit ops: ops.as_mut_slice())!=1 or ops[0]!=LA_SCENE_UPDATE or ops[7]!=2: return false
 	if la_scene_shortcut_case(k: 3, edit ops: ops.as_mut_slice())!=1 or ops[0]!=LA_SCENE_UPDATE or ops[7]!=2: return false
 	return la_scene_shortcut_case(k: 4, edit ops: ops.as_mut_slice())!=LA_SCENE_NONE
+
+// A taken pending slot is reused before the high-water mark grows, so the
+// pending loan holds live waiting visits as Rust's map does, however many
+// paths a DAG gives. A 28-word state carries the free list across polls.
+pub fn test_la_scene_slot_reuse() -> bool:
+	facets fuel
+	var rows: FixedArray[u64, 156]=fixed_new()
+	rows[0]=4294967297
+	rows[26]=4294967297
+	rows[52]=4294967298
+	rows[78]=4294967299
+	rows[104]=4294967300
+	rows[130]=4294967301
+	var stack: FixedArray[u64, 4]=fixed_new()
+	var meta: FixedArray[u64, 113]=fixed_new()
+	var pool: FixedArray[u64, 2048]=fixed_new()
+	var pending: FixedArray[u64, 8]=fixed_new()
+	var heap: FixedArray[u64, 4]=fixed_new()
+	var ops: FixedArray[u64, 66]=fixed_new()
+	let r=rows.as_slice()
+	let none=rows.as_slice().take(0)
+	var j=la_receipt_diff_job_new(base: 0, root: 1)
+	let _=la_scene_unmatched(edit j:, rows: r, patches: none, edit stack: stack.as_mut_slice(), edit meta: meta.as_mut_slice(), edit pool: pool.as_mut_slice(), edit pending: pending.as_mut_slice(), edit heap: heap.as_mut_slice(), edit ops: ops.as_mut_slice(), v: la_scene_top(0), old: true)
+	if j.used!=1 or j.free!=0 or j.live!=1: return false
+	let _=la_scene_unmatched(edit j:, rows: r, patches: none, edit stack: stack.as_mut_slice(), edit meta: meta.as_mut_slice(), edit pool: pool.as_mut_slice(), edit pending: pending.as_mut_slice(), edit heap: heap.as_mut_slice(), edit ops: ops.as_mut_slice(), v: la_scene_top(1), old: false)
+	if j.used!=1 or j.free!=1 or j.live!=0 or pending[0]!=0: return false
+	let _=la_scene_unmatched(edit j:, rows: r, patches: none, edit stack: stack.as_mut_slice(), edit meta: meta.as_mut_slice(), edit pool: pool.as_mut_slice(), edit pending: pending.as_mut_slice(), edit heap: heap.as_mut_slice(), edit ops: ops.as_mut_slice(), v: la_scene_top(2), old: true)
+	if j.used!=1 or j.free!=0 or j.live!=1 or pending[0]!=1 or as_u32(pending[1])!=2: return false
+	let _=la_scene_unmatched(edit j:, rows: r, patches: none, edit stack: stack.as_mut_slice(), edit meta: meta.as_mut_slice(), edit pool: pool.as_mut_slice(), edit pending: pending.as_mut_slice(), edit heap: heap.as_mut_slice(), edit ops: ops.as_mut_slice(), v: la_scene_top(3), old: false)
+	if j.refused or j.used!=2 or j.live!=2 or pending[4]!=2 or as_u32(pending[5])!=3: return false
+	// Taking the second key frees its slot again.
+	let _=la_scene_unmatched(edit j:, rows: r, patches: none, edit stack: stack.as_mut_slice(), edit meta: meta.as_mut_slice(), edit pool: pool.as_mut_slice(), edit pending: pending.as_mut_slice(), edit heap: heap.as_mut_slice(), edit ops: ops.as_mut_slice(), v: la_scene_top(2), old: false)
+	if j.refused or j.free!=1 or j.live!=1: return false
+	// Two free slots: the later one first, then the one it links to,
+	// before the high-water mark grows.
+	let _=la_scene_unmatched(edit j:, rows: r, patches: none, edit stack: stack.as_mut_slice(), edit meta: meta.as_mut_slice(), edit pool: pool.as_mut_slice(), edit pending: pending.as_mut_slice(), edit heap: heap.as_mut_slice(), edit ops: ops.as_mut_slice(), v: la_scene_top(3), old: true)
+	if j.refused or j.free!=2 or j.live!=0 or pending[4]!=1: return false
+	j.heap=0
+	let _=la_scene_unmatched(edit j:, rows: r, patches: none, edit stack: stack.as_mut_slice(), edit meta: meta.as_mut_slice(), edit pool: pool.as_mut_slice(), edit pending: pending.as_mut_slice(), edit heap: heap.as_mut_slice(), edit ops: ops.as_mut_slice(), v: la_scene_top(4), old: true)
+	if j.refused or j.free!=1 or as_u32(pending[5])!=4: return false
+	let _=la_scene_unmatched(edit j:, rows: r, patches: none, edit stack: stack.as_mut_slice(), edit meta: meta.as_mut_slice(), edit pool: pool.as_mut_slice(), edit pending: pending.as_mut_slice(), edit heap: heap.as_mut_slice(), edit ops: ops.as_mut_slice(), v: la_scene_top(5), old: true)
+	if j.refused or j.free!=0 or j.used!=2 or j.live!=2 or as_u32(pending[1])!=5: return false
+	var s: FixedArray[u64, 28]=fixed_new()
+	s[27]=7
+	let _=la_scene_job(edit s: s.as_mut_slice(), cmd: 0, base: 0, root: 1)
+	if s[27]!=0: return false
+	s[27]=5
+	let k=la_scene_job_read(s.as_slice())
+	var short: FixedArray[u64, 27]=fixed_new()
+	let _=la_scene_job_write(edit s: short.as_mut_slice(), j: k)
+	return k.free==5 and la_scene_job_read(short.as_slice()).free==0

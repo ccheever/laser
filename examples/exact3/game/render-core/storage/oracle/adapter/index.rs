@@ -1,42 +1,41 @@
-// The K tree owns key comparison, links, rotations, slot selection and
-// release. Rust keeps the payload in place for the duration of each loan.
-struct Index<T> {
+// The generated range rows are published and retired by K. Users is
+// the mutable object lent to the unmodified records consumer.
+struct Held {
     tree: k::GDTree,
     nodes: Vec<u64>,
-    values: Vec<Option<T>>,
+    ranges: Vec<k::RcPoseRange>,
+    users: Vec<Option<Users>>,
 }
-impl<T> Default for Index<T> {
+impl Default for Held {
     fn default() -> Self {
         Self {
             tree: k::rc_index_new().unwrap(),
             nodes: Vec::new(),
-            values: Vec::new(),
+            ranges: Vec::new(),
+            users: Vec::new(),
         }
     }
 }
-impl<T> Index<T> {
-    fn locate(&self, key: u32) -> Option<usize> {
-        let at = k::rc_index_read(&self.tree, &self.nodes, key, false).unwrap();
-        (at != u64::MAX).then_some(at as u32 as usize)
-    }
-    fn get_mut(&mut self, key: u32) -> Option<&mut T> {
-        let offset = self.locate(key)?;
-        self.values[offset].as_mut()
-    }
-    fn set(&mut self, key: u32, value: T) {
-        let grant = k::rc_index_need(&self.tree).unwrap();
-        assert_ne!(grant, u64::MAX);
-        self.nodes.resize((grant >> 32) as usize, 0);
-        self.values.resize_with(grant as u32 as usize, || None);
-        self.tree = k::rc_index_edit(&self.tree, &mut self.nodes, key, true).unwrap();
-        assert_eq!(self.tree.code, 0);
-        self.values[self.tree.old as usize] = Some(value);
-    }
-    fn erase(&mut self, key: u32) {
-        self.tree = k::rc_index_edit(&self.tree, &mut self.nodes, key, false).unwrap();
-        assert_eq!(self.tree.code, 0);
-        if self.tree.found {
-            self.values[self.tree.old as usize] = None;
+impl Held {
+    fn change(&mut self, range: &k::RcPoseRange, insert: bool) {
+        if insert {
+            let grant = k::rc_index_need(&self.tree).unwrap();
+            assert_ne!(grant, u64::MAX);
+            self.nodes.resize((grant >> 32) as usize, 0);
+            self.ranges
+                .resize(grant as u32 as usize, Default::default());
+            self.users.resize_with(self.ranges.len(), || None);
         }
+        self.tree =
+            k::rc_storage_range(&self.tree, &mut self.nodes, &mut self.ranges, range, insert)
+                .unwrap();
+        assert_eq!(self.tree.code, 0);
+        if insert || self.tree.found {
+            self.users[self.tree.old as usize] = insert.then(Users::new);
+        }
+    }
+    fn named(&mut self, wanted: &k::RcPoseRange) -> Option<&mut Users> {
+        let id = k::rc_storage_named(&self.tree, &self.nodes, &mut self.ranges, wanted).unwrap();
+        self.users.get_mut(id as usize)?.as_mut()
     }
 }

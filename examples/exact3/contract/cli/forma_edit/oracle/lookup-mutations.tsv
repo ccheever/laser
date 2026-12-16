@@ -1,0 +1,41 @@
+file	line	class	was	became	result	source
+lookup.lsrk	8	1	and	or	SURVIVED	requires start<=end and end<=data.len
+lookup.lsrk	8	1	<=	<	refused	requires start<=end and end<=data.len
+lookup.lsrk	11	1	<	<=	refused	for i in start..<end:
+lookup.lsrk	13	1	c==47	false	refused	if c==47:
+lookup.lsrk	13	1	c==47	true	refused	if c==47:
+lookup.lsrk	14	1	i==start	true	refused	if i==start: written+=1
+lookup.lsrk	17	1	first	true	refused	if first:
+lookup.lsrk	17	1	first	false	refused	if first:
+lookup.lsrk	18	1	==	!=	refused	if i!=start and c==46 and (i+1==end or data[i+1]==47): continue
+lookup.lsrk	18	1	or	and	refused	if i!=start and c==46 and (i+1==end or data[i+1]==47): continue
+lookup.lsrk	18	1	i!=start and c==46 and (i+1==end or data[i+1]==47)	false	refused	if i!=start and c==46 and (i+1==end or data[i+1]==47): continue
+lookup.lsrk	18	1	i!=start and c==46 and (i+1==end or data[i+1]==47)	true	refused	if i!=start and c==46 and (i+1==end or data[i+1]==47): continue
+lookup.lsrk	18	1	==	!=	refused	if i!=start and c==46 and (i+1==end or data[i+1]==47): continue
+lookup.lsrk	18	1	and	or	refused	if i!=start and c==46 and (i+1==end or data[i+1]==47): continue
+lookup.lsrk	18	1	!=	==	refused	if i!=start and c==46 and (i+1==end or data[i+1]==47): continue
+lookup.lsrk	19	1	!=	==	refused	if written>start and data[written-1]!=47:
+lookup.lsrk	19	1	>	>=	refused	if written>start and data[written-1]!=47:
+lookup.lsrk	19	1	and	or	refused	if written>start and data[written-1]!=47:
+lookup.lsrk	22	1	false	true	refused	first=false
+lookup.lsrk	35	1	rows.len%3!=0 or insert>count	true	refused	if rows.len%3!=0 or insert>count: return -2
+lookup.lsrk	35	1	>	>=	refused	if rows.len%3!=0 or insert>count: return -2
+lookup.lsrk	35	1	!=	==	refused	if rows.len%3!=0 or insert>count: return -2
+lookup.lsrk	36	1	<	<=	refused	if dst.len<count or slots.len%2!=0 or slots.len/2<insert: return -1
+lookup.lsrk	36	1	or	and	refused	if dst.len<count or slots.len%2!=0 or slots.len/2<insert: return -1
+lookup.lsrk	36	1	dst.len<count or slots.len%2!=0 or slots.len/2<insert	true	refused	if dst.len<count or slots.len%2!=0 or slots.len/2<insert: return -1
+lookup.lsrk	36	1	<	<=	refused	if dst.len<count or slots.len%2!=0 or slots.len/2<insert: return -1
+lookup.lsrk	43	1	or	and	refused	if start<previous or end<start or end>data.len: return -2
+lookup.lsrk	43	1	<	<=	refused	if start<previous or end<start or end>data.len: return -2
+lookup.lsrk	43	1	<	<=	refused	if start<previous or end<start or end>data.len: return -2
+lookup.lsrk	43	1	start<previous or end<start or end>data.len	true	refused	if start<previous or end<start or end>data.len: return -2
+lookup.lsrk	43	1	start<previous or end<start or end>data.len	false	refused	if start<previous or end<start or end>data.len: return -2
+lookup.lsrk	43	1	or	and	refused	if start<previous or end<start or end>data.len: return -2
+lookup.lsrk	46	1	paths	true	refused	if paths: n=cli_fe_path_key(edit data:,start:,end:)
+lookup.lsrk	49	1	!=	==	refused	if prior!=0: answer=as_u32(prior)
+lookup.lsrk	49	1	prior!=0	false	refused	if prior!=0: answer=as_u32(prior)
+lookup.lsrk	49	1	prior!=0	true	refused	if prior!=0: answer=as_u32(prior)
+lookup.lsrk	50	1	i<insert and (last or prior==0)	true	refused	if i<insert and (last or prior==0):
+lookup.lsrk	50	1	i<insert and (last or prior==0)	false	refused	if i<insert and (last or prior==0):
+lookup.lsrk	50	1	and	or	refused	if i<insert and (last or prior==0):
+lookup.lsrk	50	1	or	and	refused	if i<insert and (last or prior==0):

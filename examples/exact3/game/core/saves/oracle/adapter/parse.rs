@@ -1,6 +1,6 @@
     fn head(r: &mut Reader<'a>) -> Result<(u32, Identity), LoadError> {
         let src = r.rest();
-        let h = crate::ks::gc_saves_head(&src[..src.len().min(28)]).unwrap();
+        let h = crate::ks::gc_saves_identify(&src[..src.len().min(28)]).unwrap();
         match h.code {
             0 => { r.take(28)?; Ok((h.version, Identity {logic:h.logic, content:h.content})) },
             1 => Err(LoadError::NotASave),
@@ -84,7 +84,7 @@
             _ => unreachable!(),
         }
         let blob = |at:u32| -> &'a [u8] {
-            Reader::new(&bytes[at as usize..]).bytes().unwrap()
+            section_loan(&mut Reader::new(&bytes[at as usize..])).unwrap()
         };
         let mut entries = Vec::new();
         let mut values = Vec::new();
@@ -117,7 +117,7 @@
         let resources = if p.columns==0 {std::mem::take(&mut entries)} else {entries.split_off(p.columns as usize)};
         let resource_values = if p.columns==0 {std::mem::take(&mut values)} else {values.split_off(p.columns as usize)};
         Ok(Parsed {
-            catalog:p, content_slots:found, version:p.version, identity:Identity {logic:p.logic,content:p.content},
+            catalog:p, directory, content_slots:found, version:p.version, identity:Identity {logic:p.logic,content:p.content},
             hz:p.hz, args_shape:Shape::decode(&mut Reader::new(&bytes[40..p.shape_end as usize]))?,
             columns:entries, resources, tick:p.tick, seed:p.seed, args:blob(p.args),
             content_args:blob(p.content_args), allocator:blob(p.allocator), column_rows:values,

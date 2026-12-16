@@ -1,0 +1,19 @@
+// Feed every file in source-map order into a fresh compilation.
+// The root entry and optional staged design remain borrowed until
+// the compiler returns the plan and map or one error. The upper
+// word of a source request is the zero-based file index.
+@export_abi
+pub fn ses_edit_before(count, sent, previous: u32, design, failed: bool) -> u64:
+	if sent>count: return 0
+	if previous==3:
+		if sent!=count: return 0
+		if failed: return 5
+		return 4
+	if failed: return 0
+	if previous==2:
+		if sent!=count or not design: return 0
+		return 3
+	if previous>1 or (sent==0)!=(previous==0): return 0
+	if sent<count: return (as_u64(sent)<<32)|1
+	if design: return 2
+	return 3

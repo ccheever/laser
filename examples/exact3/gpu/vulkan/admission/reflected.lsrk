@@ -1,0 +1,51 @@
+from "validation_view.lsrk" import GvReflectedBinding
+
+// A set or reflection entry lends a span, including empty spans. Keep
+// its absolute cursor across calls and compact only the consumed prefix.
+// Header: mode, pinned/owner generations, count, next, supplied offset,
+// chunk generation, owner error, sticky error, later spans.
+@export_abi
+pub fn gv_admission_reflected(edit q: Slice[u64]) -> u32:
+	facets fuel
+	if q.len<10 or (q.len-10)%6!=0 or q[0]>1: return 254
+	if q[8]!=0: return 255
+	let invalid: u32=4294967295
+	let gen=as_u32(q[1])
+	let span=GvDescriptorView(generation: as_u32(q[2]), bindings: 0, binding_count: as_u32(q[3]), mips: 0, mip_count: 0, minimums: 0, minimum_count: 0, error: as_u32(q[7]))
+	var table=gv_view_open(generation: gen, start: 0, count: 1, capacity: 1, invalid:)
+	let issue=gv_view_read(edit cursor: table, generation: span.generation, index: 0, error: span.error, invalid:)
+	if issue!=0:
+		q[8]=as_u64(issue)
+		return 255
+	var cursor=gv_view_open(generation: gen, start: span.bindings, count: span.binding_count, capacity: as_u32(q[3]), invalid:)
+	let n=(q.len-10)/6
+	cursor.next=as_u32(q[4])
+	if cursor.next>cursor.end or (n==0 and cursor.next!=cursor.end): return 254
+	for i in 0..<n:
+		let at=10+6*i
+		let row=GvReflectedBinding(group: as_u32(q[at]), binding: as_u32(q[at+1]), visibility: as_u32(q[at+2]), kind: as_u32(q[at+3]), min_bytes: q[at+4], error: as_u32(q[at+5]))
+		let e=gv_view_read(edit cursor:, generation: as_u32(q[6]), index: as_u32(q[5])+%i, error: row.error, invalid:)
+		if e!=0:
+			q[8]=as_u64(e)
+			return 255
+		q[4]=as_u64(cursor.next)
+		if q[0]==0:
+			q[10+2*i]=as_u64(row.kind)
+			q[11+2*i]=as_u64(row.visibility)
+		else:
+			let m=GvMinimum(group: row.group, binding: row.binding, bytes: row.min_bytes)
+			q[10+3*i]=as_u64(m.group)
+			q[11+3*i]=as_u64(m.binding)
+			q[12+3*i]=m.bytes
+	if cursor.next<cursor.end or q[9]!=0: return 1
+	return 2
+
+// Combine equal-height runs as pages arrive. At end of input drain
+// the stack. Zero denotes the missing left run.
+@export_abi
+pub fn gv_admission_runs(edit q: Slice[u64]) -> u32:
+	if q.len!=3 or q[1]==0: return 254
+	if q[0]==0 or (q[2]==0 and q[0]!=q[1]): return 2
+	if q[0]>18446744073709551615-q[1]: return 254
+	q[1]+=q[0]
+	return 1

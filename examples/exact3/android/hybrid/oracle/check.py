@@ -52,8 +52,14 @@ def assignments():
     assert seen == files.keys()
     counts = {}
     totals = {}
-    for group in combined.groups():
-        folder = ROOT if group == "lead" else ROOT / group
+    landed = combined.groups()
+    expected = {ROOT / group / "coverage.csv" for group in landed}
+    actual = set(ROOT.glob("*/coverage.csv"))
+    if (ROOT / "coverage.csv").is_file():
+        actual.add(ROOT / "coverage.csv")
+    assert expected == actual, expected.symmetric_difference(actual)
+    for group in landed:
+        folder = ROOT / group
         with (folder / "coverage.csv").open() as fp:
             owned = list(csv.DictReader(fp))
         assert sorted(row["rust_path"] for row in owned) == sorted(groups[group]), group

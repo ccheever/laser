@@ -1,0 +1,11 @@
+from "row_query.lsrk" import cl_rows_request
+
+// The budget case has 102 reached rows. Empty after means no judgement
+// has been supplied. A failure then requests the lazy prior design.
+pub fn test_cli_fe_budget_requests() -> bool:
+	var after: FixedArray[u32,102]=fixed_new()
+	if cl_rows_request(first: false,stale: false,reached: 102,after: after.as_slice().take(0))!=1: return false
+	for i in 0..<102: after[i]=4294967295
+	if cl_rows_request(first: false,stale: false,reached: 102,after: after.as_slice())!=0: return false
+	after[101]=0
+	return cl_rows_request(first: false,stale: false,reached: 102,after: after.as_slice())==2

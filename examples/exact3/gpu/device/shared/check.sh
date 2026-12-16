@@ -14,5 +14,22 @@ export K_PIN="$(git -C "$(dirname "$LASER")" rev-parse HEAD 2>/dev/null || print
 [[ "$K_PIN" =~ ^[0-9a-f]{40}$ ]]
 cd "$(dirname "$0")"
 T="$CARGO_TARGET_DIR/device-shared"
-CARGO_TARGET_DIR="$T" cargo build --offline --locked --release --lib --manifest-path "$RUST_TREE/gpu/device/Cargo.toml"
-python3 check.py "$T/release/libexact_gpu_device.rlib" "$T/release/deps"
+# The committed pushes are what the committed generator writes.
+python3 gen_commands.py --check command.lsrk
+# Cargo's JSON messages name the rlib and each dependency's directory;
+# the layout under the target directory differs between cargo versions.
+mapfile -t A < <(CARGO_TARGET_DIR="$T" cargo build --offline --locked --release --lib \
+  --manifest-path "$RUST_TREE/gpu/device/Cargo.toml" --message-format=json | python3 -c '
+import json, os, sys
+rlib, deps = None, []
+for line in sys.stdin:
+    m = json.loads(line)
+    if m.get("reason") != "compiler-artifact": continue
+    for f in m["filenames"]:
+        if not f.endswith(".rlib"): continue
+        if m["target"]["name"] == "exact_gpu_device": rlib = f
+        elif os.path.dirname(f) not in deps: deps.append(os.path.dirname(f))
+assert rlib, "cargo named no exact_gpu_device rlib"
+print(rlib, *deps, sep="\n")')
+[[ ${#A[@]} -ge 1 && -f "${A[0]}" ]]
+python3 check.py "${A[@]}"

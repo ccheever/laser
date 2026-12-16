@@ -119,46 +119,46 @@ cause.lsrk	80	1	<=	<	refused	7	if family==4 and kind<=8:
 cause.lsrk	80	1	==	!=	refused	7	if family==4 and kind<=8:
 cause.lsrk	80	1	family==4 and kind<=8	false	refused	12	if family==4 and kind<=8:
 cause.lsrk	82	1	kind<=3 or kind==6	false	refused	14	if kind<=3 or kind==6: d.slots=0x21
-codec.lsrk	9	1	gr_binary_gate(as_u64(src.len))!=0	true	refused	16	if gr_binary_gate(as_u64(src.len))!=0:
-codec.lsrk	13	1	<	<=	refused	14	if src.len<8: return p
-codec.lsrk	34	1	and	or	refused	9	if p.end!=src.len and not suffix:
-codec.lsrk	55	1	p.code!=0	true	refused	10	if p.code!=0: return p.code
-codec.lsrk	81	1	not required or (s.headers&bit)!=0	true	refused	33	if not required or (s.headers&bit)!=0:
-codec.lsrk	81	1	or	and	refused	10	if not required or (s.headers&bit)!=0:
-codec.lsrk	95	1	!=	==	refused	4	if s.hashed!=0: p.code=908
-codec.lsrk	98	1	s.emitted!=0	false	refused	4	if s.emitted!=0: p.code=908
-codec.lsrk	102	1	tag==30 and not required	false	refused	12	if tag==30 and not required: return p
-codec.lsrk	109	1	tag==255	true	refused	11	if tag==255: return p
-codec.lsrk	110	1	or	and	refused	7	if required or frame or (tag>=1 and tag<=13) or tag==20 or tag==30 or tag==40 or tag==41:
-codec.lsrk	110	1	==	!=	refused	4	if required or frame or (tag>=1 and tag<=13) or tag==20 or tag==30 or tag==40 or tag==41:
-codec.lsrk	129	1	n==0 and tag!=40	true	refused	13	if n==0 and tag!=40: invalid=913
-codec.lsrk	132	1	gr_event(edit r:, data: src, contacts:)!=0	true	refused	7	if gr_event(edit r:, data: src, contacts:)!=0: return frame
-codec.lsrk	133	1	!=	==	refused	10	if tag!=40 and (r.tag!=tag or r.ty<tick): invalid=914
-codec.lsrk	137	1	==	!=	refused	5	if r.pos==src.len: frame.code=invalid
-codec.lsrk	144	1	as_u64(payload.len)+7>as_u64(dst.len-pos)	true	refused	10	if as_u64(payload.len)+7>as_u64(dst.len-pos): return GD_NONE
-codec.lsrk	152	1	as_u64(parts.len)+23>as_u64(dst.len)	false	refused	9	if as_u64(parts.len)+23>as_u64(dst.len): return GD_NONE
-codec.lsrk	186	1	!=	==	refused	9	p=gr_part(s: p, tag:, required: src[at+2]!=0, length: n)
-codec.lsrk	189	1	tag==1 and n!=16	true	refused	14	if tag==1 and n!=16: return 901
-codec.lsrk	191	1	==	!=	refused	99	if tag==5 or tag==6 or (tag>=8 and tag<=11) or tag==13 or tag==20 or (tag>=23 and tag<=25):
-codec.lsrk	196	1	or	and	refused	13	if tag==20 or tag==255:
-codec.lsrk	197	1	last.recording!=0 and order==0	false	refused	13	if last.recording!=0 and order==0:
-codec.lsrk	199	1	last.hashed!=0	false	refused	3	if last.hashed!=0: anchors+=1
-codec.lsrk	204	1	(t<start or t>=end) and order==0	false	refused	19	if (t<start or t>=end) and order==0: order=918
-codec.lsrk	208	1	==	!=	refused	10	if tag==21 or tag==22 or tag==40 or (tag>=256 and tag<=511):
-codec.lsrk	208	1	tag==21 or tag==22 or tag==40 or (tag>=256 and tag<=511)	true	refused	8	if tag==21 or tag==22 or tag==40 or (tag>=256 and tag<=511):
+codec.lsrk	9	1	gr_binary_gate(as_u64(src.len))!=0	false	refused	44	if gr_binary_gate(as_u64(src.len))!=0:
+codec.lsrk	13	1	<	<=	refused	4	if src.len<8: return p
+codec.lsrk	21	1	>	>=	refused	9	if p.required>1:
+codec.lsrk	40	1	n!=8	true	refused	4	if n!=8:
+codec.lsrk	40	1	!=	==	refused	9	if n!=8:
+codec.lsrk	46	1	not unchecked and src.read_u64_le(p.body)!=gr_digest(src.take(at))	false	refused	6	if not unchecked and src.read_u64_le(p.body)!=gr_digest(src.take(at)):
+codec.lsrk	56	1	<	<=	refused	8	for i in 0..<src.len:
+codec.lsrk	57	1	p.end==src.len	true	refused	6	if p.end==src.len: break
+codec.lsrk	66	1	>	>=	refused	7	if count>4294967295 or count>left/least: return 929
+codec.lsrk	81	1	!=	==	refused	17	if not required or (s.headers&bit)!=0:
+codec.lsrk	83	1	tag==12	false	refused	8	if tag==12: p.code=911
+codec.lsrk	95	1	s.hashed!=0	false	refused	11	if s.hashed!=0: p.code=908
+codec.lsrk	100	1	tag==25	true	refused	15	if tag==25: p.recording=2
+codec.lsrk	102	1	tag==30 and not required	false	refused	5	if tag==30 and not required: return p
+codec.lsrk	103	1	tag==41 and required and length==0 and s.crash==0	true	refused	16	if tag==41 and required and length==0 and s.crash==0:
+codec.lsrk	110	1	or	and	refused	8	if required or frame or (tag>=1 and tag<=13) or tag==20 or tag==30 or tag==40 or tag==41:
+codec.lsrk	110	1	or	and	refused	9	if required or frame or (tag>=1 and tag<=13) or tag==20 or tag==30 or tag==40 or tag==41:
+codec.lsrk	132	1	!=	==	refused	5	if gr_event(edit r:, data: src, contacts:)!=0: return frame
+codec.lsrk	144	1	>	>=	refused	9	if as_u64(payload.len)+7>as_u64(dst.len-pos): return GD_NONE
+codec.lsrk	166	1	!=	==	refused	4	if envelope!=0: return envelope
+codec.lsrk	189	1	tag==1 and n!=16	true	refused	5	if tag==1 and n!=16: return 901
+codec.lsrk	191	1	==	!=	refused	25	if tag==5 or tag==6 or (tag>=8 and tag<=11) or tag==13 or tag==20 or (tag>=23 and tag<=25):
+codec.lsrk	192	1	n!=8	false	refused	6	if n!=8: return 901
+codec.lsrk	192	1	n!=8	true	refused	4	if n!=8: return 901
+codec.lsrk	196	1	==	!=	refused	4	if tag==20 or tag==255:
+codec.lsrk	196	1	==	!=	refused	10	if tag==20 or tag==255:
+codec.lsrk	199	1	!=	==	refused	11	if last.hashed!=0: anchors+=1
+codec.lsrk	202	1	true	false	refused	8	if last.recording!=0 and t<=tick: unordered=true
+codec.lsrk	204	1	(t<start or t>=end) and order==0	false	refused	13	if (t<start or t>=end) and order==0: order=918
 codec.lsrk	210	1	==	!=	refused	14	if tag==40: stamp=end
-codec.lsrk	214	1	framed and ordinal>=f.ordinal and order==0	false	refused	7	if framed and ordinal>=f.ordinal and order==0: order=918
-codec.lsrk	223	1	!=	==	refused	7	if order!=0: return order
-codec.lsrk	238	1	<	<=	refused	9	if s.tag<13:
-codec.lsrk	240	1	q.tag==12 and c.saved==0	true	refused	13	if q.tag==12 and c.saved==0: q.tag=13
-codec.lsrk	244	1	s.tag==21	true	refused	13	if s.tag==21: q.frame=s.frame+1
-codec.lsrk	259	1	==	!=	refused	8	else if s.tag==30:
-codec.lsrk	263	1	q.save<c.checkpoints	true	refused	16	else if q.save<c.checkpoints:
-codec.lsrk	311	1	<	<=	refused	5	for i in 0..<n:
-codec.lsrk	318	1	first>=n	true	refused	20	if first>=n: break
-codec.lsrk	322	1	width<n-mid	true	refused	21	if width<n-mid: last=mid+width
-codec.lsrk	328	1	a<mid and b<last	true	refused	12	if a<mid and b<last:
-codec.lsrk	344	1	==	!=	refused	13	if ticks[order[i-1]]==ticks[order[i]]: q.code=910
+codec.lsrk	213	1	!=	==	refused	11	if tag!=40:
+codec.lsrk	218	1	tag==30 and not gd_match(src: payload, pat: b"EXACT3GS", at: 0)	true	refused	17	if tag==30 and not gd_match(src: payload, pat: b"EXACT3GS", at: 0): return 909
+codec.lsrk	238	1	s.tag<13	false	refused	6	if s.tag<13:
+codec.lsrk	254	1	s.tag<25 and hashed	false	refused	4	if s.tag<25 and hashed:
+codec.lsrk	259	1	==	!=	refused	16	else if s.tag==30:
+codec.lsrk	267	1	q.stage<3 and c.crashed!=0	false	refused	17	else if q.stage<3 and c.crashed!=0:
+codec.lsrk	292	1	last!=255 and not trailing	true	refused	8	if last!=255 and not trailing: return 905
+codec.lsrk	310	1	n>order.len or n>work.len	true	refused	8	if n>order.len or n>work.len: return q
+codec.lsrk	327	1	==	!=	refused	4	var take=b==last
+codec.lsrk	366	1	>	>=	refused	42	requires rows.len>0 and fields.len>=14
 encoding.lsrk	8	1	tag==4	false	refused	11	if tag==4: kind=3
 encoding.lsrk	10	1	tag==1	false	refused	5	if tag==1: result.content=gd_read(edit r:, src:, kind: 4)
 encoding.lsrk	11	1	not gd_end(edit r:, limit: src.len)	false	refused	8	if not gd_end(edit r:, limit: src.len):
@@ -639,46 +639,46 @@ search.lsrk	135	1	has_left and has_right and x==y and s.request!=16	true	refused
 search.lsrk	135	1	==	!=	refused	6	if has_left and has_right and x==y and s.request!=16:
 search.lsrk	139	1	(q.request&1)!=0	true	refused	0	if (q.request&1)!=0: q.left=s.left+1
 search.lsrk	140	1	(q.request&2)!=0	false	refused	50	if (q.request&2)!=0: q.right=s.right+1
-text.lsrk	43	1	and	or	refused	14	if name and data.len==1 and data[0]==37: return GrToken(code: 0, written: 0, at: 1)
-text.lsrk	48	1	i==data.len	true	refused	4	if i==data.len: break
-text.lsrk	60	1	>	>=	refused	15	if hi>15 or lo>15:
-text.lsrk	96	1	base_compare(a: k, b: b"chance")==0	true	refused	6	if base_compare(a: k, b: b"chance")==0: return 6
-text.lsrk	113	1	>	>=	refused	10	if base_integer(s: data, is_signed: false, edit dst: value.as_mut_slice())!=0 or value[0]>limit:
-text.lsrk	126	1	base_compare(a: kind, b: b"tick")==0	false	refused	7	if base_compare(a: kind, b: b"tick")==0:
-text.lsrk	127	1	body.len==0	false	refused	7	if body.len==0:
-text.lsrk	136	1	p.tag!=0	false	refused	13	if p.tag!=0: return gr_number(line: p, data: body, limit: 0xffffffffffffffff)
-text.lsrk	140	1	base_compare(a: kind, b: b"messages")==0	false	refused	6	else if base_compare(a: kind, b: b"messages")==0:
-text.lsrk	143	1	kind.len==0 or kind[0]!=112	true	refused	13	if kind.len==0 or kind[0]!=112:
-text.lsrk	171	1	tag==65536	true	refused	7	if tag==65536:
-text.lsrk	184	1	tag==41	false	refused	6	else if tag==41:
-text.lsrk	186	1	==	!=	refused	6	else if tag==1:
-text.lsrk	188	1	tag==2 or tag==3 or tag==7 or tag==12 or tag==30	false	refused	4	else if tag==2 or tag==3 or tag==7 or tag==12 or tag==30:
-text.lsrk	200	1	not names	false	refused	4	if not names: return 938
-text.lsrk	201	1	size>GR_MAX_CAPSULE_TEXT	true	refused	10	if size>GR_MAX_CAPSULE_TEXT: return 959
-text.lsrk	224	1	here>start	false	refused	7	if here>start:
-text.lsrk	225	1	count==2	false	refused	8	if count==2:
-text.lsrk	237	1	here==data.len	true	refused	7	if here==data.len: break
-text.lsrk	238	1	==	!=	refused	9	if count==2: pair.code=0
-text.lsrk	267	1	tag==1	false	refused	6	if tag==1: return gd_copy(edit dst:, at: pos, src: b"identity ")
-text.lsrk	267	1	tag==1	true	refused	8	if tag==1: return gd_copy(edit dst:, at: pos, src: b"identity ")
-text.lsrk	268	1	==	!=	refused	8	if tag==2: return gd_copy(edit dst:, at: pos, src: b"schema ")
-text.lsrk	272	1	==	!=	refused	7	if tag==6: return gd_copy(edit dst:, at: pos, src: b"chance ")
+text.lsrk	43	1	and	or	refused	7	if name and data.len==1 and data[0]==37: return GrToken(code: 0, written: 0, at: 1)
+text.lsrk	48	1	i==data.len	true	refused	14	if i==data.len: break
+text.lsrk	60	1	>	>=	refused	12	if hi>15 or lo>15:
+text.lsrk	96	1	base_compare(a: k, b: b"chance")==0	true	refused	11	if base_compare(a: k, b: b"chance")==0: return 6
+text.lsrk	113	1	>	>=	refused	14	if base_integer(s: data, is_signed: false, edit dst: value.as_mut_slice())!=0 or value[0]>limit:
+text.lsrk	126	1	base_compare(a: kind, b: b"tick")==0	false	refused	4	if base_compare(a: kind, b: b"tick")==0:
+text.lsrk	127	1	body.len==0	false	refused	8	if body.len==0:
+text.lsrk	136	1	p.tag!=0	false	refused	31	if p.tag!=0: return gr_number(line: p, data: body, limit: 0xffffffffffffffff)
+text.lsrk	140	1	base_compare(a: kind, b: b"messages")==0	false	refused	5	else if base_compare(a: kind, b: b"messages")==0:
+text.lsrk	143	1	kind.len==0 or kind[0]!=112	true	refused	9	if kind.len==0 or kind[0]!=112:
+text.lsrk	171	1	tag==65536	true	refused	4	if tag==65536:
+text.lsrk	184	1	tag==41	false	refused	9	else if tag==41:
+text.lsrk	186	1	==	!=	refused	4	else if tag==1:
+text.lsrk	188	1	tag==2 or tag==3 or tag==7 or tag==12 or tag==30	false	refused	9	else if tag==2 or tag==3 or tag==7 or tag==12 or tag==30:
+text.lsrk	200	1	not names	false	refused	6	if not names: return 938
+text.lsrk	201	1	size>GR_MAX_CAPSULE_TEXT	true	refused	8	if size>GR_MAX_CAPSULE_TEXT: return 959
+text.lsrk	224	1	here>start	false	refused	9	if here>start:
+text.lsrk	225	1	count==2	false	refused	10	if count==2:
+text.lsrk	237	1	here==data.len	true	refused	48	if here==data.len: break
+text.lsrk	238	1	==	!=	refused	10	if count==2: pair.code=0
+text.lsrk	267	1	tag==1	false	refused	5	if tag==1: return gd_copy(edit dst:, at: pos, src: b"identity ")
+text.lsrk	267	1	tag==1	true	refused	9	if tag==1: return gd_copy(edit dst:, at: pos, src: b"identity ")
+text.lsrk	268	1	==	!=	refused	5	if tag==2: return gd_copy(edit dst:, at: pos, src: b"schema ")
+text.lsrk	272	1	==	!=	refused	18	if tag==6: return gd_copy(edit dst:, at: pos, src: b"chance ")
 text.lsrk	276	1	==	!=	refused	11	if tag==10: return gd_copy(edit dst:, at: pos, src: b"hash-every ")
-text.lsrk	278	1	==	!=	refused	12	if tag==12: return gd_copy(edit dst:, at: pos, src: b"starting-save ")
-text.lsrk	283	1	==	!=	refused	9	if tag==65536: return gd_copy(edit dst:, at: pos, src: b"optional ")
-text.lsrk	289	1	==	!=	refused	4	if tag==25: return gd_copy(edit dst:, at: pos, src: b"chain ")
-text.lsrk	299	1	and	or	refused	25	if tag==1 and data.len!=16: q.code=901
-text.lsrk	301	1	frame and data.len<12	false	refused	7	if frame and data.len<12: q.code=901
-text.lsrk	302	1	<=	<	refused	19	let scalar=tag==5 or tag==6 or (tag>=8 and tag<=11) or tag==13 or tag==20 or (tag>=23 and tag<=25) or tag==255
-text.lsrk	305	1	tag==20	true	refused	3	if tag==20: q.tick=data.read_u64_le(0)
-text.lsrk	309	1	>=	>	refused	7	if tag>=256 and tag<=511:
-text.lsrk	313	1	or	and	refused	11	else if (tag>=1 and tag<=13) or (tag>=20 and tag<=25) or tag==255 or tag==30 or (tag==41 and not optional_crash):
-text.lsrk	343	1	scalar and tag!=20	false	refused	4	else if scalar and tag!=20:
-text.lsrk	345	1	!=	==	refused	15	else if tag!=20 and (tag!=41 or optional_crash):
-text.lsrk	347	1	pos>dst.len or dst.len-pos<2	true	refused	7	if pos>dst.len or dst.len-pos<2:
+text.lsrk	278	1	==	!=	refused	6	if tag==12: return gd_copy(edit dst:, at: pos, src: b"starting-save ")
+text.lsrk	283	1	==	!=	refused	10	if tag==65536: return gd_copy(edit dst:, at: pos, src: b"optional ")
+text.lsrk	289	1	==	!=	refused	14	if tag==25: return gd_copy(edit dst:, at: pos, src: b"chain ")
+text.lsrk	299	1	and	or	refused	10	if tag==1 and data.len!=16: q.code=901
+text.lsrk	301	1	frame and data.len<12	false	refused	18	if frame and data.len<12: q.code=901
+text.lsrk	302	1	<=	<	refused	10	let scalar=tag==5 or tag==6 or (tag>=8 and tag<=11) or tag==13 or tag==20 or (tag>=23 and tag<=25) or tag==255
+text.lsrk	305	1	tag==20	true	refused	8	if tag==20: q.tick=data.read_u64_le(0)
+text.lsrk	309	1	>=	>	refused	10	if tag>=256 and tag<=511:
+text.lsrk	313	1	or	and	refused	8	else if (tag>=1 and tag<=13) or (tag>=20 and tag<=25) or tag==255 or tag==30 or (tag==41 and not optional_crash):
+text.lsrk	343	1	scalar and tag!=20	false	refused	6	else if scalar and tag!=20:
+text.lsrk	345	1	!=	==	refused	7	else if tag!=20 and (tag!=41 or optional_crash):
+text.lsrk	347	1	pos>dst.len or dst.len-pos<2	true	refused	10	if pos>dst.len or dst.len-pos<2:
 text.lsrk	347	1	or	and	refused	11	if pos>dst.len or dst.len-pos<2:
-text.lsrk	354	1	==	!=	refused	9	if pos==GD_NONE: q.code=959
-text.lsrk	368	1	<	<=	refused	12	if line<0:
+text.lsrk	354	1	==	!=	refused	11	if pos==GD_NONE: q.code=959
+text.lsrk	368	1	<	<=	refused	6	if line<0:
 wasm.lsrk	8	1	n[0]>4294967295	true	refused	9	if n[0]>4294967295: return GD_NONE
 wasm.lsrk	13	1	base_compare(a: code, b: b"E0957")!=0	true	refused	10	if base_compare(a: code, b: b"E0957")!=0: return -1
 wasm.lsrk	19	1	or	and	refused	1	if error!=0 or end!=3: return 0

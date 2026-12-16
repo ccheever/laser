@@ -22,3 +22,11 @@ pub fn test_cli_fe_scope_limits() -> bool:
 		if cli_fe_scope(keys: keys.as_slice(),key: 0,raw: 0,design: 0,replay: 0,cache: 0,edit result: result.as_mut_slice().take_mut(n))!=-1: return false
 	keys[1]=CLI_FE_NONE
 	return cli_fe_scope(keys: keys.as_slice(),key: 0,raw: 0,design: 0,replay: 0,cache: 0,edit result: result.as_mut_slice())==-2
+
+pub fn test_cli_fe_scope_incomplete_key() -> bool:
+	var k: FixedArray[u32,2]=fixed_new()
+	var d: FixedArray[u32,5]=fixed_new()
+	k[1]=1
+	if cli_fe_scope(keys: k.as_slice(),key: 1,raw: CLI_FE_NONE,design: CLI_FE_NONE,replay: CLI_FE_NONE,cache: 1,edit result: d.as_mut_slice())!=5 or d[0]!=CLI_FE_NONE: return false
+	if cli_fe_scope(keys: k.as_slice(),key: CLI_FE_NONE,raw: 0,design: CLI_FE_NONE,replay: CLI_FE_NONE,cache: 1,edit result: d.as_mut_slice())!=5 or d[0]!=CLI_FE_NONE: return false
+	return cli_fe_scope(keys: k.as_slice(),key: 1,raw: 0,design: CLI_FE_NONE,replay: CLI_FE_NONE,cache: 1,edit result: d.as_mut_slice())==5 and d[0]==0

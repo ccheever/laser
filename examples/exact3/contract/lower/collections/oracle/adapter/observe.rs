@@ -36,3 +36,12 @@ fn cl_skip(name: &'static str) -> bool {
     }
     false
 }
+
+fn cl_replace(name: &'static str) -> bool {
+    static REPLACE: std::sync::OnceLock<Option<String>> = std::sync::OnceLock::new();
+    if REPLACE.get_or_init(|| std::env::var("CL_ABI_REPLACE").ok()).as_deref() == Some(name) {
+        cl_observe(name, true);
+        return true;
+    }
+    false
+}

@@ -26,7 +26,7 @@ def dependencies():
     paths += [root/item for item in ('types.lsrk','archive/parts.lsrk','payload/policy.lsrk',
               'GROUPS.tsv','oracle/source.py','oracle/sdk.py')]
     paths += [group/'order',group/'check.sh',*group.glob('*.lsrk')]
-    paths += [oracle/item for item in ('replay.lsrk','vectors.jsonl','assembly.py','focus.py',
+    paths += [oracle/item for item in ('replay.lsrk','guards.lsrk','vectors.jsonl','assembly.py','focus.py',
               'emit.py','check.py','reference.py','receipts.py','sweep.sh')]
     return dict(compiler=os.environ['K_PIN'], inputs=hashes(paths))
 
@@ -92,6 +92,12 @@ def current(name):
 def verify():
     data=saved()
     assert data['dependencies']==dependencies(), 'stale transport sweep inputs'
+    # Keep the original hashes of earlier passes when only another
+    # family's guards changed. Never reissue those samples as new.
+    archives=[json.loads((oracle/f'sweeps-{name}.json').read_text()) for name in ('audit','previous')]
+    for key, value in archives[0]['dependencies']['inputs'].items():
+        if key not in ('transport/oracle/receipts.py','transport/oracle/guards.lsrk','transport/oracle/sweep.sh'):
+            assert data['dependencies']['inputs'][key]==value, key
     known={r['file']:r for r in tsv(root/'oracle/sweep-pins.tsv')+tsv(pins)}
     samples={}
     reasons=set()
@@ -112,11 +118,19 @@ def verify():
             else:
                 assert row['result']=='refused'
             assert path.read_text().splitlines()[int(row['line'])-1].strip()==row['source'].strip()
+        assert pin['compiler']==os.environ['K_PIN'], file
         if file in data:
-            assert current(path.stem) and pin['compiler']==os.environ['K_PIN']
+            assert current(path.stem), file
+        elif any(file in archive for archive in archives):
+            previous=next(archive for archive in archives if file in archive)
+            inputs=previous['dependencies']
+            assert inputs['compiler']==pin['compiler'] and inputs['inputs'][file]==pin['source_sha256']
+            assert previous[file]==dict(inputs_sha256=digest(json.dumps(inputs,sort_keys=True).encode()),
+                                        outcomes_sha256=digest(json.dumps(rows,sort_keys=True).encode()))
         else:
             assert len(rows)==6, 'only legacy samples can lack an input receipt'
-        samples[file]=dict(pin, historical=file not in data)
+        samples[file]=dict(pin, historical=file not in data,
+                           receipt=next((entry[file] for entry in [data,*archives] if file in entry),None))
     return dict(manifest=digest(receipt.read_bytes()), samples=samples)
 
 

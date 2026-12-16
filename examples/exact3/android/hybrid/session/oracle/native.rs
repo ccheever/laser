@@ -6,6 +6,33 @@ mod k {
 #[test]
 fn ah_generated() {
     let path = std::env::var("AH_RESULTS").unwrap();
+    crate::ah_trace::emit(
+        33,
+        &[],
+        &[
+            crate::BODY_CEILING as u32,
+            crate::MAX_SCENE_DEPTH as u32,
+            crate::NODE_WIRE_FLAGS_MASK as u32,
+            crate::FLAG_AX_SELECTED as u32,
+            crate::FLAG_AX_CHECKED as u32,
+            crate::FLAG_AX_PRESSED as u32,
+            crate::FLAG_AX_EXPANDED as u32,
+            crate::FLAG_AX_HIDDEN as u32,
+            crate::FLAG_COVERED as u32,
+            crate::FLAG_DIALOG_ROOT as u32,
+            crate::FLAG_AX_LIVE_POLITE as u32,
+            crate::FLAG_AX_LIVE_ASSERTIVE as u32,
+            crate::FLAG_AX_LIVE_OFF as u32,
+            crate::FLAG_AX_INVALID as u32,
+            crate::FLAG_AX_VALUED as u32,
+            crate::FLAG_AX_COLLAPSED as u32,
+            crate::AX_VALUE_TAIL_MAGIC as u32,
+            crate::AX_VALUE_MAX as u32,
+        ]
+        .into_iter()
+        .flat_map(u32::to_le_bytes)
+        .collect::<Vec<_>>(),
+    );
     let plan=contract::compile("component App\n  state count = 0\n  action inc\n    count = count + 1\n  view\n    column\n      text \"Count\"\n      button press=inc\n        text \"Increment\"\n").unwrap().encode();
     let mut session = Session::boot(
         &plan,

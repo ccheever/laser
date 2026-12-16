@@ -37,7 +37,7 @@ def check(group,rel,copy,current):
     digest=pins['groups'].get(group,{}).get(str(rel))
     if not digest or digest!=hashlib.sha256(data).hexdigest():
         raise ValueError(f'Unrecognized {group} provider {rel}')
-    print('Published provider',group,rel,pins['revision'][:10],flush=True)
+    print('Published provider',group,rel,pins['revisions'][group][:10],flush=True)
     return True
 
 def project(root,work,name):

@@ -1,0 +1,13 @@
+// Append to the staged CLI. See repro/README.md for the stock result.
+pub fn test_lo_cli_dotted() -> bool:
+	facets no_gc, fuel
+	var readings: FixedArray[u64, 7]=fixed_new()
+	var events: FixedArray[u32, 128]=fixed_new()
+	var text: FixedArray[u8, 64]=fixed_new()
+	var dst: FixedArray[u8, 128]=fixed_new()
+	readings[4]=9
+	readings[5]=9
+	readings[6]=100
+	let want=b"u.check = 'true'\nu.measured_ms = 9\nu.budget_ms = 100\n"
+	let n=lo_cli_document(raw: b"u.check = 'true'\n", file: b"m", id: b"m#u", values: readings.as_slice(), edit events: events.as_mut_slice(), edit text: text.as_mut_slice(), edit dst: dst.as_mut_slice())
+	return n==as_u64(want.len) and dst.as_slice().eq_at(0,want)

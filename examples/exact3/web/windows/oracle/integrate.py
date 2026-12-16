@@ -28,6 +28,8 @@ def integrate(work,stage,prepare=True,full=False,only_crate=False):
         summary=re.findall(r'^test result: \w+\. (\d+) passed; (\d+) failed; (\d+) ignored',data,re.M)
         stats={k:sum(map(int,v)) for k,v in zip(('passed','failed','ignored'),zip(*summary))}
         stats['exit']=code
+        stats['summaries']=len(summary)
+        stats['failed_tests']=sorted(re.findall(r'^test (.+) \.\.\. FAILED$',data,re.M))
         stage[name]=dict(stats,command=shlex.join(cmd).replace(str(work),'$TMPDIR'))
         rows=[line.rsplit('\t',1) for line in trace.read_text().splitlines()]
         calls=Counter(row[-1] for row in rows)
@@ -52,6 +54,22 @@ def integrate(work,stage,prepare=True,full=False,only_crate=False):
         (work/'integration.json').write_text(json.dumps(stage,indent=2)+'\n')
         return
     test('web',['--lib','--test','events','--test','grouped_list','--test','height_drag','--test','keyed-stack','--','list_window::','reach::','height_drag','overdamped_height','grouped_list','visible_display','list_free_release'])
+    # Exercise methods that the K selection code now calls internally.
+    # No existing source test or test filter is changed.
+    lib=tree/'web/src/lib.rs'
+    lazy=tree/'web/src/list_window_lazy.rs'
+    navigation=Path('oracle/lazy_dispatch.rs').resolve()
+    source=lazy.read_text()
+    original=lib.read_text()
+    probe=Path('oracle/reach_dispatch.rs').resolve()
+    try:
+        lib.write_text(original+f'\n#[cfg(test)] #[path = "{probe}"] mod windows_checks;\n')
+        lazy.write_text(source+f'\n#[cfg(test)] #[path = "{navigation}"] mod windows_checks;\n')
+        test('admission',['--lib','--','--exact','windows_checks::reach_dispatch',
+                          'list_window::lazy::windows_checks::compare_navigation'])
+    finally:
+        lib.write_text(original)
+        lazy.write_text(source)
     from drag_publish import publish
     products,calls=publish(work,tree,env,runner,True)
     expected=json.loads(Path('oracle/drag_products.json').read_text())
@@ -71,9 +89,8 @@ def integrate(work,stage,prepare=True,full=False,only_crate=False):
     if full:
         from batches import execute
         execute(work,tree,env,runner,stage)
-    observed=stage['web']['observed']
-    stage['missing_dispatch']=sorted(set(['pitch','classify','window','height','height_scan','sheet','runs','cards','program','reach','walk','links','view_events','publish_window','parse','validate','neutral','bodies','compact','media'])-set(observed))
-    stage['missing_dispatch']+=sorted({'target','choice','height_style','height_script'}-set(stage['drag']['observed']))
+    from gate import check_dispatch
+    check_dispatch(stage)
     stage['status']='partial'
     (work/'integration.json').write_text(json.dumps(stage,indent=2)+'\n')
 

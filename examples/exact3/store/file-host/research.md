@@ -1444,3 +1444,83 @@ over eleven samples of 592,896 calls. Both processes peaked at
 2,260,992 bytes. The large outliers include 24,970,250 ns for K
 in round 9 and 13,051,333 ns for Rust in round 8. These results
 do not measure the browser ledger.
+
+## Directory decisions and cross-group test coverage
+
+At Exact3 fa6a2bcc, a staged ancestor can contain one unexpected
+entry followed by an iterator error. An early refusal for the
+unexpected entry changes the public result. The first error instead
+wins. Even a None reply requires the second read. K now asks for
+both reads, stops at the first failed completion and decides whether
+the marker makes foreign contents acceptable. The adapter retains
+the real io::Error and performs only the requested reads. The reference
+substitutes unit for the unread DirEntry value. It uses the pinned
+method body, including next, transpose and error conversion.
+
+The 26 prefixes cover both marker values and every combination of
+zero, one or two completions. For all 18 two-reply inputs the driver
+also compared the actual adapter with the original method, including
+the error text and number of iterator calls. The first sweep found
+two occurrences of the header mutation's text after the new reads
+landed. Selecting the entire original header branch removed the
+ambiguity. The new run rejected all 32 targeted edits. The independent
+identity sweep rejected 144 of 145 edits. Its surviving change is
+the original header count equivalence in identity/mutation-survivors.tsv.
+
+Native now lends either the absent-name bit or a byte window at the
+end of the Unix component. The adapter does not need a UTF-8 check
+or a u32 cast of the whole component. K returns distinct refusals for
+a missing name and a reserved suffix. The caller retains the original
+OsStr and failure strings. The million-case comparison now includes
+the original method and the replacement on Unix paths. It exercises
+trailing separators, dot components, malformed text and suffixes on
+components longer than 65,536 bytes. All 31 targeted and 40 independent
+native edits failed. The [combined trace](overlay.json) also records
+the missing-name result, the Account.stage result and the full
+iterator paths for the two interruption points.
+
+The two identity test files span three adapters. [Related calls](identity/related.json)
+links the four sibling cases by test name and evidence digest. The
+otherwise empty successor child is counted through a child launched
+by the original Rust suite, with an actual path and expected view.
+The original reader still checks that view. The directory replay
+record continues the wasm32 digest chain after the latest shared
+module adoption. Neither the native nor the identity change replaces
+the surrounding lease, admission or web store.
+
+The handles check runs the gather and range workload with 24,000
+mixed and 512,000 control rows. It includes the three read workloads
+and all six checked pointer tests under observe. It combines those
+ten cases with 18 from the default suite, and checks every observed
+input against the pinned Rust fragments. On this run all 28 cases
+dispatched to K and 49 distinct observations passed seven additional
+replays on all three arms. These overlap the ordinary replay.
+
+The first full descriptor run failed in the trace writer during
+the create workload. At `src/fh_calls.rs:48:139` the adapter raised
+`Os { code: 24, kind: TooManyOpenFiles, message: "Too many open files" }`.
+The observation itself opened another file at the descriptor ceiling.
+The new [recorder](checks/deferred_trace.rs) saves the first observation
+per binding in memory and writes it when the test thread exits. Only
+the scratch trace sink changes. The limits and the original tests,
+including both required failures, remain intact. The parent and
+child then passed. The first replay reported `invalid native K module
+name: .../descriptor-limits.lsrk`, one entry error and zero tests.
+Changing the file name to `descriptor_limits.lsrk` produced two
+passing replay functions on all three arms.
+
+The recovery window has a restricted-visibility test function.
+The trace scanner now recognizes `pub(super) fn` as well as ordinary
+test declarations. The [five witnesses](log/window.json) include four
+appends with a computed end of 12,288. The existing-image case makes
+no append. It checks a layout length of 28,672 in the volume adapter.
+Each result comes from a named passing test with separate negative
+controls for skipping the call or changing the returned value.
+
+At 6af607bf61 the provider changes were the SQLite path group and
+the web layout writer's root-presence word. Both copies are byte
+identical to the merged providers. Neither changes the joined file-host
+code, but both contribute to the mutation hashes. With the new copies,
+the independent sweeps rejected 106 of 112 store changes, 144 of 145
+identity changes and all 40 native changes. The survivors are already
+listed in the group equivalence tables.

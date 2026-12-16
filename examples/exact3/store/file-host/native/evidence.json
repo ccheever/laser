@@ -61,6 +61,8 @@
       "cd $CARGO_TARGET_DIR/fh && $LASER test $CARGO_TARGET_DIR/fh/reject_marker.lsrk --json --native-timeout-ms 3600000",
       "cd $CARGO_TARGET_DIR/fh && $LASER test $CARGO_TARGET_DIR/fh/reject_judge.lsrk --json --native-timeout-ms 3600000",
       "cd $CARGO_TARGET_DIR/fh && $LASER test $CARGO_TARGET_DIR/fh/reject_directory.lsrk --json --native-timeout-ms 3600000",
+      "cd $CARGO_TARGET_DIR/fh && $LASER test $CARGO_TARGET_DIR/fh/reject_unnamed.lsrk --json --native-timeout-ms 3600000",
+      "cd $CARGO_TARGET_DIR/fh && $LASER test $CARGO_TARGET_DIR/fh/reject_reserved.lsrk --json --native-timeout-ms 3600000",
       "cd $CARGO_TARGET_DIR/fh && $LASER test $CARGO_TARGET_DIR/fh/replay.lsrk --json --native-timeout-ms 3600000"
     ],
     "generated": {
@@ -68,7 +70,7 @@
       "fh_partition_name": 1000000,
       "fh_partition_forbidden": 1000000
     },
-    "vectors": 525,
+    "vectors": 526,
     "omission_rejected": [
       "fh_partition_segment",
       "fh_partition_name",
@@ -85,18 +87,18 @@
       "fh_partition_clear",
       "fh_partition_judge"
     ],
-    "tests": 101,
+    "tests": 102,
     "arms": [
       "native-o3",
       "native-asan-ubsan",
       "pilot"
     ],
     "mutation_inputs": {
-      "source_sha256": "94a0b787611b12ca6aa3970f6f720b7e6d00772df6edbf5037597ad599028e96",
-      "files_sha256": "59b73991add22af31cce596d2715fc5aa5269025c307f032d835b7fb9cda3b77",
+      "source_sha256": "4bb3d44b56221dd635d817655e2cf46aadfcd5be647370e0506eb595db85dd41",
+      "files_sha256": "7d52f4888ae02b7d6a438d3ab6718d0c0cf9c2ddbffc0e2bb5319584ab6a9648",
       "files": 184,
       "tests": {
-        "native/oracle/mutations.tsv": "144b9c24fc49c9a870225ebefb2f1ab368978d2635fc3c418a98ed5c1c79b6df"
+        "native/oracle/mutations.tsv": "f79f37121225b7586af8a4708fa276646202392b3a57595499a4d4166563bfa4"
       },
       "compiler_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
       "compiler_sha256": "5911b51695c3560d11dcb6f11c8d3907d87afd785ae9dd6d5294c773ed2ef901",
@@ -129,14 +131,16 @@
       "selector": 3,
       "incarnation": 5,
       "forbidden": 1,
-      "publish": 1,
+      "publish": 2,
       "seed": 1,
       "marker": 1,
       "judge": 1,
-      "directory": 2
+      "directory": 2,
+      "unnamed": 1,
+      "reserved": 6
     },
-    "mutation_sha256": "4f8d531a4abc16e7a274bb4f9c22aa35421856a3a4b53c845a7408e0a180178e",
-    "observed_vectors": 282
+    "mutation_sha256": "200ea08338aaf3914327cce9816959288f2814c3b2b5bb0a7f5f2a63b127c557",
+    "observed_vectors": 283
   },
   "rung3": {
     "commands": [
@@ -157,18 +161,18 @@
     "observed": {
       "fh_partition_segment": 6,
       "fh_partition_name": 18,
-      "fh_partition_forbidden": 476,
+      "fh_partition_forbidden": 477,
       "fh_partition_publish": 350,
       "fh_partition_clear": 349,
       "fh_partition_judge": 13
     },
-    "tests_with_calls": 342,
-    "distinct_inputs": 282
+    "tests_with_calls": 343,
+    "distinct_inputs": 283
   },
   "group": "native",
   "sources": [
     "native/native.lsrk"
   ],
-  "sha256": "94a0b787611b12ca6aa3970f6f720b7e6d00772df6edbf5037597ad599028e96",
+  "sha256": "4bb3d44b56221dd635d817655e2cf46aadfcd5be647370e0506eb595db85dd41",
   "rustc": "rustc 1.100.1 (20ddd0171 2026-11-25)"
 }

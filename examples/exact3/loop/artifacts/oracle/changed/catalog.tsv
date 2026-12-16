@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+catalog.lsrk	15	1	<	<=	refused	2	while lo<hi:
+catalog.lsrk	15	1	lo<hi	false	refused	3	while lo<hi:
+catalog.lsrk	28	1	<	<=	refused	5	if slot<n and lo_artifacts_cmp(text:,a: names[slot],b: key)==0: return n
+catalog.lsrk	31	1	i>slot	false	refused	4	while i>slot:
+catalog.lsrk	52	1	!=	==	refused	3	if words[3]!=LO_ARTIFACTS_ABSENT:
+catalog.lsrk	59	1	not check	false	refused	3	if not check: row.flags+=2
+catalog.lsrk	60	1	check	false	refused	2	if check:
+catalog.lsrk	72	1	base_validate(text)!=as_u64(text.len)	true	refused	2	if base_validate(text)!=as_u64(text.len): return LO_ARTIFACTS_NONE-1
+catalog.lsrk	72	1	!=	==	refused	4	if base_validate(text)!=as_u64(text.len): return LO_ARTIFACTS_NONE-1
+catalog.lsrk	82	1	<	<=	refused	2	while k<catalog.len:
+catalog.lsrk	85	1	>	>=	refused	2	if width>as_u64(catalog.len-k): return LO_ARTIFACTS_NONE-1
+catalog.lsrk	85	1	width>as_u64(catalog.len-k)	true	refused	4	if width>as_u64(catalog.len-k): return LO_ARTIFACTS_NONE-1
+catalog.lsrk	87	1	bad!=0	true	refused	2	if bad!=0: return LO_ARTIFACTS_NONE-1
+catalog.lsrk	87	1	bad!=0	false	refused	3	if bad!=0: return LO_ARTIFACTS_NONE-1
+catalog.lsrk	89	1	<	<=	refused	0	for j in 0..<units.len:
+catalog.lsrk	94	1	lo_catalog_is_absent(prep)	true	refused	3	if lo_catalog_is_absent(prep): prep=unit.tool_build
+catalog.lsrk	95	1	not	(removed)	refused	3	if not lo_catalog_is_absent(prep): row.flags=1
+catalog.lsrk	96	1	not lo_catalog_is_absent(unit.prepare) and lo_catalog_is_absent(unit.builds) and unit.exclusive.count==0	false	refused	5	if not lo_catalog_is_absent(unit.prepare) and lo_catalog_is_absent(unit.builds) and unit.exclusive.count==0: row.flags+=4
+catalog.lsrk	96	1	not	(removed)	refused	4	if not lo_catalog_is_absent(unit.prepare) and lo_catalog_is_absent(unit.builds) and unit.exclusive.count==0: row.flags+=4
+catalog.lsrk	98	1	==	!=	refused	2	if at==LO_ARTIFACTS_NONE: return at
+catalog.lsrk	100	1	at==LO_ARTIFACTS_NONE	false	refused	4	if at==LO_ARTIFACTS_NONE: return at
+catalog.lsrk	100	1	==	!=	refused	2	if at==LO_ARTIFACTS_NONE: return at
+catalog.lsrk	104	1	n==LO_ARTIFACTS_NONE	true	refused	3	if n==LO_ARTIFACTS_NONE: return n
+catalog.lsrk	105	1	not table.push(row)	true	refused	2	if not table.push(row): return LO_ARTIFACTS_NONE
+catalog.lsrk	119	1	table.len%3!=0 or projects.len<2 or projects[0]!=LO_ARTIFACTS_ABSENT or projects[1]!=0	true	refused	4	if table.len%3!=0 or projects.len<2 or projects[0]!=LO_ARTIFACTS_ABSENT or projects[1]!=0: return false
+catalog.lsrk	119	1	false	true	refused	3	if table.len%3!=0 or projects.len<2 or projects[0]!=LO_ARTIFACTS_ABSENT or projects[1]!=0: return false
+catalog.lsrk	120	1	<	<=	refused	0	for i in 0..<projects.len:
+catalog.lsrk	123	1	(p>>32)+as_u64(as_u32(p))>as_u64(text.len)	true	refused	3	if (p>>32)+as_u64(as_u32(p))>as_u64(text.len): return false
+catalog.lsrk	123	1	(p>>32)+as_u64(as_u32(p))>as_u64(text.len)	false	refused	3	if (p>>32)+as_u64(as_u32(p))>as_u64(text.len): return false
+catalog.lsrk	124	1	<	<=	refused	0	for j in 0..<table.len/3:
+catalog.lsrk	131	1	==	!=	refused	2	if projects[a]==LO_ARTIFACTS_ABSENT: a=0
+catalog.lsrk	132	1	projects[b]==LO_ARTIFACTS_ABSENT	true	refused	2	if projects[b]==LO_ARTIFACTS_ABSENT: b=0
+catalog.lsrk	138	1	!=	==	refused	6	let flags=lo_artifacts_identify(check: text.tail(as_u32(ca>>32)).take(as_u32(ca)),prep: text.tail(as_u32(cb>>32)).take(as_u32(cb)),check_known: a!=0,prep_known: b!=0,has_prepare: (options&1)!=0,manifest: (options&2)!=0,plain_shell: (options&4)!=0,build: (options&8)!=0)
+catalog.lsrk	139	1	(flags&2)==0	true	refused	6	if (flags&2)==0: a=LO_ARTIFACTS_NONE
+catalog.lsrk	151	1	>=	>	refused	4	requires state.len>=20
+catalog.lsrk	152	1	state[19]!=3 or state[11]!=4 or (state[0]!=6 and state[0]!=12)	false	refused	3	if state[19]!=3 or state[11]!=4 or (state[0]!=6 and state[0]!=12): return false
+catalog.lsrk	152	1	or	and	refused	3	if state[19]!=3 or state[11]!=4 or (state[0]!=6 and state[0]!=12): return false
+catalog.lsrk	153	1	false	true	refused	3	if state[9]>as_u64(capacity) or state[10]>as_u64(capacity)-state[9]: return false
+catalog.lsrk	153	1	state[9]>as_u64(capacity) or state[10]>as_u64(capacity)-state[9]	false	refused	3	if state[9]>as_u64(capacity) or state[10]>as_u64(capacity)-state[9]: return false
+catalog.lsrk	153	1	>	>=	refused	2	if state[9]>as_u64(capacity) or state[10]>as_u64(capacity)-state[9]: return false

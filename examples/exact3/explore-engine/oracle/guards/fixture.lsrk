@@ -1,0 +1,8 @@
+pub fn test_ee_seed_fixture() -> bool:
+	var dst: FixedArray[u8, 64]=fixed_new()
+	if ee_append(edit dst: dst.as_mut_slice(), pos: 65, s: b"a")!=66: return false
+	if not ee_control(b"activate") or not ee_control(b"cancelSecondary") or ee_control(b"unknown"): return false
+	if ee_subject(app: 5, lifecycle: true)!=3 or ee_subject(app: 5, lifecycle: false)!=1: return false
+	if ee_mount_reason(status: 128, edit dst: dst.as_mut_slice())!=20 or not dst.as_slice().eq_at(0,b"Fixture needs a root"): return false
+	if ee_mount_reason(status: 129, edit dst: dst.as_mut_slice())!=59 or not dst.as_slice().eq_at(0,b"Mount the fixture controls in the counterpart's single root"): return false
+	return ee_mount_reason(status: 130, edit dst: dst.as_mut_slice())==0

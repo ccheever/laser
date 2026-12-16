@@ -65,7 +65,10 @@ pub(crate) fn manifest(v: &AgentManifest) -> Value {
 }
 
 fn convert(mode: u32, input: &Value) -> Table {
-    let (src, data) = pack(input);
+    convert_table(mode, pack(input))
+}
+
+fn convert_table(mode: u32, (src, data): Table) -> Table {
     let mut cap = src.len().max(data.len()).max(256);
     let mut used = [0; 3];
     loop {
@@ -98,6 +101,13 @@ fn convert(mode: u32, input: &Value) -> Table {
     }
 }
 pub(crate) fn json_result(mode: u32, input: Value) -> Value {
+    if (5..=9).contains(&mode) {
+        // The five record writers route opaque strings by ordinal. Never
+        // page the readers, selectors or hashes, which inspect their bytes.
+        return crate::agent_transport::record_pages(&input, 8 << 20, |page| {
+            convert_table(mode, page)
+        });
+    }
     let (rows, data) = convert(mode, &input);
     unpack(&rows, &data)
 }

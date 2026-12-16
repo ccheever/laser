@@ -38,6 +38,7 @@ if __name__=="__main__": print(len(capture()))
 def cache_capture():
     src=Path(os.environ['RUST_TREE'])
     program=tree/'apple/examples/trace_cache.rs'
+    program.parent.mkdir(exist_ok=True)
     original=(src/'apple/src/mac_text.rs').read_text()
     program.write_text('''use exact_apple_session::plan_has_list;
 use exact_schema::{TextStyle, Paragraph, AxisOffer};

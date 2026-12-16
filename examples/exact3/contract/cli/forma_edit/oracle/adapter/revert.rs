@@ -8,7 +8,7 @@
         let refuse=|why:&str,now:Value|json!({"file":file,"edit":e,"now":now,"why":why});
         let value=edit.before.as_ref().and_then(Lit::value);
         let shown=now.as_ref().map_or(Value::Null,|l|json!(l.text()));
-        let code=crate::fe::cli_revert_plan(edit.order,now==edit.before,styles.contains(&k.0),now==edit.after,answer[2]!=0,k.1.is_empty(),edit.before.is_some(),now.is_some(),value.is_some(),later).unwrap();
+        let code=crate::fe::cli_revert_plan(edit.order,now==edit.before,styles[style_start+source]!=u32::MAX,now==edit.after,answer[2]!=0,k.1.is_empty(),edit.before.is_some(),now.is_some(),value.is_some(),later).unwrap();
         match code {
             0=>already.push(json!({"file":file,"edit":e})),
             1=>conflicts.push(refuse("an order of border rows is not what set-state or set-row writes: put them back by hand",Value::Null)),

@@ -1,0 +1,39 @@
+@export_abi
+fn test_ks_roles_property_chunks() -> bool:
+	var outbuf: FixedArray[u8,32]=fixed_new()
+	let single=ks_roles_property_chunk(part: b"AccentColor",lead: 65,first: true,last: true,edit dst: outbuf.as_mut_slice())
+	if single!=14 or not outbuf.as_slice().eq_at(0,b"--exact-accent"): return false
+	let first=ks_roles_property_chunk(part: b"AccentColor",lead: 65,first: true,last: false,edit dst: outbuf.as_mut_slice())
+	if first!=20 or not outbuf.as_slice().eq_at(0,b"--exact-accent-color"): return false
+	let last=ks_roles_property_chunk(part: b"Text",lead: 65,first: false,last: true,edit dst: outbuf.as_mut_slice())
+	if last!=5 or not outbuf.as_slice().eq_at(0,b"-text"): return false
+	if ks_roles_property_chunk(part: b"x",lead: 120,first: true,last: false,edit dst: outbuf.as_mut_slice())!=9: return false
+	if not outbuf.as_slice().eq_at(0,b"--exact-x"): return false
+	if ks_roles_property_chunk(part: b"YY",lead: 120,first: false,last: false,edit dst: outbuf.as_mut_slice())!=2: return false
+	if not outbuf.as_slice().eq_at(0,b"YY"): return false
+	if ks_roles_property_chunk(part: b"X",lead: 65,first: true,last: false,edit dst: outbuf.as_mut_slice())!=0: return false
+	if ks_roles_property_chunk(part: b"\xff",lead: 65,first: false,last: true,edit dst: outbuf.as_mut_slice())!=0: return false
+	if ks_roles_property_chunk(part: b"",lead: 65,first: false,last: false,edit dst: outbuf.as_mut_slice())!=0: return false
+	return ks_roles_property_chunk(part: b"YY",lead: 65,first: false,last: false,edit dst: outbuf.as_mut_slice().take_mut(1))==4 and outbuf[0]==45
+
+@export_abi
+fn test_ks_roles_native_chunks() -> bool:
+	let a=b"named:"
+	let tail=b"Color"
+	let cls=b"accent"
+	if not ks_roles_native_chunk(part: b"aColor",head: b"",tail: b"",first: true,last: true): return false
+	if ks_roles_native_chunk(part: a,head: a,tail:,first: true,last: true): return false
+	if not ks_roles_native_chunk(part: a,head: a,tail:,first: true,last: false): return false
+	if not ks_roles_native_chunk(part: b"A_./ -9a",head: a,tail:,first: false,last: true): return false
+	if ks_roles_native_chunk(part: b"!",head: a,tail:,first: false,last: true): return false
+	if ks_roles_native_chunk(part: b"named:!",head: a,tail:,first: true,last: false): return false
+	if ks_roles_native_chunk(part: b"",head: a,tail:,first: false,last: true): return false
+	if ks_roles_native_chunk(part: a,head: cls,tail:,first: true,last: false): return false
+	if ks_roles_native_chunk(part: cls,head: b"accentA",tail:,first: false,last: true): return false
+	if ks_roles_native_chunk(part: cls,head: cls,tail: b"Colors",first: true,last: false): return false
+	if ks_roles_native_chunk(part: cls,head: cls,tail: b"color",first: true,last: false): return false
+	if ks_roles_native_chunk(part: cls,head: b"Accent",tail:,first: false,last: true): return false
+	if ks_roles_native_chunk(part: cls,head: b"{ccent",tail:,first: false,last: true): return false
+	if ks_roles_native_chunk(part: b"!",head: cls,tail:,first: false,last: true): return false
+	if not ks_roles_native_chunk(part: cls,head: cls,tail:,first: true,last: false): return false
+	return ks_roles_native_chunk(part: b"Color",head: b"zColor",tail:,first: false,last: true)

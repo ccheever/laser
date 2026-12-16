@@ -4,7 +4,7 @@ from pathlib import Path
 import os, platform, re, subprocess, shutil, json
 from integration import prepare
 from publication import inventory
-from stock import totals, names
+from stock import totals, names, run_stock, paired
 
 
 def join(k):
@@ -19,7 +19,7 @@ def join(k):
         shutil.copy(f,k.parent)
     shutil.copy('../sanitize/sanitize.lsrk',k.parent)
     for f in Path('../sanitize/vendor/base').glob('*.lsrk'):
-        assert f.read_bytes()==(Path('../../base/snapshot/006')/f.name).read_bytes()
+        assert f.read_bytes()==(max(p for p in Path('../../base/snapshot').iterdir() if p.name.isdigit())/f.name).read_bytes()
         shutil.copy(f,k.parent)
     groups={}
     def without_imports(text):
@@ -167,4 +167,11 @@ def exercise(w,rust,run,stage,clean):
     assert calls['web_kept_session'] and calls['kept_session']
     assert calls['web_route_codec_emit'] and calls['codec']
     assert calls['history_scroll'] and calls['expr_script'] and calls['session'] and files==expected
-    if res.returncode:raise RuntimeError('linked provider tests failed: '+str(names(res.stdout)))
+    # Cargo reuses its test path for stock and linked builds.
+    binary=Path(re.search(r'Running tests/route_requests.rs \((.*)\)',res.stdout)[1])
+    assert binary.is_relative_to(w/'linked-target') and binary.is_file()
+    shutil.copy(binary,w/'provider-requests')
+    stage['stock']=run_stock(w,rust,clean,providers=True)['siblings']
+    stage['complete']=res.returncode==0
+    stage['matches_stock']=paired(stage['stock'],stage)
+    if not stage['matches_stock']:raise RuntimeError('provider outcomes differ from stock')

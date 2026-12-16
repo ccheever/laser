@@ -1,0 +1,9 @@
+route_kind	if tag==3: return 0	if tag==4: return 0
+route_fallback	if phase==1: return 2	if phase==2: return 2
+route_fixed	ks_color_pack(tag: 0,a: color	ks_color_pack(tag: 1,a: color
+route_clone	if not copying: return 1	if copying: return 1
+route_step	if phase==1 and undefined:	if phase==2 and undefined:
+route_substitute	if stage==1:	if stage==2:
+route_match	if same: return 2	if same: return 5
+route_medium	kind==3 and hairline	kind==3 and not hairline
+route_box	if previous==9: return 1	if previous==8: return 1

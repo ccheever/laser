@@ -1,0 +1,40 @@
+file	line	class	was	became	result	seconds	source
+parse.lsrk	5	1	or	and	SURVIVED	33	if x>a.len or n>a.len-x or y>b.len or n>b.len-y: return false
+parse.lsrk	5	1	or	and	SURVIVED	36	if x>a.len or n>a.len-x or y>b.len or n>b.len-y: return false
+parse.lsrk	5	1	or	and	SURVIVED	36	if x>a.len or n>a.len-x or y>b.len or n>b.len-y: return false
+parse.lsrk	5	1	false	true	SURVIVED	35	if x>a.len or n>a.len-x or y>b.len or n>b.len-y: return false
+parse.lsrk	5	2	-	+	SURVIVED	36	if x>a.len or n>a.len-x or y>b.len or n>b.len-y: return false
+parse.lsrk	5	2	-	+	SURVIVED	36	if x>a.len or n>a.len-x or y>b.len or n>b.len-y: return false
+parse.lsrk	5	1	x>a.len or n>a.len-x or y>b.len or n>b.len-y	false	SURVIVED	36	if x>a.len or n>a.len-x or y>b.len or n>b.len-y: return false
+parse.lsrk	13	1	<	<=	SURVIVED	33	if a[x+i]!=a[y+i]: return a[x+i]<a[y+i]
+parse.lsrk	13	2	+	-	SURVIVED	35	if a[x+i]!=a[y+i]: return a[x+i]<a[y+i]
+parse.lsrk	13	2	+	-	SURVIVED	36	if a[x+i]!=a[y+i]: return a[x+i]<a[y+i]
+parse.lsrk	13	2	+	-	refused	36	if a[x+i]!=a[y+i]: return a[x+i]<a[y+i]
+parse.lsrk	27	3	95	96	refused	34	if not trust_alpha(x:) and not trust_digit(x:) and x!=46 and x!=45 and x!=95 and x!=47 and x!=58: return false
+parse.lsrk	27	3	95	94	refused	35	if not trust_alpha(x:) and not trust_digit(x:) and x!=46 and x!=45 and x!=95 and x!=47 and x!=58: return false
+parse.lsrk	27	3	47	48	refused	34	if not trust_alpha(x:) and not trust_digit(x:) and x!=46 and x!=45 and x!=95 and x!=47 and x!=58: return false
+parse.lsrk	27	3	47	46	refused	34	if not trust_alpha(x:) and not trust_digit(x:) and x!=46 and x!=45 and x!=95 and x!=47 and x!=58: return false
+parse.lsrk	63	1	<	<=	SURVIVED	33	if p<s.len: p+=1
+parse.lsrk	63	1	p<s.len	true	SURVIVED	36	if p<s.len: p+=1
+parse.lsrk	88	1	<	<=	SURVIVED	33	if i<end and s[i]==43: i+=1
+parse.lsrk	141	1	>=	>	refused	33	if p>=stop: return 22
+parse.lsrk	152	3	32	31	refused	34	if not trust_equal(a: all,x: pos,b: hash.as_slice(),y: 0,n: 32): return 25
+parse.lsrk	153	3	32	33	SURVIVED	34	if i>0 and not trust_less(a: all,x: pos-64,y: pos,n: 32): return 26
+parse.lsrk	153	3	32	31	SURVIVED	34	if i>0 and not trust_less(a: all,x: pos-64,y: pos,n: 32): return 26
+parse.lsrk	160	1	err!=0	false	refused	35	if err!=0: return err
+parse.lsrk	163	3	10	9	SURVIVED	33	if n>=10 and s.eq_at(p,b"automated:"):
+parse.lsrk	167	3	12	11	SURVIVED	33	else if n>=12 and s.eq_at(p,b"signed-head:"):
+parse.lsrk	199	1	<	<=	refused	33	while m[26]<m[1]:
+parse.lsrk	202	1	>=	>	refused	33	if end-p>=12 and s.eq_at(p,b"core_sha256 "):
+parse.lsrk	202	2	-	+	SURVIVED	36	if end-p>=12 and s.eq_at(p,b"core_sha256 "):
+parse.lsrk	202	3	12	13	refused	33	if end-p>=12 and s.eq_at(p,b"core_sha256 "):
+parse.lsrk	202	3	12	11	SURVIVED	33	if end-p>=12 and s.eq_at(p,b"core_sha256 "):
+parse.lsrk	205	3	1	2	refused	34	m[24]=1
+parse.lsrk	206	2	-	+	SURVIVED	36	else if end-p>=21 and s.eq_at(p,b"qualification_sha256 "):
+parse.lsrk	206	3	21	20	SURVIVED	34	else if end-p>=21 and s.eq_at(p,b"qualification_sha256 "):
+parse.lsrk	209	3	1	2	refused	34	m[25]=1
+parse.lsrk	218	3	0	1	SURVIVED	34	let end=trust_find(s:,start: 0,end: as_u32(m[1]),byte: 10)
+parse.lsrk	231	3	0	1	SURVIVED	33	var err: u32=0
+parse.lsrk	240	1	<	<=	refused	33	if m[26]<m[1]: return 18
+parse.lsrk	241	3	32	31	SURVIVED	33	for i in 26..<32:
+parse.lsrk	266	3	3	4	refused	33	return trust_metadata(s:,header: b"exact-trust-v1:timestamp",seq: b"timestamp_seq",role: 3,edit m:,edit bin:)

@@ -1,6 +1,7 @@
 {
   "k_pin": "3214567e49a7c269f30b969994aa3e2fde1541a2",
   "inputs": {
+    "../shared/process_output.lsrk": "debc789b27bc86f84ea1e235bdec05f5affff9ad3f9245b2023d8e2f4be1b8af",
     "../types.lsrk": "0b609fc363afd21f38b5adfaefd706a6aaa7314d6a95223b3d9673d91ee7fa90",
     "check.sh": "a56af6e1e556daf0c239fc1c81772843e394cf29d86d9e50e4c016b10e3cd749",
     "commands.lsrk": "fee0bb4457173e6f3edffc68d49477579148e91b6b1b558d6d76865bf1974fb6",
@@ -12,7 +13,7 @@
     "host.lsrk": "74a7b23fef01de5b378ddae735311c722e671fe99b8866c035bf9ebcd04b9d56",
     "launch.lsrk": "7089d7cdf5011627908d46edf9dd9739dd5027e68a22da194db2f963c7f06fe2",
     "lease.lsrk": "7e1d8609fe01ccf9d355fa69cb9a3aa11963b649019aefffa811208664260964",
-    "oracle/check.py": "9ba37bddce23c6a09001ccfa8efa9f87078f37ec5c4da77297102a1a01b874c0",
+    "oracle/check.py": "b73e6fe3ce3a2e86153128f8805b630b01d7ca18bed5eb080a873c4c8af15cbe",
     "oracle/command_tests.lsrk": "d7e96121b085c6c4dc76b57b4c13061c83f065bbad95e2271bbfa0c5dddac4a6",
     "oracle/config_tests.lsrk": "c020906f96050a4acfe36d9eb7788ea2c176f669c6dea01ca6a937557dc428bc",
     "oracle/diagnostic_tests.lsrk": "0f27f068bc9ec5c3acc9a107058d8d153a14206d42e2d91228409d957a0ba129",
@@ -20,16 +21,16 @@
     "oracle/fixture_tests.lsrk": "e8b79557f7073499414d2692752a5b44f2b1263287fb1d5b6f35b5e2cb5c4ba3",
     "oracle/lease_tests.lsrk": "d11b08d72d21375602b14778af9bffbf5825ebff277c3a88aec3babca9cf0a1b",
     "oracle/reap_tests.lsrk": "f0fe931647a6335c70cc05c067004702fa1ec032678fc9bced53d4b3d2d03592",
-    "oracle/review_tests.lsrk": "3696f0e8a6d25c32052f1d1799dd21b41f9797808e818e97ea62afd13a147c39",
-    "oracle/run_tests.lsrk": "74c65fc641033e91eeda68e628c5b5e5d735874f62bb1546f805ec1ef79cf4cb",
+    "oracle/review_tests.lsrk": "defbc860112abbdbee55d2757b1b7e6121947930b854490362984a38436e27c3",
+    "oracle/run_tests.lsrk": "1b554e6a30f71855285019a109a2a65df982cf8d694d9c36aeacc4aa2e15601f",
     "oracle/step_tests.lsrk": "44eb66aaafb184ae4a35f9dc6c97223408cef20261f293a456a52da6d20eb0b8",
     "oracle/update_tests.lsrk": "ab926bcf2211bd7076ab27140344ae42f0924082f8e65792f22079f49a6a9c91",
     "oracle/vectors.json": "8ea184609a33cdc647ecdc624559ca589e72a2bb74867d31c3b840382a43b6c7",
     "oracle/watch_tests.lsrk": "8f797569f0ab946862d67537b86488f7288ab79bd55696e61c57d76fef0a2cda",
-    "policy.lsrk": "432ffb56ed181eac4185ec9b405c11a36947584b377b12f889c99c2ab39a7d59",
+    "policy.lsrk": "b3dd2381ede2b79b74a6a27dddab6cd2c5185c5d0247fc2346d85089fe9bb0a3",
     "reader_services.lsrk": "b655cdca12d4d19f60e0e725c6b9a5a9c7f3bcf3688f5ed30298b8825fd54f28",
     "reap.lsrk": "58f8c24a35c3e1e244eca92a900c261f3185eceefb96251d15609fade07e438c",
-    "run.lsrk": "ebf5cfd673f681fe2999322a06ba221388a6996aced2be4195fed493b69de25b",
+    "run.lsrk": "e1347456a069536bf25426cfd8e4d0d1bd66481c19977b7925d5e2e73c8980fe",
     "step.lsrk": "3ba77da233163a1daf51bceeefcf16f79483449eab6ea8c5cb3218ba8994038a",
     "vendor/base/digest.lsrk": "686bfe412fec42ca0b68242ac6e19506d4f87f3c2df9b020ab2e8d630670c3aa",
     "vendor/base/fields.lsrk": "05063c8d6ec91a38418759f5bcba48064cafaa9627c9fd4c8435560f88aba581",
@@ -46,7 +47,7 @@
   },
   "control": {
     "command": "laser test replay.lsrk --json",
-    "passed": 86,
+    "passed": 89,
     "arms": [
       "native-o3",
       "native-asan-ubsan",
@@ -183,8 +184,8 @@
       ]
     ],
     [
-      "process/run.lsrk",
-      "26",
+      "run.lsrk",
+      "28",
       "src.len>3",
       "false",
       "equivalent"

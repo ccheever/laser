@@ -1,0 +1,46 @@
+const KS_PAINT_BLACK: u32=0x000000ff
+const KS_PAINT_WHITE: u32=0xffffffff
+const KS_DASH_ARRAY_MAX: u32=64
+
+// A missing fallback (0) differs from an actual standalone Paint::None (1).
+@export_abi
+fn ks_paint_fallback(kind: u32) -> u32:
+	if kind<=3: return kind
+	if kind==6 or kind==7: return kind-4
+	return 0
+
+// Select the ColorValue receiver before the appearance service runs.
+// A server itself is never painted by this operation.
+@export_abi
+fn ks_paint_resolve(kind: u32) -> u32:
+	if kind==2: return 1
+	if kind==3: return 2
+	return 0
+
+@export_abi
+fn ks_marker_ref_url(present: bool,size: u32) -> u64:
+	if not present: return 0
+	return 0x100000000|as_u64(size)
+
+@export_abi
+fn ks_paint_order_default() -> u32:
+	return 0x20100
+
+// The color service returns the authored pair or registry identity,
+// or tag 7 when plain color parsing is required. Commit only a valid
+// value. No generated binding holds a borrowed registry pointer.
+@export_abi
+fn ks_svg_color(s: Slice[u8],authored: KsColorValue) -> KsPackedColor:
+	facets fuel
+	let bad=KsPackedColor(tag: 7,bits: 0)
+	if not num_utf8(s): return bad
+	var v=ks_color_pack(tag: authored.tag,a: authored.a,b: authored.b,c: authored.c,d: authored.d)
+	if authored.tag==7:
+		let rgba=ks_color_parse(s)
+		if (rgba>>32)==0: return bad
+		v=ks_color_pack(tag: 0,a: as_u32(rgba),b: 0,c: 0,d: 0)
+	var table=ks_color_table()
+	var tags: FixedArray[u32,1]=fixed_new()
+	var payloads: FixedArray[u64,1]=fixed_new()
+	if not ks_color_set(edit table:,edit tags: tags.as_mut_slice(),edit payloads: payloads.as_mut_slice(),at: 0,value: v): return bad
+	return ks_color_get(table:,tags: tags.as_slice(),payloads: payloads.as_slice(),at: 0)

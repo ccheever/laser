@@ -345,13 +345,11 @@ an unrestricted replacement.
 ### Observation ordering and cost
 
 [observed] The old insertion loop moved the whole prefix for descending
-paths. The replacement checks direction first, then uses heapsort for
-mixed input. One forward pass deduplicates and selects the lowest
-encounter ID of equal paths. This takes constant extra sorting space,
-linear work on monotone inputs and O(n log n) comparisons otherwise.
-The comparator walks Unix path components, so longer common prefixes
-increase the cost of a comparison. An order-equivalent spelling remains
-a risk where Rust's unstable sort selects a different representative.
+paths. The first replacement checked direction, then used heapsort for
+mixed input and kept the lowest encounter ID of equal paths. That
+selection rule was wrong for raw spellings. See the section on matching
+sort_unstable below. The comparator walks Unix path components, so
+longer common prefixes increase the cost of a comparison.
 
 [observed] The [scale trial](scale-shared.csv) uses eleven alternating
 pairs after warmup, with the shipping Rust API and the K observation
@@ -489,3 +487,137 @@ including eight incremental cases and 19 dependent cases. The original
 control reproduced all 118 ordinary failures at the same panic locations
 and the isolated stack abort. No source row advances. The remaining
 producer and mutable borrow requirements are recorded in NOTES.md.
+
+## Matching sort_unstable ties (audit F7)
+
+[observed] CompileSession::observe_source_paths calls sort_unstable then
+dedup on PathBuf (session.rs:48–49). Path equality compares components,
+so `w/d1/f0.contract`, `w/d1//f0.contract` and `w/d1/./f0.contract` are
+equal but keep different bytes. dedup keeps the first element of each
+equal run, so the returned spelling depends on where the unstable sort
+leaves ties. The previous K rule kept the lowest encounter ID. Audit
+seed 2 (oracle/observe.rs, audit_frame) produced a different spelling
+from the pinned session. coverage.csv lowered session.rs to rung 1.
+
+[observed] observe.lsrk now follows the same decisions Rust 1.100.1
+makes for a 24-byte Freeze type. An extent of at most 32 uses a stable
+insertion sort, which equals both Rust's insertion sort up to 20 and
+its stable small sort up to 32. Longer extents first test for a full
+non-descending or strictly descending run. Otherwise the quicksort has
+a limit of 2·floor(log2 n). The pivot is median-of-three below 64 and
+the recursive pseudo-median above it. Partitioning is the cyclic Lomuto
+pass, and an ancestor pivot that is not less than the new pivot selects
+the equal partition. The heapsort fallback uses the same sift rule. The
+recursion is an explicit stack of at most 62 frames in a 192-word
+FixedArray. dedup then keeps the first ID of each run. The toolchain
+here ships without rust-src, so these decisions were checked only
+against outputs, never against the library source.
+
+[observed] The oracle drives the pinned CompileSession and records its
+answers. `observe` covers 20 raw byte spellings, the 36-path audit
+frame, six tie partitions from 32 to 512 paths at a nonzero start and
+17 nested traces. `observe_boundary` builds a 63-path input that puts
+the second-smallest element at the pivot ten times, which forces the
+heap fallback with four choices of tied representative, plus a
+descending run broken by one tie. Fresh Rust output equalled the
+committed vectors byte for byte (25 and 5 tests). K passed all 79 group
+tests on native O3, ASan/UBSan and Pilot and in Wasm.
+
+[observed] The mutation sweep of the new observe.lsrk sampled 40 faults.
+32 were refused by the regular vectors. retry.py replayed the 8
+survivors with the boundary vectors and refused four more:
+both heap cases, the descending tie and an empty extent. It also killed
+the cx_keys capacity survivor through the native join check. The other
+four survivors are equivalent. They are a final self-swap, the
+small-extent shortcut and two disablings of the strictly descending
+shortcut, whose input has a unique order. The reasons are in
+mutation-survivors.tsv. The tables also gained the 13 overlay_rows
+samples (two equivalent survivors) that the previous publish had
+dropped. The final count is 631 samples, 615 refused and 16 explained
+survivors, with no timeouts. The receipt is
+oracle/failures/mutation-replay.json.
+
+[observed] [scale-audit.csv](scale-audit.csv) repeats the paired trial
+with the new sort over 11 alternating pairs. Times are medians in ms.
+
+| Order | Paths | Rust | K | Ratio | Range |
+|---|---:|---:|---:|---:|---:|
+| Descending | 20,000 | 1.24 | 1.87 | 1.48 | 1.45–1.97 |
+| Descending | 40,000 | 2.50 | 6.27 | 2.47 | 1.51–4.54 |
+| Descending | 80,000 | 5.76 | 10.43 | 1.46 | 1.02–3.80 |
+| Mixed | 20,000 | 11.06 | 21.99 | 2.51 | 0.69–3.40 |
+| Mixed | 40,000 | 25.38 | 57.91 | 1.94 | 1.36–3.65 |
+| Mixed | 80,000 | 60.22 | 82.73 | 1.40 | 1.08–1.83 |
+
+[observed] [bench-audit.csv](bench-audit.csv) gives 16 nested IDs over
+10,000 turns. K over optimized Rust has a median ratio of 1.469
+(1.430–1.619). The Rust repeat is 0.998 (0.847–1.212). The adapter
+including path conversion over shipping Rust is 1.060 (0.382–3.681).
+[memory-audit.csv](memory-audit.csv) counts no allocator requests in
+either ID loop. One nested turn makes 25 requests for 1,222 bytes in
+shipping Rust and 24 for 1,252 bytes in the adapter.
+
+[inferred] Mixed input at 80,000 paths fell from 176.86 ms with the
+heap to 82.73 ms with the quicksort, because the same pivots split the
+work as evenly as Rust's do. The remaining gap comes from comparisons:
+each K comparison re-scans both byte ranges for component boundaries,
+while Rust's compare_components skips the shared byte prefix first.
+Caching component offsets per path or adding the same prefix skip would
+be a library change in path_order.lsrk, not a language change. Every
+range is wide on this shared machine, and none of these results shows
+parity. Keep shipping Rust.
+
+[inferred] Copying a library's unstable tie order is brittle. A future
+toolchain can change ipnsort, and the vectors will then fail rather
+than drift silently, because check.py regenerates them from the pinned
+toolchain. A stable contract for the observed spelling, such as the
+first-encountered one, would need a Rust change outside this lane.
+
+[observed] The full check for this change exited 0 in 24 minutes. The
+integrated run passed 2,292 contract tests, including all eight
+incremental cases, plus 19 exact-agent-mcp tests. 118 failed and one
+small-stack case aborted. The stock control compared 2,413 outcomes
+by name and all matched, with the 119 shared failures at identical
+panic locations. The source rows stay partial at rung 2 and the test
+file at rung 0. Rung 3 remains blocked by failures present at the
+Exact3 pin.
+
+## Steering pass on 3214567e (2026-12-16)
+
+[observed] origin/port/exact3 had no new commits and the compiler was
+still 3214567e (update 7), the pin of the full check recorded above.
+That check therefore stands as the rerun on this compiler. No K text,
+vector or test changed in this pass, so every mutation record keeps its
+pin and no sweep ran.
+
+[observed] The review list in WORKAROUNDS.md applies as follows. R9 is
+checked per adapter entry: 75 bindings are each replaced and refused.
+R13 compares vendored base files by content with snapshot 007. Cached
+mutation results are keyed by K file, vectors, scripts, vendored files
+and pin. The check passes where the stock suite fails, by comparing
+failures by name. The float items do not apply, since no float crosses
+these files. For overflow, the LRU tick uses K's wrapping `+%` as Rust
+uses wrapping_add. The six hit and miss counters use `+=`, so K traps
+at 2^64. Debug Rust, which cargo test runs, panics there and release
+Rust wraps. That point cannot be reached through the public API, so
+I recorded it and did not change it. The R12 defect at 4 GiB of
+overlay or observation bytes remains: K slices are u32. Raising it
+needs the lead's CliRange to carry parts, and the 4 GiB defect is noted
+in REPORT.md.
+
+[observed] For each partial row I asked what Rust still holds. The
+answer is other crates' objects (File, Design, Types, Expanded, Strings,
+Plan), FnOnce closures that Rust callers supply, the Rust Option that
+retained_mut lends, and the BTreeMap that other groups' resolve.rs and
+edits.rs take. The paths group's resolve.rs, the driver group's lib.rs
+and edits.rs are each still partial. Their adapters take Rust types.
+None of these can move inside the session group. The five repros
+still fail on 3214567e. BLOCKERS.md now counts the lines each
+capability holds back: 41 in session.rs (plus 184 waiting on
+producers), 20 in retained.rs, 87 in cache.rs and 20 in cx.rs. All 473
+lines of the test file wait for a driver. NOTES.md gives the exact
+store-based interface that would let cx.rs drop the BTreeMap.
+
+[inferred] No row is raised in this pass. The next step that moves
+work is in the paths and edits groups, then the syntax and types crates'
+handles, not in new K syntax for this group.

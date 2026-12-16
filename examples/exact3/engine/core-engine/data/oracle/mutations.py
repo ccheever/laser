@@ -6,7 +6,7 @@ def check(report,program,by_file,probe,replays):
     pins=json.loads(Path('oracle/sweep-pins.json').read_text())
     records={}
     cases={
-        'conditional_map':('if next.count>rows.len','if next.count>=rows.len'),
+        'conditional_map':('ce_conditional_new(image:1,rows:1)','ce_conditional_new(image:2,rows:1)'),
         'turns':('handles[store.count]=saved','handles[store.count]=0'),
         'paths':('if request==2: return 256+11','if request==2: return 256+12'),
         'header_rows':('flags=flags|1','flags=flags|2'),
@@ -38,7 +38,7 @@ def check(report,program,by_file,probe,replays):
             assert row['result']=='SURVIVED'
             assert any(r['file']==row['file'] and r['line']==row['line'] and r['change']==row['was']+' to '+row['became'] and r['reason'] for r in reasons)
         saved=pins[module]
-        assert saved==pin.fingerprint(module,saved['compiler'],body,replays(module)[module]),module
+        assert saved==pin.fingerprint(module,body,replays(module)[module]),module
         records[module]=dict(compiler=pins[module]['compiler'],cmd='./oracle/sweep.sh '+module,seeded=len(rows),
             refused=sum(r['result']=='refused' for r in rows),targeted=[old,new],failed_tests=result['failed'],
             source=saved['source'],inputs=saved['inputs'])

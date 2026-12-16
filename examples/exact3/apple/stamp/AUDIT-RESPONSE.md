@@ -1,8 +1,36 @@
 # Apple stamp audit response
 
+## Follow-up at integration 31a620780c
+
+The reviewer retained all three integrated rows and found one gap in the evidence. I temporarily marked manifest impact partial in ab687d2dc3. The subsequent negative control distinguishes numeric decoding from encoding.
+
+### Finding A. Two callers shared one witness
+
+The earlier gate counted a call to ast_impact_index from serialize as evidence for visit_u64. JSON names alone could leave the numeric visitor untested. The new [numeric serde input](oracle/indices.rs) supplies the variant index directly through EnumAccess. The reference and mixed runs compare six legal indices, 6, 7, u32::MAX, 2^32 and u64::MAX, including the complete refusal text. The generator adds one million such comparisons. The existing K index tests and committed vectors did not change.
+
+The [observer](oracle/bypass.py) emits separate Rust bindings to the same foreign K symbol for callers with overlapping argument ranges. It distinguishes other requests by ABI fields. It records completion after the foreign call. A source inventory checks every direct binding reference in the generated adapter against the expected callers. Each route has its own required witness and a separate run withholding that route. This also separates resource and directory sorting, optional and core digests, the two catalogue selection calls, each font source, request and completion phases, and refusal sizing and writing.
+
+The [controls](oracle/controls.py) exist only in a scratch build linked to the original Rust library. Each process selects one replacement. A control must return the original vectors, trace and numeric replies and lose its specified K route. For D, the replacement returns VALUES[i] below six and the derive's invalid-value error otherwise. I verified that encoding was still present and that only ast_impact_index/decode was missing. The gate rejected this answer. Fault E uses the same vocabulary to answer visit_bytes in Rust. The tests also retain the earlier sort, gesture and top-level lookup controls.
+
+### Other observations
+
+* B. I copied modules/schema/rows.lsrk including ms_narrow_ordinal and refreshed the vector math provenance file. All 11 base sources matched 007, including the six listed in the stale-copy report. Snapshot selection now depends on the published content check. A label alone cannot reject identical bytes.
+* C. The invalid serialized manifest panic remains an internal assertion on wire transport. The input is a serialized serde_json::Value. The reviewer reached no such panic in 1,000,023 inputs. The depth fallback remains covered.
+* D. The reviewer's 200,000-category test reported identical XML and slower K rendering. The heap sort is unchanged. The review's N4 and N9 are documented in [mutation-survivors.tsv](mutation-survivors.tsv). Neither affects emitted bytes. The existing long-key vectors remain part of the replay.
+
+The two Rust adapter buffers that doubled past the final u32 capacity now saturate at that capacity. The generated check exercises growth at and around 2^31 without giant allocations. The K directory total still follows the fixed optimized reference. These tests make no claim for a Rust build with overflow checking enabled.
+
+### Follow-up verification
+
+Archive 86fe0ab273 ran on Linux with compiler 3214567e, rustc 1.100.1 and reference fa6a2bcc0b30. The standalone build with both Rust source variables unset, the full check and the benchmark passed. All 152 archived file hashes stayed unchanged. The independent recheck remains pending. I did not run the new code on macOS.
+
+The [evidence](evidence.json) records all 19 stock-answer controls rejected, 93 distinct runtime routes withheld and refused, and four separate generation calls withheld and refused. The 86 direct call sites use 78 bindings. The mixed and reference results matched on 11 unsigned indices, 1,219 K vector expressions, 164 trace records and 5,688 generated source bytes. The 30,112,064 generated comparisons passed, including one million numeric serde indices. All 188 tests passed on native O3, ASan/UBSan, Pilot and Wasm. Lean approved 1,967 sites per target with 1,316 runtime checks remaining. All 16 seeded K faults failed. The unchanged stamp tests passed 21 of 21. Apple Tool text_styles passed 13 and ignored seven.
+
+The implementation files, K tests and vector groups were unchanged. The [mutation input manifest](oracle/mutation-inputs.json) distinguishes earlier source snapshots and compiler pins from the current dependency set. No new sweep was counted. The repository wrapper reached its time limit. Each of its four components passed separately.
+
 ## Round 2
 
-The review at 549c1a092f confirmed gesture and manifest impact and refuted the filesystem row on the optimized sum. The lane revision under review was 9c23d1647b. The changes below address that review. The independent recheck is pending. Eight other implementation files remain partial in [coverage.csv](coverage.csv).
+The review at 549c1a092f confirmed gesture and manifest impact and refuted the filesystem row on the optimized sum. The lane revision under review was 9c23d1647b. The changes below address that review. A subsequent review retained the filesystem row. Eight other implementation files remain partial in [coverage.csv](coverage.csv).
 
 ### 1. Integration snapshot
 

@@ -1,0 +1,14 @@
+#[test]
+fn generated_upload(){
+    let mut seed=0xd69d_f938;
+    let mut n=0;
+    for _ in 0..crate::trials(){
+        let x=crate::next(&mut seed);
+        let dst=x>>8;
+        let len=((x&7)*4) as u32;
+        if x&32!=0{run(&[(dst,len),(dst+(x%41),16)],(x as usize)%3,false,false);}
+        else{run(&[(dst,len)],1,x&16!=0,x&8!=0);}
+        n+=1;
+    }
+    println!("generated upload {n}");
+}

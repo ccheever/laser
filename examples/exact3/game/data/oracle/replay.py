@@ -25,8 +25,10 @@ def write_pages(f, groups):
         if 'fn gd_replay_'+name+'(' not in tests:
             raise ValueError('no replay for '+name)
 
-        for start in range(0,len(rows),256):
-            page=rows[start:start+256]
+        # GD_PAGE=1 gives each row its own test while debugging.
+        size=int(os.environ.get('GD_PAGE',256))
+        for start in range(0,len(rows),size):
+            page=rows[start:start+size]
             blob=b''.join(struct.pack('<I',len(row))+row for row in page)
             literal=''.join(f'\\x{x:02x}' for x in blob)
             f.write(f'''

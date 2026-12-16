@@ -36,7 +36,7 @@ def observe(t):
     code=path.read_text()
     def trace(m):
         marker=''
-        needles={'web_records_plan':'box-shadow','web_records_table':'probe','web_records_inputs':'probe'}
+        needles={'web_records_plan':'box-shadow','web_records_table':'probe','web_records_inputs':'probe','web_records_diag_part':'probe'}
         if m[1] in needles:
             marker="""
     if out_ret>0 && std::env::var_os("WEB_RECORDS_ANSWER").is_some() {
@@ -73,10 +73,21 @@ def integration(work,rust,run,full=True):
     summary={}
     def invoke(tag,cmd,env):
         log=work/(tag+'.log')
+        server=tag in ('stock-exact-sdui-server','exact-sdui-server')
+        runner=prefix+['--bind-only'] if server and prefix else prefix
         with log.open('w') as f:
-            p=run(prefix+cmd,t,stdout_file=f,stderr=subprocess.STDOUT,ok=False,env=env)
+            p=run(runner+cmd,t,stdout_file=f,stderr=subprocess.STDOUT,ok=False,env=env)
         text=log.read_text(errors='replace')
         summary[tag]=summarize(tag,p.returncode,text,work)
+        if server:
+            demo='sdui_demo_runs_all_three_routes_live_in_chromium_with_zero_csp_errors'
+            verdict,=re.findall(r'^test '+demo+r' \.\.\. (ok|FAILED)$',text,re.M)
+            summary[tag]['demo']=dict(test=demo,outcome=verdict,
+                runner='offline-bind-only' if prefix else 'native',
+                playwright=(t/'node_modules/playwright-core').exists(),
+                chrome=any(Path(p).is_file() for p in (env.get('CHROME',''),'/usr/bin/google-chrome')))
+            if not p.returncode:
+                Path('oracle/failures',tag+'.txt').unlink(missing_ok=True)
         return text
     test=['cargo','test','--offline','--locked','--no-fail-fast','-p']
     flags=['--','--test-threads=2']
@@ -143,14 +154,14 @@ def integration(work,rust,run,full=True):
                   t,stdout_file=f,stderr=subprocess.STDOUT,ok=False,env=probe)
         text=(work/(tag+'.log')).read_text(errors='replace')
         cases=re.findall(r'^test .*::web_records_answer_(\w+) \.\.\. (ok|FAILED)$',text,re.M)
-        names={'plan','table','inputs'}
+        names={'plan','table','inputs','parts'}
         assert set(cases)=={(name,'ok' if marked else 'FAILED') for name in names},text[-1200:]
         assert (p.returncode==0)==marked
         if not marked:
             for name in names: assert f'lost K {name} answer' in text
         carriers[tag]=dict(cases)
-    invoke('large_refusal',test+['exact-static-web','--lib','web_records_large_refusal']+flags,env)
-    assert summary['large_refusal']['exit']==0 and summary['large_refusal']['passed']==1
+    invoke('large_refusal',test+['exact-static-web','--lib','web_records_large_refusal','--','--test-threads=1'],env)
+    assert summary['large_refusal']['exit']==0 and summary['large_refusal']['passed']==4
     print('Installed diagnostics',calls,carriers['rejected_rust_bypasses'],flush=True)
     (t/'web/src/diagnostic.rs').write_text(diag)
     trace.write_text('')
@@ -174,11 +185,11 @@ def integration(work,rust,run,full=True):
     text=invoke('differential',['cargo','run','--offline','--locked','-p','exact-static-web','--example','web_records_diff'],env)
     matches=re.findall(r'^compared (\[.*?\])$',text,re.M)
     diff=summary['differential']
-    fields=['key','why','build_record_why','compiler_refusal','refusal','usage','filename','inline','ceiling','table','inputs']
+    fields=['key','why','build_record_why','compiler_refusal','refusal','usage','filename','inline','ceiling','table','inputs','diagnostic_parts']
     assert diff['exit']==0 and len(matches)==1,diff
     counts=json.loads(matches[0])
-    assert counts==[1000000]*len(fields) and re.findall(r'^grid (\d+)$',text,re.M)==['2800'],counts
-    diff.update(seed=0x5eed,each=1000000,matched=dict(zip(fields,counts)),diagnostic_grid=2800)
+    assert counts==[1000000]*len(fields) and re.findall(r'^grid (\d+)$',text,re.M)==['5600'],counts
+    diff.update(seed=0x5eed,each=1000000,matched=dict(zip(fields,counts)),diagnostic_grid=int(re.search(r'^grid (\d+)$',text,re.M)[1]))
     print('Differential',diff,flush=True)
     (t/'web/examples/web_records_diff.rs').unlink()
     if not full: return summary

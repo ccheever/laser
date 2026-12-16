@@ -11,13 +11,20 @@ flow = here / "flow"
 oracle = flow / "oracle"
 
 
-def source():
+def core_source():
     paths = (here / "vendor/base/007/text.lsrk", here / "vendor/layout/shared.lsrk",
              here / "vendor/layout/text/paragraph.lsrk", here / "shared.lsrk", here / "shared/checkpoints.lsrk",
              here / "shared/flow.lsrk", here / "shared/columns.lsrk",
              flow / "whitespace.lsrk", flow / "paragraph.lsrk", flow / "publish.lsrk", flow / "index.lsrk", flow / "views.lsrk")
     unit = "\n".join(fragment(p) for p in paths)
     return re.sub("^@export_abi\n", "", unit, flags=re.M).replace("pub fn ", "fn ")
+
+
+def source():
+    # The standalone owner joins the same shared definitions as the
+    # lead. Column-only tests and the portable joins need no item arena.
+    return core_source()+"\n"+"\n".join(fragment(here/"shared"/name)
+        for name in ("item_rows.lsrk", "mapped_sources.lsrk"))
 
 
 def owner(run):

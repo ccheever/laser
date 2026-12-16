@@ -1,0 +1,102 @@
+const KS_ROWS_GRID_LIMIT: u32=10000
+
+// Tags are StyleValue ordinals. Auto-i32 actions distinguish None,
+// decimal and numeric conversion. A color attempts the extended grammar
+// before the fixed fallback. Only text can ask for metric substitution.
+@export_abi
+fn ks_rows_choice(op,tag: u32) -> u32:
+	if op==0:
+		if tag==3: return 0
+		if tag==1: return 1
+		return 2
+	if op==1:
+		if tag==1: return 1
+		return 2
+	if op==2 and tag==1: return 1
+	return 0
+
+@export_abi
+fn ks_rows_fixed(color: u32) -> KsPackedColor:
+	return ks_color_pack(tag: 0,a: color,b: 0,c: 0,d: 0)
+
+// Phase 0 starts a lookup. A failed or empty environment parse falls
+// through to calc. A calc refusal ends the optional lookup.
+@export_abi
+fn ks_rows_parse(env: bool,phase: u32,found: bool) -> u32:
+	if phase==0:
+		if env: return 1
+		return 2
+	if found: return 3
+	if phase==1: return 2
+	return 0
+
+// Traverse the original mask twice, first to decide whether to borrow
+// or clone, then to emit replacement IDs. Do not visit unmasked values.
+// 0 ends a scan. 1 chooses the clone. 256+id asks for a dimension
+// lookup and 512+id requests its default. Resume after a write with
+// phase 2 so that an unchanged source mask cannot repeat a request.
+@export_abi
+fn ks_rows_segments(words: Slice[u64],phase,id: u32,undefined,copying: bool) -> u32:
+	if words.len!=4 or phase>2: return 2
+	var start: u32=0
+	if phase!=0:
+		if id>=256 or not sc_has(words:,id:): return 2
+		if phase==1 and undefined:
+			if not copying: return 1
+			return 512+id
+		start=id+1
+	let next=sc_next(words:,start:)
+	if next==0xffffffff: return 0
+	return 256+next
+
+// A text length checks for deferred substitution before calc and env.
+// A parser error terminates the operation at its originating provider.
+// Only a clean miss advances to the next grammar.
+@export_abi
+fn ks_rows_grammar(stage: u32,found: bool) -> u32:
+	if stage==0: return 1
+	if stage==1:
+		if found: return 4
+		return 2
+	if stage==2 or stage==3:
+		if found: return 5
+		if stage==2: return 3
+		return 6
+	return 0
+
+// Complete a comparison request from ks_rows_resolve. Return the next
+// phase (1..3) or select Auto, replacement, points or the original tree.
+// Only a matching comparison can be evaluated before localization.
+@export_abi
+fn ks_rows_compare(request: u32,present,same: bool) -> u32:
+	if request==4:
+		if present: return 4
+		return 1
+	if request==5:
+		if not present: return 4
+		if same: return 2
+		return 5
+	if request==6:
+		if present: return 6
+		return 3
+	if request==7:
+		if present: return 5
+		return 7
+	return 0
+
+// Ask the relative owner for a point basis at the CSS medium size.
+// Zero means the projected unit does not need a basis in this mode.
+@export_abi
+fn ks_rows_medium(kind: u32,hairline: bool) -> u32:
+	if kind==4 or kind==5 or (kind==3 and hairline): return 16
+	return 0
+
+// Read resolved padding first, then the effective borders. Stop on the
+// first visible edge. 2..5 request padding, 6..9 request border widths.
+@export_abi
+fn ks_rows_box(previous: u32,empty: bool) -> u32:
+	if previous==0: return 2
+	if previous<2 or previous>9: return 10
+	if not empty: return 0
+	if previous==9: return 1
+	return previous+1

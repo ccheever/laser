@@ -1,0 +1,42 @@
+// First visit the changed singletons. On a dense page these are only
+// removals. Bit six distinguishes a present value from a missing row.
+@export_abi
+pub fn rc_sync_marks(word,presence: u64, dense: bool, edit dst: Slice[u32]) -> u32:
+	facets no_gc, fuel
+	if dst.len<64: return 65
+	var bits=word
+	if dense: bits=word&(presence^0xffffffffffffffff)
+	var n: u32=0
+	while bits!=0:
+		let bit=ctz64(bits)
+		dst[n]=as_u32(bit)|as_u32(((presence>>bit)&1)<<6)
+		n+=1
+		bits=bits&(bits-1)
+	return n
+
+// Advance the sorted break cursor once across all runs. A break at
+// the start owns exactly one row unless a restart settles the full run.
+pub record RcSyncRun:
+	cursor: u32
+	end: u32
+	broken: u32
+
+@export_abi
+pub fn rc_sync_run(breaks: Slice[u32], cursor,first,end: u32, restart: bool) -> RcSyncRun:
+	facets no_gc, fuel
+	var result=RcSyncRun(cursor:,end: first,broken: 0)
+	if first>=end or cursor>breaks.len: return result
+	var at=cursor
+	while at<breaks.len and breaks[at]<first:
+		at+=1
+	result.cursor=at
+	result.end=end
+	if restart:
+		result.broken=1
+	else:
+		if at<breaks.len and breaks[at]<end:
+			result.end=breaks[at]
+			if result.end==first:
+				result.broken=1
+				result.end=first+1
+	return result

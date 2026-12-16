@@ -41,3 +41,11 @@ during a retry. All ones refuses a malformed index. Lookup returns
 0xffffffff on a miss. Replacing a key preserves its slot. Iterate the
 pairs in order to encode the map. Releasing both loans and the value
 projection retires the index.
+
+A graph-only check is available as bash check.sh joined. It calls the
+lead's group_source and probe in scratch, then Node on the release Wasm.
+For the lead's joined.combined, after oracle/records.js run
+`node checks/oracle/direct.cjs /path/to/loop.wasm` with the actual
+temporary module path. It reads local JSONL, uses only the public exports
+and prints the number compared. The seven-group graph passed all 481.
+This leaves the combined inventory assertion and dependent gate open.

@@ -1,0 +1,32 @@
+file	line	class	was	became	result	seconds	source
+archive/gm_revision.lsrk	7	1	not same_path	false	refused	2	if not same_path: return 0
+archive/gm_revision.lsrk	7	1	not	(removed)	refused	2	if not same_path: return 0
+archive/gm_revision.lsrk	7	1	not same_path	true	refused	2	if not same_path: return 0
+archive/gm_revision.lsrk	7	3	0	1	refused	2	if not same_path: return 0
+archive/gm_revision.lsrk	8	1	<	<=	refused	0	for i in 0..<32:
+archive/gm_revision.lsrk	8	3	32	31	refused	2	for i in 0..<32:
+archive/gm_revision.lsrk	8	3	32	33	refused	3	for i in 0..<32:
+archive/gm_revision.lsrk	9	1	previous[i]!=key[i]	false	refused	2	if previous[i]!=key[i]: return 0
+archive/gm_revision.lsrk	9	1	previous[i]!=key[i]	true	refused	2	if previous[i]!=key[i]: return 0
+archive/gm_revision.lsrk	9	1	!=	==	refused	2	if previous[i]!=key[i]: return 0
+archive/gm_revision.lsrk	9	3	0	1	refused	2	if previous[i]!=key[i]: return 0
+archive/gm_revision.lsrk	10	1	==	!=	refused	2	if saved.len==0: return 1
+archive/gm_revision.lsrk	10	1	saved.len==0	true	refused	2	if saved.len==0: return 1
+archive/gm_revision.lsrk	10	1	saved.len==0	false	refused	2	if saved.len==0: return 1
+archive/gm_revision.lsrk	10	3	1	0	refused	2	if saved.len==0: return 1
+archive/gm_revision.lsrk	10	3	1	2	refused	2	if saved.len==0: return 1
+archive/gm_revision.lsrk	10	3	0	1	refused	2	if saved.len==0: return 1
+archive/gm_revision.lsrk	11	1	current.len==0	false	refused	2	if current.len==0: return 0
+archive/gm_revision.lsrk	11	1	current.len==0	true	refused	3	if current.len==0: return 0
+archive/gm_revision.lsrk	11	1	==	!=	refused	2	if current.len==0: return 0
+archive/gm_revision.lsrk	11	3	0	1	refused	2	if current.len==0: return 0
+archive/gm_revision.lsrk	11	3	0	1	refused	2	if current.len==0: return 0
+archive/gm_revision.lsrk	12	1	<	<=	refused	0	for i in 0..<8:
+archive/gm_revision.lsrk	12	3	8	7	refused	2	for i in 0..<8:
+archive/gm_revision.lsrk	12	3	8	9	refused	2	for i in 0..<8:
+archive/gm_revision.lsrk	13	1	saved[i]!=current[i]	true	refused	2	if saved[i]!=current[i]: return 0
+archive/gm_revision.lsrk	13	1	!=	==	refused	2	if saved[i]!=current[i]: return 0
+archive/gm_revision.lsrk	13	1	saved[i]!=current[i]	false	refused	2	if saved[i]!=current[i]: return 0
+archive/gm_revision.lsrk	13	3	0	1	refused	2	if saved[i]!=current[i]: return 0
+archive/gm_revision.lsrk	14	3	2	1	refused	2	return 2
+archive/gm_revision.lsrk	14	3	2	3	refused	2	return 2

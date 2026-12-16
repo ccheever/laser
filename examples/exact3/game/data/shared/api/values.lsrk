@@ -59,7 +59,12 @@ fn gdsv_push(edit c: GdsCursor, edit stack: Slice[u32], p, n, child: u32) -> boo
 	return true
 
 // The next step of the value. Refusals stand: later calls repeat them.
+// Code 8 asks for a larger stack, holding the words already used; the
+// next call retries the same step.
 pub fn gds_read_next(graph: GdsGraph, words: Slice[u64], edit c: GdsCursor, src: Slice[u8], edit stack: Slice[u32]) -> GdsEvent:
+	if c.code==8:
+		c.code=0
+		c.at=0
 	if c.code!=0: return gdsv_refused(c:)
 	if c.done!=0: return gdsv_event(kind: 0, node: GD_NONE, shape: GD_NONE, tag: 0, variant: 0, at: c.pos, len: 0, bits: 0)
 	let x=gds_shape_read(graph:, words:, shape: c.shape)

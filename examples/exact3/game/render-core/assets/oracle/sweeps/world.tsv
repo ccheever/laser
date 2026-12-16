@@ -1,0 +1,41 @@
+file	line	class	was	became	result	seconds	source
+world.lsrk	29	1	<	<=	refused	1	for i in 0..<n:
+world.lsrk	36	1	n>seats.len	false	refused	2	if n>seats.len: return 0xffffffffffffffff
+world.lsrk	38	1	<	<=	refused	2	while i<n:
+world.lsrk	49	1	<	<=	refused	1	for step in 0..<32:
+world.lsrk	52	1	rows[mid].key<key	false	refused	2	if rows[mid].key<key: lo=mid+1
+world.lsrk	52	1	rows[mid].key<key	true	refused	3	if rows[mid].key<key: lo=mid+1
+world.lsrk	59	1	world.tracking==0 and cursor==0	true	refused	2	if world.tracking==0 and cursor==0: return 4294967296
+world.lsrk	60	1	or	and	refused	2	if world.owners>rows.len or world.members>ids.len: return 4294967297
+world.lsrk	64	1	<	<=	refused	1	for step in 0..<32:
+world.lsrk	67	1	rows[mid].key<key	false	refused	2	if rows[mid].key<key: i=mid+1
+world.lsrk	69	1	or	and	refused	2	if i==world.owners or rows[i].key!=key: return 4294967297
+world.lsrk	71	1	r.start>world.members or r.users.count>world.members-r.start	true	refused	2	if r.start>world.members or r.users.count>world.members-r.start: return 4294967297
+world.lsrk	80	1	<=	<	refused	2	requires world.members<=ids.len
+world.lsrk	82	1	!=	==	refused	2	if i==world.owners or rows[i].key!=key:
+world.lsrk	83	1	or	and	refused	2	if not add or world.owners==rows.len: return false
+world.lsrk	86	1	<	<=	refused	1	for j in 0..<world.owners-i:
+world.lsrk	95	1	world.members==ids.len	true	refused	3	if world.members==ids.len: return false
+world.lsrk	95	1	world.members==ids.len	false	refused	2	if world.members==ids.len: return false
+world.lsrk	99	1	event>=16	false	refused	2	if event>=16: return false
+world.lsrk	127	1	consumed<old.len and old[consumed]==key	false	refused	3	if consumed<old.len and old[consumed]==key:
+world.lsrk	127	1	consumed<old.len and old[consumed]==key	true	refused	2	if consumed<old.len and old[consumed]==key:
+world.lsrk	130	1	peak==capacity	false	refused	2	if peak==capacity: return false
+world.lsrk	130	1	peak==capacity	true	refused	2	if peak==capacity: return false
+world.lsrk	130	1	==	!=	refused	3	if peak==capacity: return false
+world.lsrk	133	1	==	!=	refused	3	if at==world.owners or rows[at].key!=key:
+world.lsrk	133	1	!=	==	refused	1	if at==world.owners or rows[at].key!=key:
+world.lsrk	135	1	fresh>rows.len-world.owners	true	refused	1	if fresh>rows.len-world.owners: return false
+world.lsrk	143	1	>	>=	refused	2	if world.seats>seats.len or world.used>draws.len or world.owners>rows.len or world.members>ids.len: return false
+world.lsrk	146	1	>=	>	refused	3	if j!=0 and now[j-1]>=now[j]: return false
+world.lsrk	150	1	i<world.seats	true	refused	3	if i<world.seats:
+world.lsrk	153	1	==	!=	refused	2	else if not forget and i==seats.len: return false
+world.lsrk	153	1	not forget and i==seats.len	false	refused	3	else if not forget and i==seats.len: return false
+world.lsrk	154	1	>	>=	refused	2	if start>world.used or prior>world.used-start: return false
+world.lsrk	156	1	or	and	refused	3	if world.tracking!=0 and (now.len>rows.len-world.owners or now.len>ids.len-world.members):
+world.lsrk	169	1	(ev&4)!=0	true	refused	1	if (ev&4)!=0:
+world.lsrk	170	1	false	true	refused	2	if not rc_assets_change(edit world:,edit rows:,edit ids:,key: draws[start+a],view:,add: false,keep:): return false
+world.lsrk	170	1	not rc_assets_change(edit world:,edit rows:,edit ids:,key: draws[start+a],view:,add: false,keep:)	false	refused	2	if not rc_assets_change(edit world:,edit rows:,edit ids:,key: draws[start+a],view:,add: false,keep:): return false
+world.lsrk	172	1	not	(removed)	refused	2	if not rc_assets_change(edit world:,edit rows:,edit ids:,key: now[b],view:,add: true,keep:): return false
+world.lsrk	175	1	forget and i==world.seats	true	refused	2	if forget and i==world.seats: return true
+world.lsrk	188	1	i==world.seats	true	refused	2	if i==world.seats: world.seats+=1

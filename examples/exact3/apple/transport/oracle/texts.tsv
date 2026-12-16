@@ -1,0 +1,24 @@
+file	line	class	was	became	result	seconds	source
+texts.lsrk	5	1	item.len==0	true	refused	1	if item.len==0: return at
+texts.lsrk	5	1	item.len==0	false	refused	1	if item.len==0: return at
+texts.lsrk	5	1	==	!=	refused	1	if item.len==0: return at
+texts.lsrk	5	3	0	1	refused	1	if item.len==0: return at
+texts.lsrk	6	3	5	4	refused	1	var name: FixedArray[u8,5]=fixed_new()
+texts.lsrk	6	3	5	6	SURVIVED	3	var name: FixedArray[u8,5]=fixed_new()
+texts.lsrk	9	1	p>1	false	refused	1	if p>1: p=at_copy(edit dst:,pos: p,value: b",")
+texts.lsrk	9	1	p>1	true	refused	2	if p>1: p=at_copy(edit dst:,pos: p,value: b",")
+texts.lsrk	9	1	>	>=	refused	2	if p>1: p=at_copy(edit dst:,pos: p,value: b",")
+texts.lsrk	9	3	1	0	refused	1	if p>1: p=at_copy(edit dst:,pos: p,value: b",")
+texts.lsrk	9	3	1	2	SURVIVED	3	if p>1: p=at_copy(edit dst:,pos: p,value: b",")
+texts.lsrk	18	3	0	1	refused	1	var p=at_copy(edit dst:,pos: 0,value: b"{")
+texts.lsrk	19	3	5	6	refused	1	p=at_member(index: 5,item: error,at: p,edit dst:)
+texts.lsrk	19	3	5	4	refused	1	p=at_member(index: 5,item: error,at: p,edit dst:)
+texts.lsrk	20	3	0	1	refused	1	p=at_member(index: 0,item: list,at: p,edit dst:)
+texts.lsrk	21	3	1	2	refused	1	p=at_member(index: 1,item: first,at: p,edit dst:)
+texts.lsrk	21	3	1	0	refused	1	p=at_member(index: 1,item: first,at: p,edit dst:)
+texts.lsrk	22	3	2	3	refused	1	p=at_member(index: 2,item: second,at: p,edit dst:)
+texts.lsrk	22	3	2	1	refused	1	p=at_member(index: 2,item: second,at: p,edit dst:)
+texts.lsrk	23	3	4	5	refused	1	p=at_member(index: 4,item: save,at: p,edit dst:)
+texts.lsrk	23	3	4	3	refused	1	p=at_member(index: 4,item: save,at: p,edit dst:)
+texts.lsrk	24	3	3	2	refused	1	p=at_member(index: 3,item: title,at: p,edit dst:)
+texts.lsrk	24	3	3	4	refused	1	p=at_member(index: 3,item: title,at: p,edit dst:)

@@ -116,7 +116,7 @@ pub fn cl_warnings_keys(t:Slice[u8],edit dst:Slice[u8]) -> u32:
   let attr=cl_wc_attr(t:,p:p,name:b"id")
   if attr!=0:
     var rows:Arena[u32]=arena_new(0)
-    if not cl_warnings_controlled(t:,view:t.read_u32_le(p),edit rows:): return CL_WC_FULL
+    if not cl_warnings_controlled(t:,view:t.read_u32_le(p),edit rows:): return CL_WC_BAD
     for j in 0..<rows.len:
       let target=rows.at(j)
       let owner_id=t.read_u32_le(target+4)

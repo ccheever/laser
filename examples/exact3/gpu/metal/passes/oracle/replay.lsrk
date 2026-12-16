@@ -1,4 +1,4 @@
-from "gm_passes.lsrk" import gm_passes_event, gm_passes_threads
+from "gm_passes.lsrk" import gm_passes_event, gm_passes_threads, gm_passes_sizes
 
 fn gm_test_threads(x, y, z: u32, cap, total: u64, ok: bool) -> bool:
 	var n: FixedArray[u64, 1]=fixed_new()
@@ -27,3 +27,13 @@ fn gm_test_event(edit s: Slice[u64], event, slot, id: u32, same: bool, offset, s
 			let bind=gm_passes_event(edit state: s, event: 5, slot: j, index: id, same:, offset:, size:)
 			if bind!=((expected&4)!=0 or (expected&(8<<j))!=0): return false
 	return true
+
+fn gm_test_sizes(edit stage: Slice[u64], pipeline, buffer: bool, slot: u32, bytes: u64, available, issued, valid: bool, a, b, c: u64) -> bool:
+	if pipeline:
+		if gm_passes_sizes(edit stage:,action: 0,slot: 0,bytes: 0): return false
+	if buffer:
+		if gm_passes_sizes(edit stage:,action: 1,slot:,bytes:): return false
+	var sent=false
+	if available: sent=gm_passes_sizes(edit stage:,action: 2,slot: 0,bytes: 0)
+	if sent!=issued or (stage[31]!=0)!=valid: return false
+	return stage[0]==a and stage[15]==b and stage[30]==c

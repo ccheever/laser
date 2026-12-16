@@ -1,5 +1,5 @@
 file	line	class	was	became	result	seconds	source
-exemptions.lsrk	9	1	==	!=	refused	14	if j-i==2 and path.eq_at(i,b".."): return false
-exemptions.lsrk	10	1	==	!=	refused	14	if i==0 and j==1 and path[0]==46: return false
-exemptions.lsrk	46	1	matches[i]>1 or removed[i]>1	false	refused	4	if matches[i]>1 or removed[i]>1: return -1
-exemptions.lsrk	68	1	==	!=	refused	14	if lo_checks_at(s:, i:, token: b"[[exemption]]") and lo_checks_space(s:, start: i+13)==s.len:
+exemptions.lsrk	9	1	==	!=	refused	8	if j-i==2 and path.eq_at(i,b".."): return false
+exemptions.lsrk	10	1	==	!=	refused	99	if i==0 and j==1 and path[0]==46: return false
+exemptions.lsrk	46	1	matches[i]>1 or removed[i]>1	false	refused	216	if matches[i]>1 or removed[i]>1: return -1
+exemptions.lsrk	68	1	==	!=	refused	12	if lo_checks_at(s:, i:, token: b"[[exemption]]") and lo_checks_space(s:, start: i+13)==s.len:

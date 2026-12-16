@@ -14,9 +14,11 @@ def join(names):
 # Rust's f64 min and max keep a different operand of an equal pair on
 # x86-64 and on AArch64, so the colour port keeps one constant per target
 # (as examples/exact3/svg-parse/join.sh selects it). Build for the host.
-TIE='color/platform_x86_64' if platform.machine().lower() in ('x86_64','amd64') else 'color/platform'
+def tie(machine=None):
+    machine=(machine or platform.machine()).lower()
+    return 'color/platform_x86_64' if machine in ('x86_64','amd64') else 'color/platform'
 
-def library():
+def library(machine=None):
     deps=[]
     for group,names in [
         ('grants','types sha256 typed ucd unicode text paths process presence vocabulary codec sets subsumes json'),
@@ -26,7 +28,7 @@ def library():
         ('base','fields ascii text radix pull number codec json digest'),
         ('schema','types common symbols node rows rom vocabulary numbers metrics'),
         ('num','records utf8 decimal writer digits text lib'),
-        ('svg','types color/types color/named '+TIE+' color/common color/syntax color/parse text color'),
+        ('svg','types color/types color/named '+tie(machine)+' color/common color/syntax color/parse text color'),
     ]:
         deps.extend('vendor/'+group+'/'+n for n in names.split())
     vendor=re.sub(r'(?m)^from .* import .*$', '', join(deps)).replace('@export_abi','')

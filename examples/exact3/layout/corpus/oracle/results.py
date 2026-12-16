@@ -57,13 +57,38 @@ def report():
 
 
 def samples(base):
-    # Ledger keeps the later, larger passes separate from its first sample.
-    for file in [base / 'oracle/mutation-sample.tsv', *sorted((base/'oracle/sweeps').glob('*.tsv'))]:
+    # A later per-file sweep replaces that file's two-fault sample.
+    # Check both publications before excluding any superseded rows.
+    first = base / 'oracle/mutation-sample.tsv'
+    sweeps = sorted((base / 'oracle/sweeps').glob('*.tsv'))
+    replaced = set()
+    if sweeps:
+        baseline = json.loads(first.with_suffix('.json').read_text())['inputs']
+        assert hashlib.sha256(first.read_bytes()).hexdigest() == baseline['oracle/mutation-sample.tsv']
+    for file in sweeps:
+        source = base / (file.stem + '.lsrk')
+        saved = json.loads(file.with_suffix('.json').read_text())
+        for path in (source, file):
+            assert hashlib.sha256(path.read_bytes()).hexdigest() == saved['inputs'][str(path)], path
         with file.open(newline='') as stream:
-            for row in csv.DictReader(stream, delimiter='\t', quoting=csv.QUOTE_NONE):
-                if len(Path(row['file']).parts)==1:
-                    row['file']=str(base / row['file'])
-                yield row
+            rows = list(csv.DictReader(stream, delimiter='\t', quoting=csv.QUOTE_NONE))
+        assert len(rows) == saved['sampled'] > 0
+        assert sum(row['result'] == 'refused' for row in rows) == saved['refused']
+        for row in rows:
+            assert row['file'] == source.name
+            row['file'] = str(source)
+            yield row
+        replaced.add(source)
+    with first.open(newline='') as stream:
+        for row in csv.DictReader(stream, delimiter='\t', quoting=csv.QUOTE_NONE):
+            if len(Path(row['file']).parts) == 1:
+                row['file'] = str(base / row['file'])
+            source = Path(row['file'])
+            if source in replaced:
+                continue
+            if sweeps:
+                assert hashlib.sha256(source.read_bytes()).hexdigest() == baseline[source.name], source
+            yield row
 
 
 def survivor_key(row):

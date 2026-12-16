@@ -384,3 +384,53 @@ unlisted names, and a reversed global guard is caught by a seeded
 fault. Callback ownership remains open. See README and coverage.csv
 for each remaining Rust responsibility. The runner still requires
 the actual JS compiler and VM, and a real dependent is absent.
+
+## Independent audit
+
+The reviewer confirmed the metadata row with one missing boundary test.
+See AUDIT-RESPONSE.md for the reproducer, focused replay, control builds
+and sampled mutations. The first version of the page test harness used
+a variable loop bound and the Wasm compiler reported a Lean cutpoint
+failure in t262_check_pages. A fixed 2,048-step limit for the short
+committed examples and an explicit fuel facet resolved that check.
+This bound belongs only to the fixture driver. The production cursor
+does not use it. The first sweep launch used a file outside the named
+copy and kmutate refused it. The corrected command passes the file
+inside the copied root.
+
+## Publishing worker results
+
+The old parent held Vec<Option<State>>. The new parent keeps a mutex
+over a loan of generated T262Answer records and one byte buffer per
+job. K claims job numbers, classifies the reply, requests kill or wait
+and commits a row at its original index. A disconnect holds state 8
+until the wait result arrives. A capacity retry preserves the pending
+state. K checks completion after the threads join. Rust projects the
+bytes at the K-supplied split into the public State enum. The host still
+owns the pipes, clock, child handles, synchronization and memory lifetime.
+The CLI row stays partial, including single-loan message and row limits.
+
+The check compares publication to Rust read_reply on generated text
+and 15 committed replies. The worker probe runs the original public
+run_workers function and its adapted version with one and two child
+processes, then checks a deliberate timeout. It compares ordered return
+values, including the crash diagnostic. This is evidence for observable
+results. It does not inspect the exact OS kill and reap sequence.
+The stock integration tests leave this driver uncalled. Two additional
+runtime omissions use the probe as their witness.
+
+A record-slice prefix for the empty test produced LSR0107 unknown
+method take and LSR1003 aliasing conflicts. The real driver probe now
+calls run_workers on an empty list. The receipt gate also caught a
+trailing blank line appended to test_bytes_utf8_tail while adding a
+worker test. Restoring the original test bytes preserved its receipt.
+The first worker sweep exposed a missing field boundary for Failed
+replies. The new vector and a corresponding fault now guard it.
+
+The final clean archive check approved 1,248 of 1,912 Lean sites.
+The 489 tests per backend comprise 269 engine tests, 140 other
+harvested cases, 54 private tests and 26 path batches. The generated
+comparison now includes worker publication as its eighteenth operation.
+The worker probe agreed with Rust and caught both additional runtime
+omissions. The source gate covers 101 changes, including the two new
+helpers. The final checks and sweep limits are in AUDIT-RESPONSE.md.

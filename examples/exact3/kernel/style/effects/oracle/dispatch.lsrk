@@ -1,0 +1,45 @@
+@export_abi
+fn test_ks_fx_transform_gate() -> bool:
+	facets fuel
+	var v: FixedArray[u32,5]=fixed_new()
+	if ks_fx_transform(flags: 0,web: true,kind: 2,s: b"12deg",edit dst: v.as_mut_slice()): return false
+	if ks_fx_transform(flags: 0,web: true,kind: 3,s: b"x",edit dst: v.as_mut_slice()): return false
+	if not ks_fx_transform(flags: 8,web: true,kind: 2,s: b"12deg",edit dst: v.as_mut_slice()) or v[3]!=f32_to_bits(12.0): return false
+	if not ks_fx_transform(flags: 8,web: true,kind: 3,s: b"x",edit dst: v.as_mut_slice()) or v[0]!=f32_to_bits(1.0): return false
+	return ks_fx_transform(flags: 0,web: true,kind: 1,s: b"1 0",edit dst: v.as_mut_slice())
+
+fn ks_fx_scalar_replay(w,s: Slice[u8]) -> bool:
+	facets fuel
+	let row=w.read_u32_le(0)
+	let tag=w.read_u32_le(4)
+	let ids=b"\x00\x3e\x9e\x9f\xa4\x9a\xd8"
+	let tags=b"\x03\x00\x02\x01"
+	let id=as_u32(ids[row])
+	let value=KsStyleValue(tag: as_u32(tags[tag]),bits: w.read_u64_le(8),text: 0,xBits: 0,yBits: 0)
+	var error=KsError(domain: 0,tag: 1,row: 0,detail: 0,needed: 0,available: 0)
+	let result=ks_fx_scalar(id:,value:,text: s,ready: true,edit error:)
+	if (result>>32)==2:
+		if error.domain!=3 or error.tag!=0 or error.row!=id or error.detail!=row: return false
+	else if error.domain!=0: return false
+	return result==ks_fx_value(row:,tag:,x: f64_from_bits(value.bits),s:,rotateReady: true)
+
+@export_abi
+fn test_ks_fx_filter_gate() -> bool:
+	facets fuel
+	var words: FixedArray[u32,4]=fixed_new()
+	if ks_fx_filter(flags: 31,s: b"none",edit dst: words.as_mut_slice())!=0xffffffff: return false
+	if ks_fx_filter(flags: 32,s: b"blur(1px)",edit dst: words.as_mut_slice())!=1: return false
+	return words[0]==2 and words[1]==0x3f800000
+
+@export_abi
+fn test_ks_fx_selector() -> bool:
+	facets fuel
+	var shape: FixedArray[u64,130]=fixed_new()
+	var rows: FixedArray[u32,84]=fixed_new()
+	var commands: FixedArray[u32,128]=fixed_new()
+	let unlinked=ks_fx_select(flags: 0,web: true,kind: 0,s: b"none",edit shape: shape.as_mut_slice(),edit rows: rows.as_mut_slice(),edit commands: commands.as_mut_slice())
+	if unlinked.status!=1 or unlinked.route!=0: return false
+	let filter=ks_fx_select(flags: 2,web: true,kind: 0,s: b"blur(2px)",edit shape: shape.as_mut_slice(),edit rows: rows.as_mut_slice(),edit commands: commands.as_mut_slice())
+	if filter.status!=0 or filter.count!=1 or filter.route!=2 or rows[0]!=2 or rows[1]!=0x40000000: return false
+	let clip=ks_fx_select(flags: 0,web: false,kind: 1,s: b"url(#id)",edit shape: shape.as_mut_slice(),edit rows: rows.as_mut_slice(),edit commands: commands.as_mut_slice())
+	return clip.status==0 and clip.clip.tag==1 and clip.route==1

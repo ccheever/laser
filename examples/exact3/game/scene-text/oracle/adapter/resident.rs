@@ -38,8 +38,16 @@
 
 pub(crate) fn q(s:impl AsRef<str>)->String{
     let bytes=s.as_ref().as_bytes();
-    let mut buf=vec![0;bytes.len()*6+2];
-    let n=st_k::st_quote(bytes,&mut buf).unwrap();
-    buf.truncate(usize::try_from(n).unwrap());
-    String::from_utf8(buf).unwrap()
+    let limit = u32::MAX as usize;
+    let mut buf = vec![0; bytes.len().saturating_add(2).min(limit)];
+    loop {
+        let n = st_k::st_quote(bytes, &mut buf).unwrap();
+        if n != -1 {
+            buf.truncate(usize::try_from(n).unwrap());
+            return String::from_utf8(buf).unwrap();
+        }
+        let next = buf.len().saturating_mul(2).min(limit);
+        assert!(next > buf.len(), "quoted text exceeds K slice limit");
+        buf.resize(next, 0);
+    }
 }

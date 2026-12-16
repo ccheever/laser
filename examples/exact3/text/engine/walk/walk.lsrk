@@ -96,3 +96,19 @@ pub fn te_tight(edit q: Slice[i64], empty: bool, lines: i64, used: i32) -> i32:
 	q[0]=5
 	q[7]=q[5]+gap/2
 	return 0
+
+// A native hint can be past the compact table, even past 2^32.
+// ASCII rewinds it. A multi-byte walk must preserve a terminal hint.
+pub record TeWalkAdvance:
+	at: u64
+	more: u32
+
+@export_abi
+pub fn te_walk_advance(cells, bytes: u32, cursor: u64, offset: u32, target: u64) -> TeWalkAdvance:
+	let count=as_u64(cells)
+	if bytes==cells:
+		if target<count: return TeWalkAdvance(at: target, more: 0)
+		return TeWalkAdvance(at: count, more: 0)
+	if cursor>=count or as_u64(offset)>=target: return TeWalkAdvance(at: cursor, more: 0)
+	let next=cursor+1
+	return TeWalkAdvance(at: next, more: as_u32(next<count))

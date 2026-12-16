@@ -1,0 +1,6 @@
+file	line	was	became	reason
+steps.lsrk	165	>	>=	At e=0 the point cannot exceed i64::MAX. At point+e=i64::MAX the ordinary path clamps that sum to 10000 just as the overflow branch does.
+text.lsrk	63	target.len<id.len	true	Transposing a Levenshtein matrix exchanges insertion and deletion with equal cost. Both axes fold ASCII and reject invalid scalars. The chosen axis changes scratch size only for the bounded table.
+schedule.lsrk	118	>=	>	At launch=end both branches give tags.len because end=base+tags.len. For an empty loan the cursor is already zero.
+state.lsrk	23	!=	==	Press and modifiers are read only at previous=0. This continuation requires previous in 3..8. Append still affects previous=3 and both values are asserted by modified and event_state.
+state.lsrk	122	>=	>	At start=tags.len the half-open search loop is empty and the fallback also returns zero.

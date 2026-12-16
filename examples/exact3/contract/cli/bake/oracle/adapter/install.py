@@ -373,3 +373,20 @@ for column,field in enumerate(('resource_is_placeholder','resource_reads_store',
     for value in ('true','false'):
         s=s.replace(f'{field}[i] = {value};',f'observations.set(i,{column},{value});')
 session.write_text(s)
+
+# These read-only accessors expose the kernel's private provider rows only
+# in the scratch adapter. Its published Rust tests and methods are intact.
+loan('computed_loan')
+kernel=tree/'kernel/style/src/style_tree.rs'
+with kernel.open('a') as f:
+    f.write('\n'+(here/'style_access.rs').read_text())
+s=layout_rs.read_text()
+a=s.index('    let dir = match node.computed_row(')
+b=s.index('    let is_block_button',a)
+s=s[:a]+s[b:]
+s=s.replace('fn lower_style(node:', 'fn lower_style(dir: el::Direction, node:')
+s=s.replace('    let em = node.computed_row(StyleId::FontSize, |s| s.font_size);','')
+s=s.replace('fn make_leaf(tree:', 'fn make_leaf(em: f32, tree:').replace('make_leaf(tree, &node)', 'make_leaf(em, tree, &node)')
+s=s.replace('let style = lower_style(&node,','let (dir, em) = computed(tree, &node);\n        let style = lower_style(dir, &node,')
+assert 'node.computed_row(' not in s
+layout_rs.write_text(s+'\n'+(here/'computed.rs').read_text())

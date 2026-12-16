@@ -95,11 +95,12 @@ pub fn ao_dialog(action: u32) -> u32:
 	return 0
 
 @export_abi
-pub fn ao_image(arena: Slice[u8], start, count: u32) -> bool:
+pub fn ao_image(source: Slice[u8], length: u64, start, count: u32) -> bool:
 	facets fuel
-	if start>arena.len: return false
-	if count>arena.len-start: return false
-	return base_validate(arena.tail(start).take(count))==as_u64(count)
+	// The arena can exceed a u32 even when a single source cannot.
+	if as_u64(start)+as_u64(count)>length: return false
+	if source.len!=count: return false
+	return base_validate(source)==as_u64(count)
 
 @export_abi
 pub fn ao_images(count: u64, records, arena: bool, length: u64) -> u32:

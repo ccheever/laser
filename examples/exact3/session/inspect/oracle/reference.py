@@ -35,6 +35,7 @@ def linked(run,tree,dest,report,mode):
     extract(tree,dest)
     shutil.copyfile("oracle/adapter/located.rs",dest/"located.rs")
     shutil.copyfile("oracle/adapter/trace.rs",dest/"trace.rs")
+    shutil.copyfile("oracle/adapter/parts.rs",dest/"parts.rs")
     shutil.copyfile("oracle/vectors.rs",dest/"vectors.rs")
     messages=run("cargo","build","--locked","--offline","-p","exact-cli","--bins","--message-format=json",cwd=tree)
     libs={}
@@ -72,9 +73,12 @@ def linked(run,tree,dest,report,mode):
     count=int(run("./vectors","fuzz"))
     assert count>=1000000
     report["generated_targets"]=count
-    traces=int(run("./vectors","trace"))
-    assert traces>=1000000
-    report["generated_traces"]=traces
+    traces=json.loads(run("./vectors","trace"))
+    assert traces["cases"]>=1000000 and traces["links"]>=traces["cases"]
+    assert all(traces[k]>0 for k in ("omitted","default","invalid_ranges","missing_names","condition_texts"))
+    assert sum(traces["base_cases"])==traces["cases"]
+    report["generated_traces"]=traces["cases"]
+    report["trace_detail"]=traces
     pretty=int(run("./vectors","pretty"))
     assert pretty>=1000000
     report["generated_pretty"]=pretty

@@ -1,0 +1,258 @@
+from "types.lsrk" import KsDimension, KsCalcState
+
+// A canonical grid or from_css checks author limits on the reduced
+// tree. All other entry points use their own grammar's parse limits.
+// A retry (0xffffffff) discards all scratch and restarts at byte zero.
+@export_abi
+fn ks_calc_build(s: Slice[u8],mode: u32,linked: bool,edit raw: Slice[u64],edit work: Slice[u64],edit dst: Slice[u64],edit levels: Slice[u32]) -> u64:
+	facets fuel
+	if mode==3 or mode==4:
+		if not ks_calc_owner(text: s,math: ks_calc_top(s)!=0): return 5
+	var grammar=mode
+	if mode==7: grammar=1
+	if mode==8: grammar=0
+	let limited=mode!=0 and mode<7
+	let read=ks_calc_parse(s:,mode: grammar,limited:,linked:,edit tree: raw)
+	if (read>>32)==0: return read
+	let n=ks_calc_simplify(tree: raw.take(as_u32(read>>32)*2),edit work:,edit dst:)
+	if n==0xffffffff: return 0xffffffff
+	if n==0: return 12
+	if mode>=7:
+		if levels.len<n: return 0xffffffff
+		let tree=dst.take(2*n)
+		if not ks_calc_limits(nodes: tree,edit levels:): return 15
+		if mode==8 and ks_calc_as_dimension(tree).tag!=9: return 12
+	return as_u64(n)<<32
+
+// One immutable pool per interned comparison. The table owns the
+// external identity. Slot 1 is local to this allocation, and only the
+// unprojected tree is retained across environment changes.
+@export_abi
+fn ks_calc_hold(tree: Slice[u64],edit data: Slice[u64]) -> u64:
+	facets fuel
+	var pool=ks_comparison_new()
+	let need=ks_comparison_insert(edit pool:,edit data:,key: 1,tree:)
+	if need==0 or need>as_u64(data.len): return 0
+	let view=ks_comparison_find(pool:,data:,key: 1)
+	if view.key==0: return 0
+	let words=data.tail(view.first).take(view.words)
+	return (as_u64(view.first)<<32)|as_u64(ks_calc_dependencies(words))
+
+// On x86 Rust's optimized dimension basis takes the second of
+// two equal zero operands. AArch64 takes -0 for min and +0 for max.
+// CSS min/max on expression operands have their own explicit rule.
+fn ks_calc_host_unit(unit: u32,ctx: Slice[u64]) -> u32:
+	requires ctx.len>=5
+	if (ctx[0]&4)!=0: return unit
+	var size=ctx[2]
+	if unit==5 or unit==6:
+		if (ctx[0]&2)!=0: size=ctx[3]
+	else if unit!=17 and unit!=18: return unit
+	if (as_u32(size)&0x7fffffff)>0x7f800000 and (as_u32(size>>32)&0x7fffffff)>0x7f800000:
+		if unit>=17: return 13
+		return 3
+	if (size&0x7fffffff7fffffff)!=0: return unit
+	if unit>=17: return 14
+	return 4
+
+// Resolve into private scratch. No read can change a future read.
+@export_abi
+fn ks_calc_execute(tree,ctx: Slice[u64],fields: Slice[u32],edit projection: Slice[u64],edit stack: Slice[u64]) -> bool:
+	if ctx.len<5 or tree.len>projection.len or (tree.len&1)!=0: return false
+	for i in 0..<tree.len/2:
+		let at=2*i
+		let header=tree[at]
+		projection[at]=header
+		projection[at+1]=tree[at+1]
+		if (header&255)==0:
+			let unit=ks_calc_host_unit(unit: as_u32(header>>8),ctx:)
+			projection[at]=as_u64(unit)<<8
+	if fields.len!=0:
+		if ks_calc_resolve(edit tree: projection.take_mut(tree.len),fields:)==0: return false
+	if not ks_calc_value(tree: projection.take(tree.len),ctx:,edit stack:): return false
+	if ks_calc_nan(stack[0]):
+		let result=ks_calc_nan_result(tree: projection.take(tree.len),ctx:,edit stack:)
+		stack[0]=result
+	return true
+
+// The native K bitcast canonicalizes NaNs. When the result was a NaN,
+// retain the raw sign and payload through arithmetic and unary minus.
+// A CSS comparison explicitly chooses the canonical positive NaN.
+fn ks_calc_nan(bits: u64) -> bool:
+	return (bits&0x7fffffffffffffff)>0x7ff0000000000000
+
+fn ks_calc_op(a,b: u64,multiply,arm: bool) -> u64:
+	if ks_calc_nan(a): return a|0x8000000000000
+	if ks_calc_nan(b): return b|0x8000000000000
+	let x=f64_from_bits(a)
+	let y=f64_from_bits(b)
+	var value=x+y
+	if multiply: value=x*y
+	if value!=value and not arm: return 0xfff8000000000000
+	return f64_to_bits(value)
+
+fn ks_calc_wide_bits(bits: u32) -> u64:
+	if (bits&0x7fffffff)>0x7f800000:
+		return (as_u64(bits&0x80000000)<<32)|0x7ff8000000000000|(as_u64(bits&0x7fffff)<<29)
+	return f64_to_bits(f32_to_f64(f32_from_bits(bits)))
+
+fn ks_calc_leaf_bits(unit: u32,bits: u64,ctx: Slice[u64]) -> u64:
+	if unit==0 or unit==2: return bits
+	var factor=ctx[1]
+	if unit==128: factor=ks_calc_wide_bits(as_u32(ctx[4]))
+	else if unit>=3:
+		var id: u32=0
+		var screen=false
+		if unit>=13:
+			id=(unit-13)&1
+			if unit>=17: id=unit-15
+		else:
+			id=unit-3
+			screen=(ctx[0]&2)!=0
+		factor=ks_calc_wide_bits(ks_viewport_unit_basis(unit: id,vw: as_u32(ctx[2]),vh: as_u32(ctx[2]>>32),screen:,sw: as_u32(ctx[3]),sh: as_u32(ctx[3]>>32)))
+	let result=ks_calc_op(a: factor,b: bits,multiply: true,arm: (ctx[0]&4)!=0)
+	if unit==128 or ks_calc_nan(result): return result
+	return f64_to_bits(f64_from_bits(result)/100.0)
+
+// Called only after shape, arities and stack capacity were validated.
+fn ks_calc_nan_result(tree,ctx: Slice[u64],edit stack: Slice[u64]) -> u64:
+	requires ctx.len>=5 and stack.len>=1
+	var size: u32=0
+	for j in 0..<tree.len/2:
+		let node=ks_calc_node_at(tree:,i: tree.len/2-1-j)
+		let tag=node.tag
+		var bits=node.numberBits
+		if tag==0: bits=ks_calc_leaf_bits(unit: node.unit,bits:,ctx:)
+		else if tag==2 or tag==3:
+			bits=0
+			if tag==3: bits=0x3ff0000000000000
+			for i in 0..<node.count:
+				bits=ks_calc_op(a: bits,b: stack[size-1-i],multiply: tag==3,arm: (ctx[0]&4)!=0)
+		else if tag==4: bits=stack[size-1]^0x8000000000000000
+		else if tag==5:
+			bits=stack[size-1]
+			if ks_calc_nan(bits): bits=bits|0x8000000000000
+			else: bits=f64_to_bits(1.0/f64_from_bits(bits))
+		else if tag>=6 and node.count==1: bits=stack[size-1]
+		else if tag==8: bits=f64_to_bits(ks_calc_clamp(mask: node.arg,size:,edit stack:))
+		else if tag>=6: bits=f64_to_bits(ks_calc_list(tag:,count: node.count,size:,edit stack:))
+		size-=node.count
+		stack[size]=bits
+		size+=1
+	return stack[0]
+
+// A wire tree commits its cursor only once, after all workspace retries.
+// The high word is the admitted count or a refusal. In particular a
+// font grammar failure follows successful canonical validation.
+@export_abi
+fn ks_calc_wire_tree(s: Slice[u8],mode: u32,linked: bool,edit nodes: Slice[u64],edit levels: Slice[u32],edit work: Slice[u64],edit css: Slice[u8],edit raw: Slice[u64],edit dst: Slice[u64]) -> u64:
+	facets fuel
+	let read=ks_calc_read(s:,edit nodes:)
+	let n=as_u32(read>>32)
+	if n==0 or n==0xffffffff: return read
+	let cursor=read&0xffffffff
+	let tree=nodes.take(n*2)
+	let check=ks_calc_checked(tree:,linked:,edit levels:,edit work:,edit css:,edit raw:,edit dst:)
+	if check==2: return 0xffffffff00000000
+	if check==0: return cursor
+	if mode==0:
+		if ks_calc_as_dimension(tree).tag!=9: return cursor
+	else if not ks_calc_font_allowed(tree:,line: mode==2,wire: true):
+		return 0xfffffffe00000000|cursor
+	return read
+
+// Resolve a substituted dimension. 0 is undefined, 1 returns the bits
+// in stack[0]. A retained text requests row conversion (2). A tree
+// whose percentage still needs local insets requests localization (3).
+@export_abi
+fn ks_calc_sub_dimension(value: KsDimension,tree,ctx: Slice[u64],fields: Slice[u32],edit projection: Slice[u64],edit stack: Slice[u64]) -> u32:
+	if ctx.len<5 or stack.len==0: return 0
+	let tag=value.tag
+	let arm=(ctx[0]&4)!=0
+	if tag==9:
+		if tree.len==0: return 2
+		var absent: FixedArray[u64,5]=fixed_new()
+		for i in 0..<5:
+			absent[i]=ctx[i]
+		absent[0]=ctx[0]&0xfffffffffffffffe
+		if ks_calc_execute(tree:,ctx: absent.as_slice(),fields:,edit projection:,edit stack:):
+			stack[0]=ks_calc_wide_bits(ks_style_calc_narrow(stack[0]))
+			return 1
+		if tree.len>projection.len: return 0
+		if (ks_calc_dependencies(tree)&0xf00)!=0:
+			if ks_calc_resolve(edit tree: projection.take_mut(tree.len),fields:)!=1: return 0
+			return 3
+		if not ks_calc_execute(tree:,ctx:,fields:,edit projection:,edit stack:): return 0
+		return 1
+	if tag<2 or not ks_dimension_valid(value): return 0
+	let a=ks_calc_wide_bits(value.aBits)
+	if tag==2:
+		stack[0]=a
+		return 1
+	if tag<=4:
+		if (ctx[0]&1)==0: return 0
+		var percent=ks_calc_op(a: ctx[1],b: a,multiply: true,arm:)
+		if not ks_calc_nan(percent): percent=f64_to_bits(f64_from_bits(percent)/100.0)
+		if tag==4: percent=ks_calc_op(a: ks_calc_wide_bits(value.bBits),b: percent,multiply: false,arm:)
+		stack[0]=percent
+		return 1
+	var points: u64=0
+	if tag==8:
+		let unit=ks_calc_host_unit(unit: 3+value.kind,ctx:)
+		points=ks_calc_leaf_bits(unit:,bits: a,ctx:)
+	else:
+		var term=value.edge
+		if tag==6: term=16+4*value.kind+value.edge
+		if tag==7:
+			if (ctx[0]&8)==0: return 0
+			term=8+value.kind+(value.x<<8)+(value.y<<16)
+		var leaf: FixedArray[u64,2]=fixed_new()
+		leaf[0]=1+(as_u64(term)<<8)
+		if ks_calc_resolve(edit tree: leaf.as_mut_slice(),fields:)!=1: return 0
+		points=ks_calc_op(a: leaf[1],b: a,multiply: false,arm:)
+	stack[0]=ks_calc_wide_bits(ks_style_calc_narrow(points))
+	return 1
+
+// Hash, equality and weak upgrades are host events. K chooses the
+// growth size, checks exhaustion and publishes the ID and both chains.
+// An upper word requests that many slots including the metadata row.
+@export_abi
+fn ks_calc_publish(edit a: Slice[u64],hash,last: u64,wide: bool) -> u64:
+	let id=ks_calc_next(last:,wide:)
+	if id==0: return 0
+	if a.len==0: return 34359738368
+	if a.len<12 or a.len%6!=0: return 0
+	let rows=a.len/6
+	if a[0]!=as_u64(rows-1):
+		if ks_calc_index(edit a:,op: 0,key: 0,id: 0,cursor: 0)==0: return 0
+	if a[1]==a[0]: return ks_calc_growth(rows)
+	return as_u64(ks_calc_index(edit a:,op: 3,key: hash,id:,cursor: 0))
+
+// Size the next backing without requiring an allocation at the limit.
+fn ks_calc_growth(rows: u32) -> u64:
+	let limit: u32=715827882
+	if rows>=limit: return 0
+	if rows>limit/2: return as_u64(limit)<<32
+	return as_u64(rows*2)<<32
+
+// Retire exactly the notified registration, including an old allocation
+// shadowed by a new equal key. A stale ID cannot retire a reused slot.
+@export_abi
+fn ks_calc_retire(edit a: Slice[u64],id: u64,slot: u32) -> u32:
+	if slot==0: return 0
+	if ks_calc_index(edit a:,op: 4,key: 0,id:,cursor: slot)!=slot: return 0
+	if ks_calc_index(edit a:,op: 5,key: 0,id: 0,cursor: 0)==1: return 2
+	return 1
+
+// Request the ordinary fallback scan before the optional typed
+// keyboard grammar. Preserve the refusal if that scan rejected.
+@export_abi
+fn ks_calc_owner_decision(s: Slice[u8],linked: bool,edit raw: Slice[u64]) -> u32:
+	facets fuel
+	let fallback=ks_calc_fallback(s:,linked:)
+	if fallback!=0: return fallback
+	if not ks_calc_owner(text: s,math: ks_calc_top(s)!=0): return 0
+	let read=ks_calc_parse(s:,mode: ks_calc_owner_mode(true),limited: true,linked:,edit tree: raw)
+	if read==0xffffffff: return 0xffffffff
+	if (read>>32)!=0: return 64
+	return 0

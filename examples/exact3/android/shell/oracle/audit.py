@@ -1,76 +1,105 @@
-"""Keep previous samples distinct from faults injected on the current run."""
-import csv, subprocess, json, hashlib, re, os
+"""Check the saved sample in place. Run this script to renew stale rows in scratch."""
+import csv, hashlib, json, os, subprocess, sys, tempfile
 from pathlib import Path
+from replay import modules, assemble, selected
 
-def sampled(modules, work, run, refresh, program, selected):
-    fields = ['file','line','class','was','became','result','seconds','source']
-    table = Path('oracle/mutations.tsv')
-    def read(path):
-        with path.open() as stream:
-            return list(csv.DictReader(stream, delimiter='\t', quoting=csv.QUOTE_NONE))
+table=Path('oracle/mutations.tsv')
+manifest=Path('oracle/prior-sweep.json')
+fields=['file','line','class','was','became','result','seconds','source']
+names=[m for m in modules if not m.startswith('vendor/')]
 
-    prior=json.loads(Path('oracle/prior-sweep.json').read_text())
-    def digest(text):
-        return hashlib.sha256(text.encode()).hexdigest()
-    lines=table.read_text().splitlines(keepends=True)
-    original=lines[0]+''.join(l for l in lines[1:] if l.split('.')[0] in prior['files'])
-    assert digest(original)==prior['ledger'], 'prior ledger changed'
-    saved=read(table)
-    rows=[]
-    rerun=[]
-    pins={}
-    counts = {}
-    for name in modules:
-        if name.startswith('vendor/'):
+def read(path):
+    with path.open() as f:
+        return list(csv.DictReader(f,delimiter='\t',quoting=csv.QUOTE_NONE))
+
+def digest(data):
+    return hashlib.sha256(data).hexdigest()
+
+def signatures(work):
+    program=assemble(work,True).read_text()
+    scripts=['oracle/audit.py','oracle/replay.py','oracle/wasm.js','oracle/check.py','check.sh']
+    dependencies=[Path(p) for p in scripts]+[Path('schema.lsrk')]
+    dependencies.extend(p for p in sorted(Path('vendor').rglob('*')) if p.is_file())
+    return dict(compiler=os.environ.get('K_PIN') or os.environ['LASER_PIN'],
+                dependencies={str(p):digest(p.read_bytes()) for p in dependencies},
+                files={m:dict(source=digest(Path(m+'.lsrk').read_bytes()),
+                              replay=digest(selected(program,m).encode())) for m in names})
+
+def rows_for(rows,name):
+    return [r for r in rows if r['file']==name+'.lsrk']
+
+def check_rows(name,rows):
+    assert 0<len(rows)<=40,name
+    lines=Path(name+'.lsrk').read_text().splitlines()
+    explained=read(Path('mutation-survivors.tsv'))
+    for row in rows:
+        assert row['file']==name+'.lsrk' and row['source']==lines[int(row['line'])-1].strip(),row
+        if row['result']=='refused':
             continue
-        path = Path(name+'.lsrk')
-        sample = sum(r['file']==path.name for r in saved)
-        assert 0<sample<=40, name
-        if name in prior['files']:
-            bodies=re.findall(r'(?m)^(?:@export_abi\n)?(?:pub )?fn \w+\(.*\n(?:\t.*\n|\n)*',selected(program,name))
-            fingerprints={'source':digest(path.read_text()),'tests':digest('\n'.join(b.rstrip() for b in bodies))}
-            assert fingerprints==prior['files'][name], 'renew changed sample: '+name
-            pins[name]=prior['compiler']
-        if refresh and name not in prior['files']:
-            pins[name]=os.environ.get('K_PIN') or os.environ['LASER_PIN']
-            rerun.append(name)
-            output = work/(name+'.tsv')
-            try:
-                run('kmutate',path,'--root','.','--max',37 if name=='clock' else 40,'--timeout',120,'--jobs',3,
-                    '--run','./check.sh replay '+name,'--out',output)
-            except subprocess.CalledProcessError as error:
-                # kmutate exits 1 for survivors. Only accept a complete
-                # ledger with an explained survivor and no timeouts.
-                if error.returncode!=1 or not output.exists() or not any(
-                        r['result']=='SURVIVED' for r in read(output)):
-                    raise
-            rows.extend(read(output))
-        else:
-            rows.extend(r for r in saved if r['file']==path.name)
-        subset = [r for r in rows if r['file']==path.name]
-        assert len(subset)==sample, name
-        lines = path.read_text().splitlines()
-        for row in subset:
-            assert row['source']==lines[int(row['line'])-1].strip(),row
-            if row['result']=='refused':
-                continue
-            assert row['result']=='SURVIVED' and any(
-                all(row[key]==s[key] for key in ['file','line','was','became'])
-                for s in read(Path('mutation-survivors.tsv'))), row
-        counts[name] = sum(r['result']=='refused' for r in subset)
-    if refresh:
-        # Compare actual seeded edits and outcomes, excluding wall time.
-        def stable(batch):
-            return sorted(tuple(r[f] for f in fields if f!='seconds') for r in batch)
-        assert stable(rows)==stable(read(table)), 'sampled mutations or results changed'
-    assert len(rows)==len(saved)
-    if refresh:
-        with (work/table.name).open('w') as stream:
-            # kmutate emits raw K source, including byte-string quotes.
-            writer = csv.DictWriter(stream,fields,delimiter='\t',lineterminator='\n',
-                                    quoting=csv.QUOTE_NONE,quotechar=None)
-            writer.writeheader()
+        assert row['result']=='SURVIVED' and any(
+            all(row[k]==s[k] for k in ('file','line','was','became')) and s['reason'].strip()
+            for s in explained),row
+    return sum(r['result']=='refused' for r in rows)
+
+def stale(sig):
+    old=json.loads(manifest.read_text())
+    if old.get('ledger')!=digest(table.read_bytes()) or any(
+            sig[key]!=old.get(key) for key in ('compiler','dependencies')):
+        return names
+    return [name for name in names if sig['files'][name]!=old['files'].get(name)]
+
+def sampled(work):
+    sig=signatures(work)
+    invalid=stale(sig)
+    assert not invalid,'Stale sweep. Run python3 oracle/audit.py for '+', '.join(invalid)
+    saved=read(table)
+    counts={m:check_rows(m,rows_for(saved,m)) for m in names}
+    assert len(saved)==sum(len(rows_for(saved,m)) for m in names)
+    assert set(names)==set(json.loads(manifest.read_text())['files'])
+    refused=sum(counts.values())
+    return dict(sampled=len(saved),refused=refused,refused_by_module=counts,
+                equivalent=len(saved)-refused,source=str(table),rerun=[],
+                compiler_by_module={m:sig['compiler'] for m in names},
+                verified_manifest=digest(manifest.read_bytes()),
+                regenerate='python3 oracle/audit.py')
+
+def renew(work):
+    sig=signatures(work)
+    changed=stale(sig)
+    if not changed:
+        print('All sweep signatures match')
+        return
+    saved=read(table)
+    for name in changed:
+        output=work/(name+'.tsv')
+        cmd=['kmutate',name+'.lsrk','--root','.','--max','40','--timeout','120','--jobs','2',
+             '--fast','python3 oracle/replay.py fast '+name,
+             '--run','python3 oracle/replay.py replay '+name,'--out',output]
+        result=subprocess.run(cmd)
+        if result.returncode not in (0,1) or not output.is_file():
+            raise RuntimeError(cmd)
+        batch=read(output)
+        assert result.returncode==int(any(r['result']=='SURVIVED' for r in batch)),name
+        assert not any(r['result']=='timeout' for r in batch),name
+    assert signatures(work)==sig,'inputs changed during sweep'
+    ledger=work/table.name
+    with ledger.open('w') as stream:
+        writer=csv.DictWriter(stream,fields,delimiter='\t',lineterminator='\n',
+                              quoting=csv.QUOTE_NONE,quotechar=None)
+        writer.writeheader()
+        for name in names:
+            rows=read(work/(name+'.tsv')) if name in changed else rows_for(saved,name)
+            check_rows(name,rows)
             writer.writerows(rows)
-        assert read(work/table.name)==rows
-    return dict(sampled=len(rows),refused=sum(counts.values()),refused_by_module=counts,
-                equivalent=len(rows)-sum(counts.values()),source=str(table),rerun=rerun,compiler_by_module=pins,regenerate='./check.sh audit')
+    sig['ledger']=digest(ledger.read_bytes())
+    (work/manifest.name).write_text(json.dumps(sig,indent=2,sort_keys=True)+'\n')
+    print('Renewed',len(changed),'modules in',work)
+
+if __name__=='__main__':
+    target=Path(os.environ['CARGO_TARGET_DIR'])/'ash-tmp'
+    target.mkdir(parents=True,exist_ok=True)
+    os.environ['TMPDIR']=str(target.resolve())
+    tempfile.tempdir=None
+    work=Path(tempfile.mkdtemp(dir=os.environ['TMPDIR']))
+    print('Sweep scratch',work,flush=True)
+    renew(work)
