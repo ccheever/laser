@@ -23,11 +23,11 @@ def harvest():
         shutil.rmtree(tree)
     shutil.copytree(rust, tree, symlinks=True, ignore=shutil.ignore_patterns('.git','target'))
     src = tree/'web/src'
-    shutil.copy('oracle/harvest.rs', src/'web_records_harvest.rs')
+    (src/'web_records_harvest.rs').write_text(Path('oracle/harvest.rs').read_text()+Path('oracle/fixtures.rs').read_text())
     shutil.copy("oracle/fields.rs", src/"web_records_fields.rs")
     with (src/'provenance.rs').open('a') as f:
         f.write('\n#[cfg(test)] #[path="web_records_harvest.rs"] mod web_records_harvest;\n')
-    shutil.copy('oracle/receipt.rs', src/'web_records_receipt.rs')
+    (src/'web_records_receipt.rs').write_text(Path('oracle/receipt.rs').read_text()+Path('repro/visitors.rs').read_text())
     with (src/'build_record.rs').open('a') as f:
         f.write('\n#[cfg(test)] #[path="web_records_receipt.rs"] pub(crate) mod web_records_receipt;\n')
     from adapter.live import stage
