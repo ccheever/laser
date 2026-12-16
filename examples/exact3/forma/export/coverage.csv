@@ -1,10 +1,10 @@
 rust_path,rust_lines,kind,status,rung,k_paths,notes
-forma/src/export.rs,558,src,partial,2,contexts.lsrk branches.lsrk colour.lsrk tree.lsrk document.lsrk pretty.lsrk token.lsrk byte_colour.lsrk literal.lsrk resolution.lsrk workflow.lsrk,Resolver and token emission and rendering including fallback halves. K steps contexts and counts. Rust supplies folded projections.
-forma/src/export/refs.rs,158,src,complete,3,contexts.lsrk named.lsrk refs.lsrk,K owns context maps and tree expansion. Integrated and replayed.
-forma/src/export/reimport.rs,899,src,partial,2,baseline.lsrk reimport.lsrk narrow.lsrk proposals.lsrk verify.lsrk settlement.lsrk resolution.lsrk workflow.lsrk reconcile.lsrk,Baseline and grouping and planning and corrective pins and final actions. Rust still owns lookup tables and drives callbacks and applies actions.
-forma/src/export_batch.rs,654,src,partial,2,batch.lsrk blocks.lsrk dispatch.lsrk,Judgement and blame and settlement and block comparisons. Checker callbacks and reply projection in Rust.
-forma/src/export_dials.rs,622,src,partial,2,dials.lsrk branches.lsrk marks.lsrk offers.lsrk directory.lsrk dispatch.lsrk operands.lsrk,Candidates and groups and pins plus impact and winner indices. K compares projected check results. Rust forwards callbacks.
-forma/src/export_kinds.rs,633,src,partial,2,kinds.lsrk read.lsrk written.lsrk edits.lsrk dispatch.lsrk literal.lsrk,Kind readers and writers and edit grouping. Rust still projects checker operands and routes callbacks.
+forma/src/export.rs,558,src,complete,3,contexts.lsrk branches.lsrk colour.lsrk tree.lsrk document.lsrk pretty.lsrk token.lsrk byte_colour.lsrk literal.lsrk resolution.lsrk workflow.lsrk,K steps contexts and owns branch choice and token trees and DTCG emission. Rust projects folding records and returns typed diagnostics.
+forma/src/export/refs.rs,158,src,complete,3,contexts.lsrk named.lsrk refs.lsrk,K expands sources and checks context maps with shared credit. Rust materializes ByContext.
+forma/src/export/reimport.rs,899,src,complete,3,baseline.lsrk reimport.lsrk narrow.lsrk proposals.lsrk verify.lsrk settlement.lsrk resolution.lsrk workflow.lsrk reconcile.lsrk,K chooses baselines and declarations and tuples and pins and schedules reports and settlement. Rust routes typed callbacks and holds payloads by index.
+forma/src/export_batch.rs,654,src,complete,3,batch.lsrk blocks.lsrk dispatch.lsrk,K owns trial order and blame and rejection and retries. Rust forwards parse and check replies and applies plan actions.
+forma/src/export_dials.rs,622,src,complete,3,dials.lsrk branches.lsrk marks.lsrk offers.lsrk directory.lsrk dispatch.lsrk operands.lsrk,K owns candidates and group decisions and equality and held IDs and marks. Rust forwards editor and checker replies.
+forma/src/export_kinds.rs,633,src,complete,3,kinds.lsrk read.lsrk written.lsrk edits.lsrk dispatch.lsrk literal.lsrk,K reads and writes kinds and groups and verifies edits. Rust supplies typed length and colour and checker operands.
 forma/tests/it/export.rs,1082,test,replayed,3,oracle/prepare.py,22 unchanged cases passed through integrated K paths.
 forma/tests/it/export_dials.rs,551,test,replayed,3,oracle/prepare.py,17 unchanged cases passed through integrated K paths.
 forma/tests/it/scale.rs,185,test,replayed,3,oracle/prepare.py,3 unchanged cases passed through integrated K paths.

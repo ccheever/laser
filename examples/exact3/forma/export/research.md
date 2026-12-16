@@ -161,3 +161,33 @@ The bare colour case now tests the absence of both a dial and a refusal.
 The independent audit includes all 32 production modules and records
 1,208 rejections and 33 explained equivalent outcomes from 1,241 changes.
 The checker projection module had a single eligible site.
+
+## Native call surface
+
+The joined export module declares 79 ABI entries. The six transformed
+source files refer directly to 75 distinct entries before their unit
+tests. K calls the other four internally. The context map calls the
+name decoder, baseline selection calls automatic and explicit checks,
+and the proposal and verification paths share the colour-line writer.
+This is a static call-site inventory. It gives no per-branch execution
+counts. The native suite exercises the typed Rust boundaries and
+the component suite exercises exact output and deliberately short loans.
+
+## Final gate
+
+The export gate replayed 1,303 vectors in 82 tests on optimized native,
+native ASan and UBSan, Pilot, and the Wasm runtime. All 103 targeted
+mutations were rejected without fuel exhaustion. Lean approved 2,912
+sites and retained 1,783 runtime checks on each production target. The
+Wasm replay with tests had 3,710 approved and 1,918 residual sites.
+The wider joined integration library had 11,072 approved and 10,872
+residual sites. These results use the pinned lane compiler and Rust
+1.100.1. All 93 recorded input hashes matched the working files.
+
+Both the original and integrated runs passed 279 Forma tests and 205
+contract-lower tests. Each also passed the three normally ignored
+full-width operand tests in a separate run. All nine rows here have
+integrated evidence. The lead's group-wide evidence flag remains
+separate from this lane's rows. The lead ledger counts a final split
+field on each path, giving 5,342 lines against 5,333 newline-terminated
+lines in the pin.
