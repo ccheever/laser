@@ -311,3 +311,26 @@ The Node 24 repository gate ran out of its 60-second budget at 60.89 s.
 It reported ETIMEDOUT for caps tests, issues and references. Separate
 runs passed all seven budgets, 22 cap cases, issue format and 2,475
 references in 337 documents.
+
+## Typed schedule output
+
+The previous adapter reconstructed the ping-pong destination with
+wrapping subtraction and modulo arithmetic. GpPass now takes the source
+and target kind from the schedule command. Effect reads from post.a
+go to post.b. Other offscreen effect writes go to post.a. A view target
+has no named destination. For all 1,280 effect writes, the stock
+observer and bridge selected the same destination, including 512 view
+writes, 512 post.a writes and 256 post.b writes.
+
+The name out produced LSR0002. An attempted empty slice using take_mut
+on a record slice and as_mut_slice on an arena produced LSR0107. A
+zero-length FixedArray produced LSR0102. The generated Rust binding
+admits an empty slice, so the boundary test supplies it there. The
+positive command tests and end-of-plan check still run in all three arms.
+
+The final end-to-end run exited 0 on 2026-12-16 at 00:30 Pacific.
+The gp_pass binding returned in 86 inclusive tests. All 40 sampled
+command faults were refused, 38 by the K-only stage and the other two
+by the empty-slice ABI test. The last Node 24 aggregate check reported
+“4 check(s) failed in 60.92s.” The seven budgets, 22 cap cases, issue
+format and 2,475 references across 337 documents passed separately.

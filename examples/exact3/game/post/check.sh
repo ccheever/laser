@@ -47,6 +47,7 @@ for f in owner blend; do GP_FILE=$f.lsrk bash oracle/fast.sh >"$W/fast-$f.json";
 bash oracle/adapter/constants.sh
 bash oracle/adapter/compare.sh
 bash oracle/direct.sh
+bash oracle/pass_test.sh abi >"$W/pass-test.json"
 bash oracle/plans.sh
 bash oracle/renderer.sh
 bash oracle/adapter/skip.sh

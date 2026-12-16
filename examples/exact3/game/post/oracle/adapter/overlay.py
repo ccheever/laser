@@ -162,23 +162,23 @@ replace('steps','        let prior = (0..n)', '            variants[n] = variant
 replace('schedule','    const READS:', '\n}', '''    const READS: [&[&str]; 3] = [
         &["post.scene","post.depth"],&["post.a","post.depth"],&["post.b","post.depth"]];
     let mut passes=Vec::new();
-    let mut row=[0;6];
+    let mut command=[crate::bindings::GpPass::default()];
     let mut i=0;
-    while crate::bindings::gp_schedule(count,i,LIT,linear,depth,coverage,reversed,skipped,narrow,has_hud,&mut row).unwrap()!=0 {
-        let into=SOURCES[1+i.wrapping_sub(1+u32::from(!LIT||depth)) as usize%2];
+    while crate::bindings::gp_pass(count,i,LIT,linear,depth,coverage,reversed,skipped,narrow,has_hud,&mut command).unwrap() {
+        let row=command[0];
         let scene=PassTarget::Linear("post.scene",pixels);
-        let target=|name| match row[1] {
+        let target=|name| match row.target {
             1=>PassTarget::Color(name,pixels),2=>PassTarget::Linear(name,pixels),_=>PassTarget::View};
-        let p=match row[0] {
+        let p=match row.kind {
             0=>ScheduledPass::color(),
             1=>ScheduledPass::depth_only().named("post.depth").target(PassTarget::Depth("post.depth",pixels)),
             2=>{
                 let mut p=ScheduledPass::color().named("post.scene").target(target("post.scene"));
-                if row[5]!=0 {p.clear_color=Some([0.;4]);}
+                if row.clear!=0 {p.clear_color=Some([0.;4]);}
                 p
             },
-            3=>ScheduledPass::color().named("post").target(target(into)).clear(None,true)
-                .reads(&READS[row[2] as usize][..1+row[3] as usize]).effect(row[4]),
+            3=>ScheduledPass::color().named("post").target(target(SOURCES[row.destination as usize])).clear(None,true)
+                .reads(&READS[row.source as usize][..row.read_count as usize]).effect(row.ordinal),
             4=>ScheduledPass::color().named("post.encoded").encoded_only().clear(None,false).depth_from(scene),
             5=>hud_pass(),
             _=>unreachable!(),

@@ -126,7 +126,16 @@ assert all({kind for key,kind in subs if key==name}=={"skip","discard"} for name
 evidence["rung2"]["source_controls"]=dict(entries=len(entries),refused=len(subs))
 typed=(work/"stock.typed").read_bytes()
 assert typed and typed==(work/"overlay.typed").read_bytes()
-evidence["rung2"]["typed_parameter_rows"]=len(typed.splitlines())
+destinations=[line for line in typed.splitlines() if line.startswith(b'pass ')]
+assert destinations
+evidence["rung2"]["typed_parameter_rows"]=len(typed.splitlines())-len(destinations)
+evidence["rung2"]["destinations"]=len(destinations)
+commands=load("pass-test.json")
+assert commands["ok"] and commands["arms"]==tests["arms"] and commands["passed"]
+assert commands["entries"][0]["status"]=="complete"
+evidence["rung2"]["commands"].append("bash oracle/pass_test.sh abi")
+evidence["rung2"]["command_tests"]=commands["passed"]
+evidence["rung2"]["pass_sweep"]=json.loads(version("python3","oracle/pass_sweep.py"))
 generated=load("generated.json")
 for key in ("pack","blend","publish","settle","scope","stage","framing","numbered"):
     assert generated[key]>=1000000

@@ -126,7 +126,7 @@
     ]
   },
   "schedule.rs": {
-    "sha256": "1a1061e16f5019b58abd17f31f4ec472f79b4844981a86cfc29462517a466582",
+    "sha256": "c85e2ff0e981535bfcc2fd46df6a5858dad8e491f55ecccc6f1650b0bd6ca811",
     "entries": [
       "schedule.rs:until:1",
       "schedule.rs:into_boxed:1",

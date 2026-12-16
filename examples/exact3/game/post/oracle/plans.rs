@@ -11,6 +11,14 @@ fn main() {
             let passes=if flag(0) {run(schedule::post_schedule::<true>)} else {run(schedule::post_schedule::<false>)};
             print!("post {count} {mask} {}",passes.len());
             for p in passes {
+                if p.effect_ordinal().is_some() {
+                    let destination=match p.target {
+                        PassTarget::Color(name,_) | PassTarget::Linear(name,_)=>name,
+                        PassTarget::View=>"view",
+                        _=>unreachable!(),
+                    };
+                    eprintln!("pass {count} {mask} {destination}");
+                }
                 let kind=match p.name {
                     "post.depth"=>1, "post.scene"=>2, "post"=>3, "post.encoded"=>4, "post.hud"=>5, _=>0
                 };

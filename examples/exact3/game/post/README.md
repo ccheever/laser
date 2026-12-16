@@ -25,7 +25,7 @@ little-endian RGBA). Static strings are borrowed UTF-8.
 | LookPreset (ao, contact_shadows, grade, bloom, tone_map, vignette), daylight, golden_hour, twilight, night, ao, without_ao, contact_shadows, without_contact_shadows, bloom, without_bloom, without_vignette, apply_builtins, apply | gp_preset, gp_edit, gp_apply own optional membership, values and emission order |
 | PostSeed (TransfersDropped, NarrowTargets, Unscoped, DepthRequirementIgnored, ProducerChoosesDepth, PayloadFreeSkipped, PayloadCopied, TimeDeadlineDropped, SingleFallbackDropsDepth), Post::seeded | Rust selects debug seeds and supplies flags to gp_register, gp_draw, gp_depth, gp_until, gp_schedule and gp_change |
 | Post::new, default, builtins, lit, effect, declare, registered, post! | GpStore.declare retains effect descriptors. GpStore.mode selects the producer type and time registration. Rust binds the open Effect trait, component types and renderer handles. |
-| Post Producer::into_boxed, step_pipelines, register, scene, sync, schedule, draw, view_moving, until, forget_view, report | GpStore owns views, sorted active packets, transition and transfer flags, automatic tone, deadlines, depth, coverage, schedule keys and retirement. gp_register, gp_stage, gp_baked_numbered, gp_schedule and gp_draw plan host operations. rc_scope owns token storage. gp_blend preserves NaN payloads for reports. Rust issues renderer calls and holds opaque resources. |
+| Post Producer::into_boxed, step_pipelines, register, scene, sync, schedule, draw, view_moving, until, forget_view, report | GpStore owns views, sorted active packets, transition and transfer flags, automatic tone, deadlines, depth, coverage, schedule keys and retirement. gp_register, gp_stage, gp_baked_numbered, gp_schedule, gp_pass and gp_draw plan host operations. rc_scope owns token storage. gp_blend preserves NaN payloads for reports. Rust issues renderer calls and holds opaque resources. |
 | scene_scale_list, scene_scale, ScaledScene::default, Producer::register, sync, schedule, draw, forget_view, report | gp_scale, gp_scale_order, gp_scaled and GpStore.set_scale, scale_pass and forget_scale own validation, sizes and view cache. Rust publishes passes, registers geometry, draws and reports |
 | lit_wasm::lit_frames | gp_frames length framing, fixture and device encoder external |
 
@@ -58,7 +58,7 @@ The native session drops all K arenas together.
 
 ## Scaffolding
 
-The top-level oracle Rust programs total 692 lines. The adapter generator,
+The top-level oracle Rust programs total 704 lines. The adapter generator,
 scripts and Rust bridge total 829 lines plus a 245-line schema and an
 independent source manifest. These exclude generated bindings and the
 copied Rust workspace.
@@ -107,3 +107,13 @@ Source checks run before compiling an adapter. They compare a reviewed
 manifest with the generated modules and attempt two substitutions per
 changed Rust function. The separate executable tone bypass remains in
 the check. Source substitutions do not measure runtime behavior.
+
+### Typed schedule output
+
+The pass command in passes.lsrk uses a one-row mutable slice of GpPass.
+K chooses the source, read count, target kind, destination, ordinal and
+clear flag. The generated Rust record is the only adapter definition.
+The stock observer prints each effect destination, including the
+viewport. Run `python3 oracle/pass_sweep.py save` only when the pass
+source or its test inputs change. Check the fingerprint with
+`python3 oracle/pass_sweep.py`.

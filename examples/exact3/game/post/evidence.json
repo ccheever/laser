@@ -11,9 +11,9 @@
       "bash oracle/store.sh",
       "bash oracle/stage.sh"
     ],
-    "functions": 295,
-    "approved": 901,
-    "residual": 460,
+    "functions": 296,
+    "approved": 912,
+    "residual": 461,
     "native_owner": {
       "approved": 169,
       "total": 242
@@ -37,6 +37,7 @@
       "bash oracle/refusals.sh",
       "bash oracle/plans.sh",
       "node oracle/wasm-frame.mjs \"$W\"",
+      "bash oracle/pass_test.sh abi",
       "bash oracle/generated.sh 1000000"
     ],
     "cases": {
@@ -105,6 +106,12 @@
       "refused": 192
     },
     "typed_parameter_rows": 5548,
+    "destinations": 1280,
+    "command_tests": 1,
+    "pass_sweep": {
+      "seeded": 40,
+      "refused": 40
+    },
     "generated": {
       "seed": 901,
       "pack": 1000000,
