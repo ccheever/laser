@@ -404,9 +404,9 @@ Records, storage and spatial can forward the movement bits without
 re-reading the store. The slot table retains keys while occupied.
 Readers borrow the change payload only during the callback.
 
-## Provider arrivals at aa4e82d684
+## Provider arrivals at 31a620780c
 
-Use [the tested provider snapshots](EXPORTS.md#upstream-interfaces-at-aa4e82d684)
+Use [the tested provider snapshots](EXPORTS.md#upstream-interfaces-at-31a620780c)
 for new work. Storage, records, producer and sync share one owner pool.
 Sync, passes and frame borrow current simulation and camera state.
 Producer uses the same change loans as sync. Keys uses reflected
@@ -556,3 +556,13 @@ its own expects every group ledger in inventory units. A group script
 staging just its own ledger can still encounter a physical count in
 the other group. Use the combined entry point for that integration
 until both group scripts can adopt the aggregate manifest.
+
+## Typed submission across frame and device
+
+The frame owner still lends Writer.commands and Writer.bytes.
+The device group can select the typed actions but cannot retire the
+Rust command storage until the frame writer, the submitter and all
+producers agree on which owner publishes the finished packet.
+Keep the byte arena live while command descriptors reference ranges
+within it. A cancelled frame must cancel its handle changes too.
+See the [current provider entry points](EXPORTS.md#upstream-interfaces-at-31a620780c).

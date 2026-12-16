@@ -1657,3 +1657,14 @@ Keep shipping Rust. The isolated comparisons and the full frame
 regressions preclude adoption. The intervals for allocation and the
 repeat hint run also leave parity unresolved. The lane excludes
 outside review. Astra 6.3, Fable and Neon remain unfilled.
+
+## Independent provider recheck at 31a620780c
+
+All 28 files match the integration revision byte for byte. The
+new field offset logic carries the missing-width sentinel forward.
+The stable sort now reports a failed fill or destination operation
+before publishing success. The handoff also includes the expanded
+handle and shader-key tests. The [provider run](shared/providers.json)
+passed 35 tests on each of native O3, ASan with UBSan, Pilot and
+Wasm. These providers stay outside the renderer measurements until
+the corresponding consumers take ownership of the loans.

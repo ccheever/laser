@@ -96,7 +96,8 @@ The Astra 6.3, Fable and Neon seats are open.
 ## Group assignments
 
 Commit 239b30c937 opened eleven ready groups. Schedule is done and
-the lead retains device. Every open group has a source directory,
+the lead retains device. Keys and values subsequently landed through
+the integration branch. Every open group has a source directory,
 test harness and coverage ledger. The first new handoffs cover
 frame::Writer and renderer::Seat. External types stay with their
 owning crates.
@@ -1092,3 +1093,10 @@ Gate exceeded its 60-second budget.
 The same four commands passed individually. The reference check
 read 337 LLP documents and 2,476 references in 74,736 files, with
 zero errors and zero unchecked references.
+
+The upstream provider recheck at 31a620780c passed 35 tests on
+each target. Six files changed relative to the prior provider
+snapshot. These cover field offsets, sort failures, handle
+transitions and shader key tests. The 101 production units and
+the generated adapter inputs are unchanged. The published provider
+tests are separate from the combined counts.

@@ -282,7 +282,7 @@ lifetime equality and writes the serial only on a hit. A serial of zero
 is valid. Retain the incoming lifetime before rc_restart_record. Release
 the returned lifetime exactly once when its valid bit is set.
 
-## Upstream interfaces at aa4e82d684
+## Upstream interfaces at 31a620780c
 
 Use the exact files under [shared/vendor](shared/vendor/sources.json).
 Stage the siblings for each package together. The manifest pins the

@@ -1,7 +1,9 @@
 # Render core group handoff
 
-Schedule is done. The lead is porting device. The eleven other
-groups are open for assignment. Each has an existing implementation
+Schedule is done. The lead is porting device. Keys and values
+have independent writers. Their results landed through the
+integration branch. Check the coordinator assignment before
+taking a group listed as open. Every group has an implementation
 and test harness. Continue from the committed coverage ledger.
 The original schema froze in 5e03c9cd.
 Assign one writer per group. The lead owns all root files, types.lsrk,
@@ -13,7 +15,10 @@ under `## For the lead` in `<group>/NOTES.md`. Read LEAD-NOTES.md
 at each merge. Each file gets a single coverage claim. The lead keeps schedule
 claims in the root coverage.csv. Each other group keeps its own ledger.
 The complete 128-path manifest and line counts are in inventory.csv.
-Use BRIEF.md counts, which include the terminal empty row for each file.
+The frozen inventory uses BRIEF.md counts and includes the terminal
+empty row. Keys and values count physical lines. The combined check
+verifies the difference against the reference. See LEAD-NOTES.md
+for the aggregate manifest and test staging rules.
 The frame writer owns the Rust lib.rs
 facade and suite wiring. Cross-module impls belong to the writer of the
 Rust file that defines the method. Leave all Rust originals in place.

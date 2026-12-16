@@ -6,10 +6,10 @@ can wait on several owners. The line totals overlap.
 
 ## Provider status
 
-All ten contracts below have a published provider at aa4e82d684.
-[Staging and use](EXPORTS.md#upstream-interfaces-at-aa4e82d684) lists
+All ten contracts below have a published provider at 31a620780c.
+[Staging and use](EXPORTS.md#upstream-interfaces-at-31a620780c) lists
 the modules. The [snapshot](shared/vendor/sources.json) includes
-the upstream checks. Its 32 tests passed on all four arms.
+the upstream checks. Its 35 tests passed on all four arms.
 Original consumer requirements and weights follow. The provider
 delivers code and types. Integrating the live owner pool, typed
 change loans and device stream still belongs to their consumers.

@@ -654,7 +654,7 @@ The live contract is listed in NEEDS.md.
 
 ## Remaining owners after the shared changes
 
-The provider gap reported at 03cc742837 has closed. At aa4e82d684
+The provider gap reported at 03cc742837 has closed. At 31a620780c
 all ten contracts have checked snapshots. See NEEDS.md for consumer
 weights and shared/providers.json for the independent tests. Producer
 and sync still need a shared pool of actual owners, a live simulation
