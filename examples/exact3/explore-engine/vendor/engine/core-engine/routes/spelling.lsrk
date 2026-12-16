@@ -1,0 +1,28 @@
+// The same archive supplies rtLocation and the location text store.
+// Code zero joins a URL and fragment. Codes 1..11 are location reasons.
+// On a short workspace return zero without touching the result. A
+// successful count includes one extra unit so empty strings are distinct.
+@export_abi
+pub fn ce_routes_render(code: u32, left, right: Slice[u8], edit workspace: Slice[u32], edit dst: Slice[u8]) -> u32:
+	if workspace.len<16 or code>11: return 0
+	if code==0:
+		if not rtInit(edit h: workspace): return 0
+		let url=rtStr(s: left, edit h: workspace)
+		let frag=rtStr(s: right, edit h: workspace)
+		let text=rtLocation(url:, frag:, edit h: workspace)
+		if workspace[5]!=0: return 0
+		let n=rtLen(a: text, h: workspace)
+		if n>dst.len: return 0
+		for i in 0..<n: dst[i]=as_u8(rtAt(a: text, i:, h: workspace))
+		return n+1
+	workspace[0]=16
+	workspace[1]=0
+	let name=loc_reason(edit a: workspace, code:)
+	let detail=loc_lit(edit a: workspace, b: left)
+	let fix=loc_lit(edit a: workspace, b: right)
+	let text=loc_display(edit a: workspace, name:, detail:, fix:)
+	if workspace[1]!=0: return 0
+	let n=loc_len(a: workspace, s: text)
+	if n>dst.len: return 0
+	for i in 0..<n: dst[i]=as_u8(loc_byte(a: workspace, s: text, i: i))
+	return n+1

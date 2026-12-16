@@ -1,0 +1,53 @@
+from "regions.lsrk" import P3RegionRank, P3RegionBound, p3_region_begin, p3_region_offer, p3_region_clear, p3_region_visit
+
+pub fn test_region_order() -> bool:
+	var best=p3_region_begin()
+	if best.index!=0xffffffff or f32_to_bits(best.gap)!=0xff800000 or f32_to_bits(best.time)!=0xff800000: return false
+	if not p3_region_offer(edit best:, index: 4, gap: 3.0, present: false, time: 12.0): return false
+	if best.index!=4 or best.gap!=3.0 or f32_to_bits(best.time)!=0xff800000: return false
+	if not p3_region_offer(edit best:, index: 9, gap: -2.0, present: true, time: 0.25): return false
+	if p3_region_offer(edit best:, index: 1, gap: 99.0, present: true, time: 0.0): return false
+	if p3_region_offer(edit best:, index: 0, gap: -2.0, present: true, time: 0.25): return false
+	if not p3_region_offer(edit best:, index: 5, gap: -1.0, present: true, time: 0.25): return false
+	return best.index==5 and best.gap== -1.0 and best.time==0.25
+
+pub fn test_region_bound() -> bool:
+	var b=p3_region_clear()
+	if p3_region_visit(edit bound: b, present: true, time: f32_from_bits(0x7f800000), x: 1.0, y: 2.0, z: 3.0): return false
+	if b.state!=0 or b.x!=0.0 or b.y!=0.0 or b.z!=0.0: return false
+	if not p3_region_visit(edit bound: b, present: true, time: 2.0, x: 1.0, y: 2.0, z: 3.0): return false
+	if p3_region_visit(edit bound: b, present: true, time: 2.0, x: 0.0, y: 1.0, z: 0.0): return false
+	if b.state!=2 or b.x!=1.0 or b.y!=2.0 or b.z!=3.0 or b.time!=2.0: return false
+	if not p3_region_visit(edit bound: b, present: true, time: 1.5, x: 0.0, y: 0.0, z: 1.0): return false
+	if b.time!=1.5 or b.z!=1.0: return false
+	if not p3_region_visit(edit bound: b, present: false, time: 3.0, x: 0.0, y: 1.0, z: 0.0): return false
+	if p3_region_visit(edit bound: b, present: true, time: 1.0, x: 1.0, y: 0.0, z: 0.0): return false
+	return b.state==1 and b.time==0.0 and b.y==1.0 and b.x==0.0 and b.z==0.0
+
+pub fn test_region_no_axis() -> bool:
+	var b=p3_region_clear()
+	if not p3_region_visit(edit bound: b, present: true, time: 0.0, x: 0.0, y: 0.0, z: 0.0): return false
+	if b.state!=1: return false
+	if not p3_region_visit(edit bound: b, present: true, time: 1.0, x: 1.0, y: 0.0, z: 0.0): return false
+	if p3_region_visit(edit bound: b, present: true, time: -1.0, x: 0.0, y: 0.0, z: 1.0): return false
+	return b.state==1 and b.time==0.0 and b.x==1.0 and b.z==0.0
+
+@export_abi
+pub fn p3_replay() -> u32:
+	if not test_region_order(): return 1
+	if not test_region_bound(): return 2
+	if not test_region_no_axis(): return 3
+	return 0
+
+@export_abi
+pub fn p3_guard_region_index(index: u32) -> u32:
+	var best=p3_region_begin()
+	if p3_region_offer(edit best:, index:, gap: 0.0, present: true, time: 1.0): return best.index
+	return 0
+
+@export_abi
+pub fn p3_guard_region_state(state: u32) -> u32:
+	var b=p3_region_clear()
+	b.state=state
+	if p3_region_visit(edit bound: b, present: false, time: 0.0, x: 1.0, y: 0.0, z: 0.0): return b.state
+	return 0

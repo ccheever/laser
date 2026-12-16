@@ -22,6 +22,12 @@ def prepare(src,work):
     private+='\n'+base[base.index('pub(crate) enum Failure'):base.index('impl From<CoreFault>')]
     private+='\nimpl Rows{'+original(remade,'recharge')+'}\n'
     private+='\n'.join(original(app,n) for n in ('alias','lengths'))
+    private+='impl Rows{'+original(remade,'identities')+original(remade,'address')
+    private+='fn original_groups(&self,patch:&Patch,sites:&[String],expected:Vec<String>,nested:Vec<(String,usize,Vec<String>)>)->Result<bool,Failure>{'
+    private+=remade[remade.index('        let under = |address:'):remade.index('        if !own.is_empty()')]
+    private+='for (_,_,sub) in &mut inner {sub.dedup();} Ok(own==expected && inner==nested)}}'
+    private+=Path('oracle/groups.rs').read_text()+Path('oracle/adapter/project.rs').read_text()
+    private+=Path('oracle/adapter/key.rs').read_text()+Path('oracle/patch.rs').read_text()
     (work/'private.rs').write_text(private.replace('pub(super) fn','fn'))
     (work/'stage.rs').write_text(stage[stage.index('struct Order'):stage.index('impl Patch {')]+
         'impl Rows{'+original(stage,'stage_order')+'}\n'+'''pub(super) fn strategy(r:&Rows,p:&Patch)->(usize,usize){
@@ -30,7 +36,8 @@ def prepare(src,work):
             Moves::Truncated(n)=>(2,n),
             Moves::Moved{after,..}=>(3,after.capacity()),
         }
-    }''')
+    }'''+Path('oracle/transfers.rs').read_text())
+    wrappers(work)
     shutil.copy('oracle/trace.rs',work)
 
 def harvest(src,work,run,mode,existing=None):
@@ -49,7 +56,7 @@ def harvest(src,work,run,mode,existing=None):
                     name=obj['target']['name']
                     if name in needed:extern[name]=file
     assert len(extern)==len(needed)
-    run(2,'rustc','--edition=2021','-O','trace.rs','-L','abi','-lstatic=cprows',*['-Ldependency='+p for p in sorted(deps)],*[f'--extern={k}={v}' for k,v in extern.items()])
+    run(2,'rustc','--edition=2021','-O','-Cdebug-assertions=yes','trace.rs','-L','abi','-lstatic=cprows','-lstatic=patch','-lstatic=rowstore',*['-Ldependency='+p for p in sorted(deps)],*[f'--extern={k}={v}' for k,v in extern.items()])
     output=run(2,'./trace')
     path=Path('oracle/trace.jsonl')
     if mode=='harvest':path.write_text(output)
@@ -89,3 +96,32 @@ def suite(literal,group=None):
     for i in range(0,len(tests),4):
         s+=f'\npub fn test_cp_rows_trace_{i}() -> u32:\n\tfacets fuel\n'+'\n'.join(tests[i:i+4])+'\n\treturn 0\n'
     return s
+
+# Disable a single direct method in the disposable run adapter. Every
+# fault must compile and fail the comparison to the real Rust module.
+skips={
+    'new':'Self(core::cell::RefCell::new(patch_api::host::Session::new(1).unwrap()))',
+    'view':'View{len:0,triples:vec![],ends:vec![],text:vec![]}',
+    'map_old':'None','index_of':'None','identities':'vec![]',
+    'structure_runs':'(vec![],vec![])','identity':'None','stands':'None',
+    'at':'""','unique_len':'None','identity_index':'None'
+}
+
+def wrappers(work):
+    shutil.copy('oracle/adapter/index.rs',work/'adapted_index.rs')
+    s=Path('oracle/adapter/runs.rs').read_text()+Path('oracle/adapter/key.rs').read_text()
+    s=s.replace('concat!(env!("OUT_DIR"),"/patch.rs")','"abi/patch.rs"')
+    for name,value in skips.items():
+        m,=re.finditer(r'fn '+name+r"(?:<'a>)?\([^\n]*?\{",s)
+        s=s[:m.end()]+'if std::env::var("CP_ROWS_METHOD").as_deref()==Ok("'+name+'"){return '+value+';}'+s[m.end():]
+    (work/'adapted_runs.rs').write_text(s)
+    shutil.copy('oracle/wrappers.rs',work)
+
+def refuse_skips(work):
+    import os
+    refused=[]
+    for name in skips:
+        r=subprocess.run(['./trace','transfers'],cwd=work,env=dict(os.environ,CP_ROWS_METHOD=name),stderr=subprocess.PIPE,timeout=25)
+        assert r.returncode==101 and b'panicked' in r.stderr,name
+        refused.append(name)
+    return dict(command='CP_ROWS_METHOD=$method ./trace transfers',exit=0,bypasses_refused=len(refused),methods=refused)

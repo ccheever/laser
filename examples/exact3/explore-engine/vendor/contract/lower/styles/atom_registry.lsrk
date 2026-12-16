@@ -1,0 +1,227 @@
+// A declaration contains three counted pieces (lookup key, bytes
+// before and after the local name), then state tags and counted rows.
+fn cl_atom_emit(n: u32, x: u64, size: u32, edit dst: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  var cursor: FixedArray[u32,2]=fixed_new()
+  cursor[0]=n
+  if not base_write_le(edit dst:, edit state: cursor.as_mut_slice(), x:, n: size): return CL_NONE
+  return cursor[0]
+
+fn cl_atom_piece(text: Slice[u8], n: u32, edit dst: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  let pos=cl_atom_emit(n:, x: as_u64(text.len), size: 4, edit dst:)
+  return cl_put(edit dst:, pos:, part: text)
+
+fn cl_atom_close(begin, end: u32, edit dst: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  if end==CL_NONE or begin>end or end-begin<4: return false
+  return cl_atom_emit(n: begin, x: as_u64(end-begin-4), size: 4, edit dst:)!=CL_NONE
+
+fn cl_atom_metric(arena: Slice[u8], word: u64, pos: u32, edit dst: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  let start=as_u32(word)
+  let length=as_u32(word>>32)
+  if start>arena.len or length>arena.len-start: return CL_NONE
+  let text=arena.tail(start).take(length)
+  if not cl_text(text): return CL_NONE
+  return cl_atom_piece(text:, n: pos, edit dst:)
+
+// The three counted pieces have 13, 26 and 12 fixed bytes. Each
+// state has a tag and byte count. Shared payload ranges may occur
+// more than once, so count references, not bytes in the source arena.
+@export_abi
+pub fn cl_styles_atom_capacity(name, value, role, bytes: u32, state: Slice[u64]) -> u32:
+  facets no_gc, fuel
+  if not cl_atom_store_valid(state:, bytes:): return CL_NONE
+  if state[7]>2 or state[6]>1: return CL_NONE
+  var n=51+as_u64(name)+2*as_u64(value)+as_u64(role)
+  if state[7]==0 and state[6]==1 and f64_from_bits(state[5])>0.0:
+    // The width diagnostic includes the name and up to 350 number bytes.
+    n=640+as_u64(name)
+  else:
+    for i in 2..<5:
+      n+=state[i]>>32
+    var base=false
+    for i in 0..<as_u32(state[9]):
+      if state[10+i]==0: base=true
+      n+=5
+    if not base: n+=5
+    for i in 0..<as_u32(state[1]):
+      let at=13+4*i
+      if state[at+2]==1:
+        n+=6+(state[at+3]>>32)
+      else:
+        if state[at+2]!=2: return CL_NONE
+        n+=10
+  if n>=as_u64(CL_NONE): return CL_NONE
+  return as_u32(n)
+
+@export_abi
+pub fn cl_styles_atom_pack(name, value, role: Slice[u8], kind: u32, state: Slice[u64], arena: Slice[u8], edit dst: Slice[u8]) -> u64:
+  facets no_gc, fuel
+  if kind<1 or kind>2 or value.len==0 or not cl_text(value) or not cl_text(role): return CL_TAGS_BAD
+  if not cl_atom_store_valid(state:, bytes: arena.len): return CL_TAGS_BAD
+  var border: FixedArray[u64,1]=fixed_new()
+  let summary=cl_styles_atom_summary(name:, state:, edit border: border.as_mut_slice(), edit message: dst)
+  if (summary>>32)!=1: return summary
+  var n=cl_atom_piece(text: name, n: 4, edit dst:)
+  n=cl_atom_emit(n:, x: as_u64(kind), size: 1, edit dst:)
+  n=cl_atom_piece(text: value, n:, edit dst:)
+  if not cl_atom_close(begin: 0, end: n, edit dst:): return CL_TAGS_BAD
+  let first=n
+  n=cl_atom_emit(n:, x: 0, size: 4, edit dst:)
+  n=cl_atom_emit(n:, x: as_u64(kind), size: 1, edit dst:)
+  n=cl_atom_emit(n:, x: (summary>>3)&1, size: 1, edit dst:)
+  n=cl_atom_emit(n:, x: border[0], size: 8, edit dst:)
+  n=cl_atom_metric(arena:, word: state[4], pos: n, edit dst:)
+  n=cl_atom_metric(arena:, word: state[3], pos: n, edit dst:)
+  n=cl_atom_piece(text: value, n:, edit dst:)
+  if not cl_atom_close(begin: first, end: n, edit dst:): return CL_TAGS_BAD
+  let rest=n
+  n=cl_atom_emit(n:, x: 0, size: 4, edit dst:)
+  n=cl_atom_metric(arena:, word: state[2], pos: n, edit dst:)
+  n=cl_atom_piece(text: role, n:, edit dst:)
+  if not cl_atom_close(begin: rest, end: n, edit dst:): return CL_TAGS_BAD
+  var base=false
+  for i in 0..<as_u32(state[9]):
+    if state[10+i]==0: base=true
+  if not base: n=cl_atom_emit(n:, x: 0, size: 5, edit dst:)
+  for i in 0..<as_u32(state[9]):
+    if n>dst.len or dst.len-n<5: return CL_TAGS_BAD
+    let entry=cl_styles_atom_rows(state:, arena:, slot: i, edit dst: dst.tail_mut(n+5))
+    if entry==0 or entry==CL_TAGS_BAD: return CL_TAGS_BAD
+    n=cl_atom_emit(n:, x: (entry>>32)-1, size: 1, edit dst:)
+    n=cl_atom_emit(n:, x: entry&0xffffffff, size: 4, edit dst:)
+    if n==CL_NONE or as_u32(entry)>dst.len-n: return CL_TAGS_BAD
+    n+=as_u32(entry)
+  return cl_tags_failure(p: 1, size: n)
+
+fn cl_atom_part_end(packed: Slice[u8], pos: u32) -> u32:
+  facets no_gc, fuel
+  if pos>packed.len or packed.len-pos<4: return CL_NONE
+  let size=packed.read_u32_le(pos)
+  if size>packed.len-pos-4: return CL_NONE
+  return pos+4+size
+
+fn cl_atom_record_valid(packed: Slice[u8]) -> bool:
+  facets no_gc, fuel
+  let end=cl_atom_part_end(packed:, pos: 0)
+  if end==CL_NONE or end<13: return false
+  let key=packed.tail(4).take(end-4)
+  if not cl_atom_strings(data: key, forms: true): return false
+  let value=5+key.read_u32_le(0)
+  if cl_atom_part_end(packed: key, pos: value)!=key.len: return false
+  let tail=cl_atom_part_end(packed:, pos: end)
+  var p=cl_atom_part_end(packed:, pos: tail)
+  if p==CL_NONE or p>=packed.len: return false
+  while p<packed.len:
+    if packed[p]>2: return false
+    p=cl_atom_part_end(packed:, pos: p+1)
+    if p==CL_NONE: return false
+  return true
+
+// Two header words count live names and bytes ever appended. Each
+// further word points to a complete immutable packed. Replacement
+// updates the original slot, even if the caller now reports a duplicate.
+fn cl_atom_bounds(index: Slice[u64], capacity: u32) -> bool:
+  facets no_gc, fuel
+  if index.len<2 or index[0]>as_u64(index.len-2) or index[1]>as_u64(capacity): return false
+  let used=as_u32(index[1])
+  for i in 0..<as_u32(index[0]):
+    let locator=index[2+i]
+    let start=as_u32(locator)
+    if start>used or as_u32(locator>>32)>used-start: return false
+  return true
+
+@export_abi
+pub fn cl_styles_atom_insert(packed: Slice[u8], edit index: Slice[u64], edit data: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  if not cl_atom_record_valid(packed) or not cl_atom_bounds(index:, capacity: data.len): return CL_NONE
+  let pos=as_u32(index[1])
+  if packed.len>=CL_NONE-pos or packed.len>data.len-pos: return CL_NONE
+  let name=packed.tail(8).take(packed.read_u32_le(4))
+  let count=as_u32(index[0])
+  var slot=count
+  for i in 0..<count:
+    let locator=index[2+i]
+    let prior=data.tail(as_u32(locator)).take(as_u32(locator>>32))
+    if not cl_atom_record_valid(prior): return CL_NONE
+    if cl_same(a: name, b: prior.tail(8).take(prior.read_u32_le(4))):
+      slot=i
+      break
+  if slot>=index.len-2: return CL_NONE
+  let end=cl_put(edit dst: data, pos:, part: packed)
+  if end==CL_NONE: return CL_NONE
+  index[2+slot]=(as_u64(packed.len)<<32)|as_u64(pos)
+  index[1]=as_u64(end)
+  if slot<count: return 4
+  index[0]+=1
+  return 3
+
+@export_abi
+pub fn cl_styles_atom_keys(index: Slice[u64], data: Slice[u8], edit dst: Slice[u8]) -> u32:
+  facets no_gc, fuel
+  if not cl_atom_bounds(index:, capacity: data.len): return CL_NONE
+  var n: u32=0
+  for i in 0..<as_u32(index[0]):
+    let locator=index[2+i]
+    let packed=data.tail(as_u32(locator)).take(as_u32(locator>>32))
+    if not cl_atom_record_valid(packed): return CL_NONE
+    n=cl_put(edit dst:, pos: n, part: packed.tail(4).take(packed.read_u32_le(0)))
+    if n==CL_NONE: return CL_NONE
+  return n
+
+// Selection plan is a prefix of the records published by atom_names.
+// The local name replaces the declaration name in both outputs.
+fn cl_atom_select(measure: bool, names: Slice[u8], plan: Slice[u32], index: Slice[u64], data: Slice[u8], edit kinds: Slice[u8], edit paint: Slice[u8]) -> u64:
+  facets no_gc, fuel
+  if plan.len%4!=0 or not cl_atom_bounds(index:, capacity: data.len): return CL_TAGS_BAD
+  var a: u32=0
+  var b: u32=0
+  for i in 0..<plan.len/4:
+    let at=plan[4*i]
+    let length=plan[4*i+1]
+    let ordinal=plan[4*i+2]
+    if ordinal>=as_u32(index[0]) or at>names.len or length>names.len-at: return CL_TAGS_BAD
+    let alias=names.tail(at).take(length)
+    if not cl_text(alias): return CL_TAGS_BAD
+    let locator=index[2+ordinal]
+    let packed=data.tail(as_u32(locator)).take(as_u32(locator>>32))
+    if not cl_atom_record_valid(packed): return CL_TAGS_BAD
+    let first=4+packed.read_u32_le(0)
+    let rest=first+4+packed.read_u32_le(first)
+    var p=rest+4+packed.read_u32_le(rest)
+    if measure:
+      // Drop both piece lengths and add the counted alias once.
+      let next=as_u64(a)+as_u64(p-first-4)+as_u64(length)
+      if next>=as_u64(CL_NONE): return CL_TAGS_BAD
+      a=as_u32(next)
+    else:
+      a=cl_put(edit dst: kinds, pos: a, part: packed.tail(first+4).take(rest-first-4))
+      a=cl_atom_piece(text: alias, n: a, edit dst: kinds)
+      a=cl_put(edit dst: kinds, pos: a, part: packed.tail(rest+4).take(p-rest-4))
+      if a==CL_NONE: return as_u64(CL_NONE)
+    while p<packed.len:
+      let count=5+packed.read_u32_le(p+1)
+      if measure:
+        let next=as_u64(b)+as_u64(length)+4+as_u64(count)
+        if next>=as_u64(CL_NONE): return CL_TAGS_BAD
+        b=as_u32(next)
+      else:
+        b=cl_atom_piece(text: alias, n: b, edit dst: paint)
+        b=cl_put(edit dst: paint, pos: b, part: packed.tail(p).take(count))
+        if b==CL_NONE: return as_u64(CL_NONE)
+      p+=count
+  return (as_u64(a)<<32)|as_u64(b)
+
+@export_abi
+pub fn cl_styles_atom_sizes(names: Slice[u8], plan: Slice[u32], index: Slice[u64], data: Slice[u8]) -> u64:
+  facets no_gc, fuel
+  var left: FixedArray[u8,1]=fixed_new()
+  var right: FixedArray[u8,1]=fixed_new()
+  return cl_atom_select(measure: true, names:, plan:, index:, data:, edit kinds: left.as_mut_slice(), edit paint: right.as_mut_slice())
+
+@export_abi
+pub fn cl_styles_atom_gather(names: Slice[u8], plan: Slice[u32], index: Slice[u64], data: Slice[u8], edit kinds: Slice[u8], edit paint: Slice[u8]) -> u64:
+  facets no_gc, fuel
+  return cl_atom_select(measure: false, names:, plan:, index:, data:, edit kinds:, edit paint:)

@@ -31,26 +31,27 @@ inside a failed constructor.
 
 ## Checks and missed cases
 
-The unchanged full baseline was run before modifying the adapters. Its
-104 tests, observations and integration counts matched the previous run.
-The current engine suite has 119 tests. The provider has five, including
-the route crease test from the dependency. Each suite runs on optimized
-native, ASan/UBSan, Pilot and wasm32. The engine's Lean analysis approves
-395 sites with 230 residual checks on each architecture. The two
-provider archives have separate builds. Wasm covers the suites only.
+After adopting the shared engine declarations the group has 122 tests
+and its providers have five. Each suite runs on optimized native,
+ASan/UBSan, Pilot and wasm32. The two provider archives have separate
+builds. Wasm covers the suites only. See evidence.json for the native64
+and wasm32 Lean counts.
 
-The eight unchanged K implementations retain their recorded sweeps under
-335a4d4504. Nine new implementations were swept under the same compiler.
-The lane
-pin advanced to 3214567e49 during integration. The updated compiler
-reports the same 395 approved and 230 residual checks. Both K suites
-pass under its version 2 test report. oracle/sweep-pins.tsv preserves
-the original compiler for each mutation result. The final sweeps
-reject 660 of 673 faults. The 13 equivalent changes are
-listed individually in mutation-survivors.tsv. Declarations have no
-behavior to mutate. The normal check also seeds one targeted change in each
-of the 17 implementation files. Nine adapter controls short-circuit one call at a time and
-require a named original Rust test to fail.
+The five changed implementations use compiler 3214567e49 for the new
+sweeps. Twelve retain their results on 335a4d4504. The declaration
+files have no executable behavior. oracle/sweep-pins.tsv binds the
+source, compiler and output for each of the 17 implementations.
+The five sweeps rejected 191 of 200 seeded changes. All 17 together
+rejected 661 of 673. The twelve equivalent mutations appear in
+mutation-survivors.tsv. Each sweep passed its unchanged control.
+The initial new sweeps exposed two missing assertions. The portable
+placeholder must keep stack zero even with a selected tab. When every
+dialog prefix exactly fills its buffer a show in the last prefix must
+still be visible. After adding those cases both mutants failed.
+
+There are 17 targeted implementation faults and eight substitutions
+at shared call sites. In the adapter, ten controls short-circuit one
+call at a time and require a named original Rust test to fail.
 
 Earlier sweeps missed unmatched queue fences, stale inspector handles,
 unselected dialog release, clear without emission and explicit parent
@@ -126,13 +127,42 @@ checks use the same functions from unchanged local copies. There is no
 private fork of a dependency. The name pool, cache ordering and guard
 traversal are local algorithms replacing Rust containers and iterators.
 
-A group check lends typed session, projection and publication data to K.
-Rust lends numeric buffers and performs service calls. Publication
-still needs Rows<Entry> and a pushed snapshot. A one-based URL origin
-on each K visit avoids sorting or duplicating the borrowed text in K. Stable insertion and repeated
-outlet scans can take quadratic time. The name pool does a linear scan
-and the guard adapter materializes reader rows. A host should measure
-those costs before adopting this representation.
+## Shared storage
+
+The route owner now publishes the occupied CeRoutesVisit prefix with
+all seven inspector words. ce_visit_bind joins these loans, and
+ce_visit_read resolves one-based URL origins against the original
+tab order. The scene owner constructs its wire entries where it formerly
+cloned a Rust route map. Native chrome reads the pushed field of the
+same rows. The route owner retains neither a second map nor a pushed set.
+Generated comparisons now check each lookup, placeholder and resolved
+URL against the Rust router on two million projections.
+
+The fence path packs CeRouteFence using ce_fence_store and decodes a
+match with ce_fence_read. A million generated operations compared both
+the queue and the response against the two pinned methods. The corpus
+starts at zero, near wraparound, at u64::MAX and at 2^32. It includes
+stale positions, no expected visit and an expected visit of zero.
+
+CeCoverStore controls the occupied prefix across calls. An ABI call
+reconstitutes the private arena from that prefix, loads a separate read
+buffer and searches only the initialized words. Movement clears the
+prefix. Taking a revision preserves the first two words. One million
+operations compared the header, live words and answers with Rust.
+This design adds an allocation and copies to the cache path. The
+selector timing below does not measure that path.
+
+The dialog record nests the shared CeCommandFlight. A short delivery
+leaves the old state in place. ce_command_ack returns zero for a stale
+receipt and for a matching empty batch. The explicit active flag and
+empty stamp comparison preserve Rust's Option distinction. The external
+dialog list comes from set_presented_dialogs. Only the publisher owns
+the active projection epoch, and only the engine appends API turns.
+
+Stable insertion and repeated outlet scans can take quadratic time.
+The immutable visit lookup and name pool scan linearly. The guard
+adapter materializes reader rows. A host should measure these costs
+before adopting this representation.
 
 The first grouped edit signature left two destinations read-only.
 Explicit edit declarations fixed LSR1003. Generated calls with adjacent

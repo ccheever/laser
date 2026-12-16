@@ -3,7 +3,7 @@ import hashlib
 import json
 import os
 from pathlib import Path
-import re
+from test_report import OPTIONS, validate as check_report
 import shutil
 import subprocess
 import sys
@@ -29,9 +29,7 @@ def test(work):
     # The registration graph goes last. publish.py reuses its Wasm
     # binary to check invalid calls against the exact build tested here.
     for path in [*sorted(folder.glob('*_test.lsrk')), folder/'test.lsrk']:
-        native=run(laser,'test',path.name)
-        a,b=map(int,re.search(r'(\d+)/(\d+) passed',native).groups())
-        assert a and a==b
+        a=check_report(run(laser,'test',path.name,*OPTIONS),path.name)
         run(laser,'build',path.name,'--release','--lean','--target=wasm32','-o','tests.wasm')
         wasm=int(run('node',root/'oracle/schedule/wasm.js'))
         assert a==wasm

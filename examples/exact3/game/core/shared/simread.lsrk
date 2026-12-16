@@ -1,0 +1,202 @@
+// One read root per renderer stream. A job borrows only a ticket. The
+// publication, pose rows and previous successful cursors stay in K.
+pub record GcRenderClock:
+	lifetime: u64
+	revision: u64
+	tick: u64
+	serial: u64
+	reset: u64
+	generation: u64
+	view: u32
+	overlay: u64
+	cleared: u64
+	presented: bool
+
+pub record GcRenderRead:
+	identity: u64
+	ticket: u64
+	active: bool
+	ready: bool
+	width: u32
+	count: u32
+	current: GcRenderClock
+	committed: GcRenderClock
+
+pub record GcSimLoan:
+	identity: u64
+	ticket: u64
+
+pub record GcRenderPage:
+	number: u32
+	floor: u64
+	start: u32
+
+// The producer supplies the primary pose when present, otherwise the
+// fallback. Retain the greater mark even for a newly absent row.
+pub record GcPoseSample:
+	mark: u64
+	present: bool
+	x: u32
+	y: u32
+	z: u32
+	qx: u32
+	qy: u32
+	qz: u32
+	qw: u32
+	sx: u32
+	sy: u32
+	sz: u32
+
+pub record GcPoseRange:
+	status: u32
+	number: u32
+	first: u32
+	end: u32
+	whole: bool
+
+pub fn gc_simread_empty() -> GcRenderClock:
+	return GcRenderClock(lifetime: 0, revision: 0, tick: 0, serial: 0, reset: 0, generation: 0, view: 0, overlay: 0, cleared: 0, presented: false)
+
+pub fn gc_simread_new(identity: u64) -> GcRenderRead:
+	let empty=gc_simread_empty()
+	return GcRenderRead(identity:, ticket: 0, active: false, ready: false, width: 0, count: 0, current: empty, committed: empty)
+
+pub fn gc_simread_stage(edit source: GcRenderRead, clock: GcRenderClock, width: u32) -> bool:
+	if source.identity==0 or source.active or clock.lifetime==0: return false
+	if width!=64 and width!=512: return false
+	if clock.reset>clock.serial or clock.cleared>clock.overlay: return false
+	source.current=clock
+	source.width=width
+	source.count=0
+	source.ready=false
+	return true
+
+// Sparse pages in strictly increasing order. Reserve a full page so a
+// removal still has a mark, even after the last live pose disappeared.
+pub fn gc_simread_append(edit source: GcRenderRead, edit pages: Arena[GcRenderPage], edit poses: Arena[GcPoseSample], number: u32, floor: u64) -> bool:
+	facets no_gc, fuel
+	if source.ready or source.active or source.width==0: return false
+	if number>4294967295/source.width or source.count>=4294967295/source.width: return false
+	if source.count>0 and pages.at(source.count-1).number>=number: return false
+	let start=source.count*source.width
+	let page=GcRenderPage(number:, floor:, start:)
+	let empty=GcPoseSample(mark: 0, present: false, x: 0, y: 0, z: 0, qx: 0, qy: 0, qz: 0, qw: 0, sx: 0, sy: 0, sz: 0)
+	for i in start..<start+source.width:
+		if i<poses.len:
+			poses[i]=empty
+		else:
+			if not poses.push(empty): return false
+	if source.count<pages.len:
+		pages[source.count]=page
+	else:
+		if not pages.push(page): return false
+	source.count+=1
+	return true
+
+pub fn gc_simread_put(source: GcRenderRead, edit poses: Arena[GcPoseSample], page, row: u32, value: GcPoseSample) -> bool:
+	if source.ready or source.active or page>=source.count or row>=source.width: return false
+	poses[page*source.width+row]=value
+	return true
+
+pub fn gc_simread_begin(edit source: GcRenderRead) -> GcSimLoan:
+	if source.active or source.width==0 or not source.current.presented or source.ticket==18446744073709551615:
+		return GcSimLoan(identity: 0, ticket: 0)
+	source.ticket+=1
+	source.active=true
+	source.ready=true
+	return GcSimLoan(identity: source.identity, ticket: source.ticket)
+
+pub fn gc_simread_live(source: GcRenderRead, loan: GcSimLoan) -> bool:
+	return source.active and loan.identity==source.identity and loan.ticket==source.ticket
+
+pub fn gc_simread_clock(source: GcRenderRead, loan: GcSimLoan) -> GcRenderClock:
+	if not gc_simread_live(source:, loan:): return gc_simread_empty()
+	return source.current
+
+pub fn gc_simread_prior(source: GcRenderRead, loan: GcSimLoan) -> GcRenderClock:
+	if not gc_simread_live(source:, loan:) or source.current.lifetime!=source.committed.lifetime: return gc_simread_empty()
+	return source.committed
+
+// 0 expired, 1 changes since the committed cursor, 2 enumerate all.
+// A view attachment can change independently of the world's history.
+pub fn gc_simread_cursor(source: GcRenderRead, loan: GcSimLoan, view: bool) -> u32:
+	if not gc_simread_live(source:, loan:): return 0
+	let now=source.current
+	let prior=gc_simread_prior(source:, loan:)
+	if view and now.generation==0: return 0
+	if prior.lifetime==0: return 2
+	var since=prior.serial
+	var serial=now.serial
+	var reset=now.reset
+	if view:
+		if prior.generation!=now.generation or prior.view!=now.view: return 2
+		since=prior.overlay
+		serial=now.overlay
+		reset=now.cleared
+	if since<reset or since>serial or serial-since>2: return 2
+	return 1
+
+pub fn gc_simread_finish(edit source: GcRenderRead, loan: GcSimLoan, success: bool) -> bool:
+	if not gc_simread_live(source:, loan:): return false
+	if success: source.committed=source.current
+	source.active=false
+	return true
+
+// One call supplies both changed_pages' bounding interval and the exact
+// Pages::changed words. Presence is independent of the change bits.
+pub fn gc_simread_page(source: GcRenderRead, loan: GcSimLoan, edit pages: Arena[GcRenderPage], edit poses: Arena[GcPoseSample], page: u32, edit marks: Slice[u64], edit presence: Slice[u64]) -> GcPoseRange:
+	facets no_gc, fuel
+	var result=GcPoseRange(status: 0, number: 0, first: 0, end: 0, whole: false)
+	if not gc_simread_live(source:, loan:) or page>=source.count or marks.len!=8 or presence.len!=8: return result
+	let entry=pages.at(page)
+	let since=gc_simread_prior(source:, loan:).revision
+	result.status=1
+	result.number=entry.number
+	result.whole=entry.floor>since
+	for w in 0..<8:
+		marks[w]=0
+		presence[w]=0
+	for i in 0..<source.width:
+		let row=poses.at(entry.start+i)
+		let bit=as_u64(1)<<(i%64)
+		let w=i/64
+		if row.present: presence[w]=presence[w]|bit
+		if result.whole or row.mark>since:
+			if result.status==1: result.first=i
+			result.status=2
+			result.end=i+1
+			marks[w]=marks[w]|bit
+	return result
+
+// Maximal contiguous present range, or one absent index. The indices
+// are page relative, and end is exclusive. No pose crosses a page.
+pub fn gc_simread_range(source: GcRenderRead, loan: GcSimLoan, edit pages: Arena[GcRenderPage], edit poses: Arena[GcPoseSample], page, first, end: u32) -> GcPoseRange:
+	facets no_gc, fuel
+	var result=GcPoseRange(status: 0, number: page, first:, end: first, whole: false)
+	if not gc_simread_live(source:, loan:) or page>=source.count or first>=end or end>source.width: return result
+	result.number=pages.at(page).number
+	let at=page*source.width
+	result.status=1
+	result.end=first+1
+	if not poses.at(at+first).present: return result
+	result.status=2
+	while result.end<end:
+		if not poses.at(at+result.end).present: break
+		result.end+=1
+	return result
+
+pub fn gc_simread_pose(source: GcRenderRead, loan: GcSimLoan, edit poses: Arena[GcPoseSample], page, row: u32, edit dst: Slice[u32]) -> bool:
+	if not gc_simread_live(source:, loan:) or page>=source.count or row>=source.width or dst.len!=10: return false
+	let pose=poses.at(page*source.width+row)
+	if not pose.present: return false
+	dst[0]=pose.x
+	dst[1]=pose.y
+	dst[2]=pose.z
+	dst[3]=pose.qx
+	dst[4]=pose.qy
+	dst[5]=pose.qz
+	dst[6]=pose.qw
+	dst[7]=pose.sx
+	dst[8]=pose.sy
+	dst[9]=pose.sz
+	return true

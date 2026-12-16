@@ -1,0 +1,230 @@
+// Shape, material and exact local pose in presentation order.
+// Rows 20 and 57 request the lamp and the player. The renderer lends
+// initialized storage for the name and eight floats (xyz, scale, yaw).
+fn ct_place(edit dst:Slice[f32],x,y,z,sx,sy,sz,angle:f32) -> bool:
+	dst[0]=x
+	dst[1]=y
+	dst[2]=z
+	dst[3]=sx
+	dst[4]=sy
+	dst[5]=sz
+	let q=gm_sin_cos(angle*0.5)
+	dst[6]=q.sine
+	dst[7]=q.cosine
+	return true
+
+pub fn ct_scene(i:u32,edit dst:Slice[f32],edit name:Slice[u8],edit ids:Slice[u32]) -> u32:
+	if dst.len<8 or ids.len<2 or name.len<16: return 0
+	if i==57:
+		ids[0]=16
+		ids[1]=12
+		return 255
+	if i==0:
+		ids[0]=0
+		ids[1]=0
+		let _=ct_place(edit dst:,x:0.0,y:-1.08,z:0.0,sx:1.0,sy:1.0,sz:1.0,angle:0.0)
+		return gd_text(edit dst:name,at:0,part:b"terrain")
+	if i==1:
+		ids[0]=1
+		ids[1]=1
+		let _=ct_place(edit dst:,x:0.0,y:-0.58,z:0.0,sx:1.0,sy:1.0,sz:1.0,angle:0.0)
+		return gd_text(edit dst:name,at:0,part:b"plinth")
+	if i==2:
+		ids[0]=2
+		ids[1]=2
+		let _=ct_place(edit dst:,x:0.0,y:0.0,z:0.0,sx:1.0,sy:1.0,sz:1.0,angle:0.0)
+		return gd_text(edit dst:name,at:0,part:b"court")
+	if i==3:
+		ids[0]=3
+		ids[1]=1
+		let _=ct_place(edit dst:,x:0.0,y:0.24,z:-5.56,sx:1.0,sy:1.0,sz:1.0,angle:0.0)
+		return gd_text(edit dst:name,at:0,part:b"curb-n")
+	if i==4:
+		ids[0]=3
+		ids[1]=1
+		let _=ct_place(edit dst:,x:0.0,y:0.24,z:5.56,sx:1.0,sy:1.0,sz:1.0,angle:0.0)
+		return gd_text(edit dst:name,at:0,part:b"curb-s")
+	if i==5:
+		ids[0]=4
+		ids[1]=1
+		let _=ct_place(edit dst:,x:-5.56,y:0.24,z:0.0,sx:1.0,sy:1.0,sz:1.0,angle:0.0)
+		return gd_text(edit dst:name,at:0,part:b"curb-w")
+	if i==6:
+		ids[0]=4
+		ids[1]=1
+		let _=ct_place(edit dst:,x:5.56,y:0.24,z:0.0,sx:1.0,sy:1.0,sz:1.0,angle:0.0)
+		return gd_text(edit dst:name,at:0,part:b"curb-e")
+	if i==7:
+		ids[0]=18
+		ids[1]=1
+		let _=ct_place(edit dst:,x:-1.2,y:-0.45,z:6.9,sx:1.0,sy:1.0,sz:1.0,angle:0.0)
+		return gd_text(edit dst:name,at:0,part:b"entry-ramp")
+	if i==8:
+		ids[0]=9
+		ids[1]=1
+		let _=ct_place(edit dst:,x:3.25,y:0.14,z:1.45,sx:1.0,sy:1.0,sz:1.0,angle:0.0)
+		return gd_text(edit dst:name,at:0,part:b"basin-rim")
+	if i==9:
+		ids[0]=10
+		ids[1]=7
+		let _=ct_place(edit dst:,x:3.25,y:0.295,z:1.45,sx:1.0,sy:1.0,sz:1.0,angle:0.0)
+		return gd_text(edit dst:name,at:0,part:b"basin-water")
+	if i==10:
+		ids[0]=5
+		ids[1]=1
+		let _=ct_place(edit dst:,x:1.15,y:0.06,z:-3.55,sx:1.0,sy:1.0,sz:1.0,angle:0.0)
+		return gd_text(edit dst:name,at:0,part:b"stone-arch")
+	if i==11:
+		ids[0]=6
+		ids[1]=1
+		let _=ct_place(edit dst:,x:-3.35,y:0.24,z:-3.25,sx:1.12,sy:0.16,sz:1.12,angle:0.0)
+		return gd_text(edit dst:name,at:0,part:b"tower-base")
+	if i==12:
+		ids[0]=6
+		ids[1]=3
+		let _=ct_place(edit dst:,x:-3.35,y:1.75,z:-3.25,sx:1.0,sy:1.0,sz:1.0,angle:0.0)
+		return gd_text(edit dst:name,at:0,part:b"tower-body")
+	if i==13:
+		ids[0]=6
+		ids[1]=6
+		let _=ct_place(edit dst:,x:-3.35,y:0.88,z:-2.07,sx:0.3,sy:0.44,sz:0.09,angle:0.0)
+		return gd_text(edit dst:name,at:0,part:b"tower-door")
+	if i==14:
+		ids[0]=6
+		ids[1]=13
+		let _=ct_place(edit dst:,x:-3.35,y:2.38,z:-2.07,sx:0.22,sy:0.28,sz:0.08,angle:0.0)
+		return gd_text(edit dst:name,at:0,part:b"tower-window")
+	if i==15:
+		ids[0]=7
+		ids[1]=4
+		let _=ct_place(edit dst:,x:-3.35,y:3.24,z:-3.25,sx:1.0,sy:1.0,sz:1.0,angle:0.0)
+		return gd_text(edit dst:name,at:0,part:b"tower-roof")
+	if i==16:
+		ids[0]=8
+		ids[1]=5
+		let _=ct_place(edit dst:,x:-2.55,y:3.95,z:-3.7,sx:1.0,sy:1.0,sz:1.0,angle:0.0)
+		return gd_text(edit dst:name,at:0,part:b"tower-chimney")
+	if i==17:
+		ids[0]=13
+		ids[1]=1
+		let _=ct_place(edit dst:,x:0.45,y:0.06,z:-1.05,sx:1.0,sy:1.0,sz:1.0,angle:0.0)
+		return gd_text(edit dst:name,at:0,part:b"brazier-base")
+	if i==18:
+		ids[0]=14
+		ids[1]=11
+		let _=ct_place(edit dst:,x:0.45,y:0.9,z:-1.05,sx:1.0,sy:1.0,sz:1.0,angle:0.0)
+		return gd_text(edit dst:name,at:0,part:b"brazier-ring")
+	if i==19:
+		ids[0]=15
+		ids[1]=13
+		let _=ct_place(edit dst:,x:0.45,y:1.16,z:-1.05,sx:1.0,sy:1.0,sz:1.0,angle:0.0)
+		return gd_text(edit dst:name,at:0,part:b"brazier-orb")
+	if i==20:
+		ids[0]=255
+		ids[1]=0
+		let _=ct_place(edit dst:,x:0.45,y:1.6,z:-1.05,sx:1.0,sy:1.0,sz:1.0,angle:0.0)
+		return gd_text(edit dst:name,at:0,part:b"brazier-lamp")
+	if i>=21 and i<49:
+		let tree=(i-21)/4
+		let part=(i-21)%4
+		var x:f32=0.0
+		var z:f32=0.0
+		var scale:f32=0.0
+		if tree==0:
+			x=-4.25
+			z=2.15
+			scale=1.02
+		if tree==1:
+			x=-4.45
+			z=-0.45
+			scale=0.86
+		if tree==2:
+			x=4.05
+			z=-3.45
+			scale=1.12
+		if tree==3:
+			x=4.35
+			z=-1.35
+			scale=0.82
+		if tree==4:
+			x=-0.75
+			z=-4.55
+			scale=0.8
+		if tree==5:
+			x=-7.6
+			z=-6.4
+			scale=1.35
+		if tree==6:
+			x=6.8
+			z=-7.2
+			scale=1.28
+		var base:f32=0.06
+		if x< -5.8 or x>5.8 or z< -5.8 or z>5.8: base= -1.05
+		var n:u32=0
+		if part==0:
+			ids[0]=11
+			ids[1]=6
+			let radius=1.0*scale
+			let _=ct_place(edit dst:,x:,y:base+0.65*scale,z:,sx:radius,sy:1.0*scale,sz:radius,angle:0.0)
+			n=gd_text(edit dst:name,at:0,part:b"trunk-")
+		if part==1:
+			ids[0]=12
+			ids[1]=8
+			let radius=1.1*scale
+			let _=ct_place(edit dst:,x:,y:base+1.85*scale,z:,sx:radius,sy:1.0*scale,sz:radius,angle:0.0)
+			n=gd_text(edit dst:name,at:0,part:b"pine-a-")
+		if part==2:
+			ids[0]=12
+			ids[1]=9
+			let radius=0.82*scale
+			let _=ct_place(edit dst:,x:,y:base+2.72*scale,z:,sx:radius,sy:0.88*scale,sz:radius,angle:0.0)
+			n=gd_text(edit dst:name,at:0,part:b"pine-b-")
+		if part==3:
+			ids[0]=12
+			ids[1]=9
+			let radius=0.52*scale
+			let _=ct_place(edit dst:,x:,y:base+3.45*scale,z:,sx:radius,sy:0.72*scale,sz:radius,angle:0.0)
+			n=gd_text(edit dst:name,at:0,part:b"pine-c-")
+		name[n]=as_u8(48+tree)
+		return n+1
+	if i==49:
+		ids[0]=17
+		ids[1]=10
+		let _=ct_place(edit dst:,x:-4.95,y:0.08,z:3.3,sx:1.0,sy:1.0,sz:1.0,angle:0.2)
+		return gd_text(edit dst:name,at:0,part:b"tuft-0")
+	if i==50:
+		ids[0]=17
+		ids[1]=10
+		let _=ct_place(edit dst:,x:-4.85,y:0.08,z:0.9,sx:0.85,sy:0.85,sz:0.85,angle:1.4)
+		return gd_text(edit dst:name,at:0,part:b"tuft-1")
+	if i==51:
+		ids[0]=17
+		ids[1]=10
+		let _=ct_place(edit dst:,x:-1.95,y:0.08,z:-4.85,sx:0.92,sy:0.92,sz:0.92,angle:0.8)
+		return gd_text(edit dst:name,at:0,part:b"tuft-2")
+	if i==52:
+		ids[0]=17
+		ids[1]=10
+		let _=ct_place(edit dst:,x:4.85,y:0.08,z:0.4,sx:0.95,sy:0.95,sz:0.95,angle:2.1)
+		return gd_text(edit dst:name,at:0,part:b"tuft-3")
+	if i==53:
+		ids[0]=17
+		ids[1]=10
+		let _=ct_place(edit dst:,x:4.75,y:0.08,z:2.7,sx:1.05,sy:1.05,sz:1.05,angle:0.5)
+		return gd_text(edit dst:name,at:0,part:b"tuft-4")
+	if i==54:
+		ids[0]=17
+		ids[1]=10
+		let _=ct_place(edit dst:,x:1.55,y:0.08,z:2.45,sx:0.78,sy:0.78,sz:0.78,angle:1.9)
+		return gd_text(edit dst:name,at:0,part:b"tuft-5")
+	if i==55:
+		ids[0]=17
+		ids[1]=10
+		let _=ct_place(edit dst:,x:3.65,y:0.08,z:3.05,sx:0.88,sy:0.88,sz:0.88,angle:2.8)
+		return gd_text(edit dst:name,at:0,part:b"tuft-6")
+	if i==56:
+		ids[0]=17
+		ids[1]=10
+		let _=ct_place(edit dst:,x:-3.95,y:0.08,z:4.75,sx:1.0,sy:1.0,sz:1.0,angle:1.1)
+		return gd_text(edit dst:name,at:0,part:b"tuft-7")
+	return 0

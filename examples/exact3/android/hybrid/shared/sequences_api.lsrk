@@ -1,0 +1,8 @@
+from "sequences.lsrk" import AhSampleRequest, ah_sample_create, ah_sample_find, ah_sample_reply
+
+@export_abi
+pub fn ah_sample_next(op,reply: u32) -> u32:
+	if op==0: return ah_sample_find(s:ah_sample_create(candidate:reply==1))
+	var s=AhSampleRequest(op:)
+	ah_sample_reply(edit s:,reply:)
+	return ah_sample_find(s:)

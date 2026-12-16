@@ -1,0 +1,150 @@
+from "occurrences.lsrk" import ClOccurrence, ClInference, cl_occ_add, cl_occ_find, cl_occ_resolve, cl_occ_begin, cl_occ_infer, cl_occ_clear
+from "typed.lsrk" import ClTypedBody, cl_typed_emit, cl_typed_find, cl_typed_commit
+from "functions.lsrk" import ClFunctionEntry, ClFunctionRef, cl_fn_add, cl_fn_index, cl_fn_find, cl_fn_select
+
+// The lowerer's borrowed storage lives across calls. Only K reads or
+// writes its index and rows. A row contains both file and shared handles.
+@export_abi
+pub fn cl_expr_function_index(generation: u64, names: Slice[u8], ends: Slice[u32], paired: u32, edit slots: Slice[u64], edit entries: Slice[u64]) -> u32:
+  facets fuel
+  if paired>ends.len or ends.len>entries.len/4: return 0
+  var rows: Arena[ClFunctionEntry]=arena_new(0)
+  if not cl_fn_index(rows:, generation:, names:, edit slots:): return 0
+  var at: u32=0
+  for i in 0..<ends.len:
+    let end=ends[i]
+    if end<at or end>names.len: return 0
+    var shared_body: u32=4294967295
+    if i<paired: shared_body=i
+    if cl_fn_add(edit rows:, generation:, names:, start: at, length: end-at, declaration: i, body: i, shared_body:, edit slots:)==4294967295: return 0
+    at=end
+  for i in 0..<rows.len:
+    let row=rows.at(i)
+    entries[4*i]=row.generation
+    entries[4*i+1]=(as_u64(row.start)<<32)|as_u64(row.length)
+    entries[4*i+2]=(as_u64(row.first_decl)<<32)|as_u64(row.first_body)
+    entries[4*i+3]=(as_u64(row.last_decl)<<32)|as_u64(row.shared_body)
+  return rows.len+1
+
+@export_abi
+pub fn cl_expr_function_lookup(generation: u64, names: Slice[u8], start, length: u32, edit slots: Slice[u64], entries: Slice[u64]) -> u64:
+  facets fuel
+  if entries.len%4!=0 or slots.len%2!=0: return 0xffffffffffffffff
+  var rows: Arena[ClFunctionEntry]=arena_new(0)
+  for i in 0..<entries.len/4:
+    let name=entries[4*i+1]
+    let raw=entries[4*i+2]
+    let pair=entries[4*i+3]
+    let row=ClFunctionEntry(generation: entries[4*i], start: as_u32(name>>32), length: as_u32(name), first_decl: as_u32(raw>>32), first_body: as_u32(raw), last_decl: as_u32(pair>>32), shared_body: as_u32(pair))
+    if not rows.push(row): return 0xffffffffffffffff
+  let id=cl_fn_find(rows:, generation:, names:, start:, length:, edit slots:)
+  let pair=cl_fn_select(rows:, generation:, id:, source: 1)
+  return (as_u64(pair.declaration)<<32)|as_u64(pair.body)
+
+// One synchronous body transaction. A host call cannot retain arena
+// loans. On admission rebuild the private range, compare it with the
+// builder's exact bytes, then commit its offset. Fragments never commit.
+@export_abi
+pub fn cl_expr_typed(generation: u64, scope, node, type_id, locals, kind, target, code_id: u32, fragment: bool, rows, edges: Slice[u32], edit scratch: Slice[u8], admitted: Slice[u8]) -> u64:
+  facets fuel
+  if scope==4294967295 or node>=rows.len/5 or type_id==4294967295 or locals>65535: return 0
+  var visits: Arena[ClOccurrence]=arena_new(0)
+  var bodies: Arena[ClTypedBody]=arena_new(0)
+  var bytes: Arena[u8]=arena_new(0)
+  let id=cl_occ_add(edit rows: visits, generation:, node:, parent: 4294967295, scope:)
+  if id==4294967295: return 0
+  if rows[node*5]==7:
+    if kind==4294967295 or target==4294967295: return 0
+    if not cl_occ_resolve(edit rows: visits, generation:, scope:, id:, kind:, target:, type_id:): return 0
+  let body=cl_typed_emit(visits:, generation:, scope:, id:, type_id:, locals:, fragment:, rows:, edges:, edit scratch:, edit bodies:, edit bytes:)
+  let found=cl_typed_find(bodies:, generation:, scope:, id:, body:)
+  if found==4294967295: return 0
+  let row=bodies.at(found)
+  if code_id!=4294967295:
+    if admitted.len!=row.length: return 0
+    for i in 0..<row.length:
+      if admitted[i]!=bytes.at(row.start+i): return 0
+    if not cl_typed_commit(edit bodies:, generation:, scope:, id:, body: found, code_id:): return 0
+    return (as_u64(bodies.at(found).code_id)<<32)|as_u64(row.length)
+  for i in 0..<row.length:
+    scratch[i]=bytes.at(row.start+i)
+  return (as_u64(row.type_id)<<32)|as_u64(row.length)
+
+// One trace from the checked producer, in preorder. Each triple holds
+// parent, edge (0/1, plus two for a new lexical scope) and type handle.
+// MAX means no answer. MAX-1 means inference ran and failed. Install
+// children before parents. Only the outer caller drains the chain.
+@export_abi
+pub fn cl_expr_occurrences(generation: u64, events: Slice[u32], edit table: Slice[u64]) -> bool:
+  facets fuel
+  if events.len==0 or events.len%3!=0 or table.len%5!=0 or table.len/5!=events.len/3: return false
+  var rows: Arena[ClOccurrence]=arena_new(0)
+  var memo=cl_occ_begin(generation:)
+  let n=events.len/3
+  for i in 0..<n:
+    let at=3*i
+    let parent=events[at]
+    let edge=events[at+1]
+    var scope: u32=0
+    if i==0:
+      if parent!=4294967295: return false
+    else:
+      if parent>=i or edge>3: return false
+      scope=rows.at(parent).scope
+      if edge>=2: scope=i
+      let slot=5*parent+1+(edge%2)
+      if table[slot]!=4294967295: return false
+      table[slot]=(as_u64(scope)<<32)|as_u64(i)
+    let id=cl_occ_add(edit rows:, generation:, node: i, parent:, scope:)
+    if id!=i: return false
+    table[5*i+1]=4294967295
+    table[5*i+2]=4294967295
+    table[5*i+3]=(as_u64(parent)<<32)|as_u64(scope)
+    table[5*i+4]=generation
+  for j in 0..<n:
+    let i=n-1-j
+    var type_id=events[3*i+2]
+    if type_id==4294967295: continue
+    if type_id==4294967294: type_id=4294967295
+    let scope=rows.at(i).scope
+    if not cl_occ_infer(edit rows:, edit memo:, scope:, id: i, type_id:): return false
+  for i in 0..<n:
+    let scope=rows.at(i).scope
+    let id=cl_occ_find(rows:, generation:, scope:, id: i)
+    if id==4294967295: return false
+    let row=rows.at(id)
+    table[5*i]=(as_u64(row.inference)<<32)|as_u64(row.inferred_type)
+  return true
+
+// Restore the chain from the live K snapshot, never from the producer.
+// Validate all generation and parent keys before consuming the snapshot.
+@export_abi
+pub fn cl_expr_clear_visits(generation: u64, edit table: Slice[u64]) -> bool:
+  facets fuel
+  if table.len==0 or table.len%5!=0: return false
+  let n=table.len/5
+  var rows: Arena[ClOccurrence]=arena_new(0)
+  var memo=cl_occ_begin(generation:)
+  for i in 0..<n:
+    let key=table[5*i+3]
+    let parent=as_u32(key>>32)
+    let scope=as_u32(key)
+    if table[5*i+4]!=generation or scope==4294967295: return false
+    if cl_occ_add(edit rows:, generation:, node: i, parent:, scope:)!=i: return false
+  for j in 0..<n:
+    let i=n-1-j
+    let answer=table[5*i]
+    if answer==4294967295: continue
+    let state=answer>>32
+    let type_id=as_u32(answer)
+    if state==1:
+      if type_id!=4294967295: return false
+    else if state!=2 or type_id==4294967295: return false
+    let scope=rows.at(i).scope
+    if not cl_occ_infer(edit rows:, edit memo:, scope:, id: i, type_id:): return false
+  if not cl_occ_clear(edit rows:, edit memo:): return false
+  for i in 0..<n:
+    if rows.at(i).inference!=0: return false
+  for i in 0..<table.len:
+    table[i]=4294967295
+  return true

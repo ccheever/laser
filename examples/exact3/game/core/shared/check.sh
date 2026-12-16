@@ -5,6 +5,7 @@ here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd -P)"
 mkdir "$out/shared"
 cd "$out/shared"
 cp "$here/"*.lsrk .
+cp "$here/../motion/sampling.lsrk" .
 python3 "$here/../oracle/base/shape.py" "$here/.."
 python3 "$here/../oracle/base/wire_provider.py" "$here/.."
 for driver in *_test.lsrk; do

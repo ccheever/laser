@@ -40,6 +40,23 @@ controls. Both checks exited unsuccessfully on a 256-byte vector. The
 direct fallback reported a missing call. Calling K first and throwing
 its answer away reported an accepted bypass.
 
+### Verification on Update 7
+
+The [full run](evidence.json) used compiler 3214567e and Base 007.
+All 13 vendor files match their upstream copies. Lean approved 645 sites
+and kept 399 checks. All 361 replays passed in each of four modes and
+all 52 named mutations failed tests. The six million generated comparisons
+matched Rust. Each of the three package runs passed 33 tests. Both registry
+runs passed 42 and ignored 23. Skipping any of the 47 clipboard entries
+or any of the 31 isolated CRC inputs caused a test failure.
+
+The [sample](oracle/kmutate.tsv) covers 17 K files. I repeated the 82
+edits for CRC, PNG and tracker on the new corpus. The 420 edits for the
+other 14 files retain their original pin. Overall, 494 changes were
+refused and [eight were equivalent](mutation-survivors.tsv). Each Laser
+test report must identify the intended file, finish the entry and account
+for every test. The [ten coverage rows](coverage.csv) remain at rung 3.
+
 ## Earlier reviews through Update 5
 
 Both reviews refuted the earlier checkpoint. The first corrective commit
@@ -144,8 +161,7 @@ ordered output and matched traces are the gates.
 
 ### Vendor freshness · later F5, earlier F4
 
-The checked-in pull and radix files now match Base 006, as do all three
-other vendored Base files. The build prints the snapshot matched by each
+All five vendored Base files matched snapshot 006 at that checkpoint. The build prints the snapshot matched by each
 file and refuses a byte difference from the newest published snapshot.
 The private Base test accepts +123 in the general radix reader and
 rejects it in strict JSON escapes. Related Door snapshots were refreshed

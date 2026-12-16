@@ -4,7 +4,7 @@ cd "$(dirname "${BASH_SOURCE[0]}")"
 : "${LASER:?}" "${LASER_LEAN_CHECK:?}" "${LASER_CACHE_DIR:?}" "${CARGO_TARGET_DIR:?}"
 export TMPDIR="$CARGO_TARGET_DIR/census/tmp"
 mkdir -p "$TMPDIR" "$LASER_CACHE_DIR"
-export CARGO_PROFILE_TEST_DEBUG=0 CARGO_NET_OFFLINE=true RUST_TEST_THREADS=2 CARGO_PROFILE_RELEASE_LTO=false
+export CARGO_PROFILE_DEV_DEBUG=0 CARGO_PROFILE_TEST_DEBUG=0 CARGO_NET_OFFLINE=true RUST_TEST_THREADS=2 CARGO_PROFILE_RELEASE_LTO=false
 if ! command -v wasm-ld >/dev/null; then
     host=$(rustc -vV | sed -n "s/^host: //p")
     linker="$(rustc --print sysroot)/lib/rustlib/$host/bin/rust-lld"

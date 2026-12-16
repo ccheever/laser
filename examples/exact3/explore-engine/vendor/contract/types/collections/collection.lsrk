@@ -1,0 +1,12 @@
+// The iterator is borrowed for at most two declarations. A source on
+// either determines which layer's diagnostic to issue at the second.
+@export_abi
+pub fn ct_collections_count(p: Slice[u32],a,b,c,d: Slice[u8],edit dst: Slice[u8]) -> u64:
+	if p.len<2: return 0
+	var code: u32=1
+	if p[0]!=0 or p[1]!=0: code=2
+	return ct_ag_msg(code:,fmt: b"the first collection is `$a` at $b; keep it and remove `$c`",a:,b:,c:,d:,edit dst:)
+
+@export_abi
+pub fn ct_collections_window(p: Slice[u32],a,b,c,d: Slice[u8],edit dst: Slice[u8]) -> u64:
+	return ct_ag_msg(code: 1,fmt: b"read `$a` in one windowed list: put `for row in $a` directly under `list virtualized=true` with literal `height` and `estimated-item-height`, and omit `key=`",a:,b:,c:,d:,edit dst:)

@@ -1,0 +1,12 @@
+from "drive.lsrk" import AhGestureDrive, ah_drive_create, ah_drive_find, ah_drive_reply
+
+@export_abi
+pub fn ah_motion_begin(mode: u32) -> u32:
+	return ah_drive_find(s:ah_drive_create(mode:))
+
+@export_abi
+pub fn ah_motion_complete(mode,op: u32,ok: bool) -> u32:
+	if mode>4: return 0
+	var s=AhGestureDrive(mode:,op:)
+	ah_drive_reply(edit s:,ok:)
+	return ah_drive_find(s:)

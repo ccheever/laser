@@ -13,7 +13,7 @@ if __name__=='__main__':
     data=list(rows())
     dictionary=(s/'dictionary').read_bytes()
     header=(s/'scene').read_bytes()+struct.pack('<I',len(dictionary))+dictionary
-    sources='vendor/base/003/checksum vendor/base/003/radix types lifecycle schema wire'.split()+Path('validation.order').read_text().split()
+    sources='vendor/base/007/checksum vendor/base/007/radix types lifecycle schema wire'.split()+Path('validation.order').read_text().split()
     body='\n'.join(Path(x+'.lsrk').read_text() for x in sources)+Path('oracle/scene.lsrk').read_text()
     part=int(os.getenv("PART",0))
     parts=int(os.getenv("PARTS",1))
